@@ -4,70 +4,63 @@
 
 ---
 
-Alates versioonist v3.8.49 (kvaliteedi/kiiruse plaani WS3.2/WS3.4) on üle vaadatud
-PR-ide harusse `release/vX.Y.Z` liitmise vaikimisi tee **Mergify liitmisjärjekord** (`.mergify.yml`);
-allpool dokumenteeritud **käsitsi liitmisrong** on VARUVARIANT — seda kasutatakse intsidentide,
-väljalaske külmutamise ajal või juhul, kui Mergify avatud lähtekoodiga pakett peaks kunagi muutuma.
+## Maandumine vabastusharule
 
-## Vaikimisi tee: Mergify järjekord
+Kogu järjekord reguleerib `release/vX.Y.Z` maandumisi. Enne PR maandumist lugege vaikeharu `config/merge-queue/config.json` ülataseme `mode`. Vt [Omni-Queue](OMNI_QUEUE.md).
 
-1. Kampaaniad on PR-i üle vaadanud / roheliseks tunnistanud ning omanik on selle liitmiseelse ⭐
-   kontrollvärava kaudu heaks kiitnud (aruanne + iga üksuse otsus — vt `/merge-prs` samm 0.75).
-2. Omanik (või omaniku otsuse alusel tegutsev seanss) lisab sildi **`queue`**.
-   Silt ON liitmise heakskiit; Mergify üksnes teostab selle.
-3. Mergify rühmitab kuni 10 järjekorras olevat PR-i, valideerib rühma kiirkontrollide suhtes
-   ja liidab (squash). Punane rühm **poolitatakse automaatselt** — probleemi põhjustav PR
-   eraldatakse ligikaudu log2(N) kordusvalideerimisega ja eemaldatakse järjekorrast; ülejäänud jätkavad.
-4. Pärast liitmist valideerib pidev väljalaske rohelisuse töövoog push'i järel uue tipu
-   ja avab regressiooni tekitanud kombinatsiooni korral omistamisprobleemi (automaatset tagasivõtmist ei tehta kunagi).
+- **`shadow`** käivitab valideerimise ja jätab maandumise käsitsi ühendamisele. Rakendage `omni-queue` kinnitatud PR -le selle viimases otsas. Kontrollige sobivust `npm run queue -- why <PR>` abil. Oodake selle pea kohta otsust `npm run queue -- history --base <branch>`'s. Jätkake `would-land`. `culprit-found` või `would-dequeue` puhul hoidke liitmist ja kõrvaldage põhjus.
+- **Varju erandid.** Rohelise täis CI -ga rong praeguse baasotsa vastu võib edasi sõita ilma eraldi järjekorraotsuseta. Sama erand kehtib ka siis, kui PR pea sisaldab juba praegust alusotsakut.
+- **`live`** kasutab maandumise käivitamiseks silti `omni-queue`. Järjekord üksi maandub PR. Jätke ühendamiskäsud ja suunake tõuke järjekorda.
 
-Kaitsepiirded (vastavad faili `CLAUDE.md` rangetele reeglitele nr 21/22):
+Iga maandumine nõuab omaniku luba ja asjakohast nõutavat kontrolli. Kandke `omni-queue` peale alles pärast seda, kui omanik on maandumiseks loa andnud. Järjekorras PRs mis puudutab kaitstud teid, nõuab ka selle PR omaniku `protected-approved` otsust.
 
-- **Väljalaske külmutamine on aktiivne** → ÄRGE lisage silti külmutatud harule suunatud PR-idele;
-  suunake need esmalt ümber aktiivsesse harusse `release/vX+1`.
-- **Teise seansi töös olev PR** → ärge kunagi lisage sellele silti; ainult omanikseanss paneb
-  oma töö järjekorda.
-- Ainult teste sisaldavad diff'id ja sildiga `hotfix` PR-id läbivad juba vähendatud CI (vt
-  `RELEASE_CHECKLIST.md` → kiirparanduste kiirrada); järjekorra tingimused aktsepteerivad tegelikult
-  käitatud kontrollide komplekti (`#check-failure=0` + `#check-pending=0`).
+Reeglikomplekt "Nõua aktiivsel vabastamisel rohelisi väravaid" nõuab peas rohelist `Gate / CI` ja `Gate / Quality`. Ärge kunagi kasutage `--admin` et punasest väravast mööda minna. Vabastavad külmutusplokid sulanduvad külmutatud haruga. Vaata [kõva reeglit 21](HARD_RULES_DETAIL.md). Ärge kunagi sildistage, ühendage ega suruge tõmbetaotlusele, et mõni teine seanss töötab. Vaata [kõva reeglit 22](HARD_RULES_DETAIL.md).
 
-## Varuvariant: käsitsi liitmisrong
+## Rongi tõmbamise taotlus
 
-Kasutatakse siis, kui järjekord pole saadaval. See formaliseerib tava, millega tühjendati v3.8.47
-tsükli jooksul ühe päevaga 33 PR-i:
+1. Käivitage rongi haru praeguse vabastusaluse otsast. Integreerige täpsed kinnitatud liikmepead, kasutades liitmiskohustusi. Säilitage nende kohustuste ajalugu, vältides squashi ja rebase'i.
+2. Avage üks tõmbetaotlus rongiharu jaoks. Kinnitage see PR oma täieliku CI praegusel baasotsal. Enne maandumist kontrollige uuesti aluse otsa ja heakskiidetud osade päid. Kui valideeritud kandidaat muutub, värskendage rongi ja selle CI.
+3. Maandage rong PR koos liitmiskohustusega kehtivas järjekorrarežiimis. Reaalajas režiimis säilitab järjekorra `merge-ff` maandumismeetod liitmiskohustused. Algsed liikmepead muutuvad vabastusharust ligipääsetavaks. GitHub märgib liikme PRs liidetuks ja kohustuste autorid jäävad alles.
 
-1. **Koostage rühm** (~10–30 üle vaadatud ja heaks kiidetud PR-i). Kontrollige `linked:` kokkupõrkeid
-   (sama `tap.testFiles`, samad CHANGELOG-i jaotised) ja töödelge need järjestikku.
-2. **Valideerige ÜKS KORD**: liitke väljalaske tipust loodud isoleeritud worktree's kõik rühma
-   harutipud lokaalselt ning käivitage seejärel väljalaskega samaväärne komplekt
-   (`npm run check:release-green`, lisage enne väljalaset `--with-build`).
-   `scripts/release/merge-train.sh <base> <PR#>…` automatiseerib sammud 1–2 (konfliktidega
-   PR-id eemaldatakse, rong jätkab). Täisrežiim käivitab `npm run test:unit` — masinale
-   häälestatud käitaja (`--test-concurrency=20`), **mitte** kaks järjestikust 4-tuumalist CI
-   fragmenti, mille tõttu kasutas domineeriv etapp 16-tuumalisest masinast ainult ~25% (parandatud
-   2026-07-18). `--fast` (päevasisesed megatrongi tühjendamised, omaniku heaks kiidetud 2026-07-18)
-   säilitab kõik staatilised kontrollväravad + vitest'i, kuid käitab ainult pardale võetud PR-ide
-   muudetud node:test-faile; TÄIELIK komplekt tuleb kogunenud tipul siiski käitada vähemalt kord
-   päevas (üks rong ilma suvandita `--fast`).
-3. **Roheline** → liitke PR-id järjest (kontrollides enne igaüht uuesti `state,headRefOid` —
-   muutunud harutipuga PR läheb uuesti ülevaatusjärjekorda). Tõendage, et iga liitmise netodiff
-   sisaldab ainult vastava PR-i enda muudatust (automaatse konfliktide lahendamise põhjustatud
-   tagasivõtmisi ei tohi olla: kontrollige käsuga `git diff --stat`, ega pole ulatusest välja jäävaid
-   kustutusi).
-4. **Punane** → poolitage rühm (valideerige kumbki pool), selle asemel et valideerida PR-e
-   ükshaaval uuesti; saatke probleemi põhjustav PR koos tõenditega tagasi ülevaatusjärjekorda.
-5. **Mitte kunagi**: ärge liitke külmutamise ajal külmutatud harusse; ärge kasutage kusagil
-   käsku `git stash`; ärge taaskäivitage kogu CI-d lootuses, et punane tulemus kaob
-   (reegel: punane tulemus on teave).
+Avalik näide on [PR #21071](https://github.com/cheaper-inference/OmniRoute/pull/21071). See ühendas 18 liiget PRs ja saavutati ühinemiskohustusega 24.11.2026.
 
-## Tasemed (miks järjekord on turvaline üksnes kiirkontrollidega)
+Sünkroonimine `main` -lt järgmisele väljalaskeharule toimub samuti ühendamise kaudu. Hilisemate sünkroonimiste jaoks on vaja säilitada `main` esivanemad. Vt [Tööpuu isoleerimine](WORKTREE_ISOLATION.md#sync-back-landings-are-merge-commits-never-squash).
 
-- **PR-i kohta** (quality.yml kiirkontrollid): TIA mõjutatud testid + täielik 4-fragmendiline
-  üksustestimine + vitest + lintimise komplekt + tüübikontroll + dokumentatsiooni/muudatuste logi terviklus.
-- **Rühma/tipu kohta** (pidev väljalaske rohelisus): `--quick` RANGED kontrollväravad igal push'il
-  väljalaskeharusse; täielikud `--with-build --full-ci` läbimised 3× päevas.
-- **Väljalaske kohta** (ci.yml väljalaske-PR-is): täielik maatriks, sh E2E ×9,
-  paketi artefakt + tarball'i käivitamise suitsutest, katvus/lävendid.
+## Kohalik ühendamise-rongi validaator
 
-Midagi ei valideerita varasemast vähem — mahukas testipind käivitatakse lihtsalt rühma/tipu,
-mitte iga PR-i kohta, ning just see eemaldab O(N) edasi-tagasi tsüklid.
+```bash
+scripts/release/merge-train.sh [--plan] [--fast] <base-branch> <PR#> [<PR#>...]
+```
+
+Validaator tõmbab aluse ja PR -pead ning ühendab need ühekordseks tööpuuks. See käivitab saadud puul oma pariteedikomplekti üks kord. Ebaõnnestunud peatoomise või ühendamise konflikt väljutab selle PR ja skript jätkab ülejäänud PRs.
+
+- **`--plan`** prindib valitud režiimi sammud ja väljub tööpuud loomata või kaugjuhtimispuldiga ühendust võtmata. Kiirplaani kontrollimiseks ühendage see `--fast` ga.
+- **`--fast`** käitab ühiseid staatilisi väravaid, valitud muudetud `node:test` faile `tests/unit/` all ja `npm run test:vitest`. Kiirrežiimi kasutamisel käivitage kogunenud jootraha täielik kohalik valideerimine vähemalt kord päevas.
+- **Täisrežiim** lisab ainult täisväärtuslikud staatilised väravad ja käivitab `npm run test:unit` ja `npm run test:vitest`.
+
+Rike staatiline värav käivitatakse puutumata alusel uuesti, kui baassond on saadaval. Skript teatab päritud tõrgetest ja jätkab, kui iga tuvastatud rikkumise rida kuvatakse ka alusele ja koguarv ei ole kasvanud.
+
+| Välju | Tähendus                                                                                                                                          |
+| ----- | ------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `0`   | Printis plaani või lõpetas komplekti. Komplekti kokkuvõte loetleb kõik päritud staatilised tõrked ja väljutatud PRs.                              |
+| `1`   | Kehtetud argumendid, Git Checkout puudub, eelkontroll ebaõnnestus või PR pole sisse lülitatud.                                                    |
+| `2`   | Komplekti kontroll ebaõnnestus ja seda ei kvalifitseerunud päritavaks. Operaator saab partii poolitada, rikkuva PR väljutada ja uuesti käivitada. |
+
+Kohalik pass pakub diagnostilisi tõendeid ainult omaniku toimiku jaoks. Iga maandumine nõuab endiselt omaniku luba, oma nõutud kontrolle ja vajaduse korral varijärjekorra otsust.
+
+## Tasandumine
+
+- **PR kohta.** CI ja kvaliteedivaliku kontrollid muudetud teede põhjal. Kood PRs käivitab kiireid kvaliteediväravaid ja mõjutatud teste, eraldi üksuse ja Vitest töödega CI.
+- **Järjekorra kandidaadi kohta.** CI ja Quality käitavad koostatud kandidaadi täielikku profiili oma viitejärjekorras.
+- **Vabastamise näpunäide.** Release-Green käivitab tõugetel kiired kõvad väravad, mis vastavad selle teefiltritele. Kolm ajastatud käitamist päevas kasutavad väljalaskeharu täielikku pühkimist.
+- **Väljalaske kohta.** Täielik CI maatriks sisaldab E2E -kilde, paketi valideerimist, tarballi alglaadimissuitsu ja leviala kontrolle. Vaadake [vabastamise kontrollnimekirja](RELEASE_CHECKLIST.md).
+
+## Värske väljaregistreerimise eeldused `merge-train.sh` jaoks
+
+Enne tööpuude loomist toimub eelproov. Paigaldage sõltuvused `npm ci` abil. Veenduge, et `node_modules/.bin/tsc` on käivitatav ja `node_modules/node_modules` puudub. Kontrollige, kas `node_modules/.bin/bun --version` õnnestub.
+
+Kui Bun järelinstall jäeti vahele, käivitage `(cd node_modules/bun && node install.js)`. Pakkuja järjepidevuse ja tuntud sümbolite kontrollimisel kasutatakse Bun. Validaator käivitab blokeeriva väravana `npm run check:cycles:ratchet`. Eraldiseisev `npm run check:cycles` käsk on soovituslik.
+
+## Ajalugu
+
+Mergify liitmisjärjekord suleti 2026-11-19.

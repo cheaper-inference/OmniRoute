@@ -107,6 +107,36 @@ test("#9708: quota, auth, and deterministic 400s never enter the same-account re
   );
 });
 
+test("Antigravity 504 rotates rather than replaying after a full header timeout", () => {
+  assert.equal(
+    shouldRetrySameAccountTransport({
+      provider: "antigravity",
+      status: 504,
+      errorText: "gateway timeout",
+      attempt: 0,
+    }),
+    false
+  );
+  assert.equal(
+    shouldRetrySameAccountTransport({
+      provider: "antigravity",
+      status: 503,
+      errorText: "connection reset",
+      attempt: 0,
+    }),
+    true
+  );
+  assert.equal(
+    shouldRetrySameAccountTransport({
+      provider: "codex",
+      status: 504,
+      errorText: "temporary gateway timeout",
+      attempt: 0,
+    }),
+    true
+  );
+});
+
 test("#9708: same-account retry is bounded to exactly one attempt", () => {
   assert.equal(
     shouldRetrySameAccountTransport({
@@ -240,4 +270,37 @@ test("#9708: getProviderCredentials does not report all-quota 429 when a sibling
   assert.equal(result.lastErrorCode, 503);
   assert.match(String(result.lastError), /temporarily unavailable after upstream 507/i);
   assert.equal(isTransportCooldownErrorCode(507), true);
+});
+
+test("confirmed Codex capacity errors bypass same-account transport replay", () => {
+  for (const status of [502, 503]) {
+    assert.equal(
+      shouldRetrySameAccountTransport({
+        provider: "codex",
+        status,
+        errorCode: "server_is_overloaded",
+        errorText: "Our servers are currently overloaded. Please try again later.",
+        attempt: 0,
+      }),
+      false
+    );
+    assert.equal(
+      shouldRetrySameAccountTransport({
+        provider: "codex",
+        status,
+        errorText: "upstream connect error or disconnect/reset before headers",
+        attempt: 0,
+      }),
+      true
+    );
+    assert.equal(
+      shouldRetrySameAccountTransport({
+        provider: "openai",
+        status,
+        errorCode: "server_is_overloaded",
+        attempt: 0,
+      }),
+      true
+    );
+  }
 });

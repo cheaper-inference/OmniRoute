@@ -23,6 +23,7 @@ import {
   deleteCircuitBreakerState,
   deleteAllCircuitBreakerStates,
 } from "../../lib/db/domainState";
+import { registerDbStateResetter } from "../../lib/db/stateReset";
 import type { FailureKind } from "./classify429";
 
 /**
@@ -217,6 +218,35 @@ export interface CircuitBreakerStatus {
   transitionHistory: TransitionRecord[];
 }
 
+/** Persisted timing fields that only make sense above zero. */
+const POSITIVE_TIMING_FIELDS = [
+  "failureThreshold",
+  "resetTimeout",
+  "halfOpenRequests",
+  "maxBackoffMultiplier",
+] as const;
+
+const FAILURE_KINDS = ["rate_limit", "quota_exhausted", "transient"] as const;
+
+function positiveOrNull(value: unknown): number | null {
+  return typeof value === "number" && Number.isFinite(value) && value > 0 ? value : null;
+}
+
+function nonNegativeOrNull(value: unknown): number | null {
+  return typeof value === "number" && Number.isFinite(value) && value >= 0 ? value : null;
+}
+
+/** Keep only the known failure kinds with a usable cooldown from a persisted row. */
+function restoredCooldownByKind(raw: unknown): Partial<Record<FailureKind, number>> {
+  const source = (raw ?? {}) as Record<string, unknown>;
+  const restored: Partial<Record<FailureKind, number>> = {};
+  for (const kind of FAILURE_KINDS) {
+    const value = nonNegativeOrNull(source[kind]);
+    if (value !== null) restored[kind] = value;
+  }
+  return restored;
+}
+
 export class CircuitBreaker {
   name: string;
   failureThreshold: number;
@@ -227,6 +257,8 @@ export class CircuitBreaker {
   state: CircuitState;
   failureCount: number;
   successCount: number;
+  /** Probe successes in the current HALF_OPEN episode; `halfOpenRequests` of them close the breaker. */
+  halfOpenSuccesses = 0;
   lastFailureTime: number | null;
   halfOpenAllowed: number;
   halfOpenProbeStartedAt: number | null;
@@ -247,6 +279,8 @@ export class CircuitBreaker {
   transitionHistory: TransitionRecord[];
   /** Max transition history entries */
   maxTransitionHistory: number;
+  /** JSON of the row last written to SQLite; an identical row is not written again. */
+  _lastPersisted: string | null;
 
   constructor(name: string, options: CircuitBreakerOptions = {}) {
     this.name = name;
@@ -276,14 +310,44 @@ export class CircuitBreaker {
     this.openCycleCount = 0;
     this.transitionHistory = [];
     this.maxTransitionHistory = 20;
+    this._lastPersisted = null;
 
-    this._restoreFromDb();
+    this._restoreFromDb(options);
   }
 
-  _restoreFromDb() {
+  /**
+   * Bring back the configured timing from the persisted row for every option the caller did not
+   * pass. Readers such as isProviderInCooldown call getCircuitBreaker(name) without options, so
+   * after a restart the breaker would otherwise judge a persisted OPEN state by the defaults
+   * (30s reset, 16x backoff, no per-kind cooldown) instead of the profile that opened it.
+   */
+  _restoreTimingFromRow(
+    saved: Record<string, unknown> | null | undefined,
+    options: CircuitBreakerOptions
+  ) {
+    if (!saved) return;
+    for (const field of POSITIVE_TIMING_FIELDS) {
+      if (options[field] === undefined) this[field] = positiveOrNull(saved[field]) ?? this[field];
+    }
+    if (options.backoffEscalationCount === undefined) {
+      this.backoffEscalationCount =
+        nonNegativeOrNull(saved.backoffEscalationCount) ?? this.backoffEscalationCount;
+    }
+    // A derived default follows the threshold the caller passed, not an old row's.
+    if (options.degradationThreshold === undefined && options.failureThreshold === undefined) {
+      this.degradationThreshold =
+        positiveOrNull(saved.degradationThreshold) ?? Math.ceil((this.failureThreshold * 60) / 100);
+    }
+    if (options.cooldownByKind === undefined && saved.cooldownByKind) {
+      this.cooldownByKind = restoredCooldownByKind(saved.cooldownByKind);
+    }
+  }
+
+  _restoreFromDb(options: CircuitBreakerOptions) {
     try {
       const saved = loadCircuitBreakerState(this.name);
       if (saved) {
+        this._restoreTimingFromRow(saved.options, options);
         if (
           saved.state === STATE.CLOSED ||
           saved.state === STATE.DEGRADED ||
@@ -316,7 +380,7 @@ export class CircuitBreaker {
 
   _persistToDb() {
     try {
-      saveCircuitBreakerState(this.name, {
+      const record = {
         state: this.state,
         failureCount: this.failureCount,
         lastFailureTime: this.lastFailureTime,
@@ -327,8 +391,18 @@ export class CircuitBreaker {
           lastFailureKind: this.lastFailureKind,
           openCycleCount: this.openCycleCount,
           kindFailureCounts: this.kindFailureCounts,
+          maxBackoffMultiplier: this.maxBackoffMultiplier,
+          backoffEscalationCount: this.backoffEscalationCount,
+          degradationThreshold: this.degradationThreshold,
+          cooldownByKind: this.cooldownByKind,
         },
-      });
+      };
+      // Healthy traffic asks for the breaker and records a success on every request without
+      // changing the row. Skip the synchronous write when the row would be identical.
+      const serialized = JSON.stringify(record);
+      if (serialized === this._lastPersisted) return;
+      saveCircuitBreakerState(this.name, record);
+      this._lastPersisted = serialized;
     } catch {
       // Non-critical
     }
@@ -441,6 +515,21 @@ export class CircuitBreaker {
     return this._timeUntilReset();
   }
 
+  /**
+   * Close a DEGRADED breaker and forget its failure counts. Any other state is left alone: a
+   * CLOSED partial count still recovers one success at a time, and only an acquired probe may
+   * settle OPEN or HALF_OPEN. Returns whether the breaker closed.
+   */
+  closeDegraded(reason: string): boolean {
+    if (this.state !== STATE.DEGRADED) return false;
+    this._transition(STATE.CLOSED, reason);
+    this.failureCount = 0;
+    this.lastFailureKind = null;
+    this.kindFailureCounts = {};
+    this._persistToDb();
+    return true;
+  }
+
   reset() {
     this._transition(STATE.CLOSED, "manual-reset");
     this.failureCount = 0;
@@ -488,11 +577,15 @@ export class CircuitBreaker {
       this.kindFailureCounts = {};
     } else if (this.state === STATE.HALF_OPEN) {
       this.successCount++;
-      this._transition(STATE.CLOSED, "probe-success");
-      this.failureCount = 0;
-      this.lastFailureKind = null;
-      this.openCycleCount = 0;
-      this.kindFailureCounts = {};
+      this.halfOpenSuccesses++;
+      // A flapping provider can pass one probe by luck: all allowed probes must pass.
+      if (this.halfOpenSuccesses >= this.halfOpenRequests) {
+        this._transition(STATE.CLOSED, "probe-success");
+        this.failureCount = 0;
+        this.lastFailureKind = null;
+        this.openCycleCount = 0;
+        this.kindFailureCounts = {};
+      }
     } else {
       // CLOSED or DEGRADED: reset counts
       this.failureCount = Math.max(0, this.failureCount - 1); // gradual recovery
@@ -504,6 +597,7 @@ export class CircuitBreaker {
   }
 
   _onFailure(kind?: FailureKind | null) {
+    this._decayStaleDegradation();
     const failureKind = kind ?? null;
     this.failureCount++;
     this.lastFailureTime = Date.now();
@@ -570,22 +664,29 @@ export class CircuitBreaker {
     return Date.now() - this.lastFailureTime >= cooldown;
   }
 
+  /** Cooldown override configured for the last failure's kind, or null when there is none. */
+  _kindCooldownOverride(): number | null {
+    if (this.lastFailureKind === null) return null;
+    const override = this.cooldownByKind[this.lastFailureKind];
+    return typeof override === "number" && Number.isFinite(override) && override >= 0
+      ? override
+      : null;
+  }
+
   _effectiveCooldown() {
     const baseTimeout = this._effectiveResetTimeout();
-    if (this.lastFailureKind !== null) {
-      const override = this.cooldownByKind[this.lastFailureKind];
-      if (typeof override === "number" && Number.isFinite(override) && override >= 0) {
-        // #14960: the per-kind override replaces the BASE reset timeout but must
-        // still honor open-cycle escalation — otherwise a quota_exhausted
-        // provider re-probes at the same fixed interval forever while
-        // openCycleCount grows. Apply the same doubling the base timeout gets,
-        // capped at override * maxBackoffMultiplier.
-        if (this.openCycleCount <= this.backoffEscalationCount) {
-          return override;
-        }
-        const escalationFactor = Math.pow(2, this.openCycleCount - this.backoffEscalationCount);
-        return Math.min(override * escalationFactor, override * this.maxBackoffMultiplier);
+    const override = this._kindCooldownOverride();
+    if (override !== null) {
+      // #14960: the per-kind override replaces the BASE reset timeout but must
+      // still honor open-cycle escalation — otherwise a quota_exhausted
+      // provider re-probes at the same fixed interval forever while
+      // openCycleCount grows. Apply the same doubling the base timeout gets,
+      // capped at override * maxBackoffMultiplier.
+      if (this.openCycleCount <= this.backoffEscalationCount) {
+        return override;
       }
+      const escalationFactor = Math.pow(2, this.openCycleCount - this.backoffEscalationCount);
+      return Math.min(override * escalationFactor, override * this.maxBackoffMultiplier);
     }
     return baseTimeout;
   }
@@ -599,7 +700,25 @@ export class CircuitBreaker {
     return Math.max(0, cooldown - (Date.now() - this.lastFailureTime));
   }
 
+  /**
+   * DEGRADED is left only on a success, so a provider that stopped receiving traffic stayed
+   * DEGRADED forever. Once it has gone the longest the breaker would hold it OPEN for the same
+   * failure kind (the kind's cooldown override, else `resetTimeout`, times
+   * `maxBackoffMultiplier`, never less than one cooldown) without a new failure, forget the
+   * warning. A DEGRADED state with no recorded failure time (a persisted row with a zero
+   * timestamp) has no recent failure to keep it, so it decays at once. Lazy, like OPEN.
+   */
+  _decayStaleDegradation() {
+    if (this.state !== STATE.DEGRADED) return;
+    const cooldown = this._kindCooldownOverride() ?? this.resetTimeout;
+    const quietWindowMs = cooldown * Math.max(1, this.maxBackoffMultiplier);
+    if (this.lastFailureTime === null || Date.now() - this.lastFailureTime >= quietWindowMs) {
+      this.closeDegraded("failure-decay");
+    }
+  }
+
   _refreshOpenState() {
+    this._decayStaleDegradation();
     if (this.state === STATE.OPEN && this._shouldAttemptReset()) {
       this._transition(STATE.HALF_OPEN, "timeout-elapsed");
       this._persistToDb();
@@ -610,6 +729,7 @@ export class CircuitBreaker {
       Date.now() - this.halfOpenProbeStartedAt >= this.resetTimeout
     ) {
       this.halfOpenAllowed = this.halfOpenRequests;
+      this.halfOpenSuccesses = 0;
       this.halfOpenProbeStartedAt = null;
       this.halfOpenProbeGeneration++;
     }
@@ -624,6 +744,7 @@ export class CircuitBreaker {
     }
     this.halfOpenProbeGeneration++;
     this.halfOpenProbeStartedAt = null;
+    this.halfOpenSuccesses = 0;
     // Record transition
     this.transitionHistory.push({
       from: oldState,
@@ -657,11 +778,27 @@ export class CircuitBreakerOpenError extends Error {
 // ─── Registry ─────────────────────────────────────
 
 const MAX_REGISTRY_SIZE = 500;
+/**
+ * Size the registry is brought down to when an insert hits MAX_REGISTRY_SIZE. Evicting a batch
+ * (10% of the cap) lets one full scan pay for the next ~50 inserts instead of one.
+ */
+const EVICTION_LOW_WATER = Math.floor(MAX_REGISTRY_SIZE * 0.9);
 const registry = new Map<string, CircuitBreaker>();
+
+// A restore or import swaps the database file under live breakers. What they last wrote is no
+// longer in the file, so forget it: the next change check writes the live state over a restored row.
+registerDbStateResetter(() => {
+  for (const breaker of registry.values()) breaker._lastPersisted = null;
+});
 
 /** Test-only: current number of registered circuit breakers. */
 export function __getCircuitRegistrySizeForTests(): number {
   return registry.size;
+}
+
+/** Test-only: whether a breaker is registered, without creating one. */
+export function __hasCircuitBreakerForTests(name: string): boolean {
+  return registry.has(name);
 }
 
 const _registrySweep = setInterval(() => {
@@ -692,6 +829,10 @@ if (typeof _registrySweep === "object" && "unref" in _registrySweep) {
  * to make room; never evict OPEN/HALF_OPEN breakers, since those carry meaningful state. A
  * CLOSED breaker with zero failures is behaviorally identical to a freshly-created one, so
  * evicting and lazily recreating it later changes nothing.
+ *
+ * Each eviction scans the whole registry (getStatus() on every breaker) and sorts the
+ * candidates, so it evicts down to EVICTION_LOW_WATER rather than freeing a single slot:
+ * otherwise every new name at the cap paid a full scan, O(n² log n) across n inserts.
  */
 function evictColdBreakersIfNeeded(): void {
   if (registry.size < MAX_REGISTRY_SIZE) return;
@@ -703,7 +844,7 @@ function evictColdBreakersIfNeeded(): void {
     }
   }
   candidates.sort((a, b) => a.lastFailureTime - b.lastFailureTime);
-  const target = registry.size - MAX_REGISTRY_SIZE + 1;
+  const target = registry.size - EVICTION_LOW_WATER + 1;
   for (let i = 0; i < candidates.length && i < target; i++) {
     registry.delete(candidates[i].name);
     try {

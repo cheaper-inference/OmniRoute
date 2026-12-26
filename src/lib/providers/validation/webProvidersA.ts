@@ -1,14 +1,26 @@
 // Web-cookie provider key validators (part A): deepseek-web, kimi-web, grok-web,
 // perplexity-web, blackbox-web. Extracted from validation.ts (god-file decomposition) — top-level
-// functions with no dispatcher-state captures; behavior is byte-identical to the original inline defs.
+// functions with no dispatcher-state captures.
 import { applyCustomUserAgent } from "./headers";
+import {
+  DEEPSEEK_WEB_CLIENT_VERSION,
+  DEEPSEEK_WEB_USER_AGENT,
+} from "@omniroute/open-sse/executors/deepseek-web/clientVersion.ts";
+import { pplxUserAgent } from "@omniroute/open-sse/executors/perplexity-web/protocol.ts";
+import { normalizePerplexitySessionCookie } from "@omniroute/open-sse/utils/perplexitySessionCookie.ts";
 import { toValidationErrorResult, validationRead, validationWrite } from "./transport";
+import { fetchWithTimeout } from "@/shared/utils/fetchTimeout";
 import {
   buildGrokCookieHeader,
   extractCookieValue,
   extractKimiAccessToken,
   normalizeSessionCookieHeader,
 } from "@/lib/providers/webCookieAuth";
+
+// Deadline for the kimi-web / deepseek-web profile probes, which call the upstream directly
+// (not through safeOutboundFetch's presets). Without it a stalled upstream leaves the dashboard
+// "Test connection" spinning forever. 15s matches the other direct web probes (Kiro, Freebuff).
+const WEB_PROFILE_PROBE_TIMEOUT_MS = 15_000;
 
 // kimi-web uses the international (west-facing) `www.kimi.ai` Connect-RPC API by
 // default. `www.kimi.com` is the China-region endpoint — it serves China users but
@@ -37,7 +49,8 @@ export async function validateKimiWebProvider({ apiKey }: any) {
   }
 
   try {
-    const resp = await fetch("https://www.kimi.ai/api/user", {
+    const resp = await fetchWithTimeout("https://www.kimi.ai/api/user", {
+      timeoutMs: WEB_PROFILE_PROBE_TIMEOUT_MS,
       headers: {
         Accept: "application/json, text/plain, */*",
         Authorization: `Bearer ${accessToken}`,
@@ -96,20 +109,21 @@ export async function validateDeepSeekWebProvider({ apiKey }: any) {
   }
 
   try {
-    const resp = await fetch("https://chat.deepseek.com/api/v0/users/current", {
+    const resp = await fetchWithTimeout("https://chat.deepseek.com/api/v0/users/current", {
+      timeoutMs: WEB_PROFILE_PROBE_TIMEOUT_MS,
       headers: {
         Authorization: `Bearer ${token}`,
         Accept: "*/*",
         Origin: "https://chat.deepseek.com",
         Referer: "https://chat.deepseek.com/",
-        "User-Agent":
-          "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/149.0.0.0 Safari/537.36",
-        // Match the current chat.deepseek.com web client (v2.0.0): the legacy
-        // X-App-Version build stamp was dropped, X-Client-Bundle-Id was added.
-        // Keep aligned with FAKE_HEADERS in open-sse/executors/deepseek-web.ts.
+        "User-Agent": DEEPSEEK_WEB_USER_AGENT,
+        // Match the chat.deepseek.com web client; the client version and UA are shared
+        // with the executor so inference and the connection test report one identity.
         "X-Client-Bundle-Id": "com.deepseek.chat",
+        "X-Client-Locale": "en-US",
         "X-Client-Platform": "web",
-        "X-Client-Version": "2.0.0",
+        "X-Client-Timezone-Offset": String(new Date().getTimezoneOffset() * -60),
+        "X-Client-Version": DEEPSEEK_WEB_CLIENT_VERSION,
       },
     });
     if (resp.status === 401 || resp.status === 403) {
@@ -376,11 +390,11 @@ export async function validatePerplexityWebProvider({ apiKey, providerSpecificDa
     let sessionToken = apiKey;
     let bearerToken: string | null = null;
 
-    if (sessionToken.startsWith("__Secure-next-auth.session-token=")) {
-      sessionToken = sessionToken.slice("__Secure-next-auth.session-token=".length);
-    } else if (/^bearer\s+/i.test(sessionToken)) {
+    if (typeof sessionToken === "string" && /^bearer\s+/i.test(sessionToken)) {
       bearerToken = sessionToken.replace(/^bearer\s+/i, "").trim();
       sessionToken = "";
+    } else if (typeof sessionToken === "string" && sessionToken.trim()) {
+      sessionToken = normalizePerplexitySessionCookie(sessionToken);
     }
 
     const timezone =
@@ -391,15 +405,14 @@ export async function validatePerplexityWebProvider({ apiKey, providerSpecificDa
         Accept: "text/event-stream",
         Origin: "https://www.perplexity.ai",
         Referer: "https://www.perplexity.ai/",
-        // Firefox 148 — must match the firefox_148 TLS profile of perplexityTlsClient (issue #2459).
-        "User-Agent":
-          "Mozilla/5.0 (Macintosh; Intel Mac OS X 10.15; rv:152.0) Gecko/20100101 Firefox/152.0",
+        // Must match the Firefox TLS profile perplexityTlsClient resolves from wreq-js (issue #2459).
+        "User-Agent": pplxUserAgent(),
         "X-App-ApiClient": "default",
         "X-App-ApiVersion": "client-1.11.0",
         ...(bearerToken
           ? { Authorization: `Bearer ${bearerToken}` }
           : sessionToken
-            ? { Cookie: `__Secure-next-auth.session-token=${sessionToken}` }
+            ? { Cookie: sessionToken }
             : {}),
       },
       providerSpecificData
@@ -462,7 +475,7 @@ export async function validatePerplexityWebProvider({ apiKey, providerSpecificDa
       return {
         valid: false,
         error:
-          "Invalid Perplexity session cookie — re-paste __Secure-next-auth.session-token from perplexity.ai",
+          "Invalid Perplexity session cookie — re-paste the current __Secure-pplx.session.<UUID> and pplx.session-id header, or the legacy __Secure-next-auth.session-token, from perplexity.ai",
       };
     }
 

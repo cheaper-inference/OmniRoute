@@ -4,16 +4,13 @@
 
 ---
 
-# Cloud agenti
-
 > **Izvor istine:** `src/lib/cloudAgent/` i `src/app/api/v1/agents/tasks/`
-> **Posljednje ažurirano:** 2026-06-28 — v3.8.40 (osvježavanje frontmatter-a; 4 agenta uklj. cursor-cloud)
 
-OmniRoute orkestrira cloud-hostovane kodirajuće agente trećih strana (Codex Cloud, Cursor, Devin, Jules) kao dugotrajne zadatke. Svaki agent je umotan iza uniformnog interfejsa tako da klijenti mogu poslati prompt + URL repozitorija i primiti rezultate bez bavljenja API-jima specifičnim za provajdera.
+OmniRoute orkestrira agente za kodiranje koji se nalaze u oblaku treće strane (Codex Cloud, Cursor, Devin, Jules) kao dugotrajne zadatke. Svaki agent je umotan iza uniformnog interfejsa tako da klijenti mogu poslati prompt + repo URL i primati rezultate bez posla sa APIs specifičnim za provajdera.
 
-Zadatak Cloud agenta **nije** obično dovršavanje chata. To je trajna, višestepena jedinica rada koja može trajati od nekoliko minuta do nekoliko sati, može proizvesti Pull Request kao svoj artefakt, i podržava naknadne poruke i (kod nekih provajdera) kapije za odobrenje plana.
+Zadatak Cloud Agenta je** ne** redovno završavanje razgovora. To je izdržljiva jedinica rada u više koraka koja može potrajati od nekoliko minuta do sati, može proizvesti zahtjev za povlačenjem kao svoj artefakt i podržava naknadne poruke i (kod nekih provajdera) kapije za odobrenje plana.
 
-![Životni ciklus zadatka Cloud agenta](../diagrams/exported/cloud-agent-flow.svg)
+![Cloud Agent task lifecycle](../diagrams/exported/cloud-agent-flow.svg)
 
 > Izvor: [diagrams/cloud-agent-flow.mmd](../diagrams/cloud-agent-flow.mmd)
 

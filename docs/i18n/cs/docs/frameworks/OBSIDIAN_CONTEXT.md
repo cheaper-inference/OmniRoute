@@ -32,18 +32,17 @@ Klient (`src/lib/obsidian/api.ts`) obaluje Local REST API a poskytuje:
 
 ## Nastavení
 
-Pro token ani základní URL Obsidianu neexistuje **žádná proměnná prostředí** — obě
-hodnoty se ukládají do tabulky SQLite `key_value` (jmenný prostor `obsidian`) prostřednictvím
-`src/lib/db/obsidian.ts`. Token je **v úložišti šifrován** (AES-256-GCM se zpětně
-kompatibilním záložním řešením pro prostý text). Konfiguraci proveďte na kartě
-**Zdroje kontextu** v ovládacím panelu koncového bodu (`ObsidianSourceCard`) nebo
-prostřednictvím REST API nastavení.
+Pro token Obsidian ani základní URL **neexistuje žádná proměnná prostředí** — obě hodnoty jsou
+uloženy v tabulce SQLite `key_value` (jmenný prostor `obsidian`) prostřednictvím
+`src/lib/db/obsidian.ts`. Token je **v úložišti šifrován** (AES-256-GCM se zpětně kompatibilním
+použitím prostého textu jako záložní možnosti). Konfiguraci proveďte na kartě **Zdroje kontextu**
+na řídicím panelu koncového bodu (`ObsidianSourceCard`) nebo prostřednictvím REST API nastavení.
 
 > [!IMPORTANT]
-> Plugin **Obsidian Local REST API** musí být nainstalován a spuštěn. Jeho rozhraní REST
-> naslouchá na **HTTP `127.0.0.1:27123`** (výchozí základní URL). Port `27124`
-> je _samostatný_ koncový bod MCP/HTTPS a route nastavení jej explicitně odmítá.
-> Při připojování z jiného zařízení použijte `http://<tailscale-ip>:27123`.
+> Plugin **Obsidian Local REST API** musí být nainstalovaný a spuštěný. Jeho rozhraní REST
+> naslouchá na adrese **HTTP `127.0.0.1:27123`** (výchozí základní URL). Port `27124`
+> je _samostatný_ koncový bod MCP/HTTPS a trasa nastavení jej výslovně odmítá.
+> Pokud se připojujete z jiného zařízení, použijte `http://<tailscale-ip>:27123`.
 
 ### Konfigurační klíče (SQLite `key_value`, jmenný prostor `obsidian`)
 
@@ -59,7 +58,7 @@ prostřednictvím REST API nastavení.
 ### Konfigurace prostřednictvím REST
 
 ```bash
-# Uložení + ověření tokenu Local REST API (POST jej ověří kontrolou stavu)
+# Uložení a ověření tokenu Local REST API (POST provede ověření pomocí kontroly stavu)
 curl -X POST http://localhost:20128/api/settings/obsidian \
   -H "Content-Type: application/json" \
   -d '{"token":"<obsidian-rest-api-key>","baseUrl":"http://127.0.0.1:27123"}'
@@ -71,89 +70,92 @@ curl http://localhost:20128/api/settings/obsidian
 curl -X DELETE http://localhost:20128/api/settings/obsidian
 ```
 
-Všechny metody vyžadují ověření v ovládacím panelu. `POST` odmítá všechny adresy URL
-na portu `27124` a před uložením ověřuje token voláním stavového koncového bodu Local REST API.
+Všechny metody vyžadují ověření vůči řídicímu panelu. `POST` odmítne jakoukoli URL na portu `27124`
+a před uložením ověří token voláním stavového koncového bodu Local REST API.
 
 ### Synchronizace trezoru přes WebDAV
 
-`src/app/api/settings/obsidian/webdav/route.ts` spravuje volitelnou synchronizaci
-trezoru založenou na WebDAV (zajišťovanou souborem `src/lib/obsidianSync.ts`). Jejím
-povolením nasměrujete OmniRoute na místní adresář trezoru a vygenerujete náhodnou
-dvojici uživatelského jména a hesla WebDAV:
+`src/app/api/settings/obsidian/webdav/route.ts` spravuje volitelnou synchronizaci trezoru
+využívající WebDAV (řízenou souborem `src/lib/obsidianSync.ts`). Jejím povolením se OmniRoute
+nasměruje na místní adresář trezoru a vygeneruje náhodnou dvojici uživatelského jména a hesla WebDAV:
 
 ```bash
-# Povolení synchronizace přes WebDAV pro adresář trezoru (vygeneruje uživatelské jméno/heslo)
+# Povolení synchronizace přes WebDAV pro adresář trezoru (vygeneruje uživatelské jméno a heslo)
 curl -X POST http://localhost:20128/api/settings/obsidian/webdav \
   -H "Content-Type: application/json" \
   -d '{"vaultPath":"/home/me/MyVault"}'
 
-# Získání stavu synchronizace přes WebDAV (přihlašovací údaje se vracejí pouze při jejím povolení)
+# Získání stavu synchronizace přes WebDAV (přihlašovací údaje jsou vráceny pouze při povolené synchronizaci)
 curl http://localhost:20128/api/settings/obsidian/webdav
 
-# Zakázání synchronizace přes WebDAV (vymaže přihlašovací údaje + spravovaný soubor .stignore)
+# Zakázání synchronizace přes WebDAV (vymaže přihlašovací údaje a spravovaný soubor .stignore)
 curl -X DELETE http://localhost:20128/api/settings/obsidian/webdav
 ```
 
+### Bezpečnost a doprava
+
+Autentizace WebDAV vynucuje sledování a uzamčení selhání na IP (10 neúspěšných pokusů během 60sekundového okna spustí 5minutové uzamčení pomocí `429 Too Many Requests` a `Retry-After`). Protože WebDAV přenáší základní autentizační pověření, důrazně se doporučuje při přístupu ke koncovému bodu WebDAV mimo smyčku ukončit TLS (nebo směrování přes zabezpečený tunel, jako je Tailscale nebo Cloudflare Tunnel).
+
 ### Zdroj kontextu pro jednotlivé klíče API (volitelné)
 
-Konfiguraci Obsidianu lze omezit **na jednotlivé klíče API** prostřednictvím tabulky
-`api_key_context_sources` (`src/lib/db/apiKeyContextSources.ts`). Pokud volání MCP
-obsahuje ID ověřeného klíče API, `getObsidianConfigForApiKey()` upřednostní vlastní
-token/základní URL/cestu k trezoru daného klíče (`source: "api_key"`), jinak použije
+Konfiguraci Obsidian lze omezit **na jednotlivé klíče API** prostřednictvím tabulky
+`api_key_context_sources` (`src/lib/db/apiKeyContextSources.ts`). Pokud volání MCP obsahuje
+ID ověřeného klíče API, `getObsidianConfigForApiKey()` upřednostní vlastní token, základní URL
+a cestu k trezoru daného klíče (`source: "api_key"`); jinak použije jako záložní možnost
 globální konfiguraci (`source: "global"`).
 
-## Nástroje MCP (22)
+Nesynchronizační nástroje MCP před načtením této konfigurace vyžadují zjištění identity volajícího.
+Volající bez identity obdrží zprávu `Obsidian API token not configured` a do trezoru se neodešle
+žádný požadavek. U volajících přes HTTP se identita zjišťuje pomocí přihlašovacích údajů v jejich
+požadavku; u volajících přes stdio ji lze zjistit prostřednictvím `OMNIROUTE_API_KEY` nebo
+`ROUTER_API_KEY`. Neidentifikovaný volající přes HTTP nemůže zdědit identitu serveru z prostředí.
+Samotná zástupná ID přístup neopravňují; nadále je podporován platný přihlašovací údaj z prostředí,
+který se přeloží na `env-key`. Ověřené klíče bez vlastní konfigurace Obsidian nadále používají
+globální konfiguraci jako záložní. Čtyři nástroje `obsidian_sync_*` si zachovávají své samostatné
+chování pro synchronizační tokeny.
 
-Definovány v `open-sse/mcp-server/tools/obsidianTools.ts`. Token a základní URL se určují
-pro každé volání (nejprve podle API klíče, poté globálně). Nástroje, které komunikují se **synchronizačním serverem**
-OmniRoute (čtyři nástroje `obsidian_sync_*`), navíc vyžadují ověřovací token synchronizace nakonfigurovaný
-v nastavení OmniRoute.
+## nástroje MCP (22)
 
-### Nástroje pro čtení (`read:obsidian`)
+Definováno v `open-sse/mcp-server/tools/obsidianTools.ts`. token/base-URL jsou vyřešeny na volání (nejprve na klíč API, potom globální). Nástroje, které zasáhly OmniRoute** synchronizační server** (čtyři nástroje `obsidian_sync_*` ) navíc vyžadují synchronizační auth token nakonfigurovaný v nastavení OmniRoute.
+
+### Číst nástroje (`read:obsidian`)
 
 | Nástroj                      | Popis                                                                                                        |
 | ---------------------------- | ------------------------------------------------------------------------------------------------------------ |
-| `obsidian_check_status`      | Ověří, zda je místní REST API dostupné a ověřené.                                                            |
-| `obsidian_search_simple`     | Fulltextové vyhledávání v obsahu poznámek; vrací úryvky s cestami k souborům.                                |
-| `obsidian_search_structured` | Vyhledávání pomocí výrazu JSON Logic (filtry and/or/regex/path).                                             |
-| `obsidian_read_note`         | Načte poznámku podle cesty relativní k trezoru; volitelně konkrétní nadpis/blok/frontmatter.                 |
-| `obsidian_list_vault`        | Vypíše soubory a adresáře v trezoru (strom položek).                                                         |
-| `obsidian_get_document_map`  | Získá strukturu nadpisů poznámky jako mapu nadpisů → čísel řádků.                                            |
-| `obsidian_get_note_metadata` | Získá frontmatter, značky, odkazy a počet znaků/slov bez úplného obsahu.                                     |
-| `obsidian_get_active_file`   | Získá cestu a obsah souboru, který je právě aktivní v Obsidianu.                                             |
-| `obsidian_get_periodic_note` | Získá denní/týdenní/měsíční periodickou poznámku pro dané datum (při vynechání pro dnešek).                  |
-| `obsidian_get_tags`          | Vypíše všechny značky v trezoru s četností jejich výskytu.                                                   |
-| `obsidian_list_commands`     | Vypíše dostupná ID příkazů Obsidianu (pro použití s `obsidian_execute_command`).                             |
-| `obsidian_sync_status`       | Stav synchronizačního serveru OmniRoute: spuštěn, název trezoru, port, doba provozu, poslední synchronizace. |
-| `obsidian_sync_conflicts`    | Vypíše nevyřešené konflikty synchronizace (cesta, cesta ke konfliktu, čas zjištění).                         |
+| `obsidian_check_status`      | Zkontrolujte, zda je místní REST API dosažitelné a ověřené.                                                  |
+| `obsidian_search_simple`     | Fulltextové vyhledávání obsahu poznámky; vrátí úryvky s cestami k souboru.                                   |
+| `obsidian_search_structured` | Hledejte pomocí logického výrazu JSON (filtry and/or/regex/path ).                                           |
+| `obsidian_read_note`         | Číst poznámku relativní cestou k trezoru; volitelně konkrétní heading/block/frontmatter.                     |
+| `obsidian_list_vault`        | Seznam souborů a adresářů v úložišti (strom záznamů).                                                        |
+| `obsidian_get_document_map`  | Získejte strukturu nadpisu poznámky jako mapu nadpisů → čísel řádků.                                         |
+| `obsidian_get_note_metadata` | Získejte frontmatter, tagy, odkazy, počet char/word bez úplného obsahu.                                      |
+| `obsidian_get_active_file`   | Získejte cestu + obsahu aktuálně aktivního souboru v Obsidian.                                               |
+| `obsidian_get_periodic_note` | Získejte pravidelnou poznámku daily/weekly/monthly pro datum (dnes, pokud ji vynecháte).                     |
+| `obsidian_get_tags`          | Vypište všechny značky vaultu s jejich frekvencemi.                                                          |
+| `obsidian_list_commands`     | Seznam dostupných příkazů Obsidian IDs (použijte se `obsidian_execute_command`).                             |
+| `obsidian_sync_status`       | Stav synchronizačního serveru OmniRoute : spuštěn, název vaultu, port, doba provozu, poslední synchronizace. |
+| `obsidian_sync_conflicts`    | Vypsat nevyřešené konflikty synchronizace (cesta, cesta ke konfliktu, zjištěno-at).                          |
 
 ### Nástroje pro zápis (`write:obsidian`)
 
-| Nástroj                          | Popis                                                                                         |
-| -------------------------------- | --------------------------------------------------------------------------------------------- |
-| `obsidian_write_note`            | Vytvoří nebo přepíše poznámku zadaným obsahem Markdown.                                       |
-| `obsidian_append_note`           | Připojí obsah k poznámce; volitelně ke konkrétnímu nadpisu/bloku.                             |
-| `obsidian_patch_note`            | Přesně připojí, vloží před nebo nahradí obsah u nadpisu, bloku či pole frontmatteru.          |
-| `obsidian_delete_note`           | Trvale odstraní poznámku z trezoru.                                                           |
-| `obsidian_move_note`             | Přesune nebo přejmenuje poznámku v rámci trezoru.                                             |
-| `obsidian_execute_command`       | Spustí příkaz Obsidianu podle jeho ID.                                                        |
-| `obsidian_open_file`             | Otevře soubor v Obsidianu (pokud neexistuje, vytvoří jej).                                    |
-| `obsidian_sync_trigger`          | Spustí okamžitou obousměrnou synchronizaci trezoru mezi počítačem a mobilním zařízením.       |
-| `obsidian_sync_resolve_conflict` | Vyřeší konflikt synchronizace: zachovat `local` (mobil), `remote` (počítač) nebo `keep-both`. |
+| Nástroj                          | Popis                                                                                                     |
+| -------------------------------- | --------------------------------------------------------------------------------------------------------- |
+| `obsidian_write_note`            | Vytvořte nebo přepište poznámku daným obsahem Markdown.                                                   |
+| `obsidian_append_note`           | Připojit obsah k poznámce; volitelně na konkrétní heading/block.                                          |
+| `obsidian_patch_note`            | Chirurgicky append/prepend/replace na záhlaví, blok nebo pole frontmatter.                                |
+| `obsidian_delete_note`           | Trvale odstranit poznámku z trezoru.                                                                      |
+| `obsidian_move_note`             | Přesunout nebo přejmenovat poznámku v úložišti.                                                           |
+| `obsidian_execute_command`       | Spusťte příkaz Obsidian jeho příkazem ID.                                                                 |
+| `obsidian_open_file`             | Otevřete soubor v Obsidian (vytvoří jej, pokud neexistuje).                                               |
+| `obsidian_sync_trigger`          | Spusťte okamžitou obousměrnou synchronizaci mobilního trezoru ↔ pro stolní počítače.                      |
+| `obsidian_sync_resolve_conflict` | Vyřešte konflikt synchronizace: ponechte `local` (mobilní zařízení), `remote` (počítač) nebo `keep-both`. |
 
 > [!NOTE]
-> Cíle nástroje `obsidian_patch_note` přijímají `targetType` s hodnotou `heading | block | frontmatter`
-> a `operation` s hodnotou `append | prepend | replace`, spolu s volitelným parametrem
-> `createTargetIfMissing`. Čtyři nástroje `obsidian_sync_*` komunikují s místním synchronizačním
-> serverem (ve výchozím nastavení `http://127.0.0.1:27781`) a vyžadují synchronizační token.
+> Cíle `obsidian_patch_note` přijímají `targetType` `heading | block | frontmatter` a `operation` `append | prepend | replace` s volitelným `createTargetIfMissing`. Čtyři nástroje `obsidian_sync_*` komunikují s místním synchronizačním serverem (ve výchozím nastavení `http://127.0.0.1:27781` ) a vyžadují synchronizační token.
 
-### Rozsahy oprávnění
+### Rozsahy
 
-Nástroje pro čtení vyžadují `read:obsidian`; nástroje pro zápis vyžadují `write:obsidian`. Vynucování
-je stejné jako u Notionu — zajišťuje jej `withScopeEnforcement()` v souboru
-`open-sse/mcp-server/server.ts`, je podmíněno hodnotou `OMNIROUTE_MCP_ENFORCE_SCOPES=true` a
-povolené rozsahy se načítají z `OMNIROUTE_MCP_SCOPES` nebo z kontextu rozsahů API klíče. Viz
-[MCP-SERVER.md](./MCP-SERVER.md).
+Čtecí nástroje vyžadují `read:obsidian`; nástroje pro zápis vyžadují `write:obsidian`. Vynucení je totožné se Notion — které zpracovává `withScopeEnforcement()` v `open-sse/mcp-server/server.ts`, je hradlováno na `OMNIROUTE_MCP_ENFORCE_SCOPES=true` a je vynuceno pro volající HTTP/SSE jejichž klíč API postrádá `manage`/`admin`, s povolenými rozsahy pocházejícími ze `OMNIROUTE_MCP_SCOPES` nebo z kontextu rozsahu klíče API. Viz [MCP-SERVER.md](./MCP-SERVER.md).
 
 ## Koncové body
 

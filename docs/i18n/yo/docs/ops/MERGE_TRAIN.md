@@ -4,68 +4,63 @@
 
 ---
 
-Láti v3.8.49 (WS3.2/WS3.4 ti ètò quality/velocity), ọ̀nà ìdapọ̀ àìyípadà fún
-àwọn PR tí a ti ṣàyẹ̀wò sínú `release/vX.Y.Z` ni **ìlà ìdapọ̀ Mergify** (`.mergify.yml`);
-**ọkọ̀-ìdapọ̀ afọwọ́ṣe** tí a ṣàkọsílẹ̀ rẹ̀ nísàlẹ̀ ni Ọ̀NÀ ÀFẸ́YINTÌ — a máa ń lò ó nígbà ìṣẹ̀lẹ̀,
-ìdádúró ìtújáde, tàbí bí ètò Mergify Open Source bá yí padà láéláé.
+## Ibalẹ lori a Tu eka
 
-## Ọ̀nà àìyípadà: ìlà Mergify
+Omni-queue ṣe akoso awọn ibalẹ sinu `release/vX.Y.Z`. Ka `mode` ipele-oke ni `config/merge-queue/config.json` lori ẹka aiyipada ṣaaju ibalẹ PR. Wo [Omni-Queue](OMNI_QUEUE.md).
 
-1. Àwọn campaigns ti ṣàyẹ̀wò PR náà/tan ìmọ́lẹ̀ ewé fún un, ẹni tó ni í sì ti fọwọ́ sí i nípasẹ̀ ibodè ⭐
-   ṣáájú-ìdapọ̀ (ìròyìn náà + ìpinnu fún ohun kọ̀ọ̀kan — wo `/merge-prs` Ìgbésẹ̀ 0.75).
-2. Ẹni tó ni í (tàbí session tó ń ṣiṣẹ́ lórí ìpinnu ẹni tó ni í) fi àmì **`queue`**
-   sí i. Àmì náà NI ìfọwọ́sí ìdapọ̀ náà; Mergify kàn ń mú un ṣẹ.
-3. Mergify kó tó àwọn PR 10 tí ó wà ní ìlà pọ̀, ó fìdí batch náà múlẹ̀ pẹ̀lú àwọn fast-gates,
-   ó sì dapọ̀ wọn (squash). Batch pupa kan ni a máa **pín sí méjì láìfọwọ́ṣe** — PR tó fa ìṣòro
-   ni a máa ya sọ́tọ̀ ní nǹkan bí àtúṣàyẹ̀wò log2(N), a ó sì yọ ọ́ kúrò ní ìlà; àwọn yòókù á tẹ̀síwájú.
-4. Lẹ́yìn ìdapọ̀, workflow release-green aláìdáwọ́dúró yóò fìdí tip tuntun múlẹ̀ nígbà push
-   yóò sì ṣí issue ìtọ́kasí ẹni tó fà á bí àpapọ̀ náà bá fa ìfàsẹ́yìn (kò ní ṣe auto-revert láé).
+- **`shadow`** nṣiṣẹ afọwọsi ati ki o fi oju ibalẹ si a ọwọ àkópọ. Waye `omni-queue` si PR ti a fọwọsi ni ori ipari rẹ. Ṣayẹwo yiyẹ ni pẹlu `npm run queue -- why <PR>`. Duro fun idajo fun ori ni `npm run queue -- history --base <branch>`. Tẹsiwaju `would-land`. Lori `culprit-found` tabi `would-dequeue`, di irẹpọ naa mu ki o tun idi naa ṣe.
+- **Awọn imukuro ojiji.** Ọkọ oju-irin pẹlu CI alawọ ewe ni kikun lodi si imọran ipilẹ lọwọlọwọ le tẹsiwaju laisi idajọ isinyi lọtọ. Iyatọ kanna kan nigbati ori PR ti ni imọran ipilẹ lọwọlọwọ.
+- **`live`** nlo aami `omni-queue` lati ṣe okunfa ibalẹ. Awọn ti isinyi nikan ni awọn ilẹ PR. Fi awọn aṣẹ apapọ silẹ ati awọn titari taara si isinyi.
 
-Àwọn ìlànà ààbò (àwòkọ `CLAUDE.md` Àwọn Òfin Líle #21/#22):
+Gbogbo ibalẹ nilo aṣẹ eni ati awọn sọwedowo ti o nilo. Waye `omni-queue` nikan lẹhin ti oniwun ti fun ni aṣẹ ibalẹ. Queued PRs fọwọkan awọn ọna aabo tun nilo ipinnu `protected-approved` oniwun fun PR yẹn.
 
-- **Ìdádúró ìtújáde wà ní ṣíṣí** → MÁ ṢE fi àmì sí àwọn PR tó ń tọ́ka sí branch tí a dá dúró; kọ́kọ́ tún wọn tọ́ka sí
-  `release/vX+1` tó ń ṣiṣẹ́.
-- **PR session mìíràn tó ń lọ lọ́wọ́** → má ṣe fi àmì sí i láé; session tó ni í nìkan ló lè fi iṣẹ́ tirẹ̀
-  sínú ìlà.
-- Àwọn diff ìdánwò-nìkan àti àwọn PR tó ní àmì `hotfix` ti ń ṣiṣẹ́ CI tí a dín kù tẹ́lẹ̀ (wo
-  `RELEASE_CHECKLIST.md` → Ọ̀nà Kíákíá Hotfix); àwọn ipò ìlà náà gba èyíkéyìí
-  nínú àkójọpọ̀ check tó ṣiṣẹ́ ní ti gidi (`#check-failure=0` + `#check-pending=0`).
+Awọn “Beere awọn ẹnu-ọna alawọ ewe lori itusilẹ lọwọ” awọn ofinet nilo `Gate / CI` alawọ ewe ati `Gate / Quality` lori ori. Maṣe lo `--admin` lati fori ẹnu-ọna pupa kan. Itusilẹ didi awọn bulọọki dapọ si ẹka tio tutunini. Wo [Ofin Lile 21](HARD_RULES_DETAIL.md). Maṣe ṣe aami, dapọ tabi Titari si ibeere fifa kan pe igba miiran n ṣiṣẹ. Wo [Ofin Lile 22](HARD_RULES_DETAIL.md).
 
-## Ọ̀nà àfẹ́yìntì: ọkọ̀-ìdapọ̀ afọwọ́ṣe
+## Reluwe fa ìbéèrè
 
-A máa ń lò ó nígbà tí ìlà kò bá sí lárọwọ́tó. Èyí sọ ìṣe tó parí àwọn PR 33 ní
-ọjọ́ kan ṣoṣo nígbà cycle v3.8.47 di ìlànà:
+1. Bẹrẹ ẹka ọkọ oju irin ni imọran ipilẹ itusilẹ lọwọlọwọ. Ṣepọ awọn olori ọmọ ẹgbẹ ti a fọwọsi gangan ni lilo awọn ifarapọ idapọ. Ṣetọju itan-akọọlẹ ifaramo wọn nipa yago fun elegede ati atunbere.
+2. Ṣii ibeere fifa ọkan fun ẹka ọkọ oju irin. Fidi PR yẹn pẹlu CI kikun tirẹ lori imọran ipilẹ lọwọlọwọ. Tun ṣayẹwo imọran ipilẹ ati awọn olori ọmọ ẹgbẹ ti a fọwọsi ṣaaju ibalẹ. Sọ ọkọ oju irin naa ati CI rẹ nigbati oludije ti a fọwọsi ba yipada.
+3. Gbe PR reluwe lọ pẹlu ifarapọ kan labẹ ipo isinyi to wulo. Ni ipo ifiwe, ọna ibalẹ `merge-ff` ti isinyi ṣe itọju awọn iṣẹ idapọ. Awọn olori ọmọ ẹgbẹ atilẹba ti o le de ọdọ lati ẹka itusilẹ. GitHub ṣe samisi ọmọ ẹgbẹ PRs bi a ti dapọ ati pe awọn iṣẹ ṣe idaduro awọn onkọwe wọn.
 
-1. **Kó batch náà jọ** (~àwọn PR 10–30 tí a ti ṣàyẹ̀wò+tẹ́wọ́ gbà). Ṣàyẹ̀wò àwọn ìkọlù `linked:`
-   (`tap.testFiles` kan náà, àwọn hunk CHANGELOG kan náà), kí o sì tò àwọn wọ̀nyẹn lẹ́sẹẹsẹ.
-2. **Fìdí rẹ̀ múlẹ̀ LẸ́Ẹ̀KAN ṢOṢO**: nínú worktree àdádó láti tip ìtújáde, dapọ̀ gbogbo head
-   batch náà ní local, lẹ́yìn náà ṣiṣẹ́ suite tó bá ti ìtújáde mu
-   (`npm run check:release-green`, fi `--with-build` kún un ṣáájú ìtújáde).
-   `scripts/release/merge-train.sh <base> <PR#>…` ń ṣe àwọn ìgbésẹ̀ 1–2 láìfọwọ́ṣe (àwọn
-   PR tó ní ìkọlù á jáde, ọkọ̀ náà á tẹ̀síwájú). Full mode ń ṣiṣẹ́ `npm run test:unit` — runner
-   tí a ṣètò fún ẹ̀rọ náà (`--test-concurrency=20`), **kì í ṣe** CI shard 4-core méjì tó ń ṣiṣẹ́
-   lẹ́sẹẹsẹ, èyí tó mú kí ipele tó ga jù lo ~25% ti ẹ̀rọ 16-core kan (a tún un ṣe
-   2026-07-18). `--fast` (fífọ mega-train òní-kanna tán, ẹni tó ni í fọwọ́ sí i 2026-07-18)
-   pa gbogbo static gate + vitest mọ́ ṣùgbọ́n ó ṣiṣẹ́ kìkì àwọn fáìlì node:test tí àwọn
-   PR tó wọ ọkọ̀ yí padà; suite FULL gbọ́dọ̀ ṣì ṣiṣẹ́ ó kéré tán lẹ́ẹ̀kan lójoojúmọ́ lórí
-   tip tí a ti kójọ (ọkọ̀ kan láìsí `--fast`).
-3. **Ewé** → dapọ̀ àwọn PR náà lẹ́sẹẹsẹ (máa tún `state,headRefOid` ṣàyẹ̀wò ṣáájú ọ̀kọ̀ọ̀kan —
-   PR tí head rẹ̀ ti yí padà yóò padà sínú ìlà àyẹ̀wò). Ṣàrídájú pé net diff ti ìdapọ̀ kọ̀ọ̀kan ni
-   àyípadà PR náà fúnra rẹ̀ (kò sí auto-resolve revert: ṣàyẹ̀wò `git diff --stat` fún
-   àwọn ìparẹ́ tí kò sí nínú scope).
-4. **Pupa** → pín batch náà sí ìdajì méjì (fìdí ìdajì kọ̀ọ̀kan múlẹ̀) dípò ṣíṣe àtúṣàyẹ̀wò
-   lọ́kọ̀ọ̀kan; dá PR tó fa ìṣòro padà sínú ìlà àyẹ̀wò pẹ̀lú ẹ̀rí náà.
-5. **Má ṣe láé**: dapọ̀ sínú branch tí a dá dúró nígbà ìdádúró; lo `git stash` ní ibikíbi;
-   tún CI ṣiṣẹ́ lápapọ̀ pẹ̀lú ìrètí pé pupa yóò pòórá (òfin: pupa jẹ́ ìwífún).
+Apeere ti gbogbo eniyan ni [PR #21071](https://github.com/cheaper-inference/OmniRoute/pull/21071). O darapọ PRs ọmọ ẹgbẹ 18 o si balẹ pẹlu ifarapọ kan ni 2026-11-24.
 
-## Ìpín sí ìpele (ìdí tí ìlà náà fi ní ààbò pẹ̀lú fast-gates nìkan)
+Amuṣiṣẹpọ-pada lati `main` si ẹka itusilẹ t’okan tun gbele nipasẹ ifarapọ kan. Titọju idile `main` nilo fun awọn amuṣiṣẹpọ nigbamii. Wo [Iyasọtọ Worktree](WORKTREE_ISOLATION.md#sync-back-landings-are-merge-commits-never-squash).
 
-- **Fún PR kọ̀ọ̀kan** (quality.yml fast-gates): àwọn ìdánwò tí TIA ní ipa lórí + full unit 4-shard +
-  vitest + lint bag + typecheck + ìdúróṣinṣin docs/changelog.
-- **Fún batch/tip kọ̀ọ̀kan** (continuous release-green): àwọn ibodè LÍLE `--quick` lórí gbogbo push sí
-  branch ìtújáde; àyẹ̀wò kíkún `--with-build --full-ci` ní ìgbà 3/lọ́jọ́.
-- **Fún ìtújáde kọ̀ọ̀kan** (ci.yml lórí PR ìtújáde): matrix pípé tó ní E2E ×9,
-  package-artifact + tarball boot-smoke, coverage/ratchets.
+## Olufọwọsi iṣọpọ-ọkọ oju-irin agbegbe
 
-Kò sí ohun tí a ń fìdí múlẹ̀ díẹ̀ ju ti tẹ́lẹ̀ lọ — surface tó wuwo náà kàn ń ṣiṣẹ́ fún batch/tip kọ̀ọ̀kan
-dípò fún PR kọ̀ọ̀kan, èyí sì ni ohun tó yọ àwọn ìlọ-pàdépadà O(N) kúrò.
+```bash
+scripts/release/merge-train.sh [--plan] [--fast] <base-branch> <PR#> [<PR#>...]
+```
+
+Olufọwọsi mu ipilẹ ati awọn olori PR ṣajọpọ wọn sinu igi iṣẹ isọnu. O gbalaye awọn oniwe-parity suite lẹẹkan lori Abajade igi. Ija ori ti o kuna tabi dapọ rogbodiyan jade pe PR ati iwe afọwọkọ naa tẹsiwaju pẹlu PRs to ku.
+
+- **`--plan`** tẹjade awọn igbesẹ ipo ti o yan ati jade laisi ṣiṣẹda igi iṣẹ tabi kan si isakoṣo latọna jijin. Darapọ pẹlu `--fast` lati ṣayẹwo ero iyara naa.
+- **`--fast`** nṣiṣẹ awọn ẹnu-ọna aimi ti o wọpọ, awọn faili `node:test` ti a ti yan labẹ `tests/unit/`, ati `npm run test:vitest`. Ṣiṣe afọwọsi agbegbe ni kikun ni o kere ju lẹẹkan lojoojumọ lori aaye ikojọpọ nigba lilo ipo iyara.
+- **Ipo ni kikun** ṣe afikun awọn ẹnu-ọna aimi ni kikun ati ṣiṣe `npm run test:unit` ati `npm run test:vitest`.
+
+Ẹnu-ọna aimi ti o kuna ni a tun ṣiṣẹ lori ipilẹ ti a ko fi ọwọ kan ti iwadii ipilẹ ba wa. Iwe afọwọkọ naa ṣe ijabọ awọn ikuna ti jogun ati tẹsiwaju nigbati gbogbo laini irufin ti a mọ tun han lori ipilẹ ati kika lapapọ ko ti dagba.
+
+| Jade | Itumo                                                                                                     |
+| ---- | --------------------------------------------------------------------------------------------------------- |
+| `0`  | Tejede ètò tabi pari suite. Akopọ suite ṣe atokọ eyikeyi awọn ikuna aimi ti a jogun ati PRs ti a yọ jade. |
+| `1`  | Awọn ariyanjiyan ti ko tọ, ko si isanwo Git, ti o kuna preflight, tabi ko si PR boarded.                  |
+| `2`  | Ayẹwo suite kuna ati pe ko ṣe deede bi jogun. Oṣiṣẹ le pin ipin naa, yọ PR ti o ṣẹ, ati tun bẹrẹ.         |
+
+Iwe-iwọle agbegbe kan n pese ẹri iwadii aisan fun iwe-ipamọ oniwun nikan. Ibalẹ kọọkan tun nilo aṣẹ oniwun, awọn sọwedowo ti o nilo tirẹ, ati idajọ isinyi ojiji nigbati o ba wulo.
+
+## Tiering
+
+- **Fun PR.** CI ati Didara yan awọn sọwedowo ti o da lori awọn ọna ti o yipada. Koodu PRs ṣiṣe awọn ẹnu-ọna didara iyara ati awọn idanwo ti o ni ipa, pẹlu ẹyọkan lọtọ ati awọn iṣẹ Vitest ni CI.
+- **Fun ti isinyi oludije.** CI ati Didara ṣiṣe profaili ni kikun fun oludije ti o ni akopọ lori atunṣe isinyi rẹ.
+- **Fun imọran itusilẹ.** Tu-Green nṣiṣẹ awọn ẹnu-bode lile ni iyara lori awọn titari ti o baamu awọn asẹ ọna rẹ. Awọn ṣiṣe eto mẹta fun ọjọ kan lo gbigba ni kikun fun ẹka itusilẹ.
+- **Fun idasilẹ.** Matrix CI ni kikun pẹlu awọn shards E2E, afọwọsi package, ẹfin bata bata bọọlu, ati awọn sọwedowo agbegbe. Wo Akojọ [Ayẹwo Tu silẹ](RELEASE_CHECKLIST.md).
+
+## Awọn ohun elo isanwo tuntun fun `merge-train.sh`
+
+Awọn ọkọ ofurufu n ṣiṣẹ ṣaaju ṣiṣẹda awọn igi iṣẹ. Fi awọn igbẹkẹle sori ẹrọ pẹlu `npm ci`. Jẹrisi pe `node_modules/.bin/tsc` jẹ ṣiṣe ati pe `node_modules/node_modules` ko si. Ṣayẹwo pe `node_modules/.bin/bun --version` ṣaṣeyọri.
+
+Ti Bun postinstall ti fo, ṣiṣe `(cd node_modules/bun && node install.js)`. Aitasera olupese ati awọn sọwedowo aami-mọ lo Bun. Olufọwọsi nṣiṣẹ `npm run check:cycles:ratchet` bi ẹnu-ọna ìdènà. Aṣẹ `npm run check:cycles` imurasilẹ jẹ imọran.
+
+## Itan
+
+Ti isinyi àkópọ Mergify ti fẹyìntì ni 2026-11-19.

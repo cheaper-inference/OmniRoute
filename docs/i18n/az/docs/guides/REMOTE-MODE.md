@@ -41,37 +41,37 @@ noutbukunuz                              uzaq OmniRoute (VPS)
 
 ---
 
-## Qoşulma
+## Qoşulur
 
-### İdarəetmə parolu ilə (ilkin quraşdırma)
+### İdarəetmə parolu ilə (bootstrap)
 
 ```bash
 omniroute connect 192.168.0.15
-# http://192.168.0.15:20128 üçün idarəetmə parolu: ********
-# ✔ http://192.168.0.15:20128 ünvanına qoşuldu — kontekst '192.168.0.15' (əhatə dairəsi: admin)
+# Management password for http://192.168.0.15:20128: ********
+# ✔ Connected to http://192.168.0.15:20128 — context '192.168.0.15' (scope: admin)
 ```
 
-Parol axını standart olaraq **admin** tokeni yaradır (parol sizdə olduğuna görə
-onsuz da tam nəzarətə maliksiniz). Əhatə dairəsini `--scope` ilə məhdudlaşdırın:
+Parol axını mints an** admin** defolt olaraq token (şifrəni saxlayırsınız, ona görə də artıq tam nəzarətə sahibsiniz). `--scope` ilə aşağı baxış:
 
 ```bash
 omniroute connect 192.168.0.15 --scope write
 ```
 
-Seçimlər: `--port <p>` (hostda port göstərilmədikdə), `--name <ctx>` (kontekst adı),
-`--scope read|write|admin`. Tam URL olduğu kimi qəbul edilir:
-`omniroute connect https://omni.example.com`.
+Seçimlər: `--port <p>` (ev sahibinin heç biri olmadıqda), `--name <ctx>` (kontekst adı), `--scope read|write|admin`. Tam URL olduğu kimi şərəfləndirilir: `omniroute connect https://omni.example.com`.
 
-### Əvvəlcədən yaradılmış token ilə
+Serverdə iki faktorlu autentifikasiya aktiv olduqda (Settings → Security) yalnız paroldan imtina edilir: sonra CLI autentifikator proqramından (və ya bərpa kodu) kodu soruşur. Qeyri-interaktiv istifadə üçün onu `--totp <code>` ilə önə keçirin.
 
-İdarəetmə panelində (və ya `omniroute tokens create` ilə) əhatə dairəli token yaradıb
-onu daxil edin — parol tələb olunmur:
+Parol axını idarə panelinin daxil olma siyasətinə uyğundur. OIDC yeganə giriş yolu olduqda və ya yalnız keçid açarı ilə giriş aktiv olduqda, `omniroute connect` `403` ilə idarə panelinə parol girişi kimi rədd edilir; yalnız keçid açarı rejimində hələ də hostun özündən işləyir. Əvəzində əvvəlcədən yaradılmış işarədən istifadə edin (növbəti bölmə).
+
+### Əvvəlcədən yaradılmış işarə ilə
+
+İdarə panelində əhatəli nişan yaradın (və ya `omniroute tokens create` ilə) və onu — parola ehtiyac olmadan yapışdırın:
 
 ```bash
 omniroute connect 192.168.0.15 --key oma_live_xxxxxxxx
 ```
 
-CLI tokeni `GET /api/cli/whoami` vasitəsilə yoxlayır və onu aktiv kontekst kimi saxlayır.
+CLI onu `GET /api/cli/whoami` vasitəsilə təsdiqləyir və aktiv kontekst kimi saxlayır.
 
 ---
 
@@ -158,54 +158,36 @@ Aşağıdakı sabit geridöngülü provayderlərdən fərqli olaraq, burada **bi
 
 ---
 
-## Codex / Grok-un uzaq quraşdırmaya qoşulması (sabit loopback provayderləri)
+## Uzaqdan quraşdırmada Codex / Grok qoşulması (sabit geri dönmə təminatçıları)
 
-Codex, xAI (`xai-oauth`) və Grok CLI (`grok-cli`) yuxarı səviyyəli OAuth tətbiqində
-**sabit** loopback `redirect_uri` qeydiyyatdan keçirir. OmniRoute bunu dəyişə bilmir —
-provayder brauzeri həmişə eyni sərt kodlaşdırılmış ünvana geri yönləndirir:
+Codex, xAI (`xai-oauth`) və Grok CLI (`grok-cli`) qeydiyyatdan a** sabit** yuxarı OAuth tətbiqi ilə geri dönmə `redirect_uri`. OmniRoute onu dəyişə bilməz — provayder həmişə brauzeri eyni sərt kodlu ünvana göndərir:
 
-| Provayder   | Provayderin yönləndirdiyi sabit callback |
-| ----------- | ---------------------------------------- |
-| `codex`     | `http://localhost:1455/auth/callback`    |
-| `xai-oauth` | `http://127.0.0.1:56121/callback`        |
-| `grok-cli`  | `http://127.0.0.1:56122/callback`        |
+| Provayder   | Provayderin yönləndirdiyi sabit geri çağırış |
+| ----------- | -------------------------------------------- |
+| `codex`     | `http://localhost:1455/auth/callback`        |
+| `xai-oauth` | `http://127.0.0.1:56121/callback`            |
+| `grok-cli`  | `http://127.0.0.1:56122/callback`            |
 
-Buradakı `localhost` **brauzerin işlədiyi maşını** bildirir, OmniRoute-un PKCE
-callback serveri isə **serverin** loopback interfeysində dinləyir. İdarəetmə panelini
-`http://192.168.0.15:20128` kimi LAN ünvanında açdıqda bu ikisi heç vaxt
-əlaqələnmir: avtorizasiya kodu heç nəyin dinləmədiyi şəxsi noutbukunuzun
-`localhost:1455` ünvanına çatdırılır və provayder heç bir xəta göstərmədən
-giriş prosesini uğursuz tamamlayır.
+orada `localhost` deməkdir** brauzerlə işləyən maşın** , OmniRoute-nin PKCE geri çağırış serveri isə dinləyir** serverin** geri dönmə. İdarə panelini `http://192.168.0.15:20128` kimi LAN ünvanında açın və ikisi heç vaxt görüşmür: avtorizasiya kodu heç bir şey dinləməyən öz laptopunuzun `localhost:1455` ə çatdırılır və provayder xəta ilə üzləşmədən daxil ola bilmir.
 
-İdarəetmə paneli popup pəncərəsini açmazdan əvvəl bunu aşkarlayır və girişin səssizcə
-uğursuz olmasına imkan vermək əvəzinə tunel əmrini göstərir (#8046).
+İdarə paneli bunu popup açılmazdan əvvəl aşkar edir və girişin səssizcə uğursuz olmasına imkan vermək əvəzinə tunel əmrini göstərir (#8046).
 
-### Həll — **hər iki** portu yönləndirin
+### — irəli düzəldin** hər ikisi** limanlar
 
 ```bash
-# BRAUZERİN işlədiyi maşında:
+# On the machine running the BROWSER:
 ssh -L 20128:127.0.0.1:20128 -L 1455:127.0.0.1:1455 <user>@192.168.0.15
-# sonra http://localhost:20128 ünvanını açın və Codex-i oradan qoşun
+# then browse to http://localhost:20128 and connect Codex from there
 ```
 
-İki yönləndirmə tələb olunur və yalnız birinin yönləndirilməsi yenə də uğursuzluqla
-nəticələnir:
+İki forvard tələb olunur və yalnız birini yönləndirmə hələ də uğursuz olur:
 
-- **`20128`** (idarəetmə panelinin portu) mənbəni həqiqi localhost edir və bu,
-  OmniRoute-un PKCE callback serverini ümumiyyətlə işə salmasını təmin edir —
-  LAN mənbəyi heç vaxt həmin şaxəyə çatmır.
-- **`1455`** (provayderin sabit callback portu) brauzerin geri göndərildiyi yerdir;
-  bu trafik tunel vasitəsilə serverin loopback interfeysinə çatmalıdır.
+- **`20128`** (iş paneli portu) mənşəyi true-localhost edir ki, bu da OmniRoute PKCE geri çağırış serverini işə salır — LAN mənşəyi heç vaxt həmin filiala çatmır.
+- **`1455`** (provayderin sabit geri çağırış portu) brauzerin geri göndərildiyi yerdir; o, serverin geri döngəsinə keçməlidir.
 
-xAI və ya Grok CLI qoşarkən `1455` əvəzinə `56121`/`56122`, `20128` əvəzinə isə
-idarəetmə panelinizin faktiki portunu istifadə edin. Bağlantı aktiv kimi görünənədək
-tuneli açıq saxlayın.
+xAI və ya Grok CLI qoşduqda `1455` `56121`/`56122` ilə, faktiki idarə paneli portunuz üçün isə `20128` -ni dəyişdirin. Bağlantı aktiv olaraq görünənə qədər tuneli açıq saxlayın.
 
-> **SSH girişiniz yoxdur?** Codex və Grok CLI yapışdırılmış tokeni də qəbul edir —
-> qoşulma dialoqundakı **API açarını yapışdır** / **auth.json faylını idxal et**
-> vərəqi. Bu yolda loopback callback yoxdur, buna görə də istənilən mənbədən
-> işləyir. Codex əlavə olaraq sadə giriş tokenini və ya `~/.codex/auth.json`
-> sessiya məlumatını qəbul edir.
+> **SSH girişi yoxdur?** Codex və Grok CLI də yapışdırılmış işarəni qəbul edir — the** API düyməsini yapışdırın** /** Import auth.json** əlaqə dialoqunda nişan. Bu yolun geri çağırışı yoxdur, ona görə də istənilən mənbədən işləyir. Codex əlavə olaraq çılpaq giriş nişanını və ya `~/.codex/auth.json` sessiya blobunu qəbul edir. Qeyri-şəffaf Codex şəxsi giriş nişanı (`at-...`) daxil olur** Giriş nişanı** nişanı. Token saxlanmazdan əvvəl hesab yoxlanılır. Tokenin məhdud ömrü var və hətta emitent heç bir müddət təklif etməsə belə, çevrilməlidir. Yerli əlaqənin silinməsi yuxarı axın işarəsini ləğv etmir. Onu https://chatgpt.com/admin/access-tokens. -də ləğv et Bu, təsdiq deyil, etibarlı şəxsi yerləşdirmə üçün rəsmi etimadnaməsi ilə uyğunluqdur. Xüsusi giriş nişanı səhifəsi hazırda Biznes və Müəssisə iş sahələrini təsvir edir; ümumi Codex autentifikasiya sənədləri hələ də Enterprise-i təsvir edir.
 
 ---
 
@@ -213,103 +195,89 @@ tuneli açıq saxlayın.
 
 ```bash
 omniroute tokens create --name "laptop" --scope write [--expires 30]
-#   ↳ məxfi dəyəri yalnız BİR DƏFƏ göstərir — indi kopyalayın
-omniroute tokens list                 # maskalanmış: id, ad, əhatə dairəsi, prefiks, status, bitmə vaxtı
-omniroute tokens revoke <id|prefix>   # dərhal ləğv edin
-omniroute tokens scopes               # üç əhatə dairəsini izah edir
+#   ↳ sirri YALNIZ BİR DƏFƏ çap edir — indi kopyalayın
+omniroute tokens list                 # maskalanmış: identifikator, ad, əhatə, prefiks, status, müddət
+omniroute tokens revoke <id|prefix>   # dərhal ləğv edir
+omniroute tokens scopes               # üç əhatəni izah edir
 ```
 
-`tokens` əmrləri **admin** etimadnaməsi tələb edir. Tokenləri idarəetmə panelində
-**Parametrlər → Giriş tokenləri** bölməsindən də idarə edə bilərsiniz (yaratmaq,
-ləğv etmək, bir dəfə kopyalamaq).
+`tokens` əmrləri **admin** etimadnaməsi tələb edir. Tokenləri idarəetmə panelində **Parametrlər → Giriş Tokenləri** bölməsindən də idarə edə bilərsiniz (yaratmaq, ləğv etmək, bir dəfəlik kopyalamaq).
+
+Token heç vaxt yaradıcısının sahib olduğundan daha çox imtiyazla yaradıla bilməz. `admin` token yalnız operator tərəfindən yarada bilər: idarəetmə paneli sessiyası, serverin özündəki yerli CLI və ya `omniroute connect` parolla. Maşın etimadnamələri (`admin` giriş tokeni və ya `manage`/`admin` əhatəli API açarı) yalnız `write` və `read` tokenləri yarada bilər; onlardan `--scope admin` istəmək `403` qaytarır. Girişi söndürmək tokenlərin yaradılmasını açmır: istənilən əhatəli giriş tokeni həmişə autentifikasiyalı marşrutların qəbul etdiyi etimadnamədir, buna görə anonim çağırış istənilən əhatədə `401` alır.
 
 ---
 
-## Uzaq kataloqdan proqramlaşdırma CLI-sinin konfiqurasiyası
+## Uzaqdan katalogdan kodlaşdırma CLI-ni konfiqurasiya etmək
 
-`omniroute configure` **aktiv serverin** canlı model kataloqunu oxuyur və
-**sizin** maşınınızda konfiqurasiya yazır.
+`omniroute configure` **aktiv serverin** canlı model kataloqunu oxuyur və **sizin** maşınınızda konfiqurasiya yazır.
 
 ```bash
 omniroute configure codex
 #   Provayderlər: glm, kmc, ollamacloud, opencode-go, …
 #   Provayder: glm
-#   Model id-si: glm/glm-5.2
-#   ✔ ~/.codex/glm52.config.toml yazıldı
-#   İstifadəsi:  codex --profile glm52
+#   Model identifikatoru: glm/glm-5.2
+#   ✔ Yazıldı: ~/.codex/glm52.config.toml
+#   İstifadə edin:  codex --profile glm52
 
-# interaktiv olmayan rejim
+# interaktiv olmayan
 omniroute configure codex --provider glm --model glm/glm-5.2 --name glm52
 
-# tez-tez istifadə edilən modeli interaktiv seçicinin yuxarısında saxlayın
+# tez-tez istifadə olunan modeli interaktiv seçicinin yuxarısında saxlayın
 omniroute configure codex --provider glm --model glm/glm-5.2 --favorite --yes
 ```
 
-Seçici lokal `model-preferences.json` faylında yalnız model ID-lərini saxlayır
-(URL-ləri və ya etimadnamələri heç vaxt saxlamır); onlar kontekst və CLI hədəfinə
-görə əhatələnir. Sevimlilər son seçimlərdən əvvəl göstərilir; seçilmiş modeli
-həmin kontekst/hədəf siyahısından silmək üçün `--unfavorite` istifadə edin.
+Seçici yerli `model-preferences.json` faylında yalnız model identifikatorlarını (heç vaxt URL-ləri və ya etimadnamələri deyil) kontekstə və CLI hədəfinə görə ayrılmış şəkildə saxlayır. Sevimlilər son seçimlərdən əvvəl göstərilir; seçilmiş modeli o kontekst/hədəf siyahısından çıxarmaq üçün `--unfavorite` istifadə edin.
 
-Yazılmış profil inferensiya açarına mühit dəyişəni (`OMNIROUTE_API_KEY`) vasitəsilə
-istinad edir — məxfi dəyər heç vaxt diskə yazılmır. Codex-in birdəfəlik əsas
-quraşdırması (`[model_providers.omniroute]` bloku) üçün
-[CODEX-CLI-CONFIGURATION.md](./CODEX-CLI-CONFIGURATION.md) sənədinə baxın.
+Yazılmış profil çıxarış açarına mühit dəyişəni (`OMNIROUTE_API_KEY`) ilə istinad edir — gizli açar heç vaxt diskə yazılmır. Bir dəfəlik əsas Codex quraşdırması (`[model_providers.omniroute]` bloku) üçün bax: [CODEX-CLI-CONFIGURATION.md](./CODEX-CLI-CONFIGURATION.md).
 
-### Uzaq serverə qarşı CLI-nin işə salınması (konfiqurasiya yazılmadan)
+### Uzaqda CLI-ni işə salmaq (konfiqurasiya yazılmır)
 
-`omniroute run <target>` aktiv konteksti də nəzərə alır: uzaq baza URL-i və
-kontekst etimadnaməsi yalnız başladılan prosesə daxil edilir.
+`omniroute run <target>` də aktiv konteksti nəzərə alır: uzaq baza URL-i və kontekst etimadnaməsi yalnız işə salınan prosesə daxil edilir.
 
 ```bash
 omniroute connect 192.168.0.15
-omniroute run claude   --model openai/gpt-5.4          # Claude Code → uzaq server
+omniroute run claude   --model openai/gpt-5.4          # Claude Code → uzaq
 omniroute run gemini   --model glm/glm-5.2 -- --skip-trust -p "hello"
 omniroute run opencode --model glm/glm-5.2 -- run "reply OK"
 
-# Tam olaraq nəyin başladılacağını öncədən göstərin (yalnız mühit dəyişənlərinin ADLARI, dəyərləri heç vaxt yox):
+# Dəqiq nəyin işə salınacağına baxın (yalnız mühit dəyişəni ADLARI, dəyərlər heç vaxt):
 omniroute run codex --dry-run --json
 ```
 
-Hədəflər: `claude`, `codex`, `aider`, `goose`, `opencode`, `qwen`, `gemini`
-(yeganə mənbə: `bin/cli/cli-manifest.mjs`). Qwen və Gemini çıxış zamanı silinən
-müvəqqəti, təcrid olunmuş ev qovluğu ilə işləyir, buna görə işəsalma şəxsi alət
-konfiqurasiyanıza heç vaxt toxunmur və ya ora heç nə sızdırmır.
+Hədəflər: `claude`, `codex`, `aider`, `goose`, `opencode`, `qwen`, `gemini` (vahid mənbə: `bin/cli/cli-manifest.mjs`). Qwen və Gemini çıxışda silinən müvəqqəti təcrid olunmuş ev qovluğu ilə işləyir, beləliklə işə salma şəxsi alət konfiqurasiyanıza heç vaxt toxunmur və ya ona sızmır.
 
-### Hər CLI üçün quraşdırma əmrləri
+### CLI üzrə quraşdırma əmrləri
 
-Dəstəklənən hər CLI-nin uzaq serveri nəzərə alan quraşdırma əmri var (hamısı aktiv
-konteksti və ya `--remote <url> --api-key <key>` parametrlərini nəzərə alır):
+Hər dəstəklənən CLI-nin uzaq serveri tanıyan quraşdırma əmri var (hamısı aktiv kontekstə və ya `--remote <url> --api-key <key>` seçiminə riayət edir):
 
-| CLI         | Əmr                        | Nə yazır                                                                                                                                                                            |
-| ----------- | -------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Codex       | `omniroute setup-codex`    | `~/.codex/<name>.config.toml` profilləri (hər model üçün)                                                                                                                           |
-| Claude Code | `omniroute setup-claude`   | `~/.claude/profiles/<name>/settings.json` (hər model üçün)                                                                                                                          |
-| OpenCode    | `omniroute setup-opencode` | `~/.config/opencode/opencode.json` — kataloqdakı bütün modelləri ehtiva edən OpenAI-uyğun `omniroute` provayderi (`opencode -m omniroute/<model>` əmrini icra edin)                 |
-| Cline       | `omniroute setup-cline`    | `~/.cline/data/{globalState,secrets}.json` (CLI rejimi) + yerləşdirmək üçün VS Code genişləndirmə parametrlərini çap edir (OpenAI-uyğun, `/v1` **olmadan** baza URL-i)              |
-| Kilo Code   | `omniroute setup-kilo`     | `~/.local/share/kilo/auth.json` (CLI) + VS Code `kilocode.*` parametrləri — OpenAI-uyğun, `/v1` **ilə** baza URL-i                                                                  |
-| Continue    | `omniroute setup-continue` | `~/.continue/config.yaml` (VS Code/JetBrains + `cn` CLI) — `provider: openai`, `/v1` **ilə** `apiBase`, açar `${{ secrets.OMNIROUTE_API_KEY }}` vasitəsilə                          |
-| Cursor      | `omniroute setup-cursor`   | tətbiqdaxili addımları çap edir (Settings → Models → Override OpenAI Base URL, `/v1` **ilə** + açar + model). Cursor konfiqurasiyası qeyri-şəffaf SQLite-dır — yalnız söhbət paneli |
-| Roo Code    | `omniroute setup-roo`      | Roo idxal JSON-u (`~/.omniroute/roo-settings.json`) yazır + `roo-cline.autoImportSettingsPath` təyin edir + UI addımlarını çap edir (OpenAI-uyğun, `/v1` **ilə** baza URL-i)        |
-| Crush       | `omniroute setup-crush`    | `~/.config/crush/crush.json` — `openai-compat` provayderi, `/v1` **ilə** `base_url`, açar `$OMNIROUTE_API_KEY` vasitəsilə                                                           |
-| Goose       | `omniroute setup-goose`    | `~/.config/goose/config.yaml` (`GOOSE_PROVIDER=openai` + `/v1` **olmadan** `OPENAI_HOST` + `GOOSE_MODEL`) + mühit dəyişənləri təlimatı                                              |
-| Aider       | `omniroute setup-aider`    | `~/.aider.conf.yml` (`/v1` **olmadan** `openai-api-base` + `model: openai/<id>`) + mühit dəyişənləri təlimatı (`aider --message --yes`)                                             |
-| Qwen Code   | `omniroute setup-qwen`     | `~/.qwen/settings.json` faylında V4 `modelProviders.openai` qeydi + `~/.qwen/.env` faylında `OMNIROUTE_API_KEY`                                                                     |
+| CLI         | Əmr                        | Nəyi yazır                                                                                                                                                                                       |
+| ----------- | -------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| Codex       | `omniroute setup-codex`    | `~/.codex/<name>.config.toml` profilləri (modelə görə)                                                                                                                                           |
+| Claude Code | `omniroute setup-claude`   | `~/.claude/profiles/<name>/settings.json` (modelə görə)                                                                                                                                          |
+| OpenCode    | `omniroute setup-opencode` | `~/.config/opencode/opencode.json` — bütün katalog modelləri ilə `omniroute` openai-uyğun provayderi (`opencode -m omniroute/<model>` ilə işə salın)                                             |
+| Cline       | `omniroute setup-cline`    | `~/.cline/data/{globalState,secrets}.json` (CLI rejimi) + yapışdırılacaq VS Code genişlənmə parametrlərini çap edir (OpenAI-uyğun, Baza URL **`/v1` olmadan**)                                   |
+| Kilo Code   | `omniroute setup-kilo`     | `~/.local/share/kilo/auth.json` (CLI) + VS Code `kilocode.*` parametrləri — OpenAI-uyğun, Baza URL **`/v1` ilə**                                                                                 |
+| Continue    | `omniroute setup-continue` | `~/.continue/config.yaml` (VS Code/JetBrains + `cn` CLI) — `provider: openai`, `apiBase` **`/v1` ilə**, açar `${{ secrets.OMNIROUTE_API_KEY }}` vasitəsilə                                       |
+| Cursor      | `omniroute setup-cursor`   | tətbiq daxilindəki addımları çap edir (Parametrlər → Modellər → OpenAI Base URL-i ləğv et **`/v1` ilə** + açar + model). Cursor konfiqurasiyası şəffaf olmayan SQLite-dır — yalnız söhbət paneli |
+| Roo Code    | `omniroute setup-roo`      | Roo idxal JSON-u yazır (`~/.omniroute/roo-settings.json`), `roo-cline.autoImportSettingsPath`-i təyin edir və UI addımlarını çap edir (OpenAI-uyğun, Baza URL **`/v1` ilə**)                     |
+| Crush       | `omniroute setup-crush`    | `~/.config/crush/crush.json` — `openai-compat` provayderi, `base_url` **`/v1` ilə**, açar `$OMNIROUTE_API_KEY` vasitəsilə                                                                        |
+| Zed         | `omniroute setup-zed`      | `~/.config/zed/settings.json` — `language_models.openai_compatible.omniroute`, `api_url` **`/v1` ilə**, açarı Zed `$OMNIROUTE_API_KEY`-dən oxuyur (heç vaxt yazılmır)                            |
+| Goose       | `omniroute setup-goose`    | `~/.config/goose/config.yaml` (`GOOSE_PROVIDER=openai` + `OPENAI_HOST` **`/v1` olmadan** + `GOOSE_MODEL`) + mühit resepti                                                                        |
+| Aider       | `omniroute setup-aider`    | `~/.aider.conf.yml` (`openai-api-base` **`/v1` olmadan** + `model: openai/<id>`) + mühit resepti (`aider --message --yes`)                                                                       |
+| Qwen Code   | `omniroute setup-qwen`     | `~/.qwen/settings.json` V4 `modelProviders.openai` girişi + `~/.qwen/.env`-də `OMNIROUTE_API_KEY`                                                                                                |
 
 ```bash
-# OpenCode (OpenAI-uyğun provayder, bütün kataloq modelləri, uzaq VPS)
+# OpenCode (openai-uyğun provayder, bütün katalog modelləri, uzaq VPS)
 omniroute setup-opencode --remote http://192.168.0.15:20128 --api-key oma_live_xxx
-omniroute setup-opencode --only glm,kimi        # yalnız uyğun modelləri saxlayın
-opencode -m omniroute/glm/glm-5.2 "..."          # əvvəlcə OMNIROUTE_API_KEY dəyişənini ixrac edin
+omniroute setup-opencode --only glm,kimi        # yalnız uyğun modelləri saxlayır
+opencode -m omniroute/glm/glm-5.2 "..."          # əvvəlcə OMNIROUTE_API_KEY-i ixrac edin
 ```
 
-> OpenCode həmçinin daha zəngin **plugin** inteqrasiyasına malikdir: `omniroute setup opencode`
-> (indi `--remote` vasitəsilə uzaq bağlantını dəstəkləyir) `@omniroute/opencode-plugin` paketini quraşdırır.
-> `setup-opencode` yüngül OpenAI-uyğun alternativdir. API açarına
-> `{env:OMNIROUTE_API_KEY}` vasitəsilə istinad edilir — heç vaxt diskə yazılmır.
+> OpenCode-un daha zəngin **plagin** inteqrasiyası da var: `omniroute setup opencode` (indi `--remote` ilə uzaq serveri tanıyır) `@omniroute/opencode-plugin` paketini quraşdırır.
 >
-> OpenCode v2-də əvəzinə `@omniroute/opencode-plugin-v2` istifadə edin: eyni kataloq,
-> fərqli yükləyici müqaviləsi. İnteqrasiya qoşulduqda açarı OpenCode-un öz etimadnamə
-> anbarından oxuyur, buna görə uzaq şlüz üçün `opencode.json` daxilində ümumiyyətlə açar tələb olunmur.
+> `setup-opencode` yüngül, openai-uyğun alternativdir. API açarı `{env:OMNIROUTE_API_KEY}` ilə istinad olunur — heç vaxt diskə yazılmır.
+>
+> OpenCode v2-də bunun əvəzinə `@omniroute/opencode-plugin-v2` istifadə edin: eyni katalog, fərqli yükləyici müqaviləsi. İnteqrasiya qoşulduqda açarı OpenCode-un öz etimadnamə anbarından oxuyur, beləliklə uzaq şlüzə `opencode.json`-da heç bir açar lazım deyil.
 
 ---
 
@@ -410,14 +378,14 @@ omniroute contexts remove 192-168-0-15 --yes   # lokal konteksti silir (aktiv ol
 
 ---
 
-## API son nöqtələri (istinad)
+## API son nöqtələri (arayış)
 
-| Metod  | Marşrut               | Doğrulama        | Əhatə dairəsi                |
-| ------ | --------------------- | ---------------- | ---------------------------- |
-| POST   | `/api/cli/connect`    | idarəetmə parolu | — (ictimai, parolla qorunan) |
-| GET    | `/api/cli/whoami`     | giriş tokeni     | oxuma                        |
-| GET    | `/api/cli/tokens`     | giriş tokeni     | inzibatçı                    |
-| POST   | `/api/cli/tokens`     | giriş tokeni     | inzibatçı                    |
-| DELETE | `/api/cli/tokens/:id` | giriş tokeni     | inzibatçı                    |
+| Method | Route                 | Auth                  | Scope                        |
+| ------ | --------------------- | --------------------- | ---------------------------- |
+| POST   | `/api/cli/connect`    | parol; aktivdirsə 2FA | — (ictimai, parolla qorunur) |
+| GET    | `/api/cli/whoami`     | giriş tokeni          | read                         |
+| GET    | `/api/cli/tokens`     | giriş tokeni          | admin                        |
+| POST   | `/api/cli/tokens`     | giriş tokeni          | admin                        |
+| DELETE | `/api/cli/tokens/:id` | giriş tokeni          | admin                        |
 
 Tam sxemlər üçün [openapi.yaml](../openapi.yaml) faylına baxın.

@@ -18,19 +18,23 @@ const KIMI_PLATFORM_AFF_URL =
 vi.mock("next-intl", () => ({ useTranslations: () => (k: string) => k }));
 vi.mock("@/shared/components/ProviderIcon", () => ({ default: () => null }));
 
-async function renderBanner(version: string): Promise<HTMLDivElement> {
+async function renderBanner(version: string, storeEdition = false): Promise<HTMLDivElement> {
   vi.resetModules();
   vi.doMock("@/shared/constants/appConfig", () => ({
     APP_CONFIG: { name: "OmniRoute", description: "AI Gateway", version },
   }));
   const { default: KimiSponsorBanner } =
     await import("../../../src/app/(dashboard)/dashboard/KimiSponsorBanner");
+  const { StoreEditionProvider } = await import("@/shared/hooks/useStoreEdition");
 
   const container = document.createElement("div");
   document.body.appendChild(container);
   const root = createRoot(container);
   act(() => {
-    root.render(<KimiSponsorBanner />);
+    const banner = <KimiSponsorBanner />;
+    root.render(
+      storeEdition ? <StoreEditionProvider value={true}>{banner}</StoreEditionProvider> : banner
+    );
   });
   return container;
 }
@@ -67,6 +71,31 @@ describe("KimiSponsorBanner", () => {
     expect(container.textContent).toContain("partnerLinkNote");
     const link = container.querySelector("a[href]");
     expect(link?.getAttribute("title")).toBe("partnerLinkNote");
+  });
+
+  it("renders nothing in the Microsoft Store edition", async () => {
+    const container = await renderBanner("3.8.49", true);
+    expect(container.innerHTML).toBe("");
+  });
+
+  it("keeps the partner-link note and the CTA ink at AA contrast (KEA-7886 P7)", async () => {
+    const container = await renderBanner("3.8.49");
+    const note = Array.from(container.querySelectorAll("span")).find(
+      (el) => el.textContent === "partnerLinkNote"
+    );
+    expect(note).toBeDefined();
+    // Was text-[9px] text-text-muted/70 (axe color-contrast on /dashboard).
+    expect(note?.className).toContain("text-text-muted");
+    expect(note?.className).not.toMatch(/text-\[9px\]|text-text-muted\/\d+/);
+    // The brand is the tint behind the banner, never the CTA fill: the CTA is a kit button, whose
+    // ink the kit keeps AA. White ink on the brand blue was 3.66:1.
+    const banner = container.querySelector<HTMLElement>("[role='complementary']");
+    expect(banner?.classList.contains("ci-brand-tint")).toBe(true);
+    expect(banner?.style.getPropertyValue("--ci-brand")).toBe("#1783ff");
+    const cta = container.querySelector("a[href]");
+    expect(cta?.className).toContain("ci-button");
+    expect(cta?.className).not.toMatch(/#[0-9a-fA-F]{3,8}/);
+    expect(cta?.className).not.toContain("text-white");
   });
 
   it("renders at the inclusive upper bound of the version window (v3.8.60)", async () => {

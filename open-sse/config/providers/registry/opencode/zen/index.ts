@@ -12,6 +12,8 @@ export const opencode_zenProvider: RegistryEntry = {
   authHeader: "Authorization",
   authPrefix: "Bearer",
   defaultContextLength: 200000,
+  // Upstream 400s "name must be at most 64 characters" on chat-completions tools.
+  toolNameMaxLength: 64,
   // Sync with https://opencode.ai/zen/v1/models — this list is regenerated
   // from the live API response so new models work without a code deploy.
   passthroughModels: true,
@@ -60,27 +62,46 @@ export const opencode_zenProvider: RegistryEntry = {
       targetFormat: "openai-responses",
       maxOutputTokens: 128000,
     },
+    // Rows below without targetFormat were served through passthrough only and
+    // keep its wire format (/chat/completions) until each endpoint is measured
+    // with a live key; the GPT-5.6 rows above show this host can be
+    // /responses-only for a GPT family.
+    { id: "gpt-6-astra", name: "GPT 6 Astra" },
+    { id: "gpt-5.5", name: "GPT 5.5" },
+    { id: "gpt-5.5-pro", name: "GPT 5.5 Pro" },
     { id: "gpt-5.4", name: "GPT 5.4" },
+    { id: "gpt-5.4-pro", name: "GPT 5.4 Pro" },
     { id: "gpt-5.4-mini", name: "GPT 5.4 Mini" },
     { id: "gpt-5.4-nano", name: "GPT 5.4 Nano" },
+    { id: "gpt-5.3-codex", name: "GPT 5.3 Codex" },
     { id: "gpt-5.3-codex-spark", name: "GPT 5.3 Codex Spark" },
     { id: "gpt-5.1", name: "GPT 5.1" },
 
     // ── Claude ─────────────────────────────────────────────────
+    { id: "claude-fable-5-1", name: "Claude Fable 5.1" },
     { id: "claude-fable-5", name: "Claude Fable 5" },
     { id: "claude-opus-5", name: "Claude Opus 5" },
+    { id: "claude-opus-4-8", name: "Claude Opus 4.8" },
+    { id: "claude-opus-4-7", name: "Claude Opus 4.7" },
     { id: "claude-sonnet-5", name: "Claude Sonnet 5" },
+    { id: "claude-sonnet-4-6", name: "Claude Sonnet 4.6" },
     { id: "claude-haiku-4-5", name: "Claude Haiku 4.5" },
 
     // ── Gemini ─────────────────────────────────────────────────
+    { id: "gemini-3.8-flash", name: "Gemini 3.8 Flash" },
     { id: "gemini-3.7-flash", name: "Gemini 3.7 Flash" },
+    { id: "gemini-3.6-flash", name: "Gemini 3.6 Flash" },
+    { id: "gemini-3.5-flash", name: "Gemini 3.5 Flash" },
     { id: "gemini-3.5-flash-lite", name: "Gemini 3.5 Flash Lite" },
     { id: "gemini-3.1-pro", name: "Gemini 3.1 Pro" },
     { id: "gemini-3-flash", name: "Gemini 3 Flash" },
 
     // ── Grok ───────────────────────────────────────────────────
-    { id: "grok-build-0.1", name: "Grok Build 0.1" },
-    { id: "grok-4.6", name: "Grok 4.6" },
+    // The Zen endpoint table (opencode.ai/docs/zen) serves every Grok model on
+    // /responses only; without the declaration they fall through to
+    // /chat/completions, which the upstream rejects for this family.
+    { id: "grok-build-0.1", name: "Grok Build 0.1", targetFormat: "openai-responses" },
+    { id: "grok-4.6", name: "Grok 4.6", targetFormat: "openai-responses" },
 
     // ── Muse ───────────────────────────────────────────────────
     // Muse Spark is served by OpenCode Zen only on the OpenAI Responses API
@@ -101,6 +122,7 @@ export const opencode_zenProvider: RegistryEntry = {
       targetFormat: "openai-responses",
       contextLength: 1048576,
       maxOutputTokens: 131072,
+      supportsVision: true,
     },
     // Explicit wire-format overlay of the base opencode provider's muse-spark entry
     // (targetFormat: openai-responses). Keep in sync with base on catalog syncs.
@@ -111,6 +133,7 @@ export const opencode_zenProvider: RegistryEntry = {
       targetFormat: "openai-responses",
       contextLength: 1048576,
       maxOutputTokens: 131072,
+      supportsVision: true,
     },
     // Muse Spark 1.3 is served only on the Responses API, same as 1.2 above.
     // Its window matches the published OpenCode catalog instead of the
@@ -122,6 +145,7 @@ export const opencode_zenProvider: RegistryEntry = {
       targetFormat: "openai-responses",
       contextLength: 1048576,
       maxOutputTokens: 131072,
+      supportsVision: true,
     },
     {
       id: "muse-spark-1.3-contributor-free",
@@ -130,6 +154,7 @@ export const opencode_zenProvider: RegistryEntry = {
       targetFormat: "openai-responses",
       contextLength: 1048576,
       maxOutputTokens: 131072,
+      supportsVision: true,
     },
 
     // ── DeepSeek ────────────────────────────────────────────────
@@ -155,6 +180,8 @@ export const opencode_zenProvider: RegistryEntry = {
       supportsReasoning: true,
       supportedThinkingEfforts: ["high", "max"],
     },
+    // glm-5.3 / glm-5.3-flash declared identically on opencode-go — see
+    // OPENCODE_ZEN_GO_SHARED_MODELS.
 
     // ── MiniMax ────────────────────────────────────────────────
     // #3110: MiniMax M3 — frontier coding model with 1M context
@@ -178,14 +205,30 @@ export const opencode_zenProvider: RegistryEntry = {
     // nemotron-3-super-free and qwen3.6-plus-free were delisted (401).
     // 2026-08-17 sync: north-mini-code-free delisted; nemotron-3.5-lightning-free
     // and laguna-s-2.1-free added.
-    { id: "deepseek-v4-flash-free", name: "DeepSeek V4 Flash Free", supportsReasoning: true },
-    { id: "mimo-v2.5-free", name: "MiMo V2.5 Free", contextLength: 1048576 },
+    // 2026-10-18 sync: deepseek-v4-flash-free delisted upstream and replaced by
+    // deepseek-v4.1-flash-free; keep the old id as a compatibility alias.
+    // 2026-10-26: the free backend rejects prompts above ~330k tokens
+    // (`400 context_length_exceeded`) although models.dev lists 1M; advertise
+    // the real window so clients compact before the upstream rejects. The
+    // synced 1M row is overridden in AUTHORITATIVE_PROVIDER_CONTEXT_WINDOWS.
+    {
+      id: "deepseek-v4.1-flash-free",
+      name: "DeepSeek V4.1 Flash Free",
+      aliases: ["deepseek-v4-flash-free"],
+      supportsReasoning: true,
+      contextLength: 330000,
+      maxOutputTokens: 128000,
+    },
     // MiMo V2.6 Flash Free ships a 1M window upstream (same as V2.5); without
     // this row it falls through to the 200000 provider default and clients
     // compact far too early.
+    // 2026-10-21 sync: mimo-v2.5-free was deprecated upstream (410 "Model
+    // mimo-v2.5-free has been deprecated. Use mimo-v2.6-flash-free instead.") and
+    // replaced by mimo-v2.6-flash-free; keep the old id as a compatibility alias.
     {
       id: "mimo-v2.6-flash-free",
       name: "MiMo V2.6 Flash Free",
+      aliases: ["mimo-v2.5-free"],
       contextLength: 1048576,
       maxOutputTokens: 131072,
     },

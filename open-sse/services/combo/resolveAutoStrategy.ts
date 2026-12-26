@@ -5,31 +5,44 @@ import {
 } from "../../utils/error.ts";
 import { BudgetExceededError, selectProvider as selectAutoProvider } from "../autoCombo/engine.ts";
 import type { ScoringWeights } from "../autoCombo/scoring.ts";
-import {
-  resolveRequestModePack,
-  parseRequestBudgetCap,
-  parseRequestBudgetFallback,
-} from "../autoCombo/requestControls.ts";
+import { resolveRequestModePack } from "../autoCombo/requestControls.ts";
 import { selectWithStrategyAsync } from "../autoCombo/routerStrategy.ts";
+import { getSelfHealingManager } from "../autoCombo/selfHealing.ts";
+import { buildDecisionRoutingContext, type DecisionRuntime } from "../decision/factory.ts";
 import { buildComplexityRoutingHint } from "../autoCombo/complexityRouter";
 import { getModePack } from "../autoCombo/modePacks.ts";
 import { recordComboIntent } from "../comboMetrics.ts";
-import { estimateTokens } from "../contextManager.ts";
 import { classifyWithConfig } from "../intentClassifier.ts";
 import type { RoutingHint } from "../manifestAdapter";
 import { parseModel } from "../model.ts";
 import { supportsToolCalling } from "../modelCapabilities.ts";
 import type { ResilienceSettings } from "../../../src/lib/resilience/settings";
 import { parseAutoConfig } from "./autoConfig.ts";
+import { isComboEmptyPoolNoEligibleTargetsEnabled } from "./protectedPriorityStopStatus.ts";
 import { dedupeTargetsByExecutionKey } from "./comboData.ts";
+import { costKey } from "./candidateCost.ts";
+import { createComboFamilyBudget, type ComboFamilyBudget } from "./familyRecoveryBudget.ts";
+import {
+  estimateCandidateCost,
+  estimateCandidateInputTokens,
+  filterCandidatesByBudget,
+  resolveCandidateBudget,
+} from "./candidateBudget.ts";
 import { restoreIncomingOrder } from "./rungOrder.ts";
+import { orderByStrategyRanking, type StrategyRankingEntry } from "./strategyRankingOrder.ts";
 import {
   getModelContextLimitForModelString,
   providerSupportsEmulatedToolCalling,
+  filterTargetsByRequestCompatibility,
+  deriveRequestCompatibilityRequirements,
 } from "./comboStructure.ts";
+import { resolveOutputLimitPolicy } from "./outputLimitPolicy.ts";
+import { hasMediaRequirements, supportsNativeVision } from "./mediaCompatibility.ts";
+import { isVisionCategoryAutoRoute } from "../autoCombo/builtinCatalog.ts";
 import {
   calculatePromptCacheAffinityScores,
   promptCacheTargetIdentity,
+  resolveOccupancySessionKey,
 } from "./promptCacheAffinity.ts";
 import type { ResetWindowConfig } from "./quotaScoring.ts";
 import {
@@ -46,6 +59,8 @@ import type {
   ComboLogger,
   ResolvedComboTarget,
 } from "./types.ts";
+import { normalizeAutoConnectionScope } from "./autoConnectionScope.ts";
+import { firstAccountPreferenceTier, orderAccountPreferences } from "./accountPreferences.ts";
 
 /**
  * Dependency-injected `buildAutoCandidates` — it lives in `combo.ts` (the host of
@@ -57,7 +72,9 @@ type BuildAutoCandidates = (
   comboName: string,
   sessionId?: string | null,
   resetWindowConfig?: ResetWindowConfig,
-  resilienceSettings?: ResilienceSettings | null
+  resilienceSettings?: ResilienceSettings | null,
+  apiKeyAllowedConnections?: string[] | null,
+  occupancySessionKey?: string | null
 ) => Promise<AutoProviderCandidate[]>;
 
 export interface ResolveAutoStrategyDeps {
@@ -65,10 +82,16 @@ export interface ResolveAutoStrategyDeps {
   body: Record<string, unknown>;
   combo: ComboLike;
   settings: Record<string, unknown> | null | undefined;
-  config: { complexityAwareRouting?: boolean; compatFilterFailOpen?: boolean };
+  sourceFormat?: string | null;
+  // Index signature keeps this structurally assignable from the caller's much
+  // wider `resolveComboSetupConfig()` return type — without it, TS2559 ("no
+  // properties in common") fires now that `complexityAwareRouting` (the one
+  // property the two types used to share) is gone (#13386).
+  config: { compatFilterFailOpen?: boolean } & Record<string, unknown>;
   relayOptions?: {
     bypassProviderQuotaPolicy?: boolean;
     sessionId?: string | null;
+    occupancySessionKey?: string | null;
     /** Per-request X-OmniRoute-Mode value (#6024/#6025). */
     mode?: string | null;
     /** Per-request X-OmniRoute-Budget value in USD (#6023). */
@@ -79,11 +102,19 @@ export interface ResolveAutoStrategyDeps {
   resilienceSettings: ResilienceSettings;
   log: ComboLogger;
   buildAutoCandidates: BuildAutoCandidates;
+  apiKeyAllowedConnections?: string[] | null;
+  /** Request seams for the `decision` router (signal, handleSingleModel, combos). */
+  decisionRuntime?: DecisionRuntime | null;
 }
 
 export type ResolveAutoStrategyResult =
   | { earlyResponse: Response }
-  | { orderedTargets: ResolvedComboTarget[]; autoUsedExplicitRouter: boolean };
+  | {
+      orderedTargets: ResolvedComboTarget[];
+      autoUsedExplicitRouter: boolean;
+      primaryTierKeys?: ReadonlySet<string>;
+      familyRecoveryBudget?: ComboFamilyBudget;
+    };
 
 export interface EvaluateAutoCandidatesOptions {
   targets: ResolvedComboTarget[];
@@ -92,24 +123,29 @@ export interface EvaluateAutoCandidatesOptions {
   taskType: string;
   weights: ScoringWeights;
   sessionId?: string | null;
+  occupancySessionKey?: string | null;
   resetWindowConfig?: ResetWindowConfig;
   resilienceSettings?: ResilienceSettings | null;
   manifestHint?: RoutingHint | null;
   buildAutoCandidates: BuildAutoCandidates;
+  apiKeyAllowedConnections?: string[] | null;
 }
 
 export async function evaluateAutoCandidates(options: EvaluateAutoCandidatesOptions) {
+  const occupancySessionKey = resolveOccupancySessionKey(options);
   const builtCandidates = await options.buildAutoCandidates(
     options.targets,
     options.comboName,
     options.sessionId,
     options.resetWindowConfig,
-    options.resilienceSettings
+    options.resilienceSettings,
+    options.apiKeyAllowedConnections,
+    occupancySessionKey
   );
   const cacheAffinityScores = calculatePromptCacheAffinityScores(
     builtCandidates,
     options.body,
-    options.sessionId
+    occupancySessionKey
   );
   const candidates = builtCandidates.map((candidate) => ({
     ...candidate,
@@ -130,6 +166,95 @@ export async function evaluateAutoCandidates(options: EvaluateAutoCandidatesOpti
       options.manifestHint
     ),
   };
+}
+
+/**
+ * #14313 — an auto combo whose candidate pool is already EMPTY (every target skipped by
+ * cooldowns, lockouts or exhaustion before the tool pre-filter ran) used to fall into the
+ * tool pre-filter and answer 400 "No target in combo X supports tool calling", a
+ * capability_mismatch that describes a filter rejecting a populated pool. With the
+ * COMBO_EMPTY_POOL_NO_ELIGIBLE_TARGETS_ENABLED flag on, the empty pool answers a truthful,
+ * retryable 503 `no_eligible_targets` instead. Off by default (client-visible status and
+ * body change); `null` keeps the legacy path.
+ */
+function emptyCandidatePoolResponse(poolSize: number, comboName: string): Response | null {
+  if (poolSize !== 0 || !isComboEmptyPoolNoEligibleTargetsEnabled()) return null;
+  return errorResponseWithComboDiagnostics(
+    503,
+    `No eligible targets in combo ${comboName}; the candidate pool is empty`,
+    {
+      poolSize: 0,
+      attempted: 0,
+      excluded: [],
+      attemptOrder: [],
+      terminalReason: "no_eligible_targets",
+    },
+    { code: "no_eligible_targets", type: "api_error" }
+  );
+}
+
+function getSoftBudgetCandidates(candidates: AutoProviderCandidate[], candidatePool: string[]) {
+  const healer = getSelfHealingManager();
+  const eligible = candidates.filter(
+    (candidate) =>
+      (!candidatePool.length || candidatePool.includes(candidate.provider)) &&
+      candidate.circuitBreakerState !== "OPEN" &&
+      (candidate.circuitBreakerState === "HALF_OPEN" || !healer.isExcluded(candidate.provider))
+  );
+  // Match the Rules engine's recovery path when every candidate is excluded.
+  return eligible.length > 0 ? eligible : candidates;
+}
+
+function resolveAutoBudgetPool(
+  candidates: AutoProviderCandidate[],
+  candidatePool: string[],
+  accountPreferences: boolean,
+  budgetCap: number | undefined,
+  budgetFallback: "strict" | "cheapest" | undefined,
+  estimatedInputTokens: number
+) {
+  const strictBudgetCap = budgetFallback === "strict" ? budgetCap : undefined;
+  const softBudget = !strictBudgetCap && (budgetCap ?? 0) > 0 && candidates.length > 0;
+  const restrictToRoutable = accountPreferences || Boolean(strictBudgetCap) || softBudget;
+  return {
+    strictBudgetCap,
+    softBudget,
+    restrictToRoutable,
+    routableCandidates: filterCandidatesByBudget(
+      softBudget && !accountPreferences
+        ? getSoftBudgetCandidates(candidates, candidatePool)
+        : candidates,
+      restrictToRoutable ? budgetCap : undefined,
+      Boolean(strictBudgetCap),
+      estimatedInputTokens
+    ),
+  };
+}
+
+function getAutoFallbackTargets(
+  targets: ResolvedComboTarget[],
+  candidates: AutoProviderCandidate[],
+  hasAccountPreferences: boolean,
+  softBudget: boolean,
+  strictBudgetCap: number | undefined,
+  estimatedInputTokens: number
+) {
+  // The soft budget's fallback is already represented in the ranked candidates.
+  // An unpinned tail can resolve to a different account or an excluded provider.
+  if (hasAccountPreferences || softBudget) return [];
+  if (!strictBudgetCap) return targets;
+
+  // Preserve the strict budget's existing unpinned fallback by provider and model.
+  const affordableModels = new Set(
+    candidates
+      .filter(
+        (candidate) => estimateCandidateCost(candidate, estimatedInputTokens) <= strictBudgetCap
+      )
+      .map((candidate) => costKey(candidate.provider, candidate.modelStr))
+  );
+  return targets.filter((target) =>
+    affordableModels.has(costKey(target.provider, target.modelStr))
+  );
 }
 
 /**
@@ -159,6 +284,7 @@ export async function resolveAutoStrategyOrder(
   } = deps;
   let orderedTargets = deps.orderedTargets;
   let autoUsedExplicitRouter = false;
+  let primaryTierKeys: ReadonlySet<string> | undefined;
 
   const requestHasTools = Array.isArray(body?.tools) && body.tools.length > 0;
   let eligibleTargets = [...orderedTargets];
@@ -168,6 +294,11 @@ export async function resolveAutoStrategyOrder(
       true;
 
   if (requestHasTools) {
+    // #14313 (opt-in, COMBO_EMPTY_POOL_NO_ELIGIBLE_TARGETS_ENABLED): an empty pool is
+    // not a tool-calling mismatch. Off by default: the pool falls into the pre-filter
+    // below and answers the legacy 400 capability_mismatch exactly as before.
+    const emptyPoolResponse = emptyCandidatePoolResponse(eligibleTargets.length, combo.name);
+    if (emptyPoolResponse) return { earlyResponse: emptyPoolResponse };
     // Keep #5240 prompt-emulation providers (toolCalling:"emulated") even when
     // registry/capability rows honestly report toolCalling:false.
     const filtered = eligibleTargets.filter(
@@ -210,13 +341,7 @@ export async function resolveAutoStrategyOrder(
   // Estimate input tokens once; exclude candidates whose known context limit is too small.
   // Uses the same 4-chars-per-token heuristic as contextManager.ts::compressContext().
   // Null/unknown limits are treated as "include" to avoid incorrectly dropping valid targets.
-  const requestMessages = body.messages;
-  const estimatedInputTokens = estimateTokens(
-    typeof requestMessages === "string" ||
-      (requestMessages !== null && typeof requestMessages === "object")
-      ? requestMessages
-      : []
-  );
+  const estimatedInputTokens = estimateCandidateInputTokens(body.messages);
   if (estimatedInputTokens > 0) {
     const filteredByContext = eligibleTargets.filter((target) => {
       const limit = getModelContextLimitForModelString(target.modelStr);
@@ -236,7 +361,49 @@ export async function resolveAutoStrategyOrder(
       );
     }
 
-    eligibleTargets = await expandAutoComboCandidatePool(eligibleTargets, combo);
+    eligibleTargets = await expandAutoComboCandidatePool(
+      eligibleTargets,
+      combo,
+      deps.apiKeyAllowedConnections ?? null
+    );
+  } else if (normalizeAutoConnectionScope(deps.apiKeyAllowedConnections)) {
+    eligibleTargets = await expandAutoComboCandidatePool(
+      eligibleTargets,
+      combo,
+      deps.apiKeyAllowedConnections ?? null
+    );
+  }
+
+  // Full-catalog expansion can add targets after the initial compatibility pass.
+  // Recheck before scoring so unsupported transports cannot consume the retry
+  // budget, and retain this pool even when candidate telemetry is unavailable.
+  const mediaRequirements = deriveRequestCompatibilityRequirements(body);
+  if (hasMediaRequirements(mediaRequirements)) {
+    if (
+      mediaRequirements.requiresVision &&
+      combo.type === "auto" &&
+      isVisionCategoryAutoRoute(combo.id)
+    ) {
+      eligibleTargets = eligibleTargets.filter((target) =>
+        supportsNativeVision(target.providerId || target.provider, target.modelStr)
+      );
+    }
+    eligibleTargets = filterTargetsByRequestCompatibility(eligibleTargets, body, log, combo.name, {
+      ...resolveOutputLimitPolicy(config, settings, deps.sourceFormat, "strict"),
+    });
+    if (eligibleTargets.length === 0) {
+      return {
+        earlyResponse: errorResponse(
+          400,
+          "No compatible media transport is available in this Auto pool",
+          {
+            code: "unsupported_media_input",
+            type: "invalid_request_error",
+          }
+        ),
+      };
+    }
+    orderedTargets = eligibleTargets;
   }
 
   const prompt = extractPromptForIntent(body);
@@ -246,28 +413,27 @@ export async function resolveAutoStrategyOrder(
   recordComboIntent(combo.name, intent);
   const taskType = mapIntentToTaskType(intent);
 
+  const autoConfig = parseAutoConfig(combo, eligibleTargets);
   const {
     routingStrategy,
     candidatePool,
     weights: configWeights,
     explorationRate,
-    budgetCap: configBudgetCap,
-    budgetFallback: configBudgetFallback,
     modePack: configModePack,
     resetWindowConfig,
     slaPolicy,
     nadirConfig,
-  } = parseAutoConfig(combo, eligibleTargets);
+    decisionConfig,
+    accountPreferences,
+  } = autoConfig;
 
   // Per-request overrides (#6023 / #6024 / #6025 / #3470): X-OmniRoute-Budget,
   // X-OmniRoute-Budget-Fallback and X-OmniRoute-Mode headers (threaded via
   // relayOptions) take precedence over the combo's stored config for this single
   // request. Unknown/garbage header values are ignored so the saved config is
   // preserved.
-  const requestBudgetCap = parseRequestBudgetCap(relayOptions?.budgetCap);
-  const budgetCap = requestBudgetCap ?? configBudgetCap;
-  const requestBudgetFallback = parseRequestBudgetFallback(relayOptions?.budgetFallback);
-  const budgetFallback = requestBudgetFallback ?? configBudgetFallback;
+  const { budgetCap, budgetFallback, requestBudgetCap, requestBudgetFallback } =
+    resolveCandidateBudget(autoConfig, relayOptions);
   const requestModePack = resolveRequestModePack(relayOptions?.mode);
   const modePack = requestModePack.override ? requestModePack.modePack : configModePack;
   // #7008: `weights` must track the *effective* (post-override) modePack, not just
@@ -313,44 +479,55 @@ export async function resolveAutoStrategyOrder(
           },
         }
       : resilienceSettings;
-  // Complexity-aware routing (2026, opt-in): classify the request's
-  // difficulty and feed a tier hint into scoring so tierAffinity /
-  // specificityMatch favor candidates whose tier matches the request.
-  const autoManifestHint: RoutingHint | null =
-    config.complexityAwareRouting === true
-      ? await buildComplexityRoutingHint(
-          eligibleTargets.filter((t) => t.kind === "model"),
-          body,
-          log
-        )
-      : null;
+  // Complexity-aware routing: classify the request's difficulty and feed a
+  // tier hint into scoring so tierAffinity / specificityMatch favor
+  // candidates whose tier matches the request.  Always-on since #13386 — the
+  // former opt-in gate (config.complexityAwareRouting) was orphaned by
+  // migration 103 which stripped it as a legacy key, leaving the feature
+  // permanently disabled.  The classification is lightweight (regex-only, no
+  // LLM call) so always running it has negligible cost.
+  const autoManifestHint: RoutingHint | null = await buildComplexityRoutingHint(
+    eligibleTargets.filter((t) => t.kind === "model"),
+    body,
+    log
+  );
 
-  const { sourceCandidates, candidates, routableCandidates, scoredTargets } =
-    await evaluateAutoCandidates({
-      targets: eligibleTargets,
-      comboName: combo.name,
-      body,
-      taskType,
-      weights,
-      sessionId: relayOptions?.sessionId,
-      resetWindowConfig,
-      resilienceSettings: autoCandidateResilienceSettings,
-      manifestHint: autoManifestHint,
-      buildAutoCandidates,
-    });
+  const {
+    sourceCandidates,
+    candidates,
+    routableCandidates: unfilteredCandidates,
+    scoredTargets,
+  } = await evaluateAutoCandidates({
+    targets: eligibleTargets,
+    comboName: combo.name,
+    body,
+    taskType,
+    weights,
+    sessionId: relayOptions?.sessionId,
+    // Auto scores account load before the final affinity stage checks this setting.
+    occupancySessionKey:
+      settings?.promptCacheAffinityEnabled === false
+        ? undefined
+        : relayOptions?.occupancySessionKey,
+    resetWindowConfig,
+    resilienceSettings: autoCandidateResilienceSettings,
+    manifestHint: autoManifestHint,
+    buildAutoCandidates,
+    apiKeyAllowedConnections: deps.apiKeyAllowedConnections ?? null,
+  });
   for (let index = 0; index < sourceCandidates.length; index += 1) {
     sourceCandidates[index].cacheAffinity = candidates[index]?.cacheAffinity;
   }
-  const quotaBlockedCount = candidates.length - routableCandidates.length;
+  const quotaBlockedCount = candidates.length - unfilteredCandidates.length;
   if (quotaBlockedCount > 0) {
     log.info(
       "COMBO",
       `Auto strategy: quota cutoff skipped ${quotaBlockedCount}/${candidates.length} account candidates`
     );
   }
-  // G2: Register candidates so chatCore can mark quotaSoftPenalty via setCandidateQuotaSoftPenalty.
-  _registerExecutionCandidates(routableCandidates);
-  if (candidates.length > 0 && routableCandidates.length === 0) {
+  // Checked before the account-preference filters so an all-quota-blocked pool keeps
+  // its 429 whether or not preferences are configured.
+  if (candidates.length > 0 && unfilteredCandidates.length === 0) {
     return {
       earlyResponse: unavailableResponse(
         429,
@@ -358,16 +535,69 @@ export async function resolveAutoStrategyOrder(
       ),
     };
   }
+  const hasAccountPreferences = Object.keys(accountPreferences).length > 0;
+  let preferredCandidates = orderAccountPreferences(unfilteredCandidates, accountPreferences);
+  if (hasAccountPreferences) {
+    const eligibleCandidates = preferredCandidates.filter(
+      (candidate) =>
+        candidate.circuitBreakerState !== "OPEN" &&
+        (!candidatePool.length || candidatePool.includes(candidate.provider))
+    );
+    // A soft status penalty (#4540) is last-resort, never an exclusion: penalised
+    // accounts follow every healthy account, each group kept in tier order.
+    preferredCandidates = [
+      ...eligibleCandidates.filter((candidate) => !candidate.statusPenalty),
+      ...eligibleCandidates.filter((candidate) => candidate.statusPenalty),
+    ];
+  }
+  // Bound both explicit router selection and the attempt order to the same budget pool.
+  const { strictBudgetCap, softBudget, restrictToRoutable, routableCandidates } =
+    resolveAutoBudgetPool(
+      preferredCandidates,
+      candidatePool,
+      hasAccountPreferences,
+      budgetCap,
+      budgetFallback,
+      estimatedInputTokens
+    );
+  if (routableCandidates instanceof Response) return { earlyResponse: routableCandidates };
+  if (restrictToRoutable && routableCandidates.length === 0) {
+    return {
+      earlyResponse: unavailableResponse(
+        503,
+        hasAccountPreferences
+          ? "No eligible accounts remain for this combo's account preferences"
+          : "No candidates are available for this combo's strict budget check"
+      ),
+    };
+  }
+  const penalisedKeys = new Set(
+    hasAccountPreferences
+      ? routableCandidates
+          .filter((candidate) => candidate.statusPenalty)
+          .map((candidate) => candidate.executionKey)
+      : []
+  );
+  const healthyCandidates = routableCandidates.filter(
+    (candidate) => !penalisedKeys.has(candidate.executionKey)
+  );
+  const selectionCandidates = firstAccountPreferenceTier(
+    healthyCandidates.length > 0 ? healthyCandidates : routableCandidates,
+    accountPreferences
+  );
+  // G2: Register candidates so chatCore can mark quotaSoftPenalty via setCandidateQuotaSoftPenalty.
+  _registerExecutionCandidates(routableCandidates);
   if (routableCandidates.length > 0) {
     let selectedProvider: string | null = null;
     let selectedModel: string | null = null;
     let selectedConnectionId: string | null = null;
     let selectionReason = "";
+    let strategyRanking: StrategyRankingEntry[] | undefined;
 
     if (routingStrategy !== "rules") {
       try {
         const decision = await selectWithStrategyAsync(
-          routableCandidates,
+          selectionCandidates,
           {
             taskType,
             requestHasTools,
@@ -382,8 +612,15 @@ export async function resolveAutoStrategyOrder(
             sla: slaPolicy,
             weights,
             explorationRate,
+            manifestHint: autoManifestHint,
             messages: body.messages,
             nadir: nadirConfig,
+            decision: buildDecisionRoutingContext(
+              decisionConfig,
+              deps.decisionRuntime,
+              body,
+              deps.apiKeyAllowedConnections
+            ),
           },
           routingStrategy
         );
@@ -391,6 +628,7 @@ export async function resolveAutoStrategyOrder(
         selectedModel = decision.model;
         selectedConnectionId = decision.connectionId ?? null;
         selectionReason = decision.reason;
+        strategyRanking = decision.ranking;
         autoUsedExplicitRouter = true;
       } catch (err) {
         log.warn(
@@ -415,8 +653,9 @@ export async function resolveAutoStrategyOrder(
             budgetFallback,
             estimatedInputTokens,
             explorationRate,
+            manifestHint: autoManifestHint,
           },
-          routableCandidates,
+          selectionCandidates,
           taskType
         );
       } catch (err) {
@@ -434,19 +673,25 @@ export async function resolveAutoStrategyOrder(
       selectionReason = `score=${selection.score.toFixed(3)}${selection.isExploration ? " (exploration)" : ""}`;
     }
 
-    const rankedTargets = scoredTargets.map((entry) => entry.target);
+    const routableKeys = new Set(routableCandidates.map((candidate) => candidate.executionKey));
+    const rankedTargets = orderAccountPreferences(
+      scoredTargets
+        .filter((entry) => !restrictToRoutable || routableKeys.has(entry.target.executionKey))
+        .map((entry) => entry.target),
+      accountPreferences
+    );
     const selectedTarget =
-      scoredTargets.find((entry) => {
-        const parsed = parseModel(entry.target.modelStr);
-        const modelId = parsed.model || entry.target.modelStr;
+      rankedTargets.find((target) => {
+        const parsed = parseModel(target.modelStr);
+        const modelId = parsed.model || target.modelStr;
         return (
-          entry.target.provider === selectedProvider &&
+          target.provider === selectedProvider &&
           modelId === selectedModel &&
-          (!selectedConnectionId || entry.target.connectionId === selectedConnectionId)
+          (!selectedConnectionId || target.connectionId === selectedConnectionId)
         );
-      })?.target ||
+      }) ||
       rankedTargets[0] ||
-      eligibleTargets[0];
+      (!(softBudget || strictBudgetCap) ? eligibleTargets[0] : undefined);
     if (!selectedTarget) {
       return {
         earlyResponse: unavailableResponse(
@@ -463,14 +708,40 @@ export async function resolveAutoStrategyOrder(
     const preserveRungOrder =
       (combo as { autoConfig?: { preserveRungOrder?: unknown } })?.autoConfig?.preserveRungOrder ===
       true;
+    // The selector's pool already excludes the quota tail and lower preference
+    // tiers. Subscription ladder variants keep the incoming rung order.
+    if (!preserveRungOrder) {
+      primaryTierKeys = new Set(selectionCandidates.map((candidate) => candidate.executionKey));
+    }
     const headTargets = preserveRungOrder
       ? restoreIncomingOrder(rankedTargets, eligibleTargets)
-      : [selectedTarget, ...rankedTargets];
+      : [selectedTarget, ...orderByStrategyRanking(rankedTargets, strategyRanking)];
+    const fallbackTargets = getAutoFallbackTargets(
+      eligibleTargets,
+      candidates,
+      hasAccountPreferences,
+      softBudget,
+      strictBudgetCap,
+      estimatedInputTokens
+    );
     orderedTargets = dedupeTargetsByExecutionKey(
-      [...headTargets, ...eligibleTargets].filter(
+      [...headTargets, ...fallbackTargets].filter(
         (entry): entry is ResolvedComboTarget => entry !== undefined && entry !== null
       )
     );
+    orderedTargets = orderAccountPreferences(orderedTargets, accountPreferences);
+    if (penalisedKeys.size > 0) {
+      orderedTargets = [
+        ...orderedTargets.filter((target) => !penalisedKeys.has(target.executionKey)),
+        ...orderedTargets.filter((target) => penalisedKeys.has(target.executionKey)),
+      ];
+    }
+    if (hasAccountPreferences) {
+      log.info(
+        "COMBO",
+        `Account preferences: ${orderedTargets.length} concrete targets ordered preferred → normal → reserve; excluded accounts removed`
+      );
+    }
 
     log.info(
       "COMBO",
@@ -480,5 +751,14 @@ export async function resolveAutoStrategyOrder(
     log.warn("COMBO", "Auto strategy has no candidates, keeping default ordering");
   }
 
-  return { orderedTargets, autoUsedExplicitRouter };
+  return {
+    orderedTargets,
+    autoUsedExplicitRouter,
+    primaryTierKeys,
+    familyRecoveryBudget: createComboFamilyBudget(
+      strictBudgetCap || (softBudget ? budgetCap : undefined),
+      estimatedInputTokens,
+      routableCandidates
+    ),
+  };
 }

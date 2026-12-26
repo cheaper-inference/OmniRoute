@@ -4,11 +4,11 @@
 
 ---
 
-> **最終更新:** 2026-08-28 — v3.8.51
-> 自動化に Claude Code スキルを活用する、効率化されたリリースフロー。
+> 自動化のために Claude Code のスキルを活用した、効率化されたリリースフロー。
 >
-> **リリース間もキュー／ブランチをグリーンに保つ:** [RELEASE_GREEN.md](./RELEASE_GREEN.md) を参照
-> （`/green-prs` ファミリー + `npm run check:release-green` + `/babysit` + nightly）。これを定期的に、特にこのチェックリストを実行する**前に**行うことで、リリース PR をグリーンな状態で開始できます。
+> **リリース間もキュー／ブランチをグリーンに保つ:** [RELEASE_GREEN.md](./RELEASE_GREEN.md) を参照してください。
+> (`/green-prs` family + `npm run check:release-green` + `/babysit` + nightly)
+> これを定期的に、特にこのチェックリストの**前に**実行すると、リリース PR はグリーンの状態で開始されます。
 
 ## 要約
 
@@ -34,281 +34,289 @@ npm run test:e2e           # 任意だが推奨
 /capture-release-evidences-cc
 ```
 
-## npm Trusted Publishing（v3.8.51 以降のデフォルト）— リクエスト時はステージング、フォールバックとして直接公開
+## npm Trusted Publishing (v3.8.51 以降のデフォルト) 要求に応じてステージングされる— 、フォールバックとして直接
 
-`npm-publish.yml` は、デフォルトで **npm Trusted Publishing (OIDC)** を通じて公開します。`stage-npm` ジョブ（github-hosted）は、その実行用に GitHub の id-token を有効期間の短い npm 認証情報と交換します。リポジトリのシークレットに長期間有効な npm トークンを保存する必要はなく、2FA プロンプトもなく、provenance が添付されます。
-これは、2FA をスキップするトークンが廃止されつつある現在、npm が認めるバイパス手段です。WS1.3 の保証（漏洩したトークンだけでは公開できない。そもそもトークンが存在しない）を維持しながら、プロジェクトが v3.8.48 まで利用していた完全自動フローを復元します。
+`npm-publish.yml`次を通じて発行します**npm 信頼できる公開 (OIDC)**デフォルト: `stage-npm`ジョブ (github でホストされている) は、 GitHubの id トークンを、 —実行するための短期間の npm 認証情報と交換します。リポジトリのシークレットには長期間の npm トークンはなく、2FA プロンプトも添付されません。これは、2FA をスキップするトークンが廃止されつつある現在、npm 制裁をバイパスすることです。これは、 WS1.3 保証を維持しながら、プロジェクトが v3.8.48 まで持っていた完全自動フローを復元します (漏洩したトークンは、トークンがない—だけで公開することはできません)。
 
-**初回のみのセットアップ（オーナー）:** npmjs.com → package `omniroute` → Settings → _Trusted Publisher_ → GitHub: owner `diegosouzapw`、repo `OmniRoute`、workflow `npm-publish.yml`（environment: none）。これが設定されるまでは、自動ステップは `ENEEDAUTH` で失敗します。`publish_mode=staged`（下記）または `direct` を指定して再ディスパッチしてください。
+**ワンタイムセットアップ (所有者):** npmjs.com →パッケージ`omniroute` →設定→ _Trusted Publisher_ → GitHub: 所有者`diegosouzapw`、リポジトリ`OmniRoute`、ワークフロー`npm-publish.yml` (環境: なし)。それが存在するまで、自動ステップは`ENEEDAUTH`: re-dispatch with `publish_mode=staged` (下記) または`direct`で失敗します。
 
-### ステージング公開（リクエスト時 — `publish_mode=staged`）
+`dry_run=true`を使用して候補 ref に`npm-publish.yml`ディスパッチして、その tarball を検証し、公開せずにマトリックスをインストールします。実行概要にはSHA-256が記録されます。
 
-npm-publish ワークフローは直接公開しなくなりました。パックされた tarball を起動し（`check:pack-boot`）、その後 `npm stage publish` を実行します。完全に同一のバイト列がレジストリに保留され、オーナーが承認するまで**インストールできません**。人による 2FA ゲートは検証前ではなく、検証後に移動しました。
+### 段階的公開 (リクエストに応じて— `publish_mode=staged`)
 
-**ワークフローがグリーンになった後のオーナー向けフロー:**
+npm-publish ワークフローは直接公開しなくなりました。パックされた tarball (`check:pack-boot`) を起動してから`npm stage publish` —を実行し、正確なバイトがレジストリに保存されます。**インストールできません**オーナーが承諾するまで。人間の 2FA ゲートは、その前ではなく、 AFTERザ プルーフに移動しました。
 
-1. `npm stage list omniroute` — stage id を確認します（ワークフローのサマリーにも出力されます）。
-2. ステージングされたバイト列を検証します（推奨）: `npm stage download <id>` を実行し、ダウンロードした tarball を一時 prefix にインストールして起動します（`npm run check:pack-boot` は、同じ pack→install→boot の判定を CI で自動化します）。
-3. `npm stage approve <id>` — 2FA プロンプトへの対応が公開操作そのものです。`npm stage reject <id>` は破棄します。
-4. 公開後のセーフティネット: 公開後の検証処理（v3.8.49 計画の WS1.4）は、公開されたバージョンをクリーンなコンテナ内でパブリックレジストリからインストールし、起動します。
+**ワークフローが緑色になった後の所有者のフロー:**
 
-**緊急時のフォールバック:** `publish_mode=direct` を指定した `workflow_dispatch` により、従来の即時 `npm publish` を復元できます（ステージング自体が正常に動作しない場合にのみ使用し、理由を記録してください）。
+1. `npm stage list omniroute` —ステージ ID を検索します (ワークフローの概要にも出力されます)。
+2. ステージングされたバイト (推奨): `npm stage download <id>`確認し、ダウンロードした tarball を一時プレフィックスにインストールしてブートします (`npm run check:pack-boot`同じパック→ install → boot verdict in CIを自動化します)。
+3. `npm stage approve <id>` — 2FA プロンプトISパブリッシュ。 `npm stage reject <id>`破棄します。
+4. 公開後ネット: 公開後検証ツール (v3.8.49 プランのWS1.4) は、パブリック レジストリから公開されたバージョンをクリーン コンテナーにインストールし、ブートします。
 
-**初回のみの強化設定（オーナー、npmjs.com）:** `omniroute` の Trusted Publisher を stage-only モードで設定し、長期間有効なトークンが漏洩しても、どこからも直接 `npm publish` できないようにします。CI が実行できるのはステージングのみで、公開できるのはオーナーの 2FA だけです。
+**緊急フォールバック:** `workflow_dispatch`と`publish_mode=direct` 、従来の即時`npm publish`を復元します (ステージング自体が誤動作する場合にのみ使用し、その理由を記録します)。
 
-**壊れたアーティファクトへの対応手順（変更なし）:** デフォルトの初動として `npm deprecate omniroute@<bad> "<reason> — use <fixed>"` を実行します（数分で実行可能、取り消し可能）。`npm unpublish` は 72 時間以内かつ依存元が存在しない場合にのみ使用し、最初の対応としては決して使用しないでください。Docker では、バージョンタグを決して書き換えないでください。ロールバックとは、`latest` を直前の正常な digest に付け替えることです。
+**ワンタイム強化 (所有者、npmjs.com):** `omniroute`の信頼できるパブリッシャーをステージ専用モードで構成し、漏洩した長期トークンが— CIステージングのみできる場所から直接`npm publish`できないようにします。所有者の 2FA リリースのみ。
 
-**Docker Hub の `latest`（安定版 SemVer の公開ごとに必須）:** `docker-publish` ワークフローは **`X.Y.Z` と `:latest` の両方**をタグ付けする必要があります。`should-promote-latest.sh` により、そのバージョンが最上位の安定版 SemVer であると判定された場合、両方に**同一の digest**を使用します。ジョブ実行後は、Hub の `latest` の digest が新しい SemVer の digest と一致し、`last_updated` が更新されている必要があります。リリースノートで git にしか存在しない修正について説明しながら、`:latest` を古いビルドのままにしないでください。Compose のクイックスタートでは `:latest` を使用しますが、GitOps では引き続き `X.Y.Z` を固定して使用してください。[Docker リリースチャネル](../guides/DOCKER_GUIDE.md#release-channels)および #10317 を参照してください。
+**壊れたアーティファクト プレイブック (変更なし):**デフォルトの反射としての`npm deprecate omniroute@<bad> "<reason> — use <fixed>"` (分、可逆)。 `npm unpublish` 72h/no-dependentsウィンドウ内でのみ実行され、最初の動きとしては実行されません。 Docker: バージョン タグを決して書き換えない—ロールバックは、 `latest`最後の正常なダイジェストに再ポイントします。
+
+**Dockerハブ`latest` (すべての安定したSemVerパブリッシュで必要):** `docker-publish`ワークフローにはタグを付ける必要があります**両方**`X.Y.Z`であり、 `should-promote-latest.sh`これに同意すると、これが最も安定したSemVer、 `:latest`となります。**同じダイジェスト**。ジョブ後: ハブ`latest`ダイジェストは新しいSemVerダイジェストと等しく、 `last_updated`移動されました。リリースノートで git にのみ存在する修正について説明している間は、 `:latest`古いビルドに残さないでください。 Compose クイックスタートでは`:latest`を使用します。 GitOps `X.Y.Z`を固定し続ける必要があります。 [Dockerリリース チャネル」](../guides/DOCKER_GUIDE.md#release-channels)および#10317を参照してください。
+
+**Dockerハブ組織リポジトリ (`cheaperinference/omniroute`):** Docker Hub はネームスペース間でリポジトリを移動できないため、 `diegosouzapw/omniroute`そのプル履歴とすべてのリリースを保持し、 `docker-publish`の`mirror-org-dockerhub`ジョブは各リリース バージョン (および昇格時の`:latest` ) を`ghcr.io/cheaper-inference/omniroute`から組織リポジトリにコピーします。 `DOCKERHUB_ORG_USERNAME` / `DOCKERHUB_ORG_TOKEN`シークレットが必要です。これらがないと、ジョブは緑色のままになり、「Docker Hub org Mirror Skiped」という警告が表示され、他のレジストリは正常に公開されます。リリースされたバージョンを後でそこで公開するには、次を実行します**アクション→ DockerイメージをDocker Hub 組織にミラーリングする→ワークフローを実行する**`version=X.Y.Z` (および最も安定したバージョンの場合は`promote_latest` ) を使用すると、既存のイメージがコピーされ、再構築は行われません。そのリポジトリのDockerハブ概要は手動で設定されます。これを編集するAPIは組織アクセス トークンを拒否します。 `deploy/dockerhub/README.md`の内容を貼り付けます。これは、パブリッシュ ワークフローが`diegosouzapw/omniroute`に送信するのと同じファイルです。
+
+また、同じワークフローにより、2027 年 6 月 30 日まで、すべてのリリースが従来のGHCRパッケージ`ghcr.io/diegosouzapw/omniroute`にコピーされるため、そこに固定されたインストールは更新され続けます。そのインデックスには「 `ghcr.io/cheaper-inference/omniroute`に移動」という説明が含まれています。 `GHCR_LEGACY_TOKEN`シークレット ( `write:packages`を使用した`diegosouzapw`の古典的な個人アクセス トークン) が必要です。これがないと、ジョブは「レガシーGHCRミラーがスキップされました」という警告とともにスキップされます。
+
+### 凍結されたリリースの候補イメージ
+
+`docker-publish`リリース ブランチがデフォルト ブランチでなくなると、そのブランチへのプッシュをスキップします。タグ付けする前に手動で実行してください**Docker候補画像**`ref`は凍結されたリリース ブランチまたは完全なコミットSHAに設定されます。このワークフローはイメージを構築し、ログインとパスキーのスモークテストを行い、デフォルトではイメージを公開せずに 3 日間の実行アーティファクトとして保持します。
+
+### DigitalOceanマーケットプレイスのイメージ
+
+ワークフローがデフォルト ブランチに到達すると、 [DigitalOcean Marketplace イメージ ワークフローは](../../.github/workflows/digitalocean-marketplace.yml)成功した後続できます。** Dockerハブに公開する**安定したタグを取得するために実行します。リポジトリ変数`DO_MARKETPLACE_AUTO`未設定または`off`の場合にのみ、デフォルトで手動ディスパッチになります。スナップショットには`build`使用し、テスト済みのスナップショットをレビュー用に送信するにはHTTPSスモーク テストまたは`submit`使用します。自動実行では、既存のスナップショットを持つバージョンがスキップされます。
+
+リリース バージョンを手動でディスパッチして再ビルドします。デフォルトの`submit=false`ビルドとスモークテストを行います。 `submit=true`も投稿します。どちらのトリガーでも、リリース タグと`cheaperinference/omniroute:latest`の一致するダイジェストが必要です。認証情報とリストの検証については、[イメージ キット](../../deploy/digitalocean/README.md)を参照してください。
 
 ## ホットフィックス・ファストレーン（ラベル `hotfix`）
 
-`hotfix` ラベルが付いた PR は、負荷の高い CI マトリクス（9 シャード E2E、カバレッジ・ラチェット、
-quality-gate、quality-extended）をスキップし、高速でシグナル精度の高いゲートである build、
-unit シャード、integration、vitest、lint/typecheck、docs-sync、`check:pack-artifact`、
-および tarball の起動スモークテスト（`check:pack-boot`）を維持します。目標：所要時間を約 33 分ではなく 15 分以内にすること。
+`hotfix` のラベルが付いた PR は、負荷の高い CI マトリクス（9 シャードの E2E、カバレッジ・ラチェット、
+quality-gate、quality-extended）をスキップし、ビルド、
+ユニットシャード、インテグレーション、vitest、lint/typecheck、docs-sync、`check:pack-artifact`
+および tarball のブートスモーク（`check:pack-boot`）という、高速でシグナルの高いゲートを維持します。目標は、約 33 分ではなく 15 分以内にグリーンにすることです。
 
-**適用ポリシー — 4 項目すべてが必須（Chromium/VS Code/Node の緊急レーンをモデル化）：**
+**エントリーポリシー — 4 つすべて必須（Chromium/VS Code/Node の緊急レーンをモデルにしたもの）：**
 
-1. **重大度**：本番環境が壊れていること — 公開済みアーティファクトが起動時にクラッシュする、
-   セキュリティ修正である、またはリリースの全ユーザーが影響を受けていること。「重要」は「壊れている」ことを意味しません。
-2. **権限**：`hotfix` ラベルを付けられるのはリポジトリ所有者のみです。ラベル自体が
-   承認を意味します — キャンペーン PR で自己判断により適用してはいけません。
-3. **証拠**：PR 本文に、直前の完全成功した負荷の高い実行（スキップされたジョブが再検証するスイート）へのリンクと、
-   修正自体について、テストが失敗してから成功するようになったことを示す内容を記載します。
-4. **スコープ**：cherry-pick のみ — 最小限の修正に限定し、リファクタリングや便乗変更を含めません。
+1. **重大度**: 本番環境が壊れている — 公開済みのアーティファクトがブート時にクラッシュする / セキュリティ修正 / リリースの全ユーザーが影響を受ける。「重要」は「壊れている」ことを意味しません。
+2. **権限**: `hotfix` ラベルを付けられるのはリポジトリ所有者のみです。ラベル自体が承認を意味します — キャンペーン PR で自分自身に付けることは決してしないでください。
+3. **証拠**: PR 本文に、以前の完全にグリーンだったヘビーラン（スキップされるジョブが再検証するスイート）のリンクと、修正に固有の失敗後に成功したテストへのリンクを記載します。
+4. **スコープ**: cherry-pick のみ — 最小限の修正に限定し、リファクタリングや便乗変更は含めません。
 
-スキップされたカバレッジ／ラチェットの対象領域は、release ブランチでの次回の完全実行
-（継続的な release-green）によって再検証されます — このレーンがスキップするのは待ち時間であり、検証ではありません。
-テストのみの差分（すべてのファイルが `tests/` 配下にあり、`tests/e2e/` 配下にはない場合）は、
-ラベルなしで E2E マトリクスを自動的にスキップします。
+スキップされたカバレッジ/ラチェットの対象範囲は、リリースブランチでの次回のフル実行（continuous release-green）によって再検証されます — このレーンは WAITING をスキップするだけで、検証をスキップするものではありません。
+テストのみの差分（`tests/` 配下のすべてのファイルが対象で、`tests/e2e/` 配下にはファイルがない場合）は、ラベルなしで E2E マトリクスを自動的にスキップします。
 
-## 詳細チェックリスト
+## 詳細なチェックリスト
 
-### リリース前
+### プレリリース
 
-- [ ] このリリースを対象とするすべての PR が `release/vX.Y.0` にマージされている
-- [ ] このバージョンに関する未完了の Linear／issue 項目がすべてクローズされているか、次のマイルストーンに移されている
-- [ ] `release/vX.Y.0` ブランチの CI が成功している
-- [ ] コード内に `TODO(release)` マーカーがない：`grep -r "TODO(release)" src/ open-sse/`
-- [ ] Docker ベースイメージが最新である（現在は `node:24.15.0-trixie-slim`）
+- [ ] このリリースを対象とするすべてのPRsは`release/vX.Y.0`にマージされます
+- [ ] このバージョンのすべてのオープンLinear/issueアイテムはクローズされるか、次のマイルストーンにプッシュされます
+- [ ] `release/vX.Y.0`ブランチのCIグリーン
+- [ ] コードに`TODO(release)`マーカーがありません: `grep -r "TODO(release)" src/ open-sse/`
+- [ ] 最新のDocker `runtime-os`基本イメージ (現在`cgr.dev/chainguard/wolfi-base:latest@sha256:cc7d4006ee760d035bbfb8475cabbed324d2ee400bfce8972742a318608d31fd`)
 
 ### バージョンと変更履歴
 
-- [ ] `/version-bump-cc <patch|minor|major>` を実行する（Claude Code スキル）
-  - `package.json`、`electron/package.json` のバージョンを更新する
-  - 前回のタグ以降の git コミットから `CHANGELOG.md` を再生成する
-  - README.md のバッジを更新する
-- [ ] CHANGELOG.md を手動でレビューし、必要に応じてコミットメッセージを整理する
-- [ ] `CHANGELOG.md` の最新 semver セクションが `package.json` のバージョンと一致していることを確認する
-- [ ] 今後の作業用として `## [Unreleased]` を変更履歴の最初のセクションに維持する
-- [ ] `docs/openapi.yaml` を更新する → `info.version` は `package.json` のバージョンと一致している必要がある
+- [ ] `/version-bump-cc <patch|minor|major>`を実行する (Claudeコード スキル)
+  - バンプ`package.json`、 `electron/package.json`
+  - 最後のタグ以降の git コミットから`CHANGELOG.md`再生成します
+  - README.mdバッジを更新します
+- [ ] CHANGELOG.md手動で確認し、必要に応じてコミット メッセージをクリーンアップする
+- [ ] `CHANGELOG.md`の最新の semver セクションが`package.json`バージョンと等しいことを確認します。
+- [ ] 今後の作業の最初の変更ログセクションとして`## [Unreleased]`保持します
+- [ ] `docs/openapi.yaml` → `info.version`の更新は`package.json`バージョンと一致する必要があります
 
-### コード品質
+### コードの品質
 
-- [ ] `npm run lint` — エラー 0 件（警告は既存のもの）
-- [ ] `npm run typecheck:core` — 問題なし
-- [ ] `npm run typecheck:noimplicit:core` — 問題なし（厳格）
-- [ ] `npm run check:cycles` — 循環依存がない
-- [ ] `npm run check:any-budget:t11` — 予算内
-- [ ] `npm run check:route-validation:t06` — 問題なし
-- [ ] `npm run check:node-runtime` — サポート対象ランタイムの下限を満たしている（`src/shared/utils/nodeRuntimeSupport.ts` の `SUPPORTED_NODE_RANGE` に従い、`>=22.22.2 <23`、`>=24.0.0 <27`。`package.json` の `engines` と整合していること）
+- [ ] `npm run lint` — 0 エラー (警告はすでに存在します)
+- [ ] `npm run typecheck:core` —クリーン
+- [ ] `npm run typecheck:noimplicit:core` —クリーン (厳密)
+- [ ] `npm run check:cycles:ratchet` — 固定された `metrics.cycles` の上限以内である（単独の `check:cycles` はサイクルが 1 つでもあると終了コード 1 になる、#15281）
+- [ ] 予算内で`npm run check:any-budget:t11` —
+- [ ] `npm run check:route-validation:t06` —クリーン
+- [ ] `npm run check:node-runtime` —サポートされるランタイムフロアを満たす (`>=22.22.2 <23`、 `>=24.0.0 <27`、 `src/shared/utils/nodeRuntimeSupport.ts`の`SUPPORTED_NODE_RANGE`ごと、 `package.json` `engines`と調整される)
 
 ### テスト
 
-- [ ] `npm run test:unit` — 成功
-- [ ] `npm run test:vitest` — 成功（MCP サーバー、autoCombo、キャッシュ）
-- [ ] `npm run test:coverage` — ゲート 60/60/60/60 を満たす（ステートメント／行／関数／分岐）
-- [ ] `npm run test:integration` — 成功（変更が DB／ハンドラーに及ぶ場合）
-- [ ] `npm run test:combo:matrix` — 成功（コンボ戦略マトリクス：公開されている 19 個すべてのルーティング戦略の選択判断を決定論的に実証する。コンボルーティング、戦略解決、またはフォールバックロジックを変更する場合に実行）
-- [ ] `RUN_COMBO_LIVE=1 npm run test:combo:live` — **任意／手動**（ゲート付きの実アップストリーム・スモークテスト。VPS `root@192.168.0.15` から読み取り専用 DB スナップショットを取得する。実際のプロバイダーにアクセスし、クレジットを消費する。CI では実行されず、ゲートがなければ問題なくスキップされる）
-- [ ] `npm run test:combo:live:vps` — **任意／手動**（Phase-3 VPS ライブスモーク：プレーンな Node ESM を使用し、稼働中の `.15` サーバーに対して 7 件の HTTP シナリオを実行する。`ssh root@192.168.0.15` が必要。`__live_test__*` コンボのみを作成／削除する。実際のプロバイダーにアクセスする。CI では実行されない）
-- [ ] `npm run test:e2e` — 成功（UI の変更）
-- [ ] `npm run test:protocols:e2e` — 成功（MCP/A2A の変更）
-- [ ] `npm run test:ecosystem` — 成功
+- [ ] `npm run test:unit` —パス
+- [ ] `npm run test:vitest` —パス (MCPサーバー、 autoCombo、キャッシュ)
+- [ ] `npm run test:coverage` —ゲート60/60/60/60満足 (statements/lines/functions/branches)
+- [ ] `npm run test:integration` — pass (変更がDB / ハンドラーに影響を与える場合)
+- [ ] `npm run test:combo:matrix` — pass (コンボ戦略マトリックス: 22 個すべてのパブリック ルーティング戦略の選択決定を決定論的に証明します。コンボ ルーティング、戦略解決、またはフォールバック ロジックに触れたときに実行されます)
+- [ ] `RUN_COMBO_LIVE=1 npm run test:combo:live` —**optional/manual** (ゲートされたリアルアップストリームスモーク; VPS `root@192.168.0.15`から読み取り専用のDBスナップショットをソースします; 実際のプロバイダーにヒットしますが、クレジットがかかります; CIでは決して実行されません; ゲートなしできれいにスキップします)
+- [ ] `npm run test:combo:live:vps` — **optional/manual** (Phase-3 VPS live smoke: 7 HTTP scenarios against the live `.15` server via plain Node ESM; requires `ssh root@192.168.0.15`; creates/deletes only `__live_test__*` combos; hits real providers; never runs in CI)
+- [ ] `npm run test:e2e` —パス (UI変更)
+- [ ] `npm run test:protocols:e2e` —パス (MCP/A2A変更)
+- [ ] `npm run test:ecosystem` —パス
 
-### フック（Husky で検証済み）
+### フック (Husky 検証済み)
 
-Husky フックは `.husky/` にあり、git 操作時に自動実行されます。
+Husky フックは`.husky/`に存在し、git 操作で自動的に実行されます。
 
-- **pre-commit:** `npx lint-staged + node scripts/check/check-docs-sync.mjs + npm run check:any-budget:t11`
-- **pre-push:** 高速で決定論的なゲート — `npm run check:any-budget:t11 && npm run check:tracked-artifacts`（2026-06-13 に有効化）。`test:unit` は意図的に除外されています（低速であり、CI の `test-unit` ジョブでカバーされるため）。
-  - release ブランチを push する前に、`npm run test:unit` を手動で実行する。
+- **事前コミット:** `npx lint-staged + node scripts/check/check-docs-sync.mjs + npm run check:any-budget:t11`
+- **プリプッシュ:**高速決定性ゲート— `npm run check:any-budget:t11 && npm run check:tracked-artifacts` (2026 年 6 月 13 日に有効化)。 `test:unit`意図的に除外します (遅い; CI `test-unit`ジョブによってカバーされます)。
+  - リリース ブランチをプッシュする前に、 `npm run test:unit`手動で実行します。
 
-フックが失敗した場合：根本的な問題を修正し、`--no-verify` で回避しないでください。
+フックが失敗した場合: 根本的な問題を修正し、 `--no-verify`でバイパスしないでください。
 
-### Conventional Commits
+### 従来のコミット
 
-リリース対象のすべてのコミットは、`type(scope): subject` 形式に従う必要があります。
+すべてのリリースバインドされたコミットは、 `type(scope): subject`形式に従う必要があります。
 
-**有効な type：** `feat`、`fix`、`refactor`、`docs`、`test`、`chore`、`perf`、`style`、`ci`
+**有効なタイプ:** `feat`、 `fix`、 `refactor`、 `docs`、 `test`、 `chore`、 `perf`、 `style`、 `ci`
 
-**有効な scope：** `db`、`sse`、`oauth`、`dashboard`、`api`、`cli`、`docker`、`ci`、`mcp`、`a2a`、`memory`、`skills`、`cloud-agent`、`guardrails`、`compression`、`auto-combo`、`resilience`、`providers`、`executors`、`translator`、`domain`、`authz`
+**有効なスコープ:** `db`、 `sse`、 `oauth`、 `dashboard`、 `api`、 `cli`、 `docker`、 `ci`、 `mcp`、 `a2a`、 `memory`、 `skills`、 `cloud-agent`、 `guardrails`、 `compression`、 `auto-combo`、 `resilience`、 `providers`、 `executors`、 `translator`、 `domain`、 `authz`
 
-破壊的変更：`BREAKING CHANGE:` フッターを追加するか、scope の後に `!` を付けます（例：`feat(api)!: drop /v0`）。
+重大な変更: スコープの後に`BREAKING CHANGE:`フッターまたは`!`を追加します (例: `feat(api)!: drop /v0`)。
 
 ### ドキュメント
 
-- [ ] `npm run check:docs-sync` が成功する（pre-commit により自動実行）
-- [ ] `npm run check:docs-all` が成功する（包括チェック: docs-sync + docs-counts + env-doc-sync + deprecated-versions + doc-links）
-- [ ] `npm run check:env-doc-sync` が終了コード 0 で終了する — コード ↔ `.env.example` ↔ `docs/reference/ENVIRONMENT.md` 間の環境変数の契約が維持されている
-- [ ] `npm run check:doc-links` が終了コード 0 で終了する — 再構成後、内部 Markdown 参照にリンク切れがない
-- [ ] `docs/architecture/ARCHITECTURE.md` について、ストレージ／ランタイムとの乖離をレビュー済み
-- [ ] `docs/guides/TROUBLESHOOTING.md` について、環境変数および運用との乖離をレビュー済み
-- [ ] `.env.example` を変更した場合: `docs/reference/ENVIRONMENT.md` を更新済み
-- [ ] 新機能に UI がある場合: `docs/guides/USER_GUIDE.md` に記載済み
-- [ ] 新機能に API がある場合: `docs/reference/API_REFERENCE.md` + `docs/openapi.yaml` を更新済み
-- [ ] 新機能がモジュールの場合: 専用の `docs/<MODULE>.md` が存在する
-- [ ] 破壊的変更の場合: `docs/guides/TROUBLESHOOTING.md` に移行メモがある
+- [ ] `npm run check:docs-sync`パス (事前コミットによる自動実行)
+- [ ] `npm run check:docs-all`合格します。その勧告`check:deprecated-versions`明示的にOmniRoute (3.6.x 以前) に起因するバージョンにフラグを立て、日付を無視します。
+- [ ] `npm run check:env-doc-sync`終了 0 —コード↔ `.env.example` ↔ `docs/reference/ENVIRONMENT.md` env 契約はそのままです
+- [ ] `npm run check:doc-links` 0 を終了します。 —再構築後に壊れた内部マークダウン参照はありません。
+- [ ] `docs/architecture/ARCHITECTURE.md` storage/runtimeドリフトについてレビューしました
+- [ ] 環境変数と運用上のドリフトについて`docs/guides/TROUBLESHOOTING.md`レビューされました
+- [ ] `.env.example`が変更された場合: `docs/reference/ENVIRONMENT.md`が更新されました
+- [ ] 新しい機能にUIがある場合: `docs/guides/USER_GUIDE.md`それについて言及します
+- [ ] 新しい機能にAPIがある場合: `docs/reference/API_REFERENCE.md` + `docs/openapi.yaml`が更新されました
+- [ ] 新機能がモジュールの場合: 専用の`docs/<MODULE>.md`が存在します
+- [ ] 重大な変更の場合: `docs/guides/TROUBLESHOOTING.md`は移行に関するメモがあります
 
 ### i18n
 
-- [ ] `npm run i18n:check` が終了コード 0 で終了する — 翻訳状態（`.i18n-state.json`）がソースドキュメントと同期している（strict モードでは乖離したソースがないこと。直前のドキュメント修正については warn モードの勧告を許容できるが、タグ付け前には 0 にすること）
-- [ ] `npm run i18n:check-ui-coverage` が終了コード 0 で終了する — すべての UI ロケールがカバレッジ下限 80% 以上
-- [ ] `npm run i18n:sync-ui:dry` が全 42 ロケールで欠落キー 0 件を報告する
-- [ ] 英語のソースドキュメントを変更した場合、タグ付け前に `npm run i18n:run` を実行する（`.env` に `OMNIROUTE_TRANSLATION_API_KEY` が必要）
-- [ ] 軽微な場合、翻訳へのコントリビューションは次回リリースまで延期可能（CHANGELOG で追跡）
+- [ ] `npm run i18n:check`ソース ドキュメントと同期して 0 —変換状態 (`.i18n-state.json`) を終了します (厳密モードではドリフト ソースはありません。直前のドキュメントの修正には警告モード アドバイザリが許容されますが、タグ付け前は 0 である必要があります)。
+- [ ] `npm run i18n:check-ui-coverage` 80% カバレッジフロア以上のUIロケールごとに 0 —を終了します
+- [ ] `npm run i18n:sync-ui:dry` 66 のターゲット ロケールすべてで欠落キーが 0 であることを報告します ( `en`ソースを除くすべてのロケール)
+- [ ] ソースの英語ドキュメントが変更された場合は、タグ付けする前に`npm run i18n:run` ( `.env`で`OMNIROUTE_TRANSLATION_API_KEY`が必要) を実行してください
+- [ ] 翻訳の貢献は、軽微な場合は次のリリースに延期することができます ( CHANGELOGのトラック)
 
-### データベースマイグレーション
+### データベースの移行
 
-- [ ] `src/lib/db/migrations/` に新しいファイルがある場合:
-  - [ ] 各マイグレーションが冪等である（`CREATE TABLE IF NOT EXISTS` など）
-  - [ ] マイグレーションがトランザクションでラップされている
-  - [ ] 正しく採番されている（連番に欠番がない）
-- [ ] 新規インストールでテストする: `~/.omniroute/omniroute.db` を削除し、`npm run dev` を実行する
-- [ ] 既存インストールでテストする: DB をバックアップし、マイグレーションを実行してスキーマを検証する
-- [ ] マイグレーションでテーブルを書き換える場合、WAL ファイル（`-wal`、`-shm`）が正しく処理される
+- [ ] `src/lib/db/migrations/`に新しいファイルがある場合:
+  - [ ] 各移行はべき等です (`CREATE TABLE IF NOT EXISTS`など)
+  - [ ] トランザクションにラップされた移行
+  - [ ] 番号が正しく付けられている (順序にギャップがない)
+- [ ] 新規インストールでテスト: `~/.omniroute/omniroute.db`を削除して`npm run dev`を実行
+- [ ] 既存のインストールのテスト: DBのバックアップ、移行の実行、スキーマの検証
+- [ ] 移行によってテーブルが書き換えられた場合、WALファイル (`-wal`、 `-shm`) が正しく処理されるようになりました
 
-### プロバイダーカタログ（Zod 検証済み）
+### プロバイダー カタログ (Zod 検証済み)
 
-- [ ] `src/shared/constants/providers.ts` の Zod スキーマがロード時に有効である
-  - [ ] すべてのプロバイダーに必須フィールド（`id`、`label`、`kind` など）がある
-  - [ ] 新しい無料プロバイダーに `freeNote` が指定されている
-  - [ ] OAuth プロバイダーの `oauthConfig` が `src/lib/oauth/constants/oauth.ts` に登録されている
-- [ ] 新しいプロバイダーを追加した場合: 対応する executor が `open-sse/executors/` にある
-- [ ] OpenAI 形式でない場合: translator が `open-sse/translator/` にある
-- [ ] モデルが `open-sse/config/providerRegistry.ts` に登録されている
-- [ ] `tests/unit/` のユニットテストでプロバイダーの分類とルーティングがカバーされている
+- [ ] ロード時に有効な`src/shared/constants/providers.ts` Zodスキーマ
+  - [ ] すべてのプロバイダーには必須フィールド (`id`、 `label`、 `kind`など) があります。
+  - [ ] 新しい無料プロバイダー向けに提供される`freeNote`
+  - [ ] OAuthプロバイダーは`oauthConfig` `src/lib/oauth/constants/oauth.ts`に登録しています
+- [ ] 新しいプロバイダーが追加された場合: `open-sse/executors/`の対応するエグゼキューター
+- [ ] 非 OpenAI 形式の場合: `open-sse/translator/`のトランスレーター
+- [ ] `open-sse/config/providerRegistry.ts`に登録されているモデル
+- [ ] `tests/unit/`の単体テストはプロバイダーの分類とルーティングをカバーします
 
-### デスクトップ（Electron）
+### デスクトップ (Electron)
 
-`electron/` を変更した場合:
+`electron/`が変更された場合:
 
-- [ ] `npm run electron:smoke:packaged` が成功する
-- [ ] `:win`、`:mac`、`:linux` のうち少なくとも 1 つでビルドをテスト済み
-- [ ] コード署名を行う場合、証明書が期限切れでない
-- [ ] `electron/package.json` のバージョンがルートの `package.json` と一致する
-- [ ] `stable` にリリースする場合、自動更新チャネルのポインターを更新済み
+- [ ] `npm run electron:smoke:packaged`パス
+- [ ] `:win`、 `:mac`、 `:linux`の少なくとも 1 つについてテストされたビルド
+- [ ] コード署名証明書の有効期限が切れていない (署名している場合)
+- [ ] `electron/package.json`バージョンはルート`package.json`と一致します
+- [ ] 自動更新`stable`にリリースするとチャネル ポインターが更新される
 
 ### ビルドレイアウト
 
-このリポジトリでは 3 つの異なる出力ディレクトリを使用します。絶対に混同しないでください:
+リポジトリは 3 つの異なる出力ディレクトリを使用します。これらを決して混同しないようにして— 。
 
-| ディレクトリ | 用途                                                      | 追跡対象?           |
-| ------------ | --------------------------------------------------------- | ------------------- |
-| `src/`       | アプリケーションソース（TypeScript / TSX）                | はい                |
-| `.build/`    | ビルド中間生成物 — `next build` の出力（`distDir`）       | いいえ（gitignore） |
-| `dist/`      | 配布可能な npm バンドル — `assembleStandalone` により作成 | いいえ（gitignore） |
+| ディレクトリ | 目的                                                               | 追跡されましたか？  |
+| ------------ | ------------------------------------------------------------------ | ------------------- |
+| `src/`       | アプリケーションソース (TypeScript / TSX)                          | はい                |
+| `.build/`    | 中間ビルド— `next build`出力 (`distDir`)                           | いいえ (ギティ無視) |
+| `dist/`      | `assembleStandalone`によって組み立てられた出荷可能な npm バンドル— | いいえ (ギティ無視) |
 
-> **運用担当者向けメモ:** リモート VPS のイメージディレクトリは引き続き `/usr/lib/node_modules/omniroute/app/` です。
-> 移動したのは **リポジトリ内の** ビルド出力のみです（`app/` → `dist/`）。デプロイスキルは
-> `dist/` の内容をリモートの `app/` ディレクトリへ rsync するため、VPS のパス変更は不要です。
+> **オペレーターメモ:**リモートVPSイメージ ディレクトリは`/usr/lib/node_modules/omniroute/app/`ままです。のみ**インレポ**ビルド出力が移動されました (`app/` → `dist/`)。デプロイ スキルは、 `dist/`コンテンツをリモート`app/`ディレクトリ—に rsync しますVPSパスの変更は必要ありません。
 
-**単一ビルドフロー:**
+**単一ビルド フロー:**
 
 ```
 npm run build:release
-  └─ rm -rf .build dist          （クリーンアップ）
-  └─ next build → .build/next/   （中間生成物）
-  └─ assembleStandalone          （standalone + static + public + natives を dist/ へコピー）
-  └─ writes dist/BUILD_SHA       （HEAD センチネル）
+  └─ rm -rf .build dist          (clean)
+  └─ next build → .build/next/   (intermediates)
+  └─ assembleStandalone          (copies standalone + static + public + natives → dist/)
+  └─ writes dist/BUILD_SHA       (HEAD sentinel)
 ```
 
-デプロイ時に `npm run build` を実行した後、別途 `npm run build:cli` を実行しては**なりません**。
-クリーンリビルドとセンチネル生成を 1 つのコマンドで行う `npm run build:release` を使用してください。
+Do NOT run `npm run build` followed by a separate `npm run build:cli` for deploy — use `npm run build:release` which does a clean rebuild + sentinel in one command.
 
-### 成果物の検証
+### アーティファクトの検証
 
-- [ ] `npm run build:release` が成功し、`dist/BUILD_SHA` == `git rev-parse --short HEAD` である
-- [ ] `npm run check:pack-artifact` がクリーンに成功する — `app.__qa_backup`、`scripts/scratch`、`package-lock.json`、その他のローカル残留物がない
-- [ ] ビルド後に `dist/server.js` が存在する
+- [ ] `npm run build:release`成功し、 `dist/BUILD_SHA` == `git rev-parse --short HEAD`
+- [ ] `npm run check:pack-artifact` clean — no `app.__qa_backup`、 `scripts/scratch`、 `package-lock.json`、またはその他のローカル残留物
+- [ ] `dist/server.js`ビルド後に存在します
+- [ ] オプションのローカルのパッケージ化されたランタイム スモーク: `npm run dev:candidate -- build`分離された`DATA_DIR`上でパックされた tarball を起動し、 `/api/health` + `/v1/models`をチェックした後の`npm run dev:candidate -- validate` ([コントリビューションのゴールデン パス](CONTRIBUTION_GOLDEN_PATH.md#local-candidate-loop)を参照)
 
 ### タグ付けとリリース
 
-- [ ] `/generate-release-cc`（Claude Code スキル）を実行する:
-  - タグ `vX.Y.Z` を作成する
-  - タグとブランチを push する
-  - changelog の本文を使用して GitHub Release を作成する
-  - Electron インストーラーを添付する（ビルドした場合）
-- [ ] または手動で実行する:
+- [ ] `/generate-release-cc` (Claudeコードスキル) を実行します。
+  - タグ`vX.Y.Z`を作成します
+  - タグとブランチをプッシュします
+  - 変更ログ本文を含むGitHubリリースを開きます
+  - Electronインストーラーを添付します (ビルドされている場合)
+- [ ] または手動で:
   ```bash
   git tag -a vX.Y.Z -m "Release vX.Y.Z"
   git push origin vX.Y.Z
   gh release create vX.Y.Z --notes-from-tag
   ```
 
-### デプロイ
+### 展開する
 
-デプロイスキルは軽量な rsync フローを使用します。`npm pack` や `npm i -g` は使用しません:
+スキルのデプロイでは、軽い rsync フロー— 、 `npm pack`、 `npm i -g`を使用しません。
 
-- [ ] 対象に合ったデプロイスキルを使用する:
-  - `/deploy-vps-local-cc` — ローカル VPS（192.168.0.15）
-  - `/deploy-vps-akamai-cc` — Akamai VPS（69.164.221.35）
-  - `/deploy-vps-both-cc` — 両方
-- [ ] デプロイ前に `dist/BUILD_SHA` == `git rev-parse --short HEAD` であることを確認する
-- [ ] ビルドは `node_modules` が実体である場所（メインのチェックアウト、または `npm ci` を実行した worktree）で実行すること。シンボリックリンクされた worktree では実行しないこと
-- [ ] デプロイされたインスタンスをスモークテストする:
-  - `/dashboard/health` を開く → バージョン文字列がリリースと一致することを確認する
-  - 既知のプロバイダーに対して `/v1/chat/completions` リクエストを実行する
-  - `/api/monitoring/health` が `CLOSED` 状態のサーキットブレーカーを返すことを確認する
-  - MCP トランスポートが応答することを確認する（`/mcp` HTTP、`/mcp-sse` SSE）
+- [ ] ターゲットに一致するデプロイ スキルを使用します。
+  - `/deploy-vps-local-cc` —ローカルVPS (192.168.0.15)
+  - `/deploy-vps-akamai-cc` —アカマイVPS (69.164.221.35)
+  - `/deploy-vps-both-cc` —両方
+- [ ] デプロイする前に、 `dist/BUILD_SHA` == `git rev-parse --short HEAD`を確認してください
+- [ ] ビルドは、 `node_modules`が実際の場所 (メイン チェックアウトまたは`npm ci`で指定されたワークツリー— NOTシンボリックリンクされたワークツリー) で実行する必要があります。
+- [ ] スモークテストのデプロイされたインスタンス:
+  - `/dashboard/health` →を開き、バージョン文字列がリリースと一致することを確認します
+  - 既知のプロバイダーに対して`/v1/chat/completions`リクエストを実行する
+  - `/api/monitoring/health` `CLOSED`サーキット ブレーカーを返すことを確認する
+  - MCPトランスポートが応答することを確認します (`/mcp` HTTP、 `/mcp-sse` SSE)
 
 ### リリース後
 
-- [ ] `/capture-release-evidences-cc`（Claude Code スキル）を実行
-  - 新機能の WebP スクリーンショット／録画を取得
-  - リリースノート／ブログ記事に添付
-- [ ] GitHub Discussions／Discord をリリース告知で更新
-- [ ] 次のバージョン用のマイルストーンを作成
-- [ ] 重要な場合：ディスカッションをピン留めするか、アプリ内バナー用に `news.json` に投稿
+- [ ] `/capture-release-evidences-cc`を実行する (Claudeコード スキル)
+  - 新機能のWebP screenshots/recordingsをキャプチャします
+  - リリースノート/ブログ投稿に添付
+- [ ] GitHubディスカッション / Discordをリリース発表で更新
+- [ ] 次のバージョンのマイルストーンを開く
+- [ ] 重要な場合: ディスカッションを固定するか、アプリ内バナーの`news.json`に投稿します
 
-### Radar 一般公開ゲート
+### レーダー一般発射ゲート
 
-Radar の告知は、意図的に `active: false` の状態でコミットされています。有効化は、以下の全項目についてエビデンスが揃った後に行う個別の変更です：
+Radar のアナウンスは、 `active: false`を使用して意図的にコミットされています。アクティベーションは、以下のすべての項目が証明された後の個別の変更です。
 
-- [ ] 積み上げられたすべての Radar PR がマージされ、リリース先端の CI がグリーンである
-- [ ] `RADAR_ENABLED` をデフォルトで無効のままにし、OSS Radar のルートをデプロイしてスモークテストする
-- [ ] 指定された Radar ホスト上で `GET /planos`、`/termos`、`/privacidade`、`/reembolso` をスモークテストする
-- [ ] 運用担当者の身元／連絡先／住所、およびオーナー承認済みの法務レビューをプライベートサービスに記録する
-- [ ] テストモードのみで Stripe Checkout と署名付き Webhook を実行検証する
-- [ ] 承認済みの送信者／ドメインを使用して、暗号化されたトランザクションメールを 1 件配信し、動作を検証する
-- [ ] バックアップからの復元と、監督下で予算上限を設定した調査実行を 1 回行い、正常性を実証する
-- [ ] 寄付エビデンスを受け付ける前に、BRL/PIX のレビューポリシーを承認する
-- [ ] 先行するゲートをすべて通過した後にのみ公開 Checkout を有効化し、その後、新しい `news.json` ID を有効化する
-- [ ] ホームバナーでローカライズ済みの文言が使用され、古い ID を閉じた後でも新しい ID が再表示されることを確認する
+- [ ] スタックされたすべてのレーダーPRsがマージされ、リリースチップCIが緑色になります
+- [ ] 導入して、レーダー画面がデフォルトで表示され、フィード同期がオプトインするまでアイドル状態のままであることを確認します。
+- [ ] 指定された Radar ホストで`GET /planos`、 `/termos`、 `/privacidade`、および`/reembolso`をスモークします。
+- [ ] レコードオペレーターidentity/contact/addressとプライベートサービスでの所有者承認の法的レビュー
+- [ ] Stripe Checkout と署名付き Webhook をテストモードのみで実行する
+- [ ] 承認されたsender/domainを使用して、暗号化されたトランザクション電子メール配信を 1 回実行します
+- [ ] バックアップの復元と、予算を制限した監視付きの 1 回の調査の実行を証明する
+- [ ] 寄付の証拠を受け入れる前に、 BRL/PIXレビューポリシーを承認してください
+- [ ] 前のゲートの後でのみパブリック チェックアウトを有効にし、新しい`news.json` IDをアクティブ化します。
+- [ ] ホーム バナーがローカライズされたコピーを使用し、古いIDが閉じられた後に新しいIDが再表示されることを確認します。
 
-## Embedded Services スモークテスト (v3.8.4+)
+## 組み込みサービスのスモークテスト（v3.8.4+）
 
-組み込みサービスの変更を含むリリースを公開する前に、以下を確認してください。
+組み込みサービスの変更を含むリリースを出荷する前に、以下を確認してください。
 
-### 新規 DB での起動（マイグレーションの競合を検出 — v3.8.4 ホットフィックス後に追加）
+### Fresh-DB の起動（マイグレーションの衝突を検出 — v3.8.4 hotfix 後に追加）
 
-- [ ] `DATA_DIR=$(mktemp -d) npm start &` — 起動するまで 10 秒待機する
-- [ ] `curl -s http://127.0.0.1:20128/api/services/9router/status | jq '.tool'` が `"9router"` を返す（404 でも 500 でもない）。マイグレーション `071_services.sql` が適用され、行がシードされたことを確認する。
+- [ ] `DATA_DIR=$(mktemp -d) npm start &` — 起動を 10 秒待つ
+- [ ] `curl -s http://127.0.0.1:20128/api/services/9router/status | jq '.tool'` が `"9router"` を返す（404 でも 500 でもない）。マイグレーション `071_services.sql` が適用され、行がシードされていることを確認する。
 - [ ] `sqlite3 $DATA_DIR/storage.sqlite "PRAGMA table_info(version_manager);" | grep -E "provider_expose|logs_buffer_path|last_sync_at"` が 3 行を返す。
-- [ ] `sqlite3 $DATA_DIR/storage.sqlite "PRAGMA table_info(webhooks);" | grep -E "kind|metadata_encrypted"` が 2 行を返す（`070_webhooks_kind_metadata.sql` が適用されたことを検証する）。
-- [ ] `node --import tsx/esm --test tests/unit/db/no-migration-collisions.test.ts` が成功する — 将来の競合を防止する。
+- [ ] `sqlite3 $DATA_DIR/storage.sqlite "PRAGMA table_info(webhooks);" | grep -E "kind|metadata_encrypted"` が 2 行を返す（`070_webhooks_kind_metadata.sql` が適用されたことを検証）。
+- [ ] `node --import tsx/esm --test tests/unit/db/no-migration-collisions.test.ts` が成功する — 将来の衝突を防止する。
 
 ### 9Router
 
 - [ ] `POST /api/services/9router/install` が 2 分以内に `installedVersion` を含む 200 を返す
 - [ ] `POST /api/services/9router/start` が 30 秒以内に 200 と `state: "running"` を返す
 - [ ] `GET /api/services/9router/status` が `health: "healthy"` を報告する
-- [ ] `"model": "9router/auto/..."` を指定した `POST /v1/chat/completions` が 200 を返す（9Router を介したエンドツーエンドのルーティング）
-- [ ] `GET /dashboard/providers/services/9router/embed/dashboard` がプロキシ内に 9Router のネイティブ UI を表示する（`127.0.0.1:port` を直接指定する iframe ではない）
+- [ ] `"model": "9router/auto/..."` を指定した `POST /v1/chat/completions` が 200 を返す（9Router を経由したエンドツーエンドのルーティング）
+- [ ] `GET /dashboard/providers/services/9router/embed/dashboard` がプロキシ内に 9Router のネイティブ UI を表示する（直接の `127.0.0.1:port` iframe ではない）
 - [ ] `POST /api/services/9router/rotate-key` が `{ keyRotated: true }` を返し、サービスが正常に再起動する
 - [ ] `POST /api/services/9router/stop` が 200 と `state: "stopped"` を返す
-- [ ] `GET /api/services/9router/logs?tail=50` が、最近の行を含む `snapshot` イベントの SSE ストリームを返す
-- [ ] PATH に `npm` がない環境でのインストールが、分かりやすい（スタックトレースではない）エラーメッセージとともに 500 を返す
+- [ ] `GET /api/services/9router/logs?tail=50` が、最近の行を含む `snapshot` イベント付きの SSE ストリームを返す
+- [ ] `npm` が PATH にない環境でのインストールが、500 と親切な（スタックトレースを含まない）エラーメッセージを返す
 
 ### CLIProxyAPI
 
@@ -318,7 +326,7 @@ Radar の告知は、意図的に `active: false` の状態でコミットされ
 - [ ] `POST /api/services/cliproxy/stop` が 200 と `state: "stopped"` を返す
 - [ ] `GET /api/services/cliproxy/logs?tail=50` が SSE ストリームを返す
 
-### セキュリティのリグレッション
+### セキュリティ回帰
 
 - [ ] `curl -H "X-Forwarded-For: 1.2.3.4" http://localhost:20128/api/services/9router/start` が `403 LOCAL_ONLY` を返す
 - [ ] `curl -H "X-Forwarded-For: 1.2.3.4" http://localhost:20128/api/services/cliproxy/start` が `403 LOCAL_ONLY` を返す
@@ -326,32 +334,124 @@ Radar の告知は、意図的に `active: false` の状態でコミットされ
 
 ## v3.8.0+ の確認項目
 
-v3.8.x リリースを公開する前に、以下の追加項目を確認してください。
+v3.8.x のリリースを出荷する前に、以下の追加項目を確認してください。
 
-- [ ] `omniroute --tray` が macOS で起動する（systray2 が `~/.omniroute/runtime/` にインストールされる）
-- [ ] `omniroute --tray` が Linux で起動する（DISPLAY が必要。未設定の場合は適切なエラーを返す）
+- [ ] `omniroute --tray` が macOS で起動する（systray2 が `~/.omniroute/runtime/` にインストールされている）
+- [ ] `omniroute --tray` が Linux で起動する（DISPLAY が必要。未設定の場合は正常にエラーになる）
 - [ ] `omniroute --tray` が Windows で起動する（PowerShell NotifyIcon、追加のバイナリは不要）
-- [ ] `omniroute config tray enable` が自動起動エントリを作成し、disable で削除される
-- [ ] `npm install -g omniroute@<this-version>` の postinstall が致命的な終了なしで実行される
-- [ ] 更新処理でオプショナル依存関係が維持される：`omniroute update --apply` と自動アップデーターが
+- [ ] `omniroute config tray enable` が自動起動エントリを作成し、disable で削除する
+- [ ] `npm install -g omniroute@<this-version>` が致命的な終了なしに postinstall を実行する
+- [ ] 更新経路で optional deps が維持される：`omniroute update --apply` と自動更新機能が
       `npm install -g … --include=optional` を実行し、`optionalDependencies`（better-sqlite3、
       keytar、tls-client、および llmlingua SLM スタック：`@atjsh/llmlingua-2@2.0.5`、
-      `js-tiktoken`）が更新後も維持される。ultra `modelPath` SLM ティアでは tinybert モデルも必要であり、
-      初回使用時に `${DATA_DIR}/models/llmlingua` へ自動的にダウンロードされる。続いて postinstall
-      （`scripts/build/colocateOptionals.mjs`）が SLM のオプショナル依存関係一式を
-      `dist/node_modules` に同居させ、ワーカーが単一の `@huggingface/transformers` ^4.2.0
-      インスタンスを解決するようにする — スタンドアロントトレースにバンドルされるのは transformers のみで、
-      動的にインポートされるオプショナル依存関係は含まれないため、この処理がないとワーカーはルートの transformers に対して
-      llmlingua-2 をロードし、SLM ティアが通知なくフェイルオープンする。
-- [ ] `.env` がなくても `omniroute status` が動作する（CLI トークンのパス、ループバックのみ）
+      `js-tiktoken`）が更新後も維持される。ultra の `modelPath` SLM tier には
+      tinybert model も必要で、初回使用時に `${DATA_DIR}/models/llmlingua` へ自動ダウンロードされる。postinstall
+      （`scripts/build/colocateOptionals.mjs`）はその後、SLM の optional closure を
+      `dist/node_modules` に co-locate し、worker が単一の `@huggingface/transformers` ^4.2.0
+      インスタンスを解決するようにする。standalone trace bundles には transformers のみが含まれ、
+      動的に import される optionals は含まれないため、これがない場合、worker は root の transformers に対して
+      llmlingua-2 を読み込み、SLM tier は気付かれないまま fail-open する。
+- [ ] `.env` がなくても `omniroute status` が動作する（CLI token path、loopback のみ）
 - [ ] `curl http://localhost:20128/api/shutdown` が 401 を返す（常に保護されるルート）
-- [ ] `curl -H "host: evil.com" http://localhost:20128/api/mcp/sse` が 401 を返す（ループバックガード）
-- [ ] 初回実行時に SQLite ランタイムが `bundled` として解決される（バンドルされたバイナリがプラットフォームで有効）
-- [ ] `node_modules/better-sqlite3` が削除されると、SQLite ランタイムが `runtime` にフォールバックする
-- [ ] Smart MCP フィルターが実際の `playwright-mcp browser_snapshot` 出力を圧縮する（50% 以上削減）
-- [ ] 10 個すべての `skills/omniroute*/SKILL.md` ファイルを raw GitHub URL 経由で公開取得できる
-- [ ] 新規セットアップ時に、オンボーディングウィザードへ「仕組み」のティア紹介ステップが表示される
-- [ ] ホームダッシュボードのティアカバレッジウィジェットに、設定済み数とアクティブ数が表示される
+- [ ] `curl -H "host: evil.com" http://localhost:20128/api/mcp/sse` が 401 を返す（loopback guard）
+- [ ] SQLite runtime が初回実行時に `bundled` に解決される（bundled binary がプラットフォームに対して有効）
+- [ ] `node_modules/better-sqlite3` を削除した場合、SQLite runtime が `runtime` にフォールバックする
+- [ ] Smart MCP filter が実際の `playwright-mcp browser_snapshot` 出力を圧縮する（50%以上削減）
+- [ ] `skills/omniroute*/SKILL.md` の全 10 ファイルが raw GitHub URL 経由で公開取得できる
+- [ ] オンボーディングウィザードが新規セットアップ時に「How It Works」tier tour step を表示する
+- [ ] Home dashboard の tier coverage widget が configured/active の件数を表示する
+
+---
+
+## 3.9.0 LTS カット（3.8.58 でリハーサル済み）
+
+v3.8.59 の後の次のバージョンは 3.9.0 となり、その先端から長期運用される 2 つのブランチが分岐します：
+`stable/v3`（v3 LTS 系列、npm の `latest`）と `develop`（v4、4.0.0 に更新、npm の
+`nightly`）です。ブランチ／チャネルモデル、フォワードポート、ラベルについては
+[RELEASE_STRATEGY.md](./RELEASE_STRATEGY.md) に、計画については [ROADMAP](../../ROADMAP.md)（フェーズ 3）に記載されています。このカットは 1 回だけ実行します；
+3.8.58 ではフォーク上で最初から最後までリハーサルし、3.8.59 では
+[GO/NO-GO チェックリスト](./LTS_GO_NO_GO.md) を完了します。
+
+### ドライラン（読み取り専用、いつでも安全に実行可能）
+
+```bash
+npm run release:dry-run-lts-cut                       # 実際のカット: HEAD から 3.9.0、前回のタグは v3.8.59
+npm run release:dry-run-lts-cut -- --from <3.9.0-tip> # ソースコミットを固定
+```
+
+`scripts/release/dry-run-lts-cut.mjs` は何も実行しません。git と `gh` を読み取り、シーケンス全体を出力します — 前提条件（ソースが解決できること、ソースリポジトリに完全な履歴があること —
+浅いクローンでは `stable/v3` をプッシュできません。受信側は最初の graft された親で pack を拒否するため、完全なクローンからカットするか、先に `git fetch --unshallow origin` を実行してください — 前回の
+タグが存在すること、`package.json` が対象バージョンであること、`release-freeze` イシューがオープンであること、既存のリリースブランチ上にオープンな
+`Release branch not green` イシューがないこと —
+存在しないブランチは `?`（不明）を報告し、green と判定することはありません — omni-queue がリリース PR を取り込むこと（G11: `config/merge-queue/config.json` が有効であり、その
+`bases` がリリースブランチを管理し、`mode` が `live` で、そのラベルが存在すること）、`release/*` ルールセットが引き続き削除と force-push をブロックすること、そして
+`stable/v3` と `develop` がまだ存在しないこと）、2 つのブランチ手順、どの dormant-workflow
+トリガーと `if:` 条件が true になり、どれがリポジトリ変数によってゲートされたままになるか、または canonical リポジトリに固定されるか、予想される dist-tag（`latest` → 3.9.0、`next` と
+`nightly` は空）およびロールバックです。終了コード `0` = `RESULT: READY`、`1` = ブロックする前提条件に失敗（`✗`）、`2` = 使用方法エラーです。`--advisory <id,...>` はチェックを警告（`!`）に降格しますが、そのチェックを非表示にはしません。
+
+3.9.0 のリリースフリーズがまだオープンな間に、実際のカットのドライランを実行してください — ブランチはタグ作成後、フェーズ 12c でフリーズを解除する前に作成されます。
+
+### 3.8.58 のリハーサル（フォークのみ）
+
+```bash
+# 1. リハーサル用パラメーターで現在の先端に対してドライランを実行
+npm run release:dry-run-lts-cut -- --target-version 3.8.58 --previous-tag v3.8.57 \
+  --advisory freeze,base-green
+
+# 2. FORK のリモートに対して実行（origin、または URL が canonical
+#    リポジトリであるリモートは拒否されます。各手順でターミナル上の確認を求められます）
+git remote add rehearsal https://github.com/<you>/OmniRoute.git
+node scripts/release/dry-run-lts-cut.mjs --execute --remote rehearsal \
+  --target-version 3.8.58 --previous-tag v3.8.57 --advisory freeze,base-green
+
+# 3. フォーク内の dormant workflow を実行（ドライランで canonical-repository
+#    pin が報告された場合は workflow_dispatch を使用）、その後ロールバック
+node scripts/release/dry-run-lts-cut.mjs --execute --rollback --remote rehearsal \
+  --target-version 3.8.58 --previous-tag v3.8.57 --advisory freeze,base-green
+```
+
+develop のバンプコミットは git plumbing を使用して構築され（working tree には触れません）、サイクル開始コミットと同じ 5 つのファイルを更新します：`package.json`、`open-sse/package.json`、
+`electron/package.json`、`package-lock.json`、`docs/openapi.yaml` です。`[4.0.0]`
+CHANGELOG セクションとその i18n ミラーは、最初の PR の前に `develop` 上で開かれます。
+スクリプトが npm dist-tag を変更することはありません — それらのリハーサルはスクラッチパッケージ上で行ってください。
+
+### PR プレビュー成果物（1 回ビルドし、同じバイト列を昇格）
+
+`.github/workflows/preview-artifact.yml` は PR のヘッドから本番用 tarball を 1 つビルドし、その正確なビルドを検証します（#8084 スライス (a)）。同一リポジトリの PR のみが対象で、公開は行いません。
+
+```bash
+gh workflow run preview-artifact.yml -f pr_number=<N>   # または `preview-artifact` ラベルを追加
+gh run download <run-id> --name preview-artifact-pr<N>-<sha7> --dir preview
+cd preview && sha256sum -c SHA256SUMS
+gh attestation verify omniroute-*.tgz --repo cheaper-inference/OmniRoute
+npm install -g ./omniroute-*.tgz                          # プレビューをインストール
+```
+
+実行では `npm ci`、`npm run build:release`、`npm run check:pack-artifact` を行い、tarball を pack し、
+`npm run check:pack-boot`（偽のシークレット、一時的なデータディレクトリ）を実行してから再度 pack します。ダイジェストが同一でない場合は失敗し、その後
+`artifact-identity.json`（ヘッド SHA、ベース SHA、lockfile ハッシュ、プラットフォーム、アーキテクチャ、node ABI、バンドラー、ビルドポリシー —
+`scripts/release/artifact-identity.mjs`）を記録し、別のジョブで tarball にアテステーションを付与します。プレビューを昇格するとは、その tarball をインストールすることです：ソースから再ビルドしてはいけません。
+
+### カット（3.9.0、GO 後）
+
+1. GO を [LTS_GO_NO_GO.md](./LTS_GO_NO_GO.md) に記録します。
+2. `npm run release:dry-run-lts-cut -- --from v3.9.0` を実行すると `RESULT: READY` が出力されます。
+3. dry-run が出力するコマンドを使い、`origin` 上に手動でブランチを作成します —
+   スクリプトは `origin` へのプッシュを拒否します。レビュー済みの develop コミットを再利用するには、まず 3.9.0 の先端に対してフォーク上で `--execute` リハーサルを実行してください。両方の SHA が出力され、同じコミットをプッシュできます：
+
+   ```bash
+   git push origin <stable-sha>:refs/heads/stable/v3 <develop-sha>:refs/heads/develop
+   ```
+
+4. 最初の PR が作成される前に、`stable/v3` と `develop` を保護します（ルールセット + マージキュー）。
+5. 休止中のワークフローは、ブランチの存在によって有効になります。`forward-port.yml`（`stable/v3` への push）、`validate-stable-pr.yml`（`stable/v3` への PR）、`nightly-v4-build.yml`
+   （`develop` のビルド）が対象です。運用開始前に、リポジトリシークレット `secrets.FORWARD_PORT_TOKEN` を設定してください（これにより CI が
+   forward-port PR で実行されます）。nightly の公開は、所有者がリポジトリ変数 `vars.NIGHTLY_PUBLISH` を `true` に設定し、npm Trusted Publishing が
+   `nightly-v4-build.yml` を受け入れるまで無効のままです。チャネルの解決は `scripts/release/dist-tag.mjs` で行われ、`npm-publish.yml` でも同じ
+   リゾルバーが使用されます。
+6. チャネルを確認します。`npm view omniroute dist-tags --json` の結果で、`latest` = 3.9.0 となり、v4 が公開されるまで `next` / `nightly` が存在しないことを確認します。
+7. 必要に応じてロールバックします。`git push origin --delete refs/heads/stable/v3 refs/heads/develop`
+   および `npm dist-tag add omniroute@3.8.59 latest` を実行します。
 
 ---
 
@@ -359,10 +459,10 @@ v3.8.x リリースを公開する前に、以下の追加項目を確認して�
 
 リリースに重大な問題がある場合：
 
-1. `gh release edit vX.Y.Z --prerelease`（最新リリースではないものとしてマーク）
-2. `git tag -d vX.Y.Z && git push --delete origin vX.Y.Z`（まだユーザーに利用されていない場合のみ）
+1. `gh release edit vX.Y.Z --prerelease`（最新リリースではないものとしてマークします）
+2. `git tag -d vX.Y.Z && git push --delete origin vX.Y.Z`（ユーザーにまだ採用されていない場合のみ）
 3. または：`release/vX.Y.0` でホットフィックス → パッチリリース `vX.Y.(Z+1)`
-4. GitHub Discussions と Discord ですぐに周知
+4. GitHub Discussions と Discord ですぐに告知する
 
 ## 厳守事項
 
@@ -370,15 +470,15 @@ v3.8.x リリースを公開する前に、以下の追加項目を確認して�
 - `main` または `release/*` ブランチに対して `git push --force` を使用しない
 - Husky フックをスキップしない（`--no-verify`）
 - シークレット、認証情報、または `.env` ファイルをコミットしない
-- カバレッジは ≥60/60/60/60（ステートメント／行／関数／ブランチ）を維持する
+- カバレッジは ≥60/60/60/60（ステートメント/行/関数/ブランチ）を維持する
 - `src/`、`open-sse/`、`electron/`、または `bin/` の本番コードを変更する場合は、必ずテストを追加または更新する
 
 ## 自動同期チェック
 
-PR を作成する前に、ドキュメント同期ガードをローカルで実行してください：
+PR を作成する前に、ローカルでドキュメント同期ガードを実行します：
 
 ```bash
 npm run check:docs-sync
 ```
 
-CI でも `.github/workflows/ci.yml`（lint ジョブ）でこのチェックが実行されます。
+CI でも `.github/workflows/ci.yml`（lint ジョブ）でこのチェックを実行します。

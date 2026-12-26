@@ -2,6 +2,11 @@
 
 import { useState } from "react";
 import { useTranslations } from "next-intl";
+import Icon from "@/shared/components/Icon";
+import Button from "@/shared/components/Button";
+import Card from "@/shared/components/Card";
+import NumberInput from "@/shared/components/NumberInput";
+import { useCopyToClipboard } from "@/shared/hooks/useCopyToClipboard";
 import { buildClaudeDiscoverySettingsSnippet } from "@/shared/services/claudeCliConfig";
 
 /**
@@ -16,44 +21,53 @@ import { buildClaudeDiscoverySettingsSnippet } from "@/shared/services/claudeCli
  */
 export default function ClaudeGatewayOnboardingBlock({ baseUrl }: { baseUrl: string }) {
   const t = useTranslations("cliTools");
-  const [copied, setCopied] = useState(false);
+  const { copied, copy } = useCopyToClipboard();
+  // null means "not set": an empty field has no number.
+  const [compactWindow, setCompactWindow] = useState<number | null>(null);
+
+  // Only a positive whole number is a usable window; anything else (0) is flagged and left out.
+  const windowValid =
+    compactWindow !== null && Number.isInteger(compactWindow) && compactWindow > 0;
+  const windowInvalid = compactWindow !== null && !windowValid;
 
   const snippet = buildClaudeDiscoverySettingsSnippet({
     baseUrl,
     apiKeyPlaceholder: t("ccOnboardingKeyPlaceholder"),
+    autoCompactWindow: windowValid ? compactWindow : undefined,
   });
 
-  const handleCopy = async () => {
-    try {
-      await navigator.clipboard.writeText(snippet);
-      setCopied(true);
-      setTimeout(() => setCopied(false), 2000);
-    } catch {
-      // Clipboard denied (insecure origin / permission) — the snippet stays selectable.
-    }
-  };
+  // The copied id is the snippet itself, so "Copied" shows only while it is still the preview.
+  const showCopied = copied === snippet;
 
   return (
-    <div className="rounded-lg border border-border bg-sidebar/40 p-3">
+    <Card.Section>
       <div className="mb-2 flex items-center justify-between gap-2">
-        <span className="text-[12px] font-medium text-text-main">{t("ccOnboardingTitle")}</span>
-        <button
-          type="button"
-          onClick={handleCopy}
-          className="inline-flex items-center gap-1 rounded-md border border-border px-2 py-1 text-[11px] text-text-main hover:border-primary/40 transition-colors"
+        <span className="text-xs font-medium text-text-main">{t("ccOnboardingTitle")}</span>
+        <Button
+          variant="outline"
+          size="sm"
+          onClick={() => void copy(snippet, snippet)}
+          className="gap-1"
         >
-          <span className="material-symbols-outlined text-[14px]">
-            {copied ? "check" : "content_copy"}
-          </span>
-          {copied ? t("ccOnboardingCopied") : t("ccOnboardingCopy")}
-        </button>
+          <Icon name={showCopied ? "check" : "content_copy"} size={14} />
+          {showCopied ? t("ccOnboardingCopied") : t("ccOnboardingCopy")}
+        </Button>
       </div>
 
-      <pre className="overflow-x-auto rounded-md bg-black/5 p-2 font-mono text-[11px] leading-relaxed text-text-main dark:bg-white/5">
+      <NumberInput
+        label={t("ccOnboardingWindowLabel")}
+        min={0}
+        value={compactWindow}
+        onValueChange={setCompactWindow}
+        error={windowInvalid ? t("ccOnboardingWindowInvalid") : undefined}
+        className="mb-2"
+      />
+
+      <pre className="overflow-x-auto rounded-md bg-bg-subtle p-2 font-mono text-xs leading-relaxed text-text-main">
         {snippet}
       </pre>
 
-      <p className="mt-2 text-[11px] text-text-muted">{t("ccOnboardingWindowNote")}</p>
-    </div>
+      <p className="mt-2 text-xs text-text-muted">{t("ccOnboardingWindowNote")}</p>
+    </Card.Section>
   );
 }

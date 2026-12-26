@@ -3,6 +3,9 @@
 import { useState, useEffect } from "react";
 import Link from "next/link";
 import { useTranslations } from "next-intl";
+import Badge from "@/shared/components/Badge";
+import Button from "@/shared/components/Button";
+import { Spinner } from "@/shared/components/Loading";
 import type { SearchProviderCatalogItem } from "@/shared/schemas/searchTools";
 
 interface ProviderCatalogProps {
@@ -16,7 +19,7 @@ function StatusBadge({ status }: { status: SearchProviderCatalogItem["status"] }
   if (status === "configured") {
     return (
       <span
-        className="inline-flex items-center gap-1 text-[10px] text-success font-medium"
+        className="inline-flex items-center gap-1 text-3xs text-success font-medium"
         data-testid="status-configured"
       >
         <span className="w-1.5 h-1.5 rounded-full bg-success inline-block" aria-hidden="true" />
@@ -27,7 +30,7 @@ function StatusBadge({ status }: { status: SearchProviderCatalogItem["status"] }
   if (status === "rate_limited") {
     return (
       <span
-        className="inline-flex items-center gap-1 text-[10px] text-warning font-medium"
+        className="inline-flex items-center gap-1 text-3xs text-warning font-medium"
         data-testid="status-rate-limited"
       >
         <span className="w-1.5 h-1.5 rounded-full bg-warning inline-block" aria-hidden="true" />
@@ -37,7 +40,7 @@ function StatusBadge({ status }: { status: SearchProviderCatalogItem["status"] }
   }
   return (
     <span
-      className="inline-flex items-center gap-1 text-[10px] text-text-muted font-medium"
+      className="inline-flex items-center gap-1 text-3xs text-text-muted font-medium"
       data-testid="status-missing"
     >
       <span className="w-1.5 h-1.5 rounded-full bg-border inline-block" aria-hidden="true" />
@@ -82,14 +85,14 @@ function ProviderCard({
       <div className="flex justify-between items-start gap-2">
         <div>
           <div className="text-xs font-semibold text-text-main">{item.name}</div>
-          <div className="text-[10px] text-text-muted mt-0.5">
+          <div className="text-3xs text-text-muted mt-0.5">
             {item.kind === "search" ? t("kindSearch") : t("kindFetch")}
           </div>
         </div>
         <StatusBadge status={item.status} />
       </div>
 
-      <div className="mt-2 flex flex-wrap gap-x-3 gap-y-1 text-[10px] text-text-muted">
+      <div className="mt-2 flex flex-wrap gap-x-3 gap-y-1 text-3xs text-text-muted">
         <span>
           <span className="font-medium text-text-main">${item.costPerQuery.toFixed(4)}</span>/query
         </span>
@@ -109,12 +112,9 @@ function ProviderCard({
       {item.searchTypes && item.searchTypes.length > 0 && (
         <div className="mt-1.5 flex flex-wrap gap-1">
           {item.searchTypes.map((t) => (
-            <span
-              key={t}
-              className="text-[9px] px-1.5 py-0.5 rounded bg-bg-alt text-text-muted border border-border"
-            >
+            <Badge key={t} size="sm">
               {t}
-            </span>
+            </Badge>
           ))}
         </div>
       )}
@@ -122,12 +122,9 @@ function ProviderCard({
       {item.fetchFormats && item.fetchFormats.length > 0 && (
         <div className="mt-1.5 flex flex-wrap gap-1">
           {item.fetchFormats.map((f) => (
-            <span
-              key={f}
-              className="text-[9px] px-1.5 py-0.5 rounded bg-bg-alt text-text-muted border border-border"
-            >
+            <Badge key={f} size="sm">
               {f}
-            </span>
+            </Badge>
           ))}
         </div>
       )}
@@ -135,7 +132,7 @@ function ProviderCard({
       {item.status === "missing" && (
         <Link
           href={item.configureHref}
-          className="mt-2 block text-[10px] text-accent hover:underline"
+          className="mt-2 block text-3xs text-accent hover:underline"
           data-testid={`configure-link-${item.id}`}
         >
           Configure →
@@ -179,12 +176,7 @@ export default function ProviderCatalog({
   if (loading) {
     return (
       <div className="flex items-center justify-center py-8" data-testid="catalog-loading">
-        <span
-          className="material-symbols-outlined text-[20px] text-primary animate-spin"
-          aria-hidden="true"
-        >
-          progress_activity
-        </span>
+        <Spinner size="sm" />
       </div>
     );
   }
@@ -202,14 +194,11 @@ export default function ProviderCatalog({
       {/* Filter tabs */}
       <div className="flex gap-1">
         {(["all", "search", "fetch"] as const).map((kind) => (
-          <button
+          <Button
             key={kind}
-            className={[
-              "text-[10px] px-2.5 py-1 rounded-md font-medium transition-colors",
-              filterKind === kind
-                ? "bg-primary/15 text-primary"
-                : "bg-black/5 dark:bg-white/5 text-text-muted hover:text-text-main",
-            ].join(" ")}
+            size="sm"
+            variant={filterKind === kind ? "secondary" : "ghost"}
+            aria-pressed={filterKind === kind}
             onClick={() => setFilterKind(kind)}
             data-testid={`filter-${kind}`}
           >
@@ -218,7 +207,7 @@ export default function ProviderCatalog({
               : kind === "search"
                 ? `Search (${searchCount})`
                 : `Fetch (${fetchCount})`}
-          </button>
+          </Button>
         ))}
       </div>
 

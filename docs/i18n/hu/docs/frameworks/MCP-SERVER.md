@@ -4,63 +4,64 @@
 
 ---
 
-> Modellkontext protokoll szerver 110 eszközzel az útválasztás, gyorsítótár, tömörítés, memória, képességek, proxy, pool, Radar és kontextusforrás műveletek terén.
+> 129 eszközt biztosító Model Context Protocol-szerver útválasztási, gyorsítótárazási, tömörítési, memória-, készség-, proxy-, pool-, Radar- és kontextusforrás-műveletekhez.
 >
-> Az igazság forrása: az `open-sse/mcp-server/server.ts` **110 egyedi eszközt** számol ki a `countUniqueMcpTools()` segítségével: 45 kanonikus definíció (beleértve a hat CCR életciklus eszközt, az ügynök-képességek hármasát, az `omniroute_radar_catalog` és az `omniroute_x_search`), plusz memória (3), képességek (4), GitHub képességek (3), pool (6), gamification (8), bővítmények (8), Notion (6), Obsidian (22), helyi korpusz (3), és két RTK-only tömörítő eszköz.
+> Az igazság forrása: `open-sse/mcp-server/server.ts` különböző szerszámneveket számol `countUniqueMcpTools()`-vel. A `schemas/tools.ts` kanonikus definícióit egyesíti a memória-, képesség-, ügynök-, GitHub készségekkel, pool-, gamification-, bővítmény-, Notion, Obsidian, helyi korpusz-, tömörítés- és Rosebud modulokkal. Egynél több modulban meghatározott eszköz egyszer számít. Az aktuális számhoz futtassa `npm run facts -- --key=code.mcpTools` a forráspénztárból.
 
 ## Telepítés
 
-Az OmniRoute MCP beépített. Indítsa el a következővel:
+OmniRoute MCP be van építve. Kezdje ezzel:
 
 ```bash
 omniroute --mcp
 ```
 
-Vagy az open-sse transzporton keresztül:
+Vagy az open-sse transzporttal:
 
 ```bash
-# HTTP streamelhető transzport (20130-as port)
-omniroute --dev  # Az MCP automatikusan elindul a /mcp végponton
+# Streamable HTTP transport (default port 20128, in-process on the dashboard server)
+omniroute                                          # start the dashboard server
+omniroute mcp enable --transport streamable-http   # from another shell; HTTP is off by default
+# Client endpoint: http://localhost:20128/api/mcp/stream
+# stdio: omniroute --mcp
 ```
 
-Az HTTP transzportok (`sse` / `streamable-http`, amelyeket a műszerfal szerver folyamaton belül szolgál ki)
-alapértelmezetten ki vannak kapcsolva, és korábban csak a `/dashboard/mcp` oldalon lehetett őket váltani. A v3.8.51-es verziótól
-a CLI is rendelkezik ezzel a funkcióval:
+A HTTP átvitelek (`sse` / `streamable-http`, folyamat közben az irányítópult-szerver szolgálja ki) alapértelmezés szerint ki vannak kapcsolva, és korábban csak a `/dashboard/mcp` oldalról válthatók át. A 3.8.51-es verziótól kezdve a CLI paritása:
 
 ```bash
-omniroute mcp status                                  # engedélyezve/online, transzport, eszközök száma
+omniroute mcp status                                  # enabled/online, transport, tool count
 omniroute mcp enable [--transport stdio|sse|streamable-http]
 omniroute mcp disable
-omniroute mcp restart                                 # visszaállítja az aktív sse/streamable-http munkameneteket
+omniroute mcp restart                                 # resets active sse/streamable-http sessions
 ```
 
-Az `mcp enable`/`mcp disable` ugyanazt az `mcpEnabled` (és opcionálisan `mcpTransport`) beállítást PATCH-eli,
-amit a műszerfal a `/api/settings` útvonalon keresztül vált. Az `mcp restart` meghívja a `POST /api/mcp/restart` végpontot:
-ez leállítja az aktív `sse`/`streamable-http` munkameneteket, így a következő kérés tisztán inicializálódik,
-`409`-et ad vissza, ha az MCP le van tiltva, és `501`-et a `stdio` transzport esetén (a stdio kliensek saját
-alfolyamatot kezelnek – nincs folyamaton belüli kezelő a újraindításhoz).
+`mcp enable`/`mcp disable` PATCH ugyanaz a `mcpEnabled` (és opcionálisan `mcpTransport`) a műszerfal beállítása `/api/settings` keresztül vált. `mcp restart` meghívja `POST /api/mcp/restart`: lebontja az aktív `sse`/`streamable-http` szekciókat, így a következő kérés tisztán újrainicializálódik, `409` adja vissza, ha MCP le van tiltva, és `501` adja vissza a `stdio` szállításhoz (az stdio kliensek saját alfolyamattal rendelkeznek — nincs folyamaton belüli fogantyú az újraindításhoz).
 
 ## Transzportok
 
-Az MCP szerver három transzportot tesz elérhetővé, mindegyiket ugyanaz a `createMcpServer()` gyár támogatja:
+Az MCP-kiszolgáló három transzportot tesz elérhetővé, amelyek mind ugyanazon a `createMcpServer()` gyáron alapulnak:
 
-| Transzport        | Hol                                         | Mikor használjuk                                             |
-| :---------------- | :------------------------------------------ | :----------------------------------------------------------- |
-| `stdio`           | `open-sse/mcp-server/server.ts`             | IDE integrációk (Claude Desktop, Cursor stb.)                |
-| `sse`             | `POST/GET /api/mcp/sse` via `httpTransport` | Böngésző/ügynök kliensek, amelyek eseményfolyamot igényelnek |
-| `streamable-http` | `POST/GET/DELETE /api/mcp/stream`           | Több munkamenetes HTTP kliensek (`mcp-session-id` fejléc)    |
+| Transzport        | Hely                                                    | Mikor használandó                                                               |
+| :---------------- | :------------------------------------------------------ | :------------------------------------------------------------------------------ |
+| `stdio`           | `open-sse/mcp-server/server.ts`                         | IDE-integrációkhoz (Claude Desktop, Cursor stb.)                                |
+| `sse`             | `POST/GET /api/mcp/sse` a `httpTransport` használatával | Böngésző- vagy ügynökspecifikus kliensekhez, amelyek eseményfolyamot igényelnek |
+| `streamable-http` | `POST/GET/DELETE /api/mcp/stream`                       | Több munkamenetet kezelő HTTP-kliensekhez (`mcp-session-id` fejléc)             |
 
-Az aktív HTTP transzportot (`sse` vagy `streamable-http`) az `mcpTransport` beállítás választja ki. A transzportok váltása bezárja a meglévő munkameneteket a másik transzporton.
+Az aktív HTTP-transzportot (`sse` vagy `streamable-http`) az `mcpTransport` beállítás választja ki. A transzportok közötti váltás lezárja a másik transzport meglévő munkameneteit.
 
-### Távoli hozzáférés (manage-scope bypass)
+### Távoli hozzáférés (manage-hatókör megkerülése)
 
-Az `/api/mcp/*` a LOCAL_ONLY szinten található (`src/server/authz/routeGuard.ts`) – alapértelmezetten csak a loopback hostok (`localhost`, `127.0.0.1`, `::1`) érhetik el. A v3.8.2-es verziótól kezdve a nem loopback kliensek is csatlakozhatnak, ha `Authorization: Bearer <api-key>` fejlécet mutatnak be, amelynek kulcsa `manage` hatókörrel rendelkezik. Ez az egyetlen módja annak, hogy egy távoli MCP szervert elérjünk egy alagúton, fordított proxyn vagy nyilvános hosztnéven keresztül.
+A [Rosebud eszköz- és játékeszközök](../providers/ROSEBUD.md) kezelési hitelesítő adatot és helyi vagy LAN hívót igényelnek. API kulcs csatlakozási korlátozásai is érvényesek.
+
+Az `/api/mcp/*` az LOCAL_ONLY szinthez tartozik (`src/server/authz/routeGuard.ts`). Az útvonalvédő felismeri a loopback- és a megbízható privát LAN-címekről érkező kapcsolatokat. Más kliensek akkor érhetik el a transzportokat, ha a konfigurált `/api/mcp/` megkerülés engedélyezve van, és `mcp:connect`, `manage` vagy `admin` hatókörrel rendelkező `Authorization: Bearer <api-key>` fejlécet küldenek. Egy hitelesített irányítópult-munkamenet szintén teljesítheti ezt a megkerülést.
+
+Egy kizárólag távoli MCP-klienst használó ügyfélnek adjon `mcp:connect` hatókört, valamint a szükséges eszközök hatóköreit; például az `mcp:connect` és a `read:health` lehetővé teszi a csatlakozást és az `omniroute_get_health` meghívását. A kapcsolódási hatókör önmagában nem jogosítja fel az ügyfelet az eszközműveletek végrehajtására. A hatókör-ellenőrzések kötelezőek a `manage` vagy `admin` hatókörrel nem rendelkező HTTP/SSE-kulcsok esetén, az `OMNIROUTE_MCP_ENFORCE_SCOPES` értékétől függetlenül.
 
 ```bash
-# Adjon manage hatókört: nyissa meg a műszerfal API kulcsok oldalát, és kapcsolja be
-# a "Management Access" opciót a kulcson, vagy POST-olja a scopes:["manage"]-t létrehozáskor.
+# Hozzon létre egy OmniRoute-kulcsot mcp:connect hatókörrel és a szükséges eszköz-hatókörökkel.
+# A manage vagy admin hatókörrel rendelkező kulcs szintén átjut a távoli útvonal-ellenőrzésen.
 
-# Ezután csatlakozzon egy távoli MCP kliensről:
+# Ezután csatlakozzon egy távoli MCP-kliensről:
 curl -i \
   -H "Host: your-public-host.example" \
   -H "Authorization: Bearer sk-…" \
@@ -70,129 +71,138 @@ curl -i \
   https://your-public-host.example/api/mcp/stream
 ```
 
-Egy nem `manage` kulcs (vagy Bearer hiánya) `403 LOCAL_ONLY` hibát ad vissza. A `/api/cli-tools/runtime/*` testvér előtag szándékosan NEM megkerülhető – lásd [Route Guard Tiers — Manage-scope carve-out](../security/ROUTE_GUARD_TIERS.md#manage-scope-carve-out).
+Az a külső kliens, amely nem tud eleget tenni az engedélyezett megkerülés feltételeinek, `403 LOCAL_ONLY` választ kap. A `localOnlyManageScopeBypassEnabled` letiltása vagy az `/api/mcp/` előtag eltávolítása letiltja az adott külső útvonalhoz való hozzáférést még management-kulcs esetén is. A testvér-előtag, az `/api/cli-tools/runtime/*` szándékosan nem kerülhető meg — lásd: [Útvonalvédelmi szintek — A manage-hatókör kivétele](../security/ROUTE_GUARD_TIERS.md#manage-scope-carve-out).
 
-## IDE konfiguráció
+### Origin-ellenőrzés
 
-Lásd az [MCP kliens konfigurációt](../guides/SETUP_GUIDE.md#mcp-client-configuration) a Claude Desktop, Cursor, Cline és kompatibilis MCP kliens beállításához.
+A hitelesítés után minden `/api/mcp/*` címre irányuló kérésnél — a transzportok és az olyan felügyeleti útvonalak esetében is, mint a `status`, `tools`, `audit` és `restart` — megtörténik az `Origin` fejléc ellenőrzése, függetlenül a hívó féltől (API-kulcs, CLI-token, irányítópult-munkamenet vagy névtelen loopback-kapcsolat letiltott bejelentkezés mellett). Ez az MCP Streamable HTTP-specifikáció által előírt DNS-újrakötés elleni védelem.
+
+- **Nincs `Origin` fejléc** → engedélyezett. Az OmniRoute CLI-, SDK- és IDE-kliensei nem küldenek ilyet.
+- **Engedélyezett `Origin`** → bármely porton a `localhost`, a `127.0.0.1` vagy a `[::1]`, illetve az OmniRoute saját nyilvános originje: `OMNIROUTE_PUBLIC_BASE_URL` / `NEXT_PUBLIC_BASE_URL` / `NEXT_PUBLIC_APP_URL`, egy megbízható fordított proxy továbbított originje (`OMNIROUTE_TRUST_PROXY`, csak akkor, ha nincs beállítva base URL), vagy egy közvetlen loopback-/LAN-IP-cím gazdagépe. A `Host` fejléc önmagában soha nem tesz megbízhatóvá egy origint.
+- **Bármely más `Origin`, beleértve a `null` értéket is** → `403` válasz egy JSON-RPC-hibatörzzsel: `id: null`, `error.code: -32000`, `error.data.code: "INVALID_ORIGIN"`. Az érvényes CSRF-tokenhez tartozó irányítópult-munkamenetet a rendszer továbbra is elfogadja, ahogyan más irányítópult-írási műveletek esetén is.
+
+A fordított proxy mögött kiszolgált böngészős MCP-klienshez szükség van az `OMNIROUTE_PUBLIC_BASE_URL` beállítására; más originekhez nincs engedélyezési lista. A CORS-előzetes kérés (`OPTIONS`) esetén nem történik Origin-ellenőrzés; az azt követő kérés ellenőrzése viszont megtörténik.
+
+## IDE-konfiguráció
+
+A Claude Desktop,
+Cursor, Cline és kompatibilis MCP-kliensek beállításához lásd az [MCP-kliens konfigurációja](../guides/SETUP_GUIDE.md#mcp-client-configuration) című részt.
 
 ---
 
 ## Alapvető eszközök (14) — 1. fázis
 
-| Eszköz                          | Hatókörök             | Leírás                                                                                                                                                                              |
-| :------------------------------ | :-------------------- | :---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `omniroute_get_health`          | `read:health`         | Üzemidő, memória, megszakítók, sebességkorlátok, gyorsítótár statisztikák                                                                                                           |
-| `omniroute_list_combos`         | `read:combos`         | Minden konfigurált kombináció stratégiákkal (opcionális metrikák)                                                                                                                   |
-| `omniroute_get_combo_metrics`   | `read:combos`         | Teljesítménymetrikák egy adott kombinációhoz                                                                                                                                        |
-| `omniroute_switch_combo`        | `write:combos`        | Kombináció aktiválása vagy deaktiválása                                                                                                                                             |
-| `omniroute_create_combo`        | `write:combos`        | Érvényesített kombináció létrehozása a meglévő kombináció API-n keresztül                                                                                                           |
-| `omniroute_check_quota`         | `read:quota`          | Felhasznált/összes kvóta, fennmaradó százalék, visszaállítási idő, token állapot                                                                                                    |
-| `omniroute_route_request`       | `execute:completions` | Csevegés befejezés küldése OmniRoute útválasztáson keresztül                                                                                                                        |
-| `omniroute_cost_report`         | `read:usage`          | Költségjelentés időszak szerint (munkamenet/nap/hét/hónap)                                                                                                                          |
-| `omniroute_list_models_catalog` | `read:models`         | Teljes modellkatalógus képességekkel, állapottal, árazással                                                                                                                         |
-| `omniroute_radar_catalog`       | `read:radar`          | Helyi aláírt Radar katalógus; opcionális szolgáltató/család szűrők                                                                                                                  |
-| `omniroute_tool_search`         | `read:tools`          | Eszközök felfedezése a regisztrált MCP katalógusból                                                                                                                                 |
-| `omniroute_web_search`          | `execute:search`      | Webes keresés a konfigurált keresésszolgáltatókon keresztül. Nem X/Twitter.                                                                                                         |
-| `omniroute_x_search`            | `execute:search`      | Keresés X-en keresztül xAI/SuperGrok segítségével, vagy válassza az `xquik-search` lehetőséget az Xquik API eredményeihez. Hitelesítő adatok szükségesek a kiválasztott backendhez. |
-| `omniroute_web_fetch`           | `execute:search`      | Webes tartalom lekérése a konfigurált lekérési szolgáltatókon keresztül                                                                                                             |
+| Tool                            | Scopes                | Description                                                                                                                                                                    |
+| :------------------------------ | :-------------------- | :----------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `omniroute_get_health`          | `read:health`         | Üzemidő, memória, áramkör-megszakítók, sebességkorlátok, gyorsítótár-statisztikák                                                                                              |
+| `omniroute_list_combos`         | `read:combos`         | Az összes konfigurált kombináció stratégiákkal (opcionális metrikák)                                                                                                           |
+| `omniroute_get_combo_metrics`   | `read:combos`         | Egy adott kombináció teljesítménymetrikái                                                                                                                                      |
+| `omniroute_switch_combo`        | `write:combos`        | Egy kombináció aktiválása vagy deaktiválása                                                                                                                                    |
+| `omniroute_create_combo`        | `write:combos`        | Érvényesített kombináció létrehozása a meglévő kombinációs API-n keresztül                                                                                                     |
+| `omniroute_check_quota`         | `read:quota`          | Felhasznált/teljes kvóta, hátralévő százalék, visszaállítási idő, tokenállapot                                                                                                 |
+| `omniroute_route_request`       | `execute:completions` | Chat completion küldése az OmniRoute útválasztásán keresztül                                                                                                                   |
+| `omniroute_cost_report`         | `read:usage`          | Költségjelentés időszak szerint (munkamenet/nap/hét/hónap)                                                                                                                     |
+| `omniroute_list_models_catalog` | `read:models`         | Teljes modellkatalógus képességekkel, állapottal és árazással                                                                                                                  |
+| `omniroute_radar_catalog`       | `read:radar`          | Helyi, aláírt Radar-katalógus; opcionális szolgáltató-/családszűrők                                                                                                            |
+| `omniroute_tool_search`         | `read:tools`          | Eszközök felderítése a regisztrált MCP-katalógusból                                                                                                                            |
+| `omniroute_web_search`          | `execute:search`      | Webes keresés a konfigurált keresőszolgáltatókon keresztül. Nem támogatja az X/Twittert.                                                                                       |
+| `omniroute_x_search`            | `execute:search`      | Keresés az X-en az xAI/SuperGrok segítségével, vagy az `xquik-search` kiválasztása az Xquik API eredményeihez. A kiválasztott háttérrendszerhez hitelesítő adatok szükségesek. |
+| `omniroute_web_fetch`           | `execute:search`      | Webes tartalom lekérése a konfigurált lekérési szolgáltatókon keresztül                                                                                                        |
 
-## Haladó Eszközök (11) — 2. Fázis
+## Haladó eszközök (11) — 2. fázis
 
-| Eszköz                             | Hatáskörök                           | Leírás                                                                                                                               |
-| :--------------------------------- | :----------------------------------- | :----------------------------------------------------------------------------------------------------------------------------------- |
-| `omniroute_simulate_route`         | `read:health`, `read:combos`         | Szárazon futó útválasztási szimuláció tartalék fával                                                                                 |
-| `omniroute_set_budget_guard`       | `write:budget`                       | Munkamenet költségkeret leépítési/blokkolási/riasztási művelettel                                                                    |
-| `omniroute_set_routing_strategy`   | `write:combos`                       | Kombinált stratégia frissítése futásidőben (prioritás/súlyozott/auto/stb.)                                                           |
-| `omniroute_set_resilience_profile` | `write:resilience`                   | `agresszív` / `kiegyensúlyozott` / `konzervatív` ellenállóképességi előbeállítás alkalmazása                                         |
-| `omniroute_test_combo`             | `execute:completions`, `read:combos` | Élő teszt minden szolgáltató számára egy kombinációban, valós upstream hívás használatával                                           |
-| `omniroute_get_provider_metrics`   | `read:health`                        | Szolgáltatónkénti metrikák p50/p95/p99 késleltetéssel és megszakító állapotával                                                      |
-| `omniroute_best_combo_for_task`    | `read:combos`, `read:health`         | Kombináció ajánlása feladattípus szerint költségkeret/késleltetési korlátokkal                                                       |
-| `omniroute_explain_route`          | `read:health`, `read:usage`          | Elmagyarázza, miért lett egy kérés egy szolgáltatóhoz irányítva (pontozási tényezők + tartalékok)                                    |
-| `omniroute_get_session_snapshot`   | `read:usage`                         | Teljes munkamenet pillanatkép: költség, tokenek, legjobb modellek/szolgáltatók, hibák, költségkeret őr                               |
-| `omniroute_db_health_check`        | `read:health`, `write:resilience`    | Adatbázis-eltérések diagnosztizálása (és opcionálisan automatikus javítása), mint például törött kombinált hivatkozások / árva sorok |
-| `omniroute_sync_pricing`           | `pricing:write`                      | Árazási adatok szinkronizálása külső forrásokból (LiteLLM); támogatja a `dryRun` funkciót                                            |
+| Eszköz                             | Hatókörök                            | Leírás                                                                                                                  |
+| :--------------------------------- | :----------------------------------- | :---------------------------------------------------------------------------------------------------------------------- |
+| `omniroute_simulate_route`         | `read:health`, `read:combos`         | Próbaüzemű útválasztási szimuláció tartalékfával                                                                        |
+| `omniroute_set_budget_guard`       | `write:budget`                       | Munkamenet-költségkeret csökkentési/letiltási/riasztási művelettel                                                      |
+| `omniroute_set_routing_strategy`   | `write:combos`                       | A kombóstratégia futás közbeni frissítése (priority/weighted/auto/stb.)                                                 |
+| `omniroute_set_resilience_profile` | `write:resilience`                   | `aggressive` / `balanced` / `conservative` ellenállóképességi előbeállítás alkalmazása                                  |
+| `omniroute_test_combo`             | `execute:completions`, `read:combos` | A kombó minden szolgáltatójának éles tesztelése valódi upstream-hívással                                                |
+| `omniroute_get_provider_metrics`   | `read:health`                        | Szolgáltatónkénti mérőszámok p50/p95/p99 késleltetéssel és a megszakító állapotával                                     |
+| `omniroute_best_combo_for_task`    | `read:combos`, `read:health`         | Feladattípus alapján kombó ajánlása költségkeret- és késleltetési korlátozásokkal                                       |
+| `omniroute_explain_route`          | `read:health`, `read:usage`          | Annak magyarázata, hogy egy kérés miért egy adott szolgáltatóhoz lett irányítva (pontozási tényezők + tartalékok)       |
+| `omniroute_get_session_snapshot`   | `read:usage`                         | Teljes munkamenet-pillanatkép: költség, tokenek, leggyakrabban használt modellek/szolgáltatók, hibák, költségkeret-őr   |
+| `omniroute_db_health_check`        | `read:health`, `write:resilience`    | Adatbázis-eltérések diagnosztizálása (és opcionális automatikus javítása), például hibás kombóhivatkozások / árva sorok |
+| `omniroute_sync_pricing`           | `pricing:write`                      | Árazási adatok szinkronizálása külső forrásokból (LiteLLM); támogatja a `dryRun` módot                                  |
 
-## Gyorsítótár Eszközök (2)
+## Gyorsítótár-eszközök (2)
 
-| Eszköz                  | Hatáskörök    | Leírás                                                                   |
-| :---------------------- | :------------ | :----------------------------------------------------------------------- |
-| `omniroute_cache_stats` | `read:cache`  | Szemantikus gyorsítótár, prompt-gyorsítótár és idempotencia statisztikák |
-| `omniroute_cache_flush` | `write:cache` | Gyorsítótár ürítése globálisan vagy aláírás/modell szerint               |
+| Eszköz                  | Hatókörök     | Leírás                                                                     |
+| :---------------------- | :------------ | :------------------------------------------------------------------------- |
+| `omniroute_cache_stats` | `read:cache`  | Szemantikus gyorsítótár-, prompt-gyorsítótár- és idempotencia-statisztikák |
+| `omniroute_cache_flush` | `write:cache` | A gyorsítótár ürítése globálisan vagy aláírás/modell alapján               |
 
-## Tömörítési Eszközök (13)
+## Tömörítő eszközök (13)
 
-| Eszköz                              | Hatáskörök          | Leírás                                                                                                                                                  |
-| :---------------------------------- | :------------------ | :------------------------------------------------------------------------------------------------------------------------------------------------------ |
-| `omniroute_compression_status`      | `read:compression`  | Tömörítési beállítások, analitikai összefoglaló és gyorsítótár-tudatos statisztikák (tartalmazza az `analytics.mcpDescriptionCompression` metaadatokat) |
-| `omniroute_compression_configure`   | `write:compression` | Tömörítési mód, küszöbérték, célarány, rendszer-prompt megőrzés, MCP leírás tömörítés kapcsoló konfigurálása                                            |
-| `omniroute_set_compression_engine`  | `write:compression` | Az aktív motor kiválasztása (ki/caveman/rtk/stacked) és a Caveman/RTK intenzitás beállítása                                                             |
-| `omniroute_list_compression_combos` | `read:compression`  | Nevesített tömörítési kombinációk és motor pipeline-jaik listázása                                                                                      |
-| `omniroute_compression_combo_stats` | `read:compression`  | Analitika tömörítési kombináció és motor szerint csoportosítva                                                                                          |
-| `omniroute_ccr_store`               | `write:compression` | Hívó által izolált tartalom tárolása a korlátozott, memóriában lévő CCR tárolóban, és egy jelölő, valamint `ccr://` hivatkozás visszaadása              |
-| `omniroute_ccr_retrieve`            | `read:compression`  | CCR tartalom lekérése teljes egészében, vagy fej, farok, sorok, grep és statisztikai módokban                                                           |
-| `omniroute_ccr_inspect`             | `read:compression`  | Hívó tulajdonában lévő CCR metaadatok ellenőrzése tartalom visszaadása nélkül                                                                           |
-| `omniroute_ccr_list`                | `read:compression`  | Hívó tulajdonában lévő CCR blokkok lapozott metaadatainak listázása                                                                                     |
-| `omniroute_ccr_delete`              | `write:compression` | Hívó tulajdonában lévő CCR blokk törlése                                                                                                                |
-| `omniroute_ccr_stats`               | `read:compression`  | Hívó-specifikus memóriahasználat, életciklus-számlálók és tárolási korlátok jelentése                                                                   |
-| `omniroute_rtk_discover`            | `read:compression`  | Ismétlődő zaj felfedezése az opt-in RTK kimeneti mintákban                                                                                              |
-| `omniroute_rtk_learn`               | `read:compression`  | Áttekinthető RTK szűrőtervezet generálása opt-in mintákból                                                                                              |
+| Eszköz                              | Hatókör             | Leírás                                                                                                                                           |
+| :---------------------------------- | :------------------ | :----------------------------------------------------------------------------------------------------------------------------------------------- |
+| `omniroute_compression_status`      | `read:compression`  | Tömörítési beállítások, elemzési összefoglaló és gyorsítótár-tudatos statisztikák (beleértve `analytics.mcpDescriptionCompression` metaadatokat) |
+| `omniroute_compression_configure`   | `write:compression` | Konfigurálja a tömörítési módot, a küszöbértéket, a célarányt, a rendszer azonnali megőrzését, MCP leírásának tömörítési kapcsolóját             |
+| `omniroute_set_compression_engine`  | `write:compression` | Válassza ki az aktív motort (off/caveman/rtk/stacked) és Caveman/RTK intenzitást                                                                 |
+| `omniroute_list_compression_combos` | `read:compression`  | Sorolja fel a megnevezett kompressziós kombókat és azok motorvezetékeit                                                                          |
+| `omniroute_compression_combo_stats` | `read:compression`  | Az elemzés tömörítési kombináció és motor szerint csoportosítva                                                                                  |
+| `omniroute_ccr_store`               | `write:compression` | Tárolja a hívó féltől elkülönített tartalmat a behatárolt memórián belüli CCR tárolóban, és adjon vissza egy jelölőt és `ccr://` hivatkozást     |
+| `omniroute_ccr_retrieve`            | `read:compression`  | Töltse le CCR tartalmat teljes egészében vagy fej, farok, vonalak, grep és statisztikai módokkal                                                 |
+| `omniroute_ccr_inspect`             | `read:compression`  | A hívó tulajdonában lévő CCR metaadatok ellenőrzése tartalom visszaadása nélkül                                                                  |
+| `omniroute_ccr_list`                | `read:compression`  | Sorolja fel a hívó tulajdonában lévő CCR blokkok oldalszámozott metaadatait                                                                      |
+| `omniroute_ccr_delete`              | `write:compression` | Törölje a hívó tulajdonában lévő CCR blokkot                                                                                                     |
+| `omniroute_ccr_stats`               | `read:compression`  | Jelentse a hívó hatókörű memóriahasználatot, az életciklus-számlálókat és a tárolási korlátokat                                                  |
+| `omniroute_rtk_discover`            | `read:compression`  | Fedezze fel az ismétlődő zajokat az opt-in RTK kimeneti mintákban                                                                                |
+| `omniroute_rtk_learn`               | `read:compression`  | Áttekinthető RTK szűrővázlat létrehozása az önkéntes mintákból                                                                                   |
 
-A CCR bejegyzések csak memóriában léteznek, és újraindításkor eltűnnek. Minden blokk 2 MiB-ra, minden fő entitás 16 MiB-ra, és a globális tároló 64 MiB-ra van korlátozva. A bejegyzések alapértelmezés szerint 24 órás TTL-lel rendelkeznek (maximum hét nap). A teljes MCP lekérés 256 KiB-ra korlátozott; a nagyobb blokkok továbbra is elérhetők a tartományi és grep módokon keresztül. A tárolás, lekérés, listázás, ellenőrzés, törlés és statisztikák az autentikált API-kulcs fő entitása által vannak izolálva. Az audit rekordok hash-eket és méret metaadatokat tartalmaznak, soha nem tartalmat.
+CCR bejegyzések kétszintű tárolót használnak: egy forró memórián belüli réteget, amelyet helyi, nem felhőalapú futási környezeteken támogat egy tartós SQLite réteg (`ccr_blocks`, alapértelmezés szerint be van kapcsolva), így a blokk túléli a kilakoltatást vagy az újraindítást, amíg TTL ki nem fogy — `COMPRESSION_CCR_DURABLE_STORE=false` KB. A tartós írás a legjobb erőfeszítés: eldobják, amíg 1000 írás már függőben van, és a sikertelen SQLite írást naplózza, nem próbálja újra, így a blokk újraindításkor elveszik. Minden blokk 2 MiB-re, mindegyik fő 16 MiB, a globális tároló pedig 64 MiB ra korlátozódik. A bejegyzések alapértelmezés szerint 24 órás TTL (maximum hét nap). A teljes MCP lekérdezés 256 KiB-re korlátozódik; a nagyobb blokkok elérhetők maradnak a ranged és grep módokon keresztül. A tárolást, a visszakeresést, a listázást, az ellenőrzést, a törlést és a statisztikákat a hitelesített API-kulcs elválasztja. Az ellenőrzési rekordok kivonatokat és méret metaadatokat tartalmaznak, tartalmat soha. A kezelőre vonatkozó részletek (a két jelölő, az ügyfél előfeltételei, `codemode:false`, az eszközenkénti hatókör, az oldalszámozás és a diagnosztikai mátrix) megtalálhatók [a Compression Engines → Előfeltételek / kezelői útmutatóban](../compression/COMPRESSION_ENGINES.md#prerequisites--operator-guide-ccr--session-dedup).
 
-`omniroute_compression_status` külön jelenti az MCP leírás tömörítését az `analytics.mcpDescriptionCompression` alatt. Ezek az értékek az MCP listázható leírások (`tools`, `prompts`, `resources`, és `resourceTemplates`) metaadat-méret becslései; nem szolgáltatói használati nyugták, és `source: "mcp_metadata_estimate"` jelöléssel vannak ellátva.
+`omniroute_compression_status` külön jelenti MCP leírás tömörítését `analytics.mcpDescriptionCompression` alatt. Ezek az értékek MCP listázható leírások metaadat-méretére vonatkozó becslések (`tools`, `prompts`, `resources` és `resourceTemplates`); ezek nem szolgáltatói használati nyugták, és `source: "mcp_metadata_estimate"` jelzéssel vannak ellátva.
 
-### MCP akadálymentességi fa szűrő (v3.8.0)
+### MCP Accessibility Tree Filter (v3.8.0)
 
-A fenti tömörítő eszközöktől elkülönülten az OmniRoute tartalmaz egy végrehajtás utáni szűrőt, amely tömöríti az MCP böngésző/akadálymentességi eszközök **eszközeredményeit**, mielőtt azok visszakerülnének az ügynökhöz. Ez a szűrő önmagában nem eszköz – átláthatóan fut minden olyan eszközeredményen, amely részletes akadálymentességi fa vagy böngésző-pillanatkép szöveget tartalmaz (≥2000 karakter).
+A fenti tömörítési eszközöktől eltekintve OmniRoute tartalmaz egy végrehajtás utáni szűrőt, amely tömöríti a** eszköz eredményeit** MCP browser/accessibility eszközöket, mielőtt visszaküldik őket az ügynöknek. Ez a szűrő önmagában nem egy eszköz — hanem transzparensen fut minden olyan eszközeredményen, amely bőbeszédű akadálymentesítési fát vagy böngésző-pillanatkép szöveget tartalmaz (≥ 2000 karakter).
 
-Főbb viselkedések:
+Legfontosabb viselkedések:
 
-- Összecsukja a ≥30 egymást követő ismétlődő testvérsort egy fej + farok összefoglalóvá
-- Megőrzi a Playwright/számítógép-használat által megkövetelt `[ref=eXX]` horgonyokat
-- Keményen levágja a túlméretezett szöveget (>50 000 karakter) egy navigációs tippel
-- Várható megtakarítás: **60–80%** a böngésző-pillanatkép hasznos terhelésén
+- Összecsukja ≥ 30 egymást követő ismétlődő testvérsort a head + tail összefoglalóba
+- Megőrzi Playwright/computer-use által igényelt `[ref=eXX]` horgonyokat
+- A túlméretezett szöveget keményen csonkolja (> 50 000 karakter) navigációs utalással
+- Várható megtakarítás:** 60-80%** a böngésző pillanatképei rakományain
 
-Konfiguráció: `compression.mcpAccessibility` a globális beállításokban (056-os migráció).
-Implementáció: `open-sse/services/compression/engines/mcpAccessibility/`.
-Teljes dokumentáció: [Tömörítő motorok — MCP akadálymentességi fa szűrő](../compression/COMPRESSION_ENGINES.md#mcp-accessibility-tree-filter).
+Konfiguráció: `compression.mcpAccessibility` a globális beállításokban (migráció 056). Megvalósítás: `open-sse/services/compression/engines/mcpAccessibility/`. Teljes dokumentumok: [Compression Engines — MCP Accessibility Tree Filter](../compression/COMPRESSION_ENGINES.md#mcp-accessibility-tree-filter).
 
-Lásd [Tömörítő motorok](../compression/COMPRESSION_ENGINES.md) és [RTK tömörítés](../compression/RTK_COMPRESSION.md) ezen eszközök mögötti futásidejű tömörítési modelljéhez.
+Az eszközök mögötti futásidejű tömörítési modellért lásd: [Compression Engines](../compression/COMPRESSION_ENGINES.md) és [RTK Compression](../compression/RTK_COMPRESSION.md).
 
-## 1Proxy Eszközök (3)
+## 1Proxy-eszközök (3)
 
 | Eszköz                      | Hatókörök      | Leírás                                                                                      |
 | :-------------------------- | :------------- | :------------------------------------------------------------------------------------------ |
-| `omniroute_oneproxy_fetch`  | `read:proxies` | Ingyenes proxyk lekérése az 1proxy piactérről (protokoll/ország/minőség/limit szűrők)       |
-| `omniroute_oneproxy_rotate` | `read:proxies` | A következő elérhető proxy lekérése stratégia szerint (`random` / `quality` / `sequential`) |
-| `omniroute_oneproxy_stats`  | `read:proxies` | Pool statisztikák, szinkronizálási állapot, eloszlás protokoll és ország szerint            |
+| `omniroute_oneproxy_fetch`  | `read:proxies` | Ingyenes proxyk lekérése az 1proxy piacteréről (protokoll-/ország-/minőség-/limit-szűrők)   |
+| `omniroute_oneproxy_rotate` | `read:proxies` | A stratégia alapján (`random` / `quality` / `sequential`) következő elérhető proxy lekérése |
+| `omniroute_oneproxy_stats`  | `read:proxies` | Készletstatisztikák, szinkronizálási állapot, protokoll és ország szerinti eloszlás         |
 
-## Memória Eszközök (3)
+## Memóriaeszközök (3)
 
-Definiálva az `open-sse/mcp-server/tools/memoryTools.ts` fájlban. Az autentikáció/hatókör a standard MCP hatókör-folyamaton keresztül érvényesül.
+A következő helyen definiálva: `open-sse/mcp-server/tools/memoryTools.ts`. A hitelesítés és a hatókörök kikényszerítése a szabványos MCP-hatókörfolyamaton keresztül történik.
 
 | Eszköz                    | Hatókörök      | Leírás                                                                                          |
 | :------------------------ | :------------- | :---------------------------------------------------------------------------------------------- |
-| `omniroute_memory_search` | `read:memory`  | Memóriák keresése lekérdezés / típus / API kulcs alapján, token-költségvetés érvényesítésével   |
-| `omniroute_memory_add`    | `write:memory` | Új memória bejegyzés hozzáadása (`factual` / `episodic` / `procedural` / `semantic`)            |
-| `omniroute_memory_clear`  | `write:memory` | Memóriák törlése egy API kulcshoz, opcionálisan szűrve típus vagy `olderThan` időbélyeg alapján |
+| `omniroute_memory_search` | `read:memory`  | Memóriák keresése lekérdezés / típus / API-kulcs alapján, tokenkeret-kikényszerítéssel          |
+| `omniroute_memory_add`    | `write:memory` | Új memória-bejegyzés hozzáadása (`factual` / `episodic` / `procedural` / `semantic`)            |
+| `omniroute_memory_clear`  | `write:memory` | Memóriák törlése egy API-kulcshoz, opcionálisan típus vagy `olderThan` időbélyeg alapján szűrve |
 
-## Képesség Eszközök (4)
+## Képességeszközök (4)
 
-Definiálva az `open-sse/mcp-server/tools/skillTools.ts` fájlban. A `src/lib/skills/registry` + `src/lib/skills/executor` támogatja.
+A következő helyen definiálva: `open-sse/mcp-server/tools/skillTools.ts`. A `src/lib/skills/registry` + `src/lib/skills/executor` támogatásával működik.
 
-| Eszköz                        | Hatókörök        | Leírás                                                                                                  |
-| :---------------------------- | :--------------- | :------------------------------------------------------------------------------------------------------ |
-| `omniroute_skills_list`       | `read:skills`    | Regisztrált képességek listázása opcionális szűréssel API kulcs, név vagy engedélyezett állapot szerint |
-| `omniroute_skills_enable`     | `write:skills`   | Egy adott képesség engedélyezése vagy letiltása ID alapján                                              |
-| `omniroute_skills_execute`    | `execute:skills` | Képesség végrehajtása megadott bemenettel és a végrehajtási rekord visszaadása                          |
-| `omniroute_skills_executions` | `read:skills`    | A legutóbbi képesség végrehajtási előzmények listázása                                                  |
+| Eszköz                        | Hatókörök        | Leírás                                                                                                     |
+| :---------------------------- | :--------------- | :--------------------------------------------------------------------------------------------------------- |
+| `omniroute_skills_list`       | `read:skills`    | A regisztrált képességek listázása, opcionális szűréssel API-kulcs, név vagy engedélyezett állapot alapján |
+| `omniroute_skills_enable`     | `write:skills`   | Egy adott képesség engedélyezése vagy letiltása azonosító alapján                                          |
+| `omniroute_skills_execute`    | `execute:skills` | Képesség végrehajtása a megadott bemenettel, majd a végrehajtási rekord visszaadása                        |
+| `omniroute_skills_executions` | `read:skills`    | A legutóbbi képesség-végrehajtások előzményeinek listázása                                                 |
 
-## Notion Kontextus Forrás (6)
+## Notion-környezeti forrás (6)
 
-Definiálva az `open-sse/mcp-server/tools/notionTools.ts` fájlban. A token a `key_value` táblában van tárolva a `src/lib/db/notion.ts` segítségével. REST kliens a `src/lib/notion/api.ts` fájlban. Beállítások API a `src/app/api/settings/notion/route.ts` fájlban. Irányítópult UI a `src/app/(dashboard)/dashboard/endpoint/components/NotionSourceCard.tsx` fájlban.
+A következő helyen definiálva: `open-sse/mcp-server/tools/notionTools.ts`. A token a `key_value` táblában tárolódik a `src/lib/db/notion.ts` használatával. REST-kliens itt: `src/lib/notion/api.ts`. A beállítások API-ja itt található: `src/app/api/settings/notion/route.ts`. Az irányítópult felhasználói felülete itt található: `src/app/(dashboard)/dashboard/endpoint/components/NotionSourceCard.tsx`.
 
-Konfigurálja a Notion integrációs tokenjét az Endpoint irányítópult **Context Sources** lapján, vagy a REST API-n keresztül:
+Állítsd be a Notion-integrációs tokenedet az Endpoint irányítópult **Környezeti források** lapján vagy a REST API-n keresztül:
 
 ```bash
 # Token beállítása
@@ -207,259 +217,324 @@ curl http://localhost:20128/api/settings/notion
 curl -X DELETE http://localhost:20128/api/settings/notion
 ```
 
-| Eszköz                       | Hatókörök      | Leírás                                                              |
-| :--------------------------- | :------------- | :------------------------------------------------------------------ |
-| `notion_search`              | `read:notion`  | Teljes szöveges keresés az összes oldalon és adatbázisban           |
-| `notion_get_page`            | `read:notion`  | Oldal lekérése ID alapján a tulajdonságaival                        |
-| `notion_list_block_children` | `read:notion`  | Egy oldal vagy blokk gyermekblokkjainak listázása                   |
-| `notion_query_database`      | `read:notion`  | Adatbázis lekérdezése szűrőkkel, rendezésekkel és lapozással        |
-| `notion_get_database`        | `read:notion`  | Adatbázis séma lekérése ID alapján                                  |
-| `notion_append_blocks`       | `write:notion` | Gyermekblokkok hozzáfűzése egy szülőblokkhoz (max. 100 kérésenként) |
+| Eszköz                       | Hatókörök      | Leírás                                                                    |
+| :--------------------------- | :------------- | :------------------------------------------------------------------------ |
+| `notion_search`              | `read:notion`  | Teljes szövegű keresés az összes oldal és adatbázis között                |
+| `notion_get_page`            | `read:notion`  | Oldal lekérése azonosító alapján a tulajdonságaival együtt                |
+| `notion_list_block_children` | `read:notion`  | Egy oldal vagy blokk gyermekblokkjainak listázása                         |
+| `notion_query_database`      | `read:notion`  | Adatbázis lekérdezése szűrőkkel, rendezésekkel és lapozással              |
+| `notion_get_database`        | `read:notion`  | Adatbázisséma lekérése azonosító alapján                                  |
+| `notion_append_blocks`       | `write:notion` | Gyermekblokkok hozzáfűzése egy szülőblokkhoz (kérésenként legfeljebb 100) |
 
-## Ügynök Képesség Katalógus Eszközök (3)
+## Agent Skill-katalógus eszközei (3)
 
-Definiálva a `open-sse/mcp-server/tools/agentSkillTools.ts` fájlban. A `src/lib/agentSkills/catalog` támogatja. Ezek az eszközök az 45 bejegyzésből álló Ügynök Képességek dokumentációs katalógusát teszik elérhetővé az MCP kliensek és külső ügynökök számára. Hatókör: `read:catalog`.
+A(z) `open-sse/mcp-server/tools/agentSkillTools.ts` fájlban definiálva. A `src/lib/agentSkills/catalog` által támogatva. Ezek az eszközök a 45 bejegyzést tartalmazó Agent Skills-dokumentációs katalógust teszik elérhetővé MCP-kliensek és külső ügynökök számára. Hatókör: `read:catalog`.
 
-| Eszköz                            | Hatókörök      | Leírás                                                                                                                                                                  |
-| :-------------------------------- | :------------- | :---------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `omniroute_agent_skills_list`     | `read:catalog` | Listázza mind a 45 ügynök képességet opcionális `category` (api\|cli) és `area` szűrőkkel; metaadatokat + lefedettséget ad vissza                                       |
-| `omniroute_agent_skills_get`      | `read:catalog` | Teljes metaadatok + SKILL.md tartalom lekérése egyetlen képességhez kanonikus `id` alapján                                                                              |
-| `omniroute_agent_skills_coverage` | `read:catalog` | Lefedettségi statisztikák: hány API (23), CLI (21) és konfigurációs (1) képesség rendelkezik SKILL.md fájllal a fájlrendszeren a katalógus összesített adataihoz képest |
+| Eszköz                            | Hatókörök      | Leírás                                                                                                                                                                        |
+| :-------------------------------- | :------------- | :---------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `omniroute_agent_skills_list`     | `read:catalog` | Az összes 45 agent skill felsorolása opcionális `category` (api\|cli) és `area` szűrőkkel; metaadatokat és lefedettséget ad vissza                                            |
+| `omniroute_agent_skills_get`      | `read:catalog` | Egyetlen skill teljes metaadatainak és SKILL.md-tartalmának lekérése a kanonikus `id` alapján                                                                                 |
+| `omniroute_agent_skills_coverage` | `read:catalog` | Lefedettségi statisztikák: a 23 API-, 21 CLI- és 1 konfigurációs skill közül hány rendelkezik SKILL.md-fájllal a fájlrendszeren a katalógusban szereplő teljes számhoz képest |
 
-Lásd az [AGENT-SKILLS.md](./AGENT-SKILLS.md) fájlt a teljes katalógusért és azért, hogy a külső ügynökök hogyan használják azt.
+A teljes katalógust és azt, hogy a külső ügynökök hogyan használhatják, lásd az [AGENT-SKILLS.md](./AGENT-SKILLS.md) fájlban.
 
 ## Kapcsolódó keretrendszerek (v3.8.0)
 
-A fenti MCP eszközleltár (110 egyedi eszköz, a `countUniqueMcpTools()` által számítva) szándékosan
-a futásidejű útválasztási/gyorsítótárazási/tömörítési/memória/képességek/proxy/kontextus-forrás műveletekre
-korlátozódik. Két szomszédos keretrendszer szállítódik az MCP szerverrel együtt a v3.8.0-ban, és külön
-vannak dokumentálva:
+A fenti MCP eszközkészlet ( `countUniqueMcpTools()` által számolva) szándékosan a futásidejű routing/cache/compression/memory/skills/proxy/context-source műveletekre van beállítva. Két szomszédos keretrendszer érkezik a MCP szerver mellett a 3.8.0-s verzióban, és külön dokumentálják:
 
 ### Felhőügynökök
 
-A felhőügynökök folyamaton kívüli AI kódoló ügynökök (codex-cloud, cursor-cloud, devin, jules),
-amelyek az OmniRoute-ba ugyanazon a kapcsolati modellen keresztül vannak bekötve, mint az LLM szolgáltatók.
-Saját REST felületükön keresztül érhetők el (`/api/v1/agents/*`), és **nem** részei az MCP
-eszközkatalógusnak — egy felhőügynök hívása nem fogyaszt MCP hatókört.
+A felhőügynökök folyamaton kívül futó AI-kódoló ügynökök (codex-cloud, cursor-cloud, devin, jules), amelyek az LLM-szolgáltatóknál használt kapcsolati modellen keresztül kapcsolódnak az OmniRoute-hoz. Saját REST-felületükön (`/api/v1/agents/*`) érhetők el, és **nem** részei az MCP-eszközkatalógusnak — egy felhőügynök meghívása nem használ fel MCP-hatókört.
 
-- Implementáció: `src/lib/cloudAgent/` (`registry.ts`, `agents/codex.ts`, `agents/cursor.ts`, `agents/devin.ts`, `agents/jules.ts`).
+- Megvalósítás: `src/lib/cloudAgent/` (`registry.ts`, `agents/codex.ts`, `agents/cursor.ts`, `agents/devin.ts`, `agents/jules.ts`).
 - Életciklus: `createTask`, `getStatus`, `approvePlan`, `sendMessage`, `listSources`.
 - Dokumentáció: [docs/frameworks/CLOUD_AGENT.md](./CLOUD_AGENT.md).
 
-### Korlátok (Guardrails)
+### Guardrails
 
-A korlátok (guardrails) végrehajtás előtti/utáni szűrők (vision-bridge, pii-masker, prompt-injection),
-amelyeket a chat pipeline-on belül alkalmaznak. Mielőtt az MCP eszköz/útvonal réteg elérhetővé válna,
-futnak, és strukturált jogsértéseket bocsátanak ki az audit pipeline-ba; nem MCP eszközként hívódnak meg.
+A Guardrails a csevegési folyamaton belül alkalmazott, végrehajtás előtti/utáni szűrők (vision-bridge, pii-masker, prompt-injection). Az MCP-eszköz-/útválasztási réteg elérése előtt futnak le, és strukturált szabálysértéseket küldenek az auditfolyamatba; nem MCP-eszközökként kerülnek meghívásra.
 
-- Implementáció: `src/lib/guardrails/`.
+- Megvalósítás: `src/lib/guardrails/`.
 - Dokumentáció: [docs/security/GUARDRAILS.md](../security/GUARDRAILS.md).
 
-Amikor egy blokkoltnak tűnő MCP hívást hibakeres, ellenőrizze mind az MCP audit naplót
-(`scope_denied:*` bejegyzések), mind a korlátok audit nyomvonalát — egy kérést egy korlát
-**mielőtt** elérné az MCP hatókör-érvényesítési réteget, elutasíthat.
+Egy blokkoltnak tűnő MCP-hívás hibakeresésekor ellenőrizze mind az MCP auditnaplóját (`scope_denied:*` bejegyzések), mind a Guardrails auditnyomát — előfordulhat, hogy egy kérést egy Guardrail elutasít, **mielőtt** az egyáltalán elérné az MCP-hatókörök kényszerítését végző réteget.
 
 ---
 
-## REST API végpontok
+## REST API-végpontok
 
-| Végpont                | Metódus               | Leírás                                                                                                         | Hitelesítés                    |
-| :--------------------- | :-------------------- | :------------------------------------------------------------------------------------------------------------- | :----------------------------- |
-| `/api/mcp/status`      | `GET`                 | Szerver állapot: heartbeat, HTTP transzport állapot, audit tevékenység összefoglaló                            | Menedzsment (munkamenet/admin) |
-| `/api/mcp/tools`       | `GET`                 | Eszközkatalógus (név, leírás, hatókörök, fázis, forrás végpontok)                                              | Menedzsment                    |
-| `/api/mcp/sse`         | `GET` / `POST`        | SSE transzport végpont (`mcpEnabled` + `mcpTransport === "sse"` által védett)                                  | API kulcs + hatókörök          |
-| `/api/mcp/stream`      | `POST`/`GET`/`DELETE` | Streamelhető HTTP transzport (`mcp-session-id` fejlécet használ; a `DELETE` lezárja a munkamenetet)            | API kulcs + hatókörök          |
-| `/api/mcp/audit`       | `GET`                 | Audit napló bejegyzések a `mcp_tool_audit` táblából (szűrők: `limit`, `offset`, `tool`, `success`, `apiKeyId`) | Menedzsment                    |
-| `/api/mcp/audit/stats` | `GET`                 | Összesített audit statisztikák (`totalCalls`, `successRate`, `avgDurationMs`, top eszközök)                    | Menedzsment                    |
+| Végpont                | Metódus               | Leírás                                                                                                        | Hitelesítés                 |
+| :--------------------- | :-------------------- | :------------------------------------------------------------------------------------------------------------ | :-------------------------- |
+| `/api/mcp/status`      | `GET`                 | Szerverállapot: szívverés, a HTTP-átvitel állapota, az audittevékenység összefoglalása                        | Kezelési (munkamenet/admin) |
+| `/api/mcp/tools`       | `GET`                 | Eszközkatalógus (név, leírás, hatókörök, fázis, forrásvégpontok)                                              | Kezelési                    |
+| `/api/mcp/sse`         | `GET` / `POST`        | SSE-átviteli végpont (az `mcpEnabled` + `mcpTransport === "sse"` beállítás engedélyezi)                       | API-kulcs + hatókörök       |
+| `/api/mcp/stream`      | `POST`/`GET`/`DELETE` | Streamelhető HTTP-átvitel (az `mcp-session-id` fejlécet használja; a `DELETE` lezárja a munkamenetet)         | API-kulcs + hatókörök       |
+| `/api/mcp/audit`       | `GET`                 | Az `mcp_tool_audit` auditnapló-bejegyzései (szűrők: `limit`, `offset`, `tool`, `success`, `apiKeyId`)         | Kezelési                    |
+| `/api/mcp/audit/stats` | `GET`                 | Összesített auditstatisztikák (`totalCalls`, `successRate`, `avgDurationMs`, leggyakrabban használt eszközök) | Kezelési                    |
 
 Forrásfájlok: `src/app/api/mcp/{status,tools,sse,stream,audit,audit/stats}/route.ts`.
 
-Mind az SSE, mind a streamelhető HTTP transzportok blokkolva vannak, amíg az MCP szerver nincs engedélyezve a Beállításokban (`mcpEnabled`), és a megfelelő `mcpTransport` nincs kiválasztva. Ha rossz transzport van konfigurálva, az útvonal HTTP 400-at ad vissza, utalva a beállítások módosítására.
+Mind az SSE-, mind a Streamable HTTP-átvitel blokkolva van addig, amíg az MCP-szervert nem engedélyezik a Beállításokban (`mcpEnabled`), és ki nem választják a megfelelő `mcpTransport` értéket. Ha nem megfelelő átvitel van beállítva, a végpont HTTP 400-as választ ad a beállítások módosítására vonatkozó javaslattal.
 
 ---
 
 ## Hitelesítés és hatókörök
 
-Az MCP eszköz a hívótól beolvasott hatókör-karakterláncokat használja. Ez az ellenőrzés egyike a három független névtérnek. Az egyik ellenőrző általi átengedés nem jelenti a többi általi átengedést. A szabályok a [Három hatókör-névtér](#három-hatókör-névtér) részben találhatók. Az eszközkatalógus az [MCP eszközhatókörök](#mcp-eszközhatókörök) részben található.
+Az MCP-eszközhívások a hívó féltől olvassák be a hatókör-karakterláncokat. Ez az ellenőrzés a három
+független névtér egyikében történik. Az egyik ellenőrzőnél elért siker nem jelent sikert a többi
+ellenőrzőnél. A szabályok itt találhatók: [Három hatókörnévtér](#three-scope-namespaces).
+Az eszközkatalógus itt található: [MCP-eszközök hatókörei](#mcp-tool-scopes).
 
-### Három hatókör-névtér
+### Három hatókörnévtér
 
-Az API-kulcson lévő `manage`, az MCP eszközön lévő `read:compression` és az `oma_live_…` hozzáférési tokenen lévő `read` három különböző jogosultság. Azok a hívók, akik `read` hozzáférési tokent küldenek egy módosító felügyeleti útvonalra, HTTP 403-at kapnak:
+Az API-kulcson lévő `manage`, az MCP-eszközön lévő `read:compression` és az
+`oma_live_…` hozzáférési tokenen lévő `read` három különböző jogosultság. Azok a hívók, akik
+`read` hozzáférési tokent küldenek egy módosító kezelési útvonalhoz, HTTP 403-as választ kapnak:
 `Access token scope 'read' is insufficient; 'write' required.`
-Ez a rang a `scopeSatisfies`. Ez nem veszi figyelembe az MCP táblázatot, és az MCP illesztő sem veszi figyelembe.
+Ezt a rangsort a `scopeSatisfies` kezeli. Nem kérdezi le az MCP-táblát, és az MCP-illesztő sem
+kérdezi le ezt.
 
-| Névtér              | Hitelesítő adat                                                         | Ellenőrző                | Az átengedés lehetővé teszi                                                  |
-| :------------------ | :---------------------------------------------------------------------- | :----------------------- | :--------------------------------------------------------------------------- |
-| API-kulcs kezelés   | `api_keys.scopes`                                                       | `hasManageScope`         | Az adott Bearer kulcs felügyeleti REST-je                                    |
-| API-kulcs additív   | ugyanaz a tömb, egy pontos karakterlánc                                 | az alább nevezett segítő | Csak az az egy képesség                                                      |
-| MCP eszközhatókörök | ugyanaz a tömb, egyébként MCP `_meta`, egyébként `OMNIROUTE_MCP_SCOPES` | `scopeMatches`           | Az az eszköz, amint az érvényesítés be van kapcsolva                         |
-| Hozzáférési token   | `oma_live_…`                                                            | `scopeSatisfies`         | Az a felügyeleti útvonal, amelynek metódusa és útvonala igényli azt a rangot |
+| Névtér                 | Hitelesítő adat                                                                                         | Ellenőrző                          | Egy siker ezt engedélyezi                                                           |
+| :--------------------- | :------------------------------------------------------------------------------------------------------ | :--------------------------------- | :---------------------------------------------------------------------------------- |
+| API-kulcs kezelése     | `api_keys.scopes`                                                                                       | `hasManageScope`                   | A kezelési REST-műveleteket az adott Bearer-kulcshoz                                |
+| API-kulcs-kiegészítő   | ugyanaz a tömb, egyetlen pontos karakterlánc                                                            | az alább megnevezett segédfüggvény | Csak az adott képességet                                                            |
+| MCP-eszközök hatókörei | ugyanaz a tömb, ellenkező esetben MCP `_meta` (csak HTTP/SSE), ellenkező esetben `OMNIROUTE_MCP_SCOPES` | `scopeMatches`                     | Az adott eszközt, amint a kényszerítés be van kapcsolva                             |
+| Hozzáférési token      | `oma_live_…`                                                                                            | `scopeSatisfies`                   | Azt a kezelési útvonalat, amelynek metódusa és elérési útja az adott rangot igényli |
 
-Az egyes hitelesítő adatok létrehozását a [Felügyeleti hitelesítés](../guides/MANAGEMENT-AUTH.md) tárgyalja.
+Az egyes hitelesítő adatok létrehozását a
+[Management Authentication](../guides/MANAGEMENT-AUTH.md) ismerteti.
 
-#### API-kulcs hatókörök
+#### API-kulcs-hatókörök
 
-Egy `api_keys.scopes` tömb két feladatot lát el. Különböző függvényeket használnak.
+Egyetlen `api_keys.scopes` tömb szolgál két feladatra. Ezek különböző függvényeket használnak.
 
-**Felügyeleti REST.** A `manage` és az `admin` a `MANAGEMENT_API_KEY_SCOPES` (`src/shared/constants/managementScopes.ts`) tagjai. A `hasManageScope` jogosítja fel az adott kulcs felügyeleti útvonalait. Az `admin` felügyeleti képességgel rendelkezik ezeken az útvonalakon. Az `admin` szó itt nem a hozzáférési token rangja, és nem terjed ki az MCP eszközhatókörökre.
+**Kezelési REST.** A `manage` és az `admin` a
+`MANAGEMENT_API_KEY_SCOPES` (`src/shared/constants/managementScopes.ts`) elemei.
+A `hasManageScope` engedélyezi az adott kulccsal végzett kezelési útvonalakat. Az `admin` ezeken
+az útvonalakon kezelési jogosultságot biztosít. Az `admin` szó itt nem a hozzáférési token rangját
+jelenti, és nem terjeszti ki az MCP-eszközök hatóköreit.
 
-**Additív karakterláncok.** Mindegyik egy pontos tagsági teszt, és mindegyik kívül esik a `MANAGEMENT_API_KEY_SCOPES` hatókörén.
+**Kiegészítő karakterláncok.** Mindegyik pontos tagsági teszt, és mindegyik a
+`MANAGEMENT_API_KEY_SCOPES`-on kívül marad.
 
-| Hatókör                        | Az átengedés lehetővé teszi                                                                                                                                                        |
-| :----------------------------- | :--------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `mcp:connect`                  | Csak a nem-loopback `/api/mcp/` LOCAL_ONLY kivágás (`hasMcpConnectOrManageScope`). A `manage` vagy `admin` kulccsal rendelkező kulcs továbbra is átmegy ezen a kivágáson.          |
-| `self:usage`                   | `GET /api/v1/me/status` ehhez a kulcshoz (`src/app/api/v1/me/status/route.ts`). A `POST /api/keys` hozzáadja ezt a hatókört létrehozáskor (`normalizeSelfServiceScopesForCreate`). |
-| `self:account-quota`           | Felfelé irányuló fiókkvóták az állapotadat-csomagban (`src/lib/usage/apiKeySelfService.ts`). Az állapotútvonal továbbra is igényli a `self:usage` hatókört.                        |
-| `policy:bypass-provider-quota` | Ennek a kulcsnak a következtetési hívásai kihagyják a szolgáltatói kvóta szabályzatát (`hasProviderQuotaBypassScope` a `src/sse/handlers/chat.ts` fájlban).                        |
+| Hatókör                        | Egy siker ezt engedélyezi                                                                                                                                                                   |
+| :----------------------------- | :------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| `mcp:connect`                  | Csak a nem loopback `/api/mcp/` LOCAL_ONLY kivételt (`hasMcpConnectOrManageScope`). A `manage` vagy `admin` hatókörrel rendelkező kulcs szintén megfelel ennek a kivételnek.                |
+| `self:usage`                   | A kulcshoz tartozó `GET /api/v1/me/status` kérést (`src/app/api/v1/me/status/route.ts`). A `POST /api/keys` létrehozáskor hozzáadja ezt a hatókört (`normalizeSelfServiceScopesForCreate`). |
+| `self:account-quota`           | A státuszválaszban szereplő felsőbb szintű fiókkvótákat (`src/lib/usage/apiKeySelfService.ts`). A státuszútvonal továbbra is `self:usage` hatókört igényel.                                 |
+| `policy:bypass-provider-quota` | A kulcshoz tartozó következtetési hívások kihagyják a szolgáltatói kvótára vonatkozó szabályzatot (`hasProviderQuotaBypassScope` a `src/sse/handlers/chat.ts` fájlban).                     |
 
 #### Illesztés
 
-A katalógus az [MCP eszközhatókörök](#mcp-eszközhatókörök) alatti táblázat. Ne kezelje a `MCP_SCOPE_LIST` fájlt a `src/shared/constants/mcpScopes.ts` fájlban katalógusként: ez az eredeti típusos részhalmaz. Későbbi eszközök további hatóköröket deklarálnak mellette (`read:notion`, `read:skills`, `read:local-corpus`, és a táblázat többi része).
+A katalógus a [MCP-eszközök hatókörei](#mcp-tool-scopes) alatti táblázat. Ne kezeld a
+`MCP_SCOPE_LIST` elemet a `src/shared/constants/mcpScopes.ts` fájlban katalógusként:
+ez az eredeti, típusosan meghatározott részhalmaz. A későbbi eszközök további hatóköröket
+deklarálnak mellette (`read:notion`, `read:skills`, `read:local-corpus` és a táblázat többi eleme).
 
-Az `evaluateToolScopes` az `open-sse/mcp-server/scopeEnforcement.ts` fájlban engedélyezi a hívást, ha minden szükséges hatókör illeszkedik valamelyik megadott hatókörhöz:
+Az `open-sse/mcp-server/scopeEnforcement.ts` fájlban található `evaluateToolScopes` akkor engedélyez
+egy hívást, ha minden szükséges hatókör illeszkedik valamelyik megadott hatókörhöz:
 
 - A `*` minden szükséges hatókörhöz illeszkedik.
-- A `*`-gal végződő megadott hatókör illeszkedik egy olyan szükséges hatókörhöz, amely a csillag előtti előtaggal kezdődik. A `read:*` illeszkedik a `read:compression` hatókörhöz.
-- Minden más megadott hatókör csak az azonos szükséges karakterlánchoz illeszkedik.
+- A `*` karakterre végződő megadott hatókör illeszkedik ahhoz a szükséges hatókörhöz, amely a csillag
+  előtti előtaggal kezdődik. A `read:*` illeszkedik a `read:compression` hatókörhöz.
+- Minden más megadott hatókör csak a vele azonos, pontos szükséges karakterlánchoz illeszkedik.
 
-Egy olyan kulcs, amelynek hatókörei `["manage"]`, nem felel meg a `scopeMatches` ellenőrzésnek a `read:compression` esetében. Ugyanez a hívás sikertelen az `admin`, `mcp:connect`, `read` és `write` esetében, ha ezek az egyetlen megadott karakterláncok. Nincs hierarchia az MCP eszközhatókörök között a záró `*`-on túl.
+Az a kulcs, amelynek hatókörei `["manage"]`, nem felel meg a `read:compression` hatókörre végzett
+`scopeMatches` ellenőrzésnek. Ugyanez a hívás sikertelen az `admin`, `mcp:connect`, `read` és
+`write` esetén is, ha csak ezek a megadott karakterláncok állnak rendelkezésre. Az MCP-eszközök
+hatókörei között nincs hierarchia a záró `*` karakteren túl.
 
-Az érvényesítés ki van kapcsolva, hacsak az `OMNIROUTE_MCP_ENFORCE_SCOPES=true` (alapértelmezett `false`). Amíg ki van kapcsolva, az `evaluateToolScopes` engedélyezi a hívást és kihagyja a katalógust. Amíg be van kapcsolva, a HTTP a Bearer kulcs `api_keys.scopes` értékét használja `authInfo`-ként (lásd [Kulcsonkénti HTTP hatókör-kötés](#per-key-http-scope-binding-7895)). Ha nincsenek kulcs hatókörök feloldva, a megadott halmaz átesik az MCP `_meta`-n, majd az `OMNIROUTE_MCP_SCOPES`-en.
+Az `OMNIROUTE_MCP_ENFORCE_SCOPES=true` globálisan engedélyezi a kényszerítést (az alapértelmezett érték
+`false`). A kényszerítés akkor is kötelező, amikor a HTTP/SSE az `authInfo` alapján oldja fel egy
+kulcs hatóköreit, és a kulcs nem rendelkezik `manage` vagy `admin` hatókörrel, beleértve a loopbacken
+keresztül küldött kéréseket is. A fennmaradó folyamatokban a globális jelző szabályozza, hogy a
+`evaluateToolScopes` ellenőrzi-e a katalógust. A HTTP/SSE a Bearer-kulcs `api_keys.scopes` értékét
+ettől a jelzőtől függetlenül az `authInfo` értékéhez köti
+(lásd: [HTTP-hatókörök kulcsonkénti kötése](#per-key-http-scope-binding-7895)).
+Ha nem oldhatók fel kulcshatókörök, a megadott halmaz először az MCP `_meta` értékére esik vissza
+(csak HTTP/SSE-hívók esetén, HTTP-hitelesítési kontextuson belül veszi figyelembe; a stdio-hívó
+`_meta` értékét figyelmen kívül hagyja, mert azt a kliens vezérli, és nem hordoz hívónkénti
+identitást), majd az `OMNIROUTE_MCP_SCOPES` értékére.
 
-#### Hozzáférési token hatókörök
+#### Hozzáférési tokenek hatókörei
 
-Az `oma_live_…` tokenek (`src/lib/accessTokens/scopes.ts`) `read`, `write` vagy `admin` hatóköröket hordoznak. A `scopeSatisfies` egy rang: az `admin` lefedi a `write` és a `read` hatóköröket, a `write` pedig a `read` hatókört. Az ismeretlen hatókörök semmit sem fednek le.
+Az `oma_live_…` tokenek (`src/lib/accessTokens/scopes.ts`) `read`, `write` vagy `admin`
+értéket hordoznak. A `scopeSatisfies` rangsor: az `admin` lefedi a `write` és a `read`
+értéket, a `write` pedig lefedi a `read` értéket. Az ismeretlen hatókörök semmit sem fednek le.
 
-Az `evaluateAccessTokenAuth` (`src/server/authz/accessTokenAuth.ts`) összehasonlítja ezt a rangot az `inferRequiredScope` (`src/server/authz/accessScopes.ts`) értékével:
+Az `evaluateAccessTokenAuth` (`src/server/authz/accessTokenAuth.ts`) ezt a rangsort veti össze az
+`inferRequiredScope` (`src/server/authz/accessScopes.ts`) értékével:
 
-- A `GET`, `HEAD` és `OPTIONS` `read` hatókört igényel.
-- Minden más metódus `write` hatókört igényel.
-- Az `ADMIN_SCOPE_PREFIXES` útvonalai `admin` hatókört igényelnek minden metódushoz. Az `/api/mcp` szerepel ezen a listán, így egy `write` hozzáférési token sem hívhatja meg az MCP HTTP felületét.
-- Az `ADMIN_MUTATION_PREFIXES` útvonalai `admin` hatókört igényelnek csak a módosításokhoz.
+- A `GET`, `HEAD` és `OPTIONS` a `read` hatókört igényli.
+- Minden más metódus a `write` hatókört igényli.
+- Az `ADMIN_SCOPE_PREFIXES` útvonalai minden metódushoz `admin` hatókört igényelnek. Az `/api/mcp`
+  szerepel ezen a listán, ezért egy `write` hozzáférési token továbbra sem hívhatja az MCP HTTP
+  felületét.
+- Az `ADMIN_MUTATION_PREFIXES` útvonalai csak módosítások esetén igényelnek `admin` hatókört.
+- Az `ADMIN_MUTATION_EXACT_PATHS` (`/api/settings`,
+  `/api/settings/require-login`) útvonalai csak módosítások esetén és kizárólag az adott
+  pontos útvonalon igényelnek `admin` hatókört — az egyéb `/api/settings/*` alútvonalak továbbra is
+  `write` hatókört használnak.
 
-A `PATCH /api/keys/{id}` egy mutáció, és nem szerepel azokon az admin listákon, ezért egy
-`read` token 403-at kap.
+A `PATCH /api/keys/{id}` módosításnak számít, és nem szerepel ezekben az adminisztrátori listákban, ezért egy
+`read` token 403-as választ kap:
 `Access token scope 'read' is insufficient; 'write' required.`
-Egy `write` vagy `admin` hozzáférési token kielégíti ezt az útvonalat. Egy műszerfal JWT, a
-loopback CLI `machine-id` token, és egy `manage` vagy `admin` jogosultsággal rendelkező API kulcs
-más ágakon fut, és ezt a rangot nem szűkíti.
+Ezt az útvonalat egy `write` vagy `admin` hozzáférési token kielégíti. A dashboard JWT, a
+loopback CLI gépazonosító-tokenje, valamint a `manage` vagy `admin` jogosultsággal rendelkező API-kulcs
+más ágakat használ, és erre a rangsorra nem vonatkozik szűkítés.
 
-Egy hozzáférési token, amely átmegy a `/api/mcp` `scopeSatisfies` ellenőrzésén, csak a
-felügyeleti kapun jutott át. Az eszközhívások továbbra is futtatják a `scopeMatches` ellenőrzést az API-kulcs
-hatókörökkel szemben. A hozzáférési token rangja nem bemenet a `scopeMatches` számára.
+Az a hozzáférési token, amely átmegy a `/api/mcp` útvonalhoz tartozó `scopeSatisfies` ellenőrzésen,
+csak a kezelési kapun jutott át. Az eszközhívások továbbra is az API-kulcs hatókörein futtatják a
+`scopeMatches` ellenőrzést. A hozzáférési token rangsora nem bemenet a `scopeMatches` számára.
 
-### MCP eszköz hatókörök
+### MCP-eszközök hatókörei
 
-A hatókör-érvényesítés központosítva van az `open-sse/mcp-server/scopeEnforcement.ts` fájlban.
-Minden eszköz specifikus hatóköröket igényel:
+A hatókörök kikényszerítése az `open-sse/mcp-server/scopeEnforcement.ts` fájlban van központosítva.
+Minden eszköz meghatározott hatóköröket igényel:
 
-| Hatókör                     | Eszközök                                                                                                                                                                       |
-| :-------------------------- | :----------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `egészség:olvasás`          | `get_health`, `get_provider_metrics`, `simulate_route`, `explain_route`, `best_combo_for_task`, `db_health_check`                                                              |
-| `kombinációk:olvasás`       | `list_combos`, `get_combo_metrics`, `simulate_route`, `best_combo_for_task`, `test_combo`                                                                                      |
-| `kombinációk:írás`          | `switch_combo`, `set_routing_strategy`                                                                                                                                         |
-| `kvóta:olvasás`             | `check_quota`                                                                                                                                                                  |
-| `használat:olvasás`         | `cost_report`, `get_session_snapshot`, `explain_route`                                                                                                                         |
-| `modellek:olvasás`          | `list_models_catalog`                                                                                                                                                          |
-| `kiegészítések:végrehajtás` | `route_request`, `test_combo`                                                                                                                                                  |
-| `keresés:végrehajtás`       | `web_search`, `x_search`, `web_fetch`                                                                                                                                          |
-| `költségvetés:írás`         | `set_budget_guard`                                                                                                                                                             |
-| `rugalmasság:írás`          | `set_resilience_profile`, `db_health_check`                                                                                                                                    |
-| `árazás:írás`               | `sync_pricing`                                                                                                                                                                 |
-| `gyorsítótár:olvasás`       | `cache_stats`                                                                                                                                                                  |
-| `gyorsítótár:írás`          | `cache_flush`                                                                                                                                                                  |
-| `tömörítés:olvasás`         | `compression_status`, `list_compression_combos`, `compression_combo_stats`                                                                                                     |
-| `tömörítés:írás`            | `compression_configure`, `set_compression_engine`                                                                                                                              |
-| `proxyk:olvasás`            | `oneproxy_fetch`, `oneproxy_rotate`, `oneproxy_stats`                                                                                                                          |
-| `notion:olvasás`            | `notion_search`, `notion_get_page`, `notion_list_block_children`, `notion_query_database`, `notion_get_database`                                                               |
-| `notion:írás`               | `notion_append_blocks`                                                                                                                                                         |
-| `memória:olvasás`           | `memory_search`                                                                                                                                                                |
-| `memória:írás`              | `memory_add`, `memory_clear`                                                                                                                                                   |
-| `készségek:olvasás`         | `skills_list`, `skills_executions`                                                                                                                                             |
-| `készségek:írás`            | `skills_enable`                                                                                                                                                                |
-| `készségek:végrehajtás`     | `skills_execute`                                                                                                                                                               |
-| `katalógus:olvasás`         | `agent_skills_list`, `agent_skills_get`, `agent_skills_coverage`                                                                                                               |
-| `eszközök:olvasás`          | `omniroute_tool_search`                                                                                                                                                        |
-| `radar:olvasás`             | `omniroute_radar_catalog`                                                                                                                                                      |
-| `gamifikáció:olvasás`       | `gamification_profile`, `gamification_rank`, `gamification_leaderboard`, `gamification_badges`, `gamification_servers`, `gamification_anomalies`                               |
-| `write:gamification`        | `gamification_invite`, `gamification_transfer`                                                                                                                                 |
-| `read:plugins`              | `plugin_list`, `plugin_executions`                                                                                                                                             |
-| `write:plugins`             | `plugin_scan`, `plugin_install`, `plugin_uninstall`, `plugin_activate`, `plugin_deactivate`, `plugin_configure`                                                                |
-| `read:obsidian`             | 13 olvasóeszköz — `obsidian_list_vault`, `obsidian_read_note`, `obsidian_search_simple`, `obsidian_search_structured`, `obsidian_get_periodic_note`, `obsidian_sync_status`, … |
-| `write:obsidian`            | 9 íróeszköz — `obsidian_write_note`, `obsidian_append_note`, `obsidian_patch_note`, `obsidian_move_note`, `obsidian_delete_note`, `obsidian_sync_trigger`, …                   |
-| `read:local-corpus`         | `local_corpus_search`, `local_corpus_read`, `local_corpus_status`                                                                                                              |
+| Hatókör               | Eszközök                                                                                                                                                                          |
+| :-------------------- | :-------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `read:health`         | `get_health`, `get_provider_metrics`, `simulate_route`, `explain_route`, `best_combo_for_task`, `db_health_check`                                                                 |
+| `read:combos`         | `list_combos`, `get_combo_metrics`, `simulate_route`, `best_combo_for_task`, `test_combo`                                                                                         |
+| `write:combos`        | `switch_combo`, `set_routing_strategy`                                                                                                                                            |
+| `read:quota`          | `check_quota`                                                                                                                                                                     |
+| `read:usage`          | `cost_report`, `get_session_snapshot`, `explain_route`                                                                                                                            |
+| `read:models`         | `list_models_catalog`                                                                                                                                                             |
+| `execute:completions` | `route_request`, `test_combo`                                                                                                                                                     |
+| `execute:search`      | `web_search`, `x_search`, `web_fetch`                                                                                                                                             |
+| `write:budget`        | `set_budget_guard`                                                                                                                                                                |
+| `write:resilience`    | `set_resilience_profile`, `db_health_check`                                                                                                                                       |
+| `pricing:write`       | `sync_pricing`                                                                                                                                                                    |
+| `read:cache`          | `cache_stats`                                                                                                                                                                     |
+| `write:cache`         | `cache_flush`                                                                                                                                                                     |
+| `read:compression`    | `compression_status`, `list_compression_combos`, `compression_combo_stats`                                                                                                        |
+| `write:compression`   | `compression_configure`, `set_compression_engine`                                                                                                                                 |
+| `read:proxies`        | `oneproxy_fetch`, `oneproxy_rotate`, `oneproxy_stats`                                                                                                                             |
+| `read:notion`         | `notion_search`, `notion_get_page`, `notion_list_block_children`, `notion_query_database`, `notion_get_database`                                                                  |
+| `write:notion`        | `notion_append_blocks`                                                                                                                                                            |
+| `read:memory`         | `memory_search`                                                                                                                                                                   |
+| `write:memory`        | `memory_add`, `memory_clear`                                                                                                                                                      |
+| `read:skills`         | `skills_list`, `skills_executions`                                                                                                                                                |
+| `write:skills`        | `skills_enable`                                                                                                                                                                   |
+| `execute:skills`      | `skills_execute`                                                                                                                                                                  |
+| `read:catalog`        | `agent_skills_list`, `agent_skills_get`, `agent_skills_coverage`                                                                                                                  |
+| `read:tools`          | `omniroute_tool_search`                                                                                                                                                           |
+| `read:radar`          | `omniroute_radar_catalog`                                                                                                                                                         |
+| `read:gamification`   | `gamification_profile`, `gamification_rank`, `gamification_leaderboard`, `gamification_badges`, `gamification_servers`, `gamification_anomalies`                                  |
+| `write:gamification`  | `gamification_invite`, `gamification_transfer`                                                                                                                                    |
+| `read:plugins`        | `plugin_list`, `plugin_executions`                                                                                                                                                |
+| `write:plugins`       | `plugin_scan`, `plugin_install`, `plugin_uninstall`, `plugin_activate`, `plugin_deactivate`, `plugin_configure`                                                                   |
+| `read:obsidian`       | 13 olvasási eszköz — `obsidian_list_vault`, `obsidian_read_note`, `obsidian_search_simple`, `obsidian_search_structured`, `obsidian_get_periodic_note`, `obsidian_sync_status`, … |
+| `write:obsidian`      | 9 írási eszköz — `obsidian_write_note`, `obsidian_append_note`, `obsidian_patch_note`, `obsidian_move_note`, `obsidian_delete_note`, `obsidian_sync_trigger`, …                   |
+| `read:local-corpus`   | `local_corpus_search`, `local_corpus_read`, `local_corpus_status`                                                                                                                 |
 
-A helyettesítő karakteres hatókörök támogatottak: a `read:*` minden olvasási hatókört megad, a `*` teljes hozzáférést biztosít.
+A helyettesítő karakteres hatókörök támogatottak: a `read:*` minden olvasási hatókört megad, a `*` pedig teljes hozzáférést biztosít.
 
-### `mcp:connect` — szűkített útvonal-képesség (#7895)
+### `mcp:connect` — szűk útvonal-képesség (#7895)
 
-Az HTTP/SSE MCP transzport (`/api/mcp/*`) elérése nem-loopback címről megköveteli az `/api/mcp/` LOCAL_ONLY kivételt (lásd `docs/security/ROUTE_GUARD_TIERS.md`). Történelmileg ez a kivétel csak teljes `manage`/`admin` hatókörű API kulcsot fogadott el — túl széleskörű egy olyan hívó számára, akinek csak az MCP-vel kell kommunikálnia. A `src/shared/constants/managementScopes.ts` mostantól exportálja az `MCP_CONNECT_SCOPE = "mcp:connect"`-et: egy additív, szűk hatókör (ugyanaz az előzmény, mint a `SELF_USAGE_SCOPE` esetében), amely CSAK az `/api/mcp/` megkerülését engedélyezi a `src/server/authz/policies/management.ts`-ben — nem biztosít más menedzsment útvonalhoz hozzáférést, és szándékosan KI van hagyva a `MANAGEMENT_API_KEY_SCOPES`-ből. Egy `manage`/`admin` kulccsal rendelkező kulcs továbbra is változatlanul átmegy a kivételen; az `mcp:connect` egy alacsonyabb jogosultságú alternatíva távoli, csak MCP-t használó hívók számára, amelyet a `hasMcpConnectOrManageScope()` ellenőriz.
+A HTTP/SSE MCP-átvitel (`/api/mcp/*`) elérése a loopback-címen vagy a megbízható LAN-on kívülről megköveteli az
+`/api/mcp/` LOCAL_ONLY kivételt (lásd: `docs/security/ROUTE_GUARD_TIERS.md`). Korábban
+ez a kivétel csak teljes `manage`/`admin` hatókörű API-kulcsot fogadott el — ez túl széles egy
+olyan hívó számára, amelynek csak MCP-vel kell kommunikálnia. A `src/shared/constants/managementScopes.ts` most
+exportálja az `MCP_CONNECT_SCOPE = "mcp:connect"` értéket: ez egy hozzáadó, szűk hatókör (ugyanazon elv alapján, mint a
+`SELF_USAGE_SCOPE`), amely KIZÁRÓLAG a `/api/mcp/` megkerülését engedélyezi a
+`src/server/authz/policies/management.ts` fájlban — nem biztosít más management-útvonalakhoz hozzáférést,
+és szándékosan NEM szerepel a `MANAGEMENT_API_KEY_SCOPES` értékében. Az `manage`/`admin`
+hatókört tartalmazó kulcs továbbra is változatlanul átmegy a kivételen; az
+`mcp:connect` alacsonyabb jogosultságú alternatíva távoli, kizárólag MCP-t használó hívók számára,
+amelynek ellenőrzése a `hasMcpConnectOrManageScope()` segítségével történik.
 
-### Kulcsonkénti HTTP hatókör-kötés (#7895)
+### Kulcsonkénti HTTP-hatókör-hozzárendelés (#7895)
 
-HTTP/SSE felett az `open-sse/mcp-server/httpTransport.ts` mostantól feloldja a hívó valós `api_keys.scopes` értékeit a `resolveMcpCallerAuthInfo()` (`open-sse/mcp-server/httpAuthContext.ts`) segítségével, és átadja az MCP SDK `transport.handleRequest(req, { authInfo })` metódusának, így az egyes eszközhívásokhoz eljutó `extra.authInfo.scopes` a Bearer kulcs saját hatóköreit tükrözi. A `scopeEnforcement.ts` `resolveCallerScopeContext()` metódusa már korábban is előnyben részesítette az `authInfo`-t a `_meta` és az `OMNIROUTE_MCP_SCOPES` környezeti változó visszatérése felett — ez csak az első, legmagasabb prioritású forrást tölti fel, amely korábban HTTP-n keresztül nem volt táplálva. Ha nincs feloldott API kulcs (nincs fejléc, érvénytelen kulcs), az `authInfo` `undefined` marad, és a feloldás változatlanul az existing `meta`/env láncra esik vissza. Ez NEM fordítja meg az `OMNIROUTE_MCP_ENFORCE_SCOPES` alapértelmezett értékét — a kényszerítést továbbra is explicit módon engedélyezni kell; ez a változás csak azt biztosítja, hogy a kulcsonkénti útvonal élvezzen elsőbbséget, amint engedélyezve van. A stdio-nak nincs hívónkénti identitása (lásd `mcpCallerIdentity.ts`), és ez nem érinti — az `_meta`/env visszatérési láncon marad.
+HTTP/SSE esetén az `open-sse/mcp-server/httpTransport.ts` most a
+`resolveMcpCallerAuthInfo()` (`open-sse/mcp-server/httpAuthContext.ts`) segítségével feloldja a hívó tényleges
+`api_keys.scopes` értékét, és továbbadja azt az MCP SDK
+`transport.handleRequest(req, { authInfo })` metódusának, így az egyes eszközhívásokhoz eljutó
+`extra.authInfo.scopes` a Bearer-kulcs saját hatóköreit tükrözi.
+A `scopeEnforcement.ts` `resolveCallerScopeContext()` függvénye már korábban is előnyben részesítette az `authInfo` értéket
+a `_meta` és az `OMNIROUTE_MCP_SCOPES` környezeti változó tartalékával szemben — ez most csak feltölti ezt az első,
+legmagasabb prioritású forrást, amely korábban HTTP-n nem volt biztosítva. Ha nem oldható fel API-kulcs
+(nincs fejléc vagy érvénytelen a kulcs), az `authInfo` értéke `undefined` marad, és a feloldás változatlanul
+a meglévő `meta`/env láncon halad tovább. A stdio nem rendelkezik hívónkénti identitással (lásd:
+`mcpCallerIdentity.ts`), ezért a kulcsonkénti hozzárendelés nem érinti — kihagyja a `_meta` lépést
+(a `_meta` csak HTTP-hitelesítési kontextuson belül érvényesül, #15159), és kizárólag az
+`OMNIROUTE_MCP_SCOPES` környezeti kulcsból oldja fel a hatóköröket.
+
+**A kényszerített hatókör-ellenőrzés a szűk hatókörű HTTP/SSE-hívók esetén mindig aktív, függetlenül az
+`OMNIROUTE_MCP_ENFORCE_SCOPES` értékétől.**
+Az `open-sse/mcp-server/server.ts::withScopeEnforcement()` feltétel nélkül bekapcsolja az eszközönkénti hatókör-
+ellenőrzést (`scopeEnforcement.ts` `shouldForceScopeEnforcement()` függvénye),
+amikor a `resolveCallerScopeContext()` feloldása szerint
+`source === "authInfo"` (vagyis valódi, kulcsonkénti HTTP Authorization-fejléc, csak HTTP/SSE esetén), ÉS az adott
+kulcs nem rendelkezik teljes `manage`/`admin` hatókörrel. Ez megszünteti azt a hiányosságot, amelyben egy
+KIZÁRÓLAG a szűk `mcp:connect` megkerülési hatókört tartalmazó kulcs — amelyről fentebb dokumentáltuk, hogy mást nem engedélyez, csak
+a `/api/mcp/` LOCAL_ONLY kivételt — egyébként minden MCP-eszközt meghívhatott volna, miután egy üzemeltető
+engedélyezte a távoli/nem loopbackes MCP-hozzáférést, pusztán azért, mert az `OMNIROUTE_MCP_ENFORCE_SCOPES` alapértelmezés szerint
+`false` értékkel érkezik. A HTTP-n használt `manage`/`admin` kulcs, a stdio-hívók és a kulcsonkénti
+`authInfo` nélküli HTTP-folyamatok továbbra is a globális jelző viselkedését követik. A localhost nem mentesíti a
+szűk kulcshatókörökkel rendelkező HTTP-hívót a kötelező ellenőrzés alól.
 
 ## Környezeti változók
 
-| Változó                                 | Alapértelmezett                       | Cél                                                                                                                                                                            |
-| :-------------------------------------- | :------------------------------------ | :----------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `OMNIROUTE_BASE_URL`                    | `http://localhost:20128`              | Az alap URL, amelyet az MCP szerver használ az OmniRoute belső API-k hívásakor                                                                                                 |
-| `OMNIROUTE_API_KEY`                     | (üres)                                | API kulcs, amelyet `Authorization: Bearer` formában továbbítanak a belső API hívásokhoz                                                                                        |
-| `OMNIROUTE_MCP_ENFORCE_SCOPES`          | `false` (csak a `"true"` engedélyezi) | Ha engedélyezve van, a hiányzó hatókörök megtagadják az eszközhívásokat, és `scope_denied:<reason>` bejegyzést naplóznak az audit naplóba                                      |
-| `OMNIROUTE_MCP_SCOPES`                  | (üres)                                | Vesszővel elválasztott engedélyezési lista a hatókörökről, amelyek alapértelmezés szerint „elérhetőnek” minősülnek (akkor használatos, ha a hívó nem ad meg saját hatóköröket) |
-| `OMNIROUTE_MCP_COMPRESS_DESCRIPTIONS`   | (nincs beállítva = bekapcsolva)       | Ha `0/false/off/no` értékre van állítva, letiltja az MCP leírás tömörítését a regisztráció idején                                                                              |
-| `OMNIROUTE_MCP_DESCRIPTION_COMPRESSION` | (nincs beállítva = bekapcsolva)       | Alternatív alias ugyanahhoz a kapcsolóhoz, mint fent                                                                                                                           |
-| `OMNIROUTE_MCP_FETCH_TIMEOUT_MS`        | `10000`                               | Megszakítási költségvetés a belső felügyeleti olvasásokhoz (állapot, rugalmasság, kombinációk, kvóta, használat)                                                               |
-| `OMNIROUTE_MCP_UPSTREAM_TIMEOUT_MS`     | `60000`                               | Megszakítási költségvetés azokhoz a ugrásokhoz, amelyek szolgáltatóra várnak (`route_request`, `web_search`, `web_fetch`)                                                      |
-| `MCP_TOOL_DENY`                         | (nincs beállítva = nincs szűrő)       | Vesszővel elválasztott eszköznevek, amelyeket el kell dobni a `tools/list` listából (eszköz-kardinalitás csökkentés – lásd alább)                                              |
-| `MCP_TOOL_ALLOW`                        | (nincs beállítva = nincs szűrő)       | Vesszővel elválasztott eszköznevek, amelyeket kizárólagosan meg kell tartani (engedélyezési lista mód – lásd alább)                                                            |
-| `DATA_DIR`                              | `~/.omniroute`                        | A heartbeat fájl a `${DATA_DIR}/runtime/mcp-heartbeat.json` helyre íródik                                                                                                      |
+| Változó                                 | Alapértelmezett                       | Cél                                                                                                                                                                                                                                                                                                  |
+| :-------------------------------------- | :------------------------------------ | :--------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `OMNIROUTE_BASE_URL`                    | `http://localhost:20128`              | Az MCP-kiszolgáló által az OmniRoute belső API-jainak hívásakor használt alap-URL                                                                                                                                                                                                                    |
+| `OMNIROUTE_API_KEY`                     | (üres)                                | Az `Authorization: Bearer` fejlécként a belső API-hívásokhoz továbbított API-kulcs                                                                                                                                                                                                                   |
+| `OMNIROUTE_MCP_ENFORCE_SCOPES`          | `false` (csak a `"true"` engedélyezi) | Globális eszköz-hatókör-ellenőrzéseket engedélyez; a megtagadások naplózása: `scope_denied:<reason>`. Az ellenőrzések mindig érvényesülnek a HTTP/SSE-hívóknál, ha a kulcsonkénti `authInfo` nem tartalmaz `manage`/`admin` értéket, még loopback esetén is. Más folyamatok ezt a jelzőt használják. |
+| `OMNIROUTE_MCP_SCOPES`                  | (üres)                                | Vesszővel elválasztott engedélyezési lista az alapértelmezés szerint „elérhetőnek” tekintett hatókörökről (akkor használatos, ha a hívó nem adja meg a saját hatóköreit)                                                                                                                             |
+| `OMNIROUTE_MCP_COMPRESS_DESCRIPTIONS`   | (nincs beállítva = be)                | Ha `0/false/off/no` értékre van állítva, letiltja az MCP-leírások tömörítését a regisztrációkor                                                                                                                                                                                                      |
+| `OMNIROUTE_MCP_DESCRIPTION_COMPRESSION` | (nincs beállítva = be)                | A fenti kapcsoló alternatív aliasa                                                                                                                                                                                                                                                                   |
+| `OMNIROUTE_MCP_FETCH_TIMEOUT_MS`        | `10000`                               | A belső kezelési olvasási műveletek (állapot, rugalmasság, kombinációk, kvóta, használat) megszakítására rendelkezésre álló idő                                                                                                                                                                      |
+| `OMNIROUTE_MCP_UPSTREAM_TIMEOUT_MS`     | `60000`                               | A szolgáltatói válaszra váró ugrások (`route_request`, `web_search`, `web_fetch`) megszakítására rendelkezésre álló idő                                                                                                                                                                              |
+| `MCP_TOOL_DENY`                         | (nincs beállítva = nincs szűrő)       | Vesszővel elválasztott eszköznevek, amelyeket ki kell hagyni a `tools/list` eredményéből (az eszközök számának csökkentése — lásd alább)                                                                                                                                                             |
+| `MCP_TOOL_ALLOW`                        | (nincs beállítva = nincs szűrő)       | Vesszővel elválasztott eszköznevek, amelyeket kizárólag meg kell tartani (engedélyezési listás mód — lásd alább)                                                                                                                                                                                     |
+| `DATA_DIR`                              | `~/.omniroute`                        | A heartbeat-fájl ide kerül: `${DATA_DIR}/runtime/mcp-heartbeat.json`                                                                                                                                                                                                                                 |
 
 ---
 
-## Leírás tömörítés
+## Leírás tömörítése
 
-Az MCP eszköz-, prompt- és erőforrás-regiszterek tömöríthetik a leírásokat a regisztráció/listázás során, hogy csökkentsék az ügyfelek számára elérhető metaadat-lábnyomot (és ezáltal a prompt kontextus költségét). A megvalósítás az `open-sse/mcp-server/descriptionCompressor.ts` fájlban található, és a `createMcpServer()` függvényen belüli `compressMcpRegistryMetadata` segítségével van bekötve az MCP szerverbe.
+Az MCP-eszközök, -promptok és -erőforrások regisztrációkor/listázáskor tömöríthetik a leírásokat, hogy csökkentsék a klienseknek átadott metaadatok méretét (és ezáltal a prompt kontextusköltségét). A megvalósítás az `open-sse/mcp-server/descriptionCompressor.ts` fájlban található, és a `createMcpServer()` függvényben található `compressMcpRegistryMetadata` kapcsolja be az MCP-szerverbe.
 
-- A tömörítés a leírás szövegén fut a Caveman szabályrendszer (`getRulesForContext("all", "full")`) használatával, megőrzött blokk-kivonatolással (kódspans, keretezett blokkok stb.), így a strukturális tartalom nem módosul.
-- Telepítésenkénti váltás a `key_value` beállítási táblázat `compression.mcpDescriptionCompressionEnabled` értékén keresztül (alapértelmezett: engedélyezve) – az UI-ban **Analytics → MCP description compression** néven jelenik meg.
-- Folyamat-szintű váltás az `OMNIROUTE_MCP_COMPRESS_DESCRIPTIONS=false` vagy az `OMNIROUTE_MCP_DESCRIPTION_COMPRESSION=false` segítségével.
-- Valós idejű statisztikák jelennek meg az `omniroute_compression_status` alatt az `analytics.mcpDescriptionCompression` részen, és `source: "mcp_metadata_estimate"` címkével vannak ellátva, hogy megkülönböztethetők legyenek a valós szolgáltatói használati nyugtáktól.
+- A tömörítés a leírásszövegen fut le a Caveman szabálykészlettel (`getRulesForContext("all", "full")`), megőrzött blokkok kinyerésével (kódspanek, keretezett blokkok stb.), így a strukturális tartalom nem módosul.
+- Telepítésenként kapcsolható a `key_value` beállítástáblában található `compression.mcpDescriptionCompressionEnabled` értékkel (alapértelmezés: engedélyezve) — a felületen **Analitika → MCP-leírások tömörítése** néven érhető el.
+- Folyamatszinten a `OMNIROUTE_MCP_COMPRESS_DESCRIPTIONS=false` vagy a `OMNIROUTE_MCP_DESCRIPTION_COMPRESSION=false` használatával kapcsolható ki.
+- A valós idejű statisztikák az `omniroute_compression_status` alatt, az `analytics.mcpDescriptionCompression` mezőben jelennek meg, és a `source: "mcp_metadata_estimate"` címkével vannak ellátva, hogy megkülönböztethetők legyenek a szolgáltatói tényleges használati bizonylatoktól.
 
 ---
 
-## Eszköz-kardinalitás csökkentés (F4.3)
+## Eszközök számának csökkentése (F4.3)
 
-A leírás tömörítése csökkenti az egyes eszközök metaadatait; az **eszköz-kardinalitás csökkentés** egy lépéssel tovább megy azáltal, hogy csökkenti, _hány_ eszközt hirdetnek meg egyáltalán. Kevesebb eszköz hirdetése a `tools/list` manifesztumban csökkenti a kérésenkénti tokenköltséget, amelyet az ügyfél modellje fizet az eszközkatalógusért ("5. réteg" tömörítés). A megvalósítás egy tiszta, állapotmentes szűrő az `open-sse/mcp-server/toolCardinality.ts` fájlban (`reduceToolManifest`), amely a `createMcpServer()` (`open-sse/mcp-server/server.ts`) regisztrációs ciklusába van bekötve.
+A leírások tömörítése az egyes eszközök metaadatait zsugorítja; az **eszközök számának csökkentése** ennél is tovább megy azzal, hogy magát a bejelentett eszközök számát is csökkenti. Kevesebb eszköz hirdetése a `tools/list` manifestben csökkenti a kérésenkénti tokenköltséget, amelyet a kliens modellje az eszközkatalógusért fizet („5. rétegű” tömörítés). A megvalósítás egy tisztán állapot nélküli szűrő az `open-sse/mcp-server/toolCardinality.ts` fájlban (`reduceToolManifest`), amelyet a `createMcpServer()` regisztrációs ciklusa használ az `open-sse/mcp-server/server.ts` fájlban.
 
-**Bekapcsolható, alapértelmezetten kikapcsolva.** A szűrő csak akkor fut, ha legalább az egyik környezeti változó be van állítva; ha egyik sincs beállítva, mind a 110 eszköz változatlanul meghirdetésre kerül.
+**Opt-in, alapértelmezés szerint kikapcsolva.** A szűrő csak akkor fut le, ha a két környezeti változó közül legalább az egyik be van állítva; ha egyik sincs beállítva, mind a 129 eszköz változatlanul kerül bejelentésre.
 
-| Változó          | Mód                                                                                                          |
-| :--------------- | :----------------------------------------------------------------------------------------------------------- |
-| `MCP_TOOL_DENY`  | Feketelista — vesszővel elválasztott eszköznevek, amelyek mindig elvetésre kerülnek a `tools/list` listából  |
-| `MCP_TOOL_ALLOW` | Engedélyezési lista — vesszővel elválasztott eszköznevek; csak ezek maradnak meg, minden más elvetésre kerül |
+| Változó          | Mód                                                                                                  |
+| :--------------- | :--------------------------------------------------------------------------------------------------- |
+| `MCP_TOOL_DENY`  | Tiltólista — vesszővel elválasztott eszköznevek, amelyek mindig kikerülnek a `tools/list` listából   |
+| `MCP_TOOL_ALLOW` | Engedélyezési lista — vesszővel elválasztott eszköznevek; csak ezek maradnak meg, minden más kikerül |
 
-A `deny` felülírja az `allow` beállítást. A nevek vesszővel elválasztottak, levágottak, és az üres bejegyzések figyelmen kívül maradnak. Példák:
+A `deny` elsőbbséget élvez az `allow` értékkel szemben. A neveket vessző választja el, a szóközök le vannak vágva, az üres elemek pedig figyelmen kívül maradnak. Példák:
 
 ```bash
-# Két eszköz elvetése a katalógusból
+# Két eszköz eltávolítása a katalógusból
 MCP_TOOL_DENY="omniroute_get_health,omniroute_list_combos" omniroute --mcp
 
-# Csak az útválasztási + kvóta eszközök meghirdetése (engedélyezési lista mód)
+# Csak az útválasztási és kvótaeszközök bejelentése (engedélyezési lista mód)
 MCP_TOOL_ALLOW="omniroute_route_request,omniroute_check_quota" omniroute --mcp
 ```
 
-**Hogyan távolítják el a szűrt eszközöket:** a regisztráció mindig sikeres; egy olyan eszköz, amelyet a profil elutasít, az MCP SDK kezelőjén `.disable()`-re kerül, így soha nem jelenik meg a `tools/list` listában, de a bekötés érintetlen marad (tiszta engedélyezés/letiltás, nincs újraregisztráció). A profil elemzője a `readMcpToolProfileFromEnv(process.env)`, amely `null` értéket ad vissza (nincs szűrés), ha mindkét változó üres.
+**A szűrt eszközök eltávolítása:** a regisztráció mindig sikeres; a profil által elutasított eszközön ezt követően meghívódik a `.disable()` az MCP SDK kezelőjén, így az soha nem jelenik meg a `tools/list` listában, miközben az összekötés érintetlen marad (tiszta engedélyezés/letiltás, újraregisztráció nélkül). A profilfeldolgozó a `readMcpToolProfileFromEnv(process.env)`, amely `null` értéket ad vissza (nincs szűrés), ha mindkét változó üres.
 
-A `reduceToolManifest` mögötti gazdagabb `ToolProfile` forma támogatja a hatókör-metszet szűrést is (`allowScopes`, `read:*` stílusú helyettesítő karakteres illesztéssel) és egy determinisztikus `maxTools` korlátot, de ez a két beállítás a teljes manifesztumot igényli a regisztrációkor, és ma **nem** érhetők el a környezeti változókon keresztül (egy `tools/list`-szintű hook egy nyomon követett feladat). Az `estimateManifestTokens()` elérhető a manifesztum tokenköltségének összehasonlítására a csökkentés előtt és után.
+A `reduceToolManifest` mögött álló gazdagabb `ToolProfile`-struktúra hatókörmetszet-alapú szűrést (`allowScopes`, `read:*` jellegű helyettesítő karakteres illesztéssel) és determinisztikus `maxTools` korlátot is támogat, de ez a két beállítás teljes manifestet igényel a regisztráció időpontjában, és jelenleg nem érhető el a környezeti változókon keresztül (a `tools/list` szintű hook nyomon követett utómunkaként szerepel). Az `estimateManifestTokens()` használható a manifest tokenköltségének összehasonlítására a csökkentés előtt és után.
 
 ---
 
-## Futásidejű szívverés (Heartbeat)
+## Futási életjel
 
-Az stdio transzport 5 másodpercenként megőrzi az élőség állapotát a `${DATA_DIR}/runtime/mcp-heartbeat.json` fájlba. Az irányítópult (`/api/mcp/status`) ebből a fájlból és a PID élőségéből olvassa ki az `online` állapotot. A HTTP transzportok ehelyett a folyamaton belüli `getMcpHttpStatus()`-ból jelentik az állapotot (nincs fájlírás).
+A stdio-átvitel 5 másodpercenként menti az életképességi állapotot a `${DATA_DIR}/runtime/mcp-heartbeat.json` fájlba. A vezérlőpult (`/api/mcp/status`) ezt a fájlt, valamint a PID életképességét olvassa be az `online` érték meghatározásához. A HTTP-átvitelek ehelyett a folyamaton belüli `getMcpHttpStatus()` állapotát jelentik (nem írnak fájlt).
 
-A heartbeat pillanatkép a következőket tartalmazza:
+Az életjel-pillanatkép a következőket tartalmazza:
 
 ```json
 {
@@ -476,47 +551,47 @@ A heartbeat pillanatkép a következőket tartalmazza:
 
 ---
 
-## Audit naplózás
+## Naplózás auditálási célokra
 
-Minden eszközhívás naplózásra kerül az SQLite `mcp_tool_audit` táblájába az `open-sse/mcp-server/audit.ts` által:
+Minden eszközhívást az `open-sse/mcp-server/audit.ts` a SQLite `mcp_tool_audit` táblájába naplóz:
 
-- Eszköz neve, argumentumok (hash-elve/csonkítva az eszközönkénti `auditLevel` szerint), eredmény
-- Időtartam ms-ban, siker/hiba jelző, hibaüzenet (ha releváns)
-- API kulcs hash, időbélyeg
-- A hatókör-elutasítások `scope_denied:<reason>` formában kerülnek naplózásra a hiányzó hatókörök listájával
+- Az eszköz neve, argumentumai (eszközönkénti `auditLevel` szerinti kivonatolással/csonkolással), eredménye
+- Időtartam ezredmásodpercben, sikeres/sikertelen jelző, hibaüzenet (ha alkalmazható)
+- API-kulcs kivonata, időbélyeg
+- A hatókör-megtagadások `scope_denied:<reason>` formában kerülnek naplózásra a hiányzó hatókörök listájával
 
-Használja az irányítópultot vagy az `/api/mcp/audit` és `/api/mcp/audit/stats` REST végpontokat a legutóbbi hívások ellenőrzéséhez.
+A legutóbbi hívások vizsgálatához használja a vezérlőpultot, illetve a `/api/mcp/audit` és `/api/mcp/audit/stats` REST-végpontokat.
 
 ---
 
 ## Fájlok
 
-| Fájl                                                                     | Cél                                                                          |
-| :----------------------------------------------------------------------- | :--------------------------------------------------------------------------- |
-| `open-sse/mcp-server/server.ts`                                          | MCP szerver gyár, stdio belépési pont, hatókörhöz kötött eszközregisztrációk |
-| `open-sse/mcp-server/httpTransport.ts`                                   | SSE + Streamelhető HTTP transzport (munkamenet-kezelés)                      |
-| `open-sse/mcp-server/scopeEnforcement.ts`                                | Eszközhatókör kiértékelése és hívó feloldása                                 |
-| `open-sse/mcp-server/audit.ts`                                           | Eszközhívás audit naplózása (`mcp_tool_audit`)                               |
-| `open-sse/mcp-server/runtimeHeartbeat.ts`                                | stdio szívverés író (`mcp-heartbeat.json`)                                   |
-| `open-sse/mcp-server/descriptionCompressor.ts`                           | Leírás tömörítés eszköz / prompt / erőforrás regiszterekhez                  |
-| `open-sse/mcp-server/schemas/tools.ts`                                   | Zod sémák + eszközregiszter (`MCP_TOOLS`, 45 bejegyzés)                      |
-| `open-sse/mcp-server/tools/advancedTools.ts`                             | 2. fázis + gyorsítótár + 1proxy eszközkezelők                                |
-| `open-sse/mcp-server/tools/compressionTools.ts`                          | Tömörítési eszközkezelők                                                     |
-| `open-sse/mcp-server/tools/memoryTools.ts`                               | Memória eszköz definíciók (3 eszköz)                                         |
-| `open-sse/mcp-server/tools/skillTools.ts`                                | Képesség eszköz definíciók (4 eszköz)                                        |
-| `open-sse/mcp-server/tools/notionTools.ts`                               | Notion kontextusforrás eszköz definíciók (6 eszköz)                          |
-| `open-sse/mcp-server/tools/gamificationTools.ts`                         | Gamifikációs eszköz definíciók (8 eszköz)                                    |
-| `open-sse/mcp-server/tools/pluginTools.ts`                               | Plugin regisztrációs és kezelési eszközök (8 eszköz)                         |
-| `src/app/api/mcp/status/route.ts`                                        | `/api/mcp/status` végpont                                                    |
-| `src/app/api/mcp/tools/route.ts`                                         | `/api/mcp/tools` végpont                                                     |
-| `src/app/api/mcp/sse/route.ts`                                           | `/api/mcp/sse` SSE transzport útvonal                                        |
-| `src/app/api/mcp/stream/route.ts`                                        | `/api/mcp/stream` Streamelhető HTTP transzport útvonal                       |
-| `src/app/api/mcp/audit/route.ts`                                         | `/api/mcp/audit` audit napló lekérdezés                                      |
-| `src/app/api/mcp/audit/stats/route.ts`                                   | `/api/mcp/audit/stats` összesített audit metrikák                            |
-| `src/lib/notion/api.ts`                                                  | Notion REST API kliens (újrapróbálkozás, időtúllépés, hibaosztályozás)       |
-| `src/lib/db/notion.ts`                                                   | Notion token perzisztencia (`key_value` tábla)                               |
-| `src/app/api/settings/notion/route.ts`                                   | Notion beállítások API (GET/POST/DELETE)                                     |
-| `src/app/(dashboard)/dashboard/endpoint/components/NotionSourceCard.tsx` | Notion token kezelő felhasználói felület                                     |
-| `tests/unit/notion-api.test.ts`                                          | Notion API kliens tesztek (7)                                                |
-| `tests/unit/notion-tools.test.ts`                                        | Notion eszközök hatókör-érvényesítési tesztek (10)                           |
-| `tests/unit/db/notion.test.mjs`                                          | Notion DB modul tesztek (3)                                                  |
+| Fájl                                                                     | Cél                                                                         |
+| :----------------------------------------------------------------------- | :-------------------------------------------------------------------------- |
+| `open-sse/mcp-server/server.ts`                                          | MCP-szervergyár, stdio-belépési pont, hatókörhöz kötött eszközregisztrációk |
+| `open-sse/mcp-server/httpTransport.ts`                                   | SSE + Streamable HTTP-átvitel (munkamenet-kezelés)                          |
+| `open-sse/mcp-server/scopeEnforcement.ts`                                | Eszköz-hatókörök kiértékelése és a hívó feloldása                           |
+| `open-sse/mcp-server/audit.ts`                                           | Eszközhívások auditnaplózása (`mcp_tool_audit`)                             |
+| `open-sse/mcp-server/runtimeHeartbeat.ts`                                | stdio-életjel írója (`mcp-heartbeat.json`)                                  |
+| `open-sse/mcp-server/descriptionCompressor.ts`                           | Leírástömörítés az eszköz-, prompt- és erőforrás-regiszterekhez             |
+| `open-sse/mcp-server/schemas/tools.ts`                                   | Zod-sémák + eszközregiszter (`MCP_TOOLS`, 45 bejegyzés)                     |
+| `open-sse/mcp-server/tools/advancedTools.ts`                             | 2. fázisú + gyorsítótáras + 1proxy eszközkezelők                            |
+| `open-sse/mcp-server/tools/compressionTools.ts`                          | Tömörítési eszközkezelők                                                    |
+| `open-sse/mcp-server/tools/memoryTools.ts`                               | Memóriaeszköz-definíciók (3 eszköz)                                         |
+| `open-sse/mcp-server/tools/skillTools.ts`                                | Képességeszköz-definíciók (4 eszköz)                                        |
+| `open-sse/mcp-server/tools/notionTools.ts`                               | Notion-kontextusforrás eszközdefiníciói (6 eszköz)                          |
+| `open-sse/mcp-server/tools/gamificationTools.ts`                         | Játékszerűsítési eszközdefiníciók (8 eszköz)                                |
+| `open-sse/mcp-server/tools/pluginTools.ts`                               | Bővítményregisztrációs és -kezelési eszközök (8 eszköz)                     |
+| `src/app/api/mcp/status/route.ts`                                        | `/api/mcp/status` végpont                                                   |
+| `src/app/api/mcp/tools/route.ts`                                         | `/api/mcp/tools` végpont                                                    |
+| `src/app/api/mcp/sse/route.ts`                                           | `/api/mcp/sse` SSE-átviteli útvonal                                         |
+| `src/app/api/mcp/stream/route.ts`                                        | `/api/mcp/stream` Streamable HTTP-átviteli útvonal                          |
+| `src/app/api/mcp/audit/route.ts`                                         | `/api/mcp/audit` auditnapló-lekérdezés                                      |
+| `src/app/api/mcp/audit/stats/route.ts`                                   | `/api/mcp/audit/stats` összesített auditmetrikák                            |
+| `src/lib/notion/api.ts`                                                  | Notion REST API-ügyfél (újrapróbálkozás, időkorlát, hibabesorolás)          |
+| `src/lib/db/notion.ts`                                                   | Notion-tokenek megőrzése (`key_value` tábla)                                |
+| `src/app/api/settings/notion/route.ts`                                   | Notion-beállítások API-ja (GET/POST/DELETE)                                 |
+| `src/app/(dashboard)/dashboard/endpoint/components/NotionSourceCard.tsx` | Notion-tokenek kezelési felülete                                            |
+| `tests/unit/notion-api.test.ts`                                          | Notion API-ügyfél tesztjei (7)                                              |
+| `tests/unit/notion-tools.test.ts`                                        | Notion-eszközök hatókör-kényszerítési tesztjei (10)                         |
+| `tests/unit/db/notion.test.mjs`                                          | Notion DB-modul tesztjei (3)                                                |

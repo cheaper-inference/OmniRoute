@@ -4,62 +4,81 @@
 
 ---
 
-> **የእውነት ምንጭ:** `src/lib/compliance/`, `src/app/api/compliance/`
-> **ለመጨረሻ ጊዜ የተዘመነው:** 2026-06-28 — v3.8.40
+> **የእውነት ምንጭ፡-** `src/lib/compliance/`, `src/app/api/compliance/`
 
-OmniRoute የአስተዳደር ድርጊቶችን፣ የማረጋገጫ ክስተቶችን፣ የአቅራቢ ምስክርነቶች የሕይወት ዑደት ለውጦችን እና MCP መሣሪያ ጥሪዎችን SQLite-በሚደገፉ የኦዲት ሰንጠረዦች ውስጥ ይመዘግባል። ይህ ገጽ ምን እንደሚመዘገብ፣ የት እንደሚቀመጥ፣ ለምን ያህል ጊዜ እንደሚቆይ፣ API ቁልፎች ከመመዝገብ እንዴት መውጣት እንደሚችሉ እና ውሂቡን እንዴት መጠየቅ እንደሚቻል ይሸፍናል።
+OmniRoute አስተዳደራዊ እርምጃዎችን፣ የማረጋገጫ ክንውኖችን፣ የአገልግሎት አቅራቢዎችን የህይወት ኡደት ለውጦችን እና MCP መሳሪያ ጥሪዎችን በSQLite የሚደገፉ የኦዲት ሠንጠረዦችን ይመዘግባል። ይህ ገጽ ምን እንደሚመዘገብ፣ የት እንደሚኖር፣ ለምን ያህል ጊዜ እንደሚቆይ፣ API ቁልፎች እንዴት መርጠው መውጣት እንደሚችሉ እና ውሂቡን እንዴት እንደሚጠይቁ ይሸፍናል።
 
-ትግበራው በ`src/lib/compliance/index.ts` (T-43 — "የተገዢነት ቁጥጥሮች") እና `src/lib/compliance/providerAudit.ts` ውስጥ ይገኛል። የኦዲት ጽሑፎች ፈጽሞ ስህተት አይጥሉም፦ የኦዲት ምዝገባ ዋናውን የጥያቄ ፍሰት እንዳያበላሽ፣ ማንኛውም ውድቀት ሲከሰት ጥሪው ያለ ማሳወቂያ ይታለፋል።
+አተገባበሩ በ `src/lib/compliance/index.ts` ውስጥ ይኖራል (T-43 — "ተገዢነት መቆጣጠሪያዎች") እና `src/lib/compliance/providerAudit.ts`. ኦዲት ፈጽሞ አይጣሉ ይጽፋል፡ በማንኛውም ውድቀት ላይ ጥሪው በጸጥታ ስለሚዋጥ የኦዲት ምዝግብ ማስታወሻ ዋናውን የጥያቄ ፍሰት ሊሰብር አይችልም።
 
-## የሚመዘገቡ ነገሮች
+## የሚመዘገበው
 
 ### የአስተዳደር ኦዲት ክስተቶች (`audit_log`)
 
-እያንዳንዱ የ`logAuditEvent({ action, actor, target, details, ... })` ጥሪ አንድ ረድፍ ይፈጥራል። የድርጊት ሕብረቁምፊዎች የ`domain.verb` (ወይም `domain.verb.outcome`) ንድፍን ይከተላሉ። በምንጭ ዛፉ ውስጥ የተረጋገጡ የድርጊት ዓይነቶች የሚከተሉትን ያካትታሉ፦
+እያንዳንዱ `logAuditEvent({ action, actor, target, details, ... })` ጥሪ
+አንድ ረድፍ ያመነጫል። የእርምጃ ሕብረቁምፊዎች `domain.verb` (ወይም
+`domain.verb.outcome`) ንድፍን ይከተላሉ። በኮድ ውስጥ የተረጋገጡ የእርምጃ
+ዓይነቶች፦
 
-| ድርጊት                                 | ምንጭ                                     |
-| ------------------------------------ | --------------------------------------- |
-| `auth.login.success`                 | `src/app/api/auth/login/route.ts`       |
-| `auth.login.failed`                  | `src/app/api/auth/login/route.ts`       |
-| `auth.login.locked`                  | `src/app/api/auth/login/route.ts`       |
-| `auth.login.error`                   | `src/app/api/auth/login/route.ts`       |
-| `auth.login.misconfigured`           | `src/app/api/auth/login/route.ts`       |
-| `auth.login.setup_required`          | `src/app/api/auth/login/route.ts`       |
-| `auth.logout.success`                | `src/app/api/auth/logout/route.ts`      |
-| `provider.credentials.created`       | `src/app/api/providers/route.ts`        |
-| `provider.credentials.updated`       | `src/app/api/providers/[id]/route.ts`   |
-| `provider.credentials.revoked`       | `src/app/api/providers/[id]/route.ts`   |
-| `provider.credentials.batch_revoked` | `src/app/api/providers/route.ts`        |
-| `sync.token.created`                 | `src/app/api/sync/tokens/route.ts`      |
-| `sync.token.revoked`                 | `src/app/api/sync/tokens/[id]/route.ts` |
-| `compliance.cleanup`                 | `src/lib/compliance/index.ts`           |
+| Action                               | Source                                   |
+| ------------------------------------ | ---------------------------------------- |
+| `auth.login.success`                 | `src/app/api/auth/login/route.ts`        |
+| `auth.login.failed`                  | `src/app/api/auth/login/route.ts`        |
+| `auth.login.locked`                  | `src/app/api/auth/login/route.ts`        |
+| `auth.login.error`                   | `src/app/api/auth/login/route.ts`        |
+| `auth.login.misconfigured`           | `src/app/api/auth/login/route.ts`        |
+| `auth.login.setup_required`          | `src/app/api/auth/login/route.ts`        |
+| `auth.logout.success`                | `src/app/api/auth/logout/route.ts`       |
+| `provider.credentials.created`       | `src/app/api/providers/route.ts`         |
+| `provider.credentials.updated`       | `src/app/api/providers/[id]/route.ts`    |
+| `provider.credentials.revoked`       | `src/app/api/providers/[id]/route.ts`    |
+| `provider.credentials.batch_revoked` | `src/app/api/providers/route.ts`         |
+| `sync.token.created`                 | `src/app/api/sync/tokens/route.ts`       |
+| `sync.token.revoked`                 | `src/app/api/sync/tokens/[id]/route.ts`  |
+| `compliance.cleanup`                 | `src/lib/compliance/index.ts`            |
+| `api_key.auth.touch`                 | `src/server/authz/policies/clientApi.ts` |
 
-እያንዳንዱ ግቤት `action`፣ `actor` (ነባሪው `"system"` ነው)፣ `target`፣ `details`/`metadata` (JSON)፣ `ip_address`፣ `resource_type`፣ `status`፣ `request_id` እና `timestamp` ይይዛል። ሚስጥራዊ ቁልፎች (`apiKey`፣ `accessToken`፣ `refreshToken`፣ `password`፣ ከ`*token`/`*secret`/`*apikey` ጋር የሚዛመዱ ማናቸውም ቁልፎች፣ ወዘተ) ረድፉ ከመጻፉ በፊት በተደጋጋሚ ወደ `"[redacted]"` ይሰወራሉ።
+እያንዳንዱ መዝገብ `action`፣ `actor` (ነባሪው `"system"` ነው)፣ `target`፣
+`details`/`metadata` (JSON)፣ `ip_address`፣ `resource_type`፣ `status`፣
+`request_id` እና `timestamp` ይይዛል። ሚስጥራዊ ቁልፎች
+(`apiKey`፣ `accessToken`፣ `refreshToken`፣ `password`፣ `*token`/`*secret`/`*apikey`
+ጋር የሚዛመዱ ማንኛውም ቁልፎች ወዘተ) ረድፉ ከመጻፉ በፊት በተደጋጋሚ
+ይደበቃሉ፤ የሚተኩትም `"[redacted]"` ነው።
 
-### MCP መሣሪያ ጥሪዎች (`mcp_tool_audit`)
+`api_key.auth.touch` ረድፎች የተሳካ የAPI ቁልፍ ሜታዳታ እና ወደ የጥያቄ
+መዝገብ የማይደርሱ የግኝት ንባቦችን (GET/HEAD) ይመዘግባሉ፦ የትኛው ቁልፍ፣
+መቼ እና መደበኛ የተደረገው ዱካ፤ እንዲሁም መዝገቦቹ ተጣምረው በ1,000 ረድፎች
+ይገደባሉ። `noLog` ያላቸው ቁልፎች እና የአካባቢ ቁልፉ ይዘለላሉ።
+የጠሪው የIP አድራሻ እና የተጠቃሚ-ወኪል የሚጨመሩት
+`API_KEY_AUDIT_CLIENT_DETAILS_ENABLED` የባህሪ ባንዲራ ሲነቃ ብቻ ነው
+(በነባሪ የተዘጋ ነው)።
 
-እያንዳንዱ የMCP መሣሪያ ጥሪ በ`open-sse/mcp-server/audit.ts` በኩል አንድ ረድፍ ይጽፋል። መርሃግብሩ (ከ`src/lib/db/migrations/002_mcp_a2a_tables.sql`)፦
+### የMCP መሣሪያ ጥሪዎች (`mcp_tool_audit`)
 
-| ዓምድ              | ማስታወሻዎች                       |
-| ---------------- | ----------------------------- |
-| `id`             | በራስ-ሰር የሚጨምር                  |
-| `tool_name`      | የMCP መሣሪያ መለያ                 |
-| `input_hash`     | የግቤቱ sha256 (የውሂብ ይዘቱ አይከማችም) |
-| `output_summary` | አጭር፣ የተቆረጠ ማጠቃለያ              |
-| `duration_ms`    | በእውነተኛ ጊዜ የሚለካ ቆይታ            |
-| `api_key_id`     | ጠሪው (አልባ ሊሆን ይችላል)            |
-| `success`        | `1` / `0`                     |
-| `error_code`     | ሲወድቅ የመጨረሻው የስህተት ኮድ          |
-| `created_at`     | ISO የጊዜ ማህተም                  |
+እያንዳንዱ የMCP መሣሪያ ጥሪ በ
+`open-sse/mcp-server/audit.ts` በኩል አንድ ረድፍ ይጽፋል። እቅዱ
+(ከ `src/lib/db/migrations/002_mcp_a2a_tables.sql`)፦
 
-### የጥያቄ / የአጠቃቀም ምዝግቦች
+| Column           | Notes                     |
+| ---------------- | ------------------------- |
+| `id`             | በራስ-ሰር የሚጨምር              |
+| `tool_name`      | የMCP መሣሪያ መለያ             |
+| `input_hash`     | የግብዓት sha256 (ይዘት አይቀመጥም) |
+| `output_summary` | አጭር፣ የተቆረጠ ማጠቃለያ          |
+| `duration_ms`    | ያለፈው ጊዜ                   |
+| `api_key_id`     | ጠሪው (ባዶ ሊሆን ይችላል)         |
+| `success`        | `1` / `0`                 |
+| `error_code`     | ሲከሽፍ የሚመጣ የመጨረሻ የስህተት ኮድ  |
+| `created_at`     | የISO የጊዜ ማህተም             |
 
-እነዚህ የአሠራር ቴሌሜትሪ መረጃዎች ናቸው (በጥብቅ አነጋገር የአስተዳደር ኦዲት አይደሉም)፣ ነገር ግን ተመሳሳዩን የማቆያ ሂደት ይጋራሉ፦
+### የጥያቄ / አጠቃቀም መዝገቦች
 
-- `usage_history` — ለእያንዳንዱ ጥያቄ የተጠቃለለ አጠቃቀም
-- `call_logs` — ለእያንዳንዱ ጥያቄ ሙሉ ምዝግብ (የረድፍ ከፍተኛ ገደብ ይኖረዋል፤ ከታች ይመልከቱ)
-- `proxy_logs` — የፕሮክሲ ትራፊክ ምዝግብ (የረድፍ ከፍተኛ ገደብ ይኖረዋል)
-- `request_detail_logs` — የቀድሞ ዝርዝር የጥያቄ ምዝግብ (ካለ አሁንም ይመነጠራል)
+እነዚህ የአሠራር ቴሌሜትሪ ናቸው (በጥብቅ ሲታይ የአስተዳደር ኦዲት
+አይደሉም)፣ ነገር ግን ተመሳሳዩን የማቆያ ሂደት ይጋራሉ፦
+
+- `usage_history` — በእያንዳንዱ ጥያቄ የሚደረግ የአጠቃቀም ማጠቃለያ
+- `call_logs` — ሙሉ በሙሉ በእያንዳንዱ ጥያቄ የሚመዘገብ መዝገብ (ለረድፍ ገደብ ተገዢ፣ ከዚህ በታች ይመልከቱ)
+- `proxy_logs` — የፕሮክሲ ትራፊክ መዝገብ (ለረድፍ ገደብ ተገዢ)
+- `request_detail_logs` — የቆየ ዝርዝር የጥያቄ መዝገብ (ካለ አሁንም ይጸዳል)
 
 ## የማከማቻ መዋቅር
 
@@ -85,54 +104,50 @@ CREATE TABLE IF NOT EXISTS audit_log (
 `status` እና `request_id` ላይ ይፈጠራሉ። በቀድሞ DBዎች ላይ የጎደሉ ዓምዶች እንደ አስፈላጊነቱ
 በ`ALTER TABLE` በኩል ይጨመራሉ።
 
-## የማቆያ ጊዜ እና ማጽዳት
+## ማቆየት እና ማጽዳት
 
-ሁለት የተለያዩ የማቆያ ጊዜያት ይከበራሉ፦
+ሁለት የተለያዩ የማቆያ መስኮቶች ይከበራሉ፡-
 
-| የአካባቢ ተለዋዋጭ                 | ነባሪ      | ተፈጻሚ የሚሆንባቸው                                                      |
+| ኢንቭ var                     | ነባሪ      | የሚመለከተው                                                           |
 | --------------------------- | -------- | ----------------------------------------------------------------- |
 | `APP_LOG_RETENTION_DAYS`    | `7`      | `audit_log`, `mcp_tool_audit`                                     |
 | `CALL_LOG_RETENTION_DAYS`   | `7`      | `usage_history`, `call_logs`, `proxy_logs`, `request_detail_logs` |
-| `CALL_LOGS_TABLE_MAX_ROWS`  | `100000` | ለ`call_logs` የረድፍ ገደብ ቅነሳ                                         |
-| `PROXY_LOGS_TABLE_MAX_ROWS` | `100000` | ለ`proxy_logs` የረድፍ ገደብ ቅነሳ                                        |
+| `CALL_LOGS_TABLE_MAX_ROWS`  | `100000` | የረድፍ ቆብ `call_logs`                                               |
+| `PROXY_LOGS_TABLE_MAX_ROWS` | `100000` | የረድፍ ቆብ `proxy_logs`                                              |
 
-`cleanupExpiredLogs()` የማቆያ ሂደቱን ያከናውናል። ከ`src/instrumentation-node.ts`
-በአገልጋዩ መነሳት ወቅት ይጠራል። እያንዳንዱ አሂድ የእያንዳንዱን ሰንጠረዥ የስረዛ ብዛት የያዘ
-የ`compliance.cleanup` የኦዲት ክስተት ይመዘግባል። ረጅም የመጻፍ መቆለፊያዎችን ለማስወገድ የፕሮክሲ/ጥሪ
-ምዝግብ ቅነሳ በቡድን (`BATCH_SIZE = 5000`) ይከናወናል።
+`cleanupExpiredLogs()` የማቆያ ማለፊያውን ይሰራል። ሳይጠበቅ ከ `src/instrumentation-node.ts` ሰርቨር ከጀመረ በኋላ መርሐግብር ተይዞለታል፣ ስለዚህ ጅምር ትልቅ የአገልግሎት ጊዜው ያለፈበት `usage_history` መዝገብ ተጠቀልሎ እስኪሰረዝ ድረስ አይጠብቅም። ማለፊያው በአንድ መግለጫ አንድ UTC ቀን ከበስተጀርባ ይሰራል እና በቀናት መካከል ምርት ይሰጣል (የእያንዳንዱ ቀን ጥቅል እና ሰርዝ አሁንም በ SQLite ላይ በተመሳሳይ መልኩ ይፈፀማል) እና የታቀደው የማቆያ ማለፊያ ከመደራረብ ይልቅ ከኋላው ተከታታይነት ይኖረዋል። እያንዳንዱ ሩጫ የ `compliance.cleanup` ኦዲት ክስተትን በየጠረጴዛው መሰረዝ ይቆጥራል፣ እና የአጠቃቀም ታሪክ ማለፊያ በተሰረዘ ቀን አንድ የሂደት መስመር ይመዘግባል። ረጅም የመጻፍ መቆለፊያዎችን ለማስወገድ የተኪ ሎግ መከርከም (`BATCH_SIZE = 5000`) ተዘጋጅቷል። ጊዜው ያለፈባቸው `call_logs` ረድፎች እና ረድፎች በ `call_logs` ካፕ ላይ 500 በአንድ ጊዜ ይሰረዛሉ። ማለፊያው ከእያንዳንዱ እነዚህ ስብስቦች በኋላ ለክስተቱ ዑደት ይሰጣል፣ ስለዚህ ጥያቄዎች በመካከላቸው ይቀርባሉ።
 
-በእጅ የሚከናወን የጥያቄ ታሪክ ማጽዳት ከማቆያ ሂደቱ የተለየ ነው። የጥያቄ ምዝግቦች
-ገጽ `POST /api/settings/purge-request-history`ን ይጠራል፤ ይህም `call_logs`ን፣
-የቆዩ `request_detail_logs`ን እና በ
-`${DATA_DIR}/call_logs/` ስር ያሉ የአካባቢ ጥያቄ ቅሪቶችን ይሰርዛል።
+በእጅ ጥያቄ-ታሪክ ማጽዳት ከማቆየት የተለየ ነው። የጥያቄ ምዝግብ ማስታወሻው ገጽ `POST /api/settings/purge-request-history` ይጠራል፣ ይህም `call_logs`፣ የቆየ `request_detail_logs` እና በ `${DATA_DIR}/call_logs/` ስር ያሉ ቅርሶችን ይሰርዛል።
 
-ነባሪዎች በ`src/lib/logEnv.ts`
-(`DEFAULT_APP_LOG_RETENTION_DAYS = 7`, `DEFAULT_CALL_LOG_RETENTION_DAYS = 7`) ውስጥ ተገልጸዋል።
+ነባሪዎች በ `src/lib/logEnv.ts` (`DEFAULT_APP_LOG_RETENTION_DAYS = 7`, `DEFAULT_CALL_LOG_RETENTION_DAYS = 7`) ውስጥ ተገልጸዋል.
 
-## የ`noLog` መውጫ ምርጫ (ለእያንዳንዱ API ቁልፍ)
+## `noLog` መርጦ ውጣ (በ API ቁልፍ)
 
-የታችኛው የጥሪ ትራፊካቸው እንዳይመዘገብ API ቁልፎች ምልክት ሊደረግባቸው ይችላል።
-ምልክቱ በ`api_keys` ሰንጠረዥ (`no_log INTEGER DEFAULT 0`) ላይ ይኖራል፣ እና ፈጣን የመንገድ ፍለጋዎችን ለማከናወን
-ወደ ውስጠ-ማህደረ ትውስታ ስብስብ ይንጸባረቃል።
+API ቁልፎች ሊጠቁሙ ስለሚችሉ የእነሱ የታችኛው የጥሪ ትራፊክ እንዳይገባ። ባንዲራ በ `api_keys` ጠረጴዛ ላይ ይኖራል (`no_log INTEGER DEFAULT 0`) እና ለሞቅ-መንገድ እይታዎች በማስታወሻ ውስጥ ተንጸባርቋል።
 
 ```bash
-# ምዝግብ የሌለው ቁልፍ ይፍጠሩ (የአስተዳደር ማረጋገጫ ያስፈልጋል)
+# Create a no-log key (management auth required)
 curl -X POST http://localhost:20128/api/keys \
   -H "Cookie: auth_token=..." \
   -H "Content-Type: application/json" \
   -d '{"name": "Privacy key", "noLog": true}'
 ```
 
-አጋዥ ተግባራት (`src/lib/compliance/index.ts`)፦
+ረዳቶች (`src/lib/compliance/index.ts`):
 
-- `setNoLog(apiKeyId, true|false)` — የውስጠ-ማህደረ ትውስታ ግቤቱን ያብሩ ወይም ያጥፉ
-- `isNoLog(apiKeyId)` — በጥያቄው መንገድ ላይ ይፈተሻል፤ ካልተገኘ ከ`api_keys.no_log`
-  የ30 s የተሸጎጠ ንባብን ይጠቀማል
-- `NO_LOG_API_KEY_IDS` (env፣ በነጠላ ሰረዝ የተለዩ) — ሲነሳ ቀድሞ ወደ ውስጠ-ማህደረ ትውስታ
-  ስብስብ ይጫናል፤ ዓምዱን በቀጥታ ማብራት ወይም ማጥፋት በማይችሉበት ጊዜ ጠቃሚ ነው
+- `setNoLog(apiKeyId, true|false)` — የማህደረ ትውስታ ግቤት ቀይር
+- `isNoLog(apiKeyId)` — በጥያቄው መንገድ ላይ ምልክት የተደረገበት; ከ `api_keys.no_log` ወደ 30 ሰከንድ መሸጎጫ ንባብ ይመለሳል
+- `NO_LOG_API_KEY_IDS` (env፣ በነጠላ ሰረዝ-የተለየ) — በቡት ላይ ባለው የማህደረ ትውስታ ስብስብ ውስጥ ቀድሞ ተጭኗል። ዓምዱን በቀጥታ መቀየር ካልቻሉ ጠቃሚ ነው።
 
-የአስተዳደር ኦዲት ክስተቶች (መግባት፣ የአቅራቢ ለውጦች፣ የMCP መሣሪያ ጥሪዎች፣ ወዘተ)
-በ`noLog` **አይነኩም** — የመውጫ ምርጫው ተፈጻሚ የሚሆነው ለእያንዳንዱ ጥያቄ የትራፊክ ምዝገባ ብቻ ነው።
+አስተዳደራዊ የኦዲት ዝግጅቶች (መግቢያ፣ የአቅራቢ ለውጦች፣ MCP የመሳሪያ ጥሪዎች፣ ወዘተ) ናቸው።** አይደለም** በ `noLog` — የተጎዳው በጥያቄ ብቻ የትራፊክ ምዝግብ ማስታወሻ ነው የወጣው።
+
+### በጥያቄ መውጣት (`x-omniroute-no-log`)
+
+አንድ ደንበኛ የተወሰነ ቁልፍ ሳይፈጥር አንድ ነጠላ የጥቆማ ጥያቄን ከክፍያ ጭነት ጽናት መምረጥ ይችላል። በጥያቄው ላይ `x-omniroute-no-log: true` ይላኩ (`1` እና `yes` እንዲሁ ተቀባይነት አላቸው፣ ለጉዳይ የማይታወቅ)። በቻት ተቆጣጣሪው በኩል በሚያልፈው እያንዳንዱ የቻት-ቤተሰብ መንገድ ላይ ተፈጻሚ ይሆናል፡ የውይይት ማጠናቀቂያዎች፣ ምላሾች፣ መልዕክቶች፣ ማጠናቀቂያዎች እና ከጌሚኒ ጋር ተኳሃኝ በሆነ መንገድ። የጥሪ ሎግ ረድፉ አሁንም በጊዜ ማህተም፣ ሞዴሉ፣ አቅራቢው፣ ሁኔታው፣ የቆይታ ጊዜው እና የማስመሰያ ቁጥሮቹ ይጻፋል፣ ነገር ግን `request_body`, `response_body`, የጥያቄ ማጠቃለያዎች እና የቧንቧ መስመር ቅርሶች ተትተዋል።
+
+ራስጌው ORed ከቁልፍ ባንዲራ ጋር ነው፡ የኖ-ሎግ ቁልፍ ራስጌው ምንም ይሁን ምን ምንም ሎግ አይቆይም እና ራስጌው ለምዝግብ ማስታወሻ ቁልፍ መግባትን እንደገና ማንቃት አይችልም። ጥያቄው ወደላይ ከመተላለፉ በፊት ራስጌው ተነቅሏል።
+
+ይህ ራስጌ ያደርጋል** አይደለም** የማህደረ ትውስታ ማውጣትን ወይም የትርጉም መሸጎጫውን አሰናክል። ጥያቄው በነዚያ ንኡስ ስርዓቶች ውስጥ ያለውን ይዘት መቀጠል በማይኖርበት ጊዜ `x-omniroute-no-memory: true` እና `x-omniroute-no-cache: true` ከጎኑ ይላኩ።
 
 ## REST API
 

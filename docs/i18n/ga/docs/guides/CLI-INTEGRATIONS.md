@@ -4,31 +4,25 @@
 
 ---
 
-Maidir leis an léiriúchán inrite comhroinnte, timpeallachtaí srianta fochláir agus socrú buan
-Gemini, féach [conarthaí seolta CLI](./CLI-LAUNCH-CONTRACTS.md).
+Le haghaidh an léiriúcháin inrite roinnte, timpeallachtaí leanaí srianta agus socrú leanúnach Gemini, féach [conarthaí seolta CLI](./CLI-LAUNCH-CONTRACTS.md).
 
-Cuireann OmniRoute teaghlach d’orduithe `setup-*` ar fáil a chumraíonn CLI códúcháin
-(Codex, Claude Code, OpenCode, Cline, …) chun OmniRoute a úsáid mar a inneall — ionas
-go ndéanann an uirlis cumarsáid le críochphointe **amháin** agus go seolann OmniRoute í chuig
-an soláthraí ceart le cúltaca uathoibríoch. Léann gach ordú catalóg **bheo** na samhlacha ó
-OmniRoute atá ag rith (go háitiúil nó go cianda) agus scríobhann sé comhad cumraíochta na
-huirlise féin ar **do** ríomhaire. Déantar tagairt don eochair API trí athróg timpeallachta
-cibé áit a dtacaíonn an uirlis leis sin. Luaitear thíos na horduithe a stórálann comhad
-timpeallachta áitiúil don uirlis go buan.
+Cuireann OmniRoute teaghlach orduithe `setup-*` ar fáil a chumraíonn códú CLI (Codex, Claude Code , OpenCode, Cline, … ) chun OmniRoute a úsáid mar inneall — ionas go labhrann an uirlis leis** aon** bealaí críochphointe agus OmniRoute chuig an soláthraí ceart le auto-fallback. Úsáideann orduithe socraithe do chomhthéacs gníomhach áitiúil nó cianda OmniRoute agus cumraigh an uirlis ar** do** meaisín. Faigheann oidis chatalóg-bhunaithe samhlacha ón bhfreastalaí; glacann oidis aon-mhúnla `--model` nó leid le haghaidh múnla ID. Déanann athróg timpeallachta tagairt don eochair API cibé áit a dtacaíonn an uirlis leis. Tugtar faoi deara thíos na horduithe a leanann comhad timpeallachta uirlis-áitiúil.
 
-Tá tosaitheoir cineálach ann freisin — `omniroute run <target>` — a thosaíonn
-`claude`, `codex`, `aider`, `goose`, `opencode`, `qwen` nó `gemini` agus na hathróga
-timpeallachta cearta curtha isteach, gan aon chumraíocht a scríobh ar chor ar bith. Tagann
-na spriocanna agus a n-ailiasanna ón léiriúchán canónach `bin/cli/cli-manifest.mjs`
-(`claude-code|cc|anthropic`, `codex-cli|openai-codex|openai`, `goose-cli`,
-`open-code`, `qwen-code`, `gemini-cli`), agus cuireann `omniroute completion` na
-spriocfhocail chéanna a dhíorthaítear ón léiriúchán ar fáil. Tá na seantosaitheoirí
-ar leith do gach uirlis — `omniroute launch` (Claude Code) agus
-`omniroute launch-codex` (Codex) — fós ar fáil.
+Clúdaíonn an chatalóg agus na horduithe uathoibrithe tacair éagsúla uirlisí:
 
-Tá ionduchtú soláthraithe ar fáil ón gcomhthéacs áitiúil/cianda céanna. Coinníonn na
-horduithe thíos, atá bunaithe ar API, fíordheimhniú bainistíochta scartha ó dhintiúir
-soláthraithe agus ní phriontálann siad dintiúr riamh in aschur struchtúrtha:
+| Dromchla                       | Áireamh    | Cad a chiallaíonn sé                                                                                                                             |
+| ------------------------------ | ---------- | ------------------------------------------------------------------------------------------------------------------------------------------------ |
+| Catalóg uirlisí                | 39         | Uirlisí agus gníomhairí códaithe doiciméadaithe, lena n-áirítear comhtháthú láimhe agus IDE                                                      |
+| `omniroute setup-omp`          | Ó mo `omp` | `~/.omp/agent/models.yml` (`providers.omniroute`, eochair trí env- var NAME) + roghnach `modelRoles` chumasadh isteach `~/.omp/agent/config.yml` | `--remote` `--api-key` `--model` `--role` `--roles-all` `--yes` `--dry-run` `--port` `--config-path` `--settings-path` `--backup` | An dá |
+| `omniroute run <target>`       | 8          | Seol cuibheoirí a sholáthraíonn críochphointe, dintiúir agus samhail an sprice                                                                   |
+| `omniroute configure <target>` | 12         | Oidis chumraíochta idirghníomhach le tacaíocht ó orduithe `setup-*`                                                                              |
+| orduithe `setup-*`             | 16         | Orduithe socraithe cláraithe, lena n-áirítear socrú eagarthóir guided/manual                                                                     |
+
+Léiríonn na háirimh an [léiriú uirlisí](../../config/cli-tools-manifest.json) agus [clárlann na n-orduithe](../../bin/cli/commands/registry.mjs) ar 2026-11-17. Ní chiallaíonn iontráil catalóige adapter seolta. Féach ar an [gcatalóg uirlisí CLI](../reference/CLI-TOOLS.md) don fhardal iomlán.
+
+Tá tosaitheoir cineálach — `omniroute run <target>` — ann freisin a sceitheann `claude`, `codex`, `aider`, `goose`, `opencode`, `qwen`, `gemini`, `whycodes` nó `omp` leis an env ceart instealladh, gan aon chumraíocht a scríobh ar chor ar bith. Tagann na spriocanna agus a n-ailiasanna ó na forléirithe canónacha `bin/cli/cli-manifest.mjs` (`claude-code|cc|anthropic`, `codex-cli|openai-codex|openai`, `goose-cli`, `open-code`, `qwen-code`, `gemini-cli`, `why-codes|why`, `oh-my-pi|ohmypi`) , agus cuireann `omniroute completion` na spriocfhocail léirithe céanna ar fáil. Tosaíonn `omniroute launch <tool>` uirlis códaithe tacaithe le comhartha seisiúin in aghaidh an tseisiúin agus liosta samhail tógtha ó na soláthraithe a raibh baint agat leo, agus tosaíonn sé go huathoibríoch geata áitiúil nuair nach ritheann aon cheann (féach [LAUNCH.md](./LAUNCH.md) ). Tá na lainseálaithe oidhreachta in aghaidh an uirlis — `omniroute launch` gan ainm uirlise ( Cód Claude ) agus `omniroute launch-codex` (Codex) — fós ar fáil.
+
+Tá bordáil soláthraithe ar fáil ón gcomhthéacs local/remote céanna. Coinníonn na horduithe API-first thíos fíordheimhniú bainistíochta scartha ó dhintiúir an tsoláthraí agus ní phriontálann siad dintiúr in aschur struchtúrtha riamh:
 
 ```bash
 omniroute providers add glm --credential-env GLM_API_KEY --name work
@@ -38,156 +32,152 @@ omniroute providers edit <connection-id> --default-model glm/glm-5.2
 omniroute providers remove <connection-id> --yes
 ```
 
-I gcás scripteanna, b’fhearr `--credential-stdin` nó `--credential-env` a úsáid;
-coinnítear `--credential` le haghaidh úsáid rialaithe áitiúil. Éilíonn
-`providers remove` `--yes` ar theirminéal neamh-idirghníomhach, agus urramaíonn na
-cúig ordú go léir an comhthéacs gníomhach nó na roghanna domhanda
-`--base-url`/`--api-key`.
+Maidir le scripteanna, is fearr `--credential-stdin` nó `--credential-env`; coinnítear `--credential` le haghaidh úsáid áitiúil rialaithe. Éilíonn `providers remove` `--yes` ar chríochfort neamh-idirghníomhach, agus onóir na cúig ordú go léir an comhthéacs gníomhach nó na roghanna domhanda `--base-url`/`--api-key`.
 
-Diúltaíonn roghnóirí soláthraithe do réimíreanna ID, ainmneacha nó ainmneacha soláthraithe
-atá débhríoch; úsáid ID ceangail iomlán nuair a mheaitseálann roinnt ceangal. Léann
-orduithe cruthaithe agus eagarthóireachta an ceangal sábháilte ar ais, agus fíoraíonn
-baint nach féidir é a léamh a thuilleadh. Scipeálann iompórtáil péire soláthraí/ainm atá
-ann cheana. Ní féidir le hiontrálacha iompórtáilte an críochphointe bainistíochta, an
-comhthéacs ná na dintiúir bhainistíochta a tugadh don CLI a shárú.
+Diúltaíonn roghnóirí soláthraithe réimíreanna, ainmneacha nó ainmneacha soláthraithe ID débhríoch; bain úsáid as nasc iomlán ID nuair a mheaitseálann roinnt nasc. Cruthaigh agus cuir orduithe in eagar léigh an nasc sábháilte ar ais, agus deimhníonn baint amach nach bhfuil sé inléite a thuilleadh. Téann iompórtáil thar phéire provider/name atá ann cheana féin. Ní féidir le hiontrálacha iompórtáilte an críochphointe bainistíochta, an comhthéacs nó an dintiúir bhainistíochta a tugadh don CLI.
 
-Maidir leis an mbunsocrú aonuaire, lámhscríofa don dá chomhtháthú is saibhre, féach ar na
-mionléargais do gach uirlis:
+Maidir leis an mbunsraith aonuaire, lámhscríofa den dá chomhtháthú is saibhre, féach ar na tumthaí doimhne in aghaidh an uirlis:
 
-- [Cumraíocht Claude Code](./CLAUDE-CODE-CONFIGURATION.md)
-- [Cumraíocht Codex CLI](./CODEX-CLI-CONFIGURATION.md)
-- [Mód Cianda](./REMOTE-MODE.md) — rialaigh OmniRoute cianda (VPS / Tailnet) ó do ríomhaire glúine
-- [Comhrá Copilot VS Code](./VSCODE-COPILOT.md) — an eisínteacht OmniCopilot; is féidir léi na
-  horduithe `setup-*` seo a rith duit ón eagarthóir freisin
+- [cumraíocht cód Claude](./CLAUDE-CODE-CONFIGURATION.md)
+- [cumraíocht Codex CLI](./CODEX-CLI-CONFIGURATION.md)
+- [Mód Cianda](./REMOTE-MODE.md) — tiomáint cian- OmniRoute (VPS / Tailnet) ó do ríomhaire glúine
+- [VS Cód Copilot Comhrá](./VSCODE-COPILOT.md) — an síneadh OmniCopilot ; is féidir leis na horduithe `setup-*` seo a rith duit ón taobh istigh den eagarthóir
 
 ---
 
-## Máistirthábla
+## Máistir tábla
 
-Cloíonn gach ordú leis an **gcomhthéacs gníomhach** (a shocraítear le
-`omniroute connect`, féach [Mód Cianda](./REMOTE-MODE.md)) nó le bratacha
-sainráite `--remote <url> --api-key <key>`.
-Seo a leanas is brí le "áitiúil i gcomparáid le cianda": gan bhratacha ar bith,
-díríonn sé ar `http://localhost:20128`; le `--remote` (nó comhthéacs cianda
-gníomhach), faigheann sé an chatalóg ón bhfreastalaí sin agus scríobhann sé an
-chumraíocht go háitiúil.
+Tugann gach ordú onóir an** comhthéacs gníomhach** (suite le `omniroute connect`, féach [Mód cianda](./REMOTE-MODE.md) ) nó bratacha `--remote <url> --api-key <key>` follasach. Ciallaíonn "áitiúil vs cianda" thíos: gan bratacha a dhíríonn sé `http://localhost:20128`; le `--remote` (nó comhthéacs gníomhach cianda) cumraíonn sé an freastalaí sin mar inneall agus scríobhann sé an cumraíocht go háitiúil. Faigheann oidis chatalóg-bhunaithe samhlacha ón bhfreastalaí sin freisin.
 
-| Ordú                       | Uirlis                             | An méid a scríobhann sé                                                                                                                                                                            | Príomhbhratacha                                                                                                                            | Logánta nó cianda |
-| -------------------------- | ---------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------ | ----------------- |
-| `omniroute setup-codex`    | OpenAI Codex CLI                   | `~/.codex/<name>.config.toml` — próifíl amháin in aghaidh gach samhla téacs comhoiriúnaí (`codex --profile <name>`)                                                                                | `--remote` `--api-key` `--only` `--dry-run` `--port` `--codex-home`                                                                        | An dá cheann      |
-| `omniroute setup-claude`   | Claude Code                        | `~/.claude/profiles/<name>/settings.json` — próifíl amháin in aghaidh gach samhla chomhoiriúnaithe (`CLAUDE_CONFIG_DIR`)                                                                           | `--remote` `--api-key` `--only` `--dry-run` `--port` `--claude-home`                                                                       | An dá cheann      |
-| `omniroute setup-opencode` | OpenCode (comhoiriúnach le openai) | `~/.config/opencode/opencode.json` — soláthraí `omniroute` le gach samhail sa chatalóg (`opencode -m omniroute/<model>`)                                                                           | `--remote` `--api-key` `--only` `--model` `--dry-run` `--port`                                                                             | An dá cheann      |
-| `omniroute setup-cline`    | Cline                              | `~/.cline/data/{globalState,secrets}.json` (mód CLI) + priontálann sé socruithe eisínteachta VS Code                                                                                               | `--remote` `--api-key` `--model` `--yes` `--dry-run` `--port` `--cline-dir`                                                                | An dá cheann      |
-| `omniroute setup-kilo`     | Kilo Code                          | `~/.local/share/kilo/auth.json` (CLI) + cumascann sé `kilocode.*` isteach i `settings.json` VS Code má tá sé ann                                                                                   | `--remote` `--api-key` `--model` `--yes` `--dry-run` `--port` `--auth-path` `--vscode-settings`                                            | An dá cheann      |
-| `omniroute setup-continue` | Continue / `cn` CLI                | `~/.continue/config.yaml` — samhlacha `provider: openai`, eochair trí `${{ secrets.OMNIROUTE_API_KEY }}`                                                                                           | `--remote` `--api-key` `--only` `--dry-run` `--port` `--config-path`                                                                       | An dá cheann      |
-| `omniroute setup-cursor`   | Cursor                             | Faic — priontálann sé na céimeanna laistigh den aip (is SQLite doiléir é cumraíocht Cursor)                                                                                                        | `--remote` `--api-key` `--only` `--port`                                                                                                   | An dá cheann      |
-| `omniroute setup-roo`      | Roo Code                           | `~/.omniroute/roo-settings.json` (doiciméad iompórtála) + socraíonn sé `roo-cline.autoImportSettingsPath` má tá `settings.json` VS Code ann                                                        | `--remote` `--api-key` `--model` `--yes` `--dry-run` `--port` `--import-path` `--vscode-settings`                                          | An dá cheann      |
-| `omniroute setup-crush`    | Crush                              | `~/.config/crush/crush.json` — soláthraí `openai-compat`, eochair trí `$OMNIROUTE_API_KEY`                                                                                                         | `--remote` `--api-key` `--only` `--dry-run` `--port` `--config-path`                                                                       | An dá cheann      |
-| `omniroute setup-goose`    | Goose                              | `~/.config/goose/config.yaml` (`GOOSE_PROVIDER`/`OPENAI_HOST`/`GOOSE_MODEL`) + priontálann sé oideas timpeallachta                                                                                 | `--remote` `--api-key` `--model` `--yes` `--dry-run` `--port` `--config-path`                                                              | An dá cheann      |
-| `omniroute setup-aider`    | Aider                              | `~/.aider.conf.yml` (`openai-api-base` + `model: openai/<id>`) + priontálann sé oideas timpeallachta                                                                                               | `--remote` `--api-key` `--model` `--yes` `--dry-run` `--port` `--config-path`                                                              | An dá cheann      |
-| `omniroute setup-qwen`     | Qwen Code                          | `~/.qwen/settings.json` — eagar V4 `modelProviders.openai` + `OMNIROUTE_API_KEY` in `~/.qwen/.env`                                                                                                 | `--remote` `--api-key` `--model` `--yes` `--dry-run` `--port` `--config-path` `--env-path`                                                 | An dá cheann      |
-| `omniroute setup-5dive`    | 5dive (flít gníomhairí)            | Faic faoi `$HOME` — scríobhann sé **próifíl fíordheimhnithe** 5dive (`/var/lib/5dive/auth-profiles/<name>/`) trí `5dive agent auth set`; don úsáideoir fréimhe amháin, ritear ar óstach an fhlít é | `--remote` `--api-key` `--model` `--auth-profile` `--agent` `--byo-provider` `--fivedive-bin` `--no-sudo` `--yes` `--dry-run` `--port`     | An dá cheann      |
-| `omniroute run <target>`   | Seoladh ama rite (ginearálta)      | Faic — sceitheann sé `claude`/`codex`/`aider`/`goose`/`opencode`/`qwen`/`gemini` leis an timpeallacht agus na hargóintí cearta; úsáideann Qwen agus Gemini baile sealadach leithlisithe            | `--remote` `--base-url` `--context` `--provider` `--model` `--api-key` `--api-key-env` `--dry-run` `--json` `--port` `--profile` `--token` | An dá cheann      |
-| `omniroute launch`         | Claude Code                        | Faic — sceitheann sé `claude` agus `ANTHROPIC_BASE_URL`/`ANTHROPIC_AUTH_TOKEN` insteallta ann                                                                                                      | `--remote` `--api-key` `--token` `--profile` `--port`                                                                                      | An dá cheann      |
-| `omniroute launch-codex`   | OpenAI Codex CLI                   | Faic — sceitheann sé `codex` agus an soláthraí `omniroute` insteallta trí bhratacha `-c`                                                                                                           | `--remote` `--api-key` `--profile` (`-p`) `--port`                                                                                         | An dá cheann      |
+| Ordú                       | Uirlis                                | Cad a scríobhann sé                                                                                                                                                                                 | Bratacha eochair                                                                                                                           | Áitiúil vs cianda |
+| -------------------------- | ------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------ | ----------------- |
+| `omniroute setup-codex`    | OpenAI Codex CLI                      | `~/.codex/<name>.config.toml` — próifíl amháin in aghaidh an mhúnla téacs comhoiriúnach (`codex --profile <name>`)                                                                                  | `--remote` `--api-key` `--only` `--dry-run` `--port` `--codex-home`                                                                        | An dá             |
+| `omniroute setup-claude`   | Cód Claude                            | `~/.claude/profiles/<name>/settings.json` — próifíl amháin in aghaidh an tsamhail chomhoiriúnaithe (`CLAUDE_CONFIG_DIR`)                                                                            | `--remote` `--api-key` `--only` `--dry-run` `--port` `--claude-home`                                                                       | An dá             |
+| `omniroute setup-opencode` | OpenCode (openai-comhoiriúnach)       | soláthraí `~/.config/opencode/opencode.json` — `omniroute` le gach samhail catalóige (`opencode -m omniroute/<model>`)                                                                              | `--remote` `--api-key` `--only` `--model` `--dry-run` `--port`                                                                             | An dá             |
+| `omniroute setup-cline`    | Cline                                 | `~/.cline/data/{globalState,secrets}.json` ( modh CLI ) priontaí + socruithe síntí Cód VS                                                                                                           | `--remote` `--api-key` `--model` `--yes` `--dry-run` `--port` `--cline-dir`                                                                | An dá             |
+| `omniroute setup-kilo`     | Cód Kilo                              | `~/.local/share/kilo/auth.json` (CLI) chumasc + `kilocode.*` isteach i gCód VS `settings.json` má tá sé i láthair                                                                                   | `--remote` `--api-key` `--model` `--yes` `--dry-run` `--port` `--auth-path` `--vscode-settings`                                            | An dá             |
+| `omniroute setup-continue` | Lean ar aghaidh / `cn` CLI            | samhlacha `~/.continue/config.yaml` — `provider: openai`, eochair trí `${{ secrets.OMNIROUTE_API_KEY }}`                                                                                            | `--remote` `--api-key` `--only` `--dry-run` `--port` `--config-path`                                                                       | An dá             |
+| `omniroute setup-cursor`   | Cursor                                | Ní phrionnaíonn aon rud — na céimeanna in-app ( tá cumraíocht Cursor teimhneach SQLite)                                                                                                             | `--remote` `--api-key` `--only` `--port`                                                                                                   | An dá             |
+| `omniroute setup-roo`      | Cód Roo                               | `~/.omniroute/roo-settings.json` (doic allmhairiú) leagann + `roo-cline.autoImportSettingsPath` má tá Cód VS `settings.json` ann                                                                    | `--remote` `--api-key` `--model` `--yes` `--dry-run` `--port` `--import-path` `--vscode-settings`                                          | An dá             |
+| `omniroute setup-crush`    | Crush                                 | `~/.config/crush/crush.json` — `openai-compat` soláthraí, eochair via `$OMNIROUTE_API_KEY`                                                                                                          | `--remote` `--api-key` `--only` `--dry-run` `--port` `--config-path`                                                                       | An dá             |
+| `omniroute setup-zed`      | Zed                                   | soláthraí `~/.config/zed/settings.json` — `openai_compatible.omniroute` (≤ 25 samhlacha in ann uirlisí), eochair trí `$OMNIROUTE_API_KEY`                                                           | `--remote` `--api-key` `--only` `--reset` `--dry-run` `--port` `--config-path`                                                             | An dá             |
+| `omniroute setup-goose`    | Gé                                    | `~/.config/goose/config.yaml` (`GOOSE_PROVIDER`/`OPENAI_HOST`/`GOOSE_MODEL`) + env recipe                                                                                                           | `--remote` `--api-key` `--model` `--yes` `--dry-run` `--port` `--config-path`                                                              | An dá             |
+| `omniroute setup-aider`    | Cúntóir                               | `~/.aider.conf.yml` (`openai-api-base` + `model: openai/<id>`) priontaí + env oideas                                                                                                                | `--remote` `--api-key` `--model` `--yes` `--dry-run` `--port` `--config-path`                                                              | An dá             |
+| `omniroute setup-qwen`     | Cód Qwen                              | `~/.qwen/settings.json` — V4 `modelProviders.openai` eagar + `OMNIROUTE_API_KEY` i `~/.qwen/.env`                                                                                                   | `--remote` `--api-key` `--model` `--yes` `--dry-run` `--port` `--config-path` `--env-path`                                                 | An dá             |
+| `omniroute setup-gemini`   | Gemini CLI ( Gemini API)              | rogha agus múnla an údair `~/.gemini/settings.json` — ; eochair `~/.gemini/.env` —, fréamh an fhreastalaí agus timpeallacht Gemini                                                                  | `--remote` `--context` `--api-key` `--model` `--yes` `--dry-run` `--port` `--gemini-home` `--settings-path` `--env-path`                   | An dá             |
+| `omniroute setup-5dive`    | 5 tumadóireacht (cabhlach gníomhaire) | Ní dhéanfaidh aon ní faoi `$HOME` — scríobhann 5tumadóireacht** próifíl údaráis** (`/var/lib/5dive/auth-profiles/<name>/`) trí `5dive agent auth set`; fréimhe amháin, ritheann ar an ósta cabhlach | `--remote` `--api-key` `--model` `--auth-profile` `--agent` `--byo-provider` `--fivedive-bin` `--no-sudo` `--yes` `--dry-run` `--port`     | An dá             |
+| `omniroute setup-whycodes` | WhyCodes                              | WhyCodes `config.toml` (`[providers.omniroute]` + `[default_model]`); Tá cosán `$WHYCODES_HOME/config.toml` nó `~/.whycodes/config.toml`                                                            | `--remote` `--api-key` `--model` `--yes` `--dry-run` `--port` `--config-path`                                                              | An dá             |
+| `omniroute run <target>`   | Seoladh am rite (cineálta)            | Nothing — spawn `claude`/`codex`/`aider`/`goose`/`opencode`/`qwen`/`gemini`/`whycodes` with the right env and args; Qwen and Gemini use a temporary isolated home                                   | `--remote` `--base-url` `--context` `--provider` `--model` `--api-key` `--api-key-env` `--dry-run` `--json` `--port` `--profile` `--token` | An dá             |
+| `omniroute launch`         | Cód Claude                            | Ní dhéanfaidh aon ní — spawns `claude` le `ANTHROPIC_BASE_URL`/`ANTHROPIC_AUTH_TOKEN` ghann                                                                                                         | `--remote` `--api-key` `--token` `--profile` `--port`                                                                                      | An dá             |
+| `omniroute launch <tool>`  | Aon uirlis is féidir a sheoladh       | Níl aon rud i do chumraíocht féin: cumraíocht in aghaidh an tseolta i dtreo sealadach príobháideach, comhartha seisiúin                                                                             | `--model` `--all-models` `--list` `--remote` `--port` `--api-key` `--profile` `--dry-run` `--json`                                         | An dá             |
+| `omniroute launch-codex`   | OpenAI Codex CLI                      | Ní scarann aon rud — `codex` leis an soláthraí `omniroute` á instealladh trí bhratacha `-c`                                                                                                         | `--remote` `--api-key` `--profile` (`-p`) `--port`                                                                                         | An dá             |
 
-Nótaí faoi bhratacha (fíoraithe i bhfoinse an ordaithe):
+Nótaí ar bhratacha (fíoraithe i bhfoinse na n-orduithe):
 
-- `--remote <url>` — faigh an chatalóg ó OmniRoute cianda (sáraíonn sé `--port`
-  agus an comhthéacs gníomhach). Soláthraíonn `--api-key <key>` an dintiúr don
-  fhreastalaí sin (úsáidtear an athróg timpeallachta `OMNIROUTE_API_KEY` mar réamhshocrú, nó comhartha an chomhthéacs ghníomhaigh).
-- `--only <patterns>` — fotheaghráin scartha le camóga; ná coinnigh ach aitheantais samhlacha a mheaitseálann
-  (m.sh. `--only glm,kimi`). Ar fáil ar `setup-codex`, `setup-claude`,
-  `setup-opencode`, `setup-continue`, `setup-cursor`, `setup-crush`.
-- `--dry-run` — priontáil go díreach an méid a scríobhfaí gan teagmháil a dhéanamh leis an
-  gcóras comhad. Ar fáil ar gach ordú `setup-*` **seachas** `setup-cursor`
-  (nach scríobhann comhad riamh).
-- `--model <id>` — riachtanach (nó roghnaithe go hidirghníomhach) do na huirlisí nach bhfuil
-  uathaimsiú samhlacha acu: Cline, Kilo, Roo, Goose, Qwen, Aider, 5dive. Glacann na huirlisí sin
-  le `--yes` freisin le haghaidh rite neamh-idirghníomhacha (agus bíonn `--model` riachtanach ansin).
-  Glacann `setup-opencode` le `--model` chun an tsamhail réamhshocraithe barrleibhéil a shocrú.
-- Leanann `--model <id>` ar `omniroute run` sreangú an lastliosta de réir sprice
-  (`bin/cli/cli-manifest.mjs`): faigheann **aider** `--model openai/<id>` agus
-  faigheann **opencode** `--model omniroute/<id>` (ní chuirtear an réimír leis ach amháin nuair nach bhfuil sé
-  ar an aitheantas cheana féin); faigheann **qwen** agus **gemini** an t-aitheantas focal ar fhocal;
-  faigheann **claude** é trí `ANTHROPIC_MODEL`, **goose** trí `GOOSE_MODEL`, agus
-  **codex** trí argóintí `-c model_providers.omniroute.*`. **Is é Qwen an t-aon sprioc rite
-  a éilíonn `--model` go docht** — scoireann `omniroute run qwen` gan é
-  le `2` agus earráid shainráite.
-- `--port <port>` — port áitiúil OmniRoute (`20128` mar réamhshocrú, déantar neamhaird de nuair atá `--remote`
-  socraithe). I láthair ar gach `setup-*` agus ar an dá thosaitheoir.
-- Cóid scoir `omniroute run`: cuirtear cód scoir CLI an phróisis mhic ar aghaidh
-  focal ar fhocal; `2` = argóintí neamhbhailí (sprioc gan tacaíocht, easpa
-  `--model` riachtanach, cosaint coimeádáin); `127` = níl dénártha na sprice in `PATH`;
-  `130`/`143`/`129` nuair a chríochnaíonn `SIGINT`/`SIGTERM`/`SIGHUP` an tosú;
-  `1` = teip eile ar thosú ag am rite.
-- Glacann an dá thosaitheoir (`launch`, `launch-codex`) le `--profile <name>` chun
-  próifíl arna scríobh ag `setup-claude` / `setup-codex` a roghnú, chomh maith le hargóintí a chuirtear ar aghaidh
-  chuig an dénártha bunúsach `claude` / `codex`.
+- `--remote <url>` — bain úsáid as OmniRoute iargúlta (sáraíonn sé `--port` agus an comhthéacs gníomhach). Soláthraíonn `--api-key <key>` an dintiúr don fhreastalaí sin (réamhshocraithe don `OMNIROUTE_API_KEY` env var, nó comhartha an chomhthéacs gníomhach).
+- fo-theaghráin scartha le camóg `--only <patterns>` — ; ná coimeád ach IDs a mheaitseálann (m.sh. `--only glm,kimi`). Ar fáil ar `setup-codex`, `setup-claude`, `setup-opencode`, `setup-continue`, `setup-cursor`, `setup-crush`, `setup-zed`.
+- `--dry-run` — print go díreach cad a bheadh scríofa gan baint leis an gcóras comhad. Ar fáil ar gach ordú `setup-*`** seachas** `setup-cursor` (nach scríobhann comhad riamh).
+- `--model <id>` — ag teastáil (nó roghnaithe go hidirghníomhach) do na huirlisí nach bhfuil aon samhail auto-fionnachtain: Cline, Kilo, Roo, Goose, Qwen, Gemini, Aider, 5dive, WhyCodes. Glacann na huirlisí sin le `--yes` freisin do ritheanna neamh-idirghníomhacha (a éilíonn ansin `--model`). Tógann `setup-opencode` `--model` chun an tsamhail barrleibhéil réamhshocraithe a shocrú. Tá uathfhionnachtain eiseamláireach ag `setup-omp`, mar sin níl aon bhratach ag teastáil: bioráin `--model` an ról `default` agus `--role <name>=<id[:thinking]>` (in-athdhéanta, nó `--roles-all`) a chumasc bioráin in aghaidh an róil go `modelRoles`; Tá luachanna `@alias` luaite sa YAML scríofa .
+- Leanann `--model <id>` ar `omniroute run` sreangú in aghaidh na sprice (`bin/cli/cli-manifest.mjs`):** cúntóir** fhaigheann `--model openai/<id>`, agus** cód oscailte** agus** omp** faigh `--model omniroute/<id>` (ní chuirtear an réimír leis ach amháin nuair nach bhfuil an t-aitheantas á iompar cheana féin);** qwen** agus** Cúpla** faigh an t-aitheantas focal ar fhocal;** claíomh** Faigheann sé trí `ANTHROPIC_MODEL`,** gé** trí `GOOSE_MODEL`,** cén fáth cóid** via `-P omniroute -m <id>`, agus** códx** via `-c model_providers.omniroute.*` args.** Is é Qwen an t-aon sprioc reatha a éilíonn `--model` go dian** — `omniroute run qwen` gan é fágann sé `2` le hearráid fhollasach.
+- `--port <port>` — calafort OmniRoute áitiúil ( `20128` réamhshocraithe , neamhaird nuair a bhíonn `--remote` socraithe). I láthair ar gach `setup-*` agus an dá lainseálaí.
+- cóid scoir `omniroute run` : iomadaítear cód CLI an linbh féin focal ar fhocal; argóintí neamhbhailí `2` = (sprioc gan tacaíocht, `--model` ag teastáil , garda coimeádán); `127` = níl an spriocdhénártha in `PATH`; `130`/`143`/`129` nuair a chríochnaíonn an seoladh ag `SIGINT`/`SIGTERM`/`SIGHUP`; `1` = teip seolta am rite eile.
+- Glacann an dá lainseálaí (`launch`, `launch-codex`) `--profile <name>` chun próifíl scríofa ag `setup-claude` / `setup-codex` a roghnú , móide arga pas-trí don dhénártha `claude` / `codex` bhunúsach.
 
-Tá an roghnóir idirghníomhach comhroinnte ag na hoidis socraithe freisin:
+Roinntear an roghnóir idirghníomhach freisin leis na hoidis socraithe:
 
 ```bash
-# Roghnaigh ón gcatalóg samhlacha áitiúil nó chianda ghníomhach agus cumraigh an sprioc.
+# Pick from the active local or remote model catalog and configure the target.
 omniroute configure claude
 omniroute configure opencode --provider glm
 omniroute configure qwen --model qwen/qwen3.8-max-preview --yes
+omniroute configure gemini
+omniroute configure whycodes
+omniroute configure omp          # per-role model picker, then delegates to setup-omp
 ```
 
-Faoi láthair, tarmligeann `configure` chuig na hoidis thástáilte le haghaidh `codex`, `claude`,
-`opencode`, `qwen`, `aider`, `goose`, `cline`, `continue`, `kilo`, agus `5dive`.
-Fanann iontrálacha catalóige a bhaineann le IDE amháin,
-MITM, agus treoracha amháin mar shreafaí sainráite `setup-*`/láimhe agus
-ní chuirtear i láthair iad mar spriocanna intosaithe.
+Faoi láthair déanann `configure` toscairí chuig na hoidis thástáilte le haghaidh `codex`, `claude`, `opencode`, `qwen`, `gemini`, `aider`, `goose`, `cline`, `continue`, `kilo`, `5dive`, `whycodes`, agus `omp`. Fanann iontrálacha catalóige IDE-amháin, MITM, agus treoir-amháin ina sreafaí soiléire `setup-*`/láimhe agus ní chuirtear i láthair iad mar spriocanna inseolta.
 
-> Is é `setup-opencode` an comhtháthú OpenCode **éadrom atá comhoiriúnach le openai**.
-> Tá comhtháthú breiseáin níos saibhre ann freisin — `omniroute setup opencode` — a
-> shuiteálann `@omniroute/opencode-plugin`. Is orduithe éagsúla iad; déanann an tábla
-> thuas cur síos ar `setup-opencode`.
+> Tá `setup-opencode` an** lightweight openai-comhoiriúnach** comhtháthú OpenCode. Tá comhtháthú breiseán níos saibhre ann freisin — `omniroute setup opencode` — a shuiteálann `@omniroute/opencode-plugin`. Is orduithe éagsúla iad; na doiciméid thuas `setup-opencode`.
 >
-> Tagann an breiseán in dhá phacáiste, ceann amháin do gach mórleagan de OpenCode, toisc go
-> mbíonn pointí iontrála éagsúla ag teastáil ón dá lódálaí:
-> `@omniroute/opencode-plugin` le haghaidh OpenCode v1 agus
-> `@omniroute/opencode-plugin-v2` le haghaidh OpenCode v2. Tá an pacáiste v2 nua
-> (`0.1.0`) agus leanann sé conradh óstaigh atá fós ag athrú, mar sin léann sé an
-> cruth a chuireann OpenCode isteach i ndréacht na catalóige seachas glacadh leis roimh ré. Suiteáil
-> é trí iontráil `plugins` a chur le `opencode.json`; suiteálann `omniroute setup opencode`
-> an pacáiste v1 fós. Tá na roghanna agus ord cuardaigh na ndintiúr i
-> README an phacáiste.
+> Tagann an breiseán i dhá phacáiste, ceann amháin in aghaidh OpenCode móra, toisc go bhfuil an dá lódóir ag súil le pointí iontrála éagsúla: `@omniroute/opencode-plugin` le haghaidh OpenCode v1 agus `@omniroute/opencode-plugin-v2` le haghaidh OpenCode v2. Tá an pacáiste v2 nua (`0.1.0`) agus leanann sé conradh óstach atá fós ag gluaiseacht, mar sin léann sé na síolta cruth OpenCode isteach sa dréacht catalóg seachas glacadh leis. Suiteáil é trí iontráil `plugins` a chur le `opencode.json`; Déanann `omniroute setup opencode` an pacáiste v1 a shuiteáil fós. Tá na roghanna agus an t-ordú cuardaigh inchreidte sa phacáiste README.
+
+---
+
+## OpenCode 2.x: socruithe comhoiriúnachta samhail
+
+Léann OpenCode 2.x (seiceáil ar 2.4.5) bloc `compatibility` roghnach ar gach samhail. Insíonn sé OpenCode faoi quirks an API taobh thiar den tsamhail sin. `setup-opencode` scríobhann aon cheann. Níl an bloc ann ach sa léarscáil 2.x `providers`. Níl aon réimse `compatibility` ar a mhúnlaí ag an iontráil `provider` a scríobhann `setup-opencode`, mar sin cuir an dara soláthraí faoi id nua, mar shampla `omniroute-compat`.
+
+| Socrú                                 | Socraigh é le haghaidh                                                                               | Cad a dhéanann OmniRoute leis                                                                                                                                                                                                                                                                                                                                                                                           |
+| ------------------------------------- | ---------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `reasoningField: "reasoning_content"` | Samhlacha machnaimh a dteastaíonn a réasúnaíocht uathu a sheoladh ar ais, mar shampla DeepSeek, Kimi | Seolann OpenCode an réimse réasúnaíochta ar gach teachtaireacht chúntóra níos luaithe. Casann sé seo ar `requireReasoning` freisin, a bhfuil OpenCode ar siúl cheana féin le haghaidh aitheantais samhail DeepSeek. Coinníonn OmniRoute `reasoning_content` ar ghlaonna uirlisí níos luaithe do sholáthraithe a dteastaíonn sé uathu.                                                                                   |
+| `supportsPromptCacheKey: true`        | Múnlaí a nglacann `prompt_cache_key` in aghaidh an tsrutha                                           | seolann OpenCode `prompt_cache_key` cobhsaí ansin. Coinníonn OmniRoute eochair a sheol an cliant in ionad a cuid féin a dhéanamh, úsáideann sé í mar an eochair chleamhnais nuair a ordaíonn teaglama spriocanna le haghaidh amas taisce, agus coimeádann sé sa chomhlacht OpenAI-format í. Titeann sé an eochair do NVIDIA NIM. Fág gan socrú é nuair a dhiúltaíonn an t-in aghaidh an tsrutha réimsí coirp anaithnid. |
+
+níl aon éifeacht ag `cacheFormat` do mhúnlaí Claude a bhfreastalaíonn OmniRoute orthu sa mhodh réamhshocraithe. cuireann OmniRoute a brisphointí taisce féin ar iarratais Claude agus titeann sé na marcóirí `cache_control` a chuireann OpenCode leis, toisc go gcoimeádann sé marcóirí cliant amháin le haghaidh Cód Claude (agus le haghaidh marcóirí sainráite ar spriocanna DigitalOcean ). Athraíonn an socrú `Always Preserve Client Cache` an socrú sin do sholáthraithe a ghlacann le marcóirí formáid OpenAI.
+
+```json
+{
+  "providers": {
+    "omniroute-compat": {
+      "name": "OmniRoute",
+      "package": "@opencode/ai/providers/openai-compatible",
+      "settings": {
+        "baseURL": "http://localhost:20128/v1",
+        "apiKey": "{env:OMNIROUTE_API_KEY}"
+      },
+      "models": {
+        "<deepseek or kimi model id>": {
+          "compatibility": { "reasoningField": "reasoning_content" }
+        },
+        "<model id whose upstream accepts prompt_cache_key>": {
+          "compatibility": { "supportsPromptCacheKey": true }
+        }
+      }
+    }
+  }
+}
+```
+
+Úsáid na samhlacha aitheantais ó `/v1/models`. Roghnaigh ceann le `opencode -m omniroute-compat/<model id>`. Féach ar [an Taisce Athsheinm Réasúnaithe](../routing/REASONING_REPLAY.md) le haghaidh conas a athbhunaíonn OmniRoute an réasúnaíocht a thiteann cliant.
 
 ---
 
 ## Úsáid áitiúil
 
-Agus OmniRoute ag rith ar `localhost:20128`, níl le déanamh ach an t-ordú socraithe a rith do d’uirlis. Faightear an chatalóg ón bhfreastalaí áitiúil.
+Agus OmniRoute ag rith ar `localhost:20128`, níl le déanamh ach an t-ordú socraithe do d'uirlis a rith. Faightear an chatalóg ón bhfreastalaí áitiúil.
 
 ```bash
-# Codex: scríobh próifíl do gach samhail mheaitseáilte isteach in ~/.codex/
+# Codex: write a profile per matched model into ~/.codex/
 omniroute setup-codex
-codex --profile glm52            # úsáid próifíl ghinte
+codex --profile glm52            # use a generated profile
 
-# Claude Code: scríobh próifílí de réir samhla, ansin seol ceann acu
+# Claude Code: write per-model profiles, then launch one
 omniroute setup-claude
 omniroute launch --profile glm52
 
-# OpenCode: scríobh an soláthraí atá comhoiriúnach le openai agus samhlacha uile na catalóige ann
+# OpenCode: write the openai-compatible provider with all catalog models
 omniroute setup-opencode
-export OMNIROUTE_API_KEY=sk-...  # tagraítear dó trí {env:OMNIROUTE_API_KEY}, ní chuirtear ar diosca riamh é
+export OMNIROUTE_API_KEY=sk-...  # referenced via {env:OMNIROUTE_API_KEY}, never on disk
 opencode -m omniroute/glm/glm-5.2 "..."
 
-# Teastaíonn samhail shainráite ó uirlisí nach bhfuil uathfhionnachtain acu:
+# Oh My Pi: write providers.omniroute into ~/.omp/agent/models.yml (+ optional role pins)
+omniroute setup-omp --model glm/glm-5.2
+omp -p "..."                   # key read from $OMNIROUTE_API_KEY, never on disk
+# omp's /model picker mirrors /v1/models one-to-one (combos, image and free-tier
+# catalogs included) — narrow with `omp models find <pattern>` or pin roles.
+
+# Tools without auto-discovery need an explicit model:
 omniroute setup-aider --model glm/glm-5.2
 omniroute setup-qwen --model qwen/qwen3.8-max-preview
 
-# Réamhamharc gan aon rud a scríobh:
+# Preview without writing anything:
 omniroute setup-continue --dry-run
 ```
 
-Seol gan aon chumraíocht a scríobh ar chor ar bith (instealladh timpeallachta amháin):
+Seoladh gan aon chumraíocht a scríobh (env-instealladh amháin):
 
 ```bash
-omniroute launch                 # Claude Code → OmniRoute áitiúil
-omniroute launch-codex           # Codex CLI → OmniRoute áitiúil
+omniroute launch                 # Claude Code → local OmniRoute
+omniroute launch-codex           # Codex CLI → local OmniRoute
 omniroute launch-codex --profile glm52
 omniroute run claude --model openai/gpt-5.4
 omniroute run codex --model openai/gpt-5.4 --dry-run --json
@@ -196,8 +186,9 @@ omniroute run goose --model glm/glm-5.2
 omniroute run opencode --model glm/glm-5.2 -- run "reply OK"
 omniroute run qwen --model glm/glm-5.2 -- -p "reply OK"
 omniroute run gemini --model glm/glm-5.2 -- --skip-trust -p "reply OK"
+omniroute run omp --model glm/glm-5.2 -- -p "reply OK"
 
-# Conair ordaithe shainráite: cuir ar aghaidh cibé rud a thagann tar éis --
+# Explicit command path: pass through whatever comes after --
 omniroute run claude -- --print-system-prompt "review this diff"
 ```
 
@@ -234,70 +225,181 @@ Féach [Mód Cianda](./REMOTE-MODE.md) le haghaidh comhthéacsanna, raonta feidh
 
 ---
 
-## Flíteanna gníomhairí 5dive
+## Cabhlach gníomhaire 5 tumadóireachta
 
-Ritheann [5dive](https://5dive.ai) flít de ghníomhairí códúcháin fadreatha, agus gach ceann acu ina aonad systemd faoina úsáideoir Unix féin. Ní CLI códúcháin é féin, mar sin níl aon rud ann a d’fhéadfadh `omniroute run` a sheoladh — is sprioc **chumraíochta amháin** é `5dive`.
+Reáchtálann [5dive](https://5dive.ai) cabhlach de ghníomhairí códaithe fadtréimhseacha, gach ceann acu ina aonad córasach faoina úsáideoir Unix féin. Ní CLI códaithe é féin, mar sin níl aon rud le haghaidh `omniroute run` a sheoladh — `5dive` is a** chumrú-amháin** sprioc.
 
 ```bash
 omniroute configure 5dive --model failover-demo --yes
 omniroute setup-5dive --model failover-demo --auth-profile omniroute --agent worker1
 ```
 
-Scríobhann an dá fhoirm próifíl **fíordheimhnithe** amháin do 5dive, agus déanann gach suíochán `claude` atá ceangailte leis an bpróifíl sin cumarsáid le OmniRoute ansin. Baineann trí rud go sonrach leis an sprioc seo:
+Scríobhann an dá fhoirm 5 tumadh amháin** próifíl údaráis** , agus bíonn gach suíochán `claude` ceangailte leis an bpróifíl sin ag caint ansin le OmniRoute. Baineann trí rud go sonrach leis an sprioc seo:
 
-- **Ritheann sé ar óstríomhaire an fhlít, mar root.** Feidhmíonn briathra 5dive ar aonaid áitiúla systemd agus ar chomhadlann staide atá faoi úinéireacht root; níl aon mhód cianda ann. Athsheolann an t-oideas é féin trí `sudo` nuair nach bhfuil sé ag rith mar root cheana féin (múchann `--no-sudo` é sin agus priontálann sé an t-ordú ina ionad).
-- **Ní mór don chríochphointe a bheith ina `https://` mura seoladh aislúibe é.** Seoltar eochair API an ghníomhaire leis an URL sin ar gach iarratas, agus diúltaíonn 5dive do chríochphointe neamhchriptithe lasmuigh den óstríomhaire. Ní eisceacht é seoladh príobháideach LAN.
-- **Tá tosaíocht ag socrú seasta samhla gach suíocháin féin ar an bpróifíl.** Iompraíonn an phróifíl `ANTHROPIC_DEFAULT_{OPUS,SONNET,HAIKU}_MODEL`, ach teipeann ar shuíochán atá fós socraithe go seasta ar aitheantas samhla caighdeánach ar a chéad seal leis an teachtaireacht _"There's an issue with the selected model"_. Tabhair `--agent <name>` (is féidir é a athdhéanamh) chun na suíocháin a shocrú go seasta freisin; priontálann an t-oideas an t-ordú nuair nach ndéanann tú amhlaidh.
+- **Ritheann sé ar an ósta cabhlach, mar fhréamh.** Gníomhaíonn briathra 5dive ar aonaid chórasacha áitiúla agus ar stát faoi úinéireacht an stáit; níl aon mhodh iargúlta. Athfheidhmíonn an t-oideas trí `sudo` nuair nach bhfuil sé fréamhaithe cheana féin (déanann `--no-sudo` é sin as agus priontaí an t-ordú ina ionad sin).
+- **Ní mór `https://` a bheith sa chríochphointe mura rud é gur lúb siar é.** Ritheann eochair API an ghníomhaire go URL ar gach iarratas, agus diúltaíonn 5dive críochphointe gnáth-théacs lasmuigh den bhosca. Ní eisceacht é seoladh príobháideach LAN.
+- **Sáraíonn bioráin samhail gach suíocháin an phróifíl.** Tá `ANTHROPIC_DEFAULT_{OPUS,SONNET,HAIKU}_MODEL` ag gabháil leis an bpróifíl, ach ní theipeann ar shuíochán atá fós pionnáilte ar stoc-aitheantas samhail le _"Tá fadhb leis an tsamhail roghnaithe"_. Pas `--agent <name>` (athdhéanta) chun na suíocháin a phionnadh freisin; priontaí an t-oideas an t-ordú nuair nach bhfuil tú.
 
-Tugtar an eochair API do 5dive ar **stdin** (`--api-key=-`), mar sin ní bhíonn sí le feiceáil riamh in aschur `ps`.
+Tugtar an eochair API do 5dive on** stdin** (`--api-key=-`), mar sin ní fheictear riamh é in aschur `ps`.
 
-Tríd an bpróifíl a dhíriú ar **theaglaim** OmniRoute seachas ar shamhail aonair, faigheann an flít cúltaca soláthraí: nuair a thit an príomhchríochphointe go hiomlán i lár seala sa rith a taifeadadh ar [#11578](https://github.com/diegosouzapw/OmniRoute/issues/11578), chríochnaigh an gníomhaire na céimeanna a bhí fágtha aige ar an rogha chúltaca agus níor nocht sé an briseadh seirbhíse riamh.
-
----
-
-## Coinbhinsiúin an bhun-URL (cé na huirlisí a éilíonn `/v1`)
-
-Nochtann OmniRoute dromchla OpenAI ag `/v1`, dromchla Anthropic ag an bhfréamh,
-agus dromchla dúchasach Gemini ag `/v1beta`. Tá gach comhtháthú ceangailte leis an bhfoirm a
-mbíonn a uirlis ag súil léi (fíoraithe i bhfoinse an ordaithe):
-
-| Comhtháthú                                                                 | Bun-URL a scríobhtar | `/v1`?                                                |
-| -------------------------------------------------------------------------- | -------------------- | ----------------------------------------------------- |
-| `setup-cline` (`openAiBaseUrl`)                                            | fréamh               | Ní hea — cuireann Cline `/v1/chat/completions` leis   |
-| `setup-goose` (`OPENAI_HOST`)                                              | fréamh               | Ní hea — cuireann Goose an chonair leis               |
-| `setup-aider` (`OPENAI_API_BASE`)                                          | fréamh               | Ní hea — cuireann LiteLLM `/v1/chat/completions` leis |
-| `setup-kilo`, `setup-roo`, `setup-continue`, `setup-crush`, `setup-cursor` | le `/v1`             | Is ea                                                 |
-| `setup-claude` (`ANTHROPIC_BASE_URL`), `launch`                            | fréamh               | Ní hea — cuireann Claude Code `/v1/messages` leis     |
-| `setup-codex`, `launch-codex` (`model_providers.omniroute.base_url`)       | le `/v1`             | Is ea                                                 |
-| `setup-qwen` (`modelProviders.openai[].baseUrl`)                           | le `/v1`             | Is ea                                                 |
-| `run gemini` (`GOOGLE_GEMINI_BASE_URL`)                                    | fréamh               | Ní hea — cuireann an SDK `/v1beta/models/…` leis      |
-| `setup-5dive` (`ANTHROPIC_BASE_URL` sa phróifíl fíordheimhnithe)           | fréamh               | Ní hea — cuireann Claude Code `/v1/messages` leis     |
+An phróifíl a dhíriú ar OmniRoute** teaglama** seachas múnla aonair is é an rud a fhaigheann teip ar sholáthraí an chabhlaigh: nuair a chuaigh an críochphointe príomhúil go mór i lár an tslua sa rith a taifeadadh ar [#11578](https://github.com/cheaper-inference/OmniRoute/issues/11578), chríochnaigh an gníomhaire a chuid céimeanna a bhí fágtha ar an gcúl-ais agus níor thug sé dromchla ar an briseadh amach riamh.
 
 ---
 
-## Spleáchais dhúchasacha a choinneáil le linn nuashonraithe: `--include=optional`
+## Qoder CLI mar sholáthraí saincheaptha (de láimh)
 
-Nuair a dhéanann tú nuashonrú le `omniroute update` (tar éis deimhniú, nó le `--apply`),
-ritheann OmniRoute an tsuiteáil agus `--include=optional` ionsuite inti:
+Is féidir le Qoder CLI (`qodercli`) a iarrataí a sheoladh chuig críochphointe atá comhoiriúnach le OpenAI a dhearbhaíonn tú mar sholáthraí saincheaptha. Níl aon ordú `setup-*` ná cárta deais ann dó, mar sin cuireann tú an comhad socruithe in eagar duit féin. Baineann an chuid seo le Qoder CLI mar chliant OmniRoute. Déantar cur síos ar an soláthraí Qoder a ghlaonn OmniRoute air sa [Treoir Soláthraithe](../getting-started/PROVIDERS-GUIDE.md).
+
+Cuir an soláthraí le `~/.qoder/settings.json` agus coinnigh na heochracha atá ann cheana:
+
+```json
+{
+  "providers": {
+    "omniroute": {
+      "protocol": "openai",
+      "authType": "bearer",
+      "baseUrl": "http://localhost:20128/v1",
+      "apiKey": "$OMNIROUTE_API_KEY",
+      "model": "<OmniRoute model id>",
+      "models": [{ "model": "<OmniRoute model id>", "contextWindow": 200000 }]
+    }
+  }
+}
+```
+
+Ansin easpórtáil an eochair agus roghnaigh an tsamhail le `-m <provider id>/<model id>`. Cuir `-p` leis le haghaidh rith aon lámhaigh:
+
+```bash
+export OMNIROUTE_API_KEY=<your OmniRoute key>
+qodercli -m omniroute/<OmniRoute model id> -p "Reply with exactly OK"
+```
+
+- **Bonn URL.** Úsáid an fhoirm OpenAI le `/v1`, mar atá thuas. Cuireann Qoder `/chat/completions` leis an gcosán `baseUrl`. Caithfidh an luach a bheith ina HTTP(S) URL gan dintiúir, ceist nó blúire.
+- **eochair.** `apiKey` ag teastáil, agus molann an cliant tagairt timpeallachta ar nós `$OMNIROUTE_API_KEY` ionas go bhfanann an eochair amach as an gcomhad. Seol é mar chomhartha iompróra (`authType: "bearer"`, an réamhshocrú).
+- **Aitheantas an tsoláthraí agus eochair mhúnla.** Tosaíonn an t-aitheantas (`omniroute` thuas) le litir nó digit agus ní choinnítear ach litreacha, digití, ponc, béim agus dash. tá `qoder` agus `qwen-subscription` in áirithe. Roinneann Qoder an luach `-m` ag an gcéad `/`: roghnaíonn an chuid clé an soláthraí agus is é an tsamhail id an chuid ar dheis, mar sin roghnaíonn `-m omniroute/glm/glm-5.2` an tsamhail `glm/glm-5.2`.
+- **Fuinneog comhthéacs.** Faigheann múnla gan iontráil `models` mainneachtainí coimeádacha an chliaint. Liostaigh gach samhail a úsáideann tú agus socraigh `contextWindow` chuig a `context_length` ó `GET /v1/models`.
+- **Riachtanas cuntais.** Ní ligeann Qoder múnla soláthraí saincheaptha a reáchtáil ach amháin le haghaidh cuntas logáilte isteach a bhfuil an t-athrú gné `allow_byok` aige ag leibhéal 2 nó níos airde. Diúltaítear cuntais agus cuntais seirbhíse eile sula sroicheann aon iarratas OmniRoute. Tá soláthraithe saincheaptha as feidhm freisin i ritheanna `--bare`. Léitear é seo ó fhoinse an chliaint agus ní dhéantar é a thástáil le cuntas beo.
+
+---
+
+## Coinbhinsiúin base URL (na huirlisí atá ag teastáil `/v1`)
+
+nochtar OmniRoute an dromchla OpenAI ag `/v1`, an dromchla Anthropic ag an fhréamh, agus dromchla Gemini dúchais ag `/v1beta`. Sreangaítear gach comhtháthú chuig an bhfoirm a bhfuil a uirlis ag súil leis (fíoraithe san fhoinse ordaithe):
+
+| Comhtháthú                                                                 | Base URL scríofa | `/v1`?                                                   |
+| -------------------------------------------------------------------------- | ---------------- | -------------------------------------------------------- |
+| `setup-cline` (`openAiBaseUrl`)                                            | fréamh           | Níl aon — Cline ag gabháil leis `/v1/chat/completions`   |
+| `setup-goose` (`OPENAI_HOST`)                                              | fréamh           | Níl aon — Goose appends an cosán                         |
+| `setup-aider` (`OPENAI_API_BASE`)                                          | fréamh           | Níl aon — LiteLLM ag gabháil leis `/v1/chat/completions` |
+| `setup-kilo`, `setup-roo`, `setup-continue`, `setup-crush`, `setup-cursor` | le `/v1`         | Tá                                                       |
+| Crush, soláthraí `anthropic` lámhdhéanta (`base_url`)                      | fréamh           | Níl aon — Crush ag gabháil leis `/v1/messages`           |
+| `setup-zed` (`language_models.openai_compatible.omniroute.api_url`)        | le `/v1`         | Tá                                                       |
+| `setup-claude` (`ANTHROPIC_BASE_URL`), `launch`                            | fréamh           | Níl aon chód — Claude ag gabháil leis `/v1/messages`     |
+| `setup-codex`, `launch-codex` (`model_providers.omniroute.base_url`)       | le `/v1`         | Tá                                                       |
+| `setup-qwen` (`modelProviders.openai[].baseUrl`)                           | le `/v1`         | Tá                                                       |
+| `setup-omp` (`providers.omniroute.baseUrl` in `~/.omp/agent/models.yml`)   | le `/v1`         | Tá                                                       |
+| `run gemini` (`GOOGLE_GEMINI_BASE_URL`)                                    | fréamh           | Níl — an SDK `/v1beta/models/…`                          |
+| `setup-5dive` (`ANTHROPIC_BASE_URL` i bpróifíl an údair)                   | fréamh           | Níl aon chód — Claude ag gabháil leis `/v1/messages`     |
+| `setup-whycodes` (`[providers.omniroute].base_url`)                        | le `/v1`         | Sea — WhyCodes poist `/chat/completions`                 |
+
+Nóta Crush: ní dhéanann soláthraí Crush den chineál `anthropic` (nó `messages`) `/v1` a bhaint as a `base_url`, mar sin déanann bonn URL a chríochnaíonn i `/v1` post Crush `/v1/v1/messages`. Feidhmíonn OmniRoute an cosán sin faoi dhó freisin (athscríobhtar é go `/v1/messages`), ach is é an fhréamh URL an fhoirm ghlan. Is cineál difriúil é an soláthraí `openai-compat` a scríobhann `setup-crush` agus coinníonn sé `/v1`.
+
+---
+
+## Anthropic Formáid Teachtaireachtaí do sholáthraithe saincheaptha
+
+Is féidir le Cline, jcode agus OpenCode labhairt le OmniRoute san fhormáid Teachtaireachtaí Anthropic freisin. Ní scríobhann ordú `setup-*` an fhoirm seo, mar sin socraíonn tú é de láimh. Clúdaíonn dhá riail gach ceann díobh:
+
+- **Caithfidh an bonn URL críochnú i `/v1`.** Cuireann na cliaint seo `/messages` i gceangal leis an mbonn URL, agus feidhmíonn OmniRoute `/v1/messages` amháin. Níl aon bhealach `/messages` lom nó athscríobh aige, mar sin ní oibríonn `http://localhost:20128` gan `/v1`.
+- **Seol an eochair OmniRoute mar `x-api-key`** mar aon leis an gceanntásc `anthropic-version`. Seolann na trí chliaint an dá cheann. Glactar le `Authorization: Bearer` freisin.
+
+| Cliant           | Cá háit a socrófar é                                                                                         |
+| ---------------- | ------------------------------------------------------------------------------------------------------------ |
+| Cline CLI 3.0.76 | `settings/providers.json`: `baseUrl` an tsoláthraí `anthropic` (féach thíos)                                 |
+| jcóid            | `ANTHROPIC_BASE_URL=http://localhost:20128/v1`, mód API-eochair (déanann logáil isteach OAuth neamhaird air) |
+| OpenCode 2.4.5   | `options.baseURL` de sholáthraí a úsáideann `@ai-sdk/anthropic` (féach thíos)                                |
+
+**Cline.** diúltaíonn `cline auth` `--baseurl` don soláthraí `anthropic`, mar sin scríobh an bonn URL isteach sa chomhad `settings/providers.json` san eolaire sonraí Cline. Coinnigh soláthraithe ar bith eile sa chomhad cheana féin:
+
+```json
+{
+  "version": 1,
+  "providers": {
+    "anthropic": {
+      "settings": {
+        "provider": "anthropic",
+        "apiKey": "<your OmniRoute key>",
+        "baseUrl": "http://localhost:20128/v1",
+        "model": "<OmniRoute model id or combo>"
+      },
+      "updatedAt": "2026-01-01T00:00:00.000Z",
+      "tokenSource": "manual"
+    }
+  }
+}
+```
+
+Maidir le Cline fanann an cosán atá comhoiriúnach le OpenAI scríofa ag `setup-cline` mar an réamhshocrú. Bain úsáid as an bhfoirm thuas ach amháin nuair is mian leat an fhormáid Teachtaireachtaí.
+
+**jcóid.** I mód API-eochair jcode poist chuig `$ANTHROPIC_BASE_URL/messages` le `x-api-key` agus `anthropic-version`. Socraigh an eochair mar a bhfuil súil ag jcode le haghaidh eochair Anthropic API (an athróg `ANTHROPIC_API_KEY` ) agus cuir an eochair OmniRoute ann. Má shocraítear `ANTHROPIC_AUTH_TOKEN`, úsáideann jcode an luach sin ina ionad sin agus seolann sé mar `Authorization: Bearer`.
+
+**OpenCode.** Cuir soláthraí eile leis in aice leis an gceann a scríobhann `setup-opencode`. Coinnigh an tagairt `{env:OMNIROUTE_API_KEY}` ionas go bhfanann an eochair as an gcomhad:
+
+```json
+{
+  "provider": {
+    "omniroute-anthropic": {
+      "npm": "@ai-sdk/anthropic",
+      "name": "OmniRoute (Anthropic format)",
+      "options": {
+        "baseURL": "http://localhost:20128/v1",
+        "apiKey": "{env:OMNIROUTE_API_KEY}"
+      },
+      "models": { "<OmniRoute model id or combo>": { "name": "<OmniRoute model id or combo>" } }
+    }
+  }
+}
+```
+
+stiallaíonn OpenCode `/` atá ag druidim ón mbonn URL agus cuireann sé `/messages` leis. Ní chuireann sé `/v1`, mar sin scríobh tú féin é. Roghnaigh an tsamhail le `opencode -m omniroute-anthropic/<model>`.
+
+---
+
+## Deps dúchais a choinneáil ar an nuashonrú: `--include=optional`
+
+Nuair a nuashonraíonn tú le `omniroute update` (tar éis a dheimhniú, nó le `--apply`), ritheann OmniRoute an suiteáil le `--include=optional` bácáilte i:
 
 ```bash
 npm install -g omniroute@latest --include=optional
 ```
 
-**Ní** bratach í seo a chuireann tú ar aghaidh chuig `omniroute update` — cuireann an
-nuashonraitheoir i bhfeidhm i gcónaí í. Cinntíonn sí go maireann na `optionalDependencies`
-(`better-sqlite3`, `keytar`, `tls-client`, cruach SLM LLMLingua) an nuashonrú fiú má tá
-`omit=optional` socraithe i do chumraíocht npm, rud a d’fhágfadh, murach sin, go mbainfí an
-tiománaí dúchasach SQLite agus an ceangal le fáinne eochracha an chórais oibriúcháin go ciúin. Chun réamhamharc a fháil ar an ordú beacht gan é a chur i bhfeidhm:
+Tá sé seo** nach bhfuil** bratach a chuireann tú ar aghaidh chuig `omniroute update` — cuireann an t-uasdátú í i bhfeidhm i gcónaí. Ráthaíonn sé go mairfidh an `optionalDependencies` (`better-sqlite3`, `keytar`, `tls-client`, an LLMLingua SLM stack) an nuashonrú fiú má tá sraith `omit=optional` socraithe ag do chumraíocht npm, rud a chuirfeadh síos go ciúin ar shlí eile ar an tiománaí SQLite dúchais agus ceangailteach OS-keyring. Chun an t-ordú cruinn a réamhamharc gan é a chur i bhfeidhm:
 
 ```bash
 omniroute update --dry-run
-# [RITH TIRIM] Rithfí: npm install -g omniroute@latest --include=optional
+# [DRY RUN] Would run: npm install -g omniroute@latest --include=optional
 ```
 
-Bratacha eile `omniroute update` (fíoraithe san fhoinse): `--check` (scoir le 1 má tá sé
-as dáta), `--apply` (suiteáil gan leid), `--changelog`, `--no-backup`,
-`--yes`.
+Bratacha eile `omniroute update` (fíoraithe sa fhoinse): `--check` (scoir 1 má tá sé as dáta), `--apply` (suiteáil gan leideanna), `--changelog`, `--no-backup`, `--yes`, `--rollback-on-failure` (féach thíos).
+
+### Ag athshlánú ó nuashonrú ar theip air: `--rollback-on-failure`
+
+Déanann `omniroute update --rollback-on-failure` (amach de réir réamhshocraithe) an leagan nua cruinn a shuiteáil agus, murar féidir é a chruthú sláintiúil, cuireann sé an leagan roimhe seo agus a chuid sonraí ar ais. Déanann an cnaipe nuashonraithe ar an deais mar an gcéanna nuair a bhíonn an gné-bhratach `MANAGED_UPDATE_ROLLBACK_ENABLED` ar siúl (féach [`FEATURE_FLAGS.md`](../reference/FEATURE_FLAGS.md) ). Agus an rogha nó an bhratach múchta, iompraíonn `omniroute update` agus an painéal díreach mar a bhí roimhe seo.
+
+**Tacaithe:** suiteáil npm domhanda ar Linux, ag rith mar sheirbhís arna bhainistiú ag CLI (`omniroute serve --daemon`, an comhad pid faoi `DATA_DIR/server/`).** Ní thacaítear leis** (coimeádann an nuashonrú sreabhadh an lae inniu, le teachtaireacht ag rá cén fáth): Docker, Electron, Windows, suiteálacha ón bhfoinse, an maoirseoir tulra (`omniroute serve` gan `--daemon`), agus seirbhísí á reáchtáil ag systemd nó pm2. Diúltaítear d’óstach tacaithe sula n-athraíonn aon rud nuair a bhíonn nuashonrú bainistithe eile ar siúl nó nuair nach féidir leis an diosca an pictiúr a choinneáil.
+
+Cad a dhéanann sé, in ord:
+
+1. Réamh-eitilt: seiceálann sé an gearrtha thuas, an leagan suiteáilte, an timpeallacht seirbhíse (eolaire sonraí, port, gan TLS) agus an spás diosca saor in aisce.
+2. Tosaíonn comhordaitheoir scoite a ritheann ó chóip lasmuigh den chrann pacáiste, toisc go gcuireann `npm install -g` an crann sin in ionad. Glacann sé glas eisiach agus taifeadann sé a staid i `DATA_DIR/managed-update/<operation id>/state.json`.
+3. Stopann sé an tseirbhís, ansin cóipeáil `DATA_DIR` (gan `managed-update/`) agus an pacáiste suiteáilte isteach san eolaire oibríochta sin.
+4. Ritheann `npm install -g omniroute@<exact version> --include=optional --legacy-peer-deps`, cuireann sé tús leis an tseirbhís arís agus fanann sé suas le 3 nóiméad le bheith réidh.
+5. Ciallaíonn ullmhacht próiseas nach bhfuil ar cheann de na cinn a stopadh, an leagan sprice ar an diosca, agus `/api/health/ping` ag freagairt 200 (seiceálann sé SQLite). Ní áirítear an 200 de sheanphróiseas riamh.
+6. Má theipeann air sin, stopann sé an t-iarrthóir, bogtar sonraí an iarrthóra agus an crann pacáiste ar theip air i leataobh (`candidate-data/` agus `<package>.failed-<id>`; coinnítear iad le haghaidh diagnóis, ní scriostar iad), athshocraíonn sé an pictiúr uair amháin, tosaíonn sé an leagan roimhe seo agus cruthaíonn sé réidh é ar an mbealach céanna.
+
+Is é an toradh ná `updated`, `rolled-back` (scoir 1, tá an leagan roimhe seo ar siúl arís), `manual-recovery` (scoir 1) nó `unsupported`. Tar éis `manual-recovery` caomhnaítear an pictiúr agus prionnaíonn an t-ordú na céimeanna; i mbeagán focal: rith `omniroute stop`, bog an t-ábhar reatha `DATA_DIR` leataobh (ná scrios iad), cóipeáil `DATA_DIR/managed-update/<operation id>/data-snapshot/` ar ais, athshuiteáil an leagan roimhe seo más gá (`npm install -g omniroute@<previous>`), ansin `omniroute serve --daemon`. Tá cóip den phacáiste roimhe seo in aice leis an ngrianghraf sonraí (`previous-package/`). Nuair a éiríonn leis agus ar aistriall glan, baintear na cóipeanna seat; fanann an comhad stáit, na logaí agus na déantáin teip coinnithe.
+
+Teorainneacha ar an eolas faoi: tá an tseirbhís síos agus an pacáiste á mhalartú, agus freagraíonn an t-iarrthóir fíorthrácht le linn dó a bheith ullamh. Feiceann seisiún deais briseadh gearr; Coinníonn an leathanach an chéim dheireanach atá ar eolas agus léann sé an toradh deiridh le id (`GET /api/system/version?operationId=<id>`, management auth) nuair a bhíonn an freastalaí ar ais.
 
 ---
 
@@ -332,16 +434,57 @@ comhtháthú prótacail gníomhaire do `/dashboard/acp-agents`.
 
 ---
 
-## Fíor-scuabadh tástála deataigh (roghnach)
+## Nuashonraigh Antigravity CLI suiteáilte
 
-Ritear aischéimniú cinntitheach an phlean seolta in CI (`tests/unit/cli/run-command.test.ts`,
-`tests/unit/cli/run-execution.test.ts`). Chun na FÍOR-dhénártha a bhailíochtú i gcoinne FÍORfhreastalaí
-OmniRoute, tá creat tástála roghnach ar fáil ag
-`tests/integration/upstream-cli-smoke.int.test.ts`. Ní ritear go huathoibríoch riamh é
-(déantar gach fotheagmháil tástála a scipeáil mura bhfuil `RUN_CLI_SMOKE=1` ann), tugann sé ainm na hathróige timpeallachta
-don dintiúr (ní an luach riamh), folaíonn sé teaghráin atá cosúil le heochracha ó aon aschur taifeadta, scipeálann sé
-spriocanna nach bhfuil a ndénártha suiteáilte, agus aicmíonn sé teipeanna mar
-fhíordheimhniú / réamhtheachta / cumraíocht seachas mar luach Boole lom:
+Ar an meaisín a ritheann tú Antigravity CLI, úsáid:
+
+```bash
+omniroute runtime update-agy
+agy --version
+```
+
+Aimsíonn an t-ordú `agy` ar PATH do theirminéil (`agy.exe` ar Windows) agus ritheann sé [nuashonraitheoir dúchais](https://antigravity.google/docs/cli/reference#command-line-subcommands) Google. Roghnaíonn an nuashonróir an scaoileadh is nuaí agus tuairiscíonn sé an toradh i do chríochfort. Teastaíonn rochtain líonra ar Google uaidh agus cead scríofa chun an tsuiteáil. Socraigh `HTTPS_PROXY` i do chríochfort sula ritheann tú an t-ordú má tá seachfhreastalaí ag teastáil ó do líonra. Atosaigh aon seisiún reatha Antigravity tar éis don nuashonrú a bheith críochnaithe.
+
+---
+
+## DeepSeek Úim (`dsh`) de láimh
+
+cumraíonn `omniroute launch deepseek` Úim DeepSeek le haghaidh seisiún amháin gan teagmháil a dhéanamh le do chomhaid (féach [LAUNCH.md](./LAUNCH.md) ). Chun socrú leanúnach a úsáid ina ionad sin, cuir an úim ag OmniRoute féin in iúl. Níl aon ordú `setup-*` agus aon chárta deais ann dó.
+
+labhraíonn DeepSeek Harness leis na Teachtaireachtaí DeepSeek API (formáid na dTeachtaireachtaí Anthropic ) agus na postálacha chuig `<base>/v1/messages`. Freastalaíonn OmniRoute ar an mbealach sin.
+
+```bash
+export DEEPSEEK_BASE_URL=http://127.0.0.1:20128   # the OmniRoute root
+export DEEPSEEK_API_KEY=<your OmniRoute key>
+dsh web
+```
+
+- **Bonn URL.** Bain úsáid as an fhréamh OmniRoute gan `/v1`, mar atá thuas. Cuireann an leas a bhaint as `/v1/messages`. Athúsáideann sé teascán `/v1` deiridh cruinn, mar sin tugann `http://127.0.0.1:20128/v1` an URL céanna. Fanann réimír cosáin ar bith eile os comhair `/v1/messages`: postálacha `http://host/api` go `/api/v1/messages`. Caithfidh an luach a bheith ina HTTP(S) URL gan dintiúir, ceist nó blúire.
+- **Áit a léitear é.** Léann an leas a bhaint as an athróg sin ón timpeallacht a thosaíonn `dsh` nó `$DSH_HOME/.env`. Déantar neamhaird d'aon ghnó ar `.env` in eolaire tionscadail.
+- **eochair.** seoltar `DEEPSEEK_API_KEY` mar `x-api-key` mar aon le `anthropic-version`. Glacann OmniRoute leis an bpéire sin mar an eochair API, mar sin cuir eochair OmniRoute ann.
+- **Liosta samhail.** Ní iarrann an leas a bhaint as `/models` ach amháin ar an mbunús oifigiúil DeepSeek. Trí OmniRoute ní liostaítear samhlacha, mar sin dearbhaigh na cinn atá uait san iontráil `llm-deepseek` de `$DSH_HOME/profiles/<profile>/cordis.patch.yml` agus athshonraigh na réimsí atá á gcoimeád agat:
+
+  ```yaml
+  - id: llm-deepseek
+    name: "@deepseek-ai/dsh-llm-deepseek-api-key"
+    config:
+      baseURL: http://127.0.0.1:20128
+      apiKeyEnv: DEEPSEEK_API_KEY
+      models:
+        - id: <OmniRoute model id>
+          name: <label>
+          contextWindow: <tokens>
+  ```
+
+  Nuair a chuirtear `models` in ionad an liosta iomlán. Téann an t-aitheantas múnla chuig OmniRoute gan athrú.
+
+- **ID an tseisiúin.** Seolann an úim a ID seisiún i `x-deepseek-harness-session-id`. Ní léann OmniRoute an ceanntásc sin, mar sin titeann feannadh cuntais de réir seisiúin siar go dtí an chéad teachtaireacht den chomhrá.
+
+---
+
+## Fíor-scuabadh deataigh (rogha an diúltaithe)
+
+Ritheann aischéimniú plean seolta cinntitheach i CI (`tests/unit/cli/run-command.test.ts`, `tests/unit/cli/run-execution.test.ts`). Chun na binaries REAL a bhailíochtú i gcoinne freastalaí REAL OmniRoute, tá úim rogha an diúltaithe ann ag `tests/integration/upstream-cli-smoke.int.test.ts`. Ní ritheann sé go huathoibríoch riamh (scipeann gach fo-thástáil mura rud é `RUN_CLI_SMOKE=1`), téann sé thar an dintiúir le env-var NAME (ní de réir luacha), athghníomhaíonn sé teaghráin chruthaithe eochrach ó aon aschur taifeadta, scipeann sé spriocanna nach bhfuil an dénártha suiteáilte, agus rangaíonn sé teipeanna mar auth / upstream / config in ionad boolean lom:
 
 ```bash
 RUN_CLI_SMOKE=1 \
@@ -351,15 +494,24 @@ OMNIROUTE_SMOKE_API_KEY_ENV="OMNIROUTE_API_KEY" \
 node --import tsx/esm --test tests/integration/upstream-cli-smoke.int.test.ts
 ```
 
-Roghnach: cuireann `OMNIROUTE_SMOKE_TARGETS="codex,opencode,qwen"` srian leis an scuabadh;
-sáraíonn `OMNIROUTE_SMOKE_TIMEOUT_MS` an teorainn ama 120s in aghaidh na sprice.
+Roghnach: cuireann `OMNIROUTE_SMOKE_TARGETS="codex,opencode,qwen,omp"` srian ar an scuab; sáraíonn `OMNIROUTE_SMOKE_TIMEOUT_MS` an teorainn ama 120s in aghaidh an sprice.
 
 ---
 
+## Dícheangail, athcheangail nó díshuiteáil
+
+Tógann `omniroute config disconnect <tool>` OmniRoute as Cód Claude (`claude`) nó Codex (`codex`). Nuair a bhíonn cúltaca ó roimhe OmniRoute ann, cuireann sé ar ais na luachanna a bhí ag na socruithe sin. Is í an Codex `OPENAI_API_KEY` in `~/.codex/auth.json` an eisceacht: ní bhaintear é ach ní dhéantar é a athchóiriú, mar sin cuir d'eochair féin ar ais duit féin dá mbeadh ceann agat. Déanann `omniroute config reconnect <tool>` cóip de na socruithe OmniRoute ar ais ón gcúltaca is nuaí a tógadh agus an uirlis nasctha. Cuireadh stop leis an mbeirt ag obair le OmniRoute : cuireann siad comhaid na huirlise féin in eagar agus athúsáideann siad na cúltacaí in `<DATA_DIR>/backups/<tool>/`. Féach [Nuair a bhíonn OmniRoute féin dosroichte](../architecture/RESILIENCE_GUIDE.md#when-omniroute-itself-is-unreachable).
+
+Áireamh Cód Claude mar atá ceangailte le OmniRoute nuair is seoladh localhost é a `env.ANTHROPIC_BASE_URL` ar phort OmniRoute, nó URL OmniRoute a scríobh ann féin: an painéal Cuir iarratas isteach agus taifead `omniroute config set claude` gach URL a scríobhann siad i `<DATA_DIR>/cli-tools/claude-gateway-urls.json`. Is é do sholáthraí féin é aon URL eile, a athshocraíonn `disconnect` agus a ionadaíonn `reconnect`. Úsáideann an cárta painéal an tástáil chéanna. URL cianda nó tollán a chlóscríobh tú isteach `settings.json` de láimh nuair a chuireann tú isteach é ó OmniRoute.
+
+Baineann `omniroute uninstall` an pacáiste npm domhanda amach agus coimeádann sé an t-eolaire sonraí. scriosann `omniroute uninstall --full` an t-eolaire sonraí freisin, tar éis na cúltacaí cumraíochta cliant a chóipeáil as. Féach an [Treoir Díshuiteála](./UNINSTALL.md).
+
 ## Féach freisin
 
-- [Cumraíocht Claude Code](./CLAUDE-CODE-CONFIGURATION.md) — an treoir níos doimhne do Claude Code
-- [Cumraíocht Codex CLI](./CODEX-CLI-CONFIGURATION.md) — an bunsocrú aonuaire `[model_providers.omniroute]`
-- [Mód Cianda](./REMOTE-MODE.md) — comhthéacsanna, comharthaí rochtana scóipithe, agus cianfhreastalaí a rialú
-- [Tagairt Uirlisí CLI](../reference/CLI-TOOLS.md) — catalóg iomlán na n-uirlisí tacaithe + leathanaigh an deais
-- [Treoir Socraithe](./SETUP_GUIDE.md) — modhanna suiteála agus ionduchtú don chéad rith
+- [Claude Cód cumraíocht](./CLAUDE-CODE-CONFIGURATION.md) — an treoir níos doimhne Cód Claude
+- [cumraíocht Codex CLI](./CODEX-CLI-CONFIGURATION.md) — an socrú bonn `[model_providers.omniroute]` aonuaire
+- Comhthéacsanna [Cianmhód](./REMOTE-MODE.md) —, comharthaí rochtana scóipe, cianfhreastalaí a thiomáint
+- [CLI Uirlisí tagairt](../reference/CLI-TOOLS.md) — an chatalóg iomlán d'uirlisí tacaithe leathanaigh deais +
+- [Treoir Socraithe](./SETUP_GUIDE.md) — modhanna suiteála agus dul ar bord den chéad uair
+- Coinníonn [cleamhnas seisiúin](./CODEX-CLI-CONFIGURATION.md#1-session-affinity--pin-one-conversation-to-one-account) — `sessionAffinityTtlMs` cuntas amháin in aghaidh an tseisiúin d’aon soláthraí, lena n-áirítear Qoder; fágann an `0` réamhshocraithe é
+- [Díshuiteáil Treoir](./UNINSTALL.md) — aischuir cumraíocht an chliaint agus bain OmniRoute

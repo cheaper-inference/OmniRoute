@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useCallback, useEffect, useState } from "react";
 import type { LiveModelsByProviderId } from "../providerPageUtils";
 
 /**
@@ -14,8 +14,10 @@ import type { LiveModelsByProviderId } from "../providerPageUtils";
  * Fails soft — a fetch error leaves the map empty, and callers fall back to
  * the static registry only.
  */
-export function useSyncedModelsByProvider(): LiveModelsByProviderId {
+export function useSyncedModelsByProvider() {
   const [models, setModels] = useState<LiveModelsByProviderId>({});
+  const [revision, setRevision] = useState(0);
+  const refresh = useCallback(() => setRevision((value) => value + 1), []);
 
   useEffect(() => {
     let cancelled = false;
@@ -30,7 +32,7 @@ export function useSyncedModelsByProvider(): LiveModelsByProviderId {
     return () => {
       cancelled = true;
     };
-  }, []);
+  }, [revision]);
 
-  return models;
+  return { models, refresh };
 }

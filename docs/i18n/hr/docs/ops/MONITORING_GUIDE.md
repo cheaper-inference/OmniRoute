@@ -99,31 +99,31 @@ Za svaku kombinaciju:
 
 ---
 
-## API za provjeru stanja
+## Zdravstveni pregled API
 
-OmniRoute izlaže **dvije** HTTP površine za provjeru stanja. Nisu međusobno zamjenjive za orkestratore.
+OmniRoute izlaže** dva** HTTP zdravstvene površine. Nisu zamjenjivi za orkestratore.
 
-| Putanja                      | Svrha                                                                     | Opterećenje                              | Upotreba                                                                       |
-| ---------------------------- | ------------------------------------------------------------------------- | ---------------------------------------- | ------------------------------------------------------------------------------ |
-| `GET /healthz`               | Živost/spremnost životnog ciklusa (`ok` / `starting` / `stopping`)        | Zanemarivo (samo oznaka faze)            | Kubernetes **spremnost**; blaga provjera **živosti** ako morate koristiti HTTP |
-| `GET /api/monitoring/health` | Detaljan sažetak sustava i pružatelja (DB, heap, broj stavki kataloga, …) | Veliko (sinkroni rad s DB-om / nadzorom) | Nadzorne ploče, detaljne blackbox provjere, ugrađeni Dockerov healthcheck      |
+| Put                          | Svrha                                                                    | Težina                                 | Koristite za                                                                        |
+| ---------------------------- | ------------------------------------------------------------------------ | -------------------------------------- | ----------------------------------------------------------------------------------- |
+| `GET /healthz`               | Životni ciklus liveness/readiness (`ok` / `starting` / `stopping`)       | Trivijalno (samo zastavica faze)       | Kubernetes** spremnost** ; mekan** živost** ako morate koristiti HTTP               |
+| `GET /api/monitoring/health` | Sažetak + pružatelja dubinskog sustava (DB, gomila, brojevi kataloga, …) | Teško (sinkronizacija DB /rad nadzora) | Nadzorne ploče, dubinske provjere crne kutije, Docker ugrađena zdravstvena provjera |
 
-> **Napomena:** Matrice stanja pružatelja, problemi autopilota, nadzornici kvota, stanje tokena i detalji latencije izvan `/api/monitoring/health` dostupni su putem **MCP alata** `observability_snapshot` ili stranica **nadzorne ploče** — za njih ne postoje zasebne REST rute.
+> **Bilješka:** Matrice zdravlja pružatelja usluga, problemi s autopilotom, monitori kvota, stanje tokena i pojedinosti o kašnjenju izvan `/api/monitoring/health` dostupne su putem**MCP alat** `observability_snapshot` ili** nadzorna ploča** stranice — za njih ne postoje namjenske REST rute.
 
-Obje se rute izvršavaju na **istoj Node petlji događaja** kao i obrada zahtjeva. Putanja koja intenzivno koristi CPU (velik kataloški posao za `GET /v1/models`, kompresija dugog konteksta / brojanje tokena) može odgoditi **sve** HTTP obrađivače, uključujući `/healthz`. Zauzeta petlja događaja ≠ mrtav proces. Prednost dajte otklanjanju uzroka opterećenja; podešavanje provjera samo smanjuje broj lažnih prekida procesa.
+Obje rute voze na** ista petlja događaja čvora** kao obrada zahtjeva. CPU vezan put (veliki rad `GET /v1/models` kataloga, kompresija dugog konteksta/brojenje tokena) može odgoditi** sve** HTTP rukovatelji, uključujući `/healthz`. Petlja događaja zauzet ≠ proces mrtav. Radije popravljajte svinju; podešavanje sonde samo smanjuje lažna ubijanja.
 
-### Jednostavna provjera za orkestrator
+### Lagana orkestralna sonda
 
 ```bash
 GET /healthz
-# ili HEAD /healthz
+# or HEAD /healthz
 ```
 
-- **200** + tijelo `ok` kada je faza životnog ciklusa poslužitelja spremna
-- **503** + `starting` / `stopping` tijekom pokretanja ili isključivanja
-- Implementacija: `src/app/healthz/route.ts` (bez provjere DB-a)
+- **200** + tijelo `ok` kada faza životnog ciklusa poslužitelja bude spremna
+- **503** + `starting` / `stopping` tijekom pokretanja ili gašenja
+- Implementacija: `src/app/healthz/route.ts` (bez DB pinga)
 
-### Stanje sustava (detaljno)
+### Zdravlje sustava (duboko)
 
 ```bash
 GET /api/monitoring/health
@@ -153,41 +153,35 @@ Odgovor:
 }
 ```
 
-#### `credentialHealth`: predmemorija provjera u odnosu na SQLite `test_status`
+#### `credentialHealth`: probe-cache vs SQLite `test_status`
 
-`GET /api/monitoring/health` → `credentialHealth` je **mjerač predmemorije provjera u memoriji**, a ne izravni ispis vrijednosti `provider_connections.test_status`. Nakon #12532 putanja zahtjeva čita samo `getCachedCredentialHealthSummary()`; pozadinske provjere osvježavaju predmemoriju izvan petlje događaja.
+`GET /api/monitoring/health` → `credentialHealth` je** in-memory probe-cache mjerač** , a ne live dump `provider_connections.test_status`. Nakon #12532 staza zahtjeva glasi samo `getCachedCredentialHealthSummary()` ; pozadinske sonde osvježavaju predmemoriju iz petlje događaja.
 
-| Sloj                         | Gdje                                                                  | Što znači                                                                                                                                                                                                                 |
-| ---------------------------- | --------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Mjerač predmemorije provjera | `credentialHealth.total` / `healthy` / `failed` / `unknown` / `stale` | Posljednji rezultati provjere stanja vjerodajnica koji se još uvijek čuvaju u memoriji procesa. `source` je uvijek `probe-cache`.                                                                                         |
-| Pojedinosti neuspjele veze   | `credentialHealth.failedConnections`                                  | Prisutno **samo kada je `failed > 0`**. Ograničen popis redaka predmemorije sa `status=error` (`connectionId`, `status`, pročišćeni `lastError` / `lastErrorType`). `failedOmitted` se postavlja kada je popis ograničen. |
-| Trajno stanje u SQLiteu      | `credentialHealth.staleDbNonOkCount`                                  | Broj redaka **aktivnih** (`is_active=1`) veza čiji je pohranjeni `test_status` poznata vrijednost koja nije ispravna (`error`, `expired`, `credits_exhausted`, `banned`, `deactivated`, `unavailable`).                   |
+| Sloj                    | Gdje                                                                  | Što znači                                                                                                                                                                                                                  |
+| ----------------------- | --------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Probe-cache mjerač      | `credentialHealth.total` / `healthy` / `failed` / `unknown` / `stale` | Zadnji rezultati provjere ispravnosti vjerodajnica još uvijek se čuvaju u memoriji procesa. `source` je uvijek `probe-cache`.                                                                                              |
+| Detalji neuspjele veze  | `credentialHealth.failedConnections`                                  | Predstaviti** samo kada `failed > 0`** . Ograničeni popis redaka predmemorije sa `status=error` (`connectionId`, `status`, sanirani `lastError` / `lastErrorType`). `failedOmitted` je postavljen kada je popis ograničen. |
+| SQLite ljepljivi status | `credentialHealth.staleDbNonOkCount`                                  | Count of** aktivan** (`is_active=1`) redovi veze čiji postojani `test_status` nije u redu (`error`, `expired`, `credits_exhausted`, `banned`, `deactivated`, `unavailable`).                                               |
 
-Ta se dva sloja namjerno mogu razlikovati:
+Dva se sloja mogu namjerno ne slagati:
 
-- Mjerač `failed=0` dok je `staleDbNonOkCount>0` — SQLite još uvijek ima trajni
-  `test_status` (primjerice `expired` ili `credits_exhausted`) koji najnovija
-  snimka predmemorije provjera ne računa kao `status=error`.
-- Mjerač `failed>0` dok SQLite izgleda ispravno — nedavna provjera nije uspjela i
-  pohranjena je u predmemoriju; redak u DB-u nije ažuriran ili je naknadno očišćen.
+- Izmjerite `failed=0` dok `staleDbNonOkCount>0` — SQLite još uvijek ima ljepljivi `test_status` (na primjer `expired` ili `credits_exhausted`) da se najnoviji snimak predmemorije sonde ne računa kao `status=error`.
+- Mjerač `failed>0` dok SQLite izgleda zdravo — nedavna sonda nije uspjela i spremljena je u predmemoriju; DB redak nije ažuriran ili je kasnije izbrisan.
 
-Pri prikupljanju podataka s ove krajnje točke nemojte upozoravati samo na temelju
-`provider_connections.test_status`. Koristite `failed` + `failedConnections` za
-trenutačne neuspjehe provjera, a `staleDbNonOkCount` kada vam je potreban broj
-pohranjenih trajnih statusa.
+Nemojte slati upozorenja samo na `provider_connections.test_status` prilikom struganja ove krajnje točke. Upotrijebite `failed` + `failedConnections` za neuspjehe sonde uživo i `staleDbNonOkCount` kada vam je potreban stalni brojač ljepljivog statusa.
 
-### Preporuke za Kubernetes provjere
+### Preporuke Kubernetes sonde
 
-OmniRoute je **jedan Node proces** (jedna petlja događaja). Standardni Dockerov `HEALTHCHECK` cilja jednostavnu rutu `/healthz`. `/api/monitoring/health` je **prezahtjevan** za intervale kubelet provjere živosti.
+OmniRoute je a** proces jednog čvora** (jedna petlja događaja). Stock Docker `HEALTHCHECK` cilja na lagani `/healthz`. `/api/monitoring/health` je** preteška** za kubelet intervale živosti.
 
-| Provjera                     | Preporučeni cilj                                                                    | Napomene                                                                                                                                                                                                                                                                                                                                                                                     |
-| ---------------------------- | ----------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| **Pokretanje**               | HTTP `GET /healthz` s dugim `failureThreshold` (ili velikim `startPeriod`)          | Hladno pokretanje + SQLite migracija mogu trajati dulje od nekoliko sekundi                                                                                                                                                                                                                                                                                                                  |
-| **Spremnost**                | HTTP `GET /healthz`                                                                 | Stanje životnog ciklusa `ok` / `starting` / `stopping` (200 naspram 503). I dalje oscilira ako je petlja blokirana CPU-om. **Odgovor 200 nakon više sekundi nije znak ispravnog stanja** (#10303) — znači da je petlja događaja bila zagušena prije nego što se izvršio rukovatelj od 3 bajta                                                                                                |
-| **Aktivnost**                | HTTP `GET /livez` **ili TCP** na glavnom priključku usluge (`PORT`, zadano `20128`) | `/livez` provjerava samo je li proces aktivan (uvijek vraća 200 ako se rukovatelj izvrši). I dalje dijeli petlju događaja — zauzeto ≠ mrtvo i ne otkriva zagušenje petlje događaja (#10303) ništa bolje od TCP-a. Dajte prednost **TCP-u** ako HTTP provjere isteknu pod opterećenjem kataloga/kompresije; ni u kojem slučaju **nemojte** prekinuti pod zbog kratkih zastoja petlje događaja |
-| **Dubinska provjera stanja** | `GET /api/monitoring/health` iz vanjskog sustava za provjeru                        | Nije namijenjeno za kubelet `livenessProbe` / učestali `readinessProbe`                                                                                                                                                                                                                                                                                                                      |
+| Sonda               | Preporučena meta                                                                        | Bilješke                                                                                                                                                                                                                                                                                                                                    |
+| ------------------- | --------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| **Pokretanje**      | HTTP `GET /healthz` s dugim `failureThreshold` (ili velikim `startPeriod`)              | Hladni start + SQLite migracija može premašiti nekoliko sekundi                                                                                                                                                                                                                                                                             |
+| **Spremnost**       | HTTP `GET /healthz`                                                                     | Životni ciklus `ok` / `starting` / `stopping` (200 naspram 503). I dalje zaklapa ako je petlja blokirana CPU-om. A** 200 u više sekundi nije zdravo** (#10303) — to znači da je petlja događaja bila izgladnjela prije pokretanja 3-bajtnog rukovatelja                                                                                     |
+| **Živost**          | HTTP `GET /livez`,** ili TCP** na glavnom servisnom priključku (`PORT`, zadano `20128`) | `/livez` je samo aktivan proces (uvijek 200 ako rukovatelj radi). Još uvijek dijeli petlju događaja — busy ≠ dead, i ne detektira izgladnjivanje petlje događaja (#10303) ništa bolje od TCP. Radije**TCP** ako HTTP sonde isteknu pod catalog/compression opterećenjem; učiniti** ne** ubiti mahunu na kratkim zastojima u petlji događaja |
+| **Duboko zdravlje** | `GET /api/monitoring/health` iz vanjskog provjerivača                                   | Nije za kubelet `livenessProbe` / tight `readinessProbe`                                                                                                                                                                                                                                                                                    |
 
-Primjer strukture (prilagodite pragove svojem hladnom pokretanju i opterećenju kompresije):
+Primjer oblika (prilagodite pragove svom hladnom startu i opterećenju kompresijom):
 
 ```yaml
 ports:
@@ -213,27 +207,58 @@ livenessProbe:
   periodSeconds: 10
   timeoutSeconds: 3
   failureThreshold: 6
-  # Tijekom zastoja petlje događaja HTTP /livez i dalje može isteći. TCP je
-  # konzervativna alternativa:
+  # Under event-loop stall HTTP /livez can still time out. TCP is the
+  # conservative alternative:
   # tcpSocket:
   #   port: http
 ```
 
-**Nemojte** usmjeravati kubelet provjeru **aktivnosti** na `/api/monitoring/health`. Ta putanja obavlja stvarne operacije nad bazom podataka i nadzorom te će pod opterećenjem davati lažno pozitivne rezultate.
+**nemojte** točka kubelet** živost** `/api/monitoring/health`. Taj put radi pravi DB/monitoring i bit će lažno pozitivan pod opterećenjem.
 
-Povezano: [#10052](https://github.com/diegosouzapw/OmniRoute/issues/10052) (provjere dok je petlja događaja zauzeta), [#9685](https://github.com/diegosouzapw/OmniRoute/issues/9685) / [#10055](https://github.com/diegosouzapw/OmniRoute/pull/10055) (izračun cijena kataloga monopolizira resurse), [#10117](https://github.com/diegosouzapw/OmniRoute/issues/10117) (brojanje tokena za kompresiju monopolizira resurse).
+Povezano: [#10052](https://github.com/cheaper-inference/OmniRoute/issues/10052) (provjerava dok je petlja događaja zauzeta), [#9685](https://github.com/cheaper-inference/OmniRoute/issues/9685) / [#10055](https://github.com/cheaper-inference/OmniRoute/pull/10055) (svinja cijena kataloga), [#10117](https://github.com/cheaper-inference/OmniRoute/issues/10117) (svinja brojanja tokena kompresije).
 
-### Neobavezne operacije na putanji zahtjeva (memorija, vještine, osvježavanje tokena)
+### systemd čuvar (smrznuta petlja događaja)
 
-Izdvajanje memorije, umetanje vještina i osvježavanje OAuth tokena dijele **glavnu Node petlju događaja** s `/healthz`. To su značajke koje se uključuju i isključuju putem nadzorne ploče (`memoryEnabled`, `skillsEnabled`), a ne skup radnih procesa. Pogledajte [Okruženje — opterećenje petlje događaja](../reference/ENVIRONMENT.md#event-loop-cost-of-memory-skills-and-token-refresh-10349).
+Na systemd hostu, OmniRoute govori upravitelju usluge kada je spreman i nastavlja ga pingati, tako da poslužitelj čija je petlja događaja zapela biva ubijen i ponovno pokrenut umjesto da ostane budan i tih. Pingovi dolaze iz vlastite petlje događaja poslužitelja: kada blokira, zaustavljaju se, a systemd ponovno pokreće uslugu nakon što `WatchdogSec` prođe bez jednog.
 
-### Stanje pružatelja usluga
+[`omniroute autostart enable`](../../bin/cli/tray/autostart.mjs) već piše korisničku jedinicu s ovim. Jedinica koju sami napišete (zadani `Type=simple`) nema čuvara, pa dodajte ove retke njenom `[Service]` odjeljku:
 
-> **Nema REST krajnje točke.** Podaci o stanju pružatelja usluga dostupni su putem MCP alata `observability_snapshot` ili stranice `/dashboard/providers` na nadzornoj ploči.
+```ini
+[Service]
+Type=notify
+NotifyAccess=all
+WatchdogSec=180
+TimeoutStartSec=300
+```
 
-### Pojedinosti o pružatelju usluga
+Generirana jedinica postavlja `Restart=on-failure`, pa dodajte i taj redak — bez njega pas čuvar samo ubija zaglavljenu uslugu umjesto da je ponovno pokrene.
 
-> **Nema REST krajnje točke.** Pojedinosti za svakog pružatelja usluga dostupne su putem stranice `/dashboard/providers` na nadzornoj ploči.
+- `Type=notify`: usluga se "pokreće" kada poslužitelj pošalje `READY=1`, a ne kada se proces račva. `TimeoutStartSec` ograničava spor početak.
+- `NotifyAccess=all`: pingove šalje poslužiteljski proces, koji je dijete `omniroute serve` nadzornika.
+- `WatchdogSec`: pingovi izlaze svakih 60 sekundi, pa koristite** 120 ili više** . Manje vrijednosti ponovno bi pokrenule ispravan poslužitelj.
+- Pokrenite `omniroute serve` u prvom planu. `--daemon` odvaja poslužitelj od cgrupe jedinice i rukovanje obavijesti nikad se ne dovršava.
+
+Provjerite je li aktivan nakon ponovnog pokretanja:
+
+```bash
+systemctl --user show omniroute -p WatchdogUSec -p WatchdogTimestamp
+```
+
+`WatchdogUSec` prikazuje konfigurirano kašnjenje i `WatchdogTimestamp` se pomiče naprijed svake minute. Ponovno pokretanje uzrokovano pasom čuvarom bilježi se kao `Result=watchdog`. Za isključivanje pingova, a da jedinica ostane kakva jest, postavite `OMNIROUTE_DISABLE_SD_NOTIFY=1`; bez `NOTIFY_SOCKET` (terminal, Docker, Electron, Windows) ništa se ne šalje.
+
+Pas čuvar samo provjerava radi li petlja događaja. Poslužitelj koji je spor, ali još uvijek radi, ne pokreće se ponovno.
+
+### Izborni rad na putu zahtjeva (pamćenje, vještine, osvježavanje tokena)
+
+Ekstrakcija memorije, ubacivanje vještina i osvježavanje OAuth tokena dijele** petlja događaja glavnog čvora** sa `/healthz`. To su značajke za prebacivanje nadzorne ploče (`memoryEnabled`, `skillsEnabled`), a ne skup radnika. Pogledajte [Okruženje — trošak petlje događaja](../reference/ENVIRONMENT.md#event-loop-cost-of-memory-skills-and-token-refresh-10349).
+
+### Zdravlje pružatelja usluga
+
+> **Nema REST krajnje točke.** Podaci o zdravstvenom stanju pružatelja usluga dostupni su putem MCP alata `observability_snapshot` ili `/dashboard/providers` stranice nadzorne ploče.
+
+### Podaci o pružatelju usluga
+
+> **Nema REST krajnje točke.** Pojedinosti po pružatelju dostupne su putem `/dashboard/providers` stranice nadzorne ploče.
 
 ---
 

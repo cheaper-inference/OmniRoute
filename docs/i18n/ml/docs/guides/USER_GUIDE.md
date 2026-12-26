@@ -118,42 +118,42 @@ $20 നൽകുകയും പരിധികളിൽ എത്തുകയ�
 
 ---
 
-## 📖 പ്രൊവൈഡർ സജ്ജീകരണം
+## 📖 ദാതാവ് സജ്ജീകരിക്കൽ
 
-ഒരു CSV അല്ലെങ്കിൽ JSON ഫയലിൽനിന്ന് API-key കണക്ഷനുകൾ കൂട്ടമായി ചേർക്കാൻ, **ഡാഷ്ബോർഡ് → പ്രൊവൈഡറുകൾ → ഫയലിൽനിന്ന് ഇമ്പോർട്ട് ചെയ്യുക** ഉപയോഗിക്കുക. കോളങ്ങൾ സ്ഥാനക്രമത്തിലുള്ളവയാണ് (`provider,name,apiKey,baseUrl,priority`); `provider` ഇതിനകം ഒരു മാനേജ്ഡ് പ്രൊവൈഡറായോ അനുയോജ്യമായ നോഡായോ നിലവിലുണ്ടായിരിക്കണം. [ഒരു CSV അല്ലെങ്കിൽ JSON ഫയലിൽനിന്ന് പ്രൊവൈഡറുകൾ ഇമ്പോർട്ട് ചെയ്യുക](../providers/CSV-IMPORT.md) കാണുക.
+ഒരു CSV അല്ലെങ്കിൽ JSON ഫയലിൽ നിന്ന് API കീ കണക്ഷനുകൾ ഒരുമിച്ച് ചേർക്കാൻ **Dashboard → Providers → Import from file** ഉപയോഗിക്കുക. കോളങ്ങൾ സ്ഥാനാനുസൃതമാണ് (`provider,name,apiKey,baseUrl,priority`); `provider` ഇതിനകം മാനേജുചെയ്യുന്ന ദാതാവായോ അനുയോജ്യമായ നോഡായോ നിലവിലുണ്ടായിരിക്കണം. [ഒരു CSV അല്ലെങ്കിൽ JSON ഫയലിൽ നിന്ന് ദാതാക്കളെ ഇംപോർട്ട് ചെയ്യുക](../providers/CSV-IMPORT.md) കാണുക.
 
-### 🔐 സബ്സ്ക്രിപ്ഷൻ പ്രൊവൈഡറുകൾ
+### 🔐 സബ്സ്ക്രിപ്ഷൻ ദാതാക്കൾ
 
 #### Claude Code (Pro/Max)
 
 ```bash
-ഡാഷ്ബോർഡ് → പ്രൊവൈഡറുകൾ → Claude Code കണക്റ്റ് ചെയ്യുക
-→ OAuth ലോഗിൻ → സ്വയമേവയുള്ള ടോക്കൺ പുതുക്കൽ
-→ 5 മണിക്കൂർ + പ്രതിവാര ക്വോട്ട ട്രാക്കിംഗ്
+Dashboard → Providers → Connect Claude Code
+→ OAuth login → Auto token refresh
+→ 5-hour + weekly quota tracking
 
-മോഡലുകൾ:
+Models:
   cc/claude-opus-4-7
   cc/claude-sonnet-4-6
   cc/claude-haiku-4-5-20251001
 ```
 
-**പ്രോ ടിപ്പ്:** സങ്കീർണ്ണമായ ടാസ്കുകൾക്ക് Opus-ഉം വേഗതയ്ക്കായി Sonnet-ഉം ഉപയോഗിക്കുക. OmniRoute ഓരോ മോഡലിന്റെയും ക്വോട്ട പ്രത്യേകം ട്രാക്ക് ചെയ്യുന്നു!
+**പ്രോ ടിപ്പ്:** സങ്കീർണ്ണമായ ജോലികൾക്ക് Opus, വേഗതയ്ക്ക് Sonnet ഉപയോഗിക്കുക. OmniRoute ഓരോ മോഡലിനും ക്വോട്ട ട്രാക്ക് ചെയ്യുന്നു!
 
-OmniRoute ഹോസ്റ്റിൽ ബ്രൗസർ ഇല്ലേ? Claude Code ലോഗിൻ ചെയ്തിട്ടുള്ള ഏത് സ്ഥലത്തും `claude setup-token` പ്രവർത്തിപ്പിച്ച്, ഒരു വർഷത്തെ ടോക്കൺ **Setup Token** ടാബിൽ പേസ്റ്റ് ചെയ്യുക. [ഒരു setup token ഉപയോഗിച്ചുള്ള Claude Code](../providers/CLAUDE_CODE_SETUP_TOKEN.md) കാണുക.
+OmniRoute ഹോസ്റ്റിൽ ബ്രൗസർ ഇല്ലേ? Claude Code-ൽ ലോഗിൻ ചെയ്തിരിക്കുന്ന ഏതെങ്കിലും ഇടത്ത് `claude setup-token` പ്രവർത്തിപ്പിച്ച്, ഒരു വർഷത്തേക്കുള്ള ടോക്കൺ **Setup Token** ടാബിൽ പേസ്റ്റ് ചെയ്യുക. [Setup token ഉപയോഗിച്ചുള്ള Claude Code](../providers/CLAUDE_CODE_SETUP_TOKEN.md) കാണുക.
 
 Claude, Claude Code-ന് അനുയോജ്യമായ റൂട്ടുകൾ എന്നിവ Opus, Sonnet
-മോഡലുകൾക്കുള്ള `max` thinking effort നിലനിർത്തുന്നു. Haiku മോഡലുകൾ `max` effort tier സ്വീകരിക്കാത്തതിനാൽ,
-അപ്സ്ട്രീമിലേക്ക് അയയ്ക്കുന്നതിന് മുമ്പ് OmniRoute ആ അഭ്യർത്ഥനയെ ഉയർന്ന thinking budget-ലേക്ക്
-ഡൗൺഗ്രേഡ് ചെയ്യുന്നു.
+മോഡലുകൾക്കായി `max` ചിന്താ ശ്രമം നിലനിർത്തുന്നു. Haiku മോഡലുകൾ `max` ശ്രമനില
+സ്വീകരിക്കുന്നില്ല; അതിനാൽ OmniRoute ആ അഭ്യർത്ഥന അപ്സ്ട്രീമിലേക്ക് അയയ്ക്കുന്നതിന് മുമ്പ്
+ഉയർന്ന ചിന്താ ബജറ്റിലേക്ക് താഴ്ത്തുന്നു.
 
 #### OpenAI Codex (Plus/Pro)
 
 ```bash
-ഡാഷ്ബോർഡ് → പ്രൊവൈഡറുകൾ → Codex കണക്റ്റ് ചെയ്യുക
-→ OAuth ലോഗിൻ (പോർട്ട് 1455)
-→ 5 മണിക്കൂർ + പ്രതിവാര റീസെറ്റ്
+Dashboard → Providers → Connect Codex
+→ OAuth login (port 1455)
+→ 5-hour + weekly reset
 
-മോഡലുകൾ:
+Models:
   cx/gpt-5.5
   cx/gpt-5.4
   cx/gpt-5.3-codex
@@ -163,11 +163,11 @@ Claude, Claude Code-ന് അനുയോജ്യമായ റൂട്ടു�
 #### GitHub Copilot
 
 ```bash
-ഡാഷ്ബോർഡ് → പ്രൊവൈഡറുകൾ → GitHub കണക്റ്റ് ചെയ്യുക
-→ GitHub വഴിയുള്ള OAuth
-→ പ്രതിമാസ റീസെറ്റ് (മാസത്തിലെ 1-ാം തീയതി)
+Dashboard → Providers → Connect GitHub
+→ OAuth via GitHub
+→ Monthly reset (1st of month)
 
-മോഡലുകൾ:
+Models:
   gh/gpt-5.5
   gh/gpt-5.4
   gh/claude-sonnet-4.6
@@ -175,88 +175,111 @@ Claude, Claude Code-ന് അനുയോജ്യമായ റൂട്ടു�
   gh/gemini-3.1-pro-preview
 ```
 
-### 💰 കുറഞ്ഞ നിരക്കിലുള്ള പ്രൊവൈഡറുകൾ
+**AI Credits (ടോക്കൺ അടിസ്ഥാനത്തിലുള്ള ബില്ലിംഗ്).** GitHub അക്കൗണ്ടിനായി `credits_used` റിപ്പോർട്ട് ചെയ്യുമ്പോൾ,
+നിലവിലെ ബില്ലിംഗ് കാലയളവിൽ ഉപയോഗിച്ച ക്രെഡിറ്റുകൾ കാണിക്കുന്ന **AI Credits** വരി Provider Limits കാർഡിൽ
+പ്രദർശിപ്പിക്കും; പരിധിയില്ലാത്ത ഓർഗനൈസേഷൻ പ്ലാനുകളിലും ഇത് ലഭ്യമാണ്.
 
-#### GLM-4.7 (ദിവസേന റീസെറ്റ്, $0.6/1M)
+**പ്രാദേശിക AI Credits പരിധി.** ഒരു GitHub കണക്ഷൻ എഡിറ്റ് ചെയ്ത് ഓരോ ബില്ലിംഗ് കാലയളവിലുമുള്ള **AI Credits limit per
+billing period** (`providerSpecificData.githubCreditLimit`) സജ്ജമാക്കുക. ശൂന്യമായി വിട്ടാൽ ഇത് പ്രവർത്തനരഹിതമാകും; `0`
+ആണെങ്കിൽ ആ കണക്ഷൻ എല്ലായ്പ്പോഴും ഒഴിവാക്കും. ഏറ്റവും പുതിയ ഉപയോഗ വായന പരിധിക്ക് തുല്യമോ അതിലധികമോ ആയിരിക്കുമ്പോൾ,
+അക്കൗണ്ട് തിരഞ്ഞെടുക്കൽ ആ കണക്ഷൻ ഒഴിവാക്കുകയും ക്വോട്ടാ-നയ കട്ടോഫ് സംഭവിക്കുന്നതുപോലെ റൂട്ടിംഗ് നിങ്ങളുടെ മറ്റ്
+കണക്ഷനുകളിലേക്ക് പുനഃസ്ഥാപിക്കുകയും ചെയ്യും. കാലാനുസൃതമായ ക്വോട്ടാ പുതുക്കൽ ഇതിനകം ശേഖരിക്കുന്ന ഉപയോഗ ഡാറ്റയാണ് ഈ
+പരിശോധന വായിക്കുന്നത് — അഭ്യർത്ഥനാ പാതയിൽ ഇത് ഒരിക്കലും GitHub-നെ വിളിക്കില്ല — കൂടാതെ ഇത് fail open രീതിയിലാണ്:
+നഷ്ടപ്പെട്ടതോ കാലഹരണപ്പെട്ടതോ ആയ വായന (15 മിനിറ്റിൽ കൂടുതൽ പഴക്കമുള്ളത്, അല്ലെങ്കിൽ ഇതിനകം റീസെറ്റ് ചെയ്ത ബില്ലിംഗ് കാലയളവിൽ നിന്നുള്ളത്)
+കണക്ഷനെ തടയില്ല. ഇത് ഒരു പ്രാദേശിക സുരക്ഷാ സംവിധാനമാണ്, **ഉറപ്പുള്ള ചെലവ് പരിധിയല്ല**: GitHub റിപ്പോർട്ടിംഗ് വൈകലുകൾ,
+പുതുക്കൽ ഇടവേള, പുരോഗമിക്കുന്ന അഭ്യർത്ഥനകൾ, OmniRoute-ന് പുറത്തുള്ള ഉപയോഗം എന്നിവ ഇതിനെ കവിയാം. കർശനമായ പരിധിക്കായി
+GitHub-ന്റെ സ്വന്തം ചെലവ് നിയന്ത്രണങ്ങൾ ഉപയോഗിക്കുക.
+
+### 💰 കുറഞ്ഞ ചെലവിലുള്ള ദാതാക്കൾ
+
+#### GLM-4.7 (ദൈനംദിന റീസെറ്റ്, $0.6/1M)
 
 1. സൈൻ അപ്പ് ചെയ്യുക: [Zhipu AI](https://open.bigmodel.cn)
-2. Coding Plan-ൽനിന്ന് API key നേടുക
-3. ഡാഷ്ബോർഡ് → API Key ചേർക്കുക: പ്രൊവൈഡർ: `glm`, API Key: `your-key`
+2. Coding Plan-ൽ നിന്ന് API കീ നേടുക
+3. Dashboard → Add API Key: Provider: `glm`, API Key: `your-key`
 
-**ഉപയോഗിക്കുക:** `glm/glm-4.7` — **പ്രോ ടിപ്പ്:** Coding Plan, 1/7 ചെലവിൽ 3× ക്വോട്ട നൽകുന്നു! ദിവസേന രാവിലെ 10:00-ന് റീസെറ്റ് ചെയ്യും.
+**ഉപയോഗം:** `glm/glm-4.7` — **പ്രോ ടിപ്പ്:** Coding Plan 1/7 ചെലവിൽ 3× ക്വോട്ട നൽകുന്നു! ദിവസവും രാവിലെ 10:00-ന് റീസെറ്റ് ചെയ്യും.
 
-#### MiniMax M2.1 (5 മണിക്കൂറിൽ റീസെറ്റ്, $0.20/1M)
+#### MiniMax M2.1 (5 മണിക്കൂർ റീസെറ്റ്, $0.20/1M)
 
 1. സൈൻ അപ്പ് ചെയ്യുക: [MiniMax](https://www.minimax.io)
-2. API key നേടുക → ഡാഷ്ബോർഡ് → API Key ചേർക്കുക
+2. API കീ നേടുക → Dashboard → Add API Key
 
-**ഉപയോഗിക്കുക:** `minimax/MiniMax-M2.1` — **പ്രോ ടിപ്പ്:** ദൈർഘ്യമേറിയ കോൺടെക്സ്റ്റിനുള്ള ഏറ്റവും ചെലവുകുറഞ്ഞ ഓപ്ഷൻ (1M ടോക്കണുകൾ)!
+**ഉപയോഗം:** `minimax/MiniMax-M2.1` — **പ്രോ ടിപ്പ്:** ദീർഘമായ കോൺടെക്സ്റ്റിന് ഏറ്റവും കുറഞ്ഞ ചെലവുള്ള ഓപ്ഷൻ (1M ടോക്കണുകൾ)!
 
-#### Kimi K2 (പ്രതിമാസം $9 എന്ന സ്ഥിരനിരക്ക്)
+#### Kimi K2 ($9/മാസം സ്ഥിരനിരക്ക്)
 
 1. സബ്സ്ക്രൈബ് ചെയ്യുക: [Moonshot AI](https://platform.kimi.ai?aff=omniroute)
-2. API key നേടുക → ഡാഷ്ബോർഡ് → API Key ചേർക്കുക
+2. API കീ നേടുക → Dashboard → Add API Key
 
-**ഉപയോഗിക്കുക:** `kimi/kimi-k2.5` — **പ്രോ ടിപ്പ്:** 10M ടോക്കണുകൾക്ക് പ്രതിമാസം സ്ഥിരമായി $9 = ഫലപ്രദമായ ചെലവ് $0.90/1M!
+**ഉപയോഗം:** `kimi/kimi-k2.5` — **പ്രോ ടിപ്പ്:** 10M ടോക്കണുകൾക്ക് സ്ഥിരമായ $9/മാസം = ഫലപ്രദമായ $0.90/1M ചെലവ്!
 
 #### Baidu Qianfan / ERNIE
 
 1. സൈൻ അപ്പ് ചെയ്യുക: [Baidu AI Cloud Qianfan](https://cloud.baidu.com/product/wenxinworkshop)
-2. ഒരു Qianfan API key സൃഷ്ടിക്കുക → ഡാഷ്ബോർഡ് → API Key ചേർക്കുക: പ്രൊവൈഡർ: `qianfan`
+2. ഒരു Qianfan API കീ സൃഷ്ടിക്കുക → Dashboard → Add API Key: Provider: `qianfan`
 
-**ഉപയോഗിക്കുക:** `qianfan/ernie-5.1`, `qianfan/ernie-x1.1`, അല്ലെങ്കിൽ മറ്റൊരു Qianfan OpenAI-അനുയോജ്യ മോഡൽ ID.
+**ഉപയോഗം:** `qianfan/ernie-5.1`, `qianfan/ernie-x1.1`, അല്ലെങ്കിൽ മറ്റൊരു Qianfan OpenAI-അനുയോജ്യമായ മോഡൽ ID.
 
-### 🆓 സൗജന്യ പ്രൊവൈഡറുകൾ
+### 🆓 സൗജന്യ ദാതാക്കൾ
 
-ഓതന്റിക്കേഷൻ ആവശ്യമില്ലാത്ത സൗജന്യ പ്രൊവൈഡറുകളുടെ പേജിൽ **ഓതന്റിക്കേഷൻ ആവശ്യമില്ല** എന്നതിന് സമീപം ഒരു സ്വിച്ച് ഉണ്ടായിരിക്കും.
-അത് ഓഫ് ചെയ്യുന്നത് ആ പ്രൊവൈഡറെ പ്രവർത്തനരഹിതമാക്കുകയും, പ്രൊവൈഡറുകളുടെ configured/compact കാഴ്ചകളിൽനിന്ന് നീക്കം ചെയ്യുകയും,
-അതിന്റെ മോഡലുകളെ `/v1/models`-ൽനിന്ന് നീക്കം ചെയ്യുകയും ചെയ്യും.
+ഓതന്റിക്കേഷൻ ആവശ്യമില്ലാത്ത സൗജന്യ ദാതാക്കളുടെ ദാതാവ് പേജിൽ **No authentication required** എന്നതിന് സമീപം ഒരു സ്വിച്ച് ഉണ്ട്.
+ഇത് ഓഫ് ചെയ്യുന്നത് ആ ദാതാവിനെ പ്രവർത്തനരഹിതമാക്കുകയും Providers configured/compact കാഴ്ചകളിൽ നിന്ന് നീക്കം ചെയ്യുകയും
+`/v1/models`-ൽ നിന്ന് അതിന്റെ മോഡലുകൾ നീക്കം ചെയ്യുകയും ചെയ്യും.
 
 #### Qoder (9 സൗജന്യ മോഡലുകൾ)
 
 ```bash
-ഡാഷ്ബോർഡ് → Qoder കണക്റ്റ് ചെയ്യുക → OAuth ലോഗിൻ → ആക്സസ് നിലവിലെ പ്രൊവൈഡർ പരിധികൾക്ക് വിധേയമാണ്
+Dashboard → Connect Qoder → OAuth login → Access is subject to current provider limits
 
-മോഡലുകൾ: if/qwen3.8-max-preview, if/qwen3.7-max, if/qwen3.7-plus, if/kimi-k3, if/kimi-k2.7-code, if/glm-5.2, if/deepseek-v4-pro, if/deepseek-v4-flash, if/minimax-m3
+Models: if/qwen3.8-max-preview, if/qwen3.7-max, if/qwen3.7-plus, if/kimi-k3, if/kimi-k2.7-code, if/glm-5.2, if/deepseek-v4-pro, if/deepseek-v4-flash, if/minimax-m3
 ```
 
 #### Kiro (Claude സൗജന്യം)
 
 ```bash
-ഡാഷ്ബോർഡ് → Kiro കണക്റ്റ് ചെയ്യുക → AWS Builder ID അല്ലെങ്കിൽ Google/GitHub → പ്രതിമാസം ~50 ക്രെഡിറ്റുകൾ
+Dashboard → Connect Kiro → AWS Builder ID or Google/GitHub → ~50 credits/month
 
-മോഡലുകൾ: kr/claude-sonnet-4.5, kr/claude-haiku-4.5
+Models: kr/claude-sonnet-4.5, kr/claude-haiku-4.5
 ```
 
 ---
 
-## 🎨 കോംബോകൾ
+## 🎨 കോമ്പോസ്
 
-ഓരോ കാർഡിലെയും ഹാൻഡിൽ ഡ്രാഗ് ചെയ്ത് **Dashboard → Combos** എന്നതിൽ നേരിട്ട് കോംബോ കാർഡുകളുടെ ക്രമം മാറ്റാനാകും. ക്രമം SQLite-ൽ സംഭരിക്കുകയും റീലോഡ് ചെയ്യുമ്പോൾ പുനഃസ്ഥാപിക്കുകയും ചെയ്യും.
+നിങ്ങൾക്ക് നേരിട്ട് കോംബോ കാർഡുകൾ പുനഃക്രമീകരിക്കാം** ഡാഷ്ബോർഡ് → കോമ്പോസ്** ഓരോ കാർഡിലെയും ഹാൻഡിൽ വലിച്ചുകൊണ്ട്. ഓർഡർ SQLite ൽ സംഭരിക്കുകയും വീണ്ടും ലോഡുചെയ്യുമ്പോൾ പുനഃസ്ഥാപിക്കുകയും ചെയ്യുന്നു.
 
-### ഉദാഹരണം 1: സബ്സ്ക്രിപ്ഷൻ പരമാവധി പ്രയോജനപ്പെടുത്തുക → ചെലവുകുറഞ്ഞ ബാക്കപ്പ്
+### ഒരു ദാതാവിനെയോ മോഡലിനെയോ അക്കൗണ്ടിനെയോ കണ്ടെത്തുക
 
-```
-Dashboard → Combos → പുതിയത് സൃഷ്ടിക്കുക
+കോംബോ സൃഷ്ടിക്കുക അല്ലെങ്കിൽ എഡിറ്റുചെയ്യുക എന്നതിൽ, ഘട്ടം ഘട്ടമായുള്ള ദാതാവ്, മോഡൽ, അക്കൗണ്ട്, കോംബോ-റഫറൻസ് പിക്കറുകൾ എന്നിവയിൽ ഒരു പ്രാദേശിക തിരയൽ ഫീൽഡ് ഉൾപ്പെടുന്നു. പ്രദർശിപ്പിച്ചിരിക്കുന്ന പേര്, ഐഡൻ്റിഫയർ, ദാതാവിൻ്റെ അപരനാമം അല്ലെങ്കിൽ മോഡൽ ഉറവിടം എന്നിവ ഉപയോഗിച്ച് തിരയുക, തുടർന്ന് ഒരു ഫലത്തിൽ ക്ലിക്ക് ചെയ്യുക അല്ലെങ്കിൽ അമ്പടയാള കീകൾ ഉപയോഗിച്ച് എൻ്റർ ചെയ്യുക. ഒന്നിലധികം തിരയൽ പദങ്ങൾ എല്ലാം പൊരുത്തപ്പെടണം. തിരയൽ മായ്ക്കുകയോ Escape അമർത്തുകയോ ചെയ്താൽ തിരഞ്ഞെടുത്ത മൂല്യം മാറ്റമില്ലാതെ തുടരുന്നു.
 
-പേര്: premium-coding
-മോഡലുകൾ:
-  1. cc/claude-opus-4-7 (പ്രധാന സബ്സ്ക്രിപ്ഷൻ)
-  2. glm/glm-4.7 (ചെലവുകുറഞ്ഞ ബാക്കപ്പ്, $0.6/1M)
-  3. minimax/MiniMax-M2.7 (ഏറ്റവും ചെലവുകുറഞ്ഞ ഫാൾബാക്ക്, $0.3/1M)
+തിരയുമ്പോൾ സ്വയമേവയുള്ള അക്കൗണ്ട് ചോയ്സ് ദൃശ്യമാകും. ഇതിൻ്റെ ഓപ്ഷണൽ അക്കൗണ്ട് നിയന്ത്രണ ലിസ്റ്റിന് ഒരു പ്രത്യേക ഫിൽട്ടർ ഉണ്ട്: ദൃശ്യമായ ഫലങ്ങൾക്ക് പുറത്തുള്ള തിരഞ്ഞെടുത്ത അക്കൗണ്ടുകൾ തിരഞ്ഞെടുത്ത് തുടരും, എണ്ണത്തിൽ അവയും ഉൾപ്പെടുന്നു. ഇമെയിൽ സ്വകാര്യത ഓണായിരിക്കുമ്പോൾ മറഞ്ഞിരിക്കുന്ന ഇമെയിൽ ശകലങ്ങൾ തിരയാനാകില്ല. സ്റ്റെപ്പ് ചേർത്ത് കോമ്പോ സാധാരണ പോലെ സംരക്ഷിക്കുക; ഒരു ചോദ്യം ടൈപ്പുചെയ്യുന്നത് ഒന്നും സംരക്ഷിക്കുകയോ പരിശോധിക്കുകയോ ചെയ്യുന്നില്ല.
 
-CLI-യിൽ ഉപയോഗിക്കുക: premium-coding
-```
+കണക്ഷൻ-ടെസ്റ്റ് മോഡലുകൾ, ഇഷ്ടാനുസൃത CLI ഡിഫോൾട്ട്, അപരനാമ മോഡലുകൾ, സംരക്ഷിച്ച പ്രോക്സി ചോയ്സുകൾ എന്നിവയ്ക്കും ഇതേ പ്രാദേശിക തിരയൽ ലഭ്യമാണ്. നിലവിലുള്ള സേവ്, പ്രയോഗിക്കൽ, ടെസ്റ്റ് പ്രവർത്തനങ്ങൾ എന്നിവ പ്രത്യേകമായി തുടരും.
 
-### ഉദാഹരണം 2: സൗജന്യം മാത്രം (ചെലവില്ല)
+### ഉദാഹരണം 1: സബ്സ്ക്രിപ്ഷൻ → വിലകുറഞ്ഞ ബാക്കപ്പ് പരമാവധിയാക്കുക
 
 ```
-പേര്: free-combo
-മോഡലുകൾ:
-  1. if/kimi-k2.7-code (സൗജന്യ ആക്സസ് ലഭ്യമെന്ന് പട്ടികപ്പെടുത്തിയിരിക്കുന്നു; പ്രൊവൈഡർ പരിധികൾ ബാധകമായേക്കാം)
-  2. kr/qwen3-coder-next (Kiro സൗജന്യ ഫാൾബാക്ക്)
+Dashboard → Combos → Create New
 
-ചെലവ്: നിലവിൽ $0 ആയി പട്ടികപ്പെടുത്തിയിരിക്കുന്നു; നിബന്ധനകളും ലഭ്യതയും മാറിയേക്കാം
+Name: premium-coding
+Models:
+  1. cc/claude-opus-4-7 (Subscription primary)
+  2. glm/glm-4.7 (Cheap backup, $0.6/1M)
+  3. minimax/MiniMax-M2.7 (Cheapest fallback, $0.3/1M)
+
+Use in CLI: premium-coding
+```
+
+### ഉദാഹരണം 2: സൗജന്യം-മാത്രം (പൂജ്യം ചെലവ്)
+
+```
+Name: free-combo
+Models:
+  1. if/kimi-k2.7-code (listed free access; provider limits may apply)
+  2. kr/qwen3-coder-next (Kiro free fallback)
+
+Cost: currently listed as $0; terms and availability may change
 ```
 
 ---
@@ -340,24 +363,24 @@ API കീ: [ഡാഷ്ബോർഡിൽ നിന്ന്]
 
 ## 🚀 വിന്യാസം
 
-### ആഗോള npm ഇൻസ്റ്റാളേഷൻ (ശുപാർശ ചെയ്യുന്നത്)
+### ഗ്ലോബൽ npm ഇൻസ്റ്റാൾ ചെയ്യുക (ശുപാർശ ചെയ്യുന്നത്)
 
 ```bash
 npm install -g omniroute
 
-# കോൺഫിഗറേഷൻ ഡയറക്ടറി സൃഷ്ടിക്കുക
+# Create config directory
 mkdir -p ~/.omniroute
 
-# .env ഫയൽ സൃഷ്ടിക്കുക (.env.example കാണുക)
+# Create .env file (see .env.example)
 cp .env.example ~/.omniroute/.env
 
-# സെർവർ ആരംഭിക്കുക
+# Start server
 omniroute
-# അല്ലെങ്കിൽ ഇഷ്ടാനുസൃത പോർട്ടോടെ:
+# Or with custom port:
 omniroute --port 3000
 ```
 
-CLI സ്വയമേവ `~/.omniroute/.env` അല്ലെങ്കിൽ `./.env` എന്നതിൽ നിന്ന് `.env` ലോഡ് ചെയ്യുന്നു.
+`~/.omniroute/.env` അല്ലെങ്കിൽ `./.env` ൽ നിന്ന് CLI യാന്ത്രികമായി `.env` ലോഡ് ചെയ്യുന്നു. വർക്കിംഗ് ഡയറക്ടറിയിലെ ഒരു `./.env` കീകളുടെ ഒരു ചെറിയ അനുവദനീയ പട്ടിക മാത്രമേ സജ്ജീകരിക്കൂ (`REQUIRE_API_KEY`, ലൊക്കേൽ, സമയ മേഖല, വർണ്ണ ക്രമീകരണങ്ങൾ, പോർട്ടുകൾ അല്ല); ബാക്കി എല്ലാം `~/.omniroute/.env` ൽ ഇടുക. [CLI ലോഞ്ച് കരാറുകൾ](CLI-LAUNCH-CONTRACTS.md#working-directory-env) കാണുക.
 
 ### ട്രേ മോഡ്
 
@@ -367,56 +390,56 @@ CLI സ്വയമേവ `~/.omniroute/.env` അല്ലെങ്കിൽ `./
 omniroute serve --tray
 ```
 
-സെർവറും ട്രേയും തയ്യാറായ ശേഷം കമാൻഡ് അവസാനിക്കുന്നു.
+സെർവറും ട്രേയും തയ്യാറായതിന് ശേഷം കമാൻഡ് മടങ്ങുന്നു.
 
-ടെർമിനൽ ഇല്ലാതെയും സെർവർ പ്രവർത്തനം തുടരുന്നു.
+ടെർമിനൽ ഇല്ലാതെ സെർവർ തുടരുന്നു.
 
-ട്രേ മോഡ് macOS, Windows, ഗ്രാഫിക്കൽ Linux സെഷനുകൾ എന്നിവ പിന്തുണയ്ക്കുന്നു. ട്രേ മോഡ് ഡാഷ്ബോർഡ് സ്വയമേവ തുറക്കില്ല.
+ട്രേ മോഡ് macOS, Windows, ഗ്രാഫിക്കൽ Linux സെഷനുകൾ പിന്തുണയ്ക്കുന്നു. ട്രേ മോഡ് ഡാഷ്ബോർഡ് സ്വയമേവ തുറക്കില്ല.
 
 ഈ പ്രവർത്തനങ്ങൾക്കായി ട്രേ മെനു ഉപയോഗിക്കുക:
 
 - ഡാഷ്ബോർഡ് തുറക്കുക.
 - `/dashboard/logs` തുറക്കുക.
-- സ്വയമേവ ആരംഭിക്കൽ മാറ്റുക.
+- യാന്ത്രിക-ആരംഭം മാറ്റുക.
 - OmniRoute നിർത്തുക.
 
-ഈ ഓപ്ഷനുകൾക്കൊപ്പം `--tray` ഉപയോഗിക്കരുത്:
+ഈ ഓപ്ഷനുകളുമായി `--tray` സംയോജിപ്പിക്കരുത്:
 
 - `--daemon`
 - `--log`
 - `--no-recovery`
 
-ഈ മോഡുകൾക്ക് വ്യത്യസ്ത പ്രോസസ് ഉടമസ്ഥത ആവശ്യമാണ്.
+ഈ മോഡുകൾക്ക് വ്യത്യസ്ത പ്രോസസ്സ് ഉടമസ്ഥത ആവശ്യമാണ്.
 
-അടുത്ത മെഷീൻ ലോഗിനിൽ സ്റ്റാർട്ടപ്പ് പ്രവർത്തനക്ഷമമാക്കുക:
+അടുത്ത മെഷീൻ ലോഗിൻ ചെയ്യുമ്പോൾ സ്റ്റാർട്ടപ്പ് പ്രവർത്തനക്ഷമമാക്കുക:
 
 ```bash
 omniroute autostart enable
 ```
 
-macOS, Windows, ഗ്രാഫിക്കൽ Linux സെഷനുകൾ എന്നിവയിൽ സ്വയമേവ ആരംഭിക്കൽ ട്രേ മോഡ് ഉപയോഗിക്കുന്നു. ഹെഡ്ലെസ് Linux നിലവിലുള്ള systemd യൂസർ സർവീസ് ഉപയോഗിക്കുന്നു.
+ഓട്ടോ-സ്റ്റാർട്ട് macOS, Windows, ഗ്രാഫിക്കൽ Linux സെഷനുകളിൽ ട്രേ മോഡ് ഉപയോഗിക്കുന്നു. Headless Linux നിലവിലുള്ള systemd ഉപയോക്തൃ സേവനം ഉപയോഗിക്കുന്നു.
 
-ലോഗിൻ സമയത്തെ സ്റ്റാർട്ടപ്പ് പ്രവർത്തനരഹിതമാക്കുക:
+ലോഗിൻ ചെയ്യുമ്പോൾ സ്റ്റാർട്ടപ്പ് പ്രവർത്തനരഹിതമാക്കുക:
 
 ```bash
 omniroute autostart disable
 ```
 
-### അൺഇൻസ്റ്റാൾ ചെയ്യൽ
+### അൺഇൻസ്റ്റാൾ ചെയ്യുന്നു
 
-OmniRoute ഇനി ആവശ്യമില്ലാത്തപ്പോൾ, പൂർണ്ണമായി നീക്കം ചെയ്യുന്നതിനായി ഞങ്ങൾ രണ്ട് ദ്രുത സ്ക്രിപ്റ്റുകൾ നൽകുന്നു:
+നിങ്ങൾക്ക് ഇനി OmniRoute ആവശ്യമില്ലെങ്കിൽ, ഒരു വൃത്തിയുള്ള നീക്കം ചെയ്യുന്നതിനായി ഞങ്ങൾ രണ്ട് ദ്രുത സ്ക്രിപ്റ്റുകൾ നൽകുന്നു:
 
-| കമാൻഡ്                   | പ്രവർത്തനം                                                                                                     |
-| ------------------------ | -------------------------------------------------------------------------------------------------------------- |
-| `npm run uninstall`      | സിസ്റ്റം ആപ്പ് നീക്കംചെയ്യുന്നു, എന്നാൽ `~/.omniroute`-ലെ **നിങ്ങളുടെ DB-യും കോൺഫിഗറേഷനുകളും നിലനിർത്തുന്നു**. |
-| `npm run uninstall:full` | ആപ്പ് നീക്കംചെയ്യുന്നതിനൊപ്പം **എല്ലാ കോൺഫിഗറേഷനുകളും കീകളും ഡാറ്റാബേസുകളും ശാശ്വതമായി മായ്ക്കുന്നു**.         |
+| കമാൻഡ്                   | ആക്ഷൻ                                                                                                      |
+| ------------------------ | ---------------------------------------------------------------------------------------------------------- |
+| `npm run uninstall`      | സിസ്റ്റം ആപ്പ് നീക്കം ചെയ്യുന്നു പക്ഷേ** നിങ്ങളുടെ DB യും കോൺഫിഗറേഷനുകളും സൂക്ഷിക്കുന്നു** `~/.omniroute`. |
+| `npm run uninstall:full` | ആപ്പ് AND ശാശ്വതമായി നീക്കംചെയ്യുന്നു** എല്ലാ കോൺഫിഗറേഷനുകളും കീകളും ഡാറ്റാബേസുകളും മായ്ക്കുന്നു** .       |
 
-> കുറിപ്പ്: ഈ കമാൻഡുകൾ പ്രവർത്തിപ്പിക്കാൻ, OmniRoute പ്രോജക്റ്റ് ഫോൾഡറിലേക്ക് പോകുക (നിങ്ങൾ അത് ക്ലോൺ ചെയ്തിട്ടുണ്ടെങ്കിൽ) തുടർന്ന് അവ പ്രവർത്തിപ്പിക്കുക. പകരമായി, ആഗോളമായി ഇൻസ്റ്റാൾ ചെയ്തിട്ടുണ്ടെങ്കിൽ, `npm uninstall -g omniroute` പ്രവർത്തിപ്പിച്ചാൽ മതി.
+> ശ്രദ്ധിക്കുക: ഈ കമാൻഡുകൾ പ്രവർത്തിപ്പിക്കുന്നതിന്, OmniRoute പ്രോജക്റ്റ് ഫോൾഡറിലേക്ക് നാവിഗേറ്റ് ചെയ്യുക (നിങ്ങൾ ഇത് ക്ലോൺ ചെയ്തിട്ടുണ്ടെങ്കിൽ) അവ പ്രവർത്തിപ്പിക്കുക. പകരമായി, ആഗോളതലത്തിൽ ഇൻസ്റ്റാൾ ചെയ്തിട്ടുണ്ടെങ്കിൽ, നിങ്ങൾക്ക് `npm uninstall -g omniroute` പ്രവർത്തിപ്പിക്കാം.
 
 ### VPS വിന്യാസം
 
 ```bash
-git clone https://github.com/diegosouzapw/OmniRoute.git
+git clone https://github.com/cheaper-inference/OmniRoute.git
 cd OmniRoute && npm install && npm run build
 
 export JWT_SECRET="your-secure-secret-change-this"
@@ -429,21 +452,21 @@ export NEXT_PUBLIC_BASE_URL="http://localhost:20128"
 export API_KEY_SECRET="endpoint-proxy-api-key-secret"
 
 npm run start
-# അല്ലെങ്കിൽ: pm2 start npm --name omniroute -- start
+# Or: pm2 start npm --name omniroute -- start
 ```
 
 ### PM2 വിന്യാസം (കുറഞ്ഞ മെമ്മറി)
 
-പരിമിതമായ RAM ഉള്ള സെർവറുകൾക്ക്, മെമ്മറി പരിധി ഓപ്ഷൻ ഉപയോഗിക്കുക:
+പരിമിതമായ RAM ഉള്ള സെർവറുകൾക്കായി, മെമ്മറി പരിധി ഓപ്ഷൻ ഉപയോഗിക്കുക:
 
 ```bash
-# 512MB പരിധിയോടെ (ഡിഫോൾട്ട്)
+# With 512MB limit (default)
 pm2 start npm --name omniroute -- start
 
-# അല്ലെങ്കിൽ ഇഷ്ടാനുസൃത മെമ്മറി പരിധിയോടെ
+# Or with custom memory limit
 OMNIROUTE_MEMORY_MB=512 pm2 start npm --name omniroute -- start
 
-# അല്ലെങ്കിൽ ecosystem.config.js ഉപയോഗിച്ച്
+# Or using ecosystem.config.js
 pm2 start ecosystem.config.js
 ```
 
@@ -472,24 +495,24 @@ module.exports = {
 ### Docker
 
 ```bash
-# ഇമേജ് ബിൽഡ് ചെയ്യുക (ഡിഫോൾട്ട് = codex/claude/droid മുൻകൂട്ടി ഇൻസ്റ്റാൾ ചെയ്ത runner-cli)
+# Build image (default = runner-cli with codex/claude/droid preinstalled)
 docker build -t omniroute:cli .
 
-# പോർട്ടബിൾ മോഡ് (ശുപാർശ ചെയ്യുന്നത്)
+# Portable mode (recommended)
 docker run -d --name omniroute -p 20128:20128 --env-file ./.env -v omniroute-data:/app/data omniroute:cli
 ```
 
-CLI ബൈനറികളുള്ള ഹോസ്റ്റ്-സംയോജിത മോഡിനായി, പ്രധാന ഡോക്സിലെ Docker വിഭാഗം കാണുക.
+CLI ബൈനറികളുള്ള ഹോസ്റ്റ്-ഇൻ്റഗ്രേറ്റഡ് മോഡിനായി, പ്രധാന ഡോക്സിലെ Docker വിഭാഗം കാണുക.
 
-### Void Linux (xbps-src)
+### അസാധുവായ Linux (xbps-src)
 
-Void Linux ഉപയോക്താക്കൾക്ക് `xbps-src` ക്രോസ്-കംപൈലേഷൻ ഫ്രെയിംവർക്ക് ഉപയോഗിച്ച് OmniRoute നേറ്റീവായി പാക്കേജ് ചെയ്ത് ഇൻസ്റ്റാൾ ചെയ്യാം. ആവശ്യമായ `better-sqlite3` നേറ്റീവ് ബൈൻഡിങ്ങുകൾക്കൊപ്പം Node.js സ്റ്റാൻഡ്എലോൺ ബിൽഡും ഇത് സ്വയമേവ നിർവഹിക്കുന്നു.
+അസാധുവായ Linux ഉപയോക്താക്കൾക്ക് `xbps-src` ക്രോസ്-കംപൈലേഷൻ ഫ്രെയിംവർക്ക് ഉപയോഗിച്ച് OmniRoute നേറ്റീവ് ആയി പാക്കേജുചെയ്യാനും ഇൻസ്റ്റാൾ ചെയ്യാനും കഴിയും. ഇത് ആവശ്യമായ `better-sqlite3` നേറ്റീവ് ബൈൻഡിംഗുകൾക്കൊപ്പം Node.js സ്റ്റാൻഡ് എലോൺ ബിൽഡിനെ ഓട്ടോമേറ്റ് ചെയ്യുന്നു.
 
 <details>
 <summary><b>xbps-src ടെംപ്ലേറ്റ് കാണുക</b></summary>
 
 ```bash
-# 'omniroute'-നുള്ള ടെംപ്ലേറ്റ് ഫയൽ
+# Template file for 'omniroute'
 pkgname=omniroute
 version=3.8.0
 revision=1
@@ -498,8 +521,8 @@ depends="openssl"
 short_desc="Universal AI gateway with smart routing for multiple LLM providers"
 maintainer="zenobit <zenobit@disroot.org>"
 license="MIT"
-homepage="https://github.com/diegosouzapw/OmniRoute"
-distfiles="https://github.com/diegosouzapw/OmniRoute/archive/refs/tags/v${version}.tar.gz"
+homepage="https://github.com/cheaper-inference/OmniRoute"
+distfiles="https://github.com/cheaper-inference/OmniRoute/archive/refs/tags/v${version}.tar.gz"
 checksum=009400afee90a9f32599d8fe734145cfd84098140b7287990183dde45ae2245b
 system_accounts="_omniroute"
 omniroute_homedir="/var/lib/omniroute"
@@ -510,7 +533,7 @@ export npm_config_fund=false
 export npm_config_audit=false
 
 do_build() {
-	# node-gyp-നുള്ള ലക്ഷ്യ CPU ആർക്കിടെക്ചർ നിർണ്ണയിക്കുക
+	# Determine target CPU arch for node-gyp
 	local _gyp_arch
 	case "$XBPS_TARGET_MACHINE" in
 		aarch64*) _gyp_arch=arm64 ;;
@@ -519,29 +542,29 @@ do_build() {
 		*) _gyp_arch=x64 ;;
 	esac
 
-	# 1) എല്ലാ ഡിപ്പൻഡൻസികളും ഇൻസ്റ്റാൾ ചെയ്യുക – സ്ക്രിപ്റ്റുകൾ ഒഴിവാക്കുക
+	# 1) Install all deps – skip scripts
 	NODE_ENV=development npm ci --ignore-scripts
 
-	# 2) Next.js സ്റ്റാൻഡ്എലോൺ ബണ്ടിൽ ബിൽഡ് ചെയ്യുക
+	# 2) Build the Next.js standalone bundle
 	npm run build
 
-	# 3) സ്റ്റാറ്റിക് അസറ്റുകൾ സ്റ്റാൻഡ്എലോണിലേക്ക് പകർത്തുക
+	# 3) Copy static assets into standalone
 	cp -r .next/static .next/standalone/.next/static
 	[ -d public ] && cp -r public .next/standalone/public || true
 
-	# 4) better-sqlite3 നേറ്റീവ് ബൈൻഡിങ് കംപൈൽ ചെയ്യുക
+	# 4) Compile better-sqlite3 native binding
 	local _node_gyp=/usr/lib/node_modules/npm/node_modules/node-gyp/bin/node-gyp.js
 	(cd node_modules/better-sqlite3 && node "$_node_gyp" rebuild --arch="$_gyp_arch")
 
-	# 5) കംപൈൽ ചെയ്ത ബൈൻഡിങ് സ്റ്റാൻഡ്എലോൺ ബണ്ടിലിൽ സ്ഥാപിക്കുക
+	# 5) Place the compiled binding into the standalone bundle
 	local _bs3_release=.next/standalone/node_modules/better-sqlite3/build/Release
 	mkdir -p "$_bs3_release"
 	cp node_modules/better-sqlite3/build/Release/better_sqlite3.node "$_bs3_release/"
 
-	# 6) ആർക്കിടെക്ചർ-നിർദ്ദിഷ്ട sharp ബണ്ടിലുകൾ നീക്കംചെയ്യുക
+	# 6) Remove arch-specific sharp bundles
 	rm -rf .next/standalone/node_modules/@img
 
-	# 7) Next.js സ്റ്റാറ്റിക് വിശകലനം ഒഴിവാക്കിയ pino റൺടൈം ഡിപ്പൻഡൻസികൾ പകർത്തുക:
+	# 7) Copy pino runtime deps omitted by Next.js static analysis:
 	for _mod in pino-abstract-transport split2 process-warning; do
 		cp -r "node_modules/$_mod" .next/standalone/node_modules/
 	done
@@ -555,7 +578,7 @@ do_install() {
 	vmkdir usr/lib/omniroute/.next
 	vcopy .next/standalone/. usr/lib/omniroute/.next/standalone
 
-	# പോസ്റ്റ്-ഇൻസ്റ്റാൾ ഹുക്ക് ശൂന്യമായ Next.js ആപ്പ് റൂട്ടർ ഡയറക്ടറികൾ നീക്കംചെയ്യുന്നത് തടയുക
+	# Prevent removal of empty Next.js app router dirs by the post-install hook
 	for _d in \
 		.next/standalone/.next/server/app/dashboard \
 		.next/standalone/.next/server/app/dashboard/settings \
@@ -581,32 +604,33 @@ post_install() {
 
 </details>
 
-### എൻവയോൺമെന്റ് വേരിയബിളുകൾ
+### പരിസ്ഥിതി വേരിയബിളുകൾ
 
-| വേരിയബിൾ                                | ഡിഫോൾട്ട്                            | വിവരണം                                                                                                                                                   |
-| --------------------------------------- | ------------------------------------ | -------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `JWT_SECRET`                            | `omniroute-default-secret-change-me` | JWT സൈനിംഗ് രഹസ്യം (**പ്രൊഡക്ഷനിൽ മാറ്റുക**)                                                                                                             |
-| `INITIAL_PASSWORD`                      | `CHANGEME`                           | ആദ്യ ലോഗിൻ പാസ്വേഡ്                                                                                                                                      |
-| `DATA_DIR`                              | `~/.omniroute`                       | ഡാറ്റ ഡയറക്ടറി (db, ഉപയോഗം, ലോഗുകൾ)                                                                                                                      |
-| `PORT`                                  | ഫ്രെയിംവർക്ക് ഡിഫോൾട്ട്              | സർവീസ് പോർട്ട് (ഉദാഹരണങ്ങളിൽ `20128`)                                                                                                                    |
-| `HOSTNAME`                              | ഫ്രെയിംവർക്ക് ഡിഫോൾട്ട്              | ബൈൻഡ് ഹോസ്റ്റ് (Docker-ൽ ഡിഫോൾട്ടായി `0.0.0.0`)                                                                                                          |
-| `NODE_ENV`                              | റൺടൈം ഡിഫോൾട്ട്                      | വിന്യാസത്തിനായി `production` ആയി സജ്ജമാക്കുക                                                                                                             |
-| `NEXT_PUBLIC_BASE_URL`                  | `http://localhost:20128`             | ഡാഷ്ബോർഡിൽ പ്രദർശിപ്പിക്കുകയും സെർവറിന് ലഭ്യമാക്കുകയും ചെയ്യുന്ന പൊതു അടിസ്ഥാന URL (പഴയ `BASE_URL`-നെ മാറ്റിസ്ഥാപിക്കുന്നു)                              |
-| `NEXT_PUBLIC_CLOUD_URL`                 | `https://omniroute.dev`              | ക്ലൗഡ് സിങ്ക് എൻഡ്പോയിന്റിന്റെ അടിസ്ഥാന URL (പഴയ `CLOUD_URL`-നെ മാറ്റിസ്ഥാപിക്കുന്നു)                                                                    |
-| `API_KEY_SECRET`                        | `endpoint-proxy-api-key-secret`      | സൃഷ്ടിക്കുന്ന API കീകൾക്കായുള്ള HMAC രഹസ്യം                                                                                                              |
-| `REQUIRE_API_KEY`                       | `false`                              | `/v1/*`-ൽ Bearer API കീ നിർബന്ധമാക്കുക                                                                                                                   |
-| `ALLOW_API_KEY_REVEAL`                  | `false`                              | പ്രാമാണീകരിച്ച ഡാഷ്ബോർഡ് ഉപയോക്താക്കൾക്ക് ആവശ്യാനുസരണം സംഭരിച്ചിരിക്കുന്ന API കീയുടെ പൂർണ്ണ മൂല്യങ്ങൾ വെളിപ്പെടുത്താൻ അനുവദിക്കുക                        |
-| `PROVIDER_LIMITS_SYNC_INTERVAL_MINUTES` | `70`                                 | കാഷ് ചെയ്ത Provider Limits ഡാറ്റയ്ക്കുള്ള സെർവർ-സൈഡ് പുതുക്കൽ ഇടവേള; UI പുതുക്കൽ ബട്ടണുകൾ തുടർന്നും മാനുവൽ സിങ്ക് പ്രവർത്തിപ്പിക്കും                     |
-| `DISABLE_SQLITE_AUTO_BACKUP`            | `false`                              | റൈറ്റ്/ഇംപോർട്ട്/റിസ്റ്റോർ എന്നിവയ്ക്ക് മുമ്പുള്ള സ്വയമേവയുള്ള SQLite സ്നാപ്പ്ഷോട്ടുകൾ പ്രവർത്തനരഹിതമാക്കുക; മാനുവൽ ബാക്കപ്പുകൾ തുടർന്നും പ്രവർത്തിക്കും |
-| `APP_LOG_TO_FILE`                       | `true`                               | ആപ്ലിക്കേഷൻ, ഓഡിറ്റ് ലോഗ് ഔട്ട്പുട്ട് ഡിസ്കിലേക്ക് എഴുതുന്നത് പ്രവർത്തനക്ഷമമാക്കുന്നു                                                                    |
-| `AUTH_COOKIE_SECURE`                    | `false`                              | `Secure` ഓത്ത് കുക്കി നിർബന്ധമാക്കുക (HTTPS റിവേഴ്സ് പ്രോക്സിക്ക് പിന്നിൽ)                                                                               |
-| `CLOUDFLARED_BIN`                       | സജ്ജീകരിച്ചിട്ടില്ല                  | നിയന്ത്രിത ഡൗൺലോഡിന് പകരം നിലവിലുള്ള `cloudflared` ബൈനറി ഉപയോഗിക്കുക                                                                                     |
-| `CLOUDFLARED_PROTOCOL`                  | `http2`                              | നിയന്ത്രിത Quick Tunnels-നുള്ള ട്രാൻസ്പോർട്ട് (`http2`, `quic`, അല്ലെങ്കിൽ `auto`)                                                                       |
-| `OMNIROUTE_MEMORY_MB`                   | `512`                                | MB-യിലുള്ള Node.js ഹീപ്പ് പരിധി                                                                                                                          |
-| `PROMPT_CACHE_MAX_SIZE`                 | `50`                                 | പ്രോംപ്റ്റ് കാഷ് എൻട്രികളുടെ പരമാവധി എണ്ണം                                                                                                               |
-| `SEMANTIC_CACHE_MAX_SIZE`               | `100`                                | സെമാന്റിക് കാഷ് എൻട്രികളുടെ പരമാവധി എണ്ണം                                                                                                                |
+| വേരിയബിൾ                                       | സ്ഥിരസ്ഥിതി                                                | വിവരണം                                                                                                                                                                 |
+| ---------------------------------------------- | ---------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `JWT_SECRET`                                   | _(യാന്ത്രികമായി സൃഷ്ടിച്ചത്)_                              | JWT ഒപ്പിടൽ രഹസ്യം — ആദ്യ ഓട്ടത്തിൽ സ്വയമേവ സൃഷ്ടിക്കുകയും `server.env` ലേക്ക് നിലനിൽക്കുകയും ചെയ്തു; ഡാറ്റ ഡയറക്ടറി എഫെമെറൽ ആയിരിക്കുമ്പോൾ അത് വ്യക്തമായി സജ്ജമാക്കുക |
+| `INITIAL_PASSWORD`                             | _(സജ്ജീകരിച്ചിട്ടില്ല)_                                    | ആദ്യ ലോഗിൻ പാസ്സ്വേർഡ്. `.env.example` യിൽ ശൂന്യമാണ്, അതിനാൽ npm/source ഇൻസ്റ്റാളുകൾ ഒന്നുമില്ലാതെ ആരംഭിക്കുകയും ഓൺബോർഡിംഗ് വിസാർഡ് അത് ആവശ്യപ്പെടുകയും ചെയ്യുന്നു     |
+| `DATA_DIR`                                     | `~/.omniroute`                                             | ഡാറ്റ ഡയറക്ടറി (ഡിബി, ഉപയോഗം, ലോഗുകൾ)                                                                                                                                  |
+| `PORT`                                         | ചട്ടക്കൂട് സ്ഥിരസ്ഥിതി                                     | സേവന പോർട്ട് (ഉദാഹരണങ്ങളിൽ `20128` )                                                                                                                                   |
+| `HOSTNAME`                                     | ചട്ടക്കൂട് സ്ഥിരസ്ഥിതി                                     | ഹോസ്റ്റിനെ ബന്ധിപ്പിക്കുക (Docker സ്ഥിരസ്ഥിതിയായി `0.0.0.0`)                                                                                                           |
+| `NODE_ENV`                                     | റൺടൈം ഡിഫോൾട്ട്                                            | വിന്യസിക്കാൻ `production` സജ്ജമാക്കുക                                                                                                                                  |
+| `NEXT_PUBLIC_BASE_URL`                         | `http://localhost:20128`                                   | പബ്ലിക് ബേസ് URL ഡാഷ്ബോർഡിലേക്ക് പ്രത്യക്ഷപ്പെടുകയും സെർവറിലേക്ക് തുറന്നിടുകയും ചെയ്യുന്നു (ലെഗസി `BASE_URL` മാറ്റിസ്ഥാപിക്കുന്നു)                                     |
+| `NEXT_PUBLIC_CLOUD_URL`                        | `https://omniroute.dev`                                    | ക്ലൗഡ് സമന്വയ എൻഡ്പോയിൻ്റ് ബേസ് URL (ലെഗസി `CLOUD_URL` മാറ്റിസ്ഥാപിക്കുന്നു)                                                                                           |
+| `API_KEY_SECRET`                               | _(യാന്ത്രികമായി സൃഷ്ടിച്ചത്)_                              | ജനറേറ്റ് ചെയ്ത API കീകൾക്കായുള്ള HMAC രഹസ്യം — ആദ്യ ഓട്ടത്തിൽ സ്വയമേവ സൃഷ്ടിക്കുകയും `server.env` ലേക്ക് നിലനിൽക്കുകയും ചെയ്യുന്നു                                     |
+| `REQUIRE_API_KEY`                              | `false`                                                    | `/v1/*` ൽ Bearer API കീ നടപ്പിലാക്കുക                                                                                                                                  |
+| `ALLOW_API_KEY_REVEAL`                         | `false`                                                    | പൂർണ്ണമായി സംഭരിച്ചിരിക്കുന്ന API കീ മൂല്യങ്ങൾ ആവശ്യാനുസരണം വെളിപ്പെടുത്താൻ പ്രാമാണീകരിച്ച ഡാഷ്ബോർഡ് ഉപയോക്താക്കളെ അനുവദിക്കുക                                         |
+| `PROVIDER_LIMITS_SYNC_INTERVAL_MINUTES`        | `70`                                                       | കാഷെ ചെയ്ത പ്രൊവൈഡർ ലിമിറ്റ് ഡാറ്റയ്ക്കായുള്ള സെർവർ സൈഡ് പുതുക്കിയ കാഡൻസ്; UI പുതുക്കൽ ബട്ടണുകൾ ഇപ്പോഴും മാനുവൽ സമന്വയം ട്രിഗർ ചെയ്യുന്നു                              |
+| `PROVIDER_LIMITS_APIKEY_SYNC_INTERVAL_MINUTES` | _( `PROVIDER_LIMITS_SYNC_INTERVAL_MINUTES` പിന്തുടരുന്നു)_ | API-കീ (OAuth ഇതര) കണക്ഷനുകളിലെ കാഷെ ചെയ്ത പ്രൊവൈഡർ ഡാറ്റ പരിമിതപ്പെടുത്തുന്നതിനുള്ള സെർവർ സൈഡ് പുതുക്കൽ കേഡൻസ്; സജ്ജീകരിക്കാത്തത് OAuth ഇടവേളയെ പിന്തുടരുന്നു         |
+| `DISABLE_SQLITE_AUTO_BACKUP`                   | `false`                                                    | writes/import/restore ന് മുമ്പായി സ്വയമേവയുള്ള SQLite സ്നാപ്പ്ഷോട്ടുകൾ പ്രവർത്തനരഹിതമാക്കുക; മാനുവൽ ബാക്കപ്പുകൾ ഇപ്പോഴും പ്രവർത്തിക്കുന്നു                             |
+| `APP_LOG_TO_FILE`                              | `true`                                                     | ഡിസ്കിലേക്കുള്ള ആപ്ലിക്കേഷനും ഓഡിറ്റ് ലോഗ് ഔട്ട്പുട്ടും പ്രവർത്തനക്ഷമമാക്കുന്നു                                                                                        |
+| `AUTH_COOKIE_SECURE`                           | `false`                                                    | `Secure` auth കുക്കി നിർബന്ധിക്കുക ( HTTPS റിവേഴ്സ് പ്രോക്സിക്ക് പിന്നിൽ)                                                                                              |
+| `CLOUDFLARED_BIN`                              | സജ്ജീകരിക്കാത്തത്                                          | നിയന്ത്രിത ഡൗൺലോഡിന് പകരം നിലവിലുള്ള ഒരു `cloudflared` ബൈനറി ഉപയോഗിക്കുക                                                                                               |
+| `CLOUDFLARED_PROTOCOL`                         | `http2`                                                    | നിയന്ത്രിത ദ്രുത തുരങ്കങ്ങൾക്കുള്ള ഗതാഗതം (`http2`, `quic`, അല്ലെങ്കിൽ `auto`)                                                                                         |
+| `OMNIROUTE_MEMORY_MB`                          | `512`                                                      | Node.js ഹീപ്പ് പരിധി MB ൽ                                                                                                                                              |
+| `PROMPT_CACHE_MAX_SIZE`                        | `50`                                                       | പരമാവധി പ്രോംപ്റ്റ് കാഷെ എൻട്രികൾ                                                                                                                                      |
+| `SEMANTIC_CACHE_MAX_SIZE`                      | `100`                                                      | പരമാവധി സെമാൻ്റിക് കാഷെ എൻട്രികൾ                                                                                                                                       |
 
-എൻവയോൺമെന്റ് വേരിയബിളുകളുടെ പൂർണ്ണ റഫറൻസിനായി, [README](../README.md) കാണുക.
+പൂർണ്ണ പരിസ്ഥിതി വേരിയബിൾ റഫറൻസിനായി, [README](../README.md) കാണുക.
 
 ---
 
@@ -615,55 +639,72 @@ post_install() {
 <details>
 <summary><b>ലഭ്യമായ എല്ലാ മോഡലുകളും കാണുക</b></summary>
 
-> താഴെയുള്ള പട്ടിക v3.8.0-നുള്ള `open-sse/config/providerRegistry.ts`-ൽ നിന്ന് ക്രമീകരിച്ചെടുത്തതാണ്. ക്ലൗഡ് കാറ്റലോഗുകൾ (Gemini, OpenRouter മുതലായവ) ഡൈനാമിക്കായി സമന്വയിപ്പിക്കുന്നു — പൂർണ്ണമായ തത്സമയ കാറ്റലോഗിനായി **ഡാഷ്ബോർഡ് → പ്രൊവൈഡറുകൾ → [provider] → ലഭ്യമായ മോഡലുകൾ** തുറക്കുക അല്ലെങ്കിൽ `GET /api/models/catalog` വിളിക്കുക.
+> താഴെയുള്ള ലിസ്റ്റ് v3.8.0-നായി `open-sse/config/providerRegistry.ts` യിൽ നിന്ന് ക്യൂറേറ്റ് ചെയ്തതാണ്. ക്ലൗഡ് കാറ്റലോഗുകൾ (Gemini, OpenRouter, മുതലായവ) പൂർണ്ണ തത്സമയ കാറ്റലോഗ് ഓപ്പണിനായി ചലനാത്മകമായി — സമന്വയിപ്പിച്ചിരിക്കുന്നു** ഡാഷ്ബോർഡ് → ദാതാക്കൾ → [ദാതാവ്] → ലഭ്യമായ മോഡലുകൾ** അല്ലെങ്കിൽ `GET /api/models/catalog` എന്ന് വിളിക്കുക.
 >
-> ഒരു പ്രൊവൈഡറുടെ ബിൽറ്റ്-ഇൻ പട്ടിക കാലഹരണപ്പെട്ടിട്ടുണ്ടെങ്കിൽ, തത്സമയ അപ്സ്ട്രീം കാറ്റലോഗ് ലഭ്യമാക്കാൻ ആ പേജിലെ **/models-ൽ നിന്ന് ഇമ്പോർട്ട് ചെയ്യുക** ഉപയോഗിക്കുക (അല്ലെങ്കിൽ **സ്വയമേവ സമന്വയിപ്പിക്കൽ** പ്രവർത്തനക്ഷമമാക്കുക). LLM7.io (`gemini-3.1-flash-lite`), UncloseAI (`solidrust/Hermes-3-Llama-3.1-8B-AWQ`) എന്നിവയ്ക്കായി ഇത് v3.8.50-ൽ സ്ഥിരീകരിച്ചു; അതേ പരിശോധനാ ഘട്ടത്തിൽ Pollinations-ന്റെ അജ്ഞാത ആക്സസ് അപ്സ്ട്രീം നിയന്ത്രണങ്ങൾക്ക് വിധേയമായി തുടർന്നു.
+> ഒരു ദാതാവിൻ്റെ ബിൽറ്റ്-ഇൻ ലിസ്റ്റ് ഡ്രിഫ്റ്റ് ചെയ്തിട്ടുണ്ടെങ്കിൽ, ഉപയോഗിക്കുക** / മോഡലുകളിൽ നിന്ന് ഇറക്കുമതി ചെയ്യുക** ആ പേജിൽ (അല്ലെങ്കിൽ പ്രവർത്തനക്ഷമമാക്കുക** യാന്ത്രിക സമന്വയം** ) തത്സമയ അപ്സ്ട്രീം കാറ്റലോഗ് പിൻവലിക്കാൻ. ഇത് LLM7.io (`gemini-3.1-flash-lite`), UncloseAI (`solidrust/Hermes-3-Llama-3.1-8B-AWQ`) എന്നിവയ്ക്കായി v3.8.50-ൽ പരിശോധിച്ചു; അതേ ടെസ്റ്റ് പാസ് സമയത്ത് പരാഗണങ്ങളുടെ അജ്ഞാത ആക്സസ് അപ്സ്ട്രീം-പരിമിതമായി തുടർന്നു.
 
-**Claude Code (`cc/`)** — Pro/Max OAuth: `cc/claude-opus-4-8`, `cc/claude-opus-4-7`, `cc/claude-opus-4-6`, `cc/claude-opus-4-5-20251101`, `cc/claude-sonnet-4-6`, `cc/claude-sonnet-4-5-20250929`, `cc/claude-haiku-4-5-20251001`
+**Claude കോഡ് (`cc/`)** — Pro/Max OAuth: `cc/claude-opus-4-8`, `cc/claude-opus-4-7`, `cc/claude-opus-4-6`, `cc/claude-opus-4-5-20251101`, `cc/claude-sonnet-4-6`, `cc/claude-sonnet-4-5-20250929`, `cc/claude-haiku-4-5-20251001`
 
-**Codex (`cx/`)** — Plus/Pro OAuth: `cx/gpt-5.5` (+ പ്രയത്ന നിലകൾ: `gpt-5.5-xhigh`, `gpt-5.5-high`, `gpt-5.5-medium`, `gpt-5.5-low`), `cx/gpt-5.4`, `cx/gpt-5.4-mini`, `cx/gpt-5.3-codex`, `cx/gpt-5.3-codex-spark`
+**Codex (`cx/`)** — Plus/Pro OAuth: `cx/gpt-5.5` (+ പരിശ്രമ ശ്രേണികൾ: `gpt-5.5-xhigh`, `gpt-5.5-high`, `gpt-5.5-medium`, `gpt-5.5-low`), `cx/gpt-5.4`, `cx/gpt-5.4-mini`, `cx/gpt-5.3-codex`, `cx/gpt-5.3-codex-spark`
 
 **GitHub Copilot (`gh/`)** — OAuth: `gh/gpt-5.5`, `gh/gpt-5.4`, `gh/gpt-5.4-mini`, `gh/gpt-5-mini`, `gh/gpt-5.3-codex`, `gh/claude-opus-4.7`, `gh/claude-opus-4.6`, `gh/claude-opus-4-5-20251101`, `gh/claude-sonnet-4.6`, `gh/claude-sonnet-4.5`, `gh/claude-haiku-4.5`, `gh/gemini-3.1-pro-preview`, `gh/gemini-3-flash-preview`, `gh/oswe-vscode-prime`
 
-**Kiro (`kr/`)** — സൗജന്യ OAuth: **ഡാഷ്ബോർഡ് → പ്രൊവൈഡറുകൾ → Kiro → ലഭ്യമായ മോഡലുകൾ** എന്നതിന് കീഴിൽ കാണിച്ചിരിക്കുന്ന തത്സമയ കാറ്റലോഗ് ഉപയോഗിക്കുക. ലഭ്യത അക്കൗണ്ടിനെയും പ്ലാനിനെയും ആശ്രയിച്ചിരിക്കുന്നു.
+**Kiro (`kr/`)** — FREE OAuth: താഴെ കാണിച്ചിരിക്കുന്ന ലൈവ് കാറ്റലോഗ് ഉപയോഗിക്കുക** ഡാഷ്ബോർഡ് → ദാതാക്കൾ → Kiro → ലഭ്യമായ മോഡലുകൾ** . അക്കൗണ്ടിനെയും പ്ലാനിനെയും ആശ്രയിച്ചിരിക്കും ലഭ്യത.
 
-**Qoder (`if/`)** — സൗജന്യ OAuth: `if/qwen3.8-max-preview`, `if/qwen3.7-max`, `if/qwen3.7-plus`, `if/kimi-k3`, `if/kimi-k2.7-code`, `if/glm-5.2`, `if/deepseek-v4-pro`, `if/deepseek-v4-flash`, `if/minimax-m3`
+**Qoder (`if/`)** — FREE OAuth: `if/qwen3.8-max-preview`, `if/qwen3.7-max`, `if/qwen3.7-plus`, `if/kimi-k3`, `if/kimi-k2.7-code`, `if/glm-5.2`, `if/deepseek-v4-pro`, `if/deepseek-v4-flash`, `if/minimax-m3`
 
 **GLM (`glm/`, `glm-cn/`, `zai/`, `glmt/`)** — $0.2–0.6/1M: `glm/glm-5.1`, `glm/glm-5`, `glm/glm-5-turbo`, `glm/glm-4.7`, `glm/glm-4.7-flash`, `glm/glm-4.6`, `glm/glm-4.6v`, `glm/glm-4.5`, `glm/glm-4.5v`, `glm/glm-4.5-air`
 
 **MiniMax (`minimax/`, `minimax-cn/`)** — $0.2/1M: `minimax/MiniMax-M2.7`, `minimax/MiniMax-M2.7-highspeed`, `minimax/MiniMax-M2.5`, `minimax/MiniMax-M2.5-highspeed`
 
-**Kimi (`kimi/`, `kimi-coding/`, `kimi-coding-apikey/`)** — പ്രതിമാസം $9 എന്ന സ്ഥിരനിരക്ക് അല്ലെങ്കിൽ ഉപയോഗത്തിനനുസരിച്ച്: `kimi/kimi-k2.6`, `kimi/kimi-k2.5`
+**Kimi (`kimi/`, `kimi-coding/`, `kimi-coding-apikey/`)** — $9/mo ഫ്ലാറ്റ് അല്ലെങ്കിൽ ഓരോ ഉപയോഗത്തിനും: `kimi/kimi-k2.6`, `kimi/kimi-k2.5`
 
 **DeepSeek (`ds/`)** — API കീ: `ds/deepseek-v4-pro`, `ds/deepseek-v4-flash`
 
-**Groq (`groq/`)** — അതിവേഗം: `groq/llama-3.3-70b-versatile`, `groq/meta-llama/llama-4-maverick-17b-128e-instruct`, `groq/qwen/qwen3-32b`, `groq/openai/gpt-oss-120b`
+**Groq (`groq/`)** — അൾട്രാ ഫാസ്റ്റ്: `groq/llama-3.3-70b-versatile`, `groq/meta-llama/llama-4-maverick-17b-128e-instruct`, `groq/qwen/qwen3-32b`, `groq/openai/gpt-oss-120b`
 
-**xAI (`xai/`)** — നേറ്റീവ് Grok: `xai/grok-4.3`, `xai/grok-4.20-multi-agent-0309`, `xai/grok-4.20-0309-reasoning`, `xai/grok-4.20-0309-non-reasoning`
+**xAI (`xai/`)** — Grok നേറ്റീവ്: `xai/grok-4.3`, `xai/grok-4.20-multi-agent-0309`, `xai/grok-4.20-0309-reasoning`, `xai/grok-4.20-0309-non-reasoning`
 
-**Mistral (`mistral/`)** — EU-ൽ ഹോസ്റ്റ് ചെയ്തത്: `mistral/mistral-large-latest`, `mistral/mistral-medium-3-5`, `mistral/mistral-small-latest`, `mistral/devstral-latest`, `mistral/codestral-latest`
+**Mistral (`mistral/`)** — EU-ഹോസ്റ്റുചെയ്തത്: `mistral/mistral-large-latest`, `mistral/mistral-medium-3-5` (2027-04-30-ൽ വിരമിക്കുന്നു; ഉപയോഗിക്കുക `mistral/mistral-large-4`), `mistral/mistral-small-latest`, `mistral/codestral-latest` (Mistral 2026-12-31-ന് കോഡ്സ്ട്രൽ വിരമിക്കുന്നു; ആ തീയതി മുതൽ 410 ഉപയോഗിച്ച് OmniRoute നിരസിക്കുന്നു)
 
-**Perplexity (`pplx/`)** — തിരയൽ-വർദ്ധിതം: `pplx/sonar-deep-research`, `pplx/sonar-reasoning-pro`, `pplx/sonar-pro`, `pplx/sonar`
+**ആശയക്കുഴപ്പം (`pplx/`)** — തിരയൽ-വർദ്ധിപ്പിച്ചത്: `pplx/sonar-deep-research`, `pplx/sonar-reasoning-pro`, `pplx/sonar-pro`, `pplx/sonar`
 
-**Together AI (`together/`)** — ഓപ്പൺ സോഴ്സ്: `together/meta-llama/Llama-3.3-70B-Instruct-Turbo-Free` (സൗജന്യം), `together/meta-llama/Llama-Vision-Free`, `together/deepseek-ai/DeepSeek-R1-Distill-Llama-70B-Free`, `together/deepseek-ai/DeepSeek-R1`, `together/Qwen/Qwen3-235B-A22B`, `together/meta-llama/Llama-4-Maverick-17B-128E-Instruct-FP8`
+**Together AI (`together/`)** — ഓപ്പൺ സോഴ്സ്: `together/meta-llama/Llama-3.3-70B-Instruct-Turbo-Free` (സൗജന്യ), `together/meta-llama/Llama-Vision-Free`, `together/deepseek-ai/DeepSeek-R1-Distill-Llama-70B-Free`, `together/deepseek-ai/DeepSeek-R1`, `together/Qwen/Qwen3-235B-A22B`, `together/meta-llama/Llama-4-Maverick-17B-128E-Instruct-FP8`
 
-**Fireworks AI (`fireworks/`)** — വേഗത്തിലുള്ള ഇൻഫറൻസ്: `fireworks/accounts/fireworks/models/kimi-k2p6`, `fireworks/accounts/fireworks/models/minimax-m2p7`, `fireworks/accounts/fireworks/models/qwen3p6-plus`, `fireworks/accounts/fireworks/models/glm-5p1`, `fireworks/accounts/fireworks/models/deepseek-v4-pro`
+**Fireworks AI (`fireworks/`)** — വേഗത്തിലുള്ള അനുമാനം: `fireworks/accounts/fireworks/models/kimi-k2p6`, `fireworks/accounts/fireworks/models/minimax-m2p7`, `fireworks/accounts/fireworks/models/qwen3p6-plus`, `fireworks/accounts/fireworks/models/glm-5p1`, `fireworks/accounts/fireworks/models/deepseek-v4-pro`
 
-**Cerebras (`cerebras/`)** — വേഫർ-സ്കെയിൽ: `cerebras/zai-glm-4.7`, `cerebras/gpt-oss-120b`
+**Cerebras (`cerebras/`)** — വേഫർ സ്കെയിൽ: `cerebras/zai-glm-4.7`, `cerebras/gpt-oss-120b`
 
 **Cohere (`cohere/`)** — RAG-കേന്ദ്രീകൃതം: `cohere/command-a-reasoning-08-2025`, `cohere/command-a-vision-07-2025`, `cohere/command-a-03-2025`, `cohere/command-r-08-2024`
 
-**NVIDIA NIM (`nvidia/`)** — എന്റർപ്രൈസ്: `nvidia/z-ai/glm-5.1`, `nvidia/minimaxai/minimax-m2.7`, `nvidia/google/gemma-4-31b-it`, `nvidia/mistralai/mistral-small-4-119b-2603`, `nvidia/mistralai/mistral-large-3-675b-instruct-2512`, `nvidia/qwen/qwen3.5-397b-a17b`, `nvidia/deepseek-ai/deepseek-v4-pro`, `nvidia/openai/gpt-oss-120b`, `nvidia/nvidia/nemotron-3-super-120b-a12b`
+**NVIDIA NIM (`nvidia/`)** — എൻ്റർപ്രൈസ്: `nvidia/google/gemma-4-31b-it`, `nvidia/nvidia/nemotron-3.5-super-vl-120b-a12b`, `nvidia/nvidia/nemotron-3-ultra-550b-a55b`, `nvidia/nvidia/nemotron-3.5-lightning-30b-a3b`
 
 **Baidu Qianfan (`qianfan/`)** — ERNIE: `qianfan/ernie-5.1`, `qianfan/ernie-5.0-thinking-latest`, `qianfan/ernie-x1.1`
 
-**Ollama Cloud (`ollama-cloud/`)**: `ollama-cloud/deepseek-v4-pro`, `ollama-cloud/deepseek-v4-flash`, `ollama-cloud/kimi-k2.6`, `ollama-cloud/glm-5.1`, `ollama-cloud/minimax-m2.7`, `ollama-cloud/gemma4:31b`, `ollama-cloud/qwen3.5:397b`
+**Ollama ക്ലൗഡ് (`ollama-cloud/`)** : `ollama-cloud/deepseek-v4-pro`, `ollama-cloud/deepseek-v4-flash`, `ollama-cloud/kimi-k2.6`, `ollama-cloud/glm-5.1`, `ollama-cloud/minimax-m2.7`, `ollama-cloud/gemma4:31b`, `ollama-cloud/qwen3.5:397b`
 
-**Gemini (Google Cloud `gemini/`)**: Google-ൽ നിന്ന് ഓരോ API കീയനുസരിച്ചും തത്സമയം സമന്വയിപ്പിക്കുന്നു — സ്ഥിരമായ പട്ടികയില്ല. **ഡാഷ്ബോർഡ് → പ്രൊവൈഡറുകൾ** എന്നതിൽ ഒരു കീ കണക്റ്റ് ചെയ്തശേഷം നിലവിലെ കാറ്റലോഗ് ഇമ്പോർട്ട് ചെയ്യാൻ **ലഭ്യമായ മോഡലുകൾ** ഉപയോഗിക്കുക (ഉദാ. `gemini/gemini-3-pro`, `gemini/gemini-3-flash`).
+**Gemini (Google ക്ലൗഡ് `gemini/`)** : Google — ൽ നിന്ന് തത്സമയം ഓരോ API കീയും സമന്വയിപ്പിച്ചു, സ്റ്റാറ്റിക് ലിസ്റ്റില്ല. ഒരു കീ ബന്ധിപ്പിക്കുക** ഡാഷ്ബോർഡ് → ദാതാക്കൾ** എന്നിട്ട് ഉപയോഗിക്കുക** ലഭ്യമായ മോഡലുകൾ** നിലവിലെ കാറ്റലോഗ് ഇറക്കുമതി ചെയ്യാൻ (ഉദാ. `gemini/gemini-3-pro`, `gemini/gemini-3-flash`).
 
-**മറ്റ് അനുയോജ്യമായ പ്രൊവൈഡറുകൾ** (തിരഞ്ഞെടുത്തവ): `cohere`, `databricks`, `snowflake`, `together`, `vertex`, `alibaba`, `alibaba-cn`, `bedrock` (`aws-bedrock` വഴി), `azure-ai`, `openrouter` (പാസ്ത്രൂ കാറ്റലോഗ്), `siliconflow`, `hyperbolic`, `huggingface`, `featherless-ai`, `cloudflare-ai`, `scaleway`, `deepinfra`, `vercel-ai-gateway`, `bazaarlink`, `friendliai`, `nous-research`, `reka`, `volcengine`, `ai21`, `gigachat`. ഓരോന്നും `providerRegistry.ts`-ൽ സ്വന്തം മോഡൽ പട്ടിക പരിപാലിക്കുന്നു; പ്രൊവൈഡർ ഒരു `/models` എൻഡ്പോയിന്റ് നൽകുമ്പോൾ അവ സ്വയമേവ സമന്വയിപ്പിക്കാനാകും.
+#### ആപ്ലിക്കേഷൻ്റെ ഡിഫോൾട്ട് ക്രെഡൻഷ്യലുകളുള്ള വെർട്ടെക്സ് AI
 
-**മോഡൽ ID-കളെക്കുറിച്ചുള്ള കുറിപ്പ്:** OmniRoute പ്രൊവൈഡർ-നേറ്റീവ് ID-കൾ ഉപയോഗിക്കുന്നു (`claude-opus-4-8`, `gpt-5.5`, `glm-5.1`, `MiniMax-M2.7`, `kimi-k2.5`, `grok-4.20-0309-reasoning`). അപ്സ്ട്രീം API അവയെ അങ്ങനെ പ്രതീക്ഷിക്കുന്നതിനാൽ ചില ID-കളിൽ ഡോട്ടുകളുള്ള പതിപ്പുകൾ ഉൾപ്പെടുന്നു. ഒരു മോഡൽ മുകളിൽ പട്ടികപ്പെടുത്തിയിട്ടില്ലെങ്കിൽ, ലഭ്യത സ്ഥിരീകരിക്കാൻ `omniroute models --search <term>` പ്രവർത്തിപ്പിക്കുക അല്ലെങ്കിൽ `GET /api/models/catalog` വിളിക്കുക.
+സ്ഥിരസ്ഥിതിയായിADC ഓഫാണ്. ആദ്യം സെർവറിൽ `OMNIROUTE_VERTEX_ADC=true` സജ്ജീകരിക്കുക: ഇത് ഒരു കീലെസ്സ് വെർട്ടെക്സ് കണക്ഷനെ OmniRoute ഹോസ്റ്റിൻ്റെ സ്വന്തം Google ക്ലൗഡ് ഐഡൻ്റിറ്റി ഉപയോഗിക്കാൻ അനുവദിക്കുന്നു.
+
+ഒരു പ്രാദേശിക OmniRoute സെർവറിനായി, സെർവർ പ്രവർത്തിപ്പിക്കുന്ന ഉപയോക്താവായി ഈ കമാൻഡുകൾ പ്രവർത്തിപ്പിക്കുക:
+
+```bash
+gcloud auth application-default login
+export GOOGLE_CLOUD_PROJECT=my-vertex-project
+```
+
+ആ പരിതസ്ഥിതിയിൽ OmniRoute ആരംഭിക്കുക. ഇൻ** ഡാഷ്ബോർഡ് → ദാതാക്കൾ** , a ചേർക്കുക** വെർട്ടക്സ് AI** അല്ലെങ്കിൽ** വെർട്ടെക്സ് AI പങ്കാളികൾ** കണക്ഷൻ. ക്രെഡൻഷ്യൽ ഫീൽഡ് ശൂന്യമായി വിടുക, നിങ്ങൾക്ക് സെർവറിൻ്റെ പ്രോജക്റ്റ് അസാധുവാക്കണമെങ്കിൽ ഒരു Google ക്ലൗഡ് പ്രോജക്റ്റ് ID നൽകുക, ഒരു പ്രദേശം തിരഞ്ഞെടുക്കുക. സ്ഥിരസ്ഥിതി മേഖല `us-central1` ആണ്. ഉപയോഗിക്കുക** പരിശോധിക്കുക** സംരക്ഷിക്കുന്നതിന് മുമ്പ് സെർവറിന് ഒരു ടോക്കൺ ലഭിക്കുമെന്ന് സ്ഥിരീകരിക്കാൻ.
+
+വിതരണം ചെയ്ത API കീ അല്ലെങ്കിൽ സേവന അക്കൗണ്ട് ക്രെഡൻഷ്യൽ മുൻഗണന നൽകുന്നു. ഫീൽഡ് ശൂന്യമാകുമ്പോൾ, OmniRoute ഒരു സേവന അക്കൗണ്ടിനോ അംഗീകൃത ഉപയോക്തൃ JSON ഫയലിനോ വേണ്ടി `GOOGLE_APPLICATION_CREDENTIALS` പരിശോധിക്കുന്നു, തുടർന്ന് gcloud സൃഷ്ടിച്ച ലോക്കൽ ADC ഫയലും തുടർന്ന് Google ക്ലൗഡിൽ അറ്റാച്ച് ചെയ്ത സേവന അക്കൗണ്ടും. OmniRoute പ്രോസസ്സിന് അതിൻ്റെ ADC ഫയൽ വായിക്കാൻ കഴിയുന്നിടത്ത് gCloud പ്രവർത്തിപ്പിക്കുക. ഒരു വിദൂര സെർവറിനോ കണ്ടെയ്നറിനോ, ആ പരിതസ്ഥിതിയിൽ ക്രെഡൻഷ്യലുകൾ നൽകുക.
+
+കണക്ഷൻ പ്രോജക്റ്റ് `GOOGLE_CLOUD_PROJECT`, `GCLOUD_PROJECT` എന്നിവയെക്കാൾ മുൻഗണന നൽകുന്നു. ഒന്നും സജ്ജീകരിച്ചിട്ടില്ലെങ്കിൽ, ഒരു സേവന അക്കൗണ്ട് ഫയലിനോ Google ക്ലൗഡ് റൺടൈമിനോ അതിൻ്റെ പ്രോജക്റ്റ് വിതരണം ചെയ്യാൻ കഴിയും. ഒരു gcloud ഉപയോക്തൃ ADC ഫയലിന് വെർടെക്സ് റിസോഴ്സ് പ്രോജക്റ്റിൽ നിന്ന് പ്രത്യേകമായി ഒരു ക്വാട്ട പ്രോജക്റ്റ് സജ്ജമാക്കാൻ കഴിയും. [Google ക്ലൗഡിൻ്റെ ADC സജ്ജീകരണ ഗൈഡും](https://docs.cloud.google.com/docs/authentication/provide-credentials-adc) [REST ക്വാട്ട പ്രോജക്റ്റ് ആവശ്യകതകളും](https://docs.cloud.google.com/docs/authentication/rest) കാണുക.
+
+**മറ്റ് അനുയോജ്യമായ ദാതാക്കൾ** (തിരഞ്ഞെടുത്തത്): `cohere`, `databricks`, `snowflake`, `together`, `vertex`, `alibaba`, `alibaba-cn`, `bedrock` ( `aws-bedrock` വഴി `nous-research`, `azure-ai`, `openrouter` ( `friendliai` കാറ്റലോഗ്), `siliconflow`, `hyperbolic`, `huggingface`, `featherless-ai`, `cloudflare-ai`, `scaleway`, `deepinfra`, `vercel-ai-gateway`, `bazaarlink`, `reka`, `volcengine`, `ai21` `gigachat` ഓരോന്നിനും അതിൻ്റേതായ മോഡൽ ലിസ്റ്റ് `providerRegistry.ts` ൽ നിലനിർത്തുന്നു, കൂടാതെ ദാതാവ് ഒരു `/models` എൻഡ്പോയിൻ്റ് വെളിപ്പെടുത്തുമ്പോൾ സ്വയമേവ സമന്വയിപ്പിക്കാനും കഴിയും.
+
+**IDs മോഡലിനെ കുറിച്ചുള്ള കുറിപ്പ്:** OmniRoute പ്രൊവൈഡർ-നേറ്റീവ് IDs (`claude-opus-4-8`, `gpt-5.5`, `glm-5.1`, `MiniMax-M2.7`, `kimi-k2.5`, `grok-4.20-0309-reasoning`) ഉപയോഗിക്കുന്നു. ചില IDs ഡോട്ട് പതിപ്പുകൾ ഉൾപ്പെടുന്നു, കാരണം അപ്സ്ട്രീം API അവ പ്രതീക്ഷിക്കുന്നത് അങ്ങനെയാണ്. ഒരു മോഡൽ മുകളിൽ പട്ടികപ്പെടുത്തിയിട്ടില്ലെങ്കിൽ, ലഭ്യത സ്ഥിരീകരിക്കുന്നതിന് `omniroute models --search <term>` പ്രവർത്തിപ്പിക്കുക അല്ലെങ്കിൽ `GET /api/models/catalog` അമർത്തുക.
 
 </details>
 
@@ -673,69 +714,81 @@ post_install() {
 
 ### ഇഷ്ടാനുസൃത മോഡലുകൾ
 
-ആപ്പ് അപ്ഡേറ്റിനായി കാത്തിരിക്കാതെ ഏത് പ്രൊവൈഡറിലേക്കും ഏത് മോഡൽ ID-യും ചേർക്കുക:
+ഒരു ആപ്പ് അപ്ഡേറ്റിനായി കാത്തിരിക്കാതെ ഏതെങ്കിലും ദാതാവിലേക്ക് ഏതെങ്കിലും മോഡൽ ID ചേർക്കുക:
 
 ```bash
-# API വഴി
+# Via API
 curl -X POST http://localhost:20128/api/provider-models \
   -H "Content-Type: application/json" \
   -d '{"provider": "openai", "modelId": "gpt-5.2", "modelName": "GPT-5.2"}'
 
-# പട്ടിക: curl http://localhost:20128/api/provider-models?provider=openai
-# നീക്കംചെയ്യുക: curl -X DELETE "http://localhost:20128/api/provider-models?provider=openai&model=gpt-5.2"
+# List: curl http://localhost:20128/api/provider-models?provider=openai
+# Remove: curl -X DELETE "http://localhost:20128/api/provider-models?provider=openai&model=gpt-5.2"
 ```
 
-അല്ലെങ്കിൽ Dashboard ഉപയോഗിക്കുക: **Providers → [Provider] → Custom Models**.
+അല്ലെങ്കിൽ ഡാഷ്ബോർഡ് ഉപയോഗിക്കുക:** ദാതാക്കൾ → [ദാതാവ്] → ഇഷ്ടാനുസൃത മോഡലുകൾ** .
 
 കുറിപ്പുകൾ:
 
-- OpenRouter, OpenAI/Anthropic-അനുയോജ്യ പ്രൊവൈഡറുകൾ എന്നിവ **Available Models**-ൽനിന്ന് മാത്രം നിയന്ത്രിക്കപ്പെടുന്നു. മാനുവൽ ചേർക്കൽ, ഇമ്പോർട്ട്, ഓട്ടോ-സിങ്ക് എന്നിവയെല്ലാം ഒരേ ലഭ്യമായ മോഡൽ പട്ടികയിലാണ് എത്തുന്നത്; അതിനാൽ ആ പ്രൊവൈഡറുകൾക്കായി പ്രത്യേകം Custom Models വിഭാഗമില്ല.
-- നിയന്ത്രിത ലഭ്യമായ-മോഡൽ ഇമ്പോർട്ടുകൾ നൽകാത്ത പ്രൊവൈഡറുകൾക്കായാണ് **Custom Models** വിഭാഗം ഉദ്ദേശിച്ചിരിക്കുന്നത്.
+- OpenRouter, OpenAI/Anthropic-compatible ദാതാക്കൾ നിയന്ത്രിക്കുന്നത്** ലഭ്യമായ മോഡലുകൾ** മാത്രം. ലഭ്യമായ ഒരേ മോഡൽ ലിസ്റ്റിൽ എല്ലാ ഭൂമിയും സ്വമേധയാ ചേർക്കുക, ഇറക്കുമതി ചെയ്യുക, യാന്ത്രികമായി സമന്വയിപ്പിക്കുക, അതിനാൽ ആ ദാതാക്കൾക്കായി പ്രത്യേക ഇഷ്ടാനുസൃത മോഡലുകൾ വിഭാഗമില്ല.
+- ദി** ഇഷ്ടാനുസൃത മോഡലുകൾ** നിയന്ത്രിത ലഭ്യമായ-മോഡൽ ഇമ്പോർട്ടുകൾ വെളിപ്പെടുത്താത്ത ദാതാക്കൾക്കായി വിഭാഗം ഉദ്ദേശിച്ചുള്ളതാണ്.
 
-### ഇഷ്ടാനുസൃത OpenAI-അനുയോജ്യ പ്രൊവൈഡറുകൾ
+### ഒരു ഇഷ്ടാനുസൃത സന്ദേശങ്ങൾ എൻഡ്പോയിൻ്റ് ഉള്ള ബിൽറ്റ്-ഇൻ Anthropic
 
-OpenAI API പിന്തുണയ്ക്കുന്ന ഏത് ഗേറ്റ്വേയെയും (സ്വയം ഹോസ്റ്റ് ചെയ്ത പ്രോക്സി, vLLM, ഒരു മൂന്നാംകക്ഷി അഗ്രിഗേറ്റർ)
-സ്വന്തമായ പ്രൊവൈഡർ നോഡായി ചേർക്കാം:
+ഒരു ബിൽറ്റ്-ഇൻ അയയ്ക്കാൻ**Anthropic** ഒരു ഗേറ്റ്വേ വഴി API-കീ കണക്ഷൻ, കണക്ഷൻ എഡിറ്റ് ചെയ്യുക, തിരഞ്ഞെടുക്കുക** വിപുലമായത്: അടിസ്ഥാന URL അസാധുവാക്കുക** , കൂടാതെ ഗേറ്റ്വേയുടെ പൂർണ്ണമായ സന്ദേശങ്ങളുടെ അവസാന പോയിൻ്റ് നൽകുക, ഉദാഹരണത്തിന് `https://gateway.example/v1/messages?deployment=blue`. അഭ്യർത്ഥനകൾക്കും കണക്ഷൻ പരിശോധനയ്ക്കും OmniRoute ആ URL ഉപയോഗിക്കുന്നു. ചോദ്യത്തിന് `beta` പാരാമീറ്റർ ഇല്ലാത്തപ്പോൾ മാത്രമേ ഇത് `beta=true` ചേർക്കുകയുള്ളൂ, കൂടാതെ ബാക്കിയുള്ള ചോദ്യം എഴുതിയത് പോലെ ഉപേക്ഷിക്കുകയും ചെയ്യുന്നു, അതിനാൽ ഒരു ഒപ്പിട്ട URL പ്രവർത്തിക്കുന്നു. പാഴ്സ് ചെയ്യാത്ത അല്ലെങ്കിൽ `http` അല്ലെങ്കിൽ `https` അല്ലാത്ത ഒരു URL, `api.anthropic.com` ലേക്ക് മടങ്ങുന്നതിന് പകരം അഭ്യർത്ഥന പരാജയപ്പെടുത്തുന്നു.
 
-1. **Providers → Add OpenAI Compatible**.
-2. **Name**: നോഡിനുള്ള ഒരു പ്രദർശന ലേബൽ.
-3. **Prefix**: റൂട്ടിങ് പേര്. ക്ലയന്റുകൾ മോഡലുകളെ `<prefix>/<model>` എന്ന രീതിയിൽ വിളിക്കുന്നു; അതിനാൽ
-   `mygw` എന്ന പ്രിഫിക്സുള്ള ഒരു നോഡ് `mygw/gpt-4o-mini` ലഭ്യമാക്കുന്നു. ഇത് നിർബന്ധമാണ്; പ്രതീക നിയന്ത്രണങ്ങളൊന്നുമില്ല.
-4. **API Type**: ഗേറ്റ്വേ നൽകുന്ന എൻഡ്പോയിന്റ് വിഭാഗം (Chat Completions, Responses,
-   Embeddings, ഓഡിയോ, ചിത്രങ്ങൾ).
-5. **Base URL**: `/v1` ഉൾപ്പെടെയുള്ള API റൂട്ട് (ഉദാഹരണത്തിന്
-   `https://gateway.example.com/v1`), പൂർണ്ണമായ `/chat/completions` പാതയല്ല. നിലവാരമില്ലാത്ത
-   പാതകളുള്ള ഗേറ്റ്വേകൾ അവ **Advanced Settings**-ന് കീഴിൽ സജ്ജീകരിക്കണം (ചാറ്റ് പാത, മോഡൽ പാത).
-6. **API Key (for Check)** ഫീൽഡ് കണക്ഷൻ പരീക്ഷിക്കുക മാത്രമാണ് ചെയ്യുന്നത്. നോഡ് സൃഷ്ടിച്ചതിന് ശേഷം,
-   അത് തുറന്ന് അഭ്യർത്ഥനകൾ ഉപയോഗിക്കുന്ന കീ സംഭരിക്കാൻ **Add Connection** ഉപയോഗിക്കുക.
+അവസാന പോയിൻ്റ് API കീകൾക്ക് മാത്രം ബാധകമാണ്. ഈ കണക്ഷനിലെ ഒരു Claude OAuth ടോക്കൺ (`sk-ant-oat…`) Anthropic ൻ്റെ സ്വന്തം എൻഡ്പോയിൻ്റ് നിലനിർത്തുന്നു. സജ്ജീകരണ ടോക്കണുകൾ Claude കോഡ് ദാതാവിൻ്റെതാണ്, [`claude setup-token` ടോക്കണുള്ള Claude കോഡ്](../providers/CLAUDE_CODE_SETUP_TOKEN.md) കാണുക.
 
-നോഡിന് `openai-compatible-<apiType>-<uuid>` എന്ന രൂപത്തിലുള്ള ഒരു ആന്തരിക id ലഭിക്കും; നിങ്ങൾക്ക് ഒരിക്കലും
-അത് ടൈപ്പ് ചെയ്യേണ്ടതില്ല, പ്രിഫിക്സാണ് പൊതുവായ പേര്.
+### ഇഷ്ടാനുസൃത OpenAI-അനുയോജ്യ ദാതാക്കൾ
+
+OpenAI API സംസാരിക്കുന്ന ഏതൊരു ഗേറ്റ്വേയും (സ്വയം-ഹോസ്റ്റുചെയ്ത പ്രോക്സി, vLLM, ഒരു മൂന്നാം-കക്ഷി അഗ്രഗേറ്റർ) അതിൻ്റെ സ്വന്തം പ്രൊവൈഡർ നോഡായി ചേർക്കാവുന്നതാണ്:
+
+1. **ദാതാക്കൾ → ചേർക്കുക OpenAI അനുയോജ്യം** .
+2. **പേര്** : നോഡിനായി ഒരു ഡിസ്പ്ലേ ലേബൽ.
+3. **ഉപസർഗ്ഗം** : റൂട്ടിംഗ് പേര്. ഉപഭോക്താക്കൾ മോഡലുകളെ `<prefix>/<model>` എന്ന് വിളിക്കുന്നു, അതിനാൽ `mygw` എന്ന പ്രിഫിക്സുള്ള ഒരു നോഡ് `mygw/gpt-4o-mini` നൽകുന്നു. ആവശ്യമാണ്; സ്വഭാവ പരിമിതികളൊന്നുമില്ല.
+4. **API തരം** : ഗേറ്റ്വേ നൽകുന്ന എൻഡ്പോയിൻ്റ് കുടുംബം (ചാറ്റ് പൂർത്തീകരണങ്ങൾ, പ്രതികരണങ്ങൾ, ഉൾച്ചേർക്കലുകൾ, ഓഡിയോ, ചിത്രങ്ങൾ).
+5. **അടിസ്ഥാന URL** : API റൂട്ട്, `/v1` വരെ ഉൾപ്പെടെ (ഉദാഹരണത്തിന് `https://gateway.example.com/v1`), പൂർണ്ണ `/chat/completions` പാതയല്ല. നിലവാരമില്ലാത്ത പാതകളുള്ള ഗേറ്റ്വേകൾ അവയ്ക്ക് കീഴെ സജ്ജമാക്കി** വിപുലമായ ക്രമീകരണങ്ങൾ** (ചാറ്റ് പാത്ത്, മോഡൽ പാത്ത്).
+6. ദി**API കീ (പരിശോധനയ്ക്ക്)** ഫീൽഡ് കണക്ഷൻ മാത്രം പരിശോധിക്കുന്നു. നോഡ് സൃഷ്ടിച്ച ശേഷം, അത് തുറന്ന് ഉപയോഗിക്കുക** കണക്ഷൻ ചേർക്കുക** അഭ്യർത്ഥനകൾ ഉപയോഗിക്കുന്ന കീ സംഭരിക്കുന്നതിന്.
+
+നോഡിന് `openai-compatible-<apiType>-<uuid>` എന്ന രൂപത്തിൻ്റെ ആന്തരിക ഐഡി ലഭിക്കുന്നു; നിങ്ങൾ ഒരിക്കലും ഇത് ടൈപ്പ് ചെയ്യേണ്ടതില്ല, പ്രിഫിക്സ് പൊതുനാമമാണ്.
 
 #### റിസർവ് ചെയ്ത പ്രിഫിക്സുകൾ
 
-ഒരു പ്രിഫിക്സ് ബിൽറ്റ്-ഇൻ പ്രൊവൈഡറിന്റെ id അല്ലെങ്കിൽ അപരനാമമാകാൻ പാടില്ല (ഉദാഹരണത്തിന് `openai`, `cf`),
-അതുപോലെ വിരമിപ്പിച്ച പ്രൊവൈഡറിന്റെ id-യും ആകരുത്. മോഡൽ റിസോൾവർ ഇഷ്ടാനുസൃത നോഡുകൾക്ക് മുമ്പ്
-ബിൽറ്റ്-ഇൻ id-കളും അപരനാമങ്ങളും പരിശോധിക്കുന്നു; അതിനാൽ അത്തരമൊരു പ്രിഫിക്സ് ഉപയോഗിക്കുന്ന നോഡിന് ഒരിക്കലും
-ട്രാഫിക് ലഭിക്കില്ല: `<prefix>/model` പകരം ബിൽറ്റ്-ഇൻ പ്രൊവൈഡറിലേക്ക് പോകും, അല്ലെങ്കിൽ ആ പ്രൊവൈഡർ
-വിരമിപ്പിച്ചിട്ടുണ്ടെങ്കിൽ സുരക്ഷിതമായി പരാജയപ്പെടും. അത്തരമൊരു പ്രിഫിക്സ് ഉപയോഗിച്ച് നോഡ് സൃഷ്ടിക്കുന്നതോ എഡിറ്റ് ചെയ്യുന്നതോ
-ഇനിപ്പറയുന്ന സന്ദേശത്തോടെ നിരസിക്കപ്പെടും:
+ഒരു പ്രിഫിക്സ് ഒരു അന്തർനിർമ്മിത ദാതാവിൻ്റെ (ഉദാഹരണത്തിന് `openai`, `cf`) ഐഡിയോ അപരനാമമോ വിരമിച്ച ദാതാവിൻ്റെ ഐഡിയോ ആകരുത്. ഇഷ്ടാനുസൃത നോഡുകൾക്ക് മുമ്പായി മോഡൽ റിസോൾവർ ബിൽറ്റ്-ഇൻ ഐഡികളും അപരനാമങ്ങളും പരിശോധിക്കുന്നു, അതിനാൽ ആ പ്രിഫിക്സുകളിലൊന്ന് ഉപയോഗിക്കുന്ന നോഡിന് ഒരിക്കലും ട്രാഫിക് ലഭിക്കില്ല: പകരം `<prefix>/model` ബിൽറ്റ്-ഇൻ ദാതാവിലേക്ക് പോകും, അല്ലെങ്കിൽ ആ ദാതാവ് വിരമിച്ചാൽ അത് അടയ്ക്കില്ല. അത്തരം ഒരു പ്രിഫിക്സ് ഉപയോഗിച്ച് ഒരു നോഡ് സൃഷ്ടിക്കുന്നതോ എഡിറ്റ് ചെയ്യുന്നതോ നിരസിക്കുന്നു:
 
 ```text
-prefix: "<prefix>" ഒരു റിസർവ് ചെയ്ത പ്രൊവൈഡർ പ്രിഫിക്സാണ് — മറ്റൊരു പ്രിഫിക്സ് തിരഞ്ഞെടുക്കുക (റിസർവ് ചെയ്ത ids/aliases ഇഷ്ടാനുസൃത നോഡുകൾക്കായി ഉപയോഗിക്കാൻ കഴിയില്ല, കാരണം <prefix>/model പോലുള്ള അഭ്യർത്ഥനകൾ ഒരു ബിൽറ്റ്-ഇൻ പ്രൊവൈഡറിലേക്ക് റൂട്ട് ചെയ്യപ്പെടുകയോ അത് വിരമിച്ചിരിക്കുമ്പോൾ സുരക്ഷിതമായി പരാജയപ്പെടുകയോ ചെയ്യും)
+prefix: "<prefix>" is a reserved provider prefix — choose a different prefix (reserved ids/aliases cannot be used for custom nodes because requests like <prefix>/model route to a built-in provider or fail closed when retired)
 ```
 
-വ്യത്യസ്തമായൊരു പ്രിഫിക്സ് തിരഞ്ഞെടുക്കുക (`mygw`, `acme-proxy`). ഒരു ഇഷ്ടാനുസൃത നോഡിലേക്കുള്ള അഭ്യർത്ഥനകൾ
-ബിൽറ്റ്-ഇൻ പ്രൊവൈഡറിനെയോ അതിന്റെ ക്രെഡൻഷ്യലുകളെയോ സൂചിപ്പിക്കുന്ന പിശകോടെ പരാജയപ്പെടുകയാണെങ്കിൽ, നോഡിന്റെ പ്രിഫിക്സ്
-റിസർവ് ചെയ്തതാണോയെന്ന് പരിശോധിക്കുക: ഈ നിയമം നിലവിൽ വരുന്നതിന് മുമ്പ് സംരക്ഷിച്ച നോഡുകൾ ഇപ്പോഴും സംഭരിക്കപ്പെട്ടിട്ടുണ്ട്,
-എന്നാൽ അവയുടെ പ്രിഫിക്സ് ബിൽറ്റ്-ഇൻ പ്രൊവൈഡറിലേക്കാണ് റൂട്ട് ചെയ്യുന്നത്. നോഡ് എഡിറ്റ് ചെയ്ത് അതിന് പുതിയൊരു പ്രിഫിക്സ് നൽകുക.
+ഒരു പ്രത്യേക പ്രിഫിക്സ് (`mygw`, `acme-proxy`) തിരഞ്ഞെടുക്കുക. ഒരു ഇഷ്ടാനുസൃത നോഡിലേക്കുള്ള അഭ്യർത്ഥനകൾ ഒരു ബിൽറ്റ്-ഇൻ ദാതാവിനെയോ അതിൻ്റെ ക്രെഡൻഷ്യലുകളെയോ പേരുനൽകുന്ന ഒരു പിശക് കൊണ്ട് പരാജയപ്പെടുകയാണെങ്കിൽ, നോഡിൻ്റെ പ്രിഫിക്സ് റിസർവ് ചെയ്തിട്ടുണ്ടോയെന്ന് പരിശോധിക്കുക: ഈ നിയമം നിലനിൽക്കുന്നതിന് മുമ്പ് സംരക്ഷിച്ച നോഡുകൾ ഇപ്പോഴും സംഭരിച്ചിരിക്കുന്നു, എന്നാൽ ബിൽറ്റ്-ഇൻ പ്രൊവൈഡറിലേക്കുള്ള അവയുടെ പ്രിഫിക്സ് റൂട്ടുകൾ. നോഡ് എഡിറ്റ് ചെയ്ത് ഒരു പുതിയ പ്രിഫിക്സ് നൽകുക.
 
-### OmniRoute പിയറുകൾ ശൃംഖലയാക്കൽ
+#### ഓരോ കണക്ഷനും ഗേറ്റ്വേ ഓപ്ഷനുകൾ
 
-മറ്റൊരു OmniRoute ഗേറ്റ്വേയെ **Custom OpenAI-compatible** പ്രൊവൈഡറായി ചേർക്കാം. ആ പിയറിന്റെ
-`/v1` ബേസ് URL-ഉം ആ പിയർ നൽകിയ സമർപ്പിതവും ഏറ്റവും കുറഞ്ഞ അനുമതികളുള്ളതുമായ API കീയും ഉപയോഗിക്കുക.
+ഈ കീകൾ ഒരു കണക്ഷൻ്റെ `providerSpecificData` യിൽ പോകുന്നു (ഉദാഹരണത്തിന് `PUT /api/providers/{id}` വഴി):
 
-പരസ്പരമുള്ളതോ മൾട്ടി-ഹോപ്പ് ആയതോ ആയ ശൃംഖലകൾക്കായി, എല്ലാ ഗേറ്റ്വേകളിലും ഓപ്റ്റ്-ഇൻ ലൂപ്പ് ഗാർഡ് പ്രവർത്തനക്ഷമമാക്കുക:
+- `toolNameMaxLength` (പൂർണ്ണസംഖ്യ, 1–1024) — OpenAI ചാറ്റ് ഫോർമാറ്റ് അനുയോജ്യമായ കണക്ഷനുകൾക്കുള്ള ഗേറ്റ്വേ നീളമുള്ള ടൂൾ പേരുകൾ നിരസിക്കുന്നു. ദൈർഘ്യമേറിയ പേരുകൾ ഹ്രസ്വ അപരനാമങ്ങളായി അയയ്ക്കുകയും പ്രതികരണത്തിൽ പുനഃസ്ഥാപിക്കുകയും ചെയ്യുന്നു. OpenAI, Azure OpenAI, Azure AI Foundry, Mistral, NVIDIA, OpenCode Zen/Go, മ്യൂസ് കോഡ് എന്നിവ ഇതിനകം 64 പ്രതീകങ്ങളിൽ കൂടുതൽ ക്രമീകരണങ്ങളില്ലാതെ പേരുകൾ നൽകി. ഒരു കണക്ഷൻ മൂല്യം Azure OpenAI / Azure AI Foundry ഡിഫോൾട്ടിനെ മാറ്റിസ്ഥാപിക്കുന്നു (ഒരു കർശനമായ ഗേറ്റ്വേയ്ക്ക് പിന്നിലെ ഒരു അസൂർ കണക്ഷൻ) കൂടാതെ ഒരു ഇഷ്ടാനുസൃത അനുയോജ്യമായ നോഡിന് പരിധി സജ്ജീകരിക്കുന്നു; OpenAI, Mistral, NVIDIA, OpenCode Zen/Go, Muse Code എന്നിവ അവയുടെ രജിസ്ട്രി പരിധി നിലനിർത്തുകയും അവഗണിക്കുകയും ചെയ്യുന്നു.
+- `quotaEndpoint` — ഗേറ്റ്വേയുടെ quota/credits അവസാന പോയിൻ്റ്, ഡാഷ്ബോർഡ് ക്വാട്ട സ്ട്രിപ്പിനും ക്വാട്ട-അവേർ റൂട്ടിംഗിനും വേണ്ടി വായിക്കുക. OpenAI-, ആന്ത്രോപിക്-അനുയോജ്യമായ കണക്ഷനുകളിൽ പ്രവർത്തിക്കുന്നു; മുഴുവൻ ആകൃതിയും `open-sse/services/usage/openaiCompatible.ts` ൽ രേഖപ്പെടുത്തിയിട്ടുണ്ട്.
+- `cache.cacheControlPassthrough`: LiteLLM അല്ലെങ്കിൽ Anthropic-compatible proxies പോലെയുള്ള അപ്സ്ട്രീമുകൾക്കായി, OpenAI- ഫോർമാറ്റ് അഭ്യർത്ഥനകളിൽ ക്ലയൻ്റ് `cache_control` മാർക്കറുകൾ സൂക്ഷിക്കാൻ `"openai-format"` ആയി സജ്ജമാക്കുക. ഇത് സ്ഥിരസ്ഥിതിയായി ഓഫാണ്. ഓപ്പൺഎഐ-അനുയോജ്യമായ കണക്ഷനുകളിലും ഇത് ഡാഷ്ബോർഡിലുണ്ട്** കാഷെ നിയന്ത്രണ പാസ്ത്രൂ** കണക്ഷൻ ചേർക്കുക, എഡിറ്റ് ചെയ്യുക ഡയലോഗുകളിൽ. ആ ഓപ്ഷൻ സ്വന്തമായി പോരാ. കൂടെ** ക്ലയൻ്റ് കാഷെ നിയന്ത്രണം** ഓട്ടോമാറ്റിക് (ഡിഫോൾട്ട്), മാർക്കറുകൾ Claude കോഡ് അഭ്യർത്ഥനകൾക്കായി മാത്രം സൂക്ഷിക്കുന്നു, കൂടാതെ കണക്ഷൻ `cache.supportsPromptCaching` നെ `true` ആയി സജ്ജമാക്കുമ്പോൾ മാത്രം, ചുവടെയുള്ള ഉദാഹരണത്തിൽ. ഓരോ ക്ലയൻ്റിനും അവ സൂക്ഷിക്കാൻ, തിരഞ്ഞെടുക്കുക** എപ്പോഴും സൂക്ഷിക്കുക** പകരം. `PUT` മുഴുവൻ `cache` ഒബ്ജക്റ്റിനെയും മാറ്റിസ്ഥാപിക്കുന്നു, അതിനാൽ രണ്ട് കീകളും അയയ്ക്കുക.
+
+```json
+{
+  "toolNameMaxLength": 64,
+  "cache": { "supportsPromptCaching": true, "cacheControlPassthrough": "openai-format" },
+  "quotaEndpoint": {
+    "url": "https://gateway.example.com/key/info",
+    "auth": "bearer",
+    "quotas": {
+      "budget": { "used": "$.info.spend", "total": "$.info.max_budget", "currency": "USD" }
+    }
+  }
+}
+```
+
+### ചെയിനിംഗ് OmniRoute പിയേഴ്സ്
+
+മറ്റൊരു OmniRoute ഗേറ്റ്വേ a ആയി ചേർക്കാം** ഇഷ്ടാനുസൃത OpenAI-അനുയോജ്യമാണ്** ദാതാവ്. പിയറുടെ `/v1` ബേസ് URL ഉം ആ പിയർ നൽകുന്ന ഒരു സമർപ്പിത, കുറഞ്ഞ പ്രത്യേകാവകാശമുള്ള API കീയും ഉപയോഗിക്കുക.
+
+പരസ്പരം അല്ലെങ്കിൽ മൾട്ടി-ഹോപ്പ് ചെയിനുകൾക്ക്, എല്ലാ ഗേറ്റ്വേയിലും ഓപ്റ്റ്-ഇൻ ലൂപ്പ് ഗാർഡ് പ്രവർത്തനക്ഷമമാക്കുക:
 
 ```bash
 # gateway-a
@@ -751,19 +804,13 @@ OMNIROUTE_PEER_URLS=http://gateway-a:20128/v1
 OMNIROUTE_PEER_MAX_HOPS=4
 ```
 
-വ്യക്തമായി അനുവദനീയ പട്ടികയിൽ ഉൾപ്പെടുത്തിയ പിയർ URL-ലേക്ക് അയയ്ക്കുന്ന അഭ്യർത്ഥനകൾക്ക് മാത്രമേ
-`X-OmniRoute-Peer-Trace` ഹെഡർ ലഭിക്കൂ. ആവർത്തിക്കപ്പെട്ട instance ID അല്ലെങ്കിൽ തീർന്നുപോയ hop
-ബജറ്റ് ഉള്ള അഭ്യർത്ഥനയെ ഒരു ഗേറ്റ്വേ HTTP `508 Loop Detected` ഉപയോഗിച്ച് നിരസിക്കുന്നു; സാധാരണ അപ്സ്ട്രീം
-പ്രൊവൈഡറുകൾക്ക് പിയർ മെറ്റാഡാറ്റയൊന്നും ലഭിക്കില്ല.
+വ്യക്തമായി അനുവദനീയമായ ഒരു പിയർ URL ലേക്ക് അയച്ച അഭ്യർത്ഥനകൾക്ക് മാത്രമേ `X-OmniRoute-Peer-Trace` തലക്കെട്ട് ലഭിക്കൂ. HTTP `508 Loop Detected` ഉള്ള ID അല്ലെങ്കിൽ ക്ഷീണിച്ച ഹോപ്പ് ബജറ്റ് ഒരു ഗേറ്റ്വേ നിരസിക്കുന്നു; സാധാരണ അപ്സ്ട്രീം ദാതാക്കൾക്ക് പിയർ മെറ്റാഡാറ്റ ലഭിക്കുന്നില്ല.
 
-പിയർ ശൃംഖലപ്പെടുത്തൽ ഡാറ്റാബേസ് റെപ്ലിക്കേഷനോ ഹോസ്റ്റ് ഫെയിൽഓവറോ അല്ല. ഓരോ ഗേറ്റ്വേയും സ്വതന്ത്രമായ
-SQLite സ്റ്റേറ്റ്, കാഷുകൾ, നിരക്ക് കൗണ്ടറുകൾ, സെഷനുകൾ എന്നിവ നിലനിർത്തുന്നു. ആക്റ്റീവ്/പാസീവ് അല്ലെങ്കിൽ ആക്റ്റീവ്/ആക്റ്റീവ്
-ലഭ്യതയ്ക്കായി ആരോഗ്യനില പരിശോധിക്കുന്ന റിവേഴ്സ് പ്രോക്സിയോ ക്ലയന്റ് ഫെയിൽഓവറോ ഉപയോഗിക്കുക; ഒരേ SQLite ഡാറ്റാബേസ്
-പ്രവർത്തിക്കുന്ന ഒന്നിലധികം OmniRoute ഇൻസ്റ്റൻസുകളിലേക്ക് ഒരിക്കലും മൗണ്ട് ചെയ്യരുത്.
+പിയർ ചെയിനിംഗ് എന്നത് ഡാറ്റാബേസ് റെപ്ലിക്കേഷനോ ഹോസ്റ്റ് പരാജയമോ അല്ല. ഓരോ ഗേറ്റ്വേയും സ്വതന്ത്ര SQLite അവസ്ഥ, കാഷെകൾ, നിരക്ക് കൗണ്ടറുകൾ, സെഷനുകൾ എന്നിവ സൂക്ഷിക്കുന്നു. active/passive അല്ലെങ്കിൽ active/active ലഭ്യതയ്ക്കായി ആരോഗ്യ-പരിശോധിച്ച റിവേഴ്സ് പ്രോക്സി അല്ലെങ്കിൽ ക്ലയൻ്റ് പരാജയം ഉപയോഗിക്കുക, കൂടാതെ ഒന്നിലധികം റണ്ണിംഗ് OmniRoute ഇൻസ്റ്റൻസുകളിലേക്ക് ഒരു SQLite ഡാറ്റാബേസ് ഒരിക്കലും മൗണ്ട് ചെയ്യരുത്.
 
-### സമർപ്പിത പ്രൊവൈഡർ റൂട്ടുകൾ
+### ഡെഡിക്കേറ്റഡ് പ്രൊവൈഡർ റൂട്ടുകൾ
 
-മോഡൽ സാധൂകരണത്തോടെ അഭ്യർത്ഥനകൾ ഒരു നിർദ്ദിഷ്ട പ്രൊവൈഡറിലേക്ക് നേരിട്ട് റൂട്ട് ചെയ്യുക:
+മോഡൽ മൂല്യനിർണ്ണയത്തോടെ ഒരു നിർദ്ദിഷ്ട ദാതാവിനോട് നേരിട്ട് റൂട്ട് അഭ്യർത്ഥിക്കുന്നു:
 
 ```bash
 POST http://localhost:20128/v1/providers/openai/chat/completions
@@ -771,25 +818,25 @@ POST http://localhost:20128/v1/providers/openai/embeddings
 POST http://localhost:20128/v1/providers/fireworks/images/generations
 ```
 
-പ്രൊവൈഡർ പ്രിഫിക്സ് ഇല്ലെങ്കിൽ അത് സ്വയമേവ ചേർക്കപ്പെടും. പൊരുത്തപ്പെടാത്ത മോഡലുകൾ `400` തിരികെ നൽകും.
+നഷ്ടപ്പെട്ടാൽ ദാതാവിൻ്റെ പ്രിഫിക്സ് സ്വയമേവ ചേർക്കും. പൊരുത്തമില്ലാത്ത മോഡലുകൾ `400` തിരികെ നൽകുന്നു.
 
 ### നെറ്റ്വർക്ക് പ്രോക്സി കോൺഫിഗറേഷൻ
 
 ```bash
-# ഗ്ലോബൽ പ്രോക്സി സജ്ജീകരിക്കുക
+# Set global proxy
 curl -X PUT http://localhost:20128/api/settings/proxy \
   -d '{"global": {"type":"http","host":"proxy.example.com","port":"8080"}}'
 
-# ഓരോ പ്രൊവൈഡറിനുമുള്ള പ്രോക്സി
+# Per-provider proxy
 curl -X PUT http://localhost:20128/api/settings/proxy \
   -d '{"providers": {"openai": {"type":"socks5","host":"proxy.example.com","port":"1080"}}}'
 
-# പ്രോക്സി പരീക്ഷിക്കുക
+# Test proxy
 curl -X POST http://localhost:20128/api/settings/proxy/test \
   -d '{"proxy":{"type":"socks5","host":"proxy.example.com","port":"1080"}}'
 ```
 
-**മുൻഗണനാ ക്രമം:** കീ-നിർദ്ദിഷ്ടം → കോംബോ-നിർദ്ദിഷ്ടം → പ്രൊവൈഡർ-നിർദ്ദിഷ്ടം → ഗ്ലോബൽ → എൻവയോൺമെന്റ്.
+**മുൻഗണന:** കീ-നിർദ്ദിഷ്ട → കോംബോ-നിർദ്ദിഷ്ട → ദാതാവ്-നിർദ്ദിഷ്ട → ഗ്ലോബൽ → പരിസ്ഥിതി.
 
 ### മോഡൽ കാറ്റലോഗ് API
 
@@ -797,111 +844,111 @@ curl -X POST http://localhost:20128/api/settings/proxy/test \
 curl http://localhost:20128/api/models/catalog
 ```
 
-പ്രൊവൈഡർ അനുസരിച്ച് തരംതിരിച്ച മോഡലുകൾ അവയുടെ തരങ്ങൾ സഹിതം (`chat`, `embedding`, `image`) തിരികെ നൽകുന്നു.
+തരങ്ങൾ (`chat`, `embedding`, `image`) ഉപയോഗിച്ച് ദാതാവ് ഗ്രൂപ്പുചെയ്ത മോഡലുകൾ നൽകുന്നു.
 
-### ക്ലൗഡ് സിങ്ക്
+### ക്ലൗഡ് സമന്വയം
 
-- ഉപകരണങ്ങളിലുടനീളം പ്രൊവൈഡറുകൾ, കോംബോകൾ, ക്രമീകരണങ്ങൾ എന്നിവ സിങ്ക് ചെയ്യുക
-- ടൈംഔട്ടും വേഗത്തിലുള്ള പരാജയവും ഉൾപ്പെടെയുള്ള സ്വയമേവയുള്ള പശ്ചാത്തല സിങ്ക്
-- പ്രൊഡക്ഷനിൽ സെർവർ-സൈഡ് `NEXT_PUBLIC_BASE_URL`/`NEXT_PUBLIC_CLOUD_URL` മുൻഗണന നൽകുക
+- ഉപകരണങ്ങളിലുടനീളം ദാതാക്കളും കോമ്പോകളും ക്രമീകരണങ്ങളും സമന്വയിപ്പിക്കുക
+- കാലഹരണപ്പെട്ട + പരാജയപ്പെടുമ്പോൾ സ്വയമേവയുള്ള പശ്ചാത്തല സമന്വയം
+- ഉൽപ്പാദനത്തിൽ സെർവർ സൈഡ് `NEXT_PUBLIC_BASE_URL`/`NEXT_PUBLIC_CLOUD_URL` തിരഞ്ഞെടുക്കുക
 
-### Cloudflare ക്വിക്ക് ടണൽ
+### Cloudflare ദ്രുത തുരങ്കം
 
-- Docker-ലും സ്വയം ഹോസ്റ്റ് ചെയ്ത മറ്റ് വിന്യാസങ്ങളിലും **Dashboard → Endpoints** എന്നതിൽ ലഭ്യമാണ്
-- നിങ്ങളുടെ നിലവിലെ OpenAI-അനുയോജ്യമായ `/v1` എൻഡ്പോയിന്റിലേക്ക് ഫോർവേഡ് ചെയ്യുന്ന ഒരു താൽക്കാലിക `https://*.trycloudflare.com` URL സൃഷ്ടിക്കുന്നു
-- ആദ്യം പ്രവർത്തനക്ഷമമാക്കുമ്പോൾ ആവശ്യമെങ്കിൽ മാത്രം `cloudflared` ഇൻസ്റ്റാൾ ചെയ്യുന്നു; തുടർന്നുള്ള പുനരാരംഭങ്ങളിൽ അതേ മാനേജ് ചെയ്ത ബൈനറി വീണ്ടും ഉപയോഗിക്കുന്നു
-- OmniRoute അല്ലെങ്കിൽ കണ്ടെയ്നർ പുനരാരംഭിച്ച ശേഷം Quick Tunnels സ്വയമേവ പുനഃസ്ഥാപിക്കപ്പെടില്ല; ആവശ്യമുള്ളപ്പോൾ dashboard-ൽ നിന്ന് അവ വീണ്ടും പ്രവർത്തനക്ഷമമാക്കുക
-- Tunnel URL-കൾ താൽക്കാലികമാണ്, കൂടാതെ tunnel നിർത്തി/ആരംഭിക്കുന്ന ഓരോ തവണയും അവ മാറും
-- പരിമിതമായ കണ്ടെയ്നറുകളിൽ അനാവശ്യമായ QUIC UDP ബഫർ മുന്നറിയിപ്പുകൾ ഒഴിവാക്കാൻ, മാനേജ് ചെയ്യുന്ന Quick Tunnels ഡിഫോൾട്ടായി HTTP/2 ട്രാൻസ്പോർട്ട് ഉപയോഗിക്കുന്നു
-- മാനേജ് ചെയ്ത ട്രാൻസ്പോർട്ട് തിരഞ്ഞെടുപ്പ് അസാധുവാക്കണമെങ്കിൽ `CLOUDFLARED_PROTOCOL=quic` അല്ലെങ്കിൽ `auto` സജ്ജമാക്കുക
-- മാനേജ് ചെയ്ത ഡൗൺലോഡിനു പകരം മുൻകൂട്ടി ഇൻസ്റ്റാൾ ചെയ്ത `cloudflared` ബൈനറി ഉപയോഗിക്കാനാണ് താൽപ്പര്യമെങ്കിൽ `CLOUDFLARED_BIN` സജ്ജമാക്കുക
-- Cloudflare Quick Tunnel, Tailscale Funnel, ngrok Tunnel പാനലുകൾ **Settings → Appearance** എന്നതിൽ കാണിക്കാനോ മറയ്ക്കാനോ കഴിയും. ഒരു പാനൽ മറയ്ക്കുന്നത് പ്രവർത്തിച്ചുകൊണ്ടിരിക്കുന്ന tunnel നിർത്തില്ല.
+- ൽ ലഭ്യമാണ്** ഡാഷ്ബോർഡ് → അവസാന പോയിൻ്റുകൾ** Docker നും മറ്റ് സ്വയം ഹോസ്റ്റ് ചെയ്ത വിന്യാസങ്ങൾക്കും
+- നിങ്ങളുടെ നിലവിലെ OpenAI-അനുയോജ്യമായ `/v1` എൻഡ് പോയിൻ്റിലേക്ക് ഫോർവേഡ് ചെയ്യുന്ന ഒരു താൽക്കാലിക `https://*.trycloudflare.com` URL സൃഷ്ടിക്കുന്നു
+- ആദ്യം ആവശ്യമുള്ളപ്പോൾ മാത്രം ഇൻസ്റ്റാളേഷൻ `cloudflared` പ്രവർത്തനക്ഷമമാക്കുക; പിന്നീട് പുനരാരംഭിക്കുമ്പോൾ അതേ നിയന്ത്രിത ബൈനറി വീണ്ടും ഉപയോഗിക്കുന്നു
+- OmniRoute അല്ലെങ്കിൽ കണ്ടെയ്നർ പുനരാരംഭിച്ചതിന് ശേഷം ദ്രുത തുരങ്കങ്ങൾ സ്വയമേവ പുനഃസ്ഥാപിക്കില്ല; ആവശ്യമുള്ളപ്പോൾ ഡാഷ്ബോർഡിൽ നിന്ന് അവ വീണ്ടും പ്രവർത്തനക്ഷമമാക്കുക
+- ടണൽ URLs എഫെമെറൽ ആണ്, നിങ്ങൾ തുരങ്കം stop/start മാറും
+- നിയന്ത്രിത കണ്ടെയ്നറുകളിലെ ശബ്ദായമാനമായ QUIC UDP ബഫർ മുന്നറിയിപ്പുകൾ ഒഴിവാക്കാൻ HTTP/2 ട്രാൻസ്പോർട്ടിലേക്ക് ഡിഫോൾട്ട് നിയന്ത്രിത ദ്രുത തുരങ്കങ്ങൾ
+- നിയന്ത്രിത ഗതാഗത ചോയ്സ് അസാധുവാക്കണമെങ്കിൽ `CLOUDFLARED_PROTOCOL=quic` അല്ലെങ്കിൽ `auto` സജ്ജമാക്കുക
+- നിയന്ത്രിത ഡൗൺലോഡിന് പകരം മുൻകൂട്ടി ഇൻസ്റ്റാൾ ചെയ്ത `cloudflared` ബൈനറി ഉപയോഗിക്കാൻ നിങ്ങൾ ആഗ്രഹിക്കുന്നുവെങ്കിൽ `CLOUDFLARED_BIN` സജ്ജമാക്കുക
+- Cloudflare ദ്രുത തുരങ്കം, Tailscale ഫണൽ, ngrok ടണൽ പാനലുകൾ എന്നിവയിൽ കാണിക്കാനോ മറയ്ക്കാനോ കഴിയും** ക്രമീകരണങ്ങൾ → രൂപഭാവം** . ഒരു പാനൽ മറയ്ക്കുന്നത് ഓടുന്ന തുരങ്കത്തെ തടയില്ല.
 
-### LLM Gateway ഇന്റലിജൻസ് (ഘട്ടം 9)
+### LLM ഗേറ്റ്വേ ഇൻ്റലിജൻസ് (ഘട്ടം 9)
 
-- **സെമാന്റിക് കാഷ്** — സ്ട്രീമിംഗ് അല്ലാത്ത, temperature=0 പ്രതികരണങ്ങൾ സ്വയമേവ കാഷ് ചെയ്യുന്നു (`X-OmniRoute-No-Cache: true` ഉപയോഗിച്ച് ഒഴിവാക്കാം)
-- **അഭ്യർത്ഥന ഐഡംപൊട്ടൻസി** — `Idempotency-Key` അല്ലെങ്കിൽ `X-Request-Id` ഹെഡർ വഴി 5s-നുള്ളിലെ ആവർത്തിച്ച അഭ്യർത്ഥനകൾ നീക്കം ചെയ്യുന്നു
-- **പുരോഗതി ട്രാക്കിംഗ്** — `X-OmniRoute-Progress: true` ഹെഡർ വഴി ഓപ്റ്റ്-ഇൻ SSE `event: progress` ഇവന്റുകൾ
+- **സെമാൻ്റിക് കാഷെ** — ഓട്ടോ-കാഷെകൾ നോൺ-സ്ട്രീമിംഗ്, താപനില = 0 പ്രതികരണങ്ങൾ ( `X-OmniRoute-No-Cache: true` ഉപയോഗിച്ച് ബൈപാസ്)
+- **ഐഡംപോട്ടൻസി അഭ്യർത്ഥിക്കുക** — `Idempotency-Key` അല്ലെങ്കിൽ `X-Request-Id` തലക്കെട്ട് വഴി 5 സെക്കൻഡിനുള്ളിൽ അഭ്യർത്ഥനകൾ ഡീഡ്യൂപ്ലിക്കേറ്റ് ചെയ്യുന്നു
+- **പുരോഗതി ട്രാക്കിംഗ്** — ഓപ്റ്റ്-ഇൻ SSE `event: progress` ഇവൻ്റുകൾ `X-OmniRoute-Progress: true` ഹെഡർ വഴി
 
 ---
 
-### ട്രാൻസ്ലേറ്റർ പ്ലേഗ്രൗണ്ട്
+### വിവർത്തകൻ്റെ കളിസ്ഥലം
 
-**Dashboard → Translator** വഴി ആക്സസ് ചെയ്യുക. പ്രൊവൈഡർമാർക്കിടയിൽ OmniRoute API അഭ്യർത്ഥനകൾ എങ്ങനെ പരിവർത്തനം ചെയ്യുന്നുവെന്ന് ഡീബഗ് ചെയ്യുകയും ദൃശ്യവൽക്കരിക്കുകയും ചെയ്യുക.
+വഴി പ്രവേശനം** ഡാഷ്ബോർഡ് → വിവർത്തകൻ** . ദാതാക്കൾക്കിടയിൽ API അഭ്യർത്ഥനകൾ OmniRoute എങ്ങനെ വിവർത്തനം ചെയ്യുന്നുവെന്ന് ഡീബഗ് ചെയ്ത് ദൃശ്യവൽക്കരിക്കുക.
 
-| മോഡ്             | ഉദ്ദേശ്യം                                                                                                         |
-| ---------------- | ----------------------------------------------------------------------------------------------------------------- |
-| **Playground**   | ഉറവിട/ലക്ഷ്യ ഫോർമാറ്റുകൾ തിരഞ്ഞെടുക്കുക, ഒരു അഭ്യർത്ഥന ഒട്ടിക്കുക, പരിവർത്തനം ചെയ്ത ഔട്ട്പുട്ട് തൽക്ഷണം കാണുക     |
-| **Chat Tester**  | പ്രോക്സിയിലൂടെ തത്സമയ ചാറ്റ് സന്ദേശങ്ങൾ അയച്ച് അഭ്യർത്ഥന/പ്രതികരണ ചക്രം മുഴുവനായും പരിശോധിക്കുക                   |
-| **Test Bench**   | പരിവർത്തനത്തിന്റെ കൃത്യത സ്ഥിരീകരിക്കാൻ ഒന്നിലധികം ഫോർമാറ്റ് കോമ്പിനേഷനുകളിൽ ബാച്ച് ടെസ്റ്റുകൾ പ്രവർത്തിപ്പിക്കുക |
-| **Live Monitor** | അഭ്യർത്ഥനകൾ പ്രോക്സിയിലൂടെ ഒഴുകുമ്പോൾ തത്സമയ പരിവർത്തനങ്ങൾ നിരീക്ഷിക്കുക                                          |
+| മോഡ്                | ഉദ്ദേശ്യം                                                                                                            |
+| ------------------- | -------------------------------------------------------------------------------------------------------------------- |
+| **കളിസ്ഥലം**        | source/target ഫോർമാറ്റുകൾ തിരഞ്ഞെടുക്കുക, ഒരു അഭ്യർത്ഥന ഒട്ടിക്കുക, വിവർത്തനം ചെയ്ത ഔട്ട്പുട്ട് തൽക്ഷണം കാണുക        |
+| **ചാറ്റ് ടെസ്റ്റർ** | പ്രോക്സി വഴി തത്സമയ ചാറ്റ് സന്ദേശങ്ങൾ അയയ്ക്കുകയും പൂർണ്ണ request/response സൈക്കിൾ പരിശോധിക്കുകയും ചെയ്യുക           |
+| **ടെസ്റ്റ് ബെഞ്ച്** | വിവർത്തനത്തിൻ്റെ കൃത്യത പരിശോധിക്കാൻ ഒന്നിലധികം ഫോർമാറ്റ് കോമ്പിനേഷനുകളിലുടനീളം ബാച്ച് ടെസ്റ്റുകൾ പ്രവർത്തിപ്പിക്കുക |
+| **ലൈവ് മോണിറ്റർ**   | പ്രോക്സിയിലൂടെ അഭ്യർത്ഥനകൾ ഒഴുകുമ്പോൾ തത്സമയ വിവർത്തനങ്ങൾ കാണുക                                                      |
 
-**ഉപയോഗ സാഹചര്യങ്ങൾ:**
+**കേസുകൾ ഉപയോഗിക്കുക:**
 
-- ഒരു നിർദ്ദിഷ്ട ക്ലയന്റ്/പ്രൊവൈഡർ കോമ്പിനേഷൻ പരാജയപ്പെടുന്നത് എന്തുകൊണ്ടാണെന്ന് ഡീബഗ് ചെയ്യുക
-- thinking ടാഗുകൾ, tool calls, system prompts എന്നിവ ശരിയായി പരിവർത്തനം ചെയ്യപ്പെടുന്നുവെന്ന് സ്ഥിരീകരിക്കുക
-- OpenAI, Claude, Gemini, Responses API ഫോർമാറ്റുകൾ തമ്മിലുള്ള ഫോർമാറ്റ് വ്യത്യാസങ്ങൾ താരതമ്യം ചെയ്യുക
+- ഒരു നിർദ്ദിഷ്ട client/provider കോമ്പിനേഷൻ പരാജയപ്പെടുന്നത് എന്തുകൊണ്ടാണെന്ന് ഡീബഗ് ചെയ്യുക
+- ചിന്താ ടാഗുകൾ, ടൂൾ കോളുകൾ, സിസ്റ്റം പ്രോംപ്റ്റുകൾ എന്നിവ ശരിയായി വിവർത്തനം ചെയ്യുന്നുവെന്ന് പരിശോധിക്കുക
+- OpenAI, Claude, Gemini, പ്രതികരണങ്ങൾ API ഫോർമാറ്റുകൾ തമ്മിലുള്ള ഫോർമാറ്റ് വ്യത്യാസങ്ങൾ താരതമ്യം ചെയ്യുക
 
 ---
 
 ### റൂട്ടിംഗ് തന്ത്രങ്ങൾ
 
-**Dashboard → Settings → Routing** വഴി കോൺഫിഗർ ചെയ്യുക. ഏറ്റവും കൂടുതൽ ഉപയോഗിക്കുന്ന ആറ് തന്ത്രങ്ങൾ dashboard പ്രദർശിപ്പിക്കുന്നു; combos-ഉം auto-router-ഉം ആന്തരികമായി കൂടുതൽ വിപുലമായ ഒരു സെറ്റിനെ പിന്തുണയ്ക്കുന്നു.
+വഴി കോൺഫിഗർ ചെയ്യുക** ഡാഷ്ബോർഡ് → ക്രമീകരണങ്ങൾ → റൂട്ടിംഗ്** . ഡാഷ്ബോർഡ് ഏറ്റവും കൂടുതൽ ഉപയോഗിക്കുന്ന ആറ് തന്ത്രങ്ങൾ തുറന്നുകാട്ടുന്നു; കോമ്പോസും ഓട്ടോ-റൂട്ടറും ആന്തരികമായി വിശാലമായ സെറ്റിനെ പിന്തുണയ്ക്കുന്നു.
 
-**Dashboard-ൽ ദൃശ്യമാകുന്ന തന്ത്രങ്ങൾ (അക്കൗണ്ട്-തല റൂട്ടിംഗ്):**
+**ഡാഷ്ബോർഡ് ദൃശ്യമാകുന്ന തന്ത്രങ്ങൾ (അക്കൗണ്ട് ലെവൽ റൂട്ടിംഗ്):**
 
-| തന്ത്രം                        | വിവരണം                                                                                                                               |
-| ------------------------------ | ------------------------------------------------------------------------------------------------------------------------------------ |
-| **Fill First**                 | മുൻഗണനാ ക്രമത്തിൽ അക്കൗണ്ടുകൾ ഉപയോഗിക്കുന്നു — ലഭ്യമല്ലാതാകുന്നതുവരെ പ്രാഥമിക അക്കൗണ്ട് എല്ലാ അഭ്യർത്ഥനകളും കൈകാര്യം ചെയ്യുന്നു      |
-| **Round Robin**                | കോൺഫിഗർ ചെയ്യാവുന്ന sticky പരിധിയോടെ എല്ലാ അക്കൗണ്ടുകളിലൂടെയും ക്രമമായി സഞ്ചരിക്കുന്നു (ഡിഫോൾട്ട്: ഓരോ അക്കൗണ്ടിനും 3 calls)         |
-| **P2C (Power of Two Choices)** | ക്രമരഹിതമായി 2 അക്കൗണ്ടുകൾ തിരഞ്ഞെടുത്ത് കൂടുതൽ ആരോഗ്യകരമായതിലേക്ക് റൂട്ട് ചെയ്യുന്നു — ആരോഗ്യനില പരിഗണിച്ച് ലോഡ് സന്തുലിതമാക്കുന്നു |
-| **Random**                     | Fisher-Yates shuffle ഉപയോഗിച്ച് ഓരോ അഭ്യർത്ഥനയ്ക്കും ക്രമരഹിതമായി ഒരു അക്കൗണ്ട് തിരഞ്ഞെടുക്കുന്നു                                    |
-| **Least Used**                 | ഏറ്റവും പഴയ `lastUsedAt` timestamp ഉള്ള അക്കൗണ്ടിലേക്ക് റൂട്ട് ചെയ്ത് ട്രാഫിക് തുല്യമായി വിതരണം ചെയ്യുന്നു                           |
-| **Cost Optimized**             | ഏറ്റവും കുറഞ്ഞ priority മൂല്യമുള്ള അക്കൗണ്ടിലേക്ക് റൂട്ട് ചെയ്ത് ഏറ്റവും കുറഞ്ഞ ചെലവുള്ള പ്രൊവൈഡർമാർക്കായി ഒപ്റ്റിമൈസ് ചെയ്യുന്നു    |
+| തന്ത്രം                           | വിവരണം                                                                                                                           |
+| --------------------------------- | -------------------------------------------------------------------------------------------------------------------------------- |
+| **ആദ്യം പൂരിപ്പിക്കുക**           | മുൻഗണനാ ക്രമത്തിലുള്ള അക്കൗണ്ടുകൾ ഉപയോഗിക്കുന്നു — പ്രാഥമിക അക്കൗണ്ട് ലഭ്യമല്ലാത്തത് വരെ എല്ലാ അഭ്യർത്ഥനകളും കൈകാര്യം ചെയ്യുന്നു |
+| **റൗണ്ട് റോബിൻ**                  | കോൺഫിഗർ ചെയ്യാവുന്ന സ്റ്റിക്കി പരിധിയുള്ള എല്ലാ അക്കൗണ്ടുകളിലൂടെയും സൈക്കിൾ ചെയ്യുന്നു (ഡിഫോൾട്ട്: ഓരോ അക്കൗണ്ടിനും 3 കോളുകൾ)    |
+| **P2C (രണ്ട് ചോയ്സുകളുടെ ശക്തി)** | Picks 2 random accounts and routes to the healthier one — balances load with awareness of health                                 |
+| **ക്രമരഹിതം**                     | ഫിഷർ-യേറ്റ്സ് ഷഫിൾ ഉപയോഗിച്ച് ഓരോ അഭ്യർത്ഥനയ്ക്കും ക്രമരഹിതമായി ഒരു അക്കൗണ്ട് തിരഞ്ഞെടുക്കുന്നു                                  |
+| **ഏറ്റവും കുറവ് ഉപയോഗിച്ചത്**     | ട്രാഫിക്ക് തുല്യമായി വിതരണം ചെയ്യുന്ന, ഏറ്റവും പഴയ `lastUsedAt` ടൈംസ്റ്റാമ്പ് ഉള്ള അക്കൗണ്ടിലേക്കുള്ള റൂട്ടുകൾ                   |
+| **ചെലവ് ഒപ്റ്റിമൈസ് ചെയ്തു**      | ഏറ്റവും കുറഞ്ഞ വിലയുള്ള ദാതാക്കൾക്കായി ഒപ്റ്റിമൈസ് ചെയ്യുന്ന ഏറ്റവും കുറഞ്ഞ മുൻഗണന മൂല്യമുള്ള അക്കൗണ്ടിലേക്കുള്ള റൂട്ടുകൾ        |
 
-**വിപുലമായ combo, auto തന്ത്രങ്ങൾ** (ഓരോ combo-യ്ക്കും പ്രത്യേകം അല്ലെങ്കിൽ `auto/*` prefixes വഴി കോൺഫിഗർ ചെയ്യാവുന്നത് — [AUTO-COMBO.md](../routing/AUTO-COMBO.md) കാണുക):
+**വിപുലമായ കോംബോ, ഓട്ടോ സ്ട്രാറ്റജികൾ** (ഓരോ കോമ്പോയിലും ക്രമീകരിക്കാവുന്നതാണ് അല്ലെങ്കിൽ `auto/*` പ്രിഫിക്സുകൾ — വഴി [AUTO-COMBO.md](../routing/AUTO-COMBO.md) കാണുക):
 
-- `priority` — കർശനമായ ക്രമം, ഒരിക്കലും round-robin ചെയ്യുന്നില്ല
-- `weighted` — ഓരോ മോഡലിന്റെയും weights അനുസരിച്ചുള്ള ആനുപാതിക ട്രാഫിക് വിഭജനം
-- `fill-first` — പരിധികൾ എത്തുന്നതുവരെ ആദ്യ മോഡൽ ഉപയോഗിച്ചുതീർക്കുന്നു
+- `priority` — കർശനമായ ക്രമം, ഒരിക്കലും റൗണ്ട് റോബിൻസ് അല്ല
+- `weighted` — ആനുപാതിക ട്രാഫിക്കിനെ ഓരോ മോഡൽ വെയിറ്റും അനുസരിച്ച് വിഭജിക്കുന്നു
+- പരിധികൾ എത്തുന്നതുവരെ`fill-first` — ആദ്യ മോഡൽ കളയുക
 - `round-robin` / `strict-random` / `random`
-- `p2c` (Power of Two Choices)
+- `p2c` (രണ്ട് ചോയ്സുകളുടെ ശക്തി)
 - `least-used`, `cost-optimized`
-- `auto` — എല്ലാ candidates-ലും score അടിസ്ഥാനമാക്കി പ്രവർത്തിക്കുന്നു
-- `lkgp` (Last Known Good Provider) — അവസാനം വിജയിച്ച പ്രൊവൈഡറിൽ ഉറപ്പിക്കുന്നു, തുടർന്ന് നിയമങ്ങളിലേക്ക് fallback ചെയ്യുന്നു
-- `context-optimized` — ഏറ്റവും വലിയ ഒഴിവുള്ള context window ഉള്ള മോഡൽ തിരഞ്ഞെടുക്കുന്നു
-- `context-relay` — തുടർ turns-ക്കായി long-context മോഡലുകളെ ശൃംഖലയാക്കുന്നു
+- `auto` — സ്കോർ എല്ലാ ഉദ്യോഗാർത്ഥികളിലേക്കും നയിക്കപ്പെടുന്നു
+- `lkgp` (അവസാനം അറിയപ്പെടുന്ന നല്ല ദാതാവ്) — അവസാനത്തെ വിജയകരമായ ദാതാവിന് പിൻ ചെയ്യുന്നു, തുടർന്ന് നിയമങ്ങളിലേക്ക് മടങ്ങുന്നു
+- `context-optimized` — ആദ്യം അറിയപ്പെടുന്ന ഏറ്റവും വലിയ സന്ദർഭ വിൻഡോ ഉള്ള മോഡൽ പരീക്ഷിക്കുന്നു
+- സംഭാഷണം മറ്റൊരു അക്കൗണ്ടിലേക്ക് മാറുമ്പോൾ `context-relay` — മുൻഗണനാ ക്രമവും ഒരു ഹാൻഡ്ഓഫ് സംഗ്രഹവും
 
-#### ബാഹ്യ Sticky Session ഹെഡർ
+#### ബാഹ്യ സ്റ്റിക്കി സെഷൻ ഹെഡർ
 
-ബാഹ്യ session affinity-ക്കായി (ഉദാഹരണത്തിന്, reverse proxies-ന് പിന്നിലുള്ള Claude Code/Codex agents), ഇനിപ്പറയുന്നത് അയയ്ക്കുക:
+ബാഹ്യ സെഷൻ അഫിനിറ്റിക്ക് (ഉദാഹരണത്തിന്, റിവേഴ്സ് പ്രോക്സികൾക്ക് പിന്നിലുള്ള Claude Code/Codex ഏജൻ്റുകൾ), അയയ്ക്കുക:
 
 ```http
 X-Session-Id: your-session-key
 ```
 
-OmniRoute `x_session_id`-ഉം സ്വീകരിക്കുകയും പ്രാബല്യത്തിലുള്ള session key `X-OmniRoute-Session-Id`-ൽ തിരികെ നൽകുകയും ചെയ്യുന്നു.
+OmniRoute `x_session_id` സ്വീകരിക്കുകയും `X-OmniRoute-Session-Id` ൽ ഫലപ്രദമായ സെഷൻ കീ നൽകുകയും ചെയ്യുന്നു.
 
-നിങ്ങൾ Nginx ഉപയോഗിക്കുകയും underscore-form headers അയയ്ക്കുകയും ചെയ്യുന്നുവെങ്കിൽ, ഇനിപ്പറയുന്നത് പ്രവർത്തനക്ഷമമാക്കുക:
+നിങ്ങൾ Nginx ഉപയോഗിക്കുകയും അണ്ടർസ്കോർ-ഫോം തലക്കെട്ടുകൾ അയയ്ക്കുകയും ചെയ്യുകയാണെങ്കിൽ, പ്രവർത്തനക്ഷമമാക്കുക:
 
 ```nginx
 underscores_in_headers on;
 ```
 
-#### Wildcard മോഡൽ അപരനാമങ്ങൾ
+#### വൈൽഡ്കാർഡ് മോഡൽ അപരനാമങ്ങൾ
 
-മോഡൽ പേരുകൾ remap ചെയ്യാൻ wildcard patterns സൃഷ്ടിക്കുക:
+മോഡൽ പേരുകൾ റീമാപ്പ് ചെയ്യുന്നതിന് വൈൽഡ്കാർഡ് പാറ്റേണുകൾ സൃഷ്ടിക്കുക:
 
 ```
 Pattern: claude-sonnet-*     →  Target: cc/claude-sonnet-4-6
 Pattern: gpt-*               →  Target: gh/gpt-5.3-codex
 ```
 
-Wildcards `*` (ഏത് അക്ഷരങ്ങളും), `?` (ഒറ്റ അക്ഷരം) എന്നിവ പിന്തുണയ്ക്കുന്നു.
+വൈൽഡ്കാർഡുകൾ `*` (ഏതെങ്കിലും പ്രതീകങ്ങൾ), `?` (ഒറ്റ പ്രതീകം) എന്നിവയെ പിന്തുണയ്ക്കുന്നു.
 
-#### Fallback ശൃംഖലകൾ
+#### ഫാൾബാക്ക് ചെയിൻസ്
 
-എല്ലാ അഭ്യർത്ഥനകൾക്കും ബാധകമായ ആഗോള fallback ശൃംഖലകൾ നിർവചിക്കുക:
+എല്ലാ അഭ്യർത്ഥനകളിലും ബാധകമായ ആഗോള ഫാൾബാക്ക് ശൃംഖലകൾ നിർവ്വചിക്കുക:
 
 ```
 Chain: production-fallback
@@ -912,153 +959,210 @@ Chain: production-fallback
 
 ---
 
-### പ്രതിരോധശേഷിയും Circuit Breakers-ഉം
+### കോമൺ പ്രൊവൈഡർ കോമ്പിനേഷനുകളും റൂട്ടിംഗ് പാറ്റേണുകളും
 
-**Dashboard → Settings → Resilience** വഴി കോൺഫിഗർ ചെയ്യുക.
+ഒന്നിലധികം ദാതാക്കളെ സംയോജിപ്പിക്കുന്നതിനും OmniRoute യിൽ അവർക്കിടയിൽ റൂട്ടിംഗ് നടത്തുന്നതിനുമുള്ള ഉദാഹരണ പാറ്റേണുകൾ ഇതാ:
 
-അഞ്ച് ഘടകങ്ങളുള്ള പ്രൊവൈഡർ-തല പ്രതിരോധശേഷി OmniRoute നടപ്പാക്കുന്നു:
+#### 1. കോഡിംഗ് ഏജൻ്റ് കോംബോ: Cost/Speed ഫാൾബാക്ക് ഉള്ള ഹൈ-എൻഡ് റീസണിംഗ്
 
-1. **അഭ്യർത്ഥന ക്യൂവും പേസിംഗും** — സിസ്റ്റം-തലത്തിലുള്ള അഭ്യർത്ഥനാ രൂപപ്പെടുത്തൽ:
-   - **മിനിറ്റിലെ അഭ്യർത്ഥനകൾ (RPM)** — ഓരോ അക്കൗണ്ടിനും മിനിറ്റിൽ അനുവദിക്കുന്ന പരമാവധി അഭ്യർത്ഥനകൾ
-   - **അഭ്യർത്ഥനകൾക്കിടയിലെ കുറഞ്ഞ സമയം** — അഭ്യർത്ഥനകൾക്കിടയിലെ ഏറ്റവും കുറഞ്ഞ ഇടവേള, മില്ലിസെക്കൻഡിൽ
-   - **പരമാവധി സമകാലിക അഭ്യർത്ഥനകൾ** — ഓരോ അക്കൗണ്ടിനും അനുവദിക്കുന്ന പരമാവധി ഒരേസമയം നടക്കുന്ന അഭ്യർത്ഥനകൾ
-2. **കണക്ഷൻ കൂൾഡൗൺ** — വീണ്ടും ശ്രമിക്കാവുന്ന പരാജയങ്ങൾക്ക് ശേഷം ഒരൊറ്റ കണക്ഷനുള്ള ഓരോ ഓത്ത്-തരത്തിലുമുള്ള കോൺഫിഗറേഷൻ:
-   - **അടിസ്ഥാന കൂൾഡൗൺ** — വീണ്ടും ശ്രമിക്കാവുന്ന അപ്സ്ട്രീം പരാജയങ്ങൾക്കുള്ള ഡിഫോൾട്ട് കൂൾഡൗൺ കാലയളവ്
-   - **അപ്സ്ട്രീം റീട്രൈ സൂചനകൾ ഉപയോഗിക്കുക** — ലഭ്യമാക്കുമ്പോൾ ആധികാരികമായ `Retry-After` അല്ലെങ്കിൽ റീസെറ്റ് സൂചനകൾ പാലിക്കുന്നു
-   - **പരമാവധി ബാക്ക്ഓഫ് ഘട്ടങ്ങൾ** — ആവർത്തിച്ചുള്ള പരാജയങ്ങൾക്കായുള്ള പരമാവധി എക്സ്പോണൻഷ്യൽ ബാക്ക്ഓഫ് നില
+കോഡിംഗ് ഏജൻ്റുകൾക്ക് അനുയോജ്യം (OpenCode, Claude കോഡ്, Cursor, Cline). ക്വോട്ട ക്ഷീണത്തിലോ പിശകുകളിലോ ഫാസ്റ്റ് കോഡിംഗ് മോഡലുകളിലേക്ക് മടങ്ങുന്ന, ഫ്രണ്ടർ റീസണിംഗ് മോഡലുകളിലേക്കുള്ള റൂട്ടുകൾ.
 
-3. **പ്രൊവൈഡർ സർക്യൂട്ട് ബ്രേക്കർ** — എൻഡ്-ടു-എൻഡ് പ്രൊവൈഡർ പരാജയങ്ങൾ നിരീക്ഷിക്കുകയും കോൺഫിഗർ ചെയ്ത മുന്നറിയിപ്പ് പരിധിയിൽ ഒരു പ്രൊവൈഡറെ നിലവാരം കുറഞ്ഞതായി അടയാളപ്പെടുത്തുകയും കോൺഫിഗർ ചെയ്ത പരാജയ പരിധിയിലെത്തുമ്പോൾ ബ്രേക്കർ തുറക്കുകയും ചെയ്യുന്നു:
-   - **നിലവാരത്തകർച്ചാ പരിധി** — `DEGRADED` അവസ്ഥയിലേക്ക് പ്രവേശിക്കുന്നതിന് മുമ്പുള്ള തുടർച്ചയായ പ്രൊവൈഡർ പരാജയങ്ങൾ
-   - **പരാജയ പരിധി** — `OPEN` അവസ്ഥയിലേക്ക് പ്രവേശിക്കുന്നതിന് മുമ്പുള്ള തുടർച്ചയായ പ്രൊവൈഡർ പരാജയങ്ങൾ
-   - **റീസെറ്റ് സമയപരിധി** — പ്രൊവൈഡറെ വീണ്ടും പരിശോധിക്കുന്നതിന് മുമ്പുള്ള സമയപരിധി
-   - **CLOSED** (ആരോഗ്യകരം) — അഭ്യർത്ഥനകൾ സാധാരണയായി കടന്നുപോകുന്നു
-   - **DEGRADED** — ഉയർന്ന പരാജയങ്ങൾ നിരീക്ഷിക്കപ്പെടുമ്പോഴും അഭ്യർത്ഥനകൾ കടന്നുപോകുന്നത് തുടരുന്നു
-   - **OPEN** — ആവർത്തിച്ചുള്ള പരാജയങ്ങൾക്ക് ശേഷം പ്രൊവൈഡർ താൽക്കാലികമായി തടയപ്പെടുന്നു
-   - **HALF_OPEN** — പ്രൊവൈഡർ സാധാരണ നിലയിലായോ എന്ന് പരിശോധിക്കുന്നു
+- **ഡാഷ്ബോർഡ്** : Combos → New Combo → പേര്: `agent-coding` → സ്ട്രാറ്റജി: `Priority`
+- **മോഡലുകൾ** :
+  1. `claude/claude-sonnet-4-6` (പ്രാഥമിക കോഡിംഗ് ഏജൻ്റ്)
+  2. `openai/gpt-4o` (സെക്കൻഡറി ഉയർന്ന ശേഷിയുള്ള ഫാൾബാക്ക്)
+  3. `deepseek/deepseek-v4-flash` (ഉയർന്ന കാര്യക്ഷമത, ചെലവ് കുറഞ്ഞ ഫാൾബാക്ക്)
 
-   കണക്ഷൻ പരിധിയിലുള്ള `429` നിരക്ക് പരിമിതികൾ **കണക്ഷൻ കൂൾഡൗണിൽ** തന്നെ തുടരുകയും പ്രൊവൈഡർ ബ്രേക്കറിലേക്ക് കണക്കാക്കപ്പെടാതിരിക്കുകയും ചെയ്യുന്നു.
+```bash
+# Example via API
+curl -X POST http://localhost:20128/api/combos \
+  -H "Authorization: Bearer $OMNIROUTE_MANAGE_KEY" \
+  -H "Content-Type: application/json" \
+  -d '{
+    "name": "agent-coding",
+    "strategy": "priority",
+    "models": [
+      { "model": "claude/claude-sonnet-4-6" },
+      { "model": "openai/gpt-4o" },
+      { "model": "deepseek/deepseek-v4-flash" }
+    ]
+  }'
+```
 
-   പ്രൊവൈഡർ ബ്രേക്കറിന്റെ റൺടൈം അവസ്ഥ **ഡാഷ്ബോർഡ് → ആരോഗ്യം** എന്നതിൽ മാത്രം കാണിക്കുന്നു.
+#### 2. ഫ്രീ-ടയർ ഓട്ടോ ഫെയ്ലോവർ കോംബോ
 
-4. **കൂൾഡൗൺ അവസാനിക്കാൻ കാത്തിരിക്കുക** — എല്ലാ കാൻഡിഡേറ്റ് കണക്ഷനുകളും ഇതിനകം കൂൾഡൗണിലാണെങ്കിൽ, ഏറ്റവും നേരത്തെ അവസാനിക്കുന്ന കൂൾഡൗൺ വരെ കാത്തിരുന്ന് അതേ ക്ലയന്റ് അഭ്യർത്ഥന സ്വയമേവ വീണ്ടും ശ്രമിക്കാൻ OmniRoute-ന് കഴിയും.
+API ചെലവുകളില്ലാതെ പരമാവധി പ്രവർത്തനസമയം വർദ്ധിപ്പിക്കുന്നതിന് ഒന്നിലധികം ഫ്രീ-ടയർ, കീലെസ് പ്രൊവൈഡർമാരുടെ ശൃംഖല.
 
-5. **നിരക്ക് പരിധിയുടെ സ്വയമേവയുള്ള കണ്ടെത്തൽ** — അപ്സ്ട്രീം പ്രൊവൈഡർമാർ വ്യക്തമായ കാത്തിരിപ്പ് കാലയളവുകൾ നൽകുമ്പോൾ, ഈ ക്രമീകരണം പ്രവർത്തനക്ഷമമാക്കിയിട്ടുണ്ടെങ്കിൽ ആ സൂചനകൾ ലോക്കൽ കണക്ഷൻ കൂൾഡൗണിനെ അസാധുവാക്കുന്നു.
+- **തന്ത്രം** : `Least Used` അല്ലെങ്കിൽ `Round Robin` (ക്വോട്ടകളിലുടനീളം ലോഡ് വിതരണം ചെയ്യുന്നു)
+- **മോഡലുകൾ** :
+  1. `groq/llama-3.3-70b-versatile`
+  2. `gemini/gemini-2.5-flash`
+  3. `cerebras/gpt-oss-120b`
 
-**പ്രൊഫഷണൽ നിർദേശം:** പ്രവർത്തനത്തടസ്സത്തിന് ശേഷം സജീവ പ്രൊവൈഡർ ബ്രേക്കറുകൾ പരിശോധിക്കാനും റീസെറ്റ് ചെയ്യാനും **ആരോഗ്യം** പേജ് ഉപയോഗിക്കുക. റെസിലിയൻസ് പേജ് കോൺഫിഗറേഷൻ മാത്രമാണ് മാറ്റുന്നത്.
+```bash
+# Example via CLI
+omniroute combo create free-stack \
+  --models "groq/llama-3.3-70b-versatile,gemini/gemini-2.5-flash,cerebras/gpt-oss-120b" \
+  --strategy round-robin
+```
+
+#### 3. മൾട്ടിമോഡൽ / വിഷൻ & ടെക്സ്റ്റ് പൈപ്പ്ലൈൻ
+
+ഇമേജ് മനസ്സിലാക്കലും കോഡ് ജനറേഷനും ഉൾപ്പെടുന്ന വർക്ക്ഫ്ലോകൾക്കായി ഹൈ-സ്പീഡ് ടെക്സ്റ്റ് ജനറേഷനുമായി പ്രത്യേക വിഷൻ മോഡലുകൾ ജോടിയാക്കുന്നു.
+
+- **പാറ്റേൺ** : ദർശന ശേഷിയുള്ള മോഡലുകൾ ആദ്യം ലിസ്റ്റുചെയ്യുന്ന ഒരു `Priority` കോംബോയും അവസാനത്തെ ഉയർന്ന ത്രൂപുട്ട് text/code മോഡലും.
+- **മോഡലുകൾ** :
+  1. `gemini/gemini-2.5-pro` (ശക്തമായ image/multimodal ധാരണ)
+  2. `openai/gpt-4o` (സന്തുലിതമായ കാഴ്ചയും ഉപകരണ ഉപയോഗവും)
+  3. `deepseek/deepseek-v4-flash` (Text/code തലമുറ)
 
 ---
 
-### ഡാറ്റാബേസ് എക്സ്പോർട്ട് / ഇംപോർട്ട്
+### റെസിലൻസ് & സർക്യൂട്ട് ബ്രേക്കറുകൾ
 
-ഡാറ്റാബേസ് ബാക്കപ്പുകൾ **ഡാഷ്ബോർഡ് → ക്രമീകരണങ്ങൾ → സിസ്റ്റവും സ്റ്റോറേജും** എന്നതിൽ നിയന്ത്രിക്കുക.
+വഴി കോൺഫിഗർ ചെയ്യുക** ഡാഷ്ബോർഡ് → ക്രമീകരണങ്ങൾ → റെസിലിയൻസ്** .
 
-| പ്രവർത്തനം                                | വിവരണം                                                                                                                                                                                        |
-| ----------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| **ഡാറ്റാബേസ് എക്സ്പോർട്ട് ചെയ്യുക**       | നിലവിലെ SQLite ഡാറ്റാബേസ് ഒരു `.sqlite` ഫയലായി ഡൗൺലോഡ് ചെയ്യുന്നു                                                                                                                             |
-| **എല്ലാം എക്സ്പോർട്ട് ചെയ്യുക (.tar.gz)** | ഡാറ്റാബേസ്, ക്രമീകരണങ്ങൾ, കോമ്പോകൾ, പ്രൊവൈഡർ കണക്ഷനുകൾ (ക്രെഡൻഷ്യലുകൾ ഇല്ലാതെ), API കീ മെറ്റാഡാറ്റ എന്നിവ ഉൾപ്പെടുന്ന പൂർണ്ണ ബാക്കപ്പ് ആർക്കൈവ് ഡൗൺലോഡ് ചെയ്യുന്നു                            |
-| **ഡാറ്റാബേസ് ഇംപോർട്ട് ചെയ്യുക**          | നിലവിലെ ഡാറ്റാബേസിനെ മാറ്റിസ്ഥാപിക്കാൻ ഒരു `.sqlite` ഫയൽ അപ്ലോഡ് ചെയ്യുന്നു. `DISABLE_SQLITE_AUTO_BACKUP=true` അല്ലാത്തപക്ഷം, ഇംപോർട്ടിന് മുമ്പുള്ള ഒരു ബാക്കപ്പ് സ്വയമേവ സൃഷ്ടിക്കപ്പെടുന്നു |
+OmniRoute അഞ്ച് ഘടകങ്ങളുള്ള ദാതാവിൻ്റെ തലത്തിലുള്ള പ്രതിരോധം നടപ്പിലാക്കുന്നു:
+
+1. **ക്യൂ & പേസിംഗ് അഭ്യർത്ഥിക്കുക** — സിസ്റ്റം-ലെവൽ അഭ്യർത്ഥന രൂപപ്പെടുത്തൽ:
+   - **മിനിറ്റിലെ അഭ്യർത്ഥനകൾ (RPM)** — ഓരോ അക്കൗണ്ടിനും മിനിറ്റിന് പരമാവധി അഭ്യർത്ഥനകൾ
+   - **അഭ്യർത്ഥനകൾക്കിടയിലുള്ള ഏറ്റവും കുറഞ്ഞ സമയം** — അഭ്യർത്ഥനകൾക്കിടയിൽ മില്ലിസെക്കൻഡിലെ ഏറ്റവും കുറഞ്ഞ വിടവ്
+   - **പരമാവധി കൺകറൻ്റ് അഭ്യർത്ഥനകൾ** ഓരോ അക്കൗണ്ടിനും — പരമാവധി ഒരേസമയം അഭ്യർത്ഥനകൾ
+
+2. **കണക്ഷൻ കൂൾഡൗൺ** വീണ്ടും ശ്രമിക്കാവുന്ന പരാജയങ്ങൾക്ക് ശേഷം ഒരൊറ്റ കണക്ഷനുള്ള — പെർ-ഓത്ത്-ടൈപ്പ് കോൺഫിഗറേഷൻ:
+   - **അടിസ്ഥാന കൂൾഡൗൺ** വീണ്ടും ശ്രമിക്കാവുന്ന അപ്സ്ട്രീം പരാജയങ്ങൾക്കായി — ഡിഫോൾട്ട് കൂൾഡൗൺ വിൻഡോ
+   - **അപ്സ്ട്രീം വീണ്ടും ശ്രമിക്കാനുള്ള സൂചനകൾ ഉപയോഗിക്കുക** — ആധികാരിക `Retry-After` ബഹുമാനിക്കുന്നു അല്ലെങ്കിൽ നൽകുമ്പോൾ സൂചനകൾ റീസെറ്റ് ചെയ്യുക
+   - **മാക്സ് ബാക്ക്ഓഫ് ഘട്ടങ്ങൾ** — ആവർത്തിച്ചുള്ള പരാജയങ്ങൾക്കുള്ള പരമാവധി എക്സ്പോണൻഷ്യൽ ബാക്ക്ഓഫ് ലെവൽ
+3. **പ്രൊവൈഡർ സർക്യൂട്ട് ബ്രേക്കർ** — എൻഡ്-ടു-എൻഡ് പ്രൊവൈഡർ പരാജയങ്ങൾ ട്രാക്ക് ചെയ്യുന്നു, കോൺഫിഗർ ചെയ്ത മുന്നറിയിപ്പ് പരിധിയിൽ ഒരു ദാതാവിനെ തരംതാഴ്ത്തിയതായി അടയാളപ്പെടുത്തുന്നു, കോൺഫിഗർ ചെയ്ത പരാജയ പരിധി എത്തുമ്പോൾ ബ്രേക്കർ തുറക്കുന്നു:
+   - **ഡീഗ്രഡേഷൻ ത്രെഷോൾഡ്** — `DEGRADED` പ്രവേശിക്കുന്നതിന് മുമ്പ് തുടർച്ചയായ ദാതാവിൻ്റെ പരാജയങ്ങൾ
+   - **പരാജയ പരിധി** — `OPEN` പ്രവേശിക്കുന്നതിന് മുമ്പ് തുടർച്ചയായ ദാതാവിൻ്റെ പരാജയങ്ങൾ
+   - **സമയപരിധി പുനഃസജ്ജമാക്കുക** ദാതാവിനെ വീണ്ടും പരിശോധിക്കുന്നതിന് മുമ്പുള്ള — ടൈം വിൻഡോ
+   - **CLOSED** (ആരോഗ്യകരമായ) — അഭ്യർത്ഥനകൾ സാധാരണയായി ഒഴുകുന്നു
+   - **DEGRADED** — ഉയർന്ന പരാജയങ്ങൾ ട്രാക്ക് ചെയ്യുമ്പോൾ അഭ്യർത്ഥനകൾ ഇപ്പോഴും ഒഴുകുന്നു
+   - **OPEN** ആവർത്തിച്ചുള്ള പരാജയങ്ങൾക്ക് ശേഷം — ദാതാവിനെ താൽക്കാലികമായി തടഞ്ഞു
+   - **HALF_OPEN** ദാതാവ് സുഖം പ്രാപിച്ചിട്ടുണ്ടെങ്കിൽ — പരിശോധന
+
+   കണക്ഷൻ-സ്കോപ്പ്ഡ് `429` നിരക്ക് പരിധികൾ നിലനിൽക്കും** കണക്ഷൻ കൂൾഡൗൺ** പ്രൊവൈഡർ ബ്രേക്കറിലേക്ക് കണക്കാക്കരുത്.
+
+   പ്രൊവൈഡർ ബ്രേക്കർ റൺടൈം നില കാണിച്ചിരിക്കുന്നു** ഡാഷ്ബോർഡ് → ആരോഗ്യം** മാത്രം.
+
+4. **കൂൾഡൗണിനായി കാത്തിരിക്കുക** — എല്ലാ കാൻഡിഡേറ്റ് കണക്ഷനും ഇതിനകം തന്നെ തണുക്കുന്നുവെങ്കിൽ, OmniRoute ആദ്യകാല കൂൾഡൗണിനായി കാത്തിരിക്കാനും അതേ ക്ലയൻ്റ് അഭ്യർത്ഥന സ്വയമേവ വീണ്ടും ശ്രമിക്കാനും കഴിയും.
+
+5. **നിരക്ക് പരിധി സ്വയമേവ കണ്ടെത്തൽ** — അപ്സ്ട്രീം ദാതാക്കൾ വ്യക്തമായ കാത്തിരിപ്പ് വിൻഡോകൾ നൽകുമ്പോൾ, ക്രമീകരണം പ്രവർത്തനക്ഷമമാക്കുമ്പോൾ ആ സൂചനകൾ ലോക്കൽ കണക്ഷൻ കൂൾഡൗൺ അസാധുവാക്കുന്നു.
+
+**പ്രോ ടിപ്പ്:** ഉപയോഗിക്കുക** ആരോഗ്യം** തൽസമയ പ്രൊവൈഡർ ബ്രേക്കറുകൾ പരിശോധിച്ച് പുനഃസജ്ജമാക്കുന്നതിനുള്ള പേജ്. റെസിലൻസ് പേജ് കോൺഫിഗറേഷൻ മാറ്റുന്നു.
+
+---
+
+### ഡാറ്റാബേസ് കയറ്റുമതി / ഇറക്കുമതി
+
+ഡാറ്റാബേസ് ബാക്കപ്പുകൾ കൈകാര്യം ചെയ്യുക** ഡാഷ്ബോർഡ് → ക്രമീകരണങ്ങൾ → സിസ്റ്റവും സംഭരണവും** .
+
+| ആക്ഷൻ                                  | വിവരണം                                                                                                                                                                      |
+| -------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| **കയറ്റുമതി ഡാറ്റാബേസ്**               | നിലവിലെ SQLite ഡാറ്റാബേസ് ഒരു `.sqlite` ഫയലായി ഡൗൺലോഡ് ചെയ്യുന്നു                                                                                                           |
+| **എല്ലാം കയറ്റുമതി ചെയ്യുക (.tar.gz)** | ഡാറ്റാബേസ്, ക്രമീകരണങ്ങൾ, കോമ്പോകൾ, പ്രൊവൈഡർ കണക്ഷനുകൾ (ക്രെഡൻഷ്യലുകൾ ഇല്ല), API കീ മെറ്റാഡാറ്റ എന്നിവയുൾപ്പെടെ ഒരു പൂർണ്ണ ബാക്കപ്പ് ആർക്കൈവ് ഡൗൺലോഡ് ചെയ്യുന്നു            |
+| **ഡാറ്റാബേസ് ഇറക്കുമതി ചെയ്യുക**       | നിലവിലെ ഡാറ്റാബേസ് മാറ്റിസ്ഥാപിക്കുന്നതിന് ഒരു `.sqlite` ഫയൽ അപ്ലോഡ് ചെയ്യുക. `DISABLE_SQLITE_AUTO_BACKUP=true` ഒഴികെ ഒരു പ്രീ-ഇംപോർട്ട് ബാക്കപ്പ് സ്വയമേവ സൃഷ്ടിക്കപ്പെടും |
 
 ```bash
-# API: ഡാറ്റാബേസ് എക്സ്പോർട്ട് ചെയ്യുക
+# API: Export database
 curl -o backup.sqlite http://localhost:20128/api/db-backups/export
 
-# API: എല്ലാം എക്സ്പോർട്ട് ചെയ്യുക (പൂർണ്ണ ആർക്കൈവ്)
+# API: Export all (full archive)
 curl -o backup.tar.gz http://localhost:20128/api/db-backups/exportAll
 
-# API: ഡാറ്റാബേസ് ഇംപോർട്ട് ചെയ്യുക
+# API: Import database
 curl -X POST http://localhost:20128/api/db-backups/import \
   -F "file=@backup.sqlite"
 ```
 
-**ഇംപോർട്ട് സാധൂകരണം:** ഇംപോർട്ട് ചെയ്ത ഫയലിന്റെ സമഗ്രത (SQLite pragma പരിശോധന), ആവശ്യമായ പട്ടികകൾ (`provider_connections`, `provider_nodes`, `combos`, `api_keys`), വലുപ്പം (പരമാവധി 100MB) എന്നിവ പരിശോധിക്കുന്നു.
+**ഇറക്കുമതി മൂല്യനിർണ്ണയം:** ഇറക്കുമതി ചെയ്ത ഫയൽ സമഗ്രത (SQLite പ്രാഗ്മ പരിശോധന), ആവശ്യമായ പട്ടികകൾ (`provider_connections`, `provider_nodes`, `combos`, `api_keys`), വലുപ്പം (പരമാവധി 100MB) എന്നിവയ്ക്കായി സാധൂകരിക്കുന്നു.
 
-**ഉപയോഗ സാഹചര്യങ്ങൾ:**
+**സിസ്റ്റം API കീകൾ:** രണ്ട് ഡൗൺലോഡുകളും സിസ്റ്റം ഉടമസ്ഥതയിലുള്ള API കീകളുടെ രഹസ്യം ഉപേക്ഷിക്കുന്നു (സെർവർ സവിശേഷത സൃഷ്ടിക്കുകയും സെർവറിനുള്ളിൽ മാത്രം ഉപയോഗിക്കുകയും ചെയ്യുന്ന കീകൾ). `.sqlite` ഫയലും ആർക്കൈവും പകരം ഒരു നോൺ-സെക്രട്ട് മാർക്കർ ഹോൾഡ് ചെയ്യുന്നു, അതിനാൽ ഡൗൺലോഡ് ചെയ്ത ഫയൽ ഇറക്കുമതി ചെയ്തതിന് ശേഷം ആ കീകൾ ഇനി ഉപയോഗിക്കാനാകില്ല (`required_api_key_unavailable`) കൂടാതെ അവയുടെ ഉടമസ്ഥതയിലുള്ള ഫീച്ചറിന് ഒരു പുതിയ കീ ബൈൻഡ് ചെയ്യേണ്ടതുണ്ട്. ഐഡി (`POST /api/db-backups`) ഉപയോഗിച്ച് ഒരു സെർവർ ബാക്കപ്പ് പുനഃസ്ഥാപിക്കുന്നത് അവയെ നിലനിർത്തുന്നു. സാധാരണ API കീകൾ മുമ്പത്തെ പോലെ കയറ്റുമതി ചെയ്യുന്നു.
+
+**കേസുകൾ ഉപയോഗിക്കുക:**
 
 - മെഷീനുകൾക്കിടയിൽ OmniRoute മൈഗ്രേറ്റ് ചെയ്യുക
 - ദുരന്ത വീണ്ടെടുക്കലിനായി ബാഹ്യ ബാക്കപ്പുകൾ സൃഷ്ടിക്കുക
-- ടീം അംഗങ്ങൾക്കിടയിൽ കോൺഫിഗറേഷനുകൾ പങ്കിടുക (എല്ലാം എക്സ്പോർട്ട് ചെയ്യുക → ആർക്കൈവ് പങ്കിടുക)
+- ടീം അംഗങ്ങൾക്കിടയിൽ കോൺഫിഗറേഷനുകൾ പങ്കിടുക (എല്ലാ → ഷെയർ ആർക്കൈവും കയറ്റുമതി ചെയ്യുക)
 
 ---
 
-### ക്രമീകരണ ഡാഷ്ബോർഡ്
+### ക്രമീകരണങ്ങൾ ഡാഷ്ബോർഡ്
 
-എളുപ്പത്തിൽ നാവിഗേറ്റ് ചെയ്യുന്നതിനായി ക്രമീകരണ പേജ് **7 ടാബുകളായി** ക്രമീകരിച്ചിരിക്കുന്നു:
+ക്രമീകരണ പേജ് ക്രമീകരിച്ചിരിക്കുന്നു** 7 ടാബുകൾ** എളുപ്പമുള്ള നാവിഗേഷനായി:
 
-| ടാബ്           | ഉള്ളടക്കം                                                                                                                                                                                                    |
-| -------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
-| **പൊതുവായത്**  | സിസ്റ്റം സ്റ്റോറേജ് ടൂളുകൾ, ഡിഫോൾട്ട് പെരുമാറ്റം, എൻഡ്പോയിന്റ് ടണൽ ദൃശ്യത                                                                                                                                    |
-| **രൂപഭാവം**    | തീം നിയന്ത്രണങ്ങൾ (ലൈറ്റ്/ഡാർക്ക്/സിസ്റ്റം), സൈഡ്ബാർ ദൃശ്യത, Cloudflare/Tailscale/ngrok ടണൽ കാർഡുകൾക്കുള്ള പാനൽ ടോഗിളുകൾ                                                                                     |
-| **AI**         | തിങ്കിങ് ബജറ്റ് (പാസ്ത്രൂ / സ്വയമേവ നീക്കംചെയ്യൽ / കസ്റ്റം / അഡാപ്റ്റീവ് — [THINKING_BUDGET.md](./THINKING_BUDGET.md) കാണുക), ഗ്ലോബൽ സിസ്റ്റം പ്രോംപ്റ്റ്, പ്രോംപ്റ്റ് കാഷ് സ്ഥിതിവിവരക്കണക്കുകൾ             |
-| **സുരക്ഷ**     | ലോഗിൻ/പാസ്വേഡ് ക്രമീകരണങ്ങൾ, IP ആക്സസ് നിയന്ത്രണം, `/models`-നുള്ള API ഓത്ത്, പ്രൊവൈഡർ തടയൽ, പ്രോംപ്റ്റ്-ഇൻജക്ഷൻ സംരക്ഷണം                                                                                    |
-| **റൂട്ടിങ്**   | ഗ്ലോബൽ റൂട്ടിങ് തന്ത്രം (ആദ്യം പൂരിപ്പിക്കുക / റൗണ്ട് റോബിൻ / P2C / ക്രമരഹിതം / ഏറ്റവും കുറച്ച് ഉപയോഗിച്ചത് / ചെലവ് ഒപ്റ്റിമൈസ് ചെയ്തത്), വൈൽഡ്കാർഡ് മോഡൽ അപരനാമങ്ങൾ, ഫാൾബാക്ക് ചെയിനുകൾ, കോമ്പോ ഡിഫോൾട്ടുകൾ |
-| **റെസിലിയൻസ്** | അഭ്യർത്ഥന ക്യൂ, കണക്ഷൻ കൂൾഡൗൺ, പ്രൊവൈഡർ ബ്രേക്കർ കോൺഫിഗറേഷൻ, കൂൾഡൗൺ അവസാനിക്കാൻ കാത്തിരിക്കുന്ന രീതി                                                                                                         |
-| **വിപുലമായത്** | ഗ്ലോബൽ പ്രോക്സി കോൺഫിഗറേഷൻ (HTTP/SOCKS5), ഓരോ പ്രൊവൈഡറിനുമുള്ള പ്രോക്സി ഓവർറൈഡുകൾ                                                                                                                            |
+| ടാബ്             | ഉള്ളടക്കം                                                                                                                                                                                        |
+| ---------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| **ജനറൽ**         | സിസ്റ്റം സ്റ്റോറേജ് ടൂളുകൾ, ഡിഫോൾട്ട് സ്വഭാവം, എൻഡ്പോയിൻ്റ് ടണൽ ദൃശ്യപരത                                                                                                                         |
+| **രൂപഭാവം**      | തീം നിയന്ത്രണങ്ങൾ (light/dark/system), സൈഡ്ബാർ ദൃശ്യപരത, Cloudflare/Tailscale/ngrok ടണൽ കാർഡുകൾക്കായുള്ള പാനൽ ടോഗിളുകൾ                                                                           |
+| **AI**           | ചിന്തിക്കുന്ന ബജറ്റ് (പാസ്ത്രൂ / ഓട്ടോ-സ്ട്രിപ്പ് / കസ്റ്റം / അഡാപ്റ്റീവ് — കാണുക [THINKING_BUDGET.md](./THINKING_BUDGET.md) ), ആഗോള സിസ്റ്റം പ്രോംപ്റ്റ്, പ്രോംപ്റ്റ് കാഷെ സ്ഥിതിവിവരക്കണക്കുകൾ |
+| **സുരക്ഷ**       | Login/Password ക്രമീകരണങ്ങൾ, IP ആക്സസ് കൺട്രോൾ, `/models` നുള്ള API auth, ദാതാവിനെ തടയൽ, പ്രോംപ്റ്റ്-ഇഞ്ചക്ഷൻ ഗാർഡ്                                                                              |
+| **റൂട്ടിംഗ്**    | ഗ്ലോബൽ റൂട്ടിംഗ് സ്ട്രാറ്റജി (ഫസ്റ്റ് / റൗണ്ട് റോബിൻ / P2C / റാൻഡം / ഏറ്റവും കുറവ് ഉപയോഗിച്ചത് / ഒപ്റ്റിമൈസ് ചെയ്തത്), വൈൽഡ്കാർഡ് മോഡൽ അപരനാമങ്ങൾ, ഫാൾബാക്ക് ചെയിനുകൾ, കോംബോ ഡിഫോൾട്ടുകൾ         |
+| **പ്രതിരോധശേഷി** | ക്യൂ, കണക്ഷൻ കൂൾഡൗൺ, പ്രൊവൈഡർ ബ്രേക്കർ കോൺഫിഗറേഷൻ, വെയിറ്റ്-ഫോർ കൂൾഡൌൺ പെരുമാറ്റം എന്നിവ അഭ്യർത്ഥിക്കുക                                                                                          |
+| **വിപുലമായ**     | ഗ്ലോബൽ പ്രോക്സി കോൺഫിഗറേഷൻ (HTTP/SOCKS5), ഓരോ പ്രൊവൈഡർ പ്രോക്സി അസാധുവാക്കുന്നു                                                                                                                  |
 
-പൊതുവായ ടാബിൽ ഇപ്പോൾ വായിക്കാൻ മാത്രമുള്ള ലോഗിങ്, കാഷ് കുറിപ്പുകൾ ആവർത്തിക്കുന്നില്ല. ഡാറ്റാബേസ് നിലനിർത്തൽ,
-ഒപ്റ്റിമൈസേഷൻ ക്രമീകരണങ്ങൾ `/api/settings/database` വഴി സ്ഥിരമായി സൂക്ഷിക്കുന്നു; മാനുവൽ കാഷ് മായ്ക്കലിന്
-`DELETE /api/cache` ഉപയോഗിക്കുന്നു. അഭ്യർത്ഥന, പ്രോക്സി ലോഗ് വരികളുടെ പരമാവധി പരിധികൾ
-`CALL_LOGS_TABLE_MAX_ROWS`, `PROXY_LOGS_TABLE_MAX_ROWS` എന്നിവ നിയന്ത്രിക്കുന്നു.
+പൊതുവായത് ഇനി വായിക്കാൻ മാത്രമുള്ള ലോഗിംഗും കാഷെ കുറിപ്പുകളും തനിപ്പകർപ്പാക്കില്ല. ഡാറ്റാബേസ് നിലനിർത്തലും ഒപ്റ്റിമൈസേഷൻ സജ്ജീകരണങ്ങളും `/api/settings/database` വഴി നിലനിൽക്കുന്നു; മാനുവൽ കാഷെ ക്ലിയറിംഗ് `DELETE /api/cache` ഉപയോഗിക്കുന്നു. അഭ്യർത്ഥനയും പ്രോക്സി ലോഗ് റോ ക്യാപ്സും നിയന്ത്രിക്കുന്നത് `CALL_LOGS_TABLE_MAX_ROWS`, `PROXY_LOGS_TABLE_MAX_ROWS` എന്നിവയാണ്.
 
 ---
 
-### ചെലവുകളും ബജറ്റ് മാനേജ്മെന്റും
+### ചെലവുകളും ബജറ്റ് മാനേജ്മെൻ്റും
 
-**ഡാഷ്ബോർഡ് → ചെലവുകൾ** വഴി ആക്സസ് ചെയ്യുക.
+വഴി പ്രവേശനം** ഡാഷ്ബോർഡ് → ചെലവുകൾ** .
 
-| ടാബ്            | ഉദ്ദേശ്യം                                                                                                                     |
-| --------------- | ----------------------------------------------------------------------------------------------------------------------------- |
-| **ബജറ്റ്**      | ദിവസേനയുള്ള/ആഴ്ചതോറുമുള്ള/പ്രതിമാസ ബജറ്റുകളും തത്സമയ ട്രാക്കിങ്ങും ഉപയോഗിച്ച് ഓരോ API കീയ്ക്കുമുള്ള ചെലവ് പരിധികൾ സജ്ജമാക്കുക |
-| **വിലനിർണ്ണയം** | മോഡൽ വിലനിർണ്ണയ എൻട്രികൾ കാണുകയും എഡിറ്റ് ചെയ്യുകയും ചെയ്യുക — ഓരോ പ്രൊവൈഡറിനും 1K ഇൻപുട്ട്/ഔട്ട്പുട്ട് ടോക്കണുകളുടെ ചെലവ്    |
+| ടാബ്            | ഉദ്ദേശ്യം                                                                                                    |
+| --------------- | ------------------------------------------------------------------------------------------------------------ |
+| **ബജറ്റ്**      | daily/weekly/monthly ബഡ്ജറ്റുകളും തത്സമയ ട്രാക്കിംഗും ഉപയോഗിച്ച് ഓരോ API കീയുടെയും ചെലവ് പരിധി സജ്ജീകരിക്കുക |
+| **വിലനിർണ്ണയം** | ഓരോ ദാതാവിനും 1K input/output ടോക്കണുകൾക്കുള്ള — വിലയുടെ മോഡൽ പ്രൈസിംഗ് എൻട്രികൾ കാണുക, എഡിറ്റ് ചെയ്യുക      |
 
 ```bash
-# API: ഒരു ബജറ്റ് സജ്ജീകരിക്കുക
+# API: Set a budget
 curl -X POST http://localhost:20128/api/usage/budget \
   -H "Content-Type: application/json" \
   -d '{"keyId": "key-123", "limit": 50.00, "period": "monthly"}'
 
-# API: നിലവിലെ ബജറ്റ് നില ലഭ്യമാക്കുക
+# API: Get current budget status
 curl http://localhost:20128/api/usage/budget
 ```
 
-**ചെലവ് ട്രാക്കിംഗ്:** ഓരോ അഭ്യർത്ഥനയും ടോക്കൺ ഉപയോഗം രേഖപ്പെടുത്തുകയും വിലനിർണ്ണയ പട്ടിക ഉപയോഗിച്ച് ചെലവ് കണക്കാക്കുകയും ചെയ്യുന്നു. ദാതാവ്, മോഡൽ, API കീ എന്നിവ പ്രകാരമുള്ള വിശദാംശങ്ങൾ **Dashboard → Usage** എന്നതിൽ കാണുക.
+**ചെലവ് ട്രാക്കിംഗ്:** ഓരോ അഭ്യർത്ഥനയും ടോക്കൺ ഉപയോഗം രേഖപ്പെടുത്തുകയും വിലനിർണ്ണയ പട്ടിക ഉപയോഗിച്ച് ചെലവ് കണക്കാക്കുകയും ചെയ്യുന്നു. ലെ തകരാറുകൾ കാണുക** ഡാഷ്ബോർഡ് → ഉപയോഗം** ദാതാവ്, മോഡൽ, API കീ എന്നിവ പ്രകാരം.
 
 ---
 
 ### ഓഡിയോ ട്രാൻസ്ക്രിപ്ഷൻ
 
-OpenAI-അനുയോജ്യമായ എൻഡ്പോയിന്റ് വഴി OmniRoute ഓഡിയോ ട്രാൻസ്ക്രിപ്ഷനെ പിന്തുണയ്ക്കുന്നു:
+ഓപ്പൺഎഐ-അനുയോജ്യമായ എൻഡ്പോയിൻ്റ് വഴിയുള്ള ഓഡിയോ ട്രാൻസ്ക്രിപ്ഷനെOmniRoute പിന്തുണയ്ക്കുന്നു:
 
 ```bash
 POST /v1/audio/transcriptions
 Authorization: Bearer your-api-key
 Content-Type: multipart/form-data
 
-# curl ഉപയോഗിച്ചുള്ള ഉദാഹരണം
+# Example with curl
 curl -X POST http://localhost:20128/v1/audio/transcriptions \
   -H "Authorization: Bearer your-api-key" \
   -F "file=@audio.mp3" \
   -F "model=openai/whisper-1"
 ```
 
-`deepgram/nova-3` നേറ്റീവ് Deepgram റൂട്ടാണ്, അതിന് ഒരു Deepgram API കീ ആവശ്യമാണ്.
-OpenRouter മാത്രം കോൺഫിഗർ ചെയ്തിട്ടുണ്ടെങ്കിൽ, `openrouter/deepgram/nova-3` ഉപയോഗിക്കുക.
+`deepgram/nova-3` നേറ്റീവ് ഡീപ്ഗ്രാം റൂട്ടാണ്, ഇതിന് ഒരു ഡീപ്ഗ്രാം API കീ ആവശ്യമാണ്. OpenRouter മാത്രം ക്രമീകരിച്ചിട്ടുണ്ടെങ്കിൽ, `openrouter/deepgram/nova-3` ഉപയോഗിക്കുക.
 
 **സ്പീച്ച്-ടു-ടെക്സ്റ്റ് (ട്രാൻസ്ക്രിപ്ഷൻ)** ദാതാക്കൾ:
 
-- `openai/` (whisper-അനുയോജ്യം)
-- `groq/` (Groq Whisper Turbo)
-- `deepgram/` (Nova കുടുംബം)
+- `openai/` (വിസ്പർ-അനുയോജ്യമായത്)
+- `groq/` (Groq വിസ്പർ ടർബോ)
+- `deepgram/` (നോവ കുടുംബം)
 - `assemblyai/`
-- `nvidia/` (Parakeet, Canary)
-- `huggingface/` (whisper വകഭേദങ്ങൾ)
+- `nvidia/` (പറക്കീറ്റ്, കാനറി)
+- `huggingface/` (വിസ്പർ വേരിയൻ്റുകൾ)
 - `qwen/`
 
 **ടെക്സ്റ്റ്-ടു-സ്പീച്ച് (`POST /v1/audio/speech`)** ദാതാക്കൾ:
 
-- `openai/` (tts-1, tts-1-hd)
+- `openai/` (2027-01-06-ന്OpenAI അതിൻ്റെ സംഭാഷണ മോഡലുകൾ അടച്ചുപൂട്ടുന്നു)
 - `hyperbolic/`
-- `deepgram/` (Aura)
-- `nvidia/` (Magpie TTS)
+- `deepgram/` (ഓറ)
+- `nvidia/` (മാഗ്പി TTS)
 - `elevenlabs/`
 - `huggingface/`
 - `inworld/`
@@ -1074,67 +1178,57 @@ OpenRouter മാത്രം കോൺഫിഗർ ചെയ്തിട്ട�
 
 ---
 
-### കോംബോ ബാലൻസിംഗ് തന്ത്രങ്ങൾ
+### കോംബോ ബാലൻസിങ് തന്ത്രങ്ങൾ
 
-ഓരോ കോംബോയ്ക്കുമുള്ള ബാലൻസിംഗ് **Dashboard → Combos → Create/Edit → Strategy** എന്നതിൽ കോൺഫിഗർ ചെയ്യുക.
+ഓരോ കോംബോ ബാലൻസിങ് ഇൻ കോൺഫിഗർ ചെയ്യുക** ഡാഷ്ബോർഡ് → കോംബോസ് → Create/Edit → സ്ട്രാറ്റജി** .
 
-| തന്ത്രം                         | വിവരണം                                                                                               |
-| ------------------------------- | ---------------------------------------------------------------------------------------------------- |
-| **റൗണ്ട്-റോബിൻ**                | മോഡലുകളിലൂടെ ക്രമാനുഗതമായി മാറുന്നു                                                                  |
-| **മുൻഗണന**                      | എല്ലായ്പ്പോഴും ആദ്യ മോഡൽ പരീക്ഷിക്കുന്നു; പിശക് സംഭവിച്ചാൽ മാത്രം മറ്റൊന്നിലേക്ക് മാറുന്നു           |
-| **ക്രമരഹിതം**                   | ഓരോ അഭ്യർത്ഥനയ്ക്കും കോംബോയിൽനിന്ന് ഒരു ക്രമരഹിത മോഡൽ തിരഞ്ഞെടുക്കുന്നു                              |
-| **ഭാരിതം**                      | ഓരോ മോഡലിനും നൽകിയിട്ടുള്ള ഭാരങ്ങളെ അടിസ്ഥാനമാക്കി ആനുപാതികമായി റൂട്ട് ചെയ്യുന്നു                    |
-| **ഏറ്റവും കുറച്ച് ഉപയോഗിച്ചത്** | സമീപകാല അഭ്യർത്ഥനകൾ ഏറ്റവും കുറവുള്ള മോഡലിലേക്ക് റൂട്ട് ചെയ്യുന്നു (കോംബോ മെട്രിക്സ് ഉപയോഗിക്കുന്നു) |
-| **ചെലവ്-ഒപ്റ്റിമൈസ്ഡ്**         | ലഭ്യമായതിൽ ഏറ്റവും വിലകുറഞ്ഞ മോഡലിലേക്ക് റൂട്ട് ചെയ്യുന്നു (വിലനിർണ്ണയ പട്ടിക ഉപയോഗിക്കുന്നു)        |
+| തന്ത്രം                       | വിവരണം                                                                                            |
+| ----------------------------- | ------------------------------------------------------------------------------------------------- |
+| **റൗണ്ട്-റോബിൻ**              | തുടർച്ചയായി മോഡലുകളിലൂടെ കറങ്ങുന്നു                                                               |
+| **മുൻഗണന**                    | എല്ലായ്പ്പോഴും ആദ്യ മോഡൽ പരീക്ഷിക്കുന്നു; തെറ്റിൽ മാത്രം വീഴുന്നു                                 |
+| **ക്രമരഹിതം**                 | ഓരോ അഭ്യർത്ഥനയ്ക്കും കോമ്പോയിൽ നിന്ന് ക്രമരഹിതമായ മോഡൽ തിരഞ്ഞെടുക്കുന്നു                          |
+| **വെയ്റ്റഡ്**                 | ഓരോ മോഡലിനും നിയുക്ത ഭാരം അനുസരിച്ച് ആനുപാതികമായി റൂട്ടുകൾ                                        |
+| **ഏറ്റവും കുറവ് ഉപയോഗിച്ചത്** | ഏറ്റവും കുറച്ച് സമീപകാല അഭ്യർത്ഥനകളുള്ള മോഡലിലേക്കുള്ള റൂട്ടുകൾ (കോംബോ മെട്രിക്സ് ഉപയോഗിക്കുന്നു) |
+| **ചെലവ് ഒപ്റ്റിമൈസ് ചെയ്തു**  | ലഭ്യമായ ഏറ്റവും വിലകുറഞ്ഞ മോഡലിലേക്കുള്ള വഴികൾ (വിലനിർണ്ണയ പട്ടിക ഉപയോഗിക്കുന്നു)                 |
 
-ആഗോള കോംബോ ഡിഫോൾട്ടുകൾ **Dashboard → Settings → Routing → Combo Defaults** എന്നതിൽ സജ്ജീകരിക്കാം.
-കോംബോ ടാർഗറ്റ് ടൈംഔട്ടുകൾ ഡിഫോൾട്ടായി നിലവിലെ അഭ്യർത്ഥനയുടെ ടൈംഔട്ട് അവകാശമായി സ്വീകരിക്കുന്നു. കുറഞ്ഞ ഓരോ-ടാർഗറ്റ് പരിധി
-വേഗത്തിലുള്ള ഫാൾബാക്ക് പ്രവർത്തനക്ഷമമാക്കേണ്ടപ്പോൾ മാത്രം, കോംബോ ഡിഫോൾട്ടുകളിലോ ഒരു പ്രത്യേക കോംബോയിലോ ഉള്ള **Target timeout
-(seconds)** ഉപയോഗിക്കുക.
+ഗ്ലോബൽ കോംബോ ഡിഫോൾട്ടുകൾ സജ്ജമാക്കാൻ കഴിയും** ഡാഷ്ബോർഡ് → ക്രമീകരണങ്ങൾ → റൂട്ടിംഗ് → കോംബോ ഡിഫോൾട്ടുകൾ** . കോംബോ ടാർഗെറ്റ് ടൈംഔട്ടുകൾ ഡിഫോൾട്ടായി നിലവിലെ അഭ്യർത്ഥന ടൈംഔട്ട് അവകാശമാക്കുന്നു. ഉപയോഗിക്കുക** ടാർഗെറ്റ് ടൈംഔട്ട് (സെക്കൻഡ്)** കോംബോ ഡിഫോൾട്ടുകളിലോ വ്യക്തിഗത കോമ്പോയിലോ ഒരു ടാർഗെറ്റ് പരിധി കുറയുമ്പോൾ മാത്രം ഫാൾബാക്ക് വേഗത്തിലാക്കണം.
 
-സീറോ-ലേറ്റൻസി കോംബോ ഒപ്റ്റിമൈസേഷനുകൾ സ്വമേധയാ തിരഞ്ഞെടുക്കേണ്ടവയാണ്. ഈ ലേറ്റൻസി സവിശേഷതകൾ ഫാൾബാക്ക് ടാർഗറ്റുകളുമായി
-മത്സരിക്കുന്നതും, TTFT ചരിത്രത്തെ അടിസ്ഥാനമാക്കി ടാർഗറ്റുകൾ ഒഴിവാക്കുന്നതും, ഫാൾബാക്ക് അഭ്യർത്ഥനകൾ കംപ്രസ് ചെയ്യുന്നതും തടയാൻ
-**Zero-latency optimizations** പ്രവർത്തനരഹിതമായി നിലനിർത്തുക; ഇത് പ്രവർത്തനക്ഷമമാക്കുന്നത് കോൺഫിഗർ ചെയ്ത ഹെഡ്ജിംഗ്, പ്രവചനാത്മക TTFT
-ഒഴിവാക്കലുകൾ, മുൻകരുതലോടെയുള്ള ഫാൾബാക്ക് കംപ്രഷൻ എന്നിവ വഴി കുറഞ്ഞ ടെയിൽ ലേറ്റൻസിക്കായി റൂട്ടിംഗ്/അഭ്യർത്ഥനയുടെ കൃത്യത കൈമാറാൻ അനുവദിക്കുന്നു.
+സീറോ-ലേറ്റൻസി കോംബോ ഒപ്റ്റിമൈസേഷനുകൾ ഓപ്റ്റ്-ഇൻ ആണ്. വിടുക** സീറോ-ലേറ്റൻസി ഒപ്റ്റിമൈസേഷനുകൾ** ഫാൾബാക്ക് ടാർഗെറ്റുകൾ റേസിംഗ് ചെയ്യുന്നതിൽ നിന്നും, TTFT ചരിത്രത്തെ അടിസ്ഥാനമാക്കിയുള്ള ടാർഗെറ്റുകൾ ഒഴിവാക്കുന്നതിൽ നിന്നും അല്ലെങ്കിൽ ഫാൾബാക്ക് അഭ്യർത്ഥനകൾ കംപ്രസ്സുചെയ്യുന്നതിൽ നിന്നും ഈ ലേറ്റൻസി ഫീച്ചറുകൾ തടയുന്നതിന് അപ്രാപ്തമാക്കി; ഇത് പ്രാപ്തമാക്കുന്നത് കോൺഫിഗർ ചെയ്ത ഹെഡ്ജിംഗ്, പ്രെഡിക്റ്റീവ് TTFT സ്കിപ്പുകൾ, കുറഞ്ഞ ടെയിൽ ലേറ്റൻസിക്ക് വേണ്ടി routing/request ഫിഡിലിറ്റി ട്രേഡ് ചെയ്യുന്നതിനായി പ്രോആക്ടീവ് ഫാൾബാക്ക് കംപ്രഷൻ എന്നിവ അനുവദിക്കുന്നു.
 
-അപ്സ്ട്രീം ദാതാക്കൾക്ക് കർശനമായ `max_tokens` / `maxOutputTokens` പരിധികൾ ആവശ്യമുള്ളപ്പോൾ
-**Reasoning token buffer** പ്രവർത്തനരഹിതമാക്കുക. ഇത് പ്രവർത്തനക്ഷമമാക്കിയിരിക്കുമ്പോൾ, അറിയപ്പെടുന്ന ഔട്ട്പുട്ട് പരിധിയുള്ള മോഡലുകൾക്ക്
-മാത്രമാണ് കോംബോ റൂട്ടിംഗ് റീസണിംഗ്-മോഡൽ അധികശേഷി ചേർക്കുന്നത്; സുരക്ഷിതമായ ബഫർ ചെയ്ത മൂല്യം ആ പരിധി കവിയുമെങ്കിൽ
-ക്ലയന്റ് ടോക്കൺ പരിധി മാറ്റമില്ലാതെ നിലനിർത്തുന്നു. ക്ലയന്റ് പരിധി ഇതിനകം അറിയപ്പെടുന്ന പരിധിക്ക് മുകളിലാണെങ്കിൽ,
-അപ്സ്ട്രീം അഭ്യർത്ഥന അയയ്ക്കുന്നതിന് മുമ്പ് OmniRoute അതിനെ ആ പരിധിയിലേക്ക് കുറയ്ക്കുന്നു.
+പ്രവർത്തനരഹിതമാക്കുക** ന്യായവാദം ടോക്കൺ ബഫർ** അപ്സ്ട്രീം ദാതാക്കൾക്ക് കർശനമായ `max_tokens` / `maxOutputTokens` പരിധികൾ ആവശ്യമുള്ളപ്പോൾ. പ്രവർത്തനക്ഷമമാക്കുമ്പോൾ, അറിയപ്പെടുന്ന ഔട്ട്പുട്ട് ക്യാപ് ഉള്ള മോഡലുകൾക്കായി കോംബോ റൂട്ടിംഗ് റീസണിംഗ് മോഡൽ ഹെഡ്റൂം ചേർക്കുന്നു, കൂടാതെ സുരക്ഷിത ബഫർ ചെയ്ത മൂല്യം ആ പരിധി കവിയുമ്പോൾ ക്ലയൻ്റ് ടോക്കൺ പരിധിയിൽ മാറ്റമില്ല. ക്ലയൻ്റ് പരിധി ഇതിനകം അറിയപ്പെടുന്ന ഒരു പരിധിക്ക് മുകളിലാണെങ്കിൽ, അപ്സ്ട്രീം അഭ്യർത്ഥന അയയ്ക്കുന്നതിന് മുമ്പ് OmniRoute അത് ആ തൊപ്പിയിലേക്ക് താഴ്ത്തുന്നു.
 
 ---
 
-### ഹെൽത്ത് ഡാഷ്ബോർഡ്
+### ആരോഗ്യ ഡാഷ്ബോർഡ്
 
-**Dashboard → Health** വഴി ആക്സസ് ചെയ്യുക. 6 കാർഡുകളുള്ള തത്സമയ സിസ്റ്റം ഹെൽത്ത് അവലോകനം:
+വഴി പ്രവേശനം** ഡാഷ്ബോർഡ് → ആരോഗ്യം** . 6 കാർഡുകളുള്ള തത്സമയ സിസ്റ്റം ആരോഗ്യ അവലോകനം:
 
-| കാർഡ്                   | ഇത് കാണിക്കുന്നത്                                                      |
-| ----------------------- | ---------------------------------------------------------------------- |
-| **സിസ്റ്റം നില**        | അപ്ടൈം, പതിപ്പ്, മെമ്മറി ഉപയോഗം, ഡാറ്റ ഡയറക്ടറി                        |
-| **ദാതാവിന്റെ ആരോഗ്യം**  | ആഗോള ദാതാവിന്റെ സർക്യൂട്ട് ബ്രേക്കറിന്റെ റൺടൈം നില                     |
-| **നിരക്ക് പരിധികൾ**     | ശേഷിക്കുന്ന സമയത്തോടുകൂടിയ ഓരോ അക്കൗണ്ടിലെയും സജീവ കണക്ഷൻ കൂൾഡൗണുകൾ    |
-| **സജീവ ലോക്കൗട്ടുകൾ**   | സജീവ മോഡൽ-സ്കോപ്പ്ഡ് ലോക്കൗട്ടുകളും താൽക്കാലിക ഒഴിവാക്കലുകളും          |
-| **സിഗ്നേച്ചർ കാഷ്**     | ഡീഡ്യൂപ്ലിക്കേഷൻ കാഷ് സ്ഥിതിവിവരക്കണക്കുകൾ (സജീവ കീകൾ, ഹിറ്റ് നിരക്ക്) |
-| **ലേറ്റൻസി ടെലിമെട്രി** | ഓരോ ദാതാവിനുമുള്ള p50/p95/p99 ലേറ്റൻസി അഗ്രിഗേഷൻ                       |
+| കാർഡ്                    | ഇത് എന്താണ് കാണിക്കുന്നത്                                            |
+| ------------------------ | -------------------------------------------------------------------- |
+| **സിസ്റ്റം സ്റ്റാറ്റസ്** | പ്രവർത്തനസമയം, പതിപ്പ്, മെമ്മറി ഉപയോഗം, ഡാറ്റ ഡയറക്ടറി               |
+| **ദാതാവിൻ്റെ ആരോഗ്യം**   | ഗ്ലോബൽ പ്രൊവൈഡർ സർക്യൂട്ട് ബ്രേക്കർ റൺടൈം നില                        |
+| **നിരക്ക് പരിധി**        | ശേഷിക്കുന്ന സമയം കൊണ്ട് ഓരോ അക്കൗണ്ടിനും സജീവമായ കണക്ഷൻ കൂൾഡൗണുകൾ    |
+| **സജീവ ലോക്കൗട്ടുകൾ**    | സജീവ മോഡൽ-സ്കോപ്പ് ലോക്കൗട്ടുകളും താൽക്കാലിക ഒഴിവാക്കലുകളും          |
+| **ഒപ്പ് കാഷെ**           | ഡ്യൂപ്ലിക്കേഷൻ കാഷെ സ്ഥിതിവിവരക്കണക്കുകൾ (സജീവ കീകൾ, ഹിറ്റ് നിരക്ക്) |
+| **ലേറ്റൻസി ടെലിമെട്രി**  | ഓരോ ദാതാവിനുംp50/p95/p99 ലേറ്റൻസി അഗ്രഗേഷൻ                           |
 
-**പ്രൊ ടിപ്പ്:** ഹെൽത്ത് പേജ് ഓരോ 10 സെക്കൻഡിലും സ്വയമേവ പുതുക്കുന്നു. ഏത് ദാതാക്കൾക്കാണ് പ്രശ്നങ്ങൾ നേരിടുന്നതെന്ന് തിരിച്ചറിയാൻ സർക്യൂട്ട് ബ്രേക്കർ കാർഡ് ഉപയോഗിക്കുക.
+**പ്രോ ടിപ്പ്:** ഓരോ 10 സെക്കൻഡിലും ആരോഗ്യ പേജ് സ്വയമേവ പുതുക്കുന്നു. ഏതൊക്കെ ദാതാക്കളാണ് പ്രശ്നങ്ങൾ നേരിടുന്നതെന്ന് തിരിച്ചറിയാൻ സർക്യൂട്ട് ബ്രേക്കർ കാർഡ് ഉപയോഗിക്കുക.
 
 ---
 
-## 🤖 സ്വയമേവയുള്ള റൂട്ടിംഗ് (ക്രമീകരണം ആവശ്യമില്ല)
+## 🤖 ഓട്ടോ-റൂട്ടിംഗ് (സീറോ കോൺഫിഗറേഷൻ)
 
-ബന്ധിപ്പിച്ചിരിക്കുന്ന എല്ലാ പ്രൊവൈഡറുകളിൽ നിന്നും ഓരോ അഭ്യർത്ഥനയ്ക്കും ഏറ്റവും അനുയോജ്യമായ മോഡൽ തിരഞ്ഞെടുക്കുന്ന ഒരു **സ്കോർ അധിഷ്ഠിത ഓട്ടോ-റൂട്ടറുമായാണ്** OmniRoute എത്തുന്നത് — പരിപാലിക്കേണ്ട കോംബോകളൊന്നുമില്ല. `auto/*` പ്രിഫിക്സുകളിലൊന്ന് ഉപയോഗിച്ച് അഭ്യർത്ഥന അയച്ചാൽ മാത്രം മതി; ലേറ്റൻസി, ചെലവ്, വിജയനിരക്ക്, കോൺടെക്സ്റ്റുമായുള്ള പൊരുത്തം, ടാസ്കിനോടുള്ള മോഡലിന്റെ അനുയോജ്യത, സമീപകാല പരാജയങ്ങൾ, ക്വോട്ട, സർക്യൂട്ട്-ബ്രേക്കർ നില എന്നിവയുടെ അടിസ്ഥാനത്തിൽ കാൻഡിഡേറ്റുകൾക്ക് സ്കോർ നൽകി OmniRoute തത്സമയം ഒരു വെർച്വൽ കോംബോ സജ്ജീകരിക്കും.
+a ഉള്ള OmniRoute കപ്പലുകൾ** സ്കോർ-ഡ്രൈവ് ഓട്ടോ-റൗട്ടർ** കണക്റ്റുചെയ്തിരിക്കുന്ന എല്ലാ ദാതാക്കളിലുടനീളമുള്ള ഓരോ അഭ്യർത്ഥനയ്ക്കും അത് മികച്ച മോഡൽ തിരഞ്ഞെടുക്കുന്നു — പരിപാലിക്കാൻ കോംബോ ഇല്ല. `auto/*` പ്രിഫിക്സുകളിലൊന്ന് ഉപയോഗിച്ച് അഭ്യർത്ഥന അയയ്ക്കുക, OmniRoute ഫ്ലൈയിൽ ഒരു വെർച്വൽ കോംബോ കൂട്ടിച്ചേർക്കും, ലേറ്റൻസി, ചെലവ്, വിജയ നിരക്ക്, സന്ദർഭ ഫിറ്റ്, ടാസ്ക്കിനുള്ള മോഡൽ ഫിറ്റ്നസ്, സമീപകാല പരാജയങ്ങൾ, ക്വാട്ട, സർക്യൂട്ട് ബ്രേക്കർ അവസ്ഥ എന്നിവയിൽ സ്ഥാനാർത്ഥികളെ സ്കോർ ചെയ്യും.
 
-| പ്രിഫിക്സ്     | ഒപ്റ്റിമൈസ് ചെയ്യുന്നത്                                                                                                                      |
-| -------------- | -------------------------------------------------------------------------------------------------------------------------------------------- |
-| `auto`         | സന്തുലിതമായ ഡിഫോൾട്ട് (ലേറ്റൻസി × ചെലവ് × വിജയനിരക്ക്)                                                                                       |
-| `auto/coding`  | കോഡിംഗ് ടാസ്കുകൾ: Claude, GPT-5, GLM, Kimi, Qwen Coder, DeepSeek കോഡറുകൾക്ക് മുൻഗണന നൽകുന്നു                                                 |
-| `auto/cheap`   | ഏറ്റവും കുറഞ്ഞ $/token; ഉയർന്ന ലേറ്റൻസി അംഗീകരിക്കുന്നു                                                                                      |
-| `auto/fast`    | ഏറ്റവും കുറഞ്ഞ ലേറ്റൻസി; ചെലവ് പരിഗണിക്കുന്നില്ല                                                                                             |
-| `auto/offline` | ലോക്കൽ-മാത്രം പ്രൊവൈഡറുകൾ (Ollama, vLLM, llama.cpp) — എയർ-ഗ്യാപ്ഡ് സജ്ജീകരണങ്ങൾക്ക് ഉപകാരപ്രദം                                               |
-| `auto/smart`   | റീസണിംഗ് ഗുണനിലവാരത്തിന് പ്രഥമ പരിഗണന (Opus, GPT-5 xhigh, R1, GLM 5.1 reasoning)                                                             |
-| `auto/lkgp`    | "അവസാനം വിജയിച്ചതായി അറിയപ്പെടുന്ന പ്രൊവൈഡർ" — അവസാനം വിജയിച്ച പ്രൊവൈഡറിലേക്ക് പിൻ ചെയ്യുന്നു; തുടർന്ന് നിയമങ്ങളിലേക്ക് ഫാൾബാക്ക് ചെയ്യുന്നു |
+| ഉപസർഗ്ഗം       | ഒപ്റ്റിമൈസ് ചെയ്യുന്നു                                                                                                                                                      |
+| -------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `auto`         | ബാലൻസ്ഡ് ഡിഫോൾട്ട് (ലേറ്റൻസി × കോസ്റ്റ് × വിജയ നിരക്ക്)                                                                                                                     |
+| `auto/coding`  | കോഡിംഗ് ജോലികൾ: Claude, GPT-5, GLM, Kimi, Qwen കോഡർ, DeepSeek കോഡറുകൾ ഇഷ്ടപ്പെടുന്നു                                                                                        |
+| `auto/cheap`   | ഏറ്റവും കുറഞ്ഞ $/ടോക്കൺ, ഉയർന്ന ലേറ്റൻസി സ്വീകരിക്കുന്നു                                                                                                                    |
+| `auto/fast`    | ഏറ്റവും കുറഞ്ഞ ലേറ്റൻസി, ചെലവ് അവഗണിക്കുന്നു                                                                                                                                |
+| `auto/offline` | അനുകൂല ക്വാട്ടയും നിരക്ക് പരിധി ഹെഡ്റൂമും (`offline-friendly` പായ്ക്ക്). പ്രാദേശികമായി മാത്രമുള്ളതല്ല: അഭ്യർത്ഥനകൾ ഇപ്പോഴും നിങ്ങളുടെ ബന്ധിപ്പിച്ച ദാതാക്കളിലേക്ക് പോകുന്നു |
+| `auto/smart`   | ഗുണനിലവാരം ആദ്യം ന്യായവാദം ചെയ്യുക (ഓപസ്, GPT-5 xhigh, R1, GLM 5.1 ന്യായവാദം)                                                                                               |
+| `auto/lkgp`    | "അവസാനം അറിയപ്പെടുന്ന നല്ല ദാതാവ്" — അവസാനം വിജയിച്ച ദാതാവിന് പിൻ ചെയ്യുന്നു, തുടർന്ന് നിയമങ്ങളിലേക്ക് മടങ്ങുന്നു                                                           |
 
 ഉദാഹരണം:
 
@@ -1149,7 +1243,7 @@ curl -X POST http://localhost:20128/v1/chat/completions \
   }'
 ```
 
-സ്കോറിംഗ് വെയ്റ്റുകൾ എങ്ങനെ ക്രമീകരിക്കാം, പ്രൊവൈഡറുകളെ എങ്ങനെ ബ്ലാക്ക്ലിസ്റ്റ് ചെയ്യാം, **Dashboard → Auto Combo** എന്നതിൽ റൂട്ടിംഗ് തീരുമാനങ്ങൾ എങ്ങനെ പരിശോധിക്കാം എന്നിവ ഉൾപ്പെടെ ഓട്ടോ-റൂട്ടറിനെക്കുറിച്ചുള്ള പൂർണ്ണ വിവരണം [AUTO-COMBO.md](../routing/AUTO-COMBO.md)-ൽ ലഭ്യമാണ്.
+സ്കോറിംഗ് വെയ്റ്റുകൾ എങ്ങനെ ട്യൂൺ ചെയ്യാം, ദാതാക്കളെ ബ്ലാക്ക്ലിസ്റ്റ് ചെയ്യാം, റൂട്ടിംഗ് തീരുമാനങ്ങൾ പരിശോധിക്കുക എന്നിവ ഉൾപ്പെടെ ഓട്ടോ-റൗട്ടർ [AUTO-COMBO.md](../routing/AUTO-COMBO.md) — ൽ പൂർണ്ണമായി വിവരിച്ചിരിക്കുന്നു.** ഡാഷ്ബോർഡ് → ഓട്ടോ കോംബോ** .
 
 ---
 
@@ -1273,32 +1367,34 @@ curl -X POST http://localhost:20128/api/keys -H "Authorization: Bearer $OMNIROUT
 
 ## 💻 ആന്തരിക CLI
 
-സജ്ജീകരണം, ഡയഗ്നോസ്റ്റിക്സ്, റൺടൈം നിയന്ത്രണം എന്നിവയ്ക്കായി OmniRoute ഒരു ആന്തരിക CLI (`omniroute …`) സഹിതമാണ് ലഭിക്കുന്നത്. ഇത് മൂന്നാം കക്ഷി CLI-കൾക്ക് (Claude Code, Cursor, Codex, Cline, …) OmniRoute-മായി ആശയവിനിമയം നടത്താൻ കഴിയുന്ന വിധത്തിൽ അവയെ കോൺഫിഗർ ചെയ്യുന്ന ഡാഷ്ബോർഡിലെ **"CLI Tools" പേജിൽ നിന്ന് വ്യത്യസ്തമാണ്**.
+സജ്ജീകരണം, ഡയഗ്നോസ്റ്റിക്സ്, റൺടൈം നിയന്ത്രണം എന്നിവയ്ക്കായിOmniRoute ഒരു ആന്തരിക CLI (`omniroute …`) അയയ്ക്കുന്നു. ഇതാണ്** ഡാഷ്ബോർഡിലെ "CLI ടൂൾസ്" പേജിൽ നിന്ന് വേർതിരിക്കുക** , അത് മൂന്നാം കക്ഷി CLIs കോൺഫിഗർ ചെയ്യുന്നു (Claude കോഡ്, Cursor, Codex, Cline, …) അതിനാൽ അവർക്ക് OmniRoute മായി സംസാരിക്കാനാകും.
 
 ```bash
-omniroute setup                    # ഇന്ററാക്ടീവ് വിസാർഡ് (പാസ്വേഡ്, പ്രൊവൈഡറുകൾ, കോമ്പോകൾ)
-omniroute setup --non-interactive  # CI-ക്ക് അനുയോജ്യം
-omniroute doctor                   # ആരോഗ്യനില ഡയഗ്നോസ്റ്റിക്സ് (ഡാറ്റ ഡയറക്ടറി, DB, പ്രൊവൈഡറുകൾ, പോർട്ടുകൾ)
-omniroute providers available      # പിന്തുണയ്ക്കുന്ന പ്രൊവൈഡറുകളെ പട്ടികപ്പെടുത്തുക
-omniroute providers list           # കോൺഫിഗർ ചെയ്ത കണക്ഷനുകളെ പട്ടികപ്പെടുത്തുക
-omniroute providers test <id>      # ഒരു പ്രൊവൈഡർ കണക്ഷൻ തത്സമയം പരിശോധിക്കുക
-omniroute combos list              # കോമ്പോകളെ പട്ടികപ്പെടുത്തുക
-omniroute combos switch <name>     # ഡിഫോൾട്ട് കോമ്പോ സജ്ജമാക്കുക
-omniroute models                   # ലഭ്യമായ മോഡലുകളെ പട്ടികപ്പെടുത്തുക (--json, --search)
-omniroute keys add | list | remove # ടെർമിനലിൽ നിന്ന് API കീകൾ കൈകാര്യം ചെയ്യുക
-omniroute backup                   # കോൺഫിഗറേഷന്റെയും DB-യുടെയും സ്നാപ്പ്ഷോട്ട് എടുക്കുക
-omniroute restore [<timestamp>]    # ഒരു സ്നാപ്പ്ഷോട്ടിൽ നിന്ന് പുനഃസ്ഥാപിക്കുക
-omniroute health                   # വിശദമായ ആരോഗ്യനില (ബ്രേക്കറുകൾ, കാഷ്, മെമ്മറി)
-omniroute quota                    # പ്രൊവൈഡർ ക്വോട്ട ഉപയോഗം
-omniroute mcp status               # MCP സെർവർ നില
-omniroute a2a status               # A2A സെർവർ നില
-omniroute tunnel list|create|stop  # Cloudflare/Tailscale/ngrok ടണലുകൾ
-omniroute reset-password           # അഡ്മിൻ പാസ്വേഡ് പുനഃസജ്ജമാക്കുക
-omniroute --mcp                    # stdio വഴി MCP സെർവർ ആരംഭിക്കുക
-omniroute --port 3000              # ഇഷ്ടാനുസൃത പോർട്ടിൽ സെർവർ ആരംഭിക്കുക
+omniroute setup                    # Interactive wizard (password, providers, combos)
+omniroute setup --non-interactive  # CI-friendly
+omniroute doctor                   # Local diagnostics (config, DB, ports, Node runtime, native deps)
+omniroute chat "<prompt>"          # One-shot chat prompt (also --file / --stdin)
+omniroute repl                     # Interactive terminal chat (/model, /combo, /skill, /memory)
+omniroute providers available      # List supported providers
+omniroute providers list           # List configured connections
+omniroute providers test <id>      # Live test a provider connection
+omniroute combos list              # List combos
+omniroute combos switch <name>     # Set default combo
+omniroute models                   # List available models (--json, --search)
+omniroute keys add | list | remove # Manage API keys from the terminal
+omniroute backup                   # Snapshot config + DB
+omniroute restore [<timestamp>]    # Restore from a snapshot
+omniroute health                   # Detailed health (breakers, cache, memory)
+omniroute quota                    # Provider quota usage
+omniroute mcp status               # MCP server status
+omniroute a2a status               # A2A server status
+omniroute tunnel list|create|stop  # Cloudflare/Tailscale/ngrok tunnels
+omniroute reset-password           # Reset the admin password
+omniroute --mcp                    # Start MCP server over stdio
+omniroute --port 3000              # Start the server on a custom port
 ```
 
-നുറുങ്ങ്: ആരോഗ്യകരമല്ലാത്ത പ്രൊവൈഡർ കണക്ഷനുകളെക്കുറിച്ച് മുന്നറിയിപ്പ് ലഭിക്കാൻ `omniroute doctor --json` നിങ്ങളുടെ മോണിറ്ററിംഗ് ടൂളുമായി ചേർത്ത് ഉപയോഗിക്കുക.
+നുറുങ്ങ്: തകർന്ന ലോക്കൽ ഇൻസ്റ്റാളിനെക്കുറിച്ച് മുന്നറിയിപ്പ് നൽകാൻ നിങ്ങളുടെ മോണിറ്ററിംഗ് ടൂളുമായി `omniroute doctor --json` ജോടിയാക്കുക. `doctor` ദാതാവിൻ്റെ കണക്ഷനുകൾ പരിശോധിക്കുന്നില്ല; അതിനായി `omniroute providers test <id>` ഉപയോഗിക്കുക.
 
 ---
 

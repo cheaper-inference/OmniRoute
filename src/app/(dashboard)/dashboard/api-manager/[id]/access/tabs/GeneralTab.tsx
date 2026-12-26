@@ -1,16 +1,26 @@
 "use client";
 
+import Card from "@/shared/components/Card";
+import Button from "@/shared/components/Button";
+import Icon from "@/shared/components/Icon";
+import Toggle from "@/shared/components/Toggle";
+
 import { useTranslations } from "next-intl";
-import { Input } from "@/shared/components";
+import { Checkbox, CheckboxGroup } from "@omniroute/ui-kit/checkbox";
+import Input from "@/shared/components/Input";
 import { ENDPOINT_CATEGORIES } from "@/shared/constants/endpointCategories";
 import { toLocalDateTimeInputValue } from "@/app/(dashboard)/dashboard/api-manager/apiManagerPageUtils";
 import RoutingEntryLink from "@/shared/components/routing/RoutingEntryLink";
+import { KEY_EXPIRY_PRESET_DAYS, endOfLocalDayAfterDays } from "@/shared/utils/keyExpiry";
 import {
   MAX_KEY_NAME_LENGTH,
   type ApiKeyAccessData,
   type ApiKeyAccessFormState,
 } from "../useApiKeyAccessForm";
 import TabErrorList from "./TabErrorList";
+import McpPermissionControls, {
+  type McpPermissionState,
+} from "../../../components/McpPermissionControls";
 
 interface GeneralTabProps {
   apiKey: ApiKeyAccessData;
@@ -20,6 +30,7 @@ interface GeneralTabProps {
   setIsBanned: (isBanned: boolean) => void;
   setExpiresAt: (expiresAt: string) => void;
   setManageEnabled: (enabled: boolean) => void;
+  setMcpPermission: (field: keyof McpPermissionState, enabled: boolean) => void;
   setSelfUsageEnabled: (enabled: boolean) => void;
   setSelfAccountQuotaEnabled: (enabled: boolean) => void;
   setAllowAllEndpoints: (allowAll: boolean) => void;
@@ -40,7 +51,7 @@ function KeyNameField({
   const t = useTranslations("apiManager");
 
   return (
-    <div className="flex flex-col sm:flex-row sm:items-start justify-between gap-3 p-4 rounded-lg border border-border bg-surface/40">
+    <Card.Section className="flex flex-col sm:flex-row sm:items-start justify-between gap-3">
       {/* Key Name */}
       <div className="flex flex-col gap-1">
         <p className="text-sm font-medium text-text-main">{t("keyName")}</p>
@@ -55,7 +66,7 @@ function KeyNameField({
           error={nameError}
         />
       </div>
-    </div>
+    </Card.Section>
   );
 }
 
@@ -69,14 +80,12 @@ function ExclusiveLeaseNotice({ apiKey }: Pick<GeneralTabProps, "apiKey">) {
     <>
       {/* Exclusive Lease Notice */}
       {hasExclusiveLeaseScope && (
-        <div className="flex flex-col gap-1 p-3 rounded-lg border border-purple-500/30 bg-purple-500/10">
-          <div className="flex items-center gap-1.5 text-purple-700 dark:text-purple-300 font-medium text-sm">
-            <span className="material-symbols-outlined text-[16px]">key_vertical</span>
+        <div className="flex flex-col gap-1 p-3 rounded-lg border border-chart-3/30 bg-chart-3/10">
+          <div className="flex items-center gap-1.5 text-chart-3-ink font-medium text-sm">
+            <Icon name="key_vertical" size={16} />
             {t("exclusiveLeaseNoticeTitle")}
           </div>
-          <p className="text-xs text-purple-600/80 dark:text-purple-400/80">
-            {t("exclusiveLeaseNoticeDesc")}
-          </p>
+          <p className="text-xs text-chart-3-ink/80">{t("exclusiveLeaseNoticeDesc")}</p>
         </div>
       )}
     </>
@@ -85,32 +94,22 @@ function ExclusiveLeaseNotice({ apiKey }: Pick<GeneralTabProps, "apiKey">) {
 
 function KeyActiveToggle({ formState, setIsActive }: GeneralSectionProps<"setIsActive">) {
   const t = useTranslations("apiManager");
-  const tc = useTranslations("common");
 
   return (
-    <div className="flex items-start justify-between gap-3 p-4 rounded-lg border border-border bg-surface/40">
+    <Card.Section className="flex items-start justify-between gap-3">
       {/* Key Active Toggle */}
       <div className="flex flex-col gap-1">
         <p className="text-sm font-medium text-text-main">{t("keyActive")}</p>
         <p className="text-xs text-text-muted">{t("keyActiveDesc")}</p>
       </div>
-      <button
-        type="button"
-        role="switch"
-        aria-checked={formState.isActive}
-        onClick={() => setIsActive(!formState.isActive)}
-        className={`inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-md text-xs font-semibold transition-colors ${
-          formState.isActive
-            ? "bg-emerald-500/15 text-emerald-700 dark:text-emerald-300 border border-emerald-500/30"
-            : "bg-red-500/15 text-red-700 dark:text-red-300 border border-red-500/30"
-        }`}
-      >
-        <span className="material-symbols-outlined text-[14px]">
-          {formState.isActive ? "check_circle" : "block"}
-        </span>
-        {formState.isActive ? tc("enabled") : tc("disabled")}
-      </button>
-    </div>
+      <Toggle
+        size="sm"
+        className="shrink-0"
+        checked={formState.isActive}
+        onChange={() => setIsActive(!formState.isActive)}
+        ariaLabel={t("keyActive")}
+      />
+    </Card.Section>
   );
 }
 
@@ -118,30 +117,21 @@ function BanToggle({ formState, setIsBanned }: GeneralSectionProps<"setIsBanned"
   const t = useTranslations("apiManager");
 
   return (
-    <div className="flex items-start justify-between gap-3 p-4 rounded-lg border border-red-500/20 bg-red-500/5">
+    <div className="flex items-start justify-between gap-3 p-4 rounded-lg border border-error/20 bg-error/5">
       {/* Ban Toggle (SECURITY) */}
       <div className="flex flex-col gap-1">
-        <p className="text-sm font-bold text-red-700 dark:text-red-400">{t("bannedStatus")}</p>
-        <p className="text-xs text-red-600 dark:text-red-300">
+        <p className="text-sm font-semibold text-error">{t("bannedStatus")}</p>
+        <p className="text-xs text-error">
           Immediately revoke all access. Used for suspected abuse or compromised keys.
         </p>
       </div>
-      <button
-        type="button"
-        role="switch"
-        aria-checked={formState.isBanned}
-        onClick={() => setIsBanned(!formState.isBanned)}
-        className={`inline-flex shrink-0 items-center gap-1.5 px-2.5 py-1.5 rounded-md text-xs font-bold transition-colors ${
-          formState.isBanned
-            ? "bg-red-500 text-white shadow-sm"
-            : "bg-black/5 dark:bg-white/5 text-text-muted hover:bg-black/10 dark:hover:bg-white/10 border border-border"
-        }`}
-      >
-        <span className="material-symbols-outlined text-[14px]">
-          {formState.isBanned ? "block" : "check_circle"}
-        </span>
-        {formState.isBanned ? "Banned" : "Active"}
-      </button>
+      <Toggle
+        size="sm"
+        className="shrink-0"
+        checked={formState.isBanned}
+        onChange={() => setIsBanned(!formState.isBanned)}
+        ariaLabel={t("bannedStatus")}
+      />
     </div>
   );
 }
@@ -151,7 +141,7 @@ function ExpirationDateField({ formState, setExpiresAt }: GeneralSectionProps<"s
   const tc = useTranslations("common");
 
   return (
-    <div className="flex flex-col gap-2 p-4 rounded-lg border border-border bg-surface/40">
+    <Card.Section className="flex flex-col gap-2">
       {/* Expiration Date */}
       <div className="flex flex-col gap-1">
         <p className="text-sm font-medium text-text-main">{t("expirationDate")}</p>
@@ -160,8 +150,10 @@ function ExpirationDateField({ formState, setExpiresAt }: GeneralSectionProps<"s
         </p>
       </div>
       <div className="flex gap-2 max-w-md">
-        <input
+        <Input
           type="datetime-local"
+          aria-label={t("expirationDate")}
+          className="min-w-0 flex-1"
           value={toLocalDateTimeInputValue(formState.expiresAt)}
           onChange={(e) => {
             const val = e.target.value;
@@ -174,18 +166,30 @@ function ExpirationDateField({ formState, setExpiresAt }: GeneralSectionProps<"s
               setExpiresAt(date.toISOString());
             }
           }}
-          className="min-w-0 flex-1 px-2.5 py-1.5 text-sm border border-border rounded-md bg-background text-text-main focus:outline-none focus:ring-1 focus:ring-primary"
         />
-        <button
-          type="button"
+        <Button
+          variant="outline"
           onClick={() => setExpiresAt("")}
           disabled={!formState.expiresAt}
-          className="shrink-0 px-3 py-1.5 text-sm font-medium border border-border rounded-md text-text-muted hover:text-text-main hover:bg-black/5 dark:hover:bg-white/5 disabled:opacity-40 disabled:cursor-not-allowed"
+          className="shrink-0"
         >
           {tc("clear")}
-        </button>
+        </Button>
       </div>
-    </div>
+      <div className="flex flex-wrap gap-2">
+        {KEY_EXPIRY_PRESET_DAYS.map((days) => (
+          <Button
+            key={days}
+            variant="outline"
+            size="sm"
+            onClick={() => setExpiresAt(endOfLocalDayAfterDays(days, new Date()).toISOString())}
+          >
+            {t("keyExpiryPresetPlusDays", { days })}
+          </Button>
+        ))}
+      </div>
+      <p className="text-xs text-text-muted">{t("keyExpiryPresetsHint")}</p>
+    </Card.Section>
   );
 }
 
@@ -194,30 +198,22 @@ function ManagementAccessToggle({
   setManageEnabled,
 }: GeneralSectionProps<"setManageEnabled">) {
   const t = useTranslations("apiManager");
-  const tc = useTranslations("common");
 
   return (
-    <div className="flex items-start justify-between gap-3 p-4 rounded-lg border border-border bg-surface/40">
+    <Card.Section className="flex items-start justify-between gap-3">
       {/* Management Access */}
       <div className="flex flex-col gap-1">
         <p className="text-sm font-medium text-text-main">{t("managementAccess")}</p>
         <p className="text-xs text-text-muted">{t("managementAccessDesc")}</p>
       </div>
-      <button
-        type="button"
-        role="switch"
-        aria-checked={formState.manageEnabled}
-        onClick={() => setManageEnabled(!formState.manageEnabled)}
-        className={`inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-md text-xs font-semibold transition-colors ${
-          formState.manageEnabled
-            ? "bg-rose-500/15 text-rose-700 dark:text-rose-300 border border-rose-500/30"
-            : "bg-black/5 dark:bg-white/5 text-text-muted border border-border"
-        }`}
-      >
-        <span className="material-symbols-outlined text-[14px]">admin_panel_settings</span>
-        {formState.manageEnabled ? tc("enabled") : tc("disabled")}
-      </button>
-    </div>
+      <Toggle
+        size="sm"
+        className="shrink-0"
+        checked={formState.manageEnabled}
+        onChange={() => setManageEnabled(!formState.manageEnabled)}
+        ariaLabel={t("managementAccess")}
+      />
+    </Card.Section>
   );
 }
 
@@ -227,10 +223,9 @@ function SelfServiceVisibility({
   setSelfAccountQuotaEnabled,
 }: GeneralSectionProps<"setSelfUsageEnabled" | "setSelfAccountQuotaEnabled">) {
   const t = useTranslations("apiManager");
-  const tc = useTranslations("common");
 
   return (
-    <div className="flex flex-col gap-3 p-4 rounded-lg border border-border bg-surface/40">
+    <Card.Section className="flex flex-col gap-3">
       {/* Self-service Visibility */}
       <div className="flex flex-col gap-1">
         <p className="text-sm font-medium text-text-main">{t("selfServiceVisibility")}</p>
@@ -242,20 +237,13 @@ function SelfServiceVisibility({
           <p className="text-xs font-medium text-text-main">{t("ownUsageVisibility")}</p>
           <p className="text-xs text-text-muted">{t("ownUsageVisibilityDesc")}</p>
         </div>
-        <button
-          type="button"
-          role="switch"
-          aria-checked={formState.selfUsageEnabled}
-          onClick={() => setSelfUsageEnabled(!formState.selfUsageEnabled)}
-          className={`inline-flex shrink-0 items-center gap-1.5 px-2.5 py-1.5 rounded-md text-xs font-semibold transition-colors ${
-            formState.selfUsageEnabled
-              ? "bg-emerald-500/15 text-emerald-700 dark:text-emerald-300 border border-emerald-500/30"
-              : "bg-black/5 dark:bg-white/5 text-text-muted border border-border"
-          }`}
-        >
-          <span className="material-symbols-outlined text-[14px]">query_stats</span>
-          {formState.selfUsageEnabled ? tc("enabled") : tc("disabled")}
-        </button>
+        <Toggle
+          size="sm"
+          className="shrink-0"
+          checked={formState.selfUsageEnabled}
+          onChange={() => setSelfUsageEnabled(!formState.selfUsageEnabled)}
+          ariaLabel={t("ownUsageVisibility")}
+        />
       </div>
 
       <div className="flex items-center justify-between gap-3 border-t border-border/50 pt-3">
@@ -263,23 +251,16 @@ function SelfServiceVisibility({
           <p className="text-xs font-medium text-text-main">{t("sharedAccountQuotaVisibility")}</p>
           <p className="text-xs text-text-muted">{t("sharedAccountQuotaVisibilityDesc")}</p>
         </div>
-        <button
-          type="button"
-          role="switch"
-          aria-checked={formState.selfAccountQuotaEnabled}
+        <Toggle
+          size="sm"
+          className="shrink-0"
+          checked={formState.selfAccountQuotaEnabled}
           disabled={!formState.selfUsageEnabled}
-          onClick={() => setSelfAccountQuotaEnabled(!formState.selfAccountQuotaEnabled)}
-          className={`inline-flex shrink-0 items-center gap-1.5 px-2.5 py-1.5 rounded-md text-xs font-semibold transition-colors ${
-            formState.selfAccountQuotaEnabled
-              ? "bg-amber-500/15 text-amber-700 dark:text-amber-300 border border-amber-500/30"
-              : "bg-black/5 dark:bg-white/5 text-text-muted border border-border"
-          } ${!formState.selfUsageEnabled ? "opacity-50 cursor-not-allowed" : ""}`}
-        >
-          <span className="material-symbols-outlined text-[14px]">account_balance</span>
-          {formState.selfAccountQuotaEnabled ? tc("enabled") : tc("disabled")}
-        </button>
+          onChange={() => setSelfAccountQuotaEnabled(!formState.selfAccountQuotaEnabled)}
+          ariaLabel={t("sharedAccountQuotaVisibility")}
+        />
       </div>
-    </div>
+    </Card.Section>
   );
 }
 
@@ -287,38 +268,27 @@ function EndpointCategoryPicker({
   formState,
   toggleEndpoint,
 }: GeneralSectionProps<"toggleEndpoint">) {
+  const t = useTranslations("apiManager");
+
+  // Multi-select list: kit CheckboxGroup + card checkboxes (label + description per category).
+  // The visible section heading ("Endpoint restrictions") sits right above, so the group is
+  // named by aria-label instead of repeating it as a second visible label.
   return (
-    <div className="grid grid-cols-1 sm:grid-cols-2 gap-2 pt-1 max-h-56 overflow-y-auto">
-      {ENDPOINT_CATEGORIES.map((cat) => {
-        const isSelected = formState.selectedEndpoints.includes(cat.id);
-        return (
-          <button
-            key={cat.id}
-            type="button"
-            onClick={() => toggleEndpoint(cat.id)}
-            className={`flex items-center gap-2 p-2 rounded-lg text-left text-xs transition-all border ${
-              isSelected
-                ? "bg-primary/10 text-primary border-primary/30"
-                : "bg-surface/50 border-border text-text-muted hover:text-text-main hover:border-primary/40"
-            }`}
-          >
-            <div
-              className={`w-4 h-4 rounded border flex items-center justify-center shrink-0 ${
-                isSelected ? "bg-primary border-primary" : "border-border"
-              }`}
-            >
-              {isSelected && (
-                <span className="material-symbols-outlined text-white text-[11px]">check</span>
-              )}
-            </div>
-            <div className="flex flex-col min-w-0 flex-1">
-              <span className="font-medium truncate text-text-main">{cat.label}</span>
-              <span className="text-[10px] text-text-muted truncate">{cat.description}</span>
-            </div>
-          </button>
-        );
-      })}
-    </div>
+    <CheckboxGroup
+      aria-label={t("endpointRestrictions")}
+      className="pt-1 [&_.ci-checkbox-group__items]:grid [&_.ci-checkbox-group__items]:max-h-56 [&_.ci-checkbox-group__items]:grid-cols-1 [&_.ci-checkbox-group__items]:gap-2 [&_.ci-checkbox-group__items]:overflow-y-auto sm:[&_.ci-checkbox-group__items]:grid-cols-2"
+    >
+      {ENDPOINT_CATEGORIES.map((cat) => (
+        <Checkbox
+          key={cat.id}
+          card
+          checked={formState.selectedEndpoints.includes(cat.id)}
+          onChange={() => toggleEndpoint(cat.id)}
+          label={<span className="text-xs font-medium">{cat.label}</span>}
+          description={<span className="text-xs">{cat.description}</span>}
+        />
+      ))}
+    </CheckboxGroup>
   );
 }
 
@@ -330,7 +300,7 @@ function AllowedEndpointsSection({
   const t = useTranslations("apiManager");
 
   return (
-    <div className="flex flex-col gap-3 p-4 rounded-lg border border-border bg-surface/40">
+    <Card.Section className="flex flex-col gap-3">
       {/* Allowed Endpoints Section */}
       <div className="flex items-center justify-between">
         <div className="flex flex-col gap-1">
@@ -344,34 +314,30 @@ function AllowedEndpointsSection({
           </p>
         </div>
         <div className="flex gap-1 p-0.5 bg-surface rounded-md">
-          <button
-            type="button"
+          <Button
+            size="sm"
+            variant={formState.allowAllEndpoints ? "primary" : "ghost"}
+            aria-pressed={formState.allowAllEndpoints}
             onClick={() => setAllowAllEndpoints(true)}
-            className={`px-2.5 py-1 rounded text-xs font-medium transition-all ${
-              formState.allowAllEndpoints
-                ? "bg-primary text-white"
-                : "text-text-muted hover:bg-black/5 dark:hover:bg-white/5"
-            }`}
+            className="gap-1.5 text-xs"
           >
             {t("all")}
-          </button>
-          <button
-            type="button"
+          </Button>
+          <Button
+            size="sm"
+            variant={!formState.allowAllEndpoints ? "primary" : "ghost"}
+            aria-pressed={!formState.allowAllEndpoints}
             onClick={() => setAllowAllEndpoints(false)}
-            className={`px-2.5 py-1 rounded text-xs font-medium transition-all ${
-              !formState.allowAllEndpoints
-                ? "bg-primary text-white"
-                : "text-text-muted hover:bg-black/5 dark:hover:bg-white/5"
-            }`}
+            className="gap-1.5 text-xs"
           >
             {t("restrict")}
-          </button>
+          </Button>
         </div>
       </div>
       {!formState.allowAllEndpoints && (
         <EndpointCategoryPicker formState={formState} toggleEndpoint={toggleEndpoint} />
       )}
-    </div>
+    </Card.Section>
   );
 }
 
@@ -383,6 +349,7 @@ export default function GeneralTab({
   setIsBanned,
   setExpiresAt,
   setManageEnabled,
+  setMcpPermission,
   setSelfUsageEnabled,
   setSelfAccountQuotaEnabled,
   setAllowAllEndpoints,
@@ -403,6 +370,7 @@ export default function GeneralTab({
       <BanToggle formState={formState} setIsBanned={setIsBanned} />
       <ExpirationDateField formState={formState} setExpiresAt={setExpiresAt} />
       <ManagementAccessToggle formState={formState} setManageEnabled={setManageEnabled} />
+      <McpPermissionControls state={formState} onChange={setMcpPermission} />
       <SelfServiceVisibility
         formState={formState}
         setSelfUsageEnabled={setSelfUsageEnabled}

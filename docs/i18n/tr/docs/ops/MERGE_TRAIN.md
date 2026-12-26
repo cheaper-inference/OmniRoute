@@ -4,77 +4,63 @@
 
 ---
 
-v3.8.49'dan (kalite/hız planının WS3.2/WS3.4'ü) bu yana, incelenmiş PR'ların
-`release/vX.Y.Z` dalına varsayılan birleştirme yolu **Mergify birleştirme kuyruğudur**
-(`.mergify.yml`); aşağıda belgelenen **manuel birleştirme treni** ise olaylar,
-sürüm dondurmaları sırasında veya Mergify Open Source planı değişirse kullanılan YEDEK YOLDUR.
+## Bir serbest bırakma dalına iniş
 
-## Varsayılan yol: Mergify kuyruğu
+Omni-queue, `release/vX.Y.Z` inişleri yönetir. PR yerleştirmeden önce varsayılan dalda `config/merge-queue/config.json` üst düzey `mode` okuyun. Bkz. [Omni-Queue](OMNI_QUEUE.md).
 
-1. PR, kampanyalar tarafından incelenir/yeşil duruma getirilir ve sahibinin birleştirme
-   öncesi ⭐ kapısından onay alır (rapor + öğe başına karar — bkz. `/merge-prs` Adım 0.75).
-2. Sahip (veya sahibin kararına göre hareket eden oturum) **`queue`** etiketini uygular.
-   Etiket, birleştirme onayının KENDİSİDİR; Mergify yalnızca bunu yürütür.
-3. Mergify, kuyruğa alınmış en fazla 10 PR'ı gruplar, grubu hızlı kapılara göre doğrular
-   ve birleştirir (squash). Kırmızı bir grup **otomatik olarak ikiye bölünür** — soruna
-   neden olan PR, yaklaşık log2(N) yeniden doğrulamayla yalıtılır ve kuyruktan çıkarılır;
-   geri kalanlar devam eder.
-4. Birleştirme sonrasında sürekli release-green iş akışı, push sırasında yeni uç
-   noktasını doğrular ve kombinasyon gerilemeye yol açtıysa bir ilişkilendirme issue'su
-   açar (asla otomatik geri alma yapmaz).
+- **`shadow`** doğrulamayı çalıştırır ve girişi manuel birleştirmeye bırakır. Onaylanan PR son noktasında `omni-queue` uygulayın. `npm run queue -- why <PR>` ile uygunluğu kontrol edin. `npm run queue -- history --base <branch>` o kafa için verilecek kararı bekleyin. `would-land` devam edin. `culprit-found` veya `would-dequeue` üzerinde birleştirmeyi basılı tutun ve nedeni düzeltin.
+- **Gölge istisnaları.** Mevcut üs ucuna karşı yeşil dolu CI sahip bir tren ayrı bir kuyruk kararı olmadan ilerleyebilir. Aynı istisna, PR kafasının halihazırda geçerli taban ucunu içerdiği durumlarda da geçerlidir.
+- **`live`** inişi tetiklemek için `omni-queue` etiketini kullanır. Kuyruk tek başına PR indirir. Birleştirme komutlarını bırakın ve itmeleri kuyruğa yönlendirin.
 
-Korkuluklar (`CLAUDE.md` Katı Kuralları #21/#22 ile aynıdır):
+Her iniş, sahibinin iznini ve gerekli kontrollerin yapılmasını gerektirir. `omni-queue` yalnızca sahibi inişe izin verdikten sonra uygulayın. Korunan yollara dokunan sıraya alınmış PRs aynı zamanda o PR için sahibinin `protected-approved` kararını da gerektirir.
 
-- **Sürüm dondurması etkin** → dondurulmuş dalı hedefleyen PR'ları etiketlemeyin;
-  önce etkin `release/vX+1` dalına yeniden hedefleyin.
-- **Başka bir oturumun devam eden PR'ı** → bunu asla etiketlemeyin; yalnızca sahibi
-  olan oturum kendi çalışmasını kuyruğa alır.
-- Yalnızca test değişiklikleri içeren ve `hotfix` etiketi taşıyan PR'lar zaten
-  azaltılmış CI çalıştırır (bkz. `RELEASE_CHECKLIST.md` → Hotfix Fast-Lane);
-  kuyruk koşulları gerçekten çalışmış olan kontrol kümesini kabul eder
-  (`#check-failure=0` + `#check-pending=0`).
+"Aktif sürümde yeşil kapılar gerektir" kural seti, kafada yeşil `Gate / CI` ve `Gate / Quality` gerektirir. Kırmızı bir kapıyı atlamak için asla `--admin` kullanmayın. Serbest bırakma dondurma blokları donmuş dalla birleşir. Bkz. [Katı Kural 21](HARD_RULES_DETAIL.md). Başka bir oturumun çalıştığını belirten bir çekme isteğini asla etiketlemeyin, birleştirmeyin veya iletmeyin. Bkz [. Sert Kural 22](HARD_RULES_DETAIL.md).
 
-## Yedek yol: manuel birleştirme treni
+## Tren çekme isteği
 
-Kuyruk kullanılamadığında kullanılır. Bu, v3.8.47 döngüsü sırasında bir günde 33 PR'ı
-tamamlayan uygulamayı standartlaştırır:
+1. Mevcut yayın tabanı ucunda bir tren şubesi başlatın. Birleştirme taahhütlerini kullanarak tam olarak onaylanmış üye başkanlarını entegre edin. Squash ve rebase'den kaçınarak taahhüt geçmişlerini koruyun.
+2. Tren şubesi için bir çekme talebi açın. Bu PR mevcut temel uçta kendi tam CI ile doğrulayın. İnmeden önce taban ucunu ve onaylı üye kafalarını tekrar kontrol edin. Doğrulanan aday değiştiğinde treni ve CI yenileyin.
+3. Geçerli kuyruk modunda birleştirme taahhüdüyle tren PR indirin. Canlı modda kuyruğun `merge-ff` açılış yöntemi birleştirme taahhütlerini korur. Orijinal üye kafalarına serbest bırakma dalından ulaşılabilir hale gelir. GitHub PRs üyesini birleştirilmiş olarak işaretler ve taahhütler yazarlarını korur.
 
-1. **Grubu oluşturun** (yaklaşık 10–30 incelenmiş+onaylanmış PR). `linked:`
-   çakışmalarını (aynı `tap.testFiles`, aynı CHANGELOG bölümleri) kontrol edin ve
-   bunları sırayla işleyin.
-2. **BİR KEZ doğrulayın**: sürüm dalının ucundan oluşturulmuş yalıtılmış bir
-   worktree'de tüm grup başlarını yerel olarak birleştirin, ardından sürümle eşdeğer
-   paketi çalıştırın (`npm run check:release-green`; sürümden önce `--with-build`
-   ekleyin). `scripts/release/merge-train.sh <base> <PR#>…`, 1–2. adımları otomatikleştirir
-   (çakışan PR'lar çıkarılır, tren devam eder). Tam mod, `npm run test:unit` komutunu
-   çalıştırır — 16 çekirdekli bir makinenin baskın aşamada yaklaşık %25 kapasiteyle
-   çalışmasına neden olan iki sıralı 4 çekirdekli CI shard'ını değil, makine için
-   ayarlanmış runner'ı (`--test-concurrency=20`) kullanır (2026-07-18 tarihinde
-   düzeltildi). `--fast` (gün içi mega tren boşaltmaları, sahip tarafından
-   2026-07-18 tarihinde onaylandı) her statik kapıyı + vitest'i korur ancak yalnızca
-   trene alınan PR'lar tarafından değiştirilmiş node:test dosyalarını çalıştırır;
-   TAM paket yine de biriken uç üzerinde günde en az bir kez çalıştırılmalıdır
-   (`--fast` olmadan bir tren).
-3. **Yeşil** → PR'ları sırayla birleştirin (her birinden önce `state,headRefOid`
-   değerlerini yeniden kontrol edin — başı değişmiş bir PR yeniden incelemeye girer).
-   Her birleştirmenin net diff'inin PR'ın kendi değişikliği olduğunu kanıtlayın
-   (otomatik çözümlemeyle geri alma yoktur: kapsam dışı silmeler için
-   `git diff --stat` çıktısını denetleyin).
-4. **Kırmızı** → tek tek yeniden doğrulamak yerine grubu yarılara bölün (her yarıyı
-   doğrulayın); soruna neden olan PR'ı kanıtlarla birlikte inceleme kuyruğuna geri
-   gönderin.
-5. **Asla yapmayın**: dondurma sırasında dondurulmuş dala birleştirme; herhangi bir
-   yerde `git stash`; kırmızı bir sonucun kaybolacağını umarak CI'ı topluca yeniden
-   çalıştırma (kural: kırmızı sonuç bilgidir).
+Genel bir örnek [PR #21071](https://github.com/cheaper-inference/OmniRoute/pull/21071). 18 üyeli PRs birleştirdi ve 2026-11-24 tarihinde birleştirme taahhüdüyle indi.
 
-## Katmanlandırma (kuyruğun yalnızca hızlı kapılarla neden güvenli olduğu)
+`main` bir sonraki sürüm şubesine geri senkronizasyon da birleştirme taahhüdü yoluyla gerçekleşir. Daha sonraki geri senkronizasyonlar için `main` soyunun korunması gerekir. Bkz. [Çalışma Ağacı Yalıtımı](WORKTREE_ISOLATION.md#sync-back-landings-are-merge-commits-never-squash).
 
-- **PR başına** (quality.yml hızlı kapıları): TIA'dan etkilenen testler + tam birim
-  4-shard + vitest + lint paketi + typecheck + dokümantasyon/changelog bütünlüğü.
-- **Grup/uç başına** (sürekli release-green): sürüm dalına yapılan her push'ta
-  `--quick` KATI kapıları; günde 3 kez tam `--with-build --full-ci` taramaları.
-- **Sürüm başına** (sürüm PR'ındaki ci.yml): E2E ×9, package-artifact + tarball
-  boot-smoke ve coverage/ratchets dahil eksiksiz matris.
+## Yerel birleştirme treni doğrulayıcısı
 
-Hiçbir şey eskisinden daha az doğrulanmaz — ağır yüzey yalnızca PR başına değil,
-grup/uç başına çalışır; O(N) gidiş gelişleri ortadan kaldıran da budur.
+```bash
+scripts/release/merge-train.sh [--plan] [--fast] <base-branch> <PR#> [<PR#>...]
+```
+
+Doğrulayıcı, tabanı ve PR kafalarını getirir ve bunları tek kullanımlık bir çalışma ağacında birleştirir. Ortaya çıkan ağaçta eşlik paketini bir kez çalıştırır. Başarısız bir kafa getirme veya birleştirme çakışması PR çıkarır ve komut dosyası kalan PRs ile devam eder.
+
+- **`--plan`** seçilen modun adımlarını yazdırır ve bir çalışma ağacı oluşturmadan veya uzaktan kumandaya başvurmadan çıkar. Hızlı planı incelemek için `--fast` ile birleştirin.
+- **`--fast`** ortak statik geçitleri, seçilen değiştirilmiş `node:test` dosyalarını `tests/unit/` ve `npm run test:vitest` altında çalıştırır. Hızlı modu kullanırken, biriken ipucu üzerinde günde en az bir kez tam yerel doğrulama çalıştırın.
+- **Tam mod** yalnızca tam statik geçitleri ekler ve `npm run test:unit` ve `npm run test:vitest` çalıştırır.
+
+Temel prob mevcutsa, arızalı bir statik kapı, dokunulmamış tabanda yeniden çalıştırılır. Komut dosyası, devralınan hataları bildirir ve tanınan her ihlal satırı tabanda göründüğünde ve toplam sayı artmadığında devam eder.
+
+| Çıkış | Anlam                                                                                                                                                                  |
+| ----- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `0`   | Planı yazdırdı veya paketi tamamladı. Paket özeti, devralınan tüm statik hataları ve çıkarılan PRs listeler.                                                           |
+| `1`   | Geçersiz bağımsız değişkenler, Git ödemesi yok, ön kontrol başarısız oldu veya PR binilmedi.                                                                           |
+| `2`   | Bir paket denetimi başarısız oldu ve devralınmış olarak nitelendirilmedi. Operatör toplu işi ikiye bölebilir, rahatsız edici PR çıkarabilir ve yeniden çalıştırabilir. |
+
+Yerel geçiş kartı yalnızca sahibinin dosyası için teşhis kanıtı sağlar. Her iniş yine de sahibinin iznini, kendi gerekli kontrollerini ve uygun olduğunda gölge kuyruk kararını gerektirir.
+
+## Katmanlama
+
+- **PR başına.** CI ve Kalite seçim kontrolleri, değiştirilen yollara göre yapılır. Code PRs, CI ayrı birim ve Vitest işleriyle hızlı kaliteli geçitleri ve etkilenen testleri çalıştırır.
+- **Kuyruk adayı başına.** CI ve Quality, sıra ref'inde oluşturulan adayın tam profilini çalıştırır.
+- **Sürüm ipucu başına.** Release-Green, yol filtreleriyle eşleşen itmelerde hızlı sert geçitleri çalıştırır. Günde üç programlı çalıştırma, sürüm dalı için tam taramayı kullanır.
+- **Sürüm başına.** Tam CI matrisi, E2E parçalarını, paket doğrulamasını, tarball önyükleme dumanını ve kapsam kontrollerini içerir. [Sürüm Kontrol Listesine](RELEASE_CHECKLIST.md) bakın.
+
+## `merge-train.sh` için yeni ödeme önkoşulları
+
+Ön kontrol, çalışma ağaçları oluşturulmadan önce çalışır. Bağımlılıkları `npm ci` ile yükleyin. `node_modules/.bin/tsc` çalıştırılabilir olduğunu ve `node_modules/node_modules` bulunmadığını doğrulayın. `node_modules/.bin/bun --version` başarılı olup olmadığını kontrol edin.
+
+Bun postinstall atlandıysa `(cd node_modules/bun && node install.js)` komutunu çalıştırın. Sağlayıcı tutarlılığı ve bilinen sembol kontrolleri Bun kullanır. Doğrulayıcı `npm run check:cycles:ratchet` engelleme kapısı olarak çalıştırır. Bağımsız `npm run check:cycles` komutu tavsiye niteliğindedir.
+
+## Tarih
+
+Birleştirme birleştirme sırası 2026-11-19 tarihinde kullanımdan kaldırıldı.

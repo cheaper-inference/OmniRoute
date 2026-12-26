@@ -36,34 +36,32 @@ OmniRoute は、**Obsidian** Vault を**コンテキストソース**として�
 ## セットアップ
 
 Obsidian のトークンまたはベース URL 用の**環境変数はありません**。どちらも
-`src/lib/db/obsidian.ts` を介して SQLite の `key_value` テーブル（名前空間
-`obsidian`）に保存されます。トークンは**保存時に暗号化**されます
-（AES-256-GCM、平文との後方互換フォールバックあり）。Endpoint ダッシュボードの
-**Context Sources** タブ（`ObsidianSourceCard`）から、または設定 REST API を介して
-構成してください。
+`src/lib/db/obsidian.ts` を介して SQLite の `key_value` テーブル（名前空間 `obsidian`）に
+保存されます。トークンは**保存時に暗号化**されます（AES-256-GCM、平文への後方互換フォールバックあり）。
+Endpoint ダッシュボードの **Context Sources** タブ（`ObsidianSourceCard`）または
+設定 REST API から構成してください。
 
 > [!IMPORTANT]
-> **Obsidian Local REST API** プラグインがインストールされ、実行中である必要があります。
-> その REST インターフェースは **HTTP `127.0.0.1:27123`**（デフォルトのベース URL）で
-> 待ち受けます。ポート `27124` は_別の_ MCP/HTTPS エンドポイントであり、設定ルートでは
-> 明示的に拒否されます。別のデバイスから接続する場合は、
-> `http://<tailscale-ip>:27123` を使用してください。
+> **Obsidian Local REST API** プラグインをインストールし、実行しておく必要があります。その REST
+> インターフェースは **HTTP `127.0.0.1:27123`**（デフォルトのベース URL）でリッスンします。ポート `27124`
+> は_別の_ MCP/HTTPS エンドポイントであり、設定ルートによって明示的に拒否されます。
+> 別のデバイスから接続する場合は、`http://<tailscale-ip>:27123` を使用してください。
 
 ### 構成キー（SQLite `key_value`、名前空間 `obsidian`）
 
 | キー              | 用途                                                   | 暗号化 |
 | ----------------- | ------------------------------------------------------ | ------ |
-| `api_key`         | Local REST API の Bearer トークン                      | はい   |
+| `api_key`         | Local REST API の bearer トークン                      | はい   |
 | `base_url`        | REST ベース URL（デフォルト `http://127.0.0.1:27123`） | いいえ |
-| `vault_path`      | Vault ディレクトリの絶対パス（同期用）                 | いいえ |
-| `webdav_username` | 生成された WebDAV ユーザー名（Vault 同期）             | いいえ |
-| `webdav_password` | 生成された WebDAV パスワード（Vault 同期）             | はい   |
-| `webdav_enabled`  | WebDAV Vault 同期が有効かどうか                        | いいえ |
+| `vault_path`      | vault ディレクトリへの絶対パス（同期用）               | いいえ |
+| `webdav_username` | 生成された WebDAV ユーザー名（vault 同期）             | いいえ |
+| `webdav_password` | 生成された WebDAV パスワード（vault 同期）             | はい   |
+| `webdav_enabled`  | WebDAV vault 同期が有効かどうか                        | いいえ |
 
 ### REST 経由で構成
 
 ```bash
-# Local REST API トークンを保存して検証（POST はステータスチェックによって検証）
+# Local REST API トークンを保存して検証（POST はステータスチェックを通じて検証）
 curl -X POST http://localhost:20128/api/settings/obsidian \
   -H "Content-Type: application/json" \
   -d '{"token":"<obsidian-rest-api-key>","baseUrl":"http://127.0.0.1:27123"}'
@@ -71,91 +69,95 @@ curl -X POST http://localhost:20128/api/settings/obsidian \
 # 接続ステータスを確認（connected、hasToken、baseUrl、vaultPath を返す）
 curl http://localhost:20128/api/settings/obsidian
 
-# 切断（保存されているトークンを消去）
+# 切断（保存されたトークンを削除）
 curl -X DELETE http://localhost:20128/api/settings/obsidian
 ```
 
-すべてのメソッドでダッシュボード認証が必要です。`POST` は、ポート `27124` を使用する
-すべての URL を拒否し、保存する前に Local REST API のステータスエンドポイントを
-呼び出してトークンを検証します。
+すべてのメソッドでダッシュボード認証が必要です。`POST` はポート `27124` の URL を拒否し、
+永続化する前に Local REST API のステータスエンドポイントを呼び出してトークンを検証します。
 
-### WebDAV Vault 同期
+### WebDAV vault 同期
 
-`src/app/api/settings/obsidian/webdav/route.ts` は、オプションの WebDAV ベースの
-Vault 同期（`src/lib/obsidianSync.ts` によって駆動）を管理します。有効にすると、
-OmniRoute がローカルの Vault ディレクトリを参照するよう設定され、ランダムな
-WebDAV ユーザー名とパスワードの組み合わせが生成されます。
+`src/app/api/settings/obsidian/webdav/route.ts` は、オプションの WebDAV バックエンドによる
+vault 同期（`src/lib/obsidianSync.ts` によって駆動）を管理します。有効にすると、OmniRoute が
+ローカルの vault ディレクトリを参照するようになり、ランダムな WebDAV ユーザー名とパスワードのペアが生成されます。
 
 ```bash
-# Vault ディレクトリの WebDAV 同期を有効化（ユーザー名とパスワードを生成）
+# vault ディレクトリの WebDAV 同期を有効化（ユーザー名/パスワードを生成）
 curl -X POST http://localhost:20128/api/settings/obsidian/webdav \
   -H "Content-Type: application/json" \
   -d '{"vaultPath":"/home/me/MyVault"}'
 
-# WebDAV 同期ステータスを取得（認証情報は有効な間のみ返される）
+# WebDAV 同期ステータスを取得（資格情報は有効な間のみ返される）
 curl http://localhost:20128/api/settings/obsidian/webdav
 
-# WebDAV 同期を無効化（認証情報と管理対象の .stignore を消去）
+# WebDAV 同期を無効化（資格情報と管理対象の .stignore を削除）
 curl -X DELETE http://localhost:20128/api/settings/obsidian/webdav
 ```
 
-### API キーごとのコンテキストソース（任意）
+### セキュリティとトランスポート
+
+WebDAV の認証では、IP アドレスごとに失敗を記録し、ロックアウトを適用します。60 秒以内に 10 回失敗すると、`429 Too Many Requests` と `Retry-After` を返し、5 分間ロックアウトします。WebDAV は Basic 認証の資格情報を送信するため、ループバック外から WebDAV エンドポイントにアクセスする場合は、TLS を終端するか、Tailscale や Cloudflare Tunnel などの安全なトンネルを経由することを強く推奨します。
+
+### API キーごとのコンテキストソース（オプション）
 
 Obsidian の構成は、`api_key_context_sources` テーブル
-（`src/lib/db/apiKeyContextSources.ts`）を介して**API キーごと**にスコープ設定できます。
-MCP 呼び出しに認証済み API キー ID が含まれる場合、`getObsidianConfigForApiKey()` は
-そのキー固有のトークン、ベース URL、Vault パス（`source: "api_key"`）を優先し、
-存在しない場合はグローバル構成（`source: "global"`）にフォールバックします。
+（`src/lib/db/apiKeyContextSources.ts`）を介して **API キーごと**にスコープ設定できます。
+MCP 呼び出しに認証済み API キー ID が含まれている場合、`getObsidianConfigForApiKey()` は
+そのキー独自のトークン/ベース URL/vault パス（`source: "api_key"`）を優先し、それ以外の場合は
+グローバル構成（`source: "global"`）へフォールバックします。
 
-## MCP ツール（22）
+同期以外の MCP ツールでは、この構成を読み取る前に呼び出し元の ID を解決する必要があります。
+ID を持たない呼び出し元には `Obsidian API token not configured` が返され、vault へのリクエストは
+送信されません。HTTP の呼び出し元はリクエストの資格情報を通じて解決され、stdio の呼び出し元は
+`OMNIROUTE_API_KEY` または `ROUTER_API_KEY` を通じて解決できます。解決されていない HTTP の呼び出し元は、
+サーバーの環境 ID を継承できません。プレースホルダー ID だけではアクセスは許可されませんが、
+`env-key` に解決される有効な環境資格情報は引き続きサポートされます。API キーごとの Obsidian 構成を
+持たない認証済みキーでは、グローバル構成へのフォールバックが維持されます。4 つの
+`obsidian_sync_*` ツールでは、個別の同期トークン動作が維持されます。
 
-`open-sse/mcp-server/tools/obsidianTools.ts` で定義されています。トークン／ベース URL は呼び出しごとに解決されます（API キー単位の設定が優先され、その後グローバル設定が使用されます）。OmniRoute **同期サーバー**を利用するツール（4 つの `obsidian_sync_*` ツール）には、追加で OmniRoute の設定に構成された同期認証トークンが必要です。
+## MCPツール (22)
 
-### 読み取りツール（`read:obsidian`）
+`open-sse/mcp-server/tools/obsidianTools.ts`で定義されています。 token/base-URLは呼び出しごとに解決されます (最初は API キーごと、次にグローバル)。 OmniRouteにヒットするツール**同期サーバー**(4 つの`obsidian_sync_*`ツール) には、 OmniRoute設定で構成された同期認証トークンがさらに必要です。
 
-| ツール                       | 説明                                                                                                           |
-| ---------------------------- | -------------------------------------------------------------------------------------------------------------- |
-| `obsidian_check_status`      | Local REST API に到達でき、認証済みかどうかを確認します。                                                      |
-| `obsidian_search_simple`     | ノート内容を全文検索し、ファイルパス付きのスニペットを返します。                                               |
-| `obsidian_search_structured` | JSON Logic 式（and/or/regex/path フィルター）を使用して検索します。                                            |
-| `obsidian_read_note`         | 保管庫からの相対パスでノートを読み取ります。必要に応じて特定の見出し／ブロック／フロントマターを指定できます。 |
-| `obsidian_list_vault`        | 保管庫内のファイルとディレクトリを一覧表示します（エントリのツリー）。                                         |
-| `obsidian_get_document_map`  | ノートの見出し構造を、見出し → 行番号のマップとして取得します。                                                |
-| `obsidian_get_note_metadata` | 内容全体を取得せずに、フロントマター、タグ、リンク、文字数／単語数を取得します。                               |
-| `obsidian_get_active_file`   | Obsidian で現在アクティブなファイルのパスと内容を取得します。                                                  |
-| `obsidian_get_periodic_note` | 指定した日付の日次／週次／月次の定期ノートを取得します（省略時は今日）。                                       |
-| `obsidian_get_tags`          | 保管庫内のすべてのタグを使用頻度とともに一覧表示します。                                                       |
-| `obsidian_list_commands`     | 利用可能な Obsidian コマンド ID を一覧表示します（`obsidian_execute_command` で使用）。                        |
-| `obsidian_sync_status`       | OmniRoute 同期サーバーの状態（稼働状況、保管庫名、ポート、稼働時間、最終同期）を取得します。                   |
-| `obsidian_sync_conflicts`    | 未解決の同期競合（パス、競合パス、検出日時）を一覧表示します。                                                 |
+### 読み取りツール (`read:obsidian`)
 
-### 書き込みツール（`write:obsidian`）
+| 道具                         | 説明                                                                                          |
+| ---------------------------- | --------------------------------------------------------------------------------------------- |
+| `obsidian_check_status`      | ローカルREST APIが到達可能で認証されているかどうかを確認します。                              |
+| `obsidian_search_simple`     | メモ内容の全文検索。ファイルパスを含むスニペットを返します。                                  |
+| `obsidian_search_structured` | JSONロジック式 (and/or/regex/pathフィルター) を使用して検索します。                           |
+| `obsidian_read_note`         | ボールト相対パスでメモを読み取ります。オプションで特定のheading/block/frontmatter.            |
+| `obsidian_list_vault`        | ボールト内のファイルとディレクトリをリストします (エントリのツリー)。                         |
+| `obsidian_get_document_map`  | メモの見出し構造を見出し→行番号のマップとして取得します。                                     |
+| `obsidian_get_note_metadata` | 完全なコンテンツなしでフロントマター、タグ、リンク、 char/wordカウントを取得します。          |
+| `obsidian_get_active_file`   | Obsidian内の現在アクティブなファイルのパス+コンテンツを取得します。                           |
+| `obsidian_get_periodic_note` | 日付 (省略した場合は今日) のdaily/weekly/monthly定期メモを取得します。                        |
+| `obsidian_get_tags`          | すべての Vault タグとその頻度をリストします。                                                 |
+| `obsidian_list_commands`     | 使用可能なObsidianコマンドIDsをリストします ( `obsidian_execute_command`とともに使用します)。 |
+| `obsidian_sync_status`       | OmniRoute同期サーバーのステータス: 実行中、ボールト名、ポート、稼働時間、最後の同期。         |
+| `obsidian_sync_conflicts`    | 未解決の同期競合 (パス、競合パス、検出された場所) をリストします。                            |
 
-| ツール                           | 説明                                                                                                   |
+### 書き込みツール (`write:obsidian`)
+
+| 道具                             | 説明                                                                                                   |
 | -------------------------------- | ------------------------------------------------------------------------------------------------------ |
-| `obsidian_write_note`            | 指定された Markdown 内容でノートを作成または上書きします。                                             |
-| `obsidian_append_note`           | ノートに内容を追記します。必要に応じて特定の見出し／ブロックを指定できます。                           |
-| `obsidian_patch_note`            | 見出し、ブロック、またはフロントマターフィールドに対して、追加／前置／置換を部分的に実行します。       |
-| `obsidian_delete_note`           | 保管庫からノートを完全に削除します。                                                                   |
-| `obsidian_move_note`             | 保管庫内でノートを移動または名前変更します。                                                           |
-| `obsidian_execute_command`       | コマンド ID を指定して Obsidian コマンドを実行します。                                                 |
-| `obsidian_open_file`             | Obsidian でファイルを開きます（存在しない場合は作成します）。                                          |
-| `obsidian_sync_trigger`          | デスクトップ↔モバイル間の双方向保管庫同期を即時実行します。                                            |
-| `obsidian_sync_resolve_conflict` | 同期競合を解決します：`local`（モバイル）、`remote`（デスクトップ）、または `keep-both` を保持します。 |
+| `obsidian_write_note`            | 指定された Markdown コンテンツを使用してメモを作成または上書きします。                                 |
+| `obsidian_append_note`           | コンテンツをメモに追加します。オプションで特定のheading/block.に                                       |
+| `obsidian_patch_note`            | ヘディング、ブロック、またはフロントマター フィールドで外科的にappend/prepend/replace実行します。      |
+| `obsidian_delete_note`           | メモを Vault から完全に削除します。                                                                    |
+| `obsidian_move_note`             | Vault 内でメモを移動または名前変更します。                                                             |
+| `obsidian_execute_command`       | ObsidianコマンドをそのコマンドIDで実行します。                                                         |
+| `obsidian_open_file`             | Obsidianでファイルを開きます (存在しない場合は作成します)。                                            |
+| `obsidian_sync_trigger`          | 即時の双方向デスクトップ↔モバイル ボルト同期をトリガーします。                                         |
+| `obsidian_sync_resolve_conflict` | 同期の競合を解決します。 `local` (モバイル)、 `remote` (デスクトップ)、または`keep-both`を維持します。 |
 
 > [!NOTE]
-> `obsidian_patch_note` のターゲットには、`targetType` として `heading | block | frontmatter`
-> を、`operation` として `append | prepend | replace` を指定でき、任意で
-> `createTargetIfMissing` も指定できます。4 つの `obsidian_sync_*` ツールはローカル同期
-> サーバー（デフォルトでは `http://127.0.0.1:27781`）と通信し、同期トークンを必要とします。
+> `obsidian_patch_note`ターゲットは、 `heading | block | frontmatter`の`targetType`および`append | prepend | replace`の`operation`を受け入れますが、オプションの`createTargetIfMissing`も指定できます。 4 つの`obsidian_sync_*`ツールはローカル同期サーバー (デフォルトでは`http://127.0.0.1:27781` ) と通信し、同期トークンを必要とします。
 
 ### スコープ
 
-読み取りツールには `read:obsidian`、書き込みツールには `write:obsidian` が必要です。適用方式は
-Notion と同一で、`open-sse/mcp-server/server.ts` 内の `withScopeEnforcement()` によって処理されます。
-`OMNIROUTE_MCP_ENFORCE_SCOPES=true` の場合に有効になり、許可されるスコープは
-`OMNIROUTE_MCP_SCOPES` または API キーのスコープコンテキストから取得されます。詳細については
-[MCP-SERVER.md](./MCP-SERVER.md) を参照してください。
+読み取りツールには`read:obsidian`が必要です。書き込みツールには`write:obsidian`が必要です。強制は`open-sse/mcp-server/server.ts`の`withScopeEnforcement()`によって処理されるNotion —と同じで、 `OMNIROUTE_MCP_ENFORCE_SCOPES=true`でゲートされ、 APIキーに`manage`/`admin`ないHTTP/SSE呼び出し元に対して強制されます。許可されるスコープは`OMNIROUTE_MCP_SCOPES`またはAPIキーのスコープ コンテキストから取得されます。 [MCP-SERVER.md](./MCP-SERVER.md)を参照してください。
 
 ## エンドポイント
 

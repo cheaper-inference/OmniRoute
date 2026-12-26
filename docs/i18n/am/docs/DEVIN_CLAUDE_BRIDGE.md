@@ -4,113 +4,99 @@
 
 ---
 
-`devin-cli-agentic` እውነተኛው Claude Code runtime የOmniRouteን አካባቢያዊ Anthropic
-Messages endpoint እንዲጠቀም ሲያስችል፣ ይፋዊው Devin CLI የሞዴል ምላሾችን በACP stdio ያቀርባል። ይህም
-ነባሮቹን Anthropic፣ Claude OAuth፣ Claude Web ወይም `devin-cli` አቅራቢዎች አይለውጥም።
+`devin-cli-agentic` ትክክለኛው Claude ኮድ አሂድ ጊዜ የ OmniRoute አካባቢያዊ Anthropic መልዕክቶችን የመጨረሻ ነጥብ እንዲጠቀም ያስችለዋል ፣ ኦፊሴላዊው Devin CLI በ ACP stdio ላይ የሞዴል ምላሾችን ይሰጣል። ያለውን Anthropic፣ Claude OAuth፣ Claude ዌብ ወይም `devin-cli` አቅራቢዎችን አያሻሽልም።
 
-> **የአሁኑ ሁኔታ፦ Claude Code `2.1.258` ላይ ተወስኗል፤ የከመስመር ውጭ እና የቀጥታ ማረጋገጫ ለመጨረሻ ጊዜ
-> በ`2.1.220` ላይ ተመዝግቧል።** የ`2.1.220` የተወሰነ ስሪት በDevin CLI
-> `3000.2.17` እና በሞዴል `swe-1-7-lightning` አማካኝነት ሦስት የተነጣጠሉ ሁኔታዎችን አጠናቋል፤ ያ የመጨረሻው የቀጥታ ሙከራ በደንበኛው የሚተዳደሩ `Read`፣
-> `Edit` እና `Bash` ዙሮችን፣ የተሳኩ `npm test` ውጤቶችን፣ የፕሮጀክት ትዕዛዝ እና ክህሎት
-> ማግኘትን፣ የDevin ብቻ ማዞሪያን እና ምንም የClaude ወጪ ትራፊክ አለመኖሩን አረጋግጧል። ከዚያም የተወሰነው ስሪት ወደ `2.1.258`
-> (የOmniRoute Claude ማንነት የሚመስለው የCLI ትውልድ፣ እንዲሁም
-> የFable 5.1 ደረጃን በተፈጥሮ ያካተተ የመጀመሪያው መስመር) ከፍ ተደርጓል። በአዲሱ የተወሰነ ስሪት ላይ የመጫኛ ንብርብሩ እና `claude --version`
-> በተወሰነው መሠረታዊ ምስል ላይ ተረጋግጠዋል፣ እንዲሁም የbridge ዩኒት ሙከራ ስብስብ፣ `compose config` እና
-> የማይንቀሳቀስ የማግለል ማረጋገጫው ያልፋሉ — ነገር ግን የከመስመር ውጭ የማስመሰል ሁኔታው እና የቀጥታ ሦስት-ሁኔታ
-> ሙከራ ስብስብ ገና ዳግም አልተካሄዱም። bridgeን በዚህ የተወሰነ ስሪት ከመጠቀምዎ በፊት እነዚህን ዳግም ያስኪዱ
-> ("Updating pinned tools"ን ይመልከቱ)።
+በባለጉዳይ ባለቤትነት ለተያዙ የመሳሪያ ጥሪዎች፣ በ `devin-cli-agentic` (ተለዋዋጭ ስም `dva`)፣ የ Claude-format tool-የሚችል አቅራቢ በኩል መንገድ። የቅርስ `devin-cli` (`dv`) ACP ፈጻሚው ጽሑፍ-ብቻ ነው፡ የ Devin ምንም መሣሪያ ማጠቃለያን ያካሂዳል እና የመሣሪያ ጥሪዎችን መመለስ አይችልም። የእሱ ሞዴል ሜታዳታ በዚሁ መሰረት ምልክት ተደርጎበታል ስለዚህ በመሳሪያ የሚፈለግ ጥምር ማዘዋወር ያስወግዳል።
+
+> **የአሁኑ ሁኔታ፡ የተሰካ Claude ኮድ `2.1.337` እና Devin CLI `3000.16.16`; ከመስመር ውጭ እና ቀጥታ ማረጋገጫ ለመጨረሻ ጊዜ የተቀዳው በ `2.1.220` ላይ ነው።** የ `2.1.220` ፒን Devin CLI `3000.2.17` እና በሞዴል `swe-1-7-lightning` በኩል ሶስት የተለዩ ሁኔታዎችን አጠናቋል። ያ የመጨረሻ የቀጥታ ሩጫ በደንበኛ ባለቤትነት የተረጋገጠ `Read`፣ `Edit` እና `Bash` ተራዎች፣ የተሳካ `npm test` ውጤቶች፣ የፕሮጀክት ትዕዛዝ እና የክህሎት ግኝት፣ የዴቪን-ብቻ ማዘዋወር እና ዜሮ Claude egress። ከዚያም ፒኖቹ ወደ `2.1.258` እና በኋላ ወደ `2.1.337` በ Devin CLI `3000.16.16` እና Node `26.15.1` ተነስተዋል። ቀደም ሲል በተሰካው የመሠረት ምስል (linux/arm64) ላይ ያለው የአካባቢ ማረጋገጫ የመሳሪያ-መጫኛ ንብርብሮችን ፣ የ Devin ማህደር ቼክሰምን ፣ `claude --version` / `devin --version` እና `compose config` ሸፍኗል። በመስቀለኛ `26.15.1` ላይ ማረጋገጫ አሁንም በመጠባበቅ ላይ ነው። ከመስመር ውጭ የፌዝ ትዕይንት እና የቀጥታ ሶስት ትዕይንቶች ስብስብ ከ `2.1.220` ጀምሮ እንደገና አልተሰራም። በድልድዩ ላይ በእነዚህ ካስማዎች ከመታመንዎ በፊት እንደገና ያካሂዷቸው («የተሰኩ መሳሪያዎችን በማዘመን ላይ)።
 
 ## አርክቴክቸር
 
 ```text
-Claude Code 2.1.258 (በተነጠለ non-root Linux container ውስጥ)
+Claude Code 2.1.337 (isolated non-root Linux container)
   -> http://omniroute:20128/v1/messages
-  -> devin-cli-agentic (Claude-format፣ no-auth provider)
-  -> devin acp --agent-type summarizer (ይፋዊ ACP stdio፣ ያለ Devin tools)
-  -> በተለየው devin-auth volume ውስጥ ያለ Devin account
+  -> devin-cli-agentic (Claude-format, no-auth provider)
+  -> devin acp --agent-type summarizer (official ACP stdio, no Devin tools)
+  -> Devin account in the dedicated devin-auth volume
 ```
 
-የይፋዊው CLI ነባሪ ACP agent የራሱን tools ማስኬድ ስለሚችል፣ ይህ bridge
-አይጠቀምበትም። በይፋዊው CLI ሁነታ ምንም tools የሌሉትን ቋሚ `summarizer` ACP agent ያስጀምራል፣ እና
-በተከታታይ የተቀመጠውን Anthropic ጥያቄ እንደ ማስፈጸሚያ ዱካ ያቀናብራል። በClaude የሚተዳደር ሌላ
-እርምጃ ሲያስፈልግ፣ ምላሹ በትክክል አንድ የደንበኛ tool envelope መያዝ አለበት። ማንኛውም ACP
-`tool_call` ወይም `tool_call_update` ምላሹ የተሳካ ተብሎ ከመዘገቡ በፊት ውድቅ ይደረጋል።
+ይፋዊው CLI ነባሪ ACP ወኪል የራሱን መሳሪያ ማስፈጸሚያ ስለሚችል ይህ ድልድይ አይጠቀምበትም። የቋሚ `summarizer` ACP ወኪል ይጀምራል፣የእርሱ ኦፊሴላዊ CLI ሁነታ ምንም አይነት መሳሪያ የሌለው እና ተከታታይነት ያለው Anthropic ጥያቄን እንደ ማስፈጸሚያ መከታተያ ይቀርጻል። ሌላ የክላውድ ባለቤትነት እርምጃ ሲያስፈልግ፣ ምላሹ በትክክል አንድ የደንበኛ መሣሪያ ፖስታ መያዝ አለበት። ማንኛውም ACP `tool_call` ወይም `tool_call_update` ምላሹ ስኬታማ ነው ተብሎ ከመዘገቡ በፊት ውድቅ ይደረጋል።
 
-በ`open-sse/executors/devin-agentic/serializer.ts` ውስጥ ያለው serializer `system`፣
-`text`፣ `tool_use`፣ `tool_result`፣ `thinking`፣ `redacted_thinking`፣ `tool_choice` እና
-በClaude Code የቀረቡትን tools እንዳሉ ይጠብቃል። ምስሎች እና ያልታወቁ blocks በግልጽ ሁኔታ እንዲያልፉ አይደረግም። ትላልቅ tool results
-የሚታይ የመቁረጥ ምልክት ይጠቀማሉ።
+`open-sse/executors/devin-agentic/serializer.ts` ውስጥ ያለው ተከታታይ `system`፣ `text`፣ `tool_use`፣ `tool_result`፣ `thinking`፣ `redacted_thinking`፣ `tool_choice` እና Claude ኮድ የቀረቡ መሳሪያዎችን ይጠብቃል። ምስሎች እና ያልታወቁ ብሎኮች በግልጽ አልተሳኩም። ትላልቅ የመሳሪያ ውጤቶች የሚታየውን የመቁረጥ ምልክት ይጠቀማሉ።
 
-parserው በእያንዳንዱ የሞዴል ዙር አንድ ለብቻው የቆመ `<tool>{...}</tool>` envelope ይቀበላል። ስሙን
-ከጥያቄው tool ዝርዝር ጋር ያረጋግጣል፣ argumentsን ከዚያ tool JSON
-Schema ጋር ያረጋግጣል፣ የተቀላቀለ ትረካ/እርምጃዎችን ውድቅ ያደርጋል፣ እና አንድ የተገደበ ጥገና ይፈቅዳል። ከዚያ Claude Code
-የተገኘውን Anthropic `tool_use` በአካባቢው ያስኬዳል እና `tool_result`ን በOmniRoute በኩል
-መልሶ ይልካል።
+ተንታኙ በአንድ ሞዴል መታጠፊያ አንድ ራሱን የቻለ `<tool>{...}</tool>` ፖስታ ይቀበላል። ስሙን ከጥያቄው መሳሪያ ዝርዝር ጋር ይፈትሻል፣ ከዛ መሳሪያ JSON Schema ጋር የሚቃረኑ ክርክሮችን ያረጋግጣል፣የተደባለቀ narrative/actions ውድቅ ያደርጋል እና አንድ የተወሰነ ጥገና ይፈቅዳል። Claude ኮድ ከዚያ የተገኘውን Anthropic `tool_use` በአገር ውስጥ ያስፈጽማል እና `tool_result` በ OmniRoute ይልካል።
+
+## ራስ-ሰር routing
+
+providerው ካልታገደ በOmniRoute `auto/*` candidate pools ውስጥ ለመመረጥ ብቁ ነው።
+የcandidate ብቁነት መመረጥን ዋስትና አይሰጥም፦ የcomboው routing strategy (ለምሳሌ፣
+last-known-good) ሌላ providerን ሊመርጥ ይችላል። እያንዳንዱ request በDevin በኩል
+እንዲያልፍ ሲፈልጉ `dva/<model>` ወይም Devin-first combo ይጠቀሙ።
 
 ## ማግለል እና የስጋት ሞዴል
 
-የአስተናጋጁ Claude ጭነት፣ account እና ውቅር ከወሰን ውጭ ሲሆኑ
-እንደ የተከለከሉ ይቆጠራሉ። የCompose services፦
+የአስተናጋጁ Claude ጭነት፣ መለያ እና ውቅር ከዚህ ወሰን ውጭ ሲሆኑ
+እንደ የተከለከሉ ይቆጠራሉ። የCompose አገልግሎቶቹ፦
 
-- እንደ UID/GID `10001:10001` ይሰራሉ፣ root filesystem ለንባብ ብቻ ነው፣ capabilities ተወግደዋል፣ እና
-  `no-new-privileges` ተዋቅሯል፤
-- የግል `/home/bridge`፣ የተለየ Claude config volume፣ የተነጠለ OmniRoute data፣
-  እና የተለየ `devin-auth` volume ይጠቀማሉ፤
-- የሚጫኑት ሊወገዱ የሚችሉ `.sandbox` workspaces/evidenceን ብቻ ነው፤
-- የአስተናጋጁን home፣ Keychain፣ SSH፣ cloud credentials ወይም Docker socket አይጭኑም፤
-- ግልጽ environments ይገነባሉ እና Anthropic API/OAuth/routing variablesን ያስወግዳሉ፤
-- የClaude Code inferenceን በአካባቢ-ብቻ key ወደ `http://omniroute:20128` ብቻ ይመራሉ።
+- በUID/GID `10001:10001`፣ ለንባብ ብቻ በሆነ የስር ፋይል ስርዓት፣ በተወገዱ ችሎታዎች እና
+  በ`no-new-privileges` ይሰራሉ፤
+- የግል `/home/bridge`፣ የተለየ የClaude ውቅር ቮልዩም፣ የተገለለ የOmniRoute ውሂብ
+  እና የተለየ `devin-auth` ቮልዩም ይጠቀማሉ፤
+- የሚጫኑት ሊጣሉ የሚችሉ `.sandbox` የሥራ ቦታዎችን/ማስረጃዎችን ብቻ ነው፤
+- የአስተናጋጁን መነሻ ማውጫ፣ Keychain፣ SSH፣ የደመና ማረጋገጫዎች ወይም የDocker ሶኬት አይጭኑም፤
+- ግልጽ አካባቢዎችን ይገነባሉ እና የAnthropic API/OAuth/ማዘዋወሪያ ተለዋዋጮችን ያስወግዳሉ፤
+- የClaude Code ኢንፈረንስን በአካባቢያዊ-ብቻ ቁልፍ ወደ `http://omniroute:20128` ብቻ ይመራሉ።
 
-የከመስመር ውጭ profileው ውስጣዊ network ይጠቀማል። በቀጥታ profile ውስጥ OmniRoute ወደ
-ይፋዊዎቹ Devin endpoints የሚደርሰው በ`network-guard` በኩል ብቻ ነው፤ ያልተዛመዱ destinations ይከለከላሉ።
-Claude Code የተለየ ሁሉንም የወጪ ትራፊክ የሚከለክል guard አለው፣ እና በ`NO_PROXY` በኩል የአካባቢውን OmniRoute
-service ብቻ ማግኘት ይችላል። የGuard audit files የሚጫኑት በየguard processያቸው ብቻ ነው።
-scriptsዎቹ token-free evidenceን ወደ ውጭ ከመላካቸው በፊት የፋይል ownership፣ mode፣ link count እና እያንዳንዱን decision
+ከመስመር ውጭ ያለው መገለጫ ውስጣዊ አውታረ መረብ ይጠቀማል። በቀጥታ መገለጫው ውስጥ፣ OmniRoute ይፋዊ
+የDevin መዳረሻዎችን የሚደርሰው በ`network-guard` በኩል ብቻ ነው፤ ያልተዛመዱ መዳረሻዎች ይከለከላሉ።
+Claude Code የተለየ ሁሉንም የወጪ ትራፊክ የሚከለክል ጠባቂ አለው፣ እና በ`NO_PROXY` በኩል የአካባቢውን OmniRoute
+አገልግሎት ብቻ መድረስ ይችላል። የጠባቂው የኦዲት ፋይሎች የሚጫኑት በየራሳቸው የጠባቂ ሂደት ብቻ ነው።
+ስክሪፕቶቹ ከቶከን ነፃ የሆነ ማስረጃ ከመላካቸው በፊት የፋይል ባለቤትነትን፣ ሁነታን፣ የአገናኝ ብዛትን እና እያንዳንዱን ውሳኔ
 ያረጋግጣሉ።
 
-የማግለል ማረጋገጫውን ለብቻው ያስኪዱ፦
+የማግለል ማረጋገጫውን በተናጥል ያስኪዱ፦
 
 ```bash
 ./scripts/devin-bridge/verify-anthropic-isolation
 ```
 
-ይህ topologyን፣ named mountsን፣ non-root/read-only settingsን፣ ግልጽ local routingን፣
-sensitive environment variables አለመኖራቸውን፣ Docker socket አለመኖሩን፣ ወደ
-`api.anthropic.com` እና `claude.ai` የታገደ accessን፣ Devin-only provider selectionን፣ እና
-ACP backend በማይገኝበት ጊዜ ግልጽ failureን ያረጋግጣል።
+ይህም ቶፖሎጂን፣ ስም ያላቸው ጭነቶችን፣ root ያልሆኑ/ለንባብ ብቻ የሆኑ ቅንብሮችን፣ ግልጽ የአካባቢ ማዘዋወሪያን፣
+ሚስጥራዊ የአካባቢ ተለዋዋጮች አለመኖራቸውን፣ የDocker ሶኬት አለመኖሩን፣ ወደ
+`api.anthropic.com` እና `claude.ai` የታገደ መዳረሻን፣ Devin-ብቻ የአቅራቢ ምርጫን፣ እና
+የACP የኋላ አገልግሎት በማይገኝበት ጊዜ ግልጽ ውድቀትን ያረጋግጣል።
 
 ## የመጀመሪያ ጊዜ ማዋቀር እና መደበኛ አጠቃቀም
 
-የተወሰነውን ኢሜጅ ይገንቡ፦
+የተወሰነ ስሪት ያለውን ምስል ይገንቡ፦
 
 ```bash
 ./scripts/devin-bridge/build
 ```
 
-የተገለለውን Devin volume ብቻ ያረጋግጡ፦
+የተገለለውን የDevin ቮልዩም ብቻ ያረጋግጡ፦
 
 ```bash
 ENABLE_LIVE_DEVIN_TESTS=1 ./scripts/devin-bridge/login-devin
 ```
 
-የመግቢያ ትዕዛዙ ለርቀት/container አካባቢዎች የታሰበውን ይፋዊ የmanual-token ሂደት
-ይጠቀማል። እሴቱ በቀጥታ ወደ CLI ጥያቄው ይገባል፤ እንደ process
-argument አይተላለፍም፣ ወደ Git አይጻፍም፣ ወይም ከhost አይቀዳም።
+የመግቢያ ትዕዛዙ ለርቀት/ኮንቴይነር አካባቢዎች የታሰበውን ይፋዊ በእጅ የቶከን ፍሰት
+ይጠቀማል። እሴቱ በቀጥታ በCLI መጠየቂያው ውስጥ ይገባል፤ እንደ የሂደት
+ነጋሪ እሴት አይተላለፍም፣ ወደ Git አይጻፍም ወይም ከአስተናጋጁ አይገለበጥም።
 
-የተገለለውን Claude Code runtime ያስጀምሩ፦
+የተገለለውን የClaude Code የአሂድ ጊዜ ያስጀምሩ፦
 
 ```bash
 ./scripts/devin-bridge/launch
 ```
 
-`launch` containerized Claude Codeን ከማስጀመሩ በፊት መገለሉን፣ የDevin ማረጋገጫን እና
-የmodel ፍለጋን እንደገና ይፈትሻል። የhostን Claude executable ፈጽሞ አያስኬድም።
-የmodel aliases በ`.env.devin-bridge` ውስጥ ሊዘጋጁ ይችላሉ፤ እያንዳንዱ የተዋቀረ እሴት
-የ`devin-cli-agentic/` prefixን መያዝ አለበት።
+`launch` በኮንቴይነር ውስጥ ያለውን Claude Code ከማስጀመሩ በፊት ማግለሉን፣ የDevin ማረጋገጫን እና የሞዴል ፍለጋን
+እንደገና ይፈትሻል። የአስተናጋጁን Claude ተፈጻሚ ፋይል በፍጹም አያስኬድም። የሞዴል ተለዋጭ ስሞች በ
+`.env.devin-bridge` ውስጥ ሊቀናበሩ ይችላሉ፤ እያንዳንዱ የተዋቀረ እሴት የ
+`devin-cli-agentic/` ቅድመ ቅጥያውን መያዝ አለበት።
 
 ## የማረጋገጫ ትዕዛዞች
 
-እንደገና ሊደገም የሚችለው offline መንገድ የDevin መለያ አያስፈልገውም፣ በruntimeም Internet የለውም፦
+ሊደገም የሚችለው ከመስመር ውጭ መንገድ ምንም የDevin መለያ አይፈልግም፣ እና በአሂድ ጊዜ በይነመረብ የለውም፦
 
 ```bash
 ./scripts/devin-bridge/test-unit
@@ -119,56 +105,55 @@ argument አይተላለፍም፣ ወደ Git አይጻፍም፣ ወይም ከhos
 ./scripts/devin-bridge/verify-anthropic-isolation
 ```
 
-ማረጋገጫ የሚፈልገው opt-in live መንገድ ይህ ነው፦
+የተረጋገጠው በፈቃድ የሚነቃ የቀጥታ መንገድ፦
 
 ```bash
 ENABLE_LIVE_DEVIN_TESTS=1 ./scripts/devin-bridge/test-live-devin
 ```
 
-የlive runner የACP sessionsን በአንድ ጊዜ በብዛት እንዳይከፍት በscenarios መካከል ይጠብቃል፣
-እና ጽሑፋዊ ማረጋገጫዎችን ከማመን ይልቅ የተዋቀሩ Claude stream eventsን ያረጋግጣል።
-ሦስቱ scenarios የሚከተሉትን ያረጋግጣሉ፦
+የቀጥታ አስኪያጁ የACP ክፍለ ጊዜዎችን በአንድ ጊዜ በብዛት እንዳይከፍት በሁኔታዎቹ መካከል ይጠብቃል፣ እና
+ጽሑፋዊ የይገባኛል ጥያቄዎችን ከማመን ይልቅ የተዋቀሩ የClaude ዥረት ክስተቶችን ያረጋግጣል። ሦስቱ
+ሁኔታዎች የሚከተሉትን ያረጋግጣሉ፦
 
-1. ቀጥተኛ የproject ንባቦች እና የጉድለት ትንተና፤
-2. ትክክለኛ `Edit`፣ በclient ባለቤትነት የሚካሄድ `Bash` `npm test`፣ እና የመጨረሻ ውጤት፤
-3. `/bridge-check` ከ`bridge-proof` ፍለጋ ጋር፣ የproject ንባቦች፣ ሌላ የተሳካ
-   በclient ባለቤትነት የሚካሄድ `npm test`፣ እና ተጠባባቂ ሥራ ሳይኖር መጠናቀቅ።
+1. ቀጥተኛ የፕሮጀክት ንባብ እና የጉድለት ትንተና፤
+2. እውነተኛ `Edit`፣ በደንበኛው የሚተዳደር `Bash` `npm test`፣ እና የመጨረሻ ውጤት፤
+3. `/bridge-check` ከ`bridge-proof` ፍለጋ ጋር፣ የፕሮጀክት ንባብ፣ ሌላ የተሳካ
+   በደንበኛው የሚተዳደር `npm test`፣ እና በመጠባበቅ ላይ ያለ ሥራ ሳይኖር ማጠናቀቅ።
 
-የመጨረሻው gate የDevin network auditንም ይፈትሻል፣ እና የClaude egress audit ባዶ ሆኖ
-እንዲቆይ ይጠይቃል።
+የመጨረሻው መግቢያ መቆጣጠሪያ የDevin አውታረ መረብ ኦዲትንም ይፈትሻል፣ እና የClaude ወጪ ትራፊክ ኦዲት
+ባዶ ሆኖ እንዲቀጥል ይጠይቃል።
 
-## የተወሰኑ toolsን ማዘመን
+## የተወሰኑ የመሣሪያ ስሪቶችን ማዘመን
 
-ኢሜጁ Nodeን፣ Claude Codeን እና Devin CLIን በ
+ምስሉ Node፣ Claude Code እና Devin CLIን በ
 `docker/devin-bridge/Dockerfile` ውስጥ በተወሰኑ ስሪቶች ያስቀምጣል። ለማዘመን፦
 
 1. በግልጽ የተጠቀሱትን ስሪቶች ይቀይሩ፤
-2. ሁለቱንም architecture-specific Devin archive checksums ለይፋዊው
-   artifact በሚሆኑ እሴቶች ይተኩ፤
-3. እንደገና ይገንቡ እና እያንዳንዱን offline የማረጋገጫ ትዕዛዝ ያስኪዱ፤
-4. በኢሜጁ ውስጥ ያሉትን ስሪቶች ያረጋግጡ፤
-5. ማረጋገጫ የሚፈልገውን የሦስት-scenario live suite እንደገና ያስኪዱ።
+2. ሁለቱንም ለእያንዳንዱ አርክቴክቸር የተወሰኑ የDevin ማህደር checksum እሴቶችን በይፋዊው artifact እሴቶች ይተኩ፤
+3. እንደገና ይገንቡ እና ሁሉንም የከመስመር-ውጭ ማረጋገጫ ትዕዛዞች ያስኪዱ፤
+4. በምስሉ ውስጥ ያሉትን ስሪቶች ያረጋግጡ፤
+5. ማንነት ማረጋገጫ ያለውን የሦስት-ሁኔታዎች ቀጥታ ስብስብ እንደገና ያስኪዱ።
 
-ከሁለቱም CLIዎች አንዱንም በhost ላይ globally አይጫኑ፣ ወይም checksum verificationን
-ባልተረጋገጠ download አይተኩ።
+ሁለቱንም CLI በአስተናጋጁ ላይ በዓለም አቀፍ ደረጃ አይጫኑ፤ እንዲሁም checksum ማረጋገጥን
+ባልተረጋገጠ ውርድ አይተኩ።
 
 ## ምርመራ እና ማጽዳት
 
 - `docker compose -f docker/devin-bridge/compose.yml --profile offline logs omniroute`
-  የአካባቢያዊ routing እና የጸዱ executor errorsን ያሳያል።
-- `.sandbox/evidence/mock-acp.jsonl` deterministic mock ACP actionsን ይመዘግባል።
-- `.sandbox/evidence/claude-stream.jsonl` ትክክለኛውን የClaude Code offline run ይመዘግባል።
-- `.sandbox/evidence/live-*.jsonl` ሦስቱን የተረጋገጡ live streams ይመዘግባል።
+  አካባቢያዊ ማስተላለፍን እና የተጣሩ የአስፈጻሚ ስህተቶችን ያሳያል።
+- `.sandbox/evidence/mock-acp.jsonl` ሁልጊዜ ተመሳሳይ ውጤት የሚሰጡ አስመሳይ ACP ድርጊቶችን ይመዘግባል።
+- `.sandbox/evidence/claude-stream.jsonl` እውነተኛውን የClaude Code ከመስመር-ውጭ አሂድ ይመዘግባል።
+- `.sandbox/evidence/live-*.jsonl` ሦስቱን የተረጋገጡ ቀጥታ ዥረቶች ይመዘግባል።
 - `.sandbox/evidence/egress.jsonl` እና `.sandbox/evidence/claude-egress.jsonl` የተረጋገጡ፣
-  token የሌላቸው የguard audits ቅጂዎች ናቸው።
+  ቶከን የሌላቸው የጥበቃ ኦዲቶች ቅጂዎች ናቸው።
 
-የlogin/config volumesን በመጠበቅ በbridge ባለቤትነት የተያዙ containersን እና networksን ያቁሙ፦
+የመግቢያ/ውቅር ቮልዩሞችን እንደተጠበቁ በማቆየት ባለቤትነታቸው የድልድዩ የሆኑ ኮንቴይነሮችን እና አውታረ መረቦችን ያቁሙ፦
 
 ```bash
 ./scripts/devin-bridge/clean
 ```
 
-named volumesን ጨምሮ በbridge ባለቤትነት የተያዘውን ሙሉ environment ያስወግዱ፦
+ስም የተሰጣቸውን ቮልዩሞች ጨምሮ፣ ባለቤትነቱ የድልድዩ የሆነውን ሙሉ አካባቢ ያስወግዱ፦
 
 ```bash
 ./scripts/devin-bridge/clean --all
@@ -176,9 +161,9 @@ named volumesን ጨምሮ በbridge ባለቤትነት የተያዘውን ሙ�
 
 ## ገደቦች
 
-- Devin CLI `3000.2.17` ገለልተኛ መሣሪያ-አልባ ACP agent ስለማያቀርብ፣ bridge ቋሚውን መሣሪያ-አልባ `summarizer` role ይጠቀማል። adapter ማጠቃለያ ቅርጽ ያላቸውን መካከለኛ ምላሾች ያስተካክላል፣ ነገር ግን አንድ የተወሰነ repair አሁንም በግልጽ ሊሳካ ይችላል።
-- የቀጥታ ACP ጥሪዎች ጊዜያዊ `502`/`504` ምላሾችን ሊመልሱ ይችላሉ። harness ሁኔታዎችን በጊዜ ያራርቃል፤ ቀጣይነት ያለው ውድቀት fail-closed ሆኖ ይቀራል እና ሌላ provider ፈጽሞ አይመርጥም።
-- የ ACP context ከእያንዳንዱ Anthropic ጥያቄ እንደገና ይገነባል፤ የ process/session affinity የለም።
-- በእያንዳንዱ model ምላሽ አንድ tool call ይደገፋል፤ ትይዩ ጥሪዎች ውድቅ ይደረጋሉ።
-- ምስሎች እንደማይደገፉ በግልጽ ተገልጿል። Vision፣ thinking output፣ effort controls እና የ1M context window አይተዋወቁም።
-- SSE ትክክለኛ የ Anthropic lifecycle events ይጠቀማል፣ ነገር ግን የተወሰነው ACP turn ከተሰበሰበ በኋላ ይላካል፤ የ ACP chunks በቅጽበት አይተላለፉም።
+- ድልድዩ በቋሚ የኖ-መሳሪያዎች `summarizer` ሚና ላይ የተመሰረተ ነው ምክንያቱም Devin CLI (በ `3000.2.17` ላይ ምልክት የተደረገበት) ገለልተኛ ምንም መሳሪያዎች ACP ወኪልን አያጋልጥም. አስማሚው የማጠቃለያ ቅርጽ ያላቸው መካከለኛ ምላሾችን ይከፍላል፣ ነገር ግን አንድ የታሰረ ጥገና አሁንም በግልጽ ሊሳካ ይችላል።
+- የቀጥታ ACP ጥሪዎች አላፊ `502`/`504` ምላሾችን መመለስ ይችላሉ። የ ታጥቆ ቦታዎች ሁኔታዎች; ቀጣይነት ያለው ውድቀት ሳይሳካ ይቀራል - ተዘግቷል እና ሌላ አቅራቢ በጭራሽ አይመርጥም።
+- ACP አውድ ከእያንዳንዱ Anthropic ጥያቄ እንደገና ይገነባል; process/session ዝምድና የለም.
+- አንድ የመሳሪያ ጥሪ በአንድ ሞዴል ምላሽ ይደገፋል; ትይዩ ጥሪዎች ውድቅ ናቸው።
+- ምስሎች በግልጽ አይደገፉም። ራዕይ፣ የአስተሳሰብ ውጤት፣ የጥረት መቆጣጠሪያዎች እና የ1M አውድ መስኮት አይተዋወቁም።
+- SSE ትክክለኛ Anthropic የህይወት ኡደት ክስተቶችን ይጠቀማል ነገር ግን የታሰረው ACP መዞር ከተሰበሰበ በኋላ ይወጣል። ACP ቁርጥራጮች እየጨመሩ አይተላለፉም።

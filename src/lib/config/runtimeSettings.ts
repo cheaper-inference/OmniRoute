@@ -1,10 +1,24 @@
+import {
+  normalizeAntigravityCreditsOverride,
+  type CreditsMode,
+} from "@omniroute/open-sse/config/antigravityCreditsMode.ts";
+import { setAntigravityCreditsMode } from "@omniroute/open-sse/services/antigravityCredits.ts";
 import { clearHealthCheckLogCache } from "@/lib/tokenHealthCheck";
 import { setCustomBannedSignals } from "@omniroute/open-sse/services/accountFallback.ts";
+import { setOpencodeServerSettings } from "@omniroute/open-sse/services/opencodeServerSettings.ts";
 import {
+  setOperatorProviderErrorDefaults,
   setOperatorProviderErrorRules,
+  type OperatorProviderErrorDefault,
   type OperatorProviderErrorRule,
 } from "@omniroute/open-sse/config/providerErrorRules.ts";
 import { isAutomatedTestProcess } from "@/shared/utils/testProcess";
+import { isSpawnCapableBypassPrefix } from "@/shared/constants/spawnCapablePrefixes";
+import {
+  normalizeCliVersionOverrides,
+  setCliVersionOverrides,
+  type CliVersionOverrides,
+} from "@omniroute/open-sse/config/cliVersions.ts";
 
 type JsonRecord = Record<string, unknown>;
 
@@ -17,13 +31,16 @@ export type RuntimeReloadSection =
   | "usageTracking"
   | "healthCheckLogs"
   | "thoughtSignature"
+  | "antigravityCredits"
   | "modelsDevSync"
   | "corsOrigins"
   | "ccBridgeTransforms"
   | "systemTransforms"
   | "systemPrompt"
   | "authzBypass"
-  | "bannedSignals";
+  | "bannedSignals"
+  | "opencodeServer"
+  | "cliVersionOverrides";
 
 export interface RuntimeReloadChange {
   section: RuntimeReloadSection;
@@ -42,6 +59,7 @@ interface RuntimeSettingsSnapshot {
   cliCompatProviders: string[];
   alwaysPreserveClientCache: string;
   antigravitySignatureCacheMode: string;
+  antigravityCreditsMode: CreditsMode | null;
   usageTokenBuffer: unknown;
   hideHealthCheckLogs: boolean;
   modelsDevSyncEnabled: boolean;
@@ -53,14 +71,19 @@ interface RuntimeSettingsSnapshot {
   authzBypass: AuthzBypassSnapshot;
   customBannedSignals: string[];
   providerErrorRules: Record<string, OperatorProviderErrorRule[]> | null;
+  opencodeServerUrl: string;
+  providerErrorDefaults: Record<string, OperatorProviderErrorDefault> | null;
+  cliVersionOverrides: CliVersionOverrides;
 }
 
-// Default bypass policy: kill-switch on, `/api/mcp/` bypassable. Mirrors the
-// pre-T-011 compile-time constant so the route guard works identically before
-// the first `applyRuntimeSettings` call (e.g. cold-boot requests).
+// Default bypass policy: kill-switch on, `/api/mcp/` and the read-only
+// `/api/resilience/connections` bypassable. Mirrors the compile-time constant
+// `LOCAL_ONLY_MANAGE_SCOPE_BYPASS_PREFIXES` (routeGuard.ts) and the stored default
+// in `src/lib/db/settings.ts`, so the route guard works identically before the
+// first `applyRuntimeSettings` call (e.g. cold-boot requests).
 const DEFAULT_AUTHZ_BYPASS_SNAPSHOT: AuthzBypassSnapshot = {
   enabled: true,
-  prefixes: ["/api/mcp/"],
+  prefixes: ["/api/mcp/", "/api/resilience/connections"],
 };
 
 const DEFAULT_RUNTIME_SETTINGS_SNAPSHOT: RuntimeSettingsSnapshot = {
@@ -70,6 +93,7 @@ const DEFAULT_RUNTIME_SETTINGS_SNAPSHOT: RuntimeSettingsSnapshot = {
   cliCompatProviders: [],
   alwaysPreserveClientCache: "auto",
   antigravitySignatureCacheMode: "enabled",
+  antigravityCreditsMode: null,
   usageTokenBuffer: null,
   hideHealthCheckLogs: false,
   modelsDevSyncEnabled: false,
@@ -81,6 +105,9 @@ const DEFAULT_RUNTIME_SETTINGS_SNAPSHOT: RuntimeSettingsSnapshot = {
   authzBypass: DEFAULT_AUTHZ_BYPASS_SNAPSHOT,
   customBannedSignals: [],
   providerErrorRules: null,
+  opencodeServerUrl: "",
+  providerErrorDefaults: null,
+  cliVersionOverrides: {},
 };
 
 let lastAppliedSnapshot: RuntimeSettingsSnapshot | null = null;
@@ -184,11 +211,26 @@ function normalizeOperatorProviderErrorRules(
       (entry): entry is OperatorProviderErrorRule =>
         !!entry &&
         typeof entry === "object" &&
-        typeof (entry as OperatorProviderErrorRule).status === "number" &&
-        typeof (entry as OperatorProviderErrorRule).match === "string" &&
+        (typeof (entry as OperatorProviderErrorRule).status === "number" ||
+          typeof (entry as OperatorProviderErrorRule).match === "string") &&
         typeof (entry as OperatorProviderErrorRule).scope === "string"
     );
     if (rules.length > 0) result[provider.toLowerCase()] = rules;
+  }
+  return Object.keys(result).length > 0 ? result : null;
+}
+
+/** Same defensive shape-check for the operator catch-all defaults. */
+function normalizeOperatorProviderErrorDefaults(
+  value: unknown
+): Record<string, OperatorProviderErrorDefault> | null {
+  if (value === null || typeof value !== "object") return null;
+  const result: Record<string, OperatorProviderErrorDefault> = {};
+  for (const [provider, entry] of Object.entries(value as Record<string, unknown>)) {
+    const cooldownMs = (entry as OperatorProviderErrorDefault | null)?.cooldownMs;
+    if (typeof cooldownMs === "number" && cooldownMs > 0) {
+      result[provider.toLowerCase()] = entry as OperatorProviderErrorDefault;
+    }
   }
   return Object.keys(result).length > 0 ? result : null;
 }
@@ -252,7 +294,14 @@ function normalizeAuthzBypass(settings: Record<string, unknown>): AuthzBypassSna
         new Set(
           rawPrefixes
             .map((entry) => (typeof entry === "string" ? entry.trim() : ""))
-            .filter((entry) => entry.length > 0 && entry.startsWith("/"))
+            // Defence-in-depth (Hard Rules #15/#17): the settings PATCH schema already
+            // refuses spawn-capable prefixes, but other write paths (legacy JSON import,
+            // full DB restore, hand-edited rows) bypass that schema. Never let one of
+            // them become a live bypass entry.
+            .filter(
+              (entry) =>
+                entry.length > 0 && entry.startsWith("/") && !isSpawnCapableBypassPrefix(entry)
+            )
         )
       )
     : [...DEFAULT_AUTHZ_BYPASS_SNAPSHOT.prefixes];
@@ -290,6 +339,7 @@ export function buildRuntimeSettingsSnapshot(
       typeof settings.antigravitySignatureCacheMode === "string"
         ? settings.antigravitySignatureCacheMode
         : DEFAULT_RUNTIME_SETTINGS_SNAPSHOT.antigravitySignatureCacheMode,
+    antigravityCreditsMode: normalizeAntigravityCreditsOverride(settings.antigravityCreditsMode),
     usageTokenBuffer: settings.usageTokenBuffer ?? null,
     hideHealthCheckLogs: settings.hideHealthCheckLogs === true,
     modelsDevSyncEnabled: settings.modelsDevSyncEnabled === true,
@@ -303,6 +353,10 @@ export function buildRuntimeSettingsSnapshot(
     authzBypass: normalizeAuthzBypass(settings),
     customBannedSignals: normalizeStringArray(settings.customBannedSignals),
     providerErrorRules: normalizeOperatorProviderErrorRules(settings.providerErrorRules),
+    opencodeServerUrl:
+      typeof settings.opencode_server_url === "string" ? settings.opencode_server_url.trim() : "",
+    providerErrorDefaults: normalizeOperatorProviderErrorDefaults(settings.providerErrorDefaults),
+    cliVersionOverrides: normalizeCliVersionOverrides(settings.cliVersionOverrides),
   };
 }
 
@@ -493,6 +547,20 @@ async function applyModelsDevSyncSection(
   }
 }
 
+function applyAntigravityCreditsSection(
+  settings: JsonRecord,
+  currentMode: CreditsMode | null,
+  previousMode: CreditsMode | null,
+  force: boolean,
+  markChanged: (section: RuntimeReloadSection) => void
+): void {
+  // Full DB snapshots provide null for inherited mode. A partial reload that
+  // omits the field must not clear an existing override.
+  if (settings.antigravityCreditsMode === undefined) return;
+  setAntigravityCreditsMode(currentMode);
+  if (force || currentMode !== previousMode) markChanged("antigravityCredits");
+}
+
 export async function applyRuntimeSettings(
   settings: Record<string, unknown>,
   options: { force?: boolean; source?: string } = {}
@@ -510,6 +578,14 @@ export async function applyRuntimeSettings(
 
   const hasChanged = <T>(currentValue: T, previousValue: T) =>
     stableSerialize(currentValue) !== stableSerialize(previousValue);
+
+  applyAntigravityCreditsSection(
+    settings,
+    currentSnapshot.antigravityCreditsMode,
+    previousSnapshot.antigravityCreditsMode,
+    force,
+    markChanged
+  );
 
   if (force || hasChanged(currentSnapshot.payloadRules, previousSnapshot.payloadRules)) {
     await applyPayloadRulesSection(currentSnapshot.payloadRules);
@@ -626,6 +702,35 @@ export async function applyRuntimeSettings(
     setOperatorProviderErrorRules(currentSnapshot.providerErrorRules ?? undefined);
   }
 
+  if (force || hasChanged(currentSnapshot.opencodeServerUrl, previousSnapshot.opencodeServerUrl)) {
+    setOpencodeServerSettings({ url: currentSnapshot.opencodeServerUrl });
+    markChanged("opencodeServer");
+  }
+
+  if (
+    force ||
+    hasChanged(currentSnapshot.providerErrorDefaults, previousSnapshot.providerErrorDefaults)
+  ) {
+    setOperatorProviderErrorDefaults(currentSnapshot.providerErrorDefaults ?? undefined);
+  }
+
+  // CLI client-version overrides: swap the shared leaf store the Claude Code /
+  // Codex identity presets read on every request. Cheap and idempotent, so it is
+  // safe on every settings write (dashboard edit, import-json, config restore).
+  //
+  // An ABSENT field is not the same as an empty one here. Both production
+  // callers pass getSettings() output, where the key is always present (default
+  // `{}`), but a caller holding a PARTIAL settings object must never be able to
+  // silently drop a value that goes onto the wire as a client fingerprint —
+  // unlike the visible toggles above, this one failing is invisible.
+  if (
+    settings.cliVersionOverrides !== undefined &&
+    (force || hasChanged(currentSnapshot.cliVersionOverrides, previousSnapshot.cliVersionOverrides))
+  ) {
+    setCliVersionOverrides(currentSnapshot.cliVersionOverrides);
+    markChanged("cliVersionOverrides");
+  }
+
   lastAppliedSnapshot = currentSnapshot;
   return changes;
 }
@@ -633,4 +738,5 @@ export async function applyRuntimeSettings(
 export function resetRuntimeSettingsStateForTests() {
   lastAppliedSnapshot = null;
   setCurrentAuthzBypass(DEFAULT_AUTHZ_BYPASS_SNAPSHOT);
+  setAntigravityCreditsMode(null);
 }

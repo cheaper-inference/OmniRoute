@@ -4,228 +4,89 @@
 
 ---
 
-> **Статус:** довідковий матеріал — описана тут стандартизація **реалізована** (етапи 1–6: шпалери із сіткою, примітиви, централізація кольорів статусів, моноширинний токен, міграція DataTable на токени, focus-ring → accent, примітиви Checkbox/Textarea, `cn()` → tailwind-merge, сітка на кожному окремому екрані, адаптивна оболонка контенту для 4K, непрозорі поверхні таблиць даних). Цей документ є канонічним описом дизайн-токенів, компонентів і конвенцій дашборда; наведений нижче поділ на етапи збережено як обґрунтування кожного рішення.
-> **Обсяг:** дашборд OmniRoute (`src/`) і маркетинговий сайт (`_mono_repo/omnirouteSite/`) мають **єдину візуальну ідентичність** — однаковий фон із 32px-сіткою у стилі міліметрового паперу, однакові колірні токени, стандартизовані компоненти.
->
-> Практичні примітки для супровідників:
->
-> - Кілька жорстко заданих hex-значень, що залишилися, є **навмисними** (завжди темний термінал консолі, обведення SVG у ReactFlow), і їх **НЕ МОЖНА** масово замінювати токенами.
-> - «Більша» сітка в запущеному екземплярі означає застарілу збірку, а не проблему в коді — розмір сітки становить 32px, як і на сайті.
-> - Значення `--table-*` для темної теми побайтово ідентичні жорстко заданим rgba-значенням до міграції; світлу тему було виправлено (вона помилково завжди залишалася темною через неробочі резервні значення `var()`).
+> **Статус:** панель приладів побудована на** Комплект Keak CI UI** (`@keak/cheaper-inference-ui-kit`), реалізований як робочий простір `packages/ui-kit` (`@omniroute/ui-kit`; попередній знімок закріплено в `packages/ui-kit/UPSTREAM.md` і охороняється `npm run check:ui-kit-snapshot`). Світло — канонічна тема; типовим параметром є `system`. Палітра за замовчуванням належить набору** Видання** зовнішній вигляд (нейтрали теплого паперу та мідний акцент `#e5ac82`, `packages/ui-kit/src/ci-editions.css`); Налаштування → Зовнішній вигляд → Палітра кольорів пропонує** класичний** , базові жетони набору з лаймовим акцентом. UI і відображуваний текст використовують власний Inter, включаючи його кириличні, грецькі та в’єтнамські підмножини. Резервним варіантом арабського шрифту є Vazirmatn під `html[dir="rtl"]` у `src/app/globals.css`. Код використовує моноширинний стек `--ci-font-code`. Кожна іконка є гліфом Lucide.
 
----
+## 1. Де живуть речі
 
-## 1. Призначення
+- **Комплект.** `packages/ui-kit/src` реалізується з коміту, закріпленого в `packages/ui-kit/UPSTREAM.md`, який записує авторизацію ліцензії та зміни типографіки, застосовані під час синхронізації. Набір використовується як джерело без створення: `next.config.mjs` транспілює його, а `tsconfig.json` відображає `@omniroute/ui-kit` → `packages/ui-kit/src` і `@omniroute/ui-kit/*` → `packages/ui-kit/src/*` (`vitest.config.ts` і `vitest.mcp.config.ts` мають однаковий псевдонім). Import a kit component by its subpath (`@omniroute/ui-kit/table`, `@omniroute/ui-kit/page-header`…), never through the `@omniroute/ui-kit` barrel: the barrel pulls every component (including the date picker) into each importer. Таблиця стилів набору входить через `src/app/globals.css` (`@import "../../packages/ui-kit/src/ci-styles.css"`, повна таблиця: ядро `ci-ui.css` плюс кожне сімейство шаблонів).
+- **Жетони.** `packages/ui-kit/src/ci-tokens.css` оголошує маркери `--ci-*` ; `src/app/globals.css` зв’язує їх із застарілими іменами OmniRoute (`--color-*`, `--radius-*`, `--font-sans`/`--font-mono`, `--table-*`, `--orch-status-*`, `--color-fd-*`), тому існуючі утиліти `var(--color-*)` читають і Tailwind продовжують працювати. У новому коді використовуються утиліти Tailwind (`bg-surface`, `text-text-muted`, `border-border`, `text-success`, `bg-success-bg`, `bg-chart-1`…) або класи комплектів — ніколи не вказується шістнадцяткове значення (`tests/unit/design-kit-bridge.test.ts` забезпечує бридж). `text-primary` resolves to `--color-primary-ink` through `--text-color-primary`, so primary text stays readable while `bg-primary`/`border-primary` keep the accent surface: under Editions it is the kit's `--ci-color-accent-active` (the deep copper `#99562f` in light, the copper accent in dark); під Classic, lime-800 у світлому та салатовий акцент у темному. У серіях діаграм використовується `--color-chart-1` … `--color-chart-8`, кожен із безпечним для тексту `--color-chart-N-ink` і непрозорим відтінком чіпа `--color-chart-N-subtle`, призначеним у порядку серії комплектів (`ciChartSeriesOrder`).
+- **Теми.** `<html className="ci-theme ci-scrollbars">` (`src/app/layout.tsx`) opts the document into the kit theme and into the kit scrollbars (`--ci-scrollbar-*` tokens; `globals.css` has no scrollbar rule of its own, and an element must not set `scrollbar-width` or `scrollbar-color`, which would drop the kit styling in Chromium and Safari; `tests/unit/design-kit-bridge.test.ts` guards both). Перевага: `light`, `dark` або `system` (`THEME_CONFIG.defaultTheme = "system"` у `src/shared/constants/appConfig.ts`; `system` слідує за `prefers-color-scheme`). `applyTheme()` в `src/store/themeStore.ts` (віддзеркалений `THEME_BOOT_SCRIPT`, вбудований у `src/app/layout.tsx`, який виконується перед гідратацією) встановлює `data-theme="dark"|"light"` і перемикає клас `.dark` на `<html>` разом. Набір темних жетонів набору закріплено на `data-theme="dark"` (`packages/ui-kit/src/ci-tokens.css`); власні темні перевизначення OmniRoute(блок `.dark` у `globals.css`) і застарілий ключ утиліт Tailwind `dark:` у класі `.dark`. There are no accent color presets: the accent always comes from the kit, and a persisted preset from an older build is dropped when the store loads.
+- **Палітри.** Два, обидва з комплекту (`src/shared/constants/appearancePalette.ts`): `editions`, за замовчуванням, і `classic`. Editions — це атрибут `data-ci-appearance="editions"` набору на `<html>`, який `ci-editions.css` (імпортований `ci-ui.css`) поєднується з `data-theme`; Класика – це відсутність атрибута. The root layout server-renders the attribute, so a visitor with nothing stored (or no JS) gets Editions on every surface — dashboard, login, `/status`, error pages, `/docs` and the PWA. The choice is persisted next to the theme in the same `theme` store (`palette`, `setPalette()`, `applyPalette()` in `src/store/themeStore.ts`) and applied before paint by `THEME_BOOT_SCRIPT` (`src/shared/utils/themeBootScript.ts`, inlined in the layout's `<head>`), which removes the attribute only when the stored palette is `"classic"`; `src/app/global-error.tsx`, поза кореневим макетом, застосовує його з того самого магазину. Не розміщуйте `data-ci-appearance` на будь-якому іншому елементі: комплект збігає його з `html:root:has([data-ci-appearance="editions"])`, тому один нащадок змінить увесь документ. Варіант Editions `data-ci-editions-variant="landing"` призначений для маркетингових сторінок, а не для інформаційної панелі. Browser chrome: the server renders the default, Editions, in `viewport.themeColor` (one tag per `prefers-color-scheme`) and the web manifest — `PWA_THEME_COLORS` in `src/shared/constants/pwaThemeColors.ts`, the one mirror of the Editions `--ci-color-background` (`#f3f1e9` / `#11120f`), pinned to `ci-editions.css` by `tests/unit/pwa-theme-colors.test.ts`. The live `<meta name="theme-color">` then follows the stored palette and mode: `THEME_BOOT_SCRIPT` rewrites the tags before paint and the theme store's actions do it on every change (`resolveThemeColor()` / `applyThemeColor()` in `src/shared/utils/themeColorMeta.ts`, with `CLASSIC_PAGE_BACKGROUND` read from the kit's `ciTokens`). Явна тема light/dark встановлює кожен тег у цей режим; `system` зберігає один колір на схему. Маніфест залишається Editions: він завантажується один раз за встановлення, без переваги. Монако зчитує свої кольори із зонда (`monacoKitTheme.ts`); у розділі Editions зчитування зонду перевертає кореневий `data-theme` для одного синхронного проходу, тому що комплект вирішує Editions light/dark з кореня.
+- **Комплектуючі (адаптери).** `src/shared/components/index.tsx` keeps the OmniRoute component API (same names, default exports and props), and the primitives behind it are adapters over the kit: forms (`Button`, `Input`, `Textarea`, `Checkbox`, `Select`, `Toggle`, `Badge`, `Card`), overlays and feedback (`Modal`/`ConfirmModal`, `Tooltip`/`InfoTooltip`, `NotificationToast`, `EmptyState`, `Loading`), структура (`Collapsible`, `CollapsibleSection`, `SegmentedControl`, `Breadcrumbs`, `Avatar`) і таблиці (`DataTable`, `FilterBar`, `ColumnToggle`, `FilterPills`, `PresetSlider`). An adapter imports the kit component by subpath and maps the legacy props onto it — for example `Button variant="primary"` is the kit `default` button (`--ci-button-primary-*`: the inverse surface in light, the accent with its `--ci-color-accent-foreground` ink in dark), `danger` is `destructive`, and `warning` is the kit `warning` button. Варіанти статусу `Badge` — це звукові сигнали комплекту, а `Select` із дочірніми елементами `<option>` рендерить комплект `NativeSelect`. Один адаптер імпортується шляхом, а не з індексу: `CodePreview` (`src/shared/components/CodePreview.tsx`), блок коду набору з перекладеними мітками копії. Рядок таблиці, який можна натиснути, не має адаптера: це комплект `TableRow` із `onActivate` і `selected`. `tests/unit/ui/adapters/*.test.tsx` pin кожного адаптера.
+- **оболонка.** `src/app/(dashboard)/layout.tsx` рендерить `DashboardLayout`, який обгортає оболонку в `KitLabelsProvider` (тексти набору, встановлені один раз для кожного екрана: перекладене речення, яке називає постійну смугу прокрутки таблиці) і рендерить `src/shared/components/layouts/DashboardShell.tsx`: набір `SidebarProvider` / `Sidebar` / `SidebarInset` (`packages/ui-kit/src/sidebar.tsx`), з логікою навігації OmniRoute в `src/shared/components/Sidebar.tsx`. Посилання «перейти до вмісту» на `#main-content` є першим елементом, який можна сфокусувати. `src/shared/components/Header.tsx` містить набір `SidebarTrigger` (єдиний перемикач бічної панелі оболонки), Keak `ProductSwitcher` і засіб відкриття палітри команд; він показує лише заголовок маршруту, поки всередині `#main-content` не змонтовано комплект `PageHeader` (`.ci-page-header`), тому сторінка з власним `PageHeader` має один `h1`. `src/shared/components/CommandPalette.tsx` це комплект `Dialog`.
+- **іконки.** `<Icon name="material_name">` (`src/shared/components/Icon.tsx`) перетворює назву (словник матеріальних символів, який використовують екрани) через `ICON_MAP` (`src/shared/constants/iconMap.ts`) у гліф Lucide. Шрифт і пакет Material Symbols зникли: ім’я, відсутнє на карті, відображає нейтральний гліф-заповнювач (`data-icon-missing="true"`) і реєструє консольне попередження за межами виробництва. `npm run gen:icon-map` друкує назви, які використовуються, яких немає на карті (`tests/unit/icon-map-coverage.test.ts` не працює з будь-яким ім’ям без піктограми Lucide; `tests/unit/icon-map-object-values.test.ts` охоплює імена, що зберігаються в об’єктах пошуку); `scripts/dev/codemod-material-icons.mjs <dir|file>... [--write]` переписує літерал `<span className="material-symbols-outlined">` span на `<Icon>`.
+- **Бренд.** `src/shared/components/OmniRouteLogo.tsx` обгортає комплект: експортний `OmniRouteLogo` за замовчуванням рендерить `ProductIcon product="omniroute" variant="glyph"` (вбудований SVG, `basePath` -safe), а `OmniRouteLockup` рендерить `ProductLockup product="omniroute"` (доступна назва «Keak OmniRoute») або, для операторів білої мітки, їхні власні `name`/`logoSrc`. Цільові призначення для перемикача продуктів знаходяться в `src/shared/constants/keakProducts.ts` (`KEAK_PRODUCT_LINKS`, `KEAK_ACTIVE_PRODUCT`). Окремі екрани — `src/app/login/page.tsx`, `src/app/status/page.tsx`, `src/app/maintenance/page.tsx`, `src/app/offline/page.tsx`, `src/app/not-found.tsx` і `src/shared/components/ErrorPageScaffold.tsx` — показують блокування; `tests/unit/brand-pages-static.test.ts` охороняє його.
 
-Маркетинговий сайт (`viral.omniroute.online`, `why.omniroute.online`, `omniroute.online`) і дашборд продукту мають виглядати як **єдиний продукт**. Сайт уже запозичив свою палітру з дашборда — у його `css/tokens.css` навіть зазначено: _«Палітра відповідає дашборду OmniRoute (src/app/globals.css)»_. Отже, на рівні кольорів вони вже узгоджені приблизно на 80%. Чого бракує дашборду:
+## 2. Правила
 
-1. **Фон у стилі міліметрового паперу**, який сайт використовує на кожній сторінці.
-2. Кілька **спільних дизайн-токенів**, які є на сайті, але відсутні в дашборді (шкала радіусів, брендовий градієнт, `surface-2`, моноширинний шрифт).
-3. **Узгодженість на рівні компонентів** — низка компонентів дашборда обходить токени теми, використовуючи жорстко задані hex/rgba-значення.
+1. Токени, ніколи літерали. Винятки збережені навмисно: завжди темний термінал консолі та `STATUS_HEX` (`src/shared/constants/statusColors.ts`), дзеркало дозволеного шістнадцяткового коду палітри стану комплекту для абонентів, яким потрібен буквальний шістнадцятковий код. Категориальні палітри більше не є винятком: вони базуються на восьми жетонах діаграми набору (`--color-chart-1..8`, плюс `-ink`/`-subtle`), у порядку серії набору, через `src/shared/utils/categoricalPalette.ts` і, для стратегій маршрутизації, `src/app/(dashboard)/dashboard/combos/strategyPalette.ts`; ReactFlow країв і полотно оркестровки зчитують змінні `--orch-status-*` з урахуванням теми (`src/shared/components/flow/edgeStyles.ts`).
+2. Ніколи не виправляйте `packages/ui-kit/src` вручну: синхронізуйте з `scripts/dev/sync-ui-kit.sh <commit>`; шлюз попередньої фіксації `npm run check:ui-kit-snapshot` (`.husky/pre-commit`) дає збій на будь-якому байті, який відрізняється від закріпленого висхідного коміту (він пропускає з попередженням, коли клон висхідного потоку, `UI_KIT_CLONE` або `_references/cheaper-inference-ui-kit`, відсутній). Якщо в комплекті чогось не вистачає, обійдіть це в адаптері або на екрані та попросіть це вгору.
+3. Значення тексту комплекту за замовчуванням – англійська (`label = "Loading"`, `loadingLabel = "Loading table"`…) — передає перекладені рядки з `useTranslations(...)` щоразу, коли компонент комплекту відображає текст.
+4. Утиліти Tailwind перемагають класи компонентів набору (набір декларує `@layer theme, base, components, utilities`, а його правила живуть у `components`) — використовує утиліти для розміщення інтервалів і макета, а не для перефарбовування компонентів набору. Типографіка є винятком: `packages/ui-kit/src/ci-typography.css` імпортується за межі будь-якого шару, тому його тег за замовчуванням перевершує утиліти. Класи Weight, `tracking-*` і `leading-*` не впливають на `h1`–`h6`, weight і `tracking-*` не мають жодного значення на комірках таблиці, а ваги не мають жодного впливу на кнопки (`tests/unit/dead-typography-classes.test.ts` відхиляє їх там); `font-mono` не впливає на `th`, `td`, `button`, `input` і `textarea`. Утиліти розміру, кольору та `uppercase` все ще застосовуються. Теги за замовчуванням мають два виходи, і жоден не робить утиліту способом встановлення ваги чи відстеження:
+   - Елемент, який містить клас типу комплекту, пропускається стандартними значеннями тегу, тому клас читається однаково для будь-якого тегу. Рольові класи (`type-heading`, `type-body`, `type-reading`, `type-control`, `type-data`, `type-caption`) також є нерівневими, тому утиліти все одно програють поруч із ними. `ci-eyebrow` — це правило `components` : `<h3 className="ci-eyebrow">` тепер отримує тип брови, і до нього застосовується утиліта (охоронець не позначає її), але віддає перевагу власним `data-size` і `data-weight` брови. `ci-heading` не є виходом: все ще застосовується заголовок за замовчуванням.
+   - `data-ci-type-roles="layered"` в контейнері переміщує теги за замовчуванням для всього, що знаходиться під ним, у `@layer utilities.ci-type-roles` під утилітами хоста. Інформаційна панель не встановлює його: якщо встановити його, кожна утиліта ваги, відстеження та ведучого під ним набуває чинності одразу, тому це правило потрібно переглянути в тій самій зміні (сторож не працює, коли атрибут з’являється в `src/`).
+5. Заголовки: `.ci-heading` для заголовків сторінок і розділів; `.ci-dashboard-display` лише для великого розрідженого тексту, такого як код стану сторінки помилки. Обидва використовують Інтер.
+6. `tests/unit/dashboard-kit-sweep.test.ts` захищає прийняття набору: відсутність лігатури матеріалу під `src/app` або `src/shared/components`; у дереві інформаційної панелі (`src/app/(dashboard)` і `src/shared/components`) немає необроблених `<select>`, `<textarea>` або `<table>` і жодного згорнутого вручну `role="dialog"` за винятком перелічених винятків (рідна гілка адаптера `Select`, `RequestLoggerDetail`); кожен необроблений `<button>` або `<input>` потребує коментаря, що містить `kit-exception:` (з причиною), що закінчується щонайбільше 3 рядками над ним; відтінки палітри та варіанти `dark:` лише у файлах, які перелічує тест.
+7. Перевірте обидві теми та вікно перегляду 390 пікселів перед PR (скріншоти); `tests/e2e/a11y.spec.ts` запускає сокиру.
+8. Утиліта кольору повинна назвати маркер блоку `@theme` в `src/app/globals.css`: ім’я, якого там немає (`text-text`, `bg-bg-muted`, `text-danger`…), не генерує CSS, а елемент зберігає успадкований колір (`tests/unit/theme-color-classes.test.ts`). Класу `card` немає: використовуйте адаптер `Card` (`tests/unit/no-bare-card-class.test.ts`). Текст у кольорі діаграми використовує `text-chart-N-ink`; `text-chart-N` призначений для піктограм і штрихів (`tests/unit/chart-ink-for-text.test.ts`). Прозорий колір створюється за допомогою `color-mix`, а не шляхом додавання шістнадцяткового альфа до значення, яке може бути `var()` (`tests/unit/color-alpha-concatenation.test.ts`).
+9. Таблиці: кожен комплект `Table` передає `scrollLabel`, назву своєї області прокрутки, і `scrollbarLabel` коли він малює постійну смугу прокрутки (`tests/unit/kit-tables-have-accessible-name.test.ts`). Рядок, який можна натиснути, — це комплект `<TableRow onActivate>` (зупинка табуляції, клацання, Enter і пробіл; елемент керування всередині рядка, портал, відкритий з нього, і клацання, яке завершує виділення тексту, не активують його), із `selected` для вибраного рядка, ніколи не з `<TableRow onClick>` лише вказівником (`tests/unit/table-row-click-needs-keyboard.test.ts`). Таблиця всередині картки або всередині будь-якої обрамленої рамки скидає власну рамку: `variant="plain"` на комплекті `Table` або `DataTableShell`, `framed={false}` на адаптері `DataTable` (`containerClassName="rounded-none border-0"` — це старіший варіант написання, який досі прийнятий) (`tests/unit/datatable-not-framed-inside-card.test.ts`).
+10. Смуга, яка показує суму, є комплектом `Progress` або містить `role="progressbar"` із назвою та значенням, якщо смуга комплекту не може це зробити (`tests/unit/progress-bars-have-semantics.test.ts`). Меню, спливаючі вікна та підказки надходять із комплекту (`Popover`, `SearchableSelect`, адаптер `Tooltip` ), а не з абсолютно позиціонованої панелі, відкритої локальним станом (`tests/unit/hand-positioned-overlays.test.ts`).
+11. На адаптері `Input` `className` стилізує оболонку поля; клас, призначений для управління, міститься в `inputClassName` (`tests/unit/input-adapter-classname-destination.test.ts`).
 
-Цей документ містить аналіз і план.
+## 3. Додавання екрану
 
----
+1. Відкрийте сторінку з набором `PageHeader` (`@omniroute/ui-kit/page-header`, `compact` всередині інформаційної панелі) — title, description і `actions`. Тоді заголовок оболонки видаляє власний заголовок, і він прихований нижче 1024 пікселів, тому маршрут без `PageHeader` не має заголовка на телефоні (`tests/unit/dashboard-page-header-coverage.test.ts`). Сегмент шляху, який не має власної сторінки, переходить до `ROUTE_PREFIXES_WITHOUT_PAGE` у `src/shared/utils/breadcrumbTrail.ts`, тому його крихтою є текст, а не мертве посилання (`tests/unit/breadcrumb-trail-routes.test.ts`).
+2. Створюйте елементи керування з `@/shared/components` (адаптери) і використовуйте компоненти набору за підшляхом, де немає адаптера (`Table`/`TableScrollArea`/`DataTableShell`, `Field`, `Alert`, `Tabs`, `RadioGroup`, `Slider`…).
+3. Значки: `<Icon name="…" />`. Нова назва входить до `ICON_MAP` із семантично відповідним компонентом Lucide; `npm run gen:icon-map` містить список імен, яких ще немає.
+4. Кольори: семантичні утиліти (`text-success`, `bg-warning-bg`, `border-border`…) і `var(--color-chart-N)` для серії діаграм; немає шістнадцяткових значень і варіантів `dark:`, які лише повторюють колір.
+5. Текст: кожен рядок, включаючи мітки, які ви передаєте компонентам набору, походить від `useTranslations`. Нові ключі потрапляють лише в `src/i18n/messages/en.json` ; оновлення випуску заповнює інші локалі (`tests/_helpers/localeParityMode.ts` описує два режими). Тест, який монтує справжній неанглійський каталог, створює свої повідомлення, як це робить середовище виконання, з `deepMergeFallback` з `src/i18n/request.ts`, тому ключ, який все ще є лише англійською мовою, повертається назад, а не викидає.
+6. Запустіть захисники перед PR: `tests/unit/dashboard-kit-sweep.test.ts`, `tests/unit/icon-map-coverage.test.ts`, `tests/unit/icon-map-object-values.test.ts`, `npm run check:dashboard-typecheck` (єдина перевірка, яка ловить повторюваний імпорт у `iconMap.ts`), `npm run check:ui-icu`, захисники, названі в правилах 4 і 8–11, і власні тести екрана.
 
-## 2. Принципи
+## 4. Додавання або зміна адаптера
 
-- **Єдине джерело істини = `src/app/globals.css`.** Сайт наслідує дашборд, а не навпаки. Нові токени спочатку додаються до `globals.css`.
-- **Токени замість літералів.** Компоненти використовують семантичні токени (`bg-surface`, `text-primary`, `border-border`), а не необроблені значення `#hex`.
-- **Ненав’язливо, а не кричуще.** Сітка — це ледь помітні шпалери позаду контенту; вона ніколи не повинна знижувати контрастність тексту або конкурувати з інтерфейсом.
-- **З урахуванням теми.** Усе працює як у `.dark` (фірмовому вигляді продукту), так і у світлій темі.
-- **Точкове впровадження.** Спочатку випускаємо сітку й токени (низький ризик, висока помітність), а потім поетапно впорядковуємо компоненти.
+1. Зберігайте публічний API `src/shared/components/index.tsx`: ті самі імена експортів, експорти за замовчуванням і
+   пропси, що приймаються. Відображайте легасі-пропси на кіт усередині адаптера (див. `Button.tsx`: `VARIANT_TO_KIT`,
+   `SIZE_TO_KIT`).
+2. Імпортуйте кіт за підшляхом (`@omniroute/ui-kit/<component>`).
+3. Обхідні рішення для прогалин кіта містяться в адаптері (або в `globals.css` `@layer components`, коли виправлення
+   стосується стилю), ніколи — в `packages/ui-kit/src`.
+4. Додайте або оновіть `tests/unit/ui/adapters/<name>.test.tsx`. Для адаптера з великою кількістю викликів порівняйте
+   відрендерену розмітку до й після зміни — зміни відступів чи обгорток поширюються на кожен екран.
 
----
+## 5. Оновлення комплекту
 
-## 3. Поточний стан — що вже узгоджено, а що ні
+`npm run check:ui-kit-upstream` порівнює версію, закріплену в `packages/ui-kit/UPSTREAM.md` з найновішим тегом `v*` у вихідному репозиторії та друкує команду синхронізації, коли випуск виходить.
 
-### 3.1 Кольори — уже уніфіковані ✅
+Щоденний робочий процес `UI Kit upstream watch` (`.github/workflows/ui-kit-upstream-watch.yml`) виконує ту саму перевірку. Поки штифт позаду, `scripts/ci/ui-kit-sync-pr.sh` тримає одну синхронізацію PR відкритою проти найвищої гілки `release/vX.Y.Z`, на рухомій гілці `chore/ui-kit-sync-latest`. Він ніколи не об’єднується: кожен випуск набору потребує візуальної перевірки на локальному VPS. Гілка перебудовується, коли виходить новіша версія, а в іншому випадку залишається окремою. Відкритий PR із комітами, надісланими вручну, не перезаписується, а PR для версії, яку супроводжувач закрив без злиття, залишається закритим до останнього випуску.
 
-Кожен брендовий колір і колір поверхні вже відповідає сайту **за значенням** (відрізняються лише назви — дашборд використовує префікс `--color-`). Перевірено в `src/app/globals.css:30-128`:
+Якщо PR не можна відкрити (цільовий випуск заморожено, PR має коміти, надіслані вручну, PR закрито або маркер PR не встановлено), у робочому процесі залишається відкритою одна проблема відстеження, яка вказує, чому.
 
-| Концепція                      | Токен сайту (`tokens.css`)                  | Токен дашборда (`globals.css`)  | Відповідність      |
-| ------------------------------ | ------------------------------------------- | ------------------------------- | ------------------ |
-| основний                       | `--primary #e54d5e`                         | `--color-primary #e54d5e`       | ✅                 |
-| основний при наведенні         | `--primary-hover #c93d4e`                   | `--color-primary-hover #c93d4e` | ✅                 |
-| акцентний                      | `--accent #6366f1`                          | `--color-accent #6366f1`        | ✅                 |
-| акцентний-2                    | `--accent-2 #8b5cf6`                        | `--color-accent-hover #8b5cf6`  | ✅ (перейменовано) |
-| акцентний-3                    | `--accent-3 #a855f7`                        | `--color-accent-light #a855f7`  | ✅ (перейменовано) |
-| успіх / попередження / помилка | `#22c55e / #f59e0b / #ef4444`               | ідентичні                       | ✅                 |
-| сигнали світлофора             | `#ff5f56 / #ffbd2e / #27c93f`               | ідентичні                       | ✅                 |
-| темні фон / поверхня / межа    | `#0b0e14 / #161b22 / rgba(255,255,255,.08)` | ідентичні                       | ✅                 |
-| світлі фон / поверхня / текст  | `#f9f9fb / #fff / #1a1a2e`                  | ідентичні                       | ✅                 |
+Робочий процес використовує два секрети:
 
-**Висновок:** міграція кольорів не потрібна. Візуальна ідентичність уже спільна; ми її _завершуємо_, а не перебудовуємо.
+- `secrets.UI_KIT_READ_TOKEN`: токен лише для читання для приватного сховища вгорі. Якщо робочий процес не може зчитувати вихідний поток (немає маркера, маркер перестав працювати або GitHub недоступний), запуск залишається зеленим, але записує попередження та зберігає одну окрему проблему відкритою, яка закривається, коли пізніший запуск знову зможе читати вихідний поток.
+- `secrets.UI_KIT_SYNC_PR_TOKEN`: детальний маркер у цьому сховищі з доступом для запису запитів вмісту та вилучення. Типовий `GITHUB_TOKEN` не може створити PRs тут, а PR який він відкрив, не запускає CI. Без цього маркера робочий процес лише штовхає гілку.
 
-### 3.2 Прогалини — чого бракує дашборду
+`scripts/dev/sync-ui-kit.sh <commit|latest> [clone]` копіює вихідний `src/` у цьому коміті (`latest` = найновіший тег `v*` ) у `packages/ui-kit/src`, застосовує єдину дозволену трансформацію (він видаляє суфікс `.js` із відносного імпорту) і встановлює версію робочого простору в `packages/ui-kit/package.json` і `package-lock.json` на вихідну. Потім: перегляньте `git diff packages/ui-kit`, виконайте візуальний огляд провайдерів, налаштувань, комбінацій, використання та кінцевої точки в обох темах, запустіть `npm run check:ui-kit-snapshot` і `npm run test:vitest:ui` і відкрийте PR із журналом змін у верхній частині.
 
-| Прогалина                     | На сайті є                                                                                      | Панель керування                                                       | Дія                      |
-| ----------------------------- | ----------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------- | ------------------------ |
-| **Фонова сітка**              | `body::before` у стилі міліметрового паперу, `--grid-line`, `--grid-size 32px`, `--section-alt` | **✅ додано (Етап 1)**                                                 | **Частина A**            |
-| **Шкала радіусів**            | `--radius 14px`, `--radius-sm 9px`                                                              | `--radius 14px` додано; `-sm` і перепризначення компонентів очікуються | **Частина B / Етап 2**   |
-| **Брендовий градієнт**        | `--grad-brand 135deg primary→accent-3`                                                          | **✅ токен додано (Етап 1)**; використання — на Етапі 2                | **Частина B**            |
-| **Вкладена поверхня**         | `--surface-2 #1c2230`                                                                           | **✅ додано (Етап 1)**                                                 | **Частина B**            |
-| **Моноширинний шрифт**        | `--font-mono` (стек ui-monospace)                                                               | очікується (Етап 4, разом зі споживачами)                              | **Частина B**            |
-| **`text-muted` (темна тема)** | `#8b8b9e`                                                                                       | `#a1a1aa` (zinc-400)                                                   | узгодити — **Частина B** |
+## 6. README діаграми
 
-### 3.3 Механіка темізації (щоб нічого не зламати)
+Дванадцять діаграм, які вбудовує коренева `README.md` (`docs/diagrams/*.svg`), — це набір, застосований до статичного зображення, і вони генеруються, а не малюються вручну: 13 файлів генератора в `scripts/docs/gen-readme-*.mjs` (дванадцять діаграм плюс драйвер `gen-readme-diagrams.mjs` ) і 12 тестів на застарілість у `tests/unit/docs/readme-*-svg.test.ts`, по одному на діаграму, кожен байт порівнює зафіксований файл із виходом генератора (завдання `test-unit`).
 
-- **Tailwind v4, підхід CSS-first** (без `tailwind.config.*`). Токени визначено в `:root`/`.dark` і надано утилітам через `@theme inline` (`globals.css:130-179`).
-- **Темна тема через клас `.dark`** на `<html>` (`@custom-variant dark` у `globals.css:22`), перемикається власним сховищем Zustand (`src/store/themeStore.ts`), тема за замовчуванням = `system` (`src/shared/constants/appConfig.ts:11`). Натомість сайт використовує `html[data-theme="light"]` — **механізми відрізняються, але ніколи не перетинаються** (окремі джерела), тому конфлікту немає. Зберігаємо механізм `.dark` панелі керування.
-- **Існує перевизначення основного кольору під час виконання** (`themeStore.ts:85-97`, готові варіанти в `COLOR_THEMES`) — користувачі можуть змінювати `--color-primary`. Будь-який новий токен (градієнт тощо), що посилається на `--color-primary`, автоматично успадковує ці перевизначення. ✅
-- **Зарезервовані назви радіусів у Tailwind v4:** `--radius-sm/md/lg/...` є основою для утиліт `rounded-*`. Їхнє перевизначення ретроактивно змінює всі наявні `rounded-*` (наприклад, `rounded-sm` використовується у 12 файлах). Тому значення малого радіуса та перепризначення компонентів навмисно відкладено до Етапу 2, де споживачі змінюватимуться разом.
+- **Жетони.** `scripts/docs/readme-diagram-theme.mjs` копіює палітру Editions (вигляд за замовчуванням) із `packages/ui-kit/src/ci-editions.css` (прикріплену до цього файлу за допомогою `tests/unit/docs/readme-diagram-theme.test.ts`, який також перевіряє WCAG AA для кожного кольору тексту на кожній поверхні в обох схемах; єдиний виняток, світлий `warn`, це попередження про комплект, затемнене на 10%, оскільки значення комплекту становить 4,46:1 на полотні) і визначає ролі тексту в шкалі типів комплекту (`ci-tokens.css`). Inter використовує ваги набору (400/500/600, відображення на 500) і відстеження для всього, крім ролей коду (`.cmd`, `.term`, `.term-lg`, `.mono`, `.mono-sm`, `.mono-xs`), які є IBM Plex Mono і призначені лише для команд, URLs, ідентифікаторів і екранів терміналів. Світлі значення розташовані на `:root`, темні – позаду `prefers-color-scheme: dark` усередині файлу, тому кожне зображення відповідає схемі переглядача на GitHub.
+- **Шрифти.** Проксі зображення GitHub блокує зовнішні запити шрифтів. Кожен генератор використовує `scripts/docs/readme-outline.mjs`, щоб формувати Inter за допомогою HarfBuzz і малювати його як векторні контури (шляхи `<defs>` і `<use>`). Рендерер малює стрілки та символи, яких немає в латинській підмножині Inter. Код залишається як текст із використанням вбудованої підмножини OFL IBM Plex Mono, створеної з символів діаграми (`scripts/docs/readme-fonts.mjs`). Генератор виходить з ладу, якщо він не може вставити гліф коду.
+- **Регенерувати.** `npm run docs:readme-diagrams` переписує всі дванадцять у порядку README і друкує один рядок для кожного файлу з його розміром. Єдиний генератор також працює сам по собі (`node scripts/docs/gen-readme-<name>.mjs`; `free-tier-budget` потребує `node --import tsx/esm` оскільки його дані надходять із завантажувача живого каталогу в `open-sse/config/freeModelCatalog.ts`; наслідок зміни каталогу CI знаходиться в `docs/architecture/QUALITY_GATES.md` → `docs-sync-strict`). Зафіксуйте генератор і SVG разом. Застарілий SVG не працює в режимі випуску; у функції PR `npm run check:generated-artifacts` оцінює лише SVG, редагований PR (`docs/architecture/QUALITY_GATES.md` → "Створені файли та отримані базові лінії").
+- **доказ.** `scripts/docs/readme-svg-shots.mjs <file.svg> <outdir>` відтворює файл так, як його обслуговує GitHub (тег `<img>`, `Content-Security-Policy` camo, `image/svg+xml`), захоплює світлий і темний кадр і повідомляє про зовнішні запити шрифтів, зроблені сторінкою (має бути 0).
+- **Бюджет.** Менше 200 KB на файл (кожен тест на застарілість підтверджує це); 500 KB — жорстке обмеження для будь-якого образу README (правило валідатора SVG studio).
+- **Копія без змін, зараховує від воріт.** Ребрендинг змінив тип і палітру, а не слова: кожен генератор несе свою копію діаграми в константі `*_COPY` (або будує її з живого каталогу), яка є одночасно намальованим текстом і вхідними даними етапу окреслення. Канонічні фігури залишаються у вузлах `<text>` (невидимі після окреслення, `fill-opacity:0`), зчитуються `check:docs-counts` (`scripts/check/check-docs-counts-sync.mjs`); тести на застарілість діаграм, які зчитує шлюз, також запускають свої валідатори для згенерованого файлу, тому фігура, яка відхиляється від коду, не проходить тест — виправляє джерело, яке зчитує шлюз, а не число в генераторі.
 
----
+## 7. Довідковий покажчик
 
-## 4. Частина A — Фон у клітинку як на міліметровому папері (головний запит) — РЕАЛІЗОВАНО (етап 1)
-
-### 4.1 Що це таке
-
-Точний рецепт із сайту (`_mono_repo/omnirouteSite/css/base.css`): **фіксований псевдоелемент на всю область перегляду**, який малює два градієнти з лініями завтовшки 1px і розташовується на `z-index:-1` позаду всього вмісту.
-
-```css
-body::before {
-  content: "";
-  position: fixed;
-  inset: 0;
-  z-index: -1;
-  pointer-events: none;
-  background-image:
-    linear-gradient(to right, var(--grid-line) 1px, transparent 1px),
-    linear-gradient(to bottom, var(--grid-line) 1px, transparent 1px);
-  background-size: var(--grid-size) var(--grid-size);
-}
-```
-
-**Чому це працює, хоча `body` має непрозорий `background-color`:** `::before` із `z-index:-1` відображається _над_ власним фоном елемента, але _під_ його вмістом у звичайному потоці. Отже, `--color-bg` є базовою заливкою, поверх неї накладається сітка, а застосунок відображається над сіткою.
-
-### 4.2 Уже наявний у кодовій базі приклад
-
-`src/app/landing/page.tsx:16-26` **уже реалізує таку саму сітку на рівні сторінки**, але з **червоними** лініями (`#E54D5E`, непрозорість `0.06`) із кроком **50px**, а також з анімованими сферами. Отже, цей підхід уже перевірено в продукті; ця робота перетворює його на **глобальний фон, що враховує тему**.
-
-### 4.3 Додані токени (у `globals.css`)
-
-```css
-:root {
-  /* світла тема — непрозорість сітки збільшено порівняно з 0.045 на сайті, щоб фон
-     справді був помітним на щільній панелі керування (картки/обрамлення закривають більшу частину області перегляду) */
-  --grid-line: rgba(0, 0, 0, 0.07);
-  --grid-size: 32px;
-  --section-alt: rgba(0, 0, 0, 0.022);
-}
-.dark {
-  /* темна тема — збільшено порівняно з 0.035 з тієї самої причини */
-  --grid-line: rgba(255, 255, 255, 0.06);
-  --section-alt: rgba(255, 255, 255, 0.018);
-}
-```
-
-### 4.4 Єдиний блокер — усунуто
-
-Сітка за своєю будовою є глобальною (вона одночасно охоплює панель, `auth`/`login`, сторінки помилок — кожен маршрут). Усередині панелі її приховував рівно **один** елемент:
-
-- `src/shared/components/layouts/DashboardLayout.tsx` — зовнішня обгортка мала непрозорий фон `bg-bg`. Усе під нею вже прозоре (`<main>`, контейнер прокручування, внутрішній контейнер `max-w-7xl`), тому **видалення `bg-bg`** дає змогу сітці `body` відображатися в області вмісту (властивість `--color-bg` елемента `body` залишається базовою заливкою).
-
-  ```diff
-  - <div className="flex h-dvh min-h-0 w-full overflow-hidden bg-bg">
-  + <div className="flex h-dvh min-h-0 w-full overflow-hidden">
-  ```
-
-### 4.5 Взаємодія з обрамленням (бічна панель / заголовок)
-
-- `Header` (`Header.tsx:207`, `bg-bg`) і `Sidebar` (`Sidebar.tsx:430`, `bg-sidebar`) залишаються **непрозорими** → сітка відображається **лише в області вмісту**, обрамленій суцільним інтерфейсом. Спокійний варіант за замовчуванням, що відповідає тому, як сайт відокремлює обрамлення від полотна (рішення D3 = суцільний фон).
-
-### 4.6 Сторінки входу / автентифікації / помилок
-
-Вони відображаються безпосередньо всередині `<body>` (без обрамлення панелі), тому глобальна сітка має автоматично з’являтися позаду них. **Етап 5 — ВИКОНАНО:** автономні повноекранні обгортки насправді були непрозорими (`min-h-screen … bg-bg`, де `bg-bg` — та сама суцільна заливка, що й у `<body>`), через що сітка була прихована на всіх екранах поза панеллю, а не лише на сторінці входу. Тепер усі вони прозорі, тож спільний фон видно крізь них: `login`, `forgot-password`, `callback`, `maintenance`, `offline`, `status`, `terms`, `privacy`, `onboarding` та `ErrorPageScaffold` (охоплює `400`/`401`). Це закриває **D4** (розширено зі сторінки входу на всі автономні екрани). Захищено тестом `tests/unit/design-grid-background.test.ts`.
-
-### 4.7 Цільова сторінка
-
-`landing/page.tsx` зберігає свій насиченіший анімований фон (сфери + віньєтка) — власну маркетингову заставку (рішення D5 = залишити без змін).
-
----
-
-## 5. Частина B — Уніфікація токенів
-
-Фаза 1 додає інертні токени ідентичності без конфліктів (`--surface-2`/`--color-surface-2`, `--grad-brand`, `--radius`). Фаза 2 підключає шкалу радіусів до Tailwind і переводить компоненти на неї; фаза 4 додає `--font-mono` та його споживачів.
-
-| Токен                      | Навіщо                                                                | Фаза                                    |
-| -------------------------- | --------------------------------------------------------------------- | --------------------------------------- |
-| `--radius` / `--radius-sm` | Єдина шкала радіусів (14/9) замість довільних значень 6/8/12          | 1 (значення) / 2 (підключення + заміна) |
-| `--grad-brand`             | Фірмовий градієнт для основних CTA (червоний→фіолетовий), як на сайті | 1 (токен) / 2 (Button)                  |
-| `--surface-2`              | Вкладені панелі / заголовки таблиць / утоплені рядки                  | 1                                       |
-| `--font-mono`              | Блоки коду, термінал, ID, кінцеві точки                               | 4                                       |
-| узгодження `--text-muted`  | Вибрати одне значення для сайту й панелі (`#a1a1aa` рекомендовано)    | 2                                       |
-
-**D2 (text-muted):** сайт використовує `#8b8b9e`, а інформаційна панель — `#a1a1aa`. Рекомендовано залишити **`#a1a1aa` з інформаційної панелі** та оновити _сайт_ відповідно. Косметична зміна.
-
----
-
-## 6. Частина C — Стандартизація компонентів (фази 2–4)
-
-Власні компоненти (без shadcn/Radix), Tailwind v4, семантичні токени **здебільшого** впроваджено (195 файлів імпортують спільний barrel-файл). Завдання полягає в усуненні **обхідних рішень**. Розташування: `src/shared/components/`.
-
-| №   | Елемент                                | Файл(и)                                                                                                                  | Проблема → Ціль                                                                                                                                         | Фаза |
-| --- | -------------------------------------- | ------------------------------------------------------------------------------------------------------------------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------- | ---- |
-| C1  | **Узгодження радіусів**                | `Button.tsx:14-18`, `Card.tsx:39`, `Modal.tsx`, `Input.tsx`, `Select.tsx`                                                | суміш 6/8/12px → `--radius`/`--radius-sm` (14/9)                                                                                                        | 2    |
-| C2  | **Градієнт кнопки + варіант `accent`** | `Button.tsx:5-12`                                                                                                        | основний варіант має суцільний червоний→червоний; узгодити з `--grad-brand`; додати відсутній варіант `accent`. ~195 імпортерів — найвища видимість     | 2    |
-| C3  | **Таблиці**                            | `DataTable.tsx:122-176`, `logTableStyles.ts`, `globals.css:405-414`                                                      | 100% жорстко заданих inline-значень rgba + неіснуючі змінні; перейти на токени, вилучити неузгоджені стилі                                              | 3    |
-| C4  | **Централізація кольорів станів**      | `flow/edgeStyles.ts`, `TokenHealthBadge.tsx`, `DegradationBadge.tsx`, `ProviderCascadeNode.tsx`, `Badge.tsx` + 5 helpers | 6+ копій однакових hex-значень → один модуль на основі `--color-success/warning/error`                                                                  | 3    |
-| C5  | **Рамка картки**                       | `Card.tsx:39`                                                                                                            | `border-white/5` → фірмовий колір із прозорістю `/8`                                                                                                    | 2    |
-| C6  | **Узгодження кільця фокуса** ✅ ГОТОВО | `globals.css` `--focus-ring` (accent) та `ring-primary/30` елементів форми                                               | уніфіковано на **accent (фіолетовому)** відповідно до глобального кільця та для відмежування від червоного кільця помилки; помилка залишається червоною | 4    |
-| C7  | **Додати `Checkbox` + `Textarea`**     | необроблені `<input>`/`<textarea>` з inline `accentColor:#6366f1`                                                        | примітиви на основі токенів                                                                                                                             | 4    |
-| C8  | **Прибирання жорстко заданих hex**     | `ConsoleLogViewer.tsx:240`, `ComboLiveStudio.tsx:306`, точки Modal, ~14 файлів діаграм                                   | літерали → токени                                                                                                                                       | 4    |
-| C9  | **`cn()` → clsx + tailwind-merge**     | `src/shared/utils/cn.ts`                                                                                                 | конфліктні класи накопичуються; необхідно для перевизначень у C1                                                                                        | 2    |
-
-**Уже відповідають фірмовому стилю (керуються токенами, потрібно змінити лише радіус):** `Badge`, `Toggle`, `SegmentedControl`, `Input`, `Select`.
-
----
-
-## 7. План розгортання
-
-- **Фаза 1 — Сітка + токени айдентики (ЦЕЙ PR).** Сітка в `globals.css` + токени `--surface-2`/`--grad-brand`/`--radius`; фонове зображення `body::before`; видалення блокувального `bg-bg`; статичний захисний тест. Низький ризик, можна відкотити одним комітом.
-- **Фаза 2 — Примітиви (C1, C2, C5) — ВИКОНАНО в цьому PR.** Семантичні утиліти радіуса `rounded-card` (14px) / `rounded-control` (9px) додано через `@theme` (власні назви, тож стандартні `rounded-sm/md/lg/xl` залишаються незмінними — без масових змін у 400 файлах); Card/Modal → 14px, Button/Input/Select → 9px; основний Button → `--grad-brand` (червоний→фіолетовий) + новий варіант `accent`; рамки Card → токен `border-border` (0.08). **Відкладено:** `cn()`→tailwind-merge (C9) потребує нових залежностей; точкові входження `rounded-lg` (326 файлів) залишено без змін, оскільки примітиви охоплюють основну частину поверхонь.
-- **Фаза 3 — Кольори статусів + таблиці (C3, C4) — ВИКОНАНО в цьому PR.** ✅ **C4** (`src/shared/constants/statusColors.ts` — єдине джерело `STATUS_HEX`; `flow/edgeStyles.ts` + `TokenHealthBadge` переведено на нього зі збереженням тих самих hex-кольорів). ✅ Токен **`--font-mono`**. ✅ **C3 (DataTable)** — усі вбудовані значення rgba та неактивні резервні значення `var(--bg-table-header)` / `var(--text-secondary)` замінено набором токенів `--table-*` (`--table-header-bg/-row-zebra/-row-hover/-cell-border/-row-selected`), чиї **темні значення точно відповідають старим жорстко заданим rgba** (темна тема побайтово ідентична), а світлі значення виправляють світлу тему, яка раніше завжди виглядала темною. Рамка заголовка → `--color-border`, вторинний текст → `--color-text-muted`. **Перед злиттям потрібна візуальна перевірка.** (Не змінено: `logTableStyles.ts` і застарілі правила Ant `.ant-table` — це окреме завдання з нижчим пріоритетом.)
-- **Фаза 4 — Очищення (C6, C7, C9 виконано; C8 очікує).** ✅ **C9** `cn()` → `twMerge(clsx(...))` (clsx + tailwind-merge додано як залежності) — тепер `className`, переданий викликачем, коректно _замінює_ конфліктний клас примітива, а не додається поверх нього. ✅ **C7** нові примітиви `Checkbox` + `Textarea` (на основі токенів, експортовані з barrel-файлу; зміна адитивна — 32 необроблені прапорці / 41 необроблене текстове поле можна переводити поступово). ✅ **C6** узгодження кільця фокуса — елементи форми (`Input`/`Select`/`Textarea`/`Toggle`/`Checkbox`) тепер під час фокусування використовують кільце **акцентного (фіолетового)** кольору відповідно до глобального `--focus-ring`, щоб воно не конфліктувало з червоним кільцем помилки; червоний стан помилки залишився без змін. ⏳ **C8 — перевірка hex-кольорів — це НЕ сліпий пошук із заміною**: підтверджені випадки, які є _навмисними_ й мають залишитися: `ConsoleLogViewer.tsx:240` (термінал, що завжди має темну тему), спливне вікно `TokenHealthBadge`, SVG-обведення ReactFlow. Переносити лише ті hex-кольори, які справді мають залежати від теми.
-
-Для кожної фази: `npm run lint` + `npm run typecheck:core` + візуальна перевірка.
-
----
-
-## 8. Відкриті рішення (рекомендації)
-
-- **D1 — Основний Button:** залишити градієнт червоний→червоний чи перейти на **червоний→фіолетовий `--grad-brand`**? Рекомендація: **червоний→фіолетовий** (Фаза 2).
-- **D2 — Колір ліній сітки:** **нейтральний** (стиль сайту) — обрано — замість фірмового червоного. Розмір **32px** (зменшено приблизно на 30% від початкових 46px за відгуком власника — комірки 46px виглядали надто великими в компонуванні панелі).
-- **D3 — Виразність chrome-елементів:** бічна панель/заголовок **суцільні** — обрано.
-- **D4 — Сітка автентифікації/входу:** ✅ **ВИКОНАНО (Фаза 5)** — непрозорий `bg-bg` видалено з усіх окремих повноекранних обгорток (не лише зі сторінки входу), тому сітка відображається на всіх екранах. Див. §4.6.
-- **D5 — Цільова сторінка:** залишити анімовану заставку без змін. Обрано.
-- **D6 — Радіус 14/9 у всьому продукті:** рекомендація: так (Фаза 2).
-- **D7 — Фаза 1 випускається першою:** обрано.
-- **D8 — Ширина компонування (Фаза 5):** оболонку вмісту панелі було обмежено `max-w-7xl` (1280px), що центрувало її з широкими порожніми бічними полями на великих моніторах. ✅ **ВИКОНАНО** — межу підвищено до адаптивної `max-w-[3840px]` (справжні 4K): тепер вміст відповідає ширині області перегляду приблизно до 4K і центрується лише за її межами (`DashboardLayout.tsx`). Сторінки, навмисно зроблені вузькими, такими й залишаються (`ProviderOnboardingWizard` max-w-5xl, `Rtk`/`CavemanContextPageClient` max-w-6xl).
-- **D9 — Непрозорі таблиці даних (Фаза 6):** після того як область вмісту панелі стала прозорою (щоб крізь неї було видно фонову сітку, Фаза 5), у таблицях даних, контейнери яких _не_ були непрозорими поверхнями, сітка просвічувала крізь прозорі парні рядки / зебру з низькою альфою. ✅ **ВИКОНАНО** — тепер кожна таблиця без Card має фон `bg-surface` (або, для примітива `<DataTable>`, `background: var(--color-surface)` у контейнері прокручування). Виправлено: `DataTable` (примітив), `ProxyLogger`/`RequestLoggerV2` (їхнє тонування `<Card>` через `bg-black/5 dark:bg-black/20` мало пріоритет над `bg-surface` Card через tailwind-merge → приблизно 95% прозорості), `BatchListTab`/`FilesListTab`/`CacheEntriesTab`/`ReasoningCacheTab`/`cache page`/`FreePoolTab`/`ModelMappingTable`/`HeaderTable`, а також дві «таблиці» на CSS-сітці в представленнях кешу (`bg-surface/35` → `bg-surface`). Перевірено, що таблиці, які вже містяться всередині `<Card>`/Modal, є непрозорими, тому їх навмисно залишено без змін (`bg-surface` там був би зайвою операцією без ефекту). Сама сітка **не потребувала змін** — `body::before` панелі побайтово ідентичний сайту (`--grid-size: 32px`); будь-яка «більша сітка» в запущеному екземплярі означає застарілу збірку до `#4143`, а не проблему в коді. Захищено тестом `tests/unit/design-grid-background.test.ts` (блок Фази 6).
-
----
-
-## 9. Поза межами / ризики
-
-- **Без зміни палітри** — кольори вже відповідають вимогам; ми лише додаємо відсутні токени. Нульовий ризик зміни кольорів продукту.
-- **Без зміни рушія тем** — зберігаємо `.dark` + сховище Zustand.
-- **Зміна радіусів (Фаза 2) має широкий вплив** — стосується кожної картки/кнопки/поля введення; перед злиттям візуально перевірте насичені екрани (таблиці, модальні вікна).
-- **Таблиці (C3)** містять найбільше жорстко заданих стилів і мають найвищий ризик регресій — винесіть їх в окремий PR.
-
----
-
-## 10. Покажчик посилань
-
-| Область                                  | Шлях                                                                                                                 |
-| ---------------------------------------- | -------------------------------------------------------------------------------------------------------------------- |
-| Токени панелі керування                  | `src/app/globals.css` (`:root`, `.dark`, `@theme inline`, `body`, `body::before`)                                    |
-| Сховище теми                             | `src/store/themeStore.ts`, `src/shared/components/ThemeProvider.tsx`, `src/shared/constants/appConfig.ts:9-11`       |
-| Оболонка панелі (сітка розблокована тут) | `src/shared/components/layouts/DashboardLayout.tsx`                                                                  |
-| Елементи інтерфейсу                      | `src/shared/components/Header.tsx:207`, `src/shared/components/Sidebar.tsx:430`                                      |
-| Приклад сітки                            | `src/app/landing/page.tsx:16-26`                                                                                     |
-| Примітиви                                | `src/shared/components/{Button,Card,Input,Select,Badge,Modal,Toggle,SegmentedControl,Loading,Tooltip,DataTable}.tsx` |
-| Джерела кольорів станів                  | `flow/edgeStyles.ts`, `TokenHealthBadge.tsx`, `DegradationBadge.tsx`, `logTableStyles.ts`                            |
-| Утиліта `cn`                             | `src/shared/utils/cn.ts`                                                                                             |
-| Захисний тест Фази 1                     | `tests/unit/design-grid-background.test.ts`                                                                          |
-| Еталон сайту                             | `_mono_repo/omnirouteSite/css/tokens.css`, `css/base.css`                                                            |
+- `src/app/globals.css` — token bridge, `.dark` перевизначення, OmniRoute `@layer components` розширення
+- `packages/ui-kit/UPSTREAM.md` — закріплений попередній commit, авторизація ліцензії та перетворення синхронізації
+- `packages/ui-kit/PATCHES.md` — виняткові локальні патчі
+- `packages/ui-kit/src/ci-tokens.css`, `packages/ui-kit/src/ci-editions.css`, `packages/ui-kit/src/ci-ui.css`, `packages/ui-kit/src/keak-brand.tsx`
+- `src/shared/components/index.tsx` та адаптери поруч із ним; `src/shared/components/layouts/DashboardShell.tsx`, `src/shared/components/Sidebar.tsx`, `src/shared/components/Header.tsx`, `src/shared/components/CommandPalette.tsx`
+- `src/shared/components/Icon.tsx`, `src/shared/constants/iconMap.ts`, `scripts/dev/gen-icon-map.mjs`, `scripts/dev/codemod-material-icons.mjs`
+- `src/shared/components/OmniRouteLogo.tsx`, `src/shared/constants/keakProducts.ts`
+- `src/store/themeStore.ts`, `src/shared/utils/themeBootScript.ts`, `src/shared/constants/appearancePalette.ts`, `src/shared/constants/pwaThemeColors.ts`, `src/shared/constants/appConfig.ts`, `src/shared/constants/statusColors.ts`
+- `tests/unit/design-kit-bridge.test.ts`, `tests/unit/dashboard-kit-sweep.test.ts`, `tests/unit/icon-map-coverage.test.ts`, `tests/unit/icon-map-object-values.test.ts`, `tests/unit/brand-pages-static.test.ts`, `tests/unit/ui/adapters/*.test.tsx`

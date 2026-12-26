@@ -272,3 +272,158 @@ test("auto-select returns 400 when no web-fetch provider is configured", async (
   assert.equal(response.status, 400);
   assert.ok((body.error?.message ?? "").includes("No credentials configured"));
 });
+
+for (const [upstreamStatus, expectedStatus] of [
+  [402, 429],
+  [403, 403],
+]) {
+  test(`DeepSeek Fetch ${upstreamStatus} is ${upstreamStatus === 402 ? "pool exhaustion" : "a policy rejection"}`, async () => {
+    await seedConnection("deepseek", { apiKey: "deepseek-test-key" });
+    const originalFetch = globalThis.fetch;
+    globalThis.fetch = async (url) => {
+      assert.equal(String(url), "https://api.deepseek.com/v1/tools/fetch");
+      return new Response(JSON.stringify({ error: { message: "upstream failure" } }), {
+        status: upstreamStatus,
+      });
+    };
+    try {
+      // With no other usable provider, insufficient balance exhausts the pool.
+      // A Fetch security-policy denial must remain 403, not become quota exhaustion.
+      assert.equal((await postWebFetch({})).status, expectedStatus);
+      assert.equal((await postWebFetch({ provider: "deepseek-search" })).status, upstreamStatus);
+    } finally {
+      globalThis.fetch = originalFetch;
+    }
+  });
+}
+
+// DeepSeek Fetch only returns markdown, so the pool never routes another format to it.
+test("auto-select skips DeepSeek Fetch when the format is not markdown", async () => {
+  await seedConnection("deepseek", { apiKey: "deepseek-test-key" });
+  const originalFetch = globalThis.fetch;
+  globalThis.fetch = async (url) => {
+    throw new Error(`no upstream call expected, got ${String(url)}`);
+  };
+  try {
+    const response = await postWebFetch({ format: "html" });
+    const body = await readJson(response);
+    assert.equal(response.status, 400);
+    assert.ok(
+      (body.error?.message ?? "").includes("No credentials configured"),
+      body.error?.message
+    );
+    assert.ok(!(body.error?.message ?? "").includes("DeepSeek"), body.error?.message);
+  } finally {
+    globalThis.fetch = originalFetch;
+  }
+});
+
+test("fallback does not move a non-markdown fetch to DeepSeek Fetch", async () => {
+  await seedConnection("firecrawl");
+  await seedConnection("deepseek", { apiKey: "deepseek-test-key" });
+  const calls: string[] = [];
+  const originalFetch = globalThis.fetch;
+  globalThis.fetch = async (url) => {
+    const host = new URL(String(url)).hostname;
+    calls.push(host);
+    if (host === "api.firecrawl.dev") {
+      return Response.json({ error: "rate limited" }, { status: 429 });
+    }
+    throw new Error(`unexpected upstream ${host}`);
+  };
+  try {
+    const response = await postWebFetch({ format: "links" });
+    const body = await readJson(response);
+    // The pool is exhausted after Firecrawl; DeepSeek is never tried for links.
+    assert.equal(response.status, 429, body.error?.message);
+    assert.ok(!(body.error?.message ?? "").includes("DeepSeek"), body.error?.message);
+    assert.deepEqual(calls, ["api.firecrawl.dev"]);
+  } finally {
+    globalThis.fetch = originalFetch;
+  }
+});
+
+test("auto-select continues past Jina insufficient balance after Firecrawl rejects a site", async () => {
+  await seedConnection("firecrawl");
+  await seedConnection("jina-reader");
+  await seedConnection("tavily-search");
+  const calls: string[] = [];
+  const originalFetch = globalThis.fetch;
+  globalThis.fetch = async (url) => {
+    const host = new URL(String(url)).hostname;
+    calls.push(host);
+    if (host === "api.firecrawl.dev") {
+      return Response.json({ error: "we do not support this site" }, { status: 403 });
+    }
+    if (host === "r.jina.ai") {
+      return Response.json({ name: "InsufficientBalanceError", status: 40203 }, { status: 402 });
+    }
+    if (host === "api.tavily.com") {
+      return Response.json({ results: [{ raw_content: "complete extracted content" }] });
+    }
+    throw new Error(`Unexpected upstream: ${host}`);
+  };
+  try {
+    const response = await postWebFetch({});
+    const body = await readJson(response);
+    assert.equal(response.status, 200);
+    assert.equal(body.provider, "tavily-search");
+    assert.equal(body.content, "complete extracted content");
+    assert.deepEqual(calls, ["api.firecrawl.dev", "r.jina.ai", "api.tavily.com"]);
+  } finally {
+    globalThis.fetch = originalFetch;
+  }
+});
+
+for (const status of [401, 403]) {
+  test(`auto-select preserves Jina ${status} authorization failures`, async () => {
+    await seedConnection("jina-reader");
+    await seedConnection("tavily-search");
+    const calls: string[] = [];
+    const originalFetch = globalThis.fetch;
+    globalThis.fetch = async (url) => {
+      const host = new URL(String(url)).hostname;
+      calls.push(host);
+      return Response.json({ error: "Access denied" }, { status });
+    };
+    try {
+      const response = await postWebFetch({});
+      assert.equal(response.status, status);
+      assert.deepEqual(calls, ["r.jina.ai"]);
+    } finally {
+      globalThis.fetch = originalFetch;
+    }
+  });
+}
+
+test("explicit Jina insufficient balance does not silently choose another provider", async () => {
+  await seedConnection("jina-reader");
+  await seedConnection("tavily-search");
+  const calls: string[] = [];
+  const originalFetch = globalThis.fetch;
+  globalThis.fetch = async (url) => {
+    calls.push(new URL(String(url)).hostname);
+    return Response.json({ name: "InsufficientBalanceError", status: 40203 }, { status: 402 });
+  };
+  try {
+    const response = await postWebFetch({ provider: "jina-reader" });
+    assert.equal(response.status, 402);
+    assert.deepEqual(calls, ["r.jina.ai"]);
+  } finally {
+    globalThis.fetch = originalFetch;
+  }
+});
+
+test("auto-select reports exhausted pool after Jina insufficient balance with no fallback", async () => {
+  await seedConnection("jina-reader");
+  const originalFetch = globalThis.fetch;
+  globalThis.fetch = async () =>
+    Response.json({ name: "InsufficientBalanceError", status: 40203 }, { status: 402 });
+  try {
+    const response = await postWebFetch({});
+    assert.equal(response.status, 429);
+    assert.ok(response.headers.get("Retry-After"));
+  } finally {
+    globalThis.fetch = originalFetch;
+  }
+});

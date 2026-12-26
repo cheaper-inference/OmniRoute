@@ -1,363 +1,114 @@
 import { NextResponse } from "next/server";
+import { buildErrorBody } from "@omniroute/open-sse/utils/error";
+import { getRangeStartIso } from "@/lib/usage/analyticsDateRange";
+import {
+  dateKeyInTimeZone,
+  fromDisplayDateTime,
+  shiftDateKey,
+} from "@/shared/utils/displayTimeZone";
+import { displayTimeZoneQuerySchema } from "@/shared/validation/displayTimeZone";
 export const dynamic = "force-dynamic";
-import { getProviderById } from "@/shared/constants/providers";
 import { requireManagementAuth } from "@/lib/api/requireManagementAuth";
 import { serveAnalyticsCached } from "@/lib/usage/analyticsResponseCache";
 import { getApiKeys } from "@/lib/db/apiKeys";
 import { getUserDatabaseSettings } from "@/lib/db/databaseSettings";
+import { getEffectiveUsageHistoryRetentionDays } from "@/lib/usage/usageHistoryRetention";
 import {
-  buildUnifiedSource,
   buildPresetUnifiedSource,
   getUsageSummary,
   getDailyUsage,
+  dailyUsageFromCostRows,
   getDailyCostRows,
   getHeatmapRows,
-  getModelUsageRows,
-  getProviderCostRows,
   getProviderUsageRows,
   getAccountCostRows,
   getAccountUsageRows,
   getApiKeyUsageRows,
-  getServiceTierUsageRows,
+  getApiKeyTotalsRows,
   getApiKeyMetadataRows,
+  weeklyPatternFromDailyUsage,
   getWeeklyPatternRows,
+  providerDailyUsageFromCostRows,
   getPresetCostModelRows,
+  materializeAnalyticsRollup,
+  type AnalyticsRollup,
 } from "@/lib/db/usageAnalytics";
 import { getFallbackStats, getErrorTypeBreakdown } from "@/lib/db/callLogStats";
 import { buildByProviderRows } from "@/lib/usage/providerDisplayNames";
-import { isFlatRateProvider } from "@/lib/usage/flatRateProviders";
-import { toNumber } from "@/shared/utils/numeric";
-
-function getRangeStartIso(range: string): string | null {
-  const end = new Date();
-  const start = new Date(end);
-
-  switch (range) {
-    case "1d":
-      start.setDate(start.getDate() - 1);
-      break;
-    case "7d":
-      start.setDate(start.getDate() - 7);
-      break;
-    case "30d":
-      start.setDate(start.getDate() - 30);
-      break;
-    case "90d":
-      start.setDate(start.getDate() - 90);
-      break;
-    case "180d":
-      start.setDate(start.getDate() - 180);
-      break;
-    case "365d":
-      start.setDate(start.getDate() - 365);
-      break;
-    case "ytd":
-      start.setMonth(0, 1);
-      start.setHours(0, 0, 0, 0);
-      break;
-    case "all":
-    default:
-      return null;
-  }
-
-  return start.toISOString();
-}
+import {
+  toStringValue,
+  roundCost,
+  normalizeServiceTier,
+  getServiceTierLabelId,
+  computeUsageRowCost,
+  computeUsageRowStandardCost,
+  computeUsageSavingsTokens,
+  splitUsageRowCost,
+  type PricingResolutionContext,
+} from "@/lib/usage/analyticsPricing";
+import { getCachedInputAnalytics } from "@/lib/db/cachedInputAnalytics";
+import {
+  addApiKeyAlias,
+  buildApiKeyTotals,
+  buildApiKeyUsage,
+  makeApiKeyUsageGroup,
+} from "@/lib/usage/analyticsApiKeys";
 
 const WEEKDAY_LABELS = ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"];
 
 type PricingByProvider = Record<string, Record<string, Record<string, unknown>>>;
-type UsageRows = Array<Record<string, unknown>>;
-type ComputeCostFromPricing = (
-  pricing: Record<string, unknown> | null | undefined,
-  tokens: Record<string, number | undefined> | null | undefined,
-  options?: Record<string, unknown>
-) => number;
-type GetCodexFastCostMultiplier = (
-  provider: string | null | undefined,
-  model: string | null | undefined,
-  serviceTier: string | null | undefined
-) => number;
-
-function toStringValue(value: unknown, fallback = ""): string {
-  return typeof value === "string" && value.trim().length > 0 ? value : fallback;
-}
-
-function roundCost(value: number): number {
-  return Math.round(value * 1_000_000) / 1_000_000;
-}
-
-function normalizeServiceTier(value: unknown): "standard" | "priority" | "flex" {
-  const tier = typeof value === "string" ? value.trim().toLowerCase() : "";
-  if (tier === "priority" || tier === "fast") return "priority";
-  if (tier === "flex") return "flex";
-  return "standard";
-}
-
-function getServiceTierLabelId(serviceTier: string): string {
-  return normalizeServiceTier(serviceTier);
-}
-
 function appendWhereCondition(whereClause: string, condition: string): string {
   return whereClause ? `${whereClause} AND (${condition})` : `WHERE (${condition})`;
 }
 
-function findKeyInsensitive(obj: Record<string, any> | undefined | null, key: string): any {
-  if (!obj || !key) return undefined;
-  return obj[key.toLowerCase()];
+// Mirrors the `${provider}:${normalizedModel}` key built by getCachedInputAnalytics. A row
+// with a missing model (usage writers store `entry.model || null`) maps to "unknown" there,
+// so it must here too instead of dereferencing null (#20453).
+function providerModelCacheKey(
+  provider: unknown,
+  model: unknown,
+  normalizeModel: (model: string) => string
+): string {
+  const providerKey = typeof provider === "string" && provider ? provider : "unknown";
+  const modelKey = typeof model === "string" && model ? normalizeModel(model) : "unknown";
+  return `${providerKey.toLowerCase()}:${modelKey.toLowerCase()}`;
 }
 
-function uniqueValues(values: Array<string | null | undefined>): string[] {
-  const seen = new Set<string>();
-  const result: string[] = [];
-  for (const value of values) {
-    const normalized = typeof value === "string" ? value.trim().toLowerCase() : "";
-    if (!normalized || seen.has(normalized)) continue;
-    seen.add(normalized);
-    result.push(normalized);
-  }
-  return result;
-}
-
-function makeApiKeyUsageGroup(apiKeyId: string, fallbackName: string): string {
-  return apiKeyId ? `id:${apiKeyId}` : `name:${fallbackName}`;
-}
-
-function addApiKeyAlias(target: Set<string>, value: unknown): void {
-  if (typeof value !== "string") return;
-  const trimmed = value.trim();
-  if (trimmed) target.add(trimmed);
-}
-
-function stripCodexEffortSuffix(model: string): string {
-  return model.replace(/-(?:xhigh|high|medium|low|none)$/i, "");
-}
-
-function getPricingModelCandidates(
-  model: string,
-  normalizeModelName: (model: string) => string
-): string[] {
-  const normalizedModel = normalizeModelName(model);
-  const lowerModel = model.toLowerCase();
-  const lowerNormalized = normalizedModel.toLowerCase();
-  const hyphenModel = lowerModel.replace(/\./g, "-");
-  const hyphenNormalized = lowerNormalized.replace(/\./g, "-");
-  const effortBaseModel = stripCodexEffortSuffix(lowerNormalized);
-
-  return uniqueValues([
-    lowerModel,
-    lowerNormalized,
-    hyphenModel,
-    hyphenNormalized,
-    effortBaseModel,
-    effortBaseModel.replace(/\./g, "-"),
-    lowerNormalized === "codex-auto-review" ? "gpt-5.5" : null,
-  ]);
-}
-
-function resolveModelPricing(
-  pricingByProvider: PricingByProvider,
-  providerAliasMap: Record<string, string>,
-  providerRaw: string,
-  model: string,
-  normalizeModelName: (model: string) => string
-): Record<string, unknown> | null {
-  const pLower = (providerRaw || "").toLowerCase();
-
-  let providerPricing = findKeyInsensitive(pricingByProvider, pLower);
-
-  if (!providerPricing) {
-    // providerAliasMap maps ID -> ALIAS. So if pLower is "codex", alias is "cx".
-    const alias = providerAliasMap[pLower];
-    if (alias) {
-      providerPricing = findKeyInsensitive(pricingByProvider, alias);
-    }
-  }
-
-  if (!providerPricing) {
-    // In case pLower was ALIAS and we want to try the ID (reverse search values)
-    for (const [id, alias] of Object.entries(providerAliasMap)) {
-      if (alias.toLowerCase() === pLower) {
-        providerPricing = findKeyInsensitive(pricingByProvider, id);
-        if (providerPricing) break;
-      }
-    }
-  }
-
-  if (!providerPricing) {
-    const np = pLower.replace(/-cn$/, "");
-    if (np && np !== pLower) {
-      providerPricing = findKeyInsensitive(pricingByProvider, np);
-    }
-  }
-
-  // Hardcoded known fallbacks
-  if (!providerPricing) {
-    if (pLower === "antigravity") providerPricing = findKeyInsensitive(pricingByProvider, "ag");
-  }
-
-  const modelCandidates = getPricingModelCandidates(model, normalizeModelName);
-
-  const tryFind = (prov: Record<string, unknown> | null | undefined) => {
-    if (!prov || typeof prov !== "object") return null;
-    for (const candidate of modelCandidates) {
-      const pricing = findKeyInsensitive(prov as Record<string, unknown>, candidate);
-      if (pricing) return pricing;
-    }
-    return null;
-  };
-
-  let pricing = providerPricing ? tryFind(providerPricing) : null;
-
-  if (!pricing) {
-    // Global fallback: search all providers for this exact model (helps with aliases)
-    for (const prov of Object.values(pricingByProvider)) {
-      const found = tryFind(prov as Record<string, unknown>);
-      if (found) {
-        pricing = found;
-        break;
-      }
-    }
-  }
-
-  // Short-circuit :free models to $0 (they have no pricing entry → should not fall back to arbitrary rates)
-  if (!pricing && model.endsWith(":free")) {
-    return null;
-  }
-
-  // Last resort fallback for historical usage (e.g. "gpt-4" missing, matches "gpt-4.1")
-  if (!pricing && providerPricing && typeof providerPricing === "object") {
-    for (const [key, val] of Object.entries(providerPricing as Record<string, unknown>)) {
-      const lm = model.toLowerCase();
-      if (key.includes(lm) || lm.includes(key)) {
-        pricing = val;
-        break;
-      }
-    }
-  }
-
-  return pricing as Record<string, unknown> | null;
-}
-
-function computeUsageRowCost(
-  row: Record<string, unknown>,
-  pricingByProvider: PricingByProvider,
-  providerAliasMap: Record<string, string>,
-  normalizeModelName: (model: string) => string,
-  computeCostFromPricing: ComputeCostFromPricing,
-  flatRateAsZero = true
-): number {
-  const provider = toStringValue(row.provider);
-  const model = toStringValue(row.model);
-  if (!provider || !model) return 0;
-  const serviceTier = normalizeServiceTier(row.serviceTier ?? row.service_tier);
-  const isAggregated = toNumber(row.isAggregated ?? row.is_aggregated) > 0;
-  const storedCost = toNumber(row.storedCost ?? row.stored_cost);
-
-  if (isAggregated) {
-    if (flatRateAsZero && isFlatRateProvider(provider)) return 0;
-    // New rollups preserve the exact API-equivalent value calculated before
-    // cache/reasoning token dimensions are discarded. Legacy zero-cost rows
-    // fall through to the best available input/output-token estimate.
-    if (storedCost > 0) return storedCost;
-  }
-
-  const pricing = resolveModelPricing(
-    pricingByProvider,
-    providerAliasMap,
-    provider,
-    model,
-    normalizeModelName
-  );
-  if (!pricing) return 0;
-
-  return computeCostFromPricing(
-    pricing,
-    {
-      input: toNumber(row.promptTokens),
-      output: toNumber(row.completionTokens),
-      cacheRead: toNumber(row.cacheReadTokens),
-      cacheCreation: toNumber(row.cacheCreationTokens),
-      reasoning: toNumber(row.reasoningTokens),
-    },
-    {
-      provider,
-      model,
-      serviceTier,
-      flatRateAsZero,
-    }
-  );
-}
-
-function computeUsageRowStandardCost(
-  row: Record<string, unknown>,
-  pricingByProvider: PricingByProvider,
-  providerAliasMap: Record<string, string>,
-  normalizeModelName: (model: string) => string,
-  computeCostFromPricing: ComputeCostFromPricing,
-  flatRateAsZero = true
-): number {
-  return computeUsageRowCost(
-    {
-      ...row,
-      serviceTier: "standard",
-      service_tier: "standard",
-      storedCost: 0,
-      stored_cost: 0,
-      isAggregated: 0,
-      is_aggregated: 0,
-    },
-    pricingByProvider,
-    providerAliasMap,
-    normalizeModelName,
-    computeCostFromPricing,
-    flatRateAsZero
-  );
-}
-
-function computeUsageSavingsTokens(
-  row: Record<string, unknown>,
-  serviceTier: string,
-  getCodexFastCostMultiplier: GetCodexFastCostMultiplier
-): number {
-  const provider = toStringValue(row.provider);
-  const model = toStringValue(row.model);
-  const totalTokens = toNumber(row.totalTokens);
-  if (!provider || !model || totalTokens <= 0) return 0;
-
-  const standardMultiplier = getCodexFastCostMultiplier(provider, model, "standard");
-  if (standardMultiplier <= 0) return 0;
-
-  const actualMultiplier = getCodexFastCostMultiplier(provider, model, serviceTier);
-  const savingsRatio = Math.max(0, (standardMultiplier - actualMultiplier) / standardMultiplier);
-  return totalTokens * savingsRatio;
-}
-
-function formatUtcDate(date: Date): string {
-  return date.toISOString().slice(0, 10);
-}
-
-function computeActivityStreak(activityMap: Record<string, number>): number {
-  const cursor = new Date();
+function computeActivityStreak(activityMap: Record<string, number>, today: string): number {
   let streak = 0;
-
-  while ((activityMap[formatUtcDate(cursor)] || 0) > 0) {
-    streak += 1;
-    cursor.setUTCDate(cursor.getUTCDate() - 1);
-  }
-
+  while ((activityMap[shiftDateKey(today, -streak)] || 0) > 0) streak += 1;
   return streak;
 }
 
-export async function GET(request: Request) {
+export async function GET(request: Request, testContext?: unknown) {
   const authError = await requireManagementAuth(request);
   if (authError) return authError;
 
-  return serveAnalyticsCached(new URL(request.url).search, () => computeAnalyticsResponse(request));
+  const misses =
+    typeof testContext === "object" &&
+    testContext !== null &&
+    "misses" in testContext &&
+    typeof (testContext as { misses?: unknown }).misses === "object" &&
+    (testContext as { misses?: unknown }).misses !== null
+      ? (testContext as { misses: { count: number } }).misses
+      : undefined;
+  return serveAnalyticsCached(new URL(request.url).search, () =>
+    computeAnalyticsResponse(request, misses)
+  );
 }
 
-async function computeAnalyticsResponse(request: Request): Promise<Response> {
+async function computeAnalyticsResponse(
+  request: Request,
+  misses?: { count: number }
+): Promise<Response> {
+  let rollup: AnalyticsRollup | null = null;
   try {
     const { searchParams } = new URL(request.url);
+    const zone = displayTimeZoneQuerySchema.safeParse(searchParams.get("timeZone"));
+    if (!zone.success) {
+      return NextResponse.json(buildErrorBody(400, "Unknown IANA time zone"), { status: 400 });
+    }
+    const timeZone = zone.data ?? "UTC";
     const range = searchParams.get("range") || "30d";
     const startDate = searchParams.get("startDate") || undefined;
     const endDate = searchParams.get("endDate") || undefined;
@@ -368,7 +119,7 @@ async function computeAnalyticsResponse(request: Request): Promise<Response> {
     // consumption can be compared with metered providers without changing budgets.
     const includeFlatRateEstimates = searchParams.get("includeFlatRateEstimates") === "true";
 
-    const sinceIso = startDate || getRangeStartIso(range);
+    const sinceIso = startDate || getRangeStartIso(range, zone.data);
     const untilIso = endDate || null;
     const presetsParam = searchParams.get("presets");
 
@@ -383,7 +134,9 @@ async function computeAnalyticsResponse(request: Request): Promise<Response> {
     // Raw-data cutoff: must match cleanupUsageHistory's rollup/delete boundary —
     // retention.usageHistory (src/lib/db/cleanup.ts), NOT aggregation.rawDataRetentionDays.
     const dbSettings = getUserDatabaseSettings();
-    const rawRetentionDays = dbSettings.retention?.usageHistory ?? 30;
+    const rawRetentionDays = getEffectiveUsageHistoryRetentionDays(
+      dbSettings.retention?.usageHistory ?? 30
+    );
     const rawCutoff = new Date();
     rawCutoff.setDate(rawCutoff.getDate() - rawRetentionDays);
     const rawCutoffIso = rawCutoff.toISOString();
@@ -412,21 +165,21 @@ async function computeAnalyticsResponse(request: Request): Promise<Response> {
 
     const whereClause = conditions.length > 0 ? `WHERE ${conditions.join(" AND ")}` : "";
 
-    // Build the UNION data source that merges recent raw rows with older aggregated history.
-    // SQL is encapsulated in usageAnalytics.ts — the route only supplies filter parameters.
+    // The window over recent raw rows and older aggregated history. SQL is encapsulated in
+    // usageAnalytics.ts — the route only supplies filter parameters.
     const rawCutoffDate = rawCutoffIso.split("T")[0];
     const apiKeyParamEntries: Record<string, string> = {};
     apiKeyIds.forEach((key, i) => {
       apiKeyParamEntries[`apiKey${i}`] = key;
     });
 
-    const { unifiedSource, unifiedParams } = buildUnifiedSource({
+    const sourceOptions = {
       sinceIso: sinceIso ?? null,
       untilIso: untilIso ?? null,
       rawCutoffDate,
       apiKeyWhere,
       apiKeyParams: apiKeyParamEntries,
-    });
+    };
 
     // Fetch pricing data for cost calculation (no rows loaded)
     const { getPricing } = await import("@/lib/db/settings");
@@ -444,14 +197,53 @@ async function computeAnalyticsResponse(request: Request): Promise<Response> {
     const { computeCostFromPricing, getCodexFastCostMultiplier, normalizeModelName } =
       await import("@/lib/usage/costCalculator");
     const { PROVIDER_ID_TO_ALIAS } = await import("@omniroute/open-sse/config/providerModels");
+    const pricingContext: PricingResolutionContext = {
+      cache: new Map(),
+      reverseAlias: { ...PROVIDER_ID_TO_ALIAS },
+      ...(misses ? { misses } : {}),
+    };
 
-    const summaryRow = getUsageSummary(unifiedSource, unifiedParams) as Record<string, unknown>;
+    const apiKeyWhereClause = appendWhereCondition(
+      whereClause,
+      "(api_key_id IS NOT NULL AND api_key_id != '') OR (api_key_name IS NOT NULL AND api_key_name != '')"
+    );
+    if (searchParams.get("view") === "apiKeys") {
+      const byApiKey = buildApiKeyTotals(
+        getApiKeyTotalsRows(apiKeyWhereClause, params),
+        apiKeys,
+        (row) =>
+          computeUsageRowCost(
+            row as unknown as Record<string, unknown>,
+            pricingByProvider,
+            PROVIDER_ID_TO_ALIAS,
+            normalizeModelName,
+            computeCostFromPricing,
+            !includeFlatRateEstimates,
+            pricingContext
+          )
+      );
+      return NextResponse.json({ byApiKey });
+    }
 
-    const dailyRows = getDailyUsage(unifiedSource, unifiedParams) as UsageRows;
-    const dailyCostRows = getDailyCostRows(unifiedSource, unifiedParams) as UsageRows;
+    // Every query below that reads the unified source reads it grouped once instead of
+    // re-scanning raw usage rows per query (#22825).
+    rollup = materializeAnalyticsRollup(sourceOptions, timeZone);
+    const rollupSource = rollup.unifiedSource;
+    const rollupParams = rollup.unifiedParams;
 
-    const heatmapStart = new Date();
-    heatmapStart.setUTCDate(heatmapStart.getUTCDate() - 364);
+    const summaryRow = getUsageSummary(rollupSource, rollupParams) as unknown as Record<
+      string,
+      unknown
+    >;
+
+    // One grouped scan at day x provider x model x service tier feeds the daily cost, model,
+    // provider cost and service-tier views below. Each used to run the same scan on its own.
+    const dailyCostRows = getDailyCostRows(rollupSource, rollupParams, timeZone);
+    const dailyRows =
+      dailyUsageFromCostRows(dailyCostRows) ?? getDailyUsage(rollupSource, rollupParams, timeZone);
+
+    const today = dateKeyInTimeZone(new Date(), timeZone);
+    const heatmapStart = fromDisplayDateTime(`${shiftDateKey(today, -364)}T00:00:00.000`, timeZone);
     // Custom date range might need a wider heatmap window
     if (startDate) {
       const customStart = new Date(startDate);
@@ -470,30 +262,23 @@ async function computeAnalyticsResponse(request: Request): Promise<Response> {
       });
     }
 
-    const heatmapRows = getHeatmapRows(heatmapConditions, heatmapParams) as UsageRows;
+    const heatmapRows = getHeatmapRows(heatmapConditions, heatmapParams, timeZone);
 
-    const modelRows = getModelUsageRows(unifiedSource, unifiedParams) as UsageRows;
+    const modelRows = [...dailyCostRows].sort((left, right) => right.requests - left.requests);
 
-    const providerCostRows = getProviderCostRows(unifiedSource, unifiedParams) as UsageRows;
+    const providerCostRows = dailyCostRows;
 
-    const providerRows = getProviderUsageRows(unifiedSource, unifiedParams) as UsageRows;
+    const providerRows = getProviderUsageRows(rollupSource, rollupParams);
 
-    const accountCostWhereClause = whereClause
-      .replace(/timestamp/g, "usage_history.timestamp")
-      .replace(/api_key_/g, "usage_history.api_key_");
-    const accountCostRows = getAccountCostRows(accountCostWhereClause, params) as UsageRows;
+    const accountCostRows = getAccountCostRows(rollup.rawSource, rollupParams);
 
-    const accountRows = getAccountUsageRows(accountCostWhereClause, params) as UsageRows;
+    const accountRows = getAccountUsageRows(rollup.rawSource, rollupParams);
 
-    const apiKeyWhereClause = appendWhereCondition(
-      whereClause,
-      "(api_key_id IS NOT NULL AND api_key_id != '') OR (api_key_name IS NOT NULL AND api_key_name != '')"
-    );
-    const apiKeyRows = getApiKeyUsageRows(apiKeyWhereClause, params) as UsageRows;
+    const apiKeyRows = getApiKeyUsageRows(rollup.rawSource, rollupParams);
 
-    const serviceTierRows = getServiceTierUsageRows(unifiedSource, unifiedParams) as UsageRows;
+    const serviceTierRows = dailyCostRows;
 
-    const apiKeyMetadataRows = getApiKeyMetadataRows(apiKeyWhereClause, params) as UsageRows;
+    const apiKeyMetadataRows = getApiKeyMetadataRows(rollup.rawSource, rollupParams);
 
     const apiKeyMetadata = new Map<string, { latestName: string; aliases: Set<string> }>();
     for (const row of apiKeyMetadataRows) {
@@ -510,12 +295,18 @@ async function computeAnalyticsResponse(request: Request): Promise<Response> {
       apiKeyMetadata.set(groupKey, existing);
     }
 
-    const weeklyRows = getWeeklyPatternRows(unifiedSource, unifiedParams) as UsageRows;
+    const weeklyRows =
+      weeklyPatternFromDailyUsage(dailyRows) ??
+      getWeeklyPatternRows(rollupSource, rollupParams, timeZone);
 
-    const fallbackRow = getFallbackStats(whereClause, params) as Record<string, unknown>;
+    const fallbackRow = getFallbackStats(whereClause, params) as unknown as Record<string, unknown>;
     const errorBreakdown = getErrorTypeBreakdown(whereClause, params);
 
+    const cachedInput = getCachedInputAnalytics(sourceOptions, normalizeModelName, rollup);
     const summary = {
+      estimated: Number(summaryRow?.estimatedRequests || 0) > 0,
+      unknownEvidence: Number(summaryRow?.unknownEvidenceRequests || 0) > 0,
+      ...cachedInput.summary,
       totalRequests: Number(summaryRow?.totalRequests || 0),
       promptTokens: Number(summaryRow?.promptTokens || 0),
       completionTokens: Number(summaryRow?.completionTokens || 0),
@@ -536,6 +327,9 @@ async function computeAnalyticsResponse(request: Request): Promise<Response> {
           : 0,
       avgLatencyMs: Math.round(Number(summaryRow?.avgLatencyMs || 0)),
       totalCost: 0,
+      costReported: 0,
+      costEstimated: 0,
+      costUnknown: 0,
       firstRequest: summaryRow?.firstRequest || "",
       lastRequest: summaryRow?.lastRequest || "",
       fallbackCount: Number(fallbackRow?.fallbacks || 0),
@@ -574,20 +368,29 @@ async function computeAnalyticsResponse(request: Request): Promise<Response> {
     const allModels = new Set<string>();
 
     const dailyCostByDate = new Map<string, number>();
+    let costReportedTotal = 0;
+    let costEstimatedTotal = 0;
+    let costUnknownTotal = 0;
     for (const row of dailyCostRows) {
       const date = toStringValue(row.date);
       if (!date) continue;
 
-      // Calculate costs
-      const cost = computeUsageRowCost(
+      // Calculate costs, keeping the provider-reported, catalog-priced and
+      // unknown-provenance (archived rollup) parts apart so the summary can say
+      // how much of the figure is a bill.
+      const split = splitUsageRowCost(
         row,
         pricingByProvider,
         PROVIDER_ID_TO_ALIAS,
         normalizeModelName,
         computeCostFromPricing,
-        !includeFlatRateEstimates
+        !includeFlatRateEstimates,
+        pricingContext
       );
-      dailyCostByDate.set(date, (dailyCostByDate.get(date) || 0) + cost);
+      costReportedTotal += split.reported;
+      costEstimatedTotal += split.estimated;
+      costUnknownTotal += split.unknown;
+      dailyCostByDate.set(date, (dailyCostByDate.get(date) || 0) + split.total);
 
       // Group tokens by model for the day
       const model = normalizeModelName(row.model as string);
@@ -598,20 +401,22 @@ async function computeAnalyticsResponse(request: Request): Promise<Response> {
       allModels.add(model);
     }
 
-    const dailyTrend = dailyRows.map((row) => ({
-      date: row.date,
-      requests: Number(row.requests),
-      promptTokens: Number(row.promptTokens),
-      completionTokens: Number(row.completionTokens),
-      totalTokens: Number(row.totalTokens),
-      cost: roundCost(dailyCostByDate.get(toStringValue(row.date)) || 0),
-    }));
+    const dailyTrend = dailyRows
+      .filter((row) => row.date)
+      .map((row) => ({
+        date: row.date,
+        requests: Number(row.requests),
+        promptTokens: Number(row.promptTokens),
+        completionTokens: Number(row.completionTokens),
+        totalTokens: Number(row.totalTokens),
+        cost: roundCost(dailyCostByDate.get(toStringValue(row.date)) || 0),
+      }));
 
     const activityMap: Record<string, number> = {};
     for (const row of heatmapRows) {
-      activityMap[row.date as string] = Number(row.totalTokens);
+      if (row.date) activityMap[row.date] = Number(row.totalTokens);
     }
-    summary.streak = computeActivityStreak(activityMap);
+    summary.streak = computeActivityStreak(activityMap, today);
 
     const modelMap = new Map<string, Record<string, unknown>>();
     for (const row of modelRows) {
@@ -624,12 +429,13 @@ async function computeAnalyticsResponse(request: Request): Promise<Response> {
         PROVIDER_ID_TO_ALIAS,
         normalizeModelName,
         computeCostFromPricing,
-        !includeFlatRateEstimates
+        !includeFlatRateEstimates,
+        pricingContext
       );
-      // Keyed by model name alone (not provider) — the table renders one row per
-      // model, so the same model served via multiple provider connections/accounts
-      // must be merged here rather than producing duplicate `key={m.model}` rows.
-      const key = short;
+      // Keyed by provider + normalized model name so multi-provider deployments
+      // retain separate per-provider rows while same-provider raw spelling
+      // variants (e.g. prefixed vs unprefixed, #7535) still merge cleanly.
+      const key = `${provider}:${short}`;
       const existing = modelMap.get(key) || {
         model: short,
         provider,
@@ -662,6 +468,9 @@ async function computeAnalyticsResponse(request: Request): Promise<Response> {
 
     const byModel = Array.from(modelMap.values())
       .map((row) => ({
+        ...(cachedInput.byProviderModel.get(
+          providerModelCacheKey(row.provider, row.model, normalizeModelName)
+        ) ?? cachedInput.byModel.find((item) => normalizeModelName(item.model) === row.model)),
         model: row.model,
         provider: row.provider,
         rawModel: row.rawModel,
@@ -685,6 +494,9 @@ async function computeAnalyticsResponse(request: Request): Promise<Response> {
 
     const totalCost = Array.from(dailyCostByDate.values()).reduce((sum, cost) => sum + cost, 0);
     summary.totalCost = roundCost(totalCost);
+    summary.costReported = roundCost(costReportedTotal);
+    summary.costEstimated = roundCost(costEstimatedTotal);
+    summary.costUnknown = roundCost(costUnknownTotal);
 
     const providerCostByProvider = new Map<string, number>();
     for (const row of providerCostRows) {
@@ -696,7 +508,8 @@ async function computeAnalyticsResponse(request: Request): Promise<Response> {
         PROVIDER_ID_TO_ALIAS,
         normalizeModelName,
         computeCostFromPricing,
-        !includeFlatRateEstimates
+        !includeFlatRateEstimates,
+        pricingContext
       );
       providerCostByProvider.set(provider, (providerCostByProvider.get(provider) || 0) + cost);
     }
@@ -712,7 +525,8 @@ async function computeAnalyticsResponse(request: Request): Promise<Response> {
         PROVIDER_ID_TO_ALIAS,
         normalizeModelName,
         computeCostFromPricing,
-        !includeFlatRateEstimates
+        !includeFlatRateEstimates,
+        pricingContext
       );
       accountCostByAccount.set(accountKey, (accountCostByAccount.get(accountKey) || 0) + cost);
     }
@@ -728,60 +542,17 @@ async function computeAnalyticsResponse(request: Request): Promise<Response> {
       cost: roundCost(accountCostByAccount.get(toStringValue(row.accountKey, "unknown")) || 0),
     }));
 
-    const apiKeyMap = new Map<
-      string,
-      {
-        apiKey: string;
-        apiKeyId: string | null;
-        apiKeyName: string;
-        historicalApiKeyNames: string[];
-        requests: number;
-        promptTokens: number;
-        completionTokens: number;
-        totalTokens: number;
-        cost: number;
-      }
-    >();
-    for (const row of apiKeyRows) {
-      const apiKeyId = toStringValue(row.apiKeyId);
-      const apiKeyGroupKey = toStringValue(row.apiKeyGroupKey, "unknown");
-      const key = makeApiKeyUsageGroup(apiKeyId, apiKeyGroupKey);
-      const metadata = apiKeyMetadata.get(key);
-      const apiKeyName =
-        (apiKeyId ? currentApiKeyNames.get(apiKeyId) : undefined) ||
-        metadata?.latestName ||
-        apiKeyId ||
-        apiKeyGroupKey ||
-        "Unknown API key";
-      const existing = apiKeyMap.get(key) || {
-        apiKey: apiKeyId && apiKeyName !== apiKeyId ? `${apiKeyName} (${apiKeyId})` : apiKeyName,
-        apiKeyId: apiKeyId || null,
-        apiKeyName,
-        historicalApiKeyNames: Array.from(metadata?.aliases || []),
-        requests: 0,
-        promptTokens: 0,
-        completionTokens: 0,
-        totalTokens: 0,
-        cost: 0,
-      };
-
-      existing.requests += Number(row.requests);
-      existing.promptTokens += Number(row.promptTokens);
-      existing.completionTokens += Number(row.completionTokens);
-      existing.totalTokens += Number(row.totalTokens);
-      existing.cost += computeUsageRowCost(
+    const byApiKey = buildApiKeyUsage(apiKeyRows, apiKeyMetadata, currentApiKeyNames, (row) =>
+      computeUsageRowCost(
         row,
         pricingByProvider,
         PROVIDER_ID_TO_ALIAS,
         normalizeModelName,
         computeCostFromPricing,
-        !includeFlatRateEstimates
-      );
-      apiKeyMap.set(key, existing);
-    }
-    const byApiKey = Array.from(apiKeyMap.values())
-      .map((row) => ({ ...row, cost: roundCost(row.cost) }))
-      .sort((left, right) => right.cost - left.cost);
+        !includeFlatRateEstimates,
+        pricingContext
+      )
+    );
 
     const serviceTierMap = new Map<
       string,
@@ -820,7 +591,8 @@ async function computeAnalyticsResponse(request: Request): Promise<Response> {
         PROVIDER_ID_TO_ALIAS,
         normalizeModelName,
         computeCostFromPricing,
-        !includeFlatRateEstimates
+        !includeFlatRateEstimates,
+        pricingContext
       );
       existing.cost += actualCost;
       if (serviceTier === "flex") {
@@ -830,7 +602,8 @@ async function computeAnalyticsResponse(request: Request): Promise<Response> {
           PROVIDER_ID_TO_ALIAS,
           normalizeModelName,
           computeCostFromPricing,
-          !includeFlatRateEstimates
+          !includeFlatRateEstimates,
+          pricingContext
         );
         existing.savings += Math.max(0, standardCost - actualCost);
         existing.usageSavingsTokens += computeUsageSavingsTokens(
@@ -876,6 +649,7 @@ async function computeAnalyticsResponse(request: Request): Promise<Response> {
       totalTokens: 0,
     }));
     for (const row of weeklyRows) {
+      if (row.dayOfWeek == null) continue;
       const dayIdx = Number(row.dayOfWeek);
       if (dayIdx >= 0 && dayIdx <= 6) {
         const totalTokens = Number(row.totalTokens);
@@ -916,7 +690,14 @@ async function computeAnalyticsResponse(request: Request): Promise<Response> {
       modelNames,
       errorBreakdown,
       range,
+      hasUtcRollups: timeZone !== "UTC" && dailyCostRows.some((row) => row.isAggregated === 1),
       includesFlatRateEstimates: includeFlatRateEstimates,
+      ...(searchParams.get("includeProviderDailyUsage") === "true" &&
+      !apiKeyWhere &&
+      !startDate &&
+      !endDate
+        ? { providerDailyUsage: providerDailyUsageFromCostRows(dailyCostRows) ?? undefined }
+        : {}),
     } as any;
 
     if (presetsParam) {
@@ -935,7 +716,7 @@ async function computeAnalyticsResponse(request: Request): Promise<Response> {
           continue;
         }
 
-        const presetSinceIso = getRangeStartIso(presetRange);
+        const presetSinceIso = getRangeStartIso(presetRange, zone.data);
         const { unifiedSource: pSrc, unifiedParams: pParams } = buildPresetUnifiedSource({
           sinceIso: presetSinceIso ?? null,
           untilIso: null,
@@ -944,7 +725,7 @@ async function computeAnalyticsResponse(request: Request): Promise<Response> {
           apiKeyParams: apiKeyParamEntries,
         });
 
-        const presetModelRows = getPresetCostModelRows(pSrc, pParams) as UsageRows;
+        const presetModelRows = getPresetCostModelRows(pSrc, pParams);
 
         let presetTotalCost = 0;
         for (const row of presetModelRows) {
@@ -954,7 +735,8 @@ async function computeAnalyticsResponse(request: Request): Promise<Response> {
             PROVIDER_ID_TO_ALIAS,
             normalizeModelName,
             computeCostFromPricing,
-            !includeFlatRateEstimates
+            !includeFlatRateEstimates,
+            pricingContext
           );
         }
 
@@ -971,10 +753,11 @@ async function computeAnalyticsResponse(request: Request): Promise<Response> {
     console.error("Error computing analytics:", error);
     // Surface the real (sanitized) reason so the dashboard can show it instead of a
     // generic placeholder (#3356). buildErrorBody strips stacks/absolute paths.
-    const { buildErrorBody } = await import("@omniroute/open-sse/utils/error");
     const message = error instanceof Error ? error.message : String(error);
     return NextResponse.json(buildErrorBody(500, message || "Failed to compute analytics"), {
       status: 500,
     });
+  } finally {
+    rollup?.dispose();
   }
 }

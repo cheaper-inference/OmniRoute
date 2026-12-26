@@ -281,25 +281,42 @@ codex -p chat     # cx/gpt-5.5, nenhum esforço definido (padrão do servidor)
 Se você executar o OmniRoute em um VPS, poderá gerar automaticamente arquivos de perfil a partir do catálogo de modelos ativo:
 
 ```bash
-# Em um VPS (usa o OmniRoute local na porta 20128)
+# A partir de um VPS (usa o OmniRoute local na porta 20128)
 omniroute setup-codex
 
-# Em qualquer máquina — aponte para o seu VPS
+# A partir de qualquer máquina — aponte para seu VPS
 omniroute setup-codex --remote http://100.x.x.x:20128 --api-key sk-xxx
 
 # Visualize sem gravar arquivos
 omniroute setup-codex --remote http://100.x.x.x:20128 --dry-run
 
-# Gere apenas os perfis do GLM e do Kimi
+# Gere apenas os perfis GLM e Kimi
 omniroute setup-codex --only glm,kimi
 
 # Grave em um diretório personalizado
 omniroute setup-codex --codex-home /path/to/.codex
 ```
 
-O comando busca `/v1/models`, usa perfis ajustados para modelos conhecidos, recorre aos metadados do catálogo para outros modelos de texto compatíveis e grava `~/.codex/<name>.config.toml` para cada um. É idempotente — pode ser executado novamente com segurança.
+O comando consulta `/v1/models`, usa perfis ajustados para modelos conhecidos, recorre aos metadados do catálogo para outros modelos de texto compatíveis e grava `~/.codex/<name>.config.toml` para cada um. É idempotente — pode ser executado novamente com segurança.
 
-O OmniRoute também pode **sincronizar automaticamente** esses mesmos arquivos de perfil depois que uma descoberta/importação bem-sucedida de modelos do provedor altera o catálogo ativo. Esse recurso é **opcional e fica desativado por padrão**: ative-o no **painel CLI Code** ("CLI profile auto-sync" → Codex) ou defina `OMNIROUTE_AUTO_SYNC_CODEX_PROFILES=true` (ele também respeita `CLI_ALLOW_CONFIG_WRITES`, ativado por padrão). Quando habilitado, ele grava apenas arquivos de perfil `~/.codex/*.config.toml` separados; nunca altera o `~/.codex/config.toml` ativo/padrão, as configurações do Codex-lb, a autenticação ou a seleção do provedor.
+Se o `config.toml` base não tiver uma definição de `model_providers.omniroute`, a execução
+explícita de `setup-codex` incluirá essa definição em cada sobreposição gerada, usando o endpoint
+local ou remoto selecionado. O arquivo base permanece inalterado. Uma definição de provedor
+existente é herdada, incluindo seu endpoint e suas configurações de autenticação. Um TOML base
+inválido interrompe a geração antes que os perfis sejam gravados.
+
+Quando você fornece `--api-key` ou `OMNIROUTE_API_KEY`, um provedor recém-definido faz referência a
+`env_key = "OMNIROUTE_API_KEY"`; a chave em si nunca é salva nem exibida na
+visualização. Defina essa variável no ambiente em que você iniciar o Codex. Sem uma
+chave fornecida, a nova definição não exige chave, para uma instância do OmniRoute
+configurada para aceitar solicitações não autenticadas.
+
+A sincronização automática opcional do catálogo descrita abaixo preserva as definições de provedor já
+presentes em uma sobreposição, mas não inicializa novas configurações de provedor; configure primeiro o provedor
+por meio da configuração explícita ou do painel. As configurações de provedor existentes são omitidas
+das visualizações de execução simulada porque podem conter credenciais gerenciadas pelo operador.
+
+O OmniRoute também pode **sincronizar automaticamente** esses mesmos arquivos de perfil depois que uma descoberta/importação bem-sucedida de modelos do provedor alterar o catálogo ativo. Esse recurso é **opcional e fica desativado por padrão**: ative-o no **painel CLI Code** ("Sincronização automática de perfis da CLI" → Codex) ou defina `OMNIROUTE_AUTO_SYNC_CODEX_PROFILES=true` (ele também respeita `CLI_ALLOW_CONFIG_WRITES`, ativado por padrão). Quando habilitado, ele grava apenas arquivos de perfil `~/.codex/*.config.toml` separados; nunca altera o `~/.codex/config.toml` ativo/padrão, as configurações do Codex-lb, a autenticação ou a seleção do provedor.
 
 ---
 
@@ -458,105 +475,107 @@ Dentro de uma sessão interativa:
 
 ## Tarefas de longa duração
 
-Dois padrões do OmniRoute podem sabotar silenciosamente sessões de várias horas do Codex CLI. Nenhum deles é uma configuração do Codex CLI — ambos ficam do lado do OmniRoute. Usuários que migram uma configuração de proxies upstream que fixam contas e desabilitam limites de inatividade frequentemente encontram ambos os problemas e concluem que o OmniRoute “não consegue sustentar uma sessão longa”.
+Dois padrões OmniRoute podem sabotar silenciosamente sessões Codex CLI de várias horas. Nem uma configuração Codex CLI — está ativa no lado OmniRoute. Os usuários que migram uma configuração de proxies upstream que fixam contas e desativam cortes de inatividade geralmente atingem ambos e concluem que OmniRoute “não consegue sustentar uma sessão longa”.
 
-| Sintoma                                                                                               | Causa provável                                                                             | Configuração             |
-| ----------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------ | ------------------------ |
-| A sessão continua alternando entre contas / a continuidade do cache de prompts é perdida entre turnos | O TTL de afinidade de sessão é `0` (desabilitado)                                          | `sessionAffinityTtlMs`   |
-| A conexão é encerrada durante o raciocínio sem nenhum prompt visível para o cliente                   | O watchdog de inatividade do stream foi acionado após 10 minutos sem nenhum chunk upstream | `STREAM_IDLE_TIMEOUT_MS` |
+| Sintoma                                                                                      | Causa provável                                                               | Botão                    |
+| -------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------- | ------------------------ |
+| A sessão continua trocando de conta/a continuidade do prompt-cache é perdida entre os turnos | A afinidade da sessão TTL é `0` (desativada)                                 | `sessionAffinityTtlMs`   |
+| A conexão morre no meio do raciocínio, sem nenhum aviso voltado para o cliente               | Stream watchdog inativo disparado após 10 minutos sem nenhum pedaço upstream | `STREAM_IDLE_TIMEOUT_MS` |
 
-Discussões relacionadas: [#7126](https://github.com/diegosouzapw/OmniRoute/discussions/7126) (interrupções em tarefas longas), [#5718](https://github.com/diegosouzapw/OmniRoute/discussions/5718) (por que a afinidade vem desabilitada por padrão). Acompanhamento: [#7287](https://github.com/diegosouzapw/OmniRoute/issues/7287).
+Discussões relacionadas: [#7126](https://github.com/cheaper-inference/OmniRoute/discussions/7126) (quedas longas de tarefas), [#5718](https://github.com/cheaper-inference/OmniRoute/discussions/5718) (por que a afinidade é desativada). Rastreamento: [#7287](https://github.com/cheaper-inference/OmniRoute/issues/7287).
 
-### 1. Afinidade de sessão — fixe uma conversa em uma conta
+### 1. Afinidade de sessão — fixa uma conversa em uma conta
 
-**Padrão:** `sessionAffinityTtlMs = 0` (desabilitado).
+**Padrão:** `sessionAffinityTtlMs = 0` (desativado).
 
-**Onde configurar**
+**Onde configurá-lo**
 
-- Painel → **Configurações → Roteamento** → **Afinidade de sessão** → **TTL de afinidade (segundos)** (`ComboDefaultsTab`)
-- Ou faça PATCH das configurações com `sessionAffinityTtlMs` em **milissegundos** (intervalo do Zod de `0`–`86_400_000`, ou seja, até 24 horas)
+- Painel →** Configurações de roteamento →** →** Afinidade de sessão** →** Afinidade TTL (segundos)** (`ComboDefaultsTab`)
+- Ou configurações PATCH com `sessionAffinityTtlMs` em** milissegundos** (intervalo Zod `0`–`86_400_000`, ou seja, até 24 horas)
 
-> Renomeado em #7274 a partir de `codexSessionAffinityTtlMs`, que era exclusivo do Codex. A chave legada ainda é aceita como um alias somente leitura; novas configurações devem usar `sessionAffinityTtlMs`. Agora, a afinidade se aplica a **qualquer** provedor quando o TTL é maior que `0`, não apenas ao Codex — consulte [`docs/architecture/RESILIENCE_GUIDE.md`](../architecture/RESILIENCE_GUIDE.md) → Afinidade de sessão.
+> Renomeado em #7274 do `codexSessionAffinityTtlMs` somente do Codex. A chave herdada ainda é aceita como um alias somente leitura; novas configurações devem usar `sessionAffinityTtlMs`. A afinidade agora se aplica a** qualquer** provedor, uma vez que TTL está acima de `0`, não apenas Codex — veja [`docs/architecture/RESILIENCE_GUIDE.md`](../architecture/RESILIENCE_GUIDE.md) → Afinidade de sessão.
 
-**O que deixa de funcionar quando permanece em 0**
+> **Qoder e outros provedores.** A configuração é global e o PIN é mantido por provedor, portanto, um TTL acima de `0` também mantém uma conta Qoder para uma sessão. OmniRoute pega a chave da sessão de um cabeçalho de sessão (`x-session-id`, `x-codex-session-id`, `x-omniroute-session`, `x-claude-code-session-id`), do corpo (`metadata.session_id`, `conversation_id`, `session_id`, `prompt_cache_key`) ou então de um hash da primeira mensagem do usuário. Com o TTL em `0` (o padrão), um combo pode enviar cada turno para uma conta Qoder diferente, e um turno que se move para outra conta perde o prompt cache da primeira. No transporte PAT OmniRoute inicia um novo processo `qodercli` para cada solicitação, portanto, o affinity mantém a conta, mas não uma sessão do cliente Qoder. Consulte [Qoder no Guia de Provedores](../getting-started/PROVIDERS-GUIDE.md#qoder-choose-the-credential-transport).
 
-Cada turno de uma conversa de múltiplos turnos do Codex é roteado de forma independente pela estratégia de combinação ativa e pode chegar a uma **conta diferente a cada turno**. Isso interrompe a continuidade da sessão upstream / do cache de prompts. O OmniRoute só consulta os cabeçalhos de sessão do Codex (`x-codex-session-id` / `x-session-id` / `x-omniroute-session`) e campos do corpo, como `prompt_cache_key` / `session_id`, quando o TTL é maior que `0` (`extractSessionAffinityKey` em `src/sse/services/auth.ts`).
+**O que quebra quando fica em 0**
 
-**Recomendado para uma única tarefa de várias horas**
+Cada turno de uma conversa Codex multiturno é roteado independentemente pela estratégia de combinação ativa e pode chegar a um** conta diferente por turno** . Isso interrompe a continuidade da sessão upstream/cache de prompt. OmniRoute consulta apenas cabeçalhos de sessão Codex (`x-codex-session-id` / `x-session-id` / `x-omniroute-session`) e campos de corpo como `prompt_cache_key` / `session_id` quando TTL é maior que `0` (`extractSessionAffinityKey` em `src/sse/services/auth.ts`).
 
-Defina o TTL como um valor **maior que a duração esperada da tarefa em tempo real** (o máximo da interface é **86400 segundos** = 24 horas):
+**Recomendado para uma tarefa única de várias horas**
 
-| Duração esperada da tarefa | TTL de afinidade (interface, segundos) | `sessionAffinityTtlMs` |
-| -------------------------- | -------------------------------------- | ---------------------- |
-| Algumas horas              | `14400` (4h)                           | `14400000`             |
-| Durante a noite / ~12h     | `43200` (12h)                          | `43200000`             |
-| Dia inteiro                | `86400` (24h, máximo)                  | `86400000`             |
+Defina o TTL** acima da duração esperada do relógio de parede da tarefa** (UI máximo é** 86.400 segundos** = 24 horas):
 
-A adesão é deliberada: desabilitar a afinidade favorece o balanceamento de carga entre contas; habilitá-la favorece a continuidade de uma sessão longa do agente. Este guia **não** altera o padrão — operadores que executam tarefas longas do Codex precisam habilitá-la explicitamente.
+| Duração esperada da tarefa | Afinidade TTL (UI, segundos) | `sessionAffinityTtlMs` |
+| -------------------------- | ---------------------------- | ---------------------- |
+| Algumas horas              | `14400` (4h)                 | `14400000`             |
+| Pernoite / ~ 12h           | `43200` (12h)                | `43200000`             |
+| Dia inteiro                | `86400` (24h, máximo)        | `86400000`             |
 
-### 2. Tempo limite de inatividade do stream — não encerre turnos silenciosos de raciocínio
+A aceitação é deliberada: desabilitar a afinidade favorece o balanceamento de carga entre contas; habilitá-lo favorece a continuidade para uma longa sessão do agente. Este guia faz** não** alterar o padrão — operadores que executam tarefas Codex longas devem aceitar.
 
-**Padrão:** `STREAM_IDLE_TIMEOUT_MS = 600000` (10 minutos). Quando não definido, ele é herdado de `REQUEST_TIMEOUT_MS`; o valor-base compartilhado também é 600000. Consulte [`docs/guides/SETUP_GUIDE.md`](SETUP_GUIDE.md) → Tempos limite.
+### 2. Tempo limite de inatividade do fluxo — não mata turnos de raciocínio silenciosos
 
-**O que deixa de funcionar com o padrão**
+**Padrão:** `STREAM_IDLE_TIMEOUT_MS = 600000` (10 minutos). Herda de `REQUEST_TIMEOUT_MS` quando não definido; a linha de base compartilhada também é 600.000. Consulte Tempos limite [`docs/guides/SETUP_GUIDE.md`](SETUP_GUIDE.md) →.
 
-Um turno de raciocínio / ferramenta do Codex que permanece silencioso por mais de 10 minutos **sem nenhum chunk real do upstream** é encerrado à força pelo watchdog de inatividade do SSE (`open-sse/utils/stream.ts`). O cliente frequentemente vê apenas a conexão cair — correspondendo a “parou automaticamente sem nenhuma notificação”.
+**O que quebra no padrão**
 
-Detalhe crítico: o **heartbeat** SSE sintético do OmniRoute não reinicia o relógio de inatividade. Somente um chunk real do corpo do upstream atualiza `lastChunkTime`. Um modelo silencioso que ainda está “pensando” parece idêntico a um upstream travado do ponto de vista do watchdog.
+Um raciocínio/virada de ferramenta Codex que fica em silêncio por mais de 10 minutos com** nenhum pedaço real upstream** é fechado à força pelo watchdog ocioso SSE (`open-sse/utils/stream.ts`). O cliente geralmente vê uma queda de conexão simples — correspondente a “parado automaticamente sem qualquer notificação”.
 
-Inatividade relacionada do corpo no Undici: `FETCH_BODY_TIMEOUT_MS` (também usa por padrão a mesma referência de 10 minutos; `0` a desativa). Para streaming, `FETCH_TIMEOUT_MS` cobre apenas o estabelecimento da conexão / os primeiros cabeçalhos — quando o stream está ativo, as interrupções são controladas por `STREAM_IDLE_TIMEOUT_MS` e `FETCH_BODY_TIMEOUT_MS`.
+Detalhe crítico: SSE sintético de OmniRoute** batimento cardíaco não zera** o relógio ocioso. Apenas um pedaço de corpo upstream real atualiza `lastChunkTime`. Um modelo silencioso que ainda está “pensando” parece idêntico a um upstream parado do ponto de vista do cão de guarda.
 
-**Recomendado para uma única tarefa com várias horas de duração**
+Inatividade corporal Undici relacionada: `FETCH_BODY_TIMEOUT_MS` (também padroniza a mesma linha de base de 10 minutos; `0` a desativa). Para streaming, `FETCH_TIMEOUT_MS` cobre apenas a configuração da conexão/primeiros cabeçalhos — quando o stream está ativo, as paralisações são governadas por `STREAM_IDLE_TIMEOUT_MS` e `FETCH_BODY_TIMEOUT_MS`.
 
-No ambiente do processo do OmniRoute (`.env` / compose / systemd):
+**Recomendado para uma tarefa única de várias horas**
+
+No ambiente de processo OmniRoute (`.env` /compose/systemd):
 
 ```bash
-# Desativa os limites de inatividade do stream e do corpo para turnos longos de raciocínio
+# Disable stream idle + body inactivity cutoffs for long reasoning turns
 STREAM_IDLE_TIMEOUT_MS=0
 FETCH_BODY_TIMEOUT_MS=0
 ```
 
-Ou aumente-os para além do maior intervalo de silêncio esperado (os valores são em milissegundos):
+Ou aumente-os acima do intervalo de silêncio mais longo esperado (os valores são milissegundos):
 
 ```bash
-# Exemplo: permite até 2 horas de silêncio entre chunks do upstream
+# Example: allow up to 2 hours of silence between upstream chunks
 STREAM_IDLE_TIMEOUT_MS=7200000
 FETCH_BODY_TIMEOUT_MS=7200000
 ```
 
-Reinicie o OmniRoute após alterar essas variáveis de ambiente.
+Reinicie OmniRoute depois de alterar essas variáveis de ambiente.
 
-### Procedimento concreto — tarefa do Codex com várias horas de duração
+### Receita concreta — tarefa Codex de várias horas
 
-1. **Fixe a conta:** Painel → Configurações → Roteamento → Afinidade de sessão → TTL de afinidade = `43200` (12h) ou `86400` (máximo de 24h).
-2. **Aumente / desative os limites de inatividade** no ambiente do OmniRoute:
+1. **Fixe a conta:** Painel → Configurações → Roteamento → Afinidade de sessão → Afinidade TTL = `43200` (12h) ou `86400` (24h no máximo).
+2. **Aumentar/desativar cortes de inatividade** no ambiente de OmniRoute:
 
 ```bash
 STREAM_IDLE_TIMEOUT_MS=0
 FETCH_BODY_TIMEOUT_MS=0
 ```
 
-3. Mantenha o `config.toml` habitual do Codex (`wire_api = "responses"`, `base_url` correto, `OMNIROUTE_API_KEY`) — não existem opções de afinidade/inatividade no lado do Codex para esses dois comportamentos.
-4. Reinicie o OmniRoute e, em seguida, inicie a tarefa longa do Codex.
+3. Mantenha o `config.toml` Codex (`wire_api = "responses"`, correto `base_url`, `OMNIROUTE_API_KEY`) — não existem botões affinity/idle no lado do Codex para esses dois comportamentos.
+4. Reinicie OmniRoute e, em seguida, inicie a tarefa Codex longa.
 
-### Decisão sobre os padrões (#7287)
+### Decisão padrão (#7287)
 
-| Opção                    | Padrão distribuído | Alterar neste guia?                                                                                                            |
-| ------------------------ | ------------------ | ------------------------------------------------------------------------------------------------------------------------------ |
-| `sessionAffinityTtlMs`   | `0` (desativado)   | **Não** — continua sendo opcional (balanceamento de carga vs. continuidade; consulte a Discussão #5718)                        |
-| `STREAM_IDLE_TIMEOUT_MS` | `600000` (10 min)  | **Não** — permanece em 10 minutos para o tráfego geral; operadores de tarefas longas do Codex aumentam ou desativam esse valor |
+| Botão                    | Padrão de envio   | Mudança neste guia?                                                                                   |
+| ------------------------ | ----------------- | ----------------------------------------------------------------------------------------------------- |
+| `sessionAffinityTtlMs`   | `0` (desligado)   | **Não** — permanece opcional (balanceamento de carga versus continuidade; consulte a discussão #5718) |
+| `STREAM_IDLE_TIMEOUT_MS` | `600000` (10 min) | **Não** — permanece 10 minutos para trânsito geral; operadores Codex longos aumentam ou desabilitam   |
 
-Alterar globalmente qualquer um desses padrões mudaria o comportamento para todos os clientes de uma instância, não apenas para o Codex. Documente as opções; mantenha os padrões inalterados até que uma decisão explícita do operador determine o contrário.
+Inverter qualquer um dos padrões globalmente mudaria o comportamento de cada cliente de uma instância, não apenas Codex. Documente os botões; deixe os padrões de lado até que uma decisão explícita do operador diga o contrário.
 
-### Diagnóstico de encerramentos por inatividade
+### Diagnosticando cortes ociosos
 
-Quando o watchdog de inatividade é acionado, o OmniRoute registra uma linha com este formato:
+Quando o watchdog inativo é acionado, OmniRoute registra uma linha no formato:
 
 ```text
 [STREAM] Idle timeout: no data from codex for 600000ms (model: cx/gpt-5.5)
 ```
 
-Pesquise por `Idle timeout: no data from` (ou pelo código `stream_idle_timeout` / nome do erro `StreamIdleTimeoutError`). O segmento do provedor será aquele que o OmniRoute usou para essa solicitação (`codex`, outro ID de provedor ou `provider` se for desconhecido) — ele nem sempre é a string literal `codex`.
+Grep para `Idle timeout: no data from` (ou o código `stream_idle_timeout` /nome do erro `StreamIdleTimeoutError`). O segmento do provedor é qualquer OmniRoute usado para essa solicitação (`codex`, outro ID do provedor ou `provider` se for desconhecido). — nem sempre é a string literal `codex`.
 
 ---
 

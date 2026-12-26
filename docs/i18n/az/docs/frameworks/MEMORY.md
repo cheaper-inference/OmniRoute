@@ -4,25 +4,13 @@
 
 ---
 
-> **Əsas mənbə:** `src/lib/memory/` və `src/app/api/memory/`
-> **Son yenilənmə:** 2026-06-28 — v3.8.40 (standart olaraq deaktiv + int8 kvantlaşdırma uyğunlaşdırması)
+> **Həqiqətin mənbəyi:** `src/lib/memory/` və `src/app/api/memory/`
 
-OmniRoute API açarına (və istəyə bağlı olaraq sessiya identifikatoruna) əsaslanan davamlı söhbət yaddaşı təmin edir. Yaddaş qeydləri yüngül regex nümunə uyğunlaşdırması vasitəsilə LLM cavablarından avtomatik çıxarılır və sonrakı sorğulara başlanğıc sistem mesajı kimi (və ya sistem rolunu qəbul etməyən provayderlər üçün ilk istifadəçi mesajı kimi) yenidən əlavə edilir.
+OmniRoute API düyməsi (və isteğe bağlı olaraq sessiya id) ilə əsaslanan davamlı danışıq yaddaşını təmin edir. Yaddaşlar yüngül regex nümunəsi uyğunluğu vasitəsilə LLM cavablarından avtomatik olaraq çıxarılır və aparıcı sistem mesajı (və ya sistem rolunu rədd edən provayderlər üçün ilk istifadəçi mesajı) kimi sonrakı sorğulara yenidən daxil edilir.
 
-> **Yaddaş standart olaraq DEAKTİVDİR (v3.8.30+).** `DEFAULT_MEMORY_SETTINGS.enabled`
-> artıq `false` dəyərindədir (`src/lib/memory/settings.ts`). Yaddaşın aktivləşdirilməsi
-> əldə edilmiş kontekstdən `maxTokens` həddinədək (~2k) məlumatı **hər bir** söhbət
-> sorğusuna əlavə edir və bunun üçün ödəniş tutulur — bu, yeni quraşdırmalar və öz
-> kontekstini idarə edən müştərilər üçün gözlənilməz xərc ola bilər. **Settings → Memory**
-> bölməsində bunu açıq şəkildə aktivləşdirin (yaddaş aktiv olduqda `MemorySkillsTab`
-> token xərci barədə xəbərdarlıq bloku göstərir). Müştəri `x-omniroute-no-memory`
-> sorğu başlığından (`true`/`1`/`yes`) istifadə edərək yaddaşı ayrıca bir sorğu üçün
-> deaktiv edə bilər — [API_REFERENCE.md](../reference/API_REFERENCE.md) sənədindəki
-> sorğu başlıqları cədvəlinə baxın. Yaddaşsız sorğu `memoryOwnerId = null` təyin edir
-> və bununla həmin sorğu üçün **həm** yaddaş, **həm də** bacarıq əlavə edilməsini
-> deaktiv edir (`open-sse/handlers/chatCore/headers.ts::isNoMemoryRequested`).
+> **Yaddaş standart olaraq OFF dır (v3.8.30 +).** `DEFAULT_MEMORY_SETTINGS.enabled` indi `false` (`src/lib/memory/settings.ts`) olur. Yaddaşın `maxTokens` (~ 2k)-ə qədər əldə edilmiş kontekstini daxil etməsinin aktivləşdirilməsi** hər** yeni quraşdırmalar və öz kontekstini idarə edən müştərilər üçün təəccüblü bir qiymətə — söhbət sorğusu. Aşağıda açıq şəkildə daxil olun** Parametrlər → Yaddaş** (yaddaş aktivləşdirildikdə `MemorySkillsTab` mö'cüzə dəyəri ilə bağlı xəbərdarlıq işarəsini göstərir). Müştəri `x-omniroute-no-memory` sorğu başlığı (`true`/`1`/`yes`) ilə tək sorğudan imtina edə bilər — [API_REFERENCE.md](../reference/API_REFERENCE.md) -də sorğu başlığı cədvəlinə baxın. Yaddaşsız sorğu `memoryOwnerId = null` təyin edir, bu da onu söndürür** hər ikisi** həmin sorğu üçün yaddaş və bacarıq inyeksiyası (`open-sse/handlers/chatCore/headers.ts::isNoMemoryRequested`).
 
-Yaddaş istifadəçiyə görə deyil, **hər API açarı üzrə əhatələnir** — eyni API açarı ilə autentifikasiya edilmiş hər sorğu eyni yaddaş hovuzunu paylaşır və `sessionId` vasitəsilə istəyə bağlı əlavə əhatələndirmə mümkündür.
+Yaddaşdır** API açarı üçün əhatə dairəsi** , hər bir istifadəçi üçün deyil — eyni API açarı ilə təsdiqlənmiş hər sorğu eyni yaddaş hovuzunu paylaşır, əlavə olaraq `sessionId` ilə əhatə dairəsi.
 
 ## Arxitektura
 
@@ -156,36 +144,38 @@ hər sorğu üzrə maksimum `limit` qədər gözləyən qeydi emal edir. Gedişa
 - `last_reset_at` — son tam sıfırlamanın zaman damğası.
 - `vec_loaded` — sqlite-vec-in uğurla yüklənib-yüklənmədiyini göstərən 0/1 bayrağı.
 
-## Parametrlərin genişləndirilməsi
+## Parametrlər genişləndirməsi
 
-Doqquz embedding və vektor sahəsi `src/shared/schemas/memory.ts` faylındakı `MemorySettingsExtended` daxilində mövcuddur və `src/lib/db/settings.ts` vasitəsilə davamlı saxlanılır:
+Doqquz yerləşdirmə və vektor sahəsi `src/shared/schemas/memory.ts` faylındakı
+`MemorySettingsExtended` daxilində mövcuddur və `src/lib/db/settings.ts` vasitəsilə saxlanılır:
 
-| Sahə                     | Tip                                                | Standart dəyər | Təsvir                                                                         |
-| ------------------------ | -------------------------------------------------- | -------------- | ------------------------------------------------------------------------------ |
-| `embeddingSource`        | `"remote" \| "static" \| "transformers" \| "auto"` | `"auto"`       | İstifadə ediləcək embedding mənbəyi                                            |
-| `embeddingProviderModel` | `string \| null`                                   | `null`         | `provider/model` formatında provayder/model                                    |
-| `customBaseUrl`          | `string \| null`                                   | `null`         | Yalnız Memory üçün OpenAI-uyğun son nöqtənin baza URL-i                        |
-| `customModelId`          | `string \| null`                                   | `null`         | Fərdi son nöqtəyə göndərilən model ID-si                                       |
-| `transformersEnabled`    | `boolean`                                          | `false`        | Transformers.js üçün seçimlə aktivləşdirmə (MiniLM, ~400MB)                    |
-| `staticEnabled`          | `boolean`                                          | `false`        | Statik potion-base-8M lokal modeli üçün seçimlə aktivləşdirmə                  |
-| `rerankEnabled`          | `boolean`                                          | `false`        | Yenidən sıralama mərhələsini aktivləşdirir (hər sorğuya +200-500ms əlavə edir) |
-| `rerankProviderModel`    | `string \| null`                                   | `null`         | `provider/model` formatında yenidən sıralama provayderi/modeli                 |
+| Sahə                     | Növ                                                | İlkin dəyər | Təsvir                                                                      |
+| ------------------------ | -------------------------------------------------- | ----------- | --------------------------------------------------------------------------- |
+| `embeddingSource`        | `"remote" \| "static" \| "transformers" \| "auto"` | `"auto"`    | İstifadə ediləcək yerləşdirmə mənbəyi                                       |
+| `embeddingProviderModel` | `string \| null`                                   | `null`      | `provider/model` formatında provayder/model                                 |
+| `customBaseUrl`          | `string \| null`                                   | `null`      | Yalnız Memory üçün OpenAI-uyğun son nöqtənin əsas URL-i                     |
+| `customModelId`          | `string \| null`                                   | `null`      | Fərdi son nöqtəyə göndərilən model ID-si                                    |
+| `transformersEnabled`    | `boolean`                                          | `false`     | Transformers.js üçün seçim əsasında aktivləşdirmə (MiniLM, ~400MB)          |
+| `staticEnabled`          | `boolean`                                          | `false`     | Statik potion-base-8M lokal modeli üçün seçim əsasında aktivləşdirmə        |
+| `rerankEnabled`          | `boolean`                                          | `false`     | Yenidən sıralama addımını aktivləşdirir (hər sorğuya +200-500ms əlavə edir) |
+| `rerankProviderModel`    | `string \| null`                                   | `null`      | `provider/model` formatında yenidən sıralama provayderi/modeli              |
 
-`rerankProviderModel`, `POST /v1/rerank` tərəfindən müəyyən edilir (loopback üzərindən çağırılır), buna görə həmin marşrutun qəbul etdiyi hər şeyi qəbul edir: seçilmiş bulud yenidən sıralama modeli (`cohere/rerank-v3.5`, `jina-ai/jina-reranker-v3.5`, …) və ya `<node-prefix>/<model>` formatında OpenAI-uyğun provayder qovşağı (məsələn, TEI/Infinity sistemi üçün `skilled-mini/bge-reranker-v2-m3`). Loopback qovşaqları həmişə uyğundur; başqa hostdakı qovşaq (LAN, Tailscale) əlavə olaraq `RERANK_REMOTE_PROVIDER_NODES` funksiya bayrağını tələb edir və provayderin xarici URL siyasətindən keçməlidir — baxın: [Funksiya bayraqları](../reference/FEATURE_FLAGS.md). İdarə panelindəki seçim siyahısı seçilmiş provayderləri və lokal qovşaqları göstərir; istənilən etibarlı `provider/model` sətri birbaşa `PUT /api/settings/memory` vasitəsilə təyin edilə bilər.
-| `vectorStore` | `"sqlite-vec" \| "qdrant" \| "auto"` | `"auto"` | İstifadə ediləcək vektor backend-i |
+`rerankProviderModel`, `POST /v1/rerank` tərəfindən müəyyənləşdirilir (geridöngü üzərindən çağırılır), buna görə də həmin marşrutun qəbul etdiyi hər şeyi qəbul edir: seçilmiş bulud yenidən sıralama modeli (`cohere/rerank-v3.5`, `jina-ai/jina-reranker-v3.5`, …) və ya `<node-prefix>/<model>` formatında OpenAI-uyğun provayder qovşağı (məsələn, TEI/Infinity sistemi üçün `skilled-mini/bge-reranker-v2-m3`). Geridöngü qovşaqları və `OMNIROUTE_LOCAL_PROVIDER_NODE_HOSTS` daxilində göstərilən host adları (məsələn, Docker/Compose xidmət adı) həmişə uyğundur; başqa hostdakı qovşaq (LAN, Tailscale) əlavə olaraq `RERANK_REMOTE_PROVIDER_NODES` funksiya bayrağını tələb edir və provayderin çıxış URL siyasətindən keçməlidir — baxın: [Funksiya bayraqları](../reference/FEATURE_FLAGS.md). İdarəetmə panelindəki selektor seçilmiş provayderləri və lokal qovşaqları sadalayır; istənilən etibarlı `provider/model` sətri birbaşa `PUT /api/settings/memory` vasitəsilə təyin edilə bilər.
+| `vectorStore` | `"sqlite-vec" \| "qdrant" \| "auto"` | `"auto"` | İstifadə ediləcək vektor arxa tərəfi |
 
-Bunlar `GET /PUT /api/settings/memory` vasitəsilə əlçatandır (sxem: `MemorySettingsExtendedSchema`).
+Bunlar `GET /PUT /api/settings/memory` vasitəsilə təqdim olunur (sxem: `MemorySettingsExtendedSchema`).
 
-`remote` mənbəyi üçün Memory həmçinin ixtiyari `customBaseUrl` və
-`customModelId` parametrlərini qəbul edir. Onlar birlikdə qlobal embedding reyestrini
-dəyişdirmədən OpenAI-uyğun `/embeddings` son nöqtəsini və modeli seçirlər. Son nöqtə
-istifadədən əvvəl normallaşdırılır və provayderin xarici URL siyasəti ilə yoxlanılır: HTTP(S)
-tələb olunur, daxil edilmiş giriş məlumatları və sorğu sətirləri rədd edilir, bulud metadatası
-ünvanları isə bloklanmış qalır. Boş dəyərlər seçilmiş reyestr provayderini qoruyur. İdarə
-panelinə qaytarılan xətalar təmizlənir və son nöqtənin giriş məlumatları heç vaxt jurnala yazılmır.
+`remote` mənbəyi üçün Memory, həmçinin ixtiyari `customBaseUrl` və
+`customModelId` parametrlərini qəbul edir. Onlar birlikdə qlobal yerləşdirmə reyestrini
+dəyişdirmədən OpenAI-uyğun `/embeddings` son nöqtəsini və modelini seçirlər. Son nöqtə
+istifadədən əvvəl normallaşdırılır və provayderin çıxış URL siyasəti ilə yoxlanılır:
+HTTP(S) tələb olunur, daxil edilmiş autentifikasiya məlumatları və sorğu sətirləri rədd edilir,
+bulud metadatası ünvanları isə bloklanmış qalır. Boş dəyərlər seçilmiş reyestr provayderini
+qoruyur. İdarəetmə panelinə qaytarılan xətalar təmizlənir və son nöqtənin autentifikasiya
+məlumatları heç vaxt jurnala yazılmır.
 
-> **TODO (D20):** `global` əhatə dairəsi (yaddaşların bütün API açarları arasında paylaşılması)
-> bu buraxılışda həyata keçirilməyib. Bunun üçün sxem dəyişiklikləri və qlobal əldəetmə
+> **TODO (D20):** `global` əhatə dairəsi (yaddaşların bütün API açarları arasında paylaşılması) bu
+> buraxılışda həyata keçirilməyib. Bunun üçün sxem dəyişiklikləri və qlobal əldəetmə
 > yolu tələb olunur. Ayrı şəkildə izləyin.
 
 ## Saxlama qatları
@@ -305,27 +295,17 @@ Hər ikisində standart olaraq **deaktivdir** — açıq şəkildə aktivləşdi
 əhatə dairəsi isə `session`, `apiKey` və ya `global` variantlarından biridir.
 `getMemorySettings()` tərəfindən qaytarılan standart əhatə dairəsi `apiKey`-dir.
 
-## Faktların Çıxarılması (`extraction.ts`)
+## Faktların çıxarılması (`extraction.ts`)
 
-Çıxarılma LLM-əsaslı deyil, **requlyar ifadə əsaslıdır** — proses daxilində
-`setImmediate()` ilə icra olunur, buna görə cavab axınını heç vaxt bloklamır:
+Çıxarışdır** regex əsaslıdır** , LLM əsaslı — deyil, `setImmediate()` ilə prosesdə işləyir, buna görə də cavab axınını heç vaxt blok etmir:
 
-- **Üstünlük nümunələri** → `MemoryType.FACTUAL`
-  (məsələn, `Mən … üstün tuturam`, `Mən … çox xoşlayıram`, `ən sevdiyim …-dır`, `Mən … nifrət edirəm`)
-- **Qərar nümunələri** → `MemoryType.EPISODIC`
-  (məsələn, `Mən … istifadə edəcəyəm`, `Mən … seçdim`, `Mən … qərar verdim`, `Mən … qəbul edəcəyəm`)
-- **Davranış nümunələri** → `MemoryType.FACTUAL`
-  (məsələn, `Mən adətən …`, `Mən həmişə …`, `Mən … meylliyəm`)
+- **Üstünlük nümunələri** → `MemoryType.FACTUAL` (məsələn, `I prefer …`, `I really like …`, `my favorite is …`, `I hate …`)
+- **Qərar nümunələri** → `MemoryType.EPISODIC` (məsələn, `I'll use …`, `I chose …`, `I went with …`, `I'm going to adopt …`)
+- **Naxış nümunələri** → `MemoryType.FACTUAL` (məsələn, `I usually …`, `I always …`, `I tend to …`)
 
-Hər uyğunluq təmizlənir (`trim`, boşluqların birləşdirilməsi, maksimum 500 simvol),
-sabit `factKey(category, content)` vasitəsilə paket daxilində dublikatlardan
-təmizlənir və `{category, extractedAt, source: "llm_response"}` metadatası ilə
-`createMemory()` vasitəsilə saxlanılır. Daxil edilən mətn 64 KiB
-(`MAX_EXTRACTION_TEXT_LENGTH`) ilə məhdudlaşdırılır — daha uzun olduqda, ən son
-assistent məzmununun həmişə iştirak etməsi üçün mətnin **son hissəsi** istifadə olunur.
+Hər uyğunluq dezinfeksiya edilir (`trim`, boşluq-daralma, 500 simvolla məhdudlaşır), sabit `factKey(category, content)` vasitəsilə toplu daxilində təkmilləşdirilir və metadata `{category, extractedAt, source: "llm_response"}` ilə `createMemory()` vasitəsilə saxlanılır. Daxiletmə mətni daha uzun olduqda 64 KiB (`MAX_EXTRACTION_TEXT_LENGTH`) — ilə məhdudlaşdırılır,** quyruq** mətnin ən son köməkçi məzmunu həmişə iştirak etdiyi üçün istifadə olunur.
 
-`extractFactsFromText(text)` testlər üçün ixrac edilir və faktları saxlamadan
-strukturlaşdırılmış formada qaytarır.
+`extractFactsFromText(text)` testlər üçün ixrac edilir və strukturlaşdırılmış faktları saxlamadan qaytarır.
 
 ## Əldəetmə (`retrieval.ts`)
 
@@ -533,11 +513,7 @@ yerləşir.
 
 ## Keşləmə
 
-`src/lib/memory/store.ts`, `getMemory(id)` oxumaları üçün prosesdaxili LRU-oxşar keş
-(`MEMORY_CACHE_TTL = 1 dəq`, `MEMORY_MAX_CACHE_SIZE = 500`, ən köhnə qeydlərin 20 %-nin
-çıxarılması ilə), həmçinin öz əhatə dairəsinə malik keş istəyən çağırıcılar tərəfindən istifadə olunan
-`get`/`set`/`invalidate` metodlarına malik ümumi açar/dəyər `memoryCache` qatını
-(`src/lib/memory/cache.ts`) saxlayır (1 000 qeyddən ibarət LRU, standart TTL 5 dəq).
+`src/lib/memory/store.ts` `getMemory(id)` oxunuşları üçün prosesdə olan LRU-ish keşini (`MEMORY_CACHE_TTL = 1 min`, `MEMORY_MAX_CACHE_SIZE = 500`, 20% ən köhnə çıxarılma ilə) və üstəgəl öz əhatəli keşini istəyən zəng edənlərin istifadə etdiyi `get`/`set`/`invalidate` metodları ilə ümumi key/value `memoryCache` qatını (`src/lib/memory/cache.ts`) saxlayır ( LRU, 5 TTL ).
 
 ## Məxfilik və Həyat Dövrü
 
@@ -666,22 +642,22 @@ Tipik 4 nüvəli x86 serverində performans testi (hər mətn ~100 token):
 
 ---
 
-## Faktların Çıxarılması Nümunələri (v3.8.16+)
+## Fakt Çıxarış Nümunələri (v3.8.16 +)
 
-`extraction.ts` modulu (`src/lib/memory/extraction.ts`) söhbət mesajlarından strukturlaşdırılmış faktları çıxarmaq üçün **müntəzəm ifadə nümunələrinin uyğunlaşdırılmasından** istifadə edir. Bu nümunələri anlamaq istifadə ssenariniz üçün çıxarılma keyfiyyətini tənzimləməyə kömək edir.
+`extraction.ts` modulu (`src/lib/memory/extraction.ts`) istifadə edir** regex nümunəsi uyğunluğu** söhbət mesajlarından strukturlaşdırılmış faktları çıxarmaq üçün. Bu nümunələri başa düşmək istifadə halınız üçün çıxarma keyfiyyətini tənzimləməyə kömək edir.
 
-### Standart Nümunə Kateqoriyaları
+### Defolt Nümunə Kateqoriyaları
 
-| Kateqoriya          | Nümunə ifadə                                                                               | Çıxarılan məlumat               |
-| ------------------- | ------------------------------------------------------------------------------------------ | ------------------------------- |
-| PREFERENCE_PATTERNS | `"Mən <X>-ə üstünlük verirəm"`, `"Mən <X>-i sevirəm"`, `"Mən <X>-ə nifrət edirəm"`         | İstifadəçi seçimləri            |
-| DECISION_PATTERNS   | `"Mən <X>-dən istifadə edəcəyəm"`, `"Mən <X> etmək qərarına gəldim"`, `"Mən <X>-i seçdim"` | İstifadəçi qərarları (epizodik) |
-| PATTERN_PATTERNS    | `"Mən adətən <X> edirəm"`, `"Mən həmişə <X> edirəm"`, `"Mən heç vaxt <X> etmirəm"`         | Davamlı davranış nümunələri     |
+| Kateqoriya          | Nümunə nümunəsi                                             | Tular                           |
+| ------------------- | ----------------------------------------------------------- | ------------------------------- |
+| PREFERENCE_PATTERNS | `"I prefer <X>"`, `"I like <X>"`, `"I hate <X>"`            | İstifadəçi seçimləri            |
+| DECISION_PATTERNS   | `"I'll use <X>"`, `"I decided to <X>"`, `"I went with <X>"` | İstifadəçi qərarları (epizodik) |
+| PATTERN_PATTERNS    | `"I usually <X>"`, `"I always <X>"`, `"I never <X>"`        | Davamlı davranış nümunələri     |
 
-### Nümunə İfadələr (Sadələşdirilmiş)
+### Nümunə Nümunələr (Sadələşdirilmiş)
 
 ```ts
-// src/lib/memory/extraction.ts faylından
+// From src/lib/memory/extraction.ts
 const PREFERENCE_PATTERNS = [
   /\bI\s+(?:really\s+)?prefer\s+([^.,\n]+)/gi,
   /\bI\s+(?:really\s+)?like\s+([^.,\n]+)/gi,
@@ -694,35 +670,28 @@ const DECISION_PATTERNS = [
 const PATTERN_PATTERNS = [/\bI\s+usually\s+([^.,\n]+)/gi, /\bI\s+always\s+([^.,\n]+)/gi];
 ```
 
-### Nələr Çıxarılır
+### Nə çıxarılır
 
-İstifadəçi belə dedikdə:
+İstifadəçi dedikdə:
 
-> "Mən TypeScript-ə üstünlük verirəm. Bu layihə üçün Postgres-dən istifadə edəcəyəm. Mən həmişə göndərmədən əvvəl commit edirəm. Python-u sevmirəm."
-> Çıxarılma nəticəsində 4 yaddaş qeydi yaradılır:
+> "Mən TypeScript üstünlük verirəm. Bu layihə üçün Postgres istifadə edəcəyəm. Mən həmişə itələməzdən əvvəl öhdəlik götürürəm. Python-u sevmirəm." Ekstraksiya 4 yaddaş yaradır:
 >
-> | Açar                                 | Kateqoriya | Növ      | Məzmun                     |
-> | ------------------------------------ | ---------- | -------- | -------------------------- |
-> | `preference:typescript`              | seçim      | faktiki  | "TypeScript"               |
-> | `decision:postgres_for_this_project` | qərar      | epizodik | "Bu layihə üçün Postgres"  |
-> | `pattern:commit_before_pushing`      | nümunə     | faktiki  | "göndərmədən əvvəl commit" |
-> | `preference:python`                  | seçim      | faktiki  | "Python"                   |
+> | Açar | Kateqoriya | Növ | Məzmun | | ------------------------------------ | ---------- | -------- | --------------------------- | | `preference:typescript` | | | `decision:postgres_for_this_project` | "TypeScript" | " | | | bu layihə üçün Postgres " | | `pattern:commit_before_pushing` | nümunəsi | faktual | "itələmədən əvvəl törət" | | `preference:python` | üstünlük | faktiki | "Python" |
 
-### Çıxarılma Məhdudiyyətləri
+### Ekstraksiya Limitləri
 
-Nəzarətsiz çıxarılmanın qarşısını almaq üçün aşağıdakı məhdudiyyətlər tətbiq olunur:
+Qaçaq hasilatın qarşısını almaq üçün aşağıdakı məhdudiyyətlər tətbiq olunur:
 
-| Minimum məzmun uzunluğu | 3 simvol |
+| Min məzmun uzunluğu | 3 simvol |
 | Maksimum məzmun uzunluğu | 500 simvol |
 
-### Çıxarılmanı Nə Zaman Deaktiv Etmək Lazımdır
+### Ekstraksiyanı nə vaxt söndürmək lazımdır
 
-Yaddaş aktiv olduqda çıxarılma avtomatik olaraq işə salınır; yalnız çıxarılma üçün ayrıca keçid yoxdur. Onu söndürmək üçün yaddaşı tamamilə deaktiv edin (`enabled: false`
-dəyərini `PUT /api/settings/memory` vasitəsilə təyin edin). Aşağıdakı hallarda bunu etməyi nəzərdən keçirin:
+Yaddaş aktiv olduqda çıxarma avtomatik olaraq işləyir; ayrıca çıxarış üçün keçid yoxdur. Onu söndürmək üçün yaddaşı tamamilə söndürün (`enabled: false` via `PUT /api/settings/memory`). Bunu edərkən düşünün:
 
-- Mesaj həcminiz yüksəkdirsə və çıxarılma xərci əhəmiyyətlidirsə
-- Söhbətləriniz əsasən müvəqqətidirsə (çat, sazlama) və uzunmüddətli dəyəri yoxdursa
-- Konteksti artıq xüsusi plaginlər vasitəsilə toplayırsınızsa
+- Sizdə yüksək mesaj həcmi var və çıxarış dəyəri qeyri-ciddidir
+- Söhbətləriniz uzunmüddətli dəyəri olmayan əsasən keçicidir (söhbət, sazlama).
+- Siz artıq fərdi plaginlər vasitəsilə konteksti çəkirsiniz
 
 ---
 
@@ -856,12 +825,12 @@ Onu söndürülmüş saxlamaq üçün sadəcə `autoSummarize` ayarını standar
 
 ---
 
-## MemoryBackend Provayder Nümunəsi
+## MemoryBackend Provayder Şablonu
 
-> **Həqiqətin əsas mənbəyi:** `src/lib/memory/backend.ts`, `src/lib/memory/genericBackend.ts`, `src/lib/memory/manager.ts`
+> **Əsas həqiqət mənbəyi:** `src/lib/memory/backend.ts`, `src/lib/memory/genericBackend.ts`, `src/lib/memory/manager.ts`
 > **Testlər:** `src/lib/memory/__tests__/generic-backend.test.ts`
 
-MemoryBackend provayder nümunəsi mövcud yaddaş mühərriki üzərində **qoşula bilən backend abstraksiya qatı** təqdim edir. Yaddaş sistemi artıq vahid saxlama reallaşdırmasına bağlı olmaq əvəzinə, konfiqurasiya edilə bilən əsas/ehtiyat marşrutlaşdırma ilə çoxsaylı backend-ləri (SQLite, Obsidian, Notion, xüsusi HTTP backend-ləri) dəstəkləyir.
+MemoryBackend provayder şablonu mövcud yaddaş mühərriki üzərində **qoşula bilən abstraksiya qatı** təqdim edir. Yaddaş sistemi tək bir saxlama implementasiyasına bağlı olmaq əvəzinə, konfiqurasiya edilə bilən əsas/ehtiyat marşrutlaşdırması ilə bir neçə backend-i (SQLite, Obsidian, Notion, xüsusi HTTP backend-ləri) dəstəkləyir.
 
 ### Arxitektura
 
@@ -873,11 +842,11 @@ MemoryBackend provayder nümunəsi mövcud yaddaş mühərriki üzərində **qo�
                        │
 ┌──────────────────────▼───────────────────────────────────┐
 │                   MemoryManager                           │
-│           Singleton koordinator (manager.ts)              │
+│         Singleton orkestrator (manager.ts)                │
 │                                                          │
-│  Əsas ─────► Backend A  (məs. SQLite)                    │
-│  Ehtiyat ──► Backend B  (məs. Obsidian)                  │
-│              Backend C  (məs. GenericBackend ilə Notion)  │
+│  Əsas ─────► Backend A  (məs., SQLite)                   │
+│  Ehtiyat ──► Backend B  (məs., Obsidian)                 │
+│              Backend C  (məs., GenericBackend ilə Notion) │
 └──────────────────────┬───────────────────────────────────┘
                        │
         ┌──────────────┼──────────────┐
@@ -890,14 +859,14 @@ MemoryBackend provayder nümunəsi mövcud yaddaş mühərriki üzərində **qo�
 
 #### Əsas İnterfeys (`backend.ts`)
 
-Hər backend `MemoryBackend` interfeysini reallaşdırmalıdır:
+Hər bir backend `MemoryBackend` interfeysini implementasiya etməlidir:
 
 ```typescript
 interface MemoryBackend {
   readonly id: string;
   readonly displayName: string;
 
-  // CRUD
+  // CRUD əməliyyatları
   create(input: CreateMemoryInput): Promise<Memory>;
   get(id: string): Promise<Memory | null>;
   update(id: string, updates: Partial<...>): Promise<boolean>;
@@ -910,7 +879,7 @@ interface MemoryBackend {
   // Sağlamlıq
   health(): Promise<HealthCheckResult>;
 
-  // Həyat dövrü (ixtiyari)
+  // Həyat dövrü (istəyə bağlı)
   initialize?(): Promise<void>;
   shutdown?(): Promise<void>;
 }
@@ -918,43 +887,43 @@ interface MemoryBackend {
 
 #### MemoryManager (`manager.ts`)
 
-Aşağıdakıları yerinə yetirən singleton koordinator:
+Aşağıdakıları yerinə yetirən singleton orkestrator:
 
-- Backend-ləri `register(backend)` vasitəsilə **qeydiyyatdan keçirir** — başlanğıcda `index.ts` faylından çağırılır
-- Əsas + ehtiyat backend-ləri `configure(primary, fallbacks)` vasitəsilə **konfiqurasiya edir**
-- CRUD/axtarış əməliyyatlarını əsas backend-ə **yönləndirir**, xəta zamanı ehtiyat zəncirindən istifadə edir
+- Backend-ləri `register(backend)` vasitəsilə **qeydiyyatdan keçirir** — işə salınma zamanı `index.ts` faylından çağırılır
+- Əsas və ehtiyat backend-ləri `configure(primary, fallbacks)` vasitəsilə **konfiqurasiya edir**
+- CRUD/axtarış əməliyyatlarını əsas backend-ə **marşrutlaşdırır**, xəta baş verdikdə isə ehtiyat zəncirindən istifadə edir
 - Bütün backend-lərin **sağlamlığını** müntəzəm olaraq yoxlayır
 
-**Ehtiyat mexanizminin davranışı:**
+**Ehtiyat backend davranışı:**
 
-| Əməliyyat | Əsas                  | Ehtiyatlar                                    |
-| --------- | --------------------- | --------------------------------------------- |
-| `create`  | ✅ Yalnız əsas        | ❌                                            |
-| `get`     | ✅ Əvvəlcə əsası sına | ✅ Nəticə null olarsa, ehtiyatdan istifadə et |
-| `update`  | ✅ Yalnız əsas        | ✅ Gözləmədən sinxronlaşdır                   |
-| `delete`  | ✅ Yalnız əsas        | ✅ Gözləmədən sinxronlaşdır                   |
-| `list`    | ✅ Yalnız əsas        | ❌                                            |
-| `search`  | ✅ Əvvəlcə əsas       | ✅ Xəta zamanı ehtiyatdan istifadə et         |
+| Əməliyyat | Əsas                           | Ehtiyatlar                                  |
+| --------- | ------------------------------ | ------------------------------------------- |
+| `create`  | ✅ Yalnız əsas                 | ❌                                          |
+| `get`     | ✅ Əvvəlcə əsas backend-i sına | ✅ Nəticə null olarsa ehtiyat               |
+| `update`  | ✅ Yalnız əsas                 | ✅ Gözləmədən fon rejimində sinxronlaşdırma |
+| `delete`  | ✅ Yalnız əsas                 | ✅ Gözləmədən fon rejimində sinxronlaşdırma |
+| `list`    | ✅ Yalnız əsas                 | ❌                                          |
+| `search`  | ✅ Əvvəlcə əsas                | ✅ Xəta olarsa ehtiyat                      |
 
 #### GenericMemoryBackend (`genericBackend.ts`)
 
 İstənilən REST API-ni MemoryBackend-ə uyğunlaşdıran ümumi HTTP konnektoru. Aşağıdakılar üçün faydalıdır:
 
-- **Notion** — Notion API vasitəsilə qoşulun
-- **Obsidian** — Obsidian Local REST API vasitəsilə qoşulun
+- **Notion** — Notion API vasitəsilə qoşulma
+- **Obsidian** — Obsidian Local REST API vasitəsilə qoşulma
 - **Xüsusi backend-lər** — RESTful yaddaş API-si təqdim edən istənilən xidmət
 
 **Konfiqurasiya:**
 
 ```typescript
 interface GenericBackendConfig {
-  baseUrl: string;           // Backend API-sinin baza URL-i
-  apiKey?: string;           // Autentifikasiya üçün Bearer tokeni
-  headers?: Record<string, string>;  // Fərdi HTTP başlıqları
-  timeout?: number;          // Sorğu vaxt limiti (standart: 30000ms)
+  baseUrl: string;           // Backend API-sinin əsas URL-i
+  apiKey?: string;           // Autentifikasiya üçün Bearer token-i
+  headers?: Record<string, string>;  // Xüsusi HTTP başlıqları
+  timeout?: number;          // Sorğunun vaxt limiti (standart: 30000ms)
   backendType?: string;      // Jurnallaşdırma üçün
 
-  // Endpoint əvəzləmələri (standart dəyərlər REST konvensiyalarından istifadə edir)
+  // Son nöqtə əvəzləmələri (standart dəyərlər REST qaydalarından istifadə edir)
   endpoints?: {
     search?: string;   // standart: "/memories/search"
     create?: string;   // standart: "/memories"
@@ -965,12 +934,12 @@ interface GenericBackendConfig {
     health?: string;   // standart: "/health"
   };
 
-  // Sorğu parametr adlarının uyğunlaşdırılması
+  // Sorğu parametri adlarının uyğunlaşdırılması
   queryParams?: {
     query?/apiKeyId?/limit?/offset?/strategy?/maxTokens?/type?/sessionId?/orderBy?/orderDir?/options?
   };
 
-  // Yol parametr adlarının uyğunlaşdırılması
+  // Yol parametri adlarının uyğunlaşdırılması
   pathParams?: {
     id?/memoryId?
   };
@@ -984,11 +953,11 @@ createKnownBackend("obsidian"); // → localhost:27123 ünvanına yönəldilmiş
 createKnownBackend("notion"); // → api.notion.com/v1 ünvanına yönəldilmiş GenericMemoryBackend
 ```
 
-#### Daxili backend-lər
+#### Daxili Backend-lər
 
 ##### SQLiteBackend (`sqliteBackend.ts`)
 
-Standart əsas backend. `src/lib/memory/store.ts` vasitəsilə mövcud SQLite əsaslı yaddaş anbarını əhatə edir. Yüklənmə zamanı avtomatik qeydiyyata alınır.
+Standart əsas backend. `src/lib/memory/store.ts` vasitəsilə mövcud SQLite əsaslı yaddaş anbarını əhatə edir. İşə salınma zamanı avtomatik qeydiyyatdan keçirilir.
 
 ```typescript
 import { sqliteBackend } from "./sqliteBackend";
@@ -997,41 +966,97 @@ memoryManager.register(sqliteBackend);
 
 ##### ObsidianBackend (`obsidianBackend.ts`)
 
-Mövcud Obsidian inteqrasiyasını (`src/lib/memory/obsidianBackend.ts`) əhatə edir. Obsidian Local REST API vasitəsilə Obsidian anbarına qoşulur.
+Mövcud Obsidian inteqrasiyasını (`src/lib/memory/obsidianBackend.ts`) əhatə edir. Obsidian Local REST API vasitəsilə Obsidian vault-una qoşulur.
+
+##### ClaudeMemBackend (`claudeMemBackend.ts`)
+
+Lokal [claude-mem](https://github.com/thedotmack/claude-mem) worker-i üçün adapterdir — kodlaşdırma sessiyalarını "müşahidələr" kimi qeydə alan Claude Code / Codex / Cursor yaddaş plaginidir. Qeydiyyatdan keçirildikdə `/api/memory` REST marşrutları və A2A yaddaş axtarışı claude-mem hook-larının doldurduğu eyni anbarı oxuya və ona yaza bilər.
+
+Worker yalnız loopback interfeysinə bağlanır və `GenericMemoryBackend`-in SSRF qoruması bunu məqsədli şəkildə rədd edir. Bu adapter həmin qorumanı zəiflətmir: host sərt şəkildə `127.0.0.1` olaraq təyin edilib və konfiqurasiya sxemi (`ClaudeMemBackendConfigSchema`, `.strict()`) yalnız aşağıdakıları qəbul edir:
+
+| Açar        | Növ   | İlkin dəyər | Qeydlər                                                                                                                      |
+| ----------- | ----- | ----------- | ---------------------------------------------------------------------------------------------------------------------------- |
+| `port`      | ədəd  | —           | Məcburidir, 1024–65535. Parametrlər faylındakı claude-mem worker portu (ilkin dəyər `37700 + uid % 100`).                    |
+| `project`   | sətir | —           | İstifadə ediləcək claude-mem layihəsi. Təyin edilməyib → hər OmniRoute API açarı öz layihəsinə (`apiKeyId`) uyğunlaşdırılır. |
+| `timeoutMs` | ədəd  | `5000`      | Hər sorğu üçün taymaut, 100–30000.                                                                                           |
+
+Onu `PUT /api/settings/memory` vasitəsilə aktivləşdirin və OmniRoute-u yenidən başladın (backend-lər
+`initMemoryBackends()` daxilində yalnız bir dəfə qeydiyyatdan keçirilir):
+
+```json
+{
+  "backendConfigs": { "claude-mem": { "port": 37701, "project": "OmniRoute" } },
+  "fallbackBackends": ["claude-mem"]
+}
+```
+
+Onu REST API üçün saxlama backend-i etmək məqsədilə bunun əvəzinə `"primaryBackend": "claude-mem"`
+istifadə edin. Etibarsız konfiqurasiya jurnala yazılır (`claude-mem.backend.invalid_config`) və ötürülür,
+buna görə də SQLite əsas backend olaraq qalır.
+
+Uyğunlaşdırma və məhdudiyyətlər:
+
+- ID-lər `claude-mem:<observationId>` formatındadır; `get`/`delete` şəbəkə çağırışı etmədən digər
+  backend-lərin ID-lərini nəzərə almır.
+- `create` → `POST /api/memory/save`; OmniRoute sahələri (`apiKeyId`, `sessionId`, `type`,
+  `key`, `metadata`) claude-mem-in `metadata.omniroute` sahəsində daşınır və oxunarkən itkisiz geri qaytarılır.
+- `search` → `GET /api/search?format=json&type=observations`, `maxTokens` həddinə qədər
+  qısaldılır (simvol sayı / 4). `list` → worker-in səhifələnmiş müşahidələr endpoint-i (`total` aşağı sərhəddir —
+  worker say deyil, `hasMore` qaytarır).
+- Hook vasitəsilə əldə edilən müşahidələr `discovery` → `factual`, `decision` → `procedural` və
+  `bugfix`/`feature`/`refactor`/`change` → `episodic` şəklində uyğunlaşdırılır.
+- **Yeniləmələr yoxdur** (`update()` `false` qaytarır; müşahidələr dəyişdirilə bilməz) və **TTL yoxdur**
+  (`expiresAt` nəzərə alınmır). claude-mem `key` əsasında upsert etmək əvəzinə eyni saxlamaları deduplikasiya edir.
+- Prompt inyeksiyası (`retrieval.ts`) və `omniroute_memory_*` MCP alətləri hələ də SQLite-dan
+  birbaşa oxuyur — onlar `memoryManager` vasitəsilə işləmir, buna görə bu backend onları məlumatla təmin etmir.
+
+**claude-mem-in öz LLM çağırışlarının OmniRoute vasitəsilə yönləndirilməsi.** claude-mem müşahidələri
+LLM ilə sıxışdırır (ilkin seçim: Claude Agent SDK). Onun `openai-compatible` provayderi OmniRoute-a
+yönləndirilə və bununla combo fallback və xərc izləməsindən istifadə edə bilər. `~/.claude-mem/settings.json` daxilində:
+
+```json
+{
+  "CLAUDE_MEM_PROVIDER": "openai-compatible",
+  "CLAUDE_MEM_OPENAI_COMPAT_BASE_URL": "http://localhost:20128/v1",
+  "CLAUDE_MEM_OPENAI_COMPAT_API_KEY": "<OmniRoute API açarı>",
+  "CLAUDE_MEM_OPENAI_COMPAT_MODEL": "<OmniRoute modeli və ya combo>"
+}
+```
 
 ### Parametrlər
 
 Yaddaş backend-i parametrləri tətbiqin parametrlər cədvəlində saxlanılır və `src/lib/memory/settings.ts` vasitəsilə idarə olunur:
 
-| Parametr                  | Mühit/Konfiqurasiya açarı | Standart   | Təsvir                                      |
-| ------------------------- | ------------------------- | ---------- | ------------------------------------------- |
-| Əsas backend              | `memoryPrimaryBackend`    | `"sqlite"` | Əsas backend-in ID-si                       |
-| Ehtiyat backend-lər       | `memoryFallbackBackends`  | `[]`       | Sıralanmış ehtiyat backend ID-ləri          |
-| Backend konfiqurasiyaları | `memoryBackendConfigs`    | `{}`       | Hər backend üçün konfiqurasiya əvəzləmələri |
+| Parametr                  | Mühit/Konfiqurasiya açarı | İlkin dəyər | Təsvir                                      |
+| ------------------------- | ------------------------- | ----------- | ------------------------------------------- |
+| Əsas backend              | `memoryPrimaryBackend`    | `"sqlite"`  | Əsas backend-in ID-si                       |
+| Ehtiyat backend-lər       | `memoryFallbackBackends`  | `[]`        | Sıralanmış ehtiyat backend ID-ləri          |
+| Backend konfiqurasiyaları | `memoryBackendConfigs`    | `{}`        | Hər backend üçün konfiqurasiya əvəzləmələri |
 
 Parametrlər `normalizeMemorySettings()` vasitəsilə normallaşdırılır və `getMemorySettings()` daxilində keşlənir.
 
-### İlkinləşdirmə axını
+### İnisializasiya Axını
 
 ```
-Tətbiqin ilkin yüklənməsi
-  → index.ts importları (yan təsir): SQLiteBackend-i qeydiyyata alır
+Tətbiqin başlanğıcı
+  → index.ts importları (yan təsir): SQLiteBackend-i qeydiyyatdan keçirir
   → initMemoryBackends() tətbiqin həyat dövründən çağırılır:
       1. Parametrləri yüklə (getMemorySettings)
-      2. Əsas və ehtiyat backend-ləri konfiqurasiya et
-      3. Bütün backend-ləri ilkinləşdir (sağlamlıq yoxlaması)
+      1b. backendConfigs daxilində mövcud olan seçimli backend-ləri qeydiyyatdan keçir (claude-mem)
+      2. Əsas + ehtiyat backend-ləri konfiqurasiya et
+      3. Bütün backend-ləri inisializasiya et (sağlamlıq yoxlaması)
       4. Sorğular üçün hazırdır
 ```
 
-### Yeni backend əlavə etmək
+### Yeni Backend Əlavə Etmək
 
-1. `src/lib/memory/<name>Backend.ts` daxilində **`MemoryBackend` interfeysini tətbiq edin**
+1. `src/lib/memory/<name>Backend.ts` daxilində **`MemoryBackend` interfeysini reallaşdırın**
 2. `src/lib/memory/index.ts` faylından **ixrac edin**
-3. Yüklənmə zamanı `memoryManager.register(yourBackend)` ilə **qeydiyyata alın**
+3. Başlanğıc zamanı `memoryManager.register(yourBackend)` ilə **qeydiyyatdan keçirin**
 4. Parametrlər vasitəsilə **konfiqurasiya edin**: `memoryPrimaryBackend` dəyərini backend ID-nizə təyin edin
-5. `src/lib/memory/__tests__/generic-backend.test.ts` faylından istinad kimi istifadə edərək **sınaqdan keçirin**
+5. `src/lib/memory/__tests__/generic-backend.test.ts` faylını nümunə kimi istifadə edərək **test edin**
 
-#### Nümunə: Brain backend-i
+#### Nümunə: Brain Backend-i
 
 ```typescript
 import { createGenericMemoryBackend } from "./genericBackend";
@@ -1057,21 +1082,21 @@ memoryManager.register(brainBackend);
 npx vitest run src/lib/memory/__tests__/generic-backend.test.ts --reporter=verbose
 ```
 
-Gözlənilən nəticə: aşağıdakıları əhatə edən **35 test, hamısı uğurla keçir**:
+Gözlənilən nəticə: aşağıdakıları əhatə edən **35 test, hamısı uğurlu**:
 
 - Konstruktor (2)
 - Sağlamlıq yoxlaması (4) — uğur, 500 xətası, şəbəkə xətası, gecikmə
-- İlkinləşdirmə (2) — uğur, uğursuzluq
-- Yaratma (2) — standart endpoint, fərdi endpoint
-- Əldə etmə (4) — uğur, 404 → null, 404-dən fərqli xəta atılması, fərdi yol parametrləri
+- İnisializasiya (2) — uğur, uğursuzluq
+- Yaratma (2) — ilkin endpoint, fərdi endpoint
+- Əldə etmə (4) — uğur, 404 → null, 404-dən fərqli xəta, fərdi yol parametrləri
 - Yeniləmə (2) — uğur, 404 → false
 - Silmə (2) — uğur, 404 → false
 - Siyahılama (2) — sorğu parametrləri, fərdi parametr adları
-- Axtarış (3) — sorğu parametrləri, fərdi endpoint, seçimlərin seriallaşdırılması
-- Autentifikasiya başlıqları (2) — Bearer tokeni, fərdi başlıqlar
-- Fabrik (1)
+- Axtarış (3) — sorğu parametrləri, fərdi endpoint, seçimlərin serializasiyası
+- Avtorizasiya başlıqları (2) — Bearer tokeni, fərdi başlıqlar
+- Fabrika (1)
 
-#### Tip yoxlaması
+#### Növ yoxlaması
 
 ```bash
 npm run typecheck:core

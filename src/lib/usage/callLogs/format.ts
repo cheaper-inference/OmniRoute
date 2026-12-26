@@ -9,7 +9,7 @@ import {
   sanitizeErrorMessage,
   sanitizeUpstreamDetails,
 } from "@omniroute/open-sse/utils/errorSanitization.ts";
-import { sanitizePII } from "../../piiSanitizer";
+import { PII_STORED, sanitizePII } from "../../piiSanitizer";
 import {
   omitEncryptedReasoningFromLogChunks,
   protectErrorPayloadForLog,
@@ -47,6 +47,7 @@ export function parseInlineError(value: unknown): unknown {
 export function normalizeDetailState(value: unknown): CallLogDetailState {
   if (
     value === "ready" ||
+    value === "pending" ||
     value === "missing" ||
     value === "corrupt" ||
     value === "legacy-inline"
@@ -59,12 +60,12 @@ export function normalizeDetailState(value: unknown): CallLogDetailState {
 export function sanitizeErrorForLog(error: unknown): unknown {
   if (error === null || error === undefined) return null;
   if (typeof error === "string") {
-    return sanitizePII(sanitizeErrorMessage(error)).text;
+    return sanitizePII(sanitizeErrorMessage(error), false, PII_STORED).text;
   }
   try {
     if (error instanceof Error) {
-      const message = sanitizePII(sanitizeErrorMessage(error.message)).text;
-      const stack = sanitizePII(sanitizeErrorMessage(error.stack || "")).text;
+      const message = sanitizePII(sanitizeErrorMessage(error.message), false, PII_STORED).text;
+      const stack = sanitizePII(sanitizeErrorMessage(error.stack || ""), false, PII_STORED).text;
       const name = sanitizeErrorMessage(error.name) || "Error";
       return {
         message,
@@ -168,7 +169,7 @@ export function buildRequestSummary(
 
   const summary: JsonRecord = {};
   if (typeof body.query === "string" && body.query.trim().length > 0) {
-    summary.query = sanitizePII(body.query).text;
+    summary.query = sanitizePII(body.query, false, PII_STORED).text;
   }
 
   const filters = Object.fromEntries(
@@ -196,6 +197,16 @@ export function buildRequestSummary(
 // object yields "" (no caller passes plain objects — verified: 35 callers use
 // strings and Error only). Deliberate deviation from design §4 ("objet →
 // JSON.stringify"): a stringified object carries no classifier signal.
+// Statuses the journal names when the routing classifier abstains. The
+// classifier's verdict drives pauses and locks, so it stays silent on some
+// refusals; the journal drives none, so a bare status is enough to name the
+// family. Bounded to statuses no ambiguous code can join: a code that can
+// mean several things (400, 404 of a resource, 499) stays "unknown".
+const CALL_LOG_STATUS_FALLBACK: Record<number, ErrorTypeContract> = {
+  403: "forbidden",
+  410: "model_not_found",
+};
+
 export function classifyCallLogError(
   status: number,
   error: unknown,
@@ -203,7 +214,9 @@ export function classifyCallLogError(
 ): ErrorTypeContract | null {
   const errorText = typeof error === "string" ? error : error instanceof Error ? error.message : "";
   if (status === 0 ? errorText.length === 0 : status < 400) return null;
-  return classifyProviderError(status, errorText, provider) ?? "unknown";
+  const verdict = classifyProviderError(status, errorText, provider);
+  if (verdict !== null) return verdict;
+  return CALL_LOG_STATUS_FALLBACK[status] ?? "unknown";
 }
 
 // #13441: defense in depth at the `call_logs.error_type` write boundary. The

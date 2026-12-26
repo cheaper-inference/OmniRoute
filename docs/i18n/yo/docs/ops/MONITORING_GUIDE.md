@@ -99,37 +99,37 @@ Fún combo kọ̀ọ̀kan:
 
 ---
 
-## API Àyẹ̀wò Ìlera
+## Ilera Ṣayẹwo API
 
-OmniRoute ń pèsè ojú-ọ̀nà ìlera HTTP **méjì**. Wọn kò lè rọ́pò ara wọn fún àwọn olùṣètò.
+OmniRoute fi han** meji** HTTP ilera roboto. Wọn ti wa ni ko interchangeable fun orchestrators.
 
-| Ọ̀nà                          | Ìdí                                                            | Ìwọ̀n                         | Lò ó fún                                                          |
-| ---------------------------- | -------------------------------------------------------------- | ---------------------------- | ----------------------------------------------------------------- |
-| `GET /healthz`               | Ìwàláàyè/ìmúrasílẹ̀ ìgbésí-ayé (`ok` / `starting` / `stopping`) | Fúyẹ́ (àmì ìpele nìkan)       | **Ìmúrasílẹ̀** Kubernetes; **ìwàláàyè** rírọ̀ bí o bá gbọ́dọ̀ lo HTTP |
-| `GET /api/monitoring/health` | Àkótán jíjinlẹ̀ ti ètò + olùpèsè (DB, heap, iye catalog, …)     | Wúwo (DB sync / iṣẹ́ àbójútó) | Àwọn dashboard, àyẹ̀wò jíjinlẹ̀ blackbox, healthcheck inú Docker    |
+| Ona                          | Idi                                                                 | Iwọn                           | Lo fun                                                              |
+| ---------------------------- | ------------------------------------------------------------------- | ------------------------------ | ------------------------------------------------------------------- |
+| `GET /healthz`               | Igbesi aye liveness/readiness (`ok` / `starting` / `stopping`)      | Bintin (asia alakoso nikan)    | Kubernetes** imurasilẹ** ; asọ** igbesi aye** ti o ba gbọdọ lo HTTP |
+| `GET /api/monitoring/health` | Lakotan olupese eto + ti o jinlẹ (DB, okiti, awọn iṣiro katalogi,…) | Eru (ìsiṣẹpọ DB / iṣẹ ibojuwo) | Dashboards, blackbox jin sọwedowo, Docker'itumọ ti ilera ayẹwo      |
 
-> **Àkíyèsí:** Àwọn matrix ìlera olùpèsè, àwọn ìṣòro autopilot, àwọn olùṣọ́ quota, ìlera token, àti àlàyé latency tó ju ti `/api/monitoring/health` lọ wà nípasẹ̀ **irinṣẹ́ MCP** `observability_snapshot` tàbí àwọn ojú-ewé **dashboard** — kò sí àwọn ọ̀nà REST pàtó fún wọn.
+> **Akiyesi:** Awọn matiri ilera ti olupese, awọn ọran autopilot, awọn diigi ipin, ilera ami, ati alaye lairi ti o kọja `/api/monitoring/health` wa nipasẹ awọn**MCP ọpa** `observability_snapshot` tabi awọn** dasibodu** awọn oju-iwe — ko si awọn ipa ọna REST iyasọtọ fun wọnni.
 
-Àwọn ọ̀nà méjèèjì ń ṣiṣẹ́ lórí **Node event loop kan náà** tí ó ń bójú tó àwọn ìbéèrè. Ọ̀nà tí CPU ń dí mọ́ (iṣẹ́ catalog ńlá `GET /v1/models`, compression àyíká-ọ̀rọ̀ gígùn / kíkà token) lè dá **gbogbo** olùdarí HTTP dúró, pẹ̀lú `/healthz`. Event-loop tí ó dí ≠ process tí ó kú. Ó dára jù láti ṣàtúnṣe ohun tó ń gba gbogbo agbára; ṣíṣe àtúnṣe probe kàn dín àwọn pípa tí kò tọ́ kù.
+Mejeeji ipa-ṣiṣe lori awọn** kanna Node iṣẹlẹ lupu** bi mimu ìbéèrè. Ọna asopọ Sipiyu (iṣẹ katalogi `GET /v1/models` nla, titẹ ọrọ igba pipẹ / kika ami) le ṣe idaduro** gbogbo** awọn olutọju HTTP, pẹlu `/healthz`. Iṣẹlẹ-lupu nšišẹ ilana ≠ ti ku. Fẹ lati ṣatunṣe ẹlẹdẹ; Ṣiṣatunṣe iwadii nikan dinku awọn ipaniyan eke.
 
-### Probe olùṣètò tó fúyẹ́
+### Lightweight orchestrator ibere
 
 ```bash
 GET /healthz
-# tàbí HEAD /healthz
+# or HEAD /healthz
 ```
 
-- **200** + ara `ok` nígbà tí ìpele ìgbésí-ayé server bá ti múra
-- **503** + `starting` / `stopping` nígbà ìbẹ̀rẹ̀ tàbí ìdásílẹ̀
-- Ìmúṣẹ: `src/app/healthz/route.ts` (kò sí ping DB)
+- **200** + ara `ok` nigbati awọn olupin lifecycle alakoso ti šetan
+- **503** + `starting` / `stopping` lakoko bata tabi tiipa
+- imuse: `src/app/healthz/route.ts` (ko si DB ping)
 
-### Ìlera Ètò (jíjinlẹ̀)
+### Ilera eto (jinle)
 
 ```bash
 GET /api/monitoring/health
 ```
 
-Ìdáhùn:
+Idahun:
 
 ```json
 {
@@ -153,43 +153,35 @@ GET /api/monitoring/health
 }
 ```
 
-#### `credentialHealth`: probe-cache ní ìfiwéra pẹ̀lú SQLite `test_status`
+#### `credentialHealth`: ibere-kaṣe vs SQLite `test_status`
 
-`GET /api/monitoring/health` → `credentialHealth` ni **òṣùwọ̀n probe-cache inú memory**,
-kì í ṣe ìtújáde lẹ́sẹ̀kẹsẹ̀ ti `provider_connections.test_status`. Lẹ́yìn #12532,
-ọ̀nà ìbéèrè náà ń ka `getCachedCredentialHealthSummary()` nìkan; àwọn probe abẹ́lẹ̀
-ń sọ cache náà dọ̀tun níta event loop.
+`GET /api/monitoring/health` → `credentialHealth` ni** ni-iranti ibere-kaṣe won** , kii ṣe idalẹnu ifiwe `provider_connections.test_status`. Lẹhin #12532 ọna ibeere ka `getCachedCredentialHealthSummary()` nikan; Awọn iwadii abẹlẹ sọ kaṣe naa kuro ni lupu iṣẹlẹ.
 
-| Ìpele                     | Ibi                                                                   | Ohun tí ó túmọ̀ sí                                                                                                                                                                                                                       |
-| ------------------------- | --------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Òṣùwọ̀n probe-cache        | `credentialHealth.total` / `healthy` / `failed` / `unknown` / `stale` | Àwọn àbájáde probe ìlera credential tó ṣẹ̀ṣẹ̀ kẹ́yìn tí a ṣì ń pa mọ́ sínú memory process. `source` jẹ́ `probe-cache` ní gbogbo ìgbà.                                                                                                        |
-| Àlàyé connection tó kùnà  | `credentialHealth.failedConnections`                                  | Ó wà **nígbà tí `failed > 0` nìkan**. Àtòjọ tó ní ààlà ti àwọn row cache pẹ̀lú `status=error` (`connectionId`, `status`, `lastError` / `lastErrorType` tí a ti sọ di mímọ́). A máa ṣètò `failedOmitted` nígbà tí àtòjọ náà bá dé ààlà rẹ̀. |
-| Ipo SQLite tó dúró ṣinṣin | `credentialHealth.staleDbNonOkCount`                                  | Iye àwọn row connection tó **ṣiṣẹ́** (`is_active=1`) tí `test_status` tí a fi pamọ́ jẹ́ non-ok tí a mọ̀ (`error`, `expired`, `credits_exhausted`, `banned`, `deactivated`, `unavailable`).                                                  |
+| Layer                    | Nibo                                                                  | Ohun ti o tumo si                                                                                                                                                                                                        |
+| ------------------------ | --------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| Iwadi-kaṣe iwọn          | `credentialHealth.total` / `healthy` / `failed` / `unknown` / `stale` | Awọn abajade iwadii ilera ti ijẹrisi ti o kẹhin tun wa ni iranti ilana. `source` nigbagbogbo `probe-cache`.                                                                                                              |
+| Awọn alaye asopọ ti kuna | `credentialHealth.failedConnections`                                  | Lọwọlọwọ** nikan nigbati `failed > 0`** . Atokọ ti awọn laini kaṣe pẹlu `status=error` (`connectionId`, `status`, `lastError` / `lastErrorType` ti a sọ di mimọ). `failedOmitted` ti ṣeto nigbati akojọ ti wa ni capped. |
+| SQLite alalepo ipo       | `credentialHealth.staleDbNonOkCount`                                  | Iye ti** lọwọ** (`is_active=1`) awọn ila asopọ ti `test_status` ti o duro jẹ ti a mọ ti kii ṣe ok (`error`, `expired`, `credits_exhausted`, `banned`, `deactivated`, `unavailable`).                                     |
 
-Àwọn ìpele méjèèjì lè yàtọ̀ sí ara wọn láìní àṣìṣe:
+Awọn ipele meji le koo lori idi:
 
-- Òṣùwọ̀n `failed=0` nígbà tí `staleDbNonOkCount>0` — SQLite ṣì ní
-  `test_status` tó dúró ṣinṣin (fún àpẹẹrẹ `expired` tàbí `credits_exhausted`) tí snapshot
-  probe-cache tuntun kò kà sí `status=error`.
-- Òṣùwọ̀n `failed>0` nígbà tí SQLite dà bí ẹni pé ó ní ìlera — probe kan tó ṣẹ̀ṣẹ̀ wá kùnà, a sì
-  ti fi pamọ́ sínú cache; a kò tíì ṣe ìmúdójúìwọ̀n row DB náà, tàbí a ti parẹ́ rẹ̀ lẹ́yìn náà.
+- Iwọn `failed=0` nigba ti `staleDbNonOkCount>0` — SQLite tun ni `test_status` alalepo (fun apẹẹrẹ `expired` tabi `credits_exhausted`) pe aworan kaṣe iwadii tuntun ko ka bi `status=error`.
+- Won `failed>0` nigba ti SQLite wulẹ ni ilera — a laipe iwadi kuna ati ki o jẹ cache; ila DB ko ti ni imudojuiwọn, tabi nigbamii ti nu.
 
-Má ṣe fi ìkìlọ̀ ránṣẹ́ nítorí `provider_connections.test_status` nìkan nígbà tí o bá ń gba data láti
-endpoint yìí. Lo `failed` + `failedConnections` fún àwọn ìkùnà probe lẹ́sẹ̀kẹsẹ̀, kí o sì lo
-`staleDbNonOkCount` nígbà tí o bá nílò iye ipo tó dúró ṣinṣin tí a fi pamọ́.
+Maṣe ṣe akiyesi lori `provider_connections.test_status` nikan nigbati o ba pa aaye ipari yii kuro. Lo `failed` + `failedConnections` fun awọn ikuna iwadii laaye, ati `staleDbNonOkCount` nigbati o nilo kika ipo alalepo ti o duro.
 
-### Àwọn àbá probe Kubernetes
+### Awọn iṣeduro iwadii Kubernetes
 
-OmniRoute jẹ́ **process Node kan ṣoṣo** (event loop kan). Docker `HEALTHCHECK` àkọ́kọ́ ń tọ́ka sí `/healthz` tó fúyẹ́. `/api/monitoring/health` **wúwo jù** fún àwọn àkókò liveness kubelet.
+OmniRoute ni a** nikan Node ilana** (kan iṣẹlẹ lupu). Iṣura Docker `HEALTHCHECK` fojusi `/healthz` fẹẹrẹ. `/api/monitoring/health` ni** eru ju** fun kubelet liveness awọn aaye arin.
 
-| Ìdánwò            | Àfojúsùn tí a ṣedúrò fún                                                       | Àwọn àkíyèsí                                                                                                                                                                                                                                                                                                                                                                |
-| ----------------- | ------------------------------------------------------------------------------ | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| **Ìbẹ̀rẹ̀**         | HTTP `GET /healthz` pẹ̀lú `failureThreshold` gígùn (tàbí `startPeriod` ńlá)     | Ìbẹ̀rẹ̀ tútù + ìṣíkiri SQLite lè ju ìṣẹ́jú-àáyá díẹ̀ lọ                                                                                                                                                                                                                                                                                                                         |
-| **Ìmúrasílẹ̀**     | HTTP `GET /healthz`                                                            | Ìpele ìgbésí-ayé `ok` / `starting` / `stopping` (200 sí 503). Ó ṣì lè má dúró ṣinṣin bí CPU bá dí loop náà. **200 tó gba ọ̀pọ̀lọpọ̀ ìṣẹ́jú-àáyá kì í ṣe àmì ìlera** (#10303) — ó túmọ̀ sí pé event loop kò rí àkókò ṣiṣẹ́ kí handler oníbáìtì 3 náà tó ṣiṣẹ́                                                                                                                       |
-| **Ìwàláàyè**      | HTTP `GET /livez`, **tàbí TCP** lórí port iṣẹ́ àkọ́kọ́ (`PORT`, àiyipada `20128`) | `/livez` ń ṣàyẹ̀wò pé process wà láàyè nìkan (200 ní gbogbo ìgbà tí handler bá ṣiṣẹ́). Ó ṣì ń lo event loop kan náà — jíjẹ́ oníṣẹ́ púpọ̀ ≠ pípa, kò sì lè ṣàwárí event-loop starvation (#10303) ju bí TCP ṣe lè ṣe lọ. Yan **TCP** bí àwọn ìdánwò HTTP bá ń parí àkókò lábẹ́ ẹrù catalog/compression; má sì **pa** pod náà nítorí ìdádúró event-loop kékeré, láìka èyí tí o lò sí |
-| **Ìlera jíjinlẹ̀** | `GET /api/monitoring/health` láti ọ̀dọ̀ olùṣàyẹ̀wò òde                            | Kì í ṣe fún kubelet `livenessProbe` / `readinessProbe` tó máa ń ṣiṣẹ́ léraléra ní àárín àkókò kúkúrú                                                                                                                                                                                                                                                                         |
+| Iwadii               | Ibi-afẹde ti a ṣe iṣeduro                                                       | Awọn akọsilẹ                                                                                                                                                                                                                                                                                                                             |
+| -------------------- | ------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| **Ibẹrẹ**            | HTTP `GET /healthz` pẹlu `failureThreshold` gigun (tabi `startPeriod` nla)      | Ibẹrẹ tutu + SQLite ijira le kọja iṣẹju diẹ                                                                                                                                                                                                                                                                                              |
+| **Imurasilẹ**        | HTTP `GET /healthz`                                                             | Igbesi aye `ok` / `starting` / `stopping` (200 vs 503). Si tun flaps ti o ba ti lupu ti wa ni Sipiyu-dina. A** 200 ni ọpọ aaya ko ni ilera** (#10303) — o tumọ si pe loop iṣẹlẹ ti jẹ ebi pa ṣaaju ki oluṣakoso 3-baiti ti ṣiṣẹ                                                                                                          |
+| **Igbesi aye**       | HTTP `GET /livez`,** tabi TCP** lori ibudo iṣẹ akọkọ (`PORT`, aiyipada `20128`) | `/livez` jẹ ilana-laaye nikan (nigbagbogbo 200 ti olutọju ba nṣiṣẹ). O tun pin iṣẹlẹ loop — ti o nšišẹ ≠ ti ku, ati pe ko ṣe awari ebi iṣẹlẹ-lupu (#10303) eyikeyi ti o dara julọ ju TCP ṣe lọ. Fẹ**TCP** ti o ba HTTP wadi akoko jade labẹ catalog/compression fifuye; ṣe** kii ṣe** pa awọn podu lori kukuru iṣẹlẹ-lupu ibùso boya ona |
+| **Ilera ti o jinlẹ** | `GET /api/monitoring/health` lati oluyẹwo ita                                   | Kii ṣe fun kubelet `livenessProbe` / ju `readinessProbe`                                                                                                                                                                                                                                                                                 |
 
-Àpẹẹrẹ ìṣètò (ṣe àtúnṣe àwọn ààlà gẹ́gẹ́ bí ìbẹ̀rẹ̀ tútù àti ẹrù compression rẹ):
+Apẹrẹ apẹrẹ (ṣatunṣe awọn iloro si ibẹrẹ-tutu rẹ ati fifuye funmorawon):
 
 ```yaml
 ports:
@@ -215,27 +207,58 @@ livenessProbe:
   periodSeconds: 10
   timeoutSeconds: 3
   failureThreshold: 6
-  # Nígbà ìdádúró event-loop, HTTP /livez ṣì lè parí àkókò. TCP ni
-  # àṣàyàn oníṣọ́ra:
+  # Under event-loop stall HTTP /livez can still time out. TCP is the
+  # conservative alternative:
   # tcpSocket:
   #   port: http
 ```
 
-**Má ṣe** darí **liveness** kubelet sí `/api/monitoring/health`. Ọ̀nà yẹn ń ṣe iṣẹ́ DB/monitoring gidi, yóò sì fúnni ní èsì rere tí kò tọ́ lábẹ́ ẹrù.
+**Maṣe ṣe** ojuami kubelet** igbesi aye** ati `/api/monitoring/health`. Ọna yẹn n ṣiṣẹ DB/monitoring gidi ati pe yoo jẹ eke-rere labẹ ẹru.
 
-Àwọn ohun tó jọmọ́: [#10052](https://github.com/diegosouzapw/OmniRoute/issues/10052) (àwọn ìdánwò nígbà tí event loop bá dí), [#9685](https://github.com/diegosouzapw/OmniRoute/issues/9685) / [#10055](https://github.com/diegosouzapw/OmniRoute/pull/10055) (catalog pricing tó ń gba agbára púpọ̀), [#10117](https://github.com/diegosouzapw/OmniRoute/issues/10117) (compression token-count tó ń gba agbára púpọ̀).
+Ti o ni ibatan: [#10052](https://github.com/cheaper-inference/OmniRoute/issues/10052) (awọn iwadii lakoko ti iṣẹlẹ iṣẹlẹ n ṣiṣẹ), [#9685](https://github.com/cheaper-inference/OmniRoute/issues/9685) / [#10055](https://github.com/cheaper-inference/OmniRoute/pull/10055) (hog ifowoleri katalogi), [#10117](https://github.com/cheaper-inference/OmniRoute/issues/10117) (funmorawon token-count hog).
 
-### Iṣẹ́ àfikún lórí ọ̀nà ìbéèrè (ìrántí, ọgbọ́n, ìsọdọtun token)
+### eto eto (apakan iṣẹlẹ didi)
 
-Yíyọ ìrántí jáde, fífi ọgbọ́n sínú, àti ìsọdọtun OAuth token ń lo **Node event loop àkọ́kọ́** kan náà pẹ̀lú `/healthz`. Wọ́n jẹ́ àwọn ẹ̀ya ara tí a lè tan tàbí pa lórí dashboard (`memoryEnabled`, `skillsEnabled`), kì í ṣe worker pool. Wo [Àyíká — iye owó event-loop](../reference/ENVIRONMENT.md#event-loop-cost-of-memory-skills-and-token-refresh-10349).
+Lori agbalejo eto kan, OmniRoute sọ fun oluṣakoso iṣẹ nigbati o ti ṣetan ati tọju pinging rẹ, nitorinaa olupin ti iṣẹlẹ iṣẹlẹ rẹ di di pa ati tun bẹrẹ dipo iduro ati idakẹjẹ. Awọn pings wa lati iṣẹlẹ iṣẹlẹ ti olupin ti ara ẹni: nigbati o ba dina, wọn da duro, ati pe eto tun bẹrẹ iṣẹ naa ni kete ti `WatchdogSec` ba kọja laisi ọkan.
 
-### Ìlera Olùpèsè
+[`omniroute autostart enable`](../../bin/cli/tray/autostart.mjs) ti kọ ẹyọ olumulo kan tẹlẹ pẹlu eyi. Ẹyọ kan ti o kọ funrararẹ ( `Type=simple` aiyipada) ko ni oluṣọ, nitorinaa ṣafikun awọn laini wọnyi si apakan `[Service]` rẹ:
 
-> **Kò sí REST endpoint.** Dátà ìlera olùpèsè wà nípasẹ̀ irinṣẹ́ MCP `observability_snapshot` tàbí ojú-ewé dashboard `/dashboard/providers`.
+```ini
+[Service]
+Type=notify
+NotifyAccess=all
+WatchdogSec=180
+TimeoutStartSec=300
+```
 
-### Àlàyé Olùpèsè
+Ẹka ti ipilẹṣẹ ṣeto `Restart=on-failure`, nitorinaa ṣafikun laini yẹn daradara — laisi rẹ ajafitafita nikan npa iṣẹ ti o di di dipo ti tun bẹrẹ.
 
-> **Kò sí REST endpoint.** Àlàyé olùpèsè kọ̀ọ̀kan wà nípasẹ̀ ojú-ewé dashboard `/dashboard/providers`.
+- `Type=notify`: iṣẹ naa ti “bẹrẹ” nigbati olupin ba firanṣẹ `READY=1`, kii ṣe nigbati ilana naa ba ṣiṣẹ. `TimeoutStartSec` dè a lọra ibere.
+- `NotifyAccess=all`: awọn pings ni a firanṣẹ nipasẹ ilana olupin, eyiti o jẹ ọmọ alabojuto `omniroute serve`.
+- `WatchdogSec`: pings jade ni gbogbo iṣẹju 60, nitorinaa lo** 120 tabi diẹ ẹ sii** . Awọn iye kekere yoo tun bẹrẹ olupin ti o ni ilera.
+- Ṣiṣe `omniroute serve` ni iwaju. `--daemon` yọ olupin kuro lati inu akojọpọ ẹyọ naa ati pe ifọwo iwifunni ko pari.
+
+Ṣayẹwo pe o nṣiṣẹ lẹhin atunbẹrẹ:
+
+```bash
+systemctl --user show omniroute -p WatchdogUSec -p WatchdogTimestamp
+```
+
+`WatchdogUSec` ṣe afihan idaduro iṣeto ati `WatchdogTimestamp` n gbe siwaju ni iṣẹju kọọkan. Atunbẹrẹ ti o ṣẹlẹ nipasẹ oluṣọ ti wa ni igbasilẹ bi `Result=watchdog`. Lati pa awọn pings kuro lakoko ti o tọju ẹyọ naa bi o ti jẹ, ṣeto `OMNIROUTE_DISABLE_SD_NOTIFY=1`; laisi `NOTIFY_SOCKET` (ebute, Docker, Electron, Windows) ko si ohun ti a firanṣẹ.
+
+Abojuto nikan ṣayẹwo pe lupu iṣẹlẹ ntọju ṣiṣe. Olupin ti o lọra ṣugbọn ti o tun yipada ko tun bẹrẹ.
+
+### Ibeere aṣayan iṣẹ-ọna (iranti, awọn ọgbọn, isọdọtun ami)
+
+Iyọkuro iranti, abẹrẹ ogbon, ati isọdọtun OAuth tokini pin awọn** akọkọ Node iṣẹlẹ lupu** pẹlu `/healthz`. Wọn jẹ awọn ẹya dasibodu-toggle (`memoryEnabled`, `skillsEnabled`), kii ṣe adagun-odo oṣiṣẹ. Wo [Ayika — idiyele iṣẹlẹ-lupu](../reference/ENVIRONMENT.md#event-loop-cost-of-memory-skills-and-token-refresh-10349).
+
+### Ilera Olupese
+
+> **Ko si aaye ipari REST.** Awọn data ilera ti olupese wa nipasẹ MCP ọpa `observability_snapshot` tabi oju-iwe `/dashboard/providers` dasibodu.
+
+### Alaye Olupese
+
+> **Ko si aaye ipari REST.** Awọn alaye olupese-kọọkan wa nipasẹ oju-iwe dasibodu `/dashboard/providers`.
 
 ---
 

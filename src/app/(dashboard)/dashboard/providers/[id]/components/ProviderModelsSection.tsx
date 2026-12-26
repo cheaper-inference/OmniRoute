@@ -1,5 +1,7 @@
 "use client";
 
+import Icon from "@/shared/components/Icon";
+
 /**
  * ProviderModelsSection — Issue #3501 Phase 1m
  *
@@ -11,18 +13,22 @@
  * Cycle-safe: no import from ProviderDetailPageClient.
  */
 
-import { useState } from "react";
-import { Button } from "@/shared/components";
+import { useMemo, useState } from "react";
+import { ActionBar, AutoGrid, Button } from "@/shared/components";
 import { matchesModelCatalogQuery } from "@/shared/utils/modelCatalogSearch";
-import { isFreeModel, sortModelsFreeFirst } from "@/shared/utils/freeModels";
+import { sortModelsFreeFirst } from "@/shared/utils/freeModels";
+import { isModelFreeForProviderPage } from "../providerModelFreeFilter";
 import {
   getDisplayModelAlias,
   providerText,
   type ProviderMessageTranslator,
 } from "../providerPageHelpers";
 import ModelRow, { ModelVisibilityToolbar } from "./ModelRow";
+import { useStrictFreeBadge } from "./useStrictFreeBadge";
 import PassthroughModelsSection from "./PassthroughModelsSection";
 import CompatibleModelsSection from "./CompatibleModelsSection";
+import { useProviderContextOverrides } from "../hooks/useProviderContextOverrides";
+import { parseVisionOverrides, useModelVisionOverrides } from "../hooks/useModelVisionOverrides";
 import type { ModelCompatSavePatch } from "../hooks/useModelVisibilityHandlers";
 
 export interface ProviderModelsSectionProps {
@@ -45,9 +51,21 @@ export interface ProviderModelsSectionProps {
   allowModelImport: boolean;
 
   // Models data
-  models: Array<{ id: string; name?: string; source?: string }>;
-  modelMeta: { customModels: any[]; modelCompatOverrides?: any[] };
+  models: Array<{
+    id: string;
+    name?: string;
+    source?: string;
+    supportedEndpoints?: string[];
+    endpointCapabilitySource?: string;
+  }>;
+  modelMeta: {
+    customModels: any[];
+    modelCompatOverrides?: any[];
+    endpointAdapters?: Record<string, "available" | "unavailable" | "unknown">;
+  };
   modelAliases: Record<string, string>;
+  /** model id → combo names that reference it, for the "used in combo" badge. */
+  comboUsage?: Record<string, string[]>;
   syncedAvailableModels: any[];
   syncedCatalogAuthoritative?: boolean;
   compatibleFallbackModels: any[];
@@ -130,6 +148,7 @@ export default function ProviderModelsSection({
   models,
   modelMeta,
   modelAliases,
+  comboUsage,
   syncedAvailableModels,
   syncedCatalogAuthoritative = false,
   compatibleFallbackModels,
@@ -180,46 +199,75 @@ export default function ProviderModelsSection({
 }: ProviderModelsSectionProps) {
   const [freeFilter, setFreeFilter] = useState<"all" | "free" | "paid">("all");
   const [sortFreeFirst, setSortFreeFirst] = useState(false);
+  // #22041: the Free filter/sort/badge use the same display rule as the badge
+  // elsewhere (isModelFreeBadge + the strict flag), not the routing decider.
+  const strictFreeBadge = useStrictFreeBadge();
+  // Catalog rows only: the compatible/passthrough branches mount their own copy of
+  // the hook, so skip the duplicate fetch here. The key is the CANONICAL provider
+  // id — the one the capability resolver reads model_context_overrides by and the
+  // PUT guard validates — not the storage alias.
+  const isCatalogBranch = !isManagedAvailableModelsProvider && !providerInfo?.passthroughModels;
+  const { contextOverrides, savingContextModelId, saveContextWindowOverride } =
+    useProviderContextOverrides(providerId, t, { enabled: isCatalogBranch });
+  // #23363: same "Vision capable" control as compatible rows, under the same
+  // canonical provider id the Custom Models form and the runtime lookup use.
+  // The checked state comes from modelMeta (same GET, refreshed after every
+  // model edit, including Custom Models), so the hook is only used to save.
+  const visionOverrides = useModelVisionOverrides(providerId, t, fetchProviderModelMeta, {
+    enabled: false,
+  });
+  const catalogVisionOverrides = useMemo(
+    () =>
+      parseVisionOverrides({
+        models: modelMeta.customModels,
+        modelCompatOverrides: modelMeta.modelCompatOverrides,
+      }),
+    [modelMeta.customModels, modelMeta.modelCompatOverrides]
+  );
   const canConfigureAutoFetchModels = connections.some(
     (connection) => connection.isActive !== false && typeof connection.id === "string"
   );
   const autoFetchModelsToggle = canConfigureAutoFetchModels && (
-    <button
+    <Button
+      size="sm"
+      variant="outline"
       onClick={handleToggleAutoFetchModels}
       disabled={togglingAutoFetchModels}
-      className="flex items-center gap-1.5 px-2.5 py-1 rounded-lg border border-border bg-transparent cursor-pointer text-[12px] disabled:opacity-50 disabled:cursor-not-allowed"
+      aria-pressed={isAutoFetchModelsEnabled}
+      className="text-xs"
       title={providerText(
         t,
         "autoFetchModelsTooltip",
         "Fetch and cache upstream models when needed"
       )}
     >
-      <span
-        className="material-symbols-outlined text-[16px]"
-        style={{ color: isAutoFetchModelsEnabled ? "#22c55e" : "var(--color-text-muted)" }}
-      >
-        {isAutoFetchModelsEnabled ? "toggle_on" : "toggle_off"}
-      </span>
+      <Icon
+        name={isAutoFetchModelsEnabled ? "toggle_on" : "toggle_off"}
+        size={16}
+        className={isAutoFetchModelsEnabled ? "text-success" : "text-text-muted"}
+      />
       <span className="text-text-main">
         {providerText(t, "autoFetchModels", "Auto-fetch upstream models")}
       </span>
-    </button>
+    </Button>
   );
   const autoSyncToggle = allowModelImport && compatibleSupportsModelImport && canImportModels && (
-    <button
+    <Button
+      size="sm"
+      variant="outline"
       onClick={handleToggleAutoSync}
       disabled={togglingAutoSync}
-      className="flex items-center gap-1.5 px-2.5 py-1 rounded-lg border border-border bg-transparent cursor-pointer text-[12px] disabled:opacity-50 disabled:cursor-not-allowed"
+      aria-pressed={isAutoSyncEnabled}
+      className="text-xs"
       title={t("autoSyncTooltip")}
     >
-      <span
-        className="material-symbols-outlined text-[16px]"
-        style={{ color: isAutoSyncEnabled ? "#22c55e" : "var(--color-text-muted)" }}
-      >
-        {isAutoSyncEnabled ? "toggle_on" : "toggle_off"}
-      </span>
+      <Icon
+        name={isAutoSyncEnabled ? "toggle_on" : "toggle_off"}
+        size={16}
+        className={isAutoSyncEnabled ? "text-success" : "text-text-muted"}
+      />
       <span className="text-text-main">{t("autoSync")}</span>
-    </button>
+    </Button>
   );
   const modelDiscoveryControls = (
     <>
@@ -228,16 +276,21 @@ export default function ProviderModelsSection({
     </>
   );
 
-  const clearAllButton = (modelMeta.customModels.length > 0 || providerAliasEntries.length > 0) && (
-    <button
+  const clearAllButton = (modelMeta.customModels.length > 0 ||
+    providerAliasEntries.length > 0 ||
+    syncedAvailableModels.length > 0 ||
+    (modelMeta.modelCompatOverrides?.length ?? 0) > 0) && (
+    <Button
+      size="sm"
+      variant="danger"
+      icon="delete_sweep"
       onClick={handleClearAllModels}
       disabled={clearingModels}
-      className="flex items-center gap-1.5 px-2.5 py-1 rounded-lg border border-red-300 dark:border-red-800 bg-transparent cursor-pointer text-[12px] text-red-600 dark:text-red-400 hover:bg-red-50 dark:hover:bg-red-900/20 disabled:opacity-50 disabled:cursor-not-allowed"
       title={t("clearAllModels")}
+      className="text-xs"
     >
-      <span className="material-symbols-outlined text-[16px]">delete_sweep</span>
       <span>{t("clearAllModels")}</span>
-    </button>
+    </Button>
   );
 
   if (isManagedAvailableModelsProvider) {
@@ -261,18 +314,20 @@ export default function ProviderModelsSection({
 
     return (
       <div>
-        <div className="flex items-center gap-2 mb-4">
+        <ActionBar align="start" className="mb-4">
           {modelDiscoveryControls}
           {clearAllButton}
-        </div>
+        </ActionBar>
         <CompatibleModelsSection
           providerStorageAlias={providerStorageAlias}
           providerDisplayAlias={providerDisplayAlias}
           modelAliases={modelAliases}
+          comboUsage={comboUsage}
           availableModels={syncedAvailableModels}
           syncedCatalogAuthoritative={syncedCatalogAuthoritative}
           customModels={modelMeta.customModels}
           fallbackModels={compatibleFallbackModels}
+          endpointAdapters={modelMeta.endpointAdapters ?? {}}
           description={description}
           inputLabel={inputLabel}
           inputPlaceholder={inputPlaceholder}
@@ -329,7 +384,7 @@ export default function ProviderModelsSection({
 
     return (
       <div>
-        <div className="flex items-center gap-2 mb-4">
+        <ActionBar align="start" className="mb-4">
           {allowModelImport && (
             <Button
               size="sm"
@@ -346,14 +401,16 @@ export default function ProviderModelsSection({
           {allowModelImport && !canImportModels && (
             <span className="text-xs text-text-muted">{t("addConnectionToImport")}</span>
           )}
-        </div>
+        </ActionBar>
         <PassthroughModelsSection
           providerAlias={providerAlias}
           modelAliases={modelAliases}
+          comboUsage={comboUsage}
           catalogModels={models}
           syncedCatalogAuthoritative={syncedCatalogAuthoritative}
           availableModels={syncedAvailableModels}
           customModels={modelMeta.customModels}
+          endpointAdapters={modelMeta.endpointAdapters ?? {}}
           description={passthroughDescription}
           inputLabel={passthroughInputLabel}
           inputPlaceholder={passthroughInputPlaceholder}
@@ -375,6 +432,7 @@ export default function ProviderModelsSection({
           bulkTogglePending={bulkVisibilityAction !== null}
           togglingModelId={togglingModelId}
           onTestModel={onTestModel}
+          onModelsChanged={fetchProviderModelMeta}
           modelTestStatus={modelTestStatus}
           onModelTestStatusChange={onModelTestStatusChange}
           testingModelId={testingModelId}
@@ -387,23 +445,27 @@ export default function ProviderModelsSection({
     );
   }
 
-  const importButton = allowModelImport ? (
-    <div className="flex items-center gap-2 mb-4">
-      <Button
-        size="sm"
-        variant="secondary"
-        icon="download"
-        onClick={handleImportModels}
-        disabled={!canImportModels || importingModels}
-      >
-        {importingModels ? t("importingModels") : t("importFromModels")}
-      </Button>
-      {modelDiscoveryControls}
-      {!canImportModels && (
-        <span className="text-xs text-text-muted">{t("addConnectionToImport")}</span>
-      )}
-    </div>
-  ) : null;
+  const importButton =
+    allowModelImport || clearAllButton ? (
+      <ActionBar align="start" className="mb-4">
+        {allowModelImport && (
+          <Button
+            size="sm"
+            variant="secondary"
+            icon="download"
+            onClick={handleImportModels}
+            disabled={!canImportModels || importingModels}
+          >
+            {importingModels ? t("importingModels") : t("importFromModels")}
+          </Button>
+        )}
+        {allowModelImport && modelDiscoveryControls}
+        {clearAllButton}
+        {allowModelImport && !canImportModels && (
+          <span className="text-xs text-text-muted">{t("addConnectionToImport")}</span>
+        )}
+      </ActionBar>
+    ) : null;
 
   if (models.length === 0) {
     return (
@@ -430,7 +492,11 @@ export default function ProviderModelsSection({
   const modelsWithVisibility = models.map((model) => ({
     ...model,
     isHidden: effectiveModelHidden(model.id),
-    isFree: isFreeModel(providerId, { id: model.id, isFree: (model as any).isFree }),
+    isFree: isModelFreeForProviderPage(
+      providerId,
+      { id: model.id, name: model.name, isFree: (model as any).isFree },
+      strictFreeBadge
+    ),
   }));
   const filteredModels = modelsWithVisibility.filter((model) => {
     const matchesQuery = matchesModelCatalogQuery(modelFilter, {
@@ -497,15 +563,42 @@ export default function ProviderModelsSection({
           onSortFreeFirstChange={setSortFreeFirst}
         />
       )}
-      <div className="flex flex-wrap gap-3">
+      <AutoGrid>
         {displayModels.map((model) => {
           return (
             <ModelRow
               key={model.id}
               model={model}
+              endpointInfo={(() => {
+                const discovered = syncedAvailableModels.find((row) => row.id === model.id);
+                const operator = modelMeta.customModels.find((row) => row.id === model.id);
+                // Endpoint metadata and its provenance travel together: taking them
+                // from different rows reports a discovered list under a registry
+                // row's (absent) provenance, which is how a declared Mistral card
+                // still rendered as "Assumed". The operator row wins outright; then
+                // the discovered row; the registry row only when it declares a list.
+                const endpointSource = operator?.supportedEndpoints?.length
+                  ? operator
+                  : discovered?.supportedEndpoints?.length
+                    ? discovered
+                    : model.supportedEndpoints?.length
+                      ? model
+                      : undefined;
+                return {
+                  supportedEndpoints: endpointSource?.supportedEndpoints,
+                  endpointCapabilitySource: endpointSource?.endpointCapabilitySource,
+                  discoveredEndpoints: discovered?.supportedEndpoints,
+                  resettable: Boolean(
+                    discovered && operator?.endpointCapabilitySource === "operator"
+                  ),
+                  onChanged: fetchProviderModelMeta,
+                  adapterStatuses: modelMeta.endpointAdapters ?? {},
+                };
+              })()}
               fullModel={`${providerDisplayAlias}/${model.id}`}
               provider={providerId}
               alias={aliasByModelId[model.id]}
+              combos={comboUsage?.[model.id]}
               copied={copied}
               onCopy={onCopy}
               onSetAlias={(a) => onSetAlias(model.id, a, providerDisplayAlias)}
@@ -526,17 +619,23 @@ export default function ProviderModelsSection({
               onTestModel={onTestModel}
               testStatus={modelTestStatus[model.id] || null}
               testingModel={testingModelId === model.id}
+              contextWindowOverride={contextOverrides[model.id] ?? null}
+              onSaveContextWindowOverride={saveContextWindowOverride}
+              savingContextOverride={savingContextModelId === model.id}
+              visionOverride={catalogVisionOverrides[model.id]}
+              onSaveVisionOverride={visionOverrides.save}
+              savingVisionOverride={visionOverrides.savingModelId !== null}
             />
           );
         })}
         {filteredModels.length === 0 && modelFilter && (
-          <p className="text-sm text-text-muted py-2">
+          <p className="col-span-full text-sm text-text-muted py-2">
             {providerText(t, "noModelsMatch", `No models match "${modelFilter}"`, {
               filter: modelFilter,
             })}
           </p>
         )}
-      </div>
+      </AutoGrid>
     </div>
   );
 }

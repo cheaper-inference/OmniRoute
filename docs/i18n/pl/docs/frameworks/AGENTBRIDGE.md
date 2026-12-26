@@ -14,36 +14,36 @@ AgentBridge to proxy MITM (Man-in-the-Middle) OmniRoute, który przechwytuje ruc
 
 ## §1 Przegląd
 
-### Czym jest AgentBridge?
+### Co to jest AgentBridge?
 
-Gdy agent IDE (np. GitHub Copilot, Cursor, Claude Code) wykonuje wywołanie API, łączy się bezpośrednio z upstreamowym dostawcą AI (OpenAI, Anthropic itd.). AgentBridge przechwytuje to połączenie w sposób przezroczysty na poziomie TLS — bez konieczności zmiany konfiguracji agenta — i przepisuje żądanie przez OmniRoute.
+Kiedy agent IDE (np. GitHub Copilot, Cursor, Claude Code) wykonuje wywołanie API, łączy się on bezpośrednio z nadrzędnym dostawcą AI (OpenAI, Anthropic itp.). AgentBridge przechwytuje to połączenie w sposób przezroczysty na poziomie TLS — bez konieczności zmiany konfiguracji agenta — i przepisuje żądanie poprzez OmniRoute.
 
-Dzięki temu możesz:
+Oznacza to, że możesz:
 
-- **Przekierować dowolnego agenta do dowolnego providera**: Copilot rozmawia z OpenAI? Przekieruj go na Anthropic Claude, Gemini lub dowolny z 329 wpisów katalogu OmniRoute.
-- **Stosować mapowania modeli**: `gemini-3-flash` → `claude-sonnet-4.7` w sposób przezroczysty na poziomie handlera.
-- **Obserwować cały ruch agentów**: każde przechwycone żądanie jest publikowane w [Traffic Inspector](./TRAFFIC_INSPECTOR.md).
-- **Stosować odporność OmniRoute**: combo routing, circuit breakery, fallbacki i śledzenie kosztów działają także dla ruchu agentów IDE.
+- **Przekieruj dowolnego agenta do dowolnego dostawcy** : Copilot rozmawia z OpenAI? Przekieruj go do Anthropic Claude, Gemini lub dowolnego z 541 dostawców OmniRoute.
+- **Zastosuj mapowania modelu** : `gemini-3-flash` → `claude-sonnet-4.7` w sposób przezroczysty na poziomie modułu obsługi.
+- **Obserwuj cały ruch agentów** : każde przechwycone żądanie jest publikowane dla [Inspektora Ruchu](./TRAFFIC_INSPECTOR.md).
+- **Zastosuj odporność OmniRoute** : routing kombinowany, wyłączniki automatyczne, rezerwy i śledzenie kosztów również dla ruchu agenta IDE.
 
-### Pozycjonowanie względem rynku
+### Pozycjonowanie a rynek
 
-| Feature           | 9router | anti-api | llm-interceptor | **OmniRoute AgentBridge** |
-| ----------------- | :-----: | :------: | :-------------: | :-----------------------: |
-| Antigravity       |    ✓    |    ✓     |        —        |             ✓             |
-| GitHub Copilot    |    ✓    |    ✓     |        —        |             ✓             |
-| Kiro (AWS)        |    ✓    |    ✓     |        —        |             ✓             |
-| OpenAI Codex      |    —    |    ✓     |        —        |             ✓             |
-| Cursor IDE        |    ✓    |    ✓     |        —        |             ✓             |
-| Zed Industries    |    —    |    ✓     |        —        |             ✓             |
-| Claude Code       |    —    |    —     |        ✓        |             ✓             |
-| Open Code         |    —    |    —     |        ✓        |             ✓             |
-| Trae              |    —    |    —     |        —        |     🔍 Investigating      |
-| Dashboard UI      |    ✓    |    ✗     |        ✗        |             ✓             |
-| Traffic Inspector |    ✗    |    ✗     |        ✓        |             ✓             |
-| OmniRoute routing |    ✗    |    ✗     |        ✗        |             ✓             |
-| Model mapping UI  |    ✗    |    ✗     |        ✗        |             ✓             |
-| Bypass list       |    ✗    |    ✗     |        ✓        |             ✓             |
-| Upstream CA cert  |    ✗    |    ✗     |        ✓        |             ✓             |
+| Funkcja                         | 9router | anty-api | przechwytywacz llm | **OmniRoute AgentBridge** |
+| ------------------------------- | :-----: | :------: | :----------------: | :-----------------------: |
+| Antigravity                     |    ✓    |    ✓     |         —          |             ✓             |
+| GitHub Copilot                  |    ✓    |    ✓     |         —          |             ✓             |
+| Kiro (AWS)                      |    ✓    |    ✓     |         —          |             ✓             |
+| OpenAI Codex                    |    —    |    ✓     |         —          |             ✓             |
+| Cursor IDE                      |    ✓    |    ✓     |         —          |             ✓             |
+| Zed Industries                  |    —    |    ✓     |         —          |             ✓             |
+| Kod Claude                      |    —    |    —     |         ✓          |             ✓             |
+| Otwórz kod                      |    —    |    —     |         ✓          |             ✓             |
+| Trae                            |    —    |    —     |         —          |      🔍 Dochodzenie       |
+| Deska rozdzielcza UI            |    ✓    |    ✗     |         ✗          |             ✓             |
+| Inspektor ruchu                 |    ✗    |    ✗     |         ✓          |             ✓             |
+| OmniRoute routingu              |    ✗    |    ✗     |         ✗          |             ✓             |
+| Mapowanie modelu UI             |    ✗    |    ✗     |         ✗          |             ✓             |
+| Lista obejść                    |    ✗    |    ✗     |         ✓          |             ✓             |
+| Certyfikat CA wyższego szczebla |    ✗    |    ✗     |         ✓          |             ✓             |
 
 ---
 
@@ -70,37 +70,23 @@ src/mitm/server.cjs  (port 443, CJS child process)
     └── No match? → TCP passthrough (no decrypt)
 ```
 
-### 2.2 Serwer MITM (`src/mitm/server.cjs`)
+### Serwer 2.2 MITM (`src/mitm/server.cjs`)
 
-Rdzeniowy serwer MITM działa jako proces potomny Node.js CJS (aby uniknąć przepisywania istniejącej bazy kodu CJS). On:
+Podstawowy serwer MITM działa jako proces potomny Node.js CJS (aby uniknąć przepisywania istniejącej bazy kodu CJS ). To:
 
 - Nasłuchuje na porcie 443 (wymaga uprawnień lub `authbind`/`setcap`)
-- Odbiera tunele CONNECT z systemu operacyjnego (przez przekierowanie DNS w `/etc/hosts`)
-- Generuje certyfikaty TLS per-SNI podpisane przez CA AgentBridge (`DATA_DIR/mitm/ca.crt`)
-- Rozwiązuje docelowego agenta po nagłówku Host przez rejestr `targets/index.ts`
-- Przekazuje do warstwy handlerów TypeScript przez HTTP na `http://127.0.0.1:20128`
+- Odbiera tunele CONNECT z OS (poprzez przekierowanie `/etc/hosts` DNS )
+- Generuje certyfikaty TLS per-SNI podpisane przez AgentBridge CA (`DATA_DIR/mitm/ca.crt`)
+- Rozwiązuje agenta docelowego na podstawie nagłówka hosta za pośrednictwem rejestru `targets/index.ts`
+- Wysyłane do warstwy obsługi TypeScript poprzez HTTP do `http://127.0.0.1:20128`
 
-`TARGET_HOSTS` jest ładowany z `DATA_DIR/mitm/targets.json` (zapisywany przez `targets/index.ts` przy starcie), co umożliwia dynamiczne aktualizacje bez restartu serwera CJS.
+`TARGET_HOSTS` jest ładowany z `DATA_DIR/mitm/targets.json` (napisany przez `targets/index.ts` podczas rozruchu), umożliwiając dynamiczne aktualizacje bez ponownego uruchamiania serwera CJS.
 
-> **Model Root-CA (#6684).** Opisany powyżej model certyfikatu per-SNI podpisanego przez CA
-> to utrwalony model root-CA dodany w #6684 (`src/mitm/cert/rootCa.ts` +
-> `src/mitm/_internal/rootCaShim.cjs`, wykorzystujący kryptografię CA/leaf już
-> sprawdzoną dla TPROXY w `src/mitm/tproxy/dynamicCert.ts`) — zastępuje
-> starszy pojedynczy statyczny self-signed leaf (`src/mitm/cert/generate.ts`, nadal
-> ograniczony tylko do hostów antigravity), na który wskazuje sama para `server.crt`/`server.key`
-> na dysku. **Zachowanie migracji**: świeża instalacja (bez wcześniejszego
-> `server.crt`) automatycznie dostaje model root-CA; instalacja, która już
-> zaufała staremu statycznemu leafowi, nadal go używa, dopóki operator nie ustawi
-> `MITM_ROOT_CA_ENABLED=true` i nie zrestartuje bridge'a (`src/mitm/cert/migration.ts`
-> to czysta funkcja decyzyjna — zaufane CA MITM, które może podpisać leaf dla
-> **dowolnego** hosta, jest istotnie silniejsze niż stary leaf z fixed-SAN, więc
-> przełączenie nigdy nie jest ciche dla już zaufanej instalacji). Certyfikat CA instaluje się
-> w tym samym slocie trust-store `omniroute-mitm.crt`, którego używał stary leaf
-> (`cert/install.ts::installCaCert`) — nie jest potrzebne czyszczenie dual-trust.
+> **Model root-CA (#6684).** Powyższy opis per-SNI-cert-signed-by-a-CA to utrwalony model głównego urzędu certyfikacji dodany w #6684 (`src/mitm/cert/rootCa.ts` + `src/mitm/_internal/rootCaShim.cjs`, ponowne wykorzystanie kryptografii CA/leaf już sprawdzonej dla TPROXY w `src/mitm/tproxy/dynamicCert.ts`) — zastępuje starszy pojedynczy statyczny liść z podpisem własnym (`src/mitm/cert/generate.ts`, wciąż ograniczony tylko do hostów antygrawitacyjnych), który wskazuje naga para `server.crt`/`server.key` na dysku.** Zachowanie migracyjne** : nowa instalacja (bez wcześniejszej `server.crt`) automatycznie pobiera model głównego urzędu certyfikacji; instalacja, która już zaufała staremu statycznemu liściemu, będzie go używać, dopóki operator nie ustawi `MITM_ROOT_CA_ENABLED=true` i nie zrestartuje mostu (`src/mitm/cert/migration.ts` to czysta funkcja decyzyjna — zaufany MITM CA, który może podpisać liść dla** każdy** host jest znacznie potężniejszy niż stary liść SAN ze stałą siecią, więc przełącznik nigdy nie milczy w przypadku już zaufanej instalacji). Certyfikat CA instaluje się w tym samym gnieździe magazynu zaufanych certyfikatów `omniroute-mitm.crt`, którego używał stary liść (`cert/install.ts::installCaCert`) — Nie jest potrzebne czyszczenie podwójnego zaufania.
 
-### 2.3 Baza handlerów (`src/mitm/handlers/base.ts`)
+### 2.3 Podstawa obsługi (`src/mitm/handlers/base.ts`)
 
-Wszystkie handlery agentów rozszerzają `MitmHandlerBase`:
+Wszystkie procedury obsługi agentów rozszerzają `MitmHandlerBase`:
 
 ```ts
 export abstract class MitmHandlerBase {
@@ -117,11 +103,11 @@ export abstract class MitmHandlerBase {
 }
 ```
 
-Każdy handler wywołuje `hookBufferStart()` przed proxyowaniem i `hookBufferUpdate()` po zakończeniu. Te metody wrzucają wpisy `InterceptedRequest` do `globalTrafficBuffer` (zob. [Traffic Inspector](./TRAFFIC_INSPECTOR.md) §4).
+Każdy moduł obsługi wywołuje `hookBufferStart()` przed proxy i `hookBufferUpdate()` po zakończeniu. Wpychają one wpisy `InterceptedRequest` do `globalTrafficBuffer` (patrz [Inspektor ruchu drogowego](./TRAFFIC_INSPECTOR.md) §4).
 
-### 2.4 Rejestr targetów (`src/mitm/targets/`)
+### 2.4 Rejestr celów (`src/mitm/targets/`)
 
-Każdy agent ma deklaratywny plik targetu:
+Każdy agent ma deklaratywny plik docelowy:
 
 ```ts
 // src/mitm/targets/copilot.ts
@@ -137,65 +123,67 @@ export const COPILOT_TARGET: MitmTarget = {
 };
 ```
 
-Rejestr (`targets/index.ts`) eksportuje `ALL_TARGETS` i przy starcie emituje `DATA_DIR/mitm/targets.json`.
+Rejestr (`targets/index.ts`) eksportuje `ALL_TARGETS` i emituje `DATA_DIR/mitm/targets.json` podczas rozruchu.
 
-### 2.5 Passthrough i lista bypass (`src/mitm/passthrough.ts`)
+### 2.5 Lista przejść i obejść (`src/mitm/passthrough.ts`)
 
-**Lista bypass** (sprawdzana pierwsza, z pierwszeństwem nad dopasowaniem targetu):
+**Lista obejść** (zaznaczone jako pierwsze, z pierwszeństwem przed dopasowaniem docelowym):
 
-- Wzorce domyślne: hosty bankowe, `.gov.`, providery OAuth/SSO (Okta, Auth0) itd.
+- Domyślne wzorce: hosty bankowe, `.gov.`, dostawcy OAuth/SSO (Okta, Auth0) itp.
 - Wzorce użytkownika: przechowywane w tabeli DB `agent_bridge_bypass`
-- Hosty z bypassu dostają przezroczysty tunel TCP — TLS **nigdy nie jest deszyfrowany**
+- Ominięte hosty otrzymują przezroczysty tunel TCP — TLS is** nigdy nie odszyfrowany**
 
-**Domyślny passthrough** (brak dopasowania targetu i brak na liście bypass):
+**Domyślne przekazywanie** (brak dopasowania celu i brak obejścia):
 
-- Również dostaje tunel TCP — połączenia nigdy nie są zrywane
-- Zapobiega zakłócaniu przez AgentBridge ogólnego ruchu HTTPS systemu
+- Otrzymuje również tunel TCP połączenia — nigdy nie są zrywane
+- Zapobiega zakłócaniu przez AgentBridge ogólnego ruchu HTTPS w systemie
 
-Kolejność routingu:
+Pierwszeństwo routingu:
 
 ```
 bypass list → target match → passthrough
 ```
 
-### 2.6 Certyfikat CA upstream (`src/mitm/upstreamTrust.ts`)
+### 2.6 Certyfikat CA wyższego szczebla (`src/mitm/upstreamTrust.ts`)
 
-Dla środowisk sieci korporacyjnych z własnym CA:
+Dla środowisk sieci korporacyjnych z niestandardowym CA:
 
 ```bash
 AGENTBRIDGE_UPSTREAM_CA_CERT=/path/to/corporate-ca.pem
 ```
 
-Po ustawieniu konfiguruje globalny dispatcher `undici` o dodatkowy certyfikat CA, dzięki czemu AgentBridge może dotrzeć do upstreamowych providerów przez korporacyjne proxy terminujące TLS.
+Po ustawieniu konfiguruje globalnego dyspozytora `undici` z dodatkowym certyfikatem CA, umożliwiając AgentBridge dotarcie do dostawców wyższego szczebla za pośrednictwem korporacyjnych serwerów proxy zakończenia TLS.
 
-### 2.7 Maskowanie sekretów (`src/mitm/maskSecrets.ts`)
+### 2.7 Sekretne maskowanie (`src/mitm/maskSecrets.ts`)
 
-Stosowane do wszystkich ciał żądań i nagłówków **zanim** trafią do bufora Traffic Inspector lub jakiegokolwiek logu:
+Niezależny skaner pomieszczeń czystych jest stosowany do treści żądań i nagłówków poświadczeń** zanim** wchodzą do bufora Inspektora ruchu lub dowolnego dziennika. Wykonuje pojedynczy przebieg liniowy:
 
-- Tokeny z prefiksem `sk-` / `ak-` / `pk-` (styl OpenAI/Anthropic)
-- Nagłówki `Authorization: Bearer <token>`
-- Generyczne długie tokeny (≥40 znaków)
+- Tokeny z przedrostkiem `sk-` / `ak-` / `pk-` (OpenAI/Anthropic-style)
+- RFC 6750 poświadczenia `Authorization: Bearer <token>`, z pierwszeństwem całego tokenu
+- Ogólne, długie, nieprzezroczyste tokeny (≥ 40 znaków), w tym formy kropkowane i wyściełane
+
+`sanitizeHeaders()` zachowuje nazwy małymi literami, deterministycznie łączy wartości tablicy, usuwa współdzieloną listę odrzuconych hop-by-hop/framing (w tym uwierzytelnianie proxy), całkowicie redaguje `cookie` i `set-cookie` oraz deleguje wartości referencji do skanera.
 
 ---
 
 ## §3 Konfiguracja
 
-### 3.1 Uruchamianie/zatrzymywanie serwera MITM
+### 3.1 Start/stop serwer MITM
 
-Użyj karty serwera AgentBridge dostępnej pod adresem `/dashboard/tools/agent-bridge`:
+Użyj karty serwera AgentBridge w `/dashboard/tools/agent-bridge`:
 
-| Działanie                     | Opis                                                                                                      |
-| ----------------------------- | --------------------------------------------------------------------------------------------------------- |
-| Uruchom serwer                | Uruchamia `src/mitm/server.cjs` na porcie 443                                                             |
-| Zatrzymaj serwer              | Bezpiecznie zatrzymuje proces potomny                                                                     |
-| Uruchom ponownie serwer       | Zatrzymuje i uruchamia serwer ponownie (uwzględnia zmiany elementów docelowych)                           |
-| Zaufaj certyfikatowi          | Instaluje `DATA_DIR/mitm/ca.crt` w magazynie zaufanych certyfikatów systemu OS                            |
-| Pobierz certyfikat            | Pobiera `ca.crt` do ręcznej instalacji                                                                    |
-| Wygeneruj certyfikat ponownie | Tworzy nową parę kluczy CA (wszystkie istniejące certyfikaty poszczególnych agentów zostają unieważnione) |
+| Działanie               | Opis                                                                                                                                                                                                                                                                                                                                                                            |
+| ----------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Uruchom serwer          | Tworzy `src/mitm/server.cjs` na porcie 443. W modelu root-CA tworzy `ca.crt` przy pierwszym uruchomieniu i ufa aktywnemu certyfikatowi, gdy dostępne jest hasło sudo                                                                                                                                                                                                            |
+| Zatrzymaj serwer        | Z wdziękiem zamyka proces potomny                                                                                                                                                                                                                                                                                                                                               |
+| Uruchom ponownie serwer | Zatrzymaj start + (przechwytuje zmiany docelowe i regeneruje certyfikat)                                                                                                                                                                                                                                                                                                        |
+| Certyfikat zaufania     | Instaluje aktywny certyfikat w magazynie zaufanych certyfikatów OS : `DATA_DIR/mitm/ca.crt` w modelu root-CA, `DATA_DIR/mitm/server.crt` w przypadku instalacji ze starszego liścia                                                                                                                                                                                             |
+| Pobierz certyfikat      | Pobiera aktywny certyfikat do instalacji ręcznej (`omniroute-mitm-ca.crt` = `ca.crt` lub `omniroute-mitm.crt` = `server.crt` w przypadku instalacji ze starszej wersji liścia)                                                                                                                                                                                                  |
+| Certyfikat regeneracji  | Nigdy nie zmienia modelu certyfikatu. Instalacja starszego liścia: tworzy nowy `server.crt`/`server.key` (uruchom ponownie serwer, aby go obsłużyć). Model Root-CA: obraca `ca.crt`/`ca.key`, odrzucany podczas działania serwera; zaufany stary CA jest najpierw niezaufany (wymaga hasła sudo) lub rotacja zostaje przerwana. Klienci muszą później ponownie zaufać nowemu CA |
 
-### 3.2 Zaufanie certyfikatowi
+### 3.2 Zaufaj certyfikatowi
 
-Certyfikat CA AgentBridge musi być zaufany przez system operacyjny, zanim środowiska IDE zaakceptują połączenie MITM.
+Certyfikat AgentBridge CA musi być zaufany przez OS, zanim IDEs zaakceptuje połączenie MITM.
 
 **Linux (NSS — Chrome/Firefox):**
 
@@ -203,7 +191,7 @@ Certyfikat CA AgentBridge musi być zaufany przez system operacyjny, zanim środ
 certutil -A -d sql:$HOME/.pki/nssdb -n "OmniRoute AgentBridge" -t CT,, -i ~/.omniroute/mitm/ca.crt
 ```
 
-**macOS (Pęk kluczy):**
+**macOS (brelok):**
 
 ```bash
 sudo security add-trusted-cert -d -r trustRoot \
@@ -216,106 +204,87 @@ sudo security add-trusted-cert -d -r trustRoot \
 certutil -addstore -f Root $env:USERPROFILE\.omniroute\mitm\ca.crt
 ```
 
-Możesz również użyć przycisku „Zaufaj certyfikatowi” w panelu (uruchamia odpowiednie polecenie dla Twojego systemu operacyjnego i w razie potrzeby wyświetla monit o podanie hasła sudo).
+Lub użyj przycisku „Zaufaj certyfikatowi” na pulpicie nawigacyjnym (uruchamia odpowiednie polecenie dla twojego OS, w razie potrzeby z monitem Sudo).
 
-#### Środowiska IDE oparte na Electronie ignorują systemowy magazyn zaufania (`NODE_EXTRA_CA_CERTS`)
+#### IDEs oparte na elektronach ignoruje magazyn zaufania OS (`NODE_EXTRA_CA_CERTS`)
 
-Niektóre środowiska IDE — w szczególności **Antigravity IDE** oraz inne aplikacje oparte na Electronie / VS Code — zawierają własne środowisko uruchomieniowe Node.js, które **nie korzysta z systemowego magazynu zaufania** dla wychodzących żądań `fetch`/HTTPS. Zaufanie CA na poziomie systemu operacyjnego/NSS wystarcza dla natywnego **backendu** środowiska IDE (np. serwera językowego Go, który korzysta z systemowego zestawu CA), jednak **frontend Electrona** nadal nie będzie w stanie nawiązać połączenia TLS — objawia się to _wylogowaniem_ z aplikacji lub komunikatem _„błąd połączenia”_, mimo że dziennik MITM pokazuje, iż wywołania inicjujące backendu zwracają kod `200`. Wymagane są dwa kroki i oba są istotne:
+Zwłaszcza niektóre IDEs —**Antigravity IDE** i inne aplikacje pochodzące z kodu Electron / VS — zawierają własne środowisko wykonawcze Node.js, które** nie konsultuje się ze sklepem zaufania OS** dla wychodzącego `fetch`/HTTPS. Zaufanie CA na poziomie OS/NSS wystarczy dla rodzimego użytkownika IDE** zaplecze** (np. serwer języka Go, który używa pakietu OS CA. Zgłoszono, że ten w Antigravity 2.25.0 na macOS odrzuca CA zaufany dla systemu operacyjnego, zobacz Znane ograniczenia w §5), ale** interfejs Electron** nadal nie powiedzie się TLS — pojawia się, gdy aplikacja jest _wylogowana_ lub wyświetla _„błąd połączenia”_, mimo że dziennik MITM pokazuje, że wywołania bootstrap backendu zwracają `200`. Wymagane są dwa kroki i oba mają znaczenie:
 
-1. Jawnie wskaż środowisku uruchomieniowemu certyfikat CA:
+1. Wskaż wyraźnie środowisko wykonawcze na CA :
    ```bash
    export NODE_EXTRA_CA_CERTS=/path/to/omniroute-agentbridge-ca.crt
    ```
-2. **Uruchom środowisko IDE z tej powłoki.** Uruchomienie go za pomocą ikony na pulpicie / Docka / menu Start
-   **nie** powoduje odziedziczenia zmiennych eksportowanych w powłoce, a ustawienia z `~/.config/environment.d/*.conf` są stosowane dopiero
-   po ponownym zalogowaniu do środowiska graficznego. Najpierw całkowicie zamknij środowisko IDE — blokada pojedynczej instancji Electrona sprawia, że kolejne
-   uruchomienie jedynie aktywuje istniejący proces, a nowe środowisko jest ignorowane.
+2. **Uruchom IDE z tej powłoki.** Uruchamianie go z ikony na pulpicie / Docka / menu Start działa** nie** dziedziczy eksport powłoki, a `~/.config/environment.d/*.conf` ma zastosowanie tylko po świeżym logowaniu graficznym. Całkowicie wyjdź IDE pierwszej blokady singletonu — Electron co oznacza, że drugie uruchomienie skupia się tylko na istniejącym procesie, a nowe środowisko jest ignorowane.
 
-Opisany powyżej krok dotyczący zaufania na poziomie systemu operacyjnego i NSS pozostaje konieczny (stos sieciowy Chromium używany przez niektóre
-procesy uwierzytelniania odczytuje magazyn NSS użytkownika i ma własne statyczne przypięcia certyfikatów dla `*.googleapis.com`, które
-zaufany lokalnie certyfikat CA zastępuje). `NODE_EXTRA_CA_CERTS` dodatkowo obsługuje ścieżkę `fetch` środowiska Node.
+Powyższy krok OS-trust + NSS pozostaje konieczny (stos sieciowy Chromium używany przez niektóre przepływy uwierzytelniania odczytuje magazyn NSS dla poszczególnych użytkowników i ma własne statyczne piny dla `*.googleapis.com`, które zastępuje lokalnie zaufany CA ). `NODE_EXTRA_CA_CERTS` pokrywa ścieżkę `fetch` węzła znajdującą się na nim.
 
-### 3.3 Routing DNS
+### 3.3 routingu DNS
 
-Dla każdego agenta, którego chcesz przechwytywać, jego hosty API muszą wskazywać na `127.0.0.1`. AgentBridge automatycznie zarządza wpisami w `/etc/hosts`, gdy przełączasz DNS dla agenta w kreatorze konfiguracji.
+Dla każdego agenta, którego chcesz przechwycić, jego hosty API muszą zostać zamienione na `127.0.0.1`. AgentBridge automatycznie zarządza wpisami `/etc/hosts` po przełączeniu DNS na agenta w Kreatorze instalacji.
 
-Przykładowe wpisy w `/etc/hosts` dla GitHub Copilot:
+Przykładowe wpisy `/etc/hosts` dla GitHub Copilot:
 
 ```
 127.0.0.1 api.githubcopilot.com
 127.0.0.1 copilot-proxy.githubusercontent.com
 ```
 
-### 3.4 Mapowanie modeli
+### 3.4 Mapowanie modelu
 
-Użyj tabeli mapowania modeli na karcie każdego agenta, aby zdefiniować mapowania źródło → cel:
+Użyj Tabeli mapowania modelu na każdej karcie agenta, aby zdefiniować mapowania źródłowego celu → :
 
-| Model źródłowy (natywny dla agenta) | Model docelowy (OmniRoute) |
-| ----------------------------------- | -------------------------- |
-| `gpt-4o`                            | `claude-sonnet-4.7`        |
-| `*` (symbol wieloznaczny)           | `claude-haiku-4.7`         |
+| Model źródłowy (natywny agent) | Model docelowy (OmniRoute) |
+| ------------------------------ | -------------------------- |
+| `gpt-4o`                       | `claude-sonnet-4.7`        |
+| `*` (dzika karta)              | `claude-haiku-4.7`         |
 
-Symbol wieloznaczny `*` mapuje każdy nierozpoznany model na określony model docelowy. Mapowanie jest przechowywane w tabeli `agent_bridge_mappings`.
+Symbol wieloznaczny `*` odwzorowuje dowolny nierozpoznany model na określony cel. Utrwalone w tabeli `agent_bridge_mappings`.
 
-> **Wskazówka — poznaj rzeczywiste identyfikatory modeli agenta.** Środowisko IDE może wysyłać nazwy modeli różniące się od
-> etykiet widocznych w interfejsie użytkownika, które mogą również zmieniać się między głównymi wersjami. Na przykład **Antigravity 2** przesyła
-> `gemini-3.1-pro-low`, `gemini-pro-agent` i `gemini-3.1-flash-lite` — a nie
-> `gemini-2.5-pro` widoczny w starszej dokumentacji. Wyślij jedną wiadomość na czacie bez pasującego mapowania: MITM
-> zapisze w dzienniku dokładną przychodzącą wartość `model:` i przekaże żądanie dalej. Zmapuj tę literalną wartość, a
-> następne żądanie zostanie przechwycone i skierowane do Twojego modelu docelowego.
+> **Tip — odkryj prawdziwy model agenta IDs.** IDE może wysyłać nazwy modeli, które różnią się od jego etykiet UI i które zmieniają się pomiędzy głównymi wersjami. Na przykład**Antigravity 2** wysyła `gemini-3.1-pro-low`, `gemini-pro-agent` i `gemini-3.1-flash-lite` przez przewód — nie `gemini-2.5-pro` pokazany w starszych dokumentach. Wyślij jeden czat bez pasującego mapowania: MITM rejestruje dokładnie przychodzące `model:` i przekazuje żądanie. Zamapuj tę wartość literału, a następnie następne żądanie zostanie przechwycone i skierowane do celu.
 
 ### 3.5 Informacja o ryzyku
 
-AgentBridge przechwytuje dane uwierzytelniające (tokeny OAuth, klucze API), których środowisko IDE używa do uwierzytelniania u dostawców nadrzędnych. Są one **maskowane przed zapisaniem w dzienniku** (zobacz §2.7), ale pozostają widoczne dla warstwy MITM OmniRoute. Przy pierwszej aktywacji każdego agenta wyświetlane jest możliwe do zamknięcia okno modalne z informacją o ryzyku.
+AgentBridge przechwytuje dane uwierzytelniające (tokeny OAuth, klucze API ), których IDE używa do uwierzytelniania u dostawców wyższego szczebla. To są** maskowane przed zalogowaniem** (patrz §2.7), ale są widoczne dla warstwy MITM OmniRoute. Pierwsza aktywacja każdego agenta pokazuje modalne powiadomienie o odrzuconym ryzyku.
 
 ### 3.6 Konserwacja i diagnostyka
 
-Panel udostępnia kartę **Konserwacja i diagnostyka** (`AgentBridgeMaintenanceCard`, w `src/app/(dashboard)/dashboard/tools/agent-bridge/components/`), która prezentuje operacyjne trasy MITM wcześniej niedostępne w interfejsie użytkownika. Jej podtytuł brzmi: _„Samodzielnie przetestuj potok przechwytywania, wycofaj pozostałe zmiany stanu systemu i przenieś konfigurację między komputerami”._ Funkcje pomocnicze klienta tej karty znajdują się w `src/lib/inspector/agentBridgeMaintenanceApi.ts`.
+Pulpit nawigacyjny udostępnia a** Konserwacja i diagnostyka** karta (`AgentBridgeMaintenanceCard`, w `src/app/(dashboard)/dashboard/tools/agent-bridge/components/`), która wyświetla działające trasy MITM, które wcześniej nie miały UI. Jego podtytuł: _„Samodzielnie przetestuj potok przechwytywania, cofnij pozostały stan systemu i przenieś konfigurację między komputerami.”_ Pomocnicy klienta karty mieszkają w `src/lib/inspector/agentBridgeMaintenanceApi.ts`.
 
-| Przycisk                   | Trasa                                  | Działanie                                                                                                                                                                                                                                           |
-| -------------------------- | -------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| **Diagnozuj**              | `GET /api/tools/agent-bridge/diagnose` | Uruchamia autotest potoku przechwytywania i wyświetla raport dla każdego testu (✓/✗ + wskazówka naprawcza).                                                                                                                                         |
-| **Napraw**                 | `POST /api/tools/agent-bridge/repair`  | Cofa osierocony stan systemowy MITM (wpisy podszywania się pod DNS, główny urząd certyfikacji, serwer proxy systemu) pozostawiony po awarii lub sygnale SIGKILL. Operacja idempotentna — zgłasza „Nie ma nic do naprawienia”, gdy stan jest czysty. |
-| **Usuń CA**                | `DELETE /api/tools/agent-bridge/cert`  | Wycofuje zaufanie i usuwa główny urząd certyfikacji MITM z magazynu zaufanych certyfikatów systemu operacyjnego (jawnie i idempotentnie). Wyświetlany tylko wtedy, gdy CA jest obecnie zaufany; wymaga potwierdzenia „Usunąć CA?” w interfejsie.    |
-| **Eksportuj konfigurację** | `GET /api/tools/agent-bridge/config`   | Pobiera przenośny plik JSON konfiguracji (patrz §3.7).                                                                                                                                                                                              |
-| **Importuj konfigurację**  | `POST /api/tools/agent-bridge/config`  | Przesyła uprzednio wyeksportowany plik JSON konfiguracji (patrz §3.7).                                                                                                                                                                              |
+| Przycisk                   | Trasa                                  | Co to robi                                                                                                                                                                                                      |
+| -------------------------- | -------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| **Rozpoznać chorobę**      | `GET /api/tools/agent-bridge/diagnose` | Uruchamia autotest potoku przechwytywania i wyświetla raport dotyczący poszczególnych kontroli (wskazówka dotycząca naprawy ✓/✗ + ).                                                                            |
+| **Naprawa**                | `POST /api/tools/agent-bridge/repair`  | Cofa osierocony stan systemu MITM (fałszywe wpisy DNS, root CA, systemowe proxy) pozostawiony przez awarię lub SIGKILL. Idempotent — zgłasza „Nie ma nic do naprawy”, gdy stan jest czysty.                     |
+| **Usuń CA**                | `DELETE /api/tools/agent-bridge/cert`  | Odrzuca zaufanie i usuwa root MITM CA magazynu zaufanych certyfikatów OS (jawny, idempotentny). Wyświetlane tylko wtedy, gdy CA jest obecnie zaufany; wymaga wbudowanego komunikatu „Usunąć CA?” potwierdzenie. |
+| **Eksportuj konfigurację** | `GET /api/tools/agent-bridge/config`   | Pobiera przenośną konfigurację JSON (patrz §3.7).                                                                                                                                                               |
+| **Importuj konfigurację**  | `POST /api/tools/agent-bridge/config`  | Przesyła wcześniej wyeksportowaną konfigurację JSON (patrz §3.7).                                                                                                                                               |
 
-Każda karta agenta ma również własny przycisk **Przywróć domyślne** (`POST
-/api/tools/agent-bridge/agents/{id}/reset`) — wykonywane jednym kliknięciem cofnięcie zmian dla danego agenta, które usuwa podszywanie się tylko pod hosty tego
-agenta, czyści jego zapisane mapowania modeli i resetuje jego stan `dns_enabled`/`setup_completed`,
-dzięki czemu po pełnym ponownym uruchomieniu IDE znów komunikuje się z rzeczywistym serwerem nadrzędnym. Operacja **nie** modyfikuje
-współdzielonego serwera MITM ani głównego CA (inni agenci mogą nadal od nich zależeć) — pozostają one dostępne
-za pośrednictwem karty serwera i opisanej powyżej akcji **Usuń CA**. W systemie Windows operacja podejmuje również próbę uruchomienia
-`ipconfig /flushdns`, ponieważ klient DNS systemu Windows buforuje wpisy pliku hosts i bez tego nie usunie
-dopiero co wycofanego wpisu podszywania się.
+Każda karta agenta ma również swoją własną** Przywróć domyślne** przycisk (`POST /api/tools/agent-bridge/agents/{id}/reset`) — cofanie dla każdego agenta jednym kliknięciem, które usuwa sfałszowanie tylko hostów tego agenta, czyści zapisane mapowania modeli i resetuje stan `dns_enabled`/`setup_completed`, dzięki czemu IDE ponownie komunikuje się z prawdziwym serwerem nadrzędnym po pełnym ponownym uruchomieniu. To prawda** nie** dotknij współdzielonego serwera MITM lub root CA (inni agenci mogą w dalszym ciągu na nich polegać) — te pozostają dostępne poprzez kartę serwera i** Usuń CA** akcja powyżej. Na Windows również najlepiej działa `ipconfig /flushdns`, ponieważ klient Windows DNS buforuje wpisy w plikach hostów i w przeciwnym razie nie upuści właśnie usuniętej parodii.
 
-**Testy diagnostyczne** (`summarizeDiagnostics()` w `src/mitm/inspector/diagnostics.ts`). Trasa uruchamia sondę wykonującą działania dla każdego testu i przekazuje wartości logiczne do czystej funkcji podsumowującej; zwracany jest jeden werdykt `healthy` wraz ze wskazówką dla każdego niepowodzenia:
+**Kontrole diagnostyczne** (`summarizeDiagnostics()` w `src/mitm/inspector/diagnostics.ts`). Trasa uruchamia efektywną sondę dla każdego i wprowadza wartości logiczne do czystego podsumowania; zwracany jest pojedynczy werdykt `healthy` plus wskazówka dotycząca awarii:
 
-| Nazwa testu        | Co sprawdza                                                                         | Wskazówka w razie niepowodzenia                                                                                                                                        |
-| ------------------ | ----------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `server-running`   | Proces serwera MITM jest aktywny                                                    | „Serwer MITM nie jest uruchomiony. Uruchom go na karcie AgentBridge.”                                                                                                  |
-| `server-reachable` | Serwer MITM przyjmuje połączenia na swoim porcie (sonda TCP)                        | „Serwer MITM nie przyjmuje połączeń na swoim porcie. Sprawdź, czy port jest wolny i czy masz uprawnienia do powiązania z nim.”                                         |
-| `cert-exists`      | Certyfikat MITM został wygenerowany na dysku                                        | „Nie wygenerowano jeszcze certyfikatu MITM. Wygeneruj go na karcie AgentBridge.”                                                                                       |
-| `cert-trusted`     | Główny CA MITM znajduje się w magazynie zaufanych certyfikatów systemu operacyjnego | „Główny CA MITM nie jest zaufany przez magazyn systemu operacyjnego, więc przechwytywanie TLS nie powiedzie się. Dodaj certyfikat jako zaufany na karcie AgentBridge.” |
-| `dns-configured`   | Docelowe nazwy hostów są podszywane w `/etc/hosts`                                  | „Docelowe nazwy hostów nie są podszywane w /etc/hosts, więc ruch nigdy nie dociera do serwera proxy. Włącz DNS dla agentów, których ruch chcesz przechwytywać.”        |
+| Sprawdź nazwę      | Co weryfikuje                                                 | Wskazówka dotycząca niepowodzenia                                                                                                                          |
+| ------------------ | ------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `server-running`   | Proces serwera MITM jest aktywny                              | „Serwer MITM nie jest uruchomiony. Uruchom go z zakładki AgentBridge.”                                                                                     |
+| `server-reachable` | Serwer MITM akceptuje połączenia na swoim porcie (sonda TCP ) | „Serwer MITM nie akceptuje połączeń na swoim porcie. Sprawdź, czy port jest wolny i czy masz uprawnienia, aby go powiązać.”                                |
+| `cert-exists`      | Certyfikat MITM został wygenerowany na dysku                  | „Nie wygenerowano jeszcze żadnego certyfikatu MITM. Wygeneruj go z zakładki AgentBridge.”                                                                  |
+| `cert-trusted`     | Korzeń MITM CA znajduje się w magazynie zaufania OS           | „Korzeń MITM CA nie jest zaufany przez magazyn OS, więc przechwycenie TLS nie powiedzie się. Zaufaj certyfikatowi z zakładki AgentBridge.”                 |
+| `dns-configured`   | Docelowe nazwy hostów są sfałszowane w `/etc/hosts`           | „Nazwy hostów docelowych nie są fałszowane w /etc/hosts, więc ruch nigdy nie dociera do serwera proxy. Włącz DNS dla agentów, których chcesz przechwycić.” |
 
-**Baner osieroconego stanu:** gdy strona wykryje stan pozostawiony po awarii (podszywanie się pod DNS / CA / serwer proxy systemu), karta wyświetla bursztynowy baner — _„Poprzednia sesja pozostawiła stan systemowy (podszywanie się pod DNS, CA lub serwer proxy systemu). Uruchom funkcję Napraw, aby go wyczyścić.”_ — i wyróżnia przycisk **Napraw**. `Repair` jest odpowiednikiem flagi `--cleanup` narzędzia ProxyBridge na poziomie aplikacji (deleguje działanie do `repairMitm()` w `src/mitm/manager.ts`).
+**Sztandar stanu osieroconego:** gdy strona wykryje stan pozostawiony przez awarię (DNS spoof / CA / proxy systemowe), na karcie zostanie wyświetlony bursztynowy baner — _"Poprzednia sesja pozostawiła stan systemu (DNS spoof, CA lub system proxy). Uruchom naprawę, aby to wyczyścić."_ — i podświetla plik** Naprawa** przycisk. `Repair` jest odpowiednikiem flagi `--cleanup` ProxyBridge w warstwie aplikacji (deleguje do `repairMitm()` w `src/mitm/manager.ts`).
 
-> Główny CA MITM pozostaje zainstalowany po zatrzymaniu i ponownym uruchomieniu, aby uniknąć wielokrotnych monitów
-> sudo (tak samo zachowują się mitmproxy/Charles), dlatego jego usunięcie wymaga jawnej
-> akcji **Usuń CA**, zamiast następować automatycznie przy zatrzymaniu.
+> Korzeń MITM CA jest instalowany w stop/start, aby uniknąć powtarzających się monitów Sudo (tak samo zachowanie jak mitmproxy/Charles), więc usunięcie go jest jawnym** Usuń CA** działanie, a nie coś, co dzieje się automatycznie po zatrzymaniu.
 
-### 3.7 Importowanie/eksportowanie przenośnej konfiguracji
+### 3.7 Przenośna konfiguracja import/export
 
-AgentBridge może serializować stan **konfigurowalny przez operatora** do wersjonowanego obiektu JSON, aby umożliwić odtworzenie konfiguracji na innych komputerach. Serializator znajduje się w `src/lib/inspector/configPortability.ts` (`exportConfig()` / `importConfig()`), a dane są walidowane przez `AgentBridgeConfigSchema`.
+AgentBridge może serializować** Możliwość dostosowania przez operatora** stan do wersjonowanego obiektu BLOB JSON, dzięki czemu konfiguracja może być replikowana na różnych komputerach. Serializatorem jest `src/lib/inspector/configPortability.ts` (`exportConfig()` / `importConfig()`), zatwierdzony przez `AgentBridgeConfigSchema`.
 
-Eksport obejmuje dokładnie trzy elementy (wbudowane wartości domyślne celowo **NIE** są eksportowane, dzięki czemu importowanie nigdy ich nie powiela ani nie powoduje z nimi konfliktów):
+Eksport obejmuje dokładnie trzy elementy (wbudowane wartości domyślne są celowo**NOT** wyeksportowane, więc importowanie nigdy ich nie duplikuje ani nie zwalcza):
 
-| Pole             | Źródło                                                                  | Uwagi                                                                       |
-| ---------------- | ----------------------------------------------------------------------- | --------------------------------------------------------------------------- |
-| `bypassPatterns` | wzorce pomijania zdefiniowane przez użytkownika (`agent_bridge_bypass`) | domyślne wzorce bank/gov/okta są wykluczone                                 |
-| `customHosts`    | niestandardowe hosty Inspektora Ruchu (`inspector_custom_hosts`)        | każdy: `{ host, kind: "llm"\|"app"\|"custom", label? }`                     |
-| `agentMappings`  | mapowania modeli dla poszczególnych agentów (`agent_bridge_mappings`)   | `{ [agentId]: [{ source, target }] }` dla każdego agenta mającego mapowania |
+| Pole             | Źródło                                                                     | Notatki                                                                      |
+| ---------------- | -------------------------------------------------------------------------- | ---------------------------------------------------------------------------- |
+| `bypassPatterns` | zdefiniowane przez użytkownika wzorce obejścia (`agent_bridge_bypass`)     | domyślne wzorce bank/gov/okta są wykluczone                                  |
+| `customHosts`    | Hosty niestandardowe Inspektora ruchu drogowego (`inspector_custom_hosts`) | każdy: `{ host, kind: "llm"\|"app"\|"custom", label? }`                      |
+| `agentMappings`  | mapowania modelu na agenta (`agent_bridge_mappings`)                       | `{ [agentId]: [{ source, target }] }` dla każdego agenta, który ma mapowania |
 
 ```jsonc
 // GET /api/tools/agent-bridge/config
@@ -323,19 +292,17 @@ Eksport obejmuje dokładnie trzy elementy (wbudowane wartości domyślne celowo 
   "version": 1,
   "bypassPatterns": ["*.internal.example.com"],
   "customHosts": [{ "host": "api.example.com", "kind": "llm", "label": null }],
-  "agentMappings": {
-    "copilot": [{ "source": "gpt-4o", "target": "claude-sonnet-4.7" }],
-  },
+  "agentMappings": { "copilot": [{ "source": "gpt-4o", "target": "claude-sonnet-4.7" }] },
 }
 ```
 
-**Zachowanie podczas importu** (`POST /api/tools/agent-bridge/config`): wzorce pomijania i mapowania dla poszczególnych agentów są **zastępowane w całości**; niestandardowe hosty są dodawane **idempotentnie** (`INSERT OR IGNORE`). Odpowiedź informuje, ile elementów każdego typu zastosowano:
+**Importuj zachowanie** (`POST /api/tools/agent-bridge/config`): wzorce obejścia i mapowania dla poszczególnych agentów** zastąpić hurtowo** ; dodawane są niestandardowe hosty** idempotentnie** (`INSERT OR IGNORE`). W odpowiedzi podano, ile każdego z nich zostało zastosowanych:
 
 ```jsonc
 { "ok": true, "bypassPatterns": 1, "customHosts": 1, "agents": 1 }
 ```
 
-Czego **NIE MA** w konfiguracji: stanu działania serwera, ścieżek certyfikatów, stanu DNS poszczególnych agentów, ścieżki nadrzędnego urzędu certyfikacji oraz ustawień TPROXY — są to elementy stanu hosta/środowiska uruchomieniowego, a nie przenośne preferencje.
+Co jest**NOT** w konfiguracji: stan działania serwera, ścieżki certyfikatów, stan DNS dla agenta, ścieżka CA nadrzędnego i ustawienia TPROXY — są to stan host/runtime, a nie preferencje przenośne.
 
 ---
 
@@ -376,47 +343,48 @@ Wykrywanie używa ścieżek specyficznych dla OS i sprawdzeń binarnych (np. `co
 
 ## §5 Bezpieczeństwo
 
-### Zastosowane Hard Rules
+### Zastosowano twarde zasady
 
-| Rule                              | Application                                                                                |
-| --------------------------------- | ------------------------------------------------------------------------------------------ |
-| **#12** `sanitizeErrorMessage`    | Wszystkie błędy handlerów są sanityzowane przed odpowiedzią lub wpisem do bufora           |
-| **#13** Shell env-passing         | Edycje `/etc/hosts` używają opcji `env` — bez interpolacji stringów ścieżek                |
-| **#15 + #17** `isLocalOnlyPath()` | `/api/tools/agent-bridge/` jest LOCAL_ONLY + SPAWN_CAPABLE — loopback wymuszany przed auth |
+| Reguła                                   | Aplikacja                                                                                                  |
+| ---------------------------------------- | ---------------------------------------------------------------------------------------------------------- |
+| **#12** `sanitizeErrorMessage`           | Wszystkie błędy obsługi są oczyszczane przed odpowiedzią lub wejściem do bufora                            |
+| **#13** Przekazywanie środowiska powłoki | edycje `/etc/hosts` używają opcji `env` — bez interpolacji ciągów ścieżek                                  |
+| **#15 + #17** `isLocalOnlyPath()`        | `/api/tools/agent-bridge/` to LOCAL_ONLY + SPAWN_CAPABLE — pętla zwrotna wymuszona przed uwierzytelnieniem |
 
-### Lista bypass dla wrażliwych hostów
+### Lista pomijania dla wrażliwych hostów
 
-Lista bypass gwarantuje, że instytucje finansowe, providery OAuth/SSO i inne wrażliwe hosty **nigdy nie są deszyfrowane**. Ich ruch TLS przechodzi jako przezroczysty tunel TCP — OmniRoute nigdy nie widzi plaintextu.
+Lista obejść zapewnia, że instytucje finansowe, dostawcy OAuth/SSO i inne wrażliwe hosty są** nigdy nie odszyfrowany** . Ich ruch TLS przechodzi przez przezroczysty tunel TCP — OmniRoute nigdy nie widzi zwykłego tekstu.
 
-Domyślne wzorce bypass obejmują:
+Domyślne wzorce obejścia obejmują:
 
-- `*.bank.*`, `*.gov.*` (finanse/administracja)
-- `*.okta.com`, `*.auth0.com`, `*.microsoft.com` (SSO/tożsamość)
+- `*.bank.*`, `*.gov.*` (financial/government)
+- `*.okta.com`, `*.auth0.com`, `*.microsoft.com` (SSO/identity)
 - `*.apple.com`, `*.icloud.com` (usługi systemowe Apple)
 
-Wzorce bypass dodane przez użytkownika są przechowywane w tabeli `agent_bridge_bypass` i mają pierwszeństwo nad wszystkim.
+Wzory obejścia dodane przez użytkownika są przechowywane w tabeli `agent_bridge_bypass` i mają pierwszeństwo przed wszystkim.
 
-### Maskowanie sekretów
+### Sekretne maskowanie
 
-`maskSecrets()` z `src/mitm/maskSecrets.ts` jest stosowane:
+stosuje się `maskSecrets()` z `src/mitm/maskSecrets.ts` :
 
-- Na każdym ciele żądania przed `TrafficBuffer.push()`
-- Na każdym nagłówku przed logowaniem lub broadcastem
+- Na każde żądanie treść przed `TrafficBuffer.push()`
+- W każdym nagłówku przed zalogowaniem lub transmisją
 
-Wzorce: tokeny z prefiksem `sk-`/`ak-`/`pk-`, tokeny `Bearer` oraz generyczne tokeny ≥40 znaków.
+Wzory: tokeny prefiksu `sk-`/`ak-`/`pk-`, tokeny `Bearer` i tokeny ogólne ≥ 40 znaków.
 
-### Certyfikat CA upstream
+### Certyfikat CA wyższego szczebla
 
-Gdy ustawione jest `AGENTBRIDGE_UPSTREAM_CA_CERT`, plik jest odczytywany przy starcie. Jeśli ścieżka istnieje, ale plik jest nieczytelny, AgentBridge loguje jasny błąd i odmawia startu (zapobiega cichym awariom TLS w środowiskach korporacyjnych).
+Kiedy `AGENTBRIDGE_UPSTREAM_CA_CERT` jest ustawione, plik jest odczytywany przy uruchomieniu. Jeśli ścieżka istnieje, ale plik jest nieczytelny, AgentBridge rejestruje wyraźny błąd i odmawia uruchomienia (zapobiega cichym awariom TLS w środowiskach korporacyjnych).
 
 ### Znane ograniczenia
 
-- **Port 443 wymaga uprawnień**: Na Linuxie AgentBridge potrzebuje `setcap 'cap_net_bind_service=+ep'` na binarium Node albo uruchomienia przez `authbind`. Setup Wizard wyświetla instrukcje specyficzne dla OS.
-- **Wymagany restart IDE**: Po przekierowaniu DNS IDE musi zostać zrestartowane, aby nowa resolucja hostów weszła w życie.
-- **Hardcoded tokeny OAuth**: Niektóre agenty (Kiro, Antigravity) przechowują lokalnie tokeny odświeżania OAuth. Są one przezroczyste dla AgentBridge — widzi Bearer token w każdym żądaniu, który jest maskowany przed logowaniem.
-- **Frontend Electron wymaga `NODE_EXTRA_CA_CERTS`**: IDE, których frontend działa na dołączonym runtime Node/Electron, ignorują magazyn zaufania OS/NSS i muszą być uruchamiane z powłoki z ustawionym `NODE_EXTRA_CA_CERTS` (zob. §3.2). Objaw przy braku: backend IDE się uwierzytelnia (MITM pokazuje `200`), ale UI pozostaje wylogowany.
-- **Wiele instalacji tego samego IDE jest niezależnych**: instalacja systemowa (np. `/usr/share/antigravity/antigravity`) i lokalna użytkownika „Full” (np. `~/AntigravityIDE_Full/antigravity-ide`) to osobne procesy z własnymi runtime — każdy musi być ponownie uruchomiony z wstrzykniętym CA. Zidentyfikuj, który działa, po ścieżce binarium przed relaunch.
-- **Tożsamość ustawia system prompt agenta, nie routowany model**: gdy remapujesz model agenta na innego providera, odpowiedź nadal twierdzi natywną tożsamość agenta (np. Antigravity odpowiada „I am powered by Gemini”), bo IDE wstrzykuje to do system prompt. Potwierdź prawdziwy backend w `call_logs` / `proxy_logs` (`provider`, `model`, `target_format`), a nie pytając model, kim jest.
+- **Port 443 wymaga uprawnień** : Na LinuxAgentBridge potrzebuje `setcap 'cap_net_bind_service=+ep'` w pliku binarnym Node lub uruchamia się przez `authbind`. Kreator instalacji wyświetla instrukcje specyficzne dla systemu operacyjnego.
+- **wymagane ponowne uruchomienie IDE** : Po przekierowaniu DNS należy zrestartować IDE, aby nowa rozdzielczość hosta zaczęła obowiązywać.
+- **Zakodowane na stałe tokeny OAuth** : Niektórzy agenci (Kiro, Antigravity) przechowują lokalnie tokeny odświeżania OAuth. Są one przezroczyste dla AgentBridge — widzi token okaziciela w każdym żądaniu, który jest maskowany przed zalogowaniem.
+- **Nakładki Electron wymagają `NODE_EXTRA_CA_CERTS`** : IDEs, którego nakładka działa na dołączonym środowisku wykonawczym Node/Electron ignoruje magazyn zaufanych certyfikatów OS/NSS i musi zostać uruchomiony z powłoki z ustawionym zestawem `NODE_EXTRA_CA_CERTS` (patrz §3.2). Objaw braku: backend IDE uwierzytelnia się (MITM pokazuje `200` s), ale UI pozostaje wylogowany.
+- **Antigravity 2.25.0 na macOS: serwer językowy nie akceptuje mostu CA** : w raporcie na temat Antigravity 2.25.0 (#18016) Go `language_server` kończy się niepowodzeniem z `x509: certificate signed by unknown authority` podczas gdy `security verify-cert` i `curl` akceptują certyfikat mostu na tej samej maszynie. Plik binarny zawiera wbudowaną listę głównych Google i nie ma flagi dla niestandardowych katalogów głównych. Jego ciągi nazywają pole `ca_cert_path`, ale nie znaleziono niczego, co je ustawia. Nie jest znany żaden obsługiwany sposób, aby ta kompilacja zaakceptowała most CA, więc AgentBridge nie może go przechwycić. Inne wersje Antigravity i inne platformy nie były sprawdzane.
+- **Wiele instalacji tego samego IDE jest niezależnych** : instalacja systemowa (np. `/usr/share/antigravity/antigravity`) i lokalna instalacja „Pełna” dla użytkownika (np. `~/AntigravityIDE_Full/antigravity-ide`) to oddzielne procesy z własnymi czasami wykonawczymi — każdy musi zostać ponownie uruchomiony z wstrzykniętym CA. Przed ponownym uruchomieniem zidentyfikuj, który z nich działa, według ścieżki binarnej.
+- **Tożsamość jest ustawiana przez monit systemowy agenta, a nie przez model trasowany** : kiedy ponownie mapujesz model agenta na innego dostawcę, odpowiedź nadal będzie podawać natywną tożsamość agenta (np. Antigravity odpowiada „Jestem zasilany przez Gemini”), ponieważ IDE wstawia to do zachęty systemowej. Potwierdź prawdziwy backend w `call_logs` / `proxy_logs` (`provider`, `model`, `target_format`), a nie pytając model, kto to jest.
 
 ---
 
@@ -424,48 +392,42 @@ Gdy ustawione jest `AGENTBRIDGE_UPSTREAM_CA_CERT`, plik jest odczytywany przy st
 
 ### Konflikt portu 443
 
-Jeśli inny proces już nasłuchuje na porcie 443 (serwer WWW, VPN itd.):
+Jeśli inny proces nasłuchuje już na porcie 443 (serwer WWW, VPN itp.):
 
 ```bash
 lsof -i :443          # find the process
 sudo fuser -k 443/tcp  # force-kill (use with care)
 ```
 
-Alternatywnie skonfiguruj nieuprzywilejowany port w ustawieniach AgentBridge i ustaw reguły przekierowania `iptables` / `pf`.
+Alternatywnie skonfiguruj nieuprzywilejowany port w ustawieniach AgentBridge i skonfiguruj reguły przekierowań `iptables` / `pf`.
 
-### Certyfikat niezaufany
+### Certyfikat nie jest zaufany
 
-Jeśli IDE pokazuje błędy TLS po starcie AgentBridge:
+Jeśli IDE pokazuje błędy TLS po uruchomieniu AgentBridge:
 
-1. Sprawdź, czy cert został zainstalowany: `security find-certificate -c "OmniRoute AgentBridge"` (macOS) lub `certutil -L -d sql:$HOME/.pki/nssdb` (Linux/NSS)
-2. Niektóre aplikacje utrzymują własny magazyn zaufania (Firefox, Chrome na Linuxie). Uruchom „Trust Cert” ponownie i sprawdź store certyfikatów NSS/Firefox.
-3. Zrestartuj IDE po zaufaniu — trwające sesje TLS używają starego stanu zaufania.
+1. Sprawdź, czy certyfikat został zainstalowany: `security find-certificate -c "OmniRoute AgentBridge"` (macOS) lub `certutil -L -d sql:$HOME/.pki/nssdb` (Linux/NSS)
+2. Niektóre aplikacje mają własny magazyn zaufania (Firefox, Chrome na Linux). Uruchom ponownie „Trust Cert” i sprawdź magazyn certyfikatów NSS/Firefox-specific.
+3. Uruchom ponownie IDE po zaufaniu — w trakcie sesji TLS, używając starego stanu zaufania.
 
-### IDE wylogowane / „connection error” mimo zaufanego CA
+### IDE wylogował się / „błąd połączenia” pomimo zaufanego CA
 
-Objaw: po przekierowaniu DNS i zaufaniu CA IDE oparte na Electron (np. Antigravity)
-otwiera się **wylogowane** lub pokazuje błąd uwierzytelnienia/połączenia, a log MITM pokazuje, że
-wywołania bootstrap (`loadCodeAssist`, `fetchAvailableModels`, …) zwracają `200`.
+Objaw: po przekierowaniu DNS i zaufaniu CA otwiera się IDE oparty na elektronach (np. Antigravity)** wylogowany** lub pokazuje błąd authentication/connection, ale dziennik MITM pokazuje wywołania bootstrap (`loadCodeAssist`, `fetchAvailableModels`, …) zwracające `200`.
 
-Przyczyna: **dołączone runtime Node/Electron IDE ignoruje magazyn zaufania OS**. Natywny
-backend (serwer języka Go) ufa CA OS i się uwierzytelnia, ale frontend Electron
-nie — więc UI uważa, że jest offline.
+Przyczyna: IDE** dołączone środowisko wykonawcze Node/Electron ignoruje magazyn zaufania OS** . Natywny backend (serwer języka Go) ufa OS CA i uwierzytelnia się, ale frontend Electron nie obsługuje —, więc UI uważa, że jest offline.
 
-Naprawa (oba kroki): wyeksportuj `NODE_EXTRA_CA_CERTS=<ca.crt>` **i uruchom ponownie IDE z tej
-powłoki**, nie z ikony pulpitu. Najpierw w pełni zamknij IDE — singleton lock Electron sprawia, że
-drugie uruchomienie tylko fokusuje istniejący proces i nowe środowisko jest ignorowane. Zob. §3.2.
-To odzwierciedla otwarty raport upstream, w którym samodzielny agent działa przez MITM, ale wariant
-IDE failuje przy tym samym setupie.
+Jeśli dziennik serwera językowego (`~/Library/Logs/Antigravity/language_server.log` na macOS) pokazuje `x509: certificate signed by unknown authority`, backend sam odrzuca CA i poniższa poprawka nie ma zastosowania. Zobacz Znane ograniczenia w §5.
 
-### DNS nie rozpropagowany
+Poprawka (oba kroki): eksportuj `NODE_EXTRA_CA_CERTS=<ca.crt>`** i uruchom ponownie IDE z tej powłoki** , a nie z ikony na pulpicie. Całkowicie wyjdź IDE pierwszej blokady singletonu — Electron co oznacza, że drugie uruchomienie skupia się tylko na istniejącym procesie, a nowe środowisko jest ignorowane. Zobacz §3.2. Odzwierciedla to otwarty raport nadrzędny, w którym samodzielny agent działa poprzez MITM, ale wariant IDE nie działa w tej samej konfiguracji.
 
-Sprawdź, czy `/etc/hosts` został zaktualizowany:
+### DNS nie jest propagowana
+
+Sprawdź, czy `/etc/hosts` została zaktualizowana:
 
 ```bash
 grep "omniroute\|127.0.0.1.*github\|127.0.0.1.*cursor" /etc/hosts
 ```
 
-Wyczyść cache DNS:
+Opróżnij pamięć DNS :
 
 ```bash
 # macOS
@@ -476,57 +438,57 @@ sudo systemctl restart systemd-resolved
 ipconfig /flushdns
 ```
 
-### IDE nie wykryte
+### IDE nie została wykryta
 
-Auto-wykrywanie używa typowych ścieżek instalacji. Jeśli detekcja failuje, ale IDE jest zainstalowane:
+Automatyczne wykrywanie wykorzystuje typowe ścieżki instalacji. Jeśli wykrycie nie powiedzie się, ale IDE jest zainstalowana:
 
-- Sprawdź, czy binarium IDE jest w niestandardowej lokalizacji
-- Setup Wizard nadal działa — niepowodzenie detekcji oznacza tylko, że badge nie pokaże ścieżki instalacji
+- Sprawdź, czy plik binarny IDE znajduje się w niestandardowej lokalizacji
+- Kreator instalacji nadal działa. Błąd wykrywania — oznacza po prostu, że plakietka nie pokazuje ścieżki instalacji
 
-### Błędy handlera (upstream fetch failuje)
+### Błędy procedury obsługi (pobieranie w górę nie powiodło się)
 
-Jeśli AgentBridge przechwytuje, ale wszystkie żądania failują:
+Jeśli AgentBridge przechwyci, ale wszystkie żądania zawiodą:
 
-1. Sprawdź, czy co najmniej jeden provider jest podłączony pod `/dashboard/providers`
-2. Sprawdź logi serwera OmniRoute: `APP_LOG_LEVEL=debug` w `.env`
-3. Zweryfikuj, że `OMNIROUTE_BASE_URL` wskazuje na poprawny endpoint routera (domyślnie: `http://127.0.0.1:20128`)
+1. Sprawdź, czy co najmniej jeden dostawca jest podłączony do `/dashboard/providers`
+2. Sprawdź logi serwera OmniRoute : `APP_LOG_LEVEL=debug` w `.env`
+3. Sprawdź, czy `OMNIROUTE_BASE_URL` wskazuje właściwy punkt końcowy routera (domyślnie: `http://127.0.0.1:20128`)
 
 ---
 
 ## §7 Dokumentacja API
 
-Wszystkie trasy mają oznaczenia `LOCAL_ONLY` (dostępne wyłącznie przez interfejs loopback, co jest wymuszane przed uwierzytelnieniem) oraz `SPAWN_CAPABLE`. Zobacz `src/server/authz/routeGuard.ts`.
+Wszystkie trasy są `LOCAL_ONLY` (dostępne wyłącznie przez interfejs loopback, co jest wymuszane przed uwierzytelnieniem) oraz `SPAWN_CAPABLE`. Zobacz `src/server/authz/routeGuard.ts`.
 
 Ścieżka bazowa: `/api/tools/agent-bridge/`
 
-| Metoda              | Ścieżka                                        | Opis                                                                                                                                                 |
-| ------------------- | ---------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------- |
-| GET                 | `/api/tools/agent-bridge/state`                | Globalny stan serwera oraz wykrywanie/status poszczególnych agentów                                                                                  |
-| GET                 | `/api/tools/agent-bridge/agents`               | Lista zarejestrowanych agentów (identyfikator, nazwa, hosty, zdolność do działania, stan)                                                            |
-| GET                 | `/api/tools/agent-bridge/agents/{id}`          | Stan jednego agenta (konfiguracja docelowa, wyniki wykrywania i zapisany stan)                                                                       |
-| PATCH               | `/api/tools/agent-bridge/agents/{id}`          | Aktualizacja `setup_completed` dla agenta                                                                                                            |
-| GET                 | `/api/tools/agent-bridge/agents/{id}/detect`   | Uruchomienie testu wykrywania agenta (`installed`, `version?`, `path?`)                                                                              |
-| POST                | `/api/tools/agent-bridge/agents/{id}/dns`      | Włączenie/wyłączenie DNS dla agenta (`{enabled: boolean}`)                                                                                           |
-| GET                 | `/api/tools/agent-bridge/agents/{id}/mappings` | Mapowania modeli dla agenta                                                                                                                          |
-| PUT                 | `/api/tools/agent-bridge/agents/{id}/mappings` | Zastąpienie mapowań modeli                                                                                                                           |
-| POST                | `/api/tools/agent-bridge/agents/{id}/reset`    | Przywrócenie ustawień domyślnych: cofnięcie podszywania się pod DNS tego agenta, wyczyszczenie jego mapowań i zresetowanie jego stanu (zobacz §3.6)  |
-| POST                | `/api/tools/agent-bridge/server`               | Uruchomienie/zatrzymanie/ponowne uruchomienie serwera (`action: "start"\|"stop"\|"restart"\|"trust-cert"\|"regenerate-cert"`)                        |
-| GET                 | `/api/tools/agent-bridge/cert`                 | Stan certyfikatu (`exists`, `trusted`, `path`)                                                                                                       |
-| POST                | `/api/tools/agent-bridge/cert`                 | Uznanie (zainstalowanie) głównego urzędu certyfikacji MITM za zaufany                                                                                |
-| DELETE              | `/api/tools/agent-bridge/cert`                 | Cofnięcie zaufania (usunięcie) głównego urzędu certyfikacji MITM — operacja idempotentna (zobacz §3.6)                                               |
-| POST                | `/api/tools/agent-bridge/cert/regenerate`      | Ponowne wygenerowanie samopodpisanego certyfikatu MITM                                                                                               |
-| GET                 | `/api/tools/agent-bridge/cert/download`        | Strumieniowe przesłanie certyfikatu PEM do pobrania                                                                                                  |
-| GET                 | `/api/tools/agent-bridge/bypass`               | Lista wzorców pomijania (`default` + `user`)                                                                                                         |
-| POST                | `/api/tools/agent-bridge/bypass`               | Całościowe zastąpienie wzorców pomijania zdefiniowanych przez użytkownika                                                                            |
-| DELETE              | `/api/tools/agent-bridge/bypass?pattern=...`   | Usunięcie pojedynczego wzorca pomijania zdefiniowanego przez użytkownika                                                                             |
-| GET                 | `/api/tools/agent-bridge/diagnose`             | Autotest potoku przechwytywania (zobacz §3.6)                                                                                                        |
-| POST                | `/api/tools/agent-bridge/repair`               | Cofnięcie osieroconego stanu systemowego MITM (zobacz §3.6)                                                                                          |
-| GET                 | `/api/tools/agent-bridge/config`               | Eksport przenośnej konfiguracji JSON (zobacz §3.7)                                                                                                   |
-| POST                | `/api/tools/agent-bridge/config`               | Import przenośnej konfiguracji JSON (zobacz §3.7)                                                                                                    |
-| GET                 | `/api/tools/agent-bridge/upstream-ca`          | Pobranie skonfigurowanej ścieżki do nadrzędnego urzędu certyfikacji                                                                                  |
-| POST                | `/api/tools/agent-bridge/upstream-ca`          | Walidacja i zapisanie ścieżki do nadrzędnego urzędu certyfikacji                                                                                     |
-| POST                | `/api/tools/agent-bridge/upstream-ca/test`     | Wyłącznie walidacja (przebieg próbny) ścieżki do nadrzędnego urzędu certyfikacji — bez zapisywania                                                   |
-| GET / POST / DELETE | `/api/tools/agent-bridge/tproxy`               | Tryb przechwytywania TPROXY z przezroczystym odszyfrowywaniem — zobacz `docs/security/MITM-TPROXY-DECRYPT.md` (git; nie jest kompilowany do `/docs`) |
+| Metoda              | Ścieżka                                        | Opis                                                                                                                                                                        |
+| ------------------- | ---------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| GET                 | `/api/tools/agent-bridge/state`                | Globalny stan serwera oraz wykrywanie/status poszczególnych agentów                                                                                                         |
+| GET                 | `/api/tools/agent-bridge/agents`               | Lista zarejestrowanych agentów (identyfikator, nazwa, hosty, możliwość użycia, stan)                                                                                        |
+| GET                 | `/api/tools/agent-bridge/agents/{id}`          | Stan jednego agenta (konfiguracja docelowa, wykrywanie i zapisany stan)                                                                                                     |
+| PATCH               | `/api/tools/agent-bridge/agents/{id}`          | Aktualizacja `setup_completed` dla agenta                                                                                                                                   |
+| GET                 | `/api/tools/agent-bridge/agents/{id}/detect`   | Uruchomienie sondy wykrywającej agenta (`installed`, `version?`, `path?`)                                                                                                   |
+| POST                | `/api/tools/agent-bridge/agents/{id}/dns`      | Włączenie/wyłączenie DNS dla agenta (`{enabled: boolean}`)                                                                                                                  |
+| GET                 | `/api/tools/agent-bridge/agents/{id}/mappings` | Mapowania modeli dla agenta                                                                                                                                                 |
+| PUT                 | `/api/tools/agent-bridge/agents/{id}/mappings` | Zastąpienie mapowań modeli                                                                                                                                                  |
+| POST                | `/api/tools/agent-bridge/agents/{id}/reset`    | Przywrócenie ustawień domyślnych: cofnięcie podszywania się pod DNS tego agenta, wyczyszczenie jego mapowań i zresetowanie jego stanu (zob. §3.6)                           |
+| POST                | `/api/tools/agent-bridge/server`               | Uruchomienie/zatrzymanie/restart serwera (`action: "start"\|"stop"\|"restart"\|"trust-cert"\|"regenerate-cert"`)                                                            |
+| GET                 | `/api/tools/agent-bridge/cert`                 | Stan certyfikatu (`exists`, `trusted`, `path`)                                                                                                                              |
+| POST                | `/api/tools/agent-bridge/cert`                 | Uznanie (zainstalowanie) głównego urzędu certyfikacji MITM za zaufany                                                                                                       |
+| DELETE              | `/api/tools/agent-bridge/cert`                 | Cofnięcie zaufania (usunięcie) głównego urzędu certyfikacji MITM — operacja idempotentna (zob. §3.6)                                                                        |
+| POST                | `/api/tools/agent-bridge/cert/regenerate`      | Ponowne wygenerowanie aktywnego certyfikatu bez zmiany modelu certyfikatów (starszy certyfikat końcowy lub rotacja głównego urzędu certyfikacji — zob. §3.1)                |
+| GET                 | `/api/tools/agent-bridge/cert/download`        | Strumieniowe przesyłanie aktywnego certyfikatu PEM do pobrania (`ca.crt` w modelu głównego urzędu certyfikacji, `server.crt` w starszej instalacji z certyfikatem końcowym) |
+| GET                 | `/api/tools/agent-bridge/bypass`               | Lista wzorców pomijania (`default` + `user`)                                                                                                                                |
+| POST                | `/api/tools/agent-bridge/bypass`               | Całkowite zastąpienie wzorców pomijania zdefiniowanych przez użytkownika                                                                                                    |
+| DELETE              | `/api/tools/agent-bridge/bypass?pattern=...`   | Usunięcie pojedynczego wzorca pomijania zdefiniowanego przez użytkownika                                                                                                    |
+| GET                 | `/api/tools/agent-bridge/diagnose`             | Autotest potoku przechwytywania (zob. §3.6)                                                                                                                                 |
+| POST                | `/api/tools/agent-bridge/repair`               | Cofnięcie osieroconego stanu systemowego MITM (zob. §3.6)                                                                                                                   |
+| GET                 | `/api/tools/agent-bridge/config`               | Eksport przenośnej konfiguracji JSON (zob. §3.7)                                                                                                                            |
+| POST                | `/api/tools/agent-bridge/config`               | Import przenośnej konfiguracji JSON (zob. §3.7)                                                                                                                             |
+| GET                 | `/api/tools/agent-bridge/upstream-ca`          | Pobranie skonfigurowanej ścieżki nadrzędnego urzędu certyfikacji                                                                                                            |
+| POST                | `/api/tools/agent-bridge/upstream-ca`          | Walidacja i zapisanie ścieżki nadrzędnego urzędu certyfikacji                                                                                                               |
+| POST                | `/api/tools/agent-bridge/upstream-ca/test`     | Wyłącznie walidacja (przebieg próbny) ścieżki nadrzędnego urzędu certyfikacji — bez zapisywania                                                                             |
+| GET / POST / DELETE | `/api/tools/agent-bridge/tproxy`               | Tryb przechwytywania z przezroczystym odszyfrowywaniem TPROXY — zob. `docs/security/MITM-TPROXY-DECRYPT.md` (git; nie jest kompilowany do `/docs`)                          |
 
 Pełne schematy OpenAPI: `docs/openapi.yaml` → znacznik `AgentBridge`.
 

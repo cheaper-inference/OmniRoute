@@ -13,6 +13,7 @@ type TopologyProvider = {
   id: string;
   provider: string;
   name?: string;
+  iconUrl?: string;
   /** Connection-health base state, so the topology can colour a node at rest. */
   status?: "active" | "error" | "idle";
 };
@@ -31,7 +32,7 @@ export function HomeProviderTopologySection({
   const t = useTranslations("home");
   // #4596: gate the live-WS connection so it only opens while the topology
   // section is actually shown on the home page.
-  const { activeRequests: liveActiveRequests } = useLiveRequests({ enabled });
+  const { activeRequests: liveActiveRequests, completedRequests } = useLiveRequests({ enabled });
   const activeRequests = selectActiveRequests(liveActiveRequests);
   const activeProviderCount = new Set(activeRequests.map(({ provider }) => provider)).size;
 
@@ -39,22 +40,22 @@ export function HomeProviderTopologySection({
     <Card>
       <div className="flex items-center justify-between mb-3">
         <div>
-          <h2 className="text-base font-semibold">{t("providerTopology")}</h2>
+          <h2 className="text-base">{t("providerTopology")}</h2>
           <p className="text-xs text-text-muted">
             {t("activeError", { active: activeProviderCount, errors: errorProvider ? 1 : 0 })}
           </p>
         </div>
         <div className="flex items-center gap-3 text-[11px] text-text-muted">
           <span className="flex items-center gap-1.5">
-            <span className="size-2 rounded-full bg-green-500" />
+            <span className="size-2 rounded-full bg-success" />
             {t("topologyLegendActive")}
           </span>
           <span className="flex items-center gap-1.5">
-            <span className="size-2 rounded-full bg-amber-500" />
+            <span className="size-2 rounded-full bg-warning" />
             {t("topologyLegendRecent")}
           </span>
           <span className="flex items-center gap-1.5">
-            <span className="size-2 rounded-full bg-red-500" />
+            <span className="size-2 rounded-full bg-error" />
             {t("topologyLegendError")}
           </span>
         </div>
@@ -62,6 +63,7 @@ export function HomeProviderTopologySection({
       <ProviderTopology
         providers={providers}
         activeRequests={activeRequests}
+        recentRequests={completedRequests}
         lastProvider={lastProvider}
         errorProvider={errorProvider}
       />

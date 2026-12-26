@@ -1,11 +1,24 @@
 "use client";
 
+import Card from "@/shared/components/Card";
+import Icon from "@/shared/components/Icon";
+
 import { useState } from "react";
 import { useTranslations } from "next-intl";
 import ConnectionTestModelField from "@/shared/components/ConnectionTestModelField";
 import { useConnectionTestModelDraft } from "@/shared/components/useConnectionTestModelDraft";
-import { Button, Badge, Input, Modal, Toggle, Select } from "@/shared/components";
+import {
+  Button,
+  Badge,
+  Input,
+  Modal,
+  NumberInput,
+  Toggle,
+  Select,
+  Notice,
+} from "@/shared/components";
 import { CHATGPT_WEB_CODEX_CONNECTOR_NAME } from "@/shared/constants/chatgptWebCodex";
+import { surfacesValidationWarning } from "@/shared/providers/validationWarnings";
 import {
   isOpenAICompatibleProvider,
   isAnthropicCompatibleProvider,
@@ -17,10 +30,12 @@ import {
   normalizeAntigravityClientProfileSetting,
 } from "@/shared/constants/antigravityClientProfile";
 import { parseExtraApiKeys } from "@/shared/utils/parseApiKeys";
-import { providerHasFreeModels } from "@/shared/utils/freeModels";
-import { maskEmail } from "@/shared/utils/maskEmail";
-import useEmailPrivacyStore from "@/store/emailPrivacyStore";
+import { getAzureDeployments, isAzureOpenAIProvider } from "@/domain/azureDeployments";
+import { formatApiKeyLast4, looksLikeMaskedApiKey } from "@/shared/utils/apiKeyMask";
+import { freeOnlyImportHintKey, providerSupportsFreeOnlyImport } from "@/shared/utils/freeModels";
 import { useNotificationStore } from "@/store/notificationStore";
+import { resolveByteplusEndpointMode } from "@omniroute/open-sse/config/byteplus.ts";
+import { ByteplusEndpointModeField } from "./ByteplusEndpointModeField";
 import { type CodexServiceTier } from "@/lib/providers/requestDefaults";
 import type { ConnectionRateLimitOverrides } from "@/lib/db/providers/columns";
 import ModelConcurrencyField from "./ModelConcurrencyField";
@@ -29,6 +44,7 @@ import {
   modelConcurrencyFormValue,
 } from "./rateLimitOverridesFromForm";
 import { resolveDashboardProviderInfo } from "../../../providerPageUtils";
+import { numberToText, textToNumber } from "../../../numberFieldText";
 import {
   isBaseUrlConfigurableProvider,
   isBaseUrlOverrideEligibleProvider,
@@ -38,7 +54,7 @@ import {
   getProviderBaseUrlPlaceholder,
   isGlmProvider,
   parseRoutingTagsInput,
-  parseExcludedModelsInput,
+  parseExcludedModelsForEdit,
   formatRoutingTagsInput,
   formatExcludedModelsInput,
   getWebSessionCredentialLabel,
@@ -53,6 +69,9 @@ import {
   type CodexPromptCacheKeyScopeValue,
   getClaudeCodeCompatibleRequestDefaults,
   providerText,
+  validationBadgeProps,
+  validationErrorMessage,
+  validationResultState,
   ERROR_TYPE_LABELS,
   formatTimeAgo,
 } from "../../providerPageHelpers";
@@ -68,12 +87,29 @@ import {
   claudeConnectionFieldValues,
 } from "./claudeConnectionFieldValues";
 import { CodexConnectionFields } from "./CodexFingerprintFields";
-import { assignEditApiKeyProviderSpecificData } from "./connectionProviderSpecificData";
+import {
+  assignEditApiKeyProviderSpecificData,
+  assignMistralVibeConnectionData,
+} from "./connectionProviderSpecificData";
+import MistralVibeConnectionSection from "./MistralVibeConnectionSection";
+import { isMistralVibeTransportMode } from "@omniroute/open-sse/config/mistralVibe.ts";
 import { isM365TierCapableProvider, normalizeM365TierValue, type M365TierValue } from "./m365Tier";
 import ProviderTierField from "./ProviderTierField";
 import AgentrouterConsoleFields from "./AgentrouterConsoleFields";
+import CommandCodeZdrToggle from "./CommandCodeZdrToggle";
+import CacheControlPassthroughField from "./CacheControlPassthroughField";
+import {
+  hasOpenAIFormatCacheControl,
+  withConnectionCacheControlPassthrough,
+} from "./connectionCacheControlPassthrough";
+import { buildProviderValidateRequestBody } from "./providerValidateRequestBody";
 import { getVertexCredentialCopy } from "./vertexCredentialCopy";
-import QuotaScrapingFields, { EMPTY_QUOTA_SCRAPING_FIELDS } from "./QuotaScrapingFields";
+import QuotaScrapingFields, {
+  assignQuotaScrapingProviderData,
+  EMPTY_QUOTA_SCRAPING_FIELDS,
+} from "./QuotaScrapingFields";
+import { useGitHubCreditLimitDraft } from "./GitHubCreditLimitField";
+import ConnectionEmailCard from "./ConnectionEmailCard";
 import GlmTeamQuotaFields, { EMPTY_GLM_TEAM_QUOTA_FIELDS } from "./GlmTeamQuotaFields";
 import ProviderRegionField, { getProviderRegionConfig } from "./AlibabaProviderRegionField";
 import PeakHourProtectionEditor, {
@@ -122,11 +158,15 @@ export default function EditConnectionModal({
   const provider = connection?.provider || providerId;
   const connectionAuthType = connection?.authType;
   const connectionProviderSpecificData = connection?.providerSpecificData;
-  const showFreeModelsToggle = providerHasFreeModels(provider);
+  // A retired offer must not trap an existing free-only preference or clear it silently.
+  const showFreeModelsToggle =
+    providerSupportsFreeOnlyImport(provider) ||
+    connectionProviderSpecificData?.importFreeModelsOnly === true;
   const [formData, setFormData] = useState({
     name: "",
     priority: 1,
     maxConcurrent: "",
+    newSessionMaxConcurrent: "",
     rpm: "",
     rpd: "",
     tpm: "",
@@ -136,19 +176,24 @@ export default function EditConnectionModal({
     rateLimitMaxConcurrent: "",
     modelConcurrency: "",
     apiKey: "",
+    m365RefreshToken: "",
     healthCheckInterval: "" as number | "",
     baseUrl: "",
     targetFormat: "",
     cx: "",
     region: "",
+    vertexProjectId: "",
+    jamaibaseProjectId: "",
     awsAccessKeyId: "",
     awsSessionToken: "",
     apiRegion: "international",
+    endpointMode: resolveByteplusEndpointMode(undefined),
     validationModelId: "",
     defaultModel: "",
     tag: "",
     routingTags: "",
     excludedModels: "",
+    azureDeploymentNames: "",
     customUserAgent: "",
     huggingfaceBillTo: "",
     accountId: "",
@@ -174,19 +219,33 @@ export default function EditConnectionModal({
     allowPaidCredits: connectionProviderSpecificData?.allowPaidCredits === true,
     passthroughModels: connectionProviderSpecificData?.passthroughModels === true,
     disableCooling: connectionProviderSpecificData?.disableCooling === true,
+    requireUserLastMessage: connectionProviderSpecificData?.requireUserLastMessage === true,
+    keepMidConversationSystem: connectionProviderSpecificData?.keepMidConversationSystem === true,
+    strictChatHistory: connectionProviderSpecificData?.strictChatHistory === true,
     importFreeModelsOnly: connectionProviderSpecificData?.importFreeModelsOnly === true,
+    cacheControlPassthroughEnabled: hasOpenAIFormatCacheControl(connectionProviderSpecificData),
+    commandCodeZdrEnabled: connectionProviderSpecificData?.zdrEnabled === true,
     tunnelId: stringField(connectionProviderSpecificData?.tunnelId),
     runtimeKey: "",
     connectorName:
       stringField(connectionProviderSpecificData?.connectorName) ||
       CHATGPT_WEB_CODEX_CONNECTOR_NAME,
     m365Tier: normalizeM365TierValue(connectionProviderSpecificData?.tier) as M365TierValue,
+    vibeTransportMode: isMistralVibeTransportMode(connectionProviderSpecificData?.transportMode)
+      ? connectionProviderSpecificData.transportMode
+      : ("acp" as const),
+    vibeHttpCallSourceAttribution:
+      connectionProviderSpecificData?.httpCallSourceAttribution === true,
+    vibeAcpBinary: stringField(connectionProviderSpecificData?.acpBinary),
+    vibeHome: stringField(connectionProviderSpecificData?.vibeHome),
     peakHourProtection: { ...EMPTY_PEAK_HOUR_PROTECTION, windows: [] } as PeakHourProtectionConfig,
   });
   const [testing, setTesting] = useState(false);
   const [testResult, setTestResult] = useState(null);
   const [validating, setValidating] = useState(false);
   const [validationResult, setValidationResult] = useState(null);
+  const validationBadge = validationResult ? validationBadgeProps(validationResult) : null;
+  const [validationWarning, setValidationWarning] = useState<string | null>(null);
   const [validatedProviderSpecificData, setValidatedProviderSpecificData] = useState<
     Record<string, unknown> | undefined
   >();
@@ -194,12 +253,12 @@ export default function EditConnectionModal({
   const [doctorLoading, setDoctorLoading] = useState(false);
   const [saving, setSaving] = useState(false);
   const testModel = useConnectionTestModelDraft(isOpen ? connection : null, saving);
+  const credits = useGitHubCreditLimitDraft(isOpen ? connection : null);
   const [saveError, setSaveError] = useState<string | null>(null);
   const [extraApiKeys, setExtraApiKeys] = useState<string[]>([]);
   const [newExtraKey, setNewExtraKey] = useState("");
   const [apiKeyHealth, setApiKeyHealth] = useState<ApiKeyHealthMap>({});
   const [showAdvanced, setShowAdvanced] = useState(false);
-  const showEmail = useEmailPrivacyStore((state) => state.emailsVisible);
   // #6147 — built-in providers can opt in to an advanced base-URL override.
   // OAuth connections are excluded: their save path does not persist
   // providerSpecificData.baseUrl.
@@ -217,6 +276,7 @@ export default function EditConnectionModal({
   const showProtocolSelector = alternateFormats.length > 0;
   const defaultBaseUrl = getProviderBaseUrlDefault(provider);
   const isVertex = provider === "vertex" || provider === "vertex-partner";
+  const isJamaiBase = provider === "jamaibase";
   const { defaultRegion, showsRegion } = getProviderRegionConfig(provider);
   const isGlm = isGlmProvider(provider);
   const isCloudflare = provider === "cloudflare-ai";
@@ -250,20 +310,32 @@ export default function EditConnectionModal({
   const apiKeyOptional =
     providerAllowsOptionalApiKey(provider) || Boolean(isNoAuthWebSessionCredential);
   const isCcCompatible = isClaudeCodeCompatibleProvider(provider);
-  const isCompatible =
-    isOpenAICompatibleProvider(provider) || isAnthropicCompatibleProvider(provider);
+  const isPlainAnthropicCompatible = isAnthropicCompatibleProvider(provider) && !isCcCompatible;
+  const isOpenAICompatible = isOpenAICompatibleProvider(provider);
+  const isCompatible = isOpenAICompatible || isAnthropicCompatibleProvider(provider);
+  // Sequence repair only rewrites a Chat Completions `messages` array, so the
+  // option is inert (and hidden) on Responses-API connections, which send `input`.
+  const supportsStrictChatHistory = isOpenAICompatible && !isResponsesConnection;
   const vertexCopy = isVertex ? getVertexCredentialCopy(t) : null;
   const apiCredentialLabel = webSessionCredential
     ? getWebSessionCredentialLabel(t, webSessionCredential, apiKeyOptional)
     : isAwsPolly
       ? providerText(t, "awsPollySecretAccessKeyLabel", "AWS Secret Access Key")
       : (vertexCopy?.label ?? (apiKeyOptional ? t("apiKeyOptionalLabel") : t("apiKeyLabel")));
+  const maskedSavedKey = connection?.apiKey ? formatApiKeyLast4(connection.apiKey) : null;
+  // A key revealed by the API (ALLOW_API_KEY_REVEAL) is shown as returned; only the
+  // default stored mask is reformatted to its last 4 characters.
+  const primaryKeyDisplay = looksLikeMaskedApiKey(connection?.apiKey)
+    ? maskedSavedKey
+    : connection?.apiKey;
   const apiCredentialPlaceholder = isWebSessionCredential
     ? webSessionCredential.placeholder
-    : (vertexCopy?.placeholder ?? t("enterNewApiKey"));
+    : (vertexCopy?.placeholder ?? (maskedSavedKey || t("enterNewApiKey")));
+  const vertexCredentialHint =
+    vertexCopy && (maskedSavedKey ? t("leaveBlankKeepCurrentApiKey") : vertexCopy.hint);
   const apiCredentialHint = isWebSessionCredential
     ? getWebSessionCredentialHint(t, webSessionCredential, providerDisplayName, true)
-    : (vertexCopy?.hint ??
+    : (vertexCredentialHint ??
       (isLocalSelfHostedProvider
         ? t("localProviderApiKeyOptionalHint", {
             provider: localProviderMetadata?.name || provider || "",
@@ -271,12 +343,9 @@ export default function EditConnectionModal({
         : apiKeyOptional
           ? t("apiKeyOptionalHint")
           : t("leaveBlankKeepCurrentApiKey")));
-  // Modal-open form initialization from the loaded connection — applied as a
-  // render-phase adjustment guarded by the previously initialized connection
-  // (react.dev "adjusting state when a prop changes") instead of the former
-  // synchronous-setState effect. Remounting the 30+ field form per connection
-  // id stays out of scope (#11251 follow-up, #9985); closing clears the marker
-  // so the next open re-initializes again.
+  const initialPriority = connection?.priority || 1;
+  // Reset the draft during render when the connection or provider changes. Closing
+  // clears the marker so reopening resets the form without remounting (#11251, #9985).
   const [initializedFor, setInitializedFor] = useState<{
     connection: EditConnectionModalConnection;
     providerId: string;
@@ -316,7 +385,7 @@ export default function EditConnectionModal({
           : "";
       setFormData({
         name: connection.name || "",
-        priority: connection.priority || 1,
+        priority: initialPriority,
         maxConcurrent:
           connection.maxConcurrent !== null && connection.maxConcurrent !== undefined
             ? String(connection.maxConcurrent)
@@ -350,6 +419,10 @@ export default function EditConnectionModal({
             ? String(connection.rateLimitOverrides.maxConcurrent)
             : "",
         modelConcurrency: modelConcurrencyFormValue(connection.rateLimitOverrides),
+        newSessionMaxConcurrent:
+          connection.rateLimitOverrides?.newSessionMaxConcurrent != null
+            ? String(connection.rateLimitOverrides.newSessionMaxConcurrent)
+            : "",
         apiKey: "",
         // Unset per-connection override means "follow the global default" —
         // surface that as an empty field (0 renders as an explicit opt-out).
@@ -360,13 +433,20 @@ export default function EditConnectionModal({
         region:
           existingRegion ||
           (effectiveProvider === "aws-polly" ? "us-east-1" : showsRegion ? defaultRegion : ""),
+        vertexProjectId:
+          stringField(connection.projectId) ||
+          stringField(connection.providerSpecificData?.projectId) ||
+          stringField(connection.providerSpecificData?.project),
+        jamaibaseProjectId: stringField(connection.providerSpecificData?.projectId),
         awsAccessKeyId: existingAwsAccessKeyId,
         awsSessionToken: "",
         apiRegion: (connection.providerSpecificData?.apiRegion as string) || "international",
+        endpointMode: resolveByteplusEndpointMode(connection.providerSpecificData?.endpointMode),
         validationModelId: (connection.providerSpecificData?.validationModelId as string) || "",
         defaultModel: (connection.defaultModel as string) || "",
         tag: (connection.providerSpecificData?.tag as string) || "",
         routingTags: formatRoutingTagsInput(connection.providerSpecificData?.tags),
+        azureDeploymentNames: getAzureDeployments(connection.providerSpecificData).join(", "),
         excludedModels: formatExcludedModelsInput(
           connection.providerSpecificData?.excludedModels ??
             connection.providerSpecificData?.excluded_models
@@ -402,13 +482,31 @@ export default function EditConnectionModal({
         allowPaidCredits: connection.providerSpecificData?.allowPaidCredits === true,
         passthroughModels: connection?.providerSpecificData?.passthroughModels === true,
         disableCooling: connection?.providerSpecificData?.disableCooling === true,
+        requireUserLastMessage: connection?.providerSpecificData?.requireUserLastMessage === true,
+        keepMidConversationSystem:
+          connection?.providerSpecificData?.keepMidConversationSystem === true,
+        strictChatHistory: connection?.providerSpecificData?.strictChatHistory === true,
         importFreeModelsOnly: connection?.providerSpecificData?.importFreeModelsOnly === true,
+        cacheControlPassthroughEnabled: hasOpenAIFormatCacheControl(
+          connection.providerSpecificData
+        ),
+        commandCodeZdrEnabled: connection.providerSpecificData?.zdrEnabled === true,
         tunnelId: stringField(connection.providerSpecificData?.tunnelId),
         runtimeKey: "",
         connectorName:
           stringField(connection.providerSpecificData?.connectorName) ||
           CHATGPT_WEB_CODEX_CONNECTOR_NAME,
         m365Tier: normalizeM365TierValue(connection.providerSpecificData?.tier) as M365TierValue,
+        m365RefreshToken: "",
+        vibeTransportMode: isMistralVibeTransportMode(
+          connection.providerSpecificData?.transportMode
+        )
+          ? connection.providerSpecificData.transportMode
+          : ("acp" as const),
+        vibeHttpCallSourceAttribution:
+          connection.providerSpecificData?.httpCallSourceAttribution === true,
+        vibeAcpBinary: stringField(connection.providerSpecificData?.acpBinary),
+        vibeHome: stringField(connection.providerSpecificData?.vibeHome),
         peakHourProtection: {
           ...EMPTY_PEAK_HOUR_PROTECTION,
           ...((connection.providerSpecificData?.peakHourProtection as PeakHourProtectionConfig) ||
@@ -439,6 +537,7 @@ export default function EditConnectionModal({
       );
       setTestResult(null);
       setValidationResult(null);
+      setValidationWarning(null);
       setValidatedProviderSpecificData(undefined);
       setSaveError(null);
     }
@@ -461,7 +560,8 @@ export default function EditConnectionModal({
       setTestResult({
         valid: !!data.valid,
         diagnosis: data.diagnosis || null,
-        message: data.error || null,
+        message: validationErrorMessage(data.error),
+        warning: surfacesValidationWarning(provider) ? validationErrorMessage(data.warning) : null,
       });
     } catch {
       setTestResult({
@@ -473,42 +573,54 @@ export default function EditConnectionModal({
       setTesting(false);
     }
   };
+  const validateRequestBody = (apiKey: string) =>
+    JSON.stringify(
+      buildProviderValidateRequestBody({
+        provider,
+        apiKey,
+        formData,
+        isAwsPolly,
+        showsRegion,
+        defaultRegion,
+        isChatGptWebCodex,
+      })
+    );
+  const needsNewCredentialForCheck =
+    (!isCompatible && !apiKeyOptional) || (isVertex && Boolean(connection?.apiKey));
+  // Provider-specific feedback from /api/providers/validate: the providers in
+  // `surfacesValidationWarning` report a plan warning even on success, and
+  // Vertex surfaces the failure reason next to the Save button.
+  const applyValidationFeedback = (data: {
+    valid?: boolean;
+    warning?: unknown;
+    error?: unknown;
+  }) => {
+    if (surfacesValidationWarning(provider))
+      setValidationWarning(validationErrorMessage(data.warning));
+    if (isVertex && !data.valid) setSaveError(validationErrorMessage(data.error));
+  };
   const handleValidate = async () => {
     if (
       !provider ||
       isNoAuthWebSessionCredential ||
-      (!isCompatible && !apiKeyOptional && !formData.apiKey) ||
+      (needsNewCredentialForCheck && !formData.apiKey) ||
       (isAwsPolly && !formData.awsAccessKeyId.trim())
     ) {
       return;
     }
+    if (isVertex) setSaveError(null);
     setValidating(true);
     setValidationResult(null);
+    setValidationWarning(null);
     try {
       const res = await fetch("/api/providers/validate", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({
-          provider,
-          apiKey: formData.apiKey,
-          validationModelId: formData.validationModelId || undefined,
-          customUserAgent: formData.customUserAgent.trim() || undefined,
-          baseUrl: formData.baseUrl.trim() || undefined,
-          region: isAwsPolly
-            ? formData.region.trim() || "us-east-1"
-            : showsRegion
-              ? formData.region.trim() || defaultRegion
-              : undefined,
-          accessKeyId: isAwsPolly ? formData.awsAccessKeyId.trim() || undefined : undefined,
-          sessionToken: isAwsPolly ? formData.awsSessionToken.trim() || undefined : undefined,
-          cx: formData.cx.trim() || undefined,
-          runtimeKey: isChatGptWebCodex ? formData.runtimeKey.trim() || undefined : undefined,
-          tunnelId: isChatGptWebCodex ? formData.tunnelId.trim() || undefined : undefined,
-          connectorName: isChatGptWebCodex ? formData.connectorName.trim() || undefined : undefined,
-        }),
+        body: validateRequestBody(formData.apiKey),
       });
       const data = await res.json();
-      setValidationResult(data.valid ? "success" : "failed");
+      setValidationResult(validationResultState(data));
+      applyValidationFeedback(data);
       if (
         data.valid &&
         data.providerSpecificData &&
@@ -536,12 +648,21 @@ export default function EditConnectionModal({
     setSaving(true);
     setSaveError(null);
     try {
+      const savedTunnelId = stringField(connection?.providerSpecificData?.tunnelId).trim();
+      if (
+        isChatGptWebCodex &&
+        formData.tunnelId.trim() !== savedTunnelId &&
+        !formData.runtimeKey.trim()
+      ) {
+        setSaveError("Changing the Tunnel ID requires its matching new runtime key.");
+        return;
+      }
       const trimmedMaxConcurrent = formData.maxConcurrent.trim();
       const trimmedCloudCodeProjectId = formData.cloudCodeProjectId.trim();
       let parsedMaxConcurrent: number | null = null;
       if (trimmedMaxConcurrent) {
         const numericMaxConcurrent = Number(trimmedMaxConcurrent);
-        if (!Number.isInteger(numericMaxConcurrent) || numericMaxConcurrent < 0) {
+        if (!Number.isInteger(numericMaxConcurrent) || numericMaxConcurrent < -1) {
           setSaveError(t("maxConcurrentWholeNumberError"));
           return;
         }
@@ -549,7 +670,10 @@ export default function EditConnectionModal({
       }
       const updates: any = {
         name: formData.name,
-        priority: formData.priority,
+        // A new API key can still show its insertion priority after the server renumbered it.
+        ...(connectionAuthType !== "apikey" || formData.priority !== initialPriority
+          ? { priority: formData.priority }
+          : {}),
         maxConcurrent: parsedMaxConcurrent,
         // Empty field = "follow the global default" → send undefined so the
         // stored per-connection override is cleared; 0 = explicit opt-out.
@@ -559,6 +683,8 @@ export default function EditConnectionModal({
       const rateLimit = buildRateLimitOverridesFromForm(formData, connection?.rateLimitOverrides);
       const invalid = rateLimit.invalidModelConcurrency;
       if (invalid) return setSaveError(t("rateLimitOverridesModelConcurrencyInvalid", invalid));
+      const invalidFresh = rateLimit.invalidNewSessionMaxConcurrent;
+      if (invalidFresh) return setSaveError(t("newSessionMaxConcurrentInvalid", invalidFresh));
       updates.rateLimitOverrides = rateLimit.overrides;
       if (isAntigravityFamily) {
         updates.projectId = trimmedCloudCodeProjectId || null;
@@ -569,6 +695,7 @@ export default function EditConnectionModal({
       }
       let validatedBaseUrl = null;
       let validationPsd = validatedProviderSpecificData;
+      let warning = validationWarning;
       if (usesBaseUrl) {
         // #6147 — an opt-in override left blank clears it (no default to fall
         // back to). Configurable providers keep their existing default-fallback.
@@ -585,6 +712,8 @@ export default function EditConnectionModal({
       }
       if (!isOAuth && formData.apiKey) {
         let isValid = validationResult === "success";
+        // #23002: an unsupported check (no validator, or an inconclusive probe) saves the credential as-is, as the add dialog does.
+        let isUnsupported = false;
         if (!isValid) {
           try {
             setValidating(true);
@@ -592,30 +721,15 @@ export default function EditConnectionModal({
             const res = await fetch("/api/providers/validate", {
               method: "POST",
               headers: { "Content-Type": "application/json" },
-              body: JSON.stringify({
-                provider,
-                apiKey: formData.apiKey,
-                validationModelId: formData.validationModelId || undefined,
-                customUserAgent: formData.customUserAgent.trim() || undefined,
-                baseUrl: formData.baseUrl.trim() || undefined,
-                region: isAwsPolly
-                  ? formData.region.trim() || "us-east-1"
-                  : showsRegion
-                    ? formData.region.trim() || defaultRegion
-                    : undefined,
-                accessKeyId: isAwsPolly ? formData.awsAccessKeyId.trim() || undefined : undefined,
-                sessionToken: isAwsPolly ? formData.awsSessionToken.trim() || undefined : undefined,
-                cx: formData.cx.trim() || undefined,
-                runtimeKey: isChatGptWebCodex ? formData.runtimeKey.trim() || undefined : undefined,
-                tunnelId: isChatGptWebCodex ? formData.tunnelId.trim() || undefined : undefined,
-                connectorName: isChatGptWebCodex
-                  ? formData.connectorName.trim() || undefined
-                  : undefined,
-              }),
+              body: validateRequestBody(formData.apiKey),
             });
             const data = await res.json();
             isValid = !!data.valid;
-            setValidationResult(isValid ? "success" : "failed");
+            isUnsupported = !!data.unsupported;
+            warning = surfacesValidationWarning(provider)
+              ? validationErrorMessage(data.warning)
+              : null;
+            setValidationResult(validationResultState(data));
             if (
               isValid &&
               data.providerSpecificData &&
@@ -630,7 +744,7 @@ export default function EditConnectionModal({
             setValidating(false);
           }
         }
-        if (isValid) {
+        if (isValid || isUnsupported) {
           updates.apiKey = isChatGptWebCodex
             ? JSON.stringify({
                 version: 1,
@@ -654,14 +768,31 @@ export default function EditConnectionModal({
         updates.providerSpecificData = {
           ...(connection.providerSpecificData || {}),
           ...(validationPsd || {}),
+          ...(isChatGptWebCodex
+            ? {
+                tunnelId: formData.tunnelId.trim(),
+                ...(formData.runtimeKey.trim() ? { runtimeKey: formData.runtimeKey.trim() } : {}),
+              }
+            : {}),
           ...(isCodex
             ? {
                 codexFingerprintMode: null,
                 codex_fingerprint_mode: null,
                 codexPromptCacheKeyScope: null,
+                openaiStoreEnabled:
+                  canStoreCodexResponses && formData.codexOpenaiStoreEnabled === true,
               }
             : {}),
         };
+        if (isVertex) {
+          const projectId = formData.vertexProjectId.trim() || null;
+          updates.projectId = projectId;
+          updates.providerSpecificData.projectId = projectId;
+          updates.providerSpecificData.project = null;
+        }
+        if (isJamaiBase) {
+          updates.providerSpecificData.projectId = formData.jamaibaseProjectId.trim() || null;
+        }
         assignEditApiKeyProviderSpecificData({
           provider,
           formData,
@@ -684,8 +815,12 @@ export default function EditConnectionModal({
           ...(connection.providerSpecificData || {}),
           tag: formData.tag.trim() || undefined,
           tags: parseRoutingTagsInput(formData.routingTags),
-          excludedModels: parseExcludedModelsInput(formData.excludedModels),
+          excludedModels: parseExcludedModelsForEdit(formData.excludedModels),
         };
+        // zed-hosted is OAuth-only, so its optional billing portal link would
+        // otherwise never reach the API-key branch above. The helper guards per
+        // provider, so other OAuth providers are unaffected.
+        assignQuotaScrapingProviderData(provider, formData, updates.providerSpecificData);
         if (isClaude) {
           Object.assign(updates.providerSpecificData, claudeConnectionFieldPatch(formData));
         }
@@ -697,14 +832,16 @@ export default function EditConnectionModal({
               ? { serviceTier: formData.codexServiceTier }
               : {}),
           };
-          updates.providerSpecificData.openaiStoreEnabled =
-            formData.codexOpenaiStoreEnabled === true;
+          // Native Codex OAuth always sends store=false at request time; clear a
+          // stale opt-in so the connection does not keep advertising it.
+          updates.providerSpecificData.openaiStoreEnabled = false;
           updates.providerSpecificData.codexFingerprintMode = formData.codexFingerprintMode;
           updates.providerSpecificData.codexPromptCacheKeyScope = formData.codexPromptCacheKeyScope;
         }
         if (isAntigravityFamily) {
           updates.providerSpecificData.projectId = trimmedCloudCodeProjectId || null;
         }
+        assignMistralVibeConnectionData(provider, formData, updates.providerSpecificData);
       }
       if (isAntigravityFamily) {
         updates.providerSpecificData = {
@@ -722,7 +859,22 @@ export default function EditConnectionModal({
         };
       }
       if (updates.providerSpecificData) {
+        delete updates.providerSpecificData.disabledKinds;
         updates.providerSpecificData.disableCooling = formData.disableCooling ? true : undefined;
+        if (isPlainAnthropicCompatible) {
+          updates.providerSpecificData.requireUserLastMessage = formData.requireUserLastMessage
+            ? true
+            : undefined;
+        }
+        if (isPlainAnthropicCompatible) {
+          updates.providerSpecificData.keepMidConversationSystem =
+            formData.keepMidConversationSystem ? true : undefined;
+        }
+        if (supportsStrictChatHistory) {
+          // Explicit boolean, not `undefined`: the PUT route merges
+          // { ...existing, ...incoming }, so dropping the key would keep a stored `true`.
+          updates.providerSpecificData.strictChatHistory = formData.strictChatHistory === true;
+        }
         updates.providerSpecificData.peakHourProtection = normalizePeakHourProtectionForSave(
           formData.peakHourProtection
         );
@@ -740,8 +892,12 @@ export default function EditConnectionModal({
         } else {
           delete updates.providerSpecificData.preserveEncryptedReasoning;
         }
-        updates.providerSpecificData.openaiStoreEnabled =
-          formData.openaiResponsesStoreEnabled === true;
+        // Codex has a single credential-kind-specific writer in the branches
+        // above; do not let the generic responses field overwrite it.
+        if (!isCodex) {
+          updates.providerSpecificData.openaiStoreEnabled =
+            formData.openaiResponsesStoreEnabled === true;
+        }
       }
       const freeOnlyChanged =
         showFreeModelsToggle &&
@@ -754,11 +910,19 @@ export default function EditConnectionModal({
         updates.providerSpecificData.importFreeModelsOnly = formData.importFreeModelsOnly === true;
       }
       testModel.applyTo(updates.providerSpecificData);
+      if (!credits.applyTo(updates.providerSpecificData)) return setSaveError(credits.error);
+      updates.providerSpecificData = withConnectionCacheControlPassthrough(
+        provider,
+        updates.providerSpecificData,
+        formData.cacheControlPassthroughEnabled,
+        connectionProviderSpecificData?.cache
+      );
       const error = (await onSave(updates)) as void | unknown;
       if (error) {
         setSaveError(typeof error === "string" ? error : t("failedSaveConnection"));
         return;
       }
+      if (warning) notify.warning(warning);
       // Re-sync so the available model list reflects the new free-only choice.
       if (freeOnlyChanged && onResyncModels && connection.id) {
         await onResyncModels(connection.id);
@@ -769,6 +933,7 @@ export default function EditConnectionModal({
   };
   if (!connection) return null;
   const isOAuth = connection.authType === "oauth";
+  const canStoreCodexResponses = connection.authType === "apikey";
   const testErrorMeta =
     !testResult?.valid && testResult?.diagnosis?.type
       ? ERROR_TYPE_LABELS[testResult.diagnosis.type] || null
@@ -785,14 +950,59 @@ export default function EditConnectionModal({
       )}
     />
   ) : null;
-  const openaiResponsesStoreToggle = isResponsesConnection ? (
+  const requireUserLastMessageToggle = isPlainAnthropicCompatible ? (
     <Toggle
-      checked={formData.openaiResponsesStoreEnabled}
-      onChange={(checked) => setFormData({ ...formData, openaiResponsesStoreEnabled: checked })}
-      label={t("openaiResponsesStoreLabel")}
-      description={t("openaiResponsesStoreDescription")}
+      checked={formData.requireUserLastMessage}
+      onChange={(checked) => setFormData({ ...formData, requireUserLastMessage: checked })}
+      label={providerText(
+        t,
+        "requireUserLastMessageLabel",
+        "Require conversation to end with a user message"
+      )}
+      description={providerText(
+        t,
+        "requireUserLastMessageDescription",
+        "For upstreams that reject assistant prefill: drop trailing assistant turns (no tool_use) before sending. The model may regenerate its previous answer."
+      )}
     />
   ) : null;
+  const keepMidConversationSystemToggle = isPlainAnthropicCompatible ? (
+    <Toggle
+      checked={formData.keepMidConversationSystem}
+      onChange={(checked) => setFormData({ ...formData, keepMidConversationSystem: checked })}
+      label={providerText(
+        t,
+        "keepMidConversationSystemLabel",
+        "Keep mid-conversation system messages in place"
+      )}
+      description={providerText(
+        t,
+        "keepMidConversationSystemDescription",
+        'Leave system messages sent mid-conversation inside the message list instead of moving them into the top-level system prompt, so the prompt cache keeps hitting across turns. Enable only if this upstream accepts role "system" inside messages (otherwise it answers 400).'
+      )}
+    />
+  ) : null;
+  const strictChatHistoryToggle = supportsStrictChatHistory ? (
+    <Toggle
+      checked={formData.strictChatHistory}
+      onChange={(checked) => setFormData({ ...formData, strictChatHistory: checked })}
+      label={providerText(t, "strictChatHistoryLabel", "Strict chat history repair")}
+      description={providerText(
+        t,
+        "strictChatHistoryDescription",
+        "Repair interrupted tool-call sequences and coalesce adjacent assistant turns before sending to strict OpenAI-compatible upstreams."
+      )}
+    />
+  ) : null;
+  const openaiResponsesStoreToggle =
+    isResponsesConnection && !isCodex ? (
+      <Toggle
+        checked={formData.openaiResponsesStoreEnabled}
+        onChange={(checked) => setFormData({ ...formData, openaiResponsesStoreEnabled: checked })}
+        label={t("openaiResponsesStoreLabel")}
+        description={t("openaiResponsesStoreDescription")}
+      />
+    ) : null;
   return (
     <Modal isOpen={isOpen} title={t("editConnection")} onClose={onClose}>
       <div className="flex flex-col gap-4">
@@ -834,11 +1044,13 @@ export default function EditConnectionModal({
             fingerprintMode={formData.codexFingerprintMode}
             promptCacheKeyScope={formData.codexPromptCacheKeyScope}
             openaiStoreEnabled={formData.codexOpenaiStoreEnabled}
+            showOpenaiStore={canStoreCodexResponses}
             allowPaidCredits={formData.allowPaidCredits}
             showFingerprintMode={isOAuth}
             onChange={(patch) => setFormData({ ...formData, ...patch })}
           />
         )}
+        {credits.field}
         {isClaude && (
           <ClaudeConnectionFields
             values={formData}
@@ -846,8 +1058,17 @@ export default function EditConnectionModal({
             onChange={(patch) => setFormData({ ...formData, ...patch })}
           />
         )}
+        <MistralVibeConnectionSection
+          provider={provider}
+          providerSpecificData={connection?.providerSpecificData}
+          transportMode={formData.vibeTransportMode}
+          httpCallSourceAttribution={formData.vibeHttpCallSourceAttribution}
+          acpBinary={formData.vibeAcpBinary}
+          vibeHome={formData.vibeHome}
+          onChange={(patch) => setFormData({ ...formData, ...patch })}
+        />
         {(isCcCompatible || openRouterPreset.input) && (
-          <div className="flex flex-col gap-4 rounded-lg border border-border/50 bg-surface/20 p-4">
+          <Card.Section className="flex flex-col gap-4">
             {isCcCompatible && (
               <CcCompatibleRequestDefaultsFields
                 values={formData}
@@ -855,19 +1076,34 @@ export default function EditConnectionModal({
               />
             )}
             {openRouterPreset.input}
-          </div>
+          </Card.Section>
         )}
-        <div className="flex flex-col gap-4 rounded-lg border border-border/50 bg-surface/20 p-4">
+        <Card.Section className="flex flex-col gap-4">
           {showFreeModelsToggle && (
             <Toggle
               checked={formData.importFreeModelsOnly}
               onChange={(checked) => setFormData({ ...formData, importFreeModelsOnly: checked })}
               label={t("importFreeModelsOnlyLabel")}
-              description={t("importFreeModelsOnlyHint")}
+              description={t(freeOnlyImportHintKey(provider))}
             />
           )}
           {preserveEncryptedReasoningToggle}
           {openaiResponsesStoreToggle}
+          {requireUserLastMessageToggle}
+          {keepMidConversationSystemToggle}
+          {strictChatHistoryToggle}
+          <CacheControlPassthroughField
+            provider={provider}
+            enabled={formData.cacheControlPassthroughEnabled}
+            onChange={(enabled) =>
+              setFormData({ ...formData, cacheControlPassthroughEnabled: enabled })
+            }
+          />
+          <CommandCodeZdrToggle
+            provider={provider}
+            checked={formData.commandCodeZdrEnabled}
+            onChange={(checked) => setFormData({ ...formData, commandCodeZdrEnabled: checked })}
+          />
           <Toggle
             checked={formData.disableCooling}
             onChange={(checked) => setFormData({ ...formData, disableCooling: checked })}
@@ -884,7 +1120,7 @@ export default function EditConnectionModal({
               {formatPeakHourSummary(formData.peakHourProtection)}
             </p>
           )}
-        </div>
+        </Card.Section>
         <QuotaScrapingFields
           provider={provider}
           values={formData}
@@ -893,7 +1129,7 @@ export default function EditConnectionModal({
           editMode
         />
         {isAntigravityFamily && (
-          <div className="flex flex-col gap-4 rounded-lg border border-border/50 bg-surface/20 p-4">
+          <Card.Section className="flex flex-col gap-4">
             <Select
               label={t("antigravityClientProfileLabel")}
               value={formData.antigravityClientProfile}
@@ -904,7 +1140,11 @@ export default function EditConnectionModal({
               onChange={(e) =>
                 setFormData({ ...formData, antigravityClientProfile: e.target.value })
               }
-              hint={t("antigravityClientProfileHint")}
+              hint={t(
+                formData.antigravityClientProfile === "ide"
+                  ? "antigravityIdeModelAvailabilityHint"
+                  : "antigravityClientProfileHint"
+              )}
             />
             <Input
               label={t("antigravityProjectIdLabel")}
@@ -912,71 +1152,63 @@ export default function EditConnectionModal({
               onChange={(e) => setFormData({ ...formData, cloudCodeProjectId: e.target.value })}
               placeholder={t("antigravityProjectIdPlaceholder")}
               hint={t("antigravityProjectIdHint")}
-              className="font-mono text-xs"
+              inputClassName="text-xs"
             />
-          </div>
+          </Card.Section>
         )}
-        {isOAuth && connection.email && (
-          <div className="bg-sidebar/50 p-3 rounded-lg">
-            <p className="text-sm text-text-muted mb-1">{t("email")}</p>
-            <p className="font-medium" title={showEmail ? connection.email : undefined}>
-              {showEmail ? connection.email : maskEmail(connection.email)}
-            </p>
-          </div>
-        )}
-        <Input
+        {isOAuth && <ConnectionEmailCard email={connection.email} label={t("email")} />}
+        <NumberInput
           label={t("healthCheckMinutes")}
-          type="number"
           min={0}
           max={1440}
-          value={formData.healthCheckInterval}
-          onChange={(e) => {
-            const parsed = Number.parseInt(e.target.value, 10);
-            const next = Number.isNaN(parsed) ? 0 : Math.min(1440, Math.max(0, parsed));
-            setFormData({ ...formData, healthCheckInterval: next });
-          }}
+          value={textToNumber(formData.healthCheckInterval)}
+          onValueChange={(value) =>
+            setFormData({
+              ...formData,
+              healthCheckInterval: Math.min(1440, Math.max(0, value ?? 0)),
+            })
+          }
           hint={t("healthCheckHint")}
         />
-        <Input
+        <NumberInput
           label={t("priorityLabel")}
-          type="number"
+          min={1}
           value={formData.priority}
-          onChange={(e) =>
-            setFormData({ ...formData, priority: Number.parseInt(e.target.value) || 1 })
-          }
+          onValueChange={(value) => setFormData({ ...formData, priority: value || 1 })}
         />
         <div className="flex flex-col gap-2 rounded-lg border border-primary/30 bg-primary/5 p-4">
           <div className="flex items-center gap-1.5 text-sm font-semibold text-primary">
-            <span className="material-symbols-outlined text-[18px]" aria-hidden="true">
-              dynamic_feed
-            </span>
+            <Icon name="dynamic_feed" size={18} />
             {t("accountConcurrencyCapLabel")}
           </div>
-          <Input
-            type="number"
-            min={0}
+          <NumberInput
+            min={-1}
             step={1}
             aria-label={t("accountConcurrencyCapLabel")}
-            value={formData.maxConcurrent}
-            onChange={(e) => {
-              const nextValue = e.target.value;
-              setFormData({ ...formData, maxConcurrent: nextValue });
-              if (saveError && nextValue.trim()) {
-                const numericValue = Number(nextValue);
-                if (Number.isInteger(numericValue) && numericValue >= 0) {
-                  setSaveError(null);
-                }
-              }
+            value={textToNumber(formData.maxConcurrent)}
+            onValueChange={(value) => {
+              setFormData({ ...formData, maxConcurrent: numberToText(value) });
+              // The field only lets a whole number of -1 or more through.
+              if (saveError && value !== null) setSaveError(null);
             }}
             placeholder="0"
-            hint={t("accountConcurrencyCapHint")}
+            hint={t("adaptiveConnectionConcurrencyHint")}
+          />
+          <NumberInput
+            label={t("newSessionMaxConcurrentLabel")}
+            aria-label={t("newSessionMaxConcurrentLabel")}
+            min={0}
+            max={10000}
+            step={1}
+            value={textToNumber(formData.newSessionMaxConcurrent)}
+            onValueChange={(value) =>
+              setFormData({ ...formData, newSessionMaxConcurrent: numberToText(value) })
+            }
+            placeholder="0"
           />
         </div>
-        {saveError && (
-          <div className="text-sm text-red-500 bg-red-500/10 border border-red-500/20 rounded-lg px-3 py-2">
-            {saveError}
-          </div>
-        )}
+        {saveError && <Notice variant="critical">{saveError}</Notice>}
+        {validationWarning && <Notice variant="warning">{validationWarning}</Notice>}
         {!isOAuth && (
           <>
             {webSessionCredential && (
@@ -1011,7 +1243,7 @@ export default function EditConnectionModal({
                   <Button
                     onClick={handleValidate}
                     disabled={
-                      (!isCompatible && !apiKeyOptional && !formData.apiKey) ||
+                      (needsNewCredentialForCheck && !formData.apiKey) ||
                       (isAwsPolly && !formData.awsAccessKeyId.trim()) ||
                       (isGooglePse && !formData.cx.trim()) ||
                       validating ||
@@ -1029,24 +1261,24 @@ export default function EditConnectionModal({
               </div>
             )}
             {isChatGptWebCodex && (
-              <div className="space-y-3 rounded-lg border border-border bg-surface/40 p-3">
-                <p className="text-sm font-medium text-text-main">Codex-Toolverbindung</p>
+              <Card.Section className="space-y-3">
+                <p className="text-sm font-medium text-text-main">{t("codexTunnelTitle")}</p>
                 <Input
-                  label="Tunnel-ID"
+                  label={t("tunnelIdLabel")}
                   value={formData.tunnelId}
                   onChange={(event) => setFormData({ ...formData, tunnelId: event.target.value })}
                   placeholder="tunnel_0123456789abcdef0123456789abcdef"
                 />
                 <Input
-                  label="Neuer Tunnel Runtime-Key"
+                  label={t("tunnelRuntimeKeyNewLabel")}
                   type="password"
                   value={formData.runtimeKey}
                   onChange={(event) => setFormData({ ...formData, runtimeKey: event.target.value })}
-                  hint="Nur zusammen mit einem frischen Cookie eingeben. Der Wert wird verschlüsselt gespeichert."
+                  hint={t("tunnelRuntimeKeyNewHint")}
                   autoComplete="off"
                 />
                 <Input
-                  label="ChatGPT-Custom-Connector"
+                  label={t("chatgptConnectorLabel")}
                   value={formData.connectorName}
                   onChange={(event) =>
                     setFormData({ ...formData, connectorName: event.target.value })
@@ -1070,41 +1302,44 @@ export default function EditConnectionModal({
                     }
                   }}
                 >
-                  {doctorLoading ? "Status wird geprüft …" : "Doctor-Status prüfen"}
+                  {doctorLoading ? t("doctorChecking") : t("doctorCheck")}
                 </Button>
                 {doctorStatus && (
                   <div className="grid grid-cols-2 gap-2 text-xs text-text-muted">
                     {[
                       ["Browser", doctorStatus.browser?.ready],
-                      ["Storage-State", doctorStatus.storageState?.ready],
-                      ["ChatGPT-Anmeldung", doctorStatus.login?.ready],
+                      [t("doctorStorageStateLabel"), doctorStatus.storageState?.ready],
+                      [t("doctorLoginLabel"), doctorStatus.login?.ready],
                       ["Temporary Chat", doctorStatus.temporaryChats?.ready],
-                      ["Tunnel-Binary", doctorStatus.tunnelBinary?.ready],
+                      [t("doctorTunnelBinaryLabel"), doctorStatus.tunnelBinary?.ready],
                       ["Tunnel", doctorStatus.tunnel?.ready],
                       ["Connector", doctorStatus.connector?.ready],
-                      ["Tool-Roundtrip", doctorStatus.toolRoundtrip?.ready],
-                      ["Aktive Turns", doctorStatus.runtime?.activeTurns],
-                      ["Wartende Turns", doctorStatus.runtime?.waitingTurns],
+                      [t("doctorToolRoundtripLabel"), doctorStatus.toolRoundtrip?.ready],
+                      [t("doctorActiveTurnsLabel"), doctorStatus.runtime?.activeTurns],
+                      [t("doctorWaitingTurnsLabel"), doctorStatus.runtime?.waitingTurns],
                     ].map(([label, ready]) => (
                       <div key={String(label)}>
                         {label}:{" "}
-                        {typeof ready === "number" ? ready : ready ? "bereit" : "nicht bereit"}
+                        {typeof ready === "number"
+                          ? ready
+                          : ready
+                            ? t("doctorReady")
+                            : t("doctorNotReady")}
                       </div>
                     ))}
                     {doctorStatus.recovery?.interactiveLoginRequired && (
                       <div className="col-span-2 text-warning">
-                        Interaktive Anmeldung erforderlich. Nutze den geschützten
-                        Browser-/VNC-Recovery-Pfad.
+                        {t("doctorInteractiveLoginRequired")}
                       </div>
                     )}
                     {doctorStatus.lastError && (
-                      <div className="col-span-2 break-words text-danger">
-                        Letzter Fehler: {String(doctorStatus.lastError)}
+                      <div className="col-span-2 break-words text-error">
+                        {t("doctorLastError")} {String(doctorStatus.lastError)}
                       </div>
                     )}
                   </div>
                 )}
-              </div>
+              </Card.Section>
             )}
             {isGooglePse && (
               <Input
@@ -1165,26 +1400,26 @@ export default function EditConnectionModal({
                 />
               </>
             )}
-            {validationResult && (
-              <Badge variant={validationResult === "success" ? "success" : "error"}>
-                {validationResult === "success" ? t("valid") : t("invalid")}
+            {validationBadge && (
+              <Badge variant={validationBadge.variant}>
+                {providerText(t, validationBadge.labelKey, validationBadge.fallback)}
               </Badge>
             )}
-            <button
-              type="button"
-              className="text-sm text-text-muted hover:text-text-primary flex items-center gap-1"
+            <Button
+              variant="ghost"
+              size="sm"
+              className="self-start"
               onClick={() => setShowAdvanced(!showAdvanced)}
               aria-expanded={showAdvanced}
               aria-controls="edit-connection-advanced-settings"
             >
-              <span
+              <Icon
+                name="chevron_right"
+                size={14}
                 className={`transition-transform ${showAdvanced ? "rotate-90" : ""}`}
-                aria-hidden="true"
-              >
-                ▶
-              </span>
+              />
               {t("advancedSettings")}
-            </button>
+            </Button>
             {showAdvanced && (
               <div
                 id="edit-connection-advanced-settings"
@@ -1209,6 +1444,16 @@ export default function EditConnectionModal({
                   />
                 )}
                 <ProviderTierField provider={provider} />
+                {provider === "copilot-m365-web" && (
+                  <Input
+                    type="password"
+                    autoComplete="new-password"
+                    label={t("m365RefreshTokenLabel")}
+                    value={formData.m365RefreshToken}
+                    onChange={(e) => setFormData({ ...formData, m365RefreshToken: e.target.value })}
+                    hint={t("m365RefreshTokenEditHint")}
+                  />
+                )}
                 {isM365TierCapable && (
                   <Select
                     label={t("m365TierLabel")}
@@ -1252,67 +1497,72 @@ export default function EditConnectionModal({
                     {t("rateLimitOverridesSection")}
                   </p>
                   <div className="grid grid-cols-2 gap-3">
-                    <Input
+                    <NumberInput
                       label={t("rateLimitOverridesRpmLabel")}
-                      type="number"
                       min={0}
-                      value={formData.rpm}
-                      onChange={(e) => setFormData({ ...formData, rpm: e.target.value })}
+                      value={textToNumber(formData.rpm)}
+                      onValueChange={(value) =>
+                        setFormData({ ...formData, rpm: numberToText(value) })
+                      }
                       placeholder={t("inherit")}
                       hint={t("rateLimitOverridesRpmHint")}
                     />
-                    <Input
+                    <NumberInput
                       label={t("rateLimitOverridesRpdLabel")}
-                      type="number"
                       min={0}
-                      value={formData.rpd}
-                      onChange={(e) => setFormData({ ...formData, rpd: e.target.value })}
+                      value={textToNumber(formData.rpd)}
+                      onValueChange={(value) =>
+                        setFormData({ ...formData, rpd: numberToText(value) })
+                      }
                       placeholder={t("inherit")}
                       hint={t("rateLimitOverridesRpdHint")}
                     />
-                    <Input
+                    <NumberInput
                       label={t("rateLimitOverridesTpmLabel")}
-                      type="number"
                       min={0}
-                      value={formData.tpm}
-                      onChange={(e) => setFormData({ ...formData, tpm: e.target.value })}
+                      value={textToNumber(formData.tpm)}
+                      onValueChange={(value) =>
+                        setFormData({ ...formData, tpm: numberToText(value) })
+                      }
                       placeholder={t("inherit")}
                       hint={t("rateLimitOverridesTpmHint")}
                     />
-                    <Input
+                    <NumberInput
                       label={t("rateLimitOverridesTpdLabel")}
-                      type="number"
                       min={0}
-                      value={formData.tpd}
-                      onChange={(e) => setFormData({ ...formData, tpd: e.target.value })}
+                      value={textToNumber(formData.tpd)}
+                      onValueChange={(value) =>
+                        setFormData({ ...formData, tpd: numberToText(value) })
+                      }
                       placeholder={t("inherit")}
                       hint={t("rateLimitOverridesTpdHint")}
                     />
-                    <Input
+                    <NumberInput
                       label={t("rateLimitOverridesMinTimeLabel")}
-                      type="number"
                       min={0}
-                      value={formData.minTime}
-                      onChange={(e) => setFormData({ ...formData, minTime: e.target.value })}
+                      value={textToNumber(formData.minTime)}
+                      onValueChange={(value) =>
+                        setFormData({ ...formData, minTime: numberToText(value) })
+                      }
                       placeholder={t("inherit")}
                       hint={t("rateLimitOverridesMinTimeHint")}
                     />
-                    <Input
+                    <NumberInput
                       label={t("rateLimitOverridesMaxWaitMsLabel")}
-                      type="number"
                       min={0}
-                      value={formData.maxWaitMs}
-                      onChange={(e) => setFormData({ ...formData, maxWaitMs: e.target.value })}
+                      value={textToNumber(formData.maxWaitMs)}
+                      onValueChange={(value) =>
+                        setFormData({ ...formData, maxWaitMs: numberToText(value) })
+                      }
                       placeholder={t("inherit")}
                       hint={t("rateLimitOverridesMaxWaitMsHint")}
                     />
-                    <Input
+                    <NumberInput
                       label={t("rateLimitOverridesMaxConcurrentLabel")}
-                      type="number"
                       min={0}
-                      value={formData.rateLimitMaxConcurrent}
-                      onChange={(e) =>
-                        setFormData({ ...formData, rateLimitMaxConcurrent: e.target.value })
+                      value={textToNumber(formData.rateLimitMaxConcurrent)}
+                      onValueChange={(value) =>
+                        setFormData({ ...formData, rateLimitMaxConcurrent: numberToText(value) })
                       }
                       placeholder={t("inherit")}
                       hint={t("rateLimitOverridesMaxConcurrentHint")}
@@ -1335,10 +1585,21 @@ export default function EditConnectionModal({
                 placeholder={
                   isAnthropicCompatibleProvider(provider)
                     ? "claude-3-5-sonnet-latest"
-                    : "gpt-4o-mini"
+                    : "gpt-6-luna"
                 }
                 hint={t("compatibleDefaultModelHint")}
                 data-testid="compat-default-model-input"
+              />
+            )}
+            {provider === "byteplus" && (
+              <ByteplusEndpointModeField
+                value={formData.endpointMode}
+                onChange={(endpointMode) => {
+                  setFormData({ ...formData, endpointMode });
+                  setTestResult(null);
+                  setValidationResult(null);
+                  setValidationWarning(null);
+                }}
               />
             )}
             <Input
@@ -1352,13 +1613,14 @@ export default function EditConnectionModal({
         )}
         {/* #6147 — opt-in "Advanced → override base URL" for eligible built-ins */}
         {!usesBaseUrl && isBaseUrlOverrideEligible && (
-          <button
-            type="button"
+          <Button
+            variant="ghost"
+            size="sm"
             onClick={() => setShowBaseUrlOverride(true)}
-            className="self-start text-xs text-primary hover:underline"
+            className="self-start"
           >
             {providerText(t, "overrideBaseUrlAdvanced", "Advanced: override base URL")}
-          </button>
+          </Button>
         )}
         {usesBaseUrl && (
           <Input
@@ -1376,6 +1638,14 @@ export default function EditConnectionModal({
                   )
                 : undefined)
             }
+          />
+        )}
+        {isAzureOpenAIProvider(provider) && (
+          <Input
+            label={t("azureDeploymentPoolLabel")}
+            hint={t("azureDeploymentPoolHint")}
+            value={formData.azureDeploymentNames}
+            onChange={(e) => setFormData({ ...formData, azureDeploymentNames: e.target.value })}
           />
         )}
         {showProtocolSelector && (
@@ -1397,6 +1667,33 @@ export default function EditConnectionModal({
             )}
           />
         )}
+        {isJamaiBase && (
+          <Input
+            label={providerText(t, "jamaibaseProjectIdLabel", "JamAI Base project ID")}
+            value={formData.jamaibaseProjectId}
+            onChange={(e) => {
+              setFormData({ ...formData, jamaibaseProjectId: e.target.value });
+              setValidationResult(null);
+            }}
+            hint={providerText(
+              t,
+              "jamaibaseProjectIdHint",
+              "Leave blank if the PAT is linked to the project."
+            )}
+          />
+        )}
+        {isVertex && (
+          <Input
+            label={providerText(t, "vertexProjectIdLabel", "Google Cloud project ID")}
+            value={formData.vertexProjectId}
+            onChange={(e) => setFormData({ ...formData, vertexProjectId: e.target.value })}
+            hint={providerText(
+              t,
+              "vertexProjectIdHint",
+              "For ADC, leave blank to use the server's configured project or the project provided by Google Cloud."
+            )}
+          />
+        )}
         <ProviderRegionField
           provider={provider}
           value={formData.region}
@@ -1413,20 +1710,17 @@ export default function EditConnectionModal({
         )}
         {isGlm && (
           <div className="flex flex-col gap-3">
-            <div>
-              <label className="text-sm font-medium text-text-main mb-1 block">
-                {t("apiRegionLabel")}
-              </label>
-              <select
-                value={formData.apiRegion}
-                onChange={(e) => setFormData({ ...formData, apiRegion: e.target.value })}
-                className="w-full px-3 py-2 text-sm border border-border rounded-lg bg-background focus:outline-none focus:border-primary"
-              >
-                <option value="international">{t("apiRegionInternational")}</option>
-                <option value="china">{t("apiRegionChina")}</option>
-              </select>
-              <p className="text-xs text-text-muted mt-1">{t("apiRegionHint")}</p>
-            </div>
+            <Select
+              native
+              label={t("apiRegionLabel")}
+              hint={t("apiRegionHint")}
+              value={formData.apiRegion}
+              onChange={(e) => setFormData({ ...formData, apiRegion: e.target.value })}
+              options={[
+                { value: "international", label: t("apiRegionInternational") },
+                { value: "china", label: t("apiRegionChina") },
+              ]}
+            />
             <GlmTeamQuotaFields
               values={formData}
               onChange={(patch) => setFormData({ ...formData, ...patch })}
@@ -1436,16 +1730,16 @@ export default function EditConnectionModal({
         )}
         {!isOAuth && connection?.apiKey && (
           <div className="flex flex-col gap-2">
-            <label className="text-sm font-medium text-text-main">{t("apiKeyHealthLabel")}</label>
+            <p className="text-sm font-medium text-text-main">{t("apiKeyHealthLabel")}</p>
             <div className="flex flex-col gap-1.5">
               {(() => {
                 const keyId = "primary";
                 const health = apiKeyHealth[keyId];
                 const statusColor =
                   health?.status === "invalid"
-                    ? "text-red-400"
+                    ? "text-error"
                     : health?.status === "warning"
-                      ? "text-yellow-400"
+                      ? "text-warning"
                       : "text-text-muted";
                 const statusIcon =
                   health?.status === "invalid" ? "🔴" : health?.status === "warning" ? "🟡" : "🟢";
@@ -1459,13 +1753,13 @@ export default function EditConnectionModal({
                 return (
                   <div className="flex items-center gap-2">
                     <span
-                      className={`flex-1 min-w-0 break-all font-mono text-xs bg-sidebar/50 px-3 py-2 rounded border border-border ${statusColor}`}
+                      className={`flex-1 min-w-0 break-all font-mono text-xs bg-bg-subtle px-3 py-2 rounded border border-border ${statusColor}`}
                     >
-                      {statusIcon} {t("primaryKey")}: {connection.apiKey}
+                      {statusIcon} {t("primaryKey")}: {primaryKeyDisplay}
                     </span>
                     {health && (
                       <span
-                        className="text-[10px] text-text-muted whitespace-nowrap"
+                        className="text-3xs text-text-muted whitespace-nowrap"
                         title={statusLabel}
                       >
                         {health.failures}x
@@ -1485,20 +1779,16 @@ export default function EditConnectionModal({
         {!isOAuth && (
           <div className="flex flex-col gap-2">
             <div className="flex items-center justify-between gap-2">
-              <label className="text-sm font-medium text-text-main">
+              <p className="text-sm font-medium text-text-main">
                 {t("extraApiKeysLabel")}
-                <span className="ml-2 text-[11px] font-normal text-text-muted">
+                <span className="ml-2 text-xs font-normal text-text-muted">
                   ({t("extraApiKeysHint")})
                 </span>
-              </label>
+              </p>
               {extraApiKeys.length > 0 && (
-                <button
-                  type="button"
-                  onClick={() => setExtraApiKeys([])}
-                  className="px-2.5 py-1.5 rounded-md bg-red-500/10 text-red-400 hover:bg-red-500/20 hover:text-red-300 text-xs font-medium transition-colors"
-                >
+                <Button variant="destructive-ghost" size="sm" onClick={() => setExtraApiKeys([])}>
                   {t("deleteAllExtraApiKeys")}
-                </button>
+                </Button>
               )}
             </div>
             {extraApiKeys.length > 0 && (
@@ -1508,9 +1798,9 @@ export default function EditConnectionModal({
                   const health = apiKeyHealth[keyId];
                   const statusColor =
                     health?.status === "invalid"
-                      ? "text-red-400"
+                      ? "text-error"
                       : health?.status === "warning"
-                        ? "text-yellow-400"
+                        ? "text-warning"
                         : "text-text-muted";
                   const statusIcon =
                     health?.status === "invalid"
@@ -1528,7 +1818,7 @@ export default function EditConnectionModal({
                   return (
                     <div key={idx} className="flex items-center gap-2">
                       <span
-                        className={`flex-1 font-mono text-xs bg-sidebar/50 px-3 py-2 rounded border border-border truncate ${statusColor}`}
+                        className={`flex-1 font-mono text-xs bg-bg-subtle px-3 py-2 rounded border border-border truncate ${statusColor}`}
                       >
                         {statusIcon}{" "}
                         {t("extraApiKeyMasked", {
@@ -1540,7 +1830,7 @@ export default function EditConnectionModal({
                       <div className="flex items-center gap-1">
                         {health && (
                           <span
-                            className="text-[10px] text-text-muted whitespace-nowrap"
+                            className="text-3xs text-text-muted whitespace-nowrap"
                             title={statusLabel}
                           >
                             {health.failures}x
@@ -1550,13 +1840,14 @@ export default function EditConnectionModal({
                               : ""}
                           </span>
                         )}
-                        <button
+                        <Button
+                          variant="destructive-ghost"
+                          size="icon-sm"
+                          icon="close"
                           onClick={() => setExtraApiKeys(extraApiKeys.filter((_, i) => i !== idx))}
-                          className="p-1.5 rounded hover:bg-red-500/10 text-red-400 hover:text-red-500"
                           title={t("removeThisKey")}
-                        >
-                          <span className="material-symbols-outlined text-[16px]">close</span>
-                        </button>
+                          aria-label={t("removeThisKey")}
+                        />
                       </div>
                     </div>
                   );
@@ -1564,12 +1855,13 @@ export default function EditConnectionModal({
               </div>
             )}
             <div className="flex gap-2">
-              <input
+              <Input
                 type="password"
                 value={newExtraKey}
                 onChange={(e) => setNewExtraKey(e.target.value)}
                 placeholder={t("addAnotherApiKey")}
-                className="flex-1 text-sm bg-sidebar/50 border border-border rounded px-3 py-2 text-text-main placeholder:text-text-muted focus:ring-1 focus:ring-primary outline-none"
+                aria-label={t("addAnotherApiKey")}
+                className="min-w-0 flex-1"
                 onKeyDown={(e) => {
                   if (e.key === "Enter" && newExtraKey.trim()) {
                     setExtraApiKeys([...extraApiKeys, newExtraKey.trim()]);
@@ -1583,7 +1875,8 @@ export default function EditConnectionModal({
                   handleAddParsedExtraKeys(text);
                 }}
               />
-              <button
+              <Button
+                variant="secondary"
                 onClick={() => {
                   if (newExtraKey.trim()) {
                     setExtraApiKeys([...extraApiKeys, newExtraKey.trim()]);
@@ -1591,14 +1884,13 @@ export default function EditConnectionModal({
                   }
                 }}
                 disabled={!newExtraKey.trim()}
-                className="px-3 py-2 rounded bg-primary/10 text-primary hover:bg-primary/20 disabled:opacity-40 text-sm font-medium"
               >
                 {t("add")}
-              </button>
+              </Button>
             </div>
-            <p className="text-[11px] text-text-muted">{t("bulkPasteHint")}</p>
+            <p className="text-xs text-text-muted">{t("bulkPasteHint")}</p>
             {extraApiKeys.length > 0 && (
-              <p className="text-[11px] text-text-muted">
+              <p className="text-xs text-text-muted">
                 {t("totalKeysRotating", { count: extraApiKeys.length + 1 })}
               </p>
             )}
@@ -1622,6 +1914,7 @@ export default function EditConnectionModal({
             )}
           </div>
         )}
+        {testResult?.warning && <Notice variant="warning">{testResult.warning}</Notice>}
 
         <div className="flex gap-2">
           <Button

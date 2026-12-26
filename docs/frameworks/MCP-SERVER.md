@@ -1,14 +1,14 @@
 ---
 title: "OmniRoute MCP Server Documentation"
 version: 3.8.51
-lastUpdated: 2026-09-22
+lastUpdated: 2026-11-16
 ---
 
 # OmniRoute MCP Server Documentation
 
-> Model Context Protocol server with 110 tools across routing, cache, compression, memory, skills, proxy, pool, Radar, and context source operations.
+> Model Context Protocol server with 129 tools across routing, cache, compression, memory, skills, proxy, pool, Radar, and context source operations.
 >
-> Source of truth: `open-sse/mcp-server/server.ts` computes **110 unique tools** with `countUniqueMcpTools()`: 45 canonical definitions (including the six CCR lifecycle tools, the agent-skills trio, `omniroute_radar_catalog`, and `omniroute_x_search`), plus memory (3), skills (4), GitHub skills (3), pool (6), gamification (8), plugins (8), Notion (6), Obsidian (22), local corpus (3), and two RTK-only compression tools.
+> Source of truth: `open-sse/mcp-server/server.ts` counts distinct tool names with `countUniqueMcpTools()`. It joins the canonical definitions in `schemas/tools.ts` with the memory, skills, agent skills, GitHub skills, pool, gamification, plugin, Notion, Obsidian, local corpus, compression and Rosebud modules. A tool defined in more than one module counts once. For the current number, run `npm run facts -- --key=code.mcpTools` from a source checkout.
 
 ## Installation
 
@@ -21,8 +21,11 @@ omniroute --mcp
 Or via the open-sse transport:
 
 ```bash
-# HTTP streamable transport (port 20130)
-omniroute --dev  # MCP auto-starts on /mcp endpoint
+# Streamable HTTP transport (default port 20128, in-process on the dashboard server)
+omniroute                                          # start the dashboard server
+omniroute mcp enable --transport streamable-http   # from another shell; HTTP is off by default
+# Client endpoint: http://localhost:20128/api/mcp/stream
+# stdio: omniroute --mcp
 ```
 
 The HTTP transports (`sse` / `streamable-http`, served in-process by the dashboard server) are
@@ -56,11 +59,24 @@ The active HTTP transport (`sse` or `streamable-http`) is selected by the `mcpTr
 
 ### Remote access (manage-scope bypass)
 
-`/api/mcp/*` is in the LOCAL_ONLY tier (`src/server/authz/routeGuard.ts`) — by default only loopback hosts (`localhost`, `127.0.0.1`, `::1`) can reach it. Since v3.8.2, non-loopback clients may connect if they present an `Authorization: Bearer <api-key>` whose key carries the `manage` scope. This is the only way to reach the remote MCP server through a tunnel, reverse proxy, or public hostname.
+The [Rosebud asset and game tools](../providers/ROSEBUD.md) require a management credential
+and a local or LAN caller. API key connection restrictions also apply.
+
+`/api/mcp/*` is in the LOCAL_ONLY tier (`src/server/authz/routeGuard.ts`). The route guard
+recognizes loopback and trusted private-LAN peers. Other clients can reach the transports
+when the configured `/api/mcp/` bypass is enabled and they present an
+`Authorization: Bearer <api-key>` with `mcp:connect`, `manage` or `admin`. An authenticated
+dashboard session can also satisfy this bypass.
+
+For a remote MCP-only client, grant `mcp:connect` plus the scopes of the tools it needs;
+for example, `mcp:connect` and `read:health` permit connecting and calling
+`omniroute_get_health`. The connection scope alone does not authorize tool operations.
+Tool-scope checks are mandatory for HTTP/SSE keys without `manage` or `admin`, regardless
+of `OMNIROUTE_MCP_ENFORCE_SCOPES`.
 
 ```bash
-# Grant manage scope: open the dashboard API Keys page and toggle
-# "Management Access" on the key, or POST scopes:["manage"] when creating.
+# Create an OmniRoute key with mcp:connect and the required tool scopes.
+# A key with manage or admin also passes the remote route gate.
 
 # Then connect from a remote MCP client:
 curl -i \
@@ -72,7 +88,21 @@ curl -i \
   https://your-public-host.example/api/mcp/stream
 ```
 
-A non-manage key (or no Bearer) returns `403 LOCAL_ONLY`. The sibling prefix `/api/cli-tools/runtime/*` is intentionally NOT bypassable — see [Route Guard Tiers — Manage-scope carve-out](../security/ROUTE_GUARD_TIERS.md#manage-scope-carve-out).
+An external client that cannot satisfy the enabled bypass returns `403 LOCAL_ONLY`.
+Disabling `localOnlyManageScopeBypassEnabled` or removing the `/api/mcp/` prefix disables
+that external route access even for a management key. The sibling prefix
+`/api/cli-tools/runtime/*` is intentionally not bypassable — see
+[Route Guard Tiers — Manage-scope carve-out](../security/ROUTE_GUARD_TIERS.md#manage-scope-carve-out).
+
+### Origin validation
+
+After authentication, every request to `/api/mcp/*` — the transports and the management routes such as `status`, `tools`, `audit` and `restart` — has its `Origin` header validated, whatever the caller (API key, CLI token, dashboard session, or anonymous loopback with login disabled). This is the DNS-rebinding protection the MCP Streamable HTTP spec requires.
+
+- **No `Origin` header** → allowed. The OmniRoute CLI, SDK and IDE clients do not send one.
+- **Allowed `Origin`** → `localhost`, `127.0.0.1` or `[::1]` on any port, or OmniRoute's own public origin: `OMNIROUTE_PUBLIC_BASE_URL` / `NEXT_PUBLIC_BASE_URL` / `NEXT_PUBLIC_APP_URL`, a trusted reverse proxy's forwarded origin (`OMNIROUTE_TRUST_PROXY`, only when no base URL is set), or a direct loopback/LAN IP host. The `Host` header alone never makes an origin trusted.
+- **Any other `Origin`, including `null`** → `403` with a JSON-RPC error body: `id: null`, `error.code: -32000`, `error.data.code: "INVALID_ORIGIN"`. A dashboard session that presents a valid CSRF token is still accepted, as for other dashboard writes.
+
+A browser MCP client served behind a reverse proxy needs `OMNIROUTE_PUBLIC_BASE_URL`; there is no allow-list for other origins. CORS preflight (`OPTIONS`) is not Origin-checked; the request that follows is.
 
 ## IDE Configuration
 
@@ -141,11 +171,14 @@ Cursor, Cline, and compatible MCP client setup.
 | `omniroute_rtk_discover`            | `read:compression`  | Discover recurring noise in opt-in RTK output samples                                                                    |
 | `omniroute_rtk_learn`               | `read:compression`  | Generate a reviewable RTK filter draft from opt-in samples                                                               |
 
-CCR entries are in-memory only and disappear on restart. Each block is limited to 2 MiB, each
+CCR entries use a two-tier store: a hot in-memory tier backed, on local non-cloud runtimes, by a durable SQLite tier (`ccr_blocks`, on by default) so a block survives eviction or a restart until its TTL runs out — except blocks over 512 KB, cloud runtimes and `COMPRESSION_CCR_DURABLE_STORE=false`, which stay memory-only. The durable write is best effort: it is dropped while 1,000 writes are already pending, and a failed SQLite write is logged, not retried, so that block is lost on restart. Each block is limited to 2 MiB, each
 principal to 16 MiB, and the global store to 64 MiB. Entries default to a 24-hour TTL (maximum
 seven days). Full MCP retrieval is limited to 256 KiB; larger blocks remain available through the
 ranged and grep modes. Storage, retrieval, listing, inspection, deletion, and stats are isolated by
 the authenticated API-key principal. Audit records contain hashes and size metadata, never content.
+Operator-facing details (the two markers, client prerequisites, `codemode:false`, per-tool scopes,
+pagination, and a diagnostic matrix) live in
+[Compression Engines → Prerequisites / operator guide](../compression/COMPRESSION_ENGINES.md#prerequisites--operator-guide-ccr--session-dedup).
 
 `omniroute_compression_status` reports MCP description compression separately under
 `analytics.mcpDescriptionCompression`. Those values are metadata-size estimates for MCP listable
@@ -244,7 +277,7 @@ See [AGENT-SKILLS.md](./AGENT-SKILLS.md) for the full catalog and how external a
 
 ## Related Frameworks (v3.8.0)
 
-The MCP tool inventory above (110 unique tools, computed by `countUniqueMcpTools()`) is intentionally
+The MCP tool inventory above (counted by `countUniqueMcpTools()`) is intentionally
 scoped to runtime routing/cache/compression/memory/skills/proxy/context-source operations. Two adjacent
 frameworks ship alongside the MCP server in v3.8.0 and are documented separately:
 
@@ -307,12 +340,12 @@ access token to a mutating management route get HTTP 403
 That rank is `scopeSatisfies`. It does not consult the MCP table, and the MCP
 matcher does not consult it.
 
-| Namespace          | Credential                                                | Checker                | A pass allows                                                |
-| :----------------- | :-------------------------------------------------------- | :--------------------- | :----------------------------------------------------------- |
-| API-key management | `api_keys.scopes`                                         | `hasManageScope`       | Management REST for that Bearer key                          |
-| API-key additive   | same array, one exact string                              | the helper named below | Only that one capability                                     |
-| MCP tool scopes    | same array, else MCP `_meta`, else `OMNIROUTE_MCP_SCOPES` | `scopeMatches`         | That tool, once enforcement is on                            |
-| Access token       | `oma_live_…`                                              | `scopeSatisfies`       | The management route whose method and path require that rank |
+| Namespace          | Credential                                                                | Checker                | A pass allows                                                |
+| :----------------- | :------------------------------------------------------------------------ | :--------------------- | :----------------------------------------------------------- |
+| API-key management | `api_keys.scopes`                                                         | `hasManageScope`       | Management REST for that Bearer key                          |
+| API-key additive   | same array, one exact string                                              | the helper named below | Only that one capability                                     |
+| MCP tool scopes    | same array, else MCP `_meta` (HTTP/SSE only), else `OMNIROUTE_MCP_SCOPES` | `scopeMatches`         | That tool, once enforcement is on                            |
+| Access token       | `oma_live_…`                                                              | `scopeSatisfies`       | The management route whose method and path require that rank |
 
 Minting each credential is covered in
 [Management Authentication](../guides/MANAGEMENT-AUTH.md).
@@ -357,11 +390,15 @@ The same call fails for `admin`, `mcp:connect`, `read`, and `write` when those
 are the only granted strings. There is no hierarchy among MCP tool scopes
 beyond the trailing `*`.
 
-Enforcement is off unless `OMNIROUTE_MCP_ENFORCE_SCOPES=true` (default
-`false`). While it is off, `evaluateToolScopes` allows the call and skips the
-catalog. While it is on, HTTP uses the Bearer key's `api_keys.scopes` as
-`authInfo` (see [Per-key HTTP scope binding](#per-key-http-scope-binding-7895)).
-When no key scopes resolve, the granted set falls through to MCP `_meta`, then
+`OMNIROUTE_MCP_ENFORCE_SCOPES=true` enables enforcement globally (default `false`).
+Enforcement is also mandatory whenever HTTP/SSE resolves a key's scopes from `authInfo`
+and the key lacks `manage` or `admin`, including requests made over loopback. In the
+remaining flows, the global flag controls whether `evaluateToolScopes` checks the catalog.
+HTTP/SSE binds the Bearer key's `api_keys.scopes` to `authInfo` independently of that flag
+(see [Per-key HTTP scope binding](#per-key-http-scope-binding-7895)).
+When no key scopes resolve, the granted set falls through to MCP `_meta` (honored only
+for HTTP/SSE callers, inside an HTTP auth context; a stdio caller's `_meta` is ignored
+because the client controls it and it carries no per-caller identity), then
 `OMNIROUTE_MCP_SCOPES`.
 
 #### Access-token scopes
@@ -379,6 +416,9 @@ rank with `inferRequiredScope` (`src/server/authz/accessScopes.ts`):
   is on that list, so a `write` access token still cannot call the MCP HTTP
   surface.
 - Paths in `ADMIN_MUTATION_PREFIXES` require `admin` only for mutations.
+- Paths in `ADMIN_MUTATION_EXACT_PATHS` (`/api/settings`,
+  `/api/settings/require-login`) require `admin` only for mutations, and only on
+  that exact path — other `/api/settings/*` sub-routes keep `write`.
 
 `PATCH /api/keys/{id}` is a mutation and is not on those admin lists, so a
 `read` token receives 403
@@ -436,7 +476,7 @@ Wildcard scopes are supported: `read:*` grants all read-scopes, `*` grants full 
 
 ### `mcp:connect` — narrow route capability (#7895)
 
-Reaching the HTTP/SSE MCP transport (`/api/mcp/*`) from non-loopback requires the
+Reaching the HTTP/SSE MCP transport (`/api/mcp/*`) from outside loopback or the trusted LAN requires the
 `/api/mcp/` LOCAL_ONLY carve-out (see `docs/security/ROUTE_GUARD_TIERS.md`). Historically
 that carve-out only accepted a full `manage`/`admin`-scope API key — too broad for a
 caller that only needs to talk MCP. `src/shared/constants/managementScopes.ts` now
@@ -458,12 +498,13 @@ the `_meta` and `OMNIROUTE_MCP_SCOPES` env fallback — this only populates that
 highest-priority source, which was previously unfed over HTTP. When no API key resolves
 (no header, invalid key), `authInfo` stays `undefined` and resolution falls through to the
 existing `meta`/env chain unchanged. stdio has no per-caller identity (see
-`mcpCallerIdentity.ts`) and is unaffected — it stays on the `_meta`/env fallback chain.
+`mcpCallerIdentity.ts`) and is unaffected by per-key binding — it skips the `_meta` step
+(`_meta` is honored only inside an HTTP auth context, #15159) and resolves from the
+`OMNIROUTE_MCP_SCOPES` env key alone.
 
 **Enforcement is forced on for narrow-scoped HTTP/SSE callers regardless of
-`OMNIROUTE_MCP_ENFORCE_SCOPES`.** `OMNIROUTE_MCP_ENFORCE_SCOPES` defaulting to `false` is only
-safe for the local/stdio single-operator flow, where there is no per-caller identity to scope
-against. `open-sse/mcp-server/server.ts::withScopeEnforcement()` turns per-tool scope
+`OMNIROUTE_MCP_ENFORCE_SCOPES`.**
+`open-sse/mcp-server/server.ts::withScopeEnforcement()` turns per-tool scope
 enforcement on unconditionally (`shouldForceScopeEnforcement()` in `scopeEnforcement.ts`)
 whenever `resolveCallerScopeContext()` resolved
 `source === "authInfo"` (i.e. a real per-key HTTP Authorization header, HTTP/SSE-only) AND that
@@ -471,26 +512,27 @@ key does not hold full `manage`/`admin` scope. This closes the gap where a key h
 the narrow `mcp:connect` bypass scope — documented above as authorizing nothing but the
 `/api/mcp/` LOCAL_ONLY carve-out — could otherwise invoke every MCP tool once an operator
 enabled remote/non-loopback MCP access, simply because `OMNIROUTE_MCP_ENFORCE_SCOPES` ships
-`false` by default. A full `manage`/`admin` key over HTTP, and every stdio/local caller, keep
-the existing `OMNIROUTE_MCP_ENFORCE_SCOPES`-gated behavior unchanged.
+`false` by default. A `manage`/`admin` key over HTTP, stdio callers and HTTP flows without
+per-key `authInfo` retain the global flag's behavior. Localhost does not exempt an HTTP
+caller with narrow key scopes from the mandatory check.
 
 ---
 
 ## Environment Variables
 
-| Variable                                | Default                            | Purpose                                                                                                                                                                                                                                                                                                                                                                                                                                                              |
-| :-------------------------------------- | :--------------------------------- | :------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `OMNIROUTE_BASE_URL`                    | `http://localhost:20128`           | Base URL the MCP server uses when calling OmniRoute internal APIs                                                                                                                                                                                                                                                                                                                                                                                                    |
-| `OMNIROUTE_API_KEY`                     | (empty)                            | API key forwarded as `Authorization: Bearer` to internal API calls                                                                                                                                                                                                                                                                                                                                                                                                   |
-| `OMNIROUTE_MCP_ENFORCE_SCOPES`          | `false` (only `"true"` enables it) | When enabled, missing scopes deny tool calls and log `scope_denied:<reason>` in audit log. Enforcement is ALSO forced on regardless of this flag for any HTTP/SSE caller resolved from a per-key Authorization header (`source === "authInfo"`) that lacks full `manage`/`admin` scope — e.g. a key holding only the narrow `mcp:connect` bypass scope — so this default is safe only for the local/stdio single-operator flow, never for remote non-loopback access |
-| `OMNIROUTE_MCP_SCOPES`                  | (empty)                            | Comma-separated allowlist of scopes considered "available" by default (used when caller does not provide its own scopes)                                                                                                                                                                                                                                                                                                                                             |
-| `OMNIROUTE_MCP_COMPRESS_DESCRIPTIONS`   | (unset = on)                       | When set to `0/false/off/no`, disables MCP description compression at registration time                                                                                                                                                                                                                                                                                                                                                                              |
-| `OMNIROUTE_MCP_DESCRIPTION_COMPRESSION` | (unset = on)                       | Alternate alias for the same toggle as above                                                                                                                                                                                                                                                                                                                                                                                                                         |
-| `OMNIROUTE_MCP_FETCH_TIMEOUT_MS`        | `10000`                            | Abort budget for internal management reads (health, resilience, combos, quota, usage)                                                                                                                                                                                                                                                                                                                                                                                |
-| `OMNIROUTE_MCP_UPSTREAM_TIMEOUT_MS`     | `60000`                            | Abort budget for hops that wait on a provider (`route_request`, `web_search`, `web_fetch`)                                                                                                                                                                                                                                                                                                                                                                           |
-| `MCP_TOOL_DENY`                         | (unset = no filter)                | Comma-separated tool names to drop from `tools/list` (tool-cardinality reduction — see below)                                                                                                                                                                                                                                                                                                                                                                        |
-| `MCP_TOOL_ALLOW`                        | (unset = no filter)                | Comma-separated tool names to keep exclusively (allow-list mode — see below)                                                                                                                                                                                                                                                                                                                                                                                         |
-| `DATA_DIR`                              | `~/.omniroute`                     | Heartbeat file is written to `${DATA_DIR}/runtime/mcp-heartbeat.json`                                                                                                                                                                                                                                                                                                                                                                                                |
+| Variable                                | Default                            | Purpose                                                                                                                                                                                                                 |
+| :-------------------------------------- | :--------------------------------- | :---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `OMNIROUTE_BASE_URL`                    | `http://localhost:20128`           | Base URL the MCP server uses when calling OmniRoute internal APIs                                                                                                                                                       |
+| `OMNIROUTE_API_KEY`                     | (empty)                            | API key forwarded as `Authorization: Bearer` to internal API calls                                                                                                                                                      |
+| `OMNIROUTE_MCP_ENFORCE_SCOPES`          | `false` (only `"true"` enables it) | Enables global tool-scope checks; denials log `scope_denied:<reason>`. Checks are always enforced for HTTP/SSE callers with per-key `authInfo` lacking `manage`/`admin`, even over loopback. Other flows use this flag. |
+| `OMNIROUTE_MCP_SCOPES`                  | (empty)                            | Comma-separated allowlist of scopes considered "available" by default (used when caller does not provide its own scopes)                                                                                                |
+| `OMNIROUTE_MCP_COMPRESS_DESCRIPTIONS`   | (unset = on)                       | When set to `0/false/off/no`, disables MCP description compression at registration time                                                                                                                                 |
+| `OMNIROUTE_MCP_DESCRIPTION_COMPRESSION` | (unset = on)                       | Alternate alias for the same toggle as above                                                                                                                                                                            |
+| `OMNIROUTE_MCP_FETCH_TIMEOUT_MS`        | `10000`                            | Abort budget for internal management reads (health, resilience, combos, quota, usage)                                                                                                                                   |
+| `OMNIROUTE_MCP_UPSTREAM_TIMEOUT_MS`     | `60000`                            | Abort budget for hops that wait on a provider (`route_request`, `web_search`, `web_fetch`)                                                                                                                              |
+| `MCP_TOOL_DENY`                         | (unset = no filter)                | Comma-separated tool names to drop from `tools/list` (tool-cardinality reduction — see below)                                                                                                                           |
+| `MCP_TOOL_ALLOW`                        | (unset = no filter)                | Comma-separated tool names to keep exclusively (allow-list mode — see below)                                                                                                                                            |
+| `DATA_DIR`                              | `~/.omniroute`                     | Heartbeat file is written to `${DATA_DIR}/runtime/mcp-heartbeat.json`                                                                                                                                                   |
 
 ---
 
@@ -509,7 +551,7 @@ MCP tool, prompt, and resource registries can compress descriptions at registrat
 
 Description compression shrinks each tool's metadata; **tool-cardinality reduction** goes one step further by reducing _how many_ tools are announced at all. Advertising fewer tools in the `tools/list` manifest cuts the per-request token cost the client's model pays for the tool catalog ("layer 5" compression). The implementation is a pure, stateless filter in `open-sse/mcp-server/toolCardinality.ts` (`reduceToolManifest`), wired into the registration loop in `createMcpServer()` (`open-sse/mcp-server/server.ts`).
 
-**Opt-in, off by default.** The filter only runs when at least one of two environment variables is set; with neither set, all 110 tools are announced unchanged.
+**Opt-in, off by default.** The filter only runs when at least one of two environment variables is set; with neither set, all 129 tools are announced unchanged.
 
 | Variable         | Mode                                                                                    |
 | :--------------- | :-------------------------------------------------------------------------------------- |

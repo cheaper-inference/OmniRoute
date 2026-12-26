@@ -14,6 +14,10 @@
 // ── Configuration ──
 
 import { isFeatureFlagEnabled, resolveFeatureFlag } from "@/shared/utils/featureFlags";
+import { getPiiRuleConfig, type PiiRuleConfig } from "@/lib/pii/piiRuleConfig";
+import { recordPiiDetections } from "@/lib/pii/piiDetectionStats";
+import { buildGdprPopiaRules, precedingContext } from "@/shared/utils/piiPatterns";
+import { buildSharedPiiRule } from "@/shared/utils/piiCommonPatterns";
 
 const isEnabled = () => isFeatureFlagEnabled("PII_RESPONSE_SANITIZATION");
 
@@ -33,6 +37,11 @@ const getMode = (): PiiMode => {
   return "redact";
 };
 
+function getModeFor(options: SanitizePiiOptions): PiiMode {
+  const mode = getMode();
+  return mode === "block" && options.stored ? "redact" : mode;
+}
+
 /** Current response-sanitization mode (redact | warn | block | off). */
 export function getPiiResponseMode(): PiiMode {
   return getMode();
@@ -45,12 +54,14 @@ interface PIIPattern {
   regex: RegExp;
   replacement: string;
   severity: "high" | "medium" | "low";
+  /** When present, a regex match is redacted only if this accepts it (checksum / structure / context). */
+  validate?: (match: string, context: string) => boolean;
 }
 
 const PII_PATTERNS: PIIPattern[] = [
   {
     name: "email",
-    regex: /(?<=^|[^A-Za-z0-9])[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\.[A-Za-z]{2,}(?=$|[^A-Za-z0-9])/g,
+    regex: /(?<![A-Za-z0-9._%+-])[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\.[A-Za-z]{2,}(?![A-Za-z0-9])/g,
     replacement: "[EMAIL_REDACTED]",
     severity: "medium",
   },
@@ -67,13 +78,11 @@ const PII_PATTERNS: PIIPattern[] = [
     replacement: "[CC_REDACTED]",
     severity: "high",
   },
-  {
-    name: "phone_us",
-    regex:
-      /(?<=^|[^A-Za-z0-9])(?:\+?1[-.\s]?)?\(?\d{3}\)?[-.\s]?\d{3}[-.\s]?\d{4}(?=$|[^A-Za-z0-9])/g,
-    replacement: "[PHONE_REDACTED]",
-    severity: "medium",
-  },
+  // GDPR (EU) and POPIA (ZA) identifiers, shared with the request-side sanitizer
+  // (src/shared/utils/piiPatterns.ts). Every match goes through its validator, and the
+  // group sits ahead of the generic phone patterns so a validated ID keeps its own label.
+  ...buildGdprPopiaRules(),
+  buildSharedPiiRule("phone_us"),
   {
     name: "phone_br",
     regex:
@@ -93,46 +102,49 @@ const PII_PATTERNS: PIIPattern[] = [
     replacement: "[CNPJ_REDACTED]",
     severity: "high",
   },
-  {
-    name: "ip_address",
-    regex: /(?<=^|[^A-Za-z0-9])(?:\d{1,3}\.){3}\d{1,3}(?=$|[^A-Za-z0-9])/g,
-    replacement: "[IP_REDACTED]",
-    severity: "low",
-  },
-  {
-    name: "ipv6_address",
-    // The bare `::` alternative is deliberately absent. `::` on its own is the
-    // IPv6 unspecified address — never a usable host address — while a double
-    // colon is load-bearing syntax in Python (`s[::-1]`), Rust (`::std`), C++
-    // (`std::`), Haskell (`x :: Int`), Elixir, Scala and Markdown (`:::note`).
-    // Matching it rewrote generated code to `[IP_REDACTED]`, and the result is
-    // usually still syntactically valid (a function definition that is never
-    // called), so downstream execution gates reported success on broken code.
-    // The lookbehind admits a preceding `[` only when that bracket is itself
-    // preceded by a non-alphanumeric character, so a URL literal
-    // (`http://[::1]:8080/`) is still matched while a subscript (`s[::1]`) is
-    // not. Every `::`-bearing IPv6 form is still caught: `::1`, `fe80::1`,
-    // `::ffff:0:0`, `[::1]`.
-    regex:
-      /(?<=^|[^A-Za-z0-9:\[]|[^A-Za-z0-9]\[)(?:[0-9a-fA-F]{1,4}(?::[0-9a-fA-F]{1,4}){7}|(?:[0-9a-fA-F]{1,4}:){1,7}:|::(?:[0-9a-fA-F]{1,4}:){0,6}[0-9a-fA-F]{1,4}|[0-9a-fA-F]{1,4}::(?:[0-9a-fA-F]{1,4}:){0,5}[0-9a-fA-F]{1,4}|(?:[0-9a-fA-F]{1,4}:){2}:(?:[0-9a-fA-F]{1,4}:){0,4}[0-9a-fA-F]{1,4}|(?:[0-9a-fA-F]{1,4}:){3}:(?:[0-9a-fA-F]{1,4}:){0,3}[0-9a-fA-F]{1,4}|(?:[0-9a-fA-F]{1,4}:){4}:(?:[0-9a-fA-F]{1,4}:){0,2}[0-9a-fA-F]{1,4}|(?:[0-9a-fA-F]{1,4}:){5}:(?:[0-9a-fA-F]{1,4}:){0,1}[0-9a-fA-F]{1,4}|(?:[0-9a-fA-F]{1,4}:){6}:[0-9a-fA-F]{1,4})(?=$|[^A-Za-z0-9])(?!:[0-9a-fA-F:])/g,
-    replacement: "[IP_REDACTED]",
-    severity: "low",
-  },
-  {
-    name: "aws_key",
-    regex: /(?<=^|[^A-Za-z0-9])AKIA[0-9A-Z]{16}(?=$|[^A-Za-z0-9])/g,
-    replacement: "[AWS_KEY_REDACTED]",
-    severity: "high",
-  },
-  {
-    name: "api_key_generic",
-    regex: /(?<=^|[^A-Za-z0-9])(?:sk|pk|api|key|token)[_-][a-zA-Z0-9]{20,}(?=$|[^A-Za-z0-9])/gi,
-    replacement: "[API_KEY_REDACTED]",
-    severity: "high",
-  },
+  buildSharedPiiRule("ip_address"),
+  buildSharedPiiRule("ipv6_address"),
+  buildSharedPiiRule("aws_key"),
+  buildSharedPiiRule("api_key_generic"),
 ];
 
+/** Built-in patterns the operator kept enabled, followed by their gate-checked custom rules. */
+function resolveActivePatterns(rules: PiiRuleConfig): PIIPattern[] {
+  const builtins = rules.enabledTypes
+    ? PII_PATTERNS.filter((pattern) => rules.enabledTypes!.has(pattern.name))
+    : PII_PATTERNS;
+  if (rules.customRules.length === 0) return builtins;
+  return [
+    ...builtins,
+    ...rules.customRules.map((rule) => ({ ...rule, severity: "high" as const })),
+  ];
+}
+
 // ── Public API ──
+
+export interface SanitizePiiOptions {
+  /** Override the stored per-type selection / custom rules (defaults to the DB settings). */
+  rules?: PiiRuleConfig;
+  /** Count the detections in the dashboard stats (response masking paths only). */
+  recordStats?: boolean;
+  /** The text is kept (log, history, memory), not returned to the client: `block` redacts it. */
+  stored?: boolean;
+}
+
+/** Options for text that is kept, not returned to the client. */
+export const PII_STORED: SanitizePiiOptions = { stored: true };
+
+const BLOCKED_RESPONSE = "[PII] Blocked response";
+
+/** Whether a match in a response refuses it (the filter is on, in `block` mode). */
+export function refusesPiiResponses(): boolean {
+  return isEnabled() && getMode() === "block";
+}
+
+/** Whether the sanitizer refused the response, as opposed to failing on it. */
+export function isPiiBlockedResponse(error: unknown): boolean {
+  return error instanceof Error && error.message.startsWith(BLOCKED_RESPONSE);
+}
 
 export interface SanitizeResult {
   text: string;
@@ -145,166 +157,352 @@ export interface SanitizeResult {
   endMatchIndex?: number;
 }
 
-/**
- * Scan and optionally redact PII from LLM response text.
- */
-export function sanitizePII(text: string, isStreaming = false): SanitizeResult {
-  if (!isEnabled() || !text || typeof text !== "string") {
-    return { text, detections: [], redacted: false };
-  }
+const EMAIL_ADJACENT_SEPARATORS = new Set([".", "_", "%", "+", "-"]);
 
-  const mode = getMode();
-  const detections: SanitizeResult["detections"] = [];
+const IGNORED_PII_CHARS = new Set([
+  "\u200B", // Zero Width Space
+  "\u200C", // Zero Width Non-Joiner
+  "\u200D", // Zero Width Joiner
+  "\u200E", // Left-to-Right Mark
+  "\u200F", // Right-to-Left Mark
+  "\uFEFF", // Byte Order Mark
+  "\u2060", // Word Joiner
+  "\u00AD", // Soft Hyphen
+  // Bidirectional formatting controls
+  "\u202A",
+  "\u202B",
+  "\u202C",
+  "\u202D",
+  "\u202E",
+  "\u2066",
+  "\u2067",
+  "\u2068",
+  "\u2069",
+]);
 
-  // Build a map of clean character index to original character index.
-  // Ignore zero-width and invisible formatting characters to prevent obfuscation bypasses.
-  const IGNORED_CHARS = new Set([
-    "\u200B", // Zero Width Space
-    "\u200C", // Zero Width Non-Joiner
-    "\u200D", // Zero Width Joiner
-    "\u200E", // Left-to-Right Mark
-    "\u200F", // Right-to-Left Mark
-    "\uFEFF", // Byte Order Mark
-    "\u2060", // Word Joiner
-    "\u00AD", // Soft Hyphen
-    // Bidirectional formatting controls
-    "\u202A",
-    "\u202B",
-    "\u202C",
-    "\u202D",
-    "\u202E",
-    "\u2066",
-    "\u2067",
-    "\u2068",
-    "\u2069",
-  ]);
-  const cleanToOrig: number[] = [];
-  let cleanText = "";
-  for (let i = 0; i < text.length; i++) {
+const PII_ASYNC_CHUNK_SIZE = 16384;
+
+interface RedactRange {
+  start: number;
+  end: number;
+  replacement: string;
+  pattern: string;
+}
+
+interface PatternScanContext {
+  text: string;
+  cleanText: string;
+  cleanToOrig: number[];
+  isStreaming: boolean;
+}
+
+function yieldPiiEventLoop(): Promise<void> {
+  return new Promise<void>((resolve) => setImmediate(resolve));
+}
+
+function extractCleanSlice(
+  text: string,
+  start: number,
+  end: number,
+  cleanToOrig: number[]
+): string {
+  let cleanSlice = "";
+  for (let i = start; i < end; i++) {
     const char = text[i];
-    if (IGNORED_CHARS.has(char)) {
-      // Obfuscator / joiner, ignore in clean text
-    } else {
+    if (!IGNORED_PII_CHARS.has(char)) {
       cleanToOrig.push(i);
-      cleanText += char;
+      cleanSlice += char;
     }
   }
+  return cleanSlice;
+}
+
+function buildCleanTextMap(text: string): { cleanText: string; cleanToOrig: number[] } {
+  const cleanToOrig: number[] = [];
+  const cleanText = extractCleanSlice(text, 0, text.length, cleanToOrig);
   cleanToOrig.push(text.length);
+  return { cleanText, cleanToOrig };
+}
 
-  interface RedactRange {
-    start: number;
-    end: number;
-    replacement: string;
-    pattern: string;
+async function buildCleanTextMapAsync(
+  text: string
+): Promise<{ cleanText: string; cleanToOrig: number[] }> {
+  const cleanToOrig: number[] = [];
+  const cleanParts: string[] = [];
+  for (let start = 0; start < text.length; start += PII_ASYNC_CHUNK_SIZE) {
+    if (start > 0) await yieldPiiEventLoop();
+    const end = Math.min(text.length, start + PII_ASYNC_CHUNK_SIZE);
+    cleanParts.push(extractCleanSlice(text, start, end, cleanToOrig));
   }
-  const ranges: RedactRange[] = [];
-  let endMatchIndex: number | undefined = undefined;
+  cleanToOrig.push(text.length);
+  return { cleanText: cleanParts.join(""), cleanToOrig };
+}
 
-  for (const pattern of PII_PATTERNS) {
-    pattern.regex.lastIndex = 0;
-    let match;
-    while ((match = pattern.regex.exec(cleanText)) !== null) {
-      const cleanStart = match.index;
-      const cleanEnd = cleanStart + match[0].length;
-      const start = cleanToOrig[cleanStart];
-      const end = cleanToOrig[cleanEnd];
+function isValidPatternMatch(
+  pattern: PIIPattern,
+  matchText: string,
+  cleanText: string,
+  cleanStart: number
+): boolean {
+  if (pattern.validate && !pattern.validate(matchText, precedingContext(cleanText, cleanStart))) {
+    return false;
+  }
+  // Perform checksum validation to minimize false positives
+  if (pattern.name === "credit_card" && !isValidLuhn(matchText.replace(/[-\s]/g, ""))) {
+    return false;
+  }
+  if (pattern.name === "cpf" && !isValidCPF(matchText)) {
+    return false;
+  }
+  if (pattern.name === "cnpj" && !isValidCNPJ(matchText)) {
+    return false;
+  }
+  return true;
+}
 
-      // Perform checksum validation to minimize false positives
-      if (pattern.name === "credit_card" && !isValidLuhn(match[0].replace(/[-\s]/g, ""))) {
+function scanEmailMatches(
+  cleanText: string,
+  regex: RegExp
+): Array<{ index: number; text: string }> {
+  const matches: Array<{ index: number; text: string }> = [];
+  let offset = 0;
+  while (offset < cleanText.length) {
+    const slice = offset === 0 ? cleanText : cleanText.slice(offset);
+    regex.lastIndex = 0;
+    let match: RegExpExecArray | null;
+    let restarted = false;
+    while ((match = regex.exec(slice)) !== null) {
+      if (match[0].length === 0) {
+        regex.lastIndex++;
         continue;
       }
-      if (pattern.name === "cpf" && !isValidCPF(match[0])) {
-        continue;
-      }
-      if (pattern.name === "cnpj" && !isValidCNPJ(match[0])) {
-        continue;
-      }
-
-      if (isStreaming && cleanEnd === cleanText.length) {
-        // Prevent premature redaction of variable-length PII touching the end of the streaming buffer.
-        // Clamp maximum match length to 100 to prevent infinite buffer accumulation (OOM).
-        const matchLength = cleanEnd - cleanStart;
-        if (matchLength < 100) {
-          if (endMatchIndex === undefined || start < endMatchIndex) {
-            endMatchIndex = start;
-          }
-        }
-      } else {
-        ranges.push({
-          start,
-          end,
-          replacement: pattern.replacement,
-          pattern: pattern.name,
-        });
-      }
-
-      if (!pattern.regex.global) {
+      const absStart = offset + match.index;
+      const absEnd = absStart + match[0].length;
+      matches.push({ index: absStart, text: match[0] });
+      // Resume after a successful match when an adjacent email is joined by a
+      // local-part separator (+, _, %, -, .), without relaxing the lookbehind
+      // inside failing local-part runs.
+      if (absEnd < cleanText.length && EMAIL_ADJACENT_SEPARATORS.has(cleanText[absEnd])) {
+        offset = absEnd + 1;
+        restarted = true;
         break;
       }
     }
+    if (!restarted) break;
   }
+  return matches;
+}
 
+function collectPatternMatches(
+  pattern: PIIPattern,
+  cleanText: string
+): Array<{ index: number; text: string }> {
+  if (pattern.name === "email") {
+    return scanEmailMatches(cleanText, pattern.regex);
+  }
+  const matches: Array<{ index: number; text: string }> = [];
+  pattern.regex.lastIndex = 0;
+  let match: RegExpExecArray | null;
+  while ((match = pattern.regex.exec(cleanText)) !== null) {
+    if (match[0].length === 0) {
+      // Defense in depth: custom rules that match "" are refused at save time.
+      pattern.regex.lastIndex++;
+      continue;
+    }
+    matches.push({ index: match.index, text: match[0] });
+    if (!pattern.regex.global) {
+      break;
+    }
+  }
+  return matches;
+}
+
+function scanPatternMatches(
+  pattern: PIIPattern,
+  ctx: PatternScanContext,
+  ranges: RedactRange[],
+  endMatchIndex: number | undefined
+): number | undefined {
+  if (pattern.name === "email" && !ctx.text.includes("@")) {
+    return endMatchIndex;
+  }
+  let nextEndMatchIndex = endMatchIndex;
+  for (const match of collectPatternMatches(pattern, ctx.cleanText)) {
+    const cleanStart = match.index;
+    const cleanEnd = cleanStart + match.text.length;
+    const start = ctx.cleanToOrig[cleanStart];
+    const end = ctx.cleanToOrig[cleanEnd];
+
+    if (!isValidPatternMatch(pattern, match.text, ctx.cleanText, cleanStart)) {
+      continue;
+    }
+
+    if (ctx.isStreaming && cleanEnd === ctx.cleanText.length) {
+      // Prevent premature redaction of variable-length PII touching the end of the streaming buffer.
+      // Clamp maximum match length to 100 to prevent infinite buffer accumulation (OOM).
+      const matchLength = cleanEnd - cleanStart;
+      if (matchLength < 100 && (nextEndMatchIndex === undefined || start < nextEndMatchIndex)) {
+        nextEndMatchIndex = start;
+      }
+    } else {
+      ranges.push({
+        start,
+        end,
+        replacement: pattern.replacement,
+        pattern: pattern.name,
+      });
+    }
+  }
+  return nextEndMatchIndex;
+}
+
+function buildPiiDetections(
+  ranges: RedactRange[],
+  activePatterns: PIIPattern[]
+): SanitizeResult["detections"] {
+  const detections: SanitizeResult["detections"] = [];
   const patternCounts = new Map<string, number>();
   for (const range of ranges) {
     patternCounts.set(range.pattern, (patternCounts.get(range.pattern) || 0) + 1);
   }
   for (const [name, count] of patternCounts.entries()) {
-    const patternDef = PII_PATTERNS.find((p) => p.name === name);
+    const patternDef = activePatterns.find((p) => p.name === name);
     detections.push({
       pattern: name,
       count,
       severity: patternDef?.severity || "medium",
     });
   }
+  return detections;
+}
 
-  if (detections.length > 0) {
-    if (mode === "warn") {
-      console.warn(
-        `[PII] Detected PII in response: ${detections.map((d) => `${d.pattern}(${d.count})`).join(", ")}`
-      );
-    } else if (mode === "block") {
-      // Log the matched pattern types server-side, but never put them in the
-      // thrown message — it can surface to the client via controller.error
-      // (Hard Rule #12: no internal detail in response/stream errors).
-      console.warn(
-        `[PII] Blocked response due to PII detection: ${detections.map((d) => d.pattern).join(", ")}`
-      );
-      throw new Error("[PII] Blocked response due to PII detection");
+function handlePiiModeSideEffects(
+  detections: SanitizeResult["detections"],
+  mode: PiiMode,
+  options: SanitizePiiOptions
+): void {
+  if (options.recordStats) recordPiiDetections("response", detections);
+
+  if (detections.length === 0) return;
+
+  if (mode === "warn") {
+    console.warn(
+      `[PII] Detected PII in response: ${detections.map((d) => `${d.pattern}(${d.count})`).join(", ")}`
+    );
+  } else if (mode === "block") {
+    // Log the matched pattern types server-side, but never put them in the
+    // thrown message — it can surface to the client via controller.error
+    // (Hard Rule #12: no internal detail in response/stream errors).
+    console.warn(
+      `[PII] Blocked response due to PII detection: ${detections.map((d) => d.pattern).join(", ")}`
+    );
+    throw new Error(`${BLOCKED_RESPONSE} due to PII detection`);
+  }
+}
+
+function applyRedactionRanges(text: string, ranges: RedactRange[]): string {
+  if (ranges.length === 0) return text;
+  // Sort ranges from right to left to avoid shifting offsets
+  ranges.sort((a, b) => b.start - a.start);
+
+  // Merge overlapping or adjacent ranges
+  const mergedRanges: RedactRange[] = [];
+  for (const r of ranges) {
+    if (mergedRanges.length === 0) {
+      mergedRanges.push(r);
+    } else {
+      const last = mergedRanges[mergedRanges.length - 1];
+      if (r.end >= last.start) {
+        last.start = Math.min(r.start, last.start);
+        last.end = Math.max(r.end, last.end);
+      } else {
+        mergedRanges.push(r);
+      }
     }
   }
 
   let sanitized = text;
-  if (mode === "redact" && ranges.length > 0) {
-    // Sort ranges from right to left to avoid shifting offsets
-    ranges.sort((a, b) => b.start - a.start);
-
-    // Merge overlapping or adjacent ranges
-    const mergedRanges: typeof ranges = [];
-    for (const r of ranges) {
-      if (mergedRanges.length === 0) {
-        mergedRanges.push(r);
-      } else {
-        const last = mergedRanges[mergedRanges.length - 1];
-        if (r.end >= last.start) {
-          last.start = Math.min(r.start, last.start);
-          last.end = Math.max(r.end, last.end);
-        } else {
-          mergedRanges.push(r);
-        }
-      }
-    }
-
-    for (const range of mergedRanges) {
-      sanitized = sanitized.slice(0, range.start) + range.replacement + sanitized.slice(range.end);
-    }
+  for (const range of mergedRanges) {
+    sanitized = sanitized.slice(0, range.start) + range.replacement + sanitized.slice(range.end);
   }
+  return sanitized;
+}
 
+function finalizeSanitizedResult(
+  text: string,
+  ranges: RedactRange[],
+  activePatterns: PIIPattern[],
+  mode: PiiMode,
+  options: SanitizePiiOptions,
+  endMatchIndex: number | undefined
+): SanitizeResult {
+  const detections = buildPiiDetections(ranges, activePatterns);
+  handlePiiModeSideEffects(detections, mode, options);
+  const sanitized = mode === "redact" ? applyRedactionRanges(text, ranges) : text;
   return {
     text: mode === "redact" ? sanitized : text,
     detections,
     redacted: mode === "redact" && detections.length > 0,
     endMatchIndex,
   };
+}
+
+/**
+ * Scan and optionally redact PII from LLM response text.
+ */
+export function sanitizePII(
+  text: string,
+  isStreaming = false,
+  options: SanitizePiiOptions = {}
+): SanitizeResult {
+  if (!isEnabled() || !text || typeof text !== "string") {
+    return { text, detections: [], redacted: false };
+  }
+
+  const mode = getModeFor(options);
+  const activePatterns = resolveActivePatterns(options.rules ?? getPiiRuleConfig());
+  const { cleanText, cleanToOrig } = buildCleanTextMap(text);
+  const ctx: PatternScanContext = { text, cleanText, cleanToOrig, isStreaming };
+  const ranges: RedactRange[] = [];
+  let endMatchIndex: number | undefined = undefined;
+
+  for (const pattern of activePatterns) {
+    endMatchIndex = scanPatternMatches(pattern, ctx, ranges, endMatchIndex);
+  }
+
+  return finalizeSanitizedResult(text, ranges, activePatterns, mode, options, endMatchIndex);
+}
+
+/**
+ * Cooperative async variant of `sanitizePII` that yields to the event loop
+ * during clean-text construction and between pattern passes on large strings,
+ * sharing the exact same matching, validation, and redaction pipeline.
+ */
+export async function sanitizePIIAsync(
+  text: string,
+  isStreaming = false,
+  options: SanitizePiiOptions = {}
+): Promise<SanitizeResult> {
+  if (!isEnabled() || !text || typeof text !== "string") {
+    return { text, detections: [], redacted: false };
+  }
+  if (text.length <= PII_ASYNC_CHUNK_SIZE) {
+    return sanitizePII(text, isStreaming, options);
+  }
+
+  const mode = getModeFor(options);
+  const activePatterns = resolveActivePatterns(options.rules ?? getPiiRuleConfig());
+  const { cleanText, cleanToOrig } = await buildCleanTextMapAsync(text);
+  const ctx: PatternScanContext = { text, cleanText, cleanToOrig, isStreaming };
+  const ranges: RedactRange[] = [];
+  let endMatchIndex: number | undefined = undefined;
+
+  for (let i = 0; i < activePatterns.length; i++) {
+    if (i > 0) await yieldPiiEventLoop();
+    endMatchIndex = scanPatternMatches(activePatterns[i], ctx, ranges, endMatchIndex);
+  }
+
+  return finalizeSanitizedResult(text, ranges, activePatterns, mode, options, endMatchIndex);
 }
 
 /**
@@ -317,6 +515,58 @@ export function sanitizePIIChunk(chunk: string, isStopSignal = false): string {
   return text;
 }
 
+// Where a response puts the input of a tool call, as an object or as JSON text. The model names
+// every field in it.
+const TOOL_INPUT_KEYS = new Set(["input", "args", "arguments"]);
+const JSON_STRING_OR_NUMBER = /"[^"\\]*(?:\\.[^"\\]*)*"|-?\d[\d.eE+-]*/g;
+const JSON_ESCAPE = /\\(?:u([0-9a-fA-F]{4})|([^u]))/g;
+const CONTROL_ESCAPES: Record<string, string> = { b: "\b", f: "\f", n: "\n", r: "\r", t: "\t" };
+const MAX_JSON_TEXT_LEVELS = 3;
+
+function isJsonContainer(text: string): boolean {
+  if (!/^\s*[[{]/.test(text)) return false;
+  try {
+    JSON.parse(text);
+    return true;
+  } catch {
+    return false;
+  }
+}
+
+function decodeJsonEscapes(text: string): string {
+  return text.replace(JSON_ESCAPE, (_, hex?: string, char = "") =>
+    hex ? String.fromCharCode(parseInt(hex, 16)) : (CONTROL_ESCAPES[char] ?? char)
+  );
+}
+
+/**
+ * Check a text in the input of a tool call, for `block` mode. It is read as it is written, so a
+ * repeated field counts, and again with its escapes decoded, once for each level of JSON text in JSON
+ * text. Text that is cut or is not JSON is read the same way. In the input itself (level 0) a bare
+ * number in a JSON document passes, as it does in an input sent as an object.
+ */
+function checkToolText(text: string, level: number): void {
+  const written =
+    level === 0 && isJsonContainer(text)
+      ? text.replace(JSON_STRING_OR_NUMBER, (token) => (token.startsWith('"') ? token : "0"))
+      : text;
+  sanitizePII(written, false, { recordStats: true });
+  if (level <= MAX_JSON_TEXT_LEVELS && written.includes("\\")) {
+    checkToolText(decodeJsonEscapes(written), level + 1);
+  }
+}
+
+/** Check every field name and text in the input of a tool call, for `block` mode. */
+function checkToolInput(input: unknown, depth: number, level = 0): void {
+  if (depth > 100) throw new Error("Maximum sanitization depth exceeded");
+  if (typeof input === "string") checkToolText(input, level);
+  if (!input || typeof input !== "object") return;
+  for (const [key, value] of Object.entries(input)) {
+    if (!Array.isArray(input)) checkToolText(key, 1);
+    checkToolInput(value, depth + 1, 1);
+  }
+}
+
 /**
  * Sanitize PII in a full response object (OpenAI-compatible format).
  */
@@ -325,6 +575,7 @@ export function sanitizePIIResponse(response: any): any {
 
   try {
     const visited = new WeakSet();
+    const refuses = refusesPiiResponses();
     // Deep sanitize the entire response object recursively
     const deepSanitize = (obj: any, depth = 0): any => {
       if (depth > 100) {
@@ -332,7 +583,7 @@ export function sanitizePIIResponse(response: any): any {
       }
       if (!obj) return obj;
       if (typeof obj === "string") {
-        return sanitizePII(obj).text;
+        return sanitizePII(obj, false, { recordStats: true }).text;
       }
       if (typeof obj === "object") {
         if (visited.has(obj)) {
@@ -363,7 +614,8 @@ export function sanitizePIIResponse(response: any): any {
             ) {
               continue;
             }
-            obj[key] = deepSanitize(obj[key], depth + 1);
+            if (refuses && TOOL_INPUT_KEYS.has(key)) checkToolInput(obj[key], depth + 1);
+            else obj[key] = deepSanitize(obj[key], depth + 1);
           }
         }
       }
@@ -372,19 +624,19 @@ export function sanitizePIIResponse(response: any): any {
 
     return deepSanitize(response);
   } catch (err: any) {
-    if (err?.message?.startsWith("[PII] Blocked response")) {
+    if (isPiiBlockedResponse(err)) {
       throw err;
     }
     // Fail secure — try raw string sanitization instead of failing open
     try {
       const serialized = JSON.stringify(response);
-      const { text: sanitized } = sanitizePII(serialized);
+      const { text: sanitized } = sanitizePII(serialized, false, { recordStats: true });
       return JSON.parse(sanitized);
     } catch (fallbackErr) {
       // Suppress err.message — never surface upstream error detail to the client
       // (Hard Rule #12). The underlying error is available in server logs.
       console.warn("[PII] Sanitization fallback failed:", err?.message);
-      throw new Error("[PII] Blocked response due to sanitization failure");
+      throw new Error(`${BLOCKED_RESPONSE} due to sanitization failure`);
     }
   }
 }

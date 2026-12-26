@@ -11,7 +11,9 @@ import {
   type ModelCapabilityResolutionSnapshot,
 } from "../../src/lib/modelCapabilities.ts";
 import { parseModel } from "./model.ts";
-import { jsonLength } from "../utils/jsonSize.ts";
+import { claudeModelRejectsAssistantPrefill } from "./assistantPrefillError.ts";
+import { isRegistryPassthroughProvider } from "./passthroughRegistry.ts";
+import { encodedStringLength, jsonLength } from "../utils/jsonSize.ts";
 
 // Default token limits per provider (fallbacks when not in registry)
 const DEFAULT_LIMITS: Record<string, number> = {
@@ -43,6 +45,15 @@ function getEnvOverride(provider: string): number | null {
   return null;
 }
 
+/**
+ * True when the operator set a positive `CONTEXT_LENGTH_<PROVIDER>` /
+ * `CONTEXT_LENGTH_DEFAULT` override. `resolveTokenLimit` treats it as a sourced
+ * limit, so callers that gate on "has limit evidence" (combo catalog, #18609) must too.
+ */
+export function hasContextLengthEnvOverride(provider: string): boolean {
+  return getEnvOverride(provider) !== null;
+}
+
 // Reserve tokens override from environment variable
 function getReserveTokensOverride(): number | null {
   const envValue = process.env.CONTEXT_RESERVE_TOKENS;
@@ -68,6 +79,55 @@ const IMAGE_REMOVED_PLACEHOLDER = "[Earlier image removed to fit context window]
 
 // Rough chars-per-token ratio for quick estimation
 const CHARS_PER_TOKEN = 4;
+
+// CJK characters (kana, Han, Hangul) cost about one token each, not 1/4 token. Each one
+// already counts as one serialized char, so it carries the other three on top. Same
+// ranges as the usage tracker's estimator (open-sse/utils/usageTracking.ts).
+const CJK_EXTRA_CHARS = CHARS_PER_TOKEN - 1;
+
+function isBmpCjkUnit(unit: number): boolean {
+  return (
+    (unit >= 0x3000 && unit <= 0x9fff) ||
+    (unit >= 0xac00 && unit <= 0xd7af) ||
+    (unit >= 0xf900 && unit <= 0xfaff)
+  );
+}
+
+/**
+ * Code point of the surrogate pair that starts at `index`, or -1 when the unit there is not a
+ * high surrogate followed by a low one. A lone surrogate then counts as itself, as it does when
+ * iterating by code point.
+ */
+function surrogatePairCodePointAt(value: string, index: number): number {
+  const high = value.charCodeAt(index);
+  if (high < 0xd800 || high > 0xdbff || index + 1 >= value.length) return -1;
+  const low = value.charCodeAt(index + 1);
+  if (low < 0xdc00 || low > 0xdfff) return -1;
+  return ((high - 0xd800) << 10) + (low - 0xdc00) + 0x10000;
+}
+
+function cjkExtraChars(value: string): number {
+  let count = 0;
+  // Walk UTF-16 units: everything below U+3000 is skipped at once, and a surrogate pair is
+  // decoded only where one starts, so a supplementary Han character (two units) counts once.
+  for (let i = 0; i < value.length; i++) {
+    const unit = value.charCodeAt(i);
+    if (unit < 0x3000) continue;
+    const codePoint = surrogatePairCodePointAt(value, i);
+    if (codePoint === -1) {
+      if (isBmpCjkUnit(unit)) count++;
+      continue;
+    }
+    i++;
+    if (codePoint >= 0x20000 && codePoint <= 0x2fa1f) count++;
+  }
+  return count * CJK_EXTRA_CHARS;
+}
+
+/** Serialized length of a JSON string plus the CJK weight, in estimate chars. */
+function estimateStringChars(value: string): number {
+  return encodedStringLength(value) + cjkExtraChars(value);
+}
 
 // Bounded per-image token budget used in place of measuring the raw base64
 // payload as text. In line with the owner's PoC (~1052 total for prompt +
@@ -163,6 +223,31 @@ export function isInlineBase64DocumentBlock(node: Record<string, unknown>): bool
   return matchesOpenAIFileShape(node) || matchesClaudeDocumentShape(node);
 }
 
+/** Binary audio/video is not millions of text tokens of base64 encoding. */
+function isInlineAudioVideoBlock(node: Record<string, unknown>): boolean {
+  const audio = node.input_audio;
+  if (node.type === "input_audio" && audio && typeof audio === "object") {
+    return typeof (audio as Record<string, unknown>).data === "string";
+  }
+  const carrier = node.video_url ?? node.input_video ?? node.audio_url;
+  const url =
+    typeof carrier === "string"
+      ? carrier
+      : carrier && typeof carrier === "object"
+        ? (carrier as Record<string, unknown>).url
+        : null;
+  return typeof url === "string" && /^data:(?:audio|video)\/[a-z0-9.+-]{1,64};base64,/i.test(url);
+}
+
+/** Recognize Gemini audio/video bytes that must not enter image pruning. */
+function isNonImageGeminiMedia(node: Record<string, unknown>): boolean {
+  const data = node.inlineData ?? node.inline_data;
+  if (!data || typeof data !== "object") return false;
+  const record = data as Record<string, unknown>;
+  const mime = record.mimeType ?? record.mime_type;
+  return typeof mime === "string" && !mime.toLowerCase().startsWith("image/");
+}
+
 /**
  * Detect the 5 documented inline-base64 image content-block shapes (see the
  * shape-specific matchers above).
@@ -212,7 +297,8 @@ export function pruneOlderInlineImages(
         part &&
         typeof part === "object" &&
         !Array.isArray(part) &&
-        isInlineBase64ImageBlock(part as Record<string, unknown>)
+        isInlineBase64ImageBlock(part as Record<string, unknown>) &&
+        !isNonImageGeminiMedia(part as Record<string, unknown>)
       ) {
         locations.push({ messageIndex, contentIndex });
       }
@@ -230,6 +316,35 @@ export function pruneOlderInlineImages(
   });
   let pruned = 0;
 
+  if (targetTokens != null) {
+    // One full virtual measurement, then exact pre-rounding deltas per removal
+    // instead of a full history re-scan per removed image. Valid only when the
+    // walk saw no revisited object: JSON-parsed bodies are alias-free trees, so
+    // every prunable slot's block contributed exactly its placeholder chars +
+    // media budget. Any aliasing (programmatic input) falls back to the
+    // original full-recount loop, which is alias-agnostic.
+    const flags: MeasureFlags = {};
+    const measure = measureVirtual(next, new Set(), flags);
+    if (!flags.aliasedObject) {
+      let chars = measure.chars;
+      let mediaTokens = measure.mediaTokens;
+      for (const location of prunable) {
+        if (Math.ceil(chars / CHARS_PER_TOKEN) + mediaTokens <= targetTokens) break;
+        const content = next[location.messageIndex].content as unknown[];
+        const block = content[location.contentIndex] as Record<string, unknown>;
+        const replacement = replaceImageBlockWithPlaceholder(block);
+        content[location.contentIndex] = replacement;
+        // Exact delta in the pre-rounding measure space: the substituted block
+        // cost its placeholder serialization + budget; the plain replacement
+        // costs its own serialization. Rounding happens once per comparison.
+        chars += jsonLength(replacement) - IMAGE_PLACEHOLDER_CHARS;
+        mediaTokens -= IMAGE_TOKEN_ESTIMATE;
+        pruned += 1;
+      }
+      return { messages: next, pruned };
+    }
+  }
+
   for (const location of prunable) {
     if (targetTokens != null && estimateTokens(next) <= targetTokens) break;
     const content = next[location.messageIndex].content as unknown[];
@@ -242,87 +357,160 @@ export function pruneOlderInlineImages(
 }
 
 /**
- * Recursively walk a structured node, replacing every recognized inline
- * base64 image block with a short placeholder (so its bulk is excluded from
- * the char-count pass below) while accumulating a bounded per-image token
- * cost. Returns the accumulated image token cost; the caller measures the
- * placeholder-substituted structure with the normal char/4 heuristic.
+ * Fused form of the former `extractImageTokens` + `jsonLength(node)` pipeline:
+ * one walk that returns the serialized character count of the
+ * media-substituted tree plus the accumulated media token budgets, WITHOUT
+ * materializing that tree. On a multi-megabyte agent body the old path
+ * allocated a full placeholder copy of the structure only to measure it.
  *
- * Non-image content (including remote image URLs and generic base64 text)
- * is left untouched and continues to flow through the text-estimation path.
+ * Semantics are frozen by tests/unit/context-manager-estimation-parity.test.ts
+ * against the pre-optimization implementation
+ * (tests/helpers/context-estimation-reference.ts), including its quirks:
+ * - a node matching a media shape collapses entirely to its placeholder
+ *   serialization + budget (other fields of that node are not measured); at
+ *   ARRAY-ITEM positions this applies at every occurrence, seen or not (the
+ *   old walk's pre-recursion fast path, kept exactly);
+ * - objects are measured over own enumerable string keys — no `toJSON`, no
+ *   symbol keys, prototypes ignored (the old rebuild normalized them away);
+ * - a revisited container reached through recursion (object value / nested
+ *   position) is measured raw via `jsonLength`, with no media substitution
+ *   and no budgets — exactly what the old walk produced at repeat positions;
+ * - BigInt throws and circular structures throw, as before;
+ * - omitted values (undefined/function/symbol) render as `null` inside arrays
+ *   and disappear from objects.
+ *
+ * Two intentional deltas from the old implementation, pinned by
+ * context-manager-estimation-parity.test.ts ("intentional deltas" section):
+ * an own `__proto__` key is now measured as a normal key (the old rebuild's
+ * assignment swallowed it, undercounting bodies JSON.parse can produce), and
+ * an own enumerable `toJSON` function is skipped rather than invoked
+ * (unreachable from JSON.parse; functions cannot survive it).
  */
-function extractImageTokens(node: unknown, seen: Set<unknown>): { node: unknown; tokens: number } {
-  if (node === null || typeof node !== "object") {
-    return { node, tokens: 0 };
-  }
-  // Guard against cycles in structured request bodies.
-  if (seen.has(node)) return { node, tokens: 0 };
-  seen.add(node);
+type VirtualMeasure = { chars: number; mediaTokens: number };
+type MeasureFlags = { aliasedObject?: boolean };
 
-  if (Array.isArray(node)) {
-    let tokens = 0;
-    const out = node.map((item) => {
-      const record =
-        item && typeof item === "object" && !Array.isArray(item)
-          ? (item as Record<string, unknown>)
-          : null;
-      if (record && isInlineBase64ImageBlock(record)) {
-        tokens += IMAGE_TOKEN_ESTIMATE;
-        return { __image_token_estimate__: IMAGE_TOKEN_ESTIMATE };
-      }
-      if (record && isInlineBase64DocumentBlock(record)) {
-        tokens += DOCUMENT_TOKEN_ESTIMATE;
-        return { __document_token_estimate__: DOCUMENT_TOKEN_ESTIMATE };
-      }
-      const result = extractImageTokens(item, seen);
-      tokens += result.tokens;
-      return result.node;
-    });
-    return { node: out, tokens };
-  }
+const IMAGE_PLACEHOLDER_CHARS = JSON.stringify({
+  __image_token_estimate__: IMAGE_TOKEN_ESTIMATE,
+}).length;
+const DOCUMENT_PLACEHOLDER_CHARS = JSON.stringify({
+  __document_token_estimate__: DOCUMENT_TOKEN_ESTIMATE,
+}).length;
 
-  const record = node as Record<string, unknown>;
-  if (isInlineBase64ImageBlock(record)) {
+function isOmittedValue(value: unknown): boolean {
+  return value === undefined || typeof value === "function" || typeof value === "symbol";
+}
+
+/** Estimate context text while excluding opaque attachment bytes from token accounting. */
+function measureVirtual(node: unknown, seen: Set<object>, flags?: MeasureFlags): VirtualMeasure {
+  if (node === null) return { chars: 4, mediaTokens: 0 };
+  const type = typeof node;
+  if (type === "string") return { chars: estimateStringChars(node as string), mediaTokens: 0 };
+  if (type === "boolean") return { chars: node ? 4 : 5, mediaTokens: 0 };
+  if (type === "number") {
     return {
-      node: { __image_token_estimate__: IMAGE_TOKEN_ESTIMATE },
-      tokens: IMAGE_TOKEN_ESTIMATE,
+      chars: Number.isFinite(node as number) ? String(node).length : 4,
+      mediaTokens: 0,
     };
+  }
+  if (type === "bigint") {
+    // Match JSON.stringify, which throws rather than guessing an encoding.
+    throw new TypeError("Do not know how to serialize a BigInt");
+  }
+  if (type !== "object") return { chars: 0, mediaTokens: 0 };
+
+  const obj = node as object;
+  if (seen.has(obj)) {
+    // Repeat occurrence: the old walk re-inserted the original subtree here,
+    // so it was measured raw — no substitution, no budgets. Any aliasing makes
+    // per-slot deltas unsound, so pruning callers fall back to recounting.
+    if (flags) flags.aliasedObject = true;
+    // shortcut: builds the JSON string (aliasing only comes from programmatic input, never JSON.parse); add a CJK-aware jsonLength if this ever shows up in a profile.
+    // Throws on a cycle like jsonLength. Raw length plus the CJK weight of its strings.
+    const json = JSON.stringify(obj) ?? "";
+    return { chars: json.length + cjkExtraChars(json), mediaTokens: 0 };
+  }
+  seen.add(obj);
+
+  if (Array.isArray(obj)) {
+    let chars = 2;
+    let mediaTokens = 0;
+    for (let i = 0; i < obj.length; i++) {
+      if (i > 0) chars += 1;
+      const item = obj[i];
+      // Media fast path BEFORE any seen consultation, mirroring the old walk's
+      // array loop exactly: a revisited media block at an array-item position
+      // is re-priced placeholder + budget at every occurrence (aliased blocks
+      // shared between content slots must not fall to the raw path below).
+      if (item && typeof item === "object" && !Array.isArray(item)) {
+        const record = item as Record<string, unknown>;
+        if (isInlineBase64ImageBlock(record)) {
+          chars += IMAGE_PLACEHOLDER_CHARS;
+          mediaTokens += IMAGE_TOKEN_ESTIMATE;
+          continue;
+        }
+        if (isInlineBase64DocumentBlock(record)) {
+          chars += DOCUMENT_PLACEHOLDER_CHARS;
+          mediaTokens += DOCUMENT_TOKEN_ESTIMATE;
+          continue;
+        }
+        if (isInlineAudioVideoBlock(record)) {
+          chars += DOCUMENT_PLACEHOLDER_CHARS;
+          mediaTokens += DOCUMENT_TOKEN_ESTIMATE;
+          continue;
+        }
+      }
+      if (isOmittedValue(item)) {
+        chars += 4; // omitted values render as null inside arrays
+        continue;
+      }
+      const result = measureVirtual(item, seen, flags);
+      chars += result.chars;
+      mediaTokens += result.mediaTokens;
+    }
+    return { chars, mediaTokens };
+  }
+
+  const record = obj as Record<string, unknown>;
+  if (isInlineBase64ImageBlock(record)) {
+    return { chars: IMAGE_PLACEHOLDER_CHARS, mediaTokens: IMAGE_TOKEN_ESTIMATE };
   }
   if (isInlineBase64DocumentBlock(record)) {
-    return {
-      node: { __document_token_estimate__: DOCUMENT_TOKEN_ESTIMATE },
-      tokens: DOCUMENT_TOKEN_ESTIMATE,
-    };
+    return { chars: DOCUMENT_PLACEHOLDER_CHARS, mediaTokens: DOCUMENT_TOKEN_ESTIMATE };
+  }
+  if (isInlineAudioVideoBlock(record)) {
+    return { chars: DOCUMENT_PLACEHOLDER_CHARS, mediaTokens: DOCUMENT_TOKEN_ESTIMATE };
   }
 
-  let tokens = 0;
-  const out: Record<string, unknown> = {};
+  let chars = 2;
+  let mediaTokens = 0;
+  let first = true;
   for (const [key, value] of Object.entries(record)) {
-    const result = extractImageTokens(value, seen);
-    out[key] = result.node;
-    tokens += result.tokens;
+    if (isOmittedValue(value)) continue; // the whole entry disappears
+    if (!first) chars += 1;
+    first = false;
+    const result = measureVirtual(value, seen, flags);
+    chars += estimateStringChars(key) + 1 + result.chars;
+    mediaTokens += result.mediaTokens;
   }
-  return { node: out, tokens };
+  return { chars, mediaTokens };
 }
 
 /**
  * Estimate token count from text length.
  *
- * Structured input is first walked for inline base64 image blocks (#8368):
- * each recognized image block is substituted with a bounded per-image token
+ * Structured input is measured in its media-substituted serialized form (#8368):
+ * each recognized image/document block is priced at a bounded per-media token
  * budget instead of measuring its base64 payload as raw text, then the
- * remainder of the structure is measured normally via the char/4 heuristic.
+ * remainder of the structure is measured normally via the char/4 heuristic —
+ * all in one pass, without building the substituted tree.
  */
 export function estimateTokens(text: unknown): number {
   if (!text) return 0;
   if (typeof text === "string") {
-    return Math.ceil(text.length / CHARS_PER_TOKEN);
+    return Math.ceil((text.length + cjkExtraChars(text)) / CHARS_PER_TOKEN);
   }
-  const { node, tokens: imageTokens } = extractImageTokens(text, new Set());
-  // #7847: count the serialized length instead of building the string. Only `.length` was ever
-  // used, and on a multi-megabyte agent body that string is a pure transient allocation.
-  // jsonLength is exact (property-tested against JSON.stringify), so the estimate is unchanged.
-  return Math.ceil(jsonLength(node) / CHARS_PER_TOKEN) + imageTokens;
+  const { chars, mediaTokens } = measureVirtual(text, new Set());
+  return Math.ceil(chars / CHARS_PER_TOKEN) + mediaTokens;
 }
 
 /**
@@ -396,17 +584,60 @@ export function getComboTargetTokenLimit(options: {
   return getSourcedTokenLimit(provider, parsedModel ?? null);
 }
 
+export type TokenLimitResolution = {
+  limit: number;
+  specific: boolean;
+  /**
+   * True only when `limit` is a passthrough provider's provider-wide default applied to a model
+   * it has no data for. The upstream may serve a far larger window, so a caller must not reject
+   * or rewrite a request on this number alone. Absent otherwise.
+   */
+  placeholder?: boolean;
+};
+
+/**
+ * A passthrough provider forwards models its catalog never listed. For such a model the
+ * provider-wide `defaultContextLength` is a placeholder; a model the registry entry lists
+ * itself (by id or alias) keeps the default as its curated window, as does a provider that marks
+ * its default `defaultContextLengthAuthoritative` (one backend, one real window for every model).
+ */
+function isUncatalogedPassthroughModel(
+  provider: string,
+  entry: {
+    models?: ReadonlyArray<{ id: string; aliases?: readonly string[] }>;
+    defaultContextLengthAuthoritative?: boolean;
+  },
+  model: string | null
+): boolean {
+  if (!model || entry.defaultContextLengthAuthoritative) return false;
+  if (!isRegistryPassthroughProvider(provider)) return false;
+  return !entry.models?.some((m) => m.id === model || m.aliases?.includes(model));
+}
+
+/** Step 3: provider registry default; a placeholder for uncataloged passthrough models. */
+function resolveRegistryDefaultLimit(
+  provider: string,
+  model: string | null
+): TokenLimitResolution | null {
+  const registryEntry = REGISTRY[provider];
+  const limit = registryEntry?.defaultContextLength;
+  if (!limit) return null;
+  return isUncatalogedPassthroughModel(provider, registryEntry, model)
+    ? { limit, specific: false, placeholder: true }
+    : { limit, specific: true };
+}
+
 /**
  * Same chain as getTokenLimit, but also reports whether the limit came from
  * a provider/model-specific source (env override, synced DB, registry,
  * name heuristic, curated per-provider default) or only from the generic
- * catch-all default.
+ * catch-all default, and whether it is a passthrough placeholder.
  */
 export function resolveTokenLimit(
   provider: string,
   model: string | null = null,
   snapshot?: ModelCapabilityResolutionSnapshot | null
-): { limit: number; specific: boolean } {
+): TokenLimitResolution {
   // 1. Check environment variable override first
   const envOverride = getEnvOverride(provider);
   if (envOverride) return { limit: envOverride, specific: true };
@@ -420,10 +651,8 @@ export function resolveTokenLimit(
   }
 
   // 3. Check registry for provider default
-  const registryEntry = REGISTRY[provider];
-  if (registryEntry?.defaultContextLength) {
-    return { limit: registryEntry.defaultContextLength, specific: true };
-  }
+  const registryDefault = resolveRegistryDefaultLimit(provider, model);
+  if (registryDefault) return registryDefault;
 
   // 4. Check if model name hints at a known limit
   if (model) {
@@ -449,6 +678,166 @@ export function resolveTokenLimit(
 export { resolveComboContextLimit } from "./comboContextLimit.ts";
 export type { ComboContextLimitSource } from "./comboContextLimit.ts";
 
+type CachedMessage = Record<string, unknown>;
+type CachedUnit = { start: number; end: number };
+
+function isCachedToolCall(message: CachedMessage): boolean {
+  return (
+    message.role === "assistant" &&
+    ((Array.isArray(message.tool_calls) && message.tool_calls.length > 0) ||
+      (Array.isArray(message.content) &&
+        message.content.some((block: CachedMessage) => block?.type === "tool_use")))
+  );
+}
+
+function isCachedToolResult(message: CachedMessage): boolean {
+  return (
+    message.role === "tool" ||
+    (message.role === "user" &&
+      Array.isArray(message.content) &&
+      message.content.some((block: CachedMessage) => block?.type === "tool_result"))
+  );
+}
+
+function cachedPrefixEnd(messages: CachedMessage[], maxTokens: number): number {
+  // Leading instructions are mandatory, not optional history. Keep them even
+  // when a single instruction exceeds the optional cache-prefix budget.
+  let end = 0;
+  while (end < messages.length && ["system", "developer"].includes(String(messages[end].role))) {
+    end++;
+  }
+  const prefixBudget = Math.min(8192, Math.floor(maxTokens * 0.15));
+  let tokens = 0;
+  while (end < messages.length) {
+    const next = estimateTokens(messages[end]);
+    if (tokens + next > prefixBudget) break;
+    tokens += next;
+    end++;
+  }
+  // Never divide a call from any of its consecutive results.
+  if (end < messages.length && isCachedToolResult(messages[end])) {
+    let start = end - 1;
+    while (start >= 0 && isCachedToolResult(messages[start])) start--;
+    if (start >= 0 && isCachedToolCall(messages[start])) end = start;
+  }
+  // A trailing assistant call may receive results on the next request.
+  if (end === messages.length && end > 0 && isCachedToolCall(messages[end - 1])) end--;
+  return end;
+}
+
+function cachedHistoryUnits(messages: CachedMessage[], start: number): CachedUnit[] {
+  const units: CachedUnit[] = [];
+  for (let i = start; i < messages.length;) {
+    let end = i + 1;
+    if (isCachedToolCall(messages[i])) {
+      while (end < messages.length && isCachedToolResult(messages[end])) end++;
+    }
+    units.push({ start: i, end });
+    i = end;
+  }
+  return units;
+}
+
+function latestCachedUserRequest(messages: CachedMessage[]): number {
+  for (let i = messages.length - 1; i >= 0; i--) {
+    const message = messages[i];
+    if (message.role !== "user") continue;
+    if (
+      Array.isArray(message.content) &&
+      !message.content.some((block: CachedMessage) => block?.type !== "tool_result")
+    ) {
+      continue;
+    }
+    return i;
+  }
+  return -1;
+}
+
+/**
+ * Emergency compaction for cacheable requests. Unlike the general compressor,
+ * this never edits a retained message (including tool IDs, thinking signatures,
+ * and cache markers), and never inserts a notice ahead of the cacheable prefix.
+ * The leading prefix is chosen by a fixed forward token budget, so appending
+ * history cannot move its boundary. Only whole units in the middle are omitted.
+ */
+export function compactCachedContext(
+  body: Record<string, unknown>,
+  options: { maxTokens: number; fits: (candidate: Record<string, unknown>) => boolean }
+): {
+  body: Record<string, unknown>;
+  compressed: boolean;
+  stats: { original: number; final: number; prefix: number; omitted: number };
+} {
+  const messages = Array.isArray(body.messages) ? (body.messages as Record<string, unknown>[]) : [];
+  const original = estimateTokens(messages);
+  const unchanged = {
+    body,
+    compressed: false,
+    stats: { original, final: original, prefix: 0, omitted: 0 },
+  };
+  if (!messages.length || options.fits(body)) return unchanged;
+
+  const prefixEnd = cachedPrefixEnd(messages, options.maxTokens);
+  // A Claude user carrier can contain several parallel tool_result blocks, while
+  // OpenAI puts each result in a separate tool message.
+  const units = cachedHistoryUnits(messages, prefixEnd);
+  const anchor = latestCachedUserRequest(messages);
+  // When the current request is already pinned, its entire subsequent interaction
+  // is mandatory. It cannot be reduced to the final assistant/tool unit. A prefix
+  // that covers every message leaves no unit to drop — fail closed.
+  if (!units.length) return unchanged;
+  const mandatoryUnit =
+    anchor < prefixEnd ? 0 : units.findIndex((unit) => unit.start <= anchor && anchor < unit.end);
+  if (mandatoryUnit < 0) return unchanged;
+  // Instruction updates outside the leading run must survive every middle omission.
+  // Keep each at its original position relative to the retained suffix, so the
+  // latest policy is never silently replaced by an older conversation turn.
+  const mandatoryInstructions: number[] = [];
+  for (let i = prefixEnd; i < units[mandatoryUnit].start; i++) {
+    if (messages[i].role === "system" || messages[i].role === "developer") {
+      mandatoryInstructions.push(i);
+    }
+  }
+  const candidate = (from: number): Record<string, unknown> => ({
+    ...body,
+    messages: [
+      ...messages.slice(0, prefixEnd),
+      ...mandatoryInstructions
+        .filter((index) => index < units[from].start)
+        .map((index) => messages[index]),
+      ...messages.slice(units[from].start),
+    ],
+  });
+  if (!options.fits(candidate(mandatoryUnit))) return unchanged;
+
+  // Retaining a longer suffix cannot reduce its token cost. Binary search avoids
+  // a synchronous full-payload scan for every old turn in a long conversation.
+  let low = 0;
+  let high = mandatoryUnit;
+  while (low < high) {
+    const mid = Math.floor((low + high) / 2);
+    if (options.fits(candidate(mid))) high = mid;
+    else low = mid + 1;
+  }
+  const keepFrom = low;
+  const compacted = candidate(keepFrom);
+  const omitted = messages.length - (compacted.messages as CachedMessage[]).length;
+  if (omitted <= 0) return unchanged;
+  const final = estimateTokens(compacted.messages);
+  return {
+    body: compacted,
+    compressed: true,
+    stats: { original, final, prefix: prefixEnd, omitted },
+  };
+}
+
+/** Tokens the request spends outside of `messages`. */
+function estimateOverheadTokens(body: Record<string, unknown>): number {
+  return (
+    estimateTokens(body.system) + estimateTokens(body.tools) + estimateTokens(body.instructions)
+  );
+}
+
 /**
  * Apply context compression to request body.
  * Operates in layers of increasing aggressiveness:
@@ -463,7 +852,8 @@ export type { ComboContextLimitSource } from "./comboContextLimit.ts";
  * is message-centric by design.
  *
  * @param {object} body - Request body with messages[]
- * @param {object} options - { provider?, model?, maxTokens?, reserveTokens?, keepLatestImages? }
+ * @param {object} options - { provider?, model?, maxTokens?, reserveTokens?, keepLatestImages?, countOverhead? }
+ *   countOverhead: false when maxTokens is a budget for the messages alone.
  * @returns {{ body: object, compressed: boolean, stats: object }}
  */
 export function compressContext(
@@ -474,6 +864,7 @@ export function compressContext(
     maxTokens?: number;
     reserveTokens?: number;
     keepLatestImages?: number;
+    countOverhead?: boolean;
   } = {}
 ) {
   if (!body || !body.messages || !Array.isArray(body.messages)) {
@@ -491,11 +882,18 @@ export function compressContext(
   const targetTokens = Math.max(0, maxTokens - reserveTokens);
 
   let messages = [...(body.messages as Record<string, unknown>[])];
+  // Claude bills `system` and `tools` outside messages[]. A messages-only check
+  // reports "fits" and the upstream answers 400 prompt-too-long.
+  const overheadTokens = options.countOverhead === false ? 0 : estimateOverheadTokens(body);
+  // The image and history steps measure messages only.
+  const messageTarget = Math.max(0, targetTokens - overheadTokens);
   // #8594: pass the structured messages array directly — estimateTokens walks it for
   // inline base64 image blocks (#8368) and substitutes a bounded per-image estimate.
   // JSON.stringify()-ing first forces the char/4 text path and mis-measures a ~500KB
   // image as ~125k tokens, triggering needless compression / context loss.
-  let currentTokens = estimateTokens(messages);
+  const billedTokens = (candidate: Record<string, unknown>[]) =>
+    estimateTokens(candidate) + overheadTokens;
+  let currentTokens = billedTokens(messages);
   const stats = { original: currentTokens, layers: [] as { name: string; tokens: number }[] };
 
   // Already fits
@@ -505,7 +903,7 @@ export function compressContext(
 
   // Layer 1: Trim tool_result/tool messages
   messages = trimToolMessages(messages, 2000); // Max 2000 chars per tool result
-  currentTokens = estimateTokens(messages); // #8594: object-path keeps the #8368 image estimate
+  currentTokens = billedTokens(messages); // #8594: object-path keeps the #8368 image estimate
   stats.layers.push({ name: "trim_tools", tokens: currentTokens });
 
   if (currentTokens <= targetTokens) {
@@ -519,11 +917,11 @@ export function compressContext(
   // Layer 1.5: Drop oldest inline images while keeping the newest ones (#8560).
   const imagePrune = pruneOlderInlineImages(messages, {
     keepLatest: options.keepLatestImages,
-    targetTokens,
+    targetTokens: messageTarget,
   });
   if (imagePrune.pruned > 0) {
     messages = imagePrune.messages;
-    currentTokens = estimateTokens(messages);
+    currentTokens = billedTokens(messages);
     stats.layers.push({ name: "prune_images", tokens: currentTokens });
     if (currentTokens <= targetTokens) {
       return {
@@ -536,7 +934,7 @@ export function compressContext(
 
   // Layer 2: Compress structured thinking blocks (remove from non-last assistant messages)
   messages = compressThinking(messages);
-  currentTokens = estimateTokens(messages); // #8594: object-path keeps the #8368 image estimate
+  currentTokens = billedTokens(messages); // #8594: object-path keeps the #8368 image estimate
   stats.layers.push({ name: "compress_thinking", tokens: currentTokens });
 
   if (currentTokens <= targetTokens) {
@@ -547,9 +945,9 @@ export function compressContext(
     };
   }
 
-  // Layer 3: Aggressive purification — drop oldest messages keeping system + last N pairs
-  messages = purifyHistory(messages, targetTokens);
-  currentTokens = estimateTokens(messages); // #8594: object-path keeps the #8368 image estimate
+  // Layer 3: Aggressive purification — drop oldest messages keeping system + last N pairs.
+  messages = purifyHistory(messages, messageTarget);
+  currentTokens = billedTokens(messages); // #8594: object-path keeps the #8368 image estimate
   stats.layers.push({ name: "purify_history", tokens: currentTokens });
 
   return {
@@ -620,71 +1018,141 @@ function compressThinking(messages: Record<string, unknown>[]) {
 
 // ─── Layer 3: Aggressive Purification ───────────────────────────────────────
 
-function purifyHistory(messages: Record<string, unknown>[], targetTokens: number) {
+function hasToolRepairCandidates(messages: Record<string, unknown>[]): boolean {
+  return messages.some((m) => {
+    if (m.role === "tool") return true;
+    if (Array.isArray(m.tool_calls) && m.tool_calls.length > 0) return true;
+    if (!Array.isArray(m.content)) return false;
+    return (m.content as Record<string, unknown>[]).some(
+      (b) => b?.type === "tool_use" || b?.type === "tool_result"
+    );
+  });
+}
+
+function applyDroppedNotice(result: Record<string, unknown>[]): Record<string, unknown>[] {
+  // Byte-stable: no interpolated drop count. A per-request count here
+  // changes messages[0] on nearly every request over a growing
+  // conversation, busting the upstream provider's prefix cache anchored
+  // at index 0 (issue #14600).
+  const droppedNotice = "[Context compressed: earlier messages removed to fit context window]";
+  const first = result[0];
+  if (first && (first.role === "system" || first.role === "developer")) {
+    if (typeof first.content === "string") {
+      result[0] = {
+        ...first,
+        content: first.content ? `${droppedNotice}\n${first.content}` : droppedNotice,
+      };
+    } else if (Array.isArray(first.content)) {
+      result[0] = {
+        ...first,
+        content: [{ type: "text", text: droppedNotice }, ...(first.content as unknown[])],
+      };
+    } else {
+      result[0] = { ...first, content: droppedNotice };
+    }
+  } else {
+    result.unshift({ role: "system", content: droppedNotice });
+  }
+  return result;
+}
+
+function findMaxFittingTailCount(
+  totalCount: number,
+  targetTokens: number,
+  evaluate: (keep: number) => number,
+  nonMonotone = false
+): number {
+  if (totalCount <= 2 || evaluate(totalCount) <= targetTokens) {
+    return totalCount;
+  }
+  if (nonMonotone && totalCount <= 32) {
+    for (let k = totalCount - 1; k >= 2; k--) {
+      if (evaluate(k) <= targetTokens) return k;
+    }
+    return 2;
+  }
+  let lo = 2;
+  let hi = totalCount - 1;
+  let best = 2;
+  while (lo <= hi) {
+    const mid = (lo + hi) >> 1;
+    // #8594: measure the candidate structure directly so image-bearing turns are not
+    // over-counted and pruned during the binary search.
+    if (evaluate(mid) <= targetTokens) {
+      best = mid;
+      lo = mid + 1;
+    } else {
+      hi = mid - 1;
+    }
+  }
+  if (nonMonotone) {
+    let probe = Math.floor(totalCount * 0.7);
+    while (probe > best) {
+      if (evaluate(probe) <= targetTokens) {
+        return probe;
+      }
+      probe = Math.floor(probe * 0.7);
+    }
+  }
+  return best;
+}
+
+export function purifyHistory(
+  messages: Record<string, unknown>[],
+  targetTokens: number,
+  options?: { onEvaluate?: (keep: number, tokens: number) => void }
+) {
   // Keep system message(s) and the last N message pairs
   const system = messages.filter((m) => m.role === "system" || m.role === "developer");
   const nonSystem = messages.filter((m) => m.role !== "system" && m.role !== "developer");
 
-  // Binary search for how many messages to keep from the end
-  let keep = nonSystem.length;
-  while (keep > 2) {
-    let candidate = [...system, ...nonSystem.slice(-keep)];
-    candidate = fixToolPairs(candidate);
-    candidate = fixToolAdjacency(candidate);
-    // Re-run pair fix: fixToolAdjacency may have stripped tool_use blocks, leaving
-    // orphan tool_results that Claude rejects ("tool_result without preceding tool_use").
-    candidate = fixToolPairs(candidate);
-    candidate = stripTrailingAssistantOrphanToolUse(candidate);
-    // #8594: measure the candidate structure directly so image-bearing turns are not
-    // over-counted and pruned during the binary search.
-    const tokens = estimateTokens(candidate);
-    if (tokens <= targetTokens) break;
-    keep = Math.max(2, Math.floor(keep * 0.7)); // Drop 30% each iteration
-  }
-
-  let result = [...system, ...nonSystem.slice(-keep)];
-  result = fixToolPairs(result);
-  result = fixToolAdjacency(result);
-  // Re-run pair fix to drop any tool_result whose matching tool_use was removed by
-  // fixToolAdjacency (discussion #2410 — orphan tool_result -> upstream 400).
-  result = fixToolPairs(result);
-  result = stripTrailingAssistantOrphanToolUse(result);
-
-  // Add summary of dropped messages. Merge the notice INTO the leading
-  // system/developer message instead of splicing a second system-role message
-  // mid-array: strict gateways (TokenRouter confirmed live 2026-08-22, see the
-  // PROVIDERS_SYSTEM_MUST_BE_FIRST list in src/lib/memory/injection.ts) reject
-  // any system message at index > 0 with HTTP 400 "System message must be at
-  // the beginning". When there is no leading system message, prepend one --
-  // index 0 is accepted by every provider (same slot the old splice used when
-  // system[] was empty).
-  if (keep < nonSystem.length) {
-    // Byte-stable: no interpolated drop count. A per-request count here
-    // changes messages[0] on nearly every request over a growing
-    // conversation, busting the upstream provider's prefix cache anchored
-    // at index 0 (issue #14600).
-    const droppedNotice = "[Context compressed: earlier messages removed to fit context window]";
-    const first = result[0];
-    if (first && (first.role === "system" || first.role === "developer")) {
-      if (typeof first.content === "string") {
-        result[0] = {
-          ...first,
-          content: first.content ? `${droppedNotice}\n${first.content}` : droppedNotice,
-        };
-      } else if (Array.isArray(first.content)) {
-        result[0] = {
-          ...first,
-          content: [{ type: "text", text: droppedNotice }, ...(first.content as unknown[])],
-        };
-      } else {
-        result[0] = { ...first, content: droppedNotice };
-      }
-    } else {
-      result.unshift({ role: "system", content: droppedNotice });
+  // Agentic sessions are one user task plus many assistant/tool pairs, so the kept
+  // tail can hold no user turn at all. vLLM chat templates (Qwen) reject that with
+  // HTTP 400 "No user query found in messages", so re-anchor the newest real user
+  // query (not a tool_result carrier) right after the system message.
+  let lastUserIdx = -1;
+  for (let i = nonSystem.length - 1; i >= 0; i--) {
+    const m = nonSystem[i];
+    if (
+      m.role === "user" &&
+      (!Array.isArray(m.content) ||
+        (m.content as Record<string, unknown>[]).some((b) => b?.type !== "tool_result"))
+    ) {
+      lastUserIdx = i;
+      break;
     }
   }
 
-  return result;
+  const build = (k: number) => {
+    const anchor =
+      lastUserIdx >= 0 && lastUserIdx < nonSystem.length - k ? [nonSystem[lastUserIdx]] : [];
+    let candidate = [...system, ...anchor, ...nonSystem.slice(-k)];
+    candidate = fixToolPairs(candidate);
+    candidate = fixToolAdjacency(candidate);
+    // Re-run pair fix: fixToolAdjacency may have stripped tool_use blocks, leaving
+    // orphan tool_results that Claude rejects ("tool_result without preceding tool_use",
+    // discussion #2410 — orphan tool_result -> upstream 400).
+    candidate = fixToolPairs(candidate);
+    candidate = stripTrailingAssistantOrphanToolUse(candidate);
+    return k < nonSystem.length ? applyDroppedNotice(candidate) : candidate;
+  };
+
+  const evaluate = (k: number) => {
+    const tokens = estimateTokens(build(k));
+    options?.onEvaluate?.(k, tokens);
+    return tokens;
+  };
+
+  // O(log2 N) binary search for monotone histories, with non-monotone-safe fallback
+  // when tool-pair repair can reduce token counts at larger tail sizes.
+  const keep = findMaxFittingTailCount(
+    nonSystem.length,
+    targetTokens,
+    evaluate,
+    hasToolRepairCandidates(nonSystem)
+  );
+
+  return build(keep);
 }
 
 /**
@@ -955,6 +1423,9 @@ export function stripTrailingAssistantOrphanToolUse(
  * on claude/claude-opus-5).
  */
 const PROVIDERS_REQUIRING_USER_LAST_MESSAGE = new Set(["mistral", "claude"]);
+// Vertex AI and Bedrock serve Claude too. They get the same strip, but only for the Claude ids
+// that reject prefill; their other models keep a trailing assistant turn.
+const HOSTS_OF_PREFILL_REJECTING_CLAUDE = new Set(["vertex", "bedrock"]);
 
 /**
  * Strip a trailing `assistant` message that contains ONLY plain text (no
@@ -965,10 +1436,18 @@ const PROVIDERS_REQUIRING_USER_LAST_MESSAGE = new Set(["mistral", "claude"]);
  */
 export function stripTrailingAssistantForProvider(
   messages: Record<string, unknown>[],
-  provider: string
+  provider: string,
+  model?: string | null
 ): Record<string, unknown>[] {
-  if (!PROVIDERS_REQUIRING_USER_LAST_MESSAGE.has(provider)) return messages;
+  if (
+    !PROVIDERS_REQUIRING_USER_LAST_MESSAGE.has(provider) &&
+    !(HOSTS_OF_PREFILL_REJECTING_CLAUDE.has(provider) && claudeModelRejectsAssistantPrefill(model))
+  ) {
+    return messages;
+  }
   if (!Array.isArray(messages) || messages.length === 0) return messages;
+  // Vertex and Bedrock keep a lone turn: stripping it would send `messages: []`.
+  if (messages.length === 1 && HOSTS_OF_PREFILL_REJECTING_CLAUDE.has(provider)) return messages;
 
   const last = messages[messages.length - 1];
   if (!last || last.role !== "assistant") return messages;
@@ -982,4 +1461,21 @@ export function stripTrailingAssistantForProvider(
   if (hasToolUse || hasToolCalls) return messages;
 
   return messages.slice(0, messages.length - 1);
+}
+
+/**
+ * The same rule for a Responses `input` array, where tool calls are items of their own: only a
+ * trailing assistant message is dropped, with the reasoning items of that turn.
+ */
+export function stripTrailingAssistantInputForProvider<T>(input: T, provider: string): T {
+  if (!PROVIDERS_REQUIRING_USER_LAST_MESSAGE.has(provider) || !Array.isArray(input)) return input;
+
+  const items = input as Record<string, unknown>[];
+  const last = items[items.length - 1];
+  const isMessage = last?.type === undefined || last.type === "message";
+  if (last?.role !== "assistant" || !isMessage) return input;
+
+  let end = items.length - 1;
+  while (end > 0 && items[end - 1]?.type === "reasoning") end--;
+  return items.slice(0, end) as T;
 }

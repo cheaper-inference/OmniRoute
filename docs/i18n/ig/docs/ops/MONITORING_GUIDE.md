@@ -99,37 +99,37 @@ Maka combo ọ bụla:
 
 ---
 
-## API Nlele Ahụike
+## API ahụike
 
-OmniRoute na-ewepụta **ụzọ abụọ** HTTP maka nlele ahụike. A pụghị iji otu dochie ibe ya maka ndị nhazi ọrụ.
+OmniRoute na-ekpughe** abuo** HTTP ahụike elu. Ha anaghị agbanwe agbanwe maka ndị na-akụ egwú.
 
-| Ụzọ                          | Ebumnuche                                                                    | Ibu                            | Jiri maka                                                             |
-| ---------------------------- | ---------------------------------------------------------------------------- | ------------------------------ | --------------------------------------------------------------------- |
-| `GET /healthz`               | Ịdị ndụ/njikere okirikiri ndụ (`ok` / `starting` / `stopping`)               | Dị mfe (ọkọlọtọ ọnọdụ naanị)   | **Njikere** Kubernetes; **ịdị ndụ** dị nro ma ọ bụrụ na ị ga-eji HTTP |
-| `GET /api/monitoring/health` | Nchịkọta miri emi nke sistemụ + onye na-eweta (DB, heap, ọnụọgụ katalọgụ, …) | Dị arọ (ọrụ DB / nlekota sync) | Dashboard, nlele miri emi blackbox, healthcheck arụnyere n'ime Docker |
+| Ụzọ                          | Ebumnuche                                                               | Ibu                                        | Jiri maka                                                        |
+| ---------------------------- | ----------------------------------------------------------------------- | ------------------------------------------ | ---------------------------------------------------------------- |
+| `GET /healthz`               | liveness/readiness ndụ ndụ (`ok` / `starting` / `stopping`)             | Ihe na-adịghị mkpa (naanị ọkọlọtọ n'usoro) | Kubernetes** njikere** ; nro** ịdị ndụ** ọ bụrụ na ị ga-eji HTTP |
+| `GET /api/monitoring/health` | Nchịkọta ndị na-eweta usoro + miri emi (DB, ikpo, ọnụ ọgụgụ katalọgụ,…) | Eru (mmekọrịta DB / ọrụ nlekota oru)       | Dashboards, igbe igbe igbe ojii, nlele ahụike arụnyere Docker    |
 
-> **Mara:** Matriks ahụike ndị na-eweta, nsogbu autopilot, ndị nlekota oke ojiji, ahụike token, na nkọwa latency gafere `/api/monitoring/health` dị site na **ngwa MCP** `observability_snapshot` ma ọ bụ ibe **dashboard** — enweghị ụzọ REST pụrụ iche maka ha.
+> **Mara:** Matrices ahụike ndị na-enye, okwu autopilot, ihe nleba anya oke, ahụike token, na nkọwa latency gafere `/api/monitoring/health` dị site na**MCP ngwá ọrụ** `observability_snapshot` ma ọ bụ** dashboard** ibe — enweghị ụzọ REST raara onwe ya nye maka ndị ahụ.
 
-Ụzọ abụọ ahụ na-arụ n'otu **Node event loop** ahụ nke na-ahazi arịrịọ. Ụzọ na-ejide CPU (ọrụ katalọgụ `GET /v1/models` buru ibu, mkpakọ long-context / ịgụta token) nwere ike igbu oge ndị na-ahụ maka HTTP **niile**, gụnyere `/healthz`. Event-loop ji ọrụ n'aka ≠ process anwụọla. Họrọ idozi ihe na-ejide akụrụngwa; ịhazigharị probe na-ebelata naanị igbu process n'ụzọ na-ezighi ezi.
+Both routes run on the **same Node event loop** as request handling. A CPU-bound path (large `GET /v1/models` catalog work, long-context compression / token counting) can delay **all** HTTP handlers, including `/healthz`. Event-loop busy ≠ process dead. Prefer fixing the hog; probe tuning only reduces false kills.
 
-### Probe dị mfe maka onye nhazi ọrụ
+### Nyocha onye na-akụ egwu dị fechaa
 
 ```bash
 GET /healthz
-# ma ọ bụ HEAD /healthz
+# or HEAD /healthz
 ```
 
-- **200** + body `ok` mgbe ọnọdụ okirikiri ndụ server dị njikere
-- **503** + `starting` / `stopping` n'oge mbido ma ọ bụ mmechi
-- Mmejuputa: `src/app/healthz/route.ts` (enweghị ping DB)
+- **200** + body `ok` mgbe usoro ndụ okirikiri ihe nkesa dị njikere
+- **503** + `starting` / `stopping` n'oge buut ma ọ bụ mechie
+- Mmejuputa: `src/app/healthz/route.ts` (enweghị DB ping)
 
-### Ahụike Sistemụ (miri emi)
+### Ahụike Sistemu (miri)
 
 ```bash
 GET /api/monitoring/health
 ```
 
-Nzaghachi:
+Azịza ya:
 
 ```json
 {
@@ -153,40 +153,35 @@ Nzaghachi:
 }
 ```
 
-#### `credentialHealth`: probe-cache megide SQLite `test_status`
+#### `credentialHealth`: nyocha-cache vs SQLite `test_status`
 
-`GET /api/monitoring/health` → `credentialHealth` bụ **ihe nlele probe-cache dị na ebe nchekwa**, ọ bụghị mbipụta ozugbo nke `provider_connections.test_status`. Mgbe #12532 gasịrị, ụzọ arịrịọ ahụ na-agụ naanị `getCachedCredentialHealthSummary()`; probe ndabere na-eme ka cache dị ọhụrụ n'èzí event loop.
+`GET /api/monitoring/health` → `credentialHealth` bu ya** n'ime ebe nchekwa nyocha-cache nlele** , ọ bụghị ihe mkpofu `provider_connections.test_status` dị ndụ. Mgbe #12532 ụzọ arịrịọ na-agụ `getCachedCredentialHealthSummary()` naanị; Nyocha ndabere na-eme ka cache ahụ dị ọhụrụ na akaghị mmemme.
 
-| Oyi akwa                | Ebe                                                                   | Ihe ọ pụtara                                                                                                                                                                                                                                       |
-| ----------------------- | --------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Ihe nlele probe-cache   | `credentialHealth.total` / `healthy` / `failed` / `unknown` / `stale` | Nsonaazụ probe ahụike credential ikpeazụ ka echekwara na ebe nchekwa process. `source` na-abụ `probe-cache` mgbe niile.                                                                                                                            |
-| Nkọwa njikọ dara ada    | `credentialHealth.failedConnections`                                  | Ọ dị **naanị mgbe `failed > 0`**. Ndepụta nwere oke nke ahịrị cache nwere `status=error` (`connectionId`, `status`, `lastError` / `lastErrorType` e mere ka ọ ghara ịnwe ozi nzuzo). A na-ahazi `failedOmitted` mgbe e tinyere oke na ndepụta ahụ. |
-| Ọnọdụ SQLite na-adịgide | `credentialHealth.staleDbNonOkCount`                                  | Ọnụọgụ ahịrị njikọ **na-arụ ọrụ** (`is_active=1`) nke `test_status` echekwara ha bụ non-ok a maara (`error`, `expired`, `credits_exhausted`, `banned`, `deactivated`, `unavailable`).                                                              |
+| oyi akwa              | Ebee                                                                  | Ihe ọ pụtara                                                                                                                                                                                             |
+| --------------------- | --------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Nyocha-cache nlele    | `credentialHealth.total` / `healthy` / `failed` / `unknown` / `stale` | Nsonaazụ nyocha ahụike nzere ikpeazụ ka nwere na ebe nchekwa usoro. `source` na-abụ `probe-cache` mgbe niile.                                                                                            |
+| Nkọwa njikọ adaghị    | `credentialHealth.failedConnections`                                  | Dị ugbu a** naanị mgbe `failed > 0`** . Ndepụta ahịrị cache ejiri `status=error` (`connectionId`, `status`, sanitized `lastError` / `lastErrorType`). edobere `failedOmitted` mgbe etinyere ndepụta ahụ. |
+| SQLite nnyapade ọnọdụ | `credentialHealth.staleDbNonOkCount`                                  | Ọnụọgụ nke** arụ ọrụ** (`is_active=1`) ahịrị njikọ nke `test_status` nọgidere na-abụ nke a ma ama na-adịghị mma (`error`, `expired`, `credits_exhausted`, `banned`, `deactivated`, `unavailable`).       |
 
-Oyi akwa abụọ ahụ nwere ike ghara ikwekọ n'ebumnuche:
+N'ọkwa abụọ ahụ nwere ike ekwenyeghị na ebumnuche:
 
-- Ihe nlele `failed=0` mgbe `staleDbNonOkCount>0` — SQLite ka nwere
-  `test_status` na-adịgide (dịka ọmụmaatụ `expired` ma ọ bụ `credits_exhausted`) nke snapshot
-  probe-cache kachasị ọhụrụ anaghị agụta dịka `status=error`.
-- Ihe nlele `failed>0` mgbe SQLite yiri ka ọ dị mma — probe mere n'oge na-adịbeghị anya dara ma
-  echekwara ya na cache; emelitebeghị ahịrị DB ahụ, ma ọ bụ e mechara kpochapụ ya.
+- Gauge `failed=0` mgbe `staleDbNonOkCount>0` — SQLite ka nwere `test_status` nnyapade (dịka ọmụmaatụ `expired` ma ọ bụ `credits_exhausted`) na foto cache kacha ọhụrụ anaghị agụta dị ka `status=error`.
+- Gauge `failed>0` mgbe SQLite na-adị mma — nyocha na-adịbeghị anya dara ma echekwara ya; emelitebeghị ahịrị DB, ma ọ bụ emechaa kpochapụ ya.
 
-Ezipụla alert dabere naanị na `provider_connections.test_status` mgbe ị na-anakọta data site na
-endpoint a. Jiri `failed` + `failedConnections` maka ọdịda probe ozugbo, ma jiri
-`staleDbNonOkCount` mgbe ịchọrọ ọnụọgụ sticky-status echekwara.
+Anọla na-amụ anya naanị na `provider_connections.test_status` mgbe ị na-ehichapụ ebe njedebe a. Jiri `failed` + `failedConnections` maka ọdịda nyocha dị ndụ, wee `staleDbNonOkCount` mgbe ịchọrọ ọnụọgụ nnyapade na-adịgide adịgide.
 
-### Ndụmọdụ probe Kubernetes
+### Ndụmọdụ nyocha Kubernetes
 
-OmniRoute bụ **otu Node process** (otu event loop). Docker `HEALTHCHECK` ndabara na-elekwasị anya na `/healthz` dị mfe. `/api/monitoring/health` **dị oke arọ** maka nkeji oge nlele ịdị ndụ nke kubelet.
+OmniRoute bu a** otu Node usoro** (otu ihe omume loop). Akụrụngwa Docker `HEALTHCHECK` lekwasịrị anya `/healthz` dị fechaa. `/api/monitoring/health` bu** oke arọ** maka kubelet liveness etiti oge.
 
-| Nnwale                      | Ebumnuche akwadoro                                                                       | Nkọwa                                                                                                                                                                                                                                                                                                                                                                                                                          |
-| --------------------------- | ---------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
-| **Mmalite**                 | HTTP `GET /healthz` nwere `failureThreshold` dị ogologo (ma ọ bụ `startPeriod` buru ibu) | Mmalite oyi + mbugharị SQLite nwere ike ịgafe sekọnd ole na ole                                                                                                                                                                                                                                                                                                                                                                |
-| **Njikere**                 | HTTP `GET /healthz`                                                                      | Ọnọdụ ndụ `ok` / `starting` / `stopping` (200 megide 503). Ọ ka nwere ike ịgbanwe ugboro ugboro ma ọ bụrụ na CPU na-egbochi loop ahụ. **200 nke na-ewe ọtụtụ sekọnd apụtaghị na ọ dị mma** (#10303) — ọ pụtara na event loop ahụ enweghị ohere tupu handler nke byte 3 amalite ịrụ ọrụ                                                                                                                                         |
-| **Ịdị ndụ**                 | HTTP `GET /livez`, **ma ọ bụ TCP** na port isi ọrụ (`PORT`, ndabara `20128`)             | `/livez` na-egosi naanị na process ahụ ka na-arụ ọrụ (ọ na-enye 200 mgbe niile ma ọ bụrụ na handler ahụ arụ ọrụ). Ọ ka na-eji otu event loop ahụ — ịnọ n'ọrụ ≠ ịnwụ anwụ, ọ naghịkwa achọpụta enweghị ohere nke event loop (#10303) karịa ka TCP si eme. Họrọ **TCP** ma ọ bụrụ na HTTP probes na-agafe oge n'okpuru ibu catalog/compression; **egbula** pod ahụ n'ihi nkwụsị event loop dị mkpụmkpụ, n'agbanyeghị nke ị họọrọ |
-| **Nnyocha ahụike miri emi** | `GET /api/monitoring/health` sitere na ihe nyocha mpụga                                  | Ọ bụghị maka kubelet `livenessProbe` / `readinessProbe` nwere oge siri ike                                                                                                                                                                                                                                                                                                                                                     |
+| Nyocha               | Ebumnuche akwadoro                                                                  | Ihe ndetu                                                                                                                                                                                                                                                                                                                                                        |
+| -------------------- | ----------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| **Malite**           | HTTP `GET /healthz` nwere ogologo `failureThreshold` (ma ọ bụ nnukwu `startPeriod`) | Mbugharị oyi + SQLite nwere ike gafere sekọnd ole na ole                                                                                                                                                                                                                                                                                                         |
+| **Njikere**          | HTTP `GET /healthz`                                                                 | Ndụ okirikiri `ok` / `starting` / `stopping` (200 vs 503). Ọ ka na-akụ ma ọ bụrụ na egbochiri CPU. A** 200 n'ime otutu sekọnd adịghị mma** (#10303) — ọ pụtara na agụụ agụọ loop mmemme tupu onye njikwa 3-byte agba ọsọ                                                                                                                                         |
+| **Ịdị ndụ**          | HTTP `GET /livez`,** ma ọ bụ TCP** n'ọdụ ụgbọ mmiri isi (`PORT`, `20128` ndabara)   | `/livez` bụ usoro-dị ndụ naanị (mgbe niile 200 ma ọ bụrụ na onye njikwa na-agba ọsọ). Ọ ka na-ekekọrịta ihe omume loop — busy ≠ nwụrụ anwụ, ọ naghị achọpụta agụụ mmemme-loop (#10303) karịa TCP na-eme. Mmasị**TCP** ọ bụrụ na HTTP na-enyocha oge n'okpuru ibu catalog/compression ; mee** ọ bụghị** gbuo pọd ahụ n'ụlọ ahịa mkpirisi mmemme-loop n'ụzọ ọ bụla |
+| **Ahụ ike dị omimi** | `GET /api/monitoring/health` sitere na nlele mpụga                                  | Ọ bụghị maka kubelet `livenessProbe` / siri ike `readinessProbe`                                                                                                                                                                                                                                                                                                 |
 
-Ọmụmaatụ nhazi (gbanwee thresholds ka ha kwekọọ na ibu mmalite oyi na compression gị):
+Ụdị ihe atụ (mezie ọnụ ụzọ na ibu mmalite oyi na mkpakọ):
 
 ```yaml
 ports:
@@ -212,27 +207,58 @@ livenessProbe:
   periodSeconds: 10
   timeoutSeconds: 3
   failureThreshold: 6
-  # N'okpuru nkwụsị event loop, HTTP /livez ka nwere ike ịgafe oge. TCP bụ
-  # nhọrọ ọzọ dị nchebe:
+  # Under event-loop stall HTTP /livez can still time out. TCP is the
+  # conservative alternative:
   # tcpSocket:
   #   port: http
 ```
 
-**Atụla** kubelet **liveness** aka na `/api/monitoring/health`. Path ahụ na-arụ ezigbo ọrụ DB/monitoring, ọ ga-enyekwa nsonaazụ ụgha n'okpuru ibu.
+**Emela** isi kubelet** ịdị ndụ** na `/api/monitoring/health`. Ụzọ ahụ na-arụ ọrụ n'ezie DB/monitoring na ọ ga-abụ ụgha-ezi n'okpuru ibu.
 
-Ihe ndị metụtara ya: [#10052](https://github.com/diegosouzapw/OmniRoute/issues/10052) (probes mgbe event loop nọ n'ọrụ), [#9685](https://github.com/diegosouzapw/OmniRoute/issues/9685) / [#10055](https://github.com/diegosouzapw/OmniRoute/pull/10055) (ọrụ ịnye ọnụahịa catalog na-ejide akụrụngwa), [#10117](https://github.com/diegosouzapw/OmniRoute/issues/10117) (ọrụ ịgụ token compression na-ejide akụrụngwa).
+njikọ: [#10052](https://github.com/cheaper-inference/OmniRoute/issues/10052) (nyocha mgbe loop ihe omume na-arụsi ọrụ ike), [#9685](https://github.com/cheaper-inference/OmniRoute/issues/9685) / [#10055](https://github.com/cheaper-inference/OmniRoute/pull/10055) (katalọgụ ọnụahịa hog), [#10117](https://github.com/cheaper-inference/OmniRoute/issues/10117) (mkpakọ mkpakọ-count hog).
 
-### Ọrụ nhọrọ n'ụzọ request (memory, skills, mmegharị token)
+### systemd watchdog (loop mmemme oyi kpọnwụrụ)
 
-Iwepụta memory, itinye skills, na mmegharị OAuth token na-eji otu **isi Node event loop** ahụ `/healthz` na-eji. Ha bụ atụmatụ dashboard a na-agbanye ma gbanyụọ (`memoryEnabled`, `skillsEnabled`), ọ bụghị worker pool. Lee [Environment — ọnụ ahịa event loop nke memory, skills, na mmegharị token](../reference/ENVIRONMENT.md#event-loop-cost-of-memory-skills-and-token-refresh-10349).
+Na onye na-elekọta sistemu, OmniRoute na-agwa onye njikwa ọrụ mgbe ọ dị njikere ma na-aga n'ihu na-atụgharị ya, yabụ na ihe nkesa nke ihe omume ya rapaara na-egbu ma malitegharịa kama ịnọrọ jụụ. pings na-abịa site na akaghị ihe omume nke sava: mgbe ọ na-egbochi, ha na-akwụsị, na systemd malitegharịa ọrụ ahụ ozugbo `WatchdogSec` gafere na-enweghị otu.
 
-### Ahụike Provider
+[`omniroute autostart enable`](../../bin/cli/tray/autostart.mjs) edeela otu onye ọrụ na nke a. Otu ị na-ede onwe gị (nke ndabara `Type=simple`) enweghị onye nche, yabụ tinye ahịrị ndị a na ngalaba `[Service]` ya:
 
-> **Enweghị REST endpoint.** A na-enweta data ahụike provider site na MCP tool `observability_snapshot` ma ọ bụ ibe dashboard `/dashboard/providers`.
+```ini
+[Service]
+Type=notify
+NotifyAccess=all
+WatchdogSec=180
+TimeoutStartSec=300
+```
 
-### Nkọwa Provider
+Ngalaba emepụtara na-ahazi `Restart=on-failure`, yabụ tinye ahịrị ahụ yana — na-enweghị ya onye nche na-egbu naanị ọrụ rapaara kama ịmalitegharị ya.
 
-> **Enweghị REST endpoint.** A na-enweta nkọwa provider ọ bụla site na ibe dashboard `/dashboard/providers`.
+- `Type=notify`: a na-amalite "ọrụ" mgbe ihe nkesa na-eziga `READY=1`, ọ bụghị mgbe usoro ndụdụ. `TimeoutStartSec` na-egbochi mmalite nwayọ.
+- `NotifyAccess=all`: A na-eziga pings site na usoro ihe nkesa, nke bụ nwa nke onye nlekọta `omniroute serve`.
+- `WatchdogSec`: pings na-apụ kwa sekọnd 60, yabụ jiri** 120 ma ọ bụ karịa** . Obere ụkpụrụ ga-amaliteghachi sava dị mma.
+- Gbaa `omniroute serve` n'ihu. `--daemon` na-ewepụ ihe nkesa ahụ na otu unit ahụ na aka aka ngosi agaghị emecha.
+
+Lelee na ọ na-arụ ọrụ ka ịmalitegharịa:
+
+```bash
+systemctl --user show omniroute -p WatchdogUSec -p WatchdogTimestamp
+```
+
+`WatchdogUSec` na-egosi igbu oge ahaziri na `WatchdogTimestamp` na-aga n'ihu kwa nkeji. Edekọgharịrị mmalite nke ndị nche kpatara dị ka `Result=watchdog`. Iji gbanyụọ pings mgbe ị na-edobe unit ka ọ dị, tọọ `OMNIROUTE_DISABLE_SD_NOTIFY=1`; na-enweghị `NOTIFY_SOCKET` (terminal, Docker, Electron, Windows) ọ dịghị ihe ezipụ.
+
+Ndị nche na-enyocha naanị na loop mmemme na-aga n'ihu. Ihe nkesa na-adịghị ngwa ngwa mana ka na-atụgharị anaghị amalitegharị.
+
+### Nhọrọ nhọrọ-ọrụ ụzọ (ncheta, nka, nweta ume ọhụrụ)
+
+Mwepụta ebe nchekwa, ntụtụ nka na ume ọhụrụ OAuth na-ekekọrịta** isi Node omume loop** ya na `/healthz`. Ha bụ njirimara dashboard-toggle (`memoryEnabled`, `skillsEnabled`), ọ bụghị ọdọ mmiri ndị ọrụ. Lee [Environment — mmemme-loop efu](../reference/ENVIRONMENT.md#event-loop-cost-of-memory-skills-and-token-refresh-10349).
+
+### Ahụike Onye na-enye
+
+> **REST njedebe njedebe.** data ahụike onye na-eweta dị site na ngwa MCP `observability_snapshot` ma ọ bụ ibe `/dashboard/providers` dashboard.
+
+### Nkọwa ndị na-eweta
+
+> **REST njedebe njedebe.** Nkọwa onye ọ bụla dị site na ibe dashboard `/dashboard/providers`.
 
 ---
 

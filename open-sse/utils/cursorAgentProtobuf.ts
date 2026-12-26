@@ -37,7 +37,9 @@ import {
 import {
   CURSOR_EFFORT_SUFFIXES,
   applyCursorReasoningEffort,
+  cursorClaudeEffortParameterId,
   resolveCursorContextModel,
+  type CursorEffortParameter,
 } from "./cursorAgentProtobuf/requestedModelParameters.ts";
 import {
   WT_VARINT,
@@ -95,7 +97,6 @@ const ACM_RUN_REQUEST = 1; // AgentClientMessage.run_request
 
 const ARR_CONVERSATION_STATE = 1; // AgentRunRequest.conversation_state
 const ARR_ACTION = 2; // AgentRunRequest.action
-const ARR_MODEL_DETAILS = 3; // AgentRunRequest.model_details (ModelDetails, msg 88)
 const ARR_CONVERSATION_ID = 5; // AgentRunRequest.conversation_id
 const ARR_MCP_TOOLS = 4; // AgentRunRequest.mcp_tools (empty placeholder required)
 const ARR_REQUESTED_MODEL = 9; // AgentRunRequest.requested_model
@@ -118,15 +119,6 @@ const SC_SELECTED_IMAGES = 1; // SelectedContext.selected_images [repeated Selec
 const RM_MODEL_ID = 1; // RequestedModel.model_id
 const RM_PARAMETERS = 3; // RequestedModel.parameters [repeated]
 
-// ModelDetails (msg 88) — the model envelope cursor-agent actually uses to resolve
-// pinned model variants. Field numbers pinned from the cursor-agent descriptor (and
-// CLIProxyAPIPlus's cursor proto). #3714: pinned Claude/GPT *thinking* variants returned
-// an empty turn when sent only via RequestedModel (field 9) with a bare model_id; the
-// working reference sends them as ModelDetails with all three string fields set.
-const MD_MODEL_ID = 1; // ModelDetails.model_id
-const MD_DISPLAY_MODEL_ID = 3; // ModelDetails.display_model_id
-const MD_DISPLAY_NAME = 4; // ModelDetails.display_name
-
 const RMP_ID = 1; // RequestedModel.ModelParameter.id
 const RMP_VALUE = 2; // RequestedModel.ModelParameter.value
 
@@ -145,6 +137,7 @@ const ASM_KV_SERVER_MESSAGE = 4; // AgentServerMessage.kv_server_message
 // Cursor sends kv_server_message frames once the model stops generating
 // (it saves the assistant turn into a blob). For non-tool-calling chats
 // this functions as our end-of-response marker.
+const ASM_INTERACTION_QUERY = 7; // AgentServerMessage.interaction_query
 
 const ESM_ID = 1; // ExecServerMessage.id
 const ESM_EXEC_ID = 15; // ExecServerMessage.exec_id
@@ -167,6 +160,7 @@ const IU_TURN_ENDED = 14;
 const TDU_TEXT = 1; // TextDeltaUpdate.text
 
 const ACM_KV_CLIENT_MESSAGE = 3; // AgentClientMessage.kv_client_message
+const ACM_INTERACTION_RESPONSE = 6; // AgentClientMessage.interaction_response
 
 // CSS_ROOT_PROMPT and CSS_TURNS already declared above (lines 34-35)
 // CSS_TURNS_OLD = 2 is deprecated; CSS_TURNS = 8 is current.
@@ -382,9 +376,15 @@ function resolveGrokRequestedModel(
 
   const effortSplit = splitCursorEffortSuffix(id, prefix, "effort");
   if (effortSplit) {
+    const parameters = [...effortSplit.parameters, ...extraParams];
+    // Cursor may default Grok 4.7 to Fast. A standard effort alias must opt
+    // out explicitly; only an alias with the -fast suffix should enable it.
+    if (/^(?:cursor-)?grok-4\.7$/.test(effortSplit.modelId) && extraParams.length === 0) {
+      parameters.push({ id: "fast", value: "false" });
+    }
     return {
       modelId: effortSplit.modelId,
-      parameters: [...effortSplit.parameters, ...extraParams],
+      parameters,
     };
   }
   if (extraParams.length > 0) {
@@ -439,6 +439,14 @@ export function resolveRequestedModel(
   parameters: Array<{ id: string; value: string }>;
 } {
   const normalized = normalizeCursorModelId(modelId);
+  const deepSeekEffort = /^deepseek-v41-flash-1017-(medium|max)$/.exec(normalized)?.[1];
+  if (deepSeekEffort) {
+    return { modelId: normalized, parameters: [{ id: "reasoning_effort", value: deepSeekEffort }] };
+  }
+  return resolveNormalizedModel(normalized, opts);
+}
+
+function resolveNormalizedModel(normalized: string, opts?: ResolveRequestedModelOptions) {
   if (normalized === "auto") {
     return { modelId: "default", parameters: [] };
   }
@@ -470,7 +478,11 @@ export function resolveRequestedModel(
   if (grokSplit) {
     return grokSplit;
   }
-  const claudeSplit = splitCursorEffortSuffix(normalized, "claude-", "effort");
+  const claudeSplit = splitCursorEffortSuffix(
+    normalized,
+    "claude-",
+    cursorClaudeEffortParameterId(normalized)
+  );
   if (claudeSplit) {
     return claudeSplit;
   }
@@ -521,6 +533,8 @@ export type AgentRunInput = {
   images?: EncodedImage[];
   /** Exact live AvailableModels ids — see resolveRequestedModel liveCatalogIds. */
   liveCatalogIds?: ReadonlySet<string>;
+  /** Effort parameter each synced model declares, keyed by wire model id. */
+  effortParameters?: ReadonlyMap<string, CursorEffortParameter>;
 };
 
 export { cursorImageAttachmentPath, encodeSelectedImageBody };
@@ -560,13 +574,43 @@ export function openAIToolsToMcpDefs(tools: OpenAITool[]): McpToolDefinition[] {
   });
 }
 
+/** Select model fields for Cursor routes with explicit effort or speed. */
+function resolveAgentRunModel(input: AgentRunInput) {
+  const requested = resolveRequestedModel(input.modelId, { liveCatalogIds: input.liveCatalogIds });
+  const { modelId, parameters: resolvedParameters } = applyCursorReasoningEffort(
+    requested,
+    input.reasoningEffort,
+    input.effortParameters?.get(requested.modelId)
+  );
+
+  // Grok 4.7 names its effort control `reasoning_effort`. The synthetic aliases
+  // resolve with `effort`, so rename it here.
+  // Both 256K and 500K synthetic ids resolve to the canonical grok-4.7 model.
+  const isGrok47 = modelId === "grok-4.7";
+  const normalizedInputModelId = normalizeCursorModelId(input.modelId);
+  const isSyntheticGrokEffortAlias =
+    /^(?:cursor-)?grok-4\.7-(?:low|medium|high|xhigh|max)(?:-fast)?(?:-(?:256k|500k))?$/.test(
+      normalizedInputModelId
+    );
+  const useStandardGrok =
+    isGrok47 &&
+    isSyntheticGrokEffortAlias &&
+    resolvedParameters.some((parameter) => parameter.id === "effort");
+  const useComposerStandard = modelId === "composer-2.5" && normalizedInputModelId === modelId;
+  const parameters = useStandardGrok
+    ? resolvedParameters.map((parameter) =>
+        parameter.id === "effort" ? { ...parameter, id: "reasoning_effort" } : parameter
+      )
+    : [...resolvedParameters];
+  if (useComposerStandard) parameters.push({ id: "fast", value: "false" });
+  return { modelId, parameters };
+}
+
+/** Encode an AgentRun request with the model fields Cursor uses to select the speed tier. */
 export function encodeAgentRunRequest(input: AgentRunInput): Buffer {
   const conversationId = input.conversationId || crypto.randomUUID();
   const messageId = input.messageId || crypto.randomUUID();
-  const { modelId, parameters } = applyCursorReasoningEffort(
-    resolveRequestedModel(input.modelId, { liveCatalogIds: input.liveCatalogIds }),
-    input.reasoningEffort
-  );
+  const { modelId, parameters } = resolveAgentRunModel(input);
 
   // UserMessage { text, message_id, selected_context, mode=1 }.
   // selected_context is normally an empty placeholder (required by the server
@@ -621,16 +665,10 @@ export function encodeAgentRunRequest(input: AgentRunInput): Buffer {
   }
   const requestedModel = encodeMessage(ARR_REQUESTED_MODEL, rmParts);
 
-  // ModelDetails { model_id, display_model_id, display_name } — all set to the resolved
-  // model id. #3714: RequestedModel (field 9) alone resolves server-routed ids
-  // (auto → default, composer-*) but pinned Claude/GPT *thinking* variants returned an
-  // empty turn without this envelope. cursor-agent's working wire format sends both, so
-  // we keep RequestedModel (preserves the -fast `parameters` it carries) and add this.
-  const modelDetails = encodeMessage(ARR_MODEL_DETAILS, [
-    encodeString(MD_MODEL_ID, modelId),
-    encodeString(MD_DISPLAY_MODEL_ID, modelId),
-    encodeString(MD_DISPLAY_NAME, modelId),
-  ]);
+  // No legacy ModelDetails envelope (#3714). cursor-agent 2026.12 sends it only when it
+  // has no RequestedModel (`src/model-request-format.ts`), and Cursor rejects the pair
+  // when RequestedModel carries parameters: "Model name is not valid" for Claude Opus 5.5,
+  // Fable 5.2, Opus 5, Sonnet 5, Opus 4.8 and GPT-5.6 Sol with any effort.
 
   // mcp_tools: McpTools envelope at field 4 of AgentRunRequest. Each tool
   // is packed inside the envelope at field 1 (repeated McpToolDefinition).
@@ -647,7 +685,6 @@ export function encodeAgentRunRequest(input: AgentRunInput): Buffer {
   const agentRunRequest = [
     conversationState,
     action,
-    modelDetails,
     mcpToolsBlock,
     encodeString(ARR_CONVERSATION_ID, conversationId),
     requestedModel,
@@ -1618,4 +1655,57 @@ function encodeProtobufValue(value: unknown): Buffer {
   }
   // Fallback: encode as null
   return Buffer.concat([encodeTag(VAL_NULL, WT_VARINT), encodeVarint(0)]);
+}
+
+const REASON_NOT_IMPLEMENTED = "not implemented by this client";
+
+export function decodeInteractionQuery(
+  payload: Buffer
+): { id: number; variantField: number } | null {
+  const fields = decodeFields(payload);
+  const queryField = findField(fields, ASM_INTERACTION_QUERY);
+  if (!queryField || queryField.wireType !== WT_LEN) return null;
+
+  const queryFields = decodeFields(queryField.bytes);
+  const idField = findField(queryFields, 1);
+  const id = idField && idField.wireType === WT_VARINT ? Number(idField.varint) : 0;
+
+  const variant = queryFields.find(
+    (f) => f.wireType === WT_LEN && f.fieldNumber >= 2 && f.fieldNumber <= 9
+  );
+  if (!variant) return null;
+
+  return { id, variantField: variant.fieldNumber };
+}
+
+export function encodeInteractionResponseFrame(
+  queryId: number,
+  variantField: number
+): Buffer | null {
+  let responseMsg: Buffer | null = null;
+
+  if (variantField === 2 || variantField === 5 || variantField === 6 || variantField === 9) {
+    // Approve set: webSearch (2), exaSearch (5), exaFetch (6), webFetch (9)
+    // approved = 1 (empty message)
+    responseMsg = encodeMessage(1, []);
+  } else if (variantField === 3) {
+    // askQuestion (3): result = 1 -> rejected = 3 -> reason = 1
+    responseMsg = encodeMessage(1, [encodeMessage(3, [encodeString(1, REASON_NOT_IMPLEMENTED)])]);
+  } else if (variantField === 4) {
+    // switchMode (4): rejected = 2 -> reason = 1
+    responseMsg = encodeMessage(2, [encodeString(1, REASON_NOT_IMPLEMENTED)]);
+  } else if (variantField === 7) {
+    // createPlan (7): result = 1 -> error = 2 -> error = 1
+    responseMsg = encodeMessage(1, [encodeMessage(2, [encodeString(1, REASON_NOT_IMPLEMENTED)])]);
+  } else {
+    // 8 (setupVm) or unknown: leave unanswered
+    return null;
+  }
+
+  const interactionResponse = encodeMessage(ACM_INTERACTION_RESPONSE, [
+    encodeUInt32Field(1, queryId),
+    encodeMessage(variantField, [responseMsg]),
+  ]);
+
+  return wrapConnectFrame(interactionResponse);
 }

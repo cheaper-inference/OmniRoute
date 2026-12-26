@@ -263,6 +263,34 @@ test("payload-rule model rewrites select reasoning control from the final wire m
   }
 });
 
+test("an auto header cannot replace explicit thinking stripped by model constraints", async () => {
+  const model = "claude-fable-5";
+  const prepare = (controls: Record<string, unknown>) => {
+    const body = { messages: [{ role: "user", content: "Hi" }], ...controls };
+    return prepareUpstreamBody({
+      modelToCall: model,
+      originModel: model,
+      provider: "openai-compatible-chat-fixture",
+      targetFormat: FORMATS.OPENAI,
+      credentials: {
+        providerSpecificData: { baseUrl: "https://fixture.invalid/v1", apiType: "chat" },
+      },
+      rawBody: body,
+      translatedBody: body,
+      clientRawRequest: { headers: { "x-omniroute-effort": "auto" } },
+    });
+  };
+  const disabled = await prepare({ thinking: { type: "disabled" }, reasoning: { exclude: true } });
+  assert.equal(disabled.thinking, undefined);
+  assert.equal(disabled.reasoning_effort, undefined);
+  assert.deepEqual(disabled.reasoning, { exclude: true });
+
+  for (const reasoning of [{ exclude: true }, { exclude: true, effort: "auto" }]) {
+    const resolved = await prepare({ reasoning });
+    assert.deepEqual(resolved.reasoning, { exclude: true, effort: "low" });
+  }
+});
+
 test("native chat-template off remains explicit across automatic defaults and repeated preparation", async () => {
   const model = "chat-template-default-fixture";
   const prior = MODEL_SPECS[model];

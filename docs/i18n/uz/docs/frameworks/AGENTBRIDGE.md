@@ -12,38 +12,38 @@ AgentBridge — OmniRoute’ning MITM (Man-in-the-Middle) proksisi bo‘lib, IDE
 
 ---
 
-## §1 Umumiy ma’lumot
+## §1 Umumiy ko'rinish
 
 ### AgentBridge nima?
 
-IDE agenti (masalan, GitHub Copilot, Cursor, Claude Code) API chaqiruvini amalga oshirganda, u to‘g‘ridan-to‘g‘ri yuqori oqimdagi AI provayderiga (OpenAI, Anthropic va boshqalar) ulanadi. AgentBridge ushbu ulanishni TLS darajasida shaffof tarzda — agent konfiguratsiyasini o‘zgartirishni talab qilmasdan — ushlab qoladi va so‘rovni OmniRoute orqali qayta yo‘naltiradi.
+IDE agenti (masalan, GitHub Copilot, Cursor, Claude Code) API chaqiruvini amalga oshirganda, u to‘g‘ridan-to‘g‘ri yuqoridagi AI provayderiga (OpenAI, Anthropic va boshqalar) ulanadi. AgentBridge hech qanday agent konfiguratsiyasini o'zgartirish — talab qilmasdan TLS darajasida — bu ulanishni shaffof tarzda ushlab turadi va so'rovni OmniRoute orqali qayta yozadi.
 
-Bu sizga quyidagilarni amalga oshirish imkonini beradi:
+Bu shuni anglatadiki, siz:
 
-- **Istalgan agentni istalgan provayderga qayta yo‘naltirish**: Copilot OpenAI bilan ishlayaptimi? Uni Anthropic Claude, Gemini yoki OmniRoute’dagi 352 ta provayderdan istalgan biriga yo‘naltiring.
-- **Model mosliklarini qo‘llash**: `gemini-3-flash` → `claude-sonnet-4.7` mosligini ishlov beruvchi darajasida shaffof tarzda qo‘llang.
-- **Barcha agent trafigini kuzatish**: har bir ushlangan so‘rov [Traffic Inspector](./TRAFFIC_INSPECTOR.md) xizmatiga yuboriladi.
-- **OmniRoute barqarorlik imkoniyatlarini qo‘llash**: kombinatsiyalangan marshrutlash, avtomatik uzgichlar, zaxira yo‘nalishlar va xarajatlarni kuzatish IDE agentlari trafigi uchun ham ishlaydi.
+- **Har qanday agentni istalgan provayderga yo'naltiring** : Copilot OpenAI bilan gaplashyapsizmi? Uni Anthropic Claude, Gemini yoki OmniRoute ning 541 provayderlaridan biriga yo‘naltiring.
+- **Model xaritalarini qo'llang** : ishlov beruvchi darajasida `gemini-3-flash` → `claude-sonnet-4.7` shaffof.
+- **Barcha agent trafigini kuzating** : har bir ushlangan so'rov [Yo'l harakati inspektoriga](./TRAFFIC_INSPECTOR.md) e'lon qilinadi.
+- **OmniRoute chidamliligini qo'llang** : kombinatsiyalangan marshrutlash, o'chirgichlar, zaxiralar va IDE agent trafiki uchun xarajatlarni kuzatish ham ishlaydi.
 
-### Bozordagi muqobillarga nisbatan o‘rni
+### Bozorga nisbatan joylashishni aniqlash
 
-| Xususiyat                   | 9router | anti-api | llm-interceptor | **OmniRoute AgentBridge** |
-| --------------------------- | :-----: | :------: | :-------------: | :-----------------------: |
-| Antigravity                 |    ✓    |    ✓     |        —        |             ✓             |
-| GitHub Copilot              |    ✓    |    ✓     |        —        |             ✓             |
-| Kiro (AWS)                  |    ✓    |    ✓     |        —        |             ✓             |
-| OpenAI Codex                |    —    |    ✓     |        —        |             ✓             |
-| Cursor IDE                  |    ✓    |    ✓     |        —        |             ✓             |
-| Zed Industries              |    —    |    ✓     |        —        |             ✓             |
-| Claude Code                 |    —    |    —     |        ✓        |             ✓             |
-| Open Code                   |    —    |    —     |        ✓        |             ✓             |
-| Trae                        |    —    |    —     |        —        |     🔍 O‘rganilmoqda      |
-| Boshqaruv paneli interfeysi |    ✓    |    ✗     |        ✗        |             ✓             |
-| Trafik inspektori           |    ✗    |    ✗     |        ✓        |             ✓             |
-| OmniRoute marshrutlashi     |    ✗    |    ✗     |        ✗        |             ✓             |
-| Model mosliklari interfeysi |    ✗    |    ✗     |        ✗        |             ✓             |
-| Chetlab o‘tish ro‘yxati     |    ✗    |    ✗     |        ✓        |             ✓             |
-| Yuqori oqim CA sertifikati  |    ✗    |    ✗     |        ✓        |             ✓             |
+| Xususiyat                  | 9 router | anti-api | llm-to'xtatuvchi | **OmniRoute AgentBridge** |
+| -------------------------- | :------: | :------: | :--------------: | :-----------------------: |
+| Antigravity                |    ✓     |    ✓     |        —         |             ✓             |
+| GitHub Copilot             |    ✓     |    ✓     |        —         |             ✓             |
+| Kiro (AWS)                 |    ✓     |    ✓     |        —         |             ✓             |
+| OpenAI Codex               |    —     |    ✓     |        —         |             ✓             |
+| Cursor IDE                 |    ✓     |    ✓     |        —         |             ✓             |
+| Zed Industries             |    —     |    ✓     |        —         |             ✓             |
+| Claude kodi                |    —     |    —     |        ✓         |             ✓             |
+| Kodni oching               |    —     |    —     |        ✓         |             ✓             |
+| Trae                       |    —     |    —     |        —         |         🔍 tergov         |
+| Boshqaruv paneli UI        |    ✓     |    ✗     |        ✗         |             ✓             |
+| Yo'l harakati inspektori   |    ✗     |    ✗     |        ✓         |             ✓             |
+| OmniRoute marshrutlash     |    ✗     |    ✗     |        ✗         |             ✓             |
+| Model xaritalash UI        |    ✗     |    ✗     |        ✗         |             ✓             |
+| O'tish ro'yxati            |    ✗     |    ✗     |        ✓         |             ✓             |
+| Yuqori oqim CA sertifikati |    ✗     |    ✗     |        ✓         |             ✓             |
 
 ---
 
@@ -184,22 +184,22 @@ ular Traffic Inspector buferiga yoki biror jurnalga kirishidan **oldin** qoʻlla
 
 ## §3 Sozlash
 
-### 3.1 MITM serverini ishga tushirish/toʻxtatish
+### MITM serveriga 3.1 Start/stop
 
-`/dashboard/tools/agent-bridge` manzilidagi AgentBridge Server kartasidan foydalaning:
+AgentBridge server kartasidan `/dashboard/tools/agent-bridge` da foydalaning:
 
-| Amal                           | Tavsif                                                                                                         |
-| ------------------------------ | -------------------------------------------------------------------------------------------------------------- |
-| Serverni ishga tushirish       | 443-portda `src/mitm/server.cjs` jarayonini ishga tushiradi                                                    |
-| Serverni toʻxtatish            | Quyi jarayonni xavfsiz tarzda toʻxtatadi                                                                       |
-| Serverni qayta ishga tushirish | Toʻxtatish + ishga tushirish (maqsad oʻzgarishlarini qoʻllaydi)                                                |
-| Sertifikatga ishonish          | `DATA_DIR/mitm/ca.crt` faylini OT ishonchli sertifikatlar omboriga oʻrnatadi                                   |
-| Sertifikatni yuklab olish      | Qoʻlda oʻrnatish uchun `ca.crt` faylini yuklab oladi                                                           |
-| Sertifikatni qayta yaratish    | Yangi CA kalitlar juftligini yaratadi (har bir agent uchun mavjud barcha sertifikatlar yaroqsiz boʻlib qoladi) |
+| Harakat                        | Tavsif                                                                                                                                                                                                                                                                                                                                                                                             |
+| ------------------------------ | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Serverni ishga tushirish       | 443-portda `src/mitm/server.cjs` yaratadi. Root-CA modelida u birinchi ishga tushganda `ca.crt` yaratadi va sudo paroli mavjud bo'lganda faol sertifikatga ishonadi.                                                                                                                                                                                                                               |
+| Serverni to'xtatish            | Bola jarayonini xushmuomalalik bilan o'chiradi                                                                                                                                                                                                                                                                                                                                                     |
+| Serverni qayta ishga tushiring | + startni to'xtatish (maqsad o'zgarishlarini va qayta tiklangan sertifikatni oladi)                                                                                                                                                                                                                                                                                                                |
+| Ishonch sertifikati            | Faol sertifikatni OS ishonch doʻkoniga oʻrnatadi: root-CA modeli ostida `DATA_DIR/mitm/ca.crt`, eski barg oʻrnatishda `DATA_DIR/mitm/server.crt`                                                                                                                                                                                                                                                   |
+| Sertifikat yuklab olish        | Qo'lda o'rnatish uchun faol sertifikatni yuklab oladi (`omniroute-mitm-ca.crt` = `ca.crt` yoki eski o'rnatishda `omniroute-mitm.crt` = `server.crt` )                                                                                                                                                                                                                                              |
+| Sertifikatni qayta tiklash     | Hech qachon sertifikat modelini o'zgartirmang. Legacy-leaf o'rnatish: yangi `server.crt`/`server.key` ni chiqaradi (unga xizmat ko'rsatish uchun serverni qayta ishga tushiring). Root-CA modeli: `ca.crt`/`ca.key` ni aylantiradi, server ishlayotganda rad etiladi; avval ishonchli eski CA ishonchsiz (sudo paroli kerak) yoki aylanish to'xtatiladi. Mijozlar yangi CA yana ishonishlari kerak |
 
-### 3.2 Sertifikatga ishonish
+### 3.2 Sertifikatga ishoning
 
-IDEʼlar MITM ulanishini qabul qilishi uchun AgentBridge CA sertifikati OT tomonidan ishonchli deb tan olinishi kerak.
+IDEs MITM ulanishini qabul qilishdan oldin AgentBridge CA sertifikatiga OS ishonchli bo‘lishi kerak.
 
 **Linux (NSS — Chrome/Firefox):**
 
@@ -207,7 +207,7 @@ IDEʼlar MITM ulanishini qabul qilishi uchun AgentBridge CA sertifikati OT tomon
 certutil -A -d sql:$HOME/.pki/nssdb -n "OmniRoute AgentBridge" -t CT,, -i ~/.omniroute/mitm/ca.crt
 ```
 
-**macOS (Keychain):**
+**macOS (kalit zanjiri):**
 
 ```bash
 sudo security add-trusted-cert -d -r trustRoot \
@@ -220,113 +220,87 @@ sudo security add-trusted-cert -d -r trustRoot \
 certutil -addstore -f Root $env:USERPROFILE\.omniroute\mitm\ca.crt
 ```
 
-Yoki boshqaruv panelidagi "Sertifikatga ishonish" tugmasidan foydalaning (u OT uchun mos buyruqni ishga tushiradi va zarur boʻlsa sudo soʻrovini koʻrsatadi).
+Yoki asboblar panelidagi "Ishonch sertifikati" tugmasidan foydalaning ( OS uchun tegishli buyruqni ishga tushiradi, agar kerak bo'lsa, sudo so'rovi bilan).
 
-#### Electron asosidagi IDEʼlar OT ishonchli sertifikatlar omborini eʼtiborsiz qoldiradi (`NODE_EXTRA_CA_CERTS`)
+#### Elektronga asoslangan IDEs OS ishonchli do'koniga e'tibor bermaydi (`NODE_EXTRA_CA_CERTS`)
 
-Ayrim IDEʼlar — xususan **Antigravity IDE** va Electron / VS Code asosidagi boshqa ilovalar — tashqi
-`fetch`/HTTPS soʻrovlari uchun **OT ishonchli sertifikatlar omboriga murojaat qilmaydigan**
-oʻz Node.js bajarilish muhitini oʻz ichiga oladi. CAʼga OT/NSS darajasida ishonish IDEʼning mahalliy **backend**
-qismi (masalan, OT CA toʻplamidan foydalanadigan Go til serveri) uchun yetarli, ammo **Electron frontend**
-qismida TLS baribir muvaffaqiyatsiz tugaydi — MITM jurnali backendʼning boshlangʻich soʻrovlari `200`
-qaytarayotganini koʻrsatsa ham, bu ilovada foydalanuvchi _tizimdan chiqarilgandek_ yoki
-_"ulanish xatosi"_ koʻrsatilishi sifatida namoyon boʻladi. Ikki qadam talab qilinadi va ikkalasi ham muhim:
+Ba'zi IDEs — ayniqsa**Antigravity IDE** , va boshqa Electron / VS kodidan olingan ilovalar — o'zlarining Node.js ish vaqtini birlashtiradi** OS ishonchli do'koniga murojaat qilmaydi** chiquvchi `fetch`/HTTPS uchun. CA ga OS/NSS darajasida ishonish IDE ning mahalliy tili uchun etarli** backend** (masalan, OS CA to‘plamidan foydalanadigan Go tili serveri. macOS dagi Antigravity 2.25.0 da OS ishonchli CA rad etishi haqida xabar berilgan, §5 dagi Ma’lum cheklovlarga qarang), lekin**Electron frontend** baribir muvaffaqiyatsiz bo'ladi TLS — u ilova _tizimdan chiqqanda yoki _"ulanish xatosi"ni ko'rsatayotganda paydo bo'ladi, garchi MITM jurnali `200` qaytaruvchi backend yuklash qo'ng'iroqlarini ko'rsatsa ham. Ikki qadam talab qilinadi va ikkalasi ham muhimdir:
 
-1. Bajarilish muhitiga CA manzilini aniq koʻrsating:
+1. Ish vaqtini CA ga aniq ko'rsating:
    ```bash
    export NODE_EXTRA_CA_CERTS=/path/to/omniroute-agentbridge-ca.crt
    ```
-2. **IDEʼni aynan shu shelldan ishga tushiring.** Uni ish stoli belgisi / Dock / Start menyusi orqali
-   ishga tushirish shell eksportlarini **meros qilib olmaydi**, `~/.config/environment.d/*.conf` esa faqat
-   yangi grafik kirishdan keyin qoʻllanadi. Avval IDEʼdan toʻliq chiqing — Electronʼning yagona nusxa qulfi
-   sababli ikkinchi ishga tushirish faqat mavjud jarayonni fokuslaydi va yangi muhit eʼtiborsiz qoldiriladi.
+2. **O'sha qobiqdan IDE ishga tushiring.** Uni ish stoli belgisi / Dock / Start menyusidan ishga tushirish** emas** qobiq eksportini meros qilib oladi va `~/.config/environment.d/*.conf` faqat yangi grafik logindan keyin amal qiladi. IDE birinchi — Electron ning singleton qulfini butunlay tark etish ikkinchi ishga tushirish faqat mavjud jarayonga fokuslanishini va yangi muhit e'tiborga olinmasligini anglatadi.
 
-Yuqoridagi OT ishonchi + NSS qadami baribir zarur (ayrim autentifikatsiya jarayonlari foydalanadigan Chromium
-tarmoq steki har bir foydalanuvchining NSS omborini oʻqiydi hamda `*.googleapis.com` uchun oʻzining statik
-pinlariga ega boʻlib, mahalliy ishonchli CA ularni bekor qiladi). `NODE_EXTRA_CA_CERTS` buning ustiga Node
-`fetch` yoʻlini qamrab oladi.
+Yuqoridagi OS-trust + NSS qadami zarur bo‘lib qolmoqda (ba’zi auth oqimlari tomonidan foydalaniladigan Chromium tarmoq stegi har bir foydalanuvchi uchun NSS do‘konini o‘qiydi va mahalliy ishonchli CA bekor qiladigan `*.googleapis.com` uchun o‘zining statik pinlariga ega). `NODE_EXTRA_CA_CERTS` uning ustidagi Node `fetch` yo'lini qamrab oladi.
 
-### 3.3 DNS yoʻnaltirish
+### 3.3 DNS marshrutlash
 
-Tutib qolmoqchi boʻlgan har bir agent uchun uning API hosti yoki hostlari `127.0.0.1` manziliga aniqlanishi kerak. Sozlash ustasida agent uchun DNSʼni yoqqaningizda AgentBridge `/etc/hosts` yozuvlarini avtomatik boshqaradi.
+Siz tutmoqchi boʻlgan har bir agent uchun uning API xost(lar)i `127.0.0.1` ga oʻrnatilishi kerak. Oʻrnatish ustasida agent uchun DNS almashtirganingizda AgentBridge avtomatik ravishda `/etc/hosts` yozuvlarini boshqaradi.
 
-GitHub Copilot uchun `/etc/hosts` yozuvlari namunasi:
+GitHub Copilot uchun `/etc/hosts` yozuvlariga misol:
 
 ```
 127.0.0.1 api.githubcopilot.com
 127.0.0.1 copilot-proxy.githubusercontent.com
 ```
 
-### 3.4 Model moslashtirish
+### 3.4 Modelni xaritalash
 
-Manba → maqsad mosliklarini belgilash uchun har bir agent kartasidagi Model Mapping jadvalidan foydalaning:
+Manba → maqsadli xaritalarini aniqlash uchun har bir agent kartasidagi Model xaritalash jadvalidan foydalaning:
 
-| Manba modeli (agentga xos) | Maqsad modeli (OmniRoute) |
-| -------------------------- | ------------------------- |
-| `gpt-4o`                   | `claude-sonnet-4.7`       |
-| `*` (joker belgi)          | `claude-haiku-4.7`        |
+| Manba modeli (agent mahalliy) | Maqsadli model (OmniRoute) |
+| ----------------------------- | -------------------------- |
+| `gpt-4o`                      | `claude-sonnet-4.7`        |
+| `*` (joker belgi)             | `claude-haiku-4.7`         |
 
-`*` joker belgisi tanilmagan har qanday modelni koʻrsatilgan maqsadga moslaydi. Maʼlumotlar `agent_bridge_mappings` jadvalida saqlanadi.
+Wildcard `*` har qanday tan olinmagan modelni belgilangan maqsad bilan taqqoslaydi. `agent_bridge_mappings` jadvalida saqlanib qolgan.
 
-> **Maslahat — agentning haqiqiy model IDʼlarini aniqlang.** IDE oʻz interfeysidagi yorliqlardan farq qiladigan
-> va asosiy versiyalar oʻrtasida oʻzgaradigan model nomlarini yuborishi mumkin. Masalan, **Antigravity 2**
-> tarmoq orqali `gemini-3.1-pro-low`, `gemini-pro-agent` va `gemini-3.1-flash-lite` qiymatlarini yuboradi —
-> eski hujjatlarda koʻrsatilgan `gemini-2.5-pro` qiymatini emas. Mos keluvchi xaritalash mavjud boʻlmagan
-> holda bitta chat yuboring: MITM aniq kiruvchi `model:` qiymatini jurnalga yozadi va soʻrovni oʻtkazib yuboradi.
-> Aynan shu qiymatni moslang, shunda keyingi soʻrov tutib qolinadi va maqsadingizga yoʻnaltiriladi.
+> **Maslahat — agentning haqiqiy modelini toping IDs.** IDE o'zining UI belgilaridan farq qiluvchi va asosiy versiyalar orasida o'zgarib turadigan model nomlarini yuborishi mumkin. Masalan**Antigravity 2** eski hujjatlarda ko'rsatilgan `gemini-2.5-pro` emas, balki — sim orqali `gemini-3.1-pro-low`, `gemini-pro-agent` va `gemini-3.1-flash-lite` yuboradi. Hech qanday mos xaritalashsiz bitta chat yuboring: MITM aniq kiruvchi `model:` qayd qiladi va so'rovni o'tkazadi. Ushbu tom ma'nodagi qiymatni xaritada ko'ring, keyin keyingi so'rov ushlanib, maqsadingizga yo'naltiriladi.
 
 ### 3.5 Xavf haqida ogohlantirish
 
-AgentBridge IDE yuqori oqim provayderlari bilan autentifikatsiya qilish uchun foydalanadigan hisob maʼlumotlarini (OAuth tokenlari, API kalitlari) tutib qoladi. Ular **jurnalga yozilishidan oldin maskalanadi** (§2.7 ga qarang), biroq OmniRouteʼning MITM qatlamiga koʻrinadi. Har bir agent birinchi marta faollashtirilganda yopish mumkin boʻlgan xavf haqidagi ogohlantirish modal oynasi koʻrsatiladi.
+AgentBridge IDE yuqori oqim provayderlari bilan autentifikatsiya qilish uchun foydalanadigan hisob ma'lumotlarini (OAuth tokenlari, API kalitlari) ushlab turadi. Bular** kirishdan oldin niqoblangan** (§2.7 ga qarang), lekin OmniRoute ning MITM qatlamiga ko'rinadi. Har bir agentning birinchi faollashuvi bekor qilinadigan xavf haqida ogohlantirish modalini ko'rsatadi.
 
-### 3.6 Texnik xizmat va diagnostika
+### 3.6 Xizmat va diagnostika
 
-Boshqaruv panelida avval interfeysga ega boʻlmagan operatsion MITM yoʻnalishlarini koʻrsatadigan **Texnik xizmat va diagnostika** kartasi (`AgentBridgeMaintenanceCard`, `src/app/(dashboard)/dashboard/tools/agent-bridge/components/` ichida) mavjud. Uning taglavhasi: _"Tutib olish konveyerini mustaqil sinovdan oʻtkazing, tizimda qolib ketgan holatlarni bekor qiling va sozlamalaringizni qurilmalar oʻrtasida koʻchiring."_ Karta mijoz yordamchilari `src/lib/inspector/agentBridgeMaintenanceApi.ts` ichida joylashgan.
+Boshqaruv panelida a** Xizmat va diagnostika** ilgari UI bo'lmagan operatsion MITM marshrutlarini yuzaga chiqaradigan karta (`AgentBridgeMaintenanceCard`, `src/app/(dashboard)/dashboard/tools/agent-bridge/components/`). Uning taglavhasi: _"Qo'lga olish quvurini o'z-o'zini sinab ko'ring, qolgan tizim holatini bekor qiling va sozlashni mashinalar o'rtasida o'tkazing."_ Karta mijozining yordamchilari `src/lib/inspector/agentBridgeMaintenanceApi.ts` da yashaydi.
 
-| Tugma                               | Yoʻnalish                              | Vazifasi                                                                                                                                                                                                                                       |
-| ----------------------------------- | -------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| **Diagnostika**                     | `GET /api/tools/agent-bridge/diagnose` | Qamrab olish konveyerining oʻz-oʻzini tekshirishini ishga tushiradi va har bir tekshiruv boʻyicha hisobotni koʻrsatadi (✓/✗ + muammoni bartaraf etish tavsiyasi).                                                                              |
-| **Tuzatish**                        | `POST /api/tools/agent-bridge/repair`  | Nosozlik yoki SIGKILL tufayli qolib ketgan egasiz MITM tizim holatini (DNS soxtalashtirish yozuvlari, ildiz CA, tizim proksisi) bekor qiladi. Idempotent — holat toza boʻlsa, «Tuzatiladigan hech narsa yoʻq» deb xabar beradi.                |
-| **CAni oʻchirish**                  | `DELETE /api/tools/agent-bridge/cert`  | MITM ildiz CAsiga boʻlgan ishonchni bekor qiladi va uni OT ishonchli sertifikatlar omboridan olib tashlaydi (aniq, idempotent). Faqat CA ayni paytda ishonchli boʻlsa koʻrsatiladi; satr ichidagi «CA oʻchirilsinmi?» tasdigʻini talab qiladi. |
-| **Konfiguratsiyani eksport qilish** | `GET /api/tools/agent-bridge/config`   | Koʻchma konfiguratsiya JSON faylini yuklab oladi (§3.7 ga qarang).                                                                                                                                                                             |
-| **Konfiguratsiyani import qilish**  | `POST /api/tools/agent-bridge/config`  | Avval eksport qilingan konfiguratsiya JSON faylini yuklaydi (§3.7 ga qarang).                                                                                                                                                                  |
+| Tugma                        | Marshrut                               | Nima qiladi                                                                                                                                                                                                            |
+| ---------------------------- | -------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| **Tashxis qo'ying**          | `GET /api/tools/agent-bridge/diagnose` | Capture-pipeline oʻz-oʻzini sinovdan oʻtkazadi va har bir tekshiruv hisobotini koʻrsatadi (✓/✗ + tuzatish boʻyicha maslahat).                                                                                          |
+| **Ta'mirlash**               | `POST /api/tools/agent-bridge/repair`  | Buzilish yoki SIGKILL tufayli qoldirilgan MITM tizimi holatini (DNS spoof yozuvlari, root CA, tizim proksi-serveri) bekor qiladi. Idempotent — holati toza bo'lsa, "Ta'mirlanadigan hech narsa yo'q" deb xabar beradi. |
+| **CA olib tashlang**         | `DELETE /api/tools/agent-bridge/cert`  | OS ishonchli do‘konidan MITM ildiz CA ishonchsiz qiladi va o‘chiradi (aniq, idempotent). Faqat CA hozirda ishonchli bo'lganda ko'rsatiladi; " CA o'chirilsinmi?" tasdiqlash.                                           |
+| **Eksport konfiguratsiyasi** | `GET /api/tools/agent-bridge/config`   | Portativ JSON konfiguratsiyasini yuklab oladi (§3.7 ga qarang).                                                                                                                                                        |
+| **Import konfiguratsiyasi**  | `POST /api/tools/agent-bridge/config`  | Oldindan eksport qilingan JSON konfiguratsiyasini yuklaydi (§3.7 ga qarang).                                                                                                                                           |
 
-Har bir agent kartasida oʻzining **Standart holatni tiklash** tugmasi ham mavjud (`POST
-/api/tools/agent-bridge/agents/{id}/reset`) — bu bir marta bosish orqali har bir agent uchun bekor qilish amali boʻlib, faqat shu
-agent hostlarining soxtalashtirilishini bekor qiladi, uning saqlangan model mosliklarini tozalaydi va `dns_enabled`/`setup_completed`
-holatini qayta oʻrnatadi, natijada IDE toʻliq qayta ishga tushirilgach, yana haqiqiy yuqori oqim xizmatiga ulanadi. U umumiy
-MITM serveri yoki ildiz CAga **tegmaydi** (boshqa agentlar hali ham ularga bogʻliq boʻlishi mumkin) — ularga yuqoridagi Server kartasi va
-**CAni oʻchirish** amali orqali kirish mumkin boʻlib qoladi. Windows tizimida u imkon qadar
-`ipconfig /flushdns` buyrugʻini ham ishga tushiradi, chunki Windows DNS Client hosts fayli yozuvlarini keshlaydi va aks holda
-endi olib tashlangan soxtalashtirish yozuvini oʻchirmaydi.
+Har bir agent kartasi ham o'ziga xos xususiyatlarga ega** Standartni tiklash** tugmasi (`POST /api/tools/agent-bridge/agents/{id}/reset`) — bir marta bosish bilan, har bir agent uchun bekor qilinadi, bu faqat o'sha agentning xostlarini buzadi, saqlangan model xaritalarini tozalaydi va `dns_enabled`/`setup_completed` holatini tiklaydi, shuning uchun IDE to'liq qayta ishga tushirilgandan so'ng yana haqiqiy yuqori oqim bilan gaplashadi. Bu qiladi** emas** umumiy MITM serveriga yoki CA ildiziga teging (boshqa agentlar hali ham ularga bog'liq bo'lishi mumkin) — bularga Server kartasi orqali kirish mumkin bo'ladi va** CA olib tashlang** yuqoridagi harakat. Windows da u `ipconfig /flushdns` ham ishga tushiradi, chunki Windows DNS Client xost-fayl yozuvlarini keshlaydi va boshqa hollarda yangi olib tashlangan parokandalikni tashlamaydi.
 
-**Diagnostika tekshiruvlari** (`src/mitm/inspector/diagnostics.ts` ichidagi `summarizeDiagnostics()`). Yoʻnalish har biri uchun taʼsirli tekshiruvni ishga tushiradi va mantiqiy qiymatlarni sof umumlashtiruvchiga uzatadi; yagona `healthy` xulosasi hamda har bir nosozlik uchun tavsiya qaytariladi:
+**Diagnostika tekshiruvlari** (`summarizeDiagnostics()` `src/mitm/inspector/diagnostics.ts`). Marshrut har biri uchun samarali zondni ishga tushiradi va mantiqiylarni sof summarizerga o'tkazadi; bitta `healthy` hukmi va har bir muvaffaqiyatsizlikka ishora qaytariladi:
 
-| Tekshiruv nomi     | Nimani tekshiradi                                                      | Nosozlik yuz bergandagi tavsiya                                                                                                                                   |
-| ------------------ | ---------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `server-running`   | MITM server jarayoni faol ekanini                                      | «MITM serveri ishlamayapti. Uni AgentBridge varagʻidan ishga tushiring.»                                                                                          |
-| `server-reachable` | MITM serveri oʻz portida ulanishlarni qabul qilishini (TCP tekshiruvi) | «MITM serveri oʻz portida ulanishlarni qabul qilmayapti. Port boʻsh ekanini va uni bogʻlash uchun imtiyozlaringiz borligini tekshiring.»                          |
-| `cert-exists`      | MITM sertifikati diskda yaratilganini                                  | «Hali hech qanday MITM sertifikati yaratilmagan. Uni AgentBridge varagʻidan yarating.»                                                                            |
-| `cert-trusted`     | MITM ildiz CA OT ishonchli sertifikatlar omborida mavjudligini         | «MITM ildiz CAsiga OT ombori ishonmaydi, shu sababli TLS tutib olish ishlamaydi. Sertifikatni AgentBridge varagʻidan ishonchli deb belgilang.»                    |
-| `dns-configured`   | Maqsadli host nomlari `/etc/hosts` ichida soxtalashtirilganini         | «Maqsadli host nomlari /etc/hosts ichida soxtalashtirilmagan, shu sababli trafik proksiga yetib bormaydi. Qamrab olmoqchi boʻlgan agent(lar) uchun DNSni yoqing.» |
+| Ismni tekshiring   | U nimani tasdiqlaydi                                             | Muvaffaqiyatsizlik haqida maslahat                                                                                                                                                     |
+| ------------------ | ---------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `server-running`   | MITM server jarayoni faol                                        | " MITM serveri ishlamayapti. AgentBridge yorlig'idan ishga tushiring."                                                                                                                 |
+| `server-reachable` | MITM serveri o'z portidagi ulanishlarni qabul qiladi (TCP probe) | " MITM serveri o'z portidagi ulanishlarni qabul qilmayapti. Port bepul ekanligini va uni bog'lash huquqiga ega ekanligingizni tekshiring."                                             |
+| `cert-exists`      | MITM sertifikati diskda yaratilgan                               | "Hech qanday MITM sertifikati yaratilmagan. AgentBridge sahifasidan bittasini yarating."                                                                                               |
+| `cert-trusted`     | MITM ildizi CA OS ishonchli do'konida                            | " OS do'koni MITM root CA ishonmaydi, shuning uchun TLS ushlash muvaffaqiyatsiz bo'ladi. AgentBridge yorlig'idagi sertifikatga ishoning."                                              |
+| `dns-configured`   | Maqsadli xost nomlari `/etc/hosts` da soxtalashtirilgan          | "Maqsadli xost nomlari /etc/hosts-da soxtalashtirilmaydi, shuning uchun trafik hech qachon proksi-serverga etib bormaydi. Siz qo'lga kiritmoqchi bo'lgan agent(lar) uchun DNS yoqing." |
 
-**Egasiz holat banneri:** sahifa nosozlikdan keyin qolib ketgan holatni (DNS soxtalashtirish / CA / tizim proksisi) aniqlasa, kartada qahrabo rangli banner — _«Avvalgi seans tizim holatini (DNS soxtalashtirish, CA yoki tizim proksisi) qoldirib ketgan. Uni tozalash uchun Tuzatishni ishga tushiring.»_ — koʻrsatiladi va **Tuzatish** tugmasi ajratib koʻrsatiladi. `Repair` ProxyBridgeʼning `--cleanup` bayrogʻiga ilova qatlami darajasidagi muqobildir (u vazifani `src/mitm/manager.ts` ichidagi `repairMitm()`ga topshiradi).
+**Yetim davlat bayrog‘i:** sahifa ishdan chiqqan holatni aniqlasa (DNS spoof / CA / tizim proksi), karta sariq rangli bannerni ko'rsatadi — _"Oldingi seans tizim holatini ortda qoldirgan (DNS spoof, CA yoki tizim proksi-serveri). Uni tozalash uchun Ta'mirlashni ishga tushiring."_ — va ta'kidlaydi.** Ta'mirlash** tugmasi. `Repair` ProxyBridge ning `--cleanup` bayrog‘ining dastur sathining analogidir (u `src/mitm/manager.ts` da `repairMitm()` ga vakil qiladi).
 
-> Qayta-qayta sudo soʻrovlarini oldini olish uchun MITM ildiz CA toʻxtatish/ishga tushirishlar orasida oʻrnatilgan holda
-> saqlanadi (mitmproxy/Charles bilan bir xil xatti-harakat), shu sababli uni olib tashlash toʻxtatish paytida avtomatik
-> bajariladigan amal emas, balki aniq **CAni oʻchirish** amalidir.
+> MITM ildizi CA takroriy sudo so'rovlarini oldini olish uchun stop/start bo'ylab o'rnatiladi ( mitmproxy/Charles bilan bir xil harakat), shuning uchun uni olib tashlash aniq.** CA olib tashlang** to'xtab turganda avtomatik ravishda sodir bo'ladigan narsa emas, balki harakat.
 
-### 3.7 Koʻchma konfiguratsiyani import/eksport qilish
+### 3.7 Portativ konfiguratsiya import/export
 
-AgentBridge sozlamani turli mashinalarda takrorlash mumkin boʻlishi uchun **operator sozlay oladigan** holatni versiyalangan JSON obyektiga serializatsiya qila oladi. Serializator — `src/lib/inspector/configPortability.ts` (`exportConfig()` / `importConfig()`), u `AgentBridgeConfigSchema` orqali tekshiriladi.
+AgentBridge seriallashtirishi mumkin** operator tomonidan sozlanishi** versiyali JSON blobga aylantiring, shuning uchun sozlashni mashinalar bo'ylab takrorlash mumkin. Serializator `src/lib/inspector/configPortability.ts` (`exportConfig()` / `importConfig()`), `AgentBridgeConfigSchema` tomonidan tasdiqlangan.
 
-Eksport aynan uchta qismni oʻz ichiga oladi (ichki standart qiymatlar ataylab eksport qilinmaydi, shuning uchun import qilish ularni hech qachon takrorlamaydi yoki ular bilan ziddiyatga kirmaydi):
+Eksport aniq uchta bo'lakni o'z ichiga oladi (o'rnatilgan standart sozlamalar qasddan qilingan**NOT** eksport qilinadi, shuning uchun import hech qachon ularni takrorlamaydi yoki ularga qarshi kurashmaydi):
 
-| Maydon           | Manba                                                                      | Izohlar                                                                   |
-| ---------------- | -------------------------------------------------------------------------- | ------------------------------------------------------------------------- |
-| `bypassPatterns` | foydalanuvchi belgilagan chetlab oʻtish andozalari (`agent_bridge_bypass`) | standart bank/gov/okta andozalari chiqarib tashlanadi                     |
-| `customHosts`    | Traffic Inspector maxsus hostlari (`inspector_custom_hosts`)               | har biri: `{ host, kind: "llm"\|"app"\|"custom", label? }`                |
-| `agentMappings`  | har bir agent uchun model mosliklari (`agent_bridge_mappings`)             | mosliklarga ega har bir agent uchun `{ [agentId]: [{ source, target }] }` |
+| Maydon           | Manba                                                                                | Eslatmalar                                                                     |
+| ---------------- | ------------------------------------------------------------------------------------ | ------------------------------------------------------------------------------ |
+| `bypassPatterns` | foydalanuvchi tomonidan belgilangan chetlab o'tish naqshlari (`agent_bridge_bypass`) | standart bank/gov/okta naqshlari bundan mustasno                               |
+| `customHosts`    | Traffic Inspector maxsus xostlar (`inspector_custom_hosts`)                          | har biri: `{ host, kind: "llm"\|"app"\|"custom", label? }`                     |
+| `agentMappings`  | har bir agent uchun model xaritalari (`agent_bridge_mappings`)                       | Xaritaga ega bo'lgan har bir agent uchun `{ [agentId]: [{ source, target }] }` |
 
 ```jsonc
 // GET /api/tools/agent-bridge/config
@@ -334,19 +308,17 @@ Eksport aynan uchta qismni oʻz ichiga oladi (ichki standart qiymatlar ataylab e
   "version": 1,
   "bypassPatterns": ["*.internal.example.com"],
   "customHosts": [{ "host": "api.example.com", "kind": "llm", "label": null }],
-  "agentMappings": {
-    "copilot": [{ "source": "gpt-4o", "target": "claude-sonnet-4.7" }],
-  },
+  "agentMappings": { "copilot": [{ "source": "gpt-4o", "target": "claude-sonnet-4.7" }] },
 }
 ```
 
-**Import qilish tartibi** (`POST /api/tools/agent-bridge/config`): chetlab oʻtish andozalari va har bir agent uchun mosliklar **toʻliq almashtiriladi**; maxsus hostlar **idempotent tarzda** qoʻshiladi (`INSERT OR IGNORE`). Javobda har biridan nechtasi qoʻllangani koʻrsatiladi:
+**Import harakati** (`POST /api/tools/agent-bridge/config`): chetlab o'tish naqshlari va har bir agent xaritalash** ulgurji almashtiring** ; maxsus xostlar qo'shiladi** bexosdan** (`INSERT OR IGNORE`). Javobda har birining nechtasi qo'llangani haqida xabar beriladi:
 
 ```jsonc
 { "ok": true, "bypassPatterns": 1, "customHosts": 1, "agents": 1 }
 ```
 
-Konfiguratsiyaga **KIRITILMAYDIGAN** maʼlumotlar: serverning ishlash holati, sertifikat yoʻllari, har bir agentning DNS holati, yuqori oqim CA yoʻli va TPROXY sozlamalari — bular koʻchma parametrlar emas, balki host/ish vaqti holatidir.
+Nima**NOT** konfiguratsiyada: serverning ish holati, sertifikat yo'llari, har bir agentning DNS holati, yuqori oqim CA yo'li va TPROXY sozlamalari — ular portativ afzalliklar emas, host/runtime holatidir.
 
 ---
 
@@ -387,96 +359,91 @@ Aniqlashda operatsion tizimga xos yo‘llar va binar fayl tekshiruvlaridan foyda
 
 ## §5 Xavfsizlik
 
-### Qo‘llaniladigan qat’iy qoidalar
+### Qattiq qoidalar qo'llaniladi
 
-| Qoida                             | Qo‘llanishi                                                                                                       |
-| --------------------------------- | ----------------------------------------------------------------------------------------------------------------- |
-| **#12** `sanitizeErrorMessage`    | Barcha ishlov beruvchi xatolari javob yoki bufer yozuviga kiritilishidan oldin tozalanadi                         |
-| **#13** Shell muhitini uzatish    | `/etc/hosts` tahrirlari `env` parametridan foydalanadi — yo‘llar satrga interpolyatsiya qilinmaydi                |
-| **#15 + #17** `isLocalOnlyPath()` | `/api/tools/agent-bridge/` — LOCAL_ONLY + SPAWN_CAPABLE; autentifikatsiyadan oldin loopback majburiy tekshiriladi |
+| Qoida                             | Ilova                                                                                            |
+| --------------------------------- | ------------------------------------------------------------------------------------------------ |
+| **#12** `sanitizeErrorMessage`    | Barcha ishlov beruvchi xatolar javob yoki buferga kirishdan oldin tozalanadi                     |
+| **#13** Shell env-o'tish          | `/etc/hosts` tahrirlari `env` opsiyasidan foydalanadi — yo‘llarning string interpolatsiyasi yo‘q |
+| **#15 + #17** `isLocalOnlyPath()` | `/api/tools/agent-bridge/` LOCAL_ONLY + SPAWN_CAPABLE — autentsiyasidan oldin amalga oshiriladi. |
 
-### Maxfiy hostlar uchun chetlab o‘tish ro‘yxati
+### Nozik xostlar uchun chetlab o'tish ro'yxati
 
-Chetlab o‘tish ro‘yxati moliyaviy muassasalar, OAuth/SSO provayderlari va boshqa maxfiy hostlar **hech qachon deshifrlanmasligini** ta’minlaydi. Ularning TLS trafigi shaffof TCP tunneli orqali o‘tadi — OmniRoute hech qachon ochiq matnni ko‘rmaydi.
+Aylanib o'tish ro'yxati moliyaviy institutlar, OAuth/SSO provayderlari va boshqa nozik xostlar ekanligini ta'minlaydi** hech qachon shifrlanmagan** . Ularning TLS trafiki shaffof TCP tunnel — OmniRoute hech qachon ochiq matnni ko'rmaganidek o'tadi.
 
-Standart chetlab o‘tish andozalariga quyidagilar kiradi:
+Birlamchi chetlab o'tish naqshlari quyidagilarni o'z ichiga oladi:
 
-- `*.bank.*`, `*.gov.*` (moliya/hukumat)
-- `*.okta.com`, `*.auth0.com`, `*.microsoft.com` (SSO/identifikatsiya)
-- `*.apple.com`, `*.icloud.com` (Apple tizim xizmatlari)
+- `*.bank.*`, `*.gov.*` (financial/government)
+- `*.okta.com`, `*.auth0.com`, `*.microsoft.com` (SSO/identity)
+- `*.apple.com`, `*.icloud.com` (Apple tizimi xizmatlari)
 
-Foydalanuvchi qo‘shgan chetlab o‘tish andozalari `agent_bridge_bypass` jadvalida saqlanadi va barcha boshqa qoidalardan ustun turadi.
+Foydalanuvchi tomonidan qo'shilgan chetlab o'tish naqshlari `agent_bridge_bypass` jadvalida saqlanadi va hamma narsadan ustun turadi.
 
-### Sirlarni niqoblash
+### Yashirin niqoblash
 
-`src/mitm/maskSecrets.ts` faylidagi `maskSecrets()` quyidagi hollarda qo‘llaniladi:
+`src/mitm/maskSecrets.ts` dan `maskSecrets()` qo'llaniladi:
 
-- Har bir so‘rov tanasiga `TrafficBuffer.push()` dan oldin
-- Har bir sarlavhaga jurnalga yozish yoki uzatishdan oldin
+- `TrafficBuffer.push()` oldin har bir so'rov tanasi bo'yicha
+- Tizimga kirish yoki translyatsiya qilishdan oldin har bir sarlavhada
 
-Andozalar: `sk-`/`ak-`/`pk-` prefiksli tokenlar, `Bearer` tokenlari va uzunligi ≥40 belgidan iborat umumiy tokenlar.
+Shakllar: `sk-`/`ak-`/`pk-` prefiks tokenlari, `Bearer` tokenlari va umumiy tokenlar ≥ 40 belgidan iborat.
 
 ### Yuqori oqim CA sertifikati
 
-`AGENTBRIDGE_UPSTREAM_CA_CERT` o‘rnatilganda, fayl ishga tushirish vaqtida o‘qiladi. Agar yo‘l mavjud bo‘lsa-yu, faylni o‘qib bo‘lmasa, AgentBridge aniq xatoni jurnalga yozadi va ishga tushishni rad etadi (korporativ muhitlarda yashirin TLS nosozliklarining oldini oladi).
+`AGENTBRIDGE_UPSTREAM_CA_CERT` o'rnatilganda, fayl ishga tushirilganda o'qiladi. Agar yo'l mavjud bo'lsa-yu, lekin faylni o'qib bo'lmasa, AgentBridge aniq xatoni qayd qiladi va ishga tushirishni rad etadi (korporativ muhitda jim TLS nosozliklarining oldini oladi).
 
-### Ma’lum cheklovlar
+### Ma'lum cheklovlar
 
-- **443-port imtiyoz talab qiladi**: Linux’da AgentBridge Node binar fayli uchun `setcap 'cap_net_bind_service=+ep'` talab qiladi yoki `authbind` orqali ishga tushirilishi kerak. Sozlash ustasi operatsion tizimga xos ko‘rsatmalarni namoyish etadi.
-- **IDE’ni qayta ishga tushirish talab qilinadi**: DNS qayta yo‘naltirilgandan keyin yangi host aniqlanishi kuchga kirishi uchun IDE qayta ishga tushirilishi kerak.
-- **Qat’iy belgilangan OAuth tokenlari**: Ayrim agentlar (Kiro, Antigravity) OAuth yangilash tokenlarini lokal saqlaydi. Bular AgentBridge uchun shaffof — u har bir so‘rovdagi Bearer tokenini ko‘radi va jurnalga yozishdan oldin uni niqoblaydi.
-- **Electron frontendlariga `NODE_EXTRA_CA_CERTS` kerak**: Frontendi ichki Node/Electron muhitida ishlaydigan IDE’lar operatsion tizim/NSS ishonchli sertifikatlar omborini e’tiborsiz qoldiradi va `NODE_EXTRA_CA_CERTS` o‘rnatilgan shell orqali ishga tushirilishi kerak (§3.2 ga qarang). U mavjud bo‘lmagandagi alomat: IDE backendi autentifikatsiyadan o‘tadi (MITM `200` javoblarini ko‘rsatadi), ammo UI tizimga kirmagan holatda qoladi.
-- **Bitta IDE’ning bir nechta o‘rnatilishi mustaqildir**: tizim darajasidagi o‘rnatish (masalan, `/usr/share/antigravity/antigravity`) va foydalanuvchi uchun lokal «Full» o‘rnatish (masalan, `~/AntigravityIDE_Full/antigravity-ide`) o‘z bajarish muhitlariga ega alohida jarayonlardir — har biri CA kiritilgan holda qayta ishga tushirilishi kerak. Qayta ishga tushirishdan oldin binar fayl yo‘li orqali aynan qaysi biri ishlayotganini aniqlang.
-- **Identifikatsiyani yo‘naltirilgan model emas, agentning tizim prompti belgilaydi**: agent modelini boshqa provayderga moslashtirganingizda ham javob agentning asl identifikatsiyasini da’vo qiladi (masalan, Antigravity «Meni Gemini quvvatlantiradi» deb javob beradi), chunki IDE buni tizim promptiga kiritadi. Haqiqiy backendni modeldan uning kimligini so‘rab emas, `call_logs` / `proxy_logs` ichidagi (`provider`, `model`, `target_format`) orqali tasdiqlang.
+- **Port 443 imtiyoz talab qiladi** : Linux da, AgentBridge tugun ikkilik tizimida `setcap 'cap_net_bind_service=+ep'` kerak yoki `authbind` orqali ishlaydi. O'rnatish ustasi OS uchun maxsus ko'rsatmalarni ko'rsatadi.
+- **IDE qayta ishga tushirish talab qilinadi** : DNS qayta yo'naltirishdan so'ng, yangi xost ruxsati kuchga kirishi uchun IDE qayta ishga tushirilishi kerak.
+- **Qattiq kodlangan OAuth tokenlari** : Ba'zi agentlar (Kiro, Antigravity) OAuth yangilash tokenlarini mahalliy darajada saqlaydi. Bular AgentBridge — uchun shaffof bo'lib, u har bir so'rovda Bearer tokenini ko'radi, u jurnalga kirishdan oldin maskalanadi.
+- **Electron frontendlari uchun `NODE_EXTRA_CA_CERTS` kerak** : jamlangan Node/Electron ish vaqtida ishlaydigan IDEs OS/NSS ishonchli do‘koniga e’tibor bermaydi va `NODE_EXTRA_CA_CERTS` to‘plamiga ega qobiqdan ishga tushirilishi kerak (3.2-bandga qarang). Yo'qolganida simptom: IDE backend autentifikatsiya qiladi (MITM `200` s ni ko'rsatadi), lekin UI tizimdan chiqib qoladi.
+- **macOS da Antigravity 2.25.0: til serveri CA ko'prigini qabul qilmaydi** : Antigravity 2.25.0 (#18016) bo'yicha hisobotda Go `language_server` `x509: certificate signed by unknown authority` bilan bajarilmaydi, `security verify-cert` va `curl` esa bir xil mashinada ko'prik sertifikatini qabul qiladi. Ikkilik o'rnatilgan Google ildiz ro'yxatiga ega va maxsus ildizlar uchun bayroqqa ega emas. Uning satrlari `ca_cert_path` maydonini nomlaydi, lekin uni o'rnatadigan hech narsa topilmadi. Ushbu tuzilmani CA ko'prigini qabul qilishning qo'llab-quvvatlanadigan usuli ma'lum emas, shuning uchun AgentBridge uni ushlab tura olmaydi. Boshqa Antigravity versiyalari va boshqa platformalar tekshirilmagan.
+- **Xuddi shu IDE ning bir nechta o'rnatilishi mustaqildir** : tizimni oʻrnatish (masalan, `/usr/share/antigravity/antigravity`) va foydalanuvchi tomonidan mahalliy “Toʻliq” oʻrnatish (masalan, `~/AntigravityIDE_Full/antigravity-ide`) oʻz ish vaqtlariga ega boʻlgan alohida jarayonlardir — har biri CA kiritilgan holda qayta ishga tushirilishi kerak. Qayta ishga tushirishdan oldin qaysi biri ikkilik yo'l bilan ishlayotganini aniqlang.
+- **Identifikatsiya marshrutlangan model emas, balki agentning tizim taklifi tomonidan o'rnatiladi** : agentning modelini boshqa provayderga almashtirganingizda, javob agentning identifikatoriga da'vo qiladi (masalan Antigravity "Men Gemini tomonidan quvvatlanaman" deb javob beradi), chunki IDE buni tizim so'roviga kiritadi. Modeldan kimligini so'rash orqali emas, balki `call_logs` / `proxy_logs` (`provider`, `model`, `target_format`) da haqiqiy backendni tasdiqlang.
 
 ---
 
-## §6 Muammolarni bartaraf etish
+## §6 Nosozliklarni bartaraf etish
 
-### 443-port ziddiyati
+### Port 443 ziddiyat
 
-Agar boshqa jarayon allaqachon 443-portni tinglayotgan boʻlsa (veb-server, VPN va hokazo):
+Agar boshqa jarayon allaqachon 443-portda tinglayotgan bo'lsa (veb-server, VPN va boshqalar):
 
 ```bash
-lsof -i :443          # jarayonni topish
-sudo fuser -k 443/tcp  # majburan toʻxtatish (ehtiyotkorlik bilan ishlating)
+lsof -i :443          # find the process
+sudo fuser -k 443/tcp  # force-kill (use with care)
 ```
 
-Muqobil ravishda, AgentBridge sozlamalarida imtiyozsiz portni sozlang va `iptables` / `pf` qayta yoʻnaltirish qoidalarini oʻrnating.
+Shu bilan bir qatorda, AgentBridge sozlamalarida imtiyozli bo'lmagan portni sozlang va `iptables` / `pf` qayta yo'naltirish qoidalarini o'rnating.
 
-### Sertifikat ishonchli deb topilmadi
+### Sertifikat ishonchli emas
 
-Agar AgentBridge ishga tushirilgandan keyin IDE TLS xatolarini koʻrsatsa:
+Agar AgentBridge ishga tushirilgandan so'ng IDE TLS xatolarini ko'rsatsa:
 
-1. Sertifikat oʻrnatilganini tekshiring: `security find-certificate -c "OmniRoute AgentBridge"` (macOS) yoki `certutil -L -d sql:$HOME/.pki/nssdb` (Linux/NSS)
-2. Ayrim ilovalar oʻz ishonchli sertifikatlar omborini yuritadi (Firefox, Linux’dagi Chrome). "Trust Cert" amalini yana bajaring va NSS/Firefox’ga xos sertifikatlar omborini tekshiring.
-3. Ishonch oʻrnatilgandan keyin IDE’ni qayta ishga tushiring — davom etayotgan TLS seanslari eski ishonch holatidan foydalanadi.
+1. Sertifikat o'rnatilganligini tasdiqlang: `security find-certificate -c "OmniRoute AgentBridge"` (macOS) yoki `certutil -L -d sql:$HOME/.pki/nssdb` (Linux/NSS)
+2. Ba'zi ilovalar o'zlarining ishonchli do'konlariga ega (Firefox, Chrome on Linux). "Trust Cert" ni qayta ishga tushiring va NSS/Firefox-specific sertifikat do'konini tekshiring.
+3. Ishonchli — in-flight TLS seanslari eski ishonch holatidan foydalangandan so'ng IDE qayta ishga tushiring.
 
-### Ishonchli CA mavjudligiga qaramay, IDE tizimdan chiqib ketgan / "connection error"
+### IDE tizimdan chiqdi / ishonchli CA qaramay "ulanish xatosi"
 
-Alomat: DNS qayta yoʻnaltirilib, CA’ga ishonch oʻrnatilgandan keyin Electron asosidagi IDE (masalan, Antigravity)
-**tizimdan chiqilgan** holatda ochiladi yoki autentifikatsiya/ulanish xatosini koʻrsatadi, ammo MITM jurnalida
-boshlangʻich chaqiruvlar (`loadCodeAssist`, `fetchAvailableModels`, …) `200` qaytarayotgani koʻrinadi.
+Alomat: DNS qayta yo'naltirish va CA ishongandan so'ng, elektronga asoslangan IDE (masalan, Antigravity) ochiladi.** tizimdan chiqdi** yoki authentication/connection xatosini ko'rsatadi, lekin MITM jurnali `200` qaytaruvchi yuklash qo'ng'iroqlarini (`loadCodeAssist`, `fetchAvailableModels`, …) ko'rsatadi.
 
-Sabab: IDE bilan birga taqdim etilgan **Node/Electron bajarilish muhiti operatsion tizimning ishonchli sertifikatlar omborini eʼtiborsiz qoldiradi**. Mahalliy
-bekend (Go til serveri) operatsion tizim CA sertifikatiga ishonadi va autentifikatsiyadan oʻtadi, biroq Electron frontendi
-ishonmaydi — shu sababli UI oʻzini oflayn deb hisoblaydi.
+Sababi: IDE** to'plangan Node/Electron ish vaqti OS ishonchli do'konini e'tiborsiz qoldiradi** . Mahalliy backend (Go tili serveri) OS CA ishonadi va autentifikatsiya qiladi, lekin Electron frontend — emas, shuning uchun UI uni oflayn deb hisoblaydi.
 
-Yechim (har ikki qadam): `NODE_EXTRA_CA_CERTS=<ca.crt>` ni eksport qiling **va IDE’ni ish stoli
-belgisidan emas, aynan shu qobiqdan qayta ishga tushiring**. Avval IDE’dan toʻliq chiqing — Electron’ning yagona nusxa qulfi
-sababli ikkinchi ishga tushirish mavjud jarayonni shunchaki fokuslaydi va yangi muhit eʼtiborsiz qoldiriladi. §3.2 ga qarang.
-Bu mustaqil agent MITM orqali ishlaydigan, ammo IDE
-varianti ayni sozlama ostida ishlamay qoladigan ochiq yuqori oqim hisobotidagi holatni takrorlaydi.
+Agar til serveri jurnali (`~/Library/Logs/Antigravity/language_server.log` on macOS) `x509: certificate signed by unknown authority` ko'rsatsa, backend o'zi CA rad etadi va quyidagi tuzatish amal qilmaydi. §5-dagi Ma'lum cheklovlarga qarang.
 
-### DNS tarqalmadi
+Tuzatish (ikkala qadam): `NODE_EXTRA_CA_CERTS=<ca.crt>` eksporti** va o'sha qobiqdan IDE qayta ishga tushiring** , ish stoli belgisidan emas. IDE birinchi — Electron ning singleton qulfini butunlay tark etish ikkinchi ishga tushirish faqat mavjud jarayonga fokuslanishini va yangi muhit e'tiborga olinmasligini anglatadi. §3.2 ga qarang. Bu ochiq yuqori oqim hisobotini aks ettiradi, bunda mustaqil agent MITM orqali ishlaydi, biroq IDE varianti bir xil sozlashda ishlamay qoladi.
 
-`/etc/hosts` yangilanganini tekshiring:
+### DNS targ'ib qilinmagan
+
+`/etc/hosts` yangilanganligini tekshiring:
 
 ```bash
 grep "omniroute\|127.0.0.1.*github\|127.0.0.1.*cursor" /etc/hosts
 ```
 
-DNS keshini tozalang:
+DNS keshini tozalash:
 
 ```bash
 # macOS
@@ -489,80 +456,80 @@ ipconfig /flushdns
 
 ### IDE aniqlanmadi
 
-Avtomatik aniqlash keng tarqalgan oʻrnatish yoʻllaridan foydalanadi. Agar aniqlash muvaffaqiyatsiz tugasa, ammo IDE oʻrnatilgan boʻlsa:
+Avtomatik aniqlash umumiy o'rnatish yo'llaridan foydalanadi. Agar aniqlash muvaffaqiyatsiz bo'lsa, lekin IDE o'rnatilgan bo'lsa:
 
-- IDE binar fayli nostandart joylashuvda ekanini tekshiring
-- Setup Wizard ishlashda davom etadi — aniqlashdagi muvaffaqiyatsizlik shunchaki nishonchada oʻrnatish yoʻli koʻrsatilmasligini anglatadi
+- IDE binari nostandart joyda ekanligini tekshiring
+- O'rnatish ustasi hali ham ishlaydi — aniqlashda xatolik faqatgina nishon o'rnatish yo'lini ko'rsatmasligini anglatadi
 
-### Handler xatolari (yuqori oqimdan olish muvaffaqiyatsiz)
+### Ishlovchi xatoliklari (yuqoriga olib kelish muvaffaqiyatsiz tugadi)
 
-Agar AgentBridge soʻrovlarni tutib olsa-yu, lekin barcha soʻrovlar muvaffaqiyatsiz tugasa:
+Agar AgentBridge tutsa, lekin barcha so'rovlar bajarilmasa:
 
-1. `/dashboard/providers` manzilida kamida bitta provayder ulanganini tekshiring
-2. OmniRoute server jurnallarini tekshiring: `.env` ichida `APP_LOG_LEVEL=debug`
-3. `OMNIROUTE_BASE_URL` toʻgʻri marshrutizator soʻnggi nuqtasiga ishora qilayotganini tekshiring (standart: `http://127.0.0.1:20128`)
+1. `/dashboard/providers`-da kamida bitta provayder ulanganligini tekshiring
+2. OmniRoute server jurnallarini tekshiring: `APP_LOG_LEVEL=debug` in `.env`
+3. To'g'ri yo'riqnoma so'nggi nuqtasiga `OMNIROUTE_BASE_URL` nuqtalarini tekshiring (standart: `http://127.0.0.1:20128`)
 
 ---
 
 ## §7 API maʼlumotnomasi
 
-Barcha marshrutlar `LOCAL_ONLY` (faqat loopback, autentifikatsiyadan oldin majburiy tekshiriladi) va `SPAWN_CAPABLE` hisoblanadi. `src/server/authz/routeGuard.ts` fayliga qarang.
+Barcha yoʻnalishlar `LOCAL_ONLY` (faqat loopback, autentifikatsiyadan oldin majburiy tekshiriladi) va `SPAWN_CAPABLE` hisoblanadi. `src/server/authz/routeGuard.ts` fayliga qarang.
 
 Asosiy yoʻl: `/api/tools/agent-bridge/`
 
-| Metod               | Yoʻl                                           | Tavsif                                                                                                                                                                |
-| ------------------- | ---------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| GET                 | `/api/tools/agent-bridge/state`                | Serverning global holati + har bir agent uchun aniqlash/holat maʼlumotlari                                                                                            |
-| GET                 | `/api/tools/agent-bridge/agents`               | Roʻyxatdan oʻtgan agentlar roʻyxati (id, nom, xostlar, yaroqlilik, holat)                                                                                             |
-| GET                 | `/api/tools/agent-bridge/agents/{id}`          | Bitta agentning holati (maqsad konfiguratsiyasi + aniqlash + saqlangan holat)                                                                                         |
-| PATCH               | `/api/tools/agent-bridge/agents/{id}`          | Agent uchun `setup_completed` qiymatini yangilash                                                                                                                     |
-| GET                 | `/api/tools/agent-bridge/agents/{id}/detect`   | Agent uchun aniqlash tekshiruvini ishga tushirish (`installed`, `version?`, `path?`)                                                                                  |
-| POST                | `/api/tools/agent-bridge/agents/{id}/dns`      | Agent uchun DNSʼni yoqish/oʻchirish (`{enabled: boolean}`)                                                                                                            |
-| GET                 | `/api/tools/agent-bridge/agents/{id}/mappings` | Agent uchun model mosliklari                                                                                                                                          |
-| PUT                 | `/api/tools/agent-bridge/agents/{id}/mappings` | Model mosliklarini almashtirish                                                                                                                                       |
-| POST                | `/api/tools/agent-bridge/agents/{id}/reset`    | Standart holatni tiklash: bu agentning DNS soxtalashtirishini bekor qilish, mosliklarini tozalash va holatini tiklash (§3.6 ga qarang)                                |
-| POST                | `/api/tools/agent-bridge/server`               | Serverni ishga tushirish/toʻxtatish/qayta ishga tushirish (`action: "start"\|"stop"\|"restart"\|"trust-cert"\|"regenerate-cert"`)                                     |
-| GET                 | `/api/tools/agent-bridge/cert`                 | Sertifikat holati (`exists`, `trusted`, `path`)                                                                                                                       |
-| POST                | `/api/tools/agent-bridge/cert`                 | MITM ildiz CA sertifikatiga ishonish (oʻrnatish)                                                                                                                      |
-| DELETE              | `/api/tools/agent-bridge/cert`                 | MITM ildiz CA sertifikatiga ishonchni bekor qilish (olib tashlash) — idempotent (§3.6 ga qarang)                                                                      |
-| POST                | `/api/tools/agent-bridge/cert/regenerate`      | Oʻzi imzolagan MITM sertifikatini qayta yaratish                                                                                                                      |
-| GET                 | `/api/tools/agent-bridge/cert/download`        | Yuklab olish uchun PEM sertifikatini oqim orqali uzatish                                                                                                              |
-| GET                 | `/api/tools/agent-bridge/bypass`               | Chetlab oʻtish andozalari roʻyxati (`default` + `user`)                                                                                                               |
-| POST                | `/api/tools/agent-bridge/bypass`               | Foydalanuvchi belgilagan chetlab oʻtish andozalarini toʻliq almashtirish                                                                                              |
-| DELETE              | `/api/tools/agent-bridge/bypass?pattern=...`   | Foydalanuvchi belgilagan bitta chetlab oʻtish andozasini olib tashlash                                                                                                |
-| GET                 | `/api/tools/agent-bridge/diagnose`             | Tutib olish konveyerining oʻz-oʻzini tekshirishi (§3.6 ga qarang)                                                                                                     |
-| POST                | `/api/tools/agent-bridge/repair`               | Egasi qolmagan MITM tizim holatini bekor qilish (§3.6 ga qarang)                                                                                                      |
-| GET                 | `/api/tools/agent-bridge/config`               | Koʻchma konfiguratsiyani JSON formatida eksport qilish (§3.7 ga qarang)                                                                                               |
-| POST                | `/api/tools/agent-bridge/config`               | Koʻchma konfiguratsiyani JSON formatida import qilish (§3.7 ga qarang)                                                                                                |
-| GET                 | `/api/tools/agent-bridge/upstream-ca`          | Sozlangan yuqori oqim CA yoʻlini olish                                                                                                                                |
-| POST                | `/api/tools/agent-bridge/upstream-ca`          | Yuqori oqim CA yoʻlini tekshirish + saqlash                                                                                                                           |
-| POST                | `/api/tools/agent-bridge/upstream-ca/test`     | Yuqori oqim CA yoʻlini faqat tekshirish (sinov tariqasida) — saqlanmaydi                                                                                              |
-| GET / POST / DELETE | `/api/tools/agent-bridge/tproxy`               | TPROXY shaffof deshifrlash orqali tutib olish rejimi — `docs/security/MITM-TPROXY-DECRYPT.md` fayliga qarang (git ichida; `/docs` tarkibiga kompilyatsiya qilinmagan) |
+| Metod               | Yoʻl                                           | Tavsif                                                                                                                                            |
+| ------------------- | ---------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------- |
+| GET                 | `/api/tools/agent-bridge/state`                | Global server holati + har bir agent uchun aniqlash/holat                                                                                         |
+| GET                 | `/api/tools/agent-bridge/agents`               | Roʻyxatdan oʻtgan agentlar roʻyxati (id, nom, hostlar, yaroqlilik, holat)                                                                         |
+| GET                 | `/api/tools/agent-bridge/agents/{id}`          | Bitta agent holati (maqsad konfiguratsiyasi + aniqlash + saqlangan holat)                                                                         |
+| PATCH               | `/api/tools/agent-bridge/agents/{id}`          | Agent uchun `setup_completed` qiymatini yangilash                                                                                                 |
+| GET                 | `/api/tools/agent-bridge/agents/{id}/detect`   | Agent uchun aniqlash tekshiruvini ishga tushirish (`installed`, `version?`, `path?`)                                                              |
+| POST                | `/api/tools/agent-bridge/agents/{id}/dns`      | Agent uchun DNSʼni yoqish/oʻchirish (`{enabled: boolean}`)                                                                                        |
+| GET                 | `/api/tools/agent-bridge/agents/{id}/mappings` | Agent uchun model mosliklari                                                                                                                      |
+| PUT                 | `/api/tools/agent-bridge/agents/{id}/mappings` | Model mosliklarini almashtirish                                                                                                                   |
+| POST                | `/api/tools/agent-bridge/agents/{id}/reset`    | Standart holatni tiklash: ushbu agentning DNS soxtalashtirishini bekor qilish, mosliklarini tozalash va holatini tiklash (§3.6 ga qarang)         |
+| POST                | `/api/tools/agent-bridge/server`               | Serverni ishga tushirish/toʻxtatish/qayta ishga tushirish (`action: "start"\|"stop"\|"restart"\|"trust-cert"\|"regenerate-cert"`)                 |
+| GET                 | `/api/tools/agent-bridge/cert`                 | Sertifikat holati (`exists`, `trusted`, `path`)                                                                                                   |
+| POST                | `/api/tools/agent-bridge/cert`                 | MITM ildiz CAʼsiga ishonish (oʻrnatish)                                                                                                           |
+| DELETE              | `/api/tools/agent-bridge/cert`                 | MITM ildiz CAʼsiga ishonchni bekor qilish (olib tashlash) — idempotent (§3.6 ga qarang)                                                           |
+| POST                | `/api/tools/agent-bridge/cert/regenerate`      | Sertifikat modelini oʻzgartirmasdan faol sertifikatni qayta yaratish (eskirgan yakuniy sertifikat yoki ildiz CA rotatsiyasi — §3.1 ga qarang)     |
+| GET                 | `/api/tools/agent-bridge/cert/download`        | Faol PEM sertifikatini yuklab olish uchun oqim orqali uzatish (ildiz CA modelida `ca.crt`, eskirgan yakuniy sertifikat oʻrnatmasida `server.crt`) |
+| GET                 | `/api/tools/agent-bridge/bypass`               | Chetlab oʻtish andozalari roʻyxati (`default` + `user`)                                                                                           |
+| POST                | `/api/tools/agent-bridge/bypass`               | Foydalanuvchi belgilagan chetlab oʻtish andozalarini toʻliq almashtirish                                                                          |
+| DELETE              | `/api/tools/agent-bridge/bypass?pattern=...`   | Foydalanuvchi belgilagan bitta chetlab oʻtish andozasini olib tashlash                                                                            |
+| GET                 | `/api/tools/agent-bridge/diagnose`             | Tutib olish konveyerining oʻz-oʻzini tekshirishi (§3.6 ga qarang)                                                                                 |
+| POST                | `/api/tools/agent-bridge/repair`               | Yetim qolgan MITM tizim holatini bekor qilish (§3.6 ga qarang)                                                                                    |
+| GET                 | `/api/tools/agent-bridge/config`               | Koʻchma konfiguratsiya JSONʼini eksport qilish (§3.7 ga qarang)                                                                                   |
+| POST                | `/api/tools/agent-bridge/config`               | Koʻchma konfiguratsiya JSONʼini import qilish (§3.7 ga qarang)                                                                                    |
+| GET                 | `/api/tools/agent-bridge/upstream-ca`          | Sozlangan yuqori oqim CA yoʻlini olish                                                                                                            |
+| POST                | `/api/tools/agent-bridge/upstream-ca`          | Yuqori oqim CA yoʻlini tekshirish + saqlash                                                                                                       |
+| POST                | `/api/tools/agent-bridge/upstream-ca/test`     | Yuqori oqim CA yoʻlini faqat tekshirish (sinov rejimi) — saqlanmaydi                                                                              |
+| GET / POST / DELETE | `/api/tools/agent-bridge/tproxy`               | TPROXY shaffof-deshlash tutib olish rejimi — `docs/security/MITM-TPROXY-DECRYPT.md` fayliga qarang (git; `/docs` ichiga kompilyatsiya qilinmaydi) |
 
 Toʻliq OpenAPI sxemalari: `docs/openapi.yaml` → `AgentBridge` tegi.
 
 ---
 
-## §8 Yo‘l xaritasi
+## §8 Yo'l xaritasi
 
-### Trae’ni o‘rganish
+### Trae tekshiruvi
 
-Trae — nisbatan yangi AI kod yozish yordamchisi. Handler’ni amalga oshirishdan oldin:
+Trae nisbatan yangi AI kodlash yordamchisidir. Ishlovchini amalga oshirishdan oldin:
 
-1. VS Code / JetBrains marketpleyslarida yoki mustaqil ilova sifatida binar fayl/kengaytmani aniqlash
-2. API hostlari va endpoint tuzilmalarini aniqlash uchun mitmproxy yordamida trafikni yozib olish
-3. Autentifikatsiya mexanizmini aniqlash
-4. TOS va API’ni aniqlash imkoniyatiga asoslanib, davom etish yoki etmaslikni baholash
+1. VS Code / JetBrains bozorlarida yoki mustaqil ilova sifatida binary/extension aniqlang
+2. API xostlari va oxirgi nuqta shakllarini kashf qilish uchun mitmproxy yordamida trafikni yozib oling
+3. Autentifikatsiya mexanizmini aniqlang
+4. go/no-go TOS va API kashfiyotiga asoslangan holda baholang
 
-O‘rganish yakunlangunga qadar boshqaruv panelidagi Trae kartasida "Yaroqliligini bildirish" havolasi bilan "O‘rganilmoqda" belgisi ko‘rsatiladi. `src/mitm/handlers/trae.ts` dagi handler zagotovkasi tuzilmaviy `Hali amalga oshirilmagan` xatosini chiqaradi.
+Tekshiruv tugaguniga qadar asboblar panelidagi Trae kartasi “Yashash qobiliyati haqida hisobot” havolasi bilan “Tekshirish” nishonini koʻrsatadi. `src/mitm/handlers/trae.ts` da ishlov beruvchi stub tuzilgan `Not yet implemented` xatosini chiqaradi.
 
-### Rejadagi agentlar (MITM talab qilinadi — maxsus asosiy URL’ni qo‘llab-quvvatlamaydi)
+### Backlog agentlari (MITM talab qilinadi — maxsus baza URL yordami yo'q)
 
-Quyidagi vositalarning joriy versiyalari maxsus asosiy URL’larni qo‘llab-quvvatlamaydi, shu sababli MITM trafikni tutib olishning yagona usuli hisoblanadi. Yaroqlilikni baholash kutilmoqda:
+Quyidagi vositalar joriy versiyalarida maxsus baza URLs qo'llab-quvvatlamaydi, bu esa MITM yagona tutilish yo'liga aylantiradi. Hayotiylikni baholash kutilmoqda:
 
 - **Windsurf** (Codeium/Cognition)
-- **Amp** (Sourcegraph)
-- **Amazon Q / Kiro CLI** (AWS Bedrock — Kiro IDE’dan alohida)
-- **Cowork** (Anthropic desktop)
+- **Amp** (Manba)
+- **Amazon Q / Kiro CLI** (AWS Bedrock — separate from Kiro IDE)
+- **Hamkorlik** (Anthropic ish stoli)
 
-Eslatma: GitHub Copilot CLI ≥v1.0.19 `COPILOT_PROVIDER_BASE_URL`’ni qo‘llab-quvvatlaydi — bu vosita uchun MITM o‘rniga bevosita konfiguratsiyadan foydalaning.
+Eslatma: GitHub Copilot CLI ≥ v1.0.19 `COPILOT_PROVIDER_BASE_URL` — ni qo‘llab-quvvatlaydi, bu vosita uchun MITM o‘rniga to‘g‘ridan-to‘g‘ri konfiguratsiyadan foydalaning.

@@ -4,15 +4,15 @@
 
 ---
 
-> **Fil-qosor**: Installa → Qabbad fornitur bla ħlas → Orjenta l-IDE tiegħek lejn OmniRoute. Lest.
+> **Fil-qosor**: Installa → Qabbad fornitur eliġibbli → Orjenta l-IDE tiegħek lejn OmniRoute. Lest.
 
 ---
 
 ## Pass 1: Installa OmniRoute
 
-Agħżel il-metodu li tippreferi:
+Agħżel il-metodu preferut tiegħek:
 
-### Għażla A: npm (Rakkomandata)
+### Għażla A: npm (Rakkomandat)
 
 ```bash
 npm install -g omniroute
@@ -21,15 +21,15 @@ npm install -g omniroute
 ### Għażla B: Docker
 
 ```bash
-docker run -d --name omniroute -p 20128:20128 diegosouzapw/omniroute:latest
+docker run -d --name omniroute -p 20128:20128 cheaperinference/omniroute:latest
 ```
 
-`:latest` hija l-ogħla verżjoni SemVer stabbli **ppubblikata**. Din **ma** ssegwix il-fergħa `main` ta' git. Uża `diegosouzapw/omniroute:X.Y.Z` bħala verżjoni fissa għal GitOps. Ara [Tags tal-Immaġni / Kanali tar-Rilaxx](../guides/DOCKER_GUIDE.md#release-channels).
+`:latest` hija l-oghla** ippubblikat** SemVer stabbli . Jagħmel** le** track git `main`. Pin `cheaperinference/omniroute:X.Y.Z` għal GitOps. Ara [Tikketti tal-Immaġni/Kanali tar-Rilaxx](../guides/DOCKER_GUIDE.md#release-channels).
 
-### Għażla C: Mill-Kodiċi Sors
+### Għażla Ċ: Mis-Sors
 
 ```bash
-git clone https://github.com/diegosouzapw/OmniRoute.git
+git clone https://github.com/cheaper-inference/OmniRoute.git
 cd OmniRoute
 npm install
 npm run dev
@@ -47,33 +47,11 @@ OmniRoute jibda fuq `http://localhost:20128`. Id-dashboard jinfetaħ awtomatikam
 
 ---
 
-## Pass 3: Qabbad Fornitur Bla Ħlas
+## Pass 3: Qabbad Fornitur Eliġibbli
 
-Tista' tuża OmniRoute **mingħajr ma tħallas xejn** billi tqabbad fornitur bla ħlas.
+Agħżel fornitur li t-termini u l-kwota tiegħu jissodisfaw il-ħtiġijiet tiegħek. F’**Dashboard → Providers**, qabbad il-kont jew il-kjavi tal-API tiegħek, imbagħad ittestja l-konnessjoni. L-aċċess bla ħlas u d-disponibbiltà mingħajr kjavi mhumiex garantiti.
 
-### Għażla A: Kiro (Claude Bla Ħlas — Mingħajr Karta ta' Kreditu)
-
-1. Iftaħ id-dashboard fuq `http://localhost:20128`
-2. Mur f'**Fornituri** → **Żid Fornitur**
-3. Agħżel **Kiro AI**
-4. Ikklikkja **Qabbad** (ma teħtieġ l-ebda ċavetta tal-API!)
-5. Lest! Issa għandek aċċess bla ħlas għall-mudelli Claude.
-
-### Għażla B: OpenCode Free (Mingħajr Awtentikazzjoni)
-
-1. Iftaħ id-dashboard fuq `http://localhost:20128`
-2. Mur f'**Fornituri** → **Żid Fornitur**
-3. Agħżel **OpenCode Free**
-4. Ikklikkja **Qabbad** (ma teħtieġ l-ebda ċavetta tal-API!)
-5. Lest! Issa għandek aċċess bla ħlas għal diversi mudelli.
-
-### Għażla C: Pollinations (Ma Teħtieġx Ċavetta)
-
-1. Iftaħ id-dashboard fuq `http://localhost:20128`
-2. Mur f'**Fornituri** → **Żid Fornitur**
-3. Agħżel **Pollinations**
-4. Ikklikkja **Qabbad** (ma teħtieġ l-ebda ċavetta tal-API!)
-5. Lest! Issa għandek aċċess bla ħlas għal GPT-5, Claude, Gemini, u aktar.
+B’mod awtomatiku, `auto` jeskludi l-fornituri mmarkati `tos: avoid`, inkluż Kiro. Il-konnessjoni ta’ kont ma tibdilx din il-politika. L-għażla espliċita f’**Dashboard → Combos** tapplika għall-kombinazzjonijiet awtomatiċi kollha. Ara l-[Gwida dwar il-Livelli Bla Ħlas](./FREE-TIERS-GUIDE.md) qabel tagħżel fornitur.
 
 ---
 
@@ -89,21 +67,21 @@ Għandek tara lista tal-mudelli mqabbdin tiegħek.
 
 ---
 
-## Pass 5: Orjenta l-IDE jew is-CLI Tiegħek Lejn OmniRoute
+## Pass 5: Ippunta IDE jew CLI tiegħek għal OmniRoute
 
 Fl-għodda IDE jew CLI tiegħek, issettja:
 
 ```
 Base URL: http://localhost:20128/v1
-API Key:  [copy from Dashboard → Endpoints]
+API Key:  [the key you created in Step 4 (Dashboard → API Keys)]
 Model:    auto
 ```
 
-Dak kollox! L-IDE tiegħek issa juża OmniRoute b'għażla awtomatika tal-fornitur.
+Dak hu! IDE tiegħek issa juża OmniRoute b'għażla awtomatika tal-fornitur.
 
-### Eżempju ta' IDE: VSCode/Continue.dev
+### IDE Eżempju: VSCode/Continue.dev
 
-1. F'VSCode, installa l-estensjoni [Continue.dev](https://marketplace.visualstudio.com/items?itemName=Continue.continue).
+1. VSCode, installa l-estensjoni [Continue.dev](https://marketplace.visualstudio.com/items?itemName=Continue.continue).
 2. Aġġorna `~/.continue/config.yaml` tiegħek biex iżżid il-linji li ġejjin:
 
 ```
@@ -114,77 +92,76 @@ Dak kollox! L-IDE tiegħek issa juża OmniRoute b'għażla awtomatika tal-fornit
     apiKey: <YOUR_KEY>
 ```
 
-3. Fil-pannell taċ-chat ta' Continue.dev, agħżel `OmniRoute - Auto` u tibda tagħmel talbiet lil OmniRoute.
-4. (Fakultattiv) Eżerċizzju għall-qarrej — itlob lill-IDE tiegħek jaġġorna `config.yaml` bil-konfigurazzjonijiet l-oħra kollha mibnija minn qabel 😊
+3. Fil-pane taċ-chat Continue.dev, agħżel `OmniRoute - Auto` u tagħmel talbiet lil OmniRoute.
+4. (Mhux obbligatorju) Eżerċizzju għall-qarrej - agħmel li IDE tiegħek taġġorna l- `config.yaml` bil-konfigurazzjonijiet l-oħra kollha mibnijin minn qabel 😊
 
-### Eżempju ta' CLI: Codex CLI
+### CLI Eżempju: Codex CLI
 
-1. Fis-sistema operattiva tiegħek, issettja l-varjabbli tal-ambjent b'mod permanenti.
-   Għal macOS/Linux (żidha ma' `~/.bashrc` jew `~/.zshrc` tiegħek):
+1. Fis-sistema operattiva tiegħek, issettja l-varjabbli ambjentali b'mod persistenti. Għal macOS/Linux (żid `~/.bashrc` jew `~/.zshrc` tiegħek):
 
 ```bash
 export OMNIROUTE_API_KEY="<YOUR_KEY>"
 ```
 
-Għal Windows (Command Prompt):
+Għal Windows (Prompt tal-Kmand):
 
 ```
 setx OMNIROUTE_API_KEY <YOUR_KEY>
 ```
 
-2. Issa ejja nniedu Codex, iżda kkonfigurat għal OmniRoute. Ħaddem:
+2. Issa ejja nniedu Codex, iżda kkonfigurat għal OmniRoute. Mexxi:
 
 ```
 omniroute launch-codex --model auto
 ```
 
-Tista' tagħmel dan manwalment permezz ta' `codex` u parametri tal-linja tal-kmand biex tispeċifika l-endpoint u ċ-ċavetta tal-API, iżda bil-kmand ta' hawn fuq, OmniRoute jieħu ħsieb kollox għalik.
+Tista 'tagħmel dan manwalment permezz `codex` u parametri tal-linja tal-kmand biex tispeċifika endpoint u api key, iżda bil-kmand ta 'hawn fuq, OmniRoute jieħu ħsieb kollox għalik.
 
-L-istess tnedija bi kmand wieħed taħdem għal CLIs oħra permezz tal-launcher ġeneriku — `omniroute run <target>` jappoġġja `claude`, `codex`, `aider`, `goose`, `opencode`, `qwen`, u `gemini` (ara [Integrazzjonijiet tas-CLI](../guides/CLI-INTEGRATIONS.md)).
+L-istess tnedija ta' kmand wieħed jaħdem għal CLIs oħra permezz tal-lanċjar ġeneriku — `omniroute run <target>` jappoġġja `claude`, `codex`, `aider`, `goose`, `opencode`, `qwen`, u `gemini` (ara [Integrazzjonijiet CLI](../guides/CLI-INTEGRATIONS.md) ).
 
-3. Is-CLI issa għandu jkun qed jibgħat it-talbiet lil OmniRoute.
+3. Iż CLI għandha tkun qed tibgħat it-talbiet liż OmniRoute issa.
 
-### Ikkonferma li l-għodda tiegħek qed tidderieġi t-talbiet lejn OmniRoute
+### Ikkonferma li l-għodda tiegħek qed titwassal lejn OmniRoute
 
-Tista' tara d-dettalji tat-talba billi tikklikkja [Monitoraġġ/Logs](http://localhost:20128/dashboard/logs) mill-sidebar tax-xellug. Meta tikklikkja fuqhom tara aktar dettalji. Barra minn hekk, tista' tara liema informazzjoni tintbagħat mill-harness favorit tiegħek. Dan huwa utli għal skopijiet edukattivi u ta' debugging.
+Tista' tara d-dettalji tat-talba billi tikklikkja [Monitoring/Logs](http://localhost:20128/dashboard/logs) mill-istrixxa tal-ġenb tax-xellug. Meta tikklikkja turi aktar dettalji. Bħala nota sekondarji, tista 'tara x'informazzjoni tintbagħat mill-arness favorit tiegħek. Dan huwa ta' għajnuna minn perspettiva edukattiva u ta' debugging.
 
 ---
 
-## X'Imiss?
+## X'Jmiss?
 
-- **[Gwida għal Auto-Combo](./AUTO-COMBO-GUIDE.md)** — Ħalli lil OmniRoute jagħżel l-aħjar AI għalik
-- **[Gwida għall-Fornituri](./PROVIDERS-GUIDE.md)** — Qabbad aktar fornituri (bla ħlas u bi ħlas)
-- **[Gwida għall-Livelli Bla Ħlas](./FREE-TIERS-GUIDE.md)** — Ikseb AI bla ħlas mingħajr karta ta' kreditu
+- **[Gwida għall-Kombinazzjoni Awtomatika](./AUTO-COMBO-GUIDE.md)** — Ħalli lil OmniRoute jagħżel l-aħjar IA għalik
+- **[Gwida għall-Fornituri](./PROVIDERS-GUIDE.md)** — Qabbad aktar fornituri (b'xejn u bi ħlas)
+- **[Gwida għal-Livelli Bla Ħlas](./FREE-TIERS-GUIDE.md)** — Irrevedi t-termini tal-fornituri u l-limiti tal-livelli bla ħlas
 - **[Soluzzjoni tal-Problemi](../guides/TROUBLESHOOTING.md)** — Irranġa problemi komuni
 
 ---
 
 ## Mistoqsijiet Komuni
 
-### "Għandi bżonn ċavetta tal-API?"
+### "Għandi bżonn API key?"
 
-**Le!** Tista' tuża fornituri bla ħlas (Kiro, OpenCode Free, Pollinations) mingħajr l-ebda ċavetta tal-API. Sempliċement qabbadhom fid-dashboard.
+L-API key ta’ OmniRoute tawtentika l-għodod tiegħek. Il-kredenzjali tas-servizzi upstream jiddependu mill-fornitur: xi wħud jeħtieġu API key jew li tidħol f’kont. L-aċċess bla ħlas mhuwiex garantit.
 
-### "X'inhu `auto`?"
+### "X’inhu `auto`?"
 
-`auto` jgħid lil OmniRoute biex jagħżel awtomatikament l-aħjar fornitur għal kull talba. Dan iqis il-veloċità, l-ispiża, il-kwalità u d-disponibbiltà. Ara l-[Gwida għal Auto-Combo](./AUTO-COMBO-GUIDE.md) għad-dettalji.
+`auto` jgħid lil OmniRoute biex jagħżel awtomatikament l-aħjar fornitur għal kull talba. Huwa jqis il-veloċità, l-ispiża, il-kwalità, u d-disponibbiltà. Ara l-[Gwida Auto-Combo](./AUTO-COMBO-GUIDE.md) għad-dettalji.
 
 ### "Kemm jiswa?"
 
-OmniRoute innifsu huwa **bla ħlas u open-source**. Tħallas biss għall-fornituri li tuża. Ħafna fornituri għandhom livelli bla ħlas — ara l-[Gwida għall-Livelli Bla Ħlas](./FREE-TIERS-GUIDE.md).
+OmniRoute innifsu huwa **bla ħlas u open-source**. Tħallas biss għall-fornituri li tuża. Ħafna fornituri għandhom livelli bla ħlas — ara l-[Gwida għal-Livelli Bla Ħlas](./FREE-TIERS-GUIDE.md).
 
-### "Nista' nużah ma' Claude Code / Cursor / Copilot?"
+### "Nista’ nużah ma’ Claude Code / Cursor / Copilot?"
 
-**Iva!** OmniRoute jaħdem ma' kwalunkwe għodda li tappoġġja l-format OpenAI. Sempliċement issettja l-URL bażi għal `http://localhost:20128/v1`. Ara l-[Gwida għall-Għodod tas-CLI](../reference/CLI-TOOLS.md) għal istruzzjonijiet speċifiċi dwar il-konfigurazzjoni.
+**Iva!** OmniRoute jaħdem ma’ kwalunkwe għodda li tappoġġja l-format ta’ OpenAI. Sempliċement issettja l-URL bażi għal `http://localhost:20128/v1`. Ara l-[Gwida għall-Għodod CLI](../reference/CLI-TOOLS.md) għal struzzjonijiet speċifiċi dwar il-konfigurazzjoni.
 
-### "X'jiġri jekk fornitur ma jibqax disponibbli?"
+### "X’jiġri jekk fornitur ma jibqax disponibbli?"
 
-OmniRoute awtomatikament jaqbeż lill-fornituri li fallew u jipprova lil dak li jmiss. M'għandek bżonn tagħmel xejn. Ara l-[Gwida għal Auto-Combo](./AUTO-COMBO-GUIDE.md) għad-dettalji.
+OmniRoute awtomatikament jaqbeż lill-fornituri li ma jaħdmux u jipprova lil dak li jkun imiss. M’għandek bżonn tagħmel xejn. Ara l-[Gwida Auto-Combo](./AUTO-COMBO-GUIDE.md) għad-dettalji.
 
 ---
 
-## Għandek Bżonn l-Għajnuna?
+## Bżonn Għajnuna?
 
-- **[Soluzzjoni tal-Problemi](../guides/TROUBLESHOOTING.md)** — Problemi komuni u soluzzjonijiet
-- **[Discord](https://discord.gg/U47eFqAXCn)** — Appoġġ mill-komunità
-- **[GitHub Issues](https://github.com/diegosouzapw/OmniRoute/issues)** — Irrapporta bugs
+- **[Issolvi l-problemi](../guides/TROUBLESHOOTING.md)** — Kwistjonijiet u soluzzjonijiet komuni
+- **[Discord](https://discord.gg/U47eFqAXCn)** — Appoġġ tal-Komunità
+- **[GitHub Kwistjonijiet](https://github.com/cheaper-inference/OmniRoute/issues)** — Irrapporta bugs

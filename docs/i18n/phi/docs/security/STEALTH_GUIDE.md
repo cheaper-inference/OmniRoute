@@ -4,11 +4,9 @@
 
 ---
 
-> **Pinagmumulan ng katotohanan:** `open-sse/utils/tlsClient.ts`, `open-sse/services/{tlsClientBase,claudeTlsClient,perplexityTlsClient,grokTlsClient,notionTlsClient,lmarenaTlsClient,claudeCodeCCH,claudeCodeFingerprint,claudeCodeObfuscation,claudeCodeCompatible}.ts`, `open-sse/config/cliFingerprints.ts`, `src/mitm/`
-> **Huling na-update:** 2026-09-02 — v3.8.51
-> **Para kanino:** Mga engineer na nagpapanatili ng mga stealth integration na partikular sa provider.
+> **Pinagmulan ng katotohanan:** `open-sse/utils/tlsClient.ts`, `open-sse/services/{tlsClientBase,claudeTlsClient,perplexityTlsClient,grokTlsClient,notionTlsClient,lmarenaTlsClient,claudeCodeCCH,claudeCodeFingerprint,claudeCodeObfuscation,claudeCodeCompatible}.ts`, `open-sse/config/cliFingerprints.ts`, `src/mitm/`** Madla:** Mga inhinyero na nagpapanatili ng mga pagsasama ng stealth na partikular sa provider.
 
-Nakikipag-integrate ang OmniRoute sa mga provider na ang mga edge ay aktibong kumikilala sa mga hindi opisyal na client sa pamamagitan ng fingerprinting (TLS JA3/JA4, pagkakasunod-sunod ng header, anyo ng JSON body, mga integrity token). Inilalarawan ng pahinang ito ang mga stealth surface na inilalantad ng OmniRoute at kung saan ipinatupad ang mga ito.
+OmniRoute ay sumasama sa mga provider na ang mga gilid ay aktibong fingerprint na hindi opisyal na mga kliyente (TLS JA3/JA4, pag-order ng header, JSON na hugis ng katawan, mga integridad na token). Ang pahinang ito ay nagdodokumento ng mga nakaw na ibabaw na inilalantad OmniRoute at kung saan ito ipinapatupad.
 
 ## Legal at Etikal na Paunawa
 
@@ -20,159 +18,185 @@ Umiiral ang mga stealth feature upang makakilos ang OmniRoute bilang compatibili
 
 ### `open-sse/utils/tlsClient.ts` — wreq-js (Chrome 124)
 
-Ang mga persistent na session ng `wreq-js` ay ginagawa nang lazily para sa bawat saklaw ng account at nalutas na proxy. Ang
-process-wide na `TlsClient` ay nagpo-pool ng hindi hihigit sa 128 session na nagpapanggap bilang **Chrome 124 sa macOS** para sa
-mga upstream na nasa likod ng Cloudflare. Nagfa-fail closed ang `TlsClient.fetch()` kapag hindi available ang native runtime;
-maaaring tahasang pumili ang tumatawag ng fallback sa labas ng wrapper na ito.
+Ang mga persistent na session ng `wreq-js` ay ginagawa nang lazy para sa bawat saklaw ng account at na-resolve na proxy. Ang process-wide na `TlsClient` ay nagpo-pool ng hindi hihigit sa 128 session na nagpapanggap bilang **Chrome 124 sa macOS** para sa mga upstream na nasa likod ng Cloudflare. Ang `TlsClient.fetch()` ay nagfa-fail closed kapag hindi available ang native runtime; maaaring tahasang pumili ang caller ng fallback sa labas ng wrapper na ito.
 
 - Profile ng session: `browser: "chrome_124", os: "macos"`
-- Paglutas ng proxy (ayon sa priyoridad): `HTTPS_PROXY` → `HTTP_PROXY` → `ALL_PROXY` (pati lower-case)
+- Pag-resolve ng proxy (ayon sa priyoridad): `HTTPS_PROXY` → `HTTP_PROXY` → `ALL_PROXY` (pati mga lower-case na bersyon)
 - Timeout: `TLS_CLIENT_TIMEOUT_MS` (namamana mula sa `FETCH_TIMEOUT_MS`, default na 600000)
-- Fetch-compatible ang Response ng `wreq-js` (`headers`, `text()`, `json()`, `clone()`, `body`).
-- Watchdog ng unang byte (`open-sse/utils/tlsFirstByteWatchdog.ts`, #12656): Nagre-resolve ang `TlsClient.fetch()`
-  sa sandaling dumating ang mga upstream header, kaya hindi kayang limitahan ng `TLS_CLIENT_TIMEOUT_MS` lamang ang isang
-  body na hindi kailanman naglalabas ng unang byte. Pinagpapaligsahan ng `guardTlsFirstByte()` ang unang `read()` ng body
-  laban sa `TLS_FIRST_BYTE_WATCHDOG_MS` (default na `10000`, dini-disable ito ng `0`); hindi naaapektuhan ang maayos na body,
-  habang kinakansela ng isang naka-stall na body ang wreq reader at hinahayaang tumuloy ang umiiral na
-  TLS-fallback logic ng `proxyFetch` sa direct/proxy dispatcher (ang request na hindi ligtas i-replay, hal.
-  isang POST na may body, ay magti-throw pa rin sa halip na tahimik na subukang muli).
+- Ang Response ng `wreq-js` ay compatible sa fetch (`headers`, `text()`, `json()`, `clone()`, `body`).
+- Watchdog ng unang byte (`open-sse/utils/tlsFirstByteWatchdog.ts`, #12656): Nagre-resolve ang `TlsClient.fetch()` sa sandaling dumating ang mga upstream header, kaya hindi kayang limitahan ng `TLS_CLIENT_TIMEOUT_MS` lamang ang isang body na hindi kailanman nagbibigay ng unang byte. Ipinag-uunahan ng `guardTlsFirstByte()` ang unang `read()` ng body at ang `TLS_FIRST_BYTE_WATCHDOG_MS` (default na `10000`, dini-disable ito ng `0`); hindi naaapektuhan ang isang maayos na body, samantalang kinakansela ng isang natigil na body ang wreq reader at hinahayaan ang umiiral na TLS-fallback logic ng `proxyFetch` na magpatuloy sa direct/proxy dispatcher (ang isang request na hindi ligtas i-replay, hal. isang POST na may body, ay magti-throw pa rin sa halip na tahimik na subukang muli).
 
-### Transport ng provider na gumagamit ng web cookie — wreq-js 3.2.0
+### Transport ng web-cookie provider — wreq-js 3.2.0
 
-Ang `open-sse/services/tlsClientBase.ts` ang shared adapter para sa limang specialized na
-web-cookie transport sa ibaba. Pumipili ang bawat manipis na provider wrapper ng browser/OS profile. Ginagamit ng adapter
-ang iisang wreq runtime loader at transport pool sa `open-sse/utils/tlsClient.ts`, na naka-key ayon sa
-profile + OS + nalutas na proxy, habang gumagamit ang bawat request ng `cookieMode: "ephemeral"`. Samakatuwid, pinagsasaluhan ng mga account at
-request ang mga koneksyon sa antas ng transport, ngunit hindi kailanman ang isang wreq session o cookie jar.
+Ang `open-sse/services/tlsClientBase.ts` ang nakabahaging adapter para sa limang specialized na web-cookie transport sa ibaba. Pumipili ang bawat manipis na provider wrapper ng profile ng browser/OS. Ginagamit ng adapter ang iisang wreq runtime loader at transport pool sa `open-sse/utils/tlsClient.ts`, na naka-key ayon sa profile + OS + na-resolve na proxy, habang gumagamit ang bawat request ng `cookieMode: "ephemeral"`. Samakatuwid, nagbabahagi ang mga account at request ng mga koneksyon sa antas ng transport, ngunit hindi kailanman ng wreq session o cookie jar.
 
-| Provider   | Profile       | Ginagayang OS | Patakaran sa EOF ng stream           |
-| ---------- | ------------- | ------------- | ------------------------------------ |
-| Claude     | `chrome_146`  | Linux         | isama ang `[DONE]`                   |
-| Perplexity | `firefox_148` | macOS         | isama ang `event: end_of_stream`     |
-| Grok       | `chrome_146`  | Linux         | huwag isama ang `[DONE]`             |
-| Notion     | `chrome_146`  | Windows       | isama ang `[DONE]`                   |
-| LMArena    | `chrome_146`  | Windows       | walang sentinel; isara sa native EOF |
+| Provider   | Profile       | Ginayang OS | Patakaran sa EOF ng stream              |
+| ---------- | ------------- | ----------- | --------------------------------------- |
+| Claude     | `chrome_146`  | Linux       | isama ang `[DONE]`                      |
+| Perplexity | `firefox_151` | macOS       | isama ang `event: end_of_stream`        |
+| Grok       | `chrome_146`  | Linux       | huwag isama ang `[DONE]`                |
+| Notion     | `chrome_146`  | Windows     | isama ang `[DONE]`                      |
+| LMArena    | `chrome_146`  | Windows     | walang sentinel; isara sa native na EOF |
 
-- Direktang kinokonsumo ng streaming ang native response na `ReadableStream`; walang ginagawang temp file o sidecar.
-- Hanggang 256 na paunang byte ang sinusuri bago ilantad ang isang stream. Bina-buffer ng mga SSE provider ang mga error na hindi SSE;
-  minamapa ng Grok/LMArena ang mga challenge ng Cloudflare sa `403` at ang mga HTML interstitial sa `502`.
-- Nananatiling nakabalot ang native request timeout sa isang absolute na JS hard deadline. Pinapawalang-bisa
-  at isinasara lamang ng hang ang apektadong profile/OS/proxy transport bago ito muling gawin ng susunod na request.
-- Ang priyoridad sa paglutas ng proxy ay per-call na `proxyUrl` → request-scoped na account/dashboard context →
-  `HTTPS_PROXY`/`HTTP_PROXY`/`ALL_PROXY` (kabilang ang mga lower-case na variant). Nagfa-fail closed ang mga error sa paglutas
-  sa halip na mag-leak ng direktang koneksyon. Sinasadyang mag-resolve ng LMArena laban sa `arena.ai`.
-- Nagbabalik ang `byteResponse` ng content-typed na `data:` URL nang walang UTF-8 corruption.
-- Ang mga error ay `TlsClientUnavailableError` (hindi available ang package/addon), `TlsClientHangError`
-  (lumampas sa deadline), at `WreqTransportCapacityError` (ang shared na session-capacity error code)
-  kapag aktibo o nagsasara ang lahat ng 128 bounded na profile/OS/proxy slot.
+- Direktang ginagamit ng streaming ang native response na `ReadableStream`; walang ginagawang pansamantalang file o sidecar.
+- Sinusuri ang hanggang 256 paunang byte bago ilantad ang isang stream. Bina-buffer ng mga SSE provider ang mga error na hindi SSE; mina-map ng Grok/LMArena ang mga hamon ng Cloudflare sa `403` at ang mga HTML interstitial sa `502`.
+- Nananatiling naka-wrap ang native na timeout ng request ng isang absolutong JS hard deadline. Kapag nag-hang, ini-invalidate at isinasara lamang nito ang apektadong profile/OS/proxy transport bago ito muling gawin ng susunod na request.
+- Ang priyoridad sa pag-resolve ng proxy ay per-call na `proxyUrl` → account/dashboard context na sakop ng request → `HTTPS_PROXY`/`HTTP_PROXY`/`ALL_PROXY` (kabilang ang mga lowercase na variant). Nagfa-fail closed ang mga error sa pag-resolve sa halip na mag-leak ng direktang koneksyon. Sadyang nagre-resolve ang LMArena laban sa `arena.ai`.
+- Nagbabalik ang `byteResponse` ng `data:` URL na may uri ng content nang walang UTF-8 corruption.
+- Ang mga error ay `TlsClientUnavailableError` (hindi available ang package/addon), `TlsClientHangError` (lumampas sa deadline), at `WreqTransportCapacityError` (ang nakabahaging error code para sa kapasidad ng session) kapag aktibo o isinasara ang lahat ng 128 limitadong profile/OS/proxy slot.
 
-Nananatiling specialized ang generic na `TlsClient` session sa itaas para sa persistent na cookie state na sinusuportahan ng browser.
-Muling ginagamit ng parehong path ang iisang naka-cache na wreq module loader at process lifecycle hook; nananatiling
-magkahiwalay ang kanilang mga pool dahil sinadyang magkaiba ang lifecycle ng kanilang mga cookie.
+Nananatiling specialized ang generic na session ng `TlsClient` sa itaas para sa persistent na cookie state na sinusuportahan ng browser. Muling ginagamit ng dalawang path ang iisang naka-cache na wreq module loader at process lifecycle hook; nananatiling magkahiwalay ang kanilang mga pool dahil sadyang magkaiba ang lifecycle ng kanilang mga cookie.
 
-Sinusuportahan ng naka-pin na package ang mga profile, ngunit maaaring magbago ang aktuwal na pagtanggap ng WAF nang hiwalay
-sa mga lokal na contract test. I-validate ang mga pagbabago sa fingerprint gamit ang isang tahasang awtorisadong live account
-bago magpahayag ng parity sa isang upstream browser.
+Sinusuportahan ng naka-pin na package ang mga profile, ngunit maaaring magbago ang aktuwal na pagtanggap ng WAF nang hiwalay sa mga lokal na contract test. I-validate ang mga pagbabago sa fingerprint gamit ang isang tahasang awtorisadong live account bago sabihing kapantay ito ng isang upstream browser.
 
 ---
 
 ## Claude Code Stealth Bundle
 
-Kapag naka-on ang `cliCompatMode`, binabago ng OmniRoute ang mga papalabas na Claude request upang hindi matukoy ang pagkakaiba ng mga ito sa trapiko ng `claude-cli`. Tatlong module ang nagtutulungan:
+Kapag naka-on `cliCompatMode`, muling hinuhubog OmniRoute ang mga papalabas na kahilingan Claude upang hindi makilala ang mga ito sa trapiko `claude-cli`. Tatlong module ang nagtutulungan:
 
 ### `claudeCodeFingerprint.ts`
 
-Kinukuwenta ang 3-character na `cc_version` fingerprint na naka-embed sa billing header:
+Kinakalkula ang 3-char `cc_version` fingerprint na naka-embed sa header ng pagsingil:
 
 ```
 SHA256(SALT + msg[4] + msg[7] + msg[20] + version)[:3]
 ```
 
-- `FINGERPRINT_SALT = "59cf53e54c78"` (hardcoded; tumutugma sa opisyal na client)
-- Mga input: mga character sa index 4, 7, 20 ng text ng unang mensahe ng user + version string
-- Output: 3-character na hex prefix
+- `FINGERPRINT_SALT = "59cf53e54c78"` (hardcoded; tumutugma sa opisyal na kliyente)
+- Mga input: mga character sa index 4, 7, 20 ng unang user message text + version string
+- Output: 3-char hex prefix
 
-### `claudeCodeCCH.ts` (Client Content Hash)
+### `claudeCodeCCH.ts` (Hash ng Nilalaman ng Kliyente)
 
-Isang server-side integrity check na kinukuwenta ng opisyal na Claude Code CLI sa pamamagitan ng Bun/Zig. Muling ipinapatupad ito ng OmniRoute gamit ang `xxhash-wasm`:
+Suriin ang integridad sa gilid ng server ang opisyal Claude Code CLI computes sa pamamagitan ng Bun/Zig. OmniRoute reimplements na may `xxhash-wasm`:
 
-1. I-serialize ang body gamit ang `cch=00000;` placeholder
-2. `xxhash64(bytes, seed) & 0xFFFFF`
-3. 5-character na lowercase hex na nilagyan ng mga zero sa unahan
-4. Palitan ang `cch=00000;` ng nakuwentang token
+1. I-serialize ang katawan gamit ang `cch=00000;` placeholder
+2. Buuin ang hash view na may dalawang pamalit na plain-text, sa ganitong pagkakasunud-sunod (`hashView()`):
+   - bawat tugma ng `/"model":"[^"]*"/g` ay nagiging `"model":""` — ang tugma ay humihinto sa unang `"`, kaya ang isang value na may nakatakas na quote (`"model":"a\"b"`) ay nawalan lamang ng laman hanggang sa quote na iyon, gaya ng ginagawa ng kliyente
+   - bawat tugma ng `/"max_tokens":\d+,|,?"max_tokens":\d+/g` ay inalis — na mga numerong halaga lamang, sa anumang lalim
+3. `xxhash64(view_bytes, seed) & 0xFFFFF`
+4. Zero-padded na 5-char na lowercase na hex
+5. Palitan `cch=00000;` ng computed token
 
-Mga constant:
+Mga Constant:
 
-- Seed: `0x6e52736ac806831e`
+- Seed: `0x4d659218e32a3268` (tumutugma sa mga loopback capture ng Claude Code 2.1.252 at 2.1.322)
 - Pattern: `/\bcch=([0-9a-f]{5});/`
 
 ### `claudeCodeObfuscation.ts`
 
-Naglalagay ng Unicode **zero-width joiner** (`U+200D`) pagkatapos ng unang character ng mga "sensitibong" pangalan ng client upang hindi ma-grep ng mga upstream filter ang mga ito. Default na listahan ng mga salita:
+Naglalagay ng Unicode** zero-width joiner** (`U+200D`) pagkatapos ng unang karakter ng "sensitibong" mga pangalan ng kliyente kaya hindi sila matanggap ng mga upstream na filter. Default na listahan ng salita:
 
 ```
 opencode, open-code, cline, roo-cline, roo_cline, cursor, windsurf,
 aider, continue.dev, copilot, avante, codecompanion
 ```
 
-Inilalapat sa: mga `system` block, lahat ng `messages[].content`, at `tools[].description` / `tools[].function.description`. Maaaring i-override ng operator sa pamamagitan ng `setSensitiveWords()`.
+Inilapat sa: `system` block, lahat ng `messages[].content`, at `tools[].description` / `tools[].function.description`. Operator-overridable sa pamamagitan ng `setSensitiveWords()`.
 
-### `claudeCodeCompatible.ts` — mga `anthropic-compatible-cc-*` provider
+### `claudeCodeCompatible.ts` — `anthropic-compatible-cc-*` provider
 
-Para sa mga third-party na Anthropic relay na tumatanggap lamang ng trapikong mula sa "tunay na Claude Code":
+Para sa mga third-party Anthropic relay na tumatanggap lamang ng "real Claude Code" na trapiko:
 
-- `CLAUDE_CODE_COMPATIBLE_USER_AGENT = "claude-cli/2.1.280 (external, sdk-cli)"`
-- `CLAUDE_CODE_COMPATIBLE_STAINLESS_PACKAGE_VERSION = "0.112.1"`
-- `CLAUDE_CODE_COMPATIBLE_STAINLESS_RUNTIME_VERSION = "v26.3.0"`
+- `CLAUDE_CODE_COMPATIBLE_USER_AGENT = "claude-cli/2.1.347 (external, sdk-cli)"`
+- `CLAUDE_CODE_COMPATIBLE_STAINLESS_PACKAGE_VERSION = "0.128.0"`
+- `CLAUDE_CODE_COMPATIBLE_STAINLESS_RUNTIME_VERSION = "v26.12.1"`
 - `anthropic-beta = "claude-code-20250219,interleaved-thinking-2025-05-14,effort-2025-11-24"` bilang default
-- Idinaragdag ng toggle na "Enable redact-thinking beta" sa bawat koneksyon ang `redact-thinking-2026-02-12` kapag partikular na nangangailangan ang isang CC Compatible upstream ng mga ni-redact na thinking stream
-- Iniimbak ng toggle na "Enable summarized thinking display" sa bawat koneksyon ang `providerSpecificData.requestDefaults.summarizeThinking` at idinaragdag ang `display: "summarized"` sa mga CC Compatible thinking request na wala pang nakatakdang display mode
-- `CONTEXT_1M_BETA_HEADER = "context-1m-2025-08-07"` (pamilya ng Opus/Sonnet 4.x)
-- Default na path: `/v1/messages?beta=true`
+- Ang per-connection na "Enable redact-thinking beta" toggle ay nagdaragdag ng `redact-thinking-2026-02-12` kapag ang isang CC Compatible upstream ay partikular na nangangailangan ng mga redacted thinking stream.
+- Ang bawat koneksyon na "I-enable ang summarized thinking display" toggle stores `providerSpecificData.requestDefaults.summarizeThinking` and add `display: "summarized"` to CC Compatible thinking requests na hindi pa nagtakda ng display mode
+- `CONTEXT_1M_BETA_HEADER = "context-1m-2025-08-07"` (Opus/Sonnet 4.x pamilya)
+- Default na landas: `/v1/messages?beta=true`
 
-Mga kaugnay na module sa parehong bundle:
+Sister modules sa parehong bundle:
 
-- `claudeCodeConstraints.ts` — mga panuntunan sa temperature + cache-control
-- `claudeCodeToolRemapper.ts` — muling pagmamapa ng mga pangalan ng tool
-- `claudeCodeExtraRemap.ts` — karagdagang normalisasyon ng payload
+- `claudeCodeConstraints.ts` — temperatura + mga panuntunan sa kontrol ng cache
+- `claudeCodeToolRemapper.ts` — tool-name remapping
+- `claudeCodeExtraRemap.ts` — extra payload normalization
 
 ---
 
 ## Antigravity Stealth
 
-Pinapanatili ng mga Antigravity request ang text ng tumatawag nang eksaktong byte-for-byte. Hindi naglalagay ang OmniRoute ng mga zero-width character sa mga prompt o nagpapalit/nag-i-inject ng mga tool upang gayahin ang isang IDE client.
+Ang mga kahilingan Antigravity ay nagpapanatili ng text ng tumatawag na byte-for-byte. OmniRoute ay hindi naglalagay ng mga zero-width na character sa mga prompt o rename/inject tool upang gayahin ang isang IDE client.
 
 ### `antigravityHeaderScrub.ts`
 
-Inaalis ang mga marker ng Stainless SDK (`x-stainless-lang`, `x-stainless-package-version`, `x-stainless-os`, `x-stainless-arch`, `x-stainless-runtime`, `x-stainless-runtime-version`, `x-stainless-timeout`, `x-stainless-retry-count`, `x-stainless-helper-method`) bago i-forward.
+Mga strip na hindi kinakalawang SDK marker (`x-stainless-lang`, `x-stainless-package-version`, `x-stainless-os`, `x-stainless-arch`, `x-stainless-runtime`, `x-stainless-runtime-version`, `x-stainless-timeout`, `x-stainless-retry-count`, `x-stainless-helper-method`) bago ipasa.
 
-### ⚠️ Panganib: `ANTIGRAVITY_CREDITS=always` (pangunahing sanhi ng pag-ban ng account)
+### ⚠️ Panganib: `ANTIGRAVITY_CREDITS=always` (hot spot sa pagbabawal ng account)
 
-Ang `ANTIGRAVITY_CREDITS=always` (ginagamit ng `open-sse/executors/antigravity.ts`) ay nagruruta sa **bawat** request sa Antigravity AI Credit Overages (mga bayad na Google credit) sa halip na hayaang limitahan ng free-tier quota ng Google ang paggamit. Nakadokumento ito bilang isang feature, ngunit ito ang **nag-iisang pinakakaraniwang ulat ng paglabag sa ToS na nakikita namin** — maraming Google Ultra account ang na-ban nang may `403 / "service disabled for ToS violation" / insufficient_quota` matapos tumakbo nang ilang oras gamit ang `=always`.
+`ANTIGRAVITY_CREDITS=always` (ginagamit ng `open-sse/executors/antigravity.ts`) na mga ruta** bawat** humiling sa pamamagitan ng Antigravity AI Credit Overages (mga bayad Google credits) sa halip na hayaan ang mga bagay sa free-tier quota ng Google. Ito ay dokumentado bilang isang tampok, ngunit ito ay** ang nag-iisang pinakakaraniwang ulat ng paglabag sa ToS na nakikita namin** — maramihang Google Ultra account ay pinagbawalan na may `403 / "service disabled for ToS violation" / insufficient_quota` pagkatapos tumakbo ng ilang oras gamit ang `=always`.
 
-Ang pagpapatupad ng mga patakaran sa upstream ay nasa **panig ng Google**, at hindi ito mapipigilan ng OmniRoute. Dahil sa pangalan ng env var at sa umiiral na dokumentasyon, tila isa itong ligtas na opsyong i-enable; ngunit hindi.
+Naka-on ang upstream na pagpapatupad** gilid ni Google** , walang anumang bagay na mapipigilan OmniRoute. Ang pangalan ng env var at ang mga umiiral na doc ay ginagawa itong parang isang ligtas na knob upang i-flip; ito ay hindi.
 
-**Bakit mas agresibo nitong natitrigger ang pagtukoy ng pang-aabuso kaysa sa paggamit lamang ng free tier:**
+**Bakit mas agresibo ang pag-detect ng pang-aabuso nito kaysa sa libreng-tier-only na paggamit:**
 
-- Naiiba ang pag-flag sa tuloy-tuloy na automated na paggastos sa iisang Google account kumpara sa free-tier na umaabot sa quota at pagkatapos ay humihinto.
-- Walang limitasyon sa rate ang mga credit overage, kaya maaaring makaubos ang isang maling na-configure na client ng ilang daang USD sa loob ng ilang minuto at magmukhang muling pagbebenta ng API key o trapiko ng bot.
-- Kapag maraming user ng OmniRoute ang sabay-sabay na gumagamit ng mga overage credit mula sa parehong external IP, lalo nitong pinalalakas ang signal.
+- Ang matagal na awtomatikong paggastos sa iisang Google account ay iba-iba kaysa sa mga hit-quota-at-stop sa libreng antas.
+- Ang mga credit overage ay walang rate ceiling, kaya ang isang maling na-configure na kliyente ay maaaring mag-burn ng ilang daang USD sa loob ng ilang minuto at magmukhang API-key resale o bot traffic.
+- Maramihang user OmniRoute na nakakakuha ng overage na mga kredito nang magkatulad mula sa parehong panlabas IP ay nagsasama ng signal.
 
-**Inirerekomendang pamamaraan:**
+**Inirerekomendang postura:**
 
-1. Panatilihin ang default na `ANTIGRAVITY_CREDITS=off` maliban kung tahasang tinatanggap ng operator ang panganib ng paggamit ng bayad na credit at pagpapatupad ng parusa sa account. Ipinapadala muna ng `retry` ang normal na request at nag-i-inject ng mga credit nang hindi hihigit sa isang beses pagkatapos ng kwalipikadong quota 429; nag-i-inject naman ang `always` ng mga credit sa unang request.
-2. **Ipamahagi ang load sa iba't ibang provider sa pamamagitan ng Auto-Combo** (`model: "auto"` o `kr/glm/etc`-combo) sa halip na sagarin ang iisang Antigravity account.
-3. **Magtakda ng mga RPM limit sa bawat koneksyon** sa edit page ng Antigravity provider (Dashboard → Providers → Antigravity → connection → rate limit). Ang 30–60 RPM ay isang makatuwirang upper bound para sa tuloy-tuloy na paggamit.
-4. **Gumamit ng stable at kontrolado ng operator na upstream networking** at iwasang ibahagi ang isang account sa mga user o workload na walang kaugnayan sa isa't isa.
-5. **Kung na-ban**: magsumite ng apela sa pamamagitan ng `support.google.com` → "Restore Workspace/Account access" gamit ang eksaktong `quota_exceeded` / `service disabled` response body na ipinadala ng Google. Walang garantiya na maibabalik ang access.
+1. Panatilihin ang default `ANTIGRAVITY_CREDITS=off` maliban kung tahasang tumatanggap ang operator ng panganib sa bayad na kredito at pagpapatupad ng account. Ipinapadala muna ng `retry` ang normal na kahilingan at nag-iniksyon ng mga credit nang hindi hihigit sa isang beses pagkatapos ng isang karapat-dapat na quota 429; `always` ay nag-inject ng mga credit sa unang kahilingan.
+2. **Ikalat ang load sa mga provider sa pamamagitan ng Auto-Combo** (`model: "auto"` o `kr/glm/etc` -combo) sa halip na i-saturate ang isang Antigravity account.
+3. **Magtakda ng mga limitasyon RPM sa bawat koneksyon** sa pahina ng pag-edit ng Antigravity provider (Dashboard → Provider → Antigravity → connection → rate limit). Ang 30–60 RPM ay isang mapagtatanggol na upper bound para sa matagal na paggamit.
+4. **Gumamit ng matatag, kontrolado ng operator na upstream networking** at iwasang magbahagi ng isang account sa mga hindi nauugnay na user o workload.
+5. **Kung pinagbawalan** : apela sa pamamagitan ng `support.google.com` → "Ibalik Workspace/Account access" na may eksaktong `quota_exceeded` / `service disabled` response body Google na ipinadala. Ang pagpapanumbalik ay hindi ginagarantiyahan.
 
-Nakadokumento sa environment reference ang mga epekto ng bawat credits mode sa account at paggastos.
+Ang sangguniang kapaligiran ay nagdodokumento ng account at mga implikasyon sa paggastos ng bawat credits mode.
+
+#### Hindi lamang `=always`: Antigravity OAuth routing sa pangkalahatan
+
+Ang mga pagsususpinde ay hindi limitado sa mga labis na kredito. Inilalarawan ng mga ulat noong Nobyembre 2026 (#19223, #19266) ang ilang Google account na nasuspinde habang nagruruta sa mga provider ng `antigravity` at `agy` (Antigravity CLI), na may:
+
+```
+403: This service has been disabled in this account for violation of Terms of Service.
+Please submit an appeal to continue using this product.
+```
+
+Parehong nagpapatotoo ang mga provider gamit ang Antigravity product OAuth session, kung saan ang abiso sa panganib ng dashboard ("Ginagamit ng provider na ito ang iyong opisyal na produkto session/OAuth, na hindi awtorisado para sa proxy/router na paggamit") ay nagbabala tungkol sa bago magdagdag ng koneksyon. Wala sa mga rekomendasyon sa itaas ang nagpapahintulot sa paggamit na iyon; binabawasan lang nila kung gaano karaming trapiko ang dala ng isang account.
+
+**Mga awtorisadong interface API para sa mga modelo Gemini.** Nag-aalok ang Google ng programmatic na access sa Gemini sa pamamagitan ng APIs nito, na sinusuportahan OmniRoute bilang mga ordinaryong API-key provider:
+
+| Provider id | Pangalan ng dashboard     | kredensyal                                                                 |
+| ----------- | ------------------------- | -------------------------------------------------------------------------- |
+| `gemini`    | Gemini (Google AI Studio) | Gemini API key mula sa Google AI Studio (magagamit ang libreng tier)       |
+| `vertex`    | Vertex AI                 | Service Account JSON, OAuth access token o Vertex Express API key (Gemini) |
+
+Gumagamit ang mga provider na ito ng mga kredensyal na isyu Google para sa API access, hindi tulad ng Antigravity product session. Hindi nila ginagawang sumusunod ang bawat paggamit o inaalis ang panganib ng pagpapatupad: ang bawat isa ay pinamamahalaan ng sarili nitong mga tuntunin, na kailangang suriin ng operator para sa kanilang deployment. Halimbawa, pinapayagan lang ng [Gemini API Mga Karagdagang Tuntunin ng Serbisyo](https://ai.google.dev/gemini-api/terms) ang Mga Bayad na Serbisyo kapag ang mga API client ay ginawang available sa mga user sa European Economic Area, Switzerland o United Kingdom, at ang nilalamang ipinadala sa Mga Hindi Nabayarang Serbisyo ay maaaring gamitin upang pahusayin ang mga produkto ng Google. Ang vertex AI ay nasa ilalim ng mga tuntunin ng Google Cloud sa halip ( [Mga Tuntunin ng Mga Tukoy sa Serbisyo](https://cloud.google.com/terms/service-terms) ). Ang pagpepresyo at mga quota ay sumusunod sa mga tuntuning iyon API sa halip na isang Antigravity na subscription.
+
+Ang mga operator na gustong umiwas sa mga pagsususpinde Antigravity na inilarawan sa itaas ay dapat na iruta ang trapiko Gemini sa isa sa mga provider na ito sa halip na `antigravity` / `agy`, pagkatapos suriin na ang paggamit ng mga ito ay umaangkop sa mga tuntunin ng provider.
 
 Mga touch point:
 
-- `open-sse/executors/antigravity.ts` — binabasa ang `process.env.ANTIGRAVITY_CREDITS`
-- `src/lib/oauth/providers/antigravity.ts` — pamamahala ng credential
-- Orihinal na ulat ng insidente: Talakayan [#1183](https://github.com/diegosouzapw/OmniRoute/discussions/1183)
+- `open-sse/executors/antigravity.ts` — nagbabasa ng `process.env.ANTIGRAVITY_CREDITS`
+- `src/lib/oauth/providers/antigravity.ts` — credential plumbing
+- Orihinal na ulat ng insidente: Talakayan [#1183](https://github.com/cheaper-inference/OmniRoute/discussions/1183)
+
+### Opsyonal Go TLS sidecar para sa `cli` profile
+
+Ang `ANTIGRAVITY_GO_TLS_TRANSPORT_ENABLED` feature flag (default `false`) ay nagpapadala ng mga papalabas HTTP na kahilingan ng `cli` client profile ng `antigravity` at `agy` provider sa pamamagitan ng isang maliit na Go helper, kaya ang TLS handshake at ang HTTP/1.1 framing ay nagmumula sa karaniwang library ng Go, tulad ng ginagawa nila para sa Antigravity CLI mismo. Hindi ito ginagamit ng ibang mga profile ng kliyente at iba pang provider. Ipinadala ito sa #21477 bilang isang opt-in na transportasyon (review ng suporta: #22565), at hindi nito binabago ang mga tala sa panganib ng account sa itaas.
+
+**Mga suportadong kapaligiran**
+
+- Ang helper ay isang hiwalay na binary na binuo mula sa `open-sse/native/antigravity-go-tls/` na may Go 1.22 o mas bago, para sa platform ng build host kapag iyon ay Linux, macOS o Windows sa x64 o arm64. Binubuo ito `npm run build` kapag `go` ay nasa PATH at kinokopya ito sa standalone na bundle; nang walang Go, ang build logs `Antigravity Go TLS sidecar skipped` at nagpapatuloy. Sa isang source checkout, itinatayo ito ng `npm run build:native:antigravity-go-tls` sa lugar.
+- Sa startup, hinahanap ng OmniRoute `open-sse/native/antigravity-go-tls/build/antigravity-go-tls` (`antigravity-go-tls.exe` sa Windows) sa ilalim ng root ng app: ang root ng proyekto na nakatakda sa `next.config.mjs`, o ang direktoryo ng `server.js` sa standalone na build.
+- Ang mga larawang binuo mula sa repositoryong `Dockerfile` ay hindi naglalaman ng katulong, dahil ang yugto ng pagbuo ay walang Go toolchain. Doon walang epekto ang watawat.
+
+**Mga kilalang limitasyon**
+
+- Magsisimula lang ang helper kapag nag-boot ang server, kaya ang pag-on ng flag ay kailangang i-restart.
+- Kung nawawala ang binary, hindi nag-uulat na handa sa loob ng 5 segundo, o lalabas sa ibang pagkakataon, ginagamit ng mga kahilingan ang karaniwang `fetch` path. Hindi nire-restart OmniRoute ang helper hanggang sa mag-restart ang server.
+- Ginagamit din ng isang kahilingan ang karaniwang `fetch` path kapag dumaan ito sa isang relay proxy o isang proxy na ang scheme ay hindi `http`, `https`, `socks5` o `socks5h`, kapag ang katawan nito ay stream o `FormData`, o kapag nangangailangan ito ng custom na dispatcher o DNS pinning.
+- Ang isang kahilingan ay bumabalik sa karaniwang `fetch` path kapag hindi ito nakarating sa helper, o kapag ang helper ay nag-ulat ng isang error na nagpapakitang walang ipinadala sa upstream: tinanggihan ang koneksyon, hindi natagpuan ang host, isang tinanggihang TLS certificate, isang hindi magagamit na setting ng proxy, o humiling ng metadata na hindi nito mabasa. Ang isang kahilingan na kinansela ng tumatawag, isang patutunguhan na hinarangan ng papalabas na bantay, at isang pag-redirect sa kahilingan ay hindi pinapayagang mabigo. Pagkatapos ng anumang iba pang error, kasama ang mga timeout, ang mga kahilingang `GET`, `HEAD` at `OPTIONS` lang ang muling susubukan; anumang iba pang kahilingan, gaya ng chat `POST`, ay nabigo sa halip na ipadala nang dalawang beses.
+- Ang helper ay nakikinig lamang sa `127.0.0.1`, sa isang port na itinatalaga ng OS, at tumatanggap lamang ng mga kahilingan na nagdadala ng token na ipinapasa OmniRoute dito sa startup.
+
+Mga touch point:
+
+- `open-sse/utils/antigravityGoFetch.ts` — na humihiling na gamitin ang katulong, at ang mga patakaran ng fallback
+- `open-sse/utils/antigravityGoTlsStartup.ts` — binary lookup at startup
+- `scripts/build/build-antigravity-go-tls.mjs` — ang opsyonal na build
 
 ---
 
@@ -241,19 +265,20 @@ Nangangailangan ang lahat ng MITM endpoint ng management auth (`requireCliToolsA
 
 ---
 
-## Mga Pag-override ng User-Agent — mga env var (`.env.example` seksyon 12)
+## Ino-override ng User-Agent — env vars (`.env.example` section 12)
 
-| Variable                 | Default                                                         |
-| ------------------------ | --------------------------------------------------------------- |
-| `CLAUDE_USER_AGENT`      | `claude-cli/2.1.280 (external, cli)`                            |
-| `CODEX_USER_AGENT`       | `codex-cli/0.155.0 (Windows 10.0.26200; x64)`                   |
-| `GITHUB_USER_AGENT`      | `GitHubCopilotChat/0.54.0`                                      |
-| `ANTIGRAVITY_USER_AGENT` | `antigravity/2.0.1 linux/arm64 google-api-nodejs-client/10.3.0` |
-| `KIRO_USER_AGENT`        | `AWS-SDK-JS/3.0.0 kiro-ide/1.0.0`                               |
-| `QODER_USER_AGENT`       | `Qoder-Cli`                                                     |
-| `CURSOR_USER_AGENT`      | `Cursor/3.4`                                                    |
+| Variable            | Default                                       |
+| ------------------- | --------------------------------------------- |
+| `CLAUDE_USER_AGENT` | `claude-cli/2.1.347 (external, cli)`          |
+| `CODEX_USER_AGENT`  | `codex-cli/0.177.4 (Windows 10.0.26200; x64)` |
+| `GITHUB_USER_AGENT` | `GitHubCopilotChat/1.0.126`                   |
+| `KIRO_USER_AGENT`   | _(unset; tingnan ang tala sa ibaba)_          |
+| `QODER_USER_AGENT`  | `Qoder-Cli`                                   |
+| `CURSOR_USER_AGENT` | `Cursor/3.34.23`                              |
 
-Ginagamit ng `open-sse/executors/base.ts::buildHeaders()` sa pamamagitan ng dynamic lookup. **I-update ang mga ito kapag naglabas ang mga provider ng mga bagong bersyon ng CLI** — nagsisimulang tanggihan ang mga lumang UA string bilang mga lipas nang client.
+Naubos ng `open-sse/executors/base.ts::buildHeaders()` sa pamamagitan ng dynamic na paghahanap.** Bump ito kapag naglabas ang mga provider ng mga bagong bersyon CLI** — stale UA string ay nagsisimula nang tanggihan bilang mga hindi napapanahong kliyente.
+
+Binubuo Kiro ang pagkakakilanlan nito sa `open-sse/shared/kiroIdentity.ts` (`KiroIDE-<version>-<machineId>`, ang machineId ay hash ng identifier ng account) at inilalapat lang `KIRO_USER_AGENT` sa `open-sse/executors/kiro.ts` kapag pinangalanan nito ang isang Kiro IDE na bersyon na mas bago kaysa sa pin. Upang sundan ang isang Kiro version-floor bump, itakda `KIRO_IDE_VERSION` sa halip.
 
 ## Mga Toggle ng CLI Compatibility Mode (`.env.example` seksyon 13)
 

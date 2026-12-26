@@ -4,85 +4,70 @@
 
 ---
 
-`devin-cli-agentic` ń jẹ́ kí Claude Code runtime gidi lo endpoint Anthropic
-Messages ti agbègbè OmniRoute nígbà tí Devin CLI ìbílẹ̀ ń pèsè àwọn ìdáhùn model lórí ACP stdio. Kò
-ṣe àtúnṣe sí àwọn provider Anthropic, Claude OAuth, Claude Web, tàbí `devin-cli` tó ti wà.
+`devin-cli-agentic` jẹ ki akoko asiko koodu Claude gidi lo aaye ipari awọn ifiranṣẹ Anthropic agbegbe ti OmniRoute lakoko ti Devin CLI osise n pese awọn idahun awoṣe lori ACP stdio. Ko ṣe atunṣe Anthropic ti o wa, Claude OAuth, Claude Wẹẹbu, tabi awọn olupese `devin-cli`.
 
-> **Ipò lọ́wọ́lọ́wọ́: Claude Code `2.1.258` ni a dì mọ́; ìfọwọ́sí offline àti live tí a ṣe àkọsílẹ̀
-> kẹ́yìn wà lórí `2.1.220`.** Ìdìmọ́ `2.1.220` parí àwọn scenario mẹ́ta tó ya sọ́tọ̀ nípasẹ̀ Devin CLI
-> `3000.2.17` àti model `swe-1-7-lightning`; ìṣiṣẹ́ live ìkẹyìn yẹn fi ẹ̀rí múlẹ̀ pé client ló ni àwọn turn `Read`,
-> `Edit`, àti `Bash`, àwọn àbájáde `npm test` ṣàṣeyọrí, a ṣàwárí command àti skill
-> project, routing jẹ́ ti Devin nìkan, kò sì sí egress Claude rárá. Lẹ́yìn náà, a gbé ìdìmọ́ náà sókè sí `2.1.258`
-> (ìran CLI tí identity Claude ti OmniRoute ń ṣe bí ẹni pé òun ni, àti ìlà àkọ́kọ́ tó
-> ní tier Fable 5.1 láti ìbẹ̀rẹ̀). Lórí ìdìmọ́ tuntun náà, a fọwọ́sí layer ìfiṣètò àti `claude --version`
-> lórí base image tí a dì mọ́, bridge unit suite, `compose config` àti
-> ẹ̀rí isolation static sì kọjá — ṣùgbọ́n a kò tíì tún scenario mock offline àti
-> suite scenario mẹ́ta live ṣiṣẹ́. Tún wọn ṣiṣẹ́ (wo "Mímú àwọn tool tí a dì mọ́ dójú ìwọ̀n") kí o tó gbẹ́kẹ̀ lé
-> bridge náà pẹ̀lú ìdìmọ́ yìí.
+Fun awọn ipe ohun elo ohun-ini alabara, ipa ọna nipasẹ `devin-cli-agentic` (alias `dva`), olupese ti o ni agbara irinṣẹ Claude-format. Oluṣẹ-ṣiṣe `devin-cli` julọ (`dv`) ACP jẹ ọrọ-nikan: o nṣiṣẹ akopọ Devin's no-tools ko si le da awọn ipe irinṣẹ pada. Metadata awoṣe rẹ ti samisi ni ibamu nitoribẹẹ ipa-ọna konbo ti ohun elo ti o nilo yoo yago fun.
 
-## Àwòrán ìṣètò
+> **Ipo lọwọlọwọ: pinned Claude Code `2.1.337` Devin CLI `3000.16.16`; aisinipo ati idaniloju laaye ni igbasilẹ kẹhin lori `2.1.220`.** Pin `2.1.220` ti pari awọn oju iṣẹlẹ iyasọtọ mẹta nipasẹ Devin CLI `3000.2.17` ati awoṣe `swe-1-7-lightning`; ti o ik ifiwe run safihan onibara-ini `Read`, `Edit`, ati `Bash` yipada, aseyori `npm test` esi, ise agbese pipaṣẹ ati olorijori awari, Devin-nikan afisona, ati odo Claude egress. Lẹhinna a gbe awọn pinni soke si `2.1.258` ati nigbamii si `2.1.337` pẹlu Devin CLI `3000.16.16` ati Node `26.15.1`. Ifọwọsi agbegbe ni iṣaaju lori aworan ipilẹ ti pinned (linux/arm64) bo awọn ipele fifi sori ẹrọ irinṣẹ, sọwedowo iwe ipamọ Devin, `claude --version` / `devin --version`, ati `compose config`; afọwọsi lori Node `26.15.1` ti wa ni isunmọtosi ni. Oju iṣẹlẹ ẹlẹgàn aisinipo ati suite oju iṣẹlẹ laaye ko ti tun ṣiṣẹ lati `2.1.220`. Tun wọn ṣiṣẹ (wo "Imudojuiwọn awọn irinṣẹ pinned") ṣaaju ki o to gbẹkẹle afara pẹlu awọn pinni wọnyi.
+
+## Faaji
 
 ```text
-Claude Code 2.1.258 (container Linux non-root tó ya sọ́tọ̀)
+Claude Code 2.1.337 (isolated non-root Linux container)
   -> http://omniroute:20128/v1/messages
-  -> devin-cli-agentic (provider tó ní fọ́ọ̀mù Claude, tí kò nílò ìfàṣẹsí)
-  -> devin acp --agent-type summarizer (ACP stdio ìbílẹ̀, láìsí àwọn tool Devin)
-  -> Account Devin nínú volume devin-auth àkànṣe
+  -> devin-cli-agentic (Claude-format, no-auth provider)
+  -> devin acp --agent-type summarizer (official ACP stdio, no Devin tools)
+  -> Devin account in the dedicated devin-auth volume
 ```
 
-ACP agent àìyípadà ti CLI ìbílẹ̀ lè ṣiṣẹ́ àwọn tool tirẹ̀, nítorí náà bridge yìí kò lò
-ó. Ó máa ń bẹ̀rẹ̀ ACP agent `summarizer` tí a ti dì mú, èyí tí mode CLI ìbílẹ̀ rẹ̀ kò ní tool, ó sì
-ń fi request Anthropic tí a serialize sí inú execution trace. Nígbà tí action mìíràn tí Claude ní
-bá nílò, response náà gbọ́dọ̀ ní client tool envelope kan ṣoṣo gangan. A ó kọ ACP
-`tool_call` tàbí `tool_call_update` èyíkéyìí sílẹ̀ kí a tó lè ròyìn response kan gẹ́gẹ́ bí èyí tó
-ṣàṣeyọrí.
+Aṣoju ACP aiyipada CLI osise le ṣiṣẹ awọn irinṣẹ tirẹ, nitorinaa afara yii ko lo. O bẹrẹ aṣoju `summarizer` ACP ti o wa titi, eyiti ipo CLI osise ko ni awọn irinṣẹ, ati awọn fireemu ibeere Anthropic serialized gẹgẹbi ipaniyan ipaniyan. Nigbati igbese miiran ti Claude ni o nilo, idahun gbọdọ ni apoowe irinṣẹ alabara kan pato. Eyikeyi ACP `tool_call` tabi `tool_call_update` jẹ kọ ṣaaju ki esi le jẹ ijabọ bi aṣeyọri.
 
-Serializer inú `open-sse/executors/devin-agentic/serializer.ts` ń pa `system`,
-`text`, `tool_use`, `tool_result`, `thinking`, `redacted_thinking`, `tool_choice`, àti àwọn
-tool tí Claude Code pèsè mọ́. Àwọn image àti block àìmọ̀ máa ń kuna ní kedere. Àwọn àbájáde tool ńlá
-máa ń lo àmì truncation tó hàn gbangba.
+Serializer ni `open-sse/executors/devin-agentic/serializer.ts` ṣe itọju `system`, `text`, `tool_use`, `tool_result`, `thinking`, `redacted_thinking`, `tool_choice`, ati awọn irinṣẹ ti a pese nipasẹ koodu Claude. Awọn aworan ati awọn bulọọki aimọ kuna ni gbangba. Awọn abajade ọpa ti o tobi lo asami didasilẹ ti o han.
 
-Parser náà gba envelope `<tool>{...}</tool>` kan ṣoṣo tó dúró lọ́tọ̀ fún turn model kọ̀ọ̀kan. Ó ń ṣàyẹ̀wò
-orúkọ náà pẹ̀lú àtòjọ tool inú request náà, ó ń fọwọ́sí àwọn argument gẹ́gẹ́ bí JSON
-Schema tool náà, ó kọ narrative/action tí a dapọ̀ sílẹ̀, ó sì fàyè gba repair tó ní ààlà lẹ́ẹ̀kan. Lẹ́yìn náà, Claude Code
-ń ṣiṣẹ́ Anthropic `tool_use` tí ó yọ jáde ní agbègbè, ó sì ń fi `tool_result` náà padà nípasẹ̀
-OmniRoute.
+Awọn parser gba ọkan standalone `<tool>{...}</tool>` apoowe fun awoṣe titan. O ṣayẹwo orukọ naa lodi si atokọ ohun elo ibeere naa, ṣe ifọwọsi awọn ariyanjiyan lodi si Eto JSON irinṣẹ yẹn, kọ narrative/actions adalu, o si fun ni aṣẹ atunṣe ti o ni opin kan. koodu Claude lẹhinna mu abajade Anthropic `tool_use` ni agbegbe ati firanṣẹ `tool_result` pada nipasẹ OmniRoute.
 
-## Isolation àti threat model
+## Routing aládàáṣe
 
-Ìfiṣètò Claude, account, àti configuration inú host kò sí lábẹ́ àfojúsùn, a sì kà wọ́n sí
-ohun tí a kọ̀ láti lò. Àwọn service Compose:
+Provider náà lè kópa nínú àwọn candidate pool `auto/*` ti OmniRoute nígbà tí a kò bá dènà rẹ̀.
+Yíyẹ láti jẹ́ candidate kò ṣe ìdánilójú pé a ó yan án: routing strategy combo náà (fún àpẹẹrẹ,
+last-known-good) lè fẹ́ provider mìíràn. Lo `dva/<model>` tàbí combo Devin-first nígbà tí
+o bá fẹ́ kí gbogbo request gba Devin kọjá.
 
-- ń ṣiṣẹ́ gẹ́gẹ́ bí UID/GID `10001:10001`, pẹ̀lú root filesystem read-only, àwọn capability tí a yọ kúrò, àti
+## Ìyàsọ́tọ̀ àti àwòṣe ewu
+
+Fífìmọ́ Claude sórí olùgbàlejò, àkọọ́lẹ̀ rẹ̀, àti ìṣètò rẹ̀ kò sí láàárín ohun tí a ń bójú tó, a sì kà wọ́n sí ohun
+tí a kọ̀ láti lò. Àwọn iṣẹ́ Compose:
+
+- ń ṣiṣẹ́ gẹ́gẹ́ bí UID/GID `10001:10001`, pẹ̀lú ètò fáìlì gbòǹgbò tí a lè kà nìkan, àwọn agbára tí a ti yọ kúrò, àti
   `no-new-privileges`;
-- ń lo `/home/bridge` àdáni, volume config Claude àkànṣe, data OmniRoute tó ya sọ́tọ̀,
+- ń lo `/home/bridge` aládàáni, volume ìṣètò Claude tí a yà sọ́tọ̀, dátà OmniRoute tí a dá sọ́tọ̀,
   àti volume `devin-auth` ọ̀tọ̀;
-- ń mount àwọn workspace/evidence `.sandbox` tí a lè sọ nù nìkan;
-- kò mount home host, Keychain, SSH, credential cloud, tàbí socket Docker;
-- ń kọ àwọn environment ní kedere, wọ́n sì ń yọ àwọn variable API/OAuth/routing Anthropic kúrò;
-- ń darí inference Claude Code sí `http://omniroute:20128` nìkan pẹ̀lú key ti agbègbè-nìkan.
+- ń mount àwọn workspace/ẹ̀rí `.sandbox` tí a lè sọ nù nìkan;
+- kò mount home olùgbàlejò, Keychain, SSH, àwọn ìjẹ́rìísí cloud, tàbí socket Docker;
+- ń kọ àwọn environment tí a sọ pàtó, wọ́n sì ń yọ àwọn variable API/OAuth/routing Anthropic kúrò;
+- ń darí inference Claude Code sí `http://omniroute:20128` nìkan pẹ̀lú key tí a lò ní agbègbè náà nìkan.
 
-Profile offline ń lo network inú. Nínú profile live, OmniRoute ń dé àwọn
-endpoint Devin ìbílẹ̀ nípasẹ̀ `network-guard` nìkan; a kọ àwọn destination tí kò ní í ṣe pẹ̀lú rẹ̀.
-Claude Code ní egress guard deny-all ọ̀tọ̀, ó sì lè dé service OmniRoute
-agbègbè nìkan nípasẹ̀ `NO_PROXY`. Process guard wọn nìkan ló mount àwọn file audit guard. Àwọn
-script náà ń fọwọ́sí ownership file, mode, iye link, àti gbogbo decision kí wọ́n tó export
-evidence tí kò ní token.
+Profile offline ń lo network inú. Nínú profile live, OmniRoute ń dé àwọn endpoint Devin
+ìfọwọ́sowọ́pọ̀ nìkan nípasẹ̀ `network-guard`; a kọ àwọn ibi míì tí kò ní í ṣe pẹ̀lú rẹ̀.
+Claude Code ní guard egress ọ̀tọ̀ tí ń kọ gbogbo ohun, ó sì lè dé iṣẹ́ OmniRoute agbègbè náà
+nìkan nípasẹ̀ `NO_PROXY`. Àwọn fáìlì audit guard ni process guard wọn nìkan ń mount. Àwọn
+script náà ń ṣàyẹ̀wò olúwa fáìlì, mode, iye link, àti gbogbo ìpinnu kí wọ́n tó export
+ẹ̀rí tí kò ní token.
 
-Ṣiṣẹ́ ẹ̀rí isolation náà lọ́tọ̀:
+Ṣe àfihàn ìyàsọ́tọ̀ náà lọ́nà òmìnira:
 
 ```bash
 ./scripts/devin-bridge/verify-anthropic-isolation
 ```
 
-Ó ń fọwọ́sí topology, àwọn mount tí a dárúkọ, àwọn setting non-root/read-only, routing agbègbè
-tí a ṣàlàyé ní kedere, àìsí àwọn environment variable tó ní àkóónú ìkọ̀kọ̀, àìsí socket Docker, dídíwọ́ access sí
-`api.anthropic.com` àti `claude.ai`, yíyan provider Devin-nìkan, àti ikùnà tó hàn gbangba nígbà tí
-backend ACP kò bá sí.
+Ó ń fìdí topology, àwọn mount tí a dárúkọ, àwọn ìṣètò non-root/read-only, routing agbègbè tí a sọ pàtó,
+àìsí àwọn environment variable tó ní ìkọ̀kọ̀, àìsí socket Docker, dídènà ìráyè sí
+`api.anthropic.com` àti `claude.ai`, yíyan olupèsè Devin-nìkan, àti ìkùnà tó ṣe kedere nígbà
+tí backend ACP kò bá sí múlẹ̀.
 
 ## Ìṣètò ìgbà àkọ́kọ́ àti lílò déédéé
 
-Kọ àwòrán tí a ti so mọ́ ẹ̀yà pàtó:
+Build image tí a ti pin mọ́ ẹ̀yà kan:
 
 ```bash
 ./scripts/devin-bridge/build
@@ -94,24 +79,24 @@ Kọ àwòrán tí a ti so mọ́ ẹ̀yà pàtó:
 ENABLE_LIVE_DEVIN_TESTS=1 ./scripts/devin-bridge/login-devin
 ```
 
-Àṣẹ ìwọlé náà ń lo ìlànà token afọwọ́ṣe tí ó jẹ́ ti ìṣèlú, tí a pète fún àwọn àyíká
-jíjìn/container. A ó tẹ iye náà tààrà sínú ìbéèrè CLI; a kò fi í ránṣẹ́ gẹ́gẹ́ bí argument
-process, a kò kọ ọ́ sínú Git, bẹ́ẹ̀ ni a kò daakọ rẹ̀ láti inú host.
+Àṣẹ login náà ń lo ìlànà manual-token ìfọwọ́sowọ́pọ̀ tí a pèsè fún àwọn environment
+remote/container. A ń tẹ value náà tààrà sínú prompt CLI; a kò fi í ránṣẹ́ gẹ́gẹ́ bí
+argument process, kọ ọ́ sínú Git, tàbí daakọ rẹ̀ láti ọ̀dọ̀ olùgbàlejò.
 
-Ṣe ìfilọ́lẹ̀ runtime Claude Code tí a yà sọ́tọ̀:
+Ṣí runtime Claude Code tí a yà sọ́tọ̀:
 
 ```bash
 ./scripts/devin-bridge/launch
 ```
 
-`launch` tún máa ń ṣàyẹ̀wò ìyàsọ́tọ̀, ìfàṣẹsí Devin, àti ìṣàwárí model kí ó tó bẹ̀rẹ̀
-Claude Code inú container. Kò ṣiṣẹ́ executable Claude ti host láé. A lè ṣètò àwọn alias model
-nínú `.env.devin-bridge`; gbogbo iye tí a ṣètò gbọ́dọ̀ ní
-prefix `devin-cli-agentic/`.
+`launch` tún ń ṣàyẹ̀wò ìyàsọ́tọ̀, ìfàṣẹsí Devin, àti ìṣàwárí model kí ó tó bẹ̀rẹ̀
+Claude Code inú container. Kò ṣiṣẹ́ executable Claude ti olùgbàlejò láéláé. A lè ṣètò
+àwọn alias model nínú `.env.devin-bridge`; gbogbo value tí a ṣètò gbọ́dọ̀ pa
+prefix `devin-cli-agentic/` mọ́.
 
 ## Àwọn àṣẹ ìfọwọ́sí
 
-Ọ̀nà offline tí ó ṣeé tún ṣe kò nílò account Devin, kò sì ní Internet nígbà runtime:
+Ọ̀nà offline tí a lè tún ṣe kò nílò àkọọ́lẹ̀ Devin, kò sì ní Internet ní runtime:
 
 ```bash
 ./scripts/devin-bridge/test-unit
@@ -120,71 +105,66 @@ prefix `devin-cli-agentic/`.
 ./scripts/devin-bridge/verify-anthropic-isolation
 ```
 
-Ọ̀nà live ìfàṣẹsí tí a yàn láti lo ni:
+Ọ̀nà live ìfàṣẹsí tí a yan láti darapọ̀ mọ́ ni:
 
 ```bash
 ENABLE_LIVE_DEVIN_TESTS=1 ./scripts/devin-bridge/test-live-devin
 ```
 
-Runner live náà máa ń dúró láàárín àwọn scenario láti yẹra fún ṣíṣí àwọn session ACP ní ọ̀pọ̀ lẹ́ẹ̀kan náà, ó sì
-ń fọwọ́sí àwọn event stream Claude tí a ṣètò dípò gbígbẹ́kẹ̀ lé àwọn àsọyé ọ̀rọ̀. Àwọn scenario mẹ́ta rẹ̀
-fi hàn pé:
+Runner live náà ń dúró láàárín àwọn scenario láti yàgò fún ṣíṣí àwọn session ACP lọ́pọ̀ lẹ́ẹ̀kan,
+ó sì ń fìdí àwọn event stream Claude tó ní ìṣètò múlẹ̀ dípò gbígbẹ́kẹ̀lé àwọn àlàyé ọ̀rọ̀.
+Àwọn scenario mẹ́ta rẹ̀ fi àwọn wọ̀nyí hàn:
 
 1. kíkà project tààrà àti ìtúpalẹ̀ àbùkù;
-2. `Edit` gidi kan, `Bash` `npm test` tí client ní, àti àbájáde ìparí;
-3. `/bridge-check` pẹ̀lú ìṣàwárí `bridge-proof`, kíkà project, `npm test` míràn tí client ní tí ó ṣàṣeyọrí,
-   àti ìparí láìsí iṣẹ́ tí ó ṣì ń dúró.
+2. `Edit` gidi kan, `Bash` `npm test` tí client ní, àti èsì terminal kan;
+3. `/bridge-check` pẹ̀lú ìṣàwárí `bridge-proof`, kíkà project, `npm test` mìíràn tí client ní
+   tó ṣàṣeyọrí, àti ìparí láìsí iṣẹ́ tó ṣì ń dúró.
 
-Gate ìkẹyìn náà tún máa ń ṣàyẹ̀wò audit network Devin, ó sì béèrè pé kí audit egress Claude
+Gate ìkẹyìn náà tún ń ṣàyẹ̀wò audit network Devin, ó sì ń béèrè pé kí audit egress Claude
 wà ní òfo.
 
-## Ṣíṣe ìmúdójúìwọ̀n àwọn irinṣẹ́ tí a so mọ́ ẹ̀yà pàtó
+## Ṣíṣe ìmúdójúìwọ̀n àwọn irinṣẹ́ tí a ti ṣètò sí ẹ̀yà pàtó
 
-Àwòrán náà so Node, Claude Code, àti Devin CLI mọ́ ẹ̀yà pàtó nínú
+Àwòrán náà ṣètò Node, Claude Code, àti Devin CLI sí àwọn ẹ̀yà pàtó nínú
 `docker/devin-bridge/Dockerfile`. Láti ṣe ìmúdójúìwọ̀n:
 
-1. yí àwọn version tí a sọ ní kedere padà;
-2. rọ́pò àwọn checksum archive Devin méjèèjì tó jẹ́ ti architecture pàtó pẹ̀lú àwọn iye fún artifact
-   ìṣèlú;
-3. tún un kọ́, kí o sì ṣiṣẹ́ gbogbo àṣẹ ìfọwọ́sí offline;
-4. fìdí àwọn version inú àwòrán náà múlẹ̀;
-5. tún suite live scenario-mẹ́ta tí a ti fọwọ́sí ṣiṣẹ́.
+1. yí àwọn ẹ̀yà tí a sọ ní pàtó padà;
+2. rọ́pò àwọn checksum ibi-ipamọ́ Devin méjèèjì tó jẹ́ ti faaji kọ̀ọ̀kan pẹ̀lú àwọn iye fún artifact
+   oníṣẹ́;
+3. tún kọ́ ọ, kí o sì ṣiṣẹ́ gbogbo command ìfọwọ́sí aláìsílẹ̀-orí-ayelujara;
+4. jẹ́rìí àwọn ẹ̀yà inú àwòrán náà;
+5. tún suite aláràyé oníscenario mẹ́ta tó ní ìfàṣẹsí ṣiṣẹ́.
 
-Má ṣe fi èyíkéyìí nínú àwọn CLI náà sí host ní gbogbo agbègbè, má sì fi download tí a kò fọwọ́sí
-rọ́pò ìfọwọ́sí checksum.
+Má ṣe fi èyíkéyìí nínú àwọn CLI náà sílẹ̀ ní gbogbo agbègbè lórí host, má sì fi download tí a kò
+fọwọ́sí rọ́pò ìjẹ́rìísí checksum.
 
 ## Ìṣàwárí ìṣòro àti ìmọ́tótó
 
 - `docker compose -f docker/devin-bridge/compose.yml --profile offline logs omniroute`
-  ń fi routing agbègbè àti àwọn error executor tí a ti fọ ìsọfúnni àṣírí kúrò hàn.
-- `.sandbox/evidence/mock-acp.jsonl` ń ṣàkọsílẹ̀ àwọn action ACP mock tí àbájáde wọn dúró ṣinṣin.
-- `.sandbox/evidence/claude-stream.jsonl` ń ṣàkọsílẹ̀ ìṣiṣẹ́ offline Claude Code gidi.
-- `.sandbox/evidence/live-*.jsonl` ń ṣàkọsílẹ̀ àwọn stream live mẹ́ta tí a ti fọwọ́sí.
-- `.sandbox/evidence/egress.jsonl` àti `.sandbox/evidence/claude-egress.jsonl` jẹ́ àwọn ẹ̀dà audit guard
-  tí a ti fọwọ́sí, tí kò ní token.
+  ń ṣàfihàn routing agbègbè àti àwọn aṣiṣe executor tí a ti sọ di àìléwu.
+- `.sandbox/evidence/mock-acp.jsonl` ń ṣàkọsílẹ̀ àwọn ìgbésẹ̀ mock ACP tó máa ń fúnni ní àbájáde kan náà.
+- `.sandbox/evidence/claude-stream.jsonl` ń ṣàkọsílẹ̀ ìṣiṣẹ́ aláìsílẹ̀-orí-ayelujara Claude Code gidi.
+- `.sandbox/evidence/live-*.jsonl` ń ṣàkọsílẹ̀ àwọn stream aláràyé mẹ́ta tí a ti fọwọ́sí.
+- `.sandbox/evidence/egress.jsonl` àti `.sandbox/evidence/claude-egress.jsonl` jẹ́ àwọn ẹ̀dà tí a ti
+  fọwọ́sí, tí kò ní token, ti àwọn àyẹ̀wò guard.
 
-Dá àwọn container àti network tí bridge ní dúró, nígbà tí o ń pa àwọn volume ìwọlé/config mọ́:
+Dá àwọn container àti network tí afárá náà ní dúró, nígbà tí o ń pa àwọn volume login/config mọ́:
 
 ```bash
 ./scripts/devin-bridge/clean
 ```
 
-Yọ gbogbo àyíká tí bridge ní kúrò, pẹ̀lú àwọn volume tí a fún ní orúkọ:
+Yọ gbogbo àyíká tí afárá náà ní kúrò, pẹ̀lú àwọn volume olórúkọ:
 
 ```bash
 ./scripts/devin-bridge/clean --all
 ```
 
-## Àwọn Ààlà
+## Awọn ifilelẹ lọ
 
-- Afárá náà gbára lé ipa `summarizer` aláìní irinṣẹ́ tí a ti pààlà rẹ̀ nítorí pé Devin CLI `3000.2.17`
-  kò ṣe aṣojú ACP aláìní irinṣẹ́ tí kò ṣe ojúṣàájú sílẹ̀. Adapter náà ń ṣàtúnṣe fún àwọn ìdáhùn àárín tí ó
-  ní ìrísí àkótán, ṣùgbọ́n àtúnṣe kan ṣoṣo tí a pààlà rẹ̀ ṣì lè kùnà ní kedere.
-- Àwọn ìpè ACP ààyè lè dá àwọn ìdáhùn `502`/`504` tí ó jẹ́ ti ìgbà díẹ̀ padà. Harness náà ń fi ààyè sí àárín àwọn scenario;
-  ìkùnà tí ó bá ń bá a lọ yóò ṣì máa pa ara rẹ̀ mọ́ nígbà ìkùnà, kò sì ní yan provider mìíràn láé.
-- A máa ń tún àyíká ACP kọ́ láti inú ìbéèrè Anthropic kọ̀ọ̀kan; kò sí ìsopọ̀ pẹ̀lú process/session.
-- Ìpè irinṣẹ́ kan ṣoṣo ni a ṣe àtìlẹ́yìn fún nínú ìdáhùn model kọ̀ọ̀kan; a kọ àwọn ìpè tí a ṣe ní ìfiṣọ̀kan.
-- A kò ṣe àtìlẹ́yìn fún àwọn àwòrán ní kedere. Vision, àbájáde thinking, àwọn ìṣàkóso effort, àti fèrèsé àyíká 1M
-  ni a kò polówó.
-- SSE ń lo àwọn ìṣẹ̀lẹ̀ lifecycle Anthropic tó péye, ṣùgbọ́n a máa ń fi wọ́n jáde lẹ́yìn tí a bá ti gba turn ACP tí a pààlà rẹ̀;
-  a kò fi àwọn chunk ACP ránṣẹ́ lọ díẹ̀díẹ̀.
+- Afara naa da lori ipa `summarizer` ti ko si awọn irinṣẹ ti o wa titi nitori Devin CLI (ti a ṣayẹwo lori `3000.2.17`) ko ṣe afihan didoju ko si awọn irinṣẹ ACP aṣoju. Ohun ti nmu badọgba ṣe isanpada fun awọn idahun agbedemeji ti o ni apẹrẹ akopọ, ṣugbọn atunṣe ti o ni opin kan le kuna ni gbangba.
+- Awọn ipe ACP laaye le da awọn idahun `502`/`504` igba diẹ pada. Awọn oju iṣẹlẹ awọn aaye ijanu; Ikuna ti o tẹsiwaju wa kuna-pipade ati pe ko yan olupese miiran rara.
+- ipo ACP ti tun ṣe lati ibeere Anthropic kọọkan; ko si ijora process/session.
+- Ipe ọpa kan ni atilẹyin fun idahun awoṣe; ni afiwe awọn ipe ti wa ni kọ.
+- Awọn aworan ko ni atilẹyin ni gbangba. Iranran, igbejade ero, awọn iṣakoso igbiyanju, ati ferese ọrọ ọrọ 1M ko ṣe ipolowo.
+- SSE nlo awọn iṣẹlẹ igbesi aye Anthropic ti o tọ ṣugbọn o jade lẹhin igbati o ti gba titan ACP ti o ni opin; ACP chunks ko ṣe siwaju siwaju sii.

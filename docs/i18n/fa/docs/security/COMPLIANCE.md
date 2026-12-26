@@ -5,61 +5,79 @@
 ---
 
 > **منبع حقیقت:** `src/lib/compliance/`، `src/app/api/compliance/`
-> **آخرین بهروزرسانی:** 2026-06-28 — v3.8.40
 
-OmniRoute اقدامات مدیریتی، رویدادهای احراز هویت، تغییرات چرخه عمر اعتبارنامههای ارائهدهندگان و فراخوانی ابزارهای MCP را در جدولهای ممیزی مبتنی بر SQLite ثبت میکند. این صفحه توضیح میدهد چه مواردی ثبت میشوند، دادهها در کجا نگهداری میشوند، چه مدت حفظ میشوند، کلیدهای API چگونه میتوانند از ثبت شدن انصراف دهند و چگونه میتوان دادهها را پرسوجو کرد.
+OmniRoute اقدامات اداری، رویدادهای احراز هویت، تغییرات چرخه عمر اعتبار ارائه دهنده، و فراخوانی ابزار MCP را در جداول حسابرسی با پشتیبانی SQLite ثبت می کند. این صفحه موارد ثبتشده، محل زندگی، مدت زمان نگهداری، نحوه انصراف کلیدهای API و نحوه پرسوجو از دادهها را پوشش میدهد.
 
-پیادهسازی در `src/lib/compliance/index.ts` (T-43 — «کنترلهای انطباق») و `src/lib/compliance/providerAudit.ts` قرار دارد. عملیات نوشتن ممیزی هرگز خطا پرتاب نمیکنند: در صورت بروز هرگونه خطا، فراخوانی بدون اطلاع نادیده گرفته میشود تا ثبت ممیزی نتواند جریان اصلی درخواست را مختل کند.
+پیاده سازی در `src/lib/compliance/index.ts` (T-43 — "کنترل های انطباق") و `src/lib/compliance/providerAudit.ts` زندگی می کند. ممیزی مینویسد هرگز پرتاب نمیشود: در صورت شکست، تماس بیصدا بلعیده میشود، بنابراین گزارش حسابرسی نمیتواند جریان درخواست اصلی را بشکند.
 
-## چه مواردی ثبت میشوند
+## چه چیزهایی ثبت میشوند
 
-### رویدادهای ممیزی مدیریتی (`audit_log`)
+### رویدادهای ممیزی اداری (`audit_log`)
 
-هر فراخوانی `logAuditEvent({ action, actor, target, details, ... })` یک ردیف ایجاد میکند. رشتههای اقدام از الگوی `domain.verb` (یا `domain.verb.outcome`) پیروی میکنند. انواع اقدام تأییدشده در کد منبع عبارتاند از:
+هر فراخوانی `logAuditEvent({ action, actor, target, details, ... })` یک
+ردیف تولید میکند. رشتههای action از الگوی `domain.verb` (یا
+`domain.verb.outcome`) پیروی میکنند. انواع action تأییدشده در کد شامل موارد
+زیر هستند:
 
-| اقدام                                | منبع                                    |
-| ------------------------------------ | --------------------------------------- |
-| `auth.login.success`                 | `src/app/api/auth/login/route.ts`       |
-| `auth.login.failed`                  | `src/app/api/auth/login/route.ts`       |
-| `auth.login.locked`                  | `src/app/api/auth/login/route.ts`       |
-| `auth.login.error`                   | `src/app/api/auth/login/route.ts`       |
-| `auth.login.misconfigured`           | `src/app/api/auth/login/route.ts`       |
-| `auth.login.setup_required`          | `src/app/api/auth/login/route.ts`       |
-| `auth.logout.success`                | `src/app/api/auth/logout/route.ts`      |
-| `provider.credentials.created`       | `src/app/api/providers/route.ts`        |
-| `provider.credentials.updated`       | `src/app/api/providers/[id]/route.ts`   |
-| `provider.credentials.revoked`       | `src/app/api/providers/[id]/route.ts`   |
-| `provider.credentials.batch_revoked` | `src/app/api/providers/route.ts`        |
-| `sync.token.created`                 | `src/app/api/sync/tokens/route.ts`      |
-| `sync.token.revoked`                 | `src/app/api/sync/tokens/[id]/route.ts` |
-| `compliance.cleanup`                 | `src/lib/compliance/index.ts`           |
+| Action                               | Source                                   |
+| ------------------------------------ | ---------------------------------------- |
+| `auth.login.success`                 | `src/app/api/auth/login/route.ts`        |
+| `auth.login.failed`                  | `src/app/api/auth/login/route.ts`        |
+| `auth.login.locked`                  | `src/app/api/auth/login/route.ts`        |
+| `auth.login.error`                   | `src/app/api/auth/login/route.ts`        |
+| `auth.login.misconfigured`           | `src/app/api/auth/login/route.ts`        |
+| `auth.login.setup_required`          | `src/app/api/auth/login/route.ts`        |
+| `auth.logout.success`                | `src/app/api/auth/logout/route.ts`       |
+| `provider.credentials.created`       | `src/app/api/providers/route.ts`         |
+| `provider.credentials.updated`       | `src/app/api/providers/[id]/route.ts`    |
+| `provider.credentials.revoked`       | `src/app/api/providers/[id]/route.ts`    |
+| `provider.credentials.batch_revoked` | `src/app/api/providers/route.ts`         |
+| `sync.token.created`                 | `src/app/api/sync/tokens/route.ts`       |
+| `sync.token.revoked`                 | `src/app/api/sync/tokens/[id]/route.ts`  |
+| `compliance.cleanup`                 | `src/lib/compliance/index.ts`            |
+| `api_key.auth.touch`                 | `src/server/authz/policies/clientApi.ts` |
 
-هر ورودی شامل `action`، `actor` (با مقدار پیشفرض `"system"`)، `target`، `details`/`metadata` (JSON)، `ip_address`، `resource_type`، `status`، `request_id` و `timestamp` است. کلیدهای حساس (`apiKey`، `accessToken`، `refreshToken`، `password`، هر چیزی که با `*token`/`*secret`/`*apikey` مطابقت داشته باشد و غیره) پیش از نوشته شدن ردیف، بهصورت بازگشتی با `"[redacted]"` جایگزین میشوند.
+هر ورودی شامل `action`، `actor` (بهصورت پیشفرض برابر با `"system"`)،
+`target`، `details`/`metadata` (با قالب JSON)، `ip_address`، `resource_type`،
+`status`، `request_id` و `timestamp` است. کلیدهای حساس (`apiKey`،
+`accessToken`، `refreshToken`، `password`، هر چیزی مطابق با
+`*token`/`*secret`/`*apikey` و موارد مشابه) پیش از نوشتن ردیف، بهصورت بازگشتی
+با `"[redacted]"` جایگزین میشوند.
 
-### فراخوانی ابزارهای MCP (`mcp_tool_audit`)
+ردیفهای `api_key.auth.touch`، فراداده و خواندنهای موفق مربوط به کلید API
+(GET/HEAD) را ثبت میکنند که هرگز به گزارش درخواست نمیرسند: کدام کلید، چه
+زمانی و مسیر نرمالشده؛ این موارد بهصورت تجمیعی ثبت شده و تعدادشان به ۱٬۰۰۰
+ردیف محدود میشود. کلیدهای دارای `noLog` و کلید محیطی نادیده گرفته میشوند.
+نشانی IP و user-agent فراخواننده فقط زمانی اضافه میشوند که feature flag
+`API_KEY_AUDIT_CLIENT_DETAILS_ENABLED` فعال باشد (بهصورت پیشفرض غیرفعال است).
 
-هر بار فراخوانی ابزار MCP، از طریق `open-sse/mcp-server/audit.ts` یک ردیف مینویسد. شِما (از `src/lib/db/migrations/002_mcp_a2a_tables.sql`):
+### فراخوانیهای ابزار MCP (`mcp_tool_audit`)
 
-| ستون             | توضیحات                                 |
-| ---------------- | --------------------------------------- |
-| `id`             | افزایش خودکار                           |
-| `tool_name`      | شناسه ابزار MCP                         |
-| `input_hash`     | sha256 ورودی (هیچ محتوایی ذخیره نمیشود) |
-| `output_summary` | خلاصهای کوتاه و کوتاهشده                |
-| `duration_ms`    | زمان سپریشده واقعی                      |
-| `api_key_id`     | فراخواننده (میتواند تهی باشد)           |
-| `success`        | `1` / `0`                               |
-| `error_code`     | کد خطای نهایی در صورت شکست              |
-| `created_at`     | برچسب زمانی ISO                         |
+هر فراخوانی ابزار MCP از طریق
+`open-sse/mcp-server/audit.ts` یک ردیف مینویسد. طرحواره (برگرفته از
+`src/lib/db/migrations/002_mcp_a2a_tables.sql`):
 
-### گزارشهای درخواست / مصرف
+| Column           | Notes                             |
+| ---------------- | --------------------------------- |
+| `id`             | افزایش خودکار                     |
+| `tool_name`      | شناسه ابزار MCP                   |
+| `input_hash`     | sha256 ورودی (بدون ذخیره payload) |
+| `output_summary` | خلاصه کوتاه و کوتاهشده            |
+| `duration_ms`    | زمان سپریشده                      |
+| `api_key_id`     | فراخواننده (nullable)             |
+| `success`        | `1` / `0`                         |
+| `error_code`     | کد خطای نهایی هنگام شکست          |
+| `created_at`     | مهر زمانی ISO                     |
 
-این موارد دادههای تلهمتری عملیاتی هستند (و نه صرفاً ممیزی مدیریتی)، اما از همان خط لوله نگهداری استفاده میکنند:
+### گزارشهای درخواست / استفاده
 
-- `usage_history` — تجمیع مصرف بهازای هر درخواست
-- `call_logs` — گزارش کامل بهازای هر درخواست (مشمول سقف تعداد ردیف؛ در ادامه ببینید)
-- `proxy_logs` — گزارش ترافیک پروکسی (مشمول سقف تعداد ردیف)
-- `request_detail_logs` — گزارش جزئیات درخواست قدیمی (در صورت وجود، همچنان پاکسازی میشود)
+این موارد، دادههای تلهمتری عملیاتی هستند (و دقیقاً ممیزی اداری محسوب
+نمیشوند)، اما از همان خط لوله نگهداری استفاده میکنند:
+
+- `usage_history` — خلاصهسازی استفاده بهازای هر درخواست
+- `call_logs` — گزارش کامل هر درخواست (مشمول سقف ردیف، مطابق توضیحات زیر)
+- `proxy_logs` — گزارش ترافیک پراکسی (مشمول سقف ردیف)
+- `request_detail_logs` — گزارش جزئیات قدیمی درخواست (در صورت وجود همچنان پاکسازی میشود)
 
 ## شِمای ذخیرهسازی
 
@@ -87,53 +105,48 @@ CREATE TABLE IF NOT EXISTS audit_log (
 
 ## نگهداری و پاکسازی
 
-دو بازه نگهداری مجزا رعایت میشوند:
+دو پنجره نگهداری جداگانه در نظر گرفته شده است:
 
-| متغیر محیطی                 | پیشفرض   | اعمالشده بر                                                       |
+| Env var                     | پیش فرض  | اعمال می شود                                                      |
 | --------------------------- | -------- | ----------------------------------------------------------------- |
-| `APP_LOG_RETENTION_DAYS`    | `7`      | `audit_log`، `mcp_tool_audit`                                     |
-| `CALL_LOG_RETENTION_DAYS`   | `7`      | `usage_history`، `call_logs`، `proxy_logs`، `request_detail_logs` |
-| `CALL_LOGS_TABLE_MAX_ROWS`  | `100000` | کاهش تعداد ردیفها تا سقف تعیینشده برای `call_logs`                |
-| `PROXY_LOGS_TABLE_MAX_ROWS` | `100000` | کاهش تعداد ردیفها تا سقف تعیینشده برای `proxy_logs`               |
+| `APP_LOG_RETENTION_DAYS`    | `7`      | `audit_log`, `mcp_tool_audit`                                     |
+| `CALL_LOG_RETENTION_DAYS`   | `7`      | `usage_history`, `call_logs`, `proxy_logs`, `request_detail_logs` |
+| `CALL_LOGS_TABLE_MAX_ROWS`  | `100000` | تریم کلاهک ردیفی برای `call_logs`                                 |
+| `PROXY_LOGS_TABLE_MAX_ROWS` | `100000` | تریم کلاهک ردیفی برای `proxy_logs`                                |
 
-تابع `cleanupExpiredLogs()` فرایند نگهداری را اجرا میکند. این تابع هنگام راهاندازی سرور
-از `src/instrumentation-node.ts` فراخوانی میشود. هر اجرا یک رویداد ممیزی
-`compliance.cleanup` را همراه با تعداد حذفهای هر جدول ثبت میکند. کاهش حجم گزارشهای پراکسی/فراخوانی
-بهصورت دستهای (`BATCH_SIZE = 5000`) انجام میشود تا از قفلهای طولانیمدت نوشتن جلوگیری شود.
+`cleanupExpiredLogs()` پاس حفظ را اجرا می کند. پس از راهاندازی سرور از `src/instrumentation-node.ts` بدون انتظار برنامهریزی میشود، بنابراین راهاندازی منتظر نمیماند تا یک بک لاگ بزرگ منقضی شده `usage_history` جمعآوری و حذف شود. پاس در پسزمینه یک روز UTC به ازای هر عبارت اجرا میشود و بین روزها حاصل میشود (مجموعه و حذف هر روز همچنان به صورت همزمان در SQLite اجرا میشود)، و پاس حفظ برنامهریزیشده به جای همپوشانی، پشت سر آن سریال میشود. هر اجرا یک رویداد ممیزی `compliance.cleanup` را با تعداد حذف هر جدول ثبت میکند، و پاس سابقه استفاده یک خط پیشرفت را در هر روز حذف شده ثبت میکند. برای جلوگیری از قفل نوشتن طولانی، برش لاگ پروکسی به صورت دستهای (`BATCH_SIZE = 5000`) انجام میشود. ردیف های منقضی شده `call_logs` و ردیف های بالای سرپوش `call_logs` هر بار 500 حذف می شوند. پاس پس از هر یک از این دستهها به حلقه رویداد تسلیم میشود، بنابراین درخواستها در این بین ارائه میشوند.
 
-پاکسازی دستی تاریخچه درخواستها از فرایند نگهداری جدا است. صفحه گزارشهای درخواست
-مسیر `POST /api/settings/purge-request-history` را فراخوانی میکند که `call_logs`،
-جدول قدیمی `request_detail_logs` و مصنوعات محلی درخواست در مسیر
-`${DATA_DIR}/call_logs/` را حذف میکند.
+پاکسازی دستی تاریخچه درخواست جدا از نگهداری است. صفحه Request Logs `POST /api/settings/purge-request-history` را فراخوانی می کند که `call_logs`، `request_detail_logs` قدیمی و مصنوعات درخواست محلی را در `${DATA_DIR}/call_logs/` حذف می کند.
 
-مقادیر پیشفرض در `src/lib/logEnv.ts` تعریف شدهاند
-(`DEFAULT_APP_LOG_RETENTION_DAYS = 7`، `DEFAULT_CALL_LOG_RETENTION_DAYS = 7`).
+پیشفرضها در `src/lib/logEnv.ts` (`DEFAULT_APP_LOG_RETENTION_DAYS = 7`، `DEFAULT_CALL_LOG_RETENTION_DAYS = 7`) تعریف میشوند.
 
-## انصراف `noLog` (بهازای هر کلید API)
+## انصراف `noLog` (به ازای هر کلید API )
 
-کلیدهای API را میتوان بهگونهای علامتگذاری کرد که ترافیک فراخوانی پاییندستی آنها ثبت نشود. این
-پرچم در جدول `api_keys` قرار دارد (`no_log INTEGER DEFAULT 0`) و برای جستوجوهای مسیر پرتکرار
-در یک مجموعه درونحافظهای نیز بازتاب داده میشود.
+کلیدهای API را می توان پرچم گذاری کرد تا ترافیک تماس پایین دست آنها ثبت نشود. پرچم روی جدول `api_keys` (`no_log INTEGER DEFAULT 0`) زندگی میکند و در مجموعهای در حافظه برای جستجوهای مسیر داغ منعکس میشود.
 
 ```bash
-# ایجاد یک کلید بدون ثبت گزارش (نیازمند احراز هویت مدیریتی)
+# Create a no-log key (management auth required)
 curl -X POST http://localhost:20128/api/keys \
   -H "Cookie: auth_token=..." \
   -H "Content-Type: application/json" \
   -d '{"name": "Privacy key", "noLog": true}'
 ```
 
-توابع کمکی (`src/lib/compliance/index.ts`):
+یاوران (`src/lib/compliance/index.ts`):
 
-- `setNoLog(apiKeyId, true|false)` — ورودی درونحافظهای را فعال یا غیرفعال میکند
-- `isNoLog(apiKeyId)` — در مسیر درخواست بررسی میشود؛ در صورت نیاز، از خواندن
-  `api_keys.no_log` با حافظه نهان ۳۰ ثانیهای استفاده میکند
-- `NO_LOG_API_KEY_IDS` (متغیر محیطی، جداشده با ویرگول) — هنگام راهاندازی از پیش در مجموعه درونحافظهای
-  بارگذاری میشود؛ زمانی مفید است که نتوانید ستون را مستقیماً تغییر دهید
+- `setNoLog(apiKeyId, true|false)` — ورودی حافظه را تغییر دهید
+- `isNoLog(apiKeyId)` — در مسیر درخواست بررسی شد. به یک خواندن کش 30 ثانیه ای از `api_keys.no_log` برمی گردد
+- `NO_LOG_API_KEY_IDS` (env، جدا شده با کاما) — از قبل در مجموعه حافظه در بوت بارگذاری شده است. زمانی مفید است که نمی توانید ستون را مستقیماً تغییر دهید
 
-رویدادهای ممیزی مدیریتی (ورود، تغییرات ارائهدهنده، فراخوانی ابزارهای MCP و غیره)
-تحت تأثیر `noLog` قرار **نمیگیرند** — تنها ثبت ترافیک هر درخواست غیرفعال
-میشود.
+رویدادهای حسابرسی اداری (ورود، تغییرات ارائه دهنده، تماس ابزار MCP و غیره) هستند** نه** تحت تأثیر `noLog` — فقط ثبت ترافیک هر درخواست منتفی است.
+
+### انصراف هر درخواست (`x-omniroute-no-log`)
+
+یک مشتری می تواند بدون ایجاد یک کلید اختصاصی، یک درخواست استنتاج منفرد را از حالت پایداری بار انتخاب کند. در صورت درخواست، `x-omniroute-no-log: true` ارسال کنید (`1` و `yes` نیز پذیرفته می شوند، بدون حروف بزرگ). این برای هر مسیر خانواده چت که از طریق کنترل کننده چت اجرا می شود اعمال می شود: تکمیل های چت، پاسخ ها، پیام ها، تکمیل ها و مسیر سازگار با Gemini. ردیف ثبت تماس همچنان با مهر زمان، مدل، ارائهدهنده، وضعیت، مدت زمان و تعداد نشانهها نوشته میشود، اما `request_body`، `response_body`، خلاصههای درخواست و مصنوعات خط لوله حذف شدهاند.
+
+سرصفحه ORed با پرچم کلید است: یک کلید no-log بدون در نظر گرفتن سرصفحه بدون ورود به سیستم باقی می ماند و سربرگ نمی تواند ثبت مجدد را برای یک کلید no-log دوباره فعال کند. هدر قبل از ارسال درخواست در بالادست حذف می شود.
+
+این هدر انجام می دهد** نه** استخراج حافظه یا حافظه پنهان معنایی را غیرفعال کنید. زمانی که درخواست نباید محتوایی در آن زیرسیستم ها وجود داشته باشد، `x-omniroute-no-memory: true` و `x-omniroute-no-cache: true` را در کنار آن ارسال کنید.
 
 ## REST API
 

@@ -4,84 +4,63 @@
 
 ---
 
-Ó v3.8.49 (WS3.2/WS3.4 den phlean cáilíochta/luais), is é **ciú cumaisc
-Mergify** (`.mergify.yml`) an chonair réamhshocraithe chun PRanna athbhreithnithe a
-chumasc isteach in `release/vX.Y.Z`; is ROGHA CHÚLTACA é an **traein chumaisc de láimh**
-atá doiciméadaithe thíos — úsáidtear í le linn teagmhas, reo eisiúna, nó má athraíonn
-plean Foinse Oscailte Mergify riamh.
+## Tuirlingt ar bhrainse scaoileadh
 
-## Conair réamhshocraithe: ciú Mergify
+Rialaíonn an scuaine omni tuirlingthe go `release/vX.Y.Z`. Léigh an `mode` barrleibhéil i `config/merge-queue/config.json` ar an mbrainse réamhshocraithe sula dtagann tú i dtír PR. Féach [Omni-Queue](OMNI_QUEUE.md).
 
-1. Déanann na feachtais athbhreithniú ar an PR agus tugann siad stádas glas dó, agus
-   ceadaítear é le geata ⭐ réamhchumaisc an úinéara (an tuarascáil + cinneadh in
-   aghaidh na míre — féach `/merge-prs` Céim 0.75).
-2. Cuireann an t-úinéir (nó an seisiún atá ag gníomhú de réir chinneadh an úinéara)
-   an lipéad **`queue`** i bhfeidhm. IS é an lipéad an ceadú cumaisc; ní dhéanann
-   Mergify ach é a chur i gcrích.
-3. Cuireann Mergify suas le 10 PR atá sa chiú i mbaisc, bailíochtaíonn sé an bhaisc in
-   aghaidh na ngeataí tapa, agus cumascann sé iad (squash). Déantar baisc dhearg a
-   **dhéroinnt go huathoibríoch** — leithlisítear an PR is cúis leis i
-   ~log2(N) athbhailíochtú agus baintear den chiú é; leanann an chuid eile ar aghaidh.
-4. Tar éis an chumaisc, bailíochtaíonn an sreabhadh oibre leanúnach glas-eisiúna an
-   barr nua nuair a bhrúitear é agus osclaíonn sé saincheist sannacháin má chruthaigh
-   an teaglaim cúlchéimniú (ní dhéantar aisiompú uathoibríoch riamh).
+- **`shadow`** ritheann bailíochtú agus fágtar an tuirlingt go cumasc láimhe. Cuir `omni-queue` i bhfeidhm ar an PR ceadaithe ag a cheann deiridh. Seiceáil incháilitheacht le `npm run queue -- why <PR>`. Fan leis an bhfíorasc don cheann sin in `npm run queue -- history --base <branch>`. Lean ar aghaidh ar `would-land`. Ar `culprit-found` nó `would-dequeue`, coinnigh an cumasc agus socraigh an chúis.
+- **Eisceachtaí scáth.** Is féidir le traein le CI iomlán glas in aghaidh an bhuntois reatha dul ar aghaidh gan fíorasc scuaine ar leith. Tá an eisceacht chéanna i gceist nuair atá an bunáit reatha sa cheann PR cheana féin.
+- **`live`** úsáideann an lipéad `omni-queue` chun tuirlingt a spreagadh. Is í an scuaine amháin a thagann an PR i dtír. Fág orduithe chumasc agus brú díreach chuig an scuaine.
 
-Ráillí cosanta (ar aon dul le Rialacha Dochta #21/#22 in `CLAUDE.md`):
+Teastaíonn údarú an úinéara agus na seiceálacha riachtanacha is infheidhme maidir le gach tabhairt i dtír. Cuir `omni-queue` i bhfeidhm ach amháin tar éis don úinéir tuirlingthe a údarú. Teastaíonn cinneadh `protected-approved` an úinéara don PR sin freisin le PRs ag baint le cosáin chosanta.
 
-- **Reo eisiúna ar siúl** → NÁ cuir lipéad ar PRanna a dhíríonn ar an mbrainse reoite;
-  athdhírigh ar an `release/vX+1` gníomhach ar dtús.
-- **PR de chuid seisiúin eile atá ar siúl** → ná cuir lipéad air riamh; ní chuireann
-  ach an seisiún úinéireachta a chuid oibre féin sa chiú.
-- Ritheann difríochtaí tástálacha amháin agus PRanna leis an lipéad `hotfix` CI
-  laghdaithe cheana féin (féach `RELEASE_CHECKLIST.md` → Mearlána Hotfix); glacann
-  coinníollacha an chiú le cibé tacar seiceálacha a ritheadh i ndáiríre
-  (`#check-failure=0` + `#check-pending=0`).
+Éilíonn an tacar rialacha "Geataí glasa ar an scaoileadh gníomhach" glas `Gate / CI` agus `Gate / Quality` ar an ceann. Ná húsáid `--admin` choíche chun geata dearg a sheachbhóthar. Nascann bloic reo scaoilte isteach sa bhrainse reoite. Féach [Riail Crua 21](HARD_RULES_DETAIL.md). Ná lipéadaigh, cumasc ná brúigh chuig iarratas tarraingthe go bhfuil seisiún eile ag obair. Féach [Riail Crua 22](HARD_RULES_DETAIL.md).
 
-## Rogha chúltaca: an traein chumaisc de láimh
+## Iarratas tarraingt traenach
 
-Úsáidtear í nuair nach mbíonn an ciú ar fáil. Códaíonn sé seo an cleachtas lenar
-próiseáladh 33 PR in aon lá amháin le linn thimthriall v3.8.47:
+1. Tosaigh brainse traenach ag an mbunáit scaoilte reatha. Comhtháthaigh na ceannairí ball formheasta beachta ag baint úsáide as gealltanais chumaisc. A stair tiomantais a chaomhnú trí scuaise agus rebase a sheachaint.
+2. Oscail iarratas tarraingthe amháin don bhrainse traenach. Bailíochtaigh an PR sin lena CI iomlán féin ar an mbunleid reatha. Seiceáil an barr bun agus cinn na mball formheasta arís sula dtagann tú i dtír. Athnuaigh an traein agus a CI nuair a athraíonn an t-iarrthóir bailíochtaithe.
+3. Cuir PR na traenach i dtír le ceangal cumaisc faoin modh scuaine is infheidhme. I mód beo, caomhnaíonn modh tuirlingthe `merge-ff` na scuaine na gealltanais chumaisc. Is féidir teacht ar na baill bhunaidh ón bhrainse scaoileadh. Marcálann GitHub an ball PRs mar chumasc agus coinníonn na gealltanais a n-údair.
 
-1. **Cuir an bhaisc le chéile** (~10–30 PR athbhreithnithe+ceadaithe). Seiceáil
-   imbhuailtí `linked:` (na `tap.testFiles` céanna, na míreanna CHANGELOG céanna)
-   agus cuir iad sin in ord sraitheach.
-2. **Bailíochtaigh UAIR AMHÁIN**: i gcrann oibre leithlisithe bunaithe ar bharr na
-   heisiúna, cumaisc gach ceann bhaisce go háitiúil, ansin rith an tsraith atá
-   coibhéiseach leis an eisiúint (`npm run check:release-green`; cuir `--with-build`
-   leis roimh eisiúint). Déanann `scripts/release/merge-train.sh <base> <PR#>…`
-   céimeanna 1–2 a uathoibriú (díbrítear PRanna atá i gcoinbhleacht, agus leanann an
-   traein ar aghaidh). Ritheann an mód iomlán `npm run test:unit` — an riteoir atá
-   tiúnta don mheaisín (`--test-concurrency=20`), **ní** an dá shlat CI sheicheamhacha
-   4 chroí, a d'úsáid an phríomhchéim ag ~25% de mheaisín 16 chroí (ceartaithe
-   2026-07-18). Coinníonn `--fast` (próiseálacha olltraenach laistigh den lá, ceadaithe
-   ag an úinéir 2026-07-18) gach geata statach + vitest, ach ní ritheann sé ach na
-   comhaid node:test a d'athraigh na PRanna a cuireadh ar bord; ní mór an tsraith
-   IOMLÁN a rith uair amháin ar a laghad sa lá ar an mbarr carntha (traein amháin
-   gan `--fast`).
-3. **Glas** → cumaisc na PRanna in ord (agus `state,headRefOid` á athsheiceáil roimh
-   gach ceann — filleann PR ar athraíodh a cheann ar an gciú athbhreithnithe).
-   Cruthaigh gurb é athrú an PR féin glandifríocht gach cumaisc (gan aisiompuithe
-   uathréitigh: déan iniúchadh ar `git diff --stat` le haghaidh scriosadh atá lasmuigh
-   den raon feidhme).
-4. **Dearg** → déroinn an bhaisc ina leatha (bailíochtaigh gach leath) seachas
-   athbhailíochtú ceann ar cheann; cuir an PR is cúis leis ar ais sa chiú athbhreithnithe
-   in éineacht leis an bhfianaise.
-5. **Ná déan riamh**: cumasc isteach sa bhrainse reoite le linn reo; `git stash` áit
-   ar bith; CI a athrith go dall le súil go n-imeoidh stádas dearg (riail: is faisnéis
-   é stádas dearg).
+Sampla poiblí is [PR #21071](https://github.com/cheaper-inference/OmniRoute/pull/21071). Chomhcheangail sé 18 ball PRs agus tháinig i dtír le gealltanas cumaisc ar 2026-11-24.
 
-## Leibhéalú (cén fáth a bhfuil an ciú sábháilte le geataí tapa amháin)
+Tagann sioncronú ar ais ó `main` go dtí an chéad bhrainse scaoilte eile trí ghealltanas cumaisc freisin. Is gá sinnsearacht `main` a chaomhnú le haghaidh sioncrónaithe níos déanaí. Féach [Leithlisiú Worktree](WORKTREE_ISOLATION.md#sync-back-landings-are-merge-commits-never-squash).
 
-- **In aghaidh an PR** (geataí tapa quality.yml): tástálacha a mbíonn tionchar TIA
-  orthu + aonad iomlán 4 shlat + vitest + beart lint + typecheck + sláine
-  doiciméadachta/changelog.
-- **In aghaidh na baisce/an bhairr** (glas-eisiúint leanúnach): geataí DOCHTA `--quick`
-  ar gach brú chuig brainse na heisiúna; scuabthaí iomlána `--with-build --full-ci`
-  3×/lá.
-- **In aghaidh na heisiúna** (ci.yml ar PR na heisiúna): an mhaitrís iomlán, lena
-  n-áirítear E2E ×9, déantán pacáiste + tástáil thapa tosaithe tarball,
-  clúdach/raicíní.
+## An bailíochtóir traenach cumasc áitiúil
 
-Ní bhailíochtaítear aon rud níos lú ná roimhe seo — ní ritheann an dromchla trom ach
-in aghaidh na baisce/an bhairr seachas in aghaidh an PR, agus is é sin a chuireann
-deireadh leis na turais O(N) anonn is anall.
+```bash
+scripts/release/merge-train.sh [--plan] [--fast] <base-branch> <PR#> [<PR#>...]
+```
+
+Faigheann an bailíochtóir an bonn agus na cinn PR agus nascann sé iad i gcrann oibre indiúscartha. Ritheann sé a sraith paireacht uair amháin ar an gcrann mar thoradh air. Má theip ar fháil nó ar chumasc coinbhleacht díshealbhaíonn PR sin agus leanann an script leis an PRs atá fágtha .
+
+- **`--plan`** priontaí céimeanna agus bealaí amach an mhodha roghnaithe gan crann oibre a chruthú nó teagmháil a dhéanamh leis an gcianrialtán. Déan é a chomhcheangal le `--fast` chun an plean mear a iniúchadh.
+- **`--fast`** ritheann na geataí statacha coitianta, na comhaid roghnaithe `node:test` athraithe faoi `tests/unit/`, agus `npm run test:vitest`. Rith bailíochtú iomlán áitiúil ar a laghad uair sa lá ar an rinn carntha agus tú ag úsáid mód tapa.
+- **Mód iomlán** cuireann sé na geataí statacha lán-amháin agus ritheann `npm run test:unit` agus `npm run test:vitest`.
+
+Athdhéantar geata statach atá ag teip ar an mbonn gan teagmháil má tá an bonnsteora ar fáil. Tuairiscíonn an script teipeanna oidhreachta agus leanann sé ar aghaidh nuair a bhíonn gach líne sáraithe aitheanta le feiceáil ar an mbonn freisin agus nach bhfuil méadú tagtha ar an líon iomlán.
+
+| Scoir | Brí                                                                                                                                                                   |
+| ----- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `0`   | An plean a phriontáil nó an tsraith a chríochnú. Liostaíonn an achoimre sraith aon teipeanna statacha le hoidhreacht agus PRs ejected.                                |
+| `1`   | Argóintí neamhbhailí, gan aon Seiceáil Git, theip ar réamheitilt, nó níor cuireadh ar bord PR.                                                                        |
+| `2`   | Theip ar sheic suite agus níor cháiligh sé mar sheic le hoidhreacht. Is féidir leis an oibreoir an bhaisc a dhéroinnt, an PR ciontaithe a dhíbirt, agus athreáchtáil. |
+
+Soláthraíonn pas áitiúil fianaise dhiagnóiseach do shainchomhad an úinéara amháin. Tá údarú úinéara fós ag teastáil le haghaidh gach tuirlingthe, a seiceálacha riachtanacha féin, agus fíorasc an scáth-scuaine nuair is infheidhme.
+
+## Sraitheadh
+
+- **Le PR.** CI agus Cáilíocht roghnaigh seiceálacha bunaithe ar na cosáin athraithe. Ritheann Cód PRs geataí cáilíochta tapa agus tástálacha tionchar, le haonaid ar leith agus poist Vitest i CI.
+- **In aghaidh an iarrthóra scuaine.** ritheann CI agus Cáilíocht an phróifíl iomlán don iarrthóir comhdhéanta ar a scuaine tag.
+- **De réir leideanna scaoileadh.** Ritheann Release-Green geataí crua tapaidh ar bhrú a mheaitseálann a scagairí cosáin. Trí rith sceidealta in aghaidh an lae a úsáideann an scuab iomlán don bhrainse scaoileadh.
+- **De réir scaoileadh.** Áirítear leis an maitrís CI iomlán shards E2E, bailíochtú pacáiste, deataigh tosaithe tarball, agus seiceálacha clúdaigh. Féach ar an [Seicliosta Eisiúna](RELEASE_CHECKLIST.md).
+
+## Réamhriachtanais seiceála úra le haghaidh `merge-train.sh`
+
+Ritheann an preflight roimh chruthú crainn oibre. Suiteáil spleáchais le `npm ci`. Deimhnigh go bhfuil `node_modules/.bin/tsc` inrite agus go bhfuil `node_modules/node_modules` as láthair. Seiceáil go n-éiríonn le `node_modules/.bin/bun --version`.
+
+Má scipeáladh an postinstall Bun, rith `(cd node_modules/bun && node install.js)`. Úsáideann seiceálacha comhsheasmhachta agus siombailí aitheanta Bun. Ritheann an bailíochtóir `npm run check:cycles:ratchet` mar gheata blocála. Tá an t-ordú aonair `npm run check:cycles` comhairleach.
+
+## Stair
+
+Scoraíodh scuaine chumasc Mergify ar 2026-11-19.

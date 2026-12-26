@@ -17,7 +17,10 @@ Object.assign(process.env, {
 const providersModule = await import("../../src/lib/oauth/providers/index.ts");
 const oauthModule = await import("../../src/lib/oauth/constants/oauth.ts");
 const antigravityHeadersModule = await import("../../open-sse/services/antigravityHeaders.ts");
+const antigravityVersionModule = await import("../../open-sse/services/antigravityVersion.ts");
 const oauthHelpersModule = await import("../../src/lib/oauth/providers.ts");
+const { M365_NATIVE_OAUTH_CONFIG } =
+  await import("../../src/lib/oauth/providers/copilot-m365-web.ts");
 
 const PROVIDERS = providersModule.default;
 const { resolveBrowserOAuthRedirectUri } = oauthHelpersModule;
@@ -28,6 +31,7 @@ const {
   CLINE_CONFIG,
   CODEX_CONFIG,
   CODEBUDDY_CN_CONFIG,
+  FREEBUFF_CONFIG,
   CODEBUDDY_INTL_CONFIG,
   WORKBUDDY_CONFIG,
   DEVIN_DESKTOP_CONFIG,
@@ -39,17 +43,31 @@ const {
   GROK_BUILD_OAUTH_CONFIG,
   KILOCODE_CONFIG,
   KIMI_CODING_CONFIG,
+  MEGABRAIN_CONFIG,
   KIRO_CONFIG,
   OAUTH_TIMEOUT,
   PROVIDERS: OAUTH_PROVIDER_IDS,
   QODER_CONFIG,
+  QWENWORK_CONFIG,
+  QWENWORK_ENTERPRISE_CONFIG,
   TRAE_CONFIG,
   XAI_OAUTH_CONFIG,
   OPENFERENCE_CONFIG,
+  INF_CODE_CONFIG,
+  RENDERHOUR_CONFIG,
   ZED_HOSTED_CONFIG,
   MUSE_CODE_CONFIG,
+  MINIMAX_CODE_CONFIG,
+  MISTRAL_VIBE_CONFIG,
+  GOOGLE_AI_ULTRA_CONFIG,
 } = oauthModule;
-const { getAntigravityLoadCodeAssistMetadata } = antigravityHeadersModule;
+const { ANTIGRAVITY_IDE_APP_VERSION, getAntigravityLoadCodeAssistMetadata } =
+  antigravityHeadersModule;
+const {
+  ANTIGRAVITY_IDE_FALLBACK_VERSION,
+  clearAntigravityVersionCaches,
+  seedAntigravityIdeVersionCache,
+} = antigravityVersionModule;
 
 const originalFetch = globalThis.fetch;
 
@@ -59,6 +77,8 @@ const EXPECTED_PROVIDER_KEYS = [
   "antigravity",
   "agy",
   "qoder",
+  "qwenwork",
+  "qwenwork-enterprise",
   "kimi-coding",
   "github",
   "ghe-copilot",
@@ -68,6 +88,7 @@ const EXPECTED_PROVIDER_KEYS = [
   "cursor",
   "trae",
   "kilocode",
+  "megabrain",
   "cline",
   "clinepass",
   "devin-desktop",
@@ -75,12 +96,19 @@ const EXPECTED_PROVIDER_KEYS = [
   "grok-cli",
   "xai-oauth",
   "openference",
+  "inf-code",
+  "renderhour",
   "codebuddy-cn",
+  "freebuff",
   "codebuddy-intl",
   "workbuddy",
   "zed",
   "zed-hosted",
   "muse-code",
+  "minimax-code",
+  "mistral-vibe",
+  "copilot-m365-web",
+  "google-ai-ultra-hermes",
 ];
 
 const browserUrl = "http://localhost:20128/callback";
@@ -96,6 +124,8 @@ const EXPECTED_CONFIG_BY_PROVIDER = {
   antigravity: ANTIGRAVITY_CONFIG,
   agy: AGY_CONFIG,
   qoder: QODER_CONFIG,
+  qwenwork: QWENWORK_CONFIG,
+  "qwenwork-enterprise": QWENWORK_ENTERPRISE_CONFIG,
   "kimi-coding": KIMI_CODING_CONFIG,
   github: GITHUB_CONFIG,
   "ghe-copilot": GHE_COPILOT_CONFIG,
@@ -104,6 +134,7 @@ const EXPECTED_CONFIG_BY_PROVIDER = {
   "amazon-q": KIRO_CONFIG,
   cursor: CURSOR_CONFIG,
   kilocode: KILOCODE_CONFIG,
+  megabrain: MEGABRAIN_CONFIG,
   cline: CLINE_CONFIG,
   clinepass: CLINE_CONFIG, // reuses the Cline WorkOS flow (clinepass: cline in providers/index.ts)
   "devin-desktop": DEVIN_DESKTOP_CONFIG,
@@ -112,12 +143,19 @@ const EXPECTED_CONFIG_BY_PROVIDER = {
   "grok-cli": GROK_BUILD_OAUTH_CONFIG,
   "xai-oauth": XAI_OAUTH_CONFIG,
   openference: OPENFERENCE_CONFIG,
+  "inf-code": INF_CODE_CONFIG,
+  renderhour: RENDERHOUR_CONFIG,
   "codebuddy-cn": CODEBUDDY_CN_CONFIG,
+  freebuff: FREEBUFF_CONFIG,
   "codebuddy-intl": CODEBUDDY_INTL_CONFIG,
   workbuddy: WORKBUDDY_CONFIG,
   zed: ZED_CONFIG,
   "zed-hosted": ZED_HOSTED_CONFIG,
   "muse-code": MUSE_CODE_CONFIG,
+  "minimax-code": MINIMAX_CODE_CONFIG,
+  "mistral-vibe": MISTRAL_VIBE_CONFIG,
+  "copilot-m365-web": M365_NATIVE_OAUTH_CONFIG,
+  "google-ai-ultra-hermes": GOOGLE_AI_ULTRA_CONFIG,
 };
 
 const KIRO_REQUIRED_FIELDS = [
@@ -154,6 +192,7 @@ const REQUIRED_FIELDS_BY_PROVIDER = {
   "amazon-q": KIRO_REQUIRED_FIELDS,
   cursor: ["apiEndpoint", "api3Endpoint", "agentEndpoint", "agentNonPrivacyEndpoint", "dbKeys"],
   kilocode: ["apiBaseUrl", "initiateUrl", "pollUrlBase"],
+  megabrain: ["apiBaseUrl", "initiateUrl", "pollUrlBase"],
   cline: ["appBaseUrl", "apiBaseUrl", "authorizeUrl", "tokenExchangeUrl", "refreshUrl"],
   clinepass: ["appBaseUrl", "apiBaseUrl", "authorizeUrl", "tokenExchangeUrl", "refreshUrl"],
   "devin-desktop": ["apiServerUrl", "inferenceUrl", "ideName", "defaultVersion"],
@@ -163,11 +202,14 @@ const REQUIRED_FIELDS_BY_PROVIDER = {
   "xai-oauth": ["authorizeUrl", "tokenUrl", "scope", "codeChallengeMethod", "clientId", "loopbackPort", "callbackPath", "callbackHost"],
   // prettier-ignore
   openference: ["authorizeUrl", "tokenUrl", "userinfoUrl", "scope", "codeChallengeMethod", "clientId", "loopbackPort", "callbackPath", "callbackHost"],
+  renderhour: ["authorizeUrl", "tokenUrl", "userinfoUrl", "codeChallengeMethod", "clientId"],
   // prettier-ignore
   "grok-cli": ["authorizeUrl", "tokenUrl", "scope", "codeChallengeMethod", "clientId", "loopbackPort", "callbackPath", "callbackHost"],
   // prettier-ignore
   "zed-hosted": ["webBaseUrl", "cloudBaseUrl", "llmBaseUrl", "userInfoUrl", "llmTokenUrl", "modelsUrl"],
   "muse-code": ["deviceCodeUrl", "tokenUrl", "clientId", "mintUrl"],
+  "minimax-code": ["deviceCodeUrl", "tokenUrl", "clientId", "scope", "audience"],
+  "mistral-vibe": ["signInUrl", "whoamiUrl", "budgetUrl", "codeChallengeMethod"],
 };
 
 function getByPath(object, path) {
@@ -262,6 +304,9 @@ test("OAuth constants include all provider ids and use a sane timeout", () => {
   }
 });
 
+/** Providers whose token mapper validates the token response and fails closed on bad input. */
+const FAIL_CLOSED_TOKEN_MAPPERS = new Set(["copilot-m365-web", "qwenwork", "qwenwork-enterprise"]);
+
 test("every registered OAuth provider has a valid config object, flow type and token mapper", () => {
   const allowedFlowTypes = new Set([
     "authorization_code",
@@ -275,6 +320,16 @@ test("every registered OAuth provider has a valid config object, flow type and t
     assert.ok(allowedFlowTypes.has(provider.flowType), `${providerId} has unsupported flowType`);
     assert.equal(typeof provider.mapTokens, "function", `${providerId} must expose mapTokens`);
 
+    if (FAIL_CLOSED_TOKEN_MAPPERS.has(providerId)) {
+      // Rejecting an empty token response is this provider's contract: it never becomes a
+      // connection, and only a fixed message crosses the boundary.
+      assert.throws(
+        () => provider.mapTokens({}),
+        /token response is invalid/,
+        `${providerId} mapTokens must reject an empty token response`
+      );
+      continue;
+    }
     const mapped = provider.mapTokens({});
     assert.ok(
       mapped && typeof mapped === "object",
@@ -463,8 +518,10 @@ test("device and import-token providers expose the flow-specific fields expected
     "kiro",
     "amazon-q",
     "kilocode",
+    "megabrain",
     "workbuddy",
     "muse-code",
+    "freebuff",
   ];
 
   for (const providerId of deviceProviders) {
@@ -515,6 +572,10 @@ test("Qoder remains a safe special case when browser OAuth is disabled", () => {
   );
   assert.equal(typeof authUrl, "string");
   assert.ok(authUrl.startsWith("https://"));
+  // The call must reach Qoder's (config, redirectUri, state) in that order.
+  const params = new URL(authUrl).searchParams;
+  assert.equal(params.get("redirect"), "http://localhost/callback");
+  assert.equal(params.get("state"), "state-123");
 });
 
 test("Codex parses id_token metadata and prefers a team workspace when the JWT only marks the personal plan", async () => {
@@ -574,67 +635,77 @@ test("Cline decodes embedded callback payloads without using the network", async
 });
 
 test("Antigravity runs mocked browser OAuth exchanges and post-exchange enrichment", async () => {
-  useFetchSequence([
-    jsonResponse({ access_token: "anti-access", refresh_token: "anti-refresh", expires_in: 7200 }),
-    jsonResponse({ email: "anti@example.com" }),
-    (_url, init: any = {}) => {
-      assert.equal(init.method, "POST");
-      assert.equal(init.headers.Authorization, "Bearer anti-access");
-      assert.match(
-        init.headers["User-Agent"],
-        /^antigravity\/2\.1\.1 [^ ]+\/[^ ]+ google-api-nodejs-client\/10\.3\.0$/
-      );
-      assert.equal(init.headers["X-Goog-Api-Client"], "gl-node/22.21.1");
-      assert.deepEqual(
-        JSON.parse(String(init.body)).metadata,
-        getAntigravityLoadCodeAssistMetadata()
-      );
-      assert.equal(JSON.parse(String(init.body)).cloudaicompanionProject, undefined);
-      return jsonResponse({
-        cloudaicompanionProject: { id: "anti-project" },
-        allowedTiers: [{ id: "tier-default", isDefault: true }],
-      });
-    },
-    (_url, init: any = {}) => {
-      assert.equal(init.method, "POST");
-      assert.equal(init.headers.Authorization, "Bearer anti-access");
-      assert.match(
-        init.headers["User-Agent"],
-        /^antigravity\/2\.1\.1 [^ ]+\/[^ ]+ google-api-nodejs-client\/10\.3\.0$/
-      );
-      assert.equal(init.headers["X-Goog-Api-Client"], "gl-node/22.21.1");
-      assert.deepEqual(
-        JSON.parse(String(init.body)).metadata,
-        getAntigravityLoadCodeAssistMetadata()
-      );
-      assert.equal(JSON.parse(String(init.body)).tier_id, "tier-default");
-      assert.equal(JSON.parse(String(init.body)).cloudaicompanionProject, undefined);
-      return jsonResponse({
-        done: true,
-        response: { cloudaicompanionProject: { id: "anti-project-final" } },
-      });
-    },
-  ]);
-
-  const antigravityTokens = await PROVIDERS.antigravity.exchangeToken(
-    ANTIGRAVITY_CONFIG,
-    "code-2",
-    "http://localhost/callback"
+  // The onboarding User-Agent reports the IDE application version. Seed the hub version cache
+  // with its own value to show the two do not mix: other files seed or clear that module-level
+  // cache under --test-isolation=none.
+  seedAntigravityIdeVersionCache(ANTIGRAVITY_IDE_FALLBACK_VERSION);
+  const ideVersion = ANTIGRAVITY_IDE_APP_VERSION.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+  const ideNodeUa = new RegExp(
+    `^antigravity/${ideVersion} [^ ]+/[^ ]+ google-api-nodejs-client/10\\.3\\.0$`
   );
-  const antigravityExtra = await PROVIDERS.antigravity.postExchange(antigravityTokens);
-  const antigravityMapped = PROVIDERS.antigravity.mapTokens(antigravityTokens, antigravityExtra);
-  // postExchange runs onboarding fire-and-forget now (it must never block the OAuth
-  // login response); give the background onboard call a tick to consume its mocked
-  // fetch so the sequence drains deterministically.
-  await new Promise((r) => setTimeout(r, 50));
+  try {
+    useFetchSequence([
+      jsonResponse({
+        access_token: "anti-access",
+        refresh_token: "anti-refresh",
+        expires_in: 7200,
+      }),
+      jsonResponse({ email: "anti@example.com" }),
+      (_url, init: any = {}) => {
+        assert.equal(init.method, "POST");
+        assert.equal(init.headers.Authorization, "Bearer anti-access");
+        assert.match(init.headers["User-Agent"], ideNodeUa);
+        assert.equal(init.headers["X-Goog-Api-Client"], "gl-node/22.21.1");
+        assert.deepEqual(
+          JSON.parse(String(init.body)).metadata,
+          getAntigravityLoadCodeAssistMetadata()
+        );
+        assert.equal(JSON.parse(String(init.body)).cloudaicompanionProject, undefined);
+        return jsonResponse({
+          cloudaicompanionProject: { id: "anti-project" },
+          allowedTiers: [{ id: "tier-default", isDefault: true }],
+        });
+      },
+      (_url, init: any = {}) => {
+        assert.equal(init.method, "POST");
+        assert.equal(init.headers.Authorization, "Bearer anti-access");
+        assert.match(init.headers["User-Agent"], ideNodeUa);
+        assert.equal(init.headers["X-Goog-Api-Client"], "gl-node/22.21.1");
+        assert.deepEqual(
+          JSON.parse(String(init.body)).metadata,
+          getAntigravityLoadCodeAssistMetadata()
+        );
+        assert.equal(JSON.parse(String(init.body)).tier_id, "tier-default");
+        assert.equal(JSON.parse(String(init.body)).cloudaicompanionProject, undefined);
+        return jsonResponse({
+          done: true,
+          response: { cloudaicompanionProject: { id: "anti-project-final" } },
+        });
+      },
+    ]);
 
-  assert.equal(antigravityMapped.email, "anti@example.com");
-  // projectId comes from loadCodeAssist ("anti-project"), NOT the backgrounded
-  // onboardUser response ("anti-project-final"). Onboarding is fire-and-forget, so it
-  // no longer updates the returned projectId synchronously — matching the 9router web
-  // flow, which also returns the loadCodeAssist project id.
-  assert.equal(antigravityMapped.projectId, "anti-project");
-  assert.equal(antigravityMapped.providerSpecificData.clientProfile, "ide");
+    const antigravityTokens = await PROVIDERS.antigravity.exchangeToken(
+      ANTIGRAVITY_CONFIG,
+      "code-2",
+      "http://localhost/callback"
+    );
+    const antigravityExtra = await PROVIDERS.antigravity.postExchange(antigravityTokens);
+    const antigravityMapped = PROVIDERS.antigravity.mapTokens(antigravityTokens, antigravityExtra);
+    // postExchange runs onboarding fire-and-forget now (it must never block the OAuth
+    // login response); give the background onboard call a tick to consume its mocked
+    // fetch so the sequence drains deterministically.
+    await new Promise((r) => setTimeout(r, 50));
+
+    assert.equal(antigravityMapped.email, "anti@example.com");
+    // projectId comes from loadCodeAssist ("anti-project"), NOT the backgrounded
+    // onboardUser response ("anti-project-final"). Onboarding is fire-and-forget, so it
+    // no longer updates the returned projectId synchronously — matching the 9router web
+    // flow, which also returns the loadCodeAssist project id.
+    assert.equal(antigravityMapped.projectId, "anti-project");
+    assert.equal(antigravityMapped.providerSpecificData.clientProfile, "ide");
+  } finally {
+    clearAntigravityVersionCaches();
+  }
 });
 
 test("Qoder enabled mode exchanges tokens and loads profile metadata through mocked endpoints", async () => {

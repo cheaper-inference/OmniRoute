@@ -1,6 +1,8 @@
 "use client";
 
-import { useRef, useState } from "react";
+import { Button, FileTrigger } from "@/shared/components";
+
+import { useState } from "react";
 import { useTranslations } from "next-intl";
 import {
   extractM365CredentialFromHar,
@@ -43,7 +45,6 @@ export interface HarImportButtonProps {
 export default function HarImportButton({ provider, onImport }: HarImportButtonProps) {
   const t = useTranslations("providers") as ProviderMessageTranslator;
   const importer = HAR_IMPORTERS[provider];
-  const fileInputRef = useRef<HTMLInputElement>(null);
   const [state, setState] = useState<
     | { phase: "idle" }
     | { phase: "reading" }
@@ -108,20 +109,25 @@ export default function HarImportButton({ provider, onImport }: HarImportButtonP
   return (
     <div className="flex flex-col gap-1.5">
       <div className="flex items-center gap-2">
-        <button
-          type="button"
-          onClick={() => fileInputRef.current?.click()}
-          disabled={state.phase === "reading"}
-          data-testid="har-import-button"
-          className="inline-flex items-center gap-1.5 rounded border border-border px-2.5 py-1.5 text-xs font-medium text-text-main hover:bg-surface-hover disabled:opacity-50"
+        {/* A file the picker filter would hide is read too: the parser says what is wrong. */}
+        <FileTrigger
+          accept=".har,application/json"
+          data-testid="har-import-input"
+          onFilesChange={(files) => void handleFile(files[0])}
+          onFilesRejected={(rejected) => void handleFile(rejected[0]?.file)}
         >
-          <span className="material-symbols-outlined text-[16px]" aria-hidden="true">
-            upload_file
-          </span>
-          {state.phase === "reading"
-            ? providerText(t, "harImportButtonBusy", "Importing…")
-            : providerText(t, "harImportButtonLabel", "Import .har file")}
-        </button>
+          <Button
+            variant="outline"
+            size="sm"
+            icon="upload_file"
+            disabled={state.phase === "reading"}
+            data-testid="har-import-button"
+          >
+            {state.phase === "reading"
+              ? providerText(t, "harImportButtonBusy", "Importing…")
+              : providerText(t, "harImportButtonLabel", "Import .har file")}
+          </Button>
+        </FileTrigger>
         <span className="text-xs text-text-muted">
           {providerText(
             t,
@@ -129,20 +135,9 @@ export default function HarImportButton({ provider, onImport }: HarImportButtonP
             "Export from DevTools Network tab after sending at least one chat message."
           )}
         </span>
-        <input
-          ref={fileInputRef}
-          type="file"
-          accept=".har,application/json"
-          data-testid="har-import-input"
-          className="hidden"
-          onChange={(event) => {
-            void handleFile(event.target.files?.[0]);
-            event.target.value = "";
-          }}
-        />
       </div>
       {state.phase === "error" && (
-        <p className="text-xs text-red-600 dark:text-red-400" data-testid="har-import-error">
+        <p className="text-xs text-error" data-testid="har-import-error">
           {state.message}
         </p>
       )}
@@ -150,10 +145,10 @@ export default function HarImportButton({ provider, onImport }: HarImportButtonP
         <p
           className={
             expiry?.tone === "bad"
-              ? "text-xs text-red-600 dark:text-red-400"
+              ? "text-xs text-error"
               : expiry?.tone === "warn"
-                ? "text-xs text-amber-700 dark:text-amber-300"
-                : "text-xs text-emerald-700 dark:text-emerald-300"
+                ? "text-xs text-warning"
+                : "text-xs text-success"
           }
           data-testid="har-import-status"
         >

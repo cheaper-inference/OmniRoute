@@ -32,22 +32,30 @@ import {
 import {
   STANDARD_HEADERS,
   ANTHROPIC_HEADERS,
+  DIGITALOCEAN_HEADERS,
+  describeRetryAfter,
   parseResetTime,
   toPlainHeaders,
 } from "./rateLimitManager/headers";
 import { checkQueueAdmission } from "./rateLimitManager/admission";
 import { isConnectionAutoProtected } from "./rateLimitManager/autoProtection";
+import { enabledConnections } from "./rateLimitManager/protectionState";
+export { isRateLimitEnabled } from "./rateLimitManager/protectionState";
 import { buildOverrideUpdates, loadOverrideMap } from "./rateLimitManager/overrideUpdates";
 import {
   markLocalRateLimitError,
   RATE_LIMIT_EXECUTION_TIMEOUT_CODE,
   RATE_LIMIT_QUEUE_WEDGED_CODE,
   LEGACY_RATE_LIMIT_QUEUE_TIMEOUT_CODE,
+  formatQueueTimeoutMessage,
 } from "./rateLimitManager/errors";
 import { LimiterWedgeWatchdog, WATCHDOG_INTERVAL_MS } from "./rateLimitManager/wedgeWatchdog";
 import { createCancellableJob } from "./rateLimitManager/queuedJobCancel";
-import { toNumber } from "@/shared/utils/numeric";
+import * as bodyRetryPause from "./rateLimitManager/bodyRetryPause";
+import { errorRateLimit, logRateLimit, warnRateLimit } from "./rateLimitManager/log";
+import { toNumber } from "../utils/numeric.ts";
 import type { ConnectionRateLimitOverrides } from "@/lib/db/providers/columns";
+import { isConnectionCoolingDisabled, onCoolingOptOutEnabled } from "./coolingOptOut.ts";
 import {
   getExecutorTimeoutMs,
   resolveConnectionTimeoutMs,
@@ -82,27 +90,8 @@ function toRecord(value: unknown): JsonRecord {
   return value && typeof value === "object" && !Array.isArray(value) ? (value as JsonRecord) : {};
 }
 
-function isNodeTestRunnerChild(): boolean {
-  return typeof process.env.NODE_TEST_CONTEXT === "string";
-}
-
-function logRateLimit(...args: unknown[]): void {
-  if (!isNodeTestRunnerChild()) console.log(...args);
-}
-
-function warnRateLimit(...args: unknown[]): void {
-  if (!isNodeTestRunnerChild()) console.warn(...args);
-}
-
-function errorRateLimit(...args: unknown[]): void {
-  if (!isNodeTestRunnerChild()) console.error(...args);
-}
-
 // Store limiters keyed by "provider:connectionId" (and optionally ":model")
 const limiters = new Map<string, Bottleneck>();
-
-// Store connections that have rate limit protection enabled
-const enabledConnections = new Set<string>();
 
 // Store per-connection rate limit overrides (RPM, TPM, TPD, minTime, maxConcurrent)
 // Populated from provider_connections.rateLimitOverrides on startup and refresh.
@@ -135,7 +124,16 @@ export const ZAI_WEB_REQUEST_QUEUE_MAX_WAIT_MS = 60_000;
 export const MAXAI_REQUEST_QUEUE_MAX_WAIT_MS = 300_000;
 
 const limiterEffectiveSettings = new WeakMap<Bottleneck, Bottleneck.ConstructorOptions>();
-const preservedReplacementSettings = new Map<string, Bottleneck.ConstructorOptions>();
+// Wedge evictions stash per-key limiter settings here for the NEXT replacement
+// (preserved reservoir carry-forward). A key that is never requested again
+// (model churn) would keep its entry for the whole process lifetime, so this
+// is LRU-capped: evicting an entry only means a replacement rebuilds from
+// defaults instead of carried settings, which is always safe.
+const preservedReplacementSettings = boundedMap<Bottleneck.ConstructorOptions>(
+  "preserved-limiter-settings",
+  512,
+  "lru"
+);
 const limiterWatchdog = new LimiterWedgeWatchdog({
   limiters,
   limiterLastUsed,
@@ -280,6 +278,7 @@ function updateLimiterSettings(
 ): Bottleneck {
   const effective = limiterEffectiveSettings.get(limiter) ?? {};
   limiterEffectiveSettings.set(limiter, { ...effective, ...updates });
+  bodyRetryPause.noteLimiterUpdate(limiter, updates);
   return limiter.updateSettings(updates);
 }
 
@@ -296,7 +295,7 @@ function reconcileLimitersWithOverrides(): void {
     const updates = buildOverrideUpdates(overrides);
     if (Object.keys(updates).length === 0) continue;
     for (const [key, limiter] of limiters)
-      if (key.includes(connectionId)) updateLimiterSettings(limiter, updates);
+      if (key.split(":", 2)[1] === connectionId) updateLimiterSettings(limiter, updates);
   }
 }
 
@@ -431,11 +430,10 @@ export async function initializeRateLimits() {
   applyBottleneckHeartbeatPatch();
 
   try {
-    const { getCachedProviderConnections } = await import("@/lib/db/readCache");
-    const { getSettings } = await import("@/lib/db/settings");
+    const { getCachedProviderConnections, getCachedSettings } = await import("@/lib/db/readCache");
     const [connections, settings] = await Promise.all([
       getCachedProviderConnections(),
-      getSettings(),
+      getCachedSettings(),
     ]);
     const resilience = resolveResilienceSettings(settings);
     currentRequestQueueSettings = { ...resilience.requestQueue };
@@ -482,8 +480,10 @@ export async function applyRequestQueueSettings(nextSettings: RequestQueueSettin
   const connections = await getCachedProviderConnections();
   // Also discard any snapshot created while the asynchronous DB read yielded.
   preservedReplacementSettings.clear();
+  loadOverrideMap(connectionRateLimitOverrides, connections as Array<Record<string, unknown>>);
   reconcileEnabledConnections(connections as unknown[], currentRequestQueueSettings);
   updateAllLimiterSettings();
+  reconcileLimitersWithOverrides();
 }
 
 /**
@@ -515,13 +515,6 @@ export function disableRateLimitProtection(connectionId) {
 }
 
 /**
- * Check if rate limit protection is enabled for a connection
- */
-export function isRateLimitEnabled(connectionId) {
-  return enabledConnections.has(connectionId);
-}
-
-/**
  * Refresh per-connection rate limit overrides.
  *
  * Called after a PATCH update to `rateLimitOverrides` on a provider connection.
@@ -537,6 +530,15 @@ export function refreshConnectionRateLimits(connectionId, overrides) {
   } else {
     connectionRateLimitOverrides.set(connectionId, overrides);
   }
+  resetConnectionLimiterState(connectionId);
+}
+
+/**
+ * Forget learned caps and live limiters (with their remembered upstream pause and
+ * drained reservoir) for one connection; the next request builds a fresh limiter.
+ * Also run when the connection opts out of cooling (#2997).
+ */
+function resetConnectionLimiterState(connectionId: string): void {
   clearPreservedReplacementSettings(connectionId);
   // The operator just restated this connection's limits: forget any cap
   // learned from a 429 body so a bad or stale one cannot outlive the change.
@@ -555,6 +557,26 @@ export function refreshConnectionRateLimits(connectionId, overrides) {
       evictLimiter(key, limiter);
     }
   }
+}
+
+onCoolingOptOutEnabled(resetConnectionLimiterState);
+
+/**
+ * Upstream rate-limit hints pause only protected connections that did not opt out
+ * of cooling (#2997): an opted-out connection is never paused by them.
+ */
+function acceptsUpstreamPause(connectionId): boolean {
+  return enabledConnections.has(connectionId) && !isConnectionCoolingDisabled(connectionId);
+}
+
+/**
+ * Rate-limit headers are learned for every protected connection, opted-out ones included
+ * (#2997): 2xx x-ratelimit-* headers pace requests before a 429. Only a 429, which resets
+ * the limiter and drops its queue, is ignored for an opted-out connection.
+ */
+function acceptsHeaderSignal(connectionId, status): boolean {
+  if (!enabledConnections.has(connectionId)) return false;
+  return status !== 429 || !isConnectionCoolingDisabled(connectionId);
 }
 
 // Drop a limiter from the cache so the next request builds a fresh one. Do NOT
@@ -752,8 +774,11 @@ export async function withRateLimit(
   // Issue #6593: opt-in admission cap — fast-reject before Bottleneck's
   // schedule() (and before any downstream compression/prompt work runs) when
   // the queue is already at/over maxQueueDepth. Default 0 = disabled.
+  // One snapshot of the load this request joins: the admission cap reads it,
+  // and a queue timeout reports it (#21184).
+  const queueCounts = limiter.counts();
   const admissionErr = checkQueueAdmission(
-    limiter.counts().QUEUED,
+    queueCounts.QUEUED,
     currentRequestQueueSettings.maxQueueDepth,
     model ? `${provider}/${model}` : provider
   );
@@ -769,17 +794,32 @@ export async function withRateLimit(
   let delayId: ReturnType<typeof setTimeout> | null = null;
   const queueTimeoutErr = markLocalRateLimitError(
     new Error(
-      `Request exceeded queue budget maxWaitMs=${queueRemainingMs}ms for ${provider}/${model ?? ""} — queue budget does not bound execution (executionMaxWaitMs=${executionExpirationMs}ms)`
+      formatQueueTimeoutMessage({
+        target: model ? `${provider}/${model}` : provider,
+        maxWaitMs: queueBudgetMs,
+        queueWaitMs: queueRemainingMs,
+        queuedAhead: queueCounts.RECEIVED + queueCounts.QUEUED,
+        runningAhead: queueCounts.RUNNING + queueCounts.EXECUTING,
+        executionMaxWaitMs: executionExpirationMs,
+      })
     ),
     LEGACY_RATE_LIMIT_QUEUE_TIMEOUT_CODE
   );
   if (!queueWaitDisabled && queueRemainingMs <= 0) throw queueTimeoutErr;
+  const pauseErr = queueWaitDisabled
+    ? null
+    : bodyRetryPause.checkLimiterPause(limiter, queueRemainingMs, `${provider}/${model ?? ""}`);
+  // A remembered upstream pause never holds back an opted-out connection (#2997). The
+  // opt-out is read only when a pause exists, which keeps SQLite off the request path.
+  if (pauseErr && !isConnectionCoolingDisabled(connectionId)) throw pauseErr;
   const timeoutPromise = new Promise<never>((_, reject) => {
     if (queueWaitDisabled) return; // sentinel: never fires
     delayId = setTimeout(() => {
       queueTimedOut = true;
-      abandonQueuedJob();
+      // Settle the caller-facing cause before immediate queue cleanup can reject
+      // the scheduled promise with Bottleneck's internal drop message.
       reject(queueTimeoutErr);
+      abandonQueuedJob();
     }, queueRemainingMs);
   });
   timeoutPromise.catch(() => {});
@@ -788,6 +828,7 @@ export async function withRateLimit(
   // would kill a 300ms execution that correctly left the queue immediately).
   const wrappedFn = () => {
     if (queueTimedOut) return Promise.reject(queueTimeoutErr);
+    if (signal?.aborted) return Promise.reject(signal.reason);
     if (delayId) {
       clearTimeout(delayId);
       delayId = null;
@@ -802,28 +843,29 @@ export async function withRateLimit(
   const scheduled = limiter.schedule(scheduleOpts, boundFn as unknown as () => Promise<unknown>);
   scheduled.catch(() => {});
   // If timeoutPromise or the abort wins while the job is still QUEUED,
-  // abandonQueuedJob() removes it (see queuedJobCancel.ts); a job already past
-  // QUEUED is kept from calling fn by wrappedFn's queueTimedOut guard.
+  // abandonQueuedJob() removes it (see queuedJobCancel.ts). A job already past
+  // QUEUED (with capacity free, Bottleneck dispatches before that removal runs)
+  // is kept from calling fn by wrappedFn's guards; the race already settled.
 
   try {
     if (signal) {
       let abortListener: (() => void) | undefined;
       const { promise: abortPromise, reject: rejectAbort } = Promise.withResolvers<never>();
       const onAbort = () => {
-        abandonQueuedJob();
         const reason = signal.reason;
         // Preserve native Error reasons (including AbortController's
         // read-only DOMException) instead of mutating or wrapping them.
         if (reason instanceof Error) {
           rejectAbort(reason);
-          return;
+        } else {
+          const err = new Error(typeof reason === "string" ? reason : "The operation was aborted");
+          err.name = "AbortError";
+          if (reason !== undefined) {
+            (err as Error & { cause?: unknown }).cause = reason;
+          }
+          rejectAbort(err);
         }
-        const err = new Error(typeof reason === "string" ? reason : "The operation was aborted");
-        err.name = "AbortError";
-        if (reason !== undefined) {
-          (err as Error & { cause?: unknown }).cause = reason;
-        }
-        rejectAbort(err);
+        abandonQueuedJob();
       };
       if (signal.aborted) {
         onAbort();
@@ -918,13 +960,17 @@ export async function withRateLimit(
  * @param {string} model - Model name
  */
 export function updateFromHeaders(provider, connectionId, headers, status, model = null) {
-  if (!enabledConnections.has(connectionId)) return;
+  if (!acceptsHeaderSignal(connectionId, status)) return;
   if (!headers) return;
 
   const plainHeaders = toPlainHeaders(headers);
   const limiter = getLimiter(provider, connectionId, model);
   const headerMap =
-    provider === "claude" || provider === "anthropic" ? ANTHROPIC_HEADERS : STANDARD_HEADERS;
+    provider === "digitalocean"
+      ? DIGITALOCEAN_HEADERS
+      : provider === "claude" || provider === "anthropic"
+        ? ANTHROPIC_HEADERS
+        : STANDARD_HEADERS;
 
   // Get header values (handle both Headers object and plain object)
   const getHeader = (name: string) => {
@@ -939,11 +985,10 @@ export function updateFromHeaders(provider, connectionId, headers, status, model
 
   // Handle 429 — rate limited
   if (status === 429) {
-    const retryAfterMs = parseResetTime(retryAfterStr) || 60000; // Default 60s
     const counts = limiter.counts();
     const limiterKey = getLimiterKey(provider, connectionId, model);
     logRateLimit(
-      `🚫 [RATE-LIMIT] ${provider}:${connectionId.slice(0, 8)} — 429 received, pausing for ${Math.ceil(retryAfterMs / 1000)}s, dropping ${counts.QUEUED} queued request(s)`
+      `🚫 [RATE-LIMIT] ${provider}:${connectionId.slice(0, 8)} — 429 received (${describeRetryAfter(retryAfterStr)}), resetting the limiter (headers set no local pause), dropping ${counts.QUEUED} queued request(s)`
     );
 
     // Evict from the cache so follow-up learning from the same error body
@@ -1181,8 +1226,8 @@ export async function __getLimiterStateForTests(provider, connectionId, model = 
  */
 async function loadPersistedLimits() {
   try {
-    const { getSettings } = await import("@/lib/db/settings");
-    const settings = await getSettings();
+    const { getCachedSettings } = await import("@/lib/db/readCache");
+    const settings = await getCachedSettings();
     const raw = settings?.learnedRateLimits;
     if (typeof raw !== "string" || raw.trim().length === 0) return;
 
@@ -1259,27 +1304,44 @@ async function loadPersistedLimits() {
  * @param {string|object} responseBody - Response body (string or parsed JSON)
  * @param {number} status - HTTP status code
  * @param {string} model - Model name (for per-model lockouts)
+ * @param {string} requestedModel - Model name before alias resolution (locked with `model`)
  */
-export function updateFromResponseBody(provider, connectionId, responseBody, status, model = null) {
-  if (!enabledConnections.has(connectionId)) return;
+export function updateFromResponseBody(
+  provider,
+  connectionId,
+  responseBody,
+  status,
+  model = null,
+  requestedModel = null
+) {
+  if (!acceptsUpstreamPause(connectionId)) return;
 
   const { retryAfterMs, reason } = parseRetryAfterFromBody(responseBody);
 
-  // With upstream hints off, the local cooldown alone decides when to retry; draining the
-  // reservoir here would hold that retry in the queue until the ignored hint expires.
-  const { useUpstreamRetryHints } =
-    currentConnectionCooldownSettings[getProviderCategory(provider)];
-  if (useUpstreamRetryHints && retryAfterMs && retryAfterMs > 0) {
-    const limiter = getLimiter(provider, connectionId, model);
-    logRateLimit(
-      `🚫 [RATE-LIMIT] ${provider}:${connectionId.slice(0, 8)} — body-parsed retry: ${Math.ceil(retryAfterMs / 1000)}s (${reason})`
-    );
-
-    updateLimiterSettings(limiter, {
-      reservoir: 0,
-      reservoirRefreshAmount: 60,
-      reservoirRefreshInterval: retryAfterMs,
-    });
+  if (retryAfterMs && retryAfterMs > 0) {
+    const key = getLimiterKey(provider, connectionId, model);
+    const scopedModel = key === getLimiterKey(provider, connectionId) ? null : model;
+    const budgetMs = resolveRequestQueueMaxWaitMs(provider, undefined, connectionId);
+    const retry = { provider, connectionId, scopedModel, requestedModel, status, reason };
+    const locked = bodyRetryPause.lockModelForLongBodyRetry(retry, budgetMs, responseBody);
+    // With upstream hints off, the local cooldown alone decides when to retry; draining the
+    // reservoir here would hold that retry in the queue until the ignored hint expires.
+    const { useUpstreamRetryHints } =
+      currentConnectionCooldownSettings[getProviderCategory(provider)];
+    if (!locked && useUpstreamRetryHints) {
+      const fresh = !limiters.has(key);
+      const pausedAt = Date.now(); // Bottleneck's refresh clock starts when the limiter is built
+      const limiter = getLimiter(provider, connectionId, model);
+      logRateLimit(
+        `🚫 [RATE-LIMIT] ${provider}:${connectionId.slice(0, 8)} — body-parsed retry: ${Math.ceil(retryAfterMs / 1000)}s (${reason})`
+      );
+      updateLimiterSettings(limiter, {
+        reservoir: 0,
+        reservoirRefreshAmount: 60,
+        reservoirRefreshInterval: retryAfterMs,
+      });
+      if (fresh) bodyRetryPause.rememberLimiterPause(limiter, pausedAt + retryAfterMs);
+    }
   }
 
   if (status !== 429) return;

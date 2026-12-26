@@ -1,59 +1,35 @@
-/** API-key model authority stays separate from target availability and retries. */
-export interface ModelAccessMetadata {
-  modelAccessMode?: string | null;
-  allowedModels?: string[] | null;
-  blockedModels?: string[] | null;
-  disableNonPublicModels?: boolean | null;
-}
+/** Compatibility entry point; model authority and response identity are engine contracts. */
+import { keyHasGroupModelRules } from "@/lib/db/apiKeyGroups";
+import {
+  hasApiKeyModelRestrictions as hasKeyLevelModelRestrictions,
+  type ModelAccessMetadata,
+} from "@omniroute/open-sse/services/resolvedModelAccess.ts";
 
-export type ResolvedModelPermission = "allowed" | "denied" | "unavailable";
+export {
+  checkResolvedModelPermission,
+  isLocalModelPolicyResponse,
+  markLocalModelPolicyResponse,
+  type ModelAccessMetadata,
+  type ResolvedModelPermission,
+} from "@omniroute/open-sse/services/resolvedModelAccess.ts";
 
+/**
+ * Whether a key's model access must be checked. Key groups carry model rules
+ * outside the key row: a key with `modelAccessMode: "all"` and empty lists is
+ * still restricted by the model rules of the groups it belongs to. A group with
+ * no model rule, such as one used only for a budget, is not a restriction.
+ * Inactive groups count too (their rules still bind), and an unreadable store
+ * fails closed.
+ */
 export function hasApiKeyModelRestrictions(
-  metadata: ModelAccessMetadata | null | undefined
+  metadata: (ModelAccessMetadata & { id?: unknown }) | null | undefined
 ): boolean {
-  return Boolean(
-    metadata &&
-    (metadata.modelAccessMode === "restricted" ||
-      metadata.allowedModels?.length ||
-      metadata.blockedModels?.length ||
-      metadata.disableNonPublicModels === true)
-  );
-}
-
-export async function checkResolvedModelPermission(
-  input: {
-    hasApiKeyMetadata: boolean;
-    apiKey: string | null | undefined;
-    requestedModel: string;
-    resolvedModel: string;
-  },
-  isAllowed: (key: string, model: string, resolvedModel?: string) => Promise<boolean>
-): Promise<ResolvedModelPermission> {
-  if (!input.hasApiKeyMetadata) return "allowed";
-  if (!input.apiKey) return "unavailable";
-
+  if (hasKeyLevelModelRestrictions(metadata)) return true;
+  const keyId = metadata?.id;
+  if (typeof keyId !== "string" || keyId.length === 0) return false;
   try {
-    return (await isAllowed(input.apiKey, input.requestedModel, input.resolvedModel))
-      ? "allowed"
-      : "denied";
+    return keyHasGroupModelRules(keyId);
   } catch {
-    return "unavailable";
+    return true;
   }
-}
-
-// A process-local symbol cannot be spoofed by an upstream response body/header.
-// Symbol.for preserves marker identity across separately compiled server chunks.
-const LOCAL_MODEL_POLICY = Symbol.for("omniroute.local-model-policy-response");
-
-export function markLocalModelPolicyResponse(response: Response): Response {
-  Object.defineProperty(response, LOCAL_MODEL_POLICY, { value: true });
-  return response;
-}
-
-export function isLocalModelPolicyResponse(response: unknown): boolean {
-  return (
-    response !== null &&
-    typeof response === "object" &&
-    (response as Record<symbol, unknown>)[LOCAL_MODEL_POLICY] === true
-  );
 }

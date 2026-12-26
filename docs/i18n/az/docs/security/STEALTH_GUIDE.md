@@ -4,11 +4,9 @@
 
 ---
 
-> **Həqiqət mənbəyi:** `open-sse/utils/tlsClient.ts`, `open-sse/services/{tlsClientBase,claudeTlsClient,perplexityTlsClient,grokTlsClient,notionTlsClient,lmarenaTlsClient,claudeCodeCCH,claudeCodeFingerprint,claudeCodeObfuscation,claudeCodeCompatible}.ts`, `open-sse/config/cliFingerprints.ts`, `src/mitm/`
-> **Son yenilənmə:** 2026-09-02 — v3.8.51
-> **Auditoriya:** Provayderə xas gizlilik inteqrasiyalarını dəstəkləyən mühəndislər.
+> **Həqiqətin mənbəyi:** `open-sse/utils/tlsClient.ts`, `open-sse/services/{tlsClientBase,claudeTlsClient,perplexityTlsClient,grokTlsClient,notionTlsClient,lmarenaTlsClient,claudeCodeCCH,claudeCodeFingerprint,claudeCodeObfuscation,claudeCodeCompatible}.ts`, `open-sse/config/cliFingerprints.ts`, `src/mitm/`** Tamaşaçılar:** Provayderə məxsus gizli inteqrasiyaları təmin edən mühəndislər.
 
-OmniRoute sərhəd sistemləri qeyri-rəsmi klientlərin aktiv şəkildə rəqəmsal izini çıxaran (TLS JA3/JA4, başlıqların sıralanması, JSON gövdəsinin forması, bütövlük tokenləri) provayderlərlə inteqrasiya olunur. Bu səhifədə OmniRoute-un təqdim etdiyi gizlilik səthləri və onların harada həyata keçirildiyi sənədləşdirilir.
+OmniRoute kənarları qeyri-rəsmi müştərilərin (TLS JA3/JA4, başlıq sifarişi, JSON bədən forması, bütövlük nişanları) fəal şəkildə barmaq izi olan provayderlərlə inteqrasiya edir. Bu səhifə OmniRoute ifşa etdiyi gizli səthləri və onların harada həyata keçirildiyini sənədləşdirir.
 
 ## Hüquqi və Etik Bildiriş
 
@@ -16,147 +14,190 @@ Gizlilik funksiyaları OmniRoute-un istifadəçiyə məxsus rəsmi hesablar (Cla
 
 ---
 
-## TLS Rəqəmsal İz Qatı
+## TLS Barmaq İzi Qatı
 
 ### `open-sse/utils/tlsClient.ts` — wreq-js (Chrome 124)
 
-Davamlı `wreq-js` sessiyaları hər hesab əhatə dairəsi və müəyyənləşdirilmiş proksi üçün tənbəl şəkildə yaradılır. Proses miqyaslı `TlsClient`, Cloudflare arxasındakı yuxarı axın xidmətləri üçün **macOS üzərində Chrome 124** kimi davranan ən çoxu 128 sessiyanı hovuzda saxlayır. Yerli icra mühiti əlçatan olmadıqda `TlsClient.fetch()` qapalı şəkildə xəta verir; çağıran tərəf bu örtükdən kənarda açıq şəkildə ehtiyat variant seçə bilər.
+Davamlı `wreq-js` sessiyaları hər hesab əhatə dairəsi və müəyyən edilmiş proksi üçün tənbəl şəkildə yaradılır. Proses miqyaslı `TlsClient`, Cloudflare arxasındakı yuxarı axın xidmətləri üçün **macOS-da Chrome 124** kimi görünən ən çox 128 sessiyanı hovuzda saxlayır. Yerli icra mühiti əlçatan olmadıqda `TlsClient.fetch()` təhlükəsiz şəkildə uğursuz olur; çağıran tərəf bu örtükdən kənarda ehtiyat variantı açıq şəkildə seçə bilər.
 
 - Sessiya profili: `browser: "chrome_124", os: "macos"`
-- Proksinin müəyyənləşdirilməsi (prioritet): `HTTPS_PROXY` → `HTTP_PROXY` → `ALL_PROXY` (kiçik hərfli variantlar da daxil olmaqla)
-- Taymaut: `TLS_CLIENT_TIMEOUT_MS` (`FETCH_TIMEOUT_MS` dəyərindən miras alınır, standart olaraq 600000)
+- Proksinin müəyyən edilməsi (prioritet): `HTTPS_PROXY` → `HTTP_PROXY` → `ALL_PROXY` (həmçinin kiçik hərfli variantlar)
+- Taymaut: `TLS_CLIENT_TIMEOUT_MS` (`FETCH_TIMEOUT_MS` parametrindən miras alınır, standart olaraq 600000)
 - `wreq-js` Response fetch ilə uyğundur (`headers`, `text()`, `json()`, `clone()`, `body`).
 - İlk bayt nəzarətçisi (`open-sse/utils/tlsFirstByteWatchdog.ts`, #12656): `TlsClient.fetch()`
-  yuxarı axın başlıqları çatan kimi tamamlanır, buna görə də yalnız `TLS_CLIENT_TIMEOUT_MS` heç vaxt
-  ilk baytı verməyən gövdəni məhdudlaşdıra bilməz. `guardTlsFirstByte()` gövdənin ilk `read()`
-  əməliyyatını `TLS_FIRST_BYTE_WATCHDOG_MS` (standart `10000`, `0` onu deaktiv edir) ilə yarışdırır;
-  sağlam gövdəyə təsir edilmir, ilişib qalmış gövdə isə wreq oxuyucusunu ləğv edir və `proxyFetch`-in
-  mövcud TLS ehtiyat məntiqinin birbaşa/proksi dispetçerinə keçməsinə imkan verir (təhlükəsiz şəkildə
-  təkrar göndərilə bilməyən sorğu, məsələn, gövdəsi olan POST, səssizcə yenidən cəhd edilmək əvəzinə
-  yenə də xəta verir).
+  yuxarı axın başlıqları daxil olan kimi tamamlanır, buna görə yalnız `TLS_CLIENT_TIMEOUT_MS` ilk baytı heç vaxt təqdim etməyən gövdəni məhdudlaşdıra bilməz. `guardTlsFirstByte()` gövdənin ilk `read()` əməliyyatı ilə `TLS_FIRST_BYTE_WATCHDOG_MS` müddətini (standart `10000`, `0` onu deaktiv edir) yarışdırır; sağlam gövdəyə təsir edilmir, ilişib qalmış gövdə isə wreq oxuyucusunu ləğv edir və `proxyFetch` funksiyasının mövcud TLS ehtiyat məntiqinin birbaşa/proksi dispetçerinə keçməsinə imkan verir (təkrar icrası təhlükəsiz olmayan sorğu, məsələn, gövdəli POST sorğusu, səssizcə yenidən cəhd edilmək əvəzinə yenə də xəta yaradır).
 
-### Veb kuki provayderi nəqliyyatı — wreq-js 3.2.0
+### Veb-kuki provayderi nəqli — wreq-js 3.2.0
 
-`open-sse/services/tlsClientBase.ts` aşağıdakı beş ixtisaslaşdırılmış veb kuki nəqliyyatı üçün ortaq adapterdir. Hər yığcam provayder örtüyü brauzer/ƏS profilini seçir. Adapter profil + ƏS + müəyyənləşdirilmiş proksi açarı ilə `open-sse/utils/tlsClient.ts` daxilindəki vahid wreq icra mühiti yükləyicisindən və nəqliyyat hovuzundan istifadə edir, hər sorğu isə `cookieMode: "ephemeral"` istifadə edir. Buna görə hesablar və sorğular nəqliyyat səviyyəli bağlantıları paylaşır, lakin heç vaxt wreq sessiyasını və ya kuki anbarını paylaşmır.
+`open-sse/services/tlsClientBase.ts` aşağıdakı beş ixtisaslaşdırılmış veb-kuki nəqli üçün ortaq adapterdir. Hər bir yüngül provayder örtüyü brauzer/ƏS profilini seçir. Adapter `open-sse/utils/tlsClient.ts` faylındakı, profil + ƏS + müəyyən edilmiş proksiyə görə açarlandırılan vahid wreq icra mühiti yükləyicisindən və nəqliyyat hovuzundan istifadə edir, hər sorğu isə `cookieMode: "ephemeral"` parametrindən istifadə edir. Buna görə hesablar və sorğular nəqliyyat səviyyəli bağlantıları paylaşır, lakin heç vaxt wreq sessiyasını və ya kuki anbarını paylaşmır.
 
-| Provayder  | Profil        | Emulyasiya edilən ƏS | Axın EOF siyasəti                       |
-| ---------- | ------------- | -------------------- | --------------------------------------- |
-| Claude     | `chrome_146`  | Linux                | `[DONE]` daxil edilsin                  |
-| Perplexity | `firefox_148` | macOS                | `event: end_of_stream` daxil edilsin    |
-| Grok       | `chrome_146`  | Linux                | `[DONE]` istisna edilsin                |
-| Notion     | `chrome_146`  | Windows              | `[DONE]` daxil edilsin                  |
-| LMArena    | `chrome_146`  | Windows              | sentinel yoxdur; yerli EOF-da bağlansın |
+| Provayder  | Profil        | Emulyasiya edilən ƏS | Axın EOF siyasəti                          |
+| ---------- | ------------- | -------------------- | ------------------------------------------ |
+| Claude     | `chrome_146`  | Linux                | `[DONE]` daxil edilir                      |
+| Perplexity | `firefox_151` | macOS                | `event: end_of_stream` daxil edilir        |
+| Grok       | `chrome_146`  | Linux                | `[DONE]` xaric edilir                      |
+| Notion     | `chrome_146`  | Windows              | `[DONE]` daxil edilir                      |
+| LMArena    | `chrome_146`  | Windows              | sentinel yoxdur; yerli EOF zamanı bağlanır |
 
-- Axın ötürülməsi yerli cavabın `ReadableStream` obyektini birbaşa istehlak edir; müvəqqəti fayl və ya köməkçi proses yaradılmır.
-- Axın təqdim edilməzdən əvvəl ilkin 256 bayta qədər məlumat yoxlanılır. SSE provayderləri qeyri-SSE xətalarını buferləşdirir; Grok/LMArena Cloudflare çağırışlarını `403`, HTML aralıq səhifələrini isə `502` ilə əlaqələndirir.
-- Yerli sorğu taymautu mütləq JS sərt son müddəti ilə əhatələnməyə davam edir. İlişmə yalnız təsirə məruz qalan profil/ƏS/proksi nəqliyyatını etibarsız edir və bağlayır; növbəti sorğudan əvvəl o, yenidən yaradılır.
-- Proksinin müəyyənləşdirilməsi prioriteti hər çağırış üçün `proxyUrl` → sorğu əhatəli hesab/idarəetmə paneli konteksti → `HTTPS_PROXY`/`HTTP_PROXY`/`ALL_PROXY` (kiçik hərfli variantlar daxil olmaqla) şəklindədir. Müəyyənləşdirmə xətaları birbaşa bağlantının sızmasının qarşısını almaq üçün qapalı şəkildə xəta verir. LMArena bilərəkdən `arena.ai` əsasında müəyyənləşdirmə aparır.
-- `byteResponse` UTF-8 təhrifinə yol vermədən məzmun tipi göstərilmiş `data:` URL-si qaytarır.
-- Xətalar bunlardır: `TlsClientUnavailableError` (paket/əlavə əlçatan deyil), `TlsClientHangError` (son müddət aşılıb) və bütün 128 məhdud profil/ƏS/proksi yuvası aktiv və ya bağlanma mərhələsində olduqda `WreqTransportCapacityError` (ortaq sessiya tutumu xətasının kodu).
+- Axın emalı yerli cavabın `ReadableStream` obyektini birbaşa istehlak edir; müvəqqəti fayl və ya köməkçi proses yaradılmır.
+- Axın təqdim edilməzdən əvvəl ilkin 256 bayta qədər məlumat yoxlanılır. SSE provayderləri SSE olmayan xətaları buferləşdirir; Grok/LMArena Cloudflare yoxlamalarını `403`, HTML aralıq səhifələrini isə `502` ilə uyğunlaşdırır.
+- Yerli sorğu taymautu mütləq JS sərt son müddəti ilə əhatələnməyə davam edir. İlişmə yalnız təsirlənmiş profil/ƏS/proksi nəqliyyatını etibarsız edir və bağlayır; növbəti sorğudan əvvəl həmin nəqliyyat yenidən yaradılır.
+- Proksinin müəyyən edilməsi prioriteti hər çağırış üzrə `proxyUrl` → sorğu əhatəli hesab/idarəetmə paneli konteksti → `HTTPS_PROXY`/`HTTP_PROXY`/`ALL_PROXY` (kiçik hərfli variantlar daxil olmaqla) şəklindədir. Müəyyənetmə xətaları birbaşa bağlantının sızmasına yol vermək əvəzinə təhlükəsiz şəkildə uğursuz olur. LMArena qəsdən `arena.ai` ünvanına əsasən müəyyənetmə aparır.
+- `byteResponse` UTF-8 korlanması olmadan məzmun tipi göstərilmiş `data:` URL qaytarır.
+- Xətalar bütün 128 məhdud profil/ƏS/proksi yuvası aktiv və ya bağlanmaqda olduqda `TlsClientUnavailableError` (paket/əlavə əlçatan deyil), `TlsClientHangError` (son müddət keçilib) və `WreqTransportCapacityError` (ortaq sessiya tutumu xəta kodu) olur.
 
-Yuxarıdakı ümumi `TlsClient` sessiyası davamlı, brauzer tərəfindən dəstəklənən kuki vəziyyəti üçün ixtisaslaşmış olaraq qalır. Hər iki yol bir keşlənmiş wreq modul yükləyicisindən və prosesin həyat dövrü qarmağından təkrar istifadə edir; kukilərinin ömür müddətləri bilərəkdən fərqli olduğuna görə onların hovuzları ayrı qalır.
+Yuxarıdakı ümumi `TlsClient` sessiyası brauzer tərəfindən dəstəklənən davamlı kuki vəziyyəti üçün ixtisaslaşdırılmış olaraq qalır. Hər iki yol bir keşlənmiş wreq modul yükləyicisindən və prosesin həyat dövrü qarmağından təkrar istifadə edir; kukilərinin istifadə müddətləri qəsdən fərqli olduğuna görə hovuzları ayrı qalır.
 
-Profillər sabitlənmiş paket tərəfindən dəstəklənir, lakin real WAF qəbulu yerli müqavilə testlərindən asılı olmayaraq dəyişə bilər. Yuxarı axın brauzeri ilə paritet olduğunu iddia etməzdən əvvəl rəqəmsal iz dəyişikliklərini açıq şəkildə icazə verilmiş canlı hesab üzərində yoxlayın.
+Profillər sabitlənmiş paket tərəfindən dəstəklənir, lakin real WAF qəbulu yerli müqavilə testlərindən asılı olmayaraq dəyişə bilər. Yuxarı axın brauzeri ilə uyğunluq iddia etməzdən əvvəl barmaq izi dəyişikliklərini açıq şəkildə icazə verilmiş canlı hesabla yoxlayın.
 
 ---
 
-## Claude Code Gizlilik Paketi
+## Claude Kodu Gizli Paketi
 
-`cliCompatMode` aktiv olduqda, OmniRoute gedən Claude sorğularını `claude-cli` trafiki ilə fərqləndirilməsi mümkün olmayacaq şəkildə yenidən formalaşdırır. Üç modul birlikdə işləyir:
+`cliCompatMode` aktiv olduqda, OmniRoute gedən Claude sorğularını yenidən formalaşdırır ki, onlar `claude-cli` trafikindən fərqlənmir. Üç modul əməkdaşlıq edir:
 
 ### `claudeCodeFingerprint.ts`
 
-Faktura başlığına yerləşdirilən 3 simvolluq `cc_version` rəqəmsal izini hesablayır:
+Faktura başlığına daxil edilmiş 3 simvollu `cc_version` barmaq izini hesablayır:
 
 ```
 SHA256(SALT + msg[4] + msg[7] + msg[20] + version)[:3]
 ```
 
-- `FINGERPRINT_SALT = "59cf53e54c78"` (sərt şəkildə kodlaşdırılıb; rəsmi müştəri ilə uyğun gəlir)
-- Girişlər: ilk istifadəçi mesajının mətnində 4, 7 və 20 indekslərindəki simvollar + versiya sətri
-- Çıxış: 3 simvolluq onaltılıq prefiks
+- `FINGERPRINT_SALT = "59cf53e54c78"` (sabit kodlu; rəsmi müştəri ilə uyğun gəlir)
+- Daxiletmələr: ilk istifadəçi mesajı mətninin + versiyası sətirinin 4, 7, 20 indeksindəki simvollar
+- Çıxış: 3 simvollu hex prefiksi
 
-### `claudeCodeCCH.ts` (Müştəri Məzmun Heşi)
+### `claudeCodeCCH.ts` (Müştəri Məzmununun Hash)
 
-Rəsmi Claude Code CLI-nin Bun/Zig vasitəsilə hesabladığı server tərəfli bütövlük yoxlaması. OmniRoute bunu `xxhash-wasm` ilə yenidən həyata keçirir:
+Server tərəfinin bütövlüyünü `xxhash-wasm` ilə Bun/Zig. OmniRoute reimplements vasitəsilə rəsmi Claude Kodu CLI hesablamalarını yoxlayın:
 
-1. Gövdəni `cch=00000;` yer tutucusu ilə seriallaşdırın
-2. `xxhash64(bytes, seed) & 0xFFFFF`
-3. Sıfırlarla tamamlanmış 5 simvolluq kiçik hərfli onaltılıq dəyər
-4. `cch=00000;` hissəsini hesablanmış tokenlə əvəz edin
+1. Bədəni `cch=00000;` yertutanı ilə seriyalaşdırın
+2. Bu ardıcıllıqla (`hashView()`) iki düz mətn dəyişdirmə ilə hash görünüşünü qurun:
+   - hər `/"model":"[^"]*"/g` uyğunluğu `"model":""` — olur, uyğunluq ilk `"`-də dayanır, buna görə də qaçmış sitat (`"model":"a\"b"`) olan dəyər müştərinin etdiyi kimi yalnız həmin sitata qədər boşaldılır
+   - hər `/"max_tokens":\d+,|,?"max_tokens":\d+/g` uyğunluğu istənilən dərinlikdə — yalnız rəqəmli dəyərlər silinir
+3. `xxhash64(view_bytes, seed) & 0xFFFFF`
+4. Sıfır doldurulmuş 5 simvollu kiçik altı hərf
+5. `cch=00000;` hesablanmış işarə ilə əvəz edin
 
 Sabitlər:
 
-- İlkin dəyər: `0x6e52736ac806831e`
+- Seed: `0x4d659218e32a3268` ( Claude Kodu 2.1.252 və 2.1.322-nin geri çəkilişlərinə uyğun gəlir)
 - Nümunə: `/\bcch=([0-9a-f]{5});/`
 
 ### `claudeCodeObfuscation.ts`
 
-Yuxarı axın filtrlərinin onları `grep` ilə tapa bilməməsi üçün "həssas" müştəri adlarının ilk simvolundan sonra Unicode **sıfır enli birləşdirici** (`U+200D`) əlavə edir. Standart söz siyahısı:
+Unicode daxil edir** sıfır enli doğrama** (`U+200D`) "həssas" müştəri adlarının birinci simvolundan sonra daxil edilir, ona görə də yuxarı filtrlər onları grep edə bilməz. Defolt söz siyahısı:
 
 ```
 opencode, open-code, cline, roo-cline, roo_cline, cursor, windsurf,
 aider, continue.dev, copilot, avante, codecompanion
 ```
 
-Bunlara tətbiq olunur: `system` blokları, bütün `messages[].content` məzmunları və `tools[].description` / `tools[].function.description`. Operator tərəfindən `setSensitiveWords()` vasitəsilə dəyişdirilə bilər.
+Tətbiq olunur: `system` blokları, bütün `messages[].content`, və `tools[].description` / `tools[].function.description`. `setSensitiveWords()` vasitəsilə operator tərəfindən ləğv edilə bilər.
 
 ### `claudeCodeCompatible.ts` — `anthropic-compatible-cc-*` provayderləri
 
 Yalnız "real Claude Code" trafikini qəbul edən üçüncü tərəf Anthropic releləri üçün:
 
-- `CLAUDE_CODE_COMPATIBLE_USER_AGENT = "claude-cli/2.1.280 (external, sdk-cli)"`
-- `CLAUDE_CODE_COMPATIBLE_STAINLESS_PACKAGE_VERSION = "0.112.1"`
-- `CLAUDE_CODE_COMPATIBLE_STAINLESS_RUNTIME_VERSION = "v26.3.0"`
-- Standart olaraq `anthropic-beta = "claude-code-20250219,interleaved-thinking-2025-05-14,effort-2025-11-24"`
-- Hər bağlantı üzrə "Redaktə edilmiş düşünmə beta-versiyasını aktivləşdir" keçidi, CC Compatible yuxarı axını xüsusi olaraq redaktə edilmiş düşünmə axınlarını tələb etdikdə `redact-thinking-2026-02-12` əlavə edir
-- Hər bağlantı üzrə "Xülasələşdirilmiş düşünmə ekranını aktivləşdir" keçidi `providerSpecificData.requestDefaults.summarizeThinking` dəyərini saxlayır və ekran rejimi əvvəlcədən təyin edilməmiş CC Compatible düşünmə sorğularına `display: "summarized"` əlavə edir
+- `CLAUDE_CODE_COMPATIBLE_USER_AGENT = "claude-cli/2.1.347 (external, sdk-cli)"`
+- `CLAUDE_CODE_COMPATIBLE_STAINLESS_PACKAGE_VERSION = "0.128.0"`
+- `CLAUDE_CODE_COMPATIBLE_STAINLESS_RUNTIME_VERSION = "v26.12.1"`
+- `anthropic-beta = "claude-code-20250219,interleaved-thinking-2025-05-14,effort-2025-11-24"` standart olaraq
+- CC Uyğun yuxarı axın xüsusi olaraq redaktə edilmiş düşüncə axınlarını tələb etdikdə, hər bağlantı üçün "Redaktə düşünmə betasını aktivləşdir" keçidi `redact-thinking-2026-02-12` əlavə edir.
+- Hər bir əlaqə üçün "Ümumiləşdirilmiş düşüncə ekranını aktivləşdir" keçidi `providerSpecificData.requestDefaults.summarizeThinking` saxlayır və CC ə `display: "summarized"` əlavə edir, onlar artıq displey rejimi təyin etməmiş uyğun düşünmə sorğuları
 - `CONTEXT_1M_BETA_HEADER = "context-1m-2025-08-07"` (Opus/Sonnet 4.x ailəsi)
-- Standart yol: `/v1/messages?beta=true`
+- Defolt yol: `/v1/messages?beta=true`
 
-Eyni paketdəki əlaqəli modullar:
+Eyni paketdəki bacı modullar:
 
-- `claudeCodeConstraints.ts` — temperatur + keşə nəzarət qaydaları
-- `claudeCodeToolRemapper.ts` — alət adlarının yenidən xəritələnməsi
-- `claudeCodeExtraRemap.ts` — əlavə faydalı yükün normallaşdırılması
+- `claudeCodeConstraints.ts` — temperatur + cache-nəzarət qaydaları
+- `claudeCodeToolRemapper.ts` — alət adının dəyişdirilməsi
+- `claudeCodeExtraRemap.ts` — əlavə yükün normallaşdırılması
 
 ---
 
-## Antigravity Gizliliyi
+## Antigravity Gizli
 
-Antigravity sorğuları çağıran tərəfin mətnini bayt-bayt olduğu kimi saxlayır. OmniRoute IDE müştərisini təqlid etmək üçün sorğulara sıfır enli simvollar əlavə etmir və ya alətlərin adını dəyişdirmir/onları daxil etmir.
+Antigravity sorğuları zəng edənin mətnini bayt-bayt saxlayır. OmniRoute IDE müştərisini təqlid etmək üçün göstərişlərə və ya rename/inject alətlərinə sıfır enli simvollar daxil etmir.
 
 ### `antigravityHeaderScrub.ts`
 
-Yönləndirmədən əvvəl Stainless SDK markerlərini (`x-stainless-lang`, `x-stainless-package-version`, `x-stainless-os`, `x-stainless-arch`, `x-stainless-runtime`, `x-stainless-runtime-version`, `x-stainless-timeout`, `x-stainless-retry-count`, `x-stainless-helper-method`) silir.
+Zolaqlar Yönləndirmədən əvvəl Paslanmayan SDK markerləri (`x-stainless-lang`, `x-stainless-package-version`, `x-stainless-os`, `x-stainless-arch`, `x-stainless-runtime`, `x-stainless-runtime-version`, `x-stainless-timeout`, `x-stainless-retry-count`, `x-stainless-helper-method`).
 
-### ⚠️ Risk: `ANTIGRAVITY_CREDITS=always` (hesab bloklanması üçün riskli nöqtə)
+### ⚠️ Risk: `ANTIGRAVITY_CREDITS=always` (hesab qadağası qaynar nöqtə)
 
-`ANTIGRAVITY_CREDITS=always` (`open-sse/executors/antigravity.ts` tərəfindən istifadə olunur) Google-un pulsuz səviyyə kvotasının sorğuları məhdudlaşdırmasına imkan vermək əvəzinə **hər** sorğunu Antigravity AI Credit Overages (ödənişli Google kreditləri) vasitəsilə yönləndirir. Bu, funksiya kimi sənədləşdirilib, lakin **gördüyümüz Xidmət Şərtləri pozuntusu hesabatlarının ən geniş yayılmış səbəbidir** — bir neçə Google Ultra hesabı `=always` ilə bir neçə saat işlədikdən sonra `403 / "service disabled for ToS violation" / insufficient_quota` xətası ilə bloklanıb.
+`ANTIGRAVITY_CREDITS=always` ( `open-sse/executors/antigravity.ts` tərəfindən istehlak olunur) marşrutları** hər** Google-nin pulsuz səviyyəli kvota qapısına icazə vermək əvəzinə, Antigravity AI Kredit Ödənişləri (ödənilmiş Google kreditləri) vasitəsilə tələb edin. Bu xüsusiyyət kimi sənədləşdirilmişdir, lakin belədir** gördüyümüz yeganə ən ümumi ToS pozuntusu hesabatı** — çoxsaylı Google Ultra hesabları `=always` ilə bir neçə saat işlədikdən sonra `403 / "service disabled for ToS violation" / insufficient_quota` ilə qadağan edildi.
 
-Yuxarı axın məhdudiyyətlərinin tətbiqi **Google tərəfindədir** və OmniRoute-un qarşısını ala biləcəyi bir şey deyil. Mühit dəyişəninin adı və mövcud sənədlər bunun təhlükəsiz şəkildə aktivləşdirilə bilən parametr olduğu təəssüratını yaradır; əslində isə belə deyil.
+Upstream icrası aktivdir**Google tərəfi** , OmniRoute heç bir şeyin qarşısını ala bilməz. Env var adı və mövcud sənədlər onu çevirmək üçün təhlükəsiz düymə kimi səsləyir; bu deyil.
 
-**Bunun sui-istifadə aşkarlamasını yalnız pulsuz səviyyədən istifadəyə nisbətən daha aqressiv şəkildə işə salmasının səbəbləri:**
+**Niyə bu, sui-istifadənin aşkarlanmasını yalnız pulsuz səviyyəli istifadədən daha aqressiv şəkildə çəkir:**
 
-- Tək Google hesabında davamlı avtomatlaşdırılmış xərcləmə, pulsuz səviyyənin kvotaya çatıb dayanmasından fərqli şəkildə işarələnir.
-- Kredit artıqlarında sürət həddi yoxdur, buna görə yanlış konfiqurasiya edilmiş müştəri bir neçə dəqiqə ərzində yüzlərlə USD xərcləyə və API açarının yenidən satılması və ya bot trafiki kimi görünə bilər.
-- Eyni xarici IP-dən paralel olaraq əlavə kreditlərdən istifadə edən bir neçə OmniRoute istifadəçisi bu siqnalı gücləndirir.
+- Tək bir Google hesabına davamlı avtomatlaşdırılmış xərcləmə pulsuz səviyyəli hit-kvota-və-stoplardan fərqli olaraq qeyd olunur.
+- Kreditdən artıq ödənişlərin faiz dərəcəsi yoxdur, ona görə də səhv konfiqurasiya edilmiş müştəri dəqiqələr ərzində bir neçə yüz USD -dan keçə bilər və API açarının yenidən satışı və ya bot trafiki kimi görünə bilər.
+- Eyni xarici IP dən paralel olaraq həddindən artıq kreditləri vuran çoxsaylı OmniRoute istifadəçiləri siqnalı birləşdirir.
 
-**Tövsiyə olunan yanaşma:**
+**Tövsiyə olunan duruş:**
 
-1. Operator ödənişli kredit və hesab üzrə məhdudiyyət riskini açıq şəkildə qəbul etmədiyi halda standart `ANTIGRAVITY_CREDITS=off` dəyərini saxlayın. `retry` əvvəlcə normal sorğunu göndərir və yalnız uyğun kvota 429 xətasından sonra maksimum bir dəfə kreditləri daxil edir; `always` isə kreditləri ilk sorğuda daxil edir.
-2. Tək Antigravity hesabını həddindən artıq yükləmək əvəzinə **yükü Auto-Combo vasitəsilə provayderlər arasında paylayın** (`model: "auto"` və ya `kr/glm/etc`-combo).
-3. Antigravity provayderinin redaktə səhifəsində **hər bağlantı üzrə RPM limitləri təyin edin** (İdarəetmə paneli → Provayderlər → Antigravity → bağlantı → sürət limiti). Davamlı istifadə üçün 30–60 RPM əsaslandırıla bilən yuxarı həddir.
-4. **Sabit, operator tərəfindən idarə olunan yuxarı axın şəbəkəsindən istifadə edin** və bir hesabı əlaqəsiz istifadəçilər və ya iş yükləri arasında paylaşmaqdan çəkinin.
-5. **Bloklanma halında**: Google-un göndərdiyi dəqiq `quota_exceeded` / `service disabled` cavab gövdəsini təqdim etməklə `support.google.com` → "Restore Workspace/Account access" vasitəsilə apellyasiya göndərin. Bərpa edilməyə zəmanət verilmir.
+1. Operator ödənişli kredit və hesabın icrası riskini açıq şəkildə qəbul etmədikdə, standart `ANTIGRAVITY_CREDITS=off` saxlayın. `retry` əvvəlcə normal sorğunu göndərir və uyğun kvotadan sonra ən çox bir dəfə kreditlər daxil edir 429; `always` ilk sorğuya kreditlər daxil edir.
+2. **Auto-Combo vasitəsilə yükü provayderlər arasında paylayın** (`model: "auto"` və ya `kr/glm/etc` -combo) tək Antigravity hesabını doyurmaq əvəzinə.
+3. **Hər bağlantı üçün RPM limitləri təyin edin** Antigravity provayderinin redaktə səhifəsində (Dashboard → Provayderlər → Antigravity → əlaqə → tarif həddi). 30-60 RPM davamlı istifadə üçün müdafiə edilə bilən yuxarı hədddir.
+4. **Stabil, operator tərəfindən idarə olunan yuxarı şəbəkədən istifadə edin** və əlaqəsi olmayan istifadəçilər və ya iş yükləri arasında bir hesabı paylaşmaqdan çəkinin.
+5. **Qadağan olunarsa** : `support.google.com` → vasitəsilə müraciət " Workspace/Account girişini bərpa et" ilə dəqiq `quota_exceeded` / `service disabled` cavab orqanı Google göndərildi. Bərpaya zəmanət verilmir.
 
-Mühit arayışında hər bir kredit rejiminin hesab və xərc nəticələri sənədləşdirilir.
+Ətraf mühit arayışı hər bir kredit rejiminin hesabını və xərcləmə nəticələrini sənədləşdirir.
 
-Əlaqəli nöqtələr:
+#### Yalnız `=always` deyil: ümumiyyətlə Antigravity OAuth marşrutlaşdırma
 
-- `open-sse/executors/antigravity.ts` — `process.env.ANTIGRAVITY_CREDITS` dəyərini oxuyur
-- `src/lib/oauth/providers/antigravity.ts` — etimadnamə bağlantıları
-- İlkin insident hesabatı: Müzakirə [#1183](https://github.com/diegosouzapw/OmniRoute/discussions/1183)
+Dayandırılmalar kreditin həddindən artıq ödənişləri ilə məhdudlaşmır. 2026-cı ilin noyabr ayında (#19223, #19266) hesabatlar `antigravity` və `agy` (Antigravity CLI) provayderləri vasitəsilə marşrutlaşdırarkən dayandırılmış bir neçə Google hesabını təsvir edir:
+
+```
+403: This service has been disabled in this account for violation of Terms of Service.
+Please submit an appeal to continue using this product.
+```
+
+Hər iki provayder Antigravity məhsulunun OAuth seansı ilə autentifikasiya edir, bu halda idarə panelinin risk bildirişi ("Bu provayder proxy/router istifadəsi üçün icazə verilməyən rəsmi məhsulunuz session/OAuth istifadə edir") əlaqə əlavə edilməzdən əvvəl xəbərdarlıq edir. Yuxarıdakı tövsiyələrin heç biri bu istifadəyə icazə vermir; onlar yalnız bir hesabın nə qədər trafik daşıdığını azaldır.
+
+**Gemini modelləri üçün səlahiyyətli API interfeysləri.** Google öz APIs vasitəsilə Gemini -a proqramlı giriş təklif edir, OmniRoute adi API açarı təminatçıları kimi dəstəkləyir:
+
+| Provayder id | İdarə paneli adı          | Etibarnamə                                                                     |
+| ------------ | ------------------------- | ------------------------------------------------------------------------------ |
+| `gemini`     | Gemini (Google AI Studio) | Google AI Studio-dan Gemini API açarı (pulsuz səviyyə mövcuddur)               |
+| `vertex`     | Vertex AI                 | Xidmət Hesabı JSON, OAuth giriş nişanı və ya Vertex Express API açarı (Gemini) |
+
+Bu provayderlər Antigravity məhsul sessiyasından fərqli olaraq API girişi üçün etimadnamələrdən Google məsələlərindən istifadə edir. Onlar hər istifadəni tələblərə uyğunlaşdırmır və ya icra riskini aradan qaldırmır: hər biri operatorun onların yerləşdirilməsini yoxlamalı olduğu öz şərtləri ilə idarə olunur. Məsələn, [Gemini API Əlavə Xidmət Şərtləri](https://ai.google.dev/gemini-api/terms) API müştəriləri Avropa İqtisadi Bölgəsində, İsveçrədə və ya Birləşmiş Krallıqda istifadəçilər üçün əlçatan olduqda və Ödənişsiz Xidmətlərə göndərilən məzmun Google məhsullarını təkmilləşdirmək üçün istifadə olunarsa, yalnız Ödənişli Xidmətlərə icazə verir. Vertex AI əvəzinə Google Bulud şərtlərinə düşür ( [Xidmətə Xüsusi Şərtlər](https://cloud.google.com/terms/service-terms) ). Qiymətlər və kvotalar Antigravity abunəliyinə deyil, həmin API şərtlərinə uyğundur.
+
+Yuxarıda təsvir edilən Antigravity dayandırılmalarından qaçmaq istəyən operatorlar onların istifadəsinin provayderin şərtlərinə uyğun olduğunu yoxladıqdan sonra Gemini trafikini `antigravity` / `agy` əvəzinə bu provayderlərdən biri vasitəsilə yönləndirməlidirlər.
+
+Toxunma nöqtələri:
+
+- `open-sse/executors/antigravity.ts` — `process.env.ANTIGRAVITY_CREDITS` oxuyur
+- `src/lib/oauth/providers/antigravity.ts` — etimadnaməsi santexnika
+- Orijinal insident hesabatı: Discussion [#1183](https://github.com/cheaper-inference/OmniRoute/discussions/1183)
+
+### `cli` profili üçün əlavə Go TLS yan arabası
+
+`ANTIGRAVITY_GO_TLS_TRANSPORT_ENABLED` funksiyasının bayrağı (defolt `false`) `antigravity` və `agy` provayderlərinin `cli` müştəri profilinin gedən HTTP sorğularını kiçik Go köməkçisi vasitəsilə göndərir, beləliklə, TLS əl sıxma və HTTP/1.1 çərçivəsi Antigravity CLI in özü üçün olduğu kimi Go-nun standart kitabxanasından gəlir. Digər müştəri profilləri və digər provayderlər bundan heç vaxt istifadə etmirlər. O, #21477 -da qoşulma nəqliyyatı kimi göndərilib (dəstək baxışı: #22565) və yuxarıdakı hesab riski qeydlərini dəyişmir.
+
+**Dəstəklənən mühitlər**
+
+- Köməkçi x64 və ya arm64-də Linux, macOS və ya Windows olduqda, qurma hostunun platforması üçün Go 1.22 və ya daha yeni versiya ilə `open-sse/native/antigravity-go-tls/` dan tikilmiş ayrıca binardır. `go` PATH -də olduqda `npm run build` onu qurur və onu müstəqil paketə köçürür; Go olmadan qurma `Antigravity Go TLS sidecar skipped` qeyd edir və davam edir. Mənbə yoxlamasında `npm run build:native:antigravity-go-tls` onu yerində qurur.
+- Başlanğıcda OmniRoute proqram kökü altında `open-sse/native/antigravity-go-tls/build/antigravity-go-tls` (`antigravity-go-tls.exe` on Windows) axtarır: `next.config.mjs` qurulmuş layihə kökü və ya müstəqil quruluşda `server.js` kataloqu.
+- `Dockerfile` repozitoriyasından tikilmiş şəkillərdə köməkçi yoxdur, çünki qurma mərhələsində Go alətlər silsiləsi yoxdur. Orada bayrağın heç bir təsiri yoxdur.
+
+**Məlum məhdudiyyətlər**
+
+- Köməkçi yalnız server işə salındıqda işə başlayır, ona görə də bayrağı yandırmaq üçün yenidən başlamağa ehtiyac var.
+- Binar yoxdursa, 5 saniyə ərzində hazır hesabat vermirsə və ya daha sonra çıxırsa, sorğular standart `fetch` yolundan istifadə edir. OmniRoute server yenidən başlayana qədər köməkçini yenidən işə salmır.
+- Sorğu həmçinin rele proksisindən və ya sxemi `http`, `https`, `socks5` və ya `socks5h` olmayan proksidən keçəndə, gövdəsi axın və ya `FormData` olduqda və ya fərdi dispetçer və ya DNS pinninqə ehtiyacı olduqda standart `fetch` yolundan istifadə edir.
+- Sorğu heç vaxt köməkçiyə çatmadıqda və ya köməkçi heç bir şeyin yuxarıya göndərilmədiyini göstərən xəta haqqında məlumat verdikdə standart `fetch` yoluna qayıdır: bağlantıdan imtina edildi, host tapılmadı, rədd edilmiş TLS sertifikatı, istifadəyə yararsız proksi parametri və ya oxuya bilmədiyi sorğu metadata. Zəng edənin ləğv etdiyi sorğu, gedən mühafizəçi tərəfindən bloklanmış təyinat və sorğunun icazə vermədiyi yönləndirmə yerinə yetirilmədi. Hər hansı digər xətadan sonra fasilələr daxildir, yalnız `GET`, `HEAD` və `OPTIONS` sorğuları yenidən yoxlanılır; `POST` söhbəti kimi hər hansı digər sorğu iki dəfə göndərilmək əvəzinə uğursuz olur.
+- Köməkçi yalnız `127.0.0.1` da, OS təyin etdiyi portda dinləyir və işə başlayanda yalnız OmniRoute tokenini daşıyan sorğuları qəbul edir.
+
+Toxunma nöqtələri:
+
+- `open-sse/utils/antigravityGoFetch.ts` — hansı sorğular köməkçidən istifadə edir və ehtiyat qaydaları
+- `open-sse/utils/antigravityGoTlsStartup.ts` — binar axtarışı və işə salınması
+- `scripts/build/build-antigravity-go-tls.mjs` — isteğe bağlı quruluş
 
 ---
 
@@ -225,19 +266,20 @@ Bütün MITM son nöqtələri idarəetmə autentifikasiyası (`requireCliToolsAu
 
 ---
 
-## User-Agent əvəzləmələri — mühit dəyişənləri (`.env.example` bölmə 12)
+## İstifadəçi-Agent — env variantlarını ləğv edir (`.env.example` bölmə 12)
 
-| Dəyişən                  | Standart dəyər                                                  |
-| ------------------------ | --------------------------------------------------------------- |
-| `CLAUDE_USER_AGENT`      | `claude-cli/2.1.280 (external, cli)`                            |
-| `CODEX_USER_AGENT`       | `codex-cli/0.155.0 (Windows 10.0.26200; x64)`                   |
-| `GITHUB_USER_AGENT`      | `GitHubCopilotChat/0.54.0`                                      |
-| `ANTIGRAVITY_USER_AGENT` | `antigravity/2.0.1 linux/arm64 google-api-nodejs-client/10.3.0` |
-| `KIRO_USER_AGENT`        | `AWS-SDK-JS/3.0.0 kiro-ide/1.0.0`                               |
-| `QODER_USER_AGENT`       | `Qoder-Cli`                                                     |
-| `CURSOR_USER_AGENT`      | `Cursor/3.4`                                                    |
+| Dəyişən             | Defolt                                        |
+| ------------------- | --------------------------------------------- |
+| `CLAUDE_USER_AGENT` | `claude-cli/2.1.347 (external, cli)`          |
+| `CODEX_USER_AGENT`  | `codex-cli/0.177.4 (Windows 10.0.26200; x64)` |
+| `GITHUB_USER_AGENT` | `GitHubCopilotChat/1.0.126`                   |
+| `KIRO_USER_AGENT`   | _(ayarlanmadı; aşağıda qeydə baxın)_          |
+| `QODER_USER_AGENT`  | `Qoder-Cli`                                   |
+| `CURSOR_USER_AGENT` | `Cursor/3.34.23`                              |
 
-Dinamik axtarış vasitəsilə `open-sse/executors/base.ts::buildHeaders()` tərəfindən istifadə olunur. **Provayderlər yeni CLI versiyalarını buraxdıqda bunları yeniləyin** — köhnəlmiş UA sətirləri vaxtı keçmiş müştərilər kimi rədd edilməyə başlayır.
+Dinamik axtarış vasitəsilə `open-sse/executors/base.ts::buildHeaders()` tərəfindən istehlak edilir.** Provayderlər yeni CLI versiyalarını buraxdıqda bunları döyün** — köhnəlmiş UA sətirləri köhnəlmiş müştərilər kimi rədd edilməyə başlayır.
+
+Kiro öz identikliyini `open-sse/shared/kiroIdentity.ts` də (`KiroIDE-<version>-<machineId>`, hesab identifikatorunun machineId a hash) qurur və `open-sse/executors/kiro.ts` -də `KIRO_USER_AGENT` yalnız pindən daha yeni Kiro IDE versiyasını adlandırdıqda tətbiq edir. Kiro versiyasını izləmək üçün əvəzinə `KIRO_IDE_VERSION` seçin.
 
 ## CLI Uyğunluq Rejimi Keçidləri (`.env.example` bölmə 13)
 

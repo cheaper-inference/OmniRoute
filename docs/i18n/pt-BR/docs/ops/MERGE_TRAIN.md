@@ -4,76 +4,63 @@
 
 ---
 
-Desde a v3.8.49 (WS3.2/WS3.4 do plano de qualidade/velocidade), o caminho de merge padrão para
-PRs revisados em `release/vX.Y.Z` é a **fila de merge do Mergify** (`.mergify.yml`);
-o **merge train manual** documentado abaixo é o FALLBACK — usado durante incidentes,
-congelamentos de release ou caso o plano Open Source do Mergify venha a mudar.
+## Aterrissando em um branch de lançamento
 
-## Caminho padrão: a fila do Mergify
+A omni-queue rege os desembarques em `release/vX.Y.Z`. Leia o `mode` de nível superior em `config/merge-queue/config.json` na ramificação padrão antes de obter um PR. Consulte [Omni-Queue](OMNI_QUEUE.md).
 
-1. O PR é revisado/aprovado pelas campanhas e aprovado pelo gate ⭐ pré-merge do
-   proprietário (o relatório + a decisão por item — consulte `/merge-prs`, Etapa 0.75).
-2. O proprietário (ou a sessão agindo com base na decisão do proprietário) aplica o
-   rótulo **`queue`**. O rótulo É a aprovação do merge; o Mergify apenas a executa.
-3. O Mergify agrupa até 10 PRs enfileirados, valida o lote nos fast-gates e faz o
-   merge (squash). Um lote vermelho é **dividido automaticamente por bisseção** — o PR
-   causador é isolado em aproximadamente log2(N) revalidações e removido da fila; os
-   demais prosseguem.
-4. Após o merge, o workflow contínuo release-green valida a nova ponta após o push
-   e abre uma issue de atribuição caso a combinação tenha causado uma regressão
-   (nunca faz auto-revert).
+- **`shadow`** executa a validação e deixa o pouso para uma mesclagem manual. Aplique `omni-queue` ao PR aprovado em sua cabeça final. Verifique a elegibilidade com `npm run queue -- why <PR>`. Aguarde o veredicto dessa cabeça em `npm run queue -- history --base <branch>`. Prossiga em `would-land`. Em `culprit-found` ou `would-dequeue`, segure a mesclagem e corrija a causa.
+- **Exceções de sombra.** Um trem com CI completo verde em relação à ponta base atual pode prosseguir sem um veredicto de fila separado. A mesma exceção se aplica quando a cabeça PR já contém a ponta base atual.
+- **`live`** usa o rótulo `omni-queue` para acionar o pouso. A fila sozinha chega ao PR. Deixe comandos de mesclagem e envios diretos para a fila.
 
-Proteções (refletem as Regras Rígidas nº 21/22 de `CLAUDE.md`):
+Cada desembarque requer a autorização do proprietário e as verificações exigidas aplicáveis. Aplicar `omni-queue` somente após o proprietário ter autorizado o pouso. PRs enfileirados que tocam em caminhos protegidos também exigem a decisão `protected-approved` do proprietário para esse PR.
 
-- **Congelamento de release aberto** → NÃO rotule PRs direcionados à branch congelada;
-  primeiro, redirecione-os para a `release/vX+1` ativa.
-- **PR em andamento de outra sessão** → nunca o rotule; somente a sessão proprietária
-  enfileira o próprio trabalho.
-- Diffs apenas de testes e PRs com o rótulo `hotfix` já executam CI reduzida (consulte
-  `RELEASE_CHECKLIST.md` → Hotfix Fast-Lane); as condições da fila aceitam qualquer
-  conjunto de verificações que tenha sido efetivamente executado (`#check-failure=0`
-  - `#check-pending=0`).
+O conjunto de regras "Exigir portões verdes na liberação ativa" exige `Gate / CI` e `Gate / Quality` verdes na cabeça. Nunca use `--admin` para contornar um portão vermelho. Um bloco de congelamento de liberação se funde na ramificação congelada. Ver [Regra Rígida 21](HARD_RULES_DETAIL.md). Nunca rotule, mescle ou envie para uma solicitação pull que outra sessão esteja funcionando. Ver [Regra Rígida 22](HARD_RULES_DETAIL.md).
 
-## Fallback: o merge train manual
+## A solicitação de retirada do trem
 
-Usado quando a fila está indisponível. Isso formaliza a prática que processou 33 PRs
-em um dia durante o ciclo da v3.8.47:
+1. Inicie um ramal de trem na ponta da base de lançamento atual. Integre os chefes de membros aprovados exatos usando commits de mesclagem. Preserve seu histórico de commits evitando squash e rebase.
+2. Abra uma solicitação pull para o ramal do trem. Valide esse PR com seu próprio CI completo na ponta base atual. Verifique novamente a ponta da base e as cabeças dos membros aprovadas antes de pousar. Atualize o trem e seu CI quando o candidato validado mudar.
+3. Aterre o trem PR com um commit de mesclagem no modo de fila aplicável. No modo ao vivo, o método de destino `merge-ff` da fila preserva os commits de mesclagem. Os chefes dos membros originais tornam-se acessíveis a partir do branch de lançamento. GitHub marca o membro PRs como mesclado e os commits mantêm seus autores.
 
-1. **Monte o lote** (~10–30 PRs revisados+aprovados). Verifique colisões de `linked:`
-   (mesmos `tap.testFiles`, mesmos trechos do CHANGELOG) e serialize esses casos.
-2. **Valide UMA VEZ**: em uma worktree isolada a partir da ponta da release, faça
-   localmente o merge de todos os heads do lote e, em seguida, execute a suíte
-   equivalente à da release (`npm run check:release-green`; adicione `--with-build`
-   antes de uma release). `scripts/release/merge-train.sh <base> <PR#>…` automatiza
-   as etapas 1–2 (PRs conflitantes são ejetados e o train continua). O modo completo
-   executa `npm run test:unit` — o executor ajustado para a máquina
-   (`--test-concurrency=20`), **não** os dois shards sequenciais de CI com 4 núcleos,
-   que faziam a fase dominante usar apenas ~25% de uma máquina de 16 núcleos
-   (corrigido em 2026-07-18). `--fast` (processamento de mega-trains intradiários,
-   aprovado pelo proprietário em 2026-07-18) mantém todos os gates estáticos + vitest,
-   mas executa apenas os arquivos node:test alterados pelos PRs embarcados; a suíte
-   COMPLETA ainda deve ser executada ao menos uma vez por dia na ponta acumulada
-   (um train sem `--fast`).
-3. **Verde** → faça o merge dos PRs em sequência (verificando novamente
-   `state,headRefOid` antes de cada um — um PR cujo head tenha mudado retorna à
-   revisão). Comprove que o diff líquido de cada merge corresponde à alteração do
-   próprio PR (sem reverts por resolução automática: audite `git diff --stat` em
-   busca de exclusões fora do escopo).
-4. **Vermelho** → divida o lote em metades por bisseção (valide cada metade), em vez
-   de revalidar um a um; devolva o PR causador à fila de revisão com as evidências.
-5. **Nunca**: faça merge durante um congelamento na branch congelada; use `git stash`
-   em qualquer lugar; execute novamente toda a CI esperando que um vermelho
-   desapareça (regra: um vermelho é informação).
+Um exemplo público é [PR #21071](https://github.com/cheaper-inference/OmniRoute/pull/21071). Ele combinou 18 membros PRs e chegou com um commit de mesclagem em 24/11/2026.
 
-## Níveis (por que a fila é segura apenas com fast-gates)
+Uma sincronização de `main` para o próximo branch de lançamento também chega por meio de um commit de mesclagem. Preservar a ancestralidade `main` é necessário para sincronizações posteriores. Consulte [Isolamento da árvore de trabalho](WORKTREE_ISOLATION.md#sync-back-landings-are-merge-commits-never-squash).
 
-- **Por PR** (fast-gates de quality.yml): testes afetados pela TIA + suíte unitária
-  completa em 4 shards + vitest + conjunto de lint + typecheck + integridade da
-  documentação/do changelog.
-- **Por lote/ponta** (release-green contínuo): gates RÍGIDOS com `--quick` a cada push
-  para a branch de release; varreduras completas com `--with-build --full-ci` 3×/dia.
-- **Por release** (ci.yml no PR de release): a matriz completa, incluindo E2E ×9,
-  artefato do pacote + boot-smoke do tarball, cobertura/ratchets.
+## O validador de trem de mesclagem local
 
-Nada é validado menos do que antes — a superfície pesada apenas é executada por
-lote/ponta, em vez de por PR, e é isso que elimina as idas e vindas O(N).
+```bash
+scripts/release/merge-train.sh [--plan] [--fast] <base-branch> <PR#> [<PR#>...]
+```
+
+O validador busca os cabeçotes base e PR e os combina em uma árvore de trabalho descartável. Ele executa seu conjunto de paridades uma vez na árvore resultante. Uma falha na busca de cabeçalho ou no conflito de mesclagem ejeta esse PR e o script continua com o PRs restante.
+
+- **`--plan`** imprime as etapas do modo selecionado e sai sem criar uma árvore de trabalho ou entrar em contato com o controle remoto. Combine-o com `--fast` para inspecionar o plano rápido.
+- **`--fast`** executa as portas estáticas comuns, os arquivos `node:test` alterados selecionados em `tests/unit/` e `npm run test:vitest`. Execute uma validação local completa pelo menos uma vez por dia na gorjeta acumulada ao usar o modo rápido.
+- **Modo completo** adiciona as portas estáticas completas e executa `npm run test:unit` e `npm run test:vitest`.
+
+Uma porta estática com falha será executada novamente na base intocada se a sonda de base estiver disponível. O script relata falhas herdadas e continua quando cada linha de violação reconhecida também aparece na base e a contagem total não aumenta.
+
+| Saída | Significado                                                                                                                                                |
+| ----- | ---------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `0`   | Imprimiu o plano ou completou a suíte. O resumo do pacote lista quaisquer falhas estáticas herdadas e PRs ejetadas.                                        |
+| `1`   | Argumentos inválidos, nenhuma verificação do Git, falha na simulação ou nenhum PR embarcado.                                                               |
+| `2`   | Uma verificação de conjunto falhou e não foi qualificada como herdada. O operador pode dividir o lote ao meio, ejetar o PR incorreto e executar novamente. |
+
+Um passe local fornece provas de diagnóstico apenas para o dossiê do proprietário. Cada pouso ainda requer autorização do proprietário, suas próprias verificações obrigatórias e o veredicto da fila sombra, quando aplicável.
+
+## Camadas
+
+- **Por PR.** CI e Quality selecionam verificações com base nos caminhos alterados. O código PRs executa portas de qualidade rápida e testes impactados, com unidades separadas e tarefas Vitest em CI.
+- **Por candidato de fila.** CI e Quality executam o perfil completo do candidato composto em sua fila ref.
+- **Por dica de lançamento.** Release-Green executa portões rápidos e rígidos em pushes que correspondem aos seus filtros de caminho. Três execuções agendadas por dia usam a varredura completa para o branch de lançamento.
+- **Por lançamento.** A matriz CI completa inclui fragmentos E2E, validação de pacote, tarball boot smoke e verificações de cobertura. Consulte a [lista de verificação de lançamento](RELEASE_CHECKLIST.md).
+
+## Pré-requisitos de checkout recente para `merge-train.sh`
+
+A simulação é executada antes de criar árvores de trabalho. Instale dependências com `npm ci`. Confirme se `node_modules/.bin/tsc` é executável e se `node_modules/node_modules` está ausente. Verifique se `node_modules/.bin/bun --version` foi bem-sucedido.
+
+Se a pós-instalação Bun foi ignorada, execute `(cd node_modules/bun && node install.js)`. As verificações de consistência do provedor e de símbolos conhecidos usam Bun. O validador executa `npm run check:cycles:ratchet` como uma porta de bloqueio. O comando `npm run check:cycles` independente é consultivo.
+
+## História
+
+A fila de mesclagem do Mergify foi descontinuada em 19/11/2026.

@@ -50,31 +50,31 @@ il-laptop tiegħek                        OmniRoute remot (VPS)
 
 ```bash
 omniroute connect 192.168.0.15
-# Password tal-ġestjoni għal http://192.168.0.15:20128: ********
-# ✔ Konness ma’ http://192.168.0.15:20128 — kuntest '192.168.0.15' (ambitu: admin)
+# Management password for http://192.168.0.15:20128: ********
+# ✔ Connected to http://192.168.0.15:20128 — context '192.168.0.15' (scope: admin)
 ```
 
-Il-fluss bil-password joħloq token **admin** b’mod awtomatiku (peress li għandek il-password,
-diġà għandek kontroll sħiħ). Naqqas l-ambitu b’`--scope`:
+Il-fluss tal-password mints an** admin** token awtomatikament (int iżżomm il-password, għalhekk diġà għandek kontroll sħiħ). Downscope ma `--scope`:
 
 ```bash
 omniroute connect 192.168.0.15 --scope write
 ```
 
-Għażliet: `--port <p>` (meta l-host ma jkollux port), `--name <ctx>` (isem il-kuntest),
-`--scope read|write|admin`. URL sħiħ jiġi rrispettat kif inhu:
-`omniroute connect https://omni.example.com`.
+Għażliet: `--port <p>` (meta l-ospitant ma jkollu xejn), `--name <ctx>` (isem tal-kuntest), `--scope read|write|admin`. URL sħiħ huwa onorat kif inhu: `omniroute connect https://omni.example.com`.
 
-### B’token iġġenerat minn qabel
+Meta s-server ikollu l-awtentikazzjoni b'żewġ fatturi tad-dashboard attivata (Settings → Security), il-password waħedha tiġi rrifjutata: iż- CLI imbagħad jitlob il-kodiċi mill-app awtentikatur (jew kodiċi ta 'rkupru). Għaddiha bil-quddiem `--totp <code>` għal użu mhux interattiv.
 
-Iġġenera token b’ambitu definit fid-dashboard (jew b’`omniroute tokens create`) u
-waħħlu — ma hemmx bżonn password:
+Il-fluss tal-password isegwi l-politika ta' dħul tad-dashboard. Meta OIDC hija l-unika passaġġ ta' dħul, jew il-login b'passkey-only ikun mixgħul, `omniroute connect` jiġi rrifjutat `403` bl-istess mod li l-login tal-password tad-dashboard huwa; fil-modalità passkey-only għadha taħdem mill-host innifsu. Uża token iġġenerat minn qabel minflok (sezzjoni li jmiss).
+
+### B'token iġġenerat minn qabel
+
+Iġġenera token b'ambitu fid-dashboard (jew bi `omniroute tokens create`) u waħħalha — l-ebda password meħtieġa:
 
 ```bash
 omniroute connect 192.168.0.15 --key oma_live_xxxxxxxx
 ```
 
-Is-CLI jivvalidah permezz ta’ `GET /api/cli/whoami` u jsalvah bħala l-kuntest attiv.
+Iż- CLI tivvalidaha permezz `GET /api/cli/whoami` u tissejvjah bħala l-kuntest attiv.
 
 ---
 
@@ -195,53 +195,36 @@ stess, għalhekk m’hemmx port ieħor speċifiku għall-provider li jeħtieġ m
 
 ---
 
-## Konnessjoni ta’ Codex / Grok fuq installazzjoni remota (fornituri b’loopback fiss)
+## Konnessjoni Codex / Grok fuq installazzjoni remota (fornituri ta' loopback fiss)
 
-Codex, xAI (`xai-oauth`) u Grok CLI (`grok-cli`) jirreġistraw `redirect_uri`
-**fiss** mal-applikazzjoni OAuth upstream tagħhom. OmniRoute ma jistax jibdlu —
-il-fornitur dejjem jibgħat il-browser lura lejn l-istess indirizz kodifikat b’mod fiss:
+Codex, xAI (`xai-oauth`) u Grok CLI (`grok-cli`) jirreġistraw a** fiss** loopback `redirect_uri` bl-app tagħhom OAuth upstream. OmniRoute ma jistax ibiddilha — il-fornitur dejjem jibgħat il-browser lura fl-istess indirizz hardcoded:
 
-| Fornitur    | Callback fiss li lejh jirridirezzjona l-fornitur |
-| ----------- | ------------------------------------------------ |
-| `codex`     | `http://localhost:1455/auth/callback`            |
-| `xai-oauth` | `http://127.0.0.1:56121/callback`                |
-| `grok-cli`  | `http://127.0.0.1:56122/callback`                |
+| Fornitur    | Callback fiss li l-fornitur jerġa' jidderieġi lejh |
+| ----------- | -------------------------------------------------- |
+| `codex`     | `http://localhost:1455/auth/callback`              |
+| `xai-oauth` | `http://127.0.0.1:56121/callback`                  |
+| `grok-cli`  | `http://127.0.0.1:56122/callback`                  |
 
-`localhost` hawnhekk ifisser **il-magna li qed tħaddem il-browser**, filwaqt li
-s-server tal-callback PKCE ta’ OmniRoute jisma’ fuq il-loopback tas-**server**.
-Iftaħ id-dashboard f’indirizz LAN bħal `http://192.168.0.15:20128` u t-tnejn
-qatt ma jiltaqgħu: il-kodiċi tal-awtorizzazzjoni jintbagħat lil
-`localhost:1455` tal-laptop tiegħek stess, fejn xejn mhu qed jisma’, u
-l-fornitur ma jirnexxilux jagħmel is-sign-in mingħajr ma juri żball.
+`localhost` hemm tfisser** il-magna li tħaddem il-browser** , filwaqt li s-server ta' callback PKCE ta' OmniRoute jisma' fuq il-** server's** loopback. Iftaħ id-dashboard f'indirizz LAN bħal `http://192.168.0.15:20128` u t-tnejn qatt ma jiltaqgħu: il-kodiċi ta 'awtorizzazzjoni jiġi kkonsenjat lill `localhost:1455` tal-laptop tiegħek stess, fejn xejn ma jkun qed jisma', u l-fornitur jonqos milli jiffirma mingħajr żball.
 
-Id-dashboard jinduna b’dan qabel jiftaħ il-popup u juri l-kmand tat-tunnel
-minflok iħalli l-login ifalli fis-skiet (#8046).
+Id-dashboard jiskopri dan qabel ma jiftaħ il-popup u juri l-kmand tal-mina minflok ma jħalli l-login ifalli skiet (#8046).
 
-### Soluzzjoni — għaddi **ż-żewġ** ports
+### Waħħal — l quddiem** it-tnejn** portijiet
 
 ```bash
-# Fuq il-magna li qed tħaddem il-BROWSER:
+# On the machine running the BROWSER:
 ssh -L 20128:127.0.0.1:20128 -L 1455:127.0.0.1:1455 <user>@192.168.0.15
-# imbagħad mur fuq http://localhost:20128 u qabbad Codex minn hemm
+# then browse to http://localhost:20128 and connect Codex from there
 ```
 
-Huma meħtieġa żewġ forwards, u jekk tgħaddi wieħed biss xorta ma jaħdimx:
+Huma meħtieġa żewġ forwards, u t-twassil wieħed biss għadu jfalli:
 
-- **`20128`** (il-port tad-dashboard) jagħmel l-origin tassew localhost, li huwa
-  dak li jġiegħel lil OmniRoute jibda s-server tal-callback PKCE — origin LAN
-  qatt ma jasal għal dik il-fergħa.
-- **`1455`** (il-port fiss tal-callback tal-fornitur) huwa fejn jintbagħat lura
-  l-browser; irid jgħaddi mit-tunnel sal-loopback tas-server.
+- **`20128`** (il-port tad-dashboard) jagħmel l-oriġini true-localhost, li huwa dak li jagħmel OmniRoute jibda s-server ta 'callback PKCE għal kollox — oriġini LAN qatt ma tilħaq dik il-fergħa.
+- **`1455`** (il-port ta' callback fiss tal-fornitur) huwa fejn jintbagħat lura l-browser; trid tagħmel tunnel permezz ta' loopback tas-server.
 
-Ibdel `1455` ma’ `56121`/`56122` meta tqabbad xAI jew Grok CLI, u `20128`
-mal-port attwali tad-dashboard tiegħek. Żomm it-tunnel miftuħ sakemm
-il-konnessjoni tidher attiva.
+Ibdel `1455` għal `56121`/`56122` meta tikkonnettja xAI jew Grok CLI, u `20128` għall-port tad-dashboard attwali tiegħek. Żomm il-mina miftuħa sakemm il-konnessjoni turi bħala attiva.
 
-> **M’għandekx aċċess SSH?** Codex u Grok CLI jaċċettaw ukoll token imwaħħal —
-> it-tab **Paste API Key** / **Import auth.json** fid-djalogu tal-konnessjoni.
-> Dik ir-rotta m’għandhiex callback loopback, għalhekk taħdem minn kwalunkwe
-> origin. Barra minn hekk, Codex jaċċetta token tal-aċċess waħdu jew blob
-> tas-sessjoni `~/.codex/auth.json`.
+> **Nru SSH access?** Codex u Grok CLI jaċċettaw ukoll token pasted — the** Paste API Key** /** Importazzjoni auth.json** tab fuq id-djalogu tal-konnessjoni. Dik it-triq m'għandhiex callback loopback, għalhekk taħdem minn kwalunkwe oriġini. Codex barra minn hekk jaċċetta token ta' aċċess vojt jew blob ta' sessjoni `~/.codex/auth.json`. Token ta' aċċess personali Codex opak (`at-...`) jidħol fil-** Token ta' aċċess** tab. Il-kont jiġi ċċekkjat qabel ma jiġi ffrankat it-token. It-token għandu ħajja finita u għandu jiġi mdawwar, anke meta l-emittent ma joffri l-ebda skadenza. It-tħassir tal-konnessjoni lokali ma jirrevokax it-token upstream. Irrevokaha https://chatgpt.com/admin/access-tokens. Din hija kompatibilità ma' kredenzjali uffiċjali għal skjerament privat fdat, mhux approvazzjoni. Il-paġna ddedikata għall-aċċess token bħalissa tiddeskrivi l-ispazji tax-xogħol tan-Negozju u l-Intrapriża; id-dokumenti ġeneriċi ta 'awtentikazzjoni Codex għadhom jiddeskrivu Enterprise.
 
 ---
 
@@ -249,104 +232,88 @@ il-konnessjoni tidher attiva.
 
 ```bash
 omniroute tokens create --name "laptop" --scope write [--expires 30]
-#   ↳ jistampa s-secret DARBA BISS — ikkopjah issa
-omniroute tokens list                 # moħbija: id, isem, scope, prefiss, status, skadenza
-omniroute tokens revoke <id|prefix>   # irrevoka immedjatament
-omniroute tokens scopes               # spjega t-tliet scopes
+#   ↳ juri s-sigriet DARBA BISS — ikkopjah issa
+omniroute tokens list                 # moħbi: id, name, scope, prefix, status, expiry
+omniroute tokens revoke <id|prefix>   # irtira minnufih
+omniroute tokens scopes               # tispjega t-tliet skopijiet
 ```
 
-Il-kmandi `tokens` jeħtieġu kredenzjali ta’ **admin**. Tista’ wkoll timmaniġġja
-t-tokens fid-dashboard taħt **Settings → Access Tokens** (oħloq, irrevoka,
-ikkopja darba biss).
+Il-kmandi `tokens` jeħtieġu credential **admin**. Tista' wkoll tiġġestixxi t-tokens fid-dashboard taħt **Settings → Access Tokens** (oħloq, irtira, ikkopja-darba).
+
+Token ma jistax qatt jinħoloq b'privileġġ akbar minn dak li għandu l-ħallieq tiegħu. Token `admin` jista' joħloqu biss l-operatur: sessjoni tad-dashboard, is-CLI lokali fuq is-server innifsu, jew `omniroute connect` bil-password. Credentials tal-magni (token ta' aċċess `admin`, jew ċavetta API bl-iskop `manage`/`admin`) jistgħu joħolqu biss tokens `write` u `read`; jekk jitolbu `--scope admin`, jirritornaw `403`. It-tneħħija tal-login ma tiftaħx il-minting: token ta' aċċess ta' kwalunkwe skop huwa credential li r-rotot dejjem awtentikati jaċċettaw, għalhekk sejħa anonima tirċievi `401` f'kwalunkwe skop.
 
 ---
 
-## Konfigurazzjoni ta’ CLI tal-coding mill-katalgu remot
+## Il-konfigurazzjoni ta' CLI tal-kodifikazzjoni mill-katalgu remot
 
-`omniroute configure` jaqra l-katalgu live tal-mudelli tas-**server attiv** u
-jikteb konfigurazzjoni fuq il-magna **tiegħek**.
+`omniroute configure` jaqra l-katalgu tal-mudelli live tas-**server attiv** u jikteb konfigurazzjoni fuq **il-magna** tiegħek.
 
 ```bash
 omniroute configure codex
-#   Fornituri: glm, kmc, ollamacloud, opencode-go, …
-#   Fornitur: glm
-#   ID tal-mudell: glm/glm-5.2
-#   ✔ Inkiteb ~/.codex/glm52.config.toml
-#   Użah:  codex --profile glm52
+#   Providers: glm, kmc, ollamacloud, opencode-go, …
+#   Provider: glm
+#   Model id: glm/glm-5.2
+#   ✔ Miktub ~/.codex/glm52.config.toml
+#   Uża: codex --profile glm52
 
-# mhux interattiv
+# mingħajr interazzjoni
 omniroute configure codex --provider glm --model glm/glm-5.2 --name glm52
 
-# żomm mudell użat ta’ spiss fil-quċċata tal-picker interattiv
+# żomm mudell użat spiss fil-quċċata tal-għażla interattiva
 omniroute configure codex --provider glm --model glm/glm-5.2 --favorite --yes
 ```
 
-Il-picker iżomm biss l-IDs tal-mudelli (qatt URLs jew kredenzjali) fil-fajl
-lokali `model-preferences.json`, skont il-kuntest u l-mira CLI. Il-favoriti
-jidhru qabel l-għażliet riċenti; uża `--unfavorite` biex tneħħi mudell magħżul
-mil-lista ta’ dak il-kuntest/mira.
+L-għażel iżomm biss il-model IDs (qatt mhux URLs jew credentials) fil-fajl lokali `model-preferences.json`, fil-limiti tal-kuntest u tal-mira tas-CLI. Il-favoriti jintweru qabel l-għażliet reċenti; uża `--unfavorite` biex titneħħa mudell magħżul mil-lista tal-kuntest/mira.
 
-Il-profil miktub jirreferi għall-inference key permezz ta’ env var
-(`OMNIROUTE_API_KEY`) — is-secret qatt ma jinkiteb fuq id-disk. Għas-setup
-bażiku ta’ Codex li jsir darba biss (il-blokka `[model_providers.omniroute]`),
-ara [CODEX-CLI-CONFIGURATION.md](./CODEX-CLI-CONFIGURATION.md).
+Il-profil miktub jirreferi għaċ-ċavetta tal-inferenza permezz ta' varjabbli tal-ambjent (`OMNIROUTE_API_KEY`). Is-sigriet qatt ma jinkiteb fuq id-disk. Għas-setup bażiku ta' Codex darba (il-blokk `[model_providers.omniroute]`), ara [CODEX-CLI-CONFIGURATION.md](./CODEX-CLI-CONFIGURATION.md).
 
-### Tħaddim ta’ CLI kontra s-server remot (mingħajr ma tinkiteb konfigurazzjoni)
+### Ibda CLI kontra r-remot (mingħajr ma tinkiteb konfigurazzjoni)
 
-`omniroute run <target>` jirrispetta wkoll il-kuntest attiv: il-URL bażi remot
-u l-kredenzjali tal-kuntest jiġu injettati biss fil-proċess li jinħoloq.
+`omniroute run <target>` jirrispetta wkoll il-kuntest attiv: l-URL bażi remota u l-credential tal-kuntest jiġu injettati fil-proċess imnedi biss.
 
 ```bash
 omniroute connect 192.168.0.15
-omniroute run claude   --model openai/gpt-5.4          # Claude Code → remot
+omniroute run claude   --model openai/gpt-5.4          # Claude Code → remote
 omniroute run gemini   --model glm/glm-5.2 -- --skip-trust -p "hello"
 omniroute run opencode --model glm/glm-5.2 -- run "reply OK"
 
-# Ara minn qabel eżattament x’se jinħoloq (ISMIJIET tal-KEYS tal-env biss, qatt il-valuri):
+# Ara eżattament dak li jiġi mnedi (ismijiet ta' KEY tal-env biss, mhux il-valuri):
 omniroute run codex --dry-run --json
 ```
 
-Miri: `claude`, `codex`, `aider`, `goose`, `opencode`, `qwen`, `gemini`
-(sors uniku: `bin/cli/cli-manifest.mjs`). Qwen u Gemini jitħaddmu b’home
-temporanju u iżolat li jitneħħa mal-ħruġ, għalhekk it-tnedija qatt ma tmiss —
-jew tnixxi ġo — il-konfigurazzjoni personali tal-għodda tiegħek.
+Il-mira: `claude`, `codex`, `aider`, `goose`, `opencode`, `qwen`, `gemini` (sors wieħed: `bin/cli/cli-manifest.mjs`). Qwen u Gemini jaħdmu b'dar iżolata temporanja li titneħħa meta joħorġu, għalhekk it-tnedija qatt ma tmiss jew titnixxa fil-konfigurazzjoni personali tal-għodda tiegħek.
 
-### Kmandi ta’ setup għal kull CLI
+### Kmandi ta' setup għal kull CLI
 
-Kull CLI appoġġjat għandu kmand ta’ setup li jaħdem mas-server remot (kollha
-jirrispettaw il-kuntest attiv, jew `--remote <url> --api-key <key>`):
+Kull CLI appoġġjat għandu kmand ta' setup li jaf bir-remot (kollha jirrispettaw il-kuntest attiv, jew `--remote <url> --api-key <key>`):
 
-| CLI         | Kmand                      | X’jikteb                                                                                                                                                                                                |
-| ----------- | -------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Codex       | `omniroute setup-codex`    | profili `~/.codex/<name>.config.toml` (wieħed għal kull mudell)                                                                                                                                         |
-| Claude Code | `omniroute setup-claude`   | `~/.claude/profiles/<name>/settings.json` (wieħed għal kull mudell)                                                                                                                                     |
-| OpenCode    | `omniroute setup-opencode` | `~/.config/opencode/opencode.json` — il-fornitur `omniroute` kompatibbli ma’ OpenAI bil-mudelli kollha tal-katalgu (ħaddem `opencode -m omniroute/<model>`)                                             |
-| Cline       | `omniroute setup-cline`    | `~/.cline/data/{globalState,secrets}.json` (modalità CLI) + jistampa s-settings tal-estensjoni ta’ VS Code biex twaħħalhom (kompatibbli ma’ OpenAI, Base URL **mingħajr** `/v1`)                        |
-| Kilo Code   | `omniroute setup-kilo`     | `~/.local/share/kilo/auth.json` (CLI) + settings `kilocode.*` ta’ VS Code — kompatibbli ma’ OpenAI, Base URL **b’** `/v1`                                                                               |
-| Continue    | `omniroute setup-continue` | `~/.continue/config.yaml` (VS Code/JetBrains + CLI `cn`) — `provider: openai`, `apiBase` **b’** `/v1`, ċavetta permezz ta’ `${{ secrets.OMNIROUTE_API_KEY }}`                                           |
-| Cursor      | `omniroute setup-cursor`   | jistampa l-passi fl-app (Settings → Models → Override OpenAI Base URL **b’** `/v1` + ċavetta + mudell). Il-konfigurazzjoni ta’ Cursor hija SQLite opaka — il-pannell taċ-chat biss                      |
-| Roo Code    | `omniroute setup-roo`      | jikteb JSON għall-importazzjoni ta’ Roo (`~/.omniroute/roo-settings.json`) + jistabbilixxi `roo-cline.autoImportSettingsPath` + jistampa l-passi tal-UI (kompatibbli ma’ OpenAI, Base URL **b’** `/v1`) |
-| Crush       | `omniroute setup-crush`    | `~/.config/crush/crush.json` — fornitur `openai-compat`, `base_url` **b’** `/v1`, ċavetta permezz ta’ `$OMNIROUTE_API_KEY`                                                                              |
-| Goose       | `omniroute setup-goose`    | `~/.config/goose/config.yaml` (`GOOSE_PROVIDER=openai` + `OPENAI_HOST` **mingħajr** `/v1` + `GOOSE_MODEL`) + istruzzjonijiet għall-varjabbli tal-ambjent                                                |
-| Aider       | `omniroute setup-aider`    | `~/.aider.conf.yml` (`openai-api-base` **mingħajr** `/v1` + `model: openai/<id>`) + istruzzjonijiet għall-varjabbli tal-ambjent (`aider --message --yes`)                                               |
-| Qwen Code   | `omniroute setup-qwen`     | entrata V4 `modelProviders.openai` f’`~/.qwen/settings.json` + `OMNIROUTE_API_KEY` f’`~/.qwen/.env`                                                                                                     |
+| CLI         | Kmand                      | Dak li jikteb                                                                                                                                                                                        |
+| ----------- | -------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Codex       | `omniroute setup-codex`    | profili `~/.codex/<name>.config.toml` (għal kull mudell)                                                                                                                                             |
+| Claude Code | `omniroute setup-claude`   | `~/.claude/profiles/<name>/settings.json` (għal kull mudell)                                                                                                                                         |
+| OpenCode    | `omniroute setup-opencode` | `~/.config/opencode/opencode.json`: il-provider `omniroute` kompatibbli ma' openai b'kull mudell tal-katalgu (mexxi `opencode -m omniroute/<model>`)                                                 |
+| Cline       | `omniroute setup-cline`    | `~/.cline/data/{globalState,secrets}.json` (modalità CLI) + jistampa s-settings tal-estensjoni tal-VS Code biex tiġi mmexxija (kompatibbli ma' OpenAI, Base URL **mingħajr** `/v1`)                  |
+| Kilo Code   | `omniroute setup-kilo`     | `~/.local/share/kilo/auth.json` (CLI) + settings tal-VS Code `kilocode.*`: kompatibbli ma' OpenAI, Base URL **b'** `/v1`                                                                             |
+| Continue    | `omniroute setup-continue` | `~/.continue/config.yaml` (VS Code/JetBrains + `cn` CLI): `provider: openai`, `apiBase` **b'** `/v1`, ċavetta permezz ta' `${{ secrets.OMNIROUTE_API_KEY }}`                                         |
+| Cursor      | `omniroute setup-cursor`   | jistampa l-passi ġewwa l-app (Settings → Models → Override OpenAI Base URL **b'** `/v1` + ċavetta + mudell). Il-konfigurazzjoni tal-Cursor hija SQLite mhux trasparenti, għalhekk biss il-chat panel |
+| Roo Code    | `omniroute setup-roo`      | jikteb JSON ta' importazzjoni għal Roo (`~/.omniroute/roo-settings.json`) + jissettja `roo-cline.autoImportSettingsPath` + jistampa l-passi tal-UI (kompatibbli ma' OpenAI, Base URL **b'** `/v1`)   |
+| Crush       | `omniroute setup-crush`    | `~/.config/crush/crush.json`: provider `openai-compat`, `base_url` **b'** `/v1`, ċavetta permezz ta' `$OMNIROUTE_API_KEY`                                                                            |
+| Zed         | `omniroute setup-zed`      | `~/.config/zed/settings.json`: `language_models.openai_compatible.omniroute`, `api_url` **b'** `/v1`, Zed jaqra č-ċavetta minn `$OMNIROUTE_API_KEY` (qatt ma tinkiteb)                               |
+| Goose       | `omniroute setup-goose`    | `~/.config/goose/config.yaml` (`GOOSE_PROVIDER=openai` + `OPENAI_HOST` **mingħajr** `/v1` + `GOOSE_MODEL`) + env recipe                                                                              |
+| Aider       | `omniroute setup-aider`    | `~/.aider.conf.yml` (`openai-api-base` **mingħajr** `/v1` + `model: openai/<id>`) + env recipe (`aider --message --yes`)                                                                             |
+| Qwen Code   | `omniroute setup-qwen`     | `~/.qwen/settings.json` entry V4 `modelProviders.openai` + `OMNIROUTE_API_KEY` f'`~/.qwen/.env`                                                                                                      |
 
 ```bash
-# OpenCode (fornitur kompatibbli ma’ OpenAI, il-mudelli kollha tal-katalgu, VPS remot)
+# OpenCode (provider kompatibbli ma' openai, il-mudelli kollha tal-katalgu, VPS remota)
 omniroute setup-opencode --remote http://192.168.0.15:20128 --api-key oma_live_xxx
 omniroute setup-opencode --only glm,kimi        # żomm biss il-mudelli li jaqblu
-opencode -m omniroute/glm/glm-5.2 "..."          # l-ewwel esporta OMNIROUTE_API_KEY
+opencode -m omniroute/glm/glm-5.2 "..."          # esporta OMNIROUTE_API_KEY l-ewwel
 ```
 
-> OpenCode għandu wkoll integrazzjoni aktar avvanzata permezz ta’ **plugin**: `omniroute setup opencode`
-> (issa konxja tal-konfigurazzjoni remota permezz ta’ `--remote`) tinstalla `@omniroute/opencode-plugin`.
-> `setup-opencode` hija l-alternattiva ħafifa kompatibbli ma’ OpenAI. Iċ-ċavetta tal-API
-> tiġi referenzjata permezz ta’ `{env:OMNIROUTE_API_KEY}` — qatt ma tinkiteb fuq id-diska.
+> OpenCode għandu wkoll integrazzjoni **plugin** aktar rikka: `omniroute setup opencode` (issa jaf bir-remot permezz ta' `--remote`) jinstalla `@omniroute/opencode-plugin`.
+> `setup-opencode` huwa alternattiva ħafifa kompatibbli ma' openai. Iċ-ċavetta tal-API tiġi rreferita permezz ta' `{env:OMNIROUTE_API_KEY}`, u qatt ma tinkiteb fuq id-disk.
 >
-> Fuq OpenCode v2, minflok uża `@omniroute/opencode-plugin-v2`: l-istess katalgu,
-> kuntratt differenti tal-loader. Dan jaqra ċ-ċavetta mill-maħżen tal-kredenzjali
-> ta’ OpenCode stess meta l-integrazzjoni tkun konnessa, għalhekk gateway remot ma jeħtieġ
-> ebda ċavetta f’`opencode.json`.
+> Fuq OpenCode v2, uża minflok `@omniroute/opencode-plugin-v2`: l-istess katalgu, kuntratt ta' loader differenti. Jaqra č-ċavetta mill-ħażna tal-credentials tal-OpenCode innifsu meta l-integrazzjoni tkun konnessa, għalhekk gateway remota ma teħtieġ l-ebda ċavetta f'`opencode.json`.
 
 ---
 
@@ -453,14 +420,14 @@ omniroute contexts remove 192-168-0-15 --yes   # neħħi l-kuntest lokali (anke 
 
 ---
 
-## Endpoints tal-API (referenza)
+## Endpoint tal-API (referenza)
 
-| Metodu | Rotta                 | Awtentikazzjoni       | Ambitu                           |
-| ------ | --------------------- | --------------------- | -------------------------------- |
-| POST   | `/api/cli/connect`    | password tal-ġestjoni | — (pubbliku, protett b’password) |
-| GET    | `/api/cli/whoami`     | token tal-aċċess      | qari                             |
-| GET    | `/api/cli/tokens`     | token tal-aċċess      | amministrazzjoni                 |
-| POST   | `/api/cli/tokens`     | token tal-aċċess      | amministrazzjoni                 |
-| DELETE | `/api/cli/tokens/:id` | token tal-aċċess      | amministrazzjoni                 |
+| Metodu | Rotta                 | Awtentikazzjoni             | Ambitu                             |
+| ------ | --------------------- | --------------------------- | ---------------------------------- |
+| POST   | `/api/cli/connect`    | password; 2FA jekk attivata | — (pubbliku, protett bil-password) |
+| GET    | `/api/cli/whoami`     | token tal-aċċess            | read                               |
+| GET    | `/api/cli/tokens`     | token tal-aċċess            | admin                              |
+| POST   | `/api/cli/tokens`     | token tal-aċċess            | admin                              |
+| DELETE | `/api/cli/tokens/:id` | token tal-aċċess            | admin                              |
 
 Ara [openapi.yaml](../openapi.yaml) għall-iskemi sħaħ.

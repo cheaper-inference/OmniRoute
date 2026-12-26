@@ -4,578 +4,629 @@
 
 ---
 
-# Mapa repozitorija
-
-> **Opis u jednoj liniji za svaki direktorij i korijensku datoteku.**
-> Posljednje ažurirano: 2026-06-28 — OmniRoute v3.8.40
+> **Gdje živi: svaki praćeni direktorij najvišeg nivoa i korijenski fajl, sa svrhom u jednom redu.**
 >
-> Koristite ovu mapu za brzo snalaženje u bazi koda. Za detaljnije informacije, pratite linkove do namjenske dokumentacije.
+> Koristite ovu mapu da biste se snašli u bazi kodova, a zatim slijedite veze do namjenskih dokumenata. Broj datoteka dolazi od `git ls-files` i mijenja se sa skoro svakim izdanjem. Tretirajte ih kao redove veličine.
 
-## Stablo najvišeg nivoa
+## Drvo najvišeg nivoa
 
 ```
 OmniRoute/
-├── src/                  # Next.js 16 aplikacija (UI + API rute + biblioteke + domen + server)
-├── open-sse/             # Radni prostor mehanizma za strimovanje (handler-i, izvršioci, prevodilac, MCP server)
-├── electron/             # Desktop wrapper (Electron 41 + electron-builder 26.10)
-├── bin/                  # CLI ulazna tačka i handler-i komandi
-├── scripts/              # Skripte za build, provjeru, sinhronizaciju i jednokratne zadatke
-├── docs/                 # Javna dokumentacija (nalazite se ovdje)
-├── tests/                # Svi testni paketi (jedinični, integracijski, e2e, klijenti protokola)
-├── public/               # Next.js statički resursi, PWA manifest, service worker, ikone
-├── config/               # Statička konfiguracija + stanje quality-gate-a (i18n, payloadRules, quality/)
-├── images/               # Marketinški / README slikovni resursi
-├── @omniroute/           # Prateći paketi koji se mogu objaviti (opencode-plugin, opencode-provider)
-├── skills/               # CLI/agent paketi vještina (cli-* + omni-* + config-codex-cli)
-├── examples/             # Primjeri dodataka + omniroute-cmd-hello starter
-├── contrib/              # Doprinosi zajednice (podman/)
-├── .source/              # Fumadocs izvorna konfiguracija (source.config.mjs + server/browser/dynamic)
-├── .github/              # GitHub Actions radni tokovi + šabloni za issue-e + šablon za PR
-├── .husky/               # Git hook-ovi (pre-commit, pre-push)
-├── .claude/              # Claude Code slash komande (u okviru projekta)
-├── .agents/              # Codex / generički radni tokovi agenata + vještine (zrcalna kopija .claude/)
-├── .vscode/              # Postavke VS Code radnog prostora
-├── _ideia/               # Bilješke o planiranju (neformalno; ne isporučuje se)
-├── _mono_repo/           # Historijski podprojekti (cloud, site, vscode-extension)
-├── _references/          # Reference klonovi samo za čitanje iz povezanih OSS projekata
-├── _tasks/               # Datoteke za praćenje zadataka po izdanju (neformalno)
-├── .build/ .worktrees/ dist/   # lokalni build / git-worktree / build-output scratch (gitignored)
-├── .issues/              # Lokalni keš issue-a (gitignored)
-├── .playwright-mcp/      # Playwright MCP test artefakti
-├── coverage/             # c8 izlaz pokrivenosti (gitignored)
-├── logs/                 # Runtime logovi (gitignored)
-├── node_modules/         # Zavisnosti (gitignored)
-├── package/              # npm pack staging područje (build artefakt)
-├── .next/                # Next.js build izlaz (gitignored)
-└── (korijenske datoteke — vidi ispod)
+├── src/              # Next.js 16 app: dashboard, /api and /v1 routes, server libs, domain, i18n
+├── open-sse/         # Streaming engine workspace (@omniroute/open-sse): handlers, executors, translator, services, MCP server
+├── packages/         # npm workspaces: ui-kit (vendored Keak CI UI Kit) and browser-pool
+├── @omniroute/       # Separately published npm packages (OpenCode plugins and provider)
+├── bin/              # Published `omniroute` CLI, MCP/bridge entry points, self-host ops scripts (*.sh)
+├── electron/         # Desktop app (Electron main/preload + helpers + icons)
+├── public/           # Static assets served by Next.js (provider logos, PWA icons, sw.js, openapi.yaml copy)
+├── skills/           # Agent Skills (SKILL.md) served by /api/agent-skills, MCP and A2A
+├── tests/            # All test suites: unit, integration, e2e, homolog, fixtures, snapshots
+├── scripts/          # Build, quality gates, i18n, release, ops, perf and one-off scripts (allow-listed subfolders)
+├── config/           # Versioned config: i18n, payload rules, CLI manifest, quality-gate baselines, release inventories
+├── changelog.d/      # Per-PR changelog fragments, aggregated into CHANGELOG.md at release time
+├── docs/             # Public documentation (served at /docs via Fumadocs) + translated mirrors in docs/i18n/
+├── examples/         # Example plugins and quickstart clients
+├── deploy/           # Kubernetes deployment: Helm chart + Kustomize base/overlays
+├── docker/           # Auxiliary container images (not the main image, which is the root Dockerfile)
+├── contrib/          # Community recipes: Podman quadlets, VPS compose, Windows launchers, session-sync note
+├── .github/          # GitHub Actions workflows, composite actions, issue/PR templates, CODEOWNERS, labels
+├── .husky/           # Tracked git hooks: commit-msg, pre-commit, pre-push
+├── .vale/            # Vale prose-lint vocabulary (styles/Vocab/OmniRoute/accept.txt)
+├── .vscode/          # Shared VS Code workspace settings (settings.json)
+└── (root files — see below)
+```
+
+Lokalne, generirane ili privatne staze (sve gitignorirane, nikad urezane, nisu dalje opisane):
+
+```
+node_modules/            # npm dependencies
+.build/                  # Next.js build output (default distDir .build/next, see next.config.mjs)
+dist/                    # npm staging directory assembled by scripts/build/prepublish.ts
+.source/                 # fumadocs-mdx output that feeds the /docs viewer
+.husky/_/                # Husky runtime generated on install (core.hooksPath target)
+coverage/ logs/ test-results/ playwright-report/   # coverage, runtime logs, Playwright output
+.env                     # local secrets generated from .env.example
+_*/                      # private local-only folders (anchored /_* ignore); never tracked
+.claude/ .agents/        # local AI-assistant state and skills; never tracked
 ```
 
 ---
 
-## Korijenske datoteke
+## Root fajlovi
 
-| Datoteka                                    | Namjena                                                                                      |
-| ------------------------------------------- | -------------------------------------------------------------------------------------------- |
-| **README.md**                               | Marketing odredišna stranica + brzi početak + matrica funkcija (pogledajte i `llm.txt`)      |
-| **CHANGELOG.md**                            | Dnevnik promjena po izdanju (automatski generisan pomoću `/version-bump-cc` vještine)        |
-| **LICENSE**                                 | Tekst MIT licence                                                                            |
-| **CLAUDE.md**                               | Projektna pravila za Claude Code agente (stroga pravila, konvencije, scenariji)              |
-| **AGENTS.md**                               | Isto kao CLAUDE.md, ali za AI agente koji nisu Claude (Codex, Cursor, itd.)                  |
-| **GEMINI.md**                               | Sažeta pravila za agente zasnovane na Gemini-u (podskup CLAUDE.md)                           |
-| **CONTRIBUTING.md**                         | Vodič za saradnike: podešavanje, konvencionalni commit-ovi, testiranje, PR tok               |
-| **SECURITY.md**                             | Politika prijavljivanja ranjivosti, podržane verzije, model prijetnji                        |
-| **CODE_OF_CONDUCT.md**                      | Contributor Covenant — očekivanja ponašanja u zajednici                                      |
-| **llm.txt**                                 | Obična tekstualna odredišna stranica optimizovana za LLM pretraživače (SEO za AI asistente)  |
-| **package.json**                            | npm manifest, skripte, zavisnosti, mašine (engines), c8 prag pokrivenosti                    |
-| **package-lock.json**                       | Zaključano stablo zavisnosti                                                                 |
-| **tsconfig.json**                           | Korijenska TypeScript konfiguracija                                                          |
-| **tsconfig.typecheck-core.json**            | Konfiguracija provjere tipova za `src/` jezgro                                               |
-| **tsconfig.typecheck-noimplicit-core.json** | Stroga (`noImplicitAny`) provjera tipova                                                     |
-| **tsconfig.tsbuildinfo**                    | TS keš inkrementalne izgradnje (gitignored)                                                  |
-| **next.config.mjs**                         | Next.js 16 konfiguracija izgradnje (samostalni izlaz)                                        |
-| **next-env.d.ts**                           | Next.js automatski generisani env tipovi                                                     |
-| **eslint.config.mjs**                       | ESLint flat konfiguracija (pravila po području projekta)                                     |
-| **prettier.config.mjs**                     | Prettier pravila formatiranja                                                                |
-| **postcss.config.mjs**                      | PostCSS konfiguracija za Tailwind/CSS cjevovod                                               |
-| **playwright.config.ts**                    | Playwright E2E konfiguracija testova                                                         |
-| **vitest.config.ts**                        | Vitest konfiguracija (podrazumijevani paket)                                                 |
-| **vitest.mcp.config.ts**                    | Vitest konfiguracija za MCP server / autoCombo / keš pakete                                  |
-| **sonar-project.properties**                | SonarQube/SonarCloud konfiguracija (kvalitet koda)                                           |
-| **Dockerfile**                              | Višestepena Docker izgradnja (builder → runner-base → runner-cli)                            |
-| **docker-compose.yml**                      | Dev compose sa 4 profila (base, cli, host, cliproxyapi) + redis sidecar                      |
-| **docker-compose.prod.yml**                 | Produkcijski compose (port 20130, redis, imenovani volumeni)                                 |
-| **.dockerignore**                           | Datoteke isključene iz Docker konteksta                                                      |
-| **fly.toml**                                | Fly.io konfiguracija raspoređivanja (region `sin`, port 20128, `/data` volumen)              |
-| **.env.example**                            | Šablon env datoteke (automatski se kopira u `.env` pri prvoj instalaciji)                    |
-| **.gitignore**                              | Git ignore obrasci                                                                           |
-| **.npmignore**                              | npm publish lista isključenja                                                                |
-| **.npmrc**                                  | npm konfiguracija (registar, politika lockfile-a)                                            |
-| **.node-version**                           | Fiksirana verzija Node-a (koriste je alati kompatibilni sa nvm)                              |
-| **.nvmrc**                                  | Fiksirana verzija Node-a za nvm                                                              |
-| **eslint.complexity.config.mjs**            | ESLint konfiguracija za mehanizam složenosti (`scripts/check/check-complexity.mjs --config`) |
-| **eslint.sonarjs.config.mjs**               | ESLint konfiguracija za SonarJS pravila (kognitivna složenost / duplikacija)                 |
-| **source.config.ts**                        | Fumadocs `defineDocs` izvorna konfiguracija (napaja `.source/`)                              |
-| **knip.json**                               | Knip konfiguracija — neiskorištene datoteke/export-i/zavisnosti (napaja kapiju za mrtvi kod) |
-| **stryker.conf.json**                       | Stryker konfiguracija za mutaciono testiranje                                                |
-| **.size-limit.json**                        | size-limit konfiguracija budžeta paketa                                                      |
-| **promptfooconfig.yaml**                    | promptfoo konfiguracija evaluacije                                                           |
-| **.gitleaks.toml**                          | gitleaks skup pravila za skeniranje tajni                                                    |
-| **.zizmor.yml**                             | zizmor GitHub-Actions konfiguracija za sigurnosno lintiranje                                 |
-| **socket.yml**                              | Socket.dev konfiguracija lanca snabdijevanja                                                 |
-| **news.json**                               | Lokalizovani feed obavještenja v2; stavka za pokretanje Radar-a se isporučuje neaktivna      |
-| **flake.nix** / **flake.lock**              | Nix dev-shell definicija + lock                                                              |
-| **.env**                                    | Lokalne tajne (gitignored — generisano iz `.env.example`)                                    |
+Sve praćene datoteke u korijenu spremišta (`git ls-files | grep -v /`), grupisane po funkciji.
 
-> **Premješteno iz korijenskog direktorija u v3.8.26 (radi preglednosti):**
->
-> - **→ `config/quality/`:** `quality-baseline.json`, `complexity-baseline.json`, `duplication-baseline.json`, `file-size-baseline.json`, `test-discovery-baseline.json`, `dependency-allowlist.json`, `.license-allowlist.json`, i generisani `quality-metrics.json` (ignorisano u git-u). Pogledajte [`## config/`](#config--static-configs--quality-gate-state).
+### Projektna dokumentacija
+
+| File                     | Svrha                                                                            |
+| ------------------------ | -------------------------------------------------------------------------------- |
+| `README.md`              | Odredišna stranica: pregled funkcija, brzi početak, metode instalacije           |
+| `CHANGELOG.md`           | Dnevnik promjena po izdanju (fragmenti iz `changelog.d/` su presavijeni ovdje)   |
+| `ROADMAP.md`             | Javni putokaz                                                                    |
+| `LICENSE`                | MIT licence                                                                      |
+| `THIRD_PARTY_NOTICES.md` | Obavještenja o paketu koda treće strane (na primjer wreq-js veze)                |
+| `CONTRIBUTING.md`        | Vodič za saradnike: podešavanje, konvencionalna urezivanja, test matrica, PR tok |
+| `SECURITY.md`            | Politika izvještavanja o ranjivosti                                              |
+| `CODE_OF_CONDUCT.md`     | Očekivanja ponašanja u zajednici                                                 |
+| `llm.txt`                | Sažetak projekta u jednostavnom tekstu za LLM pretraživače i pomoćnike           |
+
+### Instrukcije AI-asistenta
+
+| File        | Svrha                                                                                          |
+| ----------- | ---------------------------------------------------------------------------------------------- |
+| `AGENTS.md` | Jedinstveni izvor istine za svakog AI asistenta: konvencije, kvalitetne kapije, čvrsta pravila |
+| `CLAUDE.md` | Claude Code – specifične delte; uvozi `AGENTS.md`                                              |
+| `GEMINI.md` | Delte specifične za Blizance; ukazuje na `AGENTS.md`                                           |
+
+Ugniježđeni vodiči također postoje pored koda koji opisuju: `open-sse/services/AGENTS.md` i `src/lib/db/AGENTS.md`.
+
+### Manifesti paketa i alatni lanac čvorova
+
+| File                       | Svrha                                                                                   |
+| -------------------------- | --------------------------------------------------------------------------------------- |
+| `package.json`             | npm manifest: skripte, zavisnosti, `engines`, `workspaces`, objavljen `files`           |
+| `package-lock.json`        | Zaključano stablo zavisnosti                                                            |
+| `pnpm-workspace.yaml`      | pnpm lista radnih prostora (`packages/*`, `open-sse`) i lista dopuštenja izvorne izrade |
+| `.npmrc` / `.npmignore`    | npm konfiguraciju i publikovanje izuzetaka                                              |
+| `.node-version` / `.nvmrc` | Pinovi verzije čvora za upravitelje verzijama                                           |
+| `flake.nix` / `flake.lock` | Nix dev shell i njegovo zaključavanje                                                   |
+| `Makefile`                 | `make` prečice koje delegiraju npm skripte                                              |
+
+### TypeScript, Next.js i docs build
+
+| File                                      | Svrha                                                                            |
+| ----------------------------------------- | -------------------------------------------------------------------------------- |
+| `tsconfig.json`                           | Osnovna TypeScript konfiguracija i aliasi putanje (`@/*`, `@omniroute/open-sse`) |
+| `tsconfig.typecheck-core.json`            | `npm run typecheck:core` slice                                                   |
+| `tsconfig.typecheck-noimplicit-core.json` | `npm run typecheck:noimplicit:core` (strogi `noImplicitAny`) komad               |
+| `tsconfig.typecheck-api.json`             | Odsječak za provjeru tipa API rute (`scripts/check/check-api-typecheck.mjs`)     |
+| `tsconfig.typecheck-dashboard.json`       | Isječak za provjeru tipa kontrolne ploče (`npm run check:dashboard-typecheck`)   |
+| `tsconfig.build.json`                     | Provjera vrste proizvodnje (`npm run typecheck:build`, `check:build-typecheck`)  |
+| `tsconfig.mitm.json`                      | MITM build konfiguraciju koju koristi `scripts/build/buildMitm.mjs`              |
+| `next.config.mjs`                         | konfiguracija Next.js 16 (samostalni izlaz, pseudonimi build-profila)            |
+| `source.config.ts`                        | Fumadocs `defineDocs` config: koje `docs/` sekcije kompajliraju u `/docs`        |
+| `postcss.config.mjs`                      | PostCSS / Tailwind cjevovod                                                      |
+
+### Lint i formatiranje
+
+| File                                      | Svrha                                                                                                           |
+| ----------------------------------------- | --------------------------------------------------------------------------------------------------------------- |
+| `eslint.config.mjs`                       | Glavna ESLint ravna konfiguracija (`npm run lint`, sa `config/quality/eslint-suppressions.json`)                |
+| `eslint.complexity-ratchets.config.mjs`   | Samostalna konfiguracija koju koriste sistemi za složenost i kognitivnu složenost u jednom ESLint prolazu       |
+| `eslint.complexity.config.mjs`            | Samostalna konfiguracija sa samo jezgrom `complexity` + `max-lines-per-function` (koristi se od strane testova) |
+| `prettier.config.mjs` / `.prettierignore` | Prettier pravila i isključenja                                                                                  |
+| `.editorconfig`                           | Zadane postavke uređivača (uvlačenje s 2 razmaka)                                                               |
+| `.markdownlint.json`                      | Savjetodavna markdown lint (`npm run lint:md`)                                                                  |
+| `.vale.ini`                               | Savjetodavni prozni lint (`npm run lint:prose`), vokabular u `.vale/`                                           |
+
+### Testovi, evaluacija i pokrivenost
+
+| File                          | Svrha                                                                                              |
+| ----------------------------- | -------------------------------------------------------------------------------------------------- |
+| `vitest.config.ts`            | jsdom Vitest suite: `npm run test:vitest:ui` (kontrolna tabla `.tsx`, kuke, memory/skills testovi) |
+| `vitest.mcp.config.ts`        | Node Vitest suite: `npm run test:vitest` (MCP server, autoCombo, combo, API `.spec.ts`)            |
+| `vitest.quarantine.config.ts` | Pokreće datoteke u karantinu navedene u `config/quality/vitest-exclusions.json`                    |
+| `vitest.e2e-live.config.ts`   | Live-server Vitest apartmani (`tests/e2e/ecosystem.test.ts`, `tests/e2e/protocol-clients.test.ts`) |
+| `playwright.config.ts`        | Playwright E2E (`tests/e2e/**/*.spec.ts`, `npm run test:e2e`)                                      |
+| `stryker.conf.mjs`            | Stryker testiranje mutacije (`npm run test:mutation`; izračunava `tap.testFiles` iz `mutate`)      |
+| `stryker.disablebail.mjs`     | Stryker varijanta bez kaucije, za mjerenje zaliha testa                                            |
+| `promptfooconfig.yaml`        | promptfoo LLM-sigurnosni paket                                                                     |
+| `codecov.yml`                 | Codecov postavke pokrivenosti zakrpe                                                               |
+
+### Docker i raspoređivanje
+
+| File                              | Svrha                                                                            |
+| --------------------------------- | -------------------------------------------------------------------------------- |
+| `Dockerfile`                      | Višestepena slika (`builder` → `runner-base` → `runner-web` / `runner-cli*`)     |
+| `Dockerfile.bun`                  | Alternativna slika na Bun runtime-u (napravio `docker-publish.yml`)              |
+| `docker-compose.yml`              | Zadano sastavljanje sa profilima (baza, web, cli, host, memorija, cliproxyapi,…) |
+| `docker-compose.prod.yml`         | Odvojena instanca snimka proizvodnje na portu 20130                              |
+| `docker-compose.selfhost.yml`     | Self-host s jednom naredbom (uparuje se sa `.env.selfhost.example`)              |
+| `docker-compose.ollama-local.yml` | Docker OmniRoute razgovara sa Ollama izvornim domaćinom                          |
+| `.dockerignore`                   | Docker build-kontekst izuzimanja                                                 |
+| `fly.toml`                        | Konfiguracija aplikacije Fly.io (port 20128, volumen `/data` )                   |
+
+### Botovi sigurnosti, lanca nabavke i spremišta
+
+| File                                         | Svrha                                                                                 |
+| -------------------------------------------- | ------------------------------------------------------------------------------------- |
+| `.gitleaks.toml`                             | gitleaks pravila tajnog skeniranja i liste dozvoljenih                                |
+| `.trivyignore`                               | Prihvaćene supresije rizika za skeniranje slike kontejnera                            |
+| `.zizmor.yml`                                | zizmor GitHub Akcije konfiguracije sigurnosne revizije                                |
+| `socket.yml`                                 | Konfiguracija aplikacije Socket.dev (put zanemaruje; nije CI kapija)                  |
+| `sonar-project.properties`                   | SonarQube/SonarCloud project config                                                   |
+| `knip.json`                                  | Knip neiskorištenu files/exports/deps konfiguraciju (feeds `npm run check:dead-code`) |
+| `.size-limit.json`                           | Budžeti veličine paketa                                                               |
+| `.mergify.yml`                               | Spoji konfiguraciju reda stapanja                                                     |
+| `.coderabbit.yaml`                           | CodeRabbit pregled konfig                                                             |
+| `.cbmignore`                                 | Lista zanemarivanja za indeks koda codebase-memory-mcp                                |
+| `.gitignore` / `.gitattributes` / `.mailmap` | Zanemarite pravila, završetke LF reda za skripte, kanonske identitete autora          |
+
+### Predlošci okruženja, stanje i feedovi
+
+| File                        | Svrha                                                                      |
+| --------------------------- | -------------------------------------------------------------------------- |
+| `.env.example`              | Šablon kopiran u `.env` pri prvoj instalaciji; referentna lista env vars   |
+| `.env.selfhost.example`     | Šablon za `docker-compose.selfhost.yml`                                    |
+| `.env.homolog.example`      | Šablon za homologacijski trkač (`npm run homolog`)                         |
+| `.env.devin-bridge.example` | Primjer env datoteke za postavljanje Devin mosta                           |
+| `.i18n-state.json`          | Inkrementalno stanje prijevoda (izvorni hashovi po dokumentu i lokalitetu) |
+| `news.json`                 | Lokalizirani feed najava (šema v2) čita kontrolna tabla                    |
 
 ---
 
 ## `src/` — Next.js aplikacija
 
+Oko 4.550 praćenih fajlova. Alias putanje `@/*` → `src/*`.
+
 ```
 src/
-├── app/                 # App Router (stranice + API rute + statusne stranice + odredišna stranica)
-├── lib/                 # Osnovne biblioteke / domenski moduli (80 poddirektorija + ~70 datoteka najvišeg nivoa)
-├── domain/              # Čista domenska logika (mehanizam pravila, rezervni mehanizam, trošak, zaključavanje, comboResolver, procjena)
-├── server/              # Moduli isključivo za server (lanac autorizacije, cors, autentifikacijski middleware) — ne mogu se uvoziti iz klijenta
-├── shared/              # Sigurno dijeljeno između servera i klijenta (konstante, tipovi, validacija, ugovori, pomoćni alati)
-├── i18n/                # next-intl konfiguracija + JSON poruke za svaki lokalitet (42 lokaliteta)
-├── middleware/          # Next.js middleware (obogaćivanje zahtjeva, otkrivanje lokaliteta)
-├── mitm/                # Jezgra MITM proxyja: generiranje/instalacija certifikata, obrađivači, ciljevi, inspektor, maske, direktno prosljeđivanje
-│   ├── handlers/        # 9 klasa obrađivača IDE agenata koje proširuju MitmHandlerBase (antigravity, kiro, copilot, codex, cursor, zed, claudeCode, openCode, trae)
-│   └── inspector/       # Sloj za bilježenje saobraćaja: međuspremnik (kružni u memoriji), sseMerger, conversationNormalizer, kindDetector, contextKey, httpProxyServer, systemProxyConfig
-├── models/              # Povezivanje adaptera modela (naslijeđeni sloj kompatibilnosti)
-├── scripts/             # Ugrađene skripte za održavanje (npr. backfillAggregation)
-├── sse/                 # Naslijeđeni SSE obrađivači/servisi (chat.ts, chatHelpers.ts, services/auth.ts)
-├── store/               # Naslijeđeno spremište u memoriji (postepeno se zamjenjuje sa src/lib/db)
-├── types/               # Dijeljene datoteke TS tipova
-├── instrumentation.ts   # Next.js kuka za telemetriju (preglednik + rubno okruženje)
-├── instrumentation-node.ts  # Instrumentacija samo za Node
-└── proxy.ts             # Ulazni sloj kompatibilnosti za HTTP proxy
+├── app/                  # App Router: pages, layouts and route handlers (file-convention loaded)
+│   ├── (dashboard)/      # Route group for the dashboard: dashboard/<section>/ pages + home widgets
+│   ├── api/              # HTTP routes: v1/ (OpenAI-compatible), v1beta/ (Gemini-style), management routes
+│   ├── docs/             # Embedded docs viewer (lib/openapi.generated.ts is generated)
+│   ├── a2a/ .well-known/ # A2A JSON-RPC entry point and Agent Card discovery
+│   ├── healthz/ livez/ readyz/ status/   # Health probes and status page
+│   ├── landing/ login/ auth/ authorize/ callback/ connect/   # Public, auth and OAuth pages
+│   ├── miniapp/          # Telegram Mini App page
+│   └── 400/ … 503/       # Static HTTP error pages
+├── lib/                  # Server-side libraries and domain modules (largest folder)
+├── shared/               # Code shared by server and client: components, constants, validation, utils
+├── sse/                  # Next.js side of the SSE pipeline: handlers/ (chat*), services/ (auth, leases, quotas)
+├── mitm/                 # MITM / TPROXY capture: cert/, dns/, handlers/, targets/, inspector/, tproxy/ (C addon)
+├── server/               # Server-only: authz/ (route guard pipeline), auth/, cors/, origin/, ws/
+├── domain/               # Policy engine, fallback, cost rules, lockout, quota cache, assessment/
+├── i18n/                 # next-intl: messages/ (67 locales), global-error-messages/ (generated), routeNamespaces.generated.json
+├── store/                # Zustand client stores (theme, notifications, …)
+├── hooks/                # Client hooks (live dashboard, compression preview, breaker health)
+├── types/                # Ambient and shared type declarations
+├── models/               # Compatibility barrel re-exporting db functions
+├── middleware/           # promptInjectionGuard.ts (facade over the guardrail system)
+├── scripts/              # backfillAggregation.ts (`npm run backfill-aggregation`)
+├── proxy.ts              # Next.js 16 proxy: headless gate + authz pipeline for dashboard, /api and /v1-style paths
+├── instrumentation.ts    # Next.js instrumentation hook (delegates Node-only work)
+└── instrumentation-node.ts   # Node-only startup work
 ```
 
-### `src/app/` — App Router (Next.js 16)
+### `src/app/` — App Router
 
-| Putanja                                                                      | Svrha                                                                                                                                                                                                                                                                                                                    |
-| ---------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
-| `app/api/v1/`                                                                | Javni API kompatibilan s OpenAI-jem (~25 podruta: chat, dovršavanja, ugrađivanja, datoteke, serije, zvuk, slike, videozapisi, muzika, ponovno rangiranje, moderiranje, pretraga, ws, agenti, računi, pružaoci usluga itd.)                                                                                               |
-| `app/api/v1beta/`                                                            | API krajnje tačke u stilu Geminija                                                                                                                                                                                                                                                                                       |
-| `app/api/playground/`                                                        | Rute Playground Studija: `improve-prompt/` (POST — LLM alat za prepravljanje upita), `presets/` (GET lista / POST kreiranje), `presets/[id]/` (GET / PUT / DELETE) — pogledajte `docs/frameworks/PLAYGROUND_STUDIO.md`                                                                                                   |
-| `app/api/` (nije v1)                                                         | Rute za upravljanje/administraciju (~60 direktorija: pružaoci usluga, kombinacije, postavke, mcp, a2a, evaluacije, memorija, vještine, webhookovi, usklađenost, otpornost, nadzor, tuneli, cli-alati itd.)                                                                                                               |
-| `app/api/tools/agent-bridge/`                                                | AgentBridge REST API — 12 ruta (upravljanje serverom, stanje agenta/DNS/mapiranja, zaobilaženje, certifikat, nadređeni CA). LOCAL_ONLY + SPAWN_CAPABLE. Pogledajte `docs/frameworks/AGENTBRIDGE.md §7`.                                                                                                                  |
-| `app/api/tools/traffic-inspector/`                                           | Traffic Inspector REST + WS API — 16+ ruta (zahtjevi, sesije, hostovi, načini snimanja, izvoz, ws). LOCAL_ONLY + SPAWN_CAPABLE. Pogledajte `docs/frameworks/TRAFFIC_INSPECTOR.md §8`.                                                                                                                                    |
-| `app/a2a/`                                                                   | Ulazna tačka za A2A JSON-RPC 2.0 (`POST /a2a`)                                                                                                                                                                                                                                                                           |
-| `app/.well-known/agent.json/`                                                | Kartica A2A agenta (otkrivanje)                                                                                                                                                                                                                                                                                          |
-| `app/(dashboard)/dashboard/`                                                 | Stranice korisničkog interfejsa nadzorne ploče (50+ odjeljaka, ~118 page.tsx datoteka: pružaoci usluga, kombinacije, postavke, memorija, vještine, webhookovi, evaluacije, revizija, serije, keš, troškovi, stanje, sistem, aktivnosti itd.)                                                                             |
-| `app/(dashboard)/dashboard/search-tools/`                                    | Korisnički interfejs Search Tools Studija (3 kartice: Pretraga/Izvlačenje sadržaja/Poređenje + SearchConceptCard + ProviderCatalog) — pogledajte `docs/frameworks/SEARCH_TOOLS_STUDIO.md`                                                                                                                                |
-| `app/(dashboard)/dashboard/memory/`                                          | Memory Studio (plan 21): `page.tsx` (okvir s 3 kartice), `components/` (MemoryConceptCard, MemoryEngineStatus, EmbeddingSourceSelector, EditMemoryModal, RetrievePreview, QdrantConfigCard, RerankConfigCard), `components/tabs/` (MemoriesTab, PlaygroundTab, EngineTab), `hooks/` (useEngineStatus, useMemorySettings) |
-| `app/(dashboard)/dashboard/tools/agent-bridge/`                              | Stranica AgentBridge nadzorne ploče — kartica servera, 9 kartica agenata, čarobnjak za postavljanje, mapiranje modela, lista zaobilaženja. i18n PT-BR + EN. Pogledajte `docs/frameworks/AGENTBRIDGE.md`.                                                                                                                 |
-| `app/(dashboard)/dashboard/tools/traffic-inspector/`                         | Stranica Traffic Inspector nadzorne ploče — DevTools podijeljeni prikaz, 7 kartica s detaljima, 4 prekidača načina snimanja, snimač sesije, kontekstualno označavanje bojama. i18n PT-BR + EN. Pogledajte `docs/frameworks/TRAFFIC_INSPECTOR.md`.                                                                        |
-| `app/(dashboard)/dashboard/activity/`                                        | Stranica sa zapisom aktivnosti (Grupa B): `page.tsx` (serverska) + `ActivityFeedClient.tsx` + `components/{ActivityFeed,ActivityItem,DayHeader,EventTypeFilter}.tsx` — pogledajte `docs/architecture/MONITORING_SECTIONS.md`                                                                                             |
-| `app/(dashboard)/dashboard/costs/quota-share/`                               | Stranica za dijeljenje kvota (Grupa B): `QuotaSharePageClient.tsx` + `components/{PoolCard,DimensionBar,AllocationTable,BurnRateChart,QuotaConceptCard,CreatePoolModal,EditAllocationsModal}.tsx` + `hooks/{usePools,usePoolUsage,useLocalStoragePoolMigration}.ts`                                                      |
-| `app/(dashboard)/dashboard/costs/quota-share/plans/`                         | Stranica za konfiguraciju plana pružaoca usluga (Grupa B): `page.tsx` + `ProviderPlanConfigClient.tsx` — zamjena dimenzija kvote po konekciji                                                                                                                                                                            |
-| `app/docs/`                                                                  | Ugrađeni preglednik dokumentacije (prikazuje `docs/*.md`)                                                                                                                                                                                                                                                                |
-| `app/landing/`                                                               | Marketinška odredišna stranica                                                                                                                                                                                                                                                                                           |
-| `app/login/`, `forgot-password/`, `forbidden/`                               | Stranice povezane s autentifikacijom                                                                                                                                                                                                                                                                                     |
-| `app/{400,401,403,408,429,500,502,503}/`                                     | Stranice HTTP grešaka                                                                                                                                                                                                                                                                                                    |
-| `app/maintenance/`, `offline/`, `status/`, `privacy/`, `terms/`, `callback/` | Statičke/statusne stranice                                                                                                                                                                                                                                                                                               |
-| `app/layout.tsx`, `page.tsx`, `manifest.ts`, `globals.css`                   | Korijenski raspored, početna stranica, PWA manifest, globalni CSS                                                                                                                                                                                                                                                        |
-| `app/error.tsx`, `global-error.tsx`, `not-found.tsx`, `loading.tsx`          | Granice grešaka                                                                                                                                                                                                                                                                                                          |
+| Put                                                                 | Svrha                                                                                                                                                                                            |
+| ------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| `app/api/v1/`                                                       | Javni API kompatibilan sa OpenAI: ćaskanje, dovršetak, odgovori, poruke, ugrađivanje, slike, audio, video zapisi, muzika, ponovno rangiranje, moderacije, pretraga, fajlovi, grupe, ws, modeli,… |
+| `app/api/v1beta/`                                                   | Krajnje tačke u stilu Blizanaca                                                                                                                                                                  |
+| `app/api/` (ostali folderi)                                         | Rute upravljanja i administracije: provajderi, kombinacije, postavke, ključevi, upotreba, logovi, mcp, a2a, acp, memorija, vještine, evals, webhookovi, tuneli, dodaci, radari, alati,…          |
+| `app/api/tools/agent-bridge/`                                       | AgentBridge REST API — vidi [AGENTBRIDGE.md](../frameworks/AGENTBRIDGE.md)                                                                                                                       |
+| `app/api/tools/traffic-inspector/`                                  | Saobraćajni inspektor REST API — vidi [TRAFFIC_INSPECTOR.md](../frameworks/TRAFFIC_INSPECTOR.md)                                                                                                 |
+| `app/(dashboard)/dashboard/`                                        | Jedna fascikla po sekciji kontrolne table (provajderi, kombinacije, zapisi, upotreba, troškovi, keš memorija, kompresija, memorija, igralište, alati za pretragu, postavke, alati,…)             |
+| `app/(dashboard)/home/`                                             | Početni ekran i njegovi widgeti                                                                                                                                                                  |
+| `app/docs/`                                                         | Pregledač dokumenata koji prikazuje Fumadocs sekcije navedene u `source.config.ts`                                                                                                               |
+| `app/layout.tsx`, `page.tsx`, `manifest.ts`, `globals.css`          | Root izgled, root unos (preusmjeravanja), PWA manifest, globalni CSS                                                                                                                             |
+| `app/error.tsx`, `global-error.tsx`, `not-found.tsx`, `loading.tsx` | Granice grešaka i zamjenske greške                                                                                                                                                               |
 
-### `src/lib/` — Osnovne biblioteke (~50 modula)
+API rute prate `Route → CORS → Zod validation → optional auth → policy → handler`; vidi [ARCHITECTURE.md](ARCHITECTURE.md) i [API_REFERENCE.md](../reference/API_REFERENCE.md).
 
-| Modul                                    | Svrha                                                                                                                                                                                                                                                                                                                                    |
-| ---------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `a2a/`                                   | Upravitelj zadataka A2A protokola, vještine (5), streaming                                                                                                                                                                                                                                                                               |
-| `acp/`                                   | Registar CLI agenata (lokalno otkrivanje CLI-ja — pogledajte `docs/frameworks/AGENT_PROTOCOLS_GUIDE.md`)                                                                                                                                                                                                                                 |
-| `api/`                                   | Zajedničke pomoćne funkcije API-ja (`requireManagementAuth`, validacija)                                                                                                                                                                                                                                                                 |
-| `auth/`                                  | Sesija, hashiranje lozinki, validacija tokena                                                                                                                                                                                                                                                                                            |
-| `batches/`                               | Obrađivači za OpenAI Batches API                                                                                                                                                                                                                                                                                                         |
-| `catalog/`                               | Zod validacija kataloga pružatelja + razrješavanje mogućnosti                                                                                                                                                                                                                                                                            |
-| `cloudAgent/`                            | Agenti u oblaku (Codex Cloud, Devin, Jules) — pogledajte `docs/frameworks/CLOUD_AGENT.md`                                                                                                                                                                                                                                                |
-| `combos/`                                | Razrješavanje kombinacija + pomoćne funkcije za promjenu redoslijeda                                                                                                                                                                                                                                                                     |
-| `audit/`                                 | Pomoćne funkcije za sažetak aktivnosti: `highLevelActions.ts` (lista dozvoljenih stavki + `isHighLevelAction()`), `activityIcons.ts` (mapiranje radnje → ikona/glagol), `timeline.ts` (groupByDay/relativeTime) — pogledajte `docs/architecture/MONITORING_SECTIONS.md`                                                                  |
-| `compliance/`                            | Zapisnik revizije + revizija pružatelja — pogledajte `docs/security/COMPLIANCE.md`                                                                                                                                                                                                                                                       |
-| `compression/`                           | Povezivanje mehanizma za kompresiju (mehanizmi se nalaze u `open-sse/services/compression/`)                                                                                                                                                                                                                                             |
-| `config/`                                | Pomoćne funkcije za konfiguraciju vremena izvođenja                                                                                                                                                                                                                                                                                      |
-| `db/`                                    | Više od 120 domenskih DB modula + 168 migracija (za SQLite uvijek koristite ovaj modul)                                                                                                                                                                                                                                                  |
-| `quota/`                                 | Mehanizam za dijeljenje kvota: `dimensions.ts` (tipovi/Zod), `types.ts` (interfejs QuotaStore), `sqliteQuotaStore.ts`, `redisQuotaStore.ts`, `storeFactory.ts`, `fairShare.ts`, `burnRate.ts`, `planResolver.ts`, `planRegistry.ts`, `saturationSignals.ts`, `enforce.ts`, `spendRecorder.ts` — pogledajte `docs/routing/QUOTA_SHARE.md` |
-| `radar/`                                 | Klijent kataloga besplatnih modela Radar: `feedSchema.ts`, `pinnedKeys.ts`, `verify.ts`, `sync.ts`, `applyFeed.ts`, `index.ts` (`getRadarCatalog()`) — pogledajte `docs/frameworks/RADAR.md`                                                                                                                                             |
-| `display/`                               | Pomoćne funkcije za formatiranje korisničkog interfejsa (trošak, latencija itd.)                                                                                                                                                                                                                                                         |
-| `embeddings/`                            | Pomoćne funkcije servisa za ugrađivanja                                                                                                                                                                                                                                                                                                  |
-| `env/`                                   | Raščlanjivanje i validacija varijabli okruženja                                                                                                                                                                                                                                                                                          |
-| `evals/`                                 | Okvir za evaluaciju (paketi testova, izvršavač, izvršno okruženje) — pogledajte `docs/frameworks/EVALS.md`                                                                                                                                                                                                                               |
-| `guardrails/`                            | Maskiranje ličnih podataka, zaštita od ubacivanja instrukcija u upit, most za obradu slika — pogledajte `docs/security/GUARDRAILS.md`                                                                                                                                                                                                    |
-| `jobs/`                                  | Pozadinski poslovi (nalik na cron)                                                                                                                                                                                                                                                                                                       |
-| `memory/`                                | Konverzacijska memorija (hibridni RRF sa SQLite FTS5 + sqlite-vec i Qdrant nivo 2) — pogledajte `docs/frameworks/MEMORY.md`                                                                                                                                                                                                              |
-| `memory/embedding/`                      | Višeizvorni sloj za ugrađivanja: `index.ts` (razrješavač), `remote.ts`, `staticPotion.ts`, `transformersLocal.ts`, `cache.ts`, `types.ts` (plan 21)                                                                                                                                                                                      |
-| `memory/vectorStore.ts`                  | Omotač za sqlite-vec v0.1.9 — KNN grubom silom + hibridni RRF (FTS5 + vektor, k=60). Lijena inicijalizacija, postupno smanjuje funkcionalnost kada sqlite-vec nije dostupan. (plan 21)                                                                                                                                                   |
-| `memory/reindex.ts`                      | `runReindexBatch()` — obrađuje memorije sa `needs_reindex=1` u pozadini; poziva se putem `POST /api/memory/reindex` i putanje lijenog naknadnog popunjavanja. (plan 21)                                                                                                                                                                  |
-| `monitoring/`                            | Provjere ispravnosti, emitovanje metrika                                                                                                                                                                                                                                                                                                 |
-| `oauth/`                                 | OAuth/tokovi uvoza za 22 modula pružalaca usluga (agy, antigravity, claude, cline, codebuddy-cn, codex, cursor, devin-desktop, ghe-copilot, github, gitlab-duo, grok-cli-oauth, grok-cli, kilocode, kimi-coding, kiro, openference, qoder, trae, xai-oauth, zed-hosted, zed)                                                             |
-| `plugins/`                               | Registar dodataka                                                                                                                                                                                                                                                                                                                        |
-| `promptCache/`                           | Tačke prekida predmemorije upita u Anthropic stilu                                                                                                                                                                                                                                                                                       |
-| `skills/`                                | Okvir za vještine (ugrađene + tržište + SkillsSH) — pogledajte `docs/frameworks/SKILLS.md`                                                                                                                                                                                                                                               |
-| `playground/`                            | Dijeljeni pomoćni alati za Playground Studio: `codeExport.ts` (generator za curl/Python/TS), `promptImprover.ts` (alat za izradu meta-prompta), `streamMetrics.ts` (čisti TTFT/TPS), `types.ts` (tabela cijena) — pogledajte `docs/frameworks/PLAYGROUND_STUDIO.md`                                                                      |
-| `webhookDispatcher.ts`                   | HMAC isporuka webhookova — pogledajte `docs/frameworks/WEBHOOKS.md`                                                                                                                                                                                                                                                                      |
-| `cloudflaredTunnel.ts`, `ngrokTunnel.ts` | Upravitelji tunela — pogledajte `docs/ops/TUNNELS_GUIDE.md`                                                                                                                                                                                                                                                                              |
-| `cloudSync.ts`, `initCloudSync.ts`       | Opcionalna sinhronizacija stanja s oblakom                                                                                                                                                                                                                                                                                               |
-| `localDb.ts`                             | Modul za ponovni izvoz db modula (bez logike — samo ponovni izvozi)                                                                                                                                                                                                                                                                      |
-| `cacheLayer.ts`, `idempotencyLayer.ts`   | Keširanje zahtjeva + idempotentnost                                                                                                                                                                                                                                                                                                      |
-| (još ~30 datoteka najvišeg nivoa)        | Specijalizirani pomoćni alati (logEnv, modelsDevSync, piiSanitizer itd.)                                                                                                                                                                                                                                                                 |
+Radarski ekrani su vidljivi prema zadanim postavkama. Sinhronizacija feedova počinje nakon pristanka na ekranu Radar ili Free Tiers. Pogledajte [Aktiviranje radara](../frameworks/RADAR.md#flag-radar_enabled-default-off).
 
-### `src/lib/db/` — Baza podataka (137 modula + 193 migracije)
+### `src/lib/` — serverske biblioteke
 
-| Poddirektorij             | Svrha                                                                                                                                                                                                     |
-| ------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `db/core.ts`              | Jedinstvena instanca `getDbInstance()` s WAL vođenjem dnevnika                                                                                                                                            |
-| `db/migrations/`          | Verzijski SQL fajlovi (idempotentni, transakcijski). `073_memory_vec.sql` dodaje `memory_vec_meta` + kolonu `needs_reindex` (plan 21).                                                                    |
-| `db/playgroundPresets.ts` | CRUD modul za unaprijed postavljene konfiguracije Playground Studija (`listPlaygroundPresets`, `getPlaygroundPreset`, `createPlaygroundPreset`, `updatePlaygroundPreset`, `deletePlaygroundPreset`)       |
-| `db/memoryVec.ts`         | CRUD za `memory_vec_meta` (active_dim, embedding_signature, last_reset_at, vec_loaded) + `markMemoryNeedsReindex`, `getMemoryReindexQueue` itd. (plan 21)                                                 |
-| `db/<domain>.ts`          | Jedan modul po domeni: pružaoci usluga, kombinacije, API ključevi, korisnici, sesije, korištenje, audit*log, webhookovi, vještine, memory_entries, cloud_agent_tasks, evaluacije*\*, reasoning_cache itd. |
+Otprilike 90 podfoldera plus oko 90 modula najvišeg nivoa. Glavne grupe:
 
-### `src/domain/`
+| Područje                    | Fascikle/fajlovi                                                                                                    | Duboko ronjenje                                                                                                                                |
+| --------------------------- | ------------------------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------- |
+| Baza podataka               | `db/` — moduli domene, `migrations/`, `adapters/`, `repositories/`, `migrationRunner/`                              | [`src/lib/db/AGENTS.md`](../../src/lib/db/AGENTS.md), [DATABASE_GUIDE.md](../ops/DATABASE_GUIDE.md)                                            |
+| Upotreba, kvota i potrošnja | `usage/`, `quota/`, `spend/`                                                                                        | [QUOTA_SHARE.md](../routing/QUOTA_SHARE.md), [COST_TRACKING.md](../guides/COST_TRACKING.md)                                                    |
+| Provajderi i modeli         | `providers/`, `providerModels/`, `modelValidation/`, `catalog/`, `radar/`, `freeProxyProviders/`                    | [RADAR.md](../frameworks/RADAR.md), [MODEL-VALIDATION.md](../guides/MODEL-VALIDATION.md)                                                       |
+| OAuth i vjerodajnice        | `oauth/` (provajderi/, usluge/, utils/), `zed-oauth/`, `copilot/`, `cursor/`, `credentialHealth/`                   | `resolvePublicCred()` (dokument operatera, nije javno objavljen)                                                                               |
+| Sigurnost i upravljanje     | `guardrails/`, `compliance/`, `pii/`, `security/`                                                                   | [GUARDRAILS.md](../security/GUARDRAILS.md), [COMPLIANCE.md](../security/COMPLIANCE.md)                                                         |
+| Karakteristike agenta       | `a2a/`, `acp/`, `cloudAgent/`, `memory/`, `skills/`, `agentSkills/`                                                 | [AGENT_PROTOCOLS_GUIDE.md](../frameworks/AGENT_PROTOCOLS_GUIDE.md), [MEMORY.md](../frameworks/MEMORY.md), [SKILLS.md](../frameworks/SKILLS.md) |
+| Dodaci i usluge             | `plugins/`, `services/` (instalateri ugrađenih usluga i supervizor)                                                 | [PLUGINS.md](../frameworks/PLUGINS.md), [EMBEDDED-SERVICES.md](../frameworks/EMBEDDED-SERVICES.md)                                             |
+| Usmjeravanje i otpornost    | `combos/`, `routing/`, `resilience/`, `reasoningRouting/`, `promptCache/`                                           | [RESILIENCE_GUIDE.md](RESILIENCE_GUIDE.md)                                                                                                     |
+| Proksiji i umrežavanje      | `proxyHealth/`, `proxySubscription/`, `proxyRelay/`, `proxyEvents/`, tunelski moduli                                | [PROXY_GUIDE.md](../ops/PROXY_GUIDE.md), [TUNNELS_GUIDE.md](../ops/TUNNELS_GUIDE.md)                                                           |
+| Poslovi i raspored          | `jobs/`, `jobRegistry/`, `warmupScheduler/`                                                                         |                                                                                                                                                |
+| Uočljivost i izvoz          | `monitoring/`, `logExport/`, `webhooks/`, `audit/`, `events/`                                                       | [LOG-EXPORT.md](../frameworks/LOG-EXPORT.md), [WEBHOOKS.md](../frameworks/WEBHOOKS.md)                                                         |
+| CLI i IDE integracija       | `cliTools/`, `cli-helper/`, `vscode/`, `inspector/`, `versionManager/`                                              | [CLI-TOOLS.md](../reference/CLI-TOOLS.md), [VSCODE-COPILOT.md](../guides/VSCODE-COPILOT.md)                                                    |
+| Izvori konteksta            | `localCorpus/`, `notion/`, `obsidian/`                                                                              | [LOCAL_CORPUS_CONTEXT.md](../frameworks/LOCAL_CORPUS_CONTEXT.md)                                                                               |
+| Ostale karakteristike       | `evals/`, `playground/`, `gamification/`, `telegram/`, `conductor/`, `batches/`, `deploy/`, `transfer/`, `sync/`, … | [EVALS.md](../frameworks/EVALS.md), [PLAYGROUND_STUDIO.md](../frameworks/PLAYGROUND_STUDIO.md)                                                 |
 
-| Modul                  | Svrha                                                           |
-| ---------------------- | --------------------------------------------------------------- |
-| `policy.ts`            | Mehanizam politika                                              |
-| `fallbackPolicy.ts`    | Stablo odluka za rezervnu opciju                                |
-| `costRules.ts`         | Pravila izračunavanja troškova                                  |
-| `lockoutPolicy.ts`     | Politika zaključavanja modela/veze                              |
-| `tagRouter.ts`         | Usmjeravanje zasnovano na oznakama                              |
-| `comboResolver.ts`     | Razrješavanje kombinacija (koristi ga mehanizam za kombinacije) |
-| `modelAvailability.ts` | Provjera dostupnosti po modelu                                  |
-| `assessment/`          | Procjena modela (faza 1 RFC-AUTO-ASSESSMENT-a)                  |
+Moduli najvišeg nivoa koje vrijedi znati:
 
-### `src/server/`
+| File                                                           | Svrha                                                                |
+| -------------------------------------------------------------- | -------------------------------------------------------------------- |
+| `cacheLayer.ts`, `idempotencyLayer.ts`, `semanticCache.ts`     | Keširanje odgovora i idempotencija                                   |
+| `webhookDispatcher.ts`                                         | Dostava webhook-a s potpisom HMAC-a                                  |
+| `cloudflaredTunnel.ts`, `ngrokTunnel.ts`, `tailscaleTunnel.ts` | Menadžeri tunela                                                     |
+| `tokenHealthCheck*.ts`, `tokenRefreshCircuit.ts`               | Zdravstvene provjere pozadinskih akreditiva i kolo za osvježavanje   |
+| `streamingPiiTransform.ts`, `streamingCredentialTransform.ts`  | Streaming sredstva za dezinfekciju odgovora                          |
+| `gracefulShutdown.ts`, `serverLifecycle.ts`                    | Životni ciklus procesa                                               |
+| `*.stub.ts`                                                    | Stubovi profila izgradnje zamijenjeni pseudonima u `next.config.mjs` |
 
-| Modul    | Svrha                                                                                                    |
-| -------- | -------------------------------------------------------------------------------------------------------- |
-| `authz/` | Proces autorizacije: `classify` → `policies` → `enforce` — pogledajte `docs/architecture/AUTHZ_GUIDE.md` |
-| `cors/`  | CORS konfiguracija                                                                                       |
-| `auth/`  | Posrednički softver za sesije                                                                            |
+### `src/lib/db/` — baza podataka
 
-### `src/shared/`
+| Put                   | Svrha                                                                                                                       |
+| --------------------- | --------------------------------------------------------------------------------------------------------------------------- |
+| `db/core.ts`          | `getDbInstance()` singleton (WAL dnevnik)                                                                                   |
+| `db/migrations/`      | Numerisane, idempotentne `.sql` migracije (236 fajlova u vreme pisanja; `check-migration-numbering.mjs` čuvari numerisanje) |
+| `db/migrationRunner/` | Migration runner                                                                                                            |
+| `db/adapters/`        | SQLite adapteri za drajver (better-sqlite3, node:sqlite, bun:sqlite, sql.js)                                                |
+| `db/repositories/`    | implementacije SQLite repozitorija (kombo, unaprijed postavljena igrališta, konfiguracija rutiranja)                        |
+| `db/<domain>.ts`      | Oko 175 modula domena (provajderi, kombinacije, apiKeys, postavke, upotreba,…) — ih uvijek uvozi direktno                   |
 
-| Modul                            | Namjena                                                                                      |
-| -------------------------------- | -------------------------------------------------------------------------------------------- |
-| `constants/providers.ts`         | **355 pružalaca usluga** sa Zod validacijom (izvor istine)                                   |
-| `constants/cliTools.ts`          | Registar vanjskih CLI alata                                                                  |
-| `constants/routingStrategies.ts` | **19 strategija usmjeravanja** s prioritetima                                                |
-| `constants/publicApiRoutes.ts`   | Rute koje zahtijevaju Bearer autentifikaciju (za razliku od upravljačke)                     |
-| `constants/upstreamHeaders.ts`   | Lista zabranjenih zaglavlja za upstream zahtjeve                                             |
-| `validation/schemas.ts`          | ~80 Zod shema (jedinstveni izvor istine za API ugovore)                                      |
-| `validation/helpers.ts`          | Zod pomoćne funkcije za validaciju (`validateBody` itd.)                                     |
-| `types/`                         | Zajednički TS tipovi                                                                         |
-| `contracts/`                     | Javni API ugovori (koje koristi `files:` u `package.json`)                                   |
-| `utils/circuitBreaker.ts`        | Prekidač strujnog kruga pružaoca usluga (pogledajte `docs/architecture/RESILIENCE_GUIDE.md`) |
-| `utils/apiAuth.ts`               | Validacija API ključa, provjera opsega                                                       |
-| `utils/fetchTimeout.ts`          | Omotači za vremensko ograničenje/prekid upstream fetch zahtjeva                              |
-| `utils/releaseNotes.ts`          | Parser zatvorenih v2/zastarjelih najava, lokalizacija i odbacivanje po ID-u                  |
+### `src/domain/`, `src/server/`, `src/shared/`
+
+| Put                                                            | Svrha                                                                                                                                                     |
+| -------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `domain/policyEngine.ts`                                       | Motor politike                                                                                                                                            |
+| `domain/fallbackPolicy.ts`, `lockoutPolicy.ts`, `costRules.ts` | Rezervne odluke, politika zaključavanja, pravila troškova                                                                                                 |
+| `domain/quotaCache*.ts`, `quotaSnapshot*.ts`                   | Kvota keš memorije i postojanost snimka                                                                                                                   |
+| `domain/assessment/`                                           | Procjena modela (ocjenjivač, kategorizator, samoiscjelitelj)                                                                                              |
+| `server/authz/`                                                | Autorizacija cjevovoda i zaštita rute (`routeGuard.ts`) — vidi [AUTHZ_GUIDE.md](AUTHZ_GUIDE.md), [ROUTE_GUARD_TIERS.md](../security/ROUTE_GUARD_TIERS.md) |
+| `server/origin/`, `server/cors/`                               | Public/MCP/WS izvorna rezolucija i CORS — vidi [CORS.md](../security/CORS.md)                                                                             |
+| `server/ws/`                                                   | Kontrolna tabla uživo WebSocket server                                                                                                                    |
+| `shared/components/`                                           | Komponente kontrolne table i adapteri preko `packages/ui-kit` — vidi [DESIGN_SYSTEM.md](DESIGN_SYSTEM.md)                                                 |
+| `shared/constants/`                                            | Katalog provajdera (`providers.ts`), strategije usmjeravanja, CLI alati, mapa ikona, upstream header denylist,…                                           |
+| `shared/validation/`                                           | Zod šeme i pomoćnici za validaciju                                                                                                                        |
+| `shared/utils/`                                                | Prekidač, API-ključ auth, dohvaćanje vremena, zastavice funkcija,…                                                                                        |
+| `shared/middleware/`, `network/`, `services/`, `hooks/`        | Međuoprema za pristup chatu, mrežni pomoćnici, klijentske usluge, React kuke                                                                              |
 
 ---
 
-## `open-sse/` — Radni prostor mehanizma za strimovanje
+## `open-sse/` — streaming engine radni prostor
 
-Zaseban npm radni prostor (`@omniroute/open-sse`). Upravlja obradom zahtjeva + izvršavanjem provajdera.
+npm radni prostor `@omniroute/open-sse` (oko 2.390 praćenih datoteka). On obavlja obradu zahtjeva i izvršavanje provajdera. Pregled: [OPEN_SSE_ARCHITECTURE.md](../frameworks/OPEN_SSE_ARCHITECTURE.md).
 
 ```
 open-sse/
-├── handlers/            # 16 datoteka (12 rukovaoca + 4 pomoćnika): chatCore, responsesHandler, embeddings, audio, image, video, music, rerank, moderations, search, itd.
-├── executors/           # 67 izvršilaca specifičnih za provajdera (proširuju BaseExecutor)
-├── translator/          # Konvertori formata (9 zahtjeva, 9 odgovora, 9 pomoćnika)
-├── transformer/         # API odgovori ↔ Chat Completions (TransformStream)
-├── services/            # ~80+ servisnih modula (combo, accountFallback, autoCombo, reasoningCache, claude code/chatgpt stealth, modelDeprecation, taskAwareRouter, workflowFSM, itd.)
-├── mcp-server/          # MCP server (110 alata, 3 transporta, 33 opsega)
-├── config/              # Registri provajdera/modela, konfiguracija zaglavlja, aliasi modela
-├── utils/               # TLS klijent, proxy fetch/dispatcher, mrežni pomoćnici
-├── index.ts             # Ulazna tačka radnog prostora
-├── package.json         # Manifest radnog prostora
-├── tsconfig.json        # TS konfiguracija radnog prostora
-└── types.d.ts           # Deklaracije tipova radnog prostora
+├── handlers/       # Request handlers: chatCore.ts + chatCore/, responses, embeddings, audio, imageGeneration/,
+│                   #   videoGeneration/, search/, fal/, mediaGeneration/, sseParser/, responseSanitizer/, …
+├── executors/      # Provider-specific HTTP dispatch, registered in executors/registry.ts; base/ holds shared recovery helpers
+├── translator/     # Format conversion: request/, response/, helpers/, image/, registry.ts, bootstrap.ts
+├── transformer/    # responsesTransformer.ts (Responses API ↔ Chat Completions TransformStream)
+├── services/       # Combo routing, rate limits, fallback, caching, usage, token refresh, compression (see below)
+├── config/         # Provider registry (config/providers/registry/<id>/), constants, model/media registries
+├── mcp-server/     # MCP server: tools/, schemas/, toolSearch/, transports, audit, scopes, __tests__/
+├── utils/          # Stream, error, TLS, proxy-fetch and logging utilities
+├── vendor/         # codex-chatgpt-web/ — vendored adapter (provenance in vendor.json)
+├── lib/            # DeepSeek proof-of-work worker and hash
+├── shared/         # zedAuth.ts
+├── index.ts        # Workspace entry
+└── package.json · tsconfig.json · types.d.ts
 ```
+
+### `open-sse/services/`
+
+| Put                                                                                            | Svrha                                                                                                                                                                  |
+| ---------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `combo.ts` + `combo/`                                                                          | Kombinirane strategije rutiranja — vidi [AUTO-COMBO.md](../routing/AUTO-COMBO.md)                                                                                      |
+| `autoCombo/`                                                                                   | Auto-Combo bodovanje i paketi modova                                                                                                                                   |
+| `accountFallback.ts` + `accountFallback/`                                                      | Hlađenje veze i blokada modela — vidi [RESILIENCE_GUIDE.md](RESILIENCE_GUIDE.md)                                                                                       |
+| `rateLimitManager.ts` + `rateLimitManager/`                                                    | Praćenje ograničenja brzine i raščlanjivanje zaglavlja                                                                                                                 |
+| `compression/`                                                                                 | Kompresijski motori (`engines/`), paketi pravila (`rules/`), `eval/`, `harness/`, `riskGate/` — pogledajte [COMPRESSION_GUIDE.md](../compression/COMPRESSION_GUIDE.md) |
+| `tokenRefresh/`, `usage/`, `cache/`, `admission/`, `sessionPool/`, `codexAccount/`, `routing/` | Osvježavanje tokena, obračun upotrebe, keširanje, pristupne trake, skupovi sesija, Codex računi, pomoćnici za usmjeravanje                                             |
+| `__tests__/`                                                                                   | Kolocirani Vitest apartmani (sakupljeni u Vitest konfiguracijama)                                                                                                      |
+| `AGENTS.md`                                                                                    | Vodič za agente za ovu fasciklu                                                                                                                                        |
+
+Uzorak: veliki modul `X.ts` pored foldera `X/` znači da je modul podijeljen na manje datoteke (`handlers/chatCore.ts` + `handlers/chatCore/`, `services/combo.ts` + `services/combo/`).
 
 ### `open-sse/mcp-server/`
 
-| Putanja                     | Svrha                                                                  |
-| --------------------------- | ---------------------------------------------------------------------- |
-| `server.ts`                 | Životni ciklus MCP servera (stdio + HTTP transporti)                   |
-| `httpTransport.ts`          | HTTP Streamable + SSE transporti (`/api/mcp/sse`, `/api/mcp/stream`)   |
-| `audit.ts`                  | Revizijsko evidentiranje u `mcp_tool_audit` tabelu                     |
-| `scopeEnforcement.ts`       | Validacija opsega po alatu                                             |
-| `runtimeHeartbeat.ts`       | Heartbeat zdravlja ka `DATA_DIR/runtime/mcp-heartbeat.json`            |
-| `descriptionCompressor.ts`  | Kompresija metapodataka opisa alata radi uštede konteksta              |
-| `schemas/tools.ts`          | 36 definicija osnovnih alata + opsezi                                  |
-| `tools/advancedTools.ts`    | Implementacije naprednih alata                                         |
-| `tools/memoryTools.ts`      | 3 memorijska alata (pretraga/dodavanje/brisanje)                       |
-| `tools/skillTools.ts`       | 4 alata za vještine (listanje/omogućavanje/izvršavanje/izvršenja)      |
-| `tools/compressionTools.ts` | 5 alata za kompresiju                                                  |
-| `README.md`                 | Interni MCP server README (povezan sa `docs/frameworks/MCP-SERVER.md`) |
+| Put                   | Svrha                                                                                             |
+| --------------------- | ------------------------------------------------------------------------------------------------- |
+| `server.ts`           | životni ciklus MCP servera                                                                        |
+| `httpTransport.ts`    | Streamable HTTP i SSE transporti                                                                  |
+| `scopeEnforcement.ts` | Provjere opsega po alatu                                                                          |
+| `audit.ts`            | Alat-poziv revizije evidencije                                                                    |
+| `schemas/`            | Definicije alata i opseg                                                                          |
+| `tools/`              | Implementacije alata (pamćenje, vještine, kompresija,…)                                           |
+| `toolSearch/`         | Pretraga alata                                                                                    |
+| `README.md`           | Bilješke o internoj arhitekturi; cijeli katalog je u [MCP-SERVER.md](../frameworks/MCP-SERVER.md) |
 
 ---
 
-## `electron/` — Desktop omotač
+## `packages/` — npm radni prostori
 
-| Datoteka         | Svrha                                                                                         |
-| ---------------- | --------------------------------------------------------------------------------------------- |
-| `main.js`        | Glavni proces Electrona (BrowserWindow, ugrađeni Next.js server, tray, automatsko ažuriranje) |
-| `preload.js`     | IPC most (contextBridge → `window.omniroute`)                                                 |
-| `package.json`   | konfiguracija electron-builder + Electron 41 + zavisnosti electron-builder 26.10              |
-| `assets/`        | Ikone aplikacije (Windows .ico, macOS .icns, Linux .png)                                      |
-| `dist-electron/` | Izlaz gradnje (gitignored)                                                                    |
-| `types.d.ts`     | Deklaracije tipova za renderer most                                                           |
-| `README.md`      | Interni Electron README (pogledajte i `docs/guides/ELECTRON_GUIDE.md`)                        |
+| Put                      | Svrha                                                                                                                                                                                                                                                                                                              |
+| ------------------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| `packages/ui-kit/`       | `@omniroute/ui-kit`: isporučeni snimak kompleta Keak CI UI, korišten kao izvor. `UPSTREAM.md` pinuje upstream urezivanje, `PATCHES.md` navodi lokalne zakrpe. `src/` se sinkronizira samo pomoću `scripts/dev/sync-ui-kit.sh` i čuva ga `npm run check:ui-kit-snapshot`. Vidi [DESIGN_SYSTEM.md](DESIGN_SYSTEM.md) |
+| `packages/browser-pool/` | `@omniroute/browser-pool`: interfejs pretraživača i implementacija (`packages/browser-pool/src/index.ts`, `packages/browser-pool/src/interfaces.ts`). Navedeno u `workspaces`; runtime pretraživač pretraživač koji koristi gateway živi u `open-sse/services/`                                                    |
 
----
+## `@omniroute/` — zasebno objavljeni paketi
 
-## `bin/` — CLI
+Ovo nisu npm radni prostori. Svaki ima svoj `package.json` i lockfile; fascikla se isporučuje u `omniroute` tarball-u (`files: ["@omniroute/"]`).
 
-| Datoteka                                                                                                    | Namjena                                                                                                                     |
-| ----------------------------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------- |
-| `omniroute.mjs`                                                                                             | Glavni CLI ulaz — `omniroute serve`, `omniroute setup`, `omniroute doctor`, `omniroute providers`, `omniroute combos`, itd. |
-| `reset-password.mjs`                                                                                        | Samostalni CLI za resetovanje lozinke                                                                                       |
-| `cli/commands/setup.mjs`                                                                                    | Interaktivni + neinteraktivni čarobnjak za podešavanje                                                                      |
-| `cli/commands/doctor.mjs`                                                                                   | Dijagnostika zdravlja sistema (8+ provjera)                                                                                 |
-| `cli/commands/providers.mjs`                                                                                | Lista/testiranje/validacija provajdera                                                                                      |
-| `cli/{args,data-dir,encryption,io,provider-catalog,provider-store,provider-test,settings-store,sqlite}.mjs` | Pomoćni CLI moduli                                                                                                          |
-| `cli/tray/tray.ts`                                                                                          | Integracija sa sistemskom paletom (cross-platform: NotifyIcon na Windows-u, systray2 na macOS/Linux-u)                      |
-| `cli/tray/tray.ps1`                                                                                         | PowerShell NotifyIcon pozadinski proces (Windows, bez novih binarnih datoteka)                                              |
-| `cli/tray/autostart.ts`                                                                                     | Cross-platform automatsko pokretanje (LaunchAgent / .desktop / registar)                                                    |
-| `cli/runtime/sqliteRuntime.mjs`                                                                             | Lanac rezolucije SQLite drajvera u 5 koraka (bundled → runtime → lazy-install → node:sqlite → sql.js)                       |
-| `cli/runtime/magicBytes.mjs`                                                                                | Validacija binarnih magic-byte potpisa (ELF / Mach-O / Mach-O fat / PE)                                                     |
-| `cli/runtime/index.mjs`                                                                                     | `warmUpRuntimes()` — unaprijed rješava drajvere pri postinstall-u / prvom pokretanju                                        |
-| `nodeRuntimeSupport.mjs`                                                                                    | Validacija podržane Node.js verzije pri instalaciji                                                                         |
+| Put                              | Svrha                                                                                                                                     |
+| -------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------- |
+| `@omniroute/opencode-plugin/`    | OpenCode dodatak (otkrivanje modela, `/connect` auth); koristi `omniroute setup-opencode` — vidi [OPENCODE.md](../frameworks/OPENCODE.md) |
+| `@omniroute/opencode-plugin-v2/` | OpenCode dodatak za v2 Promise API — vidi [OPENCODE-V2-PLUGIN.md](../guides/OPENCODE-V2-PLUGIN.md)                                        |
+| `@omniroute/opencode-provider/`  | Generator statičke konfiguracije; označen kao zastarjeli u vlastitom `package.json` u korist `opencode-plugin`                            |
 
 ---
 
-## `skills/` — Javne agentske vještine
+## `bin/` — CLI i ops skripte
 
-| Datoteka                     | Namjena                                                                             |
-| ---------------------------- | ----------------------------------------------------------------------------------- |
-| `skills/omniroute*/SKILL.md` | 10 manifesta vještina za vanjske AI agente (Claude Desktop, ChatGPT, Cursor, Cline) |
+| Put                                                                         | Svrha                                                                                                     |
+| --------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------- |
+| `omniroute.mjs`                                                             | Glavni CLI unos (`omniroute serve`, `setup`, `doctor`, `providers`, `combo`, …)                           |
+| `reset-password.mjs`                                                        | `omniroute-reset-password` binary                                                                         |
+| `mcp-server.mjs`                                                            | MCP stdio ulazna tačka                                                                                    |
+| `antigravity-bridge.mjs`, `chatgpt-web-codex-mcp.mjs`                       | Pomoćni most / MCP ulazne tačke                                                                           |
+| `aliasResolver.mjs`, `aliasResolverHook.mjs`                                | ESM resolve kuka koja mapira pseudonime putanje tsconfig za globalne instalacije                          |
+| `nodeRuntimeSupport.mjs`                                                    | Podržana provjera verzije Node.js                                                                         |
+| `snapshot-data.sh`, `restore-data.sh`, `restore-policies.sh`, `rollback.sh` | Self-host skripte za oporavak od incidenata (podijelite `_ops-common.sh`)                                 |
+| `cold-start-bench.sh`                                                       | Hladni start benchmark — vidi [PERF_BASELINE.md](../ops/PERF_BASELINE.md)                                 |
+| `cli/commands/`                                                             | Jedan modul po CLI komandi (oko 100, uključujući `setup-*` integracije)                                   |
+| `cli/api-commands/`                                                         | Generirano iz `docs/openapi.yaml` od strane `npm run build:cli-api` — ne uređivati                        |
+| `cli/locales/`                                                              | CLI katalozi poruka (67 jezika)                                                                           |
+| `cli/tui/`, `cli/tui-components/`                                           | Terminal UI                                                                                               |
+| `cli/tray/`                                                                 | Sistemska traka i automatsko pokretanje (Windows PowerShell backend, systray na macOS/Linux)              |
+| `cli/runtime/`                                                              | Nativna rezolucija vremena izvođenja (`sqliteRuntime.mjs`, `magicBytes.mjs`), nadzornik procesa           |
+| `cli/*.mjs`                                                                 | Dijeljeni pomoćnici (args, API klijent, data dir, enkripcija, skladište provajdera, skladište postavki,…) |
+| `cli/README.md`, `cli/CONVENTIONS.md`                                       | CLI interni elementi i konvencije                                                                         |
 
----
+Vidi [CLI-TOOLS.md](../reference/CLI-TOOLS.md) i [CLI-COMPANION.md](../guides/CLI-COMPANION.md).
 
-## `scripts/` — Skripte za izgradnju i provjeru
+## `electron/` — desktop aplikacija
 
-| Skripta                             | Namjena                                                                                           |
-| ----------------------------------- | ------------------------------------------------------------------------------------------------- |
-| `run-next.mjs`                      | Dev/start pokretač s hidratacijom okruženja                                                       |
-| `build-next-isolated.mjs`           | Samostalna izgradnja (Next.js 16 standalone)                                                      |
-| `prepublish.ts`                     | Priprema paketa prije `npm pack`                                                                  |
-| `postinstall.mjs`                   | Automatsko kreiranje `.env` iz `.env.example` pri prvoj instalaciji                               |
-| `sync-env.mjs`                      | Ponovna sinkronizacija `.env` ključeva s `.env.example`                                           |
-| `check-cycles.mjs`                  | Otkrivanje kružnih ovisnosti                                                                      |
-| `check-route-validation.mjs`        | Provjera imaju li sve API rute Zod validaciju                                                     |
-| `check-t11-any-budget.mjs`          | Provedba eksplicitnog `any` budžeta po datoteci                                                   |
-| `check-docs-sync.mjs`               | Provjera sinkronizacije verzija dokumentacije (postojeći pre-commit)                              |
-| **`check-env-doc-sync.mjs`**        | NOVO: unakrsna provjera env varijabli u kodu naspram `.env.example` naspram `ENVIRONMENT.md`      |
-| **`check-docs-counts-sync.mjs`**    | NOVO: provjera odgovaraju li brojevi (izvršitelji, strategije, OAuth, A2A vještine) dokumentaciji |
-| **`check-deprecated-versions.mjs`** | NOVO: označavanje zastarjelih verzija/datuma u dokumentaciji                                      |
-| `check-supported-node-runtime.ts`   | Provjera je li trenutna Node verzija podržana                                                     |
-| `check-pr-test-policy.mjs`          | Provedba pravila "testovi obavezni" za promjene u produkcijskom kodu                              |
-| **`gen-provider-reference.ts`**     | NOVO: automatsko generiranje `docs/reference/PROVIDER_REFERENCE.md` iz kataloga                   |
-| `i18n/generate-multilang.mjs`       | Prevođenje UI stringova + dokumentacije putem Google Translatea                                   |
-| `i18n_autotranslate.py`             | Pipeline za prevođenje dokumentacije temeljen na LLM-u                                            |
-| `validate_translation.py`           | Validacija prijevoda po lokalu                                                                    |
-| `check_translations.py`             | Provjera i18n ključeva na strani koda                                                             |
-| `run-playwright-tests.mjs`          | Playwright E2E pokretač                                                                           |
-| `run-protocol-clients-tests.mjs`    | MCP/A2A E2E pokretač                                                                              |
-| `run-ecosystem-tests.mjs`           | Testovi ekosustava (integracija pružatelja usluga)                                                |
-| `test-report-summary.mjs`           | Generiranje markdown sažetka pokrivenosti                                                         |
-| `smoke-electron-packaged.mjs`       | Smoke-test za zapakiranu Electron verziju                                                         |
-| `native-binary-compat.mjs`          | Provjera odgovaraju li nativne ovisnosti (`better-sqlite3`) Electronovom Node-u                   |
-| `validate-pack-artifact.ts`         | Validacija `npm pack` izlaza                                                                      |
-| `responses-ws-proxy.mjs`            | WebSocket most za Codex Responses API                                                             |
-| `v1-ws-bridge.mjs`                  | WebSocket most za `/api/v1/ws` krajnju točku                                                      |
-| `standalone-server-ws.mjs`          | Pokretač samostalnog WS poslužitelja                                                              |
-| `system-info.mjs`                   | Ispis informacija o sustavu/runtime-u za podršku                                                  |
-| `healthcheck.mjs`                   | Jednokratna provjera ispravnosti (koristi se za Docker HEALTHCHECK)                               |
-| `uninstall.mjs`                     | Skripta za čistu deinstalaciju                                                                    |
+| Put                                                        | Svrha                                                                                      |
+| ---------------------------------------------------------- | ------------------------------------------------------------------------------------------ |
+| `main.js`                                                  | Electron glavni proces (prozor, ugrađeni server, tray, ažuriranja)                         |
+| `preload.js`                                               | IPC most izložen rendereru                                                                 |
+| `lib/`                                                     | Životni ciklus prozora, spremnost servera, nadzor zdravlja, preferencije udaljenog servera |
+| `remoteServerPrompt*.js`, `assets/remoteServerPrompt.html` | Prozor s promptom udaljenog servera                                                        |
+| `processTree.js`, `sqlite-inspection.js`                   | Pomagači za čišćenje dječjeg procesa i SQLite inspekciju                                   |
+| `package.json` / `package-lock.json`                       | electron-builder config i Electron ovisnosti                                               |
+| `assets/`                                                  | Ikone aplikacija i trake (`.ico`, `.icns`, `.png`)                                         |
+| `README.md`                                                | Interne napomene — vidi [ELECTRON_GUIDE.md](../guides/ELECTRON_GUIDE.md)                   |
 
----
+## `public/` — statička sredstva
 
-## `docs/` — Javna dokumentacija (7 korijenskih datoteka + 17 poddirektorija)
+| Put                                         | Svrha                                                                                                                 |
+| ------------------------------------------- | --------------------------------------------------------------------------------------------------------------------- |
+| `providers/`                                | Logotipi provajdera učitani id (`/providers/<id>.svg`); porijeklo u `config/quality/provider-assets-provenance.jsonl` |
+| `favicon.*`, `apple-touch-icon.*`, `icon-*` | Ikone pretraživača i PWA                                                                                              |
+| `sw.js`                                     | Servisni radnik — vidi [PWA_GUIDE.md](../guides/PWA_GUIDE.md)                                                         |
+| `openapi.yaml`                              | Kopija `docs/openapi.yaml` koju generiše `npm run gen:public-openapi`                                                 |
+| `images/`, `sponsors/`, `deyin.svg`         | Tier-flow dijagrami, sponzorski baner, README ilustracija                                                             |
 
-### Glavni vodiči
+## `skills/` — Vještine agenta
 
-| Dokument                    | Svrha                                                                                                      |
-| --------------------------- | ---------------------------------------------------------------------------------------------------------- |
-| `ARCHITECTURE.md`           | Arhitektura visokog nivoa, mapa podsistema, interfejs kontrolne ploče                                      |
-| `CODEBASE_DOCUMENTATION.md` | Inženjerska referenca: direktoriji, moduli, konvencije                                                     |
-| `FEATURES.md`               | Matrica funkcija sa istaknutim novostima v3.8                                                              |
-| `USER_GUIDE.md`             | Priručnik za krajnjeg korisnika (postavljanje, modeli, kombinacije, CLI-jevi, audio, itd.)                 |
-| `API_REFERENCE.md`          | Referenca API krajnjih tačaka sa modelom autentifikacije                                                   |
-| `openapi.yaml`              | OpenAPI 3.0 specifikacija (121 putanja)                                                                    |
-| `SETUP_GUIDE.md`            | Metode instalacije (npm, npx, Docker, Electron, Termux, source)                                            |
-| `ENVIRONMENT.md`            | Sve varijable okruženja (~800 dokumentovanih, ~3.050 linija .env.example)                                  |
-| `TROUBLESHOOTING.md`        | Uobičajene greške + poznati problemi v3.8.0                                                                |
-| `RELEASE_CHECKLIST.md`      | Potpuni tok izdavanja (vještine, husky, konvencionalni commit-ovi, raspoređivanje)                         |
-| `COVERAGE_PLAN.md`          | Ciljevi pokrivenosti i trenutno stanje                                                                     |
-| `FREE_TIERS.md`             | Odabrani provajderi sa besplatnim nivoima (48+ besplatnih + 11 OAuth)                                      |
-| `CLI-TOOLS.md`              | Eksterne CLI integracije + interni OmniRoute CLI                                                           |
-| `I18N.md`                   | i18n arhitektura, dodavanje jezika, 42 lokala                                                              |
-| `UNINSTALL.md`              | Koraci za čistu deinstalaciju                                                                              |
-| `PROVIDER_REFERENCE.md`     | **Automatski generisan** katalog od 355 provajdera (ponovno generisanje: `npm run gen:provider-reference`) |
-
-### Detaljna analiza podsistema
-
-| Dokument                                    | Svrha                                                                                 |
-| ------------------------------------------- | ------------------------------------------------------------------------------------- |
-| `MCP-SERVER.md`                             | MCP server: 110 alata, 3 transporta, 33 opsega, REST krajnje tačke                    |
-| `A2A-SERVER.md`                             | A2A v0.3: JSON-RPC, 6 vještina, REST pomoćnici, agentska kartica                      |
-| `AGENT_PROTOCOLS_GUIDE.md`                  | Jedinstveni vodič: A2A vs ACP vs Cloud Agents                                         |
-| `CLOUD_AGENT.md`                            | Codex Cloud / Devin / Jules orkestracija                                              |
-| `SKILLS.md`                                 | Okvir vještina (ugrađeno + tržište + SkillsSH + sandbox)                              |
-| `RADAR.md`                                  | Radar preklopnik kataloga besplatnih modela (`RADAR_ENABLED`, isključeno po defaultu) |
-| `MEMORY.md`                                 | Sistem memorije (SQLite FTS5 + Qdrant)                                                |
-| `EVALS.md`                                  | Okvir za evaluaciju (paketi, pokretanja, rubrike)                                     |
-| `GUARDRAILS.md`                             | Maskiranje PII podataka, prompt injekcija, vision most                                |
-| `COMPLIANCE.md`                             | Revizijski dnevnik, zadržavanje, isključivanje logovanja                              |
-| `WEBHOOKS.md`                               | Dostava webhook-ova potpisanih HMAC-om                                                |
-| `REASONING_REPLAY.md`                       | Hibridni memorijski/SQLite keš za `reasoning_content`                                 |
-| `AUTHZ_GUIDE.md`                            | Cjevovod autorizacije (`classify` → `policies` → `enforce`)                           |
-| `RESILIENCE_GUIDE.md`                       | Prekidač strujnog kola (circuit breaker) + hlađenje + zaključavanje modela            |
-| `docs/security/STEALTH_GUIDE.md` (git only) | TLS otisak (JA3/JA4), Claude Code CCH, MITM cert                                      |
-| `AUTO-COMBO.md`                             | Auto Combo mašina (bodovanje sa 16 faktora, 6 paketa modova, virtuelna fabrika)       |
-
-### Kompresija
-
-| Dokument                        | Svrha                                  |
-| ------------------------------- | -------------------------------------- |
-| `COMPRESSION_GUIDE.md`          | Pregled modova kompresije + mapa puta  |
-| `COMPRESSION_ENGINES.md`        | Caveman + RTK mašine, ugovor registra  |
-| `COMPRESSION_RULES_FORMAT.md`   | Caveman JSON šema paketa pravila       |
-| `COMPRESSION_LANGUAGE_PACKS.md` | Inventar paketa pravila po jeziku      |
-| `RTK_COMPRESSION.md`            | RTK deklarativni cjevovod (49 filtera) |
-
-### Raspoređivanje
-
-| Dokument                     | Svrha                                                             |
-| ---------------------------- | ----------------------------------------------------------------- |
-| `DOCKER_GUIDE.md`            | Docker build, profili (base/cli/host/cliproxyapi), Redis sidecar  |
-| `VM_DEPLOYMENT_GUIDE.md`     | Generičko VM/VPS raspoređivanje (Ubuntu/Debian + nginx + systemd) |
-| `FLY_IO_DEPLOYMENT_GUIDE.md` | Fly.io raspoređivanje (trenutno samo na kineskom)                 |
-| `TERMUX_GUIDE.md`            | Android headless putem Termux-a                                   |
-| `PWA_GUIDE.md`               | Instalacija progresivne web aplikacije + service worker           |
-| `ELECTRON_GUIDE.md`          | Build, potpisivanje i distribucija desktop aplikacije             |
-| `TUNNELS_GUIDE.md`           | Cloudflared + ngrok + Tailscale Funnel                            |
-| `PROXY_GUIDE.md`             | 4-nivoa odlaznog proxy-ja + 1proxy tržište                        |
-
-### Poddirektoriji
-
-| Poddirektorij         | Namjena                                                                                                                                                                                                                         |
-| --------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `docs/i18n/`          | Lokalizovani prevodi dokumentacije (41 lokalitet)                                                                                                                                                                               |
-| `docs/screenshots/`   | Slikovni resursi za vodiče                                                                                                                                                                                                      |
-| `_tasks/superpowers/` | Planovi/specifikacije od superpowers (`writing-plans`/`brainstorming`) + istraživanje — izolovan, zasebno verzionisan repozitorij, gitignored od strane glavnog stabla. Pogledajte CLAUDE.md → "Planning & Research Artifacts". |
+46 vještina, po jedna mapa sa `SKILL.md` (`cli-*`, `omni-*`, `config-codex-cli`, `ponytail`), plus `skills/README.md`. `src/lib/agentSkills/catalog.ts` ih čita za vrijeme izvođenja i izlaže ih kroz `/api/agent-skills`, MCP i A2A. Većina manifesta je generisana pomoću `src/lib/agentSkills/generator.ts` (`scripts/skills/generate-agent-skills.mjs`; `npm run check:agent-skills-sync` provjerava odstupanje). Vidi [AGENT-SKILLS.md](../frameworks/AGENT-SKILLS.md).
 
 ---
 
-## `tests/` — Test paketi
+## `scripts/` — gradnja, kapije i alati
 
-| Poddirektorij                        | Tip                                                  | Izvršilac                                     |
-| ------------------------------------ | ---------------------------------------------------- | --------------------------------------------- |
-| `tests/unit/`                        | Jedinični testovi (~4.800 datoteka, najbrži)         | Node izvorni test izvršilac                   |
-| `tests/integration/`                 | Integracijski testovi za više modula + baza podataka | Node izvorni test izvršilac (konkurentnost 1) |
-| `tests/e2e/`                         | UI + workflow E2E                                    | Playwright                                    |
-| `tests/e2e/protocol-clients.test.ts` | MCP + A2A E2E za stvarne klijente                    | Prilagođeni klijenti protokola                |
-| `tests/e2e/ecosystem.test.ts`        | Integracija provajdera (pristup mreži)               | Node izvorni test izvršilac                   |
+Oko 435 praćenih fajlova. Nove skripte idu u jednu od podmapa koje dozvoljava `AGENTS.md`; jednokratni kod ide u `scripts/ad-hoc/`.
+
+```
+scripts/
+├── check-permissions.sh   # Container ENTRYPOINT (copied to /app by the Dockerfile)
+├── postinstall.mjs        # Native-runtime warm-up run after scripts/build/postinstall.mjs
+├── start-ws-server.mjs    # Starts the live-dashboard WebSocket server as a separate process
+├── build/                 # Build, standalone assembly, npm pack/publish, postinstall, MITM, Electron prep
+├── check/                 # Quality gates behind most `npm run check:*` scripts; lib/ holds shared helpers
+├── quality/               # Ratchets, gate manifest, impact map, mutation tooling, release acceptance
+├── ci/                    # Steps invoked only by workflows (Docker publish, Release-Green, scanners)
+├── dev/                   # Dev runners (run-next, Playwright/protocol/ecosystem runners) and runtime helpers shipped in the package
+├── docs/                  # README SVG/diagram generators, OpenAPI module, provider reference, wiki sync
+├── i18n/                  # UI and docs translation pipeline, coverage checks, glossary/, lib/
+├── release/               # Changelog aggregation, contributors, merge train, LTS cut, publish verification
+├── ops/                   # Canary deploy, OpenCode free relay, runner janitor, allowlist sync
+├── perf/                  # Benchmarks and one-off performance A/B scripts
+├── cli/                   # CLI tooling (API-command generator, SSO, CLI smoke tests, media MCP)
+├── homolog/               # Homologation against a running instance + promptfoo config generation
+├── features/              # Feature-triage engine and its lib/
+├── router-eval/           # Offline router evaluation (`npm run eval:router*`)
+├── compression/           # Compression benchmark (`npm run bench:compression`, runs on Bun)
+├── compression-eval/      # Compression quality evaluation (`npm run eval:compression`)
+├── devin-bridge/          # Shell entry points for the Devin bridge (build, launch, tests)
+├── docker/                # Base-path patching for the standalone server inside containers
+├── integrations/          # MarkItDown MCP launchers — see docs/integrations/MARKITDOWN_MCP.md
+├── launchers/             # Double-click launchers and desktop-shortcut creators (Windows/macOS/Linux)
+├── packs/                 # Optional-pack manifest and installer (shipped in the npm package)
+├── test/                  # Live smoke scripts (combo-live, OpenCode/ChatGPT Web)
+├── sre/                   # On-call rotation, log redaction, TCP close analyzer
+├── vps/                   # Start/stop the release runner
+├── skills/                # Agent Skills generator CLI
+├── research/              # Free-tier budget card SVG generator
+└── ad-hoc/                # One-shot diagnostics and migrations
+```
+
+Često korištene ulazne tačke:
+
+| Skripta                                                             | Svrha                                                                                        |
+| ------------------------------------------------------------------- | -------------------------------------------------------------------------------------------- |
+| `dev/run-next.mjs`                                                  | `npm run dev` / `npm start` trkač                                                            |
+| `build/build-next-isolated.mjs`                                     | Gradi Next.js nakon izvorne provjere zavisnosti u `npm run build` i `npm run build:fast`     |
+| `build/colocate-standalone.mjs`                                     | Skuplja samostalne radnike nakon što Next.js uspije u `npm run build`                        |
+| `build/prepublish.ts`                                               | `npm run build:cli`: sastavlja npm `dist/`                                                   |
+| `build/postinstall.mjs`                                             | npm `postinstall` kuka                                                                       |
+| `build/publicOpenApi.mjs`                                           | `npm run gen:public-openapi`                                                                 |
+| `docs/gen-provider-reference.ts`                                    | `npm run gen:provider-reference` (regenerira PROVIDER_REFERENCE.md)                          |
+| `docs/gen-openapi-module.mjs`                                       | `npm run build:docs` (generira `src/app/docs/lib/openapi.generated.ts`)                      |
+| `i18n/run-translation.mjs`                                          | `npm run i18n:run` (ogledala dokumenata)                                                     |
+| `i18n/generate-route-namespaces.mjs`                                | `npm run gen:i18n-routes`                                                                    |
+| `release/aggregate-changelog.mjs`                                   | Preklapa `changelog.d/` fragmente u `CHANGELOG.md`                                           |
+| `check/check-fabricated-docs.mjs`                                   | `npm run check:fabricated-docs` (kapija preciznosti dokumenta)                               |
+| `check/check-tracked-artifacts.mjs`                                 | `npm run check:tracked-artifacts` (blokira praćene root `_*` staze)                          |
+| `quality/check-quality-ratchet.mjs`                                 | `npm run quality:ratchet` (metrička čegrtaljka protiv `config/quality/`)                     |
+| `dev/run-playwright-tests.mjs`                                      | `npm run test:e2e`                                                                           |
+| `dev/run-protocol-clients-tests.mjs`, `dev/run-ecosystem-tests.mjs` | `npm run test:protocols:e2e`, `npm run test:ecosystem`                                       |
+| `dev/new-worktree.sh`                                               | Kreira izolovano stablo razvoja — vidi [WORKTREE_ISOLATION.md](../ops/WORKTREE_ISOLATION.md) |
+| `dev/sync-ui-kit.sh`                                                | Sinhronizira `packages/ui-kit/src` sa zakačenim uzvodnim urezivanjem                         |
+
+Inventar i politike kapije: [QUALITY_GATES.md](QUALITY_GATES.md).
+
+## `config/` — verzionirana konfiguracija i stanje vrata
+
+| Put                                      | Svrha                                                                                                                                      |
+| ---------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------ |
+| `i18n.json` / `i18n-schema.json`         | Podržane lokacije (izvor broja jezika) i njihova shema                                                                                     |
+| `payloadRules.json`                      | Pravila upstream korisnog opterećenja (`open-sse/services/payloadRules.ts`)                                                                |
+| `cli-tools-manifest.json`                | Manifest integrabilnih CLI alata (`bin/cli/cli-manifest.mjs`)                                                                              |
+| `alibaba-free-tier-allowlist.json`       | Alibaba lista dozvoljenih modela slobodnog nivoa                                                                                           |
+| `ci/toolchain.json`                      | CI toolchain verzije                                                                                                                       |
+| `quality/quality-baseline.json`          | Multimetrička osnovna linija (pokrivenost, upozorenja, dupliciranje,…)                                                                     |
+| `quality/*-baseline.json`                | Zamrznute osnovne linije za pojedinačne kapije (složenost, dupliciranje, veličina datoteke, odsječci za provjeru tipa, otkrivanje testa,…) |
+| `quality/*-allowlist.json`               | Liste dozvoljenih izlaza (zavisnosti, licence, AI atribucija, zaboravljeni testovi,…)                                                      |
+| `quality/eslint-suppressions.json`       | Zamrznute ESLint potiskivanja koje primjenjuje `npm run lint`                                                                              |
+| `quality/gate-manifest.json`             | `scripts/quality/gate-manifest.mjs` je provjerio manifest kapije                                                                           |
+| `quality/vitest-exclusions.json`         | Karantinski inventar za `vitest.quarantine.config.ts`                                                                                      |
+| `quality/release-acceptance.schema.json` | Šema dokaza o oslobađanju i prihvatanju — vidi [QUALITY_EVIDENCE_CONTRACT.md](QUALITY_EVIDENCE_CONTRACT.md)                                |
+| `release/`                               | Usklađivanje dnevnika promjena i izvorni manifest wreq-js, inventar licence i obavijesti                                                   |
+
+## `changelog.d/` — fragmenti dnevnika promjena
+
+PR dodaje jedan fragment umjesto uređivanja `CHANGELOG.md`: `features/`, `fixes/` ili `maintenance/`, pod nazivom `<PR-number>-<slug>.md`. U vrijeme oslobađanja `scripts/release/aggregate-changelog.mjs` ih savija u `CHANGELOG.md` i briše ih; `npm run check:changelog-integrity` ih potvrđuje. Detalji u `changelog.d/README.md`.
 
 ---
 
-## `public/` — Statički resursi
+## `docs/` — javna dokumentacija
 
-| Putanja             | Namjena                                                           |
-| ------------------- | ----------------------------------------------------------------- |
-| `public/` (korijen) | Favikone, robots.txt, manifest, service worker, marketinške slike |
-| `public/providers/` | PNG/SVG logotip provajdera (koristi se na kontrolnoj tabli)       |
+Odjeljci navedeni u `source.config.ts` kompiliraju se u `/docs` stranicu (sa izuzetim nekoliko sigurnosnih stranica samo za operatera); `docs/meta.json` postavlja poredak bočne trake. Počnite od [README.md](../README.md).
+
+| Put                   | Sadržaj                                                                                                                                                       |
+| --------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `getting-started/`    | Brzi početak, self-host, provajderi, besplatni nivoi, Auto-Combo i vodiči za web-kolačiće                                                                     |
+| `guides/`             | Vodiči za operatere i programere: postavljanje, Docker, Electron, PWA, Termux, CLIs, i18n, rješavanje problema, korisnički vodič                              |
+| `architecture/`       | Arhitektura, reference kodne baze, modifikacioni recepti, authz, otpornost, kapije kvaliteta, sistem dizajna, ova mapa                                        |
+| `reference/`          | API referenca, varijable okruženja, zastavice funkcija, CLI alati, besplatni slojevi, generirana referenca dobavljača, uklonjeni provajderi                   |
+| `frameworks/`         | MCP, A2A, ACP, vještine, memorija, dodaci, agenti u oblaku, webhookovi, evals, izvoz dnevnika, radar, igralište,…                                             |
+| `routing/`            | Auto-Combo, replay/routing obrazloženja, udio kvote, ljestvica pretplate, stroga nulta cijena,…                                                               |
+| `security/`           | Zaštitne ograde, uklanjanje grešaka, CORS, SSO, izlazna politika, nivoi zaštite rute, lanac nabavke,…                                                         |
+| `compression/`        | Vodič za kompresiju, motori, RTK, format pravila, jezički paketi, uređivanje konteksta                                                                        |
+| `ops/`                | Tok otpuštanja, grananje, spoj spajanja, implementacija (VM, Fly.io, Kubernetes), baza podataka, proksiji, stabla rada, detalji tvrdih pravila                |
+| `providers/`          | Vodiči po dobavljačima (Claude Code, ChatGPT Web, Cursor, GitHub Copilot,…)                                                                                   |
+| `comparison/`         | OmniRoute u poređenju sa alternativama                                                                                                                        |
+| `integrations/`       | Bilješke o integraciji (fal.ai native, MarkItDown MCP); nije kompajlirano u `/docs`                                                                           |
+| `openapi.yaml`        | OpenAPI izvor; hrani `src/app/docs/lib/openapi.generated.ts`, `public/openapi.yaml` i `bin/cli/api-commands/`                                                 |
+| `diagrams/`           | Izvori sirene (`.mmd`), prikazani SVGs (`exported/`) i README SVGs iz `scripts/docs/gen-readme-*`                                                             |
+| `assets/`             | Jezik-zastava SVGs i druga README sredstva                                                                                                                    |
+| `screenshots/`        | Snimke ekrana koje koriste README i vodiči                                                                                                                    |
+| `i18n/`               | Prevedena ogledala: jedan folder po lokalu (66) sa osnovnim dokumentima i `docs/` podskupom; proizvodi `npm run i18n:run` — vidi [I18N.md](../guides/I18N.md) |
+| `*.md` najvišeg nivoa | `README.md` (doc indeks), `DEVELOPER-ENVIRONMENT.md` i nekoliko samostalnih bilješki                                                                          |
+
+Ključne ulazne tačke: [ARCHITECTURE.md](ARCHITECTURE.md), [CODEBASE_DOCUMENTATION.md](CODEBASE_DOCUMENTATION.md), [MODIFICATION_SCENARIOS.md](MODIFICATION_SCENARIOS.md), [ENVIRONMENT.md](../reference/ENVIRONMENT.md), [PROVIDER_REFERENCE.md](../reference/PROVIDER_REFERENCE.md) (generisano pomoću `npm run gen:provider-reference`).
 
 ---
 
-## `config/` — Statičke konfiguracije + Stanje kapije kvaliteta (Quality-Gate)
+## `tests/` — test paketi
 
-Isporučeni konfiguracijski šabloni plus uvrštene osnovne vrijednosti (baselines) kapije kvaliteta (premješteno ovdje iz korijena repozitorija u v3.8.26 radi održavanja čistoće korijena).
+Oko 9.670 praćenih fajlova. Testne datoteke pripadaju ovdje, ne u korijenu projekta. Izuzeci: ko-locirane `__tests__/` fascikle u `src/` i `open-sse/` koje prikupljaju Vitest konfiguracije.
 
-| Putanja                                       | Namjena                                                                                     |
-| --------------------------------------------- | ------------------------------------------------------------------------------------------- |
-| `config/i18n.json`                            | Lista lokala + metapodaci (kanonički izvor za broj od 42 lokala)                            |
-| `config/i18n-schema.json`                     | JSON šema koja validira `i18n.json`                                                         |
-| `config/payloadRules.json`                    | Pravila za sanitizaciju uzvodnog (upstream) payload-a                                       |
-| `config/quality/quality-baseline.json`        | Osnovna vrijednost (baseline) za više metrika (`scripts/quality/check-quality-ratchet.mjs`) |
-| `config/quality/complexity-baseline.json`     | Zamrznuta osnovna vrijednost ESLint složenosti (`check-complexity.mjs`)                     |
-| `config/quality/duplication-baseline.json`    | Zamrznuta osnovna vrijednost duplikacije jscpd (`check-duplication.mjs`)                    |
-| `config/quality/file-size-baseline.json`      | Zamrznuta osnovna vrijednost veličine po datoteci (`check-file-size.mjs`)                   |
-| `config/quality/test-discovery-baseline.json` | Zamrznuta osnovna vrijednost za testove bez vlasnika (`check-test-discovery.mjs`)           |
-| `config/quality/dependency-allowlist.json`    | Lista dozvoljenih odobrenih zavisnosti (`check-deps.mjs`)                                   |
-| `config/quality/.license-allowlist.json`      | SPDX lista dozvoljenih licenci (`check-licenses.mjs`)                                       |
-| `config/quality/quality-metrics.json`         | Prolazne prikupljene metrike (generisane pomoću `collect-metrics.mjs`; **gitignored**)      |
+| Put                                                    | Sadržaj                                                                                                                                                                                 | Runner                                                                                  |
+| ------------------------------------------------------ | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------- |
+| `tests/unit/`                                          | Jedinični testovi (preko 9.000 fajlova): mnogi na najvišem nivou, plus folderi domena (`ui/`, `compression/`, `build/`, `guardrails/`, `db/`, `cli/`, `api/`, `dashboard/`, `combo/`,…) | Node test runner (`npm run test:unit`); `*.tsx` preko `test:vitest:ui`                  |
+| `tests/unit/serial/`                                   | CPU-osetljivi testovi se pokreću uz istovremenost 1                                                                                                                                     | `npm run test:unit:serial`                                                              |
+| `tests/unit/autoCombo/`, `tests/unit/api/**/*.spec.ts` | Vitest apartmani unutar stabla jedinica                                                                                                                                                 | `npm run test:vitest`                                                                   |
+| `tests/integration/`                                   | Multi-module i DB integracijski testovi; `combo-matrix/`, `combo-live/`, `services/`                                                                                                    | `npm run test:integration`, `test:combo:matrix`, `test:combo:live`, `test:services:int` |
+| `tests/e2e/`                                           | Playwright `*.spec.ts` + live apartmani `ecosystem.test.ts`, `protocol-clients.test.ts`                                                                                                 | `npm run test:e2e`, `test:ecosystem`, `test:protocols:e2e`                              |
+| `tests/boundary/`                                      | `*.live.test.ts` protiv pokrenute instance                                                                                                                                              | `npm run test:boundary:live`                                                            |
+| `tests/homolog/`                                       | Homologacijski paketi (`api/`, `ui/` sa vlastitom Playwright konfiguracijom)                                                                                                            | `npm run homolog` — vidi [HOMOLOGATION.md](../ops/HOMOLOGATION.md)                      |
+| `tests/load/`                                          | Učitaj i potopi skripte (k6)                                                                                                                                                            | Noćni radni tok otpornosti                                                              |
+| `tests/_setup/`                                        | `--import` / setup fajlovi (izolovani direktorij podataka, izlazni guard, Vitest UI polifili)                                                                                           | Opterećeno od strane trkača                                                             |
+| `tests/_helpers/`, `tests/helpers/`                    | Zajednički test pomoćnici (zlatni snimci, sesija upravljanja,…)                                                                                                                         | Uvezeno testovima                                                                       |
+| `tests/fixtures/`                                      | Podaci o uređajima i uređaji za podređene procese                                                                                                                                       | Uvezeno testovima                                                                       |
+| `tests/snapshots/`                                     | Zlatne turpije za `tests/helpers/goldenSnapshot.ts`                                                                                                                                     | Uvezeno testovima                                                                       |
+| `tests/manual/`                                        | `.http` datoteke za ručne REST pozive                                                                                                                                                   | Manual                                                                                  |
+| `tests/security/`                                      | Skripte sigurnosne ljuske                                                                                                                                                               | Ručni / jedinični test uređaji                                                          |
+| `tests/types/`                                         | Ugovorna oprema na nivou tipa                                                                                                                                                           | —                                                                                       |
+
+Puna matrica: `CONTRIBUTING.md` → "Testovi u radu" i [COVERAGE_PLAN.md](../ops/COVERAGE_PLAN.md).
+
+---
+
+## `deploy/` — Kubernetes
+
+| Put                                                | Svrha                                                                                                      |
+| -------------------------------------------------- | ---------------------------------------------------------------------------------------------------------- |
+| `deploy/helm/omniroute/`                           | Helm chart (`Chart.yaml`, `values.yaml`, predlošci za implementaciju, servis, ulaz, PVC, tajna, configmap) |
+| `deploy/kubernetes/base/`                          | Prilagodite bazu (imenski prostor, implementacija, usluga, PVC, configmap, `secret.example.yaml`)          |
+| `deploy/kubernetes/overlays/k3s/`, `overlays/k8s/` | Prekrivači specifični za klaster (ulaz, klasa skladištenja, resursi, sonde)                                |
+
+Vidi [KUBERNETES_DEPLOYMENT_GUIDE.md](../ops/KUBERNETES_DEPLOYMENT_GUIDE.md).
+
+## `docker/` — pomoćne slike
+
+| Put                                 | Svrha                                                                                                                 |
+| ----------------------------------- | --------------------------------------------------------------------------------------------------------------------- |
+| `docker/chatgpt-web-codex-browser/` | Slika preglednika bez glave sa CDP proxy za ChatGPT Web executor — vidi [CHATGPT_WEB.md](../providers/CHATGPT_WEB.md) |
+| `docker/devin-bridge/`              | Devin bridge slika, komponujte fajl, mocks i mrežni čuvar                                                             |
+| `docker/vnc-browser/`               | Chromium sa VNC za interaktivne sesije pretraživača                                                                   |
+
+Glavna slika je korijen `Dockerfile`; vidi [DOCKER_GUIDE.md](../guides/DOCKER_GUIDE.md).
+
+## `contrib/` — recepti zajednice (nisu službeno podržani)
+
+| Put                     | Svrha                                                                                                                                                 |
+| ----------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `contrib/podman/`       | Podman kvadleti (kontejner, volumen, mreža, Redis)                                                                                                    |
+| `contrib/vps/`          | VPS `compose.yaml` + `.env.example`                                                                                                                   |
+| `contrib/windows/`      | `.bat` launchers for running from a Windows checkout                                                                                                  |
+| `contrib/session-sync/` | README za proširenje pretraživača za sinhronizaciju sesije treće strane — pogledajte [SESSION-SYNC-EXTENSION.md](../guides/SESSION-SYNC-EXTENSION.md) |
+
+## `examples/`
+
+| Put                             | Svrha                                                                      |
+| ------------------------------- | -------------------------------------------------------------------------- |
+| `examples/omniroute-cmd-hello/` | Minimalni komandni dodatak — vidi [PLUGINS.md](../frameworks/PLUGINS.md)   |
+| `examples/plugins/`             | Primjeri dodataka: langfuse, request-logger, theme-manager, welcome-banner |
+| `examples/quickstart/`          | Isječci klijenta: curl, Node.js (axios), PHP, Python                       |
 
 ---
 
 ## `.github/` — GitHub integracija
 
-| Putanja                            | Namjena                                                              |
-| ---------------------------------- | -------------------------------------------------------------------- |
-| `.github/workflows/`               | GitHub Actions CI/CD radni tokovi (lint, test, pokrivenost, izdanje) |
-| `.github/ISSUE_TEMPLATE/`          | Predlošci za bugove/funkcionalnosti                                  |
-| `.github/pull_request_template.md` | PR predložak                                                         |
-| `.github/dependabot.yml`           | Konfiguracija ažuriranja zavisnosti                                  |
+| Put                                                          | Svrha                                                                                                                                                                                                                                                                       |
+| ------------------------------------------------------------ | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `.github/workflows/`                                         | CI (`ci.yml`, `quality.yml`, `build.yml`), sigurnosna skeniranja (`codeql.yml`, `semgrep.yml`, `scorecard.yml`, `dast-smoke.yml`), zakazani `nightly-*.yml` paketi, objavljivanje (`npm-publish.yml`, `docker-publish.yml`, `electron-release.yml`), izdavanje i održavanje |
+| `.github/actions/npm-ci-retry/`                              | Kompozitna radnja: `npm ci` s predmemorijem i ponovni pokušaj                                                                                                                                                                                                               |
+| `.github/actions/prepare-unit-storage/`                      | Kompozitna radnja: oslobađa prostor na disku pokretača, a zatim instalira zavisnosti                                                                                                                                                                                        |
+| `.github/ISSUE_TEMPLATE/`                                    | Obrasci problema sa greškom, karakteristikama i pokrivenošću testa                                                                                                                                                                                                          |
+| `.github/pull_request_template.md`, `PULL_REQUEST_TEMPLATE/` | Zadani PR šablon plus bugfix/feature varijante                                                                                                                                                                                                                              |
+| `.github/CODEOWNERS`, `FUNDING.yml`, `dependabot.yml`        | Vlasnici kodova, sponzorske veze, ažuriranja ovisnosti                                                                                                                                                                                                                      |
+| `.github/labels.yml`                                         | Definicije oznaka koje primjenjuje `npm run labels:sync`                                                                                                                                                                                                                    |
+| `.github/copilot-instructions.md`                            | GitHub Copilot instrukcije (površina instrukcija agenta)                                                                                                                                                                                                                    |
 
----
+CI mapa poslova: [QUALITY_GATES.md](QUALITY_GATES.md).
 
-## `.husky/` — Git kuke (Hooks)
+## `.husky/` — git hooks
 
-| Datoteka     | Namjena                                                                      |
-| ------------ | ---------------------------------------------------------------------------- |
-| `pre-commit` | Pokreće `lint-staged + check-docs-sync + check:any-budget:t11`               |
-| `pre-push`   | Trenutno onemogućeno (zakomentarisano). Pokrenite `npm run test:unit` ručno. |
-| `_/`         | Husky interne datoteke                                                       |
+| File         | Svrha                                                                                                                                                             |
+| ------------ | ----------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `pre-commit` | Git provjera identiteta, lint-staged, gate manifest, sinhronizacija dokumenata, bilo koji budžet, tip-skala ratchet, praćene artefakte i ui-kit snapshot provjere |
+| `commit-msg` | `scripts/check/check-ai-attribution.mjs` na poruci urezivanja                                                                                                     |
+| `pre-push`   | Namjerno svjetlo: PATH/npm provjera ispravnosti koja izlazi iz 0                                                                                                  |
 
----
-
-## `.claude/` — Claude Code Slash komande
-
-| Datoteka                                            | Namjena                                                              |
-| --------------------------------------------------- | -------------------------------------------------------------------- |
-| `commands/version-bump-cc.md`                       | `/version-bump-cc` — povećanje verzije + automatski dnevnik promjena |
-| `commands/generate-release-cc.md`                   | `/generate-release-cc` — potpuni radni tok izdanja                   |
-| `commands/deploy-vps-{local,akamai,both}-cc.md`     | Raspoređivanje (deploy) na VPS                                       |
-| `commands/capture-release-evidences-cc.md`          | Snimanje novih funkcionalnosti u pregledniku kao WebP                |
-| `commands/review-{prs,discussions}-cc.md`           | Triaža GitHub PR-ova/diskusija                                       |
-| `commands/{review-issues,implement-features}-cc.md` | Radni tokovi za probleme (issues)                                    |
-| `settings.local.json`                               | Claude Code postavke po projektu                                     |
-
----
-
-## `.agents/` — Generički radni tokovi agenata (Codex / Cursor / itd.)
-
-| Putanja                  | Namjena                                                         |
-| ------------------------ | --------------------------------------------------------------- |
-| `workflows/*-ag.md`      | 11 definicija radnih tokova (zrcalna slika `.claude/commands/`) |
-| `skills/<name>/SKILL.md` | 9 definicija vještina sa Codex bilješkama o izvršavanju         |
-
-> **Napomena:** Radni tokovi i komande su trenutno identični bajt po bajt. Ako `.agents/` treba da cilja drugačije izvršno okruženje agenta (Codex), varijante se moraju značajno razlikovati.
-
----
-
-## `_ideia/`, `_mono_repo/`, `_references/`, `_tasks/` — Izvan stabla (Out-of-tree)
-
-Ovi direktoriji sa prefiksom donje crte sadrže sadržaj koji se ne isporučuje:
-
-- **`_ideia/`** — dizajnerske bilješke (kategorije: odgoditi / ne odgovara / izvodljivo)
-- **`_mono_repo/`** — historijski podprojekti (omnirouteCloud, omnirouteSite, vscode-extension)
-- **`_references/`** — klonovi srodnih OSS projekata samo za čitanje (LiteLLM, 9router, ClawRouter, CLIProxyAPI, modelrelay, new-api, itd.) za unakrsnu referencu tokom razvoja
-- **`_tasks/`** — datoteke za praćenje zadataka po izdanju (neformalno)
-
-Nije uključeno u izlaz `npm pack`. Pogledajte `.npmignore`.
-
----
-
-## Generisano / Ignorisano u Gitu
-
-| Putanja                | Namjena                       |
-| ---------------------- | ----------------------------- |
-| `node_modules/`        | npm zavisnosti                |
-| `.next/`               | Next.js izlaz izgradnje       |
-| `coverage/`            | c8 izvještaji o pokrivenosti  |
-| `logs/`                | Logovi izvršavanja            |
-| `package/`             | npm pack staging              |
-| `.playwright-mcp/`     | Playwright MCP test artefakti |
-| `.issues/`             | Lokalni keš za probleme       |
-| `tsconfig.tsbuildinfo` | TS inkrementalni keš          |
+Vrijeme izvođenja kuke u `.husky/_/` se generira prilikom instalacije i ne prati se.
 
 ---
 
 ## Savjeti za navigaciju
 
-- **Novi saradnik?** Pročitajte `CONTRIBUTING.md` → `CLAUDE.md` → `docs/architecture/ARCHITECTURE.md` → `docs/architecture/CODEBASE_DOCUMENTATION.md`.
-- **Dodajete provajdera?** Pratite `docs/architecture/ARCHITECTURE.md § Adding a New Provider` + provjerite `docs/reference/PROVIDER_REFERENCE.md`.
-- **Dodajete rutu?** `docs/architecture/ARCHITECTURE.md § Adding a New API Route` + `src/shared/validation/schemas.ts`.
-- **Dodajete MCP alat?** `docs/frameworks/MCP-SERVER.md § Adding a Tool`.
-- **Dodajete A2A vještinu?** `docs/frameworks/A2A-SERVER.md § Adding a New Skill`.
-- **Pokrećete lokalno?** `docs/guides/SETUP_GUIDE.md`.
-- **Deploy-ujete?** `docs/guides/DOCKER_GUIDE.md` / `docs/ops/VM_DEPLOYMENT_GUIDE.md` / `docs/ops/FLY_IO_DEPLOYMENT_GUIDE.md`.
-- **Objavljujete verziju?** `docs/ops/RELEASE_CHECKLIST.md` (i `/generate-release-cc` Claude Code vještina).
+- **Novi saradnik?** `CONTRIBUTING.md` → `AGENTS.md` → [ARCHITECTURE.md](ARCHITECTURE.md) → [CODEBASE_DOCUMENTATION.md](CODEBASE_DOCUMENTATION.md).
+- **Promena nečeg uobičajenog** (provajder, ruta, DB modul, MCP alat, A2A skill)? Pratite [MODIFICATION_SCENARIOS.md](MODIFICATION_SCENARIOS.md).
+- **Dodavanje provajdera?** Prvo provjerite [REMOVED_PROVIDERS.md](../reference/REMOVED_PROVIDERS.md), a zatim provjerite [PROVIDER_REFERENCE.md](../reference/PROVIDER_REFERENCE.md).
+- **Trčanje lokalno?** [SETUP_GUIDE.md](../guides/SETUP_GUIDE.md).
+- **Raspoređivanje?** [DOCKER_GUIDE.md](../guides/DOCKER_GUIDE.md), [SELF_HOST_GUIDE.md](../getting-started/SELF_HOST_GUIDE.md), [VM_DEPLOYMENT_GUIDE.md](../ops/VM_DEPLOYMENT_GUIDE.md), [FLY_IO_DEPLOYMENT_GUIDE.md](../ops/FLY_IO_DEPLOYMENT_GUIDE.md), [KUBERNETES_DEPLOYMENT_GUIDE.md](../ops/KUBERNETES_DEPLOYMENT_GUIDE.md).
+- **Oslobađanje?** [RELEASE_CHECKLIST.md](../ops/RELEASE_CHECKLIST.md).
+- **Kvalitetna kapija nije uspjela?** [QUALITY_GATES.md](QUALITY_GATES.md) i [QUALITY_GATE_PLAYBOOK.md](../ops/QUALITY_GATE_PLAYBOOK.md).

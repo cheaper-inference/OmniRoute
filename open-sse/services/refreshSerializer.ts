@@ -18,9 +18,11 @@
  * serialized — their refresh_tokens are permanent and there is no cascade.
  */
 
+import { AsyncLocalStorage } from "node:async_hooks";
+
 // Providers mapped to the same string share one serialized lane. Codex and the
 // raw `openai` provider use the same Auth0 backend, so they MUST share a lane.
-const ROTATION_LOCK_GROUP: Record<string, string> = {
+export const ROTATION_LOCK_GROUP: Record<string, string> = {
   codex: "openai-auth0",
   openai: "openai-auth0",
   claude: "anthropic-oauth",
@@ -33,6 +35,21 @@ const ROTATION_LOCK_GROUP: Record<string, string> = {
   // already listed in tokenHealthCheck's ROTATING_REFRESH_PROVIDERS, so sibling
   // connections could refresh concurrently and present superseded tokens.
   cline: "cline",
+  // Amazon Q dispatches to the same refreshKiroToken backend as kiro, so sibling
+  // Kiro-IdP connections must not POST their rotating refresh tokens concurrently.
+  "amazon-q": "kiro",
+  // Openference rotates one-time-use refresh tokens on its own endpoint; a
+  // concurrent sibling refresh would burn the token, so it gets its own lane.
+  openference: "openference",
+  // InfCode refreshes with rotate_refresh: true, so each refresh token is single-use
+  // and a concurrent refresh would present a token the first one already consumed.
+  "inf-code": "inf-code",
+  // RenderHour rotates its refresh tokens (rhrt_*): each refresh returns a new pair
+  // and the old token stops working at once, so siblings get their own lane.
+  renderhour: "renderhour",
+  // Google AI Ultra (Hermes) gets a new refresh token on every refresh
+  // (googleAiUltraAuth.ts), so sibling connections get their own lane.
+  "google-ai-ultra-hermes": "google-ai-ultra-hermes",
 };
 
 // Protective settle gap (ms) between two consecutive sibling refreshes when the
@@ -60,6 +77,13 @@ export function getRefreshSpacingMs(): number {
 
 // Tail promise per group — each new refresh chains after the previous one.
 const groupTail = new Map<string, Promise<void>>();
+
+// Rotation groups whose lane the current async call chain already holds. The lane
+// is not a reentrant lock on its own: `refreshAndUpdateCredentials` serializes
+// `executor.refreshCredentials()`, and the Codex/Claude executors call
+// `getAccessToken()`, which serializes again on the same group. Without this the
+// inner call queues behind its own caller until the lane bound fires.
+const heldGroups = new AsyncLocalStorage<ReadonlySet<string>>();
 
 // #14970: upper bound on how long one refresh may hold the group lane. Not
 // every provider's refresh fetch carries an AbortSignal, so one hung upstream
@@ -93,10 +117,17 @@ export function rotationGroupFor(provider: string): string | null {
 export async function serializeRefresh<T>(
   provider: string,
   fn: () => Promise<T>,
-  log?: { warn?: (...args: unknown[]) => void; error?: (...args: unknown[]) => void } | null
+  log?: { warn?: (...args: unknown[]) => void; error?: (...args: unknown[]) => void } | null,
+  onLateResult?: (result: T) => Promise<unknown> | unknown,
+  connectionId?: string
 ): Promise<T> {
   const group = rotationGroupFor(provider);
   if (!group) return fn();
+
+  // Reentrant: this call chain already holds the group's lane, so the network
+  // refresh still runs at concurrency=1 for the group. Queueing would deadlock.
+  const held = heldGroups.getStore();
+  if (held?.has(group)) return fn();
 
   const prevTail = groupTail.get(group) ?? Promise.resolve();
   let releaseMine!: () => void;
@@ -114,11 +145,32 @@ export async function serializeRefresh<T>(
   // forever on an unresponsive upstream. Promise.race keeps fn()'s late
   // rejection handled while the lane releases for queued siblings.
   let laneTimer: ReturnType<typeof setTimeout> | null = null;
+  let timedOut = false;
   try {
-    return await Promise.race([
-      fn(),
+    const work = heldGroups.run(new Set([...(held ?? []), group]), fn);
+    if (onLateResult) {
+      void work
+        .then(
+          (result) => (timedOut ? onLateResult(result) : undefined),
+          (error) => {
+            // Before the timeout the race hands this rejection to the caller.
+            if (!timedOut) return;
+            // Everything in the message: a log with only (tag, msg) still prints it.
+            const reason = error instanceof Error ? error.name : typeof error;
+            log?.warn?.(
+              "TOKEN_REFRESH",
+              `Late refresh for ${provider}/${connectionId ?? "unknown"} failed after the rotation-lane timeout (${reason}); nothing was saved`
+            );
+          }
+        )
+        // A failed late write is logged by the onLateResult caller before it rethrows.
+        .catch(() => {});
+    }
+    return (await Promise.race([
+      work,
       new Promise<null>((resolve) => {
         laneTimer = setTimeout(() => {
+          timedOut = true;
           log?.error?.(
             "TOKEN_REFRESH",
             `Refresh for ${provider} exceeded ${refreshLaneMaxMs}ms holding the "${group}" rotation lane — releasing the lane for queued siblings (upstream fetch may still be hanging)`
@@ -127,7 +179,7 @@ export async function serializeRefresh<T>(
         }, refreshLaneMaxMs);
         (laneTimer as { unref?: () => void })?.unref?.();
       }),
-    ]) as T;
+    ])) as T;
   } finally {
     if (laneTimer) clearTimeout(laneTimer);
     // Only pay the settle gap when a sibling is already queued behind us — a

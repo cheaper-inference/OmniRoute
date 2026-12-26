@@ -4,62 +4,78 @@
 
 ---
 
-> **Sannhetskilde:** `src/lib/compliance/`, `src/app/api/compliance/`
-> **Sist oppdatert:** 2026-06-28 — v3.8.40
+> **Kilde til sannhet:** `src/lib/compliance/`, `src/app/api/compliance/`
 
-OmniRoute registrerer administrative handlinger, autentiseringshendelser, endringer i livssyklusen til leverandørlegitimasjon og kall til MCP-verktøy i SQLite-baserte revisjonstabeller. Denne siden beskriver hva som logges, hvor det lagres, hvor lenge det beholdes, hvordan API-nøkler kan reservere seg, og hvordan dataene kan spørres.
+OmniRoute registrerer administrative handlinger, autentiseringshendelser, endringer i leverandørlegitimasjonslivssyklusen og MCP verktøyanrop til SQLite-støttede revisjonstabeller. Denne siden dekker hva som blir logget, hvor den bor, hvor lenge den oppbevares, hvordan API nøkler kan velges bort, og hvordan du kan spørre etter dataene.
 
-Implementasjonen finnes i `src/lib/compliance/index.ts` (T-43 — «Samsvarskontroller») og `src/lib/compliance/providerAudit.ts`. Revisjonsskriving utløser aldri unntak: Ved enhver feil ignoreres kallet uten melding, slik at revisjonslogging ikke kan avbryte hovedflyten for forespørsler.
+Implementeringen lever i `src/lib/compliance/index.ts` (T-43 — "Compliance Controls") og `src/lib/compliance/providerAudit.ts`. Revisjon skriver aldri kaste: ved enhver feil svelges samtalen stille slik at revisjonslogging ikke kan bryte hovedforespørselsflyten.
 
 ## Hva som logges
 
 ### Administrative revisjonshendelser (`audit_log`)
 
-Hvert kall til `logAuditEvent({ action, actor, target, details, ... })` oppretter én rad. Handlingsstrenger følger mønsteret `domain.verb` (eller `domain.verb.outcome`). Bekreftede handlingstyper i kodetreet inkluderer:
+Hvert kall til `logAuditEvent({ action, actor, target, details, ... })` produserer
+én rad. Handlingsstrenger følger et mønster med `domain.verb` (eller
+`domain.verb.outcome`). Bekreftede handlingstyper i treet inkluderer:
 
-| Handling                             | Kilde                                   |
-| ------------------------------------ | --------------------------------------- |
-| `auth.login.success`                 | `src/app/api/auth/login/route.ts`       |
-| `auth.login.failed`                  | `src/app/api/auth/login/route.ts`       |
-| `auth.login.locked`                  | `src/app/api/auth/login/route.ts`       |
-| `auth.login.error`                   | `src/app/api/auth/login/route.ts`       |
-| `auth.login.misconfigured`           | `src/app/api/auth/login/route.ts`       |
-| `auth.login.setup_required`          | `src/app/api/auth/login/route.ts`       |
-| `auth.logout.success`                | `src/app/api/auth/logout/route.ts`      |
-| `provider.credentials.created`       | `src/app/api/providers/route.ts`        |
-| `provider.credentials.updated`       | `src/app/api/providers/[id]/route.ts`   |
-| `provider.credentials.revoked`       | `src/app/api/providers/[id]/route.ts`   |
-| `provider.credentials.batch_revoked` | `src/app/api/providers/route.ts`        |
-| `sync.token.created`                 | `src/app/api/sync/tokens/route.ts`      |
-| `sync.token.revoked`                 | `src/app/api/sync/tokens/[id]/route.ts` |
-| `compliance.cleanup`                 | `src/lib/compliance/index.ts`           |
+| Handling                             | Kilde                                    |
+| ------------------------------------ | ---------------------------------------- |
+| `auth.login.success`                 | `src/app/api/auth/login/route.ts`        |
+| `auth.login.failed`                  | `src/app/api/auth/login/route.ts`        |
+| `auth.login.locked`                  | `src/app/api/auth/login/route.ts`        |
+| `auth.login.error`                   | `src/app/api/auth/login/route.ts`        |
+| `auth.login.misconfigured`           | `src/app/api/auth/login/route.ts`        |
+| `auth.login.setup_required`          | `src/app/api/auth/login/route.ts`        |
+| `auth.logout.success`                | `src/app/api/auth/logout/route.ts`       |
+| `provider.credentials.created`       | `src/app/api/providers/route.ts`         |
+| `provider.credentials.updated`       | `src/app/api/providers/[id]/route.ts`    |
+| `provider.credentials.revoked`       | `src/app/api/providers/[id]/route.ts`    |
+| `provider.credentials.batch_revoked` | `src/app/api/providers/route.ts`         |
+| `sync.token.created`                 | `src/app/api/sync/tokens/route.ts`       |
+| `sync.token.revoked`                 | `src/app/api/sync/tokens/[id]/route.ts`  |
+| `compliance.cleanup`                 | `src/lib/compliance/index.ts`            |
+| `api_key.auth.touch`                 | `src/server/authz/policies/clientApi.ts` |
 
-Hver oppføring registrerer `action`, `actor` (standardverdien er `"system"`), `target`, `details`/`metadata` (JSON), `ip_address`, `resource_type`, `status`, `request_id` og `timestamp`. Sensitive nøkler (`apiKey`, `accessToken`, `refreshToken`, `password`, alt som samsvarer med `*token`/`*secret`/`*apikey` osv.) maskeres rekursivt som `"[redacted]"` før raden skrives.
+Hver oppføring registrerer `action`, `actor` (standard er `"system"`), `target`,
+`details`/`metadata` (JSON), `ip_address`, `resource_type`, `status`,
+`request_id` og `timestamp`. Sensitive nøkler (`apiKey`, `accessToken`,
+`refreshToken`, `password`, alt som samsvarer med `*token`/`*secret`/`*apikey`,
+osv.) blir rekursivt maskert til `"[redacted]"` før raden skrives.
 
-### Kall til MCP-verktøy (`mcp_tool_audit`)
+Rader med `api_key.auth.touch` registrerer vellykkede API-nøkkelmetadata- og
+oppdagelseslesinger (GET/HEAD) som aldri når forespørselsloggen: hvilken nøkkel,
+når og den normaliserte banen, samordnet og begrenset til 1 000 rader. Nøkler
+med `noLog` og miljønøkkelen hoppes over. Den anropende partens IP-adresse og
+brukeragent legges bare til når funksjonsflagget
+`API_KEY_AUDIT_CLIENT_DETAILS_ENABLED` er aktivert (av som standard).
 
-Hvert kall til et MCP-verktøy skriver en rad via `open-sse/mcp-server/audit.ts`. Skjema (fra `src/lib/db/migrations/002_mcp_a2a_tables.sql`):
+### MCP-verktøykall (`mcp_tool_audit`)
+
+Hvert MCP-verktøykall skriver en rad via
+`open-sse/mcp-server/audit.ts`. Skjema (fra
+`src/lib/db/migrations/002_mcp_a2a_tables.sql`):
 
 | Kolonne          | Merknader                                  |
 | ---------------- | ------------------------------------------ |
-| `id`             | automatisk økende                          |
-| `tool_name`      | identifikator for MCP-verktøy              |
+| `id`             | autoincrement                              |
+| `tool_name`      | MCP-verktøyidentifikator                   |
 | `input_hash`     | sha256 av inndata (ingen nyttelast lagres) |
 | `output_summary` | kort, avkortet sammendrag                  |
 | `duration_ms`    | medgått tid                                |
-| `api_key_id`     | innringer (kan være null)                  |
+| `api_key_id`     | anroper (kan være null)                    |
 | `success`        | `1` / `0`                                  |
-| `error_code`     | endelig feilkode ved feil                  |
+| `error_code`     | terminal feilkode ved feil                 |
 | `created_at`     | ISO-tidsstempel                            |
 
-### Forespørsels-/brukslogger
+### Forespørsels- og brukslogger
 
-Dette er driftsrelatert telemetri (ikke utelukkende administrativ revisjon), men bruker den samme oppbevaringsprosessen:
+Dette er operasjonell telemetri (ikke strengt tatt administrativ revisjon), men
+de deler samme oppbevaringspipeline:
 
-- `usage_history` — aggregert bruk per forespørsel
-- `call_logs` — fullstendig logg per forespørsel (underlagt radgrense, se nedenfor)
-- `proxy_logs` — logg over proxytrafikk (underlagt radgrense)
-- `request_detail_logs` — eldre detaljert forespørselslogg (fjernes fortsatt hvis den finnes)
+- `usage_history` — bruksoppsummering per forespørsel
+- `call_logs` — full logg per forespørsel (underlagt radbegrensning, se nedenfor)
+- `proxy_logs` — logg over proxytrafikk (underlagt radbegrensning)
+- `request_detail_logs` — eldre detaljert forespørselslogg (beskjæres fortsatt hvis den finnes)
 
 ## Lagringsskjema
 
@@ -87,53 +103,48 @@ Indekser opprettes for `timestamp`, `action`, `actor`, `resource_type`,
 
 ## Oppbevaring og opprydding
 
-To separate oppbevaringsperioder brukes:
+To separate oppbevaringsvinduer overholdes:
 
-| Miljøvariabel               | Standard | Gjelder for                                                       |
-| --------------------------- | -------- | ----------------------------------------------------------------- |
-| `APP_LOG_RETENTION_DAYS`    | `7`      | `audit_log`, `mcp_tool_audit`                                     |
-| `CALL_LOG_RETENTION_DAYS`   | `7`      | `usage_history`, `call_logs`, `proxy_logs`, `request_detail_logs` |
-| `CALL_LOGS_TABLE_MAX_ROWS`  | `100000` | Begrensning av antall rader for `call_logs`                       |
-| `PROXY_LOGS_TABLE_MAX_ROWS` | `100000` | Begrensning av antall rader for `proxy_logs`                      |
+| Env var                     | Misligholde | Gjelder for                                                       |
+| --------------------------- | ----------- | ----------------------------------------------------------------- |
+| `APP_LOG_RETENTION_DAYS`    | `7`         | `audit_log`, `mcp_tool_audit`                                     |
+| `CALL_LOG_RETENTION_DAYS`   | `7`         | `usage_history`, `call_logs`, `proxy_logs`, `request_detail_logs` |
+| `CALL_LOGS_TABLE_MAX_ROWS`  | `100000`    | Row-cap trim for `call_logs`                                      |
+| `PROXY_LOGS_TABLE_MAX_ROWS` | `100000`    | Row-cap trim for `proxy_logs`                                     |
 
-`cleanupExpiredLogs()` kjører oppbevaringsprosessen. Den startes ved serveroppstart
-fra `src/instrumentation-node.ts`. Hver kjøring logger en
-`compliance.cleanup`-revisjonshendelse med antall slettede rader per tabell. Beskjæring av proxy-/anropslogger
-utføres satsvis (`BATCH_SIZE = 5000`) for å unngå langvarige skrivelåser.
+`cleanupExpiredLogs()` kjører oppbevaringspasset. Det er planlagt etter serveroppstart fra `src/instrumentation-node.ts` uten å bli avventet, så oppstart venter ikke på at en stor utløpt `usage_history` backlog skal rulles opp og slettes. Passet kjører i bakgrunnen én UTC dag per uttalelse og gir mellom dager (hver dags sammendrag og sletting utføres fortsatt synkront på SQLite), og det planlagte oppbevaringspasset serialiseres bak det i stedet for å overlappe. Hver kjøring logger en `compliance.cleanup` -revisjonshendelse med antall sletteteller per tabell, og brukshistorikkpasset logger én fremdriftslinje per slettet dag. Trimming av proxy-logg er batch (`BATCH_SIZE = 5000`) for å unngå lange skrivelåser. Utløpte `call_logs` -rader og rader over `call_logs` hetten slettes 500 om gangen. Passet gir etter for hendelsessløyfen etter hver av disse batchene, så forespørsler blir servert i mellom.
 
-Manuell opprydding av forespørselshistorikk er atskilt fra oppbevaringsprosessen. Siden Forespørselslogger
-kaller `POST /api/settings/purge-request-history`, som sletter `call_logs`,
-eldre `request_detail_logs` og lokale forespørselsartefakter under
-`${DATA_DIR}/call_logs/`.
+Manuell opprydding av forespørselshistorikk er atskilt fra oppbevaring. Siden Request Logs kaller `POST /api/settings/purge-request-history`, som sletter `call_logs`, eldre `request_detail_logs` og lokale forespørselsartefakter under `${DATA_DIR}/call_logs/`.
 
-Standardverdiene er definert i `src/lib/logEnv.ts`
-(`DEFAULT_APP_LOG_RETENTION_DAYS = 7`, `DEFAULT_CALL_LOG_RETENTION_DAYS = 7`).
+Standarder er definert i `src/lib/logEnv.ts` (`DEFAULT_APP_LOG_RETENTION_DAYS = 7`, `DEFAULT_CALL_LOG_RETENTION_DAYS = 7`).
 
-## Reservasjon mot `noLog` (per API-nøkkel)
+## `noLog` Opt-out (per API nøkkel)
 
-API-nøkler kan merkes slik at etterfølgende anropstrafikk for dem ikke logges. Flagget
-ligger i tabellen `api_keys` (`no_log INTEGER DEFAULT 0`) og speiles
-i et sett i minnet for raske oppslag.
+API -nøkler kan flagges slik at deres nedstrøms samtaletrafikk ikke logges. Flagget bor på `api_keys` bordet (`no_log INTEGER DEFAULT 0`) og speiles i et minnesett for hot-path-oppslag.
 
 ```bash
-# Opprett en nøkkel uten logging (administrasjonsautentisering kreves)
+# Create a no-log key (management auth required)
 curl -X POST http://localhost:20128/api/keys \
   -H "Cookie: auth_token=..." \
   -H "Content-Type: application/json" \
   -d '{"name": "Privacy key", "noLog": true}'
 ```
 
-Hjelpefunksjoner (`src/lib/compliance/index.ts`):
+Hjelpere (`src/lib/compliance/index.ts`):
 
-- `setNoLog(apiKeyId, true|false)` — aktiver eller deaktiver oppføringen i minnet
-- `isNoLog(apiKeyId)` — kontrolleres i forespørselsflyten; faller tilbake til en 30 sekunders
-  hurtigbufret lesing fra `api_keys.no_log`
-- `NO_LOG_API_KEY_IDS` (miljøvariabel, kommaseparert) — forhåndslastes i settet i minnet
-  ved oppstart; nyttig når du ikke kan endre kolonnen direkte
+- `setNoLog(apiKeyId, true|false)` — veksle mellom oppføringen i minnet
+- `isNoLog(apiKeyId)` — sjekket på forespørselsbanen; faller tilbake til en 30 s bufret lesing fra `api_keys.no_log`
+- `NO_LOG_API_KEY_IDS` (env, kommaseparert) — forhåndslastet inn i minnesettet ved oppstart; nyttig når du ikke kan bytte kolonne direkte
 
-Administrative revisjonshendelser (innlogging, leverandørendringer, MCP-verktøykall osv.)
-påvirkes **ikke** av `noLog` — reservasjonen gjelder bare logging av trafikk
-per forespørsel.
+Administrative revisjonshendelser (pålogging, leverandørendringer, MCP verktøyoppkall, etc.) er** ikke** påvirket av `noLog` — kun per forespørsel trafikklogging er valgt bort.
+
+### Fravalg per forespørsel (`x-omniroute-no-log`)
+
+En klient kan velge en enkelt slutningsforespørsel ut av nyttelast-persistens uten å opprette en dedikert nøkkel. Send `x-omniroute-no-log: true` på forespørselen (`1` og `yes` godtas også, skiller mellom store og små bokstaver). Det gjelder for hver chat-familie-rute som går gjennom chat-behandleren: Chat-fullføringer, svar, meldinger, fullføringer og den Gemini-kompatible banen. Call-log-raden er fortsatt skrevet med tidsstempel, modell, leverandør, status, varighet og token-antall, men `request_body`, `response_body`, forespørselssammendrag og pipeline-artefakter er utelatt.
+
+Overskriften er ORed med nøkkelflagget: en no-log key forblir no-log uavhengig av header, og headeren kan ikke reaktivere logging for en no-log key. Overskriften fjernes før forespørselen videresendes oppstrøms.
+
+Denne overskriften gjør det** ikke** deaktiver minneutvinning eller den semantiske hurtigbufferen. Send `x-omniroute-no-memory: true` og `x-omniroute-no-cache: true` ved siden av den når forespørselen heller ikke må vedvare innhold i disse undersystemene.
 
 ## REST-API
 

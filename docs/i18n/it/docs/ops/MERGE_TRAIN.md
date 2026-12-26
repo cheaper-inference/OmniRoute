@@ -4,68 +4,63 @@
 
 ---
 
-Dalla v3.8.49 (WS3.2/WS3.4 del piano qualità/velocità), il percorso di merge predefinito per le
-PR revisionate in `release/vX.Y.Z` è la **coda di merge di Mergify** (`.mergify.yml`);
-il **merge train manuale** documentato di seguito è il PERCORSO ALTERNATIVO, usato durante gli incidenti,
-i freeze di release o nel caso in cui il piano Open Source di Mergify dovesse cambiare.
+## Atterraggio su un ramo di rilascio
 
-## Percorso predefinito: la coda di Mergify
+La coda omnidirezionale regola gli sbarchi in `release/vX.Y.Z`. Leggi lo `mode` di livello superiore in `config/merge-queue/config.json` sul ramo predefinito prima di eseguire un PR. Vedi [Omni-Queue](OMNI_QUEUE.md).
 
-1. La PR viene revisionata e resa verde dalle campagne e approvata dal gate ⭐
-   pre-merge del proprietario (il report + la decisione per ciascun elemento — vedere `/merge-prs`, passaggio 0.75).
-2. Il proprietario (o la sessione che agisce in base alla decisione del proprietario) applica l'etichetta **`queue`**.
-   L'etichetta È l'approvazione al merge; Mergify si limita a eseguirlo.
-3. Mergify raggruppa fino a 10 PR in coda, convalida il batch rispetto ai fast-gate
-   ed esegue il merge (squash). Un batch rosso viene **suddiviso automaticamente tramite bisezione**: la PR
-   responsabile viene isolata in circa log2(N) riconvalide e rimossa dalla coda; le altre procedono.
-4. Dopo il merge, il workflow continuo release-green convalida il nuovo tip al push
-   e apre una issue di attribuzione se la combinazione ha introdotto una regressione (senza mai eseguire un auto-revert).
+- **`shadow`** esegue la convalida e lascia l'atterraggio a un'unione manuale. Applicare `omni-queue` allo PR approvato nella sua testa finale. Verifica l'idoneità con `npm run queue -- why <PR>`. Aspetta il verdetto per quella testa in `npm run queue -- history --base <branch>`. Procedi su `would-land`. Su `culprit-found` o `would-dequeue`, mantieni l'unione e risolvi la causa.
+- **Eccezioni ombra.** Un treno con CI verde piena contro la punta base attuale può procedere senza un verdetto di coda separato. La stessa eccezione si applica quando la testa PR contiene già la punta base corrente.
+- **`live`** utilizza l'etichetta `omni-queue` per attivare l'atterraggio. Solo la coda ottiene lo PR. Lascia i comandi di unione e dirigi i push alla coda.
 
-Misure di sicurezza (rispecchiano le regole vincolanti n. 21/22 di `CLAUDE.md`):
+Ogni pianerottolo necessita dell'autorizzazione del proprietario e delle opportune verifiche previste. Applicare `omni-queue` solo dopo che il proprietario ha autorizzato lo sbarco. PRs in coda che toccano percorsi protetti richiedono anche la decisione `protected-approved` del proprietario per quello PR.
 
-- **Freeze di release aperto** → NON etichettare le PR destinate al branch congelato; indirizzarle prima
-  al branch `release/vX+1` attivo.
-- **PR in corso di un'altra sessione** → non etichettarla mai; solo la sessione proprietaria mette in coda
-  il proprio lavoro.
-- Le diff di soli test e le PR con etichetta `hotfix` eseguono già una CI ridotta (vedere
-  `RELEASE_CHECKLIST.md` → Corsia rapida per hotfix); le condizioni della coda accettano qualsiasi
-  insieme di check sia stato effettivamente eseguito (`#check-failure=0` + `#check-pending=0`).
+Il set di regole "Richiedi porte verdi al rilascio attivo" richiede `Gate / CI` e `Gate / Quality` verdi sulla testa. Non usare mai `--admin` per bypassare un cancello rosso. Un blocco di rilascio del blocco si fonde nel ramo congelato. Vedi [la regola difficile 21](HARD_RULES_DETAIL.md). Non etichettare, unire o inviare mai a una richiesta pull che sta funzionando in un'altra sessione. Vedi [la regola difficile 22](HARD_RULES_DETAIL.md).
 
-## Percorso alternativo: il merge train manuale
+## La richiesta di prelievo del treno
 
-Da usare quando la coda non è disponibile. Formalizza la pratica che ha smaltito 33 PR in
-un solo giorno durante il ciclo v3.8.47:
+1. Avvia una diramazione del treno all'attuale punta della base di rilascio. Integra gli esatti capi dei membri approvati utilizzando i commit di unione. Preserva la cronologia dei commit evitando schiacciamenti e rebase.
+2. Apri una richiesta pull per la filiale del treno. Convalida PR con il proprio CI completo sul suggerimento base corrente. Ricontrollare la punta della base e le teste dei membri approvati prima dell'atterraggio. Aggiorna il treno e il suo CI quando cambia il candidato validato.
+3. Fai atterrare il treno PR con un commit di unione nella modalità coda applicabile. In modalità live, il metodo di destinazione `merge-ff` della coda preserva i commit di unione. Le teste dei membri originali diventano raggiungibili dal ramo di rilascio. GitHub contrassegna il membro PRs come unito e i commit mantengono i propri autori.
 
-1. **Comporre il batch** (~10–30 PR revisionate e approvate). Controllare le collisioni `linked:`
-   (stessi `tap.testFiles`, stesse sezioni del CHANGELOG) e serializzarle.
-2. **Convalidare UNA SOLA VOLTA**: in un worktree isolato basato sul tip della release, eseguire localmente il merge di tutte le
-   head del batch, quindi eseguire la suite equivalente a quella di release
-   (`npm run check:release-green`, aggiungendo `--with-build` prima di una release).
-   `scripts/release/merge-train.sh <base> <PR#>…` automatizza i passaggi 1–2 (le
-   PR in conflitto vengono espulse e il train prosegue). La modalità completa esegue `npm run test:unit`, ossia il
-   runner ottimizzato per la macchina (`--test-concurrency=20`), **non** i due shard CI sequenziali
-   da 4 core, che facevano girare la fase dominante a circa il 25% di una macchina a 16 core (problema risolto il
-   2026-07-18). `--fast` (per smaltire mega-train nella stessa giornata, con approvazione del proprietario il 2026-07-18)
-   mantiene tutti i gate statici + vitest, ma esegue soltanto i file node:test modificati dalle
-   PR incluse; la suite COMPLETA deve comunque essere eseguita almeno una volta al giorno sul
-   tip accumulato (un train senza `--fast`).
-3. **Verde** → eseguire il merge delle PR in sequenza (ricontrollando `state,headRefOid` prima di ciascuna:
-   una PR la cui head è stata modificata torna in revisione). Dimostrare che la diff netta di ogni merge corrisponda alla
-   modifica propria della PR (nessun revert tramite risoluzione automatica: verificare `git diff --stat` per individuare
-   eliminazioni fuori ambito).
-4. **Rosso** → suddividere il batch a metà tramite bisezione (convalidando ciascuna metà), anziché riconvalidare
-   le PR una per una; reinserire la PR responsabile nella coda di revisione insieme alle evidenze.
-5. **Mai**: eseguire il merge in un branch congelato durante un freeze; usare `git stash` ovunque;
-   rieseguire indiscriminatamente la CI sperando che un rosso scompaia (regola: un rosso è un'informazione).
+Un esempio pubblico è [PR #21071](https://github.com/cheaper-inference/OmniRoute/pull/21071). Ha combinato 18 membri PRs ed è arrivato con un commit di fusione il 24-11-2026.
 
-## Livelli (perché la coda è sicura anche solo con i fast-gate)
+Anche una sincronizzazione da `main` al ramo di rilascio successivo avviene tramite un commit di unione. La conservazione dell'ascendenza `main` è necessaria per i successivi sync-back. Vedere [Isolamento dell'albero di lavoro](WORKTREE_ISOLATION.md#sync-back-landings-are-merge-commits-never-squash).
 
-- **Per PR** (fast-gate di quality.yml): test interessati dalla TIA + unit test completi su 4 shard +
-  vitest + insieme di controlli lint + typecheck + integrità di documentazione/changelog.
-- **Per batch/tip** (release-green continuo): gate VINCOLANTI `--quick` a ogni push sul
-  branch di release; esecuzioni complete `--with-build --full-ci` 3 volte al giorno.
-- **Per release** (ci.yml sulla PR di release): la matrice completa, inclusi E2E ×9,
-  artefatto del pacchetto + test rapido di avvio del tarball, coverage/ratchet.
+## Il validatore locale del treno di fusione
 
-Nulla viene convalidato meno di prima: la parte più pesante viene semplicemente eseguita per batch/tip
-anziché per PR, eliminando così i round trip O(N).
+```bash
+scripts/release/merge-train.sh [--plan] [--fast] <base-branch> <PR#> [<PR#>...]
+```
+
+Il validatore recupera la base e le teste PR e le combina in un albero di lavoro usa e getta. Esegue la sua suite di parità una volta sull'albero risultante. Un conflitto di head fetch o merge non riuscito espelle PR e lo script continua con il restante PRs.
+
+- **`--plan`** stampa i passaggi della modalità selezionata ed esce senza creare un albero di lavoro o contattare il remoto. Combinalo con `--fast` per ispezionare il piano veloce.
+- **`--fast`** esegue le porte statiche comuni, i file `node:test` modificati selezionati in `tests/unit/` e `npm run test:vitest`. Eseguire una convalida locale completa almeno una volta al giorno sulla punta accumulata quando si utilizza la modalità veloce.
+- **Modalità completa** aggiunge le porte statiche completamente complete ed esegue `npm run test:unit` e `npm run test:vitest`.
+
+Un gate statico difettoso viene eseguito nuovamente sulla base non toccata se la sonda base è disponibile. Lo script riporta i guasti ereditati e continua quando ogni riga di violazione riconosciuta appare anche sulla base e il conteggio totale non è aumentato.
+
+| Uscita | Senso                                                                                                                                                                            |
+| ------ | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `0`    | Stampato il piano o completato la suite. Il riepilogo della suite elenca tutti gli errori statici ereditati e PRs espulsi.                                                       |
+| `1`    | Argomenti non validi, nessun checkout Git, preflight non riuscito o nessun PR imbarcato.                                                                                         |
+| `2`    | Un controllo della suite non è riuscito e non è stato qualificato come ereditato. L'operatore può dividere in due il batch, espellere lo PR incriminato ed eseguirlo nuovamente. |
+
+Un pass locale fornisce prove diagnostiche solo per il dossier del proprietario. Ogni pianerottolo richiede comunque l'autorizzazione del proprietario, i propri controlli richiesti e il verdetto della coda ombra, ove applicabile.
+
+## Classificazione
+
+- **Per PR.** CI e Qualità selezionano i controlli in base ai percorsi modificati. Il codice PRs esegue controlli di qualità rapidi e test interessati, con unità separate e lavori Vitest in CI.
+- **Per candidato in coda.** CI e Qualità eseguono il profilo completo del candidato composto sulla sua coda rif.
+- **Per suggerimento di rilascio.** Release-Green esegue cancelli veloci e duri sui push che corrispondono ai filtri del suo percorso. Tre esecuzioni pianificate al giorno utilizzano l'intera scansione per il ramo di rilascio.
+- **Per rilascio.** La matrice CI completa include frammenti E2E, convalida del pacchetto, fumo di avvio tarball e controlli di copertura. Consulta la [lista di controllo del rilascio](RELEASE_CHECKLIST.md).
+
+## Prerequisiti per il nuovo checkout per `merge-train.sh`
+
+Il preflight viene eseguito prima di creare alberi di lavoro. Installa le dipendenze con `npm ci`. Confermare che `node_modules/.bin/tsc` sia eseguibile e che `node_modules/node_modules` sia assente. Verifica che `node_modules/.bin/bun --version` abbia esito positivo.
+
+Se la postinstallazione Bun è stata saltata, esegui `(cd node_modules/bun && node install.js)`. La coerenza del provider e i controlli dei simboli noti utilizzano Bun. Il validatore esegue `npm run check:cycles:ratchet` come porta di blocco. Il comando `npm run check:cycles` autonomo è consultivo.
+
+## Storia
+
+La coda di unione Mergify è stata ritirata il 19-11-2026.

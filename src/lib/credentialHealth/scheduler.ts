@@ -23,6 +23,8 @@ import { testSingleConnection } from "@/app/api/providers/[id]/test/route";
 import { getProviderConnections } from "@/lib/db/providers";
 import { getCachedSettings } from "@/lib/db/readCache";
 import { setCredentialHealth, initCredentialCache } from "@/lib/credentialHealth/cache";
+import { runAutoDisabledRevalidation } from "@/lib/credentialHealth/autoDisabledRevalidation";
+import { runDailyQuotaRevalidation } from "@/lib/credentialHealth/quotaDailyRevalidationRunner";
 import {
   DEFAULT_SWEEP_INTERVAL_MS,
   isCredentialProbeInconclusive,
@@ -30,6 +32,7 @@ import {
 } from "@/lib/credentialHealth/probePolicy";
 import { isInRefreshBackoff } from "@/lib/tokenRefreshCircuit";
 import { emit } from "@/lib/events/eventBus";
+import { isBackgroundServicesDisabled } from "@/lib/env/backgroundServices";
 import { isAutomatedTestProcess } from "@/shared/utils/testProcess";
 import { SEARCH_VALIDATOR_CONFIGS } from "@/lib/providers/validation/searchProviders";
 
@@ -82,6 +85,7 @@ function isBuildProcess(): boolean {
 
 function isCredentialHealthCheckDisabled(): boolean {
   if (isBuildProcess() || isAutomatedTestProcess()) return true;
+  if (isBackgroundServicesDisabled()) return true;
   const val = process.env.OMNIROUTE_DISABLE_CREDENTIAL_HEALTH_CHECK;
   return val ? TRUE_ENV_VALUES.has(val.trim().toLowerCase()) : false;
 }
@@ -191,11 +195,13 @@ async function testConnection(
 
     // Deliberate skips never rewrite credential health or failure state.
     // Unsupported validation capability is stable enough to honor the
-    // connection's configured interval; an exclusive-lease skip intentionally
-    // remains due on the next global sweep so recovery is not delayed.
+    // connection's configured interval, and so is a Kimi probe the provider
+    // received and declined (provider_busy): it already spent an upstream
+    // attempt. An exclusive-lease skip intentionally remains due on the next
+    // global sweep so recovery is not delayed.
     if (result.skipped === true) {
       const diagnosis = result.diagnosis as { code?: string } | undefined;
-      if (diagnosis?.code === "unsupported") {
+      if (diagnosis?.code === "unsupported" || diagnosis?.code === "provider_busy") {
         getSchedulerState().perConnTiming.set(connectionId, {
           lastAttemptAt: startTime,
           nextAttemptAt: startTime + intervalMs,
@@ -295,7 +301,7 @@ async function testConnection(
       nextAttemptAt: Date.now() + nextBackoff,
     });
 
-    setCredentialHealth(connectionId, provider, "error", message);
+    setCredentialHealth(connectionId, provider, "error", message, "runtime_error", "scheduler");
 
     if (currentFailures <= 2) {
       console.log(
@@ -325,9 +331,49 @@ export async function sweep(): Promise<void> {
       globalIntervalMs = resolveCredentialHealthSweepInterval(null);
     }
 
+    // #20343: a quota lock that outlives a day gets one probe a day (opt-in), so
+    // an early upstream reset — or a lock derived from a bad parse — stops parking
+    // the model until the announced window ends. Runs before the active pass so a
+    // recovered model is already unlocked when that pass builds its candidate list.
+    try {
+      const quotaRevalidation = await runDailyQuotaRevalidation({
+        sweepIntervalMs: globalIntervalMs,
+      });
+      if (quotaRevalidation.recovered > 0) {
+        console.log(
+          LOG_PREFIX,
+          `♻️ Quota revalidation cleared ${quotaRevalidation.recovered} lock(s) that recovered early`
+        );
+      }
+    } catch (error) {
+      // Never let this pass break the sweep: the locks simply stay as they were.
+      console.warn(
+        LOG_PREFIX,
+        `Quota revalidation skipped (non-fatal): ${
+          error instanceof Error ? error.message : String(error)
+        }`
+      );
+    }
+
+    // #16190: connections the gateway switched off by itself get a slow, capped
+    // retest (operator-disabled ones never do); a passing one is back on, its
+    // pacing is seeded so the active pass below does not probe it twice, and the
+    // health cache shows it active right away.
+    const revalidation = await runAutoDisabledRevalidation({ sweepIntervalMs: globalIntervalMs });
+    for (const conn of revalidation.reactivated) {
+      const testedAt = Date.now();
+      const intervalMs = getConnIntervalMs(conn, globalIntervalMs) ?? globalIntervalMs;
+      state.perConnTiming.set(conn.id, {
+        lastAttemptAt: testedAt,
+        nextAttemptAt: testedAt + intervalMs,
+      });
+      setCredentialHealth(conn.id, String(conn.provider ?? ""), "active");
+    }
+
     // Get active provider connections only (API-key + OAuth). Disabled
     // connections are excluded from routing and must not consume health-check
-    // concurrency or delay the scheduler with avoidable upstream timeouts.
+    // concurrency or delay the scheduler with avoidable upstream timeouts; the
+    // retest above is the only exception, capped per sweep.
     let connections: Array<{
       id: string;
       provider: string;

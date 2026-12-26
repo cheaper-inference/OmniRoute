@@ -21,10 +21,16 @@ import net from "node:net";
 import tls from "node:tls";
 import type { EventEmitter } from "node:events";
 
-import { resolveProxyForRequest } from "../../utils/proxyFetch.ts";
+import { stripIpv6Brackets } from "../../utils/proxyFamily.ts";
+import { hasAmbientProxyContext, resolveProxyForRequest } from "../../utils/proxyFetch.ts";
+import { assertSocksCredentialFits } from "../../utils/socksConnectorWithFamily.ts";
+// proxyDispatcher.ts re-exports decodeUserinfo, so this module adds no open-sse → src import.
+import { decodeUserinfo } from "../../utils/proxyDispatcher.ts";
 
 const DEFAULT_TUNNEL_TIMEOUT_MS = 15_000;
 const HEADER_TERMINATOR = "\r\n\r\n";
+/** A CONNECT response header block larger than this is treated as hostile. */
+export const MAX_CONNECT_HEADER_BYTES = 64 * 1024;
 
 export type ProxyTunnelOptions = {
   targetHost: string;
@@ -44,6 +50,10 @@ export type ConnectResponse = {
  * Resolve the proxy URL that a Cursor HTTP/2 request to `targetUrl` must use,
  * or `null` for a direct connection. Thin wrapper over the shared resolver so
  * the executor never re-implements precedence or bypass rules.
+ *
+ * Fails closed: when the request runs under a pinned context proxy and that
+ * proxy cannot be resolved, this throws instead of returning `null`, because a
+ * direct connection would send the request out on the host IP.
  */
 export function resolveCursorH2ProxyUrl(targetUrl: string): string | null {
   try {
@@ -52,8 +62,14 @@ export function resolveCursorH2ProxyUrl(targetUrl: string): string | null {
     } | null;
     const proxyUrl = resolved?.proxyUrl;
     return typeof proxyUrl === "string" && proxyUrl.length > 0 ? proxyUrl : null;
-  } catch {
-    // Proxy resolution must never break the request: fall back to direct.
+  } catch (error) {
+    if (hasAmbientProxyContext()) {
+      throw new Error(
+        "Cursor HTTP/2 proxy could not be resolved; refusing to fall back to a direct connection",
+        { cause: error }
+      );
+    }
+    // No pinned proxy: an unusable environment proxy keeps the direct fallback.
     return null;
   }
 }
@@ -69,11 +85,23 @@ export function parseH2Authority(targetUrl: string): { host: string; port: numbe
  * `http2.connect({ createConnection })` expects to receive.
  */
 export function tlsConnectOverTunnel(socket: net.Socket, servername: string): tls.TLSSocket {
-  return tls.connect({
+  const tlsSocket = tls.connect({
     socket,
     servername,
     ALPNProtocols: ["h2"],
   });
+  // A peer that ignores ALPN would otherwise leave the HTTP/2 session hanging.
+  tlsSocket.once("secureConnect", () => {
+    if (tlsSocket.alpnProtocol === "h2") return;
+    // Defer: http2 attaches its session in a later `secureConnect` listener, and
+    // a socket destroyed before that trips a native assertion in node:http2.
+    process.nextTick(() => {
+      if (!tlsSocket.destroyed) {
+        tlsSocket.destroy(new Error("TLS peer did not negotiate h2 via ALPN"));
+      }
+    });
+  });
+  return tlsSocket;
 }
 
 /** Build the CONNECT request for an HTTP proxy hop, with optional Basic auth. */
@@ -83,8 +111,8 @@ export function buildConnectRequest(host: string, port: number, proxy: URL): Buf
 
   if (proxy.username || proxy.password) {
     // URL components arrive percent-encoded; the wire value must be the raw pair.
-    const user = decodeURIComponent(proxy.username);
-    const pass = decodeURIComponent(proxy.password);
+    const user = decodeUserinfo(proxy.username);
+    const pass = decodeUserinfo(proxy.password);
     const token = Buffer.from(`${user}:${pass}`, "utf8").toString("base64");
     lines.push(`Proxy-Authorization: Basic ${token}`);
   }
@@ -128,9 +156,14 @@ export function isSocksProxyProtocol(protocol: string): boolean {
 
 async function createSocksTunnel(options: ProxyTunnelOptions, proxy: URL): Promise<net.Socket> {
   if (options.signal?.aborted) throw new Error("aborted");
+  const userId = proxy.username ? decodeUserinfo(proxy.username) : undefined;
+  const password = proxy.password ? decodeUserinfo(proxy.password) : undefined;
+  const type = proxy.protocol === "socks4:" || proxy.protocol === "socks4a:" ? 4 : 5;
+  // Before the dial: an over-long SOCKS5 credential would otherwise throw
+  // inside the socks client's socket handler and kill the process.
+  assertSocksCredentialFits({ userId, password }, type);
   const { SocksClient } = await import("socks");
   if (options.signal?.aborted) throw new Error("aborted");
-  const type = proxy.protocol === "socks4:" || proxy.protocol === "socks4a:" ? 4 : 5;
   const socket = net.connect({ host: proxy.hostname, port: Number(proxy.port) || 1080 });
   let onAbort: (() => void) | undefined;
   const aborted = new Promise<never>((_, reject) => {
@@ -156,8 +189,8 @@ async function createSocksTunnel(options: ProxyTunnelOptions, proxy: URL): Promi
           host: proxy.hostname,
           port: Number(proxy.port) || 1080,
           type,
-          ...(proxy.username ? { userId: decodeURIComponent(proxy.username) } : {}),
-          ...(proxy.password ? { password: decodeURIComponent(proxy.password) } : {}),
+          ...(userId ? { userId } : {}),
+          ...(password ? { password } : {}),
         },
         command: "connect",
         destination: { host: options.targetHost, port: options.targetPort },
@@ -214,10 +247,12 @@ export function createProxyTunnelSocket(options: ProxyTunnelOptions): Promise<ne
 
     const isTlsProxy = proxy.protocol === "https:";
     const port = Number(proxy.port) || (isTlsProxy ? 443 : 80);
+    const tlsHost = stripIpv6Brackets(proxy.hostname);
     // An https:// proxy speaks TLS before CONNECT. Writing CONNECT in cleartext
     // makes it drop the connection and would expose Proxy-Authorization.
+    // IP literals are verified against the certificate using host, with no SNI.
     const socket: net.Socket = isTlsProxy
-      ? tls.connect({ host: proxy.hostname, port, servername: proxy.hostname })
+      ? tls.connect({ host: tlsHost, port, servername: net.isIP(tlsHost) ? undefined : tlsHost })
       : net.connect({ host: proxy.hostname, port });
     const readyEvent = isTlsProxy ? "secureConnect" : "connect";
 
@@ -256,6 +291,18 @@ export function createProxyTunnelSocket(options: ProxyTunnelOptions): Promise<ne
     function onData(chunk: Buffer) {
       buffered = buffered.length === 0 ? Buffer.from(chunk) : Buffer.concat([buffered, chunk]);
       const parsed = parseConnectResponse(buffered);
+      if (
+        parsed
+          ? parsed.headerEnd > MAX_CONNECT_HEADER_BYTES
+          : buffered.length > MAX_CONNECT_HEADER_BYTES
+      ) {
+        fail(
+          new Error(
+            `Proxy CONNECT response headers too large (> ${MAX_CONNECT_HEADER_BYTES} bytes)`
+          )
+        );
+        return;
+      }
       if (!parsed) return;
 
       if (parsed.status !== 200) {
@@ -268,8 +315,13 @@ export function createProxyTunnelSocket(options: ProxyTunnelOptions): Promise<ne
       // Bytes past the header block already belong to the tunnelled stream
       // (a fast proxy can coalesce them into the same TCP segment). Push them
       // back so the TLS layer above does not lose the ServerHello.
+      // Pause first: a flowing socket with no `data` listener would discard them,
+      // while the TLS wrapper drains whatever is still buffered.
       const leftover = buffered.subarray(parsed.headerEnd);
-      if (leftover.length > 0) socket.unshift(leftover);
+      if (leftover.length > 0) {
+        socket.pause();
+        socket.unshift(leftover);
+      }
       resolve(socket);
     }
 

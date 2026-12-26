@@ -20,6 +20,7 @@ import assert from "node:assert/strict";
 import fs from "node:fs";
 import os from "node:os";
 import path from "node:path";
+import { CALL_LOG_SETTLE_TIMEOUT_MS } from "../helpers/callLogSettle.ts";
 
 const dataDir = fs.mkdtempSync(path.join(os.tmpdir(), "omniroute-chat-keepalive-func-"));
 process.env.DATA_DIR = dataDir;
@@ -112,13 +113,13 @@ test("route buffers its keepalive bytes under the caller's X-Correlation-Id", as
   // The slow path has committed: the wrapper has written its startup frame to the wire.
   const reader = res.body!.getReader();
   const first = await reader.read();
-  assert.match(new TextDecoder().decode(first.value), /chatcmpl-keepalive/);
+  assert.match(new TextDecoder().decode(first.value), /"id":"","object":"chat\.completion\.chunk"/);
 
   // Only the route's `correlationId: reqId` makes the wrapper buffer what it wrote.
   const buffered = takeEarlyKeepaliveBytes(correlationId).join("");
   assert.match(
     buffered,
-    /chatcmpl-keepalive/,
+    /"id":"","object":"chat\.completion\.chunk"/,
     "withEarlyStreamKeepalive must receive the request's correlation id from the route"
   );
 
@@ -145,19 +146,23 @@ test("slow streaming chat request persists keepalive bytes in the call-log row",
     if (done) break;
     wire += decoder.decode(value);
   }
-  assert.match(wire, /chatcmpl-keepalive/, "wire must carry the keepalive startup frame");
+  assert.match(
+    wire,
+    /"id":"","object":"chat\.completion\.chunk"/,
+    "wire must carry the keepalive startup frame"
+  );
   assert.match(wire, /chatcmpl-keepalive-func/, "wire must carry the upstream chunk");
 
   // The journal row is keyed on an internal traceId, not the caller correlation id:
   // find the recent row carrying ours, then re-read it in full (summary rows lack
   // the pipeline payloads). Persistence is async, so poll briefly.
   const { getCallLogs, getCallLogById } = await import("../../src/lib/usage/callLogs.ts");
-  const deadline = Date.now() + 5_000;
+  const deadline = Date.now() + CALL_LOG_SETTLE_TIMEOUT_MS;
   let row: Record<string, unknown> | null = null;
   while (!row && Date.now() < deadline) {
     const recent = (await getCallLogs({ limit: 10 })) as Array<Record<string, unknown>>;
     const summary = recent.find((r) => JSON.stringify(r).includes(correlationId));
-    if (summary?.id) {
+    if (summary?.id && summary.detailState === "ready") {
       row = (await getCallLogById(summary.id as string)) as Record<string, unknown> | null;
     }
     if (!row) await new Promise((resolve) => setTimeout(resolve, 50));
@@ -169,7 +174,7 @@ test("slow streaming chat request persists keepalive bytes in the call-log row",
   const client = (payload.streamChunks?.client ?? []).join("");
   assert.match(
     client,
-    /chatcmpl-keepalive/,
+    /"id":"","object":"chat\.completion\.chunk"/,
     "persisted streamChunks.client must contain the keepalive bytes written directly to the wire"
   );
 });

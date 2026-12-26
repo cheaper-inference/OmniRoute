@@ -4,68 +4,63 @@
 
 ---
 
-Sedan v3.8.49 (WS3.2/WS3.4 i kvalitets-/hastighetsplanen) är standardsökvägen för att slå samman
-granskade PR:er till `release/vX.Y.Z` **Mergifys sammanslagningskö** (`.mergify.yml`);
-det **manuella sammanslagningståget** som dokumenteras nedan är RESERVLÖSNINGEN — det används vid incidenter,
-releasefrysningar eller om Mergifys Open Source-plan någon gång ändras.
+## Landar på en släppgren
 
-## Standardsökväg: Mergify-kön
+Omni-kön styr landningar i `release/vX.Y.Z`. Läs toppnivån `mode` i `config/merge-queue/config.json` på standardgrenen innan du landar en PR. Se [Omni-Queue](OMNI_QUEUE.md).
 
-1. PR:en granskas/får grönt ljus av kampanjerna och godkänns av ägarens ⭐-kontroll före sammanslagning
-   (rapporten + beslut per objekt — se `/merge-prs` steg 0.75).
-2. Ägaren (eller sessionen som agerar utifrån ägarens beslut) lägger till etiketten **`queue`**.
-   Etiketten ÄR godkännandet för sammanslagning; Mergify verkställer det bara.
-3. Mergify grupperar upp till 10 köade PR:er, validerar gruppen mot snabbkontrollerna
-   och slår samman (squash). En röd grupp **delas automatiskt på mitten** — den felande PR:en
-   isoleras efter cirka log2(N) omvalideringar och tas bort ur kön; resten fortsätter.
-4. Efter sammanslagningen validerar det kontinuerliga release-green-arbetsflödet den nya spetsen vid push
-   och öppnar ett ärende för spårbarhet om kombinationen orsakade en regression (aldrig automatisk återställning).
+- **`shadow`** kör validering och lämnar landning till en manuell sammanslagning. Applicera `omni-queue` på den godkända PR :en vid dess slutliga huvud. Kontrollera behörighet med `npm run queue -- why <PR>`. Vänta på domen för det huvudet i `npm run queue -- history --base <branch>`. Fortsätt på `would-land`. På `culprit-found` eller `would-dequeue` håller du sammanfogningen och åtgärdar orsaken.
+- **Skuggundantag.** Ett tåg med grön full CI mot den aktuella basspetsen kan fortsätta utan en separat ködom. Samma undantag gäller när PR huvudet redan innehåller den aktuella basspetsen.
+- **`live`** använder `omni-queue` etiketten för att utlösa landning. Enbart kön landar PR. Lämna sammanslagningskommandon och direkt push till kön.
 
-Skyddsräcken (speglar de hårda reglerna #21/#22 i `CLAUDE.md`):
+Varje landning kräver ägarens tillstånd och tillämpliga kontroller. Applicera `omni-queue` först efter att ägaren har godkänt landning. Köad PRs som rör skyddade vägar kräver också ägarens `protected-approved` beslut för den PR.
 
-- **Releasefrysning aktiv** → märk INTE PR:er som riktar sig mot den frysta grenen; rikta först om dem till
-  den aktiva `release/vX+1`.
-- **En annan sessions pågående PR** → märk den aldrig; endast den ägande sessionen köar
-  sitt eget arbete.
-- Diffar med enbart tester och PR:er märkta `hotfix` kör redan reducerad CI (se
-  `RELEASE_CHECKLIST.md` → Hotfix Fast-Lane); kövillkoren accepterar den uppsättning
-  kontroller som faktiskt kördes (`#check-failure=0` + `#check-pending=0`).
+Regeluppsättningen "Kräv gröna grindar på den aktiva utgåvan" kräver grön `Gate / CI` och `Gate / Quality` på huvudet. Använd aldrig `--admin` för att kringgå en röd grind. Ett frigörande frysblock smälter samman i den frusna grenen. Se [hård regel 21](HARD_RULES_DETAIL.md). Märk, sammanfoga eller tryck aldrig till en pull-begäran att en annan session fungerar. Se [hård regel 22](HARD_RULES_DETAIL.md).
 
-## Reservlösning: det manuella sammanslagningståget
+## Begäran om tågdrag
 
-Används när kön inte är tillgänglig. Detta formaliserar metoden som hanterade 33 PR:er på
-en dag under v3.8.47-cykeln:
+1. Starta en tåggren vid den aktuella frigöringsbasspetsen. Integrera de exakta godkända medlemshuvudena med merge commits. Bevara deras engagemanghistoria genom att undvika squash och rebase.
+2. Öppna en pull-förfrågan för tåggrenen. Validera den PR med sin egen fullständiga CI på den aktuella basspetsen. Kontrollera igen basspetsen och de godkända medlemshuvudena innan landning. Uppdatera tåget och dess CI när den validerade kandidaten ändras.
+3. Landa tåget PR med en merge commit i tillämpligt köläge. I live-läge bevarar köns `merge-ff` landningsmetod sammanslagningsbekräftelserna. De ursprungliga medlemshuvudena blir nåbara från frigöringsgrenen. GitHub markerar medlemmen PRs som sammanfogad och commits behåller sina författare.
 
-1. **Sätt samman gruppen** (~10–30 granskade och godkända PR:er). Kontrollera `linked:`-kollisioner
-   (samma `tap.testFiles`, samma CHANGELOG-stycken) och serialisera dessa.
-2. **Validera EN GÅNG**: i ett isolerat worktree från releasespetsen slår du samman alla gruppens
-   huvuden lokalt och kör sedan den releaseekvivalenta sviten
-   (`npm run check:release-green`, lägg till `--with-build` före en release).
-   `scripts/release/merge-train.sh <base> <PR#>…` automatiserar steg 1–2 (PR:er med
-   konflikter kastas av, tåget fortsätter). Fullständigt läge kör `npm run test:unit` — den
-   maskinoptimerade köraren (`--test-concurrency=20`), **inte** de två sekventiella CI-delarna
-   med 4 kärnor, vilka gjorde att den dominerande fasen använde ~25 % av en 16-kärnig maskin (åtgärdat
-   2026-07-18). `--fast` (mega-tågtömningar inom samma dag, godkänt av ägaren 2026-07-18)
-   behåller varje statisk kontroll + vitest men kör endast de node:test-filer som ändrats av de
-   medtagna PR:erna; den FULLSTÄNDIGA sviten måste fortfarande köras minst en gång per dag på den
-   ackumulerade spetsen (ett tåg utan `--fast`).
-3. **Grönt** → slå samman PR:erna i följd (kontrollera `state,headRefOid` igen före varje —
-   en PR vars huvud har flyttats återgår till granskning). Bevisa att nettodiffen för varje sammanslagning är
-   PR:ens egen ändring (inga automatiska återställningar vid konfliktlösning: granska `git diff --stat` efter
-   borttagningar utanför omfattningen).
-4. **Rött** → dela gruppen i halvor (validera varje halva) i stället för att validera om
-   en och en; skicka tillbaka den felande PR:en till granskningskön tillsammans med underlaget.
-5. **Aldrig**: slå samman till den frysta grenen under en frysning; använda `git stash` någonstans;
-   köra om hela CI i hopp om att ett rött resultat försvinner (regel: ett rött resultat är information).
+Ett offentligt exempel är [PR #21071](https://github.com/cheaper-inference/OmniRoute/pull/21071). Den kombinerade 18 medlemmar PRs och landade med ett sammanslagningsåtagande 2026-11-24.
 
-## Nivåindelning (varför kön är säker med endast snabbkontroller)
+En sync-back från `main` till nästa release-gren landar också genom en merge-commit. Att bevara `main` -anor krävs för senare synkroniseringar. Se [Worktree Isolation](WORKTREE_ISOLATION.md#sync-back-landings-are-merge-commits-never-squash).
 
-- **Per PR** (snabbkontroller i quality.yml): TIA-påverkade tester + fullständig enhetstestning i 4 delar +
-  vitest + lint-samling + typkontroll + integritetskontroll av dokumentation/ändringslogg.
-- **Per grupp/spets** (kontinuerlig release-green): `--quick` HÅRDA kontroller vid varje push till
-  releasegrenen; fullständiga `--with-build --full-ci`-körningar 3×/dag.
-- **Per release** (ci.yml för release-PR:en): hela matrisen inkl. E2E ×9,
-  paketartefakt + grundläggande starttest från tarball, täckning/spärrhakar.
+## Den lokala sammanslagnings-tågsvalideraren
 
-Inget valideras mindre än tidigare — den tunga ytan körs bara per grupp/spets
-i stället för per PR, vilket är det som tar bort O(N)-rundturerna.
+```bash
+scripts/release/merge-train.sh [--plan] [--fast] <base-branch> <PR#> [<PR#>...]
+```
+
+Validatorn hämtar bas- och PR huvudena och kombinerar dem i ett engångsarbetsträd. Den kör sin paritetssvit en gång på det resulterande trädet. En misslyckad head-hämtnings- eller sammanfogningskonflikt matar ut den PR och skriptet fortsätter med återstående PRs.
+
+- **`--plan`** skriver ut det valda lägets steg och avslutar utan att skapa ett arbetsträd eller kontakta fjärrkontrollen. Kombinera den med `--fast` för att inspektera den snabba planen.
+- **`--fast`** kör de vanliga statiska grindarna, de valda ändrade `node:test` filerna under `tests/unit/` och `npm run test:vitest`. Kör en fullständig lokal validering minst en gång om dagen på den ackumulerade spetsen när du använder snabbläge.
+- **Fullt läge** lägger till de fullständiga statiska grindarna och kör `npm run test:unit` och `npm run test:vitest`.
+
+En felaktig statisk gate körs om på den orörda basen om bassonden är tillgänglig. Skriptet rapporterar ärvda misslyckanden och fortsätter när varje identifierad överträdelserad också visas på basen och det totala antalet inte har ökat.
+
+| Utgång | Menande                                                                                                                           |
+| ------ | --------------------------------------------------------------------------------------------------------------------------------- |
+| `0`    | Skrivit ut planen eller slutförde sviten. Svitsammanfattningen listar eventuella ärvda statiska fel och utmatade PRs.             |
+| `1`    | Ogiltiga argument, ingen Git-utcheckning, misslyckad preflight eller ingen PR ombord.                                             |
+| `2`    | En svitcheck misslyckades och kvalificerade sig inte som ärvd. Operatören kan dela partiet, mata ut den felande PR och köra igen. |
+
+Ett lokalt pass tillhandahåller endast diagnostiska bevis för ägarens underlag. Varje landning kräver fortfarande ägartillstånd, sina egna nödvändiga kontroller och skuggködomen när så är tillämpligt.
+
+## Tiering
+
+- **Per PR.** CI och kvalitetskontroller baserat på de ändrade sökvägarna. Code PRs kör snabba kvalitetsgrindar och påverkade tester, med separata enhets- och Vitest -jobb i CI.
+- **Per kökandidat.** CI och Quality kör hela profilen för den sammansatta kandidaten på dess köref.
+- **Per släppspets.** Release-Green kör snabba hårda grindar på pushar som matchar dess vägfilter. Tre schemalagda körningar per dag använder full svep för releasegrenen.
+- **Per release.** Den fullständiga CI matrisen inkluderar E2E skärvor, paketvalidering, tarball boot smoke och täckningskontroller. Se [releasechecklistan](RELEASE_CHECKLIST.md).
+
+## Färska utcheckningsförutsättningar för `merge-train.sh`
+
+Preflighten körs innan arbetsträd skapas. Installera beroenden med `npm ci`. Bekräfta att `node_modules/.bin/tsc` är körbart och att `node_modules/node_modules` saknas. Kontrollera att `node_modules/.bin/bun --version` lyckas.
+
+Om efterinstallationen av Bun hoppades över, kör `(cd node_modules/bun && node install.js)`. Providerns konsistens och kontroller av kända symboler använder Bun. Validatorn kör `npm run check:cycles:ratchet` som en blockerande grind. Det fristående `npm run check:cycles` kommandot är rådgivande.
+
+## Historia
+
+Mergify-kön togs bort 2026-11-19.

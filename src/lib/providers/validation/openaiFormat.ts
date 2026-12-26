@@ -3,7 +3,15 @@
 // byte-identical to the original inline defs.
 import { randomUUID } from "node:crypto";
 import { getRegistryEntry } from "@omniroute/open-sse/config/providerRegistry.ts";
-import { COMMAND_CODE_VERSION } from "@omniroute/open-sse/executors/commandCode.ts";
+import {
+  buildCommandCodeCliHeaders,
+  normalizeCommandCodeApiKey,
+} from "@omniroute/open-sse/executors/commandCode.ts";
+import {
+  COMMAND_CODE_ZDR_HEADER,
+  applyCommandCodeZdrHeader,
+  isCommandCodeZdrEnabled,
+} from "@omniroute/open-sse/executors/commandCode/zdr.ts";
 import {
   detectReasoningControl,
   getReasoningControlEndpointFingerprint,
@@ -14,7 +22,7 @@ import {
   isBedrockNativeAuthError,
 } from "@omniroute/open-sse/services/bedrock.ts";
 import { addModelsSuffix, normalizeBaseUrl, resolveChatUrl } from "./urlHelpers";
-import { applyCustomUserAgent, buildBearerHeaders } from "./headers";
+import { applyCustomUserAgent, buildBearerHeaders, mergeConnectionCustomHeaders } from "./headers";
 import { toValidationErrorResult, validationRead, validationWrite } from "./transport";
 import { validateDirectChatProvider } from "./directChatProbe";
 import { extractCozeValidationError } from "./cozeError";
@@ -199,6 +207,7 @@ export async function validateOpenAILikeProvider({
 }
 
 export async function validateCommandCodeProvider({ apiKey, providerSpecificData = {} }: any) {
+  const cleanKey = normalizeCommandCodeApiKey(apiKey);
   const entry = getRegistryEntry("command-code");
   const baseUrl = normalizeBaseUrl(entry?.baseUrl || "https://api.commandcode.ai");
   const chatPath = entry?.chatPath || "/provider/v1/chat/completions";
@@ -213,8 +222,9 @@ export async function validateCommandCodeProvider({ apiKey, providerSpecificData
     providerSpecificData,
     headers: {
       "Content-Type": "application/json",
-      Authorization: `Bearer ${apiKey}`,
+      Authorization: `Bearer ${cleanKey}`,
       Accept: "text/event-stream",
+      ...(isCommandCodeZdrEnabled(providerSpecificData) ? { [COMMAND_CODE_ZDR_HEADER]: "1" } : {}),
     },
     body: {
       model: validationModelId,
@@ -232,17 +242,9 @@ export async function validateCommandCodeProvider({ apiKey, providerSpecificData
   // because API access is restricted to Provider tier. Fallback to probing /alpha/generate.
   try {
     const alphaUrl = `${baseUrl}/alpha/generate`;
-    const alphaHeaders: Record<string, string> = {
-      "Content-Type": "application/json",
-      Authorization: `Bearer ${apiKey}`,
-      "x-command-code-version": COMMAND_CODE_VERSION,
-      "x-cli-environment": "external",
-      "x-project-slug": "pi-cc",
-      "x-taste-learning": "false",
-      "x-co-flag": "false",
-      "x-session-id": randomUUID(),
-    };
+    const alphaHeaders = buildCommandCodeCliHeaders(cleanKey, randomUUID());
     applyCustomUserAgent(alphaHeaders, providerSpecificData);
+    applyCommandCodeZdrHeader(alphaHeaders, providerSpecificData);
 
     const alphaBody = {
       config: { environment: "external" },
@@ -475,6 +477,14 @@ async function readModelsPayloadForReasoningControl(
   }
 }
 
+// Probes send the connection's custom headers like the chat path (#8369).
+function buildProbeHeaders(apiKey: string, providerSpecificData: unknown) {
+  return mergeConnectionCustomHeaders(
+    buildBearerHeaders(apiKey, providerSpecificData),
+    providerSpecificData
+  );
+}
+
 export async function validateOpenAICompatibleProvider({
   apiKey,
   providerSpecificData = {},
@@ -495,7 +505,7 @@ export async function validateOpenAICompatibleProvider({
   try {
     const modelsRes = await validationRead(`${baseUrl}/models`, {
       method: "GET",
-      headers: buildBearerHeaders(apiKey, providerSpecificData),
+      headers: buildProbeHeaders(apiKey, providerSpecificData),
     });
 
     modelsReachable = true;
@@ -575,7 +585,7 @@ export async function validateOpenAICompatibleProvider({
   try {
     const chatRes = await validationWrite(chatUrl, {
       method: "POST",
-      headers: buildBearerHeaders(apiKey, providerSpecificData),
+      headers: buildProbeHeaders(apiKey, providerSpecificData),
       body: JSON.stringify(testBody),
     });
 
@@ -670,7 +680,7 @@ export async function validateOpenAICompatibleProvider({
   try {
     const pingRes = await validationRead(baseUrl, {
       method: "GET",
-      headers: buildBearerHeaders(apiKey, providerSpecificData),
+      headers: buildProbeHeaders(apiKey, providerSpecificData),
     });
 
     // If the server responds at all (even with an error page), it's reachable

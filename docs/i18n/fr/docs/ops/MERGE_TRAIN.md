@@ -4,68 +4,63 @@
 
 ---
 
-Depuis la v3.8.49 (WS3.2/WS3.4 du plan qualité/vélocité), le chemin de fusion par défaut des
-PR relues vers `release/vX.Y.Z` est la **file de fusion Mergify** (`.mergify.yml`) ;
-le **train de fusion manuel** décrit ci-dessous est la SOLUTION DE REPLI — utilisée pendant les incidents,
-les gels de version ou si l’offre Open Source de Mergify venait à changer.
+## Atterrissage sur une branche de release
 
-## Chemin par défaut : la file Mergify
+L'omni-file d'attente régit les atterrissages dans `release/vX.Y.Z`. Lisez le `mode` de niveau supérieur dans `config/merge-queue/config.json` sur la branche par défaut avant d'atterrir un PR. Voir [Omni-Queue](OMNI_QUEUE.md).
 
-1. La PR est relue/validée par les campagnes et approuvée par le point de contrôle ⭐
-   préalable à la fusion du propriétaire (le rapport + la décision pour chaque élément — voir l’étape 0.75 de `/merge-prs`).
-2. Le propriétaire (ou la session agissant conformément à la décision du propriétaire) applique le label **`queue`**.
-   Ce label CONSTITUE l’approbation de fusion ; Mergify ne fait que l’exécuter.
-3. Mergify regroupe jusqu’à 10 PR en attente, valide le lot par rapport aux contrôles rapides,
-   puis les fusionne (squash). Un lot en échec est **divisé automatiquement par dichotomie** — la PR fautive
-   est isolée en environ log2(N) revalidations et retirée de la file ; les autres poursuivent leur traitement.
-4. Après la fusion, le workflow continu de validation de la version vérifie le nouveau sommet lors du push
-   et ouvre une issue d’attribution si la combinaison a introduit une régression (jamais de réversion automatique).
+- **`shadow`** exécute la validation et laisse l'atterrissage à une fusion manuelle. Appliquez `omni-queue` sur le PR approuvé à sa tête finale. Vérifiez l'éligibilité avec `npm run queue -- why <PR>`. Attendez le verdict pour cette tête dans `npm run queue -- history --base <branch>`. Continuez sur `would-land`. Sur `culprit-found` ou `would-dequeue`, maintenez la fusion et corrigez la cause.
+- **Exceptions fantômes.** Un train avec CI vert complet par rapport à la pointe de base actuelle peut continuer sans verdict de file d'attente séparé. La même exception s'applique lorsque la tête PR contient déjà la pointe de base actuelle.
+- **`live`** utilise l'étiquette `omni-queue` pour déclencher l'atterrissage. La file d'attente seule obtient le PR. Laissez les commandes de fusion et dirigez les push vers la file d’attente.
 
-Garde-fous (reprennent les règles strictes nº 21/22 de `CLAUDE.md`) :
+Chaque atterrissage nécessite l'autorisation du propriétaire et les vérifications requises applicables. Appliquez `omni-queue` seulement après que le propriétaire a autorisé l'atterrissage. PRs en file d'attente touchant des chemins protégés nécessitent également la décision `protected-approved` du propriétaire pour ce PR.
 
-- **Gel de version en cours** → ne PAS appliquer de label aux PR ciblant la branche gelée ; les recibler d’abord vers
-  la branche `release/vX+1` active.
-- **PR en cours appartenant à une autre session** → ne jamais lui appliquer de label ; seule la session propriétaire
-  place son propre travail dans la file.
-- Les diffs concernant uniquement les tests et les PR portant le label `hotfix` exécutent déjà une CI réduite (voir
-  `RELEASE_CHECKLIST.md` → Hotfix Fast-Lane) ; les conditions de la file acceptent l’ensemble de contrôles réellement
-  exécuté (`#check-failure=0` + `#check-pending=0`).
+L'ensemble de règles « Exiger des portes vertes sur la version active » nécessite `Gate / CI` et `Gate / Quality` verts sur la tête. N'utilisez jamais `--admin` pour contourner une porte rouge. Une version gelée des blocs fusionne dans la branche gelée. Voir [la règle stricte 21](HARD_RULES_DETAIL.md). Ne jamais étiqueter, fusionner ou envoyer une demande d'extraction indiquant qu'une autre session fonctionne. Voir [la règle stricte 22](HARD_RULES_DETAIL.md).
 
-## Solution de repli : le train de fusion manuel
+## La demande de tirage du train
 
-Utilisée lorsque la file est indisponible. Elle formalise la pratique qui a permis de traiter 33 PR
-en une journée pendant le cycle v3.8.47 :
+1. Démarrez une branche de train à l'extrémité de la base de version actuelle. Intégrez les têtes de membres approuvées exactes à l’aide de validations de fusion. Préservez leur historique de validation en évitant les écrasements et les rebases.
+2. Ouvrez une pull request pour la branche train. Validez ce PR avec son propre CI complet sur la pointe de base actuelle. Revérifiez la pointe de la base et les têtes de membre approuvées avant l'atterrissage. Actualisez le train et son CI lorsque le candidat validé change.
+3. Atterrissez le train PR avec une validation de fusion dans le mode de file d'attente applicable. En mode live, la méthode d'atterrissage `merge-ff` de la file d'attente préserve les validations de fusion. Les têtes de membres d'origine deviennent accessibles depuis la branche de publication. GitHub marque le membre PRs comme fusionné et les commits conservent leurs auteurs.
 
-1. **Constituer le lot** (environ 10 à 30 PR relues et approuvées). Rechercher les collisions `linked:`
-   (mêmes `tap.testFiles`, mêmes sections du CHANGELOG) et traiter celles-ci séquentiellement.
-2. **Valider UNE SEULE FOIS** : dans un worktree isolé créé à partir du sommet de la branche de version, fusionner localement toutes les
-   têtes du lot, puis exécuter la suite équivalente à celle de la version
-   (`npm run check:release-green`, en ajoutant `--with-build` avant une publication).
-   `scripts/release/merge-train.sh <base> <PR#>…` automatise les étapes 1–2 (les
-   PR en conflit sont éjectées et le train continue). Le mode complet exécute `npm run test:unit` — le
-   lanceur optimisé pour la machine (`--test-concurrency=20`), **et non** les deux fragments CI séquentiels à 4 cœurs,
-   qui faisaient tourner la phase dominante à environ 25 % de la capacité d’une machine à 16 cœurs (corrigé
-   le 2026-07-18). `--fast` (traitement massif intra-journalier du train, approuvé par le propriétaire le 2026-07-18)
-   conserve tous les contrôles statiques + vitest, mais n’exécute que les fichiers node:test modifiés par les
-   PR embarquées ; la suite COMPLÈTE doit néanmoins être exécutée au moins une fois par jour sur le
-   sommet accumulé (un train sans `--fast`).
-3. **Succès** → fusionner les PR dans l’ordre (en revérifiant `state,headRefOid` avant chacune —
-   une PR dont la tête a changé repasse en revue). Prouver que le diff net de chaque fusion correspond aux
-   propres modifications de la PR (aucune réversion par résolution automatique : contrôler `git diff --stat` pour détecter
-   les suppressions hors périmètre).
-4. **Échec** → diviser le lot en deux par dichotomie (valider chaque moitié) au lieu de revalider
-   les PR une par une ; renvoyer la PR fautive dans la file de revue avec les éléments probants.
-5. **Jamais** : fusionner dans la branche gelée pendant un gel ; utiliser `git stash` où que ce soit ;
-   relancer systématiquement la CI en espérant qu’un échec disparaisse (règle : un échec est une information).
+Un exemple public est [PR #21071](https://github.com/cheaper-inference/OmniRoute/pull/21071). Il a combiné 18 membres PRs et a atterri avec un engagement de fusion le 2026-11-24.
 
-## Niveaux (pourquoi la file est sûre avec uniquement les contrôles rapides)
+Une synchronisation de `main` vers la branche de version suivante atterrit également via une validation de fusion. La préservation de l'ascendance `main` est requise pour les synchronisations ultérieures. Voir [Isolement de l'arbre de travail](WORKTREE_ISOLATION.md#sync-back-landings-are-merge-commits-never-squash).
 
-- **Par PR** (contrôles rapides de quality.yml) : tests affectés selon la TIA + suite unitaire complète en 4 fragments +
-  vitest + ensemble des vérifications lint + vérification des types + intégrité de la documentation/du changelog.
-- **Par lot/sommet** (validation continue de la version) : contrôles STRICTS `--quick` à chaque push vers
-  la branche de version ; campagnes complètes `--with-build --full-ci` 3 fois par jour.
-- **Par version** (ci.yml sur la PR de version) : matrice complète, notamment E2E ×9,
-  artefact du package + test de démarrage minimal du tarball, couverture/seuils progressifs.
+## Le validateur local de train de fusion
 
-Rien n’est moins validé qu’auparavant — les traitements lourds s’exécutent simplement par lot/sommet
-plutôt que par PR, ce qui supprime les allers-retours en O(N).
+```bash
+scripts/release/merge-train.sh [--plan] [--fast] <base-branch> <PR#> [<PR#>...]
+```
+
+Le validateur récupère les têtes de base et PR et les combine dans un arbre de travail jetable. Il exécute sa suite de parité une fois sur l'arborescence résultante. Un échec de récupération de tête ou de fusion éjecte ce PR et le script continue avec le PRs restant.
+
+- **`--plan`** imprime les étapes du mode sélectionné et quitte sans créer d'arbre de travail ni contacter la télécommande. Combinez-le avec `--fast` pour inspecter le plan rapide.
+- **`--fast`** exécute les portes statiques communes, les fichiers `node:test` modifiés sélectionnés sous `tests/unit/` et `npm run test:vitest`. Exécutez une validation locale complète au moins une fois par jour sur le pourboire accumulé lorsque vous utilisez le mode rapide.
+- **Mode complet** ajoute les portes statiques complètes uniquement et exécute `npm run test:unit` et `npm run test:vitest`.
+
+Une porte statique défaillante est réexécutée sur la base intacte si la sonde de base est disponible. Le script signale les échecs hérités et continue lorsque chaque ligne de violation reconnue apparaît également sur la base et que le nombre total n'a pas augmenté.
+
+| Sortie | Signification                                                                                                                                               |
+| ------ | ----------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `0`    | Imprimé le plan ou complété la suite. Le résumé de la suite répertorie tous les échecs statiques hérités et PRs éjectés.                                    |
+| `1`    | Arguments invalides, pas de paiement Git, échec du contrôle en amont ou aucun PR embarqué.                                                                  |
+| `2`    | Une vérification de suite a échoué et n’a pas été considérée comme héritée. L'opérateur peut diviser le lot en deux, éjecter le PR incriminé et réexécuter. |
+
+Le laissez-passer local fournit un élément de diagnostic uniquement pour le dossier du propriétaire. Chaque atterrissage nécessite toujours l'autorisation du propriétaire, ses propres vérifications requises et le verdict de la file d'attente fantôme, le cas échéant.
+
+## Hiérarchisation
+
+- **Par PR.** CI et Quality sélectionnent les contrôles en fonction des chemins modifiés. Le code PRs exécute des portes de qualité rapides et des tests impactés, avec des tâches unitaires et Vitest séparées dans CI.
+- **Par candidat de file d’attente.** CI et Quality exécutent le profil complet du candidat composé sur sa file d'attente réf.
+- **Par conseil de version.** Release-Green exécute des portes dures et rapides sur les poussées qui correspondent à ses filtres de chemin. Trois exécutions planifiées par jour utilisent le balayage complet pour la branche de publication.
+- **Par version.** La matrice CI complète comprend les fragments E2E, la validation des packages, la fumée de démarrage de l'archive tar et les contrôles de couverture. Consultez la [liste de contrôle de sortie](RELEASE_CHECKLIST.md).
+
+## Conditions préalables au nouveau paiement pour `merge-train.sh`
+
+Le contrôle en amont s'exécute avant de créer les arbres de travail. Installez les dépendances avec `npm ci`. Confirmez que `node_modules/.bin/tsc` est exécutable et que `node_modules/node_modules` est absent. Vérifiez que `node_modules/.bin/bun --version` réussit.
+
+Si la post-installation Bun a été ignorée, exécutez `(cd node_modules/bun && node install.js)`. Les vérifications de cohérence du fournisseur et de symboles connus utilisent Bun. Le validateur exécute `npm run check:cycles:ratchet` comme porte de blocage. La commande `npm run check:cycles` autonome est consultative.
+
+## Histoire
+
+La file d'attente de fusion Mergify a été retirée le 19/11/2026.

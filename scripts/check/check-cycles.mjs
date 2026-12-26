@@ -27,12 +27,15 @@
 // counting them invents cycles that do not exist at runtime).
 //
 // Cycle count is a ratchet, not a hard zero: see config/quality/quality-baseline.json
-// → metrics.cycles (G-02). `check:cycles` alone is advisory, `--ratchet` blocks.
+// → metrics.cycles (G-02). Zero cycles exits 0 in every mode. With cycles present,
+// plain mode exits 1 and `--ratchet` exits 1 above the ceiling or when the baseline
+// is missing/invalid.
 
 import fs from "node:fs";
 import path from "node:path";
-import { fileURLToPath, pathToFileURL } from "node:url";
+import { fileURLToPath } from "node:url";
 import { createRequire } from "node:module";
+import { isMainModule } from "../lib/is-main-module.mjs";
 
 const require = createRequire(import.meta.url);
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
@@ -437,7 +440,7 @@ export function analyzeCycles(roots, cwd = process.cwd()) {
 
 /**
  * Read the `cycles` ceiling from quality-baseline.json.
- * Missing/invalid baseline ⇒ null (advisory, no ceiling).
+ * Missing/invalid baseline ⇒ null (main() then exits 1 whenever any cycle exists).
  *
  * @param {string} [baselinePath]
  * @returns {number | null}
@@ -505,4 +508,4 @@ function main() {
 }
 
 // Importable from tests without executing the gate (which calls process.exit).
-if (import.meta.url === pathToFileURL(process.argv[1] || "").href) main();
+if (isMainModule(import.meta.url)) main();

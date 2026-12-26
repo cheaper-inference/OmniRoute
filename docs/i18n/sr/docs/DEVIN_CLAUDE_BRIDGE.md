@@ -4,114 +4,99 @@
 
 ---
 
-`devin-cli-agentic` омогућава стварном Claude Code извршном окружењу да користи OmniRoute-ову локалну Anthropic
-Messages крајњу тачку, док званични Devin CLI обезбеђује одговоре модела преко ACP stdio-а. Он
-не мења постојеће Anthropic, Claude OAuth, Claude Web или `devin-cli` провајдере.
+`devin-cli-agentic` дозвољава да прави Claude код извођења користи OmniRoute локалну крајњу тачку Anthropic порука док званични Devin CLI даје одговоре модела преко ACP стдио-а. Не мења постојеће Anthropic, Claude OAuth, Claude Веб или `devin-cli` провајдере.
 
-> **Тренутни статус: закачен Claude Code `2.1.258`; офлајн и жива валидација последњи пут су забележене
-> на верзији `2.1.220`.** Закачена верзија `2.1.220` завршила је три изолована сценарија преко Devin CLI-ја
-> `3000.2.17` и модела `swe-1-7-lightning`; то последње живо покретање потврдило је кораке `Read`,
-> `Edit` и `Bash` којима управља клијент, успешне резултате команде `npm test`, откривање пројектних
-> команди и вештина, усмеравање искључиво преко Devin-а и нулти одлазни саобраћај ка Claude-у. Закачена
-> верзија је затим подигнута на `2.1.258` (генерацију CLI-ја коју OmniRoute-ов Claude идентитет опонаша
-> и прву линију која изворно испоручује ниво Fable 5.1). На новој закаченој верзији, инсталациони слој
-> и `claude --version` проверени су на закаченој основној слици, а скуп јединичних тестова моста,
-> `compose config` и статички доказ изолације пролазе — али офлајн сценарио са лажним сервисом и живи
-> скуп од три сценарија још нису поново покренути. Поново их покрените (погледајте „Ажурирање закачених
-> алата“) пре него што се ослоните на мост са овом закаченом верзијом.
+За позиве алата у власништву клијента, усмерите се кроз `devin-cli-agentic` (алиас `dva`), добављача који подржава алате у формату Цлауде. Застарели `devin-cli` (`dv`) ACP извршитељ је само за текст: покреће Devin-ов сумаризер без алата и не може да враћа позиве алата. Метаподаци његовог модела су означени у складу са тим тако да ће то избећи комбиновано рутирање које захтева алат.
+
+> **Тренутни статус: закачен Claude код `2.1.337` и Devin CLI `3000.16.16`; ван мреже и валидација уживо је последњи пут снимљена на `2.1.220`.** `2.1.220` пин је завршио три изолована сценарија кроз Devin CLI `3000.2.17` и модел `swe-1-7-lightning`; то коначно покретање уживо је показало да `Read`, `Edit` и `Bash` у власништву клијента, успешни `npm test` резултати, откривање команди и вештина пројекта, рутирање само за Девин и нула Claude излаза. Игле су затим подигнуте на `2.1.258` и касније на `2.1.337` са Devin CLI `3000.16.16` и чвором `26.15.1`. Ранија локална валидација на закаченој основној слици (linux/arm64) покривала је слојеве за инсталацију алата, контролни збир Devin архиве, `claude --version` / `devin --version` и `compose config`; валидација на чвору `26.15.1` је још увек на чекању. Офлајн лажни сценарио и пакет са три сценарија уживо нису поново покренути од `2.1.220`. Поново их покрените (погледајте „Ажурирање закачених алата“) пре него што се ослоните на мост са овим иглама.
 
 ## Архитектура
 
 ```text
-Claude Code 2.1.258 (изоловани Linux контејнер без root привилегија)
+Claude Code 2.1.337 (isolated non-root Linux container)
   -> http://omniroute:20128/v1/messages
-  -> devin-cli-agentic (провајдер у Claude формату, без аутентификације)
-  -> devin acp --agent-type summarizer (званични ACP stdio, без Devin алата)
-  -> Devin налог у наменском devin-auth волумену
+  -> devin-cli-agentic (Claude-format, no-auth provider)
+  -> devin acp --agent-type summarizer (official ACP stdio, no Devin tools)
+  -> Devin account in the dedicated devin-auth volume
 ```
 
-Подразумевани ACP агент званичног CLI-ја може да извршава сопствене алате, па га овај мост не
-користи. Он покреће фиксни `summarizer` ACP агент, чији званични CLI режим нема алате, и
-уоквирује серијализовани Anthropic захтев као траг извршавања. Када је потребна још нека
-радња којом управља Claude, одговор мора да садржи тачно једну омотницу клијентског алата. Сваки
-ACP `tool_call` или `tool_call_update` одбацује се пре него што одговор може бити пријављен као
-успешан.
+Службени CLI ов подразумевани ACP агент може да извршава сопствене алате, тако да га овај мост не користи. Покреће фиксни `summarizer` ACP агент, чији званични CLI режим нема алате, и уоквирује серијализовани Anthropic захтев као траг извршења. Када је потребна још једна радња у власништву Клода, одговор мора да садржи тачно једну омотницу клијентског алата. Било који ACP `tool_call` или `tool_call_update` се одбија пре него што се одговор може пријавити као успешан.
 
-Серијализатор у `open-sse/executors/devin-agentic/serializer.ts` чува `system`,
-`text`, `tool_use`, `tool_result`, `thinking`, `redacted_thinking`, `tool_choice` и
-алате које доставља Claude Code. Слике и непознати блокови изричито доводе до неуспеха. Велики
-резултати алата користе видљиву ознаку скраћивања.
+Сериализатор у `open-sse/executors/devin-agentic/serializer.ts` чува `system`, `text`, `tool_use`, `tool_result`, `thinking`, `redacted_thinking`, `tool_choice` и алате које обезбеђује Claude Цоде. Слике и непознати блокови експлицитно не успевају. Велики резултати алата користе видљиви маркер скраћивања.
 
-Парсер прихвата једну самосталну `<tool>{...}</tool>` омотницу по кораку модела. Проверава
-назив у односу на листу алата из захтева, валидира аргументе према JSON Schema-и тог алата,
-одбацује мешање наративног текста и радњи и дозвољава једну ограничену поправку. Claude Code
-затим локално извршава настали Anthropic `tool_use` и шаље `tool_result` назад преко
-OmniRoute-а.
+Парсер прихвата једну самосталну `<tool>{...}</tool>` коверту по окрету модела. Он проверава име у односу на листу алата захтева, потврђује аргументе против JSON шеме тог алата, одбацује мешани narrative/actions и дозвољава једну ограничену поправку. Claude код затим извршава резултујући Anthropic `tool_use` локално и шаље `tool_result` назад кроз OmniRoute.
+
+## Аутоматско усмеравање
+
+Провајдер испуњава услове за OmniRoute-ове скупове кандидата `auto/*` када није блокиран.
+Испуњавање услова за кандидата не гарантује избор: стратегија усмеравања комбинације (на пример,
+last-known-good) може дати предност другом провајдеру. Користите `dva/<model>` или комбинацију са
+приоритетом за Devin када захтевате да сваки захтев буде усмерен преко Devin-а.
 
 ## Изолација и модел претњи
 
-Claude инсталација, налог и конфигурација на хосту изван су опсега и сматрају се
+Claude инсталација, налог и конфигурација на хосту нису обухваћени и сматрају се
 забрањеним. Compose сервиси:
 
-- покрећу се као UID/GID `10001:10001`, са коренским системом датотека само за читање, уклоњеним
-  привилегијама и опцијом `no-new-privileges`;
-- користе приватни `/home/bridge`, наменски Claude конфигурациони волумен, изоловане OmniRoute
-  податке и засебан `devin-auth` волумен;
-- монтирају само једнократне `.sandbox` радне просторе/доказе;
-- не монтирају почетни директоријум хоста, Keychain, SSH, акредитиве за облак или Docker сокет;
-- конструишу експлицитна окружења и уклањају Anthropic API/OAuth/променљиве усмеравања;
-- усмеравају Claude Code инференцију искључиво ка `http://omniroute:20128` помоћу кључа само за локалну употребу.
+- покрећу се као UID/GID `10001:10001`, са коренским системом датотека само за читање, уклоњеним привилегијама и
+  опцијом `no-new-privileges`;
+- користе приватни `/home/bridge`, наменски волумен за Claude конфигурацију, изоловане OmniRoute податке
+  и засебан волумен `devin-auth`;
+- монтирају само привремене `.sandbox` радне просторе/доказе;
+- не монтирају матични директоријум хоста, Keychain, SSH, акредитиве за облак нити Docker сокет;
+- формирају експлицитна окружења и уклањају Anthropic API/OAuth/променљиве рутирања;
+- усмеравају Claude Code закључивање искључиво ка `http://omniroute:20128`, уз кључ који важи само локално.
 
-Офлајн профил користи интерну мрежу. У живом профилу OmniRoute приступа званичним Devin
-крајњим тачкама искључиво преко `network-guard`; неповезана одредишта су забрањена.
-Claude Code има засебну заштиту која забрањује сав одлазни саобраћај и може да приступи само локалном
-OmniRoute сервису преко `NO_PROXY`. Датотеке ревизије заштите монтира само њихов процес заштите.
-Скрипте проверавају власништво над датотекама, режим, број веза и сваку одлуку пре извоза
+Профил ван мреже користи интерну мрежу. У активном профилу, OmniRoute приступа
+званичним Devin крајњим тачкама искључиво преко `network-guard`; приступ неповезаним одредиштима је одбијен.
+Claude Code има засебну заштиту која забрањује сав одлазни саобраћај и може да приступи само локалном OmniRoute
+сервису преко `NO_PROXY`. Датотеке евиденције заштите монтира само одговарајући процес заштите. Скрипте
+проверавају власништво над датотеком, режим, број веза и сваку одлуку пре извоза
 доказа без токена.
 
-Независно покрените доказ изолације:
+Покрените доказ изолације независно:
 
 ```bash
 ./scripts/devin-bridge/verify-anthropic-isolation
 ```
 
-Он валидира топологију, именована монтирања, поставке за рад без root привилегија/само за читање,
-експлицитно локално усмеравање, одсуство осетљивих променљивих окружења, одсуство Docker сокета,
-блокиран приступ ка `api.anthropic.com` и `claude.ai`, избор провајдера искључиво преко Devin-а
-и изричит неуспех када ACP позадински систем није доступан.
+Он проверава топологију, именована монтирања, подешавања за рад без root корисника/само за читање, експлицитно локално рутирање,
+одсуство осетљивих променљивих окружења, одсуство Docker сокета, блокиран приступ
+`api.anthropic.com` и `claude.ai`, избор провајдера искључиво за Devin и експлицитан неуспех када
+ACP позадински систем није доступан.
 
-## Prvo podešavanje i uobičajena upotreba
+## Прво подешавање и уобичајена употреба
 
-Napravite fiksiranu sliku:
+Направите фиксирану слику:
 
 ```bash
 ./scripts/devin-bridge/build
 ```
 
-Autentifikujte samo izolovani Devin volumen:
+Аутентификујте само изоловани Devin волумен:
 
 ```bash
 ENABLE_LIVE_DEVIN_TESTS=1 ./scripts/devin-bridge/login-devin
 ```
 
-Komanda za prijavljivanje koristi zvanični tok sa ručnim tokenom, namenjen udaljenim/kontejnerskim
-okruženjima. Vrednost se unosi direktno u CLI odzivnik; ne prosleđuje se kao
-argument procesa, ne upisuje se u Git niti se kopira sa hosta.
+Команда за пријављивање користи званични ток са ручним уносом токена, намењен удаљеним/контејнерским
+окружењима. Вредност се уноси директно у CLI упит; не прослеђује се као
+аргумент процеса, не уписује се у Git нити се копира са хоста.
 
-Pokrenite izolovano Claude Code izvršno okruženje:
+Покрените изоловано Claude Code окружење за извршавање:
 
 ```bash
 ./scripts/devin-bridge/launch
 ```
 
-`launch` ponovo proverava izolaciju, Devin autentifikaciju i otkrivanje modela pre pokretanja
-Claude Code-a u kontejneru. Nikada ne pokreće Claude izvršnu datoteku sa hosta. Alijasi modela mogu se
-podesiti u `.env.devin-bridge`; svaka konfigurisana vrednost mora zadržati
-prefiks `devin-cli-agentic/`.
+`launch` поново проверава изолацију, Devin аутентификацију и откривање модела пре покретања
+Claude Code-а у контејнеру. Никада не покреће Claude извршну датотеку са хоста. Алијаси модела могу да се
+подесе у `.env.devin-bridge`; свака конфигурисана вредност мора да задржи
+префикс `devin-cli-agentic/`.
 
-## Komande za validaciju
+## Команде за валидацију
 
-Ponovljivi vanmrežni postupak ne zahteva Devin nalog i nema pristup internetu tokom izvršavanja:
+Поновљива путања ван мреже не захтева Devin налог и нема приступ интернету током извршавања:
 
 ```bash
 ./scripts/devin-bridge/test-unit
@@ -120,56 +105,56 @@ Ponovljivi vanmrežni postupak ne zahteva Devin nalog i nema pristup internetu t
 ./scripts/devin-bridge/verify-anthropic-isolation
 ```
 
-Opcioni autentifikovani postupak uživo je:
+Активна путања са аутентификацијом, која се изричито омогућава, гласи:
 
 ```bash
 ENABLE_LIVE_DEVIN_TESTS=1 ./scripts/devin-bridge/test-live-devin
 ```
 
-Pokretač uživo čeka između scenarija kako bi izbegao naglo otvaranje ACP sesija i
-validira strukturirane događaje Claude toka umesto da veruje tekstualnim tvrdnjama. Njegova tri
-scenarija dokazuju:
+Активни покретач прави паузу између сценарија како би избегао истовремено отварање већег броја ACP сесија и
+валидацију обавља над структурираним догађајима Claude тока, уместо да верује текстуалним тврдњама. Његова три
+сценарија доказују:
 
-1. direktno čitanje projekta i analizu nedostataka;
-2. stvarni `Edit`, klijentski `Bash` `npm test` i završni rezultat;
-3. `/bridge-check` uz otkrivanje `bridge-proof`, čitanje projekta, još jedan uspešan
-   klijentski `npm test` i završetak bez poslova na čekanju.
+1. директно читање пројекта и анализу недостатака;
+2. стварни `Edit`, `Bash` `npm test` у власништву клијента и терминални резултат;
+3. `/bridge-check` уз откривање `bridge-proof`, читање пројекта, још један успешан
+   `npm test` у власништву клијента и завршетак без послова на чекању.
 
-Završna kontrola takođe proverava reviziju Devin mreže i zahteva da revizija Claude izlaznog saobraćaja
-ostane prazna.
+Завршна контролна тачка такође проверава Devin мрежну евиденцију и захтева да Claude евиденција одлазног саобраћаја
+остане празна.
 
-## Ažuriranje fiksiranih alata
+## Ажурирање фиксираних алата
 
-Slika fiksira Node, Claude Code i Devin CLI u
-`docker/devin-bridge/Dockerfile`. Za ažuriranje:
+Слика фиксира верзије Node-а, Claude Code-а и Devin CLI-ја у
+`docker/devin-bridge/Dockerfile`. За ажурирање:
 
-1. promenite eksplicitne verzije;
-2. zamenite kontrolne sume Devin arhiva za obe arhitekture vrednostima za zvanični
-   artefakt;
-3. ponovo napravite sliku i pokrenite svaku komandu za vanmrežnu validaciju;
-4. potvrdite verzije unutar slike;
-5. ponovo pokrenite autentifikovani skup od tri scenarija uživo.
+1. промените експлицитне верзије;
+2. замените обе контролне суме Devin архиве специфичне за архитектуру вредностима за званични
+   артефакт;
+3. поново изградите слику и покрените сваку команду за проверу ван мреже;
+4. потврдите верзије унутар слике;
+5. поново покрените аутентификовани пакет тестова уживо са три сценарија.
 
-Nemojte globalno instalirati nijedan CLI na host niti zamenjivati proveru kontrolne sume
-neproverenim preuzimanjem.
+Немојте глобално инсталирати било који CLI на рачунару домаћину нити заменити проверу контролне суме
+непровереним преузимањем.
 
-## Dijagnostika i čišćenje
+## Дијагностика и чишћење
 
 - `docker compose -f docker/devin-bridge/compose.yml --profile offline logs omniroute`
-  prikazuje lokalno usmeravanje i sanitizovane greške izvršioca.
-- `.sandbox/evidence/mock-acp.jsonl` beleži determinističke lažne ACP radnje.
-- `.sandbox/evidence/claude-stream.jsonl` beleži stvarno vanmrežno Claude Code izvršavanje.
-- `.sandbox/evidence/live-*.jsonl` beleži tri validirana toka uživo.
-- `.sandbox/evidence/egress.jsonl` i `.sandbox/evidence/claude-egress.jsonl` predstavljaju validirane
-  kopije revizija zaštitnog mehanizma bez tokena.
+  приказује локално усмеравање и саниране грешке извршиоца.
+- `.sandbox/evidence/mock-acp.jsonl` бележи детерминистичке лажне ACP радње.
+- `.sandbox/evidence/claude-stream.jsonl` бележи стварно покретање Claude Code-а ван мреже.
+- `.sandbox/evidence/live-*.jsonl` бележи три проверена тока уживо.
+- `.sandbox/evidence/egress.jsonl` и `.sandbox/evidence/claude-egress.jsonl` су проверене копије
+  евиденција заштитног механизма без токена.
 
-Zaustavite pripadajuće kontejnere i mreže uz očuvanje volumena za prijavu/konfiguraciju:
+Зауставите припадајуће контејнере и мреже, уз очување волумена за пријаву/конфигурацију:
 
 ```bash
 ./scripts/devin-bridge/clean
 ```
 
-Uklonite kompletno okruženje u vlasništvu mosta, uključujući imenovane volumene:
+Уклоните целокупно окружење у власништву моста, укључујући именоване волумене:
 
 ```bash
 ./scripts/devin-bridge/clean --all
@@ -177,15 +162,9 @@ Uklonite kompletno okruženje u vlasništvu mosta, uključujući imenovane volum
 
 ## Ограничења
 
-- Мост се ослања на фиксну `summarizer` улогу без алата јер Devin CLI `3000.2.17`
-  не пружа неутралног ACP агента без алата. Адаптер компензује међурезултате
-  у облику сажетка, али једна ограничена поправка и даље може експлицитно да не успе.
-- Активни ACP позиви могу да врате привремене одговоре `502`/`504`. Тестни оквир прави размак између сценарија;
-  трајни неуспех остаје у режиму затвореног отказа и никада не бира другог добављача.
-- ACP контекст се реконструише из сваког Anthropic захтева; не постоји
-  повезаност са процесом/сесијом.
-- Подржан је један позив алата по одговору модела; паралелни позиви се одбијају.
-- Слике експлицитно нису подржане. Могућности вида, излаз размишљања, контроле нивоа напора и контекстни прозор од 1M
-  нису оглашени.
-- SSE користи важеће Anthropic догађаје животног циклуса, али се емитује након што се
-  прикупи ограничени ACP потез; ACP фрагменти се не прослеђују инкрементално.
+- Мост се ослања на фиксну улогу `summarizer` без алата јер Devin CLI (проверено на `3000.2.17`) не излаже неутралног ACP агента без алата. Адаптер компензује међуодговоре у облику резимеа, али једна ограничена поправка и даље може експлицитно да не успе.
+- ACP позиви уживо могу да врате пролазне `502`/`504` одговоре. Сценарији простора за појас; упорни неуспех остаје затворен и никада не бира другог провајдера.
+- ACP контекст се реконструише из сваког Anthropic захтева; нема process/session афинитета.
+- Један позив алата је подржан по одговору модела; паралелни позиви се одбијају.
+- Слике су експлицитно неподржане. Визија, излаз размишљања, контроле напора и прозор контекста од 1М се не оглашавају.
+- SSE користи важеће догађаје животног циклуса Anthropic, али се емитује након што се сакупи ограничени ACP окрет; ACP комади се не прослеђују постепено.

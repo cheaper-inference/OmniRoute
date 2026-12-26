@@ -4,74 +4,74 @@
 
 ---
 
-> **Chanzo rasmi:** `src/lib/skills/` na `src/app/api/skills/`
-> **Ilisasishwa mara ya mwisho:** 2026-06-28 — v3.8.40
+> **Chanzo cha ukweli:** `src/lib/skills/` na `src/app/api/skills/`
 
-OmniRoute hutoa mfumo wa Skills unaoweza kupanuliwa ambao huruhusu modeli za lugha (na waendeshaji) kuunganisha uwezo unaoweza kutumika tena — kuanzia kusoma mfumo wa faili na kutuma maombi ya HTTP hadi utekelezaji wa msimbo uliotengwa na ujuzi ulioratibiwa kutoka sokoni.
+OmniRoute inafichua muundo wa Ujuzi unaopanuka ambao huruhusu miundo ya lugha (na waendeshaji) kutunga uwezo unaoweza kutumika tena — kutoka kwa usomaji wa mfumo wa faili na maombi ya HTTP ya utekelezaji wa msimbo wa sanduku la mchanga na ujuzi ulioratibiwa wa soko.
 
-Skill ni kitengo cha kazi chenye toleo na kilichofafanuliwa kwa schema. OmniRoute inaweza kuingiza skills kama ufafanuzi wa zana katika maombi yanayotumwa, kunasa miito ya zana inayorudi kutoka kwa modeli, kuendesha handler inayolingana, na kurudisha matokeo kwa modeli ili mazungumzo yaweze kuendelea. Modeli haioni kamwe utekelezaji — inaona kiolesura cha zana pekee.
+Ujuzi ni kitengo cha kazi kilichotolewa, kilichoainishwa na schema. OmniRoute inaweza kuingiza ujuzi kama ufafanuzi wa zana katika maombi yanayotoka nje, kukata simu za zana zinazorudi kutoka kwa modeli, kuendesha kidhibiti kinacholingana, na, kwa maombi yasiyo ya kutiririsha huku kitanzi cha zana kinachomilikiwa na seva kimewashwa, rudisha matokeo kwenye muundo ili mazungumzo yaendelee (angalia [Utiririshaji na Kitanzi cha Zana Inayomilikiwa na Seva](#streaming-and-the-server-owned-tool-loop) ). Mfano huoni kamwe utekelezaji — tu kiolesura cha zana.
 
 ---
 
-## Agent Skills dhidi ya Omni Skills
+## Ujuzi wa Wakala dhidi ya Ujuzi wa Omni
 
-OmniRoute ina mifumo miwili tofauti lakini inayokamilishana ya skill:
+OmniRoute ina mifumo miwili tofauti ya ujuzi lakini inayosaidiana:
 
-| Kipengele                     | **Omni Skills** (hati hii)                                                   | **Agent Skills**                                                                                       |
-| :---------------------------- | :--------------------------------------------------------------------------- | :----------------------------------------------------------------------------------------------------- |
-| Madhumuni                     | Uingizaji wa zana za LLM + utekelezaji uliotengwa                            | Katalogi ya SKILL.md kwa maajenti wa nje kugundua na kutumia                                           |
-| Chanzo rasmi                  | `src/lib/skills/` + soko                                                     | `src/lib/agentSkills/` + saraka ya `skills/`                                                           |
-| Hali ya wakati wa utekelezaji | Huingizwa katika maombi yanayotumwa, hutekelezwa kwenye matukio ya tool-call | Katalogi tuli ya markdown + endpoints za ugunduzi za REST/MCP/A2A                                      |
-| Anayeitumia                   | OmniRoute yenyewe (uelekezaji wa combo, miito ya LLM inayoingia)             | Maajenti wa nje, clients za MCP, orchestrators za A2A                                                  |
-| Idadi                         | Hubadilika (hutegemea soko)                                                  | Vipengee 45 vya katalogi (23 vya API + 21 vya CLI + 1 cha usanidi)                                     |
-| Muundo                        | `SkillDefinition` yenye schema ya zana + handler                             | Frontmatter ya `SKILL.md` + mwili wa markdown                                                          |
-| Ugunduzi                      | REST ya `/api/skills/*` + zana za MCP za `omniroute_skills_*`                | REST ya `/api/agent-skills/*` + zana za MCP za `omniroute_agent_skills_*` + `list-capabilities` ya A2A |
+| Dimension                  | **Ujuzi wa Omni** (daktari huyu)                                                | **Ujuzi wa Wakala**                                                                   |
+| :------------------------- | :------------------------------------------------------------------------------ | :------------------------------------------------------------------------------------ |
+| Kusudi                     | LLM chombo sindano + sandboxed utekelezaji                                      | SKILL.md katalogi kwa mawakala wa nje kugundua na kutumia                             |
+| Chanzo cha ukweli          | soko la `src/lib/skills/` +                                                     | `src/lib/agentSkills/` + `skills/` saraka                                             |
+| Hali ya wakati wa kukimbia | Imeingizwa katika maombi ya nje, yanayotekelezwa kwenye matukio ya simu ya zana | Katalogi isiyobadilika ya ugunduzi + REST/MCP/A2A mwisho wa ugunduzi                  |
+| Nani anaitumia             | OmniRoute yenyewe (uelekezaji wa combo, simu za LLM zinazoingia)                | Mawakala wa nje, wateja MCP, waimbaji wa A2A                                          |
+| Hesabu                     | Kigeugeu (kinachoendeshwa na soko)                                              | Maingizo 45 ya katalogi (23 API + 21 CLI + 1 usanidi)                                 |
+| Umbizo                     | `SkillDefinition` iliyo na kidhibiti cha schema +                               | `SKILL.md` frontmatter + markdown mwili                                               |
+| Ugunduzi                   | `/api/skills/*` REST + `omniroute_skills_*` MCP                                 | `/api/agent-skills/*` REST + `omniroute_agent_skills_*` MCP + A2A `list-capabilities` |
 
-**Omni Skills** ni injini ya utekelezaji — zinafafanua kile ambacho OmniRoute _inaweza kufanya_ wakati LLM inapoitisha zana.
+**Ujuzi wa Omni** ni injini ya utekelezaji — wanafafanua kile OmniRoute _inaweza kufanya_ wakati LLM inapoomba zana.
 
-**Agent Skills** ni katalogi ya nyaraka — zinafafanua kwa maajenti wa nje _jinsi ya kutumia_ REST API na CLI ya OmniRoute, kupitia faili za SKILL.md zenye muundo ambazo zinaweza kuingizwa moja kwa moja katika prompts za ajenti.
+**Ujuzi wa Wakala** ni katalogi ya uhifadhi — wanayoelezea kwa mawakala wa nje _jinsi ya kutumia_ OmniRoute's REST API na CLI, na faili za SKILL.md zilizopangwa ambazo zinaweza kulishwa moja kwa moja kwenye vidokezo vya wakala.
 
-Kwa katalogi ya Agent Skills, generator, zana za MCP, na skill ya A2A, angalia [docs/frameworks/AGENT-SKILLS.md](./AGENT-SKILLS.md).
+Kwa katalogi ya Ujuzi wa Wakala, jenereta, zana za MCP na ujuzi wa A2A, angalia [docs/frameworks/AGENT-SKILLS.md](./AGENT-SKILLS.md).
 
 ---
 
 ## Dhana
 
-### Vyanzo vya Skill
+### Vyanzo vya Ujuzi
 
-Vyanzo vitatu vya skills vinaishi pamoja katika registry moja:
+Vyanzo vitatu vya ujuzi viko katika sajili moja:
 
-1. **Skills zilizojengewa ndani** (`src/lib/skills/builtins.ts`) — husambazwa pamoja na OmniRoute. Hushughulikia matumizi ya kawaida:
-   - `file_read`, `file_write` — workspace iliyotengwa kwa kila API key chini ya `<DATA_DIR>/skills/workspaces/<hashed-key>/`
-   - `http_request` — HTTP inayotumwa kupitia `safeOutboundFetch` yenye `guard: "public-only"`
-   - `web_search` — mtoa huduma wa utafutaji anayeweza kubadilishwa mwenye caching (`executeWebSearch`)
-   - `eval_code` — utekelezaji wa `node` au `python` uliotengwa kwa Docker
-   - `execute_command` — amri ya shell iliyotengwa kwa Docker
-   - `browser` — scaffolding inayotumia Playwright, imezimwa kwa chaguo-msingi (`builtin/browser.ts`)
-2. **SkillsMP** (Soko la OmniRoute) — hupakuliwa kutoka `https://skillsmp.com/api/v1/skills/search`. Inahitaji `skillsmpApiKey` katika Settings.
-3. **SkillsSH** (katalogi ya jamii ya `skills.sh`) — hupakuliwa kutoka `https://skills.sh/api/search`. Haihitaji uthibitishaji; maudhui ya SKILL.md huvutwa kutoka GitHub raw.
+1. **Ujuzi uliojengwa** (`src/lib/skills/builtins.ts`) — kusafirishwa kwa OmniRoute. Jaza kesi za kawaida:
+   - `file_read`, `file_write` — per-API-key sandbox nafasi ya kazi chini ya `<DATA_DIR>/skills/workspaces/<hashed-key>/`
+   - `http_request` — kutoka HTTP kupitia `safeOutboundFetch` kwa `guard: "public-only"`
+   - mtoa huduma wa utafutaji wa `web_search` — anayeweza kuchomeka na akiba (`executeWebSearch`)
+   - `eval_code` — Docker-sandboxed `node` au `python` utekelezaji
+   - `execute_command` — amri ya ganda la Docker-sandboxed
+2. **SkillsMP** (Soko la OmniRoute ) — imechukuliwa kutoka `https://skillsmp.com/api/v1/skills/search`. Inahitaji `skillsmpApiKey` katika Mipangilio.
+3. **SkillsSH** ( katalogi ya jamii ya `skills.sh` ) — imechukuliwa kutoka `https://skills.sh/api/search`. Hakuna uandishi unaohitajika; SKILL.md maudhui yaliyotolewa kutoka GitHub ghafi.
 
-"Active provider" mmoja hudhibiti katalogi ambayo dashboard husakinisha kutoka kwayo (`src/lib/skills/providerSettings.ts`). Ibadilishe chini ya **Settings → Memory & Skills**. Chaguo-msingi: `skillsmp`.
+"Mtoa huduma amilifu" mmoja hudhibiti ambayo inaorodhesha usakinishaji wa dashibodi kutoka (`src/lib/skills/providerSettings.ts`). Ibadilishe chini** Mipangilio → Kumbukumbu & Ujuzi** . Chaguomsingi: `skillsmp`.
 
-### Utambulisho wa Skill
+### Utambulisho wa Ujuzi
 
-Skills hutambulishwa kwa `name@version` katika registry ya kumbukumbu (`src/lib/skills/registry.ts`). Toleo lazima liwe semver (`^\d+\.\d+\.\d+$`). `resolveVersion()` huelewa masharti ya `^`, `~`, `>`, `>=`, `<`, `<=`, `==`, na ulinganifu kamili.
+Ujuzi umewekwa na `name@version` katika sajili ya kumbukumbu (`src/lib/skills/registry.ts`). Toleo lazima liwe semver (`^\d+\.\d+\.\d+$`). `resolveVersion()` inaelewa `^`, `~`, `>`, `>=`, `<`, `<=`, `==`, na vikwazo halisi vya mechi.
 
-### Hali ya Skill
+### Hali ya Ujuzi
 
-Kila skill ina hali ya wakati wa utekelezaji inayodhibiti wakati inapoingizwa:
+Kila ujuzi una modi ya wakati wa utekelezaji inayodhibiti inapodungwa:
 
-| Hali   | Tabia                                                                                            |
-| ------ | ------------------------------------------------------------------------------------------------ |
-| `on`   | Huingizwa kila wakati kama ufafanuzi wa zana                                                     |
-| `off`  | Haiingizwe kamwe, haiwezi kutekelezwa kamwe                                                      |
-| `auto` | Hupimwa dhidi ya ombi linaloingia; huingizwa tu ikiwa alama ≥ `AUTO_MIN_SCORE` (chaguo-msingi 3) |
+| Hali   | Tabia                                                                                         |
+| ------ | --------------------------------------------------------------------------------------------- |
+| `on`   | Daima hudungwa kama ufafanuzi wa chombo                                                       |
+| `off`  | Haijadungwa kamwe, haiwezi kutekelezwa                                                        |
+| `auto` | Alama dhidi ya ombi linaloingia; hudungwa iwapo tu alama ≥ `AUTO_MIN_SCORE` (chaguo-msingi 3) |
 
-`auto` ndiyo chaguo-msingi kwa skills zilizosakinishwa kutoka sokoni. `enabled=true` na `mode="off"` kwa pamoja humaanisha "imesajiliwa lakini haitumiki" — kubadilisha `enabled` kupitia safu wima ya zamani pia husasisha `mode` ili codepaths za zamani ziendelee kuwa thabiti (`src/app/api/skills/[id]/route.ts`).
+`auto` ndio chaguomsingi kwa ujuzi uliosakinishwa sokoni. `enabled=true` na `mode="off"` kwa pamoja inamaanisha "imesajiliwa lakini haifanyi kazi" — kugeuza `enabled` kupitia safu wima ya urithi pia hugonga `mode` ili njia za zamani za msimbo zisalie sawa (`src/app/api/skills/[id]/route.ts`).
+
+Ujuzi huingizwa tu katika maombi ambayo OmniRoute huendesha bila kutiririsha, kwa hivyo ombi na `"stream": true` kawaida haipati, haijalishi ni hali gani. Tazama [Utiririshaji na Kitanzi cha Zana Inayomilikiwa na Seva](#streaming-and-the-server-owned-tool-loop).
 
 ### Hali (utekelezaji)
 
-Utekelezaji wa skill hufuatiliwa katika jedwali la `skill_executions` kwa hali zifuatazo (`src/lib/skills/types.ts`):
+Utekelezaji wa ujuzi unafuatiliwa katika jedwali `skill_executions` na hali zifuatazo (`src/lib/skills/types.ts`):
 
 ```ts
 enum SkillStatus {
@@ -83,46 +83,57 @@ enum SkillStatus {
 }
 ```
 
-### Cache ya Registry
+### Cache ya Usajili
 
-`SkillRegistry` ni singleton yenye cache ya TTL ya sekunde 60 (`registry.ts:14`). `loadFromDatabase()` ni idempotent na huondoa urudiaji wa miito inayofanyika kwa wakati mmoja kupitia `pendingLoad`. Uandishi wowote (`register`/`unregister`/`unregisterById`) hubatilisha cache. Tafuta matoleo kupitia `getSkillVersions(name)` na `resolveVersion(name, constraint)`.
+`SkillRegistry` ni singleton yenye kache ya TTL ya sekunde 60 (`registry.ts:14`). `loadFromDatabase()` haina uwezo na inakataza simu zinazofanana kupitia `pendingLoad`. Maandishi yoyote (`register`/`unregister`/`unregisterById`) yanabatilisha kache. Tafuta matoleo kupitia `getSkillVersions(name)` na `resolveVersion(name, constraint)`.
 
-### Uingizaji Unaotambua Provider
+### Sindano ya Kufahamu Mtoa huduma
 
-`injectSkills()` katika `src/lib/skills/injection.ts` ndiyo sehemu ya kuingilia inayobadilisha skills zilizosajiliwa kuwa ufafanuzi wa zana unaolingana na provider husika:
+`injectSkills()` katika `src/lib/skills/injection.ts` ni sehemu ya kuingilia ambayo hubadilisha ujuzi uliosajiliwa kuwa ufafanuzi wa zana mahususi wa mtoaji:
 
 - **OpenAI** — `{ type: "function", function: { name, description, parameters } }`
 - **Anthropic** — `{ name, description, input_schema }`
 - **Google (Gemini)** — `{ name, description, parameters }`
 
-Jina la zana limesimbwa kama `name@version` ili kishughulikiaji kiweze kuchagua toleo sahihi wakati modeli inapokiita tena.
+Jina la zana limesimbwa kama `name@version` ili kidhibiti kiweze kuchagua toleo sahihi wakati mtindo unaita tena.
 
-### Uwekaji Alama wa AUTO
+### AUTO
 
-Wakati `mode="auto"`, kila ujuzi unaopendekezwa hupewa alama kulingana na muktadha wa ombi (`scoreAutoSkill()` katika `injection.ts`):
+Wakati `mode="auto"`, kila ujuzi wa mtahiniwa unapata alama dhidi ya muktadha wa ombi (`scoreAutoSkill()` in `injection.ts`):
 
-| Ishara                                                                  | Alama              |
-| ----------------------------------------------------------------------- | ------------------ |
-| Jina la ujuzi linaonekana kama lilivyo katika muktadha                  | +6                 |
-| Kila tokeni ya jina inalingana na tokeni ya muktadha                    | +2                 |
-| Kila kijisehemu cha tagi kinalingana na muktadha                        | +3                 |
-| Kila tokeni ya maelezo inalingana na muktadha                           | +1                 |
-| Sababu ya usuli inalingana na tokeni ya jina                            | +2 kwa kila tokeni |
-| Sababu ya usuli inalingana na tagi                                      | +2 kwa kila tokeni |
-| Kidokezo cha mtoa huduma katika tagi kinalingana na mtoa huduma wa ombi | +2 / −2            |
+| Mawimbi                                                            | Pointi              |
+| ------------------------------------------------------------------ | ------------------- |
+| Jina la ujuzi huonekana neno moja kwa moja katika muktadha         | +6                  |
+| Kila ishara ya jina inalingana na tokeni ya muktadha               | +2                  |
+| Kila kamba ndogo ya lebo inalingana na muktadha                    | +3                  |
+| Kila ishara ya maelezo inalingana na muktadha                      | +1                  |
+| Sababu ya usuli inalingana na tokeni ya jina                       | + 2 kwa kila ishara |
+| Sababu ya usuli inalingana na lebo                                 | + 2 kwa kila ishara |
+| Kidokezo cha mtoa huduma katika lebo kinalingana na mtoaji wa ombi | +2 / −2             |
 
-Ujuzi `AUTO_MAX_SKILLS = 5` wa juu wenye `score >= AUTO_MIN_SCORE = 3` huingizwa. Alama zinazolingana huamuliwa kwa `installCount` (kwa mpangilio wa kushuka), kisha jina kwa mpangilio wa alfabeti (`injection.ts:225-235`).
+Ujuzi wa juu `AUTO_MAX_SKILLS = 5` na `score >= AUTO_MIN_SCORE = 3` unadungwa. Mahusiano yanavunjwa na `installCount` (desc), kisha jina la alfabeti (`injection.ts:225-235`).
 
-### Uzuiaji wa Wito wa Zana
+### Kukataza Simu ya Zana
 
-`handleToolCallExecution()` katika `src/lib/skills/interception.ts` huitwa na kishughulikiaji cha gumzo baada ya huduma ya juu kurejesha jibu la kuita zana:
+`handleToolCallExecution()` katika `src/lib/skills/interception.ts` inaalikwa na kidhibiti cha gumzo baada ya mkondo wa juu kurudisha jibu la kupiga simu:
 
-1. `extractToolCalls()` husoma miundo mahususi ya mtoa huduma (OpenAI `tool_calls` / Responses `function_call`, Anthropic `tool_use`, Gemini `functionCalls`).
-2. Majina mbadala ya zana zilizojengewa ndani (k.m. `omniroute_web_search` → `web_search`) hutatuliwa kwanza. Vishughulikiaji vilivyojengewa ndani hutekelezwa papo hapo.
-3. Kitu kingine chochote hupitishwa kupitia `skillExecutor.execute(name@version, args, { apiKeyId, sessionId })`.
-4. Matokeo huunganishwa tena kwenye jibu — vipengee vya `tool_results`, `function_call_output`, au vizuizi vya Anthropic `tool_result` kulingana na inavyofaa.
+1. `extractToolCalls()` husoma maumbo mahususi ya mtoa huduma (OpenAI `tool_calls` / Majibu `function_call`, Anthropic `tool_use`, Gemini `functionCalls`).
+2. Lakabu za zana zilizojengewa ndani (km `omniroute_web_search` → `web_search`) hutatuliwa kwanza. Vishikizi vilivyojengewa ndani vinaendeshwa kwa mstari.
+3. Kitu kingine chochote hupitia `skillExecutor.execute(name@version, args, { apiKeyId, sessionId })`.
+4. Matokeo yamegawanywa katika jibu: safu ya `tool_results` kwenye Ukamilishaji wa Gumzo, vipengee vya `function_call_output` kwenye Majibu API, na vizuizi vya maandishi vya msaidizi kwenye Anthropic Messages, kwa sababu Anthropic hukubali vizuizi `tool_result` katika ujumbe wa mtumiaji pekee. Isipokuwa ni `omniroute_web_search`, ambayo inakuwa jozi ya `server_tool_use` + `web_search_tool_result`.
 
-`customSkillExecutionEnabled` katika muktadha wa utekelezaji inaweza kuwekwa kuwa `false` ili kuruhusu uzuiaji wa zana zilizojengewa ndani pekee (hutumiwa na njia za maombi zinazozima waziwazi vishughulikiaji vilivyofafanuliwa na mtumiaji).
+`customSkillExecutionEnabled` katika muktadha wa utekelezaji inaweza kuwekwa kuwa `false` ili kuruhusu uingiliaji uliojengewa ndani pekee (unaotumiwa na njia za ombi ambazo huzima vidhibiti vilivyobainishwa na mtumiaji kwa uwazi).
+
+### Utiririshaji na Kitanzi cha Zana Inayomilikiwa na Seva
+
+Ujuzi na zana za kumbukumbu zilizojengewa ndani huingizwa tu katika maombi ambayo OmniRoute huendesha bila kutiririsha (`open-sse/handlers/chatCore/memorySkillsInjection.ts`). OmniRoute hupiga simu kwenye njia isiyo ya kutiririsha tu, na mteja wa utiririshaji huendesha zana zake zenyewe, kwa hivyo ombi lililo na `"stream": true` halipati zana zilizodungwa na huwa haipewi zana ambayo haikutangaza. Isipokuwa ni utiririshaji wa Majibu API mteja, au mteja wa Claude kuelekezwa Cursor, ambayo inatangaza zana ya `web_search` OmniRoute kuchukua nafasi na urejeshaji wake mwenyewe: OmniRoute huendesha ombi la kutotiririsha na kurejesha jibu la mwisho kama SSE (`open-sse/handlers/chatCore.ts`), kwa hivyo inafuata sheria za kutotiririsha hapa chini. Wakala wa utiririshaji anayehitaji ujuzi au kumbukumbu anaweza kuwaita kupitia MCP badala yake, akitumia zana za `omniroute_skills_*` (ona [MCP Tools](#mcp-tools) ) na zana za `omniroute_memory_*`.
+
+Kwa ombi lisilo la kutiririsha, kinachotokea baada ya kielelezo kuita ujuzi uliodungwa hutegemea alama ya kipengele `SERVER_OWNED_TOOL_LOOP_ENABLED` ( [FEATURE_FLAGS.md](../reference/FEATURE_FLAGS.md) ), ambayo imezimwa kwa chaguomsingi:
+
+- **Alamisha (chaguo-msingi).** OmniRoute huendesha ustadi na kuongeza matokeo kwa jibu, kama ilivyoelezewa katika [Tool Call Interception](#tool-call-interception), lakini haiiti mfano tena, kwa hivyo mfano hauoni matokeo. Kwenye Ukamilishaji wa Gumzo jibu bado linaisha kwa simu ya zana ya modeli (`finish_reason: "tool_calls"`) na kubeba matokeo katika `tool_results`. Ili kuendelea, mteja anapaswa kutuma matokeo yenyewe.
+- **Bendera juu.** Kwa Ukamilishaji wa Gumzo (`/v1/chat/completions`) na Ujumbe Anthropic (`/v1/messages`), OmniRoute hutuma matokeo ya ustadi kwa modeli na kurudisha jibu linalofuata la modeli (`src/lib/skills/serverOwnedToolLoop.ts`). Hupiga simu zaidi ya 3 za ufuatiliaji (`MAX_FOLLOW_UPS`) ndani ya bajeti ya sekunde 120 (`LOOP_BUDGET_MS`). Kitanzi huacha mapema, na majibu hubeba matokeo ya ujuzi yaliyokusanywa hadi sasa, wakati mtindo pia huita chombo ambacho mteja alitangaza, wakati pato la zana linafikia kikomo cha ukubwa wake, au wakati hesabu ya ufuatiliaji au bajeti ya muda inapoisha.
+
+Kitanzi kinaendesha APIs hizo mbili tu. Haitumiki kamwe kwa maombi ya utiririshaji au Majibu API (`/v1/responses`), chochote ambacho bendera inasema (`open-sse/handlers/chatCore/serverOwnedToolLoopGate.ts`). Kuiendesha kwenye maombi ya utiririshaji kunafuatiliwa katika [#22478](https://github.com/cheaper-inference/OmniRoute/issues/22478).
 
 ---
 
@@ -184,12 +195,6 @@ Picha zinazoruhusiwa kwa chaguo-msingi: `alpine:3.20`, `node:22-alpine`, `python
 
 ---
 
-## Kitekelezaji Mseto (hakikisho)
-
-`src/lib/skills/hybrid.ts` hufafanua `HybridExecutor` ambayo huamua kati ya utekelezaji wa `direct` (ndani ya mchakato) na `sandbox` kwa kila mwito, ikiwa na njia ya kujaribu tena ya `autoUpgrade` kunapotokea hitilafu za kuisha kwa muda/kumbukumbu. Utekelezaji uliounganishwa wa `directExecutor` / `sandboxRunner` ni viigizo (`executeDirect`, `executeInSandbox` hurejesha vipengee vya muda) — chukulia moduli hii kama mkataba unaoendelea kutengenezwa. Utekelezaji halisi bado hupitia `skillExecutor` + `SandboxRunner`.
-
----
-
 ## Hifadhi
 
 Muundo wa hifadhidata unapatikana katika uhamishaji mbili:
@@ -201,24 +206,24 @@ Muundo wa hifadhidata unapatikana katika uhamishaji mbili:
 
 ---
 
-## API ya REST
+## REST API
 
-Ncha zote zinapatikana chini ya `src/app/api/skills/`. Ncha za usimamizi (`/api/skills`, `/api/skills/[id]`, `/api/skills/install`) zinahitaji **uthibitishaji wa usimamizi** kupitia `requireManagementAuth()`. Mitiririko ya soko/usakinishaji hutumia `isAuthenticated()` yenye masharti mepesi zaidi (kikao au ufunguo wa API).
+Miisho yote huishi chini ya `src/app/api/skills/`. Sehemu za mwisho za usimamizi (`/api/skills`, `/api/skills/[id]`, `/api/skills/install`) zinahitaji** hati ya usimamizi** kupitia `requireManagementAuth()`. Mitiririko marketplace/install hutumia `isAuthenticated()` nyepesi (kipindi au ufunguo wa API ).
 
-| Ncha | Mbinu | Madhumuni |
+| Mwisho | Mbinu | Kusudi |
 | --------------------------------- | ------ | ------------------------------------------------------------------------ | --- | ------------------------ | -------- | ------------------ |
-| `/api/skills` | GET | Orodhesha ujuzi uliosajiliwa. Huaauni `?q=`, `?mode=on                   | off | auto`, `?source=skillsmp | skillssh | local`, upangaji kurasa |
+| `/api/skills` | GET | Orodhesha ujuzi uliosajiliwa. Inasaidia `?q=`, `?mode=on                        | off | auto`, `?source=skillsmp | skillssh | local`, pagination |
 | `/api/skills/[id]` | PUT | Sasisha `enabled` au `mode` |
-| `/api/skills/[id]` | DELETE | Ondoa usajili kwa id |
-| `/api/skills/install` | POST | Sakinisha ujuzi maalum (msimbo wa kishughulikiaji + muundo) |
-| `/api/skills/marketplace` | GET | Tafuta katika katalogi ya SkillsMP (hurejesha chaguo-msingi maarufu wakati `q` ni tupu) |
-| `/api/skills/marketplace/install` | POST | Sakinisha ujuzi wa SkillsMP (inahitaji mtoa huduma anayetumika = `skillsmp`) |
-| `/api/skills/skillssh` | GET | Tafuta katika katalogi ya skills.sh (`?q=&limit=`, kiwango cha juu ni 100) |
-| `/api/skills/skillssh/install` | POST | Sakinisha ujuzi wa skills.sh (inahitaji mtoa huduma anayetumika = `skillssh`) |
-| `/api/skills/executions` | GET | Historia ya utekelezaji iliyopangwa kwa kurasa (`?apiKeyId=`) |
-| `/api/skills/executions` | POST | Tekeleza ujuzi uliosajiliwa papo hapo |
+| `/api/skills/[id]` | DELETE | Batilisha usajili kwa kitambulisho |
+| `/api/skills/install` | POST | Sakinisha ujuzi maalum (schema ya kidhibiti + ) |
+| `/api/skills/marketplace` | GET | Tafuta katalogi SkillsMP (hurejesha chaguo-msingi maarufu wakati `q` ni tupu) |
+| `/api/skills/marketplace/install` | POST | Sakinisha ujuzi SkillsMP (inahitaji mtoa huduma amilifu = `skillsmp`) |
+| `/api/skills/skillssh` | GET | Tafuta katalogi ya skills.sh (`?q=&limit=`, iliyo na alama 100) |
+| `/api/skills/skillssh/install` | POST | Sakinisha ujuzi skills.sh (inahitaji mtoa huduma amilifu = `skillssh`) |
+| `/api/skills/executions` | GET | Historia ya utekelezaji iliyochorwa (`?apiKeyId=`) |
+| `/api/skills/executions` | POST | Tekeleza ad-hoc ya ujuzi iliyosajiliwa |
 
-Ncha ya `POST /api/skills/executions` hurejesha HTTP `503` pamoja na `{ error: "Skills execution is disabled..." }` wakati `settings.skillsEnabled === false` (`executor.ts:42-45`). Waendeshaji wanaweza kubadilisha swichi kuu kupitia **Mipangilio → AI**.
+Mwisho wa `POST /api/skills/executions` unarudisha HTTP `503` na `{ error: "Skills execution is disabled..." }` wakati `settings.skillsEnabled === false` (`executor.ts:42-45`). Waendeshaji wanaweza kugeuza swichi kuu kutoka** Mipangilio → AI** .
 
 ### Mfano: sakinisha ujuzi maalum
 
@@ -239,7 +244,7 @@ curl -X POST http://localhost:20128/api/skills/install \
   }'
 ```
 
-Mfuatano wa `handlerCode` ni **utafutaji wa jina la kishughulikiaji** — si msimbo unaoweza kutekelezwa. Kitekelezaji huupanga kupitia `skillExecutor.registerHandler(name, fn)` (`executor.ts:25`). Usakinishaji kutoka sokoni huhifadhi maandishi ya SKILL.md katika uga huu kama nyaraka na kuelekeza utekelezaji kupitia miito ya zana inayozalishwa na modeli. Chanzo chochote kinachotolewa na mtumiaji hakitathminiwi kwa `eval`.
+Kamba `handlerCode` ni** tafuta jina la mhudumu** — msimbo hauwezi kutekelezwa. Mtekelezaji anaiweka ramani kupitia `skillExecutor.registerHandler(name, fn)` (`src/lib/skills/executor.ts`). Usakinishaji wa Marketplace huhifadhi maandishi `SKILL.md` katika sehemu hii badala yake: muundo unapoita kifaa kama hicho, OmniRoute hurejesha maandishi hayo kama matokeo ya zana, hadi herufi 32,000 na notisi ilipokatwa. Chanzo kiholela kilichotolewa na mtumiaji hakijafanyiwa tathmini, na hakuna msimbo kutoka sokoni unaotekelezwa.
 
 ---
 
@@ -258,21 +263,15 @@ Tazama [MCP-SERVER.md](./MCP-SERVER.md) kwa usanidi wa usafirishaji na ugawaji w
 
 ---
 
-## Ujumuishaji wa A2A
+## Kuongeza Ujuzi Mpya Uliojengwa ndani
 
-`src/lib/skills/a2a.ts` husafirisha kifafanuzi cha ujuzi wa A2A cha `memory_aware_routing` na kisaidizi cha `registerA2ASkill(registry)`. Ujuzi maalum wa A2A huwekwa katika `src/lib/a2a/skills/` na huelekezwa kupitia `A2A_SKILL_HANDLERS` (`src/lib/a2a/taskExecution.ts`). Tazama [A2A-SERVER.md](./A2A-SERVER.md) kwa mzunguko kamili wa maisha ya kazi.
-
----
-
-## Kuongeza Ujuzi Mpya Uliojengewa Ndani
-
-1. **Bainisha kishughulikiaji** katika `src/lib/skills/builtins.ts` (au faili sambamba chini ya `src/lib/skills/builtin/`). Sahihi: `(input, { apiKeyId, sessionId }) => Promise<output>`.
-2. **Njia ya msimbo iliyotengwa?** Ita `sandboxRunner.run(image, command, env, sandboxConfig({...}))`. Tumia `normalizeImage()` dhidi ya orodha ya ruhusa.
-3. **Njia ya mfumo wa faili?** Daima ipitishe kupitia `resolveWorkspacePath(input, context)` kabla ya kufikia diski.
-4. **Mwito wa mtandao?** Tumia `safeOutboundFetch` pamoja na `guard: "public-only"`; safisha vichwa kupitia `sanitizeHeaders()`.
-5. **Sajili** kwa kuongeza ingizo kwenye `builtinSkills` (au kwa kuita mtindo wa `registerBrowserSkill(executor)` wakati wa kuanza).
-6. **Unganisha lakabu za zana zilizojengewa ndani** (si lazima) katika `BUILTIN_TOOL_ALIASES` (`interception.ts:23`) ikiwa modeli ya chanzo inatoa jina tofauti.
-7. **Majaribio** katika `src/lib/skills/__tests__/` (Vitest).
+1. **Bainisha kidhibiti** katika `src/lib/skills/builtins.ts`. Sahihi: `(input, { apiKeyId, sessionId }) => Promise<output>`.
+2. **Njia ya msimbo yenye sanduku la mchanga?** Piga simu `sandboxRunner.run(image, command, env, sandboxConfig({...}))`. Tumia `normalizeImage()` dhidi ya orodha ya wanaoruhusiwa.
+3. **Njia ya mfumo wa faili?** Daima pitia `resolveWorkspacePath(input, context)` kabla ya kugusa diski.
+4. **Simu ya mtandao?** Tumia `safeOutboundFetch` na `guard: "public-only"`; safisha vichwa kupitia `sanitizeHeaders()`.
+5. **Sajili** kwa kuongeza kiingilio kwa `builtinSkills`.
+6. **Lakabu za zana zilizojengwa ndani ya waya** (si lazima) katika `BUILTIN_TOOL_ALIASES` (`interception.ts:23`) ikiwa muundo wa mkondo wa juu utatoa jina tofauti.
+7. **Vipimo** katika `src/lib/skills/__tests__/` (Vitest).
 
 ---
 
@@ -298,93 +297,89 @@ Tazama [MCP-SERVER.md](./MCP-SERVER.md) kwa usanidi wa usafirishaji na ugawaji w
 
 ---
 
-## Mzunguko wa Utekelezaji (v3.8.16+)
+## Mzunguko wa Maisha ya Utekelezaji (v3.8.16 +)
 
-`SkillExecutor` (`src/lib/skills/executor.ts`) ni **singleton** inayodhibiti kila uitishaji wa skill. Kuelewa mzunguko wake ni muhimu kwa utatuzi wa hitilafu za muda kuisha, majaribio ya kurudia, na hali ya utekelezaji.
+`SkillExecutor` (`src/lib/skills/executor.ts`) ni a** singleton** ambayo inasimamia kila ombi la ustadi. Kuelewa mzunguko wake wa maisha ni muhimu kwa utatuzi wa muda, majaribio tena na hali ya utekelezaji.
 
-### Mzunguko wa Hatua 5
+### Mzunguko wa Maisha wa Hatua 5
 
 ```
-   execute() imeitwa
+   execute() called
         │
         ▼
   ┌─────────────┐
-  │  PENDING    │  ← kwenye foleni, bado haijaanza (safu ya DB imeundwa)
+  │  PENDING    │  ← queued, not yet started (DB row created)
   └──────┬──────┘
-         │ anza handler
+         │ start handler
          ▼
   ┌─────────────┐
-  │  RUNNING    │  ← handler imeitwa ikiwa na kikomo cha muda
+  │  RUNNING    │  ← handler invoked with timeout
   └──────┬──────┘
          │
     ┌────┴────┬──────────┬──────────┐
     │         │          │          │
     ▼         ▼          ▼          ▼
-  SUCCESS   ERROR     TIMEOUT   (hakuna njia nyingine — imesitishwa na mzazi)
+  SUCCESS   ERROR     TIMEOUT   (no other path — killed by parent)
     │         │          │
     └────┬────┴──────────┘
          │
          ▼
-   Safu ya DB imesasishwa kwa hali, matokeo, durationMs
+   DB row updated with status, output, durationMs
 ```
 
 ### Usanidi Chaguomsingi
 
-| Mpangilio    | Chaguomsingi         | Inaweza kusanidiwa kupitia           |
-| ------------ | -------------------- | ------------------------------------ |
-| `timeout`    | `30000` (sekunde 30) | `skillExecutor.setTimeout(ms)`       |
-| `maxRetries` | `3`                  | `skillExecutor.setMaxRetries(count)` |
+| Mpangilio | Chaguomsingi  | Inaweza kusanidiwa kupitia     |
+| --------- | ------------- | ------------------------------ |
+| `timeout` | `30000` (30s) | `skillExecutor.setTimeout(ms)` |
 
-> **Muhimu**: Executor ni singleton — kuita `setTimeout()` huathiri uitishaji wote unaofuata kwa ujumla. Vikomo vya muda kwa kila skill havitumiki kwa sasa; ikiwa unahitaji vikomo tofauti vya muda kwa kila skill, anzisha michakato tofauti au unda fork ya executor.
+> **Muhimu** : Mtekelezaji ni singleton — anayeita `setTimeout()` huathiri maombi yote yanayofuata duniani kote. Muda wa kuisha kwa kila ustadi hautumiki kwa sasa; ikiwa unahitaji kuisha kwa muda tofauti kwa kila ustadi, wasilisha michakato tofauti au uma mtekelezaji.
 
-### Thamani za Hali
+### Maadili ya Hali
 
-Kutoka `src/lib/skills/types.ts`:
+Kutoka kwa `src/lib/skills/types.ts`:
 
 ```ts
 enum SkillStatus {
-  PENDING = "pending", // Kwenye foleni, bado haijaanza
-  RUNNING = "running", // Handler imeitwa
-  SUCCESS = "success", // Handler imerudisha matokeo halali
-  ERROR = "error", // Handler imetupa exception
-  TIMEOUT = "timeout", // Imezidi kikomo cha muda cha executor
+  PENDING = "pending", // Queued, not yet started
+  RUNNING = "running", // Handler invoked
+  SUCCESS = "success", // Handler returned valid output
+  ERROR = "error", // Handler threw an exception
+  TIMEOUT = "timeout", // Exceeded the executor's timeout
 }
 ```
 
-> **Kumbuka**: Hali ya `TIMEOUT` imefafanuliwa katika enum lakini **haiandikwi katika DB kwa kweli** na utekelezaji wa sasa wa executor — kuisha kwa muda huonekana kama `ERROR` pamoja na ujumbe `"Skill execution timed out"`. Enum ya hali imehifadhiwa kwa matumizi ya baadaye.
+> **Kumbuka** : Hali ya `TIMEOUT` imefafanuliwa katika enum lakini ni** haijaandikwa kwa DB** kwa utekelezaji wa sasa wa mtekelezaji — kuisha kwa muda kama `ERROR` na ujumbe `"Skill execution timed out"`. Hali enum imehifadhiwa kwa matumizi ya baadaye.
 
-### Kukagua Utekelezaji
+### Ukaguzi wa Utekelezaji
 
 ```ts
 import { skillExecutor } from "omniroute/skills/executor";
 
-// Pata utekelezaji mahususi kwa ID
+// Get a specific execution by ID
 const exec = skillExecutor.getExecution("exec-uuid-123");
 if (exec) {
-  console.log(`${exec.skillName}: ${exec.status} ndani ya ${exec.durationMs}ms`);
+  console.log(`${exec.skillName}: ${exec.status} in ${exec.durationMs}ms`);
 }
 
-// Orodhesha utekelezaji wa hivi karibuni kwa ufunguo wa API
+// List recent executions for an API key
 const recent = skillExecutor.listExecutions("api-key-id", 50, 0);
 for (const e of recent) {
   console.log(`${e.skillName} → ${e.status} (${e.durationMs}ms)`);
 }
 
-// Hesabu jumla ya utekelezaji
+// Count total executions
 const total = skillExecutor.countExecutions("api-key-id");
 ```
 
-### Tabia ya Majaribio ya Kurudia
+### Jaribu tena Tabia
 
-Mpangilio wa `maxRetries` huhifadhiwa lakini **hautumiwi kwa sasa** na method ya `execute()` ya executor — hufanya jaribio moja pekee. Thamani ya `maxRetries` imefichuliwa kwa ajili ya utekelezaji wa baadaye na hooks zinazotaka kuisoma.
+Mtekelezaji hajaribu tena. Mbinu yake `execute()` hufanya jaribio moja. `maxRetries` bado ni sehemu ya usanidi wa ustadi (`SkillConfigSchema` in `src/lib/skills/schemas.ts`, chaguo-msingi `3`), lakini mtekelezaji haisomi.
 
-Kwa sasa, majaribio ya kurudia lazima yatekelezwe ndani ya handler ya skill yenyewe. Skills zilizojengewa ndani
-husajiliwa kwa executor (k.m. `registerBuiltinSkills(executor)`
-/ `registerBrowserSkill(executor)` katika `src/lib/skills/builtin/`); handler yoyote
-unayosajili inaweza kufunika mzunguko wake yenyewe wa majaribio ya kurudia:
+Kwa sasa, majaribio tena lazima yatekelezwe ndani ya kidhibiti cha ustadi chenyewe. Ujuzi uliojengewa ndani husajiliwa dhidi ya mtekelezaji (km `registerBuiltinSkills(executor)`); kidhibiti chochote unachosajili kinaweza kufunga kitanzi chake cha kujaribu tena:
 
 ```ts
-// ndani ya handler ya skill
+// inside a skill handler
 async function handler(input, ctx) {
   const maxRetries = 3;
   let lastError: Error | null = null;
@@ -440,38 +435,23 @@ hakuna kiwango cha chini cha desimali kama `0.6` wala uwekaji alama wa `registry
 
 ---
 
-## Katalogi ya Ujuzi Uliojengewa Ndani
+## Katalogi ya Ujuzi Uliojengwa ndani
 
-OmniRoute huja na seti iliyoteuliwa ya ujuzi uliojengewa ndani katika `src/lib/skills/builtin/`. Ujuzi unaotumika zaidi ni:
+meli za OmniRoute zilizo na seti iliyoratibiwa ya ujuzi uliojengwa (`src/lib/skills/builtins.ts`). Ya kawaida zaidi:
 
-### Ujuzi wa Uendeshaji Kiotomatiki wa Kivinjari
+### Kategoria Zingine Zilizojengwa
 
-Ujuzi wa kivinjari (`src/lib/skills/builtin/browser.ts`) hutoa uendeshaji kiotomatiki wa kivinjari kisicho na kiolesura kupitia Playwright/Puppeteer. **Umetekelezwa lakini haupo katika katalogi chaguomsingi ya ujuzi** — ili kuutumia, sakinisha programu-jalizi ya kiendelezi cha kivinjari kando.
+| Kategoria             | Ujuzi                                                        | Hali   |
+| --------------------- | ------------------------------------------------------------ | ------ |
+| Faili I/O             | `file_read`, `file_write`                                    | AUTO   |
+| HTTP                  | `http_request`                                               | AUTO   |
+| Tafuta                | `web_search`                                                 | AUTO   |
+| Mtekelezaji wa Kanuni | `eval_code` ( JavaScript/Python ya sanduku la mchanga)       | HYBRID |
+| Mfumo                 | `execute_command` (utekelezaji wa CLI wa sanduku la mchanga) | MANUAL |
 
-```ts
-// Wezesha katika usanidi wako
-const config: SkillConfig = {
-  enabled: true,
-  mode: SkillMode.MANUAL, // Daima hitaji uitishaji wa moja kwa moja
-  allowedSkills: ["browser"],
-  timeout: 60000, // Sekunde 60 kwa upakiaji wa kurasa
-  maxRetries: 1,
-};
-```
+### Kuongeza Ustadi Maalum
 
-### Kategoria Nyingine Zilizojengewa Ndani
-
-| Kategoria             | Ujuzi                                             | Modi   |
-| --------------------- | ------------------------------------------------- | ------ |
-| I/O ya Faili          | `file_read`, `file_write`                         | AUTO   |
-| HTTP                  | `http_request`                                    | AUTO   |
-| Utafutaji             | `web_search`                                      | AUTO   |
-| Utekelezaji wa Msimbo | `eval_code` (JavaScript/Python iliyotengwa)       | HYBRID |
-| Mfumo                 | `execute_command` (utekelezaji wa CLI uliotengwa) | MANUAL |
-
-### Kuongeza Ujuzi Maalum
-
-Tazama [SDK ya Programu-jalizi na Ujumuishaji wa Ujuzi](./PLUGIN_SDK.md) ili kujua jinsi ya kuongeza ujuzi maalum kupitia mfumo wa programu-jalizi.
+Tazama [Programu-jalizi ya SDK & Ujumuishaji wa Ujuzi](./PLUGIN_SDK.md) kwa jinsi ya kuongeza ujuzi maalum kupitia mfumo wa programu-jalizi.
 
 ---
 

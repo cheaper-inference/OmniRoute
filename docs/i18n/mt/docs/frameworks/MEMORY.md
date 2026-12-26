@@ -4,30 +4,13 @@
 
 ---
 
-> **Sors awtorevoli:** `src/lib/memory/` u `src/app/api/memory/`
-> **Aġġornat l-aħħar:** 2026-06-28 — v3.8.40 (diżattivat b’mod awtomatiku + aġġornament tal-kwantizzazzjoni int8)
+> **Sors tal-verità:** `src/lib/memory/` u `src/app/api/memory/`
 
-OmniRoute jipprovdi memorja persistenti tal-konverżazzjonijiet identifikata permezz tal-API key (u
-b’mod fakultattiv permezz tal-ID tas-sessjoni). Il-memorji jiġu estratti awtomatikament mit-tweġibiet tal-LLM
-permezz ta’ tqabbil ħafif ta’ mudelli regex u jerġgħu jiddaħħlu fit-talbiet
-sussegwenti bħala messaġġ tas-sistema fil-bidu (jew bħala l-ewwel messaġġ tal-utent għall-fornituri li
-jirrifjutaw ir-rwol tas-sistema).
+OmniRoute jipprovdi memorja ta' konversazzjoni persistenti immarkata b'ċavetta API (u b'għażla id-sessjoni). Il-memorji huma estratti awtomatikament minn tweġibiet LLM permezz ta 'tqabbil tal-mudell regex ħafif u injettati lura f'talbiet sussegwenti bħala messaġġ ewlieni tas-sistema (jew l-ewwel messaġġ tal-utent għal fornituri li jirrifjutaw ir-rwol tas-sistema).
 
-> **Il-memorja hija DIŻATTIVATA b’mod awtomatiku (v3.8.30+).** `DEFAULT_MEMORY_SETTINGS.enabled`
-> issa huwa `false` (`src/lib/memory/settings.ts`). L-attivazzjoni tal-memorja ddaħħal sa
-> `maxTokens` (~2k) ta’ kuntest irkuprat f’**kull** talba taċ-chat, li
-> tiġi ċċarġjata — spiża mhux mistennija għal installazzjonijiet ġodda u għal klijenti li jimmaniġġjaw
-> il-kuntest tagħhom stess. Agħżel li tattivaha b’mod espliċitu taħt **Settings → Memory** (it-tab
-> `MemorySkillsTab` turi avviż dwar l-ispiża tat-tokens meta l-memorja tkun attivata).
-> Klijent jista’ jagħżel li jeskludi talba waħda permezz tal-header tat-talba
-> `x-omniroute-no-memory` (`true`/`1`/`yes`) — ara t-tabella tal-headers tat-talbiet f’
-> [API_REFERENCE.md](../reference/API_REFERENCE.md). Talba mingħajr memorja tissettja
-> `memoryOwnerId = null`, u dan jiddiżattiva **kemm** l-injezzjoni tal-memorja **kif ukoll** dik tal-ħiliet għal
-> dik it-talba (`open-sse/handlers/chatCore/headers.ts::isNoMemoryRequested`).
+> **Il-memorja hija OFF awtomatikament (v3.8.30 +).** `DEFAULT_MEMORY_SETTINGS.enabled` issa huwa `false` (`src/lib/memory/settings.ts`). L-abilitazzjoni tal-memorja tinjetta sa `maxTokens` (~ 2k) ta' kuntest irkuprat f'** kull** talba taċ-chat, li hija fatturata — spiża sorprendenti għal installazzjonijiet ġodda u għal klijenti li jimmaniġġjaw il-kuntest tagħhom stess. Opt in espliċitament taħt** Settings → Memorja** (iż- `MemorySkillsTab` juri callout ta’ twissija ta’ token-cost meta l-memorja tkun attivata). Klijent jista' jagħżel talba waħda bl-header tar-rikjesta `x-omniroute-no-memory` (`true`/`1`/`yes`) — ara t-tabella tal-intestaturi tar-rikjesta [API_REFERENCE.md](../reference/API_REFERENCE.md). Talba mingħajr memorja tistabbilixxi `memoryOwnerId = null`, li tiddiżattiva** it-tnejn** memorja u injezzjoni tal-ħiliet għal dik it-talba (`open-sse/handlers/chatCore/headers.ts::isNoMemoryRequested`).
 
-Il-memorja hija **limitata għal kull API key**, mhux għal kull utent — kull talba awtentikata
-bl-istess API key taqsam l-istess ġabra ta’ memorji, b’possibbiltà fakultattiva ta’
-limitazzjoni ulterjuri permezz ta’ `sessionId`.
+Memorja hija** scoped per API key** , mhux għal kull utent — kull talba awtentikata bl-istess ċavetta API taqsam l-istess pool tal-memorja, b'skoping ulterjuri fakultattiv minn `sessionId`.
 
 ## Arkitettura
 
@@ -170,31 +153,31 @@ Disa’ oqsma għall-embeddings u l-vetturi huma disponibbli f’`MemorySettings
 
 | Qasam                    | Tip                                                | Valur predefinit | Deskrizzjoni                                                                 |
 | ------------------------ | -------------------------------------------------- | ---------------- | ---------------------------------------------------------------------------- |
-| `embeddingSource`        | `"remote" \| "static" \| "transformers" \| "auto"` | `"auto"`         | Liema sors tal-embeddings għandu jintuża                                     |
+| `embeddingSource`        | `"remote" \| "static" \| "transformers" \| "auto"` | `"auto"`         | Liema sors tal-embedding għandu jintuża                                      |
 | `embeddingProviderModel` | `string \| null`                                   | `null`           | Fornitur/mudell fil-format `provider/model`                                  |
-| `customBaseUrl`          | `string \| null`                                   | `null`           | URL bażi ta’ endpoint kompatibbli ma’ OpenAI għall-Memory biss               |
+| `customBaseUrl`          | `string \| null`                                   | `null`           | URL bażi ta’ endpoint kompatibbli ma’ OpenAI għall-Memorja biss              |
 | `customModelId`          | `string \| null`                                   | `null`           | ID tal-mudell mibgħut lill-endpoint personalizzat                            |
-| `transformersEnabled`    | `boolean`                                          | `false`          | Attivazzjoni fakultattiva ta’ Transformers.js (MiniLM, ~400MB)               |
-| `staticEnabled`          | `boolean`                                          | `false`          | Attivazzjoni fakultattiva tal-mudell lokali statiku potion-base-8M           |
-| `rerankEnabled`          | `boolean`                                          | `false`          | Jattiva l-pass ta’ klassifikazzjoni mill-ġdid (iżid +200-500ms/talba)        |
+| `transformersEnabled`    | `boolean`                                          | `false`          | Attivazzjoni fakultattiva għal Transformers.js (MiniLM, ~400MB)              |
+| `staticEnabled`          | `boolean`                                          | `false`          | Attivazzjoni fakultattiva għall-mudell lokali statiku potion-base-8M         |
+| `rerankEnabled`          | `boolean`                                          | `false`          | Ippermetti l-pass ta’ klassifikazzjoni mill-ġdid (iżid +200-500ms/req)       |
 | `rerankProviderModel`    | `string \| null`                                   | `null`           | Fornitur/mudell għall-klassifikazzjoni mill-ġdid fil-format `provider/model` |
 
-`rerankProviderModel` jiġi riżolt minn `POST /v1/rerank` (imsejjaħ permezz tal-loopback), għalhekk jaċċetta kull ħaġa li taċċetta dik ir-rotta: mudell cloud ikkurat għall-klassifikazzjoni mill-ġdid (`cohere/rerank-v3.5`, `jina-ai/jina-reranker-v3.5`, …) jew node ta’ fornitur kompatibbli ma’ OpenAI bħala `<node-prefix>/<model>` (eż. `skilled-mini/bge-reranker-v2-m3` għal magna TEI/Infinity). In-nodes tal-loopback huma dejjem eliġibbli; node fuq host ieħor (LAN, Tailscale) jeħtieġ ukoll il-feature flag `RERANK_REMOTE_PROVIDER_NODES` u jrid jgħaddi mill-politika tal-URLs ’il barra tal-fornitur — ara [Feature Flags](../reference/FEATURE_FLAGS.md). Is-selettur tad-dashboard jelenka l-fornituri kkurati flimkien man-nodes lokali; kwalunkwe string valida `provider/model` tista’ tiġi ssettjata direttament permezz ta’ `PUT /api/settings/memory`.
+`rerankProviderModel` jiġi riżolt minn `POST /v1/rerank` (imsejjaħ permezz ta’ loopback), għalhekk jaċċetta kull ħaġa li taċċetta dik ir-rotta: mudell cloud magħżul għall-klassifikazzjoni mill-ġdid (`cohere/rerank-v3.5`, `jina-ai/jina-reranker-v3.5`, …) jew nodu ta’ fornitur kompatibbli ma’ OpenAI bħala `<node-prefix>/<model>` (eż. `skilled-mini/bge-reranker-v2-m3` għal sistema TEI/Infinity). In-nodi loopback, u l-ismijiet tal-hosts elenkati f’`OMNIROUTE_LOCAL_PROVIDER_NODE_HOSTS` (eż. isem ta’ servizz Docker/Compose), huma dejjem eliġibbli; nodu fuq host ieħor (LAN, Tailscale) jeħtieġ ukoll il-feature flag `RERANK_REMOTE_PROVIDER_NODES` u jrid jgħaddi mill-politika tal-URL ħerġin tal-fornitur — ara [Feature Flags](../reference/FEATURE_FLAGS.md). Is-selettur tad-dashboard jelenka fornituri magħżula flimkien man-nodi lokali; kwalunkwe string valida `provider/model` tista’ tiġi ssettjata direttament permezz ta’ `PUT /api/settings/memory`.
 | `vectorStore` | `"sqlite-vec" \| "qdrant" \| "auto"` | `"auto"` | Liema backend tal-vetturi għandu jintuża |
 
 Dawn huma esposti permezz ta’ `GET /PUT /api/settings/memory` (schema `MemorySettingsExtendedSchema`).
 
-Għas-sors `remote`, Memory jaċċetta wkoll is-settings fakultattivi `customBaseUrl` u
-`customModelId`. Flimkien, dawn jagħżlu endpoint `/embeddings` kompatibbli ma’ OpenAI
-u mudell mingħajr ma jibdlu r-reġistru globali tal-embeddings. L-endpoint jiġi
-normalizzat qabel l-użu u ċċekkjat mill-politika tal-URLs ’il barra tal-fornitur: HTTP(S)
-huwa meħtieġ, il-kredenzjali inkorporati u l-query strings jiġu rrifjutati, u l-indirizzi
-tal-cloud metadata jibqgħu mblukkati. Valuri vojta jżommu l-fornitur tar-reġistru magħżul. L-iżbalji
-rritornati lid-dashboard jiġu ssanitizzati u l-kredenzjali tal-endpoint qatt ma jiġu rreġistrati fil-logs.
+Għas-sors `remote`, il-Memorja taċċetta wkoll is-settings fakultattivi `customBaseUrl` u
+`customModelId`. Flimkien jagħżlu endpoint `/embeddings` kompatibbli ma’ OpenAI u
+mudell mingħajr ma jibdlu r-reġistru globali tal-embeddings. L-endpoint jiġi
+normalizzat qabel l-użu u vverifikat mill-politika tal-URL ħerġin tal-fornitur: HTTP(S)
+huwa meħtieġ, kredenzjali inkorporati u strings ta’ query jiġu rrifjutati, u l-indirizzi
+tal-metadata tal-cloud jibqgħu mblukkati. Valuri vojta jżommu l-fornitur tar-reġistru magħżul. L-iżbalji
+rritornati lid-dashboard jiġu sanitizzati u l-kredenzjali tal-endpoint qatt ma jiġu rreġistrati fil-logs.
 
-> **TODO (D20):** L-ambitu `global` (il-kondiviżjoni tal-memorji bejn l-API keys kollha) mhuwiex
-> implimentat f’din ir-rilaxx. Dan jeħtieġ bidliet fl-schema u mogħdija globali għall-irkupru.
-> Għandu jiġi ttraċċat separatament.
+> **TODO (D20):** L-ambitu `global` (il-kondiviżjoni tal-memorji bejn iċ-ċwievet API kollha) mhuwiex
+> implimentat f’din ir-rilaxx. Jeħtieġ bidliet fl-schema u perkors globali
+> għall-irkupru. Għandu jiġi segwit separatament.
 
 ## Saffi tal-ħażna
 
@@ -342,25 +325,15 @@ u l-ambitu huwa wieħed minn `session`, `apiKey`, jew `global`. L-ambitu predefi
 
 ## Estrazzjoni tal-Fatti (`extraction.ts`)
 
-L-estrazzjoni hija **bbażata fuq regex**, mhux fuq LLM — titħaddem fil-proċess permezz ta'
-`setImmediate()` sabiex qatt ma timblokka l-fluss tar-rispons:
+Estrazzjoni hija** ibbażat fuq regex** , mhux — bbażata fuq LLM taħdem fil-proċess ma `setImmediate()` u għalhekk qatt ma timblokka l-fluss tar-rispons:
 
-- **Mudelli ta' preferenza** → `MemoryType.FACTUAL`
-  (eż. `Nippreferi …`, `Jogħġobni ħafna …`, `il-favorit tiegħi huwa …`, `Nobgħod …`)
-- **Mudelli ta' deċiżjoni** → `MemoryType.EPISODIC`
-  (eż. `Se nuża …`, `Għażilt …`, `Iddeċidejt fuq …`, `Se nadotta …`)
-- **Mudelli ta' drawwiet** → `MemoryType.FACTUAL`
-  (eż. `Normalment jien …`, `Jien dejjem …`, `Għandi t-tendenza li …`)
+- **Mudelli ta' preferenza** → `MemoryType.FACTUAL` (eż. `I prefer …`, `I really like …`, `my favorite is …`, `I hate …`)
+- **Mudelli ta' deċiżjoni** → `MemoryType.EPISODIC` (eż. `I'll use …`, `I chose …`, `I went with …`, `I'm going to adopt …`)
+- **Mudelli tal-mudell** → `MemoryType.FACTUAL` (eż. `I usually …`, `I always …`, `I tend to …`)
 
-Kull tqabbil jiġi ssanitizzat (`trim`, tnaqqis tal-ispazji bojod, limitat għal 500 karattru),
-deduplikat fil-lott permezz ta' `factKey(category, content)` stabbli, u
-maħżun permezz ta' `createMemory()` bil-metadata
-`{category, extractedAt, source: "llm_response"}`. It-test tal-input huwa limitat għal
-64 KiB (`MAX_EXTRACTION_TEXT_LENGTH`) — meta jkun itwal, tintuża l-**parti finali** tat-test
-sabiex l-aktar kontenut reċenti tal-assistent dejjem jiġi inkluż.
+Kull taqbila hija sanitizzata (`trim`, whitespace-collapse, limitata għal 500 chars), deduplikata fil-lott permezz ta' `factKey(category, content)` stabbli, u maħżuna permezz `createMemory()` b'metadata `{category, extractedAt, source: "llm_response"}`. It-test tad-dħul huwa limitat għal 64 KiB (`MAX_EXTRACTION_TEXT_LENGTH`) — meta jkun itwal, il-** denb** tat-test huwa użat sabiex l-aktar kontenut riċenti assistent dejjem jipparteċipa.
 
-`extractFactsFromText(text)` hija esportata għat-testijiet u tirritorna l-fatti strutturati
-mingħajr ma taħżinhom.
+`extractFactsFromText(text)` jiġi esportat għat-testijiet u jirritorna l-fatti strutturati mingħajr ma jaħżenhom.
 
 ## Irkupru (`retrieval.ts`)
 
@@ -717,22 +690,22 @@ Test ta' prestazzjoni fuq server x86 tipiku b'4 cores (testi ta' madwar 100 toke
 
 ---
 
-## Mudelli għall-Estrazzjoni tal-Fatti (v3.8.16+)
+## Mudelli ta' Estrazzjoni tal-Fatti (v3.8.16 +)
 
-Il-modulu `extraction.ts` (`src/lib/memory/extraction.ts`) juża **tqabbil ta’ mudelli b’espressjonijiet regolari** biex joħroġ fatti strutturati mill-messaġġi tal-konverżazzjonijiet. Il-fehim ta’ dawn il-mudelli jgħinek tirfina l-kwalità tal-estrazzjoni għall-każ tal-użu tiegħek.
+Il-modulu `extraction.ts` (`src/lib/memory/extraction.ts`) juża** tqabbil tal-mudell regex** biex jiġu estratti fatti strutturati minn messaġġi ta’ konversazzjoni. Il-fehim ta 'dawn ix-xejriet jgħinek tixgħel il-kwalità tal-estrazzjoni għall-każ tal-użu tiegħek.
 
-### Kategoriji tal-Mudelli Predefiniti
+### Kategoriji tal-Mudelli Default
 
-| Kategorija          | Eżempju ta’ mudell                                      | X’jaqbad                            |
-| ------------------- | ------------------------------------------------------- | ----------------------------------- |
-| PREFERENCE_PATTERNS | `"Nippreferi <X>"`, `"Jogħġobni <X>"`, `"Nobgħod <X>"`  | Preferenzi tal-utent                |
-| DECISION_PATTERNS   | `"Se nuża <X>"`, `"Iddeċidejt li <X>"`, `"Għażilt <X>"` | Deċiżjonijiet tal-utent (episodiċi) |
-| PATTERN_PATTERNS    | `"Normalment <X>"`, `"Dejjem <X>"`, `"Qatt ma <X>"`     | Mudelli persistenti ta’ mġiba       |
+| Kategorija          | Eżempju tal-mudell                                          | Qbid                                |
+| ------------------- | ----------------------------------------------------------- | ----------------------------------- |
+| PREFERENCE_PATTERNS | `"I prefer <X>"`, `"I like <X>"`, `"I hate <X>"`            | Preferenzi tal-utent                |
+| DECISION_PATTERNS   | `"I'll use <X>"`, `"I decided to <X>"`, `"I went with <X>"` | Deċiżjonijiet tal-utent (episodiċi) |
+| PATTERN_PATTERNS    | `"I usually <X>"`, `"I always <X>"`, `"I never <X>"`        | Mudelli ta' mġieba persistenti      |
 
-### Eżempji ta’ Mudelli (Issimplifikati)
+### Mudelli Eżempji (Simplifikati)
 
 ```ts
-// Minn src/lib/memory/extraction.ts
+// From src/lib/memory/extraction.ts
 const PREFERENCE_PATTERNS = [
   /\bI\s+(?:really\s+)?prefer\s+([^.,\n]+)/gi,
   /\bI\s+(?:really\s+)?like\s+([^.,\n]+)/gi,
@@ -745,36 +718,28 @@ const DECISION_PATTERNS = [
 const PATTERN_PATTERNS = [/\bI\s+usually\s+([^.,\n]+)/gi, /\bI\s+always\s+([^.,\n]+)/gi];
 ```
 
-### X’Jiġi Estratt
+### What Gets Estratt
 
 Meta utent jgħid:
 
-> "Nippreferi TypeScript. Se nuża Postgres għal dan il-proġett. Dejjem nagħmel commit qabel ma nagħmel push. Python ma jogħġobnix."
-> L-estrazzjoni tipproduċi 4 memorji:
+> "Nippreferi TypeScript. Ser nuża Postgres għal dan il-proġett. Dejjem nimpenja ruħi qabel nimbotta. Ma nħobbx Python." L-estrazzjoni tipproduċi 4 memorji:
 >
-> | Ċavetta                              | Kategorija | Tip       | Kontenut                       |
-> | ------------------------------------ | ---------- | --------- | ------------------------------ |
-> | `preference:typescript`              | preferenza | fattwali  | "TypeScript"                   |
-> | `decision:postgres_for_this_project` | deċiżjoni  | episodiku | "Postgres għal dan il-proġett" |
-> | `pattern:commit_before_pushing`      | mudell     | fattwali  | "commit qabel push"            |
-> | `preference:python`                  | preferenza | fattwali  | "Python"                       |
+> | Ewlenin | Kategorija | Tip | Kontenut | | ------------------------------------ | ---------- | -------- | -------------------------- | | `preference:typescript` | preference | fattwali | "TypeScript" | | `decision:postgres_for_this_project` | decision | episodic | "Postgres for this project pattern | | factual `pattern:commit_before_pushing` | | | before pushing" | | `preference:python` | preference | | "Python" |
 
-### Limiti tal-Estrazzjoni
+### Limiti ta' Estrazzjoni
 
-Biex tiġi evitata estrazzjoni bla kontroll, japplikaw il-limiti li ġejjin:
+Biex tiġi evitata l-estrazzjoni runaway, japplikaw il-limiti li ġejjin:
 
-| Tul minimu tal-kontenut | 3 karattri |
-| Tul massimu tal-kontenut | 500 karattru |
+| Tul tal-kontenut min | 3 chars |
+| Tul massimu tal-kontenut | 500 karattri |
 
-### Meta Għandek Tiddiżattiva l-Estrazzjoni
+### Meta tiddiżattiva l-estrazzjoni
 
-L-estrazzjoni titħaddem awtomatikament kull meta l-memorja tkun attivata; ma hemm l-ebda
-swiċċ separat għall-estrazzjoni biss. Biex titfiha, iddiżattiva l-memorja kompletament (`enabled: false`
-permezz ta’ `PUT /api/settings/memory`). Ikkunsidra li tagħmel dan meta:
+L-estrazzjoni taħdem awtomatikament kull meta l-memorja tkun attivata; m'hemm l-ebda toggle separat għall-estrazzjoni biss. Biex itfih, iddiżattiva l-memorja għal kollox (`enabled: false` permezz `PUT /api/settings/memory`). Ikkunsidra li tagħmel hekk meta:
 
-- Għandek volum għoli ta’ messaġġi u l-ispiża tal-estrazzjoni mhijiex negliġibbli
-- Il-konverżazzjonijiet tiegħek huma fil-biċċa l-kbira temporanji (chat, debugging) mingħajr valur fit-tul
-- Diġà qed taqbad il-kuntest permezz ta’ plugins personalizzati
+- Għandek volum ta 'messaġġ għoli u l-ispiża tal-estrazzjoni mhix trivjali
+- Il-konversazzjonijiet tiegħek huma l-aktar temporanji (chat, debugging) mingħajr valur fit-tul
+- Diġà qed taqbad il-kuntest permezz ta' plugins personalizzati
 
 ---
 
@@ -908,12 +873,12 @@ Biex tħalliha mitfija, sempliċement żomm `autoSummarize` fil-valur predefinit
 
 ---
 
-## Mudell ta’ Fornitur MemoryBackend
+## Mudell tal-Provider MemoryBackend
 
-> **Sors definittiv:** `src/lib/memory/backend.ts`, `src/lib/memory/genericBackend.ts`, `src/lib/memory/manager.ts`
+> **Sors awtorevoli:** `src/lib/memory/backend.ts`, `src/lib/memory/genericBackend.ts`, `src/lib/memory/manager.ts`
 > **Testijiet:** `src/lib/memory/__tests__/generic-backend.test.ts`
 
-Il-mudell ta’ fornitur MemoryBackend jintroduċi **saff ta’ astrazzjoni tal-backend li jista’ jinbidel** fuq il-magna eżistenti tal-memorja. Minflok ma tkun marbuta ma’ implimentazzjoni waħda tal-ħażna, is-sistema tal-memorja issa tappoġġja diversi backends (SQLite, Obsidian, Notion, backends HTTP personalizzati) b’routing konfigurabbli primarju/ta’ riżerva.
+Il-mudell tal-provider MemoryBackend jintroduċi **saff ta’ astrazzjoni tal-backend li jista’ jinbidel** fuq il-magna tal-memorja eżistenti. Minflok ma tkun marbuta ma’ implimentazzjoni waħda tal-ħażna, is-sistema tal-memorja issa tappoġġja diversi backends (SQLite, Obsidian, Notion, backends HTTP personalizzati) b’rottaġġ konfigurabbli primarju/alternattiv.
 
 ### Arkitettura
 
@@ -925,18 +890,19 @@ Il-mudell ta’ fornitur MemoryBackend jintroduċi **saff ta’ astrazzjoni tal-
                        │
 ┌──────────────────────▼───────────────────────────────────┐
 │                   MemoryManager                           │
-│       Orkestratur Singleton (manager.ts)                  │
+│        Orkestratur singleton (manager.ts)                 │
 │                                                          │
 │  Primarju ──► Backend A  (eż. SQLite)                    │
-│  Riżerva  ──► Backend B  (eż. Obsidian)                  │
-│               Backend C  (eż. Notion permezz ta’ GenericBackend)│
+│  Alternattiv ─► Backend B  (eż. Obsidian)                │
+│                Backend C  (eż. Notion permezz ta’         │
+│                            GenericBackend)                │
 └──────────────────────┬───────────────────────────────────┘
                        │
         ┌──────────────┼──────────────┐
         ▼              ▼              ▼
 ┌────────────┐ ┌────────────┐ ┌──────────────────┐
-│ Backend    │ │ Backend    │ │ Backend          │
-│ SQLite     │ │ Obsidian   │ │ GenericMemory    │
+│ Backend    │ │ Backend    │ │ Backend tal-     │
+│ SQLite     │ │ Obsidian   │ │ Memorja Ġeneriku│
 │            │ │            │ │ (HTTP)           │
 └────────────┘ └────────────┘ └──────────────────┘
 ```
@@ -960,7 +926,7 @@ interface MemoryBackend {
   // Tiftix
   search(config: SearchConfig): Promise<Memory[]>;
 
-  // Stat tas-sistema
+  // Saħħa
   health(): Promise<HealthCheckResult>;
 
   // Ċiklu tal-ħajja (fakultattiv)
@@ -971,31 +937,31 @@ interface MemoryBackend {
 
 #### MemoryManager (`manager.ts`)
 
-Orkestratur Singleton li:
+Orkestratur singleton li:
 
-- **Jirreġistra** backends permezz ta’ `register(backend)` — jissejjaħ waqt l-istartjar minn `index.ts`
-- **Jikkonfigura** il-backend primarju u dawk ta’ riżerva permezz ta’ `configure(primary, fallbacks)`
-- **Jidderieġi** CRUD/tiftix lejn il-backend primarju, b’katina ta’ riżerva f’każ ta’ ħsara
-- **Jiċċekkja l-istat tas-sistema** tal-backends kollha perjodikament
+- **Jirreġistra** l-backends permezz ta’ `register(backend)` — jissejjaħ waqt l-istartjar minn `index.ts`
+- **Jikkonfigura** l-backend primarju u dawk alternattivi permezz ta’ `configure(primary, fallbacks)`
+- **Jidderieġi** l-operazzjonijiet CRUD/ta’ tiftix lejn il-backend primarju, b’katina alternattiva f’każ ta’ falliment
+- **Jiċċekkja s-saħħa** tal-backends kollha perjodikament
 
-**Imġiba tar-riżerva:**
+**Imġiba alternattiva:**
 
-| Operazzjoni | Primarju                      | Riżervi                           |
-| ----------- | ----------------------------- | --------------------------------- |
-| `create`    | ✅ Primarju biss              | ❌                                |
-| `get`       | ✅ Ipprova l-primarju l-ewwel | ✅ Riżerva jekk ikun null         |
-| `update`    | ✅ Primarju biss              | ✅ Sinkronizzazzjoni bla stennija |
-| `delete`    | ✅ Primarju biss              | ✅ Sinkronizzazzjoni bla stennija |
-| `list`      | ✅ Primarju biss              | ❌                                |
-| `search`    | ✅ Primarju l-ewwel           | ✅ Riżerva f’każ ta’ żball        |
+| Operazzjoni | Primarju                      | Alternattivi                           |
+| ----------- | ----------------------------- | -------------------------------------- |
+| `create`    | ✅ Il-primarju biss           | ❌                                     |
+| `get`       | ✅ Ipprova l-primarju l-ewwel | ✅ Alternattiv jekk ir-riżultat null   |
+| `update`    | ✅ Il-primarju biss           | ✅ Sinkronizzazzjoni mingħajr stennija |
+| `delete`    | ✅ Il-primarju biss           | ✅ Sinkronizzazzjoni mingħajr stennija |
+| `list`      | ✅ Il-primarju biss           | ❌                                     |
+| `search`    | ✅ Il-primarju l-ewwel        | ✅ Alternattiv f’każ ta’ żball         |
 
 #### GenericMemoryBackend (`genericBackend.ts`)
 
 Konnettur HTTP ġeneriku li jadatta kwalunkwe REST API għal MemoryBackend. Utli għal:
 
-- **Notion** — qabbad permezz tan-Notion API
+- **Notion** — qabbad permezz tal-API ta’ Notion
 - **Obsidian** — qabbad permezz tal-Obsidian Local REST API
-- **Backends personalizzati** — kwalunkwe servizz li jesponi API RESTful tal-memorja
+- **Backends personalizzati** — kwalunkwe servizz li jesponi API tal-memorja RESTful
 
 **Konfigurazzjoni:**
 
@@ -1004,44 +970,44 @@ interface GenericBackendConfig {
   baseUrl: string;           // URL bażi tal-API tal-backend
   apiKey?: string;           // Token Bearer għall-awtentikazzjoni
   headers?: Record<string, string>;  // Headers HTTP personalizzati
-  timeout?: number;          // Timeout tat-talba (default: 30000ms)
-  backendType?: string;      // Għal-logging
+  timeout?: number;          // Limitu taż-żmien tat-talba (valur predefinit: 30000ms)
+  backendType?: string;      // Għar-reġistrazzjoni
 
-  // Override tal-endpoints (id-defaults jużaw il-konvenzjonijiet REST)
+  // Sostituzzjonijiet tal-endpoints (il-valuri predefiniti jużaw il-konvenzjonijiet REST)
   endpoints?: {
-    search?: string;   // default: "/memories/search"
-    create?: string;   // default: "/memories"
-    list?: string;     // default: "/memories"
-    get?: string;      // default: "/memories/{id}"
-    update?: string;   // default: "/memories/{id}"
-    delete?: string;   // default: "/memories/{id}"
-    health?: string;   // default: "/health"
+    search?: string;   // valur predefinit: "/memories/search"
+    create?: string;   // valur predefinit: "/memories"
+    list?: string;     // valur predefinit: "/memories"
+    get?: string;      // valur predefinit: "/memories/{id}"
+    update?: string;   // valur predefinit: "/memories/{id}"
+    delete?: string;   // valur predefinit: "/memories/{id}"
+    health?: string;   // valur predefinit: "/health"
   };
 
-  // Mappings tal-ismijiet tal-parametri tal-query
+  // Korrispondenzi tal-ismijiet tal-parametri tal-query
   queryParams?: {
     query?/apiKeyId?/limit?/offset?/strategy?/maxTokens?/type?/sessionId?/orderBy?/orderDir?/options?
   };
 
-  // Mappings tal-ismijiet tal-parametri tal-path
+  // Korrispondenzi tal-ismijiet tal-parametri tal-path
   pathParams?: {
     id?/memoryId?
   };
 }
 ```
 
-**Backends magħrufa** huma kkonfigurati minn qabel f'`KNOWN_BACKENDS`:
+**Backends magħrufa** huma kkonfigurati minn qabel f’`KNOWN_BACKENDS`:
 
 ```typescript
 createKnownBackend("obsidian"); // → GenericMemoryBackend immirat lejn localhost:27123
 createKnownBackend("notion"); // → GenericMemoryBackend immirat lejn api.notion.com/v1
 ```
 
-#### Backends Inkorporati
+#### Backends Integrati
 
 ##### SQLiteBackend (`sqliteBackend.ts`)
 
-Il-backend primarju default. Jinkapsula l-ħażna tal-memorja eżistenti bbażata fuq SQLite billi juża `src/lib/memory/store.ts`. Jiġi rreġistrat awtomatikament waqt l-istartjar.
+Il-backend primarju predefinit. Jinkapsula l-ħażna tal-memorja eżistenti bbażata fuq SQLite billi juża `src/lib/memory/store.ts`. Jiġi rreġistrat awtomatikament waqt l-istartjar.
 
 ```typescript
 import { sqliteBackend } from "./sqliteBackend";
@@ -1050,41 +1016,101 @@ memoryManager.register(sqliteBackend);
 
 ##### ObsidianBackend (`obsidianBackend.ts`)
 
-Jinkapsula l-integrazzjoni eżistenti ma' Obsidian (`src/lib/memory/obsidianBackend.ts`). Jikkonnettja ma' vault ta' Obsidian permezz tal-Obsidian Local REST API.
+Jinkapsula l-integrazzjoni eżistenti ma’ Obsidian (`src/lib/memory/obsidianBackend.ts`). Jikkonnettja ma’ vault ta’ Obsidian permezz tal-Obsidian Local REST API.
+
+##### ClaudeMemBackend (`claudeMemBackend.ts`)
+
+Adapter għal worker lokali ta’ [claude-mem](https://github.com/thedotmack/claude-mem) — il-plugin tal-memorja għal
+Claude Code / Codex / Cursor li jaqbad is-sessjonijiet tal-kodifikazzjoni bħala "osservazzjonijiet".
+Meta jkun irreġistrat, ir-rotot REST `/api/memory` u t-tiftix tal-memorja A2A jistgħu jaqraw u jiktbu
+fl-istess ħażna li jimlew il-hooks ta’ claude-mem.
+
+Il-worker jintrabat ma’ loopback biss, li l-protezzjoni SSRF ta’ `GenericMemoryBackend` tirrifjuta apposta.
+Dan l-adapter ma jnaqqasx dik il-protezzjoni: il-host huwa ssettjat b’mod fiss għal `127.0.0.1` u l-iskema
+tal-konfigurazzjoni (`ClaudeMemBackendConfigSchema`, `.strict()`) taċċetta biss:
+
+| Ċavetta     | Tip    | Default | Noti                                                                                                                                                    |
+| ----------- | ------ | ------- | ------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `port`      | numru  | —       | Meħtieġ, 1024–65535. Il-port tal-worker claude-mem mill-fajl tas-settings tiegħu (default `37700 + uid % 100`).                                         |
+| `project`   | string | —       | Il-proġett claude-mem li għandu jintuża. Jekk mhux issettjat → kull ċavetta API ta’ OmniRoute tiġi mmappjata għall-proġett tagħha stess (l-`apiKeyId`). |
+| `timeoutMs` | numru  | `5000`  | Timeout għal kull talba, 100–30000.                                                                                                                     |
+
+Attivah permezz ta’ `PUT /api/settings/memory` u erġa’ ibda OmniRoute (il-backends jiġu rreġistrati
+darba biss, f’`initMemoryBackends()`):
+
+```json
+{
+  "backendConfigs": { "claude-mem": { "port": 37701, "project": "OmniRoute" } },
+  "fallbackBackends": ["claude-mem"]
+}
+```
+
+Minflok, uża `"primaryBackend": "claude-mem"` biex tagħmlu l-ħażna għall-API REST. Konfigurazzjoni
+invalida tiġi rreġistrata fil-log (`claude-mem.backend.invalid_config`) u maqbuża, għalhekk SQLite jibqa’ primarju.
+
+Immappjar u limiti:
+
+- L-IDs huma `claude-mem:<observationId>`; `get`/`delete` jinjoraw IDs ta’ backends oħra mingħajr
+  sejħa tan-network.
+- `create` → `POST /api/memory/save`; l-oqsma ta’ OmniRoute (`apiKeyId`, `sessionId`, `type`,
+  `key`, `metadata`) jiġu inklużi f’`metadata.omniroute` ta’ claude-mem u jibqgħu l-istess meta jerġgħu jinqraw.
+- `search` → `GET /api/search?format=json&type=observations`, maqtugħ għal `maxTokens`
+  (karattri / 4). `list` → l-endpoint tal-osservazzjonijiet paġinat tal-worker (`total` huwa limitu inferjuri — il-worker
+  jirritorna `hasMore`, mhux għadd).
+- L-osservazzjonijiet miġbura mill-hooks jimmappjaw `discovery` → `factual`, `decision` → `procedural`, u
+  `bugfix`/`feature`/`refactor`/`change` → `episodic`.
+- **Ebda aġġornamenti** (`update()` jirritorna `false`; l-osservazzjonijiet ma jistgħux jinbidlu) u **ebda TTL**
+  (`expiresAt` jiġi injorat). claude-mem ineħħi salvataggi identiċi duplikati minflok jagħmel upsert skont `key`.
+- L-injezzjoni fil-prompt (`retrieval.ts`) u l-għodod MCP `omniroute_memory_*` xorta jaqraw SQLite
+  direttament — ma jgħaddux minn `memoryManager`, għalhekk dan il-backend ma jipprovdilhomx data.
+
+**Direzzjonar tas-sejħiet LLM ta’ claude-mem stess permezz ta’ OmniRoute.** claude-mem jikkompressa l-osservazzjonijiet
+b’LLM (default: il-Claude Agent SDK). Il-provider `openai-compatible` tiegħu jista’ jiġi ppuntat lejn
+OmniRoute minflok, biex juża l-fallback tal-combo u t-traċċar tal-ispejjeż. F’`~/.claude-mem/settings.json`:
+
+```json
+{
+  "CLAUDE_MEM_PROVIDER": "openai-compatible",
+  "CLAUDE_MEM_OPENAI_COMPAT_BASE_URL": "http://localhost:20128/v1",
+  "CLAUDE_MEM_OPENAI_COMPAT_API_KEY": "<OmniRoute API key>",
+  "CLAUDE_MEM_OPENAI_COMPAT_MODEL": "<OmniRoute model or combo>"
+}
+```
 
 ### Settings
 
-Is-settings tal-backend tal-memorja jinħażnu fit-tabella tas-settings tal-app u jiġu ġestiti permezz ta' `src/lib/memory/settings.ts`:
+Is-settings tal-backend tal-memorja jinħażnu fit-tabella tas-settings tal-app u jiġu ġestiti permezz ta’ `src/lib/memory/settings.ts`:
 
-| Setting                          | Ċavetta tal-Env/Konfigurazzjoni | Default    | Deskrizzjoni                                   |
-| -------------------------------- | ------------------------------- | ---------- | ---------------------------------------------- |
-| Backend primarju                 | `memoryPrimaryBackend`          | `"sqlite"` | ID tal-backend primarju                        |
-| Backends ta' fallback            | `memoryFallbackBackends`        | `[]`       | IDs ordnati tal-backends ta' fallback          |
-| Konfigurazzjonijiet tal-backends | `memoryBackendConfigs`          | `{}`       | Override tal-konfigurazzjoni għal kull backend |
+| Setting                          | Ċavetta Env/Config       | Default    | Deskrizzjoni                                            |
+| -------------------------------- | ------------------------ | ---------- | ------------------------------------------------------- |
+| Backend primarju                 | `memoryPrimaryBackend`   | `"sqlite"` | ID tal-backend primarju                                 |
+| Backends fallback                | `memoryFallbackBackends` | `[]`       | IDs tal-backends fallback fl-ordni                      |
+| Konfigurazzjonijiet tal-backends | `memoryBackendConfigs`   | `{}`       | Sostituzzjonijiet tal-konfigurazzjoni għal kull backend |
 
-Is-settings jiġu normalizzati permezz ta' `normalizeMemorySettings()` u jinżammu fil-cache f'`getMemorySettings()`.
+Is-settings jiġu normalizzati permezz ta’ `normalizeMemorySettings()` u jinżammu fil-cache f’`getMemorySettings()`.
 
 ### Fluss tal-Inizjalizzazzjoni
 
 ```
-Bootstrap tal-app
-  → imports ta' index.ts (effett sekondarju): jirreġistraw SQLiteBackend
+Bidu tal-app
+  → imports ta’ index.ts (effett sekondarju): jirreġistraw SQLiteBackend
   → initMemoryBackends() tissejjaħ miċ-ċiklu tal-ħajja tal-app:
-      1. Tella' s-settings (getMemorySettings)
-      2. Ikkonfigura l-backend primarju + il-fallback
-      3. Inizjalizza l-backends kollha (kontroll tas-saħħa)
-      4. Lest għat-talbiet
+      1. Tgħabbi s-settings (getMemorySettings)
+      1b. Tirreġistra backends opt-in preżenti f’backendConfigs (claude-mem)
+      2. Tikkonfigura l-backend primarju + fallback
+      3. Tinizjalizza l-backends kollha (kontroll tas-saħħa)
+      4. Lesta għat-talbiet
 ```
 
-### Żieda ta' Backend Ġdid
+### Żieda ta’ Backend Ġdid
 
-1. **Implimenta l-interface `MemoryBackend`** f'`src/lib/memory/<name>Backend.ts`
+1. **Implimenta l-interface `MemoryBackend`** f’`src/lib/memory/<name>Backend.ts`
 2. **Esporta** minn `src/lib/memory/index.ts`
-3. **Irreġistra** b'`memoryManager.register(yourBackend)` waqt l-istartjar
+3. **Irreġistra** b’`memoryManager.register(yourBackend)` waqt il-bidu
 4. **Ikkonfigura** permezz tas-settings: issettja `memoryPrimaryBackend` għall-ID tal-backend tiegħek
 5. **Ittestja** billi tuża `src/lib/memory/__tests__/generic-backend.test.ts` bħala referenza
 
-#### Eżempju: Brain Backend
+#### Eżempju: Backend Brain
 
 ```typescript
 import { createGenericMemoryBackend } from "./genericBackend";
@@ -1110,17 +1136,17 @@ memoryManager.register(brainBackend);
 npx vitest run src/lib/memory/__tests__/generic-backend.test.ts --reporter=verbose
 ```
 
-Output mistenni: **35 test, kollha jgħaddu** li jkopru:
+Riżultat mistenni: **35 test, kollha jgħaddu** li jkopru:
 
 - Kostruttur (2)
 - Kontroll tas-saħħa (4) — suċċess, falliment 500, żball tan-network, latenza
 - Inizjalizzazzjoni (2) — suċċess, falliment
 - Ħolqien (2) — endpoint default, endpoint personalizzat
-- Kisba (4) — suċċess, 404 → null, non-404 jitfa' eċċezzjoni, parametri tal-path personalizzati
+- Get (4) — suċċess, 404 → null, non-404 jitfa’ eċċezzjoni, parametri personalizzati tal-path
 - Aġġornament (2) — suċċess, 404 → false
 - Tħassir (2) — suċċess, 404 → false
-- Elenkar (2) — parametri tal-query, ismijiet tal-parametri personalizzati
-- Tfittxija (3) — parametri tal-query, endpoint personalizzat, serializzazzjoni tal-options
+- Lista (2) — parametri tal-query, ismijiet personalizzati tal-parametri
+- Tiftix (3) — parametri tal-query, endpoint personalizzat, serializzazzjoni tal-għażliet
 - Headers tal-awtentikazzjoni (2) — token Bearer, headers personalizzati
 - Factory (1)
 

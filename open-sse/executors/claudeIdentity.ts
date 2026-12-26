@@ -11,6 +11,11 @@
 import { createHash, randomBytes, randomUUID } from "node:crypto";
 
 import {
+  isClaudeOAuthSummarizedThinkingUnredacted,
+  shouldSuppressRedactThinking,
+} from "./base/redactThinkingBeta.ts";
+
+import {
   CLAUDE_CODE_CLIENT_VERSION,
   CLAUDE_CODE_SDK_PACKAGE_VERSION,
   getClaudeCodeClientVersion,
@@ -112,6 +117,11 @@ const lazyCliUserIDCache = new Map<string, string>();
 
 const HEX64_RE = /^[a-f0-9]{64}$/i;
 
+/** True for a value `resolveCliUserID` would accept as a persisted device id. */
+export function isValidCliUserID(value: unknown): value is string {
+  return typeof value === "string" && HEX64_RE.test(value);
+}
+
 /**
  * Resolve the cliUserID for an account, in priority order:
  *   1. providerSpecificData.cliUserID — persisted at OAuth provisioning.
@@ -148,6 +158,13 @@ export type ClaudeBootstrap = {
   organization_name: string | null;
   organization_type: string | null;
   organization_rate_limit_tier: string | null;
+  /** The account's own tier inside its org (a Team seat's tier), e.g. `default_claude_max_5x`. */
+  user_rate_limit_tier: string | null;
+  /**
+   * Team seat, e.g. `team_standard` or `team_*_premium`. A member with no seat never
+   * sees it here: the bootstrap itself answers 403 oauth_not_allowed_for_organization.
+   */
+  seat_tier: string | null;
 };
 
 /** GET /api/claude_cli/bootstrap with the same headers real CLI uses. */
@@ -179,6 +196,8 @@ export async function fetchClaudeBootstrap(accessToken: string): Promise<ClaudeB
       organization_name: stringOrNull(account.organization_name),
       organization_type: stringOrNull(account.organization_type),
       organization_rate_limit_tier: stringOrNull(account.organization_rate_limit_tier),
+      user_rate_limit_tier: stringOrNull(account.user_rate_limit_tier),
+      seat_tier: stringOrNull(account.seat_tier),
     };
   } catch {
     return null;
@@ -206,6 +225,45 @@ async function backgroundFetchAccountUUID(accessToken: string, seed: string): Pr
   }
 }
 
+/** The account UUID stored on the connection (from the bootstrap at login), if any. */
+function persistedAccountUUID(
+  providerSpecificData: Record<string, unknown> | null | undefined
+): string | null {
+  const camel = providerSpecificData?.accountUUID;
+  if (typeof camel === "string" && camel.length >= 32) return camel;
+  const snake = providerSpecificData?.account_uuid;
+  if (typeof snake === "string" && snake.length >= 32) return snake;
+  return null;
+}
+
+/**
+ * Seed of the in-memory identity caches (session id, lazy device id, account uuid).
+ *
+ * The connection id survives a token refresh, but the OAuth management route can also put
+ * another account's token on an existing connection, and it keeps the connection's
+ * cliUserID (#10143). So the connection seeds the caches only together with the account
+ * UUID stored on it: a new account is a new seed and a fresh identity, and a bootstrap
+ * still in flight for the old account writes under the old seed. Without a stored account
+ * UUID (a setup token, an older connection) the token stays the seed.
+ */
+export function claudeIdentitySeed(
+  credentials:
+    | {
+        connectionId?: string | null;
+        accessToken?: string | null;
+        apiKey?: string | null;
+        providerSpecificData?: Record<string, unknown> | null;
+      }
+    | null
+    | undefined
+): string {
+  const accountUUID = persistedAccountUUID(credentials?.providerSpecificData);
+  if (credentials?.connectionId && accountUUID) {
+    return `connection:${credentials.connectionId}:${accountUUID}`;
+  }
+  return credentials?.accessToken || credentials?.apiKey || "anon";
+}
+
 /** Format-correct UUIDv4 from a 64-hex hash (deterministic fallback shape). */
 export function uuidV4FromHash(hex64: string): string {
   return [
@@ -230,10 +288,8 @@ export function resolveAccountUUID(
   seed: string,
   accessToken?: string
 ): string {
-  const camel = providerSpecificData?.accountUUID;
-  if (typeof camel === "string" && camel.length >= 32) return camel;
-  const snake = providerSpecificData?.account_uuid;
-  if (typeof snake === "string" && snake.length >= 32) return snake;
+  const persisted = persistedAccountUUID(providerSpecificData);
+  if (persisted) return persisted;
 
   const cached = accountUuidCache.get(seed);
   if (cached?.uuid) return cached.uuid;
@@ -313,6 +369,7 @@ const MID_CONVERSATION_SYSTEM_MODEL_PREFIXES = [
   "claude-opus",
   "claude-fable",
   "claude-sonnet-5-5",
+  "claude-sonnet-5-6",
   "claude-haiku-5-5",
 ];
 
@@ -413,6 +470,10 @@ export function selectBetaFlags(
         (m) => !!m && typeof m === "object" && "output_config" in (m as Record<string, unknown>)
       )
     : false;
+  // Top-level `speed` (Anthropic Fast Mode): Anthropic rejects it with 400 "To use the
+  // `speed` parameter with '<model>', send the `anthropic-beta: fast-mode-2026-02-01`
+  // header" unless its gating beta ships on the same request.
+  const hasSpeed = b.speed !== undefined && b.speed !== null;
 
   const flags: string[] = [];
   if (isFullAgent) flags.push("claude-code-20250219");
@@ -427,15 +488,26 @@ export function selectBetaFlags(
   // https://platform.claude.com/docs/en/build-with-claude/effort); a body
   // without the field never gains it (fingerprint: shape-matched sets only).
   if (hasMessageOutputConfig) flags.push("mid-conversation-output-config-2026-07-01");
+  // Same rule for the Fast Mode beta: Claude Code sends `speed` on both `/fast on` and
+  // `/fast off`, and the field is valid only with its beta. A body without the field
+  // never gains it (fingerprint: shape-matched sets only).
+  if (hasSpeed) flags.push("fast-mode-2026-02-01");
   // Thinking betas: gated on the client header (#3415). interleaved-thinking forces
   // interleaved-thinking semantics that conflict with a tool_choice-forced turn,
   // producing malformed opus tool_use streams when the client never asked for it.
   if (allowThinking) {
-    flags.push(
-      "interleaved-thinking-2025-05-14",
-      "redact-thinking-2026-02-12",
-      "thinking-token-count-2026-05-13"
-    );
+    flags.push("interleaved-thinking-2025-05-14");
+    // A client that explicitly asks for summarized (readable) thinking must not
+    // have it blanked by a redact beta it never negotiated. This shape-derived set
+    // is the Claude Code (OAuth) fingerprint, so the redact beta is only dropped
+    // here behind the default-off CLAUDE_OAUTH_SUMMARIZED_THINKING_UNREDACTED flag;
+    // non-OAuth requests are cleaned at dispatch (stripRedactThinkingBetaForVisibleThinking).
+    if (!(
+      isClaudeOAuthSummarizedThinkingUnredacted() && shouldSuppressRedactThinking(b, clientBeta)
+    )) {
+      flags.push("redact-thinking-2026-02-12");
+    }
+    flags.push("thinking-token-count-2026-05-13");
   }
   flags.push("context-management-2025-06-27", "prompt-caching-scope-2026-01-05");
   if (hasStructuredOutput || isFullAgent) flags.push("advisor-tool-2026-03-01");
@@ -503,8 +575,13 @@ export function stripClaudeSystemPrefixBlocks(
   for (let i = sysBlocks.length - 1; i >= 0; i--) {
     const text = sysBlocks[i]?.text;
     if (typeof text !== "string") continue;
-    if (text.startsWith("x-anthropic-billing-header:") || text.startsWith(sentinel)) {
+    if (text.startsWith("x-anthropic-billing-header:")) {
       sysBlocks.splice(i, 1);
+    } else if (text.startsWith(sentinel)) {
+      // A client may send the sentinel and its own instructions in one block: keep the rest.
+      const rest = text.slice(sentinel.length).trimStart();
+      if (rest) sysBlocks[i] = { ...sysBlocks[i], text: rest };
+      else sysBlocks.splice(i, 1);
     }
   }
 }

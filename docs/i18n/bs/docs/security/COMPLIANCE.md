@@ -4,64 +4,79 @@
 
 ---
 
-# Usklađenost i revizija
-
 > **Izvor istine:** `src/lib/compliance/`, `src/app/api/compliance/`
-> **Posljednje ažurirano:** 2026-06-28 — v3.8.40
 
-OmniRoute bilježi administrativne radnje, događaje autentifikacije, promjene životnog ciklusa vjerodajnica provajdera i pozive MCP alata u revizijske tabele zasnovane na SQLite-u. Ova stranica obuhvata šta se bilježi, gdje se podaci nalaze, koliko dugo se čuvaju, kako API ključevi mogu isključiti bilježenje i kako pretraživati podatke.
+OmniRoute bilježi administrativne radnje, događaje provjere autentičnosti, promjene životnog ciklusa vjerodajnica dobavljača i pozivanje MCP alata u tablice revizije podržane SQLite. Ova stranica pokriva ono što se bilježi, gdje živi, koliko dugo se čuva, kako API ključevi mogu isključiti i kako tražiti podatke.
 
-Implementacija se nalazi u `src/lib/compliance/index.ts` (T-43 — "Kontrole usklađenosti") i `src/lib/compliance/providerAudit.ts`. Zapisivanje revizije nikada ne baca izuzetak: u slučaju bilo kakvog neuspjeha, poziv se tiho zanemaruje kako revizijsko bilježenje ne bi prekinulo glavni tok zahtjeva.
+Implementacija živi u `src/lib/compliance/index.ts` (T-43 — "Kontrole usklađenosti") i `src/lib/compliance/providerAudit.ts`. Revizijski zapisi nikada ne bacaju: u slučaju bilo kakvog neuspjeha poziv se tiho proguta tako da evidencija revizije ne može prekinuti glavni tok zahtjeva.
 
-## Šta se bilježi
+## Šta se evidentira
 
-### Administrativni revizijski događaji (`audit_log`)
+### Administrativni događaji revizije (`audit_log`)
 
-Svaki poziv `logAuditEvent({ action, actor, target, details, ... })` proizvodi jedan red. Stringovi radnji prate obrazac `domain.verb` (ili `domain.verb.outcome`). Potvrđeni tipovi radnji u stablu uključuju:
+Svaki poziv funkcije `logAuditEvent({ action, actor, target, details, ... })` proizvodi
+jedan red. Znakovni nizovi radnji slijede obrazac
+`domain.verb` (ili `domain.verb.outcome`). Potvrđeni tipovi radnji u stablu uključuju:
 
-| Radnja                               | Izvor                                   |
-| ------------------------------------ | --------------------------------------- |
-| `auth.login.success`                 | `src/app/api/auth/login/route.ts`       |
-| `auth.login.failed`                  | `src/app/api/auth/login/route.ts`       |
-| `auth.login.locked`                  | `src/app/api/auth/login/route.ts`       |
-| `auth.login.error`                   | `src/app/api/auth/login/route.ts`       |
-| `auth.login.misconfigured`           | `src/app/api/auth/login/route.ts`       |
-| `auth.login.setup_required`          | `src/app/api/auth/login/route.ts`       |
-| `auth.logout.success`                | `src/app/api/auth/logout/route.ts`      |
-| `provider.credentials.created`       | `src/app/api/providers/route.ts`        |
-| `provider.credentials.updated`       | `src/app/api/providers/[id]/route.ts`   |
-| `provider.credentials.revoked`       | `src/app/api/providers/[id]/route.ts`   |
-| `provider.credentials.batch_revoked` | `src/app/api/providers/route.ts`        |
-| `sync.token.created`                 | `src/app/api/sync/tokens/route.ts`      |
-| `sync.token.revoked`                 | `src/app/api/sync/tokens/[id]/route.ts` |
-| `compliance.cleanup`                 | `src/lib/compliance/index.ts`           |
+| Radnja                               | Izvor                                    |
+| ------------------------------------ | ---------------------------------------- |
+| `auth.login.success`                 | `src/app/api/auth/login/route.ts`        |
+| `auth.login.failed`                  | `src/app/api/auth/login/route.ts`        |
+| `auth.login.locked`                  | `src/app/api/auth/login/route.ts`        |
+| `auth.login.error`                   | `src/app/api/auth/login/route.ts`        |
+| `auth.login.misconfigured`           | `src/app/api/auth/login/route.ts`        |
+| `auth.login.setup_required`          | `src/app/api/auth/login/route.ts`        |
+| `auth.logout.success`                | `src/app/api/auth/logout/route.ts`       |
+| `provider.credentials.created`       | `src/app/api/providers/route.ts`         |
+| `provider.credentials.updated`       | `src/app/api/providers/[id]/route.ts`    |
+| `provider.credentials.revoked`       | `src/app/api/providers/[id]/route.ts`    |
+| `provider.credentials.batch_revoked` | `src/app/api/providers/route.ts`         |
+| `sync.token.created`                 | `src/app/api/sync/tokens/route.ts`       |
+| `sync.token.revoked`                 | `src/app/api/sync/tokens/[id]/route.ts`  |
+| `compliance.cleanup`                 | `src/lib/compliance/index.ts`            |
+| `api_key.auth.touch`                 | `src/server/authz/policies/clientApi.ts` |
 
-Svaki unos bilježi `action`, `actor` (podrazumijevano `"system"`), `target`, `details`/`metadata` (JSON), `ip_address`, `resource_type`, `status`, `request_id` i `timestamp`. Osjetljivi ključevi (`apiKey`, `accessToken`, `refreshToken`, `password`, sve što odgovara `*token`/`*secret`/`*apikey`, itd.) se rekurzivno maskiraju u `"[redacted]"` prije nego što se red zapiše.
+Svaki unos bilježi `action`, `actor` (zadano na `"system"`), `target`,
+`details`/`metadata` (JSON), `ip_address`, `resource_type`, `status`,
+`request_id` i `timestamp`. Osjetljivi ključevi (`apiKey`, `accessToken`,
+`refreshToken`, `password`, sve što odgovara obrascu `*token`/`*secret`/`*apikey`,
+itd.) rekurzivno se rediguju u `"[redacted]"` prije upisa reda.
+
+Redovi `api_key.auth.touch` bilježe uspješne metapodatke API ključa i čitanja
+za otkrivanje (GET/HEAD) koja nikada ne dospiju u dnevnik zahtjeva: koji ključ,
+kada i normalizovana putanja, objedinjeno i ograničeno na najviše 1.000 redova.
+Ključevi s `noLog` i ključ okruženja se preskaču. IP adresa pozivaoca i korisnički
+agent dodaju se samo kada je zastavica funkcionalnosti
+`API_KEY_AUDIT_CLIENT_DETAILS_ENABLED` uključena (isključena je
+prema zadanim postavkama).
 
 ### Pozivi MCP alata (`mcp_tool_audit`)
 
-Svaki poziv MCP alata upisuje red kroz `open-sse/mcp-server/audit.ts`. Šema (iz `src/lib/db/migrations/002_mcp_a2a_tables.sql`):
+Svako pozivanje MCP alata upisuje red putem
+`open-sse/mcp-server/audit.ts`. Shema (iz
+`src/lib/db/migrations/002_mcp_a2a_tables.sql`):
 
-| Kolona           | Napomene                              |
-| ---------------- | ------------------------------------- |
-| `id`             | automatsko povećanje                  |
-| `tool_name`      | Identifikator MCP alata               |
-| `input_hash`     | sha256 ulaza (payload nije pohranjen) |
-| `output_summary` | kratak, skraćen sažetak               |
-| `duration_ms`    | vrijeme izvršenja                     |
-| `api_key_id`     | pozivalac (može biti null)            |
-| `success`        | `1` / `0`                             |
-| `error_code`     | terminalni kod greške pri neuspjehu   |
-| `created_at`     | ISO vremenska oznaka                  |
+| Kolona           | Napomene                          |
+| ---------------- | --------------------------------- |
+| `id`             | automatsko povećavanje            |
+| `tool_name`      | identifikator MCP alata           |
+| `input_hash`     | sha256 ulaza (sadržaj se ne čuva) |
+| `output_summary` | kratak, skraćen sažetak           |
+| `duration_ms`    | proteklo vrijeme                  |
+| `api_key_id`     | pozivalac (može biti null)        |
+| `success`        | `1` / `0`                         |
+| `error_code`     | završni kod greške pri neuspjehu  |
+| `created_at`     | ISO vremenska oznaka              |
 
-### Logovi zahtjeva / upotrebe
+### Dnevnici zahtjeva / korištenja
 
-Ovo je operativna telemetrija (ne strogo administrativna revizija), ali dijeli isti cjevovod zadržavanja:
+Ovo je operativna telemetrija (nije strogo administrativna revizija), ali koristi
+isti proces zadržavanja:
 
-- `usage_history` — zbirna upotreba po zahtjevu
-- `call_logs` — potpuni log po zahtjevu (podložno ograničenju broja redova, vidi dolje)
-- `proxy_logs` — log proxy saobraćaja (podložno ograničenju broja redova)
-- `request_detail_logs` — naslijeđeni detaljni log zahtjeva (i dalje se čisti ako postoji)
+- `usage_history` — objedinjeni podaci o korištenju po zahtjevu
+- `call_logs` — potpuni dnevnik po zahtjevu (podliježe ograničenju broja redova, pogledajte u nastavku)
+- `proxy_logs` — dnevnik proxy saobraćaja (podliježe ograničenju broja redova)
+- `request_detail_logs` — naslijeđeni detaljni dnevnik zahtjeva (i dalje se uklanja ako postoji)
 
 ## Šema skladištenja
 
@@ -87,40 +102,48 @@ Indeksi se kreiraju na `timestamp`, `action`, `actor`, `resource_type`, `status`
 
 ## Zadržavanje i čišćenje
 
-Poštuju se dva odvojena perioda zadržavanja:
+Poštuju se dva odvojena prozora za zadržavanje:
 
-| Env var                     | Zadano   | Odnosi se na                                                      |
+| Env var                     | Default  | Odnosi se na                                                      |
 | --------------------------- | -------- | ----------------------------------------------------------------- |
 | `APP_LOG_RETENTION_DAYS`    | `7`      | `audit_log`, `mcp_tool_audit`                                     |
 | `CALL_LOG_RETENTION_DAYS`   | `7`      | `usage_history`, `call_logs`, `proxy_logs`, `request_detail_logs` |
-| `CALL_LOGS_TABLE_MAX_ROWS`  | `100000` | Obrezivanje prema broju redova za `call_logs`                     |
-| `PROXY_LOGS_TABLE_MAX_ROWS` | `100000` | Obrezivanje prema broju redova za `proxy_logs`                    |
+| `CALL_LOGS_TABLE_MAX_ROWS`  | `100000` | Ugaona kapa za `call_logs`                                        |
+| `PROXY_LOGS_TABLE_MAX_ROWS` | `100000` | Ugaona kapa za `proxy_logs`                                       |
 
-`cleanupExpiredLogs()` pokreće prolaz zadržavanja. Poziva se pri pokretanju servera iz `src/instrumentation-node.ts`. Svako pokretanje bilježi `compliance.cleanup` revizijski događaj sa brojem obrisanih stavki po tabeli. Obrezivanje proxy/call logova se vrši serijski (`BATCH_SIZE = 5000`) kako bi se izbjeglo dugo zaključavanje upisa.
+`cleanupExpiredLogs()` pokreće prolaz za zadržavanje. Zakazuje se nakon pokretanja servera sa `src/instrumentation-node.ts` bez čekanja, tako da pokretanje ne čeka da se veliki istekli `usage_history` zaostatak skupi i izbriše. Prolaz se izvodi u pozadini jedan UTC dan po naredbi i daje između dana (svakodnevno zbrajanje i brisanje i dalje se izvršavaju sinhrono na SQLite), a zakazani prolaz zadržavanja se serijalizira iza njega umjesto da se preklapa. Svako pokretanje bilježi `compliance.cleanup` događaj revizije s brojkama brisanja po tablici, a prolaz istorije korištenja evidentira jednu liniju napretka po obrisanom danu. Sjecanje dnevnika proxyja je grupno (`BATCH_SIZE = 5000`) kako bi se izbjegla duga zaključavanja pisanja. Istekli `call_logs` redovi i redovi iznad `call_logs` cap brišu se 500 odjednom. Prolaz se prepušta petlji događaja nakon svake od ovih grupa, tako da se zahtjevi poslužuju između.
 
-Ručno čišćenje historije zahtjeva je odvojeno od zadržavanja. Stranica Request Logs poziva `POST /api/settings/purge-request-history`, što briše `call_logs`, naslijeđene `request_detail_logs` i lokalne artefakte zahtjeva unutar `${DATA_DIR}/call_logs/`.
+Ručno čišćenje historije zahtjeva je odvojeno od zadržavanja. Stranica evidencije zahtjeva poziva `POST /api/settings/purge-request-history`, koji briše `call_logs`, naslijeđeni `request_detail_logs` i lokalne artefakte zahtjeva pod `${DATA_DIR}/call_logs/`.
 
-Zadane vrijednosti su definisane u `src/lib/logEnv.ts` (`DEFAULT_APP_LOG_RETENTION_DAYS = 7`, `DEFAULT_CALL_LOG_RETENTION_DAYS = 7`).
+Zadane postavke su definirane u `src/lib/logEnv.ts` (`DEFAULT_APP_LOG_RETENTION_DAYS = 7`, `DEFAULT_CALL_LOG_RETENTION_DAYS = 7`).
 
-## `noLog` isključenje (po API ključu)
+## `noLog` Opt-Out (po API ključu)
 
-API ključevi mogu biti označeni tako da se njihov nizvodni saobraćaj poziva ne bilježi. Oznaka se nalazi u tabeli `api_keys` (`no_log INTEGER DEFAULT 0`) i preslikava se u in-memory skup za pretrage na kritičnoj putanji.
+API ključevi mogu biti označeni tako da se njihov nizvodni promet poziva ne evidentira. Zastavica živi na tablici `api_keys` (`no_log INTEGER DEFAULT 0`) i preslikava se u skup u memoriji za traženje vruće staze.
 
 ```bash
-# Kreirajte no-log ključ (potrebna upravljačka autorizacija)
+# Create a no-log key (management auth required)
 curl -X POST http://localhost:20128/api/keys \
   -H "Cookie: auth_token=..." \
   -H "Content-Type: application/json" \
   -d '{"name": "Privacy key", "noLog": true}'
 ```
 
-Pomoćne funkcije (`src/lib/compliance/index.ts`):
+Pomagači (`src/lib/compliance/index.ts`):
 
-- `setNoLog(apiKeyId, true|false)` — prebacivanje in-memory unosa
-- `isNoLog(apiKeyId)` — provjerava se na putanji zahtjeva; vraća se na keširano čitanje od 30 s iz `api_keys.no_log`
-- `NO_LOG_API_KEY_IDS` (env, razdvojeno zarezima) — unaprijed učitano u in-memory skup pri pokretanju; korisno kada ne možete direktno prebaciti kolonu
+- `setNoLog(apiKeyId, true|false)` — prebacuje unos u memoriji
+- `isNoLog(apiKeyId)` — provjereno na stazi zahtjeva; vraća se na 30 s keširano čitanje iz `api_keys.no_log`
+- `NO_LOG_API_KEY_IDS` (env, odvojeno zarezima) — unaprijed učitan u memorijski skup pri pokretanju; korisno kada ne možete direktno prebaciti kolonu
 
-Administrativni revizijski događaji (prijava, promjene provajdera, pozivi MCP alata, itd.) **nisu** pogođeni sa `noLog` — samo se bilježenje saobraćaja po zahtjevu isključuje.
+Događaji administrativne revizije (prijava, promjene provajdera, pozivi MCP alata, itd.) su** ne** na koje utiče `noLog` — samo evidentiranje saobraćaja po zahtjevu je isključeno.
+
+### Odbijanje po zahtjevu (`x-omniroute-no-log`)
+
+Klijent može odabrati jedan zahtjev za zaključivanje iz postojanosti korisnog opterećenja bez kreiranja namjenskog ključa. Pošaljite `x-omniroute-no-log: true` na zahtjev (`1` i `yes` su također prihvaćeni, bez obzira na velika i mala slova). Primjenjuje se na svaku rutu porodice ćaskanja koja prolazi kroz rukovaoče ćaskanjem: Završetak ćaskanja, Odgovori, Poruke, Završeci i putanja kompatibilna sa Blizancima. Red evidencije poziva je i dalje napisan sa svojom vremenskom oznakom, modelom, dobavljačem, statusom, trajanjem i brojem tokena, ali `request_body`, `response_body`, sažetci zahtjeva i artefakti cjevovoda su izostavljeni.
+
+Zaglavlje je ORed sa zastavicom ključa: ključ bez evidencije ostaje bez evidencije bez obzira na zaglavlje, a zaglavlje ne može ponovo omogućiti evidentiranje za ključ bez dnevnika. Zaglavlje se uklanja prije nego što se zahtjev prosljeđuje uzvodno.
+
+Ovo zaglavlje radi** ne** onemogućite ekstrakciju memorije ili semantičku keš memoriju. Pošaljite `x-omniroute-no-memory: true` i `x-omniroute-no-cache: true` pored njega kada zahtjev ne smije postojati sadržaj u tim podsistemima.
 
 ## REST API
 

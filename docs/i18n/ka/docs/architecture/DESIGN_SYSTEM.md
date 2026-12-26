@@ -4,228 +4,275 @@
 
 ---
 
-> **სტატუსი:** საცნობარო — აქ აღწერილი სტანდარტიზაცია **განხორციელებულია** (ფაზები 1–6: ბადისებრი ფონი, პრიმიტივები, სტატუსის ფერების ცენტრალიზაცია, მონოსიგანის ტოკენი, DataTable-ის ტოკენებზე მიგრაცია, focus-ring → accent, Checkbox/Textarea პრიმიტივები, `cn()` → tailwind-merge, ბადე ყველა დამოუკიდებელ ეკრანზე, მოქნილი 4K კონტენტის გარსი, მონაცემთა ცხრილის გაუმჭვირვალე ზედაპირები). ეს დოკუმენტი დაფის დიზაინის ტოკენების, კომპონენტებისა და კონვენციების კანონიკური აღწერაა; ქვემოთ მოცემული ფაზებად დაყოფა შენარჩუნებულია თითოეული გადაწყვეტილების დასაბუთების სახით.
-> **მოქმედების სფერო:** OmniRoute-ის დაფა (`src/`) და მარკეტინგული საიტი (`_mono_repo/omnirouteSite/`) იზიარებენ **ერთ ვიზუალურ იდენტობას** — ერთნაირ მილიმეტრული ქაღალდის ბადის ფონს (32px), ერთნაირ ფერის ტოკენებსა და სტანდარტიზებულ კომპონენტებს.
->
-> პრაქტიკული შენიშვნები მხარდამჭერებისთვის:
->
-> - დარჩენილი რამდენიმე კოდში პირდაპირ გაწერილი თექვსმეტობითი მნიშვნელობა **განზრახაა დატოვებული** (ყოველთვის მუქი კონსოლის ტერმინალი, ReactFlow SVG-ის კონტურები) და მათი ტოკენებში **გადატანა დაუშვებელია**.
-> - გაშვებულ ეგზემპლარზე „უფრო დიდი“ ბადე მოძველებული ბილდის შედეგია და არა კოდის — ბადის ზომაა 32px, ზუსტად ისეთივე, როგორიც საიტზე.
-> - მუქი თემის `--table-*` მნიშვნელობები ბაიტობრივად იდენტურია მიგრაციამდე კოდში პირდაპირ გაწერილი rgba მნიშვნელობებისა; ღია თემა გასწორდა (უმოქმედო `var()` სათადარიგო მნიშვნელობების გამო ის ხარვეზულად ყოველთვის მუქი იყო).
+> **სტატუსი:** საინფორმაციო დაფა აგებულია **Keak CI UI Kit**-ზე (`@keak/cheaper-inference-ui-kit`), რომელიც
+> ჩაშენებულია როგორც სამუშაო სივრცე `packages/ui-kit` (`@omniroute/ui-kit`; საწყისი პროექტის სურათი დაფიქსირებულია
+> `packages/ui-kit/UPSTREAM.md`-ში და მოწმდება `npm run check:ui-kit-snapshot`-ით). ნათელი თემა კანონიკურია,
+> ხოლო ნაგულისხმევი პარამეტრია `system`. ნაგულისხმევი პალიტრა არის ნაკრების **Editions** იერსახე
+> (თბილი, ქაღალდის მსგავსი ნეიტრალური ფერები და სპილენძისფერი აქცენტი `#e5ac82`, `packages/ui-kit/src/ci-editions.css`); პარამეტრები →
+> გარეგნობა → ფერების პალიტრა გთავაზობთ** კლასიკური** , ნაკრების საბაზისო ნიშნები ცაცხვის აქცენტით.
+> UI და საჩვენებელი ტექსტი იყენებს თვითმასპინძელ ინტერს, მისი კირილიცის, ბერძნული და ვიეტნამური ქვეჯგუფების ჩათვლით.
+> არაბული დამწერლობა არის Vazirmatn `html[dir="rtl"]` in `src/app/globals.css` ში.
+> კოდი იყენებს `--ci-font-code` monospace სტეკს. ყველა ხატი არის ლუციდის გლიფი.
 
----
+## 1. სად არის განთავსებული ყველაფერი
 
-## 1. დანიშნულება
+- **ნაკრები.** `packages/ui-kit/src` იყიდება `packages/ui-kit/UPSTREAM.md` ში ჩამაგრებული ვალდებულებიდან, რომელიც აღრიცხავს ლიცენზიის ავტორიზაციას და სინქრონიზაციის დროს გამოყენებულ ტიპოგრაფიულ ცვლილებებს. ნაკრები მოიხმარება როგორც წყარო, კონსტრუქციის გარეშე: `next.config.mjs` ანაწილებს მას და `tsconfig.json` ასახავს `@omniroute/ui-kit` → `packages/ui-kit/src` და `@omniroute/ui-kit/*` → `packages/ui-kit/src/*` (`vitest.config.ts` და `vitest.mcp.config.ts` ატარებენ იგივე მეტსახელებს). ნაკრების კომპონენტის იმპორტი მისი ქვებილიკით (`@omniroute/ui-kit/table`, `@omniroute/ui-kit/page-header`...), არასოდეს `@omniroute/ui-kit` ლულის მეშვეობით: ლულა იზიდავს ყველა კომპონენტს (თარიღის ამომრჩევლის ჩათვლით) თითოეულ იმპორტიორში. ნაკრების სტილის ფურცელი შედის `src/app/globals.css` ით (`@import "../../packages/ui-kit/src/ci-styles.css"`, სრული ფურცელი: ძირითადი `ci-ui.css` პლუს ყველა ნიმუშის ოჯახი).
+- **Tokens.** `packages/ui-kit/src/ci-tokens.css` აცხადებს `--ci-*` tokens-ს; `src/app/globals.css`
+  მათ აკავშირებს legacy OmniRoute სახელებთან (`--color-*`, `--radius-*`, `--font-sans`/`--font-mono`,
+  `--table-*`, `--orch-status-*`, `--color-fd-*`), რის შედეგადაც არსებული `var(--color-*)` წაკითხვები და Tailwind-ის
+  utilities კვლავ მუშაობს. ახალი კოდი იყენებს Tailwind-ის utilities-ს (`bg-surface`, `text-text-muted`,
+  `border-border`, `text-success`, `bg-success-bg`, `bg-chart-1`…) ან kit-ის კლასებს — არასოდეს hex მნიშვნელობას
+  (`tests/unit/design-kit-bridge.test.ts` ამოწმებს bridge-ს). `text-primary` `--text-color-primary`-ის გავლით
+  განისაზღვრება როგორც `--color-primary-ink`, ამიტომ primary text იკითხება, ხოლო `bg-primary`/`border-primary`
+  accent surface-ს ინარჩუნებს: Editions-ში ეს არის kit-ის `--ci-color-accent-active` (ღრმა copper `#99562f`
+  light რეჟიმში, copper accent dark რეჟიმში); Classic-ში — lime-800 light რეჟიმში და lime accent dark რეჟიმში.
+  Chart-ის series-ები იყენებს `--color-chart-1` … `--color-chart-8`-ს, თითოეულს აქვს text-safe
+  `--color-chart-N-ink` და opaque `--color-chart-N-subtle` chip tint, რომლებიც kit-ის series-ის
+  თანმიმდევრობით (`ciChartSeriesOrder`) არის მინიჭებული.
+- **Themes.** `<html className="ci-theme ci-scrollbars">` (`src/app/layout.tsx`) დოკუმენტს kit theme-სა და kit-ის
+  scrollbars-ში (`--ci-scrollbar-*` tokens) რთავს (`globals.css`-ს საკუთარი scrollbar rule არ აქვს და ელემენტმა არ უნდა
+  დააყენოს `scrollbar-width` ან `scrollbar-color`, რადგან Chromium-სა და Safari-ში ეს kit-ის styling-ს მოხსნის;
+  ორივეს ამოწმებს `tests/unit/design-kit-bridge.test.ts`). Preference არის `light`, `dark` ან `system`
+  (`THEME_CONFIG.defaultTheme = "system"` `src/shared/constants/appConfig.ts`-ში; `system` მიჰყვება
+  `prefers-color-scheme`-ს). `src/store/themeStore.ts`-ში არსებული `applyTheme()` (მისი სარკისებრი ვერსიაა
+  `THEME_BOOT_SCRIPT`, რომელიც inline-ად არის ჩასმული `src/app/layout.tsx`-ში და hydration-მდე ეშვება) ერთდროულად
+  აყენებს `data-theme="dark"|"light"`-ს და `<html>`-ზე ცვლის `.dark` კლასს. Kit-ის dark token set ეფუძნება
+  `data-theme="dark"`-ს (`packages/ui-kit/src/ci-tokens.css`); OmniRoute-ის საკუთარი dark overrides
+  (`globals.css`-ში არსებული `.dark` block) და legacy Tailwind `dark:` utilities ეფუძნება `.dark` კლასს. Accent
+  color presets არ არსებობს: accent ყოველთვის kit-იდან მოდის, ხოლო ძველი build-იდან შენახული preset store-ის ჩატვირთვისას
+  იშლება.
+- **Palettes.** ორი palette, ორივე kit-იდან (`src/shared/constants/appearancePalette.ts`): `editions`, ნაგულისხმევი,
+  და `classic`. Editions არის kit-ის `data-ci-appearance="editions"` attribute `<html>`-ზე, რომელსაც
+  `ci-editions.css` (`ci-ui.css`-ის მიერ import-ებული) `data-theme`-თან აერთიანებს; Classic ნიშნავს attribute-ის
+  არარსებობას. Root layout attribute-ს server-render-ს ახდენს, ამიტომ visitor-ს, რომელსაც არაფერი აქვს შენახული
+  (ან JavaScript არ აქვს), ყველა surface-ზე — dashboard-ზე, login-ზე, `/status`-ზე, error pages-ზე, `/docs`-სა და
+  PWA-ში — Editions ეძლევა. არჩევანი theme-თან ერთად იმავე `theme` store-ში ინახება (`palette`, `setPalette()`,
+  `applyPalette()` `src/store/themeStore.ts`-ში) და paint-მდე გამოიყენება `THEME_BOOT_SCRIPT`-ის მიერ
+  (`src/shared/utils/themeBootScript.ts`, რომელიც layout-ის `<head>`-შია inline-ად ჩასმული); ის attribute-ს
+  მხოლოდ მაშინ შლის, როცა შენახული palette `"classic"`-ია; `src/app/global-error.tsx`, რომელიც root layout-ის გარეთაა,
+  მას იმავე store-იდან იყენებს. `data-ci-appearance` სხვა ელემენტზე არ განათავსოთ: kit მას
+  `html:root:has([data-ci-appearance="editions"])`-თან ადარებს, ამიტომ ერთი descendant-იც კი მთელ დოკუმენტს
+  შეცვლის. Editions-ის `data-ci-editions-variant="landing"` variant განკუთვნილია marketing pages-ისთვის და არა
+  dashboard-ისთვის. Browser chrome: server რენდერავს ნაგულისხმევ Editions-ს `viewport.themeColor`-ში
+  (`prefers-color-scheme`-ზე თითო tag) და web manifest-ში — `PWA_THEME_COLORS` `src/shared/constants/pwaThemeColors.ts`-ში,
+  რომელიც Editions-ის `--ci-color-background`-ის (`#f3f1e9` / `#11120f`) ერთადერთი mirror-ია და
+  `tests/unit/pwa-theme-colors.test.ts`-ის მიერ `ci-editions.css`-ზეა მიბმული. აქტიური
+  `<meta name="theme-color">` შემდეგ შენახულ palette-სა და mode-ს მიჰყვება: `THEME_BOOT_SCRIPT` paint-მდე ცვლის
+  tag-ებს, ხოლო theme store-ის actions ამას ყოველ ცვლილებაზე აკეთებს
+  (`resolveThemeColor()` / `applyThemeColor()` `src/shared/utils/themeColorMeta.ts`-ში,
+  `CLASSIC_PAGE_BACKGROUND`-ით, რომელიც kit-ის `ciTokens`-იდან იკითხება). მკაფიოდ მითითებული light/dark theme
+  ყოველ tag-ს შესაბამის mode-ზე აყენებს; `system` თითო scheme-ზე ერთ ფერს ინარჩუნებს. Manifest Editions-ად რჩება:
+  ის თითო install-ზე ერთხელ იტვირთება და preference-ს არ შეიცავს. Monaco ფერებს probe-იდან კითხულობს
+  (`monacoKitTheme.ts`); Editions-ის შემთხვევაში probe-ის წაკითხვა root-ის `data-theme`-ს ერთი synchronous pass-ისთვის
+  ცვლის, რადგან kit Editions light/dark-ს root-იდან განსაზღვრავს.
+- **Components (adapters).** `src/shared/components/index.tsx` ინარჩუნებს OmniRoute component API-ს (იგივე სახელები,
+  default exports და props), ხოლო მის უკან არსებული primitives kit-ზე აგებული adapters-ია: forms
+  (`Button`, `Input`, `Textarea`, `Checkbox`, `Select`, `Toggle`, `Badge`, `Card`), overlays და feedback
+  (`Modal`/`ConfirmModal`, `Tooltip`/`InfoTooltip`, `NotificationToast`, `EmptyState`, `Loading`),
+  structure (`Collapsible`, `CollapsibleSection`, `SegmentedControl`, `Breadcrumbs`, `Avatar`) და tables
+  (`DataTable`, `FilterBar`, `ColumnToggle`, `FilterPills`, `PresetSlider`). Adapter kit-ის კომპონენტს subpath-ით
+  import-ს უკეთებს და legacy props-ს მასზე ასახავს — მაგალითად, `Button variant="primary"` kit-ის
+  `default` button-ია (`--ci-button-primary-*`: inverse surface light რეჟიმში, accent თავისი
+  `--ci-color-accent-foreground` ink-ით dark რეჟიმში), `danger` არის `destructive`, ხოლო `warning` — kit-ის
+  `warning` button. `Badge` status variants kit-ის tones-ია, ხოლო `Select` `<option>` children-ით kit-ის
+  `NativeSelect`-ს რენდერავს.
+  ერთი adapter path-ით, და არა index-იდან, import-დება: `CodePreview`
+  (`src/shared/components/CodePreview.tsx`), kit-ის code block თავისი copy labels-ის თარგმანით.
+  Clickable table row-ს adapter არ აქვს: ეს არის kit-ის `TableRow`, რომელსაც აქვს `onActivate` და `selected`.
+  `tests/unit/ui/adapters/*.test.tsx` თითოეულ adapter-ს აფიქსირებს.
+- **გარსი.** `src/app/(dashboard)/layout.tsx` არენდერებს `DashboardLayout`-ს, რომელიც გარსს
+  `KitLabelsProvider`-ში ახვევს (kit-ის ტექსტები თითოეული ეკრანისთვის ერთხელ იწერება: თარგმნილი
+  წინადადება, რომელიც ცხრილის მუდმივ scrollbar-ს ასახელებს) და არენდერებს
+  `src/shared/components/layouts/DashboardShell.tsx`-ს: kit-ის `SidebarProvider` / `Sidebar` /
+  `SidebarInset`-ს (`packages/ui-kit/src/sidebar.tsx`), OmniRoute-ის ნავიგაციის ლოგიკით
+  `src/shared/components/Sidebar.tsx`-ში. `#main-content`-ზე „კონტენტზე გადასვლის“ ბმული პირველი
+  ფოკუსირებადი ელემენტია. `src/shared/components/Header.tsx` შეიცავს kit-ის `SidebarTrigger`-ს
+  (გარსის ერთადერთ sidebar-ის გადამრთველს), Keak-ის `ProductSwitcher`-სა და command-palette-ის
+  გამხსნელს; ის მარშრუტის სათაურს მხოლოდ მაშინ აჩვენებს, როცა `#main-content`-ში kit-ის
+  `PageHeader` (`.ci-page-header`) არ არის ჩამონტაჟებული, ამიტომ გვერდს, რომელსაც საკუთარი
+  `PageHeader` აქვს, მხოლოდ ერთი `h1` აქვს. `src/shared/components/CommandPalette.tsx` არის kit-ის
+  `Dialog`.
+- **ხატულები.** `<Icon name="material_name">` (`src/shared/components/Icon.tsx`) სახელს
+  (`ICON_MAP`-ის (`src/shared/constants/iconMap.ts`) მეშვეობით) გარდაქმნის Lucide-ის გლიფად — ეს
+  არის Material Symbols-ის ლექსიკა, რომელსაც ეკრანები იყენებენ. Material Symbols-ის ფონტი და
+  პაკეტი ამოღებულია: რუკაში არმყოფი სახელი ნეიტრალურ ჩანაცვლების გლიფს
+  (`data-icon-missing="true"`) არენდერებს და production-ის გარეთ კონსოლის გაფრთხილებას წერს.
+  `npm run gen:icon-map` ბეჭდავს გამოყენებულ, მაგრამ რუკაში არმყოფ სახელებს
+  (`tests/unit/icon-map-coverage.test.ts` ჩავარდება ნებისმიერ სახელზე, რომელსაც Lucide-ის ხატულა
+  არ აქვს; `tests/unit/icon-map-object-values.test.ts` ფარავს lookup ობიექტებში შენახულ სახელებს);
+  `scripts/dev/codemod-material-icons.mjs <dir|file>... [--write]` ლიტერალურ
+  `<span className="material-symbols-outlined">` span-ებს `<Icon>`-ზე გადააკეთებს.
+- **ბრენდი.** `src/shared/components/OmniRouteLogo.tsx` kit-ს ახვევს: ნაგულისხმევი ექსპორტი
+  `OmniRouteLogo` არენდერებს `ProductIcon product="omniroute" variant="glyph"`-ს (ჩაშენებულ SVG-ს,
+  რომელიც `basePath`-თან თავსებადია), ხოლო `OmniRouteLockup` არენდერებს
+  `ProductLockup product="omniroute"`-ს (ხელმისაწვდომი სახელით „Keak OmniRoute“) ან
+  white-label ოპერატორებისთვის — მათ საკუთარ `name`/`logoSrc`-ს. Product-switcher-ის
+  დანიშნულებები განთავსებულია `src/shared/constants/keakProducts.ts`-ში
+  (`KEAK_PRODUCT_LINKS`, `KEAK_ACTIVE_PRODUCT`). დამოუკიდებელი ეკრანები —
+  `src/app/login/page.tsx`, `src/app/status/page.tsx`, `src/app/maintenance/page.tsx`,
+  `src/app/offline/page.tsx`, `src/app/not-found.tsx` და
+  `src/shared/components/ErrorPageScaffold.tsx` — lockup-ს აჩვენებს; ამას
+  `tests/unit/brand-pages-static.test.ts` უზრუნველყოფს.
 
-მარკეტინგული საიტი (`viral.omniroute.online`, `why.omniroute.online`, `omniroute.online`) და პროდუქტის დაფა **ერთ პროდუქტად** უნდა გამოიყურებოდეს. საიტმა თავისი პალიტრა უკვე დაფიდან აიღო — მის `css/tokens.css`-შიც კი წერია _„პალიტრა იმეორებს OmniRoute-ის დაფის პალიტრას (src/app/globals.css)“_. შესაბამისად, ფერების დონეზე ისინი უკვე დაახლოებით 80%-ით თანხვედრილია. დაფაზე აკლია:
+## 2. წესები
 
-1. **მილიმეტრული ქაღალდის ბადის ფონი**, რომელსაც საიტი ყველა გვერდზე იყენებს.
-2. რამდენიმე **საზიარო დიზაინის ტოკენი**, რომლებიც საიტს აქვს, დაფას კი აკლია (რადიუსების სკალა, ბრენდის გრადიენტი, `surface-2`, მონოსიგანის შრიფტი).
-3. **კომპონენტების დონეზე თანმიმდევრულობა** — დაფის რამდენიმე კომპონენტი თემის ტოკენებს გვერდს უვლის და პირდაპირ გაწერილ hex/rgba მნიშვნელობებს იყენებს.
+1. მხოლოდ ტოკენები, არასოდეს ლიტერალები. განზრახ დატოვებული გამონაკლისებია: ყოველთვის მუქი კონსოლის ტერმინალი და
+   `STATUS_HEX` (`src/shared/constants/statusColors.ts`), კიტის სტატუსების პალიტრის რეზოლუცირებული ჰექს-მნიშვნელობების
+   ანარეკლი იმ გამომძახებელთათვის, რომლებსაც პირდაპირი ჰექს-მნიშვნელობა სჭირდებათ. კატეგორიული პალიტრები
+   უკვე აღარ წარმოადგენს გამონაკლისს: ისინი ეყრდნობა კიტის დიაგრამების რვა ტოკენს
+   (`--color-chart-1..8`, ასევე `-ink`/`-subtle`), კიტის სერიების თანმიმდევრობით,
+   `src/shared/utils/categoricalPalette.ts`-ის გავლით და, მარშრუტიზაციის სტრატეგიებისთვის,
+   `src/app/(dashboard)/dashboard/combos/strategyPalette.ts`-ის გავლით; ReactFlow-ის წიბოები და ორკესტრირების
+   ტილო კითხულობს თემაზე დამოკიდებულ `--orch-status-*` ცვლადებს (`src/shared/components/flow/edgeStyles.ts`).
+2. არასოდეს შეცვალოთ `packages/ui-kit/src` ხელით: მოახდინეთ სინქრონიზაცია
+   `scripts/dev/sync-ui-kit.sh <commit>`-ის მეშვეობით; pre-commit შემოწმება
+   `npm run check:ui-kit-snapshot` (`.husky/pre-commit`) ჩავარდება, თუ რომელიმე ბაიტი განსხვავდება
+   მიმაგრებული upstream commit-ისგან (შემოწმება გაფრთხილებით გამოტოვდება, როდესაც upstream-ის კლონი,
+   `UI_KIT_CLONE` ან `_references/cheaper-inference-ui-kit`, არ არსებობს). როდესაც კიტს რაიმე აკლია,
+   გვერდი აუარეთ პრობლემას ადაპტერში ან ეკრანზე და სთხოვეთ upstream-ს მისი დამატება.
+3. კიტის ტექსტური ნაგულისხმევი მნიშვნელობები ინგლისურია (`label = "Loading"`, `loadingLabel = "Loading table"`…) — კიტის კომპონენტის მიერ ტექსტის რენდერისას ყოველთვის გადაეცით ნათარგმნი სტრიქონები `useTranslations(...)`-იდან.
+4. Tailwind-ის უტილიტები უპირატესობას ანიჭებს კიტის კომპონენტების კლასებს (კიტი აცხადებს
+   `@layer theme, base, components, utilities`-ს და მისი წესები `components`-შია) — გამოიყენეთ უტილიტები
+   დაშორებისა და განლაგებისთვის და არა კიტის კომპონენტების ხელახლა შესაღებად. ტიპოგრაფია გამონაკლისია:
+   `packages/ui-kit/src/ci-typography.css` იმპორტირდება ნებისმიერი layer-ის გარეთ, ამიტომ მისი ტეგების
+   ნაგულისხმევი მნიშვნელობები უტილიტებზე ძლიერია. წონის, `tracking-*`-ისა და `leading-*`-ის კლასები
+   გავლენას არ ახდენს `h1`–`h6`-ზე, წონისა და `tracking-*`-ის კლასებს გავლენა არ აქვს ცხრილის უჯრედებზე,
+   ხოლო წონას — ღილაკებზე
+   (`tests/unit/dead-typography-classes.test.ts` მათ იქ უარყოფს); `font-mono` გავლენას არ ახდენს
+   `th`, `td`, `button`, `input` და `textarea` ელემენტებზე. ზომის, ფერისა და `uppercase`-ის
+   უტილიტები კვლავ მოქმედებს. ტეგების ნაგულისხმევ მნიშვნელობებს ორი გამოსავალი აქვს და არცერთი
+   არ აქცევს უტილიტას წონის ან tracking-ის დაყენების სწორ საშუალებად:
+   - კიტის ტიპის კლასის მქონე ელემენტი გამოტოვებულია ტეგების ნაგულისხმევი წესებიდან, ამიტომ კლასი
+     ყველა ტეგზე ერთნაირად იკითხება. როლის კლასებიც (`type-heading`, `type-body`, `type-reading`, `type-control`,
+     `type-data`, `type-caption`) layer-ის გარეთაა, ამიტომ მათთან შედარებით უტილიტები კვლავ აგებს.
+     `ci-eyebrow` არის `components`-ის წესი: `<h3 className="ci-eyebrow">` ახლა იღებს eyebrow-ის ტიპს,
+     და მასზე გამოყენებული უტილიტა მოქმედებს (შემმოწმებელი მას არ აფიქსირებს), თუმცა უპირატესობა მიანიჭეთ
+     eyebrow-ის საკუთარ `data-size`-სა და `data-weight`-ს. `ci-heading` გამოსავალი არ არის: სათაურის
+     ნაგულისხმევი მნიშვნელობა კვლავ მოქმედებს.
+   - კონტეინერზე `data-ci-type-roles="layered"` დაყენება მის ქვეშ არსებული ყველაფრის ტეგების ნაგულისხმევ
+     მნიშვნელობებს გადააქვს `@layer utilities.ci-type-roles`-ში, host-ის უტილიტების ქვემოთ. Dashboard
+     მას არ აყენებს: მისი დაყენება იწვევს, რომ მის ქვეშ არსებული წონის, tracking-ისა და leading-ის
+     ყველა უტილიტა ერთდროულად ამოქმედდეს, ამიტომ იგივე ცვლილებაში საჭიროა ამ წესისა და შემმოწმებლის
+     გადახედვა (შემმოწმებელი ჩავარდება, როდესაც ატრიბუტი `src/`-ში გამოჩნდება).
+5. სათაურები: `.ci-heading` გვერდებისა და განყოფილებების სათაურებისთვის; `.ci-dashboard-display` მხოლოდ დიდი, მწირი ჩვენების ტექსტისთვის, როგორიცაა შეცდომის გვერდის სტატუსის კოდი. ორივე იყენებს ინტერს.
+6. `tests/unit/dashboard-kit-sweep.test.ts` აკონტროლებს კიტის გამოყენებას: `src/app`-ის ან
+   `src/shared/components`-ის ქვეშ არ უნდა იყოს Material-ის ligature span; dashboard-ის ხეში
+   (`src/app/(dashboard)` და `src/shared/components`) არ უნდა იყოს დაუმუშავებელი `<select>`, `<textarea>` ან `<table>`
+   და არც ხელით შექმნილი `role="dialog"`, გარდა ჩამოთვლილი გამონაკლისებისა
+   (`Select` ადაპტერის native branch-ისა და `RequestLoggerDetail`-ისა); იქ ნებისმიერი დაუმუშავებელი
+   `<button>` ან `<input>` უნდა შეიცავდეს კომენტარს, რომელშიც წერია `kit-exception:` (მიზეზთან ერთად)
+   და რომელიც მისგან არაუმეტეს 3 ხაზით ზემოთ სრულდება; პალიტრის ტონები და `dark:` ვარიანტები დასაშვებია
+   მხოლოდ იმ ფაილებში, რომლებსაც ტესტი ჩამოთვლის.
+7. PR-მდე შეამოწმეთ ორივე თემა და 390 px-იანი viewport (სქრინშოტები); `tests/e2e/a11y.spec.ts` გაუშვებს
+   axe-ს.
+8. ფერის უტილიტამ უნდა დაასახელოს `@theme` ბლოკის ტოკენი `src/app/globals.css`-ში: სახელი, რომელიც იქ
+   არ არსებობს (`text-text`, `bg-bg-muted`, `text-danger`…), CSS-ს არ წარმოქმნის და ელემენტი მემკვიდრეობით
+   მიღებულ ფერს ინარჩუნებს (`tests/unit/theme-color-classes.test.ts`). `card` კლასი არ არსებობს:
+   გამოიყენეთ `Card` ადაპტერი (`tests/unit/no-bare-card-class.test.ts`). დიაგრამის ფერში მოცემული ტექსტისთვის
+   გამოიყენეთ `text-chart-N-ink`; `text-chart-N` განკუთვნილია ხატულებისა და stroke-ებისთვის
+   (`tests/unit/chart-ink-for-text.test.ts`). ნახევრადგამჭვირვალე ფერი ააგეთ `color-mix`-ით და არასოდეს
+   ჰექს-ალფა მიამატოთ ისეთ მნიშვნელობას, რომელიც შეიძლება `var()` იყოს
+   (`tests/unit/color-alpha-concatenation.test.ts`).
+9. ცხრილები: კიტის ყველა `Table` გადასცემს `scrollLabel`-ს, თავისი scroll region-ის სახელს და
+   `scrollbarLabel`-ს, როდესაც მუდმივ scrollbar-ს ხატავს
+   (`tests/unit/kit-tables-have-accessible-name.test.ts`). დაწკაპუნებადი მწკრივი არის კიტის
+   `<TableRow onActivate>` (tab stop, click, Enter და Space; მწკრივის შიგნით არსებული კონტროლი, მისგან
+   გახსნილი პორტალი და ტექსტის მონიშვნის დამასრულებელი click მას არ ააქტიურებს), ხოლო არჩეული მწკრივისთვის
+   გამოიყენება `selected`; არასოდეს გამოიყენოთ მხოლოდ pointer-ზე დამოკიდებული `<TableRow onClick>`
+   (`tests/unit/table-row-click-needs-keyboard.test.ts`). card-ში ან ნებისმიერ შემოსაზღვრულ ბლოკში
+   მოთავსებული ცხრილი საკუთარ ჩარჩოს თმობს: კიტის `Table`-ზე ან `DataTableShell`-ზე გამოიყენეთ
+   `variant="plain"`, ხოლო `DataTable` ადაპტერზე — `framed={false}`
+   (`containerClassName="rounded-none border-0"` ძველი ჩანაწერია და კვლავ მიიღება)
+   (`tests/unit/datatable-not-framed-inside-card.test.ts`).
+10. რაოდენობის აღმნიშვნელი ზოლი არის კიტის `Progress`, ან მას აქვს `role="progressbar"` სახელიანი და
+    მნიშვნელობის მქონე ატრიბუტებით, როდესაც კიტის ზოლს მათი დახატვა არ შეუძლია
+    (`tests/unit/progress-bars-have-semantics.test.ts`). მენიუები, popover-ები და tooltip-ები მოდის
+    კიტიდან (`Popover`, `SearchableSelect`, `Tooltip` ადაპტერი) და არა ადგილობრივი state-ით გახსნილი
+    აბსოლუტურად პოზიციონირებული პანელიდან
+    (`tests/unit/hand-positioned-overlays.test.ts`).
+11. `Input` ადაპტერში `className` ველის wrapper-ის სტილს განსაზღვრავს; კონტროლისთვის განკუთვნილი კლასი უნდა განთავსდეს `inputClassName`-ში (`tests/unit/input-adapter-classname-destination.test.ts`).
 
-ეს დოკუმენტი წარმოადგენს ანალიზსა და გეგმას.
+## 3. ეკრანის დამატება
 
----
+1. გახსენით გვერდი kit-ის `PageHeader`-ით (`@omniroute/ui-kit/page-header`, dashboard-ში `compact`) — სათაური, აღწერა და `actions`. შემდეგ shell-ის header საკუთარ სათაურს წაშლის და 1024 px-ზე დაბლა დაიმალება, ამიტომ `PageHeader`-ის გარეშე route-ს ტელეფონზე სათაური არ ექნება (`tests/unit/dashboard-page-header-coverage.test.ts`). საკუთარი გვერდის არმქონე path segment დაამატეთ `ROUTE_PREFIXES_WITHOUT_PAGE`-ში `src/shared/utils/breadcrumbTrail.ts`, რათა მისი crumb ტექსტი იყოს და არა უფუნქციო ბმული (`tests/unit/breadcrumb-trail-routes.test.ts`).
+2. კონტროლები ააგეთ `@/shared/components`-დან (ადაპტერები), ხოლო kit-ის კომპონენტები გამოიყენეთ subpath-ით, სადაც ადაპტერი არ არსებობს (`Table`/`TableScrollArea`/`DataTableShell`, `Field`, `Alert`, `Tabs`, `RadioGroup`, `Slider`…).
+3. აიქონები: `<Icon name="…" />`. ახალი სახელი დაამატეთ `ICON_MAP`-ში სემანტიკურად შესაბამის Lucide კომპონენტთან ერთად; `npm run gen:icon-map` ჩამოთვლის ჯერ კიდევ დასამატებელ სახელებს.
+4. ფერები: გამოიყენეთ სემანტიკური utilities (`text-success`, `bg-warning-bg`, `border-border`…) და `var(--color-chart-N)` გრაფიკის სერიებისთვის; არ გამოიყენოთ hex მნიშვნელობები და არც ისეთი `dark:` ვარიანტები, რომლებიც მხოლოდ იმავე ფერს იმეორებს.
+5. ტექსტი: ყოველი სტრიქონი, მათ შორის kit-ის კომპონენტებისთვის გადაცემული labels, უნდა მოდიოდეს `useTranslations`-დან. ახალი key-ები დაამატეთ მხოლოდ `src/i18n/messages/en.json`-ში; release refresh დანარჩენ locales-ს შეავსებს (`tests/_helpers/localeParityMode.ts` ორ რეჟიმს აღწერს). ტესტში, რომელიც ნამდვილ არა-ინგლისურ catalog-ს ამონტაჟებს, messages runtime-ის მსგავსად იქმნება `src/i18n/request.ts`-ის `deepMergeFallback`-ით, ამიტომ key, რომელიც ჯერ მხოლოდ ინგლისურად არსებობს, შეცდომის ნაცვლად fallback-ს გამოიყენებს.
+6. PR-მდე გაუშვით guards: `tests/unit/dashboard-kit-sweep.test.ts`, `tests/unit/icon-map-coverage.test.ts`, `tests/unit/icon-map-object-values.test.ts`, `npm run check:dashboard-typecheck` (`iconMap.ts`-ში დუბლირებული import-ის აღმოჩენა მხოლოდ ამ შემოწმებას შეუძლია), `npm run check:ui-icu`, 4 და 8–11 წესებში დასახელებული guards და ეკრანის საკუთარი ტესტები.
 
-## 2. პრინციპები
+## 4. ადაპტერის დამატება ან შეცვლა
 
-- **სიმართლის ერთადერთი წყარო = `src/app/globals.css`.** საიტი იმეორებს დაფას და არა პირიქით. ახალი ტოკენები ჯერ `globals.css`-ში ემატება.
-- **ტოკენები და არა ლიტერალები.** კომპონენტები იყენებენ სემანტიკურ ტოკენებს (`bg-surface`, `text-primary`, `border-border`) და არა ნედლ `#hex` მნიშვნელობებს.
-- **დახვეწილი და არა მკვეთრი.** ბადე მკრთალი ფონია, რომელიც კონტენტის უკან მდებარეობს — მან არასოდეს უნდა შეამციროს ტექსტის კონტრასტი ან ვიზუალურად შეეჯიბროს ინტერფეისს.
-- **თემის გათვალისწინებით.** ყველაფერი მუშაობს როგორც `.dark`-ში (პროდუქტის საფირმო იერსახე), ისე ღია თემაში.
-- **ეტაპობრივი დანერგვა.** ჯერ გამოვუშვათ ბადე და ტოკენები (დაბალი რისკი, მაღალი ხილვადობა), შემდეგ კი კომპონენტები ტალღებად გავასუფთაოთ.
+1. შეინარჩუნეთ `src/shared/components/index.tsx`-ის საჯარო API: იგივე ექსპორტის სახელები, default ექსპორტები და
+   მიღებული props-ები. გადაამაპეთ მემკვიდრეობითი props-ები ნაკრებზე ადაპტერის შიგნით (იხ. `Button.tsx`: `VARIANT_TO_KIT`,
+   `SIZE_TO_KIT`).
+2. შემოიტანეთ ნაკრები ქვეგზით (`@omniroute/ui-kit/<component>`).
+3. ნაკრების ხარვეზების დროებითი გამოსავლები თავმოყრილია ადაპტერში (ან `globals.css`-ის `@layer components`-ში, როდესაც
+   გასწორება სტილია), არასდროს `packages/ui-kit/src`-ში.
+4. დაამატეთ ან განაახლეთ `tests/unit/ui/adapters/<name>.test.tsx`. მრავალი გამომძახებელის მქონე ადაპტერისთვის შეადარეთ
+   რენდერებული მარკაპი ცვლილებამდე და შემდეგ — padding-ის ან wrapper-ის ცვლილებები ყველა ეკრანზე ვრცელდება.
 
----
+## 5. ნაკრების განახლება
 
-## 3. მიმდინარე მდგომარეობა — რა არის უკვე თანხვედრილი და რა არა
+`npm run check:ui-kit-upstream` ადარებს `packages/ui-kit/UPSTREAM.md` ში ჩამაგრებულ ვერსიას ზედა დინების რეპოს უახლეს `v*` ტეგს და ბეჭდავს სინქრონიზაციის ბრძანებას, როდესაც გამოშვება გამოდის.
 
-### 3.1 ფერები — უკვე უნიფიცირებულია ✅
+ყოველდღიური `UI Kit upstream watch` სამუშაო ნაკადი (`.github/workflows/ui-kit-upstream-watch.yml`) გადის იგივე შემოწმებას. სანამ პინი უკან არის, `scripts/ci/ui-kit-sync-pr.sh` ინახავს ერთ სინქრონიზაციას PR ღიას უმაღლესი `release/vX.Y.Z` ტოტის წინააღმდეგ, მოძრავი ტოტის `chore/ui-kit-sync-latest`. ის არასოდეს ერწყმის: ნაკრების ყველა გამოშვებას კვლავ სჭირდება ვიზუალური შემოწმება ადგილობრივ VPS ზე. ფილიალი ხელახლა აშენდება, როდესაც ახალი გამოშვება გამოდის და სხვაგვარად მარტო რჩება. ღია PR დავალებებით ხელით გადაწერილი არ არის გადაწერილი, ხოლო PR ვერსიისთვის, რომელიც დახურულია შეუერთებელი შემნარჩუნებელი დახურული რჩება ახალ გამოშვებამდე.
 
-ბრენდის ყველა ფერი და ზედაპირი უკვე **მნიშვნელობებით** ემთხვევა საიტს (განსხვავდება მხოლოდ სახელები — დაფაზე გამოიყენება `--color-` პრეფიქსი). გადამოწმებულია `src/app/globals.css:30-128`-ში:
+როდესაც PR ვერ გაიხსნება (სამიზნე გამოშვება გაყინულია, PR აქვს ჩადენები ხელით, PR დახურულია, ან PR ჟეტონი არ არის დაყენებული) სამუშაო პროცესი ღიად ინახავს თვალთვალის ერთ საკითხს, რომელიც ამბობს რატომ.
 
-| ცნება                             | საიტის ტოკენი (`tokens.css`)                | დაფის ტოკენი (`globals.css`)    | თანხვედრა         |
-| --------------------------------- | ------------------------------------------- | ------------------------------- | ----------------- |
-| ძირითადი                          | `--primary #e54d5e`                         | `--color-primary #e54d5e`       | ✅                |
-| ძირითადზე გადატარება              | `--primary-hover #c93d4e`                   | `--color-primary-hover #c93d4e` | ✅                |
-| აქცენტი                           | `--accent #6366f1`                          | `--color-accent #6366f1`        | ✅                |
-| აქცენტი-2                         | `--accent-2 #8b5cf6`                        | `--color-accent-hover #8b5cf6`  | ✅ (გადარქმეულია) |
-| აქცენტი-3                         | `--accent-3 #a855f7`                        | `--color-accent-light #a855f7`  | ✅ (გადარქმეულია) |
-| წარმატება / გაფრთხილება / შეცდომა | `#22c55e / #f59e0b / #ef4444`               | იდენტურია                       | ✅                |
-| შუქნიშნები                        | `#ff5f56 / #ffbd2e / #27c93f`               | იდენტურია                       | ✅                |
-| მუქი ფონი / ზედაპირი / საზღვარი   | `#0b0e14 / #161b22 / rgba(255,255,255,.08)` | იდენტურია                       | ✅                |
-| ღია ფონი / ზედაპირი / ტექსტი      | `#f9f9fb / #fff / #1a1a2e`                  | იდენტურია                       | ✅                |
+სამუშაო პროცესი იყენებს ორ საიდუმლოს:
 
-**დასკვნა:** ფერების მიგრაცია საჭირო არ არის. ვიზუალური იდენტობა უკვე საზიაროა; ჩვენ მას _ვასრულებთ_ და არა თავიდან ვქმნით.
+- `secrets.UI_KIT_READ_TOKEN`: მხოლოდ წასაკითხი ჟეტონი კერძო ზედა დინების რეპოსთვის. როდესაც სამუშაო ნაკადს არ შეუძლია წაიკითხოს ზემოთ (არ არის ჟეტონი, ჟეტონი, რომელმაც შეწყვიტა მუშაობა, ან GitHub მიუწვდომელია), გაშვება რჩება მწვანე, მაგრამ წერს გაფრთხილებას და ინახავს ერთ ცალკეულ საკითხს ღიად, რომელიც იხურება ერთხელ, მოგვიანებით გაშვების შემდეგ, ხელახლა წაიკითხება ზემოთ.
+- `secrets.UI_KIT_SYNC_PR_TOKEN`: წვრილმარცვლოვანი ჟეტონი ამ საცავზე Contents და Pull მოთხოვნები ჩაწერის წვდომით. ნაგულისხმევი `GITHUB_TOKEN` ვერ ქმნის PRs აქ და მისი გახსნილი PR არ გამოიწვევს CI. ამ ნიშნის გარეშე სამუშაო პროცესი მხოლოდ ტოტს უბიძგებს.
 
-### 3.2 ხარვეზები — რა აკლია დაფას
+`scripts/dev/sync-ui-kit.sh <commit|latest> [clone]` აკოპირებს ზემოთ დინებაში `src/` ამ დავალებაში (`latest` = უახლესი `v*` ტეგი) `packages/ui-kit/src` ში, იყენებს ერთ დაშვებულ ტრანსფორმაციას (ის ჩამოაგდებს `.js` სუფიქსს შედარებითი იმპორტიდან) და აყენებს სამუშაო სივრცის ვერსიას `packages/ui-kit/package.json` ში და `package-lock.json` ზე ზემოთ. შემდეგ: გადახედეთ `git diff packages/ui-kit`, გააკეთეთ ვიზუალური საშვი პროვაიდერებზე, პარამეტრებზე, კომბინაციებზე, გამოყენებასა და საბოლოო წერტილზე ორივე თემაში, გაუშვით `npm run check:ui-kit-snapshot` და `npm run test:vitest:ui` და გახსენით PR ზედა ნაკადის ცვლილების ჟურნალით.
 
-| ხარვეზი                 | საიტზე არის                                                                         | Dashboard                                                                     | მოქმედება               |
-| ----------------------- | ----------------------------------------------------------------------------------- | ----------------------------------------------------------------------------- | ----------------------- |
-| **ბადის ფონი**          | `body::before` მილიმეტრული ბადე, `--grid-line`, `--grid-size 32px`, `--section-alt` | **✅ დამატებულია (ფაზა 1)**                                                   | **ნაწილი A**            |
-| **მომრგვალების სკალა**  | `--radius 14px`, `--radius-sm 9px`                                                  | `--radius 14px` დამატებულია; `-sm` + კომპონენტების გადამისამართება დარჩენილია | **ნაწილი B / ფაზა 2**   |
-| **ბრენდის გრადიენტი**   | `--grad-brand 135deg primary→accent-3`                                              | **✅ ტოკენი დამატებულია (ფაზა 1)**; გამოყენებული იქნება ფაზა 2-ში             | **ნაწილი B**            |
-| **ჩადგმული ზედაპირი**   | `--surface-2 #1c2230`                                                               | **✅ დამატებულია (ფაზა 1)**                                                   | **ნაწილი B**            |
-| **მონოსივრცული შრიფტი** | `--font-mono` (ui-monospace სტეკი)                                                  | დარჩენილია (ფაზა 4, მომხმარებელ კომპონენტებთან ერთად)                         | **ნაწილი B**            |
-| **`text-muted` (მუქი)** | `#8b8b9e`                                                                           | `#a1a1aa` (zinc-400)                                                          | შეჯერება — **ნაწილი B** |
+## 6. README-ის დიაგრამები
 
-### 3.3 თემების მუშაობის მექანიზმები (რათა არაფერი გავაფუჭოთ)
+თორმეტი დიაგრამა, რომელსაც ძირითადი `README.md` ათავსებს (`docs/diagrams/*.svg`), წარმოადგენს სტატიკურ
+გამოსახულებაზე გამოყენებულ kit-ს და ისინი გენერირდება, ხელით არ იხატება: 13 გენერატორის ფაილი `scripts/docs/gen-readme-*.mjs`-ში
+(თორმეტი დიაგრამა და `gen-readme-diagrams.mjs` დრაივერი) და 12 მოძველებულობის ტესტი
+`tests/unit/docs/readme-*-svg.test.ts`-ში, თითო დიაგრამაზე თითო, რომელთაგან თითოეული ბაიტების დონეზე ადარებს commit-ში შენახულ ფაილს მისი
+გენერატორის შედეგს (`test-unit` job).
 
-- **Tailwind v4, CSS-ზე დაფუძნებული** (`tailwind.config.*` არ გამოიყენება). ტოკენები განსაზღვრულია `:root`/`.dark`-ში და utility-ებისთვის ხელმისაწვდომია `@theme inline`-ის მეშვეობით (`globals.css:130-179`).
-- **მუქი თემა `<html>`-ზე `.dark` კლასის მეშვეობით** (`@custom-variant dark` მისამართზე `globals.css:22`), რომლის გადართვასაც ახორციელებს სპეციალური Zustand store (`src/store/themeStore.ts`); ნაგულისხმევი თემა = `system` (`src/shared/constants/appConfig.ts:11`). ამის ნაცვლად საიტი იყენებს `html[data-theme="light"]`-ს — **მექანიზმები განსხვავდება, მაგრამ არასდროს იკვეთება** (ცალკეული წყაროები), ამიტომ კონფლიქტი არ არსებობს. ვინარჩუნებთ dashboard-ის `.dark` მექანიზმს.
-- **primary-ის runtime გადაფარვა** უკვე არსებობს (`themeStore.ts:85-97`, წინასწარი პარამეტრები `COLOR_THEMES`-ში) — მომხმარებლებს შეუძლიათ `--color-primary`-ის შეცვლა. ნებისმიერი ახალი ტოკენი (გრადიენტი და ა.შ.), რომელიც `--color-primary`-ს მიმართავს, ამ გადაფარვებს ავტომატურად მემკვიდრეობით იღებს. ✅
-- **Tailwind v4-ის დარეზერვებული მომრგვალების სახელები:** `--radius-sm/md/lg/...` საფუძვლად უდევს `rounded-*` utility-ებს. მათი ხელახლა განსაზღვრა უკუძალით ცვლის ყველა არსებულ `rounded-*`-ს (მაგ., `rounded-sm` გამოყენებულია 12 ფაილში). ამიტომ მცირე მომრგვალების მნიშვნელობა და კომპონენტების გადამისამართება განზრახ გადადებულია ფაზა 2-მდე, სადაც მომხმარებელი კომპონენტები ერთდროულად შეიცვლება.
+- **ჟეტონები.** `scripts/docs/readme-diagram-theme.mjs` აკოპირებს Editions პალიტრას (ნაგულისხმევი სახე) `packages/ui-kit/src/ci-editions.css` დან (ამ ფაილთან მიმაგრებულია `tests/unit/docs/readme-diagram-theme.test.ts` ით, რომელიც ასევე ამოწმებს WCAG AA ტექსტის ყველა ფერს ყველა ზედაპირზე ორივე სქემაში; ერთი გამონაკლისი, ღია `warn`, არის ნაკრების გაფრთხილება ჩაბნელებული 10%-ით, რადგან ნაკრების მნიშვნელობა არის 4.46:1 და განსაზღვრავს ტილოზე სკალის როლს)`ci-tokens.css`). ინტერი იყენებს ნაკრების წონებს (400/500/600, ჩვენება 500-ზე) და თვალყურს ადევნებს ყველაფერს, გარდა კოდის როლებისა (`.cmd`, `.term`, `.term-lg`, `.mono`, `.mono-sm`, `.mono-xs`), რომლებიც IBM Plex Mono არიან და განკუთვნილია მხოლოდ ბრძანებებისთვის, URLs, იდენტიფიკატორებისა და ტერმინალის ეკრანებისთვის. სინათლის მნიშვნელობები განთავსებულია `:root` ზე, მუქი მნიშვნელობები `prefers-color-scheme: dark` უკან, ფაილის შიგნით, ამიტომ თითოეული სურათი მიჰყვება მაყურებლის სქემას GitHub ზე.
+- **შრიფტები.** GitHub's image proxy ბლოკავს გარე შრიფტის მოთხოვნას. თითოეული გენერატორი იყენებს `scripts/docs/readme-outline.mjs` ინტერს HarfBuzz ით ფორმირებისთვის და ვექტორული მონახაზების სახით (`<defs>` ბილიკები და `<use>`). რენდერი ხატავს ისრებს და სიმბოლოებს, რომლებიც აკლია ინტერის ლათინურ ქვეჯგუფს. კოდი რჩება ტექსტად, ჩაშენებული OFL IBM Plex Mono ქვეჯგუფის გამოყენებით, რომელიც აგებულია დიაგრამის სიმბოლოებიდან (`scripts/docs/readme-fonts.mjs`). გენერატორი ვერ ხერხდება, თუ მას არ შეუძლია კოდის გლიფის ჩასმა.
+- **Regenerate.** `npm run docs:readme-diagrams` ხელახლა წერს თორმეტივეს README-ის მიმდევრობით და თითო
+  ფაილისთვის ზომის შემცველ ერთ სტრიქონს ბეჭდავს. ცალკე გენერატორიც შეიძლება გაეშვას
+  (`node scripts/docs/gen-readme-<name>.mjs`;
+  `free-tier-budget`-ს სჭირდება `node --import tsx/esm`, რადგან მისი ფიგურები მოდის ცოცხალი კატალოგის loader-იდან
+  `open-sse/config/freeModelCatalog.ts`-ში; კატალოგის ცვლილების CI-შედეგი აღწერილია
+  `docs/architecture/QUALITY_GATES.md` → `docs-sync-strict`-ში). დააკომიტეთ გენერატორი და SVG ერთად.
+  მოძველებული SVG release რეჟიმში ჩავარდნას იწვევს; feature PR-ში `npm run check:generated-artifacts` ამოწმებს მხოლოდ იმ
+  SVG-ს, რომელსაც PR ცვლის (`docs/architecture/QUALITY_GATES.md` → "Generated files and derived baselines").
+- **Proof.** `scripts/docs/readme-svg-shots.mjs <file.svg> <outdir>` ფაილს იმგვარად არენდერებს, როგორც მას GitHub
+  აწვდის (`<img>` ტეგი, camo-ს `Content-Security-Policy`, `image/svg+xml`), იღებს ღია და მუქ კადრებს და ანგარიშს აბარებს
+  გვერდის მიერ შესრულებული გარე ფონტების მოთხოვნების შესახებ (რაოდენობა აუცილებლად 0 უნდა იყოს).
+- **Budget.** თითო ფაილისთვის 200 KB-ზე ნაკლები (ამას თითოეული მოძველებულობის ტესტი ამტკიცებს); 500 KB წარმოადგენს მკაცრ ზღვარს ნებისმიერი README-ის
+  გამოსახულებისთვის (SVG studio validator-ის წესი).
+- **Copy unchanged, counts from the gate.** რებრენდინგმა შეცვალა ტიპოგრაფია და პალიტრა, მაგრამ არა სიტყვები: თითოეული გენერატორი თავის დიაგრამაზე გამოსაყენებელ ტექსტს
+  `*_COPY` კონსტანტაში ინახავს (ან მას ცოცხალი კატალოგიდან აგებს), რომელიც ერთდროულად არის დახატული ტექსტი და outline-ის ნაბიჯის
+  შესატანი მონაცემი. კანონიკური ფიგურები `<text>` კვანძებში რჩება (outline-ებად გარდაქმნის შემდეგ უხილავია, `fill-opacity:0`),
+  მათ კითხულობს `check:docs-counts`
+  (`scripts/check/check-docs-counts-sync.mjs`); იმ დიაგრამების მოძველებულობის ტესტები, რომლებზეც gate-ის წაკითხვაა დამოკიდებული, ასევე უშვებს
+  მის ვალიდატორებს გენერირებულ ფაილზე, ამიტომ კოდიდან აცდენილი ფიგურა ტესტს აგდებს — შეასწორეთ
+  წყარო, რომელსაც gate კითხულობს, და არასოდეს შეცვალოთ გენერატორში მოცემული რიცხვი.
 
----
+## 7. საცნობარო ინდექსი
 
-## 4. ნაწილი A — მილიმეტრული ქაღალდის ბადის ფონი (მთავარი მოთხოვნა) — განხორციელებულია (ფაზა 1)
-
-### 4.1 რას წარმოადგენს
-
-საიტიდან აღებული ზუსტი რეცეპტი (`_mono_repo/omnirouteSite/css/base.css`): **ფიქსირებული, მთელ ხედვის არეზე გადაჭიმული ფსევდოელემენტი**, რომელიც ხატავს ორ 1px-იან ხაზოვან გრადიენტს და მთელი კონტენტის უკან, `z-index:-1`-ზე მდებარეობს.
-
-```css
-body::before {
-  content: "";
-  position: fixed;
-  inset: 0;
-  z-index: -1;
-  pointer-events: none;
-  background-image:
-    linear-gradient(to right, var(--grid-line) 1px, transparent 1px),
-    linear-gradient(to bottom, var(--grid-line) 1px, transparent 1px);
-  background-size: var(--grid-size) var(--grid-size);
-}
-```
-
-**რატომ მუშაობს ეს მაშინაც კი, როცა `body`-ს გაუმჭვირვალე `background-color` აქვს:** `::before`, რომელსაც `z-index:-1` აქვს, იხატება _ელემენტის საკუთარ ფონზე ზემოთ_, მაგრამ _მის ნაკადში მყოფ კონტენტზე ქვემოთ_. შესაბამისად, `--color-bg` საბაზისო შევსებაა, ბადე მის ზემოდან არის განთავსებული, ხოლო აპი ბადის ზემოთ რენდერდება.
-
-### 4.2 კოდების ბაზაში უკვე არსებული პრეცედენტი
-
-`src/app/landing/page.tsx:16-26` **უკვე ახორციელებს იმავე ბადეს თითოეული გვერდისთვის** — თუმცა **წითელი** ხაზებით (`#E54D5E`, გაუმჭვირვალობა `0.06`), **50px** ინტერვალითა და ანიმირებული სფეროებით. ამგვარად, ეს მიდგომა პროდუქტში უკვე გამოცდილია; მოცემული ცვლილება მას **გლობალურ, თემაზე მორგებად** ფონად აქცევს.
-
-### 4.3 დამატებული ტოკენები (`globals.css`-ში)
-
-```css
-:root {
-  /* ღია თემა — ბადის გაუმჭვირვალობა გაზრდილია საიტის 0.045-დან, რათა ფონი
-     მკვრივ საინფორმაციო პანელზე რეალურად ჩანდეს (ბარათები/ინტერფეისის ჩარჩო ხედვის არეს უმეტესად ფარავს) */
-  --grid-line: rgba(0, 0, 0, 0.07);
-  --grid-size: 32px;
-  --section-alt: rgba(0, 0, 0, 0.022);
-}
-.dark {
-  /* მუქი თემა — იმავე მიზეზით გაზრდილია 0.035-დან */
-  --grid-line: rgba(255, 255, 255, 0.06);
-  --section-alt: rgba(255, 255, 255, 0.018);
-}
-```
-
-### 4.4 ერთადერთი დამაბრკოლებელი ფაქტორი — მოცილებულია
-
-ბადე თავისი აგებულებით გლობალურია (ის ერთდროულად ფარავს პანელს, `auth`/`login`-ს, შეცდომის გვერდებს — ყველა მარშრუტს). პანელის შიგნით მას ზუსტად **ერთი** ელემენტი მალავდა:
-
-- `src/shared/components/layouts/DashboardLayout.tsx` — გარე გარსი გაუმჭვირვალე `bg-bg`-ს ხატავდა. მის ქვემოთ ყველაფერი უკვე გამჭვირვალეა (`<main>`, გადახვევის კონტეინერი, შიდა `max-w-7xl`), ამიტომ **`bg-bg`-ის მოცილება** სხეულის ბადეს კონტენტის არეში გამოჩენის საშუალებას აძლევს (`body`-ს `--color-bg` კვლავ საბაზისო შევსებად რჩება).
-
-  ```diff
-  - <div className="flex h-dvh min-h-0 w-full overflow-hidden bg-bg">
-  + <div className="flex h-dvh min-h-0 w-full overflow-hidden">
-  ```
-
-### 4.5 ინტერფეისის ჩარჩოსთან ურთიერთქმედება (გვერდითი პანელი / სათაური)
-
-- `Header` (`Header.tsx:207`, `bg-bg`) და `Sidebar` (`Sidebar.tsx:430`, `bg-sidebar`) **გაუმჭვირვალე** რჩება → ბადე მხოლოდ **კონტენტის არეში** ჩანს, რომელსაც ერთგვაროვანი ინტერფეისის ჩარჩო აკრავს. მშვიდი ნაგულისხმევი იერსახეა და შეესაბამება იმას, თუ როგორ გამოყოფს საიტი ინტერფეისის ჩარჩოს ტილოსგან (გადაწყვეტილება D3 = ერთგვაროვანი).
-
-### 4.6 შესვლის / ავტორიზაციის / შეცდომის გვერდები
-
-ეს გვერდები პირდაპირ `<body>`-ს ქვეშ რენდერდება (პანელის ინტერფეისის ჩარჩოს გარეშე), ამიტომ გლობალური ბადე მათ უკან ავტომატურად უნდა გამოჩნდეს. **ფაზა 5 — დასრულებულია:** დამოუკიდებელი სრულეკრანიანი გარსები სინამდვილეში გაუმჭვირვალე იყო (`min-h-screen … bg-bg`, სადაც `bg-bg` იგივე ერთგვაროვანი შევსებაა, რაც `<body>`-ს აქვს), რაც ბადეს არა მხოლოდ შესვლის გვერდზე, არამედ საინფორმაციო პანელის გარეთ არსებულ ყველა ეკრანზე მალავდა. ახლა ყველა მათგანი გამჭვირვალეა, რათა საერთო ფონი გამოჩნდეს: `login`, `forgot-password`, `callback`, `maintenance`, `offline`, `status`, `terms`, `privacy`, `onboarding` და `ErrorPageScaffold` (მოიცავს `400`/`401`-ს). ამით იხურება **D4** (გაფართოვდა მხოლოდ შესვლის გვერდიდან ყველა დამოუკიდებელ ეკრანამდე). კონტროლდება `tests/unit/design-grid-background.test.ts`-ით.
-
-### 4.7 სადესანტო გვერდი
-
-`landing/page.tsx` ინარჩუნებს თავის უფრო მდიდარ ანიმირებულ ფონს (სფეროები + ვინეტი) — საკუთარ მარკეტინგულ მისალმების ეკრანს (გადაწყვეტილება D5 = უცვლელად დატოვება).
-
----
-
-## 5. ნაწილი B — ტოკენების უნიფიკაცია
-
-ფაზა 1 ამატებს ინერტულ, კონფლიქტებისგან თავისუფალ იდენტობის ტოკენებს (`--surface-2`/`--color-surface-2`, `--grad-brand`, `--radius`). ფაზა 2 რადიუსის სკალას Tailwind-ს უკავშირებს და კომპონენტებს მასზე გადაამისამართებს; ფაზა 4 ამატებს `--font-mono`-ს მის მომხმარებლებთან ერთად.
-
-| ტოკენი                       | მიზეზი                                                                           | ფაზა                                                |
-| ---------------------------- | -------------------------------------------------------------------------------- | --------------------------------------------------- |
-| `--radius` / `--radius-sm`   | ერთი რადიუსის სკალა (14/9), სპეციალურად შერჩეული 6/8/12-ის ნაცვლად               | 1 (მნიშვნელობა) / 2 (დაკავშირება + გადამისამართება) |
-| `--grad-brand`               | ბრენდის გრადიენტი ძირითადი CTA-ებისთვის (წითელი→იისფერი), საიტთან შესაბამისობაში | 1 (ტოკენი) / 2 (Button)                             |
-| `--surface-2`                | ჩადგმული პანელები / ცხრილის სათაურები / შიგნით შეწეული რიგები                    | 1                                                   |
-| `--font-mono`                | კოდის ბლოკები, ტერმინალი, ID-ები, საბოლოო წერტილები                              | 4                                                   |
-| `--text-muted`-ის შეთანხმება | აირჩიეთ ერთი მნიშვნელობა საიტსა და პანელს შორის (`#a1a1aa` რეკომენდებულია)       | 2                                                   |
-
-**D2 (text-muted):** საიტის `#8b8b9e` და მართვის პანელის `#a1a1aa`. რეკომენდებულია **მართვის პანელის `#a1a1aa`-ის** შენარჩუნება და _საიტის_ განახლება მასთან შესაბამისობისთვის. კოსმეტიკური ცვლილება.
-
----
-
-## 6. ნაწილი C — კომპონენტების სტანდარტიზაცია (ფაზები 2–4)
-
-მორგებული კომპონენტები (shadcn/Radix-ის გარეშე), Tailwind v4, სემანტიკური ტოკენები **ძირითადად** დანერგილია (195 ფაილს შემოაქვს საერთო barrel). სამუშაო მოიცავს **გვერდის ავლით გამოყენებული გზების** მოცილებას. მთავარი მდებარეობა: `src/shared/components/`.
-
-| #   | ელემენტი                                      | ფაილ(ებ)ი                                                                                                                 | პრობლემა → სამიზნე                                                                                                                                   | ფაზა |
-| --- | --------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------- | ---- |
-| C1  | **რადიუსის გასწორება**                        | `Button.tsx:14-18`, `Card.tsx:39`, `Modal.tsx`, `Input.tsx`, `Select.tsx`                                                 | შერეული 6/8/12px → `--radius`/`--radius-sm` (14/9)                                                                                                   | 2    |
-| C2  | **ღილაკის გრადიენტი + `accent` ვარიანტი**     | `Button.tsx:5-12`                                                                                                         | ძირითადი ვარიანტი ბრტყელი წითელი→წითელია; შეუსაბამეთ `--grad-brand`-ს; დაამატეთ გამოტოვებული `accent` ვარიანტი. ~195 იმპორტიორი — უმაღლესი ხილვადობა | 2    |
-| C3  | **ცხრილები**                                  | `DataTable.tsx:122-176`, `logTableStyles.ts`, `globals.css:405-414`                                                       | 100%-ით inline-ში მყარად გაწერილი rgba + არარსებული ცვლადები; გადაიტანეთ ტოკენებზე, გააუქმეთ განსხვავებული სტილები                                   | 3    |
-| C4  | **სტატუსის ფერების ცენტრალიზება**             | `flow/edgeStyles.ts`, `TokenHealthBadge.tsx`, `DegradationBadge.tsx`, `ProviderCascadeNode.tsx`, `Badge.tsx` + 5 დამხმარე | ერთი და იმავე hex-ის 6+ ასლი → ერთი მოდული, რომელიც ეფუძნება `--color-success/warning/error`-ს                                                       | 3    |
-| C5  | **ბარათის ჩარჩო**                             | `Card.tsx:39`                                                                                                             | `border-white/5` → ბრენდის `/8`                                                                                                                      | 2    |
-| C6  | **ფოკუსის რგოლის შეთანხმება** ✅ დასრულებულია | `globals.css` `--focus-ring` (accent) და ფორმის კონტროლების `ring-primary/30`                                             | გაერთიანებულია **accent-ზე (იისფერი)**, რათა შეესაბამებოდეს გლობალურ რგოლს და განსხვავდებოდეს წითელი შეცდომის რგოლისგან; შეცდომა კვლავ წითელია       | 4    |
-| C7  | **`Checkbox`-ისა და `Textarea`-ს დამატება**   | დაუმუშავებელი `<input>`/`<textarea>` inline `accentColor:#6366f1`-ით                                                      | ტოკენებით მართვადი პრიმიტივები                                                                                                                       | 4    |
-| C8  | **მყარად გაწერილი hex-ების სრული შემოწმება**  | `ConsoleLogViewer.tsx:240`, `ComboLiveStudio.tsx:306`, Modal-ის წერტილები, დიაგრამების ~14 ფაილი                          | ლიტერალები → ტოკენები                                                                                                                                | 4    |
-| C9  | **`cn()` → clsx + tailwind-merge**            | `src/shared/utils/cn.ts`                                                                                                  | კონფლიქტური კლასები გროვდება; საჭიროა C1-ის გადაფარვებისთვის                                                                                         | 2    |
-
-**უკვე შეესაბამება ბრენდს (ტოკენებით მართული, მხოლოდ რადიუსი სჭირდება):** `Badge`, `Toggle`, `SegmentedControl`, `Input`, `Select`.
-
----
-
-## 7. დანერგვის გეგმა
-
-- **ფაზა 1 — ბადე + იდენტობის ტოკენები (ეს PR).** `globals.css`-ის ბადე + `--surface-2`/`--grad-brand`/`--radius` ტოკენები; `body::before` ფონი; `bg-bg` ბლოკერის წაშლა; სტატიკური დამცავი ტესტი. დაბალი რისკი, შექცევადი ერთი commit-ით.
-- **ფაზა 2 — პრიმიტივები (C1, C2, C5) — დასრულებულია ამ PR-ში.** სემანტიკური რადიუსის უტილიტები `rounded-card` (14px) / `rounded-control` (9px) დაემატა `@theme`-ის მეშვეობით (მორგებული სახელებია, ამიტომ ნაგულისხმევი `rounded-sm/md/lg/xl` უცვლელი რჩება — არ არის საჭირო 400 ფაილის მასობრივი ცვლილება); Card/Modal → 14px, Button/Input/Select → 9px; Button primary → `--grad-brand` (წითელი→იისფერი) + ახალი `accent` ვარიანტი; Card-ის საზღვრები → `border-border` ტოკენი (0.08). **გადადებულია:** `cn()`→tailwind-merge-ს (C9) ახალი დამოკიდებულებები სჭირდება; ცალკეულ ადგილებში გამოყენებული `rounded-lg`-ის მასობრივი ჩანაცვლება (326 ფაილი) უცვლელად დარჩა, რადგან ზედაპირების უმეტესობას პრიმიტივები ფარავს.
-- **ფაზა 3 — სტატუსის ფერები + ცხრილები (C3, C4) — დასრულებულია ამ PR-ში.** ✅ **C4** (`src/shared/constants/statusColors.ts` — `STATUS_HEX` როგორც ერთადერთი წყარო; `flow/edgeStyles.ts` + `TokenHealthBadge` მასზე გადაერთო, ზუსტად იგივე hex მნიშვნელობებით). ✅ **`--font-mono`** ტოკენი. ✅ **C3 (DataTable)** — ყველა inline rgba და გამოუყენებელი `var(--bg-table-header)` / `var(--text-secondary)` fallback ჩანაცვლდა `--table-*` ტოკენების ნაკრებით (`--table-header-bg/-row-zebra/-row-hover/-cell-border/-row-selected`), რომლის **მუქი მნიშვნელობები ზუსტად ემთხვევა ძველ hardcoded rgba-ს** (მუქი თემა ბაიტობრივად იდენტურია), ხოლო ღია მნიშვნელობები ასწორებს მანამდე ყოველთვის მუქ ღია თემას. სათაურის საზღვარი → `--color-border`, მეორეული ტექსტი → `--color-text-muted`. **გაერთიანებამდე საჭიროა ვიზუალური შემოწმება.** (არ შეცვლილა: `logTableStyles.ts` და მოძველებული Ant `.ant-table` წესები — ცალკე, უფრო დაბალი პრიორიტეტია.)
-- **ფაზა 4 — გასუფთავება (C6, C7, C9 დასრულებულია; C8 დარჩენილია).** ✅ **C9** `cn()` → `twMerge(clsx(...))` (clsx + tailwind-merge დაემატა დამოკიდებულებებად) — გამომძახებლის `className` ახლა პრიმიტივის კონფლიქტურ კლასს სწორად _ანაცვლებს_, ნაცვლად იმისა, რომ ზედ დაუმატოს. ✅ **C7** ახალი `Checkbox` + `Textarea` პრიმიტივები (ტოკენებზე დაფუძნებული, ექსპორტირებული barrel-იდან; ადიტიური ცვლილება — 32 პირდაპირი checkbox-ის / 41 პირდაპირი textarea-ს გადაყვანა ეტაპობრივად შეიძლება). ✅ **C6** ფოკუსის რგოლის შეჯერება — ფორმის კონტროლები (`Input`/`Select`/`Textarea`/`Toggle`/`Checkbox`) ახლა ფოკუსისთვის იყენებს **აქცენტის (იისფერ)** რგოლს, რათა დაემთხვეს გლობალურ `--focus-ring`-ს და აღარ გადაიკვეთოს შეცდომის წითელ რგოლთან; შეცდომის წითელი მდგომარეობა უცვლელია. ⏳ **C8 hex-ების მასობრივი ჩანაცვლება ბრმა ძებნა/ჩანაცვლება არ არის** — დადასტურებული შემთხვევები, რომლებიც _განზრახ_ ასეთია და უნდა დარჩეს: `ConsoleLogViewer.tsx:240` (ყოველთვის მუქი ტერმინალი), `TokenHealthBadge` popover, ReactFlow SVG ხაზები. გადაიტანეთ მხოლოდ ის hex მნიშვნელობები, რომლებიც ნამდვილად თემაზე დამოკიდებული უნდა იყოს.
-
-თითოეული ფაზა: `npm run lint` + `npm run typecheck:core` + ვიზუალური შემოწმება.
-
----
-
-## 8. ღია გადაწყვეტილებები (რეკომენდაციები)
-
-- **D1 — Button primary:** დარჩეს წითელი→წითელი თუ გადავიდეს **წითელი→იისფერი `--grad-brand`**? რეკომენდაცია: **წითელი→იისფერი** (ფაზა 2).
-- **D2 — ბადის ხაზის ფერი:** **ნეიტრალური** (საიტის სტილი) — არჩეულია — ბრენდის წითლის ნაცვლად. ზომა **32px** (მფლობელის უკუკავშირის საფუძველზე თავდაპირველი 46px-დან ~30%-ით შემცირდა — dashboard-ის განლაგებაში 46px-იანი უჯრები ზედმეტად დიდი ჩანდა).
-- **D3 — Chrome-ის ინტენსივობა:** sidebar/header **მყარი** — არჩეულია.
-- **D4 — ავტორიზაციის/login-ის ბადე:** ✅ **დასრულებულია (ფაზა 5)** — გაუმჭვირვალე `bg-bg` წაიშალა ყველა დამოუკიდებელი სრულეკრანიანი wrapper-იდან (არა მხოლოდ login-იდან), ამიტომ ბადე ყველა ეკრანზე ჩანს. იხილეთ §4.6.
-- **D5 — საწყისი გვერდი:** ანიმაციური splash დარჩეს უცვლელად. არჩეულია.
-- **D6 — რადიუსი 14/9 მთელ პროდუქტში:** რეკომენდაცია: დიახ (ფაზა 2).
-- **D7 — ფაზა 1 გამოდის პირველი:** არჩეულია.
-- **D8 — განლაგების სიგანე (ფაზა 5):** dashboard-ის შიგთავსის გარსი შეზღუდული იყო `max-w-7xl`-ით (1280px), რის გამოც დიდ მონიტორებზე შიგთავსი ცენტრში იყო მოქცეული, გვერდებზე კი ფართო ცარიელი ველები რჩებოდა. ✅ **დასრულებულია** — გაიზარდა მოქნილ `max-w-[3840px]`-მდე (ნამდვილი 4K): შიგთავსი ახლა viewport-ს მიჰყვება დაახლოებით 4K-მდე და მხოლოდ მის ზემოთ ცენტრირდება (`DashboardLayout.tsx`). განზრახ ვიწრო გვერდები დიზაინის შესაბამისად ვიწროდ რჩება (`ProviderOnboardingWizard` max-w-5xl, `Rtk`/`CavemanContextPageClient` max-w-6xl).
-- **D9 — გაუმჭვირვალე მონაცემთა ცხრილები (ფაზა 6):** მას შემდეგ, რაც dashboard-ის შიგთავსის არე გამჭვირვალე გახდა (რათა ბადის ფონი გამოჩნდეს, ფაზა 5), მონაცემთა ცხრილებში, რომელთა კონტეინერიც გაუმჭვირვალე ზედაპირი არ იყო, ბადე გამჭვირვალე ლუწი რიგებისა / დაბალი alpha-ს მქონე ზოლების მიღმა ჩანდა. ✅ **დასრულებულია** — ყველა Card-ის გარეშე არსებული ცხრილი ახლა `bg-surface`-ს ხატავს (ან `<DataTable>` პრიმიტივის შემთხვევაში, მის გადახვევად კონტეინერზე გამოიყენება `background: var(--color-surface)`). გასწორდა: `DataTable` (პრიმიტივი), `ProxyLogger`/`RequestLoggerV2` (მათი `<Card>`-ის `bg-black/5 dark:bg-black/20` შეფერილობა tailwind-merge-ის გამო Card-ის `bg-surface`-ს სჯობნიდა → ~95%-ით გამჭვირვალე), `BatchListTab`/`FilesListTab`/`CacheEntriesTab`/`ReasoningCacheTab`/`cache page`/`FreePoolTab`/`ModelMappingTable`/`HeaderTable`, ასევე cache-ის ხედებში არსებული ორი CSS-grid „ცხრილი“ (`bg-surface/35` → `bg-surface`). `<Card>`/Modal-ის შიგნით უკვე არსებული ცხრილები შემოწმდა, რომ გაუმჭვირვალეა, და განზრახ დარჩა უცვლელი (იქ bg-surface ზედმეტი no-op იქნებოდა). თავად ბადეს **ცვლილება არ დასჭირვებია** — dashboard-ის `body::before` ბაიტობრივად იდენტურია საიტის ანალოგისა (`--grid-size: 32px`); გაშვებულ ინსტანციაში ნანახი ნებისმიერი „უფრო დიდი ბადე“ არის `#4143`-მდე არსებული მოძველებული build და არა მიმდინარე კოდი. დაცულია `tests/unit/design-grid-background.test.ts`-ით (ფაზა 6-ის ბლოკი).
-
----
-
-## 9. ფარგლებს მიღმა / რისკები
-
-- **პალიტრის ცვლილება არ არის** — ფერები უკვე ემთხვევა; ჩვენ მხოლოდ გამოტოვებულ ტოკენებს ვამატებთ. პროდუქტის ფერების შეცვლის რისკი ნულოვანია.
-- **თემის ძრავის ცვლილება არ არის** — შევინარჩუნოთ `.dark` + Zustand საცავი.
-- **რადიუსის ცვლილება (ფაზა 2) ფართომასშტაბიანია** — ეხება ყველა ბარათს/ღილაკს/შეყვანის ველს; გაერთიანებამდე ვიზუალურად შეამოწმეთ დატვირთული ეკრანები (ცხრილები, მოდალური ფანჯრები).
-- **ცხრილები (C3)** შეიცავს ყველაზე მეტ მყარად გაწერილ სტილს და აქვს რეგრესიის ყველაზე ფართო ზედაპირი — გამოყავით ცალკე PR-ში.
-
----
-
-## 10. ცნობარის ინდექსი
-
-| სფერო                               | გზა                                                                                                                  |
-| ----------------------------------- | -------------------------------------------------------------------------------------------------------------------- |
-| Dashboard-ის ტოკენები               | `src/app/globals.css` (`:root`, `.dark`, `@theme inline`, `body`, `body::before`)                                    |
-| თემის საცავი                        | `src/store/themeStore.ts`, `src/shared/components/ThemeProvider.tsx`, `src/shared/constants/appConfig.ts:9-11`       |
-| პანელის გარსი (ბადე აქ განიბლოკება) | `src/shared/components/layouts/DashboardLayout.tsx`                                                                  |
-| Chrome                              | `src/shared/components/Header.tsx:207`, `src/shared/components/Sidebar.tsx:430`                                      |
-| ბადის პრეცედენტი                    | `src/app/landing/page.tsx:16-26`                                                                                     |
-| პრიმიტივები                         | `src/shared/components/{Button,Card,Input,Select,Badge,Modal,Toggle,SegmentedControl,Loading,Tooltip,DataTable}.tsx` |
-| სტატუსის ფერების წყაროები           | `flow/edgeStyles.ts`, `TokenHealthBadge.tsx`, `DegradationBadge.tsx`, `logTableStyles.ts`                            |
-| `cn` დამხმარე ფუნქცია               | `src/shared/utils/cn.ts`                                                                                             |
-| ფაზა 1-ის დამცავი ტესტი             | `tests/unit/design-grid-background.test.ts`                                                                          |
-| საიტის ცნობარი                      | `_mono_repo/omnirouteSite/css/tokens.css`, `css/base.css`                                                            |
+- `src/app/globals.css` — ტოკენების ხიდი, `.dark` გადაფარვები, OmniRoute-ის `@layer components` გაფართოებები
+- `packages/ui-kit/UPSTREAM.md` — ჩამაგრებულია ზემო დინებაში, ლიცენზიის ავტორიზაცია და ტრანსფორმაციების სინქრონიზაცია
+- `packages/ui-kit/PATCHES.md` — განსაკუთრებული ადგილობრივი პატჩები
+- `packages/ui-kit/src/ci-tokens.css`, `packages/ui-kit/src/ci-editions.css`, `packages/ui-kit/src/ci-ui.css`,
+  `packages/ui-kit/src/keak-brand.tsx`
+- `src/shared/components/index.tsx` და მის გვერდით განთავსებული ადაპტერები; `src/shared/components/layouts/DashboardShell.tsx`,
+  `src/shared/components/Sidebar.tsx`, `src/shared/components/Header.tsx`, `src/shared/components/CommandPalette.tsx`
+- `src/shared/components/Icon.tsx`, `src/shared/constants/iconMap.ts`, `scripts/dev/gen-icon-map.mjs`,
+  `scripts/dev/codemod-material-icons.mjs`
+- `src/shared/components/OmniRouteLogo.tsx`, `src/shared/constants/keakProducts.ts`
+- `src/store/themeStore.ts`, `src/shared/utils/themeBootScript.ts`, `src/shared/constants/appearancePalette.ts`,
+  `src/shared/constants/pwaThemeColors.ts`, `src/shared/constants/appConfig.ts`,
+  `src/shared/constants/statusColors.ts`
+- `tests/unit/design-kit-bridge.test.ts`, `tests/unit/dashboard-kit-sweep.test.ts`,
+  `tests/unit/icon-map-coverage.test.ts`, `tests/unit/icon-map-object-values.test.ts`,
+  `tests/unit/brand-pages-static.test.ts`, `tests/unit/ui/adapters/*.test.tsx`

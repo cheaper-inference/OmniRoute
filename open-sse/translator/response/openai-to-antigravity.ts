@@ -1,5 +1,9 @@
 import { register } from "../registry.ts";
 import { FORMATS } from "../formats.ts";
+import { buildGeminiUsageMetadata } from "./geminiUsageMetadata.ts";
+import { resolveToolCallIndex } from "./openai-to-gemini-sse.ts";
+import { chargeRetained } from "../../utils/streamRetainedBudget.ts";
+import { getReadableReasoningValue } from "../../utils/reasoningFields.ts";
 
 type AntigravityCandidate = {
   content: {
@@ -25,12 +29,7 @@ export function openaiToAntigravityResponse(chunk, state) {
   if (!chunk) return null;
 
   const choice = chunk.choices?.[0];
-  if (!choice) {
-    if (chunk.usage) {
-      state._usage = chunk.usage;
-    }
-    return null;
-  }
+  if (!choice) return chunk.usage ? usageOnlyChunkResponse(chunk.usage, state) : null;
 
   const delta = choice.delta || {};
   const finishReason = choice.finish_reason;
@@ -42,9 +41,11 @@ export function openaiToAntigravityResponse(chunk, state) {
 
   const parts = [];
 
-  // Thinking/reasoning → thought part
-  if (delta.reasoning_content) {
-    parts.push({ thought: true, text: delta.reasoning_content });
+  // Thinking/reasoning → thought part. OpenRouter and Groq name the field `reasoning`;
+  // reasoning_content wins, and a value that is not a string is not a thought.
+  const reasoningText = getReadableReasoningValue(delta);
+  if (reasoningText) {
+    parts.push({ thought: true, text: reasoningText });
   }
 
   // Text content
@@ -55,14 +56,13 @@ export function openaiToAntigravityResponse(chunk, state) {
   // Accumulate tool calls silently (no emit until finish)
   if (delta.tool_calls) {
     for (const tc of delta.tool_calls) {
-      const idx = tc.index ?? 0;
+      const idx = resolveToolCallIndex(state._toolCallAccum, tc);
       if (!state._toolCallAccum[idx]) {
         state._toolCallAccum[idx] = { id: "", name: "", arguments: "" };
       }
       const accum = state._toolCallAccum[idx];
       if (tc.id) accum.id = tc.id;
-      if (tc.function?.name) accum.name += tc.function.name;
-      if (tc.function?.arguments) accum.arguments += tc.function.arguments;
+      appendToolCallFragment(state, accum, tc);
     }
     // Skip emit — wait for finish_reason
     if (parts.length === 0 && !finishReason) return null;
@@ -86,6 +86,8 @@ export function openaiToAntigravityResponse(chunk, state) {
         },
       });
     }
+    // A repeated finish chunk must not emit the same calls again.
+    state._toolCallAccum = {};
   }
 
   // Skip empty non-finish chunks
@@ -101,6 +103,7 @@ export function openaiToAntigravityResponse(chunk, state) {
 
   // Finish reason mapping
   if (finishReason) {
+    state._finishSent = true;
     const reasonMap = {
       stop: "STOP",
       length: "MAX_TOKENS",
@@ -125,20 +128,44 @@ export function openaiToAntigravityResponse(chunk, state) {
   // Usage metadata
   const usage = chunk.usage || state._usage;
   if (usage) {
-    response.usageMetadata = {
-      promptTokenCount: usage.prompt_tokens || 0,
-      candidatesTokenCount: usage.completion_tokens || 0,
-      totalTokenCount: usage.total_tokens || 0,
-    };
-    if (usage.completion_tokens_details?.reasoning_tokens) {
-      response.usageMetadata.thoughtsTokenCount = usage.completion_tokens_details.reasoning_tokens;
-    }
-    if (usage.prompt_tokens_details?.cached_tokens) {
-      response.usageMetadata.cachedContentTokenCount = usage.prompt_tokens_details.cached_tokens;
-    }
+    response.usageMetadata = buildGeminiUsageMetadata(usage);
+    state._usageSent = true;
   }
 
   return { response };
+}
+
+function appendToolCallFragment(
+  state: unknown,
+  accum: { name: string; arguments: string },
+  tc: { function?: { name?: string; arguments?: string } }
+): void {
+  const grown = (tc.function?.name?.length ?? 0) + (tc.function?.arguments?.length ?? 0);
+  if (!chargeRetained(state, grown)) return;
+  if (tc.function?.name) accum.name += tc.function.name;
+  if (tc.function?.arguments) accum.arguments += tc.function.arguments;
+}
+
+// OpenAI upstreams called with `stream_options.include_usage` send usage in a
+// separate final chunk with `choices: []`, after the finish chunk. The finish
+// chunk is already out by then, so forward it as its own chunk (empty text part,
+// no finishReason) unless usage already went out. Usage seen before the finish
+// chunk stays stashed for it (see openaiToAntigravityResponse).
+function usageOnlyChunkResponse(usage, state) {
+  if (!state._finishSent) {
+    state._usage = usage;
+    return null;
+  }
+  if (state._usageSent) return null;
+  state._usageSent = true;
+  return {
+    response: {
+      candidates: [{ content: { role: "model", parts: [{ text: "" }] } }],
+      modelVersion: state._modelVersion,
+      responseId: state._responseId,
+      usageMetadata: buildGeminiUsageMetadata(usage),
+    },
+  };
 }
 
 // Register

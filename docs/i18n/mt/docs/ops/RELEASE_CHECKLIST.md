@@ -4,243 +4,227 @@
 
 ---
 
-> **Aġġornat l-aħħar:** 2026-08-28 — v3.8.51
-> Fluss ta’ rilaxx issimplifikat li juża l-ħiliet ta’ Claude Code għall-awtomazzjoni.
+> Fluss ta' rilaxx issimplifikat li jisfrutta l-ħiliet Claude Code għall-awtomazzjoni.
 >
-> **Żomm il-kju/fergħa fi stat tajjeb bejn ir-rilaxxi:** ara [RELEASE_GREEN.md](./RELEASE_GREEN.md)
-> (il-familja `/green-prs` + `npm run check:release-green` + `/babysit` + eżekuzzjoni ta’ billejl). It-tħaddim
-> perjodiku ta’ dan — u speċjalment **qabel** din il-lista ta’ kontroll — jiżgura li l-PR tar-rilaxx jibda fi stat tajjeb.
+> **Żomm queue/branch ħadra bejn ir-rilaxxi:** ara [RELEASE_GREEN.md](./RELEASE_GREEN.md) (`/green-prs` family + `npm run check:release-green` + `/babysit` + filgħaxija). Running dan perjodikament — u speċjalment** qabel** din il-lista ta' kontroll — tagħmel ir-rilaxx PR jibda aħdar.
 
-## TL;DR
+## Fil-qosor
 
 ```bash
-# 1. Zid il-verżjoni + ġenera CHANGELOG (ħila)
+# 1. Żid il-verżjoni + iġġenera CHANGELOG (ħila)
 /version-bump-cc patch    # jew minor/major
 
-# 2 Ġeri il-bieb tal-kwalità lokally
-npm run check              # lint + tests
-npm run test:coverage      # bieb tal-kopertura kollha (60/60/60/60)
+# 2. Ħaddem il-kontroll tal-kwalità lokalment
+npm run check              # lint + testijiet
+npm run test:coverage      # kontroll sħiħ tal-kopertura (60/60/60/60)
 
-# 3. Bini u t-test tal-ħruq
+# 3. Ibni u wettaq test bażiku
 npm run build
-npm run test:e2e           # mhux obbligatorju imma rakkomandat
+npm run test:e2e           # fakultattiv iżda rakkomandat
 
-# 4. Ġenera r-rilaxx (ħila)
+# 4. Iġġenera r-rilaxx (ħila)
 /generate-release-cc
 
-# 5. Tnaddaf (ħila)
+# 5. Iddistribwixxi (ħila)
 /deploy-vps-both-cc        # jew akamai-cc / local-cc
 
-# 6. Ilqa' l-evidenzi tar-rilaxx (ħila)
+# 6. Aqbad l-evidenza tar-rilaxx (ħila)
 /capture-release-evidences-cc
 ```
 
-## NPM Trusted Publishing (preżunt minn v3.8.51) — skedat fuq talba, dirett bħala fallback
+## npm Trusted Publishing (default mill-v3.8.51) — mtella fuq talba, dirett bħala fallback
 
-`npm-publish.yml` jippubblika permezz ta' **NPM Trusted Publishing (OIDC)** b'mod preżunt: ix-xogħol
-`stage-npm` (immuntat fuq github) jiskambja l-id-token ta' GitHub għal kredenzjali npm li ħajjitha
-qasir għal dik iċ-ċirkostanza — ebda token npm li ħajjitha twila fis-sigrieta tal-ħażniet, ebda
-prompt ta' 2FA, il-provenjenza marbuta. Dan huwa l-bypass li s-sanzjonijiet npm issa li l-token li
-jgħaddu 2FA qed jitwarrbu; jerġa' jinstalla l-flow awtomatiku kollu li l-proġett kien qed joħroġ
-sa v3.8.48 filwaqt li jżomm il-garanzija WS1.3 (token mxerred ma jistax jippubblika waħdu — m'hawnx token).
+`npm-publish.yml` tippubblika permezz** npm Trusted Publishing (OIDC)** awtomatikament: ix-xogħol `stage-npm` (ospitat minn github) jiskambja l-id-token ta ' GitHub għal kredenzjali npm ta' ħajja qasira għal dik il-ġirja — ebda token npm ta 'ħajja twila fis-sigrieti tar-repożitorju, l-ebda pront 2FA, provenjenza mehmuża. Dan huwa l-bypass npm sanzjonijiet issa li tokens li skip 2FA qed jiġu rtirati; jirrestawra l-fluss kompletament awtomatiku li l-proġett kellu sa v3.8.48 filwaqt li jżomm il-garanzija WS1.3 (token leaked ma jistax jippubblika waħdu — m'hemm l-ebda token).
 
-**Twaqqif wieħed (proprietarju):** npmjs.com → il-pakkett `omniroute` → Settings → _Trusted
-Publisher_ → GitHub: proprietor `diegosouzapw`, repo `OmniRoute`, workflow `npm-publish.yml`
-(madwar: xejn). Sakemm dan ma jkunx hemm, l-pass awtomatiku falli b'`ENEEDAUTH`: terġa' tibgħat
-b'`publish_mode=staged` (hawn taħt) jew `direct`.
+**Setup ta' darba (sid):** npmjs.com → package `omniroute` → Settings → _Trusted Publisher_ → GitHub: sid `diegosouzapw`, repo `OmniRoute`, workflow `npm-publish.yml` (ambjent: xejn). Sakemm dan jeżisti, il-pass awtomatiku jfalli `ENEEDAUTH`: dispaċċ mill-ġdid `publish_mode=staged` (hawn taħt) jew `direct`.
 
-### N pubblikazzjoni skedata (fuq talba — `publish_mode=staged`)
+Dispatch `npm-publish.yml` fuq il-kandidat ref ma `dry_run=true` biex tivvalida t-tarball tagħha u tinstalla matrix mingħajr pubblikazzjoni. Is-sommarju tal-ġirja jirreġistra l- SHA-256.
 
-Il-workflow npm-publish m'għadux jippubblika direttament: jistartja t-tarball impakkjat
-(`check:pack-boot`) u mbagħad jgħaddi `npm stage publish` — l-istess bajt jitħalla fuq
-ir-reġistru, **mhux installabbli** sakemm il-proprietarju ma japprovahx. Il-bieb 2FA tal-bniedem
-mexa wara l-prova, mhux qabilha.
+### Pubblikazzjoni fi stadji (fuq talba — `publish_mode=staged`)
 
-**Flow tal-Proprietarju wara li l-workflow jisfar:**
+Il-fluss tax-xogħol npm-publish m'għadux jippubblika direttament: ibott it-tarball ippakkjat (`check:pack-boot`) u mbagħad imexxi `npm stage publish` — il-bytes eżatti huma pparkjati fuq ir-reġistru,** mhux installatabbli** sakemm is-sid japprova. Il-bieb 2FA tal-bniedem imċaqlaq għal AFTER il-prova, mhux qabel.
 
-1. `npm stage list omniroute` — sib l-identifikatur tal-iskedament (jintprinta wkoll fil-wiri tal-workflow).
-2. Verifika l-bajt skedat (irakkomandat): `npm stage download <id>`, imbagħad installa t-tarball
-   ttellgħa f'prefiss temporanju u startjaha (`npm run check:pack-boot` jautomatizza l-istess
-   verdict impakkjat→installat→startjat fl-CI).
-3. `npm stage approve <id>` — il-prompt 2FA huwa l-pubblikazzjoni. `npm stage reject <id>` jelimina.
-4. Wara l-pubblikazzjoni netta: il-verifikatur wara l-pubblikazzjoni (WS1.4 tal-pjan v3.8.49) jinstalla
-   l-verżjoni ppubblikata mir-reġistru pubbliku f'kontenitur nadif u jistartjaha.
+**Il-fluss tas-sid wara li l-fluss tax-xogħol isir aħdar:**
 
-**Fallback ta' emerġenza:** `workflow_dispatch` b'`publish_mode=direct` jerġa' jinstalla l-
-`npm publish` immedjat leġiżlu (użu biss jekk l-iskedament innusu m'għadux jiġri; irrekordja għaliex).
+1. `npm stage list omniroute` — issib l-istadju id (stampat ukoll fis-sommarju tal-fluss tax-xogħol).
+2. Ivverifika l-bytes stadji (rakkomandat): `npm stage download <id>`, imbagħad installa t-tarball imniżżel fi prefiss temp u ibbutjah (`npm run check:pack-boot` awtomat l-istess pakkett → install → boot verdect in CI).
+3. `npm stage approve <id>` — the 2FA prompt IS the publish. `npm stage reject <id>` rimi.
+4. Netwerk ta' wara l-pubblikazzjoni: il-verifikatur ta' wara l-pubblikazzjoni (WS1.4 tal-pjan v3.8.49) jinstalla l-verżjoni ppubblikata mir-reġistru pubbliku f'kontenitur nadif u jaqbadha.
 
-**Waħda ta' tweġiba (proprietarju, npmjs.com):** IConfiguration il-Trusted Publisher għal
-`omniroute` b'modu skedat biss biex token mxerred li ħajjitha twila ma jistax `npm publish`
-direttament minn mkien — CI tista' tiskeda biss; biss il-2FA tal-proprietarju tista' tnaddaf.
+**Riżerva ta' emerġenza:** `workflow_dispatch` ma `publish_mode=direct` jirrestawra l-legat `npm publish` immedjat (uża biss jekk l-istaging innifsu jaġixxi ħażin; irreġistra għaliex).
 
-**Playbook ta' l-affarijiet miksura (bla tibdil):** `npm deprecate omniroute@<ħażin> "<raġun> — uża <saħħa>`
-bħala riflessu preżunt (minuti, reversibbli); `npm unpublish` biss fi ħdan it-tieqa ta' 72s/ebda-dipendenti
-u qatt bħala l-ewwel mossa. Docker: qatt terġa' tagħmel tag tag tag verżjoni — il-rollback huwa
-terġa' tpoġġi `latest` fuq l-aħħar diġest tajjeb.
+**Ebusija ta' darba (sid, npmjs.com):** kkonfigurat il-Pubblikatur Fiduċjarju għal `omniroute` fil-modalità ta 'stadju biss sabiex token ta' ħajja twila leaked ma jistax `npm publish` direttament minn kullimkien — CI jista 'biss stadju; rilaxxi 2FA tas-sid biss.
 
-**`latest` ta' Docker Hub (meħtieġa f'kull pubblikazzjoni SemVer stabbli):** ix-xogħol
-`docker-publish` irid jittagħ **it-tnejn** `X.Y.Z` u, meta
-`should-promote-latest.sh` jaqbel li dan huwa l-aħħar SemVer stabbli, `:latest`
-b'**l-istess diġest**. Wara x-xogħol: diġest `latest` tal-Hub jista' jkun ugwali għad-diġest
-l-ġdid tal-SemVer u `last_updated` mexa. Tħalliex `:latest` fuq bini aktar qadim
-waqt li l-noti tar-rilaxx jirreferu għal tiswija li tinsab biss fuq git. Il-quickstart tal-Compose
-jistiednu `:latest`; il-GitOps għandu jżomm il-pinning `X.Y.Z`. Ara
-[iż-Channel tad-Docker](../guides/DOCKER_GUIDE.md#release-channels) u #10317.
+**Ktieb tal-logħob tal-artifact miksur (mhux mibdul):** `npm deprecate omniroute@<bad> "<reason> — use <fixed>"` bħala r-rifless default (minuti, riversibbli); `npm unpublish` biss ġewwa t-tieqa 72h/no-dependents u qatt bħala l-ewwel mossa. Docker: qatt ma terġa' tikteb tikketta tal-verżjoni — rollback qed jirripunta `latest` għall-aħħar diġest tajjeb.
 
-## Hotfix Fast-Lane (tikketta `hotfix`)
+**Docker Hub `latest` (meħtieġa fuq kull pubblikazzjoni stabbli SemVer ):** il-fluss tax-xogħol `docker-publish` għandu jittikketta** it-tnejn** `X.Y.Z` u, meta `should-promote-latest.sh` jaqbel dan huwa l-ogħla SemVer stabbli, `:latest` mal-** istess diġestiva** . Wara l-impjieg: Hub `latest` digest huwa ugwali għall-ġdid SemVer digest u `last_updated` imċaqlaq. Tħallix `:latest` fuq build eqdem filwaqt li n-noti tar-rilaxx jitkellmu dwar soluzzjonijiet li jeżistu biss fuq git. Compose quickstarts uża `:latest`; GitOps ghandek ikomplu pinning `X.Y.Z`. Ara [Docker release channels](../guides/DOCKER_GUIDE.md#release-channels) u #10317.
 
-PR b'tikketta `hotfix` jaqbeż il-matriċi tqila tal-CI (E2E ta' 9-shard, coverage ratchet,
-quality-gate, quality-extended) u jżomm il-gradi veloċi u ta' sinjal għoli: build,
-unit shards, integration, vitest, lint/typecheck, docs-sync, `check:pack-artifact`
-u t-tarball boot-smoke (`check:pack-boot`). Mira: aħdar fi ≤15min minflok ~33min.
+**Repożitorju tal-organizzazzjoni Docker Hub (`cheaperinference/omniroute`):** Docker Hub ma jistax imexxi repożitorju bejn namespaces, għalhekk `diegosouzapw/omniroute` iżomm l-istorja tal-ġibda tiegħu u kull rilaxx, u l-biċċa xogħol `mirror-org-dockerhub` ta ' `docker-publish` tikkopja kull verżjoni rilaxxata (u `:latest` meta promossa) minn `ghcr.io/cheaper-inference/omniroute` għar-repożitorju tal-organizzazzjoni. Jeħtieġ is-sigrieti `DOCKERHUB_ORG_USERNAME` / `DOCKERHUB_ORG_TOKEN` ; mingħajrhom ix-xogħol jibqa' aħdar bi twissija "Docker Hub org mirror skipped" u r-reġistri l-oħra jippubblikaw b'mod normali. Biex tippubblika verżjoni rilaxxata hemm aktar tard, run** Azzjonijiet → Mirror Docker image lill- Docker Hub org → Run workflow** `version=X.Y.Z` (u `promote_latest` għall-ogħla verżjoni stabbli): tikkopja l-immaġini eżistenti, l-ebda rebuild. Il-ħarsa ġenerali Docker Hub ta' dak ir-repożitorju hija stabbilita bl-idejn: iż- API li jeditjaha tirrifjuta t-Tokens tal-Aċċess tal-Organizzazzjoni. Paste l-kontenut ta' `deploy/dockerhub/README.md`, l-istess fajl li l-fluss tax-xogħol tal-pubblikazzjoni jibgħat lil `diegosouzapw/omniroute`.
 
-**Politika ta' dħul — l-erbgħa kollha meħtieġa (ibbażata fuq il-korsiji ta' emerġenza ta' Chromium/VS Code/Node):**
+L-istess fluss tax-xogħol tikkopja wkoll kull rilaxx fil-pakkett GHCR `ghcr.io/diegosouzapw/omniroute` -legat sal-2027-06-30, għalhekk l-installazzjonijiet għadhom ippinjati miegħu jibqgħu jaġġornaw; l-indiċi tiegħu jġorr deskrizzjoni "mċaqlaq għal `ghcr.io/cheaper-inference/omniroute`". Jeħtieġ is-sigriet `GHCR_LEGACY_TOKEN` (token ta 'aċċess personali klassiku ta' `diegosouzapw` `write:packages`); mingħajrha dak ix-xogħol skips bi twissija "Legacy GHCR mirror skipped".
 
-1. **Severità**: il-produzzjoni hija miksura — artifact ippubblikat jaħbat mal-boot / tiswija ta' sigurtà /
-   kull utent tar-rilaxx huwa affettwat. "Importanti" mhux "miksur".
-2. **Awtorità**: biss is-sid tar-repo japplika t-tikketta `hotfix`. It-tikketta HIJA
-   l-approvazzjoni — qatt ma sservi lilek innifsek fuq PR ta' kampanja.
-3. **Evidenza**: il-ġisem tal-PR jorbot il-run aħdar tqil preċedenti (is-suite li l-impjiegi
-   maqbuża kienu jivvalidaw mill-ġdid) flimkien mat-test tal-falliment-then-passing tat-tiswija stess.
-4. **Skop**: cherry-pick-only — it-tiswija minima, l-ebda refactors, l-ebda ride-alongs.
+### Immaġini kandidat għal rilaxx iffriżat
 
-Il-wiċċ ta' coverage/ratchet maqbuż jiġi vvalidat mill-ġdid mir-run sħiħ li jmiss fuq il-fergħa
-tar-rilaxx (continuous release-green) — il-korsija taqbeż il-WAITING, qatt il-validazzjoni.
-Diffs ta' testijiet biss (il-fajls kollha taħt `tests/`, l-ebda wieħed taħt `tests/e2e/`) jaqbżu l-matriċi
-E2E awtomatikament, mingħajr l-ebda tikketta.
+`docker-publish` skips pushes għal fergħa tar-rilaxx ladarba tieqaf tkun il-fergħa default. Qabel it-tikkettar, mexxi manwalment** immaġni kandidat Docker** bi `ref` issettjat fuq il-fergħa ta' rilaxx iffriżat jew l-impenn sħiħ SHA. Il-fluss tax-xogħol jibni l-immaġni, il-login u l-passkeys tat-test tad-duħħan, u b'mod awtomatiku jżomm l-immaġni bħala artifact ta' tmexxija ta' 3 ijiem mingħajr ma tippubblikaha.
 
-## Checklist Dettaljata
+### DigitalOcean immaġni tas-suq
 
-### Qabel ir-Rilaxx
+Ladarba l-fluss tax-xogħol jilħaq il-fergħa default, il [-fluss tax-xogħol tal-immaġni DigitalOcean Marketplace](../../.github/workflows/digitalocean-marketplace.yml) jista 'jsegwi suċċess** Ippubblika fuq Docker Hub** run għal tag stabbli. Il-varjabbli tar-repożitorju `DO_MARKETPLACE_AUTO` tiddepatta manwali biss meta ma tkunx issettjata jew `off`. Uża `build` għall-istampa u t-test tad-duħħan HTTPS jew `submit` biex tibgħat ukoll l-istampa ttestjata għal reviżjoni. Il-ġirjiet awtomatiċi skip verżjonijiet b'istampa eżistenti.
 
-- [ ] Il-PRs kollha mmirati lejn dan ir-rilaxx huma mmerġjati f'`release/vX.Y.0`
-- [ ] L-oġġetti kollha miftuħa ta' Linear/issue għal din il-verżjoni huma magħluqa jew imbuttati għall-milestone li jmiss
-- [ ] CI aħdar fuq il-fergħa `release/vX.Y.0`
+Ibgħat manwalment bil-verżjoni tar-rilaxx biex tibni mill-ġdid. Il `submit=false` default builds u smoke-tests; `submit=true` jissottometti wkoll. Iż-żewġ triggers jeħtieġu diġesti tqabbil għat-tikketta tar-rilaxx u `cheaperinference/omniroute:latest`. Ara l- [kit tal-immaġni](../../deploy/digitalocean/README.md) għall-kredenzjali u l-verifika tal-elenkar.
+
+## Korsija Rapida għall-Hotfix (tikketta `hotfix`)
+
+PR bit-tikketta `hotfix` taqbeż il-matriċi tqila tas-CI (E2E b’9 shards, ratchet tal-kopertura,
+quality-gate, quality-extended) u żżomm il-kontrolli rapidi u b’sinjal għoli: build,
+shards tal-unit tests, integrazzjoni, vitest, lint/typecheck, docs-sync, `check:pack-artifact`
+u l-boot-smoke tat-tarball (`check:pack-boot`). Mira: kollox aħdar f’≤15-il minuta minflok ~33 minuta.
+
+**Politika tad-dħul — l-erbgħa kollha meħtieġa (immudellata fuq il-korsiji ta’ emerġenza ta’ Chromium/VS Code/Node):**
+
+1. **Severità**: il-produzzjoni ma taħdimx — artefatt ippubblikat jiġġarraf waqt il-boot /
+   soluzzjoni ta’ sigurtà / kull utent tar-rilaxx huwa affettwat. "Importanti" ma jfissirx "ma jaħdimx".
+2. **Awtorità**: is-sid tar-repożitorju biss japplika t-tikketta `hotfix`. It-tikketta HIJA
+   l-approvazzjoni — qatt m’għandha tiġi applikata mill-istess awtur fuq PR ta’ kampanja.
+3. **Evidenza**: il-korp tal-PR jillinkja l-eżekuzzjoni tqila preċedenti li kienet kompletament ħadra (is-suite li
+   l-jobs maqbuża kienu jerġgħu jivvalidaw) flimkien mat-test tas-soluzzjoni stess li l-ewwel ifalli u mbagħad jgħaddi.
+4. **Ambitu**: cherry-pick biss — is-soluzzjoni minima, l-ebda refactoring, l-ebda tibdil addizzjonali mhux relatat.
+
+Il-wiċċ tal-kopertura/ratchet maqbuż jerġa’ jiġi vvalidat mill-eżekuzzjoni sħiħa li jmiss fuq il-
+fergħa tar-rilaxx (release-green kontinwu) — il-korsija taqbeż l-ISTENNIJA, qatt il-validazzjoni.
+Diffs ta’ tests biss (il-fajls kollha taħt `tests/`, l-ebda wieħed taħt `tests/e2e/`) jaqbżu l-matriċi E2E
+awtomatikament, mingħajr ebda tikketta.
+
+## Lista ta' Kontroll dettaljata
+
+### Pre-rilaxx
+
+- [ ] PRs kollha mmirati għal dan ir-rilaxx huma magħquda ma' `release/vX.Y.0`
+- [ ] L-oġġetti kollha Linear/issue miftuħa għal din il-verżjoni huma magħluqa jew imbuttati għall-tragward li jmiss
+- [ ] CI aħdar fuq fergħa `release/vX.Y.0`
 - [ ] L-ebda markaturi `TODO(release)` fil-kodiċi: `grep -r "TODO(release)" src/ open-sse/`
-- [ ] L-immaġni bażi ta' Docker aġġornata (bħalissa `node:24.15.0-trixie-slim`)
+- [ ] immaġni bażi Docker `runtime-os` aġġornata (bħalissa `cgr.dev/chainguard/wolfi-base:latest@sha256:cc7d4006ee760d035bbfb8475cabbed324d2ee400bfce8972742a318608d31fd`)
 
-### Verżjoni u Changelog
+### Verżjoni & Changelog
 
-- [ ] Mexxi `/version-bump-cc <patch|minor|major>` (ħila ta' Claude Code)
-  - Jgħolli `package.json`, `electron/package.json`
-  - Jiġġenera mill-ġdid `CHANGELOG.md` mill-commits ta' git mill-aħħar tag
-  - Jaġġorna l-badges ta' README.md
-- [ ] Irrevedi manwalment CHANGELOG.md u naddaf il-messaġġi tal-commits jekk meħtieġ
-- [ ] Żgura li l-aħħar sezzjoni semver f'`CHANGELOG.md` hija ugwali għall-verżjoni ta' `package.json`
-- [ ] Żomm `## [Unreleased]` bħala l-ewwel sezzjoni tal-changelog għax-xogħol li jmiss
-- [ ] Aġġorna `docs/openapi.yaml` → `info.version` irid ikun ugwali għall-verżjoni ta' `package.json`
+- [ ] Mexxi `/version-bump-cc <patch|minor|major>` (ħila tal-Kodiċi Claude )
+  - Ħotob `package.json`, `electron/package.json`
+  - Jiġġenera `CHANGELOG.md` minn git commits mill-aħħar tag
+  - Aġġornamenti README.md badges
+- [ ] Irrevedi CHANGELOG.md manwalment u naddaf il-messaġġi tal-kommit jekk meħtieġ
+- [ ] Żgura li l-aħħar sezzjoni tas-semver `CHANGELOG.md` hija ugwali għal verżjoni `package.json`
+- [ ] Żomm `## [Unreleased]` bħala l-ewwel sezzjoni changelog għax-xogħol li ġej
+- [ ] Aġġornament `docs/openapi.yaml` → `info.version` għandu jkun ugwali għal verżjoni `package.json`
 
 ### Kwalità tal-Kodiċi
 
-- [ ] `npm run lint` — 0 żbalji (twissijiet huma pre-eżistenti)
+- [ ] `npm run lint` — 0 żbalji (it-twissijiet huma pre-eżistenti)
 - [ ] `npm run typecheck:core` — nadif
 - [ ] `npm run typecheck:noimplicit:core` — nadif (strett)
-- [ ] `npm run check:cycles` — l-ebda dipendenzi ċirkolari
-- [ ] `npm run check:any-budget:t11` — fil-baġit
+- [ ] `npm run check:cycles:ratchet` — fil-limitu `metrics.cycles` iffriżat (bare `check:cycles` exits 1 fuq kwalunkwe ċiklu, #15281)
+- [ ] `npm run check:any-budget:t11` — fil-budget
 - [ ] `npm run check:route-validation:t06` — nadif
-- [ ] `npm run check:node-runtime` — l-art tar-runtime appoġġjat milħuq (`>=22.22.2 <23`, `>=24.0.0 <27`, skont `SUPPORTED_NODE_RANGE` f'`src/shared/utils/nodeRuntimeSupport.ts`; allinjat ma' `engines` ta' `package.json`)
+- [ ] `npm run check:node-runtime` — supported runtime floor met (`>=22.22.2 <23`, `>=24.0.0 <27`, per `SUPPORTED_NODE_RANGE` in `src/shared/utils/nodeRuntimeSupport.ts`; allinjat ma `package.json` `engines`)
 
 ### Ittestjar
 
-- [ ] `npm run test:unit` — jgħaddi
-- [ ] `npm run test:vitest` — jgħaddi (MCP server, autoCombo, cache)
-- [ ] `npm run test:coverage` — gate 60/60/60/60 sodisfatt (statements/lines/functions/branches)
-- [ ] `npm run test:integration` — jgħaddi (jekk il-bidliet imissu DB / handlers)
-- [ ] `npm run test:combo:matrix` — jgħaddi (matriċi tal-istrateġija combo: tipprova d-deċiżjonijiet tal-għażla tal-19-il strateġija ta' routing pubblika kollha b'mod deterministiku; mexxi meta tmiss combo routing, riżoluzzjoni tal-istrateġija, jew loġika ta' fallback)
-- [ ] `RUN_COMBO_LIVE=1 npm run test:combo:live` — **opzjonali/manwali** (smoke reali gated upstream; jieħu snapshot read-only tad-DB mill-VPS `root@192.168.0.15`; jolqot providers reali, jiswa credits; qatt ma jmur fil-CI; jaqbeż b'mod nadif mingħajr il-gate)
-- [ ] `npm run test:combo:live:vps` — **opzjonali/manwali** (smoke live tal-Fażi-3 VPS: 7 xenarji HTTP kontra s-server live `.15` permezz ta' Node ESM sempliċi; jeħtieġ `ssh root@192.168.0.15`; joħloq/iqassam biss combos `__live_test__*`; jolqot providers reali; qatt ma jmur fil-CI)
-- [ ] `npm run test:e2e` — jgħaddi (bidliet fl-UI)
-- [ ] `npm run test:protocols:e2e` — jgħaddi (bidliet MCP/A2A)
-- [ ] `npm run test:ecosystem` — jgħaddi
+- [ ] `npm run test:unit` — pass
+- [ ] `npm run test:vitest` — pass (MCP server, autoCombo, cache)
+- [ ] `npm run test:coverage` — gate 60/60/60/60 satisfied (statements/lines/functions/branches)
+- [ ] `npm run test:integration` — pass (jekk il-bidliet imissu DB / handlers)
+- [ ] `npm run test:combo:matrix` — pass (matriċi tal-istrateġija kombinata: turi d-deċiżjonijiet tal-għażla tat-22 strateġiji pubbliċi tar-rotot kollha b'mod deterministiku; eżegwixxi meta tmiss ir-routing combo, ir-riżoluzzjoni tal-istrateġija, jew il-loġika ta' riżerva)
+- [ ] `RUN_COMBO_LIVE=1 npm run test:combo:live` —**optional/manual** (duħħan gated real-upstream; jġib snapshot DB li jinqara biss minn VPS `root@192.168.0.15`; jolqot fornituri reali, jiswa krediti; qatt ma jibda CI; taqbeż b'mod nadif mingħajr il-bieb)
+- [ ] `npm run test:combo:live:vps` —**optional/manual** (Phase-3 VPS live smoke: 7 xenarji HTTP kontra s-server `.15` live permezz ta' Node ESM sempliċi; jeħtieġ `ssh root@192.168.0.15`; creates/deletes biss `__live_test__*` combos; jolqot fornituri reali; qatt ma jibda CI)
+- [ ] `npm run test:e2e` — pass (UI changes)
+- [ ] `npm run test:protocols:e2e` — pass (MCP/A2A changes)
+- [ ] `npm run test:ecosystem` — pass
 
-### Hooks (validati minn Husky)
+### Snanar (validati Husky)
 
-Il-hooks ta' Husky jinsabu f'`.husky/` u jitħaddmu awtomatikament fuq operazzjonijiet ta' git.
+Husky hooks jgħixu `.husky/` u jimxu awtomatikament fuq operazzjonijiet git.
 
-- **pre-commit:** `npx lint-staged + node scripts/check/check-docs-sync.mjs + npm run check:any-budget:t11`
-- **pre-push:** gradi deterministiċi veloċi — `npm run check:any-budget:t11 && npm run check:tracked-artifacts` (attivat 2026-06-13). Intenzjonalment jeskludi `test:unit` (bil-mod; kopert mill-impjieg `test-unit` tal-CI).
-  - Mexxi `npm run test:unit` manwalment qabel ma timbotta l-fergħat tar-rilaxx.
+- **impenn minn qabel:** `npx lint-staged + node scripts/check/check-docs-sync.mjs + npm run check:any-budget:t11`
+- **pre-push:** fast deterministic gates — `npm run check:any-budget:t11 && npm run check:tracked-artifacts` (attivat 2026-06-13). Teskludi intenzjonalment `test:unit` (bil-mod; kopert mill-impjieg CI `test-unit` ).
+  - Mexxi `npm run test:unit` manwalment qabel timbotta fergħat ta 'rilaxx.
 
-Jekk hook ifalli: sewwi l-kwistjoni sottostanti, taqbiżhiex b'`--no-verify`.
+Jekk ganċ jonqos: irranġa l-kwistjoni sottostanti, ma tevita `--no-verify`.
 
-### Conventional Commits
+### Kommessi Konvenzjonali
 
-Il-commits kollha marbuta mar-rilaxx iridu jsegwu l-format `type(scope): subject`.
+Il-kommessi kollha marbuta mar-rilaxx iridu jsegwu l-format `type(scope): subject`.
 
 **Tipi validi:** `feat`, `fix`, `refactor`, `docs`, `test`, `chore`, `perf`, `style`, `ci`
 
-**Scopes validi:** `db`, `sse`, `oauth`, `dashboard`, `api`, `cli`, `docker`, `ci`, `mcp`, `a2a`, `memory`, `skills`, `cloud-agent`, `guardrails`, `compression`, `auto-combo`, `resilience`, `providers`, `executors`, `translator`, `domain`, `authz`
+**Ambiti validi:** `db`, `sse`, `oauth`, `dashboard`, `api`, `cli`, `docker`, `ci`, `mcp`, `a2a`, `memory`, `skills`, `cloud-agent`, `guardrails`, `compression`, `auto-combo`, `resilience`, `providers`, `executors`, `translator` `domain`, `authz`
 
-Bidliet li jkissru: żid footer `BREAKING CHANGE:` jew `!` wara l-iskop (eż. `feat(api)!: drop /v0`).
+Breaking changes: żid `BREAKING CHANGE:` footer jew `!` wara l-ambitu (eż. `feat(api)!: drop /v0`).
 
 ### Dokumentazzjoni
 
-- [ ] `npm run check:docs-sync` jgħaddi (jitħaddem awtomatikament mill-pre-commit)
-- [ ] `npm run check:docs-all` jgħaddi (umbrella: docs-sync + docs-counts + env-doc-sync + deprecated-versions + doc-links)
-- [ ] `npm run check:env-doc-sync` joħroġ 0 — il-kuntratt tal-env bejn il-kodiċi ↔ `.env.example` ↔ `docs/reference/ENVIRONMENT.md` huwa intatt
-- [ ] `npm run check:doc-links` joħroġ 0 — l-ebda referenzi interni markdown miksura wara r-ristrutturar
-- [ ] `docs/architecture/ARCHITECTURE.md` rivedut għal drift ta' storage/runtime
-- [ ] `docs/guides/TROUBLESHOOTING.md` rivedut għal drift ta' varjabbli tal-env u operattiv
-- [ ] Jekk `.env.example` inbidel: `docs/reference/ENVIRONMENT.md` aġġornat
-- [ ] Jekk il-karatteristika l-ġdida għandha UI: `docs/guides/USER_GUIDE.md` isemmiħa
-- [ ] Jekk il-karatteristika l-ġdida għandha API: `docs/reference/API_REFERENCE.md` + `docs/openapi.yaml` aġġornati
-- [ ] Jekk il-karatteristika l-ġdida hija modulu: `docs/<MODULE>.md` dedikat jeżisti
-- [ ] Jekk bidla li tkisser: `docs/guides/TROUBLESHOOTING.md` għandha nota ta' migrazzjoni
+- [ ] `npm run check:docs-sync` passes (immexxija awtomatikament minn pre-commit)
+- [ ] `npm run check:docs-all` tghaddi. Is `check:deprecated-versions` konsultattiv tiegħu jimmarka verżjonijiet attribwiti b'mod espliċitu lil OmniRoute (3.6.x u preċedenti) u jinjora d-dati.
+- [ ] `npm run check:env-doc-sync` exits 0 — code ↔ `.env.example` ↔ `docs/reference/ENVIRONMENT.md` env kuntratt huwa intatt
+- [ ] `npm run check:doc-links` exits 0 — ebda referenzi interni mkissra ta' markdown wara ristrutturar
+- [ ] `docs/architecture/ARCHITECTURE.md` riveduta ghal storage/runtime drift
+- [ ] `docs/guides/TROUBLESHOOTING.md` riveduta ghal env var u drift operattiv
+- [ ] Jekk `.env.example` mibdula: `docs/reference/ENVIRONMENT.md` aġġornat
+- [ ] Jekk karatteristika ġdida għandha UI: `docs/guides/USER_GUIDE.md` isemmiha
+- [ ] Jekk karatteristika ġdida għandha API: `docs/reference/API_REFERENCE.md` + `docs/openapi.yaml` aġġornat
+- [ ] Jekk karatteristika ġdida hija modulu: `docs/<MODULE>.md` dedikat teżisti
+- [ ] Jekk tkissir bidla: `docs/guides/TROUBLESHOOTING.md` għandha nota ta 'migrazzjoni
 
 ### i18n
 
-- [ ] `npm run i18n:check` joħroġ 0 — l-istat tat-traduzzjoni (`.i18n-state.json`) sinkronizzat mad-dokumenti sorsi (l-ebda sorsi driftati fil-modalità stretta; il-mod ta' twissija huwa aċċettabbli għal touch-ups tal-aħħar minuta, iżda għandu jkun 0 qabel it-tagging)
-- [ ] `npm run i18n:check-ui-coverage` joħroġ 0 — kull locale tal-UI għall-inqas fil-livell ta' kopertura ta' 80%
-- [ ] `npm run i18n:sync-ui:dry` jirrapporta 0 ċwievet nieqsa fil-42 locale kollha
-- [ ] Jekk id-dokumenti sorsi bl-Ingliż inbidlu, mexxi `npm run i18n:run` (jeħtieġ `OMNIROUTE_TRANSLATION_API_KEY` f'`.env`) qabel it-tagging
-- [ ] Kontribuzzjonijiet ta' traduzzjoni jistgħu jiġu differiti għar-rilaxx li jmiss jekk minuri (ittraċċa fil-CHANGELOG)
+- [ ] `npm run i18n:check` joħroġ mill-istat tat-traduzzjoni — 0 (`.i18n-state.json`) f'sinkronizzazzjoni mad-dokument tas-sors (l-ebda sorsi drifted fil-modalità stretta; parir tal-modalità ta' twissija huwa aċċettabbli għal touch-ups tad-dok tal-aħħar minuta, iżda għandu jkun 0 qabel it-tikkettar)
+- [ ] `npm run i18n:check-ui-coverage` joħroġ 0 — kull lokal UI fi jew 'il fuq mill-art ta' kopertura ta' 80%
+- [ ] `npm run i18n:sync-ui:dry` tirrapporta 0 ċwievet nieqsa fis-66 lokalità fil-mira kollha (kull lokalità ħlief is-sors `en` )
+- [ ] Jekk is-sors tad-dokumenti bl-Ingliż inbidel, mexxi `npm run i18n:run` (jeħtieġ `OMNIROUTE_TRANSLATION_API_KEY` `.env`) qabel ttikkettar
+- [ ] Il-kontribuzzjonijiet tat-traduzzjoni jistgħu jiġu differiti għar-rilaxx li jmiss jekk minuri (track fi CHANGELOG)
 
-### Migrazzjonijiet tad-Database
+### Database Migrazzjonijiet
 
 - [ ] Jekk `src/lib/db/migrations/` għandu fajls ġodda:
   - [ ] Kull migrazzjoni hija idempotenti (`CREATE TABLE IF NOT EXISTS`, eċċ.)
-  - [ ] Il-migrazzjonijiet imgeżwra fi transazzjonijiet
-  - [ ] In-numri korretti (l-ebda vojt fis-sekwenza)
-- [ ] Ittestja fuq installazzjoni friska: ħassar `~/.omniroute/omniroute.db` u mexxi `npm run dev`
-- [ ] Ittestja fuq installazzjoni eżistenti: backup tad-DB, mexxi l-migrazzjoni, ivverifika l-iskema
-- [ ] Il-fajls WAL (`-wal`, `-shm`) immaniġġjati b'mod korrett jekk il-migrazzjoni tikteb mill-ġdid it-tabelli
+  - [ ] Migrazzjonijiet imgeżwer fi tranżazzjonijiet
+  - [ ] Innumerati b'mod korrett (l-ebda vojt fis-sekwenza)
+- [ ] Test fuq installazzjoni ġdida: ħassar `~/.omniroute/omniroute.db` u ħaddem `npm run dev`
+- [ ] Test fuq installazzjoni eżistenti: backup DB, run migrazzjoni, verifika schema
+- [ ] Fajls WAL (`-wal`, `-shm`) jiġu ttrattati b'mod korrett jekk il-migrazzjoni tikteb mill-ġdid it-tabelli
 
-### Katalgu tal-Providers (validat minn Zod)
+### Katalgu tal-Fornitur (validat biż-Zod)
 
-- [ ] L-iskema Zod ta' `src/shared/constants/providers.ts` valida fil-ħin tat-tagħbija
-  - [ ] Il-providers kollha għandhom il-kampi meħtieġa (`id`, `label`, `kind`, eċċ.)
-  - [ ] `freeNote` provdut għal providers ġodda b'xejn
-  - [ ] Il-providers OAuth għandhom `oauthConfig` reġistrat f'`src/lib/oauth/constants/oauth.ts`
-- [ ] Jekk provider ġdid miżjud: eżekutur korrispondenti f'`open-sse/executors/`
-- [ ] Jekk format mhux OpenAI: traduttur f'`open-sse/translator/`
-- [ ] Mudelli reġistrati f'`open-sse/config/providerRegistry.ts`
-- [ ] Testijiet unitarji f'`tests/unit/` jkopru l-klassifikazzjoni tal-providers u r-routing
+- [ ] `src/shared/constants/providers.ts` Zod schema validu fil-ħin tat-tagħbija
+  - [ ] Il-fornituri kollha għandhom oqsma meħtieġa (`id`, `label`, `kind`, eċċ.)
+  - [ ] `freeNote` ipprovdut ghal fornituri bxejn godda
+  - [ ] OAuth providers għandhom `oauthConfig` reġistrati `src/lib/oauth/constants/oauth.ts`
+- [ ] Jekk fornitur ġdid miżjud: eżekutur korrispondenti fi `open-sse/executors/`
+- [ ] Jekk format mhux OpenAI: traduttur `open-sse/translator/`
+- [ ] Mudelli reġistrati `open-sse/config/providerRegistry.ts`
+- [ ] Unit tests `tests/unit/` jkopru l-klassifikazzjoni u r-rotot tal-fornitur
 
 ### Desktop (Electron)
 
-Jekk `electron/` inbidel:
+Jekk `electron/` nbidlet:
 
-- [ ] `npm run electron:smoke:packaged` jgħaddi
-- [ ] Builds ittestjati għal mill-inqas wieħed minn `:win`, `:mac`, `:linux`
-- [ ] Ċertifikati ta' firma tal-kodiċi mhux skaduti (jekk qed tiffirma)
-- [ ] Il-verżjoni ta' `electron/package.json` taqbel mal-verżjoni ta' `package.json` prinċipali
-- [ ] Il-pointer tal-kanal tal-aġġornament awtomatiku aġġornat jekk qed tirrilaxxa għal `stable`
+- [ ] `npm run electron:smoke:packaged` tghaddi
+- [ ] Bini ttestjat għal mill-inqas wieħed minn `:win`, `:mac`, `:linux`
+- [ ] Ċertifikati tal-iffirmar tal-kodiċi ma skadewx (jekk jiffirmaw)
+- [ ] `electron/package.json` verżjoni taqbel ma root `package.json`
+- [ ] Aġġorna awtomatikament il-pointer tal-kanal aġġornat jekk joħroġ għal `stable`
 
-### Struttura tal-Build
+### Ibni Layout
 
-Ir-repo juża tliet direttorji ta' output distinti — qatt tħallathom:
+Ir-repożitorju juża tliet direttorji ta’ output distinti — qatt ma jħalltuhom:
 
-| Direttorju | Skop                                                                 | Traċċat?        |
-| ---------- | -------------------------------------------------------------------- | --------------- |
-| `src/`     | Sors tal-applikazzjoni (TypeScript / TSX)                            | Iva             |
-| `.build/`  | Intermedji tal-build — output ta' `next build` (`distDir`)           | Le (gitignored) |
-| `dist/`    | Bundle npm li jista' jintbagħat — immuntat minn `assembleStandalone` | Le (gitignored) |
+| Direttorju | Għan                                                        | Tracked?     |
+| ---------- | ----------------------------------------------------------- | ------------ |
+| `src/`     | Sors tal-applikazzjoni (TypeScript / TSX)                   | Iva          |
+| `.build/`  | Ibni intermedji — `next build` output (`distDir`)           | Le (injorat) |
+| `dist/`    | Shippable npm bundle — assemblati minn `assembleStandalone` | Le (injorat) |
 
-> **Nota tal-operatur:** id-direttorju tal-immaġni tal-VPS remota jibqa' `/usr/lib/node_modules/omniroute/app/`.
-> Biss l-output tal-build **fir-repo** ċċaqlaq (`app/` → `dist/`). Il-ħiliet ta' deploy rsync
-> il-kontenut ta' `dist/` fid-direttorju `app/` remot — l-ebda bidla fil-paths tal-VPS meħtieġa.
+> **Nota tal-operatur:** id-direttorju remot tal-immaġni VPS jibqa `/usr/lib/node_modules/omniroute/app/`. Biss il** in-repo** build output mċaqlaq (`app/` → `dist/`). L-iskjerament tal-ħiliet rsync `dist/` kontenut fil-remot `app/` dir — ebda tibdil fil-passaġġ VPS meħtieġ.
 
-**Fluss ta' build wieħed:**
+**Fluss ta' bini wieħed:**
 
 ```
 npm run build:release
@@ -250,22 +234,22 @@ npm run build:release
   └─ writes dist/BUILD_SHA       (HEAD sentinel)
 ```
 
-TMEXXIX `npm run build` segwit minn `npm run build:cli` separat għad-deploy — uża
-`npm run build:release` li jagħmel rebuild nadif + sentinel f'kmand wieħed.
+Do NOT run `npm run build` segwit minn `npm run build:cli` separat għal deploy — use `npm run build:release` li jagħmel nadif rebuild + sentinel fi kmand wieħed.
 
-### Validazzjoni tal-Artifact
+### Validazzjoni tal-Artefatt
 
 - [ ] `npm run build:release` jirnexxi u `dist/BUILD_SHA` == `git rev-parse --short HEAD`
-- [ ] `npm run check:pack-artifact` nadif — l-ebda `app.__qa_backup`, `scripts/scratch`, `package-lock.json`, jew residwu lokali ieħor
-- [ ] `dist/server.js` jeżisti wara l-build
+- [ ] `npm run check:pack-artifact` clean — no `app.__qa_backup`, `scripts/scratch`, `package-lock.json`, jew residwu lokali ieħor
+- [ ] `dist/server.js` tezisti wara bini
+- [ ] Duħħan lokali ppakkjat-runtime mhux obbligatorju: `npm run dev:candidate -- validate` wara `npm run dev:candidate -- build` boots it-tarball ippakkjat fuq `DATA_DIR` iżolat u jiċċekkja `/api/health` + `/v1/models` (ara [Kontribuzzjoni Golden Path](CONTRIBUTION_GOLDEN_PATH.md#local-candidate-loop) )
 
-### Tagging u Rilaxx
+### Tagging & Rilaxx
 
-- [ ] Mexxi `/generate-release-cc` (ħila ta' Claude Code):
-  - Joħloq it-tag `vX.Y.Z`
-  - Jimbotta t-tag u l-fergħa
-  - Iftaħ GitHub Release bil-ġisem tal-changelog
-  - Iwaħħal l-installers ta' Electron (jekk mibnija)
+- [ ] Mexxi `/generate-release-cc` (ħila tal-Kodiċi Claude ):
+  - Johloq tag `vX.Y.Z`
+  - Timbotta tag u fergħa
+  - Jiftaħ GitHub Release bil-korp changelog
+  - Jwaħħal stallaturi Electron (jekk mibni)
 - [ ] Jew manwalment:
   ```bash
   git tag -a vX.Y.Z -m "Release vX.Y.Z"
@@ -273,138 +257,206 @@ TMEXXIX `npm run build` segwit minn `npm run build:cli` separat għad-deploy —
   gh release create vX.Y.Z --notes-from-tag
   ```
 
-### Deploy
+### Skjerament
 
-Il-ħiliet ta' deploy jużaw il-fluss ħafif ta' rsync — l-ebda `npm pack`, l-ebda `npm i -g`:
+Iskjera ħiliet uża l-fluss rsync ħafif — no `npm pack`, no `npm i -g`:
 
-- [ ] Uża l-ħila ta' deploy li taqbel mal-mira:
-  - `/deploy-vps-local-cc` — VPS lokali (192.168.0.15)
-  - `/deploy-vps-akamai-cc` — VPS ta' Akamai (69.164.221.35)
-  - `/deploy-vps-both-cc` — it-tnejn
-- [ ] Qabel id-deploy, ikkonferma `dist/BUILD_SHA` == `git rev-parse --short HEAD`
-- [ ] Il-build irid isir fejn `node_modules` huwa reali (main checkout jew worktree b'`npm ci` — MHUX worktree b'symlink)
-- [ ] Smoke test tal-istanza deployata:
-  - Iftaħ `/dashboard/health` → iċċekkja li l-verżjoni taqbel mar-rilaxx
-  - Mexxi talba `/v1/chat/completions` kontra provider magħruf
-  - Ivverifika li `/api/monitoring/health` jirritorna circuit breakers `CLOSED`
-  - Ikkonferma li t-trasporti MCP jirrispondu (`/mcp` HTTP, `/mcp-sse` SSE)
+- [ ] Uża ħila ta' skjerament li taqbel mal-mira:
+  - `/deploy-vps-local-cc` — lokali VPS (192.168.0.15)
+  - `/deploy-vps-akamai-cc` — Akamai VPS (69.164.221.35)
+  - `/deploy-vps-both-cc` — -tnejn
+- [ ] Qabel l-iskjerament, ikkonferma `dist/BUILD_SHA` == `git rev-parse --short HEAD`
+- [ ] Il-bini għandu jaħdem fejn `node_modules` huwa reali (checkout prinċipali jew `npm ci`'d worktree — NOT a worktree symlinked)
+- [ ] Istanza skjerata tat-test tad-duħħan:
+  - Iftaħ `/dashboard/health` → check version string taqbel mal-rilaxx
+  - Mexxi talba `/v1/chat/completions` kontra fornitur magħruf
+  - Ivverifika li `/api/monitoring/health` jirritorna `CLOSED` circuit breakers
+  - Ikkonferma MCP transports jirrispondu (`/mcp` HTTP, `/mcp-sse` SSE)
 
-### Wara r-Rilaxx
+### Wara r-rilaxx
 
-- [ ] Mexxi `/capture-release-evidences-cc` (ħila ta' Claude Code)
-  - Jaqbad screenshots/recordings WebP tal-karatteristiċi ġodda
-  - Iwaħħalhom man-noti tar-rilaxx / post tal-blog
-- [ ] Aġġorna GitHub Discussions / Discord bl-avviż tar-rilaxx
-- [ ] Iftaħ il-milestone għall-verżjoni li jmiss
-- [ ] Jekk kritiku: pinnja d-diskussjoni jew poġġi f'`news.json` għal banner fl-app
+- [ ] Mexxi `/capture-release-evidences-cc` (ħila tal-Kodiċi Claude )
+  - Jaqbad WebP screenshots/recordings ta karatteristiċi ġodda
+  - Jehmeż biex jirrilaxxa noti / blog post
+- [ ] Aġġorna GitHub Diskussjonijiet / Discord b'avviż ta' rilaxx
+- [ ] Miftuħ għall-verżjoni li jmiss
+- [ ] Jekk kritiku: pin diskussjoni jew post fi `news.json` għal banner in-app
 
-### Gate tat-tnedija pubblika tar-Radar
+### Radar pubbliku-tnedija gate
 
-L-avviż tar-Radar huwa intenzjonalment impenjat b'`active: false`. L-attivazzjoni hija bidla
-separata wara li kull oġġett hawn taħt ikun evidenzjat:
+It-tħabbira tar-Radar hija intenzjonalment kommessa ma `active: false`. L-attivazzjoni hija bidla separata wara li kull oġġett hawn taħt jiġi evidenzjat:
 
-- [ ] Il-PRs kollha tar-Radar f'munzell huma mmerġjati u l-CI tal-ponta tar-rilaxx hija ħadra
-- [ ] Deploy u smoke tar-rotot OSS tar-Radar b'`RADAR_ENABLED` għadu mitfi b'mod awtomatiku
-- [ ] Smoke `GET /planos`, `/termos`, `/privacidade`, u `/reembolso` fuq il-host tar-Radar imsemmi
-- [ ] Irreġistra l-identità/kuntatt/indirizz tal-operatur u reviżjoni legali approvata mis-sid fis-servizz privat
-- [ ] Eżerċita Stripe Checkout u l-webhook iffirmat biss fil-modalità ta' test
-- [ ] Eżerċita kunsinna waħda kriptata ta' email transazzjonali mal-mittent/dominju approvat
-- [ ] Ipprova r-restawr tal-backup u ġirja waħda ta' riċerka ssorveljata u b'baġit limitat
-- [ ] Approva l-politika ta' reviżjoni BRL/PIX qabel ma taċċetta evidenza ta' donazzjoni
-- [ ] Ippermetti Checkout pubbliku biss wara l-gradi preċedenti, imbagħad attiva l-ID ġdida ta' `news.json`
-- [ ] Ivverifika li l-banner tal-Home juża kopja lokalizzata u ID ġdid jerġa' jidher wara li ID anzjan jiġi skartat
+- [ ] Kollha stacked Radar PRs huma magħquda u r-rilaxx-ponta CI huwa aħdar
+- [ ] Uża u kkonferma li l-iskrins tar-radar huma viżibbli awtomatikament u li s-sinkronizzazzjoni tal-għalf tibqa' inattiva sakemm tidħol
+- [ ] Duħħan `GET /planos`, `/termos`, `/privacidade`, u `/reembolso` fuq l - host tar - Radar imsemmi
+- [ ] Record operator identity/contact/address u reviżjoni legali approvata mis-sid fis-servizz privat
+- [ ] Exercise Stripe Checkout u l-webhook iffirmat fil-modalità tat-test biss
+- [ ] Eżerċizzju konsenja waħda ta' email transazzjonali kriptat biż sender/domain approvata
+- [ ] Ipprova r-restawr tal-backup u ġirja waħda ta' riċerka sorveljata u b'limitu tal-baġit
+- [ ] Approva l-politika ta’ reviżjoni BRL/PIX qabel ma taċċetta evidenza ta’ donazzjoni
+- [ ] Ippermetti l-Checkout pubbliku biss wara l-gradi preċedenti, imbagħad attiva l- `news.json` ID il-ġdid
+- [ ] Ivverifika li l-banner tad-Dar juża kopja lokalizzata u ID ġdida terġa' titfaċċa wara li ID anzjani jiġi mkeċċi
 
-## Servizzi Integrati smook (v3.8.4+)
+## Test rapidu tas-Servizzi Inkorporati (v3.8.4+)
 
-Qabel tibgħat xi rilaxx li jinkludi bidliet fis-servizzi integrati, ivverifika:
+Qabel tippubblika kwalunkwe rilaxx li jinkludi bidliet fis-servizzi inkorporati, ivverifika:
 
-### Boot ta' DB Ġdid (jissakkar it-tkaxkir tal-migrazzjoni — miżjud wara l-hotfix v3.8.4)
+### Tnedija b’DB ġdida (taqbad kunflitti fil-migrazzjonijiet — miżjuda wara l-hotfix ta’ v3.8.4)
 
-- [ ] `DATA_DIR=$(mktemp -d) npm start &` — stenna 10 sek għall-boot
-- [ ] `curl -s http://127.0.0.1:20128/api/services/9router/status | jq '.tool'` jirritorna `"9router"` (MHUX 404, MHUX 500). Jikkonferma li l-migrazzjoni `071_services.sql` ġiet applikata + linja nnotifikata.
-- [ ] `sqlite3 $DATA_DIR/storage.sqlite "PRAGMA table_info(version_manager);" | grep -E "provider_expose|logs_buffer_path|last_sync_at"` jirritorna 3 linji.
-- [ ] `sqlite3 $DATA_DIR/storage.sqlite "PRAGMA table_info(webhooks);" | grep -E "kind|metadata_encrypted"` jirritorna 2 linji (jivvalida li `070_webhooks_kind_metadata.sql` ġiet applikata).
-- [ ] `node --import tsx/esm --test tests/unit/db/no-migration-collisions.test.ts` jgħaddi — jagħmel ġlieda kontra t-tkaxkir futur.
+- [ ] `DATA_DIR=$(mktemp -d) npm start &` — stenna 10 s għat-tnedija
+- [ ] `curl -s http://127.0.0.1:20128/api/services/9router/status | jq '.tool'` jirritorna `"9router"` (MHUX 404, MHUX 500). Jikkonferma li l-migrazzjoni `071_services.sql` ġiet applikata u r-ringiela inizjali ddaħħlet.
+- [ ] `sqlite3 $DATA_DIR/storage.sqlite "PRAGMA table_info(version_manager);" | grep -E "provider_expose|logs_buffer_path|last_sync_at"` jirritorna 3 ringieli.
+- [ ] `sqlite3 $DATA_DIR/storage.sqlite "PRAGMA table_info(webhooks);" | grep -E "kind|metadata_encrypted"` jirritorna 2 ringieli (jivvalida li `070_webhooks_kind_metadata.sql` ġiet applikata).
+- [ ] `node --import tsx/esm --test tests/unit/db/no-migration-collisions.test.ts` jgħaddi — jipproteġi kontra kunflitti futuri.
 
 ### 9Router
 
-- [ ] `POST /api/services/9router/install` jirritorna 200 b'`installedVersion` taħt 2 min
-- [ ] `POST /api/services/9router/start` jirritorna 200 u `state: "running"` taħt 30 sek
+- [ ] `POST /api/services/9router/install` jirritorna 200 b’`installedVersion` f’inqas minn 2 minuti
+- [ ] `POST /api/services/9router/start` jirritorna 200 u `state: "running"` f’inqas minn 30 s
 - [ ] `GET /api/services/9router/status` jirrapporta `health: "healthy"`
-- [ ] `POST /v1/chat/completions` b'`"model": "9router/auto/..."` jirritorna 200 (ruting minn tarf għal tarf permezz ta' 9Router)
-- [ ] `GET /dashboard/providers/services/9router/embed/dashboard` juri l-interfaċċ nattiv ta' 9Router ġewwa l-prokxi (bla iframe dirett `127.0.0.1:port`)
-- [ ] `POST /api/services/9router/rotate-key` jirritorna `{ keyRotated: true }` u s-servizz jitfi u jerġa jibda b'mod ħafif
+- [ ] `POST /v1/chat/completions` b’`"model": "9router/auto/..."` jirritorna 200 (routing minn tarf sa tarf permezz ta’ 9Router)
+- [ ] `GET /dashboard/providers/services/9router/embed/dashboard` jirrendi l-UI nattiva ta’ 9Router ġewwa l-proxy (mingħajr iframe dirett ta’ `127.0.0.1:port`)
+- [ ] `POST /api/services/9router/rotate-key` jirritorna `{ keyRotated: true }` u s-servizz jerġa’ jibda mingħajr problemi
 - [ ] `POST /api/services/9router/stop` jirritorna 200 u `state: "stopped"`
-- [ ] `GET /api/services/9router/logs?tail=50` jirritorna stream SSE b'evento `snapshot` li fih linji reċenti
-- [ ] Installazzjoni f'ambjent mingħajr `npm` fit-Triq tirritorna 500 b'messaġġ ħelu (mhux ta' traċċa stack)
+- [ ] `GET /api/services/9router/logs?tail=50` jirritorna fluss SSE b’avveniment `snapshot` li jkun fih linji reċenti
+- [ ] L-installazzjoni f’ambjent mingħajr `npm` fil-PATH tirritorna 500 b’messaġġ ta’ żball ċar u faċli biex jinftiehem (mingħajr stack trace)
 
 ### CLIProxyAPI
 
-- [ ] `POST /api/services/cliproxy/install` jirritorna 200 taħt 2 min
-- [ ] `POST /api/services/cliproxy/start` jirritorna 200 u `state: "running"` taħt 30 sek
+- [ ] `POST /api/services/cliproxy/install` jirritorna 200 f’inqas minn 2 minuti
+- [ ] `POST /api/services/cliproxy/start` jirritorna 200 u `state: "running"` f’inqas minn 30 s
 - [ ] `GET /api/services/cliproxy/status` jirrapporta `health: "healthy"`
-- [ ] `POST /api%/services/cliproxy/stop` jirritorna 200 u `state: "stopped"`
-- [ ] `GET /api/services/cliproxy/logs?tail=50` jirritorna stream SSE
+- [ ] `POST /api/services/cliproxy/stop` jirritorna 200 u `state: "stopped"`
+- [ ] `GET /api/services/cliproxy/logs?tail=50` jirritorna fluss SSE
 
-### Rigressjoni tas-Sigurtà
+### Rigressjoni tas-sigurtà
 
 - [ ] `curl -H "X-Forwarded-For: 1.2.3.4" http://localhost:20128/api/services/9router/start` jirritorna `403 LOCAL_ONLY`
 - [ ] `curl -H "X-Forwarded-For: 1.2.3.4" http://localhost:20128/api/services/cliproxy/start` jirritorna `403 LOCAL_ONLY`
-- [ ] Risposti ta' żbalijiet minn `/api/services/*` m'għandhomx fihom `err.stack` jew ittriq ta' fajls assoluti
+- [ ] It-tweġibiet ta’ żball minn `/api/services/*` ma jkunx fihom `err.stack` jew mogħdijiet assoluti ta’ fajls
 
-## Verifiki v3.8.0+
+## Kontrolli għal v3.8.0+
 
-Qabel tibgħat xi rilaxx v3.8.x, ivverifika l-oġġetti addizzjonali li ġejjin:
+Qabel tippubblika kwalunkwe rilaxx v3.8.x, ivverifika wkoll dawn il-punti:
 
-- [ ] `omniroute --tray` jitfi fuq macOS (systray2 installat f'`~/.omniroute/runtime/`)
-- [ ] `omniroute --tray` jitfi fuq Linux (jeħtieġ DISPLAY; żball ħafif jekk mhuwiex impost)
-- [ ] `omniroute --tray` jitfi fuq Windows (PowerShell NotifyIcon, ebda binarji żejda)
-- [ ] `omniroute config tray enable` joħloq dħul għat-tifi awtomatiku; disable neħħih
-- [ ] `npm install -g omniroute@<din-il-verżjoni>` jgħaddi postinstall bla mtela fataali
-- [ ] It-triq ta' aġġornament iżżomm id-deps fakultattivi: `omniroute update --apply` u l-aġġornatur awtomatiku
-      jwettaq `npm install -g … --include=optional` sabiex `optionalDependencies` (better-sqlite3,
-      keytar, tls-client, u l-API tal-llmlingua SLM: `@atjsh/llmlingua-2@2.0.5`,
-      `js-tiktoken`) jżommuhomhom waqt aġġornament. It-tier SLM "ultra `modelPath`" jeħtieġ ukoll il-mudell
-      tinybert, li jitniżżel awtomatikament f'`${DATA_DIR}/models/llmlingua` fl-użu l-ewwel. Postinstall
-      (`scripts/build/colocateOptionals.mjs`) mbagħad joqroq l-klawżola fakultattiva SLM f'
-      `dist/node_modules` sabiex il-ħaddiem jirżolvi ISTESS instanza `@huggingface/transformers` ^4.2.0
-      — it-traccji stand-alone jinkludu biss transformers, mhux l-għażliet b'mod dinamiku importat,
-      għalhekk mingħajr dan il-ħaddiem jkun qed jitfa' llmlingua-2 mal-transformers tal-għerq
-      u t-tier SLM ikun qed ifalli b'sikrit lejn il-fażi ta' fejqan.
-- [ ] `omniroute status` jaħdem bla `.env` (token CLI, biss loopback)
-- [ ] `curl http://localhost:20128/api/shutdown` jirritorna 401 (rotta protetta dejjem)
-- [ ] `curl -H "host: evil.com" http://localhost:20128/api/mcp/sse` jirritorna 401 (gwardja loopback)
-- [ ] Il-lok ħarir ta' SQLite jirżolvi għal `running` fl-ewwel darba (binarju mżomm valida għall-pjan)
-- [ ] Il-lok ħarir ta' SQLite jirrikorri għal `runtime` meta `node_modules/better-sqlite3` jitneħħa
-- [ ] Filtru intelliġenti MCP jimmarka l-output veru ta' `playwright-mcp browser_snapshot` (tnaqqis ≥50%)
-- [ ] L-10 fajls `skills/omniroute*/SKILL.md` kollha jistgħu jitnġabru b'mod pubbliku permezz tal-URL bruta ta' GitHub
-- [ ] Wizard ta' l-onboarding juri t-turija "Kif Taħdem" ta' l-iskala waqt twaqqif ġdid
-- [ ] Widget ta' l-għotjien tal-iskala fuq il-pagna d-dar juri l-kontijiet ffukati/mibdula
+- [ ] `omniroute --tray` jitnieda fuq macOS (systray2 installat f’`~/.omniroute/runtime/`)
+- [ ] `omniroute --tray` jitnieda fuq Linux (jeħtieġ DISPLAY; żball ġestit b’mod xieraq jekk ma jkunx issettjat)
+- [ ] `omniroute --tray` jitnieda fuq Windows (PowerShell NotifyIcon, mingħajr binarji addizzjonali)
+- [ ] `omniroute config tray enable` joħloq entrata ta’ tnedija awtomatika; disable ineħħiha
+- [ ] `npm install -g omniroute@<this-version>` iħaddem postinstall mingħajr ħruġ fatali
+- [ ] Il-mogħdija tal-aġġornament iżżomm id-dipendenzi fakultattivi: `omniroute update --apply` u l-aġġornatur awtomatiku
+      iħaddmu `npm install -g … --include=optional` sabiex `optionalDependencies` (better-sqlite3,
+      keytar, tls-client, u l-munzell SLM ta’ llmlingua: `@atjsh/llmlingua-2@2.0.5`,
+      `js-tiktoken`) jibqgħu preżenti wara aġġornament. Il-livell SLM ultra `modelPath` jeħtieġ ukoll il-
+      mudell tinybert, li jitniżżel awtomatikament f’`${DATA_DIR}/models/llmlingua` mal-ewwel użu. Imbagħad postinstall
+      (`scripts/build/colocateOptionals.mjs`) iqiegħed flimkien il-closure fakultattiva tal-SLM ġewwa
+      `dist/node_modules` sabiex il-worker jirriżolvi istanza WAĦDA ta’ `@huggingface/transformers` ^4.2.0
+      — it-trace awtonoma tinkludi biss transformers, mhux l-elementi fakultattivi importati dinamikament,
+      għalhekk mingħajr dan il-worker jgħabbi llmlingua-2 kontra t-transformers tar-root
+      u l-livell SLM ifalli b’mod sieket u jkompli mingħajr kompressjoni.
+- [ ] `omniroute status` jaħdem mingħajr `.env` (mogħdija tat-token tas-CLI, loopback biss)
+- [ ] `curl http://localhost:20128/api/shutdown` jirritorna 401 (rotta dejjem protetta)
+- [ ] `curl -H "host: evil.com" http://localhost:20128/api/mcp/sse` jirritorna 401 (protezzjoni tal-loopback)
+- [ ] Ir-runtime ta’ SQLite jirriżolvi għal `bundled` mal-ewwel tħaddim (binarju inkluż validu għall-pjattaforma)
+- [ ] Ir-runtime ta’ SQLite jaqleb għal `runtime` meta `node_modules/better-sqlite3` jitħassar
+- [ ] Il-filtru intelliġenti tal-MCP jikkompressa output reali ta’ `playwright-mcp browser_snapshot` (tnaqqis ta’ ≥50%)
+- [ ] L-10 fajls `skills/omniroute*/SKILL.md` kollha jistgħu jiġu aċċessati pubblikament permezz ta’ URL raw ta’ GitHub
+- [ ] Il-wizard tal-onboarding juri l-pass tal-preżentazzjoni tal-livelli "Kif Jaħdem" waqt konfigurazzjoni ġdida
+- [ ] Il-widget tal-kopertura tal-livelli fid-dashboard prinċipali juri l-għadd ikkonfigurat/attiv
 
-## Rollback
+---
 
-Jekk ir-rilaxx għandu problema kritika:
+## 3.9.0 LTS cut (pprovat fi 3.8.58)
 
-1. `gh release edit vX.Y.Z --prerelease` (jimmarkah bħala mhux l-aħħar)
-2. `git tag -d vX.Y.Z && git push --delete origin vX.Y.Z` (biss jekk għadu mhux adottat mill-utenti)
-3. Jew: hotfix fuq `release/vX.Y.0` → rilaxx ta' garża `vX.Y.(Z+1)`
-4. Ikkomunika f'GitHub Discussions u Discord minnufih
+Wara v3.8.59 il-verżjoni li jmiss hija 3.9.0, u l-ponta tagħha ssir żewġ fergħat ta 'ħajja twila: `stable/v3` (il-linja v3 LTS, npm `latest`) u `develop` (v4, bumped to 4.0.0, npm `nightly`). Il-mudell branch/channel, forward-port u t-tikketti huma fi [RELEASE_STRATEGY.md](./RELEASE_STRATEGY.md) ; il-pjanta tinsab fiż [ROADMAP](../../ROADMAP.md) (Fażi 3). Il-qatgħa tmur darba; 3.8.58 jippruvaha tarf sa tarf fuq furketta, u 3.8.59 jagħlaq bil- [lista ta 'kontroll GO/NO-GO](./LTS_GO_NO_GO.md).
+
+### Dry-run (qari biss, sikur f'kull ħin)
+
+```bash
+npm run release:dry-run-lts-cut                       # the real cut: 3.9.0 from HEAD, previous tag v3.8.59
+npm run release:dry-run-lts-cut -- --from <3.9.0-tip> # pin the source commit
+```
+
+`scripts/release/dry-run-lts-cut.mjs` ma jesegwixxi xejn: jaqra git u `gh` u jistampa s-sekwenza sħiħa — prekundizzjonijiet (sors jirrisolvi, ir-repożitorju tas-sors għandu storja sħiħa — klonu baxx ma jistax jimbotta `stable/v3`, in-naħa li tirċievi tiċħad il-pakkett fl-ewwel ġenitur imlaqqam, għalhekk maqtugħ minn klonu sħiħ jew `git fetch --unshallow origin` verżjoni preċedenti hija l-ewwel — tikketta `package.json` `release-freeze` issue hija miftuħa, l-ebda kwistjoni `Release branch not green` miftuħa fuq fergħa ta 'rilaxx eżistenti — fergħa li ma teżistix tirrapporta `?` mhux magħruf, qatt aħdar — omni-queue arts ir-rilaxx PRs (G11: `config/merge-queue/config.json` valid, `bases` tagħha jimmaniġġja l-fergħa ta' rilaxx, `mode` `live`, it-tikketta tagħha teżisti d-delizzjoni, u `release/*` -regoli tagħha għadhom jeżistu), `stable/v3` u `develop` għadhom ma jeżistux), iż-żewġ passi tal-fergħat, liema fluss tax-xogħol inattiv jqajjem u kundizzjonijiet `if:` isiru vera (u li jibqgħu gated minn varjabbli repożitorju jew imqabbda mar-repożitorju kanoniku), id-dist-tags mistennija (`latest` → 3.9.0, `next` u `nightly` vojta). Ħruġ `0` = `RESULT: READY`, `1` = prekundizzjoni imblukkar falliet (`✗`), `2` = usage error. `--advisory <id,...>` inaqqas kontroll għal twissija (`!`) mingħajr ma jaħbiha.
+
+Mexxi l-dry-run tal-qatgħa reali waqt li l-iffriżar tar-rilaxx 3.9.0 għadu miftuħ — il-fergħat jinħolqu wara t-tikketta u qabel il-Fażi 12c tneħħi l-iffriżar.
+
+### 3.8.58 prova (furketta biss)
+
+```bash
+# 1. Dry-run on the current tip with rehearsal parameters
+npm run release:dry-run-lts-cut -- --target-version 3.8.58 --previous-tag v3.8.57 \
+  --advisory freeze,base-green
+
+# 2. Execute against a FORK remote (origin, or any remote whose URL is the canonical
+#    repository, is refused; every step asks for confirmation on the terminal)
+git remote add rehearsal https://github.com/<you>/OmniRoute.git
+node scripts/release/dry-run-lts-cut.mjs --execute --remote rehearsal \
+  --target-version 3.8.58 --previous-tag v3.8.57 --advisory freeze,base-green
+
+# 3. Exercise the dormant workflows in the fork (workflow_dispatch where the dry-run
+#    reports a canonical-repository pin), then roll back
+node scripts/release/dry-run-lts-cut.mjs --execute --rollback --remote rehearsal \
+  --target-version 3.8.58 --previous-tag v3.8.57 --advisory freeze,base-green
+```
+
+Il-bump commit tal-iżvilupp huwa mibni bil-plumbing git (l-ebda siġra tax-xogħol ma tintmiss) u jgħolli l-istess ħames fajls bħala ċiklu-open commit: `package.json`, `open-sse/package.json`, `electron/package.json`, `package-lock.json` u `docs/openapi.yaml`. Is-sezzjoni `[4.0.0]` CHANGELOG l-mirja i18n tagħha jinfetħu fuq `develop` wara, qabel l-ewwel PR tagħha. L-iscript qatt ma jinbidel npm dist-tags — rehease dawk fuq scratch package.
+
+### PR preview artifact (ibni darba, tippromwovi l-istess bytes)
+
+`.github/workflows/preview-artifact.yml` jibni tarball ta' produzzjoni wieħed minn ras PR u jivvalida dik il-bini eżatt ( slice #8084 (a)). L-istess repożitorju PRs biss; xejn mhu ppubblikat.
+
+```bash
+gh workflow run preview-artifact.yml -f pr_number=<N>   # or add the `preview-artifact` label
+gh run download <run-id> --name preview-artifact-pr<N>-<sha7> --dir preview
+cd preview && sha256sum -c SHA256SUMS
+gh attestation verify omniroute-*.tgz --repo cheaper-inference/OmniRoute
+npm install -g ./omniroute-*.tgz                          # preview install
+```
+
+Il-ġirja tagħmel `npm ci`, `npm run build:release`, `npm run check:pack-artifact`, tippakkja t-tarball, tmexxi `npm run check:pack-boot` (sigrieti foloz, data effimera dir), terġa' tippakkja u tfalli sakemm id-diġest ma jkunx identiku, imbagħad jirreġistra `artifact-identity.json` (head SHA, base SHA, lockfile ABI, platform, arch, — `scripts/release/artifact-identity.mjs` build policy ) u tiċċertifika t-tarball f'impjieg separat. Il-promozzjoni ta' preview tfisser l-installazzjoni ta' dak it-tarball: qatt ma terġa' tibni mis-sors.
+
+### Il-qatgħa (3.9.0, wara GO)
+
+1. GO recorded in [LTS_GO_NO_GO.md](./LTS_GO_NO_GO.md).
+2. `npm run release:dry-run-lts-cut -- --from v3.9.0` prints `RESULT: READY`.
+3. Oħloq il-fergħat fuq `origin` bl-idejn bil-kmandi l-prints dry-run — l-iskrittura tirrifjuta li timbotta għal `origin`. Biex terġa' tuża kommit ta' żvilupp rivedut, agħmel il-prova `--execute` fuq il-ponta 3.9.0 mal-furketta tiegħek l-ewwel; jistampa kemm SHAs, u l-istess commits jistgħu jiġu mbuttati:
+
+   ```bash
+   git push origin <stable-sha>:refs/heads/stable/v3 <develop-sha>:refs/heads/develop
+   ```
+
+4. Ipproteġi `stable/v3` u `develop` (rulesets + merge queue) qabel ma l-ewwel PR jinżel.
+5. Il-flussi tax-xogħol inattivi jinxtegħlu skont l-eżistenza tal-fergħa: `forward-port.yml` (push to `stable/v3`), `validate-stable-pr.yml` (PRs to `stable/v3`) u `nightly-v4-build.yml` (builds `develop`). Qabel ma tibda taħdem, issettja s-sigriet tar-repożitorju `secrets.FORWARD_PORT_TOKEN` (hekk CI jimxi fuq il-port forward PRs); il-pubblikazzjoni ta' kull filgħaxija tibqa' off sakemm is-sid jistabbilixxi l-varjabbli tar-repożitorju `vars.NIGHTLY_PUBLISH` għal `true` u npm Trusted Publishing jaċċetta `nightly-v4-build.yml`. Ir-riżoluzzjoni tal-kanal hija `scripts/release/dist-tag.mjs`, l-istess resolver juża `npm-publish.yml`.
+6. Ivverifika l-kanali: `npm view omniroute dist-tags --json` juri `latest` = 3.9.0 u l-ebda `next` / `nightly` sakemm v4 tippubblika.
+7. Rollback, jekk meħtieġ: `git push origin --delete refs/heads/stable/v3 refs/heads/develop` u `npm dist-tag add omniroute@3.8.59 latest`.
+
+---
+
+## Treġġigħ lura
+
+Jekk ir-rilaxx ikollu problema kritika:
+
+1. `gh release edit vX.Y.Z --prerelease` (jimmarkah bħala mhux l-aktar reċenti)
+2. `git tag -d vX.Y.Z && git push --delete origin vX.Y.Z` (biss jekk ikun għadu ma ġiex adottat mill-utenti)
+3. Jew: soluzzjoni urġenti fuq `release/vX.Y.0` → rilaxx ta' garża `vX.Y.(Z+1)`
+4. Ikkomunika immedjatament f'GitHub Discussions u Discord
 
 ## Regoli Stretti
 
 - Qatt tikkommetti direttament fuq `main`
-- Qatt tuża `git push --force` fuq `main` jew fergħat `release/*`
+- Qatt tuża `git push --force` fuq `main` jew il-fergħat `release/*`
 - Qatt taqbeż il-hooks ta' Husky (`--no-verify`)
 - Qatt tikkommetti sigrieti, kredenzjali, jew fajls `.env`
 - Il-kopertura trid tibqa' ≥60/60/60/60 (dikjarazzjonijiet/linji/funzjonijiet/fergħat)
-- Dejjem inkludi jew aġġorna t-testijiet meta tbiddel il-kodiċi tal-produzzjoni f'`src/`, `open-sse/`, `electron/`, jew `bin/`
+- Dejjem inkludi jew aġġorna t-testijiet meta tibdel il-kodiċi tal-produzzjoni f'`src/`, `open-sse/`, `electron/`, jew `bin/`
 
-## Kontroll ta' Sinkronizzazzjoni Awtomatiku
+## Verifika Awtomatizzata tas-Sinkronizzazzjoni
 
-Mexxi l-guard tas-sinkronizzazzjoni tad-dokumentazzjoni lokalment qabel tiftaħ PR:
+Ħaddem il-kontroll tas-sinkronizzazzjoni tad-dokumentazzjoni lokalment qabel tiftaħ PR:
 
 ```bash
 npm run check:docs-sync
 ```
 
-CI wkoll imexxi dan il-kontroll f'`.github/workflows/ci.yml` (xogħol tal-lint).
+CI wkoll iħaddem dan il-kontroll f'`.github/workflows/ci.yml` (kompitu tal-lint).

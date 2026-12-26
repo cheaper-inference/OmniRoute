@@ -4,16 +4,27 @@
 
 ---
 
-Savarankiškai talpinamas telkinys (`self-hosted, omni-release` visuose aštuoniuose vykdytojuose; `omni-build` dviejuose) veikia **.113** serveryje.
-Išmatuota 2026-08-28 (v3.8.50 incidento analizė, III dalis):
+Savarankiškai įrengtas baseinas veikia** .113** dėžutė (`tomni-proxmox-113`). Nuo 2026-10-18 kiekvienas OmniRoute bėgikas turi** vienas vaidmuo** , viena etiketė ir memory/CPU biudžetas, kurio dydis atitinka jo darbo krūvį. Turbopack lizdas gauna tai, ko reikia kūrimui; kitų lizdų dydis atitinka išmatuotas smailes. Dėžutė įveikiama tik tada, kai Turbopack kūrimas sutampa su „Release-Green“ žiniatinklio paketo kūrimu ir pūkelių darbu; Prieglobos keitimas (16 GB) sugeria tai, o kadangi ištraukimo užklausos versijos veikia priegloboje, Turbopack lizdas didžiąją laiko dalį neveikia:
 
-| išteklius  | reikšmė                                                                                                      | ką tai reiškia planavimui                                                                                                                                                             |
-| ---------- | ------------------------------------------------------------------------------------------------------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| RAM / CPU  | **31 GB / 32 branduoliai** (kai šis dokumentas buvo parašytas pirmą kartą, buvo 16 GB)                       | vienas `next-build` piko metu naudoja **~14 GB** → 2 lygiagretūs sunkūs kūrimai maksimaliai apkrauna serverį, o 3 jį išjungia (2026-08-28 06:42Z: apkrova 56, prarastos dvi užduotys) |
-| swap       | 15 GB                                                                                                        | vykdant v3.8.50 publikavimą buvo intensyviai naudojama swap atmintis; apkrova matoma `/proc/pressure/memory`                                                                          |
-| `/tmp`     | **12 GB tmpfs = RAM**                                                                                        | viskas, kas ten paliekama, naudoja atmintį; likučiai išvalomi po 3 val.                                                                                                               |
-| diskas     | 188 GB                                                                                                       | 8 vykdytojų `_work` darbinės kopijos be apribojimo pasiekia ~70 GB                                                                                                                    |
-| vykdytojai | **6 procesai**: 4 OmniRoute (1 `omni-build` + 1 tik `omni-release` + 2 `omni-light`) + OmniHeuris + OmniMind | visi naudoja pirmiau nurodytą bendrą atmintį; `omniroute-113-3/-4/-7/-8` yra išjungti (`systemctl enable --now` vėl įjungia vieną iš jų)                                              |
+| bėgikas              | etiketė                  | vaidmenį                                                                                                                                              | `MemoryHigh` / `MemoryMax`    | `CPUQuota`  |
+| -------------------- | ------------------------ | ----------------------------------------------------------------------------------------------------------------------------------------------------- | ----------------------------- | ----------- |
+| `omniroute-113-5`    | `omni-build`             | Turbopack versijos: `ci.yml` `Build` (tik push/dispatch ), Docker amd64, `npm-publish`, `nightly-v4-build`, `preview-artifact`, naktinis a11y kūrimas | 56 GB / 60 GB (pakeisti 0)    | 1600 %      |
+| `omniroute-113-6`    | `omni-release`           | Release-Green (`release-green` + `main-green`), internetinio paketo kūrimas                                                                           | 20 GB / 24 GB (keiskite 4 GB) | 800 %       |
+| `omniroute-113-2`    | `omni-light`             | naktiniai drabužiai (schemathesis, promptfoo, garak, k6)                                                                                              | 12 GB / 16 GB (keiskite 4 GB) | 600 %       |
+| `omniroute-113`      | `omni-light`             | tas pats baseinas kaip ir aukščiau                                                                                                                    | 8 GB / 12 GB                  | 400 %       |
+| OmniHeuris, OmniMind | (jų atpirkimo sandoriai) | Tik „Dependabot“ (piktas po 155 MB, 2026-10-18)                                                                                                       | 4 GB / 6 GB                   | po 200 proc |
+
+Išmatuota 2026-10-18:
+
+| išteklių   | vertė                           | ką tai reiškia planuojant                                                                                                                                                                                                                                                                                                                                                                          |
+| ---------- | ------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| RAM / CPU  | **78 GB / 32 branduoliai**      | Turbopack gamybos versija pasiekė aukščiausią tašką – 49 GB neapribota (`tests/unit/ci-build-bundler-webpack.test.ts`); Kitą 16.3.8 d. vien kompiliavimo fazėje yra ~ 40 GB (36 GB RSS `next-build` plius 17 krautuvų darbuotojų prie 3 GB, išmatuota 2026-10-18); žiniatinklio paketas, sukurtas ~ 14–16 GB. Vienas Turbopack + vienas žiniatinklio paketas dera kartu; du Turbopack statiniai ne |
+| apsikeisti | 16 GB                           | `omniroute-113-5` veikia su swap off (`MemorySwapMax=0`) , todėl pabėgusi konstrukcija nupjaunama ties dangteliu , o ne keičiama dėžė                                                                                                                                                                                                                                                              |
+| `/tmp`     | **12 GB tmpfs = RAM**           | viskas, kas ten stovi, yra atmintis; likučiai iššluojami po 3 val                                                                                                                                                                                                                                                                                                                                  |
+| CPU        | pastebėta 60 apkrova 32 šerdims | prieš kvotas vienas Turbopack pastatymas (~ 1166 % CPU) ir aprėpties rinkinys toje pačioje dėžutėje išalino kitų klausytojų širdies plakimus (`The self-hosted runner lost communication`, #16853)                                                                                                                                                                                                 |
+| bėgikai    | **7 klausytojai** (2026-10-28)  | 5 OmniRoute + OmniHeuris + OmniMind; `omniroute-113-7` taip pat neša `omni-build`; `omniroute-113-3/-4/-8` buvo ištrinti iš atpirkimo (2026-10-28)                                                                                                                                                                                                                                                 |
+
+Ribos yra kiekvieno įrenginio `/etc/systemd/system/actions.runner.<…>.service.d/override.conf` (ankstesnės vertės laikomos `override.conf.bak-20261018`) ir buvo taikomos tiesiogiai, kai `systemctl set-property --runtime … MemoryHigh=… MemoryMax=… CPUQuota=…` — nebuvo paleista iš naujo, todėl nebuvo paliesta jokia vykdoma užduotis. Etiketės keičiamos per bėgikus API (`gh api -X DELETE repos/<repo>/actions/runners/<id>/labels/<label>` / `gh api -X POST repos/<repo>/actions/runners/<id>/labels -f 'labels[]=<label>'`), taip pat tiesiogiai.
 
 ## Įdiekite valymo priemonę (vieną kartą serveryje)
 
@@ -21,77 +32,83 @@ Išmatuota 2026-08-28 (v3.8.50 incidento analizė, III dalis):
 scp scripts/ops/runner-janitor.sh root@192.168.0.113:/opt/omniroute-ops/runner-janitor.sh
 ssh root@192.168.0.113 'chmod +x /opt/omniroute-ops/runner-janitor.sh; apt-get install -y lsof'
 # cron (root): kas 30 min., žurnalą rašyti į /var/log/runner-janitor.log
-*/30 * * * * MAX_ACTIVE_RUNNERS=6 /opt/omniroute-ops/runner-janitor.sh >> /var/log/runner-janitor.log 2>&1
+*/30 * * * * MAX_ACTIVE_RUNNERS=8 /opt/omniroute-ops/runner-janitor.sh >> /var/log/runner-janitor.log 2>&1
 ```
 
-`lsof` yra būtinas: prieš ką nors pašalindama valymo priemonė pagal vieną atvertų
-failų momentinę kopiją patvirtina, kad kelias nenaudojamas; be šio įrankio ji
-nieko nepašalina ir apie tai praneša (exit 1). Bet kokį pakeitimą pirmiausia
-išbandykite su `--dry-run` — bus tiksliai parodyta, kas būtų padaryta, nieko
+`lsof` yra būtinas: prieš pašalindama kelią valymo priemonė patvirtina, kad jis
+nenaudojamas, padarydama vieną atidarytų failų momentinę kopiją, o be šio įrankio
+ji nieko nepašalina ir apie tai praneša (exit 1). Bet kokį pakeitimą pirmiausia
+išbandykite su `--dry-run` — bus tiksliai parodyta, kas būtų atlikta, nieko
 nekeičiant.
 
-Kiekvieno paleidimo metu atliekami šie veiksmai: išvalomi mūsų pačių likučiai
-(`runner-*`, `omniroute-*`, `next-build*`, `e2e-build.tar.gz`) po **3 val. tmpfs**
-ir po 24 val. disko kataloge `_work/_temp`; nutraukiamas ilgiau nei 75 min.
-veikiantis `next-build` (jokia užduotis taip ilgai nevykdoma — 2026-08-27 vienas
-procesas veikė 70 min. po to, kai GitHub paskelbė jo užduotį prarasta); pašalinamos
-senesnės nei 48 val. vykdytojų, kurių paslauga yra **sustabdyta**, darbinės
-kopijos; siunčiami įspėjimai, kai disko naudojimas ≥ 85 %, atminties PSI
-`full/avg60` ≥ 10 % arba procesų yra daugiau nei `MAX_ACTIVE_RUNNERS` (atskirai
-nurodant omniroute ir kitus). Exit 1 = reikia atkreipti dėmesį; perskaitykite
-žurnalą.
+Kas atliekama kiekvieno paleidimo metu: išvalomi mūsų pačių likučiai (`runner-*`,
+`omniroute-*`, `next-build*`, `e2e-build.tar.gz`), senesni nei **3 val. tmpfs
+sistemoje** ir 24 val. disko kataloge `_work/_temp`; nutraukiamas senesnis nei
+75 min. `next-build` procesas (jokia užduotis netrunka taip ilgai — 2026-08-27
+viena jų veikė 70 min. po to, kai GitHub paskelbė užduotį prarasta); pašalinamos
+48 val. senumo vykdyklių, kurių vienetas yra **sustabdytas**, darbinės kopijos;
+įspėjama, kai disko naudojimas ≥ 85 %, atminties PSI `full/avg60` ≥ 10 % arba
+klausytojų yra daugiau nei `MAX_ACTIVE_RUNNERS` (atskirai nurodant omniroute ir
+kitus). Exit 1 = reikia dėmesio; skaitykite žurnalą.
+
+75 minučių taisyklė neaptinka komponavimo proceso, kurio užduoties GitHub jau
+atsisakė. Kai `Runner.Listener` negali atnaujinti savo užduoties,
+`_diag/Runner_*.log` rodo `POST request to …/renewjob timed out after 100 seconds`,
+API maždaug po dešimties minučių nuo paskutinio sėkmingo atnaujinimo praneša, kad
+užduotis yra `completed` (nesėkminga), o `next-build` toliau veikia be susietos
+užduoties (2026-10-18: #17066 komponavimo užduotis buvo pažymėta kaip nesėkminga
+19:43, o jos komponavimo procesas po penkių minučių vis dar naudojo 40 GB).
+Patvirtinkite ref naujausiame `_diag/Worker_*.log`, tada pagal PID išsiųskite
+SIGTERM tik komponavimo procesų medžiui — `next-build`, `npm run build`,
+`build-next-isolated.mjs` ir `_work` darbininkams. Niekada nelieskite
+`Runner.Listener`, `RunnerService.js` ar `Runner.Worker`: darbininkas praneša, kad
+užduotis atšaukta, o klausytojas pats vėl prisijungia.
 
 ## Vykdyklių vienetai: KillMode
 
-Numatytasis vykdyklės nustatymas `KillMode=process`, sustabdžius arba paleidus vienetą iš naujo, palieka
-`Runner.Worker → npm → next-build` procesus veikti — našlaičiu likęs komponavimo procesas toliau naudoja RAM ir
-CPU, nors su juo nesusieta jokia užduotis. Kiekvienas OmniRoute vienetas turi papildomą konfigūracijos failą
+Numatytasis vykdyklės `KillMode=process` palieka
+`Runner.Worker → npm → next-build` veikti, kai vienetas sustabdomas arba
+paleidžiamas iš naujo — našlaičiu likęs komponavimo procesas toliau naudoja RAM ir
+CPU, nors su juo nesusieta jokia užduotis. Kiekvienas OmniRoute vienetas turi
+papildomą konfigūraciją
 (`/etc/systemd/system/actions.runner.diegosouzapw-OmniRoute.<name>.service.d/10-killmode.conf`)
 su `KillMode=mixed`: pirmiausia klausytojui siunčiamas SIGTERM, o pasiekus
-`TimeoutStop` visai cgroup siunčiamas SIGKILL. Nustatymas įsigalioja kitą kartą paleidus vienetą iš naujo — iš naujo paleiskite **po vieną vykdyklę,
-tik kai ji neveikli**, o neveiklumo patikrą ir paleidimą iš naujo atlikite ta pačia komanda.
+`TimeoutStop` visai cgroup siunčiamas SIGKILL. Ji įsigalioja kitą kartą paleidus
+vienetą iš naujo — iš naujo paleiskite **po vieną vykdyklę, tik kai ji
+nenaudojama**, o nenaudojimo patikrą ir paleidimą iš naujo atlikite ta pačia
+komanda.
 
-## Eksploatavimo taisyklės
+## Veiklos taisyklės
 
-- **Intensyvaus komponavimo riba: VIENAS vienu metu — užtikrinama žyma (nuo 2026-08-29).** Kiekviena užduotis,
-  vykdanti visą `next build`, naudoja `[self-hosted, omni-build]`, ir tik
-  **`omniroute-113-5`** turi šią žymą (pridėtą per vykdyklių API — be
-  pakartotinės registracijos): `ci.yml` `Build`, `npm-publish.yml` `publish`, abi
-  `nightly-release-green` patikros ir `docker-publish.yml` **amd64** (šiame medyje nuomojamame
-  7 GB vykdyklės egzemplioriuje įvyko ResourceExhausted — #11976). Docker arm64 etapas ir toliau vykdomas
-  `ubuntu-24.04-arm` aplinkoje (ARM įrenginio nėra), naudojant webpack. Docker amd64 taip pat naudoja webpack:
-  šiame medyje Turbopack nulūžo BuildKit viduje (`TurbopackInternalError:
-there must be a path to a root`, vykdymas 33253576569), net ir turėdamas 31 GB; to paties
-  medžio arm64 komponavimas su webpack nuomojamoje ARM aplinkoje pavyko. `docker-publish` amd64
-  naudoja tą pačią `heavy-build-main` lygiagretumo grupę kaip ir `ci.yml` `Build`
-  (`cancel-in-progress: false`), todėl laukia vienintelio lizdo eilėje. Docker Engine
-  turi būti įdiegta `omniroute-113-5` (`docker info` yra pirmasis publikavimo
-  užduoties žingsnis). Ankstesnė riba buvo du, tačiau 31 GB aplinkai ji buvo netinkama:
-  2026-08-29 17:26 UTC du vienu metu vykdyti `next-build` procesai (15.4 GB + 17.2 GB RSS) sumažino laisvos
-  atminties kiekį iki 5 GB, naudojant 4 GB swap, todėl branduolio OOM mechanizmas vieną iš jų nutraukė — systemd
-  priskyrė nutraukimą _kitos_ vykdyklės vienetui, `runsvc.sh` išsiuntė tam klausytojui SIGKILL, o
-  jo užduotis nutrūko su pranešimu „The runner has received a shutdown signal“ (toks pats tekstas rodomas
-  įvykus nuomojamos vykdyklės OOM). `omniroute-113-6` turi tik `omni-release`. Intensyvūs komponavimai po
-  `main` suliejimų, PR ir naktinio vykdymo dabar nuosekliai atliekami viename lizde; eilė yra to kaina.
-  Antrasis lizdas bus grąžintas, kai Proxmox VM gaus daugiau RAM (48–64 GB):
-  `gh api -X POST repos/<repo>/actions/runners/<id of omniroute-113-6>/labels -f 'labels[]=omni-build'`.
-- **Lengvųjų užduočių telkinys: `omni-light` (2026-08-29, #11965).** `omniroute-113` ir `omniroute-113-2` turi
-  `omni-light`, skirtą užduotims, kurioms reikia tik galinės sistemos `next build` (~5–6 GB), bet ne viso komponavimo:
-  naktinėms Schemathesis, promptfoo, garak ir axe-a11y užduotims. Jos buvo vykdomos nuomojamoje 7 GB vykdyklėje ir,
-  niekam nestebint, nutrūko šakoje `release/v3.8.51`. Blogiausiu atveju įrenginyje vykdomos 2 intensyviosios + 2 lengvosios užduotys ≈
-  30 + 12 GB — daugiau nei 31 GB RAM, bet telpa į 16 GB swap; tikrasis sprendimas, suteikiantis atminties rezervą, yra daugiau RAM
-  Proxmox VM (`tomni-proxmox-113`), tuomet žymų ribos galėtų būti 3 intensyviosios + 2 lengvosios užduotys.
-- **Klausytojų sąmoningai mažiau.** 2026-08-29 buvo išjungti keturi OmniRoute vienetai — kai įrenginį naudojo tik
-  `ci.yml` `Build` ir naktinės užduotys, 8 klausytojai buvo neveiklūs, o kiekvienas papildomas klausytojas gali tapti
-  potencialiu 14 GB naudotoju. Valymo priemonės riba yra 6 (`MAX_ACTIVE_RUNNERS=6` cron užduotyje): ji skaičiuoja
-  kiekvieną įrenginyje veikiantį `Runner.Listener`, o OmniHeuris ir OmniMind prie mūsų keturių prideda dar du.
-- **Niekada nevalykite `/tmp` ar `_work` rankiniu būdu, kol kuri nors vykdyklė užimta.** Patikrinus ir
-  ištrynus su laiko tarpu tarp šių veiksmų, 2026-08-27 aktyvi `Build` užduotis prarado savo
-  `_work`. Valymo priemonė patikrą ir šalinimą atlieka vienu veiksmu;
-  leiskite jai tai atlikti.
-- Sustabdžius vykdyklę vykdomos užduoties metu, užduotis atšaukiama (patvirtinta realiomis sąlygomis): `systemctl stop` naudokite tik
-  tada, kai jos klausytojas neturi antrinio `Runner.Worker` proceso — ir atlikite tai viena komanda.
-- Darbo eigos neturi laikyti artefaktų kataloge `/tmp` (jis yra RAM). Atsisiųskite į
-  `$RUNNER_TEMP` (diske, atskirai kiekvienai vykdyklei) — 1.3 GB `next-build` artefaktui įrašyti į tmpfs prireikė 27–32
-  minučių, o įkelti iš disko — 2 minučių.
-- `.15` VPS skirta tik homologacijai — joje CI vykdyklės niekada nevykdomos.
+- **Po vieną Turbopack kūrimą — užtikrina etiketė.** Kiekvienas darbas, kuriame vykdomas visas Turbopack `next build`, taikomas tik `[self-hosted, omni-build]`**`omniroute-113-5`** turi tą etiketę: `ci.yml` `Build`, `npm-publish.yml` `publish`, `nightly-v4-build`, `preview-artifact`, naktinis a11y build (#16853) ir `docker-publish.yml`** amd64** (žiniatinklio paketas viduje BuildKit — Turbopack ten panikavo, paleiskite 33253576569). Ranka64 Docker koja lieka ant `ubuntu-24.04-arm`. `docker-publish` amd64 dalijasi `heavy-build-main` lygiagrečių grupe su `ci.yml` `Build` (`cancel-in-progress: false`). Docker Variklis turi būti įjungtas `omniroute-113-5`. Antras Turbopack lizdas netelpa 78 GB (2 × 33–37 GB plius likusi dėžutė); antrasis lizdas yra saugus tik kuriant žiniatinklio paketus.
+- **„Ištraukimo užklausos“ versijų vykdymas priglobtas (2026-10-18).** `ci.yml` `Build` pasiekia `omni-build` tik `push` ir `workflow_dispatch`; kiekvienas `pull_request` (savo kilmės arba šakutė) ir `merge_group` Build veikia `ubuntu-latest` su žiniatinklio paketu. Kai kiekvienas savo kilmės PR buvo nukreiptas į lizdą, Turbopack Build jį išlaikė 29–58 min., 18 versijų eilėje stovėjo iki 18 val., o pačios išleidimo linijos „push Build“ gavo lizdą kartą per 40 darbų. Priglobtas tas pats PR Build“ užtrunka 8–12 min. šalia kitų PR“ užduočių. Turbopack, siųstuvas `npm-publish`, lieka naudojamas išleidimo linijoje, kai kasnaktinė numatytosios šakos a11y versija (04:41 UTC), kiekvieną kartą paspaudžiant ar išsiuntant „Build“, pasiekiantį lizdą, ir pačiam `npm-publish`. `tests/unit/build/heavy-build-queue.test.ts` prismeigia keturių išlygų vartus.
+- **Niekada nenustatykite Turbopack lizdo dydžio, mažesnio už išmatuotą poreikį.** 2026-10-18 18:06 lizdas buvo sumažintas iš 56G/60G į 40G/44G, kad būtų vietos `omni-release`. Kompiliavimo fazė visą savo eigą buvo ties `MemoryHigh` (atmintis PSI `full` 30–43 %), o `Runner.Listener`, kuri dalijasi cgrupe, negalėjo atnaujinti savo darbo. Tą pačią dieną atstatytas savininko 2026-10-17 56G/60G. Žemiau šios vertės kūrimas nenutrūksta; tai daužosi, ir darbas prarandamas.
+- **„Release-Green“ turi savo lizdą (2026-10-18).** Iki tol abu Release-Green patvirtinimai buvo vykdomi naudojant `omni-build`: kiekvieną kartą paspaudus (~10/hour, 97 iš 100 stūmimų buvo atšaukti įpusėjus darbui per vieną dieną) ir trys ~ 2 h pilni šlavimai per dieną (05:29 valymas laukė 6 valandas — vieną prenumeruojamą lizdą ir kelis kartus viršijo savo prenumeratos lizdą). PR Builds laukė valandų valandas. `release-green` ir `main-green` dabar nukreipia į `omni-release` (tik `omniroute-113-6` ) su `OMNIROUTE_USE_TURBOPACK=0`, o pradėtas paleidimas nebeatšaukiamas naujesniu paspaudimu (laukiama vieta vis tiek sugriauna audrą). `tests/unit/build/runner-capacity-routing.test.ts` prisega maršrutą, žiniatinklio paketo jungiklį ir nieko `omni-release` nekuria naudojant Turbopack.
+- **Lengvas baseinas: `omni-light`.** `omniroute-113` ir `omniroute-113-2` paleidžia naktinius laikraščius, kuriems reikia tik backend `next build` (~ 5–6 GB; webpack). `omniroute-113` turėjo `MemoryHigh=4G` iki 2026-10-18 — „promptfoo build“ atgavo savo kelią per 54 minutes; 8 GB pašalina droselį.
+- **Tyčia mažiau klausytojų.** Keturi OmniRoute vienetai buvo išjungti 2026-08-29 — kiekvienas papildomas klausytojas yra kitas pirmiau nurodyto atminties biudžeto nuomininkas. Prižiūrėtojo lubos yra 8 (`MAX_ACTIVE_RUNNERS=8` kronomis): ji skaičiuoja kiekvieną `Runner.Listener` ant dėžutės, o OmniHeuris + OmniMind prideda du prie mūsų penkių.
+- **Skyriaus ir Vitest darbo vietos lieka priglobtos.** `ci.yml` siunčia savo vieneto skeveldras ir Vitest užduotį į `[self-hosted, omni-ci]` tik tada, kai saugyklos kintamasis `vars.USE_VPS_TEST_RUNNER` yra `true`, o tada tik tos pačios saugyklos `pull_request` veikia; šakės, `merge_group` ir stūmimai lieka ant `ubuntu-latest` (`tests/unit/vps-runner-variable-scope.test.ts`). Kintamasis yra `false`. 2026-10-28 trys 4 branduolių `omni-ci` klausytojai užtruko 250–270 s `npm ci` ir kiekviena vieneto skeveldra pasiekė 30 minučių darbo ribą, o ~ 634 s priglobtam fragmentui, kai dėžutė buvo įkelta 17–24. Klausytojai buvo ištrinti. Neįjunkite kintamojo atgal be klausytojų, pritaikytų vieneto skeveldrai.
+- **Vieneto aprėpčiai reikia kiekvienos šukės viename atsiskaitymo kelyje.** Kiekviena vieneto skeveldra sujungia savo V8 aprėptį į dalį, o `Coverage` užduotis sulanksto 16 dalių (`docs/architecture/QUALITY_GATES.md`, „Vieno aprėptis: sujungta per skeveldrą“). Dalyje nėra transformacijos įrodymų, todėl `prepare-v8-coverage.mjs combine` atsisako dalinių dalių, sujungtų pagal skirtingas atsiskaitymo šaknis (`partial-checkout-roots-differ`). Įjungus kintamąjį, tos pačios saugyklos ištraukimo užklausos skeveldros paleidžiamos savarankiškai priglobtuose lizduose pagal savo `_work` kelius, o kiekvienos tokios ištraukimo užklausos `Coverage` patikra nepavyksta atmetus. Prieš įjungdami kintamąjį, arba pakeiskite `ci.yml`, kad vieneto skeveldros liktų priglobtos (kintamasis taip pat perkelia Vitest užduotį), arba nustatykite, kad dalinės dalys pateiktų transformacijos įrodymus, `combine` reikia projektuoti vieną išdėstymą į kitą.
+- **Niekada nevalykite `/tmp` ar `_work` rankomis, kai bėgikas yra užsiėmęs.** „Patikrinti, tada ištrinkite“ su atotrūkiu tarp šių dviejų dalykų rodo, kaip 2026-08-27 gyvas „Build“ darbas prarado `_work`. Prižiūrėtojas atlieka patikrinimą ir pašalinimą vienu žingsniu; tegul.
+- Sustabdžius bėgiką darbo viduryje, darbas atšaukiamas (stebimas gyvai): `systemctl stop` tik tada, kai jo klausytojas neturi `Runner.Worker` vaiko — ir atlieka tai viena komanda.
+- Darbo eigos neturi saugoti artefaktų `/tmp` (tai yra RAM). Atsisiuntimas į `$RUNNER_TEMP` (diske, vienam bėgikui) — 1,3 GB `next-build` artefaktas nusileido tmpfs faile per 27–32 minutes, o įkėlimas iš disko – per 2 minutes.
+- `.15` VPS yra tik homologacija. — niekada nepaleidžia CI bėgikų.
+
+## Priglobta juosta („GitHub“ priglobti bėgikai)
+
+Saugykla priklauso `cheaper-inference` organizacijai** Komanda** planas:** 60 vienu metu priglobtų darbų** , kuria naudojasi kiekviena organizacijos saugykla, kiekvienas PR patikrinimas, kiekviena iš karto suaktyvinta darbo eiga ir numatytoji CodeQL sąranka. Žemiau pateikti skaičiai buvo išmatuoti** Pro** planą (40 vienu metu teikiamų prieglobos darbų). Išmatuota 2026-10-18 per sujungimo kampaniją (~ 10 merges/hour on `release/v3.8.52`):** Per 24 valandas sukurta 2500 darbo eigos** , 44 pastūmimai prie šakos per 6 val.** Eilėje stovėjo 106 priglobti darbai** PR čekiai laukė valandų valandas, o PRs buvo sujungti be jų. Devynios darbo eigos suaktyvinamos kiekvieną kartą paspaudus šaką:
+
+| per stūmimą į `release/v*`                  | priimamų darbų | rezultatas po audros                                                | nuo 2026-10-18                                                                 |
+| ------------------------------------------- | -------------: | ------------------------------------------------------------------- | ------------------------------------------------------------------------------ |
+| `ci.yml` (visa matrica)                     |         iki 30 | atšaukta kitą kartą, 24 iš 24 per dieną                             | nepaleistas naudojant `release/**` stūmimus (PR run + Release-Green)           |
+| `quality.yml`                               |             ~6 | atšauktas, 23 iš 23                                                 | nepradėjo `release/**` stūmimų                                                 |
+| `Release-Green` `--quick`                   |              0 | važiavo `omni-build`, atšaukė 97 iš 100                             | `omni-release` lizdas, niekada neatšauktas, laukiantis paleidimas žlunga       |
+| `Lock released branch`, `OpenSSF Scorecard` |              2 | vienas bėgimas eilėje per stūmimą                                   | vienas bėgimas už nuorodą (`tests/unit/build/hosted-lane-concurrency.test.ts`) |
+| `Release acceptance` (šešėlinė ataskaita)   |              1 | vienas priglobtas `npm ci` per paspaudimą, niekada nebuvo atšauktas | nepakitęs — kandidatas į `paths:` filtrą                                       |
+| `Publish to Docker Hub` → `Deploy to VPS`   |              2 | atšauktas per stūmimą; amd64 koja varžosi su `omni-build`           | nepakitęs — savininko diegimo kanalas                                          |
+| CodeQL numatytoji sąranka (`dynamic`)       |              4 | `javascript-typescript`, `actions`, `c-cpp`, `python` per stūmimą   | nepakeistas — Nustatymai → Kodo apsauga; `c-cpp`/`python` čia nieko nenuskaito |
+
+`tests/unit/build/push-storm-diet.test.ts` prisega `main` -only stūmimo gaiduką `ci.yml` ir `quality.yml`. Šalutinis poveikis: „Codecov“ nebegauna bazinio įkėlimo per vieną leidimą (veiksmas yra informacinis ir `continue-on-error`); atpirkimo aprėpties vartai ir PR komentaras neturi įtakos.
+
+**Didesnis savarankiško prieglobos pajėgumas nepataiso prieglobos eilės.** Devbox (`devbox-vm-06-dev002`, 24 vCPU / 54 GB) gali talpinti bėgiką, tačiau agento seansai jau palaiko 20–26 apkrovą, agento konteineris neturi Docker demono, o prisotinta juosta yra priglobta. `.113` dėžėje tuo pačiu momentu buvo 71 GB laisva ir 5–8 apkrova; jo apribojimas yra aukščiau nurodytas vienam klausytojui skirtas atminties biudžetas (6 klausytojų lubos), o ne CPU. Likę svertai yra proceso svertai: nukreipkite kampaniją PRs per sujungimo eilę (`label=queue`, paketai dalijasi vienu `merge_group` CI paleidimu, o ne po vieną paleidimą per PR plius vienas per paspaudimą), apkarpykite CodeQL numatytosios sąrankos kalbas ir filtruokite `release-acceptance.yml` pagal skaitomus failus.
+
+> **2026-11-19: sujungimo eilė panaikinta** (savininko sprendimas). `.mergify.yml` nebeapibrėžia eilės ir atmeta sujungimo komandas, kurios sujungia arba perrašo ištraukimo užklausą. Leidimas PRs yra sujungiamas rankomis pagal saugyklos taisyklių rinkinį „Reikalauti žaliųjų vartų aktyviam leidimui“ (`Gate / CI` + `Gate / Quality`), kol visa eilė paleidžiama tiesioginiu režimu, o po to per visą eilę ( [OMNI_QUEUE.md](./OMNI_QUEUE.md) ). Aukščiau esančios sujungimo svirties nebėra.

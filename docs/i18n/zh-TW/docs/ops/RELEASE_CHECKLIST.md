@@ -4,272 +4,253 @@
 
 ---
 
-title: "發行檢查清單"
-version: 3.8.40
-lastUpdated: 2026-06-28
----
-
-# 發行檢查清單
-
-> **最後更新：** 2026-06-28 — v3.8.40
-> 精簡化發行流程，運用 Claude Code Skills 實現自動化。
+> 簡化的發布流程，利用Claude程式碼技能自動化。
 >
-> **在發行之間保持佇列／分支為綠色：** 請參閱 [RELEASE_GREEN.md](./RELEASE_GREEN.md)
-> （`/green-prs` 系列指令 + `npm run check:release-green` + `/babysit` + 夜間排程）。定期執行此流程——
-> 尤其是在執行本檢查清單**之前**——可讓發行 PR 一開始就處於綠色狀態。
+> **在版本之間保持queue/branch綠色：**請參閱[RELEASE_GREEN.md](./RELEASE_GREEN.md) （`/green-prs`系列+ `npm run check:release-green` + `/babysit` +每晚）。定期運行—特別是**前**此清單—使發布PR開始綠色。
 
-## TL;DR
+## 摘要
 
 ```bash
-# 1. 更新版本號 + 產生 CHANGELOG（skill）
-/version-bump-cc patch    # 或 minor / major
+# 1. 提升版本號 + 產生 CHANGELOG（技能）
+/version-bump-cc patch    # 或 minor/major
 
-# 2. 在本機執行品質門檻檢查
+# 2. 在本機執行品質閘門
 npm run check              # lint + 測試
-npm run test:coverage      # 完整覆蓋率門檻（60/60/60/60）
+npm run test:coverage      # 完整覆蓋率閘門（60/60/60/60）
 
 # 3. 建置與冒煙測試
 npm run build
-npm run test:e2e           # 選擇性但建議執行
+npm run test:e2e           # 選用，但建議執行
 
-# 4. 產生存放版（skill）
+# 4. 產生發布版本（技能）
 /generate-release-cc
 
-# 5. 部署（skill）
+# 5. 部署（技能）
 /deploy-vps-both-cc        # 或 akamai-cc / local-cc
 
-# 6. 擷取發行佐證（skill）
+# 6. 擷取發布證據（技能）
 /capture-release-evidences-cc
 ```
 
-## npm 可信任發佈（自 v3.8.51 起為預設）— 可依要求暫存，直接發佈作為備援
+## npm Trusted Publishing（自 v3.8.51 起預設） —根據請求上演，直接作為後備
 
-`npm-publish.yml` 預設透過 **npm 可信任發佈（OIDC）**進行發佈：
-`stage-npm` 作業（由 GitHub 託管）會使用 GitHub 的 id-token，為該次執行交換一組短效 npm
-憑證——儲存庫密鑰中不需要長效 npm token、不會出現 2FA 提示，並會附加來源證明。
-由於可略過 2FA 的 token 正在淘汰，這是 npm 目前認可的繞過方式；
-它恢復了專案截至 v3.8.48 為止所使用的全自動流程，同時維持
-WS1.3 保證（外洩的 token 無法單獨進行發佈——因為根本沒有 token）。
+`npm-publish.yml`發布透過**npm 可信發布 (OIDC)**預設： `stage-npm`作業（github 託管）將GitHub的 id-token 交換為運行—短期 npm 憑證，存儲庫機密中沒有長期存在的 npm 令牌，沒有 2FA 提示，附有出處。這就是繞過 npm 制裁，因為跳過 2FA 的代幣正在被淘汰；它恢復了項目在 v3.8.48 之前的全自動流程，同時保持WS1.3 保證（洩漏的令牌無法單獨發布—沒有令牌）。
 
-**一次性設定（擁有者）：** npmjs.com → 套件 `omniroute` → Settings → _Trusted
-Publisher_ → GitHub：擁有者 `diegosouzapw`、儲存庫 `OmniRoute`、工作流程 `npm-publish.yml`
-（環境：無）。在完成這項設定之前，自動步驟會因 `ENEEDAUTH` 而失敗：
-請使用 `publish_mode=staged`（如下）或 `direct` 重新分派。
+**一次性設定（所有者）：** npmjs.com →套件`omniroute` →設定→ _Trusted Publisher_ → GitHub：擁有者`diegosouzapw`、儲存庫`OmniRoute`、工作流程`npm-publish.yml` （環境：無）。在此之前，自動步驟將失敗並顯示`ENEEDAUTH`：使用`publish_mode=staged` （如下）或`direct`重新調度。
 
-### 暫存發佈（依要求啟用 — `publish_mode=staged`）
+使用`dry_run=true`在候選引用上調度`npm-publish.yml`以驗證其 tarball 並安裝矩陣而不發布。運行摘要記錄SHA-256。
 
-npm-publish 工作流程不再直接發佈：它會啟動已封裝的 tarball
-（`check:pack-boot`），然後執行 `npm stage publish`——完全相同的位元組會暫存在
-登錄檔中，且在擁有者核准前**無法安裝**。人工 2FA 閘門已移至
-驗證之後，而非之前。
+### 分階段發布（根據要求— `publish_mode=staged`）
 
-**工作流程轉為綠燈後的擁有者操作流程：**
+npm-publish 工作流程不再直接發布：它啟動打包的 tarball (`check:pack-boot`)，然後執行`npm stage publish` —確切的位元組停放在註冊表中，**無法安裝**直到業主同意為止。人類 2FA 門移至AFTER證明，而不是之前。
 
-1. `npm stage list omniroute`——找出 stage id（工作流程摘要中也會顯示）。
-2. 驗證已暫存的位元組（建議）：`npm stage download <id>`，然後將下載的
-   tarball 安裝至暫用 prefix 並啟動它（`npm run check:pack-boot` 會在 CI 中自動執行
-   相同的封裝→安裝→啟動判定）。
-3. `npm stage approve <id>`——2FA 提示本身**就是**發佈動作。`npm stage reject <id>` 則會捨棄它。
-4. 發佈後安全網：發佈後驗證器（v3.8.49 計畫的 WS1.4）會在乾淨的容器中，從
-   公開登錄檔安裝已發佈版本並啟動它。
+**工作流程變綠後的所有者流程：**
 
-**緊急備援：** 使用 `publish_mode=direct` 執行 `workflow_dispatch`，即可恢復舊版的
-即時 `npm publish`（僅在暫存機制本身發生異常時使用；請記錄原因）。
+1. `npm stage list omniroute` —查找階段 ID（也列印在工作流程摘要中）。
+2. 驗證暫存位元組（建議）： `npm stage download <id>`，然後將下載的 tarball 安裝到臨時前綴並啟動它（`npm run check:pack-boot`在CI中自動執行相同的包→ install →啟動判決）。
+3. `npm stage approve <id>` — 2FA 提示IS發布。 `npm stage reject <id>`丟棄。
+4. 發布後網路：發布後驗證程式（v3.8.49 計畫的WS1.4）將公共註冊表中的發布版本安裝在乾淨的容器中並啟動它。
 
-**一次性強化（擁有者，npmjs.com）：** 為
-`omniroute` 將 Trusted Publisher 設定為僅限暫存模式，如此一來，即使長效 token 外洩，也無法從任何位置直接執行 `npm publish`
-——CI 只能暫存；只有擁有者的 2FA 能正式發佈。
+**緊急後備：** `workflow_dispatch`和`publish_mode=direct`恢復舊版即時`npm publish` （僅在 staging 本身行為不當時使用；記錄原因）。
 
-**損壞成品應變手冊（維持不變）：** 預設的第一反應應是執行 `npm deprecate omniroute@<bad> "<reason> — use <fixed>"`
-（只需幾分鐘、可復原）；僅可在 72 小時／無相依套件的期限內執行 `npm unpublish`，
-且絕不可將其作為第一步。Docker：絕不重寫版本標籤——復原方式是將
-`latest` 重新指向上一個正常的 digest。
+**一次性強化（所有者，npmjs.com）：**將`omniroute`的受信任發布者配置為僅階段模式，以便洩漏的長期令牌無法直接從— CI只能階段的任何地方`npm publish` ；僅所有者的 2FA 版本。
 
-**Docker Hub `latest`（每次發佈穩定版 SemVer 時皆為必要）：**
-`docker-publish` 工作流程必須同時標記 **`X.Y.Z`**，且當
-`should-promote-latest.sh` 判定其為最高的穩定版 SemVer 時，也必須標記 **`:latest`**，
-兩者必須具有**相同的 digest**。作業完成後：Hub 上 `latest` 的 digest 應等於新的
-SemVer digest，且 `last_updated` 已更新。當發行說明提及僅存在於 git 上的修正時，
-不得讓 `:latest` 繼續指向較舊的建置版本。
-Compose 快速入門使用 `:latest`；GitOps 應繼續固定使用 `X.Y.Z`。請參閱
-[Docker 發佈通道](../guides/DOCKER_GUIDE.md#release-channels)及 #10317。
+**破碎的神器劇本（不變）：** `npm deprecate omniroute@<bad> "<reason> — use <fixed>"`作為預設反射（分鐘，可逆）； `npm unpublish`只在72h/no-dependents視窗內，從不作為第一步。 Docker：永遠不要重寫版本標記—回滾將`latest`重新指向最後一個好的摘要。
+
+**Docker Hub `latest` （每個穩定的SemVer發布都需要）：** `docker-publish`工作流程必須標記**兩個都**`X.Y.Z`和，當`should-promote-latest.sh`同意時，這是最高穩定的SemVer， `:latest`與**相同的摘要**。作業完成後：Hub `latest`摘要等於新的SemVer摘要，且`last_updated`已移動。當發行說明談論僅存在於 git 上的修復時，不要將`:latest`保留在較舊的版本上。使用`:latest`編寫快速入門； GitOps應該繼續固定`X.Y.Z`。參見[Docker發布管道](../guides/DOCKER_GUIDE.md#release-channels)和#10317。
+
+**Docker Hub組織儲存庫（`cheaperinference/omniroute`）：** Docker Hub 無法在命名空間之間移動儲存庫，因此`diegosouzapw/omniroute`保留其拉取歷史記錄和每個版本，並且`docker-publish`的`mirror-org-dockerhub`作業將每個發布版本（以及升級時的`:latest` ）從`ghcr.io/cheaper-inference/omniroute`到組織儲存庫。它需要`DOCKERHUB_ORG_USERNAME` / `DOCKERHUB_ORG_TOKEN`秘密；如果沒有它們，作業將保持綠色，並顯示「Docker Hub org 鏡像已跳過」警告，並且其他註冊表正常發布。要稍後在那裡發布發布版本，請運行**操作→將Docker映像鏡像到Docker Hub org →運行工作流程**使用`version=X.Y.Z` （和`promote_latest`為最高穩定版本）：它複製現有映像，無需重建。此儲存庫的Docker中心概述是手動設定的：編輯它的API拒絕組織存取權杖。貼上`deploy/dockerhub/README.md`的內容，與發布工作流程發送到`diegosouzapw/omniroute`文件相同。
+
+相同的工作流程還將每個版本複製到舊版GHCR包`ghcr.io/diegosouzapw/omniroute`直到 2027 年 6 月 30 日，因此安裝仍然固定在它不斷更新；其索引帶有「移至`ghcr.io/cheaper-inference/omniroute`」的描述。它需要`GHCR_LEGACY_TOKEN`秘密（ `diegosouzapw`和`write:packages`的經典個人存取權杖）；如果沒有它，作業將跳過並顯示「Legacy GHCR 」警告。
+
+### 凍結版本的候選圖像
+
+一旦發布分支不再是預設分支，`docker-publish`就會跳過推送到該發布分支。打標籤前，手動運行**Docker候選影像**將`ref`設定為凍結發布分支或完整提交SHA。此工作流程會建立映像、冒煙測試登入和金鑰，並且預設將映像保留為 3 天的運行工件而不發布它。
+
+### DigitalOcean市場影像
+
+一旦工作流程到達預設分支， [DigitalOcean Marketplace 鏡像工作流程](../../.github/workflows/digitalocean-marketplace.yml)就可以成功執行**發佈到Docker Hub**運行以獲得穩定的標籤。僅當未設定或`off`時，儲存庫變數`DO_MARKETPLACE_AUTO`預設為手動調度。使用`build`進行快照，使用HTTPS冒煙測試或`submit`發送測試快照以供審核。自動運行跳過具有現有快照的版本。
+
+手動調度發布版本以進行重建。預設的`submit=false`建置和冒煙測試； `submit=true`也提交。兩個觸發器都需要發布標籤和`cheaperinference/omniroute:latest`的匹配摘要。請參閱[圖像套件](../../deploy/digitalocean/README.md)以了解憑證和清單驗證。
 
 ## Hotfix 快速通道（標籤 `hotfix`）
 
-標記為 `hotfix` 的 PR 會跳過繁重的 CI 矩陣（9 分片 E2E、覆蓋率棘輪、
-品質門檻、品質延伸檢查），僅保留快速且高訊號的關卡：建置、
-單元測試分片、整合測試、vitest、lint／型別檢查、docs-sync、`check:pack-artifact`
-以及 tarball 啟動冒煙測試（`check:pack-boot`）。目標：在 ≤15 分鐘內變為綠色，而非 ~33 分鐘。
+標記為 `hotfix` 的 PR 會略過繁重的 CI 矩陣（9 分片 E2E、覆蓋率棘輪、
+quality-gate、quality-extended），並保留快速且高訊號的閘門：建置、
+單元測試分片、整合測試、vitest、lint/typecheck、docs-sync、`check:pack-artifact`
+以及 tarball 啟動冒煙測試（`check:pack-boot`）。目標：在 ≤15min 內變為綠燈，而非約 33min。
 
-**進入條件——必須全部符合（以 Chromium／VS Code／Node 緊急通道為藍本）：**
+**進入政策——四項皆為必要條件（仿照 Chromium/VS Code/Node 緊急通道）：**
 
-1. **嚴重性**：正式環境已中斷——已發布的成品啟動時崩潰／安全性修正／該版本的所有使用者都受影響。「重要」不等於「已中斷」。
-2. **授權**：只有倉儲擁有者可以套用 `hotfix` 標籤。此標籤即為核准——專案 PR 不得自行使用。
-3. **佐證**：PR 主體需連結先前完整通過的繁重執行結果（被跳過的工作本來會重新驗證的套件），以及修正本身從失敗到通過的測試記錄。
-4. **範圍**：僅限 cherry-pick——最小修正，不得重構，不得夾帶其他變更。
+1. **嚴重性**：正式環境已損壞——已發布的成品在啟動時當機／安全性修正／
+   該版本的所有使用者皆受影響。「重要」不等於「損壞」。
+2. **權限**：只有儲存庫擁有者可套用 `hotfix` 標籤。該標籤即代表
+   核准——絕不可在活動型 PR 上自行套用。
+3. **證據**：PR 內文需連結至前一次完整綠燈的繁重執行結果（即被略過工作原本會
+   重新驗證的測試套件），以及此修正本身從失敗轉為通過的測試。
+4. **範圍**：僅限 cherry-pick——最小化修正，不得重構，也不得夾帶其他變更。
 
-被跳過的覆蓋率／棘輪檢查範圍將由發行分支上的下一個完整執行重新驗證（持續 release-green）——快速通道是跳過**等待**，而非跳過**驗證**。
-僅限測試的 diff（所有檔案都在 `tests/` 下，且不在 `tests/e2e/` 下）會自動跳過 E2E
-矩陣，無需任何標籤。
+略過的覆蓋率／棘輪範圍會由 release 分支上的下一次完整執行重新驗證
+（持續維持 release 綠燈）——此通道略過的是等待，絕非驗證。
+僅測試的差異（所有檔案皆位於 `tests/` 下，且無任何檔案位於 `tests/e2e/` 下）
+會自動略過 E2E 矩陣，無需任何標籤。
 
-## 詳細檢查清單
+## 詳細清單
 
-### 發布前
+### 預發布
 
-- [ ] 此版本的所有目標 PR 均已合併至 `release/vX.Y.0`
-- [ ] 此版本所有未完成的 Linear／issue 項目均已關閉或移至下一個里程碑
-- [ ] `release/vX.Y.0` 分支上的 CI 全部通過
-- [ ] 程式碼中沒有 `TODO(release)` 標記：`grep -r "TODO(release)" src/ open-sse/`
-- [ ] Docker 基礎映像檔已更新至最新版本（目前為 `node:24.15.0-trixie-slim`）
+- [ ] 所有針對此版本的PRs都合併到`release/vX.Y.0`
+- [ ] 此版本的所有開放Linear/issue項目均已關閉或推送至下一個里程碑
+- [ ] `release/vX.Y.0`分支上的CI綠色
+- [ ] 程式碼中沒有`TODO(release)`標記： `grep -r "TODO(release)" src/ open-sse/`
+- [ ] Docker `runtime-os`基礎鏡像是最新的（目前是`cgr.dev/chainguard/wolfi-base:latest@sha256:cc7d4006ee760d035bbfb8475cabbed324d2ee400bfce8972742a318608d31fd`）
 
-### 版本與變更日誌
+### 版本和變更日誌
 
-- [ ] 執行 `/version-bump-cc <patch|minor|major>`（Claude Code 技能）
-  - 更新 `package.json`、`electron/package.json` 中的版本
-  - 根據自上一個標籤以來的 git 提交重新產生 `CHANGELOG.md`
-  - 更新 README.md 徽章
-- [ ] 手動檢閱 CHANGELOG.md，並視需要整理提交訊息
-- [ ] 確保 `CHANGELOG.md` 中最新的 semver 區段與 `package.json` 版本一致
-- [ ] 保留 `## [Unreleased]` 作為變更日誌的第一個區段，以供即將進行的工作使用
-- [ ] 更新 `docs/openapi.yaml` → `info.version` 必須與 `package.json` 版本一致
+- [ ] 運行`/version-bump-cc <patch|minor|major>` （Claude程式碼技巧）
+  - 凸塊`package.json`, `electron/package.json`
+  - 從最後一個標籤以來的 git 提交重新生成`CHANGELOG.md`
+  - 更新README.md徽章
+- [ ] 如果需要，手動審查CHANGELOG.md並清理提交訊息
+- [ ] 確保`CHANGELOG.md`中最新的 semver 部分等於`package.json`版本
+- [ ] 將`## [Unreleased]`保留為後續工作的第一個變更日誌部分
+- [ ] 更新`docs/openapi.yaml` → `info.version`必須等於`package.json`版本
 
-### 程式碼品質
+### 代碼品質
 
-- [ ] `npm run lint` — 0 個錯誤（警告為既有問題）
-- [ ] `npm run typecheck:core` — 無問題
-- [ ] `npm run typecheck:noimplicit:core` — 無問題（嚴格模式）
-- [ ] `npm run check:cycles` — 無循環相依性
-- [ ] `npm run check:any-budget:t11` — 未超出預算
-- [ ] `npm run check:route-validation:t06` — 無問題
-- [ ] `npm run check:node-runtime` — 符合最低支援執行環境要求（`>=22.22.2 <23`、`>=24.0.0 <27`，依據 `src/shared/utils/nodeRuntimeSupport.ts` 中的 `SUPPORTED_NODE_RANGE`；與 `package.json` 的 `engines` 一致）
+- [ ] `npm run lint` — 0 個錯誤（警告是預先存在的）
+- [ ] `npm run typecheck:core` —乾淨
+- [ ] `npm run typecheck:noimplicit:core` —乾淨（嚴格）
+- [ ] `npm run check:cycles:ratchet` —在凍結的`metrics.cycles`上限內（裸`check:cycles`在任何週期上退出 1， #15281）
+- [ ] `npm run check:any-budget:t11` —在預算範圍內
+- [ ] `npm run check:route-validation:t06` —乾淨
+- [ ] `npm run check:node-runtime` —支援的運行時底線滿足（`>=22.22.2 <23`、 `>=24.0.0 <27`、 `src/shared/utils/nodeRuntimeSupport.ts`中的`SUPPORTED_NODE_RANGE` ；與`package.json` `engines`對齊）
 
 ### 測試
 
-- [ ] `npm run test:unit` — 通過
-- [ ] `npm run test:vitest` — 通過（MCP 伺服器、autoCombo、快取）
-- [ ] `npm run test:coverage` — 滿足 60/60/60/60 門檻（陳述式／程式行／函式／分支）
-- [ ] `npm run test:integration` — 通過（若變更涉及 DB／處理常式）
-- [ ] `npm run test:combo:matrix` — 通過（組合策略矩陣：以確定性方式驗證全部 19 種公開路由策略的選擇決策；變更組合路由、策略解析或備援邏輯時執行）
-- [ ] `RUN_COMBO_LIVE=1 npm run test:combo:live` — **選用／手動**（設有閘門的真實上游冒煙測試；從 VPS `root@192.168.0.15` 取得唯讀 DB 快照；呼叫真實提供者，會消耗點數；絕不在 CI 中執行；未啟用閘門時會正常略過）
-- [ ] `npm run test:combo:live:vps` — **選用／手動**（第 3 階段 VPS 即時冒煙測試：透過純 Node ESM 對即時 `.15` 伺服器執行 7 個 HTTP 情境；需要 `ssh root@192.168.0.15`；僅建立／刪除 `__live_test__*` 組合；呼叫真實提供者；絕不在 CI 中執行）
-- [ ] `npm run test:e2e` — 通過（UI 變更）
-- [ ] `npm run test:protocols:e2e` — 通過（MCP／A2A 變更）
-- [ ] `npm run test:ecosystem` — 通過
+- [ ] `npm run test:unit` —通行證
+- [ ] `npm run test:vitest` — pass（MCP伺服器， autoCombo，快取）
+- [ ] `npm run test:coverage` —門60/60/60/60滿足 (statements/lines/functions/branches)
+- [ ] `npm run test:integration` — pass（如果更改請觸摸DB / 處理程序）
+- [ ] `npm run test:combo:matrix` — pass（組合策略矩陣：確定性地證明所有22個公共路由策略的選擇決策；在接觸組合路由、策略解析或後備邏輯時運行）
+- [ ] `RUN_COMBO_LIVE=1 npm run test:combo:live` —**optional/manual** （門控真實上游煙霧；從VPS `root@192.168.0.15`獲取只讀DB快照；命中真實提供者，花費積分；從不在CI中運行；沒有門就乾淨地跳過）
+- [ ] `npm run test:combo:live:vps` —**optional/manual** （Phase-3 VPS live Smoke：透過普通 Node ESM針對實時`.15`伺服器的 7 個HTTP場景；需要`ssh root@192.168.0.15`； creates/deletes僅`__live_test__*`組合；命中真正的提供者；從不在CI中運行）
+- [ ] `npm run test:e2e` —通行證（UI更改）
+- [ ] `npm run test:protocols:e2e` —通行證（MCP/A2A更改）
+- [ ] `npm run test:ecosystem` —通行證
 
-### Hook（已由 Husky 驗證）
+### 掛鉤（哈士奇驗證）
 
-Husky hook 位於 `.husky/`，並會在執行 git 操作時自動執行。
+Husky hooks 存在於`.husky/`中並在 git 操作上自動運行。
 
-- **pre-commit：** `npx lint-staged + node scripts/check/check-docs-sync.mjs + npm run check:any-budget:t11`
-- **pre-push：** 快速且具確定性的閘門 — `npm run check:any-budget:t11 && npm run check:tracked-artifacts`（於 2026-06-13 啟用）。刻意排除 `test:unit`（速度較慢；由 CI 的 `test-unit` 作業涵蓋）。
-  - 推送發布分支前，請手動執行 `npm run test:unit`。
+- **預提交：** `npx lint-staged + node scripts/check/check-docs-sync.mjs + npm run check:any-budget:t11`
+- **預推：**快速確定性門— `npm run check:any-budget:t11 && npm run check:tracked-artifacts` （於 2026 年 6 月 13 日啟動）。有意排除`test:unit` （慢；由CI `test-unit`作業覆蓋）。
+  - 在推送發布分支之前手動執行`npm run test:unit` 。
 
-如果 hook 失敗：修正根本問題，不要使用 `--no-verify` 繞過。
+如果掛鉤失敗：修復根本問題，不要使用`--no-verify`繞過。
 
-### Conventional Commits
+### 常規提交
 
-所有納入發布版本的提交都必須遵循 `type(scope): subject` 格式。
+所有與發布相關的提交都必須遵循`type(scope): subject`格式。
 
-**有效類型：** `feat`、`fix`、`refactor`、`docs`、`test`、`chore`、`perf`、`style`、`ci`
+**有效類型：** `feat`、 `fix`、 `refactor`、 `docs`、 `test`、 `chore`、 `perf`、 `style`、 `ci`
 
-**有效範圍：** `db`、`sse`、`oauth`、`dashboard`、`api`、`cli`、`docker`、`ci`、`mcp`、`a2a`、`memory`、`skills`、`cloud-agent`、`guardrails`、`compression`、`auto-combo`、`resilience`、`providers`、`executors`、`translator`、`domain`、`authz`
+**Valid scopes:** `db`, `sse`, `oauth`, `dashboard`, `api`, `cli`, `docker`, `ci`, `mcp`, `a2a`, `memory`, `skills`, `cloud-agent`, `guardrails`, `compression`, `auto-combo`, `resilience`, `providers`, `executors`, `translator`, `domain`, `authz`
 
-破壞性變更：加入 `BREAKING CHANGE:` 頁尾，或在範圍後加上 `!`（例如 `feat(api)!: drop /v0`）。
+重大變更：在範圍後新增`BREAKING CHANGE:`頁尾或`!` （例如`feat(api)!: drop /v0`）。
 
 ### 文件
 
-- [ ] `npm run check:docs-sync` 通過（由 pre-commit 自動執行）
-- [ ] `npm run check:docs-all` 通過（整合檢查：docs-sync + docs-counts + env-doc-sync + deprecated-versions + doc-links）
-- [ ] `npm run check:env-doc-sync` 以 0 結束 — 程式碼 ↔ `.env.example` ↔ `docs/reference/ENVIRONMENT.md` 的環境變數契約維持完整
-- [ ] `npm run check:doc-links` 以 0 結束 — 重構後沒有損壞的內部 markdown 參照
-- [ ] 已檢閱 `docs/architecture/ARCHITECTURE.md` 是否有儲存與執行環境偏差
-- [ ] 已檢閱 `docs/guides/TROUBLESHOOTING.md` 是否有環境變數與操作偏差
-- [ ] 如果 `.env.example` 有變更：已更新 `docs/reference/ENVIRONMENT.md`
-- [ ] 如果新功能具有 UI：`docs/guides/USER_GUIDE.md` 已提及該功能
-- [ ] 如果新功能具有 API：已更新 `docs/reference/API_REFERENCE.md` + `docs/openapi.yaml`
-- [ ] 如果新功能是模組：存在專用的 `docs/<MODULE>.md`
-- [ ] 如果是破壞性變更：`docs/guides/TROUBLESHOOTING.md` 包含遷移說明
+- [ ] `npm run check:docs-sync`通過（透過預先提交自動運行）
+- [ ] `npm run check:docs-all`通過。其諮詢`check:deprecated-versions`標記明確歸因於OmniRoute （3.6.x 及更早版本）並忽略日期。
+- [ ] `npm run check:env-doc-sync`退出 0 —代碼↔ `.env.example` ↔ `docs/reference/ENVIRONMENT.md` env 合約完好無損
+- [ ] `npm run check:doc-links`退出 0 —重組後沒有損壞的內部 Markdown 引用
+- [ ] `docs/architecture/ARCHITECTURE.md`審查了storage/runtime漂移
+- [ ] `docs/guides/TROUBLESHOOTING.md`審查了環境變數和操作漂移
+- [ ] 如果`.env.example`更改： `docs/reference/ENVIRONMENT.md`更新
+- [ ] 如果新功能有UI: `docs/guides/USER_GUIDE.md`提到它
+- [ ] 如果新功能有API: `docs/reference/API_REFERENCE.md` + `docs/openapi.yaml`已更新
+- [ ] 如果新功能是模組：存在專用`docs/<MODULE>.md`
+- [ ] 如果發生重大變更： `docs/guides/TROUBLESHOOTING.md`有遷移說明
 
-### i18n
+### 國際化
 
-- [ ] `npm run i18n:check` 以 0 結束 — 翻譯狀態（`.i18n-state.json`）與來源文件同步（嚴格模式下沒有發生偏差的來源；最後一刻進行文件微調時，可接受警告模式的提示，但加上標籤前應為 0）
-- [ ] `npm run i18n:check-ui-coverage` 以 0 結束 — 每個 UI 語言地區都達到或超過 80% 的涵蓋率下限
-- [ ] `npm run i18n:sync-ui:dry` 回報全部 42 個語言地區均缺少 0 個鍵
-- [ ] 如果英文來源文件有變更，請在加上標籤前執行 `npm run i18n:run`（需要在 `.env` 中設定 `OMNIROUTE_TRANSLATION_API_KEY`）
-- [ ] 若翻譯貢獻屬於次要內容，可延後至下一個版本（在 CHANGELOG 中追蹤）
+- [ ] `npm run i18n:check`退出 0 —翻譯狀態（`.i18n-state.json`），與來源文件同步（嚴格模式下沒有漂移來源；警告模式建議對於最後一刻的文件修飾是可以接受的，但在標記之前應該為 0）
+- [ ] `npm run i18n:check-ui-coverage`在每個UI區域設定等於或高於 80% 覆蓋下限時退出 0 —
+- [ ] `npm run i18n:sync-ui:dry`在所有 66 個目標語言環境中報告 0 個缺失鍵（除`en`來源之外的每個語言環境）
+- [ ] 如果來源英文文件發生更改，請在標記之前執行`npm run i18n:run` （需要`.env`中的`OMNIROUTE_TRANSLATION_API_KEY` ）
+- [ ] 如果翻譯貢獻較小，可以推遲到下一個版本（在CHANGELOG中追蹤）
 
 ### 資料庫遷移
 
-- [ ] 如果 `src/lib/db/migrations/` 中有新檔案：
-  - [ ] 每個遷移皆具等冪性（`CREATE TABLE IF NOT EXISTS` 等）
-  - [ ] 遷移包裝於交易中
-  - [ ] 編號正確（序列中沒有缺號）
-- [ ] 在全新安裝環境中測試：刪除 `~/.omniroute/omniroute.db` 並執行 `npm run dev`
-- [ ] 在既有安裝環境中測試：備份 DB、執行遷移並驗證綱要
-- [ ] 如果遷移會重寫資料表，須正確處理 WAL 檔案（`-wal`、`-shm`）
+- [ ] 如果`src/lib/db/migrations/`有新檔案：
+  - [ ] 每個遷移都是冪等的（`CREATE TABLE IF NOT EXISTS`等）
+  - [ ] 包含在事務中的遷移
+  - [ ] 編號正確（順序無間隙）
+- [ ] 全新安裝測試：刪除`~/.omniroute/omniroute.db`並執行`npm run dev`
+- [ ] 對現有安裝進行測試：備份DB、運行遷移、驗證架構
+- [ ] 如果遷移重寫表，則正確處理WAL檔案（`-wal`、 `-shm`）
 
-### 提供者目錄（經 Zod 驗證）
+### 提供者目錄（Zod 驗證）
 
-- [ ] `src/shared/constants/providers.ts` Zod schema 在載入時有效
-  - [ ] 所有提供者皆具備必要欄位（`id`、`label`、`kind` 等）
-  - [ ] 已為新的免費提供者提供 `freeNote`
-  - [ ] OAuth 提供者已在 `src/lib/oauth/constants/oauth.ts` 中註冊 `oauthConfig`
-- [ ] 若新增提供者：在 `open-sse/executors/` 中新增對應的執行器
-- [ ] 若為非 OpenAI 格式：在 `open-sse/translator/` 中新增轉譯器
-- [ ] 模型已在 `open-sse/config/providerRegistry.ts` 中註冊
-- [ ] `tests/unit/` 中的單元測試涵蓋提供者分類與路由
+- [ ] `src/shared/constants/providers.ts` Zod架構在載入時有效
+  - [ ] 所有提供者都有必填欄位（`id`、 `label`、 `kind`等）
+  - [ ] `freeNote`為新的免費提供者提供
+  - [ ] OAuth提供者已在`src/lib/oauth/constants/oauth.ts`中註冊了`oauthConfig`
+- [ ] 如果新增了新的提供者： `open-sse/executors/`中對應的執行者
+- [ ] 如果非 OpenAI 格式： `open-sse/translator/`中的轉換器
+- [ ] 在`open-sse/config/providerRegistry.ts`註冊的型號
+- [ ] `tests/unit/`中的單元測試涵蓋提供者分類和路由
 
-### 桌面版（Electron）
+### 桌面（Electron）
 
-若 `electron/` 有變更：
+如果`electron/`改變：
 
-- [ ] `npm run electron:smoke:packaged` 通過
-- [ ] 已針對 `:win`、`:mac`、`:linux` 中至少一個進行建置測試
-- [ ] 程式碼簽署憑證尚未過期（若進行簽署）
-- [ ] `electron/package.json` 的版本與根目錄 `package.json` 相符
-- [ ] 若發行至 `stable`，已更新自動更新通道指標
+- [ ] `npm run electron:smoke:packaged`通行證
+- [ ] 至少針對`:win`、 `:mac`、 `:linux`之一進行測試的構建
+- [ ] 代碼簽名證書未過期（如果簽名）
+- [ ] `electron/package.json`版本與 root `package.json`匹配
+- [ ] 如果發佈到`stable`則自動更新頻道指針
 
-### 建置版面配置
+### 建構佈局
 
-儲存庫使用三個不同的輸出目錄——切勿混用：
+儲存庫使用三個不同的輸出目錄—永遠不會混淆它們：
 
-| 目錄      | 用途                                                | 是否追蹤？          |
-| --------- | --------------------------------------------------- | ------------------- |
-| `src/`    | 應用程式原始碼（TypeScript / TSX）                  | 是                  |
-| `.build/` | 建置中間產物——`next build` 輸出（`distDir`）        | 否（已由 git 忽略） |
-| `dist/`   | 可發布的 npm 套件組合——由 `assembleStandalone` 組裝 | 否（已由 git 忽略） |
+| 目錄      | 目的                                       | 被跟蹤？   |
+| --------- | ------------------------------------------ | ---------- |
+| `src/`    | 申請來源（TypeScript / TSX）               | 是的       |
+| `.build/` | 建構中間體— `next build`輸出 (`distDir`)   | 否（忽略） |
+| `dist/`   | 由`assembleStandalone`組裝的可交付 npm 包— | 否（忽略） |
 
-> **操作人員注意事項：**遠端 VPS 映像目錄仍為 `/usr/lib/node_modules/omniroute/app/`。
-> 僅**儲存庫內**的建置輸出已移動（`app/` → `dist/`）。部署技能會透過 rsync 將
-> `dist/` 的內容同步至遠端 `app/` 目錄——無須變更 VPS 路徑。
+> **操作員注意事項：**遠端VPS映像目錄仍為`/usr/lib/node_modules/omniroute/app/`。只有**回購協議內**建置輸出已移動（`app/` → `dist/`）。部署技能 rsync `dist/`內容到遠端`app/` dir —中，無需更改VPS路徑。
 
-**單次建置流程：**
+**單一建置流程：**
 
 ```
 npm run build:release
-  └─ rm -rf .build dist          (清理)
-  └─ next build → .build/next/   (中間產物)
-  └─ assembleStandalone          (將獨立版本 + 靜態檔案 + 公開檔案 + 原生模組複製至 dist/)
-  └─ writes dist/BUILD_SHA       (HEAD 哨兵值)
+  └─ rm -rf .build dist          (clean)
+  └─ next build → .build/next/   (intermediates)
+  └─ assembleStandalone          (copies standalone + static + public + natives → dist/)
+  └─ writes dist/BUILD_SHA       (HEAD sentinel)
 ```
 
-部署時請勿先執行 `npm run build`，再另外執行 `npm run build:cli`——請使用
-`npm run build:release`，它會以單一命令執行全新建置並寫入哨兵值。
+NOT執行`npm run build` ，然後執行一個單獨的`npm run build:cli`來部署—使用`npm run build:release` ，它在一個指令中執行乾淨的重建+哨兵。
 
-### 成品驗證
+### 工件驗證
 
-- [ ] `npm run build:release` 成功，且 `dist/BUILD_SHA` == `git rev-parse --short HEAD`
-- [ ] `npm run check:pack-artifact` 檢查結果乾淨——沒有 `app.__qa_backup`、`scripts/scratch`、`package-lock.json` 或其他本機殘留項目
-- [ ] 建置後 `dist/server.js` 存在
+- [ ] `npm run build:release`成功， `dist/BUILD_SHA` == `git rev-parse --short HEAD`
+- [ ] `npm run check:pack-artifact`清潔—無`app.__qa_backup`、 `scripts/scratch`、 `package-lock.json`或其他局部殘留物
+- [ ] `dist/server.js`建構後存在
+- [ ] 可選的本地打包運行時煙霧： `npm run dev:candidate -- build`在隔離的`DATA_DIR`上啟動打包的 tarball 後的`npm run dev:candidate -- validate`並檢查`/api/health` + `/v1/models` （請參閱[貢獻黃金路徑](CONTRIBUTION_GOLDEN_PATH.md#local-candidate-loop)）
 
-### 標記與發行
+### 標記和發布
 
-- [ ] 執行 `/generate-release-cc`（Claude Code 技能）：
-  - 建立標籤 `vX.Y.Z`
-  - 推送標籤與分支
-  - 建立含變更記錄內容的 GitHub Release
-  - 附加 Electron 安裝程式（若已建置）
-- [ ] 或手動執行：
+- [ ] 運行`/generate-release-cc` （Claude程式碼技巧）：
+  - 建立標籤`vX.Y.Z`
+  - 推送標籤和分支
+  - 開啟GitHub Release 並包含變更日誌正文
+  - 附加Electron安裝程式（如果已建置）
+- [ ] 或手動：
   ```bash
   git tag -a vX.Y.Z -m "Release vX.Y.Z"
   git push origin vX.Y.Z
@@ -278,138 +259,204 @@ npm run build:release
 
 ### 部署
 
-部署技能使用輕量 rsync 流程——不使用 `npm pack`，也不使用 `npm i -g`：
+部署技能使用輕型 rsync 串流—沒有`npm pack`，沒有`npm i -g`：
 
 - [ ] 使用與目標相符的部署技能：
-  - `/deploy-vps-local-cc`——本機 VPS（192.168.0.15）
-  - `/deploy-vps-akamai-cc`——Akamai VPS（69.164.221.35）
-  - `/deploy-vps-both-cc`——兩者
-- [ ] 部署前，確認 `dist/BUILD_SHA` == `git rev-parse --short HEAD`
-- [ ] 建置必須在具有實際 `node_modules` 的位置執行（主要簽出目錄或已執行 `npm ci` 的工作樹——不得使用符號連結的工作樹）
-- [ ] 對已部署的執行個體進行煙霧測試：
-  - 開啟 `/dashboard/health` → 檢查版本字串是否與發行版本相符
-  - 對已知提供者執行一次 `/v1/chat/completions` 請求
-  - 確認 `/api/monitoring/health` 傳回 `CLOSED` 斷路器
-  - 確認 MCP 傳輸端點有回應（`/mcp` HTTP、`/mcp-sse` SSE）
+  - `/deploy-vps-local-cc` —本地VPS (192.168.0.15)
+  - `/deploy-vps-akamai-cc` — Akamai VPS (69.164.221.35)
+  - `/deploy-vps-both-cc` —兩者
+- [ ] 部署前確認`dist/BUILD_SHA` == `git rev-parse --short HEAD`
+- [ ] 建置必須在`node_modules`真實的地方運作（主要結帳或`npm ci`'d 工作樹— NOT符號連結工作樹）
+- [ ] 冒煙測試部署實例：
+  - 打開`/dashboard/health` →檢查版本字串是否與release匹配
+  - 針對已知提供者執行`/v1/chat/completions`請求
+  - 驗證`/api/monitoring/health`返回`CLOSED`斷路器
+  - 確認MCP傳輸回應（`/mcp` HTTP、 `/mcp-sse` SSE）
 
-### 發行後
+### 發布後
 
-- [ ] 執行 `/capture-release-evidences-cc`（Claude Code 技能）
-  - 擷取新功能的 WebP 螢幕截圖／錄影
-  - 附加至發行說明／部落格文章
-- [ ] 在 GitHub Discussions／Discord 發布發行公告
-- [ ] 為下一個版本建立里程碑
-- [ ] 若屬重大事項：置頂討論，或在 `news.json` 中發布應用程式內橫幅
+- [ ] 運行`/capture-release-evidences-cc` （Claude程式碼技巧）
+  - 捕捉WebP screenshots/recordings的新功能
+  - 附加到發行說明/部落格文章
+- [ ] 更新GitHub討論/ Discord並發佈公告
+- [ ] 打開下一個版本的里程碑
+- [ ] 如果重要：固定討論或在`news.json`中發布應用程式內橫幅
 
-### Radar 公開發布關卡
+### 雷達公開發射門
 
-Radar 公告刻意以 `active: false` 提交。只有在以下每個項目皆有證據後，
-才另行進行啟用變更：
+Radar 公告是有意與`active: false`共同承諾的。激活是在以下每一項都得到證實後進行的單獨更改：
 
-- [ ] 所有堆疊式 Radar PR 均已合併，且發行端點的 CI 狀態為綠色
-- [ ] 在 `RADAR_ENABLED` 預設仍關閉的情況下，部署 OSS Radar 路由並進行煙霧測試
-- [ ] 在指定的 Radar 主機上，對 `GET /planos`、`/termos`、`/privacidade` 及 `/reembolso` 進行煙霧測試
-- [ ] 在私有服務中記錄操作人員的身分／聯絡方式／地址，以及經擁有者核准的法律審查
-- [ ] 僅在測試模式下測試 Stripe Checkout 與已簽署的 webhook
-- [ ] 使用已核准的寄件者／網域測試一次加密的交易型電子郵件傳送
-- [ ] 驗證備份還原，並執行一次有人監督且設有預算上限的研究作業
-- [ ] 在接受捐款證明前，核准 BRL／PIX 審查政策
-- [ ] 僅在上述關卡皆通過後啟用公開 Checkout，接著啟用新的 `news.json` ID
-- [ ] 確認首頁橫幅使用本地化文案，且在較舊的 ID 被關閉後，新 ID 會重新出現
+- [ ] 所有堆疊的雷達PRs均已合併，釋放尖端CI為綠色
+- [ ] 部署並確認雷達螢幕預設可見，且來源同步保持空閒狀態，直到選擇加入
+- [ ] 在指定的 Radar 主機上煙霧`GET /planos`、 `/termos`、 `/privacidade`和`/reembolso`
+- [ ] 私人服務中的記錄運營商identity/contact/address和所有者批准的法律審查
+- [ ] 僅在測試模式下練習 Stripe Checkout 和簽署的 Webhook
+- [ ] 使用經批准的sender/domain執行一封加密交易電子郵件傳送
+- [ ] 證明備份復原和一項受監督、預算上限的研究運行
+- [ ] 在接受捐贈證據之前批准BRL/PIX審查政策
+- [ ] 僅在前面的門之後才啟用公共結帳，然後啟動新的`news.json` ID
+- [ ] 驗證主頁橫幅使用本地化副本，並且在舊的ID關閉後，新的ID會重新出現
 
-## 內嵌服務冒煙測試（v3.8.4+）
+## 嵌入式服務煙霧測試 (v3.8.4+)
 
-在發布任何包含內嵌服務變更的版本前，請確認：
+在發布任何包含嵌入式服務變更的版本之前，請驗證：
 
-### 全新資料庫啟動（可發現遷移衝突——於 v3.8.4 hotfix 後新增）
+### 全新資料庫啟動（捕捉遷移衝突 — 於 v3.8.4 緊急修正後新增）
 
-- [ ] `DATA_DIR=$(mktemp -d) npm start &` — 等待 10 秒啟動
-- [ ] `curl -s http://127.0.0.1:20128/api/services/9router/status | jq '.tool'` 回傳 `"9router"`（不是 404，不是 500）。確認遷移 `071_services.sql` 已套用且已寫入種子資料列。
-- [ ] `sqlite3 $DATA_DIR/storage.sqlite "PRAGMA table_info(version_manager);" | grep -E "provider_expose|logs_buffer_path|last_sync_at"` 回傳 3 列。
-- [ ] `sqlite3 $DATA_DIR/storage.sqlite "PRAGMA table_info(webhooks);" | grep -E "kind|metadata_encrypted"` 回傳 2 列（驗證 `070_webhooks_kind_metadata.sql` 已套用）。
-- [ ] `node --import tsx/esm --test tests/unit/db/no-migration-collisions.test.ts` 通過——防止未來的衝突。
+- [ ] `DATA_DIR=$(mktemp -d) npm start &` — 等待 10 秒以完成啟動
+- [ ] `curl -s http://127.0.0.1:20128/api/services/9router/status | jq '.tool'` 回傳 `"9router"`（不是 404，也不是 500）。確認遷移 `071_services.sql` 已套用，且資料列已植入。
+- [ ] `sqlite3 $DATA_DIR/storage.sqlite "PRAGMA table_info(version_manager);" | grep -E "provider_expose|logs_buffer_path|last_sync_at"` 回傳 3 個資料列。
+- [ ] `sqlite3 $DATA_DIR/storage.sqlite "PRAGMA table_info(webhooks);" | grep -E "kind|metadata_encrypted"` 回傳 2 個資料列（驗證 `070_webhooks_kind_metadata.sql` 已套用）。
+- [ ] `node --import tsx/esm --test tests/unit/db/no-migration-collisions.test.ts` 通過 — 防止未來發生衝突。
 
 ### 9Router
 
-- [ ] `POST /api/services/9router/install` 在 2 分鐘內回傳 200 並包含 `installedVersion`
-- [ ] `POST /api/services/9router/start` 在 30 秒內回傳 200 且 `state: "running"`
+- [ ] `POST /api/services/9router/install` 在 2 分鐘內回傳 200，且包含 `installedVersion`
+- [ ] `POST /api/services/9router/start` 在 30 秒內回傳 200，且 `state: "running"`
 - [ ] `GET /api/services/9router/status` 回報 `health: "healthy"`
-- [ ] `POST /v1/chat/completions` 搭配 `"model": "9router/auto/..."` 回傳 200（端到端透過 9Router 路由）
-- [ ] `GET /dashboard/providers/services/9router/embed/dashboard` 在代理程式內渲染 9Router 原生 UI（非直接 `127.0.0.1:port` iframe）
-- [ ] `POST /api/services/9router/rotate-key` 回傳 `{ keyRotated: true }` 且服務正常重啟
-- [ ] `POST /api/services/9router/stop` 回傳 200 且 `state: "stopped"`
-- [ ] `GET /api/services/9router/logs?tail=50` 回傳 SSE 串流，包含 `snapshot` 事件與最近的行
-- [ ] 在 PATH 中沒有 `npm` 的環境中安裝，回傳 500 並顯示友善（非堆疊追蹤）的錯誤訊息
+- [ ] 使用 `"model": "9router/auto/..."` 呼叫 `POST /v1/chat/completions` 時回傳 200（透過 9Router 進行端對端路由）
+- [ ] `GET /dashboard/providers/services/9router/embed/dashboard` 在代理內呈現 9Router 原生 UI（不是直接使用 `127.0.0.1:port` 的 iframe）
+- [ ] `POST /api/services/9router/rotate-key` 回傳 `{ keyRotated: true }`，且服務能正常重新啟動
+- [ ] `POST /api/services/9router/stop` 回傳 200，且 `state: "stopped"`
+- [ ] `GET /api/services/9router/logs?tail=50` 回傳 SSE 串流，其中包含帶有近期日誌行的 `snapshot` 事件
+- [ ] 在 PATH 中沒有 `npm` 的環境中安裝時，回傳 500，並附上友善的錯誤訊息（不含堆疊追蹤）
 
 ### CLIProxyAPI
 
 - [ ] `POST /api/services/cliproxy/install` 在 2 分鐘內回傳 200
-- [ ] `POST /api/services/cliproxy/start` 在 30 秒內回傳 200 且 `state: "running"`
+- [ ] `POST /api/services/cliproxy/start` 在 30 秒內回傳 200，且 `state: "running"`
 - [ ] `GET /api/services/cliproxy/status` 回報 `health: "healthy"`
-- [ ] `POST /api/services/cliproxy/stop` 回傳 200 且 `state: "stopped"`
+- [ ] `POST /api/services/cliproxy/stop` 回傳 200，且 `state: "stopped"`
 - [ ] `GET /api/services/cliproxy/logs?tail=50` 回傳 SSE 串流
 
 ### 安全性迴歸測試
 
 - [ ] `curl -H "X-Forwarded-For: 1.2.3.4" http://localhost:20128/api/services/9router/start` 回傳 `403 LOCAL_ONLY`
 - [ ] `curl -H "X-Forwarded-For: 1.2.3.4" http://localhost:20128/api/services/cliproxy/start` 回傳 `403 LOCAL_ONLY`
-- [ ] `/api/services/*` 的錯誤回應不包含 `err.stack` 或絕對路徑
+- [ ] `/api/services/*` 的錯誤回應不包含 `err.stack` 或絕對檔案路徑
 
-## v3.8.0+ 檢查項目
+## v3.8.0+ 檢查
 
-在發布任何 v3.8.x 版本前，請確認以下額外項目：
+在發布任何 v3.8.x 版本之前，請驗證以下附加項目：
 
-- [ ] `omniroute --tray` 在 macOS 上啟動（systray2 已安裝到 `~/.omniroute/runtime/`）
-- [ ] `omniroute --tray` 在 Linux 上啟動（需要 DISPLAY；若未設定則優雅報錯）
-- [ ] `omniroute --tray` 在 Windows 上啟動（PowerShell NotifyIcon，無需額外二進位檔）
-- [ ] `omniroute config tray enable` 建立開機自啟項目；disable 則移除
-- [ ] `npm install -g omniroute@<此版本>` 執行 postinstall 而不會致命退出
-- [ ] 更新路徑保留選擇性依賴：`omniroute update --apply` 和自動更新器
-      執行 `npm install -g … --include=optional`，因此 `optionalDependencies`（better-sqlite3、
+- [ ] `omniroute --tray` 可在 macOS 上啟動（systray2 已安裝至 `~/.omniroute/runtime/`）
+- [ ] `omniroute --tray` 可在 Linux 上啟動（需要 DISPLAY；若未設定，應顯示友善錯誤）
+- [ ] `omniroute --tray` 可在 Windows 上啟動（PowerShell NotifyIcon，不需額外的二進位檔）
+- [ ] `omniroute config tray enable` 會建立自動啟動項目；停用時會將其移除
+- [ ] `npm install -g omniroute@<this-version>` 執行 postinstall 時不會以嚴重錯誤結束
+- [ ] 更新流程會保留選用相依套件：`omniroute update --apply` 與自動更新程式
+      會執行 `npm install -g … --include=optional`，使 `optionalDependencies`（better-sqlite3、
       keytar、tls-client，以及 llmlingua SLM 堆疊：`@atjsh/llmlingua-2@2.0.5`、
-      `js-tiktoken`）在更新後仍會保留。Ultra `modelPath` SLM 層還需要
-      tinybert 模型，會在首次使用時自動下載到 `${DATA_DIR}/models/llmlingua`。Postinstall
-      （`scripts/build/colocateOptionals.mjs`）接著將 SLM 選擇性閉包複製到
-      `dist/node_modules`，使工作者解析到**單一** `@huggingface/transformers` ^4.2.0
-      實例——獨立追蹤僅捆綁 transformers，而非動態匯入的
-      選擇性套件，因此若無此步驟，工作者會載入 llmlingua-2 並使用根目錄的 transformers，
-      導致 SLM 層靜默地失敗但仍保持運作。
-- [ ] `omniroute status` 在無 `.env` 的情況下正常運作（僅限 CLI 權杖路徑，迴環介面）
-- [ ] `curl http://localhost:20128/api/shutdown` 回傳 401（始終受保護的路由）
-- [ ] `curl -H "host: evil.com" http://localhost:20128/api/mcp/sse` 回傳 401（迴環保護）
-- [ ] SQLite 執行時期在首次執行時解析為 `bundled`（捆綁的二進位檔對平台有效）
-- [ ] 當 `node_modules/better-sqlite3` 被刪除時，SQLite 執行時期備援至 `runtime`
-- [ ] Smart MCP 過濾器壓縮真實的 `playwright-mcp browser_snapshot` 輸出（≥50% 縮減）
-- [ ] 所有 10 個 `skills/omniroute*/SKILL.md` 檔案均可透過原始 GitHub URL 公開獲取
-- [ ] 入門精靈在新安裝時顯示「運作方式」分層導覽步驟
-- [ ] 首頁儀表板的分層覆蓋率小工具顯示已設定／啟用中的計數
+      `js-tiktoken`）在更新後仍然保留。ultra `modelPath` SLM 層級也需要
+      tinybert 模型，首次使用時會自動下載至 `${DATA_DIR}/models/llmlingua`。接著，postinstall
+      (`scripts/build/colocateOptionals.mjs`) 會將 SLM 選用相依套件閉包集中放置到
+      `dist/node_modules`，讓 worker 只解析到單一 `@huggingface/transformers` ^4.2.0
+      執行個體 — 獨立追蹤僅綑綁 transformers，不包含動態匯入的
+      選用套件；若未如此處理，worker 會讓 llmlingua-2 搭配根目錄的 transformers 載入，
+      而 SLM 層級將在無提示的情況下失效並採用開放式備援。
+- [ ] `omniroute status` 在沒有 `.env` 時也能運作（CLI 權杖路徑，僅限迴送介面）
+- [ ] `curl http://localhost:20128/api/shutdown` 回傳 401（永遠受保護的路由）
+- [ ] `curl -H "host: evil.com" http://localhost:20128/api/mcp/sse` 回傳 401（迴送介面防護）
+- [ ] SQLite 執行階段在首次執行時解析為 `bundled`（綑綁的二進位檔對該平台有效）
+- [ ] 刪除 `node_modules/better-sqlite3` 時，SQLite 執行階段會退回使用 `runtime`
+- [ ] Smart MCP 篩選器可壓縮真實的 `playwright-mcp browser_snapshot` 輸出（縮減 ≥50%）
+- [ ] 所有 10 個 `skills/omniroute*/SKILL.md` 檔案皆可透過原始 GitHub URL 公開取得
+- [ ] 全新設定時，初始設定精靈會顯示「運作方式」層級導覽步驟
+- [ ] 首頁儀表板的層級涵蓋範圍小工具會顯示已設定／啟用的數量
+
+---
+
+## 3.9.0 LTS cut（3.8.58排練）
+
+v3.8.59 之後的下一個版本是 3.9.0，它的尖端變成了兩個長期存在的分支： `stable/v3` （v3 LTS行， npm `latest`）和`develop` （v4，升至 4.0.0， npm `nightly`）。 branch/channel模型、轉送埠和標籤位於[RELEASE_STRATEGY.md](./RELEASE_STRATEGY.md)中；該計畫屬於[ROADMAP](../../ROADMAP.md) （第 3 階段）。剪切運行一次；3.8.58 在 fork 上進行端對端排練，3.8.59 以[GO/NO-GO檢查表](./LTS_GO_NO_GO.md)結束。
+
+### 試運行（唯讀，隨時安全）
+
+```bash
+npm run release:dry-run-lts-cut                       # the real cut: 3.9.0 from HEAD, previous tag v3.8.59
+npm run release:dry-run-lts-cut -- --from <3.9.0-tip> # pin the source commit
+```
+
+`scripts/release/dry-run-lts-cut.mjs`不執行任何操作：它讀取 git 和`gh`並列印整個序列—前提條件（來源解析，來源儲存庫具有完整歷史記錄—淺克隆無法推送`stable/v3`，接收方拒絕第一個嫁接父級的包，因此從完整克隆或`git fetch --unshallow origin`中剪切第一個—先前標籤存在， `package.json`是目標版本， `release-freeze`問題已打開，現有發布分支上沒有打開`Release branch not green`問題—不存在的分支存在報告`?`未知，從不綠色—全方位隊列登陸發布PRs （G11： `config/merge-queue/config.json`有效，其`bases`管理髮布分支， `mode` `live`，其`develop`存在）， `release/*`規則集仍然阻止刪除`stable/v3`強制`if:` true（並且由儲存庫變數保持閘控或固定到儲存庫）規範儲存庫）、預期的 dist 標籤（`latest` → 3.9.0、 `next`和`nightly`為空）和回滾。退出`0` = `RESULT: READY`、 `1` =阻塞前提條件失敗 (`✗`)、 `2` =使用錯誤。 `--advisory <id,...>`將檢查降級為警告（`!`）而不隱藏它。
+
+在 3.9.0 版本凍結仍處於開啟狀態時執行真實剪切的試運行—分支是在標籤之後、階段 12c 解除凍結之前創建的。
+
+### 3.8.58 排練（僅限 fork）
+
+```bash
+# 1. Dry-run on the current tip with rehearsal parameters
+npm run release:dry-run-lts-cut -- --target-version 3.8.58 --previous-tag v3.8.57 \
+  --advisory freeze,base-green
+
+# 2. Execute against a FORK remote (origin, or any remote whose URL is the canonical
+#    repository, is refused; every step asks for confirmation on the terminal)
+git remote add rehearsal https://github.com/<you>/OmniRoute.git
+node scripts/release/dry-run-lts-cut.mjs --execute --remote rehearsal \
+  --target-version 3.8.58 --previous-tag v3.8.57 --advisory freeze,base-green
+
+# 3. Exercise the dormant workflows in the fork (workflow_dispatch where the dry-run
+#    reports a canonical-repository pin), then roll back
+node scripts/release/dry-run-lts-cut.mjs --execute --rollback --remote rehearsal \
+  --target-version 3.8.58 --previous-tag v3.8.57 --advisory freeze,base-green
+```
+
+開發碰撞提交是使用 git 管道構建的（不觸及任何工作樹），並碰撞與循環開放提交相同的五個文件： `package.json`、 `open-sse/package.json`、 `electron/package.json`、 `package-lock.json`和`docs/openapi.yaml`。之後，在第一個PR之前， `[4.0.0]` CHANGELOG部分及其 i18n 鏡像在`develop`上開啟。該腳本永遠不會更改 npm dist-tags —在臨時包上排練這些內容。
+
+### PR預覽神器（建置一次，提升相同位元組）
+
+`.github/workflows/preview-artifact.yml`從PR頭建構一個生產 tarball 並驗證確切的建置（#8084 slice (a)）。僅限同一儲存庫PRs ；沒有任何內容被發布。
+
+```bash
+gh workflow run preview-artifact.yml -f pr_number=<N>   # or add the `preview-artifact` label
+gh run download <run-id> --name preview-artifact-pr<N>-<sha7> --dir preview
+cd preview && sha256sum -c SHA256SUMS
+gh attestation verify omniroute-*.tgz --repo cheaper-inference/OmniRoute
+npm install -g ./omniroute-*.tgz                          # preview install
+```
+
+運行操作`npm ci`、 `npm run build:release`、 `npm run check:pack-artifact`，打包 tarball，運行`npm run check:pack-boot` （假秘密，臨時資料目錄），重新打包並失敗，除非摘要相同， `scripts/release/artifact-identity.mjs`記錄`artifact-identity.json` （頭SHA，基礎SHA，鎖定文件哈希，平台，arch，節點ABI，捆綁器，構建作業並在單獨的—作業中證明）。推廣預覽意味著安裝該 tarball：永遠不要從原始程式碼重建。
+
+### 剪切（3.9.0， GO之後）
+
+1. GO記錄在[LTS_GO_NO_GO.md](./LTS_GO_NO_GO.md) 。
+2. `npm run release:dry-run-lts-cut -- --from v3.9.0`印出`RESULT: READY`。
+3. 使用空運行列印—命令手動在`origin`上建立分支，腳本拒絕推送到`origin`。若要重複使用經過審查的開發提交，請先針對您的 fork 在 3.9.0 提示上執行`--execute`演練；它列印SHAs，並且可以推送相同的提交：
+
+   ```bash
+   git push origin <stable-sha>:refs/heads/stable/v3 <develop-sha>:refs/heads/develop
+   ```
+
+4. 在第一個PR登陸之前保護`stable/v3`和`develop` （規則集+合併佇列）。
+5. 休眠工作流程會根據分支存在而開啟： `forward-port.yml` （推送到`stable/v3`）、 `validate-stable-pr.yml` （PRs到`stable/v3`）和`nightly-v4-build.yml` （建構`develop`）。在上線之前，設定`secrets.FORWARD_PORT_TOKEN`儲存庫機密（以便CI在轉發連接埠PRs上運行）；每晚發布將保持關閉狀態，直到所有者將儲存庫變數`vars.NIGHTLY_PUBLISH`設定為`true`並且 npm Trusted Publishing 接受`nightly-v4-build.yml`。通道解析度為`scripts/release/dist-tag.mjs`，與`npm-publish.yml`使用的解析器相同。
+6. 驗證頻道： `npm view omniroute dist-tags --json`顯示`latest` = 3.9.0，且在 v4 發布之前沒有`next` / `nightly` 。
+7. 如果需要的話回滾： `git push origin --delete refs/heads/stable/v3 refs/heads/develop`和`npm dist-tag add omniroute@3.8.59 latest`。
 
 ---
 
 ## 回滾
 
-若發行版本有重大問題：
+如果發布版本出現嚴重問題：
 
-1. `gh release edit vX.Y.Z --prerelease`（標記為非最新）
-2. `git tag -d vX.Y.Z && git push --delete origin vX.Y.Z`（僅在使用者尚未採用時）
-3. 或者：在 `release/vX.Y.0` 上進行 hotfix → 修補版本 `vX.Y.(Z+1)`
-4. 立即在 GitHub Discussions 和 Discord 中溝通
+1. `gh release edit vX.Y.Z --prerelease`（標記為非最新版本）
+2. `git tag -d vX.Y.Z && git push --delete origin vX.Y.Z`（僅限尚未被使用者採用時）
+3. 或者：在 `release/vX.Y.0` 上進行緊急修復 → 發布修補版本 `vX.Y.(Z+1)`
+4. 立即在 GitHub Discussions 和 Discord 中通知
 
-## 嚴格規則
+## 強制規則
 
-- 絕不直接提交到 `main`
+- 絕不直接提交至 `main`
 - 絕不對 `main` 或 `release/*` 分支使用 `git push --force`
-- 絕不跳過 Husky hooks（`--no-verify`）
-- 絕不提交機密、憑證或 `.env` 檔案
-- 覆蓋率必須維持 ≥60/60/60/60（statements／lines／functions／branches）
-- 在變更 `src/`、`open-sse/`、`electron/` 或 `bin/` 中的正式程式碼時，務必包含或更新測試
+- 絕不略過 Husky hooks（`--no-verify`）
+- 絕不提交機密資訊、憑證或 `.env` 檔案
+- 覆蓋率必須維持在 ≥60/60/60/60（陳述式/程式碼行/函式/分支）
+- 變更 `src/`、`open-sse/`、`electron/` 或 `bin/` 中的正式環境程式碼時，務必新增或更新測試
 
-## 自動化同步檢查
+## 自動同步檢查
 
-在開啟 PR 前在本機執行文件同步檢查：
+建立 PR 前，請先在本機執行文件同步防護檢查：
 
 ```bash
 npm run check:docs-sync
 ```
 
-CI 也會在 `.github/workflows/ci.yml`（lint 工作）中執行此檢查。
+CI 也會在 `.github/workflows/ci.yml` 中執行此檢查（lint 工作）。

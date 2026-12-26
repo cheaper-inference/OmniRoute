@@ -6,127 +6,111 @@
 
 ## `claude-web`
 
-`claude-web` በተረጋገጠ `claude.ai` የአሳሽ ክፍለ-ጊዜ በኩል የOpenAI-ቅርጸት የውይይት ጥያቄዎችን ይልካል። አስፈጻሚው የቀረበውን cookie መደበኛ ቅርጽ ያስይዛል፣ አንድ የተረጋገጠ ድርጅት ይወስናል፣ የውይይት ሁኔታን ያዘጋጃል፣ ቀጥተኛ ወይም የአሳሽ ማጓጓዣን ይመርጣል፣ እና የላይኛውን SSE ምላሽ በጥብቅ ይተረጉማል። የማቀናበሪያ ሂደቱ በ
-`open-sse/executors/claude-web.ts:320` ውስጥ ይገኛል።
+`claude-web` የOpenAI-ቅርጸት ውይይት ጥያቄዎችን በ `claude.ai` አሳሽ ክፍለ ጊዜ ይልካል። ፈጻሚው የቀረበውን ኩኪ መደበኛ ያደርገዋል፣ አንድ የተረጋገጠ ድርጅት ይፈታል፣ የውይይት ሁኔታን ያዘጋጃል፣ የቀጥታ ወይም የአሳሽ ማጓጓዣን ይመርጣል እና የላይኛውን SSE ምላሽ በጥብቅ ይተረጉማል። ኦርኬስትራ በ `open-sse/executors/claude-web.ts:320` ነው።
 
-> **የWeb Cookie አቅራቢዎችን አዲስ እየተጠቀሙ ነው?**
+> **ለድር ኩኪ አቅራቢዎች አዲስ?**
 >
-> ይህን ለአቅራቢው የተለየ መመሪያ ከመከተልዎ በፊት፣ ለአጠቃላይ የማዋቀር ሂደት፣ የማረጋገጫ መመሪያ፣ ገደቦች እና መላ ፍለጋ **`docs/getting-started/WEB-COOKIE-GUIDE.md`**ን ያንብቡ።
+> አንብብ**`docs/getting-started/WEB-COOKIE-GUIDE.md`** ይህንን አቅራቢ-ተኮር መመሪያ ከመከተልዎ በፊት ለአጠቃላይ ማዋቀር ሂደት፣ የማረጋገጫ መመሪያ፣ ገደቦች እና መላ ፍለጋ።
 
 ### የሞዴል ካታሎግ
 
-የአቅራቢው መዝገብ በአሁኑ ጊዜ በትክክል እነዚህን ሰባት የማይለዋወጡ የሞዴል IDዎች ያቀርባል
-(`open-sse/config/providers/registry/claude/web/index.ts:11`):
+የአቅራቢው መዝገብ እነዚህን አራት የማይንቀሳቀስ ሞዴል IDs (`open-sse/config/providers/registry/claude/web/index.ts:17`) በትክክል ያጋልጣል
 
-| የሞዴል ID                     | የማሳያ ስም                |
-| --------------------------- | ---------------------- |
-| `claude-fable-5`            | Claude Fable 5 (ድር)    |
-| `claude-opus-4-8`           | Claude Opus 4.8 (ድር)   |
-| `claude-sonnet-5`           | Claude Sonnet 5 (ድር)   |
-| `claude-haiku-4-5-20251001` | Claude Haiku 4.5 (ድር)  |
-| `claude-opus-4-7`           | Claude Opus 4.7 (ድር)   |
-| `claude-opus-4-6`           | Claude Opus 4.6 (ድር)   |
-| `claude-sonnet-4-6`         | Claude Sonnet 4.6 (ድር) |
+| ሞዴል ID                   | የማሳያ ስም                |
+| ------------------------ | ---------------------- |
+| `claude-sonnet-5-5`      | Claude Sonnet 5.5 (ድር) |
+| `claude-haiku-5-5`       | Claude Haiku 5.5 (ድር)  |
+| `claude-sonnet-5`        | Claude Sonnet 5 (ድር)   |
+| `claude-3-opus-20240229` | Claude Opus 3 (ድር)     |
 
-ተለዋዋጭ የሞዴል ፍለጋ ለዚህ አቅራቢ አልተተገበረም። ከላይ ያለው ዝርዝር የአሂድ-ጊዜ ካታሎግ ነው።
+ማንኛውም ሌላ ነገር ወደ `claude.ai` ከመላኩ በፊት ID በ 400 ውድቅ ተደርጓል።
 
-### የማረጋገጫ መረጃዎች እና የድርጅት መወሰን
+> **የጡረታ ሞዴል;** `claude-sonnet-4-6` ከአሁን በኋላ በነጻ claude.ai መራጭ አይሰጥም (በ2026-12-07 ቀረጻ ላይ እንደ ጡረታ ተዘርዝሯል እና በ2026-12-15 ተወግዷል) ስለዚህ በመዝገቡ ውስጥ የለም። ጥያቄዎች ከ `cw/claude-sonnet-4-6` ጋር ተያይዘው 400 ይመልሱ። በምትኩ የተዘረዘረውን ሞዴል ተጠቀም (`claude-haiku-5-5` ነባሪ ነው)።
 
-ሙሉውን የ`claude.ai` Cookie ራስጌ ወይም ብቻውን የክፍለ-ጊዜ እሴት ያቅርቡ። ብቻቸውን የቀረቡ እሴቶች ወደ `sessionKey` መደበኛ ቅርጽ ይለወጣሉ፤ ሌሎች cookies ከቀረቡ እንዳሉ ይጠበቃሉ። አስፈጻሚው cookieውን በ`cookie` ወይም `apiKey` በኩል ይቀበላል፣ እና አማራጭ የ`deviceId` እና `orgId` እሴቶችን ከግንኙነት ውሂቡ ያነባል
-(`open-sse/executors/claude-web.ts:72`)።
+ተለዋዋጭ ሞዴል ግኝት ለዚህ አቅራቢ አልተተገበረም። ከላይ ያለው ዝርዝር የአሂድ ጊዜ ካታሎግ ነው።
 
-`orgId` ከሌለ፣ አስፈጻሚው `GET https://claude.ai/api/organizations`ን ይጠራል እና በተረጋገጠው Claude Web ክፍለ-ጊዜ የተመለሰውን የመጀመሪያ ድርጅት ይጠቀማል
-(`open-sse/executors/claude-web.ts:141`)። ትክክለኛ ድርጅት ካልተመለሰ በደህንነት ይዘጋል፣ ውድቅ የተደረገ የክፍለ-ጊዜ ፈቃድን እንደ 401 ሪፖርት ያደርጋል፣ እና የCloudflare ፈተናን ከማረጋገጫ አለመሳካት ይለያል።
+> [!WARNING]
+> **Claude ድር የነጻ claude.ai ተጠቃሚዎች Claude የሚደርሱበት መንገድ እንጂ የሚከፈልባቸው ተጠቃሚዎች አይደለም።** የሚከፈልበት መለያ የአገልግሎት ውሉን በመጣስ እስከመጨረሻው የመታገድ ዕድሉ ከፍተኛ ነው። ለዚያም የዚህ አቅራቢ ሞዴል ዝርዝር ነፃ መለያ ሊጠቀምባቸው የሚችሉትን ሞዴሎች ብቻ እና Opus 3ን ብቻ ይይዛል፣ ይህም Claude ኮድ አይሰጥም።** የሚከፈልባቸው ተጠቃሚዎች በምትኩ Claude ኮድን ወይም Anthropic API እንዲጠቀሙ ይመከራሉ።** ኦፐስ 3 ካልፈለጉ በስተቀር።
 
-### የውይይት ክዋኔዎች
+### የምስክር ወረቀቶች እና የድርጅት መፍታት
 
-አማራጩ የከፍተኛ-ደረጃ `claude_web` ነገር ጥብቅ ነው። ያልታወቁ መስኮች ውድቅ ይደረጋሉ። ተቀባይነት ያላቸው መስኮቹ በ`open-sse/executors/claude-web/session.ts:50` ውስጥ ተገልጸዋል፦
+ሙሉውን `claude.ai` ኩኪ ራስጌ ወይም ባዶ የክፍለ ጊዜ እሴት ያቅርቡ። ባዶ ዋጋዎች ወደ `sessionKey` የተለመዱ ናቸው; ሌሎች ኩኪዎች ከቀረቡ ይጠበቃሉ. ፈፃሚው ኩኪውን በ `cookie` ወይም `apiKey` ይቀበላል እና አማራጭ `deviceId` እና `orgId` እሴቶችን ከግንኙነት ውሂቡ (`open-sse/executors/claude-web.ts:72`) ያነባል።
 
-| መስክ                   | ትርጉም                                         |
-| --------------------- | -------------------------------------------- |
-| `operation`           | በነባሪ `completion`፤ እንደገና ለመሞከር `retry`ን ይጠቀሙ |
-| `conversation_id`     | ለነባር ውይይት ግልጽ UUID                           |
-| `parent_message_uuid` | ለወላጅ የረዳት መልዕክት ግልጽ UUID                     |
-| `timezone`            | ትክክለኛ የIANA የሰዓት-ሰቅ ስም                       |
-| `locale`              | በመዋቅር ትክክለኛ locale                           |
-| `tool_states`         | አማራጭ የመለያ መሣሪያ-ሁኔታ ድርድር፣ እስከ 128 ግቤቶች የተገደበ  |
+`orgId` ከሌለ፣ ፈፃሚው `GET https://claude.ai/api/organizations` ይደውላል እና በተረጋገጠው Claude የድር ክፍለ ጊዜ (`open-sse/executors/claude-web.ts:141`) የተመለሰውን የመጀመሪያውን ድርጅት ይጠቀማል። ምንም የሚሰራ ድርጅት ካልተመለሰ ይዘጋዋል፣ ውድቅ የተደረገ የክፍለ ጊዜ ፍቃድ እንደ 401 ሪፖርት ያደርጋል፣ እና የ Cloudflare ፈተናን ከማረጋገጫ ውድቀት ይለያል።
 
-የተዘጋጁ ጥያቄዎች ከሁለት የላይኛ ጫፍ ነጥቦች አንዱን ይጠቀማሉ
-(`open-sse/executors/claude-web.ts:203`)፦
+### የውይይት ስራዎች
 
-- አዲስ ወይም ተከታይ ዙር ወደ
-  `POST https://claude.ai/api/organizations/{orgId}/chat_conversations/{conversationId}/completion` ይለጥፋል።
-- የድጋሚ ሙከራ ወደ
-  `POST https://claude.ai/api/organizations/{orgId}/chat_conversations/{conversationId}/retry_completion` ይለጥፋል።
+የአማራጭ ከፍተኛ ደረጃ `claude_web` ነገር ጥብቅ ነው። ያልታወቁ መስኮች ውድቅ ተደርገዋል። ተቀባይነት ያላቸው መስኮች በ `open-sse/executors/claude-web/session.ts:50` ውስጥ ተገልጸዋል፡-
 
-አዲስ ዙር `create_conversation_params`ን ያካትታል። በመሸጎጫ የተቀመጠ ወይም በግልጽ የተገናኘ ተከታይ ዙር `parent_message_uuid`ን ያካትታል እና `create_conversation_params`ን ይተዋል። ድጋሚ ሙከራ ሁለቱንም የውይይት እና የወላጅ-መልዕክት ሁኔታ ይፈልጋል፣ እና ምንም ጥያቄ አይልክም
-(`open-sse/executors/claude-web/session.ts:254`)። አዲስ ውይይቶች የተረጋገጠውን UI በ`/new` ላይ ይከፍታሉ፤ በመሸጎጫ የተቀመጡ ወይም በግልጽ የተገናኙ ተከታይ ዙሮች ትክክለኛውን የውይይት ገጽ ይከፍታሉ
-(`open-sse/executors/claude-web/session.ts:324`)።
+| መስክ                   | ትርጉም                                        |
+| --------------------- | ------------------------------------------- |
+| `operation`           | `completion` በነባሪ; እንደገና ለመሞከር `retry` ይጠቀሙ |
+| `conversation_id`     | ለነባር ውይይት ግልጽ UUID                          |
+| `parent_message_uuid` | ለወላጅ ረዳት መልእክት ግልጽ UUID                     |
+| `timezone`            | ልክ የሆነ IANA የሰዓት-ዞን ስም                      |
+| `locale`              | መዋቅራዊ ትክክለኛ አካባቢ                            |
+| `tool_states`         | የአማራጭ መለያ መሣሪያ-ግዛት ድርድር፣ በ128 ግቤቶች የተገደበ    |
 
-የውይይት ሁኔታ በSHA-256 የመለያ ወሰን እና በመደበኛው የጠሪ ግልባጭ ቁልፍ የተደረገ የውስጠ-ማህደረ-ትውስታ መሸጎጫ ነው። ግቤቶች ከ30 ደቂቃዎች በኋላ ጊዜያቸው ያልፋል፣ እና መሸጎጫው በ5,000 ግቤቶች የተገደበ ነው
-(`open-sse/executors/claude-web/session.ts:12`)። ሁኔታው የሚመዘገበው ጥብቁ የዥረት ተንታኝ `message_stop`ን ካየ በኋላ ብቻ ነው፤ የሂደት ዳግም መጀመር ያስወግደዋል። የመሸጎጫ ስህተት ሲኖር፣ ባለብዙ-መልዕክት ጥያቄ ቀደምት መልዕክቶችን በዝምታ ከመጣል ይልቅ ወደ አንድ የመልሶ ማግኛ ጥያቄ ይከታተላል።
+የተዘጋጁ ጥያቄዎች ከሁለት የላይ ተፋሰስ የመጨረሻ ነጥቦች (`open-sse/executors/claude-web.ts:203`) አንዱን ይጠቀማሉ።
 
-locale እና የሰዓት ሰቅ ይህን ቅደም ተከተል ይጠቀማሉ፦ የጥያቄ `claude_web` እሴት፣ የግንኙነት እሴት፣ የአሂድ-ጊዜ እሴት፣ ከዚያም ለlocale `en-US` ወይም ለሰዓት ሰቅ `UTC`
-(`open-sse/executors/claude-web/session.ts:218`)።
+- አዲስ ወይም ተከታይ ወደ `POST https://claude.ai/api/organizations/{orgId}/chat_conversations/{conversationId}/completion` ልጥፎች።
+- ወደ `POST https://claude.ai/api/organizations/{orgId}/chat_conversations/{conversationId}/retry_completion` ልጥፎችን እንደገና ሞክር።
 
-### መሣሪያዎች እና የጥያቄ ጭነቶች
+አዲስ መዞር `create_conversation_params` ያካትታል። የተሸጎጠ ወይም በግልፅ የተገናኘ ክትትል `parent_message_uuid` ያካትታል እና `create_conversation_params` ያስወግዳል። ድጋሚ መሞከር ሁለቱንም የውይይት እና የወላጅ-መልዕክት ሁኔታን ይፈልጋል እና ምንም ጥያቄ አይልክም (`open-sse/executors/claude-web/session.ts:254`)። አዲስ ንግግሮች የተረጋገጠውን UI በ `/new` ይከፍታሉ; የተሸጎጡ ወይም በግልጽ የተገናኙ ክትትሎች ትክክለኛውን የውይይት ገጽ ይከፍታሉ (`open-sse/executors/claude-web/session.ts:324`)።
 
-ቀጥተኛ ጥያቄዎች በጠሪው የቀረቡ በመዋቅር ትክክለኛ የOpenAI function መሣሪያዎችን ብቻ ይለውጣሉ። የተፈበረከ የማይለዋወጥ ነባሪ የመሣሪያ ዝርዝር የለም
-(`open-sse/executors/claude-web/payload.ts:102`)።
+የውይይት ሁኔታ በ SHA-256 መለያ ወሰን እና በቀኖናዊው የደዋይ ግልባጭ የተከፈተ የማህደረ ትውስታ መሸጎጫ ነው። ግቤቶች ከ30 ደቂቃዎች በኋላ ጊዜው ያበቃል እና መሸጎጫው በ 5,000 ግቤቶች (`open-sse/executors/claude-web/session.ts:12`) ተሸፍኗል። ግዛት የሚፈፀመው ጥብቅ ዥረት ተንታኝ `message_stop` ከተመለከተ በኋላ ብቻ ነው; ሂደቱ እንደገና ይጀመራል, ያስወግዱት. በመሸጎጫ ሚስጢር፣ የብዙ መልእክት ጥያቄ ቀደም መልዕክቶችን በፀጥታ ከመጣል ይልቅ ወደ አንድ የመልሶ ማግኛ ጥያቄ ተከታታይነት ተቀይሯል።
 
-የአሳሽ ጥያቄዎች በምትኩ የተረጋገጠውን የUI ጥያቄ ይይዛሉ እና የመለያ መሣሪያዎቹን፣ የመሣሪያ ሁኔታዎቹን እና ግላዊ ቅጦቹን ያቆያሉ። የተዘጋጁት የውይይት፣ ሞዴል፣ የአስተሳሰብ፣ ጥያቄ እና የመልዕክት UUID መስኮች አሁንም የተያዘውን ጥያቄ ይተካሉ
-(`open-sse/executors/claude-web/browserTransport.ts:175`)። የአሳሽ አብነቶች በመለያ፣ ድርጅት፣ cookie፣ locale እና የሰዓት ሰቅ hash ወሰን ይደረግላቸዋል፣ እና ከ30 ደቂቃዎች በኋላ ጊዜያቸው ያልፋል
-(`open-sse/executors/claude-web/browserTransport.ts:11`,
-`open-sse/executors/claude-web/browserTransport.ts:158`)። ቀጥተኛ ጥያቄ የጠሪ መሣሪያዎች ከሌሉት፣ ያንን ወሰን የተደረገለትን አብነት እንደገና ሊጠቀም ይችላል፤ በግልጽ የቀረቡ የጠሪ መሣሪያዎች ቅድሚያ ይኖራቸዋል
-(`open-sse/executors/claude-web/browserTransport.ts:214`)።
+የአካባቢ እና የሰዓት ሰቅ ይህን ቀዳሚነት ይጠቀማሉ `claude_web` እሴት ይጠይቁ፣ የግንኙነት እሴት፣ የአሂድ ዋጋ፣ ከዚያ `en-US` ለአካባቢ ወይም `UTC` ለጊዜ ሰቅ (`open-sse/executors/claude-web/session.ts:218`)።
 
-### የማጓጓዣ ምርጫ
+### መሣሪያዎች እና የክፍያ ጭነት ይጠይቁ
 
-ነባሪው መንገድ `sendClaudeWebDirect()` ነው፤ ይህም በተዋቀረው Chrome 146 መገለጫ እና በቀረበው cookie `tlsFetchClaude()`ን ይጠራል (`open-sse/services/claudeTlsClient.ts:23`)። solver አያስነሳም ወይም ምትክ cookie አይፈጥርም።
+ቀጥተኛ ጥያቄዎች የሚለወጡት በጠዋዩ የሚቀርቡ መዋቅራዊ ትክክለኛ OpenAI ተግባር መሳሪያዎችን ብቻ ነው። ምንም የተሰራ የማይንቀሳቀስ ነባሪ መሳሪያ ዝርዝር (`open-sse/executors/claude-web/payload.ts:102`) የለም።
 
-መለያ-ወሰን ያለው የአሳሽ adapter ዋና transport እንዲሆን `WEB_COOKIE_USE_BROWSER`ን ወደ `1`፣ `true` ወይም `on` ያቀናብሩ። የታወቀ የCloudflare 403 challenge ከቀጥታ transport ወደ አሳሽ adapter ተመልሶ እንዲጠቀም፣ `OMNIROUTE_BROWSER_POOL`ን ከእነዚሁ እሴቶች ወደ አንዱ ያቀናብሩ (`open-sse/executors/claude-web.ts:195`)። ሌሎች የHTTP ውድቀቶች ይህን መመለስ አያስነሱም።
+የአሳሽ ጥያቄዎች በምትኩ የተረጋገጠውን UI ጥያቄን ይይዛሉ እና የመለያ መሳሪያዎቹን፣ የመሳሪያ ሁኔታዎችን እና ግላዊነትን የተላበሱ ቅጦችን ያቆያል። የተዘጋጀ ውይይት፣ ሞዴል፣ ምክንያታዊነት፣ መጠየቂያ እና መልእክት UUID መስኮች አሁንም የተያዘውን ጥያቄ (`open-sse/executors/claude-web/browserTransport.ts:175`) ይሽረዋል። የአሳሽ አብነቶች በሃሽ መለያ፣ ድርጅት፣ ኩኪ፣ አካባቢ እና የሰዓት ሰቅ ተሸፍነዋል እና ከ30 ደቂቃዎች በኋላ የአገልግሎት ጊዜው ያበቃል (`open-sse/executors/claude-web/browserTransport.ts:11`፣ `open-sse/executors/claude-web/browserTransport.ts:158`)። ቀጥተኛ ጥያቄ የደዋይ መሳሪያዎች ከሌለው ያንን ሰፊ አብነት እንደገና መጠቀም ይችላል; ግልጽ የደዋይ መሳሪያዎች ቅድሚያ ይሰጣሉ (`open-sse/executors/claude-web/browserTransport.ts:214`).
 
-የአሳሽ adapter ኩኪዎችን በተመሳሳዩ የጋራ Playwright context ውስጥ ያቆያል፣ ከላይ የተገለጸውን ወሰን የተደረገለት hashed key ይጠቀማል፣ እና completionን ከዚያ context ይልካል (`open-sse/executors/claude-web/browserTransport.ts:444`)። በአሳሽ የተፈታ ኩኪን ወደ ቀጥታ TLS client በፍጹም አይልክም። የአሳሽ ዳግም ሙከራዎች ከተመሳሳዩ ትክክለኛ Playwright context ጋር የተሳሰረ፣ ጊዜው ያላለፈ UI template ያስፈልጋቸዋል (`open-sse/executors/claude-web/browserTransport.ts:467`)። የአሳሽ ምላሽ ንባቦች በተረጋገጠው ገጽ ውስጥ በተከታታይ ይከናወናሉ፣ የጥያቄ ስረዛን ያከብራሉ፣ እና upstream bodyው 16 MiBን እንዳለፈ ወዲያውኑ ይሰርዙታል (`open-sse/executors/claude-web/browserTransport.ts:259`)።
+### የመጓጓዣ ምርጫ
 
-executorው ለጋራው የጥያቄ logger ሚስጥራዊ መረጃዎች የተሰወሩበትን audit projection ይመልሳል፦ organization፣ conversation እና message UUIDs፣ prompt text፣ tool definitions፣ cookies፣ እና device identifiers አይካተቱም (`open-sse/executors/claude-web.ts:237`፣
-`open-sse/executors/claude-web.ts:252`)። የTransport exceptionዎችም የተጣለውን መልዕክት ከመመለስ ይልቅ አጠቃላይ የግንኙነት ስህተት ይመልሳሉ።
+ነባሪው ዱካ `sendClaudeWebDirect()` ነው፣ እሱም በተቀናበረው Chrome 146 መገለጫ እና የቀረበው ኩኪ (`open-sse/services/claudeTlsClient.ts:23`) ጋር `tlsFetchClaude()` ብሎ ይጠራል። ፈቺ አያስነሳም ወይም ምትክ ኩኪ አያመርትም።
 
-### የSSE ባህሪ
+የመለያው ስፋት ያለው አሳሽ አስማሚን ዋና መጓጓዣ ለማድረግ `WEB_COOKIE_USE_BROWSER` ወደ `1`፣ `true` ወይም `on` ያቀናብሩ። የታወቀ Cloudflare 403 ፈተና ከቀጥታ መጓጓዣ ወደ አሳሽ አስማሚ (`open-sse/executors/claude-web.ts:195`) እንዲመለስ ለማስቻል `OMNIROUTE_BROWSER_POOL` ከተመሳሳይ እሴቶች ወደ አንዱ ያቀናብሩ። ሌሎች HTTP ውድቀቶች ያንን ውድቀት አያመጡም።
 
-`createClaudeWebResponse()` የLF ወይም CRLF framing እና ባለብዙ መስመር `data:` fieldsን ይቆጣጠራል። text deltasን ወደ `content`፣ thinking deltasን ወደ `reasoning_content`፣ እና የታወቁ metadata eventsን ወደ `claude_web` response extension ይመድባል። እያንዳንዱ metadata event በራሱ field allowlist በኩል projection ይደረግለታል (`open-sse/executors/claude-web/stream.ts:37`)።
-የconversation፣ parent-message፣ assistant-message፣ እና operation metadataውም በ`X-OmniRoute-Claude-Web-*` headers ውስጥ ይመለሳል (`open-sse/executors/claude-web/stream.ts:364`)።
+የአሳሽ አስማሚው ኩኪዎችን በተሰበሰበው Playwright አውድ ውስጥ ያስቀምጣቸዋል፣ከላይ የተገለጸውን ሰፊ የሃሽ ቁልፍ ይጠቀማል እና ማጠናቀቂያውን ከዚያ አውድ (`open-sse/executors/claude-web/browserTransport.ts:444`) ይልካል። በአሳሽ የተፈታ ኩኪን ወደ ቀጥተኛ TLS ደንበኛ በጭራሽ አይልክም። የአሳሽ ሙከራዎች ጊዜው ያለፈበት UI ከተመሳሳዩ Playwright አውድ (`open-sse/executors/claude-web/browserTransport.ts:467`) ጋር የተሳሰረ አብነት ያስፈልጋቸዋል። የአሳሹ ምላሽ በተረጋገጠው ገጽ ላይ እየጨመረ ይሄዳል፣ የክብር ጥያቄ ይሰረዛል፣ እና የላይኛው አካል ልክ ከ16 MiB (`open-sse/executors/claude-web/browserTransport.ts:259`) በላይ ይሰርዛል።
 
-parserው malformed JSON፣ upstream `error` events፣ ያልታወቁ event types፣ ልክ ያልሆነ ordering፣ content-block mismatches፣ ወይም ከ`message_stop` በፊት EOF ሲያጋጥም በጥንቃቄ ይዘጋል። Streaming output አንድ finish chunk እና አንድ `[DONE]` ያወጣል፤ buffered output ተመሳሳዩን parser ይጠቀማል። parserው `message_stop`ን ወዲያውኑ እንደ terminal ይቆጥራል፣ ተከትሎ የሚመጣውን upstream data ይሰርዛል፣ እና downstream cancellationን ወደ upstream reader ያስተላልፋል (`open-sse/executors/claude-web/stream.ts:461`፣
-`open-sse/executors/claude-web/stream.ts:563`)። ያልተቋጩ SSE lines እና የተከማቹ events በ1 MiB ይገደባሉ (`open-sse/executors/claude-web/stream.ts:17`፣
-`open-sse/executors/claude-web/stream.ts:62`)።
+ፈፃሚው እንደገና የተሻሻለ የኦዲት ትንበያን ለተጋራው ጥያቄ ምዝግብ ማስታወሻ ይመልሳል፡ ድርጅት፣ ውይይት እና መልእክት UUIDs፣ ፈጣን ጽሑፍ፣ የመሳሪያ ትርጓሜዎች፣ ኩኪዎች እና የመሣሪያ መለያዎች አልተካተቱም (`open-sse/executors/claude-web.ts:237`፣ `open-sse/executors/claude-web.ts:252`)። የትራንስፖርት ልዩ ሁኔታዎች ከተጣለ መልእክት ይልቅ አጠቃላይ የግንኙነት ስህተትን ይመልሳሉ።
+
+### SSE ባህሪ
+
+`createClaudeWebResponse()` LF ወይም CRLF ክፈፍ እና ባለብዙ መስመር `data:` መስኮችን ይቆጣጠራል። የጽሑፍ ዴልታዎችን ወደ `content`፣ ዴልታስ ወደ `reasoning_content` በማሰብ እና የሚታወቁ የሜታዳታ ክስተቶችን ወደ `claude_web` ምላሽ ማራዘሚያ ያዘጋጃል። እያንዳንዱ የሜታዳታ ክስተት በራሱ የመስክ ፍቃድ ዝርዝር (`open-sse/executors/claude-web/stream.ts:37`) ይተነብያል። ውይይቱ፣ የወላጅ-መልእክት፣ የረዳት-መልዕክት እና የክወና ዲበ ዳታ እንዲሁ በ `X-OmniRoute-Claude-Web-*` ራስጌዎች (`open-sse/executors/claude-web/stream.ts:364`) ተመልሰዋል።
+
+ተንታኙ ባልተቀረጸ JSON፣ ዥረት ላይ ያሉ `error` ክስተቶች፣ ያልታወቁ የክስተት አይነቶች፣ ልክ ባልሆኑ ቅደም ተከተሎች፣ የይዘት ማገድ አለመዛመጃዎች ወይም EOF ከ `message_stop` በፊት ተዘግቷል። የዥረት ውፅዓት አንድ የማጠናቀቂያ ቁራጭ እና አንድ `[DONE]` ያስወጣል; የታሸገ ውፅዓት ተመሳሳይ ተንታኝ ይጠቀማል። ተንታኙ `message_stop` ወዲያውኑ እንደ ተርሚናል ይመለከተዋል፣ ወደ ላይ ያለውን መረጃ ይሰርዛል፣ እና የታችኛው ተፋሰስ ስረዛን ወደ ላይኛው አንባቢ (`open-sse/executors/claude-web/stream.ts:461`፣ `open-sse/executors/claude-web/stream.ts:563`) ያሰራጫል። ያልተቋረጡ SSE መስመሮች እና የተከማቹ ክውነቶች በ 1 MiB (`open-sse/executors/claude-web/stream.ts:17`, `open-sse/executors/claude-web/stream.ts:62`) ተዘግተዋል.
 
 ### ፋይሎች
 
-| ፋይል                                                      | ዓላማ                             |
-| -------------------------------------------------------- | ------------------------------- |
-| `open-sse/config/providers/registry/claude/web/index.ts` | የማይለወጥ የprovider model registry |
-| `open-sse/executors/claude-web.ts`                       | የExecutor ማስተባበር                |
-| `open-sse/executors/claude-web/payload.ts`               | የPayload እና tool ለውጥ            |
-| `open-sse/executors/claude-web/session.ts`               | የTurn state እና transcript cache |
-| `open-sse/executors/claude-web/transport.ts`             | የቀጥታ transport adapter          |
-| `open-sse/executors/claude-web/browserTransport.ts`      | መለያ-ወሰን ያለው የአሳሽ adapter        |
-| `open-sse/executors/claude-web/stream.ts`                | ጥብቅ የSSE ትርጉም                   |
-| `open-sse/services/claudeTlsClient.ts`                   | ቤተኛ TLS transport               |
-| `open-sse/services/browserPool.ts`                       | የጋራ Playwright contexts         |
+| ፋይል                                                      | ዓላማ                    |
+| -------------------------------------------------------- | ---------------------- |
+| `open-sse/config/providers/registry/claude/web/index.ts` | የማይንቀሳቀስ አቅራቢ ሞዴል መዝገብ |
+| `open-sse/executors/claude-web.ts`                       | አስፈፃሚ ኦርኬስትራ           |
+| `open-sse/executors/claude-web/payload.ts`               | ጭነት እና የመሳሪያ ለውጥ       |
+| `open-sse/executors/claude-web/session.ts`               | ሁኔታ እና ግልባጭ መሸጎጫ ያዙሩ   |
+| `open-sse/executors/claude-web/transport.ts`             | ቀጥተኛ መጓጓዣ አስማሚ         |
+| `open-sse/executors/claude-web/browserTransport.ts`      | መለያ-ወሰን አሳሽ አስማሚ       |
+| `open-sse/executors/claude-web/stream.ts`                | ጥብቅ SSE ትርጉም           |
+| `open-sse/services/claudeTlsClient.ts`                   | ቤተኛ TLS መጓጓዣ           |
+| `open-sse/services/browserPool.ts`                       | የታሰሩ Playwright አውዶች   |
 
-### ሙከራ
+### በመሞከር ላይ
 
-እውነተኛ credentials ሳይኖሩ የማይለዋወጠውን Claude Web suite ያስኪዱ፦
+ያለ እውነተኛ ምስክርነቶች የሚወስነውን Claude Web suite ያሂዱ
 
 ```powershell
 node --import tsx/esm --test tests/unit/claude-web-auto-refresh.test.ts tests/unit/claude-web-browser-transport.test.ts tests/unit/claude-web-executor-split.test.ts tests/unit/claude-web-live-alignment.test.ts tests/unit/claude-web-payload-runtime.test.ts tests/unit/claude-web-session.test.ts tests/unit/claude-web-sonnet5-registry-6209.test.ts tests/unit/claude-web-stream.test.ts tests/unit/claude-web-transport.test.ts tests/unit/claude-web.test.ts tests/unit/issue-6662-repro.test.ts
 ```
 
-በ`tests/unit/claude-web-auto-refresh.test.ts` ውስጥ በPlaywright ላይ የሚመረኮዙት cases በግልጽ ተዘልለዋል። ይህ repository በአሁኑ ጊዜ credentials የሚጠቀም የClaude Web live-test script አልገለጸም፣ ስለዚህ እነዚያ የተዘለሉ cases የruntime ማረጋገጫ አይደሉም።
+በ `tests/unit/claude-web-auto-refresh.test.ts` ውስጥ ያሉት የፕሌይራይት ጥገኛ ጉዳዮች በግልፅ ተዘለዋል። ይህ ማከማቻ በአሁኑ ጊዜ ምስክርነት ያለው Claude የድር የቀጥታ ሙከራ ስክሪፕት አይገልጽም፣ ስለዚህ እነዚያ የተዘለሉ ጉዳዮች የአሂድ ጊዜ ማረጋገጫ አይደሉም።
 
 ### ማዋቀር
 
-1. OmniRouteን በ`npm run dev` ወይም በተገነባ installation ያስጀምሩ።
-2. Dashboard → Providers → Add Providerን ይክፈቱ።
-3. Web Cookie categoryን እና Claude Webን ይምረጡ።
-4. ማረጋገጫ ካለው `claude.ai` request የተቀዳውን ሙሉ Cookie header ይለጥፉ።
+1. OmniRoute በ `npm run dev` ወይም በተሰራ መጫኛ ይጀምሩ።
+2. ዳሽቦርድ → አቅራቢዎችን ክፈት → አቅራቢን ጨምር።
+3. የድር ኩኪ ምድብ እና Claude ድርን ይምረጡ።
+4. ከተረጋገጠ `claude.ai` ጥያቄ የተቀዳውን ሙሉ የኩኪ ራስጌ ለጥፍ።

@@ -1,9 +1,22 @@
+export interface DestinationSubmitPayload {
+  name: string;
+  type: string;
+  enabled: boolean;
+  config: Record<string, unknown>;
+  batchSize: number;
+  startFromCurrentPosition?: boolean;
+  includeBodies: boolean;
+  maxBodyBytes: number;
+  maxRowsPerRun: number;
+}
+
 export interface LogExportFieldDescriptor {
   key: string;
   labelFallback: string;
   type: "text" | "password" | "textarea" | "number" | "boolean" | "select";
   required?: boolean;
   secret?: boolean;
+  defaultValue?: string | number | boolean;
   placeholder?: string;
   helpFallback?: string;
   options?: Array<{ value: string; labelFallback: string }>;

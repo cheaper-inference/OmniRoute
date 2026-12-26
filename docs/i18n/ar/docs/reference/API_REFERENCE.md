@@ -4,46 +4,52 @@
 
 ---
 
-🌐 **Languages:** 🇺🇸 [English](../../../../reference/API_REFERENCE.md) · 🇪🇹 [am](../../../am/docs/reference/API_REFERENCE.md) · 🇦🇿 [az](../../../az/docs/reference/API_REFERENCE.md) · 🇧🇬 [bg](../../../bg/docs/reference/API_REFERENCE.md) · 🇧🇩 [bn](../../../bn/docs/reference/API_REFERENCE.md) · 🇧🇦 [bs](../../../bs/docs/reference/API_REFERENCE.md) · 🇨🇿 [cs](../../../cs/docs/reference/API_REFERENCE.md) · 🇩🇰 [da](../../../da/docs/reference/API_REFERENCE.md) · 🇩🇪 [de](../../../de/docs/reference/API_REFERENCE.md) · 🇬🇷 [el](../../../el/docs/reference/API_REFERENCE.md) · 🇪🇸 [es](../../../es/docs/reference/API_REFERENCE.md) · 🇪🇪 [et](../../../et/docs/reference/API_REFERENCE.md) · 🇮🇷 [fa](../../../fa/docs/reference/API_REFERENCE.md) · 🇫🇮 [fi](../../../fi/docs/reference/API_REFERENCE.md) · 🇫🇷 [fr](../../../fr/docs/reference/API_REFERENCE.md) · 🇮🇪 [ga](../../../ga/docs/reference/API_REFERENCE.md) · 🇮🇳 [gu](../../../gu/docs/reference/API_REFERENCE.md) · 🇳🇬 [ha](../../../ha/docs/reference/API_REFERENCE.md) · 🇮🇱 [he](../../../he/docs/reference/API_REFERENCE.md) · 🇮🇳 [hi](../../../hi/docs/reference/API_REFERENCE.md) · 🇭🇷 [hr](../../../hr/docs/reference/API_REFERENCE.md) · 🇭🇺 [hu](../../../hu/docs/reference/API_REFERENCE.md) · 🇦🇲 [hy](../../../hy/docs/reference/API_REFERENCE.md) · 🇮🇩 [id](../../../id/docs/reference/API_REFERENCE.md) · 🇳🇬 [ig](../../../ig/docs/reference/API_REFERENCE.md) · 🇮🇹 [it](../../../it/docs/reference/API_REFERENCE.md) · 🇯🇵 [ja](../../../ja/docs/reference/API_REFERENCE.md) · 🇬🇪 [ka](../../../ka/docs/reference/API_REFERENCE.md) · 🇰🇭 [km](../../../km/docs/reference/API_REFERENCE.md) · 🇮🇳 [kn](../../../kn/docs/reference/API_REFERENCE.md) · 🇰🇷 [ko](../../../ko/docs/reference/API_REFERENCE.md) · 🇱🇹 [lt](../../../lt/docs/reference/API_REFERENCE.md) · 🇱🇻 [lv](../../../lv/docs/reference/API_REFERENCE.md) · 🇮🇳 [ml](../../../ml/docs/reference/API_REFERENCE.md) · 🇮🇳 [mr](../../../mr/docs/reference/API_REFERENCE.md) · 🇲🇾 [ms](../../../ms/docs/reference/API_REFERENCE.md) · 🇲🇹 [mt](../../../mt/docs/reference/API_REFERENCE.md) · 🇲🇲 [my](../../../my/docs/reference/API_REFERENCE.md) · 🇳🇵 [ne](../../../ne/docs/reference/API_REFERENCE.md) · 🇳🇱 [nl](../../../nl/docs/reference/API_REFERENCE.md) · 🇳🇴 [no](../../../no/docs/reference/API_REFERENCE.md) · 🇮🇳 [or](../../../or/docs/reference/API_REFERENCE.md) · 🇮🇳 [pa](../../../pa/docs/reference/API_REFERENCE.md) · 🇵🇭 [phi](../../../phi/docs/reference/API_REFERENCE.md) · 🇵🇱 [pl](../../../pl/docs/reference/API_REFERENCE.md) · 🇵🇹 [pt](../../../pt/docs/reference/API_REFERENCE.md) · 🇧🇷 [pt-BR](../../../pt-BR/docs/reference/API_REFERENCE.md) · 🇷🇴 [ro](../../../ro/docs/reference/API_REFERENCE.md) · 🇷🇺 [ru](../../../ru/docs/reference/API_REFERENCE.md) · 🇱🇰 [si](../../../si/docs/reference/API_REFERENCE.md) · 🇸🇰 [sk](../../../sk/docs/reference/API_REFERENCE.md) · 🇸🇮 [sl](../../../sl/docs/reference/API_REFERENCE.md) · 🇷🇸 [sr](../../../sr/docs/reference/API_REFERENCE.md) · 🇸🇪 [sv](../../../sv/docs/reference/API_REFERENCE.md) · 🇰🇪 [sw](../../../sw/docs/reference/API_REFERENCE.md) · 🇮🇳 [ta](../../../ta/docs/reference/API_REFERENCE.md) · 🇮🇳 [te](../../../te/docs/reference/API_REFERENCE.md) · 🇹🇭 [th](../../../th/docs/reference/API_REFERENCE.md) · 🇹🇷 [tr](../../../tr/docs/reference/API_REFERENCE.md) · 🇺🇦 [uk-UA](../../../uk-UA/docs/reference/API_REFERENCE.md) · 🇵🇰 [ur](../../../ur/docs/reference/API_REFERENCE.md) · 🇺🇿 [uz](../../../uz/docs/reference/API_REFERENCE.md) · 🇻🇳 [vi](../../../vi/docs/reference/API_REFERENCE.md) · 🇳🇬 [yo](../../../yo/docs/reference/API_REFERENCE.md) · 🇨🇳 [zh-CN](../../../zh-CN/docs/reference/API_REFERENCE.md) · 🇹🇼 [zh-TW](../../../zh-TW/docs/reference/API_REFERENCE.md)
+🌐 **اللغات:** 🇺🇸 [English](./API_REFERENCE.md) | 🇪🇹 [አማርኛ](../i18n/am/docs/reference/API_REFERENCE.md) | 🇸🇦 [العربية](../i18n/ar/docs/reference/API_REFERENCE.md) | 🇦🇿 [Azərbaycan dili](../i18n/az/docs/reference/API_REFERENCE.md) | 🇧🇬 [Български](../i18n/bg/docs/reference/API_REFERENCE.md) | 🇧🇩 [বাংলা](../i18n/bn/docs/reference/API_REFERENCE.md) | 🇧🇦 [Bosanski](../i18n/bs/docs/reference/API_REFERENCE.md) | 🇨🇿 [Čeština](../i18n/cs/docs/reference/API_REFERENCE.md) | 🇩🇰 [Dansk](../i18n/da/docs/reference/API_REFERENCE.md) | 🇩🇪 [Deutsch](../i18n/de/docs/reference/API_REFERENCE.md) | 🇬🇷 [Ελληνικά](../i18n/el/docs/reference/API_REFERENCE.md) | 🇪🇸 [Español](../i18n/es/docs/reference/API_REFERENCE.md) | 🇪🇪 [Eesti](../i18n/et/docs/reference/API_REFERENCE.md) | 🇮🇷 [فارسی](../i18n/fa/docs/reference/API_REFERENCE.md) | 🇫🇮 [Suomi](../i18n/fi/docs/reference/API_REFERENCE.md) | 🇫🇷 [Français](../i18n/fr/docs/reference/API_REFERENCE.md) | 🇮🇪 [Gaeilge](../i18n/ga/docs/reference/API_REFERENCE.md) | 🇮🇳 [ગુજરાતી](../i18n/gu/docs/reference/API_REFERENCE.md) | 🇳🇬 [Hausa](../i18n/ha/docs/reference/API_REFERENCE.md) | 🇮🇱 [עברית](../i18n/he/docs/reference/API_REFERENCE.md) | 🇮🇳 [हिन्दी](../i18n/hi/docs/reference/API_REFERENCE.md) | 🇭🇷 [Hrvatski](../i18n/hr/docs/reference/API_REFERENCE.md) | 🇭🇺 [Magyar](../i18n/hu/docs/reference/API_REFERENCE.md) | 🇦🇲 [Հայերեն](../i18n/hy/docs/reference/API_REFERENCE.md) | 🇮🇩 [Bahasa Indonesia](../i18n/id/docs/reference/API_REFERENCE.md) | 🇳🇬 [Igbo](../i18n/ig/docs/reference/API_REFERENCE.md) | 🇮🇹 [Italiano](../i18n/it/docs/reference/API_REFERENCE.md) | 🇯🇵 [日本語](../i18n/ja/docs/reference/API_REFERENCE.md) | 🇬🇪 [ქართული](../i18n/ka/docs/reference/API_REFERENCE.md) | 🇰🇭 [ខ្មែរ](../i18n/km/docs/reference/API_REFERENCE.md) | 🇮🇳 [ಕನ್ನಡ](../i18n/kn/docs/reference/API_REFERENCE.md) | 🇰🇷 [한국어](../i18n/ko/docs/reference/API_REFERENCE.md) | 🇱🇹 [Lietuvių](../i18n/lt/docs/reference/API_REFERENCE.md) | 🇱🇻 [Latviešu](../i18n/lv/docs/reference/API_REFERENCE.md) | 🇮🇳 [മലയാളം](../i18n/ml/docs/reference/API_REFERENCE.md) | 🇮🇳 [मराठी](../i18n/mr/docs/reference/API_REFERENCE.md) | 🇲🇾 [Bahasa Melayu](../i18n/ms/docs/reference/API_REFERENCE.md) | 🇲🇹 [Malti](../i18n/mt/docs/reference/API_REFERENCE.md) | 🇲🇲 [မြန်မာ](../i18n/my/docs/reference/API_REFERENCE.md) | 🇳🇵 [नेपाली](../i18n/ne/docs/reference/API_REFERENCE.md) | 🇳🇱 [Nederlands](../i18n/nl/docs/reference/API_REFERENCE.md) | 🇳🇴 [Norsk](../i18n/no/docs/reference/API_REFERENCE.md) | 🇮🇳 [ଓଡ଼ିଆ](../i18n/or/docs/reference/API_REFERENCE.md) | 🇮🇳 [ਪੰਜਾਬੀ](../i18n/pa/docs/reference/API_REFERENCE.md) | 🇵🇭 [Filipino](../i18n/phi/docs/reference/API_REFERENCE.md) | 🇵🇱 [Polski](../i18n/pl/docs/reference/API_REFERENCE.md) | 🇵🇹 [Português (Portugal)](../i18n/pt/docs/reference/API_REFERENCE.md) | 🇧🇷 [Português (Brasil)](../i18n/pt-BR/docs/reference/API_REFERENCE.md) | 🇷🇴 [Română](../i18n/ro/docs/reference/API_REFERENCE.md) | 🇷🇺 [Русский](../i18n/ru/docs/reference/API_REFERENCE.md) | 🇱🇰 [සිංහල](../i18n/si/docs/reference/API_REFERENCE.md) | 🇸🇰 [Slovenčina](../i18n/sk/docs/reference/API_REFERENCE.md) | 🇸🇮 [Slovenščina](../i18n/sl/docs/reference/API_REFERENCE.md) | 🇷🇸 [Српски](../i18n/sr/docs/reference/API_REFERENCE.md) | 🇸🇪 [Svenska](../i18n/sv/docs/reference/API_REFERENCE.md) | 🇰🇪 [Kiswahili](../i18n/sw/docs/reference/API_REFERENCE.md) | 🇮🇳 [தமிழ்](../i18n/ta/docs/reference/API_REFERENCE.md) | 🇮🇳 [తెలుగు](../i18n/te/docs/reference/API_REFERENCE.md) | 🇹🇭 [ไทย](../i18n/th/docs/reference/API_REFERENCE.md) | 🇹🇷 [Türkçe](../i18n/tr/docs/reference/API_REFERENCE.md) | 🇺🇦 [Українська](../i18n/uk-UA/docs/reference/API_REFERENCE.md) | 🇵🇰 [اردو](../i18n/ur/docs/reference/API_REFERENCE.md) | 🇺🇿 [Oʻzbekcha](../i18n/uz/docs/reference/API_REFERENCE.md) | 🇻🇳 [Tiếng Việt](../i18n/vi/docs/reference/API_REFERENCE.md) | 🇳🇬 [Yorùbá](../i18n/yo/docs/reference/API_REFERENCE.md) | 🇨🇳 [中文 (简体)](../i18n/zh-CN/docs/reference/API_REFERENCE.md) | 🇹🇼 [中文 (繁體)](../i18n/zh-TW/docs/reference/API_REFERENCE.md)
 
-المرجع الأساسي لواجهة OmniRoute API. يغطي واجهة `/v1` العامة ونقاط نهاية الإدارة الأكثر استخدامًا؛ ويُعد كل من ملف [`docs/openapi.yaml`](../openapi.yaml) القابل للقراءة آليًا وشجرة المسارات ضمن `src/app/api/` المصدرين الشاملين.
+مرجع أساسي لواجهة OmniRoute API. ويغطي نطاق `/v1` العام ونقاط الإدارة الأكثر استخدامًا؛ ويُعد كلٌّ من [`docs/openapi.yaml`](../openapi.yaml) القابل للقراءة آليًا وشجرة المسارات الموجودة ضمن `src/app/api/` المصدرين الشاملين.
+
+للاطلاع على بروتوكول OpenAI المتوافق ومصفوفة إمكانات المزوّدين، راجع
+[`OPENAI_COMPATIBILITY.md`](./OPENAI_COMPATIBILITY.md).
+
+يقدّم كل نشر نسخةً خاصة به من المواصفة عبر `/openapi.yaml`، ويتم إنشاؤها من `docs/openapi.yaml` أثناء عملية البناء. وتتضمن إصدار البناء وعنوان URL نسبيًا للخادم (`./`)، بحيث تبقى الطلبات على المضيف الذي قدّم المستند. أما الأداة التي تستورد الملف الذي تم تنزيله فلا يكون لديها مثل هذا المضيف، ولذلك تحتاج إلى ضبط عنوان URL الأساسي يدويًا.
 
 ---
 
 ## جدول المحتويات
 
-- [إكمالات الدردشة](#chat-completions)
-- [عقود إيجار حصرية للجلسات المُدارة](#exclusive-managed-session-leases)
+- [إكمالات المحادثة](#chat-completions)
+- [عقود إيجار الجلسات المُدارة الحصرية](#exclusive-managed-session-leases)
 - [التضمينات](#embeddings)
-- [توليد الصور](#image-generation)
+- [إنشاء الصور](#image-generation)
 - [التعرّف الضوئي على المستندات](#document-ocr)
-- [سرد النماذج](#list-models)
+- [إدراج النماذج](#list-models)
 - [بيان إضافة المزوّد](#provider-plugin-manifest)
-- [نقاط نهاية التوافق](#compatibility-endpoints)
-- [واجهة برمجة تطبيقات الملفات](#files-api)
-- [واجهة برمجة تطبيقات الدُفعات](#batches-api)
-- [واجهة برمجة تطبيقات البحث](#search-api)
+- [نقاط النهاية للتوافق](#compatibility-endpoints)
+- [واجهة برمجة التطبيقات للملفات](#files-api)
+- [واجهة برمجة التطبيقات للدفعات](#batches-api)
+- [واجهة برمجة التطبيقات للبحث](#search-api)
 - [البث عبر WebSocket](#websocket-streaming)
 - [الحصص والإبلاغ عن المشكلات](#quotas--issues-reporting)
 - [ذاكرة التخزين المؤقت الدلالية](#semantic-cache)
+- [توافق إدارة CLIProxyAPI](#cliproxyapi-management-compatibility)
 - [لوحة المعلومات والإدارة](#dashboard--management)
 - [إدارة المجموعات](#combo-management)
 - [خطافات الويب](#webhooks)
 - [المفاتيح المسجّلة (الإدارة التلقائية)](#registered-keys-auto-management)
 - [بروتوكول الوكلاء](#agents-protocol)
-- [وكلاء الإدارة](#management-proxies)
+- [الوكلاء الوسيطون للإدارة](#management-proxies)
 - [المرونة (موسّعة)](#resilience-extended)
 - [المهارات](#skills)
 - [الذاكرة](#memory)
 - [خادم MCP](#mcp-server)
 - [خادم A2A](#a2a-server)
-- [السحابة والتقييمات والتقدير](#cloud-evals--assess)
+- [السحابة والتقييمات والتقويم](#cloud-evals--assess)
 - [معالجة الطلبات](#request-processing)
 - [المصادقة](#authentication)
 
 ---
 
-## إكمالات الدردشة
+## استكمالات الدردشة
 
 ```bash
 POST /v1/chat/completions
@@ -53,48 +59,100 @@ Content-Type: application/json
 {
   "model": "cc/claude-opus-4-6",
   "messages": [
-    {"role": "user", "content": "اكتب دالةً من أجل..."}
+    {"role": "user", "content": "Write a function to..."}
   ],
   "stream": true
 }
 ```
 
-### الرؤوس المخصّصة
+عندما يُبلغ تحليل النموذج عن نموذج غير معروف، تقوم OmniRoute بإرجاع HTTP `404` مع تعيين `error.code` على `model_not_found` قبل الاتصال بموفر الخدمة الأولية. وهذا ينطبق أيضًا على `/v1/messages` و `/v1/responses`.
 
-| الرأس                    | الاتجاه   | الوصف                                                                                                                                                                      |
-| ------------------------ | --------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `X-OmniRoute-No-Cache`   | الطلب     | اضبطه على `true` لتجاوز ذاكرة التخزين المؤقت                                                                                                                               |
-| `x-omniroute-no-memory`  | الطلب     | اضبطه على `true` لتخطي حقن الذاكرة والمهارات لهذا الطلب (يماثل عدم استخدام ذاكرة التخزين المؤقت، ويتجنب تكلفة الرموز/التكلفة لكل استدعاء)                                  |
-| `X-OmniRoute-Progress`   | الطلب     | اضبطه على `true` للحصول على أحداث التقدم                                                                                                                                   |
-| `X-Session-Id`           | الطلب     | مفتاح جلسة ثابت لتقارب الجلسات الخارجية                                                                                                                                    |
-| `x_session_id`           | الطلب     | يُقبل أيضًا الشكل ذو الشرطة السفلية (عبر HTTP مباشرةً)                                                                                                                     |
-| `X-OmniRoute-Session-Id` | الطلب     | وسم للجلسة/المحادثة يقدّمه المستدعي (ويغذي الذاكرة أيضًا). عند وجوده، يُحفظ حرفيًا في `call_logs.session_tag` لإسناد التكلفة لكل جلسة (#8249) — ولا يُنشأ مطلقًا عند غيابه |
-| `Idempotency-Key`        | الطلب     | مفتاح إزالة التكرار (نافذة مدتها 5 ثوانٍ)                                                                                                                                  |
-| `X-Request-Id`           | الطلب     | مفتاح بديل لإزالة التكرار                                                                                                                                                  |
-| `X-OmniRoute-Cache`      | الاستجابة | `HIT` أو `MISS` (دون بث)                                                                                                                                                   |
-| `X-OmniRoute-Idempotent` | الاستجابة | `true` إذا أُزيل التكرار                                                                                                                                                   |
-| `X-OmniRoute-Progress`   | الاستجابة | `enabled` إذا كان تتبع التقدم مفعّلًا                                                                                                                                      |
-| `X-OmniRoute-Session-Id` | الاستجابة | معرّف الجلسة الفعلي الذي تستخدمه OmniRoute                                                                                                                                 |
-| `X-OmniRoute-Request-Id` | الاستجابة | معرّف ربط الطلب (عندما يكون معروفًا)                                                                                                                                       |
-| `X-OmniRoute-Version`    | الاستجابة | إصدار بناء OmniRoute (موجود دائمًا)                                                                                                                                        |
-| `X-OmniRoute-Cost-Saved` | الاستجابة | المبلغ بالدولار الأمريكي الذي وفّرته ذاكرة التخزين المؤقت عند حدوث `HIT` (لإصابات ذاكرة التخزين المؤقت فقط)                                                                |
-| `X-OmniRoute-Decision`   | الاستجابة | تتبّع التوجيه: `strategy=<name>; provider=<alias>; latency_ms=<n>` (`<name>` هو استراتيجية المجموعة، أو `single` لطلب غير مجمّع) — موجود دائمًا في استجابات الاكتمال       |
+### رؤوس مخصصة
 
-> ملاحظة حول Nginx: إذا كنت تعتمد على الرؤوس التي تحتوي على شرطات سفلية (مثل `x_session_id`)، ففعّل `underscores_in_headers on;`.
+| رأس                      | اتجاه | وصف                                                                                                                                                                                                                                                                                                                                               |
+| ------------------------ | ----- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `X-OmniRoute-No-Cache`   | طلب   | اضبط على `true` لتجاوز ذاكرة التخزين المؤقت                                                                                                                                                                                                                                                                                                       |
+| `x-omniroute-no-memory`  | طلب   | اضبط على `true` لتخطي حقن مهارات + في الذاكرة لهذا الطلب (يعكس عدم وجود ذاكرة تخزين مؤقت، ويتجنب الحمل الزائد token/cost مكالمة)                                                                                                                                                                                                                  |
+| `x-omniroute-no-log`     | طلب   | اضبط على `true` لحذف حمولات request/response من سجلات المكالمات لطلب الاستدلال هذا (جميع مسارات عائلة الدردشة: إكمالات الدردشة، والردود، والرسائل، والإكمالات، Gemini). لا يزال يتم تسجيل الطابع الزمني والنموذج والحالة والمدة وعدد الرموز المميزة. ادمجها مع `x-omniroute-no-memory` و `x-omniroute-no-cache` لإلغاء الاشتراك الكامل في المحتوى |
+| `X-OmniRoute-Progress`   | طلب   | اضبط على `true` لأحداث التقدم                                                                                                                                                                                                                                                                                                                     |
+| `X-Session-Id`           | طلب   | مفتاح جلسة مثبت لتقارب الجلسة الخارجية                                                                                                                                                                                                                                                                                                            |
+| `x_session_id`           | طلب   | تم أيضًا قبول متغير الشرطة السفلية ( HTTP المباشر)                                                                                                                                                                                                                                                                                                |
+| `X-OmniRoute-Session-Id` | طلب   | علامة session/conversation التي يوفرها المتصل (تغذي الذاكرة أيضًا). عند وجوده، لا يتم تجميع `call_logs.session_tag` حرفيًا لإسناد التكلفة لكل جلسة (#8249) — أبدًا عند الغياب                                                                                                                                                                     |
+| `Idempotency-Key`        | طلب   | مفتاح Dedup (نافذة 5s)                                                                                                                                                                                                                                                                                                                            |
+| `X-Request-Id`           | طلب   | مفتاح إلغاء الحذف البديل                                                                                                                                                                                                                                                                                                                          |
+| `x-omniroute-connection` | طلب   | قم بتثبيت طلب نموذج واحد على اتصال موفر واحد (حساب) بواسطة المعرف الخاص به — راجع [تثبيت الحساب لكل طلب](#account-pinning-per-request)                                                                                                                                                                                                            |
+| `x-omniroute-priority`   | طلب   | قم بالتعيين على `background` (حساس لحالة الأحرف) للعمل الذي يمكن تأجيله تحت ضغط الموارد المحلية. يستخدم الرأس المحذوف أو أي قيمة أخرى الأولوية التفاعلية.                                                                                                                                                                                         |
+| `X-OmniRoute-Cache`      | إجابة | `HIT` أو `MISS` (غير متدفق)                                                                                                                                                                                                                                                                                                                       |
+| `X-OmniRoute-Idempotent` | إجابة | `true` إذا تم إلغاء البيانات المكررة                                                                                                                                                                                                                                                                                                              |
+| `X-OmniRoute-Progress`   | إجابة | `enabled` إذا كان تتبع التقدم قيد التشغيل                                                                                                                                                                                                                                                                                                         |
+| `X-OmniRoute-Session-Id` | إجابة | الجلسة الفعالة ID المستخدمة بواسطة OmniRoute                                                                                                                                                                                                                                                                                                      |
+| `X-OmniRoute-Request-Id` | إجابة | معرف ارتباط الطلب (عندما يكون معروفًا)                                                                                                                                                                                                                                                                                                            |
+| `X-OmniRoute-Version`    | إجابة | إصدار بناء OmniRoute ، بناءً على الإجابة على كل طلب عميل API معتمد ببيانات اعتماد صالحة، أو تم قبوله في مثيل لا يتطلب مفتاح API. الطلب المرفوض قبل أن يصل إلى طريقه لا يحصل عليه. ولا يتم إجراء اختبارات مبدئية CORS أو اتصالات WebSocket أو أخطاء من جسر API نفسه                                                                                |
+| `X-OmniRoute-Cost-Saved` | إجابة | USD تم تجنب ذاكرة التخزين المؤقت على HIT (ضربات ذاكرة التخزين المؤقت فقط)                                                                                                                                                                                                                                                                         |
+| `X-OmniRoute-Decision`   | إجابة | تتبع التوجيه: `strategy=<name>; provider=<alias>; latency_ms=<n>` (`<name>` هي استراتيجية التحرير والسرد، أو `single` لطلب غير التحرير والسرد). يتم إرساله عند اكتمال الردود، ما لم يتم فتح الرد قبل الإجابات الأولية (راجع الملاحظة أدناه)                                                                                                       |
 
-> **ترويسات قياس التكلفة:** تحمل استجابات النجاح غير المتدفقة أيضًا مجموعة قياس التكلفة `X-OmniRoute-*` — وهي `X-OmniRoute-Response-Cost` (بالدولار الأمريكي، مع 10 منازل عشرية ثابتة؛ `0.0000000000` للخدمات المجانية/غير المسعّرة)، و`X-OmniRoute-Tokens-In` / `X-OmniRoute-Tokens-Out`، و`X-OmniRoute-Model`، و`X-OmniRoute-Provider`، و`X-OmniRoute-Latency-Ms`، و`X-OmniRoute-Cache-Hit`، و`X-OmniRoute-Fallback-Attempts` (فقط عندما تكون > 0)، بالإضافة إلى `X-OmniRoute-Request-Id` و`X-OmniRoute-Version`. تُصدر هذه الترويسات بواسطة إكمالات المحادثة، و`/v1/responses`، و`/v1/messages`، **وكذلك نقاط نهاية الوسائط** — وهي `/v1/embeddings`، و`/v1/images/generations`، و`/v1/audio/speech`، و`/v1/audio/transcriptions`، و`/v1/rerank`، و`/v1/videos/generations`، و`/v1/music/generations`، و`/v1/moderations` (بتكلفة `0` دائمًا). تُحسب تكلفة الوسائط لكل نمط (لكل صورة، أو لكل ثانية، أو لكل محرف، أو لكل وحدة بحث) عند توفر التسعير، وإلا فتكون `0` (السماح بالمتابعة عند التعذر).
+> **عندما تكون `X-OmniRoute-Decision` مفقودة:** طلب التدفق الذي لا يحتوي على إجابة بعد ثانية واحدة (15 ثانية لبعض مقدمي الخدمة الأبطأ، وبالنسبة لرمز Claude على `/v1/messages`) يحصل على إطارات `200` ولإبقاء على قيد الحياة قبل الإجابات الأولية، لذلك لم يعد من الممكن إرسال الرؤوس التي تصف المسار. الأمر نفسه ينطبق على الطلبات غير المتدفقة التي تنتظر لفترة أطول من `OMNIROUTE_NONSTREAM_KEEPALIVE_MS`، والتي تكون معطلة افتراضيًا. يتم إرسال `X-OmniRoute-Version` في كلتا الحالتين.
 
-> **دلالات تكلفة إصابة ذاكرة التخزين المؤقت:** عند حدوث إصابة في ذاكرة التخزين المؤقت الدلالية (`X-OmniRoute-Cache-Hit: true`)، لا يُجرى أي استدعاء للجهة المنفذة، ولذلك تكون قيمة `X-OmniRoute-Response-Cost` هي `0.0000000000` (التكلفة **الإضافية** لخدمة الإصابة). تُبلَّغ التكلفة الأصلية/التي كان من الممكن تكبدها بشكل منفصل في `X-OmniRoute-Cost-Saved`. ينبغي لمستهلكي بيانات الفوترة جمع قيم `X-OmniRoute-Response-Cost` (فالإصابات لا تكلّف شيئًا)؛ ويمكن لتحليلات ذاكرة التخزين المؤقت تجميع قيم `X-OmniRoute-Cost-Saved`.
+> **إعادة رسم خريطة الجهد:** عندما يخفض OmniRoute `reasoning_effort` لهدف Claude (`max` أو `xhigh` إلى `high` على نموذج بدونه، `minimal` إلى `none`، مما يعني عدم التفكير)، فإن الاستجابة تحمل `X-OmniRoute-Effort-Applied: requested=<effort>; effective=<effort>`. الرأس غائب عندما يتم الاحتفاظ بالجهد كما هو مطلوب.
 
-## عقود الإيجار الحصرية للجلسات المُدارة
+> ملاحظة Nginx: إذا كنت تعتمد على الرؤوس السفلية (على سبيل المثال `x_session_id`)، فقم بتمكين `underscores_in_headers on;`.
 
-يُعد تأجير الجلسات المُدارة حصريًا عقد توجيه اختياريًا ومحايدًا تجاه العميل: يحتفظ مالك نشط واحد
-باتصال OmniRoute مؤهل واحد. ولا يؤجّر نموذجًا، ولا يتطلب OAuth، ولا يحدد
-عميلًا بعينه، ولا يتطلب مزودًا بعينه.
+في ظل ضغط الموارد المرتفع، تقوم البوابة بإلغاء طلبات الخلفية وتتبع الطلبات التفاعلية قواعد القبول المعتادة. في ظل الضغوط الحرجة، يتم رفض طلبات الخلفية دون انتظار القدرة. ترجع استجابات ضغط الخلفية HTTP `503` مع ضبط `error.code` على `resource_pressure` وضبط `error.reason` على `background_shed` ورأس `Retry-After`.
 
-يجب أن يحتوي مفتاح API المستخدم للمصادقة على النطاق `lease:exclusive` وقائمة صريحة غير فارغة
-باسم `allowedConnections`. وتفرض حدود عمليات التعديل في قاعدة البيانات وجود الحقلين معًا عند
-إنشاء المفتاح وإجراء التحديثات الجزئية.
+#### إعادة محاولة دفق رسائل الويب Gemini
+
+بالنسبة لطلب `POST /v1/messages` المتدفق المصادق والموجه مباشرة إلى Gemini Web، أرسل `Idempotency-Key` صريحًا و `x-claude-code-session-id` ثابتًا. تعمل أيضًا جلسة Claude Code المعتادة ID في `metadata.user_id`. كرر كلا المعرفين ونفس نص الطلب وأي توجيه ضغط لإعادة المحاولة. إرسال مفتاح جديد لدورة جديدة متعمدة.
+
+يقوم OmniRoute بتخزين الرد المكتمل مؤقتًا قبل تحرير إطارات أحداث Anthropic الخاصة به. يمكن لإعادة المحاولة في نافذة القصور التي تم تكوينها إعادة تشغيل نفس الإطارات والأداة IDs وإيقاف السبب باستخدام `X-OmniRoute-Idempotent: true` دون إنشاء نموذج آخر. يتم تحديد نطاق الإيصال الموجود في الذاكرة على مفتاح API المصادق عليه والجلسة والنموذج والطلب، ويستمر لمدة خمس ثوانٍ افتراضيًا (حتى دقيقة واحدة)، وله حد 1 MiB لكل رد. تقوم كل عملية بتخزين ما يصل إلى 64 ردًا حديثًا. تغطي الميزانية الإجمالية البالغة 8 MiB أيضًا الحجوزات النشطة والإيصالات التي يحتفظ بها النوادل الحاليون بعد انتهاء صلاحية النافذة. يمكن إعادة محاولة الرد الملغى أو غير المكتمل. عندما تكون ميزانية الاستلام ممتلئة، يستمر تشغيل الدور وتدفقه بشكل طبيعي، ولكن OmniRoute لا يخزن أي إيصال له، لذلك تؤدي إعادة المحاولة إلى إنشاء رد جديد. يتم إغلاق الرد الذي يتجاوز الحد الأقصى للحجم مع ظهور خطأ قبل إرسال أي مخرجات للأداة. يمكن للنقل أن يرسل أصوات البقاء على قيد الحياة الخاصة به.
+
+تنطبق إعادة التشغيل هذه على تدفقات الويب Gemini المباشرة المؤهلة. تتجاوز طلبات عدم التسجيل، وعدم التخزين المؤقت، وعدم التخزين، وتتبع التقدم، وطلبات إخفاء الاستجابة الحساسة عملية إعادة التشغيل هذه. لا يزال العميل المتصل يقرر استدعاءات الأداة التي سيتم تنفيذها.
+
+#### تثبيت الحساب لكل طلب
+
+عندما يكون لدى مقدم الخدمة عدة اتصالات (حسابات أو مفاتيح)، تقوم OmniRoute عادةً باختيار واحدة من خلال استراتيجية اختيار الحساب الخاصة بها. يمكن للطلب بدلاً من ذلك تثبيت اتصال محدد باستخدام رأس `x-omniroute-connection` :
+
+```bash
+curl http://localhost:20128/v1/chat/completions \
+  -H "Authorization: Bearer <your OmniRoute API key>" \
+  -H "Content-Type: application/json" \
+  -H "x-omniroute-connection: <connection id>" \
+  -d '{"model": "codex/gpt-5.5", "messages": [{"role": "user", "content": "hi"}]}'
+```
+
+- **أين تجد معرف.** افتح صفحة الموفر في لوحة المعلومات (** لوحة المعلومات موفري → → <provider>** ) وانقر فوق شريحة معرف `xxxxxxxx…` في صف الاتصال — حيث تقوم بنسخ معرف الاتصال الكامل.
+- **الذي يطلب تكريمه.** طلبات النموذج الفردي (`provider/model`) على `/v1/chat/completions` و `/v1/messages` و `/v1/responses`. تتجاهل المجموعات الرأس: قم بتثبيت حساب في كل خطوة من خطوات التحرير والسرد من خلال اتصال الخطوة الخاصة بدلاً من ذلك.
+- **الدبوس صارم وليس تفضيلاً.** يتم استخدام الاتصال المثبت حصرا. يؤدي الفشل داخل الطلب إلى تسجيل فترة تباطؤ الحساب ولكنه يفعل ذلك** لا** قم بالتدوير إلى حساب شقيق لنفس المزود.
+- **حرر فترة التهدئة والحصص من الدبوس.** أثناء تبريد الاتصال المثبت أو استنفاد الحصة النسبية أو حظره بواسطة سياسة الحصص النسبية، تعود الطلبات اللاحقة إلى اتصالات الموفر الأخرى، تمامًا مثل حركة المرور غير المثبتة.
+- **فشل معرفات غير معروفة أو معطلة.** المعرف غير الموجود في المجموعة النشطة للموفر (محذوف، أو معطل، أو ينتمي إلى موفر آخر) لا يترك أي حساب مؤهل، لذلك يفشل الطلب بدلاً من التوجيه بصمت إلى مكان آخر.
+
+يرسل رمز Claude رؤوسًا مخصصة من خلال `ANTHROPIC_CUSTOM_HEADERS`. ضعه في كتلة `env` الخاصة بـ `~/.claude/settings.json`، أو في `.claude/settings.json` على مستوى المشروع لتثبيت حساب مختلف لكل مشروع:
+
+```jsonc
+{
+  "env": {
+    "ANTHROPIC_BASE_URL": "http://<your OmniRoute>:20128",
+    "ANTHROPIC_AUTH_TOKEN": "<your OmniRoute API key>",
+    "ANTHROPIC_CUSTOM_HEADERS": "x-omniroute-connection: <connection id>",
+  },
+}
+```
+
+المصدر: `src/sse/handlers/chat.ts` (قراءة الرأس)، `src/sse/services/auth.ts` و `src/sse/services/sessionAffinityPin.ts` (تحرير الدبوس والتحقق من المفقودين من التجمع).
+
+> **حقول الطلب المسقطة:** عندما يرفض 400/422 المنبع حقول الطلب ويعيد OmniRoute المحاولة بدونها، فإن الاستجابة تحمل `X-OmniRoute-Dropped-Fields` مع أسماء الحقول المسقطة، مفصولة بفواصل ومرتبة (على سبيل المثال `seed, service_tier`؛ الحقول لكل رسالة تقرأ `messages.*.<name>`). فهو يسرد الأسماء فقط، ولا يقيّم أبدًا، ويغيب عندما لا يتم إسقاط أي شيء. تحملها الاستجابات المتدفقة وغير المتدفقة.
+
+> **رؤوس القياس عن بعد للتكلفة:** تحمل استجابات النجاح غير المتدفقة أيضًا مجموعة القياس عن بعد للتكلفة `X-OmniRoute-*` — `X-OmniRoute-Response-Cost` (USD، الكسور العشرية الثابتة؛ `0.0000000000` لـ free/unpriced) و `X-OmniRoute-Tokens-In` / `X-OmniRoute-Tokens-Out` `X-OmniRoute-Model` و `X-OmniRoute-Provider` و `X-OmniRoute-Latency-Ms` و `X-OmniRoute-Cache-Hit` و `X-OmniRoute-Fallback-Attempts` (فقط عندما > 0)، بالإضافة إلى `X-OmniRoute-Request-Id` و `X-OmniRoute-Version`. تنبعث هذه من خلال إكمال الدردشة، `/v1/responses`، `/v1/messages`،** ونقاط نهاية وسائل الإعلام** — `/v1/embeddings` و `/v1/images/generations` و `/v1/audio/speech` و `/v1/audio/transcriptions` و `/v1/rerank` و `/v1/videos/generations` و `/v1/music/generations` و `/v1/moderations` (تكلفة `0` دائمًا). يتم حساب تكلفة الوسائط لكل طريقة (لكل صورة، لكل ثانية، لكل حرف، لكل وحدة بحث) عندما يكون التسعير متاحًا، وإلا `0` (فشل الفتح).
+
+> **دلالات تكلفة ذاكرة التخزين المؤقت:** في ذاكرة التخزين المؤقت الدلالية HIT (`X-OmniRoute-Cache-Hit: true`) لم يتم إجراء استدعاء المنبع، لذلك `X-OmniRoute-Response-Cost` هو `0.0000000000` (** تزايدي** تكلفة خدمة الضربة). يتم الإبلاغ عن تكلفة original/would-have-been بشكل منفصل في `X-OmniRoute-Cost-Saved`. يجب على المستهلكين الذين يقومون بإعداد الفواتير أن يجمعوا `X-OmniRoute-Response-Cost` (الزيارات لا تكلف شيئًا)؛ يمكن لتحليلات ذاكرة التخزين المؤقت تجميع `X-OmniRoute-Cost-Saved`.
+
+## عقود إيجار الجلسات المُدارة الحصرية
+
+يُعدّ تأجير الجلسات المُدارة الحصري عقد توجيه اختياريًا ومحايدًا تجاه العميل: يحتفظ مالك نشط
+واحد باتصال OmniRoute مؤهل واحد. ولا يؤجّر نموذجًا، ولا يتطلب OAuth، ولا يحدد عميلًا
+معينًا، ولا يتطلب موفرًا معينًا.
+
+يجب أن يمتلك مفتاح API المُصادِق النطاق `lease:exclusive` وقائمة `allowedConnections` صريحة وغير فارغة.
+وتفرض حدود تغيير قاعدة البيانات وجود كلا الحقلين معًا عند إنشاء المفتاح وإجراء التحديثات الجزئية.
 
 ```http
 POST /api/v1/session-leases
@@ -105,9 +163,9 @@ X-OmniRoute-Lease-Owner: vlo_<43-base64url-characters>
 {"action":"acquire","model":"glm/glm-4.6"}
 ```
 
-تعرض استجابات الاستحواذ والتجديد والتحرير الناجحة الطوابع الزمنية و`state` والقيمة الموجبة الدقيقة
-لـ`generation`، لكنها لا تعرض أبدًا الاتصال المحدد أو بيانات الاعتماد. ويوفر التجديد والتحرير
-قيمة `generation` في متن JSON:
+تعرض استجابات الاكتساب والتجديد والتحرير الناجحة الطوابع الزمنية و`state` و`generation` الموجب
+الدقيق، لكنها لا تعرض الاتصال المحدد أو بيانات الاعتماد مطلقًا. يرسل التجديد والتحرير قيمة
+الجيل في نص JSON:
 
 ```json
 { "action": "renew", "generation": 1 }
@@ -117,7 +175,7 @@ X-OmniRoute-Lease-Owner: vlo_<43-base64url-characters>
 { "action": "release", "generation": 1, "reason": "OWNER_EXIT" }
 ```
 
-يمكن لمالك عقد إيجار نشط أن يطلب صراحةً بيانات تعريف وصفية آمنة للخصوصية لارتباطه الحالي:
+يمكن لمالك إيجار نشط طلب بيانات عرض آمنة للخصوصية صراحةً للارتباط الحالي:
 
 ```json
 { "action": "status", "generation": 1 }
@@ -137,38 +195,38 @@ X-OmniRoute-Lease-Owner: vlo_<43-base64url-characters>
 }
 ```
 
-يُسيَّج إجراء الحالة الاختياري هذا بالمالك المبهم، ومفتاح API المُدار والمُصادق عليه، والقيمة الدقيقة
-للجيل النشط، وذلك ضمن معاملة واحدة في قاعدة البيانات. لا تكون `displayName` سوى اسم الاتصال المضبوط
-بعد إزالة المسافات الزائدة؛ وتكون `null` عند عدم وجود اسم مضبوط وآمن. لا يستبدل OmniRoute هذا الاسم
-أبدًا بعنوان بريد إلكتروني أو بهوية حساب مُنشأة. وقيمة المزود هي تسمية عرض غير حساسة، وليست أبدًا
-معرّفًا مُنشأً لمزود متوافق. وتُستبعد بيانات الاعتماد والرموز المميزة وملفات تعريف الارتباط ومعرّفات
-الاتصال أو مفاتيح API الأولية وتجزئات المالك وأسرار التسييج وبيانات التوجيه الداخلية.
+يُؤمَّن إجراء الحالة الاختياري هذا بواسطة المالك غير الشفاف، ومفتاح API المُدار المُصادَق عليه،
+والجيل النشط الدقيق، وذلك ضمن معاملة واحدة في قاعدة البيانات. لا يكون `displayName` سوى اسم
+الاتصال المُكوَّن بعد إزالة المسافات الزائدة؛ ويكون `null` عند عدم وجود اسم مُكوَّن آمن. لا
+يستبدل OmniRoute هذا الاسم مطلقًا ببريد إلكتروني أو بهوية حساب مُولَّدة. وتكون قيمة الموفر
+تسمية عرض غير حساسة، وليست مطلقًا معرّف موفر متوافق مُولَّدًا. تُستبعد بيانات الاعتماد،
+والرموز المميزة، وملفات تعريف الارتباط، ومعرّفات الاتصال أو مفاتيح API الخام، وتجزئات المالكين،
+وأسرار الحماية، وبيانات التوجيه الداخلية.
 
-تُرجع جميع عمليات البحث ذات المفتاح الخاطئ أو المالك الخاطئ أو الجيل القديم، وكذلك عمليات البحث
-المفقودة أو المنتهية الصلاحية أو المُحررة أو المُبطلة، الخطأ نفسه `409 LEASE_FENCE_STALE` من دون
-بيانات تعريف الاتصال. ولا يكون لدى العميل الذي تلقى استجابة انتظار السعة أي ارتباط نشط لفحصه.
-عندما ينقل التوجيه عقد إيجار نشطًا، يظل الجيل نفسه صالحًا وتُرجع الحالة ذريًا الارتباط الجديد، وليس
-القديم أبدًا. ويظل العملاء الحاليون من دون تغيير لأن استجابات الاستحواذ والتجديد والتحرير والانتظار
-تحتفظ ببُناها السابقة.
+تُرجع عمليات البحث باستخدام مفتاح خاطئ أو مالك خاطئ أو جيل قديم أو قيمة مفقودة أو منتهية الصلاحية
+أو مُحرَّرة أو مُبطلة الخطأ نفسه `409 LEASE_FENCE_STALE` دون بيانات وصفية للاتصال. ولا يملك العميل
+الذي تلقى استجابة انتظار السعة أي ارتباط نشط لفحصه. وعندما ينقل التوجيه إيجارًا نشطًا، يظل
+الجيل نفسه صالحًا، وتُرجع الحالة الارتباط الجديد ذريًا، وليس القديم مطلقًا. وتظل العملاء الحاليون
+دون تغيير لأن استجابات الاكتساب والتجديد والتحرير والانتظار تحتفظ بأشكالها السابقة.
 
-لا يغيّر عقد الخادم هذا نقطة `/status` القياسية في OpenAI Codex. يُبلغ Codex القياسي حاليًا عن
-مزود النموذج وحالة المصادقة/الحساب المضمنة، لكنه لا يعرض بيانات تعريف حسابات اعتباطية لمزودين
-مخصصين؛ ويجب أن يستدعي تكامل لاحق للعميل هذا الإجراء وأن يقرر كيفية عرض
+لا يغيّر عقد الخادم هذا نقطة النهاية `/status` الخاصة بـ OpenAI Codex القياسي. يبلّغ Codex
+القياسي حاليًا عن موفر نموذجه وحالة المصادقة/الحساب المضمّنة فيه، لكنه لا يعرض بيانات حساب
+موفر مخصص عشوائية؛ ويجب على تكامل عميل لاحق استدعاء هذا الإجراء وتحديد كيفية عرض
 `connection.displayName`.
 
-بعد ذلك، يرسل كل طلب استدلال مُدار ترويستي التحكم كلتيهما:
+يجب أن يرسل كل طلب استدلال مُدار بعد ذلك رأسي التحكم معًا:
 
 ```http
 X-OmniRoute-Lease-Owner: vlo_<43-base64url-characters>
 X-OmniRoute-Lease-Generation: 1
 ```
 
-يُسيَّج المالك الدقيق والجيل والاتصال النشط ومفتاح API المُصادق عليه مباشرةً قبل كل محاولة مدعومة
-مع المزود العلوي. تفشل إعادة تشغيل المالك والجيل باستخدام مفتاح آخر حتى عندما يسمح ذلك المفتاح
-بالاتصال نفسه. ولا تُخزَّن قيم المالك الأولية بصورة دائمة، ولا تُسجَّل، ولا يُحتفظ بها في لقطة الطلب،
-ولا تُمرَّر إلى المزود العلوي.
+تُؤمَّن قيمة المالك الدقيقة والجيل الدقيق والاتصال النشط ومفتاح API المُصادَق عليه مباشرةً قبل
+كل محاولة مدعومة مع المنبع. وتفشل إعادة استخدام المالك والجيل مع مفتاح آخر حتى عندما يسمح ذلك
+المفتاح بالاتصال نفسه. ولا تُحفظ المالكين الخام أو تُسجَّل أو تُحتفظ بها في لقطة الطلب أو تُمرَّر
+إلى المنبع.
 
-يُرجع التنافس المؤقت HTTP `429` مع `Retry-After` وما يلي:
+يعيد التعارض المؤقت HTTP `429` مع `Retry-After` وما يلي:
 
 ```json
 {
@@ -179,39 +237,38 @@ X-OmniRoute-Lease-Generation: 1
 }
 ```
 
-تعني هذه الاستجابة فقط أن مجموعة العناصر المؤهلة العادية لم تكن فارغة، وأن كل اتصال مرشح متاح
-كان محجوزًا بعقد إيجار نشط لمالك آخر. وتحتفظ النماذج/المزودون غير المدعومين، وعدم تطابق السياسة،
-وفترة التهدئة، والحصة، والحالة الصحية، وغيرها من حالات فشل الأهلية العادية، باستجابات OmniRoute
-الحالية الخاصة بها.
+تعني هذه الاستجابة فقط أن مجموعة المؤهلين العادية لم تكن فارغة، وأن كل مرشح متاح كان محجوزًا
+بواسطة إيجار نشط أجنبي. أما النماذج/الموفرون غير المدعومين، وعدم تطابق السياسة، وفترة التهدئة،
+والحصة، والصحة، وغيرها من حالات فشل الأهلية العادية، فتحتفظ باستجاباتها الحالية في OmniRoute.
 
 ### `x-omniroute-compression`
 
-تجاوز خطة الضغط لكل طلب. يتمتع بأعلى أولوية — إذ يتقدم على تجاوز مجموعة التوجيه،
-والملف الشخصي النشط، والمشغّل التلقائي، والقيمة Default في اللوحة. القيم:
+تجاوز لكل طلب لخطة الضغط. يتمتع بأعلى أولوية — ويتغلب على تجاوز مجموعة التوجيه،
+والملف النشط، والمشغل التلقائي، وDefault في اللوحة. القيم:
 
-| القيمة        | التأثير                                                                                |
-| ------------- | -------------------------------------------------------------------------------------- |
-| `off`         | لا يوجد ضغط لهذا الطلب.                                                                |
-| `default`     | ملف Default المستمد من اللوحة (يتجاهل الملف الشخصي النشط). تظل المحركات الفاقدة معطلة. |
-| `safe`        | إزالة التكرار وطي المسافات البيضاء فقط.                                                |
-| `allow-lossy` | الاحتفاظ بخطة المشغّل لهذا الطلب، بما في ذلك الملخصات وإعادة صياغة الأسلوب.            |
-| `engine:<id>` | محرك واحد عند تمكينه، مثل `engine:rtk`. اشتراك اختياري لذلك المحرك على مستوى الطلب.    |
-| `<combo>`     | مجموعة مُسمّاة، تتم مطابقتها بالاسم أولًا (من دون حساسية لحالة الأحرف)، ثم بالمعرّف.   |
+| Value         | Effect                                                                            |
+| ------------- | --------------------------------------------------------------------------------- |
+| `off`         | لا ضغط لهذا الطلب.                                                                |
+| `default`     | ملف Default المشتق من اللوحة (يتجاهل الملف النشط). وتظل المحركات الفاقدة متوقفة.  |
+| `safe`        | إزالة التكرار وطيّ المسافات البيضاء فقط.                                          |
+| `allow-lossy` | الاحتفاظ بخطة المشغّل لهذا الطلب، بما في ذلك الملخصات وإعادة كتابة الأسلوب.       |
+| `engine:<id>` | محرك واحد عند تمكينه، مثل `engine:rtk`. تفعيل اختياري لذلك المحرك لكل طلب.        |
+| `<combo>`     | مجموعة مُسمّاة، تتم مطابقتها بالاسم (دون حساسية لحالة الأحرف) أولًا، ثم بالمعرّف. |
 
 ملاحظات:
 
-- تُتجاهل القيم غير المعروفة (ولا يُرفض الطلب أبدًا)؛ ويعود الحل إلى ترتيب الأولوية العادي للمشغّل.
-- إذا اشتركت مجموعات متعددة في اسم واحد، فمرّر **id** المجموعة للحصول على تطابق حتمي.
-- لا يمكن تحديد مجموعة اسمها `off` أو `default` بالاسم (لأن هاتين الكلمتين المفتاحيتين تُفسَّران أولًا)؛ لذا أشِر إلى هذه المجموعة بواسطة معرّفها.
-- مفتاح الضغط الرئيسي هو بوابة صارمة: عندما يكون الضغط معطلًا عموميًا، لا يمكن لهذا الترويس تمكينه.
+- تُتجاهل القيم غير المعروفة (ولا يُرفض الطلب مطلقًا)؛ ويستمر الحل وفق أولوية المشغّل العادية.
+- إذا اشتركت مجموعات متعددة في اسم واحد، فأرسل **المعرّف** `id` للمجموعة لضمان تطابق حتمي.
+- لا يمكن تحديد مجموعة اسمها `off` أو `default` بالاسم (إذ تُفسَّر تلك الكلمات المفتاحية أولًا)؛ ويجب الإشارة إلى هذه المجموعة بمعرّفها.
+- مفتاح الضغط الرئيسي هو بوابة صارمة: عند تعطيل الضغط عالميًا، لا يمكن لهذا الرأس تفعيله.
 
-تُعاد الخطة المطبقة في ترويسة الاستجابة:
+تُعاد الخطة المطبقة في رأس الاستجابة:
 
 ```
 X-OmniRoute-Compression: <mode>; source=<source>
 ```
 
-حيث تكون `<source>` واحدة من `request-header` أو `routing-override` أو `active-profile` أو `auto-trigger` أو `default` أو `off`.
+حيث يكون `<source>` واحدًا من `request-header` أو `routing-override` أو `active-profile` أو `auto-trigger` أو `default` أو `off`.
 
 ---
 
@@ -224,22 +281,18 @@ Content-Type: application/json
 
 {
   "model": "nebius/Qwen/Qwen3-Embedding-8B",
-  "input": "The food was delicious"
+  "input": "كان الطعام لذيذًا"
 }
 ```
 
 المزوّدون المتاحون: Nebius وOpenAI وMistral وTogether AI وFireworks وNVIDIA و**OpenRouter** وJina AI.
 
-تكون معرّفات الكتالوج بالصيغة `provider/model` (مثال: `jina-ai/jina-embeddings-v5-omni-small`). كما يمكن استخدام معرّفات نماذج Jina المجرّدة التي تظهر في السجل (مثل `jina-embeddings-v5-text-small` و`jina-reranker-v3.5`). تستخدم عمليات التضمين/إعادة الترتيب/التصنيف/التقسيم في Jina بيانات اعتماد لوحة التحكم `jina-ai` أولًا؛ ولا يُستخدم `JINA_AI_API_KEY` كخيار احتياطي إلا في حال عدم وجود مفتاح في لوحة التحكم. بطاقة `jina-reader` مخصّصة فقط لـ Reader / `r.jina.ai`‏ (`POST /v1/web/fetch`)، ولا توفّر أبدًا خدمات التضمين أو إعادة الترتيب.
+معرّفات الكتالوج هي `provider/model` (مثال: `jina-ai/jina-embeddings-v5-omni-small`). كما تُحلّ معرّفات نماذج Jina المجرّدة التي تظهر في السجل (مثل `jina-embeddings-v5-text-small` و`jina-reranker-v3.5`). تستخدم نماذج Jina للتضمين وإعادة الترتيب والتصنيف والتقسيم بيانات اعتماد لوحة التحكم `jina-ai` أولًا؛ أما `JINA_AI_API_KEY` فهو بديل يُستخدم فقط عند عدم وجود مفتاح في لوحة التحكم. بطاقة `jina-reader` مخصّصة لـ Reader / `r.jina.ai` فقط (`POST /v1/web/fetch`)، ولا تقدّم التضمينات أو إعادة الترتيب مطلقًا.
 
-تقبل نماذج السجل التي تعلن دعمها للوسائط المتعددة أيضًا ما يصل إلى 32 عنصرًا منظّمًا
-ومحايدًا بالنسبة إلى المزوّد. أنواع عناصر الوسائط هي `text` و`image` و`audio` و`video` و`document`. ويكون `source`
-للوسائط إما `{"type":"url","url":"https://..."}` أو
+تقبل نماذج السجل التي تعلن عن دعم متعدد الوسائط أيضًا ما يصل إلى 32 عنصرًا منظمًا محايدًا تجاه المزوّد. أنواع عناصر الوسائط هي `text` و`image` و`audio` و`video` و`document`. أما `source` الخاص بالوسائط فهو إما `{"type":"url","url":"https://..."}` أو
 `{"type":"base64","data":"...","media_type":"..."}`.
 
-يقبل Jina v5 Omni ‏(`jina-ai/jina-embeddings-v5-omni-small` و`jina-ai/jina-embeddings-v5-omni-nano`
-والاسم المستعار للعائلة `jina-ai/jina-embeddings-v5-omni` → omni-small) أيضًا مستندات
-EmbeddingsV5Request الأصلية من Jina، و**يمرّرها كما هي** إلى `https://api.jina.ai/v1/embeddings`:
+تقبل Jina v5 Omni (`jina-ai/jina-embeddings-v5-omni-small` و`jina-ai/jina-embeddings-v5-omni-nano` والاسم المستعار للعائلة `jina-ai/jina-embeddings-v5-omni` → omni-small) أيضًا مستندات Jina الأصلية الخاصة بـ EmbeddingsV5Request، وتُمرّرها **كما هي** إلى `https://api.jina.ai/v1/embeddings`:
 
 ```json
 {
@@ -247,42 +300,32 @@ EmbeddingsV5Request الأصلية من Jina، و**يمرّرها كما هي** 
   "task": "retrieval.query",
   "normalized": true,
   "input": [
-    { "text": "a red bicycle" },
+    { "text": "دراجة حمراء" },
     { "image": "https://example.com/bike.png" },
-    {
-      "content": [{ "text": "caption" }, { "image": "data:image/png;base64,..." }]
-    }
+    { "content": [{ "text": "وصف توضيحي" }, { "image": "data:image/png;base64,..." }] }
   ]
 }
 ```
 
-يمكن أن تكون قيم `{ image | audio | video | pdf }` الأصلية عنوان URL عامًا يستخدم HTTPS، أو URI من نوع `data:`، أو بيانات
-base64 خام. لا يحوّل OmniRoute هذه الكائنات إلى سلاسل نصية ولا يجلب عناوين URL الأصلية للصور — بل تسترجع Jina
-الوسائط العامة بنفسها. تُمرَّر حقول Jina الإضافية (`task` و`normalized` و`truncate` و`embedding_type`).
-وتظل وحدات SKU النصية فقط من Jina ترفض المستندات غير النصية.
+يمكن أن تكون قيم `{ image | audio | video | pdf }` الأصلية عنوان URL عامًّا عبر HTTPS، أو معرّف URI من نوع `data:`، أو قيمة base64 خام. لا يحوّل OmniRoute هذه الكائنات إلى سلاسل نصية ولا يجلب عناوين URL الأصلية للصور — إذ تتولى Jina جلب الوسائط العامة بنفسها. وتُمرّر حقول Jina الإضافية (`task` و`normalized` و`truncate` و`embedding_type`). ولا تزال وحدات Jina SKU المخصّصة للنص فقط ترفض المستندات غير النصية.
 
 حدود الأمان والنقل:
 
-- يجب أن تكون عناوين URL للوسائط البعيدة عامة وتستخدم HTTPS. تُجلب عناصر `{type,source:url}` القياسية
-  من جهة الخادم (مع إعادة التحقق من عمليات إعادة التوجيه، والمهلة الزمنية، وحدود الحجم، ونظام DNS العام، وتثبيت الاتصال)، ثم
-  تُضمَّن قبل استدعاء المزوّد. أما عناصر Jina الأصلية من نوع `{image:"https://..."}` فتُمرَّر كما هي
-  بعد إجراء فحص HTTPS العام نفسه؛ وتتولى Jina جلب عنوان URL.
-- يقتصر حجم وسائط base64 المضمّنة على 8 MiB بعد فك الترميز لكل عنصر، وعلى 16 MiB بعد فك الترميز لإجمالي الطلب.
+- يجب أن تكون عناوين URL للوسائط البعيدة عامة وتستخدم HTTPS. تُجلب عناصر `{type,source:url}` الأساسية من جهة الخادم (مع إعادة التحقق من عمليات إعادة التوجيه، وحدود للمهلة والحجم، وDNS عام، وتثبيت الاتصال) وتُضمّن قبل استدعاء المزوّد. أما عناصر Jina الأصلية من الشكل `{image:"https://..."}` فتُمرّر كما هي بعد التحقق نفسه من استخدام HTTPS العام؛ وتتولى Jina جلب عنوان URL.
+- تقتصر وسائط base64 المضمّنة على 8 MiB بعد فك الترميز لكل عنصر، وعلى 16 MiB بعد فك الترميز للطلب بأكمله.
 
-التحويل الخاص بالمزوّد (لا تُمرَّر العناصر القياسية مطلقًا دون تغيير):
+ترجمة المزوّد (لا تُمرّر العناصر الأساسية دون تغيير):
 
-- نماذج Jina متعددة الوسائط: يتحول كل عنصر من المستوى الأعلى إلى كائن واحد ذي مفتاح خاص بنمط الوسائط
-  (`text` / `image` / `audio` / `video` / `pdf`) باستخدام معرّفات URI من نوع data للوسائط المضمّنة؛ ومتجه واحد لكل
-  عنصر من المستوى الأعلى.
-- عائلة Gemini Embedding 2: تتحول مصفوفة واحدة من المستوى الأعلى إلى طلب أصلي واحد من نوع
-  `models/{model}:embedContent` مع `content.parts` ‏(`text` أو `inline_data`).
-- ترفض النماذج غير المعروفة/الديناميكية التي لا تحتوي على بيانات وصفية صريحة لنمط الوسائط الإدخال المنظّم باستخدام HTTP 400.
+- نماذج Jina متعددة الوسائط: يصبح كل عنصر من المستوى الأعلى كائنًا واحدًا ذا مفتاح للوسيط (`text` / `image` / `audio` / `video` / `pdf`) باستخدام معرّفات URI من نوع data للوسائط المضمّنة؛ ومتجه واحد لكل عنصر من المستوى الأعلى.
+- عائلة Gemini Embedding 2: تتحول مصفوفة واحدة من المستوى الأعلى إلى طلب أصلي واحد من نوع `models/{model}:embedContent` مع `content.parts` (`text` أو `inline_data`).
+- llama.cpp (`llama-cpp/<model>`، وأي نموذج حمّله الخادم المحلي): تتحول عناصر `text` الأساسية إلى سلاسل نصية عادية، بينما تتحول عناصر `image` و`audio` و`video` إلى كائن واحد من الشكل `{"content": [part]}` لكل منها، باستخدام أجزاء محتوى المحادثة الخاصة بـ llama-server (`image_url` و`input_audio` بالتنسيق `wav` / `mp3` / `flac` و`input_video`) مع بيانات مضمّنة؛ ومتجه واحد لكل عنصر من المستوى الأعلى. يجب أن يعمل الخادم باستخدام `--embedding --mmproj …`؛ وبدون جهاز إسقاط، سيرفض الوسائط بنفسه. أما `document` فغير مدعوم.
+- ترفض النماذج غير المعروفة/الديناميكية التي لا تتضمن بيانات وصفية صريحة للوسائط الإدخال المنظم مع HTTP 400.
 
 ```json
 {
   "model": "jina-ai/jina-embeddings-v5-omni-small",
   "input": [
-    { "type": "text", "text": "A red bicycle" },
+    { "type": "text", "text": "دراجة حمراء" },
     {
       "type": "image",
       "source": { "type": "url", "url": "https://example.com/bicycle.png" }
@@ -293,11 +336,10 @@ base64 خام. لا يحوّل OmniRoute هذه الكائنات إلى سلاس
 }
 ```
 
-تُرجع تركيبات النموذج/نمط الوسائط غير المدعومة HTTP 400 بدلًا من فرض تحويل العنصر. وتستمر حقول
-الامتداد غير الخاصة بالإدخال في طلبات السلاسل النصية/الرموز القديمة في المرور دون تغيير.
+تُرجع مجموعات النماذج/الوسائط غير المدعومة HTTP 400 بدلًا من تحويل العنصر قسرًا. وتستمر حقول الامتداد غير الخاصة بالإدخال في طلبات السلاسل النصية/الرموز القديمة في المرور دون تغيير.
 
 ```bash
-# عرض جميع نماذج التضمين
+# سرد جميع نماذج التضمين
 GET /v1/embeddings
 ```
 
@@ -312,21 +354,37 @@ Content-Type: application/json
 
 {
   "model": "openai/gpt-image-2",
-  "prompt": "غروب شمس جميل فوق الجبال",
+  "prompt": "A beautiful sunset over mountains",
   "size": "1024x1024"
 }
 ```
 
-المزوّدون المتاحون: OpenAI (GPT Image 2)، وxAI (Grok Image)، وTogether AI (FLUX)، وFireworks AI، وNebius (FLUX)، وHyperbolic، وNanoBanana، و**OpenRouter**، وSD WebUI (محلي)، وComfyUI (محلي).
+تشمل موفري الخدمات المتاحين OpenAI (GPT Image 2)، و xAI (Grok Image)، و Together AI (FLUX)، و Fireworks AI، و Nebius (FLUX)، و Hyperbolic، و NanoBanana،**OpenRouter** ,**ZenMux** ، SD WebUI (محلي)، ComfyUI (محلي).
+
+`n` تقوم بإرجاع صور `n` في `data[]`. مقدمو الخدمة الذين يُرجع API الخاص بهم صورة واحدة لكل مكالمة (Black Forest Labs، Stability AI، Leonardo، Ideogram، Haiper، Hyperbolic، Magnific/Freepik، NVIDIA NIM، Cloudflare Workers AI) يحصلون على مكالمات منفصلة `n` ، على الأكثر 4 أثناء الرحلة. يتم تعويض `seed` الثابت بواسطة فهرس الاستدعاء (`seed`, `seed + 1`, …)، لذلك تختلف الصور ولكنها تظل قابلة للتكرار. تم وضع حد أقصى `n` عند 10. يفشل الطلب ككل في حالة فشل أي استدعاء. قائمة التنسيقات المتفرعة هي `SINGLE_IMAGE_FANOUT_FORMATS` في `open-sse/handlers/imageGeneration/fanOut.ts`.
+
+Codex GPT نماذج الصور (`codex/gpt-image-*`) تُرجع PNG فقط: يجيب المنبع على `200` ببايتات PNG حتى عند طلب `jpeg` أو `webp`. يتم رفض الطلب مع أي `output_format` آخر (`webp`, `jpeg`, ...) باستخدام HTTP 400 بدلاً من تجاهله بصمت؛ حذفه أو إرسال `png`. لم يتم إعادة توجيه `output_compression`. عندما يُبلغ المنبع عن استخدام الرمز المميز لأداة الصورة (`tool_usage.image_gen`)، يتم تسجيل رموز الإدخال والإخراج المميزة في سجل المكالمات. ولا تتم إضافتها إلى استجابة الصورة أو إلى محاسبة الاستخدام.
+
+يعيد ZenMux استخدام اتصال مفتاح API الموجود ويقبل البادئات `zenmux/` أو `zm/` :
+
+- يستخدم `zenmux/openai/gpt-image-2` صور ZenMux الخاصة بـ OpenAI API. تتضمن الخيارات `size`، `quality`، `n`، `output_format`، `output_compression`، و `background`، و `response_format`.
+- يستخدم الناشرون الآخرون، مثل `zm/meta/muse-image-1.0`، نقطة النهاية الخاصة بـ ZenMux Vertex AI `:predict`. خرائط `n` إلى `sampleCount`، `aspect_ratio` إلى `aspectRatio`، و `image_size` (`1K`، `2K`، `4K`) إلى `sampleImageSize`. يوفر البكسل `size` نسبة العرض إلى الارتفاع فقط، وليس أبعاد البكسل المضمونة. تختلف النسب والدقة والأعداد المدعومة حسب الطراز.
+- `zm/inclusionai/ming-image-0.1-design` تختار أبعادها الخاصة. حذف `size` و `aspect_ratio` و `image_size`؛ ترجع القيم الصريحة HTTP 400. يمكن طلب PNG و JPEG و WebP باستخدام `output_format`.
+
+This integration supports text-to-image generation, not reference-image editing. Vertex output is normalized to `data[].b64_json`; `response_format: "url"` returns an upstream HTTPS URL or a base64 data URL when only image bytes are available. Empty/filtered outputs return an error rather than an empty success. Model access depends on the ZenMux account. See [ZenMux's Vertex API](https://docs.zenmux.ai/api/vertexai/generate-images) and [OpenAI Images API](https://docs.zenmux.ai/api/openai/generate-an-image).
+
+يخدم اتصال تسجيل الدخول Microsoft 365 Copilot `copilot-m365-web/m365-copilot-image` من خلال أداة الصور المضمنة في Copilot: دورة Copilot واحدة لكل صورة (`n` 1–4)، وتوجيه `size` فقط للاتجاه، ويتم إرجاع الصور في السطر (`b64_json`، أو بيانات URL لـ `response_format: "url"`). انظر [Microsoft 365 Copilot](../providers/COPILOT-M365.md#image-generation).
+
+يخدم اتصال Qoder PAT `qoder/imagegen` (`if/imagegen`) من خلال وكيل سحابة Qoder ، مع ما يصل إلى 3 صور مرجعية تبلغ مساحة كل منها 5 MiB. يتم تمرير مطالبة المتصل إلى ذلك الوكيل كتعليمات له، ويعمل الوكيل مع Qoder PAT الخاص بالمشغل. وبالتالي، يمكن لأي شخص لديه مفتاح API الوصول إلى هذا النموذج توجيه الوكيل إلى حساب Qoder الخاص بالمشغل (الحقن الفوري). اكشفها فقط للمفاتيح الموثوقة: قم بتقييد المفاتيح الأخرى باستخدام `allowedConnections` حتى لا تتمكن من الوصول إلى اتصال Qoder.
 
 ```bash
-# عرض جميع نماذج الصور
+# List all image models
 GET /v1/images/generations
 ```
 
 ---
 
-## التعرّف الضوئي على الأحرف في المستندات
+## وثيقة OCR
 
 ```bash
 POST /v1/ocr
@@ -342,199 +400,383 @@ Content-Type: application/json
 }
 ```
 
-يحدّد `model` مزوّد OCR عبر بادئة `provider/model`؛ ويُربط معرّف النموذج المجرّد (مثل
-`mistral-ocr-latest`) بمزوّده المسجّل، وعند حذف `model` يكون الإعداد الافتراضي هو
-Mistral (`mistral-ocr-latest`). المزوّدون المسجّلون (`open-sse/config/ocrRegistry.ts`):
+`model` يختار موفر OCR عبر بادئة `provider/model` ؛ يتم تحويل معرف النموذج المجرد (على سبيل المثال `mistral-ocr-latest`) إلى الموفر المسجل الخاص به، ويتم تعيين `model` المحذوف افتراضيًا على Mistral (`mistral-ocr-latest`). مقدمو الخدمات المسجلون (`open-sse/config/ocrRegistry.ts`):
 
-| معرّف المزوّد                 | معرّف النموذج        | قيمة `model`                                                   | ملاحظات                                                                                                |
-| ----------------------------- | -------------------- | -------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------ |
-| `mistral`                     | `mistral-ocr-latest` | `mistral/mistral-ocr-latest` (أو `mistral-ocr-latest` مجرّدًا) | متزامن — تُعاد الاستجابة مباشرةً من استدعاء المصدر الوحيد.                                             |
-| `azure-document-intelligence` | `prebuilt-read`      | `azure-document-intelligence/prebuilt-read`                    | مصدر غير متزامن (`analyze` + الاستقصاء) — انظر أدناه.                                                  |
-| `vertex-deepseek-ocr`         | `deepseek-ocr-maas`  | `vertex-deepseek-ocr/deepseek-ocr-maas`                        | متزامن، عبر نقطة نهاية الشريك `openapi/chat/completions` في Vertex AI — انظر أدناه للمصادقة/عنوان URL. |
+| معرف المزود                   | معرف النموذج                                         | قيمة `model`                                                   | ملحوظات                                                                                                                                                                                          |
+| ----------------------------- | ---------------------------------------------------- | -------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| `mistral`                     | `mistral-ocr-latest`                                 | `mistral/mistral-ocr-latest` (أو `mistral-ocr-latest` العارية) | — متزامن يتم إرجاع الاستجابة مباشرة من مكالمة المنبع الفردية.                                                                                                                                    |
+| `azure-document-intelligence` | `prebuilt-read`                                      | `azure-document-intelligence/prebuilt-read`                    | المنبع غير المتزامن (استطلاع `analyze` + ) — انظر أدناه.                                                                                                                                         |
+| `nutrient`                    | `text`, `structure`, `understand`, `agentic`, `auto` | `nutrient/<model>`                                             | متزامن. يقبل `data:` URLs فقط.                                                                                                                                                                   |
+| `unstructured`                | `balanced`, `best`                                   | `unstructured/<model>`                                         | متزامن، أو أرسل استطلاع + عندما يجيب المنبع على `202`. يقبل `data:` URLs فقط.                                                                                                                    |
+| `llamaparse`                  | `fast`, `cost_effective`, `agentic`, `agentic_plus`  | `llamaparse/<model>`                                           | غير متزامن المنبع (إرسال استطلاع + ). يقبل `data:` URLs فقط.                                                                                                                                     |
+| `datalab`                     | `lite`, `fast`, `balanced`, `accurate`               | `datalab/<model>`                                              | غير متزامن المنبع (إرسال استطلاع + ). يقبل `data:` URLs فقط.                                                                                                                                     |
+| `ocr-space`                   | `1`، `2`، `3` (محرك OCR )                            | `ocr-space/<engine>`                                           | متزامن. يقبل `http(s)` و `data:` URLs.                                                                                                                                                           |
+| `vertex-deepseek-ocr`         | ذاتية النشر (لا يوجد نموذج مدمج)                     | `vertex-deepseek-ocr/<your-deployed-model-id>`                 | متزامن، عبر نقطة نهاية Vertex AI Model Garden DeepSeek-OCR (شكل `openapi/chat/completions` )؛ قامت Google بإيقاف `deepseek-ocr-maas` المُدار بتاريخ 21-10-2026 (#20423) ، بحيث يُرجع المعرف 400. |
 
-يستجيب المزوّدون الثلاثة جميعًا بالنص نفسه ذي البنية المشابهة لبنية Mistral:
+يستخدم كل من Nutrient وUnstructured و LlamaParse وDatalab و OCR.space اتصال مفتاح API. إدخال مستند لا يقبل الموفر إرجاعه 400 قبل أي استدعاء المنبع.
+
+يستجيب كل مزود في نفس الجسم على شكل ميسترال (تعتمد `usage_info` على تقارير المنبع):
 
 ```json
 {
-  "pages": [{ "index": 0, "markdown": "# النص المستخرج..." }],
+  "pages": [{ "index": 0, "markdown": "# Extracted text..." }],
   "model": "mistral-ocr-latest",
   "usage_info": { "pages_processed": 1 }
 }
 ```
 
-### تدفّق الاستقصاء في Azure Document Intelligence
+### تدفق استقصاء ذكاء مستند Azure
 
-واجهة API المسماة `analyze` في Azure Document Intelligence غير متزامنة: يُعيد الطلب الأولي ترويسة
-`Operation-Location` بدلًا من نص استجابة، ويجب استقصاء النتيجة. يستقصي المعالج
-(`open-sse/handlers/ocr.ts`) عنوان URL ذلك كل ثانية لما يصل إلى 30 محاولة، ويفشل سريعًا (أي
-لا يواصل الاستقصاء) عند استجابة استقصاء ليست `ok` أو عند حالة `"failed"`، ويُعيد `504` إذا كانت
-العملية لا تزال قيد التشغيل بعد استنفاد عدد المحاولات. تُطبَّع استجابة Azure النهائية
-إلى بنية `pages`/`markdown` نفسها التي تستخدمها Mistral قبل إعادتها إلى
-المستدعي، ولذلك لا تحتاج شيفرة العميل إلى معالجة المزوّد كحالة خاصة.
+`analyze` API الخاص بـ Azure Document Intelligence غير متزامن: يقوم الطلب الأولي بإرجاع رأس `Operation-Location` بدلاً من نص، ويجب استقصاء النتيجة. يقوم المعالج (`open-sse/handlers/ocr.ts`) باستقصاء URL كل ثانية لما يصل إلى 30 محاولة، ويفشل بسرعة (لا يستمر في الاستقصاء) على استجابة استقصاء غير `ok` أو حالة `"failed"` ، ويعيد `504` إذا كانت العملية لا تزال قيد التشغيل بعد استنفاد ميزانية المحاولة. تتم تسوية استجابة Azure النهائية في نفس شكل `pages`/`markdown` الذي يستخدمه Mistral قبل إعادته إلى المتصل، لذلك لا يحتاج رمز العميل إلى وضع حالة خاصة على الموفر.
 
-### مصادقة Vertex AI DeepSeek OCR وتحديد نقطة النهاية
+### LlamaParse وDatalab تدفق الاستطلاع
 
-يعيد `vertex-deepseek-ocr` استخدام مصادقة Vertex AI نفسها التي يدعمها OmniRoute بالفعل
-لحركة مرور المحادثات/الصور (`open-sse/executors/vertex.ts`): يكون مفتاح API الخاص بالاتصال إما
-بيانات اعتماد JSON لحساب خدمة (تُستبدل برمز وصول OAuth قصير الأجل عبر تدفّق JWT bearer)
-أو رمز وصول OAuth مُنشأ مسبقًا يُستخدم كما هو. عنوان URL لنقطة نهاية المصدر هو نقطة نهاية الشريك العامة
-`openapi/chat/completions` الخاصة بـ Vertex، ويُنشأ من مشروع الاتصال
-ومنطقته — تكون لقيمة `providerSpecificData.project`/`providerSpecificData.region` الصريحة الأولوية دائمًا؛
-وإلا فيُستمد المشروع من `project_id` في JSON الخاص بحساب الخدمة، وتكون المنطقة الافتراضية
-`us-central1`. يحدث كلا التحديدين في `open-sse/handlers/ocr.ts`
-(`resolveVertexOcrAccessToken`، `resolveVertexOcrBaseUrl`)، وتستخدمهما
-`src/app/api/v1/ocr/route.ts` قبل تمرير الطلب إلى `handleOcr`.
+يقوم LlamaParse وDatalab أيضًا بمعالجة المستندات بشكل غير متزامن، لكنهما يعيدان المهمة إلى نص الاستجابة بدلاً من الرأس. يقوم المعالج باستقصاء LlamaParse كل ثانيتين لما يصل إلى 30 محاولة وDatalab كل ثانية لما يصل إلى 300 محاولة. تقوم المهمة الفاشلة بإرجاع `502`، بينما تقوم المهمة التي لا تزال قيد التشغيل بعد المحاولة الأخيرة بإرجاع `504`. نظرًا لأن الاستقصاء يحمل مفتاح الموفر، فإن OmniRoute يتبع الاستقصاء والنتيجة URLs فقط على نفس الأصل الذي استلم المستند. أي أصل آخر يُرجع `502`.
+
+### Vertex AI DeepSeek OCR المصادقة ودقة نقطة النهاية
+
+يعيد `vertex-deepseek-ocr` استخدام نفس مصادقة Vertex AI التي يدعمها OmniRoute بالفعل لحركة مرور chat/image (`open-sse/executors/vertex.ts`): مفتاح API الخاص بالاتصال هو إما بيانات اعتماد JSON لحساب الخدمة (يتم استبدالها برمز وصول OAuth قصير العمر عبر تدفق حامل JWT) أو رمز وصول OAuth تم سكه بالفعل ويستخدم كما هو. نقطة النهاية الأولية URL هي نقطة نهاية شريك `openapi/chat/completions` العامة لـ Vertex، والتي تم إنشاؤها من مشروع الاتصال والمنطقة — يفوز دائمًا `providerSpecificData.project`/`providerSpecificData.region` الصريح؛ وإلا فإن المشروع مشتق من حساب الخدمة JSON's `project_id` والمنطقة الافتراضية هي `us-central1`. يحدث كلا القرارين في `open-sse/handlers/ocr.ts` (`resolveVertexOcrAccessToken`, `resolveVertexOcrBaseUrl`) ، ويستهلكهما `src/app/api/v1/ocr/route.ts` قبل الإرسال إلى `handleOcr`.
 
 ---
 
-## سرد النماذج
+## نماذج القائمة
 
 ```bash
 GET /v1/models
 Authorization: Bearer your-api-key
 
-→ يُرجع جميع نماذج المحادثة والتضمين والصور + التركيبات بتنسيق OpenAI
+→ Returns all chat, embedding, and image models + combos in OpenAI format
 ```
 
-### بادئات معرّفات النماذج (`?prefix=`)
+### أسعار الموديلات (`pricing`)
 
-تُعرض معظم النماذج تحت **بادئة المزوّد**. تُحدَّد البادئة التي تحصل عليها بواسطة علامة الميزة `MODELS_CATALOG_PREFIX_MODE`، ويمكن تجاوزها **لكل طلب** باستخدام معامل استعلام — وهذا مفيد للعميل الذي يريد قائمة مرتبة من دون تغيير الإعداد على مستوى الخادم لجميع المستخدمين الآخرين:
+يحمل الإدخال كائن `pricing` عندما يعرف OmniRoute سعر النموذج. يأتي السعر من جدول التسعير الذي تستخدمه محاسبة التكاليف: الإعدادات الافتراضية المضمنة، والأسعار المتزامنة، والتجاوزات المحددة من خلال `/api/pricing`. هذه هي قائمة الأسعار، لذا يعرض موفرو الاشتراك أيضًا سعرًا لكل رمز مميز.
+
+```json
+"pricing": {
+  "prompt": "0.000005",
+  "completion": "0.000025",
+  "input_cache_read": "0.0000005",
+  "input_cache_write": "0.00000625",
+  "input": 5,
+  "output": 25,
+  "cached": 0.5,
+  "cache_creation": 6.25
+}
+```
+
+| الحقول                                                          | وحدة                        | ملحوظات                                                                                                                         |
+| --------------------------------------------------------------- | --------------------------- | ------------------------------------------------------------------------------------------------------------------------------- |
+| `prompt`, `completion`, `input_cache_read`, `input_cache_write` | USD لكل رمز، سلسلة عشرية    | متوافق مع OpenRouter، ولا يستخدم تدوينًا أسيًا أبدًا. يظهر حقلا ذاكرة التخزين المؤقت فقط عندما يكون هناك سعر ذاكرة تخزين مؤقت.  |
+| `input`, `output`, `cached`, `cache_creation`                   | USD لكل 1M من الرموز، العدد | الحقول من إصدارات الكتالوج السابقة، محفوظة للعملاء الحاليين. تظهر `reasoning` و `long_context` أيضًا عندما يتضمنهما صف التسعير. |
+
+- **المجموعات** تحمل سعر هدفهم المرئي الأول. تختار مجموعات `auto/*` المضمنة هدفًا في وقت الطلب، لذا لا تحتوي على `pricing`.
+- **نماذج مجانية** إظهار `"0"` (و `0`) عندما يكون سعرهما صفرًا. يعرض النموذج الذي لا يحتوي على صف تسعير أيضًا `"0"` عندما يقوم الكتالوج بوضع علامة عليه مجانًا (`free: true`) أو يسرده كتالوج النموذج الحر المضمن.
+- **سعر غير معروف:** الإدخال لا يحتوي على مفتاح `pricing`.
+- **مقدمو خدمات قياس الائتمان** (مثل Kiro) فاتورة لكل طلب وليس لكل رمز مميز. تحتفظ إدخالاتهم بحقول per-1M الرقمية التي كانت لديهم من قبل ولا تحمل أي حقول سلسلة لكل رمز مميز.
+- **المتغيرات** (معرفات جهد الاستدلال، والأسماء المستعارة التي لا تفكر فيها، ومرايا الاكتشاف والبوابة) تنسخ سعر النموذج الذي يتجهون إليه.
+- الحقول تحمل المعدلات الأساسية فقط. لا تغير طبقات السياق الطويلة (حقل `long_context` الرقمي) ومضاعفات طبقة الخدمة (على سبيل المثال Codex fast أو flex) `prompt` أو `completion`.
+- الكائن هو نفسه بالنسبة لكل نمط مصادقة، بما في ذلك طلب النمط الأنثروبي مع `x-api-key` و `anthropic-version` (يبقى الرد `{ "object": "list", "data": [...] }`). التنفيذ : `src/app/api/v1/models/catalogPricing.ts`.
+
+### بادئات معرف النموذج (`?prefix=`)
+
+يتم الإعلان عن معظم النماذج تحت أ** بادئة المزود** . يتم التحكم في البادئة التي تحصل عليها من خلال علامة ميزة `MODELS_CATALOG_PREFIX_MODE` ، ويمكن تجاوزها** لكل طلب** مع معلمة استعلام — المفيدة للعميل الذي يريد قائمة نظيفة دون تغيير الإعداد على مستوى الخادم لأي شخص آخر:
 
 ```bash
-GET /v1/models?prefix=alias        # معرّف واحد لكل نموذج — بادئة الاسم المستعار القصيرة
-GET /v1/models?prefix=dual         # كلا الشكلين (إعداد الخادم الافتراضي)
-GET /v1/models?prefix=canonical    # بادئة معرّف المزوّد الكاملة فقط
+GET /v1/models?prefix=alias        # one id per model — the short alias prefix
+GET /v1/models?prefix=dual         # both forms (server default)
+GET /v1/models?prefix=canonical    # only the full provider-id prefix
 ```
 
-| الوضع       | ما يُصدره                                               | ملاحظات                                                                                                                                                                                   |
-| ----------- | ------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `dual`      | `cc/claude-sonnet-4-6` **و** `claude/claude-sonnet-4-6` | **الافتراضي.** يوجَّه كلا المعرّفين إلى النموذج نفسه؛ وقد أُبقيا لضمان استمرار عمل إعدادات العملاء التي ثبّتت أحد الشكلين. يؤدي ذلك إلى مضاعفة حجم الكتالوج تقريبًا.                      |
-| `alias`     | `cc/claude-sonnet-4-6`                                  | إدخال واحد لكل نموذج. لا يزال المزوّدون الذين ليس لديهم اسم مستعار مميّز يُصدرون إدخالهم، لذلك لا يُفقد أي شيء.                                                                           |
-| `canonical` | `claude/claude-sonnet-4-6`                              | إدخال واحد لكل نموذج تحت بادئة معرّف المزوّد الكاملة. كما يُصدر المزوّدون الذين ليس لديهم اسم مستعار مميّز (مثل `antigravity/…` و`agy/…`) معرّفهم الوحيد هنا أيضًا، لذلك لا يُفقد أي شيء. |
+| وضع         | تنبعث                                                   | ملحوظات                                                                                                                                                                                    |
+| ----------- | ------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| `dual`      | `cc/claude-sonnet-4-6`** و** `claude/claude-sonnet-4-6` | **تقصير.** كلا المعرفين يتجهان إلى نفس النموذج؛ تم الاحتفاظ بها بحيث تستمر تكوينات العميل التي تم ترميزها بشكل ثابت في أي من النموذجين. يضاعف الكتالوج تقريبًا.                            |
+| `alias`     | `cc/claude-sonnet-4-6`                                  | إدخال واحد لكل نموذج. لا يزال مقدمو الخدمة الذين ليس لديهم اسم مستعار مميز يصدرون إدخالاتهم، لذلك لا يتم فقدان أي شيء.                                                                     |
+| `canonical` | `claude/claude-sonnet-4-6`                              | إدخال واحد لكل نموذج ضمن بادئة معرف الموفر الكامل. يقوم الموفرون الذين ليس لديهم اسم مستعار مميز (مثل `antigravity/…` و `agy/…`) بإصدار معرفهم الفردي هنا أيضًا، لذلك لا يتم فقدان أي شيء. |
 
-يمكن أيضًا التعرّف على النسخة المطابقة التي تعمل بوضع `dual` من دون معامل الاستعلام: إذ تتضمن حقل `parent` يشير إلى المعرّف الأساسي.
+يمكن أيضًا التعرف على مرآة `dual` -mode بدون معلمة الاستعلام: فهي تحمل حقل `parent` يشير إلى المعرف الأساسي. تنطبق بيانات التعريف المعرفة من قبل المشغل في نموذج موجود (على سبيل المثال، اسم العرض الخاص به أو حدود الرمز المميز) على كلا الصفين عند الإعلان عن كلا النموذجين. ولا يغير المعرفات المنشورة أو قواعد رؤية الكتالوج. لا يزال بإمكان الاستجابة وضع بادئة لأسماء العرض المكررة للتمييز بين الصفوف.
 
-ينبغي للعملاء الذين يعرضون أداة لاختيار النماذج طلب `?prefix=alias` — وهذا ما تفعله [إضافة OmniCopilot لـ VS Code](../guides/VSCODE-COPILOT.md).
+يجب على العملاء الذين يقدمون منتقي النموذج أن يطلبوا `?prefix=alias` — وهذا ما يفعله [ملحق OmniCopilot VS Code](../guides/VSCODE-COPILOT.md).
+
+### مرشحات الاكتشاف (`?capability=`، `?min_context=`، `?kind=`، `?q=`)
+
+تقبل `GET /v1/models` مرشحات اكتشاف الاشتراك. وبدون أي منهم يكون الرد دون تغيير. فهي تقوم بتضييق نطاق الكتالوج الذي يراه المتصل بالفعل (تُطبق أذونات مفتاح واجهة برمجة التطبيقات أولاً)، ويتم تشغيلها قبل ترحيل الصفحات `limit` / `after` بنمط OpenAI:
+
+```bash
+GET /v1/models?capability=vision&capability=tool_calling   # every listed capability must be true
+GET /v1/models?capability=vision,reasoning&min_context=200000
+GET /v1/models?kind=embedding                              # catalog `type`; rows without one are `chat`
+GET /v1/models?q=sonnet&limit=10                           # case-insensitive match on id or name
+```
+
+| بارام         | قيم                                                                                                 |
+| ------------- | --------------------------------------------------------------------------------------------------- |
+| `capability`  | `attachment`, `reasoning`, `structured_output`, `temperature`, `thinking`, `tool_calling`, `vision` |
+| `min_context` | عدد صحيح غير سلبي، مقارنة مع `context_length`                                                       |
+| `kind`        | `chat`, `audio`, `embedding`, `image`, `moderation`, `music`, `rerank`, `video`                     |
+| `q`           | 1-200 حرف                                                                                           |
+
+تقوم القيمة غير المعروفة، أو `min_context` التي لا تمثل عددًا صحيحًا غير سالب (على سبيل المثال `1.5`)، بإرجاع HTTP `400` وتسرد الرسالة القيم الصالحة. التنفيذ : `src/app/api/v1/models/catalogFilters.ts`.
+
+### القائمة المختصرة النموذجية (`POST /v1/models/query`)
+
+يقوم `POST /v1/models/query` بإرجاع قائمة قصيرة ومحددة من نفس الكتالوج، مع نفس المصادقة وإمكانية رؤية كل مفتاح مثل `GET /v1/models`:
+
+```bash
+POST /v1/models/query
+Authorization: Bearer your-api-key
+Content-Type: application/json
+
+{ "capabilities": ["vision", "tool_calling"], "min_context": 128000, "max_output": 16000,
+  "kind": "chat", "q": "gpt", "owned_by": "openai", "exclude": ["openai/gpt-4o"], "limit": 5 }
+
+→ { "object": "list", "data": [ ...models ] }
+```
+
+كل حقل اختياري. يأخذ `capabilities` و `exclude` مصفوفة أو سلسلة مفصولة بفواصل؛ `max_output` يقارن مع `max_output_tokens`. يتم فرز النتائج حسب `owned_by`، ثم `id`. `limit` الافتراضية هي `20` والقيم الأعلى من `100` محددة بـ `100`. JSON غير صالح، حقل غير معروف أو قيمة غير صالحة ترجع HTTP `400`.
 
 ### نماذج الدردشة المخفية بشكل فردي
 
-يُستبعد النموذج المحدد بأنه **مخفي** في صفحة مزوّده من الكتالوج، ويُرفض طلبه الصريح بالحالة HTTP `404` / `model_not_found`. يستخدم التحقق المزوّد والنموذج بعد تحديدهما، بما يشمل الأسماء البديلة للمزوّد وبادئات عقد المزوّدين المتوافقين والقيم الافتراضية للاتصال. يتجاوز combo الأهداف المخفية ويمكنه استخدام هدف آخر ظاهر؛ وإذا لم يبقَ هدف قابل للتنفيذ، يعيد رمز الخطأ نفسه. يسري إظهار النموذج مجددًا بدءًا من الطلب التالي. لا تُخفي إعدادات الرؤية المخصصة للصور فقط نموذج الدردشة الذي يحمل المعرّف نفسه.
+تم وضع علامة على نموذج** مختفي** على صفحة الموفر الخاصة به يتم استبعاده من الكتالوج ورفضه بـ HTTP `404` / `model_not_found` عند طلبه صراحة. يستخدم التحقق الموفر والنموذج اللذين تم حلهما، بما في ذلك الأسماء المستعارة للموفر، وبادئات عقدة الموفر المتوافقة، وافتراضيات الاتصال. يتخطى التحرير والسرد الأهداف المخفية ويمكنه استخدام شقيق مرئي؛ عندما لا يبقى أي هدف قابل للتنفيذ فإنه يُرجع نفس رمز الخطأ. يصبح إلغاء الإخفاء ساري المفعول عند الطلب التالي. لا تؤدي تجاوزات رؤية الصورة فقط إلى إخفاء نموذج الدردشة بنفس ID.
 
-هذا الإعداد الخاص بكل نموذج مستقل عن [قوائم السماح والمنع لعرض النماذج](../routing/MODEL_EXPOSURE_LIST.md)، التي ترشّح النماذج المعلنة في الكتالوج والمرشحين للتوجيه التلقائي مع الإبقاء على الإرسال الصريح. تظل أذونات النماذج المرتبطة بمفتاح API سارية بصورة مستقلة. يبقى وضع بادئات الكتالوج الافتراضي `dual`.
+يعد إعداد النموذج الفردي هذا منفصلاً عن [قوائم allow/deny الخاصة بالتعرض للنموذج](../routing/MODEL_EXPOSURE_LIST.md) ، والتي تقوم بتصفية إعلان الكتالوج والتوجيه التلقائي للمرشحين مع الاحتفاظ بالإرسال الصريح. يستمر تطبيق أذونات نموذج مفتاح API بشكل مستقل. يظل وضع بادئة الكتالوج الافتراضي هو `dual`.
 
-### متغيرات النماذج من دون تفكير
+### متغيرات نموذج عدم التفكير
 
-بالنسبة إلى نماذج Claude القادرة على التفكير، تعرض `/v1/models` أيضًا متغيرًا **من دون تفكير** يبدأ معرّفه بالبادئة `claude-3-omniroute-no-thinking/`:
+بالنسبة لنماذج Claude القادرة على التفكير، تعلن `/v1/models` أيضًا عن أ** عدم التفكير** المتغير الذي يكون معرفه مسبوقًا بـ `no-think/`:
 
 ```
-claude-3-omniroute-no-thinking/<provider>/<model>
+no-think/<provider>/<model>
 ```
 
-يؤدي تحديد هذا المعرّف (مثلًا في إعداد Claude Code يُرفق دائمًا كتلة `thinking`) إلى الرجوع إلى `<provider>/<model>` الفعلي مع تعطيل الاستدلال — باستخدام `thinking:{type:"disabled"}` في مسار `/v1/messages`، أو بإسقاط حقلي `reasoning` و`reasoning_effort` في مسار `/v1/chat/completions`. لا يُدرج هذا المتغير إلا لنماذج عائلة Claude التي تدعم التفكير **وتحترم** القيمة `disabled` (لذلك تُستبعد، مثلًا، النماذج التكيفية فقط التي ترفض `disabled`). يمكن للمشغّلين فرض تفعيل المتغير أو تعطيله لكل نموذج عبر `ModelSpec.noThinkingAlias`.
+يؤدي تحديد هذا المعرف (على سبيل المثال في تكوين كود Claude الذي يرفق دائمًا كتلة `thinking` ) إلى الرجوع إلى `<provider>/<model>` الحقيقي مع المنطق الذي تم منعه — `thinking:{type:"disabled"}` على مسار `/v1/messages` ، أو إسقاط حقول `reasoning`/`reasoning_effort` على مسار `/v1/chat/completions`. يتم إدراج المتغير فقط لنماذج عائلة كلود التي تدعم التفكير** و** Honor `disabled` (على سبيل المثال، يتم استبعاد النماذج التكيفية فقط التي ترفض `disabled` ). يمكن للمشغلين فرض تشغيل أو إيقاف تشغيل المتغير لكل نموذج عبر `ModelSpec.noThinkingAlias`.
 
 ---
 
-## بيان إضافة المزوّد
+## بيان مكوّن إضافي لمزوّد الخدمة
 
 ```bash
 GET /api/v1/provider-plugin-manifest
 ```
 
-يعيد بيان إضافة المزوّد الآمن للاستخدام بصيغة JSON، والذي تستخدمه Bifrost وCLIProxyAPI وأجهزة التوجيه الجانبية المستقبلية. تُنشأ الاستجابة من سجل مزوّدي TypeScript، وتستبعد عمدًا أسرار عملاء OAuth، وحلّ بيئة وقت التشغيل، ودوال التنفيذ، وترويسات الطلبات، وبيانات الحسابات.
+يعيد بيان مكوّن إضافي لمزوّد الخدمة آمنًا للاستخدام مع JSON، ويُستخدم بواسطة Bifrost وCLIProxyAPI
+وموجّهات sidecar المستقبلية. يتم إنشاء الاستجابة من سجل مزوّدي TypeScript، وتستبعد عمدًا
+أسرار عملاء OAuth، وحلّ بيئة التشغيل، ووظائف التنفيذ، وترويسات الطلب، وبيانات الحسابات.
 
-استخدم نقطة النهاية هذه عندما تعمل خدمة جانبية خارج العملية ولا يمكنها استيراد
+استخدم نقطة النهاية هذه عندما يعمل sidecar خارج العملية ولا يمكنه استيراد
 `open-sse/config/providerPluginManifestRegistry.ts` مباشرةً.
+
+---
+
+## إنشاء الصوت باستخدام ElevenLabs
+
+كوّن اتصال مزوّد `elevenlabs` في OmniRoute باستخدام مفتاح API الخاص بـ ElevenLabs.
+يصادق العملاء باستخدام مفتاح **OmniRoute** الخاص بهم (`Authorization: Bearer $OMNIROUTE_API_KEY`)؛
+وتزوّد البوابة مزوّد الخدمة بالمفتاح المخزّن باعتباره `xi-api-key`. لا ترسل مفتاح ElevenLabs
+مطلقًا باعتباره رمز حامل البوابة.
+
+| الطريقة | المسار                      | الاستجابة                               | فئة نقطة نهاية مفتاح API |
+| ------- | --------------------------- | --------------------------------------- | ------------------------ |
+| POST    | `/v1/sound-generation`      | وحدات بايت صوتية أصلية                  | `elevenlabs`             |
+| POST    | `/v1/music`                 | وحدات بايت صوتية أصلية                  | `music`                  |
+| POST    | `/v1/music/stream`          | وحدات بايت صوتية صوتية متدفقة           | `music`                  |
+| POST    | `/v1/music/detailed`        | صوت أصلي متعدد الأجزاء وخطة تأليف       | `music`                  |
+| POST    | `/v1/music/detailed/stream` | بيانات وصفية أصلية عبر SSE ومقاطع صوتية | `music`                  |
+| POST    | `/v1/music/plan`            | خطة تأليف بصيغة JSON                    | `music`                  |
+
+تكمّل نقاط النهاية هذه المسارات الحالية `/v1/audio/speech` و`/v1/audio/transcriptions`
+و`/v1/voices` و`/v1/text-to-speech/{voiceId}` و`/v1/speech-to-text`. يتم الحفاظ على حقول JSON
+الأصلية ومعلمات الاستعلام مثل `output_format` و`enable_logging`.
+تحتفظ استجابات `/v1/music/detailed` بحدود الأجزاء المتعددة؛ لذا حلّلها على أنها متعددة الأجزاء.
+تعيد `/v1/music/detailed/stream` نوع المحتوى `text/event-stream` مع بيانات وصفية للتأليف
+ومقاطع صوتية بترميز base64 ضمن أحداث SSE. تدعم المسارات الستة جميعها طلبات CORS التمهيدية.
+
+```bash
+export OMNIROUTE_BASE_URL="http://localhost:20128"
+export OMNIROUTE_API_KEY="your-omniroute-api-key"
+
+# مؤثر صوتي قصير. المدة: من 0.5 إلى 30 ثانية.
+curl --fail-with-body "$OMNIROUTE_BASE_URL/v1/sound-generation?output_format=mp3_44100_128" \
+  -H "Authorization: Bearer $OMNIROUTE_API_KEY" \
+  -H "Content-Type: application/json" \
+  -d '{"text":"A single soft bell chime","duration_seconds":1,"model_id":"eleven_text_to_sound_v2"}' \
+  --output effect.mp3
+
+# تُعبَّر مدة الموسيقى بالمللي ثانية: من 3000 إلى 600000.
+curl --fail-with-body "$OMNIROUTE_BASE_URL/v1/music?output_format=mp3_44100_128" \
+  -H "Authorization: Bearer $OMNIROUTE_API_KEY" \
+  -H "Content-Type: application/json" \
+  -d '{"prompt":"Gentle instrumental piano","music_length_ms":10000,"force_instrumental":true,"model_id":"music_v1"}' \
+  --output music.mp3
+```
+
+استخدم `/v1/music/stream` مع نص JSON نفسه لتسليم الصوت تدريجيًا. يقبل التأليف واحدًا فقط من
+`prompt` أو `composition_plan`؛ وتتطلب `/v1/music/plan` قيمة `prompt`، وتقبل اختياريًا
+`source_composition_plan`. تحافظ المخططات الأصلية على حقول إضافية للمزوّد، بحيث تصل إصدارات
+خطط التأليف وخيارات الضبط الدقيق إلى ElevenLabs.
+
+تقبل نقطة النهاية الموحدة `/v1/music/generations` أيضًا
+`elevenlabs/music_v1` و`elevenlabs/music_v2` و`elevenlabs/music_v2_5`. عند وجود اتصال نشط
+بـ ElevenLabs، تُعرَض هذه النماذج في كتالوج الموسيقى. تعيد نقطة النهاية هذه
+`{"created":...,"data":[{"b64_json":"...","format":"mp3"}]}`. وتكون قيمة الحقل `duration`
+بالثواني، وتُحوَّل إلى `music_length_ms`؛ وتكون الأولوية لقيمة `music_length_ms` الصريحة.
+ويُحوَّل `instrumental` إلى `force_instrumental`، مع إعطاء الأولوية للحقل الأصلي.
+استخدم نقاط النهاية الأصلية للبث، ونقطة نهاية التأليف الأصلية للطلبات المعتمدة فقط على خطة تأليف.
+
+```bash
+curl --fail-with-body "$OMNIROUTE_BASE_URL/v1/music/generations" \
+  -H "Authorization: Bearer $OMNIROUTE_API_KEY" \
+  -H "Content-Type: application/json" \
+  -d '{"model":"elevenlabs/music_v1","prompt":"Gentle instrumental piano","duration":10,"instrumental":true}'
+```
+
+تُطبَّق قيود نقطة النهاية والنموذج والميزانية والاتصال قبل إجراء استدعاء إلى المزوّد الأعلى.
+تعيد المسارات الأصلية رموز حالة المزوّد الأعلى ونصوص الأخطاء دون تغيير، بما في ذلك `402`
+عند وجود قيد على الخطة و`429` عند بلوغ حد الحصة. ويتم الحفاظ على ترويسات
+`character-cost` و`song-id` و`request-id` و`retry-after` عند وجودها. لا يضمن رصيد ائتماني مجاني
+إمكانية الوصول إلى كل نموذج موسيقى أو تنسيق إخراج أو ميزة API؛ إذ تحدد ElevenLabs الاستحقاق
+لكل طلب. وتحافظ نقطة النهاية الموحدة على رموز حالة الأخطاء ضمن غلاف الأخطاء الموحّد في OmniRoute.
+
+عقود المزوّد الأعلى: [المؤثرات الصوتية](https://elevenlabs.io/docs/api-reference/text-to-sound-effects/convert)،
+[تأليف الموسيقى](https://elevenlabs.io/docs/api-reference/music/compose) و
+[تفاصيل بث الموسيقى](https://elevenlabs.io/docs/api-reference/music/compose-detailed-stream).
 
 ---
 
 ## نقاط نهاية التوافق
 
-| الطريقة | المسار                                    | التنسيق                                           |
-| ------- | ----------------------------------------- | ------------------------------------------------- |
-| POST    | `/v1/chat/completions`                    | OpenAI                                            |
-| POST    | `/v1/messages`                            | Anthropic                                         |
-| POST    | `/v1/responses`                           | استجابات OpenAI                                   |
-| POST    | `/v1/embeddings`                          | OpenAI                                            |
-| POST    | `/v1/images/generations`                  | صور OpenAI                                        |
-| POST    | `/v1/images/edits`                        | صور OpenAI (تحرير/ترميم)                          |
-| POST    | `/v1/videos/generations`                  | إنشاء فيديو بأسلوب OpenAI                         |
-| POST    | `/v1/music/generations`                   | إنشاء موسيقى بأسلوب OpenAI                        |
-| POST    | `/v1/audio/transcriptions`                | صوت OpenAI (تحويل الكلام إلى نص)                  |
-| POST    | `/v1/audio/speech`                        | تحويل النص إلى كلام من OpenAI (يعيد محتوى صوتيًا) |
-| POST    | `/v1/rerank`                              | إعادة ترتيب بأسلوب Cohere/Voyage                  |
-| POST    | `/v1/classify`                            | تصنيف Jina (`api.jina.ai`)                        |
-| POST    | `/v1/segment`                             | مُجزّئ Jina (`segment.jina.ai`)                   |
-| POST    | `/v1/moderations`                         | إشراف المحتوى من OpenAI                           |
-| GET     | `/v1/models`                              | OpenAI                                            |
-| POST    | `/v1/messages/count_tokens`               | Anthropic                                         |
-| GET     | `/v1beta/models`                          | Gemini                                            |
-| POST    | `/v1beta/models/{...path}`                | Gemini generateContent                            |
-| POST    | `/v1/api/chat`                            | Ollama                                            |
-| GET     | `/api/v1/vscode/{token}/`                 | اسم مستعار لكتالوج OpenAI                         |
-| GET     | `/api/v1/vscode/{token}/models`           | اسم مستعار لنماذج OpenAI                          |
-| POST    | `/api/v1/vscode/{token}/chat/completions` | اسم مستعار مُرمَّز برمز لـ OpenAI                 |
-| POST    | `/api/v1/vscode/{token}/responses`        | اسم مستعار مُرمَّز برمز لاستجابات OpenAI          |
-| POST    | `/api/v1/vscode/{token}/api/chat`         | اسم مستعار مُرمَّز برمز لـ Ollama                 |
-| GET     | `/api/v1/vscode/{token}/api/tags`         | اسم مستعار مُرمَّز برمز لوسوم Ollama              |
+| طريقة | طريق                                      | شكل                                      |
+| ----- | ----------------------------------------- | ---------------------------------------- |
+| POST  | `/v1/chat/completions`                    | OpenAI                                   |
+| POST  | `/v1/messages`                            | Anthropic                                |
+| POST  | `/v1/responses`                           | ردود OpenAI                              |
+| GET   | `/v1/responses/{id}`                      | حالة الاستجابة الخلفية                   |
+| POST  | `/v1/responses/{id}/cancel`               | إلغاء الرد في الخلفية                    |
+| POST  | `/v1/responses/{id}/steer`                | قم بتوجيه منعطف خادم تطبيق Codex         |
+| POST  | `/v1/embeddings`                          | OpenAI                                   |
+| POST  | `/v1/images/generations`                  | صور OpenAI                               |
+| POST  | `/v1/images/edits`                        | صور OpenAI (edit/inpaint)                |
+| POST  | `/v1/videos/generations`                  | إنشاء فيديو بأسلوب OpenAI                |
+| POST  | `/v1/music/generations`                   | توليد الموسيقى على غرار OpenAI           |
+| POST  | `/v1/audio/transcriptions`                | OpenAI الصوت (STT)                       |
+| POST  | `/v1/audio/speech`                        | OpenAI TTS (إرجاع نص الصوت)              |
+| POST  | `/v1/rerank`                              | إعادة ترتيب Cohere/Voyage-style          |
+| POST  | `/v1/classify`                            | تصنيف جينا (`api.jina.ai`)               |
+| POST  | `/v1/segment`                             | قطاعة جينا (`segment.jina.ai`)           |
+| POST  | `/v1/moderations`                         | اعتدالات OpenAI                          |
+| POST  | `/v1/systemone`                           | قرارات مكتوبة على النظام الأول           |
+| POST  | `/v1/decisions`                           | قرارات OpenAI (أصلية)                    |
+| GET   | `/v1/systemone/models`                    | كتالوج نموذج القرار                      |
+| GET   | `/v1/models`                              | OpenAI                                   |
+| POST  | `/v1/models/query`                        | القائمة المختصرة للنموذج الذي تمت تصفيته |
+| POST  | `/v1/messages/count_tokens`               | Anthropic                                |
+| GET   | `/v1beta/models`                          | Gemini                                   |
+| POST  | `/v1beta/models/{...path}`                | Gemini generateContent                   |
+| POST  | `/v1/api/chat`                            | Ollama                                   |
+| GET   | `/api/v1/vscode/{token}/`                 | الاسم المستعار لكتالوج OpenAI            |
+| GET   | `/api/v1/vscode/{token}/models`           | نماذج OpenAI الاسم المستعار              |
+| POST  | `/api/v1/vscode/{token}/chat/completions` | OpenAI الاسم المستعار المميز             |
+| POST  | `/api/v1/vscode/{token}/responses`        | ردود OpenAI الاسم المستعار المميز        |
+| POST  | `/api/v1/vscode/{token}/api/chat`         | Ollama الاسم المستعار المميز             |
+| GET   | `/api/v1/vscode/{token}/api/tags`         | علامات Ollama الاسم المستعار المميز      |
 
-تتبع جميع مسارات POST البنية نفسها: `Bearer your-api-key` + محتوى JSON متحقق منه بواسطة Zod (`v1RerankSchema`، و`v1ModerationSchema`، و`v1AudioSpeechSchema`، وغيرها؛ راجع `src/shared/validation/schemas.ts`). تُعاد حالة 4xx عند فشل التحقق من المخطط.
+تتبع جميع مسارات POST نفس الشكل: `Bearer your-api-key` + Zod-validated JSON body (`v1RerankSchema`، `v1ModerationSchema`، `v1AudioSpeechSchema`، وما إلى ذلك، راجع `src/shared/validation/schemas.ts`). يتم إرجاع 4xx عند فشل المخطط.
 
-بالنسبة إلى العملاء الذين لا يمكنهم إرفاق `Authorization: Bearer ...`، يقبل OmniRoute أيضًا مفاتيح API في عنوان URL، إما عبر توافق سلسلة الاستعلام (`?token=...`، أو `?apiKey=...`، أو `?api_key=...`، أو `?key=...`) أو عبر نقاط النهاية المخصصة `/api/v1/vscode/{token}/...` الموثقة أدناه.
+بالنسبة للعملاء الذين لا يمكنهم إرفاق `Authorization: Bearer ...`، يقبل OmniRoute أيضًا مفاتيح API في URL عبر توافق سلسلة الاستعلام (`?token=...`، `?apiKey=...`، `?api_key=...`، `?key=...`) أو نقاط نهاية `/api/v1/vscode/{token}/...` المخصصة الموثقة أدناه.
 
 ```bash
-# إعادة الترتيب (موفّر سجل سحابي، أو عقدة موفّر متوافقة مع OpenAI بصيغة "<prefix>/<model>")
+# Rerank (cloud registry provider, or an OpenAI-compatible provider node as "<prefix>/<model>")
 POST /v1/rerank      { "model": "jina-ai/jina-reranker-v3.5", "query": "...", "documents": ["..."] }
 
-# تصنيف Jina (بيانات اعتماد Foundation API)
+# Jina classify (Foundation API credentials)
 POST /v1/classify    { "model": "jina-embeddings-v5-text-small", "input": ["..."], "labels": ["a", "b"] }
 
-# مُجزّئ Jina
+# Jina segmenter
 POST /v1/segment     { "content": "...", "return_chunks": true }
 
-# بحث Jina ‏(s.jina.ai؛ الأسماء المستعارة للموفّر: jina-search، وjina-ai، وjina)
+# Jina search (s.jina.ai; provider aliases: jina-search, jina-ai, jina)
 POST /v1/search      { "query": "...", "provider": "jina-search" }
 
-# الإشراف على المحتوى
+# Moderations
 POST /v1/moderations { "model": "omni-moderation-latest", "input": "..." }
 
-# تحويل النص إلى كلام — يعيد محتوى audio/mpeg (أو التنسيق المطلوب)
-POST /v1/audio/speech { "model": "openai/tts-1", "input": "Hello", "voice": "alloy" }
+# TTS — returns audio/mpeg (or requested format) body
+POST /v1/audio/speech { "model": "<provider>/<tts-model>", "input": "Hello", "voice": "alloy" }
 
-# يتطلب تحويل النص إلى كلام من Soniox لغةً وصوتًا: تكون القيمة الافتراضية لـ `language` هي "en"؛ وعند غياب
-# الصوت أو استخدام اسم صوت افتراضي من OpenAI ‏(alloy، وnova، و…)، يصبح الصوت "Adrian"
+# Soniox TTS requires a language and a voice: `language` defaults to "en"; a missing
+# voice or an OpenAI stock voice name (alloy, nova, …) becomes "Adrian"
 POST /v1/audio/speech { "model": "soniox/tts-rt-v1", "input": "Xin chào", "voice": "Adrian", "language": "vi" }
 
-# تحرير صورة (متعدد الأجزاء)
+# Vercel AI Gateway TTS: "vercel-ai-gateway/<creator>/<model>" or "vag/<creator>/<model>", on the same
+# API key connection as chat; response_format is mp3 (default), wav, opus, aac, flac or pcm
+POST /v1/audio/speech { "model": "vag/spacexai/grok-tts", "input": "Hello" }
+
+# Local Ollama TTS (Ollama 0.40.9 or newer, no key). The address is fixed at localhost:11434, so
+# OmniRoute in a container needs host networking to reach an Ollama on the host. Returns wav by default;
+# response_format "pcm" returns raw audio/L16, and formats other than wav, pcm and mp3 return 400
+# ("mp3" is accepted, but the audio comes back as wav)
+POST /v1/audio/speech { "model": "ollama-local/phonon", "input": "Hello" }
+
+# Image edit (multipart)
 POST /v1/images/edits  -F image=@input.png -F prompt="..." -F mask=@mask.png
 
-# إنشاء فيديو / موسيقى (معرّف نموذج مسبوق باسم الموفّر)
+# Video / music generation (provider-prefixed model id)
 POST /v1/videos/generations { "model": "runway/gen-3", "prompt": "..." }
 POST /v1/music/generations  { "model": "kie/suno-v4.0",   "prompt": "..." }
 ```
 
-> **عُقد موفّري إعادة الترتيب:** يوجّه `POST /v1/rerank` أيضًا الطلبات إلى عُقد موفّرين متوافقة مع OpenAI
-> ‏(oMLX، وvLLM، وInfinity، وTEI خلف بوابة، و…) يُشار إليها بالصيغة `<node-prefix>/<model>`. تكون عُقد
-> الاسترجاع المحلي (`localhost`، و`127.0.0.1`، و`172.16.0.0/12`) مؤهلة دائمًا. أما العُقد الموجودة على أي
-> مضيف آخر — سواء كان جهازًا على شبكة LAN أو نظيرًا على Tailscale — فلا تكون مؤهلة إلا عندما يفعّل المشغّل
-> علامة الميزة `RERANK_REMOTE_PROVIDER_NODES` **ويكون** عنوان URL الأساسي للعقدة متوافقًا مع سياسة عناوين URL
-> الصادرة الخاصة بالموفّر (`OMNIROUTE_ALLOW_LOCAL_PROVIDER_URLS` / `OMNIROUTE_ALLOW_PRIVATE_PROVIDER_URLS`)؛
-> ولا تُوجَّه الطلبات مطلقًا إلى مضيفي بيانات تعريف السحابة. تستدعي خطوة إعادة الترتيب في محرك الذاكرة هذا المسار عبر
-> الاسترجاع المحلي، ولذلك تنطبق القاعدة نفسها على `rerankProviderModel` ضمن إعدادات الذاكرة.
+> **إعادة ترتيب عقد الموفر:** `POST /v1/rerank` يوجه أيضًا إلى عقد الموفر المتوافقة مع OpenAI (oMLX, vLLM, Infinity, TEI خلف البوابة، ...) والمعنونة كـ `<node-prefix>/<model>`. عقد الاسترجاع (`localhost`, `127.0.0.1`, `172.16.0.0/12`) مؤهلة دائمًا، وكذلك أسماء المضيفين التي يسردها المشغل في `OMNIROUTE_LOCAL_PROVIDER_NODE_HOSTS` (على سبيل المثال، اسم خدمة Docker/Compose مثل `http://reranker:8080/v1`؛ يتم استدعاؤها مباشرة، وليس من خلال `HTTP(S)_PROXY` أو الوكيل المثبت للاتصال). العقد الموجودة على أي مضيف آخر — a LAN box أو Tailscale Peer — مؤهلة فقط عندما يقوم المشغل بتمكين علامة ميزة `RERANK_REMOTE_PROVIDER_NODES`** و** يقوم URL الأساسي للعقدة بتمرير سياسة URL الصادرة للموفر (`OMNIROUTE_ALLOW_LOCAL_PROVIDER_URLS` / `OMNIROUTE_ALLOW_PRIVATE_PROVIDER_URLS`). تستدعي خطوة إعادة ترتيب محرك الذاكرة هذا المسار عبر الاسترجاع، لذا فإن نفس القاعدة تحكم `rerankProviderModel` في إعدادات الذاكرة.
 >
-> **بُنى الخوادم المحلية:** تُستدعى العقدة عند `<base>/v1/rerank`، وعند تلقي 404، عند `<base>/rerank`
-> ‏(Infinity، وTEI). يحمل المحتوى المرسل إلى الخدمة العليا كلًا من تهجئة Cohere/OpenAI ‏(`documents`،
-> و`return_documents`) وتهجئة TEI ‏(`texts`، و`return_text`)، وتُطبَّع استجابة الخدمة العليا إلى غلاف Cohere:
-> إذ تُعاد مصفوفة TEI المجرّدة `[{index, score, text}]`، و`{results: [{index, score}]}` الواردة
-> من البوابات الخفيفة، و`{data: [...]}` بأسلوب Voyage، جميعها إلى العميل بالصيغة
-> `{results: [{index, relevance_score, document?}]}`، مرتبة حسب الدرجة ومحدودة عند `top_n`.
+> **أشكال الخادم المحلي:** يتم استدعاء العقدة في `<base>/v1/rerank` ، وفي 404، في `<base>/rerank` (Infinity, TEI). يحمل الجسم الأولي كلاً من تهجئة Cohere/OpenAI (`documents` و `return_documents`) وتهجئة TEI (`texts` و `return_text`) ، ويتم تسوية الاستجابة الأولية لمغلف Cohere : TEI العاري `[{index, score, text}]` و `{results: [{index, score}]}` من البوابات الرقيقة ونمط Voyage `{data: [...]}` كلها تعود إلى العميل كـ `{results: [{index, relevance_score, document?}]}`، مرتبة حسب النتيجة ومحددة بـ `top_n`.
 
-> **اكتشاف عُقد المزوّد:** تظهر النماذج الموجودة على عقدة مزوّد متوافقة مع OpenAI في `GET /v1/models`
-> ضمن بادئة العقدة. ترث الصفوف التي لا تحتوي على بيانات وصفية لنقطة النهاية (كما هو معتاد في قوائم `/v1/models` المحلية)
-> قيمة `apiType` الخاصة بالعقدة، ولذلك تكون نماذج عقدة `embeddings` من النوع `type: "embedding"` ونماذج عقدة
-> `rerank` من النوع `type: "rerank"` بدلًا من تعيين نوع الدردشة افتراضيًا؛ وتظل قيمة `supportedEndpoints` الصريحة
-> في صف متزامن أو مضاف يدويًا ذات أولوية.
+> **اكتشاف عقدة الموفر:** تظهر النماذج الموجودة على عقدة موفر متوافقة مع OpenAI في `GET /v1/models` أسفل بادئة العقدة. الصفوف التي لا تحمل أي بيانات تعريف لنقطة النهاية (نموذجية لقوائم `/v1/models` المحلية) ترث `apiType` الخاص بالعقدة، لذا فإن نماذج عقدة `embeddings` هي `type: "embedding"` ونماذج عقدة `rerank` هي `type: "rerank"` بدلاً من الإعداد الافتراضي للدردشة؛ لا تزال الأولوية لـ `supportedEndpoints` الصريحة في صف متزامن أو تمت إضافته يدويًا.
 
-### مسارات مخصصة للمزوّد
+### القرارات المكتوبة
+
+تجيب نماذج القرار على الأسئلة المكتوبة باحتمالات معايرة بدلاً من إنشاء نص. إنهم ليسوا نماذج دردشة أبدًا، ولا يتم ترجمة التنسيقين السلكيين إلى بعضهما البعض أبدًا:
+
+- `POST /v1/systemone` — System One `{ model, state, questions: { <id>: … } }` (TypeSafe Jev، OpenRouter القرارات، Cloudflare Workers AI، local Ollama، Nace، Liquid AI، LunaRoute). يخدم Nace `nace/drex-max-v1.2` و `nace/drex-max-finance`. تستخدم نماذج القرار AI السائلة البادئة `liquid/` (على سبيل المثال `liquid/d1.2`)، ويخدم LunaRoute `lunaroute/clef-flash` و `lunaroute/djev` (يعمل `lr/` أيضًا). يستخدم كل منها مفتاح API الخاص باتصاله.
+- `POST /v1/decisions` — قرارات OpenAI الأصلية `{ model, input, questions: [...] }`، يخدمها اتصال `openai`. النموذج هو `openai/gpt-6-luna` (يعمل `gpt-6-luna` المجرد أيضًا). تعود الإجابات بترتيب الأسئلة، دون تغيير.
+- `GET /v1/systemone/models` — كتالوج واحد من كلا النوعين؛ يقوم كل صف بتسمية `api_format` (`systemone` أو `decisions`). صفحة `limit` / `after` القائمة النهائية. يقرأ رأس `X-OmniRoute-Catalog-Status` `complete` أو `partial` أو `unavailable` (503).
+
+```bash
+POST /v1/decisions {
+  "model": "openai/gpt-6-luna",
+  "input": "My order arrived broken, I want my money back",
+  "questions": [
+    { "type": "predicate", "name": "refund", "instructions": "Does the user ask for a refund?" },
+    { "type": "choice", "name": "team", "instructions": "Which team handles it?",
+      "choices": [{ "value": "billing" }, { "value": "shipping" }] }
+  ]
+}
+```
+
+في القائمة المسموح بها لنموذج مفتاح `/v1/decisions` API ، يتم التحقق من فئة نقطة النهاية `decisions` والميزانية ونطاق الاتصال قبل قراءة أي بيانات اعتماد. بيانات الاعتماد هي اتصال `openai` المخزن داخل نطاق المفتاح (ليس مفتاح بيئة أبدًا)؛ يتم تكريم قاعدة الاتصال URL فقط عندما تكون `http(s)` URL بدون بيانات اعتماد أو استعلام أو جزء لا يشير إلى OmniRoute هذا. يتم مغادرة المكالمة من خلال نفس النقل الآمن مثل جهاز التوجيه التلقائي `decision` ( [AUTO-COMBO](../routing/AUTO-COMBO.md) ): الحراسة الصادرة للموفر، بدون إعادة المحاولة، بدون عمليات إعادة التوجيه، مهلة 5 ثوانٍ وحد أقصى للإجابة 64 KB (الإجابة الأكبر هي 502). تقتصر هيئات الطلب على 4 MiB. ترسل كل مكالمة `Idempotency-Key` جديدة. تحمل الأخطاء الحالة الأولية فقط، وليس نصها أو URL أو المفتاح أو المطالبة.
+
+### الخلفية والاستجابات المستمرة
+
+يتيح الوضع المستمر للنموذج المدعوم الاستمرار في التفكير في طلب استجابة واحد لمدة تصل إلى 24 ساعة. يتم إيقافه ما لم يطلب الطلب ذلك، ويمكن أن يزيد الاستخدام. إنه يعمل على اتصالات `openai` وعلى [موفر خادم التطبيقات Codex](../guides/CODEX-APP-SERVER-PROVIDER.md#persistent-mode).
+
+```bash
+POST /v1/responses {
+  "model": "openai/<model>",
+  "input": "...",
+  "persistent_mode": true,
+  "background": true
+}
+```
+
+بالنسبة لاتصال OpenAI ، يقوم OmniRoute بتحويل `persistent_mode: true` إلى `reasoning.experimental.persistent.deadline: "24h"` ويضيف أداة `clock` عندما تكون مفقودة. يمكنك أيضًا إرسال `reasoning.experimental.persistent` بنفسك. `"24h"` هو الموعد النهائي الوحيد المقبول. يعمل `reasoning.effort: "persistent"` فقط على خادم تطبيقات Codex. يُرجع `reasoning.effort` أو `truncation` أو `conversation` الثابت في نفس الطلب 400، وكذلك يفعل الموفر الذي لا يدعم الوضع.
+
+لمتابعة الرد من خلال معرفه، قم بإنشائه باستخدام `background: true` وبدون تدفق. على خادم تطبيق Codex ، يتطلب هذا أيضًا الوضع المستمر. لا يتم تعقب الاستجابات المتدفقة، لذا تقوم هذه المسارات بإرجاع 404 لها. في OpenAI، استخدم اتصالاً بقاعدة URL الافتراضية ونموذج كتالوج يدعم الردود API: الطلب الذي يجب على OmniRoute إرساله عبر عمليات إكمال الدردشة يفقد `background` ويكتمل في المكالمة الأصلية.
+
+- `GET /v1/responses/{id}` ترجع حالتها الحالية. يتوفر مخرج دورة خادم تطبيق Codex فقط بينما لا تزال عملية OmniRoute التي بدأتها محتفظة بالدور، لمدة تصل إلى 24 ساعة بعد انتهائها؛ بعد إعادة التشغيل، تعود الحالة بمخرجات فارغة. إذا تم إيقاف تشغيل تسجيل الطلب لمفتاح API ، `output` يكون فارغًا دائمًا.
+- `POST /v1/responses/{id}/cancel` يلغي ذلك.
+- يرسل `POST /v1/responses/{id}/steer` مع `{ "input": "..." }` تعليمات جديدة إلى خادم تطبيق Codex قيد التشغيل. اتصالات OpenAI ترجع 400 (`persistent_steering_unsupported`).
+
+يمكن لمفتاح API قراءة أو إلغاء أو توجيه الاستجابات التي أنشأها فقط؛ أي معرف آخر يُرجع 404. تذهب المكالمات إلى الاتصال الذي أنشأ الاستجابة ولا تنتقل أبدًا إلى حساب آخر. يقوم OmniRoute بتخزين بيانات تعريف التوجيه لهذه الاستجابات، وليس الموجه أو المخرجات أو بيانات الاعتماد.
+
+### طرق موفر مخصصة
 
 ```bash
 POST /v1/providers/{provider}/chat/completions
@@ -542,87 +784,156 @@ POST /v1/providers/{provider}/embeddings
 POST /v1/providers/{provider}/images/generations
 ```
 
-تُضاف بادئة المزوّد تلقائيًا إذا كانت مفقودة. تُرجع النماذج غير المتطابقة الرمز `400`.
+تتم إضافة بادئة الموفر تلقائيًا في حالة فقدانها. تُرجع النماذج غير المتطابقة `400`.
 
 ---
 
 ## واجهة برمجة تطبيقات الملفات
 
-نقطة نهاية متوافقة مع OpenAI للملفات، مخصّصة للإدخال/الإخراج على دفعات ولتحميل الملفات وفق الغرض.
+نقطة نهاية متوافقة مع OpenAI للمدخلات والمخرجات الدفعية ورفع الملفات لأغراض محددة.
 
-| الطريقة | المسار                   | الوصف                                                                                                              |
-| ------- | ------------------------ | ------------------------------------------------------------------------------------------------------------------ |
-| POST    | `/v1/files`              | تحميل ملف (متعدد الأجزاء: `file`، `purpose`، `expires_after[anchor]`، `expires_after[seconds]`) — بحد أقصى 512 MiB |
-| GET     | `/v1/files`              | سرد الملفات الخاصة بمفتاح API المُصادَق عليه                                                                       |
-| GET     | `/v1/files/[id]`         | استرداد البيانات الوصفية لملف                                                                                      |
-| DELETE  | `/v1/files/[id]`         | حذف ملف                                                                                                            |
-| GET     | `/v1/files/[id]/content` | إعادة بث المحتوى الأولي للملف                                                                                      |
+| الطريقة | المسار                   | الوصف                                                                                                            |
+| ------- | ------------------------ | ---------------------------------------------------------------------------------------------------------------- |
+| POST    | `/v1/files`              | رفع ملف (متعدد الأجزاء: `file`، `purpose`، `expires_after[anchor]`، `expires_after[seconds]`) — بحد أقصى 512 MiB |
+| GET     | `/v1/files`              | سرد الملفات الخاصة بمفتاح API المُصادق عليه                                                                      |
+| GET     | `/v1/files/[id]`         | استرداد البيانات الوصفية لملف                                                                                    |
+| DELETE  | `/v1/files/[id]`         | حذف ملف                                                                                                          |
+| GET     | `/v1/files/[id]/content` | بث محتوى الملف الخام مرة أخرى                                                                                    |
 
-**المصادقة:** مفتاح API من نوع Bearer — تُحدَّد نطاقات الملفات لكل مفتاح API عبر `getApiKeyRequestScope`. لا يمكن للمفتاح
-رؤية ملفاته وتنزيلها وحذفها إلا؛ بينما يمكن لجلسة لوحة المعلومات من دون مفتاح قراءة
-المثيل بأكمله؛ ويُحظر على كل مستدعٍ لا يستخدم جلسة الوصول إلى ملف بلا مالك (تحميل مجهول أو عبر جلسة لوحة المعلومات).
-يرفض `GET /v1/files` المستدعي المجهول — وكذلك المفتاح المقدَّم الذي يتعذر التحقق منه —
-باستخدام `401` حتى عندما تكون `REQUIRE_API_KEY=false`، بدلًا من سرد ملفات جميع المستأجرين
-(GHSA-m3hp-hq9g-fpmv، GHSA-2jm2-mpx8-6523).
+**المصادقة:** مفتاح API لحامل الطلب — تُحدَّد نطاقات الملفات لكل مفتاح API عبر `getApiKeyRequestScope`. لا يمكن للمفتاح رؤية ملفاته الخاصة أو تنزيلها أو حذفها إلا؛ بينما تقرأ جلسة لوحة المعلومات، من دون مفتاح، كامل محتوى المثيل؛ ويُمنع الوصول إلى الملف الذي لا مالك له (المرفوع بشكل مجهول أو عبر جلسة لوحة المعلومات) من قِبل كل مستدعٍ ليس جلسة. ترفض `GET /v1/files` المستدعي المجهول — وكذلك المفتاح المقدَّم الذي لا يتم حله — باستخدام `401` حتى عندما تكون `REQUIRE_API_KEY=false`، بدلاً من سرد ملفات كل مستأجر (GHSA-m3hp-hq9g-fpmv، GHSA-2jm2-mpx8-6523).
 
 ---
 
-## واجهة برمجة تطبيقات الدفعات
+## واجهة برمجة تطبيقات الدُفعات
 
 معالجة دفعية متوافقة مع OpenAI.
 
-| الطريقة | المسار                    | الوصف                                                                                                                       |
-| ------- | ------------------------- | --------------------------------------------------------------------------------------------------------------------------- |
-| POST    | `/v1/batches`             | إنشاء دفعة — يتم التحقق من صحة النص الأساسي بواسطة `v1BatchCreateSchema` (`input_file_id`، `endpoint`، `completion_window`) |
-| GET     | `/v1/batches`             | سرد الدفعات                                                                                                                 |
-| GET     | `/v1/batches/[id]`        | استرداد حالة الدفعة + `request_counts`                                                                                      |
-| DELETE  | `/v1/batches/[id]`        | حذف دفعة مكتملة/فاشلة                                                                                                       |
-| POST    | `/v1/batches/[id]/cancel` | إلغاء دفعة قيد التنفيذ                                                                                                      |
+| الطريقة | المسار                    | الوصف                                                                                                   |
+| ------- | ------------------------- | ------------------------------------------------------------------------------------------------------- |
+| POST    | `/v1/batches`             | إنشاء دفعة — يتحقق `v1BatchCreateSchema` من نص الطلب (`input_file_id`، `endpoint`، `completion_window`) |
+| GET     | `/v1/batches`             | سرد الدُفعات                                                                                            |
+| GET     | `/v1/batches/[id]`        | استرداد حالة الدفعة + `request_counts`                                                                  |
+| DELETE  | `/v1/batches/[id]`        | حذف دفعة مكتملة/فاشلة                                                                                   |
+| POST    | `/v1/batches/[id]/cancel` | إلغاء دفعة قيد التنفيذ                                                                                  |
 
-**المصادقة:** مفتاح API من نوع Bearer. تُحدَّد نطاقات الدفعات لكل مفتاح API وفق القاعدة الثلاثية نفسها المطبقة على
-الملفات: مفتاحه الخاص فقط، وجلسة لوحة المعلومات على مستوى المثيل بالكامل، وتُحظر السجلات ذات المالك الفارغ على كل
-مستدعٍ لا يستخدم جلسة (الاسترداد والحذف والإلغاء، وكذلك التحقق من `input_file_id` عند الإنشاء).
-يرفض `GET /v1/batches` المستدعي المجهول باستخدام `401` حتى عندما تكون `REQUIRE_API_KEY=false`.
+**المصادقة:** مفتاح API لحامل الطلب. تُحدَّد نطاقات الدُفعات لكل مفتاح API وفق القاعدة الثلاثية نفسها المطبقة على الملفات: المفتاح الخاص به فقط، وجلسة لوحة المعلومات على مستوى المثيل، والسجلات التي لا مالك لها ممنوعة من كل مستدعٍ ليس جلسة (عند الاسترداد والحذف والإلغاء، وكذلك عند التحقق من `input_file_id` أثناء الإنشاء). ترفض `GET /v1/batches` المستدعي المجهول باستخدام `401` حتى عندما تكون `REQUIRE_API_KEY=false`.
 
 ---
 
-## واجهة برمجة تطبيقات البحث
+## بحث API
 
-طبقة تجريد لموفّري بحث الويب (Tavily وBrave وExa وSerper وغيرها).
+تجريد مزود Web/search (Tavily، Brave، Exa، Serper، وما إلى ذلك).
 
-| الطريقة | المسار                 | الوصف                                                                                        |
-| ------- | ---------------------- | -------------------------------------------------------------------------------------------- |
-| GET     | `/v1/search`           | سرد موفّري البحث المهيّئين وإمكاناتهم                                                        |
-| POST    | `/v1/search`           | تنفيذ استعلام بحث — يُتحقق من صحة المتن بواسطة `v1SearchSchema`، مع دعم التخزين المؤقت/الدمج |
-| GET     | `/v1/search/analytics` | إحصاءات النتائج/زمن الاستجابة/التخزين المؤقت لكل موفّر                                       |
+| طريقة | طريق                   | وصف                                                                                              |
+| ----- | ---------------------- | ------------------------------------------------------------------------------------------------ |
+| GET   | `/v1/search`           | قائمة موفري البحث تكوين قدرات +                                                                  |
+| POST  | `/v1/search`           | قم بتشغيل استعلام بحث — body تم التحقق من صحته بواسطة `v1SearchSchema`، ويدعم caching/coalescing |
+| GET   | `/v1/search/analytics` | إحصائيات hit/latency/cache لكل مزود                                                              |
 
-**المصادقة:** مفتاح API بنمط Bearer (`extractApiKey` + `isValidApiKey`). تُفرض سياسة البحث عبر `enforceApiKeyPolicy`.
+**المصادقة:** حامل مفتاح API (`extractApiKey` + `isValidApiKey`). تم فرض سياسة البحث عبر `enforceApiKeyPolicy`.
+
+### مجموعات search/fetch المسماة
+
+يقبل كل من `POST /v1/search` و `POST /v1/web/fetch` `model` كاسم مجمع محفوظ. استخدم إما `model` أو `provider` صريحًا؛ إرسال كل من العائدات `400`. بدون أي من الحقلين، يظل التحديد التلقائي للموفر الحالي بدون تغيير.
+
+يعرض كل من Combo Builder وكتالوج Add Model الخاص به إدخالات عمليات الويب الأصلية للموفرين المتصلين، حتى عندما لا يكون لديهم قائمة نماذج LLM. يظهر سيربر** البحث على شبكة الإنترنت** ; عروض تافيلي** بحث الويب / استخراج الصفحة** ، ويظهر موفري خدمة الجلب فقط** استخراج الصفحة** . اختر الإدخال والحساب كالمعتاد. يخدم إدخال Tavily واحد كلا نقطتي نهاية الويب؛ لا تتم إضافة إدخالات العملية هذه إلى محددات عميل الدردشة فقط أو تحقيقات نموذج الدردشة.
+
+على سبيل المثال، قم بإنشاء** أولوية** التحرير والسرد المسمى `shared-free` مع هذه الأهداف المرتبة:
+
+1. `openai/gpt-4o`
+2. `tavily-search/web`
+3. `serper-search/web`
+4. `jina-reader/fetch`
+
+ثم استخدم نفس الاسم على كل سطح:
+
+```json
+{ "model": "shared-free", "query": "Open source speech recognition", "max_results": 5 }
+```
+
+```json
+{ "model": "shared-free", "url": "https://example.com", "format": "markdown" }
+```
+
+يعتبر البحث تافيلي ثم سيربر؛ جلب يعتبر تافيلي ثم جينا القارئ؛ تتخطى الدردشة موفري search/fetch المخصصين وتأخذ في الاعتبار OpenAI. يأتي التوافق من سجلات منفذ search/fetch ، وليس من الكلمات الموجودة في اسم النموذج. تسبق عملية التصفية تحديد بيانات الاعتماد وإرسالها، ولا تقوم مطلقًا بتحرير المجموعة المحفوظة.
+
+تدعم المسارات غير المخصصة للدردشة `priority` و `fill-first` `round-robin` `weighted` و `random` و `strict-random` و `least-used` و `p2c`. يتم رفض إستراتيجيات تركيب الدردشة فقط مثل `fusion` و `pipeline` و `context-relay` في مسارات غير الدردشة بدلاً من تطبيقها بصمت على البحث أو الوسائط التي تم إنشاؤها. يعالج محرك التحرير والسرد الموجود الإجراء الاحتياطي المطلوب، بما في ذلك حالات فشل الحصص الأولية، ويحتفظ بالخطوة IDs ودبابيس الحساب والقوائم المسموح بها للحساب لكل خطوة والمراجع المتداخلة ونطاقات connection/quota للمتصل وسياسة الوصول إلى التحرير والسرد. تحتفظ النتائج بمخطط search/fetch الأصلي الخاص بها، بما في ذلك الموفر الفعلي؛ يحدد `X-OmniRoute-Combo-Trace` قرار التوجيه. مجموعات غير معروفة ترجع `404`؛ المجموعات والمجموعات غير النشطة التي لا تحتوي على أهداف متوافقة تُرجع `400`.
+
+تستخدم كل محاولة تحرير وسرد موفرًا صريحًا واحدًا. لا يمكن استدعاء تجمع الموفر التلقائي الأصلي خلف ظهر المجموعة. تحتفظ طلبات الموفر الصريحة بسلوك الموفر الفردي الحالي. تقوم طلبات الدردشة المباشرة التي تستهدف موفري search/fetch المخصصين بإرجاع JSON `400` قابل للتنفيذ بدلاً من الوقوع في منفذ تنفيذي على طراز OpenAI.
+
+### طرق التحرير والسرد الخاصة بالقدرة
+
+قد تحتوي المجموعات المحفوظة على كائن `routes` الذي تكون مفاتيحه عبارة عن إمكانيات API. يمتلك كل مسار قائمة الأهداف والإستراتيجية وتكوين وقت التشغيل الخاص به. تظل خطط الدردشة ذات المستوى الأعلى `models` و `strategy` و `config` هي خطة الدردشة المتوافقة مع القديم؛ المجموعات القديمة التي لا تحتوي على `routes` تستمر في العمل دون تغيير.
+
+مفاتيح المسار المدعومة هي `chat` `search` `web-fetch` `embeddings` `rerank` `images` `image-edits` و `videos` `music` `ocr` `audio-speech` `audio-transcriptions` و `audio-translations` و `audio-generation`. يحدث إسقاط نقطة النهاية قبل تحديد بيانات الاعتماد أو التسجيل أو الإرسال. تحدد مراجع التحرير والسرد المتداخلة مسار التحرير والسرد الفرعي لنفس الإمكانية.
+
+يقبل `POST /v1/music/generations` و `POST /v1/ocr` اسم التحرير والسرد في `model`. يقبل `POST /v1/music` الأصلي المتوافق مع ElevenLabs أيضًا اسم التحرير والسرد في `model_id`، ولكن يجب أن يكون كل هدف قابل للاستخدام على نقطة النهاية الأصلية تلك نموذجًا موسيقيًا ElevenLabs بحيث يتم الحفاظ على عقد الاستجابة الثنائية الخاص به. يقبل `POST /v1/sound-generation` التحرير والسرد `audio-generation` في `model_id` تحت نفس القيد الثنائي الأصلي. استخدم `/v1/music/generations` لموفري الموسيقى غير المتجانسين.
+
+**التحديد التلقائي:** وبدون `provider`، فإن أرخص مزود مزود باتصال تم تكوينه يعمل أولاً، ثم الموفر التالي الأرخص هو تجاوز الفشل. يتم استخدام موفري الملاذ الأخير المجاني (`duckduckgo-free`) فقط عندما لا يتم تكوين أي شيء آخر. يتم احتساب SearXNG المستضاف ذاتيًا على أنه تم تكوينه بمجرد أن يقوم اتصاله بتخزين `baseUrl` حقيقي (وليس موفر الكتالوج الافتراضي `http://localhost:8888/search`): ثم يتم تصنيفه كموفر $0 قبل المزودين ذوي المفاتيح، مع أرخص مزود مفاتيح كتجاوز الفشل، بما في ذلك عندما يجيب SearXNG على 400 أو 401 أو 403 أو 404. لا يتم احتساب `baseUrl` الذي لا يعد `http(s)` URL صالحًا أو الذي يشير إلى عنوان بيانات تعريف السحابة. اتصال SearXNG الذي يخزن رمزًا مميزًا يتم ترتيبه بهذه الطريقة فقط عبر `https://` أو الاسترجاع `http://`. عبر `http://` العادي عن بعد، لا يتم تجاوز الفشل أبدًا ويبقى الملاذ الأخير، ويستخدم فقط عندما لا يتم تكوين موفر آخر أو عند الطلب بالاسم، لذلك فهو يرسل الرمز المميز بنص واضح في هاتين الحالتين.
+
+### اكسا وتافيلي `provider_options`
+
+يقوم Exa وTavily بقراءة الحقول الخاصة بالموفر من حقيبة مساحة الاسم: `provider_options.exa` (أو `provider_options["exa-search"]`) و `provider_options.tavily` (أو `provider_options["tavily-search"]`). تتم إعادة توجيه المفاتيح أدناه فقط. يتم فحص كل واحد مقابل مخطط Zod الخاص به في `open-sse/handlers/search/providerOptionsPassthrough.ts`، ويتم إسقاط المفتاح الذي يحتوي على نوع خاطئ. يتم تجاهل أي مفتاح آخر، بما في ذلك auth وbase URL و `stream` و `outputSchema`. تعمل المفاتيح المسطحة التي يستخدمها مقدمو الخدمات الآخرون (`cx`، `depth`، ...) كما كانت من قبل.
+
+| مزود   | حقول المستوى الأعلى                                                                                                                                                                                                                                                                                                                                                       | متداخلة                                                                                                                               |
+| ------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------- |
+| إكسا   | `type`، `category`، `userLocation`، `moderation`، `additionalQueries`، `objective`، `systemPrompt`، `compliance` (الأوليات المسطحة)، `startPublishedDate`، `endPublishedDate`                                                                                                                                                                                             | تم دمج `contents.{text, highlights, summary, extras, livecrawlTimeout, maxAgeHours}` على `{ text: true, highlights: true }` الافتراضي |
+| تافيلي | `search_depth`, `chunks_per_source`, `time_range`, `start_date`, `end_date`, `include_published_date`, `filter_by_published_date`, `include_answer`, `include_raw_content`, `include_images`, `include_image_descriptions`, `include_favicon`, `include_domains_mode`, `language`, `filter_by_language`, `auto_parameters`, `exact_match`, `include_usage`, `safe_search` | —                                                                                                                                     |
+
+الحقول العامة تفوز دائمًا: `query` و `max_results` و `filters` (المجالات) و `country` والموضوع المشتق من `search_type`. في Exa، `search_type: "news"` يحتفظ `category: "news"`. يقبل Tavily أيضًا `search_type: "finance"` (`topic: "finance"`).
+
+يتم تسجيل تكلفة بحث الزحف الناري لكل كتلة بدأت مكونة من 10 نتائج تم إرجاعها، بسعر 0.002 USD (اعتمادان) للكتل وكتلة واحدة على الأقل لكل مكالمة ( [فواتير الزحف الناري](https://docs.firecrawl.dev/billing) ): 11 نتيجة بتكلفة 0.004 دولار أمريكي.
+
+يصل الآن `time_range` العام إلى كلا الموفرين: يحصل Exa على `startPublishedDate` (ISO timestamp) ويحصل Tavily على `start_date` (`YYYY-MM-DD`). التاريخ الصريح في `provider_options` يتجاوز التاريخ المعين.
+
+نتائج Exa تحافظ على `id` و `highlights` (كل تمييز، وليس فقط أول واحد يستخدم كـ `snippet`) و `highlight_scores` و `summary` و `subpages` و `entities` و `extras` في `provider_raw`. نتائج Tavily تحافظ على `images` و `favicon`.
+
+يتم تسجيل تكلفة البحث عن الارتباط بمبلغ 0.005 USD لـ `depth` `fast` و `standard` و0.05 USD لـ `deep` ( [تسعير الارتباط](https://docs.linkup.so/pages/documentation/development/pricing) )، سواء أتى `depth` من `provider_options` أو من إعدادات الاتصال.
+
+يقبل Exa `type: "lite"` (Exa 3.0) مجموعة أصغر من الحقول ويرفض الطلب بالكامل عند تعيين أي حقل آخر. بالنسبة إلى lite، يتم إسقاط `additionalQueries` و `systemPrompt` وكل مفتاح `contents` باستثناء `text` و `highlights` قبل المكالمة. لم يعد يتم إعادة توجيه `subpages` و `subpageTarget` و `highlights.numSentences` و `highlights.highlightsPerUrl` المهملة.
+
+يقرأ Keenable حقلًا اختياريًا واحدًا، `objective`، من `provider_options.keenable` أو `provider_options["keenable-search"]`. يتم اقتطاعه وإسقاطه عندما يكون فارغًا أو أطول من 1000 حرف؛ عندما يكون الحقل غائبًا، لا يتغير نص الطلب. راجع [مستندات Keenable Search API](https://docs.keenable.ai/api-reference/search) لمعرفة كيفية كتابتها.
+
+محاسبة التكاليف هي السجل الثابت `costPerQuery`، باستثناء Exa، الذي يتبع تسعير Exa الخاص: 0.007 USD لكل استدعاء لـ `auto` (و `fast` القديم) أو 0.004 USD لـ `lite` (و `instant` القديم)، ويغطي 10 نتائج؛ 0.001 دولار لكل نتيجة إضافية؛ و0.001 دولار لكل نتيجة يتم إرجاعها عند تعيين `contents.summary`. تم تسجيل Tavily برصيد واحد (0.008 دولار) لـ `search_depth` `basic` و `fast` و `ultra-fast` و 2 رصيد (0.016 دولار) لـ `advanced` ( [أرصدة Tavily API](https://docs.tavily.com/documentation/api-credits) ). المكالمة مع `auto_parameters: true` التي يقوم Tavily بترقيتها إلى المستوى المتقدم لا تزال مسجلة برصيد واحد.
 
 ---
 
 ## واجهة برمجة تطبيقات جلب الويب
 
-استخراج المحتوى من عنوان URL عبر موفّر جلب ويب مهيّأ (Firecrawl أو Jina
-Reader أو Tavily Extract أو TinyFish Fetch أو Nimble Extract).
+استخرج المحتوى من عنوان URL عبر موفّر جلب ويب مُعدّ مسبقًا (Firecrawl وJina
+Reader وTavily Extract وTinyFish Fetch وNimble Extract وParallel Extract وKeenable Fetch).
 
-| الطريقة | المسار          | الوصف                                                                 |
-| ------- | --------------- | --------------------------------------------------------------------- |
-| POST    | `/v1/web/fetch` | جلب/استخلاص عنوان URL — يُتحقق من صحة المتن بواسطة `v1WebFetchSchema` |
+يعيد Parallel Extract (`parallel-search`، باستخدام مفتاح API نفسه الخاص بـ Parallel Search)
+محتوى بتنسيق Markdown فقط — وأي `format` آخر يُرجع `400` — ويحدّ المحتوى بـ 100,000
+حرف. عندما يتعذر استخراج الصفحة المستهدفة نفسها، يبلّغ المصدر الأساسي عن ذلك ضمن HTTP 200؛
+وتعرض OmniRoute هذه الحالة باعتبارها `422` مع رسالة ثابتة.
 
-**المصادقة:** مفتاح API بنمط Bearer (`extractApiKey` + `isValidApiKey`). تُفرض السياسة عبر `enforceApiKeyPolicy`.
+يعيد Keenable Fetch (`keenable-search`) أيضًا محتوى بتنسيق Markdown فقط (وأي `format` آخر يُرجع
+`400`) ويحدّ المحتوى بـ 100,000 حرف. ويعمل دون مفتاح: إذ إن طلبًا صريحًا يتضمن
+`provider: "keenable-search"` دون اتصال يستخدم نقطة النهاية الخاصة بـ Keenable التي لا تتطلب مفتاحًا
+(مع حدود معدل لكل عنوان IP). ولا يؤدي إعداد مفتاح إلا إلى رفع هذه الحدود؛ ويستخدم الاختيار التلقائي
+Keenable فقط عند إعداد مفتاح.
 
-**الرجوع الاحتياطي المراعي للحصة (#8297):** عند عدم تحديد `provider` صراحةً، يجري المرور عبر المجموعة
-(`firecrawl` → `jina-reader` → `tavily-search` → `tinyfish` → `nimble-search`) وفق
-ترتيب أولوية ثابت
-(ملء الأول أولًا) — يُتخطى الموفّر المهيّأ الذي يخضع لتقييد معدل الطلبات
-بدلًا من إنهاء الطلب مبكرًا، كما يؤدي فشل قابل لإعادة المحاولة/مرتبط بالحصة من الجهة المصدرية
-(HTTP 429 دائمًا؛ و402/403 لحصص المستويات المجانية لدى Firecrawl/Tavily/TinyFish —
-ولكن ليس لدى Jina Reader، وأبدًا ليس لطلب 400 سيئ عادي) إلى الانتقال إلى
-موفّر تالٍ لم يُجرّب بعد وتتوافر له بيانات اعتماد، وذلك وقت الطلب. عند استنفاد جميع الموفّرين في
-المجموعة، تُرجع نقطة النهاية استجابة `429` واحدة (مع ترويسة `Retry-After`)
-بدلًا من الاستجابة العامة السابقة `400`. عند طلب `provider`
-صراحةً، لا يوجد **أي** رجوع احتياطي صامت — بل يُظهر الموفّر الصريح الخاضع لتقييد المعدل أو المتعطل
-خطأه الخاص (`429` إذا كان خاضعًا لتقييد المعدل، وإلا فحالة الجهة المصدرية).
+| الطريقة | المسار          | الوصف                                                                |
+| ------- | --------------- | -------------------------------------------------------------------- |
+| POST    | `/v1/web/fetch` | جلب/كشط عنوان URL — يتم التحقق من نص الطلب بواسطة `v1WebFetchSchema` |
+
+**المصادقة:** مفتاح API لحامل الطلب (يتم استخدام `extractApiKey` + `isValidApiKey`). وتُفرض
+السياسة عبر `enforceApiKeyPolicy`.
+
+تستخدم التركيبات المُسمّاة [عقد توجيه `model`](#named-searchfetch-combinations)
+المذكور أعلاه، مع الحفاظ على الخيارات والاستجابات الخاصة بالجلب.
+
+**البديل المراعي للحصة (#8297):** عند عدم تقديم `provider` أو `model`، تتم
+مطالعة التجميعة (`firecrawl` → `jina-reader` → `tavily-search` → `tinyfish` → `nimble-search` →
+`parallel-search` → `keenable-search`) بترتيب الأولوية الثابت (ملء الأول أولًا) — إذ يتم
+تخطي الموفّر المحدد بمعدل محدود لكن المُعدّ بدلًا من إيقاف الطلب، كما ينتقل فشل المصدر الأساسي
+القابل لإعادة المحاولة/المتعلق بالحصّة (HTTP 429 دائمًا؛ و402/403 بالنسبة إلى حصص المستوى المجاني
+المشابهة للحصص لدى Firecrawl/Tavily/TinyFish — وليس لدى Jina Reader، ولا ينتقل أبدًا عند وجود طلب
+400 عادي غير صالح) إلى بيانات اعتماد الموفّر التالي الذي لم تتم تجربته والمُعتمد وقت الطلب. وعندما
+تنفد جميع الموفّرين في التجميعة، تُرجع نقطة النهاية `429` واحدة (مع ترويسة `Retry-After`) بدلًا من
+`400` العام السابق. وعند طلب `provider` صراحةً، **لا يحدث أي بديل صامت** — إذ يعرض الموفّر الصريح
+الذي تجاوز حد المعدل أو فشل خطأه الخاص (`429` عند تجاوز حد المعدل، وإلا فحالة المصدر الأساسي).
 
 ---
 
@@ -632,109 +943,111 @@ Reader أو Tavily Extract أو TinyFish Fetch أو Nimble Extract).
 GET /v1/ws?handshake=1
 ```
 
-يتحقق من صحة مصافحة ترقية WebSocket ويُرجع أمثلة رسائل بروتوكول النقل (`request` و`cancel`). يتولى خادم WS المضمّن معالجة إطارات WS الفعلية خارج جدول مسارات Next.js.
+يتحقق من صحة مصافحة ترقية WebSocket ويعيد رسائل المثال الخاصة ببروتوكول السلك (`request` و`cancel`). تُعالَج إطارات WS الفعلية بواسطة خادم WS المضمّن خارج جدول مسارات Next.js.
 
-**المصادقة:** مفتاح API بنمط Bearer أثناء المصافحة.
+**المصادقة:** مفتاح API لحامل الطلب أثناء المصافحة.
 
-### واجهة Responses API عبر WebSocket (لـ codex فقط)
+### واجهة Responses API عبر WebSocket (codex فقط)
 
 ```bash
-# المضيف:المنفذ نفسه لواجهة HTTP API (الافتراضي 20128)؛ رقِّ الاتصال:
+# المضيف:المنفذ نفسهما المستخدمان في واجهة HTTP (الافتراضي 20128)؛ ترقية الاتصال:
 wscat -c "ws://localhost:20128/v1/responses?api_key=<OMNIROUTE_API_KEY>"
 # (أو: -H "Authorization: Bearer <OMNIROUTE_API_KEY>")
 
-# يجب أن يكون الإطار الأول response.create:
+# يجب أن تكون الإطار الأول response.create:
 { "type": "response.create", "model": "gpt-5.5", "input": [ { "role": "user", "content": "hi" } ] }
 ```
 
-يُوصَّل وكيل Responses-API-over-WebSocket **حصريًا بـ `codex`** (الواجهة الخلفية
-لـ ChatGPT). ويستمع على المنفذ نفسه الذي تستخدمه واجهة API/لوحة المعلومات عند المسارات `/v1/responses`
-و`/responses` و`/api/v1/responses`. عند أول إطار `response.create`، ينفّذ
-المصادقة والتحضير عبر جسر `codex-responses-ws` الداخلي، ويختار اتصال
-codex OAuth، ثم ينشئ نفقًا إلى `wss://chatgpt.com/backend-api/codex/responses`
+يعمل وكيل Responses-API-over-WebSocket **حصريًا مع `codex`** (الواجهة الخلفية لـ ChatGPT). ويستمع على المنفذ نفسه الذي تعمل عليه الواجهة و/أو لوحة المعلومات، وعلى المسارات `/v1/responses` و`/responses` و`/api/v1/responses`. عند وصول إطار `response.create` الأول، يجري المصادقة + التحضير عبر جسر `codex-responses-ws` الداخلي، ويختار اتصال OAuth خاصًا بـ codex، ثم ينقل الاتصال النفقي إلى
+`wss://chatgpt.com/backend-api/codex/responses`
 عبر ناقل `wreq-js`. **تُرفض النماذج غير التابعة لـ codex** (`codex_ws_provider_required`).
-لاستخدام التوجيه بمشاركة الحصة، استخدم `model: "qtSd/<group>/codex/<model>"`. جرى التنفيذ في
+لاستخدام توجيه مشاركة الحصة، استعمل `model: "qtSd/<group>/codex/<model>"`. تم التنفيذ في
 `app/server-ws.mjs` + `scripts/dev/responses-ws-proxy.mjs` + `src/app/api/internal/codex-responses-ws/route.ts`.
 
-**المصادقة:** مفتاح API بنمط Bearer أثناء المصافحة. يجب أن يكون خادم HTTP المضمّن (`server-ws.mjs`)
+**المصادقة:** مفتاح API لحامل الطلب أثناء المصافحة. يجب أن يكون خادم HTTP المضمّن (`server-ws.mjs`)
 هو نقطة الدخول النشطة (وهو كذلك افتراضيًا عند وجود `app/server-ws.mjs`).
 
-#### معرّف النموذج: استخدم معرّف ChatGPT المجرّد (من دون البادئة `codex/`)
+#### معرّف النموذج: استخدم معرّف ChatGPT العاري (من دون بادئة `codex/`)
 
-تتحقق **Codex CLI** الخاصة بـ OpenAI من اسم النموذج من جانب العميل عندما تكون
-`supports_websockets = true`، كما **ترفض المعرّفات المسبوقة باسم الموفّر** مثل
+يتحقق **Codex CLI** من اسم النموذج من جانب العميل عند
+تعيين `supports_websockets = true`، ويرفض **معرّفات الموفّرين** مثل
 `codex/gpt-5.5` (`The 'codex/gpt-5.5' model is not supported when using Codex with
-a ChatGPT account`). أرسل المعرّف **المجرّد** (مثل `gpt-5.5`). جسر OmniRoute
-مخصص لـ codex فقط، لذا يعيد تحليل المعرّف المجرّد باعتباره نموذج codex
-(`resolveCodexWsModelInfo`) قبل إنشاء النفق إلى الجهة المصدرية — رغم أن
-`gpt-5.5` المجرّد كان سيُوجَّه بخلاف ذلك إلى موفّر آخر عبر HTTP.
+a ChatGPT account`). أرسل المعرّف **العاري** (مثل `gpt-5.5`). جسر OmniRoute مخصص لـ codex فقط،
+لذلك يعيد حل المعرّف العاري بوصفه نموذج codex
+(`resolveCodexWsModelInfo`) قبل إنشاء النفق إلى المصدر الأساسي — رغم أن
+`gpt-5.5` العاري سيوجَّه بخلاف ذلك إلى موفّر آخر عبر HTTP.
 
-#### تهيئة OpenAI Codex CLI
+#### تكوين OpenAI Codex CLI
 
-وجّه Codex CLI إلى OmniRoute بإضافة موفّر مخصص يدعم WebSocket
-إلى `~/.codex/config.toml` (استخدم `CODEX_HOME` منفصلًا لتجنب تعديل
-تهيئة موجودة):
+وجّه Codex CLI إلى OmniRoute بإضافة موفّر مخصص مع دعم WebSocket إلى
+`~/.codex/config.toml` (استخدم `CODEX_HOME` منفصلًا لتجنب تعديل تكوين موجود):
 
 ```toml
-model = "gpt-5.5"                 # معرّف مجرّد — وليس "codex/gpt-5.5"
+model = "gpt-5.5"                 # معرّف عارٍ — ليس "codex/gpt-5.5"
 model_provider = "omniroute"
 
 [model_providers.omniroute]
 name = "OmniRoute (WS)"
-base_url = "http://localhost:20128/v1"   # بلا شرطة مائلة لاحقة؛ يُشتق عنوان WS (استخدم https/wss في الإنتاج)
-wire_api = "responses"                    # القيمة الوحيدة المدعومة منذ فبراير 2026
+base_url = "http://localhost:20128/v1"   # دون شرطة مائلة زائدة؛ يُشتق عنوان WS (استخدم https/wss في الإنتاج)
+wire_api = "responses"                    # القيمة المدعومة الوحيدة منذ فبراير 2026
 supports_websockets = true                # يفعّل ناقل Responses-over-WS
-env_key = "OMNIROUTE_API_KEY"             # يحتوي على مفتاح OmniRoute API ‏(Bearer)
+env_key = "OMNIROUTE_API_KEY"             # يحتوي على مفتاح API الخاص بـ OmniRoute (Bearer)
 ```
 
 ```bash
-export OMNIROUTE_API_KEY=sk-...           # مفتاح OmniRoute API (أي مفتاح إذا كانت REQUIRE_API_KEY=false)
+export OMNIROUTE_API_KEY=sk-...           # مفتاح API خاص بـ OmniRoute (أي مفتاح إذا كانت REQUIRE_API_KEY=false)
 codex exec "Responda apenas: PONG"
 ```
 
-ترقّي CLI العنوان `base_url + /responses` إلى WebSocket، وتنشئ OmniRoute نفقًا له
-إلى اتصال codex OAuth المحدد. جرى التحقق من طرف إلى طرف مقابل الخادم
-المحلي: يُرجع ChatGPT ‏`codex.rate_limits` + `response.created` ويبث
-الإكمال.
+ترقّي CLI العنوان `base_url + /responses` إلى WebSocket، وتنقل OmniRoute الاتصال النفقي
+إلى اتصال OAuth المحدد الخاص بـ codex. تم التحقق من ذلك من البداية إلى النهاية مقابل الخادم المحلي: يعيد ChatGPT
+`codex.rate_limits` + `response.created` ويبث الإكمال.
 
 ---
 
-## الحصص والإبلاغ عن المشكلات
+## الإبلاغ عن الحصص والمشكلات
 
-| الطريقة | المسار              | الوصف                                                                                        |
-| ------- | ------------------- | -------------------------------------------------------------------------------------------- |
-| GET     | `/v1/quotas/check`  | التحقق مسبقًا من حصة `provider` + `accountId` قبل إصدار مفتاح مسجّل                          |
-| POST    | `/v1/issues/report` | الإبلاغ عن فشل في الحصة/إصدار المفتاح إلى GitHub (يتطلب `GITHUB_ISSUES_REPO` + رمزًا مميزًا) |
+| الطريقة | المسار              | الوصف                                                                                 |
+| ------- | ------------------- | ------------------------------------------------------------------------------------- |
+| GET     | `/v1/quotas/check`  | التحقق المسبق من الحصة لـ `provider` + `accountId` قبل إصدار مفتاح مسجّل              |
+| POST    | `/v1/issues/report` | الإبلاغ عن فشل إصدار حصة/مفتاح إلى GitHub (يتطلب `GITHUB_ISSUES_REPO` + رمزًا مميزًا) |
 
-**المصادقة:** مفتاح API من نوع Bearer ‏(`isAuthenticated`).
+**المصادقة:** يقبل `/v1/quotas/check` مفتاح API لحامل Bearer (`isAuthenticated`). أما `/v1/issues/report` فهو مخصص للإدارة فقط (`requireManagementAuth`)، مثل `/api/v1/registered-keys`: جلسة لوحة معلومات، أو رمز CLI المحلي، أو مفتاح API بنطاق `manage`/`admin`؛ وتحصل مفاتيح API المخصصة للاستدلال فقط على `403`.
 
----
+### استرداد جلسة الحصة (اختياري)
 
-## الاستخدام بالخدمة الذاتية (`/api/usage/om-usage`)
+يمكن إيقاف طلب `POST /v1/chat/completions` أو `POST /v1/responses` غير المتدفق الذي يفشل بخطأ حصة نهائي (`402`/`429`/`503` ويشير نص جسم الاستجابة إلى استنفاد الحصة أو الأرصدة) وإعادة تشغيله لاحقًا بدلًا من إرجاع الخطأ. يفعّل المستدعي هذا الخيار لكل طلب باستخدام ثلاثة ترويسات:
 
-يمكن لأي مفتاح API قراءة استخدامه وحصصه **الخاصة به** — من دون مصادقة إدارية. هذه هي نقطة النهاية التي يستخدمها
-العميل (CLI، أو لوحة OmniCopilot) لعرض إنفاق حامل المفتاح.
+| الترويسة                     | القيمة                                        |
+| ---------------------------- | --------------------------------------------- |
+| `x-omniroute-quota-recovery` | `auto`                                        |
+| `x-omniroute-session`        | معرّف الجلسة، `[A-Za-z0-9._:-]{1,128}`        |
+| `x-omniroute-recovery-turn`  | معرّف الدور الفريد ضمن الجلسة (القاعدة نفسها) |
+
+تكون الأدوار التي تستخدم `stream: false` فقط، من دون أدوات أو سجل أدوات أو `previous_response_id`، ومن دون تثبيت `x-omniroute-connection`، مؤهلةً فقط، كما يجب تعيين `STORAGE_ENCRYPTION_KEY` (يُخزَّن الطلب مشفّرًا لمدة تصل إلى 24 ساعة). تكون الاستجابة عندئذٍ `202` مع `recovery.poll`؛ ويمكن الاستعلام باستخدام `GET /v1/quota-recoveries/{id}` (`202` أثناء الانتظار، و`200` مع الجسم المسترد عند الاكتمال) أو الإلغاء باستخدام `DELETE`. لا تظهر التذاكر إلا لمفتاح API الذي أنشأها. تنتهي إعادة التشغيل التي تكون نتيجتها غير مؤكدة بالحالة `needs_confirmation` بدلًا من إرسالها مرتين. المصدر: `src/lib/quota/quotaSessionRecovery.ts`.
+
+## استخدام الخدمة الذاتية (`/api/usage/om-usage`)
+
+يمكن قراءة أي مفتاح API** خاص بها** الاستخدام والحصص — لا مصادقة الإدارة. هذه هي نقطة النهاية التي يستخدمها العميل (CLI، لوحة OmniCopilot ) لإظهار إنفاق حامل المفتاح.
 
 ```bash
-# الصيغة النصية (العقد التاريخي — نص عادي لطرفية)
+# Text form (the historical contract — plain text for a terminal)
 curl -H "Authorization: Bearer <your-api-key>" \
   http://localhost:20128/api/usage/om-usage
 
-# الصيغة المنظمة — التي تستخدمها واجهة المستخدم
+# Structured form — what a UI consumes
 curl -H "Authorization: Bearer <your-api-key>" \
   "http://localhost:20128/api/usage/om-usage?format=json"
 ```
 
-يجب أن يكون الخيار **`allowUsageCommand`** مفعّلًا للمفتاح (يكون معطّلًا افتراضيًا — ويبدّله مدير مفاتيح API
-في لوحة المعلومات لكل مفتاح). من دونه، تستجيب نقطة النهاية بالرمز `403`.
+يجب أن يكون المفتاح**`allowUsageCommand`** ممكّن (متوقف عن التشغيل افتراضيًا، يقوم مدير مفتاح واجهة — التطبيقات (API) بلوحة المعلومات بتبديله لكل مفتاح). بدونها تجيب نقطة النهاية على `403`.
 
-يعيد `?format=json` بنية مميّزة لكي لا يقرأ المستدعي مطلقًا حقل بيانات من استجابة
-رفض. عند النجاح:
+تقوم `?format=json` بإرجاع شكل مميز بحيث لا يقرأ المتصل مطلقًا حقل بيانات في حالة الرفض. على النجاح:
 
 ```jsonc
 {
   "allowed": true,
-  // لا يظهر إلا عندما يكون المفتاح قد اختار حدود استخدام خاصة بكل مفتاح (يومية/أسبوعية بالدولار الأمريكي):
+  // present only when the key opted into per-key usage limits (daily/weekly/5-hour USD):
   "personal": {
     "dailySpentUsd": 1.25,
     "dailyLimitUsd": 5,
@@ -743,14 +1056,9 @@ curl -H "Authorization: Bearer <your-api-key>" \
     "weeklyLimitUsd": 20,
     "weeklyResetAtIso": "…" /* … */,
   },
-  // لقطة حصة المزوّد المحدد، أو null عندما لا يكون أي شيء مخزّنًا مؤقتًا بعد:
-  "provider": {
-    "connectionId": "…",
-    "provider": "claude",
-    "plan": "…",
-    "quotas": {/* … */},
-  },
-  // لقطة كل اتصال، لكي تتمكن واجهة المستخدم من عرض عدة مزوّدين جنبًا إلى جنب:
+  // the selected provider quota snapshot, or null when nothing is cached yet:
+  "provider": { "connectionId": "…", "provider": "claude", "plan": "…", "quotas": {/* … */} },
+  // every connection's snapshot, so a UI can render several providers side by side:
   "providers": [
     { "connectionId": "…", "provider": "claude" /* … */ },
     { "provider": "codex" /* … */ },
@@ -758,12 +1066,49 @@ curl -H "Authorization: Bearer <your-api-key>" \
 }
 ```
 
-عند الرفض (`401` لمفتاح غير صالح / `403` لعدم السماح)، يعيد المسار نفسه
-`{ "allowed": false, "error": { "message": "…" } }` — تختلف حالة وجود `personal`/`provider` مع كونه فارغًا
-(المفتاح مسموح، لكن لم تُعرف أي بيانات بعد) عن حالة الرفض، ولا تميّز بينهما إلا صيغة JSON.
+عند الرفض (مفتاح `401` السيئ / `403` غير مسموح به) يُرجع نفس المسار `{ "allowed": false, "error": { "message": "…" } }` — a `personal`/`provider` موجود ولكن فارغ (المفتاح مسموح به، لم يتم تعلم أي شيء بعد) هي حالة مختلفة عن حالة الرفض، ولا يميزهما سوى نموذج JSON.
 
-**المصادقة:** مفتاح API من نوع Bearer الخاص بالمستدعي، ويُتحقق منه باستخدام `isValidApiKey` — وهذه _ليست_
-واجهة الإدارة (`/api/keys/…`)، التي تظل محمية بواسطة `requireManagementAuth`.
+**المصادقة:** مفتاح API الخاص بحامل المتصل، والذي تم التحقق من صحته باستخدام `isValidApiKey` — وهذا _ليس_ سطح الإدارة (`/api/keys/…`)، الذي يبقى خلف `requireManagementAuth`.
+
+### النسب المئوية للحصص الخام مقابل القطع المعدلة
+
+عند استهلاك `/api/usage/om-usage`، يجب على المتصلين ملاحظة الفرق بين النسب التي تقدمها** إخراج نص عادي** والمنظم** إخراج JSON** :
+
+| وجه                  | تنسيق نص عادي (`/api/usage/om-usage` / `@@om-usage`)                                    | تنسيق JSON (`?format=json`)                                               |
+| :------------------- | :-------------------------------------------------------------------------------------- | :------------------------------------------------------------------------ |
+| **مجال الإخراج**     | `NN% left` (على سبيل المثال، `20% left`)                                                | `provider.quotas` / `providers[].quotas`                                  |
+| **قياس**             | **البدل القابل للاستخدام المعدل حسب القطع** : القدرة المتبقية فوق عتبة القطع            | **حصة المنبع الخام** : قياس مزود غير المعدل                               |
+| **تحجيم القطع**      | تم القياس عبر `effectiveRemainingPercent()` بحيث تتم قراءة المحمية المحمية كـ `0% left` | لا شيء (قيم اللقطة الأولية كما أبلغ عنها الموفر)                          |
+| **بيانات العتبة**    | تم دمجها في النسبة المئوية المعروضة                                                     | مخزنة في `quotaWindowThresholds` لكل اتصال (أو إعدادات الخادم الافتراضية) |
+| **المستهلك الأساسي** | CLIs التفاعلية، والمطالبات الطرفية، والمشغلين البشريين                                  | عمليات التكامل البرنامجي ولوحات المعلومات والتحليلات وأجهزة تتبع الفواتير |
+
+#### صيغة تعديل القطع
+
+يدعم OmniRoute قطع الحصص الاستباقية لمنع استنفاد المنبع (يتم تكوينه عبر اتصال `quotaWindowThresholds` أو إعدادات الموفر الافتراضية أو إعدادات المرونة العامة). عندما يكون حد القطع (على سبيل المثال، `cutoff = 25%`) نشطًا في نافذة الحصة النسبية، يقوم عارض النص بحساب البدل المتبقي على النحو التالي:
+
+- إذا `remaining <= cutoff`: ترجع `0%`.
+- إذا `remaining > cutoff`: ترجع `((remaining - cutoff) / (100 - cutoff)) * 100`.
+
+يقوم إخراج النص المنسق بتقريب هذا إلى أقرب عدد صحيح (`Math.round(...)`).
+
+#### مثال توضيحي
+
+النظر في نافذة مزود مع** 60% استخدام خام** (لذلك** 40% من الحصة الخام المتبقية** ) وتكوينه** 25% من الحصص المتبقية** عتبة:
+
+| التمثيل                       | حساب                                               |  متبقي  |              المستخدمة ضمنا              |
+| :---------------------------- | :------------------------------------------------- | :-----: | :--------------------------------------: |
+| **JSON خام (`?format=json`)** | لقطة المنبع (`quotas[window]`)                     | **40%** |                 **60%**                  |
+| **تنسيق النص (`NN% left`)**   | `((40 - 25) / (100 - 25)) * 100 = (15 / 75) * 100` | **20%** | **80%** (في حالة حساب `100 - remaining`) |
+
+- **لماذا يظهر النص 20% من اليسار:** من أصل 40% من الحصة المادية المتبقية في الحساب، يتم حجز 25% بواسطة سياسة القطع. يتبقى لدى المتصل 15% فقط من 75% من المساحة المخصصة للاستخدام قبل أن يتوقف جهاز التوجيه عن التوجيه إلى هذا الاتصال. يضمن القياس استنفاد إشارات الاتصال (`0% left`) تمامًا عند توقف التوجيه.
+- **لماذا تحافظ JSON على القيم الأولية:** تقوم حمولة JSON بإرجاع لقطة الموفر الدقيقة (`UsageSnapshot`) حتى تتمكن الأدوات الخارجية من الوصول إلى الاستخدام المنبع للحقيقة الأرضية و `quotaWindowThresholds` على مستوى الاتصال دون تحجيم الفقد من جانب الخادم.
+
+#### إرشادات هجرة المستهلك
+
+إذا كان التكامل الخارجي (مثل البرنامج الإضافي للمحرر أو ملحق الوكيل) قد قام مسبقًا بإلغاء نقطة نهاية النص (`NN% left`) وحساب النسبة المئوية المستخدمة كـ `100 - NN`، فإن الترحيل إلى `?format=json` يعني:
+
+- سوف تعكس قراءة قيم JSON الخام** الاستهلاك الفعلي للمنبع** (60% مستخدمة في المثال أعلاه).
+- إذا كان التكامل يرغب في الحفاظ على دلالات البدل القابل للاستخدام لنقطة نهاية النص، فيمكنه تقييم الصيغة الفعالة المتبقية من جانب العميل باستخدام `quotaWindowThresholds` لتجاوزات مستوى الاتصال.
 
 ---
 
@@ -794,35 +1139,35 @@ DELETE /api/cache/stats
 }
 ```
 
-### التأثير في زمن الاستجابة
+### تأثير زمن الاستجابة
 
-يقدّم تطابق ذاكرة التخزين المؤقت الدلالية الاستجابة من الذاكرة المؤقتة **من دون إجراء استدعاء إلى المصدر
-العلوي**، ولذلك تكون قيمة `X-OmniRoute-Response-Latency` المُبلّغ عنها قريبة من الصفر
-(بغض النظر عن زمن استجابة المصدر العلوي الأصلي). يجب على العملاء الحساسين لزمن الاستجابة
-(الاختبارات المعيارية، ومراقبة p50/p99) التحقق من ترويسة الاستجابة
+تُرجع إصابة ذاكرة التخزين المؤقت الدلالية الاستجابة من ذاكرة التخزين المؤقت **من دون
+إجراء استدعاء للمنبع**، ولذلك تكون قيمة `X-OmniRoute-Response-Latency` المُبلّغ عنها قريبة من الصفر
+(بغض النظر عن زمن استجابة المنبع الأصلي). ينبغي للعملاء الحساسين لزمن الاستجابة
+(المقارنة المعيارية، ومراقبة p50/p99) التحقق من ترويسة الاستجابة
 `X-OmniRoute-Cache-Latency`:
 
-| القيمة      | المعنى                                                                                   |
-| ----------- | ---------------------------------------------------------------------------------------- |
-| `synthetic` | قُدّمت الاستجابة من ذاكرة التخزين المؤقت؛ وزمن الاستجابة ليس زمنًا حقيقيًا للمصدر العلوي |
-| _(غائبة)_   | الاستجابة واردة من استدعاء حقيقي إلى المصدر العلوي                                       |
+| القيمة      | المعنى                                                                       |
+| ----------- | ---------------------------------------------------------------------------- |
+| `synthetic` | الاستجابة مقدمة من ذاكرة التخزين المؤقت؛ زمن الاستجابة ليس زمن المنبع الفعلي |
+| _(absent)_  | الاستجابة من استدعاء فعلي للمنبع                                             |
 
 ### تجاوز ذاكرة التخزين المؤقت لكل مفتاح
 
-يمكن لمفاتيح API إلغاء الاشتراك في عمليات القراءة من ذاكرة التخزين المؤقت الدلالية عبر `cacheDefaultMode`:
+يمكن لمفاتيح API تعطيل قراءات ذاكرة التخزين المؤقت الدلالية عبر `cacheDefaultMode`:
 
-| القيمة   | السلوك                                                                     |
-| -------- | -------------------------------------------------------------------------- |
-| `legacy` | سلوك ذاكرة التخزين المؤقت العادي (الافتراضي)                               |
-| `bypass` | تخطي البحث في ذاكرة التخزين المؤقت بالكامل؛ والاتصال دائمًا بالمصدر العلوي |
+| القيمة   | السلوك                                                                |
+| -------- | --------------------------------------------------------------------- |
+| `legacy` | السلوك العادي لذاكرة التخزين المؤقت (افتراضيًا)                       |
+| `bypass` | تخطي البحث في ذاكرة التخزين المؤقت بالكامل؛ والوصول دائمًا إلى المنبع |
 
-يُضبط عند إنشاء المفتاح (`POST /api/keys`) أو تحديثه (`PATCH /api/keys/[id]`):
+يُحدَّد ذلك عند إنشاء المفتاح (`POST /api/keys`) أو تحديثه (`PATCH /api/keys/[id]`):
 
 ```json
 { "cacheDefaultMode": "bypass" }
 ```
 
-### التجاوز لكل طلب
+### تجاوز ذاكرة التخزين المؤقت لكل طلب
 
 يمكن لأي طلب تجاوز ذاكرة التخزين المؤقت بغض النظر عن إعدادات المفتاح:
 
@@ -832,208 +1177,343 @@ X-OmniRoute-No-Cache: true
 
 ---
 
-## لوحة التحكم والإدارة
+## توافق إدارة CLIProxyAPI
 
-مسارات الإدارة (`/api/*` باستثناء المصادقة العامة/تسجيل الدخول) **غير** مصرّح بها باستخدام
-مفاتيح API العادية الخاصة بالاستدلال. للاطلاع على عائلات بيانات الاعتماد والنطاقات وأمثلة curl:
-[مصادقة الإدارة](../guides/MANAGEMENT-AUTH.md).
+تستجيب OmniRoute لنقاط النهاية الإدارية الثلاث الخاصة بـ [CLIProxyAPI](https://github.com/router-for-me/CLIProxyAPI)
+التي تستدعيها لوحات معلومات الاستخدام لقراءة حدود اشتراكات Claude وCodex
+(مثل مصدر حدود الاستخدام `cliproxy` في T3 Code). وجّه عنوان URL الأساسي للعميل إلى
+OmniRoute واستخدم مفتاح API ذي نطاق `manage` كمفتاحه الإداري. تُخدَم المسارات
+على `/v0/management/*` وعلى `/api/v0/management/*`.
+
+| الطريقة | المسار                       | الوصف                                                                                                                               |
+| ------- | ---------------------------- | ----------------------------------------------------------------------------------------------------------------------------------- |
+| GET     | `/v0/management/auth-files`  | اتصالات OAuth الخاصة بـ Claude وCodex بالشكل `{ files: [{ id, auth_index, provider, email, disabled, id_token }] }`. لا توجد رموز   |
+| POST    | `/v0/management/api-call`    | النص `{ auth_index, method, url, header?, data? }`. يرسل طلبًا واحدًا مسموحًا به باستخدام رمز الحساب ويُرجع `{ status_code, body }` |
+| POST    | `/v0/management/reset-quota` | النص `{ auth_index }`. يمسح فترة تهدئة الاتصال، وحالات حظر النماذج، وفترات التهدئة لكل نطاق في Codex لحساب واحد                     |
+
+- `auth_index` هو معرّف اتصال OmniRoute. و`provider` هو `claude` أو `codex` (لاتصالات OAuth
+  فقط؛ ولا يُدرج موفّر مفتاح API الخاص بـ `anthropic`). بالنسبة إلى Codex،
+  فإن `id_token.chatgpt_account_id` هو معرّف مساحة العمل المخزّن، و`plan_type` هي الخطة المخزّنة.
+- إن `api-call` ليس وكيلاً عامًا. فهو يقبل فقط Claude `GET
+https://api.anthropic.com/api/oauth/usage` وCodex `GET https://chatgpt.com/backend-api/wham/usage`، و`GET .../wham/rate-limit-reset-credits` و
+  `POST .../wham/rate-limit-reset-credits/consume`، وكل منها لحساب يطابق الموفّر فقط. ويُرجع أي شيء آخر
+  `403` من دون الاتصال بالمنبع. ويتم تجاهل ترويسة `Authorization` الخاصة بالمتصل (بما في ذلك العنصر النائب `$TOKEN$`): إذ تحقن OmniRoute
+  رمز وصول الاتصال، وتحدّثه أولًا عندما يقترب من انتهاء صلاحيته، ولا تمرر إلا
+  الترويسات المسموح بها (`anthropic-beta`؛ `OpenAI-Beta` و`Originator` و`Chatgpt-Account-Id`؛
+  `Accept` و`Content-Type`). ويُستخدَم معرّف مساحة العمل المخزّن افتراضيًا عند غياب `Chatgpt-Account-Id`.
+  تنتهي مهلة الطلبات بعد 15 ثانية وتستخدم الوكيل الخاص بالاتصال.
+- يترك `reset-quota` الحالات النهائية (banned وexpired وcredits_exhausted) كما هي. ويُرجع
+  `404` عند استخدام `auth_index` غير معروف.
+
+**المصادقة:** جلسة لوحة المعلومات أو مفتاح API ذي نطاق `manage`، وهو مطلوب حتى عند تعطيل تسجيل الدخول
+(المسارات موجودة في `ALWAYS_PROTECTED_API_PATHS`). تحصل المفاتيح المخصصة للاستدلال فقط على `403`. المصدر:
+`src/lib/cliproxyCompat/managementApi.ts`.
+
+---
+
+## لوحة القيادة والإدارة
+
+طرق الإدارة (`/api/*` باستثناء auth/login العامة) هي** لا** أذن بواسطة مفاتيح API الاستدلال العادي. عائلات بيانات الاعتماد والنطاقات وأمثلة التجعيد: [مصادقة الإدارة](../guides/MANAGEMENT-AUTH.md).
 
 ### المصادقة
 
-| نقطة النهاية                  | الطريقة | الوصف                     |
-| ----------------------------- | ------- | ------------------------- |
-| `/api/auth/login`             | POST    | تسجيل الدخول              |
-| `/api/auth/logout`            | POST    | تسجيل الخروج              |
-| `/api/settings/require-login` | GET/PUT | تبديل اشتراط تسجيل الدخول |
+| نقطة النهاية                  | طريقة    | وصف                                                                                                                                                                                                                                                                                      |
+| ----------------------------- | -------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `/api/auth/login`             | POST     | تسجيل الدخول                                                                                                                                                                                                                                                                             |
+| `/api/auth/logout`            | POST     | تسجيل الخروج                                                                                                                                                                                                                                                                             |
+| `/api/settings/require-login` | GET/POST | حالة تسجيل الدخول (GET، عام). يقوم POST بتعيين كلمة المرور / تبديل تسجيل الدخول: عامل التشغيل فقط بمجرد وجود كلمة مرور (جلسة لوحة المعلومات، أو CLI المحلي، أو يتم تعطيل تسجيل الدخول بمفاتيح — API ورموز `oma_` `403`)؛ ترسل جلسة لوحة المعلومات `currentPassword` لاستبدال كلمة المرور |
 
-### إدارة المزوّدين
+### إدارة المزودين
 
-| نقطة النهاية                            | الطريقة               | الوصف                                                                                                                                              |
-| --------------------------------------- | --------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `/api/providers`                        | GET/POST              | عرض المزوّدين / إنشاء مزوّد                                                                                                                        |
-| `/api/providers/[id]`                   | GET/PUT/DELETE        | إدارة مزوّد                                                                                                                                        |
-| `/api/providers/[id]/test`              | POST                  | اختبار الاتصال بالمزوّد                                                                                                                            |
-| `/api/providers/[id]/models`            | GET                   | عرض نماذج المزوّد                                                                                                                                  |
-| `/api/providers/validate`               | POST                  | التحقق من صحة إعدادات المزوّد                                                                                                                      |
-| `/api/providers/bulk`                   | POST                  | إضافة مفاتيح API بالجملة لمزوّد واحد                                                                                                               |
-| `/api/providers/import`                 | POST                  | استيراد قائمة غير متجانسة من المزوّدين من ملف CSV/JSON مُحلّل (#6836)؛ مع نتائج فشل جزئي لكل صف                                                    |
-| `/api/provider-nodes*`                  | متنوع                 | إدارة عُقد المزوّد                                                                                                                                 |
-| `/api/provider-models`                  | GET/POST/PATCH/DELETE | النماذج المخصّصة (إضافة، تحديث، إخفاء/إظهار، حذف)                                                                                                  |
-| `/api/provider-models/validate-and-add` | POST                  | التحقق الصارم الاختياري من الاتصال وتسجيل النموذج المخصّص ذريًا، مع المصادقة الإدارية؛ راجع [التحقق من صحة النموذج](../guides/MODEL-VALIDATION.md) |
+| نقطة النهاية                            | طريقة                     | وصف                                                                                                                                    |
+| --------------------------------------- | ------------------------- | -------------------------------------------------------------------------------------------------------------------------------------- |
+| `/api/providers`                        | GET/POST                  | قائمة / إنشاء مقدمي الخدمات                                                                                                            |
+| `/api/providers/[id]`                   | GET/PUT/DELETE            | إدارة مزود                                                                                                                             |
+| `/api/providers/[id]/test`              | POST                      | اتصال مزود الاختبار                                                                                                                    |
+| `/api/providers/[id]/models`            | GET                       | قائمة نماذج المزود                                                                                                                     |
+| `/api/providers/validate`               | POST                      | التحقق من صحة تكوين الموفر                                                                                                             |
+| `/api/providers/bulk`                   | POST                      | إضافة مفاتيح API بشكل مجمّع لموفر ONE                                                                                                  |
+| `/api/providers/import`                 | POST                      | قم باستيراد موفر غير متجانس LIST من ملف CSV/JSON الذي تم تحليله (#6836)؛ نتائج الفشل الجزئي لكل صف                                     |
+| `/api/provider-nodes*`                  | متنوع                     | إدارة عقدة المزود                                                                                                                      |
+| `/api/provider-models`                  | GET/POST/PUT/PATCH/DELETE | النماذج المخصصة والتجاوزات لكل نموذج (إضافة، تحديث، hide/show، حذف)                                                                    |
+| `/api/provider-models/validate-and-add` | POST                      | مصادقة الإدارة، والتحقق من صحة الاتصال الصارم وتسجيل النموذج المخصص الذري؛ راجع [التحقق من صحة النموذج](../guides/MODEL-VALIDATION.md) |
+
+بالنسبة إلى Google AI Studio (`gemini`)، يغير اسم النموذج المخصص اليدوي تسمية العرض على النموذج المطابق في `GET /v1/models` فقط عندما يعلن كتالوج الاكتشاف النشط عنه بالفعل. لا تؤدي إضافة تسمية إلى نشر نموذج مفقود أو تغيير نقاط النهاية المتوفرة أو حدود الرمز المميز الخاص به.
+
+بالنسبة لنماذج synced/imported ، يقبل `PUT /api/provider-models` `provider` و `modelId` و `maxOutputTokenOverride`: يقوم العدد الصحيح الموجب بتعيين الحد الأقصى لرمز الإخراج اليدوي، ويقوم `null` بمسحه لاستعادة الإعداد الافتراضي. تقوم `GET /api/provider-models?provider=<provider>` بإرجاع هذه القيم في `modelOutputOverrides`، بما في ذلك النماذج التي لا تحتوي على صف نموذج مخصص. يستخدم التجاوز إمكانية `max_output_tokens` في وقت التشغيل ويستمر في إعادة مزامنة النموذج. توفر صفحة الموفر المتوافقة مع OpenAI نفس عناصر التحكم edit/clear ونماذج العلامات مع دعم واضح للرؤية.
+
+في عقدة موفر متوافقة، تقوم مسارات الكتابة (`POST` و `PUT` و `PATCH` و `DELETE` و `/api/provider-models/validate-and-add`) بتخزين معرف النموذج باعتباره معرف المنبع المجرد: يحتوي المعرف الذي تم لصقه من قائمة سابقة على أي مكدس بادئ من بادئة العقدة الخاصة، وتردد الاستجابات صدى المعرف المخزن. يتم تخزين المعرفات المقطوعة لموفري الخدمة الأساسية (على سبيل المثال `nvidia/nemotron-…`) حرفيًا. `/v1/models` لا يصدر أبدًا معرف `<prefix>/<prefix>/<model>` مكدسًا.
+
+تعمل عقد إكمال الدردشة المخصصة على تكييف عمليات إلغاء الاشتراك المنطقية الصريحة مع الواجهة الخلفية الأولية. يقوم اختبار الاتصال الناجح تلقائيًا بتحديد عناصر تحكم قالب الدردشة لكل نموذج محدد ID الذي يثبت إدخال `/models` قيمة `owned_by` المعترف بها: `vllm` أو `sglang` أو `llamacpp`. قد تحافظ الأغلفة الشفافة المتوافقة مع OpenAI على إدخال النموذج الأصلي داخل كائن `openai` متداخل؛ يتبع الكشف ما يصل إلى ثلاثة من هذه المظاريف. تحافظ النماذج ذات الملكية المفقودة أو غير المعروفة أو المتضاربة على سلوك OpenAI العادي. يعيد الاكتشاف استخدام طلب الكتالوج الموجود، ولا ينشئ أي رموز مميزة للإكمال، ويتم إبطاله عندما تتغير نقطة نهاية الاتصال.
+
+لتثبيت سلوك الواجهة الخلفية التي لا تكشف تلك البيانات التعريفية، استخدم تحديث الموفر الجزئي الموجود API:
+
+```json
+{
+  "providerSpecificData": {
+    "reasoningControl": "chat-template"
+  }
+}
+```
+
+أرسل تلك الهيئة مع `PUT /api/providers/<connection-id>`. في هذا الصدد، يتم إرسال جهد التفكير الواضح لـ `none` كـ `chat_template_kwargs.thinking=false` و `chat_template_kwargs.enable_thinking=false`. تظل قيم القالب الأصلية الصريحة موثوقة ما لم تفرض قاعدة الاستدلال من جانب الخادم بذل جهد. ينطبق الإعداد فقط عندما يرسل اتصال مخصص متوافق مع OpenAI نصًا لإتمام الدردشة؛ تحتفظ طلبات الاستجابات ومقدمو الخدمات العاديون بشكل الطلب الأصلي. اضبط `reasoningControl` على `openai` لفرض عبور OpenAI `reasoning_effort` العادي، أو احذف it/set إلى `null` لاستخدام الكشف التلقائي.
+
+يطلب مصنف الوضع التلقائي Claude Code التفكير الأصلي الافتراضي لتعطيله عندما لا يحتوي على ضوابط تفكير صريحة. يستخدم الاكتشاف علامة نظام المصنف في طلبات تنسيق Claude، وليس أسماء النماذج أو حدود الاكتمال. تحافظ عناصر التحكم الصريحة في الجسم ورؤوس effort/thinking المدعومة وقواعد التوجيه وجهود النموذج التي تم حلها على أولويتها الحالية. تحتفظ كلتا مرحلتي المصنف بالمطالبات وحدود الإكمال وتسلسلات التوقف وأحكام الأذونات الأولية الحقيقية؛ لا يزال بإمكان المرحلة الثانية إنتاج المنطق المرئي المطلوب كنص عادي.
 
 ### تدفقات OAuth
 
-| نقطة النهاية                     | الطريقة | الوصف              |
-| -------------------------------- | ------- | ------------------ |
-| `/api/oauth/[provider]/[action]` | متنوع   | OAuth خاص بالمزوّد |
+| نقطة النهاية                     | طريقة | وصف                       |
+| -------------------------------- | ----- | ------------------------- |
+| `/api/oauth/[provider]/[action]` | متنوع | OAuth الخاصة بموفر الخدمة |
 
-### التوجيه والإعدادات
+### التوجيه والتكوين
 
-| نقطة النهاية          | الطريقة  | الوصف                            |
-| --------------------- | -------- | -------------------------------- |
-| `/api/models/alias`   | GET/POST | الأسماء البديلة للنماذج          |
-| `/api/models/catalog` | GET      | جميع النماذج حسب المزوّد + النوع |
-| `/api/combos*`        | متنوع    | إدارة التركيبات                  |
-| `/api/keys*`          | متنوع    | إدارة مفاتيح API                 |
-| `/api/pricing`        | GET      | تسعير النماذج                    |
+| نقطة النهاية          | طريقة    | وصف                                |
+| --------------------- | -------- | ---------------------------------- |
+| `/api/models`         | GET/PUT  | تحديث قائمة النماذج/الاسم المستعار |
+| `/api/models/alias`   | GET/POST | الأسماء المستعارة النموذجية        |
+| `/api/models/catalog` | GET      | جميع الموديلات حسب نوع الموفر +    |
+| `/api/combos*`        | متنوع    | إدارة التحرير والسرد               |
+| `/api/keys*`          | متنوع    | إدارة المفاتيح API                 |
+| `/api/pricing`        | GET      | تسعير النموذج                      |
+
+#### مصدر الحد النموذجي
+
+`GET /api/models?withLimits=1` (أيضًا `true`; `0`/`false` أو حذفه يبقي الحمولة الافتراضية دون تغيير) يضيف `contextWindow` و `maxInputTokens` و `maxOutputTokens` وكائن `capsSource` إلى كل صف نموذج. يسمي `capsSource` القاعدة التي توفر كل حد، لذلك يمكن تتبع الحد المفاجئ (على سبيل المثال 128k في نموذج 1M) إلى أصله. القيم التي تم حلها هي نفس القيم التي يستخدمها التوجيه؛ تضيف العلامة الحقول فقط ولا تغير القيمة أبدًا. يتم رفض أي قيمة `withLimits` أخرى باستخدام `400`.
+
+| قيمة `capsSource`                            | أصل                                                           |
+| -------------------------------------------- | ------------------------------------------------------------- |
+| `override:context`                           | تجاوز نافذة السياق المستمر (`model_context_overrides`)        |
+| `override:max_input` / `override:max_output` | استمرار تجاوز القدرة `max_input_tokens` / `max_output_tokens` |
+| `static-authoritative:<provider>/<model>`    | جدول نافذة السياق الموثوق الثابت                              |
+| `synced:<provider>/<model>`                  | صف القدرة المتزامن لـmodels.dev                               |
+| `registry:<provider>/<model>`                | إدخال تسجيل الموفر                                            |
+| `spec:<model>`                               | مواصفات النموذج الثابت                                        |
+| `effort-base:`                               | الصف مستعار من النموذج الأساسي لمتغير مضاف إليه الجهد         |
+| `none`                                       | لا يوجد مصدر يعلن عن الحد (القيمة هي `null`)                  |
+
+التنفيذ: `getResolvedModelCapabilitiesWithLimitSources()` في `src/lib/modelCapabilities.ts` وسلاسل الأسبقية في `src/lib/modelCapabilityLimits.ts`.
 
 ### الاستخدام والتحليلات
 
-| نقطة النهاية                     | الطريقة         | الوصف                                                                                                                                                                                                                                                                                                                                    |
-| -------------------------------- | --------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `/api/usage/history`             | GET             | سجل الاستخدام                                                                                                                                                                                                                                                                                                                            |
-| `/api/usage/logs`                | GET             | سجلات الاستخدام                                                                                                                                                                                                                                                                                                                          |
-| `/api/usage/request-logs`        | GET             | سجلات على مستوى الطلب                                                                                                                                                                                                                                                                                                                    |
-| `/api/usage/[connectionId]`      | GET             | الاستخدام لكل اتصال                                                                                                                                                                                                                                                                                                                      |
-| `/api/usage/token-limits`        | GET/POST/DELETE | ميزانيات حدود الرموز لكل مفتاح API                                                                                                                                                                                                                                                                                                       |
-| `/api/usage/model-latency-stats` | GET             | تجميع متجدد لزمن الاستجابة لكل مزود/نموذج (المتوسط/p50/p95/p99، معدل النجاح)؛ عوامل التصفية: `windowHours`/`minSamples`/`maxRows`/`provider`/`model` (#6873)                                                                                                                                                                             |
-| `/api/usage/cache-health`        | GET             | ملخص سلامة ذاكرة التخزين المؤقت للمطالبات استنادًا إلى `call_logs` — نسبة الكتابة/القراءة، وتوزيع حجم الكتابة عند p50/p90/p99، وتركيز عمليات الكتابة الكثيفة، والتقسيم لكل نموذج، وحكم `healthy`/`degraded`/`thrash`/`no-data`؛ معاملات الاستعلام `range`‏ (`1h`\|`24h`\|`7d`\|`30d`، والقيمة الافتراضية `24h`) و`model` اختياري (#8827) |
+| نقطة النهاية                     | طريقة           | وصف                                                                                                                                                                                                                                                                                                        |
+| -------------------------------- | --------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `/api/usage/history`             | GET             | تاريخ الاستخدام                                                                                                                                                                                                                                                                                            |
+| `/api/usage/logs`                | GET             | سجلات الاستخدام                                                                                                                                                                                                                                                                                            |
+| `/api/usage/request-logs`        | GET             | سجلات مستوى الطلب                                                                                                                                                                                                                                                                                          |
+| `/api/usage/[connectionId]`      | GET             | الاستخدام لكل اتصال                                                                                                                                                                                                                                                                                        |
+| `/api/usage/token-limits`        | GET/POST/DELETE | ميزانيات حد الرمز المميز لكل مفتاح API                                                                                                                                                                                                                                                                     |
+| `/api/usage/model-latency-stats` | GET             | المتداول مجموع الكمون per-provider/model (avg/p50/p95/p99، معدل النجاح)؛ المرشحات: `windowHours`/`minSamples`/`maxRows`/`provider`/`model` (#6873)                                                                                                                                                         |
+| `/api/usage/cache-health`        | GET             | ملخص صحة ذاكرة التخزين المؤقت السريعة على نسبة `call_logs` — write/read ، وتوزيع حجم الكتابة p50/p90/p99 ، وتركيز الكتابة الثقيلة، والتقسيم لكل نموذج، وحكم `healthy`/`degraded`/`thrash`/`no-data` ؛ معلمات الاستعلام `range` (`1h`\| `24h`\| `7d`\| `30d`، `24h` الافتراضي ) و `model` الاختياري (#8827) |
 
-### الإعدادات
+### أذونات مفتاح API
 
-| نقطة النهاية                          | الطريقة       | الوصف                                                                                                                                                               |
-| ------------------------------------- | ------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `/api/settings`                       | GET/PUT/PATCH | الإعدادات العامة                                                                                                                                                    |
-| `/api/settings/proxy`                 | GET/PUT       | إعدادات وكيل الشبكة                                                                                                                                                 |
-| `/api/settings/proxy/test`            | POST          | اختبار اتصال الوكيل                                                                                                                                                 |
-| `/api/settings/ip-filter`             | GET/PUT       | قائمة السماح/الحظر لعناوين IP                                                                                                                                       |
-| `/api/settings/thinking-budget`       | GET/PUT       | وضع إعادة كتابة **طلبات** التفكير/الاستدلال (تمرير كما هو / إزالة تلقائية / مخصص / تكيفي). مستقل عن الضغط. راجع [THINKING_BUDGET.md](../guides/THINKING_BUDGET.md). |
-| `/api/settings/system-prompt`         | GET/PUT       | مطالبة النظام العامة                                                                                                                                                |
-| `/api/settings/compression`           | GET/PUT       | إعدادات الضغط العامة                                                                                                                                                |
-| `/api/settings/purge-request-history` | POST          | مسح صفوف سجل الطلبات وآثار سجل الاستدعاءات المحلية                                                                                                                  |
+يقوم `PATCH /api/keys/{id}` بتحديث أذونات المفتاح الموجود. مثل كل مسار `/api/keys*` فإنه يحتاج إلى ترخيص الإدارة (راجع [مصادقة الإدارة](../guides/MANAGEMENT-AUTH.md) )، وليس إلى مفتاح الاستدلال. أرسل فقط الحقول التي تريد تغييرها؛ تم رفض الطلب الذي لا يحتوي على أي منهم باستخدام `No valid fields to update`. يتم تعريف الحقول المقبولة بواسطة `updateKeyPermissionsSchema` في `src/shared/validation/schemas/keys.ts`.
+
+| مجال                                        | يكتب                                                                           | ملحوظات                                                                                                                                                                                                                                                    |
+| ------------------------------------------- | ------------------------------------------------------------------------------ | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `name`                                      | سلسلة، 1-200 حرف                                                               |                                                                                                                                                                                                                                                            |
+| `isActive`                                  | منطقية                                                                         |                                                                                                                                                                                                                                                            |
+| `isBanned`                                  | منطقية                                                                         |                                                                                                                                                                                                                                                            |
+| `expiresAt`                                 | ISO 8601 datetime أو `null`                                                    | `null` يمسح انتهاء الصلاحية                                                                                                                                                                                                                                |
+| `modelAccessMode`                           | `all` \| `restricted`                                                          | يجب أن يكون `allowedModels` فارغًا عندما يكون الوضع `all`                                                                                                                                                                                                  |
+| `allowedModels`, `blockedModels`            | مجموعة من السلاسل، تصل إلى 1000                                                |                                                                                                                                                                                                                                                            |
+| `allowedCombos`                             | مجموعة من السلاسل، تصل إلى 500                                                 | قد يتم الاتصال بالبوابات التي تحتوي على المفتاح؛ تخضع النماذج المباشرة لـ `modelAccessMode` / `allowedModels`. خارج نقاط نهاية الدردشة، لا يعفي تعيين النموذج إلى التحرير والسرد النموذج من `allowedModels`                                                |
+| `connectionAccessMode`                      | `all` \| `restricted`                                                          | يجب أن تكون `allowedConnections` غير فارغة عندما `restricted` وفارغة عندما `all`                                                                                                                                                                           |
+| `allowedConnections`                        | مجموعة من UUIDs، ما يصل إلى 100                                                |                                                                                                                                                                                                                                                            |
+| `allowAutoCombos`                           | منطقية                                                                         | يرفض `false` طلبات نماذج `auto/*` باستخدام هذا المفتاح؛ المفاتيح التي لم يتم ضبطها مطلقًا مسموح بها                                                                                                                                                        |
+| `catalogScope`                              | `all` \| `combos` \| `models`                                                  | ما يسرده `GET /v1/models` لهذا المفتاح (المجموعات فقط، أو النماذج فقط، أو كليهما)؛ لا يغير ما قد يسميه المفتاح                                                                                                                                             |
+| `forcedModel`                               | سلسلة تصل إلى 300 حرف، أو `null`                                               | توجيه طلبات الدردشة إلى model/combo عبر `X-Route-Model` و `body.model`؛ لا تزال حدود المفتاح سارية                                                                                                                                                         |
+| `noLog`, `autoResolve`                      | منطقية                                                                         |                                                                                                                                                                                                                                                            |
+| `throttleDelayMs`                           | عدد صحيح، 0-300000                                                             |                                                                                                                                                                                                                                                            |
+| `maxSessions`                               | عدد صحيح، 0-10000                                                              |                                                                                                                                                                                                                                                            |
+| `rateLimits`                                | مجموعة من `{ limit, window }` (الأعداد الصحيحة الموجبة، وتصل إلى 50) أو `null` | `null` يزيل الحدود                                                                                                                                                                                                                                         |
+| `accessSchedule`                            | كائن الجدول الزمني أو `null`                                                   | `null` يمسح الجدول الزمني                                                                                                                                                                                                                                  |
+| `scopes`                                    | مجموعة من السلاسل، تصل إلى 32                                                  |                                                                                                                                                                                                                                                            |
+| `allowedEndpoints`                          | مجموعة من السلاسل، تصل إلى 20                                                  |                                                                                                                                                                                                                                                            |
+| `streamDefaultMode`                         | `legacy` \| `json`                                                             |                                                                                                                                                                                                                                                            |
+| `cacheDefaultMode`                          | `legacy` \| `bypass`                                                           | راجع [تجاوز ذاكرة التخزين المؤقت لكل مفتاح](#per-key-cache-bypass)                                                                                                                                                                                         |
+| `compressionEnabled`                        | منطقية                                                                         |                                                                                                                                                                                                                                                            |
+| `codexServiceMode`                          | أحد أوضاع خدمة Codex                                                           |                                                                                                                                                                                                                                                            |
+| `disableNonPublicModels`                    | منطقية                                                                         |                                                                                                                                                                                                                                                            |
+| `allowUsageCommand`                         | منطقية                                                                         |                                                                                                                                                                                                                                                            |
+| `usageLimitEnabled`                         | منطقية                                                                         |                                                                                                                                                                                                                                                            |
+| `dailyUsageLimitUsd`, `weeklyUsageLimitUsd` | رقم >= 0 أو `null`                                                             |                                                                                                                                                                                                                                                            |
+| `fiveHourUsageLimitUsd`                     | رقم >= 0 أو `null`                                                             | ميزانية USD متجددة مدتها 5 ساعات، يتم فرضها مثل الحدود اليومية والأسبوعية (`usageLimitEnabled`، `UNPRICED_USAGE_BUDGET_POLICY`). `retry-after` هو عندما ينتهي أقدم وقت إنفاق في النافذة، مما قد يترك مفتاحًا يتجاوز الحد المسموح به بكثير لا يزال محظورًا. |
+| `chaosModeEnabled`                          | منطقية                                                                         |                                                                                                                                                                                                                                                            |
+
+```bash
+curl -X PATCH "$OMNIROUTE_URL/api/keys/$KEY_ID" \
+  -H "Authorization: Bearer <management-credential>" \
+  -H "Content-Type: application/json" \
+  -d '{ "allowAutoCombos": false, "catalogScope": "combos" }'
+```
+
+### إعدادات
+
+| نقطة النهاية                          | طريقة         | وصف                                                                                                                                                                                                                                                            |
+| ------------------------------------- | ------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `/api/settings`                       | GET/PUT/PATCH | الإعدادات العامة. تحتاج مفاتيح سياسة الأمان (`requireLogin`، `newPassword`، `oidc*`، `corsOrigins`، و `bruteForceProtection`) إلى `currentPassword` وبيانات اعتماد المشغل — وتحصل مفاتيح API ورموز `oma_` على `403`؛ تحتاج كل طفرة إلى نطاق رمز الوصول `admin` |
+| `/api/settings/proxy`                 | GET/PUT       | تكوين وكيل الشبكة                                                                                                                                                                                                                                              |
+| `/api/settings/proxy/test`            | POST          | اختبار اتصال الوكيل                                                                                                                                                                                                                                            |
+| `/api/settings/ip-filter`             | GET/PUT       | IP allowlist/blocklist                                                                                                                                                                                                                                         |
+| `/api/settings/thinking-budget`       | GET/PUT       | Thinking/reasoning** طلب** وضع إعادة الكتابة (العبور / الشريط التلقائي / المخصص / التكيفي). مستقلة عن الضغط. راجع [THINKING_BUDGET.md](../guides/THINKING_BUDGET.md).                                                                                          |
+| `/api/settings/system-prompt`         | GET/PUT       | موجه النظام العالمي                                                                                                                                                                                                                                            |
+| `/api/settings/compression`           | GET/PUT       | تكوين الضغط العالمي                                                                                                                                                                                                                                            |
+| `/api/settings/purge-request-history` | POST          | مسح صفوف سجل الطلبات وعناصر سجل المكالمات المحلية                                                                                                                                                                                                              |
 
 ### السياق والضغط
 
-| نقطة النهاية                           | الطريقة        | الوصف                                                                           |
-| -------------------------------------- | -------------- | ------------------------------------------------------------------------------- |
-| `/api/compression/preview`             | POST           | معاينة الضغط بأوضاع off/lite/standard/aggressive/ultra/RTK/stacked              |
-| `/api/compression/language-packs`      | GET            | سرد حزم لغات Caveman المتاحة                                                    |
-| `/api/compression/rules`               | GET            | سرد بيانات تعريف قواعد Caveman                                                  |
-| `/api/context/caveman/config`          | GET/PUT        | اسم بديل للإعدادات الخاصة بـ Caveman                                            |
-| `/api/context/rtk/config`              | GET/PUT        | إعدادات خاصة بـ RTK، بما في ذلك عوامل التصفية المخصصة والاحتفاظ بالمخرجات الخام |
-| `/api/context/rtk/filters`             | GET            | كتالوج عوامل تصفية RTK وتشخيصات عوامل التصفية المخصصة                           |
-| `/api/context/rtk/test`                | POST           | تشغيل معاينة/اختبار RTK على حمولة نصية                                          |
-| `/api/context/rtk/raw-output/[id]`     | GET            | قراءة المخرجات الخام المنقحة والمحتفظ بها حسب معرّف المؤشر                      |
-| `/api/context/combos`                  | GET/POST       | سرد/إنشاء مجموعات الضغط                                                         |
-| `/api/context/combos/[id]`             | GET/PUT/DELETE | تفاصيل/تحديث/حذف مجموعة الضغط                                                   |
-| `/api/context/combos/[id]/assignments` | GET/PUT        | تعيين مجموعات الضغط إلى مجموعات التوجيه                                         |
-| `/api/context/analytics`               | GET            | اسم بديل لتحليلات الضغط                                                         |
+| نقطة النهاية                           | طريقة          | وصف                                                                              |
+| -------------------------------------- | -------------- | -------------------------------------------------------------------------------- |
+| `/api/compression/preview`             | POST           | معاينة ضغط off/lite/standard/aggressive/ultra/RTK/stacked                        |
+| `/api/compression/language-packs`      | GET            | قائمة حزم اللغات المتاحة لرجل الكهف                                              |
+| `/api/compression/rules`               | GET            | قائمة البيانات الوصفية لقاعدة رجل الكهف                                          |
+| `/api/context/caveman/config`          | GET/PUT        | الاسم المستعار للإعدادات الخاصة برجل الكهف                                       |
+| `/api/context/rtk/config`              | GET/PUT        | الإعدادات الخاصة بـ RTK، بما في ذلك المرشحات المخصصة والاحتفاظ بالمخرجات الأولية |
+| `/api/context/rtk/filters`             | GET            | كتالوج مرشح RTK وتشخيصات المرشح المخصص                                           |
+| `/api/context/rtk/test`                | POST           | قم بتشغيل RTK preview/test مقابل حمولة نصية                                      |
+| `/api/context/rtk/raw-output/[id]`     | GET            | قراءة المخرجات الخام المنقحة المحتفظ بها بواسطة معرف المؤشر                      |
+| `/api/context/combos`                  | GET/POST       | التحرير والسرد ضغط list/create                                                   |
+| `/api/context/combos/[id]`             | GET/PUT/DELETE | التحرير والسرد ضغط detail/update/delete                                          |
+| `/api/context/combos/[id]/assignments` | GET/PUT        | تعيين مجموعات الضغط لمجموعات التوجيه                                             |
+| `/api/context/analytics`               | GET            | الاسم المستعار لتحليلات الضغط                                                    |
 
-### المراقبة
+### يراقب
 
-| نقطة النهاية                         | الطريقة    | الوصف                                                                                                                                                                                                                                                                                                                                                                                                        |
-| ------------------------------------ | ---------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
-| `/api/sessions`                      | GET        | تتبّع الجلسات النشطة                                                                                                                                                                                                                                                                                                                                                                                         |
-| `/api/rate-limits`                   | GET        | حدود المعدّل لكل حساب                                                                                                                                                                                                                                                                                                                                                                                        |
-| `/api/monitoring/health`             | GET        | فحص السلامة + ملخص المزوّد (`catalogCount`، و`configuredCount`، و`activeCount`، و`monitoredCount`). يتضمن عرض الإدارة `credentialHealth`: قيماً عددية لذاكرة التخزين المؤقت للفحص، و`failedConnections` عندما تكون `failed>0`، و`staleDbNonOkCount` (`test_status` ثابت في SQLite، وليس المقياس). راجع [MONITORING_GUIDE.md](../ops/MONITORING_GUIDE.md#credentialhealth-probe-cache-vs-sqlite-test_status). |
-| `/api/cache/stats`                   | GET/DELETE | إحصاءات ذاكرة التخزين المؤقت / مسحها                                                                                                                                                                                                                                                                                                                                                                         |
-| `/api/modality-bridge/stats`         | GET        | `attempts` في الذاكرة، وحالات النجاح/`bridged`، وحالات الفشل، وإصابات ذاكرة التخزين المؤقت، و`totalLatencyMs`، و`latencySamples`، و`averageLatencyMs` المحسوب بناءً على عدد العينات، ووقت آخر استخدام (تُعاد تهيئتها عند إعادة التشغيل؛ تتطلب مصادقة الإدارة)                                                                                                                                                |
-| `/api/modality-bridge/video/runtime` | GET        | فحص صارم للاسترجاع الحلقي الموثوق قبل مصادقة/فحص الإدارة؛ حالة توفر FFmpeg/ffprobe وإصداراتهما بعد تنقيحها (من دون تخزين)                                                                                                                                                                                                                                                                                    |
-| `/api/modality-bridge/video/extract` | POST       | وسيط بايتات داخلي موثّق ومحصور في الاسترجاع الحلقي الموثوق؛ إدخال بحجم 50 MiB، وطابور محدود/مخرجات بحجم 32 MiB، و`503` عند بلوغ السعة، و`499` عند قطع الاتصال، و`504` عند تجاوز المهلة؛ وليست واجهة API عامة للرفع                                                                                                                                                                                           |
+| نقطة النهاية                         | طريقة      | وصف                                                                                                                                                                                                                                                                                                                                                                                      |
+| ------------------------------------ | ---------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `/api/sessions`                      | GET        | تتبع الجلسة النشطة                                                                                                                                                                                                                                                                                                                                                                       |
+| `/api/rate-limits`                   | GET        | حدود المعدل لكل حساب                                                                                                                                                                                                                                                                                                                                                                     |
+| `/api/monitoring/health`             | GET        | ملخص مزود فحص الصحة + (`catalogCount`، `configuredCount`، `activeCount`، `monitoredCount`). يتضمن عرض الإدارة `credentialHealth`: مقياس ذاكرة التخزين المؤقت للتحقيق، `failedConnections` عندما `failed>0`، و `staleDbNonOkCount` (SQLite اللزج `test_status`، وليس المقياس). راجع [MONITORING_GUIDE.md](../ops/MONITORING_GUIDE.md#credentialhealth-probe-cache-vs-sqlite-test_status). |
+| `/api/cache/stats`                   | GET/DELETE | إحصائيات ذاكرة التخزين المؤقت / واضحة                                                                                                                                                                                                                                                                                                                                                    |
+| `/api/modality-bridge/stats`         | GET        | `attempts` في الذاكرة، والنجاحات/`bridged`، والفشل، وزيارات ذاكرة التخزين المؤقت، `totalLatencyMs`، و `latencySamples`، و `averageLatencyMs` المقدرة بالعينة، ووقت الاستخدام الأخير (إعادة التعيين عند إعادة التشغيل؛ مصادقة الإدارة)                                                                                                                                                    |
+| `/api/modality-bridge/video/runtime` | GET        | فحص استرجاع موثوق به صارم قبل الإدارة auth/probe؛ توفر وإصدارات FFmpeg/ffprobe المعقمة (بدون متجر)                                                                                                                                                                                                                                                                                       |
+| `/api/modality-bridge/video/extract` | POST       | وسيط بايت الاسترجاع الموثوق به الداخلي؛ 50 مدخل MiB ، مخرج queue/32 MiB محدود، سعة `503` ، قطع اتصال `499` ، الموعد النهائي `504` ؛ ليس تحميل عام API                                                                                                                                                                                                                                    |
 
-### النسخ الاحتياطي والتصدير/الاستيراد
+تتضمن استجابة صحة الإدارة `resourcePressure` مع شدة الحارس وسببه، وأحدث نسب الذاكرة التي تم أخذ عينات منها وقيم PSI `avg10` ، وعدد العينات المستدامة، والعتبات الفعالة.
 
-| نقطة النهاية                | الطريقة | الوصف                                    |
-| --------------------------- | ------- | ---------------------------------------- |
-| `/api/db-backups`           | GET     | سرد النسخ الاحتياطية المتاحة             |
-| `/api/db-backups`           | PUT     | إنشاء نسخة احتياطية يدويًا               |
-| `/api/db-backups`           | POST    | الاستعادة من نسخة احتياطية محددة         |
-| `/api/db-backups/export`    | GET     | تنزيل قاعدة البيانات كملف .sqlite        |
-| `/api/db-backups/import`    | POST    | رفع ملف .sqlite لاستبدال قاعدة البيانات  |
-| `/api/db-backups/exportAll` | GET     | تنزيل نسخة احتياطية كاملة كأرشيف .tar.gz |
+### التنقل لأسفل إطار الفيديو
 
-### المزامنة السحابية
+يقرأ `GET /api/v1/video-bridge/drilldown` المقبض غير الشفاف المرتبط بالمستأجر والذي تم إرجاعه في `x-omniroute-video-drilldown` بعد طلب Video Bridge الذي تمت الموافقة عليه بشكل صريح. تتطلب كل من القراءات و `DELETE` دائمًا مفتاح API صالحًا وإذن `modalityBridgeVideoDrilldownRemoteEnabled` المستقل للمشغل. يتطلب الاحتفاظ بالإنتاج بالإضافة إلى ذلك `modalityBridgeVideoDrilldownEnabled` و `drilldown: true` الصارم لكل جزء. إذا كان المفتاح يحتوي على قائمة مسموح بها لنقاط النهاية غير فارغة، فيجب أن تتضمن `video` لكل من GET و DELETE، سواء كان المتصل يستخدم `/v1` أو `/api/v1`.
 
-| نقطة النهاية           | الطريقة | الوصف                    |
-| ---------------------- | ------- | ------------------------ |
-| `/api/sync/cloud`      | متنوّعة | عمليات المزامنة السحابية |
-| `/api/sync/initialize` | POST    | تهيئة المزامنة           |
-| `/api/cloud/*`         | متنوّعة | إدارة السحابة            |
+استعلام GET : مطلوب `handle`؛ اختياري `variant` (`preview` و `standard` و `detail`) و `limit` (1–8؛ يتم قبول `frames` القديمة ولكن لا يمكن دمجها مع `limit`) و `page` ذات الأساس الصفري و `start`/`end` ثانية. عندما يتم توفير حدي التركيز، يجب أن يكون `end` أكبر من `start`. تم رفض مفاتيح الاستعلام Duplicate/unknown. تحتوي الاستجابات الناجحة على `derivation`، `durationSeconds`، `frames`، `hasMore`، `page`، و `variant`، و `focusWindow` الاختياري؛ تم تحديد الحد الأقصى لـ no-store JSON بـ 32 MiB بما في ذلك Base64. يعود الناتج المتضخم 413؛ طلب إطارات أقل.
+
+`DELETE /api/v1/video-bridge/drilldown?handle=...` ترجع `{ "removed": 0|1 }`. لا يمكن تمييز 404 استجابات غير معروفة ومنتهية الصلاحية وعبر المفاتيح GETs ؛ لا يمكن للمفتاح المتقاطع DELETE إزالة إدخال المالك. يؤدي الوصول المعطل إلى إرجاع 403، ومصادقة missing/invalid 401، والاستعلامات غير الصالحة 400، والإلغاء 499، والأخطاء المؤقتة 503. تكون المقابض معالجة محلية، وتنتهي صلاحيتها بعد عشر دقائق، ولا تنجو من إعادة التشغيل. تستخدم المقابض الجديدة `v1.` بالإضافة إلى رمز Base64URL عشوائي بحجم 32 بايت؛ يتم الاحتفاظ بالتجزئات الرمزية فقط. تظل الرموز القديمة ذات 64 سداسيًا قابلة للقراءة من الناحية التركيبية من أجل التوافق. راجع [حواجز حماية Video Bridge](../security/GUARDRAILS.md#video-bridge-videobridgets-videobridgepipelinets) للحصول على الموافقة والحصص وتفاصيل الاشتقاق المتغير.
+
+### النسخ الاحتياطي و Export/Import
+
+| نقطة النهاية                | طريقة  | وصف                                                                                     |
+| --------------------------- | ------ | --------------------------------------------------------------------------------------- |
+| `/api/db-backups`           | GET    | قائمة النسخ الاحتياطية المتاحة                                                          |
+| `/api/db-backups`           | PUT    | إنشاء نسخة احتياطية يدوية                                                               |
+| `/api/db-backups`           | POST   | استعادة من نسخة احتياطية محددة                                                          |
+| `/api/db-backups`           | PATCH  | حفظ إعدادات الاحتفاظ بالنسخة الاحتياطية (للمشغّل فقط)                                   |
+| `/api/db-backups`           | DELETE | تقليم النسخ الاحتياطية المخزنة إلى إعدادات الاحتفاظ (المشغل فقط)                        |
+| `/api/db-backups/export`    | GET    | قم بتنزيل قاعدة البيانات كملف .sqlite                                                   |
+| `/api/db-backups/import`    | POST   | قم بتحميل ملف .sqlite لاستبدال قاعدة البيانات (عمليات التحقق من صحة `?dryRun=true` فقط) |
+| `/api/db-backups/exportAll` | GET    | قم بتنزيل النسخة الاحتياطية الكاملة كأرشيف .tar.gz                                      |
+
+تقوم `/api/db-backups/export` و `/api/db-backups/exportAll` و `/api/settings/export-json` بتوزيع كل بيانات الاعتماد المخزنة، لذا فهي تتطلب جلسة لوحة المعلومات أو CLI المحلي (أو تعطيل تسجيل الدخول). مفاتيح API من أي نطاق ورموز الوصول `oma_` تحصل على `403`. تحمل عمليات الاستعادة نفس الحدود: `POST /api/db-backups/import` (متضمن `dryRun=true` )، و `POST /api/db-backups` (الاستعادة بواسطة المعرف)، و `POST /api/settings/import-json` تستبدل قاعدة البيانات أو الإعدادات المباشرة، بحيث تحصل بيانات اعتماد الجهاز على `403` هناك أيضًا؛ يرسل `omniroute sync import` بيانات اعتماد CLI المحلية. وكذلك الأمر بالنسبة إلى `DELETE /api/db-backups` (تقليم النسخ الاحتياطية المخزنة) و `PATCH /api/db-backups` (إعدادات الاستبقاء: القيم المستمرة هي التي تدفع التقليم التلقائي بعد كل نسخة احتياطية). الإدراج (`GET`) وإنشاء نسخة احتياطية يدوية (`PUT`) يحافظ على مصادقة الإدارة العادية.
+
+يقوم الخادم بإعداد تصدير قاعدة بيانات واحدة في كل مرة. بينما يتم إعداد نسخة لـ `/api/db-backups/export` أو `/api/db-backups/exportAll`، فإن الطلب المقدم لأي منهما يحصل على `429` مع `Retry-After: 60` والجسم `{ "error": "Another database export is already running" }`. وينتهي الحد عندما يكون الملف جاهزًا للإرسال، وليس عند انتهاء التنزيل. `/api/settings/export-json` ليس لديه مثل هذا الحد.
+
+الاستثناء الوحيد لـ "كل بيانات اعتماد مخزنة" هو سر مفتاح API المملوك للنظام (`source = "system"`): يستبدله تنزيلا قاعدة البيانات بعلامة غير سرية، وتترك إعدادات تصدير JSON المفتاح خارجًا. وبالتالي فإن استعادة الملف الذي تم تنزيله يترك مفاتيح النظام غير قابلة للاستخدام؛ استعادة النسخة الاحتياطية للخادم بواسطة المعرف (`POST /api/db-backups`) يبقيها.
+
+### مزامنة السحابة
+
+| نقطة النهاية           | طريقة | وصف                      |
+| ---------------------- | ----- | ------------------------ |
+| `/api/sync/cloud`      | متنوع | عمليات المزامنة السحابية |
+| `/api/sync/initialize` | POST  | تهيئة المزامنة           |
+| `/api/cloud/*`         | متنوع | إدارة السحابة            |
 
 ### الأنفاق
 
-| نقطة النهاية               | الطريقة | الوصف                                                             |
-| -------------------------- | ------- | ----------------------------------------------------------------- |
-| `/api/tunnels/cloudflared` | GET     | قراءة حالة تثبيت/تشغيل Cloudflare Quick Tunnel للوحة المعلومات    |
-| `/api/tunnels/cloudflared` | POST    | تمكين Cloudflare Quick Tunnel أو تعطيله (`action=enable/disable`) |
-| `/api/tunnels/ngrok`       | GET     | قراءة حالة تشغيل ngrok Tunnel للوحة المعلومات                     |
-| `/api/tunnels/ngrok`       | POST    | تمكين ngrok Tunnel أو تعطيله (`action=enable/disable`)            |
+| نقطة النهاية               | طريقة | وصف                                                             |
+| -------------------------- | ----- | --------------------------------------------------------------- |
+| `/api/tunnels/cloudflared` | GET   | اقرأ حالة Cloudflare Quick Tunnel install/runtime للوحة القيادة |
+| `/api/tunnels/cloudflared` | POST  | تمكين أو تعطيل نفق Cloudflare السريع (`action=enable/disable`)  |
+| `/api/tunnels/ngrok`       | GET   | اقرأ حالة وقت تشغيل ngrok Tunnel للوحة المعلومات                |
+| `/api/tunnels/ngrok`       | POST  | تمكين أو تعطيل نفق ngrok (`action=enable/disable`)              |
 
 ### أدوات CLI
 
-| نقطة النهاية                       | الطريقة | الوصف             |
-| ---------------------------------- | ------- | ----------------- |
-| `/api/cli-tools/claude-settings`   | GET     | حالة Claude CLI   |
-| `/api/cli-tools/codex-settings`    | GET     | حالة Codex CLI    |
-| `/api/cli-tools/droid-settings`    | GET     | حالة Droid CLI    |
-| `/api/cli-tools/openclaw-settings` | GET     | حالة OpenClaw CLI |
-| `/api/cli-tools/runtime/[toolId]`  | GET     | وقت تشغيل CLI عام |
+| نقطة النهاية                       | طريقة | وصف                 |
+| ---------------------------------- | ----- | ------------------- |
+| `/api/cli-tools/claude-settings`   | GET   | حالة Claude CLI     |
+| `/api/cli-tools/codex-settings`    | GET   | حالة Codex CLI      |
+| `/api/cli-tools/droid-settings`    | GET   | حالة الروبوت CLI    |
+| `/api/cli-tools/openclaw-settings` | GET   | حالة OpenClaw CLI   |
+| `/api/cli-tools/runtime/[toolId]`  | GET   | وقت تشغيل CLI العام |
 
-تتضمن استجابات CLI: `installed`، و`runnable`، و`command`، و`commandPath`، و`runtimeMode`، و`reason`.
+تتضمن استجابات CLI يلي: `installed` و `runnable` و `command` و `commandPath` و `runtimeMode` و `reason`.
 
 ### وكلاء ACP
 
-| نقطة النهاية      | الطريقة | الوصف                                                       |
-| ----------------- | ------- | ----------------------------------------------------------- |
-| `/api/acp/agents` | GET     | سرد جميع الوكلاء المكتشفين (المدمجين + المخصصين) مع حالاتهم |
-| `/api/acp/agents` | POST    | إضافة وكيل مخصص أو تحديث ذاكرة التخزين المؤقت للاكتشاف      |
-| `/api/acp/agents` | DELETE  | إزالة وكيل مخصص عبر معامل الاستعلام `id`                    |
+| نقطة النهاية      | طريقة  | وصف                                                         |
+| ----------------- | ------ | ----------------------------------------------------------- |
+| `/api/acp/agents` | GET    | قم بإدراج جميع العوامل المكتشفة (مخصصة + المضمنة) مع الحالة |
+| `/api/acp/agents` | POST   | أضف وكيلًا مخصصًا أو قم بتحديث ذاكرة التخزين المؤقت للكشف   |
+| `/api/acp/agents` | DELETE | قم بإزالة وكيل مخصص بواسطة معلمة استعلام `id`               |
 
-تتضمن استجابة GET الحقل `agents[]` ‏(id، name، binary، version، installed، protocol، isCustom) والحقل `summary` ‏(total، installed، notFound، builtIn، custom).
+تتضمن استجابة GET `agents[]` (المعرف، الاسم، الثنائي، الإصدار، المثبت، البروتوكول، isCustom) و `summary` (الإجمالي، المثبت، notFound، builtIn، مخصص).
 
 ### المرونة وحدود المعدل
 
-| نقطة النهاية                      | الطريقة   | الوصف                                                                                             |
-| --------------------------------- | --------- | ------------------------------------------------------------------------------------------------- |
-| `/api/resilience`                 | GET/PATCH | الحصول على/تحديث قائمة انتظار الطلبات، وفترة تهدئة الاتصال، وقاطع مزوّد الخدمة، وإعدادات الانتظار |
-| `/api/resilience/reset`           | POST      | إعادة تعيين قواطع دوائر مزوّدي الخدمة                                                             |
-| `/api/resilience/model-cooldowns` | GET       | سرد عمليات الحظر النشطة لكل (مزوّد خدمة، اتصال، نموذج)، مرتبة حسب الوقت المتبقي                   |
-| `/api/resilience/model-cooldowns` | DELETE    | مسح حظر نموذج — النص `{provider, model}` أو `{all: true}` لمسح كل شيء                             |
-| `/api/rate-limits`                | GET       | حالة حد المعدل لكل حساب                                                                           |
-| `/api/rate-limit`                 | GET       | إعداد حد المعدل العام                                                                             |
+| نقطة النهاية                      | طريقة     | وصف                                                                                                                                                                                                                                                                                                                                                                    |
+| --------------------------------- | --------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `/api/resilience`                 | GET/PATCH | قائمة انتظار طلبات Get/update ، وفترة تهدئة الاتصال، وقاطع الموفر، وإعدادات الانتظار                                                                                                                                                                                                                                                                                   |
+| `/api/resilience/reset`           | POST      | إعادة تعيين قواطع الدائرة المزودة                                                                                                                                                                                                                                                                                                                                      |
+| `/api/resilience/model-cooldowns` | GET       | قائمة عمليات التأمين النشطة لكل (موفر، اتصال، نموذج)، مرتبة حسب الوقت المتبقي                                                                                                                                                                                                                                                                                          |
+| `/api/resilience/model-cooldowns` | DELETE    | قم بمسح نموذج تأمين — body `{provider, model}` أو `{all: true}` لمسح كل شيء                                                                                                                                                                                                                                                                                            |
+| `/api/rate-limits`                | GET/POST  | حالة حد المعدل لكل حساب (GET) أو تبديل حماية حد المعدل للاتصال (POST `{connectionId, enabled}`). مسار الكتابة المدعوم لـ `rateLimitProtection` (لم يتم تعديله مطلقًا عبر `PUT /api/providers/[id]`). ملاحظة: يقوم `enabled: false` بتعطيل الحماية الصريحة ولكنه لا يختار اتصال مفتاح API النشط من شبكة الأمان العالمية للتمكين التلقائي (`autoEnableApiKeyProviders`). |
+| `/api/rate-limit`                 | GET       | تكوين حد المعدل العالمي (مهمل؛ الاسم المستعار لـ `/api/rate-limits`)                                                                                                                                                                                                                                                                                                   |
 
-> تتطلب مسارات `/api/resilience/*` الأربعة جميعها **مصادقة إدارية** (`requireManagementAuth`). راجع [المرونة (الموسّعة)](#resilience-extended) للاطلاع على شرح كامل للفروق بين قاطع مزوّد الخدمة وفترة تهدئة الاتصال وحظر النموذج.
+> تتطلب جميع طرق `/api/resilience/*` الأربعة** مصادقة الإدارة** (`requireManagementAuth`). راجع [المرونة (الممتدة)](#resilience-extended) للحصول على تفاصيل كاملة لقاطع الموفر مقابل فترة تباطؤ الاتصال مقابل قفل النموذج.
 
 ### التقييمات
 
-| نقطة النهاية | الطريقة  | الوصف                           |
-| ------------ | -------- | ------------------------------- |
-| `/api/evals` | GET/POST | سرد حزم التقييم / تشغيل التقييم |
+| نقطة النهاية | طريقة    | وصف                                   |
+| ------------ | -------- | ------------------------------------- |
+| `/api/evals` | GET/POST | قائمة مجموعات التقييم / تشغيل التقييم |
 
 ### السياسات
 
-| نقطة النهاية    | الطريقة         | الوصف                |
+| نقطة النهاية    | طريقة           | وصف                  |
 | --------------- | --------------- | -------------------- |
 | `/api/policies` | GET/POST/DELETE | إدارة سياسات التوجيه |
 
-### الامتثال
+### امتثال
 
-| نقطة النهاية                | الطريقة | الوصف                            |
-| --------------------------- | ------- | -------------------------------- |
-| `/api/compliance/audit-log` | GET     | سجل تدقيق الامتثال (آخر N سجلًا) |
+| نقطة النهاية                | طريقة | وصف                          |
+| --------------------------- | ----- | ---------------------------- |
+| `/api/compliance/audit-log` | GET   | سجل تدقيق الامتثال (آخر رقم) |
 
-### v1beta (متوافق مع Gemini)
+### v1beta (متوافق مع الجوزاء)
 
-| نقطة النهاية               | الطريقة | الوصف                                |
-| -------------------------- | ------- | ------------------------------------ |
-| `/v1beta/models`           | GET     | سرد النماذج بتنسيق Gemini            |
-| `/v1beta/models/{...path}` | POST    | نقطة نهاية Gemini ‏`generateContent` |
+| نقطة النهاية               | طريقة | وصف                                   |
+| -------------------------- | ----- | ------------------------------------- |
+| `/v1beta/models`           | GET   | قائمة النماذج بتنسيق Gemini           |
+| `/v1beta/models/{...path}` | POST  | نقطة النهاية Gemini `generateContent` |
 
-تحاكي نقاط النهاية هذه تنسيق API الخاص بـ Gemini للعملاء الذين يتوقعون توافقًا أصليًا مع Gemini SDK.
+تعكس نقاط النهاية هذه تنسيق Gemini الخاص بـ API للعملاء الذين يتوقعون توافق Gemini SDK الأصلي.
 
-### واجهات API الداخلية / واجهات النظام
+### داخلي / نظام APIs
 
-| نقطة النهاية             | الطريقة | الوصف                                                  |
-| ------------------------ | ------- | ------------------------------------------------------ |
-| `/api/init`              | GET     | التحقق من تهيئة التطبيق (يُستخدم عند التشغيل لأول مرة) |
-| `/api/tags`              | GET     | وسوم النماذج المتوافقة مع Ollama (لعملاء Ollama)       |
-| `/api/restart`           | POST    | تشغيل إعادة تشغيل سلسة للخادم                          |
-| `/api/shutdown`          | POST    | تشغيل إيقاف تشغيل سلس للخادم                           |
-| `/api/system/env/repair` | POST    | إصلاح متغيرات البيئة الخاصة بموفّر OAuth               |
+| نقطة النهاية             | طريقة | وصف                                                        |
+| ------------------------ | ----- | ---------------------------------------------------------- |
+| `/api/init`              | GET   | بدء خدمات مزامنة الخلفية (مصادقة الإدارة)                  |
+| `/api/tags`              | GET   | قائمة علامات Ollama الثابتة القديمة؛ استخدم `/v1/api/tags` |
+| `/api/restart`           | POST  | تشغيل إعادة تشغيل الخادم الرشيقة                           |
+| `/api/shutdown`          | POST  | تشغيل إيقاف تشغيل الخادم بطريقة رشيقة                      |
+| `/api/system/env/repair` | POST  | إصلاح متغيرات بيئة موفر OAuth                              |
+| `/api/system/version`    | GET   | إصدار Current/latest ، حالة التحديث، إصدار القناة          |
+| `/api/system/version`    | POST  | ابدأ عملية تحديث علم النشر إلى الإصدار الأحدث              |
 
-> **ملاحظة:** تُستخدم نقاط النهاية هذه داخليًا بواسطة النظام أو للتوافق مع عملاء Ollama. ولا يستدعيها المستخدمون النهائيون عادةً.
+> **ملحوظة:** يتم استخدام نقاط النهاية هذه داخليًا بواسطة النظام أو لتوافق عميل Ollama. لا يتم استدعاؤها عادة من قبل المستخدمين النهائيين.
 
-### إصلاح بيئة OAuth _(v3.6.1+)_
+### OAuth إصلاح البيئة _(v3.6.1 +)_
 
 ```bash
 POST /api/system/env/repair
@@ -1044,7 +1524,7 @@ Content-Type: application/json
 }
 ```
 
-يُصلح متغيرات بيئة OAuth المفقودة أو التالفة لموفّر محدد. ويُرجع:
+إصلاح متغيرات بيئة OAuth المفقودة أو التالفة لموفر معين. العوائد:
 
 ```json
 {
@@ -1053,6 +1533,35 @@ Content-Type: application/json
   "backupPath": "/home/user/.omniroute/backups/env-repair-2026-04-11.bak"
 }
 ```
+
+### الإصدار وقناة الإصدار
+
+```bash
+GET /api/system/version
+```
+
+مسار إدارة الاسترجاع فقط (مصادقة المسؤول). إرجاع الإصدار قيد التشغيل وأحدث إصدار منشور وحالة التحديث التلقائي. `releaseChannel` و `channels` هما حقلان إضافيان (السكك الحديدية 3.8.54)؛ يحتفظ `channel` بمعناه — وضع النشر الذي يستخدمه مُحدِّث لوحة المعلومات (`npm` أو `source` أو `docker-compose`).
+
+```json
+{
+  "current": "3.8.52",
+  "latest": "3.8.52",
+  "updateAvailable": false,
+  "channel": "npm",
+  "autoUpdateSupported": true,
+  "autoUpdateError": null,
+  "news": null,
+  "releaseChannel": "latest",
+  "channels": { "latest": "3.8.52", "next": "3.8.53-rc.1" }
+}
+```
+
+- قناة `releaseChannel` — npm للإصدار قيد التشغيل: `nightly` لإصدارات `-nightly.*` ، `next` للإصدارات المسبقة الأخرى (`-rc.*`، `-beta.*`، `-alpha.*`)، `lts` لإصدار مستقر من تخصص أقدم من `channels.latest`، وإلا `latest`. نفس قواعد `scripts/release/dist-tag.mjs`، التي تختار علامة التوزيع npm في وقت النشر.
+- `channels` — رأس منشور لكل علامة dist، من `npm view omniroute dist-tags` (التسجيل HTTP الاحتياطي)، تم تخزينه مؤقتًا باستخدام نفس TTL 10 دقائق مثل `latest`. `latest` موجود دائمًا (يعود إلى الحقل `latest` ، ثم `"unavailable"`)؛ تظهر `next` و `nightly` و `lts` فقط عند وجود علامة التوزيع هذه. يقوم طلب `Cache-Control: no-cache` بتحديث كلا عمليتي البحث.
+
+مع تشغيل `MANAGED_UPDATE_ROLLBACK_ENABLED` ، يُرجع `GET /api/system/version?operationId=<uuid>` الحكم الدائم للتحديث المُدار بدلاً من ذلك (management auth, `Cache-Control: no-store`; 400 للمعرف المشوه، 404 للمعرف غير المعروف). `status` هو `running` أو `updated` أو `rolled-back` أو `manual-recovery` أو `unsupported`، مع `phase`، الإصداران `runningVersion` و `manual-recovery` و `snapshotPath` و `recovery.steps`. يجيب `POST` المطابق على `202` مع `operationId` عندما يكون المضيف في النطاق (تثبيت npm عالمي على Linux ضمن الخدمة المُدارة بواسطة CLI)؛ وإلا فإنه يتصرف كما كان من قبل. انظر `docs/guides/CLI-INTEGRATIONS.md` للتدفق وحدوده.
+
+نموذج القناة (`latest` = v3 حتى 4.0 GA، `next` = rc، `nightly` = `develop` builds، `lts` = v3 patch بعد 4.0 GA) موصوف في `docs/ops/RELEASE_STRATEGY.md`.
 
 ---
 
@@ -1064,10 +1573,28 @@ Authorization: Bearer your-api-key
 Content-Type: multipart/form-data
 ```
 
-انسخ الملفات الصوتية باستخدام أي موفّر STT تم إعداده. يحدد مقطع المسار الأول
-الموفّر الأصلي (`openai/…`، `deepgram/…`). تستخدم البوابات التي
-تعيد تصدير نموذج مورّد آخر معرّفًا مؤهلًا
+يمكنك نسخ ملفات الصوت باستخدام أي موفّر STT مُهيّأ. يحدّد المقطع الأول من
+المسار الموفّر الأصلي (`openai/…` أو `deepgram/…`). أما البوابات التي تعيد
+تصدير نموذج تابع لمورّد آخر، فتستخدم معرّفًا مؤهلًا
 (`openrouter/deepgram/nova-3`).
+
+حدّد **Codex Transcribe (OAuth)** في علامة تبويب **تحويل الكلام إلى نص**، أو أرسل
+`model=cx/transcribe` (ويعمل `codex/transcribe` أيضًا). يعيد OmniRoute استخدام
+اتصال Codex OAuth موجود ويرسل التسجيل إلى نقطة نهاية النسخ الداخلية في ChatGPT.
+
+> **نقطة نهاية غير رسمية.** هذه ليست واجهة OpenAI API موثّقة. يُرسل الصوت إلى
+> OpenAI باستخدام حساب Codex OAuth (من خلال الوكيل المهيّأ للاتصال)، ويمكن أن
+> تتغير نقطة النهاية أو تتوقف عن العمل دون إشعار. وهي اختيارية حسب النموذج فقط:
+> لا يتم اختيار `cx/transcribe` تلقائيًا مطلقًا. استخدمها فقط مع الصوت المصرّح
+> لك بإرساله إلى OpenAI.
+
+يقبل هذا النموذج حقل `file` متعدد الأجزاء بحجم يصل إلى 25 MiB ومدة تصل إلى 120
+ثانية. وتكون قيمة `response_format` الاختيارية هي `json` (الافتراضية، وتتضمن
+حقل `text`) أو `text`. لا تُدعم اللغة والمطالبات والطوابع الزمنية وتنسيقات
+الترجمة. يحوّل FFmpeg الصوت محليًا إلى ملف WAV أحادي القناة بتنسيق PCM16 وتردد
+16 kHz. يجب أن يكون FFmpeg موجودًا في `PATH`: لا تتضمنه صورة Docker الافتراضية،
+لذلك أنشئ الصورة باستخدام `--build-arg OMNIROUTE_INSTALL_FFMPEG=1`.
+وبدون FFmpeg يفشل الطلب بالرمز 503.
 
 **الطلب:**
 
@@ -1082,7 +1609,7 @@ curl -X POST http://localhost:20128/v1/audio/transcriptions \
 
 ```json
 {
-  "text": "مرحبًا، هذا هو المحتوى الصوتي المنسوخ.",
+  "text": "Hello, this is the transcribed audio content.",
   "task": "transcribe",
   "language": "en",
   "duration": 12.5
@@ -1091,41 +1618,59 @@ curl -X POST http://localhost:20128/v1/audio/transcriptions \
 
 **أمثلة على معرّفات النماذج:** `openai/whisper-1` (يتطلب مفتاح OpenAI)،
 `openrouter/deepgram/nova-3` (يتطلب مفتاح OpenRouter)،
-`deepgram/nova-3` (يتطلب مفتاح Deepgram أصليًا). الطلب المجرّد
-`deepgram/nova-3` **لا** يستخدم OpenRouter.
+`deepgram/nova-3` (يتطلب مفتاح Deepgram أصلي). لا يستخدم الطلب
+`deepgram/nova-3` العاري OpenRouter.
 
-**التنسيقات المدعومة:** `mp3`، `wav`، `m4a`، `flac`، `ogg`، `webm`.
+**التنسيقات المدعومة:** `mp3` و`wav` و`m4a` و`flac` و`ogg` و`webm`.
+
+**Gemini Live (`gemini/gemini-3.5-transcribe-live`):** نسخ الملفات عبر وضع الملفات
+باستخدام WebSocket الخاص بـ Gemini Live (يتطلب مفتاح Gemini API). يُحوَّل الملف
+المرفوع إلى PCM أحادي القناة بتردد 16 kHz باستخدام `ffmpeg`
+(ويجب أن يكون موجودًا في `PATH`، ما لم يكن الملف أصلًا ملف WAV بتنسيق PCM أحادي
+القناة بتردد 16 kHz)، ثم يُبث إلى الجلسة ويُعاد النص النهائي بالشكل
+`{ "text": "..." }`. تُمرَّر حقولا النموذج الاختياريان `language` و`prompt`.
+الحدود: تؤدي عمليات الرفع التي تتجاوز 25 MiB أو الصوت المفكوك الذي تتجاوز مدته
+10 دقائق إلى استجابة بالرمز `413`؛ وإذا استغرقت عملية التحويل أكثر من 60 ثانية
+فسيتم إيقافها وتُعاد استجابة بالرمز `504`. يُرسَل مفتاح API في الترويسة
+`x-goog-api-key` فقط، وليس مطلقًا في عنوان WebSocket URL.
 
 ---
 
-## التوافق مع Ollama
+## التوافق Ollama
 
-للعملاء الذين يستخدمون تنسيق API الخاص بـ Ollama:
+للعملاء الذين يستخدمون تنسيق OllamaAPI :
 
 ```bash
-# نقطة نهاية الدردشة (بتنسيق Ollama)
+# Chat endpoint (Ollama format)
 POST /v1/api/chat
 
-# عرض قائمة النماذج (بتنسيق Ollama)
+# Model listing for Ollama clients using an API key, including OmniRoute Cloud
+GET /v1/api/tags
+
+# Legacy model listing (Ollama format): deprecated, use /v1/api/tags
 GET /api/tags
 ```
 
-تُترجم الطلبات تلقائيًا بين تنسيقات Ollama والتنسيقات الداخلية.
+`GET /api/tags` في الجذر هو تراث. تقوم بإرجاع قائمة نماذج ثابتة (`open-sse/config/ollamaModels.ts`)، وليس كتالوج النموذج، وهي موجودة في طبقة مسار الإدارة، لذا فإن مفتاح API الاستدلالي لا يسمح بذلك. يجب على عملاء Ollama استخدام `/v1/api/tags`.
 
-## الأسماء البديلة المرمّزة لـ VS Code / من دون ترويسات
+اضبط قاعدة Ollama URL على `https://your-host.example/v1` وأرسل `Authorization: Bearer YOUR_API_KEY` لقائمة النماذج من نفس الكتالوج مثل `/v1/models`.
 
-استخدم هذه الأسماء البديلة عندما يتعذر على عملية تكامل إدخال ترويسة `Authorization` وتحتاج إلى تضمين مفتاح API في عنوان URL الأساسي.
+تتم ترجمة الطلبات تلقائيًا بين Ollama والتنسيقات الداخلية.
+
+## كود VS المرمز / الأسماء المستعارة بدون رأس
+
+استخدم هذه الأسماء المستعارة عندما يتعذر على التكامل إدخال رأس `Authorization` ويحتاج إلى مفتاح API مضمن في URL الأساسي.
 
 ```bash
-# اسم بديل للفهرس بنمط OpenAI
+# OpenAI-style catalog alias
 GET /api/v1/vscode/{token}/
 GET /api/v1/vscode/{token}/models
 
-# أسماء بديلة للدردشة بنمط OpenAI
+# OpenAI-style chat aliases
 POST /api/v1/vscode/{token}/chat/completions
 POST /api/v1/vscode/{token}/responses
 
-# أسماء بديلة بنمط Ollama
+# Ollama-style aliases
 POST /api/v1/vscode/{token}/api/chat
 GET /api/v1/vscode/{token}/api/tags
 ```
@@ -1136,21 +1681,21 @@ GET /api/v1/vscode/{token}/api/tags
 curl https://your-host.example/api/v1/vscode/YOUR_API_KEY/models
 curl -X POST https://your-host.example/api/v1/vscode/YOUR_API_KEY/chat/completions \
   -H "Content-Type: application/json" \
-  -d '{"model":"auto","messages":[{"role":"user","content":"مرحبًا"}]}'
+  -d '{"model":"auto","messages":[{"role":"user","content":"hello"}]}'
 ```
 
-ملاحظات:
+ملحوظات:
 
-- تعيد الأسماء البديلة المرمّزة استخدام معالجات الطلبات نفسها التي تستخدمها `/v1/*` و`/api/tags`؛ وتظل بُنى الاستجابات متطابقة.
-- يُفضّل استخدام `Authorization: Bearer ...` متى كان العميل يدعم الترويسات المخصصة.
-- قد تظهر الرموز المميزة المستندة إلى عناوين URL في سجلات الوكيل العكسي وسجل المتصفح وبيانات القياس عن بُعد خارج OmniRoute. تعامل معها باعتبارها خيارًا للتوافق، وليس وضع المصادقة الافتراضي.
+- يستخدم الاسم المستعار لعلامات Ollama المميزة و `/v1/api/tags` نفس كتالوج النموذج.
+- تفضل `Authorization: Bearer ...` عندما يدعم العميل الرؤوس المخصصة.
+- قد تظهر الرموز المميزة المستندة إلى عنوان URL في سجلات الوكيل العكسي وسجل المتصفح والقياس عن بعد خارج OmniRoute. تعامل معها كخيار توافق، وليس وضع المصادقة الافتراضي.
 
 ---
 
 ## القياس عن بُعد
 
 ```bash
-# الحصول على ملخص بيانات زمن الاستجابة (p50/p95/p99 لكل موفّر)
+# الحصول على ملخص قياس زمن الاستجابة (p50/p95/p99 لكل موفّر)
 GET /api/telemetry/summary
 ```
 
@@ -1167,13 +1712,13 @@ GET /api/telemetry/summary
 
 ---
 
-## الميزانية
+## ميزانية
 
 ```bash
-# الحصول على حالة الميزانية لجميع مفاتيح API
+# Get budget status for all API keys
 GET /api/usage/budget
 
-# تعيين ميزانية أو تحديثها
+# Set or update a budget
 POST /api/usage/budget
 Content-Type: application/json
 
@@ -1187,14 +1732,16 @@ Content-Type: application/json
 }
 ```
 
-> **ملاحظات المخطط** (`setBudgetSchema`): الحقل `apiKeyId` مطلوب؛ ويجب أن تكون قيمة واحد على الأقل من `dailyLimitUsd` أو `weeklyLimitUsd` أو `monthlyLimitUsd` أكبر من صفر. الحقول الاختيارية: `warningThreshold` ‏(0–1)، و`resetInterval` ‏(`daily` | `weekly` | `monthly`)، و`resetTime` ‏(`HH:MM`). يؤدي التنسيق القديم `{keyId, limit, period}` إلى إرجاع `400 Bad Request`.
+> **ملاحظات المخطط** (`setBudgetSchema`): `apiKeyId` مطلوب؛ يجب أن يكون واحد على الأقل من `dailyLimitUsd` أو `weeklyLimitUsd` أو `monthlyLimitUsd` أكبر من الصفر. الحقول الاختيارية: `warningThreshold` (0–1)، `resetInterval` (`daily` | `weekly` | `monthly`) ، `resetTime` (`HH:MM`). يُرجع الشكل `{keyId, limit, period}` القديم `400 Bad Request`.
+
+> يتم فرض كل حد أعلى من الصفر خلال الفترة الخاصة به (يوم، أسبوع يبدأ من يوم الاثنين، شهر تقويمي؛ UTC، يتم إزاحته بواسطة `resetTime`). يقوم `resetInterval` بتحديد الفترة التي سيتم عرض الملخص وتقرير التحذير فيها. لا تزال هناك قاعدة قديمة تنطبق في الأعلى: عندما تكون `resetInterval` تساوي `weekly` أو `monthly` ويكون حد تلك الفترة صفرًا، يتم فحص `dailyLimitUsd` أيضًا مقابل إنفاق الفترة بأكملها. `Retry-After` للطلب المرفوض هو إعادة تعيين الحد الذي يرفضه؛ عندما يفعل العديد، الأحدث.
 
 ## حدود الرموز
 
-ميزانيات **الرموز** لكل مفتاح API (وهي منفصلة عن الميزانية المستندة إلى الدولار الأمريكي أعلاه). تُطبَّق مباشرةً ضمن مسار الطلب: عندما يصل استخدام المفتاح خلال النافذة الحالية إلى الحد المسموح به، تُرفض الطلبات مع `429 Too Many Requests`. يمكن تحديد نطاق الحدود لنموذج `model` معيّن أو مزوّد `provider` معيّن، أو تطبيقها `global` على المفتاح بأكمله؛ وعندما تتطابق عدة حدود مع طلب، يُطبَّق الحد الأكثر تقييدًا.
+ميزانيات **الرموز** لكل مفتاح API (متميزة عن الميزانية المستندة إلى USD أعلاه). تُفرض مباشرةً ضمن مسار الطلب: عندما يصل استخدام النافذة الحالية للمفتاح إلى الحد الخاص به، تُرفض الطلبات مع `429 Too Many Requests`. يمكن تحديد نطاق الحدود لنموذج `model` محدد، أو موفّر `provider`، أو تطبيقها `global` على المفتاح بأكمله؛ وعند تطابق عدة حدود مع طلب ما، يسري الحد الأكثر تقييدًا.
 
 ```bash
-# عرض حدود الرموز لمفتاح (يتضمن الاستخدام المباشر ضمن النافذة)
+# سرد حدود الرموز الخاصة بمفتاح (يتضمن استخدام النافذة المباشر)
 GET /api/usage/token-limits?apiKeyId=key-123
 
 # إنشاء حد للرموز أو تحديثه
@@ -1214,20 +1761,20 @@ Content-Type: application/json
 DELETE /api/usage/token-limits?id=tl-abc
 ```
 
-> **ملاحظات المخطط** (`setTokenLimitSchema`): الحقلان `apiKeyId` و`scopeType` (`model` | `provider` | `global`) مطلوبان. الحقل `scopeValue` مطلوب ما لم تكن قيمة `scopeType` هي `global` (على سبيل المثال، معرّف نموذج لنطاق `model` أو معرّف مزوّد لنطاق `provider`). يجب أن تكون قيمة `tokenLimit` عددًا صحيحًا موجبًا (تُحوَّل من سلسلة نصية). اختياري: `id` (احذفه للإنشاء وقدّمه للتحديث)، و`resetInterval` (`daily` | `weekly` | `monthly`، والقيمة الافتراضية `monthly`)، و`resetTime` (`HH:MM`)، و`enabled` (القيمة الافتراضية `true`). تُثري استجابات `GET` كل حد بالحقول `tokensUsed` و`remaining` و`windowStart` و`periodStartAt` و`nextResetAt`. هذه نقطة نهاية من فئة الإدارة (تُطبَّق المصادقة مركزيًا بواسطة مسار التفويض).
+> **ملاحظات المخطط** (`setTokenLimitSchema`): الحقلان `apiKeyId` و`scopeType` (`model` | `provider` | `global`) مطلوبان. يكون `scopeValue` مطلوبًا ما لم يكن `scopeType` هو `global` (مثلًا: معرّف نموذج لنطاق `model` أو معرّف موفّر لنطاق `provider`). يجب أن يكون `tokenLimit` عددًا صحيحًا موجبًا (يُحوَّل من سلسلة نصية). اختياري: `id` (يُحذف عند الإنشاء ويُحدَّد عند التحديث)، و`resetInterval` (`daily` | `weekly` | `monthly`، والقيمة الافتراضية `monthly`)، و`resetTime` (`HH:MM`)، و`enabled` (القيمة الافتراضية `true`). تُثري استجابات `GET` كل حد بالحقول `tokensUsed` و`remaining` و`windowStart` و`periodStartAt` و`nextResetAt`. هذه نقطة نهاية من فئة الإدارة (تُفرض المصادقة مركزيًا عبر مسار تفويض الوصول).
 
 ## معالجة الطلبات
 
-1. يرسل العميل طلبًا إلى `/v1/*`
+1. يرسل العميل الطلب إلى `/v1/*`
 2. يستدعي معالج المسار `handleChat` أو `handleEmbedding` أو `handleAudioTranscription` أو `handleImageGeneration`
-3. يُحدَّد النموذج (مزوّد/نموذج مباشر أو اسم مستعار/تركيبة)
-4. تُحدَّد بيانات الاعتماد من قاعدة البيانات المحلية مع التصفية حسب توفر الحساب
-5. بالنسبة إلى المحادثة: يتحقق `handleChatCore` من ذاكرة التخزين المؤقت الدلالية/الخاصة بالتوقيع ويحدد إعدادات ضغط التركيبة
-6. يُنفَّذ الضغط الاستباقي قبل الترجمة الخاصة بالمزوّد عندما يكون مفعّلًا (`lite` أو Caveman أو RTK أو مكدّسًا)
-7. يرسل منفّذ المزوّد الطلب إلى الجهة العليا
-8. تُترجم الاستجابة مجددًا إلى تنسيق العميل (للمحادثة) أو تُعاد كما هي (للتضمينات/الصور/الصوت)
+3. تتم تسوية النموذج (موفّر/نموذج مباشر أو اسم مستعار/تركيبة)
+4. تُحدَّد بيانات الاعتماد من قاعدة البيانات المحلية مع تصفية الحسابات المتاحة
+5. بالنسبة إلى الدردشة: يتحقق `handleChatCore` من ذاكرة التخزين المؤقت الدلالية/القائمة على التوقيع، ويحل إعدادات ضغط التركيبات
+6. يُنفَّذ الضغط الاستباقي قبل ترجمة الموفّر عند تفعيله (`lite` أو Caveman أو RTK أو بشكل متسلسل)
+7. يرسل منفّذ الموفّر الطلب إلى الخدمة الأصلية
+8. تُترجم الاستجابة مجددًا إلى تنسيق العميل (الدردشة)، أو تُعاد كما هي (التضمينات/الصور/الصوت)
 9. يُسجَّل الاستخدام وتحليلات الضغط وسجلات الطلبات
-10. يُطبَّق البديل عند حدوث أخطاء وفقًا لقواعد التركيبة
+10. يُطبَّق الإجراء الاحتياطي عند حدوث أخطاء وفقًا لقواعد التركيبة
 
 المرجع الكامل للبنية: [`ARCHITECTURE.md`](../architecture/ARCHITECTURE.md)
 
@@ -1235,50 +1782,54 @@ DELETE /api/usage/token-limits?id=tl-abc
 
 ## إدارة التركيبات
 
-يمكن أيضًا ربط تركيبات التوجيه عالية المستوى (الملخّصة سابقًا ضمن `/api/combos*`) بنسبة 1:1 من نمط معرّف نموذج، مما يتيح إعادة توجيه شفافة لمعرّف نموذج بأسلوب OpenAI إلى تركيبة.
+يمكن أيضًا تعيين تركيبات التوجيه عالية المستوى (التي جرى تلخيصها مسبقًا ضمن `/api/combos*`) واحدًا لواحد انطلاقًا من نمط معرّف النموذج، ما يتيح إعادة توجيه شفافة لمعرّف نموذج على نمط OpenAI إلى تركيبة.
 
-| الطريقة | المسار                           | الوصف                                                                     |
-| ------- | -------------------------------- | ------------------------------------------------------------------------- |
-| GET     | `/api/model-combo-mappings`      | عرض جميع روابط النموذج→التركيبة                                           |
-| POST    | `/api/model-combo-mappings`      | إنشاء ربط — النص: `{pattern, comboId, priority?, enabled?, description?}` |
-| GET     | `/api/model-combo-mappings/[id]` | استرداد ربط واحد                                                          |
-| PUT     | `/api/model-combo-mappings/[id]` | تحديث حقول ربط موجود                                                      |
-| DELETE  | `/api/model-combo-mappings/[id]` | إزالة ربط                                                                 |
+| Method | Path                             | Description                                                                 |
+| ------ | -------------------------------- | --------------------------------------------------------------------------- |
+| GET    | `/api/model-combo-mappings`      | سرد جميع تعيينات النموذج→التركيبة                                           |
+| POST   | `/api/model-combo-mappings`      | إنشاء تعيين — body: `{pattern, comboId, priority?, enabled?, description?}` |
+| GET    | `/api/model-combo-mappings/[id]` | استرداد تعيين واحد                                                          |
+| PUT    | `/api/model-combo-mappings/[id]` | تحديث حقول تعيين موجود                                                      |
+| DELETE | `/api/model-combo-mappings/[id]` | إزالة تعيين                                                                 |
 
-**المصادقة:** جلسة إدارة/مفتاح API (`requireManagementAuth`).
+**المصادقة:** جلسة/مفتاح API للإدارة (`requireManagementAuth`).
 
 ---
 
 ## خطافات الويب
 
-اشتراكات خطافات الويب الصادرة لأحداث OmniRoute (اكتمال الطلب، استنفاد الحصة، تدوير المفتاح، إلخ).
+اشتراكات خطافات الويب الصادرة لأحداث OmniRoute (اكتمال الطلب، استنفاد الحصة، تدوير المفتاح، وغير ذلك).
 
-| الطريقة | المسار                    | الوصف                                                                 |
-| ------- | ------------------------- | --------------------------------------------------------------------- |
-| GET     | `/api/webhooks`           | سرد خطافات الويب (تُحجب الأسرار بصيغة `<prefix>...`)                  |
-| POST    | `/api/webhooks`           | إنشاء خطاف ويب — النص: `{url, events?: ["*"], secret?, description?}` |
-| GET     | `/api/webhooks/[id]`      | استرداد خطاف ويب                                                      |
-| PUT     | `/api/webhooks/[id]`      | تحديث url/events/secret/description                                   |
-| DELETE  | `/api/webhooks/[id]`      | إزالة خطاف ويب                                                        |
-| POST    | `/api/webhooks/[id]/test` | إرسال حمولة اختبار إلى عنوان URL لخطاف الويب وإرجاع حالة التسليم      |
+| الطريقة | المسار                    | الوصف                                                                  |
+| ------- | ------------------------- | ---------------------------------------------------------------------- |
+| GET     | `/api/webhooks`           | سرد خطافات الويب (تُخفى الأسرار إلى `<prefix>...`)                     |
+| POST    | `/api/webhooks`           | إنشاء خطاف ويب — النص: `{url, events?: ["*"], secret?, description?}`  |
+| GET     | `/api/webhooks/[id]`      | استرداد خطاف ويب                                                       |
+| PUT     | `/api/webhooks/[id]`      | تحديث url/events/secret/description                                    |
+| DELETE  | `/api/webhooks/[id]`      | إزالة خطاف ويب                                                         |
+| POST    | `/api/webhooks/[id]/test` | إرسال حمولة اختبار إلى عنوان URL الخاص بخطاف الويب وإرجاع حالة التسليم |
 
-**المصادقة:** جلسة الإدارة/مفتاح API ‏(`requireManagementAuth`).
+**المصادقة:** جلسة/مفتاح API للإدارة (`requireManagementAuth`).
 
 ---
 
 ## المفاتيح المسجّلة (الإدارة التلقائية)
 
-يستخدمها النظام الفرعي للإدارة التلقائية للمفاتيح لإصدار مفاتيح API وتدويرها لدى موفّر/حساب داعم، مع حصص يومية/كل ساعة.
+يستخدمها النظام الفرعي للإدارة التلقائية للمفاتيح لإصدار مفاتيح API وتدويرها لدى موفّر/حساب خلفي، مع حصص يومية/ساعية.
 
-| الطريقة | المسار                                | الوصف                                                                                                                                                                                   |
-| ------- | ------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| GET     | `/api/v1/registered-keys`             | سرد المفاتيح المسجّلة (البادئة المحجوبة فقط)                                                                                                                                            |
-| POST    | `/api/v1/registered-keys`             | إصدار مفتاح مسجّل جديد — النص: `{name, provider?, accountId?, idempotencyKey?, expiresAt?, dailyBudget?, hourlyBudget?}`. يُرجع المفتاح الخام **مرة واحدة**. يُرجع `429` عند رفض الحصة. |
-| GET     | `/api/v1/registered-keys/[id]`        | استرداد البيانات الوصفية لمفتاح مسجّل (من دون مادة المفتاح الخام)                                                                                                                       |
-| DELETE  | `/api/v1/registered-keys/[id]`        | إلغاء مفتاح مسجّل                                                                                                                                                                       |
-| POST    | `/api/v1/registered-keys/[id]/revoke` | نقطة نهاية للإلغاء الصريح (لها التأثير نفسه الذي يحققه DELETE)                                                                                                                          |
+| Method | Path                                  | Description                                                                                                                                                                            |
+| ------ | ------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| GET    | `/api/v1/registered-keys`             | سرد المفاتيح المسجّلة (البادئة المقنّعة فقط)                                                                                                                                           |
+| POST   | `/api/v1/registered-keys`             | إصدار مفتاح مسجّل جديد — الجسم: `{name, provider?, accountId?, idempotencyKey?, expiresAt?, dailyBudget?, hourlyBudget?}`. يعيد المفتاح الخام **مرة واحدة**. يعيد `429` عند رفض الحصة. |
+| GET    | `/api/v1/registered-keys/[id]`        | استرداد بيانات المفتاح المسجّل الوصفية (من دون المادة الخام)                                                                                                                           |
+| DELETE | `/api/v1/registered-keys/[id]`        | إبطال مفتاح مسجّل                                                                                                                                                                      |
+| POST   | `/api/v1/registered-keys/[id]/revoke` | نقطة نهاية إبطال صريحة (لها التأثير نفسه الذي يحدثه DELETE)                                                                                                                            |
+| GET    | `/api/v1/providers/[provider]/limits` | قراءة حدود إصدار المفاتيح لدى الموفّر                                                                                                                                                  |
+| PUT    | `/api/v1/providers/[provider]/limits` | تعيين حدود إصدار المفاتيح لدى الموفّر — الجسم: `{maxActiveKeys?, dailyIssueLimit?, hourlyIssueLimit?}`                                                                                 |
+| GET    | `/api/v1/accounts/[id]/limits`        | قراءة حدود إصدار المفاتيح لدى الحساب                                                                                                                                                   |
+| PUT    | `/api/v1/accounts/[id]/limits`        | تعيين حدود إصدار المفاتيح لدى الحساب — الجسم نفسه لمسار الموفّر                                                                                                                        |
 
-**المصادقة:** مفتاح API من نوع Bearer ‏(`isAuthenticated`). راجع أيضًا `/v1/quotas/check` و`/v1/issues/report`.
+**المصادقة:** جلسة/مفتاح API للإدارة (`requireManagementAuth`) — الحارس نفسه المستخدم للمسار `/api/keys`: جلسة لوحة المعلومات، أو رمز CLI المحلي، أو مفتاح API ذي نطاق `manage`/`admin`؛ تحصل مفاتيح API المخصّصة للاستدلال فقط على `403`. راجع أيضًا `/v1/quotas/check` و`/v1/issues/report`.
 
 ---
 
@@ -1286,19 +1837,19 @@ DELETE /api/usage/token-limits?id=tl-abc
 
 مهام الوكلاء السحابيين (Claude Code وCodex Cloud وOpenHands وغيرها) التي تُنفَّذ عن بُعد نيابةً عن مستخدمي OmniRoute.
 
-| الطريقة | المسار                        | الوصف                                                                                                                                                |
-| ------- | ----------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------- |
-| GET     | `/api/v1/agents/tasks`        | سرد المهام — مع معاملات اختيارية `?provider=` و`?status=` و`?limit=` (من 1 إلى 500، والقيمة الافتراضية 50)                                           |
-| POST    | `/api/v1/agents/tasks`        | إنشاء مهمة — يجري التحقق من صحة المتن بواسطة `CreateCloudAgentTaskSchema` (`providerId` و`prompt` و`source` و`options?`). يُرجع `201` مع مغلف المهمة |
-| DELETE  | `/api/v1/agents/tasks?id=...` | حذف مهمة                                                                                                                                             |
-| GET     | `/api/v1/agents/tasks/[id]`   | قراءة مهمة — يحدّث الحالة تزامنيًا من الوكيل السحابي المصدر عند تعيين `external_id`                                                                  |
-| POST    | `/api/v1/agents/tasks/[id]`   | إجراء مميَّز: `{action: "approve"}` أو `{action: "message", message}` أو `{action: "cancel"}`                                                        |
-| DELETE  | `/api/v1/agents/tasks/[id]`   | حذف مهمة محددة حسب المعرّف                                                                                                                           |
+| الطريقة | المسار                        | الوصف                                                                                                                              |
+| ------- | ----------------------------- | ---------------------------------------------------------------------------------------------------------------------------------- |
+| GET     | `/api/v1/agents/tasks`        | سرد المهام — اختياريًا عبر `?provider=` و`?status=` و`?limit=` (من 1 إلى 500، والقيمة الافتراضية 50)                               |
+| POST    | `/api/v1/agents/tasks`        | إنشاء مهمة — يتحقق من الجسم `CreateCloudAgentTaskSchema` (`providerId` و`prompt` و`source` و`options?`). يعيد `201` مع غلاف المهمة |
+| DELETE  | `/api/v1/agents/tasks?id=...` | حذف مهمة                                                                                                                           |
+| GET     | `/api/v1/agents/tasks/[id]`   | قراءة المهمة — يحدّث الحالة بشكل متزامن من وكيل السحابة upstream عند تعيين `external_id`                                           |
+| POST    | `/api/v1/agents/tasks/[id]`   | إجراء مميّز: `{action: "approve"}` أو `{action: "message", message}` أو `{action: "cancel"}`                                       |
+| DELETE  | `/api/v1/agents/tasks/[id]`   | حذف مهمة محددة حسب المعرّف                                                                                                         |
 
-> **المصادقة:** مصادقة الإدارة مطلوبة لكل طريقة (`requireCloudAgentManagementAuth`). قبل v3.8.0، لم تكن هذه المسارات تتطلب مصادقة — راجع الالتزام `588a0333` لمعرفة التغيير غير المتوافق.
+> **المصادقة:** مطلوبة مصادقة الإدارة في كل طريقة (`requireCloudAgentManagementAuth`). قبل الإصدار v3.8.0، كانت هذه الطرق غير موثَّقة — راجع الالتزام `588a0333` للاطلاع على التغيير غير المتوافق.
 
 ```bash
-# إنشاء مهمة سحابية في Claude Code
+# إنشاء مهمة سحابية لـ Claude Code
 curl -X POST http://localhost:20128/api/v1/agents/tasks \
   -H "Authorization: Bearer your-management-key" \
   -H "Content-Type: application/json" \
@@ -1309,116 +1860,122 @@ curl -X POST http://localhost:20128/api/v1/agents/tasks \
 
 ## وكلاء الإدارة
 
-وكلاء HTTP(S)/SOCKS الصادرون الذين يمكن تعيينهم لمزوّدي الخدمة أو الحسابات أو على المستوى العام.
+وكلاء HTTP(S)/SOCKS الصادرون الذين يمكن تعيينهم للموفّرين أو الحسابات أو على مستوى عام.
 
-| الطريقة | المسار                                       | الوصف                                                                                                                               |
-| ------- | -------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------- |
-| GET     | `/api/v1/management/proxies`                 | سرد الوكلاء (مع `?id=` يُرجع وكيلاً واحدًا؛ ومع `?id=&where_used=1` يُرجع مخطط التعيينات)                                           |
-| POST    | `/api/v1/management/proxies`                 | إنشاء وكيل — يجري التحقق من صحة المتن بواسطة `createProxyRegistrySchema`                                                            |
-| PATCH   | `/api/v1/management/proxies`                 | تحديث وكيل — يجري التحقق من صحة المتن بواسطة `updateProxyRegistrySchema` (يتطلب `id`)                                               |
-| DELETE  | `/api/v1/management/proxies?id=...&force=1`  | حذف وكيل (استخدم `force=1` لفصل التعيينات)                                                                                          |
-| GET     | `/api/v1/management/proxies/assignments`     | سرد التعيينات — يمكن تصفيتها حسب `proxy_id` و`scope` و`scope_id`؛ مرّر `resolve_connection_id=<id>` لتحديد الوكيل النشط لاتصال ما   |
-| PUT     | `/api/v1/management/proxies/assignments`     | تعيين — يجري التحقق من صحة المتن بواسطة `proxyAssignmentSchema` (`{scope, scopeId?, proxyId?}`). يمسح ذاكرة التخزين المؤقت للمُرسِل |
-| PUT     | `/api/v1/management/proxies/bulk-assign`     | تعيين جماعي — يجري التحقق من صحة المتن بواسطة `bulkProxyAssignmentSchema` (`{scope, scopeIds[], proxyId?}`)                         |
-| GET     | `/api/v1/management/proxies/health?hours=24` | تجميع حالة الوكلاء (أعداد النجاح/الفشل وزمن الاستجابة) خلال نافذة زمنية                                                             |
+| الطريقة | المسار                                       | الوصف                                                                                                                             |
+| ------- | -------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------- |
+| GET     | `/api/v1/management/proxies`                 | سرد الوكلاء (يعيد واحدًا عند استخدام `?id=`؛ ويعيد رسم بياني للتعيينات عند استخدام `?id=&where_used=1`)                           |
+| POST    | `/api/v1/management/proxies`                 | إنشاء وكيل — يتحقق من الجسم `createProxyRegistrySchema`                                                                           |
+| PATCH   | `/api/v1/management/proxies`                 | تحديث وكيل — يتحقق من الجسم `updateProxyRegistrySchema` (يتطلب `id`)                                                              |
+| DELETE  | `/api/v1/management/proxies?id=...&force=1`  | حذف وكيل (استخدم `force=1` لفصل التعيينات)                                                                                        |
+| GET     | `/api/v1/management/proxies/assignments`     | سرد التعيينات — يمكن تصفيتها حسب `proxy_id` و`scope` و`scope_id`؛ مرّر `resolve_connection_id=<id>` لتحليل الوكيل النشط لاتصال ما |
+| PUT     | `/api/v1/management/proxies/assignments`     | تعيين — يتحقق من الجسم `proxyAssignmentSchema` (`{scope, scopeId?, proxyId?}`). يمسح ذاكرة التخزين المؤقت للموزّع                 |
+| PUT     | `/api/v1/management/proxies/bulk-assign`     | تعيين جماعي — يتحقق من الجسم `bulkProxyAssignmentSchema` (`{scope, scopeIds[], proxyId?}`)                                        |
+| GET     | `/api/v1/management/proxies/health?hours=24` | صحة الوكلاء المجمّعة (عدد النجاحات/الإخفاقات ووقت الاستجابة) خلال فترة زمنية                                                      |
 
-**المصادقة:** جلسة إدارة/مفتاح API مطلوب لكل مسار (`requireManagementAuth`).
+**المصادقة:** جلسة/مفتاح API للإدارة مطلوب في كل مسار (`requireManagementAuth`).
 
-> يُخدَم المساران `POST /api/v1/management/proxies/[id]/assignments` و`POST /api/v1/management/proxies/[id]/health` الواردان في وصف المهمة عبر مساري `/assignments` و`/health` المبسّطين الموضحين أعلاه — لا توجد في قاعدة الشفرة مسارات فرعية منفصلة لكل معرّف.
+> يتم تقديم وصف المهمة `POST /api/v1/management/proxies/[id]/assignments` و`POST /api/v1/management/proxies/[id]/health` عبر مساري `/assignments` و`/health` المسطّحين الموضّحين أعلاه — ولا توجد مسارات فرعية لكل معرّف في قاعدة التعليمات البرمجية.
 
 ---
 
 ## المرونة (موسّعة)
 
-يوفّر OmniRoute ثلاث آليات مستقلة للتعامل مع حالات الفشل المؤقت؛ وتتيح نقاط نهاية الإدارة أدناه للمشغّلين قراءتها وتجاوز إعداداتها:
+يعرِض OmniRoute ثلاث آليات مستقلة للإخفاقات المؤقتة؛ وتتيح نقاط الإدارة أدناه للمشغّلين قراءتها وتجاوزها:
 
-| النطاق             | تخزين الحالة                                 | القراءة                                   | إعادة الضبط / المسح                                 |
-| ------------------ | -------------------------------------------- | ----------------------------------------- | --------------------------------------------------- |
-| قاطع المزوّد       | `domain_circuit_breakers` + الذاكرة الداخلية | `/api/monitoring/health`                  | `POST /api/resilience/reset`                        |
-| فترة تهدئة الاتصال | `rateLimitedUntil` في اتصالات المزوّد        | `/api/rate-limits`، `/api/providers/[id]` | (تُعاد تهيئته تدريجيًا؛ ويمكن مسحه عبر PUT للمزوّد) |
-| حظر النموذج        | سجل توافر النماذج في الذاكرة                 | `GET /api/resilience/model-cooldowns`     | `DELETE /api/resilience/model-cooldowns`            |
+| النطاق             | تخزين الحالة                             | القراءة                                   | إعادة الضبط / المسح                           |
+| ------------------ | ---------------------------------------- | ----------------------------------------- | --------------------------------------------- |
+| قاطع مزوّد الخدمة  | `domain_circuit_breakers` + الذاكرة      | `/api/monitoring/health`                  | `POST /api/resilience/reset`                  |
+| فترة تهدئة الاتصال | `rateLimitedUntil` على اتصالات المزوّدين | `/api/rate-limits`, `/api/providers/[id]` | (يُعاد التمكين بتكاسل؛ يُمسح عبر PUT للمزوّد) |
+| قفل النموذج        | سجل توفّر النماذج في الذاكرة             | `GET /api/resilience/model-cooldowns`     | `DELETE /api/resilience/model-cooldowns`      |
 
-تقبل `PATCH /api/resilience` تجاوزات قاطع المزوّد ضمن `providerBreaker.oauth` و`providerBreaker.apikey`. يدعم كل ملف تعريف الحقول `degradationThreshold` و`failureThreshold` و`resetTimeoutMs`؛ والحقول نفسها متاحة في لوحة المعلومات ← الإعدادات ← المرونة.
+يقبل `PATCH /api/resilience` تجاوزات قاطع المزوّد ضمن `providerBreaker.oauth` و`providerBreaker.apikey`. يدعم كل ملف `degradationThreshold` و`failureThreshold` و`resetTimeoutMs`؛ وتُعرَض الحقول نفسها في لوحة المعلومات ← الإعدادات ← المرونة.
 
 ```bash
-# مسح حظر نموذج واحد
+# مسح قفل نموذج واحد
 curl -X DELETE http://localhost:20128/api/resilience/model-cooldowns \
   -H "Cookie: auth_token=..." \
   -H "Content-Type: application/json" \
   -d '{"provider":"openai","model":"gpt-4o-mini"}'
 
-# مسح جميع حالات الحظر
+# مسح جميع الأقفال
 curl -X DELETE http://localhost:20128/api/resilience/model-cooldowns \
   -H "Cookie: auth_token=..." \
   -d '{"all":true}'
 ```
 
-للاطّلاع على المرجع المفاهيمي الكامل والقيم الافتراضية للقاطع: راجع [`CLAUDE.md`](../../CLAUDE.md) ← «حالة وقت تشغيل المرونة».
+للاطّلاع على المرجع المفاهيمي الكامل والإعدادات الافتراضية للقاطع: راجع [`CLAUDE.md`](../../CLAUDE.md) ← "حالة تشغيل المرونة" و[`docs/architecture/RESILIENCE_GUIDE.md`](../architecture/RESILIENCE_GUIDE.md).
+
+### قائمة انتظار تحديد المعدل وشبكة الأمان للتمكين التلقائي
+
+- **مسار الكتابة المدعوم**: يُعد `POST /api/rate-limits` مع النص `{"connectionId": "<id>", "enabled": true|false}` نقطة الإدارة المدعومة لتبديل حماية تحديد المعدل لاتصال ما. لا يقوم `PUT /api/providers/[id]` عمدًا بتعديل `rateLimitProtection` أو تبديله (#11278).
+- **دلالات `enabled: false`**: يؤدي تعيين `enabled: false` إلى إزالة الحماية الصريحة للاتصال، لكنه **لا** يخرج اتصال مفتاح API النشط من شبكة الأمان العالمية للتمكين التلقائي (`autoEnableApiKeyProviders = true`). في `reconcileEnabledConnections` (`open-sse/services/rateLimitManager.ts`)، تكون `false` و`undefined` متكافئتين؛ وتظل اتصالات مفاتيح API النشطة التي لا تتضمن حماية صريحة محمية ضمن شبكة الأمان للتمكين التلقائي.
+- **التعطيل العام**: لتشغيل اتصالات مفاتيح API من دون قوائم انتظار لتحديد المعدل، عطّل شبكة الأمان عالميًا عبر `RATE_LIMIT_AUTO_ENABLE=false` (متغير البيئة) أو `resilienceSettings.requestQueue.autoEnableApiKeyProviders = false` (الإعدادات ← المرونة / `PATCH /api/resilience`).
 
 ---
 
 ## المهارات
 
-إطار عمل للمهارات يتيح توسيع OmniRoute باستخدام معالجات تنفيذية مخصّصة، إلى جانب عمليات التكامل مع الأسواق.
+إطار عمل للمهارات لتوسيع OmniRoute باستخدام معالجات قابلة للتنفيذ مخصّصة، بالإضافة إلى تكاملات السوق.
 
-| الطريقة | المسار                            | الوصف                                                                                                                                        |
-| ------- | --------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------- |
-| GET     | `/api/skills`                     | عرض المهارات المثبّتة — قابلة للتصفية باستخدام `?q=` و`?mode=on\|off\|auto` و`?source=skillsmp\|skillssh\|local`، مع تقسيم النتائج إلى صفحات |
-| GET     | `/api/skills/[id]`                | استرداد مهارة واحدة                                                                                                                          |
-| PUT     | `/api/skills/[id]`                | تحديث مهارة (الاسم، والوصف، والوضع، والمخطط، والمعالج، والوسوم)                                                                              |
-| DELETE  | `/api/skills/[id]`                | إلغاء تثبيت مهارة                                                                                                                            |
-| POST    | `/api/skills/install`             | تثبيت مهارة من بيان خام — النص: `{name, version, description, schema:{input, output}, handlerCode, apiKeyId?}`                               |
-| GET     | `/api/skills/executions`          | عرض أحدث عمليات تنفيذ المهارات (سجل تدقيق يتضمن المدخلات والمخرجات والمدة)                                                                   |
-| GET     | `/api/skills/marketplace?q=...`   | البحث أو عرض القائمة الشائعة من سوق SkillsMP (يتطلب إعداد `skillsmpApiKey`)                                                                  |
-| POST    | `/api/skills/marketplace/install` | تثبيت مهارة حسب المعرّف من SkillsMP                                                                                                          |
-| GET     | `/api/skills/skillssh?q=&limit=`  | البحث في سجل skills.sh                                                                                                                       |
-| POST    | `/api/skills/skillssh/install`    | تثبيت مهارة حسب المعرّف من skills.sh                                                                                                         |
+| الطريقة | المسار                            | الوصف                                                                                                                       |
+| ------- | --------------------------------- | --------------------------------------------------------------------------------------------------------------------------- |
+| GET     | `/api/skills`                     | سرد المهارات المثبّتة — قابلة للتصفية حسب `?q=` و`?mode=on\|off\|auto` و`?source=skillsmp\|skillssh\|local`، مع دعم الصفحات |
+| GET     | `/api/skills/[id]`                | استرداد مهارة واحدة                                                                                                         |
+| PUT     | `/api/skills/[id]`                | تحديث مهارة (الاسم والوصف والوضع والمخطط والمعالج والوسوم)                                                                  |
+| DELETE  | `/api/skills/[id]`                | إلغاء تثبيت مهارة                                                                                                           |
+| POST    | `/api/skills/install`             | تثبيت مهارة من بيان أولي خام — النص: `{name, version, description, schema:{input, output}, handlerCode, apiKeyId?}`         |
+| GET     | `/api/skills/executions`          | سرد عمليات تنفيذ المهارات الأخيرة (سجل تدقيق يتضمن المدخلات والمخرجات والمدة)                                               |
+| GET     | `/api/skills/marketplace?q=...`   | قائمة البحث/الشائعة من سوق SkillsMP (يتطلب إعداد `skillsmpApiKey`)                                                          |
+| POST    | `/api/skills/marketplace/install` | تثبيت مهارة حسب المعرّف من SkillsMP                                                                                         |
+| GET     | `/api/skills/skillssh?q=&limit=`  | البحث في سجل skills.sh                                                                                                      |
+| POST    | `/api/skills/skillssh/install`    | تثبيت مهارة حسب المعرّف من skills.sh                                                                                        |
 
-**المصادقة:** جلسة الإدارة/مفتاح API. تقبل مسارات البحث في السوق إما مصادقة الإدارة أو مفتاح Bearer API ‏(`isAuthenticated`).
+**المصادقة:** جلسة إدارة/مفتاح API. تقبل مسارات البحث في السوق مصادقة الإدارة أو مفتاح API من نوع Bearer (`isAuthenticated`).
 
 ---
 
 ## الذاكرة
 
-مخزن دائم للذاكرة الحوارية/الواقعية، محدد النطاق لكل مفتاح API / جلسة.
+مخزن دائم للذاكرة الحوارية/الحقائق، محدود لكل مفتاح API / جلسة.
 
 | الطريقة | المسار               | الوصف                                                                                                                 |
 | ------- | -------------------- | --------------------------------------------------------------------------------------------------------------------- |
-| GET     | `/api/memory`        | سرد الذكريات — `?apiKeyId=`, `?type=`, `?sessionId=`, `?q=`، مع ترقيم الصفحات باستخدام `offset/limit` أو `page/limit` |
-| POST    | `/api/memory`        | إنشاء ذاكرة — يتم التحقق من النص بواسطة Zod: `{content, key, type?, sessionId?, apiKeyId?, metadata?, expiresAt?}`    |
+| GET     | `/api/memory`        | سرد الذكريات — `?apiKeyId=`, `?type=`, `?sessionId=`, `?q=`, مع ترقيم الصفحات باستخدام `offset/limit` أو `page/limit` |
+| POST    | `/api/memory`        | إنشاء ذاكرة — تتم مصادقة النص باستخدام Zod: `{content, key, type?, sessionId?, apiKeyId?, metadata?, expiresAt?}`     |
 | GET     | `/api/memory/[id]`   | استرداد ذاكرة واحدة                                                                                                   |
 | DELETE  | `/api/memory/[id]`   | حذف ذاكرة                                                                                                             |
-| GET     | `/api/memory/health` | حالة نظام الذاكرة الفرعي (اتصال قاعدة البيانات، والواجهة الخلفية للتضمينات، وحالة فهرس المتجهات)                      |
+| GET     | `/api/memory/health` | صحة النظام الفرعي للذاكرة (اتصال قاعدة البيانات، الواجهة الخلفية للتضمينات، حالة فهرس المتجهات)                       |
 
-**المصادقة:** جلسة إدارة/مفتاح API (`requireManagementAuth`). تعداد `type`:‏ `FACTUAL`, `EPISODIC`, `SEMANTIC`, `PROCEDURAL` (راجع `MemoryType` في `src/lib/memory/types.ts`).
+**المصادقة:** جلسة/مفتاح API للإدارة (`requireManagementAuth`). تعداد `type`: `FACTUAL` و`EPISODIC` و`SEMANTIC` و`PROCEDURAL` (راجع `MemoryType` في `src/lib/memory/types.ts`).
 
 ---
 
 ## خادم MCP
 
-يتضمن OmniRoute خادم Model Context Protocol مضمّنًا مع 3 وسائل نقل (stdio وSSE وstreamable-http) وأدوات محددة النطاق. تقرأ نقاط نهاية لوحة المعلومات أدناه بيانات الحالة/التدقيق، وتعمل كوسيط لوسائل نقل HTTP.
+يأتي OmniRoute مزودًا بخادم مضمّن لبروتوكول سياق النموذج مع 3 وسائل نقل (stdio وSSE وstreamable-http) وأدوات ذات نطاقات محددة. تقرأ نقاط نهاية لوحة المعلومات أدناه بيانات الحالة/التدقيق وتعمل كوكيل لوسائل النقل عبر HTTP.
 
 | الطريقة | المسار | الوصف |
 | ------ | ---------------------- | ------------------------------------------------------------------------------------------------ | -------------------- |
-| GET | `/api/mcp/status` | نبضات الاستمرارية، ووسيلة النقل، وحالة الاتصال، وآخر استدعاء، والأدوات الأكثر استخدامًا، ومعدل النجاح خلال 24 ساعة |
-| GET | `/api/mcp/tools` | قائمة بأدوات MCP تتضمن `name`، و`description`، و`scopes`، و`phase`، و`auditLevel`، و`sourceEndpoints` |
-| GET | `/api/mcp/sse` | فتح تدفق SSE لوسيلة نقل SSE (يعيد `503` إذا كان MCP معطّلًا أو كانت وسيلة النقل غير متطابقة) |
+| GET | `/api/mcp/status` | نبضة قلب، ووسيلة النقل، وحالة الاتصال، وآخر استدعاء، وأبرز الأدوات، ومعدل النجاح خلال 24 ساعة |
+| GET | `/api/mcp/tools` | قائمة بأدوات MCP تتضمن `name` و`description` و`scopes` و`phase` و`auditLevel` و`sourceEndpoints` |
+| GET | `/api/mcp/sse` | فتح تدفق SSE لوسيلة نقل SSE (يعرض `503` إذا كان MCP معطلًا أو كانت وسيلة النقل غير متطابقة) |
 | POST | `/api/mcp/sse` | إرسال إطار JSON-RPC عبر وسيلة نقل SSE |
-| GET | `/api/mcp/stream` | فتح جانب SSE من وسيلة نقل Streamable HTTP (رسائل يبدأها الخادم) |
+| GET | `/api/mcp/stream` | فتح جانب SSE من وسيلة نقل Streamable HTTP (للرسائل التي يبدأها الخادم) |
 | POST | `/api/mcp/stream` | إرسال إطار JSON-RPC عبر وسيلة نقل Streamable HTTP |
 | DELETE | `/api/mcp/stream` | إنهاء جلسة Streamable HTTP |
-| GET | `/api/mcp/audit` | الاستعلام عن سجل التدقيق — `?limit=`، و`?offset=`، و`?tool=`، و`?success=true                                | false`، و`?apiKeyId=` |
-| GET | `/api/mcp/audit/stats` | إحصاءات تدقيق مجمّعة (الإجماليات، ومعدل النجاح، ومتوسط المدة، والأدوات الأكثر استخدامًا) |
+| GET | `/api/mcp/audit` | الاستعلام عن سجل التدقيق — `?limit=` و`?offset=` و`?tool=` و`?success=true                                | false` و`?apiKeyId=` |
+| GET | `/api/mcp/audit/stats` | إحصاءات التدقيق المجمعة (الإجماليات، ومعدل النجاح، ومتوسط المدة، وأبرز الأدوات) |
 
-**المصادقة:** تراعي وسائل النقل `sse`/`stream` واجهة المصادقة الخاصة بـMCP (مفتاح Bearer API بنطاق `mcp`)؛ ويمكن قراءة مسارات `status`/`tools`/`audit*` من لوحة المعلومات (لا يلزم إجراء مصادقة إضافية بخلاف إمكانية الوصول إلى مضيف لوحة المعلومات).
+**المصادقة:** تلتزم وسيلتا النقل `sse`/`stream` بواجهة المصادقة الخاصة بـMCP (مفتاح API لحامل Bearer مع النطاق `mcp`)؛ ويمكن قراءة مسارات `status`/`tools`/`audit*` من لوحة المعلومات (من دون مصادقة إضافية تتجاوز الوصول إلى مضيف لوحة المعلومات).
 
-> تخضع وسيلتا نقل HTTP لكل من `settings.mcpEnabled` و`settings.mcpTransport` — يؤدي عدم تطابق وسيلة النقل إلى إرجاع `400`، بينما تؤدي حالة تعطيل MCP إلى إرجاع `503`.
+> تخضع وسيلتا النقل عبر HTTP للشرطين `settings.mcpEnabled` و`settings.mcpTransport` — إذ تعيد مطابقة غير صحيحة لوسيلة النقل `400`، بينما تعيد حالة تعطيل MCP الرمز `503`.
 
 ---
 
 ## خادم A2A
 
-يوفّر OmniRoute نقطة نهاية A2A (من وكيل إلى وكيل) وفق JSON-RPC 2.0، بالإضافة إلى واجهة REST للاستخدام في الفحص/لوحة المعلومات.
+يتيح OmniRoute نقطة نهاية JSON-RPC 2.0 لـ A2A (من وكيل إلى وكيل)، بالإضافة إلى غلاف REST لأغراض الفحص ولوحة المعلومات.
 
 ### JSON-RPC
 
@@ -1433,21 +1990,21 @@ Content-Type: application/json
   "method": "message/send",
   "params": {
     "skill": "smart-routing",
-    "messages": [{"role": "user", "content": "وجّه مهمة البرمجة هذه"}]
+    "messages": [{"role": "user", "content": "Route this coding task"}]
   }
 }
 ```
 
-الطرق المدعومة (كلها مشروطة بتفعيل `settings.a2aEnabled`):
+الأساليب المدعومة (تخضع جميعها لـ `settings.a2aEnabled`):
 
-| الطريقة          | الوصف                                                    |
+| Method           | الوصف                                                    |
 | ---------------- | -------------------------------------------------------- |
 | `message/send`   | تنفيذ متزامن للمهارة؛ يعيد `{task, artifacts, metadata}` |
 | `message/stream` | تنفيذ متدفق عبر SSE لمجموعة المهارات نفسها               |
 | `tasks/get`      | جلب مهمة باستخدام `taskId`                               |
 | `tasks/cancel`   | إلغاء مهمة باستخدام `taskId`                             |
 
-المهارات المضمّنة: `smart-routing`، و`quota-management`، و`provider-discovery`، و`cost-analysis`، و`health-report`.
+المهارات المضمنة: `smart-routing` و`quota-management` و`provider-discovery` و`cost-analysis` و`health-report`.
 
 ### بطاقة الوكيل
 
@@ -1455,40 +2012,38 @@ Content-Type: application/json
 GET /.well-known/agent.json
 ```
 
-يعيد بطاقة وكيل A2A العامة (الاسم، والوصف، والإمكانات، ودليل المهارات، ونظام المصادقة) — وتُخزّن مؤقتًا بشكل عام لمدة ساعة واحدة. لا تتطلب مصادقة.
+يعيد بطاقة وكيل A2A العامة (الاسم والوصف والإمكانات وكتالوج المهارات ومخطط المصادقة)، ويتم تخزينها مؤقتًا بشكل عام لمدة ساعة واحدة. لا تتطلب مصادقة.
 
 ### أدوات REST المساعدة
 
-| الطريقة | المسار                       | الوصف                                                                                                              |
-| ------- | ---------------------------- | ------------------------------------------------------------------------------------------------------------------ |
-| GET     | `/api/a2a/status`            | حالة تفعيل A2A + إحصاءات المهام + ملخص بطاقة الوكيل المخزّنة مؤقتًا                                                |
-| GET     | `/api/a2a/tasks`             | سرد المهام — `?state=submitted\|working\|completed\|failed\|cancelled`، و`?skill=`، و`?limit=` (≤200)، و`?offset=` |
-| POST    | `/api/a2a/tasks`             | (غير منفّذ كأداة REST مساعدة — أنشئ عبر JSON-RPC باستخدام `message/send`)                                          |
-| GET     | `/api/a2a/tasks/[id]`        | استرداد مهمة واحدة                                                                                                 |
-| POST    | `/api/a2a/tasks/[id]/cancel` | إلغاء مهمة                                                                                                         |
+| Method | Path                         | الوصف                                                                                                           |
+| ------ | ---------------------------- | --------------------------------------------------------------------------------------------------------------- |
+| GET    | `/api/a2a/status`            | حالة تفعيل A2A + إحصاءات المهام + ملخص بطاقة الوكيل المخزنة مؤقتًا                                              |
+| GET    | `/api/a2a/tasks`             | سرد المهام — `?state=submitted\|working\|completed\|failed\|cancelled` و`?skill=` و`?limit=` (≤200) و`?offset=` |
+| POST   | `/api/a2a/tasks`             | (غير منفّذ كأداة REST مساعدة — أنشئ المهمة عبر JSON-RPC باستخدام `message/send`)                                |
+| GET    | `/api/a2a/tasks/[id]`        | استرداد مهمة واحدة                                                                                              |
+| POST   | `/api/a2a/tasks/[id]/cancel` | إلغاء مهمة                                                                                                      |
 
-**المصادقة:** تعمل أدوات REST المساعدة دون مصادقة إدارية (قابلة للقراءة من لوحة المعلومات)؛ ويستخدم مسار JSON-RPC‏ `/a2a` رمز Bearer‏ `OMNIROUTE_API_KEY` إذا كان مهيّأً.
+**المصادقة:** تعمل أدوات REST المساعدة من دون مصادقة الإدارة (ويمكن للوحة المعلومات قراءتها)؛ ويستخدم مسار JSON-RPC `/a2a` الرمز Bearer `OMNIROUTE_API_KEY` إذا تم تكوينه.
 
 ---
 
-## السحابة والتقييمات والتقدير
+## السحابة والتقييمات وAssess
 
-| الطريقة | المسار | الوصف |
+| Method | Path | الوصف |
 | ------ | ------------------------------- | ------------------------------------------------------------------------------------------------- | ----------------------------- | ----------------------------------- |
-| POST | `/api/cloud/auth` | التحقق من مفتاح Bearer وإرجاع اتصالات المزوّدين المخفية جزئيًا + الأسماء المستعارة للنماذج لعملاء المزامنة السحابية |
-| POST | `/api/cloud/credentials/update` | تحديث بيانات الاعتماد المشفّرة لمزوّد متزامن مع السحابة |
-| POST | `/api/cloud/model/resolve` | تحويل معرّف نموذج منطقي إلى مزوّد/نموذج فعلي باستخدام جدول التوجيه المحلي |
-| GET | `/api/cloud/models/alias` | سرد الأسماء المستعارة للنماذج كما تُعرض للمزامنة السحابية |
-| GET | `/api/assess` | قراءة أحدث تصنيفات التقدير (لكل مزوّد/نموذج) |
-| POST | `/api/assess` | تشغيل تقدير — النص: `{scope: {type:"all"}                                                   | {type:"provider", providerId} | {type:"model", modelId}, trigger?}` |
-| GET | `/api/evals` | سرد حِزم التقييم المضمّنة + أحدث عمليات التشغيل |
+| POST | `/api/cloud/auth` | التحقق من مفتاح Bearer وإعادة اتصالات الموفرين المقنّعة وأسماء النماذج المستعارة لعملاء المزامنة السحابية |
+| POST | `/api/cloud/credentials/update` | تحديث بيانات الاعتماد المشفّرة لموفر تتم مزامنته سحابيًا |
+| POST | `/api/cloud/model/resolve` | حل معرّف نموذج منطقي إلى موفر/نموذج فعلي باستخدام جدول التوجيه المحلي |
+| GET | `/api/cloud/models/alias` | سرد أسماء النماذج المستعارة كما يتم عرضها للمزامنة السحابية |
+| GET | `/api/assess` | قراءة أحدث تصنيفات التقييم (لكل موفر/نموذج) |
+| POST | `/api/assess` | تشغيل تقييم — body: `{scope: {type:"all"}                                                   | {type:"provider", providerId} | {type:"model", modelId}, trigger?}` |
+| GET | `/api/evals` | سرد مجموعات التقييم المضمنة + أحدث عمليات التشغيل |
 | POST | `/api/evals` | تشغيل عملية تقييم |
-| POST | `/api/evals/suites` | إنشاء حزمة تقييم مخصّصة — يتم التحقق من صحة النص بواسطة `evalSuiteSaveSchema` |
-| GET | `/api/evals/suites/[id]` | استرداد حزمة تقييم مخصّصة |
+| POST | `/api/evals/suites` | إنشاء مجموعة تقييم مخصصة — يتم التحقق من body بواسطة `evalSuiteSaveSchema` |
+| GET | `/api/evals/suites/[id]` | استرداد مجموعة تقييم مخصصة |
 
-**المصادقة:** يتحقق `/api/cloud/auth` من مفتاح Bearer مباشرةً، ولا يُرجع المفتاح المخفي جزئيًا و`projectId` لكل اتصال إلا لمفتاح ذي نطاق `manage` / `admin`؛ بينما تتطلب مسارات `/api/cloud/*` و`/api/evals/*` و`/api/assess` الأخرى جلسة إدارة/مفتاح API. يستخدم طلب POST إلى `/api/assess` الدالة `validateBody` مع مخطط نطاق لاتحاد مميَّز.
-
----
+**المصادقة:** يتحقق `/api/cloud/auth` من مفتاح Bearer مباشرةً، ويعيد المفتاح المقنّع و`projectId` لكل اتصال فقط لمفتاح ذي نطاق `manage` / `admin`؛ بينما تتطلب مسارات `/api/cloud/*` و`/api/evals/*` الأخرى ومسارات `/api/assess` جلسة/مفتاح API للإدارة. يستخدم طلب POST إلى `/api/assess` الدالة `validateBody` مع مخطط نطاق اتحاد مميّز.
 
 ## إدارة ACP (بروتوكول عميل الوكيل)
 
@@ -1497,9 +2052,9 @@ GET /.well-known/agent.json
 
 | الطريقة | المسار            | الوصف                                                                                                                                                       |
 | ------- | ----------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| GET     | `/api/acp/agents` | سرد جميع وكلاء CLI المعروفين (المدمجين + المخصصين) مع حالة التثبيت والإصدار والملف التنفيذي                                                                 |
+| GET     | `/api/acp/agents` | سرد جميع وكلاء CLI المعروفين (المدمجين + المخصصين) مع حالة التثبيت والإصدار والملف الثنائي                                                                  |
 | POST    | `/api/acp/agents` | تسجيل وكيل ACP مخصص أو تحديث ذاكرة التخزين المؤقت — النص: `{id, name, binary, versionCommand, providerAlias, spawnArgs, protocol}` أو `{action: "refresh"}` |
-| DELETE  | `/api/acp/agents` | إزالة وكيل ACP مخصص — معامل الاستعلام: `?id=<agentId>`                                                                                                      |
+| DELETE  | `/api/acp/agents` | إزالة وكيل ACP مخصص — معلَمة الاستعلام: `?id=<agentId>`                                                                                                     |
 
 **مثال على الاستجابة** (`GET /api/acp/agents`):
 
@@ -1530,8 +2085,7 @@ GET /.well-known/agent.json
 }
 ```
 
-**المصادقة:** تتطلب جلسة إدارة (ملف تعريف ارتباط `auth_token` الخاص بلوحة المعلومات) أو
-مفتاح API بنطاق الإدارة.
+**المصادقة:** تتطلب جلسة إدارة (ملف تعريف الارتباط `auth_token` للوحة المعلومات) أو مفتاح API مقيّدًا بنطاق الإدارة.
 
 راجع [إطار عمل ACP](../frameworks/ACP.md) للاطلاع على التفاصيل الكاملة.
 
@@ -1539,15 +2093,14 @@ GET /.well-known/agent.json
 
 ## التحليلات وقابلية المراقبة
 
-نقاط نهاية للتحليلات في الوقت الفعلي لمراقبة التوجيه والضغط وتنوع
-المزودين. تُشغّل هذه النقاط صفحات `/dashboard/analytics/*`.
+نقاط نهاية للتحليلات في الوقت الفعلي لمراقبة التوجيه والضغط وتنوع موفري الخدمة. تشغّل هذه النقاط صفحات `/dashboard/analytics/*`.
 
 ### تحليلات التوجيه التلقائي
 
-| الطريقة | المسار                               | الوصف                                                                                                       |
-| ------- | ------------------------------------ | ----------------------------------------------------------------------------------------------------------- |
-| GET     | `/api/analytics/auto-routing`        | إحصاءات مجمّعة للتوجيه التلقائي: إجمالي الاستدعاءات، وتوزيع الاستراتيجيات، وتوزيع المستويات، وأبرز المزودين |
-| GET     | `/api/analytics/auto-routing?days=7` | إحصاءات ضمن نافذة زمنية (الافتراضي 24 ساعة)                                                                 |
+| الطريقة | المسار                               | الوصف                                                                                                             |
+| ------- | ------------------------------------ | ----------------------------------------------------------------------------------------------------------------- |
+| GET     | `/api/analytics/auto-routing`        | إحصاءات التوجيه التلقائي المجمّعة: إجمالي الاستدعاءات، وتوزيع الاستراتيجيات، وتوزيع المستويات، وأبرز موفري الخدمة |
+| GET     | `/api/analytics/auto-routing?days=7` | إحصاءات ضمن إطار زمني (الافتراضي 24 ساعة)                                                                         |
 
 **مثال على الاستجابة**:
 
@@ -1577,9 +2130,9 @@ GET /.well-known/agent.json
 
 ### تحليلات الضغط
 
-| الطريقة | المسار                       | الوصف                                                                                    |
-| ------- | ---------------------------- | ---------------------------------------------------------------------------------------- |
-| GET     | `/api/analytics/compression` | إحصاءات مجمّعة للضغط: الرموز الموفَّرة، ونسبة التوفير، وتوزيع الأوضاع، واستخدام المحركات |
+| الطريقة | المسار                       | الوصف                                                                                             |
+| ------- | ---------------------------- | ------------------------------------------------------------------------------------------------- |
+| GET     | `/api/analytics/compression` | إحصاءات الضغط المجمّعة: الرموز المميزة المحفوظة، ونسبة التوفير، وتوزيع الأوضاع، واستخدام المحركات |
 
 **مثال على الاستجابة**:
 
@@ -1604,11 +2157,11 @@ GET /.well-known/agent.json
 }
 ```
 
-### تتبّع تنوع المزودين
+### تتبّع تنوع موفري الخدمة
 
-| الطريقة | المسار                     | الوصف                                                                                                       |
-| ------- | -------------------------- | ----------------------------------------------------------------------------------------------------------- |
-| GET     | `/api/analytics/diversity` | تتبّع التنوع المستند إلى إنتروبيا شانون: يمنع نقاط الفشل المفردة من خلال قياس انتشار الاستخدام بين المزودين |
+| الطريقة | المسار                     | الوصف                                                                                             |
+| ------- | -------------------------- | ------------------------------------------------------------------------------------------------- |
+| GET     | `/api/analytics/diversity` | تتبّع التنوع المستند إلى إنتروبيا شانون: يمنع نقاط الفشل الأحادية من خلال قياس توزيع موفري الخدمة |
 
 **مثال على الاستجابة**:
 
@@ -1628,38 +2181,37 @@ GET /.well-known/agent.json
 }
 ```
 
-**المصادقة:** تتطلب جلسة إدارة أو مفتاح API بنطاق الإدارة.
+**المصادقة:** تتطلب جلسة إدارة أو مفتاح API مقيّدًا بنطاق الإدارة.
 
 ---
 
-## عمليات الإدارة
+## عمليات المسؤول
 
-نقاط نهاية مخصصة للمسؤولين لإدارة العمليات.
+نقاط النهاية المتاحة للمسؤولين فقط لإدارة العمليات.
 
-| الطريقة | المسار                   | الوصف                                                                                |
-| ------- | ------------------------ | ------------------------------------------------------------------------------------ |
-| GET     | `/api/admin/concurrency` | قراءة حدود التزامن الحالية (العامة + الخاصة بكل مزود)                                |
-| POST    | `/api/admin/concurrency` | تحديث حدود التزامن — النص: `{global?: number, perProvider?: Record<string, number>}` |
+| Method | Path                     | Description                                                                          |
+| ------ | ------------------------ | ------------------------------------------------------------------------------------ |
+| GET    | `/api/admin/concurrency` | قراءة حدود التزامن الحالية (العامة + لكل موفّر)                                      |
+| POST   | `/api/admin/concurrency` | تحديث حدود التزامن — body: `{global?: number, perProvider?: Record<string, number>}` |
 
-**المصادقة:** تتطلب جلسة إدارة بنطاق مسؤول.
+**المصادقة:** تتطلب جلسة إدارة ذات نطاق مسؤول.
 
 ---
 
 ## إدارة أدوات CLI
 
-أدِر أدوات CLI التي تتكامل مع OmniRoute ‏(antigravity وcommandCode و
-devin-cli وغيرها). راجع [مرجع موفّري الخدمة](./PROVIDER_REFERENCE.md) للاطلاع على القائمة الكاملة.
+إدارة أدوات CLI التي تتكامل مع OmniRoute (antigravity وcommandCode وdevin-cli، وغيرها). راجع [مرجع الموفّرين](./PROVIDER_REFERENCE.md) للاطلاع على القائمة الكاملة.
 
-| الطريقة | المسار                                  | الوصف                                                                                                                                                    |
-| ------- | --------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| GET     | `/api/cli-tools/all-statuses`           | حالة جميع أدوات CLI (التثبيت، الإصدار، وآخر ظهور)                                                                                                        |
-| GET     | `/api/cli-tools/status`                 | تفاصيل حالة أداة CLI واحدة (استعلام `?tool=`)                                                                                                            |
-| POST    | `/api/cli-tools/apply`                  | كتابة الإعداد المُنشأ لأداة (`dryRun` للمعاينة؛ `422` مع `containerEphemeralTarget` عند التشغيل داخل حاوية؛ وتوضّح `migration` وجود ملف Codex YAML قديم) |
-| GET     | `/api/cli-tools/backups`                | سرد النسخ الاحتياطية لإعدادات أدوات CLI                                                                                                                  |
-| POST    | `/api/cli-tools/backups`                | إنشاء نسخة احتياطية من إعدادات جميع أدوات CLI                                                                                                            |
-| POST    | `/api/cli-tools/backups`                | الاستعادة: تؤدي نقطة النهاية نفسها، مع `{tool, backupId}` في النص، إلى استعادة تلك النسخة الاحتياطية                                                     |
-| GET     | `/api/cli-tools/antigravity-mitm`       | حالة وكيل MITM لـ Antigravity (أداة CLI المسماة "antigravity-mitm")                                                                                      |
-| POST    | `/api/cli-tools/antigravity-mitm/alias` | إعداد الأسماء المستعارة لـ antigravity-mitm                                                                                                              |
+| Method | Path                                    | Description                                                                                                                                                      |
+| ------ | --------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| GET    | `/api/cli-tools/all-statuses`           | حالة جميع أدوات CLI (مثبّتة، الإصدار، آخر ظهور)                                                                                                                  |
+| GET    | `/api/cli-tools/status`                 | تفاصيل حالة أداة CLI واحدة (استعلام `?tool=`)                                                                                                                    |
+| POST   | `/api/cli-tools/apply`                  | كتابة الإعداد المُنشأ لأداة (`dryRun` يعرض معاينة؛ و`422` + `containerEphemeralTarget` عند التشغيل داخل حاوية؛ و`migration` يضيف ملاحظات حول YAML قديم لـ Codex) |
+| GET    | `/api/cli-tools/backups`                | عرض نسخ احتياطية لإعدادات أدوات CLI                                                                                                                              |
+| POST   | `/api/cli-tools/backups`                | إنشاء نسخة احتياطية من جميع إعدادات أدوات CLI                                                                                                                    |
+| POST   | `/api/cli-tools/backups`                | الاستعادة: تؤدي نقطة النهاية نفسها مع `{tool, backupId}` في body إلى استعادة تلك النسخة الاحتياطية                                                               |
+| GET    | `/api/cli-tools/antigravity-mitm`       | حالة وكيل MITM لـ antigravity (أداة CLI المسماة "antigravity-mitm")                                                                                              |
+| POST   | `/api/cli-tools/antigravity-mitm/alias` | إعداد أسماء مستعارة لـ antigravity-mitm                                                                                                                          |
 
 **المصادقة:** تتطلب جلسة إدارة.
 
@@ -1667,19 +2219,19 @@ devin-cli وغيرها). راجع [مرجع موفّري الخدمة](./PROVIDE
 
 ## مهارات الوكلاء
 
-إدارة مهارات وكلاء الذكاء الاصطناعي (على غرار نماذج GPT المخصصة من OpenAI، ولكن للوكلاء).
+إدارة مهارات وكلاء الذكاء الاصطناعي (على غرار GPTs المخصصة من OpenAI ولكن للوكلاء).
 
-| الطريقة | المسار                       | الوصف                                                                              |
-| ------- | ---------------------------- | ---------------------------------------------------------------------------------- |
-| GET     | `/api/agent-skills`          | سرد جميع مهارات الوكلاء (المدمجة + المخصصة)                                        |
-| GET     | `/api/agent-skills/[id]`     | الحصول على مهارة وكيل محددة                                                        |
-| POST    | `/api/agent-skills`          | إنشاء مهارة وكيل مخصصة — النص: `{name, description, prompt, model?, temperature?}` |
-| PUT     | `/api/agent-skills/[id]`     | تحديث مهارة وكيل مخصصة                                                             |
-| DELETE  | `/api/agent-skills/[id]`     | حذف مهارة وكيل مخصصة                                                               |
-| GET     | `/api/agent-skills/[id]/raw` | الحصول على المطالبة الأولية + البيانات الوصفية (من دون تنفيذ)                      |
-| POST    | `/api/agent-skills/generate` | إنشاء مهارة جديدة باستخدام الذكاء الاصطناعي من وصف بلغة طبيعية                     |
+| Method | Path                         | Description                                                                        |
+| ------ | ---------------------------- | ---------------------------------------------------------------------------------- |
+| GET    | `/api/agent-skills`          | عرض جميع مهارات الوكلاء (المضمّنة + المخصصة)                                       |
+| GET    | `/api/agent-skills/[id]`     | الحصول على مهارة وكيل محددة                                                        |
+| POST   | `/api/agent-skills`          | إنشاء مهارة وكيل مخصصة — body: `{name, description, prompt, model?, temperature?}` |
+| PUT    | `/api/agent-skills/[id]`     | تحديث مهارة وكيل مخصصة                                                             |
+| DELETE | `/api/agent-skills/[id]`     | حذف مهارة وكيل مخصصة                                                               |
+| GET    | `/api/agent-skills/[id]/raw` | الحصول على prompt + metadata خام (من دون تنفيذ)                                    |
+| POST   | `/api/agent-skills/generate` | إنشاء مهارة جديدة بالذكاء الاصطناعي من وصف بلغة طبيعية                             |
 
-**المصادقة:** تتطلب جلسة إدارة أو مفتاح API بنطاق الإدارة.
+**المصادقة:** تتطلب جلسة إدارة أو مفتاح API ذي نطاق إدارة.
 
 ---
 
@@ -1687,14 +2239,14 @@ devin-cli وغيرها). راجع [مرجع موفّري الخدمة](./PROVIDE
 
 إدارة ذاكرة التخزين المؤقت الدلالية وذاكرة التخزين المؤقت للاستدلال.
 
-| الطريقة | المسار                 | الوصف                                                                                                                            |
-| ------- | ---------------------- | -------------------------------------------------------------------------------------------------------------------------------- |
-| GET     | `/api/cache`           | نظرة عامة على ذاكرة التخزين المؤقت: إجمالي الإدخالات، ومعدل الإصابات، والحجم على القرص                                           |
-| GET     | `/api/cache/entries`   | عرض إدخالات ذاكرة التخزين المؤقت (مع ترقيم الصفحات)                                                                              |
-| DELETE  | `/api/cache/entries`   | حذف إدخالات ذاكرة التخزين المؤقت (التصفية حسب معاملات الاستعلام)                                                                 |
-| GET     | `/api/cache/stats`     | إحصاءات تفصيلية لذاكرة التخزين المؤقت (لكل موفّر ولكل نموذج)                                                                     |
-| GET     | `/api/cache/reasoning` | حالة ذاكرة التخزين المؤقت للاستدلال (لإعادة تشغيل الاستدلال)                                                                     |
-| DELETE  | `/api/cache/reasoning` | مسح ذاكرة التخزين المؤقت للاستدلال — معاملات الاستعلام: `?toolCallId=<id>` (إدخال واحد) أو `?provider=<p>` أو بلا معاملات (الكل) |
+| الطريقة | المسار                 | الوصف                                                                                                                    |
+| ------- | ---------------------- | ------------------------------------------------------------------------------------------------------------------------ |
+| GET     | `/api/cache`           | نظرة عامة على ذاكرة التخزين المؤقت: إجمالي الإدخالات، ومعدل الوصول، والحجم على القرص                                     |
+| GET     | `/api/cache/entries`   | سرد الإدخالات المخزنة مؤقتًا (مع ترقيم الصفحات)                                                                          |
+| DELETE  | `/api/cache/entries`   | حذف إدخالات ذاكرة التخزين المؤقت (التصفية باستخدام معلمات الاستعلام)                                                     |
+| GET     | `/api/cache/stats`     | إحصاءات مفصلة لذاكرة التخزين المؤقت (حسب الموفر، وحسب النموذج)                                                           |
+| GET     | `/api/cache/reasoning` | حالة ذاكرة التخزين المؤقت للاستدلال (لإعادة تشغيل الاستدلال)                                                             |
+| DELETE  | `/api/cache/reasoning` | مسح ذاكرة التخزين المؤقت للاستدلال — معلمات الاستعلام: `?toolCallId=<id>` (مفرد) أو `?provider=<p>` أو دون معلمات (الكل) |
 
 **المصادقة:** تتطلب جلسة إدارة.
 
@@ -1702,18 +2254,18 @@ devin-cli وغيرها). راجع [مرجع موفّري الخدمة](./PROVIDE
 
 ## نظام الذاكرة
 
-إدارة الذاكرة الدائمة (FTS5 + تضمينات المتجهات).
+إدارة الذاكرة المستمرة (FTS5 + تضمينات المتجهات).
 
 | الطريقة | المسار             | الوصف                                                                     |
 | ------- | ------------------ | ------------------------------------------------------------------------- |
-| GET     | `/api/memory`      | عرض إدخالات الذاكرة (التصفية حسب النطاق والنوع واستعلام البحث)            |
+| GET     | `/api/memory`      | سرد إدخالات الذاكرة (التصفية حسب النطاق، والنوع، واستعلام البحث)          |
 | POST    | `/api/memory`      | إنشاء إدخال ذاكرة جديد — النص: `{scope, type, content, metadata?}`        |
 | GET     | `/api/memory/[id]` | الحصول على إدخال ذاكرة محدد                                               |
 | PUT     | `/api/memory/[id]` | تحديث إدخال ذاكرة                                                         |
 | DELETE  | `/api/memory/[id]` | حذف إدخال ذاكرة                                                           |
 | GET     | `/api/memory?q=`   | البحث في الذاكرة (FTS5 + المتجهات) — تُضمَّن الإحصاءات في الاستجابة نفسها |
 
-**المصادقة:** تتطلب جلسة إدارة أو مفتاح API بنطاق إدارة.
+**المصادقة:** تتطلب جلسة إدارة أو مفتاح API محدود النطاق للإدارة.
 
 ---
 
@@ -1723,77 +2275,77 @@ devin-cli وغيرها). راجع [مرجع موفّري الخدمة](./PROVIDE
 
 | الطريقة | المسار                          | الوصف                                                             |
 | ------- | ------------------------------- | ----------------------------------------------------------------- |
-| GET     | `/api/webhooks`                 | عرض جميع اشتراكات خطافات الويب                                    |
+| GET     | `/api/webhooks`                 | سرد جميع اشتراكات خطافات الويب                                    |
 | POST    | `/api/webhooks`                 | إنشاء اشتراك خطاف ويب — النص: `{url, events[], secret?, active?}` |
 | GET     | `/api/webhooks/[id]`            | الحصول على اشتراك خطاف ويب محدد                                   |
 | PUT     | `/api/webhooks/[id]`            | تحديث اشتراك خطاف ويب                                             |
 | DELETE  | `/api/webhooks/[id]`            | حذف اشتراك خطاف ويب                                               |
-| GET     | `/api/webhooks/[id]/deliveries` | عرض سجل التسليم لخطاف ويب (سجل النجاح/الفشل)                      |
+| GET     | `/api/webhooks/[id]/deliveries` | سرد سجل التسليم لخطاف ويب (سجل النجاح/الفشل)                      |
 | POST    | `/api/webhooks/[id]/test`       | إرسال حدث اختباري إلى خطاف ويب                                    |
 
 **المصادقة:** تتطلب جلسة إدارة.
 
-راجع [إطار عمل خطافات الويب](../frameworks/WEBHOOKS.md) للاطلاع على أنواع الأحداث كاملةً.
+راجع [إطار عمل خطافات الويب](../frameworks/WEBHOOKS.md) للاطلاع على أنواع الأحداث كاملة.
 
 ---
 
 ## إطار المهارات
 
-إدارة المهارات (إطار الامتدادات الوكيلة).
+إدارة المهارات (إطار عمل الامتدادات الوكيلة).
 
-| الطريقة | المسار                   | الوصف                                                                                |
-| ------- | ------------------------ | ------------------------------------------------------------------------------------ |
-| GET     | `/api/skills`            | سرد جميع المهارات المثبتة (المدمجة + المخصصة)                                        |
-| POST    | `/api/skills/install`    | تثبيت مهارة من مسار محلي أو عنوان URL                                                |
-| DELETE  | `/api/skills/[id]`       | إلغاء تثبيت مهارة                                                                    |
-| PUT     | `/api/skills/[id]`       | تمكين مهارة أو تعطيلها — النص: `{enabled?: boolean, mode?: "on" \| "off" \| "auto"}` |
-| POST    | `/api/skills/executions` | تنفيذ مهارة — النص: `{skillName, apiKeyId, input?, sessionId?}`                      |
-| GET     | `/api/skills/executions` | سرد سجل التنفيذ لجميع المهارات (التصفية باستخدام `?apiKeyId=`)                       |
+| Method | Path                     | Description                                                                          |
+| ------ | ------------------------ | ------------------------------------------------------------------------------------ |
+| GET    | `/api/skills`            | سرد جميع المهارات المثبّتة (المدمجة + المخصّصة)                                      |
+| POST   | `/api/skills/install`    | تثبيت مهارة من مسار محلي أو عنوان URL                                                |
+| DELETE | `/api/skills/[id]`       | إلغاء تثبيت مهارة                                                                    |
+| PUT    | `/api/skills/[id]`       | تمكين مهارة أو تعطيلها — body: `{enabled?: boolean, mode?: "on" \| "off" \| "auto"}` |
+| POST   | `/api/skills/executions` | تنفيذ مهارة — body: `{skillName, apiKeyId, input?, sessionId?}`                      |
+| GET    | `/api/skills/executions` | سرد سجل التنفيذ لجميع المهارات (التصفية حسب `?apiKeyId=`)                            |
 
-**المصادقة:** تتطلب جلسة إدارة أو مفتاح API بنطاق إدارة.
+**المصادقة:** تتطلب جلسة إدارة أو مفتاح API بنطاق الإدارة.
 
-راجع [إطار المهارات](../frameworks/SKILLS.md) للاطلاع على التفاصيل الكاملة.
+راجع [إطار المهارات](../frameworks/SKILLS.md) للحصول على التفاصيل الكاملة.
 
 ---
 
 ## الإضافات
 
-إدارة إضافات OmniRoute (امتدادات الجهات الخارجية).
+إدارة إضافات OmniRoute (امتدادات من جهات خارجية).
 
-| الطريقة | المسار                             | الوصف                       |
-| ------- | ---------------------------------- | --------------------------- |
-| GET     | `/api/plugins`                     | سرد الإضافات المثبتة        |
-| POST    | `/api/plugins/marketplace/install` | تثبيت إضافة من سوق الإضافات |
-| DELETE  | `/api/plugins/[name]`              | إلغاء تثبيت إضافة           |
-| POST    | `/api/plugins/[name]/activate`     | تنشيط إضافة                 |
-| POST    | `/api/plugins/[name]/deactivate`   | إلغاء تنشيط إضافة           |
-| GET     | `/api/plugins/[name]/config`       | الحصول على إعدادات الإضافة  |
-| PUT     | `/api/plugins/[name]/config`       | تحديث إعدادات الإضافة       |
+| Method | Path                               | Description                |
+| ------ | ---------------------------------- | -------------------------- |
+| GET    | `/api/plugins`                     | سرد الإضافات المثبّتة      |
+| POST   | `/api/plugins/marketplace/install` | تثبيت إضافة من السوق       |
+| DELETE | `/api/plugins/[name]`              | إلغاء تثبيت إضافة          |
+| POST   | `/api/plugins/[name]/activate`     | تنشيط إضافة                |
+| POST   | `/api/plugins/[name]/deactivate`   | إلغاء تنشيط إضافة          |
+| GET    | `/api/plugins/[name]/config`       | الحصول على إعدادات الإضافة |
+| PUT    | `/api/plugins/[name]/config`       | تحديث إعدادات الإضافة      |
 
 **المصادقة:** تتطلب جلسة إدارة.
 
-راجع [إطار الإضافات](../frameworks/PLUGIN_SDK.md) للاطلاع على التفاصيل الكاملة.
+راجع [إطار الإضافات](../frameworks/PLUGIN_SDK.md) للحصول على التفاصيل الكاملة.
 
 ---
 
 ## التوجيه الظلي
 
-المقارنة الظلية / أ-ب بين المزوّدين **ليست واجهة REST مستقلة** — بل تُهيّأ من خلال التوجيه المركب (راجع [التركيب التلقائي](../routing/AUTO-COMBO.md)). تُقدَّم مقاييس المقارنة الخاصة بكل تركيبة عبر `GET /api/combos/metrics`.
+إن المقارنة الظلية / مقارنة A-B لمزوّدي الخدمة **ليست واجهة REST مستقلة** — بل يتم إعدادها من خلال التوجيه المركّب (راجع [التركيب التلقائي](../routing/AUTO-COMBO.md)). وتُوفَّر مقاييس المقارنة لكل تركيبة عبر `GET /api/combos/metrics`.
 
 ---
 
-## ضوابط الحماية
+## الدرابزين
 
-فحص ضوابط الحماية في وقت التشغيل (اكتشاف معلومات التعريف الشخصية، واكتشاف حقن المطالبات، وربط الرؤية). تعمل ضوابط الحماية مع كل طلب؛ ويمكن إلغاء الاشتراك لكل استدعاء عبر ترويسة الطلب `x-omniroute-disabled-guardrails` — ولا توجد واجهة دائمة للتمكين/التعطيل.
+افحص حواجز الحماية في وقت التشغيل (اكتشاف PII ، والكشف الفوري عن الحقن، وجسر الرؤية). تعمل حواجز الحماية على كل طلب؛ يتم إلغاء الاشتراك لكل مكالمة عبر رأس طلب `x-omniroute-disabled-guardrails` (لا يؤدي إلى إيقاف تشغيل `prompt-injection` في وضع `block` ) — يوجد سطح enable/disable مستمر.
 
-| الطريقة | المسار                 | الوصف                                                                                             |
-| ------- | ---------------------- | ------------------------------------------------------------------------------------------------- |
-| GET     | `/api/guardrails`      | سرد ضوابط الحماية المسجلة وحالتها (الاسم / ممكّنة / الأولوية)                                     |
-| POST    | `/api/guardrails/test` | إجراء تشغيل تجريبي لمسار ما قبل الاستدعاء على إدخال نموذجي — النص: `{input, disabledGuardrails?}` |
+| طريقة | طريق                   | وصف                                                                                                  |
+| ----- | ---------------------- | ---------------------------------------------------------------------------------------------------- |
+| GET   | `/api/guardrails`      | قائمة الدرابزين المسجل وحالته (الاسم / التمكين / الأولوية)                                           |
+| POST  | `/api/guardrails/test` | قم بالتشغيل الجاف لخط أنابيب المكالمة المسبقة عبر نص — لإدخال العينة: `{input, disabledGuardrails?}` |
 
-**المصادقة:** تتطلب جلسة إدارة.
+**المصادقة:** يتطلب جلسة الإدارة.
 
-راجع [الأمان > ضوابط الحماية](../security/GUARDRAILS.md) للاطلاع على التفاصيل الكاملة.
+راجع [حواجز حماية > الأمنية](../security/GUARDRAILS.md) للحصول على التفاصيل الكاملة.
 
 ---
 
@@ -1801,12 +2353,14 @@ devin-cli وغيرها). راجع [مرجع موفّري الخدمة](./PROVIDE
 
 ## المصادقة
 
-راجع [مصادقة الإدارة](../guides/MANAGEMENT-AUTH.md) للتعرّف على عائلات بيانات الاعتماد الأربع (جلسة لوحة المعلومات، ورمز CLI المحلي، وAccess Token بصيغة `oma_live_…`، ومفتاح API ذي نطاق الإدارة) وكيف تختلف عن مفاتيح الاستدلال.
+راجع [مصادقة الإدارة](../guides/MANAGEMENT-AUTH.md) للاطّلاع على عائلات بيانات الاعتماد
+الأربع (جلسة لوحة التحكم، ورمز CLI محلي، و`oma_live_…` لرمز الوصول، ومفتاح API
+المحدّد بنطاق الإدارة) وكيف تختلف عن مفاتيح الاستدلال.
 
-- تستخدم مسارات لوحة المعلومات (`/dashboard/*`) ملف تعريف الارتباط `auth_token`
-- يستخدم تسجيل الدخول تجزئة كلمة المرور المحفوظة؛ مع الرجوع إلى `INITIAL_PASSWORD` كخيار احتياطي
+- تستخدم مسارات لوحة التحكم (`/dashboard/*`) ملف تعريف الارتباط `auth_token`
+- يستخدم تسجيل الدخول تجزئة كلمة المرور المحفوظة؛ مع الرجوع إلى `INITIAL_PASSWORD`
 - يمكن تبديل `requireLogin` عبر `/api/settings/require-login`
-- قد تتطلب مسارات `/v1/*` اختياريًا مفتاح API من نوع Bearer عندما تكون `REQUIRE_API_KEY=true`
-- يُقصد بعبارة "رمز الإدارة" / "مفتاح API ذي نطاق الإدارة" في هذا المرجع إحدى العائلات الواردة في ذلك الدليل — وليس نوعًا إضافيًا غير معرّف من الأسرار
+- تتطلب مسارات `/v1/*` اختياريًا مفتاح API لحامل الطلب عندما تكون قيمة `REQUIRE_API_KEY=true`
+- تعني عبارة "رمز الإدارة" / "مفتاح API المحدّد بنطاق الإدارة" في هذا المرجع إحدى العائلات الواردة في ذلك الدليل — وليست نوعًا إضافيًا غير معرّف من الأسرار
 
-> **تغيير غير متوافق (v3.8.0)** — تتطلب الآن `/api/v1/agents/tasks/*` ونقاط نهاية إدارة فترة التهدئة **مصادقة الإدارة** (ملف تعريف الارتباط `auth_token` الخاص بلوحة المعلومات أو مفتاح API ذي نطاق الإدارة). ستتلقى البرامج العميلة التي كانت تستدعي هذه المسارات سابقًا من دون مصادقة الاستجابة `401 Unauthorized`. راجع الالتزام `588a0333` (`fix(auth): require management auth for agent and cooldown APIs`).
+> **تغيير جذري (v3.8.0)** — تتطلب الآن `/api/v1/agents/tasks/*` ونقاط نهاية إدارة فترة التهدئة **مصادقة الإدارة** (ملف تعريف ارتباط لوحة التحكم `auth_token` أو مفتاح API محدّد بنطاق الإدارة). سيتلقى العملاء الذين كانوا يستدعون هذه المسارات سابقًا دون مصادقة الاستجابة `401 Unauthorized`. راجع الالتزام `588a0333` (`fix(auth): require management auth for agent and cooldown APIs`).

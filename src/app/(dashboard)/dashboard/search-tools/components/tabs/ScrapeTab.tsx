@@ -3,12 +3,20 @@
 import { useState, useEffect } from "react";
 import Link from "next/link";
 import { useTranslations } from "next-intl";
+import GuardedAction from "@/shared/components/GuardedAction";
+import { Spinner } from "@/shared/components/Loading";
+import Input from "@/shared/components/Input";
+import Notice from "@/shared/components/Notice";
 import { useScrapeFetch } from "../../hooks/useScrapeFetch";
 import ScrapeResult from "../ScrapeResult";
 import type { ConfigState } from "../SearchToolsConfigPane";
+import type { SearchProviderCatalogItem } from "@/shared/schemas/searchTools";
+import { WEB_FETCH_URL_MAX_LENGTH } from "@/shared/constants/formLimits";
 
 interface ScrapeTabProps {
   configState: ConfigState;
+  /** The /api/search/providers catalog; null/undefined while it is unknown (not loaded). */
+  catalogProviders?: SearchProviderCatalogItem[] | null;
   /** Callback to report latency/cost to parent Studio */
   onMetrics?: (latencyMs: number | null, costUsd: number | null) => void;
 }
@@ -22,13 +30,36 @@ function isValidUrl(value: string): boolean {
   }
 }
 
-export default function ScrapeTab({ configState, onMetrics }: ScrapeTabProps) {
+/**
+ * True when the catalog lists a fetch provider with credentials: the same "connected" set the
+ * config pane offers on this tab (status `configured` or `rate_limited`, never `missing`).
+ */
+export function hasConnectedFetchProvider(providers: SearchProviderCatalogItem[]): boolean {
+  return providers.some((p) => p.kind === "fetch" && p.status !== "missing");
+}
+
+function getFetchProviderBlockReason(
+  providers: ScrapeTabProps["catalogProviders"],
+  translateReason: () => string
+): string | null {
+  // Only a loaded catalog can say "none connected"; while it is unknown the route decides.
+  return Array.isArray(providers) && !hasConnectedFetchProvider(providers)
+    ? translateReason()
+    : null;
+}
+
+export default function ScrapeTab({ configState, catalogProviders, onMetrics }: ScrapeTabProps) {
   const t = useTranslations("search");
   const [url, setUrl] = useState("");
   const [urlError, setUrlError] = useState<string | null>(null);
   const { result, loading, error, latencyMs, fetch: doFetch, reset } = useScrapeFetch();
+  const fetchProviderBlockReason = getFetchProviderBlockReason(catalogProviders, () =>
+    t("scrapeNoFetchProvider")
+  );
+  const noFetchProvider = fetchProviderBlockReason !== null;
 
   const handleSubmit = async () => {
+    if (noFetchProvider) return;
     setUrlError(null);
     if (!url.trim()) {
       setUrlError(t("scrapeUrlRequired"));
@@ -59,46 +90,48 @@ export default function ScrapeTab({ configState, onMetrics }: ScrapeTabProps) {
     <div className="flex flex-col h-full p-4 space-y-4" data-testid="scrape-tab">
       {/* URL input */}
       <div className="bg-surface border border-border rounded-lg p-4 space-y-3">
-        <label
-          htmlFor="scrape-url"
-          className="block text-[10px] font-semibold text-text-muted uppercase tracking-wider"
-        >
-          {t("scrapeUrl")}
-        </label>
-        <div className="flex gap-2">
-          <input
+        <div className="flex items-end gap-2">
+          <Input
             id="scrape-url"
+            label={t("scrapeUrl")}
+            className="flex-1"
+            error={urlError ? <span data-testid="url-error">{urlError}</span> : undefined}
             type="url"
+            maxLength={WEB_FETCH_URL_MAX_LENGTH}
             value={url}
             onChange={(e) => {
               setUrl(e.target.value);
               if (urlError) setUrlError(null);
             }}
             placeholder="https://example.com/article"
-            className="flex-1 bg-bg-alt border border-border rounded-lg px-3 py-2 text-sm text-text-main focus:outline-none focus:ring-2 focus:ring-primary/30"
             onKeyDown={(e) => {
               if (e.key === "Enter") void handleSubmit();
             }}
             data-testid="url-input"
           />
-          <button
-            className="px-4 py-2 rounded-lg bg-primary text-white text-sm font-medium hover:bg-primary/90 transition-colors disabled:opacity-50 disabled:cursor-not-allowed"
+          <GuardedAction
+            variant="primary"
             onClick={() => void handleSubmit()}
             disabled={loading}
+            reason={fetchProviderBlockReason}
             data-testid="scrape-button"
           >
             {loading ? t("scrapeExtracting") : t("scrapeExtract")}
-          </button>
+          </GuardedAction>
         </div>
 
-        {urlError && (
-          <p className="text-xs text-error" data-testid="url-error">
-            {urlError}
+        {noFetchProvider && (
+          <p className="text-xs text-text-muted" data-testid="scrape-no-fetch-provider">
+            {fetchProviderBlockReason}
+            {" · "}
+            <Link href="/dashboard/providers" className="text-accent hover:underline">
+              {t("configureProvider")}
+            </Link>
           </p>
         )}
 
         {/* Options summary */}
-        <div className="flex flex-wrap gap-x-4 gap-y-1 text-[11px] text-text-muted">
+        <div className="flex flex-wrap gap-x-4 gap-y-1 text-2xs text-text-muted">
           <span>
             Format: <span className="text-text-main font-medium">{configState.fetchFormat}</span>
           </span>
@@ -121,23 +154,15 @@ export default function ScrapeTab({ configState, onMetrics }: ScrapeTabProps) {
 
       {/* Error state */}
       {error && !loading && (
-        <div
-          className="p-4 bg-error/10 border border-error/30 rounded-lg text-sm text-error"
-          data-testid="scrape-error"
-        >
+        <Notice variant="critical" data-testid="scrape-error">
           {error}
-        </div>
+        </Notice>
       )}
 
       {/* Loading spinner */}
       {loading && (
         <div className="flex items-center justify-center py-12" data-testid="scrape-loading">
-          <span
-            className="material-symbols-outlined text-[32px] text-primary animate-spin"
-            aria-hidden="true"
-          >
-            progress_activity
-          </span>
+          <Spinner size="lg" />
         </div>
       )}
 

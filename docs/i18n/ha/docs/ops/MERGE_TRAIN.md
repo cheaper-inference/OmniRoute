@@ -4,68 +4,63 @@
 
 ---
 
-Tun daga v3.8.49 (WS3.2/WS3.4 na shirin inganci/gudu), tsohuwar hanyar haɗa
-PRs da aka bita zuwa `release/vX.Y.Z` ita ce **layin jiran haɗawa na Mergify** (`.mergify.yml`);
-**jirgin-haɗawa na hannu** da aka bayyana a ƙasa MADADIN GAGGAWA ne — ana amfani da shi yayin aukuwar matsaloli,
-daskarar da fitarwa, ko kuma idan shirin Mergify Open Source ya taɓa canzawa.
+## Saukowa akan reshen saki
 
-## Tsohuwar hanya: layin jiran Mergify
+Layin-omni-line yana sarrafa saukowa zuwa `release/vX.Y.Z`. Karanta babban matakin `mode` a cikin `config/merge-queue/config.json` akan tsoho reshe kafin saukar da PR. Duba [Omni-Queue](OMNI_QUEUE.md).
 
-1. Kamfen-kamfen sun bita/sanya PR kore, sannan ƙofar ⭐ kafin haɗawa ta mai shi
-   ta amince da shi (rahoton + shawarar kowane abu — duba `/merge-prs` Mataki na 0.75).
-2. Mai shi (ko zaman da ke aiki bisa shawarar mai shi) yana sanya alamar **`queue`**.
-   Alamar ITA CE amincewar haɗawa; Mergify aiwatarwa kawai yake yi.
-3. Mergify yana haɗa har zuwa PRs 10 da ke jira cikin rukuni, yana tantance rukunin bisa fast-gates,
-   sannan ya haɗa su (squash). Ana **raba rukuni ja kai tsaye gida biyu** — ana ware PR
-   mai haddasa matsalar cikin kusan sake-tantancewa log2(N), a cire shi daga layin jira; sauran su ci gaba.
-4. Bayan haɗawa, tsarin aiki na ci gaba na release-green yana tantance sabon tip lokacin push
-   kuma yana buɗe issue na danganta alhaki idan haɗin ya samu koma baya (ba ya taɓa yin auto-revert).
+- **`shadow`** yana gudanar da tabbatarwa kuma ya bar saukowa zuwa haɗakar da hannu. Aiwatar da `omni-queue` zuwa ga PR da aka amince a kai na ƙarshe. Duba cancanta tare da `npm run queue -- why <PR>`. Jira hukuncin wannan shugaban a cikin `npm run queue -- history --base <branch>`. Ci gaba a kan `would-land`. A kan `culprit-found` ko `would-dequeue`, riƙe haɗin kuma gyara dalilin.
+- **Banbancin inuwa.** Jirgin kasa mai koren cikakken CI a kan titin tushe na yanzu zai iya ci gaba ba tare da wani hukunci na daban ba. Irin wannan keɓancewar ya shafi lokacin da shugaban PR ya riga ya ƙunshi tip ɗin tushe na yanzu.
+- **`live`** yana amfani da alamar `omni-queue` don jawo saukowa. Layin kawai ya sauka PR. Bar umarnin haɗuwa da turawa kai tsaye zuwa jerin gwano.
 
-Matakan kariya (sun yi daidai da `CLAUDE.md` Hard Rules #21/#22):
+Kowane saukowa yana buƙatar izinin mai shi da abin da ake buƙata na cak. Aiwatar da `omni-queue` kawai bayan mai shi ya ba da izinin saukowa. PRs da aka yi layi na taɓa hanyoyin kariya kuma yana buƙatar shawarar `protected-approved` na mai shi na wannan PR.
 
-- **An buɗe daskarar da fitarwa** → KAR a sanya wa PRs da ke nufin frozen branch alama; da farko a sake
-  nufar da su zuwa `release/vX+1` mai aiki.
-- **PR na wani zaman da har yanzu ake aiki a kansa** → kar a taɓa sanya masa alama; zaman da ya mallake shi kaɗai
-  ne ke sanya aikinsa cikin layin jira.
-- Diffs na gwaje-gwaje kawai da PRs masu alamar `hotfix` sun riga sun gudanar da rageccen CI (duba
-  `RELEASE_CHECKLIST.md` → Hotfix Fast-Lane); sharuɗɗan layin jira suna karɓar duk wani
-  saitin bincike da aka gudanar a zahiri (`#check-failure=0` + `#check-pending=0`).
+"Bukatar korayen kore akan sakin aiki" ka'idojin suna buƙatar kore `Gate / CI` da `Gate / Quality` a kai. Kar a taɓa amfani da `--admin` don kewaya kofa ja. Tubalan daskarewar saki ya haɗu cikin reshen daskararre. Dubi [Dokokin Hard 21](HARD_RULES_DETAIL.md). Kada a taɓa yiwa alama, haɗa ko turawa zuwa buƙatar ja cewa wani zaman yana aiki. Dubi [Dokokin Hard 22](HARD_RULES_DETAIL.md).
 
-## Madadin gaggawa: jirgin-haɗawa na hannu
+## Buƙatar ja jirgin ƙasa
 
-Ana amfani da shi lokacin da layin jiran ba ya samuwa. Wannan yana tsara aikin da ya kammala PRs 33
-cikin rana ɗaya yayin zagayen v3.8.47:
+1. Fara reshen jirgin ƙasa a tip ɗin tushe na yanzu. Haɗa ainihin shugabannin membobin da aka amince da su ta amfani da ayyukan haɗaka. Kiyaye tarihin sadaukarwarsu ta hanyar guje wa ciyayi da sake zama.
+2. Buɗe buƙatun ja ɗaya don reshen jirgin ƙasa. Tabbatar da wannan PR tare da nasa cikakken CI akan tip ɗin tushe na yanzu. Sake bincika tushen tushe da shugabannin membobin da aka amince kafin sauka. Sake sabunta jirgin kasa da CI lokacin da ingantaccen ɗan takara ya canza.
+3. Kasa PR jirgin kasa tare da haɗa haɗin gwiwa a ƙarƙashin yanayin layin da ya dace. A cikin yanayin raye-raye, hanyar saukowa ta `merge-ff` na jerin gwano tana adana ayyukan haɗin gwiwa. Shugabannin memba na asali sun zama abin da za a iya samu daga reshen sakin. GitHub yana yiwa memba PRs alama a matsayin hade kuma ayyukan suna riƙe marubutan su.
 
-1. **Tattara rukunin** (kimanin PRs 10–30 da aka bita+amince da su). Bincika karo na `linked:`
-   (`tap.testFiles` iri ɗaya, hunks na CHANGELOG iri ɗaya), sannan a jera waɗannan ɗaya bayan ɗaya.
-2. **Tantance SAU ƊAYA**: a cikin keɓantaccen worktree daga release tip, haɗa dukkan
-   heads na rukunin a cikin gida, sannan gudanar da suite mai daidai da na fitarwa
-   (`npm run check:release-green`, ƙara `--with-build` kafin fitarwa).
-   `scripts/release/merge-train.sh <base> <PR#>…` yana sarrafa matakai na 1–2 kai tsaye (PRs masu karo
-   suna fita, jirgin ya ci gaba). Full mode yana gudanar da `npm run test:unit` — runner da aka
-   daidaita wa na'urar (`--test-concurrency=20`), **ba** shards biyu na CI masu cores 4 da ke gudana
-   ɗaya bayan ɗaya ba, waɗanda suka sa babban matakin ya yi amfani da kusan 25% na na'ura mai cores 16 (an gyara
-   2026-07-18). `--fast` (kammala mega-train a cikin rana, mai shi ya amince 2026-07-18)
-   yana riƙe kowace static gate + vitest amma yana gudanar da fayilolin node:test da PRs
-   da aka ɗora suka canza kawai; har yanzu dole ne a gudanar da FULL suite aƙalla sau ɗaya a rana a kan
-   accumulated tip (jirgi ɗaya ba tare da `--fast` ba).
-3. **Kore** → haɗa PRs ɗaya bayan ɗaya (ana sake duba `state,headRefOid` kafin kowane ɗaya —
-   PR da head ɗinsa ya motsa yana komawa layin bita). Tabbatar da cewa net diff na kowane merge
-   canjin PR ɗin kansa ne (babu auto-resolve reverts: bincika `git diff --stat` don
-   gogewar da ba ta cikin iyakar aikin).
-4. **Ja** → raba rukunin gida biyu-biyu (a tantance kowace rabi) maimakon sake tantancewa
-   ɗaya bayan ɗaya; mayar da PR mai haddasa matsalar zuwa layin bita tare da shaidar.
-5. **Kada a taɓa**: yin merge zuwa frozen branch yayin freeze; amfani da `git stash` a ko'ina;
-   sake gudanar da CI baki ɗaya da fatan ja zai ɓace (ƙa'ida: ja bayanai ne).
+Misalin jama'a shine [PR #21071](https://github.com/cheaper-inference/OmniRoute/pull/21071). Ya haɗu da memba 18 PRs kuma ya sauka tare da ƙaddamarwa akan 2026-11-24.
 
-## Matakan gudanarwa (dalilin da ya sa layin jiran ke da aminci da fast-gates kawai)
+Mai daidaitawa daga `main` zuwa reshen sakewa na gaba shima ya sauka ta hanyar haɗin kai. Ana buƙatar adana zuriyar `main` don daidaitawa na baya. Dubi [Warewa Worktree](WORKTREE_ISOLATION.md#sync-back-landings-are-merge-commits-never-squash).
 
-- **Ga kowane PR** (quality.yml fast-gates): gwaje-gwajen da TIA ya shafa + cikakken unit mai shards 4 +
-  vitest + tarin lint + typecheck + ingancin docs/changelog.
-- **Ga kowane rukuni/tip** (ci gaba da release-green): ƙofofin HARD na `--quick` a kowane push zuwa
-  release branch; cikakken binciken `--with-build --full-ci` sau 3 a rana.
-- **Ga kowace fitarwa** (ci.yml a release PR): cikakken matrix har da E2E ×9,
-  package-artifact + tarball boot-smoke, coverage/ratchets.
+## Mai tabbatar da haɗin gwiwar jirgin ƙasa
 
-Babu abin da ake tantancewa ƙasa da yadda ake yi a da — ana gudanar da sassa masu nauyi ne kawai ga kowane rukuni/tip
-maimakon ga kowane PR, wanda shi ne ke kawar da zagayen O(N).
+```bash
+scripts/release/merge-train.sh [--plan] [--fast] <base-branch> <PR#> [<PR#>...]
+```
+
+Mai inganci ya ɗauko tushe da kawunan PR ya haɗa su a cikin itacen aikin da za a iya zubarwa. Yana gudanar da suite ɗin sa sau ɗaya akan bishiyar da aka samu. Ƙunar kai ko haɗa rikici ya kasa fitar da PR kuma rubutun ya ci gaba da sauran PRs.
+
+- **`--plan`** yana buga matakan da aka zaɓa kuma ya fita ba tare da ƙirƙirar itacen aiki ba ko tuntuɓar ramut. Haɗa shi da `--fast` don duba shirin mai sauri.
+- **`--fast`** yana gudanar da ƙofofin gama gari, zaɓaɓɓun fayilolin `node:test` da aka canza a ƙarƙashin `tests/unit/`, da `npm run test:vitest`. Gudun ingantaccen ingantaccen gida aƙalla sau ɗaya a rana akan tarin tukwici lokacin amfani da yanayin sauri.
+- **Cikakken yanayi** yana ƙara cikakkun ƙofofin tsaye kawai kuma yana gudanar da `npm run test:unit` da `npm run test:vitest`.
+
+Ana sake kunna kofa a tsaye a kan tushen da ba a taɓa taɓa ba idan akwai binciken tushe. Rubutun ya ba da rahoton gazawar da aka gada kuma yana ci gaba lokacin da kowane layin keta da aka sani shima ya bayyana akan tushe kuma adadin bai girma ba.
+
+| Fita | Ma'ana                                                                                                                             |
+| ---- | ---------------------------------------------------------------------------------------------------------------------------------- |
+| `0`  | Buga shirin ko kammala suite. Takaitacciyar suite ta lissafta duk wani gazawar da aka gada da kuma fitar da PRs.                   |
+| `1`  | Hujjoji mara inganci, babu rajistan Git, gazawar riga-kafi, ko babu PR da aka hau.                                                 |
+| `2`  | Chek suite ya gaza kuma bai cancanci matsayin gado ba. Mai aiki zai iya raba rukunin, fitar da PR mai laifi, kuma ya sake kunnawa. |
+
+Fas ɗin gida yana ba da shaidar ganowa don takaddar mai shi kaɗai. Kowane saukowa har yanzu yana buƙatar izinin mai shi, bincikensa da ake buƙata, da hukuncin layin inuwa idan an zartar.
+
+## Tiering
+
+- **PR.** CI da Quality zaɓi cak bisa ga hanyoyin da aka canza. Lambar PRs tana gudanar da ƙofofin inganci da sauri da gwaje-gwaje masu tasiri, tare da rabe-rabe da ayyukan Vitest a cikin CI.
+- **Kowane ɗan takarar jerin gwano.** CI da Quality suna gudanar da cikakken bayanin ɗan takarar da aka haɗa akan layi ref.
+- **Tukwici na kowane saki.** Sakin-Green yana gudanar da ƙofofi masu ƙarfi a kan turawa waɗanda suka dace da matatun hanyar sa. Gudu uku da aka tsara a kowace rana suna amfani da cikakken sharewa don reshen sakin.
+- **Kowane saki.** Cikakken CI matrix ya haɗa da shards E2E, ingantattun fakiti, hayaƙin tayal na kwal, da duban ɗaukar hoto. Dubi [Lissafin Sakin](RELEASE_CHECKLIST.md) Sakin .
+
+## Abubuwan da ake buƙatun saɓo na dubawa don `merge-train.sh`
+
+Jirgin yana gudana kafin ƙirƙirar bishiyar aiki. Shigar da abin dogaro da `npm ci`. Tabbatar da cewa za'a iya aiwatar da `node_modules/.bin/tsc` kuma `node_modules/node_modules` baya nan. Duba cewa `node_modules/.bin/bun --version` yayi nasara.
+
+Idan an tsallake Bun postinstall, gudanar da `(cd node_modules/bun && node install.js)`. Daidaiton mai badawa da sanannun-tabbatattun alamun suna amfani da Bun. Mai inganci yana gudanar da `npm run check:cycles:ratchet` azaman ƙofar toshewa. Umurnin `npm run check:cycles` kadai nasiha ne.
+
+## Tarihi
+
+An yi ritayar layin haɗin kan Mergify a ranar 2026-11-19.

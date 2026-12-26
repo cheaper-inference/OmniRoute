@@ -4,11 +4,9 @@
 
 ---
 
-> **Totuuden lähde:** `open-sse/utils/tlsClient.ts`, `open-sse/services/{tlsClientBase,claudeTlsClient,perplexityTlsClient,grokTlsClient,notionTlsClient,lmarenaTlsClient,claudeCodeCCH,claudeCodeFingerprint,claudeCodeObfuscation,claudeCodeCompatible}.ts`, `open-sse/config/cliFingerprints.ts`, `src/mitm/`
-> **Viimeksi päivitetty:** 2026-09-02 — v3.8.51
-> **Kohderyhmä:** Palveluntarjoajakohtaisia häivetoteutuksia ylläpitävät insinöörit.
+> **Totuuden lähde:** `open-sse/utils/tlsClient.ts`, `open-sse/services/{tlsClientBase,claudeTlsClient,perplexityTlsClient,grokTlsClient,notionTlsClient,lmarenaTlsClient,claudeCodeCCH,claudeCodeFingerprint,claudeCodeObfuscation,claudeCodeCompatible}.ts`, `open-sse/config/cliFingerprints.ts`, `src/mitm/`** Yleisö:** Insinöörit, jotka ylläpitävät palveluntarjoajakohtaisia piilointegraatioita.
 
-OmniRoute integroituu palveluntarjoajiin, joiden reunapalvelut tunnistavat aktiivisesti epävirallisia asiakasohjelmia sormenjälkien perusteella (TLS JA3/JA4, otsakkeiden järjestys, JSON-pyynnön rungon rakenne, eheystunnisteet). Tällä sivulla kuvataan OmniRouten tarjoamat häiveominaisuudet ja niiden toteutussijainnit.
+OmniRoute integroituu palveluntarjoajien kanssa, joiden reunat ottavat aktiivisesti sormenjälkiä ei-virallisista asiakkaista (TLS JA3/JA4, otsikkojärjestys, JSON kehon muoto, eheystunnukset). Tällä sivulla dokumentoidaan OmniRoute paljastaa piilopinnat ja missä ne on toteutettu.
 
 ## Oikeudellinen ja eettinen huomautus
 
@@ -20,157 +18,221 @@ Häiveominaisuudet ovat olemassa, jotta OmniRoute voi toimia yhteensopivuuskerro
 
 ### `open-sse/utils/tlsClient.ts` — wreq-js (Chrome 124)
 
-Pysyvät `wreq-js`-istunnot luodaan laiskasti tilikohtaisesti ja ratkaistun välityspalvelimen mukaan. Prosessinlaajuinen `TlsClient` ylläpitää enintään 128 istunnon poolia, jotka jäljittelevät **Chrome 124:ää macOS:ssä** Cloudflaren takana oleville ylävirran palveluille. `TlsClient.fetch()` keskeyttää turvallisesti, kun natiivi suoritusympäristö ei ole käytettävissä; kutsuja voi nimenomaisesti valita varavaihtoehdon tämän kääreen ulkopuolella.
+Pysyvät `wreq-js`-istunnot luodaan laiskasti tilikohtaisesti ja ratkaistua välityspalvelinta kohden.
+Prosessinlaajuinen `TlsClient` ylläpitää enintään 128:aa istuntoa, jotka jäljittelevät
+**Chrome 124:ää macOS:llä** Cloudflaren takana olevia taustapalveluita varten.
+`TlsClient.fetch()` estää pyynnön turvallisesti, kun natiivia suoritusympäristöä ei ole saatavilla;
+kutsuja voi nimenomaisesti valita varajärjestelyn tämän kääreen ulkopuolella.
 
 - Istuntoprofiili: `browser: "chrome_124", os: "macos"`
-- Välityspalvelimen ratkaisu (prioriteettijärjestys): `HTTPS_PROXY` → `HTTP_PROXY` → `ALL_PROXY` (myös pienillä kirjaimilla)
+- Välityspalvelimen ratkaisu (tärkeysjärjestyksessä): `HTTPS_PROXY` → `HTTP_PROXY` → `ALL_PROXY` (myös pienaakkosilla)
 - Aikakatkaisu: `TLS_CLIENT_TIMEOUT_MS` (periytyy muuttujasta `FETCH_TIMEOUT_MS`, oletus 600000)
-- `wreq-js`-vastaus on fetch-yhteensopiva (`headers`, `text()`, `json()`, `clone()`, `body`).
-- Ensimmäisen tavun valvonta (`open-sse/utils/tlsFirstByteWatchdog.ts`, #12656): `TlsClient.fetch()`
-  palautuu heti, kun ylävirran otsakkeet saapuvat, joten `TLS_CLIENT_TIMEOUT_MS` ei yksin voi rajata
-  rungon käsittelyaikaa, jos runko ei koskaan tuota ensimmäistä tavua. `guardTlsFirstByte()` asettaa rungon ensimmäisen `read()`-kutsun
-  kilpailemaan aikarajan `TLS_FIRST_BYTE_WATCHDOG_MS` kanssa (oletus `10000`, arvo `0` poistaa sen käytöstä); toimivaan runkoon
-  tämä ei vaikuta, kun taas pysähtynyt runko peruuttaa wreq-lukijan ja antaa `proxyFetch`-toiminnon olemassa olevan
-  TLS-varalogiikan jatkaa suoraan/välityspalvelimen kautta toimivaan välittäjään (pyyntö, jota ei voi turvallisesti toistaa, esimerkiksi
-  rungollinen POST-pyyntö, aiheuttaa edelleen poikkeuksen sen sijaan, että se yritettäisiin hiljaisesti uudelleen).
+- `wreq-js`-Response on fetch-yhteensopiva (`headers`, `text()`, `json()`, `clone()`, `body`).
+- Ensimmäisen tavun valvonta-ajastin (`open-sse/utils/tlsFirstByteWatchdog.ts`, #12656):
+  `TlsClient.fetch()` valmistuu heti, kun taustapalvelun otsakkeet saapuvat, joten pelkkä
+  `TLS_CLIENT_TIMEOUT_MS` ei voi rajoittaa vastausrunkoa, joka ei koskaan tuota ensimmäistä tavua.
+  `guardTlsFirstByte()` kilpailuttaa vastausrungon ensimmäisen `read()`-kutsun
+  `TLS_FIRST_BYTE_WATCHDOG_MS`-ajan kanssa (oletus `10000`, `0` poistaa sen käytöstä); tämä ei
+  vaikuta toimivaan vastausrunkoon, kun taas pysähtynyt vastausrunko peruuttaa wreq-lukijan ja antaa
+  `proxyFetch`-funktion olemassa olevan TLS-varajärjestelylogiikan siirtyä suoran yhteyden tai
+  välityspalvelimen välittäjään (pyyntö, jonka turvallista uudelleentoistoa ei voida taata, kuten
+  vastausrungon sisältävä POST-pyyntö, aiheuttaa silti virheen sen sijaan, että sitä yritettäisiin
+  huomaamatta uudelleen).
 
-### Web-evästeitä käyttävä palveluntarjoajasiirto — wreq-js 3.2.0
+### Verkkovästeitä käyttävien palveluntarjoajien siirtoyhteys — wreq-js 3.2.0
 
-`open-sse/services/tlsClientBase.ts` on alla olevien viiden erikoistuneen
-web-evästeitä käyttävän siirtotavan jaettu sovitin. Kukin kevyt palveluntarjoajakääre valitsee selain-/käyttöjärjestelmäprofiilin. Sovitin
-käyttää tiedostossa `open-sse/utils/tlsClient.ts` olevaa yhtä wreq-suoritusympäristön lataajaa ja siirtopoolia, jonka avaimena on
-profiili + käyttöjärjestelmä + ratkaistu välityspalvelin, ja jokainen pyyntö käyttää asetusta `cookieMode: "ephemeral"`. Tilit ja
-pyynnöt jakavat näin siirtotason yhteydet, mutta eivät koskaan wreq-istuntoa tai evästesäilöä.
+`open-sse/services/tlsClientBase.ts` on alla olevien viiden erikoistuneen verkkovästeitä käyttävän
+siirtoyhteyden jaettu sovitin. Kukin kevyt palveluntarjoajakohtainen kääre valitsee selain- ja
+käyttöjärjestelmäprofiilin. Sovitin käyttää yhtä wreq-suoritusympäristön lataajaa ja
+siirtoyhteyspoolia tiedostossa `open-sse/utils/tlsClient.ts`, ja avaimena käytetään profiilin,
+käyttöjärjestelmän ja ratkaistun välityspalvelimen yhdistelmää. Jokainen pyyntö käyttää samalla
+asetusta `cookieMode: "ephemeral"`. Tilit ja pyynnöt jakavat siten siirtoyhteystason yhteydet, mutta
+eivät koskaan wreq-istuntoa tai evästevarastoa.
 
-| Palveluntarjoaja | Profiili      | Emuloitu käyttöjärjestelmä | Virran EOF-käytäntö                          |
-| ---------------- | ------------- | -------------------------- | -------------------------------------------- |
-| Claude           | `chrome_146`  | Linux                      | sisällytä `[DONE]`                           |
-| Perplexity       | `firefox_148` | macOS                      | sisällytä `event: end_of_stream`             |
-| Grok             | `chrome_146`  | Linux                      | jätä `[DONE]` pois                           |
-| Notion           | `chrome_146`  | Windows                    | sisällytä `[DONE]`                           |
-| LMArena          | `chrome_146`  | Windows                    | ei vartioarvoa; sulje natiivissa EOF-tilassa |
+| Palveluntarjoaja | Profiili      | Emuloitu käyttöjärjestelmä | Suoratoiston EOF-käytäntö                |
+| ---------------- | ------------- | -------------------------- | ---------------------------------------- |
+| Claude           | `chrome_146`  | Linux                      | sisällytä `[DONE]`                       |
+| Perplexity       | `firefox_151` | macOS                      | sisällytä `event: end_of_stream`         |
+| Grok             | `chrome_146`  | Linux                      | jätä `[DONE]` pois                       |
+| Notion           | `chrome_146`  | Windows                    | sisällytä `[DONE]`                       |
+| LMArena          | `chrome_146`  | Windows                    | ei merkkiä; sulje natiivissa EOF-tilassa |
 
-- Suoratoisto kuluttaa natiivin vastauksen `ReadableStream`-virtaa suoraan; väliaikaistiedostoa tai
+- Suoratoisto kuluttaa natiivin vastauksen `ReadableStream`-virtaa suoraan; tilapäistiedostoa tai
   oheisprosessia ei luoda.
-- Enintään 256 ensimmäistä tavua tarkastetaan ennen virran tarjoamista. SSE-palveluntarjoajat puskuroivat muut kuin SSE-
-  virheet; Grok/LMArena muuntavat Cloudflare-haasteet tilakoodiksi `403` ja HTML-välisivut tilakoodiksi `502`.
-- Natiivin pyynnön aikakatkaisua rajoittaa lisäksi absoluuttinen JS:n kova määräaika. Jumiutuminen mitätöi
-  ja sulkee vain kyseisen profiilin/käyttöjärjestelmän/välityspalvelimen siirtoyhteyden, ennen kuin seuraava pyyntö luo sen uudelleen.
-- Välityspalvelimen ratkaisun kutsukohtainen prioriteettijärjestys on `proxyUrl` → pyyntökohtainen tili-/hallintapaneelikonteksti →
-  `HTTPS_PROXY`/`HTTP_PROXY`/`ALL_PROXY` (mukaan lukien pienikirjaimiset versiot). Ratkaisuvirheet keskeyttävät
-  turvallisesti sen sijaan, että suora yhteys vuotaisi. LMArena tekee ratkaisun tarkoituksellisesti kohdetta `arena.ai` vasten.
-- `byteResponse` palauttaa sisältötyypitetyn `data:`-URL:n ilman UTF-8-vaurioita.
-- Virheet ovat `TlsClientUnavailableError` (paketti/lisäosa ei ole käytettävissä), `TlsClientHangError`
-  (määräaika ylittyi) ja `WreqTransportCapacityError` (jaetun istuntokapasiteettivirheen koodi),
-  kun kaikki 128 rajattua profiili-/käyttöjärjestelmä-/välityspalvelinpaikkaa ovat aktiivisia tai sulkeutumassa.
+- Enintään 256 ensimmäistä tavua tarkastetaan ennen virran tarjoamista. SSE-palveluntarjoajat
+  puskuroivat muut kuin SSE-virheet; Grok/LMArena muuntaa Cloudflare-haasteet tilaksi `403` ja
+  HTML-välisivut tilaksi `502`.
+- Natiivin pyynnön aikakatkaisu on edelleen kääritty absoluuttiseen JavaScriptin kovaan määräaikaan.
+  Jumiutuminen mitätöi ja sulkee vain kyseisen profiilin, käyttöjärjestelmän ja välityspalvelimen
+  siirtoyhteyden, ennen kuin seuraava pyyntö luo sen uudelleen.
+- Välityspalvelimen ratkaisemisen kutsukohtainen tärkeysjärjestys on `proxyUrl` → pyynnön laajuinen
+  tili-/hallintapaneelikonteksti → `HTTPS_PROXY`/`HTTP_PROXY`/`ALL_PROXY` (mukaan lukien
+  pienaakkosvariantit). Ratkaisuvirheet estävät pyynnön turvallisesti sen sijaan, että suora yhteys
+  vuotaisi läpi. LMArena tekee ratkaisun tarkoituksellisesti osoitetta `arena.ai` vasten.
+- `byteResponse` palauttaa sisältötyypitetyn `data:`-URL-osoitteen ilman UTF-8-tietojen
+  vioittumista.
+- Virhetyypit ovat `TlsClientUnavailableError` (paketti tai lisäosa ei ole saatavilla),
+  `TlsClientHangError` (määräaika ylitetty) ja `WreqTransportCapacityError` (jaettu
+  istuntokapasiteettivirheen koodi), kun kaikki 128 rajattua profiili-, käyttöjärjestelmä- ja
+  välityspalvelinpaikkaa ovat aktiivisia tai sulkeutumassa.
 
-Yllä kuvattu yleinen `TlsClient`-istunto on edelleen erikoistettu selaimen tukemaan pysyvään evästetilaan.
-Molemmat polut käyttävät uudelleen yhtä välimuistiin tallennettua wreq-moduulin lataajaa ja prosessin elinkaarikoukkua; niiden poolit pysyvät
-erillisinä, koska niiden evästeiden elinkaaret ovat tarkoituksellisesti erilaiset.
+Edellä kuvattu yleinen `TlsClient`-istunto on edelleen erikoistettu pysyvään selainpohjaiseen
+evästetilaan. Molemmat polut käyttävät uudelleen yhtä välimuistiin tallennettua wreq-moduulin
+lataajaa ja prosessin elinkaarikoukkua; niiden poolit pysyvät erillisinä, koska niiden evästeiden
+elinkaaret ovat tarkoituksellisesti erilaiset.
 
-Kiinnitetty paketti tukee profiileja, mutta todellisen WAF:n hyväksyntä voi muuttua paikallisista
-sopimustesteistä riippumatta. Validoi sormenjälkimuutokset erikseen valtuutettua aktiivista tiliä vasten,
-ennen kuin ilmoitat vastaavuudesta ylävirran selaimen kanssa.
+Lukittu paketti tukee profiileja, mutta todellisen WAF:n hyväksyntä voi muuttua paikallisista
+sopimustesteistä riippumatta. Validoi sormenjälkimuutokset erikseen hyväksytyllä aktiivisella
+tilillä, ennen kuin väität niiden vastaavan taustapalvelun selainta.
 
 ---
 
-## Claude Code -häivepaketti
+## Claude Code Stealth Bundle
 
-Kun `cliCompatMode` on käytössä, OmniRoute muotoilee lähtevät Claude-pyynnöt uudelleen niin, ettei niitä voi erottaa `claude-cli`-liikenteestä. Kolme moduulia toimii yhdessä:
+Kun `cliCompatMode` on päällä, OmniRoute muotoilee lähtevät Claude -pyynnöt uudelleen siten, että niitä ei voi erottaa `claude-cli` -liikenteestä. Kolme moduulia toimii yhteistyössä:
 
 ### `claudeCodeFingerprint.ts`
 
-Laskee laskutusotsakkeeseen upotetun 3-merkkisen `cc_version`-sormenjäljen:
+Laskee laskutusotsikkoon upotetun 3-merkin `cc_version` sormenjäljen:
 
 ```
 SHA256(SALT + msg[4] + msg[7] + msg[20] + version)[:3]
 ```
 
-- `FINGERPRINT_SALT = "59cf53e54c78"` (kovakoodattu; vastaa virallista asiakasohjelmaa)
-- Syötteet: ensimmäisen käyttäjäviestin tekstin indeksien 4, 7 ja 20 merkit + versiojono
-- Tulos: 3-merkkinen heksadesimaalietuliite
+- `FINGERPRINT_SALT = "59cf53e54c78"` (kovakoodattu; vastaa virallista asiakasta)
+- Syötteet: merkit indeksissä 4, 7, 20 ensimmäisen käyttäjäviestin tekstissä + version merkkijono
+- Lähtö: 3-merkkinen hex-etuliite
 
-### `claudeCodeCCH.ts` (asiakassisällön tiiviste)
+### `claudeCodeCCH.ts` (Client Content Hash)
 
-Palvelinpuolen eheystarkistus, jonka virallinen Claude Code CLI laskee Bun/Zigillä. OmniRoute toteuttaa sen uudelleen `xxhash-wasm`-paketilla:
+Palvelinpuolen eheystarkista virallinen Claude koodi CLI laskee Bun/Zig. OmniRoute reimplementtien kautta `xxhash-wasm` llä:
 
-1. Serialisoi runko käyttäen `cch=00000;`-paikkamerkkiä
-2. `xxhash64(bytes, seed) & 0xFFFFF`
-3. Nollilla täytetty 5-merkkinen heksadesimaaliarvo pienillä kirjaimilla
-4. Korvaa `cch=00000;` lasketulla tunnisteella
+1. Sarjaa runko `cch=00000;` -paikkamerkillä
+2. Rakenna hash-näkymä kahdella tavallisella tekstikorvauksella tässä järjestyksessä (`hashView()`):
+   - jokaisesta `/"model":"[^"]*"/g` -osumasta tulee `"model":""` — vastaavuus pysähtyy ensimmäiseen `"`, joten arvo, jossa on pakotettu lainausmerkki (`"model":"a\"b"`), tyhjennetään vain tähän lainausmerkkiin asti, kuten asiakas tekee.
+   - jokainen `/"max_tokens":\d+,|,?"max_tokens":\d+/g` -osuma poistetaan — vain numeeriset arvot missä tahansa syvyydessä
+3. `xxhash64(view_bytes, seed) & 0xFFFFF`
+4. Nollapehmustettu 5-merkkinen pieni kuusio
+5. Korvaa `cch=00000;` lasketulla tunnuksella
 
 Vakiot:
 
-- Siemen: `0x6e52736ac806831e`
-- Lauseke: `/\bcch=([0-9a-f]{5});/`
+- Siemen: `0x4d659218e32a3268` (vastaa Claude -koodien 2.1.252 ja 2.1.322 silmukkakaappauksia)
+- Kuvio: `/\bcch=([0-9a-f]{5});/`
 
 ### `claudeCodeObfuscation.ts`
 
-Lisää Unicode-**nollaleveyksisen yhdistäjän** (`U+200D`) arkaluonteisten asiakasohjelmien nimien ensimmäisen merkin jälkeen, jotta ylävirran suodattimet eivät voi löytää niitä grep-haulla. Oletussanaluettelo:
+Lisää Unicoden** nollaleveä puuseppä** (`U+200D`) "herkkien" asiakasnimien ensimmäisen merkin jälkeen, joten ylävirran suodattimet eivät voi grepiä niitä. Oletussanaluettelo:
 
 ```
 opencode, open-code, cline, roo-cline, roo_cline, cursor, windsurf,
 aider, continue.dev, copilot, avante, codecompanion
 ```
 
-Kohteet: `system`-lohkot, kaikki `messages[].content`-sisällöt sekä `tools[].description` / `tools[].function.description`. Operaattori voi korvata asetuksen `setSensitiveWords()`-toiminnolla.
+Sovelletaan: `system` -lohkot, kaikki `messages[].content` ja `tools[].description` / `tools[].function.description`. Operaattori ohitettava `setSensitiveWords()` kautta.
 
-### `claudeCodeCompatible.ts` — `anthropic-compatible-cc-*`-palveluntarjoajat
+### `claudeCodeCompatible.ts` — `anthropic-compatible-cc-*` palveluntarjoajat
 
-Kolmannen osapuolen Anthropic-välityspalveluille, jotka hyväksyvät vain ”aidon Claude Code” -liikenteen:
+Kolmannen osapuolen Anthropic -releet, jotka hyväksyvät vain "todellisen Claude -koodin" liikenteen:
 
-- `CLAUDE_CODE_COMPATIBLE_USER_AGENT = "claude-cli/2.1.280 (external, sdk-cli)"`
-- `CLAUDE_CODE_COMPATIBLE_STAINLESS_PACKAGE_VERSION = "0.112.1"`
-- `CLAUDE_CODE_COMPATIBLE_STAINLESS_RUNTIME_VERSION = "v26.3.0"`
+- `CLAUDE_CODE_COMPATIBLE_USER_AGENT = "claude-cli/2.1.347 (external, sdk-cli)"`
+- `CLAUDE_CODE_COMPATIBLE_STAINLESS_PACKAGE_VERSION = "0.128.0"`
+- `CLAUDE_CODE_COMPATIBLE_STAINLESS_RUNTIME_VERSION = "v26.12.1"`
 - `anthropic-beta = "claude-code-20250219,interleaved-thinking-2025-05-14,effort-2025-11-24"` oletuksena
-- Yhteyskohtainen ”Enable redact-thinking beta” -valitsin lisää arvon `redact-thinking-2026-02-12`, kun CC Compatible -ylävirta edellyttää nimenomaisesti peitettyjä päättelyvirtoja
-- Yhteyskohtainen ”Enable summarized thinking display” -valitsin tallentaa arvon `providerSpecificData.requestDefaults.summarizeThinking` ja lisää asetuksen `display: "summarized"` CC Compatible -päättelypyyntöihin, joissa näyttötilaa ei ole jo määritetty
-- `CONTEXT_1M_BETA_HEADER = "context-1m-2025-08-07"` (Opus/Sonnet 4.x -tuoteperhe)
+- Yhteyskohtainen "Ota redact-thinking beta" -kytkin lisää `redact-thinking-2026-02-12`, kun CC -yhteensopiva ylävirtaan vaatii erityisesti redaktoituja ajatteluvirtoja
+- Yhteyskohtainen "Salli yhteenveto ajattelun näyttö" -kytkin tallentaa `providerSpecificData.requestDefaults.summarizeThinking` ja lisää `display: "summarized"` n CC hen Yhteensopivia ajattelupyyntöjä, jotka eivät jo ole määrittäneet näyttötilaa
+- `CONTEXT_1M_BETA_HEADER = "context-1m-2025-08-07"` (Opus/Sonnet 4.x -perhe)
 - Oletuspolku: `/v1/messages?beta=true`
 
-Saman paketin rinnakkaismoduulit:
+Sisarmoduulit samassa paketissa:
 
-- `claudeCodeConstraints.ts` — lämpötila- ja välimuistinhallintasäännöt
-- `claudeCodeToolRemapper.ts` — työkalunimien uudelleenkartoitus
-- `claudeCodeExtraRemap.ts` — hyötykuorman lisänormalisointi
+- `claudeCodeConstraints.ts` — lämpötila + välimuistin hallintasäännöt
+- `claudeCodeToolRemapper.ts` — työkalun nimen uudelleenkuvaus
+- `claudeCodeExtraRemap.ts` — ylimääräinen hyötykuorman normalisointi
 
 ---
 
-## Antigravity-häive
+## Antigravity Stealth
 
-Antigravity-pyynnöt säilyttävät kutsujan tekstin tavu tavulta. OmniRoute ei lisää kehotteisiin nollaleveyksisiä merkkejä eikä nimeä työkaluja uudelleen tai lisää niitä jäljitelläkseen IDE-asiakasohjelmaa.
+Antigravity pyynnöt säilyttävät soittajan tekstin tavuittain. OmniRoute ei lisää nollaleveyksiä merkkejä kehotteisiin tai rename/inject työkaluihin jäljitelläkseen IDE asiakasta.
 
 ### `antigravityHeaderScrub.ts`
 
-Poistaa Stainless SDK -merkinnät (`x-stainless-lang`, `x-stainless-package-version`, `x-stainless-os`, `x-stainless-arch`, `x-stainless-runtime`, `x-stainless-runtime-version`, `x-stainless-timeout`, `x-stainless-retry-count`, `x-stainless-helper-method`) ennen välittämistä.
+Nauhat ruostumattomat SDK -merkit (`x-stainless-lang`, `x-stainless-package-version`, `x-stainless-os`, `x-stainless-arch`, `x-stainless-runtime`, `x-stainless-runtime-version`, `x-stainless-timeout`, `x-stainless-retry-count`, `x-stainless-helper-method`) ennen edelleenlähetystä.
 
-### ⚠️ Riski: `ANTIGRAVITY_CREDITS=always` (suuri tilikiellon riski)
+### ⚠️ Risk: `ANTIGRAVITY_CREDITS=always` (tilikiellon hot spot)
 
-`ANTIGRAVITY_CREDITS=always` (käytössä tiedostossa `open-sse/executors/antigravity.ts`) reitittää **jokaisen** pyynnön Antigravity AI Credit Overages -ylityslaskutuksen kautta (maksulliset Google-krediitit) sen sijaan, että Googlen maksuttoman tason kiintiön annettaisiin rajoittaa käyttöä. Tämä on dokumentoitu ominaisuutena, mutta se on **yleisin näkemämme ilmoitettu käyttöehtorikkomus** — useita Google Ultra -tilejä on estetty muutaman tunnin käytön jälkeen vastauksella `403 / "service disabled for ToS violation" / insufficient_quota`, kun käytössä on ollut `=always`.
+`ANTIGRAVITY_CREDITS=always` (kuluttaa `open-sse/executors/antigravity.ts`) -reitit** joka** pyydä Antigravity kautta AI Credit Overages (maksettu Google krediitti) sen sijaan, että antaisit Google:n vapaan tason kiintiöportin asioita. Tämä on dokumentoitu ominaisuutena, mutta se on** yleisin yksittäinen käyttöehtojen rikkomusraportti, jonka näemme** — useita Google Ultra -tilejä on estetty `403 / "service disabled for ToS violation" / insufficient_quota` kanssa muutaman tunnin `=always` käytön jälkeen.
 
-Ylävirran valvonta tapahtuu **Googlen puolella**, eikä OmniRoute voi estää sitä. Ympäristömuuttujan nimi ja nykyinen dokumentaatio saavat asetuksen vaikuttamaan turvalliselta ottaa käyttöön, mutta sitä se ei ole.
+Ylävirran valvonta on päällä**Google puolella** , mitään OmniRoute ei voi estää. env var -nimi ja olemassa olevat asiakirjat saavat sen kuulostamaan turvalliselta käänteeltä; se ei ole.
 
-**Miksi tämä käynnistää väärinkäytön tunnistuksen herkemmin kuin pelkkä maksuttoman tason käyttö:**
+**Miksi tämä tekee väärinkäytösten havaitsemisesta aggressiivisemmin kuin vain vapaan tason käyttö:**
 
-- Jatkuva automatisoitu rahankäyttö yhdellä Google-tilillä merkitään eri tavalla kuin maksuttoman tason käyttö, joka saavuttaa kiintiön ja pysähtyy.
-- Krediittien ylityskäytöllä ei ole nopeusrajoitusta, joten väärin määritetty asiakasohjelma voi kuluttaa satoja Yhdysvaltain dollareita minuuteissa ja näyttää API-avainten jälleenmyynniltä tai bottiliikenteeltä.
-- Useiden OmniRoute-käyttäjien rinnakkainen ylityskrediittien käyttö samasta ulkoisesta IP-osoitteesta voimistaa signaalia.
+- Jatkuva automaattinen kulutus yhdelle Google -tilille merkitsee eri tavalla kuin vapaan tason osumat-kiintiö-ja-pysähdykset.
+- Luoton ylityksillä ei ole korkokattoa, joten väärin määritetty asiakas voi polttaa useita satoja USD minuuteissa ja näyttää API-avaimen jälleenmyynniltä tai bot-liikenteeltä.
+- Useita OmniRoute käyttäjiä, jotka osuvat ylimääräisiin hyvityksiin rinnakkain samasta ulkoisesta IP yhdistävät signaalin.
 
-**Suositeltu toimintatapa:**
+**Suositeltu asento:**
 
-1. Säilytä oletusarvo `ANTIGRAVITY_CREDITS=off`, ellei operaattori nimenomaisesti hyväksy maksullisiin krediitteihin ja tilin valvontatoimiin liittyvää riskiä. `retry` lähettää ensin tavallisen pyynnön ja lisää krediitit enintään kerran ehdot täyttävän kiintiöön liittyvän 429-virheen jälkeen; `always` lisää krediitit jo ensimmäiseen pyyntöön.
-2. **Jaa kuorma palveluntarjoajien kesken Auto-Combolla** (`model: "auto"` tai `kr/glm/etc`-combo) sen sijaan, että kuormittaisit yhden Antigravity-tilin äärimmilleen.
-3. **Aseta yhteyskohtaiset RPM-rajat** Antigravity-palveluntarjoajan muokkaussivulla (Dashboard → Providers → Antigravity → yhteys → nopeusrajoitus). 30–60 RPM on perusteltavissa oleva yläraja jatkuvalle käytölle.
-4. **Käytä vakaata, operaattorin hallitsemaa ylävirran verkkoyhteyttä** ja vältä yhden tilin jakamista toisistaan riippumattomien käyttäjien tai työkuormien kesken.
-5. **Jos tili estetään**: tee valitus osoitteessa `support.google.com` → ”Restore Workspace/Account access” ja liitä mukaan Googlen lähettämä täsmällinen `quota_exceeded` / `service disabled` -vastausrunko. Tilin palauttamista ei taata.
+1. Säilytä oletusarvoinen `ANTIGRAVITY_CREDITS=off`, ellei operaattori nimenomaisesti hyväksy maksettujen luottojen ja tilien täytäntöönpanoriskiä. `retry` lähettää ensin normaalin pyynnön ja lisää hyvitykset enintään kerran hyväksyttävän kiintiön 429 jälkeen; `always` lisää krediittejä ensimmäisestä pyynnöstä.
+2. **Jaa kuorma palveluntarjoajille Auto-Combon avulla** (`model: "auto"` tai `kr/glm/etc` -combo) yksittäisen Antigravity -tilin kyllästämisen sijaan.
+3. **Aseta liitäntäkohtaiset RPM -rajat** Antigravity palveluntarjoajan muokkaussivulla (Dashboard → Providers → Antigravity → connection → rate limit). 30–60 RPM on puolustettava yläraja jatkuvassa käytössä.
+4. **Käytä vakaata, operaattorin ohjaamaa alkupään verkkoa** ja vältä yhden tilin jakamista asiaankuulumattomien käyttäjien tai työkuormien kesken.
+5. **Jos kielletään** : valitus `support.google.com` → kautta "Palauta Workspace/Account käyttöoikeus" ja lähetä tarkka `quota_exceeded` / `service disabled` vastausteksti Google. Palauttamista ei taata.
 
-Ympäristömuuttujien viitedokumentaatiossa kuvataan kunkin krediittitilan vaikutukset tiliin ja kuluihin.
+Ympäristöviite dokumentoi kunkin hyvitystilan tili- ja kulutusvaikutukset.
 
-Liittyvät kohdat:
+#### Ei vain `=always`: Antigravity OAuth -reititys yleensä
 
-- `open-sse/executors/antigravity.ts` — lukee arvon `process.env.ANTIGRAVITY_CREDITS`
-- `src/lib/oauth/providers/antigravity.ts` — tunnistetietojen välitys
-- Alkuperäinen tapahtumaraportti: keskustelu [#1183](https://github.com/diegosouzapw/OmniRoute/discussions/1183)
+Jäädytykset eivät rajoitu luottojen ylittymiseen. Marraskuussa 2026 julkaistut raportit (#19223, #19266) kuvaavat useita Google tilejä, jotka on jäädytetty reititettäessä `antigravity` ja `agy` (Antigravity CLI) -palveluntarjoajien kautta:
+
+```
+403: This service has been disabled in this account for violation of Terms of Service.
+Please submit an appeal to continue using this product.
+```
+
+Molemmat palveluntarjoajat todentavat Antigravity tuotteen OAuth istunnon avulla, josta kojelaudan riskiilmoitus ("Tämä tarjoaja käyttää virallista tuotettasi session/OAuth, jota ei ole valtuutettu proxy/router käyttöön") varoittaa ennen yhteyden lisäämistä. Mikään yllä olevista suosituksista ei salli tätä käyttöä; ne vain vähentävät yhden tilin liikennettä.
+
+**Valtuutetut API -liitännät Gemini -malleille.** Google tarjoaa ohjelmallisen pääsyn Gemini hen APIs kautta, jota OmniRoute tukee tavallisina API-avaimen tarjoajina:
+
+| Palveluntarjoajan tunnus | Kojelaudan nimi           | Valtuustiedot                                                                    |
+| ------------------------ | ------------------------- | -------------------------------------------------------------------------------- |
+| `gemini`                 | Gemini (Google AI Studio) | Gemini API -avain Google AI Studiosta (ilmainen taso saatavilla)                 |
+| `vertex`                 | Vertex AI                 | Palvelutili JSON, OAuth käyttöoikeustunnus tai Vertex Express API avain (Gemini) |
+
+Nämä palveluntarjoajat käyttävät tunnistetietojen Google ongelmia API käyttöön, toisin kuin Antigravity -tuoteistunto. Ne eivät tee jokaisesta käytöstä yhteensopivaa tai poista täytäntöönpanon riskiä: kutakin säätelevät omat ehdot, jotka operaattorin on tarkistettava niiden käyttöönottoa varten. Esimerkiksi [Gemini API -lisäpalveluehdot](https://ai.google.dev/gemini-api/terms) sallivat vain maksulliset palvelut, kun API asiakkaat asetetaan käyttäjien saataville Euroopan talousalueella, Sveitsissä tai Isossa-Britanniassa, ja Maksuttomiin palveluihin lähetettyä sisältöä voidaan käyttää Google:n tuotteiden parantamiseen. Vertex AI kuuluu sen sijaan Google Cloud -ehtojen alle ( [palvelukohtaiset ehdot](https://cloud.google.com/terms/service-terms) ). Hinnoittelu ja kiintiöt noudattavat näitä API ehtoja Antigravity tilauksen sijaan.
+
+Operaattoreiden, jotka haluavat välttää yllä kuvatut Antigravity jäädytykset, tulee reitittää Gemini -liikenne jonkin näistä palveluntarjoajista `antigravity` / `agy` sijaan tarkistettuaan, että niiden käyttö vastaa palveluntarjoajan ehtoja.
+
+Kosketuspisteet:
+
+- `open-sse/executors/antigravity.ts` — `process.env.ANTIGRAVITY_CREDITS`
+- `src/lib/oauth/providers/antigravity.ts` — valtuutettu putkisto
+- Alkuperäinen tapausraportti: Discussion [#1183](https://github.com/cheaper-inference/OmniRoute/discussions/1183)
+
+### Valinnainen Go TLS -sivuvaunu `cli` -profiilille
+
+`ANTIGRAVITY_GO_TLS_TRANSPORT_ENABLED` -ominaisuuslippu (oletus `false`) lähettää `antigravity` ja `agy` palveluntarjoajien `cli` asiakasprofiilin lähtevät HTTP pyynnöt pienen Go-apuohjelman kautta, joten TLS kättely ja HTTP/1.1 -kehys tulevat Go:n vakiokirjastosta, kuten itse Antigravity CLI lle. Muut asiakasprofiilit ja muut palveluntarjoajat eivät koskaan käytä sitä. Se toimitettiin #21477 muodossa valinnaisena kuljetuksena (tuen tarkistus: #22565), eikä se muuta yllä olevia tiliriskiä koskevia huomautuksia.
+
+**Tuetut ympäristöt**
+
+- Apu on erillinen binaari, joka on rakennettu `open-sse/native/antigravity-go-tls/` sta, jossa on Go 1.22 tai uudempi, rakennuspalvelimen alustalle, kun se on Linux, macOS tai Windows x64:llä tai arm64:llä. `npm run build` rakentaa sen, kun `go` on PATH ssä, ja kopioi sen itsenäiseen nippuun; ilman Goa rakennus kirjaa `Antigravity Go TLS sidecar skipped` ja jatkuu. Lähteen kassalla `npm run build:native:antigravity-go-tls` rakentaa sen paikoilleen.
+- Käynnistettäessä OmniRoute etsii `open-sse/native/antigravity-go-tls/build/antigravity-go-tls` (`antigravity-go-tls.exe` on Windows) sovelluksen juuren alta: `next.config.mjs`:ssä asetettu projektin juuri tai erillisen koontiversion `server.js` -hakemisto.
+- Arkistosta `Dockerfile` rakennetut kuvat eivät sisällä apuohjelmaa, koska rakennusvaiheessa ei ole Go-työkaluketjua. Siellä lipulla ei ole vaikutusta.
+
+**Tunnetut rajoitukset**
+
+- Apuohjelma käynnistyy vain palvelimen käynnistyessä, joten lipun kytkeminen päälle vaatii uudelleenkäynnistyksen.
+- Jos binaari puuttuu, se ei raportoi valmiina 5 sekunnin kuluessa tai poistuu myöhemmin, pyynnöt käyttävät tavallista `fetch` polkua. OmniRoute ei käynnistä apuohjelmaa uudelleen ennen kuin palvelin käynnistyy uudelleen.
+- Pyyntö käyttää myös tavallista `fetch` polkua, kun se kulkee välityspalvelimen tai välityspalvelimen kautta, jonka malli ei ole `http`, `https`, `socks5` tai `socks5h`, kun sen runko on stream tai `FormData` tai kun se tarvitsee mukautetun välityspalvelimen tai DNS kiinnityksen.
+- Pyyntö palaa normaaliin `fetch` polkuun, kun se ei koskaan saavuttanut auttajaa tai kun auttaja ilmoittaa virheestä, jonka mukaan mitään ei lähetetty ylävirtaan: yhteys evätty, isäntä ei löydy, hylätty TLS -varmenne, käyttökelvoton välityspalvelinasetus tai pyynnön metatiedot, joita se ei voi lukea. Soittajan peruuttama pyyntö, lähtevän vartijan estämä kohde ja pyyntö ei salli uudelleenohjausta epäonnistuvat. Kaikkien muiden virheiden jälkeen, mukaan lukien aikakatkaisut, vain `GET`, `HEAD` ja `OPTIONS` pyynnöt yritetään uudelleen; mikä tahansa muu pyyntö, kuten chat `POST`, epäonnistuu sen sijaan, että se lähetettäisiin kahdesti.
+- Apulainen kuuntelee vain `127.0.0.1`, OS osoittamaa porttia ja hyväksyy vain pyynnöt, jotka kuljettavat OmniRoute -tunnuksen sille käynnistyksen yhteydessä.
+
+Kosketuspisteet:
+
+- `open-sse/utils/antigravityGoFetch.ts` — jotka pyynnöt käyttävät auttajaa ja varasääntöjä
+- `open-sse/utils/antigravityGoTlsStartup.ts` — binäärihaku ja käynnistys
+- `scripts/build/build-antigravity-go-tls.mjs` — valinnainen rakennelma
 
 ---
 
@@ -239,19 +301,20 @@ Kaikki MITM-päätepisteet edellyttävät hallinnan todennusta (`requireCliTools
 
 ---
 
-## User-Agent-ohitukset — ympäristömuuttujat (`.env.example`-osion 12)
+## User-agent ohittaa — env vars (`.env.example` osa 12)
 
-| Muuttuja                 | Oletusarvo                                                      |
-| ------------------------ | --------------------------------------------------------------- |
-| `CLAUDE_USER_AGENT`      | `claude-cli/2.1.280 (external, cli)`                            |
-| `CODEX_USER_AGENT`       | `codex-cli/0.155.0 (Windows 10.0.26200; x64)`                   |
-| `GITHUB_USER_AGENT`      | `GitHubCopilotChat/0.54.0`                                      |
-| `ANTIGRAVITY_USER_AGENT` | `antigravity/2.0.1 linux/arm64 google-api-nodejs-client/10.3.0` |
-| `KIRO_USER_AGENT`        | `AWS-SDK-JS/3.0.0 kiro-ide/1.0.0`                               |
-| `QODER_USER_AGENT`       | `Qoder-Cli`                                                     |
-| `CURSOR_USER_AGENT`      | `Cursor/3.4`                                                    |
+| Muuttuva            | Oletus                                        |
+| ------------------- | --------------------------------------------- |
+| `CLAUDE_USER_AGENT` | `claude-cli/2.1.347 (external, cli)`          |
+| `CODEX_USER_AGENT`  | `codex-cli/0.177.4 (Windows 10.0.26200; x64)` |
+| `GITHUB_USER_AGENT` | `GitHubCopilotChat/1.0.126`                   |
+| `KIRO_USER_AGENT`   | _(unset; katso huomautus alla)_               |
+| `QODER_USER_AGENT`  | `Qoder-Cli`                                   |
+| `CURSOR_USER_AGENT` | `Cursor/3.34.23`                              |
 
-`open-sse/executors/base.ts::buildHeaders()` käyttää näitä dynaamisen haun kautta. **Päivitä nämä, kun palveluntarjoajat julkaisevat uusia CLI-versioita** — vanhentuneet UA-merkkijonot aletaan hylätä vanhentuneina asiakasohjelmina.
+`open-sse/executors/base.ts::buildHeaders()` kuluttaa dynaamisen haun kautta.** Tyhjennä nämä, kun palveluntarjoajat julkaisevat uusia CLI versioita** — vanhentuneet UA -merkkijonot alkavat hylätä vanhentuneina asiakkaina.
+
+Kiro rakentaa identiteettinsä `open-sse/shared/kiroIdentity.ts` hen (`KiroIDE-<version>-<machineId>`, machineId on tilin tunnisteen hash) ja käyttää `KIRO_USER_AGENT` `open-sse/executors/kiro.ts` ssä vain, kun se nimeää Kiro IDE -version, joka on uudempi kuin nasta. Jos haluat seurata Kiro -version lattian nousua, aseta sen sijaan `KIRO_IDE_VERSION`.
 
 ## CLI-yhteensopivuustilan valitsimet (`.env.example`, osio 13)
 

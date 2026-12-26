@@ -35,35 +35,33 @@ Il client (`src/lib/obsidian/api.ts`) incapsula la Local REST API con:
 
 ## Configurazione
 
-Non esiste **alcuna variabile d'ambiente** per il token o l'URL di base di Obsidian:
-entrambi vengono archiviati nella tabella SQLite `key_value` (namespace `obsidian`) tramite
-`src/lib/db/obsidian.ts`. Il token è **crittografato a riposo** (AES-256-GCM, con
-fallback di compatibilità all'indietro in testo non crittografato). Esegui la configurazione
-dalla scheda **Sorgenti di contesto** della dashboard degli endpoint (`ObsidianSourceCard`)
-oppure tramite l'API REST delle impostazioni.
+Non esiste **alcuna variabile di ambiente** per il token o l'URL di base di Obsidian: entrambi sono
+memorizzati nella tabella SQLite `key_value` (namespace `obsidian`) tramite
+`src/lib/db/obsidian.ts`. Il token è **cifrato quando memorizzato** (AES-256-GCM, con
+fallback di retrocompatibilità in testo normale). Esegui la configurazione dalla scheda **Origini di contesto** della
+dashboard degli endpoint (`ObsidianSourceCard`) oppure tramite l'API REST delle impostazioni.
 
 > [!IMPORTANT]
-> Il plugin **Obsidian Local REST API** deve essere installato e in esecuzione. La sua
-> interfaccia REST è in ascolto su **HTTP `127.0.0.1:27123`** (l'URL di base predefinito).
-> La porta `27124` è un endpoint MCP/HTTPS _separato_ ed è esplicitamente rifiutata dalla
-> route delle impostazioni. Per connettersi da un altro dispositivo, usa
-> `http://<tailscale-ip>:27123`.
+> Il plugin **Obsidian Local REST API** deve essere installato e in esecuzione. La sua interfaccia
+> REST è in ascolto su **HTTP `127.0.0.1:27123`** (l'URL di base predefinito). La porta `27124`
+> è un endpoint MCP/HTTPS _separato_ ed è esplicitamente rifiutata dalla route delle impostazioni.
+> Se ti connetti da un altro dispositivo, usa `http://<tailscale-ip>:27123`.
 
 ### Chiavi di configurazione (SQLite `key_value`, namespace `obsidian`)
 
-| Chiave            | Scopo                                                                 | Crittografato |
-| ----------------- | --------------------------------------------------------------------- | ------------- |
-| `api_key`         | Token bearer della Local REST API                                     | sì            |
-| `base_url`        | URL di base REST (predefinito `http://127.0.0.1:27123`)               | no            |
-| `vault_path`      | Percorso assoluto della directory del vault (per la sincronizzazione) | no            |
-| `webdav_username` | Nome utente WebDAV generato (sincronizzazione del vault)              | no            |
-| `webdav_password` | Password WebDAV generata (sincronizzazione del vault)                 | sì            |
-| `webdav_enabled`  | Indica se la sincronizzazione WebDAV del vault è abilitata            | no            |
+| Chiave            | Scopo                                                                 | Cifrato |
+| ----------------- | --------------------------------------------------------------------- | ------- |
+| `api_key`         | Token bearer dell'API REST locale                                     | sì      |
+| `base_url`        | URL di base REST (predefinito `http://127.0.0.1:27123`)               | no      |
+| `vault_path`      | Percorso assoluto della directory del vault (per la sincronizzazione) | no      |
+| `webdav_username` | Nome utente WebDAV generato (sincronizzazione del vault)              | no      |
+| `webdav_password` | Password WebDAV generata (sincronizzazione del vault)                 | sì      |
+| `webdav_enabled`  | Indica se la sincronizzazione WebDAV del vault è abilitata            | no      |
 
 ### Configurazione tramite REST
 
 ```bash
-# Salva e convalida il token della Local REST API (POST esegue la convalida tramite un controllo dello stato)
+# Salva e convalida il token dell'API REST locale (POST esegue la convalida tramite un controllo dello stato)
 curl -X POST http://localhost:20128/api/settings/obsidian \
   -H "Content-Type: application/json" \
   -d '{"token":"<obsidian-rest-api-key>","baseUrl":"http://127.0.0.1:27123"}'
@@ -71,20 +69,18 @@ curl -X POST http://localhost:20128/api/settings/obsidian \
 # Controlla lo stato della connessione (restituisce connected, hasToken, baseUrl, vaultPath)
 curl http://localhost:20128/api/settings/obsidian
 
-# Disconnetti (cancella il token archiviato)
+# Disconnetti (rimuove il token memorizzato)
 curl -X DELETE http://localhost:20128/api/settings/obsidian
 ```
 
-Tutti i metodi richiedono l'autenticazione alla dashboard. `POST` rifiuta qualsiasi URL
-sulla porta `27124` e convalida il token chiamando l'endpoint di stato della Local REST API
-prima di salvarlo.
+Tutti i metodi richiedono l'autenticazione alla dashboard. `POST` rifiuta qualsiasi URL sulla porta `27124`
+e convalida il token chiamando l'endpoint di stato dell'API REST locale prima di salvarlo.
 
-### Sincronizzazione WebDAV del vault
+### Sincronizzazione del vault tramite WebDAV
 
-`src/app/api/settings/obsidian/webdav/route.ts` gestisce una sincronizzazione opzionale
-del vault basata su WebDAV (orchestrata da `src/lib/obsidianSync.ts`). L'abilitazione
-configura OmniRoute affinché utilizzi una directory locale del vault e genera una coppia
-casuale di nome utente/password WebDAV:
+`src/app/api/settings/obsidian/webdav/route.ts` gestisce una sincronizzazione facoltativa del
+vault basata su WebDAV (eseguita da `src/lib/obsidianSync.ts`). Abilitandola, OmniRoute utilizza una
+directory locale del vault e genera una coppia casuale di nome utente/password WebDAV:
 
 ```bash
 # Abilita la sincronizzazione WebDAV per una directory del vault (genera nome utente/password)
@@ -95,71 +91,72 @@ curl -X POST http://localhost:20128/api/settings/obsidian/webdav \
 # Ottieni lo stato della sincronizzazione WebDAV (le credenziali vengono restituite solo quando è abilitata)
 curl http://localhost:20128/api/settings/obsidian/webdav
 
-# Disabilita la sincronizzazione WebDAV (cancella le credenziali + il file .stignore gestito)
+# Disabilita la sincronizzazione WebDAV (rimuove le credenziali e il file .stignore gestito)
 curl -X DELETE http://localhost:20128/api/settings/obsidian/webdav
 ```
 
-### Sorgente di contesto per chiave API (opzionale)
+### Sicurezza e trasporti
 
-La configurazione di Obsidian può essere definita **per ciascuna chiave API** tramite la
-tabella `api_key_context_sources` (`src/lib/db/apiKeyContextSources.ts`). Quando una
-chiamata MCP include l'id di una chiave API autenticata, `getObsidianConfigForApiKey()`
-preferisce il token, l'URL di base e il percorso del vault specifici di quella chiave
-(`source: "api_key"`); in caso contrario, ricorre alla configurazione globale
-(`source: "global"`).
+L'autenticazione WebDAV applica il monitoraggio e il blocco degli errori per IP (10 tentativi falliti in una finestra di 60 secondi attivano un blocco di 5 minuti con `429 Too Many Requests` e `Retry-After`). Poiché WebDAV trasmette credenziali di autenticazione di base, è fortemente consigliabile terminare TLS (o instradare su un tunnel sicuro come Tailscale o Cloudflare Tunnel) quando si accede all'endpoint WebDAV all'esterno del loopback.
 
-## Strumenti MCP (22)
+### Origine di contesto per chiave API (facoltativa)
 
-Definiti in `open-sse/mcp-server/tools/obsidianTools.ts`. Il token e l'URL di base vengono risolti
-per ogni chiamata (prima per chiave API, poi a livello globale). Gli strumenti che contattano il **server di sincronizzazione**
-OmniRoute (i quattro strumenti `obsidian_sync_*`) richiedono inoltre il token di autenticazione per la sincronizzazione configurato
-nelle impostazioni di OmniRoute.
+La configurazione di Obsidian può essere definita **per ogni chiave API** tramite la tabella `api_key_context_sources`
+(`src/lib/db/apiKeyContextSources.ts`). Quando una chiamata MCP include l'id di una chiave API autenticata,
+`getObsidianConfigForApiKey()` preferisce il token, l'URL di base e il percorso del vault specifici di tale chiave
+(`source: "api_key"`); in caso contrario, utilizza la configurazione globale come fallback (`source: "global"`).
+
+Gli strumenti MCP non relativi alla sincronizzazione richiedono che l'identità del chiamante sia risolta prima di leggere questa configurazione.
+Un chiamante privo di identità riceve `Obsidian API token not configured` e non viene inviata alcuna richiesta al vault.
+I chiamanti HTTP vengono risolti tramite le credenziali della richiesta; i chiamanti stdio
+possono essere risolti tramite `OMNIROUTE_API_KEY` o `ROUTER_API_KEY`. Un chiamante HTTP non risolto
+non può ereditare l'identità dell'ambiente del server. I soli ID segnaposto non autorizzano
+l'accesso; resta supportata una credenziale di ambiente valida che viene risolta come `env-key`.
+Le chiavi autenticate prive di una configurazione Obsidian specifica mantengono il fallback globale.
+I quattro strumenti `obsidian_sync_*` mantengono il proprio comportamento separato relativo al token di sincronizzazione.
+
+## strumenti MCP (22)
+
+Definito in `open-sse/mcp-server/tools/obsidianTools.ts`. Gli token/base-URL vengono risolti per chiamata (prima per chiave API, quindi globale). Strumenti che colpiscono lo OmniRoute** server di sincronizzazione** (i quattro strumenti `obsidian_sync_*` ) richiedono inoltre il token di autenticazione di sincronizzazione configurato nelle impostazioni OmniRoute.
 
 ### Strumenti di lettura (`read:obsidian`)
 
-| Strumento                    | Descrizione                                                                                                                       |
-| ---------------------------- | --------------------------------------------------------------------------------------------------------------------------------- |
-| `obsidian_check_status`      | Verifica se la Local REST API è raggiungibile e autenticata.                                                                      |
-| `obsidian_search_simple`     | Ricerca full-text nel contenuto delle note; restituisce estratti con i percorsi dei file.                                         |
-| `obsidian_search_structured` | Esegue ricerche usando un'espressione JSON Logic (filtri and/or/regex/path).                                                      |
-| `obsidian_read_note`         | Legge una nota tramite il percorso relativo al vault; facoltativamente un titolo/blocco/frontmatter specifico.                    |
-| `obsidian_list_vault`        | Elenca file e directory nel vault (albero di voci).                                                                               |
-| `obsidian_get_document_map`  | Ottiene la struttura dei titoli della nota come mappa di titoli → numeri di riga.                                                 |
-| `obsidian_get_note_metadata` | Ottiene frontmatter, tag, link e conteggio di caratteri/parole senza il contenuto completo.                                       |
-| `obsidian_get_active_file`   | Ottiene il percorso e il contenuto del file attualmente attivo in Obsidian.                                                       |
-| `obsidian_get_periodic_note` | Ottiene la nota periodica giornaliera/settimanale/mensile per una data (oggi, se omessa).                                         |
-| `obsidian_get_tags`          | Elenca tutti i tag del vault con le relative frequenze.                                                                           |
-| `obsidian_list_commands`     | Elenca gli ID dei comandi Obsidian disponibili (da usare con `obsidian_execute_command`).                                         |
-| `obsidian_sync_status`       | Stato del server di sincronizzazione OmniRoute: in esecuzione, nome del vault, porta, tempo di attività, ultima sincronizzazione. |
-| `obsidian_sync_conflicts`    | Elenca i conflitti di sincronizzazione irrisolti (percorso, percorso del conflitto, data di rilevamento).                         |
+| Attrezzo                     | Descrizione                                                                                                                           |
+| ---------------------------- | ------------------------------------------------------------------------------------------------------------------------------------- |
+| `obsidian_check_status`      | Controlla se il locale REST API è raggiungibile e autenticato.                                                                        |
+| `obsidian_search_simple`     | Ricerca full-text del contenuto delle note; restituisce frammenti con percorsi di file.                                               |
+| `obsidian_search_structured` | Cerca utilizzando un'espressione JSON Logic (filtri and/or/regex/path ).                                                              |
+| `obsidian_read_note`         | Leggere una nota in base al percorso relativo al vault; opzionalmente uno heading/block/frontmatter. specifico                        |
+| `obsidian_list_vault`        | Elenca file e directory nel vault (albero delle voci).                                                                                |
+| `obsidian_get_document_map`  | Ottieni la struttura dei titoli della nota come una mappa dei titoli → dei numeri di riga.                                            |
+| `obsidian_get_note_metadata` | Ottieni frontmatter, tag, link, conteggio char/word senza il contenuto completo.                                                      |
+| `obsidian_get_active_file`   | Ottieni il percorso del contenuto + del file attualmente attivo in Obsidian.                                                          |
+| `obsidian_get_periodic_note` | Ottieni la nota periodica daily/weekly/monthly per una data (oggi se omessa).                                                         |
+| `obsidian_get_tags`          | Elenca tutti i tag del vault con le relative frequenze.                                                                               |
+| `obsidian_list_commands`     | Elenca i comandi Obsidian disponibili IDs (da utilizzare con `obsidian_execute_command`).                                             |
+| `obsidian_sync_status`       | Stato del server di sincronizzazione OmniRoute : in esecuzione, nome del deposito, porta, tempo di attività, ultima sincronizzazione. |
+| `obsidian_sync_conflicts`    | Elenca i conflitti di sincronizzazione non risolti (percorso, percorso del conflitto, rilevato a).                                    |
 
 ### Strumenti di scrittura (`write:obsidian`)
 
-| Strumento                        | Descrizione                                                                                                 |
-| -------------------------------- | ----------------------------------------------------------------------------------------------------------- |
-| `obsidian_write_note`            | Crea o sovrascrive una nota con il contenuto Markdown specificato.                                          |
-| `obsidian_append_note`           | Aggiunge contenuto a una nota; facoltativamente a un titolo/blocco specifico.                               |
-| `obsidian_patch_note`            | Aggiunge, antepone o sostituisce in modo mirato in corrispondenza di un titolo, blocco o campo frontmatter. |
-| `obsidian_delete_note`           | Elimina definitivamente una nota dal vault.                                                                 |
-| `obsidian_move_note`             | Sposta o rinomina una nota all'interno del vault.                                                           |
-| `obsidian_execute_command`       | Esegue un comando Obsidian tramite il relativo ID.                                                          |
-| `obsidian_open_file`             | Apre un file in Obsidian (lo crea se non esiste).                                                           |
-| `obsidian_sync_trigger`          | Avvia una sincronizzazione bidirezionale immediata del vault desktop↔mobile.                                |
-| `obsidian_sync_resolve_conflict` | Risolve un conflitto di sincronizzazione: mantiene `local` (mobile), `remote` (desktop) oppure `keep-both`. |
+| Attrezzo                         | Descrizione                                                                                            |
+| -------------------------------- | ------------------------------------------------------------------------------------------------------ |
+| `obsidian_write_note`            | Crea o sovrascrivi una nota con un determinato contenuto Markdown.                                     |
+| `obsidian_append_note`           | Aggiungi contenuto a una nota; opzionalmente ad uno specifico heading/block.                           |
+| `obsidian_patch_note`            | Chirurgicamente append/prepend/replace in un campo di intestazione, blocco o materia anteriore.        |
+| `obsidian_delete_note`           | Elimina definitivamente una nota dal vault.                                                            |
+| `obsidian_move_note`             | Sposta o rinomina una nota all'interno del vault.                                                      |
+| `obsidian_execute_command`       | Esegui un comando Obsidian tramite il relativo comando ID.                                             |
+| `obsidian_open_file`             | Apri un file in Obsidian (lo crea se non esiste).                                                      |
+| `obsidian_sync_trigger`          | Attiva una sincronizzazione bidirezionale immediata del vault mobile ↔ desktop.                        |
+| `obsidian_sync_resolve_conflict` | Risolvi un conflitto di sincronizzazione: mantieni `local` (mobile), `remote` (desktop) o `keep-both`. |
 
 > [!NOTE]
-> Le destinazioni di `obsidian_patch_note` accettano un `targetType` pari a `heading | block | frontmatter`
-> e un'`operation` pari a `append | prepend | replace`, con un valore facoltativo
-> `createTargetIfMissing`. I quattro strumenti `obsidian_sync_*` comunicano con il server di sincronizzazione
-> locale (`http://127.0.0.1:27781` per impostazione predefinita) e richiedono il token di sincronizzazione.
+> I target `obsidian_patch_note` accettano `targetType` di `heading | block | frontmatter` e `operation` di `append | prepend | replace`, con `createTargetIfMissing` facoltativo. I quattro strumenti `obsidian_sync_*` comunicano con il server di sincronizzazione locale (`http://127.0.0.1:27781` per impostazione predefinita) e richiedono il token di sincronizzazione.
 
 ### Ambiti
 
-Gli strumenti di lettura richiedono `read:obsidian`; quelli di scrittura richiedono `write:obsidian`. L'applicazione
-è identica a quella di Notion: viene gestita da `withScopeEnforcement()` in
-`open-sse/mcp-server/server.ts`, subordinata a `OMNIROUTE_MCP_ENFORCE_SCOPES=true`, con
-gli ambiti consentiti ricavati da `OMNIROUTE_MCP_SCOPES` o dal contesto degli ambiti della chiave API. Vedere
-[MCP-SERVER.md](./MCP-SERVER.md).
+Gli strumenti di lettura richiedono `read:obsidian`; gli strumenti di scrittura richiedono `write:obsidian`. L'applicazione è identica a Notion — gestita da `withScopeEnforcement()` in `open-sse/mcp-server/server.ts`, delimitata su `OMNIROUTE_MCP_ENFORCE_SCOPES=true` e forzata per i chiamanti HTTP/SSE la cui chiave API è priva `manage`/`admin`, con ambiti consentiti provenienti da `OMNIROUTE_MCP_SCOPES` o dal contesto di ambito della chiave API. Vedi [MCP-SERVER.md](./MCP-SERVER.md).
 
 ## Endpoint
 

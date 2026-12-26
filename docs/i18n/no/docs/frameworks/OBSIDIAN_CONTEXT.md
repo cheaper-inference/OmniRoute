@@ -32,28 +32,28 @@ Klienten (`src/lib/obsidian/api.ts`) kapsler inn Local REST API med:
 
 ## Oppsett
 
-Det finnes **ingen miljøvariabel** for Obsidian-tokenet eller basis-URL-en — begge lagres
-i SQLite-tabellen `key_value` (navnerommet `obsidian`) via
+Det finnes **ingen miljøvariabel** for Obsidian-tokenet eller basis-URL-en — begge
+lagres i SQLite-tabellen `key_value` (navneområde `obsidian`) via
 `src/lib/db/obsidian.ts`. Tokenet er **kryptert ved lagring** (AES-256-GCM, med
-bakoverkompatibel reserve for klartekst). Konfigurer fra fanen **Kontekstkilder** i
+bakoverkompatibel reserve for klartekst). Konfigurer dette fra fanen **Kontekstkilder** i
 endepunktets kontrollpanel (`ObsidianSourceCard`), eller via REST-API-et for innstillinger.
 
 > [!IMPORTANT]
-> Tillegget **Obsidian Local REST API** må være installert og kjøre. REST-
+> Programtillegget **Obsidian Local REST API** må være installert og kjøre. REST-
 > grensesnittet lytter på **HTTP `127.0.0.1:27123`** (standard basis-URL). Port `27124`
-> er et _separat_ MCP/HTTPS-endepunkt og avvises uttrykkelig av innstillingsruten.
+> er et _separat_ MCP/HTTPS-endepunkt og avvises eksplisitt av innstillingsruten.
 > Hvis du kobler til fra en annen enhet, bruker du `http://<tailscale-ip>:27123`.
 
-### Konfigurasjonsnøkler (SQLite `key_value`, navnerommet `obsidian`)
+### Konfigurasjonsnøkler (SQLite `key_value`, navneområde `obsidian`)
 
-| Nøkkel            | Formål                                                | Kryptert |
-| ----------------- | ----------------------------------------------------- | -------- |
-| `api_key`         | Bearer-token for Local REST API                       | ja       |
-| `base_url`        | REST-basis-URL (standard `http://127.0.0.1:27123`)    | nei      |
-| `vault_path`      | Absolutt bane til hvelvkatalogen (for synkronisering) | nei      |
-| `webdav_username` | Generert WebDAV-brukernavn (hvelvsynkronisering)      | nei      |
-| `webdav_password` | Generert WebDAV-passord (hvelvsynkronisering)         | ja       |
-| `webdav_enabled`  | Om WebDAV-synkronisering av hvelvet er aktivert       | nei      |
+| Nøkkel            | Formål                                             | Kryptert |
+| ----------------- | -------------------------------------------------- | -------- |
+| `api_key`         | Bearer-token for Local REST API                    | ja       |
+| `base_url`        | REST-basis-URL (standard `http://127.0.0.1:27123`) | nei      |
+| `vault_path`      | Absolutt bane til hvelvmappen (for synkronisering) | nei      |
+| `webdav_username` | Generert WebDAV-brukernavn (hvelvsynkronisering)   | nei      |
+| `webdav_password` | Generert WebDAV-passord (hvelvsynkronisering)      | ja       |
+| `webdav_enabled`  | Om WebDAV-synkronisering av hvelvet er aktivert    | nei      |
 
 ### Konfigurer via REST
 
@@ -63,96 +63,97 @@ curl -X POST http://localhost:20128/api/settings/obsidian \
   -H "Content-Type: application/json" \
   -d '{"token":"<obsidian-rest-api-key>","baseUrl":"http://127.0.0.1:27123"}'
 
-# Kontroller tilkoblingsstatusen (returnerer connected, hasToken, baseUrl, vaultPath)
+# Kontroller tilkoblingsstatus (returnerer connected, hasToken, baseUrl, vaultPath)
 curl http://localhost:20128/api/settings/obsidian
 
 # Koble fra (sletter det lagrede tokenet)
 curl -X DELETE http://localhost:20128/api/settings/obsidian
 ```
 
-Alle metodene krever autentisering i kontrollpanelet. `POST` avviser alle URL-er på port
-`27124` og validerer tokenet ved å kalle statusendepunktet til Local REST API før lagring.
+Alle metodene krever autentisering mot kontrollpanelet. `POST` avviser alle URL-er på port `27124`
+og validerer tokenet ved å kalle statusendepunktet til Local REST API før lagring.
 
 ### WebDAV-synkronisering av hvelv
 
 `src/app/api/settings/obsidian/webdav/route.ts` administrerer en valgfri WebDAV-basert
-synkronisering av hvelvet (drevet av `src/lib/obsidianSync.ts`). Når den aktiveres,
-peker OmniRoute på en lokal hvelvkatalog og oppretter et tilfeldig WebDAV-brukernavn
-og -passord:
+hvelvsynkronisering (drevet av `src/lib/obsidianSync.ts`). Når den aktiveres, peker OmniRoute mot en
+lokal hvelvmappe og genererer et tilfeldig WebDAV-brukernavn/passord-par:
 
 ```bash
-# Aktiver WebDAV-synkronisering for en hvelvkatalog (oppretter brukernavn/passord)
+# Aktiver WebDAV-synkronisering for en hvelvmappe (genererer brukernavn/passord)
 curl -X POST http://localhost:20128/api/settings/obsidian/webdav \
   -H "Content-Type: application/json" \
   -d '{"vaultPath":"/home/me/MyVault"}'
 
-# Hent status for WebDAV-synkronisering (legitimasjon returneres bare mens den er aktivert)
+# Hent status for WebDAV-synkronisering (legitimasjon returneres bare når funksjonen er aktivert)
 curl http://localhost:20128/api/settings/obsidian/webdav
 
 # Deaktiver WebDAV-synkronisering (sletter legitimasjon og administrert .stignore)
 curl -X DELETE http://localhost:20128/api/settings/obsidian/webdav
 ```
 
+### Sikkerhet og transport
+
+WebDAV autentisering håndhever feilsporing og lockout per IP (10 mislykkede forsøk innen et 60-sekunders vindu utløser en 5-minutters lockout med `429 Too Many Requests` og `Retry-After`). Fordi WebDAV overfører grunnleggende autentiseringslegitimasjon, anbefales det sterkt å avslutte TLS (eller ruting over en sikker tunnel som Tailscale eller Cloudflare Tunnel) når du får tilgang til WebDAV endepunktet utenfor loopback.
+
 ### Kontekstkilde per API-nøkkel (valgfritt)
 
-Obsidian-konfigurasjonen kan avgrenses **per API-nøkkel** via tabellen
-`api_key_context_sources` (`src/lib/db/apiKeyContextSources.ts`). Når et MCP-kall
-inneholder en autentisert API-nøkkel-ID, foretrekker `getObsidianConfigForApiKey()`
-nøkkelens eget token, basis-URL og hvelvbane (`source: "api_key"`), og bruker ellers
-den globale konfigurasjonen som reserve (`source: "global"`).
+Obsidian-konfigurasjonen kan avgrenses **per API-nøkkel** via tabellen `api_key_context_sources`
+(`src/lib/db/apiKeyContextSources.ts`). Når et MCP-kall inneholder en autentisert API-
+nøkkel-ID, foretrekker `getObsidianConfigForApiKey()` nøkkelens eget token/basis-URL/hvelvbane
+(`source: "api_key"`) og bruker ellers den globale konfigurasjonen (`source: "global"`).
 
-## MCP-verktøy (22)
+MCP-verktøy som ikke brukes til synkronisering, krever en identifisert anroper før denne konfigurasjonen leses.
+En anroper uten identitet mottar `Obsidian API token not configured`, og ingen forespørsel
+sendes til hvelvet. HTTP-anropere identifiseres via legitimasjonen i forespørselen, mens stdio-anropere
+kan identifiseres via `OMNIROUTE_API_KEY` eller `ROUTER_API_KEY`. En uidentifisert HTTP-anroper
+kan ikke arve serverens miljøidentitet. Plassholder-ID-er alene gir ikke
+tilgang. Gyldig miljølegitimasjon som identifiseres som `env-key`, støttes fortsatt.
+Autentiserte nøkler uten egen Obsidian-konfigurasjon beholder den globale reservekonfigurasjonen.
+De fire `obsidian_sync_*`-verktøyene beholder sin separate håndtering av synkroniseringstokener.
 
-Definert i `open-sse/mcp-server/tools/obsidianTools.ts`. Tokenet og basis-URL-en løses
-per kall (først per API-nøkkel, deretter globalt). Verktøy som bruker OmniRoute-**synkroniseringsserveren**
-(de fire `obsidian_sync_*`-verktøyene), krever i tillegg autentiseringstokenet for synkronisering som er konfigurert
-i OmniRoute-innstillingene.
+## MCP verktøy (22)
+
+Definert i `open-sse/mcp-server/tools/obsidianTools.ts`. token/base-URL løses per samtale (per-API-nøkkel først, deretter global). Verktøy som treffer OmniRoute** synkroniseringsserver** (de fire `obsidian_sync_*` verktøyene) krever i tillegg sync auth token konfigurert i OmniRoute -innstillinger.
 
 ### Leseverktøy (`read:obsidian`)
 
-| Verktøy                      | Beskrivelse                                                                                           |
-| ---------------------------- | ----------------------------------------------------------------------------------------------------- |
-| `obsidian_check_status`      | Kontroller om det lokale REST-API-et er tilgjengelig og autentisert.                                  |
-| `obsidian_search_simple`     | Fulltekstsøk i notatinnhold; returnerer utdrag med filbaner.                                          |
-| `obsidian_search_structured` | Søk ved hjelp av et JSON Logic-uttrykk (and/or/regex/path-filtre).                                    |
-| `obsidian_read_note`         | Les et notat etter hvelvrelativ bane; eventuelt en bestemt overskrift/blokk/frontmatter.              |
-| `obsidian_list_vault`        | List opp filer og mapper i hvelvet (trestruktur med oppføringer).                                     |
-| `obsidian_get_document_map`  | Hent notatets overskriftsstruktur som en tilordning av overskrifter → linjenumre.                     |
-| `obsidian_get_note_metadata` | Hent frontmatter, tagger, lenker og antall tegn/ord uten hele innholdet.                              |
-| `obsidian_get_active_file`   | Hent banen og innholdet til filen som er aktiv i Obsidian.                                            |
-| `obsidian_get_periodic_note` | Hent det daglige/ukentlige/månedlige periodiske notatet for en dato (i dag hvis utelatt).             |
-| `obsidian_get_tags`          | List opp alle tagger i hvelvet med forekomstfrekvens.                                                 |
-| `obsidian_list_commands`     | List opp tilgjengelige Obsidian-kommando-ID-er (brukes med `obsidian_execute_command`).               |
-| `obsidian_sync_status`       | Status for OmniRoute-synkroniseringsserveren: kjører, hvelvnavn, port, oppetid, siste synkronisering. |
-| `obsidian_sync_conflicts`    | List opp uløste synkroniseringskonflikter (bane, konfliktbane, tidspunkt for oppdagelse).             |
+| Verktøy                      | Beskrivelse                                                                              |
+| ---------------------------- | ---------------------------------------------------------------------------------------- |
+| `obsidian_check_status`      | Sjekk om den lokale REST API er tilgjengelig og autentisert.                             |
+| `obsidian_search_simple`     | Fulltekstsøk av notatinnhold; returnerer utdrag med filstier.                            |
+| `obsidian_search_structured` | Søk med et JSON Logic-uttrykk (and/or/regex/path -filtre).                               |
+| `obsidian_read_note`         | Les et notat etter hvelv-relativ bane; eventuelt en spesifikk heading/block/frontmatter. |
+| `obsidian_list_vault`        | List filer og kataloger i hvelvet (tre med oppføringer).                                 |
+| `obsidian_get_document_map`  | Få notatets overskriftsstruktur som et kart over overskrifter → linjenummer.             |
+| `obsidian_get_note_metadata` | Få frontmatter, tagger, lenker, char/word count uten hele innholdet.                     |
+| `obsidian_get_active_file`   | Få banen + innholdet til den aktive filen i Obsidian.                                    |
+| `obsidian_get_periodic_note` | Få daily/weekly/monthly periodiske notat for en dato (i dag hvis utelatt).               |
+| `obsidian_get_tags`          | List opp alle hvelvtagger med deres frekvenser.                                          |
+| `obsidian_list_commands`     | List tilgjengelig Obsidian -kommando IDs (bruk med `obsidian_execute_command`).          |
+| `obsidian_sync_status`       | OmniRoute sync server status: kjører, hvelvnavn, port, oppetid, siste synkronisering.    |
+| `obsidian_sync_conflicts`    | List opp uløste synkroniseringskonflikter (bane, konfliktbane, oppdaget-ved).            |
 
 ### Skriveverktøy (`write:obsidian`)
 
-| Verktøy                          | Beskrivelse                                                                                                     |
-| -------------------------------- | --------------------------------------------------------------------------------------------------------------- |
-| `obsidian_write_note`            | Opprett eller overskriv et notat med angitt Markdown-innhold.                                                   |
-| `obsidian_append_note`           | Legg til innhold i et notat; eventuelt under en bestemt overskrift/blokk.                                       |
-| `obsidian_patch_note`            | Legg presist til foran/bak eller erstatt ved en overskrift, blokk eller et frontmatter-felt.                    |
-| `obsidian_delete_note`           | Slett et notat permanent fra hvelvet.                                                                           |
-| `obsidian_move_note`             | Flytt eller gi nytt navn til et notat i hvelvet.                                                                |
-| `obsidian_execute_command`       | Utfør en Obsidian-kommando ved hjelp av kommando-ID-en.                                                         |
-| `obsidian_open_file`             | Åpne en fil i Obsidian (oppretter den hvis den ikke finnes).                                                    |
-| `obsidian_sync_trigger`          | Utløs en umiddelbar toveis synkronisering av hvelvet mellom skrivebord↔mobil.                                   |
-| `obsidian_sync_resolve_conflict` | Løs en synkroniseringskonflikt: behold `local` (mobil), `remote` (skrivebord) eller `keep-both` (behold begge). |
+| Verktøy                          | Beskrivelse                                                                                   |
+| -------------------------------- | --------------------------------------------------------------------------------------------- |
+| `obsidian_write_note`            | Opprett eller overskriv et notat med gitt Markdown-innhold.                                   |
+| `obsidian_append_note`           | Legg til innhold i et notat; eventuelt til en bestemt heading/block.                          |
+| `obsidian_patch_note`            | Kirurgisk append/prepend/replace ved et overskrift-, blokk- eller frontmatter-felt.           |
+| `obsidian_delete_note`           | Slett et notat fra hvelvet permanent.                                                         |
+| `obsidian_move_note`             | Flytt eller gi nytt navn til en lapp i hvelvet.                                               |
+| `obsidian_execute_command`       | Utfør en Obsidian -kommando med dens kommando ID.                                             |
+| `obsidian_open_file`             | Åpne en fil i Obsidian (oppretter den hvis den ikke eksisterer).                              |
+| `obsidian_sync_trigger`          | Utløs en umiddelbar toveis synkronisering av desktop ↔ mobilhvelv.                            |
+| `obsidian_sync_resolve_conflict` | Løs en synkroniseringskonflikt: behold `local` (mobil), `remote` (desktop) eller `keep-both`. |
 
 > [!NOTE]
-> Mål for `obsidian_patch_note` godtar `targetType` med verdiene `heading | block | frontmatter`
-> og `operation` med verdiene `append | prepend | replace`, med en valgfri
-> `createTargetIfMissing`. De fire `obsidian_sync_*`-verktøyene kommuniserer med den lokale synkroniseringsserveren
-> (`http://127.0.0.1:27781` som standard) og krever synkroniseringstokenet.
+> `obsidian_patch_note` mål aksepterer `targetType` av `heading | block | frontmatter` og `operation` av `append | prepend | replace`, med en valgfri `createTargetIfMissing`. De fire `obsidian_sync_*` verktøyene snakker med den lokale synkroniseringsserveren (`http://127.0.0.1:27781` som standard) og krever synkroniseringstokenet.
 
-### Tilgangsområder
+### Omfang
 
-Leseverktøy krever `read:obsidian`; skriveverktøy krever `write:obsidian`. Håndhevingen
-er identisk med Notion — håndteres av `withScopeEnforcement()` i
-`open-sse/mcp-server/server.ts`, styres av `OMNIROUTE_MCP_ENFORCE_SCOPES=true`, med
-tillatte tilgangsområder hentet fra `OMNIROUTE_MCP_SCOPES` eller API-nøkkelens tilgangskontekst. Se
-[MCP-SERVER.md](./MCP-SERVER.md).
+Leseverktøy krever `read:obsidian`; skriveverktøy krever `write:obsidian`. Håndheving er identisk med Notion — som håndteres av `withScopeEnforcement()` i `open-sse/mcp-server/server.ts`, lukket på `OMNIROUTE_MCP_ENFORCE_SCOPES=true` og tvunget på for HTTP/SSE oppringere hvis API nøkkel mangler `manage`/`admin`, med tillatte omfang hentet fra `OMNIROUTE_MCP_SCOPES` eller API -nøkkelens omfangskontekst. Se [MCP-SERVER.md](./MCP-SERVER.md).
 
 ## Endepunkter
 

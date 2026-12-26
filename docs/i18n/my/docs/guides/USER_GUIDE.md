@@ -120,39 +120,40 @@ $20 ပေးပြီး ကန့်သတ်ချက်များနှင
 
 ## 📖 Provider စနစ်ထည့်သွင်းခြင်း
 
-CSV သို့မဟုတ် JSON ဖိုင်တစ်ခုမှ API-key ချိတ်ဆက်မှုများကို အစုလိုက်ထည့်ရန် **Dashboard → Providers → Import from file** ကို အသုံးပြုပါ။ ကော်လံများကို အစဉ်လိုက် သတ်မှတ်ထားသည် (`provider,name,apiKey,baseUrl,priority`)။ `provider` သည် စီမံခန့်ခွဲထားသော provider သို့မဟုတ် ကိုက်ညီမှုရှိသော node တစ်ခုအဖြစ် ရှိနှင့်ပြီးသား ဖြစ်ရမည်။ [CSV သို့မဟုတ် JSON ဖိုင်မှ provider များ ထည့်သွင်းခြင်း](../providers/CSV-IMPORT.md) ကို ကြည့်ပါ။
+CSV သို့မဟုတ် JSON ဖိုင်မှ API key ချိတ်ဆက်မှုများကို အစုလိုက်ထည့်ရန် **Dashboard → Providers → Import from file** ကို အသုံးပြုပါ။ ကော်လံများသည် အစဉ်လိုက်ဖြစ်သည် (`provider,name,apiKey,baseUrl,priority`)။ `provider` သည် စီမံခန့်ခွဲထားသော provider တစ်ခု သို့မဟုတ် ကိုက်ညီသည့် node တစ်ခုအဖြစ် ကြိုတင်ရှိရမည်။ [Import providers from a CSV or JSON file](../providers/CSV-IMPORT.md) ကို ကြည့်ပါ။
 
-### 🔐 စာရင်းသွင်းမှုအခြေပြု Provider များ
+### 🔐 Subscription Provider များ
 
 #### Claude Code (Pro/Max)
 
 ```bash
-Dashboard → Providers → Claude Code ကို ချိတ်ဆက်ပါ
-→ OAuth ဖြင့် ဝင်ရောက်ပါ → Token အလိုအလျောက် ပြန်လည်စတင်ခြင်း
-→ ၅ နာရီစာ + အပတ်စဉ် quota စောင့်ကြည့်ခြင်း
+Dashboard → Providers → Claude Code ချိတ်ဆက်ရန်
+→ OAuth login → Token အလိုအလျောက် refresh
+→ ၅ နာရီ + အပတ်စဉ် quota ခြေရာခံခြင်း
 
-မော်ဒယ်များ:
+Models:
   cc/claude-opus-4-7
   cc/claude-sonnet-4-6
   cc/claude-haiku-4-5-20251001
 ```
 
-**ကျွမ်းကျင်သူ အကြံပြုချက်:** ရှုပ်ထွေးသော လုပ်ငန်းများအတွက် Opus ကို အသုံးပြုပြီး မြန်နှုန်းအတွက် Sonnet ကို အသုံးပြုပါ။ OmniRoute သည် မော်ဒယ်တစ်ခုချင်းစီအလိုက် quota ကို စောင့်ကြည့်ပေးသည်!
+**အသုံးဝင်သော အကြံပြုချက်:** ရှုပ်ထွေးသောလုပ်ငန်းများအတွက် Opus၊ မြန်ဆန်မှုအတွက် Sonnet ကို အသုံးပြုပါ။ OmniRoute သည် model တစ်ခုချင်းစီအလိုက် quota ကို ခြေရာခံပေးသည်။
 
-OmniRoute host ပေါ်တွင် browser မရှိပါသလား။ Claude Code ဖြင့် ဝင်ရောက်ထားသည့် မည်သည့်နေရာတွင်မဆို `claude setup-token` ကို လုပ်ဆောင်ပြီး တစ်နှစ်သက်တမ်းရှိ token ကို **Setup Token** tab ထဲသို့ ကူးထည့်ပါ။ [Setup token ဖြင့် Claude Code အသုံးပြုခြင်း](../providers/CLAUDE_CODE_SETUP_TOKEN.md) ကို ကြည့်ပါ။
+OmniRoute host တွင် browser မရှိပါက Claude Code login ဝင်ထားသည့် မည်သည့်နေရာတွင်မဆို `claude setup-token` ကို run ပြီး တစ်နှစ်သက်တမ်းရှိ token ကို **Setup Token** tab ထဲသို့ paste လုပ်ပါ။ [Claude Code with a setup token](../providers/CLAUDE_CODE_SETUP_TOKEN.md) ကို ကြည့်ပါ။
 
-Claude နှင့် Claude Code နှင့် ကိုက်ညီသော route များသည် Opus နှင့် Sonnet
-မော်ဒယ်များအတွက် `max` thinking effort ကို ဆက်လက်ထိန်းသိမ်းထားသည်။ Haiku မော်ဒယ်များသည် `max` effort အဆင့်ကို လက်မခံသောကြောင့် OmniRoute သည်
-ထို request ကို upstream သို့ မပို့မီ high thinking budget အဖြစ် လျှော့ချပေးသည်။
+Claude နှင့် Claude Code-compatible route များသည် Opus နှင့် Sonnet
+model များအတွက် `max` thinking effort ကို ထိန်းသိမ်းပေးသည်။ Haiku model များသည် `max`
+effort tier ကို လက်မခံသောကြောင့် OmniRoute သည် အဆိုပါ request ကို upstream သို့ မပို့မီ
+မြင့်မားသော thinking budget သို့ လျှော့ချပြောင်းလဲပေးသည်။
 
 #### OpenAI Codex (Plus/Pro)
 
 ```bash
-Dashboard → Providers → Codex ကို ချိတ်ဆက်ပါ
-→ OAuth ဖြင့် ဝင်ရောက်ပါ (port 1455)
-→ ၅ နာရီစာ + အပတ်စဉ် ပြန်လည်သတ်မှတ်ခြင်း
+Dashboard → Providers → Codex ချိတ်ဆက်ရန်
+→ OAuth login (port 1455)
+→ ၅ နာရီ + အပတ်စဉ် reset
 
-မော်ဒယ်များ:
+Models:
   cx/gpt-5.5
   cx/gpt-5.4
   cx/gpt-5.3-codex
@@ -162,11 +163,11 @@ Dashboard → Providers → Codex ကို ချိတ်ဆက်ပါ
 #### GitHub Copilot
 
 ```bash
-Dashboard → Providers → GitHub ကို ချိတ်ဆက်ပါ
+Dashboard → Providers → GitHub ချိတ်ဆက်ရန်
 → GitHub မှတစ်ဆင့် OAuth
-→ လစဉ် ပြန်လည်သတ်မှတ်ခြင်း (လတိုင်း၏ ၁ ရက်နေ့)
+→ လစဉ် reset (လ၏ ၁ ရက်နေ့)
 
-မော်ဒယ်များ:
+Models:
   gh/gpt-5.5
   gh/gpt-5.4
   gh/claude-sonnet-4.6
@@ -174,88 +175,102 @@ Dashboard → Providers → GitHub ကို ချိတ်ဆက်ပါ
   gh/gemini-3.1-pro-preview
 ```
 
+**AI Credits (token အခြေပြု ငွေတောင်းခံခြင်း)။** GitHub မှ account အတွက်
+`credits_used` ကို report လုပ်သောအခါ Provider Limits card တွင် **AI Credits** row ကို
+ပြသပြီး လက်ရှိငွေတောင်းခံကာလအတွင်း အသုံးပြုထားသည့် credits ကို ဖော်ပြသည်။ unlimited
+organization plan များတွင်လည်း အလားတူဖြစ်သည်။
+
+**Local AI Credits limit။** GitHub connection ကို edit လုပ်ပြီး billing period တစ်ခုလျှင်
+**AI Credits limit per billing period** (`providerSpecificData.githubCreditLimit`) ကို သတ်မှတ်ပါ။ ဗလာထားပါက ပိတ်ထားမည်ဖြစ်ပြီး `0` ဖြစ်ပါက အဆိုပါ connection ကို အမြဲကျော်သွားမည်။ နောက်ဆုံး usage reading သည် limit နှင့် တူညီခြင်း သို့မဟုတ် ကျော်လွန်ခြင်းရှိပါက account ရွေးချယ်မှုသည် ထို connection ကို ကျော်သွားပြီး quota-policy cutoff ကဲ့သို့ပင် routing သည် သင့်အခြား connection များသို့ fallback လုပ်မည်။ ဤစစ်ဆေးမှုသည် ပုံမှန် quota refresh က စုဆောင်းထားပြီးသား usage ကိုသာ ဖတ်ရှုသည် — request path တွင် GitHub ကို မည်သည့်အခါမျှ မခေါ်ပါ — ထို့အပြင် fail open လုပ်သည်။ ဆိုလိုသည်မှာ usage reading ပျောက်ဆုံးနေခြင်း သို့မဟုတ် ဟောင်းနွမ်းနေခြင်း (၁၅ မိနစ်ထက်ပိုဟောင်းခြင်း၊ သို့မဟုတ် reset ပြုလုပ်ပြီးသည့် billing period မှ ဖြစ်ခြင်း) သည် connection ကို ပိတ်ဆို့မည်မဟုတ်ပါ။ ဤသည်မှာ local safeguard တစ်ခုသာဖြစ်ပြီး **အသုံးစရိတ်ကို အာမခံကန့်သတ်ပေးသည့် ceiling မဟုတ်ပါ**။ GitHub ၏ reporting နှောင့်နှေးမှု၊ refresh interval၊ လက်ရှိလုပ်ဆောင်နေသော request များနှင့် OmniRoute ပြင်ပအသုံးပြုမှုများကြောင့် သတ်မှတ်ချက်ကို ကျော်လွန်နိုင်သည်။ တိကျသော အမြင့်ဆုံးကန့်သတ်ချက်အတွက် GitHub ၏ ကိုယ်ပိုင် spending controls များကို အသုံးပြုပါ။
+
 ### 💰 စျေးသက်သာသော Provider များ
 
-#### GLM-4.7 (နေ့စဉ် ပြန်လည်သတ်မှတ်ခြင်း၊ $0.6/1M)
+#### GLM-4.7 (နေ့စဉ် reset၊ $0.6/1M)
 
 1. စာရင်းသွင်းရန်: [Zhipu AI](https://open.bigmodel.cn)
 2. Coding Plan မှ API key ရယူပါ
 3. Dashboard → Add API Key: Provider: `glm`, API Key: `your-key`
 
-**အသုံးပြုရန်:** `glm/glm-4.7` — **ကျွမ်းကျင်သူ အကြံပြုချက်:** Coding Plan သည် ကုန်ကျစရိတ် 1/7 ဖြင့် quota 3× ပေးသည်! နေ့စဉ် နံနက် 10:00 တွင် ပြန်လည်သတ်မှတ်သည်။
+**အသုံးပြုရန်:** `glm/glm-4.7` — **အသုံးဝင်သော အကြံပြုချက်:** Coding Plan သည် ကုန်ကျစရိတ် 1/7 ဖြင့် quota ၃ ဆ ပေးသည်။ နေ့စဉ် မနက် ၁၀:၀၀ နာရီတွင် reset လုပ်သည်။
 
-#### MiniMax M2.1 (၅ နာရီတိုင်း ပြန်လည်သတ်မှတ်ခြင်း၊ $0.20/1M)
+#### MiniMax M2.1 (၅ နာရီ reset၊ $0.20/1M)
 
 1. စာရင်းသွင်းရန်: [MiniMax](https://www.minimax.io)
-2. API key ရယူပါ → Dashboard → Add API Key
+2. API key ရယူရန် → Dashboard → Add API Key
 
-**အသုံးပြုရန်:** `minimax/MiniMax-M2.1` — **ကျွမ်းကျင်သူ အကြံပြုချက်:** ရှည်လျားသော context (1M tokens) အတွက် စျေးအသက်သာဆုံး ရွေးချယ်မှုဖြစ်သည်!
+**အသုံးပြုရန်:** `minimax/MiniMax-M2.1` — **အသုံးဝင်သော အကြံပြုချက်:** context ရှည်လျားသော လုပ်ငန်းများအတွက် စျေးအသက်သာဆုံး ရွေးချယ်မှု (tokens 1M) ဖြစ်သည်။
 
-#### Kimi K2 (တစ်လလျှင် ပုံသေ $9)
+#### Kimi K2 ($9/month flat)
 
 1. စာရင်းသွင်းရန်: [Moonshot AI](https://platform.kimi.ai?aff=omniroute)
-2. API key ရယူပါ → Dashboard → Add API Key
+2. API key ရယူရန် → Dashboard → Add API Key
 
-**အသုံးပြုရန်:** `kimi/kimi-k2.5` — **ကျွမ်းကျင်သူ အကြံပြုချက်:** 10M tokens အတွက် တစ်လလျှင် ပုံသေ $9 ဖြစ်သဖြင့် ထိရောက်သော ကုန်ကျစရိတ်မှာ $0.90/1M ဖြစ်သည်!
+**အသုံးပြုရန်:** `kimi/kimi-k2.5` — **အသုံးဝင်သော အကြံပြုချက်:** tokens 10M အတွက် တစ်လလျှင် ပုံသေ $9 ဖြစ်သောကြောင့် ထိရောက်သောကုန်ကျစရိတ်မှာ $0.90/1M ဖြစ်သည်။
 
 #### Baidu Qianfan / ERNIE
 
 1. စာရင်းသွင်းရန်: [Baidu AI Cloud Qianfan](https://cloud.baidu.com/product/wenxinworkshop)
-2. Qianfan API key တစ်ခု ဖန်တီးပါ → Dashboard → Add API Key: Provider: `qianfan`
+2. Qianfan API key ဖန်တီးရန် → Dashboard → Add API Key: Provider: `qianfan`
 
 **အသုံးပြုရန်:** `qianfan/ernie-5.1`, `qianfan/ernie-x1.1` သို့မဟုတ် အခြား Qianfan OpenAI-compatible model ID တစ်ခု။
 
 ### 🆓 အခမဲ့ Provider များ
 
-Authentication မလိုအပ်သော အခမဲ့ provider များ၏ provider စာမျက်နှာတွင် **No authentication required** ဘေး၌ ခလုတ်တစ်ခု ရှိသည်။
-၎င်းကို ပိတ်လိုက်ပါက ထို provider ကို ပိတ်ထားမည်ဖြစ်ပြီး Providers configured/compact view များမှ ဖယ်ရှားကာ
-၎င်း၏ မော်ဒယ်များကိုလည်း `/v1/models` မှ ဖယ်ရှားမည်ဖြစ်သည်။
+Authentication မလိုအပ်သော အခမဲ့ provider များတွင် ၎င်းတို့၏ provider စာမျက်နှာရှိ **No authentication required** ဘေးတွင် switch တစ်ခု ပါရှိသည်။ ၎င်းကို ပိတ်လိုက်ပါက ထို provider ကို disable လုပ်မည်၊ Providers configured/compact view များမှ ဖယ်ရှားမည်၊ ထို့အပြင် ၎င်း၏ model များကို `/v1/models` မှ ဖယ်ရှားမည်။
 
-#### Qoder (အခမဲ့ မော်ဒယ် ၉ ခု)
+#### Qoder (အခမဲ့ model ၉ ခု)
 
 ```bash
-Dashboard → Qoder ကို ချိတ်ဆက်ပါ → OAuth ဖြင့် ဝင်ရောက်ပါ → အသုံးပြုခွင့်သည် provider ၏ လက်ရှိ ကန့်သတ်ချက်များအပေါ် မူတည်သည်
+Dashboard → Qoder ချိတ်ဆက်ရန် → OAuth login → လက်ရှိ provider limits များအပေါ် မူတည်၍ အသုံးပြုခွင့်ရှိသည်
 
-မော်ဒယ်များ: if/qwen3.8-max-preview, if/qwen3.7-max, if/qwen3.7-plus, if/kimi-k3, if/kimi-k2.7-code, if/glm-5.2, if/deepseek-v4-pro, if/deepseek-v4-flash, if/minimax-m3
+Models: if/qwen3.8-max-preview, if/qwen3.7-max, if/qwen3.7-plus, if/kimi-k3, if/kimi-k2.7-code, if/glm-5.2, if/deepseek-v4-pro, if/deepseek-v4-flash, if/minimax-m3
 ```
 
 #### Kiro (Claude အခမဲ့)
 
 ```bash
-Dashboard → Kiro ကို ချိတ်ဆက်ပါ → AWS Builder ID သို့မဟုတ် Google/GitHub → တစ်လလျှင် credit ~50
+Dashboard → Kiro ချိတ်ဆက်ရန် → AWS Builder ID သို့မဟုတ် Google/GitHub → တစ်လလျှင် credits ~၅၀
 
-မော်ဒယ်များ: kr/claude-sonnet-4.5, kr/claude-haiku-4.5
+Models: kr/claude-sonnet-4.5, kr/claude-haiku-4.5
 ```
 
 ---
 
-## 🎨 ကွန်ဘိုများ
+## 🎨 Combos
 
-ကတ်တစ်ခုစီရှိ လက်ကိုင်ကို ဆွဲခြင်းဖြင့် **Dashboard → Combos** တွင် ကွန်ဘိုကတ်များကို တိုက်ရိုက် ပြန်လည်စီစဉ်နိုင်သည်။ အစီအစဉ်ကို SQLite တွင် သိမ်းဆည်းထားပြီး ပြန်လည်ဖွင့်သည့်အခါ မူလအတိုင်း ပြန်လည်ရယူပေးသည်။
+ပေါင်းစပ်ကတ်များကို တိုက်ရိုက်ပြန်စီနိုင်ပါသည်။** ဒက်ရှ်ဘုတ် → Combos** ကတ်တစ်ခုစီပေါ်ရှိ လက်ကိုင်ကို ဆွဲယူခြင်းဖြင့် မှာယူမှုကို SQLite တွင် သိမ်းဆည်းထားပြီး ပြန်လည်စတင်ချိန်တွင် ပြန်လည်ရယူသည်။
 
-### ဥပမာ 1: စာရင်းသွင်းမှုကို အများဆုံးအသုံးချခြင်း → စျေးသက်သာသော အရန်
+### ဝန်ဆောင်မှုပေးသူ၊ မော်ဒယ် သို့မဟုတ် အကောင့်ကို ရှာပါ။
 
-```
-Dashboard → Combos → အသစ်ဖန်တီးရန်
+ပေါင်းစပ်ဖန်တီးခြင်း သို့မဟုတ် တည်းဖြတ်ခြင်းတွင်၊ အဆင့်ဆင့်ပံ့ပိုးပေးသူ၊ မော်ဒယ်၊ အကောင့်နှင့် ပေါင်းစပ်ရည်ညွှန်းရွေးချယ်သူများသည် ဒေသတွင်း ရှာဖွေမှုအကွက်တစ်ခု ပါဝင်သည်။ ဖော်ပြထားသော အမည်၊ သတ်မှတ်ပေးသူ၊ ဝန်ဆောင်မှုပေးသူအမည်တူ သို့မဟုတ် မော်ဒယ်ရင်းမြစ်တစ်ခုဖြင့် ရှာဖွေပြီးနောက် ရလဒ်တစ်ခုကို နှိပ်ပါ သို့မဟုတ် မြှားခလုတ်များကို အသုံးပြု၍ Enter ရှာဖွေမှုများစွာသော စကားလုံးများအားလုံး တူညီရပါမည်။ ရှာဖွေမှုကို ရှင်းလင်းခြင်း သို့မဟုတ် Escape ကိုနှိပ်ခြင်းဖြင့် ရွေးချယ်ထားသောတန်ဖိုးကို မပြောင်းလဲစေပါ။
 
-အမည်: premium-coding
-မော်ဒယ်များ:
-  1. cc/claude-opus-4-7 (စာရင်းသွင်းမှု၏ အဓိကမော်ဒယ်)
-  2. glm/glm-4.7 (စျေးသက်သာသော အရန်၊ $0.6/1M)
-  3. minimax/MiniMax-M2.7 (စျေးအသက်သာဆုံး အရန်၊ $0.3/1M)
+ရှာဖွေနေစဉ် အလိုအလျောက် အကောင့်ရွေးချယ်မှုအား မြင်နိုင်မည်ဖြစ်သည်။ ၎င်း၏ ရွေးချယ်နိုင်သော အကောင့်ကန့်သတ်ချက်စာရင်းတွင် သီးခြားစစ်ထုတ်မှု ပါရှိသည်- မြင်သာသောရလဒ်များ အပြင်ဘက်တွင် ရွေးချယ်ထားသော အကောင့်များကို ဆက်လက်ရွေးချယ်ထားပြီး အရေအတွက်တွင် ၎င်းတို့ပါဝင်သည်။ အီးမေးလ် privacy ကိုဖွင့်ထားချိန်တွင် ဝှက်ထားသော အီးမေးလ်အပိုင်းအစများကို ရှာဖွေ၍မရနိုင်ပါ။ အဆင့်ကိုထည့်ကာ ပုံမှန်အတိုင်း ပေါင်းစပ်ကို သိမ်းဆည်းပါ။ query တစ်ခုရိုက်ခြင်းသည် မည်သည့်အရာကိုမျှ သိမ်းဆည်းခြင်း သို့မဟုတ် စမ်းသပ်ခြင်းမဟုတ်ပါ။
 
-CLI တွင် အသုံးပြုရန်: premium-coding
-```
+တူညီသော ဒေသတွင်းရှာဖွေမှုကို ချိတ်ဆက်မှု-စမ်းသပ်မှုမော်ဒယ်များ၊ စိတ်ကြိုက် CLI မူရင်းနှင့် နာမည်တူ မော်ဒယ်များနှင့် သိမ်းဆည်းထားသော ပရောက်စီရွေးချယ်မှုများအတွက် ရနိုင်ပါသည်။ လက်ရှိ သိမ်းဆည်းခြင်း၊ အသုံးချခြင်းနှင့် စမ်းသပ်ခြင်း လုပ်ဆောင်ချက်များ သီးခြားကျန်ရှိနေပါသည်။
 
-### ဥပမာ 2: အခမဲ့သီးသန့် (ကုန်ကျစရိတ် သုည)
+### ဥပမာ 1- စာရင်းသွင်းမှု အများဆုံးလုပ်ခြင်း → စျေးပေါသော Backup
 
 ```
-အမည်: free-combo
-မော်ဒယ်များ:
-  1. if/kimi-k2.7-code (အခမဲ့အသုံးပြုခွင့်ရှိသည်ဟု ဖော်ပြထားသည်၊ ဝန်ဆောင်မှုပေးသူ၏ ကန့်သတ်ချက်များ သက်ရောက်နိုင်သည်)
-  2. kr/qwen3-coder-next (Kiro အခမဲ့အရန်)
+Dashboard → Combos → Create New
 
-ကုန်ကျစရိတ်: လက်ရှိတွင် $0 ဟု ဖော်ပြထားသည်၊ စည်းကမ်းချက်များနှင့် ရရှိနိုင်မှုသည် ပြောင်းလဲနိုင်သည်
+Name: premium-coding
+Models:
+  1. cc/claude-opus-4-7 (Subscription primary)
+  2. glm/glm-4.7 (Cheap backup, $0.6/1M)
+  3. minimax/MiniMax-M2.7 (Cheapest fallback, $0.3/1M)
+
+Use in CLI: premium-coding
+```
+
+### ဥပမာ 2- Free-Only (သုညကုန်ကျစရိတ်)
+
+```
+Name: free-combo
+Models:
+  1. if/kimi-k2.7-code (listed free access; provider limits may apply)
+  2. kr/qwen3-coder-next (Kiro free fallback)
+
+Cost: currently listed as $0; terms and availability may change
 ```
 
 ---
@@ -336,85 +351,85 @@ API သော့: [ဒက်ရှ်ဘုတ်မှ]
 
 ---
 
-## 🚀 ဖြန့်ကျက်တပ်ဆင်ခြင်း
+## 🚀 ဖြန့်ကျက်ခြင်း။
 
 ### Global npm ထည့်သွင်းခြင်း (အကြံပြုထားသည်)
 
 ```bash
 npm install -g omniroute
 
-# ဖွဲ့စည်းမှုလမ်းညွှန်ကို ဖန်တီးပါ
+# Create config directory
 mkdir -p ~/.omniroute
 
-# .env ဖိုင်ကို ဖန်တီးပါ (.env.example ကို ကြည့်ပါ)
+# Create .env file (see .env.example)
 cp .env.example ~/.omniroute/.env
 
-# ဆာဗာကို စတင်ပါ
+# Start server
 omniroute
-# သို့မဟုတ် စိတ်ကြိုက် port ဖြင့်:
+# Or with custom port:
 omniroute --port 3000
 ```
 
-CLI သည် `~/.omniroute/.env` သို့မဟုတ် `./.env` မှ `.env` ကို အလိုအလျောက် ဖွင့်ပေးသည်။
+CLI သည် `.env` `~/.omniroute/.env` သို့မဟုတ် `./.env` မှ အလိုအလျောက်တင်ပေးသည်။ အလုပ်လုပ်သောလမ်းညွှန်ရှိ `./.env` သော့များ၏ခွင့်ပြုချက်စာရင်းတို (`REQUIRE_API_KEY`၊ ဒေသစံတော်ချိန်၊ အချိန်ဇုန်နှင့် အရောင်ဆက်တင်များကို ဆိပ်ကမ်းများမဟုတ်ဘဲ) တစ်ခုတည်းသာ သတ်မှတ်နိုင်သည်။ အခြားအရာအားလုံးကို `~/.omniroute/.env` တွင်ထည့်ပါ။ [CLI မိတ်ဆက်စာချုပ်များကို](CLI-LAUNCH-CONTRACTS.md#working-directory-env) ကြည့်ပါ။
 
-### Tray မုဒ်
+### ဗန်းမုဒ်
 
-OmniRoute ကို စနစ် tray တွင် စတင်ပါ:
+စနစ်ဗန်းတွင် OmniRoute စတင်ပါ။
 
 ```bash
 omniroute serve --tray
 ```
 
-ဆာဗာနှင့် tray အသင့်ဖြစ်ပြီးနောက် command သည် ပြန်လည်ပြီးဆုံးသည်။
+ဆာဗာနှင့် ဗန်းအဆင်သင့်ဖြစ်ပြီးနောက် အမိန့်ပြန်တက်လာသည်။
 
-ဆာဗာသည် terminal မရှိဘဲ ဆက်လက်လည်ပတ်နေသည်။
+ဆာဗာသည် terminal မပါဘဲ ဆက်လက်လုပ်ဆောင်သည်။
 
-Tray မုဒ်သည် macOS၊ Windows နှင့် ဂရပ်ဖစ် Linux session များကို ပံ့ပိုးသည်။ Tray မုဒ်သည် dashboard ကို အလိုအလျောက် မဖွင့်ပေးပါ။
+ဗန်းမုဒ်သည် macOS၊ Windows နှင့် ဂရပ်ဖစ် Linux ဆက်ရှင်များကို ပံ့ပိုးပေးသည်။ ဗန်းမုဒ်သည် ဒက်ရှ်ဘုတ်ကို အလိုအလျောက် မဖွင့်ပါ။
 
-အောက်ပါလုပ်ဆောင်ချက်များအတွက် tray မီနူးကို အသုံးပြုပါ:
+ဤလုပ်ဆောင်ချက်များအတွက် ဗန်းမီနူးကို အသုံးပြုပါ-
 
-- Dashboard ကို ဖွင့်ရန်။
-- `/dashboard/logs` ကို ဖွင့်ရန်။
-- အလိုအလျောက်စတင်မှုကို ပြောင်းလဲရန်။
-- OmniRoute ကို ရပ်တန့်ရန်။
+- ဒက်ရှ်ဘုတ်ကိုဖွင့်ပါ။
+- `/dashboard/logs` ကိုဖွင့်ပါ။
+- အလိုအလျောက်စတင်ခြင်းကို ပြောင်းလဲပါ။
+- OmniRoute။
 
-`--tray` ကို အောက်ပါရွေးချယ်စရာများနှင့် တွဲဖက်မသုံးပါနှင့်:
+`--tray` ဤရွေးချယ်မှုများနှင့် မပေါင်းစပ်ပါနှင့်။
 
 - `--daemon`
 - `--log`
 - `--no-recovery`
 
-ဤမုဒ်များသည် မတူညီသော process ပိုင်ဆိုင်မှု လိုအပ်သည်။
+ဤမုဒ်များသည် မတူညီသော လုပ်ငန်းစဉ် ပိုင်ဆိုင်မှုကို လိုအပ်သည်။
 
-စက်ထဲသို့ နောက်တစ်ကြိမ် login ဝင်သည့်အခါ စတင်ရန် ဖွင့်ပါ:
+နောက်စက်ဝင်ရောက်မှုတွင် စတင်ခြင်းအား ဖွင့်ပါ-
 
 ```bash
 omniroute autostart enable
 ```
 
-အလိုအလျောက်စတင်မှုသည် macOS၊ Windows နှင့် ဂရပ်ဖစ် Linux session များတွင် tray မုဒ်ကို အသုံးပြုသည်။ မျက်နှာပြင်မဲ့ Linux သည် လက်ရှိ systemd အသုံးပြုသူဝန်ဆောင်မှုကို အသုံးပြုသည်။
+အလိုအလျောက်စတင်ခြင်းသည် macOS၊ Windows နှင့် ဂရပ်ဖစ် Linux စက်ရှင်များတွင် ဗန်းမုဒ်ကို အသုံးပြုသည်။ Headless Linux သည် ရှိပြီးသား systemd အသုံးပြုသူဝန်ဆောင်မှုကို အသုံးပြုသည်။
 
-Login ဝင်ချိန် စတင်မှုကို ပိတ်ပါ:
+အကောင့်ဝင်ချိန်တွင် စတင်ခြင်းကို ပိတ်ပါ
 
 ```bash
 omniroute autostart disable
 ```
 
-### ဖယ်ရှားခြင်း
+### ဖြုတ်နေသည်
 
-OmniRoute ကို မလိုအပ်တော့သည့်အခါ ရှင်းလင်းစွာဖယ်ရှားရန် အမြန် script နှစ်ခု ပံ့ပိုးထားသည်:
+OmniRoute မလိုအပ်တော့သည့်အခါ၊ ရှင်းလင်းဖယ်ရှားရန်အတွက် အမြန် script နှစ်ခုကို ကျွန်ုပ်တို့ ပံ့ပိုးပေးသည်-
 
-| Command                  | လုပ်ဆောင်ချက်                                                                                          |
-| ------------------------ | ------------------------------------------------------------------------------------------------------ |
-| `npm run uninstall`      | စနစ်အက်ပ်ကို ဖယ်ရှားသော်လည်း `~/.omniroute` ရှိ **သင့် DB နှင့် ဖွဲ့စည်းမှုများကို ထိန်းသိမ်းထားသည်**။ |
-| `npm run uninstall:full` | အက်ပ်ကို ဖယ်ရှားပြီး **ဖွဲ့စည်းမှုများ၊ သော့များနှင့် database အားလုံးကို အပြီးတိုင် ဖျက်ပစ်သည်**။     |
+| အမိန့်ပေးသည်။            | အက်ရှင်                                                                                                    |
+| ------------------------ | ---------------------------------------------------------------------------------------------------------- |
+| `npm run uninstall`      | စနစ်အက်ပ်ကို ဖယ်ရှားသော်လည်း၊** သင်၏ DB နှင့် configurations များကိုသိမ်းဆည်းထားသည်။** `~/.omniroute` တွင် |
+| `npm run uninstall:full` | အက်ပ် AND အပြီးတိုင် ဖယ်ရှားသည်။** ဖွဲ့စည်းမှုပုံစံများ၊ သော့များနှင့် ဒေတာဘေ့စ်အားလုံးကို ဖျက်ပါ။** .     |
 
-> မှတ်ချက်: ဤ command များကို လုပ်ဆောင်ရန် OmniRoute ပရောဂျက်ဖိုင်တွဲသို့ သွားပြီး (clone ပြုလုပ်ထားပါက) ၎င်းတို့ကို လုပ်ဆောင်ပါ။ သို့မဟုတ် global အဖြစ် ထည့်သွင်းထားပါက `npm uninstall -g omniroute` ကို ရိုးရှင်းစွာ လုပ်ဆောင်နိုင်သည်။
+> မှတ်ချက်- ဤအမိန့်များကို လုပ်ဆောင်ရန်၊ OmniRoute ပရောဂျက်ဖိုင်တွဲသို့ သွားပါ (၎င်းကို ကလိုလ်လုပ်ထားလျှင်) နှင့် ၎င်းတို့ကို လုပ်ဆောင်ပါ။ တနည်းအားဖြင့်၊ တစ်ကမ္ဘာလုံးတွင်ထည့်သွင်းပါက၊ သင်သည် `npm uninstall -g omniroute` ရိုးရှင်းစွာ run နိုင်သည်။
 
-### VPS ဖြန့်ကျက်တပ်ဆင်ခြင်း
+### VPS ဖြန့်ကျက်ခြင်း။
 
 ```bash
-git clone https://github.com/diegosouzapw/OmniRoute.git
+git clone https://github.com/cheaper-inference/OmniRoute.git
 cd OmniRoute && npm install && npm run build
 
 export JWT_SECRET="your-secure-secret-change-this"
@@ -427,25 +442,25 @@ export NEXT_PUBLIC_BASE_URL="http://localhost:20128"
 export API_KEY_SECRET="endpoint-proxy-api-key-secret"
 
 npm run start
-# သို့မဟုတ်: pm2 start npm --name omniroute -- start
+# Or: pm2 start npm --name omniroute -- start
 ```
 
-### PM2 ဖြန့်ကျက်တပ်ဆင်ခြင်း (Memory နည်းပါးမှု)
+### PM2 ဖြန့်ကျက်မှု (မှတ်ဉာဏ်နည်း)
 
-RAM ကန့်သတ်ထားသော ဆာဗာများအတွက် memory limit ရွေးချယ်စရာကို အသုံးပြုပါ:
+RAM ကန့်သတ်ထားသောဆာဗာများအတွက်၊ မှတ်ဉာဏ်ကန့်သတ်ရွေးချယ်မှုကို အသုံးပြုပါ-
 
 ```bash
-# 512MB ကန့်သတ်ချက်ဖြင့် (မူလသတ်မှတ်ချက်)
+# With 512MB limit (default)
 pm2 start npm --name omniroute -- start
 
-# သို့မဟုတ် စိတ်ကြိုက် memory ကန့်သတ်ချက်ဖြင့်
+# Or with custom memory limit
 OMNIROUTE_MEMORY_MB=512 pm2 start npm --name omniroute -- start
 
-# သို့မဟုတ် ecosystem.config.js ကို အသုံးပြု၍
+# Or using ecosystem.config.js
 pm2 start ecosystem.config.js
 ```
 
-`ecosystem.config.js` ကို ဖန်တီးပါ:
+`ecosystem.config.js` ဖန်တီးပါ
 
 ```javascript
 module.exports = {
@@ -470,24 +485,24 @@ module.exports = {
 ### Docker
 
 ```bash
-# Image တည်ဆောက်ပါ (မူလသတ်မှတ်ချက် = codex/claude/droid ကြိုတင်ထည့်သွင်းထားသော runner-cli)
+# Build image (default = runner-cli with codex/claude/droid preinstalled)
 docker build -t omniroute:cli .
 
-# သယ်ဆောင်အသုံးပြုနိုင်သော မုဒ် (အကြံပြုထားသည်)
+# Portable mode (recommended)
 docker run -d --name omniroute -p 20128:20128 --env-file ./.env -v omniroute-data:/app/data omniroute:cli
 ```
 
-CLI binary များပါဝင်သော host-integrated မုဒ်အတွက် ပင်မစာရွက်စာတမ်းများရှိ Docker ကဏ္ဍကို ကြည့်ပါ။
+CLI binaries ဖြင့် host-integrated mode အတွက်၊ main docs ရှိ Docker အပိုင်းကို ကြည့်ပါ။
 
-### Void Linux (xbps-src)
+### ပျက်ပြယ် Linux (xbps-src)
 
-Void Linux အသုံးပြုသူများသည် `xbps-src` ဖြတ်ကျော်ကွန်ပိုင်လုပ်ခြင်း မူဘောင်ကို အသုံးပြု၍ OmniRoute ကို မူရင်းစနစ်နှင့် ကိုက်ညီသည့် ပက်ကေ့ချ်အဖြစ် ဖန်တီးပြီး ထည့်သွင်းနိုင်သည်။ ၎င်းသည် လိုအပ်သော `better-sqlite3` မူရင်း bindings များနှင့်အတူ Node.js standalone build ကို အလိုအလျောက် ပြုလုပ်ပေးသည်။
+Void Linux အသုံးပြုသူများသည် `xbps-src` cross-compilation မူဘောင်ကို အသုံးပြု၍ OmniRoute မူရင်းအတိုင်း ထုပ်ပိုးပြီး ထည့်သွင်းနိုင်သည်။ ၎င်းသည် လိုအပ်သော `better-sqlite3` ဇာတိနှောင်ကြိုးများနှင့်အတူ Node.js သီးသန့်တည်ဆောက်မှုကို အလိုအလျောက်လုပ်ဆောင်ပေးသည်။
 
 <details>
-<summary><b>xbps-src template ကို ကြည့်ရန်</b></summary>
+<summary><b>xbps-src နမူနာပုံစံကို ကြည့်ပါ။</b></summary>
 
 ```bash
-# 'omniroute' အတွက် template ဖိုင်
+# Template file for 'omniroute'
 pkgname=omniroute
 version=3.8.0
 revision=1
@@ -496,8 +511,8 @@ depends="openssl"
 short_desc="Universal AI gateway with smart routing for multiple LLM providers"
 maintainer="zenobit <zenobit@disroot.org>"
 license="MIT"
-homepage="https://github.com/diegosouzapw/OmniRoute"
-distfiles="https://github.com/diegosouzapw/OmniRoute/archive/refs/tags/v${version}.tar.gz"
+homepage="https://github.com/cheaper-inference/OmniRoute"
+distfiles="https://github.com/cheaper-inference/OmniRoute/archive/refs/tags/v${version}.tar.gz"
 checksum=009400afee90a9f32599d8fe734145cfd84098140b7287990183dde45ae2245b
 system_accounts="_omniroute"
 omniroute_homedir="/var/lib/omniroute"
@@ -508,7 +523,7 @@ export npm_config_fund=false
 export npm_config_audit=false
 
 do_build() {
-	# node-gyp အတွက် ပစ်မှတ် CPU architecture ကို သတ်မှတ်ပါ
+	# Determine target CPU arch for node-gyp
 	local _gyp_arch
 	case "$XBPS_TARGET_MACHINE" in
 		aarch64*) _gyp_arch=arm64 ;;
@@ -517,29 +532,29 @@ do_build() {
 		*) _gyp_arch=x64 ;;
 	esac
 
-	# 1) မှီခိုပက်ကေ့ချ်အားလုံးကို ထည့်သွင်းပါ – scripts များကို ကျော်ပါ
+	# 1) Install all deps – skip scripts
 	NODE_ENV=development npm ci --ignore-scripts
 
-	# 2) Next.js standalone bundle ကို build လုပ်ပါ
+	# 2) Build the Next.js standalone bundle
 	npm run build
 
-	# 3) static assets များကို standalone ထဲသို့ ကူးယူပါ
+	# 3) Copy static assets into standalone
 	cp -r .next/static .next/standalone/.next/static
 	[ -d public ] && cp -r public .next/standalone/public || true
 
-	# 4) better-sqlite3 မူရင်း binding ကို compile လုပ်ပါ
+	# 4) Compile better-sqlite3 native binding
 	local _node_gyp=/usr/lib/node_modules/npm/node_modules/node-gyp/bin/node-gyp.js
 	(cd node_modules/better-sqlite3 && node "$_node_gyp" rebuild --arch="$_gyp_arch")
 
-	# 5) compile လုပ်ထားသော binding ကို standalone bundle ထဲသို့ ထည့်ပါ
+	# 5) Place the compiled binding into the standalone bundle
 	local _bs3_release=.next/standalone/node_modules/better-sqlite3/build/Release
 	mkdir -p "$_bs3_release"
 	cp node_modules/better-sqlite3/build/Release/better_sqlite3.node "$_bs3_release/"
 
-	# 6) architecture အလိုက် သီးခြားဖြစ်သော sharp bundles များကို ဖယ်ရှားပါ
+	# 6) Remove arch-specific sharp bundles
 	rm -rf .next/standalone/node_modules/@img
 
-	# 7) Next.js static analysis က ချန်လှပ်ထားသည့် pino runtime မှီခိုပက်ကေ့ချ်များကို ကူးယူပါ-
+	# 7) Copy pino runtime deps omitted by Next.js static analysis:
 	for _mod in pino-abstract-transport split2 process-warning; do
 		cp -r "node_modules/$_mod" .next/standalone/node_modules/
 	done
@@ -553,7 +568,7 @@ do_install() {
 	vmkdir usr/lib/omniroute/.next
 	vcopy .next/standalone/. usr/lib/omniroute/.next/standalone
 
-	# ထည့်သွင်းပြီးနောက် hook ကြောင့် အလွတ် Next.js app router လမ်းညွှန်များကို ဖယ်ရှားခြင်းမှ ကာကွယ်ပါ
+	# Prevent removal of empty Next.js app router dirs by the post-install hook
 	for _d in \
 		.next/standalone/.next/server/app/dashboard \
 		.next/standalone/.next/server/app/dashboard/settings \
@@ -579,160 +594,191 @@ post_install() {
 
 </details>
 
-### ပတ်ဝန်းကျင် ကိန်းရှင်များ
+### ပတ်ဝန်းကျင် အပြောင်းအလဲများ
 
-| Variable                                | Default                              | Description                                                                                                                                                       |
-| --------------------------------------- | ------------------------------------ | ----------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `JWT_SECRET`                            | `omniroute-default-secret-change-me` | JWT လက်မှတ်ရေးထိုးခြင်းအတွက် လျှို့ဝှက်ချက် (**ထုတ်လုပ်ရေးပတ်ဝန်းကျင်တွင် ပြောင်းလဲပါ**)                                                                          |
-| `INITIAL_PASSWORD`                      | `CHANGEME`                           | ပထမဆုံး ဝင်ရောက်အသုံးပြုရန် စကားဝှက်                                                                                                                              |
-| `DATA_DIR`                              | `~/.omniroute`                       | ဒေတာလမ်းညွှန် (ဒေတာဘေ့စ်၊ အသုံးပြုမှု၊ မှတ်တမ်းများ)                                                                                                              |
-| `PORT`                                  | မူဘောင်၏ မူလသတ်မှတ်ချက်              | ဝန်ဆောင်မှု ပေါ့တ် (`20128` ကို နမူနာများတွင် အသုံးပြုထားသည်)                                                                                                     |
-| `HOSTNAME`                              | မူဘောင်၏ မူလသတ်မှတ်ချက်              | ချိတ်ဆက်မည့် ဟို့စ် (Docker တွင် မူလအတိုင်း `0.0.0.0`)                                                                                                            |
-| `NODE_ENV`                              | လည်ပတ်မှုပတ်ဝန်းကျင်၏ မူလသတ်မှတ်ချက် | ဖြန့်ကျက်အသုံးပြုရန် `production` ဟု သတ်မှတ်ပါ                                                                                                                    |
-| `NEXT_PUBLIC_BASE_URL`                  | `http://localhost:20128`             | ဒက်ရှ်ဘုတ်တွင် ပြသပြီး ဆာဗာသို့လည်း ဖော်ထုတ်ပေးသည့် အများသုံး အခြေခံ URL (အမွေဆက်ခံထားသော `BASE_URL` ကို အစားထိုးသည်)                                             |
-| `NEXT_PUBLIC_CLOUD_URL`                 | `https://omniroute.dev`              | Cloud စင့်ခ် အဆုံးမှတ်၏ အခြေခံ URL (အမွေဆက်ခံထားသော `CLOUD_URL` ကို အစားထိုးသည်)                                                                                  |
-| `API_KEY_SECRET`                        | `endpoint-proxy-api-key-secret`      | ထုတ်လုပ်ထားသော API key များအတွက် HMAC လျှို့ဝှက်ချက်                                                                                                              |
-| `REQUIRE_API_KEY`                       | `false`                              | `/v1/*` တွင် Bearer API key ကို မဖြစ်မနေ အသုံးပြုစေသည်                                                                                                            |
-| `ALLOW_API_KEY_REVEAL`                  | `false`                              | အထောက်အထားစိစစ်ပြီးသော ဒက်ရှ်ဘုတ်အသုံးပြုသူများအား သိမ်းဆည်းထားသည့် API key တန်ဖိုးအပြည့်အစုံကို လိုအပ်ချိန်တွင် ဖော်ပြခွင့်ပြုသည်                                |
-| `PROVIDER_LIMITS_SYNC_INTERVAL_MINUTES` | `70`                                 | ကက်ရှ်လုပ်ထားသော Provider Limits ဒေတာအတွက် ဆာဗာဘက်မှ ပြန်လည်စစ်ဆေးသည့် ကြိမ်နှုန်း၊ UI ပြန်လည်စစ်ဆေးရေး ခလုတ်များက ကိုယ်တိုင် စင့်ခ်လုပ်ခြင်းကို ဆက်လက်စတင်ပေးသည် |
-| `DISABLE_SQLITE_AUTO_BACKUP`            | `false`                              | ရေးသားခြင်း/တင်သွင်းခြင်း/ပြန်လည်ရယူခြင်းမပြုမီ အလိုအလျောက် SQLite snapshot များဖန်တီးခြင်းကို ပိတ်သည်၊ ကိုယ်တိုင် အရန်သိမ်းခြင်းမှာ ဆက်လက်အလုပ်လုပ်သည်           |
-| `APP_LOG_TO_FILE`                       | `true`                               | အပလီကေးရှင်းနှင့် စာရင်းစစ်မှတ်တမ်း ရလဒ်များကို ဒစ်ခ်သို့ ရေးသားခြင်း ဖွင့်ပေးသည်                                                                                 |
-| `AUTH_COOKIE_SECURE`                    | `false`                              | `Secure` အထောက်အထားစိစစ်ရေး cookie ကို မဖြစ်မနေ အသုံးပြုစေသည် (HTTPS reverse proxy နောက်ကွယ်တွင်)                                                                 |
-| `CLOUDFLARED_BIN`                       | မသတ်မှတ်ထားပါ                        | စီမံထိန်းချုပ်ထားသော ဒေါင်းလုဒ်အစား ရှိပြီးသား `cloudflared` binary ကို အသုံးပြုသည်                                                                               |
-| `CLOUDFLARED_PROTOCOL`                  | `http2`                              | စီမံထိန်းချုပ်ထားသော Quick Tunnels အတွက် ပို့ဆောင်ရေး ပရိုတိုကော (`http2`၊ `quic` သို့မဟုတ် `auto`)                                                               |
-| `OMNIROUTE_MEMORY_MB`                   | `512`                                | Node.js heap ကန့်သတ်ချက်ကို MB ဖြင့် သတ်မှတ်သည်                                                                                                                   |
-| `PROMPT_CACHE_MAX_SIZE`                 | `50`                                 | prompt cache ထည့်သွင်းချက် အများဆုံးအရေအတွက်                                                                                                                      |
-| `SEMANTIC_CACHE_MAX_SIZE`               | `100`                                | semantic cache ထည့်သွင်းချက် အများဆုံးအရေအတွက်                                                                                                                    |
+| ပြောင်းလဲနိုင်သော                              | ပုံသေ                                                       | ဖော်ပြချက်                                                                                                                                                                 |
+| ---------------------------------------------- | ----------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `JWT_SECRET`                                   | _(အလိုအလျောက်ထုတ်ပေးသည်)_                                   | JWT လက်မှတ်ထိုးခြင်း လျှို့ဝှက် — ပထမအပြေးတွင် အလိုအလျောက်ထုတ်ပေးပြီး `server.env` တွင် ဆက်လက်တည်ရှိနေပါသည်။ ဒေတာလမ်းညွှန်သည် ပေါ်ပင်ဖြစ်သောအခါ ၎င်းကို အတိအလင်းသတ်မှတ်ပါ။ |
+| `INITIAL_PASSWORD`                             | _(မသတ်မှတ်ရသေး)_                                            | ပထမဆုံး login password ပါ။ `.env.example` တွင် ဗလာဖြစ်နေသောကြောင့် npm/source တပ်ဆင်မှုများသည် တစ်ခုမှမပါပဲ စတင်ပြီး onboarding wizard မှ တောင်းဆိုသည်                     |
+| `DATA_DIR`                                     | `~/.omniroute`                                              | ဒေတာလမ်းညွှန် (db၊ အသုံးပြုမှု၊ မှတ်တမ်းများ)                                                                                                                              |
+| `PORT`                                         | မူဘောင်ပုံစံ                                                | ဝန်ဆောင်မှုဆိပ်ကမ်း (ဥပမာတွင်`20128` )                                                                                                                                     |
+| `HOSTNAME`                                     | မူဘောင်ပုံစံ                                                | host ကို စည်းပါ (Docker မူရင်းမှာ `0.0.0.0`)                                                                                                                               |
+| `NODE_ENV`                                     | runtime မူရင်း                                              | ဖြန့်ကျက်ရန်အတွက် `production` သတ်မှတ်ပါ။                                                                                                                                  |
+| `NEXT_PUBLIC_BASE_URL`                         | `http://localhost:20128`                                    | အများသူငှာ အခြေခံ URL ဒက်ရှ်ဘုတ်တွင် ပေါ်လာပြီး ဆာဗာနှင့် ထိတွေ့သည် (အမွေအနှစ် `BASE_URL` ကို အစားထိုးသည်)                                                                 |
+| `NEXT_PUBLIC_CLOUD_URL`                        | `https://omniroute.dev`                                     | Cloud စင့်ခ်လုပ်ခြင်း အဆုံးမှတ်အခြေခံ URL (အမွေအနှစ် `CLOUD_URL` ကို အစားထိုးသည်)                                                                                          |
+| `API_KEY_SECRET`                               | _(အလိုအလျောက်ထုတ်ပေးသည်)_                                   | ထုတ်လုပ်လိုက်တဲ့ API သော့များအတွက်HMAC လျှို့ဝှက်ချက် — ပထမဆုံး run တွင် အလိုအလျောက်ထုတ်ပေးပြီး `server.env` သို့ ဆက်လက်တည်ရှိနေသည်                                        |
+| `REQUIRE_API_KEY`                              | `false`                                                     | `/v1/*` တွင် Bearer API ကီးကို တွန်းအားပေးပါ။                                                                                                                              |
+| `ALLOW_API_KEY_REVEAL`                         | `false`                                                     | စစ်မှန်သော ဒက်ရှ်ဘုတ်အသုံးပြုသူများကို ဝယ်လိုအားတွင် သိမ်းဆည်းထားသော API သော့တန်ဖိုးများကို အပြည့်အစုံဖော်ပြခွင့်ပြုပါ။                                                    |
+| `PROVIDER_LIMITS_SYNC_INTERVAL_MINUTES`        | `70`                                                        | ကက်ရှ်လုပ်ထားသော ပံ့ပိုးပေးသူ ကန့်သတ်ဒေတာအတွက် ဆာဗာ-ဘေးမှ ပြန်လည်ဆန်းသစ်သည့် အပိုင်း၊ UI refresh ခလုတ်များသည် လူကိုယ်တိုင် စင့်ခ်လုပ်ခြင်းကို အစပျိုးဆဲဖြစ်သည်။            |
+| `PROVIDER_LIMITS_APIKEY_SYNC_INTERVAL_MINUTES` | _( `PROVIDER_LIMITS_SYNC_INTERVAL_MINUTES` ကို လိုက်နာသည်)_ | API-key (မဟုတ်သော OAuth) ချိတ်ဆက်မှုများတွင် ကက်ရှ်လုပ်ထားသည့် ပံ့ပိုးပေးသူ ကန့်သတ်ဒေတာအတွက် ဆာဗာ-ဘေးမှ ပြန်လည်ဆန်းသစ်မှုပုံစံ၊ မသတ်မှတ်ထားဘဲ OAuth ကြားကာလကို လိုက်နာသည်။ |
+| `DISABLE_SQLITE_AUTO_BACKUP`                   | `false`                                                     | writes/import/restore မတိုင်မီ အလိုအလျောက် SQLite လျှပ်တစ်ပြက်ရိုက်ချက်များကို ပိတ်ပါ။ လူကိုယ်တိုင် မိတ္တူကူးခြင်းများသည် အလုပ်မဖြစ်သေးပါ။                                 |
+| `APP_LOG_TO_FILE`                              | `true`                                                      | အပလီကေးရှင်းကိုဖွင့်ပြီး စာရင်းစစ်မှတ်တမ်းအထွက်ကို ဒစ်ခ်သို့ဖွင့်ပါ။                                                                                                       |
+| `AUTH_COOKIE_SECURE`                           | `false`                                                     | `Secure` auth cookie ကို အတင်းအကျပ် ( HTTPS ပြောင်းပြန် proxy နောက်တွင်)                                                                                                   |
+| `CLOUDFLARED_BIN`                              | သတ်မှတ်မထားပါ။                                              | စီမံခန့်ခွဲထားသောဒေါင်းလုဒ်အစား ရှိပြီးသား `cloudflared` ဒွိဒွိတစ်ခုကို သုံးပါ။                                                                                            |
+| `CLOUDFLARED_PROTOCOL`                         | `http2`                                                     | စီမံခန့်ခွဲထားသော အမြန်လိုဏ်ခေါင်းများ (`http2`၊ `quic`၊ သို့မဟုတ် `auto`)                                                                                                 |
+| `OMNIROUTE_MEMORY_MB`                          | `512`                                                       | Node.js heap ကန့်သတ်ချက် MB                                                                                                                                                |
+| `PROMPT_CACHE_MAX_SIZE`                        | `50`                                                        | အမြင့်ဆုံးအချက်ပြ ကက်ရှ် ထည့်သွင်းမှုများ                                                                                                                                  |
+| `SEMANTIC_CACHE_MAX_SIZE`                      | `100`                                                       | အများဆုံး semantic cache ထည့်သွင်းမှုများ                                                                                                                                  |
 
-ပတ်ဝန်းကျင် variable အပြည့်အစုံကို ကိုးကားရန် [README](../README.md) ကို ကြည့်ပါ။
+ပတ်ဝန်းကျင် ပြောင်းလဲနိုင်သော အကိုးအကား အပြည့်အစုံအတွက် [README](../README.md) ကို ကြည့်ပါ။
 
 ---
 
-## 📊 ရရှိနိုင်သော မော်ဒယ်များ
+## 📊 ရနိုင်သောမော်ဒယ်များ
 
 <details>
-<summary><b>ရရှိနိုင်သော မော်ဒယ်အားလုံးကို ကြည့်ရန်</b></summary>
+<summary><b>ရနိုင်သောမော်ဒယ်အားလုံးကိုကြည့်ပါ။</b></summary>
 
-> အောက်ပါစာရင်းကို v3.8.0 အတွက် `open-sse/config/providerRegistry.ts` မှ စိစစ်ရွေးချယ်ထားပါသည်။ Cloud catalog များ (Gemini၊ OpenRouter စသည်) ကို အလိုအလျောက် တစ်ပြေးညီဖြစ်အောင် ချိန်ညှိပေးထားပါသည် — လက်ရှိ catalog အပြည့်အစုံအတွက် **Dashboard → Providers → [provider] → Available Models** ကို ဖွင့်ပါ သို့မဟုတ် `GET /api/models/catalog` ကို ခေါ်ပါ။
+> အောက်ပါစာရင်းကို v3.8.0 အတွက် `open-sse/config/providerRegistry.ts` မှ ကောက်နှုတ်ထားပါသည်။ Cloud catalogs (Gemini, OpenRouter, etc.) ကို တိုက်ရိုက်လွှင့်ကတ်တလောက်ဖွင့်ခြင်းအတွက် dynamically — စင့်ခ်လုပ်သည်** ဒက်ရှ်ဘုတ် → ဝန်ဆောင်မှုပေးသူများ → [ဝန်ဆောင်မှုပေးသူ] → ရရှိနိုင်သည့် မော်ဒယ်များ** သို့မဟုတ် `GET /api/models/catalog` ကိုခေါ်ဆိုပါ။
 >
-> Provider တစ်ခု၏ ပင်မစာရင်းသည် လက်ရှိအခြေအနေနှင့် ကွဲလွဲသွားပါက၊ upstream catalog အရှင်ကို ရယူရန် ထိုစာမျက်နှာရှိ **Import from /models** ကို အသုံးပြုပါ (သို့မဟုတ် **Auto-Sync** ကို ဖွင့်ပါ)။ ၎င်းကို LLM7.io (`gemini-3.1-flash-lite`) နှင့် UncloseAI (`solidrust/Hermes-3-Llama-3.1-8B-AWQ`) တို့အတွက် v3.8.50 တွင် စစ်ဆေးအတည်ပြုခဲ့ပြီး၊ တူညီသော စမ်းသပ်မှုအတွင်း Pollinations ၏ အမည်မဖော်ဘဲ အသုံးပြုခွင့်မှာ upstream ကန့်သတ်ချက်အတိုင်း ဆက်လက်ရှိနေခဲ့သည်။
+> ဝန်ဆောင်မှုပေးသူ၏ built-in စာရင်း လွင့်သွားပါက အသုံးပြုပါ။** / မော်ဒယ်များမှ တင်သွင်းခြင်း။** ထိုစာမျက်နှာပေါ်တွင် (သို့မဟုတ်ဖွင့်ပါ။** အလိုအလျောက် စင့်ခ်လုပ်ခြင်း။** ) တိုက်ရိုက်ရေဆန်ကတ်တလောက်ကို ဆွဲထုတ်ပါ။ ၎င်းကို LLM7.io (`gemini-3.1-flash-lite`) နှင့် UncloseAI (`solidrust/Hermes-3-Llama-3.1-8B-AWQ`) အတွက် v3.8.50 တွင် အတည်ပြုထားသည်။ တူညီသောစမ်းသပ်မှုဖြတ်သန်းမှုအတွင်း ဝတ်မှုန်ကူးခြင်းအမည်မသိဝင်ရောက်ခွင့်သည် ရေစီးကြောင်းတွင် ကန့်သတ်ထားခဲ့သည်။
 
-**Claude Code (`cc/`)** — Pro/Max OAuth: `cc/claude-opus-4-8`, `cc/claude-opus-4-7`, `cc/claude-opus-4-6`, `cc/claude-opus-4-5-20251101`, `cc/claude-sonnet-4-6`, `cc/claude-sonnet-4-5-20250929`, `cc/claude-haiku-4-5-20251001`
+**Claude ကုဒ် (`cc/`)** — Pro/Max OAuth: `cc/claude-opus-4-8`, `cc/claude-opus-4-7`, `cc/claude-opus-4-6`, `cc/claude-opus-4-5-20251101`, `cc/claude-sonnet-4-6`, `cc/claude-sonnet-4-5-20250929`, `cc/claude-haiku-4-5-20251001`
 
-**Codex (`cx/`)** — Plus/Pro OAuth: `cx/gpt-5.5` (+ အားထုတ်မှုအဆင့်များ: `gpt-5.5-xhigh`, `gpt-5.5-high`, `gpt-5.5-medium`, `gpt-5.5-low`), `cx/gpt-5.4`, `cx/gpt-5.4-mini`, `cx/gpt-5.3-codex`, `cx/gpt-5.3-codex-spark`
+**Codex (`cx/`)** — Plus/Pro OAuth: `cx/gpt-5.5` (+ အားထုတ်မှု အဆင့်များ : `gpt-5.5-xhigh`, `gpt-5.5-high`, `gpt-5.5-medium`, `gpt-5.5-low`), `cx/gpt-5.4`, `cx/gpt-5.4-mini`, `cx/gpt-5.3-codex`, `cx/gpt-5.3-codex-spark`
 
 **GitHub Copilot (`gh/`)** — OAuth: `gh/gpt-5.5`, `gh/gpt-5.4`, `gh/gpt-5.4-mini`, `gh/gpt-5-mini`, `gh/gpt-5.3-codex`, `gh/claude-opus-4.7`, `gh/claude-opus-4.6`, `gh/claude-opus-4-5-20251101`, `gh/claude-sonnet-4.6`, `gh/claude-sonnet-4.5`, `gh/claude-haiku-4.5`, `gh/gemini-3.1-pro-preview`, `gh/gemini-3-flash-preview`, `gh/oswe-vscode-prime`
 
-**Kiro (`kr/`)** — အခမဲ့ OAuth: **Dashboard → Providers → Kiro → Available Models** အောက်တွင် ပြသထားသော လက်ရှိ catalog ကို အသုံးပြုပါ။ ရရှိနိုင်မှုသည် အကောင့်နှင့် အစီအစဉ်ပေါ် မူတည်ပါသည်။
+**Kiro (`kr/`)** — FREE OAuth: အောက်တွင်ဖော်ပြထားသော တိုက်ရိုက်ကတ်တလောက်ကို အသုံးပြုပါ။** ဒက်ရှ်ဘုတ် → ဝန်ဆောင်မှုပေးသူများ → Kiro → ရရှိနိုင်သော မော်ဒယ်များ** . ရရှိနိုင်မှုသည် အကောင့်နှင့် အစီအစဉ်ပေါ်တွင် မူတည်သည်။
 
-**Qoder (`if/`)** — အခမဲ့ OAuth: `if/qwen3.8-max-preview`, `if/qwen3.7-max`, `if/qwen3.7-plus`, `if/kimi-k3`, `if/kimi-k2.7-code`, `if/glm-5.2`, `if/deepseek-v4-pro`, `if/deepseek-v4-flash`, `if/minimax-m3`
+**Qoder (`if/`)** — FREE OAuth: `if/qwen3.8-max-preview`, `if/qwen3.7-max`, `if/qwen3.7-plus`, `if/kimi-k3`, `if/kimi-k2.7-code`, `if/glm-5.2`, `if/deepseek-v4-pro`, `if/deepseek-v4-flash`, `if/minimax-m3`
 
 **GLM (`glm/`, `glm-cn/`, `zai/`, `glmt/`)** — $0.2–0.6/1M: `glm/glm-5.1`, `glm/glm-5`, `glm/glm-5-turbo`, `glm/glm-4.7`, `glm/glm-4.7-flash`, `glm/glm-4.6`, `glm/glm-4.6v`, `glm/glm-4.5`, `glm/glm-4.5v`, `glm/glm-4.5-air`
 
 **MiniMax (`minimax/`, `minimax-cn/`)** — $0.2/1M: `minimax/MiniMax-M2.7`, `minimax/MiniMax-M2.7-highspeed`, `minimax/MiniMax-M2.5`, `minimax/MiniMax-M2.5-highspeed`
 
-**Kimi (`kimi/`, `kimi-coding/`, `kimi-coding-apikey/`)** — တစ်လလျှင် $9 နှုန်းထားတစ်ခုတည်း သို့မဟုတ် အသုံးပြုမှုအလိုက်: `kimi/kimi-k2.6`, `kimi/kimi-k2.5`
+**Kimi (`kimi/`, `kimi-coding/`, `kimi-coding-apikey/`)** — $9/mo အပြား သို့မဟုတ် တစ်ခါသုံး- `kimi/kimi-k2.6`, `kimi/kimi-k2.5`
 
-**DeepSeek (`ds/`)** — API key: `ds/deepseek-v4-pro`, `ds/deepseek-v4-flash`
+**DeepSeek (`ds/`)** — API : `ds/deepseek-v4-pro`, `ds/deepseek-v4-flash`
 
-**Groq (`groq/`)** — အလွန်မြန်ဆန်သော: `groq/llama-3.3-70b-versatile`, `groq/meta-llama/llama-4-maverick-17b-128e-instruct`, `groq/qwen/qwen3-32b`, `groq/openai/gpt-oss-120b`
+**Groq (`groq/`)** — အလွန်မြန်သည်- `groq/llama-3.3-70b-versatile`, `groq/meta-llama/llama-4-maverick-17b-128e-instruct`, `groq/qwen/qwen3-32b`, `groq/openai/gpt-oss-120b`
 
-**xAI (`xai/`)** — မူရင်း Grok: `xai/grok-4.3`, `xai/grok-4.20-multi-agent-0309`, `xai/grok-4.20-0309-reasoning`, `xai/grok-4.20-0309-non-reasoning`
+**xAI (`xai/`)** — Grok ဇာတိ- `xai/grok-4.3`, `xai/grok-4.20-multi-agent-0309`, `xai/grok-4.20-0309-reasoning`, `xai/grok-4.20-0309-non-reasoning`
 
-**Mistral (`mistral/`)** — EU တွင် host လုပ်ထားသော: `mistral/mistral-large-latest`, `mistral/mistral-medium-3-5`, `mistral/mistral-small-latest`, `mistral/devstral-latest`, `mistral/codestral-latest`
+**Mistral (`mistral/`)** — EU-hosted- `mistral/mistral-large-latest`, `mistral/mistral-medium-3-5` (အငြိမ်းစား 2027-04-30; `mistral/mistral-large-4` သုံးပါ), `mistral/mistral-small-latest`, `mistral/codestral-latest` (Mistral 2026-12-31 တွင် Codestral မှ အငြိမ်းစားယူသည်၊ OmniRoute ၎င်းကို 410 ဖြင့် ငြင်းပယ်သည်)
 
-**Perplexity (`pplx/`)** — ရှာဖွေမှုဖြင့် ဖြည့်စွက်ထားသော: `pplx/sonar-deep-research`, `pplx/sonar-reasoning-pro`, `pplx/sonar-pro`, `pplx/sonar`
+**စိတ်ရှုပ်ထွေးမှု (`pplx/`)** — ရှာဖွေမှု- တိုးမြှင့်ထားသည်- `pplx/sonar-deep-research`, `pplx/sonar-reasoning-pro`, `pplx/sonar-pro`, `pplx/sonar`
 
-**Together AI (`together/`)** — Open-source: `together/meta-llama/Llama-3.3-70B-Instruct-Turbo-Free` (အခမဲ့), `together/meta-llama/Llama-Vision-Free`, `together/deepseek-ai/DeepSeek-R1-Distill-Llama-70B-Free`, `together/deepseek-ai/DeepSeek-R1`, `together/Qwen/Qwen3-235B-A22B`, `together/meta-llama/Llama-4-Maverick-17B-128E-Instruct-FP8`
+**Together AI (`together/`)** — ပွင့်လင်းအရင်းအမြစ်- `together/meta-llama/Llama-3.3-70B-Instruct-Turbo-Free` (အခမဲ့), `together/meta-llama/Llama-Vision-Free`, `together/deepseek-ai/DeepSeek-R1-Distill-Llama-70B-Free`, `together/deepseek-ai/DeepSeek-R1`, `together/Qwen/Qwen3-235B-A22B`, `together/meta-llama/Llama-4-Maverick-17B-128E-Instruct-FP8`
 
-**Fireworks AI (`fireworks/`)** — မြန်ဆန်သော inference: `fireworks/accounts/fireworks/models/kimi-k2p6`, `fireworks/accounts/fireworks/models/minimax-m2p7`, `fireworks/accounts/fireworks/models/qwen3p6-plus`, `fireworks/accounts/fireworks/models/glm-5p1`, `fireworks/accounts/fireworks/models/deepseek-v4-pro`
+**Fireworks AI (`fireworks/`)** — မြန်သော အနုမာန `fireworks/accounts/fireworks/models/kimi-k2p6`, `fireworks/accounts/fireworks/models/minimax-m2p7`, `fireworks/accounts/fireworks/models/qwen3p6-plus`, `fireworks/accounts/fireworks/models/glm-5p1`, `fireworks/accounts/fireworks/models/deepseek-v4-pro`
 
-**Cerebras (`cerebras/`)** — Wafer အရွယ်အစား: `cerebras/zai-glm-4.7`, `cerebras/gpt-oss-120b`
+**Cerebras (`cerebras/`)** — Wafer-စကေး- `cerebras/zai-glm-4.7`, `cerebras/gpt-oss-120b`
 
-**Cohere (`cohere/`)** — RAG ကို အဓိကထားသော: `cohere/command-a-reasoning-08-2025`, `cohere/command-a-vision-07-2025`, `cohere/command-a-03-2025`, `cohere/command-r-08-2024`
+**Cohere (`cohere/`)** — RAG ကို အာရုံစိုက်သည်- `cohere/command-a-reasoning-08-2025`, `cohere/command-a-vision-07-2025`, `cohere/command-a-03-2025`, `cohere/command-r-08-2024`
 
-**NVIDIA NIM (`nvidia/`)** — လုပ်ငန်းသုံး: `nvidia/z-ai/glm-5.1`, `nvidia/minimaxai/minimax-m2.7`, `nvidia/google/gemma-4-31b-it`, `nvidia/mistralai/mistral-small-4-119b-2603`, `nvidia/mistralai/mistral-large-3-675b-instruct-2512`, `nvidia/qwen/qwen3.5-397b-a17b`, `nvidia/deepseek-ai/deepseek-v4-pro`, `nvidia/openai/gpt-oss-120b`, `nvidia/nvidia/nemotron-3-super-120b-a12b`
+**NVIDIA NIM (`nvidia/`)** — လုပ်ငန်း- `nvidia/google/gemma-4-31b-it`, `nvidia/nvidia/nemotron-3.5-super-vl-120b-a12b`, `nvidia/nvidia/nemotron-3-ultra-550b-a55b`, `nvidia/nvidia/nemotron-3.5-lightning-30b-a3b`
 
 **Baidu Qianfan (`qianfan/`)** — ERNIE: `qianfan/ernie-5.1`, `qianfan/ernie-5.0-thinking-latest`, `qianfan/ernie-x1.1`
 
-**Ollama Cloud (`ollama-cloud/`)**: `ollama-cloud/deepseek-v4-pro`, `ollama-cloud/deepseek-v4-flash`, `ollama-cloud/kimi-k2.6`, `ollama-cloud/glm-5.1`, `ollama-cloud/minimax-m2.7`, `ollama-cloud/gemma4:31b`, `ollama-cloud/qwen3.5:397b`
+**Ollama တိမ်တိုက် (`ollama-cloud/`)** : `ollama-cloud/deepseek-v4-pro`, `ollama-cloud/deepseek-v4-flash`, `ollama-cloud/kimi-k2.6`, `ollama-cloud/glm-5.1`, `ollama-cloud/minimax-m2.7`, `ollama-cloud/gemma4:31b`, `ollama-cloud/qwen3.5:397b`
 
-**Gemini (Google Cloud `gemini/`)**: Google မှ API key တစ်ခုချင်းစီအလိုက် လက်ရှိအခြေအနေနှင့် တစ်ပြေးညီ ချိန်ညှိထားသည် — တည်ငြိမ်သောစာရင်း မရှိပါ။ **Dashboard → Providers** တွင် key တစ်ခုကို ချိတ်ဆက်ပြီး လက်ရှိ catalog ကို ထည့်သွင်းရန် **Available Models** ကို အသုံးပြုပါ (ဥပမာ `gemini/gemini-3-pro`, `gemini/gemini-3-flash`)။
+**Gemini (Google တိမ်တိုက် `gemini/`)** − Google — တည်ငြိမ်စာရင်းမှ API ကီးတစ်ခုလျှင် တိုက်ရိုက်စင့်ခ်လုပ်ထားသည်။ သော့ချိတ်ပါ။** ဒက်ရှ်ဘုတ် → ဝန်ဆောင်မှုပေးသူများ** ထို့နောက်အသုံးပြုပါ။** ရနိုင်သောမော်ဒယ်များ** လက်ရှိ ကတ်တလောက်ကို တင်သွင်းရန် (ဥပမာ `gemini/gemini-3-pro`, `gemini/gemini-3-flash`)။
 
-**အခြား တွဲဖက်အသုံးပြုနိုင်သော provider များ** (ရွေးချယ်ထားသော): `cohere`, `databricks`, `snowflake`, `together`, `vertex`, `alibaba`, `alibaba-cn`, `bedrock` (`aws-bedrock` မှတစ်ဆင့်), `azure-ai`, `openrouter` (တိုက်ရိုက်ဖြတ်သန်းပေးသော catalog), `siliconflow`, `hyperbolic`, `huggingface`, `featherless-ai`, `cloudflare-ai`, `scaleway`, `deepinfra`, `vercel-ai-gateway`, `bazaarlink`, `friendliai`, `nous-research`, `reka`, `volcengine`, `ai21`, `gigachat`။ တစ်ခုချင်းစီသည် `providerRegistry.ts` တွင် ကိုယ်ပိုင် မော်ဒယ်စာရင်းကို ထိန်းသိမ်းထားပြီး provider က `/models` endpoint ကို ပံ့ပိုးပေးသည့်အခါ အလိုအလျောက် တစ်ပြေးညီဖြစ်အောင် ချိန်ညှိနိုင်ပါသည်။
+#### လျှောက်လွှာပုံသေအထောက်အထားများဖြင့် Vertex AI
 
-**မော်ဒယ် ID များနှင့်ပတ်သက်သည့် မှတ်ချက်:** OmniRoute သည် provider မူရင်း ID များ (`claude-opus-4-8`, `gpt-5.5`, `glm-5.1`, `MiniMax-M2.7`, `kimi-k2.5`, `grok-4.20-0309-reasoning`) ကို အသုံးပြုပါသည်။ Upstream API က ထိုပုံစံအတိုင်း လိုအပ်သောကြောင့် အချို့ ID များတွင် အစက်ဖြင့်ရေးထားသော version များ ပါဝင်ပါသည်။ မော်ဒယ်တစ်ခုကို အထက်တွင် စာရင်းမပြုထားပါက ရရှိနိုင်မှုကို အတည်ပြုရန် `omniroute models --search <term>` ကို လုပ်ဆောင်ပါ သို့မဟုတ် `GET /api/models/catalog` ကို ခေါ်ပါ။
+ADC မူရင်းအတိုင်း ပိတ်ထားသည်။ ဆာဗာတွင် `OMNIROUTE_VERTEX_ADC=true` ဦးစွာသတ်မှတ်ပါ- ၎င်းသည် သော့မဲ့ Vertex ချိတ်ဆက်မှုကို OmniRoute လက်ခံသူ၏ ကိုယ်ပိုင် Google Cloud အထောက်အထားကို အသုံးပြုခွင့်ပေးသည်။
+
+ဒေသန္တရ OmniRoute ဆာဗာအတွက်၊ ဆာဗာကို လုပ်ဆောင်သော အသုံးပြုသူအနေဖြင့် ဤအမိန့်များကို လုပ်ဆောင်ပါ။
+
+```bash
+gcloud auth application-default login
+export GOOGLE_CLOUD_PROJECT=my-vertex-project
+```
+
+ထိုပတ်ဝန်းကျင်ဖြင့် OmniRoute စတင်ပါ။ ၌** ဒက်ရှ်ဘုတ် → ဝန်ဆောင်မှုပေးသူများ** တစ်ခုထည့်ပါ။** Vertex AI** သို့မဟုတ်** Vertex AI မိတ်ဖက်များ** ချိတ်ဆက်မှု။ ဆာဗာ၏ပရောဂျက်ကို အစားထိုးလိုပါက Google Cloud ပရောဂျက် ID တွင် အထောက်အထားအကွက်ကို ကွက်လပ်ထားကာ၊ ဒေသတစ်ခုကို ရွေးချယ်ပါ။ မူရင်းဒေသသည် `us-central1` ဖြစ်သည်။ သုံးပါ။** စစ်ဆေးပါ။** ဆာဗာသည် မသိမ်းဆည်းမီ တိုကင်တစ်ခုကို ရယူနိုင်ကြောင်း အတည်ပြုရန်။
+
+ပံ့ပိုးပေးထားသည့် API သော့ သို့မဟုတ် ဝန်ဆောင်မှုအကောင့် အထောက်အထားသည် ဦးစားပေးဖြစ်သည်။ အကွက်လပ်သောအခါ၊ OmniRoute ဝန်ဆောင်မှုအကောင့်တစ်ခုအတွက် `GOOGLE_APPLICATION_CREDENTIALS` သို့မဟုတ် ခွင့်ပြုထားသောအသုံးပြုသူ JSON ဖိုင်ကို စစ်ဆေးသည်၊ ထို့နောက် gcloud မှ ဖန်တီးထားသော local ADC ဖိုင်၊ ထို့နောက် Google Cloud တွင် ပူးတွဲပါရှိသော ဝန်ဆောင်မှုအကောင့်ကို စစ်ဆေးသည်။ OmniRoute လုပ်ငန်းစဉ်သည် ၎င်း၏ ADC ဖိုင်ကိုဖတ်နိုင်သည့် gcloud ကိုဖွင့်ပါ။ အဝေးထိန်းဆာဗာ သို့မဟုတ် ကွန်တိန်နာအတွက်၊ ထိုပတ်ဝန်းကျင်ရှိ အထောက်အထားများကို ပေးပါ။
+
+ချိတ်ဆက်မှုပရောဂျက်သည် `GOOGLE_CLOUD_PROJECT` နှင့် `GCLOUD_PROJECT` ထက် သာလွန်သည်။ တစ်ခုမျှမသတ်မှတ်ထားပါက ဝန်ဆောင်မှုအကောင့်ဖိုင် သို့မဟုတ် Google Cloud runtime သည် ၎င်း၏ပရောဂျက်ကို ပံ့ပိုးပေးနိုင်ပါသည်။ gcloud အသုံးပြုသူ ADC ဖိုင်သည် Vertex အရင်းအမြစ်ပရောဂျက်မှ သီးခြားခွဲတမ်းပရောဂျက်တစ်ခုကို သတ်မှတ်နိုင်သည်။ [Google Cloud ၏ ADC စနစ်ထည့်သွင်းမှုလမ်းညွှန်](https://docs.cloud.google.com/docs/authentication/provide-credentials-adc) နှင့် [REST ခွဲတမ်းပရောဂျက်လိုအပ်ချက်များကို](https://docs.cloud.google.com/docs/authentication/rest) ကြည့်ပါ။
+
+**အခြားသော တွဲဖက်ဝန်ဆောင်မှုပေးသူများ** (ရွေးချယ်ထားသည်): `cohere`, `databricks`, `snowflake`, `together`, `vertex`, `alibaba`, `alibaba-cn`, `bedrock` (via `aws-bedrock`), `azure-ai`, `openrouter` (passthrough catalog), `siliconflow`, `hyperbolic`, `huggingface`, `featherless-ai`, `cloudflare-ai`, `scaleway`, `deepinfra`, `vercel-ai-gateway` `bazaarlink`, `friendliai` `reka` `nous-research`, `volcengine`, `ai21` `gigachat` တစ်ခုစီသည် ၎င်း၏ကိုယ်ပိုင်မော်ဒယ်စာရင်းကို `providerRegistry.ts` တွင် ထိန်းသိမ်းထားပြီး ပံ့ပိုးသူမှ `/models` အဆုံးအမှတ်ကို ဖော်ထုတ်သည့်အခါ အလိုအလျောက် စင့်ခ်လုပ်နိုင်သည်။
+
+**မော်ဒယ် IDs၏မှတ်ချက်။** OmniRoute သည် ပံ့ပိုးသူ-ဇာတိ IDs (`claude-opus-4-8`, `gpt-5.5`, `glm-5.1`, `MiniMax-M2.7`, `kimi-k2.5`, `grok-4.20-0309-reasoning`) ကို အသုံးပြုသည်။ အချို့ IDs အစက်အပြောက် ဗားရှင်းများ ပါ၀င်သည် ၊ အကြောင်းမှာ အထက်စီးကြောင်း API ၎င်းတို့ကို မျှော်လင့်ထားပုံ ဖြစ်ပါသည်။ အထက်တွင်ဖော်ပြထားသော မော်ဒယ်မရှိပါက `omniroute models --search <term>` ကိုဖွင့်ပါ သို့မဟုတ် ရရှိနိုင်မှုကို အတည်ပြုရန် `GET /api/models/catalog` နှိပ်ပါ။
 
 </details>
 
 ---
 
-## 🧩 အဆင့်မြင့် လုပ်ဆောင်ချက်များ
+## 🧩 အဆင့်မြင့်အင်္ဂါရပ်များ
 
-### စိတ်ကြိုက် မော်ဒယ်များ
+### စိတ်ကြိုက်မော်ဒယ်များ
 
-အက်ပ်အပ်ဒိတ်ကို စောင့်စရာမလိုဘဲ မည်သည့် provider တွင်မဆို မည်သည့် model ID ကိုမဆို ထည့်သွင်းနိုင်သည်-
+အက်ပ်အပ်ဒိတ်ကို မစောင့်ဘဲ မည်သည့်ဝန်ဆောင်မှုပေးသူထံမဆို မော်ဒယ် ID ကို ထည့်ပါ-
 
 ```bash
-# API မှတစ်ဆင့်
+# Via API
 curl -X POST http://localhost:20128/api/provider-models \
   -H "Content-Type: application/json" \
   -d '{"provider": "openai", "modelId": "gpt-5.2", "modelName": "GPT-5.2"}'
 
-# စာရင်းပြရန်- curl http://localhost:20128/api/provider-models?provider=openai
-# ဖယ်ရှားရန်- curl -X DELETE "http://localhost:20128/api/provider-models?provider=openai&model=gpt-5.2"
+# List: curl http://localhost:20128/api/provider-models?provider=openai
+# Remove: curl -X DELETE "http://localhost:20128/api/provider-models?provider=openai&model=gpt-5.2"
 ```
 
-သို့မဟုတ် Dashboard ရှိ **Providers → [Provider] → Custom Models** ကို အသုံးပြုပါ။
+သို့မဟုတ် Dashboard ကိုသုံးပါ-** ပံ့ပိုးပေးသူများ → [Provider] → စိတ်ကြိုက်မော်ဒယ်များ** .
 
-မှတ်ချက်များ-
+မှတ်စုများ-
 
-- OpenRouter နှင့် OpenAI/Anthropic-compatible provider များကို **Available Models** မှသာ စီမံခန့်ခွဲသည်။ ကိုယ်တိုင်ထည့်သွင်းခြင်း၊ import ပြုလုပ်ခြင်းနှင့် အလိုအလျောက် sync ပြုလုပ်ခြင်းအားလုံးသည် တူညီသော available-model စာရင်းထဲသို့ ဝင်ရောက်သောကြောင့် ထို provider များအတွက် သီးခြား Custom Models ကဏ္ဍ မရှိပါ။
-- **Custom Models** ကဏ္ဍသည် စီမံထားသော available-model import များကို မပံ့ပိုးသည့် provider များအတွက် ရည်ရွယ်ထားသည်။
+- OpenRouter နှင့် OpenAI/Anthropic-compatible ဝန်ဆောင်မှုပေးသူများထံမှ စီမံခန့်ခွဲသည်။** ရနိုင်သောမော်ဒယ်များ** အားလုံးအတွက် တူညီသောရရှိနိုင်သည့် မော်ဒယ်စာရင်းတွင် မြေအားလုံးကို ကိုယ်တိုင်ထည့်သွင်းခြင်း၊ တင်သွင်းခြင်းနှင့် အလိုအလျောက် စင့်ခ်လုပ်ခြင်းတို့ကြောင့် ၎င်းတို့အတွက် သီးခြား Custom Models ကဏ္ဍ မရှိပါ။
+- ဟိ** စိတ်ကြိုက်မော်ဒယ်များ** အပိုင်းသည် စီမံရရှိနိုင်သော မော်ဒယ်တင်သွင်းမှုများကို မဖော်ပြသော ဝန်ဆောင်မှုပေးသူများအတွက် ရည်ရွယ်ပါသည်။
 
-### စိတ်ကြိုက် OpenAI-Compatible Provider များ
+### စိတ်ကြိုက် Messages အဆုံးမှတ်တစ်ခုပါရှိသော Anthropic တွင် ပါ၀င်သည်။
 
-OpenAI API ကို အသုံးပြုဆက်သွယ်နိုင်သည့် မည်သည့် gateway ကိုမဆို (ကိုယ်တိုင် host လုပ်ထားသော proxy၊ vLLM သို့မဟုတ် ပြင်ပ aggregator)
-၎င်း၏ကိုယ်ပိုင် provider node အဖြစ် ထည့်သွင်းနိုင်သည်-
+built-in ပေးပို့ရန်**Anthropic** တံခါးပေါက်မှတဆင့် API သော့ချိတ်ဆက်မှု၊ ချိတ်ဆက်မှုကို တည်းဖြတ်ပါ၊ ရွေးချယ်ပါ။** အဆင့်မြင့်- အခြေခံ URL ကို ထပ်ရေးပါ။** ၊ ဥပမာ `https://gateway.example/v1/messages?deployment=blue`. OmniRoute တောင်းဆိုမှုများအတွက်နှင့် ချိတ်ဆက်မှုစစ်ဆေးခြင်းအတွက် ၎င်း URL အသုံးပြုသည်။ query တွင် `beta` parameter မပါရှိဘဲ ကျန်သော query ကို ရေးထားသည့်အတိုင်း ထားမှသာ `beta=true` ပေါင်းထည့်သောကြောင့် URL တွင် ရေးထိုးထားသည့်အတိုင်း ဆက်လက်အလုပ်လုပ်ပါသည်။ ခွဲခြမ်းစိတ်ဖြာခြင်းမရှိသော URL သို့မဟုတ် ၎င်းသည် `http` သို့မဟုတ် `https` မဟုတ်သော ၊ `api.anthropic.com` သို့ ပြန်ကျသွားမည့်အစား တောင်းဆိုမှုကို မအောင်မြင်ပါ။
 
-1. **Providers → Add OpenAI Compatible**။
-2. **Name**: node အတွက် ပြသမည့် အညွှန်းအမည်။
-3. **Prefix**: routing အမည်။ Client များသည် model များကို `<prefix>/<model>` ပုံစံဖြင့် ခေါ်ဆိုသောကြောင့်
-   prefix `mygw` ပါသော node သည် `mygw/gpt-4o-mini` ကို ဝန်ဆောင်မှုပေးသည်။ မဖြစ်မနေလိုအပ်ပြီး စာလုံးကန့်သတ်ချက် မရှိပါ။
-4. **API Type**: gateway က ဝန်ဆောင်မှုပေးသည့် endpoint အမျိုးအစားစု (Chat Completions၊ Responses၊
-   Embeddings၊ audio၊ images)။
-5. **Base URL**: `/v1` အထိ ပါဝင်သည့် API root (ဥပမာ
-   `https://gateway.example.com/v1`) ဖြစ်ပြီး `/chat/completions` path အပြည့်အစုံ မဟုတ်ပါ။ ပုံမှန်မဟုတ်သော
-   path များရှိသည့် gateway များတွင် ၎င်းတို့ကို **Advanced Settings** (chat path၊ models path) အောက်၌ သတ်မှတ်ပါ။
-6. **API Key (for Check)** အကွက်သည် ချိတ်ဆက်မှုကိုသာ စမ်းသပ်သည်။ Node ကို ဖန်တီးပြီးနောက်
-   ၎င်းကိုဖွင့်၍ request များအသုံးပြုမည့် key ကို သိမ်းဆည်းရန် **Add Connection** ကို အသုံးပြုပါ။
+အဆုံးမှတ်သည် API သော့များနှင့်သာ သက်ဆိုင်ပါသည်။ ဤချိတ်ဆက်မှုတွင် Claude OAuth တိုကင် (`sk-ant-oat…`) သည် Anthropic၏ ကိုယ်ပိုင်အဆုံးမှတ်ကို သိမ်းဆည်းထားသည်။ စနစ်ထည့်သွင်းခြင်းတိုကင်များကို Claude ကုဒ်ဝန်ဆောင်မှုပေးသူတွင်ပိုင်ဆိုင်သည်၊ [`claude setup-token` တိုကင်ဖြင့်Claude ကုဒ်ကို](../providers/CLAUDE_CODE_SETUP_TOKEN.md) ကြည့်ပါ။
 
-Node သည် `openai-compatible-<apiType>-<uuid>` ပုံစံရှိ internal id တစ်ခု ရရှိမည်ဖြစ်သည်။ ၎င်းကို မည်သည့်အခါမျှ
-ရိုက်ထည့်ရန် မလိုအပ်ဘဲ prefix သည် အများသုံးအမည် ဖြစ်သည်။
+### စိတ်ကြိုက် OpenAI-လိုက်ဖက်သောဝန်ဆောင်မှုပေးသူများ
 
-#### သီးသန့်သတ်မှတ်ထားသော prefix များ
+OpenAI API (ကိုယ်တိုင်လက်ခံဆောင်ရွက်ပေးထားသည့် ပရောက်စီ၊ vLLM၊ ပြင်ပအဖွဲ့အစည်းပေါင်းစည်းမှု) ကို ၎င်း၏ကိုယ်ပိုင်ဝန်ဆောင်မှုပေးသူ ညွှန်မှုအဖြစ် ပြောဆိုသည့် မည်သည့်ဂိတ်ဝေးကိုမဆို ထည့်သွင်းနိုင်သည်-
 
-Prefix သည် built-in provider တစ်ခု၏ id သို့မဟုတ် alias (ဥပမာ `openai`၊ `cf`) မဖြစ်ရသကဲ့သို့
-ရပ်ဆိုင်းထားသော provider တစ်ခု၏ id လည်း မဖြစ်ရပါ။ Model resolver သည် custom node များမတိုင်မီ
-built-in id နှင့် alias များကို စစ်ဆေးသောကြောင့် အဆိုပါ prefix များအနက် တစ်ခုကို အသုံးပြုသည့် node သည် traffic ကို မည်သည့်အခါမျှ လက်ခံရရှိမည် မဟုတ်ပါ-
-`<prefix>/model` သည် ထိုအစား built-in provider သို့ ရောက်သွားမည် သို့မဟုတ် ထို provider ကို
-ရပ်ဆိုင်းထားပါက လုံခြုံစွာ ပိတ်ပင်သွားမည်ဖြစ်သည်။ ထိုကဲ့သို့သော prefix ဖြင့် node တစ်ခုကို ဖန်တီးခြင်း သို့မဟုတ် ပြင်ဆင်ခြင်းကို အောက်ပါ error ဖြင့် ငြင်းပယ်မည်-
+1. **ပံ့ပိုးပေးသူများ → Add OpenAI Compatible** .
+2. **နာမည်** : node အတွက် ပြကွက် အညွှန်း။
+3. **ရှေ့ဆက်** : လမ်းကြောင်းအမည်။ ဖောက်သည်များသည် မော်ဒယ်များကို `<prefix>/<model>` ဟုခေါ်သည်၊ ထို့ကြောင့် ရှေ့ဆက် `mygw` ပါသော node သည် `mygw/gpt-4o-mini` လုပ်ဆောင်သည်။ လိုအပ်သည်; ဇာတ်ကောင်ကန့်သတ်ချက်မရှိပါ။
+4. **API အမျိုးအစား** : တံခါးပေါက်မှ ဆောင်ရွက်ပေးသော အဆုံးမှတ်မိသားစု (ချတ်ပြီးစီးမှုများ၊ တုံ့ပြန်မှုများ၊ ထည့်သွင်းမှုများ၊ အသံ၊ ရုပ်ပုံများ)။
+5. **အခြေခံ URL** API root၊ အထိနှင့် `/v1` အပါအဝင် (ဥပမာ `https://gateway.example.com/v1`) ၊ `/chat/completions` လမ်းကြောင်း အပြည့်အစုံ မဟုတ်ပါ။ စံမမီသော လမ်းကြောင်းများပါရှိသော ဂိတ်ဝများသည် ၎င်းတို့ကို အောက်တွင်ထားရှိသည်။** အဆင့်မြင့် ဆက်တင်များ** (စကားပြောလမ်းကြောင်း၊ မော်ဒယ်လမ်းကြောင်း)။
+6. ဟိ**API သော့ (စစ်ဆေးရန်)** အကွက်သည် ချိတ်ဆက်မှုကိုသာ စမ်းသပ်သည်။ node ကိုဖန်တီးပြီးနောက်၎င်းကိုဖွင့်ပြီးအသုံးပြုပါ။** ချိတ်ဆက်မှုထည့်ပါ။** တောင်းဆိုမှုများအသုံးပြုမည့်သော့ကိုသိမ်းဆည်းရန်။
+
+node သည် ပုံစံ `openai-compatible-<apiType>-<uuid>`၏ အတွင်း id ကို ရရှိသည် . ၎င်းကိုသင်ရိုက်ရန်မလိုအပ်ပါ၊ ရှေ့ဆက်သည် အများသူငှာအမည်ဖြစ်သည်။
+
+#### သီးသန့်ရှေ့ဆက်များ
+
+ရှေ့ဆက်သည် တပ်ဆင်ထားသောဝန်ဆောင်မှုပေးသူ၏ id သို့မဟုတ် alias (ဥပမာ `openai`၊ `cf`) နှင့် အငြိမ်းစားဝန်ဆောင်မှုပေးသူ၏ id မဟုတ်ပါ။ မော်ဒယ်ဖြေရှင်းသူသည် စိတ်ကြိုက် node များရှေ့တွင် built-in ids နှင့် aliases ကို စစ်ဆေးသည်၊ ထို့ကြောင့် အဆိုပါ prefix များထဲမှ တစ်ခုကို အသုံးပြုသော node သည် traffic ကို ဘယ်တော့မှ လက်ခံမည်မဟုတ်ပါ- `<prefix>/model` ၎င်းအစား built-in ဝန်ဆောင်မှုပေးသူထံ ရောက်သွားလိမ့်မည်၊ သို့မဟုတ် ထိုပေးဆောင်သူမှ အနားယူသွားပါက ပိတ်သွားမည်မဟုတ်ပါ။ ထိုကဲ့သို့သော ရှေ့ဆက်တွဲပါရှိသော node တစ်ခုကို ဖန်တီးခြင်း သို့မဟုတ် တည်းဖြတ်ခြင်းကို ငြင်းပယ်သည်-
 
 ```text
-prefix: "<prefix>" သည် သီးသန့်သတ်မှတ်ထားသော provider prefix ဖြစ်သည် — အခြား prefix တစ်ခုကို ရွေးချယ်ပါ (သီးသန့်သတ်မှတ်ထားသော ids/aliases များကို custom node များအတွက် အသုံးမပြုနိုင်ပါ၊ အဘယ်ကြောင့်ဆိုသော် <prefix>/model ကဲ့သို့ request များသည် built-in provider သို့ route လုပ်မည် သို့မဟုတ် ရပ်ဆိုင်းထားပါက လုံခြုံစွာ ပိတ်ပင်မည်ဖြစ်သောကြောင့် ဖြစ်သည်)
+prefix: "<prefix>" is a reserved provider prefix — choose a different prefix (reserved ids/aliases cannot be used for custom nodes because requests like <prefix>/model route to a built-in provider or fail closed when retired)
 ```
 
-ကွဲပြားသော prefix (`mygw`၊ `acme-proxy`) တစ်ခုကို ရွေးချယ်ပါ။ Custom node တစ်ခုသို့ ပေးပို့သော request များသည်
-built-in provider သို့မဟုတ် ၎င်း၏ credential များကို ဖော်ပြသည့် error ဖြင့် မအောင်မြင်ပါက node ၏ prefix သည်
-သီးသန့်သတ်မှတ်ထားခြင်း ရှိမရှိ စစ်ဆေးပါ။ ဤစည်းမျဉ်း မရှိမီ သိမ်းဆည်းထားသော node များသည် ဆက်လက်သိမ်းဆည်းထားဆဲဖြစ်သော်လည်း ၎င်းတို့၏ prefix သည်
-built-in provider သို့ route လုပ်သည်။ Node ကို ပြင်ဆင်ပြီး prefix အသစ်တစ်ခု သတ်မှတ်ပါ။
+ထူးခြားသောရှေ့ဆက် (`mygw`, `acme-proxy`) ကို ရွေးပါ။ Built-in ပံ့ပိုးပေးသူ သို့မဟုတ် ၎င်း၏အထောက်အထားများကို အမည်ပေးသည့် စိတ်ကြိုက် node တစ်ခုသို့ တောင်းဆိုမှုများ မအောင်မြင်ပါက၊ node ၏ရှေ့ဆက်ကို သိမ်းဆည်းထားခြင်းရှိမရှိ စစ်ဆေးပါ- ဤစည်းမျဉ်းမတည်ရှိမီက သိမ်းဆည်းထားသော ဆုံမှတ်များကို သိမ်းဆည်းထားဆဲဖြစ်သော်လည်း ၎င်းတို့၏ ရှေ့ဆက်လမ်းကြောင်းများကို တပ်ဆင်ပေးသူထံသို့ ပေးပို့ပါ။ node ကို တည်းဖြတ်ပြီး ရှေ့ဆက်အသစ်တစ်ခု ပေးလိုက်ပါ။
 
-### OmniRoute Peer များကို ကွင်းဆက်ချိတ်ဆက်ခြင်း
+#### ချိတ်ဆက်မှုအလိုက် ဂိတ်ဝေးရွေးချယ်မှုများ
 
-အခြား OmniRoute gateway တစ်ခုကို **Custom OpenAI-compatible** provider အဖြစ် ထည့်သွင်းနိုင်သည်။ Peer ၏
-`/v1` base URL နှင့် ထို peer က ထုတ်ပေးထားသော သီးသန့်၊ အနည်းဆုံးအခွင့်အရေးသာရှိသည့် API key ကို အသုံးပြုပါ။
+ဤသော့များသည် ချိတ်ဆက်မှု၏ `providerSpecificData` တွင်သွားသည် (ဥပမာ `PUT /api/providers/{id}` မှတဆင့်):
 
-အပြန်အလှန် သို့မဟုတ် multi-hop ကွင်းဆက်များအတွက် gateway တိုင်းတွင် ကိုယ်တိုင်ဖွင့်ရသော loop guard ကို ဖွင့်ပါ-
+- `toolNameMaxLength` (integer, 1–1024) — for OpenAI chat-format compatible connections whose gateway rejects long tool names. Longer names are sent as short aliases and restored in the response. OpenAI, Azure OpenAI, Azure AI Foundry, Mistral, NVIDIA, OpenCode Zen/Go and Muse Code already alias names over 64 characters with no setting. A connection value replaces the Azure OpenAI / Azure AI Foundry default (an Azure connection behind a stricter gateway) and sets the limit for a custom compatible node; OpenAI, Mistral, NVIDIA, OpenCode Zen/Go and Muse Code keep their registry limit and ignore it.
+- `quotaEndpoint` — ဂိတ်ဝေး၏ quota/credits အဆုံးမှတ်၊ ဒက်ရှ်ဘုတ်ခွဲတမ်းအကန့်နှင့် ခွဲတမ်း-အသိပေးလမ်းကြောင်းအတွက် ဖတ်ပါ။ OpenAI- နှင့် Anthropic-သဟဇာတချိတ်ဆက်မှုနှစ်ခုလုံးတွင်အလုပ်လုပ်သည်; ပုံသဏ္ဍာန် အပြည့်အစုံကို `open-sse/services/usage/openaiCompatible.ts` တွင် မှတ်တမ်းတင်ထားသည်။
+- `cache.cacheControlPassthrough`: LiteLLM သို့မဟုတ် Anthropic-compatible proxies ကဲ့သို့သော အထက်ရေစီးကြောင်းများအတွက် client `cache_control` အမှတ်အသားများကို ထားရှိရန် ၎င်းကို `"openai-format"` သို့ သတ်မှတ်ပါ။ ၎င်းကို မူရင်းအတိုင်း ပိတ်ထားသည်။ OpenAI-သဟဇာတချိတ်ဆက်မှုများသည် ဒက်ရှ်ဘုတ်တွင်လည်း ၎င်းကို ပါရှိသည်။** Cache ထိန်းချုပ်မှု passthrough** Add and Edit connection dialogs တွင်။ ထိုရွေးချယ်မှုသည် သူ့ဘာသာသူ မလုံလောက်ပါ။ အတူ** Client Cache ထိန်းချုပ်မှု** အလိုအလျောက် (ပုံသေ) တွင် အမှတ်အသားများကို Claude ကုဒ်တောင်းဆိုမှုများအတွက်သာ ထားရှိမည်ဖြစ်ပြီး၊ ချိတ်ဆက်မှုသည် အောက်ပါဥပမာတွင်ကဲ့သို့ `cache.supportsPromptCaching` သို့ `true` ဟု သတ်မှတ်သည့်အခါမှသာ အမှတ်အသားများကို သိမ်းဆည်းထားသည်။ ၎င်းတို့ကို ဖောက်သည်တိုင်းအတွက် ထားရှိရန်၊ ရွေးချယ်ပါ။** အမြဲထိန်းသိမ်းပါ။** အစား `PUT` သည် `cache` အရာဝတ္ထုတစ်ခုလုံးကို အစားထိုးသည်၊ ထို့ကြောင့် သော့နှစ်ခုလုံးကို ပေးပို့ပါ။
+
+```json
+{
+  "toolNameMaxLength": 64,
+  "cache": { "supportsPromptCaching": true, "cacheControlPassthrough": "openai-format" },
+  "quotaEndpoint": {
+    "url": "https://gateway.example.com/key/info",
+    "auth": "bearer",
+    "quotas": {
+      "budget": { "used": "$.info.spend", "total": "$.info.max_budget", "currency": "USD" }
+    }
+  }
+}
+```
+
+### ချိတ်ဆွဲခြင်း OmniRoute ရွယ်တူများ
+
+နောက်ထပ် OmniRoute gateway ကို a အဖြစ်ထည့်နိုင်သည်။** စိတ်ကြိုက် OpenAI-သဟဇာတဖြစ်သည်။** ပံ့ပိုးပေးသူ။ မျိုးတူချင်း၏ `/v1` အခြေခံ URL နှင့် ထိုရွယ်တူမှထုတ်ပေးသော အထူးအခွင့်အရေးအနည်းဆုံး API ကီးကို အသုံးပြုပါ။
+
+အပြန်အလှန် (သို့) မျိုးစုံ-ဟော့ပ်ကွင်းဆက်များအတွက်၊ တံခါးဝတိုင်းတွင် opt-in loop guard ကိုဖွင့်ပါ-
 
 ```bash
 # gateway-a
@@ -748,17 +794,13 @@ OMNIROUTE_PEER_URLS=http://gateway-a:20128/v1
 OMNIROUTE_PEER_MAX_HOPS=4
 ```
 
-အတိအလင်း allowlist ထဲ ထည့်ထားသော peer URL သို့ ပေးပို့သည့် request များသာ
-`X-OmniRoute-Peer-Trace` header ကို ရရှိသည်။ Gateway သည် ထပ်နေသော instance ID သို့မဟုတ် ကုန်ဆုံးသွားသော hop
-ကန့်သတ်ချက်ကို HTTP `508 Loop Detected` ဖြင့် ငြင်းပယ်သည်။ ပုံမှန် upstream provider များသည် peer metadata ကို မရရှိပါ။
+အတိအလင်း ဖော်ပြထားသော မျိုးတူ URL သို့ ပေးပို့သော တောင်းဆိုချက်များသာလျှင် `X-OmniRoute-Peer-Trace` ခေါင်းစီးကို လက်ခံရရှိသည် ။ ဂိတ်ဝေးသည် HTTP `508 Loop Detected` ဖြင့် ထပ်ခါတလဲလဲ ဥပမာ ID သို့မဟုတ် ကုန်ဆုံးသွားသော ခုန်ဘတ်ဘတ်ဂျက်ကို ငြင်းပယ်သည်။ သာမန်အထက်ပိုင်းဝန်ဆောင်မှုပေးသူများသည် မျိုးတူမက်တာဒေတာကို မရရှိပါ။
 
-Peer ကွင်းဆက်ချိတ်ဆက်ခြင်းသည် database replication သို့မဟုတ် host failover မဟုတ်ပါ။ Gateway တစ်ခုစီသည် သီးခြား
-SQLite state၊ cache များ၊ rate counter များနှင့် session များကို ထိန်းသိမ်းထားသည်။ Active/passive သို့မဟုတ် active/active availability အတွက် health-check ပြုလုပ်ထားသော reverse proxy သို့မဟုတ် client
-failover ကို အသုံးပြုပြီး လည်ပတ်နေသော OmniRoute instance အများအပြားထဲသို့ SQLite database တစ်ခုတည်းကို မည်သည့်အခါမျှ mount မလုပ်ပါနှင့်။
+Peer chaining သည် database replication သို့မဟုတ် host failover မဟုတ်ပါ။ တံခါးပေါက်တစ်ခုစီသည် သီးခြား SQLite ပြည်နယ်၊ ကက်ရှ်များ၊ အဆင့်သတ်မှတ်ကောင်တာများနှင့် ဆက်ရှင်များကို သိမ်းဆည်းထားသည်။ active/passive သို့မဟုတ် active/active ရရှိနိုင်မှုအတွက် ကျန်းမာရေး-စစ်ဆေးထားသော ပြောင်းပြန်ပရောက်စီ သို့မဟုတ် ကလိုင်းယင့်ကျရှုံးမှုကို အသုံးပြုပါ၊ SQLite ဒေတာဘေ့စ်တစ်ခုအား လုပ်ဆောင်နေသည့် OmniRoute ဖြစ်ရပ်များစွာတွင် ဘယ်သောအခါမှ မထည့်ပါ။
 
-### သီးသန့် Provider Route များ
+### သီးသန့်ပံ့ပိုးပေးသည့် လမ်းကြောင်းများ
 
-Model validation ဖြင့် request များကို သတ်မှတ်ထားသော provider တစ်ခုသို့ တိုက်ရိုက် route လုပ်ပါ-
+မော်ဒယ်အတည်ပြုချက်ဖြင့် တိကျသောပံ့ပိုးပေးသူထံ တိုက်ရိုက်လမ်းကြောင်းတောင်းဆိုမှုများ-
 
 ```bash
 POST http://localhost:20128/v1/providers/openai/chat/completions
@@ -766,137 +808,137 @@ POST http://localhost:20128/v1/providers/openai/embeddings
 POST http://localhost:20128/v1/providers/fireworks/images/generations
 ```
 
-Provider prefix မရှိပါက အလိုအလျောက် ထည့်သွင်းပေးသည်။ ကိုက်ညီမှုမရှိသော model များသည် `400` ကို ပြန်ပေးသည်။
+ပျောက်နေပါက ပံ့ပိုးပေးသူ၏ရှေ့ဆက်သည် အလိုအလျောက်ထည့်ပါသည်။ မကိုက်ညီသော မော်ဒယ်များသည် `400` ပြန်ပေးသည်။
 
-### Network Proxy ဖွဲ့စည်းသတ်မှတ်ခြင်း
+### Network Proxy ဖွဲ့စည်းမှု
 
 ```bash
-# Global proxy သတ်မှတ်ရန်
+# Set global proxy
 curl -X PUT http://localhost:20128/api/settings/proxy \
   -d '{"global": {"type":"http","host":"proxy.example.com","port":"8080"}}'
 
-# Provider တစ်ခုချင်းစီအတွက် proxy
+# Per-provider proxy
 curl -X PUT http://localhost:20128/api/settings/proxy \
   -d '{"providers": {"openai": {"type":"socks5","host":"proxy.example.com","port":"1080"}}}'
 
-# Proxy စမ်းသပ်ရန်
+# Test proxy
 curl -X POST http://localhost:20128/api/settings/proxy/test \
   -d '{"proxy":{"type":"socks5","host":"proxy.example.com","port":"1080"}}'
 ```
 
-**ဦးစားပေးအစီအစဉ်:** Key-specific → Combo-specific → Provider-specific → Global → Environment။
+**ရှေ့တန်း-** သော့သီးသန့် → Combo-specific → ဝန်ဆောင်မှုပေးသူ-တိကျသော → Global → ပတ်ဝန်းကျင်။
 
-### Model Catalog API
+### မော်ဒယ် ကတ်တလောက် API
 
 ```bash
 curl http://localhost:20128/api/models/catalog
 ```
 
-အမျိုးအစားများ (`chat`၊ `embedding`၊ `image`) နှင့်အတူ provider အလိုက် အုပ်စုဖွဲ့ထားသော model များကို ပြန်ပေးသည်။
+အမျိုးအစားများ (`chat`၊ `embedding`၊ `image`) ဖြင့် ပံ့ပိုးပေးသူမှ အုပ်စုဖွဲ့ထားသော မော်ဒယ်များကို ပြန်ပေးသည်။
 
 ### Cloud Sync
 
-- စက်ပစ္စည်းများအကြား provider များ၊ combo များနှင့် setting များကို sync လုပ်ခြင်း
-- Timeout နှင့် fail-fast ပါဝင်သော အလိုအလျောက် နောက်ခံ sync
-- Production တွင် server-side `NEXT_PUBLIC_BASE_URL`/`NEXT_PUBLIC_CLOUD_URL` ကို ဦးစားပေးအသုံးပြုပါ
+- ပံ့ပိုးပေးသူများ၊ ပေါင်းစပ်မှုများနှင့် ဆက်တင်များကို စက်များတစ်လျှောက် စင့်ခ်လုပ်ပါ။
+- - အချိန်ကုန်သွားသဖြင့် အလိုအလျောက် နောက်ခံစင့်ခ်လုပ်ခြင်း
+- ထုတ်လုပ်မှုတွင် ဆာဗာဘက် `NEXT_PUBLIC_BASE_URL`/`NEXT_PUBLIC_CLOUD_URL` ကို ဦးစားပေးပါ။
 
-### Cloudflare Quick Tunnel
+### Cloudflare အမြန်လိုဏ်ခေါင်း
 
-- Docker နှင့် အခြား ကိုယ်တိုင် host လုပ်ထားသော deployment များအတွက် **Dashboard → Endpoints** တွင် ရရှိနိုင်သည်
-- သင်၏ လက်ရှိ OpenAI-compatible `/v1` endpoint သို့ forward လုပ်ပေးသည့် ယာယီ `https://*.trycloudflare.com` URL တစ်ခုကို ဖန်တီးပေးသည်
-- ပထမဆုံး enable လုပ်သည့်အခါ လိုအပ်မှသာ `cloudflared` ကို install လုပ်ပေးပြီး နောက်ပိုင်း restart များတွင် စီမံထားပြီးဖြစ်သော binary တစ်ခုတည်းကို ပြန်လည်အသုံးပြုသည်
-- OmniRoute သို့မဟုတ် container ကို restart လုပ်ပြီးနောက် Quick Tunnels များကို အလိုအလျောက် restore မလုပ်ပါ။ လိုအပ်သည့်အခါ dashboard မှ ပြန်လည် enable လုပ်ပါ
-- Tunnel URL များသည် ယာယီဖြစ်ပြီး tunnel ကို stop/start လုပ်သည့်အကြိမ်တိုင်း ပြောင်းလဲသည်
-- ကန့်သတ်ချက်ရှိသော container များတွင် ဆူညံသော QUIC UDP buffer warning များကို ရှောင်ရှားရန် စီမံထားသော Quick Tunnels များသည် ပုံသေအားဖြင့် HTTP/2 transport ကို အသုံးပြုသည်
-- စီမံထားသော transport ရွေးချယ်မှုကို override လုပ်လိုပါက `CLOUDFLARED_PROTOCOL=quic` သို့မဟုတ် `auto` ဟု သတ်မှတ်ပါ
-- စီမံထားသော download ကို အသုံးပြုမည့်အစား ကြိုတင် install လုပ်ထားသော `cloudflared` binary ကို အသုံးပြုလိုပါက `CLOUDFLARED_BIN` ကို သတ်မှတ်ပါ
-- Cloudflare Quick Tunnel၊ Tailscale Funnel နှင့် ngrok Tunnel panel များကို **Settings → Appearance** တွင် ပြသခြင်း သို့မဟုတ် ဖျောက်ထားခြင်း ပြုလုပ်နိုင်သည်။ Panel တစ်ခုကို ဖျောက်ထားခြင်းသည် လည်ပတ်နေသော tunnel ကို မရပ်တန့်စေပါ။
+- တွင်ရရှိနိုင်ပါသည်။** ဒက်ရှ်ဘုတ် → အဆုံးမှတ်များ** Docker နှင့် အခြား self-hosted ဖြန့်ကျက်မှုများအတွက်
+- သင်၏လက်ရှိ OpenAI-သဟဇာတ `/v1` အဆုံးမှတ်သို့ ပေးပို့သော ယာယီ `https://*.trycloudflare.com` URL ဖန်တီးပါ။
+- ပထမဦးစွာ လိုအပ်သည့်အခါမှသာ `cloudflared` ထည့်သွင်းမှုကို ဖွင့်ပါ။ နောက်ပိုင်းတွင် ပြန်လည်စတင်သည်တွင် တူညီသောစီမံထားသော ဒွိစုံကို ပြန်လည်အသုံးပြုပါ။
+- OmniRoute သို့မဟုတ် ကွန်တိန်နာပြန်လည်စတင်ပြီးနောက် အမြန်လိုဏ်ခေါင်းများကို အလိုအလျောက်ပြန်လည်ရယူမည်မဟုတ်ပါ။ လိုအပ်သည့်အခါ ၎င်းတို့ကို ဒက်ရှ်ဘုတ်မှ ပြန်လည်ဖွင့်ပါ။
+- ဥမင် URLs ပေါ်ပင်ဖြစ်ပြီး သင်ဥမင်လိုဏ်ခေါင်းကို stop/start တိုင်း ပြောင်းလဲပါသည်။
+- ကန့်သတ်ထားသော ကွန်တိန်နာများတွင် ဆူညံသော QUIC UDP ကြားခံသတိပေးချက်များကို ရှောင်ရှားရန် စီမံကွပ်ကဲသည့် အမြန်ဥမင်လိုဏ်ခေါင်းများသည် HTTP/2 သယ်ယူပို့ဆောင်ရေးတွင် မူလပုံစံဖြစ်သည်
+- စီမံခန့်ခွဲထားသော သယ်ယူပို့ဆောင်ရေးရွေးချယ်မှုကို အစားထိုးလိုပါက `CLOUDFLARED_PROTOCOL=quic` သို့မဟုတ် `auto` သတ်မှတ်ပါ။
+- စီမံခန့်ခွဲထားသောဒေါင်းလုဒ်အစား ကြိုတင်ထည့်သွင်းထားသော `cloudflared` ဒွိစုံကို အသုံးပြုလိုပါက `CLOUDFLARED_BIN` သတ်မှတ်ပါ။
+- Cloudflare Quick Tunnel၊ Tailscale Funnel နှင့် ngrok Tunnel အကန့်များကို ပြနိုင်သည် သို့မဟုတ် ဝှက်ထားနိုင်သည်။** ဆက်တင်များ → ပုံပန်းသဏ္ဍာန်** . အကန့်ကို ဝှက်ထားခြင်းသည် လည်ပတ်နေသည့် ဥမင်လိုဏ်ခေါင်းကို မရပ်တန့်စေပါ။
 
-### LLM Gateway ထောက်လှမ်းနိုင်စွမ်း (အဆင့် 9)
+### LLM Gateway Intelligence (Phase 9)
 
-- **Semantic Cache** — Non-streaming နှင့် temperature=0 response များကို အလိုအလျောက် cache လုပ်သည် (`X-OmniRoute-No-Cache: true` ဖြင့် ကျော်လွှားနိုင်သည်)
-- **Request Idempotency** — `Idempotency-Key` သို့မဟုတ် `X-Request-Id` header မှတစ်ဆင့် 5s အတွင်း request ထပ်နေမှုများကို ဖယ်ရှားသည်
-- **Progress Tracking** — `X-OmniRoute-Progress: true` header မှတစ်ဆင့် စိတ်ကြိုက်ဖွင့်သုံးနိုင်သော SSE `event: progress` event များကို ပံ့ပိုးသည်
-
----
-
-### Translator Playground
-
-**Dashboard → Translator** မှတစ်ဆင့် ဝင်ရောက်ပါ။ OmniRoute က provider များကြား API request များကို မည်သို့ ဘာသာပြန်ပြောင်းလဲပေးသည်ကို debug လုပ်ပြီး မြင်သာအောင် ကြည့်ရှုပါ။
-
-| မုဒ်             | ရည်ရွယ်ချက်                                                                                                                |
-| ---------------- | -------------------------------------------------------------------------------------------------------------------------- |
-| **Playground**   | အရင်းအမြစ်/ပစ်မှတ် format များကို ရွေးချယ်ပြီး request တစ်ခုကို paste လုပ်ကာ ဘာသာပြန်ထားသော output ကို ချက်ချင်းကြည့်ရှုပါ |
-| **Chat Tester**  | Proxy မှတစ်ဆင့် live chat message များ ပေးပို့ပြီး request/response လည်ပတ်မှုတစ်ခုလုံးကို စစ်ဆေးပါ                         |
-| **Test Bench**   | ဘာသာပြန်မှု မှန်ကန်ကြောင်း စစ်ဆေးရန် format ပေါင်းစပ်မှုအမျိုးမျိုးတွင် batch test များကို လုပ်ဆောင်ပါ                     |
-| **Live Monitor** | Request များ proxy မှတစ်ဆင့် စီးဆင်းနေစဉ် အချိန်နှင့်တစ်ပြေးညီ ဘာသာပြန်မှုများကို စောင့်ကြည့်ပါ                            |
-
-**အသုံးပြုနိုင်သည့် အခြေအနေများ:**
-
-- သီးခြား client/provider ပေါင်းစပ်မှုတစ်ခု အဘယ်ကြောင့် မအောင်မြင်သည်ကို debug လုပ်ရန်
-- Thinking tag များ၊ tool call များနှင့် system prompt များ မှန်ကန်စွာ ဘာသာပြန်ပြောင်းလဲကြောင်း စစ်ဆေးရန်
-- OpenAI၊ Claude၊ Gemini နှင့် Responses API format များကြား format ကွာခြားချက်များကို နှိုင်းယှဉ်ရန်
+- **Semantic Cache** — အော်တို-ကက်ရှ် ထုတ်လွှင့်ခြင်းမဟုတ်သော၊ အပူချိန်= 0 တုံ့ပြန်မှုများ ( `X-OmniRoute-No-Cache: true` ဖြင့် ရှောင်ကွင်း)
+- **Ideempotency တောင်းဆိုခြင်း။** — `Idempotency-Key` သို့မဟုတ် `X-Request-Id` ခေါင်းစီးမှတစ်ဆင့် 5s အတွင်း ထပ်နေသော တောင်းဆိုမှုများကို ပွားစေသည်။
+- **တိုးတက်မှု ခြေရာခံခြင်း။** `X-OmniRoute-Progress: true` ခေါင်းစီးမှတစ်ဆင့် SSE `event: progress` ဖြစ်ရပ်များကို ရွေးချယ်ပါ —
 
 ---
 
-### Routing မဟာဗျူဟာများ
+### ဘာသာပြန်သူ ကစားကွင်း
 
-**Dashboard → Settings → Routing** မှတစ်ဆင့် configure လုပ်ပါ။ Dashboard တွင် အသုံးအများဆုံး မဟာဗျူဟာ ခြောက်ခုကို ဖော်ပြထားပြီး combo များနှင့် auto-router သည် အတွင်းပိုင်းတွင် ပိုမိုကျယ်ပြန့်သော မဟာဗျူဟာများကို ပံ့ပိုးသည်။
+မှတဆင့်ဝင်ရောက်ပါ။** ဒက်ရှ်ဘုတ် → ဘာသာပြန်သူ** . အမှားရှာပြင်ပြီး ဝန်ဆောင်မှုပေးသူများကြား OmniRoute API တောင်းဆိုချက်များကို မည်သို့ဘာသာပြန်ဆိုသည်ကို မြင်ယောင်ကြည့်ပါ။
 
-**Dashboard တွင် မြင်နိုင်သော မဟာဗျူဟာများ (account အဆင့် routing):**
+| မုဒ်                      | ရည်ရွယ်ချက်                                                                                                          |
+| ------------------------- | -------------------------------------------------------------------------------------------------------------------- |
+| **ကစားကွင်း**             | source/target ဖော်မတ်များကို ရွေးချယ်ပါ၊ တောင်းဆိုချက်တစ်ခုကို ကူးထည့်ကာ ဘာသာပြန်ထားသော ရလဒ်ကို ချက်ချင်းကြည့်ရှုပါ။ |
+| **Chat Tester**           | ပရောက်စီမှတဆင့် တိုက်ရိုက်ချတ်မက်ဆေ့ချ်များ ပေးပို့ပြီး request/response သံသရာတစ်ခုလုံးကို စစ်ဆေးပါ။                 |
+| **Test Bench**            | ဘာသာပြန်ခြင်းမှန်ကန်မှုကို အတည်ပြုရန် ဖော်မတ်အများအပြားပေါင်းစပ်မှုများတွင် အတွဲလိုက်စမ်းသပ်မှုများကို လုပ်ဆောင်ပါ။  |
+| **တိုက်ရိုက်စောင့်ကြည့်** | တောင်းဆိုချက်များ ပရောက်စီမှတဆင့် စီးဆင်းနေသဖြင့် အချိန်နှင့်တပြေးညီ ဘာသာပြန်ချက်များကို ကြည့်ပါ။                    |
 
-| မဟာဗျူဟာ                       | ဖော်ပြချက်                                                                                                                                    |
-| ------------------------------ | --------------------------------------------------------------------------------------------------------------------------------------------- |
-| **Fill First**                 | ဦးစားပေးအစီအစဉ်အတိုင်း account များကို အသုံးပြုသည် — အဓိက account သည် အသုံးမပြုနိုင်တော့သည့်အချိန်အထိ request အားလုံးကို ကိုင်တွယ်သည်         |
-| **Round Robin**                | Configure လုပ်နိုင်သော sticky ကန့်သတ်ချက်ဖြင့် account အားလုံးကို အလှည့်ကျ အသုံးပြုသည် (ပုံသေ: account တစ်ခုလျှင် call 3 ကြိမ်)               |
-| **P2C (Power of Two Choices)** | ကျပန်း account 2 ခုကို ရွေးချယ်ပြီး ကျန်းမာရေးအခြေအနေ ပိုကောင်းသည့်တစ်ခုဆီ route လုပ်သည် — အခြေအနေကို ထည့်သွင်းစဉ်းစားကာ load ကို ချိန်ညှိသည် |
-| **Random**                     | Fisher-Yates shuffle ကို အသုံးပြု၍ request တစ်ခုစီအတွက် account တစ်ခုကို ကျပန်းရွေးချယ်သည်                                                    |
-| **Least Used**                 | သက်တမ်းအရင့်ဆုံး `lastUsedAt` timestamp ရှိသည့် account ဆီ route လုပ်ပြီး traffic ကို ညီမျှစွာ ဖြန့်ဝေသည်                                     |
-| **Cost Optimized**             | ဦးစားပေးတန်ဖိုး အနိမ့်ဆုံးရှိသည့် account ဆီ route လုပ်ပြီး ကုန်ကျစရိတ်အနည်းဆုံး provider များအတွက် အကောင်းဆုံးဖြစ်အောင် လုပ်ဆောင်သည်         |
+**အသုံးပြုပုံ-**
 
-**အဆင့်မြင့် combo နှင့် auto မဟာဗျူဟာများ** (combo တစ်ခုချင်းစီအလိုက် သို့မဟုတ် `auto/*` prefix များမှတစ်ဆင့် configure လုပ်နိုင်သည် — [AUTO-COMBO.md](../routing/AUTO-COMBO.md) ကို ကြည့်ပါ):
+- တိကျသော client/provider ပေါင်းစပ်မှု ဘာကြောင့် မအောင်မြင်ရတာလဲ
+- စဉ်းစားတွေးခေါ်မှု တဂ်များ၊ ကိရိယာခေါ်ဆိုမှုများနှင့် စနစ်သတိပေးချက်များသည် မှန်ကန်စွာ ဘာသာပြန်ဆိုကြောင်း အတည်ပြုပါ။
+- OpenAI၊ Claude၊ Gemini နှင့် Responses API ဖော်မတ်များအကြား ဖော်မတ်ကွာခြားချက်များကို နှိုင်းယှဉ်ပါ
 
-- `priority` — တင်းကျပ်သော အစီအစဉ်အတိုင်း လုပ်ဆောင်ပြီး round-robin လုံးဝမလုပ်ပါ
-- `weighted` — Model တစ်ခုချင်းစီ၏ weight အလိုက် traffic ကို အချိုးကျ ခွဲဝေသည်
-- `fill-first` — ကန့်သတ်ချက်သို့ ရောက်သည်အထိ ပထမ model ကို အပြည့်အဝ အသုံးပြုသည်
+---
+
+### လမ်းကြောင်းဗျူဟာများ
+
+မှတဆင့် configure** ဒက်ရှ်ဘုတ် → ဆက်တင်များ → Routing** . ဒက်ရှ်ဘုတ်သည် အသုံးအများဆုံး ဗျူဟာခြောက်ခုကို ဖော်ထုတ်ပေးသည်။ combos နှင့် auto-router တို့သည် ကျယ်ပြန့်သောအစုံကို အတွင်းပိုင်း၌ ပံ့ပိုးပေးသည်။
+
+**ဒက်ရှ်ဘုတ်-မြင်ရသော နည်းဗျူဟာများ (အကောင့်အဆင့်လမ်းကြောင်းသတ်မှတ်ခြင်း-**
+
+| ဗျူဟာ                                                   | ဖော်ပြချက်                                                                                                                      |
+| ------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------- |
+| **အရင်ဆုံးဖြည့်ပါ။**                                    | ဦးစားပေး အစီအစဉ်တွင် အကောင့်များကို အသုံးပြုပြီး — ပင်မအကောင့်သည် တောင်းဆိုမှုအားလုံးကို မရရှိနိုင်မချင်း ကိုင်တွယ်သည်။         |
+| **ရော်ဘင်ဝိုင်း**                                       | ပြင်ဆင်သတ်မှတ်နိုင်သော စေးကပ်သော ကန့်သတ်ချက်ဖြင့် အကောင့်အားလုံးကို လည်ပတ်နေသည် (ပုံမှန်- အကောင့်တစ်ခုလျှင် ခေါ်ဆိုမှု ၃ ကြိမ်) |
+| **P2C (ရွေးချယ်မှုနှစ်ခု၏ပါဝါ)**                        | ကျန်းမာရေးနှင့်ညီညွတ်သော — ဟန်ချက်ညီစေရန် ကျပန်းအကောင့်နှင့် လမ်းကြောင်း 2 ခုကို ရွေးပါ                                         |
+| **ကြုံသလို**                                            | Fisher-Yates shuffle ကို အသုံးပြု၍ တောင်းဆိုမှုတစ်ခုစီအတွက် အကောင့်တစ်ခုကို ကျပန်းရွေးချယ်သည်။                                  |
+| **အသုံးအနည်းဆုံး**                                      | အသွားအလာကို အညီအမျှ ဖြန့်ဝေပေးသည့် ရှေးအကျဆုံး `lastUsedAt` အချိန်တံဆိပ်ဖြင့် အကောင့်သို့ လမ်းကြောင်းများ                       |
+| **ကုန်ကျစရိတ်ကို ပိုမိုကောင်းမွန်အောင် ပြုလုပ်ထားသည်။** | ကုန်ကျစရိတ်အနည်းဆုံးဝန်ဆောင်မှုပေးသူများအတွက် အနိမ့်ဆုံးဦးစားပေးတန်ဖိုးဖြင့် အကောင့်သို့လမ်းကြောင်းများ                         |
+
+**Advanced combo and auto strategies** (configurable per combo or via `auto/*` prefixes — see [AUTO-COMBO.md](../routing/AUTO-COMBO.md)):
+
+- `priority` — တင်းကျပ်သောအမိန့်၊ ဘယ်တော့မှ round-robins
+- `weighted` — အချိုးကျ အသွားအလာကို မော်ဒယ်အလိုက် အလေးများဖြင့် ခွဲထားသည်။
+- `fill-first` — န့်သတ်ချက်များမထိမချင်း ပထမမော်ဒယ်ကို ဖယ်ရှားပါ။
 - `round-robin` / `strict-random` / `random`
-- `p2c` (Power of Two Choices)
+- `p2c` (ရွေးချယ်မှုနှစ်ခု၏ပါဝါ)
 - `least-used` နှင့် `cost-optimized`
-- `auto` — Candidate အားလုံးအကြား score ပေါ်မူတည်၍ ရွေးချယ်သည်
-- `lkgp` (နောက်ဆုံး အောင်မြင်ခဲ့သော Provider) — နောက်ဆုံး အောင်မြင်ခဲ့သည့် provider ကို ဆက်လက်အသုံးပြုပြီး မအောင်မြင်ပါက rule များသို့ fallback လုပ်သည်
-- `context-optimized` — နေရာလွတ်အများဆုံး context window ရှိသည့် model ကို ရွေးချယ်သည်
-- `context-relay` — နောက်ဆက်တွဲ turn များအတွက် long-context model များကို ကွင်းဆက်ချိတ်ဆက်သည်
+- `auto` — ကိုယ်စားလှယ်လောင်းအားလုံးတွင် ရမှတ်ဖြင့် မောင်းနှင်ထားသည်။
+- `lkgp` (Last Known Good Provider) — နောက်ဆုံးအောင်မြင်သော ဝန်ဆောင်မှုပေးသူထံသို့ ပင်နံပါတ်ထိုးပြီးနောက် စည်းမျဉ်းများအတိုင်း ပြန်သွားသည်
+- `context-optimized` — လူသိအများဆုံး ဆက်စပ်ဝင်းဒိုးဖြင့် မော်ဒယ်ကို ဦးစွာကြိုးစားသည်။
+- စကားဝိုင်းမှ အခြားအကောင့်သို့ ပြောင်းရွှေ့သည့်အခါ`context-relay` — ဦးစားပေး အစီအစဉ်နှင့် လက်လွှဲအကျဉ်းချုပ်တစ်ခု
 
-#### External Sticky Session Header
+#### ပြင်ပ Sticky Session ခေါင်းစီး
 
-ပြင်ပ session affinity အတွက် (ဥပမာ၊ reverse proxy များနောက်ကွယ်ရှိ Claude Code/Codex agent များ) အောက်ပါတို့ကို ပေးပို့ပါ:
+ပြင်ပဆက်ရှင်ဆက်စပ်မှုအတွက် (ဥပမာ၊ ပြောင်းပြန် proxy နောက်ကွယ်ရှိ Claude Code/Codex အေးဂျင့်များ) ပေးပို့ပါ-
 
 ```http
 X-Session-Id: your-session-key
 ```
 
-OmniRoute သည် `x_session_id` ကိုလည်း လက်ခံပြီး အမှန်တကယ် အသုံးပြုထားသော session key ကို `X-OmniRoute-Session-Id` တွင် ပြန်ပေးသည်။
+OmniRoute `x_session_id` လက်ခံပြီး `X-OmniRoute-Session-Id` တွင် ထိရောက်သော session key ကို ပြန်ပေးသည်။
 
-Nginx ကို အသုံးပြုပြီး underscore ပုံစံ header များ ပေးပို့ပါက အောက်ပါတို့ကို enable လုပ်ပါ:
+အကယ်၍ သင်သည် Nginx ကိုအသုံးပြုပြီး အမှတ်အသားပုံစံ ခေါင်းစီးများကို ပေးပို့ပါက၊ ဖွင့်ပါ-
 
 ```nginx
 underscores_in_headers on;
 ```
 
-#### Wildcard Model Alias များ
+#### Wildcard Model Aliases
 
-Model အမည်များကို remap လုပ်ရန် wildcard pattern များ ဖန်တီးပါ:
+မော်ဒယ်အမည်များကို ပြန်လည်ပုံဖော်ရန် သင်္ကေတပုံစံများကို ဖန်တီးပါ-
 
 ```
 Pattern: claude-sonnet-*     →  Target: cc/claude-sonnet-4-6
 Pattern: gpt-*               →  Target: gh/gpt-5.3-codex
 ```
 
-Wildcard များသည် `*` (မည်သည့် character မဆို) နှင့် `?` (character တစ်လုံး) ကို ပံ့ပိုးသည်။
+သင်္ကေတများသည် `*` (မည်သည့်အက္ခရာမဆို) နှင့် `?` (စာလုံးတစ်လုံးတည်း) ကို ပံ့ပိုးပေးသည်။
 
-#### Fallback ကွင်းဆက်များ
+#### Fallback Chains
 
-Request အားလုံးတွင် သက်ရောက်မည့် global fallback ကွင်းဆက်များကို သတ်မှတ်ပါ:
+တောင်းဆိုမှုအားလုံးတွင် သက်ရောက်သည့် ကမ္ဘာလုံးဆိုင်ရာ လှည့်စားကွင်းဆက်များကို သတ်မှတ်သတ်မှတ်ပါ-
 
 ```
 Chain: production-fallback
@@ -907,150 +949,207 @@ Chain: production-fallback
 
 ---
 
-### ခံနိုင်ရည်နှင့် Circuit Breaker များ
+### အသုံးများသော ဝန်ဆောင်မှုပေးသူ ပေါင်းစပ်မှုများနှင့် လမ်းကြောင်းသတ်မှတ်ခြင်း ပုံစံများ
 
-**Dashboard → Settings → Resilience** မှတစ်ဆင့် configure လုပ်ပါ။
+ဤသည်မှာ ဝန်ဆောင်မှုပေးသူအများအပြားကို ပေါင်းစပ်ခြင်းနှင့် OmniRoute တွင် ၎င်းတို့ကြားလမ်းကြောင်းသတ်မှတ်ခြင်းအတွက် ဥပမာပုံစံများဖြစ်သည်။
 
-OmniRoute သည် အစိတ်အပိုင်း ငါးခုပါဝင်သော provider အဆင့် ခံနိုင်ရည်ကို အကောင်အထည်ဖော်ထားသည်:
+#### 1. Coding Agent Combo- Cost/Speed Fallback ဖြင့် High-End Reasoning
 
-1. **Request Queue & Pacing** — System အဆင့် request စီးဆင်းမှု ထိန်းညှိခြင်း:
-   - **တစ်မိနစ်လျှင် Request အရေအတွက် (RPM)** — Account တစ်ခုစီအတွက် တစ်မိနစ်လျှင် အများဆုံး request အရေအတွက်
-   - **Request များအကြား အနည်းဆုံးအချိန်** — Request များအကြား millisecond ဖြင့် သတ်မှတ်ထားသော အနည်းဆုံး အချိန်ကွာဟချက်
-   - **တစ်ပြိုင်နက် Request အများဆုံးအရေအတွက်** — Account တစ်ခုစီအတွက် တစ်ပြိုင်နက် လုပ်ဆောင်နိုင်သော request အများဆုံးအရေအတွက်
-2. **ချိတ်ဆက်မှု ခေတ္တရပ်နားခြင်း** — ပြန်လည်ကြိုးစားနိုင်သော ချို့ယွင်းမှုများ ဖြစ်ပေါ်ပြီးနောက် ချိတ်ဆက်မှုတစ်ခုချင်းစီအတွက် အထောက်အထားစိစစ်မှုအမျိုးအစားအလိုက် သတ်မှတ်ချက်များ-
-   - **အခြေခံ ခေတ္တရပ်နားချိန်** — ပြန်လည်ကြိုးစားနိုင်သော upstream ချို့ယွင်းမှုများအတွက် မူလခေတ္တရပ်နားချိန်ကာလ
-   - **Upstream ပြန်လည်ကြိုးစားရန် အရိပ်အမြွက်များကို အသုံးပြုရန်** — ပံ့ပိုးပေးထားပါက အတည်ပြုနိုင်သော `Retry-After` သို့မဟုတ် ပြန်လည်သတ်မှတ်မှု အရိပ်အမြွက်များကို လိုက်နာသည်
-   - **အများဆုံး Backoff အဆင့်များ** — ထပ်တလဲလဲ ချို့ယွင်းမှုများအတွက် အမြင့်ဆုံး exponential backoff အဆင့်
+coding အေးဂျင့်များ (OpenCode၊ Claude Code ၊ Cursor၊ Cline) အတွက် စံပြ ခွဲတမ်းကုန်ခန်းခြင်း သို့မဟုတ် အမှားအယွင်းများကြောင့် အမြန်ကုဒ်ရေးနည်းမော်ဒယ်များဆီသို့ အစပိုင်းတွင် ရှေ့တန်းရောက် ကျိုးကြောင်းဆင်ခြင်ခြင်း မော်ဒယ်များဆီသို့ လမ်းကြောင်းပြောင်းသည်။
 
-3. **ဝန်ဆောင်မှုပေးသူ Circuit Breaker** — ဝန်ဆောင်မှုပေးသူ၏ အစမှအဆုံး ချို့ယွင်းမှုများကို ခြေရာခံပြီး သတ်မှတ်ထားသော သတိပေးချက်အဆင့်သို့ ရောက်သည့်အခါ ဝန်ဆောင်မှုပေးသူကို အားနည်းနေကြောင်း သတ်မှတ်ကာ၊ သတ်မှတ်ထားသော ချို့ယွင်းမှုအဆင့်သို့ ရောက်သည့်အခါ breaker ကို ဖွင့်သည်-
-   - **အားနည်းမှု အဆင့်သတ်မှတ်ချက်** — `DEGRADED` သို့ မဝင်မီ ဆက်တိုက်ဖြစ်ပေါ်သော ဝန်ဆောင်မှုပေးသူ ချို့ယွင်းမှုအရေအတွက်
-   - **ချို့ယွင်းမှု အဆင့်သတ်မှတ်ချက်** — `OPEN` သို့ မဝင်မီ ဆက်တိုက်ဖြစ်ပေါ်သော ဝန်ဆောင်မှုပေးသူ ချို့ယွင်းမှုအရေအတွက်
-   - **ပြန်လည်သတ်မှတ်ရန် အချိန်ကုန်ဆုံးကာလ** — ဝန်ဆောင်မှုပေးသူကို ထပ်မံစမ်းသပ်မည့်အချိန်မတိုင်မီ စောင့်ဆိုင်းရသော အချိန်ကာလ
-   - **CLOSED** (ကောင်းမွန်သည်) — တောင်းဆိုမှုများ ပုံမှန်အတိုင်း စီးဆင်းသည်
-   - **DEGRADED** — မြင့်တက်နေသော ချို့ယွင်းမှုများကို ခြေရာခံနေစဉ် တောင်းဆိုမှုများ ဆက်လက်စီးဆင်းသည်
-   - **OPEN** — ထပ်တလဲလဲ ချို့ယွင်းမှုများ ဖြစ်ပေါ်ပြီးနောက် ဝန်ဆောင်မှုပေးသူကို ယာယီပိတ်ဆို့ထားသည်
-   - **HALF_OPEN** — ဝန်ဆောင်မှုပေးသူ ပြန်လည်ကောင်းမွန်လာခြင်း ရှိမရှိ စမ်းသပ်နေသည်
+- **ဒိုင်ခွက်** : Combos → New Combo → Name: `agent-coding` → ဗျူဟာ: `Priority`
+- **မော်ဒယ်များ** :
+  1. `claude/claude-sonnet-4-6` (မူလကုဒ်နံပါတ် အေးဂျင့်)
+  2. `openai/gpt-4o` (စွမ်းရည်မြင့် အလယ်တန်း ကျောထောက်နောက်ခံ)
+  3. `deepseek/deepseek-v4-flash` (ထိရောက်မှု၊ ကုန်ကျစရိတ်သက်သာသော ဆုတ်ယုတ်မှု)
 
-   ချိတ်ဆက်မှုအလိုက် `429` နှုန်းကန့်သတ်ချက်များသည် **ချိတ်ဆက်မှု ခေတ္တရပ်နားခြင်း** ထဲတွင်သာ ဆက်ရှိနေပြီး ဝန်ဆောင်မှုပေးသူ breaker တွင် ထည့်သွင်းရေတွက်ခြင်းမရှိပါ။
+```bash
+# Example via API
+curl -X POST http://localhost:20128/api/combos \
+  -H "Authorization: Bearer $OMNIROUTE_MANAGE_KEY" \
+  -H "Content-Type: application/json" \
+  -d '{
+    "name": "agent-coding",
+    "strategy": "priority",
+    "models": [
+      { "model": "claude/claude-sonnet-4-6" },
+      { "model": "openai/gpt-4o" },
+      { "model": "deepseek/deepseek-v4-flash" }
+    ]
+  }'
+```
 
-   ဝန်ဆောင်မှုပေးသူ breaker ၏ လက်ရှိ runtime အခြေအနေကို **ဒက်ရှ်ဘုတ် → ကျန်းမာရေးအခြေအနေ** တွင်သာ ပြသသည်။
+#### 2. Free-Tier Auto Failover Combo
 
-4. **ခေတ္တရပ်နားချိန်ကို စောင့်ဆိုင်းရန်** — ရွေးချယ်နိုင်သော ချိတ်ဆက်မှုအားလုံး ခေတ္တရပ်နားနေပြီးဖြစ်ပါက OmniRoute သည် အစောဆုံး ခေတ္တရပ်နားချိန် ပြီးဆုံးသည်အထိ စောင့်ဆိုင်းပြီး တူညီသော client တောင်းဆိုမှုကို အလိုအလျောက် ပြန်လည်ကြိုးစားနိုင်သည်။
+API ကုန်ကျစရိတ်မပါဘဲ အလုပ်ချိန်ကို တိုးမြှင့်ရန်အတွက် အခမဲ့အဆင့်နှင့် သော့မရှိသော ပံ့ပိုးပေးသူအများအပြားကို ချိတ်ဆက်ပါ။
 
-5. **နှုန်းကန့်သတ်ချက် အလိုအလျောက်သိရှိခြင်း** — Upstream ဝန်ဆောင်မှုပေးသူများက တိကျသော စောင့်ဆိုင်းချိန်ကာလများကို ပြန်ပေးသည့်အခါ ဤဆက်တင်ကို ဖွင့်ထားပါက ထိုအရိပ်အမြွက်များသည် စက်တွင်းချိတ်ဆက်မှု ခေတ္တရပ်နားချိန်ကို အစားထိုးအသုံးပြုသည်။
+- **ဗျူဟာ** : `Least Used` သို့မဟုတ် `Round Robin` (ဝန်အားခွဲတမ်းများတစ်လျှောက် ဖြန့်ဝေသည်)
+- **မော်ဒယ်များ** :
+  1. `groq/llama-3.3-70b-versatile`
+  2. `gemini/gemini-2.5-flash`
+  3. `cerebras/gpt-oss-120b`
 
-**ကျွမ်းကျင်သူ အကြံပြုချက်:** ပြတ်တောက်မှုဖြစ်ပြီးနောက် လက်ရှိအလုပ်လုပ်နေသော ဝန်ဆောင်မှုပေးသူ breaker များကို စစ်ဆေးရန်နှင့် ပြန်လည်သတ်မှတ်ရန် **ကျန်းမာရေးအခြေအနေ** စာမျက်နှာကို အသုံးပြုပါ။ Resilience စာမျက်နှာသည် သတ်မှတ်ချက်များကိုသာ ပြောင်းလဲပေးသည်။
+```bash
+# Example via CLI
+omniroute combo create free-stack \
+  --models "groq/llama-3.3-70b-versatile,gemini/gemini-2.5-flash,cerebras/gpt-oss-120b" \
+  --strategy round-robin
+```
+
+#### 3. Multimodal / Vision & Text Pipeline
+
+ရုပ်ပုံနားလည်မှုနှင့် ကုဒ်ထုတ်လုပ်ခြင်းပါ၀င်သော အလုပ်အသွားအလာများအတွက် မြန်နှုန်းမြင့် စာသားဖန်တီးမှုဖြင့် အထူးပြုအမြင်မော်ဒယ်များကို တွဲချိတ်ခြင်း။
+
+- **ပုံစံ** : အမြင်အာရုံခံနိုင်သော မော်ဒယ်များကို ဦးစွာစာရင်းပြုစုပြီး စွမ်းဆောင်ရည်မြင့် text/code မော်ဒယ်နောက်ဆုံးကို ဖော်ပြသည့် `Priority` ပေါင်းစပ်မှု။
+- **မော်ဒယ်များ** :
+  1. `gemini/gemini-2.5-pro` (ပြင်းထန်သော image/multimodal နားလည်နိုင်စွမ်း)
+  2. `openai/gpt-4o` (မျှတသောအမြင်နှင့် ကိရိယာအသုံးပြုမှု)
+  3. `deepseek/deepseek-v4-flash` (Text/code မျိုးဆက်)
 
 ---
 
-### ဒေတာဘေ့စ် ထုတ်ယူခြင်း / တင်သွင်းခြင်း
+### ခံနိုင်ရည်ရှိမှု နှင့် Circuit Breakers များ
 
-ဒေတာဘေ့စ် အရန်သိမ်းဆည်းမှုများကို **ဒက်ရှ်ဘုတ် → ဆက်တင်များ → စနစ်နှင့် သိုလှောင်မှု** တွင် စီမံပါ။
+မှတဆင့် configure** ဒက်ရှ်ဘုတ် → ဆက်တင်များ → ခံနိုင်ရည်ရှိမှု** .
 
-| လုပ်ဆောင်ချက်                   | ဖော်ပြချက်                                                                                                                                                                           |
-| ------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
-| **ဒေတာဘေ့စ် ထုတ်ယူရန်**         | လက်ရှိ SQLite ဒေတာဘေ့စ်ကို `.sqlite` ဖိုင်အဖြစ် ဒေါင်းလုဒ်လုပ်သည်                                                                                                                    |
-| **အားလုံး ထုတ်ယူရန် (.tar.gz)** | ဒေတာဘေ့စ်၊ ဆက်တင်များ၊ combos၊ ဝန်ဆောင်မှုပေးသူ ချိတ်ဆက်မှုများ (အထောက်အထားများ မပါဝင်) နှင့် API key metadata တို့ပါဝင်သော အရန်သိမ်းဆည်းမှု archive အပြည့်အစုံကို ဒေါင်းလုဒ်လုပ်သည် |
-| **ဒေတာဘေ့စ် တင်သွင်းရန်**       | လက်ရှိဒေတာဘေ့စ်ကို အစားထိုးရန် `.sqlite` ဖိုင်တစ်ခုကို အပ်လုဒ်လုပ်သည်။ `DISABLE_SQLITE_AUTO_BACKUP=true` မသတ်မှတ်ထားပါက မတင်သွင်းမီ အရန်သိမ်းဆည်းမှုတစ်ခုကို အလိုအလျောက် ဖန်တီးသည်   |
+OmniRoute အစိတ်အပိုင်းငါးခုဖြင့် ပံ့ပိုးပေးသူအဆင့် ခံနိုင်ရည်အားကို အကောင်အထည်ဖော်သည်-
+
+1. **Queue & Pacing တောင်းဆိုပါ။** — စနစ်-အဆင့် တောင်းဆိုချက် ပုံဖော်ခြင်း-
+   - **တစ်မိနစ်လျှင် တောင်းဆိုမှုများ (RPM)** — အကောင့်တစ်ခုလျှင် တစ်မိနစ်လျှင် အများဆုံးတောင်းဆိုမှုများ
+   - **တောင်းဆိုမှုများကြားရှိ အနည်းဆုံးအချိန်** — တောင်းဆိုမှုများကြားရှိ အနိမ့်ဆုံးကွာဟချက်
+   - **အများဆုံး တစ်ပြိုင်တည်း တောင်းဆိုမှုများ** — အကောင့်တစ်ခုလျှင် အများဆုံး တပြိုင်နက် တောင်းဆိုမှုများ
+
+2. **ချိတ်ဆက်မှု Cooldown** — Per-auth-type configuration သည် တစ်ခုတည်းသော ချိတ်ဆက်မှုတစ်ခုအတွက် ပြန်လည်ကြိုးစားနိုင်သော မအောင်မြင်မှုများပြီးနောက်
+   - **အခြေခံ Cooldown** — ပြန်လည်ကြိုးစားနိုင်သော အထက်ပိုင်းကျရှုံးမှုအတွက် မူရင်းအအေးခံဝင်းဒိုး
+   - **အထက်စီးကြောင်း ပြန်စမ်းကြည့်ရန် အရိပ်အမြွက်များကို သုံးပါ။** — Honors တရားဝင် `Retry-After` သို့မဟုတ် ပေးထားသည့် အရိပ်အမြွက်များကို ပြန်လည်သတ်မှတ်ပါ။
+   - **Max Backoff အဆင့်များ** — ထပ်ခါတလဲလဲ ကျရှုံးမှုအတွက် အမြင့်ဆုံး exponential backoff အဆင့်
+3. **ပံ့ပိုးသူ Circuit Breaker** — အဆုံးမှ အဆုံးပံ့ပိုးပေးသူ၏ ပျက်ကွက်မှုများကို ခြေရာခံပြီး၊ စီစဉ်သတ်မှတ်ထားသော သတိပေးချက်အဆင့်တွင် ဝန်ဆောင်မှုပေးသူကို နှိမ့်ချထားကြောင်း အမှတ်အသားပြုပြီး ပြင်ဆင်သတ်မှတ်ထားသော ချို့ယွင်းမှုအဆင့်သို့ ရောက်ရှိသောအခါ ဘရိတ်ကာကို ဖွင့်သည်-
+   - **ပျက်စီးခြင်းအဆင့်** — `DEGRADED` မဝင်မီ ဆက်တိုက်ပံ့ပိုးပေးသူ ကျရှုံးမှုများ
+   - **ရှုံးနိမ့်မှုအဆင့်** — `OPEN` မဝင်မီ ဆက်တိုက်ပံ့ပိုးပေးသူ ကျရှုံးမှုများ
+   - **ကုန်ဆုံးချိန်ကို ပြန်လည်သတ်မှတ်ပါ။** ပံ့ပိုးသူကို ထပ်မံမစမ်းသပ်မီ — Time ဝင်းဒိုး
+   - **CLOSED** (ကျန်းမာသော) — တောင်းဆိုမှုများ ပုံမှန်အတိုင်း စီးဆင်းသည်။
+   - **DEGRADED** — တောင်းဆိုမှုများသည် မြင့်မားသောကျရှုံးမှုများကို ခြေရာခံနေချိန်တွင် ဆက်လက်စီးဆင်းနေပါသည်။
+   - **OPEN** ထပ်ခါတလဲလဲ မအောင်မြင်ပြီးနောက် — ဝန်ဆောင်မှုပေးသူကို ယာယီပိတ်ဆို့ထားသည်။
+   - **HALF_OPEN** — ဝန်ဆောင်မှုပေးသူ ပြန်လည်ကောင်းမွန်လာပါက စမ်းသပ်ခြင်း။
+
+   ချိတ်ဆက်မှုအတိုင်းအတာ `429` နှုန်းကန့်သတ်ချက်များသည် ဆက်လက်တည်ရှိနေပါသည်။** ချိတ်ဆက်မှု Cooldown** ဝန်ဆောင်မှုပေးသူ ဖောက်ဖျက်သူကို ထည့်သွင်းမတွက်ပါနှင့်။
+
+   ဝန်ဆောင်မှုပေးသူ breaker runtime အခြေအနေအား ဖွင့်ပြထားသည်။** ဒက်ရှ်ဘုတ် → ကျန်းမာရေး** အားလုံးအတွက်
+
+4. **Cooldown ကိုစောင့်ပါ။** — လျှောက်ထားသူတိုင်း ချိတ်ဆက်မှု အေးသွားပါက၊ OmniRoute အစောဆုံး cooldown ကို စောင့်နိုင်ပြီး တူညီသော client တောင်းဆိုမှုကို အလိုအလျောက် ထပ်စမ်းနိုင်သည်။
+
+5. **အလိုအလျောက် ထောက်လှမ်းမှုကို ကန့်သတ်မှု အဆင့်သတ်မှတ်ပါ။** — အထက်ပိုင်းဝန်ဆောင်မှုပေးသူများသည် တိကျပြတ်သားသောစောင့်ဆိုင်းဝင်းဒိုးများပြန်လာသောအခါ၊ အဆိုပါအရိပ်အမြွက်များသည် ဆက်တင်ကိုဖွင့်ထားသောအခါတွင် စက်တွင်းချိတ်ဆက်မှုအအေးခံမှုကို လွှမ်းမိုးသွားပါသည်။
+
+**Pro အကြံပြုချက်-** ကိုသုံးပါ။** ကျန်းမာရေး** ပြတ်တောက်ပြီးနောက် တိုက်ရိုက်ဝန်ဆောင်မှုပေးသူ ဘရိတ်များကို စစ်ဆေးပြီး ပြန်လည်သတ်မှတ်ရန် စာမျက်နှာ။ Resilience စာမျက်နှာသည် ဖွဲ့စည်းမှုပုံစံကိုသာ ပြောင်းလဲသည်။
+
+---
+
+### ဒေတာဘေ့စ် ပို့ကုန်/သွင်းကုန်
+
+ဒေတာဘေ့စ် အရန်သိမ်းဆည်းမှုများကို စီမံပါ။** ဒက်ရှ်ဘုတ် → ဆက်တင်များ → စနစ်နှင့် သိုလှောင်မှု** .
+
+| အက်ရှင်                            | ဖော်ပြချက်                                                                                                                                                                 |
+| ---------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| **ဒေတာဘေ့စ်ကို ထုတ်ယူပါ။**         | လက်ရှိ SQLite ဒေတာဘေ့စ်ကို `.sqlite` ဖိုင်အဖြစ် ဒေါင်းလုဒ်လုပ်သည်။                                                                                                         |
+| **(.tar.gz) အားလုံးကို ထုတ်ယူရန်** | ဒေတာဘေ့စ်၊ ဆက်တင်များ၊ ပေါင်းစပ်မှုများ၊ ပံ့ပိုးပေးသူချိတ်ဆက်မှုများ (အထောက်အထားများမရှိ)၊ API သော့မက်တာဒေတာအပါအဝင် အပြည့်အဝ အရန်သိမ်းမှုတစ်ခုကို ဒေါင်းလုဒ်လုပ်သည်        |
+| **ဒေတာဘေ့စ်ကို တင်သွင်းပါ။**       | လက်ရှိဒေတာဘေ့စ်ကိုအစားထိုးရန် `.sqlite` ဖိုင်ကို အပ်လုဒ်လုပ်ပါ။ `DISABLE_SQLITE_AUTO_BACKUP=true` မရှိလျှင် ကြိုတင်တင်သွင်းထားသော အရန်ကူးယူမှုကို အလိုအလျောက် ဖန်တီးပါသည်။ |
 
 ```bash
-# API: ဒေတာဘေ့စ်ကို ထုတ်ယူရန်
+# API: Export database
 curl -o backup.sqlite http://localhost:20128/api/db-backups/export
 
-# API: အားလုံးကို ထုတ်ယူရန် (archive အပြည့်အစုံ)
+# API: Export all (full archive)
 curl -o backup.tar.gz http://localhost:20128/api/db-backups/exportAll
 
-# API: ဒေတာဘေ့စ်ကို တင်သွင်းရန်
+# API: Import database
 curl -X POST http://localhost:20128/api/db-backups/import \
   -F "file=@backup.sqlite"
 ```
 
-**တင်သွင်းမှု အတည်ပြုစစ်ဆေးခြင်း:** တင်သွင်းထားသောဖိုင်ကို ပြည့်စုံမှန်ကန်မှု (SQLite pragma စစ်ဆေးမှု)၊ လိုအပ်သော ဇယားများ (`provider_connections`, `provider_nodes`, `combos`, `api_keys`) နှင့် အရွယ်အစား (အများဆုံး 100MB) တို့အတွက် စစ်ဆေးအတည်ပြုသည်။
+**တင်သွင်းအတည်ပြုချက်-** တင်သွင်းထားသောဖိုင်သည် ခိုင်မာမှု (SQLite pragma စစ်ဆေးခြင်း)၊ လိုအပ်သောဇယားများ (`provider_connections`၊ `provider_nodes`၊ `combos`၊ `api_keys`) နှင့် အရွယ်အစား (အများဆုံး 100MB) အတွက် တရားဝင်အတည်ပြုထားသည်။
 
-**အသုံးပြုနိုင်သည့် အခြေအနေများ:**
+**စနစ် API သော့များ** ဒေါင်းလုဒ်နှစ်ခုစလုံးသည် စနစ်ပိုင် API သော့များ (ဆာဗာအင်္ဂါရပ်တစ်ခုက ဖန်တီးပြီး ဆာဗာအတွင်းသာ အသုံးပြုသည့်သော့များ) ၏လျှို့ဝှက်ချက်ကို ချန်ထားခဲ့သည်။ `.sqlite` ဖိုင်နှင့် archive သည် လျှို့ဝှက်မဟုတ်သော အမှတ်အသားကို ကိုင်ဆောင်ထားသောကြောင့် ဒေါင်းလုဒ်လုပ်ထားသောဖိုင်ကို တင်သွင်းပြီးနောက် ထိုသော့များကို အသုံးမပြုနိုင်တော့ဘဲ (`required_api_key_unavailable`) နှင့် ၎င်းတို့ပိုင်ဆိုင်သည့် အင်္ဂါရပ်သည် သော့အသစ်တစ်ခုကို ချိတ်ထားရမည်ဖြစ်သည်။ id (`POST /api/db-backups`) ဖြင့် ဆာဗာအရန်ကူးခြင်းကို ပြန်လည်ရယူခြင်းသည် ၎င်းတို့ကို ထိန်းသိမ်းထားသည်။ သာမန် API သော့များကို ယခင်အတိုင်း တင်ပို့ထားသည်။
 
-- OmniRoute ကို စက်များအကြား ရွှေ့ပြောင်းရန်
-- ဘေးအန္တရာယ်ဖြစ်ပွားပြီးနောက် ပြန်လည်ရယူနိုင်ရန် ပြင်ပအရန်သိမ်းဆည်းမှုများ ဖန်တီးရန်
-- အဖွဲ့ဝင်များအကြား သတ်မှတ်ချက်များကို မျှဝေရန် (အားလုံးထုတ်ယူရန် → archive ကိုမျှဝေရန်)
+**အသုံးအဆောင်များ-**
 
----
-
-### ဆက်တင်များ ဒက်ရှ်ဘုတ်
-
-လွယ်ကူစွာ သွားလာနိုင်ရန် ဆက်တင်များစာမျက်နှာကို **တက်ဘ် 7 ခု** ဖြင့် စီစဉ်ထားသည်-
-
-| တက်ဘ်                       | ပါဝင်သည့်အရာများ                                                                                                                                                                                 |
-| --------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
-| **အထွေထွေ**                 | စနစ်သိုလှောင်မှု ကိရိယာများ၊ မူလအပြုအမူ၊ Endpoint tunnel မြင်နိုင်မှု                                                                                                                            |
-| **အသွင်အပြင်**              | Theme ထိန်းချုပ်မှုများ (အလင်း/အမှောင်/စနစ်)၊ ဘေးဘား မြင်နိုင်မှု၊ Cloudflare/Tailscale/ngrok tunnel ကတ်များအတွက် panel အဖွင့်အပိတ်များ                                                          |
-| **AI**                      | စဉ်းစားမှုဘတ်ဂျက် (passthrough / auto-strip / custom / adaptive — [THINKING_BUDGET.md](./THINKING_BUDGET.md) ကိုကြည့်ပါ)၊ ကမ္ဘာလုံးဆိုင်ရာ စနစ် prompt၊ prompt cache စာရင်းအင်းများ              |
-| **လုံခြုံရေး**              | ဝင်ရောက်မှု/စကားဝှက် ဆက်တင်များ၊ IP ဝင်ရောက်ခွင့် ထိန်းချုပ်မှု၊ `/models` အတွက် API အထောက်အထားစိစစ်မှု၊ ဝန်ဆောင်မှုပေးသူ ပိတ်ဆို့ခြင်း၊ prompt-injection ကာကွယ်မှု                              |
-| **လမ်းကြောင်းသတ်မှတ်ခြင်း** | ကမ္ဘာလုံးဆိုင်ရာ လမ်းကြောင်းသတ်မှတ်နည်းဗျူဟာ (Fill First / Round Robin / P2C / Random / Least Used / Cost Optimized)၊ wildcard မော်ဒယ် alias များ၊ fallback chain များ၊ combo မူလသတ်မှတ်ချက်များ |
-| **ခံနိုင်ရည်ရှိမှု**        | တောင်းဆိုမှုတန်းစီမှု၊ ချိတ်ဆက်မှု ခေတ္တရပ်နားခြင်း၊ ဝန်ဆောင်မှုပေးသူ breaker သတ်မှတ်ချက်နှင့် ခေတ္တရပ်နားချိန်ကို စောင့်ဆိုင်းသည့် အပြုအမူ                                                      |
-| **အဆင့်မြင့်**              | ကမ္ဘာလုံးဆိုင်ရာ proxy သတ်မှတ်ချက် (HTTP/SOCKS5)၊ ဝန်ဆောင်မှုပေးသူတစ်ခုချင်းစီအတွက် proxy အစားထိုးသတ်မှတ်ချက်များ                                                                                |
-
-အထွေထွေတွင် ဖတ်ရှုရန်သာဖြစ်သော logging နှင့် cache မှတ်ချက်များကို ထပ်မံဖော်ပြတော့မည်မဟုတ်ပါ။ ဒေတာဘေ့စ် ထိန်းသိမ်းကာလနှင့်
-ပိုမိုကောင်းမွန်အောင် ပြုလုပ်သည့် ဆက်တင်များကို `/api/settings/database` မှတစ်ဆင့် သိမ်းဆည်းထားသည်၊ cache ကို ကိုယ်တိုင်ရှင်းလင်းရန်
-`DELETE /api/cache` ကို အသုံးပြုသည်။ တောင်းဆိုမှုနှင့် proxy log အတန်းအရေအတွက် အများဆုံးကန့်သတ်ချက်များကို
-`CALL_LOGS_TABLE_MAX_ROWS` နှင့် `PROXY_LOGS_TABLE_MAX_ROWS` တို့က ထိန်းချုပ်သည်။
+- စက်များအကြား OmniRoute ရွှေ့ပြောင်းပါ။
+- ဘေးအန္တရာယ်ပြန်လည်ရယူရန်အတွက် ပြင်ပအရန်များကို ဖန်တီးပါ။
+- အဖွဲ့၀င်များအကြား ဖွဲ့စည်းမှုပုံစံများကို မျှဝေပါ ( → မျှဝေမှုမှတ်တမ်းအားလုံးကို ထုတ်ယူပါ)
 
 ---
 
-### ကုန်ကျစရိတ်များနှင့် ဘတ်ဂျက် စီမံခန့်ခွဲမှု
+### ဆက်တင်များ ဒိုင်ခွက်
 
-**ဒက်ရှ်ဘုတ် → ကုန်ကျစရိတ်များ** မှတစ်ဆင့် ဝင်ရောက်ပါ။
+ဆက်တင်များစာမျက်နှာတွင် စုစည်းထားသည်။** တက်ဘ် ၇ ခု** လွယ်ကူသောလမ်းညွှန်မှုအတွက်
 
-| တက်ဘ်                      | ရည်ရွယ်ချက်                                                                                                                           |
-| -------------------------- | ------------------------------------------------------------------------------------------------------------------------------------- |
-| **ဘတ်ဂျက်**                | API key တစ်ခုချင်းစီအတွက် နေ့စဉ်/အပတ်စဉ်/လစဉ် ဘတ်ဂျက်များဖြင့် သုံးစွဲမှုကန့်သတ်ချက်များ သတ်မှတ်ပြီး အချိန်နှင့်တစ်ပြေးညီ ခြေရာခံရန်  |
-| **စျေးနှုန်းသတ်မှတ်ခြင်း** | ဝန်ဆောင်မှုပေးသူတစ်ခုချင်းစီအတွက် input/output token 1K လျှင် ကုန်ကျစရိတ်ဖြစ်သော မော်ဒယ်စျေးနှုန်း မှတ်တမ်းများကို ကြည့်ရှုပြင်ဆင်ရန် |
+| တက်ဘ်                   | မာတိကာ                                                                                                                                                                                                                     |
+| ----------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| **အထွေထွေ**             | စနစ်သိုလှောင်မှုကိရိယာများ၊ မူရင်းအပြုအမူ၊ အဆုံးမှတ်ဥမင်လိုဏ်ခေါင်း မြင်နိုင်စွမ်း                                                                                                                                         |
+| **အသွင်အပြင်**          | အပြင်အဆင် ထိန်းချုပ်မှုများ (light/dark/system)၊ ဘေးဘားမြင်နိုင်မှု၊ Cloudflare/Tailscale/ngrok ဥမင်လိုဏ်ခေါင်းကတ်များအတွက် အကန့်ခလုတ်များ                                                                                 |
+| **AI**                  | ဘတ်ဂျက်စဉ်းစားခြင်း (passthrough/auto-strip/ custom/adaptive — [THINKING_BUDGET.md](./THINKING_BUDGET.md) ကိုကြည့်ပါ)၊ ကမ္ဘာလုံးဆိုင်ရာစနစ်အမှာစာ၊ အချက်ပြ cache ကိန်းဂဏန်းများ                                            |
+| **လုံခြုံရေး**          | Login/Password ဆက်တင်များ၊ IP Access Control၊ `/models` အတွက် API auth၊ ပံ့ပိုးသူ ပိတ်ဆို့ခြင်း၊ ချက်ခြင်းထိုးသွင်းခြင်း                                                                                                   |
+| **လမ်းကြောင်းပေး**      | ကမ္ဘာလုံးဆိုင်ရာလမ်းကြောင်းသတ်မှတ်ခြင်းဗျူဟာ (ပထမ/အဝိုင်း Robin/ P2C /ကျပန်း/အနည်းဆုံးအသုံးပြုသည်/ကုန်ကျစရိတ်ကို ပိုမိုကောင်းမွန်အောင်ပြုလုပ်ခြင်း)၊ သင်္ကေတပုံစံအတုအယောင်များ၊ နောက်ပြန်ဆွဲကြိုးများ၊ ပေါင်းစပ်မူရင်းများ |
+| **ခံနိုင်ရည်ရှိခြင်း။** | တန်းစီတောင်းဆိုမှု၊ ချိတ်ဆက်မှုအအေးပေးစနစ်၊ ဝန်ဆောင်မှုပေးသူ ဖြတ်ပိုင်းပြင်ဆင်မှု နှင့် စောင့်ဆိုင်း-for-cooldown အပြုအမူ                                                                                                  |
+| **အဆင့်မြင့်**          | ကမ္ဘာလုံးဆိုင်ရာ ပရောက်စီဖွဲ့စည်းပုံ (HTTP/SOCKS5)၊ ဝန်ဆောင်မှုပေးသူ ပရောက်စီကို အစားထိုးမှုများ                                                                                                                           |
+
+General သည် ဖတ်ရန်သီးသန့် မှတ်တမ်းနှင့် ကက်ရှ်မှတ်စုများကို ထပ်နေတော့မည်မဟုတ်ပါ။ ဒေတာဘေ့စ်ထိန်းသိမ်းခြင်းနှင့် ပိုမိုကောင်းမွန်အောင်ပြုလုပ်ခြင်းဆက်တင်များကို `/api/settings/database` မှတစ်ဆင့် ဆက်လက်လုပ်ဆောင်နေပါသည်။ manual cache ရှင်းလင်းခြင်းသည် `DELETE /api/cache` အသုံးပြုသည်။ တောင်းဆိုချက်နှင့် ပရောက်စီမှတ်တမ်း အတန်းထုပ်များကို `CALL_LOGS_TABLE_MAX_ROWS` နှင့် `PROXY_LOGS_TABLE_MAX_ROWS` တို့က ထိန်းချုပ်ထားသည်။
+
+---
+
+### ကုန်ကျစရိတ်နှင့် ဘတ်ဂျက်စီမံခန့်ခွဲမှု
+
+မှတဆင့်ဝင်ရောက်ပါ။** ဒက်ရှ်ဘုတ် → ကုန်ကျစရိတ်များ** .
+
+| တက်ဘ်         | ရည်ရွယ်ချက်                                                                                                                      |
+| ------------- | -------------------------------------------------------------------------------------------------------------------------------- |
+| **ဘတ်ဂျက်**   | daily/weekly/monthly ဘတ်ဂျက်များနှင့် အချိန်နှင့်တစ်ပြေးညီ ခြေရာခံခြင်းဖြင့် API သော့တစ်ခုအတွက် အသုံးစရိတ်ကန့်သတ်ချက် သတ်မှတ်ပါ။ |
+| **ဈေးနှုန်း** | ဝန်ဆောင်မှုပေးသူတစ်ဦးလျှင် 1K input/output တိုကင်များအတွက် မော်ဒယ်စျေးနှုန်းထည့်သွင်းမှုများကို ကြည့်ရှုပြီး တည်းဖြတ်ပါ —        |
 
 ```bash
-# API: ဘတ်ဂျက်တစ်ခု သတ်မှတ်ရန်
+# API: Set a budget
 curl -X POST http://localhost:20128/api/usage/budget \
   -H "Content-Type: application/json" \
   -d '{"keyId": "key-123", "limit": 50.00, "period": "monthly"}'
 
-# API: လက်ရှိဘတ်ဂျက်အခြေအနေကို ရယူရန်
+# API: Get current budget status
 curl http://localhost:20128/api/usage/budget
 ```
 
-**ကုန်ကျစရိတ် ခြေရာခံခြင်း:** တောင်းဆိုမှုတိုင်းသည် အသုံးပြုထားသော token ပမာဏကို မှတ်တမ်းတင်ပြီး ဈေးနှုန်းဇယားကို အသုံးပြု၍ ကုန်ကျစရိတ်ကို တွက်ချက်သည်။ Provider၊ model နှင့် API key အလိုက် အသေးစိတ်ခွဲခြမ်းချက်များကို **Dashboard → Usage** တွင် ကြည့်ရှုနိုင်သည်။
+**ကုန်ကျစရိတ်ခြေရာခံခြင်း-** တောင်းဆိုမှုတိုင်းသည် တိုကင်အသုံးပြုမှုကို မှတ်တမ်းတင်ပြီး စျေးနှုန်းဇယားကို အသုံးပြု၍ ကုန်ကျစရိတ်ကို တွက်ချက်သည်။ ခွဲခြမ်းစိတ်ဖြာမှုများကို ကြည့်ရှုပါ။** ဒက်ရှ်ဘုတ် → အသုံးပြုမှု** ဝန်ဆောင်မှုပေးသူ၊ မော်ဒယ်နှင့် API သော့ဖြင့်။
 
 ---
 
-### အသံမှ စာသားသို့ ပြောင်းလဲခြင်း
+### အသံမှတ်တမ်း
 
-OmniRoute သည် OpenAI နှင့် တွဲဖက်အသုံးပြုနိုင်သော endpoint မှတစ်ဆင့် အသံမှ စာသားသို့ ပြောင်းလဲခြင်းကို ပံ့ပိုးသည်-
+OmniRoute OpenAI-သဟဇာတရှိသော အဆုံးမှတ်မှတစ်ဆင့် အသံကူးယူခြင်းကို ပံ့ပိုးသည်-
 
 ```bash
 POST /v1/audio/transcriptions
 Authorization: Bearer your-api-key
 Content-Type: multipart/form-data
 
-# curl ဖြင့် နမူနာ
+# Example with curl
 curl -X POST http://localhost:20128/v1/audio/transcriptions \
   -H "Authorization: Bearer your-api-key" \
   -F "file=@audio.mp3" \
   -F "model=openai/whisper-1"
 ```
 
-`deepgram/nova-3` သည် မူရင်း Deepgram route ဖြစ်ပြီး Deepgram API key တစ်ခု လိုအပ်သည်။
-OpenRouter တစ်ခုတည်းကိုသာ စီစဉ်သတ်မှတ်ထားပါက `openrouter/deepgram/nova-3` ကို အသုံးပြုပါ။
+`deepgram/nova-3` သည် မူရင်း Deepgram လမ်းကြောင်းဖြစ်ပြီး Deepgram API သော့တစ်ခု လိုအပ်ပါသည်။ OpenRouter သာ configure လုပ်ထားပါက `openrouter/deepgram/nova-3` သုံးပါ။
 
-**အသံမှ စာသားသို့ (ကူးယူရေးသားခြင်း)** provider များ-
+**စကားမှ စာသား (စာသားမှတ်တမ်း)** ဝန်ဆောင်မှုပေးသူများ-
 
-- `openai/` (whisper နှင့် တွဲဖက်အသုံးပြုနိုင်သည်)
+- `openai/` (တိုးတိုးဖြင့်လိုက်ဖက်သည်)
 - `groq/` (Groq Whisper Turbo)
-- `deepgram/` (Nova မိသားစု)
+- `deepgram/` (နိုဗာမိသားစု)
 - `assemblyai/`
-- `nvidia/` (Parakeet, Canary)
-- `huggingface/` (whisper မူကွဲများ)
+- `nvidia/` (ပါရာကက်၊ ကိန္နရီ)
+- `huggingface/` (တိုးတိုးမူကွဲများ)
 - `qwen/`
 
-**စာသားမှ အသံသို့ (`POST /v1/audio/speech`)** provider များ-
+**စာသားမှ စကားပြောသံ (`POST /v1/audio/speech`)** ဝန်ဆောင်မှုပေးသူများ-
 
-- `openai/` (tts-1, tts-1-hd)
+- `openai/` (OpenAI ၎င်း၏မိန့်ခွန်းမော်ဒယ်များကို 2027-01-06 တွင် ပိတ်သည်)
 - `hyperbolic/`
 - `deepgram/` (Aura)
 - `nvidia/` (Magpie TTS)
@@ -1065,70 +1164,61 @@ OpenRouter တစ်ခုတည်းကိုသာ စီစဉ်သတ်�
 - `coqui/`, `tortoise/`
 - `qwen/`
 
-အသံမှ စာသားသို့ ပြောင်းလဲရာတွင် ပံ့ပိုးထားသော အသံ format များ- `mp3`, `wav`, `m4a`, `flac`, `ogg`, `webm`။ TTS output format များသည် provider အလိုက် ကွာခြားသည် (mp3, wav, opus, pcm, mulaw)။
+စာသားမှတ်တမ်းအတွက် ပံ့ပိုးထားသော အသံဖော်မတ်များ- `mp3`၊ `wav`၊ `m4a`၊ `flac`၊ `ogg`၊ `webm`. TTS အထွက်ဖော်မတ်များ (mp3၊ wav၊ opus၊ pcm၊ mulaw) ပေါ်တွင်မူတည်သည်။
 
 ---
 
-### Combo ချိန်ညှိဖြန့်ဝေမှု မဟာဗျူဟာများ
+### Combo Balancing Strategies များ
 
-Combo တစ်ခုချင်းစီ၏ ချိန်ညှိဖြန့်ဝေမှုကို **Dashboard → Combos → Create/Edit → Strategy** တွင် စီစဉ်သတ်မှတ်ပါ။
+တစ်ခုချင်း ပေါင်းစပ်ချိန်ညှိမှုကို စီစဉ်သတ်မှတ်ပါ။** ဒက်ရှ်ဘုတ် → Combos → Create/Edit → ဗျူဟာ** .
 
-| မဟာဗျူဟာ           | ဖော်ပြချက်                                                                                        |
-| ------------------ | ------------------------------------------------------------------------------------------------- |
-| **Round-Robin**    | Model များကို အစဉ်လိုက် လှည့်ပတ်အသုံးပြုသည်                                                       |
-| **Priority**       | ပထမ model ကို အမြဲတမ်း ဦးစွာကြိုးစားပြီး error ဖြစ်မှသာ နောက်တစ်ခုသို့ ပြောင်းသုံးသည်             |
-| **Random**         | တောင်းဆိုမှုတစ်ခုစီအတွက် combo ထဲမှ model တစ်ခုကို ကျပန်းရွေးချယ်သည်                              |
-| **Weighted**       | Model တစ်ခုစီအတွက် သတ်မှတ်ထားသော weight များအပေါ် အချိုးကျ route လုပ်သည်                          |
-| **Least-Used**     | လတ်တလောတောင်းဆိုမှု အနည်းဆုံးရှိသော model သို့ route လုပ်သည် (combo metric များကို အသုံးပြုသည်)   |
-| **Cost-Optimized** | ရရှိနိုင်သော model များအနက် ဈေးအသက်သာဆုံး model သို့ route လုပ်သည် (ဈေးနှုန်းဇယားကို အသုံးပြုသည်) |
+| ဗျူဟာ                                | ဖော်ပြချက်                                                                                             |
+| ------------------------------------ | ------------------------------------------------------------------------------------------------------ |
+| **ရော်ဘင်ဝိုင်း**                    | မော်ဒယ်များအလိုက် လှည့်ပတ်သည်။                                                                         |
+| **ဦးစားပေး**                         | ပထမမော်ဒယ်ကို အမြဲကြိုးစားတယ်။ error ပေါ်တွင်သာ ပြန်ကျသည်။                                             |
+| **ကြုံသလို**                         | တောင်းဆိုမှုတစ်ခုစီအတွက် ပေါင်းစပ်မှုမှ ကျပန်းပုံစံတစ်ခုကို ရွေးပါ။                                    |
+| **တွက်ဆသည်။**                        | မော်ဒယ်အလိုက် သတ်မှတ်ထားသော အလေးများပေါ်မူတည်၍ အချိုးကျ လမ်းကြောင်းများ                                |
+| **အသုံးအနည်းဆုံး**                   | မကြာသေးမီက တောင်းဆိုမှုအနည်းငယ်ဖြင့် မော်ဒယ်သို့ လမ်းကြောင်းများ (ပေါင်းစပ်မက်ထရစ်များကို အသုံးပြုသည်) |
+| **ကုန်ကျစရိတ်-အကောင်းဆုံးဖြစ်အောင်** | အသက်သာဆုံး ရနိုင်သော မော်ဒယ်သို့ လမ်းကြောင်းများ (စျေးနှုန်းဇယားကို အသုံးပြုသည်)                       |
 
-Global combo မူလသတ်မှတ်ချက်များကို **Dashboard → Settings → Routing → Combo Defaults** တွင် သတ်မှတ်နိုင်သည်။
-ပုံမှန်အားဖြင့် combo target timeout များသည် လက်ရှိ request timeout ကို ဆက်ခံသည်။ Target တစ်ခုချင်းစီအတွက် ပိုတိုသော အချိန်ကန့်သတ်ချက်ကြောင့်
-fallback ကို ပိုမြန်စွာ စတင်စေလိုသည့်အခါမှသာ combo မူလသတ်မှတ်ချက်များ သို့မဟုတ် combo တစ်ခုချင်းစီတွင် **Target timeout
-(seconds)** ကို အသုံးပြုပါ။
+Global combo defaults တွင် ထည့်သွင်းနိုင်ပါသည်။** ဒက်ရှ်ဘုတ် → ဆက်တင်များ → Routing → Combo မူရင်းများ** . ပေါင်းစည်းပစ်မှတ် အချိန်ကုန်ခြင်းများသည် မူရင်းအားဖြင့် လက်ရှိတောင်းဆိုမှု အချိန်ကုန်ဆုံးမှုကို အမွေဆက်ခံပါသည်။ သုံးပါ။** ပစ်မှတ်အချိန်ကုန် (စက္ကန့်)** ပိုတိုသော ပစ်မှတ်တစ်ခုအတွက် ကန့်သတ်ချက်သည် ပိုမိုမြန်ဆန်သော ဆုတ်ယုတ်မှုကို အစပျိုးသင့်သောအခါတွင်သာ ပေါင်းစပ်မူရင်းများ သို့မဟုတ် တစ်ဦးချင်းပေါင်းစပ်မှုတစ်ခု။
 
-Zero-latency combo optimization များသည် ကိုယ်တိုင်ဖွင့်မှသာ အသုံးပြုမည်ဖြစ်သည်။ အဆိုပါ latency feature များက fallback target များနှင့် အပြိုင်လုပ်ဆောင်ခြင်း၊ TTFT
-မှတ်တမ်းအပေါ် အခြေခံ၍ target များကို ကျော်ခြင်း သို့မဟုတ် fallback request များကို ချုံ့ခြင်းတို့ မဖြစ်စေရန် **Zero-latency optimizations** ကို ပိတ်ထားပါ။
-၎င်းကို ဖွင့်ထားပါက စီစဉ်သတ်မှတ်ထားသော hedging၊ ကြိုတင်ခန့်မှန်းသည့် TTFT ကျော်ခြင်းနှင့် proactive fallback compression တို့ကို အသုံးပြုပြီး routing/request ၏ တိကျသစ္စာရှိမှုကို လျှော့ချကာ
-အမြင့်ဆုံးဘက် latency ကို လျှော့ချပေးနိုင်သည်။
+Zero-latency combo optimizations သည် ရွေးချယ်ဝင်ရောက်ပါသည်။ ထားခဲ့ပါ။** Zero-latency ပိုမိုကောင်းမွန်အောင် လုပ်ဆောင်မှုများ** ဤ latency အင်္ဂါရပ်များကို ပြိုင်ဖက်နောက်ပြန်ပစ်မှတ်များ၊ TTFT မှတ်တမ်းအပေါ်အခြေခံ၍ ပစ်မှတ်များကို ကျော်သွားခြင်း သို့မဟုတ် ဆုတ်ယုတ်မှုတောင်းဆိုမှုများကို ချုံ့ခြင်းမှ ကာကွယ်ရန် ပိတ်ထားသည် ။ ၎င်းသည် configured hedging၊ ကြိုတင်ခန့်မှန်းထားသော TTFT ကျော်သွားခြင်းနှင့် အမြီးကြာချိန်နည်းခြင်းအတွက် routing/request သစ္စာရှိမှုကို ကုန်သွယ်မှုပြုရန်အတွက် proactive fallback ချုံ့မှုကို ခွင့်ပြုသည်။
 
-Upstream provider များက တိကျသော
-`max_tokens` / `maxOutputTokens` ကန့်သတ်ချက်များ လိုအပ်သည့်အခါ **Reasoning token buffer** ကို ပိတ်ပါ။ ၎င်းကို ဖွင့်ထားပါက combo routing သည် သိရှိထားသော output အများဆုံးကန့်သတ်ချက်ရှိသည့် reasoning model များအတွက်သာ
-အပိုပမာဏကို ထည့်ပေးပြီး လုံခြုံသော buffer တန်ဖိုးက ထိုကန့်သတ်ချက်ကို ကျော်လွန်မည့်အခါ client token ကန့်သတ်ချက်ကို မပြောင်းလဲဘဲ ထားရှိသည်။ Client ကန့်သတ်ချက်သည် သိရှိထားသော ကန့်သတ်ချက်ထက် ကျော်လွန်နေပြီးဖြစ်ပါက
-OmniRoute သည် upstream request ကို မပို့မီ ထိုကန့်သတ်ချက်အထိ လျှော့ချသည်။
+ပိတ်ပါ။** ကျိုးကြောင်းဆင်ခြင်ခြင်း တိုကင်ကြားခံ** အထက်ပိုင်းပံ့ပိုးပေးသူများသည် တင်းကျပ်သော `max_tokens` / `maxOutputTokens` ကန့်သတ်ချက်များ လိုအပ်သောအခါ။ ဖွင့်ထားသောအခါတွင်၊ ပေါင်းစပ်လမ်းကြောင်းပြခြင်းသည် လူသိများသော အထွက်ထုပ်တစ်ခုပါသည့် မော်ဒယ်များအတွက် ကျိုးကြောင်းဆင်ခြင်ခြင်း-မော်ဒယ် headroom ကိုသာ ပေါင်းထည့်ပြီး ဘေးကင်းသောကြားခံတန်ဖိုးသည် ထိုထုပ်ကိုကျော်လွန်သောအခါတွင် သုံးစွဲသူ တိုကင်ကန့်သတ်ချက်ကို မပြောင်းလဲစေပါ။ အကယ်၍ client ကန့်သတ်ချက်သည် သိပြီးသား cap ထက်ကျော်လွန်နေပါက၊ OmniRoute upstream တောင်းဆိုချက်ကို မပေးပို့မီ ၎င်းကို ထိုထုပ်သို့ ဖိထားသည်။
 
 ---
 
-### စနစ်ကျန်းမာရေး Dashboard
+### ကျန်းမာရေးဒိုင်ခွက်
 
-**Dashboard → Health** မှတစ်ဆင့် ဝင်ရောက်ပါ။ Card ၆ ခုပါဝင်သော အချိန်နှင့်တစ်ပြေးညီ စနစ်ကျန်းမာရေး ခြုံငုံသုံးသပ်ချက်ဖြစ်သည်-
+မှတဆင့်ဝင်ရောက်ပါ။** ဒက်ရှ်ဘုတ် → ကျန်းမာရေး** . ကတ် 6 ခုပါသော အချိန်နှင့်တပြေးညီ စနစ်ကျန်းမာရေး ခြုံငုံသုံးသပ်ချက်-
 
-| Card                  | ပြသသည့်အရာ                                                                     |
-| --------------------- | ------------------------------------------------------------------------------ |
-| **System Status**     | လည်ပတ်နေချိန်၊ version၊ memory အသုံးပြုမှု၊ data directory                     |
-| **Provider Health**   | Global provider circuit breaker ၏ runtime အခြေအနေ                              |
-| **Rate Limits**       | Account တစ်ခုချင်းစီ၏ အသုံးပြုနေသော connection cooldown များနှင့် ကျန်ရှိချိန် |
-| **Active Lockouts**   | အသုံးပြုနေသော model အလိုက် သတ်မှတ်ထားသည့် lockout များနှင့် ယာယီဖယ်ထုတ်မှုများ |
-| **Signature Cache**   | ထပ်နေမှုဖယ်ရှားသည့် cache ကိန်းဂဏန်းများ (အသုံးပြုနေသော key များ၊ hit rate)    |
-| **Latency Telemetry** | Provider တစ်ခုချင်းစီ၏ p50/p95/p99 latency စုစည်းချက်                          |
+| ကတ်                       | အဲဒါက ဘာကိုပြတာလဲ။                                                  |
+| ------------------------- | ------------------------------------------------------------------- |
+| **စနစ်အခြေအနေ**           | အလုပ်ချိန်၊ ဗားရှင်း၊ မှတ်ဉာဏ်အသုံးပြုမှု၊ ဒေတာလမ်းညွှန်            |
+| **ပံ့ပိုးသူ ကျန်းမာရေး**  | ကမ္ဘာလုံးဆိုင်ရာဝန်ဆောင်မှုပေးသူ circuit breaker runtime အခြေအနေ    |
+| **နှုန်းကန့်သတ်ချက်များ** | လက်ကျန်အချိန်နှင့်အတူ အကောင့်တစ်ခုစီအတွက် ချိတ်ဆက်မှုအအေးပေးမှုများ |
+| **Active Lockouts များ**  | အသက်ဝင်သော မော်ဒယ်-ကန့်သတ်ချက်များနှင့် ယာယီချန်လှပ်မှုများ         |
+| **လက်မှတ် Cache**         | ကူးယူထားသော ကက်ရှ် ကိန်းဂဏာန်းများ (အသက်ဝင်သောသော့များ၊ hit နှုန်း) |
+| **Latency Telemetry**     | ပံ့ပိုးသူတစ်ဦးစီအတွက်p50/p95/p99 latency စုစည်းမှု                  |
 
-**ကျွမ်းကျင်သူ အကြံပြုချက်:** Health စာမျက်နှာသည် ၁၀ စက္ကန့်တိုင်း အလိုအလျောက် refresh လုပ်သည်။ ပြဿနာများကြုံတွေ့နေသည့် provider များကို ဖော်ထုတ်ရန် circuit breaker card ကို အသုံးပြုပါ။
+**Pro အကြံပြုချက်-** ကျန်းမာရေး စာမျက်နှာသည် ၁၀ စက္ကန့်တိုင်း အလိုအလျောက် ပြန်လည်စတင်သည်။ မည်သည့်ဝန်ဆောင်မှုပေးသူများ ကြုံတွေ့နေရသော ပြဿနာများကို ဖော်ထုတ်ရန် circuit breaker ကတ်ကို အသုံးပြုပါ။
 
 ---
 
-## 🤖 အလိုအလျောက် လမ်းကြောင်းသတ်မှတ်ခြင်း (ပြင်ဆင်သတ်မှတ်ရန်မလို)
+## 🤖 အလိုအလျောက်လမ်းကြောင်းသတ်မှတ်ခြင်း (Zero-config)
 
-OmniRoute တွင် ချိတ်ဆက်ထားသော provider အားလုံးမှတစ်ဆင့် request တစ်ခုချင်းစီအတွက် အကောင်းဆုံး model ကို ရွေးချယ်ပေးသည့် **ရမှတ်အခြေပြု auto-router** ပါဝင်ပြီး ထိန်းသိမ်းရမည့် combo မလိုအပ်ပါ။ `auto/*` prefix များထဲမှ တစ်ခုဖြင့် request ကို ပေးပို့ရုံဖြင့် OmniRoute သည် latency၊ ကုန်ကျစရိတ်၊ အောင်မြင်မှုနှုန်း၊ context ကိုက်ညီမှု၊ လုပ်ဆောင်ချက်အတွက် model သင့်လျော်မှု၊ မကြာသေးမီက ကျရှုံးမှုများ၊ quota နှင့် circuit-breaker အခြေအနေတို့အပေါ် မူတည်၍ candidate များကို အမှတ်ပေးကာ virtual combo တစ်ခုကို ချက်ချင်းဖွဲ့စည်းပေးပါမည်။
+OmniRoute သင်္ဘောများသည် a** ရမှတ်-မောင်းနှင်သော အော်တို-ရောက်တာ** ဆက်လက်ထိန်းသိမ်းထားရန် ချိတ်ဆက်ပေးသူတိုင်းအတွက် — no combo တစ်ခုစီအတွက် တောင်းဆိုမှုတစ်ခုစီအတွက် အကောင်းဆုံးပုံစံကို ရွေးချယ်သည်။ `auto/*` ရှေ့ဆက်များထဲမှ တစ်ခုနှင့် တောင်းဆိုချက် ပေးပို့လိုက်ရုံဖြင့် OmniRoute virtual combo တစ်ခုကို အလျင်အမြန် စုစည်းပေးမည်ဖြစ်ပြီး၊ ကိုယ်စားလှယ်လောင်းများအား latency၊ ကုန်ကျစရိတ်၊ အောင်မြင်မှုနှုန်း၊ context fit၊ လုပ်ငန်းအတွက် model ကြံ့ခိုင်မှု၊ မကြာသေးမီက ကျရှုံးမှုများ၊ ခွဲတမ်းနှင့် circuit-breaker အခြေအနေတို့ကို အမှတ်ပေးမည်ဖြစ်သည်။
 
-| Prefix         | ဦးစားပေး အကောင်းဆုံးဖြစ်အောင် လုပ်ဆောင်သည့်အရာ                                                                                                                       |
-| -------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `auto`         | မျှတသော မူလသတ်မှတ်ချက် (latency × ကုန်ကျစရိတ် × အောင်မြင်မှုနှုန်း)                                                                                                  |
-| `auto/coding`  | Coding လုပ်ဆောင်ချက်များ- Claude၊ GPT-5၊ GLM၊ Kimi၊ Qwen Coder၊ DeepSeek coder များကို ဦးစားပေးသည်                                                                   |
-| `auto/cheap`   | အနိမ့်ဆုံး $/token၊ ပိုမြင့်သော latency ကို လက်ခံသည်                                                                                                                 |
-| `auto/fast`    | အနိမ့်ဆုံး latency၊ ကုန်ကျစရိတ်ကို ထည့်သွင်းစဉ်းစားခြင်းမရှိ                                                                                                         |
-| `auto/offline` | စက်တွင်းသုံး provider များသာ (Ollama, vLLM, llama.cpp) — air-gapped setup များအတွက် အသုံးဝင်သည်                                                                      |
-| `auto/smart`   | ကျိုးကြောင်းဆင်ခြင်မှု အရည်အသွေးကို ဦးစားပေးသည် (Opus, GPT-5 xhigh, R1, GLM 5.1 reasoning)                                                                           |
-| `auto/lkgp`    | "နောက်ဆုံး အောင်မြင်စွာ အသုံးပြုခဲ့သော Provider" — နောက်ဆုံးအောင်မြင်ခဲ့သည့် provider ကို ပုံသေရွေးချယ်ပြီးနောက် မအောင်မြင်ပါက စည်းမျဉ်းများအတိုင်း အရန်ပြောင်းလဲသည် |
+| ရှေ့ဆက်        | အကောင်းဆုံးဖြစ်အောင်လုပ်ပါ။                                                                                                                                                                     |
+| -------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `auto`         | ဟန်ချက်ညီသော ပုံသေ (latency × ကုန်ကျစရိတ် × အောင်မြင်မှုနှုန်း)                                                                                                                                 |
+| `auto/coding`  | ကုဒ်ရေးခြင်း လုပ်ဆောင်စရာများ- Claude၊ GPT-5၊ GLM၊ Kimi၊ Qwen Coder ၊ DeepSeek ကုဒ်ဒါများကို နှစ်သက်သည်                                                                                         |
+| `auto/cheap`   | အနိမ့်ဆုံး $/token၊ ကြာမြင့်ချိန်ကို လက်ခံသည်။                                                                                                                                                  |
+| `auto/fast`    | အနိမ့်ဆုံး latency၊ ကုန်ကျစရိတ်ကို လျစ်လျူရှုပါ။                                                                                                                                                |
+| `auto/offline` | ခွဲတမ်းနှင့် နှုန်းကန့်သတ်ထားသော headroom (`offline-friendly` pack) ကို နှစ်သက်သည်။ ဒေသဆိုင်ရာသီးသန့်မဟုတ်ပါ- တောင်းဆိုချက်များသည် သင်၏ချိတ်ဆက်ထားသောဝန်ဆောင်မှုပေးသူများထံ ရောက်သွားဆဲဖြစ်သည်။ |
+| `auto/smart`   | ကျိုးကြောင်းဆင်ခြင်ခြင်း အရည်အသွေး ပထမ (Opus၊ GPT-5 xhigh၊ R1၊ GLM 5.1 ကျိုးကြောင်းဆင်ခြင်ခြင်း)                                                                                                |
+| `auto/lkgp`    | "နောက်ဆုံးလူသိများသော ဝန်ဆောင်မှုပေးသူ" — နောက်ဆုံးအောင်မြင်သော ဝန်ဆောင်မှုပေးသူထံ ချိတ်တွဲပြီးနောက် စည်းမျဉ်းများအတိုင်း ပြန်လည်ရောက်ရှိသွားပါသည်။                                             |
 
 ဥပမာ-
 
@@ -1143,7 +1233,7 @@ curl -X POST http://localhost:20128/v1/chat/completions \
   }'
 ```
 
-ရမှတ်တွက်ချက်မှု weight များကို ချိန်ညှိနည်း၊ provider များကို blacklist ထည့်သွင်းနည်းနှင့် **Dashboard → Auto Combo** တွင် လမ်းကြောင်းရွေးချယ်မှု ဆုံးဖြတ်ချက်များကို စစ်ဆေးနည်းတို့အပါအဝင် auto-router အကြောင်း အပြည့်အစုံကို [AUTO-COMBO.md](../routing/AUTO-COMBO.md) တွင် ဖော်ပြထားသည်။
+The auto-router is fully described in [AUTO-COMBO.md](../routing/AUTO-COMBO.md) — including how to tune scoring weights, blacklist providers, and inspect routing decisions in **Dashboard → Auto Combo**.
 
 ---
 
@@ -1267,32 +1357,34 @@ Endpoint catalog အပြည့်အစုံနှင့် request/response 
 
 ## 💻 အတွင်းပိုင်း CLI
 
-OmniRoute တွင် စနစ်ထည့်သွင်းခြင်း၊ ပြဿနာရှာဖွေစစ်ဆေးခြင်းနှင့် လည်ပတ်ချိန်ထိန်းချုပ်ခြင်းတို့အတွက် အတွင်းပိုင်း CLI (`omniroute …`) ပါဝင်သည်။ ၎င်းသည် ပြင်ပအဖွဲ့အစည်း CLI များ (Claude Code, Cursor, Codex, Cline, …) ကို OmniRoute နှင့် ဆက်သွယ်နိုင်စေရန် ပြင်ဆင်သတ်မှတ်ပေးသည့် dashboard ရှိ **"CLI Tools" စာမျက်နှာနှင့် သီးခြားဖြစ်သည်**။
+OmniRoute စနစ်ထည့်သွင်းခြင်း၊ အဖြေရှာခြင်းနှင့် runtime ထိန်းချုပ်ခြင်းအတွက် အတွင်းပိုင်း CLI (`omniroute …`) ကို ပေးပို့သည်။ ဒါက** ဒက်ရှ်ဘုတ်ရှိ "CLI Tools" စာမျက်နှာမှ ခွဲထွက်ပါ။** ပြင်ပအဖွဲ့အစည်း CLIs (Claude Code၊ Cursor၊ Codex၊ Cline, …) ကို စီစဉ်ပေးသောကြောင့် ၎င်းတို့သည် OmniRoute နှင့် စကားပြောနိုင်သည်။
 
 ```bash
-omniroute setup                    # အဆင့်လိုက် တုံ့ပြန်ဆောင်ရွက်နိုင်သည့် wizard (စကားဝှက်၊ provider များ၊ combo များ)
-omniroute setup --non-interactive  # CI အတွက် အဆင်ပြေသည်
-omniroute doctor                   # စနစ်ကျန်းမာရေး စစ်ဆေးခြင်း (data dir၊ DB၊ provider များ၊ port များ)
-omniroute providers available      # ပံ့ပိုးထားသော provider များကို စာရင်းပြုစုရန်
-omniroute providers list           # ပြင်ဆင်သတ်မှတ်ထားသော ချိတ်ဆက်မှုများကို စာရင်းပြုစုရန်
-omniroute providers test <id>      # provider ချိတ်ဆက်မှုကို တိုက်ရိုက်စမ်းသပ်ရန်
-omniroute combos list              # combo များကို စာရင်းပြုစုရန်
-omniroute combos switch <name>     # မူလ combo ကို သတ်မှတ်ရန်
-omniroute models                   # ရရှိနိုင်သော model များကို စာရင်းပြုစုရန် (--json, --search)
-omniroute keys add | list | remove # terminal မှ API key များကို စီမံခန့်ခွဲရန်
-omniroute backup                   # config + DB ကို snapshot ပြုလုပ်ရန်
-omniroute restore [<timestamp>]    # snapshot တစ်ခုမှ ပြန်လည်ရယူရန်
-omniroute health                   # အသေးစိတ်စနစ်ကျန်းမာရေး (breaker များ၊ cache၊ memory)
-omniroute quota                    # provider quota အသုံးပြုမှု
-omniroute mcp status               # MCP server အခြေအနေ
-omniroute a2a status               # A2A server အခြေအနေ
-omniroute tunnel list|create|stop  # Cloudflare/Tailscale/ngrok tunnel များ
-omniroute reset-password           # admin စကားဝှက်ကို ပြန်လည်သတ်မှတ်ရန်
-omniroute --mcp                    # stdio မှတစ်ဆင့် MCP server ကို စတင်ရန်
-omniroute --port 3000              # စိတ်ကြိုက် port ပေါ်တွင် server ကို စတင်ရန်
+omniroute setup                    # Interactive wizard (password, providers, combos)
+omniroute setup --non-interactive  # CI-friendly
+omniroute doctor                   # Local diagnostics (config, DB, ports, Node runtime, native deps)
+omniroute chat "<prompt>"          # One-shot chat prompt (also --file / --stdin)
+omniroute repl                     # Interactive terminal chat (/model, /combo, /skill, /memory)
+omniroute providers available      # List supported providers
+omniroute providers list           # List configured connections
+omniroute providers test <id>      # Live test a provider connection
+omniroute combos list              # List combos
+omniroute combos switch <name>     # Set default combo
+omniroute models                   # List available models (--json, --search)
+omniroute keys add | list | remove # Manage API keys from the terminal
+omniroute backup                   # Snapshot config + DB
+omniroute restore [<timestamp>]    # Restore from a snapshot
+omniroute health                   # Detailed health (breakers, cache, memory)
+omniroute quota                    # Provider quota usage
+omniroute mcp status               # MCP server status
+omniroute a2a status               # A2A server status
+omniroute tunnel list|create|stop  # Cloudflare/Tailscale/ngrok tunnels
+omniroute reset-password           # Reset the admin password
+omniroute --mcp                    # Start MCP server over stdio
+omniroute --port 3000              # Start the server on a custom port
 ```
 
-အကြံပြုချက်- ကျန်းမာရေးမကောင်းသော provider ချိတ်ဆက်မှုများအတွက် သတိပေးချက်ရရှိရန် `omniroute doctor --json` ကို သင်၏ monitoring tool နှင့် တွဲဖက်အသုံးပြုပါ။
+အကြံပြုချက်- ကျိုးပဲ့နေသည့် စက်တွင်းထည့်သွင်းမှုတွင် သတိပေးရန် သင့်စောင့်ကြည့်ရေးကိရိယာနှင့် `omniroute doctor --json` တွဲချိတ်ပါ။ `doctor` သည် ဝန်ဆောင်မှုပေးသူချိတ်ဆက်မှုများကို မစမ်းသပ်ပါ။ အဲဒါအတွက် `omniroute providers test <id>` သုံးပါ။
 
 ---
 

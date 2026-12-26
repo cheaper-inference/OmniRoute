@@ -4,228 +4,104 @@
 
 ---
 
-> **Status:** arayış — burada təsvir olunan standartlaşdırma **həyata keçirilib** (mərhələlər 1–6: tor fonu, primitivlər, status rənglərinin mərkəzləşdirilməsi, mono tokeni, DataTable token miqrasiyası, focus-ring → accent, Checkbox/Textarea primitivləri, `cn()` → tailwind-merge, hər müstəqil ekranda tor, axıcı 4K məzmun örtüyü, qeyri-şəffaf məlumat cədvəli səthləri). Bu sənəd idarə panelinin dizayn tokenlərinin, komponentlərinin və konvensiyalarının əsas təsviridir; aşağıdakı mərhələ strukturu hər bir qərarın əsaslandırması kimi saxlanılıb.
-> **Əhatə dairəsi:** OmniRoute idarə paneli (`src/`) və marketinq saytı (`_mono_repo/omnirouteSite/`) **vahid vizual kimliyi** paylaşır — eyni millimetr kağızı üslublu tor fonu (32px), eyni rəng tokenləri, standartlaşdırılmış komponentlər.
->
-> Texniki xidmət göstərənlər üçün praktiki qeydlər:
->
-> - Qalan bir neçə sərt kodlaşdırılmış hex dəyəri **qəsdən** saxlanılıb (həmişə tünd konsol terminalı, ReactFlow SVG xətləri) və tokenlərə **KEÇİRİLMƏMƏLİDİR**.
-> - İşləyən instansiyada görünən "daha böyük" tor kod problemi deyil, köhnəlmiş build-dir — tor ölçüsü 32px-dir və saytla eynidir.
-> - Tünd mövzunun `--table-*` dəyərləri miqrasiyadan əvvəlki sərt kodlaşdırılmış rgba ilə bayt səviyyəsində eynidir; açıq mövzu düzəldilib (işləməyən `var()` ehtiyat dəyərləri səbəbindən səhvən həmişə tünd idi).
+> **Status:** idarəetmə paneli iş sahəsinə `packages/ui-kit` (`@omniroute/ui-kit`; ilkin mənbənin ani görüntüsü
+> `packages/ui-kit/UPSTREAM.md` faylında sabitlənib və `npm run check:ui-kit-snapshot` ilə qorunur) kimi daxil edilmiş
+> **Keak CI UI Kit** (`@keak/cheaper-inference-ui-kit`) əsasında qurulub. İşıqlı mövzu əsas mövzudur;
+> standart seçim `system`-dir. Standart palitra kitin **Editions** görünüşüdür
+> (isti kağız neytral rəngləri və mis aksent `#e5ac82`, `packages/ui-kit/src/ci-editions.css`); Parametrlər →
+> Görünüş → Rəng palitrası təklif edir** Klassik** , əhəng vurğusu ilə dəstin əsas nişanları.
+> UI və displey mətni Kiril, Yunan və Vyetnam alt dəstləri də daxil olmaqla, özünə məxsus İnter istifadə edir.
+> Ərəb əlifbası `src/app/globals.css`-də `html[dir="rtl"]` altında Vəzirmətndir.
+> Kod `--ci-font-code` monospace yığınından istifadə edir. Hər ikona Lucide qlifidir.
 
----
+## 1. Əşyaların yaşadığı yer
 
-## 1. Məqsəd
+- **Kit.** `packages/ui-kit/src` lisenziya icazəsini və sinxronizasiya zamanı tətbiq edilən mətbəə dəyişikliklərini qeyd edən `packages/ui-kit/UPSTREAM.md` də bağlanmış öhdəlikdən təchiz edilmişdir. Kit heç bir quruluş olmadan mənbə kimi istifadə olunur: `next.config.mjs` onu köçürür və `tsconfig.json` xəritələri `@omniroute/ui-kit` → `packages/ui-kit/src` və `@omniroute/ui-kit/*` → `packages/ui-kit/src/*` (`vitest.config.ts` və `vitest.mcp.config.ts` eyni ləqəbi daşıyır). Kit komponentini heç vaxt `@omniroute/ui-kit` barelindən keçməyərək, alt yolu (`@omniroute/ui-kit/table`, `@omniroute/ui-kit/page-header`…) ilə idxal edin: barel hər bir komponenti (tarix seçici daxil olmaqla) hər bir idxalçıya çəkir. Dəstin üslub cədvəli `src/app/globals.css` vasitəsilə daxil olur (`@import "../../packages/ui-kit/src/ci-styles.css"`, tam vərəq: əsas `ci-ui.css` və hər bir model ailəsi).
+- **Tokenlər.** `packages/ui-kit/src/ci-tokens.css` `--ci-*` tokenlərini elan edir; `src/app/globals.css` onları köhnə OmniRoute adlarına (`--color-*`, `--radius-*`, `--font-sans`/`--font-mono`, `--table-*`, `--orch-status-*`, `--color-fd-*`) körpü edir, buna görə də mövcud `var(--color-*)` oxuyur və Tailwind utilitləri işləməyə davam edir. Yeni kod Tailwind utilitlərindən (`bg-surface`, `text-text-muted`, `border-border`, `text-success`, `bg-success-bg`, `bg-chart-1`…) və ya dəst siniflərindən — heç vaxt hex dəyərindən istifadə edir (`tests/unit/design-kit-bridge.test.ts` körpünü tətbiq edir). `text-primary` `--text-color-primary` vasitəsilə `--color-primary-ink` -ə həll edir, buna görə də `bg-primary`/`border-primary` vurğu səthini saxlayarkən əsas mətn oxunaqlı qalır: Nəşrlər altında bu dəstin `--ci-color-accent-active` dir (işıqda dərin mis `#99562f`, qaranlıqda mis vurğu); Klassik altında, işıqda lime-800 və qaranlıqda əhəng vurğusu. Diaqram seriyası `--color-chart-1` … `--color-chart-8` istifadə edir, hər biri mətn üçün təhlükəsiz `--color-chart-N-ink` və qeyri-şəffaf `--color-chart-N-subtle` çip rəngi ilə dəst seriyası sırası ilə təyin olunur (`ciChartSeriesOrder`).
+- **Mövzular.** `<html className="ci-theme ci-scrollbars">` (`src/app/layout.tsx`) sənədi dəst mövzusuna və dəstin sürüşdürmə çubuqlarına daxil edir (`--ci-scrollbar-*` nişanları; `globals.css` özünəməxsus sürüşmə çubuğu qaydası yoxdur və element Chromium və Safari-də dəstin üslubunu aşağı salacaq `scrollbar-width` və ya `scrollbar-color` təyin etməməlidir; `tests/unit/design-kit-bridge.test.ts` hər ikisini qoruyur). Üstünlük `light`, `dark` və ya `system` (`THEME_CONFIG.defaultTheme = "system"` -də `src/shared/constants/appConfig.ts`; `system` `prefers-color-scheme` izləyir). `src/store/themeStore.ts` -də `applyTheme()` ( `THEME_BOOT_SCRIPT` ilə əks olunur, nəmlənmədən əvvəl işləyən `src/app/layout.tsx` ilə daxil edilir) `data-theme="dark"|"light"` təyin edir və `<html>` -da `.dark` sinfini birlikdə dəyişdirir. Kitin tünd işarə dəsti `data-theme="dark"` (`packages/ui-kit/src/ci-tokens.css`) ilə bağlıdır; OmniRoute-in öz qaranlıq ləğvetmələri ( `globals.css` dəki `.dark` bloku) və `.dark` sinfində köhnə Tailwind `dark:` utilitləri açarı. Vurğu rənginin ilkin təyinləri yoxdur: vurğu həmişə dəstdən gəlir və mağaza yükləndikdə köhnə quruluşdan davamlı əvvəlcədən qurulur.
+- **Palitralar.** İki, hər ikisi dəstdən (`src/shared/constants/appearancePalette.ts`): `editions`, default və `classic`. Nəşrlər dəstin `<html>` üzərindəki `data-ci-appearance="editions"` atributudur və `ci-editions.css` ( `ci-ui.css` tərəfindən idxal olunur) `data-theme` ilə birləşir; Klassik atributun yoxluğudur. Kök layout server-atributu göstərir, beləliklə, heç nə saxlanmayan (və ya JS olmayan) ziyarətçi hər bir səthdə — tablosunda, girişdə, `/status`, səhv səhifələrində, `/docs` və PWA də Nəşrlər əldə edir. Seçim eyni `theme` mağazasındakı mövzunun yanında saxlanılır ( `src/store/themeStore.ts`-da `palette`, `setPalette()`, `applyPalette()` ) və `THEME_BOOT_SCRIPT` (`src/shared/utils/themeBootScript.ts`, tərtibatın `<head>` na daxil edilmiş) ilə rənglənmədən əvvəl tətbiq edilir, bu atributu yalnız saxlanılan palitra `"classic"` olduqda silir; `src/app/global-error.tsx`, kök düzümü xaricində onu eyni mağazadan tətbiq edir. Heç bir başqa elementə `data-ci-appearance` qoymayın: dəst ona `html:root:has([data-ci-appearance="editions"])` ilə uyğun gəlir, ona görə də bir nəsil bütün sənədi dəyişəcək. Editions `data-ci-editions-variant="landing"` variantı idarə paneli üçün deyil, marketinq səhifələri üçündür. Brauzer xromu: server standart Nəşrləri `viewport.themeColor` (hər `prefers-color-scheme` üçün bir teq) və veb manifest — `PWA_THEME_COLORS` `src/shared/constants/pwaThemeColors.ts`-də, `tests/unit/pwa-theme-colors.test.ts` tərəfindən `ci-editions.css` -ə bərkidilmiş Nəşrlərin bir güzgüsü `--ci-color-background` (`#f3f1e9` / `#11120f`) təqdim edir. Canlı `<meta name="theme-color">` daha sonra saxlanılan palitraya və rejimi izləyir: `THEME_BOOT_SCRIPT` boyadan əvvəl teqləri yenidən yazır və mövzu mağazasının hərəkətləri bunu hər dəyişiklikdə edir (`resolveThemeColor()` / `applyThemeColor()` `src/shared/utils/themeColorMeta.ts`-da, `CLASSIC_PAGE_BACKGROUND` dəstin `ciTokens`-dan oxunması ilə). Açıq light/dark mövzusu hər bir teqi həmin rejimə qoyur; `system` hər sxem üçün bir rəng saxlayır. Manifest Nəşrlər olaraq qalır: üstünlük verilmədən hər quraşdırmada bir dəfə alınır. Monako öz rənglərini zonddan oxuyur (`monacoKitTheme.ts`); Nəşrlər altında zond oxunuşu bir sinxron keçid üçün `data-theme` kökünü çevirir, çünki dəst Nəşrlər light/dark kökdən həll edir.
+- **Komponentlər (adapterlər).** `src/shared/components/index.tsx` OmniRoute komponentini API (eyni adlar, defolt ixraclar və rekvizitlər) saxlayır və onun arxasındakı primitivlər dəst üzərindəki adapterlərdir: formalar (`Button`, `Input` `Loading` `Textarea`, `Checkbox`, `Select`, `Toggle`, `Badge`, `Card`),`Modal`/`ConfirmModal` `Tooltip`,`InfoTooltip`, `NotificationToast`, `EmptyState`), struktur (`Collapsible`, `CollapsibleSection`, `SegmentedControl`, `Breadcrumbs`, `Avatar`) və cədvəllər (`DataTable`, `FilterBar`, `ColumnToggle`, `FilterPills`, `PresetSlider`). Adapter dəst komponentini alt yol ilə idxal edir və köhnə rekvizitləri onun üzərinə qoyur — məsələn `Button variant="primary"` dəsti `default` düyməsidir (`--ci-button-primary-*`: işıqda tərs səth, qaranlıqda `--ci-color-accent-foreground` mürəkkəbi ilə vurğu), `danger` `destructive` `warning` `warning` kit düyməsidir. `Badge` status variantları dəst tonlarıdır və `<option>` uşaqları olan `Select` dəsti `NativeSelect` göstərir. Bir adapter indeksdən deyil, marşrutla idxal olunur: `CodePreview` (`src/shared/components/CodePreview.tsx`), kopiya etiketləri tərcümə edilmiş dəst kod bloku. Tıklana bilən cədvəl sırasının adapteri yoxdur: bu, `onActivate` və `selected` olan `TableRow` dəstidir. `tests/unit/ui/adapters/*.test.tsx` pin hər adapter.
+- **Shell.** `src/app/(dashboard)/layout.tsx` qabığı `KitLabelsProvider` də (hər ekran üçün bir dəfə təyin olunan mətnlər dəsti: cədvəlin davamlı sürüşdürmə çubuğunu adlandıran tərcümə edilmiş cümlə) bükən `DashboardLayout` göstərir və `src/shared/components/layouts/DashboardShell.tsx` göstərir: `SidebarProvider` / `Sidebar` / `SidebarInset` (`packages/ui-kit/src/sidebar.tsx`), naviqasiya girişi ilə OmniRoute' `src/shared/components/Sidebar.tsx`. `#main-content` a "məzmuna keçmək" bağlantısı diqqəti cəlb edən ilk elementdir. `src/shared/components/Header.tsx` dəsti `SidebarTrigger` (qabığın yeganə yan panel keçidi), Keak `ProductSwitcher` və komanda palitrası açıcısını saxlayır; o, yalnız `#main-content` daxilində heç bir `PageHeader` (`.ci-page-header`) dəsti quraşdırılmadıqda marşrutun başlığını göstərir, ona görə də öz `PageHeader` olan səhifədə tək `h1` olur. `src/shared/components/CommandPalette.tsx` `Dialog` dəstidir.
+- **Nişanlar.** `<Icon name="material_name">` (`src/shared/components/Icon.tsx`) adı (ekranların istifadə etdiyi Material Simvol lüğəti) `ICON_MAP` (`src/shared/constants/iconMap.ts`) vasitəsilə Lucide qlifinə həll edir. Material Symbols şrifti və paketi yox oldu: xəritədə olmayan ad neytral yertutan qlifi (`data-icon-missing="true"`) göstərir və istehsaldan kənar konsol xəbərdarlığını qeyd edir. `npm run gen:icon-map` xəritədə əskik olan istifadə olunan adları çap edir (`tests/unit/icon-map-coverage.test.ts` Lucide işarəsi olmayan hər hansı adda uğursuz olur; `tests/unit/icon-map-object-values.test.ts` axtarış obyektlərində saxlanılan adları əhatə edir); `scripts/dev/codemod-material-icons.mjs <dir|file>... [--write]` hərfi `<span className="material-symbols-outlined">` spanlarını `<Icon>`-a yenidən yazır.
+- **Brend.** `src/shared/components/OmniRouteLogo.tsx` dəsti əhatə edir: defolt ixrac `OmniRouteLogo` `ProductIcon product="omniroute" variant="glyph"` (daxili SVG, `basePath` -safe) və `OmniRouteLockup` `ProductLockup product="omniroute"` (əlçatan ad "Keak OmniRoute") və ya ağ etiketli operatorlar üçün öz `name`/`logoSrc` göstərir. Məhsul dəyişdirici təyinatları `src/shared/constants/keakProducts.ts` -də yaşayır (`KEAK_PRODUCT_LINKS`, `KEAK_ACTIVE_PRODUCT`). Müstəqil ekranlar — `src/app/login/page.tsx`, `src/app/status/page.tsx`, `src/app/maintenance/page.tsx`, `src/app/offline/page.tsx`, `src/app/not-found.tsx` və `src/shared/components/ErrorPageScaffold.tsx` — kilidləməni göstərir; `tests/unit/brand-pages-static.test.ts` onu qoruyur.
 
-Marketinq saytı (`viral.omniroute.online`, `why.omniroute.online`, `omniroute.online`) və məhsulun idarə paneli **vahid məhsul** kimi görünməlidir. Sayt artıq öz palitrasını idarə panelindən götürüb — onun `css/tokens.css` faylında hətta _"Palitra OmniRoute idarə panelini əks etdirir (src/app/globals.css)"_ yazılıb. Beləliklə, bu ikisi rəng səviyyəsində artıq təxminən 80% uyğunlaşdırılıb. İdarə panelində çatışmayanlar:
+## 2. Qaydalar
 
-1. Saytın hər səhifədə istifadə etdiyi **millimetr kağızı üslublu tor fonu**.
-2. Saytda olan, lakin idarə panelində çatışmayan bir neçə **ortaq dizayn tokeni** (radius şkalası, brend qradiyenti, `surface-2`, mono şrift).
-3. **Komponent səviyyəsində ardıcıllıq** — idarə panelinin bir sıra komponenti sərt kodlaşdırılmış hex/rgba istifadə edərək mövzu tokenlərindən yan keçir.
+1. Tokens, heç vaxt hərfi deyil. İstisnalar məqsədyönlü şəkildə saxlanılır: həmişə qaranlıq olan konsol terminalı və `STATUS_HEX` (`src/shared/constants/statusColors.ts`), hərfi hex ehtiyacı olan zəng edənlər üçün kit status palitrasının həll edilmiş hex güzgüsü. Kateqoriyalı palitralar artıq istisna deyil: onlar dəstin səkkiz diaqram nişanı (`--color-chart-1..8`, plus `-ink`/`-subtle`), `src/shared/utils/categoricalPalette.ts` vasitəsilə dəstin seriyası sırası ilə və marşrutlaşdırma strategiyaları üçün `src/app/(dashboard)/dashboard/combos/strategyPalette.ts`; ReactFlow kənarları və orkestrasiya kətan mövzudan xəbərdar olan `--orch-status-*` dəyişənlərini (`src/shared/components/flow/edgeStyles.ts`) oxuyur.
+2. Heç vaxt `packages/ui-kit/src` əl ilə yamaq etməyin: `scripts/dev/sync-ui-kit.sh <commit>` ilə sinxronizasiya edin; əvvəlcədən icra qapısı `npm run check:ui-kit-snapshot` (`.husky/pre-commit`) bərkidilmiş yuxarı commitdən fərqlənən hər hansı baytda uğursuz olur (yuxarı axın klonu, `UI_KIT_CLONE` və ya `_references/cheaper-inference-ui-kit` olmadıqda, xəbərdarlıqla ötürülür). Kitdə bir şey çatışmırsa, adapterdə və ya ekranda onun ətrafında işləyin və onu yuxarıdan soruşun.
+3. Kit mətninin defoltları ingiliscədir (`label = "Loading"`, `loadingLabel = "Loading table"`…) — kit komponenti mətni hər dəfə təqdim etdikdə `useTranslations(...)` dən tərcümə edilmiş sətirləri keçir.
+4. Tailwind utilitləri dəst komponent sinifləri üzərində qalib gəlir (kit `@layer theme, base, components, utilities` elan edir və onun qaydaları `components`-də yaşayır) — dəst komponentlərini yenidən rəngləndirmək üçün deyil, boşluqlar və yerləşdirmə üçün utilitlərdən istifadə edir. Tipoqrafiya istisnadır: `packages/ui-kit/src/ci-typography.css` istənilən təbəqədən kənara idxal edilir, ona görə də onun etiketi defolt olaraq utilitləri döyür. Çəki, `tracking-*` və `leading-*` siniflərinin `h1`-a heç bir təsiri yoxdur –`h6`, çəki və `tracking-*` cədvəl xanalarında, çəki isə düymələrdə yoxdur (`tests/unit/dead-typography-classes.test.ts` onları orada rədd edir); `font-mono` `th`, `td`, `button`, `input` və `textarea` üzərində heç bir təsiri yoxdur . Ölçü, rəng və `uppercase` utilitləri hələ də tətbiq olunur. Defolt teqlərin iki çıxışı var və heç biri utiliti çəki və ya izləmə təyin etmək üsuluna çevirmir:
+   - Kit tipli sinif daşıyan element teq standartları tərəfindən atlanır, beləliklə sinif istənilən teqdə eyni oxuyur. Rol sinifləri (`type-heading`, `type-body`, `type-reading`, `type-control`, `type-data`, `type-caption`) da qatsızdır, ona görə də kommunal xidmətlər hələ də onların yanında itirirlər. `ci-eyebrow` bir `components` qaydasıdır: `<h3 className="ci-eyebrow">` indi qaş tipini alır və onun üzərində faydalı proqram tətbiq olunur (mühafizəçi onu işarələmir), lakin qaşın öz `data-size` və `data-weight` üstünlük verir. `ci-heading` çıxış deyil: defolt başlıq hələ də tətbiq olunur.
+   - Konteynerdəki `data-ci-type-roles="layered"`, altındakı hər şeyin defolt teqlərini host utilitlərinin altındakı `@layer utilities.ci-type-roles`-ə köçürür. İdarə paneli onu təyin etmir: onun qurulması hər bir çəki, izləmə və altındakı aparıcı köməkçi proqramı bir anda qüvvəyə minir, ona görə də bu qayda və qoruyucu eyni dəyişiklikdə nəzərdən keçirilməlidir (atribut `src/` altında görünəndə qoruyucu uğursuz olur).
+5. Başlıqlar: səhifə və bölmə başlıqları üçün `.ci-heading` ; `.ci-dashboard-display` yalnız səhv səhifəsi status kodu kimi böyük, seyrək ekran mətni üçün. Hər ikisi "İnter"dən istifadə edir.
+6. `tests/unit/dashboard-kit-sweep.test.ts` kitin qəbulunu qoruyur: `src/app` və ya `src/shared/components` altında heç bir Material ligature span; tablosuna ağacda (`src/app/(dashboard)` və `src/shared/components`) heç bir xam `<select>`, `<textarea>` və ya `<table>` və sadalanan istisnalar xaricində əl ilə yuvarlanan `role="dialog"` yoxdur ( `Select` adapterinin yerli filialı, `RequestLoggerDetail`); orada hər xam `<button>` və ya `<input>` yuxarıda ən çox 3 sətirlə bitən `kit-exception:` (səbəbi ilə) olan şərhə ehtiyac duyur; palitra çalarları və `dark:` variantları yalnız testin sadaladığı fayllarda.
+7. PR dan əvvəl həm mövzuları, həm də 390 px görüntü pəncərəsini yoxlayın (skrinşotlar); `tests/e2e/a11y.spec.ts` balta işlədir.
+8. Rəng yardım proqramı `src/app/globals.css`-də `@theme` blokunun işarəsini adlandırmalıdır: orada olmayan ad (`text-text`, `bg-bg-muted`, `text-danger`…) CSS yaratmır və element irsi rəngi (`tests/unit/theme-color-classes.test.ts`) saxlayır. `card` sinfi yoxdur: `Card` adapterindən (`tests/unit/no-bare-card-class.test.ts`) istifadə edin. Diaqram rəngindəki mətn `text-chart-N-ink` istifadə edir; `text-chart-N` nişanlar və ştrixlər üçündür (`tests/unit/chart-ink-for-text.test.ts`). Şəffaf rəng heç vaxt `var()` (`tests/unit/color-alpha-concatenation.test.ts`) ola biləcək dəyərə hex alfa əlavə etməklə `color-mix` ilə qurulur.
+9. Cədvəllər: hər bir `Table` dəsti `scrollLabel`, onun sürüşdürmə bölgəsinin adını və davamlı sürüşdürmə çubuğunu (`tests/unit/kit-tables-have-accessible-name.test.ts`) çəkərkən `scrollbarLabel` dən keçir. Tıklana bilən sıra `<TableRow onActivate>` dəstidir (tab stop, klik, Daxil et və Boşluq; sıra daxilində idarəetmə, ondan açılan portal və mətn seçimini bitirən klik onu aktivləşdirmir), seçilmiş sıra üçün `selected` ilə, heç vaxt yalnız göstərici `<TableRow onClick>` (`tests/unit/table-row-click-needs-keyboard.test.ts`) deyil. Kartın içərisində və ya hər hansı haşiyələnmiş qutunun içərisindəki cədvəl öz çərçivəsini aşağı salır: dəstdə `variant="plain"` `Table` və ya `DataTableShell`, `DataTable` adapterində `framed={false}` (`containerClassName="rounded-none border-0"` köhnə yazıdır, hələ də qəbul edilir) (`tests/unit/datatable-not-framed-inside-card.test.ts`).
+10. Məbləği göstərən çubuq `Progress` dəstidir və ya dəst çubuğu onu çəkə bilmədiyi zaman adı və dəyəri olan `role="progressbar"` daşıyır (`tests/unit/progress-bars-have-semantics.test.ts`). Menyular, popoverlər və alət ipuçları yerli dövlət (`tests/unit/hand-positioned-overlays.test.ts`) tərəfindən açılmış tamamilə yerləşdirilmiş paneldən deyil, dəstdən (`Popover`, `SearchableSelect`, `Tooltip` adapterindən) gəlir.
+11. `Input` adapterində `className` üslubları sahə sarğısı; Nəzarət üçün nəzərdə tutulmuş sinif `inputClassName` (`tests/unit/input-adapter-classname-destination.test.ts`) içərisində gedir.
 
-Bu sənəd təhlili və planı təqdim edir.
+## 3. Ekranın əlavə edilməsi
 
----
+1. Kitin `PageHeader` komponenti ilə səhifəni açın (`@omniroute/ui-kit/page-header`, idarəetmə panelində `compact`) — başlıq, təsvir və `actions`. Shell başlığı daha sonra öz başlığını ləğv edir və 1024 px-dən aşağı ölçülərdə gizlədilir; buna görə `PageHeader` olmayan marşrutda telefonda başlıq görünmür
+   (`tests/unit/dashboard-page-header-coverage.test.ts`). Öz səhifəsi olmayan yol seqmenti `ROUTE_PREFIXES_WITHOUT_PAGE` daxilində `src/shared/utils/breadcrumbTrail.ts` faylına əlavə edilir; beləliklə onun breadcrumb elementi ölü keçid deyil, mətn olur (`tests/unit/breadcrumb-trail-routes.test.ts`).
+2. İdarəetmə elementlərini `@/shared/components`-dən (adapterlərdən) yaradın və adapterin olmadığı yerlərdə kit komponentlərindən alt yol üzrə istifadə edin (`Table`/`TableScrollArea`/`DataTableShell`, `Field`, `Alert`, `Tabs`, `RadioGroup`, `Slider`…).
+3. İkonlar: `<Icon name="…" />`. Yeni ad semantik baxımdan uyğun Lucide komponenti ilə birlikdə `ICON_MAP`-ə əlavə edilir; `npm run gen:icon-map` hələ çatışmayan adları siyahıya alır.
+4. Rənglər: semantik utility-lər (`text-success`, `bg-warning-bg`, `border-border`…) və qrafik seriyaları üçün `var(--color-chart-N)` istifadə edin; hex dəyərlərindən və yalnız bir rəngi təkrarlayan `dark:` variantlarından istifadə etməyin.
+5. Mətn: kit komponentlərinə ötürdüyünüz etiketlər də daxil olmaqla, hər bir sətir `useTranslations` vasitəsilə əldə edilir. Yeni açarlar yalnız `src/i18n/messages/en.json` faylına əlavə edilir; buraxılış yeniləməsi digər lokalları doldurur (`tests/_helpers/localeParityMode.ts` iki rejimi təsvir edir). Həqiqi qeyri-ingilis kataloqunu quraşdıran test, mesajlarını icra zamanı olduğu kimi `src/i18n/request.ts` faylındakı `deepMergeFallback` ilə yaradır; buna görə hələ yalnız ingilis dilində olan açar xəta yaratmaq əvəzinə ehtiyat dəyərə keçir.
+6. PR-dan əvvəl qoruyucu yoxlamaları icra edin: `tests/unit/dashboard-kit-sweep.test.ts`,
+   `tests/unit/icon-map-coverage.test.ts`, `tests/unit/icon-map-object-values.test.ts`,
+   `npm run check:dashboard-typecheck` (`iconMap.ts` faylında təkrarlanan importu aşkar edən yeganə yoxlama), `npm run check:ui-icu`, 4 və 8–11-ci qaydalarda adları çəkilən qoruyucu yoxlamalar və ekranın öz testləri.
 
-## 2. Prinsiplər
+## 4. Adapter əlavə etmək və ya dəyişdirmək
 
-- **Vahid həqiqət mənbəyi = `src/app/globals.css`.** Sayt idarə panelini əks etdirir, əksi heç vaxt baş vermir. Yeni tokenlər əvvəlcə `globals.css` faylına əlavə olunur.
-- **Literal deyil, tokenlər.** Komponentlər xam `#hex` deyil, semantik tokenlərdən (`bg-surface`, `text-primary`, `border-border`) istifadə edir.
-- **Zərif, gözə çarpan deyil.** Tor məzmunun arxasında yerləşən solğun fondur — o, heç vaxt mətn kontrastını azaltmamalı və ya interfeyslə rəqabət aparmamalıdır.
-- **Mövzuya uyğun.** Hər şey həm `.dark` (məhsulun xarakterik görünüşü), həm də açıq mövzuda işləyir.
-- **Dəqiq mərhələli tətbiq.** Əvvəlcə toru və tokenləri (aşağı risk, yüksək görünürlük), sonra isə komponent təmizləmələrini mərhələlərlə buraxın.
+1. `src/shared/components/index.tsx` faylının publik API-sini saxlayın: eyni export adları, default export-lar və qəbul edilən prop-lar. Köhnə prop-ları adapter daxilində kit-ə uyğunlaşdırın (bax: `Button.tsx`: `VARIANT_TO_KIT`, `SIZE_TO_KIT`).
+2. Kit-i subpath ilə import edin (`@omniroute/ui-kit/<component>`).
+3. Kit boşluqları üçün müvəqqəti həllər adapter-də (və ya düzəliş stil olduqda `globals.css` faylında `@layer components` içərisində) yerləşir, heç vaxt `packages/ui-kit/src`-də yox.
+4. `tests/unit/ui/adapters/<name>.test.tsx` əlavə edin və ya yeniləyin. Çox sayda çağırıcısı olan adapter üçün dəyişiklikdən əvvəl və sonra render olunmuş markup-u müqayisə edin — padding və ya wrapper dəyişiklikləri bütün ekranlara yayılır.
 
----
+## 5. Kitin yenilənməsi
 
-## 3. Cari vəziyyət — artıq uyğunlaşdırılanlar və uyğunlaşdırılmayanlar
+`npm run check:ui-kit-upstream` `packages/ui-kit/UPSTREAM.md` də bərkidilmiş versiyanı yuxarı repo-nun ən yeni `v*` teqi ilə müqayisə edir və buraxılış bitdikdə sinxronizasiya əmrini çap edir.
 
-### 3.1 Rənglər — artıq vahidləşdirilib ✅
+Gündəlik `UI Kit upstream watch` iş axını (`.github/workflows/ui-kit-upstream-watch.yml`) eyni yoxlamanı həyata keçirir. Sancaq arxada olarkən, `scripts/ci/ui-kit-sync-pr.sh` `chore/ui-kit-sync-latest` yuvarlanan budaqda ən yüksək `release/vX.Y.Z` budağına qarşı bir sinxronizasiya PR açıq saxlayır. O, heç vaxt birləşmir: hər dəst buraxılışı hələ də yerli VPS üzərində vizual yoxlamaya ehtiyac duyur. Daha yeni buraxılış çıxdıqda filial yenidən qurulur və əks halda tək qalır. Əl ilə itələnən açıq PR üzərinə yazılmır və qoruyucunun bağlandığı, birləşdirilməmiş versiya üçün PR daha yeni buraxılışa qədər bağlı qalır.
 
-Bütün brend rəngləri və səthlər saytdakı dəyərlərlə artıq **üst-üstə düşür** (yalnız adlar fərqlənir — idarə panelində `--color-` prefiksi istifadə olunur). `src/app/globals.css:30-128` daxilində yoxlanılıb:
+Heç bir PR açılmadıqda (hədəf buraxılış dondurulduqda, PR əl ilə itələdi, PR bağlandı və ya heç bir PR nişanı təyin olunmadı) iş axını səbəbini bildirən bir izləmə məsələsini açıq saxlayır.
 
-| Anlayış                   | Sayt tokeni (`tokens.css`)                  | İdarə paneli tokeni (`globals.css`) | Uyğunluq              |
-| ------------------------- | ------------------------------------------- | ----------------------------------- | --------------------- |
-| əsas                      | `--primary #e54d5e`                         | `--color-primary #e54d5e`           | ✅                    |
-| əsas-hover                | `--primary-hover #c93d4e`                   | `--color-primary-hover #c93d4e`     | ✅                    |
-| aksent                    | `--accent #6366f1`                          | `--color-accent #6366f1`            | ✅                    |
-| aksent-2                  | `--accent-2 #8b5cf6`                        | `--color-accent-hover #8b5cf6`      | ✅ (adı dəyişdirilib) |
-| aksent-3                  | `--accent-3 #a855f7`                        | `--color-accent-light #a855f7`      | ✅ (adı dəyişdirilib) |
-| uğur / xəbərdarlıq / xəta | `#22c55e / #f59e0b / #ef4444`               | eynidir                             | ✅                    |
-| svetofor işıqları         | `#ff5f56 / #ffbd2e / #27c93f`               | eynidir                             | ✅                    |
-| tünd fon / səth / sərhəd  | `#0b0e14 / #161b22 / rgba(255,255,255,.08)` | eynidir                             | ✅                    |
-| açıq fon / səth / mətn    | `#f9f9fb / #fff / #1a1a2e`                  | eynidir                             | ✅                    |
+İş prosesi iki sirrdən istifadə edir:
 
-**Nəticə:** rəng miqrasiyasına ehtiyac yoxdur. Vizual kimlik artıq ortaqdır; biz onu yenidən qurmuruq, _tamamlayırıq_.
+- `secrets.UI_KIT_READ_TOKEN`: şəxsi yuxarı repo üçün yalnız oxuna bilən işarədir. İş axını yuxarı axını oxuya bilmədikdə (token yoxdur, işləməyi dayandıran işarə və ya GitHub əlçatmazdır) qaçış yaşıl qalır, lakin xəbərdarlıq yazır və bir ayrı məsələni açıq saxlayır, bu da sonrakı qaçış yuxarı axını təkrar oxuya bildikdə özünü bağlayır.
+- `secrets.UI_KIT_SYNC_PR_TOKEN`: Məzmun və Çəkmə sorğuları yazma girişi olan bu depoda incə dənəli işarədir. Defolt `GITHUB_TOKEN` burada PRs yarada bilməz və onun açdığı PR CI işə salmaz. Bu işarə olmadan iş axını yalnız filialı itələyir.
 
-### 3.2 Boşluqlar — idarə panelində çatışmayanlar
+`scripts/dev/sync-ui-kit.sh <commit|latest> [clone]` həmin öhdəçilikdə yuxarı axın `src/` (`latest` = ən yeni `v*` teq) `packages/ui-kit/src`-ə kopyalayır, tək icazə verilən transformasiyanı tətbiq edir (nisbi idxaldan `.js` şəkilçisini çıxarır) və iş sahəsinin `packages/ui-kit/package.json` və `package-lock.json` versiyasını yuxarı axına təyin edir. Sonra: `git diff packages/ui-kit` nəzərdən keçirin, hər iki mövzuda provayderlər, parametrlər, kombinasiyalar, istifadə və son nöqtə haqqında vizual keçid edin, `npm run check:ui-kit-snapshot` və `npm run test:vitest:ui` işə salın və yuxarı axın dəyişiklik jurnalı ilə PR açın.
 
-| Boşluq                      | Saytda mövcuddur                                                                     | İdarə paneli                                                                          | Tədbir                       |
-| --------------------------- | ------------------------------------------------------------------------------------ | ------------------------------------------------------------------------------------- | ---------------------------- |
-| **Tor fon şəkli**           | `body::before` millimetrik kağız, `--grid-line`, `--grid-size 32px`, `--section-alt` | **✅ əlavə edildi (Mərhələ 1)**                                                       | **Hissə A**                  |
-| **Radius şkalası**          | `--radius 14px`, `--radius-sm 9px`                                                   | `--radius 14px` əlavə edildi; `-sm` + komponentlərin yenidən yönləndirilməsi gözləyir | **Hissə B / Mərhələ 2**      |
-| **Brend qradiyenti**        | `--grad-brand 135deg primary→accent-3`                                               | **✅ token əlavə edildi (Mərhələ 1)**; Mərhələ 2-də istifadə ediləcək                 | **Hissə B**                  |
-| **İç-içə səth**             | `--surface-2 #1c2230`                                                                | **✅ əlavə edildi (Mərhələ 1)**                                                       | **Hissə B**                  |
-| **Monospace şrift**         | `--font-mono` (ui-monospace steki)                                                   | gözləyir (Mərhələ 4, istehlakçılarla birlikdə)                                        | **Hissə B**                  |
-| **`text-muted` (qaranlıq)** | `#8b8b9e`                                                                            | `#a1a1aa` (zinc-400)                                                                  | uyğunlaşdırmaq — **Hissə B** |
+## 6. README diaqramları
 
-### 3.3 Tema mexanizmləri (heç nəyi pozmamaq üçün)
+Kök `README.md` faylının daxil etdiyi on iki diaqram (`docs/diagrams/*.svg`) statik təsvirə tətbiq olunan kitin nümunələridir və əl ilə çəkilmir: `scripts/docs/gen-readme-*.mjs` daxilindəki 13 generator faylı (on iki diaqram və `gen-readme-diagrams.mjs` drayveri) və diaqram başına bir olmaqla `tests/unit/docs/readme-*-svg.test.ts` daxilindəki 12 köhnəlmə testi commit edilmiş faylı generatorunun çıxışı ilə bayt-bayt müqayisə edir (`test-unit` işi).
 
-- **Tailwind v4, CSS-first** (`tailwind.config.*` yoxdur). Tokenlər `:root`/`.dark` daxilində müəyyən edilir və `@theme inline` vasitəsilə utilitilərə təqdim olunur (`globals.css:130-179`).
-- **Qaranlıq tema `<html>` üzərindəki `.dark` sinfi vasitəsilə** (`globals.css:22` sətrində `@custom-variant dark`) xüsusi Zustand storu (`src/store/themeStore.ts`) tərəfindən dəyişdirilir; standart tema = `system` (`src/shared/constants/appConfig.ts:11`). Sayt isə bunun əvəzinə `html[data-theme="light"]` istifadə edir — **mexanizmlər fərqlidir, lakin heç vaxt kəsişmir** (ayrı mənbələr), buna görə də konflikt yoxdur. İdarə panelinin `.dark` mexanizmini saxlayırıq.
-- **İcra zamanı əsas rəngin dəyişdirilməsi** mövcuddur (`themeStore.ts:85-97`, presetlər `COLOR_THEMES` daxilindədir) — istifadəçilər `--color-primary` dəyərini dəyişə bilərlər. `--color-primary`-yə istinad edən istənilən yeni token (qradiyent və s.) bu dəyişiklikləri avtomatik olaraq miras alır. ✅
-- **Tailwind v4-də rezerv edilmiş radius adları:** `--radius-sm/md/lg/...`, `rounded-*` utilitilərinin əsasını təşkil edir. Onların yenidən təyin edilməsi geriyə dönük olaraq bütün mövcud `rounded-*` utilitilərini dəyişir (məsələn, `rounded-sm` 12 faylda istifadə olunur). Buna görə də kiçik radius dəyəri və komponentlərin yenidən yönləndirilməsi bilərəkdən Mərhələ 2-yə təxirə salınıb; həmin mərhələdə istehlakçılar da birlikdə dəyişdiriləcək.
+- **Tokens.** `scripts/docs/readme-diagram-theme.mjs` copies the Editions palette (the default look) from `packages/ui-kit/src/ci-editions.css` (pinned against that file by `tests/unit/docs/readme-diagram-theme.test.ts`, which also checks WCAG AA for every text colour on every surface in both schemes; the one exception, light `warn`, is the kit warning darkened 10 % because the kit value is 4.46:1 on the canvas) and defines the text roles on the kit's type scale (`ci-tokens.css`). İnter IBM Plex Mono olan və yalnız əmrlər, URLs, ekran identifikatorları üçün olan kod rolları (`.cmd`, `.term`, `.term-lg`, `.mono`, `.mono-sm`, `.mono-xs`) istisna olmaqla, dəstin çəkilərindən (400/500/600, ekran 500) və hər şey üçün izləmə istifadə edir. İşıq dəyərləri `:root` üzərində, qaranlıq dəyərlər isə `prefers-color-scheme: dark` arxasında, faylın içərisində yerləşir, beləliklə, hər bir şəkil GitHub də izləyicinin sxemini izləyir.
+- **Şriftlər.** GitHub's image proxy xarici font sorğularını bloklayır. Hər bir generator HarfBuzz ilə Inter-i formalaşdırmaq və onu vektor konturları (`<defs>` yolları və `<use>`) kimi çəkmək üçün `scripts/docs/readme-outline.mjs` istifadə edir. Renderer "İnter"in Latın alt çoxluğunda çatışmayan oxları və simvolları çəkir. Kod diaqramın simvollarından (`scripts/docs/readme-fonts.mjs`) qurulmuş daxili OFL IBM Plex Mono alt dəstindən istifadə edərək mətn kimi qalır. Kod qlifini yerləşdirə bilmirsə, generator uğursuz olur.
+- **Yenidən yaradın.** `npm run docs:readme-diagrams` bütün on iki diaqramı README sırası ilə yenidən yazır və hər fayl üçün ölçüsü ilə birlikdə bir sətir çap edir. Ayrı-ayrı generator da müstəqil işlədilə bilər (`node scripts/docs/gen-readme-<name>.mjs`; `free-tier-budget` canlı kataloq yükləyicisindən (`open-sse/config/freeModelCatalog.ts`) gəldiyi üçün `node --import tsx/esm` tələb edir; kataloq dəyişikliyinin CI nəticəsi `docs/architecture/QUALITY_GATES.md` → `docs-sync-strict` bölməsində göstərilib). Generatoru və SVG-ni birlikdə commit edin.
+  Release rejimində köhnəlmiş SVG xətaya səbəb olur; xüsusiyyət PR-ında `npm run check:generated-artifacts` yalnız PR-ın redaktə etdiyi SVG-ni qiymətləndirir (`docs/architecture/QUALITY_GATES.md` → "Generated files and derived baselines").
+- **Yoxlama.** `scripts/docs/readme-svg-shots.mjs <file.svg> <outdir>` faylı GitHub-un onu təqdim etdiyi şəkildə (`<img>` teqi, camo-nun `Content-Security-Policy` siyasəti, `image/svg+xml`) render edir, açıq və tünd kadrları çəkir və səhifənin etdiyi xarici şrift sorğularını bildirir (sayı 0 olmalıdır).
+- **Büdcə.** Hər fayl üçün 200 KB-dan az (hər köhnəlmə testi bunu təsdiqləyir); 500 KB istənilən README təsviri üçün sərt həddir (SVG studio validatorunun qaydası).
+- **Dəyişmədən köçürün, sayları qapıdan götürün.** Rebrend sözləri deyil, tipi və palitranı dəyişdi: hər generator diaqramının mətnini həm çəkilən mətn, həm də konturlaşdırma addımının girişi olan `*_COPY` sabitində saxlayır (və ya onu canlı kataloqdan qurur). Kanonik göstəricilər `<text>` qovşaqlarında saxlanılır (konturlaşdırıldıqdan sonra görünməz olur, `fill-opacity:0`) və `check:docs-counts` (`scripts/check/check-docs-counts-sync.mjs`) tərəfindən oxunur; qapı oxunuşlarını həyata keçirən diaqramların köhnəlmə testləri yaradılmış faylda onun validatorlarını da işlədir, buna görə koddan uzaqlaşan göstərici testi uğursuz edir — generatordakı rəqəmi heç vaxt düzəltməyin, qapının oxuduğu mənbəni düzəldin.
 
----
+## 7. İstinad indeksi
 
-## 4. A hissəsi — Millimetrik kağız toru fonu (əsas tələb) — TƏTBİQ EDİLİB (Mərhələ 1)
-
-### 4.1 Bu nədir
-
-Saytdakı dəqiq həll (`_mono_repo/omnirouteSite/css/base.css`): bütün məzmunun arxasında `z-index:-1` ilə yerləşən və iki 1px-lik xətti qradiyent çəkən **sabit, bütün görünüş sahəsini əhatə edən psevdoelement**.
-
-```css
-body::before {
-  content: "";
-  position: fixed;
-  inset: 0;
-  z-index: -1;
-  pointer-events: none;
-  background-image:
-    linear-gradient(to right, var(--grid-line) 1px, transparent 1px),
-    linear-gradient(to bottom, var(--grid-line) 1px, transparent 1px);
-  background-size: var(--grid-size) var(--grid-size);
-}
-```
-
-**`body` qeyri-şəffaf `background-color` dəyərinə malik olsa da, bunun işləməsinin səbəbi:** `z-index:-1` olan `::before` elementin öz fonunun _üstündə_, lakin normal axındakı məzmununun _altında_ çəkilir. Beləliklə, `--color-bg` əsas dolğu rolunu oynayır, tor onun üzərinə yerləşdirilir, tətbiq isə torun üstündə göstərilir.
-
-### 4.2 Kod bazasında artıq mövcud olan nümunə
-
-`src/app/landing/page.tsx:16-26` **artıq eyni toru hər səhifə üçün tətbiq edir** — lakin **qırmızı** xətlərlə (`#E54D5E`, qeyri-şəffaflıq `0.06`), **50px** ölçüdə və animasiyalı kürələrlə. Beləliklə, bu yanaşma məhsulda artıq sınaqdan keçirilib; bu iş onu **qlobal, mövzuya uyğunlaşan** divar kağızına çevirir.
-
-### 4.3 Əlavə edilmiş tokenlər (`globals.css` daxilində)
-
-```css
-:root {
-  /* açıq mövzu — divar kağızının sıx idarəetmə panelində həqiqətən görünməsi üçün
-     torun qeyri-şəffaflığı saytdakı 0.045-dən artırılıb (kartlar/interfeys görünüş sahəsinin çoxunu örtür) */
-  --grid-line: rgba(0, 0, 0, 0.07);
-  --grid-size: 32px;
-  --section-alt: rgba(0, 0, 0, 0.022);
-}
-.dark {
-  /* tünd mövzu — eyni səbəbdən 0.035-dən artırılıb */
-  --grid-line: rgba(255, 255, 255, 0.06);
-  --section-alt: rgba(255, 255, 255, 0.018);
-}
-```
-
-### 4.4 Yeganə maneə — aradan qaldırılıb
-
-Tor quruluş etibarilə qlobaldır (paneli, `auth`/`login` səhifələrini, xəta səhifələrini — bütün marşrutları — eyni anda əhatə edir). Panel daxilində onu gizlədən dəqiq **bir** element var idi:
-
-- `src/shared/components/layouts/DashboardLayout.tsx` — xarici örtük qeyri-şəffaf `bg-bg` fonu çəkirdi. Onun altındakı hər şey artıq şəffafdır (`<main>`, sürüşdürmə konteyneri, daxili `max-w-7xl`), buna görə də **`bg-bg` sinfinin silinməsi** body torunun məzmun sahəsindən görünməsinə imkan verir (body elementinin `--color-bg` dəyəri əsas dolğu olaraq qalır).
-
-  ```diff
-  - <div className="flex h-dvh min-h-0 w-full overflow-hidden bg-bg">
-  + <div className="flex h-dvh min-h-0 w-full overflow-hidden">
-  ```
-
-### 4.5 İnterfeys elementləri ilə qarşılıqlı əlaqə (yan panel / başlıq)
-
-- `Header` (`Header.tsx:207`, `bg-bg`) və `Sidebar` (`Sidebar.tsx:430`, `bg-sidebar`) **qeyri-şəffaf** qalır → tor yalnız **məzmun sahəsində** görünür və onu vahid rəngli interfeys elementləri çərçivələyir. Sakit standart görünüşdür və saytın interfeys elementlərini iş sahəsindən ayırma üsuluna uyğundur (D3 qərarı = vahid rəng).
-
-### 4.6 Giriş / autentifikasiya / xəta səhifələri
-
-Bunlar birbaşa `<body>` altında göstərilir (panel interfeysi yoxdur), buna görə də qlobal tor avtomatik olaraq onların arxasında görünməlidir. **Mərhələ 5 — TAMAMLANDI:** ayrıca tam ekran örtükləri əslində qeyri-şəffaf idi (`min-h-screen … bg-bg`, burada `bg-bg` `<body>` ilə eyni vahid dolğudur) və bu, toru yalnız giriş səhifəsində deyil, idarəetmə panelindən kənar bütün ekranlarda gizlədirdi. Ortaq divar kağızının görünməsi üçün onların hamısı artıq şəffafdır: `login`, `forgot-password`, `callback`, `maintenance`, `offline`, `status`, `terms`, `privacy`, `onboarding` və `ErrorPageScaffold` (`400`/`401` səhifələrini əhatə edir). Bununla **D4** tamamlanır (yalnız giriş səhifəsindən bütün ayrıca ekranlara genişləndirilib). `tests/unit/design-grid-background.test.ts` ilə qorunur.
-
-### 4.7 Açılış səhifəsi
-
-`landing/page.tsx` daha zəngin animasiyalı fonunu (kürələr + vinyetka) saxlayır — bu, onun öz marketinq təqdimatıdır (D5 qərarı = olduğu kimi saxlanılsın).
-
----
-
-## 5. Hissə B — Tokenların unifikasiyası
-
-Mərhələ 1 inert, toqquşmasız identifikasiya tokenlərini (`--surface-2`/`--color-surface-2`, `--grad-brand`, `--radius`) əlavə edir. Mərhələ 2 radius şkalasını Tailwind-ə qoşur və komponentləri ona yönləndirir; Mərhələ 4 isə `--font-mono` tokenini və onun istifadəçilərini əlavə edir.
-
-| Token                       | Səbəb                                                              | Mərhələ                               |
-| --------------------------- | ------------------------------------------------------------------ | ------------------------------------- |
-| `--radius` / `--radius-sm`  | Müxtəlif 6/8/12 əvəzinə vahid radius şkalası (14/9)                | 1 (dəyər) / 2 (qoşulma + yönləndirmə) |
-| `--grad-brand`              | Sayta uyğun əsas CTA-lar üçün brend qradiyenti (qırmızı→bənövşəyi) | 1 (token) / 2 (Button)                |
-| `--surface-2`               | İç-içə panellər / cədvəl başlıqları / daxilə çəkilmiş sətirlər     | 1                                     |
-| `--font-mono`               | Kod blokları, terminal, ID-lər, endpoint-lər                       | 4                                     |
-| `--text-muted` uzlaşdırması | Sayt↔panel üçün vahid dəyər seçin (`#a1a1aa` tövsiyə olunur)       | 2                                     |
-
-**D2 (text-muted):** sayt `#8b8b9e`, idarəetmə paneli isə `#a1a1aa` istifadə edir. **İdarəetmə panelindəki `#a1a1aa`** dəyərini saxlamaq və _saytı_ ona uyğun yeniləmək tövsiyə olunur. Kosmetik dəyişiklikdir.
-
----
-
-## 6. Hissə C — Komponentlərin standartlaşdırılması (Mərhələlər 2–4)
-
-Fərdi komponentlər (shadcn/Radix yoxdur), Tailwind v4, semantik tokenlər **əsasən** qəbul edilib (195 fayl ortaq barrel-dən import edir). Görüləcək iş bu yana keçmələri aradan qaldırmaqdır. Əsas qovluq: `src/shared/components/`.
-
-| #   | Element                                           | Fayl(lar)                                                                                                                | Problem → Hədəf                                                                                                                                        | Mərhələ |
-| --- | ------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------ | ------- |
-| C1  | **Radiusların uyğunlaşdırılması**                 | `Button.tsx:14-18`, `Card.tsx:39`, `Modal.tsx`, `Input.tsx`, `Select.tsx`                                                | qarışıq 6/8/12px → `--radius`/`--radius-sm` (14/9)                                                                                                     | 2       |
-| C2  | **Button qradiyenti + `accent` variantı**         | `Button.tsx:5-12`                                                                                                        | əsas variant düz qırmızı→qırmızıdır; `--grad-brand` ilə uyğunlaşdırın; çatışmayan `accent` variantını əlavə edin. ~195 importer — ən yüksək görünürlük | 2       |
-| C3  | **Cədvəllər**                                     | `DataTable.tsx:122-176`, `logTableStyles.ts`, `globals.css:405-414`                                                      | 100% daxili sərt kodlaşdırılmış rgba + mövcud olmayan dəyişənlər; tokenlərə keçirin, fərqlənən üslubları istifadədən çıxarın                           | 3       |
-| C4  | **Status rənglərinin mərkəzləşdirilməsi**         | `flow/edgeStyles.ts`, `TokenHealthBadge.tsx`, `DegradationBadge.tsx`, `ProviderCascadeNode.tsx`, `Badge.tsx` + 5 köməkçi | Eyni hex-in 6+ nüsxəsi → `--color-success/warning/error` əsasında vahid modul                                                                          | 3       |
-| C5  | **Card sərhədi**                                  | `Card.tsx:39`                                                                                                            | `border-white/5` → brend `/8`                                                                                                                          | 2       |
-| C6  | **Fokus halqasının uzlaşdırılması** ✅ TAMAMLANDI | `globals.css` daxilində `--focus-ring` (accent) və forma idarəetmələrindəki `ring-primary/30`                            | qlobal halqaya uyğunlaşmaq və qırmızı xəta halqasından fərqləndirmək üçün **accent (bənövşəyi)** üzərində birləşdirildi; xəta qırmızı qalır            | 4       |
-| C7  | **`Checkbox` + `Textarea` əlavə edilməsi**        | daxili `accentColor:#6366f1` ilə xam `<input>`/`<textarea>`                                                              | tokenlərlə idarə olunan primitivlər                                                                                                                    | 4       |
-| C8  | **Sərt kodlaşdırılmış hex-lərin təmizlənməsi**    | `ConsoleLogViewer.tsx:240`, `ComboLiveStudio.tsx:306`, Modal nöqtələri, ~14 diaqram faylı                                | literal dəyərlər → tokenlər                                                                                                                            | 4       |
-| C9  | **`cn()` → clsx + tailwind-merge**                | `src/shared/utils/cn.ts`                                                                                                 | ziddiyyətli siniflər üst-üstə yığılır; C1 əvəzləmələri üçün lazımdır                                                                                   | 2       |
-
-**Artıq brendə uyğundur (tokenlərlə idarə olunur, yalnız radius lazımdır):** `Badge`, `Toggle`, `SegmentedControl`, `Input`, `Select`.
-
----
-
-## 7. Tətbiq planı
-
-- **Mərhələ 1 — Tor + identiklik tokenləri (BU PR).** `globals.css` toru + `--surface-2`/`--grad-brand`/`--radius` tokenləri; `body::before` divar kağızı; `bg-bg` bloklayıcısının silinməsi; statik qoruyucu test. Aşağı risklidir, bir commit ilə geri qaytarıla bilər.
-- **Mərhələ 2 — Primitivlər (C1, C2, C5) — bu PR-da TAMAMLANDI.** Semantik radius utilitləri `rounded-card` (14px) / `rounded-control` (9px) `@theme` vasitəsilə əlavə edildi (fərdi adlardır, buna görə standart `rounded-sm/md/lg/xl` toxunulmaz qalır — 400 fayla yayılan dəyişiklik yoxdur); Card/Modal → 14px, Button/Input/Select → 9px; Button primary → `--grad-brand` (qırmızı→bənövşəyi) + yeni `accent` variantı; Card sərhədləri → `border-border` tokeni (0.08). **Təxirə salındı:** `cn()`→tailwind-merge (C9) yeni asılılıqlar tələb edir; primitivlər səthin əsas hissəsini əhatə etdiyindən, xüsusi hallarda istifadə olunan `rounded-lg` üzrə yoxlama (326 fayl) olduğu kimi saxlanılıb.
-- **Mərhələ 3 — Status rəngləri + cədvəllər (C3, C4) — bu PR-da TAMAMLANDI.** ✅ **C4** (`src/shared/constants/statusColors.ts` — vahid `STATUS_HEX` mənbəyi; `flow/edgeStyles.ts` + `TokenHealthBadge` buna yönləndirildi, eyni hex dəyərləri olduğu kimi qorundu). ✅ **`--font-mono`** tokeni. ✅ **C3 (DataTable)** — bütün daxili rgba dəyərləri və işləməyən `var(--bg-table-header)` / `var(--text-secondary)` ehtiyat dəyərləri `--table-*` token dəsti (`--table-header-bg/-row-zebra/-row-hover/-cell-border/-row-selected`) ilə əvəz edildi; onun **qaranlıq dəyərləri əvvəlki sərt kodlaşdırılmış rgba dəyərlərinə tam bərabərdir** (qaranlıq rejim bayt səviyyəsində eynidir), açıq dəyərləri isə əvvəllər daim qaranlıq qalan açıq mövzunu düzəldir. Başlıq sərhədi → `--color-border`, ikinci dərəcəli mətn → `--color-text-muted`. **Birləşdirmədən əvvəl vizual yoxlama tələb olunur.** (Toxunulmayıb: `logTableStyles.ts` və köhnə Ant `.ant-table` qaydaları — ayrıca, daha aşağı prioritetlidir.)
-- **Mərhələ 4 — Təmizləmə (C6, C7, C9 tamamlanıb; C8 gözləmədədir).** ✅ **C9** `cn()` → `twMerge(clsx(...))` (clsx + tailwind-merge asılılıq kimi əlavə edildi) — çağıranın `className` dəyəri artıq primitivin ziddiyyətli sinfini üst-üstə yığmaq əvəzinə düzgün şəkildə _əvəz edir_. ✅ **C7** yeni `Checkbox` + `Textarea` primitivləri (token əsaslıdır, barrel faylından ixrac edilir; əlavə xarakterlidir — 32 xam checkbox / 41 xam textarea tədricən uyğunlaşdırıla bilər). ✅ **C6** fokus halqasının uzlaşdırılması — forma idarəetmələri (`Input`/`Select`/`Textarea`/`Toggle`/`Checkbox`) artıq qlobal `--focus-ring` ilə uyğunlaşmaq və qırmızı xəta halqası ilə toqquşmamaq üçün fokus zamanı **accent (bənövşəyi)** halqasından istifadə edir; qırmızı xəta vəziyyəti dəyişdirilməyib. ⏳ **C8 hex yoxlaması kor-koranə axtar/əvəz et prosesi DEYİL** — _məqsədli_ olduğu təsdiqlənmiş və saxlanılmalı hallar: `ConsoleLogViewer.tsx:240` (həmişə qaranlıq terminal), `TokenHealthBadge` popover-i, ReactFlow SVG xətləri. Yalnız həqiqətən mövzudan asılı olması nəzərdə tutulan hex dəyərlərini miqrasiya edin.
-
-Hər mərhələ: `npm run lint` + `npm run typecheck:core` + vizual yoxlama.
-
----
-
-## 8. Açıq qərarlar (tövsiyələr)
-
-- **D1 — Button primary:** qırmızı→qırmızı saxlanılsın, yoxsa **qırmızı→bənövşəyi `--grad-brand`** ilə əvəz edilsin? Tövsiyə: **qırmızı→bənövşəyi** (Mərhələ 2).
-- **D2 — Tor xəttinin rəngi:** **neytral** (sayt üslubu) — seçildi — yoxsa brend qırmızısı. Ölçü **32px** (sahibin rəyindən sonra ilkin 46px-dən təxminən 30% kiçildildi — 46px xanalar idarə paneli düzənində həddindən artıq böyük görünürdü).
-- **D3 — Chrome canlılığı:** yan panel/başlıq **bütöv rəngli** — seçildi.
-- **D4 — Auth/login toru:** ✅ **TAMAMLANDI (Mərhələ 5)** — qeyri-şəffaf `bg-bg` bütün müstəqil tam ekran wrapper-lərindən (yalnız login deyil) silindi, buna görə tor bütün ekranlarda görünür. Bax: §4.6.
-- **D5 — Açılış səhifəsi:** animasiyalı başlanğıc ekranını olduğu kimi saxlayın. Seçildi.
-- **D6 — Məhsul boyu 14/9 radiusu:** Tövsiyə: bəli (Mərhələ 2).
-- **D7 — Əvvəlcə Mərhələ 1 buraxılır:** Seçildi.
-- **D8 — Düzən eni (Mərhələ 5):** idarə panelinin məzmun örtüyü `max-w-7xl` (1280px) ilə məhdudlaşdırılmışdı və böyük monitorlarda geniş boş yan sahələrlə mərkəzləşdirilirdi. ✅ **TAMAMLANDI** — axıcı `max-w-[3840px]` (həqiqi 4K) dəyərinə qaldırıldı: məzmun artıq görünüş sahəsini təxminən 4K ölçüsünədək izləyir və yalnız bundan sonra mərkəzləşdirilir (`DashboardLayout.tsx`). Məqsədli şəkildə dar saxlanılan səhifələr dizayna uyğun olaraq dar qalır (`ProviderOnboardingWizard` max-w-5xl, `Rtk`/`CavemanContextPageClient` max-w-6xl).
-- **D9 — Qeyri-şəffaf məlumat cədvəlləri (Mərhələ 6):** idarə panelinin məzmun sahəsi artıq şəffaf olduğuna görə (tor divar kağızı görünsün deyə, Mərhələ 5), konteyneri qeyri-şəffaf səth olmayan məlumat cədvəllərində tor şəffaf cüt sətirlərdən / aşağı alfa dəyərli zebra fonundan görünürdü. ✅ **TAMAMLANDI** — Card daxilində olmayan hər cədvəl artıq `bg-surface` fonu çəkir (və ya `<DataTable>` primitivi üçün sürüşdürmə konteynerində `background: var(--color-surface)`). Düzəldilənlər: `DataTable` (primitiv), `ProxyLogger`/`RequestLoggerV2` (onların `<Card>` daxilindəki `bg-black/5 dark:bg-black/20` çaları tailwind-merge vasitəsilə Card-ın `bg-surface` dəyərinə üstün gəlirdi → təxminən 95% şəffaflıq), `BatchListTab`/`FilesListTab`/`CacheEntriesTab`/`ReasoningCacheTab`/`cache page`/`FreePoolTab`/`ModelMappingTable`/`HeaderTable`, həmçinin keş görünüşlərindəki iki CSS-grid “cədvəli” (`bg-surface/35` → `bg-surface`). Artıq `<Card>`/Modal daxilində olan cədvəllərin qeyri-şəffaf olduğu təsdiqləndi və məqsədli şəkildə toxunulmadı (`bg-surface` burada lazımsız, heç bir təsiri olmayan təkrardır). Torun özündə **heç bir dəyişiklik tələb olunmadı** — idarə panelinin `body::before` elementi saytla bayt səviyyəsində eynidir (`--grid-size: 32px`); işləyən instansiyada görünən hər hansı “daha böyük tor” kod deyil, `#4143`-dən əvvəlki köhnəlmiş build-dir. `tests/unit/design-grid-background.test.ts` ilə qorunur (Mərhələ 6 bloku).
-
----
-
-## 9. Əhatə dairəsindən kənar / risklər
-
-- **Palitra dəyişikliyi yoxdur** — rənglər artıq uyğundur; biz yalnız çatışmayan tokenləri əlavə edirik. Məhsulun rənglərinin dəyişdirilməsi riski sıfırdır.
-- **Tema mühərriki dəyişikliyi yoxdur** — `.dark` + Zustand store saxlanılır.
-- **Radius dəyişikliyi (Mərhələ 2) geniş əhatəlidir** — hər bir kart/düymə/daxiletmə sahəsinə toxunur; birləşdirmədən əvvəl sıx ekranları (cədvəllər, modal pəncərələr) vizual olaraq yoxlayın.
-- **Cədvəllər (C3)** ən çox sərt kodlaşdırılmış üslubu və ən yüksək reqressiya sahəsini ehtiva edir — onları ayrıca PR daxilində təcrid edin.
-
----
-
-## 10. İstinad indeksi
-
-| Sahə                              | Yol                                                                                                                  |
-| --------------------------------- | -------------------------------------------------------------------------------------------------------------------- |
-| İdarəetmə paneli tokenləri        | `src/app/globals.css` (`:root`, `.dark`, `@theme inline`, `body`, `body::before`)                                    |
-| Tema store-u                      | `src/store/themeStore.ts`, `src/shared/components/ThemeProvider.tsx`, `src/shared/constants/appConfig.ts:9-11`       |
-| Panel qabığı (grid burada açılır) | `src/shared/components/layouts/DashboardLayout.tsx`                                                                  |
-| İnterfeys çərçivəsi               | `src/shared/components/Header.tsx:207`, `src/shared/components/Sidebar.tsx:430`                                      |
-| Grid presedenti                   | `src/app/landing/page.tsx:16-26`                                                                                     |
-| Primitivlər                       | `src/shared/components/{Button,Card,Input,Select,Badge,Modal,Toggle,SegmentedControl,Loading,Tooltip,DataTable}.tsx` |
-| Status rəngi mənbələri            | `flow/edgeStyles.ts`, `TokenHealthBadge.tsx`, `DegradationBadge.tsx`, `logTableStyles.ts`                            |
-| `cn` utiliti                      | `src/shared/utils/cn.ts`                                                                                             |
-| Mərhələ 1 qoruyucu testi          | `tests/unit/design-grid-background.test.ts`                                                                          |
-| Sayt istinadı                     | `_mono_repo/omnirouteSite/css/tokens.css`, `css/base.css`                                                            |
+- `src/app/globals.css` — token körpüsü, `.dark` əvəzləmələri, OmniRoute `@layer components` genişləndirmələri
+- `packages/ui-kit/UPSTREAM.md` — pinned upstream commit, lisenziya icazəsi və sinxronizasiya çevrilmələri
+- `packages/ui-kit/PATCHES.md` — müstəsna yerli yamalar
+- `packages/ui-kit/src/ci-tokens.css`, `packages/ui-kit/src/ci-editions.css`, `packages/ui-kit/src/ci-ui.css`,
+  `packages/ui-kit/src/keak-brand.tsx`
+- `src/shared/components/index.tsx` və onun yanındakı adapterlər; `src/shared/components/layouts/DashboardShell.tsx`,
+  `src/shared/components/Sidebar.tsx`, `src/shared/components/Header.tsx`, `src/shared/components/CommandPalette.tsx`
+- `src/shared/components/Icon.tsx`, `src/shared/constants/iconMap.ts`, `scripts/dev/gen-icon-map.mjs`,
+  `scripts/dev/codemod-material-icons.mjs`
+- `src/shared/components/OmniRouteLogo.tsx`, `src/shared/constants/keakProducts.ts`
+- `src/store/themeStore.ts`, `src/shared/utils/themeBootScript.ts`, `src/shared/constants/appearancePalette.ts`,
+  `src/shared/constants/pwaThemeColors.ts`, `src/shared/constants/appConfig.ts`,
+  `src/shared/constants/statusColors.ts`
+- `tests/unit/design-kit-bridge.test.ts`, `tests/unit/dashboard-kit-sweep.test.ts`,
+  `tests/unit/icon-map-coverage.test.ts`, `tests/unit/icon-map-object-values.test.ts`,
+  `tests/unit/brand-pages-static.test.ts`, `tests/unit/ui/adapters/*.test.tsx`

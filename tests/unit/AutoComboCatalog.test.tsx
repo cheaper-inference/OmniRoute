@@ -24,6 +24,18 @@ vi.mock("next/link", () => ({
 
 const cleanupCallbacks: Array<() => void> = [];
 
+// The duplicate action asks through the kit confirm dialog (mocked labels: "confirmAction",
+// "cancel"); answer it the way a user would.
+async function answerConfirm(label: "confirmAction" | "cancel") {
+  const button = [
+    ...document.body.querySelectorAll<HTMLButtonElement>('[role="alertdialog"] button'),
+  ].find((b) => b.textContent?.trim() === label);
+  expect(button, `expected the confirm dialog "${label}" button`).toBeTruthy();
+  await act(async () => {
+    button!.click();
+  });
+}
+
 function makeContainer(): HTMLElement {
   const container = document.createElement("div");
   document.body.appendChild(container);
@@ -244,14 +256,14 @@ describe("AutoComboCatalog", { timeout: 60_000 }, () => {
     expect(ccLink?.getAttribute("href")).toBe(
       `/dashboard/combos/${encodeURIComponent("auto/gemini")}`
     );
-    expect(geminiCard?.querySelector('button[title="testCombo"]')).toBeTruthy();
-    expect(geminiCard?.querySelector('button[title="duplicateAutoComboTitle"]')).toBeTruthy();
+    expect(geminiCard?.querySelector('button[aria-label="testCombo"]')).toBeTruthy();
+    expect(geminiCard?.querySelector('button[aria-label="duplicateAutoComboTitle"]')).toBeTruthy();
     expect(geminiCard?.textContent).toContain("3 autoCatalogCandidates");
 
     // Bare `auto` cannot be snapshotted by the duplicate endpoint — no copy button.
     const autoCard = findCard(container, "auto");
     expect(autoCard).toBeTruthy();
-    expect(autoCard?.querySelector('button[title="duplicateAutoComboTitle"]')).toBeNull();
+    expect(autoCard?.querySelector('button[aria-label="duplicateAutoComboTitle"]')).toBeNull();
 
     // A family with no live candidates shows the empty-state chip.
     const qwenCard = findCard(container, "auto/qwen");
@@ -269,7 +281,7 @@ describe("AutoComboCatalog", { timeout: 60_000 }, () => {
 
     const geminiCard = findCard(container, "auto/gemini");
     const testButton = geminiCard?.querySelector(
-      'button[title="testCombo"]'
+      'button[aria-label="testCombo"]'
     ) as HTMLButtonElement | null;
     expect(testButton).toBeTruthy();
     await act(async () => {
@@ -286,16 +298,15 @@ describe("AutoComboCatalog", { timeout: 60_000 }, () => {
     });
     await expand(container);
     const geminiCard = findCard(container, "auto/gemini");
-    const testButton = geminiCard?.querySelector('button[title="testCombo"]');
-    expect(testButton?.textContent).toContain("progress_activity");
-    expect((testButton as HTMLButtonElement | null)?.disabled).toBe(true);
+    const testButton = geminiCard?.querySelector('button[aria-label="testCombo"]');
+    // The running state swaps the play glyph for the kit Spinner.
+    expect(testButton?.querySelector('[data-slot="spinner"]')).toBeTruthy();
+    // A titled Button is aria-disabled while inactive (it stays hoverable for its tooltip).
+    expect(testButton?.getAttribute("aria-disabled")).toBe("true");
   });
 
   it("duplicates non-template auto combos with the auto strategy", async () => {
     const onComboCreated = vi.fn();
-    const confirmSpy = vi.fn(() => true);
-    vi.stubGlobal("confirm", confirmSpy);
-    vi.stubGlobal("alert", vi.fn());
 
     const container = makeContainer();
     const root = createRoot(container);
@@ -306,11 +317,12 @@ describe("AutoComboCatalog", { timeout: 60_000 }, () => {
 
     const geminiCard = findCard(container, "auto/gemini");
     const copyButton = geminiCard?.querySelector(
-      'button[title="duplicateAutoComboTitle"]'
+      'button[aria-label="duplicateAutoComboTitle"]'
     ) as HTMLButtonElement | null;
     await act(async () => {
       copyButton?.click();
     });
+    await answerConfirm("confirmAction");
 
     const duplicateCall = vi
       .mocked(globalThis.fetch)
@@ -322,12 +334,6 @@ describe("AutoComboCatalog", { timeout: 60_000 }, () => {
   });
 
   it("duplicates curated templates with their authored strategy", async () => {
-    vi.stubGlobal(
-      "confirm",
-      vi.fn(() => true)
-    );
-    vi.stubGlobal("alert", vi.fn());
-
     const container = makeContainer();
     const root = createRoot(container);
     await act(async () => {
@@ -338,16 +344,41 @@ describe("AutoComboCatalog", { timeout: 60_000 }, () => {
     const tpl = AUTO_COMBO_TEMPLATES[0];
     const card = findCard(container, tpl.name);
     const copyButton = card?.querySelector(
-      'button[title="duplicateAutoComboTitle"]'
+      'button[aria-label="duplicateAutoComboTitle"]'
     ) as HTMLButtonElement | null;
     await act(async () => {
       copyButton?.click();
     });
+    await answerConfirm("confirmAction");
 
     const duplicateCall = vi
       .mocked(globalThis.fetch)
       .mock.calls.find(([input]) => String(input).includes("/api/combos/duplicate"));
     const body = JSON.parse(String((duplicateCall?.[1] as RequestInit | undefined)?.body));
     expect(body).toEqual({ name: tpl.name, strategy: tpl.strategy });
+  });
+
+  it("does not duplicate when the confirmation is cancelled", async () => {
+    const onComboCreated = vi.fn();
+    const container = makeContainer();
+    const root = createRoot(container);
+    await act(async () => {
+      root.render(<AutoComboCatalog onComboCreated={onComboCreated} />);
+    });
+    await expand(container);
+
+    const copyButton = findCard(container, "auto/gemini")?.querySelector(
+      'button[aria-label="duplicateAutoComboTitle"]'
+    ) as HTMLButtonElement | null;
+    await act(async () => {
+      copyButton?.click();
+    });
+    await answerConfirm("cancel");
+
+    const duplicateCall = vi
+      .mocked(globalThis.fetch)
+      .mock.calls.find(([input]) => String(input).includes("/api/combos/duplicate"));
+    expect(duplicateCall).toBeUndefined();
+    expect(onComboCreated).not.toHaveBeenCalled();
   });
 });

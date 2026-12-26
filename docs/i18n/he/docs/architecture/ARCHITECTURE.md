@@ -4,83 +4,81 @@
 
 ---
 
-🌐 **Languages:** 🇺🇸 [English](../../../../architecture/ARCHITECTURE.md) · 🇪🇹 [am](../../../am/docs/architecture/ARCHITECTURE.md) · 🇸🇦 [ar](../../../ar/docs/architecture/ARCHITECTURE.md) · 🇦🇿 [az](../../../az/docs/architecture/ARCHITECTURE.md) · 🇧🇬 [bg](../../../bg/docs/architecture/ARCHITECTURE.md) · 🇧🇩 [bn](../../../bn/docs/architecture/ARCHITECTURE.md) · 🇧🇦 [bs](../../../bs/docs/architecture/ARCHITECTURE.md) · 🇨🇿 [cs](../../../cs/docs/architecture/ARCHITECTURE.md) · 🇩🇰 [da](../../../da/docs/architecture/ARCHITECTURE.md) · 🇩🇪 [de](../../../de/docs/architecture/ARCHITECTURE.md) · 🇬🇷 [el](../../../el/docs/architecture/ARCHITECTURE.md) · 🇪🇸 [es](../../../es/docs/architecture/ARCHITECTURE.md) · 🇪🇪 [et](../../../et/docs/architecture/ARCHITECTURE.md) · 🇮🇷 [fa](../../../fa/docs/architecture/ARCHITECTURE.md) · 🇫🇮 [fi](../../../fi/docs/architecture/ARCHITECTURE.md) · 🇫🇷 [fr](../../../fr/docs/architecture/ARCHITECTURE.md) · 🇮🇪 [ga](../../../ga/docs/architecture/ARCHITECTURE.md) · 🇮🇳 [gu](../../../gu/docs/architecture/ARCHITECTURE.md) · 🇳🇬 [ha](../../../ha/docs/architecture/ARCHITECTURE.md) · 🇮🇳 [hi](../../../hi/docs/architecture/ARCHITECTURE.md) · 🇭🇷 [hr](../../../hr/docs/architecture/ARCHITECTURE.md) · 🇭🇺 [hu](../../../hu/docs/architecture/ARCHITECTURE.md) · 🇦🇲 [hy](../../../hy/docs/architecture/ARCHITECTURE.md) · 🇮🇩 [id](../../../id/docs/architecture/ARCHITECTURE.md) · 🇳🇬 [ig](../../../ig/docs/architecture/ARCHITECTURE.md) · 🇮🇹 [it](../../../it/docs/architecture/ARCHITECTURE.md) · 🇯🇵 [ja](../../../ja/docs/architecture/ARCHITECTURE.md) · 🇬🇪 [ka](../../../ka/docs/architecture/ARCHITECTURE.md) · 🇰🇭 [km](../../../km/docs/architecture/ARCHITECTURE.md) · 🇮🇳 [kn](../../../kn/docs/architecture/ARCHITECTURE.md) · 🇰🇷 [ko](../../../ko/docs/architecture/ARCHITECTURE.md) · 🇱🇹 [lt](../../../lt/docs/architecture/ARCHITECTURE.md) · 🇱🇻 [lv](../../../lv/docs/architecture/ARCHITECTURE.md) · 🇮🇳 [ml](../../../ml/docs/architecture/ARCHITECTURE.md) · 🇮🇳 [mr](../../../mr/docs/architecture/ARCHITECTURE.md) · 🇲🇾 [ms](../../../ms/docs/architecture/ARCHITECTURE.md) · 🇲🇹 [mt](../../../mt/docs/architecture/ARCHITECTURE.md) · 🇲🇲 [my](../../../my/docs/architecture/ARCHITECTURE.md) · 🇳🇵 [ne](../../../ne/docs/architecture/ARCHITECTURE.md) · 🇳🇱 [nl](../../../nl/docs/architecture/ARCHITECTURE.md) · 🇳🇴 [no](../../../no/docs/architecture/ARCHITECTURE.md) · 🇮🇳 [or](../../../or/docs/architecture/ARCHITECTURE.md) · 🇮🇳 [pa](../../../pa/docs/architecture/ARCHITECTURE.md) · 🇵🇭 [phi](../../../phi/docs/architecture/ARCHITECTURE.md) · 🇵🇱 [pl](../../../pl/docs/architecture/ARCHITECTURE.md) · 🇵🇹 [pt](../../../pt/docs/architecture/ARCHITECTURE.md) · 🇧🇷 [pt-BR](../../../pt-BR/docs/architecture/ARCHITECTURE.md) · 🇷🇴 [ro](../../../ro/docs/architecture/ARCHITECTURE.md) · 🇷🇺 [ru](../../../ru/docs/architecture/ARCHITECTURE.md) · 🇱🇰 [si](../../../si/docs/architecture/ARCHITECTURE.md) · 🇸🇰 [sk](../../../sk/docs/architecture/ARCHITECTURE.md) · 🇸🇮 [sl](../../../sl/docs/architecture/ARCHITECTURE.md) · 🇷🇸 [sr](../../../sr/docs/architecture/ARCHITECTURE.md) · 🇸🇪 [sv](../../../sv/docs/architecture/ARCHITECTURE.md) · 🇰🇪 [sw](../../../sw/docs/architecture/ARCHITECTURE.md) · 🇮🇳 [ta](../../../ta/docs/architecture/ARCHITECTURE.md) · 🇮🇳 [te](../../../te/docs/architecture/ARCHITECTURE.md) · 🇹🇭 [th](../../../th/docs/architecture/ARCHITECTURE.md) · 🇹🇷 [tr](../../../tr/docs/architecture/ARCHITECTURE.md) · 🇺🇦 [uk-UA](../../../uk-UA/docs/architecture/ARCHITECTURE.md) · 🇵🇰 [ur](../../../ur/docs/architecture/ARCHITECTURE.md) · 🇺🇿 [uz](../../../uz/docs/architecture/ARCHITECTURE.md) · 🇻🇳 [vi](../../../vi/docs/architecture/ARCHITECTURE.md) · 🇳🇬 [yo](../../../yo/docs/architecture/ARCHITECTURE.md) · 🇨🇳 [zh-CN](../../../zh-CN/docs/architecture/ARCHITECTURE.md) · 🇹🇼 [zh-TW](../../../zh-TW/docs/architecture/ARCHITECTURE.md)
-
-_עודכן לאחרונה: 2026-06-28_
+🌐 **שפות:** 🇺🇸 [אנגלית](./ARCHITECTURE.md) | 🇪🇹 [אמהרית](../i18n/am/docs/architecture/ARCHITECTURE.md) | 🇸🇦 [ערבית](../i18n/ar/docs/architecture/ARCHITECTURE.md) | 🇦🇿 [אזרית](../i18n/az/docs/architecture/ARCHITECTURE.md) | 🇧🇬 [בולגרית](../i18n/bg/docs/architecture/ARCHITECTURE.md) | 🇧🇩 [בנגלית](../i18n/bn/docs/architecture/ARCHITECTURE.md) | 🇧🇦 [בוסנית](../i18n/bs/docs/architecture/ARCHITECTURE.md) | 🇨🇿 [צ'כית](../i18n/cs/docs/architecture/ARCHITECTURE.md) | 🇩🇰 [דנית](../i18n/da/docs/architecture/ARCHITECTURE.md) | 🇩🇪 [גרמנית](../i18n/de/docs/architecture/ARCHITECTURE.md) | 🇬🇷 [יוונית](../i18n/el/docs/architecture/ARCHITECTURE.md) | 🇪🇸 [ספרדית](../i18n/es/docs/architecture/ARCHITECTURE.md) | 🇪🇪 [אסטונית](../i18n/et/docs/architecture/ARCHITECTURE.md) | 🇮🇷 [פרסית](../i18n/fa/docs/architecture/ARCHITECTURE.md) | 🇫🇮 [פינית](../i18n/fi/docs/architecture/ARCHITECTURE.md) | 🇫🇷 [צרפתית](../i18n/fr/docs/architecture/ARCHITECTURE.md) | 🇮🇪 [אירית](../i18n/ga/docs/architecture/ARCHITECTURE.md) | 🇮🇳 [גוג'ראטית](../i18n/gu/docs/architecture/ARCHITECTURE.md) | 🇳🇬 [האוסה](../i18n/ha/docs/architecture/ARCHITECTURE.md) | 🇮🇱 [עברית](../i18n/he/docs/architecture/ARCHITECTURE.md) | 🇮🇳 [הינדית](../i18n/hi/docs/architecture/ARCHITECTURE.md) | 🇭🇷 [קרואטית](../i18n/hr/docs/architecture/ARCHITECTURE.md) | 🇭🇺 [הונגרית](../i18n/hu/docs/architecture/ARCHITECTURE.md) | 🇦🇲 [ארמנית](../i18n/hy/docs/architecture/ARCHITECTURE.md) | 🇮🇩 [אינדונזית](../i18n/id/docs/architecture/ARCHITECTURE.md) | 🇳🇬 [איגבו](../i18n/ig/docs/architecture/ARCHITECTURE.md) | 🇮🇹 [איטלקית](../i18n/it/docs/architecture/ARCHITECTURE.md) | 🇯🇵 [יפנית](../i18n/ja/docs/architecture/ARCHITECTURE.md) | 🇬🇪 [גאורגית](../i18n/ka/docs/architecture/ARCHITECTURE.md) | 🇰🇭 [חמרית](../i18n/km/docs/architecture/ARCHITECTURE.md) | 🇮🇳 [קנאדה](../i18n/kn/docs/architecture/ARCHITECTURE.md) | 🇰🇷 [קוריאנית](../i18n/ko/docs/architecture/ARCHITECTURE.md) | 🇱🇹 [ליטאית](../i18n/lt/docs/architecture/ARCHITECTURE.md) | 🇱🇻 [לטבית](../i18n/lv/docs/architecture/ARCHITECTURE.md) | 🇮🇳 [מלאיאלאם](../i18n/ml/docs/architecture/ARCHITECTURE.md) | 🇮🇳 [מראטהית](../i18n/mr/docs/architecture/ARCHITECTURE.md) | 🇲🇾 [מלאית](../i18n/ms/docs/architecture/ARCHITECTURE.md) | 🇲🇹 [מלטית](../i18n/mt/docs/architecture/ARCHITECTURE.md) | 🇲🇲 [בורמזית](../i18n/my/docs/architecture/ARCHITECTURE.md) | 🇳🇵 [נפאלית](../i18n/ne/docs/architecture/ARCHITECTURE.md) | 🇳🇱 [הולנדית](../i18n/nl/docs/architecture/ARCHITECTURE.md) | 🇳🇴 [נורווגית](../i18n/no/docs/architecture/ARCHITECTURE.md) | 🇮🇳 [אודיה](../i18n/or/docs/architecture/ARCHITECTURE.md) | 🇮🇳 [פנג'אבית](../i18n/pa/docs/architecture/ARCHITECTURE.md) | 🇵🇭 [פיליפינית](../i18n/phi/docs/architecture/ARCHITECTURE.md) | 🇵🇱 [פולנית](../i18n/pl/docs/architecture/ARCHITECTURE.md) | 🇵🇹 [פורטוגזית (פורטוגל)](../i18n/pt/docs/architecture/ARCHITECTURE.md) | 🇧🇷 [פורטוגזית (ברזיל)](../i18n/pt-BR/docs/architecture/ARCHITECTURE.md) | 🇷🇴 [רומנית](../i18n/ro/docs/architecture/ARCHITECTURE.md) | 🇷🇺 [רוסית](../i18n/ru/docs/architecture/ARCHITECTURE.md) | 🇱🇰 [סינהלית](../i18n/si/docs/architecture/ARCHITECTURE.md) | 🇸🇰 [סלובקית](../i18n/sk/docs/architecture/ARCHITECTURE.md) | 🇸🇮 [סלובנית](../i18n/sl/docs/architecture/ARCHITECTURE.md) | 🇷🇸 [סרבית](../i18n/sr/docs/architecture/ARCHITECTURE.md) | 🇸🇪 [שוודית](../i18n/sv/docs/architecture/ARCHITECTURE.md) | 🇰🇪 [סווהילית](../i18n/sw/docs/architecture/ARCHITECTURE.md) | 🇮🇳 [טמילית](../i18n/ta/docs/architecture/ARCHITECTURE.md) | 🇮🇳 [טלוגו](../i18n/te/docs/architecture/ARCHITECTURE.md) | 🇹🇭 [תאית](../i18n/th/docs/architecture/ARCHITECTURE.md) | 🇹🇷 [טורקית](../i18n/tr/docs/architecture/ARCHITECTURE.md) | 🇺🇦 [אוקראינית](../i18n/uk-UA/docs/architecture/ARCHITECTURE.md) | 🇵🇰 [אורדו](../i18n/ur/docs/architecture/ARCHITECTURE.md) | 🇺🇿 [אוזבקית](../i18n/uz/docs/architecture/ARCHITECTURE.md) | 🇻🇳 [וייטנאמית](../i18n/vi/docs/architecture/ARCHITECTURE.md) | 🇳🇬 [יורובה](../i18n/yo/docs/architecture/ARCHITECTURE.md) | 🇨🇳 [סינית (מפושטת)](../i18n/zh-CN/docs/architecture/ARCHITECTURE.md) | 🇹🇼 [סינית (מסורתית)](../i18n/zh-TW/docs/architecture/ARCHITECTURE.md)】【。
 
 ## תקציר מנהלים
 
-OmniRoute הוא שער ניתוב AI מקומי ולוח מחוונים המבוססים על Next.js.
-הוא מספק נקודת קצה יחידה התואמת ל-OpenAI (`/v1/*`) ומנתב תעבורה בין מספר ספקים במעלה הזרם, עם תרגום, מעבר לגיבוי, רענון אסימונים ומעקב אחר שימוש.
+OmniRoute הוא שער ניתוב AI מקומי ולוח בקרה שנבנו על גבי Next.js.  
+הוא מספק נקודת קצה יחידה תואמת OpenAI (`/v1/*`) ומנתב תעבורה בין מספר ספקים במעלה הזרם, עם תרגום, חלופה, רענון אסימונים ומעקב שימוש.
 
-יכולות עיקריות:
+יכולות מרכזיות:
 
-- ממשק API תואם OpenAI עבור כלי CLI וכלים אחרים (355 ספקים, 108 מנגנוני ביצוע)
+- ממשק API תואם OpenAI עבור CLI/כלים (541 ספקים, 159 מודולי ביצוע)
 - תרגום בקשות/תגובות בין פורמטים של ספקים
-- מעבר לגיבוי באמצעות שילוב מודלים (רצף מרובה-מודלים)
-- שלבי שילוב מובְנים (`ספק + מודל + חיבור`) עם סידור בזמן ריצה לפי `compositeTiers`
-- מעבר לגיבוי ברמת החשבון (מספר חשבונות לכל ספק)
-- בדיקת מכסה מקדימה ובחירת חשבון P2C המתחשבת במכסה בנתיב הצ'אט הראשי
-- ניהול חיבורי ספקים באמצעות OAuth ומפתחות API‏ (22 מודולי ספקי OAuth)
-- יצירת הטמעות באמצעות `/v1/embeddings`‏ (18 ספקים)
-- יצירת תמונות באמצעות `/v1/images/generations`‏ (10+ ספקים, 20+ מודלים)
-- תמלול שמע באמצעות `/v1/audio/transcriptions`‏ (18 ספקים)
-- המרת טקסט לדיבור באמצעות `/v1/audio/speech`‏ (24 ספקים מובנים)
-- יצירת וידאו באמצעות `/v1/videos/generations`‏ (ComfyUI + SD WebUI)
-- יצירת מוזיקה באמצעות `/v1/music/generations`‏ (ComfyUI)
-- חיפוש באינטרנט באמצעות `/v1/search`‏ (20 ספקים)
-- ניהול תוכן באמצעות `/v1/moderations`
+- חלופה משולבת של מודלים (רצף מרובה מודלים)
+- שלבים משולבים מובנים (`provider + model + connection`) עם סדר בזמן ריצה לפי `compositeTiers`
+- חלופה ברמת החשבון (מספר חשבונות לכל ספק)
+- בדיקת מכסה מקדימה ובחירת חשבון P2C מודעת-מכסה בנתיב הצ'אט הראשי
+- ניהול חיבורי ספקים באמצעות OAuth ומפתחות API (27 מודולי ספקי OAuth)
+- יצירת הטמעות באמצעות `/v1/embeddings` (18 ספקים)
+- יצירת תמונות באמצעות `/v1/images/generations` (10+ ספקים, 20+ מודלים)
+- תמלול אודיו באמצעות `/v1/audio/transcriptions` (18 ספקים)
+- המרת טקסט לדיבור באמצעות `/v1/audio/speech` (24 ספקים מובנים)
+- יצירת וידאו באמצעות `/v1/videos/generations` (ComfyUI + SD WebUI)
+- יצירת מוזיקה באמצעות `/v1/music/generations` (ComfyUI)
+- חיפוש באינטרנט באמצעות `/v1/search` (20 ספקים)
+- מודרציות באמצעות `/v1/moderations`
 - דירוג מחדש באמצעות `/v1/rerank`
 - ניתוח תגיות חשיבה (`<think>...</think>`) עבור מודלי הסקה
-- טיהור תגובות לצורך תאימות קפדנית ל-OpenAI SDK
-- נרמול תפקידים (developer→system, system→user) לצורך תאימות בין ספקים
+- טיהור תגובות לתאימות מחמירה ל-SDK של OpenAI
+- נרמול תפקידים (developer→system, system→user) לתאימות בין ספקים
 - המרת פלט מובנה (json_schema → Gemini responseSchema)
-- אחסון מקומי עבור ספקים, מפתחות, כינויים, שילובים, הגדרות ותמחור (122 מודולי מסד נתונים)
-- מעקב אחר שימוש/עלויות ורישום בקשות
-- סנכרון ענן אופציונלי לצורך סנכרון מצב בין מספר מכשירים
-- רשימת הרשאה/חסימה של כתובות IP לבקרת גישה ל-API
-- ניהול תקציב חשיבה (העברה ישירה/אוטומטי/מותאם אישית/אדפטיבי)
-- הזרקת הנחיית מערכת גלובלית
-- מעקב אחר הפעלות וטביעת אצבע
-- הגבלת קצב משופרת לכל חשבון, עם פרופילים ייעודיים לספקים
-- תבנית מפסק זרם לשיפור עמידות הספקים
-- הגנה מפני אפקט העדר הרועם באמצעות נעילת mutex
-- מטמון למניעת כפילות בקשות המבוסס על חתימות
-- שכבת תחום: כללי עלות, מדיניות מעבר לגיבוי, מדיניות נעילה
-- Context Relay: סיכומי העברת הפעלה לשמירת רציפות בעת החלפת חשבונות
-- התמדה של מצב התחום (מטמון SQLite בכתיבה מיידית עבור מעברים לגיבוי, תקציבים, נעילות ומפסקי זרם)
-- מנוע מדיניות להערכה מרוכזת של בקשות (נעילה → תקציב → מעבר לגיבוי)
-- טלמטריית בקשות עם צבירת זמני השהיה p50/p95/p99
-- טלמטריית יעדי שילוב ונתוני בריאות היסטוריים של יעדי שילוב באמצעות `combo_execution_key` / `combo_step_id`
+- התמדה מקומית של ספקים, מפתחות, כינויים, שילובים, הגדרות ותמחור (122 מודולי DB)
+- מעקב שימוש/עלות ורישום בקשות
+- סנכרון ענן אופציונלי לסנכרון בין מכשירים/מצבים
+- רשימת היתרים/חסימות של כתובות IP לבקרת גישה ל-API
+- ניהול תקציב חשיבה (passthrough/auto/custom/adaptive)
+- הזרקה גלובלית של הנחיית מערכת
+- מעקב סשנים וטביעת אצבע
+- הגבלת קצב משופרת לכל חשבון עם פרופילים ספציפיים לספק
+- תבנית מפסק מעגל לעמידות ספקים
+- הגנה מפני הסתערות בקשות באמצעות נעילת mutex
+- מטמון סילוק כפילויות של בקשות המבוסס על חתימה
+- שכבת תחום: כללי עלות, מדיניות חלופה, מדיניות נעילה
+- Context Relay: סיכומי העברת סשן לשמירה על רציפות בעת החלפת חשבון
+- התמדה של מצב התחום (מטמון SQLite בכתיבה ישירה עבור חלופות, תקציבים, נעילות ומפסקים)
+- מנוע מדיניות להערכה מרכזית של בקשות (נעילה → תקציב → חלופה)
+- טלמטריית בקשות עם צבירת השהיה p50/p95/p99
+- טלמטריה של יעדי שילובים ומצב היסטורי של יעדי שילובים באמצעות `combo_execution_key` / `combo_step_id`
 - מזהה מתאם (X-Request-Id) למעקב מקצה לקצה
 - רישום ביקורת תאימות עם אפשרות ביטול לכל מפתח API
-- מסגרת הערכה לאבטחת איכות של LLM
-- לוח מחוונים לבריאות המערכת עם מצב מפסקי הזרם של הספקים בזמן אמת
-- שרת MCP‏ (110 כלים) עם 3 תעבורות (stdio/SSE/Streamable HTTP)
-- שרת A2A‏ (JSON-RPC 2.0 + SSE) עם מיומנויות ומחזור חיים של משימות
+- מסגרת Eval להבטחת איכות של LLM
+- לוח מצב תקינות עם מצב בזמן אמת של מפסקי המעגל של הספקים
+- שרת MCP (110 כלים) עם 3 תעבורות (stdio/SSE/Streamable HTTP)
+- שרת A2A (JSON-RPC 2.0 + SSE) עם יכולות ומחזור חיים של משימות
 - מערכת זיכרון (חילוץ, הזרקה, אחזור, סיכום)
-- מערכת מיומנויות (מרשם, מנגנון ביצוע, ארגז חול, מיומנויות מובנות)
-- שרת proxy מסוג MITM עם ניהול אישורים וטיפול ב-DNS
-- תוכנת תווכה להגנה מפני הזרקת הנחיות
-- צינור עיבוד לדחיסת הנחיות עם Caveman, RTK, צינורות עיבוד מוערמים, שילובי דחיסה, חבילות שפה וניתוח נתונים
-- מרשם ACP‏ (Agent Communication Protocol)
+- מערכת מיומנויות (רישום, מבצע, ארגז חול, מיומנויות מובנות)
+- פרוקסי MITM עם ניהול אישורים וטיפול ב-DNS
+- תוכנת תווך להגנה מפני הזרקת הנחיות
+- צינור דחיסת הנחיות עם Caveman, RTK, צינורות מוערמים, שילובי דחיסה, חבילות שפה וניתוח נתונים
+- רישום ACP (Agent Communication Protocol)
 - ספקי OAuth מודולריים (22 מודולים נפרדים תחת `src/lib/oauth/providers/`)
-- סקריפטים להסרה ולהסרה מלאה
-- פעולת תיקון לסביבת OAuth
-- גשר WebSocket עבור לקוחות WS תואמי OpenAI‏ (`/v1/ws`)
-- ניהול אסימוני סנכרון (הנפקה/ביטול, הורדת חבילת תצורה מנוהלת גרסאות באמצעות ETag)
-- הגדרת ספק מובנית מסוג GLM Thinking‏ (`glmt`)
-- ספירת אסימונים היברידית (`/messages/count_tokens` בצד הספק, עם מעבר לגיבוי המבוסס על אומדן)
-- אתחול אוטומטי של כינויי מודלים (30+ נרמולים של ניבי proxy שונים בעת ההפעלה)
-- שליפה יוצאת בטוחה עם הגנת SSRF, חסימת כתובות URL פרטיות וניסיונות חוזרים הניתנים להגדרה
-- ניסיונות צ'אט חוזרים המתחשבים בתקופת צינון, עם `requestRetry` ו-`maxRetryIntervalSec` הניתנים להגדרה
-- אימות סביבת זמן הריצה באמצעות Zod בעת ההפעלה
-- ביקורת תאימות v2 עם עימוד, אירועי CRUD של ספקים ורישום אימות של חסימות SSRF
+- סקריפטים להסרה/הסרה מלאה
+- פעולת תיקון סביבת OAuth
+- גשר WebSocket עבור לקוחות WS תואמי OpenAI (`/v1/ws`)
+- ניהול אסימוני סנכרון (הנפקה/ביטול, הורדת חבילת תצורה עם גרסאות ETag)
+- GLM Thinking (`glmt`) כהגדרת ספק מובנית מהדרגה הראשונה
+- ספירת אסימונים היברידית (`/messages/count_tokens` בצד הספק עם חלופה של אומדן)
+- אכלוס אוטומטי של כינויי מודלים (30+ נרמולים של דיאלקטים בין פרוקסים בעת האתחול)
+- שליפת נתונים יוצאת בטוחה עם הגנת SSRF, חסימת כתובות URL פרטיות וניסיון חוזר הניתן להגדרה
+- ניסיונות חוזרים בצ'אט המודעים לזמן צינון, עם `requestRetry` ו-`maxRetryIntervalSec` הניתנים להגדרה
+- אימות סביבת זמן הריצה באמצעות Zod בעת האתחול
+- תאימות ביקורת v2 עם עימוד, אירועי CRUD של ספקים ורישום אימות של חסימות SSRF
 
-מודל זמן הריצה העיקרי:
+מודל זמן הריצה הראשי:
 
-- נתיבי אפליקציית Next.js תחת `src/app/api/*` מממשים הן ממשקי API של לוח המחוונים והן ממשקי API לתאימות
-- ליבת SSE/ניתוב משותפת ב-`src/sse/*` + `open-sse/*` מטפלת בהפעלת ספקים, בתרגום, בהזרמה, במעבר לגיבוי ובשימוש
+- נתיבי האפליקציה של Next.js תחת `src/app/api/*` מממשים הן ממשקי API של לוח הבקרה והן ממשקי API לתאימות
+- ליבת SSE/ניתוב משותפת תחת `src/sse/*` + `open-sse/*` מטפלת בביצוע ספקים, תרגום, הזרמה, חלופה ושימוש
 
 ## דיאגרמות עזר
 
@@ -114,43 +112,51 @@ OmniRoute הוא שער ניתוב AI מקומי ולוח מחוונים המב�
 - הסכם SLA/מישור בקרה של הספק מחוץ לתהליך המקומי
 - קובצי ההפעלה החיצוניים של ממשקי ה-CLI עצמם (Claude CLI, Codex CLI וכו׳)
 
-## ממשק לוח הבקרה (נוכחי)
+## משטח לוח הבקרה (נוכחי)
 
 העמודים הראשיים תחת `src/app/(dashboard)/dashboard/`:
 
 - `/dashboard` — התחלה מהירה + סקירת ספקים
-- `/dashboard/endpoint` — פרוקסי לנקודות קצה + MCP + A2A + לשוניות של נקודות קצה ב-API
+- `/dashboard/endpoint` — פרוקסי לנקודות קצה + MCP + A2A + כרטיסיות של נקודות קצה ל-API
 - `/dashboard/providers` — חיבורי ספקים ופרטי גישה
-- `/dashboard/combos` — אסטרטגיות שילוב, תבניות, בונה מבוסס-שלבים, כללי ניתוב מודלים וסדר ידני הנשמר באופן מתמשך
-- `/dashboard/auto-combo` — מנוע Auto Combo: משקלי ניקוד, חבילות מצבים, הגדרות קבועות מראש למפעל וירטואלי וטלמטריה
+- `/dashboard/combos` — אסטרטגיות קומבו, תבניות, בונה מבוסס-שלבים, כללי ניתוב מודלים, סידור ידני מתמשך
+- `/dashboard/auto-combo` — מנוע Auto Combo: משקלי ניקוד, חבילות מצבים, הגדרות קבועות מראש למפעל וירטואלי, טלמטריה
 - `/dashboard/costs` — צבירת עלויות ונראות תמחור
-- `/dashboard/analytics` — ניתוח שימוש, הערכות ותקינות יעדי שילובים
+- `/dashboard/analytics` — ניתוח שימוש, הערכות, תקינות יעדי קומבו
 - `/dashboard/limits` — בקרות מכסה/קצב
-- `/dashboard/cli-tools` — קליטת CLI, זיהוי סביבת ריצה ויצירת תצורה
+- `/dashboard/cli-tools` — הגדרת CLI ראשונית, זיהוי סביבת ריצה, יצירת תצורה
 - `/dashboard/agents` — סוכני ACP שזוהו + רישום סוכנים מותאמים אישית
-- `/dashboard/cloud-agents` — משימות סוכנים המתארחות בענן (Codex Cloud, Devin, Jules) ומחזור חיי המשימה
-- `/dashboard/skills` — מרשם מיומנויות A2A, הרצה בארגז חול וקטלוג מיומנויות מובנות
-- `/dashboard/memory` — בדיקה ואחזור של זיכרון שיחה מתמשך
-- `/dashboard/webhooks` — מינויים ל-webhook יוצא, החלפת סודות ונתוני ניסיונות חוזרים
-- `/dashboard/batch` — שליחת עבודות אצווה והתקדמותן
-- `/dashboard/cache` — נתונים סטטיסטיים של מטמון לקריאה-דרך ומטמון הסקה, ובקרות פינוי
-- `/dashboard/playground` — סביבת ניסוי אינטראקטיבית לצ׳אט מול כל שילוב/מודל מוגדר
-- `/dashboard/changelog` — מציג יומן שינויים בתוך היישום (מרנדר את `CHANGELOG.md`)
-- `/dashboard/system` — אבחון סביבת הריצה, פרטי גרסה וממשק לאימות הסביבה
+- `/dashboard/cloud-agents` — משימות של סוכנים המתארחים בענן (Codex Cloud, Devin, Jules) ומחזור חיי המשימה
+- `/dashboard/skills` — מרשם מיומנויות A2A, הרצה בארגז חול, קטלוג מיומנויות מובנות
+- `/dashboard/memory` — בדיקה ואחזור של זיכרון שיחתי מתמשך
+- `/dashboard/webhooks` — מינויים ל-webhook יוצא, החלפת סודות, נתוני ניסיונות חוזרים
+- `/dashboard/batch` — שליחת משימות אצווה והתקדמותן
+- `/dashboard/cache` — נתונים סטטיסטיים של מטמון קריאה-דרך ומטמון הסקה, בקרות פינוי
+- `/dashboard/playground` — סביבת צ'אט אינטראקטיבית מול כל קומבו/מודל שהוגדר
+- `/dashboard/changelog` — מציג יומן שינויים בתוך היישום (מציג את `CHANGELOG.md`)
+- `/dashboard/system` — אבחון סביבת ריצה, פרטי גרסה, ממשק לאימות הסביבה
 - `/dashboard/onboarding` — אשף הגדרה להפעלה ראשונה עבור התקנות חדשות
 - `/dashboard/media` — סביבת ניסוי לתמונות/וידאו/מוזיקה
 - `/dashboard/search-tools` — בדיקת ספקי חיפוש והיסטוריה
-- `/dashboard/health` — זמן פעילות, מפסקי זרם, מגבלות קצב והפעלות המנוטרות לפי מכסה
+- `/dashboard/health` — זמן פעילות, מנתקי מעגל, מגבלות קצב, הפעלות המנוטרות לפי מכסה
 - `/dashboard/logs` — יומני בקשות/פרוקסי/ביקורת/מסוף
-- `/dashboard/settings` — לשוניות הגדרות מערכת (כללי, ניתוב, ברירות מחדל לשילובים וכו׳)
+- `/dashboard/settings` — כרטיסיות הגדרות מערכת (כללי, ניתוב, ברירות מחדל לקומבו וכו')
 - `/dashboard/context/caveman` — כללי דחיסה של Caveman, חבילות שפה, תצוגה מקדימה ומצב פלט
-- `/dashboard/context/rtk` — מסנני פלט פקודות של RTK, תצוגה מקדימה והגדרות בטיחות בזמן ריצה
-- `/dashboard/context/combos` — צינורות דחיסה בעלי שם המוקצים לשילובי ניתוב
+- `/dashboard/context/rtk` — מסנני פלט פקודות RTK, תצוגה מקדימה והגדרות בטיחות של סביבת הריצה
+- `/dashboard/context/combos` — צינורות עיבוד דחיסה בעלי שם המוקצים לקומבואים של ניתוב
 - `/dashboard/translator` — בדיקת המתרגם ותצוגה מקדימה של המרת פורמט בקשות
 - `/dashboard/audit` — דפדפן יומן ביקורת תאימות עם עימוד ומטא-נתונים מובנים
 - `/dashboard/usage` — דפדפן שימוש לפי בקשה המקושר אל `usage_history`
 - `/dashboard/compression` — ניתוחי דחיסה, נתונים סטטיסטיים והקצאת צינורות עיבוד
 - `/dashboard/api-manager` — מחזור החיים של מפתחות API והרשאות מודלים
+
+שכבת ממשק המשתמש: כל עמוד מוצג בתוך מעטפת אחת — `src/app/(dashboard)/layout.tsx` ←
+`src/shared/components/layouts/DashboardLayout.tsx` ← `DashboardShell.tsx` (רכיבי
+`SidebarProvider`/`SidebarInset` של הערכה, וכן `Sidebar.tsx` ו-`Header.tsx` של OmniRoute). העמודים מייבאים את
+אבני הבניין שלהם מתוך `@/shared/components` (מתאמים מעל Keak CI UI Kit המשולבת
+ב-`packages/ui-kit`) או מנתיבי המשנה של רכיבי הערכה (`@omniroute/ui-kit/table`, `…/page-header`), ואת
+הסמלים באמצעות `<Icon>` (`ICON_MAP` ← Lucide). ערכת הנושא (`system` כברירת מחדל, בהירה/כהה) והאסימונים מגיעים
+מהערכה דרך הגשר שב-`src/app/globals.css`. פרטים: `docs/architecture/DESIGN_SYSTEM.md`.
 
 ## הקשר מערכת ברמה גבוהה
 
@@ -258,72 +264,72 @@ flowchart LR
 - חבילת תצורה: `src/app/api/sync/bundle` (GET, תמונת מצב של הגדרות/ספקים/שילובים/מפתחות עם ניהול גרסאות באמצעות ETag)
 - WebSocket: `src/app/api/v1/ws/route.ts` — מטפל Upgrade עבור לקוחות WS התואמים ל-OpenAI
 
-## 2) SSE + ליבת התרגום
+## 2) ליבת תרגום SSE +
 
-מודולי הזרימה הראשית:
+מודולי זרימה עיקריים:
 
-- נקודת כניסה: `src/sse/handlers/chat.ts`
-- תזמור הליבה: `open-sse/handlers/chatCore.ts`
-- מתאמי הפעלה לספקים: `open-sse/executors/*`
-- זיהוי פורמט/הגדרת ספק: `open-sse/services/provider.ts`
-- ניתוח/פתרון מודל: `src/sse/services/model.ts`, `open-sse/services/model.ts`
-- לוגיקת מעבר לחשבון חלופי: `open-sse/services/accountFallback.ts`
-- מרשם התרגום: `open-sse/translator/index.ts`
-- התמרות זרם: `open-sse/utils/stream.ts`, `open-sse/utils/streamHandler.ts`
-- חילוץ/נרמול שימוש: `open-sse/utils/usageTracking.ts`
-- מנתח תגיות חשיבה: `open-sse/utils/thinkTagParser.ts`
-- מטפל בהטמעות: `open-sse/handlers/embeddings.ts`
-- מרשם ספקי ההטמעות: `open-sse/config/embeddingRegistry.ts`
+- כניסה: `src/sse/handlers/chat.ts`
+- תזמור ליבה: `open-sse/handlers/chatCore.ts`
+- מתאמי ביצוע של ספק: `open-sse/executors/*`
+- עיצוב תצורת detection/provider : `open-sse/services/provider.ts`
+- דגם parse/resolve: `src/sse/services/model.ts`, `open-sse/services/model.ts`
+- היגיון חוזר של חשבון: `open-sse/services/accountFallback.ts`
+- רישום תרגום: `open-sse/translator/index.ts`
+- טרנספורמציות זרם: `open-sse/utils/stream.ts`, `open-sse/utils/streamHandler.ts`
+- שימוש extraction/normalization: `open-sse/utils/usageTracking.ts`
+- תחשוב מנתח תגים: `open-sse/utils/thinkTagParser.ts`
+- מטפל בהטמעה: `open-sse/handlers/embeddings.ts`
+- רישום ספקי הטבעה: `open-sse/config/embeddingRegistry.ts`
 - מטפל ביצירת תמונות: `open-sse/handlers/imageGeneration.ts`
-- מרשם ספקי התמונות: `open-sse/config/imageRegistry.ts`
-- טיהור תגובות: `open-sse/handlers/responseSanitizer.ts`
-- נרמול תפקידים: `open-sse/services/roleNormalizer.ts`
+- רישום ספקי תמונות: `open-sse/config/imageRegistry.ts`
+- חיטוי תגובה: `open-sse/handlers/responseSanitizer.ts`
+- נורמליזציה של תפקידים: `open-sse/services/roleNormalizer.ts`
 
-שירותים (לוגיקה עסקית):
+שירותים (היגיון עסקי):
 
-- בחירת חשבונות וניקודם: `open-sse/services/accountSelector.ts`
-- ניהול מחזור החיים של ההקשר: `open-sse/services/contextManager.ts`
-- אכיפת מסנן IP: `open-sse/services/ipFilter.ts`
-- מעקב אחר הפעלות: `open-sse/services/sessionManager.ts`
-- מניעת כפילויות בבקשות: `open-sse/services/signatureCache.ts`
-- הזרקת הנחיית מערכת: `open-sse/services/systemPrompt.ts`
+- חשבון selection/scoring: `open-sse/services/accountSelector.ts`
+- ניהול מחזור חיים של הקשר: `open-sse/services/contextManager.ts`
+- אכיפת מסנן IP : `open-sse/services/ipFilter.ts`
+- מעקב אחר מפגשים: `open-sse/services/sessionManager.ts`
+- בקש ביטול כפילות: `open-sse/services/signatureCache.ts`
+- הזרקה מיידית למערכת: `open-sse/services/systemPrompt.ts`
 - ניהול תקציב חשיבה: `open-sse/services/thinkingBudget.ts`
-- ניתוב מודלים באמצעות תווים כלליים: `open-sse/services/wildcardRouter.ts`
-- ניהול מגבלות קצב: `open-sse/services/rateLimitManager.ts`
-- מפסק מעגל: `src/shared/utils/circuitBreaker.ts`
-- העברת הקשר: `open-sse/services/contextHandoff.ts` — יצירה והזרקה של סיכום העברה עבור אסטרטגיית ממסר הקשר
-- דחיסה: `open-sse/services/compression/*` — דחיסה יזומה לפני התרגום לספק;
-  כוללת כללי Caveman, מסנני RTK, צינורות עיבוד מוערמים, שילובי דחיסה, נתונים סטטיסטיים ואימות
-- מאחזר מכסת Codex: `open-sse/services/codexQuotaFetcher.ts` — מאחזר את מכסת Codex לצורך החלטות העברת ממסר הקשר
-- ניסיון חוזר המתחשב בזמן צינון: `src/sse/services/cooldownAwareRetry.ts` — ניסיונות חוזרים לפי מודל ובכפוף לזמן צינון, עם `requestRetry` / `maxRetryIntervalSec` הניתנים להגדרה
-- שליחה יוצאת בטוחה: `src/shared/network/safeOutboundFetch.ts` — שליפה מוגנת מספק/מודל עם הגנת SSRF, חסימת כתובות URL פרטיות, ניסיון חוזר ופסק זמן
-- מנגנון הגנה על כתובות URL יוצאות: `src/shared/network/outboundUrlGuard.ts` — מאמת כתובות URL של ספקים מול טווחי CIDR פרטיים/מקומיים
-- ברירות מחדל לבקשות ספק: `open-sse/services/providerRequestDefaults.ts` — ברירות מחדל ברמת הספק עבור `maxTokens`, `temperature`, `thinkingBudgetTokens`
-- קבועי ספק GLM: `open-sse/config/glmProvider.ts` — מודלי GLM משותפים, כתובות URL של מכסות, פסק זמן וברירות מחדל של GLMT
-- שירות Antigravity במעלה הזרם: `open-sse/config/antigravityUpstream.ts` — כתובת URL בסיסית וקבועים של נתיב הגילוי
-- קבועי לקוח Codex: `open-sse/config/codexClient.ts` — ערכי סוכן משתמש וגרסת לקוח הכוללים גרסה
-- אתחול כינויי מודלים: `src/lib/modelAliasSeed.ts` — מאתחל בעת ההפעלה יותר מ־30 כינויים בין ניבים של שרתי Proxy
+- ניתוב דגם תווים כלליים: `open-sse/services/wildcardRouter.ts`
+- ניהול הגבלת תעריף: `open-sse/services/rateLimitManager.ts`
+- מפסק חשמל: `src/shared/utils/circuitBreaker.ts`
+- מסירת הקשר: יצירת סיכום מסירת `open-sse/services/contextHandoff.ts` — והזרקה עבור אסטרטגיית ממסר הקשר
+- דחיסה: דחיסה יזומה `open-sse/services/compression/*` — לפני תרגום ספק; כולל כללי Caveman, מסנני RTK, צינורות מוערמים, שילובי דחיסה, סטטיסטיקות ואימות
+- משחזר מכסת Codex : `open-sse/services/codexQuotaFetcher.ts` — מביא מכסת Codex עבור החלטות מסירת הקשר
+- ניסיון חוזר עם התקררות: `src/sse/services/cooldownAwareRetry.ts` — לכל דגם ניסיונות קירור חוזרים עם `requestRetry` / `maxRetryIntervalSec` הניתנים להגדרה
+- שליפה יוצאת בטוחה: — `src/shared/network/safeOutboundFetch.ts` provider/model עם SSRF guard, חסימת כתובת URL פרטית, ניסיון חוזר וזמן קצוב
+- שומר URL יוצא: `src/shared/network/outboundUrlGuard.ts` — מארח בדיקות על ספק URLs; `src/shared/network/outboundUrlGuardPolicy.ts` בוחר את המצב מ- `OMNIROUTE_ALLOW_LOCAL_PROVIDER_URLS`, `OMNIROUTE_ALLOW_PRIVATE_PROVIDER_URLS`, ולוח המחוונים שלהם מתחלף (ראה `docs/reference/ENVIRONMENT.md`)
+- ברירת מחדל לבקשת ספק: `open-sse/services/providerRequestDefaults.ts` — ספק ברמת `maxTokens`, `temperature`, `thinkingBudgetTokens` ברירת מחדל
+- קבועי ספק GLM : `open-sse/config/glmProvider.ts` — דגמי GLM משותפים, quota URLs, GLMT timeout/defaults
+- Antigravity במעלה הזרם: `open-sse/config/antigravityUpstream.ts` — בסיס URL וקבועי נתיב גילוי
+- קבועי לקוח Codex : ערכי סוכן משתמש וגירסת לקוח בגרסה של `open-sse/config/codexClient.ts` —
+- זרע כינוי של דגם: `src/lib/modelAliasSeed.ts` — משאיר 30 כינויים של ניב צולב פרוקסי של + בעת ההפעלה
 
-מודולי שכבת התחום:
+מודולי שכבת דומיין:
 
-- כללי עלות/תקציבים: `src/domain/costRules.ts`
-- מדיניות חלופה: `src/domain/fallbackPolicy.ts`
-- פותר שילובים: `src/domain/comboResolver.ts`
+- עלות rules/budgets: `src/domain/costRules.ts`
+- מדיניות סתירה: `src/domain/fallbackPolicy.ts`
+- חוזה רזולוציה משולבת שמור: `src/domain/comboResolver.ts`; ניתוב חי משתמש ב- `open-sse/services/combo.ts`
 - מדיניות נעילה: `src/domain/lockoutPolicy.ts`
-- מנוע מדיניות: `src/domain/policyEngine.ts` — הערכה מרכזית של נעילה ← תקציב ← חלופה
+- חוזה הערכת מדיניות שמור: `src/domain/policyEngine.ts`; נתיב הבקשה אוכף את מדיניות מפתח ה-API דרך `src/shared/utils/apiKeyPolicy.ts` והרשאה לפיתוח יעד דרך `src/sse/handlers/chat/resolvedModelPolicy.ts`
 - קטלוג קודי שגיאה: `src/shared/constants/errorCodes.ts`
-- מזהה בקשה: `src/shared/utils/requestId.ts`
-- פסק זמן לשליפה: `src/shared/utils/fetchTimeout.ts`
-- טלמטריית בקשות: `src/shared/utils/requestTelemetry.ts`
-- תאימות/ביקורת: `src/lib/compliance/index.ts`
-- מריץ הערכות: `src/lib/evals/evalRunner.ts`
-- שמירת מצב התחום: `src/lib/db/domainState.ts` — פעולות CRUD של SQLite עבור שרשראות חלופה, תקציבים, היסטוריית עלויות, מצב נעילה ומפסקי מעגל
+- בקש ID: `src/shared/utils/requestId.ts`
+- פסק זמן לאחזור: `src/shared/utils/fetchTimeout.ts`
+- בקשת טלמטריה: `src/shared/utils/requestTelemetry.ts`
+- Compliance/audit: `src/lib/compliance/index.ts`
+- רץ Eval: `src/lib/evals/evalRunner.ts`
+- התמדה של מצב דומיין: `src/lib/db/domainState.ts` — SQLite CRUD עבור רשתות חלופיות, תקציבים, היסטוריית עלויות, מצב נעילה, מפסקי חשמל
 
-מודולי ספקי OAuth (‏22 קבצים נפרדים תחת `src/lib/oauth/providers/`):
+מודולי ספק OAuth (27 קבצים בודדים תחת `src/lib/oauth/providers/`):
 
-- אינדקס המרשם: `src/lib/oauth/providers/index.ts`
-- ספקים נפרדים: `agy.ts`, `antigravity.ts`, `claude.ts`, `cline.ts`, `codebuddy-cn.ts`, `codex.ts`, `cursor.ts`, `devin-desktop.ts`, `ghe-copilot.ts`, `github.ts`, `gitlab-duo.ts`, `grok-cli-oauth.ts`, `grok-cli.ts`, `kilocode.ts`, `kimi-coding.ts`, `kiro.ts`, `openference.ts`, `qoder.ts`, `trae.ts`, `xai-oauth.ts`, `zed-hosted.ts`, `zed.ts`
-- מעטפת דקה: `src/lib/oauth/providers.ts` — מייצאת מחדש מהמודולים הנפרדים
+- אינדקס הרישום: `src/lib/oauth/providers/index.ts`
+- ספקים בודדים: `agy.ts`, `antigravity.ts`, `claude.ts`, `cline.ts`, `codebuddy-cn.ts`, `codebuddy-intl.ts`, `codex.ts`, `cursor.ts`, `devin-desktop.ts`, `ghe-copilot.ts`, `github.ts`, `gitlab-duo.ts`, `grok-cli-oauth.ts`, `grok-cli.ts` `zed.ts` `kilocode.ts`, `kimi-coding.ts`, `kiro.ts`, `muse-code.ts`, `openference.ts`, `qoder.ts`, `trae.ts`, `workbuddy.ts`, `xai-oauth.ts`, `zed-hosted.ts`
+- עוזרים משותפים: `codebuddyDeviceAuth.ts` (CodeBuddy CN/intl device flow), `museCodeDeviceResponse.ts`
+- עטיפה דקה: `src/lib/oauth/providers.ts` — מייצאת מחדש ממודולים בודדים
 
 ## 5) שירותים מוטמעים (v3.8.4)
 
@@ -348,168 +354,128 @@ OmniRoute יכול להתקין, לפקח ולנתב אל תהליכי כלי AI
 
 העמקה: `docs/frameworks/EMBEDDED-SERVICES.md`
 
-## תתי-מערכות מרכזיות (v3.8.0)
+## תת-מערכות עיקריות (v3.8.0)
 
-### A. מנוע Auto Combo
+### א. מנוע קומבו אוטומטי
 
-Auto Combo מדרג ובוחר באופן דינמי יעדי ניתוב בזמן הבקשה, במקום
-להסתמך על הגדרת combo סטטית. הוא מפעיל את משפחת קידומות המודלים `auto/*`.
+Auto Combo מבקיע ובוחרת באופן דינמי יעדי ניתוב בזמן בקשה, במקום להסתמך על הגדרה משולבת סטטית. הוא מניע את משפחת הקידומת של דגם `auto/*`.
 
-- נקודת הכניסה למנוע: `open-sse/services/autoCombo/` (`autoComboEngine.ts`,
-  `scoringEngine.ts`, `virtualFactory.ts`, `modePacks.ts`)
-- פותר: `src/domain/comboResolver.ts` (זיהוי אוטומטי של הקידומת `auto/`)
+- כניסת מנוע: `open-sse/services/autoCombo/` (`autoComboEngine.ts`, `scoringEngine.ts`, `virtualFactory.ts`, `modePacks.ts`)
+- כניסה משולבת בשידור חי: `open-sse/services/combo.ts` (`handleComboChat`, `resolveComboTargets`), נקראת על ידי `src/sse/handlers/chat.ts`
 - לוח מחוונים: `/dashboard/auto-combo`
-- טלמטריה: טבלת SQLite בשם `auto_combo_decisions`
+- טלמטריה: שולחן `auto_combo_decisions` SQLite
 
-יכולות עיקריות:
+יכולות מפתח:
 
-- **19 אסטרטגיות ניתוב** (עדיפות, משוקללת, מילוי ראשון, round-robin, ‏P2C, אקראית,
-  הכי פחות בשימוש, מיטוב עלויות, מודעות לאיפוס, חלון איפוס, מרווח פנוי, אקראיות קשיחה,
-  **auto**, ‏lkgp, מיטוב הקשר, ממסר הקשר, **fusion**, וכן נתיב fallback) —
-  auto היא התוספת המרכזית ב-v3.8.0; ‏`fusion` (פיצול למספר חברי פאנל + סינתזה בידי שופט,
-  `open-sse/services/fusion.ts`) חדשה ב-v3.8.36.
-- **דירוג לפי 16 גורמים**: מכסה, תקינות, עלות הפוכה, השהיה הפוכה, התאמה למשימה
-  ועוד עשרה. הטבלה הקנונית של הגורמים ומשקלי ברירת המחדל שלהם נמצאת ב-
-  [`docs/routing/AUTO-COMBO.md`](../routing/AUTO-COMBO.md) — הצגתה מחדש כאן
-  תיצור מקום נוסף שבו היא עלולה להתיישן.
-- **מפעל וירטואלי** מממש combos זמניים כאשר לא קיים combo בעל שם תואם,
-  תוך בחירת מועמדים מחיבורי ספקים פעילים ותקינים.
-- **קידומות Auto**: `auto/coding`, `auto/cheap`, `auto/fast`, `auto/offline`,
-  `auto/smart`, `auto/lkgp` — כל אחת מגובה בפרופיל משקלים מכוונן.
-- **6 חבילות מצבים**: `ship-fast`, `cost-saver`, `quality-first`, `offline-friendly`,
-  `reliability-first` ו-`chaos-mode` — תצורות משקלים מוגדרות מראש שניתן להפעיל
-  מלוח המחוונים. (אין לבלבל ביניהן לבין קידומות `auto/*` לעיל, שהן
-  וריאנטים הפועלים בזמן הבקשה.)
+- **22 אסטרטגיות ניתוב** (עדיפות, משוקלל, מילוי ראשון, round-robin, P2C, אקראי, הכי פחות בשימוש, אופטימיזציה לעלות, reset-aware, reset-window, expiry-first, מרווח ראש, משוקלל מכסה, strict-random,** אוטומטי** , lkgp, מותאם להקשר, מותאם למטמון, ממסר הקשר,** הַתָכָה** , pipeline, jev) — auto הוא תוספת הכותרת בגרסה 3.8.0; `fusion` (פאנל fan-out + שופט סינתזה, `open-sse/services/fusion.ts`) חדש בגרסה 3.8.36.
+- **ניקוד של 16 גורמים** : מכסה, בריאות, עלות הפוכה, חביון הפוך, התאמה למשימה ועוד עשרה. טבלת הגורמים הקנונית ומשקולות ברירת המחדל שלהם חיים ב- [`docs/routing/AUTO-COMBO.md`](../routing/AUTO-COMBO.md) — אם תחזרו עליה כאן יעניקו לה מקום שני להתיישנות.
+- **מפעל וירטואלי** מתממשת שילובים ארעיים כאשר לא קיימת שילוב עם שם תואם, ומביאה מועמדים מקשרים בריאים של ספקים פעילים.
+- **קידומות אוטומטיות** : `auto/coding`, `auto/cheap`, `auto/fast`, `auto/offline`, `auto/smart`, `auto/lkgp` — כל אחד מגובה בפרופיל משקל מכוון.
+- **6 חבילות מצבים** : `ship-fast`, `cost-saver`, `quality-first`, `offline-friendly`, `reliability-first` ו- `chaos-mode` — תצורות משקל מוגדרות מראש הניתנות להתקשרות מלוח המחוונים. (לא להתבלבל עם הקידומות `auto/*` לעיל, שהן גרסאות של זמן בקשה.)
 
-לפרטים אלגוריתמיים מלאים (נוסחאות הגורמים, כוונון משקלים), ראו
-[`docs/routing/AUTO-COMBO.md`](../routing/AUTO-COMBO.md).
+לפרטים אלגוריתמיים מלאים (נוסחאות גורמים, כוונון משקל), ראה [`docs/routing/AUTO-COMBO.md`](../routing/AUTO-COMBO.md).
 
-### B. סוכני ענן
+### ב. סוכני ענן
 
-Cloud Agents עוטף פלטפורמות צד שלישי לסוכני קוד מתארחים (Codex Cloud, Devin,
-Jules) מאחורי מחזור חיים אחיד של משימות המגובה במסד נתונים. כל נקודות הקצה ליצירה/בדיקה
-של משימות דורשות אימות ניהולי.
+Cloud Agents עוטף פלטפורמות קוד סוכני מתארחות של צד שלישי (Codex Cloud, Devin, Jules) מאחורי מחזור חיים אחיד של משימות מגובות DB. כל נקודות הקצה של task creation/inspection דורשות אימות ניהול.
 
-- שורש המודול: `src/lib/cloudAgent/` (`baseAgent.ts`, `registry.ts`, `api.ts`,
-  `types.ts`, `db.ts`, וכן תיקיות משנה לכל סוכן תחת `agents/`)
-- מימושים לכל סוכן: `agents/codex/`, `agents/devin/`, `agents/jules/`
-- נקודות קצה ציבוריות: `/api/v1/agents/tasks/*` (הצגה/יצירה/קבלה/ביטול)
-- נקודות קצה ניהוליות: `/api/cloud/*` (הקצאה, מצב, אצווה)
+- שורש מודול: `src/lib/cloudAgent/` (`baseAgent.ts`, `registry.ts`, `api.ts`, `types.ts`, `db.ts`, בתוספת ספריות משנה לכל סוכן תחת `agents/`)
+- יישומים לכל סוכן: `agents/codex/`, `agents/devin/`, `agents/jules/`
+- נקודות קצה ציבוריות: `/api/v1/agents/tasks/*` (list/create/get/cancel)
+- נקודות קצה לניהול: `/api/cloud/*` (הקצאה, סטטוס, אצווה)
 - לוח מחוונים: `/dashboard/cloud-agents`
-- אחסון: הטבלה `cloud_agent_tasks`
+- אחסון: שולחן `cloud_agent_tasks`
 
-לפרטי הקצאה ו-OAuth עבור כל סוכן, ראו
-[`docs/frameworks/CLOUD_AGENT.md`](../frameworks/CLOUD_AGENT.md).
+להקצאה לכל סוכן ולפרטי OAuth, ראה [`docs/frameworks/CLOUD_AGENT.md`](../frameworks/CLOUD_AGENT.md).
 
-### C. מנגנוני הגנה
+### ג מעקות בטיחות
 
-מודול מנגנוני ההגנה הוא שכבת middleware הניתנת לטעינה מחדש בזמן אמת, הבודקת בקשות
-ותגובות לאיתור PII, הזרקת prompt ותוכן חזותי בלתי בטוח. הפרות
-עוצרות את הבקשה באופן מיידי עם HTTP **503** ובצירוף קוד שגיאה מובנה, וכך מאפשרות
-לגורמים הקוראים בהמשך לנסות שוב או להתפצל למסלול אחר.
+מודול מעקות הבטיחות הוא שכבת תוכנת ביניים ניתנת לטעינה חוזרת הבודקת בקשות ותגובות עבור PII, הזרקה מהירה ותוכן ראייה לא בטוח. הפרות מקצרות את הבקשה עם HTTP** 503** בתוספת קוד שגיאה מובנה, המאפשר למתקשרים במורד הזרם לנסות שוב או להסתעף.
 
-- שורש המודול: `src/lib/guardrails/` (`base.ts`, `registry.ts`, `piiMasker.ts`,
-  `promptInjection.ts`, `visionBridge.ts`, `visionBridgeHelpers.ts`)
-- טעינה מחדש בזמן אמת: ה-registry עוקב אחר שינויי תצורה ובונה מחדש את השרשרת במקום
-- נקודות חיבור: כניסת מטפל הצ'אט, מטפל ביצירת תמונות, מנקה התגובות
-- חוזה HTTP: הפרות מוצגות כ-`503` עם `error.code = "GUARDRAIL_VIOLATION"`
+- שורש מודול: `src/lib/guardrails/` (`base.ts`, `registry.ts`, `piiMasker.ts`, `promptInjection.ts`, `visionBridge.ts`, `visionBridgeHelpers.ts`)
+- טעינה חוזרת חמה: הרישום עוקב אחר שינויים בתצורה ובונה מחדש את השרשרת במקומה
+- נקודות חוט-אין: כניסה למטפל בצ'אט, מטפל בהפקת תמונות, חיטוי תגובה
+- חוזה HTTP : הפרות מופיעות כ- `503` עם `error.code = "GUARDRAIL_VIOLATION"`
 
-ליצירת ערכות כללים ולכוונון ספים, ראו
-[`docs/security/GUARDRAILS.md`](../security/GUARDRAILS.md).
+ליצירת ערכות כללים וכוונון סף, ראה [`docs/security/GUARDRAILS.md`](../security/GUARDRAILS.md).
 
-### D. שכבת הדומיין
+### ד. שכבת דומיין
 
-מרחב השמות `src/domain/` מרכז החלטות מדיניות, כדי שמטפלי נתיבים לא
-יצטרכו להרכיב בעצמם לוגיקה של נעילה/תקציב/fallback.
+מרחב השמות `src/domain/` מכיל שירותי תחום וחוזי הערכה שמורים. זה לא נקודת כניסה חובה אחת למדיניות לכל בקשה.
 
-- מנוע מדיניות: `src/domain/policyEngine.ts` — נקודת כניסה יחידה
-  להערכה לפני ביצוע (סדר נעילה → תקציב → fallback)
+נתיב הצ'אט החי קורא ל- `enforceApiKeyPolicy()` מ- `src/shared/utils/apiKeyPolicy.ts`; הרשאה של מודלים שנפתרו וחברים משולבים מיושמת ב- `src/sse/handlers/chat/resolvedModelPolicy.ts`. הערך המתארח בעצמו ב- `src/app/api/v1/chat/completions/route.ts` גם אוכף את מדיניות מפתחות ה-API לפני המשלוח. רזולוציית משולבת עוברת דרך `open-sse/services/combo.ts`.
+
+`src/domain/policyEngine.ts`, `src/domain/comboResolver.ts` ו- `src/lib/container.ts` נשארים חוזים בדוקים, לא החיווט של נתיב הבקשה הזה. המיכל רושם את מנוע המדיניות, אך נתיב בקשת הייצור שנבדק אינו פותר זאת. שינוי החוזים הללו לבדו אינו משנה את מדיניות הצ'אט החי או הניתוב המשולב; חיבור או הסרה שלהם דורש החלטה עיצובית נפרדת.
+
+- מנוע מדיניות שמור: `src/domain/policyEngine.ts` — lockout → budget → evaluation fallback
 - כללי עלות: `src/domain/costRules.ts`
-- מדיניות fallback: `src/domain/fallbackPolicy.ts`
+- מדיניות סתירה: `src/domain/fallbackPolicy.ts`
 - מדיניות נעילה: `src/domain/lockoutPolicy.ts`
-- ניתוב מבוסס תגיות: `src/domain/tagRouter.ts`
-- פותר combo: `src/domain/comboResolver.ts` — פותר שמות combo, קידומות auto/\*
-  ויעדי מודלים עם תווים כלליים לכדי תוכניות ביצוע קונקרטיות
-- מצרף כללי חיבור/מודל: `src/domain/connectionModelRules.ts`
-- תמונות מצב של זמינות מודלים: `src/domain/modelAvailability.ts`
-- מעקב תפוגת ספקים: `src/domain/providerExpiration.ts`
-- מטמון מכסות: `src/domain/quotaCache.ts`
-- מצב הידרדרות: `src/domain/degradation.ts`
+- ניתוב מבוסס תג: `src/domain/tagRouter.ts`
+- פותר משולב שמור: `src/domain/comboResolver.ts` — חוזה בחירה עצמאי; ניתוב משולב חי מיושם ב- `open-sse/services/combo.ts`
+- Connection/model כלל מצרף: `src/domain/connectionModelRules.ts`
+- תמונות זמינות דגם: `src/domain/modelAvailability.ts`
+- מעקב אחר תפוגה של ספק: `src/domain/providerExpiration.ts`
+- מטמון מכסה: `src/domain/quotaCache.ts`. ספקים מוסיפים ומסירים חלונות מכסה (OpenAI השפיל את חלון Codex של 5 שעות עבור תוכניות מסוימות), כך ששימוש שקורא את המתאם של הספק מעיד כמושלם (`quotasComplete`, ראה `src/lib/usage/usageReading.ts`) הוא ערכת החלונות המלאה של החשבון: חלון שידוע קודם לכן אך נעדר ממנו מנותק, במטמון, ב- Codex, ב- `quota_snapshots` a restart in rehydrated. מצב מכסה ובדליי הרוויה של Claude. ראיות חלקיות (כותרות תגובות, עותקים מיושנים) מעדכנות רק את החלונות שהיא נושאת.
+- מצב השפלה: `src/domain/degradation.ts`
 - ביקורת תצורה: `src/domain/configAudit.ts`
-- בונה מטא-נתונים לתגובות OmniRoute: `src/domain/omnirouteResponseMeta.ts`
-- תת-מערכת הערכה: `src/domain/assessment/` — משימות הערכה תקופתיות
+- בונה מטא נתונים של תגובות OmniRoute : `src/domain/omnirouteResponseMeta.ts`
+- תת-מערכת הערכה: משרות הערכה תקופתיות `src/domain/assessment/` —
 
-### E. צינור הרשאות
+### ה. צינור הרשאה
 
-מחלקת צינור ההרשאה מסווגת כל בקשה נכנסת ומחילה את שרשרת
-המדיניות המתאימה לפני הניתוב.
+צינור ההרשאות מסווג כל בקשה נכנסת ומחיל את שרשרת המדיניות המתאימה לפני השליחה.
 
-- נקודת הכניסה לצינור: `src/server/authz/pipeline.ts`
-- מסווג הבקשות: `src/server/authz/classify.ts` — מבחין בין נתיבי
-  תאימות ציבוריים לבין נתיבי ניהול
-- רשימת הנתיבים הציבוריים: `src/shared/constants/publicApiRoutes.ts`
-- כללי מדיניות: `src/server/authz/policies/` — פרדיקטים הניתנים להרכבה
-  (`requireApiKey`, `requireManagement`, `requireFreshAuth` וכו׳)
-- כלי עזר לכותרות: `src/server/authz/headers.ts`
-- כלי עזר לאימות הנחה: `src/server/authz/assertAuth.ts`
+- כניסת צינור: `src/server/authz/pipeline.ts`
+- מסווג בקשת: `src/server/authz/classify.ts` — מבדיל בין מסלולי תאימות ציבוריים למסלולי ניהול
+- מלאי מסלול ציבורי: `src/shared/constants/publicApiRoutes.ts`
+- מדיניות: פרדיקטים ניתנים לחיבור `src/server/authz/policies/` — (`requireApiKey`, `requireManagement`, `requireFreshAuth` וכו')
+- כלי עזר לכותרת: `src/server/authz/headers.ts`
+- עוזר טענה: `src/server/authz/assertAuth.ts`
 - הקשר הבקשה: `src/server/authz/context.ts`
 
-הנתיבים הציבוריים ונתיבי הניהול מופרדים בגבול קשיח: ממשקי API של סוכנים/השהיה
-ושינויי ספקים דורשים הרשאת ניהול (HTTP 401 אם היא חסרה).
+מסלולים ציבוריים לעומת ניהול הם גבול קשה: agent/cooldown APIs ומוטציות ספק דורשות אישור ניהול (HTTP 401 אם חסר).
 
-לכללי סיווג הנתיבים המלאים, ראו
-[`docs/architecture/AUTHZ_GUIDE.md`](./AUTHZ_GUIDE.md).
+לכללי סיווג המסלול המלאים, ראה [`docs/architecture/AUTHZ_GUIDE.md`](./AUTHZ_GUIDE.md).
 
-### F. מכונת המצבים של תהליך העבודה ונתב מודע-משימות
+### ו. זרימת עבודה FSM ונתב מודע למשימות
 
-נתב המונע בידי מכונת מצבים סופית וממוקם מעל בחירת השילובים, כדי לנתב
-תעבורה על סמך השלב שזוהה בתהליך העבודה (תכנון, ביצוע,
-סקירה) והזיקה למשימות רקע.
+נתב מונע על מצב סופי של מכונה מרוכב מעל לבחירת משולבת כדי להפנות תנועה על סמך שלב זרימת העבודה שזוהה (תכנון, ביצוע, סקירה) וזיקת רקע למשימות.
 
-- מכונת המצבים של תהליך העבודה: `open-sse/services/workflowFSM.ts`
-- נתב מודע-משימות: `open-sse/services/taskAwareRouter.ts`
-- מזהה משימות רקע: `open-sse/services/backgroundTaskDetector.ts`
+- זרימת עבודה FSM: `open-sse/services/workflowFSM.ts`
+- נתב מודע למשימה: `open-sse/services/taskAwareRouter.ts`
+- גלאי משימות רקע: `open-sse/services/backgroundTaskDetector.ts`
 - מסווג כוונות: `open-sse/services/intentClassifier.ts`
 
-המעברים במכונת המצבים מוזנים למנגנון הניקוד של Auto Combo, תוך העדפת מודלים זולים יותר
-למשימות רקע/אוטומציה ומודלים חזקים יותר לסבבי
-תכנון/סקירה אינטראקטיביים.
+מעברי FSM ניזונים לניקוד של Auto Combo, תוך הטיה לדגמים זולים יותר עבור משימות background/automation ולכיוון מודלים חזקים יותר עבור פניות planning/review אינטראקטיביות.
 
-### G. עמידות ייעודית לספקים
+### ז. חוסן ספציפי לספק
 
-כמה ספקים כוללים מודולים ייעודיים לעמידות ולהסוואה, הנסמכים על
-השכבות הגלובליות של מפסק המעגל / השהיית החיבור / נעילת המודל:
+מספר ספקים שולחים מודולי חוסן והתגנבות ייעודיים המחזירים לאחור את שכבות מפסק המעגל / קירור חיבורים / נעילת דגם:
 
-- מנוע 429 של Antigravity: `open-sse/services/antigravity429Engine.ts` (מבצע רוטציה
-  של הזהות, מנקה כותרות תגובה ומנהל מעקב אחר קרדיטים/גרסה באמצעות
-  `antigravityCredits.ts`, `antigravityHeaderScrub.ts`, `antigravityHeaders.ts`,
-  `antigravityIdentity.ts`, `antigravityVersion.ts`)
-- מדיניות המכסה של ModelScope: `open-sse/services/modelscopePolicy.ts`
-- CCH של Claude Code (לחיצת יד בערוץ תאימות): `open-sse/services/claudeCodeCCH.ts`,
-  וכן `claudeCodeCompatible.ts`, `claudeCodeConstraints.ts`, `claudeCodeExtraRemap.ts`,
-  `claudeCodeToolRemapper.ts`
-- עיצוב טביעת האצבע של Claude Code: `open-sse/services/claudeCodeFingerprint.ts`
-- ערפול Claude Code: `open-sse/services/claudeCodeObfuscation.ts`
+- מנוע Antigravity 429: `open-sse/services/antigravity429Engine.ts` (מסובב זהות, מקרצף כותרות תגובה, מניע מעקב אחר credits/version באמצעות `antigravityCredits.ts`, `antigravityHeaderScrub.ts`, `antigravityHeaders.ts`, `antigravityIdentity.ts`, `antigravityVersion.ts`)
+- Antigravity 429 guard: `open-sse/services/antigravity429Guard.ts` (תקציב לפי בקשה של 429s במעלה הזרם בכל המארחים, `ANTIGRAVITY_MAX_429_ATTEMPTS`; שליחה חוזרת זהה של גוף שסורב נענתה באופן מקומי; `src/sse/handlers/chat.ts` לא מפעילה מחדש בקשה כזו דרך הניסוי החוזר עם התקררות)
+- מדיניות מכסת ModelScope : `open-sse/services/modelscopePolicy.ts`
+- קוד Claude CCH (לחיצת יד של ערוץ תאימות): `open-sse/services/claudeCodeCCH.ts`, plus `claudeCodeCompatible.ts`, `claudeCodeConstraints.ts`, `claudeCodeExtraRemap.ts`, `claudeCodeToolRemapper.ts`
+- עיצוב טביעת אצבע של קוד Claude : `open-sse/services/claudeCodeFingerprint.ts`
+- ערפול קוד Claude : `open-sse/services/claudeCodeObfuscation.ts`
 
-למדריך ההסוואה המלא ולהנחיות התפעוליות, ראו
-`docs/security/STEALTH_GUIDE.md` (ב-git; אינו נכלל בקומפילציה אל `/docs`).
+לחוברת התגנבות המלאה והדרכה תפעולית, ראה `docs/security/STEALTH_GUIDE.md` (git; לא הידור לתוך `/docs`).
 
-### H. Webhooks, מטמון הסקה, מטמון קריאה
+### H. Webhooks, Reasoning Cache, Read Cache
 
-- **Webhooks** — שיגור יוצא של אירועי ספקים/חשבונות/משימות.
-  - משגר: `src/lib/webhookDispatcher.ts`
-  - אחסון: טבלת SQLite בשם `webhooks` (באמצעות `src/lib/db/webhooks.ts`)
-  - לוח בקרה: `/dashboard/webhooks` (מינויים, סודות, היסטוריית ניסיונות חוזרים)
-  - לטקסונומיית האירועים ולסמנטיקה של ניסיונות חוזרים, ראו [`docs/frameworks/WEBHOOKS.md`](../frameworks/WEBHOOKS.md).
-- **מטמון הסקה** — מקטעי הסקה הניתנים להפעלה חוזרת עבור ספקים שפולטים
-  אסימוני חשיבה (Claude, GLMT וכו׳), כך שסבבים עוקבים יוכלו לדלג על חשיבה מחדש.
-  - שכבת מסד הנתונים: `src/lib/db/reasoningCache.ts`
-  - שכבת השירות: `open-sse/services/reasoningCache.ts`
-  - לסמנטיקת ההפעלה החוזרת, ראו [`docs/routing/REASONING_REPLAY.md`](../routing/REASONING_REPLAY.md).
-- **מטמון קריאה** — מטמון תגובות קצר-מועד, שהמפתח שלו מבוסס על חתימה ומשמש
-  לאיחוד ניסיונות חוזרים זהים מ-SDKs פגומים במעלה הזרם.
-  - שכבת מסד הנתונים: `src/lib/db/readCache.ts`
-  - נקודת קצה לסטטיסטיקות: `GET /api/cache/stats`, לוח הבקרה ב-`/dashboard/cache`
+- **Webhooks** שיגור — יוצא לאירועי provider/account/task.
+  - שדר: `src/lib/webhookDispatcher.ts`
+  - אחסון: שולחן `webhooks` SQLite (דרך `src/lib/db/webhooks.ts`)
+  - לוח מחוונים: `/dashboard/webhooks` (מנויים, סודות, היסטוריית נסיונות חוזרים)
+  - לטקסונומיה של אירועים וסמנטיקה של ניסיון חוזר, ראה [`docs/frameworks/WEBHOOKS.md`](../frameworks/WEBHOOKS.md).
+- **מטמון הנמקה** חסימות חשיבה שניתנות להשמעה חוזרת של — עבור ספקים שפולטים אסימוני חשיבה (Claude, GLMT וכו') כך שתורים רצופים יכולים לדלג על חשיבה מחדש.
+  - שכבת DB : `src/lib/db/reasoningCache.ts`
+  - שכבת שירות: `open-sse/services/reasoningCache.ts`
+  - לסמנטיקה חוזרת, ראה [`docs/routing/REASONING_REPLAY.md`](../routing/REASONING_REPLAY.md).
+- **קרא את המטמון** מטמון תגובה קצר מועד — מקודם על ידי חתימה ומשמש כדי לכווץ ניסיונות חוזרים זהים מ- SDKs שבור במעלה הזרם.
+  - שכבת DB : `src/lib/db/readCache.ts`
+  - נקודת קצה סטטיסטיקה: `GET /api/cache/stats`, לוח מחוונים ב- `/dashboard/cache`
 
 ## 3) שכבת התמדה
 
@@ -535,20 +501,22 @@ Jules) מאחורי מחזור חיים אחיד של משימות המגובה 
 
 ## 4) משטחי אימות ואבטחה
 
-- אימות באמצעות קובצי Cookie בלוח הבקרה: `src/proxy.ts`, `src/app/api/auth/login/route.ts`
+- אימות באמצעות קובץ Cookie בלוח הבקרה: `src/proxy.ts`, `src/app/api/auth/login/route.ts`
 - יצירה/אימות של מפתחות API: `src/shared/utils/apiKey.ts`
-- סודות ספקים נשמרים ברשומות `providerConnections`
-- תמיכה בפרוקסי יוצא באמצעות `open-sse/utils/proxyFetch.ts` (משתני סביבה) ו-`open-sse/utils/networkProxy.ts` (ניתן להגדרה לכל ספק או באופן גלובלי)
-- הגנה מפני SSRF / כתובות URL יוצאות: `src/shared/network/outboundUrlGuard.ts` — חוסמת טווחים פרטיים/loopback/link-local עבור כל הקריאות לספקים
-- אימות סביבת זמן הריצה: `src/lib/env/runtimeEnv.ts` — סכמת Zod עבור כל משתני הסביבה, המוצגת כשגיאות/אזהרות אתחול
-- אסימוני סנכרון: `src/lib/db/syncTokens.ts` — אסימונים מוגבלי-היקף עבור נקודות קצה להורדת חבילות תצורה; מגובים על ידי טבלת SQLite בשם `sync_tokens` (מיגרציה `024_create_sync_tokens.sql`)
+- סודות של ספקים נשמרים ברשומות `providerConnections`
+- תמיכה בשרת Proxy יוצא באמצעות `open-sse/utils/proxyFetch.ts` (משתני סביבה) ובאמצעות `open-sse/utils/networkProxy.ts` (ניתן להגדרה לכל ספק בנפרד או באופן גלובלי)
+- הגנה מפני SSRF / כתובות URL יוצאות: `src/shared/network/outboundUrlGuard.ts` — בדיקות מארח בקריאות לספקים וביעדי Webhook; המצב מגיע מ־`src/shared/network/outboundUrlGuardPolicy.ts` (דגלים ב־`docs/reference/ENVIRONMENT.md`)
+- אימות סביבת זמן הריצה: `src/lib/env/runtimeEnv.ts` — סכמת Zod לכל משתני הסביבה, המוצגת כשגיאות/אזהרות בעת ההפעלה
+- אסימוני סנכרון: `src/lib/db/syncTokens.ts` — אסימונים בעלי תחום הרשאה עבור נקודות קצה להורדת חבילת תצורה; מגובים על ידי טבלת SQLite בשם `sync_tokens` (מיגרציה `024_create_sync_tokens.sql`)
 - אימות לחיצת יד של WebSocket: `src/lib/ws/handshake.ts` — מאמת בקשות שדרוג WS באמצעות מפתח API או קובץ Cookie של הפעלה
+- אימות WebSocket חי של לוח הבקרה: `src/server/ws/liveServer.ts` — שירות העזר (יציאה `LIVE_WS_PORT`) מקבל קובץ Cookie של הפעלת לוח הבקרה או מפתח Bearer API המחזיק בתחום הרשאת ניהול (`manage`/`admin`); מפתחות להסקה בלבד נדחים. נקודת הקצה הפנימית שלו לפרסום, `POST /__omniroute_event`, מקבלת עמיתים מ־loopback רק כאשר לא קיימת כותרת מעבר דרך Proxy (`x-forwarded-*`, `x-real-ip`, `forwarded`, `via`)
 
 ## 5) סנכרון ענן
 
 - אתחול המתזמן: `src/lib/initCloudSync.ts`, `src/shared/services/initializeCloudSync.ts`, `src/shared/services/modelSyncScheduler.ts`
 - משימה תקופתית: `src/shared/services/cloudSyncScheduler.ts`
 - משימה תקופתית: `src/shared/services/modelSyncScheduler.ts`
+- משימה תקופתית (בהצטרפות מרצון לכל חיבור): `src/shared/services/modelHealthCheckScheduler.ts` — בודקת את המודלים של חיבור, מסתירה אוטומטית כשלים ומשחזרת רק את מה שהסתירה בעצמה (`src/lib/db/modelHealthAutoHidden.ts`)
 - נתיב בקרה: `src/app/api/sync/cloud/route.ts`
 
 ## מחזור חיי הבקשה (`/v1/chat/completions`)
@@ -808,21 +776,21 @@ erDiagram
 
 ```mermaid
 flowchart LR
-    subgraph LocalHost[Developer Host]
-        CLI[CLI Tools]
-        Browser[Dashboard Browser]
+    subgraph LocalHost[מחשב המפתח]
+        CLI[כלי CLI]
+        Browser[דפדפן לוח הבקרה]
     end
 
-    subgraph ContainerOrProcess[OmniRoute Runtime]
-        Next[Next.js Server\nPORT=20128]
-        Core[SSE Core + Executors]
+    subgraph ContainerOrProcess[סביבת ההרצה של OmniRoute]
+        Next[שרת Next.js\nPORT=20128]
+        Core[ליבת SSE + רכיבי ביצוע]
         MainDB[(storage.sqlite)]
-        UsageDB[(usage tables + log artifacts)]
+        UsageDB[(טבלאות שימוש + תוצרי יומן)]
     end
 
-    subgraph External[External Services]
-        Providers[AI Providers]
-        SyncCloud[Cloud Sync Service]
+    subgraph External[שירותים חיצוניים]
+        Providers[ספקי AI]
+        SyncCloud[שירות סנכרון בענן]
     end
 
     CLI --> Next
@@ -893,41 +861,47 @@ flowchart LR
 - `src/lib/db/*`: יש לייבא מודולים ספציפיים ישירות — ללא barrel (שכבת הייצוא מחדש הישנה `localDb.ts` הוסרה)
 - `src/lib/usageDb.ts`: ממשק להיסטוריית שימוש/יומני קריאות מעל טבלאות SQLite
 
-## כיסוי מפעילי ספקים (תבנית אסטרטגיה)
+## כיסוי מנהלי ספק (דפוס אסטרטגיה)
 
-לכל ספק יש מפעיל ייעודי המרחיב את `BaseExecutor` (ב־`open-sse/executors/base.ts`), המספק בניית כתובות URL, יצירת כותרות, ניסיונות חוזרים עם השהיה מעריכית, נקודות חיבור לרענון פרטי גישה, ואת מתודת התזמור `execute()`.
+לכל ספק יש מבצע מיוחד המרחיב `BaseExecutor` (ב- `open-sse/executors/base.ts`), המספק בניית URL, בניית כותרות, ניסיון חוזר עם גיבוי אקספוננציאלי, הוקס לרענון אישורים ושיטת התזמור `execute()`.
 
-| מבצע                      | ספק(ים)                                                                                                                                                    | טיפול מיוחד                                                       |
-| ------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------- |
-| `DefaultExecutor`         | OpenAI, Claude, Gemini, Qwen, OpenRouter, GLM, Kimi, MiniMax, DeepSeek, Groq, xAI, Mistral, Perplexity, Together, Fireworks, Cerebras, Cohere, NVIDIA וכו׳ | תצורה דינמית של כתובת URL/כותרות לפי ספק                          |
-| `AntigravityExecutor`     | Google Antigravity                                                                                                                                         | מזהי פרויקט/הפעלה מותאמים אישית, ניתוח Retry-After, הסוואת 429    |
-| `AzureOpenAIExecutor`     | Azure OpenAI                                                                                                                                               | ניתוב מבוסס פריסה, אכיפת שאילתת api-version                       |
-| `BlackboxWebExecutor`     | Blackbox AI (מצב אינטרנט)                                                                                                                                  | הנדסה לאחור של הפעלת אינטרנט עם הדמיית טביעת אצבע של TLS          |
-| `ClaudeIdentityExecutor`  | Claude.ai (נתיב CCH)                                                                                                                                       | צינורות עיבוד של אילוצים ומיפוי כלים מחדש, עיצוב טביעת אצבע       |
-| `CliProxyApiExecutor`     | ספקים תואמי CLIProxyAPI                                                                                                                                    | אימות וטיפול בפרוטוקול בהתאמה אישית                               |
-| `CloudflareAiExecutor`    | Cloudflare Workers AI                                                                                                                                      | הזרקת מזהה חשבון, מעקב שימוש מבוסס Neurons                        |
-| `CodexExecutor`           | OpenAI Codex                                                                                                                                               | מזריק הנחיות מערכת, כופה מאמץ הסקה                                |
-| `ChatGptWebCodexExecutor` | ChatGPT Web (Codex)                                                                                                                                        | גשר Responses API של הפעלת דפדפן עם הצמדת שרשור/תור               |
-| `CommandCodeExecutor`     | Command Code                                                                                                                                               | OAuth + רוטציית כותרות לכל הפעלה                                  |
-| `CursorExecutor`          | Cursor IDE                                                                                                                                                 | פרוטוקול ConnectRPC, קידוד Protobuf, חתימת בקשות באמצעות checksum |
-| `DevinCliExecutor`        | Devin CLI                                                                                                                                                  | גישור מחזור החיים של משימות Devin באמצעות מודול סוכן ענן          |
-| `GithubExecutor`          | GitHub Copilot                                                                                                                                             | רענון אסימון Copilot, כותרות המדמות VSCode                        |
-| `GitlabExecutor`          | GitLab Duo                                                                                                                                                 | GitLab OAuth + ניתוב בהיקף הפרויקט                                |
-| `GlmExecutor`             | Z.AI GLM (כולל הקביעה המוגדרת מראש `glmt`)                                                                                                                 | מודע לתקציב חשיבה, קבועי הקביעה המוגדרת מראש GLMT                 |
-| `GrokWebExecutor`         | xAI Grok באינטרנט                                                                                                                                          | הנדסה לאחור של הפעלת אינטרנט, בחירת מצב (חשיבה/רגיל)              |
-| `KieExecutor`             | KIE                                                                                                                                                        | הנפקת אסימון מותאמת אישית עם עוגני הפעלה מתחלפים                  |
-| `KiroExecutor`            | AWS CodeWhisperer/Kiro                                                                                                                                     | המרת הפורמט הבינארי AWS EventStream ל-SSE                         |
-| `MuseSparkWebExecutor`    | Muse Spark (אינטרנט)                                                                                                                                       | הנדסה לאחור של הפעלת אינטרנט עם גישור הודעות תמונה                |
-| `NlpCloudExecutor`        | NLP Cloud                                                                                                                                                  | מבנה גוף בקשה ייחודי לספק                                         |
-| `OpenCodeExecutor`        | OpenCode                                                                                                                                                   | הגדרת ספק התואמת ל-AI SDK                                         |
-| `PerplexityWebExecutor`   | Perplexity באינטרנט                                                                                                                                        | הנדסה לאחור של הפעלת אינטרנט להמשך צ׳אט                           |
-| `PetalsExecutor`          | הסקה מבוזרת של Petals                                                                                                                                      | ניתוב נחיל מבוזר                                                  |
-| `PollinationsExecutor`    | Pollinations AI                                                                                                                                            | אין צורך במפתח API, בקשות מוגבלות בקצב                            |
-| `QoderExecutor`           | Qoder AI                                                                                                                                                   | תמיכה ב-PAT וב-OAuth, מסלול חינמי מרובה מודלים                    |
-| `VertexExecutor`          | Google Vertex AI                                                                                                                                           | אימות באמצעות חשבון שירות, נקודות קצה מבוססות אזור                |
-| `DevinDesktopExecutor`    | Devin Desktop                                                                                                                                              | מפתח API מיובא + הזרמת צ׳אט באמצעות Connect-protobuf              |
+| מְבַצֵעַ                  | ספק(ים)                                                                                                                                                     | טיפול מיוחד                                                         |
+| ------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------- |
+| `DefaultExecutor`         | OpenAI, Claude, Gemini, Qwen, OpenRouter, GLM, Kimi, MiniMax, DeepSeek, Groq, xAI, Mistral, Perplexity, Together, Fireworks, Cerebras, Cohere, NVIDIA וכו'. | תצורת URL/header דינמית לכל ספק                                     |
+| `AntigravityExecutor`     | Google Antigravity                                                                                                                                          | מותאם אישית project/session IDs, ניסיון חוזר-לאחר ניתוח, ערפול 429  |
+| `AzureOpenAIExecutor`     | תכלת OpenAI                                                                                                                                                 | ניתוב מבוסס פריסה, אכיפת שאילתות בגרסת API                          |
+| `BlackboxWebExecutor`     | Blackbox AI (מצב אינטרנט)                                                                                                                                   | הפכת הפעלה באינטרנט עם אמולציה של טביעת אצבע TLS                    |
+| `ClaudeIdentityExecutor`  | Claude.ai (נתיב CCH )                                                                                                                                       | אילוץ כלי + מיפוי מחדש של צינורות, עיצוב טביעת אצבע                 |
+| `CliProxyApiExecutor`     | ספקים תואמי CLIProxyAPI                                                                                                                                     | טיפול באימות ובפרוטוקול מותאמים אישית                               |
+| `CloudflareAiExecutor`    | Cloudflare פועלים AI                                                                                                                                        | הזרקת ID לחשבון, מעקב אחר שימוש מבוסס נוירונים                      |
+| `CodexExecutor`           | OpenAI Codex                                                                                                                                                | מזריק הוראות מערכת, מאלץ מאמץ חשיבה                                 |
+| `ChatGptWebCodexExecutor` | ChatGPT Web (Codex)                                                                                                                                         | תגובות דפדפן להפעלת גשר API עם הצמדת thread/turn                    |
+| `CommandCodeExecutor`     | קוד פקודה                                                                                                                                                   | סיבוב כותרת OAuth + לכל הפעלה                                       |
+| `CursorExecutor`          | Cursor IDE                                                                                                                                                  | פרוטוקול ConnectRPC, קידוד Protobuf, חתימה על בקשה באמצעות checksum |
+| `DevinCliExecutor`        | Devin CLI                                                                                                                                                   | גישור מחזור החיים של משימות Devin באמצעות מודול סוכן ענן            |
+| `GithubExecutor`          | GitHub Copilot                                                                                                                                              | רענון אסימון Copilot, כותרות המחקות VSCode                          |
+| `GitlabExecutor`          | GitLab Duo                                                                                                                                                  | ניתוב בהיקף של GitLab OAuth +                                       |
+| `GlmExecutor`             | Z.AI GLM (כולל `glmt` מוגדר מראש)                                                                                                                           | חשיבה-מודע לתקציב, קבועים קבועים מראש GLMT                          |
+| `GrokWebExecutor`         | xAI Grok web                                                                                                                                                | היפוך של סשן אינטרנט, בחירת מצב (think/standard)                    |
+| `KieExecutor`             | KIE                                                                                                                                                         | הנפקת אסימון מותאם אישית עם עוגני הפעלה מסתובבים                    |
+| `KiroExecutor`            | AWS CodeWhisperer/Kiro                                                                                                                                      | AWS EventStream פורמט בינארי → SSE המרת                             |
+| `MuseSparkWebExecutor`    | Muse Spark (אינטרנט)                                                                                                                                        | הפעלה של אינטרנט הפוכה עם גישור בין הודעת תמונה                     |
+| `NlpCloudExecutor`        | NLP ענן                                                                                                                                                     | בקשה ספציפית לספק מבנה גוף                                          |
+| `OpenCodeExecutor`        | OpenCode                                                                                                                                                    | הגדרת ספק תואם AI SDK                                               |
+| `PerplexityWebExecutor`   | רשת תמיהה                                                                                                                                                   | היפוך סשן אינטרנט להמשך צ'אט                                        |
+| `PetalsExecutor`          | מסקנות מבוזרות של עלי כותרת                                                                                                                                 | ניתוב נחיל מבוזר                                                    |
+| `PollinationsExecutor`    | האבקות AI                                                                                                                                                   | אין צורך במפתח API, בקשות מוגבלות בתעריף                            |
+| `QoderExecutor`           | Qoder AI                                                                                                                                                    | תמיכה PAT ו- OAuth, שכבת חינם מרובת דגמים                           |
+| `VertexExecutor`          | Google קודקוד AI                                                                                                                                            | אישור חשבון שירות, נקודות קצה מבוססות אזור                          |
+| `DevinDesktopExecutor`    | Devin שולחן עבודה                                                                                                                                           | הזרמת צ'אט מיובא API key + Connect-protobuf                         |
 
-כל שאר הספקים (כולל צמתים תואמים מותאמים אישית) משתמשים ב-`DefaultExecutor`.
+כל הספקים האחרים (כולל צמתים תואמים מותאמים אישית) משתמשים ב- `DefaultExecutor`.
+
+### בדיקות אוטומטיות וחשבונות הפעלה באינטרנט
+
+בדיקות מודל, Test All, בדיקות משולבות והערכות שולחות בקשות צ'אט אמיתיות. ספק פעילויות אינטרנט פועל כמשתמש המחובר, כך שכל אחת מהבקשות הללו תישמר כשיחה בחשבון זה; בדיקות אוטומטיות שהשאירו שיחות כאלה הושעו חשבון (#14780). לפיכך, צינור הצ'אט מסרב לכל יעד אליו מגיעה בדיקה אוטומטית, שהספק שלו לוקח אישור הפעלה באינטרנט, לאחר שספק היעד נפתר ולפני בחירת אישור (`src/lib/providers/chatProbePolicy.ts`). הסירוב הוא `422` עם `error.code` `chat_probe_not_isolated`, ורצי הבדיקה מדווחים על כך כדילוג, לא כישלון.
+
+מבצע שמריץ כל צ'אט במצב ללא היסטוריה של הספק עצמו מצהיר על כך עם `ChatProbeIsolatingExecutor` (`open-sse/executors/chatProbeIsolation.ts`); לאחר מכן מותרות בדיקות לאותו ספק. ChatGPT Web מכריז על `temporary-chat`. הצמד הצהרה למנגנון שלה עם בדיקה, כך שהטענה לא יכולה להאריך ימים יותר מהקוד שהופך אותה לאמת.
 
 ## מטריצת תאימות ספקים
 
@@ -1091,11 +1065,11 @@ flowchart LR
 - מיגרציות של סכמת SQLite ונקודות חיבור לשדרוג אוטומטי בעת ההפעלה
 - נתיב תאימות למיגרציה מ-JSON ישן ל-SQLite
 
-## 6) SSRF / מגן כתובות URL יוצאות
+## 6) SSRF / יוצא URL Guard
 
-- `src/shared/network/outboundUrlGuard.ts` חוסם את כל כתובות ה-URL הפרטיות/loopback/link-local לפני שהן מגיעות למבצעי הבקשות של הספק
-- נתיבי גילוי ואימות המודלים של הספק משתמשים ב-`src/shared/network/safeOutboundFetch.ts`, שמחיל את המגן לפני כל בקשה יוצאת
-- שגיאות המגן מוצגות כ-`URL_GUARD_BLOCKED` עם HTTP 422 ונרשמות ביומן ביקורת התאימות באמצעות `providerAudit.ts`
+- `BaseExecutor.assertOutboundUrlAllowed` (`open-sse/executors/base.ts`) מחיל `src/shared/network/outboundUrlGuard.ts` על בקשות צ'אט הנשלחות דרך `BaseExecutor.execute()`. במצב ציבורי בלבד (`OMNIROUTE_ALLOW_LOCAL_PROVIDER_URLS=false` עם הדגל הפרטי כבוי) הוא חוסם מארחים פרטיים ו-loopback ו- 169.254.0.0/16; בכל מצב אחר הוא חוסם מארחים של מטא נתונים בענן. הוא בודק את שם המארח או IP מילולי כפי שנכתב, לפני כל חיפוש DNS. ספקים מקומיים מובנים מדלגים על זה.
+- מסלולי גילוי ואימות של מודלים של ספק משתמשים ב- `src/shared/network/safeOutboundFetch.ts` שמחיל את השמירה לפני כל בקשה יוצאת
+- שגיאות שמירה מופיעות כ- `URL_GUARD_BLOCKED` עם HTTP 503 (`getSafeOutboundFetchErrorStatus`; מסלול גילוי המודל מחזיר 400), וחסימות SSRF אמיתיות במהלך האימות נרשמות למסלול הביקורת כאירועי `provider.validation.ssrf_blocked`
 
 ## נראות ואותות תפעוליים
 

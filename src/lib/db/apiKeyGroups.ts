@@ -1,3 +1,7 @@
+import {
+  canonicalKimiProvider,
+  canonicalKimiModel,
+} from "@omniroute/open-sse/config/kimiProvider.ts";
 /**
  * API Key Groups DB — CRUD operations for team/enterprise key grouping
  *
@@ -10,6 +14,10 @@
 import { getDbInstance } from "@/lib/db/core";
 import { randomUUID } from "crypto";
 import { invalidateModelCatalogCache } from "./readCache";
+import { invalidateBudgetPlans } from "@/lib/budget/planCache";
+import { seedBudgetCounters, seedBudgetCountersChunked } from "@/lib/budget/backfill";
+import { deleteRulesForGroup } from "./budgetRules";
+import { sqliteBudgetCounterStore } from "./budgetCounters";
 
 // ── Types ────────────────────────────────────────────────────────────────
 
@@ -54,6 +62,30 @@ export function getKeyGroup(id: string): KeyGroup | undefined {
   const db = getDbInstance() as any;
   const row = db.prepare("SELECT * FROM key_groups WHERE id = ?").get(id) as any;
   return row ? rowToGroup(row) : undefined;
+}
+
+/**
+ * Narrow a list of key-group ids to the ones that exist AND are active.
+ *
+ * Callers that grant access by group membership must use this before trusting
+ * ids from configuration: `addKeyToGroup` swallows a bad id, and a key that
+ * ends up in zero groups is treated as UNRESTRICTED by `checkKeyModelAccess`.
+ * A typo'd or deleted group would therefore widen access instead of denying it.
+ */
+export function filterExistingActiveKeyGroupIds(ids: readonly string[]): string[] {
+  const unique = [...new Set(ids.filter((id) => typeof id === "string" && id.length > 0))];
+  if (unique.length === 0) return [];
+
+  const db = getDbInstance() as any;
+  const placeholders = unique.map(() => "?").join(",");
+  const rows = db
+    .prepare(`SELECT id FROM key_groups WHERE is_active = 1 AND id IN (${placeholders})`)
+    .all(...unique) as Array<{ id?: unknown }>;
+
+  const live = new Set(
+    rows.map((row) => (typeof row.id === "string" ? row.id : "")).filter((id) => id.length > 0)
+  );
+  return unique.filter((id) => live.has(id));
 }
 
 export function getKeyGroupWithPermissions(id: string): KeyGroupWithPermissions | undefined {
@@ -112,13 +144,24 @@ export function updateKeyGroup(
   if (catalogInvalidationNeeded && result.changes > 0) {
     invalidateModelCatalogCache();
   }
+  // A rename changes budget labels; deactivation switches the group's budget off.
+  if (result.changes > 0) invalidateBudgetPlans();
+  if (result.changes > 0 && updates.isActive === true && !existing.isActive) {
+    seedReactivatedGroupBudget(id);
+  }
   return result.changes > 0 ? getKeyGroup(id) : existing;
 }
 
 export function deleteKeyGroup(id: string): boolean {
   const db = getDbInstance() as any;
-  // CASCADE deletes permissions and members
-  const result = db.prepare("DELETE FROM key_groups WHERE id = ?").run(id);
+  // CASCADE deletes permissions and members; budget rules and pool counters go with them.
+  const result = db.transaction(() => {
+    const deleted = db.prepare("DELETE FROM key_groups WHERE id = ?").run(id);
+    deleteRulesForGroup(id);
+    sqliteBudgetCounterStore.deleteSubject("group", id);
+    return deleted;
+  })();
+  invalidateBudgetPlans();
   if (result.changes > 0) {
     invalidateModelCatalogCache();
     return true;
@@ -177,19 +220,38 @@ export function getGroupMembers(groupId: string): KeyGroupMember[] {
   return rows.map(rowToMember);
 }
 
-export function getKeyGroupsForApiKey(keyId: string): KeyGroup[] {
+export function getKeyGroupsForApiKey(keyId: string, includeInactive = false): KeyGroup[] {
   const db = getDbInstance() as any;
   const rows = db
     .prepare(
       `
     SELECT g.* FROM key_groups g
     INNER JOIN key_group_members m ON g.id = m.group_id
-    WHERE m.key_id = ? AND g.is_active = 1
+    WHERE m.key_id = ? AND (? = 1 OR g.is_active = 1)
     ORDER BY g.name ASC
   `
     )
-    .all(keyId) as any[];
+    .all(keyId, includeInactive ? 1 : 0) as any[];
   return rows.map(rowToGroup);
+}
+
+/**
+ * Whether any group of the key carries a model rule, allow or deny. A group without one, such as
+ * a group used only for a budget, says nothing about models. Inactive groups count, because their
+ * rules still restrict the key.
+ */
+export function keyHasGroupModelRules(keyId: string): boolean {
+  const rule = getDbInstance()
+    .prepare(
+      `
+    SELECT 1 FROM group_model_permissions p
+    INNER JOIN key_group_members m ON m.group_id = p.group_id
+    WHERE m.key_id = ?
+    LIMIT 1
+  `
+    )
+    .get(keyId);
+  return Boolean(rule);
 }
 
 export function addKeyToGroup(keyId: string, groupId: string): boolean {
@@ -200,11 +262,38 @@ export function addKeyToGroup(keyId: string, groupId: string): boolean {
       .run(keyId, groupId);
     if (result.changes > 0) {
       invalidateModelCatalogCache();
+      invalidateBudgetPlans();
+      seedNewMemberBudget(keyId);
     }
     return true;
   } catch {
     return false;
   }
+}
+
+/**
+ * A new member's own allowance counters start from the ledger, overwriting any row: a period
+ * the key did not track before was not counted, so its row may be stale. Pool counters are
+ * left alone: a pool counts only spend made while a member. Never breaks the membership write.
+ */
+function seedNewMemberBudget(keyId: string): void {
+  try {
+    seedBudgetCounters({ keyId }, {}, { force: true });
+  } catch (error) {
+    console.error("[DB] Budget counter seeding failed after a group membership change:", error);
+  }
+}
+
+/**
+ * A group that was switched off counted nothing and was in no plan, so its counters are stale
+ * or missing: restart them from the ledger. Never breaks the group update.
+ */
+function seedReactivatedGroupBudget(groupId: string): void {
+  // A large group is read in chunks in the background, so the switch-on does not stall the
+  // server. Until it finishes the group's counters are stale, as they were before the switch.
+  seedBudgetCountersChunked({ groupId }, {}, { force: true }).catch((error) => {
+    console.error("[DB] Budget counter seeding failed after a group was switched on:", error);
+  });
 }
 
 export function removeKeyFromGroup(keyId: string, groupId: string): boolean {
@@ -214,6 +303,7 @@ export function removeKeyFromGroup(keyId: string, groupId: string): boolean {
     .run(keyId, groupId);
   if (result.changes > 0) {
     invalidateModelCatalogCache();
+    invalidateBudgetPlans();
   }
   return result.changes > 0;
 }
@@ -236,14 +326,16 @@ export interface ModelAccessCheck {
 
 /**
  * Check if an API key has access to a specific model.
- * Deny rules override allow rules. If no rules match, access is allowed by default.
+ * All member groups retain deny rules, but only active groups grant access.
+ * Membership requires an explicit allow; keys without groups remain unrestricted.
  */
 export function checkKeyModelAccess(
   keyId: string,
   model: string,
-  provider?: string
+  provider?: string,
+  inputKind: "wire" | "local-qualified" = "wire"
 ): ModelAccessCheck {
-  const groups = getKeyGroupsForApiKey(keyId);
+  const groups = getKeyGroupsForApiKey(keyId, true);
   if (groups.length === 0) {
     // No groups = no restrictions
     return { allowed: true, matchedRules: [], deniedBy: null };
@@ -269,20 +361,22 @@ export function checkKeyModelAccess(
   const denyRules = permissions.filter(
     (p) =>
       p.accessType === "deny" &&
-      matchesModelPattern(p.modelPattern, model) &&
-      (!p.provider || p.provider === provider)
+      matchesModelPattern(p.modelPattern, model, provider, inputKind) &&
+      (!p.provider || canonicalKimiProvider(p.provider) === canonicalKimiProvider(provider || ""))
   );
 
   if (denyRules.length > 0) {
     return { allowed: false, matchedRules: permissions, deniedBy: denyRules[0] };
   }
 
-  // Check allow rules
+  // Deactivation pauses grants without removing membership restrictions or denies.
+  const activeGroupIds = new Set(groups.filter((group) => group.isActive).map((group) => group.id));
   const allowRules = permissions.filter(
     (p) =>
       p.accessType === "allow" &&
-      matchesModelPattern(p.modelPattern, model) &&
-      (!p.provider || p.provider === provider)
+      activeGroupIds.has(p.groupId) &&
+      matchesModelPattern(p.modelPattern, model, provider, inputKind) &&
+      (!p.provider || canonicalKimiProvider(p.provider) === canonicalKimiProvider(provider || ""))
   );
 
   if (allowRules.length > 0) {
@@ -318,12 +412,21 @@ function modelPatternToRegex(pattern: string): RegExp {
   return new RegExp(`^${escaped}$`);
 }
 
-function matchesModelPattern(pattern: string, model: string): boolean {
+function matchesModelPattern(
+  pattern: string,
+  model: string,
+  provider: string | undefined,
+  inputKind: "wire" | "local-qualified"
+): boolean {
   if (pattern === "*") return true;
-  if (pattern.includes("*")) {
-    return modelPatternToRegex(pattern).test(model);
+  const models = [model];
+  if (inputKind === "local-qualified" && canonicalKimiProvider(provider || "") === "kimi") {
+    const canonical = canonicalKimiModel(model);
+    if (canonical.startsWith("kimi/")) models.push(canonical, "moonshot/" + canonical.slice(5));
   }
-  return pattern === model;
+  return models.some((candidate) =>
+    pattern.includes("*") ? modelPatternToRegex(pattern).test(candidate) : pattern === candidate
+  );
 }
 
 // ── Row Mappers ──────────────────────────────────────────────────────────

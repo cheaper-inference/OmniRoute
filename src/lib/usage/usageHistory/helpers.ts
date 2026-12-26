@@ -1,3 +1,4 @@
+import { storedUsageEvidence } from "../storedUsageEvidence";
 /**
  * Pure, stateless helpers extracted from usageHistory.ts.
  * No DB access, no module-level state — safe to import anywhere.
@@ -8,6 +9,9 @@
 export { toNumber } from "@/shared/utils/numeric";
 // #13130: shared TPS math (generation-time denominator, reasoning-aware numerator).
 import { resolveGenerationMs, resolveTpsOutputTokens } from "@/shared/utils/logTps";
+// Same plausibility rules (minimum window, maximum rate) as the per-call tok/s.
+import { tokensPerSecond } from "@omniroute/open-sse/utils/generationThroughput";
+import { toNumber as toNumberValue } from "@/shared/utils/numeric";
 
 type JsonRecord = Record<string, unknown>;
 
@@ -24,6 +28,43 @@ export function normalizeServiceTier(value: unknown): string {
   if (tier === "priority" || tier === "fast") return "priority";
   if (tier === "flex") return "flex";
   return "standard";
+}
+
+/** One `usage_history` row as returned by getUsageDb / getUsageHistory. */
+export function mapUsageHistoryRow(row: unknown) {
+  const r = asRecord(row);
+  return {
+    ...storedUsageEvidence(r),
+    provider: toStringOrNull(r.provider),
+    model: toStringOrNull(r.model),
+    connectionId: toStringOrNull(r.connection_id),
+    apiKeyId: toStringOrNull(r.api_key_id),
+    apiKeyName: toStringOrNull(r.api_key_name),
+    billingTeamId: toStringOrNull(r.billing_team_id),
+    serviceTier: normalizeServiceTier(r.service_tier),
+    providerCredits: r.provider_credits ?? null,
+    providerCostUsd: r.provider_cost_usd ?? null,
+    calculatedCostUsd: r.calculated_cost_usd ?? null,
+    billingUnit: toStringOrNull(r.billing_unit),
+    billingQuantity: r.billing_quantity ?? null,
+    billingUnitPriceUsd: r.billing_unit_price_usd ?? null,
+    tokens: {
+      input: toNumberValue(r.tokens_input),
+      output: toNumberValue(r.tokens_output),
+      cacheRead: r.tokens_cache_read == null ? null : toNumberValue(r.tokens_cache_read),
+      cacheCreation:
+        r.tokens_cache_creation == null ? null : toNumberValue(r.tokens_cache_creation),
+      reasoning: toNumberValue(r.tokens_reasoning),
+    },
+    status: toStringOrNull(r.status),
+    success: toNumberValue(r.success) === 1,
+    latencyMs: toNumberValue(r.latency_ms),
+    timeToFirstTokenMs: toNumberValue(r.ttft_ms),
+    errorCode: toStringOrNull(r.error_code),
+    timestamp: toStringOrNull(r.timestamp),
+    cpaAuthIndex: toStringOrNull(r.cpa_auth_index),
+    cpaAccountLabel: null as string | null,
+  };
 }
 
 export function percentile(sortedValues: number[], p: number): number {
@@ -58,6 +99,15 @@ export interface LatencySampleBuckets {
   allTtfts: number[];
   successfulTps: number[];
   allTps: number[];
+  /**
+   * Running totals over the plausible TPS samples, so the aggregate is
+   * Σ tokens ÷ Σ generation time instead of a mean of per-row ratios.
+   * Optional: callers may build the buckets as a literal without them.
+   */
+  successfulTpsTokens?: number;
+  successfulTpsWindowMs?: number;
+  allTpsTokens?: number;
+  allTpsWindowMs?: number;
 }
 
 /**
@@ -74,6 +124,9 @@ export interface LatencySampleBuckets {
  *   - numerator: max(tokensOutput, tokensReasoning) — providers are expected
  *     to fold reasoning into output tokens, but a provider that excludes them
  *     while still reporting tokens_reasoning would otherwise undercount.
+ * A sample whose window is shorter than MIN_GENERATION_WINDOW_MS or whose rate
+ * exceeds MAX_PLAUSIBLE_TOKENS_PER_SECOND (generationThroughput.ts) is not a
+ * measurement and stays out of the TPS buckets; its latency/TTFT still count.
  */
 export function accumulateLatencySample(
   buckets: LatencySampleBuckets,
@@ -88,15 +141,21 @@ export function accumulateLatencySample(
   if (ttftMs > 0) buckets.allTtfts.push(ttftMs);
   const tpsTokens = resolveTpsOutputTokens(tokensOutput, tokensReasoning);
   const generationMs = resolveGenerationMs(latencyMs, ttftMs);
-  const tps =
-    tpsTokens > 0 && generationMs !== null && generationMs > 0
-      ? tpsTokens / (generationMs / 1000)
-      : null;
-  if (tps !== null) buckets.allTps.push(tps);
+  const tps = tokensPerSecond(tpsTokens, generationMs);
+  const plausible = tps !== null && generationMs !== null;
+  if (plausible) {
+    buckets.allTps.push(tps);
+    buckets.allTpsTokens = (buckets.allTpsTokens ?? 0) + tpsTokens;
+    buckets.allTpsWindowMs = (buckets.allTpsWindowMs ?? 0) + generationMs;
+  }
   if (!isSuccess) return;
   buckets.successfulLatencies.push(latencyMs);
   if (ttftMs > 0) buckets.successfulTtfts.push(ttftMs);
-  if (tps !== null) buckets.successfulTps.push(tps);
+  if (plausible) {
+    buckets.successfulTps.push(tps);
+    buckets.successfulTpsTokens = (buckets.successfulTpsTokens ?? 0) + tpsTokens;
+    buckets.successfulTpsWindowMs = (buckets.successfulTpsWindowMs ?? 0) + generationMs;
+  }
 }
 
 /** Per-provider/model accumulator for getModelLatencyStats() (#6875). */
@@ -119,6 +178,10 @@ export function createLatencyBucket(provider: string, model: string): LatencyBuc
     allTtfts: [],
     successfulTps: [],
     allTps: [],
+    successfulTpsTokens: 0,
+    successfulTpsWindowMs: 0,
+    allTpsTokens: 0,
+    allTpsWindowMs: 0,
   };
 }
 
@@ -144,7 +207,10 @@ export interface ModelLatencyStatsEntry {
    * already represents the full request wall-clock time (#6875).
    */
   avgE2ELatencyMs: number;
-  /** Mean output tokens/sec across successful rows (tokens_output / (latency_ms/1000)). */
+  /**
+   * Output tokens/sec across successful rows: Σ tokens ÷ Σ generation seconds
+   * (latency_ms - ttft_ms) over the plausible samples; 0 when there is none.
+   */
   avgTokensPerSecond: number;
 }
 
@@ -165,7 +231,8 @@ export function buildLatencyStatsEntry(
   if (baseLatencies.length < minSamples) return null;
 
   const baseTtfts = useSuccessful ? bucket.successfulTtfts : bucket.allTtfts;
-  const baseTps = useSuccessful ? bucket.successfulTps : bucket.allTps;
+  const tpsTokens = (useSuccessful ? bucket.successfulTpsTokens : bucket.allTpsTokens) ?? 0;
+  const tpsWindowMs = (useSuccessful ? bucket.successfulTpsWindowMs : bucket.allTpsWindowMs) ?? 0;
 
   const sorted = [...baseLatencies].sort((a, b) => a - b);
   const avg = mean(sorted);
@@ -187,7 +254,85 @@ export function buildLatencyStatsEntry(
     windowHours,
     avgTtftMs: Math.round(mean(baseTtfts)),
     avgE2ELatencyMs: Math.round(avg),
-    avgTokensPerSecond: Math.round(mean(baseTps) * 100) / 100,
+    avgTokensPerSecond:
+      tpsWindowMs > 0 ? Math.round((tpsTokens / (tpsWindowMs / 1000)) * 100) / 100 : 0,
+  };
+}
+
+/** One usage_history row as read by getConnectionSpeedStats(), newest first. */
+export interface ConnectionSpeedRow {
+  model: unknown;
+  latency_ms: unknown;
+  ttft_ms: unknown;
+  tokens_output: unknown;
+  tokens_reasoning: unknown;
+}
+
+export interface ConnectionSpeedSummary {
+  /** Mean decode tokens/sec (generation window: latency - TTFT). */
+  avgTps: number;
+  /** Decode tokens/sec of the newest usable row. */
+  lastTps: number;
+  medianTps: number;
+  /** Mean TTFT over the rows that recorded one; null when none did. */
+  avgTtftMs: number | null;
+  samples: number;
+}
+
+export interface ConnectionSpeedStats extends ConnectionSpeedSummary {
+  /** Per-model breakdown, most-sampled first. */
+  byModel: Array<ConnectionSpeedSummary & { model: string }>;
+}
+
+/** Shorter generation windows are dominated by overhead/jitter, so they are skipped. */
+export const MIN_SPEED_WINDOW_MS = 300;
+
+interface SpeedSample {
+  tps: number;
+  ttftMs: number;
+}
+
+function summarizeSpeedSamples(samples: SpeedSample[]): ConnectionSpeedSummary {
+  const sorted = samples.map((s) => s.tps).sort((a, b) => a - b);
+  const mid = Math.floor(sorted.length / 2);
+  const median = sorted.length % 2 ? sorted[mid] : (sorted[mid - 1] + sorted[mid]) / 2;
+  const ttfts = samples.map((s) => s.ttftMs).filter((ms) => ms > 0);
+  const round2 = (n: number) => Math.round(n * 100) / 100;
+  return {
+    avgTps: round2(mean(sorted)),
+    lastTps: round2(samples[0].tps),
+    medianTps: round2(median),
+    avgTtftMs: ttfts.length > 0 ? Math.round(mean(ttfts)) : null,
+    samples: samples.length,
+  };
+}
+
+/**
+ * Reduce one connection's recent rows (newest first) into decode-speed stats,
+ * using the same TPS math as the request logger (#13130 helpers), or null when
+ * no row yields a usable sample.
+ */
+export function summarizeConnectionSpeed(rows: ConnectionSpeedRow[]): ConnectionSpeedStats | null {
+  const all: SpeedSample[] = [];
+  const byModel = new Map<string, SpeedSample[]>();
+  for (const row of rows) {
+    const tokens = resolveTpsOutputTokens(Number(row.tokens_output), Number(row.tokens_reasoning));
+    const ttftMs = Number(row.ttft_ms) || 0;
+    const windowMs = resolveGenerationMs(Number(row.latency_ms), ttftMs);
+    if (tokens <= 0 || windowMs === null || windowMs < MIN_SPEED_WINDOW_MS) continue;
+    const sample = { tps: (tokens * 1000) / windowMs, ttftMs };
+    all.push(sample);
+    const model = toStringOrNull(row.model) ?? "unknown";
+    const list = byModel.get(model);
+    if (list) list.push(sample);
+    else byModel.set(model, [sample]);
+  }
+  if (all.length === 0) return null;
+  return {
+    ...summarizeSpeedSamples(all),
+    byModel: [...byModel.entries()]
+      .map(([model, list]) => ({ model, ...summarizeSpeedSamples(list) }))
+      .sort((a, b) => b.samples - a.samples),
   };
 }
 
@@ -196,8 +341,22 @@ export const MAX_PREVIEW_STRING = 1200;
 export const MAX_PREVIEW_ARRAY_ITEMS = 12;
 export const MAX_PREVIEW_OBJECT_KEYS = 24;
 
+function slicePrefixWithoutSplitSurrogate(value: string, end: number): string {
+  const code = end > 0 ? value.charCodeAt(end - 1) : 0;
+  // A cut that keeps a high surrogate (U+D800–U+DBFF) without its pair becomes
+  // U+FFFD in the Buffer round-trip below. Shorten by one code unit instead.
+  const cut = code >= 0xd800 && code <= 0xdbff ? end - 1 : end;
+  return value.slice(0, cut);
+}
+
 function truncatePreviewString(value: string): string {
-  return value.length > MAX_PREVIEW_STRING ? `${value.slice(0, MAX_PREVIEW_STRING)}...` : value;
+  if (value.length <= MAX_PREVIEW_STRING) return value;
+  // Detach the preview from its source. A bare String#slice() returns a V8
+  // SlicedString that keeps the whole parent string alive, so the pending pool
+  // would retain full multi-megabyte request bodies while only accounting for
+  // the visible preview. Pull the cut off a trailing high surrogate first.
+  const head = slicePrefixWithoutSplitSurrogate(value, MAX_PREVIEW_STRING);
+  return Buffer.from(`${head}...`, "utf8").toString("utf8");
 }
 
 function previewTree(value: unknown, depth: number, cutStrings: boolean): unknown {

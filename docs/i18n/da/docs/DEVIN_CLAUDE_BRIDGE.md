@@ -4,54 +4,39 @@
 
 ---
 
-`devin-cli-agentic` lader den rigtige Claude Code-runtime bruge OmniRoutes lokale Anthropic
-Messages-slutpunkt, mens den officielle Devin CLI leverer modelsvar via ACP stdio. Den
-ændrer ikke de eksisterende Anthropic-, Claude OAuth-, Claude Web- eller `devin-cli`-udbydere.
+`devin-cli-agentic` lader den rigtige Claude Code runtime bruge OmniRoute's lokale Anthropic Messages-slutpunkt, mens den officielle Devin CLI leverer modelsvar over ACP stdio. Det ændrer ikke de eksisterende Anthropic, Claude OAuth, Claude Web eller `devin-cli` udbydere.
 
-> **Aktuel status: fastlåst til Claude Code `2.1.258`; offline- og livevalidering blev senest registreret
-> på `2.1.220`.** Fastlåsningen til `2.1.220` gennemførte tre isolerede scenarier via Devin CLI
-> `3000.2.17` og modellen `swe-1-7-lightning`; den afsluttende livekørsel dokumenterede klientejede `Read`-,
-> `Edit`- og `Bash`-handlinger, vellykkede `npm test`-resultater, registrering af projektkommandoer og
-> færdigheder, routing udelukkende gennem Devin samt ingen udgående trafik til Claude. Fastlåsningen blev derefter hævet til `2.1.258`
-> (den CLI-generation, som OmniRoutes Claude-identitet efterligner, og den første linje, der leverer
-> Fable 5.1-niveauet direkte). Med den nye fastlåsning blev installationslaget og `claude --version`
-> verificeret på det fastlåste basisimage, og broens enhedstestsuite, `compose config` samt det
-> statiske isolationsbevis består — men det offline mock-scenarie og livepakken med tre scenarier
-> er endnu ikke blevet kørt igen. Kør dem igen (se "Opdatering af fastlåste værktøjer"), før du benytter
-> broen med denne fastlåsning.
+For klientejede værktøjsopkald, rute gennem `devin-cli-agentic` (alias `dva`), den værktøjskompatible udbyder i Claude-format. Den ældre `devin-cli` (`dv`) ACP eksekvering er kun tekst: den kører Devin's no-tools summarizer og kan ikke returnere værktøjskald. Dens model-metadata er markeret i overensstemmelse hermed, så værktøjskrævet combo-routing vil undgå det.
+
+> **Aktuel status: fastgjort Claude Code `2.1.337` og Devin CLI `3000.16.16`; offline og live validering sidst optaget på `2.1.220`.** `2.1.220` stiften fuldførte tre isolerede scenarier gennem Devin CLI `3000.2.17` og model `swe-1-7-lightning`; den sidste live-run viste klientejede `Read`, `Edit`, og `Bash` vendinger, vellykkede `npm test` resultater, projektkommando og færdighedsopdagelse, Devin-kun routing og nul Claude udgang. Pindene blev derefter hævet til `2.1.258` og senere til `2.1.337` med Devin CLI `3000.16.16` og Node `26.15.1`. Tidligere lokal validering på det fastgjorte basisbillede (linux/arm64) dækkede værktøjsinstallationslagene, Devin -arkivets kontrolsum, `claude --version` / `devin --version` og `compose config`; validering på Node `26.15.1` afventer stadig. Offline-mock-scenariet og live-pakken med tre scenarier er ikke blevet kørt igen siden `2.1.220`. Kør dem igen (se "Opdatering af stiftede værktøjer"), før du stoler på broen med disse stifter.
 
 ## Arkitektur
 
 ```text
-Claude Code 2.1.258 (isoleret Linux-container uden root-rettigheder)
+Claude Code 2.1.337 (isolated non-root Linux container)
   -> http://omniroute:20128/v1/messages
-  -> devin-cli-agentic (Claude-format, udbyder uden godkendelse)
-  -> devin acp --agent-type summarizer (officiel ACP stdio, ingen Devin-værktøjer)
-  -> Devin-konto i den dedikerede devin-auth-diskenhed
+  -> devin-cli-agentic (Claude-format, no-auth provider)
+  -> devin acp --agent-type summarizer (official ACP stdio, no Devin tools)
+  -> Devin account in the dedicated devin-auth volume
 ```
 
-Den officielle CLI's standard-ACP-agent kan køre sine egne værktøjer, så denne bro bruger
-den ikke. Den starter den faste `summarizer`-ACP-agent, hvis officielle CLI-tilstand ikke har nogen værktøjer, og
-indrammer den serialiserede Anthropic-anmodning som et eksekveringsspor. Når der kræves
-endnu en Claude-ejet handling, skal svaret indeholde præcis én klientværktøjskonvolut. Ethvert ACP-
-`tool_call` eller `tool_call_update` afvises, før et svar kan rapporteres som
-vellykket.
+Den officielle CLI standard ACP agent kan udføre sine egne værktøjer, så denne bro bruger den ikke. Den starter den faste `summarizer` ACP agent, hvis officielle CLI tilstand ikke har nogen værktøjer, og rammer den serialiserede Anthropic -anmodning som et eksekveringsspor. Når en anden Claude-ejet handling er nødvendig, skal svaret indeholde præcis én klientværktøjskonvolut. Enhver ACP `tool_call` eller `tool_call_update` afvises, før et svar kan rapporteres som vellykket.
 
-Serialisatoren i `open-sse/executors/devin-agentic/serializer.ts` bevarer `system`,
-`text`, `tool_use`, `tool_result`, `thinking`, `redacted_thinking`, `tool_choice` og de
-værktøjer, som Claude Code leverer. Billeder og ukendte blokke medfører en eksplicit fejl. Store værktøjsresultater
-bruger en synlig afkortningsmarkør.
+Serializeren i `open-sse/executors/devin-agentic/serializer.ts` bevarer `system`, `text`, `tool_use`, `tool_result`, `thinking`, `redacted_thinking`, `tool_choice` og værktøjerne leveret af Claude Code. Billeder og ukendte blokke fejler eksplicit. Store værktøjsresultater bruger en synlig trunkeringsmarkør.
 
-Parseren accepterer én selvstændig `<tool>{...}</tool>`-konvolut pr. modelhandling. Den kontrollerer
-navnet mod anmodningens værktøjsliste, validerer argumenter mod det pågældende værktøjs JSON
-Schema, afviser blandet narrativ/handlinger og tillader ét afgrænset reparationsforsøg. Claude Code
-udfører derefter den resulterende Anthropic-`tool_use` lokalt og sender `tool_result` tilbage via
-OmniRoute.
+Parseren accepterer én selvstændig `<tool>{...}</tool>` -konvolut pr. modelomdrejning. Det tjekker navnet mod anmodningens værktøjsliste, validerer argumenter mod det værktøjs JSON skema, afviser blandet narrative/actions og tillader én begrænset reparation. Claude Code udfører derefter den resulterende Anthropic `tool_use` lokalt og sender `tool_result` tilbage gennem OmniRoute.
+
+## Automatisk routing
+
+Udbyderen kan indgå i OmniRoutes `auto/*`-kandidatpuljer, når den ikke er blokeret.
+Kandidatberettigelse garanterer ikke valg: Comboens routingstrategi (for eksempel
+sidst kendte fungerende) kan foretrække en anden udbyder. Brug `dva/<model>` eller en Devin-prioriteret combo, når
+du kræver, at hver anmodning går gennem Devin.
 
 ## Isolation og trusselsmodel
 
-Værtens Claude-installation, -konto og -konfiguration er uden for anvendelsesområdet og behandles som
-forbudte. Compose-tjenesterne:
+Værtens Claude-installation, -konto og -konfiguration er uden for anvendelsesområdet og
+betragtes som forbudte. Compose-tjenesterne:
 
 - kører som UID/GID `10001:10001` med et skrivebeskyttet rodfilsystem, fjernede kapabiliteter og
   `no-new-privileges`;
@@ -59,25 +44,25 @@ forbudte. Compose-tjenesterne:
   og en separat `devin-auth`-diskenhed;
 - monterer kun midlertidige `.sandbox`-arbejdsområder/-beviser;
 - monterer ikke værtens hjemmemappe, Keychain, SSH, cloud-legitimationsoplysninger eller Docker-socket;
-- konstruerer eksplicitte miljøer og fjerner Anthropic API-/OAuth-/routingvariabler;
-- dirigerer kun Claude Code-inferens til `http://omniroute:20128` med en udelukkende lokal nøgle.
+- opbygger eksplicitte miljøer og fjerner Anthropic API-/OAuth-/routingvariabler;
+- sender kun Claude Code-inferens til `http://omniroute:20128` med en nøgle, der kun er lokal.
 
-Offlineprofilen bruger et internt netværk. I liveprofilen når OmniRoute kun de
-officielle Devin-slutpunkter gennem `network-guard`; ikke-relaterede destinationer afvises.
-Claude Code har en separat udgående trafikvagt, der afviser alt, og kan kun nå den lokale OmniRoute-
-tjeneste gennem `NO_PROXY`. Vagtens revisionsfiler monteres kun af deres respektive vagtprocesser.
-Scripts kontrollerer filejerskab, tilstand, antal links og enhver beslutning, før
-tokenfrit bevis eksporteres.
+Offlineprofilen bruger et internt netværk. I liveprofilen kan OmniRoute kun nå de
+officielle Devin-slutpunkter via `network-guard`; ikke-relaterede destinationer afvises.
+Claude Code har en separat udgående trafikbeskyttelse, der afviser alt, og kan kun nå den lokale OmniRoute-
+tjeneste via `NO_PROXY`. Beskyttelsesprocessernes revisionsfiler monteres kun af deres respektive beskyttelsesproces.
+Scripts kontrollerer filejerskab, tilstand, antal links og hver beslutning, før der eksporteres
+tokenfrie beviser.
 
-Kør isolationsbeviset separat:
+Kør isolationsbeviset uafhængigt:
 
 ```bash
 ./scripts/devin-bridge/verify-anthropic-isolation
 ```
 
-Det validerer topologi, navngivne monteringer, indstillinger uden root og med skrivebeskyttelse, eksplicit lokal routing,
+Det validerer topologi, navngivne monteringer, indstillinger for ikke-root/skrivebeskyttelse, eksplicit lokal routing,
 fravær af følsomme miljøvariabler, fravær af Docker-socket, blokeret adgang til
-`api.anthropic.com` og `claude.ai`, udbydervalg udelukkende gennem Devin samt eksplicit fejl, når
+`api.anthropic.com` og `claude.ai`, valg af udelukkende Devin-udbyder samt eksplicit fejl, når
 ACP-backenden ikke er tilgængelig.
 
 ## Førstegangsopsætning og normal brug
@@ -88,7 +73,7 @@ Byg det fastlåste image:
 ./scripts/devin-bridge/build
 ```
 
-Godkend kun den isolerede Devin-volume:
+Godkend kun den isolerede Devin-diskenhed:
 
 ```bash
 ENABLE_LIVE_DEVIN_TESTS=1 ./scripts/devin-bridge/login-devin
@@ -98,20 +83,20 @@ Loginkommandoen bruger det officielle manuelle tokenflow, der er beregnet til fj
 miljøer. Værdien indtastes direkte i CLI-prompten; den overføres ikke som et
 procesargument, skrives til Git eller kopieres fra værten.
 
-Start det isolerede Claude Code-runtime-miljø:
+Start det isolerede Claude Code-kørselsmiljø:
 
 ```bash
 ./scripts/devin-bridge/launch
 ```
 
-`launch` kontrollerer isolation, Devin-godkendelse og modelregistrering igen, før det
-containeriserede Claude Code startes. Det kører aldrig værtens eksekverbare Claude-fil. Modelaliasser kan
+`launch` kontrollerer isolation, Devin-godkendelse og modelregistrering igen, før den
+containeriserede Claude Code startes. Den kører aldrig værtens Claude-eksekverbare fil. Modelaliasser kan
 angives i `.env.devin-bridge`; hver konfigureret værdi skal beholde
-præfikset `devin-cli-agentic/`.
+`devin-cli-agentic/`-præfikset.
 
 ## Valideringskommandoer
 
-Den reproducerbare offlinefremgangsmåde kræver ingen Devin-konto og har ingen internetadgang under kørsel:
+Den reproducerbare offlinesti kræver ingen Devin-konto og har ingen internetadgang under kørsel:
 
 ```bash
 ./scripts/devin-bridge/test-unit
@@ -120,35 +105,35 @@ Den reproducerbare offlinefremgangsmåde kræver ingen Devin-konto og har ingen 
 ./scripts/devin-bridge/verify-anthropic-isolation
 ```
 
-Den godkendte, aktivt tilvalgte livefremgangsmåde er:
+Den godkendte, aktivt tilvalgte livestis er:
 
 ```bash
 ENABLE_LIVE_DEVIN_TESTS=1 ./scripts/devin-bridge/test-live-devin
 ```
 
 Livekørslen venter mellem scenarierne for at undgå at åbne ACP-sessioner i en serie og
-validerer strukturerede Claude-streamhændelser i stedet for at stole på tekstpåstande. De tre
+validerer strukturerede Claude-streamhændelser i stedet for at stole på tekstpåstande. Dens tre
 scenarier beviser:
 
 1. direkte læsning af projektet og fejlanalyse;
-2. en reel `Edit`, en klientejet `Bash`-`npm test` og et terminalresultat;
+2. en rigtig `Edit`, en klientejet `Bash` `npm test` og et terminalresultat;
 3. `/bridge-check` samt registrering af `bridge-proof`, læsning af projektet, endnu en vellykket
    klientejet `npm test` og fuldførelse uden afventende arbejde.
 
-Den afsluttende kontrol kontrollerer også Devins netværksrevision og kræver, at Claudes udgående
-trafikrevision forbliver tom.
+Den afsluttende kontrol kontrollerer også Devin-netværksrevisionen og kræver, at Claude-revisionen af udgående trafik
+forbliver tom.
 
 ## Opdatering af fastlåste værktøjer
 
 Imaget fastlåser Node, Claude Code og Devin CLI i
 `docker/devin-bridge/Dockerfile`. Sådan opdateres de:
 
-1. rediger de eksplicitte versioner;
-2. erstat begge arkitekturspecifikke kontrolsummer for Devin-arkivet med værdier for den officielle
+1. skift de eksplicitte versioner;
+2. erstat begge arkitekturspecifikke kontrolsummer for Devin-arkiver med værdierne for den officielle
    artefakt;
-3. byg igen, og kør alle offlinevalideringskommandoer;
+3. genbyg og kør alle offlinevalideringskommandoer;
 4. bekræft versionerne i imaget;
-5. kør den godkendte livepakke med tre scenarier igen.
+5. kør den godkendte live-suite med tre scenarier igen.
 
 Installer ikke nogen af CLI'erne globalt på værten, og erstat ikke kontrolsumverificering med en
 uverificeret download.
@@ -158,10 +143,10 @@ uverificeret download.
 - `docker compose -f docker/devin-bridge/compose.yml --profile offline logs omniroute`
   viser lokal routing og rensede eksekveringsfejl.
 - `.sandbox/evidence/mock-acp.jsonl` registrerer deterministiske simulerede ACP-handlinger.
-- `.sandbox/evidence/claude-stream.jsonl` registrerer den reelle offlinekørsel af Claude Code.
+- `.sandbox/evidence/claude-stream.jsonl` registrerer den rigtige offlinekørsel af Claude Code.
 - `.sandbox/evidence/live-*.jsonl` registrerer de tre validerede livestreams.
 - `.sandbox/evidence/egress.jsonl` og `.sandbox/evidence/claude-egress.jsonl` er validerede,
-  tokenfri kopier af kontrolrevisionerne.
+  tokenfrie kopier af kontrolauditloggene.
 
 Stop ejede containere og netværk, mens login-/konfigurationsvolumener bevares:
 
@@ -169,22 +154,17 @@ Stop ejede containere og netværk, mens login-/konfigurationsvolumener bevares:
 ./scripts/devin-bridge/clean
 ```
 
-Fjern hele det broejede miljø, herunder navngivne volumener:
+Fjern hele det bridge-ejede miljø, inklusive navngivne volumener:
 
 ```bash
 ./scripts/devin-bridge/clean --all
 ```
 
-## Begrænsninger
+## Grænser
 
-- Broen er afhængig af den faste `summarizer`-rolle uden værktøjer, fordi Devin CLI `3000.2.17`
-  ikke stiller en neutral ACP-agent uden værktøjer til rådighed. Adapteren kompenserer for
-  opsummeringsformede mellemliggende svar, men én afgrænset reparation kan stadig fejle eksplicit.
-- Direkte ACP-kald kan returnere midlertidige `502`/`504`-svar. Testsystemet fordeler scenarierne;
-  vedvarende fejl håndteres fortsat efter fail-closed-princippet, og der vælges aldrig en anden udbyder.
-- ACP-konteksten rekonstrueres ud fra hver Anthropic-anmodning; der er ingen proces-/sessionstilknytning.
-- Ét værktøjskald understøttes pr. modelsvar; parallelle kald afvises.
-- Billeder understøttes eksplicit ikke. Billedforståelse, ræsonneringsoutput, indsatsstyring og et
-  kontekstvindue på 1M annonceres ikke.
-- SSE bruger gyldige Anthropic-livscyklushændelser, men udsendes først, efter at den afgrænsede
-  ACP-runde er indsamlet; ACP-segmenter videresendes ikke løbende.
+- Broen er afhængig af den faste no-tools `summarizer` rolle, fordi Devin CLI (markeret på `3000.2.17`) ikke afslører en neutral no-tools ACP agent. Adapteren kompenserer for resuméformede mellemsvar, men én afgrænset reparation kan stadig mislykkes eksplicit.
+- Live ACP -opkald kan returnere forbigående `502`/`504` -svar. Scenarier med selepladser; vedvarende fejl forbliver fejllukket og vælger aldrig en anden udbyder.
+- ACP konteksten rekonstrueres fra hver Anthropic anmodning; der er ingen process/session affinitet.
+- Et værktøjskald understøttes pr. modelsvar; parallelle opkald afvises.
+- Billeder er udtrykkeligt ikke understøttet. Vision, tankeoutput, indsatskontrol og et 1M kontekstvindue annonceres ikke.
+- SSE bruger gyldige Anthropic -livscyklushændelser, men udsendes efter at den afgrænsede ACP vending er indsamlet; ACP chunks videresendes ikke trinvist.

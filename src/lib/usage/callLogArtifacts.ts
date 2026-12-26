@@ -1,22 +1,55 @@
 import fs from "node:fs";
 import path from "node:path";
+import { boolean, number, strictObject, type infer as Infer } from "zod";
 import type { RequestPipelinePayloads } from "@omniroute/open-sse/utils/requestLogger.ts";
-import { resolveDataDir } from "../dataPaths";
-import { getCallLogPipelineMaxSizeBytes, isChatDebugFileEnabled } from "../logEnv";
+import { resolveWritableDataDir } from "../dataPaths.ts";
+import {
+  getCallLogMinFreeDiskBytes,
+  getCallLogPipelineMaxSizeBytes,
+  isChatDebugFileEnabled,
+} from "../logEnv.ts";
 import {
   CALL_LOG_SIZE_LIMIT_REASON as SIZE_LIMIT_EXCEEDED_REASON,
   CALL_LOG_BODY_OMITTED_FOR_SIZE_LIMIT as OMITTED_FOR_SIZE_LIMIT,
   CALL_LOG_STREAM_CHUNKS_OMITTED_FOR_SIZE_LIMIT as STREAM_CHUNKS_OMITTED_FOR_SIZE_LIMIT,
   isSizeLimitOmissionMarker,
-} from "@/shared/constants/callLogSizeLimitMarkers";
+} from "../../shared/constants/callLogSizeLimitMarkers.ts";
 
 const isCloud = typeof globalThis.caches === "object" && globalThis.caches !== null;
 const isBuildPhase =
   process.env.NEXT_PHASE === "phase-production-build" || process.env.OMNIROUTE_BUILDING === "1";
-const DATA_DIR = resolveDataDir({ isCloud });
 
-export const CALL_LOGS_DIR = isCloud ? null : path.join(DATA_DIR, "call_logs");
+/**
+ * Directory holding per-request artifact files. Resolved lazily on every call
+ * so a test-context redirect picked up after import (see `resolveWritableDataDir`)
+ * carries the artifacts along with the database instead of leaving them in the
+ * operator's real data directory.
+ */
+export function getCallLogsDir(): string | null {
+  if (isCloud) return null;
+  return path.join(resolveWritableDataDir({ isCloud }), "call_logs");
+}
 export const MAX_CALL_LOG_ARTIFACT_BYTES = 512 * 1024;
+
+// Artifacts hold full request/response bodies (prompts, tool output): keep them
+// owner-only regardless of the process umask, as defense in depth on top of the
+// private DATA_DIR (bind-mounted or externally created DATA_DIRs skip that chmod).
+const PRIVATE_DIR_MODE = 0o700;
+const PRIVATE_FILE_MODE = 0o600;
+let callLogsRootTightened = false;
+
+function ensurePrivateArtifactDir(rootDir: string, dir: string) {
+  fs.mkdirSync(dir, { recursive: true, mode: PRIVATE_DIR_MODE });
+  if (callLogsRootTightened) return;
+  try {
+    // Tighten a root created before this hardening; only the subtree OmniRoute owns,
+    // never the operator-configured DATA_DIR itself.
+    fs.chmodSync(rootDir, PRIVATE_DIR_MODE);
+  } catch {
+    // Best effort (e.g. a root owned by another UID): the artifact file itself is still 0600.
+  }
+  callLogsRootTightened = true;
+}
 
 // Re-exported for backward compatibility: consumers (completedRequestDetails.ts)
 // import this marker check from here. Definition now lives in the shared
@@ -59,7 +92,27 @@ function preserveErrorForSizeLimit(error: unknown): unknown {
   return `${truncateUtf8(serialized, MAX_PRESERVED_ERROR_BYTES)} ${ERROR_TRUNCATED_FOR_SIZE_LIMIT}`;
 }
 
-export type CallLogDetailState = "none" | "ready" | "missing" | "corrupt" | "legacy-inline";
+export type CallLogDetailState =
+  "none" | "pending" | "ready" | "missing" | "corrupt" | "legacy-inline";
+
+const arrayCount = number().int().min(0).max(0xffffffff).optional();
+const outboundRequestShapeSchema = strictObject({
+  messages: arrayCount,
+  inputItems: arrayCount,
+  contents: arrayCount,
+  tools: arrayCount,
+  outputLimit: boolean(),
+  streamOptions: boolean(),
+  reasoningOptions: boolean(),
+});
+
+export type OutboundRequestShape = Infer<typeof outboundRequestShapeSchema>;
+
+/** Validate the optional diagnostic at both artifact boundaries. */
+export function parseOutboundRequestShape(value: unknown): OutboundRequestShape | null {
+  const parsed = outboundRequestShapeSchema.safeParse(value);
+  return parsed.success ? parsed.data : null;
+}
 
 export type CallLogArtifact = {
   schemaVersion: 5;
@@ -95,6 +148,7 @@ export type CallLogArtifact = {
   requestBody: unknown;
   responseBody: unknown;
   error: unknown;
+  outboundRequestShape?: OutboundRequestShape;
   pipeline?: RequestPipelinePayloads;
 };
 
@@ -104,10 +158,16 @@ export type CallLogArtifactWriteResult = {
   sha256: string;
 };
 
-export type PurgeCallLogArtifactDirectoryResult = {
-  deletedArtifacts: number;
-  errors: number;
-};
+/**
+ * Absolute path of `relativePath` under `baseDir`, or null when it would leave `baseDir`.
+ * `artifact_relpath` is read from SQLite, which an operator can restore from a file, so
+ * every join of it onto the call_logs directory goes through here.
+ */
+export function resolveInsideBase(baseDir: string, relativePath: string): string | null {
+  const root = path.resolve(baseDir);
+  const absPath = path.join(root, relativePath);
+  return absPath.startsWith(root + path.sep) ? absPath : null;
+}
 
 export function buildArtifactRelativePath(timestamp: string, id: string) {
   const parsed = new Date(timestamp);
@@ -118,14 +178,31 @@ export function buildArtifactRelativePath(timestamp: string, id: string) {
   return path.posix.join(dateFolder, `${safeTimestamp}_${id}.json`);
 }
 
-function computeArtifactChecksum(serialized: string): string {
-  const bytes = Buffer.from(serialized);
+// FNV-1a, 32 bit. This is an integrity check against disk rot and partial restores, not a
+// password hash and not tamper protection. It stays FNV on purpose: a SHA-256 over file content
+// trips the CodeQL "insecure password hashing" rule for no gain here, and the stored 8-hex value
+// is pinned by existing rows.
+function computeArtifactChecksum(serialized: string | Uint8Array): string {
+  const bytes = typeof serialized === "string" ? Buffer.from(serialized) : serialized;
   let hash = 0x811c9dc5;
   for (const byte of bytes) {
     hash ^= byte;
     hash = Math.imul(hash, 0x01000193) >>> 0;
   }
   return hash.toString(16).padStart(8, "0");
+}
+
+/**
+ * True when the file text still matches the checksum stored with its call_logs row.
+ * A row with no stored checksum (written before it existed, or inserted by hand) cannot be
+ * verified and counts as good. The caller treats false as an unreadable artifact.
+ */
+export function verifyArtifactChecksum(
+  fileContent: string | Uint8Array,
+  storedChecksum: string | null | undefined
+): boolean {
+  if (typeof storedChecksum !== "string" || storedChecksum.trim() === "") return true;
+  return computeArtifactChecksum(fileContent) === storedChecksum.trim().toLowerCase();
 }
 
 function truncateArtifactForStorage(artifact: CallLogArtifact): CallLogArtifact {
@@ -227,18 +304,18 @@ function buildSizeLimitStages(artifact: CallLogArtifact): Array<() => unknown> {
   const omitBodies = <T extends object>(value: T, keepResponse = false) => ({
     ...value,
     requestBody: OMITTED_FOR_SIZE_LIMIT,
-    responseBody: keepResponse ? (value as { responseBody: unknown }).responseBody : OMITTED_FOR_SIZE_LIMIT,
+    responseBody: keepResponse
+      ? (value as { responseBody: unknown }).responseBody
+      : OMITTED_FOR_SIZE_LIMIT,
     error: preserveErrorForSizeLimit(artifact.error),
   });
 
   return [
     () => truncateArtifactForStorage(artifact),
     // Request body alone: the usual cap-tripper (multi-hundred-KB client
-    // prompts) and the least diagnostic once the pipeline holds a translated
-    // copy of it. Worth a stage only when there is a pipeline to keep in
-    // exchange -- without one it produces the same bytes as a later stage, so
-    // it is left out rather than costing a redundant stringify.
-    ...(artifact.pipeline ? [() => omitBodies(artifact, true)] : []),
+    // prompts) and the least diagnostic side. The response can still explain
+    // why the provider rejected the request when pipeline capture is disabled.
+    () => omitBodies(artifact, true),
     // Bodies alone: worth a stage only when there is a pipeline to keep in
     // exchange. Without one it produces the same bytes as the stage two lines
     // below, so it is left out rather than costing a redundant stringify.
@@ -252,6 +329,24 @@ function buildSizeLimitStages(artifact: CallLogArtifact): Array<() => unknown> {
 }
 
 function serializeArtifactForStorage(artifact: CallLogArtifact): string {
+  if (artifact.outboundRequestShape === undefined) return serializeBaseArtifact(artifact);
+  const { outboundRequestShape, ...base } = artifact;
+  const serialized = serializeBaseArtifact(base);
+  const shape = parseOutboundRequestShape(outboundRequestShape);
+  if (!shape) return serialized;
+  const suffix = `,"outboundRequestShape":${JSON.stringify(shape)}}`;
+  // Pick the same size-limit stage as before. The optional diagnostic must never
+  // evict retained request/response data or a pipeline that otherwise fits.
+  if (
+    !isChatDebugFileEnabled() &&
+    Buffer.byteLength(serialized) + Buffer.byteLength(suffix) - 1 > getArtifactMaxBytes(base)
+  ) {
+    return serialized;
+  }
+  return serialized.slice(0, -1) + suffix;
+}
+
+function serializeBaseArtifact(artifact: CallLogArtifact): string {
   // Debug mode: write full untruncated payload
   if (isChatDebugFileEnabled()) {
     return JSON.stringify(artifact, null, 2);
@@ -285,13 +380,57 @@ function serializeArtifactForStorage(artifact: CallLogArtifact): string {
   });
 }
 
+let freeBytesProbe: ((dir: string) => number) | null = null;
+let lastLowDiskWarningAt = 0;
+
+/** Test hook: replace the free-space probe (null restores statfs). */
+export function setFreeBytesProbeForTest(probe: ((dir: string) => number) | null): void {
+  freeBytesProbe = probe;
+}
+
+function readFreeBytes(dir: string): number {
+  if (freeBytesProbe) return freeBytesProbe(dir);
+  const stats = fs.statfsSync(dir);
+  return stats.bavail * stats.bsize;
+}
+
+/**
+ * False when the volume that holds the call_logs directory (and, normally, storage.sqlite)
+ * has less free space than the floor. Artifacts must not take the last bytes that the usage
+ * ledger and call log row writes need. Fails open: a probe error never drops a log.
+ */
+export function hasRoomForCallLogArtifact(): boolean {
+  const floor = getCallLogMinFreeDiskBytes();
+  const logsDir = getCallLogsDir();
+  if (floor === 0 || !logsDir) return true;
+  try {
+    // call_logs is created on the first write: measure the nearest existing parent.
+    let dir = logsDir;
+    while (!fs.existsSync(dir) && path.dirname(dir) !== dir) dir = path.dirname(dir);
+    const free = readFreeBytes(dir);
+    if (free >= floor) return true;
+    const now = Date.now();
+    if (now - lastLowDiskWarningAt > 60_000) {
+      lastLowDiskWarningAt = now;
+      console.warn(
+        `[callLogs] Low disk space (${free} bytes free, floor ${floor}); call log details are skipped.`
+      );
+    }
+    return false;
+  } catch {
+    return true;
+  }
+}
+
 export function writeCallArtifact(
   artifact: CallLogArtifact,
   relativePath = buildArtifactRelativePath(artifact.summary.timestamp, artifact.summary.id)
 ): CallLogArtifactWriteResult | null {
-  if (!CALL_LOGS_DIR || isBuildPhase) return null;
+  const logsDir = getCallLogsDir();
+  if (!logsDir || isBuildPhase) return null;
 
-  const absPath = path.join(CALL_LOGS_DIR, relativePath);
+  const absPath = resolveInsideBase(logsDir, relativePath);
+  if (!absPath) return null;
   const tmpPath = `${absPath}.${process.pid}.${Date.now()}.tmp`;
 
   try {
@@ -301,8 +440,9 @@ export function writeCallArtifact(
     // so artifact bookkeeping is not treated as password hashing by static analysis.
     const fileChecksum = computeArtifactChecksum(serialized);
 
-    fs.mkdirSync(path.dirname(absPath), { recursive: true });
-    fs.writeFileSync(tmpPath, serialized);
+    ensurePrivateArtifactDir(logsDir, path.dirname(absPath));
+    // The mode is applied at creation and survives the atomic rename.
+    fs.writeFileSync(tmpPath, serialized, { mode: PRIVATE_FILE_MODE });
     fs.renameSync(tmpPath, absPath);
 
     return {
@@ -325,13 +465,17 @@ export function readCallArtifact(relativePath: string | null): {
   artifact: CallLogArtifact | null;
   state: "ready" | "missing" | "corrupt";
 } {
-  if (!CALL_LOGS_DIR || !relativePath) {
+  if (!relativePath) {
+    return { artifact: null, state: "missing" };
+  }
+  const logsDir = getCallLogsDir();
+  if (!logsDir) {
     return { artifact: null, state: "missing" };
   }
 
   try {
-    const absPath = path.join(CALL_LOGS_DIR, relativePath);
-    if (!fs.existsSync(absPath)) {
+    const absPath = resolveInsideBase(logsDir, relativePath);
+    if (!absPath || !fs.existsSync(absPath)) {
       return { artifact: null, state: "missing" };
     }
     return {
@@ -344,13 +488,16 @@ export function readCallArtifact(relativePath: string | null): {
   }
 }
 
-export function deleteCallArtifact(relativePath: string | null, baseDir = CALL_LOGS_DIR): boolean {
+export function deleteCallArtifact(
+  relativePath: string | null,
+  baseDir: string | null = getCallLogsDir()
+): boolean {
   if (!baseDir || !relativePath) return false;
 
   try {
     const resolvedBaseDir = path.resolve(baseDir);
-    const absPath = path.join(resolvedBaseDir, relativePath);
-    if (!fs.existsSync(absPath)) return false;
+    const absPath = resolveInsideBase(resolvedBaseDir, relativePath);
+    if (!absPath || !fs.existsSync(absPath)) return false;
     fs.rmSync(absPath, { force: true });
     const parentDir = path.dirname(absPath);
     if (parentDir !== resolvedBaseDir) {
@@ -366,7 +513,7 @@ export function deleteCallArtifact(relativePath: string | null, baseDir = CALL_L
   }
 }
 
-export function cleanupEmptyCallLogDirs(baseDir = CALL_LOGS_DIR) {
+export function cleanupEmptyCallLogDirs(baseDir: string | null = getCallLogsDir()) {
   if (!baseDir || !fs.existsSync(baseDir)) return;
 
   try {
@@ -383,7 +530,7 @@ export function cleanupEmptyCallLogDirs(baseDir = CALL_LOGS_DIR) {
   }
 }
 
-export function listCallLogArtifactFiles(baseDir = CALL_LOGS_DIR) {
+export function listCallLogArtifactFiles(baseDir: string | null = getCallLogsDir()) {
   if (!baseDir || !fs.existsSync(baseDir)) return [];
 
   return fs
@@ -411,27 +558,4 @@ export function listCallLogArtifactFiles(baseDir = CALL_LOGS_DIR) {
       }
     })
     .sort((a, b) => b.mtimeMs - a.mtimeMs);
-}
-
-export function purgeCallLogArtifactDirectory(
-  baseDir = CALL_LOGS_DIR
-): PurgeCallLogArtifactDirectoryResult {
-  const result = { deletedArtifacts: 0, errors: 0 };
-  if (!baseDir || !fs.existsSync(baseDir)) return result;
-
-  try {
-    result.deletedArtifacts = listCallLogArtifactFiles(baseDir).length;
-  } catch {
-    result.deletedArtifacts = 0;
-  }
-
-  try {
-    fs.rmSync(baseDir, { recursive: true, force: true });
-  } catch (error) {
-    console.error("[callLogArtifacts] Failed to purge call log artifacts:", error);
-    result.deletedArtifacts = 0;
-    result.errors++;
-  }
-
-  return result;
 }

@@ -16,34 +16,34 @@ AgentBridge là proxy MITM (Man-in-the-Middle — trung gian) của OmniRoute, c
 
 ### AgentBridge là gì?
 
-Khi một tác nhân IDE (ví dụ: GitHub Copilot, Cursor, Claude Code) thực hiện lệnh gọi API, tác nhân đó sẽ kết nối trực tiếp với nhà cung cấp AI thượng nguồn (OpenAI, Anthropic, v.v.). AgentBridge chặn kết nối này một cách trong suốt ở lớp TLS — mà không yêu cầu bất kỳ thay đổi cấu hình nào đối với tác nhân — và ghi lại yêu cầu để chuyển qua OmniRoute.
+Khi một tác nhân IDE (ví dụ: GitHub Copilot, Cursor, Claude Code) thực hiện cuộc gọi API, nó sẽ kết nối trực tiếp với nhà cung cấp AI ngược dòng (OpenAI, Anthropic, v.v.). AgentBridge chặn kết nối đó một cách minh bạch ở cấp độ TLS — mà không yêu cầu bất kỳ thay đổi cấu hình tác nhân nào — và ghi lại yêu cầu thông qua OmniRoute.
 
-Điều này cho phép bạn:
+Điều này có nghĩa là bạn có thể:
 
-- **Định tuyến lại bất kỳ tác nhân nào đến bất kỳ nhà cung cấp nào**: Copilot đang giao tiếp với OpenAI? Hãy chuyển hướng tác nhân đó đến Anthropic Claude, Gemini hoặc bất kỳ nhà cung cấp nào trong số 352 nhà cung cấp của OmniRoute.
-- **Áp dụng ánh xạ mô hình**: `gemini-3-flash` → `claude-sonnet-4.7` một cách trong suốt ở cấp trình xử lý.
-- **Quan sát toàn bộ lưu lượng của tác nhân**: mọi yêu cầu bị chặn đều được gửi đến [Trình kiểm tra lưu lượng](./TRAFFIC_INSPECTOR.md).
-- **Áp dụng khả năng phục hồi của OmniRoute**: định tuyến kết hợp, bộ ngắt mạch, phương án dự phòng và theo dõi chi phí cũng hoạt động với lưu lượng của tác nhân IDE.
+- **Định tuyến lại bất kỳ đại lý nào đến bất kỳ nhà cung cấp nào** : Copilot đang nói chuyện với OpenAI? Chuyển hướng nó tới Anthropic Claude, Gemini hoặc bất kỳ nhà cung cấp nào trong số 541 nhà cung cấp của OmniRoute.
+- **Áp dụng ánh xạ mô hình** : `gemini-3-flash` → `claude-sonnet-4.7` một cách minh bạch ở cấp độ xử lý.
+- **Quan sát tất cả lưu lượng đại lý** : mọi yêu cầu bị chặn sẽ được công bố tới [Thanh tra giao thông](./TRAFFIC_INSPECTOR.md).
+- **Áp dụng khả năng phục hồi OmniRoute** : định tuyến kết hợp, bộ ngắt mạch, dự phòng và theo dõi chi phí cũng hoạt động đối với lưu lượng tác nhân IDE.
 
-### Vị thế so với thị trường
+### Định vị so với thị trường
 
-| Tính năng                 | 9router | anti-api | llm-interceptor | **OmniRoute AgentBridge** |
-| ------------------------- | :-----: | :------: | :-------------: | :-----------------------: |
-| Antigravity               |    ✓    |    ✓     |        —        |             ✓             |
-| GitHub Copilot            |    ✓    |    ✓     |        —        |             ✓             |
-| Kiro (AWS)                |    ✓    |    ✓     |        —        |             ✓             |
-| OpenAI Codex              |    —    |    ✓     |        —        |             ✓             |
-| Cursor IDE                |    ✓    |    ✓     |        —        |             ✓             |
-| Zed Industries            |    —    |    ✓     |        —        |             ✓             |
-| Claude Code               |    —    |    —     |        ✓        |             ✓             |
-| Open Code                 |    —    |    —     |        ✓        |             ✓             |
-| Trae                      |    —    |    —     |        —        |    🔍 Đang nghiên cứu     |
-| Giao diện bảng điều khiển |    ✓    |    ✗     |        ✗        |             ✓             |
-| Trình kiểm tra lưu lượng  |    ✗    |    ✗     |        ✓        |             ✓             |
-| Định tuyến OmniRoute      |    ✗    |    ✗     |        ✗        |             ✓             |
-| Giao diện ánh xạ mô hình  |    ✗    |    ✗     |        ✗        |             ✓             |
-| Danh sách bỏ qua          |    ✗    |    ✗     |        ✓        |             ✓             |
-| Chứng chỉ CA thượng nguồn |    ✗    |    ✗     |        ✓        |             ✓             |
+| Tính năng               | 9 bộ định tuyến | chống api | llm-đánh chặn | **OmniRoute AgentBridge** |
+| ----------------------- | :-------------: | :-------: | :-----------: | :-----------------------: |
+| Antigravity             |        ✓        |     ✓     |       —       |             ✓             |
+| GitHub Copilot          |        ✓        |     ✓     |       —       |             ✓             |
+| Kiro (AWS)              |        ✓        |     ✓     |       —       |             ✓             |
+| OpenAI Codex            |        —        |     ✓     |       —       |             ✓             |
+| Cursor IDE              |        ✓        |     ✓     |       —       |             ✓             |
+| công nghiệp Zed         |        —        |     ✓     |       —       |             ✓             |
+| Claude                  |        —        |     —     |       ✓       |             ✓             |
+| Mã mở                   |        —        |     —     |       ✓       |             ✓             |
+| Trà                     |        —        |     —     |       —       |        🔍 điều tra        |
+| Trang tổng quan UI      |        ✓        |     ✗     |       ✗       |             ✓             |
+| Thanh tra giao thông    |        ✗        |     ✗     |       ✓       |             ✓             |
+| định tuyến OmniRoute    |        ✗        |     ✗     |       ✗       |             ✓             |
+| Ánh xạ mô hình UI       |        ✗        |     ✗     |       ✗       |             ✓             |
+| Bỏ qua danh sách        |        ✗        |     ✗     |       ✓       |             ✓             |
+| Chứng chỉ CA ngược dòng |        ✗        |     ✗     |       ✓       |             ✓             |
 
 ---
 
@@ -185,22 +185,22 @@ danh sách chặn dùng chung cho các tiêu đề từng chặng/định khung 
 
 ## §3 Thiết lập
 
-### 3.1 Khởi động/dừng máy chủ MITM
+### 3.1 Start/stop máy chủ MITM
 
-Sử dụng Thẻ Máy chủ AgentBridge tại `/dashboard/tools/agent-bridge`:
+Sử dụng Thẻ máy chủ AgentBridge tại `/dashboard/tools/agent-bridge`:
 
-| Hành động         | Mô tả                                                                            |
-| ----------------- | -------------------------------------------------------------------------------- |
-| Khởi động máy chủ | Khởi chạy `src/mitm/server.cjs` trên cổng 443                                    |
-| Dừng máy chủ      | Dừng tiến trình con một cách an toàn                                             |
-| Khởi động lại     | Dừng + khởi động (áp dụng các thay đổi về đích)                                  |
-| Tin cậy chứng chỉ | Cài đặt `DATA_DIR/mitm/ca.crt` vào kho chứng chỉ tin cậy của hệ điều hành        |
-| Tải chứng chỉ     | Tải xuống `ca.crt` để cài đặt thủ công                                           |
-| Tạo lại chứng chỉ | Tạo cặp khóa CA mới (tất cả chứng chỉ hiện có của từng tác nhân sẽ mất hiệu lực) |
+| Hoạt động             | Sự miêu tả                                                                                                                                                                                                                                                                                                                                                                    |
+| --------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Khởi động máy chủ     | Sinh ra `src/mitm/server.cjs` trên cổng 443. Theo mô hình CA gốc, nó tạo `ca.crt` trong lần khởi động đầu tiên và tin cậy chứng chỉ hoạt động khi có mật khẩu sudo                                                                                                                                                                                                            |
+| Dừng máy chủ          | Tắt tiến trình con một cách duyên dáng                                                                                                                                                                                                                                                                                                                                        |
+| Khởi động lại máy chủ | Dừng + bắt đầu (chọn các thay đổi mục tiêu và chứng chỉ được tạo lại)                                                                                                                                                                                                                                                                                                         |
+| Chứng chỉ tin cậy     | Cài đặt chứng chỉ hoạt động vào kho tin cậy OS : `DATA_DIR/mitm/ca.crt` theo mô hình CA gốc, `DATA_DIR/mitm/server.crt` trên bản cài đặt lá kế thừa                                                                                                                                                                                                                           |
+| Tải xuống chứng chỉ   | Tải xuống chứng chỉ hoạt động để cài đặt thủ công (`omniroute-mitm-ca.crt` = `ca.crt` hoặc `omniroute-mitm.crt` = `server.crt` trên bản cài đặt lá cũ)                                                                                                                                                                                                                        |
+| Tái tạo chứng chỉ     | Không bao giờ thay đổi mô hình chứng chỉ. Cài đặt lá kế thừa: tạo ra một `server.crt`/`server.key` mới (khởi động lại máy chủ để phục vụ nó). Mô hình Root-CA: xoay `ca.crt`/`ca.key`, bị từ chối trong khi máy chủ chạy; một CA cũ đáng tin cậy trước tiên không được tin cậy (cần mật khẩu sudo) hoặc quá trình quay bị hủy bỏ. Khách hàng phải tin tưởng lại CA mới sau đó |
 
-### 3.2 Tin cậy chứng chỉ
+### 3.2 Tin tưởng vào chứng chỉ
 
-Chứng chỉ CA của AgentBridge phải được hệ điều hành tin cậy trước khi các IDE chấp nhận kết nối MITM.
+Chứng chỉ AgentBridge CA phải được OS tin cậy trước khi IDEs chấp nhận kết nối MITM.
 
 **Linux (NSS — Chrome/Firefox):**
 
@@ -208,7 +208,7 @@ Chứng chỉ CA của AgentBridge phải được hệ điều hành tin cậy 
 certutil -A -d sql:$HOME/.pki/nssdb -n "OmniRoute AgentBridge" -t CT,, -i ~/.omniroute/mitm/ca.crt
 ```
 
-**macOS (Keychain):**
+**macOS (Móc khóa):**
 
 ```bash
 sudo security add-trusted-cert -d -r trustRoot \
@@ -221,36 +221,25 @@ sudo security add-trusted-cert -d -r trustRoot \
 certutil -addstore -f Root $env:USERPROFILE\.omniroute\mitm\ca.crt
 ```
 
-Hoặc sử dụng nút "Tin cậy chứng chỉ" trong bảng điều khiển (nút này chạy lệnh phù hợp với hệ điều hành của bạn và hiển thị lời nhắc sudo nếu cần).
+Hoặc sử dụng nút "Chứng chỉ tin cậy" trong bảng điều khiển (chạy lệnh thích hợp cho OS của bạn, với lời nhắc sudo nếu cần).
 
-#### Các IDE dựa trên Electron bỏ qua kho chứng chỉ tin cậy của hệ điều hành (`NODE_EXTRA_CA_CERTS`)
+#### IDEs dựa trên điện tử bỏ qua cửa hàng tin cậy OS (`NODE_EXTRA_CA_CERTS`)
 
-Một số IDE — đáng chú ý là **Antigravity IDE** và các ứng dụng khác dựa trên Electron / VS Code — tích hợp
-môi trường chạy Node.js riêng, vốn **không tham chiếu kho chứng chỉ tin cậy của hệ điều hành** cho các kết nối
-`fetch`/HTTPS đi ra ngoài. Việc tin cậy CA ở cấp hệ điều hành/NSS là đủ cho **backend** gốc của IDE
-(ví dụ: máy chủ ngôn ngữ Go sử dụng gói CA của hệ điều hành), nhưng **frontend Electron** vẫn
-không thể thiết lập TLS — biểu hiện là ứng dụng bị _đăng xuất_ hoặc hiển thị _"lỗi kết nối"_
-mặc dù nhật ký MITM cho thấy các lệnh gọi khởi tạo của backend trả về `200`. Cần thực hiện
-hai bước và cả hai đều quan trọng:
+Một số IDEs — đáng chú ý**Antigravity IDE** và các ứng dụng có nguồn gốc từ mã Electron / VS khác — gói thời gian chạy Node.js của riêng chúng** không tham khảo cửa hàng tin cậy OS** cho `fetch`/HTTPS gửi đi. Tin tưởng vào CA ở cấp độ OS/NSS là đủ đối với bản chất của IDE** phụ trợ** (ví dụ: máy chủ ngôn ngữ Go sử dụng gói OS CA. Máy chủ trong Antigravity 2.25.0 trên macOS được báo cáo là từ chối CA đáng tin cậy của hệ điều hành, xem Các hạn chế đã biết trong §5), nhưng** giao diện Electron** vẫn sẽ không thành công TLS — nó hiển thị khi ứng dụng bị _đăng xuất_ hoặc hiển thị _"lỗi kết nối"_ mặc dù nhật ký MITM hiển thị các lệnh gọi bootstrap của chương trình phụ trợ trả về `200`. Cần có hai bước và cả hai đều quan trọng:
 
-1. Chỉ định rõ CA cho môi trường chạy:
+1. Trỏ thời gian chạy vào CA một cách rõ ràng:
    ```bash
    export NODE_EXTRA_CA_CERTS=/path/to/omniroute-agentbridge-ca.crt
    ```
-2. **Khởi chạy IDE từ shell đó.** Việc khởi động IDE từ biểu tượng trên màn hình nền / Dock / menu Start
-   sẽ **không** kế thừa các biến được export trong shell, còn `~/.config/environment.d/*.conf` chỉ có hiệu lực sau
-   một lần đăng nhập đồ họa mới. Trước tiên, hãy thoát hoàn toàn khỏi IDE — cơ chế khóa đơn thể của Electron khiến lần
-   khởi chạy thứ hai chỉ chuyển tiêu điểm sang tiến trình hiện có và môi trường mới sẽ bị bỏ qua.
+2. **Khởi chạy IDE từ vỏ đó.** Khởi động nó từ biểu tượng trên màn hình / Dock / menu Start** không** kế thừa xuất khẩu shell và `~/.config/environment.d/*.conf` chỉ áp dụng sau lần đăng nhập đồ họa mới. Thoát hoàn toàn IDE khóa đơn của — Electron đầu tiên có nghĩa là lần khởi chạy thứ hai chỉ tập trung vào quy trình hiện có và môi trường mới bị bỏ qua.
 
-Bước thiết lập độ tin cậy của hệ điều hành + NSS ở trên vẫn cần thiết (ngăn xếp mạng Chromium được một số luồng
-xác thực sử dụng sẽ đọc kho NSS theo người dùng và có các mã pin tĩnh riêng cho `*.googleapis.com` mà một
-CA được tin cậy cục bộ có thể ghi đè). Ngoài ra, `NODE_EXTRA_CA_CERTS` bao phủ đường dẫn `fetch` của Node.
+Bước + NSS cậy hệ điều hành ở trên vẫn cần thiết (ngăn xếp mạng Chrome được một số luồng xác thực sử dụng sẽ đọc kho lưu trữ NSS của mỗi người dùng và có các chân tĩnh riêng cho `*.googleapis.com` mà CA đáng tin cậy cục bộ sẽ ghi đè). `NODE_EXTRA_CA_CERTS` bao phủ đường dẫn Node `fetch` lên trên nó.
 
-### 3.3 Định tuyến DNS
+### 3.3 định tuyến DNS
 
-Đối với mỗi tác nhân bạn muốn chặn, (các) máy chủ API của tác nhân đó phải phân giải thành `127.0.0.1`. AgentBridge tự động quản lý các mục nhập trong `/etc/hosts` khi bạn bật hoặc tắt DNS cho một tác nhân trong Trình hướng dẫn thiết lập.
+Đối với mỗi tác nhân bạn muốn chặn, (các) máy chủ API của nó phải phân giải thành `127.0.0.1`. AgentBridge tự động quản lý các mục nhập `/etc/hosts` khi bạn chuyển đổi DNS cho một tác nhân trong Trình hướng dẫn cài đặt.
 
-Ví dụ về các mục nhập `/etc/hosts` cho GitHub Copilot:
+Ví dụ về mục nhập `/etc/hosts` cho GitHub Copilot:
 
 ```
 127.0.0.1 api.githubcopilot.com
@@ -259,74 +248,60 @@ Ví dụ về các mục nhập `/etc/hosts` cho GitHub Copilot:
 
 ### 3.4 Ánh xạ mô hình
 
-Sử dụng Bảng ánh xạ mô hình trong từng thẻ tác nhân để xác định ánh xạ nguồn → đích:
+Sử dụng Bảng ánh xạ mô hình trong mỗi thẻ tác nhân để xác định ánh xạ mục tiêu → nguồn:
 
-| Mô hình nguồn (gốc của tác nhân) | Mô hình đích (OmniRoute) |
-| -------------------------------- | ------------------------ |
-| `gpt-4o`                         | `claude-sonnet-4.7`      |
-| `*` (ký tự đại diện)             | `claude-haiku-4.7`       |
+| Mô hình nguồn (gốc đại lý) | Mô hình mục tiêu (OmniRoute) |
+| -------------------------- | ---------------------------- |
+| `gpt-4o`                   | `claude-sonnet-4.7`          |
+| `*` (ký tự đại diện)       | `claude-haiku-4.7`           |
 
-Ký tự đại diện `*` ánh xạ mọi mô hình không được nhận dạng đến đích được chỉ định. Dữ liệu được lưu trong bảng `agent_bridge_mappings`.
+Ký tự đại diện `*` ánh xạ bất kỳ mô hình không được nhận dạng nào tới mục tiêu được chỉ định. Kiên trì trong bảng `agent_bridge_mappings`.
 
-> **Mẹo — khám phá ID mô hình thực tế của tác nhân.** Một IDE có thể gửi tên mô hình khác với
-> nhãn trên giao diện người dùng và các tên này có thể thay đổi giữa những phiên bản chính. Ví dụ: **Antigravity 2** gửi
-> `gemini-3.1-pro-low`, `gemini-pro-agent` và `gemini-3.1-flash-lite` qua kết nối — không phải
-> `gemini-2.5-pro` được hiển thị trong tài liệu cũ. Hãy gửi một tin nhắn trò chuyện khi chưa có ánh xạ phù hợp: MITM
-> sẽ ghi lại chính xác `model:` nhận được và chuyển tiếp yêu cầu. Ánh xạ giá trị nguyên văn đó, sau đó
-> yêu cầu tiếp theo sẽ bị chặn và định tuyến đến đích của bạn.
+> **Mẹo — khám phá mô hình thực sự của đại lý IDs.** IDE có thể gửi tên mẫu khác với nhãn UI của nó và thay đổi giữa các phiên bản chính. Ví dụ**Antigravity 2** gửi `gemini-3.1-pro-low`, `gemini-pro-agent` và `gemini-3.1-flash-lite` qua dây — chứ không phải `gemini-2.5-pro` được hiển thị trong các tài liệu cũ hơn. Gửi một cuộc trò chuyện mà không có ánh xạ phù hợp tại chỗ: MITM ghi lại chính xác `model:` đến và chuyển yêu cầu đi. Ánh xạ giá trị bằng chữ đó, sau đó yêu cầu tiếp theo sẽ bị chặn và chuyển đến mục tiêu của bạn.
 
 ### 3.5 Thông báo rủi ro
 
-AgentBridge chặn thông tin xác thực (token OAuth, khóa API) mà IDE sử dụng để xác thực với các nhà cung cấp thượng nguồn. Những thông tin này được **che trước khi ghi nhật ký** (xem §2.7) nhưng vẫn hiển thị đối với lớp MITM của OmniRoute. Lần kích hoạt đầu tiên của mỗi tác nhân sẽ hiển thị một hộp thoại thông báo rủi ro có thể đóng.
+AgentBridge chặn thông tin xác thực (mã thông báo OAuth, khóa API ) mà IDE sử dụng để xác thực với các nhà cung cấp ngược dòng. Đây là** bịt mặt trước khi đăng nhập** (xem §2.7) nhưng hiển thị với lớp MITM của OmniRoute. Lần kích hoạt đầu tiên của mỗi tác nhân sẽ hiển thị một phương thức thông báo rủi ro có thể loại bỏ.
 
 ### 3.6 Bảo trì & Chẩn đoán
 
-Bảng điều khiển cung cấp thẻ **Bảo trì & Chẩn đoán** (`AgentBridgeMaintenanceCard`, trong `src/app/(dashboard)/dashboard/tools/agent-bridge/components/`) để hiển thị các tuyến MITM vận hành mà trước đây chưa có giao diện người dùng. Phụ đề của thẻ: _"Tự kiểm tra quy trình thu thập, hoàn tác trạng thái hệ thống còn sót lại và di chuyển cấu hình của bạn giữa các máy."_ Các trình trợ giúp phía máy khách của thẻ nằm trong `src/lib/inspector/agentBridgeMaintenanceApi.ts`.
+Bảng điều khiển hiển thị một** Bảo trì & Chẩn đoán** thẻ (`AgentBridgeMaintenanceCard`, trong `src/app/(dashboard)/dashboard/tools/agent-bridge/components/`) hiển thị các tuyến MITM đang hoạt động mà trước đây không có UI. Phụ đề của nó: _"Tự kiểm tra đường dẫn chụp, hoàn tác trạng thái hệ thống còn sót lại và di chuyển thiết lập của bạn giữa các máy."_ Người trợ giúp khách hàng thẻ sống trong `src/lib/inspector/agentBridgeMaintenanceApi.ts`.
 
-| Nút               | Route                                  | Chức năng                                                                                                                                                                                    |
-| ----------------- | -------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| **Chẩn đoán**     | `GET /api/tools/agent-bridge/diagnose` | Chạy quy trình tự kiểm tra của pipeline thu thập và hiển thị báo cáo cho từng bước kiểm tra (✓/✗ + gợi ý khắc phục).                                                                         |
-| **Sửa chữa**      | `POST /api/tools/agent-bridge/repair`  | Hoàn tác trạng thái hệ thống MITM bị bỏ lại (các mục giả mạo DNS, root CA, proxy hệ thống) do sự cố hoặc SIGKILL. Có tính lũy đẳng — báo cáo "Không có gì cần sửa chữa" khi trạng thái sạch. |
-| **Xóa CA**        | `DELETE /api/tools/agent-bridge/cert`  | Hủy tin cậy và xóa MITM root CA khỏi kho tin cậy của HĐH (tường minh, có tính lũy đẳng). Chỉ hiển thị khi CA hiện đang được tin cậy; yêu cầu xác nhận trực tiếp "Xóa CA?".                   |
-| **Xuất cấu hình** | `GET /api/tools/agent-bridge/config`   | Tải xuống JSON cấu hình có thể di chuyển (xem §3.7).                                                                                                                                         |
-| **Nhập cấu hình** | `POST /api/tools/agent-bridge/config`  | Tải lên JSON cấu hình đã xuất trước đó (xem §3.7).                                                                                                                                           |
+| Cái nút           | Tuyến đường                            | Nó làm gì                                                                                                                                                                                         |
+| ----------------- | -------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| **Chẩn đoán**     | `GET /api/tools/agent-bridge/diagnose` | Chạy quy trình tự kiểm tra đường dẫn chụp và hiển thị báo cáo cho mỗi lần kiểm tra (gợi ý khắc phục ✓/✗ + ).                                                                                      |
+| **Sửa**           | `POST /api/tools/agent-bridge/repair`  | Hoàn tác trạng thái hệ thống MITM mồ côi (các mục nhập giả mạo DNS, CA gốc, proxy hệ thống) bị bỏ lại do sự cố hoặc SIGKILL. — bình thường báo cáo "Không có gì để sửa chữa" khi trạng thái sạch. |
+| **Xóa CA**        | `DELETE /api/tools/agent-bridge/cert`  | Không tin cậy và xóa MITM root CA khỏi kho tin cậy OS (rõ ràng, bình thường). Chỉ hiển thị khi CA hiện được tin cậy; yêu cầu nội tuyến "Xóa CA?" xác nhận.                                        |
+| **Xuất cấu hình** | `GET /api/tools/agent-bridge/config`   | Tải xuống cấu hình di động JSON (xem §3.7).                                                                                                                                                       |
+| **Nhập cấu hình** | `POST /api/tools/agent-bridge/config`  | Tải lên cấu hình JSON đã xuất trước đó (xem §3.7).                                                                                                                                                |
 
-Mỗi thẻ agent cũng có nút **Khôi phục mặc định** riêng (`POST
-/api/tools/agent-bridge/agents/{id}/reset`) — thao tác hoàn tác cho từng agent chỉ bằng một cú nhấp, chỉ hủy giả mạo các host của
-agent đó, xóa các ánh xạ model đã lưu và đặt lại trạng thái `dns_enabled`/`setup_completed`
-của agent, để IDE giao tiếp lại với upstream thực sau khi được khởi động lại hoàn toàn. Thao tác này **không** ảnh hưởng đến
-máy chủ MITM dùng chung hoặc root CA (các agent khác vẫn có thể phụ thuộc vào chúng) — chúng vẫn có thể được truy cập
-thông qua Thẻ máy chủ và thao tác **Xóa CA** ở trên. Trên Windows, thao tác này cũng cố gắng chạy
-`ipconfig /flushdns`, vì DNS Client của Windows lưu vào bộ nhớ đệm các mục trong tệp hosts và sẽ không loại bỏ
-mục giả mạo vừa được xóa nếu không thực hiện thao tác này.
+Mỗi thẻ đại lý cũng có thẻ riêng** Khôi phục mặc định** nút (`POST /api/tools/agent-bridge/agents/{id}/reset`) — hoàn tác bằng một cú nhấp chuột, cho mỗi tác nhân để loại bỏ giả mạo máy chủ của tác nhân đó, xóa ánh xạ mô hình đã lưu của nó và đặt lại trạng thái `dns_enabled`/`setup_completed` của nó, để IDE giao tiếp với thượng nguồn thực một lần nữa sau khi được khởi động lại hoàn toàn. Nó có** không** chạm vào máy chủ MITM được chia sẻ hoặc CA gốc (các tác nhân khác vẫn có thể phụ thuộc vào chúng) — những thứ đó vẫn có thể truy cập được thông qua Thẻ Máy chủ và** Xóa CA** hành động trên. Trên Windows nó cũng nỗ lực hết sức để chạy `ipconfig /flushdns`, vì Windows DNS Client lưu trữ các mục nhập tệp máy chủ và sẽ không bỏ đi một giả mạo vừa bị xóa.
 
-**Các bước kiểm tra chẩn đoán** (`summarizeDiagnostics()` trong `src/mitm/inspector/diagnostics.ts`). Route này chạy phép thăm dò có hiệu ứng cho từng bước kiểm tra và truyền các giá trị boolean vào trình tổng hợp thuần túy; kết quả trả về gồm một kết luận `healthy` duy nhất cùng với gợi ý cho từng lỗi:
+**Kiểm tra chẩn đoán** (`summarizeDiagnostics()` trong `src/mitm/inspector/diagnostics.ts`). Tuyến này chạy thăm dò hiệu quả cho từng loại và đưa các boolean vào bộ tóm tắt thuần túy; một phán quyết `healthy` duy nhất cộng với gợi ý cho mỗi lỗi được trả về:
 
-| Tên bước kiểm tra  | Nội dung xác minh                                             | Gợi ý khi thất bại                                                                                                                                                |
-| ------------------ | ------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `server-running`   | Tiến trình máy chủ MITM đang hoạt động                        | "Máy chủ MITM không chạy. Hãy khởi động máy chủ từ tab AgentBridge."                                                                                              |
-| `server-reachable` | Máy chủ MITM chấp nhận kết nối trên cổng của nó (thăm dò TCP) | "Máy chủ MITM không chấp nhận kết nối trên cổng của nó. Hãy kiểm tra xem cổng có khả dụng hay không và bạn có quyền liên kết với cổng đó hay không."              |
-| `cert-exists`      | Chứng chỉ MITM đã được tạo trên đĩa                           | "Chưa có chứng chỉ MITM nào được tạo. Hãy tạo chứng chỉ từ tab AgentBridge."                                                                                      |
-| `cert-trusted`     | MITM root CA nằm trong kho tin cậy của HĐH                    | "MITM root CA không được kho tin cậy của HĐH tin cậy, vì vậy việc chặn TLS sẽ thất bại. Hãy tin cậy chứng chỉ từ tab AgentBridge."                                |
-| `dns-configured`   | Các hostname đích được giả mạo trong `/etc/hosts`             | "Các hostname đích không được giả mạo trong /etc/hosts, vì vậy lưu lượng không bao giờ đến được proxy. Hãy bật DNS cho các agent mà bạn muốn thu thập lưu lượng." |
+| Kiểm tra tên       | Những gì nó xác minh                                              | Gợi ý về sự thất bại                                                                                                                                                 |
+| ------------------ | ----------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `server-running`   | Quá trình máy chủ MITM đang hoạt động                             | "Máy chủ MITM không chạy. Khởi động nó từ tab AgentBridge."                                                                                                          |
+| `server-reachable` | Máy chủ MITM chấp nhận các kết nối trên cổng của nó (đầu dò TCP ) | "Máy chủ MITM không chấp nhận kết nối trên cổng của nó. Hãy kiểm tra xem cổng đó có trống không và bạn có đặc quyền để ràng buộc nó không."                          |
+| `cert-exists`      | Chứng chỉ MITM đã được tạo trên đĩa                               | "Chưa có chứng chỉ MITM nào được tạo. Tạo một chứng chỉ từ tab AgentBridge."                                                                                         |
+| `cert-trusted`     | Root CA MITM có trong kho ủy thác OS                              | " CA gốc MITM không được cửa hàng OS tin cậy, vì vậy việc chặn TLS sẽ không thành công. Hãy tin cậy chứng chỉ từ tab AgentBridge."                                   |
+| `dns-configured`   | Tên máy chủ mục tiêu bị giả mạo trong `/etc/hosts`                | "Tên máy chủ mục tiêu không bị giả mạo trong /etc/hosts, do đó lưu lượng truy cập không bao giờ đến được proxy. Hãy bật DNS cho (các) tác nhân mà bạn muốn nắm bắt." |
 
-**Biểu ngữ trạng thái bị bỏ lại:** khi trang phát hiện trạng thái bị bỏ lại do sự cố (giả mạo DNS / CA / proxy hệ thống), thẻ sẽ hiển thị một biểu ngữ màu hổ phách — _"Một phiên trước đó đã để lại trạng thái hệ thống (giả mạo DNS, CA hoặc proxy hệ thống). Hãy chạy Sửa chữa để dọn dẹp."_ — và làm nổi bật nút **Sửa chữa**. `Repair` là thao tác tương đương ở lớp ứng dụng với cờ `--cleanup` của ProxyBridge (thao tác này ủy quyền cho `repairMitm()` trong `src/mitm/manager.ts`).
+**Biểu ngữ trạng thái mồ côi:** khi trang phát hiện trạng thái bị bỏ lại do sự cố (DNS giả mạo / CA / proxy hệ thống), thẻ hiển thị biểu ngữ màu hổ phách — _"Phiên trước đã để lại trạng thái hệ thống (DNS giả mạo, CA hoặc proxy hệ thống). Chạy Sửa chữa để dọn sạch nó."_ — và làm nổi bật** Sửa** cái nút. `Repair` là tương tự lớp ứng dụng của cờ `--cleanup` của ProxyBridge(nó ủy quyền cho `repairMitm()` trong `src/mitm/manager.ts`).
 
-> MITM root CA được giữ nguyên trạng thái cài đặt qua các lần dừng/khởi động để tránh liên tục
-> hiển thị lời nhắc sudo (cùng hành vi với mitmproxy/Charles), vì vậy việc xóa CA là một thao tác
-> **Xóa CA** tường minh thay vì tự động diễn ra khi dừng.
+> Gốc MITM CA được giữ cài đặt trên stop/start để tránh các lời nhắc sudo lặp lại (hành vi tương tự như mitmproxy/Charles), vì vậy việc xóa nó là một hành động rõ ràng** Xóa CA** hành động chứ không phải là điều gì đó xảy ra tự động khi dừng.
 
-### 3.7 Nhập/xuất cấu hình có thể di chuyển
+### 3.7 Cấu hình di động import/export
 
-AgentBridge có thể tuần tự hóa trạng thái **mà người vận hành có thể tinh chỉnh** thành một blob JSON có phiên bản để có thể sao chép thiết lập giữa các máy. Trình tuần tự hóa là `src/lib/inspector/configPortability.ts` (`exportConfig()` / `importConfig()`), được xác thực bằng `AgentBridgeConfigSchema`.
+AgentBridge có thể tuần tự hóa** người vận hành có thể điều chỉnh được** trạng thái thành một blob JSON được phiên bản để có thể sao chép thiết lập trên các máy. Bộ nối tiếp là `src/lib/inspector/configPortability.ts` (`exportConfig()` / `importConfig()`), được xác thực bởi `AgentBridgeConfigSchema`.
 
-Dữ liệu xuất bao gồm chính xác ba phần (các giá trị mặc định tích hợp sẵn được chủ ý **KHÔNG** xuất, do đó việc nhập sẽ không bao giờ sao chép trùng lặp hoặc xung đột với chúng):
+Quá trình xuất bao gồm chính xác ba phần (các giá trị mặc định tích hợp được cố ý**NOT** đã xuất, do đó việc nhập không bao giờ trùng lặp hoặc chống lại chúng):
 
-| Trường           | Nguồn                                                               | Ghi chú                                                       |
-| ---------------- | ------------------------------------------------------------------- | ------------------------------------------------------------- |
-| `bypassPatterns` | các mẫu bỏ qua do người dùng xác định (`agent_bridge_bypass`)       | các mẫu bank/gov/okta mặc định bị loại trừ                    |
-| `customHosts`    | các host tùy chỉnh của Traffic Inspector (`inspector_custom_hosts`) | mỗi mục: `{ host, kind: "llm"\|"app"\|"custom", label? }`     |
-| `agentMappings`  | ánh xạ mô hình theo từng agent (`agent_bridge_mappings`)            | `{ [agentId]: [{ source, target }] }` cho mọi agent có ánh xạ |
+| Cánh đồng        | Nguồn                                                             | Ghi chú                                                          |
+| ---------------- | ----------------------------------------------------------------- | ---------------------------------------------------------------- |
+| `bypassPatterns` | các mẫu bỏ qua do người dùng xác định (`agent_bridge_bypass`)     | các mẫu bank/gov/okta mặc định được loại trừ                     |
+| `customHosts`    | Máy chủ tùy chỉnh Thanh tra giao thông (`inspector_custom_hosts`) | mỗi: `{ host, kind: "llm"\|"app"\|"custom", label? }`            |
+| `agentMappings`  | ánh xạ mô hình cho mỗi tác nhân (`agent_bridge_mappings`)         | `{ [agentId]: [{ source, target }] }` cho mọi tác nhân có ánh xạ |
 
 ```jsonc
 // GET /api/tools/agent-bridge/config
@@ -334,19 +309,17 @@ Dữ liệu xuất bao gồm chính xác ba phần (các giá trị mặc địn
   "version": 1,
   "bypassPatterns": ["*.internal.example.com"],
   "customHosts": [{ "host": "api.example.com", "kind": "llm", "label": null }],
-  "agentMappings": {
-    "copilot": [{ "source": "gpt-4o", "target": "claude-sonnet-4.7" }],
-  },
+  "agentMappings": { "copilot": [{ "source": "gpt-4o", "target": "claude-sonnet-4.7" }] },
 }
 ```
 
-**Hành vi nhập** (`POST /api/tools/agent-bridge/config`): các mẫu bỏ qua và ánh xạ theo từng agent được **thay thế toàn bộ**; các host tùy chỉnh được thêm theo cách **lũy đẳng** (`INSERT OR IGNORE`). Phản hồi cho biết số lượng từng loại đã được áp dụng:
+**Hành vi nhập khẩu** (`POST /api/tools/agent-bridge/config`): mẫu bỏ qua và ánh xạ trên mỗi tác nhân** thay thế bán buôn** ; máy chủ tùy chỉnh được thêm vào** bình thường** (`INSERT OR IGNORE`). Phản hồi báo cáo số lượng mỗi loại đã được áp dụng:
 
 ```jsonc
 { "ok": true, "bypassPatterns": 1, "customHosts": 1, "agents": 1 }
 ```
 
-Những nội dung **KHÔNG** có trong cấu hình: trạng thái chạy của máy chủ, đường dẫn chứng chỉ, trạng thái DNS theo từng agent, đường dẫn CA thượng nguồn và các cài đặt TPROXY — đây là trạng thái của host/môi trường chạy, không phải các tùy chọn có thể di chuyển.
+Là gì**NOT** trong cấu hình: trạng thái chạy máy chủ, đường dẫn chứng chỉ, trạng thái DNS trên mỗi tác nhân, đường dẫn CA ngược dòng và cài đặt TPROXY — đó là trạng thái host/runtime, không phải tùy chọn di động.
 
 ---
 
@@ -387,47 +360,48 @@ Quá trình phát hiện sử dụng các đường dẫn và phép kiểm tra t
 
 ## §5 Bảo mật
 
-### Các quy tắc nghiêm ngặt được áp dụng
+### Áp dụng quy tắc cứng
 
-| Quy tắc                                  | Cách áp dụng                                                                                         |
-| ---------------------------------------- | ---------------------------------------------------------------------------------------------------- |
-| **#12** `sanitizeErrorMessage`           | Mọi lỗi của trình xử lý đều được làm sạch trước khi phản hồi hoặc ghi vào bộ đệm                     |
-| **#13** Truyền biến môi trường cho shell | Các chỉnh sửa `/etc/hosts` sử dụng tùy chọn `env` — không nội suy chuỗi cho đường dẫn                |
-| **#15 + #17** `isLocalOnlyPath()`        | `/api/tools/agent-bridge/` là LOCAL_ONLY + SPAWN_CAPABLE — bắt buộc dùng loopback trước khi xác thực |
+| Luật lệ                           | Ứng dụng                                                                                             |
+| --------------------------------- | ---------------------------------------------------------------------------------------------------- |
+| **#12** `sanitizeErrorMessage`    | Tất cả các lỗi xử lý đều được loại bỏ trước khi phản hồi hoặc nhập bộ đệm                            |
+| **#13** Shell env-pass            | chỉnh sửa `/etc/hosts` sử dụng tùy chọn `env` — không nội suy chuỗi đường dẫn                        |
+| **#15 + #17** `isLocalOnlyPath()` | `/api/tools/agent-bridge/` là LOCAL_ONLY + SPAWN_CAPABLE — loopback được thực thi trước khi xác thực |
 
-### Danh sách bỏ qua dành cho các máy chủ nhạy cảm
+### Danh sách bỏ qua cho các máy chủ nhạy cảm
 
-Danh sách bỏ qua đảm bảo rằng các tổ chức tài chính, nhà cung cấp OAuth/SSO và các máy chủ nhạy cảm khác **không bao giờ bị giải mã**. Lưu lượng TLS của chúng đi qua dưới dạng đường hầm TCP trong suốt — OmniRoute không bao giờ nhìn thấy dữ liệu văn bản thuần.
+Danh sách bỏ qua đảm bảo rằng các tổ chức tài chính, nhà cung cấp OAuth/SSO và các máy chủ nhạy cảm khác được** không bao giờ được giải mã** . Lưu lượng TLS của họ đi qua dưới dạng một đường hầm TCP trong suốt — OmniRoute không bao giờ nhìn thấy bản rõ.
 
 Các mẫu bỏ qua mặc định bao gồm:
 
-- `*.bank.*`, `*.gov.*` (tài chính/chính phủ)
-- `*.okta.com`, `*.auth0.com`, `*.microsoft.com` (SSO/danh tính)
-- `*.apple.com`, `*.icloud.com` (các dịch vụ hệ thống của Apple)
+- `*.bank.*`, `*.gov.*` (financial/government)
+- `*.okta.com`, `*.auth0.com`, `*.microsoft.com` (SSO/identity)
+- `*.apple.com`, `*.icloud.com` (Dịch vụ hệ thống của Apple)
 
-Các mẫu bỏ qua do người dùng thêm được lưu trong bảng `agent_bridge_bypass` và được ưu tiên hơn mọi thứ khác.
+Các mẫu bỏ qua do người dùng thêm được lưu trữ trong bảng `agent_bridge_bypass` và được ưu tiên hơn mọi thứ.
 
-### Che giấu bí mật
+### Mặt nạ bí mật
 
 `maskSecrets()` từ `src/mitm/maskSecrets.ts` được áp dụng:
 
 - Trên mọi nội dung yêu cầu trước `TrafficBuffer.push()`
-- Trên mọi header trước khi ghi nhật ký hoặc phát sóng
+- Trên mọi tiêu đề trước khi đăng nhập hoặc phát sóng
 
-Các mẫu: token có tiền tố `sk-`/`ak-`/`pk-`, token `Bearer` và token thông thường dài ≥40 ký tự.
+Các mẫu: mã thông báo tiền tố `sk-`/`ak-`/`pk-`, mã thông báo `Bearer` và mã thông báo chung ≥ 40 ký tự.
 
-### Chứng chỉ CA thượng nguồn
+### Chứng chỉ CA ngược dòng
 
-Khi `AGENTBRIDGE_UPSTREAM_CA_CERT` được đặt, tệp sẽ được đọc lúc khởi động. Nếu đường dẫn tồn tại nhưng không thể đọc tệp, AgentBridge sẽ ghi một lỗi rõ ràng vào nhật ký và từ chối khởi động (ngăn ngừa lỗi TLS âm thầm trong môi trường doanh nghiệp).
+Khi `AGENTBRIDGE_UPSTREAM_CA_CERT` được đặt, tệp sẽ được đọc khi khởi động. Nếu đường dẫn tồn tại nhưng tệp không thể đọc được, AgentBridge sẽ ghi lại một lỗi rõ ràng và từ chối khởi động (ngăn chặn các lỗi TLS im lặng trong môi trường công ty).
 
-### Các hạn chế đã biết
+### Những hạn chế đã biết
 
-- **Cổng 443 yêu cầu đặc quyền**: Trên Linux, AgentBridge cần `setcap 'cap_net_bind_service=+ep'` trên tệp nhị phân Node hoặc phải chạy qua `authbind`. Trình hướng dẫn thiết lập hiển thị các hướng dẫn dành riêng cho từng hệ điều hành.
-- **Cần khởi động lại IDE**: Sau khi chuyển hướng DNS, IDE phải được khởi động lại để phân giải máy chủ mới có hiệu lực.
-- **Token OAuth được mã hóa cứng**: Một số tác nhân (Kiro, Antigravity) lưu token làm mới OAuth cục bộ. Những token này trong suốt đối với AgentBridge — nó nhìn thấy token Bearer trong mỗi yêu cầu và token đó được che giấu trước khi ghi nhật ký.
-- **Frontend Electron cần `NODE_EXTRA_CA_CERTS`**: Các IDE có frontend chạy trên runtime Node/Electron đi kèm sẽ bỏ qua kho tin cậy của hệ điều hành/NSS và phải được khởi chạy từ shell có đặt `NODE_EXTRA_CA_CERTS` (xem §3.2). Triệu chứng khi thiếu: backend của IDE xác thực thành công (MITM hiển thị các phản hồi `200`) nhưng giao diện người dùng vẫn ở trạng thái chưa đăng nhập.
-- **Nhiều bản cài đặt của cùng một IDE hoạt động độc lập**: một bản cài đặt hệ thống (ví dụ: `/usr/share/antigravity/antigravity`) và một bản cài đặt "Full" cục bộ của người dùng (ví dụ: `~/AntigravityIDE_Full/antigravity-ide`) là các tiến trình riêng biệt với runtime riêng — mỗi bản đều phải được khởi chạy lại với CA đã chèn. Hãy xác định bản nào đang chạy bằng đường dẫn tệp nhị phân trước khi khởi chạy lại.
-- **Danh tính được thiết lập bởi system prompt của tác nhân, không phải mô hình được định tuyến**: khi bạn ánh xạ lại mô hình của một tác nhân sang nhà cung cấp khác, phản hồi vẫn tự nhận danh tính gốc của tác nhân (ví dụ: Antigravity trả lời "Tôi được vận hành bởi Gemini") vì IDE chèn thông tin đó vào system prompt. Hãy xác nhận backend thực tế trong `call_logs` / `proxy_logs` (`provider`, `model`, `target_format`), thay vì hỏi mô hình xem nó là ai.
+- **Cổng 443 yêu cầu đặc quyền** : Trên Linux, AgentBridge cần `setcap 'cap_net_bind_service=+ep'` trên nhị phân Node hoặc chạy qua `authbind`. Trình hướng dẫn cài đặt hiển thị các hướng dẫn dành riêng cho hệ điều hành.
+- **yêu cầu khởi động lại IDE** : Sau khi chuyển hướng DNS, IDE phải được khởi động lại để độ phân giải máy chủ mới có hiệu lực.
+- **Mã thông báo OAuth được mã hóa cứng** : Một số tác nhân (Kiro, Antigravity) lưu trữ mã thông báo làm mới OAuth cục bộ. Những điều này minh bạch đối với AgentBridge — nó nhìn thấy mã thông báo Bearer trong mỗi yêu cầu, được che dấu trước khi ghi nhật ký.
+- **giao diện Electron cần `NODE_EXTRA_CA_CERTS`** : IDEs có giao diện người dùng chạy trên thời gian chạy Node/Electron đi kèm sẽ bỏ qua kho tin cậy OS/NSS và phải được khởi chạy từ một trình bao có bộ `NODE_EXTRA_CA_CERTS` (xem §3.2). Triệu chứng khi bị thiếu: phần phụ trợ IDE xác thực (MITM hiển thị `200` s) nhưng UI vẫn đăng xuất.
+- **Antigravity 2.25.0 trên macOS: máy chủ ngôn ngữ không chấp nhận cầu nối CA** : trong một báo cáo về Antigravity 2.25.0 (#18016), Go `language_server` không thành công với `x509: certificate signed by unknown authority` trong khi `security verify-cert` và `curl` chấp nhận chứng chỉ cầu nối trên cùng một máy. Tệp nhị phân mang danh sách gốc Google được nhúng và không có cờ cho các gốc tùy chỉnh. Chuỗi của nó đặt tên cho trường `ca_cert_path`, nhưng không tìm thấy gì đặt ra trường đó. Không có cách nào được hỗ trợ để làm cho bản dựng đó chấp nhận cầu nối CA đã biết, vì vậy AgentBridge không thể chặn nó. Các phiên bản Antigravity khác và các nền tảng khác chưa được kiểm tra.
+- **Nhiều lượt cài đặt của cùng một IDE là độc lập** : cài đặt hệ thống (ví dụ `/usr/share/antigravity/antigravity`) và cài đặt "Đầy đủ" cục bộ của người dùng (ví dụ `~/AntigravityIDE_Full/antigravity-ide`) là các quy trình riêng biệt có thời gian chạy riêng — mỗi quy trình phải được khởi chạy lại bằng CA được chèn. Xác định cái nào đang chạy theo đường dẫn nhị phân của nó trước khi khởi chạy lại.
+- **Danh tính được thiết lập bởi lời nhắc hệ thống của tác nhân, không phải mô hình định tuyến** : khi bạn ánh xạ lại mô hình của tác nhân sang một nhà cung cấp khác, câu trả lời vẫn xác nhận danh tính gốc của tác nhân (ví dụ: Antigravity trả lời "Tôi được cung cấp bởi Gemini") vì IDE đưa thông tin đó vào dấu nhắc hệ thống. Xác nhận phần phụ trợ thực sự trong `call_logs` / `proxy_logs` (`provider`, `model`, `target_format`), không phải bằng cách hỏi người mẫu đó là ai.
 
 ---
 
@@ -435,40 +409,34 @@ Khi `AGENTBRIDGE_UPSTREAM_CA_CERT` được đặt, tệp sẽ được đọc l
 
 ### Xung đột cổng 443
 
-Nếu một tiến trình khác đang lắng nghe trên cổng 443 (máy chủ web, VPN, v.v.):
+Nếu một quy trình khác đang lắng nghe trên cổng 443 (máy chủ web, VPN, v.v.):
 
 ```bash
-lsof -i :443          # tìm tiến trình
-sudo fuser -k 443/tcp  # buộc dừng tiến trình (hãy thận trọng khi sử dụng)
+lsof -i :443          # find the process
+sudo fuser -k 443/tcp  # force-kill (use with care)
 ```
 
-Ngoài ra, hãy cấu hình một cổng không đặc quyền trong phần cài đặt AgentBridge và thiết lập các quy tắc chuyển hướng `iptables` / `pf`.
+Ngoài ra, hãy định cấu hình cổng không có đặc quyền trong cài đặt AgentBridge và thiết lập quy tắc chuyển hướng `iptables` / `pf`.
 
-### Chứng chỉ không được tin cậy
+### Chứng chỉ không đáng tin cậy
 
 Nếu IDE hiển thị lỗi TLS sau khi khởi động AgentBridge:
 
 1. Xác minh chứng chỉ đã được cài đặt: `security find-certificate -c "OmniRoute AgentBridge"` (macOS) hoặc `certutil -L -d sql:$HOME/.pki/nssdb` (Linux/NSS)
-2. Một số ứng dụng duy trì kho tin cậy riêng (Firefox, Chrome trên Linux). Chạy lại "Trust Cert" và kiểm tra kho chứng chỉ dành riêng cho NSS/Firefox.
-3. Khởi động lại IDE sau khi thiết lập tin cậy — các phiên TLS đang hoạt động sử dụng trạng thái tin cậy cũ.
+2. Một số ứng dụng duy trì kho tin cậy của riêng chúng (Firefox, Chrome trên Linux). Chạy lại "Chứng chỉ tin cậy" và kiểm tra cửa hàng chứng chỉ NSS/Firefox-specific.
+3. Khởi động lại IDE sau khi tin cậy TLS — chuyến bay sử dụng trạng thái tin cậy cũ.
 
-### IDE bị đăng xuất / "lỗi kết nối" dù CA đã được tin cậy
+### IDE đã đăng xuất/"lỗi kết nối" mặc dù CA đáng tin cậy
 
-Triệu chứng: sau khi chuyển hướng DNS và thiết lập CA là đáng tin cậy, một IDE dựa trên Electron (ví dụ: Antigravity)
-mở ở trạng thái **đã đăng xuất** hoặc hiển thị lỗi xác thực/kết nối, nhưng nhật ký MITM cho thấy các lệnh gọi
-khởi tạo (`loadCodeAssist`, `fetchAvailableModels`, …) trả về `200`.
+Triệu chứng: sau khi chuyển hướng DNS và tin tưởng CA, IDE dựa trên Electron (ví dụ Antigravity) sẽ mở ra** đăng xuất** hoặc hiển thị lỗi authentication/connection, tuy nhiên nhật ký MITM hiển thị các cuộc gọi bootstrap (`loadCodeAssist`, `fetchAvailableModels`, …) trả về `200`.
 
-Nguyên nhân: **runtime Node/Electron đi kèm của IDE bỏ qua kho tin cậy của hệ điều hành**. Phần backend
-gốc (một máy chủ ngôn ngữ Go) tin cậy CA của hệ điều hành và xác thực thành công, nhưng frontend Electron
-thì không — vì vậy giao diện người dùng cho rằng nó đang ngoại tuyến.
+Nguyên nhân: IDE's** thời gian chạy Node/Electron đi kèm bỏ qua kho tin cậy OS** . Phần phụ trợ gốc (máy chủ ngôn ngữ Go) tin cậy OS CA và xác thực, nhưng giao diện Electron không — nên UI tin rằng nó đang ngoại tuyến.
 
-Cách khắc phục (cả hai bước): xuất `NODE_EXTRA_CA_CERTS=<ca.crt>` **và khởi chạy lại IDE từ
-shell đó**, không phải từ biểu tượng trên màn hình nền. Trước tiên, hãy thoát hoàn toàn khỏi IDE — khóa singleton của Electron khiến
-lần khởi chạy thứ hai chỉ đưa tiến trình hiện có ra trước và môi trường mới bị bỏ qua. Xem §3.2.
-Điều này tương ứng với một báo cáo upstream đang mở, trong đó một agent độc lập hoạt động thông qua MITM nhưng biến thể
-IDE lại không hoạt động với cùng một thiết lập.
+Nếu nhật ký máy chủ ngôn ngữ (`~/Library/Logs/Antigravity/language_server.log` trên macOS) hiển thị `x509: certificate signed by unknown authority` thì phần phụ trợ sẽ từ chối CA và cách khắc phục bên dưới không áp dụng. Xem Các hạn chế đã biết trong §5.
 
-### DNS chưa được truyền bá
+Khắc phục (cả hai bước): xuất `NODE_EXTRA_CA_CERTS=<ca.crt>`** và khởi chạy lại IDE từ shell đó** , không phải từ biểu tượng trên màn hình. Thoát hoàn toàn IDE khóa đơn của — Electron đầu tiên có nghĩa là lần khởi chạy thứ hai chỉ tập trung vào quy trình hiện có và môi trường mới bị bỏ qua. Xem §3.2. Điều này phản ánh một báo cáo ngược dòng mở trong đó một tác nhân độc lập hoạt động thông qua MITM nhưng biến thể IDE không thành công trong cùng một thiết lập.
+
+### DNS không được truyền bá
 
 Kiểm tra xem `/etc/hosts` đã được cập nhật chưa:
 
@@ -476,7 +444,7 @@ Kiểm tra xem `/etc/hosts` đã được cập nhật chưa:
 grep "omniroute\|127.0.0.1.*github\|127.0.0.1.*cursor" /etc/hosts
 ```
 
-Xóa bộ nhớ đệm DNS:
+Xóa bộ đệm DNS :
 
 ```bash
 # macOS
@@ -487,82 +455,82 @@ sudo systemctl restart systemd-resolved
 ipconfig /flushdns
 ```
 
-### Không phát hiện được IDE
+### IDE không được phát hiện
 
-Tính năng tự động phát hiện sử dụng các đường dẫn cài đặt phổ biến. Nếu không phát hiện được dù IDE đã được cài đặt:
+Tự động phát hiện sử dụng các đường dẫn cài đặt phổ biến. Nếu phát hiện không thành công nhưng IDE đã được cài đặt:
 
-- Kiểm tra xem tệp nhị phân của IDE có nằm ở vị trí không chuẩn hay không
-- Trình hướng dẫn thiết lập vẫn hoạt động — việc không phát hiện được chỉ có nghĩa là huy hiệu sẽ không hiển thị đường dẫn cài đặt
+- Kiểm tra xem nhị phân IDE có ở vị trí không chuẩn không
+- Trình hướng dẫn cài đặt vẫn hoạt động, lỗi phát hiện — chỉ có nghĩa là huy hiệu sẽ không hiển thị đường dẫn cài đặt
 
-### Lỗi trình xử lý (không thể tìm nạp từ upstream)
+### Lỗi trình xử lý (tìm nạp ngược dòng không thành công)
 
-Nếu AgentBridge chặn được lưu lượng nhưng tất cả yêu cầu đều thất bại:
+Nếu AgentBridge chặn nhưng tất cả yêu cầu đều thất bại:
 
-1. Xác minh có ít nhất một nhà cung cấp được kết nối tại `/dashboard/providers`
-2. Kiểm tra nhật ký máy chủ OmniRoute: `APP_LOG_LEVEL=debug` trong `.env`
-3. Xác minh `OMNIROUTE_BASE_URL` trỏ đến đúng endpoint của bộ định tuyến (mặc định: `http://127.0.0.1:20128`)
+1. Xác minh ít nhất một nhà cung cấp được kết nối tại `/dashboard/providers`
+2. Kiểm tra nhật ký máy chủ OmniRoute : `APP_LOG_LEVEL=debug` trong `.env`
+3. Xác minh `OMNIROUTE_BASE_URL` trỏ đến điểm cuối của bộ định tuyến chính xác (mặc định: `http://127.0.0.1:20128`)
 
 ---
 
 ## §7 Tham chiếu API
 
-Tất cả các route đều là `LOCAL_ONLY` (chỉ cho phép loopback, được thực thi trước bước xác thực) và `SPAWN_CAPABLE`. Xem `src/server/authz/routeGuard.ts`.
+Tất cả các route đều là `LOCAL_ONLY` (chỉ loopback, được thực thi trước bước xác thực) và `SPAWN_CAPABLE`. Xem `src/server/authz/routeGuard.ts`.
 
 Đường dẫn cơ sở: `/api/tools/agent-bridge/`
 
 | Phương thức         | Đường dẫn                                      | Mô tả                                                                                                                          |
 | ------------------- | ---------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------ |
-| GET                 | `/api/tools/agent-bridge/state`                | Trạng thái máy chủ toàn cục + trạng thái/phát hiện theo từng agent                                                             |
+| GET                 | `/api/tools/agent-bridge/state`                | Trạng thái máy chủ toàn cục + kết quả phát hiện/trạng thái của từng agent                                                      |
 | GET                 | `/api/tools/agent-bridge/agents`               | Liệt kê các agent đã đăng ký (id, tên, host, khả năng hoạt động, trạng thái)                                                   |
-| GET                 | `/api/tools/agent-bridge/agents/{id}`          | Trạng thái của một agent (cấu hình đích + thông tin phát hiện + trạng thái đã lưu)                                             |
+| GET                 | `/api/tools/agent-bridge/agents/{id}`          | Trạng thái của một agent (cấu hình đích + kết quả phát hiện + trạng thái đã lưu)                                               |
 | PATCH               | `/api/tools/agent-bridge/agents/{id}`          | Cập nhật `setup_completed` cho agent                                                                                           |
-| GET                 | `/api/tools/agent-bridge/agents/{id}/detect`   | Chạy phép thăm dò phát hiện cho agent (`installed`, `version?`, `path?`)                                                       |
+| GET                 | `/api/tools/agent-bridge/agents/{id}/detect`   | Chạy kiểm tra phát hiện cho agent (`installed`, `version?`, `path?`)                                                           |
 | POST                | `/api/tools/agent-bridge/agents/{id}/dns`      | Bật/tắt DNS cho agent (`{enabled: boolean}`)                                                                                   |
-| GET                 | `/api/tools/agent-bridge/agents/{id}/mappings` | Các ánh xạ mô hình cho agent                                                                                                   |
+| GET                 | `/api/tools/agent-bridge/agents/{id}/mappings` | Ánh xạ mô hình cho agent                                                                                                       |
 | PUT                 | `/api/tools/agent-bridge/agents/{id}/mappings` | Thay thế các ánh xạ mô hình                                                                                                    |
 | POST                | `/api/tools/agent-bridge/agents/{id}/reset`    | Khôi phục mặc định: hủy giả mạo DNS của agent này, xóa các ánh xạ và đặt lại trạng thái của agent (xem §3.6)                   |
 | POST                | `/api/tools/agent-bridge/server`               | Khởi động/dừng/khởi động lại máy chủ (`action: "start"\|"stop"\|"restart"\|"trust-cert"\|"regenerate-cert"`)                   |
 | GET                 | `/api/tools/agent-bridge/cert`                 | Trạng thái chứng chỉ (`exists`, `trusted`, `path`)                                                                             |
 | POST                | `/api/tools/agent-bridge/cert`                 | Tin cậy (cài đặt) CA gốc MITM                                                                                                  |
 | DELETE              | `/api/tools/agent-bridge/cert`                 | Hủy tin cậy (gỡ bỏ) CA gốc MITM — có tính lũy đẳng (xem §3.6)                                                                  |
-| POST                | `/api/tools/agent-bridge/cert/regenerate`      | Tạo lại chứng chỉ MITM tự ký                                                                                                   |
-| GET                 | `/api/tools/agent-bridge/cert/download`        | Truyền phát chứng chỉ PEM để tải xuống                                                                                         |
+| POST                | `/api/tools/agent-bridge/cert/regenerate`      | Tạo lại chứng chỉ đang hoạt động mà không thay đổi mô hình chứng chỉ (leaf cũ hoặc xoay vòng CA gốc — xem §3.1)                |
+| GET                 | `/api/tools/agent-bridge/cert/download`        | Truyền phát chứng chỉ PEM đang hoạt động để tải xuống (`ca.crt` trong mô hình CA gốc, `server.crt` trên bản cài đặt leaf cũ)   |
 | GET                 | `/api/tools/agent-bridge/bypass`               | Liệt kê các mẫu bỏ qua (`default` + `user`)                                                                                    |
-| POST                | `/api/tools/agent-bridge/bypass`               | Thay thế toàn bộ các mẫu bỏ qua do người dùng xác định                                                                         |
-| DELETE              | `/api/tools/agent-bridge/bypass?pattern=...`   | Xóa một mẫu bỏ qua do người dùng xác định                                                                                      |
+| POST                | `/api/tools/agent-bridge/bypass`               | Thay thế toàn bộ các mẫu bỏ qua do người dùng định nghĩa                                                                       |
+| DELETE              | `/api/tools/agent-bridge/bypass?pattern=...`   | Xóa một mẫu bỏ qua do người dùng định nghĩa                                                                                    |
 | GET                 | `/api/tools/agent-bridge/diagnose`             | Tự kiểm tra pipeline thu thập (xem §3.6)                                                                                       |
-| POST                | `/api/tools/agent-bridge/repair`               | Hoàn tác trạng thái hệ thống MITM không còn được quản lý (xem §3.6)                                                            |
-| GET                 | `/api/tools/agent-bridge/config`               | Xuất JSON cấu hình có thể di chuyển (xem §3.7)                                                                                 |
-| POST                | `/api/tools/agent-bridge/config`               | Nhập JSON cấu hình có thể di chuyển (xem §3.7)                                                                                 |
+| POST                | `/api/tools/agent-bridge/repair`               | Hoàn tác trạng thái hệ thống MITM mồ côi (xem §3.6)                                                                            |
+| GET                 | `/api/tools/agent-bridge/config`               | Xuất cấu hình JSON có tính di động (xem §3.7)                                                                                  |
+| POST                | `/api/tools/agent-bridge/config`               | Nhập cấu hình JSON có tính di động (xem §3.7)                                                                                  |
 | GET                 | `/api/tools/agent-bridge/upstream-ca`          | Lấy đường dẫn CA thượng nguồn đã cấu hình                                                                                      |
-| POST                | `/api/tools/agent-bridge/upstream-ca`          | Xác thực + lưu đường dẫn CA thượng nguồn                                                                                       |
-| POST                | `/api/tools/agent-bridge/upstream-ca/test`     | Chỉ xác thực (chạy thử) đường dẫn CA thượng nguồn — không lưu lại                                                              |
+| POST                | `/api/tools/agent-bridge/upstream-ca`          | Xác thực + lưu bền vững đường dẫn CA thượng nguồn                                                                              |
+| POST                | `/api/tools/agent-bridge/upstream-ca/test`     | Chỉ xác thực (chạy thử) đường dẫn CA thượng nguồn — không lưu                                                                  |
 | GET / POST / DELETE | `/api/tools/agent-bridge/tproxy`               | Chế độ thu thập giải mã trong suốt TPROXY — xem `docs/security/MITM-TPROXY-DECRYPT.md` (git; không được biên dịch vào `/docs`) |
 
-Các schema OpenAPI đầy đủ: `docs/openapi.yaml` → tag `AgentBridge`.
+Các schema OpenAPI đầy đủ: `docs/openapi.yaml` → thẻ `AgentBridge`.
 
 ---
 
 ## §8 Lộ trình
 
-### Khảo sát Trae
+### Trà điều tra
 
-Trae là một trợ lý lập trình AI tương đối mới. Trước khi triển khai một handler:
+Trae là một trợ lý mã hóa AI tương đối mới. Trước khi thực hiện một trình xử lý:
 
-1. Xác định tệp nhị phân/tiện ích mở rộng trên các marketplace của VS Code / JetBrains hoặc dưới dạng ứng dụng độc lập
-2. Ghi lại lưu lượng truy cập bằng mitmproxy để xác định các máy chủ API và cấu trúc endpoint
+1. Xác định binary/extension trong các thị trường Mã VS / JetBrains hoặc dưới dạng một ứng dụng độc lập
+2. Nắm bắt lưu lượng truy cập bằng mitmproxy để khám phá máy chủ API và hình dạng điểm cuối
 3. Xác định cơ chế xác thực
-4. Đánh giá nên tiếp tục hay dừng lại dựa trên TOS và khả năng khám phá API
+4. Đánh giá go/no-go dựa trên khả năng khám phá TOS và API
 
-Cho đến khi quá trình khảo sát hoàn tất, thẻ Trae trên dashboard sẽ hiển thị huy hiệu "Đang khảo sát" cùng liên kết "Báo cáo tính khả thi". Stub của handler tại `src/mitm/handlers/trae.ts` sẽ đưa ra lỗi có cấu trúc `Chưa được triển khai`.
+Cho đến khi cuộc điều tra hoàn tất, thẻ Trae trong trang tổng quan sẽ hiển thị huy hiệu "Đang điều tra" cùng với liên kết "Báo cáo khả năng tồn tại". Sơ khai trình xử lý tại `src/mitm/handlers/trae.ts` đưa ra lỗi `Not yet implemented` có cấu trúc.
 
-### Các agent tồn đọng (bắt buộc dùng MITM — không hỗ trợ base URL tùy chỉnh)
+### Đại lý tồn đọng (MITM yêu cầu — không hỗ trợ URL cơ sở tùy chỉnh)
 
-Các công cụ sau không hỗ trợ base URL tùy chỉnh trong phiên bản hiện tại, khiến MITM trở thành phương thức chặn bắt duy nhất. Việc đánh giá tính khả thi vẫn đang chờ xử lý:
+Các công cụ sau không hỗ trợ URLs cơ sở tùy chỉnh trong các phiên bản hiện tại của chúng, khiến MITM trở thành đường dẫn chặn duy nhất. Đang chờ đánh giá khả năng tồn tại:
 
 - **Windsurf** (Codeium/Cognition)
-- **Amp** (Sourcegraph)
+- **Bộ khuếch đại** (Nguồn ảnh)
 - **Amazon Q / Kiro CLI** (AWS Bedrock — tách biệt với Kiro IDE)
-- **Cowork** (ứng dụng desktop của Anthropic)
+- **đồng nghiệp** (máy tính để bàn Anthropic )
 
-Lưu ý: GitHub Copilot CLI ≥v1.0.19 hỗ trợ `COPILOT_PROVIDER_BASE_URL` — hãy sử dụng cấu hình trực tiếp thay vì MITM cho công cụ đó.
+Lưu ý: GitHub Copilot CLI ≥ v1.0.19 hỗ trợ `COPILOT_PROVIDER_BASE_URL` — sử dụng cấu hình trực tiếp thay vì MITM cho công cụ đó.

@@ -5,76 +5,77 @@
 ---
 
 > **Patiesības avots:** `src/lib/compliance/`, `src/app/api/compliance/`
-> **Pēdējoreiz atjaunināts:** 2026-06-28 — v3.8.40
 
-OmniRoute reģistrē administratīvās darbības, autentifikācijas notikumus, pakalpojumu
-sniedzēju akreditācijas datu dzīves cikla izmaiņas un MCP rīku izsaukumus SQLite
-audita tabulās. Šajā lapā ir aprakstīts, kas tiek reģistrēts, kur dati atrodas, cik ilgi tie
-tiek glabāti, kā API atslēgām var atteikties no reģistrēšanas un kā veikt datu vaicājumus.
+OmniRoute reģistrē administratīvās darbības, autentifikācijas notikumus, nodrošinātāja akreditācijas datu dzīves cikla izmaiņas un MCP rīku izsaukumus SQLite atbalstītās audita tabulās. Šajā lapā ir aprakstīts, kas tiek reģistrēts, kur tas dzīvo, cik ilgi tas tiek saglabāts, kā API atslēgas var atteikties un kā veikt datu vaicājumus.
 
-Implementācija atrodas failos `src/lib/compliance/index.ts` (T-43 — „Atbilstības
-kontroles”) un `src/lib/compliance/providerAudit.ts`. Audita ierakstīšana nekad neizraisa izņēmumu:
-jebkuras kļūmes gadījumā izsaukums tiek klusi ignorēts, lai audita reģistrēšana nevarētu pārtraukt
-galveno pieprasījuma plūsmu.
+Ieviešana darbojas `src/lib/compliance/index.ts` (T-43 — "Atbilstības kontroles") un `src/lib/compliance/providerAudit.ts`. Audits raksta nekad: jebkuras kļūmes gadījumā zvans tiek klusi norīts, tāpēc audita reģistrēšana nevar pārtraukt galveno pieprasījumu plūsmu.
 
 ## Kas tiek reģistrēts
 
-### Administratīvā audita notikumi (`audit_log`)
+### Administratīvie audita notikumi (`audit_log`)
 
 Katrs `logAuditEvent({ action, actor, target, details, ... })` izsaukums izveido
 vienu rindu. Darbību virknes atbilst `domain.verb` (vai `domain.verb.outcome`)
-formātam. Avota kokā apstiprinātie darbību tipi ietver:
+šablonam. Kods apstiprina šādus darbību tipus:
 
-| Darbība                              | Avots                                   |
-| ------------------------------------ | --------------------------------------- |
-| `auth.login.success`                 | `src/app/api/auth/login/route.ts`       |
-| `auth.login.failed`                  | `src/app/api/auth/login/route.ts`       |
-| `auth.login.locked`                  | `src/app/api/auth/login/route.ts`       |
-| `auth.login.error`                   | `src/app/api/auth/login/route.ts`       |
-| `auth.login.misconfigured`           | `src/app/api/auth/login/route.ts`       |
-| `auth.login.setup_required`          | `src/app/api/auth/login/route.ts`       |
-| `auth.logout.success`                | `src/app/api/auth/logout/route.ts`      |
-| `provider.credentials.created`       | `src/app/api/providers/route.ts`        |
-| `provider.credentials.updated`       | `src/app/api/providers/[id]/route.ts`   |
-| `provider.credentials.revoked`       | `src/app/api/providers/[id]/route.ts`   |
-| `provider.credentials.batch_revoked` | `src/app/api/providers/route.ts`        |
-| `sync.token.created`                 | `src/app/api/sync/tokens/route.ts`      |
-| `sync.token.revoked`                 | `src/app/api/sync/tokens/[id]/route.ts` |
-| `compliance.cleanup`                 | `src/lib/compliance/index.ts`           |
+| Darbība                              | Avots                                    |
+| ------------------------------------ | ---------------------------------------- |
+| `auth.login.success`                 | `src/app/api/auth/login/route.ts`        |
+| `auth.login.failed`                  | `src/app/api/auth/login/route.ts`        |
+| `auth.login.locked`                  | `src/app/api/auth/login/route.ts`        |
+| `auth.login.error`                   | `src/app/api/auth/login/route.ts`        |
+| `auth.login.misconfigured`           | `src/app/api/auth/login/route.ts`        |
+| `auth.login.setup_required`          | `src/app/api/auth/login/route.ts`        |
+| `auth.logout.success`                | `src/app/api/auth/logout/route.ts`       |
+| `provider.credentials.created`       | `src/app/api/providers/route.ts`         |
+| `provider.credentials.updated`       | `src/app/api/providers/[id]/route.ts`    |
+| `provider.credentials.revoked`       | `src/app/api/providers/[id]/route.ts`    |
+| `provider.credentials.batch_revoked` | `src/app/api/providers/route.ts`         |
+| `sync.token.created`                 | `src/app/api/sync/tokens/route.ts`       |
+| `sync.token.revoked`                 | `src/app/api/sync/tokens/[id]/route.ts`  |
+| `compliance.cleanup`                 | `src/lib/compliance/index.ts`            |
+| `api_key.auth.touch`                 | `src/server/authz/policies/clientApi.ts` |
 
-Katrā ierakstā tiek saglabāti `action`, `actor` (noklusējuma vērtība ir `"system"`), `target`,
-`details`/`metadata` (JSON), `ip_address`, `resource_type`, `status`,
-`request_id` un `timestamp`. Sensitīvās atslēgas (`apiKey`, `accessToken`,
-`refreshToken`, `password`, viss, kas atbilst `*token`/`*secret`/`*apikey`,
-u.c.) pirms rindas ierakstīšanas tiek rekursīvi aizstātas ar `"[redacted]"`.
+Katrā ierakstā tiek saglabāti `action`, `actor` (noklusējuma vērtība ir
+`"system"`), `target`, `details`/`metadata` (JSON), `ip_address`, `resource_type`, `status`,
+`request_id` un `timestamp`. Sensitīvie taustiņi (`apiKey`, `accessToken`,
+`refreshToken`, `password`, jebkas, kas atbilst `*token`/`*secret`/`*apikey`,
+u. c.) pirms rindas ierakstīšanas tiek rekursīvi aizstāti ar `"[redacted]"`.
+
+`api_key.auth.touch` rindās tiek reģistrēti veiksmīgi API atslēgu metadatu un
+atklāšanas lasīšanas pieprasījumi (GET/HEAD), kas nekad nenonāk pieprasījumu
+žurnālā: kura atslēga, kad un normalizētais ceļš; ieraksti tiek apvienoti un
+ierobežoti līdz 1 000 rindām. Atslēgas ar `noLog` un vides atslēga tiek izlaistas.
+Izsaucēja IP adrese un lietotāja aģents tiek pievienoti tikai tad, ja ir ieslēgts
+`API_KEY_AUDIT_CLIENT_DETAILS_ENABLED` funkcionalitātes karodziņš (pēc noklusējuma izslēgts).
 
 ### MCP rīku izsaukumi (`mcp_tool_audit`)
 
-Katrs MCP rīka izsaukums ieraksta rindu, izmantojot
-`open-sse/mcp-server/audit.ts`. Shēma (no
+Katrs MCP rīka izsaukums, izmantojot
+`open-sse/mcp-server/audit.ts`, ieraksta rindu. Shēma (no
 `src/lib/db/migrations/002_mcp_a2a_tables.sql`):
 
-| Kolonna          | Piezīmes                                          |
-| ---------------- | ------------------------------------------------- |
-| `id`             | automātiski pieaugoša vērtība                     |
-| `tool_name`      | MCP rīka identifikators                           |
-| `input_hash`     | ievades sha256 (lietderīgā slodze netiek glabāta) |
-| `output_summary` | īss, saīsināts kopsavilkums                       |
-| `duration_ms`    | kopējais izpildes laiks                           |
-| `api_key_id`     | izsaucējs (var būt nulle)                         |
-| `success`        | `1` / `0`                                         |
-| `error_code`     | beigu kļūdas kods neveiksmes gadījumā             |
-| `created_at`     | ISO laikspiedols                                  |
+| Kolonna          | Piezīmes                                            |
+| ---------------- | --------------------------------------------------- |
+| `id`             | automātiski palielināma                             |
+| `tool_name`      | MCP rīka identifikators                             |
+| `input_hash`     | ievades sha256 (lietderīgā slodze netiek saglabāta) |
+| `output_summary` | īss, saīsināts kopsavilkums                         |
+| `duration_ms`    | pagājušais laiks                                    |
+| `api_key_id`     | izsaucējs (var būt `null`)                          |
+| `success`        | `1` / `0`                                           |
+| `error_code`     | terminālais kļūdas kods kļūmes gadījumā             |
+| `created_at`     | ISO laikspiedols                                    |
 
 ### Pieprasījumu / lietojuma žurnāli
 
-Šī ir darbības telemetrija (nevis tikai administratīvais audits), taču tai tiek izmantots tas pats
-glabāšanas termiņa pārvaldības process:
+Tie ir operacionālās telemetrijas dati (nevis strikti administratīvais audits),
+taču tiem tiek izmantots tas pats glabāšanas termiņa apstrādes process:
 
-- `usage_history` — apkopots lietojums katram pieprasījumam
-- `call_logs` — pilns žurnāls katram pieprasījumam (uz to attiecas rindu skaita ierobežojums; skatiet tālāk)
-- `proxy_logs` — starpniekservera datplūsmas žurnāls (uz to attiecas rindu skaita ierobežojums)
-- `request_detail_logs` — mantotais detalizētais pieprasījumu žurnāls (joprojām tiek tīrīts, ja pastāv)
+- `usage_history` — katra pieprasījuma lietojuma apkopojums
+- `call_logs` — pilns katra pieprasījuma žurnāls (pakļauts rindu skaita ierobežojumam, skatiet tālāk)
+- `proxy_logs` — starpniekservera datplūsmas žurnāls (pakļauts rindu skaita ierobežojumam)
+- `request_detail_logs` — mantotais detalizētais pieprasījumu žurnāls (ja tas ir pieejams, tas joprojām tiek tīrīts)
 
 ## Krātuves shēma
 
@@ -102,58 +103,48 @@ nepieciešamības tiek pievienotas, izmantojot `ALTER TABLE`.
 
 ## Saglabāšana un tīrīšana
 
-Tiek ievēroti divi atsevišķi saglabāšanas periodi:
+Tiek ievēroti divi atsevišķi saglabāšanas logi:
 
-| Vides mainīgais             | Noklusējums | Attiecas uz                                                       |
+| Env var                     | Noklusējums | Attiecas uz                                                       |
 | --------------------------- | ----------- | ----------------------------------------------------------------- |
 | `APP_LOG_RETENTION_DAYS`    | `7`         | `audit_log`, `mcp_tool_audit`                                     |
 | `CALL_LOG_RETENTION_DAYS`   | `7`         | `usage_history`, `call_logs`, `proxy_logs`, `request_detail_logs` |
-| `CALL_LOGS_TABLE_MAX_ROWS`  | `100000`    | `call_logs` rindu skaita ierobežošana                             |
-| `PROXY_LOGS_TABLE_MAX_ROWS` | `100000`    | `proxy_logs` rindu skaita ierobežošana                            |
+| `CALL_LOGS_TABLE_MAX_ROWS`  | `100000`    | Rindu vāciņu apdare priekš `call_logs`                            |
+| `PROXY_LOGS_TABLE_MAX_ROWS` | `100000`    | Rindu vāciņu apdare priekš `proxy_logs`                           |
 
-`cleanupExpiredLogs()` izpilda saglabāšanas perioda pārbaudi. Tā tiek izsaukta
-servera startēšanas laikā no `src/instrumentation-node.ts`. Katrā izpildes reizē
-tiek reģistrēts `compliance.cleanup` audita notikums ar katrā tabulā izdzēsto
-ierakstu skaitu. Starpniekservera un izsaukumu žurnālu ierobežošana tiek veikta
-pa partijām (`BATCH_SIZE = 5000`), lai izvairītos no ilgstošas rakstīšanas
-bloķēšanas.
+`cleanupExpiredLogs()` izpilda saglabāšanas piespēli. Tas ir ieplānots pēc servera palaišanas no `src/instrumentation-node.ts` bez gaidīšanas, tāpēc startēšana negaida, līdz tiks apkopots un izdzēsts liels `usage_history` uzkrājums, kuram beidzies derīguma termiņš. Ieraksts tiek izpildīts fonā vienu UTC dienu katram priekšrakstam, un tas ienes starp dienām (katras dienas apkopojums un dzēšana joprojām tiek izpildīts sinhroni vietnē SQLite), un ieplānotā saglabāšanas karte tiek serializēta aiz tās, nevis pārklājas. Katra izpilde reģistrē `compliance.cleanup` audita notikumu ar katras tabulas dzēšanas skaitu, un lietošanas vēstures caurlaide reģistrē vienu progresa rindiņu katrā izdzēstajā dienā. Starpniekservera žurnāla apgriešana tiek pakesta (`BATCH_SIZE = 5000`), lai izvairītos no ilgstošas rakstīšanas bloķēšanas. Vienā reizē tiek dzēstas 500 `call_logs` rindas, kurām beidzies derīguma termiņš, un rindas virs `call_logs` vāciņa. Pasākuma cilpa tiek nodota pēc katras no šīm grupām, tāpēc pieprasījumi tiek pasniegti starplaikā.
 
-Manuālā pieprasījumu vēstures tīrīšana ir nodalīta no saglabāšanas perioda
-tīrīšanas. Pieprasījumu žurnālu lapa izsauc
-`POST /api/settings/purge-request-history`, kas dzēš `call_logs`, mantotos
-`request_detail_logs` un lokālos pieprasījumu artefaktus mapē
-`${DATA_DIR}/call_logs/`.
+Manuāla pieprasījumu vēstures tīrīšana ir nošķirta no saglabāšanas. Lapā Pieprasījumu žurnāli tiek izsaukts `POST /api/settings/purge-request-history`, kas dzēš `call_logs`, mantoto `request_detail_logs` un vietējo pieprasījumu artefaktus zem `${DATA_DIR}/call_logs/`.
 
-Noklusējuma vērtības ir definētas failā `src/lib/logEnv.ts`
-(`DEFAULT_APP_LOG_RETENTION_DAYS = 7`, `DEFAULT_CALL_LOG_RETENTION_DAYS = 7`).
+Noklusējumi ir definēti `src/lib/logEnv.ts` (`DEFAULT_APP_LOG_RETENTION_DAYS = 7`, `DEFAULT_CALL_LOG_RETENTION_DAYS = 7`).
 
-## `noLog` atteikšanās opcija (katrai API atslēgai)
+## `noLog` atteikšanās (katrai API atslēgai)
 
-API atslēgas var atzīmēt tā, lai to pakārtoto izsaukumu datplūsma netiktu
-reģistrēta. Šis karogs atrodas tabulā `api_keys` (`no_log INTEGER DEFAULT 0`)
-un tiek atspoguļots atmiņā glabātā kopā ātrai piekļuvei kritiskajā izpildes
-ceļā.
+API taustiņus var atzīmēt, lai to pakārtotā zvanu trafika netiktu reģistrēta. Karogs atrodas uz `api_keys` tabulas (`no_log INTEGER DEFAULT 0`) un tiek atspoguļots atmiņā esošajā komplektā karstā ceļa meklēšanai.
 
 ```bash
-# Izveido atslēgu bez žurnalēšanas (nepieciešama pārvaldības autentifikācija)
+# Create a no-log key (management auth required)
 curl -X POST http://localhost:20128/api/keys \
   -H "Cookie: auth_token=..." \
   -H "Content-Type: application/json" \
   -d '{"name": "Privacy key", "noLog": true}'
 ```
 
-Palīgfunkcijas (`src/lib/compliance/index.ts`):
+Palīgi (`src/lib/compliance/index.ts`):
 
-- `setNoLog(apiKeyId, true|false)` — pārslēdz ierakstu atmiņā
-- `isNoLog(apiKeyId)` — tiek pārbaudīta pieprasījuma izpildes ceļā; ja ieraksta
-  nav, izmanto 30 s kešotu nolasījumu no `api_keys.no_log`
-- `NO_LOG_API_KEY_IDS` (vides mainīgais, vērtības atdalītas ar komatiem) —
-  sistēmas palaišanas laikā tiek iepriekš ielādēts atmiņā glabātajā kopā;
-  noder, ja kolonnu nevar pārslēgt tieši
+- `setNoLog(apiKeyId, true|false)` — pārslēgt ierakstu atmiņā
+- `isNoLog(apiKeyId)` — pārbaudīts pieprasījuma ceļā; atgriežas 30 s kešatmiņā nolasītā `api_keys.no_log`
+- `NO_LOG_API_KEY_IDS` (env, ar komatu atdalīts) — kas ir iepriekš ielādēts atmiņas komplektā sāknēšanas laikā; noderīga, ja nevarat tieši pārslēgt kolonnu
 
-`noLog` **neietekmē** administratīvos audita notikumus (pieteikšanos,
-pakalpojumu sniedzēju izmaiņas, MCP rīku izsaukumus u.c.) — atteikšanās attiecas
-tikai uz katra pieprasījuma datplūsmas žurnalēšanu.
+Administratīvā audita notikumi (pieteikšanās, pakalpojumu sniedzēja izmaiņas, MCP rīku izsaukumi utt.) ir** nē** `noLog` ietekmē — ir izslēgta tikai pēc pieprasījuma datplūsmas reģistrēšana.
+
+### Atteikšanās pēc pieprasījuma (`x-omniroute-no-log`)
+
+Klients var izvēlēties vienu secinājumu pieprasījumu no lietderīgās slodzes noturības, neizveidojot īpašu atslēgu. Nosūtiet `x-omniroute-no-log: true` pēc pieprasījuma (tiek pieņemti arī `1` un `yes`, nav reģistrjutīgi). Tas attiecas uz katru tērzēšanas ģimenes maršrutu, kas iet caur tērzēšanas apdarinātāju: tērzēšanas pabeigšanas, atbildes, ziņojumi, pabeigšanas un ar Gemini saderīgs ceļš. Zvanu žurnāla rinda joprojām tiek rakstīta ar laika zīmogu, modeli, nodrošinātāju, statusu, ilgumu un pilnvaru skaitu, taču tiek izlaisti `request_body`, `response_body`, pieprasījumu kopsavilkumi un konveijera artefakti.
+
+Galvene ir ORed ar atslēgas karogu: bezreģistrācijas atslēga paliek nereģistrēta neatkarīgi no galvenes, un galvene nevar atkārtoti iespējot nereģistrēšanas atslēgas reģistrēšanu. Pirms pieprasījuma pārsūtīšanas augšup pa straumi tiek noņemta galvene.
+
+Šī galvene dara** nē** atspējojiet atmiņas izvilkšanu vai semantisko kešatmiņu. Nosūtiet `x-omniroute-no-memory: true` un `x-omniroute-no-cache: true` kopā ar to, ja pieprasījuma saturs nedrīkst saglabāties arī šajās apakšsistēmās.
 
 ## REST API
 

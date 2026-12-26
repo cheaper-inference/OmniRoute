@@ -4,129 +4,120 @@
 
 ---
 
-> **Kwa ufupi**: OmniRoute husajili vitambulisho 357 vya watoa huduma, huku **maingizo 152 ya katalogi ya watoa huduma yakiwa yamewekewa alama ya `hasFree`**. Katalogi kali zaidi ya modeli zisizolipishwa iliyokaguliwa inajumuisha **funguo 35 za hifadhi zinazojirudia / maingizo 482** (475 yanayotumika + 7 yaliyositishwa). Unganisha watoa huduma kadhaa wanaofaa ili kupata uwezo mpana zaidi wa kutumia mbadala; kila kikomo cha matumizi, kanuni ya uidhinishaji, sera ya faragha na sharti la gharama za ziada zinazolipiwa bado hutumika.
+> **Kwa ufupi**: Tumia akaunti zako mwenyewe za watoa huduma zinazostahiki. OmniRoute huunganisha miunganisho unayosanidi; haitoi bajeti ya jumla ya tokeni iliyotangazwa. Ufikiaji bila malipo unaweza kuhitaji kujisajili, API key, idhini, au njia ya malipo. Vikomo, sera za faragha na masharti ya watoa huduma bado yanatumika.
 
 ---
 
-## Viwango Visizolipishwa Ni Nini?
+## Viwango vya Bure ni Nini?
 
-Watoa huduma wengi wa AI hutoa aina fulani ya **ufikiaji bila malipo**. Kulingana na mtoa huduma, hii inaweza
-kumaanisha endpoint isiyohitaji uthibitishaji, kiwango cha matumizi kinachojirudia, ufikiaji usio na kikomo cha jumla lakini wenye ukomo wa kasi, ruzuku ya kujisajili,
-uidhinishaji wa mtu, au ofa ya muda. Baadhi ya chaguo huhitaji akaunti, ufunguo wa API,
-kadi ya mkopo, KYC, au kukubali masharti mahususi ya mtoa huduma.
+Watoa huduma wengi wa AI hutoa aina fulani ya **ufikiaji bila malipo**. Kulingana na mtoa huduma, hii inaweza kumaanisha endpoint isiyohitaji uthibitishaji, kiasi cha matumizi kinachosasishwa mara kwa mara, ufikiaji usio na kikomo lakini wenye kikomo cha kasi, ruzuku ya kujisajili, idhini ya mwenyewe, au ofa ya muda. Baadhi ya chaguo huhitaji akaunti, API key, kadi ya mkopo, KYC, au ukubali masharti mahususi ya mtoa huduma.
 
-OmniRoute **hujumuisha** viwango hivi visizolipishwa katika endpoint moja. Badala ya kujisajili katika huduma 10 tofauti, unaziunganisha zote na OmniRoute na kutumia `model: "auto"` ili kuchagua kiotomatiki chaguo bora zaidi lisilolipishwa kwa kila ombi.
+OmniRoute **hujumuisha** miunganisho iliyosanidiwa katika endpoint moja. Bado unajisajili kando kwa kila mtoa huduma anayehitaji akaunti. Unganisha akaunti hizo na utumie `model: "auto"` kuelekeza maombi miongoni mwa malengo yanayostahiki. Usakinishaji mpya unaweza kukosa lengo lolote linalostahiki ambalo halihitaji key; kusakinisha OmniRoute pekee hakuhakikishi jibu la mazungumzo litakalofanikiwa.
 
 ---
 
-## Watoa Huduma Wawakilishi Wenye Ufikiaji Bila Malipo
+## Watoa Huduma za Ufikiaji Bila Malipo Wawakilishi
 
-### Ufikiaji Unaorudiwa, Usiohitaji Ufunguo, au Usio na Kikomo cha Jumla
+### Ufikiaji Unaorudiwa, Usio na Ufunguo, au Ufikiaji Uliofungwa
 
-Watoa huduma hawa wana njia ya ufikiaji bila malipo inayojirudia, isiyohitaji ufunguo, au isiyo na kikomo cha jumla katika katalogi iliyokaguliwa. “Usio na kikomo cha jumla” humaanisha hakuna kikomo kilichochapishwa cha tokeni; vikomo vya kasi, matumizi ya wakati mmoja, akaunti, eneo na sera bado vinaweza kutumika:
+Watoa huduma hawa wana njia inayojirudia, isiyo na ufunguo, au isiyo na kikomo ya ufikiaji bila malipo katika katalogi iliyokaguliwa. "Haijafungwa" maana yake hakuna kifuniko cha ishara kilichochapishwa; kiwango, upatanishi, akaunti, kikanda na kikomo cha sera bado kinaweza kutumika:
 
-| Mtoa Huduma       | Modeli                                                                                                     | Kiwango cha Matumizi                                                                                                                                 | Jinsi ya Kuunganisha                                                                                        |
-| ----------------- | ---------------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------- |
-| **Kiro AI**       | Claude Sonnet 4.5, Haiku 4.5, DeepSeek V3.2, na nyinginezo                                                 | Katalogi iliyokaguliwa inakadiria hifadhi ya pamoja ya tokeni 25K kwa mwezi                                                                          | Mtiririko wa OAuth/akaunti; ToS imewekewa alama `avoid` katika katalogi                                     |
-| **OpenCode Free** | Seti ya sasa ya modeli za `*-free` katika sajili ya mtoa huduma                                            | Haihitaji ufunguo; hakuna kikomo kilichochapishwa cha tokeni                                                                                         | Hakuna kitambulisho cha mtoa huduma; ToS imewekewa alama `avoid`                                            |
-| **Pollinations**  | Seti ya sasa ya modeli zisizohitaji ufunguo; baadhi ya modeli za zamani zimesitishwa au zinahitaji ufunguo | Haihitaji ufunguo; hakuna kikomo kilichochapishwa cha tokeni                                                                                         | Hakuna kitambulisho cha mtoa huduma kwa modeli zisizohitaji ufunguo                                         |
-| **Logfare**       | kimi-k3, deepseek-v4-pro, glm-5.2, gpt-5.6-luna, minimax-m3, na nyinginezo                                 | Ufunguo wa API bila malipo (hakuna vikomo vya kasi, hakuna kadi); **kila ombi hurekodiwa** kwa ajili ya utafiti (jiondoe kupitia logfare.ai/consent) | Pata ufunguo papo hapo kupitia logfare.ai/register; ToS/faragha katika logfare.ai/tos na logfare.ai/privacy |
-| **Cloudflare AI** | Katalogi ya Workers AI                                                                                     | Hifadhi iliyokaguliwa inakadiria ~30M za tokeni/mwezi kutokana na vipimo vya matumizi vilivyochapishwa                                               | Akaunti ya Cloudflare na vitambulisho vya API                                                               |
-| **Gemini**        | Familia ya Gemini Flash                                                                                    | Hifadhi iliyokaguliwa inakadiria ~60M za tokeni/mwezi                                                                                                | Ufunguo wa API wa Google AI Studio; vikomo vya kasi vinatumika                                              |
-| **Groq**          | Modeli za Llama, GPT-OSS, na Qwen                                                                          | Hifadhi iliyokaguliwa inakadiria ~15M za tokeni/mwezi                                                                                                | Ufunguo wa API wa Groq; vikomo vya kasi vinatumika                                                          |
-| **Cerebras**      | GLM 4.7 na GPT-OSS 120B                                                                                    | Hifadhi iliyokaguliwa inakadiria ~30M za tokeni/mwezi                                                                                                | Ufunguo wa API wa Cerebras; vikomo vya kasi vinatumika                                                      |
+| Mtoa huduma       | Mifano                                                                                          | Kiasi                                                                                                                                         | Jinsi ya Kuunganisha                                                |
+| ----------------- | ----------------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------- |
+| **Kiro AI**       | Claude Sonnet 4.5, Haiku 4.5, DeepSeek V3.2, na nyinginezo                                      | Katalogi iliyokaguliwa inakadiria dimbwi la kila mwezi la tokeni 25K                                                                          | mtiririko OAuth/account ; ToS imealamishwa `avoid` katika katalogi  |
+| **Uchavushaji**   | Seti ya sasa ya mtindo usio na ufunguo; baadhi ya miundo ya awali imekoma au muhimu-inahitajika | Isiyo na ufunguo; hakuna kofia ya ishara iliyochapishwa                                                                                       | Hakuna kitambulisho cha mtoa huduma kwa miundo isiyo na ufunguo     |
+| **Cloudflare AI** | Katalogi AI wafanyikazi                                                                         | Idadi ya watu waliokaguliwa inakadiriwa ~ 23M tokens/month kutoka vitengo vya matumizi vilivyochapishwa (orodha iliyokaguliwa 2026-11-23)     | Cloudflare akaunti na vitambulisho vya API                          |
+| **Gemini**        | Gemini Flash familia                                                                            | Vikomo vya viwango project/model vinavyobadilika; hakuna ruzuku ya tokeni isiyobadilika ya kila mwezi iliyojumuishwa kwenye kichwa cha habari | Google AI Studio API muhimu; angalia vikomo vinavyotumika vya mradi |
+| **Groq**          | Llama, GPT-OSS, na miundo ya Qwen                                                               | Makadirio ya bwawa lililokaguliwa ~ 24M tokens/month (kofia 4 kwa kila modeli, katalogi iliyokaguliwa 2026-11-23)                             | Groq API ufunguo; viwango vya viwango vinatumika                    |
 
-### Ruzuku za Kujisajili na Salio Mahususi la Mtoa Huduma
+### Ruzuku za Kujisajili na Mikopo Maalum ya Mtoa Huduma
 
-Watoa huduma hawa hukupa **salio lisilolipishwa** unapojisajili:
+Watoa huduma hawa hutoa ruzuku za kujisajili au mikopo ya ofa, kulingana na sheria zao za kustahiki. Kama ilivyothibitishwa mnamo 2026-10-08, [bei ya Cerebras](https://www.cerebras.ai/pricing) inahitaji njia ya kulipa kwa salio la mara moja la $5 ambalo muda wake unaisha baada ya siku 30; sio mgao wa ishara unaorudiwa. [Vikomo vya viwango vya Gemini](https://ai.google.dev/gemini-api/docs/rate-limits) hutofautiana kulingana na mradi, modeli, na kiwango, kwa hivyo hazibadilishwi kuwa ruzuku ya tokeni iliyohakikishwa ya kila mwezi.
 
-| Mtoa Huduma   | Salio Lisilolipishwa                                                                       | Modeli                        | Jinsi ya Kulipata                                                |
-| ------------- | ------------------------------------------------------------------------------------------ | ----------------------------- | ---------------------------------------------------------------- |
-| **DeepSeek**  | Tokeni 5M bila malipo                                                                      | DeepSeek V4                   | Jisajili kupitia platform.deepseek.com                           |
-| **LongCat**   | Ruzuku ya mara moja ya tokeni 10M                                                          | LongCat 2.0                   | Ufunguo wa API + KYC; lipia kadiri unavyotumia baada ya ruzuku   |
-| **Vertex AI** | Salio la kujisajili la $300, linalowakilishwa kama ~300M za tokeni katika modeli ya bajeti | Gemini na modeli za washirika | Akaunti ya Google Cloud; kanuni za malipo na ustahiki zinatumika |
+| Mtoa huduma   | Mikopo ya Bure                                                                          | Mifano                         | Jinsi ya Kupata                                              |
+| ------------- | --------------------------------------------------------------------------------------- | ------------------------------ | ------------------------------------------------------------ |
+| **Cerebras**  | Mkopo wa ofa wa $5 wa mara moja; inaisha baada ya siku 30                               | Katalogi ya uelekezaji ya sasa | Akaunti na njia sahihi ya malipo                             |
+| **DeepSeek**  | 5M tokeni za bure                                                                       | DeepSeek V4                    | Jisajili kwenye platform.deepseek.com                        |
+| **LongCat**   | Ruzuku ya mara moja ya 10M-tokeni                                                       | LongCat 2.0                    | API muhimu + KYC; lipa kadri unavyoenda baada ya ruzuku      |
+| **Vertex AI** | Salio la usajili la $300 linalowakilishwa kama tokeni za ~ 300M katika muundo wa bajeti | Gemini na mifano ya washirika  | Google akaunti ya Wingu; sheria za bili na ustahiki hutumika |
 
-### Ufikiaji Mwingine Wenye Kikomo
+### Ufikiaji mwingine mdogo
 
-Watoa huduma hawa wana **viwango visizolipishwa** vyenye vikomo mahususi:
+Watoa huduma hawa wana** viwango vya bure** na mipaka maalum:
 
-| Mtoa huduma                | Kikomo cha Bure                                                                                   | Miundo                                 | Inafaa Zaidi Kwa |
-| -------------------------- | ------------------------------------------------------------------------------------------------- | -------------------------------------- | ---------------- |
-| **GitHub Models**          | Makadirio ya kundi la pamoja lililokaguliwa ni takriban tokeni milioni 18 kwa mwezi               | Tathmini pana ya miundo                |
-| **Hugging Face**           | Kundi dogo linalojirudia kila mwezi                                                               | Majaribio na aina mbalimbali za miundo |
-| **OpenRouter free models** | Kundi la pamoja lenye kikomo cha maombi; nyongeza ya hiari ya mara moja huongeza mgao unaojirudia | Orodha pana ya chaguo mbadala          |
-| **AI Horde**               | Uwezo wa jumuiya usiohitaji ufunguo; upatikanaji hutofautiana                                     | Utekelezaji wa fursa uliosambazwa      |
+| Mtoa huduma                   | Kikomo cha Bure                                                                             | Mifano                                | Bora Kwa |
+| ----------------------------- | ------------------------------------------------------------------------------------------- | ------------------------------------- | -------- |
+| **GitHub Mifano**             | Makadirio ya bwawa lililoshirikiwa yaliyokaguliwa ~ 18M tokens/month                        | Tathmini pana ya mfano                |
+| **Uso wa Kukumbatiana**       | Dimbwi ndogo linalorudiwa kila mwezi                                                        | Majaribio na aina mbalimbali za mfano |
+| **OpenRouter mifano ya bure** | Dimbwi la ombi lililoshirikiwa; hiari ya kuongeza mara moja huongeza posho ya mara kwa mara | Katalogi pana ya kurudi nyuma         |
+| **AI Horde**                  | Uwezo wa jamii usio na maana; upatikanaji hutofautiana                                      | Itifaki iliyosambazwa yenye fursa     |
 
 ---
 
-## Jinsi ya Kukusanya Viwango vya Bure
+## Jinsi ya Kuunganisha Viwango vya Bila Malipo
 
-Uwezo wa kipekee wa OmniRoute ni **kukusanya viwango vya bure**. Badala ya kutegemea mtoa huduma mmoja, unaunganisha watoa huduma wengi wa bure na kuiruhusu OmniRoute kuchagua kiotomatiki aliye bora zaidi kwa kila ombi.
+Uwezo wa kipekee wa OmniRoute ni **kuunganisha viwango vya bila malipo**. Badala ya kutegemea mtoa huduma mmoja, unaunganisha watoa huduma wengi wa bila malipo na kuiruhusu OmniRoute ichague kiotomatiki mtoa huduma bora kwa kila ombi.
 
-### Mfano: Wigo Mpana wa Viwango vya Bure
+### Mfano: Ufikiaji Mpana Zaidi wa Viwango vya Bila Malipo
 
-Unganisha watoa huduma kadhaa ili kupunguza utegemezi wa kikomo chochote kimoja:
+Unganisha watoa huduma kadhaa ili kupunguza utegemezi wa kiwango chochote kimoja cha matumizi:
 
-1. **Gemini** — kikomo kinachojirudia cha ufunguo wa API
-2. **Groq** — kikomo kinachojirudia cha ufunguo wa API
-3. **Pollinations** — ufikiaji usiohitaji ufunguo, wenye kiwango kilichowekewa kikomo
-4. **LongCat** — mgao wa mara moja wa kujisajili (unahitaji KYC)
+1. **Gemini** — kiwango cha matumizi cha ufunguo wa API kinachojirudia
+2. **Groq** — kiwango cha matumizi cha ufunguo wa API kinachojirudia
+3. **Pollinations** — ufikiaji usiohitaji ufunguo, wenye kikomo cha kasi ya maombi
+4. **LongCat** — mgao wa mara moja baada ya kujisajili (unahitaji KYC)
 
 Kisha tumia `model: "auto"` na OmniRoute itafanya yafuatayo:
 
-- Kujaribu kwanza muunganisho unaostahiki uliopewa nafasi ya juu zaidi
-- Ikiwa kikomo chake au ukaguzi wa hali utashindwa → kujaribu mtoa huduma anayefuata aliyesanidiwa
+- Kujaribu kwanza muunganisho unaostahiki wenye nafasi ya juu zaidi
+- Ikiwa kiwango chake cha matumizi kimefikiwa au ukaguzi wa hali unashindwa → kujaribu mtoa huduma anayefuata aliyesanidiwa
 - Ikiwa mtoa huduma asiyehitaji ufunguo hapatikani → kuendelea kupitia malengo yaliyosalia
-- Ikiwa yote yatashindwa → kutumia LongCat kama chaguo la akiba
+- Ikiwa hakuna muunganisho unaostahiki unaofanikiwa → kurejesha hitilafu; salio la kujisajili linaweza kutumika tu wakati bado ni halali na linapatikana
 
-**Matokeo**: wigo mpana wa viwango vya bure wenye urejeshaji wa kiotomatiki — si hakikisho la uwezo usio na kikomo.
+**Matokeo**: ufikiaji mpana zaidi wa viwango vya bila malipo wenye mbinu ya kiotomatiki ya kutumia chaguo mbadala — si hakikisho la uwezo usio na kikomo.
 
 ---
 
-## Jinsi ya Kuunganisha Watoa Huduma wa Bure
+## Jinsi ya Kuunganisha Watoa Huduma Bila Malipo
 
 ### Hatua ya 1: Fungua Dashibodi
 
-Nenda kwenye `http://localhost:20128` katika kivinjari chako.
+Nenda kwa `http://localhost:20128` kwenye kivinjari chako.
 
 ### Hatua ya 2: Nenda kwa Watoa Huduma
 
-Bofya **Watoa Huduma** katika utepe wa pembeni.
+Bofya** Watoa huduma** kwenye upau wa pembeni.
 
 ### Hatua ya 3: Bofya Ongeza Mtoa Huduma
 
-Bofya kitufe cha **+ Ongeza Mtoa Huduma**.
+Bofya kwenye**+ Ongeza Mtoa huduma** kitufe.
 
-### Hatua ya 4: Chagua Mtoa Huduma wa Bure
+### Hatua ya 4: Chagua Mtoa Huduma Bila Malipo
 
-Vinjari katalogi na uchunguze metadata ya sasa ya `hasFree`, uthibitishaji, kikomo, faragha,
-na ToS ya kila mtoa huduma. Kadi ya mtoa huduma na
-[Rejeleo la Viwango vya Bure](../reference/FREE_TIERS.md) hutofautisha makundi yanayojirudia,
-ufikiaji usio na kikomo/usiotumia ufunguo, salio la kujisajili, maingizo yaliyositishwa, na vyanzo vyenye hatari kubwa zaidi.
+Vinjari katalogi na uangalie `hasFree`, auth, nafasi, faragha na metadata ToS ya kila mtoa huduma. Kadi ya mtoa huduma na [Marejeleo ya Viwango Visivyolipishwa](../reference/FREE_TIERS.md) hutofautisha dimbwi zinazojirudia, ufikiaji wa uncapped/keyless, salio la kujisajili, maingizo yaliyokatishwa, na vyanzo vya hatari zaidi.
 
 ### Hatua ya 5: Bofya Unganisha
 
-Kwa mtoa huduma wa `NOAUTH`, kitambulisho hakihitajiki. Watoa huduma wa OAuth na ufunguo wa API lazima
-waunganishwe kupitia mchakato wao wa akaunti uliowekwa kwenye nyaraka.
+Kwa mtoa huduma wa `NOAUTH`, OmniRoute haiombi kitambulisho cha juu. Hii haihakikishii kwamba mkondo wa juu unakubali wateja wa kampuni nyingine au una uwezo unaopatikana. OAuth na watoa huduma wa ufunguo wa API lazima waunganishwe kupitia mtiririko wao wa kumbukumbu. Mteja wako bado anatumia kitufe cha OmniRoute API kilichoundwa ndani** Vifunguo vya Dashibodi → API** (imeonyeshwa mara moja tu, wakati wa uundaji) wakati uthibitishaji wa kipanga njia umewashwa.
 
 ### Hatua ya 6: Rudia
 
-Unganisha watoa huduma kadhaa ambao masharti na muundo wao wa faragha unafaa hali yako ya matumizi.
+Unganisha watoa huduma kadhaa ambao sheria na masharti na muundo wa faragha unalingana na hali yako ya utumiaji.
 
 ---
 
 ## Kusoma Katalogi kwa Usahihi
 
 - `NOAUTH` inamaanisha OmniRoute haikuombi kitambulisho cha mtoa huduma; haihakikishi
-  muda wa upatikanaji, faragha, au uwezo usio na kikomo.
-- `hasFree` ni metadata ya ugunduzi. Inaweza kuwakilisha kikomo kinachojirudia, ufikiaji usiotumia ufunguo,
-  salio la kujisajili, mpango wa idhini, au ofa.
-- `recurring-uncapped` inamaanisha kuwa hakuna kiwango cha juu cha tokeni kilichochapishwa kilichopatikana; vikomo vya kiwango na
-  matumizi sambamba bado vinatumika.
-- `one-time-initial` haijirudii baada ya mgao wa kujisajili kutumika.
-- `tos: avoid` ni onyo la kukagua masharti ya mtoa huduma na hatari ya akaunti kabla ya matumizi.
-- Maingizo yaliyowekwa alama ya `discontinued` yanasalia kama ushahidi wa kihistoria na hayapaswi kuwasilishwa kama
-  yanayopatikana bure kwa sasa.
+  muda wa huduma, faragha, au uwezo usio na kikomo.
+- `hasFree` ni metadata ya ugunduzi. Inaweza kuwakilisha mgao unaojirudia, ufikiaji usiohitaji ufunguo,
+  salio la kujisajili, mpango wa kuidhinishwa, au ofa.
+- `recurring-uncapped` inamaanisha kwamba hakuna kikomo cha tokeni kilichochapishwa kilichopatikana; vikomo vya kasi na
+  miunganisho ya wakati mmoja bado vinatumika.
+- `one-time-initial` haijirudii baada ya mgao wa kujisajili kuisha.
+- Watoa huduma wenye alama ya `tos: avoid` huondolewa kwenye uelekezaji wa kiotomatiki kwa chaguo-msingi (`excludeTosAvoid`). Kuunganisha akaunti hakupuuzi kichujio hiki. Ubatilishaji wowote wa opereta unapaswa kufanywa baada ya kukagua masharti ya mtoa huduma na hatari ya akaunti.
+- Maingizo yenye alama ya `discontinued` hubaki kama ushahidi wa kihistoria na hayapaswi kuwasilishwa kama
+  yanayopatikana bila malipo kwa sasa.
 
 ---
 
@@ -158,21 +149,16 @@ kikomo au sera ya ufikiaji ya mtoa huduma.
 
 ---
 
-## Hesabu za Kiwango cha Bure
+## Hisabati ya Kiwango cha Bure
 
-Katalogi hai, iliyoondolewa marudio kulingana na hifadhi za pamoja, kwa sasa inaripoti:
+Katalogi ya moja kwa moja, iliyotenganishwa na bwawa inaripoti hivi sasa:
 
-| Kipimo                                                                       |                                     Thamani ya sasa iliyokaguliwa | Ufafanuzi                                                                                                                                                                       |
-| ---------------------------------------------------------------------------- | ----------------------------------------------------------------: | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Mgao unaojirudia uliokokotolewa                                              |                                    **~tokeni bilioni 1.62/mwezi** | Hifadhi za pamoja zimehesabiwa mara moja; watoa huduma wasio na kikomo wameondolewa kwenye jumla                                                                                |
-| Mwezi wa kwanza wenye mgao wa kujisajili                                     |                                          **~tokeni bilioni 2.22** | Jumla inayojirudia pamoja na salio la mara moja na linalojirudia                                                                                                                |
-| Orodha ya modeli za bure iliyokaguliwa                                       | **funguo 35 za hifadhi zinazojirudia / maingizo 482 ya katalogi** | 475 yanayotumika + 7 yaliyositishwa; ni tofauti na katalogi ya watoa huduma 357                                                                                                 |
-| Watoa huduma wa bure milele wanaojirudia/wasiohitaji ufunguo waliowakilishwa |                                                            **53** | Watoa huduma wa kipekee katika aina za katalogi zinazojirudia kila siku/kila mwezi/kwa salio/bila kikomo na zisizohitaji ufunguo; safu zinazodhibitiwa na ustahiki zimeondolewa |
-| Maingizo ya katalogi ya watoa huduma yaliyowekwa alama ya `hasFree`          |                                                     **152 / 357** | Metadata pana zaidi ya watoa huduma; si zote zina kiasi kinachojirudia kinachoweza kukokotolewa                                                                                 |
+| Kipimo                                     |          Thamani iliyokaguliwa ya sasa | Ufafanuzi                                                                                         |
+| ------------------------------------------ | -------------------------------------: | ------------------------------------------------------------------------------------------------- |
+| Ruzuku iliyokaguliwa mara kwa mara         |           **~ 135M bure tokens/month** | Mabwawa ya pamoja yamehesabiwa mara moja; haijumuishi watoa huduma ambao hawajalipwa kwenye jumla |
+| Mwezi wa kwanza na ruzuku za kujiandikisha | **~ 266M katika mwezi wako wa kwanza** | Jumla inayojirudia pamoja na mikopo ya mara moja na inayojirudia                                  |
 
-Thamani hizi zimekokotolewa kutoka `open-sse/config/freeModelCatalog.ts`; tazama
-[Marejeleo ya Viwango vya Bure](../reference/FREE_TIERS.md) kwa uondoaji wa marudio ya hifadhi za pamoja, alama za ToS,
-maingizo yaliyositishwa, na mbinu ya salio la kujisajili.
+Haya ni makadirio ya katalogi katika akaunti tofauti zinazostahiki, si posho iliyotolewa na OmniRoute au ubashiri wa usakinishaji mpya. Uwezo wako unaotumika unategemea watoa huduma unaowaunganisha na hali zao za sasa. Thamani zimekokotwa kutoka `open-sse/config/freeModelCatalog.ts`; tazama [Marejeleo ya Viwango Visivyolipishwa](../reference/FREE_TIERS.md) kwa upunguzaji wa hifadhi, bendera za ToS, maingizo yaliyokatishwa, na mbinu ya kujisajili ya mkopo.
 
 ---
 

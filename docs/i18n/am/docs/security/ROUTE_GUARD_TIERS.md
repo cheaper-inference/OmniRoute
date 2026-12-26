@@ -6,121 +6,156 @@
 
 ## አጠቃላይ እይታ
 
-ሁሉም የOmniRoute አስተዳደር API መስመሮች ከሦስት የጥበቃ ደረጃዎች በአንዱ ይመደባሉ። ምደባው የማይለወጥ ሲሆን፣ በ`src/server/authz/routeGuard.ts` ውስጥ የተገለጸ እና ማንኛውም ሌላ የማረጋገጫ ቅርንጫፍ ከመሄዱ በፊት የሚገመገም ነው።
+ሁሉም OmniRoute አስተዳደር API መንገዶች ከሶስቱ የጥበቃ ደረጃዎች በአንዱ ተከፍለዋል። ምደባ የማይንቀሳቀስ ነው፣ በ `src/server/authz/routeGuard.ts` ውስጥ ይገለጻል፣ እና ማንኛውም ሌላ የማረጋገጫ ቅርንጫፍ ከመጀመሩ በፊት ይገመገማል።
+
+በ Microsoft መደብር እትም ውስጥ፣ የአስተዳደር ፖሊሲ በመጀመሪያ `LOCAL_ONLY` ይተገበራል፣ ከዚያም `403 STORE_EDITION_DISABLED` ለተከለከሉ መንገዶች ይመልሳል። ሁኔታን እና የሞዴል ንባብን ጨምሮ በ `/api/services` ስር በተከተቱ የአገልግሎት ተቆጣጣሪዎች እና በ CLIProxyAPI ዝመና ፍለጋ በ `/api/version-manager/check-update` ስር ያሉትን ሁሉንም ዘዴዎች ያግዳል። እንዲሁም በ `/api/local` (አካባቢያዊ አገልግሎት አስጀማሪዎች)፣ `/api/vnc-session`፣ `/api/system/version` (ዳሽቦርድ ማሻሻያ) እና `/api/plugins/marketplace/install` ስር ሚውቴሽንን ይከለክላል፣ ከተከለከለ MITM፣ የትራፊክ ፍተሻ፣ የመሿለኪያ ሁለትዮሽ እና የስሪት አስተዳዳሪ ስራዎች ጋር። የፍቃድ ቧንቧ መስመር CORS ቅድመ በረራዎችን በቀጥታ ይመልሳል። አብሮገነብ ችሎታዎች `eval_code` እና `execute_command` የአሸዋ ሳጥን ሯጭን ከመጥራትዎ በፊት የእትም ገደቡን ያስፈጽማሉ።
 
 ## ደረጃዎች
 
 ### ደረጃ 1 — LOCAL_ONLY
 
-**የሚተገበረው በ:** `isLocalOnlyPath(path)` → loopback host ፍተሻ
-**ማለፊያ:** በነባሪነት የለም። ጥያቄው ትክክለኛ የኤፒአይ ቁልፍ ከ`manage` ስኮፕ ጋር ሲይዝ ለ`LOCAL_ONLY_MANAGE_SCOPE_BYPASS_PREFIXES` ውስጥ ላሉ መንገዶች ጠባብ ልዩ ሁኔታ አለ ([Manage-scope carve-out](#manage-scope-carve-out) የሚለውን ይመልከቱ)።
+**የሚተገበረው በ፡** `isLocalOnlyPath(path)` → loopback አስተናጋጅ ያረጋግጡ** ማለፍ፡** በነባሪነት የለም። ጥያቄው ትክክለኛ API ቁልፍ `manage` ወሰን ጋር ሲይዝ በ `LOCAL_ONLY_MANAGE_SCOPE_BYPASS_PREFIXES` ውስጥ ለመንገዶች ጠባብ ቅርፃቅርፅ ( [ማስተዳደር-scope carve-out](#manage-scope-carve-out) ይመልከቱ)።
 
-እነዚህ መንገዶች የልጅ ሂደቶችን ይፈጥራሉ ወይም የሩጫ ጊዜ ኮድ ያስፈጽማሉ። እነሱን ለ loopback ያልሆነ ትራፊክ ማጋለጥ ትክክለኛ JWT ያገኘ አጥቂ (ለምሳሌ በCloudflared/Ngrok ዋሻ በኩል) የሂደት መፍጠርን እንዲያስነሳ ያስችለዋል — የታወቀ የCVE ክፍል ነው ([GHSA-fhh6-4qxv-rpqj](https://github.com/advisories/GHSA-fhh6-4qxv-rpqj))።
+እነዚህ መንገዶች የልጅ ሂደቶችን ያመጣሉ ወይም የአሂድ ጊዜ ኮድ ያስፈጽማሉ። ወደ ኋላ ላልሆነ ትራፊክ ማጋለጥ ትክክለኛ JWT (ለምሳሌ በ Cloudflared/Ngrok ዋሻ በኩል) ያገኘ አጥቂ — የታወቀ CVE ክፍል ( [GHSA-fhh6-4qxv-rpqj](https://github.com/advisories/GHSA-fhh6-4qxv-rpqj) ) የመራባት ሂደት እንዲፈጥር ያስችለዋል።
 
-**GHSA-fhh6-4qxv-rpqj ምንድን ነው (የጥቃት ምድብ):** የአስተዳደር/ወኪል ሰርቨር ንዑስ ሂደትን የሚያስጀምር (`npm install`፣ `node`፣ አሳሽ፣ ፕሮክሲ፣ `git`፣ `tar`፣ …) የመጨረሻ ነጥብ ያጋልጣል። ያ የመጨረሻ ነጥብ ከሆስት ውጭ ሊደረስበት የሚችል ከሆነ — ኦፕሬተሩ OmniRouteን ከnginx/Cloudflare/Tailscale ዋሻ ጀርባ ስላስቀመጠ እና JWT ስለተለቀቀ፣ ወይም ማረጋገጫው ስህተት ስለነበረ — አጥቂው "ኤፒአይ መጥራት" የሚለውን ወደ "በሆስቱ ላይ ትዕዛዝ ማስኬድ" (የርቀት ኮድ ማስፈጸም) ይለውጠዋል። OmniRoute ይህንን የሚዘጋው **ያለምንም ቅድመ ሁኔታ፣ ከማንኛውም የማረጋገጫ ፍተሻ በፊት loopback host ፍተሻን** በሁሉም የሂደት መፍጠር በሚችሉ መንገዶች ላይ በማስፈጸም ነው: በዋሻ በኩል የተለቀቀ ቶከን አሁንም ሂደቱን መፍጠር አይችልም።
+**GHSA-fhh6-4qxv-rpqj ምንድን ነው (የጥቃቱ ክፍል)** የ management/agent አገልጋይ ንዑስ ሂደትን (`npm install`, `node`, browser, a proxy, `git`, `tar`, ...) የሚያስጀምር የመጨረሻ ነጥብ ያጋልጣል. ያ የመጨረሻ ነጥብ ከአስተናጋጅ ውጪ ከ — ሊደረስበት የሚችል ከሆነ ኦፕሬተሩ OmniRoute ከ nginx/Cloudflare/Tailscale መሿለኪያ ጀርባ ስላስቀመጠ እና JWT ፈሰሰ፣ ወይም ማረጋገጫው በተሳሳተ መንገድ ከተዋቀረ — አጥቂው " API ይደውሉ" ወደ "በአስተናጋጁ ላይ ያለውን ትዕዛዝ አሂድ" (የርቀት ኮድ አፈፃፀም) ይለውጠዋል። OmniRoute ይህን በመተግበር ይዘጋል** የloopback አስተናጋጅ ከማንኛውም የማረጋገጫ ፍተሻ በፊት ያለ ምንም ቅድመ ሁኔታ ያረጋግጡ** , በእያንዳንዱ የእንፋሎት አቅም ባለው መንገድ ላይ: በዋሻው ላይ የፈሰሰ ቶከን አሁንም ስፖን ሊደርስ አይችልም.
 
-**ሙሉው LOCAL_ONLY ስብስብ።** ባለስልጣን ምንጩ በ`src/server/authz/routeGuard.ts` ውስጥ ያሉት `LOCAL_ONLY_API_PREFIXES` / `LOCAL_ONLY_API_PATTERNS` ናቸው፤ ከታች ያለው ሰንጠረዥ የአሁኑን ሁኔታ ያንፀባርቃል። የ`check-route-guard-membership` ጌት በሂደት መፍጠር በሚችሉ ቅድመ ቅጥያዎች ስር ያሉትን እያንዳንዱን `route.ts` ይዘረዝራል እና አንዳቸውም local-only ተብለው ካልተመደቡ CIን ያበላሻል።
+**ሙሉው LOCAL_ONLY ስብስብ።** የሥልጣኑ ምንጭ `LOCAL_ONLY_API_PREFIXES` / `LOCAL_ONLY_API_PATTERNS` በ `src/server/authz/routeGuard.ts` ውስጥ ነው; ከታች ያለው ሰንጠረዥ የአሁኑን ሁኔታ ያንጸባርቃል. የ `check-route-guard-membership` በር እያንዳንዱን `route.ts` በስፓን አቅም ባለው ቅድመ ቅጥያ ይዘረዝራል እና ማንኛውም በአካባቢ-ብቻ ካልተመደበ CI ወድቋል።
 
-| Prefix / pattern                                                                                         | ለምን አካባቢያዊ-ብቻ እንደሆነ                                                                   |
-| -------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------- |
-| `/api/mcp/`                                                                                              | MCP server — stdio bridges + SSE handlers ይፈጥራል                                       |
-| `/api/cli-tools/runtime/`                                                                                | CLI tool runtime — ማንኛውንም የፕለጊን ኮድ ያከናውናል                                             |
-| `/api/cli-tools/{omp,letta,grok-build,forge,jcode,qwen}-settings`                                        | በመሳሪያ የተከፋፈሉ የቅንብሮች ጸሐፊዎች በሆስቱ ላይ tool binaries/config የሚነኩ                           |
-| `/api/cli-tools/{claude,cline,codewhale,codex,crush,deepseek-tui,droid,kilo,openclaw,pi,smelt}-settings` | ከላይ ካሉት ስድስት ተመሳሳይ getCliRuntimeStatus() spawn ጋር ተመሳሳይ (GHSA-35fw-cv32-2373)         |
-| `/api/cli-tools/{all-statuses,status,detect}`                                                            | የCLI ክምችት መመርመሪያዎች — በእያንዳንዱ መሳሪያ command -v / --version ያስነሳሉ (GHSA-35fw-cv32-2373)  |
-| `/api/cli-tools/antigravity-mitm`                                                                        | Antigravity MITM proxy control (የስርዓት ፕሮክሲን ይፈጥራል/ያመለክታል)                             |
-| `/api/modality-bridge/video/`                                                                            | Strict trusted-loopback Video Bridge runtime probe እና internal extraction bridge      |
-| `/api/services/`                                                                                         | የተካተቱ አገልግሎቶች (9Router / CLIProxy / Bifrost / Mux / Dario) — npm install + spawn      |
-| `/dashboard/providers/services/`                                                                         | ወደ embedded-service UIs የሚወስድ Reverse proxy                                           |
-| `/api/tunnels/cloudflared`                                                                               | cloudflared binaryን ይጭናል/ያስነሳል                                                        |
-| `/api/tunnels/tailscale/{install,enable,disable,login,start-daemon}`                                     | tailscaledን በሆስቱ ላይ ይጭናል/ይቆጣጠራል                                                       |
-| `/api/copilot/`                                                                                          | ያልተረጋገጠ LLM driver — በነባሪ CLI-ብቻ                                                      |
-| `/api/tools/agent-bridge/`                                                                               | AgentBridge — MITM server + DNS edits ይፈጥራል                                           |
-| `/api/tools/traffic-inspector/`                                                                          | Traffic Inspector — http-proxy listener + system proxy                                |
-| `/api/settings/mitm`                                                                                     | MITM interceptionን ያነቃል (system-level proxy state)                                    |
-| `/api/issue-agent/`                                                                                      | የችግር ወኪል — አካባቢያዊ መሳሪያዎችን በሪፖው ላይ ይፈጥራል                                               |
-| `/api/plugins/`, `/api/plugins`                                                                          | ፕለጊኖች — በ worker_threads + child_process ይጭናል/ያከናውናል                                  |
-| `/api/middleware/`                                                                                       | የተጠቃሚ ሚድልዌር — የኦፕሬተር ኮድ በሂደት ውስጥ ይጭናል/ያከናውናል                                          |
-| `/api/system/version`                                                                                    | ራስ-ሰር ማዘመን (POST ብቻ; GET/HEAD/OPTIONS አይካተቱም) — git checkout + npm install ያስነሳል      |
-| `/api/db-backups/exportAll`                                                                              | ለኤክስፖርት ማህደሩ tar ያስነሳል                                                                |
-| `/api/local/`                                                                                            | በአንድ-ጠቅታ የሚሰሩ አካባቢያዊ ማስጀመሪያዎች (Redis today) — podman/docker ያስነሳል                     |
-| `/api/headroom/start`, `/api/headroom/stop`                                                              | የ Headroom ፕሮክሲ የህይወት ዑደት — python CLI / signals PID ያስነሳል                            |
-| `/api/jobs`, `/api/jobs/`                                                                                | የስራ ማስኬጃ መቆጣጠሪያ — የተያዘለትን የሆስት-ጎን ስራ ያከናውናል                                           |
-| `/api/oauth/cursor/auto-import`                                                                          | execFile("which", ["cursor"]) creds ከማስገባት በፊት                                        |
-| `/api/oauth/kiro/auto-import`                                                                            | Kiro CLI credential files ከሆስቱ ያነባል                                                   |
-| `/api/skills/collect/`                                                                                   | የክህሎት ስብስብ — አካባቢያዊ መሳሪያዎችን ያገኛል/ይጭናል                                                 |
-| `/api/skills/install`, `/api/skills/executions`                                                          | የክህሎት ሃንድለር ምዝገባ + አፈፃፀም — ወደ sandbox container spawn ይደርሳል (GHSA-jx89)               |
-| `/api/discovery/`                                                                                        | የአካባቢያዊ አውታረ መረብ/አቅራቢ መመርመሪያዎች                                                        |
-| `/api/vnc-session` (`VNC_ROUTE_PREFIX`)                                                                  | ለበይነተገናኝ መግቢያዎች (interactive logins) ራስ-የተሞላ አሳሽ (headful browser) + VNC ክፍለ ጊዜ ይፈጥራል |
-| `/api/acp/agents`                                                                                        | ACP — የአካባቢ CLI ወኪል ሁለትዮሽ ፋይሎችን ያገኛል እና ይፈጥራል                                         |
-| `/api/resilience/connections`                                                                            | በእያንዳንዱ መለያ የመቋቋም JSON (cooldown, breaker, lockout)። የዳሽቦርዱ HTML አካባቢያዊ ብቻ አይደለም።     |
-| `/api/providers/cursor/agent-availability`                                                               | የዳሽቦርድ መጫኛ-ማስታወሻ ማረጋገጫ — `cursor-agent status --format json`ን ይፈጥራል                   |
-| `/api/providers/{id}/login` (regex)                                                                      | ለድር-ኩኪ መግቢያ (web-cookie login) ራስ-የተሞላ Playwright Chromium ያስጀምራል                     |
-| `/api/providers/volcengine-plan/connect` (regex)                                                         | በእጅ የሚሰራ ራስ-የተሞላ ፍሰት + በክፍለ ጊዜ ላይ የተመሰረተ የስልክ/ኤስኤምኤስ ራስ-ሰር መግቢያ (Playwright ይፈጥራል)    |
-| `/api/providers/{id}/refresh-cursor` (regex)                                                             | በእጅ የሚሰራ የCursor ክፍለ ጊዜ እድሳት — `cursor-agent`ን ያነሳሳል                                  |
-| `/api/providers/{id}/chatgpt-web-codex-doctor` (regex)                                                   | የአካባቢውን Codex CLI ጭነት ይመረምራል (ሁለትዮሽ ፋይሉን ይፈጥራል)                                       |
+| ቅድመ ቅጥያ / ስርዓተ-ጥለት                                                                                       | ለምን የአገር ውስጥ ብቻ ነው።                                                                       |
+| -------------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------- |
+| `/api/mcp/`                                                                                              | MCP አገልጋይ — ስቴዲዮ ድልድዮችን + SSE ተቆጣጣሪዎችን ያፈልቃል                                              |
+| `/api/cli-tools/runtime/`                                                                                | CLI tool runtime — የዘፈቀደ ተሰኪ ኮድን ይፈጽማል                                                    |
+| `/api/cli-tools/{omp,letta,grok-build,forge,jcode,qwen}-settings`                                        | መሣሪያን በአስተናጋጁ ላይ binaries/config መንካት የሚችሉ የፐር-መሣሪያ ቅንብሮች ጸሐፊዎች                           |
+| `/api/cli-tools/{claude,cline,codewhale,codex,crush,deepseek-tui,droid,kilo,openclaw,pi,smelt}-settings` | ከላይ ካሉት ስድስት ወንድሞችና እህቶች (GHSA-35fw-cv32-2373) ጋር ተመሳሳይ `getCliRuntimeStatus()` ወለደ       |
+| `/api/cli-tools/{all-statuses,status,detect}`                                                            | CLI ኢንቬንቶሪ መመርመሪያዎች — spawn `command -v` / `--version` በእያንዳንዱ መሳሪያ (GHSA-35fw-cv32-2373) |
+| `/api/cli-tools/antigravity-mitm`                                                                        | Antigravity MITM ተኪ ቁጥጥር (spawns/points ስርዓት ተኪ)                                          |
+| `/api/modality-bridge/video/`                                                                            | ጥብቅ የታመነ-loopback ቪዲዮ የድልድይ ጊዜ መፈተሻ እና የውስጥ ማውጫ ድልድይ                                      |
+| `/api/services/`                                                                                         | የተከተቱ አገልግሎቶች (9 ራውተር / CLIProxy / Bifrost / Mux / Dario) — `npm install` + spawn         |
+| `/dashboard/providers/services/`                                                                         | ተኪ ተገላቢጦሽ ወደ የተካተተ አገልግሎት UIs                                                             |
+| `/api/tunnels/cloudflared`                                                                               | Installs/spawns የCloudflared ሁለትዮሽ                                                        |
+| `/api/tunnels/tailscale/{install,enable,disable,login,start-daemon}`                                     | Installs/controls በአስተናጋጁ ላይ ጅራት ተደረገ                                                     |
+| `/api/copilot/`                                                                                          | ያልተረጋገጠ LLM ሾፌር — CLI-ብቻ በነባሪ                                                             |
+| `/api/tools/agent-bridge/`                                                                               | AgentBridge — MITM አገልጋይ + DNS አርትዖቶችን ይፈጥራል                                              |
+| `/api/tools/traffic-inspector/`                                                                          | የትራፊክ መርማሪ — http-proxy አዳማጭ + ስርዓት ተኪ                                                    |
+| `/api/settings/mitm`                                                                                     | MITM መጥለፍን (የሥርዓት ደረጃ ተኪ ሁኔታን) ያነቃል።                                                      |
+| `/api/issue-agent/`                                                                                      | የችግሩ ወኪል — ከሪፖው ጋር የሚቃረን የአካባቢያዊ መሳሪያዎችን ይፈጥራል                                            |
+| `/api/plugins/`, `/api/plugins`                                                                          | ፕለጊኖች — load/execute በ `worker_threads` + `child_process` በኩል                             |
+| `/api/middleware/`                                                                                       | የተጠቃሚ መካከለኛ ዌር — loads/executes ከዋኝ ኮድ በሂደት ላይ                                            |
+| `/api/system/version`                                                                                    | ራስ-አዘምን (POST ብቻ፣ GET/HEAD/OPTIONS ነፃ) — `git checkout` + `npm install`                   |
+| `/api/db-backups/exportAll`                                                                              | ለወጪ መላኪያ ማህደር `tar` ን ያሰፋል                                                                |
+| `/api/local/`                                                                                            | 1-ጠቅታ የአካባቢ ማስጀመሪያዎች (Redis today) — spawns podman/docker                                 |
+| `/api/headroom/start`, `/api/headroom/stop`                                                              | Headroom proxy lifecycle — python CLI / ሲግናሎች PID                                         |
+| `/api/jobs`, `/api/jobs/`                                                                                | የሥራ ሯጭ መቆጣጠሪያ — የታቀዱ የአስተናጋጅ-ጎን ሥራዎችን ያከናውናል                                              |
+| `/api/oauth/cursor/auto-import`                                                                          | ክሬዲት ከማስመጣት በፊት `execFile("which", ["cursor"])`                                           |
+| `/api/oauth/kiro/auto-import`                                                                            | ከአስተናጋጁ Kiro CLI ምስክርነት ፋይሎችን ያነባል።                                                       |
+| `/api/oauth/cliproxy-import`                                                                             | ከአስተናጋጁ CLIProxyAPI auth ፋይሎችን ያነባል እና እንደ ግኑኝነት ያስመጣቸዋል።                                 |
+| `/api/skills/collect/`                                                                                   | የክህሎት ስብስብ — detects/installs የአካባቢያዊ መገልገያ                                               |
+| `/api/skills/install`, `/api/skills/executions`                                                          | የክህሎት ተቆጣጣሪ ምዝገባ + ማስፈጸሚያ — ወደ ማጠሪያ መያዣ ስፖን (GHSA-jx89) ይደርሳል                             |
+| `/api/discovery/`                                                                                        | የአካባቢ network/provider ግኝቶች                                                               |
+| `/api/vnc-session` (`VNC_ROUTE_PREFIX`)                                                                  | ለበይነተገናኝ መግቢያዎች ዋና አሳሽ + VNC ክፍለ ጊዜን ይፈጥራል                                                |
+| `/api/acp/agents`                                                                                        | ACP — የአካባቢ CLI ወኪል ሁለትዮሾችን ፈልጎ ያፈልቃል                                                     |
+| `/api/resilience/connections`                                                                            | በየመለያ የመቋቋም ችሎታ JSON (ማቀዝቀዝ፣ ሰባሪ፣ መቆለፍ)። ዳሽቦርዱ HTML የአካባቢ-ብቻ አይደለም።                       |
+| `/api/providers/cursor/agent-availability`                                                               | ዳሽቦርድ ጫን- አንቃ ቼክ — spawns `cursor-agent status --format json`                             |
+| `/api/providers/{id}/login` (regex)                                                                      | ለድር ኩኪ መግቢያ ዋና Playwright Chromiumን ይጀምራል                                                 |
+| `/api/providers/volcengine-plan/connect` (regex)                                                         | በእጅ የሚመራ ፍሰት + ክፍለ ጊዜ ላይ የተመሠረተ phone/SMS ራስ-መግባት (spawns Playwright)                     |
+| `/api/providers/{id}/refresh-cursor` (regex)                                                             | በእጅ Cursor ክፍለ ጊዜ እድሳት — `cursor-agent`                                                   |
+| `/api/providers/{id}/chatgpt-web-codex-doctor` (regex)                                                   | የአካባቢውን Codex CLI መጫኑን ይመረምራል (ሁለትዮሽውን ያስወጣል)                                             |
 
-**ጥሰት ሲከሰት የሚሰጠው ምላሽ:** `403 LOCAL_ONLY`
+**ጥሰት ላይ ምላሽ:** `403 LOCAL_ONLY`
 
-#### የአስተዳደር-ስፋት ልዩ ሁኔታ
+#### ያቀናብሩ-ወሰን ቀረጻ-ውጭ
 
-የLOCAL_ONLY መንገዶች ንዑስ ስብስብ ከloopback ውጪም ሊደረስባቸው ይችላል ጥያቄው `Authorization: Bearer <api-key>`ን የያዘ ከሆነ እና የዚህም ሜታዳታ `manage` ስፋትን (ወይም `admin`ን) የሚያካትት ከሆነ ብቻ ነው። ይህ ልዩ ሁኔታ ለእያንዳንዱ መንገድ በ`LOCAL_ONLY_MANAGE_SCOPE_BYPASS_PREFIXES` በግልጽ የተገደበ ነው፣ ስለዚህ ለማንኛውም አዲስ LOCAL_ONLY መንገድ ነባሪው ጥብቅ-loopback ሆኖ ይቆያል። ያልተረጋገጡ ጥያቄዎች እና manage ያልሆኑ ቁልፎች ያላቸው ጥያቄዎች አሁንም በ`403 LOCAL_ONLY` ውድቅ ይደረጋሉ።
+LOCAL_ONLY ዱካዎች ንዑስ ስብስብም ከloopback መድረስ ይቻላል እና ጥያቄው `manage` ወሰን (ወይም `admin`)ን ያካተተ ሜታዳታው MAY የሚይዝ ከሆነ ብቻ ነው `Authorization: Bearer <api-key>` የተቀረጸው መንገድ በ `LOCAL_ONLY_MANAGE_SCOPE_BYPASS_PREFIXES` በኩል በመንገዱ ላይ በግልፅ ተዘግቷል ስለዚህ የማንኛውም አዲስ LOCAL_ONLY መንገድ ነባሪ ጥብቅ-loopback ይቀራል። ያልተረጋገጡ ጥያቄዎች እና የማያስተዳድሩ ቁልፎች ያላቸው ጥያቄዎች አሁንም በ `403 LOCAL_ONLY` ውድቅ ይደረጋሉ።
 
-ዛሬ ማለፍ የሚቻለው ብቸኛው ቅድመ ቅጥያ `/api/mcp/` ነው። `/api/cli-tools/runtime/` እና `/api/services/` ሆን ተብሎ የተገለሉ ናቸው ምክንያቱም የዘፈቀደ ንዑስ ሂደቶችን (`npm install`, `node`) መፍጠር ስለሚችሉ፣ ይህም LOCAL_ONLY ደረጃ ለመከላከል ያለበት ትክክለኛው የCVE ክፍል ነው።
+ነባሪው ማለፍ የሚችሉ ቅድመ ቅጥያዎች `/api/mcp/` እና `/api/resilience/connections` ናቸው። ሁለተኛው ተነባቢ-ብቻ JSON ነው ምንም የሚወልደው; ለተረጋገጠ ዳሽቦርድ ክፍለ ጊዜ ወይም ለ `manage` ቁልፍ Resilience > Connections በሩቅ ዳሽቦርድ (የሚተዳደር ለምሳሌ ዋሻ፣ ተገላቢጦሽ ፕሮክሲ) እንዲጭን በዝርዝሩ ላይ ይገኛል፣ ማንነቱ ያልታወቀ የርቀት ደዋይ ደግሞ `requireLogin=false` በሚሆንበት ጊዜም `403 LOCAL_ONLY` — ያገኛል። የራሱን ዝርዝር ያከማቸ ጭነት ያንን ዝርዝር ያስቀምጣል። `/api/cli-tools/runtime/` እና `/api/services/` ሆን ብለው የተገለሉ የዘፈቀደ ንዑስ ሂደቶችን (`npm install`፣ `node`) ሊፈጥሩ ስለሚችሉ ነው፣ ይህም የ LOCAL_ONLY እርከን ለመከላከል ያለው ትክክለኛ CVE ክፍል ነው።
 
-**#7895 — `mcp:connect` ጠባብ ስፋት:** የ`/api/mcp/` ልዩ ሁኔታ ጠባብ የሆነውን `mcp:connect` ስፋት (`src/shared/constants/managementScopes.ts::MCP_CONNECT_SCOPE`) የያዘ Bearer ቁልፍን ይቀበላል፣ ይህም በ`src/server/authz/policies/management.ts` ውስጥ ባለው `hasMcpConnectOrManageScope()` በኩል ይጣራል። ይህ ለ`/api/mcp/` ብቻ የተገደበ ነው — `mcp:connect` በሌላ በማንኛውም የአስተዳደር መንገድ ላይ ምንም አይሰጥም (ሌሎች LOCAL_ONLY ማለፊያ ቅድመ ቅጥያዎች ቢጨመሩም)፣ እና ከ`MANAGEMENT_API_KEY_SCOPES` ሆን ተብሎ የተገለለ ነው። `manage`/`admin` የያዘ ቁልፍ ልክ እንደበፊቱ ልዩ ሁኔታውን ያልፋል፤ `mcp:connect` ሰፊ የአስተዳደር መዳረሻ የማያስፈልጋቸው የርቀት MCP-ብቻ ደዋዮች ዝቅተኛ መብት ያለው አማራጭ ነው።
+#### የንባብ ዘዴ ነፃነቶች
 
-| ጥያቄ                                                 | መንገድ                       | ውጤት                |
-| --------------------------------------------------- | -------------------------- | ------------------ |
-| Non-loopback, no Bearer                             | `/api/mcp/*`               | 403 LOCAL_ONLY     |
-| Non-loopback, Bearer with `manage` scope            | `/api/mcp/*`               | ይፈቀዳል              |
-| Non-loopback, Bearer with `mcp:connect` scope       | `/api/mcp/*`               | ይፈቀዳል              |
-| Non-loopback, Bearer without `manage`/`mcp:connect` | `/api/mcp/*`               | 403 LOCAL_ONLY     |
-| Non-loopback, Bearer with `mcp:connect` scope       | `/api/cli-tools/runtime/*` | 403 LOCAL_ONLY     |
-| Non-loopback, Bearer with `manage` scope            | `/api/cli-tools/runtime/*` | 403 LOCAL_ONLY     |
-| Loopback, any/no Bearer                             | any LOCAL_ONLY             | ይፈቀዳል (መግቢያው ያልፋል) |
+ጥቂት LOCAL_ONLY ዱካዎች ለ `GET`/`HEAD`/`OPTIONS` ብቻ ነፃ ናቸው፣ በትክክለኛው መንገድ (`LOCAL_ONLY_API_GET_EXEMPTIONS`): ንባቡ ምንም ስፔን አይሰራም፣ የአጻጻፍ ስልቶቹም ያደርጋሉ። `GET /api/skills/executions` ከመካከላቸው አንዱ ነው — የተከማቹ የማስፈጸሚያ ረድፎችን ይዘረዝራል (ሁለት SQLite ይነበባል) ስለዚህ ችሎታዎች > አፈጻጸም በርቀት ዳሽቦርድ ላይ ይጫናል፣ `POST /api/skills/executions` ደግሞ ክህሎትን የሚመራ እና የማጠሪያ መያዣው ስፖንጅ ላይ የሚደርሰው፣ ወደ ኋላ መመለስ ብቻ ይቀራል። ነፃ የሆነ ንባብ ወደ MANAGEMENT ደረጃ ይወርዳል።
 
-#### የኦፕሬተር መመሪያ እና ኦዲት
+**#7895 — `mcp:connect` ጠባብ ወሰን** የ `/api/mcp/` ፈልሳፊው ALSO ጠባብ `mcp:connect` ወሰን (`src/shared/constants/managementScopes.ts::MCP_CONNECT_SCOPE`) የያዘ ተሸካሚ ቁልፍ ይቀበላል፣ በ `src/server/authz/policies/management.ts` ውስጥ በ `hasMcpConnectOrManageScope()` የተረጋገጠ። ይህ በ MCP የትራንስፖርት መስመሮች ONLY (`/api/mcp/stream`, `/api/mcp/sse`, `/api/mcp/status`, `/api/mcp/tools`; `MCP_CONNECT_PATHS` በፖሊሲው) — እያንዳንዱ ሌላ `/api/mcp/*` መንገድ, `/api/mcp/restart` ተካተዋል, `manage`/`admin` ያስፈልገዋል. `mcp:connect` በማንኛውም ሌላ የአስተዳደር መንገድ ላይ ምንም አይሰጥም (ሌላውን LOCAL_ONLY ማለፊያ ቅድመ ቅጥያ ጨምሮ፣ አንድም ቢጨመር) እና ሆን ተብሎ ከ `MANAGEMENT_API_KEY_SCOPES` የተገለለ ነው። `manage`/`admin` የያዘ ቁልፍ አሁንም ቀረጻውን ልክ እንደበፊቱ ያልፋል። `mcp:connect` ሰፊ የአስተዳደር መዳረሻ ለማያስፈልጋቸው የርቀት MCP-ብቻ ደዋዮች ዝቅተኛ መብት አማራጭ ነው።
 
-OmniRouteን ከኋላ ተገላቢጦሽ ፕሮክሲ ወይም ዋሻ (nginx, Caddy, Cloudflare Tunnel, Tailscale, Ngrok) የሚያስኬዱ ከሆነ፣ የloopback ማረጋገጫው ከላይ ያሉትን የመፍጠር አቅም ያላቸውን መንገዶች አሁንም ይጠብቃል — የደንበኛ አድራሻው loopback ያልሆነ ጥያቄ **ማረጋገጫ ከመሰራቱ በፊት** በ`403 LOCAL_ONLY` ውድቅ ይደረጋል፣ ስለዚህ የፈሰሰ JWT ወደ መፍጠር (spawn) ሊደርስ አይችልም። ሁለት የኦፕሬተር ኃላፊነቶች ይቀራሉ:
+| ጥያቄ                                    | መንገድ                                 | ውጤት              |
+| -------------------------------------- | ------------------------------------ | ---------------- |
+| የማይመለስ፣ ተሸካሚ የለም።                      | `/api/mcp/*`                         | 403 LOCAL_ONLY   |
+| የማይመለስ፣ ተሸካሚ `manage` ስፋት ጋር           | `/api/mcp/*`                         | ፍቀድ              |
+| የማይመለስ፣ ተሸካሚ `mcp:connect` ስፋት ጋር      | `/api/mcp/{stream,sse,status,tools}` | ፍቀድ              |
+| የማይመለስ፣ ተሸካሚ `mcp:connect` ስፋት ጋር      | ሌላ `/api/mcp/*` (ለምሳሌ `restart`)     | 403 LOCAL_ONLY   |
+| የማይመለስ፣ ተሸካሚ ያለ `manage`/`mcp:connect` | `/api/mcp/*`                         | 403 LOCAL_ONLY   |
+| የማይመለስ፣ ተሸካሚ `mcp:connect` ስፋት ጋር      | `/api/cli-tools/runtime/*`           | 403 LOCAL_ONLY   |
+| የማይመለስ፣ ተሸካሚ `manage` ስፋት ጋር           | `/api/cli-tools/runtime/*`           | 403 LOCAL_ONLY   |
+| Loopback፣ any/no ተሸካሚ                  | ማንኛውም LOCAL_ONLY                     | ፍቀድ (የበር ማለፊያዎች) |
 
-- **403ን የደንበኛውን IP እንደ loopback በማስመሰል "አያስተካክሉ"።** `X-Forwarded-For: 127.0.0.1`ን ማዘጋጀት፣ ወይም የመነሻ አድራሻውን ወደ loopback የሚጽፍ ፕሮክሲ፣ ይህ ደረጃ የሚዘጋውን የRCE ክፍል በትክክል እንደገና ይከፍታል። ዳሽቦርዱን/APIውን በፕሮክሲ በኩል ያጋልጡ — የመፍጠር አቅም ያላቸውን መንገዶች በጭራሽ አያጋልጡ።
-- **የአስተዳደር-ስፋት ማለፊያን አነስተኛ ያድርጉ።** `/api/mcp/` ብቻ ነው ማለፍ የሚቻለው፣ እና በ`manage`-ስፋት ባለው API ቁልፍ ብቻ። `SPAWN_CAPABLE_PREFIXES` በጭራሽ ወደ ማለፊያ ዝርዝር ውስጥ ሊጨመሩ አይችሉም — የzod schema ውድቅ ያደርጋቸዋል እና `isLocalOnlyBypassableByManageScope` በሩጫ ጊዜ ይከለክላቸዋል (ጥልቅ መከላከያ)፣ ይህም ዳሽቦርዱ "ማለፍ የማይቻል" ሲል የሚያመለክተው ነው። በ`/api/providers/` ስር ያሉ ተለዋዋጭ-ክፍል እና የማይንቀሳቀስ-መንገድ የመፍጠር አቅም ያላቸው መንገዶች (ለምሳሌ `/login`, `/refresh-cursor`) በ`src/shared/constants/spawnCapablePrefixes.ts` ውስጥ ባለው በregex ላይ የተመሰረተ `SPAWN_CAPABLE_PATTERNS` / `SPAWN_CAPABLE_PATTERN_ANCESTORS` ተጓዳኝ የተሸፈኑ ናቸው፣ እንጂ በጠፍጣፋው `SPAWN_CAPABLE_PREFIXES` ድርድር አይደለም — ጠፍጣፋው ድርድር እነሱን ለመያዝ ሙሉውን `/api/providers/` ቅድመ ቅጥያ መሸፈን ይኖርበታል፣ ይህም የርቀት ዳሽቦርዶች ለአቅራቢ CRUD በህጋዊ መንገድ የሚጠቀሙበትን የመንገድ ዛፍ ከመጠን በላይ ያሰፋል።
+#### ኦፕሬተር መመሪያ እና ኦዲት
 
-**መዳረሻን ማረጋገጥ** — ከሆስት ውጪ ምንም ነገር እነዚህን መንገዶች እንደማይደርስ ለማረጋገጥ:
+OmniRoute ከተገላቢጦሽ ተኪ ወይም መሿለኪያ ጀርባ (nginx, Caddy, Cloudflare Tunnel, Tailscale, Ngrok) ካሄዱ, የ loopback ቼክ አሁንም `403 LOCAL_ONLY` — የደንበኛ አድራሻው የማይመለስ ጥያቄን ይከላከላል.** auth ከመሮጥ በፊት** , ስለዚህ የፈሰሰ JWT ስፖን መድረስ አይችልም. ሁለት የኦፕሬተር ኃላፊነቶች ይቀራሉ፡-
 
-- በ`/dashboard/settings/security` ላይ ያለውን **የፍቃድ ክምችት** ይክፈቱ: የቀጥታውን `LOCAL_ONLY` ቅድመ-ቅጥያ ዝርዝር፣ የትኞቹ ቅድመ-ቅጥያዎች ሊታለፉ እንደሚችሉ፣ እና በኮምፓይል ጊዜ ሊፈጠሩ የሚችሉትን ("ሊታለፉ የማይችሉ") ስብስብ ያሳያል።
-- የእርስዎን ሪቨርስ-ፕሮክሲ / የመዳረሻ ምዝግብ ማስታወሻዎች ከላይ ለተጠቀሱት ቅድመ-ቅጥያዎች ከሉፕባክ ያልሆነ የደንበኛ አድራሻ ጋር ተጣምረው ይፈልጉ። ከ`403 LOCAL_ONLY` ይልቅ `200` የመለሰ ማንኛውም እንዲህ ያለ ምት ፕሮክሲው ትክክለኛውን የደንበኛ አይፒ እየደበቀ መሆኑን ያሳያል — ፕሮክሲውን ያስተካክሉ።
-- ከእነዚህ መንገዶች በአንዱ ላይ በOmniRoute ምዝግብ ማስታወሻዎች ውስጥ ያለ `403 LOCAL_ONLY` ጥበቃው እንደታሰበው እየሰራ መሆኑን ያሳያል እንጂ ሊታፈን የሚገባ ስህተት አይደለም።
+- **403 ደንበኛውን IP እንደ loopback በማጭበርበር “አስተካክል” አታድርጉ።** `X-Forwarded-For: 127.0.0.1` ማቀናበር ወይም የምንጭ አድራሻውን ወደ loopback የሚጽፍ ተኪ፣ ይህ ደረጃ የሚዘጋውን RCE ክፍል በትክክል እንደገና ይከፍታል። dashboard/API በፕሮክሲው — በኩል የማጋለጥ አቅም ያላቸውን መንገዶች በጭራሽ አታጋልጥ።
+- **የማስተዳደሪያ-ወሰን ማለፊያውን በትንሹ ያቆዩት።** በነባሪነት `/api/mcp/` ብቻ እና ተነባቢ-ብቻ `/api/resilience/connections` ሊታለፍ የማይችሉ ናቸው፣ እና በ `manage` -scoped API ቁልፍ ወይም በተረጋገጠ ዳሽቦርድ ክፍለ ጊዜ ብቻ። `SPAWN_CAPABLE_PREFIXES` በፍፁም ወደ ማለፊያ ዝርዝሩ ሊታከል አይችልም — የዞድ እቅድ አይቀበላቸውም እና `isLocalOnlyBypassableByManageScope` በ runtime (መከላከያ-በጥልቀት) ይክደዋቸዋል ይህም ዳሽቦርዱ "ሊታለፍ አይችልም" ሲል ምን ማለት ነው. ተመሳሳዩ የክህደት ዝርዝሩም ጥቂት LOCAL_ONLY መንገዶችን ይይዛል ነገር ግን የማይበቅሉ ነገር ግን በፍፁም ከርቀት መድረስ የለባቸውም — `/api/oauth/kiro/auto-import` (አስተናጋጅ-አካባቢያዊ Kiro ምስክርነት ፋይሎችን ያነባል)፣ `/api/oauth/cliproxy-import` (በአስተናጋጁ ላይ CLIProxyAPI auth ማውጫን ያነባል)፣ `/api/discovery/` እና `/api/issue-agent/`። የአሂድ ጊዜ ቅጽበተ-ፎቶ ጫኚው እንደዚህ ያሉ ግቤቶችን ከተከማቸ የቅንብሮች ረድፍ ይጥላል፣ እና የድሮው JSON ማስመጣት (`/api/settings/import-json`) የማለፊያ ቁልፎችን በጭራሽ አይጽፍም። እያንዳንዱ `LOCAL_ONLY_API_PREFIXES` ግቤት ወይ በከዳይ ዝርዝሩ ውስጥ ወይም እንደ ማለፊያ ብቁ (`tests/unit/authz/local-only-bypass-spawn-denylist.test.ts`) መገምገም አለበት። ተለዋዋጭ-ክፍል እና የማይንቀሳቀስ-መንገድ ችሎታ ያላቸው መንገዶች በ `/api/providers/` (ለምሳሌ `/login`፣ `/refresh-cursor`) የሚሸፈኑት በ regex ላይ በተመሰረተው `SPAWN_CAPABLE_PATTERNS` / `SPAWN_CAPABLE_PATTERN_ANCESTORS` ባልደረባ `src/shared/constants/spawnCapablePrefixes.ts` ውስጥ እንጂ በጠፍጣፋው `SPAWN_CAPABLE_PREFIXES` አደራደር አይደለም — የጠፍጣፋው አደራደር እነሱን ለመያዝ ሙሉውን `/api/providers/` ቅድመ ቅጥያ መሸፈን ነበረበት፣ የዛፍ ሰሌዳን በርቀት ለሚያሰራጭ የዛፍ ሰሌዳ መንገድ CRUD
 
-### ደረጃ 2 — `ALWAYS_PROTECTED`
+**የኦዲት መዳረሻ** — ከአስተናጋጅ ውጭ ምንም ነገር ወደነዚህ መንገዶች እንደማይደርስ ለማረጋገጥ፡-
 
-**የሚተገበረው በ:** `isAlwaysProtectedPath(path)` → `requireLogin=false` ማለፍን ይዘላል
-**ማለፊያ:** `requireLogin=false` ሲሆን ምንም የለም፤ `JWT` ሁልጊዜ ያስፈልጋል።
+- ክፈት** የፈቃድ ክምችት** `/dashboard/settings/security` ላይ፡ የቀጥታ LOCAL_ONLY ቅድመ ቅጥያ ዝርዝርን ያቀርባል፣ የትኞቹ ቅድመ ቅጥያዎች ሊታለፉ የሚችሉ ናቸው፣ እና የማጠናቀር-ጊዜ ስፓውን-ችሎታ ("ሊያልፍ የማይቻል") ስብስብ።
+- ከላይ ላሉት ቅድመ ቅጥያዎች የተገላቢጦሽ-ተኪ / የመዳረሻ ምዝግብ ማስታወሻዎችን ከloopback ካልሆነ የደንበኛ አድራሻ ጋር ይጣመሩ። `403 LOCAL_ONLY` ይልቅ `200` የመለሰ ማንኛውም መምታት ፕሮክሲው እውነተኛውን ደንበኛን እየሸፈነ ነው IP — ተኪውን አስተካክል።
+- በ OmniRoute `403 LOCAL_ONLY` ማስታወሻዎች ውስጥ ከእነዚህ ዱካዎች ለአንዱ ጠባቂው እንደታሰበው እየሰራ ነው እንጂ ለማፈን ስህተት አይደለም።
 
-እነዚህ መንገዶች አጥፊ ወይም የማይቀለበሱ ናቸው። በ"የይለፍ ቃል የሌለው" ጭነት ውስጥ መፍቀድ ማለት በተመሳሳይ `LAN` ላይ ያለ ማንኛውም ሰው ዳታቤዙን ሊያጠፋ ወይም የሰርቨሩን ሂደት ሊያቆም ይችላል ማለት ነው።
+#### ከጥሪ ጣቢያ መመርመሪያ በር ጋር በርቀት ሊደረስባቸው የሚችሉ መንገዶች
 
-| መንገድ                                      | ምክንያት                                                    |
-| :---------------------------------------- | :------------------------------------------------------- |
-| `/api/shutdown`                           | የሰርቨሩን ሂደት ያቋርጣል                                         |
-| `/api/settings/database`                  | የዳታቤዝ ወደ ውጭ መላክ፣ ማስገባት እና ማጥፋት                           |
-| `/api/db-backups`                         | ሙሉ የዳታቤዝ ምትኬ ማህደር መዳረሻ                                   |
-| `/api/settings/export-json`               | ሙሉውን የቅንብሮች ብሎብ (ምስጢሮችን ጨምሮ) ወደ ውጭ ይልካል                  |
-| `/api/settings/import-json`               | ሙሉውን የቅንብሮች ብሎብ ይተካዋል                                    |
-| `/api/providers/health-autopilot/actions` | የአውቶፓይለት የማስተካከያ እርምጃዎችን ይፈጽማል                           |
-| `/api/settings/obsidian`                  | ለማንኛውም ቮልት ስር ዳግም ጥቅም ላይ ሊውሉ የሚችሉ የWebDAV ምስክርነቶችን ይፈጥራል |
+አንዳንድ መንገዶች ከርቀት ዳሽቦርድ ሊደረስባቸው የሚችሉ ሆነው መቆየት አለባቸው ነገር ግን ለአካባቢው ጠሪዎች የአስተናጋጅ-ጎን መጠይቅ (`which <binary>`, `<binary> --version`, `tailscale status --json`) ያሂዱ። LOCAL_ONLY ለ `GET` አይደሉም; በምትኩ ተቆጣጣሪው የታመነውን የአቻ ፍርድ በ `getRequestPeerLocality()` (`src/shared/utils/apiAuth.ts`) ያነብባል እና ለ `loopback` / `lan` ደዋዮች ብቻ ምርመራውን ያካሂዳል። `remote` ደዋይ ከማይፈልቁ ምንጮች (የቀጠለ ሁኔታ፣ መቼቶች፣ fs ቼኮች)፣ ባንዲራ የተደረገ `probed: false` ተመሳሳይ የምላሽ ቅርጽ ያገኛል።
 
-**ጥሰት ሲከሰት የሚሰጥ ምላሽ:** `401 Authentication required`
+| መንገድ                                                             | ለርቀት ደዋዮች ምርመራ ተዘሏል።                                               |
+| ---------------------------------------------------------------- | ------------------------------------------------------------------ |
+| `POST /api/providers/{id}/test`, `/api/providers/test-batch`     | CLI Runtime probe (`allowLocalRuntimeProbe`) እና CLI-fallback spawn |
+| `POST /api/providers/{id}/sync-models`, `GET .../models`         | Rosebud CLI ካታሎግ ግኝት; የርቀት ደዋይ 403 ያገኛል                            |
+| `POST /api/v1/images/generations`                                | Rosebud CLI ትውልድ; የርቀት ደዋይ ከማንኛውም ሥራ በፊት 403 ያገኛል                  |
+| `GET /api/headroom/status`                                       | `which headroom` እና python `--version` መመርመሪያዎች                    |
+| `GET /api/tunnels/tailscale`, `GET /api/tunnels/tailscale/check` | `which tailscale`, `tailscale status/funnel --json`, `which brew`  |
+| `GET /api/tunnels/cloudflared` (GET-ከ LOCAL_ONLY ነፃ)             | `which cloudflared` PATH ፍለጋ                                       |
 
-`/api/settings/obsidian` የ`/webdav` ንዑስ ክፍሉን ይሸፍናል: `POST` የWebDAV ፋይል አገልግሎትን — ከNext.js በፊት ባለው ብጁ Node ንብርብር የሚቀርበው፣ ከዚህ ፓይፕላይን ውጪ — ደዋይ በመረጠው ስር ላይ ይጠቁማል እና አዲስ የተፈጠሩ Basic ምስክርነቶችን ያሳያል፣ `DELETE` ያሽከረክራቸዋል፣ እና የወላጅ `POST` የObsidian REST API ቶከንን ያከማቻል። GHSA-62vw የ`GET` የይለፍ ቃል መገለጥን ብቻ ደብቆ ነበር፤ አሰጣጡ አሁንም በፌይል-ኦፕን ደረጃ ላይ ነበር (GHSA-7pq4-8pvv-rx7r)። `enableObsidianVaultSync()` በተጨማሪም የዳታ ማውጫው የሆነ፣ በውስጡ ያለ፣ ወይም የያዘ ቮልትን አይቀበልም።
+አስተናጋጁን የሚመረምር አዲስ የተነበበ መንገድ ተመሳሳይ ስርዓተ-ጥለት ይከተላል ወይም LOCAL_ONLY የተመደበ ነው።
 
-### አዲስ ጭነት ቡትስትራፕ ሉፕባክ-ብቻ ነው — በእውነተኛ ፒር እንጂ በ`Host` አይደለም
+### ደረጃ 2 — ALWAYS_PROTECTED
 
-ምንም የአስተዳደር የይለፍ ቃል ካልተዋቀረ (እና `INITIAL_PASSWORD` ከሌለ)፣ በ`src/shared/utils/apiAuth.ts` ውስጥ ያለው `isAuthRequired()` ስም-አልባውን ቡትስትራፕ **ለሉፕባክ ፒሮች ብቻ** ክፍት ያደርገዋል። ሉፕባክ የሚወሰነው ከታመኑ የፒር ምልክቶች ነው፣ በቅደም ተከተል: ቶከን-የተለጠፈው እውነተኛ የTCP ፒር (`PEER_IP_HEADER` + `VIA_PROXY_HEADER`፣ ፖሊሲው የሚያየው)፣ የፓይፕላይኑ የራሱ `AUTHZ_HEADER_PEER_LOCALITY` ውሳኔ (የመንገድ አስተናጋጆች የሚያዩት፣ `OMNIROUTE_PEER_STAMP_TOKEN` ሲዋቀር ብቻ የሚታመን)፣ ወይም ለቀጥታ ደዋዮች እውነተኛ ሶኬት ፒር። `Host` / `nextUrl.hostname` በጭራሽ አይታዩም፣ እና የመጀመሪያው የይለፍ ቃል መጻፍ (`POST /api/settings/require-login`) ለእያንዳንዱ የአውታረ መረብ ፒር ክፍት ከመሆን ይልቅ በተመሳሳይ ገደብ ስር ነው (GHSA-7pq4-8pvv-rx7r)። `managementPolicy` የራሱን `peerContext` ውሳኔ በግልጽ ያስተላልፋል፣ ስለዚህ የመጀመሪያው (ከመቀነሱ በፊት) የጥያቄ ራስጌዎች በጭራሽ አይወስኑትም።
+**የሚተገበረው በ፡** `isAlwaysProtectedPath(path)` → `requireLogin=false` ማለፍን ይዝለሉ** ማለፍ፡** መቼም `requireLogin=false`; JWT ሁልጊዜ ያስፈልጋል
 
-### ደረጃ 3 — አስተዳደር (ነባሪ)
+እነዚህ መንገዶች አጥፊ ወይም የማይመለሱ ናቸው። "የይለፍ ቃል የለም" እንዲጭኑ መፍቀድ ማለት በተመሳሳይ LAN ላይ ያለ ማንኛውም ሰው የውሂብ ጎታውን ማጽዳት ወይም የአገልጋዩን ሂደት ሊገድል ይችላል ማለት ነው።
 
-ሁሉም ሌሎች የአስተዳደር መንገዶች። `requireLogin=false` ካልተዋቀረ በስተቀር ማረጋገጫ ያስፈልጋል። የCLI ቶከኖች እነዚህን መንገዶች ማረጋገጥ ይችላሉ (ሉፕባክ + ትክክለኛ HMAC)።
+| መንገድ                                      | ምክንያት                                                  |
+| ----------------------------------------- | ------------------------------------------------------ |
+| `/api/shutdown`                           | የአገልጋዩን ሂደት ያቋርጣል                                      |
+| `/api/settings/database`                  | የውሂብ ጎታ ወደ ውጪ መላክ፣ ማስመጣት እና መጥረግ                       |
+| `/api/db-backups`                         | ሙሉ የውሂብ ጎታ የመጠባበቂያ ማህደር መዳረሻ                           |
+| `/api/settings/export-json`               | ሙሉውን የቅንብሮች ብልጭታ (ምስጢሮችን ጨምሮ) ወደ ውጭ ይልካል።              |
+| `/api/settings/import-json`               | የሙሉ ቅንጅቶችን ነጠብጣብ ይተካል።                                 |
+| `/api/providers/health-autopilot/actions` | የራስ-ሙከራ ማስተካከያ እርምጃዎችን ያከናውናል                          |
+| `/api/settings/obsidian`                  | Mints እንደገና ጥቅም ላይ ሊውል የሚችል WebDAV creds ለማንኛውም ቮልት ስር |
+| `/api/relay/tokens`                       | ሚንትስ፣ ዝርዝሮች፣ አርትዖቶች እና የማስተላለፊያ ቶከኖችን ይሽራል።            |
+| `/api/agent-skills/generate`              | በአስተናጋጁ ላይ የክህሎት ማህደሮችን ይጽፋል እና ይቆርጣል                  |
+| `/api/skills/marketplace/install`         | ለእያንዳንዱ ቁልፍ ሁለንተናዊ ችሎታ ይጭናል።                           |
+| `/api/skills/skillssh/install`            | ለእያንዳንዱ ቁልፍ ሁለንተናዊ ችሎታ ይጭናል።                           |
+| `/api/cli-tools/apply`                    | የኦፕሬተሩን አስተናጋጅ CLI ውቅረት እንደገና ይጽፋል                     |
+| `/api/cli-tools/guide-settings`           | በመመሪያ የሚመሩ CLI ውቅር ፋይሎችን ይጽፋል                          |
+| `/api/cli-tools/hermes-agent-settings`    | የ Hermes ወኪል ውቅረት ይጽፋል                                 |
+| `/api/cli-tools/backups`                  | CLI ውቅር ምትኬዎችን ወደነበረበት ይመልሳል እና ይሰርዛል                  |
+| `/api/log-export`                         | ምዝግብ ማስታወሻዎችን ወደ የተዋቀረ መድረሻ ይልካል።                      |
+| `/api/restart`                            | የአገልጋዩን ሂደት እንደገና ያስጀምራል።                              |
+
+**ጥሰት ላይ ምላሽ:** `401 Authentication required`
+
+`/api/settings/obsidian` የ `/webdav` ልጁን ይሸፍናል `POST` በብጁ መስቀለኛ መንገድ Next.js በፊት ያገለገለውን የ WebDAV ፋይል አገልግሎት ይጠቁማል — ከዚህ የቧንቧ መስመር — ውጪ በጠሪው በተመረጠው ስር እና አዲስ የተመረተ መሰረታዊ ምስክርነቶችን ያስተጋባል፣ `DELETE` ያሽከረክራል፣ እና ወላጅ `POST` REST Obsidian API ያከማቻል። GHSA-62vw የ `GET` የይለፍ ቃል መገለጡን ብቻ ሸፍኗል። እትሙ አሁንም አልተሳካም-ክፍት ደረጃ (GHSA-7pq4-8pvv-rx7r) ላይ ነበር። `enableObsidianVaultSync()` በተጨማሪም በውስጡ የተቀመጠውን ወይም የውሂብ ማውጫውን የያዘ ቮልት ውድቅ ያደርጋል።
+
+#### የምስክር ወረቀት ወደ ውጭ መላክ እና መልሶ ማቋቋም ኦፕሬተር-ብቻ ናቸው።
+
+ከላይ ያለው ደረጃ የሚወስነው _አንዳንድ_ ምስክርነት ያስፈልግ እንደሆነ ብቻ ነው። የተከማቹ ምስክርነቶችን የሚያወርዱባቸው መንገዶች በተቆጣጣሪው ውስጥ ሁለተኛ ቼክ ይጨምራሉ `GET /api/settings/export-json` (የተመሰከረላቸው የአቅራቢዎች ግንኙነቶች እና ጥሬ API ቁልፎች)፣ `GET /api/db-backups/export` (የ SQLite ፋይል) እና `GET /api/db-backups/exportAll` (ሙሉ ማህደር) `requireOperatorCredential()` (`src/lib/api/operatorCredential.ts`) ይደውሉ። የዳሽቦርድ ክፍለ ጊዜን፣ የአካባቢውን CLI ርዕሰ ጉዳይ ወይም የመግቢያ ተሰናክሏል፣ እና `403` ለማንኛውም ወሰን API ቁልፎችን ( `manage` እና `admin` ጨምሮ) እና ለ `oma_` መዳረሻ ቶከኖች ይመልሳል። አጥፊዎቹ አቻዎች ተመሳሳይ ድንበር ይይዛሉ `POST /api/db-backups/import` (የተሰቀለ `.sqlite`፣ `dryRun=true` ተካትቷል)፣ `POST /api/db-backups` (የተከማቸ ምትኬን በመታወቂያ ወደነበረበት ይመልሱ) እና `POST /api/settings/import-json` (የቆየ JSON መልሶ ማግኛ) የቀጥታ ዳታቤዙን ወይም አጠቃላይ settings/connections/API-key ስብስብን ይተኩ፣ ስለዚህ የማሽን ምስክርነትም ሊያስነሳቸው አይችልም። የመልሶ ማግኛ ነጥቦችን ማጥፋት ተመሳሳይ ወሰን አለው `DELETE /api/db-backups` (የጽዳት — የቅርብ ጊዜውን N / ጠብታ ከ D ቀናት በላይ ያቆዩ) እና `PATCH /api/db-backups` (ማቆያ ቅንጅቶች) ምክንያቱም ዘላቂው ማቆየት `cleanupDbBackups()` ከእያንዳንዱ አውቶማቲክ ምትኬ (`src/lib/db/backup.ts`) በኋላ የሚተገበረው በትክክል ነው ፣ ስለሆነም `keepLatest: 1` የሚያድን የማሽን ምስክር ወረቀት በሚቀጥለው ቅጽበታዊ ገጽ እይታ ላይ ሁሉንም ነገር ይቆርጣል። ምትኬዎችን መዘርዘር እና መፍጠር (`GET`/`PUT /api/db-backups`) ተራ የአስተዳደር ማረጋገጫን ያቆዩ። የማመሳሰል ማስመሰያ አሰጣጥ (`POST /api/sync/tokens`) ተመሳሳዩን ረዳት ይጠቀማል፣ እና የታመነ loopback የውስጥ አገልግሎት ማስመሰያ።
+
+### ትኩስ የተጫነ ቡትስተራፕ loopback-ብቻ — በእውነተኛ አቻ እንጂ `Host` አይደለም።
+
+ምንም የአስተዳደር ይለፍ ቃል ካልተዋቀረ (እና ምንም `INITIAL_PASSWORD` የለም)፣ `isAuthRequired()` በ `src/shared/utils/apiAuth.ts` ውስጥ ማንነቱ ያልታወቀ የቡት ማሰሪያ ክፍት ያደርገዋል።** ለ loopback እኩዮች ብቻ** . Loopback ከታመኑት የአቻ ምልክቶች እንደ ቅደም ተከተላቸው ይወሰናል፡ ማስመሰያው-የታተመ እውነተኛ TCP አቻ (`PEER_IP_HEADER` + `VIA_PROXY_HEADER`፣ ፖሊሲው የሚያየው)፣ የቧንቧው የራሱ `AUTHZ_HEADER_PEER_LOCALITY` ፍርድ (የመሄጃ ተቆጣጣሪዎች የሚያዩት፣ `OMNIROUTE_PEER_STAMP_TOKEN` ሲዘጋጅ ብቻ ነው የሚታመነው) ወይም ለቀጥታ ደዋዮች እውነተኛ የሶኬት አቻ። `Host` / `nextUrl.hostname` በፍፁም አልተማከሩም እና የመጀመሪያው የይለፍ ቃል መፃፍ (`POST /api/settings/require-login`) ለእያንዳንዱ የኔትወርክ አቻ (GHSA-7pq4-8pvv-rx7r) ከመክፈት ይልቅ በተመሳሳይ ገደብ ውስጥ ነው። `managementPolicy` የራሱን `peerContext` ብይን በግልፅ አሳልፏል፣ ስለዚህ የ ORIGINAL (ቅድመ-ስትሪፕ) ጥያቄ ራስጌዎች በጭራሽ አይወስኑም።
+
+### ደረጃ 3 — MANAGEMENT (ነባሪ)
+
+ሁሉም ሌሎች የአስተዳደር መንገዶች. `requireLogin=false` ካልተዋቀረ በስተቀር ማረጋገጥ ያስፈልጋል። CLI ቶከኖች እነዚህን መንገዶች ማረጋገጥ ይችላሉ (loopback + የሚሰራ HMAC)።
 
 ## የግምገማ ቅደም ተከተል
 
@@ -175,30 +210,32 @@ managementPolicy.evaluate(ctx)
 | `tests/unit/authz/routeGuard.test.ts`        | ለደረጃ ረዳቶች unit ሙከራዎች   |
 | `tests/unit/authz/management-policy.test.ts` | ለevaluate() unit ሙከራዎች |
 
-## በOpenAPI ውስጥ የደህንነት ደረጃዎችን መመዝገብ
+## በ OpenAPI ውስጥ የደህንነት ደረጃዎችን መመዝገብ
 
-ወደ `docs/openapi.yaml` አዲስ ዱካ ሲያክሉ፣ ዱካው በ`routeGuard.ts` የተመደበ ከሆነ ተዛማጁን vendor extension ይተግብሩ፦
+አዲስ መንገድ ወደ `docs/openapi.yaml` ሲጨምሩ፣ መንገዱ በ `routeGuard.ts` ከተመደበ ተጓዳኝ የአቅራቢውን ቅጥያ ይተግብሩ
 
-| የrouteGuard.ts ምደባ           | YAML ማብራሪያ                 | አስገዳጅነት                               |
-| ---------------------------- | -------------------------- | ------------------------------------- |
-| `LOCAL_ONLY_API_PREFIXES`    | `x-loopback-only: true`    | loopback ካልሆነ በማንኛውም ሁኔታ ይታገዳል        |
-| `ALWAYS_PROTECTED_API_PATHS` | `x-always-protected: true` | `requireLogin=false` ቢሆንም auth ያስፈልጋል |
-| ውስጣዊ admin/debug ዱካ          | `x-internal: true`         | በነባሪ ከ/dashboard/api-endpoints ይደበቃል  |
-| ምንም (ይፋዊ / መደበኛ auth)        | (ማብራሪያ አያስፈልግም)            | በመደበኛ `requireLogin` የሚቆጣጠር መዳረሻ      |
+| routeGuard.ts ምደባ               | YAML ማብራሪያ                 | ማስፈጸም                                                                |
+| ------------------------------- | -------------------------- | -------------------------------------------------------------------- |
+| `LOCAL_ONLY_API_PREFIXES`       | `x-loopback-only: true`    | ነፃ ካልሆነ በስተቀር የአካባቢ ደረጃ ይተገበራል።                                      |
+| `LOCAL_ONLY_API_GET_EXEMPTIONS` | ነፃ በሆነው ቀዶ ጥገና ላይ የለም።     | አስተማማኝ ዘዴዎች (GET/HEAD/OPTIONS) በእነዚያ መንገዶች ላይ ሊደረስባቸው የሚችሉ ሆነው ይቆያሉ። |
+| `ALWAYS_PROTECTED_API_PATHS`    | `x-always-protected: true` | በ `requireLogin=false` እንኳን ማረጋገጥ ያስፈልጋል                             |
+| የውስጥ admin/debug መንገድ           | `x-internal: true`         | በነባሪነት ከ/ዳሽቦርድ/api-endpoints ተደብቋል                                   |
+| የለም (የሕዝብ / መደበኛ ማረጋገጫ)         | (ምንም ማብራሪያ አያስፈልግም)        | መደበኛ `requireLogin` -controlled መዳረሻ                                 |
 
 ### ማረጋገጫ
 
-ሁለት scripts በYAML ማብራሪያዎች እና በ`routeGuard.ts` መካከል ያለውን ወጥነት ያስገድዳሉ፦
+ሁለት ስክሪፕቶች YAML ማብራሪያዎች እና `routeGuard.ts` መካከል ያለውን ወጥነት ያስገድዳሉ፡-
 
-- `scripts/check/check-openapi-coverage.mjs` — ሽፋኑ < 99% ከሆነ ይከሽፋል
-- `scripts/check/check-openapi-security-tiers.mjs` — የ`x-loopback-only` ወይም
-  `x-always-protected` ማብራሪያዎች ከcompile-time ቋሚዎች የተለዩ ከሆኑ ይከሽፋል
+- ሽፋን < 99% ከሆነ `scripts/check/check-openapi-coverage.mjs` — አይሳካም
+- `x-loopback-only` ወይም `x-always-protected` ማብራሪያዎች ከተጠናቀረ ጊዜ ቋሚዎች ከተለያዩ `scripts/check/check-openapi-security-tiers.mjs` — አይሳካም
 
-ሁለቱም scripts በpre-commit hook እና በCI ውስጥ ይሰራሉ።
+ሁለቱም ስክሪፕቶች በቅድመ-commit መንጠቆ እና በ CI ውስጥ ይሰራሉ።
 
-### የሐሰት አዎንታዊ ውጤት ደንብ
+### የውሸት አዎንታዊ ህግ
 
-`x-always-protected` ወይም `x-loopback-only` በ`routeGuard.ts` ቋሚ ውስጥ **በሌለ** ዱካ ላይ ከተመዘገበ፣ coverage script ይከሽፋል። መፍትሔው ሁልጊዜ YAMLን `routeGuard.ts` በተግባር ከሚያስገድደው ጋር ማስማማት ነው — የአስገዳጅነት ሎጂኩን ሳይተገብሩ ዱካዎችን ወደ `routeGuard.ts` ማከል አይደለም።
+በ `LOCAL_ONLY_API_GET_EXEMPTIONS` ውስጥ የተዘረዘረው መንገድ በአስተማማኝ ዘዴው ላይ `x-loopback-only` መሸከም የለበትም፡ የሩጫ ሰዓቱ ሆን ተብሎ እንዲደረስባቸው ያደርጋቸዋል (በዋሻው የሚቀርብ ዳሽቦርድ ይመርጣቸዋል። ፈታኙ ይህንን አቅጣጫም ያስፈጽማል።
+
+`x-always-protected` ወይም `x-loopback-only` በ `routeGuard.ts` ቋሚ ውስጥ NOT በሆነ መንገድ ላይ ከተገለጸ የሽፋን ስክሪፕቱ አይሳካም። የማስፈጸሚያ አመክንዮውን ሳይተገበር — ወደ `routeGuard.ts` እንዳይጨምር ለማድረግ ሁልጊዜም YAML ን ወደ `routeGuard.ts` ማቀናጀት ነው።
 
 ---
 

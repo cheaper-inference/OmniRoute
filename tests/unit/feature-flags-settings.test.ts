@@ -3,6 +3,15 @@ import assert from "node:assert/strict";
 import os from "node:os";
 import path from "node:path";
 import fs from "node:fs";
+import { seedDataDirFromTemplate } from "../_setup/dbTemplate.ts";
+import {
+  catalogProblems,
+  exportedFlagDefinitions,
+  flagKeysAcrossModules,
+  loadFlagModules,
+  registryProblems,
+  unregisteredFlagProblems,
+} from "../helpers/featureFlagCatalogInvariants.ts";
 
 // Set DATA_DIR to temp dir before any imports that touch DB
 const tmpDir = fs.mkdtempSync(path.join(os.tmpdir(), "omniroute-test-flags-"));
@@ -31,43 +40,67 @@ const {
   areContextWindowChecksDisabled,
 } = await import("../../src/shared/utils/featureFlags.ts");
 
-// #10889 added OMNIROUTE_OIDC_DISABLE_PASSWORD_LOGIN, bumping the count to 51.
-// The codex-app-server work then added OMNIROUTE_CODEX_APP_SERVER_ENABLED
-// (feature flag gating the opt-in Codex app-server WebSocket transport),
-// bumping it from 51 to 52. NO_THINKING_ALIAS_ENABLED (master switch for the
-// no-think/<provider>/<model> gateway aliases) then bumped it from 52 to 53.
-// OMNIROUTE_DISABLE_THINKING_LEVEL_VARIANTS bumped it from 53 to 54;
-// the dead ONEPROXY_ENABLED (readerless since the 1proxy purge, #12091)
-// brought it back to 53. UNIVERSAL_CONTEXT_HANDOFF_ENABLED bumped it to 54.
-// #13641 added SEARCH_STATS_HIDE_DELETED_CONNECTIONS, bumping the count to 56.
-// 893fef9c added OPENCODE_PARK_AND_RESUME (74 -> 75); FLUSH_EMPTY_RETRY_ENABLED
-// (flush empty-turn retry, default off) bumps it to 76. ROTATION_ATTRIBUTION
-// (rotation skipped/served masked ids + proxy-log request correlation, all
-// read-only diagnostics) takes it to 77. STREAM_READINESS_STALL_RETRY
-// (one bounded retry when a stream stalls before usable output, default off)
-// takes it to 78.
-// OPENCODE_POOL_RESELECT (re-select a pool member per attempt after a
-// per-address 429, default off) takes the registry to 79.
-// PROXY_POOL_SHARED_EGRESS_ORDER (shared-egress pool ordering, default off)
-// takes it to 80.
-// PROXY_OPERATOR_EGRESS_ENABLED (operator-pushed dated observed addresses per
-// pool member, default off) takes it to 82; USAGE_LIMIT_IGNORE_UNPRICED (#14799,
-// opt-in flag to count unpriced usage as $0 in USD quotas, default off) to 83;
-// REASONING_REPLAY_ENABLED (#12486, default on) to 84; COMBO_AUTO_PRUNE_STALE_STEPS
-// (#13505, default off) to 85.
-const EXPECTED_FEATURE_FLAG_COUNT = 85;
+// No flag total is written in this file: the registry size follows from the definitions.
+// tests/helpers/featureFlagCatalogInvariants.ts holds the invariants that replace it.
+const flagModules = await loadFlagModules();
 
 // ──────────────────────────────────────────────────────
 // Test group 1 — Flag definitions registry
 // ──────────────────────────────────────────────────────
 describe("featureFlagDefinitions", () => {
-  it(`has exactly ${EXPECTED_FEATURE_FLAG_COUNT} flag definitions`, () => {
-    assert.strictEqual(FEATURE_FLAG_DEFINITIONS.length, EXPECTED_FEATURE_FLAG_COUNT);
+  it("registers every definition its flag modules export", () => {
+    const withDefinitions = flagModules.filter(
+      (m) => exportedFlagDefinitions(m.exports).length > 0
+    );
+    assert.ok(withDefinitions.length > 1, "expected the registry and its per-area flag modules");
+    assert.deepEqual(unregisteredFlagProblems(FEATURE_FLAG_DEFINITIONS, flagModules), []);
+    assert.strictEqual(FEATURE_FLAG_DEFINITIONS.length, flagKeysAcrossModules(flagModules).size);
   });
 
-  it("has unique keys for all flags", () => {
-    const keys = FEATURE_FLAG_DEFINITIONS.map((d) => d.key);
-    assert.strictEqual(new Set(keys).size, EXPECTED_FEATURE_FLAG_COUNT);
+  it("keeps the documented catalog in sync with the registry, one row per flag", () => {
+    const catalog = fs.readFileSync(
+      new URL("../../docs/reference/FEATURE_FLAGS.md", import.meta.url),
+      "utf8"
+    );
+    assert.deepEqual(catalogProblems(FEATURE_FLAG_DEFINITIONS, catalog), []);
+  });
+
+  it("resolves the unpriced budget policy description from every locale", () => {
+    const def = FEATURE_FLAG_DEFINITIONS.find((d) => d.key === "UNPRICED_USAGE_BUDGET_POLICY");
+    assert.ok(def);
+    assert.equal(
+      def.descriptionI18nKey,
+      "featureFlags.definitions.UNPRICED_USAGE_BUDGET_POLICY.description"
+    );
+    const messagesDir = new URL("../../src/i18n/messages/", import.meta.url);
+    for (const filename of fs.readdirSync(messagesDir).filter((name) => name.endsWith(".json"))) {
+      const messages = JSON.parse(fs.readFileSync(new URL(filename, messagesDir), "utf8"));
+      const description =
+        messages.featureFlags?.definitions?.UNPRICED_USAGE_BUDGET_POLICY?.description;
+      assert.equal(typeof description, "string", `missing policy description in ${filename}`);
+      assert.ok(description.trim(), `blank policy description in ${filename}`);
+    }
+  });
+
+  it("registers all five usage flags as default-off runtime booleans", () => {
+    for (const key of [
+      "FAMILY_FALLBACK_BILL_SERVED_MODEL_ENABLED",
+      "NONSTREAM_USAGE_NULL_TTFT_ENABLED",
+      "NONSTREAM_REFUSED_REPLY_FAILURE_ACCOUNTING_ENABLED",
+      "NONSTREAM_UPSTREAM_FAILURE_BILLED_USAGE_ENABLED",
+      "CLAUDE_NONSTREAM_EXTRA_USAGE_BACKGROUND_SYNC_ENABLED",
+    ]) {
+      const flag = FEATURE_FLAG_DEFINITIONS.find((candidate) => candidate.key === key);
+      assert.ok(flag, `missing ${key}`);
+      assert.equal(flag.defaultValue, "false", key);
+      assert.equal(flag.category, "runtime", key);
+      assert.equal(flag.type, "boolean", key);
+      assert.equal(flag.requiresRestart, false, key);
+    }
+  });
+
+  it("has unique keys and every required field for all flags", () => {
+    assert.deepEqual(registryProblems(FEATURE_FLAG_DEFINITIONS), []);
   });
 
   it("has valid categories for all flags", () => {
@@ -205,6 +238,17 @@ describe("featureFlagDefinitions", () => {
     );
   });
 
+  it("defines the Antigravity Go TLS transport as a default-off network boolean", () => {
+    const def = FEATURE_FLAG_DEFINITIONS.find(
+      (flag) => flag.key === "ANTIGRAVITY_GO_TLS_TRANSPORT_ENABLED"
+    );
+    assert.ok(def);
+    assert.equal(def.category, "network");
+    assert.equal(def.type, "boolean");
+    assert.equal(def.defaultValue, "false");
+    assert.equal(def.requiresRestart, true);
+  });
+
   it("defines control-plane proxy direct fallback as a network boolean flag disabled by default", () => {
     const def = FEATURE_FLAG_DEFINITIONS.find(
       (d) => d.key === "OMNIROUTE_CONTROL_PLANE_PROXY_DIRECT_FALLBACK"
@@ -229,6 +273,15 @@ describe("featureFlagDefinitions", () => {
   it("defines OPENCODE_USER_BLOCKED_ROTATION as an opt-in network boolean flag disabled by default", () => {
     const def = FEATURE_FLAG_DEFINITIONS.find((d) => d.key === "OPENCODE_USER_BLOCKED_ROTATION");
     assert.ok(def, "OPENCODE_USER_BLOCKED_ROTATION should exist");
+    assert.strictEqual(def.category, "network");
+    assert.strictEqual(def.type, "boolean");
+    assert.strictEqual(def.defaultValue, "false");
+    assert.strictEqual(def.requiresRestart, false);
+  });
+
+  it("defines OPENCODE_FREE_TIER_EGRESS_PROBE as an opt-in network boolean flag disabled by default", () => {
+    const def = FEATURE_FLAG_DEFINITIONS.find((d) => d.key === "OPENCODE_FREE_TIER_EGRESS_PROBE");
+    assert.ok(def, "OPENCODE_FREE_TIER_EGRESS_PROBE should exist");
     assert.strictEqual(def.category, "network");
     assert.strictEqual(def.type, "boolean");
     assert.strictEqual(def.defaultValue, "false");
@@ -389,6 +442,7 @@ describe("featureFlags DB module", () => {
     core.resetDbInstance();
     fs.rmSync(tmpDir, { recursive: true, force: true, maxRetries: 5, retryDelay: 100 });
     fs.mkdirSync(tmpDir, { recursive: true });
+    seedDataDirFromTemplate(core, tmpDir);
   }
 
   beforeEach(() => {
@@ -448,6 +502,7 @@ describe("resolveFeatureFlag", () => {
     core.resetDbInstance();
     fs.rmSync(tmpDir, { recursive: true, force: true, maxRetries: 5, retryDelay: 100 });
     fs.mkdirSync(tmpDir, { recursive: true });
+    seedDataDirFromTemplate(core, tmpDir);
   }
 
   beforeEach(() => {
@@ -490,8 +545,10 @@ describe("resolveFeatureFlag", () => {
     });
 
     it("returns true for '1'", () => {
-      setFeatureFlagOverride("SKILLS_SANDBOX_NETWORK_ENABLED", "1");
-      assert.ok(isFeatureFlagEnabled("SKILLS_SANDBOX_NETWORK_ENABLED"));
+      // SKILLS_SANDBOX_NETWORK_ENABLED is environment-only (its consumers read
+      // process.env), so it can no longer stand in for a DB-backed boolean.
+      setFeatureFlagOverride("COMBO_AUTO_PRUNE_STALE_STEPS", "1");
+      assert.ok(isFeatureFlagEnabled("COMBO_AUTO_PRUNE_STALE_STEPS"));
     });
 
     it("returns true for 'yes'", () => {
@@ -516,9 +573,12 @@ describe("resolveFeatureFlag", () => {
   });
 
   describe("resolveAllFeatureFlags", () => {
-    it(`returns all ${EXPECTED_FEATURE_FLAG_COUNT} flags`, () => {
+    it("returns one entry per flag definition, in registry order", () => {
       const all = resolveAllFeatureFlags();
-      assert.strictEqual(all.length, EXPECTED_FEATURE_FLAG_COUNT);
+      assert.deepStrictEqual(
+        all.map((f) => f.key),
+        FEATURE_FLAG_DEFINITIONS.map((d) => d.key)
+      );
     });
 
     it("marks DB-overridden flags with source 'db'", () => {

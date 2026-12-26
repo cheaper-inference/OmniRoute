@@ -1,5 +1,18 @@
 import { appendToolCallArgumentDelta } from "../utils/toolCallArguments.ts";
 import { sanitizeErrorMessage } from "../utils/error.ts";
+import { classifyChoicelessErrorFrame } from "../utils/streamErrorFormat.ts";
+import { isIncompleteFinishReason } from "../utils/finishReason.ts";
+import { claudeServerToolUseSchema } from "../utils/claudeServerToolUse.ts";
+import { pickResponsesSnapshot } from "./sseParser/responsesSnapshot.ts";
+import {
+  TRUNCATED_STREAM_CLAUDE_STOP_REASON,
+  TRUNCATED_STREAM_FINISH_REASON,
+  TRUNCATED_STREAM_RESPONSES_INCOMPLETE_REASON,
+  hasSseDoneMarker,
+  markTruncatedStreamBody,
+  isCompleteToolCallArguments,
+  withholdCutToolCalls,
+} from "./sseParser/truncation.ts";
 
 /**
  * Extract a provider error message from a buffered SSE stream that carries an
@@ -19,6 +32,26 @@ import { sanitizeErrorMessage } from "../utils/error.ts";
  * to the normal parsers).
  */
 export function extractSSEErrorMessage(rawSSE: unknown): string | null {
+  return extractSSEErrorFrame(rawSSE)?.message ?? null;
+}
+
+/** An HTTP error status carried by an SSE error frame: `error.status`, else a numeric `error.code`. */
+function frameErrorStatus(err: unknown): number | undefined {
+  if (!err || typeof err !== "object" || Array.isArray(err)) return undefined;
+  const { status, code } = err as Record<string, unknown>;
+  for (const value of [status, code]) {
+    if (typeof value === "number" && Number.isInteger(value) && value >= 400 && value <= 599) {
+      return value;
+    }
+  }
+  return undefined;
+}
+
+/**
+ * Like {@link extractSSEErrorMessage}, but also returns the frame's own HTTP status (400-599)
+ * when it has one, so a 429 inside an error frame keeps its class for fallback and client retry.
+ */
+export function extractSSEErrorFrame(rawSSE: unknown): { message: string; status?: number } | null {
   const lines = String(rawSSE || "").split("\n");
 
   for (const line of lines) {
@@ -42,7 +75,13 @@ export function extractSSEErrorMessage(rawSSE: unknown): string | null {
     if (Array.isArray(record.choices)) continue;
 
     const err = record.error;
-    if (err == null) continue;
+    if (err == null) {
+      // Gateways also fail without an `error` key: `{"statusCode":429,...}` on HTTP 200.
+      const frame = classifyChoicelessErrorFrame(record);
+      const text = frame && sanitizeErrorMessage(frame.message);
+      if (frame && text) return { message: text, status: frame.status };
+      continue;
+    }
 
     let message = "";
     if (typeof err === "string") {
@@ -59,7 +98,7 @@ export function extractSSEErrorMessage(rawSSE: unknown): string | null {
     }
 
     const sanitized = sanitizeErrorMessage(message);
-    if (sanitized) return sanitized;
+    if (sanitized) return { message: sanitized, status: frameErrorStatus(err) };
   }
 
   return null;
@@ -157,151 +196,233 @@ function toNumber(value, fallback = 0) {
   return fallback;
 }
 
-export function parseSSEToOpenAIResponse(rawSSE, fallbackModel) {
-  const lines = String(rawSSE || "").split("\n");
-  const chunks = [];
-  let sawChoices = false;
+type AccumulatedToolCall = {
+  id: string | null;
+  index: number;
+  type: string;
+  function: { name: string; arguments: string };
+};
 
-  for (const line of lines) {
-    const trimmed = line.trim();
-    if (!trimmed.startsWith("data:")) continue;
-    const payload = trimmed.slice(5).trim();
-    if (!payload || payload === "[DONE]") continue;
+/** What one `choices[].index` of a buffered chat stream has streamed so far. */
+type ChoiceAcc = {
+  contentParts: string[];
+  refusalParts: string[];
+  reasoningParts: string[];
+  toolCalls: Map<string, AccumulatedToolCall>;
+  toolCallKeyById: Map<string, string>;
+  latestKeyByIndex: Map<number, string>;
+  unknownToolCallSeq: number;
+  finishReason: string;
+  sawFinishReason: boolean;
+};
+
+function newChoiceAcc(): ChoiceAcc {
+  return {
+    contentParts: [],
+    refusalParts: [],
+    reasoningParts: [],
+    toolCalls: new Map(),
+    toolCallKeyById: new Map(),
+    latestKeyByIndex: new Map(),
+    unknownToolCallSeq: 0,
+    finishReason: "stop",
+    sawFinishReason: false,
+  };
+}
+
+/**
+ * Parse the chat chunks of a buffered SSE body. The data fields of one event are joined with
+ * LF before JSON.parse (SSE spec). A relay that omits the blank line between events leaves
+ * several JSON objects in one block: then each data line is its own chunk.
+ */
+function readOpenAIChunks(rawSSE) {
+  const chunks = [];
+  let event: string[] = [];
+
+  const parseData = (payload: string) => {
     try {
       const parsed = JSON.parse(payload);
-      if (Array.isArray(parsed?.choices)) {
-        sawChoices = true;
-      }
-      chunks.push(parsed);
+      if (parsed && typeof parsed === "object" && !Array.isArray(parsed)) chunks.push(parsed);
+      return true;
     } catch {
-      // Ignore malformed SSE lines and continue best-effort parsing.
+      return false; // Ignore malformed SSE data and continue best-effort parsing.
     }
-  }
-
-  if (chunks.length === 0 || !sawChoices) return null;
-
-  const first = chunks[0];
-  const contentParts = [];
-  const reasoningParts = [];
-  type AccumulatedToolCall = {
-    id: string | null;
-    index: number;
-    type: string;
-    function: { name: string; arguments: string };
   };
-
-  const accumulatedToolCalls = new Map<string, AccumulatedToolCall>();
-  let unknownToolCallSeq = 0;
-  let finishReason = "stop";
-  let usage = null;
-
-  const getToolCallKey = (toolCall: Record<string, unknown>) => {
-    if (Number.isInteger(toolCall?.index)) return `idx:${toolCall.index}`;
-    if (toolCall?.id != null) return `id:${String(toolCall.id)}`;
-    unknownToolCallSeq += 1;
-    return `seq:${unknownToolCallSeq}`;
+  const flushEvent = () => {
+    const fields = event;
+    event = [];
+    if (fields.length > 0 && !parseData(fields.join("\n"))) fields.forEach(parseData);
   };
-
-  for (const chunk of chunks) {
-    const choice = chunk?.choices?.[0];
-    const delta = choice?.delta || {};
-
-    if (typeof delta.content === "string" && delta.content.length > 0) {
-      contentParts.push(delta.content);
-    }
-    if (typeof delta.reasoning_content === "string" && delta.reasoning_content.length > 0) {
-      reasoningParts.push(delta.reasoning_content);
-    }
-    // Normalize `reasoning` alias (NVIDIA kimi-k2.5 etc.)
-    if (
-      typeof delta.reasoning === "string" &&
-      delta.reasoning.length > 0 &&
-      !delta.reasoning_content
-    ) {
-      reasoningParts.push(delta.reasoning);
-    }
-
-    // T18: Accumulate tool calls correctly across streamed chunks
-    if (delta.tool_calls) {
-      for (const tc of delta.tool_calls) {
-        const key = getToolCallKey(tc);
-        const existing = accumulatedToolCalls.get(key);
-        const deltaArgs = typeof tc?.function?.arguments === "string" ? tc.function.arguments : "";
-
-        if (!existing) {
-          accumulatedToolCalls.set(key, {
-            id: tc?.id != null ? String(tc.id) : null,
-            index: Number.isInteger(tc?.index) ? tc.index : accumulatedToolCalls.size,
-            type: tc?.type || "function",
-            function: {
-              name: tc?.function?.name || "unknown",
-              arguments: deltaArgs,
-            },
-          });
-        } else {
-          existing.id = existing.id || (tc?.id != null ? String(tc.id) : null);
-          if (!Number.isInteger(existing.index) && Number.isInteger(tc?.index)) {
-            existing.index = tc.index;
-          }
-          if (tc?.function?.name && !existing.function?.name) {
-            existing.function.name = tc.function.name;
-          }
-          existing.function.arguments = appendToolCallArgumentDelta(
-            existing.function.arguments,
-            deltaArgs
-          );
-          accumulatedToolCalls.set(key, existing);
-        }
-      }
-    }
-
-    if (choice?.finish_reason) {
-      finishReason = choice.finish_reason;
-    }
-    if (chunk?.usage && typeof chunk.usage === "object") {
-      usage = chunk.usage;
-    }
+  for (const line of String(rawSSE || "").split("\n")) {
+    const trimmed = line.trim();
+    const payload = trimmed.startsWith("data:") ? trimmed.slice(5).trim() : "";
+    if (payload && payload !== "[DONE]") event.push(payload);
+    else if (trimmed === "") flushEvent();
   }
+  flushEvent();
+  return chunks;
+}
 
-  const joinedContent = contentParts.length > 0 ? contentParts.join("").trim() : "";
-  const joinedReasoning = reasoningParts.length > 0 ? reasoningParts.join("").trim() : null;
+/** Anonymous fragments follow the call currently at their index. */
+function getToolCallKey(acc: ChoiceAcc, toolCall: Record<string, unknown>) {
+  const index = Number.isInteger(toolCall?.index) ? (toolCall.index as number) : undefined;
+  const latestKey = index === undefined ? undefined : acc.latestKeyByIndex.get(index);
+  let key = latestKey;
+  if (toolCall?.id != null) {
+    const id = String(toolCall.id);
+    const pendingKey =
+      latestKey !== undefined && acc.toolCalls.get(latestKey)?.id === null ? latestKey : undefined;
+    key = acc.toolCallKeyById.get(id) ?? pendingKey ?? `id:${id}`;
+    acc.toolCallKeyById.set(id, key);
+  }
+  key ??= `seq:${++acc.unknownToolCallSeq}`;
+  if (index !== undefined) acc.latestKeyByIndex.set(index, key);
+  return key;
+}
+
+function mergeToolCallFragment(existing: AccumulatedToolCall, tc, deltaArgs: string) {
+  existing.id ??= tc?.id != null ? String(tc.id) : null;
+  if (!Number.isInteger(existing.index) && Number.isInteger(tc?.index)) {
+    existing.index = tc.index;
+  }
+  if (tc?.function?.name && !existing.function?.name) {
+    existing.function.name = tc.function.name;
+  }
+  existing.function.arguments = appendToolCallArgumentDelta(existing.function.arguments, deltaArgs);
+}
+
+// T18: Accumulate tool calls correctly across streamed chunks
+function accumulateToolCall(acc: ChoiceAcc, tc) {
+  const key = getToolCallKey(acc, tc);
+  const existing = acc.toolCalls.get(key);
+  const deltaArgs = typeof tc?.function?.arguments === "string" ? tc.function.arguments : "";
+  if (existing) return mergeToolCallFragment(existing, tc, deltaArgs);
+  acc.toolCalls.set(key, {
+    id: tc?.id != null ? String(tc.id) : null,
+    index: Number.isInteger(tc?.index) ? tc.index : acc.toolCalls.size,
+    type: tc?.type || "function",
+    function: {
+      name: tc?.function?.name || "unknown",
+      arguments: deltaArgs,
+    },
+  });
+}
+
+function pushText(parts: string[], value: unknown) {
+  if (typeof value === "string" && value.length > 0) parts.push(value);
+}
+
+function accumulateChoice(acc: ChoiceAcc, choice) {
+  const delta = choice?.delta || {};
+  pushText(acc.contentParts, delta.content);
+  pushText(acc.refusalParts, delta.refusal);
+  pushText(acc.reasoningParts, delta.reasoning_content);
+  // Normalize `reasoning` alias (NVIDIA kimi-k2.5 etc.)
+  if (!delta.reasoning_content) pushText(acc.reasoningParts, delta.reasoning);
+  for (const tc of Array.isArray(delta.tool_calls) ? delta.tool_calls : []) {
+    accumulateToolCall(acc, tc);
+  }
+  if (choice?.finish_reason) {
+    acc.finishReason = choice.finish_reason;
+    acc.sawFinishReason = true;
+  }
+}
+
+function buildChoiceMessage(acc: ChoiceAcc) {
+  const joinedReasoning = acc.reasoningParts.join("").trim();
   const message: Record<string, unknown> = {
     role: "assistant",
-    content: joinedContent,
+    content: acc.contentParts.join("").trim(),
   };
-  if (joinedReasoning) {
-    message.reasoning_content = joinedReasoning;
-  }
+  if (acc.refusalParts.length > 0) message.refusal = acc.refusalParts.join("");
+  if (joinedReasoning) message.reasoning_content = joinedReasoning;
+  return message;
+}
 
-  const finalToolCalls = [...accumulatedToolCalls.values()].filter(Boolean).sort((a, b) => {
+function buildChoice(acc: ChoiceAcc, index: number, hasDoneMarker: boolean) {
+  // #18432 — output but neither a finish_reason nor [DONE]: the upstream stream was
+  // cut, so do not report the partial answer as a clean stop.
+  const producedOutput =
+    acc.contentParts.length > 0 ||
+    acc.refusalParts.length > 0 ||
+    acc.reasoningParts.length > 0 ||
+    acc.toolCalls.size > 0;
+  const streamCut = !acc.sawFinishReason && producedOutput && !hasDoneMarker;
+  let finishReason = streamCut ? TRUNCATED_STREAM_FINISH_REASON : acc.finishReason;
+  const message = buildChoiceMessage(acc);
+
+  const sortedToolCalls = [...acc.toolCalls.values()].filter(Boolean).sort((a, b) => {
     const ai = Number.isInteger(a?.index) ? a.index : 0;
     const bi = Number.isInteger(b?.index) ? b.index : 0;
     return ai - bi;
   });
+  // #18460 follow-up — a cut stream must not present a half-written call as executable.
+  const finalToolCalls = withholdCutToolCalls(streamCut, sortedToolCalls, (toolCall) =>
+    isCompleteToolCallArguments(toolCall.function?.arguments)
+  );
   if (finalToolCalls.length > 0) {
-    finishReason = "tool_calls"; // T18 normalization
+    if (!acc.sawFinishReason || !isIncompleteFinishReason(finishReason))
+      finishReason = "tool_calls"; // T18 normalization
     message.tool_calls = finalToolCalls;
   }
+  return { choice: { index, message, finish_reason: finishReason }, streamCut };
+}
 
+export function parseSSEToOpenAIResponse(rawSSE, fallbackModel) {
+  const chunks = readOpenAIChunks(rawSSE);
+  if (!chunks.some((chunk) => Array.isArray(chunk.choices))) return null;
+
+  // `n > 1` streams interleave their choices: accumulate per `choices[].index`.
+  const accs = new Map<number, ChoiceAcc>();
+  let usage = null;
+  for (const chunk of chunks) {
+    (Array.isArray(chunk.choices) ? chunk.choices : []).forEach((choice, position) => {
+      const index = Number.isInteger(choice?.index) ? choice.index : position;
+      if (!accs.has(index)) accs.set(index, newChoiceAcc());
+      accumulateChoice(accs.get(index) as ChoiceAcc, choice);
+    });
+    if (chunk.usage && typeof chunk.usage === "object") usage = chunk.usage;
+  }
+
+  if (accs.size === 0) accs.set(0, newChoiceAcc());
+  const hasDoneMarker = hasSseDoneMarker(rawSSE);
+  const built = [...accs.entries()]
+    .sort(([a], [b]) => a - b)
+    .map(([index, acc]) => buildChoice(acc, index, hasDoneMarker));
+
+  const first = chunks[0];
   const result: Record<string, unknown> = {
     id: first.id != null ? String(first.id) : `chatcmpl-${Date.now()}`,
     object: "chat.completion",
     created: first.created || Math.floor(Date.now() / 1000),
     model: first.model || fallbackModel || "unknown",
-    choices: [
-      {
-        index: 0,
-        message,
-        finish_reason: finishReason,
-      },
-    ],
+    choices: built.map((entry) => entry.choice),
   };
 
   if (usage) {
     result.usage = usage;
   }
 
-  return result;
+  return markTruncatedStreamBody(
+    result,
+    built.some((entry) => entry.streamCut)
+  );
+}
+
+/**
+ * Whether a buffered Claude tool_use block is complete (#18460 follow-up): its streamed
+ * `input_json_delta` text is a whole JSON object, or, when nothing was streamed, the
+ * upstream closed the block (`content_block_stop`) or the `content_block_start` already
+ * carried a non-empty `input`.
+ */
+function isClaudeToolUseComplete(
+  block: { inputJson: string; input: unknown },
+  closedByUpstream: boolean
+): boolean {
+  if (block.inputJson.trim().length > 0) {
+    return isCompleteToolCallArguments(block.inputJson);
+  }
+  return closedByUpstream || Object.keys(toRecord(block.input)).length > 0;
 }
 
 /**
@@ -323,6 +444,8 @@ export function parseSSEToClaudeResponse(rawSSE, fallbackModel) {
   let stopReason = "end_turn";
   let stopSequence = null;
   let sawClaudeEvent = false;
+  let sawClaudeTerminal = false;
+  const closedBlockIndexes = new Set<number>();
 
   const mergeUsage = (incoming) => {
     const usageRecord = toRecord(incoming);
@@ -379,12 +502,15 @@ export function parseSSEToClaudeResponse(rawSSE, fallbackModel) {
           input: contentBlock.input ?? {},
           inputJson: "",
         });
-      } else {
+      } else if (blockType === "text" || blockType === "") {
         blocks.set(index, {
           type: "text",
           index,
           text: toString(contentBlock.text),
         });
+      } else {
+        // Preserve native Claude blocks and assemble any streamed tool input below.
+        blocks.set(index, { type: "passthrough", index, block: contentBlock, inputJson: "" });
       }
       continue;
     }
@@ -395,6 +521,11 @@ export function parseSSEToClaudeResponse(rawSSE, fallbackModel) {
       const delta = toRecord(payload.delta);
       const deltaType = toString(delta.type);
       const existing = blocks.get(index);
+
+      if (deltaType === "input_json_delta" && existing && existing.type === "passthrough") {
+        existing.inputJson += toString(delta.partial_json);
+        continue;
+      }
 
       if (deltaType === "input_json_delta") {
         const toolUse =
@@ -441,9 +572,18 @@ export function parseSSEToClaudeResponse(rawSSE, fallbackModel) {
       continue;
     }
 
+    if (eventType === "content_block_stop") {
+      closedBlockIndexes.add(toNumber(payload.index, -1));
+    }
+
+    if (eventType === "message_stop") {
+      sawClaudeTerminal = true;
+    }
+
     if (eventType === "message_delta") {
       sawClaudeEvent = true;
       const delta = toRecord(payload.delta);
+      if (delta.stop_reason != null && delta.stop_reason !== "") sawClaudeTerminal = true;
       stopReason = toString(delta.stop_reason, stopReason);
       stopSequence =
         typeof delta.stop_sequence === "string" ? String(delta.stop_sequence) : stopSequence;
@@ -457,6 +597,9 @@ export function parseSSEToClaudeResponse(rawSSE, fallbackModel) {
   if (!sawClaudeEvent) return null;
 
   const content = [];
+  const toolUseCompleteness: boolean[] = [];
+  // Passthrough tool calls (server_tool_use, ...) whose input never finished.
+  const incompletePassthroughToolCalls = new Set<unknown>();
   for (const block of [...blocks.values()].sort((a, b) => a.index - b.index)) {
     if (block.type === "text") {
       if (block.text) content.push({ type: "text", text: block.text });
@@ -474,20 +617,64 @@ export function parseSSEToClaudeResponse(rawSSE, fallbackModel) {
       continue;
     }
 
+    if (block.type === "passthrough") {
+      const inputJson =
+        block.block.type === "server_tool_use" ? block.inputJson : block.inputJson.trim();
+      const hasInputJson = inputJson.length > 0;
+      const entry = hasInputJson
+        ? { ...block.block, input: tryParseJson(block.inputJson) }
+        : block.block;
+      content.push(entry);
+      const isToolCall = hasInputJson || toString(block.block.type).endsWith("tool_use");
+      if (
+        isToolCall &&
+        !isClaudeToolUseComplete(
+          { inputJson: block.inputJson, input: block.block.input },
+          closedBlockIndexes.has(block.index)
+        )
+      ) {
+        incompletePassthroughToolCalls.add(entry);
+      }
+      continue;
+    }
+
     const input = block.inputJson.trim().length > 0 ? tryParseJson(block.inputJson) : block.input;
     content.push({ type: "tool_use", id: block.id, name: block.name, input });
+    toolUseCompleteness.push(isClaudeToolUseComplete(block, closedBlockIndexes.has(block.index)));
   }
 
-  return {
-    id: messageId || `msg_${Date.now()}`,
-    type: "message",
-    role,
-    model,
-    content,
-    stop_reason: stopReason,
-    ...(stopSequence ? { stop_sequence: stopSequence } : {}),
-    ...(Object.keys(usage).length > 0 ? { usage } : {}),
-  };
+  // #18432 — content but no message_stop / stop_reason / [DONE]: the stream was cut.
+  const streamCut = !sawClaudeTerminal && content.length > 0 && !hasSseDoneMarker(rawSSE);
+  if (streamCut) {
+    stopReason = TRUNCATED_STREAM_CLAUDE_STOP_REASON;
+  }
+  // #18460 follow-up — a tool_use cut mid input_json_delta must not reach the client.
+  const keptToolUses = withholdCutToolCalls(streamCut, toolUseCompleteness, Boolean);
+  const withoutCutToolUses =
+    keptToolUses.length === toolUseCompleteness.length
+      ? content
+      : content.filter((block) => block.type !== "tool_use");
+  // Validate native server tools even when the message reached a terminal event.
+  // A cut stream also withholds incomplete passthrough calls individually.
+  const finalContent = withoutCutToolUses.filter(
+    (block) =>
+      (block.type !== "server_tool_use" || claudeServerToolUseSchema.safeParse(block).success) &&
+      !(streamCut && incompletePassthroughToolCalls.has(block))
+  );
+
+  return markTruncatedStreamBody(
+    {
+      id: messageId || `msg_${Date.now()}`,
+      type: "message",
+      role,
+      model,
+      content: finalContent,
+      stop_reason: stopReason,
+      ...(stopSequence ? { stop_sequence: stopSequence } : {}),
+      ...(Object.keys(usage).length > 0 ? { usage } : {}),
+    },
+    streamCut
+  );
 }
 
 /**
@@ -662,6 +849,70 @@ function mergeResponseItems(existing, incoming) {
   };
 }
 
+function hasNonEmptyText(parts: unknown, field: string): boolean {
+  return (
+    Array.isArray(parts) &&
+    parts.some((part) => {
+      const value = toRecord(part)[field];
+      return typeof value === "string" && value.length > 0;
+    })
+  );
+}
+
+/** True when the output carries model content (text, refusal, reasoning or a call). */
+function responsesOutputHasContent(items: unknown[]): boolean {
+  return items.some((item) => {
+    const record = toRecord(item);
+    if (record.type === "message") {
+      return hasNonEmptyText(record.content, "text") || hasNonEmptyText(record.content, "refusal");
+    }
+    if (record.type === "reasoning") return hasNonEmptyText(record.summary, "text");
+    return typeof record.type === "string" && record.type.endsWith("_call");
+  });
+}
+
+/** Snapshot statuses that mean the response never settled. */
+const RESPONSES_UNSETTLED_STATUSES = new Set(["in_progress", "queued"]);
+
+/**
+ * Final `status` (+ `incomplete_details`) of a buffered Responses stream. A stream that
+ * produced output but closed before any terminal event, with its snapshot still
+ * unsettled, was cut (#18432): report it `incomplete` so the chat translation maps it to
+ * `length` instead of `stop`. A snapshot's own `incomplete_details` is preserved.
+ */
+function resolveResponsesTerminalStatus(
+  picked: Record<string, unknown>,
+  status: unknown,
+  sawTerminalEvent: boolean,
+  producedOutput: boolean
+): { status: unknown; incomplete_details?: unknown } {
+  if (!sawTerminalEvent && producedOutput && RESPONSES_UNSETTLED_STATUSES.has(String(status))) {
+    return {
+      status: "incomplete",
+      incomplete_details: { reason: TRUNCATED_STREAM_RESPONSES_INCOMPLETE_REASON },
+    };
+  }
+  return picked.incomplete_details != null
+    ? { status, incomplete_details: picked.incomplete_details }
+    : { status };
+}
+
+/**
+ * Output of a cut Responses stream without its unfinished calls (#18460 follow-up). A
+ * `function_call` is complete when its `arguments` is a whole JSON object, or empty with
+ * the item already `completed` by the upstream. Same all-or-nothing rule as the chat and
+ * Claude parsers (`withholdCutToolCalls`).
+ */
+function withholdCutResponsesFunctionCalls(streamCut: boolean, items: unknown[]): unknown[] {
+  const calls = items.filter((item) => toRecord(item).type === "function_call");
+  const kept = withholdCutToolCalls(streamCut, calls, (item) => {
+    const record = toRecord(item);
+    return isCompleteToolCallArguments(record.arguments, record.status === "completed");
+  });
+  if (kept.length === calls.length) return items;
+  return items.filter((item) => toRecord(item).type !== "function_call");
+}
+
 export function parseSSEToResponsesOutput(rawSSE, fallbackModel) {
   const lines = String(rawSSE || "").split("\n");
   const events = [];
@@ -818,7 +1069,7 @@ export function parseSSEToResponsesOutput(rawSSE, fallbackModel) {
     }
   }
 
-  const picked = terminalResponse || latestResponse;
+  const picked = pickResponsesSnapshot(terminalResponse, latestResponse, events);
   if (!picked || typeof picked !== "object") return null;
   const reconstructedOutput = [...outputItems.entries()]
     .sort((a, b) => a[0] - b[0])
@@ -867,22 +1118,35 @@ export function parseSSEToResponsesOutput(rawSSE, fallbackModel) {
               ? "completed"
               : "in_progress";
 
-  return {
-    id: picked.id != null ? String(picked.id) : `resp_${Date.now()}`,
-    object: picked.object || "response",
-    model: picked.model || fallbackModel || "unknown",
-    output: chosenOutput.map((item) => {
-      const record = toRecord(item);
-      return {
-        ...record,
-        id: record.id != null ? String(record.id) : record.id,
-        call_id: record.call_id != null ? String(record.call_id) : record.call_id,
-      };
-    }),
-    usage: picked.usage || null,
-    status: picked.status || statusFallback,
-    ...(picked.error != null ? { error: picked.error } : {}),
-    created_at: picked.created_at || Math.floor(Date.now() / 1000),
-    metadata: picked.metadata || {},
-  };
+  const terminalStatus = resolveResponsesTerminalStatus(
+    picked,
+    picked.status || statusFallback,
+    !!terminalResponse,
+    responsesOutputHasContent(chosenOutput)
+  );
+  // #18460 follow-up — a function_call cut mid arguments must not reach the client.
+  const streamCut = !terminalResponse && terminalStatus.status === "incomplete";
+  const finalOutput = withholdCutResponsesFunctionCalls(streamCut, chosenOutput);
+
+  return markTruncatedStreamBody(
+    {
+      id: picked.id != null ? String(picked.id) : `resp_${Date.now()}`,
+      object: picked.object || "response",
+      model: picked.model || fallbackModel || "unknown",
+      output: finalOutput.map((item) => {
+        const record = toRecord(item);
+        return {
+          ...record,
+          id: record.id != null ? String(record.id) : record.id,
+          call_id: record.call_id != null ? String(record.call_id) : record.call_id,
+        };
+      }),
+      usage: picked.usage || null,
+      ...terminalStatus,
+      ...(picked.error != null ? { error: picked.error } : {}),
+      created_at: picked.created_at || Math.floor(Date.now() / 1000),
+      metadata: picked.metadata || {},
+    },
+    streamCut
+  );
 }

@@ -99,31 +99,31 @@ Pro Combo:
 
 ---
 
-## Health-Check-API
+## Gesundheitscheck API
 
-OmniRoute stellt **zwei** HTTP-Endpunkte für Zustandsprüfungen bereit. Für Orchestratoren sind sie nicht austauschbar.
+OmniRoute entlarvt** zwei** HTTP Gesundheitsoberflächen. Sie sind für Orchestratoren nicht austauschbar.
 
-| Pfad                         | Zweck                                                                          | Aufwand                                      | Verwendung für                                                               |
-| ---------------------------- | ------------------------------------------------------------------------------ | -------------------------------------------- | ---------------------------------------------------------------------------- |
-| `GET /healthz`               | Verfügbarkeit/Bereitschaft im Lebenszyklus (`ok` / `starting` / `stopping`)    | Minimal (nur Phasen-Flag)                    | Kubernetes-**Readiness**; einfache **Liveness**, falls HTTP erforderlich ist |
-| `GET /api/monitoring/health` | Detaillierte System- und Provider-Zusammenfassung (DB, Heap, Kataloganzahl, …) | Hoch (synchrone DB-/Monitoring-Verarbeitung) | Dashboards, detaillierte Blackbox-Prüfungen, integrierter Docker-Healthcheck |
+| Weg                          | Zweck                                                                               | Gewicht                                           | Verwendung für                                                                      |
+| ---------------------------- | ----------------------------------------------------------------------------------- | ------------------------------------------------- | ----------------------------------------------------------------------------------- |
+| `GET /healthz`               | Lebenszyklus liveness/readiness (`ok` / `starting` / `stopping`)                    | Trivial (nur Phasenflagge)                        | Kubernetes** Bereitschaft** ; weich** Lebendigkeit** wenn Sie HTTP verwenden müssen |
+| `GET /api/monitoring/health` | Zusammenfassung des umfassenden System- + -Anbieters (DB, Heap, Kataloganzahl usw.) | Schwer (Synchronisations- DB /Überwachungsarbeit) | Dashboards, Blackbox-Deep-Checks, der integrierte Gesundheitscheck von Docker       |
 
-> **Hinweis:** Provider-Zustandsmatrizen, Autopilot-Probleme, Kontingentüberwachung, Token-Zustand und Latenzdetails, die über `/api/monitoring/health` hinausgehen, sind über das **MCP-Tool** `observability_snapshot` oder die **Dashboard-Seiten** verfügbar – dafür gibt es keine dedizierten REST-Routen.
+> **Notiz:** Anbieter-Zustandsmatrizen, Autopilot-Probleme, Kontingentmonitore, Token-Zustand und Latenzdetails über `/api/monitoring/health` hinaus sind über das verfügbar**MCP -Tool** `observability_snapshot` oder die** Armaturenbrett** — diese Seiten gibt es keine speziellen REST Routen.
 
-Beide Routen werden in derselben **Node-Ereignisschleife** wie die Anfrageverarbeitung ausgeführt. Ein CPU-intensiver Pfad (umfangreiche Katalogverarbeitung für `GET /v1/models`, Komprimierung langer Kontexte / Token-Zählung) kann **alle** HTTP-Handler verzögern, einschließlich `/healthz`. Eine ausgelastete Ereignisschleife ≠ ein abgestürzter Prozess. Beheben Sie vorzugsweise den Ressourcenfresser; die Anpassung von Probes reduziert lediglich fälschliche Beendigungen.
+Beide Strecken verlaufen auf der** gleiche Knoten-Ereignisschleife** als Anfragebearbeitung. Ein CPU-gebundener Pfad (große `GET /v1/models` -Katalogarbeit, Langzeitkontextkomprimierung/Tokenzählung) kann zu Verzögerungen führen** alle** HTTP Handler, einschließlich `/healthz`. Ereignisschleife beschäftigt ≠ Prozess tot. Repariere lieber das Schwein; Sonden-Tuning reduziert nur Fehltötungen.
 
-### Leichtgewichtige Orchestrator-Probe
+### Leichte Orchestrator-Sonde
 
 ```bash
 GET /healthz
-# oder HEAD /healthz
+# or HEAD /healthz
 ```
 
-- **200** + Antworttext `ok`, wenn die Lebenszyklusphase des Servers bereit ist
-- **503** + `starting` / `stopping` während des Starts oder Herunterfahrens
-- Implementierung: `src/app/healthz/route.ts` (kein DB-Ping)
+- **200** + body `ok` wenn die Serverlebenszyklusphase bereit ist
+- **503** + `starting` / `stopping` beim Booten oder Herunterfahren
+- Implementierung: `src/app/healthz/route.ts` (kein DB -Ping)
 
-### Systemzustand (detailliert)
+### Systemgesundheit (tief)
 
 ```bash
 GET /api/monitoring/health
@@ -153,43 +153,35 @@ Antwort:
 }
 ```
 
-#### `credentialHealth`: Probe-Cache gegenüber SQLite-`test_status`
+#### `credentialHealth`: Probe-Cache vs. SQLite `test_status`
 
-`GET /api/monitoring/health` → `credentialHealth` ist die **In-Memory-Anzeige des Probe-Caches**
-und kein Live-Dump von `provider_connections.test_status`. Seit #12532 liest der
-Anfragepfad ausschließlich `getCachedCredentialHealthSummary()`; Hintergrund-Probes
-aktualisieren den Cache außerhalb der Ereignisschleife.
+`GET /api/monitoring/health` → `credentialHealth` ist das** In-Memory-Sonde-Cache-Anzeige** , kein Live-Dump von `provider_connections.test_status`. Nach #12532 lautet der Anforderungspfad nur `getCachedCredentialHealthSummary()` ; Hintergrundsonden aktualisieren den Cache außerhalb der Ereignisschleife.
 
-| Ebene                                    | Ort                                                                   | Bedeutung                                                                                                                                                                                                                     |
-| ---------------------------------------- | --------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Probe-Cache-Anzeige                      | `credentialHealth.total` / `healthy` / `failed` / `unknown` / `stale` | Die letzten Ergebnisse der Anmeldedaten-Zustandsprüfung, die sich noch im Prozessspeicher befinden. `source` ist immer `probe-cache`.                                                                                         |
-| Details zu fehlgeschlagenen Verbindungen | `credentialHealth.failedConnections`                                  | Nur vorhanden, **wenn `failed > 0`**. Begrenzte Liste von Cache-Zeilen mit `status=error` (`connectionId`, `status`, bereinigtes `lastError` / `lastErrorType`). `failedOmitted` wird gesetzt, wenn die Liste begrenzt wurde. |
-| Persistenter SQLite-Status               | `credentialHealth.staleDbNonOkCount`                                  | Anzahl **aktiver** (`is_active=1`) Verbindungszeilen, deren persistierter `test_status` einen bekannten Nicht-OK-Wert aufweist (`error`, `expired`, `credits_exhausted`, `banned`, `deactivated`, `unavailable`).             |
+| Schicht                                 | Wo                                                                    | Was es bedeutet                                                                                                                                                                                                               |
+| --------------------------------------- | --------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Sonden-Cache-Anzeige                    | `credentialHealth.total` / `healthy` / `failed` / `unknown` / `stale` | Die letzten Ergebnisse der Überprüfung der Integrität der Anmeldeinformationen befinden sich noch im Prozessspeicher. `source` ist immer `probe-cache`.                                                                       |
+| Details zur fehlgeschlagenen Verbindung | `credentialHealth.failedConnections`                                  | Gegenwärtig** nur wenn `failed > 0`** . Begrenzte Liste von Cache-Zeilen mit `status=error` (`connectionId`, `status`, bereinigtes `lastError` / `lastErrorType`). `failedOmitted` wird gesetzt, als die Liste gekappt wurde. |
+| SQLite Sticky-Status                    | `credentialHealth.staleDbNonOkCount`                                  | Anzahl von** aktiv** (`is_active=1`) Verbindungszeilen, deren persistentes `test_status` bekanntermaßen nicht in Ordnung ist (`error`, `expired`, `credits_exhausted`, `banned`, `deactivated`, `unavailable`).               |
 
-Die beiden Ebenen können absichtlich voneinander abweichen:
+Die beiden Schichten können absichtlich unterschiedlicher Meinung sein:
 
-- Anzeige `failed=0`, während `staleDbNonOkCount>0` – SQLite enthält weiterhin einen persistenten
-  `test_status` (beispielsweise `expired` oder `credits_exhausted`), den der aktuelle
-  Probe-Cache-Snapshot nicht als `status=error` zählt.
-- Anzeige `failed>0`, während SQLite einen fehlerfreien Zustand zeigt – eine kürzlich ausgeführte Probe ist fehlgeschlagen und wurde
-  zwischengespeichert; die DB-Zeile wurde noch nicht aktualisiert oder später zurückgesetzt.
+- Messen Sie `failed=0` während `staleDbNonOkCount>0` — SQLite immer noch ein klebriges `test_status` hat (zum Beispiel `expired` oder `credits_exhausted`), sodass der letzte Probe-Cache-Snapshot nicht als `status=error` zählt.
+- Messen Sie `failed>0` während SQLite fehlerfrei aussieht. — eine kürzlich durchgeführte Prüfung fehlgeschlagen und wird zwischengespeichert. Die DB Zeile wurde nicht aktualisiert oder wurde später gelöscht.
 
-Lösen Sie beim Abrufen dieses Endpunkts keine Warnung ausschließlich aufgrund von
-`provider_connections.test_status` aus. Verwenden Sie `failed` + `failedConnections` für aktuelle Probe-Fehler und
-`staleDbNonOkCount`, wenn Sie die Anzahl persistenter Statuswerte benötigen.
+Achten Sie beim Scraping dieses Endpunkts nicht ausschließlich auf `provider_connections.test_status`. Verwenden Sie `failed` + `failedConnections` für Live-Probe-Fehler und `staleDbNonOkCount`, wenn Sie die Anzahl der persistenten Sticky-Status benötigen.
 
 ### Empfehlungen für Kubernetes-Probes
 
-OmniRoute ist ein **einzelner Node-Prozess** (eine Ereignisschleife). Der standardmäßige Docker-`HEALTHCHECK` verwendet den leichtgewichtigen Endpunkt `/healthz`. `/api/monitoring/health` ist für Liveness-Intervalle des kubelet **zu aufwendig**.
+OmniRoute ist ein** Einzelknotenprozess** (eine Ereignisschleife). Stock Docker `HEALTHCHECK` zielt auf leichtes `/healthz`. `/api/monitoring/health` ist** zu schwer** für Kubelet-Lebendigkeitsintervalle.
 
-| Prüfung                            | Empfohlenes Ziel                                                                    | Hinweise                                                                                                                                                                                                                                                                                                                                                                                                                                                                      |
-| ---------------------------------- | ----------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| **Start**                          | HTTP `GET /healthz` mit einem langen `failureThreshold` (oder großen `startPeriod`) | Kaltstart und SQLite-Migration können länger als einige Sekunden dauern                                                                                                                                                                                                                                                                                                                                                                                                       |
-| **Bereitschaft**                   | HTTP `GET /healthz`                                                                 | Lebenszyklus `ok` / `starting` / `stopping` (200 vs. 503). Schwankt weiterhin, wenn die Schleife durch CPU-Last blockiert ist. Eine Antwort mit **200 nach mehreren Sekunden ist nicht gesund** (#10303) — sie bedeutet, dass die Ereignisschleife bereits ausgelastet war, bevor der 3-Byte-Handler ausgeführt wurde                                                                                                                                                         |
-| **Lebendigkeit**                   | HTTP `GET /livez` **oder TCP** am Hauptdienst-Port (`PORT`, Standardwert `20128`)   | `/livez` prüft nur, ob der Prozess aktiv ist (immer 200, wenn der Handler ausgeführt wird). Der Endpunkt nutzt weiterhin dieselbe Ereignisschleife — beschäftigt ≠ tot, und er erkennt eine Überlastung der Ereignisschleife (#10303) nicht besser als TCP. Bevorzugen Sie **TCP**, wenn HTTP-Prüfungen unter Katalog-/Komprimierungslast Zeitüberschreitungen verursachen; beenden Sie den Pod in beiden Fällen **nicht** aufgrund kurzer Blockierungen der Ereignisschleife |
-| **Tiefgehende Integritätsprüfung** | `GET /api/monitoring/health` von einem externen Prüfdienst                          | Nicht für die kubelet-`livenessProbe` oder eine eng getaktete `readinessProbe` geeignet                                                                                                                                                                                                                                                                                                                                                                                       |
+| Sonde                | Empfohlenes Ziel                                                                    | Notizen                                                                                                                                                                                                                                                                                                                                                                                            |
+| -------------------- | ----------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| **Start-up**         | HTTP `GET /healthz` mit einem langen `failureThreshold` (oder großen `startPeriod`) | Der Kaltstart + SQLite -Migration kann einige Sekunden dauern                                                                                                                                                                                                                                                                                                                                      |
+| **Bereitschaft**     | HTTP `GET /healthz`                                                                 | Lebenszyklus `ok` / `starting` / `stopping` (200 vs. 503). Flattert immer noch, wenn die Schleife CPU-blockiert ist. A** 200 in mehreren Sekunden sind nicht gesund** (#10303) — bedeutet, dass die Ereignisschleife unterbrochen wurde, bevor der 3-Byte-Handler ausgeführt wurde                                                                                                                 |
+| **Lebendigkeit**     | HTTP `GET /livez`,** oder TCP** auf dem Hauptdienstport (`PORT`, Standard `20128`)  | `/livez` ist nur prozessaktiv (immer 200, wenn der Handler ausgeführt wird). Es teilt immer noch die Ereignisschleife — busy ≠ dead und erkennt Event-Loop-Starvation (#10303) nicht besser als TCP. Bevorzugen**TCP** wenn HTTP Probes unter catalog/compression Last eine Zeitüberschreitung haben; Tun** nicht** Töte den Pod in beiden Fällen bei kurzen Verzögerungen in der Ereignisschleife |
+| **Tiefe Gesundheit** | `GET /api/monitoring/health` von einem externen Prüfer                              | Nicht für Kubelet `livenessProbe` / Tight `readinessProbe`                                                                                                                                                                                                                                                                                                                                         |
 
-Beispielkonfiguration (passen Sie die Schwellenwerte an Ihre Kaltstart- und Komprimierungslast an):
+Beispielform (passen Sie die Schwellenwerte an Ihre Kaltstart- und Kompressionslast an):
 
 ```yaml
 ports:
@@ -215,27 +207,58 @@ livenessProbe:
   periodSeconds: 10
   timeoutSeconds: 3
   failureThreshold: 6
-  # Bei einer Blockierung der Ereignisschleife kann auch für HTTP /livez
-  # eine Zeitüberschreitung auftreten. TCP ist die konservative Alternative:
+  # Under event-loop stall HTTP /livez can still time out. TCP is the
+  # conservative alternative:
   # tcpSocket:
   #   port: http
 ```
 
-Richten Sie die kubelet-**Lebendigkeitsprüfung nicht** auf `/api/monitoring/health`. Dieser Pfad führt tatsächliche Datenbank-/Überwachungsarbeit aus und erzeugt unter Last falsch positive Ergebnisse.
+**Nicht** Punkt Kubelet** Lebendigkeit** bei `/api/monitoring/health`. Dieser Pfad leistet echte DB/monitoring -Arbeit und wird unter Last falsch positiv sein.
 
-Siehe auch: [#10052](https://github.com/diegosouzapw/OmniRoute/issues/10052) (Prüfungen, während die Ereignisschleife beschäftigt ist), [#9685](https://github.com/diegosouzapw/OmniRoute/issues/9685) / [#10055](https://github.com/diegosouzapw/OmniRoute/pull/10055) (Katalogpreisberechnung beansprucht zu viele Ressourcen), [#10117](https://github.com/diegosouzapw/OmniRoute/issues/10117) (Tokenzählung für die Komprimierung beansprucht zu viele Ressourcen).
+Verwandt: [#10052](https://github.com/cheaper-inference/OmniRoute/issues/10052) (prüft, während die Ereignisschleife ausgelastet ist), [#9685](https://github.com/cheaper-inference/OmniRoute/issues/9685) / [#10055](https://github.com/cheaper-inference/OmniRoute/pull/10055) (Katalogpreisfresser), [#10117](https://github.com/cheaper-inference/OmniRoute/issues/10117) (Komprimierungstokenanzahlfresser).
 
-### Optionale Verarbeitung im Anfragepfad (Speicher, Skills, Token-Aktualisierung)
+### systemd watchdog (eingefrorene Ereignisschleife)
 
-Speicherextraktion, Skills-Injektion und OAuth-Token-Aktualisierung nutzen gemeinsam mit `/healthz` die **Node-Hauptereignisschleife**. Es handelt sich um über das Dashboard umschaltbare Funktionen (`memoryEnabled`, `skillsEnabled`), nicht um einen Worker-Pool. Siehe [Umgebung — Kosten für die Ereignisschleife durch Speicher, Skills und Token-Aktualisierung](../reference/ENVIRONMENT.md#event-loop-cost-of-memory-skills-and-token-refresh-10349).
+Auf einem Systemd-Host teilt OmniRoute dem Dienstmanager mit, wann er bereit ist, und pingt ihn weiterhin an, sodass ein Server, dessen Ereignisschleife hängen bleibt, beendet und neu gestartet wird, anstatt aktiv und still zu bleiben. Die Pings stammen aus der eigenen Ereignisschleife des Servers: Wenn er blockiert, werden sie angehalten und systemd startet den Dienst neu, sobald `WatchdogSec` ohne einen Ping verstrichen ist.
 
-### Anbieterintegrität
+[`omniroute autostart enable`](../../bin/cli/tray/autostart.mjs) schreibt damit bereits eine Benutzereinheit. Eine Einheit, die Sie selbst schreiben (das Standard `Type=simple`), erhält keinen Watchdog, also fügen Sie diese Zeilen zu ihrem `[Service]` Abschnitt hinzu:
 
-> **Kein REST-Endpunkt.** Daten zur Anbieterintegrität sind über das MCP-Tool `observability_snapshot` oder die Dashboard-Seite `/dashboard/providers` verfügbar.
+```ini
+[Service]
+Type=notify
+NotifyAccess=all
+WatchdogSec=180
+TimeoutStartSec=300
+```
+
+Die generierte Einheit legt `Restart=on-failure` fest, also fügen Sie auch diese Zeile — hinzu. Ohne sie beendet der Watchdog nur den hängengebliebenen Dienst, anstatt ihn neu zu starten.
+
+- `Type=notify`: Der Dienst wird „gestartet“, wenn der Server `READY=1` sendet, nicht wenn der Prozess verzweigt. `TimeoutStartSec` begrenzt einen langsamen Start.
+- `NotifyAccess=all`: Die Pings werden vom Serverprozess gesendet, der ein untergeordnetes Element des `omniroute serve` Supervisors ist.
+- `WatchdogSec`: Pings gehen alle 60 Sekunden aus, also verwenden** 120 oder mehr** . Kleinere Werte würden einen fehlerfreien Server neu starten.
+- Führen Sie `omniroute serve` im Vordergrund aus. `--daemon` trennt den Server von der Kontrollgruppe der Einheit und der Benachrichtigungs-Handshake wird nie abgeschlossen.
+
+Überprüfen Sie nach einem Neustart, ob es aktiv ist:
+
+```bash
+systemctl --user show omniroute -p WatchdogUSec -p WatchdogTimestamp
+```
+
+`WatchdogUSec` zeigt die konfigurierte Verzögerung an und `WatchdogTimestamp` bewegt sich jede Minute vorwärts. Ein durch den Watchdog verursachter Neustart wird als `Result=watchdog` aufgezeichnet. Um die Pings auszuschalten, während das Gerät so bleibt, wie es ist, setzen Sie `OMNIROUTE_DISABLE_SD_NOTIFY=1`; ohne `NOTIFY_SOCKET` (terminal, Docker, Electron, Windows) wird nichts gesendet.
+
+Der Watchdog prüft lediglich, ob die Ereignisschleife weiterläuft. Ein Server, der langsam ist, sich aber noch dreht, wird nicht neu gestartet.
+
+### Optionale Anforderungspfadarbeit (Speicher, Fähigkeiten, Token-Aktualisierung)
+
+Speicherextraktion, Skills-Injektion und OAuth Token-Aktualisierung teilen sich die** Hauptknoten-Ereignisschleife** mit `/healthz`. Es handelt sich um Dashboard-Umschaltfunktionen (`memoryEnabled`, `skillsEnabled`), nicht um einen Worker-Pool. Siehe [Umgebung — -Ereignisschleifenkosten](../reference/ENVIRONMENT.md#event-loop-cost-of-memory-skills-and-token-refresh-10349).
+
+### Gesundheit des Anbieters
+
+> **Kein REST Endpunkt.** Gesundheitsdaten des Anbieters sind über das MCP Tool `observability_snapshot` oder die Dashboard- `/dashboard/providers` Seite verfügbar.
 
 ### Anbieterdetails
 
-> **Kein REST-Endpunkt.** Details zu einzelnen Anbietern sind über die Dashboard-Seite `/dashboard/providers` verfügbar.
+> **Kein REST Endpunkt.** Details zu den einzelnen Anbietern sind über die Dashboard- `/dashboard/providers` Seite verfügbar.
 
 ---
 

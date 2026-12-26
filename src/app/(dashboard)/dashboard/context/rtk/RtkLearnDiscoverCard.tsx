@@ -2,6 +2,10 @@
 
 import { useState } from "react";
 import { useTranslations } from "next-intl";
+import { SectionHeader } from "@omniroute/ui-kit/page-header";
+import Button from "@/shared/components/Button";
+import Card from "@/shared/components/Card";
+import Input from "@/shared/components/Input";
 
 interface NoiseCandidate {
   pattern: string;
@@ -78,15 +82,11 @@ export default function RtkLearnDiscoverCard() {
   }
 
   return (
-    <section
-      className="rounded-lg border border-border bg-surface p-4"
-      data-testid="rtk-learn-discover"
-    >
-      <h2 className="text-sm font-semibold text-text-main">{t("learnDiscoverTitle")}</h2>
-      <p className="mt-1 text-xs text-text-muted">{t("learnDiscoverDesc")}</p>
+    <Card padding="sm" data-testid="rtk-learn-discover">
+      <SectionHeader title={t("learnDiscoverTitle")} description={t("learnDiscoverDesc")} />
 
       {error && (
-        <p className="mt-3 text-xs text-red-600 dark:text-red-400" data-testid="rtk-ld-error">
+        <p className="mt-3 text-xs text-error" role="alert" data-testid="rtk-ld-error">
           {error}
         </p>
       )}
@@ -94,30 +94,33 @@ export default function RtkLearnDiscoverCard() {
       <div className="mt-4 grid grid-cols-1 gap-4 md:grid-cols-2">
         {/* ── Discover ─────────────────────────────────────────────── */}
         <div>
-          <h3 className="text-xs font-medium text-text-main">{t("discoverHeading")}</h3>
-          <button
-            type="button"
+          <h3 className="ci-heading" data-size="xs">
+            {t("discoverHeading")}
+          </h3>
+          <Button
+            variant="outline"
+            size="sm"
             onClick={runDiscover}
             disabled={discovering}
             data-testid="rtk-discover-button"
-            className="mt-2 rounded border border-border px-2.5 py-1 text-xs font-medium text-text-main hover:bg-surface-hover disabled:opacity-50"
+            className="mt-2"
           >
             {discovering ? t("discoverScanning") : t("discoverButton")}
-          </button>
+          </Button>
 
           {candidates !== null && (
             <div className="mt-3" data-testid="rtk-discover-results">
-              <p className="text-[11px] text-text-muted">
+              <p className="text-xs text-text-muted">
                 {t("discoverSamples", { count: discoverCount })}
               </p>
               {candidates.length === 0 ? (
-                <p className="mt-1 text-[11px] text-text-muted">{t("discoverEmpty")}</p>
+                <p className="mt-1 text-xs text-text-muted">{t("discoverEmpty")}</p>
               ) : (
                 <ul className="mt-2 flex flex-col gap-1">
                   {candidates.slice(0, 20).map((candidate, index) => (
                     <li
                       key={`${candidate.pattern}-${index}`}
-                      className="flex items-start justify-between gap-2 text-[11px]"
+                      className="flex items-start justify-between gap-2 text-2xs"
                     >
                       <code className="min-w-0 truncate text-text-main">{candidate.pattern}</code>
                       <span className="shrink-0 text-text-muted">
@@ -133,41 +136,45 @@ export default function RtkLearnDiscoverCard() {
 
         {/* ── Learn ────────────────────────────────────────────────── */}
         <div>
-          <h3 className="text-xs font-medium text-text-main">{t("learnHeading")}</h3>
+          <h3 className="ci-heading" data-size="xs">
+            {t("learnHeading")}
+          </h3>
           <div className="mt-2 flex gap-2">
-            <input
+            <Input
               type="text"
               value={command}
               onChange={(event) => setCommand(event.target.value)}
               placeholder={t("learnCommandPlaceholder")}
+              aria-label={t("learnHeading")}
               data-testid="rtk-learn-command"
-              className="min-w-0 flex-1 rounded border border-border bg-surface px-2 py-1 text-xs text-text-main"
+              className="min-w-0 flex-1"
             />
-            <button
-              type="button"
+            <Button
+              variant="outline"
+              size="sm"
               onClick={runLearn}
               disabled={learning || !command.trim()}
               data-testid="rtk-learn-button"
-              className="shrink-0 rounded border border-border px-2.5 py-1 text-xs font-medium text-text-main hover:bg-surface-hover disabled:opacity-50"
+              className="shrink-0"
             >
               {t("learnButton")}
-            </button>
+            </Button>
           </div>
 
           {suggested === null ? (
-            <p className="mt-3 text-[11px] text-text-muted">{t("learnEmpty")}</p>
+            <p className="mt-3 text-xs text-text-muted">{t("learnEmpty")}</p>
           ) : (
             <div className="mt-3" data-testid="rtk-learn-results">
-              <p className="text-[11px] text-text-muted">
+              <p className="text-xs text-text-muted">
                 {t("learnSamplesUsed", { count: learnCount })}
               </p>
-              <pre className="mt-2 max-h-48 overflow-auto rounded bg-surface-hover p-2 text-[10px] text-text-main">
+              <pre className="mt-2 max-h-48 overflow-auto rounded bg-bg-subtle p-2 text-xs text-text-main">
                 {JSON.stringify(suggested, null, 2)}
               </pre>
             </div>
           )}
         </div>
       </div>
-    </section>
+    </Card>
   );
 }

@@ -32,55 +32,58 @@ A kliens (`src/lib/obsidian/api.ts`) a következőkkel egészíti ki a Local RES
 
 ## Beállítás
 
-Az Obsidian-tokenhez vagy az alap-URL-hez **nincs környezeti változó** — mindkettő
+Az Obsidian-tokenhoz és az alap URL-hez **nincs környezeti változó** — mindkettő
 az SQLite `key_value` táblájában (`obsidian` névtér) van tárolva a
-`src/lib/db/obsidian.ts` segítségével. A token **tárolt állapotban titkosított** (AES-256-GCM,
-egyszerű szöveges visszamenőleges kompatibilitási tartalékmegoldással). A konfiguráció az Endpoint
-irányítópult **Context Sources** lapján (`ObsidianSourceCard`), vagy a beállítási REST API-n keresztül végezhető el.
+`src/lib/db/obsidian.ts` használatával. A token **tárolt állapotban titkosított** (AES-256-GCM,
+egyszerű szöveges visszamenőleges kompatibilitási tartalékmechanizmussal). A beállítás az
+Endpoint irányítópult **Context Sources** lapján (`ObsidianSourceCard`), vagy a beállítások
+REST API-ján keresztül végezhető el.
 
 > [!IMPORTANT]
-> Az **Obsidian Local REST API** bővítménynek telepítve kell lennie és futnia kell. A REST-
-> felülete a **HTTP `127.0.0.1:27123`** címen figyel (ez az alapértelmezett alap-URL). A `27124`
-> port egy _különálló_ MCP/HTTPS-végpont, amelyet a beállítási útvonal kifejezetten elutasít.
-> Másik eszközről történő kapcsolódáshoz használja a `http://<tailscale-ip>:27123` címet.
+> Az **Obsidian Local REST API** bővítménynek telepítve és futtatva kell lennie. A REST
+> interfésze a **HTTP `127.0.0.1:27123`** címen figyel (ez az alapértelmezett alap URL). A
+> `27124`-es port egy _különálló_ MCP/HTTPS-végpont, amelyet a beállítási útvonal kifejezetten
+> elutasít. Másik eszközről való csatlakozáshoz használja a `http://<tailscale-ip>:27123` címet.
 
 ### Konfigurációs kulcsok (SQLite `key_value`, `obsidian` névtér)
 
-| Kulcs             | Rendeltetés                                                 | Titkosított |
-| ----------------- | ----------------------------------------------------------- | ----------- |
-| `api_key`         | Local REST API bearer token                                 | igen        |
-| `base_url`        | REST alap-URL (alapértelmezett: `http://127.0.0.1:27123`)   | nem         |
-| `vault_path`      | A tároló könyvtárának abszolút útvonala (szinkronizáláshoz) | nem         |
-| `webdav_username` | Generált WebDAV-felhasználónév (tárolószinkronizálás)       | nem         |
-| `webdav_password` | Generált WebDAV-jelszó (tárolószinkronizálás)               | igen        |
-| `webdav_enabled`  | Engedélyezve van-e a WebDAV-tárolószinkronizálás            | nem         |
+| Kulcs             | Cél                                                        | Titkosított |
+| ----------------- | ---------------------------------------------------------- | ----------- |
+| `api_key`         | A Local REST API bearer tokenje                            | igen        |
+| `base_url`        | REST alap URL (alapértelmezett: `http://127.0.0.1:27123`)  | nem         |
+| `vault_path`      | A trezorkönyvtár abszolút elérési útja (szinkronizáláshoz) | nem         |
+| `webdav_username` | Generált WebDAV-felhasználónév (trezorszinkronizálás)      | nem         |
+| `webdav_password` | Generált WebDAV-jelszó (trezorszinkronizálás)              | igen        |
+| `webdav_enabled`  | Engedélyezve van-e a WebDAV-os trezorszinkronizálás        | nem         |
 
 ### Konfigurálás REST-en keresztül
 
 ```bash
-# A Local REST API token mentése és ellenőrzése (a POST állapotellenőrzéssel validál)
+# A Local REST API tokenjének mentése és ellenőrzése (a POST állapotellenőrzéssel validál)
 curl -X POST http://localhost:20128/api/settings/obsidian \
   -H "Content-Type: application/json" \
   -d '{"token":"<obsidian-rest-api-key>","baseUrl":"http://127.0.0.1:27123"}'
 
-# A kapcsolat állapotának ellenőrzése (a válasz: connected, hasToken, baseUrl, vaultPath)
+# A kapcsolat állapotának ellenőrzése (a connected, hasToken, baseUrl és vaultPath mezőket adja vissza)
 curl http://localhost:20128/api/settings/obsidian
 
 # Kapcsolat bontása (törli a tárolt tokent)
 curl -X DELETE http://localhost:20128/api/settings/obsidian
 ```
 
-Minden metódushoz irányítópult-hitelesítés szükséges. A `POST` elutasít minden, a `27124`
-portot használó URL-t, és a tartós tárolás előtt a Local REST API állapot-végpontjának meghívásával ellenőrzi a tokent.
+Minden metódushoz szükséges az irányítópulton történő hitelesítés. A `POST` elutasít minden,
+a `27124`-es portot használó URL-t, és mentés előtt a Local REST API állapot-végpontjának
+meghívásával ellenőrzi a tokent.
 
-### WebDAV-tárolószinkronizálás
+### WebDAV-os trezorszinkronizálás
 
 A `src/app/api/settings/obsidian/webdav/route.ts` egy opcionális, WebDAV-alapú
-tárolószinkronizálást kezel (amelyet a `src/lib/obsidianSync.ts` vezérel). Az engedélyezésekor az OmniRoute egy
-helyi tárolókönyvtárra mutat, és létrehoz egy véletlenszerű WebDAV-felhasználónév/jelszó párost:
+trezorszinkronizálást kezel (amelyet a `src/lib/obsidianSync.ts` vezérel). Engedélyezésekor
+az OmniRoute egy helyi trezorkönyvtárra mutat, és létrehoz egy véletlenszerű
+WebDAV-felhasználónév/jelszó párost:
 
 ```bash
-# WebDAV-szinkronizálás engedélyezése egy tárolókönyvtárhoz (felhasználónevet/jelszót hoz létre)
+# WebDAV-szinkronizálás engedélyezése egy trezorkönyvtárhoz (felhasználónevet/jelszót hoz létre)
 curl -X POST http://localhost:20128/api/settings/obsidian/webdav \
   -H "Content-Type: application/json" \
   -d '{"vaultPath":"/home/me/MyVault"}'
@@ -88,71 +91,77 @@ curl -X POST http://localhost:20128/api/settings/obsidian/webdav \
 # A WebDAV-szinkronizálás állapotának lekérése (a hitelesítő adatok csak engedélyezett állapotban kerülnek visszaadásra)
 curl http://localhost:20128/api/settings/obsidian/webdav
 
-# A WebDAV-szinkronizálás letiltása (törli a hitelesítő adatokat és a kezelt .stignore fájlt)
+# WebDAV-szinkronizálás letiltása (törli a hitelesítő adatokat és a kezelt .stignore fájlt)
 curl -X DELETE http://localhost:20128/api/settings/obsidian/webdav
 ```
 
+### Biztonság és közlekedés
+
+WebDAV hitelesítés IP-nkénti hibakövetést és zárolást kényszerít ki (10 sikertelen kísérlet 60 másodperces ablakon belül 5 perces zárolást vált ki `429 Too Many Requests` és `Retry-After` esetén). Mivel WebDAV alapszintű hitelesítési adatokat továbbít, TLS lezárása (vagy biztonságos alagúton, például Tailscale vagy Cloudflare Tunnel) erősen ajánlott, ha a WebDAV végponthoz a visszahurkoláson kívül hozzáfér.
+
 ### API-kulcsonkénti kontextusforrás (opcionális)
 
-Az Obsidian konfigurációja **API-kulcsonként** hatókörözhető az `api_key_context_sources` táblán
-(`src/lib/db/apiKeyContextSources.ts`) keresztül. Ha egy MCP-hívás hitelesített API-
-kulcsazonosítót tartalmaz, a `getObsidianConfigForApiKey()` előnyben részesíti az adott kulcs saját tokenjét/alap-URL-jét/tárolóútvonalát
-(`source: "api_key"`), ellenkező esetben pedig a globális konfigurációt használja tartalékként (`source: "global"`).
+Az Obsidian konfigurációja **API-kulcsonként** korlátozható az
+`api_key_context_sources` táblán keresztül (`src/lib/db/apiKeyContextSources.ts`). Amikor
+egy MCP-hívás hitelesített API-kulcs-azonosítót tartalmaz, a `getObsidianConfigForApiKey()`
+előnyben részesíti az adott kulcs saját tokenjét/alap URL-jét/trezorútvonalát
+(`source: "api_key"`), ellenkező esetben pedig a globális konfigurációt használja
+tartalékként (`source: "global"`).
 
-## MCP-eszközök (22)
+A nem szinkronizálási MCP-eszközöknek a konfiguráció beolvasása előtt szükségük van a
+hívó feloldott identitására. Az identitással nem rendelkező hívó az
+`Obsidian API token not configured` üzenetet kapja, és nem történik trezorkérés. A
+HTTP-hívók identitása a kérés hitelesítő adatai alapján oldódik fel; az stdio-hívóké az
+`OMNIROUTE_API_KEY` vagy a `ROUTER_API_KEY` használatával oldható fel. Egy feloldatlan
+HTTP-hívó nem örökölheti a kiszolgáló környezeti identitását. Önmagukban a helyőrző
+azonosítók nem jogosítanak hozzáférésre; az `env-key` értékre feloldódó érvényes
+környezeti hitelesítő adatok továbbra is támogatottak. A hitelesített, API-kulcsonkénti
+Obsidian-konfigurációval nem rendelkező kulcsok továbbra is használhatják a globális
+tartalékkonfigurációt. A négy `obsidian_sync_*` eszköz megtartja a saját, különálló
+szinkronizálásitoken-kezelését.
 
-Az `open-sse/mcp-server/tools/obsidianTools.ts` fájlban vannak definiálva. A token/alap-URL feloldása
-hívásonként történik (először API-kulcsonkénti, majd globális). Az OmniRoute **szinkronizációs szerverét**
-használó eszközökhöz (a négy `obsidian_sync_*` eszközhöz) ezenkívül szükség van az OmniRoute
-beállításaiban konfigurált szinkronizációs hitelesítési tokenre.
+## MCP szerszámok (22)
+
+A `open-sse/mcp-server/tools/obsidianTools.ts` definíciója. A token/base-URL feloldása hívásonként történik (először API-kulcsonként, majd globálisan). Eszközök, amelyek elérik a OmniRoute** szinkronizáló szerver** (a négy `obsidian_sync_*` eszköz) emellett OmniRoute beállításaiban konfigurált szinkronizálási hitelesítési tokent is megkövetelik.
 
 ### Olvasási eszközök (`read:obsidian`)
 
-| Eszköz                       | Leírás                                                                                                         |
-| ---------------------------- | -------------------------------------------------------------------------------------------------------------- |
-| `obsidian_check_status`      | Ellenőrzi, hogy a Local REST API elérhető-e, és megtörtént-e a hitelesítés.                                    |
-| `obsidian_search_simple`     | Teljes szöveges keresés a jegyzetek tartalmában; fájlelérési utakat tartalmazó részleteket ad vissza.          |
-| `obsidian_search_structured` | Keresés JSON Logic-kifejezéssel (and/or/regex/path szűrők).                                                    |
-| `obsidian_read_note`         | Jegyzet beolvasása tárolóhoz viszonyított elérési út alapján; opcionálisan egy adott címsor/blokk/frontmatter. |
-| `obsidian_list_vault`        | A tároló fájljainak és könyvtárainak listázása (bejegyzések fája).                                             |
-| `obsidian_get_document_map`  | A jegyzet címsorstruktúrájának lekérése címsorok → sorszámok leképezéseként.                                   |
-| `obsidian_get_note_metadata` | Frontmatter, címkék, hivatkozások, valamint karakter- és szószám lekérése a teljes tartalom nélkül.            |
-| `obsidian_get_active_file`   | Az Obsidianben jelenleg aktív fájl elérési útjának és tartalmának lekérése.                                    |
-| `obsidian_get_periodic_note` | Egy dátumhoz tartozó napi/heti/havi periodikus jegyzet lekérése (kihagyás esetén a mai).                       |
-| `obsidian_get_tags`          | A tároló összes címkéjének listázása az előfordulási gyakoriságukkal együtt.                                   |
-| `obsidian_list_commands`     | Az elérhető Obsidian-parancsazonosítók listázása (az `obsidian_execute_command` eszközzel használható).        |
-| `obsidian_sync_status`       | Az OmniRoute szinkronizációs szerverének állapota: futás, tárolónév, port, üzemidő, utolsó szinkronizáció.     |
-| `obsidian_sync_conflicts`    | A feloldatlan szinkronizációs ütközések listázása (elérési út, ütközési elérési út, észlelés időpontja).       |
+| Eszköz                       | Leírás                                                                                               |
+| ---------------------------- | ---------------------------------------------------------------------------------------------------- |
+| `obsidian_check_status`      | Ellenőrizze, hogy a Local REST API elérhető és hitelesített-e.                                       |
+| `obsidian_search_simple`     | Jegyzettartalom teljes szöveges keresése; töredékeket ad vissza fájl elérési úttal.                  |
+| `obsidian_search_structured` | Keresés JSON Logic kifejezéssel (and/or/regex/path szűrők).                                          |
+| `obsidian_read_note`         | Jegyzet olvasása boltozat-relatív útvonal szerint; opcionálisan egy adott heading/block/frontmatter. |
+| `obsidian_list_vault`        | Fájlok és könyvtárak listázása a tárolóban (bejegyzések fája).                                       |
+| `obsidian_get_document_map`  | Szerezze meg a jegyzet címsorszerkezetét a címsorok → sorszámainak térképeként.                      |
+| `obsidian_get_note_metadata` | A teljes tartalom nélkül megkaphatja a frontanyagot, a címkéket, a linkeket és char/word számot.     |
+| `obsidian_get_active_file`   | Az aktuálisan aktív fájl + elérési útjának lekérése Obsidian ben.                                    |
+| `obsidian_get_periodic_note` | Szerezze meg a daily/weekly/monthly időszakos jegyzetet egy dátumhoz (ma, ha kihagyja).              |
+| `obsidian_get_tags`          | Sorolja fel az összes trezorcímkét a gyakoriságukkal együtt.                                         |
+| `obsidian_list_commands`     | Listázza ki az elérhető Obsidian parancsot IDs (használja `obsidian_execute_command`-vel).           |
+| `obsidian_sync_status`       | OmniRoute sync szerver állapota: fut, tároló neve, port, üzemidő, utolsó szinkronizálás.             |
+| `obsidian_sync_conflicts`    | Sorolja fel a feloldatlan szinkronizálási ütközéseket (útvonal, ütközési útvonal, észlelt-at).       |
 
-### Írási eszközök (`write:obsidian`)
+### Íróeszközök (`write:obsidian`)
 
-| Eszköz                           | Leírás                                                                                                  |
-| -------------------------------- | ------------------------------------------------------------------------------------------------------- |
-| `obsidian_write_note`            | Jegyzet létrehozása vagy felülírása a megadott Markdown-tartalommal.                                    |
-| `obsidian_append_note`           | Tartalom hozzáfűzése egy jegyzethez; opcionálisan egy adott címsorhoz/blokkhoz.                         |
-| `obsidian_patch_note`            | Célzott hozzáfűzés/eléfűzés/csere egy címsornál, blokknál vagy frontmatter-mezőnél.                     |
-| `obsidian_delete_note`           | Jegyzet végleges törlése a tárolóból.                                                                   |
-| `obsidian_move_note`             | Jegyzet áthelyezése vagy átnevezése a tárolón belül.                                                    |
-| `obsidian_execute_command`       | Obsidian-parancs végrehajtása a parancsazonosítója alapján.                                             |
-| `obsidian_open_file`             | Fájl megnyitása az Obsidianben (létrehozza, ha nem létezik).                                            |
-| `obsidian_sync_trigger`          | Azonnali kétirányú asztali gép↔mobil tárolószinkronizáció indítása.                                     |
-| `obsidian_sync_resolve_conflict` | Szinkronizációs ütközés feloldása: `local` (mobil), `remote` (asztali gép) vagy `keep-both` megtartása. |
+| Eszköz                           | Leírás                                                                                                         |
+| -------------------------------- | -------------------------------------------------------------------------------------------------------------- |
+| `obsidian_write_note`            | Jegyzet létrehozása vagy felülírása adott Markdown tartalommal.                                                |
+| `obsidian_append_note`           | Tartalom hozzáfűzése jegyzethez; opcionálisan egy adott heading/block.-hoz                                     |
+| `obsidian_patch_note`            | Sebészileg append/prepend/replace egy fejlécben, blokkban vagy frontanyag mezőben.                             |
+| `obsidian_delete_note`           | Jegyzet végleges törlése a tárolóból.                                                                          |
+| `obsidian_move_note`             | Jegyzet áthelyezése vagy átnevezése a tárolón belül.                                                           |
+| `obsidian_execute_command`       | A Obsidian parancs végrehajtása a ID paranccsal.                                                               |
+| `obsidian_open_file`             | Nyisson meg egy fájlt Obsidian ban (ha nem létezik, létrehozza).                                               |
+| `obsidian_sync_trigger`          | Azonnali kétirányú asztali ↔ mobil trezor szinkronizálás elindítása.                                           |
+| `obsidian_sync_resolve_conflict` | Szinkronizálási ütközés feloldása: `local` (mobil), `remote` (asztali számítógép) vagy `keep-both` megtartása. |
 
 > [!NOTE]
-> Az `obsidian_patch_note` céljai a `heading | block | frontmatter` `targetType`
-> értékeket, a műveletei pedig az `append | prepend | replace` `operation` értékeket
-> fogadják el, opcionális `createTargetIfMissing` beállítással. A négy `obsidian_sync_*`
-> eszköz a helyi szinkronizációs szerverrel kommunikál (alapértelmezés szerint
-> `http://127.0.0.1:27781`), és szinkronizációs tokent igényel.
+> `obsidian_patch_note` célok elfogadják `heading | block | frontmatter` `targetType` és `append | prepend | replace` ből `operation`, egy opcionális `createTargetIfMissing`. A négy `obsidian_sync_*` eszköz a helyi szinkronizálási kiszolgálóval kommunikál (alapértelmezés szerint `http://127.0.0.1:27781` ), és szükségük van a szinkronizálási tokenre.
 
-### Hatókörök
+### Hatókör
 
-Az olvasási eszközökhöz `read:obsidian`, az írási eszközökhöz pedig `write:obsidian`
-szükséges. A kikényszerítés megegyezik a Notionéval — ezt az
-`open-sse/mcp-server/server.ts` fájlban található `withScopeEnforcement()` kezeli,
-az `OMNIROUTE_MCP_ENFORCE_SCOPES=true` beállítás aktiválja, az engedélyezett hatókörök
-pedig az `OMNIROUTE_MCP_SCOPES` változóból vagy az API-kulcs hatóköri kontextusából
-származnak. Lásd: [MCP-SERVER.md](./MCP-SERVER.md).
+Read tools require `read:obsidian`; write tools require `write:obsidian`. Enforcement is identical to Notion — handled by `withScopeEnforcement()` in `open-sse/mcp-server/server.ts`, gated on `OMNIROUTE_MCP_ENFORCE_SCOPES=true` and forced on for HTTP/SSE callers whose API key lacks `manage`/`admin`, with allowed scopes sourced from `OMNIROUTE_MCP_SCOPES` or the API key's scope context. See [MCP-SERVER.md](./MCP-SERVER.md).
 
 ## Végpontok
 

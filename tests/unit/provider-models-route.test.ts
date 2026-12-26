@@ -3,6 +3,7 @@ import assert from "node:assert/strict";
 import fs from "node:fs";
 import os from "node:os";
 import path from "node:path";
+import { seedDataDirFromTemplate } from "../_setup/dbTemplate.ts";
 
 const TEST_DATA_DIR = fs.mkdtempSync(path.join(os.tmpdir(), "omniroute-provider-model-routes-"));
 process.env.DATA_DIR = TEST_DATA_DIR;
@@ -28,6 +29,7 @@ async function resetStorage() {
   core.resetDbInstance();
   fs.rmSync(TEST_DATA_DIR, { recursive: true, force: true, maxRetries: 5, retryDelay: 100 });
   fs.mkdirSync(TEST_DATA_DIR, { recursive: true });
+  seedDataDirFromTemplate(core, TEST_DATA_DIR);
 }
 
 async function seedConnection(provider, overrides = {}) {
@@ -645,10 +647,33 @@ test("provider models route does NOT flag a degraded remote-fetch fallback as in
   const connection = await seedConnection("aimlapi", { apiKey: "aiml-key" });
   globalThis.fetch = async () => new Response("upstream down", { status: 500 });
 
-  const body = (await (await callRoute(connection.id)).json()) as any;
+  // refresh=true is the live attempt; without it the discovery never leaves the
+  // operator's "auto-fetch off" setting (see the next test).
+  const body = (await (await callRoute(connection.id, "?refresh=true")).json()) as any;
 
   assert.equal(body.source, "local_catalog");
   assert.notEqual(body.intentional, true, "degraded fallback must not be flagged intentional");
+  assert.equal(body.degraded, true, "a failed live discovery is a degraded discovery");
+  assert.equal(body.error, "HTTP 500", "the degraded fallback reports the reason");
+});
+
+test("provider models route flags a discovery the operator turned off as intentional", async () => {
+  // Auto-fetch is opt-in: with it off, the built-in catalog is the expected
+  // source, so the response is NOT a degraded discovery.
+  const connection = await seedConnection("aimlapi", { apiKey: "aiml-key" });
+  globalThis.fetch = async () => new Response("upstream down", { status: 500 });
+
+  const body = (await (await callRoute(connection.id)).json()) as {
+    source?: string;
+    intentional?: unknown;
+    degraded?: unknown;
+    error?: unknown;
+  };
+
+  assert.equal(body.source, "local_catalog");
+  assert.equal(body.intentional, true, "a discovery the operator turned off is not a failure");
+  assert.notEqual(body.degraded, true);
+  assert.equal(body.error, undefined);
 });
 
 test("provider models route returns the local catalog for Runway video models", async () => {
@@ -818,13 +843,17 @@ test("provider models route falls back to cached models when a refresh fails", a
   assert.equal(fetchCalls, 2);
 });
 
-test("provider models route clears cached discovery when a refresh returns no remote models", async () => {
+// #19143: an empty answer may be transient, so it never clears a catalog or refreshes its
+// timestamp. A provider that really lost its models reports a degraded discovery until the
+// operator uses Clear All; a smaller non-empty list still replaces the catalog.
+test("provider models route keeps cached discovery when a refresh returns no remote models", async () => {
   const connection = await seedConnection("opencode-go", {
     apiKey: "opencode-go-key",
   });
   await modelsDb.replaceSyncedAvailableModelsForConnection("opencode-go", connection.id, [
     { id: "cached-go", name: "Cached Go", source: "imported" },
   ]);
+  const before = await providersDb.getProviderConnectionById(connection.id);
 
   globalThis.fetch = async () => {
     return Response.json({ data: [] });
@@ -836,12 +865,46 @@ test("provider models route clears cached discovery when a refresh returns no re
     "opencode-go",
     connection.id
   );
+  const after = await providersDb.getProviderConnectionById(connection.id);
 
   assert.equal(response.status, 200);
-  assert.equal(body.source, "local_catalog");
+  assert.equal(body.source, "cache");
   assert.match(body.warning, /no remote models discovered/i);
-  assert.ok(body.models.every((model) => model.id !== "cached-go"));
-  assert.deepEqual(cachedModels, []);
+  assert.equal(body.degraded, true);
+  assert.equal(body.error, "EMPTY_CATALOG");
+  assert.ok(body.models.some((model) => model.id === "cached-go"));
+  assert.deepEqual(
+    cachedModels.map((model) => model.id),
+    ["cached-go"]
+  );
+  assert.equal(after?.syncedModelsAt, before?.syncedModelsAt);
+});
+
+test("provider models route answers a degraded empty list when no fallback exists", async () => {
+  const connection = await seedConnection("openai-compatible-no-fallback", {
+    apiKey: "sk-openai-compatible",
+    providerSpecificData: { autoFetchModels: true, baseUrl: "https://proxy.example.com/v1" },
+  });
+
+  globalThis.fetch = async () => {
+    return Response.json({ data: [] });
+  };
+
+  const response = await callRoute(connection.id);
+  const body = (await response.json()) as {
+    source: string;
+    degraded: boolean;
+    error: string;
+    models: unknown[];
+  };
+  const stored = await providersDb.getProviderConnectionById(connection.id);
+
+  assert.equal(response.status, 200);
+  assert.deepEqual(body.models, []);
+  assert.equal(body.source, "local_catalog");
+  assert.equal(body.degraded, true);
+  assert.equal(body.error, "EMPTY_CATALOG");
+  assert.ok(!stored?.syncedModelsAt);
 });
 
 test("provider models route keeps upstream discovery off until autoFetchModels is explicitly enabled", async () => {
@@ -934,7 +997,10 @@ test("provider models route retries Antigravity discovery endpoints before retur
 
     assert.equal(init.method, "POST");
     assert.equal(init.headers.Authorization, "Bearer ag-access");
-    assert.match(init.headers["User-Agent"], /^antigravity\/ide\/1\.22\.2 /);
+    assert.match(
+      init.headers["User-Agent"],
+      /^antigravity\/hub\/1\.22\.2 \(aidev_client; os_type=/
+    );
     assert.equal(init.headers["x-goog-api-client"], undefined);
     // Use a model id that is in the current user-callable Antigravity allowlist, otherwise
     // filterUserCallableAntigravityModels() drops it and discovery silently yields 0 models
@@ -943,8 +1009,8 @@ test("provider models route retries Antigravity discovery endpoints before retur
       models: [
         { id: "gemini-3.1-pro-high", displayName: "Gemini 3.1 Pro (High)" },
         { id: "gemini-pro-agent", displayName: "Gemini 3.1 Pro (High)" },
-        { id: "gemini-3.7-flash-high", displayName: "Gemini 3.7 Flash High" },
-        { id: "gemini-3.7-flash-medium", displayName: "Gemini 3.7 Flash Medium" },
+        { id: "gemini-3.8-flash-high", displayName: "Gemini 3.8 Flash High" },
+        { id: "gemini-3.8-flash-medium", displayName: "Gemini 3.8 Flash Medium" },
         { id: "gemini-3.8-flash-high", displayName: "Gemini 3.8 Flash High" },
         { id: "gemini-3.6-flash-high", displayName: "upstream-3.6-high" },
         { id: "gemini-3.6-flash-medium", displayName: "upstream-3.6-medium" },
@@ -975,13 +1041,20 @@ test("provider models route retries Antigravity discovery endpoints before retur
     "https://daily-cloudcode-pa.googleapis.com/v1internal:fetchAvailableModels",
     "https://cloudcode-pa.googleapis.com/v1internal:fetchAvailableModels",
   ]);
+  // Antigravity Gemini ids declare inline media input (Cloud Code generateContent).
+  const media = ["text", "image", "audio", "video", "pdf"];
   assert.deepEqual(body.models, [
-    // #9106: both alias ids are user-callable now, so the upstream echo survives the filter.
-    { id: "gemini-3.1-pro-high", name: "Gemini 3.1 Pro (High)" },
-    { id: "gemini-pro-agent", name: "Gemini 3.1 Pro (High)" },
-    { id: "gemini-3.7-flash-high", name: "Gemini 3.7 Flash (High)" },
-    { id: "gemini-3.7-flash-medium", name: "Gemini 3.7 Flash (Medium)" },
-    { id: "gemini-3.8-flash-high", name: "Gemini 3.8 Flash (High)" },
+    // Enterprise/non-static discoverable models preserve their upstream display names while
+    // confirmed retired Flash IDs are stripped.
+    { id: "gemini-3.1-pro-high", name: "Gemini 3.1 Pro (High)", supportedInputTypes: media },
+    { id: "gemini-pro-agent", name: "Gemini 3.1 Pro (High)", supportedInputTypes: media },
+    { id: "gemini-3.8-flash-high", name: "Gemini 3.8 Flash High", supportedInputTypes: media },
+    {
+      id: "gemini-3.8-flash-medium",
+      name: "Gemini 3.8 Flash Medium",
+      supportedInputTypes: media,
+    },
+    { id: "gemini-3.8-flash-high", name: "Gemini 3.8 Flash High", supportedInputTypes: media },
   ]);
 });
 
@@ -1008,12 +1081,18 @@ test("provider models route discovers newly announced agy models without exposin
   const response = await callRoute(connection.id);
   const body = (await response.json()) as {
     source: string;
-    models: Array<{ id: string; name: string }>;
+    models: Array<{ id: string; name: string; supportedInputTypes?: string[] }>;
   };
 
   assert.equal(response.status, 200);
   assert.equal(body.source, "api");
-  assert.deepEqual(body.models, [{ id: "gemini-new-live-tier", name: "Gemini New Live Tier" }]);
+  assert.deepEqual(body.models, [
+    {
+      id: "gemini-new-live-tier",
+      name: "Gemini New Live Tier",
+      supportedInputTypes: ["text", "image", "audio", "video", "pdf"],
+    },
+  ]);
 });
 
 test("provider models route falls back through all Antigravity discovery endpoints when needed", async () => {
@@ -1046,7 +1125,7 @@ test("provider models route falls back through all Antigravity discovery endpoin
     body.models.some((model) => model.id === "gemini-3.1-pro-high"),
     false
   );
-  assert.ok(body.models.some((model) => model.id === "gemini-pro-agent"));
+  assert.ok(body.models.some((model) => model.id === "gemini-4-carbon-high"));
   assert.equal(
     body.models.some((model) => model.id === "gemini-3-pro-preview"),
     false

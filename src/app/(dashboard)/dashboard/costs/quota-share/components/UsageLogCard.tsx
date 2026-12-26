@@ -2,6 +2,8 @@
 
 import { useState, useEffect } from "react";
 import { useTranslations } from "next-intl";
+import Button from "@/shared/components/Button";
+import Icon from "@/shared/components/Icon";
 import type { ConsumptionEvent } from "@/lib/db/quotaConsumption";
 
 export interface UsageLogCardProps {
@@ -46,7 +48,7 @@ export default function UsageLogCard({ poolId, keyLabels }: UsageLogCardProps) {
       .then((data) => {
         if (!alive) return;
         const raw: unknown = data?.events;
-        setEvents(Array.isArray(raw) ? (raw as ConsumptionEvent[]) : [] ?? []);
+        setEvents(Array.isArray(raw) ? (raw as ConsumptionEvent[]) : ([] ?? []));
         setLoaded(true);
       })
       .catch(() => {
@@ -64,32 +66,35 @@ export default function UsageLogCard({ poolId, keyLabels }: UsageLogCardProps) {
     keyLabels?.[apiKeyId] ?? apiKeyId.slice(0, 10) + "…";
 
   return (
-    <div className="mt-2 pt-2 border-t border-border/30">
-      <button
-        type="button"
+    <div className="mt-2 pt-2 border-t border-border">
+      <Button
+        variant="ghost"
+        size="sm"
         onClick={() => setOpen((prev) => !prev)}
-        className="flex items-center gap-1 text-[10px] uppercase tracking-wide font-bold text-text-muted hover:text-text-main w-full text-left cursor-pointer"
+        aria-expanded={open}
+        tone="muted"
+        className="h-7 min-h-7 w-full justify-start gap-1 px-1 text-3xs uppercase"
       >
-        <span
-          className={`material-symbols-outlined text-[13px] transition-transform ${open ? "rotate-90" : ""}`}
-        >
-          chevron_right
-        </span>
+        <Icon
+          name="chevron_right"
+          size={13}
+          className={`transition-transform ${open ? "rotate-90" : ""}`}
+        />
         {t("logTitle")}
-      </button>
+      </Button>
 
       {open && (
         <div className="mt-1.5">
           {!loaded ? (
-            <div className="text-[11px] text-text-muted italic">{t("loading")}</div>
+            <div className="text-xs text-text-muted italic">{t("loading")}</div>
           ) : events.length === 0 ? (
-            <div className="text-[11px] text-text-muted italic">{t("logEmpty")}</div>
+            <div className="text-xs text-text-muted italic">{t("logEmpty")}</div>
           ) : (
             <div className="flex flex-col gap-0.5 max-h-48 overflow-y-auto pr-1">
               {events.map((ev, i) => (
                 <div
                   key={`${ev.apiKeyId}-${ev.dimensionKey}-${ev.bucketIndex}-${i}`}
-                  className="flex items-center gap-1.5 text-[11px] text-text-muted"
+                  className="flex items-center gap-1.5 text-2xs text-text-muted"
                 >
                   <span className="tabular-nums text-text-muted/60 shrink-0 w-[52px]">
                     {formatTime(ev.updatedAt)}

@@ -4,15 +4,23 @@ import { useCallback, useEffect, useState } from "react";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { useTranslations } from "next-intl";
+import { PageHeader } from "@omniroute/ui-kit/page-header";
+import {
+  Table,
+  TableBody,
+  TableCell,
+  TableHead,
+  TableHeader,
+  TableRow,
+} from "@omniroute/ui-kit/table";
 
 import type { RadarIntelFeed } from "@/lib/radar/intelFeedSchema";
 import { Card } from "@/shared/components";
+import Button from "@/shared/components/Button";
 
 interface IntelMeta {
   version: string;
-  tier: "live";
   fetchedAt: string;
-  supporterVerified: true;
 }
 
 export default function RadarIntelPage() {
@@ -51,9 +59,7 @@ export default function RadarIntelPage() {
       if (!response.ok) throw new Error("intel_sync_failed");
       const status = (await response.json()) as { status?: string };
       if (
-        ["error", "invalid_signature", "invalid_schema", "wrong_tier", "too_large"].includes(
-          status.status ?? ""
-        )
+        ["error", "invalid_signature", "invalid_schema", "too_large"].includes(status.status ?? "")
       ) {
         setError(t("loadFailed"));
       }
@@ -82,38 +88,26 @@ export default function RadarIntelPage() {
 
   return (
     <div className="flex flex-col gap-6">
-      <div className="flex flex-wrap items-start justify-between gap-3">
-        <div>
+      <PageHeader
+        compact
+        breadcrumbs={
           <Link
             href="/dashboard/radar"
             className="text-sm text-text-muted hover:text-text-main transition-colors"
           >
             ← {t("backToRadar")}
           </Link>
-          <h1 className="mt-3 text-2xl font-bold">{t("title")}</h1>
-          <p className="mt-1 text-sm text-text-muted">{t("subtitle")}</p>
-        </div>
-        <div className="flex items-center gap-2">
-          {meta?.supporterVerified === true && (
-            <span
-              data-badge-id="radar-supporter"
-              className="rounded-full border border-violet-500 px-3 py-1 text-sm text-violet-300"
-            >
-              {t("supporterBadge")}
-            </span>
-          )}
-          <button
-            type="button"
-            onClick={() => void sync()}
-            disabled={syncing}
-            className="rounded-lg border border-violet-500 px-4 py-2 text-sm font-medium text-violet-400 disabled:opacity-50"
-          >
+        }
+        title={t("title")}
+        description={t("subtitle")}
+        actions={
+          <Button variant="outline" onClick={() => void sync()} disabled={syncing}>
             {syncing ? t("syncing") : t("refresh")}
-          </button>
-        </div>
-      </div>
+          </Button>
+        }
+      />
 
-      {error && <div className="rounded-lg bg-red-500/10 p-3 text-sm text-red-400">{error}</div>}
+      {error && <div className="rounded-lg bg-error/10 p-3 text-sm text-error">{error}</div>}
 
       {loading ? (
         <div className="flex min-h-48 items-center justify-center text-text-muted">
@@ -127,7 +121,7 @@ export default function RadarIntelPage() {
         <>
           <div className="grid gap-4 md:grid-cols-3">
             <Card>
-              <p className="text-xs uppercase tracking-wide text-text-muted">{t("methodology")}</p>
+              <p className="ci-eyebrow">{t("methodology")}</p>
               <p className="mt-2 font-semibold">
                 {t("eloMethod", {
                   initial: intel.methodology.initialRating,
@@ -136,7 +130,7 @@ export default function RadarIntelPage() {
               </p>
             </Card>
             <Card>
-              <p className="text-xs uppercase tracking-wide text-text-muted">{t("freshness")}</p>
+              <p className="ci-eyebrow">{t("freshness")}</p>
               <p className="mt-2 font-semibold">
                 {t(`freshnessValues.${intel.catalog.freshness}`)}
               </p>
@@ -145,7 +139,7 @@ export default function RadarIntelPage() {
               </p>
             </Card>
             <Card>
-              <p className="text-xs uppercase tracking-wide text-text-muted">{t("trend")}</p>
+              <p className="ci-eyebrow">{t("trend")}</p>
               <p className="mt-2 font-semibold">{t(`trendValues.${intel.catalog.trend}`)}</p>
               <p className="mt-1 text-sm text-text-muted">
                 {t("modelDelta", {
@@ -159,41 +153,38 @@ export default function RadarIntelPage() {
 
           <Card>
             <div className="mb-4 flex items-center justify-between gap-3">
-              <h2 className="text-lg font-semibold">{t("ranking")}</h2>
+              <h2 className="ci-heading" data-size="lg">
+                {t("ranking")}
+              </h2>
               <span className="text-xs text-text-muted">{meta.version}</span>
             </div>
             {intel.rankings.length === 0 ? (
               <p className="py-6 text-center text-text-muted">{t("noRankings")}</p>
             ) : (
-              <div className="overflow-x-auto">
-                <table className="w-full text-left text-sm">
-                  <thead className="text-text-muted">
-                    <tr>
-                      <th className="pb-3">#</th>
-                      <th className="pb-3">{t("model")}</th>
-                      <th className="pb-3">{t("category")}</th>
-                      <th className="pb-3 text-right">{t("rating")}</th>
-                      <th className="pb-3 text-right">{t("matches")}</th>
-                    </tr>
-                  </thead>
-                  <tbody>
-                    {intel.rankings.map((ranking) => (
-                      <tr
-                        key={`${ranking.category}:${ranking.provider}:${ranking.modelId}`}
-                        className="border-t border-border"
-                      >
-                        <td className="py-3">{ranking.rank}</td>
-                        <td className="py-3 font-mono">
-                          {ranking.provider}/{ranking.modelId}
-                        </td>
-                        <td className="py-3">{ranking.category}</td>
-                        <td className="py-3 text-right">{ranking.rating}</td>
-                        <td className="py-3 text-right">{ranking.matches}</td>
-                      </tr>
-                    ))}
-                  </tbody>
-                </table>
-              </div>
+              <Table aria-label={t("ranking")} scrollbarLabel={t("ranking")} variant="plain">
+                <TableHeader>
+                  <TableRow>
+                    <TableHead>#</TableHead>
+                    <TableHead>{t("model")}</TableHead>
+                    <TableHead>{t("category")}</TableHead>
+                    <TableHead numeric>{t("rating")}</TableHead>
+                    <TableHead numeric>{t("matches")}</TableHead>
+                  </TableRow>
+                </TableHeader>
+                <TableBody>
+                  {intel.rankings.map((ranking) => (
+                    <TableRow key={`${ranking.category}:${ranking.provider}:${ranking.modelId}`}>
+                      <TableCell>{ranking.rank}</TableCell>
+                      <TableCell className="font-mono">
+                        {ranking.provider}/{ranking.modelId}
+                      </TableCell>
+                      <TableCell>{ranking.category}</TableCell>
+                      <TableCell numeric>{ranking.rating}</TableCell>
+                      <TableCell numeric>{ranking.matches}</TableCell>
+                    </TableRow>
+                  ))}
+                </TableBody>
+              </Table>
             )}
           </Card>
         </>

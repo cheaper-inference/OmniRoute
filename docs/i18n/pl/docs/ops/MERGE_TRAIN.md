@@ -4,68 +4,63 @@
 
 ---
 
-Od wersji v3.8.49 (WS3.2/WS3.4 planu jakości/szybkości) domyślną ścieżką scalania
-zrecenzowanych PR-ów do `release/vX.Y.Z` jest **kolejka scalania Mergify** (`.mergify.yml`);
-opisana poniżej **ręczna kolejka scalania** jest rozwiązaniem AWARYJNYM — używanym podczas incydentów,
-zamrożeń wydań lub w przypadku zmiany planu Mergify Open Source.
+## Lądowanie na gałęzi uwalniającej
 
-## Ścieżka domyślna: kolejka Mergify
+Omni-kolejka reguluje lądowanie w `release/vX.Y.Z`. Przeczytaj najwyższy poziom `mode` w `config/merge-queue/config.json` w domyślnej gałęzi przed wylądowaniem PR. Zobacz [Omni-kolejka](OMNI_QUEUE.md).
 
-1. PR zostaje zrecenzowany i otrzymuje zielony status od kampanii oraz akceptację w ramach należącej do właściciela
-   bramki ⭐ poprzedzającej scalanie (raport + decyzja dla każdego elementu — zobacz `/merge-prs`, krok 0.75).
-2. Właściciel (lub sesja działająca na podstawie decyzji właściciela) dodaje etykietę **`queue`**.
-   Etykieta JEST zgodą na scalenie; Mergify jedynie ją wykonuje.
-3. Mergify grupuje maksymalnie 10 PR-ów oczekujących w kolejce, weryfikuje partię przy użyciu szybkich bramek
-   i scala ją (squash). Partia z czerwonym statusem jest **automatycznie dzielona na połowy** — problematyczny PR
-   zostaje wyizolowany po około log2(N) ponownych walidacjach i usunięty z kolejki; pozostałe są kontynuowane.
-4. Po scaleniu przepływ pracy ciągłej weryfikacji zielonego stanu wydania sprawdza nowy wierzchołek po wypchnięciu
-   zmian i otwiera zgłoszenie z informacją o pochodzeniu problemu, jeśli połączenie zmian spowodowało regresję (nigdy nie wykonuje automatycznego wycofania).
+- **`shadow`** uruchamia weryfikację i pozostawia lądowanie do ręcznego scalania. Nałóż `omni-queue` na zatwierdzony PR w jego końcowej części. Sprawdź uprawnienia za pomocą `npm run queue -- why <PR>`. Poczekaj na werdykt dla tej głowy w `npm run queue -- history --base <branch>`. Kontynuuj `would-land`. Na `culprit-found` lub `would-dequeue` przytrzymaj scalanie i napraw przyczynę.
+- **Wyjątki w cieniu.** Pociąg z zielonym pełnym CI w stosunku do aktualnej końcówki bazy może jechać bez osobnego wyroku w sprawie kolejki. Ten sam wyjątek ma zastosowanie, gdy głowica PR zawiera już aktualną końcówkę podstawy.
+- **`live`** używa etykiety `omni-queue` do wyzwalania lądowania. Sama kolejka ląduje PR. Pozostaw polecenia scalania i kieruj wypychania do kolejki.
 
-Zabezpieczenia (odzwierciedlają twarde reguły nr 21/22 z `CLAUDE.md`):
+Każde lądowanie wymaga zgody właściciela i odpowiednich wymaganych kontroli. Zastosuj `omni-queue` dopiero po autoryzacji lądowania przez właściciela. Ustawione w PRs dotykające chronionych ścieżek również wymagają decyzji właściciela `protected-approved` dla tego PR.
 
-- **Aktywne zamrożenie wydania** → NIE dodawaj etykiet do PR-ów kierowanych do zamrożonej gałęzi; najpierw zmień ich cel na
-  aktywną gałąź `release/vX+1`.
-- **PR w toku należący do innej sesji** → nigdy nie dodawaj do niego etykiety; tylko sesja będąca właścicielem umieszcza
-  własną pracę w kolejce.
-- PR-y zawierające wyłącznie zmiany w testach oraz PR-y z etykietą `hotfix` już uruchamiają ograniczony zestaw CI (zobacz
-  `RELEASE_CHECKLIST.md` → Hotfix Fast-Lane); warunki kolejki akceptują dowolny
-  faktycznie uruchomiony zestaw kontroli (`#check-failure=0` + `#check-pending=0`).
+Zestaw reguł „Wymagaj zielonych bram w aktywnym wydaniu” wymaga zielonych `Gate / CI` i `Gate / Quality` na głowie. Nigdy nie używaj `--admin` do ominięcia czerwonej bramy. Uwolnione bloki zamrażające łączą się z zamrożoną gałęzią. Zobacz [Twardą Regułę 21](HARD_RULES_DETAIL.md). Nigdy nie oznaczaj, nie łącz ani nie wysyłaj żądania ściągnięcia, informującego, że działa inna sesja. Zobacz [Twardą Regułę 22](HARD_RULES_DETAIL.md).
 
-## Rozwiązanie awaryjne: ręczna kolejka scalania
+## Żądanie ściągnięcia pociągu
 
-Używana, gdy kolejka jest niedostępna. Formalizuje praktykę, dzięki której podczas
-cyklu v3.8.47 scalono 33 PR-y w ciągu jednego dnia:
+1. Rozpocznij odgałęzienie pociągu na końcówce podstawy bieżącego zwolnienia. Zintegruj dokładnie zatwierdzone głowy członków, używając zatwierdzeń scalających. Zachowaj historię zatwierdzeń, unikając squasha i rebase.
+2. Otwórz jedno żądanie ściągnięcia dla gałęzi pociągu. Sprawdź, czy PR ma własne pełne CI na bieżącej końcówce podstawy. Przed lądowaniem sprawdź ponownie końcówkę podstawy i zatwierdzone główki prętów. Odśwież pociąg i jego CI, gdy zmieni się zatwierdzony kandydat.
+3. Wyląduj pociągiem PR za pomocą zatwierdzenia scalania w odpowiednim trybie kolejki. W trybie na żywo metoda lądowania `merge-ff` kolejki zachowuje zatwierdzenia scalania. Oryginalne głowy członków stają się dostępne z gałęzi wydania. GitHub oznacza element PRs jako połączony, a zatwierdzenia zachowują swoich autorów.
 
-1. **Zbierz partię** (~10–30 zrecenzowanych i zaakceptowanych PR-ów). Sprawdź kolizje `linked:`
-   (te same `tap.testFiles`, te same fragmenty CHANGELOG-u) i przetwarzaj takie PR-y sekwencyjnie.
-2. **Przeprowadź walidację RAZ**: w odizolowanym drzewie roboczym utworzonym od wierzchołka gałęzi wydania scal lokalnie wszystkie
-   wierzchołki z partii, a następnie uruchom zestaw równoważny wydaniu
-   (`npm run check:release-green`; przed wydaniem dodaj `--with-build`).
-   `scripts/release/merge-train.sh <base> <PR#>…` automatyzuje kroki 1–2 (PR-y powodujące konflikty
-   są usuwane, a kolejka jest kontynuowana). Tryb pełny uruchamia `npm run test:unit` — dostrojony
-   do maszyny moduł uruchamiający (`--test-concurrency=20`), **a nie** dwa sekwencyjne fragmenty CI
-   wykorzystujące po 4 rdzenie, przez które dominująca faza używała około 25% maszyny 16-rdzeniowej (naprawiono
-   2026-07-18). `--fast` (opróżnianie dużych kolejek w ciągu dnia, zatwierdzone przez właściciela 2026-07-18)
-   zachowuje każdą bramkę statyczną + vitest, ale uruchamia wyłącznie pliki node:test zmienione przez
-   dołączone PR-y; PEŁNY zestaw musi mimo to zostać uruchomiony co najmniej raz dziennie na
-   skumulowanym wierzchołku (jedna kolejka bez `--fast`).
-3. **Zielony status** → scal PR-y po kolei (przed każdym ponownie sprawdzając `state,headRefOid` —
-   PR, którego wierzchołek się zmienił, wraca do recenzji). Potwierdź, że wynikowa różnica każdego scalenia stanowi
-   wyłącznie zmianę z danego PR-a (bez automatycznego rozwiązywania konfliktów przez wycofywanie zmian: sprawdź `git diff --stat` pod kątem
-   usunięć wykraczających poza zakres).
-4. **Czerwony status** → dziel partię na połowy (weryfikując każdą połowę), zamiast ponownie weryfikować
-   każdy PR osobno; odłóż problematyczny PR z powrotem do kolejki recenzji wraz z dowodami.
-5. **Nigdy**: nie scalaj podczas zamrożenia z zamrożoną gałęzią; nie używaj nigdzie `git stash`;
-   nie uruchamiaj ponownie całego CI z nadzieją, że czerwony status zniknie (reguła: czerwony status to informacja).
+Publiczny przykład to [PR #21071](https://github.com/cheaper-inference/OmniRoute/pull/21071). Połączył 18 członków PRs i wylądował z zatwierdzeniem połączenia 24.11.2026.
 
-## Poziomy (dlaczego kolejka jest bezpieczna przy użyciu wyłącznie szybkich bramek)
+Synchronizacja zwrotna z `main` do następnej gałęzi wydania również następuje poprzez zatwierdzenie scalania. Do późniejszych synchronizacji zwrotnych wymagane jest zachowanie pochodzenia `main`. Zobacz [Izolacja drzewa roboczego](WORKTREE_ISOLATION.md#sync-back-landings-are-merge-commits-never-squash).
 
-- **Dla każdego PR-a** (szybkie bramki quality.yml): testy objęte TIA + pełne testy jednostkowe w 4 fragmentach +
-  vitest + zestaw kontroli lintowania + kontrola typów + integralność dokumentacji/CHANGELOG-u.
-- **Dla każdej partii/wierzchołka** (ciągła weryfikacja zielonego stanu wydania): TWARDE bramki `--quick` przy każdym wypchnięciu zmian do
-  gałęzi wydania; pełne przebiegi `--with-build --full-ci` 3× dziennie.
-- **Dla każdego wydania** (ci.yml w PR-ze wydania): kompletna macierz, w tym E2E ×9,
-  package-artifact + test uruchomieniowy paczki tarball, pokrycie/progi zapadkowe.
+## Lokalny moduł sprawdzający połączenie-pociąg
 
-Nic nie jest weryfikowane w mniejszym zakresie niż wcześniej — obciążające testy są po prostu uruchamiane dla każdej partii/wierzchołka,
-zamiast dla każdego PR-a, co eliminuje O(N) rund oczekiwania.
+```bash
+scripts/release/merge-train.sh [--plan] [--fast] <base-branch> <PR#> [<PR#>...]
+```
+
+Walidator pobiera głowicę podstawową i PR i łączy je w jednorazowe drzewo robocze. Uruchamia swój zestaw parzystości raz na wynikowym drzewie. Nieudane pobranie nagłówka lub konflikt scalania powoduje wyrzucenie tego PR i skrypt jest kontynuowany z pozostałym PRs.
+
+- **`--plan`** drukuje kroki wybranego trybu i kończy pracę bez tworzenia drzewa roboczego lub kontaktowania się z pilotem. Połącz go z `--fast`, aby sprawdzić szybki plan.
+- **`--fast`** uruchamia wspólne bramki statyczne, wybrane zmienione pliki `node:test` w `tests/unit/` i `npm run test:vitest`. Przynajmniej raz dziennie przeprowadzaj pełną lokalną weryfikację zgromadzonego napiwku, gdy używasz trybu szybkiego.
+- **Tryb pełny** dodaje tylko pełne bramki statyczne i uruchamia `npm run test:unit` i `npm run test:vitest`.
+
+Niesprawna bramka statyczna jest uruchamiana ponownie na nienaruszonej bazie, jeśli dostępna jest sonda bazowa. Skrypt zgłasza odziedziczone awarie i kontynuuje pracę, gdy w bazie pojawi się także każda rozpoznana linia naruszenia, a łączna liczba nie wzrosła.
+
+| Wyjście | Oznaczający                                                                                                                                                                        |
+| ------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `0`     | Wydrukowałem plan lub ukończyłem pakiet. Podsumowanie pakietu zawiera listę wszelkich odziedziczonych błędów statycznych i wyrzuconych PRs.                                        |
+| `1`     | Nieprawidłowe argumenty, brak realizacji transakcji Git, nieudana inspekcja wstępna lub brak wejścia na pokład PR.                                                                 |
+| `2`     | Sprawdzenie pakietu nie powiodło się i nie kwalifikowało się jako odziedziczone. Operator może podzielić partię na pół, wyrzucić PR powodującą naruszenie i uruchomić ją ponownie. |
+
+Lokalna przepustka dostarcza dowodów diagnostycznych wyłącznie dla dokumentacji właściciela. Każde lądowanie nadal wymaga autoryzacji właściciela, własnych wymaganych kontroli i, jeśli ma to zastosowanie, werdyktu w kolejce cieni.
+
+## Poziomowanie
+
+- **Za PR.** CI i Quality Select sprawdzają w oparciu o zmienione ścieżki. Kod PRs uruchamia szybkie bramki jakości i testy, na które ma to wpływ, z oddzielnymi zadaniami jednostkowymi i Vitest w CI.
+- **Na kandydata z kolejki.** CI i Quality uruchamiają pełny profil wybranego kandydata w jego kolejce nr ref.
+- **Na końcówkę wydania.** Release-Green uruchamia szybkie, twarde bramy na podstawie pchnięć pasujących do filtrów ścieżki. Trzy zaplanowane uruchomienia dziennie korzystają z pełnego cyklu dla gałęzi wydania.
+- **Na wydanie.** Pełna macierz CI obejmuje fragmenty E2E, sprawdzanie poprawności pakietów, dymowanie z archiwum tar i sprawdzanie zasięgu. Zobacz listę [kontrolną wydania](RELEASE_CHECKLIST.md).
+
+## Wymagania wstępne dotyczące świeżej transakcji dla `merge-train.sh`
+
+Inspekcja wstępna jest uruchamiana przed utworzeniem drzew roboczych. Zainstaluj zależności za pomocą `npm ci`. Potwierdź, że `node_modules/.bin/tsc` jest wykonywalny i że nie ma `node_modules/node_modules`. Sprawdź, czy `node_modules/.bin/bun --version` się powiedzie.
+
+Jeśli pominięto instalację poinstalacyjną Bun, uruchom `(cd node_modules/bun && node install.js)`. Do sprawdzania spójności dostawcy i znanych symboli używa się Bun. Walidator uruchamia `npm run check:cycles:ratchet` jako bramkę blokującą. Samodzielne polecenie `npm run check:cycles` ma charakter doradczy.
+
+## Historia
+
+Kolejka scalania Mergify została wycofana 19.11.2026.

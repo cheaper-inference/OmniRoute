@@ -4,62 +4,77 @@
 
 ---
 
-> **信頼できる情報源:** `src/lib/compliance/`、`src/app/api/compliance/`
-> **最終更新:** 2026-06-28 — v3.8.40
+> **真実の情報源:** `src/lib/compliance/`、 `src/app/api/compliance/`
 
-OmniRoute は、管理操作、認証イベント、プロバイダー認証情報のライフサイクル変更、および MCP ツールの呼び出しを、SQLite を基盤とする監査テーブルに記録します。このページでは、記録される内容、保存場所、保持期間、API キーによるオプトアウト方法、およびデータのクエリ方法について説明します。
+OmniRoute 、管理アクション、認証イベント、プロバイダー資格情報のライフサイクル変更、およびMCPツールの呼び出しを SQLite ベースの監査テーブルに記録します。このページでは、ログに記録される内容、保存場所、保存期間、 APIキーのオプトアウト方法、およびデータのクエリ方法について説明します。
 
-実装は `src/lib/compliance/index.ts`（T-43 —「コンプライアンス制御」）および `src/lib/compliance/providerAudit.ts` にあります。監査書き込みは例外をスローしません。監査ログがメインのリクエストフローを中断しないよう、障害が発生しても呼び出しは通知なしに無視されます。
+実装は`src/lib/compliance/index.ts` (T-43 — "Compliance Controls") および`src/lib/compliance/providerAudit.ts`に存在します。監査書き込みは決してスローされません。失敗した場合、呼び出しはサイレントに取り込まれるため、監査ログがメインの要求フローを中断することはありません。
 
 ## 記録される内容
 
 ### 管理監査イベント（`audit_log`）
 
-`logAuditEvent({ action, actor, target, details, ... })` を呼び出すたびに、1 行が生成されます。アクション文字列は `domain.verb`（または `domain.verb.outcome`）形式に従います。ソースツリー内で確認されているアクションタイプは次のとおりです。
+`logAuditEvent({ action, actor, target, details, ... })` の呼び出しごとに
+1 行が生成されます。アクション文字列は `domain.verb`（または
+`domain.verb.outcome`）パターンに従います。ツリー内で確認済みのアクション型は次のとおりです。
 
-| アクション                           | ソース                                  |
-| ------------------------------------ | --------------------------------------- |
-| `auth.login.success`                 | `src/app/api/auth/login/route.ts`       |
-| `auth.login.failed`                  | `src/app/api/auth/login/route.ts`       |
-| `auth.login.locked`                  | `src/app/api/auth/login/route.ts`       |
-| `auth.login.error`                   | `src/app/api/auth/login/route.ts`       |
-| `auth.login.misconfigured`           | `src/app/api/auth/login/route.ts`       |
-| `auth.login.setup_required`          | `src/app/api/auth/login/route.ts`       |
-| `auth.logout.success`                | `src/app/api/auth/logout/route.ts`      |
-| `provider.credentials.created`       | `src/app/api/providers/route.ts`        |
-| `provider.credentials.updated`       | `src/app/api/providers/[id]/route.ts`   |
-| `provider.credentials.revoked`       | `src/app/api/providers/[id]/route.ts`   |
-| `provider.credentials.batch_revoked` | `src/app/api/providers/route.ts`        |
-| `sync.token.created`                 | `src/app/api/sync/tokens/route.ts`      |
-| `sync.token.revoked`                 | `src/app/api/sync/tokens/[id]/route.ts` |
-| `compliance.cleanup`                 | `src/lib/compliance/index.ts`           |
+| Action                               | Source                                   |
+| ------------------------------------ | ---------------------------------------- |
+| `auth.login.success`                 | `src/app/api/auth/login/route.ts`        |
+| `auth.login.failed`                  | `src/app/api/auth/login/route.ts`        |
+| `auth.login.locked`                  | `src/app/api/auth/login/route.ts`        |
+| `auth.login.error`                   | `src/app/api/auth/login/route.ts`        |
+| `auth.login.misconfigured`           | `src/app/api/auth/login/route.ts`        |
+| `auth.login.setup_required`          | `src/app/api/auth/login/route.ts`        |
+| `auth.logout.success`                | `src/app/api/auth/logout/route.ts`       |
+| `provider.credentials.created`       | `src/app/api/providers/route.ts`         |
+| `provider.credentials.updated`       | `src/app/api/providers/[id]/route.ts`    |
+| `provider.credentials.revoked`       | `src/app/api/providers/[id]/route.ts`    |
+| `provider.credentials.batch_revoked` | `src/app/api/providers/route.ts`         |
+| `sync.token.created`                 | `src/app/api/sync/tokens/route.ts`       |
+| `sync.token.revoked`                 | `src/app/api/sync/tokens/[id]/route.ts`  |
+| `compliance.cleanup`                 | `src/lib/compliance/index.ts`            |
+| `api_key.auth.touch`                 | `src/server/authz/policies/clientApi.ts` |
 
-各エントリには、`action`、`actor`（デフォルトは `"system"`）、`target`、`details`/`metadata`（JSON）、`ip_address`、`resource_type`、`status`、`request_id`、および `timestamp` が記録されます。機密性の高いキー（`apiKey`、`accessToken`、`refreshToken`、`password`、`*token`/`*secret`/`*apikey` に一致するものなど）は、行が書き込まれる前に再帰的に `"[redacted]"` に置換されます。
+各エントリには、`action`、`actor`（デフォルトは `"system"`）、`target`、
+`details`/`metadata`（JSON）、`ip_address`、`resource_type`、`status`、
+`request_id`、`timestamp` が記録されます。機密キー（`apiKey`、`accessToken`、
+`refreshToken`、`password`、`*token`/`*secret`/`*apikey` に一致するものなど）は、
+行が書き込まれる前に再帰的に `"[redacted]"` へ置換されます。
+
+`api_key.auth.touch` 行には、リクエストログに到達しない API キーのメタデータおよび
+検出読み取り（GET/HEAD）の成功が記録されます。対象となるのはキー、日時、正規化された
+パスで、最大 1,000 行にまとめられ、上限が適用されます。`noLog` が設定されたキーと
+環境キーはスキップされます。呼び出し元の IP アドレスとユーザーエージェントは、
+`API_KEY_AUDIT_CLIENT_DETAILS_ENABLED` 機能フラグがオンの場合にのみ追加されます
+（デフォルトではオフ）。
 
 ### MCP ツール呼び出し（`mcp_tool_audit`）
 
-MCP ツールが呼び出されるたびに、`open-sse/mcp-server/audit.ts` を介して行が書き込まれます。スキーマ（`src/lib/db/migrations/002_mcp_a2a_tables.sql` より）は次のとおりです。
+すべての MCP ツール呼び出しは、`open-sse/mcp-server/audit.ts` を通じて 1 行を書き込みます。
+スキーマは `src/lib/db/migrations/002_mcp_a2a_tables.sql` から取得されます。
 
-| 列               | 備考                                      |
-| ---------------- | ----------------------------------------- |
-| `id`             | 自動インクリメント                        |
-| `tool_name`      | MCP ツール識別子                          |
-| `input_hash`     | 入力の sha256（ペイロードは保存されない） |
-| `output_summary` | 短く切り詰められた要約                    |
-| `duration_ms`    | 経過時間                                  |
-| `api_key_id`     | 呼び出し元（null 可）                     |
-| `success`        | `1` / `0`                                 |
-| `error_code`     | 失敗時の最終エラーコード                  |
-| `created_at`     | ISO タイムスタンプ                        |
+| Column           | Notes                                       |
+| ---------------- | ------------------------------------------- |
+| `id`             | 自動インクリメント                          |
+| `tool_name`      | MCP ツール識別子                            |
+| `input_hash`     | 入力の sha256（ペイロードは保存されません） |
+| `output_summary` | 短く切り詰められた概要                      |
+| `duration_ms`    | 実時間                                      |
+| `api_key_id`     | 呼び出し元（null 許容）                     |
+| `success`        | `1` / `0`                                   |
+| `error_code`     | 失敗時の終端エラーコード                    |
+| `created_at`     | ISO タイムスタンプ                          |
 
-### リクエスト／使用状況ログ
+### リクエスト / 使用状況ログ
 
-これらは運用テレメトリ（厳密には管理監査ではありません）ですが、同じ保持パイプラインを共有します。
+これらは運用テレメトリ（厳密には管理監査ではありません）ですが、同じ保持
+パイプラインを共有します。
 
-- `usage_history` — リクエスト単位の使用状況集計
-- `call_logs` — リクエスト単位の完全なログ（行数上限の対象。以下を参照）
-- `proxy_logs` — プロキシトラフィックログ（行数上限の対象）
-- `request_detail_logs` — 従来の詳細リクエストログ（存在する場合は引き続き削除対象）
+- `usage_history` — リクエストごとの使用状況の集計
+- `call_logs` — リクエストごとの完全なログ（以下の行数上限の対象）
+- `proxy_logs` — プロキシ通信ログ（行数上限の対象）
+- `request_detail_logs` — 従来の詳細なリクエストログ（存在する場合も引き続き削除対象）
 
 ## ストレージスキーマ
 
@@ -85,54 +100,50 @@ CREATE TABLE IF NOT EXISTS audit_log (
 `status`、`request_id` に作成されます。レガシーDBに存在しない列は、必要に応じて
 `ALTER TABLE` によって追加されます。
 
-## 保持期間とクリーンアップ
+## 保持とクリーンアップ
 
-2つの異なる保持期間が適用されます。
+2 つの個別の保持期間が尊重されます。
 
-| 環境変数                    | デフォルト | 適用対象                                                          |
+| 環境変数                    | デフォルト | に適用されます                                                    |
 | --------------------------- | ---------- | ----------------------------------------------------------------- |
-| `APP_LOG_RETENTION_DAYS`    | `7`        | `audit_log`、`mcp_tool_audit`                                     |
-| `CALL_LOG_RETENTION_DAYS`   | `7`        | `usage_history`、`call_logs`、`proxy_logs`、`request_detail_logs` |
-| `CALL_LOGS_TABLE_MAX_ROWS`  | `100000`   | `call_logs` の行数上限によるトリミング                            |
-| `PROXY_LOGS_TABLE_MAX_ROWS` | `100000`   | `proxy_logs` の行数上限によるトリミング                           |
+| `APP_LOG_RETENTION_DAYS`    | `7`        | `audit_log`, `mcp_tool_audit`                                     |
+| `CALL_LOG_RETENTION_DAYS`   | `7`        | `usage_history`, `call_logs`, `proxy_logs`, `request_detail_logs` |
+| `CALL_LOGS_TABLE_MAX_ROWS`  | `100000`   | `call_logs`用のロウキャップトリム                                 |
+| `PROXY_LOGS_TABLE_MAX_ROWS` | `100000`   | `proxy_logs`用のロウキャップトリム                                |
 
-`cleanupExpiredLogs()` が保持期間に基づく処理を実行します。これはサーバー起動時に
-`src/instrumentation-node.ts` から呼び出されます。実行のたびに、テーブルごとの削除件数を含む
-`compliance.cleanup` 監査イベントが記録されます。プロキシ／呼び出しログの
-トリミングは、長時間の書き込みロックを避けるため、バッチ処理（`BATCH_SIZE = 5000`）されます。
+`cleanupExpiredLogs()`保持パスを実行します。これは、 `src/instrumentation-node.ts`からのサーバーの起動後に待機されることなくスケジュールされるため、起動は、期限切れの大きな`usage_history`バックログがロールアップされて削除されるのを待ちません。パスはステートメントごとにUTC日に 1 日バックグラウンドで実行され、日をまたいで実行されます (毎日のロールアップと削除は引き続きSQLiteで同期的に実行されます)。また、スケジュールされた保持パスは、重複するのではなくその背後でシリアル化されます。実行ごとに、テーブルごとの削除数を含む`compliance.cleanup`監査イベントが記録され、使用履歴パスでは、削除された日ごとに 1 つの進行状況行が記録されます。プロキシ ログのトリミングは、長時間の書き込みロックを回避するためにバッチ処理 (`BATCH_SIZE = 5000`) されます。期限切れの`call_logs`行と`call_logs`上限を超える行は、一度に 500 行削除されます。これらの各バッチの後にパスがイベント ループに渡されるため、リクエストはその間に処理されます。
 
-リクエスト履歴の手動クリーンアップは、保持期間に基づく処理とは別に行われます。Request Logs
-ページは `POST /api/settings/purge-request-history` を呼び出し、`call_logs`、
-レガシーの `request_detail_logs`、および
-`${DATA_DIR}/call_logs/` 配下のローカルリクエスト成果物を削除します。
+手動のリクエスト履歴のクリーンアップは、保持とは別のものです。 [リクエスト ログ] ページでは、 `POST /api/settings/purge-request-history`呼び出します。これにより、 `call_logs`、レガシー`request_detail_logs`、および`${DATA_DIR}/call_logs/`の下のローカル リクエスト アーティファクトが削除されます。
 
-デフォルト値は `src/lib/logEnv.ts`
-（`DEFAULT_APP_LOG_RETENTION_DAYS = 7`、`DEFAULT_CALL_LOG_RETENTION_DAYS = 7`）で定義されています。
+デフォルトは`src/lib/logEnv.ts` (`DEFAULT_APP_LOG_RETENTION_DAYS = 7`、 `DEFAULT_CALL_LOG_RETENTION_DAYS = 7`) で定義されます。
 
-## `noLog` オプトアウト（APIキー単位）
+## `noLog`オプトアウト ( APIキーごと)
 
-APIキーにフラグを設定すると、そのキーによるダウンストリーム呼び出しトラフィックをログに記録しないようにできます。
-このフラグは `api_keys` テーブル（`no_log INTEGER DEFAULT 0`）に保存され、
-ホットパスでの検索用にメモリ内セットにも反映されます。
+APIキーにはフラグを設定して、そのダウンストリーム通話トラフィックがログに記録されないようにすることができます。フラグは`api_keys`テーブル (`no_log INTEGER DEFAULT 0`) 上に存在し、ホットパス ルックアップのためにメモリ内セットにミラーリングされます。
 
 ```bash
-# ログを記録しないキーを作成（管理者認証が必要）
+# Create a no-log key (management auth required)
 curl -X POST http://localhost:20128/api/keys \
   -H "Cookie: auth_token=..." \
   -H "Content-Type: application/json" \
   -d '{"name": "Privacy key", "noLog": true}'
 ```
 
-ヘルパー（`src/lib/compliance/index.ts`）：
+ヘルパー (`src/lib/compliance/index.ts`):
 
-- `setNoLog(apiKeyId, true|false)` — メモリ内エントリを切り替える
-- `isNoLog(apiKeyId)` — リクエスト処理パスで確認される。確認できない場合は、30秒間
-  キャッシュされた `api_keys.no_log` の読み取りにフォールバックする
-- `NO_LOG_API_KEY_IDS`（環境変数、カンマ区切り）— 起動時にメモリ内
-  セットへ事前読み込みされる。列を直接切り替えられない場合に便利
+- `setNoLog(apiKeyId, true|false)` —メモリ内エントリを切り替えます
+- `isNoLog(apiKeyId)` —リクエスト パスでチェックされました。 `api_keys.no_log`からの 30 秒のキャッシュ読み取りにフォールバックします
+- `NO_LOG_API_KEY_IDS` (env、カンマ区切り) —起動時にメモリ内セットにプリロードされます。列を直接切り替えることができない場合に便利です
 
-管理上の監査イベント（ログイン、プロバイダーの変更、MCPツールの呼び出しなど）は
-`noLog` の影響を**受けません**。オプトアウトの対象となるのは、リクエスト単位のトラフィックログのみです。
+管理監査イベント (ログイン、プロバイダーの変更、 MCPツールの呼び出しなど) は、**ない**`noLog`の影響を受ける—のみ、リクエストごとのトラフィック ログがオプトアウトされます。
+
+### リクエストごとのオプトアウト (`x-omniroute-no-log`)
+
+クライアントは、専用のキーを作成せずに、ペイロードの永続性から単一の推論リクエストを選択できます。リクエストで`x-omniroute-no-log: true`送信します (`1`と`yes`も受け入れられ、大文字と小文字は区別されません)。これは、チャット ハンドラーを介して実行されるすべてのチャット ファミリ ルート (チャットの完了、応答、メッセージ、完了、および Gemini 互換パス) に適用されます。呼び出しログの行には、タイムスタンプ、モデル、プロバイダー、ステータス、期間、トークン数が引き続き書き込まれますが、 `request_body`、 `response_body`、リクエストの概要、およびパイプライン アーティファクトは省略されます。
+
+ヘッダーはキー フラグを持つORedです。ログなしキーはヘッダーに関係なくログなしのままであり、ヘッダーはログなしキーのロギングを再度有効にすることはできません。ヘッダーは、リクエストがアップストリームに転送される前に削除されます。
+
+このヘッダーは**ない**メモリ抽出またはセマンティック キャッシュを無効にします。リクエストがこれらのサブシステムにコンテンツを保持してはいけない場合は、 `x-omniroute-no-memory: true`と`x-omniroute-no-cache: true`一緒に送信します。
 
 ## REST API
 

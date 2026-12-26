@@ -1,9 +1,34 @@
 "use client";
 
+import Icon from "@/shared/components/Icon";
+import Notice from "@/shared/components/Notice";
+import { Alert } from "@omniroute/ui-kit/alert";
+import IconChip, { type IconChipTone } from "@/shared/components/IconChip";
+import { Spinner } from "@/shared/components/Loading";
+
 import { useTranslations } from "next-intl";
 import { useState, useEffect, useRef, useCallback } from "react";
 import { Card, Badge, EmptyState } from "@/shared/components";
+import {
+  Table,
+  TableBody,
+  TableCell,
+  TableHead,
+  TableHeader,
+  TableRow,
+} from "@omniroute/ui-kit/table";
+// Direct module import keeps the tests' barrel stubs (Card/Badge/EmptyState) unchanged.
+import Button from "@/shared/components/Button";
 import { FORMAT_META } from "../exampleTemplates";
+
+// Events from an earlier day carry the date: time alone made a newest-first list look
+// out of order across days (KEA-9583).
+function formatEventTime(timestamp: string | number, now = new Date()): string {
+  const date = new Date(timestamp);
+  return date.toDateString() === now.toDateString()
+    ? date.toLocaleTimeString()
+    : date.toLocaleString();
+}
 
 interface MonitorTabProps {
   // F9 passes callback for empty state CTA.
@@ -35,32 +60,28 @@ interface StatCardProps {
   color: "blue" | "green" | "red" | "purple" | "amber" | "cyan";
 }
 
-const COLOR_MAP: Record<StatCardProps["color"], { shell: string; icon: string }> = {
-  blue: { shell: "bg-blue-500/10", icon: "text-blue-500" },
-  green: { shell: "bg-green-500/10", icon: "text-green-500" },
-  red: { shell: "bg-red-500/10", icon: "text-red-500" },
-  purple: { shell: "bg-purple-500/10", icon: "text-purple-500" },
-  amber: { shell: "bg-amber-500/10", icon: "text-amber-500" },
-  cyan: { shell: "bg-cyan-500/10", icon: "text-cyan-500" },
+// Stat accents as kit IconChip tones (status and chart tokens, theme-aware).
+const COLOR_TONE: Record<StatCardProps["color"], IconChipTone> = {
+  blue: "info",
+  green: "success",
+  red: "danger",
+  purple: "chart-3",
+  amber: "warning",
+  cyan: "chart-2",
 };
 
 function StatCard({ icon, label, value, color }: StatCardProps) {
-  const resolved = COLOR_MAP[color] ?? COLOR_MAP.blue;
-
   return (
     <Card>
       <div className="p-4 flex items-center gap-3">
-        <div className={`flex items-center justify-center w-10 h-10 rounded-lg ${resolved.shell}`}>
-          <span
-            className={`material-symbols-outlined text-[22px] ${resolved.icon}`}
-            aria-hidden="true"
-          >
-            {icon}
-          </span>
-        </div>
+        <IconChip tone={COLOR_TONE[color] ?? "info"}>
+          <Icon name={icon} />
+        </IconChip>
         <div>
-          <p className="text-lg font-bold text-text-main">{value}</p>
-          <p className="text-[10px] text-text-muted uppercase tracking-wider">{label}</p>
+          <p className="text-lg font-semibold text-text-main">{value}</p>
+          <p className="ci-eyebrow" data-size="3xs">
+            {label}
+          </p>
         </div>
       </div>
     </Card>
@@ -145,23 +166,16 @@ export default function MonitorTab({ onGoToTranslate }: MonitorTabProps) {
   return (
     <div className="space-y-5 min-w-0">
       {/* Origin hint — always visible (monitorOriginHint) */}
-      <div
-        className="flex items-start gap-3 px-4 py-3 rounded-lg bg-primary/5 border border-primary/10 text-sm text-text-muted"
+      <Alert
+        variant="info"
+        dismissible={false}
         data-testid="monitor-origin-hint"
-      >
-        <span
-          className="material-symbols-outlined text-primary text-[20px] mt-0.5 shrink-0"
-          aria-hidden="true"
-        >
-          info
-        </span>
-        <p>
-          {translateOrFallback(
-            "monitorOriginHint",
-            "Eventos gerados pelo Translate ou pelo pipeline principal aparecem aqui em tempo real."
-          )}
-        </p>
-      </div>
+        icon={<Icon name="info" size={18} />}
+        description={translateOrFallback(
+          "monitorOriginHint",
+          "Eventos gerados pelo Translate ou pelo pipeline principal aparecem aqui em tempo real."
+        )}
+      />
 
       {/* Stat Cards — 6 cards: total, success, errors, avg latency, combo-routed, unique endpoints */}
       <div className="grid grid-cols-2 md:grid-cols-3 xl:grid-cols-6 gap-3">
@@ -194,39 +208,32 @@ export default function MonitorTab({ onGoToTranslate }: MonitorTabProps) {
       </div>
 
       {/* Memory note */}
-      <div className="flex items-center gap-2 rounded-lg border border-amber-500/10 bg-amber-500/5 px-3 py-2 text-xs text-amber-600 dark:text-amber-400">
-        <span className="material-symbols-outlined text-[14px]">memory</span>
-        <p>
-          {t("liveMonitorMemoryNote")}{" "}
-          <span className="text-text-muted">{t("liveMonitorMemoryCapNote")}</span>
-        </p>
-      </div>
+      <Notice variant="warning" icon="memory">
+        {t("liveMonitorMemoryNote")}{" "}
+        <span className="text-text-muted">{t("liveMonitorMemoryCapNote")}</span>
+      </Notice>
 
       {/* Auto-refresh controls */}
       <Card>
         <div className="p-3 flex items-center justify-between">
           <div className="flex items-center gap-2">
-            <span
-              className={`material-symbols-outlined text-[18px] ${autoRefresh ? "text-green-500 animate-pulse" : "text-text-muted"}`}
-              aria-hidden="true"
-            >
-              {autoRefresh ? "radio_button_checked" : "radio_button_unchecked"}
-            </span>
-            <button
-              type="button"
+            <Icon
+              name={autoRefresh ? "radio_button_checked" : "radio_button_unchecked"}
+              size={18}
+              className={autoRefresh ? "animate-pulse text-success" : "text-text-muted"}
+            />
+            <Button
+              variant="ghost"
+              size="sm"
               onClick={() => setAutoRefresh((prev) => !prev)}
-              className="text-sm text-text-main hover:text-primary transition-colors"
-              aria-label={
-                autoRefresh
-                  ? translateOrFallback("pauseAutoRefresh", "Pause auto-refresh")
-                  : translateOrFallback("resumeAutoRefresh", "Resume auto-refresh")
-              }
+              // The button names its action; the Live/Paused badge beside it shows the state.
+              // Visible text = accessible name (WCAG 2.5.3), no aria-label or title override.
               data-testid="auto-refresh-toggle"
             >
               {autoRefresh
-                ? translateOrFallback("liveAutoRefreshing", "Atualizando ao vivo")
-                : translateOrFallback("paused", "Pausado")}
-            </button>
+                ? translateOrFallback("pauseAutoRefresh", "Pause auto-refresh")
+                : translateOrFallback("resumeAutoRefresh", "Resume auto-refresh")}
+            </Button>
           </div>
           <div className="flex items-center gap-2">
             {/* Live/Paused badge */}
@@ -235,17 +242,9 @@ export default function MonitorTab({ onGoToTranslate }: MonitorTabProps) {
                 ? translateOrFallback("live", "Live")
                 : translateOrFallback("paused", "Paused")}
             </Badge>
-            <button
-              type="button"
-              onClick={() => void fetchHistory()}
-              className="flex items-center gap-1 text-xs text-text-muted hover:text-primary transition-colors"
-              aria-label={tc("refresh")}
-            >
-              <span className="material-symbols-outlined text-[16px]" aria-hidden="true">
-                refresh
-              </span>
+            <Button variant="ghost" size="sm" icon="refresh" onClick={() => void fetchHistory()}>
               {tc("refresh")}
-            </button>
+            </Button>
           </div>
         </div>
       </Card>
@@ -253,13 +252,13 @@ export default function MonitorTab({ onGoToTranslate }: MonitorTabProps) {
       {/* Events table */}
       <Card>
         <div className="p-4">
-          <h3 className="text-sm font-semibold text-text-main mb-3">{t("recentTranslations")}</h3>
+          <h3 className="ci-heading mb-3" data-size="sm">
+            {t("recentTranslations")}
+          </h3>
 
           {loading ? (
-            <div className="flex items-center justify-center py-12 text-text-muted">
-              <span className="material-symbols-outlined animate-spin mr-2" aria-hidden="true">
-                progress_activity
-              </span>
+            <div role="status" className="flex items-center justify-center py-12 text-text-muted">
+              <Spinner decorative size="sm" className="mr-2" />
               {tc("loading")}
             </div>
           ) : events.length === 0 ? (
@@ -277,20 +276,24 @@ export default function MonitorTab({ onGoToTranslate }: MonitorTabProps) {
               />
             </div>
           ) : (
-            <div className="overflow-x-auto" data-testid="monitor-events-table">
-              <table className="w-full text-sm">
-                <thead>
-                  <tr className="text-left text-xs text-text-muted border-b border-border">
-                    <th className="pb-2 pr-4">{t("time")}</th>
-                    <th className="pb-2 pr-4">{translateOrFallback("routeDetails", "Route")}</th>
-                    <th className="pb-2 pr-4">{t("source")}</th>
-                    <th className="pb-2 pr-4">{t("target")}</th>
-                    <th className="pb-2 pr-4">{t("model")}</th>
-                    <th className="pb-2 pr-4">{t("status")}</th>
-                    <th className="pb-2 text-right">{t("latency")}</th>
-                  </tr>
-                </thead>
-                <tbody>
+            <div data-testid="monitor-events-table">
+              <Table
+                scrollbarLabel={t("recentTranslations")}
+                scrollLabel={t("recentTranslations")}
+                variant="plain"
+              >
+                <TableHeader>
+                  <TableRow>
+                    <TableHead>{t("time")}</TableHead>
+                    <TableHead>{translateOrFallback("routeDetails", "Route")}</TableHead>
+                    <TableHead>{t("source")}</TableHead>
+                    <TableHead>{t("target")}</TableHead>
+                    <TableHead>{t("model")}</TableHead>
+                    <TableHead>{t("status")}</TableHead>
+                    <TableHead numeric>{t("latency")}</TableHead>
+                  </TableRow>
+                </TableHeader>
+                <TableBody>
                   {events.map((event, i) => {
                     const srcMeta = FORMAT_META[event.sourceFormat as keyof typeof FORMAT_META] ?? {
                       label: event.sourceFormat ?? "?",
@@ -302,17 +305,11 @@ export default function MonitorTab({ onGoToTranslate }: MonitorTabProps) {
                     };
 
                     return (
-                      <tr
-                        key={event.id ?? i}
-                        className="border-b border-border/50 hover:bg-bg-subtle/50 transition-colors"
-                        data-testid="monitor-event-row"
-                      >
-                        <td className="py-2 pr-4 text-xs text-text-muted whitespace-nowrap">
-                          {event.timestamp
-                            ? new Date(event.timestamp).toLocaleTimeString()
-                            : notAvailable}
-                        </td>
-                        <td className="py-2 pr-4 min-w-[220px]">
+                      <TableRow key={event.id ?? i} data-testid="monitor-event-row">
+                        <TableCell className="text-xs text-text-muted whitespace-nowrap">
+                          {event.timestamp ? formatEventTime(event.timestamp) : notAvailable}
+                        </TableCell>
+                        <TableCell className="min-w-[220px]">
                           <div className="flex flex-col gap-1">
                             <div className="flex flex-wrap items-center gap-1.5">
                               <Badge variant="default" size="sm">
@@ -324,7 +321,7 @@ export default function MonitorTab({ onGoToTranslate }: MonitorTabProps) {
                                 </Badge>
                               ) : null}
                             </div>
-                            <div className="flex flex-wrap gap-x-3 gap-y-1 text-[11px] text-text-muted">
+                            <div className="flex flex-wrap gap-x-3 gap-y-1 text-2xs text-text-muted">
                               <span>
                                 {translateOrFallback("routeEndpointLabel", "Endpoint")}:{" "}
                                 {event.routeEndpoint ?? event.endpoint ?? notAvailable}
@@ -337,21 +334,21 @@ export default function MonitorTab({ onGoToTranslate }: MonitorTabProps) {
                               ) : null}
                             </div>
                           </div>
-                        </td>
-                        <td className="py-2 pr-4">
+                        </TableCell>
+                        <TableCell>
                           <Badge variant="default" size="sm">
                             {srcMeta.label}
                           </Badge>
-                        </td>
-                        <td className="py-2 pr-4">
+                        </TableCell>
+                        <TableCell>
                           <Badge variant="primary" size="sm">
                             {tgtMeta.label}
                           </Badge>
-                        </td>
-                        <td className="py-2 pr-4 text-xs font-mono text-text-muted break-all">
+                        </TableCell>
+                        <TableCell className="text-xs font-mono text-text-muted break-all">
                           {event.model ?? notAvailable}
-                        </td>
-                        <td className="py-2 pr-4">
+                        </TableCell>
+                        <TableCell>
                           {event.status === "success" ? (
                             <Badge variant="success" size="sm" dot>
                               {t("ok")}
@@ -361,15 +358,17 @@ export default function MonitorTab({ onGoToTranslate }: MonitorTabProps) {
                               {event.statusCode ?? t("errorShort")}
                             </Badge>
                           )}
-                        </td>
-                        <td className="py-2 text-right text-xs text-text-muted">
-                          {event.latency ? formatLatency(event.latency) : notAvailable}
-                        </td>
-                      </tr>
+                        </TableCell>
+                        <TableCell numeric className="text-xs text-text-muted">
+                          {typeof event.latency === "number" && Number.isFinite(event.latency)
+                            ? formatLatency(event.latency)
+                            : notAvailable}
+                        </TableCell>
+                      </TableRow>
                     );
                   })}
-                </tbody>
-              </table>
+                </TableBody>
+              </Table>
             </div>
           )}
         </div>

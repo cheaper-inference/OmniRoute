@@ -7,18 +7,27 @@
  * Pure filter kept separate from `virtualFactory.ts` for unit testing, mirroring
  * `paidModelFilter.ts` and `candidateOverrides.ts` in this directory.
  */
+import { TERMINAL_TEST_STATUSES as TERMINAL_CONNECTION_STATUSES } from "../../utils/parkedStatus.ts";
 import { isAccountUnavailable, isModelLocked } from "../accountFallback.ts";
 import { isOpencodeFreeTierSkipped } from "../opencodeFreeTierSkip.ts";
 import { recordAutoExclusion } from "./autoEvaluationTrace";
 
 export const SYNTHETIC_NOAUTH_CONNECTION_ID = "noauth";
 
-const TERMINAL_CONNECTION_STATUSES = new Set([
-  "banned",
-  "expired",
-  "credits_exhausted",
-  "deactivated",
-]);
+/**
+ * #9057 gate for the synthetic keyless connection: allowed when there is no
+ * allowlist, or when the allowlist names the synthetic id explicitly. The auto
+ * combo pins keyless targets to "noauth", and pin-fail-closed
+ * (`implicitPinAllowlist`) turns that pin into the allowlist ["noauth"].
+ * Lives next to the id so the engine (`comboKeyScope.ts`) and the app
+ * (`src/sse/services/noAuthAllowlist.ts`) share one implementation.
+ */
+export function allowlistPermitsSyntheticNoAuth(
+  allowedConnections: string[] | null | undefined
+): boolean {
+  if (!Array.isArray(allowedConnections) || allowedConnections.length === 0) return true;
+  return allowedConnections.includes(SYNTHETIC_NOAUTH_CONNECTION_ID);
+}
 
 interface ResilienceFilterCandidate {
   provider: string;

@@ -4,11 +4,11 @@
 
 ---
 
-> **Özet**: Kurun → Ücretsiz bir sağlayıcı bağlayın → IDE'nizi OmniRoute'a yönlendirin. Hepsi bu.
+> **Kısaca**: Kurun → Uygun bir sağlayıcı bağlayın → IDE'nizi OmniRoute'a yönlendirin. İşte bu kadar.
 
 ---
 
-## 1. Adım: OmniRoute'u Kurun
+## 1. Adım: OmniRoute yükleyin
 
 Tercih ettiğiniz yöntemi seçin:
 
@@ -21,15 +21,15 @@ npm install -g omniroute
 ### Seçenek B: Docker
 
 ```bash
-docker run -d --name omniroute -p 20128:20128 diegosouzapw/omniroute:latest
+docker run -d --name omniroute -p 20128:20128 cheaperinference/omniroute:latest
 ```
 
-`:latest`, **yayımlanmış** en yüksek kararlı SemVer sürümüdür. git `main` dalını takip **etmez**. GitOps için `diegosouzapw/omniroute:X.Y.Z` sürümünü sabitleyin. Bkz. [İmaj Etiketleri / Sürüm Kanalları](../guides/DOCKER_GUIDE.md#release-channels).
+`:latest` en yüksek olanıdır** yayınlandı** kararlı SemVer öyle** Olumsuz** git `main` takip edin. GitOps için `cheaperinference/omniroute:X.Y.Z` sabitleyin. Bkz. [Resim Etiketleri/Yayın Kanalları](../guides/DOCKER_GUIDE.md#release-channels).
 
-### Seçenek C: Kaynak Koddan
+### Seçenek C: Kaynaktan
 
 ```bash
-git clone https://github.com/diegosouzapw/OmniRoute.git
+git clone https://github.com/cheaper-inference/OmniRoute.git
 cd OmniRoute
 npm install
 npm run dev
@@ -47,33 +47,11 @@ OmniRoute, `http://localhost:20128` adresinde başlatılır. Kontrol paneli otom
 
 ---
 
-## 3. Adım: Ücretsiz Bir Sağlayıcı Bağlayın
+## Adım 3: Uygun Bir Sağlayıcı Bağlayın
 
-Ücretsiz bir sağlayıcı bağlayarak OmniRoute'u **hiçbir ücret ödemeden** kullanabilirsiniz.
+Koşulları ve kotası ihtiyaçlarınıza uygun bir sağlayıcı seçin. **Dashboard → Providers** bölümünde kendi hesabınızı veya API anahtarınızı bağlayın, ardından bağlantıyı test edin. Ücretsiz erişim ve anahtarsız kullanılabilirlik garanti edilmez.
 
-### Seçenek A: Kiro (Ücretsiz Claude — Kredi Kartı Gerektirmez)
-
-1. `http://localhost:20128` adresindeki kontrol panelini açın
-2. **Providers** → **Add Provider** bölümüne gidin
-3. **Kiro AI** seçeneğini belirleyin
-4. **Connect** düğmesine tıklayın (API anahtarı gerekmez!)
-5. Tamamdır! Artık Claude modellerine ücretsiz erişiminiz var.
-
-### Seçenek B: OpenCode Free (Kimlik Doğrulama Gerektirmez)
-
-1. `http://localhost:20128` adresindeki kontrol panelini açın
-2. **Providers** → **Add Provider** bölümüne gidin
-3. **OpenCode Free** seçeneğini belirleyin
-4. **Connect** düğmesine tıklayın (API anahtarı gerekmez!)
-5. Tamamdır! Artık birden fazla modele ücretsiz erişiminiz var.
-
-### Seçenek C: Pollinations (Anahtar Gerektirmez)
-
-1. `http://localhost:20128` adresindeki kontrol panelini açın
-2. **Providers** → **Add Provider** bölümüne gidin
-3. **Pollinations** seçeneğini belirleyin
-4. **Connect** düğmesine tıklayın (API anahtarı gerekmez!)
-5. Tamamdır! Artık GPT-5, Claude, Gemini ve daha fazlasına ücretsiz erişiminiz var.
+`auto`, varsayılan olarak Kiro dahil `tos: avoid` şeklinde işaretlenmiş sağlayıcıları hariç tutar. Bir hesap bağlamak bu politikayı değiştirmez. **Dashboard → Combos** bölümündeki katılım tercihi tüm otomatik kombinasyonlar için geçerlidir. Bir sağlayıcı seçmeden önce [Ücretsiz Katmanlar Kılavuzu](./FREE-TIERS-GUIDE.md) belgesini inceleyin.
 
 ---
 
@@ -89,22 +67,22 @@ Bağlı modellerinizin listelendiğini görmelisiniz.
 
 ---
 
-## 5. Adım: IDE'nizi veya CLI Aracınızı OmniRoute'a Yönlendirin
+## Adım 5: IDE veya CLI OmniRoute yönlendirin
 
-IDE'nizde veya CLI aracınızda şunları ayarlayın:
+IDE veya CLI aracınızda şunu ayarlayın:
 
 ```
-Temel URL:  http://localhost:20128/v1
-API Anahtarı:  [Kontrol Paneli → Endpoints bölümünden kopyalayın]
-Model:      auto
+Base URL: http://localhost:20128/v1
+API Key:  [the key you created in Step 4 (Dashboard → API Keys)]
+Model:    auto
 ```
 
-Hepsi bu! IDE'niz artık otomatik sağlayıcı seçimiyle OmniRoute'u kullanıyor.
+İşte bu! IDE artık otomatik sağlayıcı seçimiyle OmniRoute kullanıyor.
 
-### IDE Örneği: VSCode/Continue.dev
+### IDE Örnek: VSCode/Continue.dev
 
-1. VSCode'a [Continue.dev](https://marketplace.visualstudio.com/items?itemName=Continue.continue) uzantısını yükleyin.
-2. Aşağıdaki satırları eklemek için `~/.continue/config.yaml` dosyanızı güncelleyin:
+1. VSCode[Continue.dev](https://marketplace.visualstudio.com/items?itemName=Continue.continue) uzantısını yükleyin.
+2. Aşağıdaki satırları eklemek için `~/.continue/config.yaml` güncelleyin:
 
 ```
   - name: OmniRoute - Auto
@@ -114,13 +92,12 @@ Hepsi bu! IDE'niz artık otomatik sağlayıcı seçimiyle OmniRoute'u kullanıyo
     apiKey: <YOUR_KEY>
 ```
 
-3. Continue.dev sohbet panelinde `OmniRoute - Auto` seçeneğini belirlediğinizde istekleriniz OmniRoute'a gönderilir.
-4. (İsteğe bağlı) Okuyucu için alıştırma: IDE'nizin `config.yaml` dosyasını diğer tüm önceden oluşturulmuş yapılandırmalarla güncellemesini sağlayın 😊
+3. Continue.dev sohbet bölmesinde `OmniRoute - Auto` seçtiğinizde OmniRoute istekte bulunacaksınız.
+4. (İsteğe bağlı) Okuyucu için alıştırma - IDE `config.yaml` diğer tüm önceden oluşturulmuş yapılandırmalarla güncellemesini sağlayın 😊
 
-### CLI Örneği: Codex CLI
+### CLI Örnek: Codex CLI
 
-1. İşletim sisteminizde ortam değişkenini kalıcı olarak ayarlayın.
-   macOS/Linux için (`~/.bashrc` veya `~/.zshrc` dosyanıza ekleyin):
+1. İşletim sisteminizde ortam değişkenini kalıcı olarak ayarlayın. macOS/Linux için ( `~/.bashrc` veya `~/.zshrc` ekleyin):
 
 ```bash
 export OMNIROUTE_API_KEY="<YOUR_KEY>"
@@ -132,29 +109,29 @@ Windows için (Komut İstemi):
 setx OMNIROUTE_API_KEY <YOUR_KEY>
 ```
 
-2. Şimdi Codex'i OmniRoute için yapılandırılmış şekilde başlatalım. Şunu çalıştırın:
+2. Şimdi Codex başlatalım, ancak OmniRoute için yapılandıralım. Koşmak:
 
 ```
 omniroute launch-codex --model auto
 ```
 
-Uç noktayı ve API anahtarını belirtmek için bunu `codex` ve komut satırı parametreleri aracılığıyla manuel olarak yapabilirsiniz; ancak yukarıdaki komutla OmniRoute sizin için her şeyi halleder.
+Uç noktayı ve api anahtarını belirtmek için bunu `codex` ve komut satırı parametreleri aracılığıyla manuel olarak yapabilirsiniz, ancak yukarıdaki komutla OmniRoute sizin için her şeyi halleder.
 
-Aynı tek komutla başlatma yöntemi, genel başlatıcı üzerinden diğer CLI'lar için de çalışır: `omniroute run <target>`; `claude`, `codex`, `aider`, `goose`, `opencode`, `qwen` ve `gemini` seçeneklerini destekler (bkz. [CLI Entegrasyonları](../guides/CLI-INTEGRATIONS.md)).
+Aynı tek komutla başlatma, genel başlatıcı — `omniroute run <target>` aracılığıyla diğer CLIs için de çalışır `claude`, `codex`, `aider`, `goose`, `opencode`, `qwen` ve `gemini` destekler (bkz. [CLI Entegrasyonları](../guides/CLI-INTEGRATIONS.md) ).
 
-3. CLI artık istekleri OmniRoute'a gönderiyor olmalıdır.
+3. CLI şimdi OmniRoute istek göndermesi gerekir.
 
-### Aracınızın OmniRoute'a yönlendirme yaptığını doğrulayın
+### Aracınızın OmniRoute yönlendirildiğini doğrulayın
 
-Sol kenar çubuğundaki [Monitoring/Logs](http://localhost:20128/dashboard/logs) seçeneğine tıklayarak isteğin ayrıntılarını görebilirsiniz. İsteğe tıklayarak daha fazla ayrıntı görüntüleyebilirsiniz. Ayrıca, kullandığınız istemci aracından hangi bilgilerin gönderildiğini de görebilirsiniz. Bu, öğrenme ve hata ayıklama açısından faydalıdır.
+İsteğin detaylarını sol kenar çubuğundan [Monitoring/Logs](http://localhost:20128/dashboard/logs) tıklayarak görebilirsiniz. Tıkladığınızda size daha fazla ayrıntı gösterilir. Bir yan not olarak, favori koşum takımınızdan hangi bilgilerin gönderildiğini görebilirsiniz. Bu, eğitimsel ve hata ayıklama açısından faydalıdır.
 
 ---
 
 ## Sırada Ne Var?
 
-- **[Auto-Combo Kılavuzu](./AUTO-COMBO-GUIDE.md)** — OmniRoute'un sizin için en iyi yapay zekâyı seçmesini sağlayın
+- **[Otomatik Kombinasyon Kılavuzu](./AUTO-COMBO-GUIDE.md)** — OmniRoute'un sizin için en iyi yapay zekâyı seçmesine izin verin
 - **[Sağlayıcılar Kılavuzu](./PROVIDERS-GUIDE.md)** — Daha fazla sağlayıcı bağlayın (ücretsiz ve ücretli)
-- **[Ücretsiz Katmanlar Kılavuzu](./FREE-TIERS-GUIDE.md)** — Kredi kartı olmadan ücretsiz yapay zekâ erişimi elde edin
+- **[Ücretsiz Katmanlar Kılavuzu](./FREE-TIERS-GUIDE.md)** — Sağlayıcı koşullarını ve ücretsiz katman sınırlarını inceleyin
 - **[Sorun Giderme](../guides/TROUBLESHOOTING.md)** — Yaygın sorunları düzeltin
 
 ---
@@ -163,28 +140,28 @@ Sol kenar çubuğundaki [Monitoring/Logs](http://localhost:20128/dashboard/logs)
 
 ### "Bir API anahtarına ihtiyacım var mı?"
 
-**Hayır!** Ücretsiz sağlayıcıları (Kiro, OpenCode Free, Pollinations) herhangi bir API anahtarı olmadan kullanabilirsiniz. Bunları kontrol panelinden bağlamanız yeterlidir.
+OmniRoute API anahtarı, araçlarınızın kimliğini doğrular. Üst sağlayıcı kimlik bilgileri sağlayıcıya göre değişir: bazıları API anahtarı veya hesapla oturum açma gerektirir. Ücretsiz erişim garanti edilmez.
 
 ### "`auto` nedir?"
 
-`auto`, OmniRoute'a her istek için en iyi sağlayıcıyı otomatik olarak seçmesini söyler. Hız, maliyet, kalite ve kullanılabilirlik dikkate alınır. Ayrıntılar için [Auto-Combo Kılavuzu](./AUTO-COMBO-GUIDE.md) bölümüne bakın.
+`auto`, OmniRoute'a her istek için en iyi sağlayıcıyı otomatik olarak seçmesini söyler. Hız, maliyet, kalite ve kullanılabilirliği dikkate alır. Ayrıntılar için [Otomatik Kombinasyon Kılavuzu](./AUTO-COMBO-GUIDE.md) belgesine bakın.
 
 ### "Maliyeti ne kadar?"
 
-OmniRoute'un kendisi **ücretsiz ve açık kaynaklıdır**. Yalnızca kullandığınız sağlayıcılar için ödeme yaparsınız. Birçok sağlayıcının ücretsiz katmanı vardır — [Ücretsiz Katmanlar Kılavuzu](./FREE-TIERS-GUIDE.md) bölümüne bakın.
+OmniRoute'un kendisi **ücretsiz ve açık kaynaklıdır**. Yalnızca kullandığınız sağlayıcılar için ödeme yaparsınız. Birçok sağlayıcının ücretsiz kullanım katmanları vardır — [Ücretsiz Kullanım Katmanları Kılavuzu](./FREE-TIERS-GUIDE.md) belgesine bakın.
 
 ### "Claude Code / Cursor / Copilot ile kullanabilir miyim?"
 
-**Evet!** OmniRoute, OpenAI biçimini destekleyen tüm araçlarla çalışır. Temel URL'yi `http://localhost:20128/v1` olarak ayarlamanız yeterlidir. Belirli kurulum talimatları için [CLI Araçları Kılavuzu](../reference/CLI-TOOLS.md) bölümüne bakın.
+**Evet!** OmniRoute, OpenAI biçimini destekleyen tüm araçlarla çalışır. Temel URL'yi `http://localhost:20128/v1` olarak ayarlamanız yeterlidir. Kuruluma özel talimatlar için [CLI Araçları Kılavuzu](../reference/CLI-TOOLS.md) belgesine bakın.
 
 ### "Bir sağlayıcı devre dışı kalırsa ne olur?"
 
-OmniRoute, başarısız olan sağlayıcıları otomatik olarak atlar ve sıradakini dener. Herhangi bir işlem yapmanız gerekmez. Ayrıntılar için [Auto-Combo Kılavuzu](./AUTO-COMBO-GUIDE.md) bölümüne bakın.
+OmniRoute, başarısız olan sağlayıcıları otomatik olarak atlar ve bir sonrakini dener. Herhangi bir şey yapmanız gerekmez. Ayrıntılar için [Otomatik Kombinasyon Kılavuzu](./AUTO-COMBO-GUIDE.md) belgesine bakın.
 
 ---
 
-## Yardıma mı İhtiyacınız Var?
+## Yardıma mı ihtiyacınız var?
 
-- **[Sorun Giderme](../guides/TROUBLESHOOTING.md)** — Yaygın sorunlar ve çözümler
+- **[Sorun giderme](../guides/TROUBLESHOOTING.md)** — Yaygın sorunlar ve düzeltmeler
 - **[Discord](https://discord.gg/U47eFqAXCn)** — Topluluk desteği
-- **[GitHub Issues](https://github.com/diegosouzapw/OmniRoute/issues)** — Hataları bildirin
+- **[GitHub Sorunları](https://github.com/cheaper-inference/OmniRoute/issues)** — Hataları bildir

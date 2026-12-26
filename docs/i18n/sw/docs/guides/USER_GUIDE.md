@@ -118,17 +118,17 @@ Ufikiaji kupitia: WhatsApp, Telegram, Slack, Discord, iMessage, Signal...
 
 ---
 
-## 📖 Usanidi wa Watoa Huduma
+## 📖 Usanidi wa Mtoa Huduma
 
-Ili kuongeza kwa wingi miunganisho ya funguo za API kutoka kwenye faili la CSV au JSON, tumia **Dashibodi → Watoa Huduma → Leta kutoka kwenye faili**. Safu wima hufuata mpangilio maalum (`provider,name,apiKey,baseUrl,priority`); `provider` lazima iwe tayari ipo kama mtoa huduma anayesimamiwa au nodi inayooana. Tazama [Kuleta watoa huduma kutoka kwenye faili la CSV au JSON](../providers/CSV-IMPORT.md).
+Ili kuongeza kwa wingi miunganisho ya funguo za API kutoka kwenye faili la CSV au JSON, tumia **Dashboard → Providers → Import from file**. Safu wima hutegemea mpangilio (`provider,name,apiKey,baseUrl,priority`); `provider` lazima awe tayari mtoa huduma anayesimamiwa au nodi inayooana. Tazama [Leta watoa huduma kutoka kwenye faili la CSV au JSON](../providers/CSV-IMPORT.md).
 
 ### 🔐 Watoa Huduma wa Usajili
 
 #### Claude Code (Pro/Max)
 
 ```bash
-Dashibodi → Watoa Huduma → Unganisha Claude Code
-→ Kuingia kwa OAuth → Uonyeshaji upya wa tokeni kiotomatiki
+Dashboard → Providers → Connect Claude Code
+→ Kuingia kupitia OAuth → Usasishaji otomatiki wa tokeni
 → Ufuatiliaji wa mgao wa saa 5 + wa kila wiki
 
 Miundo:
@@ -137,18 +137,20 @@ Miundo:
   cc/claude-haiku-4-5-20251001
 ```
 
-**Kidokezo cha Kitaalamu:** Tumia Opus kwa kazi changamano, na Sonnet kwa kasi. OmniRoute hufuatilia mgao kwa kila muundo!
+**Dokezo la kitaalamu:** Tumia Opus kwa kazi changamano, na Sonnet kwa kasi. OmniRoute hufuatilia mgao kwa kila modeli!
 
-Hakuna kivinjari kwenye seva pangishi ya OmniRoute? Endesha `claude setup-token` mahali popote ambapo Claude Code imeingia, kisha ubandike tokeni ya mwaka mmoja kwenye kichupo cha **Setup Token**. Tazama [Claude Code kwa kutumia tokeni ya usanidi](../providers/CLAUDE_CODE_SETUP_TOKEN.md).
+Je, huna kivinjari kwenye mwenyeji wa OmniRoute? Tekeleza `claude setup-token` mahali popote Claude Code ilipoingia na ubandike tokeni ya mwaka mmoja kwenye kichupo cha **Setup Token**. Tazama [Claude Code yenye tokeni ya usanidi](../providers/CLAUDE_CODE_SETUP_TOKEN.md).
 
-Njia zinazooana na Claude na Claude Code huhifadhi kiwango cha juhudi ya kufikiri cha `max` kwa miundo ya Opus na Sonnet. Miundo ya Haiku haikubali kiwango cha juhudi cha `max`, kwa hivyo OmniRoute hushusha ombi hilo hadi kwenye bajeti ya juu ya kufikiri kabla ya kulituma kwa mtoa huduma wa juu.
+Njia zinazooana na Claude na Claude Code huhifadhi juhudi za kufikiri za `max` kwa
+miundo ya Opus na Sonnet. Miundo ya Haiku haikubali kiwango cha juhudi cha `max`, hivyo OmniRoute hushusha
+ombi hilo hadi bajeti ya juu ya kufikiri kabla ya kulituma kwenye huduma ya juu.
 
 #### OpenAI Codex (Plus/Pro)
 
 ```bash
-Dashibodi → Watoa Huduma → Unganisha Codex
-→ Kuingia kwa OAuth (bandari 1455)
-→ Uwekaji upya baada ya saa 5 + kila wiki
+Dashboard → Providers → Connect Codex
+→ Kuingia kupitia OAuth (bandari 1455)
+→ Kuweka upya baada ya saa 5 + kila wiki
 
 Miundo:
   cx/gpt-5.5
@@ -160,9 +162,9 @@ Miundo:
 #### GitHub Copilot
 
 ```bash
-Dashibodi → Watoa Huduma → Unganisha GitHub
+Dashboard → Providers → Connect GitHub
 → OAuth kupitia GitHub
-→ Uwekaji upya wa kila mwezi (tarehe 1 ya mwezi)
+→ Kuweka upya kila mwezi (tarehe 1 ya mwezi)
 
 Miundo:
   gh/gpt-5.5
@@ -172,47 +174,63 @@ Miundo:
   gh/gemini-3.1-pro-preview
 ```
 
+**Mikopo ya AI (utozaji unaotegemea tokeni).** GitHub inaporipoti `credits_used` kwa
+akaunti, kadi ya Mipaka ya Mtoa Huduma huonyesha safu ya **Mikopo ya AI** yenye mikopo
+iliyotumika katika kipindi cha sasa cha utozaji, hata kwenye mipango ya mashirika isiyo na kikomo.
+
+**Kikomo cha ndani cha Mikopo ya AI.** Hariri muunganisho wa GitHub na uweke **AI Credits limit per
+billing period** (`providerSpecificData.githubCreditLimit`). Kuacha wazi kunakizima; `0`
+huruka muunganisho huo kila wakati. Usomaji wa mwisho wa matumizi unapokuwa sawa na au juu ya kikomo,
+uteuzi wa akaunti huruka muunganisho huo na uelekezaji hurudi kwenye miunganisho yako mingine,
+kwa njia ileile ambayo ukomo wa sera ya mgao hufanya. Ukaguzi huu husoma matumizi ambayo
+usasishaji wa mara kwa mara wa mgao tayari hukusanya — hauiiti GitHub kwenye njia ya ombi —
+na huruhusu muunganisho endapo hakuna kizuizi: usomaji ambao haupo au umechakaa (wa zaidi ya dakika 15,
+au kutoka kwenye kipindi cha utozaji ambacho tayari kiliwekwa upya) hauzuii muunganisho. Hii ni kinga ya ndani,
+**si dari ya matumizi iliyohakikishwa**: ucheleweshaji wa ripoti za GitHub, muda wa kusasisha,
+maombi yanayoendelea na matumizi nje ya OmniRoute vinaweza kuzidi kikomo hicho. Tumia vidhibiti
+vya matumizi vya GitHub kwa kikomo kisichoweza kuzidi.
+
 ### 💰 Watoa Huduma wa Bei Nafuu
 
-#### GLM-4.7 (Uwekaji upya wa kila siku, $0.6/1M)
+#### GLM-4.7 (Hujiweka upya kila siku, $0.6/1M)
 
 1. Jisajili: [Zhipu AI](https://open.bigmodel.cn)
-2. Pata ufunguo wa API kutoka Coding Plan
-3. Dashibodi → Ongeza Ufunguo wa API: Mtoa Huduma: `glm`, Ufunguo wa API: `your-key`
+2. Pata ufunguo wa API kutoka kwenye Coding Plan
+3. Dashboard → Add API Key: Mtoa huduma: `glm`, Ufunguo wa API: `your-key`
 
-**Matumizi:** `glm/glm-4.7` — **Kidokezo cha Kitaalamu:** Coding Plan hutoa mgao mara 3 kwa gharama ya 1/7! Huwekwa upya kila siku saa 10:00 asubuhi.
+**Tumia:** `glm/glm-4.7` — **Dokezo la kitaalamu:** Coding Plan inatoa mgao mara 3 kwa 1/7 ya gharama! Hujiweka upya kila siku saa 10:00 AM.
 
-#### MiniMax M2.1 (Uwekaji upya baada ya saa 5, $0.20/1M)
+#### MiniMax M2.1 (Hujiweka upya baada ya saa 5, $0.20/1M)
 
 1. Jisajili: [MiniMax](https://www.minimax.io)
-2. Pata ufunguo wa API → Dashibodi → Ongeza Ufunguo wa API
+2. Pata ufunguo wa API → Dashboard → Add API Key
 
-**Matumizi:** `minimax/MiniMax-M2.1` — **Kidokezo cha Kitaalamu:** Chaguo la bei nafuu zaidi kwa muktadha mrefu (tokeni 1M)!
+**Tumia:** `minimax/MiniMax-M2.1` — **Dokezo la kitaalamu:** Chaguo la bei nafuu zaidi kwa muktadha mrefu (tokeni milioni 1)!
 
-#### Kimi K2 ($9/mwezi kwa kiwango kisichobadilika)
+#### Kimi K2 ($9/mwezi bila kubadilika)
 
 1. Jisajili: [Moonshot AI](https://platform.kimi.ai?aff=omniroute)
-2. Pata ufunguo wa API → Dashibodi → Ongeza Ufunguo wa API
+2. Pata ufunguo wa API → Dashboard → Add API Key
 
-**Matumizi:** `kimi/kimi-k2.5` — **Kidokezo cha Kitaalamu:** Kiwango kisichobadilika cha $9/mwezi kwa tokeni 10M = gharama halisi ya $0.90/1M!
+**Tumia:** `kimi/kimi-k2.5` — **Dokezo la kitaalamu:** $9/mwezi bila kubadilika kwa tokeni milioni 10 = gharama halisi ya $0.90/1M!
 
 #### Baidu Qianfan / ERNIE
 
 1. Jisajili: [Baidu AI Cloud Qianfan](https://cloud.baidu.com/product/wenxinworkshop)
-2. Unda ufunguo wa API wa Qianfan → Dashibodi → Ongeza Ufunguo wa API: Mtoa Huduma: `qianfan`
+2. Unda ufunguo wa API wa Qianfan → Dashboard → Add API Key: Mtoa huduma: `qianfan`
 
-**Matumizi:** `qianfan/ernie-5.1`, `qianfan/ernie-x1.1`, au kitambulisho kingine cha muundo wa Qianfan kinachooana na OpenAI.
+**Tumia:** `qianfan/ernie-5.1`, `qianfan/ernie-x1.1`, au kitambulisho kingine cha modeli kinachooana na OpenAI cha Qianfan.
 
 ### 🆓 Watoa Huduma BILA MALIPO
 
-Watoa huduma wasiolipishwa ambao hawahitaji uthibitishaji wana swichi kando ya **Hakuna uthibitishaji unaohitajika** kwenye ukurasa wao wa mtoa huduma.
-Kuizima humlemaza mtoa huduma huyo, humwondoa kwenye mionekano ya Watoa Huduma iliyosanidiwa/iliyofupishwa, na
-huondoa miundo yake kutoka `/v1/models`.
+Watoa huduma wasiolipishwa wasiohitaji uthibitishaji wana swichi iliyo kando ya **No authentication required** kwenye ukurasa wao wa mtoa huduma.
+Kuizima humlemaza mtoa huduma huyo, humwondoa kwenye mwonekano wa Watoa Huduma waliowekwa/configured na wa kubana/compact,
+na huondoa miundo yake kwenye `/v1/models`.
 
 #### Qoder (miundo 9 BILA MALIPO)
 
 ```bash
-Dashibodi → Unganisha Qoder → Kuingia kwa OAuth → Ufikiaji unategemea vikomo vya sasa vya mtoa huduma
+Dashboard → Connect Qoder → Kuingia kupitia OAuth → Ufikiaji unategemea mipaka ya sasa ya mtoa huduma
 
 Miundo: if/qwen3.8-max-preview, if/qwen3.7-max, if/qwen3.7-plus, if/kimi-k3, if/kimi-k2.7-code, if/glm-5.2, if/deepseek-v4-pro, if/deepseek-v4-flash, if/minimax-m3
 ```
@@ -220,40 +238,48 @@ Miundo: if/qwen3.8-max-preview, if/qwen3.7-max, if/qwen3.7-plus, if/kimi-k3, if/
 #### Kiro (Claude BILA MALIPO)
 
 ```bash
-Dashibodi → Unganisha Kiro → AWS Builder ID au Google/GitHub → ~salio 50/mwezi
+Dashboard → Connect Kiro → AWS Builder ID au Google/GitHub → takriban mikopo 50/mwezi
 
 Miundo: kr/claude-sonnet-4.5, kr/claude-haiku-4.5
 ```
 
 ---
 
-## 🎨 Michanganyiko
+## 🎨 Combos
 
-Unaweza kupanga upya kadi za michanganyiko moja kwa moja katika **Dashibodi → Michanganyiko** kwa kuburuta kishikio kwenye kila kadi. Mpangilio huhifadhiwa katika SQLite na kurejeshwa wakati wa kupakia upya.
+Unaweza kupanga upya kadi za mchanganyiko moja kwa moja ndani** Dashibodi → Combos** kwa kuburuta mpini kwenye kila kadi. Agizo limehifadhiwa katika SQLite na kurejeshwa kwa kupakiwa upya.
 
-### Mfano wa 1: Ongeza Matumizi ya Usajili → Nakala Mbadala ya Bei Nafuu
+### Tafuta mtoa huduma, modeli au akaunti
 
-```
-Dashibodi → Michanganyiko → Unda Mpya
+Katika Unda au Hariri Mchanganyiko, Mtoa huduma wa hatua kwa hatua, Muundo, Akaunti, na viteua marejeleo ya mseto hujumuisha sehemu ya utafutaji ya ndani. Tafuta kwa jina linaloonyeshwa, kitambulisho, lakabu ya mtoa huduma, au chanzo cha mfano, kisha ubofye tokeo au utumie vitufe vya vishale na Ingiza. Maneno mengi ya utafutaji lazima yote yalingane. Kufuta utafutaji au kubonyeza Escape huacha thamani iliyochaguliwa bila kubadilika.
 
-Jina: premium-coding
-Miundo:
-  1. cc/claude-opus-4-7 (Usajili wa msingi)
-  2. glm/glm-4.7 (Nakala mbadala ya bei nafuu, $0.6/1M)
-  3. minimax/MiniMax-M2.7 (Chaguo la mwisho la bei nafuu zaidi, $0.3/1M)
+Chaguo la akaunti kiotomatiki litaendelea kuonekana wakati wa kutafuta. Orodha yake ya hiari ya vizuizi vya akaunti ina kichujio tofauti: akaunti zilizochaguliwa nje ya matokeo yanayoonekana husalia zimechaguliwa, na hesabu inajumuisha. Vipande vya barua pepe vilivyofichwa haviwezi kutafutwa wakati faragha ya barua pepe imewashwa. Ongeza hatua na uhifadhi combo kama kawaida; kuandika swali hakuhifadhi au kujaribu chochote.
 
-Tumia katika CLI: premium-coding
-```
+Utafutaji sawa wa ndani unapatikana kwa miundo ya majaribio ya muunganisho, miundo chaguomsingi ya CLI na lakabu, na chaguo za seva mbadala zilizohifadhiwa. Vitendo vilivyopo vya kuhifadhi, tumia na kujaribu vitasalia tofauti.
 
-### Mfano wa 2: Bila Malipo Pekee (Gharama Sifuri)
+### Mfano 1: Ongeza Usajili → Nafuu Nafuu
 
 ```
-Jina: free-combo
-Miundo:
-  1. if/kimi-k2.7-code (ufikiaji umeorodheshwa kuwa bila malipo; vikomo vya mtoa huduma vinaweza kutumika)
-  2. kr/qwen3-coder-next (chaguo la mwisho lisilo na malipo la Kiro)
+Dashboard → Combos → Create New
 
-Gharama: kwa sasa imeorodheshwa kama $0; masharti na upatikanaji vinaweza kubadilika
+Name: premium-coding
+Models:
+  1. cc/claude-opus-4-7 (Subscription primary)
+  2. glm/glm-4.7 (Cheap backup, $0.6/1M)
+  3. minimax/MiniMax-M2.7 (Cheapest fallback, $0.3/1M)
+
+Use in CLI: premium-coding
+```
+
+### Mfano 2: Bila Malipo Pekee (Sifuri Gharama)
+
+```
+Name: free-combo
+Models:
+  1. if/kimi-k2.7-code (listed free access; provider limits may apply)
+  2. kr/qwen3-coder-next (Kiro free fallback)
+
+Cost: currently listed as $0; terms and availability may change
 ```
 
 ---
@@ -335,85 +361,85 @@ Muundo: cc/claude-opus-4-7
 
 ---
 
-## 🚀 Usambazaji
+## 🚀 Upelekaji
 
-### Usakinishaji wa kimataifa wa npm (Unapendekezwa)
+### Usakinishaji wa npm wa kimataifa (Inapendekezwa)
 
 ```bash
 npm install -g omniroute
 
-# Unda saraka ya usanidi
+# Create config directory
 mkdir -p ~/.omniroute
 
-# Unda faili la .env (angalia .env.example)
+# Create .env file (see .env.example)
 cp .env.example ~/.omniroute/.env
 
-# Anzisha seva
+# Start server
 omniroute
-# Au kwa port maalum:
+# Or with custom port:
 omniroute --port 3000
 ```
 
-CLI hupakia `.env` kiotomatiki kutoka `~/.omniroute/.env` au `./.env`.
+CLI hupakia `.env` kiotomatiki kutoka `~/.omniroute/.env` au `./.env`. `./.env` katika saraka ya kufanya kazi inaweza kuweka tu orodha fupi ya ruhusa ya funguo (`REQUIRE_API_KEY`, eneo, eneo la saa na mipangilio ya rangi, sio bandari); weka kila kitu kingine `~/.omniroute/.env`. Tazama [mikataba ya uzinduzi CLI](CLI-LAUNCH-CONTRACTS.md#working-directory-env).
 
 ### Hali ya trei
 
-Anzisha OmniRoute katika trei ya mfumo:
+Anzisha OmniRoute kwenye tray ya mfumo:
 
 ```bash
 omniroute serve --tray
 ```
 
-Amri hukamilika baada ya seva na trei kuwa tayari.
+Amri inarudi baada ya seva na tray kuwa tayari.
 
-Seva huendelea kufanya kazi bila terminali.
+Seva inaendelea bila terminal.
 
-Hali ya trei inatumia macOS, Windows na vipindi vya Linux vyenye kiolesura cha picha. Hali ya trei haifungui dashibodi kiotomatiki.
+Hali ya trei inasaidia macOS, Windows, na vipindi vya picha Linux. Hali ya trei haifungui dashibodi kiotomatiki.
 
-Tumia menyu ya trei kutekeleza vitendo hivi:
+Tumia menyu ya trei kwa vitendo hivi:
 
 - Fungua dashibodi.
 - Fungua `/dashboard/logs`.
-- Badilisha uanzishaji otomatiki.
-- Simamisha OmniRoute.
+- Badilisha kuanza-otomatiki.
+- Acha OmniRoute.
 
-Usichanganye `--tray` na chaguo hizi:
+Usichanganye `--tray` na chaguzi hizi:
 
 - `--daemon`
 - `--log`
 - `--no-recovery`
 
-Hali hizi zinahitaji umiliki tofauti wa mchakato.
+Njia hizi zinahitaji umiliki tofauti wa mchakato.
 
-Washa uanzishaji wakati wa kuingia kwenye mashine mara inayofuata:
+Washa uanzishaji kwa kuingia kwa mashine inayofuata:
 
 ```bash
 omniroute autostart enable
 ```
 
-Uanzishaji otomatiki hutumia hali ya trei kwenye macOS, Windows na vipindi vya Linux vyenye kiolesura cha picha. Linux isiyo na kiolesura cha picha hutumia huduma iliyopo ya mtumiaji ya systemd.
+Kuanzisha kiotomatiki hutumia hali ya trei kwenye macOS, Windows, na vipindi vya picha Linux. Linux isiyo na kichwa hutumia huduma ya mtumiaji iliyopo ya mfumo.
 
-Zima uanzishaji wakati wa kuingia:
+Lemaza kuanza wakati wa kuingia:
 
 ```bash
 omniroute autostart disable
 ```
 
-### Kuondoa Usakinishaji
+### Inaondoa
 
-Usipohitaji tena OmniRoute, tunatoa hati mbili za haraka za kuiondoa kabisa:
+Wakati hauitaji tena OmniRoute, tunatoa hati mbili za haraka za uondoaji safi:
 
-| Amri                     | Kitendo                                                                                  |
-| ------------------------ | ---------------------------------------------------------------------------------------- |
-| `npm run uninstall`      | Huondoa programu ya mfumo lakini **huhifadhi DB na usanidi wako** katika `~/.omniroute`. |
-| `npm run uninstall:full` | Huondoa programu NA **hufuta kabisa usanidi, funguo na hifadhidata zote**.               |
+| Amri                     | Kitendo                                                                               |
+| ------------------------ | ------------------------------------------------------------------------------------- |
+| `npm run uninstall`      | Huondoa programu ya mfumo lakini** huweka DB na usanidi wako** katika `~/.omniroute`. |
+| `npm run uninstall:full` | Huondoa programu AND kabisa** hufuta usanidi, funguo na hifadhidata zote** .          |
 
-> Kumbuka: Ili kutekeleza amri hizi, nenda kwenye folda ya mradi wa OmniRoute (ikiwa uliinakili kwa clone) na uzitekeleze. Vinginevyo, ikiwa ilisakinishwa kimataifa, unaweza kutekeleza tu `npm uninstall -g omniroute`.
+> Kumbuka: Ili kutekeleza amri hizi, nenda kwenye folda ya mradi wa OmniRoute (ikiwa umeiunda) na uiendeshe. Vinginevyo, ikiwa imewekwa kimataifa, unaweza kukimbia tu `npm uninstall -g omniroute`.
 
-### Usambazaji wa VPS
+### VPS Upelekaji
 
 ```bash
-git clone https://github.com/diegosouzapw/OmniRoute.git
+git clone https://github.com/cheaper-inference/OmniRoute.git
 cd OmniRoute && npm install && npm run build
 
 export JWT_SECRET="your-secure-secret-change-this"
@@ -426,21 +452,21 @@ export NEXT_PUBLIC_BASE_URL="http://localhost:20128"
 export API_KEY_SECRET="endpoint-proxy-api-key-secret"
 
 npm run start
-# Au: pm2 start npm --name omniroute -- start
+# Or: pm2 start npm --name omniroute -- start
 ```
 
-### Usambazaji wa PM2 (Kumbukumbu Ndogo)
+### Usambazaji wa PM2 (Kumbukumbu ya Chini)
 
-Kwa seva zenye RAM ndogo, tumia chaguo la kikomo cha kumbukumbu:
+Kwa seva zilizo na kikomo RAM, tumia chaguo la kikomo cha kumbukumbu:
 
 ```bash
-# Kwa kikomo cha 512MB (chaguomsingi)
+# With 512MB limit (default)
 pm2 start npm --name omniroute -- start
 
-# Au kwa kikomo maalum cha kumbukumbu
+# Or with custom memory limit
 OMNIROUTE_MEMORY_MB=512 pm2 start npm --name omniroute -- start
 
-# Au ukitumia ecosystem.config.js
+# Or using ecosystem.config.js
 pm2 start ecosystem.config.js
 ```
 
@@ -469,34 +495,34 @@ module.exports = {
 ### Docker
 
 ```bash
-# Unda image (chaguomsingi = runner-cli yenye codex/claude/droid zilizosakinishwa mapema)
+# Build image (default = runner-cli with codex/claude/droid preinstalled)
 docker build -t omniroute:cli .
 
-# Hali inayohamishika (inapendekezwa)
+# Portable mode (recommended)
 docker run -d --name omniroute -p 20128:20128 --env-file ./.env -v omniroute-data:/app/data omniroute:cli
 ```
 
-Kwa hali iliyounganishwa na mfumo mwenyeji pamoja na faili tekelezi za CLI, angalia sehemu ya Docker katika nyaraka kuu.
+Kwa hali iliyounganishwa ya seva pangishi na jozi za CLI, angalia sehemu ya Docker katika hati kuu.
 
-### Void Linux (xbps-src)
+### Linux tupu (xbps-src)
 
-Watumiaji wa Void Linux wanaweza kufungasha na kusakinisha OmniRoute kwa njia asilia kwa kutumia mfumo wa ukalimani mtambuka wa `xbps-src`. Hii huendesha kiotomatiki uundaji wa pekee wa Node.js pamoja na viunganishi asilia vinavyohitajika vya `better-sqlite3`.
+Watumiaji wa Linux tupu wanaweza kufunga na kusakinisha OmniRoute asili kwa kutumia mfumo mtambuka `xbps-src`. Hii inaboresha muundo wa Node.js unaojitegemea pamoja na vifungo asilia `better-sqlite3` vinavyohitajika.
 
 <details>
 <summary><b>Tazama kiolezo cha xbps-src</b></summary>
 
 ```bash
-# Faili ya kiolezo ya 'omniroute'
+# Template file for 'omniroute'
 pkgname=omniroute
 version=3.8.0
 revision=1
 hostmakedepends="nodejs python3 make"
 depends="openssl"
-short_desc="Lango jumuishi la AI lenye uelekezaji mahiri kwa watoa huduma wengi wa LLM"
+short_desc="Universal AI gateway with smart routing for multiple LLM providers"
 maintainer="zenobit <zenobit@disroot.org>"
 license="MIT"
-homepage="https://github.com/diegosouzapw/OmniRoute"
-distfiles="https://github.com/diegosouzapw/OmniRoute/archive/refs/tags/v${version}.tar.gz"
+homepage="https://github.com/cheaper-inference/OmniRoute"
+distfiles="https://github.com/cheaper-inference/OmniRoute/archive/refs/tags/v${version}.tar.gz"
 checksum=009400afee90a9f32599d8fe734145cfd84098140b7287990183dde45ae2245b
 system_accounts="_omniroute"
 omniroute_homedir="/var/lib/omniroute"
@@ -507,7 +533,7 @@ export npm_config_fund=false
 export npm_config_audit=false
 
 do_build() {
-	# Tambua usanifu lengwa wa CPU kwa node-gyp
+	# Determine target CPU arch for node-gyp
 	local _gyp_arch
 	case "$XBPS_TARGET_MACHINE" in
 		aarch64*) _gyp_arch=arm64 ;;
@@ -516,29 +542,29 @@ do_build() {
 		*) _gyp_arch=x64 ;;
 	esac
 
-	# 1) Sakinisha vitegemezi vyote – ruka hati
+	# 1) Install all deps – skip scripts
 	NODE_ENV=development npm ci --ignore-scripts
 
-	# 2) Unda kifurushi cha pekee cha Next.js
+	# 2) Build the Next.js standalone bundle
 	npm run build
 
-	# 3) Nakili rasilimali tuli kwenye kifurushi cha pekee
+	# 3) Copy static assets into standalone
 	cp -r .next/static .next/standalone/.next/static
 	[ -d public ] && cp -r public .next/standalone/public || true
 
-	# 4) Kalimani kiunganishi asilia cha better-sqlite3
+	# 4) Compile better-sqlite3 native binding
 	local _node_gyp=/usr/lib/node_modules/npm/node_modules/node-gyp/bin/node-gyp.js
 	(cd node_modules/better-sqlite3 && node "$_node_gyp" rebuild --arch="$_gyp_arch")
 
-	# 5) Weka kiunganishi kilichokalimaniwa kwenye kifurushi cha pekee
+	# 5) Place the compiled binding into the standalone bundle
 	local _bs3_release=.next/standalone/node_modules/better-sqlite3/build/Release
 	mkdir -p "$_bs3_release"
 	cp node_modules/better-sqlite3/build/Release/better_sqlite3.node "$_bs3_release/"
 
-	# 6) Ondoa vifurushi vya sharp vinavyotegemea usanifu
+	# 6) Remove arch-specific sharp bundles
 	rm -rf .next/standalone/node_modules/@img
 
-	# 7) Nakili vitegemezi vya wakati wa utekelezaji vya pino vilivyoachwa na uchanganuzi tuli wa Next.js:
+	# 7) Copy pino runtime deps omitted by Next.js static analysis:
 	for _mod in pino-abstract-transport split2 process-warning; do
 		cp -r "node_modules/$_mod" .next/standalone/node_modules/
 	done
@@ -552,7 +578,7 @@ do_install() {
 	vmkdir usr/lib/omniroute/.next
 	vcopy .next/standalone/. usr/lib/omniroute/.next/standalone
 
-	# Zuia uondoaji wa saraka tupu za kipanga njia cha programu cha Next.js na kitendo cha baada ya usakinishaji
+	# Prevent removal of empty Next.js app router dirs by the post-install hook
 	for _d in \
 		.next/standalone/.next/server/app/dashboard \
 		.next/standalone/.next/server/app/dashboard/settings \
@@ -580,158 +606,189 @@ post_install() {
 
 ### Vigezo vya Mazingira
 
-| Kigezo                                  | Chaguo-msingi                             | Maelezo                                                                                                                                                  |
-| --------------------------------------- | ----------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `JWT_SECRET`                            | `omniroute-default-secret-change-me`      | Siri ya kusaini JWT (**ibadilishe katika mazingira ya uzalishaji**)                                                                                      |
-| `INITIAL_PASSWORD`                      | `CHANGEME`                                | Nenosiri la kuingia kwa mara ya kwanza                                                                                                                   |
-| `DATA_DIR`                              | `~/.omniroute`                            | Saraka ya data (hifadhidata, matumizi, kumbukumbu)                                                                                                       |
-| `PORT`                                  | chaguo-msingi la mfumo                    | Porti ya huduma (`20128` katika mifano)                                                                                                                  |
-| `HOSTNAME`                              | chaguo-msingi la mfumo                    | Seva pangishi ya kuunganisha (chaguo-msingi la Docker ni `0.0.0.0`)                                                                                      |
-| `NODE_ENV`                              | chaguo-msingi la mazingira ya utekelezaji | Weka `production` kwa ajili ya upelekaji                                                                                                                 |
-| `NEXT_PUBLIC_BASE_URL`                  | `http://localhost:20128`                  | URL ya msingi ya umma inayoonyeshwa kwenye dashibodi na kufichuliwa kwa seva (inachukua nafasi ya `BASE_URL` ya zamani)                                  |
-| `NEXT_PUBLIC_CLOUD_URL`                 | `https://omniroute.dev`                   | URL ya msingi ya kituo cha usawazishaji wa wingu (inachukua nafasi ya `CLOUD_URL` ya zamani)                                                             |
-| `API_KEY_SECRET`                        | `endpoint-proxy-api-key-secret`           | Siri ya HMAC kwa funguo za API zinazozalishwa                                                                                                            |
-| `REQUIRE_API_KEY`                       | `false`                                   | Lazimisha ufunguo wa API wa Bearer kwenye `/v1/*`                                                                                                        |
-| `ALLOW_API_KEY_REVEAL`                  | `false`                                   | Ruhusu watumiaji wa dashibodi waliothibitishwa kufichua thamani kamili za funguo za API zilizohifadhiwa wanapohitaji                                     |
-| `PROVIDER_LIMITS_SYNC_INTERVAL_MINUTES` | `70`                                      | Ratiba ya kuonyesha upya data iliyohifadhiwa ya Provider Limits upande wa seva; vitufe vya kuonyesha upya kwenye UI bado huanzisha usawazishaji mwenyewe |
-| `DISABLE_SQLITE_AUTO_BACKUP`            | `false`                                   | Zima vijipicha vya kiotomatiki vya SQLite kabla ya uandishi/uletaji/urejeshaji; hifadhi rudufu za mikono bado hufanya kazi                               |
-| `APP_LOG_TO_FILE`                       | `true`                                    | Huwezesha kuandika kumbukumbu za programu na ukaguzi kwenye diski                                                                                        |
-| `AUTH_COOKIE_SECURE`                    | `false`                                   | Lazimisha kidakuzi cha uthibitishaji cha `Secure` (nyuma ya proksi geuzi ya HTTPS)                                                                       |
-| `CLOUDFLARED_BIN`                       | haijawekwa                                | Tumia faili tekelezi iliyopo ya `cloudflared` badala ya upakuaji unaodhibitiwa                                                                           |
-| `CLOUDFLARED_PROTOCOL`                  | `http2`                                   | Usafirishaji kwa Quick Tunnels zinazodhibitiwa (`http2`, `quic`, au `auto`)                                                                              |
-| `OMNIROUTE_MEMORY_MB`                   | `512`                                     | Kikomo cha heap cha Node.js katika MB                                                                                                                    |
-| `PROMPT_CACHE_MAX_SIZE`                 | `50`                                      | Idadi ya juu zaidi ya maingizo ya akiba ya prompt                                                                                                        |
-| `SEMANTIC_CACHE_MAX_SIZE`               | `100`                                     | Idadi ya juu zaidi ya maingizo ya akiba ya kisemantiki                                                                                                   |
+| Inaweza kubadilika                             | Chaguomsingi                                         | Maelezo                                                                                                                                                                       |
+| ---------------------------------------------- | ---------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `JWT_SECRET`                                   | _(iliyotengenezwa kiotomatiki)_                      | JWT ya kutia saini kwa siri — ilitolewa kiotomatiki kwa mara ya kwanza na kuendelea hadi `server.env`; iweke kwa uwazi wakati saraka ya data ni ya muda mfupi                 |
+| `INITIAL_PASSWORD`                             | _(haijawekwa)_                                       | Nenosiri la kwanza la kuingia. Tupu katika `.env.example`, kwa hivyo usakinishaji wa npm/source huanza bila moja na mchawi wa uwekaji anaulizia                               |
+| `DATA_DIR`                                     | `~/.omniroute`                                       | Saraka ya data (db, matumizi, kumbukumbu)                                                                                                                                     |
+| `PORT`                                         | msingi wa mfumo                                      | Bandari ya huduma (`20128` katika mifano)                                                                                                                                     |
+| `HOSTNAME`                                     | msingi wa mfumo                                      | Unganisha seva pangishi (Docker chaguomsingi kwa `0.0.0.0`)                                                                                                                   |
+| `NODE_ENV`                                     | chaguo-msingi ya wakati wa kukimbia                  | Weka `production` kwa kupelekwa                                                                                                                                               |
+| `NEXT_PUBLIC_BASE_URL`                         | `http://localhost:20128`                             | Msingi wa umma URL ulijitokeza kwenye dashibodi na kufichuliwa kwa seva (inachukua nafasi ya legacy `BASE_URL`)                                                               |
+| `NEXT_PUBLIC_CLOUD_URL`                        | `https://omniroute.dev`                              | URL ya msingi ya usawazishaji wa wingu (inachukua nafasi `CLOUD_URL` ya urithi)                                                                                               |
+| `API_KEY_SECRET`                               | _(iliyotengenezwa kiotomatiki)_                      | Siri HMAC ya funguo za API zinazozalishwa — zinazozalishwa kiotomatiki mara ya kwanza na kuendelea hadi `server.env`                                                          |
+| `REQUIRE_API_KEY`                              | `false`                                              | Tekeleza kitufe cha Bearer API kwenye `/v1/*`                                                                                                                                 |
+| `ALLOW_API_KEY_REVEAL`                         | `false`                                              | Ruhusu watumiaji wa dashibodi walioidhinishwa kufichua thamani kamili za API zilizohifadhiwa wanapohitaji                                                                     |
+| `PROVIDER_LIMITS_SYNC_INTERVAL_MINUTES`        | `70`                                                 | Mwanguko wa kuonyesha upya upande wa seva kwa data iliyohifadhiwa ya Vikomo vya Mtoa Huduma; UI vibonye vya kuonyesha upya bado vinasababisha usawazishaji wa mikono          |
+| `PROVIDER_LIMITS_APIKEY_SYNC_INTERVAL_MINUTES` | _(anafuata `PROVIDER_LIMITS_SYNC_INTERVAL_MINUTES`)_ | Mwanguko wa kuonyesha upya upande wa seva kwa data ya Mipaka ya Mtoa huduma iliyohifadhiwa kwenye miunganisho ya ufunguo wa API (isiyo ya OAuth); unset hufuata muda wa OAuth |
+| `DISABLE_SQLITE_AUTO_BACKUP`                   | `false`                                              | Zima vijipicha otomatiki SQLite kabla ya writes/import/restore; chelezo za mikono bado zinafanya kazi                                                                         |
+| `APP_LOG_TO_FILE`                              | `true`                                               | Huwasha matokeo ya programu na ukaguzi wa kumbukumbu kwenye diski                                                                                                             |
+| `AUTH_COOKIE_SECURE`                           | `false`                                              | Lazimisha kidakuzi cha `Secure` auth (nyuma ya proksi HTTPS ya kinyume)                                                                                                       |
+| `CLOUDFLARED_BIN`                              | haijawekwa                                           | Tumia `cloudflared` binary iliyopo badala ya upakuaji unaodhibitiwa                                                                                                           |
+| `CLOUDFLARED_PROTOCOL`                         | `http2`                                              | Usafiri wa Njia za Haraka zinazosimamiwa (`http2`, `quic`, au `auto`)                                                                                                         |
+| `OMNIROUTE_MEMORY_MB`                          | `512`                                                | kikomo cha lundo la Node.js katika MB                                                                                                                                         |
+| `PROMPT_CACHE_MAX_SIZE`                        | `50`                                                 | Maingizo ya akiba ya haraka zaidi                                                                                                                                             |
+| `SEMANTIC_CACHE_MAX_SIZE`                      | `100`                                                | Maingizo ya juu zaidi ya akiba ya semantic                                                                                                                                    |
 
-Kwa marejeleo kamili ya vigezo vya mazingira, angalia [README](../README.md).
+Kwa rejeleo kamili la kutofautisha la mazingira, angalia [README](../README.md).
 
 ---
 
-## 📊 Miundo Inayopatikana
+## 📊 Mifano Inayopatikana
 
 <details>
-<summary><b>Tazama miundo yote inayopatikana</b></summary>
+<summary><b>Tazama mifano yote inayopatikana</b></summary>
 
-> Orodha iliyo hapa chini imeteuliwa kutoka `open-sse/config/providerRegistry.ts` kwa v3.8.0. Katalogi za wingu (Gemini, OpenRouter, n.k.) husawazishwa kwa njia inayobadilika — ili kuona katalogi kamili ya moja kwa moja, fungua **Dashibodi → Watoa Huduma → [mtoa huduma] → Miundo Inayopatikana** au piga `GET /api/models/catalog`.
+> Orodha iliyo hapa chini imeratibiwa kutoka `open-sse/config/providerRegistry.ts` kwa v3.8.0. Katalogi za wingu (Gemini, OpenRouter, n.k.) zinasawazishwa kwa kasi — kwa orodha kamili ya moja kwa moja iliyofunguliwa.** Dashibodi → Watoa → [mtoa huduma] → Miundo Inayopatikana** au piga `GET /api/models/catalog`.
 >
-> Ikiwa orodha iliyojengewa ndani ya mtoa huduma imepitwa na wakati, tumia **Leta kutoka /models** kwenye ukurasa huo (au washa **Usawazishaji Kiotomatiki**) ili kuvuta katalogi ya sasa kutoka chanzo cha juu. Hili lilithibitishwa katika v3.8.50 kwa LLM7.io (`gemini-3.1-flash-lite`) na UncloseAI (`solidrust/Hermes-3-Llama-3.1-8B-AWQ`); ufikiaji bila utambulisho wa Pollinations uliendelea kuwa na mipaka iliyowekwa na chanzo cha juu wakati wa awamu hiyo hiyo ya majaribio.
+> Ikiwa orodha iliyojumuishwa ya mtoa huduma imeyumba, tumia** Ingiza kutoka /mifano** kwenye ukurasa huo (au wezesha** Usawazishaji Kiotomatiki** ) kuvuta katalogi ya moja kwa moja ya mkondo wa juu. Hili lilithibitishwa katika v3.8.50 kwa LLM7.io (`gemini-3.1-flash-lite`) na UncloseAI (`solidrust/Hermes-3-Llama-3.1-8B-AWQ`); Ufikiaji wa kuchavusha bila kukutambulisha ulibaki kuwa mdogo wakati wa pasi ile ile ya majaribio.
 
-**Claude Code (`cc/`)** — OAuth ya Pro/Max: `cc/claude-opus-4-8`, `cc/claude-opus-4-7`, `cc/claude-opus-4-6`, `cc/claude-opus-4-5-20251101`, `cc/claude-sonnet-4-6`, `cc/claude-sonnet-4-5-20250929`, `cc/claude-haiku-4-5-20251001`
+**msimbo Claude (`cc/`)** — Pro/Max OAuth: `cc/claude-opus-4-8`, `cc/claude-opus-4-7`, `cc/claude-opus-4-6`, `cc/claude-opus-4-5-20251101`, `cc/claude-sonnet-4-6`, `cc/claude-sonnet-4-5-20250929`, `cc/claude-haiku-4-5-20251001`
 
-**Codex (`cx/`)** — OAuth ya Plus/Pro: `cx/gpt-5.5` (+ viwango vya juhudi: `gpt-5.5-xhigh`, `gpt-5.5-high`, `gpt-5.5-medium`, `gpt-5.5-low`), `cx/gpt-5.4`, `cx/gpt-5.4-mini`, `cx/gpt-5.3-codex`, `cx/gpt-5.3-codex-spark`
+**Codex (`cx/`)** — Plus/Pro OAuth: `cx/gpt-5.5` (+ viwango vya juhudi: `gpt-5.5-xhigh`, `gpt-5.5-high`, `gpt-5.5-medium`, `gpt-5.5-low`), `cx/gpt-5.4`, `cx/gpt-5.4-mini`, `cx/gpt-5.3-codex`, `cx/gpt-5.3-codex-spark`
 
 **GitHub Copilot (`gh/`)** — OAuth: `gh/gpt-5.5`, `gh/gpt-5.4`, `gh/gpt-5.4-mini`, `gh/gpt-5-mini`, `gh/gpt-5.3-codex`, `gh/claude-opus-4.7`, `gh/claude-opus-4.6`, `gh/claude-opus-4-5-20251101`, `gh/claude-sonnet-4.6`, `gh/claude-sonnet-4.5`, `gh/claude-haiku-4.5`, `gh/gemini-3.1-pro-preview`, `gh/gemini-3-flash-preview`, `gh/oswe-vscode-prime`
 
-**Kiro (`kr/`)** — OAuth BILA MALIPO: tumia katalogi ya moja kwa moja iliyoonyeshwa chini ya **Dashibodi → Watoa Huduma → Kiro → Miundo Inayopatikana**. Upatikanaji hutegemea akaunti na mpango.
+**Kiro (`kr/`)** — FREE OAuth: tumia katalogi ya moja kwa moja iliyoonyeshwa hapa chini** Dashibodi → Watoa Huduma → Kiro → Miundo Inayopatikana** . Upatikanaji unategemea akaunti na mpango.
 
-**Qoder (`if/`)** — OAuth BILA MALIPO: `if/qwen3.8-max-preview`, `if/qwen3.7-max`, `if/qwen3.7-plus`, `if/kimi-k3`, `if/kimi-k2.7-code`, `if/glm-5.2`, `if/deepseek-v4-pro`, `if/deepseek-v4-flash`, `if/minimax-m3`
+**Qoder (`if/`)** — FREE OAuth: `if/qwen3.8-max-preview`, `if/qwen3.7-max`, `if/qwen3.7-plus`, `if/kimi-k3`, `if/kimi-k2.7-code`, `if/glm-5.2`, `if/deepseek-v4-pro`, `if/deepseek-v4-flash`, `if/minimax-m3`
 
 **GLM (`glm/`, `glm-cn/`, `zai/`, `glmt/`)** — $0.2–0.6/1M: `glm/glm-5.1`, `glm/glm-5`, `glm/glm-5-turbo`, `glm/glm-4.7`, `glm/glm-4.7-flash`, `glm/glm-4.6`, `glm/glm-4.6v`, `glm/glm-4.5`, `glm/glm-4.5v`, `glm/glm-4.5-air`
 
 **MiniMax (`minimax/`, `minimax-cn/`)** — $0.2/1M: `minimax/MiniMax-M2.7`, `minimax/MiniMax-M2.7-highspeed`, `minimax/MiniMax-M2.5`, `minimax/MiniMax-M2.5-highspeed`
 
-**Kimi (`kimi/`, `kimi-coding/`, `kimi-coding-apikey/`)** — $9/mo kwa kiwango kisichobadilika au kwa matumizi: `kimi/kimi-k2.6`, `kimi/kimi-k2.5`
+**Kimi (`kimi/`, `kimi-coding/`, `kimi-coding-apikey/`)** — $9/mo bapa au kwa matumizi: `kimi/kimi-k2.6`, `kimi/kimi-k2.5`
 
-**DeepSeek (`ds/`)** — Ufunguo wa API: `ds/deepseek-v4-pro`, `ds/deepseek-v4-flash`
+**DeepSeek (`ds/`)** — API ufunguo: `ds/deepseek-v4-pro`, `ds/deepseek-v4-flash`
 
-**Groq (`groq/`)** — Kasi ya juu sana: `groq/llama-3.3-70b-versatile`, `groq/meta-llama/llama-4-maverick-17b-128e-instruct`, `groq/qwen/qwen3-32b`, `groq/openai/gpt-oss-120b`
+**Groq (`groq/`)** — Haraka sana: `groq/llama-3.3-70b-versatile`, `groq/meta-llama/llama-4-maverick-17b-128e-instruct`, `groq/qwen/qwen3-32b`, `groq/openai/gpt-oss-120b`
 
-**xAI (`xai/`)** — Grok asilia: `xai/grok-4.3`, `xai/grok-4.20-multi-agent-0309`, `xai/grok-4.20-0309-reasoning`, `xai/grok-4.20-0309-non-reasoning`
+**xAI (`xai/`)** asili ya — Grok : `xai/grok-4.3`, `xai/grok-4.20-multi-agent-0309`, `xai/grok-4.20-0309-reasoning`, `xai/grok-4.20-0309-non-reasoning`
 
-**Mistral (`mistral/`)** — Imepangishwa katika EU: `mistral/mistral-large-latest`, `mistral/mistral-medium-3-5`, `mistral/mistral-small-latest`, `mistral/devstral-latest`, `mistral/codestral-latest`
+**Mistral (`mistral/`)** — iliyopangishwa na EU: `mistral/mistral-large-latest`, `mistral/mistral-medium-3-5` (inastaafu 2027-04-30; tumia `mistral/mistral-large-4`), `mistral/mistral-small-latest`, `mistral/codestral-latest` (Mistral inastaafu Codestral mnamo 2026-12-31; OmniRoute inaikataa na 410 kutoka tarehe hiyo)
 
-**Perplexity (`pplx/`)** — Imeboreshwa kwa utafutaji: `pplx/sonar-deep-research`, `pplx/sonar-reasoning-pro`, `pplx/sonar-pro`, `pplx/sonar`
+**Kuchanganyikiwa (`pplx/`)** Utafutaji wa — umeongezwa: `pplx/sonar-deep-research`, `pplx/sonar-reasoning-pro`, `pplx/sonar-pro`, `pplx/sonar`
 
-**Together AI (`together/`)** — Chanzo huria: `together/meta-llama/Llama-3.3-70B-Instruct-Turbo-Free` (bila malipo), `together/meta-llama/Llama-Vision-Free`, `together/deepseek-ai/DeepSeek-R1-Distill-Llama-70B-Free`, `together/deepseek-ai/DeepSeek-R1`, `together/Qwen/Qwen3-235B-A22B`, `together/meta-llama/Llama-4-Maverick-17B-128E-Instruct-FP8`
+**Together AI (`together/`)** — Chanzo-wazi: `together/meta-llama/Llama-3.3-70B-Instruct-Turbo-Free` (bure), `together/meta-llama/Llama-Vision-Free`, `together/deepseek-ai/DeepSeek-R1-Distill-Llama-70B-Free`, `together/deepseek-ai/DeepSeek-R1`, `together/Qwen/Qwen3-235B-A22B`, `together/meta-llama/Llama-4-Maverick-17B-128E-Instruct-FP8`
 
-**Fireworks AI (`fireworks/`)** — Ujalizaji wa haraka: `fireworks/accounts/fireworks/models/kimi-k2p6`, `fireworks/accounts/fireworks/models/minimax-m2p7`, `fireworks/accounts/fireworks/models/qwen3p6-plus`, `fireworks/accounts/fireworks/models/glm-5p1`, `fireworks/accounts/fireworks/models/deepseek-v4-pro`
+**Fireworks AI (`fireworks/`)** Maoni ya haraka — : `fireworks/accounts/fireworks/models/kimi-k2p6`, `fireworks/accounts/fireworks/models/minimax-m2p7`, `fireworks/accounts/fireworks/models/qwen3p6-plus`, `fireworks/accounts/fireworks/models/glm-5p1`, `fireworks/accounts/fireworks/models/deepseek-v4-pro`
 
-**Cerebras (`cerebras/`)** — Kiwango cha kaki: `cerebras/zai-glm-4.7`, `cerebras/gpt-oss-120b`
+**Cerebras (`cerebras/`)** — Wafer-scale: `cerebras/zai-glm-4.7`, `cerebras/gpt-oss-120b`
 
-**Cohere (`cohere/`)** — Inayolenga RAG: `cohere/command-a-reasoning-08-2025`, `cohere/command-a-vision-07-2025`, `cohere/command-a-03-2025`, `cohere/command-r-08-2024`
+**Cohere (`cohere/`)** — RAG inayolenga: `cohere/command-a-reasoning-08-2025`, `cohere/command-a-vision-07-2025`, `cohere/command-a-03-2025`, `cohere/command-r-08-2024`
 
-**NVIDIA NIM (`nvidia/`)** — Kwa biashara: `nvidia/z-ai/glm-5.1`, `nvidia/minimaxai/minimax-m2.7`, `nvidia/google/gemma-4-31b-it`, `nvidia/mistralai/mistral-small-4-119b-2603`, `nvidia/mistralai/mistral-large-3-675b-instruct-2512`, `nvidia/qwen/qwen3.5-397b-a17b`, `nvidia/deepseek-ai/deepseek-v4-pro`, `nvidia/openai/gpt-oss-120b`, `nvidia/nvidia/nemotron-3-super-120b-a12b`
+**NVIDIA NIM (`nvidia/`)** Biashara — : `nvidia/google/gemma-4-31b-it`, `nvidia/nvidia/nemotron-3.5-super-vl-120b-a12b`, `nvidia/nvidia/nemotron-3-ultra-550b-a55b`, `nvidia/nvidia/nemotron-3.5-lightning-30b-a3b`
 
 **Baidu Qianfan (`qianfan/`)** — ERNIE: `qianfan/ernie-5.1`, `qianfan/ernie-5.0-thinking-latest`, `qianfan/ernie-x1.1`
 
-**Ollama Cloud (`ollama-cloud/`)**: `ollama-cloud/deepseek-v4-pro`, `ollama-cloud/deepseek-v4-flash`, `ollama-cloud/kimi-k2.6`, `ollama-cloud/glm-5.1`, `ollama-cloud/minimax-m2.7`, `ollama-cloud/gemma4:31b`, `ollama-cloud/qwen3.5:397b`
+**Ollama Cloud (`ollama-cloud/`)** : `ollama-cloud/deepseek-v4-pro`, `ollama-cloud/deepseek-v4-flash`, `ollama-cloud/kimi-k2.6`, `ollama-cloud/glm-5.1`, `ollama-cloud/minimax-m2.7`, `ollama-cloud/gemma4:31b`, `ollama-cloud/qwen3.5:397b`
 
-**Gemini (Google Cloud `gemini/`)**: Husawazishwa moja kwa moja kwa kila ufunguo wa API kutoka Google — hakuna orodha tuli. Unganisha ufunguo katika **Dashibodi → Watoa Huduma**, kisha utumie **Miundo Inayopatikana** kuleta katalogi ya sasa (k.m. `gemini/gemini-3-pro`, `gemini/gemini-3-flash`).
+**Gemini (Google Cloud `gemini/`)** : Imesawazishwa moja kwa moja kwa kila kitufe cha API kutoka Google — hakuna orodha tuli. Unganisha ufunguo ndani** Dashibodi → Watoa huduma** kisha tumia** Miundo Inayopatikana** kuagiza katalogi ya sasa (km `gemini/gemini-3-pro`, `gemini/gemini-3-flash`).
 
-**Watoa huduma wengine wanaooana** (walioteuliwa): `cohere`, `databricks`, `snowflake`, `together`, `vertex`, `alibaba`, `alibaba-cn`, `bedrock` (kupitia `aws-bedrock`), `azure-ai`, `openrouter` (katalogi inayopitishwa moja kwa moja), `siliconflow`, `hyperbolic`, `huggingface`, `featherless-ai`, `cloudflare-ai`, `scaleway`, `deepinfra`, `vercel-ai-gateway`, `bazaarlink`, `friendliai`, `nous-research`, `reka`, `volcengine`, `ai21`, `gigachat`. Kila mmoja hudumisha orodha yake ya miundo katika `providerRegistry.ts` na anaweza kusawazishwa kiotomatiki mtoa huduma anapotoa endpoint ya `/models`.
+#### Vertex AI yenye Vitambulisho Chaguomsingi vya Programu
 
-**Dokezo kuhusu vitambulisho vya miundo:** OmniRoute hutumia vitambulisho asilia vya watoa huduma (`claude-opus-4-8`, `gpt-5.5`, `glm-5.1`, `MiniMax-M2.7`, `kimi-k2.5`, `grok-4.20-0309-reasoning`). Baadhi ya vitambulisho vinajumuisha matoleo yenye nukta kwa sababu hivyo ndivyo API ya chanzo cha juu inavyovitarajia. Ikiwa muundo haujaorodheshwa hapo juu, endesha `omniroute models --search <term>` au piga `GET /api/models/catalog` ili kuthibitisha upatikanaji.
+ADC imezimwa kwa chaguo-msingi. Weka `OMNIROUTE_VERTEX_ADC=true` kwenye seva kwanza: huruhusu muunganisho wa Vertex usio na ufunguo kutumia utambulisho wa Wingu wa Google wa mwenyeji wa OmniRoute.
+
+Kwa seva OmniRoute ya ndani, endesha amri hizi kama mtumiaji anayeendesha seva:
+
+```bash
+gcloud auth application-default login
+export GOOGLE_CLOUD_PROJECT=my-vertex-project
+```
+
+Anza OmniRoute na mazingira hayo. Katika** Dashibodi watoa →** , ongeza a** Kipeo cha AI** au** Washirika wa Vertex AI** muunganisho. Acha uga wa kitambulisho wazi, weka Google Cloud mradi ID ikiwa unataka kubatilisha mradi wa seva, na uchague eneo. Eneo chaguo-msingi ni `us-central1`. Tumia** Angalia** ili kuthibitisha seva inaweza kupata ishara kabla ya kuhifadhi.
+
+Ufunguo API uliotolewa au kitambulisho cha akaunti ya huduma huchukua nafasi ya kwanza. Sehemu inapokuwa tupu, OmniRoute hukagua `GOOGLE_APPLICATION_CREDENTIALS` kwa akaunti ya huduma au faili ya JSON ya mtumiaji aliyeidhinishwa, kisha faili ya ADC ya ndani iliyoundwa na gcloud, kisha akaunti ya huduma iliyoambatishwa kwenye Google Cloud. Endesha gcloud ambapo mchakato wa OmniRoute unaweza kusoma faili yake ADC. Kwa seva ya mbali au kontena, toa kitambulisho katika mazingira hayo.
+
+Mradi wa uunganisho unatanguliwa zaidi ya `GOOGLE_CLOUD_PROJECT` na `GCLOUD_PROJECT`. Ikiwa hakuna imewekwa, faili ya akaunti ya huduma au muda wa utekelezaji wa Wingu la Google inaweza kusambaza mradi wake. Faili ADC ya mtumiaji wa gcloud inaweza kuweka mradi wa kiasi kando na mradi wa rasilimali ya Vertex. Tazama [mwongozo wa usanidi wa ADC wa Google Cloud](https://docs.cloud.google.com/docs/authentication/provide-credentials-adc) na [mahitaji ya mradi wa mgao wa REST](https://docs.cloud.google.com/docs/authentication/rest).
+
+**Watoa huduma wengine wanaolingana** (imechaguliwa): `cohere`, `databricks`, `snowflake`, `together`, `vertex`, `alibaba`, `alibaba-cn`, `bedrock` (kupitia `aws-bedrock`), `azure-ai`, `openrouter` (orodha ya njia), `siliconflow`, `hyperbolic`, `huggingface`, `featherless-ai` `cloudflare-ai` `scaleway` zq , `deepinfra`, `vercel-ai-gateway`, `bazaarlink`, `friendliai`, `nous-research`, `reka`, `volcengine`, `ai21` `gigachat` Kila moja hudumisha orodha yake ya kielelezo katika `providerRegistry.ts` na inaweza kusawazishwa kiotomatiki wakati mtoaji anapofichua ncha `/models`.
+
+**Kumbuka juu ya mfano IDs:** OmniRoute hutumia mtoa huduma IDs (`claude-opus-4-8`, `gpt-5.5`, `glm-5.1`, `MiniMax-M2.7`, `kimi-k2.5`, `grok-4.20-0309-reasoning`). Baadhi ya IDs hujumuisha matoleo yenye vitone kwa sababu ndivyo API ya juu inavyotarajia. Ikiwa muundo haujaorodheshwa hapo juu, endesha `omniroute models --search <term>` au gonga `GET /api/models/catalog` ili kuthibitisha kupatikana.
 
 </details>
 
 ---
 
-## 🧩 Vipengele vya Kina
+## 🧩 Advanced Features
 
-### Modeli Maalum
+### Miundo Maalum
 
-Ongeza kitambulisho chochote cha modeli kwa mtoa huduma yeyote bila kusubiri sasisho la programu:
+Ongeza ID ya muundo wowote kwa mtoa huduma yeyote bila kungoja sasisho la programu:
 
 ```bash
-# Kupitia API
+# Via API
 curl -X POST http://localhost:20128/api/provider-models \
   -H "Content-Type: application/json" \
   -d '{"provider": "openai", "modelId": "gpt-5.2", "modelName": "GPT-5.2"}'
 
-# Orodhesha: curl http://localhost:20128/api/provider-models?provider=openai
-# Ondoa: curl -X DELETE "http://localhost:20128/api/provider-models?provider=openai&model=gpt-5.2"
+# List: curl http://localhost:20128/api/provider-models?provider=openai
+# Remove: curl -X DELETE "http://localhost:20128/api/provider-models?provider=openai&model=gpt-5.2"
 ```
 
-Au tumia Dashibodi: **Providers → [Provider] → Custom Models**.
+Au tumia Dashibodi:** Watoa huduma → [Mtoa huduma] → Miundo Maalum** .
 
 Vidokezo:
 
-- Watoa huduma wanaooana na OpenRouter na OpenAI/Anthropic hudhibitiwa kupitia **Available Models** pekee. Uongezaji wa moja kwa moja, uingizaji, na ulandanishaji wa kiotomatiki vyote huishia katika orodha ileile ya modeli zinazopatikana, kwa hivyo hakuna sehemu tofauti ya Custom Models kwa watoa huduma hao.
-- Sehemu ya **Custom Models** imekusudiwa kwa watoa huduma ambao hawatoi uingizaji unaodhibitiwa wa modeli zinazopatikana.
+- watoa huduma OpenRouter na OpenAI/Anthropic-compatible wanasimamiwa kutoka** Miundo Inayopatikana** pekee. Ongeza, leta na kusawazisha kiotomatiki ardhi yote katika orodha sawa ya miundo inayopatikana, kwa hivyo hakuna sehemu tofauti ya Miundo Maalum kwa watoa huduma hao.
+- The** Miundo Maalum** Sehemu imekusudiwa kwa watoa huduma ambao hawafichui uagizaji unaodhibitiwa wa miundo inayopatikana.
 
-### Watoa Huduma Maalum Wanaooana na OpenAI
+### Anthropic iliyojengewa ndani na mwisho maalum wa Ujumbe
 
-Lango lolote linalotumia API ya OpenAI (proksi inayopangishwa binafsi, vLLM, au mkusanyaji wa huduma wa mhusika mwingine)
-linaweza kuongezwa kama nodi yake yenyewe ya mtoa huduma:
+Kutuma iliyojengwa ndani**Anthropic** Muunganisho wa ufunguo wa API kupitia lango, hariri unganisho, chagua** Kina: kubatilisha msingi URL** , na uweke sehemu ya mwisho ya lango la Ujumbe, kwa mfano `https://gateway.example/v1/messages?deployment=blue`. OmniRoute hutumia URL hiyo kwa maombi na ukaguzi wa unganisho. Inaongeza `beta=true` tu wakati swala haina parameta `beta` na kuacha swala lingine kama lilivyoandikwa, kwa hivyo URL iliyotiwa saini inaendelea kufanya kazi. URL ambayo haichanganui, au ambayo sio `http` au `https`, inashindwa ombi badala ya kurudi nyuma kwa `api.anthropic.com`.
 
-1. **Providers → Add OpenAI Compatible**.
-2. **Name**: lebo ya kuonyesha kwa nodi.
-3. **Prefix**: jina la uelekezaji. Wateja huita modeli kama `<prefix>/<model>`, kwa hivyo nodi yenye
-   kiambishi awali `mygw` hutoa `mygw/gpt-4o-mini`. Ni lazima; hakuna vizuizi vya vibambo.
-4. **API Type**: familia ya endpoint zinazotolewa na lango (Chat Completions, Responses,
-   Embeddings, sauti, picha).
-5. **Base URL**: mzizi wa API, hadi na ikiwa ni pamoja na `/v1` (kwa mfano
-   `https://gateway.example.com/v1`), si njia kamili ya `/chat/completions`. Malango yenye
-   njia zisizo za kawaida huziweka chini ya **Advanced Settings** (njia ya gumzo, njia ya modeli).
-6. Sehemu ya **API Key (for Check)** hujaribu muunganisho pekee. Baada ya kuunda nodi,
-   ifungue na utumie **Add Connection** kuhifadhi ufunguo ambao maombi yatatumia.
+Mwisho unatumika kwa funguo za API pekee. Ishara ya Claude OAuth (`sk-ant-oat…`) kwenye muunganisho huu huweka mwisho wa Anthropic. Ishara za usanidi ni za mtoaji wa Msimbo Claude, angalia [Msimbo Claude na tokeni `claude setup-token`](../providers/CLAUDE_CODE_SETUP_TOKEN.md).
 
-Nodi hupata kitambulisho cha ndani chenye muundo `openai-compatible-<apiType>-<uuid>`; huhitaji kamwe
-kukiandika, kwa kuwa kiambishi awali ndilo jina la umma.
+### Watoa Huduma Zinazolingana na OpenAI
+
+Lango lolote linalozungumza OpenAI API (proksi inayojipangisha mwenyewe, vLLM, kijumlishi cha wahusika wengine) inaweza kuongezwa kama nodi yake ya mtoa huduma:
+
+1. **Watoa huduma → Ongeza OpenAI Sambamba** .
+2. **Jina** : lebo ya kuonyesha kwa nodi.
+3. **Kiambishi awali** : jina la uelekezaji. Wateja huita miundo kama `<prefix>/<model>`, kwa hivyo nodi yenye kiambishi awali `mygw` hutumikia `mygw/gpt-4o-mini`. Inahitajika; hakuna kizuizi cha tabia.
+4. **Aina ya API** : familia ya mwisho ambayo lango linatumika (Kamilisho la Gumzo, Majibu, Upachikaji, sauti, picha).
+5. **Msingi URL** : mzizi wa API, hadi na kujumuisha `/v1` (kwa mfano `https://gateway.example.com/v1`), sio njia kamili `/chat/completions`. Lango zilizo na njia zisizo za kawaida huziweka chini** Mipangilio ya Kina** (njia ya mazungumzo, njia ya mifano).
+6. The**API Ufunguo (kwa Kuangalia)** shamba hujaribu tu muunganisho. Baada ya kuunda node, fungua na utumie** Ongeza Muunganisho** kuhifadhi ufunguo ambao maombi yatatumia.
+
+Nodi hupata kitambulisho cha ndani cha fomu `openai-compatible-<apiType>-<uuid>`; hauhitaji kukiandika, kiambishi awali ni jina la umma.
 
 #### Viambishi awali vilivyohifadhiwa
 
-Kiambishi awali hakiwezi kuwa kitambulisho au jina mbadala la mtoa huduma aliyejengewa ndani (kwa mfano `openai`, `cf`), wala
-kitambulisho cha mtoa huduma aliyestaafishwa. Kitatuzi cha modeli hukagua vitambulisho na majina mbadala yaliyojengewa ndani kabla ya
-nodi maalum, kwa hivyo nodi inayotumia mojawapo ya viambishi hivyo awali haitapokea trafiki kamwe:
-`<prefix>/model` itaelekezwa kwa mtoa huduma aliyejengewa ndani badala yake, au itakataliwa kwa usalama ikiwa mtoa huduma huyo
-alistaafishwa. Kuunda au kuhariri nodi yenye kiambishi awali kama hicho hukataliwa kwa ujumbe huu:
+Kiambishi awali hakiwezi kuwa kitambulisho au lakabu ya mtoa huduma aliyejengewa ndani (kwa mfano `openai`, `cf`), wala kitambulisho cha mtoa huduma aliyestaafu. Kitatuzi cha mfano hukagua vitambulisho vilivyojengewa ndani na lakabu kabla ya nodi maalum, kwa hivyo nodi inayotumia mojawapo ya viambishi awali haitawahi kupokea trafiki: `<prefix>/model` ingeenda kwa mtoa huduma aliyejengewa ndani badala yake, au kushindwa kufungwa ikiwa mtoaji huyo angestaafu. Kuunda au kuhariri nodi iliyo na kiambishi awali kama hicho imekataliwa na:
 
 ```text
-prefix: "<prefix>" ni kiambishi awali kilichohifadhiwa cha mtoa huduma — chagua kiambishi awali tofauti (vitambulisho/majina mbadala yaliyohifadhiwa hayawezi kutumiwa kwa nodi maalum kwa sababu maombi kama <prefix>/model huelekezwa kwa mtoa huduma aliyejengewa ndani au hukataliwa kwa usalama anapostaafishwa)
+prefix: "<prefix>" is a reserved provider prefix — choose a different prefix (reserved ids/aliases cannot be used for custom nodes because requests like <prefix>/model route to a built-in provider or fail closed when retired)
 ```
 
-Chagua kiambishi awali cha kipekee (`mygw`, `acme-proxy`). Ikiwa maombi kwa nodi maalum yatashindwa kwa
-hitilafu inayotaja mtoa huduma aliyejengewa ndani au vitambulisho vyake, angalia ikiwa kiambishi awali cha nodi
-kimehifadhiwa: nodi zilizohifadhiwa kabla ya kuwepo kwa kanuni hii bado zimehifadhiwa, lakini kiambishi chake awali huelekeza kwa
-mtoa huduma aliyejengewa ndani. Hariri nodi na uipe kiambishi awali kipya.
+Chagua kiambishi awali tofauti (`mygw`, `acme-proxy`). Ikiwa maombi ya nodi maalum yatashindwa na hitilafu inayotaja mtoa huduma aliyejengewa ndani au stakabadhi zake, angalia ikiwa kiambishi awali cha nodi kimehifadhiwa: nodi zilizohifadhiwa kabla ya sheria hii kuwepo bado zimehifadhiwa, lakini njia zao za kiambishi awali kwa mtoa huduma aliyejengewa ndani. Hariri nodi na uipe kiambishi awali kipya.
 
-### Kuunganisha kwa Mnyororo Nodi Rika za OmniRoute
+#### Chaguzi za lango la kila muunganisho
 
-Lango jingine la OmniRoute linaweza kuongezwa kama mtoa huduma **Custom OpenAI-compatible**. Tumia
-URL msingi ya `/v1` ya nodi rika na ufunguo maalum wa API wenye haki chache zaidi uliotolewa na nodi hiyo rika.
+Vifunguo hivi huenda kwenye `providerSpecificData` ya unganisho (kwa mfano kupitia `PUT /api/providers/{id}`):
 
-Kwa minyororo ya pande mbili au yenye hatua nyingi, washa kinga ya hiari dhidi ya mizunguko kwenye kila lango:
+- `toolNameMaxLength` (integer, 1–1024) — kwa miunganisho inayooana ya umbizo la OpenAI ambalo lango lake linakataa majina ya zana ndefu. Majina marefu hutumwa kama lakabu fupi na kurejeshwa katika jibu. OpenAI, Azure OpenAI, Azure AI Foundry, Mistral, NVIDIA, OpenCode Zen/Go na Msimbo wa Muse tayari zina majina zaidi ya vibambo 64 bila mpangilio wowote. Thamani ya muunganisho inachukua nafasi ya chaguo-msingi la Azure OpenAI / Azure AI Foundry (muunganisho wa Azure nyuma ya lango kali zaidi) na kuweka kikomo kwa nodi maalum inayoendana; OpenAI, Mistral, NVIDIA, OpenCode Zen/Go na Msimbo wa Muse huweka kikomo chao cha usajili na kupuuza.
+- `quotaEndpoint` — sehemu ya mwisho ya quota/credits ya lango, soma kwa ukanda wa kiasi cha dashibodi na uelekezaji wa kufahamu kiasi. Inafanya kazi kwenye viunganisho vinavyoendana na OpenAI- na Anthropic; umbo kamili umeandikwa katika `open-sse/services/usage/openaiCompatible.ts`.
+- `cache.cacheControlPassthrough`: iweke kuwa `"openai-format"` ili kuweka alama za `cache_control` mteja katika maombi ya umbizo la OpenAI, kwa mikondo ya juu inayokubali kama vile proksi LiteLLM au Anthropic-patanifu. Imezimwa kwa chaguo-msingi. Viunganishi vinavyoendana na OpenAI pia vina kwenye dashibodi, kama** Njia ya kudhibiti akiba** katika Ongeza na Hariri vidadisi vya muunganisho. Chaguo hilo haitoshi peke yake. Na** Udhibiti wa Akiba ya Mteja** kwa kiotomatiki (chaguo-msingi), alama huwekwa tu kwa ombi la Msimbo wa Claude, na tu wakati unganisho pia huweka `cache.supportsPromptCaching` kwa `true`, kama katika mfano hapa chini. Ili kuwaweka kwa kila mteja, chagua** Daima Hifadhi** badala yake. `PUT` inachukua nafasi ya kitu kizima `cache`, kwa hivyo tuma funguo zote mbili.
+
+```json
+{
+  "toolNameMaxLength": 64,
+  "cache": { "supportsPromptCaching": true, "cacheControlPassthrough": "openai-format" },
+  "quotaEndpoint": {
+    "url": "https://gateway.example.com/key/info",
+    "auth": "bearer",
+    "quotas": {
+      "budget": { "used": "$.info.spend", "total": "$.info.max_budget", "currency": "USD" }
+    }
+  }
+}
+```
+
+### Chaining OmniRoute Rika
+
+Lango lingine OmniRoute linaweza kuongezwa kama a** Inaoana na OpenAI maalum** mtoaji. Tumia `/v1` msingi URL na ufunguo maalum API uliojitolea na usio na upendeleo uliotolewa na programu zingine.
+
+Kwa minyororo ya kuheshimiana au ya kurukaruka mbalimbali, washa ulinzi wa kuingia kwenye kila lango:
 
 ```bash
 # gateway-a
@@ -747,18 +804,13 @@ OMNIROUTE_PEER_URLS=http://gateway-a:20128/v1
 OMNIROUTE_PEER_MAX_HOPS=4
 ```
 
-Ni maombi yanayotumwa kwa URL ya nodi rika iliyoruhusiwa wazi pekee yanayopokea kichwa cha
-`X-OmniRoute-Peer-Trace`. Lango hukataa kitambulisho cha tukio kilichorudiwa au kikomo cha hatua
-kilichoisha kwa HTTP `508 Loop Detected`; watoa huduma wa kawaida wa sehemu ya juu hawapokei metadata ya nodi rika.
+Ni maombi tu yaliyotumwa kwa URL rika iliyoorodheshwa wazi yanapokea kichwa cha `X-OmniRoute-Peer-Trace`. Lango linakataa mfano unaorudiwa ID au bajeti ya hop iliyokwisha na HTTP `508 Loop Detected`; watoa huduma wa kawaida wa mkondo wa juu hawapokei metadata rika.
 
-Kuunganisha nodi rika kwa mnyororo si urudufishaji wa hifadhidata wala uhamishaji wa huduma endapo seva itashindwa. Kila lango huhifadhi hali yake
-ya SQLite, akiba, vihesabu vya viwango, na vipindi kwa kujitegemea. Tumia proksi elekezi yenye ukaguzi wa afya au uhamishaji wa huduma wa mteja
-kwa upatikanaji wa amilifu/tulivu au amilifu/amilifu, na usipachike kamwe hifadhidata moja ya SQLite
-kwenye matukio mengi ya OmniRoute yanayoendeshwa.
+Kuunganisha rika sio urudiaji wa hifadhidata au kushindwa kwa seva pangishi. Kila lango huweka hali huru SQLite, akiba, vihesabu vya viwango na vipindi. Tumia seva mbadala iliyoangaliwa kiafya au kushindwa kwa mteja kwa upatikanaji wa active/passive au active/active, na usiwahi kuweka hifadhidata moja SQLite katika matukio mengi OmniRoute.
 
-### Njia Maalum za Watoa Huduma
+### Njia za Watoaji wakfu
 
-Elekeza maombi moja kwa moja kwa mtoa huduma mahususi huku ukithibitisha modeli:
+Ombi la njia moja kwa moja kwa mtoa huduma mahususi aliye na uthibitishaji wa mfano:
 
 ```bash
 POST http://localhost:20128/v1/providers/openai/chat/completions
@@ -766,140 +818,140 @@ POST http://localhost:20128/v1/providers/openai/embeddings
 POST http://localhost:20128/v1/providers/fireworks/images/generations
 ```
 
-Kiambishi awali cha mtoa huduma huongezwa kiotomatiki ikiwa kinakosekana. Modeli zisizolingana hurejesha `400`.
+Kiambishi awali cha mtoa huduma huongezwa kiotomatiki ikiwa hakipo. Miundo isiyolingana inarudi `400`.
 
-### Usanidi wa Proksi ya Mtandao
+### Usanidi wa Wakala wa Mtandao
 
 ```bash
-# Weka proksi ya kimataifa
+# Set global proxy
 curl -X PUT http://localhost:20128/api/settings/proxy \
   -d '{"global": {"type":"http","host":"proxy.example.com","port":"8080"}}'
 
-# Proksi kwa kila mtoa huduma
+# Per-provider proxy
 curl -X PUT http://localhost:20128/api/settings/proxy \
   -d '{"providers": {"openai": {"type":"socks5","host":"proxy.example.com","port":"1080"}}}'
 
-# Jaribu proksi
+# Test proxy
 curl -X POST http://localhost:20128/api/settings/proxy/test \
   -d '{"proxy":{"type":"socks5","host":"proxy.example.com","port":"1080"}}'
 ```
 
-**Mpangilio wa kipaumbele:** Mahususi kwa ufunguo → Mahususi kwa mchanganyiko → Mahususi kwa mtoa huduma → Kimataifa → Mazingira.
+**Utangulizi:** → muhimu-maalum Combo-maalum → Mtoa huduma mahususi → Global → Mazingira.
 
-### API ya Katalogi ya Modeli
+### Katalogi ya Mfano API
 
 ```bash
 curl http://localhost:20128/api/models/catalog
 ```
 
-Hurejesha modeli zilizopangwa kulingana na mtoa huduma pamoja na aina zake (`chat`, `embedding`, `image`).
+Hurejesha miundo iliyopangwa kulingana na mtoa huduma na aina (`chat`, `embedding`, `image`).
 
-### Ulandanishaji wa Wingu
+### Usawazishaji wa Wingu
 
-- Landanisha watoa huduma, michanganyiko, na mipangilio kwenye vifaa mbalimbali
-- Ulandanishaji wa kiotomatiki wa chinichini wenye muda wa kuisha + kukatisha haraka
-- Pendelea `NEXT_PUBLIC_BASE_URL`/`NEXT_PUBLIC_CLOUD_URL` za upande wa seva katika mazingira ya uzalishaji
+- Sawazisha watoa huduma, mchanganyiko na mipangilio kwenye vifaa vyote
+- Usawazishaji wa mandharinyuma otomatiki na muda wa kuisha + kushindwa haraka
+- Pendelea `NEXT_PUBLIC_BASE_URL`/`NEXT_PUBLIC_CLOUD_URL` ya upande wa seva katika uzalishaji
 
-### Taneli ya Haraka ya Cloudflare
+### Cloudflare Haraka Tunnel
 
-- Inapatikana katika **Dashibodi → Endpoints** kwa Docker na mazingira mengine yanayopangishwa binafsi
-- Huunda URL ya muda ya `https://*.trycloudflare.com` inayoelekeza kwenye endpoint yako ya sasa inayooana na OpenAI ya `/v1`
-- Uwezeshaji wa kwanza husakinisha `cloudflared` inapohitajika tu; uanzishaji upya unaofuata hutumia tena binary ileile inayodhibitiwa
-- Quick Tunnels hazirejeshwi kiotomatiki baada ya OmniRoute au kontena kuwashwa upya; ziwashe tena kutoka kwenye dashibodi inapohitajika
-- URL za tunnel ni za muda mfupi na hubadilika kila unaposimamisha/kuanzisha tunnel
-- Managed Quick Tunnels hutumia usafirishaji wa HTTP/2 kwa chaguo-msingi ili kuepuka maonyo mengi ya bafa ya QUIC UDP katika kontena zenye rasilimali chache
-- Weka `CLOUDFLARED_PROTOCOL=quic` au `auto` ikiwa unataka kubatilisha chaguo la usafirishaji linalodhibitiwa
-- Weka `CLOUDFLARED_BIN` ikiwa unapendelea kutumia binary ya `cloudflared` iliyosakinishwa tayari badala ya upakuaji unaodhibitiwa
-- Paneli za Cloudflare Quick Tunnel, Tailscale Funnel, na ngrok Tunnel zinaweza kuonyeshwa au kufichwa katika **Mipangilio → Mwonekano**. Kuficha paneli hakusimamishi tunnel inayoendeshwa.
+- Inapatikana ndani** Dashibodi → Endpoints** kwa Docker na upelekaji mwingine unaojiendesha
+- Huunda `https://*.trycloudflare.com` URL ya muda ambayo inasonga mbele kwa mwisho wako wa sasa `/v1` unaolingana na OpenAI
+- Kwanza wezesha usakinishaji `cloudflared` inapohitajika tu; baadaye inaanza tena tumia tena ile binary iliyodhibitiwa
+- Njia za Haraka hazirejeshwe kiotomatiki baada ya OmniRoute au kontena kuwashwa upya; ziwashe tena kutoka kwenye dashibodi inapohitajika
+- Tunnel URLs ni ya muda mfupi na hubadilika kila wakati stop/start handaki
+- Njia chaguomsingi za Njia za Haraka zinazodhibitiwa kwa usafiri wa HTTP/2 ili kuepuka maonyo ya bafa ya QUIC UDP yenye kelele katika vyombo vyenye vikwazo
+- Weka `CLOUDFLARED_PROTOCOL=quic` au `auto` ikiwa unataka kubatilisha chaguo la usafiri linalosimamiwa
+- Weka `CLOUDFLARED_BIN` ikiwa unapendelea kutumia jozi ya `cloudflared` iliyosakinishwa awali badala ya upakuaji unaosimamiwa
+- Cloudflare Quick Tunnel, Tailscale Funnel, na paneli za Tunnel ngrok zinaweza kuonyeshwa au kufichwa ndani** Mipangilio → Mwonekano** . Kuficha kidirisha hakuzuii njia inayoendelea.
 
-### Akili ya Lango la LLM (Awamu ya 9)
+### LLM Gateway Intelligence (Awamu ya 9)
 
-- **Akiba ya Kisemantiki** — Huhifadhi kiotomatiki majibu yasiyotiririshwa yenye temperature=0 (ipuuze kwa `X-OmniRoute-No-Cache: true`)
-- **Kutokuwa na Athari kwa Kurudia Ombi** — Huondoa maombi yaliyorudiwa ndani ya sekunde 5 kupitia kichwa cha `Idempotency-Key` au `X-Request-Id`
-- **Ufuatiliaji wa Maendeleo** — Matukio ya SSE ya hiari ya `event: progress` kupitia kichwa cha `X-OmniRoute-Progress: true`
+- **Akiba ya Semantiki** — Inahifadhi kiotomatiki bila kutiririsha, halijoto = majibu 0 (kwepa na `X-OmniRoute-No-Cache: true`)
+- **Omba Idempotency** — Huondoa maombi ndani ya sekunde 5 kupitia `Idempotency-Key` au `X-Request-Id` kichwa
+- **Ufuatiliaji wa Maendeleo** — Jijumuishe matukio `event: progress` SSE kichwa cha `X-OmniRoute-Progress: true`
 
 ---
 
-### Eneo la Majaribio la Kitafsiri
+### Uwanja wa michezo wa Mtafsiri
 
-Fikia kupitia **Dashibodi → Kitafsiri**. Tatua hitilafu na uone jinsi OmniRoute inavyotafsiri maombi ya API kati ya watoa huduma.
+Ufikiaji kupitia** Dashibodi → Mtafsiri** . Tatua na uone jinsi OmniRoute inavyotafsiri maombi API kati ya watoa huduma.
 
-| Hali                             | Madhumuni                                                                                            |
-| -------------------------------- | ---------------------------------------------------------------------------------------------------- |
-| **Eneo la Majaribio**            | Chagua miundo ya chanzo/lengo, bandika ombi, na uone matokeo yaliyotafsiriwa mara moja               |
-| **Kijaribu Gumzo**               | Tuma ujumbe wa gumzo wa moja kwa moja kupitia proksi na ukague mzunguko kamili wa ombi/jibu          |
-| **Benchi la Majaribio**          | Endesha majaribio ya mkupuo kwenye michanganyiko mingi ya miundo ili kuthibitisha usahihi wa tafsiri |
-| **Kichunguzi cha Moja kwa Moja** | Tazama tafsiri za wakati halisi maombi yanapopita kwenye proksi                                      |
+| Hali                  | Kusudi                                                                                                |
+| --------------------- | ----------------------------------------------------------------------------------------------------- |
+| **Uwanja wa michezo** | Teua umbizo la source/target, bandika ombi, na uone towe lililotafsiriwa papo hapo                    |
+| **Kijaribu Chat**     | Tuma ujumbe wa gumzo la moja kwa moja kupitia seva mbadala na ukague mzunguko kamili request/response |
+| **Benchi la Mtihani** | Fanya majaribio ya bechi kwenye michanganyiko mingi ya umbizo ili kuthibitisha usahihi wa tafsiri     |
+| **Live Monitor**      | Tazama tafsiri za wakati halisi huku maombi yakipita kupitia seva mbadala                             |
 
-**Matumizi:**
+**Kesi za matumizi:**
 
-- Tatua sababu ya mchanganyiko mahususi wa mteja/mtoa huduma kushindwa
-- Thibitisha kwamba tagi za kufikiri, miito ya zana, na vidokezo vya mfumo vinatafsiriwa ipasavyo
-- Linganisha tofauti za miundo kati ya OpenAI, Claude, Gemini, na miundo ya Responses API
+- Tatua kwa nini mchanganyiko maalum client/provider unashindwa
+- Thibitisha kuwa lebo za kufikiria, simu za zana, na vidokezo vya mfumo hutafsiriwa kwa usahihi
+- Linganisha tofauti za umbizo kati ya OpenAI, Claude, Gemini, na umbizo la Majibu API
 
 ---
 
 ### Mikakati ya Uelekezaji
 
-Sanidi kupitia **Dashibodi → Mipangilio → Uelekezaji**. Dashibodi huonyesha mikakati sita inayotumika zaidi; michanganyiko na kipanga-njia kiotomatiki hutumia seti pana zaidi ndani ya mfumo.
+Sanidi kupitia** Dashibodi → Mipangilio → Njia** . Dashibodi inafichua mikakati sita inayotumiwa zaidi; mchanganyiko na kipanga njia kiotomatiki ndani inasaidia seti pana zaidi.
 
 **Mikakati inayoonekana kwenye dashibodi (uelekezaji wa kiwango cha akaunti):**
 
-| Mkakati                         | Maelezo                                                                                                                         |
-| ------------------------------- | ------------------------------------------------------------------------------------------------------------------------------- |
-| **Jaza ya Kwanza**              | Hutumia akaunti kwa mpangilio wa kipaumbele — akaunti msingi hushughulikia maombi yote hadi isipatikane                         |
-| **Mzunguko**                    | Huzunguka kwenye akaunti zote kwa kikomo kinachoweza kusanidiwa cha kushikamana (chaguo-msingi: miito 3 kwa kila akaunti)       |
-| **P2C (Nguvu ya Chaguo Mbili)** | Huchagua akaunti 2 bila mpangilio na kuelekeza kwa iliyo na hali bora zaidi — husawazisha mzigo huku ikizingatia hali           |
-| **Nasibu**                      | Huchagua akaunti bila mpangilio kwa kila ombi kwa kutumia uchanganyaji wa Fisher-Yates                                          |
-| **Iliyotumika Kidogo Zaidi**    | Huelekeza kwenye akaunti yenye muhuri wa muda wa `lastUsedAt` wa zamani zaidi, ikisambaza trafiki kwa usawa                     |
-| **Iliyoboreshwa kwa Gharama**   | Huelekeza kwenye akaunti yenye thamani ya chini zaidi ya kipaumbele, ikiboresha matumizi ya watoa huduma wenye gharama ya chini |
+| Mkakati                         | Maelezo                                                                                                          |
+| ------------------------------- | ---------------------------------------------------------------------------------------------------------------- |
+| **Jaza Kwanza**                 | Hutumia akaunti katika mpangilio wa kipaumbele akaunti ya msingi ya — hushughulikia maombi yote hadi isipatikane |
+| **Mzunguko wa Robin**           | Hupitia akaunti zote zilizo na kikomo cha kunata kinachoweza kusanidiwa (chaguo-msingi: simu 3 kwa kila akaunti) |
+| **P2C (Nguvu ya Chaguo Mbili)** | Huchagua akaunti 2 nasibu na njia kuelekea kwenye salio bora — moja na ufahamu wa afya                           |
+| **Nasibu**                      | Nasibu huchagua akaunti kwa kila ombi kwa kutumia uchanganuzi wa Fisher-Yates                                    |
+| **Angalau Inatumika**           | Njia za kwenda kwenye akaunti yenye muhuri wa zamani zaidi `lastUsedAt`, unaosambaza trafiki kwa usawa           |
+| **Gharama Imeboreshwa**         | Njia za kwenda kwenye akaunti yenye thamani ya chini zaidi, zikiboresha kwa watoa huduma wa bei ya chini         |
 
-**Michanganyiko ya kina na mikakati ya kiotomatiki** (inaweza kusanidiwa kwa kila mchanganyiko au kupitia viambishi awali vya `auto/*` — tazama [AUTO-COMBO.md](../routing/AUTO-COMBO.md)):
+**Mikakati ya hali ya juu ya kuchanganya na otomatiki** (inaweza kusanidiwa kwa kila mseto au kupitia viambishi `auto/*` — tazama [AUTO-COMBO.md](../routing/AUTO-COMBO.md) ):
 
-- `priority` — mpangilio madhubuti, haitumii mzunguko kamwe
-- `weighted` — mgawanyo sawia wa trafiki kulingana na uzani wa kila modeli
-- `fill-first` — tumia modeli ya kwanza hadi ifikie vikomo
+- `priority` — amri kali, kamwe duru-robins
+- `weighted` — sawia trafiki kugawanywa kwa uzito kwa kila-modeli
+- `fill-first` — futa modeli ya kwanza hadi mipaka ifike
 - `round-robin` / `strict-random` / `random`
 - `p2c` (Nguvu ya Chaguo Mbili)
 - `least-used` na `cost-optimized`
-- `auto` — huendeshwa na alama kwenye wagombea wote
-- `lkgp` (Mtoa Huduma Mzuri Aliyejulikana Mwisho) — hushikilia mtoa huduma aliyefanikiwa mwisho, kisha hurudi kwenye kanuni
-- `context-optimized` — huchagua modeli yenye dirisha kubwa zaidi la muktadha ulio huru
-- `context-relay` — huunganisha modeli zenye muktadha mrefu kwa zamu zinazofuata
+- `auto` — inayotokana na alama kwa watahiniwa wote
+- `lkgp` (Mtoa Huduma Bora Anayejulikana Mwisho) — hubandika kwa mtoaji aliyefaulu wa mwisho, kisha inarudi kwenye sheria
+- `context-optimized` — hujaribu modeli na dirisha kubwa zaidi la muktadha linalojulikana kwanza
+- `context-relay` — agizo la kipaumbele pamoja na muhtasari wa hati mazungumzo yanapohamishiwa kwenye akaunti nyingine
 
-#### Kichwa cha Nje cha Kipindi Kinachoshikamana
+#### Kijajuu cha Kikao chenye Nata cha Nje
 
-Kwa mshikamano wa kipindi cha nje (kwa mfano, mawakala wa Claude Code/Codex walio nyuma ya proksi za kinyume), tuma:
+Kwa ushirika wa kikao cha nje (kwa mfano, mawakala wa Claude Code/Codex nyuma ya proksi za kinyume), tuma:
 
 ```http
-X-Session-Id: ufunguo-wa-kipindi-chako
+X-Session-Id: your-session-key
 ```
 
-OmniRoute pia hukubali `x_session_id` na kurejesha ufunguo halisi wa kipindi katika `X-OmniRoute-Session-Id`.
+OmniRoute pia inakubali `x_session_id` na kurudisha ufunguo bora wa kipindi katika `X-OmniRoute-Session-Id`.
 
-Ikiwa unatumia Nginx na kutuma vichwa vyenye vistari vya chini, wezesha:
+Ikiwa unatumia Nginx na kutuma vichwa vya fomu ya chini, washa:
 
 ```nginx
 underscores_in_headers on;
 ```
 
-#### Lakabu za Modeli zenye Wildcard
+#### Lakabu za Mfano wa Wildcard
 
-Unda ruwaza za wildcard ili kupanga upya majina ya modeli:
-
-```
-Ruwaza: claude-sonnet-*     →  Lengo: cc/claude-sonnet-4-6
-Ruwaza: gpt-*               →  Lengo: gh/gpt-5.3-codex
-```
-
-Wildcard hutumia `*` (herufi zozote) na `?` (herufi moja).
-
-#### Minyororo ya Mbadala
-
-Bainisha minyororo ya jumla ya mbadala inayotumika kwenye maombi yote:
+Unda mifumo ya kadi-mwitu ili kuorodhesha majina ya mifano:
 
 ```
-Mnyororo: production-fallback
+Pattern: claude-sonnet-*     →  Target: cc/claude-sonnet-4-6
+Pattern: gpt-*               →  Target: gh/gpt-5.3-codex
+```
+
+Kadi za pori zinaauni `*` (herufi zozote) na `?` (herufi moja).
+
+#### Minyororo ya Fallback
+
+Bainisha minyororo mbadala ya kimataifa inayotumika katika maombi yote:
+
+```
+Chain: production-fallback
   1. cc/claude-opus-4-7
   2. gh/gpt-5.3-codex
   3. glm/glm-4.7
@@ -907,150 +959,207 @@ Mnyororo: production-fallback
 
 ---
 
-### Ustahimilivu na Vivunja Mzunguko
+### Michanganyiko ya Watoa Huduma wa Kawaida & Miundo ya Uelekezaji
 
-Sanidi kupitia **Dashibodi → Mipangilio → Ustahimilivu**.
+Hapa kuna mifano ya mifumo ya kuchanganya watoa huduma wengi na kuelekeza kati yao katika OmniRoute:
 
-OmniRoute hutekeleza ustahimilivu wa kiwango cha mtoa huduma kwa vipengele vitano:
+#### 1. Mchanganyiko wa Wakala wa Usimbaji: Hoja ya Hali ya Juu na Cost/Speed Fallback
 
-1. **Foleni ya Maombi na Udhibiti wa Kasi** — Udhibiti wa maombi katika kiwango cha mfumo:
-   - **Maombi kwa Dakika (RPM)** — Idadi ya juu zaidi ya maombi kwa dakika kwa kila akaunti
-   - **Muda wa Chini Kati ya Maombi** — Pengo la chini zaidi kwa milisekunde kati ya maombi
-   - **Maombi ya Juu Zaidi ya Wakati Mmoja** — Idadi ya juu zaidi ya maombi ya wakati mmoja kwa kila akaunti
-2. **Kipindi cha Kusubiri cha Muunganisho** — Usanidi kwa kila aina ya uthibitishaji kwa muunganisho mmoja baada ya hitilafu zinazoweza kujaribiwa tena:
-   - **Kipindi cha Msingi cha Kusubiri** — Kipindi chaguo-msingi cha kusubiri kwa hitilafu za huduma za juu zinazoweza kujaribiwa tena
-   - **Tumia Vidokezo vya Huduma ya Juu vya Kujaribu Tena** — Huheshimu `Retry-After` yenye mamlaka au vidokezo vya kuweka upya vinapotolewa
-   - **Hatua za Juu Zaidi za Kusubiri** — Kiwango cha juu zaidi cha ongezeko la muda wa kusubiri kwa hitilafu zinazojirudia
+Inafaa kwa mawakala wa usimbaji (OpenCode, Claude Code, Cursor, Cline). Njia za mwanzo hadi miundo ya hoja za mipaka, kurudi nyuma kwa miundo ya usimbaji ya haraka juu ya uchovu wa mgawo au hitilafu.
 
-3. **Kivunja Mzunguko cha Mtoa Huduma** — Hufuatilia hitilafu za mtoa huduma kuanzia mwanzo hadi mwisho, humtambulisha mtoa huduma kuwa amedhoofika katika kiwango cha onyo kilichosanidiwa, na hufungua kivunja mzunguko kiwango cha hitilafu kilichosanidiwa kinapofikiwa:
-   - **Kiwango cha Udhoofikaji** — Hitilafu mfululizo za mtoa huduma kabla ya kuingia katika `DEGRADED`
-   - **Kiwango cha Hitilafu** — Hitilafu mfululizo za mtoa huduma kabla ya kuingia katika `OPEN`
-   - **Muda wa Kusubiri Kabla ya Kuweka Upya** — Kipindi kabla ya mtoa huduma kujaribiwa tena
-   - **CLOSED** (Inafanya kazi vizuri) — Maombi hupitishwa kama kawaida
-   - **DEGRADED** — Maombi bado hupitishwa huku ongezeko la hitilafu likifuatiliwa
-   - **OPEN** — Mtoa huduma huzuiwa kwa muda baada ya hitilafu zinazojirudia
-   - **HALF_OPEN** — Hujaribu ikiwa mtoa huduma amerejea katika hali ya kawaida
+- **Dashibodi** : Combos → Combo Mpya → Jina: `agent-coding` → Mkakati: `Priority`
+- **Mifano** :
+  1. `claude/claude-sonnet-4-6` (Wakala wa usimbaji msingi)
+  2. `openai/gpt-4o` (Urudishaji wa pili wa uwezo wa juu)
+  3. `deepseek/deepseek-v4-flash` (ufanisi wa juu, urejeshaji wa gharama nafuu)
 
-   Vikomo vya kasi vya `429` vinavyohusu muunganisho husalia katika **Kipindi cha Kusubiri cha Muunganisho** na havihesabiwi katika kivunja mzunguko cha mtoa huduma.
+```bash
+# Example via API
+curl -X POST http://localhost:20128/api/combos \
+  -H "Authorization: Bearer $OMNIROUTE_MANAGE_KEY" \
+  -H "Content-Type: application/json" \
+  -d '{
+    "name": "agent-coding",
+    "strategy": "priority",
+    "models": [
+      { "model": "claude/claude-sonnet-4-6" },
+      { "model": "openai/gpt-4o" },
+      { "model": "deepseek/deepseek-v4-flash" }
+    ]
+  }'
+```
 
-   Hali ya wakati wa utekelezaji ya kivunja mzunguko cha mtoa huduma huonyeshwa katika **Dashibodi → Afya** pekee.
+#### 2. Mchanganyiko wa Failover wa Kiotomatiki wa Kiwango Huria
 
-4. **Subiri Kipindi cha Kusubiri** — Ikiwa miunganisho yote inayofaa tayari iko katika kipindi cha kusubiri, OmniRoute inaweza kusubiri kipindi cha mapema zaidi kiishe na kujaribu ombi lilelile la mteja tena kiotomatiki.
+Huunganisha watoa huduma wa viwango vingi vya bure na wasio na ufunguo ili kuongeza muda wa ziada bila gharama za API.
 
-5. **Ugunduzi Otomatiki wa Kikomo cha Kasi** — Watoa huduma wa juu wanaporejesha vipindi bayana vya kusubiri, vidokezo hivyo hubatilisha kipindi cha kusubiri cha muunganisho wa ndani ikiwa mpangilio huo umewezeshwa.
+- **Mkakati** : `Least Used` au `Round Robin` (inasambaza mzigo kwenye sehemu zote)
+- **Mifano** :
+  1. `groq/llama-3.3-70b-versatile`
+  2. `gemini/gemini-2.5-flash`
+  3. `cerebras/gpt-oss-120b`
 
-**Kidokezo cha Kitaalamu:** Tumia ukurasa wa **Afya** kukagua na kuweka upya vivunja mzunguko hai vya watoa huduma baada ya kukatika kwa huduma. Ukurasa wa Ustahimilivu hubadilisha usanidi pekee.
+```bash
+# Example via CLI
+omniroute combo create free-stack \
+  --models "groq/llama-3.3-70b-versatile,gemini/gemini-2.5-flash,cerebras/gpt-oss-120b" \
+  --strategy round-robin
+```
+
+#### 3. Multimodal / Maono & Nakala Bomba
+
+Kuoanisha miundo maalum ya maono na utengenezaji wa maandishi ya kasi ya juu kwa mtiririko wa kazi unaohusisha uelewa wa picha na utengenezaji wa msimbo.
+
+- **Muundo** : Mchanganyiko `Priority` unaoorodhesha miundo inayoweza kuona kwanza na muundo wa text/code wenye matokeo ya juu mwisho.
+- **Mifano** :
+  1. `gemini/gemini-2.5-pro` (ufahamu wenye nguvu image/multimodal )
+  2. `openai/gpt-4o` (Maono yenye usawaziko na matumizi ya zana)
+  3. `deepseek/deepseek-v4-flash` (kizazi cha Text/code )
 
 ---
 
-### Kuhamisha / Kuingiza Hifadhidata
+### Ustahimilivu & Vivunja Mzunguko
 
-Dhibiti nakala rudufu za hifadhidata katika **Dashibodi → Mipangilio → Mfumo na Hifadhi**.
+Sanidi kupitia** Dashibodi → Mipangilio → Uthabiti** .
 
-| Kitendo                    | Maelezo                                                                                                                                                                            |
-| -------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| **Hamisha Hifadhidata**    | Hupakua hifadhidata ya sasa ya SQLite kama faili la `.sqlite`                                                                                                                      |
-| **Hamisha Zote (.tar.gz)** | Hupakua jalada kamili la nakala rudufu linalojumuisha: hifadhidata, mipangilio, michanganyiko, miunganisho ya watoa huduma (bila vitambulisho vya siri), metadata ya funguo za API |
-| **Ingiza Hifadhidata**     | Hupakia faili la `.sqlite` ili kuchukua nafasi ya hifadhidata ya sasa. Nakala rudufu ya kabla ya uingizaji huundwa kiotomatiki isipokuwa `DISABLE_SQLITE_AUTO_BACKUP=true`         |
+OmniRoute inatekeleza uthabiti wa kiwango cha mtoa huduma na vipengele vitano:
+
+1. **Omba Foleni & Pacing** — uundaji wa ombi la kiwango cha mfumo:
+   - **Maombi kwa kila Dakika (RPM)** — Upeo wa maombi kwa dakika kwa kila akaunti
+   - **Muda mdogo kati ya Maombi** — Kima cha chini cha pengo katika milisekunde kati ya maombi
+   - **Maombi ya Juu Sanjari** — Upeo wa maombi ya wakati mmoja kwa kila akaunti
+
+2. **Cooldown ya Muunganisho** — usanidi wa aina ya Per-auth kwa muunganisho mmoja baada ya hitilafu zinazoweza kujaribu tena:
+   - **Upungufu wa Msingi** — Dirisha chaguo-msingi la kupozea kwa hitilafu zinazoweza kujaribiwa tena juu ya mkondo
+   - **Tumia Vidokezo vya Kujaribu tena Mkondo wa Juu** — Inaheshimu `Retry-After` iliyoidhinishwa au weka upya vidokezo inapotolewa
+   - **Max Backoff Hatua** — Kiwango cha juu cha urejesho wa kielelezo kwa kushindwa mara kwa mara
+3. **Mtoa huduma Mzunguko** — Hufuatilia kutofaulu kwa watoa huduma kutoka mwisho hadi mwisho, huashiria mtoaji aliyepunguzwa kiwango kwenye kizingiti cha onyo kilichosanidiwa, na hufungua kivunja wakati kizingiti cha kutofaulu kilichosanidiwa kinapofikiwa:
+   - **Kizingiti cha Uharibifu** — Kushindwa kwa mtoa huduma mfululizo kabla ya kuingia `DEGRADED`
+   - **Kizingiti cha Kushindwa** — Kushindwa kwa mtoa huduma mfululizo kabla ya kuingia `OPEN`
+   - **Weka Upya Muda Umeisha** — Dirisha la muda kabla ya mtoa huduma kujaribiwa tena
+   - **CLOSED** (Afya) — Maombi hutiririka kawaida
+   - **DEGRADED** — Maombi bado hutiririka huku mapungufu makubwa yakifuatiliwa
+   - **OPEN** Mtoa huduma wa — amezuiwa kwa muda baada ya kushindwa mara kwa mara
+   - **HALF_OPEN** — Jaribio ikiwa mtoaji amepona
+
+   Vikomo vya viwango `429` vilivyo na muunganisho hubaki ndani** Cooldown ya Muunganisho** na usihesabu kuelekea kivunja mtoa huduma.
+
+   Hali ya muda wa utekelezaji wa kivunja mtoa huduma inaonyeshwa** Dashibodi → Afya** pekee.
+
+4. **Subiri Kwa Kupoa** — Ikiwa kila muunganisho wa mteuliwa tayari unapungua, OmniRoute inaweza kusubiri upunguzaji wa haraka zaidi na ujaribu tena ombi lile lile la mteja kiotomatiki.
+
+5. **Kiwango cha Kikomo cha Utambuzi wa Kiotomatiki** — Wakati watoa huduma wa juu hurejesha madirisha machafu ya kungojea, vidokezo hivyo hubatilisha upunguzaji wa muunganisho wa karibu wakati mpangilio umewashwa.
+
+**Kidokezo cha Pro:** Tumia** Afya** ukurasa wa kukagua na kuweka upya vivunja huduma vya moja kwa moja baada ya kukatika. Ukurasa wa Ustahimilivu hubadilisha tu usanidi.
+
+---
+
+### Usafirishaji wa Hifadhidata / Ingiza
+
+Dhibiti chelezo za hifadhidata ndani** Mipangilio → Dashibodi → Mfumo na Hifadhi** .
+
+| Kitendo                    | Maelezo                                                                                                                                                              |
+| -------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| **Hamisha Hifadhidata**    | Inapakua hifadhidata ya sasa SQLite kama faili `.sqlite`                                                                                                             |
+| **Hamisha Zote (.tar.gz)** | Inapakua kumbukumbu kamili ya chelezo ikijumuisha: hifadhidata, mipangilio, michanganyiko, miunganisho ya watoa huduma (hakuna kitambulisho), metadata muhimu ya API |
+| **Ingiza Hifadhidata**     | Pakia faili `.sqlite` ili kuchukua nafasi ya hifadhidata ya sasa. Hifadhi rudufu ya kuagiza mapema inaundwa kiotomatiki isipokuwa `DISABLE_SQLITE_AUTO_BACKUP=true`  |
 
 ```bash
-# API: Hamisha hifadhidata
+# API: Export database
 curl -o backup.sqlite http://localhost:20128/api/db-backups/export
 
-# API: Hamisha zote (jalada kamili)
+# API: Export all (full archive)
 curl -o backup.tar.gz http://localhost:20128/api/db-backups/exportAll
 
-# API: Ingiza hifadhidata
+# API: Import database
 curl -X POST http://localhost:20128/api/db-backups/import \
   -F "file=@backup.sqlite"
 ```
 
-**Uthibitishaji wa Uingizaji:** Faili lililoingizwa hukaguliwa ili kuthibitisha uadilifu (ukaguzi wa pragma wa SQLite), majedwali yanayohitajika (`provider_connections`, `provider_nodes`, `combos`, `api_keys`), na ukubwa (kiwango cha juu 100MB).
+**Uthibitishaji wa Kuagiza:** Faili iliyoagizwa imeidhinishwa kwa uadilifu ( ukaguzi wa SQLite pragma), majedwali yanayohitajika (`provider_connections`, `provider_nodes`, `combos`, `api_keys`), na ukubwa (kiwango cha juu cha MB 100).
 
-**Matumizi:**
+**Vifunguo vya mfumo API :** vipakuliwa vyote viwili huacha siri ya vitufe vya API vinavyomilikiwa na mfumo (vifunguo ambavyo kipengele cha seva huunda na kutumia ndani ya seva pekee). Faili `.sqlite` na kumbukumbu hushikilia alama isiyo ya siri badala yake, kwa hivyo baada ya kuingiza faili iliyopakuliwa funguo hizo haziwezi kutumika tena (`required_api_key_unavailable`) na kipengele kinachozimiliki lazima kifunge ufunguo mpya. Kurejesha hifadhi rudufu ya seva kwa id (`POST /api/db-backups`) huwaweka. Vifunguo vya kawaida API vinasafirishwa kama hapo awali.
+
+**Tumia Kesi:**
 
 - Hamisha OmniRoute kati ya mashine
-- Unda nakala rudufu za nje kwa ajili ya urejeshaji baada ya janga
-- Shiriki usanidi kati ya wanatimu (hamisha zote → shiriki jalada)
+- Unda nakala za nje za uokoaji wa maafa
+- Shiriki usanidi kati ya washiriki wa timu (hamisha kumbukumbu zote za kushiriki → )
 
 ---
 
 ### Dashibodi ya Mipangilio
 
-Ukurasa wa mipangilio umepangwa katika **vichupo 7** kwa urambazaji rahisi:
+Ukurasa wa mipangilio umepangwa kuwa** 7 tabo** kwa urambazaji rahisi:
 
-| Kichupo          | Yaliyomo                                                                                                                                                                                                                             |
-| ---------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
-| **Jumla**        | Zana za hifadhi ya mfumo, tabia chaguo-msingi, mwonekano wa handaki la Endpoint                                                                                                                                                      |
-| **Mwonekano**    | Vidhibiti vya mandhari (angavu/giza/mfumo), mwonekano wa utepe wa pembeni, vitufe vya kuwasha au kuzima paneli za kadi za handaki za Cloudflare/Tailscale/ngrok                                                                      |
-| **AI**           | Bajeti ya kufikiri (kupitisha bila kubadilisha / kuondoa kiotomatiki / maalum / inayobadilika — tazama [THINKING_BUDGET.md](./THINKING_BUDGET.md)), kidokezo cha mfumo wa jumla, takwimu za akiba ya vidokezo                        |
-| **Usalama**      | Mipangilio ya kuingia/Nenosiri, Udhibiti wa Ufikiaji wa IP, uthibitishaji wa API kwa `/models`, Kuzuia Watoa Huduma, ulinzi dhidi ya udungaji wa vidokezo                                                                            |
-| **Uelekezaji**   | Mkakati wa jumla wa uelekezaji (Jaza ya Kwanza / Zamu kwa Zamu / P2C / Nasibu / Iliyotumika Kidogo Zaidi / Iliyoboreshwa kwa Gharama), lakabu za miundo zenye kibambo wakilishi, misururu ya mbadala, chaguo-msingi za michanganyiko |
-| **Ustahimilivu** | Foleni ya maombi, kipindi cha kusubiri cha muunganisho, usanidi wa kivunja mzunguko cha mtoa huduma, na tabia ya kusubiri kipindi cha kusubiri                                                                                       |
-| **Mahiri**       | Usanidi wa proksi wa jumla (HTTP/SOCKS5), ubatilishaji wa proksi kwa kila mtoa huduma                                                                                                                                                |
+| Kichupo          | Yaliyomo                                                                                                                                                                                                       |
+| ---------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| **Mkuu**         | Zana za uhifadhi wa mfumo, tabia chaguo-msingi, mwonekano wa njia ya mwisho                                                                                                                                    |
+| **Muonekano**    | Vidhibiti vya mandhari (light/dark/system), mwonekano wa upau wa pembeni, vibadilishaji vya paneli vya kadi za handaki Cloudflare/Tailscale/ngrok                                                              |
+| **AI**           | Bajeti ya kufikiria (njia / ukanda wa kiotomatiki / maalum / — inayoweza kubadilika tazama [THINKING_BUDGET.md](./THINKING_BUDGET.md) ), ari ya mfumo wa kimataifa, takwimu za akiba za haraka                 |
+| **Usalama**      | mipangilio Login/Password, Udhibiti wa Ufikiaji IP, uthibitisho wa API wa `/models`, Uzuiaji wa Mtoa Huduma, mlinzi wa kudunga haraka                                                                          |
+| **Kuelekeza**    | Mbinu ya kimataifa ya uelekezaji (Jaza Kwanza / Mzunguko wa Robin / P2C / Nasibu / Haijatumika Chache / Gharama Imeboreshwa), lakabu za miundo ya kadi-mwitu, minyororo mbadala, chaguo-msingi za mchanganyiko |
+| **Ustahimilivu** | Omba foleni, upunguzaji wa muunganisho, usanidi wa kivunja mtoa huduma, na tabia ya kusubiri-utulivu                                                                                                           |
+| **Advanced**     | Usanidi wa wakala wa kimataifa (HTTP/SOCKS5), seva mbadala kwa kila mtoaji hubatilisha                                                                                                                         |
 
-Sehemu ya Jumla hairudii tena maelezo ya kumbukumbu na akiba yanayoweza kusomwa pekee. Mipangilio ya muda wa kuhifadhi data katika hifadhidata na
-uboreshaji huhifadhiwa kupitia `/api/settings/database`; ufutaji wa akiba kwa mikono hutumia
-`DELETE /api/cache`. Vikomo vya idadi ya safu za kumbukumbu za maombi na proksi hudhibitiwa na
-`CALL_LOGS_TABLE_MAX_ROWS` na `PROXY_LOGS_TABLE_MAX_ROWS`.
+Kwa ujumla hairudishi tena ukataji wa kusoma tu na madokezo ya akiba. Mipangilio ya kuhifadhi hifadhidata na uboreshaji inaendelea kupitia `/api/settings/database`; ufutaji kache wa mwongozo hutumia `DELETE /api/cache`. Ombi na vifuniko vya safu mlalo vya wakala vinadhibitiwa na `CALL_LOGS_TABLE_MAX_ROWS` na `PROXY_LOGS_TABLE_MAX_ROWS`.
 
 ---
 
 ### Gharama na Usimamizi wa Bajeti
 
-Fikia kupitia **Dashibodi → Gharama**.
+Ufikiaji kupitia** Dashibodi → Gharama** .
 
-| Kichupo    | Kusudi                                                                                                                        |
-| ---------- | ----------------------------------------------------------------------------------------------------------------------------- |
-| **Bajeti** | Weka vikomo vya matumizi kwa kila ufunguo wa API kwa bajeti za kila siku/kila wiki/kila mwezi na ufuatiliaji wa wakati halisi |
-| **Bei**    | Tazama na uhariri maingizo ya bei za miundo — gharama kwa tokeni 1K za ingizo/tokeo kwa kila mtoa huduma                      |
+| Kichupo        | Kusudi                                                                                                                |
+| -------------- | --------------------------------------------------------------------------------------------------------------------- |
+| **Bajeti**     | Weka vikomo vya matumizi kwa kila ufunguo wa API ukitumia bajeti daily/weekly/monthly na ufuatiliaji wa wakati halisi |
+| **Kuweka bei** | Tazama na uhariri maingizo ya bei ya muundo — gharama kwa tokeni 1K input/output kwa kila mtoaji                      |
 
 ```bash
-# API: Weka bajeti
+# API: Set a budget
 curl -X POST http://localhost:20128/api/usage/budget \
   -H "Content-Type: application/json" \
   -d '{"keyId": "key-123", "limit": 50.00, "period": "monthly"}'
 
-# API: Pata hali ya sasa ya bajeti
+# API: Get current budget status
 curl http://localhost:20128/api/usage/budget
 ```
 
-**Ufuatiliaji wa Gharama:** Kila ombi hurekodi matumizi ya tokeni na kukokotoa gharama kwa kutumia jedwali la bei. Tazama uchanganuzi katika **Dashibodi → Matumizi** kulingana na mtoa huduma, modeli na ufunguo wa API.
+**Ufuatiliaji wa Gharama:** Kila ombi huweka kumbukumbu ya matumizi ya tokeni na kukokotoa gharama kwa kutumia jedwali la bei. Tazama uchanganuzi ndani** Dashibodi → Matumizi** kwa mtoaji, modeli, na ufunguo wa API.
 
 ---
 
 ### Unukuzi wa Sauti
 
-OmniRoute inasaidia unukuzi wa sauti kupitia endpoint inayooana na OpenAI:
+OmniRoute inasaidia unukuzi wa sauti kupitia ncha inayoendana na OpenAI:
 
 ```bash
 POST /v1/audio/transcriptions
 Authorization: Bearer your-api-key
 Content-Type: multipart/form-data
 
-# Mfano kwa kutumia curl
+# Example with curl
 curl -X POST http://localhost:20128/v1/audio/transcriptions \
   -H "Authorization: Bearer your-api-key" \
   -F "file=@audio.mp3" \
   -F "model=openai/whisper-1"
 ```
 
-`deepgram/nova-3` ndiyo route asilia ya Deepgram na inahitaji ufunguo wa API wa Deepgram.
-Ikiwa OpenRouter pekee ndiyo imesanidiwa, tumia `openrouter/deepgram/nova-3`.
+`deepgram/nova-3` ndio njia asili ya Deepgram na inahitaji kitufe cha Deepgram API. Ikiwa OpenRouter pekee imesanidiwa, tumia `openrouter/deepgram/nova-3`.
 
-Watoa huduma wa **Ubadilishaji wa Sauti kuwa Maandishi (unukuzi)**:
+**Hotuba-kwa-Maandishi (nukuu)** watoa huduma:
 
-- `openai/` (inayooana na Whisper)
+- `openai/` (inayoendana na kunong'ona)
 - `groq/` (Groq Whisper Turbo)
 - `deepgram/` (familia ya Nova)
 - `assemblyai/`
 - `nvidia/` (Parakeet, Canary)
-- `huggingface/` (aina za whisper)
+- `huggingface/` (aina za kunong'ona)
 - `qwen/`
 
-Watoa huduma wa **Ubadilishaji wa Maandishi kuwa Sauti (`POST /v1/audio/speech`)**:
+**Maandishi-hadi-Hotuba (`POST /v1/audio/speech`)** watoa huduma:
 
-- `openai/` (tts-1, tts-1-hd)
+- `openai/` (OpenAI inazima miundo yake ya hotuba mnamo 2027-01-06)
 - `hyperbolic/`
 - `deepgram/` (Aura)
 - `nvidia/` (Magpie TTS)
@@ -1065,71 +1174,61 @@ Watoa huduma wa **Ubadilishaji wa Maandishi kuwa Sauti (`POST /v1/audio/speech`)
 - `coqui/`, `tortoise/`
 - `qwen/`
 
-Miundo ya sauti inayotumika kwa unukuzi: `mp3`, `wav`, `m4a`, `flac`, `ogg`, `webm`. Miundo ya matokeo ya TTS hutegemea mtoa huduma (mp3, wav, opus, pcm, mulaw).
+Miundo ya sauti inayotumika kwa unukuzi: `mp3`, `wav`, `m4a`, `flac`, `ogg`, `webm`. umbizo la pato la TTS hutegemea mtoaji (mp3, wav, opus, pcm, mulaw).
 
 ---
 
 ### Mikakati ya Kusawazisha Combo
 
-Sanidi usawazishaji wa kila combo katika **Dashibodi → Combo → Unda/Hariri → Mkakati**.
+Sanidi usawazishaji wa kila-combo** Dashibodi → Combos → Create/Edit →** .
 
-| Mkakati                       | Maelezo                                                                                      |
-| ----------------------------- | -------------------------------------------------------------------------------------------- |
-| **Mzunguko**                  | Huzungusha modeli kwa mpangilio                                                              |
-| **Kipaumbele**                | Hujaribu modeli ya kwanza kila wakati; huhamia nyingine tu hitilafu inapotokea               |
-| **Nasibu**                    | Huchagua modeli ya nasibu kutoka kwenye combo kwa kila ombi                                  |
-| **Yenye Uzito**               | Huelekeza kwa uwiano kulingana na uzito uliowekwa kwa kila modeli                            |
-| **Iliyotumika Kidogo Zaidi**  | Huelekeza kwenye modeli yenye maombi machache zaidi hivi karibuni (hutumia vipimo vya combo) |
-| **Iliyoboreshwa kwa Gharama** | Huelekeza kwenye modeli ya bei nafuu zaidi inayopatikana (hutumia jedwali la bei)            |
+| Mkakati                     | Maelezo                                                                                         |
+| --------------------------- | ----------------------------------------------------------------------------------------------- |
+| **Mzunguko-Robin**          | Inazunguka kupitia mifano kwa mfululizo                                                         |
+| **Kipaumbele**              | Daima hujaribu mfano wa kwanza; inarudi nyuma tu kwa makosa                                     |
+| **Nasibu**                  | Huchagua muundo nasibu kutoka kwa mseto kwa kila ombi                                           |
+| **Uzito**                   | Njia sawia kulingana na uzani uliowekwa kwa kila modeli                                         |
+| **Inatumika Angalau**       | Njia za modeli zilizo na maombi machache zaidi ya hivi majuzi (hutumia vipimo vya mchanganyiko) |
+| **Imeboreshwa kwa Gharama** | Njia za kufikia muundo wa bei nafuu zaidi (hutumia jedwali la bei)                              |
 
-Chaguomsingi za jumla za combo zinaweza kuwekwa katika **Dashibodi → Mipangilio → Uelekezaji → Chaguomsingi za Combo**.
-Muda wa kuisha kwa target za combo hurithi muda wa sasa wa kuisha kwa ombi kwa chaguomsingi. Tumia **Muda wa kuisha wa target
-(sekunde)** kwenye chaguomsingi za combo au combo mahususi pale tu kikomo kifupi kwa kila target kinapopaswa
-kuanzisha fallback kwa haraka zaidi.
+Chaguomsingi za mseto wa kimataifa zinaweza kuwekwa** Dashibodi → Mipangilio → Usambazaji Chaguomsingi →** . Muda unaolengwa wa Combo hurithi muda wa kuisha kwa ombi kwa chaguomsingi. Tumia** Muda uliolengwa (sekunde)** kwenye chaguo-msingi za mseto au mseto wa mtu binafsi tu wakati kikomo kifupi kwa kila-lengo kinapaswa kusababisha urejesho wa haraka.
 
-Uboreshaji wa combo wa latensi sufuri ni wa hiari. Acha **Uboreshaji wa latensi sufuri** ukiwa umezimwa ili
-kuzuia vipengele hivi vya latensi kushindana na target za fallback, kuruka target kulingana na historia ya TTFT,
-au kubana maombi ya fallback; kuuwasha huruhusu hedging iliyosanidiwa, urukaji wa kutabiri wa TTFT
-na ubanaji wa mapema wa fallback kubadilishana uaminifu wa uelekezaji/ombi kwa latensi ya chini ya ukingoni.
+Uboreshaji wa mseto wa sifuri ni kuchagua kuingia. Ondoka** Uboreshaji wa kusubiri bila kusubiri** imezimwa ili kuzuia vipengele hivi vya kusubiri kutoka kwa malengo ya kurudi nyuma ya mbio, kuruka malengo kulingana na historia TTFT, au kubana maombi mbadala; kuiwezesha huruhusu ua uliosanidiwa, kuruka kwa TTFT kwa ubashiri, na mgandamizo wa nyuma ulio makini ili kufanya biashara ya uaminifu wa routing/request kwa utulivu wa mkia wa chini.
 
-Zima **Akiba ya tokeni za reasoning** wakati watoa huduma wa upstream wanapohitaji vikomo madhubuti vya
-`max_tokens` / `maxOutputTokens`. Inapowashwa, uelekezaji wa combo huongeza nafasi ya ziada ya modeli za
-reasoning pekee kwa modeli zilizo na kikomo cha output kinachojulikana na huacha kikomo cha tokeni cha mteja bila kubadilishwa wakati
-thamani salama yenye akiba ingezidi kikomo hicho. Ikiwa kikomo cha mteja tayari kimezidi kikomo kinachojulikana,
-OmniRoute hukipunguza hadi kikomo hicho kabla ya kutuma ombi la upstream.
+Zima** Akiba ya ishara** wakati watoa huduma wa juu wanahitaji mipaka kali `max_tokens` / `maxOutputTokens`. Inapowashwa, uelekezaji wa mseto huongeza tu chumba cha kichwa cha modeli ya kufikiria kwa miundo iliyo na kikomo cha matokeo kinachojulikana na kuacha kikomo cha tokeni ya mteja bila kubadilika wakati thamani iliyoakibishwa salama itazidi kipimo hicho. Ikiwa kikomo cha mteja tayari kiko juu ya kofia inayojulikana, OmniRoute huibana hadi kwenye kofia hiyo kabla ya kutuma ombi la juu.
 
 ---
 
 ### Dashibodi ya Afya
 
-Ifikie kupitia **Dashibodi → Afya**. Muhtasari wa afya ya mfumo wa wakati halisi wenye kadi 6:
+Ufikiaji kupitia** Dashibodi → Afya** . Muhtasari wa wakati halisi wa afya wa mfumo na kadi 6:
 
-| Kadi                     | Inachoonyesha                                                                          |
-| ------------------------ | -------------------------------------------------------------------------------------- |
-| **Hali ya Mfumo**        | Muda wa kufanya kazi, toleo, matumizi ya kumbukumbu, saraka ya data                    |
-| **Afya ya Mtoa Huduma**  | Hali ya wakati wa utekelezaji ya circuit breaker ya jumla ya mtoa huduma               |
-| **Vikomo vya Kasi**      | Vipindi amilifu vya kusubiri kwa muunganisho kwa kila akaunti pamoja na muda uliosalia |
-| **Vizuizi Amilifu**      | Vizuizi amilifu vinavyohusu modeli na utengaji wa muda                                 |
-| **Cache ya Sahihi**      | Takwimu za cache ya kuondoa nakala (funguo amilifu, kiwango cha hit)                   |
-| **Telemetry ya Latensi** | Ujumlishaji wa latensi ya p50/p95/p99 kwa kila mtoa huduma                             |
+| Kadi                    | Kinachoonyesha                                                               |
+| ----------------------- | ---------------------------------------------------------------------------- |
+| **Hali ya Mfumo**       | Uptime, toleo, utumiaji wa kumbukumbu, saraka ya data                        |
+| **Afya ya Mtoa huduma** | hali ya wakati wa kutekeleza kivunja mzunguko wa mtoa huduma duniani kote    |
+| **Vikomo vya Viwango**  | Kupunguza kasi kwa muunganisho unaotumika kwa kila akaunti kwa muda uliobaki |
+| **Kufungiwa Amilifu**   | Kufungia kwa modeli zinazotumika na kutengwa kwa muda                        |
+| **Akiba ya Sahihi**     | Takwimu za akiba ya upunguzaji (funguo zinazotumika, kiwango cha kugonga)    |
+| **Latency Telemetry**   | p50/p95/p99 ujumlisho wa muda wa kusubiri kwa kila mtoa huduma               |
 
-**Kidokezo cha Kitaalamu:** Ukurasa wa Afya hujisasisha kiotomatiki kila baada ya sekunde 10. Tumia kadi ya circuit breaker kutambua watoa huduma wanaokumbana na matatizo.
+**Kidokezo cha Pro:** Ukurasa wa Afya husasishwa kiotomatiki kila baada ya sekunde 10. Tumia kadi ya kikatiza mzunguko ili kutambua ni watoa huduma gani wanakumbana na matatizo.
 
 ---
 
-## 🤖 Uelekezaji Otomatiki (Usanidi-sifuri)
+## 🤖 Uelekezaji Kiotomatiki (Zero-config)
 
-OmniRoute huja na **kielekezaji otomatiki kinachoendeshwa na alama** ambacho huchagua modeli bora kwa kila ombi katika kila mtoa huduma aliyeunganishwa — hakuna mchanganyiko wa kudumisha. Tuma tu ombi ukitumia mojawapo ya viambishi awali vya `auto/*`, na OmniRoute itaunda mchanganyiko pepe papo hapo, huku ikiwapa watahiniwa alama kulingana na muda wa kusubiri, gharama, kiwango cha mafanikio, kufaa kwa muktadha, ufaafu wa modeli kwa kazi, kushindwa kwa hivi karibuni, mgao, na hali ya kivunja mzunguko.
+OmniRoute meli zenye a** kipanga njia kiotomatiki kinachoendeshwa na alama** ambayo huchagua muundo bora kwa kila ombi kwa kila mtoaji aliyeunganishwa — hakuna mchanganyiko wa kudumisha. Tuma tu ombi ukitumia kiambishi awali `auto/*` na OmniRoute itakusanya mseto wa mtandaoni, ikipata watahiniwa kuhusu muda wa kusubiri, gharama, kiwango cha mafanikio, kufaa kwa muktadha, ufaafu wa modeli kwa ajili ya kazi, kushindwa hivi majuzi, kiasi, na hali ya kuvunja mzunguko.
 
-| Kiambishi awali | Huboresha kwa ajili ya                                                                                               |
-| --------------- | -------------------------------------------------------------------------------------------------------------------- |
-| `auto`          | Chaguo-msingi lenye uwiano (muda wa kusubiri × gharama × kiwango cha mafanikio)                                      |
-| `auto/coding`   | Kazi za uandishi wa msimbo: hupendelea Claude, GPT-5, GLM, Kimi, Qwen Coder, DeepSeek coders                         |
-| `auto/cheap`    | $/token ya chini zaidi, hukubali muda mrefu zaidi wa kusubiri                                                        |
-| `auto/fast`     | Muda mfupi zaidi wa kusubiri, hupuuza gharama                                                                        |
-| `auto/offline`  | Watoa huduma wa ndani pekee (Ollama, vLLM, llama.cpp) — muhimu kwa usanidi usio na mtandao                           |
-| `auto/smart`    | Ubora wa kufikiri kwanza (Opus, GPT-5 xhigh, R1, GLM 5.1 reasoning)                                                  |
-| `auto/lkgp`     | "Mtoa Huduma Mzuri wa Mwisho Kujulikana" — humfungamanisha mtoa huduma aliyefaulu mwisho, kisha hurudi kwenye kanuni |
+| Kiambishi awali | Inaboresha kwa                                                                                                                                                                 |
+| --------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| `auto`          | Chaguo-msingi iliyosawazishwa (muda wa kusubiri × gharama × kiwango cha mafanikio)                                                                                             |
+| `auto/coding`   | Kazi za usimbaji: hupendelea Claude, GPT-5, GLM, Kimi, Qwen Coder, DeepSeek coder                                                                                              |
+| `auto/cheap`    | $/token ya chini kabisa, inakubali muda wa kusubiri wa juu zaidi                                                                                                               |
+| `auto/fast`     | Ucheleweshaji wa chini kabisa, hupuuza gharama                                                                                                                                 |
+| `auto/offline`  | Nafasi ya kupendelea na chumba cha kichwa cha kikomo cha viwango ( pakiti `offline-friendly` ). Si ya ndani pekee: maombi bado yanatumwa kwa watoa huduma wako waliounganishwa |
+| `auto/smart`    | Ubora wa kusababu kwanza (Opus, GPT-5 xhigh, R1, GLM 5.1 hoja)                                                                                                                 |
+| `auto/lkgp`     | "Mtoa Huduma Mzuri Anayejulikana Mwisho" — anabandika mtoa huduma aliyefaulu wa mwisho, kisha inarudi kwenye sheria                                                            |
 
 Mfano:
 
@@ -1139,12 +1238,12 @@ curl -X POST http://localhost:20128/v1/chat/completions \
   -H "Content-Type: application/json" \
   -d '{
     "model": "auto/coding",
-    "messages": [{ "role": "user", "content": "Panga upya kitendakazi hiki cha Python" }],
+    "messages": [{ "role": "user", "content": "Refactor this Python function" }],
     "stream": true
   }'
 ```
 
-Kielekezaji otomatiki kimefafanuliwa kikamilifu katika [AUTO-COMBO.md](../routing/AUTO-COMBO.md) — ikijumuisha jinsi ya kurekebisha uzito wa alama, kuweka watoa huduma kwenye orodha nyeusi, na kukagua maamuzi ya uelekezaji katika **Dashibodi → Mchanganyiko Otomatiki**.
+Kipanga njia kiotomatiki kinafafanuliwa kikamilifu katika [AUTO-COMBO.md](../routing/AUTO-COMBO.md) — ikijumuisha jinsi ya kuweka uzani wa bao, watoa huduma walioidhinishwa, na kukagua maamuzi ya uelekezaji katika** Dashibodi → Auto Combo** .
 
 ---
 
@@ -1266,34 +1365,36 @@ Tazama [API_REFERENCE.md](../reference/API_REFERENCE.md) kwa orodha kamili ya en
 
 ---
 
-## 💻 CLI ya Ndani
+## 💻 CLI ya ndani
 
-OmniRoute huja na CLI ya ndani (`omniroute …`) kwa ajili ya usanidi, uchunguzi na udhibiti wakati wa utekelezaji. Hii ni **tofauti na ukurasa wa "Zana za CLI" kwenye dashibodi**, ambao husanidi CLI za wahusika wengine (Claude Code, Cursor, Codex, Cline, …) ili ziweze kuwasiliana na OmniRoute.
+OmniRoute husafirisha CLI ya ndani (`omniroute …`) kwa usanidi, uchunguzi na udhibiti wa wakati wa utekelezaji. Hii ni** tofauti na ukurasa wa " Zana za CLI " kwenye dashibodi** , ambayo husanidi CLIs ya wahusika wengine (Claude Code, Cursor, Codex, Cline, …) ili waweze kuzungumza na OmniRoute.
 
 ```bash
-omniroute setup                    # Mchawi shirikishi (nenosiri, watoa huduma, michanganyiko)
-omniroute setup --non-interactive  # Inafaa kwa CI
-omniroute doctor                   # Uchunguzi wa afya (saraka ya data, DB, watoa huduma, porti)
-omniroute providers available      # Orodhesha watoa huduma wanaotumika
-omniroute providers list           # Orodhesha miunganisho iliyosanidiwa
-omniroute providers test <id>      # Jaribu moja kwa moja muunganisho wa mtoa huduma
-omniroute combos list              # Orodhesha michanganyiko
-omniroute combos switch <name>     # Weka mchanganyiko chaguo-msingi
-omniroute models                   # Orodhesha modeli zinazopatikana (--json, --search)
-omniroute keys add | list | remove # Dhibiti funguo za API kutoka kwenye terminali
-omniroute backup                   # Hifadhi picha ya muda ya usanidi + DB
-omniroute restore [<timestamp>]    # Rejesha kutoka kwenye picha ya muda
-omniroute health                   # Afya ya kina (vikataji, akiba, kumbukumbu)
-omniroute quota                    # Matumizi ya kiwango cha mtoa huduma
-omniroute mcp status               # Hali ya seva ya MCP
-omniroute a2a status               # Hali ya seva ya A2A
-omniroute tunnel list|create|stop  # Vichuguu vya Cloudflare/Tailscale/ngrok
-omniroute reset-password           # Weka upya nenosiri la msimamizi
-omniroute --mcp                    # Anzisha seva ya MCP kupitia stdio
-omniroute --port 3000              # Anzisha seva kwenye porti maalum
+omniroute setup                    # Interactive wizard (password, providers, combos)
+omniroute setup --non-interactive  # CI-friendly
+omniroute doctor                   # Local diagnostics (config, DB, ports, Node runtime, native deps)
+omniroute chat "<prompt>"          # One-shot chat prompt (also --file / --stdin)
+omniroute repl                     # Interactive terminal chat (/model, /combo, /skill, /memory)
+omniroute providers available      # List supported providers
+omniroute providers list           # List configured connections
+omniroute providers test <id>      # Live test a provider connection
+omniroute combos list              # List combos
+omniroute combos switch <name>     # Set default combo
+omniroute models                   # List available models (--json, --search)
+omniroute keys add | list | remove # Manage API keys from the terminal
+omniroute backup                   # Snapshot config + DB
+omniroute restore [<timestamp>]    # Restore from a snapshot
+omniroute health                   # Detailed health (breakers, cache, memory)
+omniroute quota                    # Provider quota usage
+omniroute mcp status               # MCP server status
+omniroute a2a status               # A2A server status
+omniroute tunnel list|create|stop  # Cloudflare/Tailscale/ngrok tunnels
+omniroute reset-password           # Reset the admin password
+omniroute --mcp                    # Start MCP server over stdio
+omniroute --port 3000              # Start the server on a custom port
 ```
 
-Kidokezo: unganisha `omniroute doctor --json` na zana yako ya ufuatiliaji ili kutoa arifa kuhusu miunganisho ya watoa huduma isiyo na afya.
+Kidokezo: oanisha `omniroute doctor --json` na zana yako ya ufuatiliaji ili kutahadharisha juu ya usakinishaji ulioharibika wa ndani. `doctor` haijaribu miunganisho ya mtoaji; tumia `omniroute providers test <id>` kwa hiyo.
 
 ---
 

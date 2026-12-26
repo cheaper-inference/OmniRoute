@@ -10,9 +10,13 @@
  */
 
 import { decryptQuiet } from "../encryption";
+import { mapProviderSpecificDataSecrets } from "./providerSpecificDataSecrets";
 import type { ConnectionRateLimitOverrides } from "./columns";
 
 type JsonRecord = Record<string, unknown>;
+
+// The revision follows the same cached snapshot as the encrypted credential.
+export const modelAvailabilityRevision = Symbol("modelAvailabilityRevision");
 
 function asRecord(value: unknown): JsonRecord {
   return value && typeof value === "object" && !Array.isArray(value) ? (value as JsonRecord) : {};
@@ -41,6 +45,7 @@ export interface ProviderConnectionView {
   id: string;
   provider: string;
   authType: string | null;
+  modelAvailabilityRevision?: string | null;
   email: string | null;
   isActive: boolean;
   rateLimitedUntil: string | null;
@@ -54,6 +59,7 @@ export interface ProviderConnectionView {
   defaultModel: string | null;
   providerSpecificData: JsonRecord;
   lastUsedAt: string | null;
+  syncedModelsAt: string | null;
   consecutiveUseCount: number;
   priority: number;
   lastError: string | null;
@@ -93,6 +99,7 @@ export function toProviderConnection(value: unknown): ProviderConnectionView {
     id: toStringOrNull(row.id) || "",
     provider: toStringOrNull(row.provider) || "",
     authType: toStringOrNull(row.authType),
+    modelAvailabilityRevision: toStringOrNull(Reflect.get(row, modelAvailabilityRevision)),
     email: toStringOrNull(row.email),
     isActive: row.isActive === true,
     rateLimitedUntil: toStringOrNull(row.rateLimitedUntil),
@@ -106,6 +113,7 @@ export function toProviderConnection(value: unknown): ProviderConnectionView {
     defaultModel: toStringOrNull(row.defaultModel),
     providerSpecificData: asRecord(row.providerSpecificData),
     lastUsedAt: toStringOrNull(row.lastUsedAt),
+    syncedModelsAt: toStringOrNull(row.syncedModelsAt),
     consecutiveUseCount: toNumber(row.consecutiveUseCount, 0),
     priority: toNumber(row.priority, 999),
     lastError: toStringOrNull(row.lastError),
@@ -133,6 +141,7 @@ export function toProviderConnection(value: unknown): ProviderConnectionView {
 export function createLazyConnectionView(row: Record<string, unknown>): ProviderConnectionView {
   const base = toProviderConnection(row);
   let decrypted: Record<string, null | string> | undefined;
+  let providerData: Record<string, unknown> | undefined;
 
   const ensureDecrypted = () => {
     if (!decrypted) {
@@ -158,6 +167,12 @@ export function createLazyConnectionView(row: Record<string, unknown>): Provider
       if (prop === "apiKey" || prop === "accessToken" || prop === "refreshToken") {
         return ensureDecrypted()[prop];
       }
+      if (prop === "providerSpecificData") {
+        providerData ??= mapProviderSpecificDataSecrets(base.providerSpecificData, (value, field) =>
+          decryptQuiet(value, { connectionId: base.id, provider: base.provider, field })
+        ) as Record<string, unknown>;
+        return providerData;
+      }
       return Reflect.get(_target, prop);
     },
   });
@@ -174,8 +189,44 @@ const CREDENTIAL_FIELDS = new Set(["apiKey", "accessToken", "refreshToken", "idT
  * without any caller changes. The typed createLazyConnectionView remains
  * available for new code that wants a structured view.
  */
-export function createLazyRowProxy(row: Record<string, unknown>): Record<string, unknown> {
+/** Schema-backed row; projections may omit fields, so metadata stays optional. */
+export interface ProviderConnectionRecord extends Record<string, unknown> {
+  id: string;
+  provider: string;
+  apiKey?: string;
+  accessToken?: string;
+  refreshToken?: string;
+  idToken?: string;
+  name?: string;
+  email?: string;
+  authType?: string;
+  projectId?: string;
+  defaultModel?: string;
+  expiresAt?: string;
+  tokenExpiresAt?: string;
+  isActive?: boolean;
+  testStatus?: string;
+  rateLimitedUntil?: string;
+  providerSpecificData?: Record<string, unknown>;
+}
+
+export function createLazyRowProxy(row: Record<string, unknown>): ProviderConnectionRecord {
   let decrypted: Record<string, string | null | undefined> | undefined;
+  let providerData: unknown;
+  let providerDataLoaded = false;
+  const readProviderData = () => {
+    if (!providerDataLoaded) {
+      providerDataLoaded = true;
+      providerData = mapProviderSpecificDataSecrets(row.providerSpecificData, (value, field) =>
+        decryptQuiet(value, {
+          connectionId: typeof row.id === "string" ? row.id : "",
+          provider: typeof row.provider === "string" ? row.provider : "unknown",
+          field,
+        })
+      );
+    }
+    return providerData;
+  };
 
   const ensureDecrypted = () => {
     if (!decrypted) {
@@ -200,11 +251,16 @@ export function createLazyRowProxy(row: Record<string, unknown>): Record<string,
       if (typeof prop === "string" && CREDENTIAL_FIELDS.has(prop)) {
         return ensureDecrypted()[prop];
       }
+      if (prop === "providerSpecificData") return readProviderData();
       if (prop === "toJSON") {
         return () => {
           const result: Record<string, unknown> = {};
           for (const key of Object.keys(target)) {
-            result[key] = CREDENTIAL_FIELDS.has(key) ? ensureDecrypted()[key] : target[key];
+            result[key] = CREDENTIAL_FIELDS.has(key)
+              ? ensureDecrypted()[key]
+              : key === "providerSpecificData"
+                ? readProviderData()
+                : target[key];
           }
           return result;
         };
@@ -217,7 +273,7 @@ export function createLazyRowProxy(row: Record<string, unknown>): Record<string,
     getOwnPropertyDescriptor(target, prop) {
       return Reflect.getOwnPropertyDescriptor(target, prop);
     },
-  });
+  }) as ProviderConnectionRecord;
 }
 
 function lazyDecrypt(

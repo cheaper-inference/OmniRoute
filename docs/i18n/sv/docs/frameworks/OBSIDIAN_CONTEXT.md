@@ -32,33 +32,33 @@ Klienten (`src/lib/obsidian/api.ts`) kapslar in Local REST API med:
 
 ## Konfiguration
 
-Det finns **ingen miljövariabel** för Obsidian-token eller bas-URL – båda lagras
-i SQLite-tabellen `key_value` (namnrymd `obsidian`) via
+Det finns **ingen miljövariabel** för Obsidian-token eller bas-URL — båda
+lagras i SQLite-tabellen `key_value` (namnrymd `obsidian`) via
 `src/lib/db/obsidian.ts`. Token är **krypterad vid lagring** (AES-256-GCM, med
 bakåtkompatibel reservlösning för klartext). Konfigurera från fliken **Kontextkällor** i
-slutpunktsinstrumentpanelen (`ObsidianSourceCard`) eller via REST-API:t för inställningar.
+slutpunktens kontrollpanel (`ObsidianSourceCard`) eller via REST-API:t för inställningar.
 
 > [!IMPORTANT]
-> Pluginet **Obsidian Local REST API** måste vara installerat och köras. Dess REST-
+> Insticksprogrammet **Obsidian Local REST API** måste vara installerat och köras. Dess REST-
 > gränssnitt lyssnar på **HTTP `127.0.0.1:27123`** (standardbas-URL:en). Port `27124`
-> är en _separat_ MCP-/HTTPS-slutpunkt och avvisas uttryckligen av inställningsrutten.
+> är en _separat_ MCP/HTTPS-slutpunkt och avvisas uttryckligen av inställningsrutten.
 > Om du ansluter från en annan enhet använder du `http://<tailscale-ip>:27123`.
 
 ### Konfigurationsnycklar (SQLite `key_value`, namnrymd `obsidian`)
 
-| Nyckel            | Syfte                                                  | Krypterad |
-| ----------------- | ------------------------------------------------------ | --------- |
-| `api_key`         | Bearer-token för Local REST API                        | ja        |
-| `base_url`        | REST-bas-URL (standard `http://127.0.0.1:27123`)       | nej       |
-| `vault_path`      | Absolut sökväg till valvkatalogen (för synkronisering) | nej       |
-| `webdav_username` | Genererat WebDAV-användarnamn (valvsynkronisering)     | nej       |
-| `webdav_password` | Genererat WebDAV-lösenord (valvsynkronisering)         | ja        |
-| `webdav_enabled`  | Om WebDAV-synkronisering av valvet är aktiverad        | nej       |
+| Nyckel            | Syfte                                            | Krypterad |
+| ----------------- | ------------------------------------------------ | --------- |
+| `api_key`         | Bearer-token för Local REST API                  | ja        |
+| `base_url`        | REST-bas-URL (standard `http://127.0.0.1:27123`) | nej       |
+| `vault_path`      | Absolut sökväg till valvkatalogen (för synkning) | nej       |
+| `webdav_username` | Genererat WebDAV-användarnamn (valvsynkning)     | nej       |
+| `webdav_password` | Genererat WebDAV-lösenord (valvsynkning)         | ja        |
+| `webdav_enabled`  | Om WebDAV-valvsynkning är aktiverad              | nej       |
 
 ### Konfigurera via REST
 
 ```bash
-# Spara och validera Local REST API-token (POST validerar via en statuskontroll)
+# Spara + validera Local REST API-token (POST validerar via en statuskontroll)
 curl -X POST http://localhost:20128/api/settings/obsidian \
   -H "Content-Type: application/json" \
   -d '{"token":"<obsidian-rest-api-key>","baseUrl":"http://127.0.0.1:27123"}'
@@ -70,87 +70,90 @@ curl http://localhost:20128/api/settings/obsidian
 curl -X DELETE http://localhost:20128/api/settings/obsidian
 ```
 
-Alla metoder kräver autentisering för instrumentpanelen. `POST` avvisar alla URL:er på port `27124`
-och validerar token genom att anropa status-slutpunkten i Local REST API innan den sparas.
+Alla metoder kräver autentisering för kontrollpanelen. `POST` avvisar alla URL:er på port `27124`
+och validerar token genom att anropa status-slutpunkten för Local REST API innan den sparas.
 
-### WebDAV-synkronisering av valv
+### WebDAV-valvsynkning
 
 `src/app/api/settings/obsidian/webdav/route.ts` hanterar en valfri WebDAV-baserad
-valvsynkronisering (som drivs av `src/lib/obsidianSync.ts`). När den aktiveras pekar OmniRoute på en
-lokal valvkatalog och genererar ett slumpmässigt par med WebDAV-användarnamn och lösenord:
+valvsynkning (som drivs av `src/lib/obsidianSync.ts`). När den aktiveras pekar OmniRoute på en
+lokal valvkatalog och genererar ett slumpmässigt WebDAV-par med användarnamn och lösenord:
 
 ```bash
-# Aktivera WebDAV-synkronisering för en valvkatalog (genererar användarnamn/lösenord)
+# Aktivera WebDAV-synkning för en valvkatalog (genererar användarnamn/lösenord)
 curl -X POST http://localhost:20128/api/settings/obsidian/webdav \
   -H "Content-Type: application/json" \
   -d '{"vaultPath":"/home/me/MyVault"}'
 
-# Hämta status för WebDAV-synkronisering (autentiseringsuppgifter returneras endast när den är aktiverad)
+# Hämta status för WebDAV-synkning (autentiseringsuppgifter returneras endast när den är aktiverad)
 curl http://localhost:20128/api/settings/obsidian/webdav
 
-# Inaktivera WebDAV-synkronisering (rensar autentiseringsuppgifter + hanterad .stignore)
+# Inaktivera WebDAV-synkning (rensar autentiseringsuppgifter + hanterad .stignore)
 curl -X DELETE http://localhost:20128/api/settings/obsidian/webdav
 ```
 
+### Säkerhet & Transport
+
+WebDAV autentisering upprätthåller felspårning och lockout per IP (10 misslyckade försök inom ett 60-sekunders fönster utlöser en 5-minuters lockout med `429 Too Many Requests` och `Retry-After`). Eftersom WebDAV sänder grundläggande autentiseringsuppgifter, rekommenderas det starkt att avsluta TLS (eller dirigera över en säker tunnel som Tailscale eller Cloudflare Tunnel) vid åtkomst till WebDAV slutpunkten utanför loopback.
+
 ### Kontextkälla per API-nyckel (valfritt)
 
-Obsidian-konfigurationen kan begränsas **per API-nyckel** via tabellen `api_key_context_sources`
+Obsidian-konfiguration kan avgränsas **per API-nyckel** via tabellen `api_key_context_sources`
 (`src/lib/db/apiKeyContextSources.ts`). När ett MCP-anrop innehåller ett autentiserat API-
-nyckel-id föredrar `getObsidianConfigForApiKey()` nyckelns egen token/bas-URL/valvsökväg
-(`source: "api_key"`) och faller annars tillbaka på den globala konfigurationen (`source: "global"`).
+nyckel-ID föredrar `getObsidianConfigForApiKey()` den nyckelns egen token/bas-URL/valvsökväg
+(`source: "api_key"`) och återgår annars till den globala konfigurationen (`source: "global"`).
 
-## MCP-verktyg (22)
+MCP-verktyg som inte används för synkning kräver en identifierad anropare innan konfigurationen läses.
+En anropare utan identitet får `Obsidian API token not configured`, och ingen begäran
+skickas till valvet. HTTP-anropare identifieras via sina autentiseringsuppgifter i begäran; stdio-anropare
+kan identifieras via `OMNIROUTE_API_KEY` eller `ROUTER_API_KEY`. En oidentifierad HTTP-anropare
+kan inte ärva serverns miljöidentitet. Enbart platshållar-ID:n ger inte behörighet
+till åtkomst; en giltig miljöautentiseringsuppgift som matchar `env-key` stöds fortfarande.
+Autentiserade nycklar utan Obsidian-konfiguration per nyckel behåller den globala reservlösningen.
+De fyra `obsidian_sync_*`-verktygen behåller sitt separata beteende för synkningstoken.
 
-Definieras i `open-sse/mcp-server/tools/obsidianTools.ts`. Token/bas-URL löses
-per anrop (först per API-nyckel, därefter globalt). Verktyg som anropar OmniRoutes **synkroniseringsserver**
-(de fyra `obsidian_sync_*`-verktygen) kräver dessutom den autentiseringstoken för synkronisering som konfigurerats
-i OmniRoute-inställningarna.
+## MCP verktyg (22)
+
+Definierat i `open-sse/mcp-server/tools/obsidianTools.ts`. token/base-URL löses per samtal (först per API-nyckel, sedan globalt). Verktyg som träffar OmniRoute** synkroniseringsserver** (de fyra `obsidian_sync_*` verktygen) kräver dessutom sync auth token som konfigurerats i OmniRoute inställningarna.
 
 ### Läsverktyg (`read:obsidian`)
 
-| Verktyg                      | Beskrivning                                                                                          |
-| ---------------------------- | ---------------------------------------------------------------------------------------------------- |
-| `obsidian_check_status`      | Kontrollera om Local REST API är nåbart och autentiserat.                                            |
-| `obsidian_search_simple`     | Fulltextsökning i anteckningsinnehåll; returnerar utdrag med filsökvägar.                            |
-| `obsidian_search_structured` | Sök med ett JSON Logic-uttryck (and/or/regex/path-filter).                                           |
-| `obsidian_read_note`         | Läs en anteckning via en valvrelativ sökväg; valfritt en specifik rubrik/block/frontmatter.          |
-| `obsidian_list_vault`        | Lista filer och kataloger i valvet (träd med poster).                                                |
-| `obsidian_get_document_map`  | Hämta anteckningens rubrikstruktur som en mappning av rubriker → radnummer.                          |
-| `obsidian_get_note_metadata` | Hämta frontmatter, taggar, länkar samt tecken-/ordantal utan hela innehållet.                        |
-| `obsidian_get_active_file`   | Hämta sökväg + innehåll för den fil som för närvarande är aktiv i Obsidian.                          |
-| `obsidian_get_periodic_note` | Hämta den dagliga/veckovisa/månatliga periodiska anteckningen för ett datum (idag om det utelämnas). |
-| `obsidian_get_tags`          | Lista alla valvtaggar med deras frekvenser.                                                          |
-| `obsidian_list_commands`     | Lista tillgängliga Obsidian-kommando-ID:n (använd med `obsidian_execute_command`).                   |
-| `obsidian_sync_status`       | Status för OmniRoutes synkroniseringsserver: körs, valvnamn, port, drifttid, senaste synkronisering. |
-| `obsidian_sync_conflicts`    | Lista olösta synkroniseringskonflikter (sökväg, konfliktsökväg, tidpunkt då de upptäcktes).          |
+| Verktyg                      | Beskrivning                                                                                 |
+| ---------------------------- | ------------------------------------------------------------------------------------------- |
+| `obsidian_check_status`      | Kontrollera om den lokala REST API är tillgänglig och autentiserad.                         |
+| `obsidian_search_simple`     | Fulltextsökning av anteckningsinnehåll; returnerar utdrag med filsökvägar.                  |
+| `obsidian_search_structured` | Sök med hjälp av ett JSON Logic-uttryck (and/or/regex/path -filter).                        |
+| `obsidian_read_note`         | Läs en anteckning efter valv-relativ väg; eventuellt en specifik heading/block/frontmatter. |
+| `obsidian_list_vault`        | Lista filer och kataloger i valvet (trädet med poster).                                     |
+| `obsidian_get_document_map`  | Få anteckningens rubrikstruktur som en karta över rubriker → radnummer.                     |
+| `obsidian_get_note_metadata` | Få frontmatter, taggar, länkar, char/word count utan hela innehållet.                       |
+| `obsidian_get_active_file`   | Hämta sökvägen till + innehållet för den för närvarande aktiva filen i Obsidian.            |
+| `obsidian_get_periodic_note` | Få den periodiska anteckningen daily/weekly/monthly för ett datum (idag om den utelämnas).  |
+| `obsidian_get_tags`          | Lista alla valvtaggar med deras frekvenser.                                                 |
+| `obsidian_list_commands`     | Lista tillgängliga Obsidian -kommando IDs (använd med `obsidian_execute_command`).          |
+| `obsidian_sync_status`       | OmniRoute sync-serverstatus: kör, valvnamn, port, drifttid, senaste synkronisering.         |
+| `obsidian_sync_conflicts`    | Lista olösta synkroniseringskonflikter (sökväg, konfliktsökväg, upptäckt-at).               |
 
 ### Skrivverktyg (`write:obsidian`)
 
-| Verktyg                          | Beskrivning                                                                                      |
-| -------------------------------- | ------------------------------------------------------------------------------------------------ |
-| `obsidian_write_note`            | Skapa eller skriv över en anteckning med angivet Markdown-innehåll.                              |
-| `obsidian_append_note`           | Lägg till innehåll i en anteckning; valfritt under en specifik rubrik/ett specifikt block.       |
-| `obsidian_patch_note`            | Lägg selektivt till före/efter eller ersätt vid en rubrik, ett block eller ett frontmatter-fält. |
-| `obsidian_delete_note`           | Ta bort en anteckning permanent från valvet.                                                     |
-| `obsidian_move_note`             | Flytta eller byt namn på en anteckning i valvet.                                                 |
-| `obsidian_execute_command`       | Kör ett Obsidian-kommando via dess kommando-ID.                                                  |
-| `obsidian_open_file`             | Öppna en fil i Obsidian (skapar den om den inte finns).                                          |
-| `obsidian_sync_trigger`          | Utlös omedelbar dubbelriktad synkronisering av valvet mellan dator↔mobil.                        |
-| `obsidian_sync_resolve_conflict` | Lös en synkroniseringskonflikt: behåll `local` (mobil), `remote` (dator) eller `keep-both`.      |
+| Verktyg                          | Beskrivning                                                                                 |
+| -------------------------------- | ------------------------------------------------------------------------------------------- |
+| `obsidian_write_note`            | Skapa eller skriv över en anteckning med givet Markdown-innehåll.                           |
+| `obsidian_append_note`           | Lägg till innehåll till en anteckning; valfritt till en specifik heading/block.             |
+| `obsidian_patch_note`            | Kirurgiskt append/prepend/replace vid ett rubrik-, block- eller frontmatter-fält.           |
+| `obsidian_delete_note`           | Ta bort en anteckning permanent från valvet.                                                |
+| `obsidian_move_note`             | Flytta eller byt namn på en anteckning i valvet.                                            |
+| `obsidian_execute_command`       | Utför ett Obsidian -kommando med dess kommando ID.                                          |
+| `obsidian_open_file`             | Öppna en fil i Obsidian (skapar den om den inte finns).                                     |
+| `obsidian_sync_trigger`          | Utlös en omedelbar dubbelriktad stationär ↔ mobilvalvsynkronisering.                        |
+| `obsidian_sync_resolve_conflict` | Lös en synkroniseringskonflikt: behåll `local` (mobil), `remote` (dator) eller `keep-both`. |
 
 > [!NOTE]
-> Mål för `obsidian_patch_note` accepterar `targetType` av typen `heading | block | frontmatter`
-> och `operation` av typen `append | prepend | replace`, med en valfri
-> `createTargetIfMissing`. De fyra `obsidian_sync_*`-verktygen kommunicerar med den lokala synkroniseringsservern
-> (`http://127.0.0.1:27781` som standard) och kräver synkroniseringstoken.
+> `obsidian_patch_note` mål accepterar `targetType` av `heading | block | frontmatter` och `operation` av `append | prepend | replace`, med en valfri `createTargetIfMissing`. De fyra `obsidian_sync_*` verktygen pratar med den lokala synkroniseringsservern (`http://127.0.0.1:27781` som standard) och kräver synkroniseringstoken.
 
-### Behörighetsomfång
+### Omfattningar
 
-Läsverktyg kräver `read:obsidian`; skrivverktyg kräver `write:obsidian`. Tillämpningen
-är identisk med Notion — hanteras av `withScopeEnforcement()` i
-`open-sse/mcp-server/server.ts`, styrs av `OMNIROUTE_MCP_ENFORCE_SCOPES=true`, med
-tillåtna behörighetsomfång hämtade från `OMNIROUTE_MCP_SCOPES` eller API-nyckelns kontext för behörighetsomfång. Se
-[MCP-SERVER.md](./MCP-SERVER.md).
+Läsverktyg kräver `read:obsidian`; skrivverktyg kräver `write:obsidian`. Tillämpningen är identisk med Notion — som hanteras av `withScopeEnforcement()` i `open-sse/mcp-server/server.ts`, gated på `OMNIROUTE_MCP_ENFORCE_SCOPES=true` och framtvingad för HTTP/SSE anropare vars API nyckel saknar `manage`/`admin`, med tillåtna scopes hämtade från `OMNIROUTE_MCP_SCOPES` eller API -nyckelns scope-kontext. Se [MCP-SERVER.md](./MCP-SERVER.md).
 
 ## Slutpunkter
 

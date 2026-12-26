@@ -4,65 +4,63 @@
 
 ---
 
-🌐 **Languages:** 🇺🇸 [English](../../../../architecture/ARCHITECTURE.md) · 🇪🇹 [am](../../../am/docs/architecture/ARCHITECTURE.md) · 🇸🇦 [ar](../../../ar/docs/architecture/ARCHITECTURE.md) · 🇦🇿 [az](../../../az/docs/architecture/ARCHITECTURE.md) · 🇧🇬 [bg](../../../bg/docs/architecture/ARCHITECTURE.md) · 🇧🇩 [bn](../../../bn/docs/architecture/ARCHITECTURE.md) · 🇧🇦 [bs](../../../bs/docs/architecture/ARCHITECTURE.md) · 🇨🇿 [cs](../../../cs/docs/architecture/ARCHITECTURE.md) · 🇩🇰 [da](../../../da/docs/architecture/ARCHITECTURE.md) · 🇩🇪 [de](../../../de/docs/architecture/ARCHITECTURE.md) · 🇬🇷 [el](../../../el/docs/architecture/ARCHITECTURE.md) · 🇪🇸 [es](../../../es/docs/architecture/ARCHITECTURE.md) · 🇪🇪 [et](../../../et/docs/architecture/ARCHITECTURE.md) · 🇮🇷 [fa](../../../fa/docs/architecture/ARCHITECTURE.md) · 🇫🇮 [fi](../../../fi/docs/architecture/ARCHITECTURE.md) · 🇫🇷 [fr](../../../fr/docs/architecture/ARCHITECTURE.md) · 🇮🇪 [ga](../../../ga/docs/architecture/ARCHITECTURE.md) · 🇮🇳 [gu](../../../gu/docs/architecture/ARCHITECTURE.md) · 🇳🇬 [ha](../../../ha/docs/architecture/ARCHITECTURE.md) · 🇮🇱 [he](../../../he/docs/architecture/ARCHITECTURE.md) · 🇮🇳 [hi](../../../hi/docs/architecture/ARCHITECTURE.md) · 🇭🇷 [hr](../../../hr/docs/architecture/ARCHITECTURE.md) · 🇭🇺 [hu](../../../hu/docs/architecture/ARCHITECTURE.md) · 🇦🇲 [hy](../../../hy/docs/architecture/ARCHITECTURE.md) · 🇳🇬 [ig](../../../ig/docs/architecture/ARCHITECTURE.md) · 🇮🇹 [it](../../../it/docs/architecture/ARCHITECTURE.md) · 🇯🇵 [ja](../../../ja/docs/architecture/ARCHITECTURE.md) · 🇬🇪 [ka](../../../ka/docs/architecture/ARCHITECTURE.md) · 🇰🇭 [km](../../../km/docs/architecture/ARCHITECTURE.md) · 🇮🇳 [kn](../../../kn/docs/architecture/ARCHITECTURE.md) · 🇰🇷 [ko](../../../ko/docs/architecture/ARCHITECTURE.md) · 🇱🇹 [lt](../../../lt/docs/architecture/ARCHITECTURE.md) · 🇱🇻 [lv](../../../lv/docs/architecture/ARCHITECTURE.md) · 🇮🇳 [ml](../../../ml/docs/architecture/ARCHITECTURE.md) · 🇮🇳 [mr](../../../mr/docs/architecture/ARCHITECTURE.md) · 🇲🇾 [ms](../../../ms/docs/architecture/ARCHITECTURE.md) · 🇲🇹 [mt](../../../mt/docs/architecture/ARCHITECTURE.md) · 🇲🇲 [my](../../../my/docs/architecture/ARCHITECTURE.md) · 🇳🇵 [ne](../../../ne/docs/architecture/ARCHITECTURE.md) · 🇳🇱 [nl](../../../nl/docs/architecture/ARCHITECTURE.md) · 🇳🇴 [no](../../../no/docs/architecture/ARCHITECTURE.md) · 🇮🇳 [or](../../../or/docs/architecture/ARCHITECTURE.md) · 🇮🇳 [pa](../../../pa/docs/architecture/ARCHITECTURE.md) · 🇵🇭 [phi](../../../phi/docs/architecture/ARCHITECTURE.md) · 🇵🇱 [pl](../../../pl/docs/architecture/ARCHITECTURE.md) · 🇵🇹 [pt](../../../pt/docs/architecture/ARCHITECTURE.md) · 🇧🇷 [pt-BR](../../../pt-BR/docs/architecture/ARCHITECTURE.md) · 🇷🇴 [ro](../../../ro/docs/architecture/ARCHITECTURE.md) · 🇷🇺 [ru](../../../ru/docs/architecture/ARCHITECTURE.md) · 🇱🇰 [si](../../../si/docs/architecture/ARCHITECTURE.md) · 🇸🇰 [sk](../../../sk/docs/architecture/ARCHITECTURE.md) · 🇸🇮 [sl](../../../sl/docs/architecture/ARCHITECTURE.md) · 🇷🇸 [sr](../../../sr/docs/architecture/ARCHITECTURE.md) · 🇸🇪 [sv](../../../sv/docs/architecture/ARCHITECTURE.md) · 🇰🇪 [sw](../../../sw/docs/architecture/ARCHITECTURE.md) · 🇮🇳 [ta](../../../ta/docs/architecture/ARCHITECTURE.md) · 🇮🇳 [te](../../../te/docs/architecture/ARCHITECTURE.md) · 🇹🇭 [th](../../../th/docs/architecture/ARCHITECTURE.md) · 🇹🇷 [tr](../../../tr/docs/architecture/ARCHITECTURE.md) · 🇺🇦 [uk-UA](../../../uk-UA/docs/architecture/ARCHITECTURE.md) · 🇵🇰 [ur](../../../ur/docs/architecture/ARCHITECTURE.md) · 🇺🇿 [uz](../../../uz/docs/architecture/ARCHITECTURE.md) · 🇻🇳 [vi](../../../vi/docs/architecture/ARCHITECTURE.md) · 🇳🇬 [yo](../../../yo/docs/architecture/ARCHITECTURE.md) · 🇨🇳 [zh-CN](../../../zh-CN/docs/architecture/ARCHITECTURE.md) · 🇹🇼 [zh-TW](../../../zh-TW/docs/architecture/ARCHITECTURE.md)
-
-_Terakhir diperbarui: 2026-06-28_
+🌐 **Bahasa:** 🇺🇸 [English](./ARCHITECTURE.md) | 🇪🇹 [አማርኛ](../i18n/am/docs/architecture/ARCHITECTURE.md) | 🇸🇦 [العربية](../i18n/ar/docs/architecture/ARCHITECTURE.md) | 🇦🇿 [Azərbaycan dili](../i18n/az/docs/architecture/ARCHITECTURE.md) | 🇧🇬 [Български](../i18n/bg/docs/architecture/ARCHITECTURE.md) | 🇧🇩 [বাংলা](../i18n/bn/docs/architecture/ARCHITECTURE.md) | 🇧🇦 [Bosanski](../i18n/bs/docs/architecture/ARCHITECTURE.md) | 🇨🇿 [Čeština](../i18n/cs/docs/architecture/ARCHITECTURE.md) | 🇩🇰 [Dansk](../i18n/da/docs/architecture/ARCHITECTURE.md) | 🇩🇪 [Deutsch](../i18n/de/docs/architecture/ARCHITECTURE.md) | 🇬🇷 [Ελληνικά](../i18n/el/docs/architecture/ARCHITECTURE.md) | 🇪🇸 [Español](../i18n/es/docs/architecture/ARCHITECTURE.md) | 🇪🇪 [Eesti](../i18n/et/docs/architecture/ARCHITECTURE.md) | 🇮🇷 [فارسی](../i18n/fa/docs/architecture/ARCHITECTURE.md) | 🇫🇮 [Suomi](../i18n/fi/docs/architecture/ARCHITECTURE.md) | 🇫🇷 [Français](../i18n/fr/docs/architecture/ARCHITECTURE.md) | 🇮🇪 [Gaeilge](../i18n/ga/docs/architecture/ARCHITECTURE.md) | 🇮🇳 [ગુજરાતી](../i18n/gu/docs/architecture/ARCHITECTURE.md) | 🇳🇬 [Hausa](../i18n/ha/docs/architecture/ARCHITECTURE.md) | 🇮🇱 [עברית](../i18n/he/docs/architecture/ARCHITECTURE.md) | 🇮🇳 [हिन्दी](../i18n/hi/docs/architecture/ARCHITECTURE.md) | 🇭🇷 [Hrvatski](../i18n/hr/docs/architecture/ARCHITECTURE.md) | 🇭🇺 [Magyar](../i18n/hu/docs/architecture/ARCHITECTURE.md) | 🇦🇲 [Հայերեն](../i18n/hy/docs/architecture/ARCHITECTURE.md) | 🇮🇩 [Bahasa Indonesia](../i18n/id/docs/architecture/ARCHITECTURE.md) | 🇳🇬 [Igbo](../i18n/ig/docs/architecture/ARCHITECTURE.md) | 🇮🇹 [Italiano](../i18n/it/docs/architecture/ARCHITECTURE.md) | 🇯🇵 [日本語](../i18n/ja/docs/architecture/ARCHITECTURE.md) | 🇬🇪 [ქართული](../i18n/ka/docs/architecture/ARCHITECTURE.md) | 🇰🇭 [ខ្មែរ](../i18n/km/docs/architecture/ARCHITECTURE.md) | 🇮🇳 [ಕನ್ನಡ](../i18n/kn/docs/architecture/ARCHITECTURE.md) | 🇰🇷 [한국어](../i18n/ko/docs/architecture/ARCHITECTURE.md) | 🇱🇹 [Lietuvių](../i18n/lt/docs/architecture/ARCHITECTURE.md) | 🇱🇻 [Latviešu](../i18n/lv/docs/architecture/ARCHITECTURE.md) | 🇮🇳 [മലയാളം](../i18n/ml/docs/architecture/ARCHITECTURE.md) | 🇮🇳 [मराठी](../i18n/mr/docs/architecture/ARCHITECTURE.md) | 🇲🇾 [Bahasa Melayu](../i18n/ms/docs/architecture/ARCHITECTURE.md) | 🇲🇹 [Malti](../i18n/mt/docs/architecture/ARCHITECTURE.md) | 🇲🇲 [မြန်မာ](../i18n/my/docs/architecture/ARCHITECTURE.md) | 🇳🇵 [नेपाली](../i18n/ne/docs/architecture/ARCHITECTURE.md) | 🇳🇱 [Nederlands](../i18n/nl/docs/architecture/ARCHITECTURE.md) | 🇳🇴 [Norsk](../i18n/no/docs/architecture/ARCHITECTURE.md) | 🇮🇳 [ଓଡ଼ିଆ](../i18n/or/docs/architecture/ARCHITECTURE.md) | 🇮🇳 [ਪੰਜਾਬੀ](../i18n/pa/docs/architecture/ARCHITECTURE.md) | 🇵🇭 [Filipino](../i18n/phi/docs/architecture/ARCHITECTURE.md) | 🇵🇱 [Polski](../i18n/pl/docs/architecture/ARCHITECTURE.md) | 🇵🇹 [Português (Portugal)](../i18n/pt/docs/architecture/ARCHITECTURE.md) | 🇧🇷 [Português (Brasil)](../i18n/pt-BR/docs/architecture/ARCHITECTURE.md) | 🇷🇴 [Română](../i18n/ro/docs/architecture/ARCHITECTURE.md) | 🇷🇺 [Русский](../i18n/ru/docs/architecture/ARCHITECTURE.md) | 🇱🇰 [සිංහල](../i18n/si/docs/architecture/ARCHITECTURE.md) | 🇸🇰 [Slovenčina](../i18n/sk/docs/architecture/ARCHITECTURE.md) | 🇸🇮 [Slovenščina](../i18n/sl/docs/architecture/ARCHITECTURE.md) | 🇷🇸 [Српски](../i18n/sr/docs/architecture/ARCHITECTURE.md) | 🇸🇪 [Svenska](../i18n/sv/docs/architecture/ARCHITECTURE.md) | 🇰🇪 [Kiswahili](../i18n/sw/docs/architecture/ARCHITECTURE.md) | 🇮🇳 [தமிழ்](../i18n/ta/docs/architecture/ARCHITECTURE.md) | 🇮🇳 [తెలుగు](../i18n/te/docs/architecture/ARCHITECTURE.md) | 🇹🇭 [ไทย](../i18n/th/docs/architecture/ARCHITECTURE.md) | 🇹🇷 [Türkçe](../i18n/tr/docs/architecture/ARCHITECTURE.md) | 🇺🇦 [Українська](../i18n/uk-UA/docs/architecture/ARCHITECTURE.md) | 🇵🇰 [اردو](../i18n/ur/docs/architecture/ARCHITECTURE.md) | 🇺🇿 [Oʻzbekcha](../i18n/uz/docs/architecture/ARCHITECTURE.md) | 🇻🇳 [Tiếng Việt](../i18n/vi/docs/architecture/ARCHITECTURE.md) | 🇳🇬 [Yorùbá](../i18n/yo/docs/architecture/ARCHITECTURE.md) | 🇨🇳 [中文 (简体)](../i18n/zh-CN/docs/architecture/ARCHITECTURE.md) | 🇹🇼 [中文 (繁體)](../i18n/zh-TW/docs/architecture/ARCHITECTURE.md)。
 
 ## Ringkasan Eksekutif
 
 OmniRoute adalah gateway perutean AI lokal dan dasbor yang dibangun di atas Next.js.
-OmniRoute menyediakan satu endpoint yang kompatibel dengan OpenAI (`/v1/*`) dan merutekan lalu lintas ke beberapa penyedia upstream dengan penerjemahan, fallback, penyegaran token, dan pelacakan penggunaan.
+OmniRoute menyediakan satu endpoint yang kompatibel dengan OpenAI (`/v1/*`) dan merutekan lalu lintas di berbagai penyedia upstream dengan penerjemahan, fallback, penyegaran token, dan pelacakan penggunaan.
 
 Kemampuan utama:
 
-- Permukaan API yang kompatibel dengan OpenAI untuk CLI/alat (355 penyedia, 108 eksekutor)
-- Penerjemahan permintaan/respons antarformat penyedia
-- Fallback kombo model (urutan multi-model)
-- Langkah kombo terstruktur (`provider + model + connection`) dengan pengurutan runtime berdasarkan `compositeTiers`
+- Antarmuka API yang kompatibel dengan OpenAI untuk CLI/alatan (541 penyedia, 159 modul eksekutor)
+- Penerjemahan permintaan/respons di antara berbagai format penyedia
+- Fallback kombinasi model (urutan multi-model)
+- Langkah kombinasi terstruktur (`provider + model + connection`) dengan pengurutan runtime berdasarkan `compositeTiers`
 - Fallback tingkat akun (multi-akun per penyedia)
-- Prapemeriksaan kuota dan pemilihan akun P2C berbasis kuota di jalur chat utama
-- Pengelolaan koneksi penyedia OAuth + kunci API (22 modul penyedia OAuth)
+- Pra-penerbangan kuota dan pemilihan akun P2C yang mempertimbangkan kuota pada jalur chat utama
+- Pengelolaan koneksi penyedia OAuth + kunci API (27 modul penyedia OAuth)
 - Pembuatan embedding melalui `/v1/embeddings` (18 penyedia)
 - Pembuatan gambar melalui `/v1/images/generations` (10+ penyedia, 20+ model)
 - Transkripsi audio melalui `/v1/audio/transcriptions` (18 penyedia)
-- Teks-ke-ucapan melalui `/v1/audio/speech` (24 penyedia bawaan)
+- Text-to-speech melalui `/v1/audio/speech` (24 penyedia bawaan)
 - Pembuatan video melalui `/v1/videos/generations` (ComfyUI + SD WebUI)
 - Pembuatan musik melalui `/v1/music/generations` (ComfyUI)
 - Pencarian web melalui `/v1/search` (20 penyedia)
 - Moderasi melalui `/v1/moderations`
 - Pemeringkatan ulang melalui `/v1/rerank`
 - Penguraian tag pemikiran (`<think>...</think>`) untuk model penalaran
-- Sanitasi respons untuk kompatibilitas ketat dengan SDK OpenAI
+- Sanitasi respons untuk kompatibilitas ketat dengan OpenAI SDK
 - Normalisasi peran (developer→system, system→user) untuk kompatibilitas lintas penyedia
-- Konversi keluaran terstruktur (json_schema → Gemini responseSchema)
-- Persistensi lokal untuk penyedia, kunci, alias, kombo, pengaturan, dan harga (122 modul DB)
+- Konversi output terstruktur (json_schema → Gemini responseSchema)
+- Persistensi lokal untuk penyedia, kunci, alias, kombinasi, pengaturan, harga (122 modul DB)
 - Pelacakan penggunaan/biaya dan pencatatan permintaan
 - Sinkronisasi cloud opsional untuk sinkronisasi multi-perangkat/status
-- Daftar izin/daftar blokir IP untuk kontrol akses API
+- Daftar izinkan/tolak IP untuk kontrol akses API
 - Pengelolaan anggaran pemikiran (passthrough/otomatis/kustom/adaptif)
-- Injeksi prompt sistem global
-- Pelacakan dan fingerprinting sesi
-- Pembatasan laju tingkat lanjut per akun dengan profil khusus penyedia
-- Pola pemutus sirkuit untuk ketahanan penyedia
-- Perlindungan anti-thundering herd dengan penguncian mutex
+- Injeksi system prompt global
+- Pelacakan sesi dan pembuatan sidik jari
+- Pembatasan laju yang ditingkatkan per akun dengan profil khusus penyedia
+- Pola circuit breaker untuk ketahanan penyedia
+- Perlindungan terhadap thundering herd dengan penguncian mutex
 - Cache deduplikasi permintaan berbasis tanda tangan
 - Lapisan domain: aturan biaya, kebijakan fallback, kebijakan penguncian
-- Context Relay: ringkasan serah terima sesi untuk menjaga kesinambungan saat rotasi akun
-- Persistensi status domain (cache write-through SQLite untuk fallback, anggaran, penguncian, dan pemutus sirkuit)
+- Context Relay: ringkasan serah-terima sesi untuk kesinambungan rotasi akun
+- Persistensi status domain (cache write-through SQLite untuk fallback, anggaran, penguncian, circuit breaker)
 - Mesin kebijakan untuk evaluasi permintaan terpusat (penguncian → anggaran → fallback)
 - Telemetri permintaan dengan agregasi latensi p50/p95/p99
-- Telemetri target kombo dan riwayat kesehatan target kombo melalui `combo_execution_key` / `combo_step_id`
-- ID korelasi (X-Request-Id) untuk penelusuran ujung ke ujung
-- Pencatatan audit kepatuhan dengan opsi penolakan per kunci API
+- Telemetri target kombinasi dan kesehatan target kombinasi historis melalui `combo_execution_key` / `combo_step_id`
+- ID korelasi (X-Request-Id) untuk pelacakan menyeluruh
+- Pencatatan audit kepatuhan dengan opsi menonaktifkan per kunci API
 - Kerangka kerja evaluasi untuk jaminan kualitas LLM
-- Dasbor kesehatan dengan status pemutus sirkuit penyedia secara real-time
-- Server MCP (110 alat) dengan 3 transportasi (stdio/SSE/Streamable HTTP)
-- Server A2A (JSON-RPC 2.0 + SSE) dengan keterampilan dan siklus hidup tugas
+- Dasbor kesehatan dengan status circuit breaker penyedia secara waktu nyata
+- MCP Server (110 alat) dengan 3 transportasi (stdio/SSE/Streamable HTTP)
+- A2A Server (JSON-RPC 2.0 + SSE) dengan kemampuan dan siklus hidup tugas
 - Sistem memori (ekstraksi, injeksi, pengambilan, peringkasan)
-- Sistem keterampilan (registri, eksekutor, sandbox, keterampilan bawaan)
+- Sistem kemampuan (registri, eksekutor, sandbox, kemampuan bawaan)
 - Proksi MITM dengan pengelolaan sertifikat dan penanganan DNS
-- Middleware pelindung dari injeksi prompt
-- Pipeline kompresi prompt dengan Caveman, RTK, pipeline bertumpuk, kombo kompresi, paket bahasa, dan analitik
+- Middleware penjaga injeksi prompt
+- Pipeline kompresi prompt dengan Caveman, RTK, pipeline bertumpuk, kombinasi kompresi, paket bahasa, dan analitik
 - Registri ACP (Agent Communication Protocol)
 - Penyedia OAuth modular (22 modul individual di bawah `src/lib/oauth/providers/`)
 - Skrip penghapusan instalasi/penghapusan instalasi penuh
@@ -70,12 +68,12 @@ Kemampuan utama:
 - Jembatan WebSocket untuk klien WS yang kompatibel dengan OpenAI (`/v1/ws`)
 - Pengelolaan token sinkronisasi (penerbitan/pencabutan, pengunduhan bundel konfigurasi berversi ETag)
 - GLM Thinking (`glmt`) sebagai preset penyedia kelas utama
-- Penghitungan token hibrida (`/messages/count_tokens` di sisi penyedia dengan fallback estimasi)
-- Penyemaian otomatis alias model (30+ normalisasi dialek lintas proksi saat startup)
-- Fetch keluar yang aman dengan pelindung SSRF, pemblokiran URL privat, dan percobaan ulang yang dapat dikonfigurasi
-- Percobaan ulang chat yang memperhitungkan cooldown dengan `requestRetry` dan `maxRetryIntervalSec` yang dapat dikonfigurasi
+- Penghitungan token hibrida (`/messages/count_tokens` sisi penyedia dengan fallback estimasi)
+- Pengisian otomatis alias model (30+ normalisasi dialek lintas-proksi saat startup)
+- Pengambilan outbound yang aman dengan penjaga SSRF, pemblokiran URL privat, dan percobaan ulang yang dapat dikonfigurasi
+- Percobaan ulang chat yang mempertimbangkan cooldown dengan `requestRetry` dan `maxRetryIntervalSec` yang dapat dikonfigurasi
 - Validasi lingkungan runtime dengan Zod saat startup
-- Audit kepatuhan v2 dengan paginasi, peristiwa CRUD penyedia, dan pencatatan validasi yang diblokir SSRF
+- Audit kepatuhan v2 dengan pagination, peristiwa CRUD penyedia, dan pencatatan validasi yang diblokir SSRF
 
 Model runtime utama:
 
@@ -118,26 +116,26 @@ sisanya ditautkan dari panduan khusus domain masing-masing.
 
 Halaman utama di bawah `src/app/(dashboard)/dashboard/`:
 
-- `/dashboard` — mulai cepat + ikhtisar penyedia
-- `/dashboard/endpoint` — proksi endpoint + tab MCP + A2A + endpoint API
+- `/dashboard` — panduan mulai cepat + ringkasan penyedia
+- `/dashboard/endpoint` — tab proksi endpoint + MCP + A2A + endpoint API
 - `/dashboard/providers` — koneksi dan kredensial penyedia
-- `/dashboard/combos` — strategi combo, templat, builder berbasis langkah, aturan perutean model, pengurutan manual yang dipersistenkan
+- `/dashboard/combos` — strategi combo, templat, builder berbasis langkah, aturan perutean model, pengurutan persisten manual
 - `/dashboard/auto-combo` — Auto Combo Engine: bobot penilaian, paket mode, preset pabrik virtual, telemetri
 - `/dashboard/costs` — agregasi biaya dan visibilitas harga
 - `/dashboard/analytics` — analitik penggunaan, evaluasi, kesehatan target combo
 - `/dashboard/limits` — kontrol kuota/laju
-- `/dashboard/cli-tools` — onboarding CLI, deteksi runtime, pembuatan konfigurasi
-- `/dashboard/agents` — agen ACP yang terdeteksi + pendaftaran agen khusus
-- `/dashboard/cloud-agents` — tugas agen yang di-host di cloud (Codex Cloud, Devin, Jules) dan siklus hidup tugas
+- `/dashboard/cli-tools` — orientasi CLI, deteksi runtime, pembuatan konfigurasi
+- `/dashboard/agents` — agen ACP yang terdeteksi + pendaftaran agen kustom
+- `/dashboard/cloud-agents` — tugas agen yang dihosting di cloud (Codex Cloud, Devin, Jules) dan siklus hidup tugas
 - `/dashboard/skills` — registri skill A2A, eksekusi sandbox, katalog skill bawaan
 - `/dashboard/memory` — pemeriksaan dan pengambilan memori percakapan persisten
-- `/dashboard/webhooks` — langganan webhook keluar, rotasi secret, statistik percobaan ulang
-- `/dashboard/batch` — pengiriman pekerjaan batch dan progres
-- `/dashboard/cache` — statistik cache read-through dan penalaran, kontrol eviksi
-- `/dashboard/playground` — playground chat interaktif terhadap combo/model apa pun yang dikonfigurasi
+- `/dashboard/webhooks` — langganan webhook keluar, rotasi rahasia, statistik percobaan ulang
+- `/dashboard/batch` — pengiriman tugas batch dan progres
+- `/dashboard/cache` — statistik cache read-through dan penalaran, kontrol pengeluaran
+- `/dashboard/playground` — playground obrolan interaktif terhadap combo/model apa pun yang dikonfigurasi
 - `/dashboard/changelog` — penampil changelog dalam aplikasi (merender `CHANGELOG.md`)
-- `/dashboard/system` — diagnostik runtime, info versi, permukaan validasi lingkungan
-- `/dashboard/onboarding` — wizard penyiapan penggunaan pertama untuk instalasi baru
+- `/dashboard/system` — diagnostik runtime, informasi versi, permukaan validasi lingkungan
+- `/dashboard/onboarding` — wizard penyiapan saat pertama kali dijalankan untuk instalasi baru
 - `/dashboard/media` — playground gambar/video/musik
 - `/dashboard/search-tools` — pengujian dan riwayat penyedia pencarian
 - `/dashboard/health` — waktu aktif, circuit breaker, batas laju, sesi yang dipantau kuotanya
@@ -151,6 +149,14 @@ Halaman utama di bawah `src/app/(dashboard)/dashboard/`:
 - `/dashboard/usage` — penjelajah penggunaan per permintaan yang terkait dengan `usage_history`
 - `/dashboard/compression` — analitik kompresi, statistik, dan penetapan pipeline
 - `/dashboard/api-manager` — siklus hidup kunci API dan izin model
+
+Lapisan UI: setiap halaman dirender di dalam satu shell — `src/app/(dashboard)/layout.tsx` →
+`src/shared/components/layouts/DashboardLayout.tsx` → `DashboardShell.tsx` (`SidebarProvider`/`SidebarInset`
+milik kit, serta `Sidebar.tsx` dan `Header.tsx` milik OmniRoute). Halaman mengimpor blok penyusunnya
+dari `@/shared/components` (adaptor di atas Keak CI UI Kit yang disertakan di
+`packages/ui-kit`) atau dari subpath komponen kit (`@omniroute/ui-kit/table`, `…/page-header`), serta
+ikon melalui `<Icon>` (`ICON_MAP` → Lucide). Tema (`system` secara default, terang/gelap) dan token berasal
+dari kit melalui bridge di `src/app/globals.css`. Detail: `docs/architecture/DESIGN_SYSTEM.md`.
 
 ## Konteks Sistem Tingkat Tinggi
 
@@ -258,71 +264,71 @@ Domain manajemen:
 - Bundel konfigurasi: `src/app/api/sync/bundle` (GET, snapshot pengaturan/penyedia/kombinasi/kunci yang diberi versi dengan ETag)
 - WebSocket: `src/app/api/v1/ws/route.ts` — handler Upgrade untuk klien WS yang kompatibel dengan OpenAI
 
-## 2) SSE + Inti Translasi
+## 2) Inti Terjemahan SSE +
 
-Modul alur utama:
+Modul aliran utama:
 
-- Titik masuk: `src/sse/handlers/chat.ts`
+- Masuk: `src/sse/handlers/chat.ts`
 - Orkestrasi inti: `open-sse/handlers/chatCore.ts`
 - Adaptor eksekusi penyedia: `open-sse/executors/*`
-- Deteksi format/konfigurasi penyedia: `open-sse/services/provider.ts`
-- Penguraian/resolusi model: `src/sse/services/model.ts`, `open-sse/services/model.ts`
-- Logika fallback akun: `open-sse/services/accountFallback.ts`
-- Registri translasi: `open-sse/translator/index.ts`
-- Transformasi stream: `open-sse/utils/stream.ts`, `open-sse/utils/streamHandler.ts`
-- Ekstraksi/normalisasi penggunaan: `open-sse/utils/usageTracking.ts`
-- Pengurai tag think: `open-sse/utils/thinkTagParser.ts`
-- Penangan embedding: `open-sse/handlers/embeddings.ts`
-- Registri penyedia embedding: `open-sse/config/embeddingRegistry.ts`
-- Penangan pembuatan gambar: `open-sse/handlers/imageGeneration.ts`
+- Format konfigurasi detection/provider : `open-sse/services/provider.ts`
+- Model parse/resolve: `src/sse/services/model.ts`, `open-sse/services/model.ts`
+- Logika penggantian akun: `open-sse/services/accountFallback.ts`
+- Registri terjemahan: `open-sse/translator/index.ts`
+- Transformasi aliran: `open-sse/utils/stream.ts`, `open-sse/utils/streamHandler.ts`
+- Penggunaan extraction/normalization: `open-sse/utils/usageTracking.ts`
+- Pikirkan pengurai tag: `open-sse/utils/thinkTagParser.ts`
+- Pengendali penyematan: `open-sse/handlers/embeddings.ts`
+- Menyematkan registri penyedia: `open-sse/config/embeddingRegistry.ts`
+- Pengendali pembuatan gambar: `open-sse/handlers/imageGeneration.ts`
 - Registri penyedia gambar: `open-sse/config/imageRegistry.ts`
 - Sanitasi respons: `open-sse/handlers/responseSanitizer.ts`
 - Normalisasi peran: `open-sse/services/roleNormalizer.ts`
 
 Layanan (logika bisnis):
 
-- Pemilihan/penilaian akun: `open-sse/services/accountSelector.ts`
-- Pengelolaan siklus hidup konteks: `open-sse/services/contextManager.ts`
-- Penerapan filter IP: `open-sse/services/ipFilter.ts`
+- Akun selection/scoring: `open-sse/services/accountSelector.ts`
+- Manajemen siklus hidup konteks: `open-sse/services/contextManager.ts`
+- penegakan filter IP : `open-sse/services/ipFilter.ts`
 - Pelacakan sesi: `open-sse/services/sessionManager.ts`
-- Deduplikasi permintaan: `open-sse/services/signatureCache.ts`
-- Injeksi prompt sistem: `open-sse/services/systemPrompt.ts`
-- Pengelolaan anggaran pemikiran: `open-sse/services/thinkingBudget.ts`
-- Perutean model wildcard: `open-sse/services/wildcardRouter.ts`
-- Pengelolaan batas laju: `open-sse/services/rateLimitManager.ts`
+- Minta deduplikasi: `open-sse/services/signatureCache.ts`
+- Injeksi cepat sistem: `open-sse/services/systemPrompt.ts`
+- Berpikir manajemen anggaran: `open-sse/services/thinkingBudget.ts`
+- Perutean model karakter pengganti: `open-sse/services/wildcardRouter.ts`
+- Manajemen batas tarif: `open-sse/services/rateLimitManager.ts`
 - Pemutus sirkuit: `src/shared/utils/circuitBreaker.ts`
-- Serah terima konteks: `open-sse/services/contextHandoff.ts` — pembuatan dan injeksi ringkasan serah terima untuk strategi relai konteks
-- Kompresi: `open-sse/services/compression/*` — kompresi proaktif sebelum translasi penyedia;
-  mencakup aturan Caveman, filter RTK, pipeline bertumpuk, kombinasi kompresi, statistik, dan validasi
-- Pengambil kuota Codex: `open-sse/services/codexQuotaFetcher.ts` — mengambil kuota Codex untuk keputusan serah terima relai konteks
-- Percobaan ulang yang mempertimbangkan cooldown: `src/sse/services/cooldownAwareRetry.ts` — percobaan ulang cooldown per model dengan `requestRetry` / `maxRetryIntervalSec` yang dapat dikonfigurasi
-- Pengambilan keluar yang aman: `src/shared/network/safeOutboundFetch.ts` — pengambilan penyedia/model yang dilindungi dengan pencegahan SSRF, pemblokiran URL privat, percobaan ulang, dan batas waktu
-- Pelindung URL keluar: `src/shared/network/outboundUrlGuard.ts` — memvalidasi URL penyedia terhadap rentang CIDR privat/localhost
-- Nilai default permintaan penyedia: `open-sse/services/providerRequestDefaults.ts` — nilai default tingkat penyedia untuk `maxTokens`, `temperature`, `thinkingBudgetTokens`
-- Konstanta penyedia GLM: `open-sse/config/glmProvider.ts` — model GLM bersama, URL kuota, batas waktu/nilai default GLMT
-- Upstream Antigravity: `open-sse/config/antigravityUpstream.ts` — URL dasar dan konstanta jalur penemuan
-- Konstanta klien Codex: `open-sse/config/codexClient.ts` — nilai agen pengguna dan versi klien berversi
-- Seed alias model: `src/lib/modelAliasSeed.ts` — menginisialisasi 30+ alias dialek lintas-proksi saat aplikasi dimulai
+- Penyerahan konteks: pembuatan dan injeksi ringkasan penyerahan `open-sse/services/contextHandoff.ts` — untuk strategi relai konteks
+- Kompresi: kompresi proaktif `open-sse/services/compression/*` — sebelum terjemahan penyedia; termasuk aturan Caveman, filter RTK, pipeline bertumpuk, kombo kompresi, statistik, dan validasi
+- Codex kuota pengambilan: `open-sse/services/codexQuotaFetcher.ts` — mengambil kuota Codex untuk keputusan handoff relai konteks
+- Coba ulang cooldown-aware: `src/sse/services/cooldownAwareRetry.ts` — per-model cooldown retries dengan `requestRetry` / `maxRetryIntervalSec` yang dapat dikonfigurasi
+- Pengambilan keluar yang aman: `src/shared/network/safeOutboundFetch.ts` — dijaga pengambilan provider/model dengan SSRF guard, pemblokiran URL pribadi, percobaan ulang, dan batas waktu
+- Penjaga URL keluar: `src/shared/network/outboundUrlGuard.ts` — host memeriksa penyedia URLs; `src/shared/network/outboundUrlGuardPolicy.ts` memilih mode dari `OMNIROUTE_ALLOW_LOCAL_PROVIDER_URLS`, `OMNIROUTE_ALLOW_PRIVATE_PROVIDER_URLS`, dan tombol dasbornya (lihat `docs/reference/ENVIRONMENT.md`)
+- Default permintaan penyedia: `open-sse/services/providerRequestDefaults.ts` — tingkat penyedia `maxTokens`, `temperature`, `thinkingBudgetTokens` default
+- konstanta penyedia GLM : `open-sse/config/glmProvider.ts` — berbagi model GLM, kuota URLs, GLMT timeout/defaults
+- Antigravity hulu: `open-sse/config/antigravityUpstream.ts` — basis URL dan konstanta jalur penemuan
+- Konstanta klien Codex : nilai versi agen pengguna dan versi klien `open-sse/config/codexClient.ts` —
+- Model alias seed: `src/lib/modelAliasSeed.ts` — seed 30 alias dialek lintas proxy + saat startup
 
 Modul lapisan domain:
 
-- Aturan biaya/anggaran: `src/domain/costRules.ts`
-- Kebijakan fallback: `src/domain/fallbackPolicy.ts`
-- Resolver kombinasi: `src/domain/comboResolver.ts`
+- Biaya rules/budgets: `src/domain/costRules.ts`
+- Kebijakan cadangan: `src/domain/fallbackPolicy.ts`
+- Kontrak resolusi kombo yang dicadangkan: `src/domain/comboResolver.ts`; perutean langsung menggunakan `open-sse/services/combo.ts`
 - Kebijakan penguncian: `src/domain/lockoutPolicy.ts`
-- Mesin kebijakan: `src/domain/policyEngine.ts` — evaluasi terpusat penguncian → anggaran → fallback
+- Kontrak evaluasi kebijakan yang dicadangkan: `src/domain/policyEngine.ts`; jalur permintaan menerapkan kebijakan kunci API melalui `src/shared/utils/apiKeyPolicy.ts` dan otorisasi target terselesaikan melalui `src/sse/handlers/chat/resolvedModelPolicy.ts`
 - Katalog kode kesalahan: `src/shared/constants/errorCodes.ts`
-- ID permintaan: `src/shared/utils/requestId.ts`
+- Permintaan ID: `src/shared/utils/requestId.ts`
 - Batas waktu pengambilan: `src/shared/utils/fetchTimeout.ts`
-- Telemetri permintaan: `src/shared/utils/requestTelemetry.ts`
-- Kepatuhan/audit: `src/lib/compliance/index.ts`
-- Pelaksana evaluasi: `src/lib/evals/evalRunner.ts`
-- Persistensi status domain: `src/lib/db/domainState.ts` — CRUD SQLite untuk rantai fallback, anggaran, riwayat biaya, status penguncian, dan pemutus sirkuit
+- Permintaan telemetri: `src/shared/utils/requestTelemetry.ts`
+- Compliance/audit: `src/lib/compliance/index.ts`
+- Pelari evaluasi: `src/lib/evals/evalRunner.ts`
+- Persistensi status domain: `src/lib/db/domainState.ts` — SQLite CRUD untuk rantai cadangan, anggaran, riwayat biaya, status penguncian, pemutus sirkuit
 
-Modul penyedia OAuth (22 file individual di bawah `src/lib/oauth/providers/`):
+modul penyedia OAuth (27 file individual di bawah `src/lib/oauth/providers/`):
 
 - Indeks registri: `src/lib/oauth/providers/index.ts`
-- Penyedia individual: `agy.ts`, `antigravity.ts`, `claude.ts`, `cline.ts`, `codebuddy-cn.ts`, `codex.ts`, `cursor.ts`, `devin-desktop.ts`, `ghe-copilot.ts`, `github.ts`, `gitlab-duo.ts`, `grok-cli-oauth.ts`, `grok-cli.ts`, `kilocode.ts`, `kimi-coding.ts`, `kiro.ts`, `openference.ts`, `qoder.ts`, `trae.ts`, `xai-oauth.ts`, `zed-hosted.ts`, `zed.ts`
+- Penyedia individual: `agy.ts`, `antigravity.ts`, `claude.ts`, `cline.ts`, `codebuddy-cn.ts`, `codebuddy-intl.ts`, `codex.ts`, `cursor.ts`, `devin-desktop.ts`, `ghe-copilot.ts`, `github.ts`, `gitlab-duo.ts`, `grok-cli-oauth.ts`, `grok-cli.ts`, `kilocode.ts`, `kimi-coding.ts`, `kiro.ts`, `muse-code.ts`, `openference.ts`, `qoder.ts`, `trae.ts`, `workbuddy.ts`, `xai-oauth.ts`, `zed-hosted.ts`, `zed.ts`
+- Pembantu bersama: `codebuddyDeviceAuth.ts` ( aliran perangkat CodeBuddy CN/intl ), `museCodeDeviceResponse.ts`
 - Pembungkus tipis: `src/lib/oauth/providers.ts` — mengekspor ulang dari masing-masing modul
 
 ## 5) Layanan Tertanam (v3.8.4)
@@ -350,166 +356,126 @@ Pembahasan mendalam: `docs/frameworks/EMBEDDED-SERVICES.md`
 
 ## Subsistem Utama (v3.8.0)
 
-### A. Mesin Auto Combo
+### A. Mesin Kombo Otomatis
 
-Auto Combo secara dinamis memberi skor dan memilih target perutean pada saat permintaan, alih-alih
-mengandalkan definisi combo statis. Fitur ini mendukung keluarga prefiks model `auto/*`.
+Kombo Otomatis secara dinamis menilai dan memilih target perutean pada waktu permintaan, daripada mengandalkan definisi kombo statis. Ini mendukung keluarga awalan model `auto/*`.
 
-- Titik masuk mesin: `open-sse/services/autoCombo/` (`autoComboEngine.ts`,
-  `scoringEngine.ts`, `virtualFactory.ts`, `modePacks.ts`)
-- Resolver: `src/domain/comboResolver.ts` (deteksi otomatis prefiks `auto/`)
+- Entri mesin: `open-sse/services/autoCombo/` (`autoComboEngine.ts`, `scoringEngine.ts`, `virtualFactory.ts`, `modePacks.ts`)
+- Entri kombo langsung: `open-sse/services/combo.ts` (`handleComboChat`, `resolveComboTargets`), dipanggil oleh `src/sse/handlers/chat.ts`
 - Dasbor: `/dashboard/auto-combo`
-- Telemetri: tabel SQLite `auto_combo_decisions`
+- Telemetri: tabel `auto_combo_decisions` SQLite
 
 Kemampuan utama:
 
-- **19 strategi perutean** (prioritas, berbobot, isi-dahulu, round-robin, P2C, acak,
-  paling-jarang-digunakan, dioptimalkan-biaya, sadar-reset, jendela-reset, kapasitas-tersisa, acak-ketat,
-  **auto**, lkgp, dioptimalkan-konteks, relai-konteks, **fusion**, ditambah jalur fallback) —
-  auto adalah penambahan utama dalam v3.8.0; `fusion` (fan-out panel + sintesis oleh penilai,
-  `open-sse/services/fusion.ts`) merupakan fitur baru dalam v3.8.36.
-- **Penilaian 16 faktor**: kuota, kesehatan, invers biaya, invers latensi, kesesuaian tugas, dan
-  sepuluh faktor lainnya. Tabel kanonis faktor beserta bobot default-nya tersedia di
-  [`docs/routing/AUTO-COMBO.md`](../routing/AUTO-COMBO.md) — menyatakannya kembali di sini akan
-  menciptakan tempat kedua yang berisiko menjadi kedaluwarsa.
-- **Pabrik virtual** mewujudkan combo efemeral ketika tidak ada combo bernama yang cocok,
-  dengan mengambil kandidat dari koneksi penyedia aktif yang sehat.
-- **Prefiks otomatis**: `auto/coding`, `auto/cheap`, `auto/fast`, `auto/offline`,
-  `auto/smart`, `auto/lkgp` — masing-masing didukung oleh profil bobot yang telah disetel.
-- **6 paket mode**: `ship-fast`, `cost-saver`, `quality-first`, `offline-friendly`,
-  `reliability-first`, dan `chaos-mode` — konfigurasi bobot preset yang dapat dipanggil dari
-  dasbor. (Jangan disamakan dengan prefiks `auto/*` di atas, yang merupakan
-  varian pada saat permintaan.)
+- **22 strategi perutean** (prioritas, berbobot, isi terlebih dahulu, round-robin, P2C, acak, paling jarang digunakan, dioptimalkan biaya, sadar-reset, jendela-reset, kadaluarsa-pertama, ruang kepala, tertimbang kuota, acak-ketat,** mobil** , lkgp, dioptimalkan konteks, dioptimalkan cache, relai konteks,** fusi** , pipeline, jev) — auto adalah tambahan judul di v3.8.0; `fusion` (sintesis juri + fan-out panel, `open-sse/services/fusion.ts`) baru di v3.8.36.
+- **penilaian 16 faktor** : kuota, kesehatan, biaya terbalik, latensi terbalik, kesesuaian tugas, dan sepuluh lainnya. Tabel kanonik faktor-faktor dan bobot defaultnya berada di [`docs/routing/AUTO-COMBO.md`](../routing/AUTO-COMBO.md) —, menyatakannya kembali di sini akan menjadikannya tabel kedua yang akan menjadi basi.
+- **Pabrik maya** mewujudkan kombo sementara ketika tidak ada kombo bernama yang cocok, mengambil kandidat dari koneksi penyedia aktif yang sehat.
+- **Awalan otomatis** : `auto/coding`, `auto/cheap`, `auto/fast`, `auto/offline`, `auto/smart`, `auto/lkgp` — masing-masing didukung oleh profil bobot yang disetel.
+- **6 paket mode** : `ship-fast`, `cost-saver`, `quality-first`, `offline-friendly`, `reliability-first` dan `chaos-mode` — konfigurasi bobot preset yang dapat dipanggil dari dasbor. (Jangan bingung dengan awalan `auto/*` di atas, yang merupakan varian waktu permintaan.)
 
-Untuk detail algoritmik lengkap (rumus faktor, penyetelan bobot), lihat
-[`docs/routing/AUTO-COMBO.md`](../routing/AUTO-COMBO.md).
+Untuk detail algoritmik selengkapnya (rumus faktor, penyetelan bobot), lihat [`docs/routing/AUTO-COMBO.md`](../routing/AUTO-COMBO.md).
 
-### B. Agen Cloud
+### B.Agen Cloud
 
-Cloud Agents membungkus platform agen kode ter-host pihak ketiga (Codex Cloud, Devin,
-Jules) di balik siklus hidup tugas seragam yang didukung DB. Semua endpoint pembuatan/pemeriksaan
-tugas memerlukan autentikasi pengelolaan.
+Agen Cloud membungkus platform agen kode yang dihosting pihak ketiga (Codex Cloud, Devin, Jules) di balik siklus tugas seragam yang didukung DB. Semua titik akhir creation/inspection tugas memerlukan autentikasi manajemen.
 
-- Root modul: `src/lib/cloudAgent/` (`baseAgent.ts`, `registry.ts`, `api.ts`,
-  `types.ts`, `db.ts`, serta subdirektori per agen di bawah `agents/`)
+- Akar modul: `src/lib/cloudAgent/` (`baseAgent.ts`, `registry.ts`, `api.ts`, `types.ts`, `db.ts`, ditambah subdirektori per agen di bawah `agents/`)
 - Implementasi per agen: `agents/codex/`, `agents/devin/`, `agents/jules/`
-- Endpoint publik: `/api/v1/agents/tasks/*` (daftar/buat/ambil/batalkan)
-- Endpoint pengelolaan: `/api/cloud/*` (penyediaan, status, batch)
+- Titik akhir publik: `/api/v1/agents/tasks/*` (list/create/get/cancel)
+- Titik akhir manajemen: `/api/cloud/*` (penyediaan, status, batch)
 - Dasbor: `/dashboard/cloud-agents`
-- Penyimpanan: tabel `cloud_agent_tasks`
+- Penyimpanan: meja `cloud_agent_tasks`
 
-Untuk detail penyediaan dan OAuth per agen, lihat
-[`docs/frameworks/CLOUD_AGENT.md`](../frameworks/CLOUD_AGENT.md).
+Untuk penyediaan per agen dan spesifikasi OAuth, lihat [`docs/frameworks/CLOUD_AGENT.md`](../frameworks/CLOUD_AGENT.md).
 
-### C. Guardrail
+### C.Pagar Pembatas
 
-Modul guardrail adalah lapisan middleware yang dapat dimuat ulang secara langsung dan memeriksa permintaan
-serta respons untuk mendeteksi PII, injeksi prompt, dan konten visual yang tidak aman. Pelanggaran
-menghentikan permintaan lebih awal dengan HTTP **503** beserta kode kesalahan terstruktur, sehingga
-pemanggil hilir dapat mencoba kembali atau beralih cabang.
+Modul pagar pembatas adalah lapisan middleware hot-reload yang memeriksa permintaan dan respons untuk PII, injeksi cepat, dan konten penglihatan tidak aman. Pelanggaran menyebabkan hubungan arus pendek permintaan dengan HTTP** 503** ditambah kode kesalahan terstruktur, memungkinkan penelepon hilir untuk mencoba lagi atau membuat cabang.
 
-- Root modul: `src/lib/guardrails/` (`base.ts`, `registry.ts`, `piiMasker.ts`,
-  `promptInjection.ts`, `visionBridge.ts`, `visionBridgeHelpers.ts`)
-- Muat ulang langsung: registry memantau perubahan konfigurasi dan membangun ulang rantai di tempat
-- Titik integrasi: entri handler chat, handler pembuatan gambar, pembersih respons
-- Kontrak HTTP: pelanggaran ditampilkan sebagai `503` dengan `error.code = "GUARDRAIL_VIOLATION"`
+- Akar modul: `src/lib/guardrails/` (`base.ts`, `registry.ts`, `piiMasker.ts`, `promptInjection.ts`, `visionBridge.ts`, `visionBridgeHelpers.ts`)
+- Hot reload: registri mengawasi perubahan konfigurasi dan membangun kembali rantai di tempatnya
+- Poin penghubung: entri pengendali obrolan, pengendali pembuatan gambar, pembersih respons
+- kontrak HTTP : pelanggaran muncul sebagai `503` dengan `error.code = "GUARDRAIL_VIOLATION"`
 
-Untuk penyusunan set aturan dan penyetelan ambang batas, lihat
-[`docs/security/GUARDRAILS.md`](../security/GUARDRAILS.md).
+Untuk pembuatan aturan dan penyetelan ambang batas, lihat [`docs/security/GUARDRAILS.md`](../security/GUARDRAILS.md).
 
 ### D. Lapisan Domain
 
-Namespace `src/domain/` memusatkan keputusan kebijakan agar handler rute tidak
-perlu menyusun sendiri logika penguncian/anggaran/fallback.
+Namespace `src/domain/` berisi layanan domain dan kontrak evaluasi yang dicadangkan. Ini bukan merupakan titik masuk kebijakan wajib untuk setiap permintaan.
 
-- Mesin kebijakan: `src/domain/policyEngine.ts` — titik masuk tunggal untuk
-  evaluasi praeksekusi (urutan penguncian → anggaran → fallback)
+Jalur obrolan langsung memanggil `enforceApiKeyPolicy()` dari `src/shared/utils/apiKeyPolicy.ts`; otorisasi model terselesaikan dan anggota kombo diterapkan di `src/sse/handlers/chat/resolvedModelPolicy.ts`. Entri yang dihosting sendiri di `src/app/api/v1/chat/completions/route.ts` juga menerapkan kebijakan kunci API sebelum pengiriman. Resolusi kombo berjalan melalui `open-sse/services/combo.ts`.
+
+`src/domain/policyEngine.ts`, `src/domain/comboResolver.ts` dan `src/lib/container.ts` tetap menguji kontrak, bukan pengkabelan jalur permintaan tersebut. Kontainer mendaftarkan mesin kebijakan, namun jalur permintaan produksi yang diperiksa tidak menyelesaikannya. Mengubah kontrak tersebut saja tidak mengubah kebijakan live chat atau perutean kombo; menghubungkan atau melepasnya memerlukan keputusan desain terpisah.
+
+- Mesin kebijakan cadangan: `src/domain/policyEngine.ts` — lockout → budget → evaluasi fallback
 - Aturan biaya: `src/domain/costRules.ts`
-- Kebijakan fallback: `src/domain/fallbackPolicy.ts`
+- Kebijakan cadangan: `src/domain/fallbackPolicy.ts`
 - Kebijakan penguncian: `src/domain/lockoutPolicy.ts`
 - Perutean berbasis tag: `src/domain/tagRouter.ts`
-- Resolver combo: `src/domain/comboResolver.ts` — me-resolve nama combo, prefiks auto/\*,
-  dan target model wildcard menjadi rencana eksekusi konkret
-- Penggabung aturan koneksi/model: `src/domain/connectionModelRules.ts`
-- Snapshot ketersediaan model: `src/domain/modelAvailability.ts`
+- Penyelesai kombo yang dicadangkan: kontrak pemilihan mandiri `src/domain/comboResolver.ts` — ; perutean kombo langsung diimplementasikan di `open-sse/services/combo.ts`
+- penggabung aturan Connection/model : `src/domain/connectionModelRules.ts`
+- Cuplikan ketersediaan model: `src/domain/modelAvailability.ts`
 - Pelacakan kedaluwarsa penyedia: `src/domain/providerExpiration.ts`
-- Cache kuota: `src/domain/quotaCache.ts`
-- Status degradasi: `src/domain/degradation.ts`
+- Cache kuota: `src/domain/quotaCache.ts`. Penyedia menambah dan menghapus jendela kuota (OpenAI menghapus jendela Codex 5 jam untuk beberapa paket), jadi pembacaan penggunaan yang dibuktikan oleh adaptor penyedia sebagai selesai (`quotasComplete`, lihat `src/lib/usage/usageReading.ts`) adalah kumpulan jendela lengkap akun: jendela yang diketahui sebelumnya tetapi tidak ada di dalamnya akan dihentikan, di cache, di `quota_snapshots` restart rehidrasi (catatan penghentian yang ditambahkan), dalam status kuota Codex yang bertahan dan di ember saturasi Claude. Bukti parsial (header respons, salinan basi) hanya memperbarui jendela yang dibawanya.
+- Keadaan degradasi: `src/domain/degradation.ts`
 - Audit konfigurasi: `src/domain/configAudit.ts`
-- Penyusun metadata respons OmniRoute: `src/domain/omnirouteResponseMeta.ts`
-- Subsistem penilaian: `src/domain/assessment/` — tugas evaluasi berkala
+- pembuat metadata respons OmniRoute : `src/domain/omnirouteResponseMeta.ts`
+- Subsistem penilaian: pekerjaan evaluasi berkala `src/domain/assessment/` —
 
-### E. Pipeline Otorisasi
+### E. Saluran Otorisasi
 
-Pipeline otorisasi mengklasifikasikan setiap permintaan yang masuk dan menerapkan
-rantai kebijakan yang sesuai sebelum meneruskannya.
+Alur otorisasi mengklasifikasikan setiap permintaan masuk dan menerapkan rantai kebijakan yang sesuai sebelum dikirim.
 
-- Entri pipeline: `src/server/authz/pipeline.ts`
-- Pengklasifikasi permintaan: `src/server/authz/classify.ts` — membedakan rute
-  kompatibilitas publik dari rute manajemen
-- Inventaris rute publik: `src/shared/constants/publicApiRoutes.ts`
-- Kebijakan: `src/server/authz/policies/` — predikat yang dapat dikomposisikan
-  (`requireApiKey`, `requireManagement`, `requireFreshAuth`, dll.)
-- Utilitas header: `src/server/authz/headers.ts`
-- Pembantu asersi: `src/server/authz/assertAuth.ts`
+- Entri saluran pipa: `src/server/authz/pipeline.ts`
+- Pengklasifikasi permintaan: `src/server/authz/classify.ts` — membedakan rute kompatibilitas publik dari rute manajemen
+- Inventaris rute umum: `src/shared/constants/publicApiRoutes.ts`
+- Kebijakan: predikat composable `src/server/authz/policies/` — (`requireApiKey`, `requireManagement`, `requireFreshAuth`, dll.)
+- Utilitas tajuk: `src/server/authz/headers.ts`
+- Pembantu pernyataan: `src/server/authz/assertAuth.ts`
 - Konteks permintaan: `src/server/authz/context.ts`
 
-Rute publik dan manajemen memiliki batas yang tegas: API agen/cooldown dan
-mutasi penyedia memerlukan autentikasi manajemen (HTTP 401 jika tidak tersedia).
+Rute publik vs manajemen adalah batasan yang sulit: agent/cooldown APIs dan mutasi penyedia memerlukan autentikasi manajemen (HTTP 401 jika tidak ada).
 
-Untuk aturan klasifikasi rute selengkapnya, lihat
-[`docs/architecture/AUTHZ_GUIDE.md`](./AUTHZ_GUIDE.md).
+Untuk aturan klasifikasi rute selengkapnya, lihat [`docs/architecture/AUTHZ_GUIDE.md`](./AUTHZ_GUIDE.md).
 
-### F. FSM Alur Kerja dan Router Sadar Tugas
+### F. Alur Kerja FSM dan Router Sadar Tugas
 
-Router berbasis mesin keadaan terbatas yang ditempatkan di atas pemilihan combo untuk mengarahkan
-lalu lintas berdasarkan tahap alur kerja yang terdeteksi (perencanaan, eksekusi,
-peninjauan) dan afinitas tugas latar belakang.
+Router yang digerakkan oleh mesin dengan status terbatas yang berlapis di atas pilihan kombo untuk mengarahkan lalu lintas berdasarkan tahap alur kerja yang terdeteksi (perencanaan, pelaksanaan, peninjauan) dan afinitas tugas latar belakang.
 
-- FSM alur kerja: `open-sse/services/workflowFSM.ts`
-- Router sadar tugas: `open-sse/services/taskAwareRouter.ts`
-- Pendeteksi tugas latar belakang: `open-sse/services/backgroundTaskDetector.ts`
-- Pengklasifikasi intensi: `open-sse/services/intentClassifier.ts`
+- Alur kerja FSM: `open-sse/services/workflowFSM.ts`
+- Router yang sadar tugas: `open-sse/services/taskAwareRouter.ts`
+- Detektor tugas latar belakang: `open-sse/services/backgroundTaskDetector.ts`
+- Pengklasifikasi maksud: `open-sse/services/intentClassifier.ts`
 
-Transisi FSM menjadi masukan bagi penilaian Auto Combo, dengan preferensi terhadap model yang lebih murah
-untuk tugas latar belakang/otomatisasi dan terhadap model yang lebih kuat untuk giliran
-perencanaan/peninjauan interaktif.
+Transisi FSM dimasukkan ke dalam penilaian Auto Combo, condong ke arah model yang lebih murah untuk tugas background/automation dan ke arah model yang lebih kuat untuk putaran planning/review interaktif.
 
 ### G. Ketahanan Khusus Penyedia
 
-Beberapa penyedia menyertakan modul ketahanan dan penyamaran khusus yang memanfaatkan
-lapisan circuit breaker / cooldown koneksi / penguncian model global:
+Beberapa penyedia mengirimkan modul ketahanan dan siluman khusus yang mendukung lapisan pemutus sirkuit global/cooldown koneksi/penguncian model:
 
-- Mesin 429 Antigravity: `open-sse/services/antigravity429Engine.ts` (merotasi
-  identitas, membersihkan header respons, menjalankan pelacakan kredit/versi melalui
-  `antigravityCredits.ts`, `antigravityHeaderScrub.ts`, `antigravityHeaders.ts`,
-  `antigravityIdentity.ts`, `antigravityVersion.ts`)
-- Kebijakan kuota ModelScope: `open-sse/services/modelscopePolicy.ts`
-- CCH (Compatibility Channel Handshake) Claude Code: `open-sse/services/claudeCodeCCH.ts`,
-  serta `claudeCodeCompatible.ts`, `claudeCodeConstraints.ts`, `claudeCodeExtraRemap.ts`,
-  `claudeCodeToolRemapper.ts`
-- Pembentukan sidik jari Claude Code: `open-sse/services/claudeCodeFingerprint.ts`
-- Obfuscation Claude Code: `open-sse/services/claudeCodeObfuscation.ts`
+- mesin Antigravity 429: `open-sse/services/antigravity429Engine.ts` (memutar identitas, menghapus header respons, mendorong pelacakan credits/version melalui `antigravityCredits.ts`, `antigravityHeaderScrub.ts`, `antigravityHeaders.ts`, `antigravityIdentity.ts`, `antigravityVersion.ts`)
+- Antigravity 429 penjaga: `open-sse/services/antigravity429Guard.ts` (anggaran per permintaan upstream 429 di semua host, `ANTIGRAVITY_MAX_429_ATTEMPTS`; pengiriman ulang yang sama dari isi yang ditolak akan dijawab secara lokal; `src/sse/handlers/chat.ts` tidak memulai ulang permintaan tersebut melalui percobaan ulang sadar cooldown)
+- kebijakan kuota ModelScope : `open-sse/services/modelscopePolicy.ts`
+- Kode Claude CCH (Jabat Tangan Saluran Kompatibilitas): `open-sse/services/claudeCodeCCH.ts`, plus `claudeCodeCompatible.ts`, `claudeCodeConstraints.ts`, `claudeCodeExtraRemap.ts`, `claudeCodeToolRemapper.ts`
+- Claude Kode pembentukan sidik jari: `open-sse/services/claudeCodeFingerprint.ts`
+- Claude Kebingungan kode: `open-sse/services/claudeCodeObfuscation.ts`
 
-Untuk panduan lengkap penyamaran dan panduan operasional, lihat
-`docs/security/STEALTH_GUIDE.md` (git; tidak dikompilasi ke dalam `/docs`).
+Untuk buku pedoman siluman dan panduan operasional selengkapnya, lihat `docs/security/STEALTH_GUIDE.md` (git; tidak dikompilasi menjadi `/docs`).
 
 ### H. Webhook, Cache Penalaran, Cache Baca
 
-- **Webhook** — pengiriman keluar untuk peristiwa penyedia/akun/tugas.
-  - Dispatcher: `src/lib/webhookDispatcher.ts`
-  - Penyimpanan: tabel SQLite `webhooks` (melalui `src/lib/db/webhooks.ts`)
-  - Dasbor: `/dashboard/webhooks` (langganan, rahasia, riwayat percobaan ulang)
-  - Untuk taksonomi peristiwa dan semantik percobaan ulang, lihat [`docs/frameworks/WEBHOOKS.md`](../frameworks/WEBHOOKS.md).
-- **Cache Penalaran** — blok penalaran yang dapat diputar ulang untuk penyedia yang menghasilkan
-  token pemikiran (Claude, GLMT, dll.) sehingga giliran berturut-turut dapat melewati pemikiran ulang.
-  - Lapisan DB: `src/lib/db/reasoningCache.ts`
+- **Webhook** pengiriman keluar — untuk acara provider/account/task.
+  - Pengirim: `src/lib/webhookDispatcher.ts`
+  - Penyimpanan: tabel `webhooks` SQLite (melalui `src/lib/db/webhooks.ts`)
+  - Dasbor: `/dashboard/webhooks` (langganan, rahasia, riwayat coba lagi)
+  - Untuk taksonomi peristiwa dan coba lagi semantik, lihat [`docs/frameworks/WEBHOOKS.md`](../frameworks/WEBHOOKS.md).
+- **Tembolok Penalaran** — blok penalaran yang dapat diputar ulang untuk penyedia yang mengeluarkan token pemikiran (Claude, GLMT, dll.) sehingga putaran berturut-turut dapat melewati pemikiran ulang.
+  - lapisan DB : `src/lib/db/reasoningCache.ts`
   - Lapisan layanan: `open-sse/services/reasoningCache.ts`
   - Untuk semantik pemutaran ulang, lihat [`docs/routing/REASONING_REPLAY.md`](../routing/REASONING_REPLAY.md).
-- **Cache Baca** — cache respons berumur pendek yang dikunci berdasarkan tanda tangan dan digunakan untuk
-  menyatukan percobaan ulang identik dari SDK hulu yang rusak.
-  - Lapisan DB: `src/lib/db/readCache.ts`
-  - Endpoint statistik: `GET /api/cache/stats`, dasbor di `/dashboard/cache`
+- **Baca Cache** — cache respons berumur pendek yang dikunci dengan tanda tangan dan digunakan untuk menutup percobaan ulang yang identik dari SDKs hulu yang rusak.
+  - lapisan DB : `src/lib/db/readCache.ts`
+  - Titik akhir statistik: `GET /api/cache/stats`, dasbor di `/dashboard/cache`
 
 ## 3) Lapisan Persistensi
 
@@ -533,22 +499,24 @@ DB Status Domain (SQLite):
 - Tabel (dibuat di `src/lib/db/core.ts`): `domain_fallback_chains`, `domain_budgets`, `domain_cost_history`, `domain_lockout_state`, `domain_circuit_breakers`
 - Pola cache write-through: Map dalam memori menjadi sumber otoritatif saat runtime; mutasi ditulis secara sinkron ke SQLite; status dipulihkan dari DB saat cold start
 
-## 4) Permukaan Autentikasi + Keamanan
+## 4) Autentikasi + Permukaan Keamanan
 
 - Autentikasi cookie dasbor: `src/proxy.ts`, `src/app/api/auth/login/route.ts`
 - Pembuatan/verifikasi kunci API: `src/shared/utils/apiKey.ts`
-- Rahasia penyedia disimpan dalam entri `providerConnections`
+- Rahasia penyedia disimpan secara persisten dalam entri `providerConnections`
 - Dukungan proksi keluar melalui `open-sse/utils/proxyFetch.ts` (variabel lingkungan) dan `open-sse/utils/networkProxy.ts` (dapat dikonfigurasi per penyedia atau secara global)
-- Perlindungan SSRF/URL keluar: `src/shared/network/outboundUrlGuard.ts` — memblokir rentang privat/loopback/link-local untuk semua panggilan penyedia
-- Validasi lingkungan runtime: `src/lib/env/runtimeEnv.ts` — skema Zod untuk semua variabel lingkungan, ditampilkan sebagai kesalahan/peringatan saat startup
-- Token sinkronisasi: `src/lib/db/syncTokens.ts` — token dengan cakupan tertentu untuk endpoint pengunduhan bundel konfigurasi; didukung oleh tabel SQLite `sync_tokens` (migrasi `024_create_sync_tokens.sql`)
+- Perlindungan SSRF/URL keluar: `src/shared/network/outboundUrlGuard.ts` — pemeriksaan host pada panggilan penyedia dan target webhook; modenya berasal dari `src/shared/network/outboundUrlGuardPolicy.ts` (flag dalam `docs/reference/ENVIRONMENT.md`)
+- Validasi lingkungan runtime: `src/lib/env/runtimeEnv.ts` — skema Zod untuk semua variabel lingkungan, yang ditampilkan sebagai kesalahan/peringatan saat proses awal
+- Token sinkronisasi: `src/lib/db/syncTokens.ts` — token dengan cakupan untuk endpoint pengunduhan bundel konfigurasi; didukung oleh tabel SQLite `sync_tokens` (migrasi `024_create_sync_tokens.sql`)
 - Autentikasi handshake WebSocket: `src/lib/ws/handshake.ts` — memvalidasi permintaan peningkatan WS melalui kunci API atau cookie sesi
+- Autentikasi WebSocket dasbor langsung: `src/server/ws/liveServer.ts` — sidecar (port `LIVE_WS_PORT`) menerima cookie sesi dasbor atau kunci API Bearer yang memiliki cakupan pengelolaan (`manage`/`admin`); kunci khusus inferensi ditolak. Endpoint penerbit internal `POST /__omniroute_event` hanya menerima peer loopback jika tidak terdapat header lompatan proksi (`x-forwarded-*`, `x-real-ip`, `forwarded`, `via`)
 
 ## 5) Sinkronisasi Cloud
 
 - Inisialisasi penjadwal: `src/lib/initCloudSync.ts`, `src/shared/services/initializeCloudSync.ts`, `src/shared/services/modelSyncScheduler.ts`
 - Tugas berkala: `src/shared/services/cloudSyncScheduler.ts`
 - Tugas berkala: `src/shared/services/modelSyncScheduler.ts`
+- Tugas berkala (opsional per koneksi): `src/shared/services/modelHealthCheckScheduler.ts` — menguji model koneksi, menyembunyikan kegagalan secara otomatis, dan hanya memulihkan model yang disembunyikannya sendiri (`src/lib/db/modelHealthAutoHidden.ts`)
 - Rute kontrol: `src/app/api/sync/cloud/route.ts`
 
 ## Siklus Hidup Permintaan (`/v1/chat/completions`)
@@ -556,46 +524,46 @@ DB Status Domain (SQLite):
 ```mermaid
 sequenceDiagram
     autonumber
-    participant Client as CLI/SDK Client
+    participant Client as Klien CLI/SDK
     participant Route as /api/v1/chat/completions
     participant Chat as src/sse/handlers/chat
     participant Core as open-sse/handlers/chatCore
-    participant Model as Model Resolver
-    participant Auth as Credential Selector
-    participant Exec as Provider Executor
-    participant Prov as Upstream Provider
-    participant Stream as Stream Translator
+    participant Model as Penyelesai Model
+    participant Auth as Pemilih Kredensial
+    participant Exec as Eksekutor Penyedia
+    participant Prov as Penyedia Hulu
+    participant Stream as Penerjemah Aliran
     participant Usage as usageDb
 
     Client->>Route: POST /v1/chat/completions
     Route->>Chat: handleChat(request)
-    Chat->>Model: parse/resolve model or combo
+    Chat->>Model: uraikan/selesaikan model atau kombinasi
 
-    alt Combo model
-        Chat->>Chat: iterate combo models (handleComboChat)
+    alt Model kombinasi
+        Chat->>Chat: iterasikan model kombinasi (handleComboChat)
     end
 
     Chat->>Auth: getProviderCredentials(provider)
-    Auth-->>Chat: active account + tokens/api key
+    Auth-->>Chat: akun aktif + token/kunci API
 
     Chat->>Core: handleChatCore(body, modelInfo, credentials)
-    Core->>Core: detect source format
-    Core->>Core: translate request to target format
+    Core->>Core: deteksi format sumber
+    Core->>Core: terjemahkan permintaan ke format target
     Core->>Exec: execute(provider, transformedBody)
-    Exec->>Prov: upstream API call
-    Prov-->>Exec: SSE/JSON response
-    Exec-->>Core: response + metadata
+    Exec->>Prov: panggilan API hulu
+    Prov-->>Exec: respons SSE/JSON
+    Exec-->>Core: respons + metadata
 
     alt 401/403
         Core->>Exec: refreshCredentials()
-        Exec-->>Core: updated tokens
-        Core->>Exec: retry request
+        Exec-->>Core: token yang diperbarui
+        Core->>Exec: coba ulang permintaan
     end
 
-    Core->>Stream: translate/normalize stream to client format
-    Stream-->>Client: SSE chunks / JSON response
+    Core->>Stream: terjemahkan/normalisasi aliran ke format klien
+    Stream-->>Client: potongan SSE / respons JSON
 
-    Stream->>Usage: extract usage + persist history/log
+    Stream->>Usage: ekstrak penggunaan + simpan riwayat/log
 ```
 
 ## Alur Kombo + Fallback Akun
@@ -808,21 +776,21 @@ Berkas penyimpanan fisik:
 
 ```mermaid
 flowchart LR
-    subgraph LocalHost[Developer Host]
-        CLI[CLI Tools]
-        Browser[Dashboard Browser]
+    subgraph LocalHost[Host Pengembang]
+        CLI[Alat CLI]
+        Browser[Browser Dasbor]
     end
 
-    subgraph ContainerOrProcess[OmniRoute Runtime]
-        Next[Next.js Server\nPORT=20128]
-        Core[SSE Core + Executors]
+    subgraph ContainerOrProcess[Runtime OmniRoute]
+        Next[Server Next.js\nPORT=20128]
+        Core[Inti SSE + Eksekutor]
         MainDB[(storage.sqlite)]
-        UsageDB[(usage tables + log artifacts)]
+        UsageDB[(tabel penggunaan + artefak log)]
     end
 
-    subgraph External[External Services]
-        Providers[AI Providers]
-        SyncCloud[Cloud Sync Service]
+    subgraph External[Layanan Eksternal]
+        Providers[Penyedia AI]
+        SyncCloud[Layanan Sinkronisasi Cloud]
     end
 
     CLI --> Next
@@ -893,41 +861,47 @@ flowchart LR
 - `src/lib/db/*`: impor modul tertentu secara langsung — tanpa barrel (lapisan ekspor ulang `localDb.ts` yang lama telah dihapus)
 - `src/lib/usageDb.ts`: fasad riwayat penggunaan/log panggilan di atas tabel SQLite
 
-## Cakupan Eksekutor Penyedia (Pola Strategi)
+## Cakupan Pelaksana Penyedia (Pola Strategi)
 
-Setiap penyedia memiliki eksekutor khusus yang memperluas `BaseExecutor` (di `open-sse/executors/base.ts`), yang menyediakan pembuatan URL, penyusunan header, percobaan ulang dengan backoff eksponensial, hook penyegaran kredensial, dan metode orkestrasi `execute()`.
+Setiap penyedia memiliki pelaksana khusus yang memperluas `BaseExecutor` (dalam `open-sse/executors/base.ts`), yang menyediakan pembuatan URL, konstruksi header, percobaan ulang dengan backoff eksponensial, kait penyegaran kredensial, dan metode orkestrasi `execute()`.
 
-| Eksekutor                 | Penyedia                                                                                                                                                    | Penanganan Khusus                                                                   |
-| ------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------- |
-| `DefaultExecutor`         | OpenAI, Claude, Gemini, Qwen, OpenRouter, GLM, Kimi, MiniMax, DeepSeek, Groq, xAI, Mistral, Perplexity, Together, Fireworks, Cerebras, Cohere, NVIDIA, dll. | Konfigurasi URL/header dinamis per penyedia                                         |
-| `AntigravityExecutor`     | Google Antigravity                                                                                                                                          | ID proyek/sesi khusus, parsing Retry-After, obfuscation 429                         |
-| `AzureOpenAIExecutor`     | Azure OpenAI                                                                                                                                                | Perutean berbasis deployment, pemberlakuan kueri api-version                        |
-| `BlackboxWebExecutor`     | Blackbox AI (mode web)                                                                                                                                      | Rekayasa balik sesi web dengan emulasi fingerprint TLS                              |
-| `ClaudeIdentityExecutor`  | Claude.ai (jalur CCH)                                                                                                                                       | Pipeline constraint + pemetaan ulang alat, pembentukan fingerprint                  |
-| `CliProxyApiExecutor`     | Penyedia yang kompatibel dengan CLIProxyAPI                                                                                                                 | Penanganan autentikasi dan protokol khusus                                          |
-| `CloudflareAiExecutor`    | Cloudflare Workers AI                                                                                                                                       | Injeksi ID akun, pelacakan penggunaan berbasis Neurons                              |
-| `CodexExecutor`           | OpenAI Codex                                                                                                                                                | Menginjeksi instruksi sistem, memaksakan upaya penalaran                            |
-| `ChatGptWebCodexExecutor` | ChatGPT Web (Codex)                                                                                                                                         | Jembatan Responses API sesi browser dengan penguncian thread/turn                   |
-| `CommandCodeExecutor`     | Command Code                                                                                                                                                | OAuth + rotasi header per sesi                                                      |
-| `CursorExecutor`          | Cursor IDE                                                                                                                                                  | Protokol ConnectRPC, encoding Protobuf, penandatanganan permintaan melalui checksum |
-| `DevinCliExecutor`        | Devin CLI                                                                                                                                                   | Menjembatani siklus hidup tugas Devin melalui modul agen cloud                      |
-| `GithubExecutor`          | GitHub Copilot                                                                                                                                              | Penyegaran token Copilot, header yang meniru VSCode                                 |
-| `GitlabExecutor`          | GitLab Duo                                                                                                                                                  | GitLab OAuth + perutean dengan cakupan proyek                                       |
-| `GlmExecutor`             | Z.AI GLM (termasuk preset `glmt`)                                                                                                                           | Sadar akan anggaran thinking, konstanta preset GLMT                                 |
-| `GrokWebExecutor`         | xAI Grok web                                                                                                                                                | Rekayasa balik sesi web, pemilihan mode (think/standard)                            |
-| `KieExecutor`             | KIE                                                                                                                                                         | Penerbitan token khusus dengan anchor sesi yang berotasi                            |
-| `KiroExecutor`            | AWS CodeWhisperer/Kiro                                                                                                                                      | Format biner AWS EventStream → konversi SSE                                         |
-| `MuseSparkWebExecutor`    | Muse Spark (web)                                                                                                                                            | Rekayasa balik sesi web dengan penjembatanan pesan gambar                           |
-| `NlpCloudExecutor`        | NLP Cloud                                                                                                                                                   | Bentuk body permintaan khusus penyedia                                              |
-| `OpenCodeExecutor`        | OpenCode                                                                                                                                                    | Penyiapan penyedia yang kompatibel dengan AI SDK                                    |
-| `PerplexityWebExecutor`   | Perplexity web                                                                                                                                              | Rekayasa balik sesi web untuk kelanjutan chat                                       |
-| `PetalsExecutor`          | Inferensi terdistribusi Petals                                                                                                                              | Perutean swarm terdesentralisasi                                                    |
-| `PollinationsExecutor`    | Pollinations AI                                                                                                                                             | Tidak memerlukan kunci API, permintaan dibatasi berdasarkan laju                    |
-| `QoderExecutor`           | Qoder AI                                                                                                                                                    | Dukungan PAT dan OAuth, tingkat gratis multi-model                                  |
-| `VertexExecutor`          | Google Vertex AI                                                                                                                                            | Autentikasi akun layanan, endpoint berbasis wilayah                                 |
-| `DevinDesktopExecutor`    | Devin Desktop                                                                                                                                               | Kunci API yang diimpor + streaming chat Connect-protobuf                            |
+| Pelaksana                 | Penyedia                                                                                                                                                     | Penanganan Khusus                                                                     |
+| ------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------ | ------------------------------------------------------------------------------------- |
+| `DefaultExecutor`         | OpenAI, Claude, Gemini, Qwen, OpenRouter, GLM, Kimi, MiniMax, DeepSeek, Groq, xAI, Mistral, Kebingungan, Together, Fireworks, Cerebras, Cohere, NVIDIA, dll. | Konfigurasi URL/header dinamis per penyedia                                           |
+| `AntigravityExecutor`     | Google Antigravity                                                                                                                                           | project/session IDs khusus, Coba Lagi-Setelah penguraian, 429 kebingungan             |
+| `AzureOpenAIExecutor`     | Azure OpenAI                                                                                                                                                 | Perutean berbasis penerapan, penerapan kueri versi api                                |
+| `BlackboxWebExecutor`     | Blackbox AI (mode web)                                                                                                                                       | Pembalikan sesi web dengan emulasi sidik jari TLS                                     |
+| `ClaudeIdentityExecutor`  | Claude.ai ( jalur CCH )                                                                                                                                      | Kendala saluran pipa remap alat +, pembentukan sidik jari                             |
+| `CliProxyApiExecutor`     | Penyedia yang kompatibel dengan CLIProxyAPI                                                                                                                  | Penanganan autentikasi dan protokol khusus                                            |
+| `CloudflareAiExecutor`    | Cloudflare Pekerja AI                                                                                                                                        | Injeksi ID akun, pelacakan penggunaan berbasis Neuron                                 |
+| `CodexExecutor`           | OpenAI Codex                                                                                                                                                 | Menyuntikkan instruksi sistem, memaksakan upaya penalaran                             |
+| `ChatGptWebCodexExecutor` | ChatGPT Web (Codex)                                                                                                                                          | Sesi browser Merespons jembatan API dengan penyematan thread/turn                     |
+| `CommandCodeExecutor`     | Kode Perintah                                                                                                                                                | OAuth + rotasi header per sesi                                                        |
+| `CursorExecutor`          | Cursor IDE                                                                                                                                                   | protokol ConnectRPC, pengkodean Protobuf, penandatanganan permintaan melalui checksum |
+| `DevinCliExecutor`        | Devin CLI                                                                                                                                                    | jembatan siklus hidup tugas Devin melalui modul agen cloud                            |
+| `GithubExecutor`          | GitHub Copilot                                                                                                                                               | penyegaran token Copilot, header yang meniru VSCode                                   |
+| `GitlabExecutor`          | GitLab Duo                                                                                                                                                   | GitLab OAuth + perutean cakupan proyek                                                |
+| `GlmExecutor`             | Z.AI GLM (termasuk `glmt` preset)                                                                                                                            | Sadar anggaran berpikir, konstanta yang telah ditetapkan GLMT                         |
+| `GrokWebExecutor`         | xAI Grok web                                                                                                                                                 | Pembalikan sesi web, pemilihan mode (think/standard)                                  |
+| `KieExecutor`             | KIE                                                                                                                                                          | Penerbitan token khusus dengan jangkar sesi berputar                                  |
+| `KiroExecutor`            | AWS CodeWhisperer/Kiro                                                                                                                                       | AWS EventStream format biner konversi → SSE                                           |
+| `MuseSparkWebExecutor`    | Muse Spark (web)                                                                                                                                             | Pembalikan sesi web dengan penghubung pesan gambar                                    |
+| `NlpCloudExecutor`        | NLP Awan                                                                                                                                                     | Bentuk tubuh permintaan khusus penyedia                                               |
+| `OpenCodeExecutor`        | OpenCode                                                                                                                                                     | pengaturan penyedia yang kompatibel AI SDK                                            |
+| `PerplexityWebExecutor`   | Jaringan kebingungan                                                                                                                                         | Pembalikan sesi web untuk kelanjutan obrolan                                          |
+| `PetalsExecutor`          | Kelopak mendistribusikan inferensi                                                                                                                           | Perutean gerombolan yang terdesentralisasi                                            |
+| `PollinationsExecutor`    | Penyerbukan AI                                                                                                                                               | Tidak diperlukan kunci API, permintaan dengan tarif terbatas                          |
+| `QoderExecutor`           | Qoder AI                                                                                                                                                     | dukungan PAT dan OAuth, tingkat gratis multi-model                                    |
+| `VertexExecutor`          | Google Verteks AI                                                                                                                                            | Otentikasi akun layanan, titik akhir berbasis wilayah                                 |
+| `DevinDesktopExecutor`    | Devin Desktop                                                                                                                                                | Kunci API yang diimpor + Connect-protobuf streaming obrolan                           |
 
-Semua penyedia lainnya (termasuk node kompatibel khusus) menggunakan `DefaultExecutor`.
+Semua penyedia lain (termasuk node khusus yang kompatibel) menggunakan `DefaultExecutor`.
+
+### Pemeriksaan otomatis dan akun sesi web
+
+Tes model, Tes Semua, tes kombo, dan penilaian mengirimkan permintaan obrolan nyata. Penyedia sesi web bertindak sebagai pengguna yang masuk, sehingga setiap permintaan tersebut akan disimpan sebagai percakapan di akun tersebut; penyelidikan otomatis yang meninggalkan percakapan seperti itu membuat akun ditangguhkan (#14780). Oleh karena itu, saluran obrolan menolak setiap target yang dicapai penyelidikan otomatis yang penyedianya mengambil kredensial sesi web, setelah penyedia target diselesaikan dan sebelum kredensial dipilih (`src/lib/providers/chatProbePolicy.ts`). Penolakannya adalah `422` dengan `error.code` `chat_probe_not_isolated`, dan pelari probe melaporkannya sebagai lompatan, bukan kegagalan.
+
+Eksekutor yang menjalankan setiap obrolan dalam mode tanpa riwayat milik penyedia mendeklarasikannya dengan `ChatProbeIsolatingExecutor` (`open-sse/executors/chatProbeIsolation.ts`); penyelidikan ke penyedia itu kemudian diizinkan. ChatGPT Web mendeklarasikan `temporary-chat`. Sematkan deklarasi ke mekanismenya dengan pengujian, sehingga klaim tidak dapat bertahan lebih lama dari kode yang menjadikannya benar.
 
 ## Matriks Kompatibilitas Penyedia
 
@@ -1091,11 +1065,11 @@ kompatibilitas lama. Kontrak runtime saat ini menggunakan:
 - migrasi skema SQLite dan hook peningkatan otomatis saat startup
 - jalur kompatibilitas migrasi JSON lama → SQLite
 
-## 6) Pelindung SSRF / URL Keluar
+## 6) SSRF / Penjaga URL Keluar
 
-- `src/shared/network/outboundUrlGuard.ts` memblokir semua URL target privat/loopback/link-local sebelum mencapai eksekutor penyedia
-- Rute penemuan dan validasi model penyedia menggunakan `src/shared/network/safeOutboundFetch.ts` yang menerapkan pelindung sebelum setiap permintaan keluar
-- Kesalahan pelindung ditampilkan sebagai `URL_GUARD_BLOCKED` dengan HTTP 422 dan dicatat ke jejak audit kepatuhan melalui `providerAudit.ts`
+- `BaseExecutor.assertOutboundUrlAllowed` (`open-sse/executors/base.ts`) menerapkan `src/shared/network/outboundUrlGuard.ts` pada permintaan obrolan yang dikirim melalui `BaseExecutor.execute()`. Dalam mode publik saja (`OMNIROUTE_ALLOW_LOCAL_PROVIDER_URLS=false` dengan tanda privat dinonaktifkan) ia memblokir host privat dan loopback serta 169.254.0.0/16; di setiap mode lainnya, ia memblokir host metadata cloud. Ia memeriksa nama host atau IP literal seperti yang tertulis, sebelum pencarian DNS. Penyedia lokal bawaan melewatkannya.
+- Rute penemuan dan validasi model penyedia menggunakan `src/shared/network/safeOutboundFetch.ts` yang menerapkan penjagaan sebelum setiap permintaan keluar
+- Kesalahan penjaga muncul sebagai `URL_GUARD_BLOCKED` dengan HTTP 503 (`getSafeOutboundFetchErrorStatus`; rute penemuan model mengembalikan 400), dan blok SSRF asli selama validasi dicatat ke jejak audit sebagai peristiwa `provider.validation.ssrf_blocked`
 
 ## Observabilitas dan Sinyal Operasional
 

@@ -4,13 +4,13 @@
 
 ---
 
-> Server Model Context Protocol cu 110 instrumente pentru operațiuni de rutare, cache, compresie, memorie, abilități, proxy, pool, Radar și surse de context.
+> Server Model Context Protocol cu 129 instrumente pentru operațiuni de rutare, cache, compresie, memorie, abilități, proxy, pool, Radar și surse de context.
 >
-> Sursa de adevăr: `open-sse/mcp-server/server.ts` calculează **110 instrumente unice** cu `countUniqueMcpTools()`: 45 de definiții canonice (inclusiv cele șase instrumente pentru ciclul de viață CCR, trioul agent-skills, `omniroute_radar_catalog` și `omniroute_x_search`), plus memorie (3), abilități (4), abilități GitHub (3), pool (6), gamificare (8), pluginuri (8), Notion (6), Obsidian (22), corpus local (3) și două instrumente de compresie exclusiv RTK.
+> Sursa adevărului: `open-sse/mcp-server/server.ts` numără nume distincte de instrumente cu `countUniqueMcpTools()`. Se alătură definițiilor canonice din `schemas/tools.ts` cu modulele de memorie, abilități, abilități de agent, abilități GitHub, pool, gamification, plugin, Notion, Obsidian, corpus local, compresie și Rosebud. Un instrument definit în mai mult de un modul contează o dată. Pentru numărul curent, rulați `npm run facts -- --key=code.mcpTools` dintr-o verificare sursă.
 
 ## Instalare
 
-OmniRoute MCP este integrat. Porniți-l cu:
+OmniRoute MCP este încorporat. Începeți cu:
 
 ```bash
 omniroute --mcp
@@ -19,48 +19,49 @@ omniroute --mcp
 Sau prin transportul open-sse:
 
 ```bash
-# Transport HTTP cu streaming (portul 20130)
-omniroute --dev  # MCP pornește automat la endpoint-ul /mcp
+# Streamable HTTP transport (default port 20128, in-process on the dashboard server)
+omniroute                                          # start the dashboard server
+omniroute mcp enable --transport streamable-http   # from another shell; HTTP is off by default
+# Client endpoint: http://localhost:20128/api/mcp/stream
+# stdio: omniroute --mcp
 ```
 
-Transporturile HTTP (`sse` / `streamable-http`, furnizate în același proces de serverul tabloului de bord) sunt
-dezactivate în mod implicit și, anterior, puteau fi comutate numai din pagina `/dashboard/mcp`. Începând cu v3.8.51,
-CLI-ul oferă funcționalitate echivalentă:
+Transporturile HTTP (`sse` / `streamable-http`, servite în proces de serverul tabloului de bord) sunt dezactivate în mod implicit și anterior puteau comuta doar din pagina `/dashboard/mcp`. Începând cu v3.8.51, CLI are paritate:
 
 ```bash
-omniroute mcp status                                  # activat/online, transport, numărul de instrumente
+omniroute mcp status                                  # enabled/online, transport, tool count
 omniroute mcp enable [--transport stdio|sse|streamable-http]
 omniroute mcp disable
-omniroute mcp restart                                 # resetează sesiunile sse/streamable-http active
+omniroute mcp restart                                 # resets active sse/streamable-http sessions
 ```
 
-`mcp enable`/`mcp disable` trimit o solicitare PATCH pentru aceeași setare `mcpEnabled` (și, opțional, `mcpTransport`)
-pe care tabloul de bord o comută prin `/api/settings`. `mcp restart` apelează `POST /api/mcp/restart`: închide
-sesiunile `sse`/`streamable-http` active, astfel încât următoarea solicitare să efectueze o reinițializare curată, returnează
-`409` dacă MCP este dezactivat și `501` pentru transportul `stdio` (clienții stdio își gestionează propriul
-subproces — nu există niciun identificator intern de proces care să poată fi repornit).
+`mcp enable`/`mcp disable` PATCH același `mcpEnabled` (și opțional `mcpTransport`) setarea tabloului de bord comută prin `/api/settings`. `mcp restart` apelează `POST /api/mcp/restart`: distruge sesiunile active `sse`/`streamable-http`, astfel încât următoarea solicitare se reinițializează curat, returnează `409` dacă MCP este dezactivat și `501` pentru transportul `stdio` (clienții stdio dețin propriul subproces — nu există un handle în proces pentru a reporni).
 
 ## Transporturi
 
-Serverul MCP expune trei transporturi, toate bazate pe aceeași fabrică `createMcpServer()`:
+Serverul MCP expune trei transporturi, toate susținute de aceeași fabrică `createMcpServer()` :
 
-| Transport         | Unde                                         | Când se utilizează                                          |
-| :---------------- | :------------------------------------------- | :---------------------------------------------------------- |
-| `stdio`           | `open-sse/mcp-server/server.ts`              | Integrări IDE (Claude Desktop, Cursor etc.)                 |
-| `sse`             | `POST/GET /api/mcp/sse` prin `httpTransport` | Clienți browser/agent care necesită un flux de evenimente   |
-| `streamable-http` | `POST/GET/DELETE /api/mcp/stream`            | Clienți HTTP cu sesiuni multiple (antetul `mcp-session-id`) |
+| Transport         | Unde                                         | Când să utilizați                                              |
+| :---------------- | :------------------------------------------- | :------------------------------------------------------------- |
+| `stdio`           | `open-sse/mcp-server/server.ts`              | integrări IDE (Claude Desktop, Cursor etc.)                    |
+| `sse`             | `POST/GET /api/mcp/sse` prin `httpTransport` | clienții Browser/agent care au nevoie de un flux de evenimente |
+| `streamable-http` | `POST/GET/DELETE /api/mcp/stream`            | Clienți HTTP cu mai multe sesiuni (antet `mcp-session-id` )    |
 
-Transportul HTTP activ (`sse` sau `streamable-http`) este selectat prin setarea `mcpTransport`. Schimbarea transportului închide sesiunile existente pe celălalt transport.
+Transportul HTTP activ (`sse` sau `streamable-http`) este selectat de setarea `mcpTransport`. Comutarea transporturilor închide sesiunile existente pe celălalt transport.
 
-### Acces de la distanță (ocolire prin domeniul manage)
+### Acces de la distanță (manage-scope bypass)
 
-`/api/mcp/*` se află în nivelul LOCAL_ONLY (`src/server/authz/routeGuard.ts`) — în mod implicit, numai gazdele loopback (`localhost`, `127.0.0.1`, `::1`) îl pot accesa. Începând cu v3.8.2, clienții non-loopback se pot conecta dacă prezintă un antet `Authorization: Bearer <api-key>` a cărui cheie include domeniul `manage`. Aceasta este singura modalitate de a accesa serverul MCP de la distanță printr-un tunel, un proxy invers sau un nume de gazdă public.
+[Instrumentele și instrumentele de joc Rosebud](../providers/ROSEBUD.md) necesită o acreditări de gestionare și un apelant local sau LAN. Se aplică și restricțiile de conectare cu cheia API.
+
+`/api/mcp/*` se află în nivelul LOCAL_ONLY (`src/server/authz/routeGuard.ts`). Protectorul de rută recunoaște loopback-ul și peer-ul LAN privat de încredere. Alți clienți pot ajunge la transporturi atunci când bypass-ul `/api/mcp/` configurat este activat și prezintă un `Authorization: Bearer <api-key>` cu `mcp:connect`, `manage` sau `admin`. O sesiune de tablou de bord autentificată poate satisface și această ocolire.
+
+Pentru un client MCP la distanță, acordați `mcp:connect` plus domeniile instrumentelor de care are nevoie; de exemplu, `mcp:connect` și `read:health` permit conectarea și apelarea `omniroute_get_health`. Numai domeniul conexiunii nu autorizează operațiunile cu scule. Verificările instrumentului sunt obligatorii pentru cheile HTTP/SSE fără `manage` sau `admin`, indiferent de `OMNIROUTE_MCP_ENFORCE_SCOPES`.
 
 ```bash
-# Acordați domeniul manage: deschideți pagina API Keys din tabloul de bord și activați
-# „Management Access” pentru cheie sau trimiteți POST cu scopes:["manage"] la creare.
+# Create an OmniRoute key with mcp:connect and the required tool scopes.
+# A key with manage or admin also passes the remote route gate.
 
-# Apoi conectați-vă de la un client MCP aflat la distanță:
+# Then connect from a remote MCP client:
 curl -i \
   -H "Host: your-public-host.example" \
   -H "Authorization: Bearer sk-…" \
@@ -70,7 +71,17 @@ curl -i \
   https://your-public-host.example/api/mcp/stream
 ```
 
-O cheie fără domeniul manage (sau absența Bearer) returnează `403 LOCAL_ONLY`. Prefixul înrudit `/api/cli-tools/runtime/*` NU poate fi ocolit în mod intenționat — consultați [Nivelurile de protecție a rutelor — excepția pentru domeniul manage](../security/ROUTE_GUARD_TIERS.md#manage-scope-carve-out).
+Un client extern care nu poate satisface bypass-ul activat returnează `403 LOCAL_ONLY`. Dezactivarea `localOnlyManageScopeBypassEnabled` sau eliminarea prefixului `/api/mcp/` dezactivează accesul la rută externă chiar și pentru o cheie de gestionare. Prefixul fratelui `/api/cli-tools/runtime/*` nu poate fi ocolit în mod intenționat — consultați [Straturile de gardă rută — Manage-scope carve-out](../security/ROUTE_GUARD_TIERS.md#manage-scope-carve-out).
+
+### Validarea originii
+
+După autentificare, fiecare solicitare de a `/api/mcp/*` — transporturile și rutele de gestionare, cum ar fi `status`, `tools`, `audit` și `restart` — are antetul `Origin` validat, indiferent de apelant (tasta API, token CLI, sesiune de tablou de bord sau loopback anonim cu acces la autentificare). Aceasta este protecția de relegare a DNS pe care o necesită specificația MCP Streamable HTTP.
+
+- **Fără antet `Origin`** → permis. Clienții OmniRoute CLI, SDK și IDE nu trimit unul.
+- **Permis `Origin`** → `localhost`, `127.0.0.1` sau `[::1]` pe orice port sau propria origine publică a lui OmniRoute: `OMNIROUTE_PUBLIC_BASE_URL` / `NEXT_PUBLIC_BASE_URL` / `NEXT_PUBLIC_APP_URL`, originea redirecționată a unui proxy invers de încredere (`OMNIROUTE_TRUST_PROXY`, numai când nu este setată nicio bază URL ) sau o gazdă loopback/LAN IP directă. Antetul `Host` singur nu face niciodată o origine de încredere.
+- **Orice alt `Origin`, inclusiv `null`** → `403` cu un corp de eroare JSON-RPC: `id: null`, `error.code: -32000`, `error.data.code: "INVALID_ORIGIN"`. O sesiune de tablou de bord care prezintă un token CSRF valid este încă acceptată, ca și pentru alte scrieri de tablou de bord.
+
+Un browser MCP client servit în spatele unui proxy invers are nevoie `OMNIROUTE_PUBLIC_BASE_URL`; nu există o listă permisă pentru alte origini. CORS preflight (`OPTIONS`) nu este verificată la origine; cererea care urmează este.
 
 ## Configurarea IDE-ului
 
@@ -123,53 +134,40 @@ Cursor, Cline și a clienților MCP compatibili.
 
 ## Instrumente de compresie (13)
 
-| Instrument                          | Domenii de acces    | Descriere                                                                                                                                |
-| :---------------------------------- | :------------------ | :--------------------------------------------------------------------------------------------------------------------------------------- |
-| `omniroute_compression_status`      | `read:compression`  | Setări de compresie, rezumat analitic și statistici care țin cont de cache (include metadatele `analytics.mcpDescriptionCompression`)    |
-| `omniroute_compression_configure`   | `write:compression` | Configurează modul de compresie, pragul, raportul țintă, păstrarea promptului de sistem și comutatorul pentru compresia descrierilor MCP |
-| `omniroute_set_compression_engine`  | `write:compression` | Selectează motorul activ (off/caveman/rtk/stacked) și intensitatea Caveman/RTK                                                           |
-| `omniroute_list_compression_combos` | `read:compression`  | Listează combinațiile de compresie denumite și fluxurile lor de motoare                                                                  |
-| `omniroute_compression_combo_stats` | `read:compression`  | Analize grupate după combinația de compresie și motor                                                                                    |
-| `omniroute_ccr_store`               | `write:compression` | Stochează conținut izolat per apelant în spațiul CCR limitat din memorie și returnează un marcaj plus o referință `ccr://`               |
-| `omniroute_ccr_retrieve`            | `read:compression`  | Recuperează integral conținutul CCR sau folosind modurile de început, sfârșit, linii, grep și statistici                                 |
-| `omniroute_ccr_inspect`             | `read:compression`  | Inspectează metadatele CCR deținute de apelant fără a returna conținutul                                                                 |
-| `omniroute_ccr_list`                | `read:compression`  | Listează metadatele paginate pentru blocurile CCR deținute de apelant                                                                    |
-| `omniroute_ccr_delete`              | `write:compression` | Șterge un bloc CCR deținut de apelant                                                                                                    |
-| `omniroute_ccr_stats`               | `read:compression`  | Raportează utilizarea memoriei per apelant, contoarele ciclului de viață și limitele spațiului de stocare                                |
-| `omniroute_rtk_discover`            | `read:compression`  | Descoperă zgomotul recurent în eșantioanele de ieșire RTK incluse voluntar                                                               |
-| `omniroute_rtk_learn`               | `read:compression`  | Generează o versiune preliminară revizuibilă a filtrului RTK din eșantioanele incluse voluntar                                           |
+| Instrument                          | Domenii de aplicare | Descriere                                                                                                                                   |
+| :---------------------------------- | :------------------ | :------------------------------------------------------------------------------------------------------------------------------------------ |
+| `omniroute_compression_status`      | `read:compression`  | Setări de compresie, rezumat a analizelor și statistici care țin seama de cache (include metadatele `analytics.mcpDescriptionCompression` ) |
+| `omniroute_compression_configure`   | `write:compression` | Configurați modul de compresie, pragul, raportul țintă, conservarea promptului de sistem, comutatorul de compresie al descrierii MCP        |
+| `omniroute_set_compression_engine`  | `write:compression` | Alegeți motorul activ (off/caveman/rtk/stacked) și intensitatea Caveman/RTK                                                                 |
+| `omniroute_list_compression_combos` | `read:compression`  | Listați combo-urile de compresie numite și conductele lor de motor                                                                          |
+| `omniroute_compression_combo_stats` | `read:compression`  | Analize grupate după combo de compresie și motor                                                                                            |
+| `omniroute_ccr_store`               | `write:compression` | Stocați conținutul izolat de apelant în magazinul CCR delimitat din memorie și returnați un marker plus referință `ccr://`                  |
+| `omniroute_ccr_retrieve`            | `read:compression`  | Preluați conținutul CCR în întregime sau cu modurile cap, coadă, linii, grep și statistici                                                  |
+| `omniroute_ccr_inspect`             | `read:compression`  | Inspectați metadatele CCR deținute de apelant fără a returna conținut                                                                       |
+| `omniroute_ccr_list`                | `read:compression`  | Listează metadatele paginate pentru blocurile CCR deținute de apelant                                                                       |
+| `omniroute_ccr_delete`              | `write:compression` | Ștergeți un bloc CCR deținut de apelant                                                                                                     |
+| `omniroute_ccr_stats`               | `read:compression`  | Raportați utilizarea memoriei pentru apelant, contoarele ciclului de viață și limitele stocării                                             |
+| `omniroute_rtk_discover`            | `read:compression`  | Descoperiți zgomotul recurent în mostrele de ieșire RTK opt-in                                                                              |
+| `omniroute_rtk_learn`               | `read:compression`  | Generați o schiță de filtru RTK care poate fi revizuită din mostre de înscriere                                                             |
 
-Intrările CCR sunt păstrate doar în memorie și dispar la repornire. Fiecare bloc este limitat la 2 MiB, fiecare
-principal la 16 MiB, iar spațiul de stocare global la 64 MiB. În mod implicit, intrările au un TTL de 24 de ore (maximum
-șapte zile). Recuperarea MCP integrală este limitată la 256 KiB; blocurile mai mari rămân disponibile prin
-modurile cu intervale și grep. Stocarea, recuperarea, listarea, inspectarea, ștergerea și statisticile sunt izolate în funcție de
-principalul cheii API autentificate. Înregistrările de audit conțin hash-uri și metadate privind dimensiunea, niciodată conținutul.
+Intrările CCR folosesc un magazin cu două niveluri: un nivel în memorie fierbinte susținut, pe timpi de execuție non-cloud locale, de un nivel SQLite durabil (`ccr_blocks`, activat în mod implicit), astfel încât un bloc supraviețuiește evacuării sau repornirii până când TTL său se epuizează — cu excepția blocurilor de peste 512 KB, care `COMPRESSION_CCR_DURABLE_STORE=false` rămân în timp de rulare în cloud. Scrierea durabilă este cel mai bun efort: este abandonată în timp ce 1.000 de scrieri sunt deja în așteptare și o scriere SQLite eșuată este înregistrată, nu reîncercată, astfel încât acel bloc se pierde la repornire. Fiecare bloc este limitat la 2 MiB, fiecare principal la 16 MiB, iar magazinul global la 64 MiB. Intrările implicit la un TTL de 24 de ore (maximum șapte zile). Recuperarea completă MCP este limitată la 256 KiB; blocurile mai mari rămân disponibile prin modurile ranged și grep. Stocarea, preluarea, listarea, inspecția, ștergerea și statisticile sunt izolate de principalul cheie API autentificată. Înregistrările de audit conțin hash-uri și metadate de dimensiune, niciodată conținut. Detaliile orientate către operator (cei doi markeri, cerințele prealabile ale clientului, `codemode:false`, domenii per instrument, paginarea și o matrice de diagnosticare) sunt disponibile în [Compression Engines → Precondiții / ghid al operatorului](../compression/COMPRESSION_ENGINES.md#prerequisites--operator-guide-ccr--session-dedup).
 
-`omniroute_compression_status` raportează separat compresia descrierilor MCP în
-`analytics.mcpDescriptionCompression`. Valorile respective sunt estimări ale dimensiunii metadatelor pentru descrierile MCP care pot fi listate
-(`tools`, `prompts`, `resources` și `resourceTemplates`); acestea nu sunt înregistrări ale utilizării furnizorului
-și sunt marcate cu `source: "mcp_metadata_estimate"`.
+`omniroute_compression_status` raportează comprimarea descrierii MCP separat sub `analytics.mcpDescriptionCompression`. Aceste valori sunt estimări ale dimensiunii metadatelor pentru descrierile listabile MCP (`tools`, `prompts`, `resources` și `resourceTemplates`); nu sunt chitanțe de utilizare a furnizorului și sunt marcate cu `source: "mcp_metadata_estimate"`.
 
 ### Filtrul arborelui de accesibilitate MCP (v3.8.0)
 
-Separat de instrumentele de compresie de mai sus, OmniRoute include un filtru post-execuție care
-comprimă **rezultatele instrumentelor** MCP pentru browser/accesibilitate înainte ca acestea să fie returnate
-agentului. Acest filtru nu este el însuși un instrument — rulează transparent pentru orice rezultat al unui instrument care conține
-text detaliat al arborelui de accesibilitate sau al instantaneului browserului (≥2000 de caractere).
+Separat de instrumentele de compresie de mai sus, OmniRoute include un filtru post-execuție care comprimă** rezultatele instrumentului** de instrumente MCP browser/accessibility înainte ca acestea să fie returnate agentului. Acest filtru nu este în sine un instrument — rulează transparent pe orice rezultat al instrumentului care conține un arbore de accesibilitate verbos sau un text instantaneu al browserului (≥ 2000 de caractere).
 
-Comportamente principale:
+Comportamente cheie:
 
-- Restrânge ≥30 de linii-surori consecutive repetate într-un rezumat cu începutul + sfârșitul
-- Păstrează ancorele `[ref=eXX]` necesare pentru Playwright/utilizarea computerului
-- Trunchiază forțat textul supradimensionat (>50.000 de caractere), incluzând un indiciu de navigare
-- Economii estimate: **60–80%** pentru sarcinile utile ale instantaneelor browserului
+- Restrânge ≥ 30 de linii de frate repetate consecutive în rezumatul capului + coada
+- Păstrează ancorele `[ref=eXX]` cerute de Playwright/computer-use
+- Trunchiază complet textul supradimensionat (> 50.000 de caractere) cu un indiciu de navigare
+- Economii așteptate:** 60–80%** pe încărcăturile utile de instantanee ale browserului
 
-Configurare: `compression.mcpAccessibility` în setările globale (migrarea 056).
-Implementare: `open-sse/services/compression/engines/mcpAccessibility/`.
-Documentație completă: [Motoare de compresie — Filtrul arborelui de accesibilitate MCP](../compression/COMPRESSION_ENGINES.md#mcp-accessibility-tree-filter).
+Configurare: `compression.mcpAccessibility` în setările globale (migrarea 056). Implementare: `open-sse/services/compression/engines/mcpAccessibility/`. Documente complete: [Motoare de compresie — MCP Filtru arbore de accesibilitate](../compression/COMPRESSION_ENGINES.md#mcp-accessibility-tree-filter).
 
-Consultați [Motoare de compresie](../compression/COMPRESSION_ENGINES.md) și [Compresia RTK](../compression/RTK_COMPRESSION.md) pentru
-modelul de compresie la execuție pe care se bazează aceste instrumente.
+Consultați [Motoarele de compresie](../compression/COMPRESSION_ENGINES.md) și [RTK Compression](../compression/RTK_COMPRESSION.md) pentru modelul de compresie de rulare din spatele acestor instrumente.
 
 ## Instrumente 1Proxy (3)
 
@@ -242,9 +240,7 @@ Consultați [AGENT-SKILLS.md](./AGENT-SKILLS.md) pentru catalogul complet și mo
 
 ## Cadre conexe (v3.8.0)
 
-Inventarul de instrumente MCP de mai sus (110 instrumente unice, calculat de `countUniqueMcpTools()`) este în mod intenționat
-limitat la operațiunile de rutare/cache/comprimare/memorie/abilități/proxy/surse de context din timpul execuției. Două cadre adiacente
-sunt livrate împreună cu serverul MCP în v3.8.0 și sunt documentate separat:
+Inventarul instrumentului MCP de mai sus (numărât cu `countUniqueMcpTools()`) este în mod intenționat acoperit pentru operațiunile routing/cache/compression/memory/skills/proxy/context-source din timpul de execuție. Două cadre adiacente sunt livrate împreună cu serverul MCP în v3.8.0 și sunt documentate separat:
 
 ### Agenți cloud
 
@@ -289,80 +285,73 @@ Atât transportul SSE, cât și transportul HTTP cu streaming sunt blocate pân�
 
 ---
 
-## Autentificare și Scopes
+## Autentificare și domenii
 
-Instrumentul MCP citește șirurile de scope de la apelant. Această verificare este unul dintre cele trei spații de nume independente. O trecere de la un verificator nu este o trecere de la ceilalți. Regulile sunt [Trei spații de nume pentru scope](#trei-spații-de-nume-pentru-scope). Catalogul de instrumente este [Scopes pentru instrumentul MCP](#scopes-pentru-instrumentul-mcp).
+Instrumentul MCP apelează la citirea șirurilor de domeniu de la apelant. Verificarea este unul dintre cele trei spații de nume independente. O pasă de la o piesă nu este o pasă de la celelalte. Regulile sunt [spații de nume de trei domenii](#three-scope-namespaces). Catalogul de instrumente este [MCP tool scopes](#mcp-tool-scopes).
 
-### Trei spații de nume pentru scope
+### Trei spații de nume de domeniu
 
-`manage` pe o cheie API, `read:compression` pe un instrument MCP și `read` pe un token de acces `oma_live_…` sunt trei granturi diferite. Apelanții care trimit un token de acces `read` către o rută de management care modifică datele primesc HTTP 403 `Access token scope 'read' is insufficient; 'write' required.` Acest rang este `scopeSatisfies`. Nu consultă tabelul MCP, iar potrivitorul MCP nu îl consultă.
+`manage` pe o cheie API, `read:compression` pe un instrument MCP și `read` pe un jeton de acces `oma_live_…` sunt trei granturi diferite. Apelanții care trimit un jeton de acces `read` către o rută de gestionare mutantă primesc HTTP 403 `Access token scope 'read' is insufficient; 'write' required.` Acel rang este `scopeSatisfies`. Nu consultă tabelul MCP, iar potrivitorul MCP nu îl consultă.
 
-| Spațiu de nume        | Credențial                                                       | Verificator            | O trecere permite                                            |
-| :-------------------- | :--------------------------------------------------------------- | :--------------------- | :----------------------------------------------------------- |
-| Management cheie API  | `api_keys.scopes`                                                | `hasManageScope`       | REST de management pentru acea cheie Bearer                  |
-| Aditiv cheie API      | același array, un șir exact                                      | ajutorul numit mai jos | Doar acea capacitate                                         |
-| Scopes instrument MCP | același array, altfel MCP `_meta`, altfel `OMNIROUTE_MCP_SCOPES` | `scopeMatches`         | Acel instrument, odată ce aplicarea este activată            |
-| Token de acces        | `oma_live_…`                                                     | `scopeSatisfies`       | Ruta de management a cărei metodă și cale necesită acel rang |
+| Spațiu de nume            | Acreditare                                                                           | dama                   | O trecere permite                                            |
+| :------------------------ | :----------------------------------------------------------------------------------- | :--------------------- | :----------------------------------------------------------- |
+| Gestionarea cheilor API   | `api_keys.scopes`                                                                    | `hasManageScope`       | Management REST pentru acea cheie de purtător                |
+| Aditiv pentru cheia API   | aceeași matrice, un șir exact                                                        | ajutorul numit mai jos | Numai acea capacitate                                        |
+| lunete de instrumente MCP | aceeași matrice, altfel MCP `_meta` (numai HTTP/SSE ), altfel `OMNIROUTE_MCP_SCOPES` | `scopeMatches`         | Acest instrument, odată ce aplicarea este activată           |
+| Jeton de acces            | `oma_live_…`                                                                         | `scopeSatisfies`       | Ruta de management a cărei metodă și cale necesită acel rang |
 
-Crearea fiecărui credențial este acoperită în [Autentificare Management](../guides/MANAGEMENT-AUTH.md).
+Autentificarea fiecărei acreditări este acoperită în [Management Authentication](../guides/MANAGEMENT-AUTH.md).
 
-#### Scopes cheie API
+#### Domenii de aplicare a cheii API
 
-Un array `api_keys.scopes` alimentează două sarcini. Acestea utilizează funcții diferite.
+O matrice `api_keys.scopes` alimentează două joburi. Ei folosesc diferite funcții.
 
-**REST de management.** `manage` și `admin` sunt membrii `MANAGEMENT_API_KEY_SCOPES` (`src/shared/constants/managementScopes.ts`). `hasManageScope` este ceea ce autorizează rutele de management pentru acea cheie. `admin` are capacități de management pe acele rute. Cuvântul `admin` aici nu este rangul tokenului de acces și nu se extinde în scopes-urile instrumentului MCP.
+**Management REST.** `manage` și `admin` sunt membrii lui `MANAGEMENT_API_KEY_SCOPES` (`src/shared/constants/managementScopes.ts`). `hasManageScope` este ceea ce autorizează rutele de gestionare pentru acea cheie. `admin` este capabil de gestionare pe acele rute. Cuvântul `admin` aici nu este rangul jetonului de acces și nu se extinde în domeniile instrumentului MCP.
 
-**Șiruri aditive.** Fiecare este un test de membru exact, și fiecare rămâne în afara `MANAGEMENT_API_KEY_SCOPES`.
+**Șiruri aditive.** Fiecare este un test exact de membru și fiecare rămâne în afara `MANAGEMENT_API_KEY_SCOPES`.
 
-| Scope                          | O trecere permite                                                                                                                                                          |
-| :----------------------------- | :------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `mcp:connect`                  | Excepția non-loopback `/api/mcp/` LOCAL_ONLY (`hasMcpConnectOrManageScope`). O cheie cu `manage` sau `admin` trece totuși de acea excepție.                                |
-| `self:usage`                   | `GET /api/v1/me/status` pentru această cheie (`src/app/api/v1/me/status/route.ts`). `POST /api/keys` adaugă acest scope la creare (`normalizeSelfServiceScopesForCreate`). |
-| `self:account-quota`           | Cotele de cont upstream în acel payload de stare (`src/lib/usage/apiKeySelfService.ts`). Ruta de stare necesită în continuare `self:usage`.                                |
-| `policy:bypass-provider-quota` | Apelurile de inferență ale acestei chei sar peste politica de cotă a furnizorului (`hasProviderQuotaBypassScope` în `src/sse/handlers/chat.ts`).                           |
+| Domeniul de aplicare           | O trecere permite                                                                                                                                                            |
+| :----------------------------- | :--------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `mcp:connect`                  | Numai `/api/mcp/` LOCAL_ONLY care nu este loopback (`hasMcpConnectOrManageScope`). O cheie cu `manage` sau `admin` încă mai trece de acel carve-out.                         |
+| `self:usage`                   | `GET /api/v1/me/status` pentru această cheie (`src/app/api/v1/me/status/route.ts`). `POST /api/keys` adaugă acest domeniu la creare (`normalizeSelfServiceScopesForCreate`). |
+| `self:account-quota`           | Cote de cont în amonte în cadrul acelei sarcini utile de stare (`src/lib/usage/apiKeySelfService.ts`). Ruta de stare necesită încă `self:usage`.                             |
+| `policy:bypass-provider-quota` | Apelurile de inferență ale acestei chei omit politica de cotă a furnizorului (`hasProviderQuotaBypassScope` în `src/sse/handlers/chat.ts`).                                  |
 
 #### Potrivire
 
-Catalogul este tabelul de sub [Scopes pentru instrumentul MCP](#scopes-pentru-instrumentul-mcp). Nu tratați `MCP_SCOPE_LIST` din `src/shared/constants/mcpScopes.ts` ca acel catalog: este subsetul tipizat original. Instrumentele ulterioare declară scopes suplimentare pe lângă acesta (`read:notion`, `read:skills`, `read:local-corpus` și restul tabelului).
+Catalogul este tabelul din [domeniul de aplicare al instrumentului MCP](#mcp-tool-scopes). Nu tratați `MCP_SCOPE_LIST` în `src/shared/constants/mcpScopes.ts` ca acel catalog: este subsetul original tipizat. Instrumentele ulterioare declară domenii suplimentare lângă el (`read:notion`, `read:skills`, `read:local-corpus` și restul tabelului).
 
-`evaluateToolScopes` din `open-sse/mcp-server/scopeEnforcement.ts` permite un apel atunci când fiecare scope necesar se potrivește cu un scope acordat:
+`evaluateToolScopes` în `open-sse/mcp-server/scopeEnforcement.ts` permite un apel atunci când fiecare domeniu necesar se potrivește cu un domeniu acordat:
 
-- `*` se potrivește cu fiecare scope necesar.
-- Un scope acordat care se termină cu `*` se potrivește cu un scope necesar care începe cu prefixul dinaintea asteriscului. `read:*` se potrivește cu `read:compression`.
-- Fiecare alt scope acordat se potrivește doar cu șirul necesar identic.
+- `*` se potrivește cu fiecare domeniu necesar.
+- Un domeniu de aplicare acordat care se termină în `*` se potrivește cu un domeniu obligatoriu care începe cu prefixul înainte de stea. `read:*` se potrivește `read:compression`.
+- Orice alt domeniu de aplicare acordat se potrivește numai cu șirul necesar identic.
 
-O cheie ale cărei scopes sunt `["manage"]` eșuează `scopeMatches` pentru `read:compression`. Același apel eșuează pentru `admin`, `mcp:connect`, `read` și `write` atunci când acestea sunt singurele șiruri acordate. Nu există o ierarhie între scopes-urile instrumentului MCP dincolo de `*` final.
+O cheie ale cărei domenii sunt `["manage"]` eșuează `scopeMatches` pentru `read:compression`. Același apel eșuează pentru `admin`, `mcp:connect`, `read` și `write` atunci când acestea sunt singurele șiruri de caractere acordate. Nu există o ierarhie între domeniile instrumentului MCP dincolo de `*` final.
 
-Aplicarea este dezactivată dacă `OMNIROUTE_MCP_ENFORCE_SCOPES=true` (implicit `false`). Cât timp este dezactivată, `evaluateToolScopes` permite apelul și sare peste catalog. Cât timp este activată, HTTP utilizează `api_keys.scopes` ale cheii Bearer ca `authInfo` (vezi [Legarea scope-ului HTTP per-cheie](#legarea-scope-ului-http-per-cheie-7895)). Când niciun scope de cheie nu se rezolvă, setul acordat trece la MCP `_meta`, apoi `OMNIROUTE_MCP_SCOPES`.
+`OMNIROUTE_MCP_ENFORCE_SCOPES=true` permite aplicarea la nivel global (implicit `false`). Aplicarea este, de asemenea, obligatorie ori de câte ori HTTP/SSE rezolvă domeniile unei chei din `authInfo` și cheii nu au `manage` sau `admin`, inclusiv solicitările făcute prin loopback. În fluxurile rămase, indicatorul global controlează dacă `evaluateToolScopes` verifică catalogul. HTTP/SSE leagă `api_keys.scopes` ul cheii Bearer la `authInfo` independent de acel steag (vezi [Legarea domeniului HTTP per-cheie](#per-key-http-scope-binding-7895) ). Când nu se rezolvă sfera cheii, setul acordat ajunge la MCP `_meta` (onorat numai pentru apelanții HTTP/SSE, în contextul de autentificare HTTP ; `_meta` al apelantului stdio este ignorat deoarece clientul îl controlează și nu poartă identitate per apelant), apoi `OMNIROUTE_MCP_SCOPES`.
 
-#### Scopes token de acces
+#### Domenii de aplicare a jetonului de acces
 
-Tokenurile `oma_live_…` (`src/lib/accessTokens/scopes.ts`) poartă `read`, `write` sau `admin`. `scopeSatisfies` este un rang: `admin` acoperă `write` și `read`, iar `write` acoperă `read`. Scopes-urile necunoscute nu acoperă nimic.
+Jetoanele `oma_live_…` (`src/lib/accessTokens/scopes.ts`) poartă `read`, `write` sau `admin`. `scopeSatisfies` este un rang: `admin` acoperă `write` și `read`, iar `write` acoperă `read`. Scopuri necunoscute nu acoperă nimic.
 
 `evaluateAccessTokenAuth` (`src/server/authz/accessTokenAuth.ts`) compară acel rang cu `inferRequiredScope` (`src/server/authz/accessScopes.ts`):
 
 - `GET`, `HEAD` și `OPTIONS` necesită `read`.
-- Fiecare altă metodă necesită `write`.
-- Căile din `ADMIN_SCOPE_PREFIXES` necesită `admin` pentru fiecare metodă. `/api/mcp` este pe acea listă, deci un token de acces `write` nu poate apela în continuare suprafața HTTP a MCP.
-- Căile din `ADMIN_MUTATION_PREFIXES` necesită `admin` doar pentru mutații.
+- Orice altă metodă necesită `write`.
+- Căile în `ADMIN_SCOPE_PREFIXES` necesită `admin` pentru fiecare metodă. `/api/mcp` este pe acea listă, așa că un token de acces `write` încă nu poate apela suprafața MCP HTTP.
+- Căile în `ADMIN_MUTATION_PREFIXES` necesită `admin` numai pentru mutații.
+- Căile din `ADMIN_MUTATION_EXACT_PATHS` (`/api/settings`, `/api/settings/require-login`) necesită `admin` numai pentru mutații și numai pe acea cale exactă — alte subrute `/api/settings/*` păstrează `write`.
 
-`PATCH /api/keys/{id}` este o mutație și nu se află pe acele liste de administratori, deci un token de
-`read` primește 403
-`Domeniul tokenului de acces 'read' este insuficient; este necesar 'write'.`
-Un token de acces `write` sau `admin` satisface această rută. Un JWT de tablou de bord,
-tokenul machine-id al CLI-ului loopback și o cheie API cu `manage` sau `admin` iau
-alte ramuri și nu sunt restrânse de acest rang.
+`PATCH /api/keys/{id}` este o mutație și nu se află pe acele liste de administratori, așa că un jeton `read` primește 403 `Access token scope 'read' is insufficient; 'write' required.` Un jeton de acces `write` sau `admin` satisface acea rută. Un tablou de bord JWT, simbolul loopback CLI machine-id și o cheie API cu `manage` sau `admin` iau alte ramuri și nu sunt restrânse de acest rang.
 
-Un token de acces care trece `scopeSatisfies` pentru `/api/mcp` a trecut doar
-poarta de management. Apelurile instrumentelor rulează în continuare `scopeMatches`
-împotriva domeniilor cheilor API. Rangul tokenului de acces nu este o intrare pentru `scopeMatches`.
+Un jeton de acces care trece `scopeSatisfies` pentru `/api/mcp` a șters doar poarta de gestionare. Apelurile de instrumente rulează în continuare `scopeMatches` în domeniile cheii API. Rangul jetonului de acces nu este o intrare în `scopeMatches`.
 
-### Domeniile instrumentelor MCP
+### lunete de instrumente MCP
 
-Aplicarea domeniului este centralizată în `open-sse/mcp-server/scopeEnforcement.ts`.
-Fiecare instrument necesită domenii specifice:
+Aplicarea domeniului de aplicare este centralizat în `open-sse/mcp-server/scopeEnforcement.ts`. Fiecare instrument necesită domenii specifice:
 
-| Scop                  | Instrumente                                                                                                                                                                             |
+| Domeniul de aplicare  | Instrumente                                                                                                                                                                             |
 | :-------------------- | :-------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | `read:health`         | `get_health`, `get_provider_metrics`, `simulate_route`, `explain_route`, `best_combo_for_task`, `db_health_check`                                                                       |
 | `read:combos`         | `list_combos`, `get_combo_metrics`, `simulate_route`, `best_combo_for_task`, `test_combo`                                                                                               |
@@ -398,33 +387,35 @@ Fiecare instrument necesită domenii specifice:
 | `write:obsidian`      | 9 instrumente de scriere — `obsidian_write_note`, `obsidian_append_note`, `obsidian_patch_note`, `obsidian_move_note`, `obsidian_delete_note`, `obsidian_sync_trigger`, …               |
 | `read:local-corpus`   | `local_corpus_search`, `local_corpus_read`, `local_corpus_status`                                                                                                                       |
 
-Sunt acceptate scope-uri wildcard: `read:*` acordă toate scope-urile de citire, `*` acordă acces complet.
+Sunt acceptate domeniile wildcard: `read:*` acordă toate domeniile de citire, `*` oferă acces complet.
 
 ### `mcp:connect` — capacitate de rută îngustă (#7895)
 
-Atingerea transportului HTTP/SSE MCP (`/api/mcp/*`) din afara loopback-ului necesită excepția LOCAL_ONLY `/api/mcp/` (vezi `docs/security/ROUTE_GUARD_TIERS.md`). Istoric, acea excepție accepta doar o cheie API cu scope `manage`/`admin` complet — prea largă pentru un apelant care are nevoie doar să comunice cu MCP. `src/shared/constants/managementScopes.ts` exportă acum `MCP_CONNECT_SCOPE = "mcp:connect"`: un scope aditiv, îngust (același precedent ca `SELF_USAGE_SCOPE`) care autorizează DOAR ocolirea `/api/mcp/` în `src/server/authz/policies/management.ts` — nu acordă niciun alt acces la rutele de management și este păstrat în mod deliberat ÎN AFARA `MANAGEMENT_API_KEY_SCOPES`. O cheie care deține `manage`/`admin` trece în continuare de excepție neschimbată; `mcp:connect` este o alternativă cu privilegii mai mici pentru apelurile MCP-only la distanță, verificată prin `hasMcpConnectOrManageScope()`.
+Atingerea transportului HTTP/SSE MCP (`/api/mcp/*`) din loopback extern sau LAN de încredere necesită separarea `/api/mcp/` LOCAL_ONLY (vezi `docs/security/ROUTE_GUARD_TIERS.md`). Din punct de vedere istoric, această separare accepta doar o cheie completă `manage`/`admin` -scope API — prea largă pentru un apelant care trebuie să vorbească doar MCP. `src/shared/constants/managementScopes.ts` exportă acum `MCP_CONNECT_SCOPE = "mcp:connect"`: un aditiv, domeniu îngust (același precedent ca `SELF_USAGE_SCOPE`) care autorizează ONLY bypass-ul `/api/mcp/` în `src/server/authz/policies/management.ts` — nu acordă acces la altă rută de gestionare și este păstrat în mod deliberat OUT of `MANAGEMENT_API_KEY_SCOPES`. O cheie care ține `manage`/`admin` încă trece neschimbat; `mcp:connect` este o alternativă cu privilegii mai mici pentru apelanții de la distanță doar MCP, verificată prin `hasMcpConnectOrManageScope()`.
 
-### Legarea scope-ului HTTP per-cheie (#7895)
+### Legarea domeniului HTTP per tastă (#7895)
 
-Peste HTTP/SSE, `open-sse/mcp-server/httpTransport.ts` rezolvă acum `api_keys.scopes` real al apelantului prin `resolveMcpCallerAuthInfo()` (`open-sse/mcp-server/httpAuthContext.ts`) și îl transmite către `transport.handleRequest(req, { authInfo })` al SDK-ului MCP, astfel încât `extra.authInfo.scopes` care ajunge la fiecare apel de instrument reflectă scope-urile cheii Bearer. `resolveCallerScopeContext()` din `scopeEnforcement.ts` a prioritizat deja `authInfo` față de `_meta` și fallback-ul de mediu `OMNIROUTE_MCP_SCOPES` — aceasta doar populează acea primă sursă, cu cea mai mare prioritate, care anterior nu era alimentată prin HTTP. Când nicio cheie API nu se rezolvă (fără antet, cheie invalidă), `authInfo` rămâne `undefined` și rezoluția trece la lanțul `meta`/env existent neschimbat. Aceasta NU inversează valoarea implicită a `OMNIROUTE_MCP_ENFORCE_SCOPES` — aplicarea trebuie încă activată explicit; această modificare face doar ca calea per-cheie să aibă prioritate odată ce este activată. stdio nu are identitate per-apelant (vezi `mcpCallerIdentity.ts`) și nu este afectat — rămâne pe lanțul de fallback `_meta`/env.
+Peste HTTP/SSE, `open-sse/mcp-server/httpTransport.ts` rezolvă acum `api_keys.scopes` real al apelantului prin `resolveMcpCallerAuthInfo()` (`open-sse/mcp-server/httpAuthContext.ts`) și îl transmite `transport.handleRequest(req, { authInfo })` lui SDKMCP, astfel încât `extra.authInfo.scopes` care ajunge la fiecare apel de instrument reflectă propriile domenii ale cheii Purtător. `resolveCallerScopeContext()` lui `scopeEnforcement.ts` a prioritizat deja `authInfo` față de `_meta` și `OMNIROUTE_MCP_SCOPES` env fallback — aceasta populează doar prima sursă cu cea mai mare prioritate, care anterior nu era alimentată peste HTTP. Când nicio cheie API nu se rezolvă (fără antet, cheie invalidă), `authInfo` rămâne `undefined` și rezoluția cade neschimbată în lanțul `meta`/env existent. stdio nu are identitate pentru fiecare apelant (vezi `mcpCallerIdentity.ts`) și nu este afectat de legarea pe tastă — omite pasul `_meta` (`_meta` este onorat numai în contextul de autentificare HTTP, #15159) și se rezolvă numai din cheia `OMNIROUTE_MCP_SCOPES` env.
+
+**Aplicarea este forțată pentru apelanții HTTP/SSE cu sferă îngustă, indiferent de `OMNIROUTE_MCP_ENFORCE_SCOPES`.** `open-sse/mcp-server/server.ts::withScopeEnforcement()` activează necondiționat aplicarea domeniului de aplicare per instrument (`shouldForceScopeEnforcement()` în `scopeEnforcement.ts`) ori de câte ori `resolveCallerScopeContext()` a rezolvat `source === "authInfo"` (adică un antet de autorizare HTTP real pe cheie, HTTP/SSE-only) AND acea cheie nu deține domeniul de aplicare `manage`/`admin` complet. Acest lucru închide decalajul în care o cheie care deține ONLY domeniul de ocolire îngust `mcp:connect` — documentat mai sus ca nu autorizează nimic altceva decât `/api/mcp/` LOCAL_ONLY carve-out — ar putea altfel invoca fiecare instrument MCP odată ce un operator a activat accesul remote/non-loopback MCP, pur și simplu pentru că `OMNIROUTE_MCP_ENFORCE_SCOPES` livrează `false` în mod implicit. O cheie `manage`/`admin` peste HTTP, apelanții stdio și fluxurile HTTP fără `authInfo` per-cheie păstrează comportamentul steagului global. Localhost nu scutește de la verificarea obligatorie un apelant HTTP cu domenii înguste ale tastelor.
 
 ---
 
 ## Variabile de mediu
 
-| Variabilă                               | Valoare implicită                    | Scop                                                                                                                                                    |
-| :-------------------------------------- | :----------------------------------- | :------------------------------------------------------------------------------------------------------------------------------------------------------ |
-| `OMNIROUTE_BASE_URL`                    | `http://localhost:20128`             | URL-ul de bază utilizat de serverul MCP când apelează API-urile interne OmniRoute                                                                       |
-| `OMNIROUTE_API_KEY`                     | (gol)                                | Cheia API transmisă ca `Authorization: Bearer` către apelurile API interne                                                                              |
-| `OMNIROUTE_MCP_ENFORCE_SCOPES`          | `false` (doar `"true"` îl activează) | Când este activată, absența domeniilor de acces refuză apelurile instrumentelor și înregistrează `scope_denied:<reason>` în jurnalul de audit           |
-| `OMNIROUTE_MCP_SCOPES`                  | (gol)                                | Lista de domenii de acces permise, separate prin virgule, considerate implicit „disponibile” (utilizată când apelantul nu furnizează propriile domenii) |
-| `OMNIROUTE_MCP_COMPRESS_DESCRIPTIONS`   | (nesetat = activat)                  | Când este setată la `0/false/off/no`, dezactivează comprimarea descrierilor MCP în momentul înregistrării                                               |
-| `OMNIROUTE_MCP_DESCRIPTION_COMPRESSION` | (nesetat = activat)                  | Alias alternativ pentru aceeași opțiune de mai sus                                                                                                      |
-| `OMNIROUTE_MCP_FETCH_TIMEOUT_MS`        | `10000`                              | Intervalul până la anulare pentru citirile interne de administrare (stare, reziliență, combinații, cotă, utilizare)                                     |
-| `OMNIROUTE_MCP_UPSTREAM_TIMEOUT_MS`     | `60000`                              | Intervalul până la anulare pentru etapele care așteaptă un furnizor (`route_request`, `web_search`, `web_fetch`)                                        |
-| `MCP_TOOL_DENY`                         | (nesetat = fără filtru)              | Numele instrumentelor, separate prin virgule, care trebuie eliminate din `tools/list` (reducerea cardinalității instrumentelor — vezi mai jos)          |
-| `MCP_TOOL_ALLOW`                        | (nesetat = fără filtru)              | Numele instrumentelor, separate prin virgule, care trebuie păstrate exclusiv (mod listă de permisiuni — vezi mai jos)                                   |
-| `DATA_DIR`                              | `~/.omniroute`                       | Fișierul de semnalizare periodică este scris în `${DATA_DIR}/runtime/mcp-heartbeat.json`                                                                |
+| Variabilă                               | Implicit                             | Scop                                                                                                                                                                                                                                                                      |
+| :-------------------------------------- | :----------------------------------- | :------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| `OMNIROUTE_BASE_URL`                    | `http://localhost:20128`             | Baza URL pe care serverul MCP îl folosește când apelează OmniRoute intern APIs                                                                                                                                                                                            |
+| `OMNIROUTE_API_KEY`                     | (gol)                                | Tasta API redirecționată ca `Authorization: Bearer` către apeluri interne API                                                                                                                                                                                             |
+| `OMNIROUTE_MCP_ENFORCE_SCOPES`          | `false` (doar `"true"` îl activează) | Permite verificări globale ale scopului instrumentului; denials log `scope_denied:<reason>`. Verificările sunt întotdeauna aplicate pentru apelanții HTTP/SSE cu `authInfo` per-cheie lipsit `manage`/`admin`, chiar și prin loopback. Alte fluxuri folosesc acest steag. |
+| `OMNIROUTE_MCP_SCOPES`                  | (gol)                                | Lista permisă separată prin virgulă de domenii considerate „disponibile” în mod implicit (utilizată atunci când apelantul nu oferă propriile sale domenii)                                                                                                                |
+| `OMNIROUTE_MCP_COMPRESS_DESCRIPTIONS`   | (dezactivați = activat)              | Când este setată la `0/false/off/no`, dezactivează compresia descrierii MCP la momentul înregistrării                                                                                                                                                                     |
+| `OMNIROUTE_MCP_DESCRIPTION_COMPRESSION` | (dezactivați = activat)              | Alias alternativ pentru aceeași comutare ca mai sus                                                                                                                                                                                                                       |
+| `OMNIROUTE_MCP_FETCH_TIMEOUT_MS`        | `10000`                              | Anulați bugetul pentru citirile de management intern (sănătate, rezistență, combinații, cotă, utilizare)                                                                                                                                                                  |
+| `OMNIROUTE_MCP_UPSTREAM_TIMEOUT_MS`     | `60000`                              | Anulați bugetul pentru hopurile care așteaptă la un furnizor (`route_request`, `web_search`, `web_fetch`)                                                                                                                                                                 |
+| `MCP_TOOL_DENY`                         | (dezactivat = fără filtru)           | Numele de instrumente separate prin virgulă pentru a renunța din `tools/list` (reducerea cardinalității instrumentului — vezi mai jos)                                                                                                                                    |
+| `MCP_TOOL_ALLOW`                        | (dezactivat = fără filtru)           | Nume de instrumente separate prin virgulă pentru a le păstra exclusiv (modul listă permisă — vezi mai jos)                                                                                                                                                                |
+| `DATA_DIR`                              | `~/.omniroute`                       | Fișierul Heartbeat este scris în `${DATA_DIR}/runtime/mcp-heartbeat.json`                                                                                                                                                                                                 |
 
 ---
 
@@ -443,7 +434,7 @@ Registrele MCP de instrumente, prompturi și resurse pot comprima descrierile î
 
 Comprimarea descrierilor micșorează metadatele fiecărui instrument; **reducerea cardinalității instrumentelor** merge cu un pas mai departe, reducând _numărul_ instrumentelor anunțate. Publicarea unui număr mai mic de instrumente în manifestul `tools/list` reduce costul în tokenuri per solicitare pe care îl suportă modelul clientului pentru catalogul de instrumente (comprimarea „stratului 5”). Implementarea este un filtru pur, fără stare, în `open-sse/mcp-server/toolCardinality.ts` (`reduceToolManifest`), integrat în bucla de înregistrare din `createMcpServer()` (`open-sse/mcp-server/server.ts`).
 
-**Opțional, dezactivat implicit.** Filtrul rulează numai atunci când este setată cel puțin una dintre cele două variabile de mediu; dacă niciuna nu este setată, toate cele 110 instrumente sunt anunțate fără modificări.
+**Opțional, dezactivat implicit.** Filtrul rulează numai atunci când este setată cel puțin una dintre cele două variabile de mediu; dacă niciuna nu este setată, toate cele 129 instrumente sunt anunțate fără modificări.
 
 | Variabilă        | Mod                                                                                                                           |
 | :--------------- | :---------------------------------------------------------------------------------------------------------------------------- |

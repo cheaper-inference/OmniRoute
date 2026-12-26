@@ -31,126 +31,128 @@ OmniRoute מתחבר לכספת **Obsidian** בתור **מקור הקשר** — 
 
 ## הגדרה
 
-אין **משתנה סביבה** עבור הטוקן או כתובת ה-URL הבסיסית של Obsidian — שניהם נשמרים
-בטבלת SQLite בשם `key_value` (מרחב השמות `obsidian`) באמצעות
-`src/lib/db/obsidian.ts`. הטוקן **מוצפן במנוחה** (AES-256-GCM, עם אפשרות חלופית של
-טקסט גלוי לצורך תאימות לאחור). ניתן להגדיר דרך הלשונית **מקורות הקשר** בלוח הבקרה
-של נקודת הקצה (`ObsidianSourceCard`), או באמצעות REST API של ההגדרות.
+אין **משתנה סביבה** עבור אסימון Obsidian או כתובת ה-URL הבסיסית — שניהם
+מאוחסנים בטבלת `key_value` של SQLite (במרחב השמות `obsidian`) באמצעות
+`src/lib/db/obsidian.ts`. האסימון **מוצפן בעת אחסון** (AES-256-GCM, עם
+מנגנון נסיגה לטקסט גלוי לצורך תאימות לאחור). ניתן להגדיר זאת מלשונית **מקורות הקשר** בלוח הבקרה של
+נקודת הקצה (`ObsidianSourceCard`), או באמצעות API ההגדרות מסוג REST.
 
 > [!IMPORTANT]
-> התוסף **Obsidian Local REST API** חייב להיות מותקן ופועל. ממשק ה-REST שלו
+> התוסף **Obsidian Local REST API** חייב להיות מותקן ופעיל. ממשק ה-REST שלו
 > מאזין ב-**HTTP `127.0.0.1:27123`** (כתובת ה-URL הבסיסית המוגדרת כברירת מחדל). היציאה `27124`
 > היא נקודת קצה _נפרדת_ של MCP/HTTPS, ונתיב ההגדרות דוחה אותה במפורש.
-> בעת התחברות ממכשיר אחר, יש להשתמש ב-`http://<tailscale-ip>:27123`.
+> בעת התחברות ממכשיר אחר, השתמשו ב-`http://<tailscale-ip>:27123`.
 
-### מפתחות תצורה (SQLite `key_value`, מרחב השמות `obsidian`)
+### מפתחות הגדרה (SQLite `key_value`, מרחב השמות `obsidian`)
 
 | מפתח              | מטרה                                                           | מוצפן |
 | ----------------- | -------------------------------------------------------------- | ----- |
-| `api_key`         | טוקן Bearer של Local REST API                                  | כן    |
+| `api_key`         | אסימון נושא של Local REST API                                  | כן    |
 | `base_url`        | כתובת URL בסיסית של REST (ברירת מחדל `http://127.0.0.1:27123`) | לא    |
-| `vault_path`      | נתיב מוחלט לתיקיית הכספת (לצורך סנכרון)                        | לא    |
-| `webdav_username` | שם משתמש WebDAV שנוצר אוטומטית (סנכרון כספת)                   | לא    |
-| `webdav_password` | סיסמת WebDAV שנוצרה אוטומטית (סנכרון כספת)                     | כן    |
+| `vault_path`      | נתיב מוחלט לספריית הכספת (לסנכרון)                             | לא    |
+| `webdav_username` | שם משתמש WebDAV שנוצר (סנכרון כספת)                            | לא    |
+| `webdav_password` | סיסמת WebDAV שנוצרה (סנכרון כספת)                              | כן    |
 | `webdav_enabled`  | האם סנכרון הכספת באמצעות WebDAV מופעל                          | לא    |
 
 ### הגדרה באמצעות REST
 
 ```bash
-# שמירה ואימות של טוקן Local REST API‏ (POST מאמת באמצעות בדיקת סטטוס)
+# שמירה ואימות של אסימון Local REST API (בקשת POST מאמתת באמצעות בדיקת סטטוס)
 curl -X POST http://localhost:20128/api/settings/obsidian \
   -H "Content-Type: application/json" \
   -d '{"token":"<obsidian-rest-api-key>","baseUrl":"http://127.0.0.1:27123"}'
 
-# בדיקת סטטוס החיבור (מחזירה connected, hasToken, baseUrl, vaultPath)
+# בדיקת מצב החיבור (מחזירה connected, hasToken, baseUrl, vaultPath)
 curl http://localhost:20128/api/settings/obsidian
 
-# ניתוק (מוחק את הטוקן השמור)
+# ניתוק (מנקה את האסימון המאוחסן)
 curl -X DELETE http://localhost:20128/api/settings/obsidian
 ```
 
-כל המתודות דורשות אימות בלוח הבקרה. `POST` דוחה כל כתובת URL ביציאה `27124`
-ומאמת את הטוקן באמצעות קריאה לנקודת הקצה של הסטטוס ב-Local REST API לפני השמירה.
+כל המתודות דורשות אימות מול לוח הבקרה. `POST` דוחה כל כתובת URL ביציאה `27124`
+ומאמת את האסימון באמצעות קריאה לנקודת הקצה לבדיקת הסטטוס של Local REST API לפני השמירה.
 
 ### סנכרון כספת באמצעות WebDAV
 
 `src/app/api/settings/obsidian/webdav/route.ts` מנהל סנכרון כספת אופציונלי המבוסס על
 WebDAV (ומופעל באמצעות `src/lib/obsidianSync.ts`). הפעלתו מפנה את OmniRoute אל
-תיקיית כספת מקומית ויוצרת צמד אקראי של שם משתמש וסיסמה עבור WebDAV:
+ספריית כספת מקומית ויוצרת צמד אקראי של שם משתמש וסיסמה ל-WebDAV:
 
 ```bash
-# הפעלת סנכרון WebDAV עבור תיקיית כספת (יוצרת שם משתמש וסיסמה)
+# הפעלת סנכרון WebDAV עבור ספריית כספת (יוצרת שם משתמש וסיסמה)
 curl -X POST http://localhost:20128/api/settings/obsidian/webdav \
   -H "Content-Type: application/json" \
   -d '{"vaultPath":"/home/me/MyVault"}'
 
-# קבלת סטטוס הסנכרון של WebDAV (פרטי ההתחברות מוחזרים רק כשהוא מופעל)
+# קבלת מצב הסנכרון של WebDAV (פרטי ההזדהות מוחזרים רק כאשר הוא מופעל)
 curl http://localhost:20128/api/settings/obsidian/webdav
 
-# השבתת סנכרון WebDAV (מוחקת את פרטי ההתחברות ואת קובץ ה-.stignore המנוהל)
+# השבתת סנכרון WebDAV (מנקה את פרטי ההזדהות ואת קובץ ה-.stignore המנוהל)
 curl -X DELETE http://localhost:20128/api/settings/obsidian/webdav
 ```
 
-### מקור הקשר לפי מפתח API (אופציונלי)
+### אבטחה ותחבורה
 
-ניתן לתחום את תצורת Obsidian **לכל מפתח API בנפרד** באמצעות הטבלה
-`api_key_context_sources`‏ (`src/lib/db/apiKeyContextSources.ts`). כאשר קריאת MCP
-כוללת מזהה של מפתח API מאומת, `getObsidianConfigForApiKey()` מעדיפה את
-הטוקן/כתובת ה-URL הבסיסית/נתיב הכספת של אותו מפתח (`source: "api_key"`), ובמקרה
-שאין כאלה חוזרת לתצורה הגלובלית (`source: "global"`).
+אימות WebDAV אוכף מעקב ונעילה של כשלים לכל IP (10 ניסיונות כושלים בתוך חלון של 60 שניות מפעילים נעילה של 5 דקות עם `429 Too Many Requests` ו- `Retry-After`). מכיוון ש- WebDAV משדר אישורי אימות בסיסיים, סיום TLS (או ניתוב דרך מנהרה מאובטחת כגון Tailscale או Cloudflare Tunnel) מומלץ מאוד בעת גישה לנקודת הקצה WebDAV מחוץ ללולאה.
 
-## כלי MCP ‏(22)
+### מקור הקשר לכל מפתח API (אופציונלי)
 
-מוגדרים ב-`open-sse/mcp-server/tools/obsidianTools.ts`. הטוקן/כתובת ה-URL הבסיסית נפתרים
-בכל קריאה (תחילה לפי מפתח API, ולאחר מכן באופן גלובלי). כלים שניגשים אל **שרת הסנכרון**
-של OmniRoute (ארבעת כלי `obsidian_sync_*`) דורשים בנוסף את טוקן האימות לסנכרון שהוגדר
-בהגדרות OmniRoute.
+ניתן להגדיר את תצורת Obsidian **לכל מפתח API בנפרד** באמצעות הטבלה `api_key_context_sources`
+(`src/lib/db/apiKeyContextSources.ts`). כאשר קריאת MCP כוללת מזהה של מפתח API
+מאומת, `getObsidianConfigForApiKey()` מעדיפה את האסימון/כתובת ה-URL הבסיסית/נתיב הכספת
+של אותו מפתח (`source: "api_key"`), ואם הם אינם קיימים, חוזרת לתצורה הגלובלית (`source: "global"`).
+
+כלי MCP שאינם כלי סנכרון דורשים זהות פתורה של מבצע הקריאה לפני קריאת תצורה זו.
+מבצע קריאה ללא זהות מקבל `Obsidian API token not configured`, ולא נשלחת בקשה
+לכספת. זהותם של מבצעי קריאות HTTP נפתרת באמצעות פרטי ההזדהות של הבקשה שלהם; זהותם של מבצעי
+קריאות stdio יכולה להיפתר באמצעות `OMNIROUTE_API_KEY` או `ROUTER_API_KEY`. מבצע קריאת HTTP
+שזהותו לא נפתרה אינו יכול לרשת את זהות הסביבה של השרת. מזהי מצייני מקום לבדם אינם מעניקים
+הרשאת גישה; עדיין קיימת תמיכה בפרטי הזדהות תקפים מהסביבה שנפתרים ל-`env-key`.
+מפתחות מאומתים ללא תצורת Obsidian ייעודית למפתח ממשיכים להשתמש בתצורה הגלובלית כברירת מחדל.
+ארבעת הכלים `obsidian_sync_*` ממשיכים להשתמש בהתנהגות הנפרדת שלהם עבור אסימון הסנכרון.
+
+## MCP tools (22)
+
+מוגדר ב- `open-sse/mcp-server/tools/obsidianTools.ts`. ה- token/base-URL נפתרים בכל שיחה (לכל מפתח תחילה, ולאחר מכן גלובלי). כלים שפוגעים ב- OmniRoute** שרת סנכרון** (ארבעת הכלים `obsidian_sync_*` ) דורשים בנוסף את אסימון הסנכרון המוגדר בהגדרות OmniRoute.
 
 ### כלי קריאה (`read:obsidian`)
 
-| כלי                          | תיאור                                                                           |
-| ---------------------------- | ------------------------------------------------------------------------------- |
-| `obsidian_check_status`      | בדיקה אם ה-Local REST API נגיש ומאומת.                                          |
-| `obsidian_search_simple`     | חיפוש טקסט מלא בתוכן ההערות; מחזיר קטעים עם נתיבי קבצים.                        |
-| `obsidian_search_structured` | חיפוש באמצעות ביטוי JSON Logic (מסנני and/or/regex/path).                       |
-| `obsidian_read_note`         | קריאת הערה לפי נתיב יחסי לכספת; אופציונלית כותרת, בלוק או frontmatter מסוימים.  |
-| `obsidian_list_vault`        | הצגת רשימת הקבצים והתיקיות בכספת (עץ רשומות).                                   |
-| `obsidian_get_document_map`  | קבלת מבנה הכותרות של ההערה כמפה של כותרות ← מספרי שורות.                        |
-| `obsidian_get_note_metadata` | קבלת frontmatter, תגיות, קישורים וספירת תווים/מילים ללא התוכן המלא.             |
-| `obsidian_get_active_file`   | קבלת הנתיב והתוכן של הקובץ הפעיל כעת ב-Obsidian.                                |
-| `obsidian_get_periodic_note` | קבלת ההערה התקופתית היומית/שבועית/חודשית עבור תאריך (היום, אם לא צוין).         |
-| `obsidian_get_tags`          | הצגת כל תגיות הכספת ותדירויותיהן.                                               |
-| `obsidian_list_commands`     | הצגת מזהי הפקודות הזמינות ב-Obsidian (לשימוש עם `obsidian_execute_command`).    |
-| `obsidian_sync_status`       | מצב שרת הסנכרון של OmniRoute: פעיל, שם הכספת, פורט, זמן פעילות והסנכרון האחרון. |
-| `obsidian_sync_conflicts`    | הצגת התנגשויות סנכרון שלא נפתרו (נתיב, נתיב ההתנגשות וזמן הזיהוי).              |
+| כְּלִי                       | תֵאוּר                                                                      |
+| ---------------------------- | --------------------------------------------------------------------------- |
+| `obsidian_check_status`      | בדוק אם ה- Local REST API נגיש ומאומת.                                      |
+| `obsidian_search_simple`     | חיפוש בטקסט מלא של תוכן הערה; מחזיר קטעים עם נתיבים לקובץ.                  |
+| `obsidian_search_structured` | חפש באמצעות ביטוי JSON Logic (מסנני and/or/regex/path ).                    |
+| `obsidian_read_note`         | קרא הערה לפי נתיב יחסי בכספת; אופציונלי heading/block/frontmatter. ספציפי   |
+| `obsidian_list_vault`        | רשימת קבצים וספריות בכספת (עץ הערכים).                                      |
+| `obsidian_get_document_map`  | קבל את מבנה הכותרות של ההערה כמפה של כותרות מספרי שורות →.                  |
+| `obsidian_get_note_metadata` | קבל frontmatter, תגים, קישורים, ספירת char/word ללא התוכן המלא.             |
+| `obsidian_get_active_file`   | קבל את תוכן הנתיב + של הקובץ הפעיל כעת ב- Obsidian.                         |
+| `obsidian_get_periodic_note` | קבלו את הפתק התקופתי daily/weekly/monthly לתאריך (היום אם הושמט).           |
+| `obsidian_get_tags`          | רשום את כל תגי הכספת עם התדרים שלהם.                                        |
+| `obsidian_list_commands`     | רשימת פקודת Obsidian הזמינה IDs (השתמש עם `obsidian_execute_command`).      |
+| `obsidian_sync_status`       | סטטוס שרת סנכרון OmniRoute : פועל, שם כספת, יציאה, זמן פעולה, סנכרון אחרון. |
+| `obsidian_sync_conflicts`    | רשום התנגשויות סנכרון לא פתורות (נתיב, נתיב התנגשות, זהה-ב).                |
 
 ### כלי כתיבה (`write:obsidian`)
 
-| כלי                              | תיאור                                                                                    |
-| -------------------------------- | ---------------------------------------------------------------------------------------- |
-| `obsidian_write_note`            | יצירה או דריסה של הערה עם תוכן Markdown נתון.                                            |
-| `obsidian_append_note`           | הוספת תוכן לסוף הערה; אופציונלית לכותרת או לבלוק מסוימים.                                |
-| `obsidian_patch_note`            | הוספה ממוקדת לסוף/להתחלה או החלפה בכותרת, בבלוק או בשדה frontmatter.                     |
-| `obsidian_delete_note`           | מחיקה לצמיתות של הערה מהכספת.                                                            |
-| `obsidian_move_note`             | העברה או שינוי שם של הערה בתוך הכספת.                                                    |
-| `obsidian_execute_command`       | ביצוע פקודת Obsidian לפי מזהה הפקודה שלה.                                                |
-| `obsidian_open_file`             | פתיחת קובץ ב-Obsidian (יוצר אותו אם אינו קיים).                                          |
-| `obsidian_sync_trigger`          | הפעלת סנכרון דו-כיווני מיידי של הכספת בין שולחן העבודה↔המכשיר הנייד.                     |
-| `obsidian_sync_resolve_conflict` | פתרון התנגשות סנכרון: שמירת `local` (מכשיר נייד), `remote` (שולחן עבודה) או `keep-both`. |
+| כְּלִי                           | תֵאוּר                                                                            |
+| -------------------------------- | --------------------------------------------------------------------------------- |
+| `obsidian_write_note`            | צור או החלף הערה עם תוכן Markdown נתון.                                           |
+| `obsidian_append_note`           | הוסף תוכן להערה; אופציונלי ל- heading/block. ספציפי                               |
+| `obsidian_patch_note`            | כירורגי append/prepend/replace בשדה כותרת, בלוק או frontmatter.                   |
+| `obsidian_delete_note`           | מחק לצמיתות פתק מהכספת.                                                           |
+| `obsidian_move_note`             | הזז או שנה שם של פתק בתוך הכספת.                                                  |
+| `obsidian_execute_command`       | בצע פקודת Obsidian על ידי הפקודה שלה ID.                                          |
+| `obsidian_open_file`             | פתח קובץ ב- Obsidian (יוצר אותו אם הוא לא קיים).                                  |
+| `obsidian_sync_trigger`          | הפעל סנכרון דו-כיווני מיידי ↔ לכספת ניידת בשולחן העבודה.                          |
+| `obsidian_sync_resolve_conflict` | פתור התנגשות סנכרון: השאר `local` (נייד), `remote` (שולחן העבודה) או `keep-both`. |
 
 > [!NOTE]
-> יעדי `obsidian_patch_note` מקבלים `targetType` מסוג `heading | block | frontmatter`
-> ו-`operation` מסוג `append | prepend | replace`, עם
-> `createTargetIfMissing` אופציונלי. ארבעת כלי `obsidian_sync_*` מתקשרים עם שרת הסנכרון
-> המקומי (`http://127.0.0.1:27781` כברירת מחדל) ודורשים את טוקן הסנכרון.
+> מטרות `obsidian_patch_note` מקבלים `targetType` של `heading | block | frontmatter` ו- `operation` של `append | prepend | replace`, עם `createTargetIfMissing` אופציונלי. ארבעת הכלים `obsidian_sync_*` מדברים עם שרת הסנכרון המקומי (`http://127.0.0.1:27781` כברירת מחדל) ודורשים את אסימון הסנכרון.
 
 ### היקפים
 
-כלי קריאה דורשים `read:obsidian`; כלי כתיבה דורשים `write:obsidian`. האכיפה
-זהה לזו של Notion — מטופלת על ידי `withScopeEnforcement()` בתוך
-`open-sse/mcp-server/server.ts`, מותנית בכך ש-`OMNIROUTE_MCP_ENFORCE_SCOPES=true`, כאשר
-ההיקפים המותרים נלקחים מ-`OMNIROUTE_MCP_SCOPES` או מהקשר ההיקפים של מפתח ה-API. ראו
-[MCP-SERVER.md](./MCP-SERVER.md).
+כלי קריאה דורשים `read:obsidian`; כלי כתיבה דורשים `write:obsidian`. האכיפה זהה ל- Notion — המטופל על-ידי `withScopeEnforcement()` ב- `open-sse/mcp-server/server.ts`, מגודר על `OMNIROUTE_MCP_ENFORCE_SCOPES=true` ונכפה על מתקשרי HTTP/SSE שמפתח API שלהם חסר `manage`/`admin`, עם היקפים מותרים שמקורם ב- `OMNIROUTE_MCP_SCOPES` או מהקשר ה-scope של מפתח API. ראה [MCP-SERVER.md](./MCP-SERVER.md).
 
 ## נקודות קצה
 

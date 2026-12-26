@@ -1,5 +1,7 @@
 /**
  * GET  /api/system/version  — Returns current version and latest available on npm
+ *                             (`?operationId=<uuid>` with MANAGED_UPDATE_ROLLBACK_ENABLED on:
+ *                             the durable verdict of a managed update)
  * POST /api/system/version  — Triggers a deployment-aware background update
  *
  * Security: Requires admin authentication (same as other management routes).
@@ -10,6 +12,7 @@ import { NextRequest, NextResponse } from "next/server";
 import { execFile } from "child_process";
 import { promisify } from "util";
 import { isAuthenticated } from "@/shared/utils/apiAuth";
+import { isStoreEdition } from "@/lib/env/storeEdition";
 import {
   ensureGitTagExists,
   getAutoUpdateConfig,
@@ -21,13 +24,21 @@ import { NEWS_JSON_URL, parseActiveNewsPayload } from "@/shared/utils/releaseNot
 import {
   clearLatestVersionCache,
   isNewer,
+  isUpdateCheckDisabled,
   resolveDistTagsCached,
   resolveLatestVersionCached,
+  resolveUpdateAvailability,
 } from "@/lib/system/versionCheck";
 import { describeReleaseChannels } from "@/lib/system/releaseChannel";
-import { resolveGlobalOmniroutePath } from "@/lib/system/globalPackagePath";
+import {
+  readInstalledOmnirouteVersion,
+  resolveGlobalOmniroutePath,
+} from "@/lib/system/globalPackagePath";
 import { restartRunningServer } from "@/lib/system/processManagerRestart";
+import { formatUpdateInstallError } from "@/lib/system/updateInstallError";
 import { APP_CONFIG } from "@/shared/constants/appConfig";
+import { isManagedUpdateRollbackEnabled } from "@/lib/system/managedUpdate";
+import { managedUpdateResponse, managedUpdateStateResponse } from "@/lib/system/managedUpdateHttp";
 // #5542 — On Windows npm is `npm.cmd`; Node ≥24 refuses to execFile a `.cmd` without
 // a shell (nodejs/node#52554 → "spawn npm ENOENT"). buildNpmExecOptions enables the
 // shell on win32 only; SERVICE_VERSION_PATTERN keeps the shell-joined version safe.
@@ -57,7 +68,8 @@ async function sendRestartStep(send: (data: Record<string, unknown>) => void): P
 
 async function getNews() {
   try {
-    const res = await fetch(NEWS_JSON_URL, { next: { revalidate: 3600 } });
+    const options: RequestInit & { next: { revalidate: number } } = { next: { revalidate: 3600 } };
+    const res = await fetch(NEWS_JSON_URL, options);
     if (!res.ok) return null;
     const data = await res.json();
     return parseActiveNewsPayload(data);
@@ -66,9 +78,26 @@ async function getNews() {
   }
 }
 
+/** The Microsoft Store delivers updates, so the Store edition never looks releases up. */
+function isReleaseLookupDisabled(): boolean {
+  return isUpdateCheckDisabled() || isStoreEdition();
+}
+
+/** The Store edition never offers the dashboard update, whatever the install layout is. */
+async function resolveAutoUpdateValidation(config: ReturnType<typeof getAutoUpdateConfig>) {
+  if (isStoreEdition()) return { supported: false, reason: null, composeCommand: null };
+  return validateAutoUpdateRuntime(config);
+}
+
 export async function GET(req: NextRequest) {
   if (!(await isAuthenticated(req))) {
     return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
+  }
+
+  // Managed update verdict, read by id after the server restarts. Flag off: ignored.
+  const operationIdParam = new URL(req.url).searchParams.get("operationId");
+  if (operationIdParam !== null && isManagedUpdateRollbackEnabled()) {
+    return managedUpdateStateResponse(operationIdParam);
   }
 
   const current = getCurrentVersion();
@@ -79,11 +108,16 @@ export async function GET(req: NextRequest) {
     bypassCache: /(?:^|,)\s*(?:no-cache|no-store)\b/i.test(cacheControl),
     storeResult: !/(?:^|,)\s*no-store\b/i.test(cacheControl),
   };
-  const [latest, distTags, news, validation] = await Promise.all([
-    resolveLatestVersionCached(cacheOptions),
-    resolveDistTagsCached(cacheOptions),
-    getNews(),
-    validateAutoUpdateRuntime(config),
+  // OMNIROUTE_NO_UPDATE_NOTIFIER: no update-check or news egress and no "update available" banner
+  // (offline / air-gapped / pinned installs). POST still updates on an explicit request.
+  const notifierDisabled = isUpdateCheckDisabled();
+  const updateCheckDisabled = isReleaseLookupDisabled();
+  const [latest, distTags, news, validation, installedVersion] = await Promise.all([
+    updateCheckDisabled ? null : resolveLatestVersionCached(cacheOptions),
+    updateCheckDisabled ? null : resolveDistTagsCached(cacheOptions),
+    notifierDisabled ? null : getNews(),
+    resolveAutoUpdateValidation(config),
+    config.mode === "npm" ? readInstalledOmnirouteVersion() : null,
   ]);
   // Additive (rail 3.8.54): `channel` keeps meaning the deployment mode
   // (npm / source / docker-compose) the dashboard updater relies on; the npm
@@ -92,11 +126,21 @@ export async function GET(req: NextRequest) {
 
   const body = {
     current,
+    installedVersion,
+    restartRequired: installedVersion !== null && installedVersion !== current,
     latest: latest ?? "unavailable",
-    updateAvailable: isNewer(latest, current),
+    updateAvailable: await resolveUpdateAvailability(
+      latest,
+      installedVersion ?? current,
+      config.mode,
+      cacheOptions
+    ),
+    updateCheckDisabled,
     channel: config.mode,
     autoUpdateSupported: validation.supported,
     autoUpdateError: validation.reason,
+    // Host-side compose command for a published-image container (`docker-image` mode).
+    manualUpdateCommand: config.manualUpdateCommand,
     news,
     releaseChannel,
     channels,
@@ -152,6 +196,39 @@ export async function POST(req: NextRequest) {
         error: validation.reason || "Auto-update is not supported in this environment.",
       },
       { status: 400 }
+    );
+  }
+
+  // Managed update with automatic recovery (flag off, or any environment outside its cut:
+  // no response here, and everything below runs exactly as before).
+  const managedResponse = await managedUpdateResponse(config.mode, current, latest);
+  if (managedResponse) return managedResponse;
+
+  // Socket-free Docker image update: drop a request file in DATA_DIR for the host watcher,
+  // which pulls the image and recreates the container. The dashboard then polls GET.
+  if (config.mode === "docker-trigger") {
+    const launched = await launchAutoUpdate({ latest });
+    if (!launched.started) {
+      return NextResponse.json(
+        {
+          success: false,
+          error: launched.error || "Failed to request the Docker update.",
+          channel: launched.channel,
+        },
+        { status: 500 }
+      );
+    }
+
+    clearLatestVersionCache();
+    return NextResponse.json(
+      {
+        success: true,
+        message: `Update to v${latest} requested. The Docker host is pulling the new image.`,
+        from: current,
+        to: latest,
+        channel: launched.channel,
+      },
+      { status: 202 }
     );
   }
 
@@ -365,7 +442,9 @@ export async function POST(req: NextRequest) {
         });
         console.log(`[AutoUpdate] Successfully updated to v${latest}`);
       } catch (err: any) {
-        const errMsg = err?.stderr || err?.message || String(err);
+        // Windows keeps the running server's package files open, so npm fails with
+        // EBUSY/EPERM — explain the manual recovery instead of dumping npm's stderr.
+        const errMsg = formatUpdateInstallError(err, { platform: process.platform, latest });
         send({ step: "error", status: "failed", message: errMsg });
         console.error(`[AutoUpdate] Update failed:`, err);
       } finally {

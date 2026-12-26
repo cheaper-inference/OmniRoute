@@ -50,9 +50,7 @@ test("buildStreamSummaryFromEvents handles single event", () => {
 });
 
 test("buildStreamSummaryFromEvents handles multiple events", () => {
-  const events = [
-    { index: 0, data: { choices: [{ delta: { content: " hello" } }] } },
-  ];
+  const events = [{ index: 0, data: { choices: [{ delta: { content: " hello" } }] } }];
   const result = collector.buildStreamSummaryFromEvents(events);
   assert.ok(result !== null);
   assert.ok(typeof result === "object");
@@ -100,6 +98,56 @@ function toolCallEvent(delta: Record<string, unknown>, finishReason?: string) {
     },
   };
 }
+
+for (const entry of [
+  { label: "delayed name", first: undefined, later: "lookup", expected: "lookup" },
+  { label: "literal unknown name", first: "unknown", later: "lookup", expected: "unknown" },
+  { label: "missing name", first: undefined, later: undefined, expected: "unknown" },
+]) {
+  test(`tool-call summaries preserve ${entry.label}`, () => {
+    const events = [
+      toolCallEvent({
+        tool_calls: [
+          { index: 0, id: "call_a", function: { name: entry.first, arguments: '{"x":' } },
+        ],
+      }),
+      toolCallEvent({
+        tool_calls: [{ index: 0, function: { name: entry.later, arguments: "1}" } }],
+      }),
+    ];
+    const live = collector.createStructuredSSECollector({ format: "openai" });
+    for (const event of events) live.push(event.data);
+    for (const summary of [
+      collector.buildStreamSummaryFromEvents(events, "openai"),
+      live.getSummary(),
+    ] as ToolCallSummary[]) {
+      const calls = summary.choices[0].message.tool_calls;
+      assert.equal(calls.length, 1);
+      assert.equal(calls[0].function.name, entry.expected);
+      assert.equal(calls[0].function.arguments, '{"x":1}');
+    }
+  });
+}
+
+test("reading a tool-call summary before its name arrives leaves accumulation open", () => {
+  const live = collector.createStructuredSSECollector({ format: "openai" });
+  live.push(
+    toolCallEvent({
+      tool_calls: [{ index: 0, id: "call_a", function: { arguments: '{"x":' } }],
+    }).data
+  );
+  const before = live.getSummary() as ToolCallSummary;
+  assert.equal(before.choices[0].message.tool_calls[0].function.name, "unknown");
+  live.push(
+    toolCallEvent({
+      tool_calls: [{ index: 0, function: { name: "lookup", arguments: "1}" } }],
+    }).data
+  );
+  const after = live.getSummary() as ToolCallSummary;
+  assert.equal(after.choices[0].message.tool_calls[0].function.name, "lookup");
+  assert.equal(after.choices[0].message.tool_calls[0].function.arguments, '{"x":1}');
+  assert.equal(before.choices[0].message.tool_calls[0].function.name, "unknown");
+});
 
 test("buildStreamSummaryFromEvents merges tool_call deltas when every chunk carries `index` (happy path)", () => {
   const events = [
@@ -339,6 +387,7 @@ type OpenAIStreamSummary = {
 // the complete, correct response.
 test("#9315: collector.getSummary() reflects the full stream even after maxEvents truncation", () => {
   const c = collector.createStructuredSSECollector({
+    retainEvents: true,
     maxEvents: 3,
     format: "openai",
     fallbackModel: "test-model",
@@ -516,6 +565,7 @@ test("createStructuredSSECollector's live getSummary() also unwraps a pushed {ev
 
 test("push() defers cloneLogPayload until after cap check — dropped events are not deep-cloned", () => {
   const c = collector.createStructuredSSECollector({
+    retainEvents: true,
     maxEvents: 2,
     format: "openai",
     fallbackModel: "test-model",
@@ -549,7 +599,7 @@ test("push() defers cloneLogPayload until after cap check — dropped events are
 });
 
 test("push() stores a snapshot — mutating the original payload after push does not affect stored event data", () => {
-  const c = collector.createStructuredSSECollector({ maxEvents: 5 });
+  const c = collector.createStructuredSSECollector({ maxEvents: 5, retainEvents: true });
   const payload = {
     id: "chatcmpl-snap",
     choices: [{ index: 0, delta: { content: "original" } }],
@@ -688,7 +738,7 @@ test("summary snapshot isolation — Gemini: mutating payload after push() does 
 });
 
 test("getEvents() defensive-copy: mutations to returned events do not affect subsequent calls", () => {
-  const c = collector.createStructuredSSECollector({ maxEvents: 5 });
+  const c = collector.createStructuredSSECollector({ maxEvents: 5, retainEvents: true });
   c.push({ choices: [{ index: 0, delta: { content: "A" } }] });
   c.push({ choices: [{ index: 0, delta: { content: "B" } }] });
 

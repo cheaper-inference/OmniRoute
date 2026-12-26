@@ -4,7 +4,7 @@
 
 ---
 
-## Snel aan de slag
+## Snel beginnen
 
 ```ts
 import { definePlugin } from "omniroute/plugins/sdk";
@@ -25,36 +25,36 @@ export default definePlugin({
 });
 ```
 
-## API-referentie
+## API Referentie
 
 ### `definePlugin(def: PluginDefinition): Plugin`
 
-Factoryfunctie die een Plugin-object met standaardwaarden maakt.
+Fabrieksfunctie die een Plugin-object met standaardwaarden maakt.
 
 **Parameters:**
 
-- `name` (string, vereist) — Pluginnaam in kebab-case
-- `priority` (number, optioneel, standaard: 100) — Een lagere waarde wordt eerder uitgevoerd
-- `enabled` (boolean, optioneel, standaard: true) — Ingeschakeld starten?
-- `onRequest` (function, optioneel) — Wordt vóór de chathandler uitgevoerd
-- `onResponse` (function, optioneel) — Wordt na de chathandler uitgevoerd
-- `onError` (function, optioneel) — Wordt uitgevoerd bij een handlerfout
+- `name` (string, vereist) — Plug-innaam in kebab-case
+- `priority` (aantal, optioneel, standaard: 100) — Lower wordt eerst uitgevoerd
+- `enabled` (boolean, optioneel, standaard: true) — Start ingeschakeld?
+- `onRequest` (functie, optioneel) — Wordt uitgevoerd vóór de chathandler
+- `onResponse` (functie, optioneel) — Wordt uitgevoerd na de chathandler
+- `onError` (functie, optioneel) — Wordt uitgevoerd bij handlerfout
 
 ### `blockRequest(response?): BlockingHookResult`
 
-Blokkeer de aanvraag en retourneer optioneel een aangepast antwoord.
+Blokkeer het verzoek en retourneer optioneel een aangepast antwoord.
 
 ```ts
 onRequest: (ctx) => {
-  if (!ctx.headers["authorization"]) {
-    return blockRequest({ error: "Unauthorized", status: 401 });
+  if (!ctx.headers?.["x-client-team"]) {
+    return blockRequest({ error: "Missing x-client-team header", status: 400 });
   }
 };
 ```
 
 ### `modifyBody(body): PluginResult`
 
-Wijzig de aanvraagbody voordat deze de provider bereikt.
+Wijzig de aanvraagtekst voordat deze de provider bereikt.
 
 ```ts
 onRequest: (ctx) => {
@@ -62,9 +62,11 @@ onRequest: (ctx) => {
 };
 ```
 
+Een hook-resultaat is een patch met een vaste reikwijdte. `stream` behoudt altijd de waarde waarmee het verzoek is toegelaten, dus een hook kan een oproep niet schakelen tussen streaming en niet-streaming. Een hook die `model` verandert, wordt opnieuw gecontroleerd aan de hand van de modelregels van de API sleutel: een model dat de sleutel mag gebruiken, wordt toegepast, en een model dat de sleutel niet mag gebruiken, blokkeert het verzoek met het label 403 `plugin_block` (de logregel `plugin_body_patch_denied` registreert dit). Een verzoek zonder API sleutel, of een sleutel zonder modelregel, is niet beperkt. Berichten en voorbeeldvelden kunnen nog steeds worden gewijzigd.
+
 ### `addMetadata(metadata): PluginResult`
 
-Voeg metadata toe aan de aanvraagcontext.
+Voeg metagegevens toe aan de verzoekcontext.
 
 ```ts
 onRequest: (ctx) => {
@@ -74,15 +76,18 @@ onRequest: (ctx) => {
 
 ## Plugincontext (`PluginContext`)
 
-| Veld        | Type                      | Beschrijving                    |
-| ----------- | ------------------------- | ------------------------------- |
-| `requestId` | `string`                  | Unieke aanvraag-ID              |
-| `model`     | `string`                  | Naam van het aangevraagde model |
-| `provider`  | `string`                  | ID van de doelprovider          |
-| `body`      | `Record<string, unknown>` | Aanvraagbody                    |
-| `headers`   | `Record<string, string>`  | Aanvraagheaders                 |
-| `metadata`  | `Record<string, unknown>` | Wijzigbare metadata             |
-| `timestamp` | `number`                  | Tijdstempel van de aanvraag     |
+| Veld         | Type                      | Beschrijving                            |
+| ------------ | ------------------------- | --------------------------------------- |
+| `requestId`  | `string`                  | Unieke aanvraag-ID                      |
+| `model`      | `string`                  | Gevraagde modelnaam                     |
+| `provider`   | `string`                  | Doelaanbieder ID                        |
+| `body`       | `Record<string, unknown>` | Lichaam aanvragen                       |
+| `headers`    | `Record<string, string>`  | Verzoekheaders (zie opmerking)          |
+| `metadata`   | `Record<string, unknown>` | Veranderlijke metagegevens              |
+| `timestamp`  | `number`                  | Tijdstempel aanvragen                   |
+| `apiKeyInfo` | `object` (optioneel)      | API sleutelmetagegevens (zie opmerking) |
+
+De context bevat nooit de inloggegevens van de cliënt: de headers `authorization`, `x-api-key`, `proxy-authorization` en `cookie` worden verwijderd (elke hoofdletter) en `apiKeyInfo` behoudt de metagegevens van de sleutel (zoals `id`, `name` en `scopes`) maar niet de sleutelwaarde of de vingerafdruk ervan (`redactPluginContext()` in `src/lib/plugins/hooks.ts`). Dit geldt voor `onRequest`, `onResponse` en `onError`.
 
 ## Manifest (`plugin.json`)
 
@@ -138,19 +143,28 @@ Of als eenvoudige booleaanse waarden (standaardprioriteit 100):
 }
 ```
 
-## Machtigingssysteem
+## Toestemmingssysteem
 
-Plugins worden uitgevoerd in een sandbox-VM-context. Toegang tot externe bronnen vereist expliciete machtigingen:
+Standaard zijn plug-ins dat** niet in de sandbox** . Elke actieve plug-in wordt uitgevoerd als een afzonderlijk, gewoon Node.js onderliggend proces (`loadPlugin()` in `src/lib/plugins/loader.ts`) onder dezelfde besturingssysteemgebruiker als OmniRoute, zonder VM context en zonder Node.js -machtigingsvlaggen. Plug-incode kan `node:fs`, `node:child_process`, `fetch` en elke andere Node.js API gebruiken: het kan elk bestand lezen en schrijven dat de OmniRoute gebruiker kan (inclusief de gegevensmap), programma's uitvoeren en het netwerk bereiken.
 
-| Machtiging   | Verleent toegang tot                                         |
-| ------------ | ------------------------------------------------------------ |
-| `network`    | `fetch`, `AbortController`, `Headers`, `Request`, `Response` |
-| `file-read`  | `fs.readFile`, `fs.readdir`, `fs.stat`                       |
-| `file-write` | `fs.writeFile`, `fs.mkdir`, `fs.rm`                          |
-| `env`        | Alleen-lezenproxy voor `process.env`                         |
-| `exec`       | `child_process.exec`, `child_process.execSync`               |
+De `requires.permissions` van het manifest accepteert `network`, `file-read`, `file-write`, `env` en `exec`. Met de standaardinstellingen heeft alleen `env` effect tijdens runtime.
 
-Zonder een machtiging zijn de bijbehorende globale variabelen simpelweg niet beschikbaar in de sandbox.
+### Opt-in toestemmingsmodel (`PLUGIN_PERMISSION_MODEL_ENABLED`)
+
+De `PLUGIN_PERMISSION_MODEL_ENABLED` -functievlag (categorie `security`,** standaard uitgeschakeld** ) start elk plug-inproces met het [Node.js machtigingsmodel](https://nodejs.org/api/permissions.html) (`--permission`, geaccepteerd door elke ondersteunde Node.js regel: 22.22 +, 24 en 26). De vlaggen zijn opgebouwd uit het manifest door `buildPermissionModelArgs()` in `src/lib/plugins/permissionModel.ts`. De vlag wordt gelezen wanneer een plug-in wordt geactiveerd en is dus van toepassing op plug-ins die na de wijziging zijn geactiveerd; deactiveer en activeer een actieve plug-in om deze toe te passen.
+
+De gegevensmap van de plug-in is `plugin-data/<plugin-name>` naast de root van de plug-in (standaard `~/.omniroute/plugin-data/<plugin-name>`, `getPluginDataDir()`). Als de vlag is ingeschakeld, wordt het pad als `PLUGIN_DATA_DIR` aan de plug-in doorgegeven.
+
+| Toestemming  | Vlag uit (standaard)                                                                                                                                                                                                                  | Vlag aan                                                                                                                                                                                                                                                                                   |
+| ------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| (geen)       | Volledige rechten van de OmniRoute gebruiker.                                                                                                                                                                                         | Bestand leest alleen binnen de plug-inmap. Geen bestandsschrijfbewerkingen, geen onderliggende processen, geen werkthreads, geen native add-ons, geen WASI.                                                                                                                                |
+| `env`        | Het plug-inproces ontvangt ook `PORT`, `HOSTNAME`, `TZ` en `TMPDIR`. Zonder dit ontvangt het alleen `PATH`, `HOME`, `USER`, `LANG`, `LC_ALL`, `NODE_ENV`, `PLUGIN_ENTRY` en `PLUGIN_NAME` (plus `SystemRoot` en `windir` op Windows). | Hetzelfde als met de vlag uit.                                                                                                                                                                                                                                                             |
+| `file-read`  | Geen (alleen aangifte).                                                                                                                                                                                                               | De gegevensmap van de plug-in wordt ook leesbaar (deze wordt aangemaakt als deze ontbreekt).                                                                                                                                                                                               |
+| `file-write` | Geen (alleen aangifte).                                                                                                                                                                                                               | De gegevensmap van de plug-in wordt leesbaar en beschrijfbaar (`--allow-fs-write`). Niets anders is beschrijfbaar.                                                                                                                                                                         |
+| `exec`       | Geen (alleen aangifte).                                                                                                                                                                                                               | Onderliggende processen zijn toegestaan (`--allow-child-process`). Node.js geeft de toestemmingsvlaggen door aan onderliggende Node.js processen via `NODE_OPTIONS`, maar elk ander programma draait zonder beperkingen, dus `exec` heft effectief de limieten van het bestandssysteem op. |
+| `network`    | Geen (alleen aangifte).                                                                                                                                                                                                               | Geen. Het Node.js -machtigingsmodel beperkt de uitgaande netwerktoegang niet, dus `network` blijft een verklaring en wordt nooit afgedwongen.                                                                                                                                              |
+
+Als u de vlag aanzet, worden plug-ins verbroken die bestanden buiten hun eigen map lezen (bijvoorbeeld een module die is opgelost vanuit een bovenliggende `node_modules`), ergens anders schrijven dan hun gegevensmap, of processen voortbrengen zonder `exec` te declareren. Zelfs met de vlag op de plug-in blijft de netwerktoegang behouden en wordt deze uitgevoerd als de OmniRoute gebruiker, dus installeer alleen plug-ins waarvan u de bron vertrouwt.
 
 ## Configuratieschema
 
@@ -159,7 +173,7 @@ Definieer configureerbare instellingen in `configSchema`:
 ```json
 {
   "configSchema": {
-    "apiKey": { "type": "string", "description": "Externe API-sleutel" },
+    "apiKey": { "type": "string", "description": "External API key" },
     "maxRetries": { "type": "number", "min": 1, "max": 10, "default": 3 },
     "debug": { "type": "boolean", "default": false },
     "mode": { "type": "string", "enum": ["fast", "slow"], "default": "fast" }
@@ -171,7 +185,11 @@ Veldtypen: `string`, `number`, `boolean`, `select`
 
 Veldopties: `default`, `min`, `max`, `enum`, `description`
 
-Configuratiewaarden worden opgeslagen in de database en zijn toegankelijk via de configuratiepagina van het dashboard.
+Configuratiewaarden worden bewaard in de database en zijn toegankelijk via de dashboardconfiguratiepagina.
+
+Een op schijf geïnstalleerde plug-in ontvangt zijn eigen configuratie als `ctx.config` op elke hook: de standaardwaarden `configSchema` worden overschreven door de opgeslagen waarden, die tijdens de oproep worden gelezen. `onResponse` wordt `(ctx, response)` genoemd en `onError` als `(ctx, error)`, waarbij `error` wordt gereduceerd tot `{ name, message }`; beide waarden zijn ook beschikbaar als `ctx.response` en `ctx.error`.
+
+Wat `onRequest` naar `ctx.metadata` schrijft, geretourneerd of niet, is zichtbaar voor `onResponse` en `onError` van hetzelfde clientverzoek, inclusief een failover-poging die `onRequest` overslaat. De stroomvoltooiingsgebeurtenis bevat geen metagegevens: correleer deze met `requestId`.
 
 ## Ingebouwde gebeurtenissen
 
@@ -194,7 +212,7 @@ Configuratiewaarden worden opgeslagen in de database en zijn toegankelijk via de
 
 ## Voorbeelden
 
-### Verzoeklogger
+### Logger aanvragen
 
 ```ts
 import { definePlugin } from "omniroute/plugins/sdk";
@@ -207,7 +225,7 @@ export default definePlugin({
 });
 ```
 
-### Frequentiebegrenzer
+### Tariefbegrenzer
 
 ```ts
 import { definePlugin, blockRequest } from "omniroute/plugins/sdk";
@@ -218,9 +236,9 @@ export default definePlugin({
   name: "rate-limiter",
   priority: 10,
   onRequest: async (ctx) => {
-    const key = ctx.headers["x-api-key"] || "anonymous";
+    const key = ctx.apiKeyInfo?.id || "anonymous";
     const now = Date.now();
-    const window = 60000; // 1 minuut
+    const window = 60000; // 1 minute
     const maxRequests = 100;
 
     const timestamps = (requests.get(key) || []).filter((t) => t > now - window);
@@ -234,7 +252,7 @@ export default definePlugin({
 });
 ```
 
-### Responstransformator
+### Reactietransformator
 
 ```ts
 import { definePlugin } from "omniroute/plugins/sdk";

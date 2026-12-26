@@ -5,61 +5,76 @@
 ---
 
 > **מקור האמת:** `src/lib/compliance/`, `src/app/api/compliance/`
-> **עודכן לאחרונה:** 2026-06-28 — v3.8.40
 
-OmniRoute מתעד פעולות ניהוליות, אירועי אימות, שינויים במחזור החיים של פרטי גישה לספקים והפעלות של כלי MCP בטבלאות ביקורת מבוססות SQLite. דף זה מפרט מה נרשם, היכן הנתונים נשמרים, למשך כמה זמן הם נשמרים, כיצד מפתחות API יכולים לבטל את הרישום וכיצד לבצע שאילתות על הנתונים.
+OmniRoute מתעדת פעולות ניהוליות, אירועי אימות, שינויים במחזור החיים של אישורי ספק, והפניות לכלי MCP לטבלאות ביקורת מגובות SQLite. דף זה מכסה מה נרשם, היכן הוא חי, כמה זמן הוא נשמר, כיצד מפתחות API יכולים לבטל את הסכמתם וכיצד לבצע שאילתות בנתונים.
 
-המימוש נמצא ב-`src/lib/compliance/index.ts`‏ (T-43 — "בקרות תאימות") וב-`src/lib/compliance/providerAudit.ts`. כתיבות ביקורת לעולם אינן זורקות חריגה: בכל כשל, הקריאה נבלעת בשקט כדי שרישום הביקורת לא יוכל לשבש את זרימת הבקשה הראשית.
+היישום מתקיים ב- `src/lib/compliance/index.ts` (T-43 — "בקרות תאימות") ו- `src/lib/compliance/providerAudit.ts`. ביקורת כותבת לעולם אל תזרוק: בכל כשל השיחה נבלעת בשקט, כך שרישום ביקורת לא יכול לשבור את זרימת הבקשות הראשית.
 
 ## מה נרשם
 
-### אירועי ביקורת ניהוליים (`audit_log`)
+### אירועי ביקורת מנהליים (`audit_log`)
 
-כל קריאה אל `logAuditEvent({ action, actor, target, details, ... })` יוצרת שורה אחת. מחרוזות פעולה פועלות לפי התבנית `domain.verb` (או `domain.verb.outcome`). סוגי הפעולות שאושרו בקוד כוללים:
+כל קריאה ל־`logAuditEvent({ action, actor, target, details, ... })` מפיקה
+שורה אחת. מחרוזות הפעולה פועלות לפי תבנית
+`domain.verb` (או `domain.verb.outcome`). סוגי הפעולות שאושרו בעץ הקוד כוללים:
 
-| פעולה                                | מקור                                    |
-| ------------------------------------ | --------------------------------------- |
-| `auth.login.success`                 | `src/app/api/auth/login/route.ts`       |
-| `auth.login.failed`                  | `src/app/api/auth/login/route.ts`       |
-| `auth.login.locked`                  | `src/app/api/auth/login/route.ts`       |
-| `auth.login.error`                   | `src/app/api/auth/login/route.ts`       |
-| `auth.login.misconfigured`           | `src/app/api/auth/login/route.ts`       |
-| `auth.login.setup_required`          | `src/app/api/auth/login/route.ts`       |
-| `auth.logout.success`                | `src/app/api/auth/logout/route.ts`      |
-| `provider.credentials.created`       | `src/app/api/providers/route.ts`        |
-| `provider.credentials.updated`       | `src/app/api/providers/[id]/route.ts`   |
-| `provider.credentials.revoked`       | `src/app/api/providers/[id]/route.ts`   |
-| `provider.credentials.batch_revoked` | `src/app/api/providers/route.ts`        |
-| `sync.token.created`                 | `src/app/api/sync/tokens/route.ts`      |
-| `sync.token.revoked`                 | `src/app/api/sync/tokens/[id]/route.ts` |
-| `compliance.cleanup`                 | `src/lib/compliance/index.ts`           |
+| Action                               | Source                                   |
+| ------------------------------------ | ---------------------------------------- |
+| `auth.login.success`                 | `src/app/api/auth/login/route.ts`        |
+| `auth.login.failed`                  | `src/app/api/auth/login/route.ts`        |
+| `auth.login.locked`                  | `src/app/api/auth/login/route.ts`        |
+| `auth.login.error`                   | `src/app/api/auth/login/route.ts`        |
+| `auth.login.misconfigured`           | `src/app/api/auth/login/route.ts`        |
+| `auth.login.setup_required`          | `src/app/api/auth/login/route.ts`        |
+| `auth.logout.success`                | `src/app/api/auth/logout/route.ts`       |
+| `provider.credentials.created`       | `src/app/api/providers/route.ts`         |
+| `provider.credentials.updated`       | `src/app/api/providers/[id]/route.ts`    |
+| `provider.credentials.revoked`       | `src/app/api/providers/[id]/route.ts`    |
+| `provider.credentials.batch_revoked` | `src/app/api/providers/route.ts`         |
+| `sync.token.created`                 | `src/app/api/sync/tokens/route.ts`       |
+| `sync.token.revoked`                 | `src/app/api/sync/tokens/[id]/route.ts`  |
+| `compliance.cleanup`                 | `src/lib/compliance/index.ts`            |
+| `api_key.auth.touch`                 | `src/server/authz/policies/clientApi.ts` |
 
-כל רשומה כוללת את `action`,‏ `actor` (ערך ברירת המחדל הוא `"system"`),‏ `target`,‏ `details`/`metadata`‏ (JSON),‏ `ip_address`,‏ `resource_type`,‏ `status`,‏ `request_id` ו-`timestamp`. מפתחות רגישים (`apiKey`,‏ `accessToken`,‏ `refreshToken`,‏ `password`, כל מפתח התואם ל-`*token`/`*secret`/`*apikey` וכדומה) מצונזרים באופן רקורסיבי ל-`"[redacted]"` לפני כתיבת השורה.
+כל רשומה כוללת את `action`, את `actor` (ברירת המחדל היא `"system"`), את `target`,
+את `details`/`metadata` (JSON), את `ip_address`, את `resource_type`, את `status`,
+את `request_id` ואת `timestamp`. מפתחות רגישים (`apiKey`, `accessToken`,
+`refreshToken`, `password`, וכל דבר התואם ל־`*token`/`*secret`/`*apikey`,
+וכדומה) עוברים השחרה רקורסיבית ל־`"[redacted]"` לפני כתיבת השורה.
+
+שורות `api_key.auth.touch` מתעדות קריאות מוצלחות של מטא־נתונים וגילוי של מפתחות API
+(GET/HEAD), שאינן מגיעות ליומן הבקשות: איזה מפתח, מתי, והנתיב המנורמל,
+תוך איחוד רשומות והגבלה ל־1,000 שורות. מפתחות עם `noLog` ומפתח הסביבה אינם נכללים.
+כתובת ה־IP וסוכן המשתמש של המתקשר מתווספים רק כאשר דגל התכונה
+`API_KEY_AUDIT_CLIENT_DETAILS_ENABLED` מופעל (כבוי כברירת מחדל).
 
 ### קריאות לכלי MCP (`mcp_tool_audit`)
 
-כל הפעלה של כלי MCP כותבת שורה באמצעות `open-sse/mcp-server/audit.ts`. הסכמה (מתוך `src/lib/db/migrations/002_mcp_a2a_tables.sql`):
+כל הפעלה של כלי MCP כותבת שורה באמצעות
+`open-sse/mcp-server/audit.ts`. הסכמה (מתוך
+`src/lib/db/migrations/002_mcp_a2a_tables.sql`):
 
-| עמודה            | הערות                                 |
-| ---------------- | ------------------------------------- |
-| `id`             | מספור אוטומטי עולה                    |
-| `tool_name`      | מזהה כלי MCP                          |
-| `input_hash`     | sha256 של הקלט (המטען עצמו אינו נשמר) |
-| `output_summary` | תקציר קצר וחתוך                       |
-| `duration_ms`    | זמן בפועל                             |
-| `api_key_id`     | הגורם הקורא (יכול להיות null)         |
-| `success`        | `1` / `0`                             |
-| `error_code`     | קוד השגיאה הסופית במקרה של כשל        |
-| `created_at`     | חותמת זמן בפורמט ISO                  |
+| Column           | Notes                                   |
+| ---------------- | --------------------------------------- |
+| `id`             | הגדלה אוטומטית                          |
+| `tool_name`      | מזהה כלי MCP                            |
+| `input_hash`     | sha256 של הקלט (מטען הנתונים אינו נשמר) |
+| `output_summary` | סיכום קצר ומקוצר                        |
+| `duration_ms`    | זמן שעון קיר                            |
+| `api_key_id`     | המתקשר (יכול להיות ריק)                 |
+| `success`        | `1` / `0`                               |
+| `error_code`     | קוד השגיאה הסופי במקרה של כשל           |
+| `created_at`     | חותמת זמן בפורמט ISO                    |
 
 ### יומני בקשות / שימוש
 
-אלו נתוני טלמטריה תפעוליים (ולא ביקורת ניהולית במובן המחמיר), אך הם משתמשים באותו צינור שמירת נתונים:
+אלה נתוני טלמטריה תפעוליים (לא ביקורת מנהלית במובן המחמיר), אך הם משתמשים באותו
+צינור שמירת נתונים:
 
-- `usage_history` — סיכום שימוש לכל בקשה
-- `call_logs` — יומן מלא לכל בקשה (כפוף למגבלת שורות, ראו להלן)
-- `proxy_logs` — יומן תעבורת proxy (כפוף למגבלת שורות)
-- `request_detail_logs` — יומן מפורט מדור קודם של בקשות (עדיין נמחק במסגרת הניקוי, אם הוא קיים)
+- `usage_history` — ריכוז שימוש לכל בקשה
+- `call_logs` — יומן מלא לכל בקשה (כפוף להגבלת מספר השורות, ראו להלן)
+- `proxy_logs` — יומן תעבורת פרוקסי (כפוף להגבלת מספר השורות)
+- `request_detail_logs` — יומן פרטי בקשות מדור קודם (עדיין נמחק אם הוא קיים)
 
 ## סכמת אחסון
 
@@ -85,55 +100,50 @@ CREATE TABLE IF NOT EXISTS audit_log (
 `status` ו-`request_id`. עמודות חסרות במסדי נתונים ישנים מתווספות לפי הצורך באמצעות
 `ALTER TABLE`.
 
-## שמירה וניקוי
+## שימור וניקוי
 
-נשמרים שני חלונות שמירה נפרדים:
+שני חלונות שמירה נפרדים מתכבדים:
 
-| משתנה סביבה                 | ברירת מחדל | חל על                                                             |
-| --------------------------- | ---------- | ----------------------------------------------------------------- |
-| `APP_LOG_RETENTION_DAYS`    | `7`        | `audit_log`, `mcp_tool_audit`                                     |
-| `CALL_LOG_RETENTION_DAYS`   | `7`        | `usage_history`, `call_logs`, `proxy_logs`, `request_detail_logs` |
-| `CALL_LOGS_TABLE_MAX_ROWS`  | `100000`   | צמצום לפי מגבלת שורות עבור `call_logs`                            |
-| `PROXY_LOGS_TABLE_MAX_ROWS` | `100000`   | צמצום לפי מגבלת שורות עבור `proxy_logs`                           |
+| Env var                     | בְּרִירַת מֶחדָל | חל על                                                             |
+| --------------------------- | ---------------- | ----------------------------------------------------------------- |
+| `APP_LOG_RETENTION_DAYS`    | `7`              | `audit_log`, `mcp_tool_audit`                                     |
+| `CALL_LOG_RETENTION_DAYS`   | `7`              | `usage_history`, `call_logs`, `proxy_logs`, `request_detail_logs` |
+| `CALL_LOGS_TABLE_MAX_ROWS`  | `100000`         | עיטור כובע שורה עבור `call_logs`                                  |
+| `PROXY_LOGS_TABLE_MAX_ROWS` | `100000`         | עיטור כובע שורה עבור `proxy_logs`                                 |
 
-`cleanupExpiredLogs()` מפעילה את תהליך השמירה. היא נקראת בעת הפעלת השרת
-מתוך `src/instrumentation-node.ts`. כל הרצה מתעדת אירוע ביקורת
-`compliance.cleanup` עם מספר המחיקות לכל טבלה. צמצום יומני הפרוקסי/קריאות
-מתבצע באצוות (`BATCH_SIZE = 5000`) כדי להימנע מנעילות כתיבה ממושכות.
+`cleanupExpiredLogs()` מפעיל את מעבר השמירה. זה מתוכנן לאחר אתחול השרת מ- `src/instrumentation-node.ts` מבלי להמתין, כך שההפעלה לא ממתינה ל- `usage_history` צבר גדול שפג תוקף כדי להתגלגל ולמחוק. המעבר פועל ברקע יום UTC אחד להצהרה ומניב בין ימים (האוסף והמחיקה של כל יום עדיין מתבצעים באופן סינכרוני ב- SQLite), ומעבר השמירה המתוכנן מסתובב מאחוריו במקום לחפוף. כל הפעלה מתעדת אירוע ביקורת `compliance.cleanup` עם ספירות המחיקה לכל טבלה, והמעבר להיסטוריית השימוש רושם שורת התקדמות אחת ליום שנמחק. חיתוך יומן פרוקסי מתבצע באצווה (`BATCH_SIZE = 5000`) כדי למנוע נעילות כתיבה ארוכות. שורות `call_logs` שפג תוקפן ושורות מעל מכסת `call_logs` נמחקות 500 בכל פעם. הכרטיס נכנע ללופ האירוע לאחר כל אחת מהקבוצות הללו, כך שבקשות מוגשות בין לבין.
 
-ניקוי ידני של היסטוריית הבקשות נפרד מתהליך השמירה. הדף Request Logs
-קורא ל-`POST /api/settings/purge-request-history`, שמוחק את `call_logs`,
-את `request_detail_logs` הישן, ופריטי בקשות מקומיים תחת
-`${DATA_DIR}/call_logs/`.
+ניקוי ידני של היסטוריית בקשות נפרד משמירה. דף יומני הבקשות קורא ל- `POST /api/settings/purge-request-history`, שמוחק `call_logs`, `request_detail_logs` מדור קודם וחפצי בקשות מקומיות תחת `${DATA_DIR}/call_logs/`.
 
-ערכי ברירת המחדל מוגדרים ב-`src/lib/logEnv.ts`
-(`DEFAULT_APP_LOG_RETENTION_DAYS = 7`, `DEFAULT_CALL_LOG_RETENTION_DAYS = 7`).
+ברירות מחדל מוגדרות ב- `src/lib/logEnv.ts` (`DEFAULT_APP_LOG_RETENTION_DAYS = 7`, `DEFAULT_CALL_LOG_RETENTION_DAYS = 7`).
 
-## ביטול רישום באמצעות `noLog` (לכל מפתח API)
+## ביטול הסכמה של `noLog` (לכל מפתח API )
 
-ניתן לסמן מפתחות API כך שתעבורת הקריאות שלהם במורד הזרם לא תירשם. הדגל
-נשמר בטבלה `api_keys` (`no_log INTEGER DEFAULT 0`) ומשוקף
-לקבוצה בזיכרון לצורך חיפושים בנתיב החם.
+ניתן לסמן מפתחות API כך שתעבורת השיחות שלהם במורד הזרם לא תירשם. הדגל מתנוסס על שולחן `api_keys` (`no_log INTEGER DEFAULT 0`) ומשתקף לתוך ערכת זיכרון לחיפושי נתיבים חמים.
 
 ```bash
-# יצירת מפתח ללא רישום (נדרש אימות ניהולי)
+# Create a no-log key (management auth required)
 curl -X POST http://localhost:20128/api/keys \
   -H "Cookie: auth_token=..." \
   -H "Content-Type: application/json" \
-  -d '{"name": "מפתח פרטיות", "noLog": true}'
+  -d '{"name": "Privacy key", "noLog": true}'
 ```
 
-פונקציות עזר (`src/lib/compliance/index.ts`):
+עוזרים (`src/lib/compliance/index.ts`):
 
-- `setNoLog(apiKeyId, true|false)` — הפעלה או השבתה של הרשומה בזיכרון
-- `isNoLog(apiKeyId)` — נבדקת בנתיב הבקשה; אם אין התאמה, מתבצעת קריאה
-  שנשמרת במטמון למשך 30 שניות מ-`api_keys.no_log`
-- `NO_LOG_API_KEY_IDS` (משתנה סביבה, מופרד בפסיקים) — נטען מראש לקבוצה שבזיכרון
-  בעת האתחול; שימושי כאשר לא ניתן לשנות את העמודה ישירות
+- `setNoLog(apiKeyId, true|false)` — החלף את הערך בזיכרון
+- `isNoLog(apiKeyId)` — מסומן בנתיב הבקשה; נופל חזרה לקריאה שמור במטמון של 30 שניות מ- `api_keys.no_log`
+- `NO_LOG_API_KEY_IDS` (env, מופרד בפסיק) — נטען מראש בזיכרון המוגדר בעת האתחול; שימושי כאשר אינך יכול להחליף את העמודה ישירות
 
-אירועי ביקורת מנהליים (כניסה למערכת, שינויים בספקים, קריאות לכלי MCP וכדומה)
-**אינם** מושפעים מ-`noLog` — רק רישום התעבורה של כל בקשה בנפרד
-מושבת.
+אירועי ביקורת אדמיניסטרטיביים (כניסה, שינויים בספק, קריאות לכלי MCP וכו') הם** לֹא** מושפע מ- `noLog` — רק רישום תנועה לפי בקשה מבוטל.
+
+### ביטול הסכמה לפי בקשה (`x-omniroute-no-log`)
+
+לקוח יכול לבחור בקשת מסקנות בודדת מתוך התמדה במטען מבלי ליצור מפתח ייעודי. שלח `x-omniroute-no-log: true` על הבקשה (`1` ו- `yes` מתקבלים גם, לא תלוי רישיות). זה חל על כל מסלול של משפחת צ'אט שעובר דרך מטפל הצ'אט: השלמות צ'אט, תגובות, הודעות, השלמות והנתיב תואם תאומים. שורת יומן השיחות עדיין כתובה עם חותמת הזמן, הדגם, הספק, הסטטוס, משך הזמן וספירת האסימונים שלה, אך הושמטו `request_body`, `response_body`, סיכומי בקשות וחפצי צינור.
+
+הכותרת היא ORed עם דגל המפתח: מפתח ללא יומן נשאר ללא רישום ללא קשר לכותרת, והכותרת אינה יכולה להפעיל מחדש רישום עבור מפתח ללא יומן. הכותרת נמחקת לפני שהבקשה מועברת במעלה הזרם.
+
+הכותרת הזו כן** לֹא** השבת את חילוץ הזיכרון או את המטמון הסמנטי. שלח לצידו `x-omniroute-no-memory: true` ו- `x-omniroute-no-cache: true` כאשר הבקשה לא חייבת להתמיד בתוכן גם בתתי מערכות אלו.
 
 ## API מסוג REST
 

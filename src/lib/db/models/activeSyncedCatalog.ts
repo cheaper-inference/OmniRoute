@@ -1,21 +1,40 @@
+import { isAstraSlug } from "@omniroute/open-sse/config/gpt62Models.ts";
+import { codexAccountEligibility } from "@/shared/services/codexAccountEligibility";
+import {
+  antigravityClientEffortEnabled,
+  withAntigravityClientEffortModels,
+} from "@omniroute/open-sse/config/antigravityClientEffort.ts";
 import {
   providerUsesAuthoritativeLiveCatalog,
   getRegistryEntry,
 } from "@omniroute/open-sse/config/providerRegistry";
 import { getSearchProvider } from "@omniroute/open-sse/config/searchRegistry.ts";
-import { PROVIDER_ID_TO_ALIAS } from "@omniroute/open-sse/config/providerModels.ts";
+import { resolveAntigravityModelId } from "@omniroute/open-sse/config/antigravityModelAliases.ts";
+import { getAzureDeployments, isAzureOpenAIProvider } from "@/domain/azureDeployments";
+import { isModelExcludedByConnection } from "@/domain/connectionModelRules";
+import {
+  getProviderModels,
+  PROVIDER_ID_TO_ALIAS,
+} from "@omniroute/open-sse/config/providerModels.ts";
 import {
   ensureCursorAutoCatalogEntry,
   ensureCursorGrokEffortAliases,
 } from "@/lib/providerModels/cursorAutoCatalog";
 import {
   getCustomModels,
+  getModelIsHidden,
   getSyncedAvailableModels,
   getSyncedAvailableModelsByConnection,
   type SyncedAvailableModel,
 } from "../models";
 import { normalizeSyncedAvailableModels } from "./synced";
 import { getRawProviderConnections } from "../providers";
+import { isSyncedAtFresh } from "./syncedCatalogFreshness";
+import {
+  admitSyncedModelsByConnection,
+  readConnectionAdmissionRef,
+  type ConnectionAdmissionRef,
+} from "./freeOnlyAdmission";
 
 export type ActiveSyncedCatalog = {
   authoritative: boolean;
@@ -51,29 +70,8 @@ type ProviderConnectionRef = {
   syncedModelsAt: string | null;
 };
 
-// #12849: a connection synced once and never refreshed must not pin routing to
-// that point-in-time snapshot forever — a live model the provider has since
-// added would be rejected as "unavailable" indefinitely. Once the synced
-// catalog exceeds this age (or was never timestamped — pre-migration rows),
-// getActiveSyncedCatalog stops treating it as authoritative and fails open,
-// matching the existing no-sync-yet behavior. Overridable for ops/testing.
-const DEFAULT_SYNCED_CATALOG_STALE_AFTER_MS = 30 * 24 * 60 * 60 * 1000; // 30 days
-
-function getSyncedCatalogStaleAfterMs(): number {
-  const raw = process.env.OMNIROUTE_SYNCED_CATALOG_STALE_AFTER_MS;
-  const parsed = raw !== undefined ? Number(raw) : NaN;
-  return Number.isFinite(parsed) && parsed > 0 ? parsed : DEFAULT_SYNCED_CATALOG_STALE_AFTER_MS;
-}
-
-function isSyncedAtFresh(syncedModelsAt: string | null): boolean {
-  if (!syncedModelsAt) return false;
-  const syncedAtMs = Date.parse(syncedModelsAt);
-  if (Number.isNaN(syncedAtMs)) return false;
-  return Date.now() - syncedAtMs <= getSyncedCatalogStaleAfterMs();
-}
-
 function resolveStoredProviderId(aliasOrId: string): string {
-  const normalized = aliasOrId.trim();
+  const normalized = aliasOrId.trim() === "moonshot" ? "kimi" : aliasOrId.trim();
   if (!normalized) return "";
 
   if (Object.prototype.hasOwnProperty.call(PROVIDER_ID_TO_ALIAS, normalized)) {
@@ -95,6 +93,8 @@ function resolveStoredProviderId(aliasOrId: string): string {
  * persist catalogs under `agy:` and the IDE card under `antigravity:`.
  */
 const CATALOG_SIBLING_IDS: Record<string, string[]> = {
+  kimi: ["moonshot"],
+  moonshot: ["kimi"],
   antigravity: ["agy"],
   agy: ["antigravity"],
 };
@@ -140,7 +140,7 @@ function readConnectionRef(connection: unknown): ProviderConnectionRef | null {
   };
 }
 
-function collectModelsForConnections(
+export function collectModelsForConnections(
   modelsByConnection: Record<string, SyncedAvailableModel[]>,
   connectionIds: Iterable<string>
 ): SyncedAvailableModel[] {
@@ -154,6 +154,26 @@ function collectModelsForConnections(
   }
 
   return Array.from(models.values());
+}
+
+/** Declared deployments define the connection catalog, with discovery enriching matching rows. */
+function applyAzureDeploymentPools(
+  modelsByConnection: Record<string, SyncedAvailableModel[]>,
+  activeConnections: Array<Record<string, unknown>>
+): Record<string, SyncedAvailableModel[]> {
+  const catalogs = { ...modelsByConnection };
+  for (const connection of activeConnections) {
+    if (!isAzureOpenAIProvider(connection.provider) || typeof connection.id !== "string") continue;
+    const data = connection.providerSpecificData as Record<string, unknown> | undefined;
+    const deployments = getAzureDeployments(data);
+    if (deployments.length === 0) continue;
+
+    const discovered = new Map(catalogs[connection.id]?.map((model) => [model.id, model]));
+    catalogs[connection.id] = deployments
+      .filter((id) => !isModelExcludedByConnection(id, data))
+      .map((id) => discovered.get(id) ?? { id, name: id, source: "imported" });
+  }
+  return catalogs;
 }
 
 export function enrichCursorCatalog(
@@ -179,13 +199,26 @@ async function unionCustomModels(
   providerId: string,
   models: SyncedAvailableModel[]
 ): Promise<SyncedAvailableModel[]> {
-  let customRows: SyncedAvailableModel[] = [];
   try {
-    customRows = normalizeSyncedAvailableModels(await getCustomModels(providerId), providerId);
+    return overlayCustomModels(providerId, models, await getCustomModels(providerId));
   } catch {
     // Fail open: a customModels read/parse miss must not empty the synced catalog.
     return models;
   }
+}
+
+export function overlayCustomModels(
+  providerId: string,
+  models: SyncedAvailableModel[],
+  rawCustom: unknown
+): SyncedAvailableModel[] {
+  const endpointOnlyIds = new Set<string>();
+  for (const row of Array.isArray(rawCustom) ? rawCustom : []) {
+    if (row?.source === "endpoint-override" && typeof row.id === "string") {
+      endpointOnlyIds.add(row.id);
+    }
+  }
+  const customRows = normalizeSyncedAvailableModels(rawCustom, providerId);
   if (customRows.length === 0) return models;
 
   const merged = new Map<string, SyncedAvailableModel>();
@@ -195,6 +228,18 @@ async function unionCustomModels(
   for (const model of customRows) {
     if (!model?.id) continue;
     const existing = merged.get(model.id);
+    if (endpointOnlyIds.has(model.id)) {
+      // A custom row created only to edit endpoint tags must never replace a
+      // discovered name, protocol or token limit with synthesized defaults.
+      if (existing && Array.isArray(model.supportedEndpoints)) {
+        merged.set(model.id, {
+          ...existing,
+          supportedEndpoints: model.supportedEndpoints,
+          endpointCapabilitySource: "operator",
+        });
+      }
+      continue;
+    }
     if (!existing) {
       merged.set(model.id, model);
       continue;
@@ -325,6 +370,8 @@ function unionRegistryDispatchModels(
 type ConnectionCatalog = {
   models: SyncedAvailableModel[];
   hasFreshConnection: boolean;
+  /** Every active connection is free-only, one is fresh, and none admits a model. */
+  freeOnlyExhausted: boolean;
 };
 
 async function loadConnectionCatalog(storedProviderId: string): Promise<ConnectionCatalog> {
@@ -333,7 +380,7 @@ async function loadConnectionCatalog(storedProviderId: string): Promise<Connecti
       { provider: storedProviderId, isActive: true },
       undefined,
       undefined,
-      ["id", "provider", "synced_models_at"]
+      ["id", "provider", "synced_models_at", "provider_specific_data"]
     ),
     getSyncedAvailableModelsByConnection(storedProviderId),
   ]);
@@ -341,15 +388,24 @@ async function loadConnectionCatalog(storedProviderId: string): Promise<Connecti
   const activeConnections = connections
     .map(readConnectionRef)
     .filter((connection): connection is ProviderConnectionRef => connection !== null);
+  // A free-only connection serves only the rows the sync's free predicate admits.
+  const admitted = admitSyncedModelsByConnection(
+    storedProviderId,
+    modelsByConnection,
+    connections.flatMap((connection) => readConnectionAdmissionRef(connection) ?? [])
+  );
 
   return {
     models: collectModelsForConnections(
-      modelsByConnection,
+      isAzureOpenAIProvider(storedProviderId)
+        ? applyAzureDeploymentPools(admitted.byConnection, connections)
+        : admitted.byConnection,
       activeConnections.map((connection) => connection.id)
     ),
     hasFreshConnection: activeConnections.some((connection) =>
       isSyncedAtFresh(connection.syncedModelsAt)
     ),
+    freeOnlyExhausted: admitted.freeOnlyExhausted,
   };
 }
 
@@ -389,6 +445,13 @@ export async function getActiveSyncedCatalog(
       };
     }
 
+    // Every active connection imports free models only and the provider lists no
+    // free model: nothing is callable. This is a synced answer, not a missing
+    // catalog, so it must not fail open to the static (paid) one.
+    if (siblingCatalogs.some((catalog) => catalog.freeOnlyExhausted)) {
+      return { authoritative: providerUsesAuthoritativeLiveCatalog(providerId), models: [] };
+    }
+
     // No ACTIVE CONNECTION carries a catalog for this provider — but a provider
     // NODE can: nodes live in `provider_nodes`, never in `provider_connections`,
     // so filtering by active connection ids drops their synced catalog entirely.
@@ -420,51 +483,222 @@ export async function getActiveSyncedCatalog(
 }
 
 /**
+ * Active connections that feed the /v1/models listing, grouped by provider, with
+ * the free-only admission reference of each.
+ */
+function groupListableConnections(connections: unknown[]) {
+  const connectionIdsByProvider = new Map<string, Set<string>>();
+  const admissionRefsByProvider = new Map<string, ConnectionAdmissionRef[]>();
+  for (const rawConnection of connections) {
+    const connection = readConnectionRef(rawConnection);
+    // Search providers have no chat models: their synced rows are the
+    // static-import UI's searchTypes (web/news/x), not routable catalog
+    // entries. Keep them out of the /v1/models live source.
+    if (!connection || getSearchProvider(connection.provider)) continue;
+    const ids = connectionIdsByProvider.get(connection.provider) ?? new Set<string>();
+    ids.add(connection.id);
+    connectionIdsByProvider.set(connection.provider, ids);
+    const admissionRef = readConnectionAdmissionRef(rawConnection);
+    if (!admissionRef) continue;
+    const refs = admissionRefsByProvider.get(connection.provider) ?? [];
+    refs.push(admissionRef);
+    admissionRefsByProvider.set(connection.provider, refs);
+  }
+  return { connectionIdsByProvider, admissionRefsByProvider };
+}
+
+/**
  * Return non-empty synced catalogs grouped by provider, restricted to active
  * connections. This is the authoritative live source for /v1/models.
  */
-export async function getAllActiveSyncedModels(): Promise<Record<string, SyncedAvailableModel[]>> {
+export interface GetAllActiveSyncedModelsOptions {
+  /**
+   * `customModels` rows already read by the caller's request-level capability
+   * snapshot. When present the listing reuses them instead of reading the
+   * namespace a second time (#16929 operator endpoint overlay).
+   */
+  customModelsByProvider?: Readonly<Record<string, unknown>>;
+  includeAntigravityClientEffortModels?: boolean;
+}
+
+function freshIdsForEffortProjection(
+  options: GetAllActiveSyncedModelsOptions,
+  connections: unknown[]
+): Set<string> | null {
+  if (!options.includeAntigravityClientEffortModels || !antigravityClientEffortEnabled())
+    return null;
+  return new Set(
+    connections
+      .map(readConnectionRef)
+      .flatMap((connection) =>
+        connection && isSyncedAtFresh(connection.syncedModelsAt) ? [connection.id] : []
+      )
+  );
+}
+
+function appendEffortAliases(
+  rows: SyncedAvailableModel[],
+  {
+    providerId,
+    connectionIds,
+    freshConnectionIds,
+    modelsByConnection,
+    overrides,
+  }: {
+    providerId: string;
+    connectionIds: Set<string>;
+    freshConnectionIds: Set<string> | null;
+    modelsByConnection: Record<string, SyncedAvailableModel[]>;
+    overrides: Array<{ id?: string }>;
+  }
+): void {
+  if (!freshConnectionIds || (providerId !== "antigravity" && providerId !== "agy")) return;
+  // Keep per-account evidence until the alias builder has filtered eligible tiers.
+  // The first row for a fixed ID is not necessarily the row that supports API use.
+  const fresh = [...connectionIds]
+    .filter((id) => freshConnectionIds.has(id))
+    .flatMap((id) => modelsByConnection[id] ?? [])
+    .filter((row) => !getModelIsHidden(providerId, row.id));
+  const existing = new Set([...rows, ...overrides].map((row) => row.id));
+  const aliases = withAntigravityClientEffortModels(fresh).filter(
+    (row): row is Extract<typeof row, { virtualModel: string }> =>
+      "virtualModel" in row && !existing.has(row.id) && !getModelIsHidden(providerId, row.id)
+  );
+  rows.push(...aliases);
+}
+
+// #16929: reuse an existing request-level snapshot, or read custom models once.
+async function readListingCustomModels(
+  snapshot: Readonly<Record<string, unknown>> | undefined
+): Promise<Readonly<Record<string, unknown>>> {
+  if (snapshot) return snapshot;
   try {
-    const connections = await getRawProviderConnections({ isActive: true }, undefined, undefined, [
-      "id",
-      "provider",
-    ]);
-
-    const connectionIdsByProvider = new Map<string, Set<string>>();
-
-    for (const rawConnection of connections) {
-      const connection = readConnectionRef(rawConnection);
-      if (!connection) continue;
-
-      // Search providers have no chat models: their synced rows are the
-      // static-import UI's searchTypes (web/news/x), not routable catalog
-      // entries. Keep them out of the /v1/models live source.
-      if (getSearchProvider(connection.provider)) continue;
-
-      if (!connectionIdsByProvider.has(connection.provider)) {
-        connectionIdsByProvider.set(connection.provider, new Set());
-      }
-
-      connectionIdsByProvider.get(connection.provider)!.add(connection.id);
+    const all = await getCustomModels();
+    if (all && typeof all === "object" && !Array.isArray(all)) {
+      return all as Record<string, unknown>;
     }
+  } catch {
+    // A missing custom overlay must not empty the live catalog.
+  }
+  return {};
+}
+
+// Filter before the provider union. An account with a stale or hidden
+// offer must not mask a current offer from another account.
+function filterCodexOffers(
+  connections: Array<Record<string, unknown>>,
+  connectionIds: ReadonlySet<string>,
+  modelsByConnection: Record<string, SyncedAvailableModel[]>
+) {
+  for (const account of connections) {
+    const id = String(account.id);
+    if (!connectionIds.has(id) || !modelsByConnection[id]) continue;
+    modelsByConnection[id] = modelsByConnection[id].filter(
+      (offer) =>
+        !isAstraSlug(offer.id) ||
+        (offer.visibility !== "hide" &&
+          codexAccountEligibility(offer, {
+            syncedModelsAt: account.syncedModelsAt,
+            providerSpecificData: account.providerSpecificData,
+            authType: account.authType,
+            testStatus: account.testStatus,
+            rateLimitedUntil: account.rateLimitedUntil,
+          }) === "available")
+    );
+  }
+}
+
+function activeListingAccounts() {
+  return getRawProviderConnections({ isActive: true }, undefined, undefined, [
+    "id",
+    "provider",
+    "synced_models_at",
+    "provider_specific_data",
+    "test_status",
+    "auth_type",
+    "rate_limited_until",
+  ]);
+}
+
+export async function getAllActiveSyncedModels(
+  options: GetAllActiveSyncedModelsOptions = {}
+): Promise<Record<string, SyncedAvailableModel[]>> {
+  try {
+    const connections = await activeListingAccounts();
+
+    const { connectionIdsByProvider, admissionRefsByProvider } =
+      groupListableConnections(connections);
 
     const result: Record<string, SyncedAvailableModel[]> = {};
+    const freshConnectionIds = freshIdsForEffortProjection(options, connections);
+
+    const customModelsByProvider = await readListingCustomModels(options.customModelsByProvider);
 
     await Promise.all(
       Array.from(connectionIdsByProvider.entries()).map(async ([providerId, connectionIds]) => {
-        const modelsByConnection = await getSyncedAvailableModelsByConnection(providerId);
+        const modelsByConnection = admitSyncedModelsByConnection(
+          providerId,
+          await getSyncedAvailableModelsByConnection(providerId),
+          admissionRefsByProvider.get(providerId) ?? []
+        ).byConnection;
+
+        if (providerId === "codex")
+          filterCodexOffers(connections, connectionIds, modelsByConnection);
 
         // Dispatch (getActiveSyncedCatalog) unions registry dispatch-tagged
         // rows into discovery; listing must agree, or model pickers fed by
         // enumeration surfaces cannot see a model dispatch will accept.
+        const syncedRows = unionRegistryDispatchModels(
+          providerId,
+          collectModelsForConnections(
+            isAzureOpenAIProvider(providerId)
+              ? applyAzureDeploymentPools(modelsByConnection, connections)
+              : modelsByConnection,
+            connectionIds
+          )
+        );
+        // The batched /v1/models listing must read the same operator endpoint
+        // overrides as getActiveSyncedCatalog() (dispatch). Otherwise a model
+        // edited from chat to embeddings disappears from dispatch but keeps
+        // advertising chat in the public catalog. Overlay ONLY same-id rows:
+        // entirely new operator models are still handled by the custom loop.
+        const candidates = customModelsByProvider[providerId];
+        const overrides: Array<{
+          id?: string;
+          supportedEndpoints?: string[];
+          endpointCapabilitySource?: string;
+        }> = Array.isArray(candidates) ? candidates : [];
+        const endpointsById = new Map(
+          overrides
+            .filter(
+              (row) =>
+                row?.endpointCapabilitySource === "operator" &&
+                typeof row.id === "string" &&
+                Array.isArray(row.supportedEndpoints) &&
+                row.supportedEndpoints.length > 0
+            )
+            .map((row) => [row.id!, row.supportedEndpoints!])
+        );
         const models = enrichCursorCatalog(
           providerId,
-          unionRegistryDispatchModels(
-            providerId,
-            collectModelsForConnections(modelsByConnection, connectionIds)
+          syncedRows.map((row) =>
+            endpointsById.has(row.id)
+              ? {
+                  ...row,
+                  supportedEndpoints: endpointsById.get(row.id)!,
+                  endpointCapabilitySource: "operator" as const,
+                }
+              : row
           )
         );
 
+        appendEffortAliases(models, {
+          providerId,
+          connectionIds,
+          freshConnectionIds,
+          modelsByConnection,
+          overrides,
+        });
         if (models.length > 0) {
           result[providerId] = models;
         }
@@ -484,7 +718,8 @@ export async function getAllActiveSyncedModels(): Promise<Record<string, SyncedA
  */
 export async function reconcileProvidersWithActiveSyncedCatalog(
   providerIds: string[],
-  modelId: string
+  modelId: string,
+  catalogCache?: Map<string, Promise<ActiveSyncedCatalog>>
 ): Promise<ProviderCatalogReconciliation> {
   const uniqueProviders = Array.from(
     new Set(
@@ -495,27 +730,55 @@ export async function reconcileProvidersWithActiveSyncedCatalog(
   );
 
   const states = await Promise.all(
-    uniqueProviders.map(async (provider) => ({
-      provider,
-      catalog: await getActiveSyncedCatalog(provider),
-    }))
+    uniqueProviders.map(async (provider) => {
+      // Optional caller-owned cache: one catalog read per provider across many calls.
+      let catalog = catalogCache?.get(provider);
+      if (!catalog) {
+        catalog = getActiveSyncedCatalog(provider);
+        catalogCache?.set(provider, catalog);
+      }
+      return { provider, catalog: await catalog };
+    })
   );
 
   const providers: string[] = [];
   const excludedProviders: string[] = [];
 
   for (const { provider, catalog } of states) {
-    const modelIsLive = catalog.models.some((model) => model.id === modelId);
+    // A slash may be part of a literal model ID (e.g. a custom marketplace
+    // route), not a provider qualifier. Strip it only when its first segment
+    // actually names this provider or a compatible catalog sibling.
+    const slash = modelId.indexOf("/");
+    const canonicalProvider = resolveStoredProviderId(provider);
+    const qualifiedProvider = slash > 0 ? resolveStoredProviderId(modelId.slice(0, slash)) : "";
+    const isMatchingProviderPrefix =
+      slash > 0 && catalogLookupIds(canonicalProvider).includes(qualifiedProvider);
+    const candidateIds = isMatchingProviderPrefix ? [modelId.slice(slash + 1), modelId] : [modelId];
+    // Antigravity ids route through a declared wire alias in both shapes: legacy 3.7
+    // tiers onto the shared `-tiered` id, and the `-tiered` id that getModelInfo folds
+    // a 3.8 tier into back onto a tier id the roster may list instead.
+    // Unknown suffixes and unrelated providers stay governed by the live roster.
+    const liveModelIds =
+      canonicalProvider === "antigravity" || canonicalProvider === "agy"
+        ? Array.from(new Set([...candidateIds, ...candidateIds.map(resolveAntigravityModelId)]))
+        : candidateIds;
+    const registryModel = getProviderModels(provider).find((model) =>
+      liveModelIds.includes(model.id)
+    );
+    const declaredLiveIds = Array.isArray(registryModel?.liveCatalogIds)
+      ? registryModel.liveCatalogIds
+      : [];
+    const modelIsLive = catalog.models.some(
+      (model) => liveModelIds.includes(model.id) || declaredLiveIds.includes(model.id)
+    );
     // Cursor auto-router: always allow `auto` / router variants even if a stale live
     // catalog omitted them (AvailableModels / agent list often returns wire id
     // `default` only; listing injects `auto` + cost/balance/intelligence).
     const cursorAutoAllow =
-      provider === "cursor" &&
-      (modelId === "auto" ||
-        modelId === "default" ||
-        modelId === "auto-cost" ||
-        modelId === "auto-balance" ||
-        modelId === "auto-intelligence");
+      canonicalProvider === "cursor" &&
+      ["auto", "default", "auto-cost", "auto-balance", "auto-intelligence"].some((id) =>
+        candidateIds.includes(id)
+      );
 
     if (!catalog.authoritative || modelIsLive || cursorAutoAllow) {
       providers.push(provider);

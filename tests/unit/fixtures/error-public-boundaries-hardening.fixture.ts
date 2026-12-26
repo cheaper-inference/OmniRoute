@@ -269,6 +269,7 @@ test("public identifier vocabulary preserves current internal machine-readable c
     "orphan_tool_result",
     "bedrock_stream_error",
     "invalid_kiro_tool_call",
+    "kiro_tool_call_repair_retry_failed",
     "devin_cli_error",
     "upstream_websocket_error",
     "upstream_websocket_connect_failed",
@@ -416,7 +417,10 @@ test("chatCore provider-failure writes use the projected persistent message", ()
   const classifierBlock = source.slice(classifierStart, classifierEnd);
 
   assert.doesNotMatch(failureBlock, /lastError:\s*message\b/);
-  assert.match(failureBlock, /await applyProviderFailureClassification\(/);
+  assert.match(
+    failureBlock,
+    /await runWithCodexResponseFence\(providerResponse, \(\) =>\s*runWithApiKeyFailureFence\(providerResponse, \(\) =>\s*applyProviderFailureClassification\(/
+  );
   // #14527 moved the projection into chatCore/providerFailureRetention.ts (it adds a
   // video-transcript omission in front of the same sanitizer). Hold chatCore to calling the
   // projection, and the projection to sanitizing — the invariant, wherever it lives.

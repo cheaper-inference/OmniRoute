@@ -14,7 +14,16 @@ import { saveCliToolLastConfigured, deleteCliToolLastConfigured } from "@/lib/db
 import { cliModelConfigSchema } from "@/shared/validation/schemas";
 import { isValidationFailure, validateBody } from "@/shared/validation/helpers";
 import { resolveApiKey } from "@/shared/services/apiKeyResolver";
+import { getResolvedModelCapabilities } from "@/lib/modelCapabilities";
 import { readJsoncConfig } from "../_lib/jsoncConfig";
+import { writeOwnerOnlyFile } from "@/lib/cli-helper/writeOwnerOnlyFile";
+import { cliModelLabel } from "../_lib/modelLabel";
+import { maskCliConfigSecrets } from "../_lib/maskCliConfig";
+import {
+  configClobberRefusalResponse,
+  parseJsoncObject,
+  readExistingConfig,
+} from "../_lib/readExistingConfig";
 
 const getOpenClawSettingsPath = () => getCliPrimaryConfigPath("openclaw");
 const getOpenClawDir = () => path.dirname(getOpenClawSettingsPath());
@@ -24,6 +33,15 @@ const getOpenClawDir = () => path.dirname(getOpenClawSettingsPath());
 // commas) and return null on any parse error so the dashboard renders
 // "installed but not configured" instead of a 500 misread as "not installed".
 const readSettings = async () => readJsoncConfig(getOpenClawSettingsPath());
+
+// Only a model that declares a capability gets its key; other entries stay { id, name }.
+const modelCapabilityFields = (model: string) => {
+  const caps = getResolvedModelCapabilities(model);
+  return {
+    ...(caps.supportsThinking === true && { reasoning: true }),
+    ...(caps.supportsVision === true && { input: ["text", "image"] }),
+  };
+};
 
 // Check if settings has OmniRoute config
 const hasOmniRouteConfig = (settings: any) => {
@@ -64,7 +82,7 @@ export async function GET(request: Request) {
       commandPath: runtime.commandPath,
       runtimeMode: runtime.runtimeMode,
       reason: runtime.reason,
-      settings,
+      settings: maskCliConfigSecrets(settings),
       hasOmniRoute: hasOmniRouteConfig(settings),
       settingsPath: getOpenClawSettingsPath(),
     });
@@ -119,14 +137,10 @@ export async function POST(request: Request) {
     // Backup current settings before modifying
     await createBackup("openclaw", settingsPath);
 
-    // Read existing settings or create new
-    let settings: Record<string, any> = {};
-    try {
-      const existingSettings = await fs.readFile(settingsPath, "utf-8");
-      settings = JSON.parse(existingSettings);
-    } catch {
-      /* No existing settings */
-    }
+    // Read existing settings or create new. Only a missing file starts fresh —
+    // an unreadable/unparsable one is refused (409) instead of being replaced.
+    const settings: Record<string, any> =
+      (await readExistingConfig(settingsPath, parseJsoncObject)) ?? {};
 
     // Ensure structure exists
     if (!settings.agents) settings.agents = {};
@@ -149,13 +163,14 @@ export async function POST(request: Request) {
       models: [
         {
           id: model,
-          name: model.split("/").pop() || model,
+          name: cliModelLabel(model),
+          ...modelCapabilityFields(model),
         },
       ],
     };
 
     // Write settings
-    await fs.writeFile(settingsPath, JSON.stringify(settings, null, 2));
+    await writeOwnerOnlyFile(settingsPath, JSON.stringify(settings, null, 2));
 
     // Persist last-configured timestamp
     try {
@@ -170,6 +185,8 @@ export async function POST(request: Request) {
       settingsPath,
     });
   } catch (error) {
+    const refusal = configClobberRefusalResponse(error);
+    if (refusal) return refusal;
     console.log("Error updating openclaw settings:", error);
     return NextResponse.json({ error: "Failed to update openclaw settings" }, { status: 500 });
   }
@@ -222,7 +239,7 @@ export async function DELETE(request: Request) {
     }
 
     // Write updated settings
-    await fs.writeFile(settingsPath, JSON.stringify(settings, null, 2));
+    await writeOwnerOnlyFile(settingsPath, JSON.stringify(settings, null, 2));
 
     // Clear last-configured timestamp
     try {

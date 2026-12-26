@@ -92,7 +92,12 @@ test("surface: webhook modules runtime exports", () => {
         "encryptMetadata",
         "notifyWebhookEvent",
       ],
-      eventDescriptions: ["EVENT_DESCRIPTIONS", "WEBHOOK_EVENT_VALUES"],
+      eventDescriptions: [
+        "EVENT_DESCRIPTIONS",
+        "OPT_IN_WEBHOOK_EVENTS",
+        "WEBHOOK_EVENT_VALUES",
+        "isOptInWebhookEvent",
+      ],
       slack: ["buildSlackPayload"],
       telegram: ["buildTelegramPayload", "buildTelegramUrl"],
       discord: ["buildDiscordPayload"],
@@ -109,12 +114,21 @@ test("surface: event catalogue (values ↔ descriptions)", () => {
       "quota.exceeded",
       "proxy.set_aside",
       "proxy.pool.exhausted",
+      "provider.reset_redeemed",
+      "provider.exhausted",
+      "connection.auth_failed",
+      "token.refresh_failed",
       "test.ping",
     ]
   );
   assert.deepEqual(Object.keys(eventDescriptions.EVENT_DESCRIPTIONS), [
     ...eventDescriptions.WEBHOOK_EVENT_VALUES,
   ]);
+  // Not covered by a "*" subscription: a webhook must name them.
+  assert.deepEqual(
+    [...eventDescriptions.OPT_IN_WEBHOOK_EVENTS],
+    ["connection.auth_failed", "token.refresh_failed"]
+  );
   for (const desc of Object.values(eventDescriptions.EVENT_DESCRIPTIONS)) {
     assert.deepEqual(Object.keys(desc).sort(), ["description", "emoji", "exampleData", "label"]);
   }
@@ -160,12 +174,12 @@ test("deliverWebhook: 5xx is retried with backoff and can recover", async () => 
   assert.equal(received.length, 2);
 });
 
-test("characterization: deliverWebhook currently reports status 0 'Max retries exceeded' after persistent 5xx", async () => {
+test("deliverWebhook: exhausted HTTP retries preserve the terminal upstream status", async () => {
   reset();
   statusQueue.push(500, 502);
   const result = await dispatcher.deliverWebhook(`${BASE}/down`, PING, null, 1);
-  // The last upstream status (502) is not surfaced.
-  assert.deepEqual(result, { success: false, status: 0, error: "Max retries exceeded" });
+  // HTTP exhaustion remains distinct from a terminal network failure.
+  assert.deepEqual(result, { success: false, status: 502, error: "Max retries exceeded" });
   assert.equal(received.length, 2);
 });
 
@@ -318,10 +332,11 @@ test("buildTelegramPayload/Url: Markdown-escaped lines; malformed bot token thro
   });
 });
 
-test("characterization: payload builders currently throw a TypeError on an unknown event", () => {
-  // The event is only typed, never validated at runtime: EVENT_DESCRIPTIONS[event] is undefined.
+test("payload builders provide a generic description for an unknown event", () => {
   const unknown = "nope.event" as "test.ping";
-  assert.throws(() => slack.buildSlackPayload(unknown, {}), TypeError);
-  assert.throws(() => discord.buildDiscordPayload(unknown, {}), TypeError);
-  assert.throws(() => telegram.buildTelegramPayload(unknown, {}, "1"), TypeError);
+  assert.equal(slack.buildSlackPayload(unknown, {}).text, "🔔 *Webhook Event*");
+  assert.equal(discord.buildDiscordPayload(unknown, {}).embeds?.[0].title, "🔔 Webhook Event");
+  assert.ok(
+    telegram.buildTelegramPayload(unknown, {}, "1").text.startsWith("🔔 *Webhook Event*\n")
+  );
 });

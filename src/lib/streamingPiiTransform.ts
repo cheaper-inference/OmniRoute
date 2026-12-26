@@ -1,20 +1,138 @@
-import { createSseTextTransform, FieldCategory, classifyField } from "./sseTextTransform";
+import { resolveStreamIndices } from "./streamIndices";
+import {
+  createSseTextTransform,
+  FieldCategory,
+  classifyField,
+  isMetadataSubtree,
+  nextEnvelopeLocation,
+  omitEmittedOpaqueReasoningFromFlush,
+  type EnvelopeLocation,
+} from "./sseTextTransform";
 import { sanitizePII, getPiiResponseMode } from "./piiSanitizer";
+import {
+  bufferField,
+  ensureResponsesTextDeltaIds,
+  flushOpenAiTextBuffers,
+  responsesTextTailDelta,
+  type BufferedField,
+  type TextBuffers,
+} from "./sseTextBuffers";
+
+const RECORD_STATS = { recordStats: true } as const;
+
+// Skip recognized system metadata (same `classifyField`/METADATA_KEYS and envelope
+// `isMetadataSubtree` guard as sanitizeObject in sseTextTransform.ts) so fields like
+// `provider`, `native_finish_reason`, or envelope `usage.usage_evidence` are never
+// cleared to "" or refilled with buffered answer text during generic flush (#13488, #22303).
+function clearGenericDeltas(obj: any, parentKey = "", location: EnvelopeLocation = "root"): void {
+  if (!obj || typeof obj !== "object") return;
+  const isArray = Array.isArray(obj);
+  for (const key of Object.keys(obj)) {
+    const val = obj[key];
+    if (typeof val === "string") {
+      if (classifyField(key, parentKey, location) !== null) obj[key] = "";
+    } else if (val && typeof val === "object" && !isMetadataSubtree(key, location)) {
+      clearGenericDeltas(
+        val,
+        isArray ? parentKey : key,
+        nextEnvelopeLocation(location, key, isArray)
+      );
+    }
+  }
+}
+
+function populateGenericBufferField(
+  getBuffers: (index: string | number) => TextBuffers,
+  obj: Record<string, any>,
+  key: string,
+  compositeKey: string,
+  parentKey: string,
+  location: EnvelopeLocation
+): void {
+  const field = classifyField(key, parentKey, location);
+  if (field === null) return;
+  const choiceBuf = getBuffers(compositeKey);
+  const bucket = bufferField(field, key);
+  if (!choiceBuf[bucket]) return;
+  obj[key] = (obj[key] || "") + choiceBuf[bucket];
+  choiceBuf[bucket] = "";
+}
+
+function populateGenericRemaining(
+  getBuffers: (index: string | number) => TextBuffers,
+  obj: any,
+  currentChoiceIdx = 0,
+  currentToolIdx = 0,
+  parentKey = "",
+  location: EnvelopeLocation = "root"
+): void {
+  if (!obj || typeof obj !== "object") return;
+  const { choiceIdx, toolIdx } = resolveStreamIndices(
+    obj,
+    currentChoiceIdx,
+    currentToolIdx,
+    parentKey
+  );
+  const compositeKey = `${choiceIdx}_${toolIdx}`;
+  const isArray = Array.isArray(obj);
+  for (const key of Object.keys(obj)) {
+    const val = obj[key];
+    if (typeof val === "string") {
+      populateGenericBufferField(getBuffers, obj, key, compositeKey, parentKey, location);
+    } else if (val && typeof val === "object" && !isMetadataSubtree(key, location)) {
+      populateGenericRemaining(
+        getBuffers,
+        val,
+        choiceIdx,
+        toolIdx,
+        isArray ? parentKey : key,
+        nextEnvelopeLocation(location, key, isArray)
+      );
+    }
+  }
+}
 
 export interface PiiTransformOptions {
   windowSize?: number;
+  maxBufferedDetailLanes?: number;
 }
 
-export function createPiiSseTransform(options?: PiiTransformOptions): TransformStream {
-  const choiceBuffers = new Map<string, Record<FieldCategory, string>>();
+const MAX_PII_DETAIL_LANES = 128;
+const MAX_PII_DETAIL_CHARS = 256 * 1024;
+const isDetailLane = (key: string) => key.includes(":detail:");
 
-  const getBuffers = (index: string | number): Record<FieldCategory, string> => {
+function createDetailBudget(limit: number) {
+  let lanes = 0;
+  let chars = 0;
+  return {
+    clearText() {
+      chars = 0;
+    },
+    add() {
+      if (lanes >= limit) throw new Error("[PII] Stream detail lane limit exceeded");
+      lanes++;
+    },
+    account(previous: number, next: number) {
+      chars += next - previous;
+      if (chars > MAX_PII_DETAIL_CHARS) throw new Error("[PII] Stream detail text limit exceeded");
+    },
+  };
+}
+
+/** Sanitize streamed PII while preserving independent tails for each block or choice. */
+export function createPiiSseTransform(options?: PiiTransformOptions): TransformStream {
+  const choiceBuffers = new Map<string, TextBuffers>();
+  const budget = createDetailBudget(options?.maxBufferedDetailLanes ?? MAX_PII_DETAIL_LANES);
+
+  const getBuffers = (index: string | number): TextBuffers => {
     const key = String(index);
     let buf = choiceBuffers.get(key);
     if (!buf) {
+      if (isDetailLane(key)) budget.add();
       buf = {
         content: "",
         reasoning: "",
+        reasoning_content: "",
         toolArgs: "",
         partialJson: "",
       };
@@ -34,11 +152,13 @@ export function createPiiSseTransform(options?: PiiTransformOptions): TransformS
 
   const processor = (
     text: string,
-    field: FieldCategory,
+    category: FieldCategory,
     isStopSignal = false,
     index: string | number = "0_0",
-    isSnapshot = false
+    isSnapshot = false,
+    fieldName?: string
   ): string => {
+    const field = bufferField(category, fieldName);
     if (field === "toolArgs" || field === "partialJson") {
       return text;
     }
@@ -50,11 +170,16 @@ export function createPiiSseTransform(options?: PiiTransformOptions): TransformS
       return text;
     }
     if (isSnapshot) {
-      return sanitizePII(text).text;
+      return sanitizePII(text, false, RECORD_STATS).text;
     }
     const buffers = getBuffers(index);
+    const previousLength = buffers[field].length;
     buffers[field] += text;
-    const { text: sanitized, endMatchIndex } = sanitizePII(buffers[field], !isStopSignal);
+    const { text: sanitized, endMatchIndex } = sanitizePII(
+      buffers[field],
+      !isStopSignal,
+      RECORD_STATS
+    );
     let emitLength = isStopSignal ? sanitized.length : Math.max(0, sanitized.length - W);
 
     // Cap emitLength at the start of any PII that touched the end of the buffer
@@ -73,16 +198,19 @@ export function createPiiSseTransform(options?: PiiTransformOptions): TransformS
 
     const toEmit = sanitized.slice(0, emitLength);
     buffers[field] = sanitized.slice(emitLength);
+    if (isDetailLane(String(index))) budget.account(previousLength, buffers[field].length);
     return toEmit;
   };
 
+  /** Finalize only the closing Claude block; other blocks may still extend a PII match. */
   const onFlush = (lastJson: any, isJsonStream = false, lastContentJson: any = null): any => {
-    // Force final redaction on all buffers
+    const closingKey = `${typeof lastJson?.index === "number" ? lastJson.index : 0}_0`;
     for (const [index, buffers] of choiceBuffers.entries()) {
+      if (lastJson?.type === "content_block_stop" && index !== closingKey) continue;
       for (const key of Object.keys(buffers)) {
-        const field = key as FieldCategory;
+        const field = key as BufferedField;
         if (buffers[field]) {
-          buffers[field] = sanitizePII(buffers[field]).text;
+          buffers[field] = sanitizePII(buffers[field], false, RECORD_STATS).text;
         }
       }
     }
@@ -90,7 +218,7 @@ export function createPiiSseTransform(options?: PiiTransformOptions): TransformS
     let hasRemaining = false;
     for (const buffers of choiceBuffers.values()) {
       for (const key of Object.keys(buffers)) {
-        if (buffers[key as FieldCategory].length > 0) {
+        if (buffers[key as BufferedField].length > 0) {
           hasRemaining = true;
         }
       }
@@ -123,105 +251,61 @@ export function createPiiSseTransform(options?: PiiTransformOptions): TransformS
       return null;
     }
 
-    // 1. Claude format
+    // 1. Claude format: one correctly typed delta per held-back field, per content block.
+    // A block stop drains that block only; message termination and EOF drain all tails.
+    // A trailing `ping` is still a Claude stream.
     if (
       typeof lastJson.type === "string" &&
-      (lastJson.type.startsWith("message") || lastJson.type.startsWith("content_block"))
+      (lastJson.type.startsWith("message") ||
+        lastJson.type.startsWith("content_block") ||
+        lastJson.type === "ping")
     ) {
-      const buffers = getBuffers("0_0");
-      const delta: any = { type: "text_delta" };
-      let hasDelta = false;
-      if (buffers.content) {
-        delta.text = buffers.content;
-        buffers.content = "";
-        hasDelta = true;
-      }
-      if (buffers.reasoning) {
-        delta.thinking = buffers.reasoning;
-        buffers.reasoning = "";
-        hasDelta = true;
-      }
-      if (buffers.partialJson) {
-        delta.partial_json = buffers.partialJson;
-        buffers.partialJson = "";
-        hasDelta = true;
-      }
-      if (hasDelta) {
-        return {
-          type: "content_block_delta",
-          index: typeof lastJson.index === "number" ? lastJson.index : 0,
-          delta,
-        };
-      }
-      return null;
+      const frames: any[] = [];
+      const drainBlock = (index: number, buffers: TextBuffers) => {
+        if (buffers.content) {
+          frames.push({
+            type: "content_block_delta",
+            index,
+            delta: { type: "text_delta", text: buffers.content },
+          });
+          buffers.content = "";
+        }
+        const thinking = buffers.reasoning + buffers.reasoning_content;
+        if (thinking) {
+          frames.push({
+            type: "content_block_delta",
+            index,
+            delta: { type: "thinking_delta", thinking },
+          });
+          buffers.reasoning = "";
+          buffers.reasoning_content = "";
+        }
+        if (buffers.partialJson) {
+          frames.push({
+            type: "content_block_delta",
+            index,
+            delta: { type: "input_json_delta", partial_json: buffers.partialJson },
+          });
+          buffers.partialJson = "";
+        }
+      };
+      const entries = Array.from(choiceBuffers.entries())
+        .filter(([key]) => lastJson.type !== "content_block_stop" || key === closingKey)
+        .map(([key, buffers]) => [parseInt(key.split("_")[0] || "0", 10), buffers] as const)
+        .sort((a, b) => a[0] - b[0]);
+      for (const [index, buffers] of entries) drainBlock(index, buffers);
+      if (!frames.length) return null;
+      return frames.length === 1 ? frames[0] : frames;
     }
 
     // 2. OpenAI Chat Completions
     if (lastJson.choices && Array.isArray(lastJson.choices)) {
-      const finalJson = JSON.parse(JSON.stringify(lastJson));
-      const presentIndexes = new Set(
-        finalJson.choices.map((c: any) => c.index).filter((idx: any) => typeof idx === "number")
+      const finalJson = flushOpenAiTextBuffers(
+        { get: getBuffers, takeAll: () => Array.from(choiceBuffers) },
+        lastJson
       );
-      for (const [compositeKey, choiceBuf] of choiceBuffers.entries()) {
-        const choiceIdx = parseInt(compositeKey.split("_")[0] || "0", 10);
-        if (
-          !presentIndexes.has(choiceIdx) &&
-          (choiceBuf.content || choiceBuf.reasoning || choiceBuf.toolArgs)
-        ) {
-          finalJson.choices.push({ index: choiceIdx, delta: {} });
-          presentIndexes.add(choiceIdx);
-        }
-      }
-
-      for (const choice of finalJson.choices) {
-        const choiceIdx = typeof choice.index === "number" ? choice.index : 0;
-
-        // Find if we have tool buffers for this choice
-        const toolEntries = Array.from(choiceBuffers.entries()).filter(
-          ([key]) => key.startsWith(`${choiceIdx}_`) && key !== `${choiceIdx}_0`
-        );
-
-        const choiceBuf = getBuffers(`${choiceIdx}_0`);
-        if (!choice.delta) choice.delta = {};
-        const delta = choice.delta;
-
-        if (choiceBuf.content) {
-          delta.content = choiceBuf.content;
-          choiceBuf.content = "";
-        } else {
-          delete delta.content;
-        }
-        if (choiceBuf.reasoning) {
-          delta.reasoning_content = choiceBuf.reasoning;
-          choiceBuf.reasoning = "";
-        } else {
-          delete delta.reasoning_content;
-        }
-        if (choiceBuf.toolArgs || toolEntries.length > 0) {
-          if (!choice.delta.tool_calls) choice.delta.tool_calls = [];
-
-          if (choiceBuf.toolArgs) {
-            choice.delta.tool_calls.push({
-              index: 0,
-              function: { arguments: choiceBuf.toolArgs },
-            });
-            choiceBuf.toolArgs = "";
-          }
-
-          for (const [key, buf] of toolEntries) {
-            if (buf.toolArgs) {
-              const toolIdx = parseInt(key.split("_")[1] || "0", 10);
-              choice.delta.tool_calls.push({
-                index: toolIdx,
-                function: { arguments: buf.toolArgs },
-              });
-              buf.toolArgs = "";
-            }
-          }
-        } else {
-          delete choice.delta.tool_calls;
-        }
-      }
+      // The detail tails have been drained. Retire only their retained-text charges.
+      budget.clearText();
       return finalJson;
     }
 
@@ -235,7 +319,7 @@ export function createPiiSseTransform(options?: PiiTransformOptions): TransformS
         if (!buffers.content) return null;
         const delta = buffers.content;
         buffers.content = "";
-        return { type: "response.output_text.delta", output_index: idx, delta };
+        return responsesTextTailDelta(lastJson, idx, delta);
       }
       const finalJson = JSON.parse(JSON.stringify(lastJson));
       if (buffers.content) {
@@ -248,6 +332,7 @@ export function createPiiSseTransform(options?: PiiTransformOptions): TransformS
         };
         buffers.toolArgs = "";
       }
+      ensureResponsesTextDeltaIds(finalJson, idx);
       return finalJson;
     }
 
@@ -271,72 +356,15 @@ export function createPiiSseTransform(options?: PiiTransformOptions): TransformS
     // 5. Generic fallback
     const templateJson = lastContentJson || lastJson;
     const finalJson = JSON.parse(JSON.stringify(templateJson));
-    // Skip recognized system metadata (same `classifyField`/METADATA_KEYS as sanitizeObject
-    // in sseTextTransform.ts) — fields like `provider` or `native_finish_reason` must never
-    // be cleared to "" or refilled with buffered answer text here either. See #13488.
-    const clearDeltas = (obj: any, parentKey = "") => {
-      if (!obj || typeof obj !== "object") return;
-      const isArray = Array.isArray(obj);
-      for (const key of Object.keys(obj)) {
-        if (typeof obj[key] === "string") {
-          if (classifyField(key, parentKey) === null) {
-            continue;
-          }
-          obj[key] = "";
-        } else if (typeof obj[key] === "object") {
-          clearDeltas(obj[key], isArray ? parentKey : key);
-        }
-      }
-    };
-    clearDeltas(finalJson);
-
-    const populateRemaining = (
-      obj: any,
-      currentChoiceIdx = 0,
-      currentToolIdx = 0,
-      parentKey = ""
-    ) => {
-      if (!obj || typeof obj !== "object") return;
-
-      let choiceIdx = currentChoiceIdx;
-      let toolIdx = currentToolIdx;
-
-      if (typeof obj.index === "number") {
-        if (obj.delta || obj.message || obj.finish_reason) {
-          choiceIdx = obj.index;
-        } else if (obj.function || obj.id || obj.type === "function") {
-          toolIdx = obj.index;
-        } else {
-          choiceIdx = obj.index;
-        }
-      }
-
-      const compositeKey = `${choiceIdx}_${toolIdx}`;
-      const isArray = Array.isArray(obj);
-
-      for (const key of Object.keys(obj)) {
-        if (typeof obj[key] === "string") {
-          const field = classifyField(key, parentKey);
-          if (field === null) {
-            continue;
-          }
-          const choiceBuf = getBuffers(compositeKey);
-          if (choiceBuf[field]) {
-            obj[key] = (obj[key] || "") + choiceBuf[field];
-            choiceBuf[field] = "";
-          }
-        } else if (typeof obj[key] === "object") {
-          populateRemaining(obj[key], choiceIdx, toolIdx, isArray ? parentKey : key);
-        }
-      }
-    };
-
-    populateRemaining(finalJson, 0, 0);
+    omitEmittedOpaqueReasoningFromFlush(finalJson);
+    clearGenericDeltas(finalJson);
+    populateGenericRemaining(getBuffers, finalJson, 0, 0);
 
     // Clear all buffers
     for (const buffers of choiceBuffers.values()) {
       buffers.content = "";
       buffers.reasoning = "";
+      buffers.reasoning_content = "";
       buffers.toolArgs = "";
       buffers.partialJson = "";
     }
@@ -345,4 +373,61 @@ export function createPiiSseTransform(options?: PiiTransformOptions): TransformS
   };
 
   return createSseTextTransform(processor, onFlush);
+}
+
+/**
+ * Per-request gate for the streaming PII transform. Same truth as the
+ * non-streaming post-call guardrail: `pii-masker` in the disabled list
+ * skips the transform so bytes pass through untouched.
+ */
+export interface PiiGate {
+  piiDisabledGuardrails: string[];
+}
+
+/**
+ * Decide whether the PII transform joins the chain. Pure: the list comes
+ * from the resolver, already normalized (`pii_masker` reads as
+ * `pii-masker`).
+ */
+export function isPiiTransformEnabled(gate: PiiGate): boolean {
+  return !gate.piiDisabledGuardrails.includes("pii-masker");
+}
+
+/**
+ * Resolve the per-request gate from injected readers.
+ * `resolveDisabledGuardrails` defaults to the production reader; tests
+ * inject fakes. Fail-open to the historical behavior on reader errors.
+ */
+export async function resolvePiiGate(args: {
+  resolveDisabledGuardrails?: (input: {
+    apiKeyInfo?: unknown;
+    body?: unknown;
+    headers?: unknown;
+  }) => string[];
+  apiKeyInfo?: unknown;
+  body?: unknown;
+  headers?: unknown;
+}): Promise<PiiGate> {
+  let disabled: string[] = [];
+  try {
+    if (args.resolveDisabledGuardrails) {
+      disabled =
+        args.resolveDisabledGuardrails({
+          apiKeyInfo: args.apiKeyInfo,
+          body: args.body,
+          headers: args.headers,
+        }) ?? [];
+    } else {
+      const { resolveDisabledGuardrails } = await import("./guardrails");
+      disabled =
+        resolveDisabledGuardrails({
+          apiKeyInfo: args.apiKeyInfo as Record<string, unknown> | null | undefined,
+          body: args.body,
+          headers: args.headers as Headers | Record<string, unknown> | null | undefined,
+        }) ?? [];
+    }
+  } catch {
+    disabled = [];
+  }
+  return { piiDisabledGuardrails: disabled };
 }

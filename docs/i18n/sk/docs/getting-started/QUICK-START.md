@@ -4,7 +4,7 @@
 
 ---
 
-> **TL;DR**: Nainštalujte → Pripojte bezplatného poskytovateľa → Nasmerujte svoje IDE na OmniRoute. Hotovo.
+> **TL;DR**: Nainštalujte → Pripojte oprávneného poskytovateľa → Nasmerujte svoje IDE na OmniRoute. Hotovo.
 
 ---
 
@@ -21,15 +21,15 @@ npm install -g omniroute
 ### Možnosť B: Docker
 
 ```bash
-docker run -d --name omniroute -p 20128:20128 diegosouzapw/omniroute:latest
+docker run -d --name omniroute -p 20128:20128 cheaperinference/omniroute:latest
 ```
 
-`:latest` je najvyššia **publikovaná** stabilná verzia SemVer. Nesleduje git `main`. Pre GitOps pripnite `diegosouzapw/omniroute:X.Y.Z`. Pozrite si [Značky obrazov / kanály vydaní](../guides/DOCKER_GUIDE.md#release-channels).
+`:latest` je najvyššia** zverejnené** stabilný SemVer. To robí** nie** sledovať git `main`. Pin `cheaperinference/omniroute:X.Y.Z` pre GitOps. Pozrite si [Značky obrázkov/Kanály vydania](../guides/DOCKER_GUIDE.md#release-channels).
 
-### Možnosť C: Zo zdrojového kódu
+### Možnosť C: Zo zdroja
 
 ```bash
-git clone https://github.com/diegosouzapw/OmniRoute.git
+git clone https://github.com/cheaper-inference/OmniRoute.git
 cd OmniRoute
 npm install
 npm run dev
@@ -47,33 +47,11 @@ OmniRoute sa spustí na adrese `http://localhost:20128`. Ovládací panel sa otv
 
 ---
 
-## Krok 3: Pripojte bezplatného poskytovateľa
+## Krok 3: Pripojenie vhodného poskytovateľa
 
-OmniRoute môžete používať **úplne zadarmo** pripojením bezplatného poskytovateľa.
+Vyberte poskytovateľa, ktorého podmienky a kvóta vyhovujú vašim potrebám. V časti **Dashboard → Providers** pripojte vlastný účet alebo API kľúč a potom pripojenie otestujte. Bezplatný prístup ani dostupnosť bez kľúča nie sú zaručené.
 
-### Možnosť A: Kiro (bezplatný Claude — bez kreditnej karty)
-
-1. Otvorte ovládací panel na adrese `http://localhost:20128`
-2. Prejdite na **Poskytovatelia** → **Pridať poskytovateľa**
-3. Vyberte **Kiro AI**
-4. Kliknite na **Pripojiť** (nie je potrebný žiadny kľúč API!)
-5. Hotovo! Teraz máte bezplatný prístup k modelom Claude.
-
-### Možnosť B: OpenCode Free (bez overenia)
-
-1. Otvorte ovládací panel na adrese `http://localhost:20128`
-2. Prejdite na **Poskytovatelia** → **Pridať poskytovateľa**
-3. Vyberte **OpenCode Free**
-4. Kliknite na **Pripojiť** (nie je potrebný žiadny kľúč API!)
-5. Hotovo! Teraz máte bezplatný prístup k viacerým modelom.
-
-### Možnosť C: Pollinations (bez potreby kľúča)
-
-1. Otvorte ovládací panel na adrese `http://localhost:20128`
-2. Prejdite na **Poskytovatelia** → **Pridať poskytovateľa**
-3. Vyberte **Pollinations**
-4. Kliknite na **Pripojiť** (nie je potrebný žiadny kľúč API!)
-5. Hotovo! Teraz máte bezplatný prístup k modelom GPT-5, Claude, Gemini a ďalším.
+`auto` predvolene vylučuje poskytovateľov označených ako `tos: avoid`, vrátane Kiro. Pripojenie účtu túto zásadu nemení. Výslovný súhlas v časti **Dashboard → Combos** sa vzťahuje na všetky automatické kombinácie. Pred výberom poskytovateľa si prečítajte [Sprievodcu bezplatnými úrovňami](./FREE-TIERS-GUIDE.md).
 
 ---
 
@@ -89,22 +67,22 @@ Mali by ste vidieť zoznam pripojených modelov.
 
 ---
 
-## Krok 5: Nasmerujte svoje IDE alebo CLI na OmniRoute
+## Krok 5: Nasmerujte IDE alebo CLI na OmniRoute
 
-Vo svojom nástroji IDE alebo CLI nastavte:
+V nástroji IDE alebo CLI nastavte:
 
 ```
-Základná URL: http://localhost:20128/v1
-Kľúč API:     [skopírujte z Ovládací panel → Koncové body]
-Model:        auto
+Base URL: http://localhost:20128/v1
+API Key:  [the key you created in Step 4 (Dashboard → API Keys)]
+Model:    auto
 ```
 
-To je všetko! Vaše IDE teraz používa OmniRoute s automatickým výberom poskytovateľa.
+To je všetko! Váš IDE teraz používa OmniRoute s automatickým výberom poskytovateľa.
 
-### Príklad IDE: VSCode/Continue.dev
+### IDE Príklad: VSCode/Continue.dev
 
-1. Vo VSCode nainštalujte rozšírenie [Continue.dev](https://marketplace.visualstudio.com/items?itemName=Continue.continue).
-2. Aktualizujte svoj súbor `~/.continue/config.yaml` pridaním nasledujúcich riadkov:
+1. V VSCode nainštalujte rozšírenie [Continue.dev](https://marketplace.visualstudio.com/items?itemName=Continue.continue).
+2. Aktualizujte svoj `~/.continue/config.yaml` a pridajte nasledujúce riadky:
 
 ```
   - name: OmniRoute - Auto
@@ -114,77 +92,76 @@ To je všetko! Vaše IDE teraz používa OmniRoute s automatickým výberom posk
     apiKey: <YOUR_KEY>
 ```
 
-3. Na paneli chatu Continue.dev vyberte `OmniRoute - Auto` a vaše požiadavky sa budú odosielať do OmniRoute.
-4. (Voliteľné) Cvičenie pre čitateľa — nechajte svoje IDE aktualizovať súbor `config.yaml` o všetky ostatné vopred pripravené konfigurácie 😊
+3. Na paneli rozhovoru Continue.dev vyberte `OmniRoute - Auto` a budete odosielať požiadavky na OmniRoute.
+4. (Voliteľné) Cvičenie pre čitateľa – nechajte svoj IDE aktualizovať `config.yaml` všetkými ostatnými vopred zostavenými konfiguráciami 😊
 
-### Príklad CLI: Codex CLI
+### CLI Príklad: Codex CLI
 
-1. Vo svojom operačnom systéme nastavte premennú prostredia natrvalo.
-   Pre macOS/Linux (pridajte do svojho súboru `~/.bashrc` alebo `~/.zshrc`):
+1. Vo svojom operačnom systéme nastavte premennú prostredia natrvalo. Pre macOS/Linux (pridajte do svojho `~/.bashrc` alebo `~/.zshrc`):
 
 ```bash
 export OMNIROUTE_API_KEY="<YOUR_KEY>"
 ```
 
-Pre Windows (Príkazový riadok):
+Pre Windows (príkazový riadok):
 
 ```
 setx OMNIROUTE_API_KEY <YOUR_KEY>
 ```
 
-2. Teraz spustíme Codex, ale nakonfigurovaný pre OmniRoute. Spustite:
+2. Teraz spustíme Codex, ale nakonfigurované pre OmniRoute. Spustiť:
 
 ```
 omniroute launch-codex --model auto
 ```
 
-Môžete to urobiť manuálne pomocou príkazu `codex` a parametrov príkazového riadka na určenie koncového bodu a kľúča API, ale s vyššie uvedeným príkazom sa OmniRoute postará o všetko za vás.
+Môžete to urobiť manuálne pomocou parametrov `codex` a príkazového riadka na zadanie koncového bodu a kľúča API, ale pomocou vyššie uvedeného príkazu sa OmniRoute postará o všetko za vás.
 
-Rovnaké spustenie jedným príkazom funguje aj pre ďalšie nástroje CLI prostredníctvom všeobecného spúšťača — `omniroute run <target>` podporuje `claude`, `codex`, `aider`, `goose`, `opencode`, `qwen` a `gemini` (pozrite si [Integrácie CLI](../guides/CLI-INTEGRATIONS.md)).
+Rovnaké spustenie jedným príkazom funguje pre ostatné CLIs prostredníctvom všeobecného spúšťača — `omniroute run <target>` podporuje `claude`, `codex`, `aider`, `goose`, `opencode`, `qwen` a `gemini` (pozri [integrácie CLI](../guides/CLI-INTEGRATIONS.md) ).
 
-3. CLI by teraz malo odosielať požiadavky do OmniRoute.
+3. CLI by teraz mala odosielať požiadavky na OmniRoute.
 
-### Overte, že váš nástroj smeruje požiadavky do OmniRoute
+### Potvrďte, že váš nástroj smeruje do OmniRoute
 
-Podrobnosti požiadavky si môžete pozrieť kliknutím na položku [Monitorovanie/Protokoly](http://localhost:20128/dashboard/logs) na ľavom bočnom paneli. Po rozkliknutí uvidíte ďalšie podrobnosti. Okrem toho môžete vidieť, aké informácie odosiela váš obľúbený nástroj. Je to užitočné na vzdelávacie účely a pri ladení.
+Podrobnosti žiadosti môžete zobraziť kliknutím [Monitoring/Logs](http://localhost:20128/dashboard/logs) na ľavom bočnom paneli. Po kliknutí sa zobrazia ďalšie podrobnosti. Ako vedľajšiu poznámku môžete vidieť, aké informácie sa odosielajú z vášho obľúbeného postroja. Je to užitočné z hľadiska vzdelávania a ladenia.
 
 ---
 
 ## Čo ďalej?
 
-- **[Sprievodca Auto-Combo](./AUTO-COMBO-GUIDE.md)** — Nechajte OmniRoute vybrať pre vás najlepšiu AI
+- **[Sprievodca automatickými kombináciami](./AUTO-COMBO-GUIDE.md)** — Nechajte OmniRoute vybrať pre vás najlepšiu AI
 - **[Sprievodca poskytovateľmi](./PROVIDERS-GUIDE.md)** — Pripojte ďalších poskytovateľov (bezplatných aj platených)
-- **[Sprievodca bezplatnými úrovňami](./FREE-TIERS-GUIDE.md)** — Získajte bezplatnú AI bez kreditnej karty
-- **[Riešenie problémov](../guides/TROUBLESHOOTING.md)** — Opravte bežné problémy
+- **[Sprievodca bezplatnými úrovňami](./FREE-TIERS-GUIDE.md)** — Pozrite si podmienky poskytovateľov a limity bezplatných úrovní
+- **[Riešenie problémov](../guides/TROUBLESHOOTING.md)** — Vyriešte bežné problémy
 
 ---
 
 ## Časté otázky
 
-### „Potrebujem kľúč API?“
+### „Potrebujem API kľúč?“
 
-**Nie!** Bezplatných poskytovateľov (Kiro, OpenCode Free, Pollinations) môžete používať bez akéhokoľvek kľúča API. Stačí ich pripojiť v ovládacom paneli.
+API kľúč OmniRoute slúži na overenie vašich nástrojov. Prihlasovacie údaje pre upstream služby závisia od poskytovateľa: niektorí vyžadujú API kľúč alebo prihlásenie do účtu. Bezplatný prístup nie je zaručený.
 
 ### „Čo je `auto`?“
 
-`auto` prikazuje OmniRoute, aby pre každú požiadavku automaticky vybral najlepšieho poskytovateľa. Zohľadňuje rýchlosť, cenu, kvalitu a dostupnosť. Podrobnosti nájdete v [Sprievodcovi Auto-Combo](./AUTO-COMBO-GUIDE.md).
+`auto` určuje, aby OmniRoute automaticky vybral najlepšieho poskytovateľa pre každú požiadavku. Zohľadňuje rýchlosť, cenu, kvalitu a dostupnosť. Podrobnosti nájdete v [sprievodcovi Auto-Combo](./AUTO-COMBO-GUIDE.md).
 
 ### „Koľko to stojí?“
 
-Samotný OmniRoute je **bezplatný a má otvorený zdrojový kód**. Platíte iba za poskytovateľov, ktorých používate. Mnohí poskytovatelia majú bezplatné úrovne — pozrite si [Sprievodcu bezplatnými úrovňami](./FREE-TIERS-GUIDE.md).
+Samotný OmniRoute je **bezplatný a má otvorený zdrojový kód**. Platíte iba za poskytovateľov, ktorých používate. Mnohí poskytovatelia ponúkajú bezplatné úrovne – pozrite si [sprievodcu bezplatnými úrovňami](./FREE-TIERS-GUIDE.md).
 
 ### „Môžem ho používať s Claude Code / Cursor / Copilot?“
 
-**Áno!** OmniRoute funguje s každým nástrojom, ktorý podporuje formát OpenAI. Stačí nastaviť základnú URL na `http://localhost:20128/v1`. Konkrétne pokyny na nastavenie nájdete v [Sprievodcovi nástrojmi CLI](../reference/CLI-TOOLS.md).
+**Áno!** OmniRoute funguje s každým nástrojom, ktorý podporuje formát OpenAI. Stačí nastaviť základnú URL adresu na `http://localhost:20128/v1`. Konkrétne pokyny na nastavenie nájdete v [sprievodcovi nástrojmi CLI](../reference/CLI-TOOLS.md).
 
 ### „Čo ak poskytovateľ prestane fungovať?“
 
-OmniRoute automaticky preskočí nefunkčných poskytovateľov a vyskúša ďalšieho. Nemusíte robiť nič. Podrobnosti nájdete v [Sprievodcovi Auto-Combo](./AUTO-COMBO-GUIDE.md).
+OmniRoute automaticky preskočí poskytovateľov, ktorí zlyhali, a vyskúša ďalšieho. Nemusíte robiť nič. Podrobnosti nájdete v [sprievodcovi Auto-Combo](./AUTO-COMBO-GUIDE.md).
 
 ---
 
 ## Potrebujete pomoc?
 
-- **[Riešenie problémov](../guides/TROUBLESHOOTING.md)** — Bežné problémy a ich riešenia
-- **[Discord](https://discord.gg/U47eFqAXCn)** — Podpora komunity
-- **[Problémy na GitHube](https://github.com/diegosouzapw/OmniRoute/issues)** — Nahláste chyby
+- **[Riešenie problémov](../guides/TROUBLESHOOTING.md)** — Bežné problémy a opravy
+- **[Discord](https://discord.gg/U47eFqAXCn)** — podpora komunity
+- **[Problémy GitHub](https://github.com/cheaper-inference/OmniRoute/issues)** — Hlásiť chyby

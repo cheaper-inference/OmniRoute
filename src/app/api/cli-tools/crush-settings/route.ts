@@ -10,11 +10,20 @@ import {
   getCliRuntimeStatus,
 } from "@/shared/services/cliRuntime";
 import { createBackup } from "@/shared/services/backupService";
+import { writeOwnerOnlyFile } from "@/lib/cli-helper/writeOwnerOnlyFile";
+import { cliModelLabel } from "../_lib/modelLabel";
+import { maskCliConfigSecrets } from "../_lib/maskCliConfig";
 import { saveCliToolLastConfigured, deleteCliToolLastConfigured } from "@/lib/db/cliToolState";
 import { cliModelConfigSchema } from "@/shared/validation/schemas";
 import { isValidationFailure, validateBody } from "@/shared/validation/helpers";
 import { resolveApiKey } from "@/shared/services/apiKeyResolver";
+import { getResolvedModelCapabilities } from "@/lib/modelCapabilities";
 import { sanitizeErrorMessage } from "@omniroute/open-sse/utils/error.ts";
+import {
+  configClobberRefusalResponse,
+  parseJsonObject,
+  readExistingConfig,
+} from "../_lib/readExistingConfig";
 
 const TOOL_ID = "crush";
 
@@ -28,6 +37,20 @@ const getCrushConfigPath = (): string =>
 
 const getCrushDir = () => path.dirname(getCrushConfigPath());
 
+// `providers` is merged into below; a non-object value would be spread into
+// index keys, so refuse it like an unparsable file.
+const parseCrushConfig = (raw: string): Record<string, unknown> => {
+  const parsed = parseJsonObject(raw);
+  const providers = parsed.providers;
+  if (
+    providers !== undefined &&
+    (providers === null || typeof providers !== "object" || Array.isArray(providers))
+  ) {
+    throw new TypeError("crush.json `providers` must be an object");
+  }
+  return parsed;
+};
+
 /**
  * Crush's config uses a `providers.<id>` map. OmniRoute is registered under
  * the `omniroute` provider id as an `openai-compat` provider — same shape
@@ -37,10 +60,35 @@ type CrushProvider = {
   type: "openai-compat";
   base_url: string;
   api_key: string;
-  models: Array<{ id: string; name: string; context_window: number }>;
+  models: Array<{
+    id: string;
+    name: string;
+    context_window: number;
+    can_reason?: boolean;
+    reasoning_levels?: string[];
+    default_reasoning_effort?: string;
+  }>;
 };
 
 const DEFAULT_CONTEXT_WINDOW = 128000;
+
+// The catalog window lets Crush compact at the right size; an unknown model keeps the default.
+const resolveContextWindow = (model: string): number =>
+  getResolvedModelCapabilities(model).contextWindow ?? DEFAULT_CONTEXT_WINDOW;
+
+// Only a model the catalog says can reason gets the keys. Crush sends reasoning_effort only when
+// it has levels, and picks the first level (the lowest) without a default, so name one.
+const reasoningFields = (model: string) => {
+  const caps = getResolvedModelCapabilities(model);
+  if (caps.supportsThinking !== true) return {};
+  const levels = caps.supportedThinkingEfforts ? [...caps.supportedThinkingEfforts] : [];
+  const fallback = ["medium", "high"].find((level) => levels.includes(level));
+  return {
+    can_reason: true,
+    ...(levels.length > 0 && { reasoning_levels: levels }),
+    ...(fallback && { default_reasoning_effort: fallback }),
+  };
+};
 
 const ensureV1 = (url: string): string => {
   const s = url.replace(/\/+$/, "");
@@ -103,7 +151,7 @@ export async function GET(request: Request) {
       commandPath: runtime.commandPath,
       runtimeMode: runtime.runtimeMode,
       reason: runtime.reason,
-      config,
+      config: maskCliConfigSecrets(config),
       hasOmniRoute: hasOmniRouteConfig(config),
       configPath: getCrushConfigPath(),
     });
@@ -149,21 +197,24 @@ export async function POST(request: Request) {
     // Backup current config before modifying
     await createBackup(TOOL_ID, configPath);
 
-    // Read existing config or start fresh
-    let existing: Record<string, unknown> = {};
-    try {
-      const raw = await fs.readFile(configPath, "utf-8");
-      existing = JSON.parse(raw) as Record<string, unknown>;
-    } catch {
-      /* No existing config */
-    }
+    // Read existing config or start fresh. Only a missing file starts fresh —
+    // an unreadable/unparsable one is refused (409) instead of being replaced.
+    const existing: Record<string, unknown> =
+      (await readExistingConfig(configPath, parseCrushConfig)) ?? {};
 
     const normalizedBaseUrl = ensureV1(baseUrl);
     const provider: CrushProvider = {
       type: "openai-compat",
       base_url: normalizedBaseUrl,
       api_key: apiKey,
-      models: [{ id: model, name: `OmniRoute: ${model}`, context_window: DEFAULT_CONTEXT_WINDOW }],
+      models: [
+        {
+          id: model,
+          name: `OmniRoute: ${cliModelLabel(model)}`,
+          context_window: resolveContextWindow(model),
+          ...reasoningFields(model),
+        },
+      ],
     };
 
     const updated: Record<string, unknown> = {
@@ -174,7 +225,7 @@ export async function POST(request: Request) {
       },
     };
 
-    await fs.writeFile(configPath, JSON.stringify(updated, null, 2), "utf-8");
+    await writeOwnerOnlyFile(configPath, JSON.stringify(updated, null, 2));
 
     // Persist last-configured timestamp
     try {
@@ -189,6 +240,8 @@ export async function POST(request: Request) {
       configPath,
     });
   } catch (err) {
+    const refusal = configClobberRefusalResponse(err);
+    if (refusal) return refusal;
     return NextResponse.json({ error: { message: sanitizeErrorMessage(err) } }, { status: 500 });
   }
 }
@@ -235,7 +288,7 @@ export async function DELETE(request: Request) {
     if (Object.keys(existing).length === 0) {
       await fs.rm(configPath, { force: true });
     } else {
-      await fs.writeFile(configPath, JSON.stringify(existing, null, 2), "utf-8");
+      await writeOwnerOnlyFile(configPath, JSON.stringify(existing, null, 2));
     }
 
     // Clear last-configured timestamp

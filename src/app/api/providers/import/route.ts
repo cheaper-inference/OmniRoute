@@ -27,6 +27,9 @@ import {
 import { requireManagementAuth } from "@/lib/api/requireManagementAuth";
 import { sanitizeErrorMessage } from "@omniroute/open-sse/utils/error";
 import { validateProviderApiKey } from "@/lib/providers/validation";
+import { INFOMANIAK_HTTPS_REQUIRED_MESSAGE, isHttpsBaseUrl } from "@/shared/constants/infomaniak";
+import { resolveProviderId } from "@/shared/constants/providers";
+import { getRequestPeerLocality } from "@/shared/utils/apiAuth";
 import { getProxyForLevel } from "@/lib/db/settings";
 import { resolveProxyForProvider } from "@/lib/db/proxies";
 import { runWithProxyContext } from "@omniroute/open-sse/utils/proxyFetch.ts";
@@ -60,6 +63,7 @@ async function resolveProviderSpecificData(
       nodeName: node.name,
       ...(node.chatPath ? { chatPath: node.chatPath } : {}),
       ...(node.modelsPath ? { modelsPath: node.modelsPath } : {}),
+      ...(node.customJsonConfig ? { customJson: node.customJsonConfig } : {}),
     };
   } else if (entry.baseUrl) {
     base = { baseUrl: entry.baseUrl };
@@ -79,9 +83,19 @@ function isKnownImportProvider(provider: string): boolean {
   );
 }
 
+// Infomaniak has no fixed host (the product id lives in the Base URL path) and sends the key as a
+// Bearer token, so an import needs an https Base URL even when key validation is skipped.
+function infomaniakImportError(entry: ImportEntry, data: Record<string, unknown> | undefined) {
+  // The catalog also accepts the alias (imk); the connection keeps the id it was imported under.
+  if (resolveProviderId(entry.provider) !== "infomaniak") return null;
+  const baseUrl = typeof data?.baseUrl === "string" ? data.baseUrl.trim() : "";
+  return baseUrl && isHttpsBaseUrl(baseUrl) ? null : INFOMANIAK_HTTPS_REQUIRED_MESSAGE;
+}
+
 async function importOneEntry(
   entry: ImportEntry,
-  validateKeys: boolean
+  validateKeys: boolean,
+  allowLocalSpawn: boolean
 ): Promise<{ created: Record<string, unknown> } | { error: string }> {
   // Reject unknown providers per-row, preserving the partial-failure contract of /bulk.
   if (!isKnownImportProvider(entry.provider)) {
@@ -89,6 +103,8 @@ async function importOneEntry(
   }
 
   const providerSpecificData = await resolveProviderSpecificData(entry);
+  const infomaniakError = infomaniakImportError(entry, providerSpecificData);
+  if (infomaniakError) return { error: infomaniakError };
   if (
     (isOpenAICompatibleProvider(entry.provider) || isAnthropicCompatibleProvider(entry.provider)) &&
     !providerSpecificData
@@ -110,6 +126,8 @@ async function importOneEntry(
         provider: entry.provider,
         apiKey: entry.apiKey,
         providerSpecificData: providerSpecificData || undefined,
+        // S-01 (#15159, #15766 shape): devin CLI-spawn fallback is loopback/LAN-only.
+        allowLocalSpawn,
       })
     );
     testStatus = probe?.valid ? "active" : "failed";
@@ -225,7 +243,12 @@ export async function POST(request: Request) {
   for (let i = 0; i < resolvedEntries.length; i++) {
     const entry = resolvedEntries[i];
     try {
-      const result = await importOneEntry(entry, !!validateKeys);
+      const result = await importOneEntry(
+        entry,
+        !!validateKeys,
+        // S-01 (#15159, #15766 shape): devin CLI-spawn fallback is loopback/LAN-only.
+        getRequestPeerLocality(request) !== "remote"
+      );
       if ("error" in result) {
         errors.push({
           index: i,

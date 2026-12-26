@@ -8,116 +8,108 @@ Thank you for your interest in contributing! This guide covers everything you ne
 
 ---
 
-## Настройка на средата за разработка
+## Настройка на разработката
 
-### Предварителни изисквания
+### Предпоставки
 
-- **Node.js** `>=22.22.3 <23` или `>=24.0.0 <27` (препоръчително: 24 LTS)
-- **npm** 10+
+- **Node.js** `>=22.22.2 <23` или `>=24.0.0 <27` (препоръчително: 24 LTS)
+- **npm** 10 +
 
-> **Потребители на npm v11+ (Node 24+):** След `npm install` проверете дали нативните модули са инсталирани:
-> `node -e "require('better-sqlite3')"`. Ако командата завърши неуспешно с `MODULE_NOT_FOUND`,
-> изпълнете `npm approve-scripts better-sqlite3 && npm install`. Вижте
-> [Отстраняване на проблеми](docs/guides/TROUBLESHOOTING.md#npm-v11-better-sqlite3-not-installed-cannot-find-module).
+> **Windows с възел 24:** използвайте текущата версия на корекцията 24 LTS (поне 24.20.0). По-ранните версии могат да прекъснат след успешни тестове, когато `--test-force-exit` затвори процеса. [Корекцията на Windows libuv](https://github.com/nodejs/node/pull/61999) на Node адресира този срив по време на изпълнение; поддържайте тестовите твърдения и проверките за излизане от бегача активирани.
 
 - **Git**
 
 ### Клониране и инсталиране
 
 ```bash
-git clone https://github.com/diegosouzapw/OmniRoute.git
+git clone https://github.com/cheaper-inference/OmniRoute.git
 cd OmniRoute
-npm install
+npm ci --ignore-scripts
+npm run setup:dev
+```
+
+Използвайте проверка със собствено дърво на зависимости за инсталиране. За да съответствате на npm версията на CI, използвайте щифта в [config/ci/toolchain.json](../../../config/ci/toolchain.json).
+
+`setup:dev` подготвя заключения изпълним файл Bun, проверява инсталираните нативни среди за изпълнение, синхронизира `.env` и инсталира кукички на Husky. Подгответе изпълнимия файл OpenCode, преди да стартирате пакета за интегриране локално.
+
+```bash
+node scripts/ci/prepare-install-scripts.mjs --profile opencode-integration
+npm run test:integration
 ```
 
 ### Променливи на средата
 
-```bash
-# Създайте своя .env от шаблона
-cp .env.example .env
+Стартирайте `npm run env:sync`, за да създадете `.env` от шаблона или да добавите липсващи записи. Той генерира машината ID сол за нова среда и запазва съществуващите стойности. Сървърът осигурява ключовите тайни JWT и API при първо стартиране.
 
-# Генерирайте необходимите тайни стойности
-echo "JWT_SECRET=$(openssl rand -base64 48)" >> .env
-echo "API_KEY_SECRET=$(openssl rand -hex 32)" >> .env
-```
+Ключови променливи за развитие:
 
-Основни променливи за разработка:
-
-| Променлива             | Стойност по подразбиране за разработка | Описание                                |
-| ---------------------- | -------------------------------------- | --------------------------------------- |
-| `PORT`                 | `20128`                                | Порт на сървъра                         |
-| `NEXT_PUBLIC_BASE_URL` | `http://localhost:20128`               | Основен URL за потребителския интерфейс |
-| `JWT_SECRET`           | (генерирайте по-горе)                  | Тайна стойност за подписване на JWT     |
-| `INITIAL_PASSWORD`     | `CHANGEME`                             | Парола за първоначално влизане          |
-| `APP_LOG_LEVEL`        | `info`                                 | Ниво на подробност на журналите         |
+| Променлива             | Разработка по подразбиране | Описание                                                                                                                                                                |
+| ---------------------- | -------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `PORT`                 | `20128`                    | Сървърен порт                                                                                                                                                           |
+| `NEXT_PUBLIC_BASE_URL` | `http://localhost:20128`   | Основен URL за интерфейс                                                                                                                                                |
+| `JWT_SECRET`           | (генериран при стартиране) | тайна за подписване на JWT                                                                                                                                              |
+| `INITIAL_PASSWORD`     | _(незададено)_             | Незадължителна парола за първо зареждане; оставете ненастроено за съветника за интегриране (еднократен токен за стартиране в регистрационни файлове без обратна връзка) |
+| `APP_LOG_LEVEL`        | `info`                     | Ниво на подробност на регистрационния файл                                                                                                                              |
 
 ### Настройки на таблото за управление
 
-Таблото за управление предоставя превключватели в потребителския интерфейс за функции, които могат да бъдат конфигурирани и чрез променливи на средата:
+Таблото за управление предоставя UI превключватели за функции, които също могат да бъдат конфигурирани чрез променливи на средата:
 
-| Местоположение на настройката | Превключвател                   | Описание                                                      |
-| ----------------------------- | ------------------------------- | ------------------------------------------------------------- |
-| Настройки → Разширени         | Режим за отстраняване на грешки | Активира журналите на заявките за отстраняване на грешки (UI) |
-| Настройки → Общи              | Видимост на страничната лента   | Показва/скрива разделите на страничната лента                 |
+| Задаване на местоположение | Превключване                    | Описание                                                                           |
+| -------------------------- | ------------------------------- | ---------------------------------------------------------------------------------- |
+| Настройки → Разширени      | Режим за отстраняване на грешки | Активиране на регистрационните файлове на исканията за отстраняване на грешки (UI) |
+| Настройки → Общи           | Видимост на страничната лента   | секции на страничната лента Show/hide                                              |
 
-Тези настройки се съхраняват в базата данни и се запазват след рестартиране, като при задаването им имат предимство пред стойностите по подразбиране от променливите на средата.
+Тези настройки се съхраняват в базата данни и се запазват при рестартиране, като заменят настройките по подразбиране env var, когато са зададени.
 
-### Локално стартиране
+### Работи локално
 
 ```bash
-# Режим за разработка (автоматично презареждане)
+# Development mode (hot reload)
 npm run dev
 
-# Продукционна компилация
-npm run build    # next build → .build/next/, след което assembleStandalone → dist/
+# Production build
+npm run build    # next build → .build/next/ then assembleStandalone → dist/
 npm run start
 
-# Бърза компилация само на бекенда/API за промени от сътрудници
+# Fast backend/API-only compile for contributor changes
 npm run build:contributor
 
-# Компилация за издание (чиста повторна компилация + HEAD маркер — задължително за внедряване)
-npm run build:release   # rm -rf .build dist, след това компилация + записва dist/BUILD_SHA
+# Release build (clean rebuild + HEAD sentinel — required for deploy)
+npm run build:release   # rm -rf .build dist && build + writes dist/BUILD_SHA
 
-# Често използвана конфигурация на порта
+# Common port configuration
 PORT=20128 NEXT_PUBLIC_BASE_URL=http://localhost:20128 npm run dev
 ```
 
-Компилацията за сътрудници извършва проверка само чрез компилиране: тя не сглобява самостоятелната
-дистрибуция и не компилира незадължителните нативни ресурси за пакетиране. Използвайте обичайната продукционна компилация, когато
-трябва да проверите пакета, предназначен за разпространение.
+Компилацията на сътрудника извършва валидиране само за компилиране: тя не асемблира самостоятелната дистрибуция или не изгражда незадължителни собствени опаковъчни активи. Използвайте обичайната производствена компилация, когато трябва да потвърдите пакета, който може да бъде изпратен.
 
-### Структура на изходните файлове от компилацията
+### Изграждане на изходно оформление
 
-| Директория | Съдържание                                                                                | Проследява се |
-| ---------- | ----------------------------------------------------------------------------------------- | ------------- |
-| `src/`     | Изходен код на приложението (TypeScript / TSX)                                            | Да            |
-| `.build/`  | Междинни файлове — резултат от `next build` (игнорира се от Git, `distDir = .build/next`) | Не            |
-| `dist/`    | Пакет за разпространение — сглобен от `assembleStandalone` (игнорира се от Git)           | Не            |
+| Справочник | Съдържание                                                                   | Проследен |
+| ---------- | ---------------------------------------------------------------------------- | --------- |
+| `src/`     | Източник на приложение (TypeScript / TSX)                                    | да        |
+| `.build/`  | Междинни продукти — `next build` изход (gitignored, `distDir = .build/next`) | не        |
+| `dist/`    | Подлежащ на доставка пакет — сглобен от `assembleStandalone` (gitignored)    | не        |
 
-Процесът на компилация се изпълнява в един проход:
+Конвейерът за изграждане е с едно преминаване:
 
 ```
 npm run build
-  └─ next build → .build/next/standalone  (резултат от Next.js)
-  └─ assembleStandalone()                 (копира самостоятелния пакет + статичните + публичните + нативните ресурси)
-       └─ резултат: dist/                 (server.js, .next/static/, public/, node_modules/)
+  └─ next build → .build/next/standalone  (Next.js output)
+  └─ assembleStandalone()                 (copies standalone + static + public + native assets)
+       └─ output: dist/                   (server.js, .next/static/, public/, node_modules/)
 ```
 
-`npm run build:release` допълнително изчиства първо и двете директории и записва
-`dist/BUILD_SHA` (= `git rev-parse --short HEAD`) като контролен маркер за целостта на внедряването.
+`npm run build:release` допълнително първо почиства и двете директории и записва `dist/BUILD_SHA` (= `git rev-parse --short HEAD`) като страж за цялост на разгръщане.
 
-`npm run build:contributor` използва профила за компилация само на бекенда. По време на компилацията той временно заменя
-файловете на потребителския интерфейс на таблото за управление със заместители, запазва обработчиците на API маршрути и възстановява оригиналните файлове
-след компилацията. Използвайте `npm run build` за промени, които засягат потребителския интерфейс на таблото за управление, или за пълна
-проверка на изданието; профилът за сътрудници не замества компилацията за издание.
+`npm run build:contributor` използва профил за компилация само за бекенда. Той временно заглушава UI файловете на таблото за управление, докато компилира, запазва манипулаторите API маршрути и възстановява оригиналните файлове след компилацията. Използвайте `npm run build` за промени, които засягат таблото за управление UI или за пълно валидиране на версията; профилът на сътрудник не е заместител на компилацията на изданието.
 
-> **Бележка за внедряване на VPS:** отдалечената директория на изображението `/usr/lib/node_modules/omniroute/app/`
-> остава непроменена. Инструментите за внедряване синхронизират съдържанието на `dist/` в нея чрез rsync.
-> Променен е само пътят до изходните файлове от компилацията в хранилището (`app/` → `dist/`).
+> **бележка за внедряване VPS :** отдалечената директория с изображения `/usr/lib/node_modules/omniroute/app/` е непроменена. Уменията за разгръщане rsync съдържанието на `dist/` в него. Преместен е само изходният път на компилация в репо (`app/` → `dist/`).
 
-URL адреси по подразбиране:
+URLs по подразбиране:
 
-- **Табло за управление**: `http://localhost:20128/dashboard`
+- **Табло за управление** : `http://localhost:20128/dashboard`
 - **API**: `http://localhost:20128/v1`
 
 ---
@@ -170,84 +162,84 @@ refactor(db): consolidate rate limit tables
 ## Изпълнение на тестове
 
 ```bash
-# Всички тестове (модулни + vitest + екосистема + e2e)
+# All tests (unit + vitest + ecosystem + e2e)
 npm run test:all
 
-# Един тестов файл (вграденият инструмент за изпълнение на тестове на Node.js — повечето тестове използват него)
+# Single test file (Node.js native test runner — most tests use this)
 node --import tsx/esm --test tests/unit/your-file.test.ts
 
-# Само модулните тестове, засегнати от промяната ви (същият TIA селектор като при проверката в CI, #8084)
-npm run test:scoped            # промени в последния commit (или в работното дърво)
-npm run test:scoped:staged     # само промените в staging областта — подходящо за изпълнение преди commit
-npm run test:scoped:full       # първо пресъздава картата на графа за импортиране (след добавяне/преместване на файлове)
-# Изходен код 1 + "run the full suite" означава, че централен файл (tsconfig, package.json, …) или
-# некартографиран изходен файл е променен — селекторът прекратява безопасно и никога не пропуска без предупреждение.
+# Only the unit tests impacted by your change (same TIA selector as the CI gate, #8084)
+npm run test:scoped            # changes in the last commit (or the working tree)
+npm run test:scoped:staged     # staged changes only — pairs well with a pre-commit run
+npm run test:scoped:full       # rebuild the import-graph map first (after adding/moving files)
+# Exit 1 + "run the full suite" means a hub file (tsconfig, package.json, …) or an
+# unmapped source changed — the selector fails safe, it never silently skips.
 
-# Vitest (MCP сървър, autoCombo, кеш)
+# Vitest (MCP server, autoCombo, cache)
 npm run test:vitest
 
-# E2E тестове (изисква Playwright)
+# E2E tests (requires Playwright)
 npm run test:e2e
 
-# E2E тестове на протоколни клиенти (MCP транспорти, A2A)
+# Protocol clients E2E (MCP transports, A2A)
 npm run test:protocols:e2e
 
-# Тестове за съвместимост с екосистемата
+# Ecosystem compatibility tests
 npm run test:ecosystem
 
-# Праг за покритие: 60% изрази/редове/функции/разклонения
+# Full-suite coverage with the 60% floor (the blocking bar is the CI ratchet, see "Coverage notes")
 npm run test:coverage
 npm run coverage:report
 
-# Проверка за lint + форматиране
+# Lint + format check
 npm run lint
 npm run check
 
-# Ограничен реален комбиниран smoke тест с външни услуги (изисква достъп до VPS + реални кредити при доставчиците)
-# Използва РЕАЛНИ доставчици — струва малко. НИКОГА не се изпълнява в CI. Пропуска се коректно без активиращата настройка.
-# Изисква: достъп чрез ssh root@192.168.0.15 (зарежда snapshot само за четене на базата данни от VPS).
+# Gated real-upstream combo smoke (requires VPS access + real provider credits)
+# Hits REAL providers — costs a little. NEVER runs in CI. Skips cleanly without the gate.
+# Needs: ssh root@192.168.0.15 access (sources a read-only DB snapshot from the VPS).
 RUN_COMBO_LIVE=1 npm run test:combo:live
 
-# Реален smoke тест от фаза 3 на VPS — обикновени Node ESM скриптове, които използват директно работещия .15 сървър.
-# Изисква: достъп чрез ssh root@192.168.0.15 (комбинациите се създават/премахват чрез SSH sqlite).
-# Използва РЕАЛНИ доставчици (малък разход). Създава/изтрива само комбинации __live_test__*. НИКОГА не се изпълнява в CI.
-# REQUIRE_API_KEY=false на .15, така че не е необходим API ключ, но използва COMBO_LIVE_BASE_URL / COMBO_LIVE_API_KEY, ако са зададени.
-npm run test:combo:live:vps              # 7 HTTP сценария (приоритет/циклично/претеглено/цена/обединяване/автоматично + състояние)
-npm run test:combo:live:vps:failover     # добавя реален сценарий за превключване между доставчици при отказ (общо 8)
+# Phase-3 VPS live smoke — plain Node ESM scripts, hit the live .15 server directly.
+# Requires: ssh root@192.168.0.15 access (combos created/torn down via SSH sqlite).
+# Hits REAL providers (small cost). Creates/deletes only __live_test__* combos. NEVER runs in CI.
+# REQUIRE_API_KEY=false on .15 so no API key needed, but honors COMBO_LIVE_BASE_URL / COMBO_LIVE_API_KEY if set.
+npm run test:combo:live:vps              # 7 HTTP scenarios (priority/round-robin/weighted/cost/fusion/auto + health)
+npm run test:combo:live:vps:failover     # adds a real cross-provider failover scenario (8 total)
 ```
 
 Бележки за покритието:
 
-- `npm run test:coverage` измерва покритието на изходния код за основния набор от модулни тестове, изключва `tests/**` и включва `open-sse/**`
-- Заявките за сливане трябва да поддържат прага за покритие от **60%+** за изрази/редове/функции/разклонения
-- Ако дадена PR променя продукционен код в `src/`, `open-sse/`, `electron/` или `bin/`, тя трябва да добавя или актуализира автоматизирани тестове в същата PR
-- `npm run coverage:report` извежда подробен отчет файл по файл от последното изпълнение за покритие
+- `npm run test:coverage` изчиства `coverage/` преди да стартира `c8`. Той измерва покритието на източника за тестовия пакет на основната единица, изключва `tests/**` и включва `open-sse/**`.
+- Неговите `--check-coverage` флагове налагат 60% statements/lines/functions/branches. Това е абсолютната граница на Твърдо правило 9 в [`AGENTS.md`](../../../AGENTS.md), а не лентата, която решава заявка за изтегляне.
+- Блокиращата лента е тресчотката на покритието: показателите `coverage.*` в [`config/quality/quality-baseline.json`](../../../config/quality/quality-baseline.json), оценени от CI** Покритие** проверка. Прочетете текущите стойности от този файл, а не от документ: изданието ги затяга с `npm run quality:ratchet -- --update`. Пробег, който преминава пода от 60%, все още може да провали тресчотката.
+- На типична машина за разработка монолитната `npm run test:coverage` може да не завърши. Целият пакет записва десетки гигабайти необработено V8 покритие и `c8` го сгъва всичко в края на цикъла. CI не го изпълнява по този начин. Всеки шард на единица сгъва собственото си покритие и заданието за покритие комбинира резултатите от сегмента в един отчет ( [`docs/architecture/QUALITY_GATES.md`](docs/architecture/QUALITY_GATES.md), раздели „Покритие на единица: обединено на шард“ и „Работката за покритие работи в `test-coverage`“).
+- За да прочетете резултата, който решава заявка за изтегляне, отворете я** Покритие** проверка. Резюмето на заданието съдържа отчета за покритието и резултата от трептене, а `coverage-report` артефактът съдържа `coverage-summary.json` и `coverage-report.md`. Задачата се изпълнява само когато всеки сегмент на единица се изпълнява и преминава. При чернова на заявка за изтегляне, при заявка за изтегляне CI класифицира като без промени в кода или след червен сегмент,** Покритие** се показва като пропуснато, без резюме или артефакт. При заявка за изтегляне без чернова, която променя кода и е отворена от клон на това хранилище, the** Коментар за покритието PR** работа публикува отчета като коментар. Когато покритието не се изпълнява, този коментар казва, че артефактът на покритие не е бил наличен.
+- Ако PR промени производствения код в `src/`, `open-sse/`, `electron/` или `bin/`, той трябва да добави или актуализира автоматизирани тестове в същия PR
+- `npm run coverage:report` отпечатва подробния отчет файл по файл от последното изпълнение на покритието
 - `npm run test:coverage:legacy` запазва по-старата метрика за историческо сравнение
-- Вижте `docs/ops/COVERAGE_PLAN.md` за поетапния план за подобряване на покритието
+- Вижте `docs/ops/COVERAGE_PLAN.md` за пътната карта за поетапно подобряване на покритието
 
-### Изисквания към заявките за сливане
+### Изисквания за заявка за изтегляне
 
-Преди да отворите PR, използвайте
-[Основния процес за принос](docs/ops/CONTRIBUTION_GOLDEN_PATH.md), за да изпълните целевия цикъл за
-направените от вас промени. Пълният набор от модулни тестове (4 CI сегмента), Vitest, прагът за покритие от **60%+** и
-продукционната компилация са отговорност на CI — локалното им изпълнение не предоставя допълнителна информация извън тази,
-която проверките на PR вече ще ви дадат, а при по-слаби машини може да натовари максимално системата (#8084):
+Преди да отворите PR, използвайте [Златния път на приноса,](docs/ops/CONTRIBUTION_GOLDEN_PATH.md) за да стартирате фокусирания цикъл за това, което сте променили. Пълният комплект единици (разделен в CI, вижте [`docs/architecture/QUALITY_GATES.md`](docs/architecture/QUALITY_GATES.md) ), Vitest, подът на покритието и тресчотката (вижте „Бележки за покритието“ по-горе) и производствената компилация са отговорност на CI— изпълнявайки ги локално, не добавя сигнал, който PR проверките вече няма да ви дадат, а на по-малки машини може да насити хоста (#8084):
 
-- Изпълнете тестовите файлове, които покриват промяната ви: `node --import tsx/esm --test tests/unit/<file>.test.ts`
-- Изпълнете `npm run lint`
-- Добавяйте или актуализирайте автоматизирани тестове в същата PR винаги когато се променя продукционен код
-- Включете променените или добавените тестови файлове в описанието на PR, когато е променен продукционен код
-- Проверете резултата от SonarQube в PR, когато тайните на проекта са конфигурирани в CI
+- Стартирайте тестовите файлове, които покриват вашата промяна: `node --import tsx/esm --test tests/unit/<file>.test.ts`
+- Стартирайте `npm run lint`
+- Включете или актуализирайте автоматизирани тестове в една и съща PR при всяка промяна на производствения код
+- Във файловете `node:test` поставете всеки `await` от най-високо ниво (като `await import(...)`) преди първия `test()` / `describe()`: под `--test-force-exit`, тестовете, регистрирани след него, никога не могат тихо да се изпълняват (#18045; наложено от `npm run check:test-tla-order`)
+- Включете променените или добавени тестови файлове в описанието на PR при промяна на производствения код
+- Проверете резултата SonarQube в PR, когато тайните на проекта са конфигурирани в CI
 
-Текущо състояние на тестовете: **122 файла с модулни тестове**, покриващи:
+Текущо състояние на теста:** 122 тестови файла на единица** покритие:
 
-- Преобразуватели на доставчици и конвертиране на формати
-- Ограничаване на честотата, прекъсвач на веригата и устойчивост
+- Преводачи на доставчици и конвертиране на формати
+- Ограничаване на скоростта, прекъсвач и устойчивост
 - Семантичен кеш, идемпотентност, проследяване на напредъка
-- Операции с базата данни и схема (21 DB модула)
+- Операции с база данни и схема (21 DB модула)
 - OAuth потоци и удостоверяване
-- Валидиране на API крайни точки (Zod v4)
-- Инструменти на MCP сървъра и прилагане на обхвати
+- валидиране API крайна точка (Zod v4)
+- MCP сървърни инструменти и прилагане на обхват
 - Системи за памет и умения
 
 ---
@@ -288,7 +280,7 @@ npm run test:combo:live:vps:failover     # добавя реален сцена�
 
 ---
 
-## Project Structure
+## Структура на проекта
 
 ```
 src/                        # TypeScript (.ts / .tsx)
@@ -301,7 +293,7 @@ src/                        # TypeScript (.ts / .tsx)
 │   ├── a2a/                # Agent-to-Agent v0.3 protocol server
 │   ├── acp/                # Agent Communication Protocol registry
 │   ├── compliance/         # Compliance policy engine
-│   ├── db/                 # SQLite database layer (110 top-level modules + 130 migrations)
+│   ├── db/                 # SQLite domain modules + 130 migrations
 │   ├── memory/             # Persistent conversational memory
 │   ├── oauth/              # OAuth providers, services, and utilities
 │   ├── skills/             # Extensible skill framework
@@ -311,15 +303,15 @@ src/                        # TypeScript (.ts / .tsx)
 ├── mitm/                   # MITM proxy (cert, DNS, target routing)
 ├── shared/
 │   ├── components/         # React components (.tsx)
-│   ├── constants/          # Provider definitions (329), MCP scopes, routing strategies
+│   ├── constants/          # Provider definitions (329), MCP scopes, 22 routing strategies
 │   ├── utils/              # Circuit breaker, sanitizer, auth helpers
 │   └── validation/         # Zod v4 schemas
 └── sse/                    # SSE proxy pipeline
 
 open-sse/                   # @omniroute/open-sse workspace
-├── executors/              # 89 executor implementation modules
+├── executors/              # 150 executor modules (executor classes + per-provider helpers)
 ├── handlers/               # 11 request handlers (chat, responses, embeddings, images, etc.)
-├── mcp-server/             # MCP server (107 tools, 3 transports, 32 scopes)
+├── mcp-server/             # MCP server (110 unique tools, 3 transports, 33 scopes)
 ├── services/               # 178 top-level services (combo, autoCombo, rateLimitManager, etc.)
 ├── translator/             # Format translators (OpenAI ↔ Claude ↔ Gemini ↔ Responses ↔ Ollama)
 ├── transformer/            # Responses API transformer
@@ -328,25 +320,32 @@ open-sse/                   # @omniroute/open-sse workspace
 electron/                   # Electron desktop app (cross-platform)
 
 tests/
-├── unit/                   # Node.js test runner (122 test files)
+├── unit/                   # Node.js test runner (1,574 test files)
 ├── integration/            # Integration tests
 ├── e2e/                    # Playwright tests
 ├── security/               # Security tests
 ├── translator/             # Translator-specific tests
 └── load/                   # Load tests
 
-docs/                       # Documentation
-├── ARCHITECTURE.md         # System architecture
-├── API_REFERENCE.md        # All endpoints
-├── USER_GUIDE.md           # Provider setup, CLI integration
-├── TROUBLESHOOTING.md      # Common issues
-├── MCP-SERVER.md           # MCP server (107 tools)
-├── A2A-SERVER.md           # A2A agent protocol
-├── AUTO-COMBO.md           # Auto-combo engine
-├── CLI-TOOLS.md            # CLI tools integration
-├── COVERAGE_PLAN.md        # Test coverage improvement plan
-├── openapi.yaml            # OpenAPI specification
-└── adr/                    # Architecture Decision Records
+docs/
+├── adr/                     # Architecture Decision Records
+├── architecture/            # System architecture & resilience
+├── comparison/              # OmniRoute vs alternatives
+├── compression/             # Compression guides & rules
+├── dev/                     # Development guides
+├── diagrams/                # Architecture diagrams
+├── frameworks/              # MCP, A2A, OpenCode, Memory, Skills
+├── guides/                  # User guide, Docker, setup, troubleshooting
+├── i18n/                    # Internationalized README translations
+├── marketing/               # Marketing materials
+├── ops/                     # Deployment, proxy, coverage, releases
+├── providers/               # Provider-specific docs
+├── reference/               # API reference, env vars, CLI tools, free tiers
+├── releases/                # Release notes
+├── routing/                 # Auto-combo engine, reasoning replay
+├── screenshots/             # Dashboard screenshots
+├── security/                # Guardrails, compliance, stealth, tokens
+└── specs/                   # Design specs
 ```
 
 ---
@@ -387,35 +386,65 @@ docs/                       # Documentation
 
 ---
 
-## Контролен списък за Pull Request
+## Коригирайте безплатен план за 10 минути
 
-- [ ] Тестовете преминават успешно (`npm test`)
-- [ ] Проверката за стил преминава успешно (`npm run lint`)
-- [ ] Компилацията е успешна (`npm run build`)
-- [ ] Добавени са TypeScript типове за новите публични функции и интерфейси
-- [ ] Няма твърдо зададени тайни или резервни стойности
-- [ ] Публичните идентификационни данни от upstream са вградени чрез `resolvePublicCred()` (вижте [`docs/security/PUBLIC_CREDS.md`](./docs/security/PUBLIC_CREDS.md)), никога като литерали
-- [ ] Отговорите при грешки преминават през `buildErrorBody()` / `sanitizeErrorMessage()` — без необработени stack trace данни в телата на отговорите (вижте [`docs/security/ERROR_SANITIZATION.md`](./docs/security/ERROR_SANITIZATION.md))
-- [ ] Shell командите (`exec` / `spawn`) предават стойностите по време на изпълнение чрез `env`, а не чрез интерполация на низове
-- [ ] Всички входни данни са валидирани със Zod схеми
-- [ ] Добавен е **фрагмент** към регистъра на промените в `changelog.d/{features|fixes|maintenance}/<PR>-<slug>.md` за промени, видими за потребителите (вижте [`changelog.d/README.md`](./changelog.d/README.md)) — **не** редактирайте директно `CHANGELOG.md`; фрагментите се обединяват при издаване на версия и никога не създават конфликти между PR-и
-- [ ] Документацията е актуализирана (ако е приложимо)
-- [ ] Няма нови предупреждения от CodeQL / Secret-Scanning или всяко от тях е отхвърлено с техническа обосновка, която препраща към съответния документ в `docs/security/`
-- [ ] Маршрутите, които стартират дъщерни процеси (`/api/mcp/`, `/api/cli-tools/runtime/`), са класифицирани като `isLocalOnlyPath()` в `src/server/authz/routeGuard.ts` — вижте [Строго правило №15](docs/security/ROUTE_GUARD_TIERS.md)
-- [ ] Няма AI/bot трейлъри `Co-authored-by` в съобщенията за commit-и (Строго правило №16) — човешките сътрудници, чиято работа е използвана повторно, се посочват със стандартни трейлъри `Co-authored-by: Name <email>`
+1. Отворете официалната страница на доставчика. Копирайте изречението или JSON полето, което показва промяната.
+2. Намерете реда в `open-sse/config/freeModelCatalog.data.ts`. Актуализирайте `monthlyTokens`, `freeType` или IDs, ако е необходимо. Актуализирайте `// evidence:` коментара с URL, дата и цитат. Задайте `FREE_CATALOG_CURATED_AT` на датата, на която сте проверили източника.
+3. За ред, който все още предоставя безплатен достъп, стартирайте помощника с актуализирания доставчик и модел IDs и официалния източник URL.
+
+   ```bash
+   npm run quality:evidence-stub -- --provider '<id>' --model '<id>' --url '<url>' --source-type public-page
+   ```
+
+   Добавете JSON към масива `evidence` в `config/quality/free-catalog-evidence.json`, като замените всеки запис за този ред. Попълнете всеки `TODO` с извадка от източника, ако е поискано, резюме, ограниченията и вашето име или GitHub манипулатор. Премахнете стария ключ на реда от `debt`, ако има такъв. Премахване на остарели записи за модел IDs, които са премахнати, преименувани или маркирани `discontinued`.
+
+4. В същия PR актуализирайте сондата на доставчика в `scripts/quality/catalog-drift/manifest.json`. Актуализирайте очакваната фраза или JSON твърдение, `excerpt.sha256_16` и `backs` както е приложимо. Добавете сонда, ако доставчикът няма такава. Използвайте публичен GET към страница или API в собствения домейн на доставчика. Ако днешният източник противоречи на каталога и корекцията трябва да изчака, не променяйте `backs` за да го скриете. Кажете го в броя и в описанието PR. Ако сондата все още открива същата промяна, след като проблемът е приключен като завършен, детекторът коментира, че сондата все още вижда старата базова линия.
+5. Изпълнете и двете проверки.
+
+   ```bash
+   npm run check:free-catalog-evidence
+   node --import tsx/esm --test tests/unit/catalog-drift-live-manifest.test.ts
+   ```
+
+6. Отворете PR и добавете `Closes #<issue>` към описанието му.
+
+[Подайте сигнал за промяна на безплатен план](https://github.com/cheaper-inference/OmniRoute/issues/new?template=free_tier_change.yml). Когато писането на проблеми е активирано, ежедневният детектор отваря `catalog-drift` проблеми, които всеки може да засече.
 
 ---
 
-## Releasing
+## Контролен списък за заявка за изтегляне
 
-Releases are managed via the `/generate-release` workflow. When a new GitHub Release is created, the package is **automatically published to npm** via GitHub Actions.
+- [ ] Тестовете са преминали (`npm test`)
+- [ ] Линтинг пропуски (`npm run lint`)
+- [ ] Изграждането е успешно (`npm run build`)
+- [ ] добавени типове TypeScript за нови публични функции и интерфейси
+- [ ] Без твърдо кодирани тайни или резервни стойности
+- [ ] Публични идентификационни данни нагоре, вградени чрез `resolvePublicCred()` (вижте [`docs/security/PUBLIC_CREDS.md`](./docs/security/PUBLIC_CREDS.md) ), никога като литерали
+- [ ] Маршрут на отговорите за грешка през `buildErrorBody()` / `sanitizeErrorMessage()` — няма необработени следи на стека в телата на отговора (вижте [`docs/security/ERROR_SANITIZATION.md`](./docs/security/ERROR_SANITIZATION.md) )
+- [ ] Командите на Shell (`exec` / `spawn`) предават стойности по време на изпълнение чрез `env`, а не чрез интерполация на низ
+- [ ] Всички въведени данни са валидирани с Zod схеми
+- [ ] Дневник на промените** фрагмент** добавен под `changelog.d/{features|fixes|maintenance}/<PR>-<slug>.md` за промени, обърнати към потребителя (вижте [`changelog.d/README.md`](../../../changelog.d/README.md) ) — do** не** редактирайте директно `CHANGELOG.md` ; фрагментите се агрегират по време на освобождаване и никога не влизат в конфликт между PRs
+- [ ] Актуализирана документация (ако е приложимо)
+- [ ] Няма отворени нови сигнали CodeQL /тайно сканиране или всяко от тях е отхвърлено с техническа обосновка, препращаща към съответния `docs/security/` документ
+- [ ] Маршрути, които раждат дъщерни процеси (`/api/mcp/`, `/api/cli-tools/runtime/`), класифицирани като `isLocalOnlyPath()` в `src/server/authz/routeGuard.ts` — вижте [Hard Rule #15](docs/security/ROUTE_GUARD_TIERS.md)
+- [ ] Без AI/bot `Co-authored-by` трейлъри в съобщенията за ангажиране (твърдо правило #16) — човешки сътрудници, чиято работа се използва повторно, се кредитират със стандартни `Co-authored-by: Name <email>` трейлъри
+
+---
+
+## Публикуване на версии
+
+Версиите се управляват чрез работния процес `/generate-release`. Когато бъде създадена нова версия в GitHub, пакетът се **публикува автоматично в npm** чрез GitHub Actions.
+
+За внедряване на VPS използвайте `npm run build:release` (а не `npm run build`) — командата извършва чисто
+повторно компилиране, сглобява пакета в `dist/` и записва контролния файл `dist/BUILD_SHA`.
+След това използвайте уменията `/deploy-vps-*-cc`, които синхронизират чрез rsync `dist/` с отдалечената директория `app/`.
 
 ---
 
 ## Получаване на помощ
 
-- **Архитектура**: Вижте [`docs/architecture/ARCHITECTURE.md`](docs/architecture/ARCHITECTURE.md)
-- **Справочник за API**: Вижте [`docs/reference/API_REFERENCE.md`](docs/reference/API_REFERENCE.md)
-- **Документация за сигурността**: [`docs/security/CLI_TOKEN.md`](docs/security/CLI_TOKEN.md), [`docs/security/ROUTE_GUARD_TIERS.md`](docs/security/ROUTE_GUARD_TIERS.md), [`docs/security/ERROR_SANITIZATION.md`](docs/security/ERROR_SANITIZATION.md), [`docs/security/PUBLIC_CREDS.md`](docs/security/PUBLIC_CREDS.md)
-- **Документация за операциите**: [`docs/ops/SQLITE_RUNTIME.md`](docs/ops/SQLITE_RUNTIME.md)
-- **Проблеми**: [github.com/diegosouzapw/OmniRoute/issues](https://github.com/diegosouzapw/OmniRoute/issues)
+- **Архитектура** : Вижте [`docs/architecture/ARCHITECTURE.md`](docs/architecture/ARCHITECTURE.md)
+- **справка API** : Вижте [`docs/reference/API_REFERENCE.md`](docs/reference/API_REFERENCE.md)
+- **Документи за сигурност** : [`docs/security/CLI_TOKEN.md`](docs/security/CLI_TOKEN.md), [`docs/security/ROUTE_GUARD_TIERS.md`](docs/security/ROUTE_GUARD_TIERS.md), [`docs/security/ERROR_SANITIZATION.md`](docs/security/ERROR_SANITIZATION.md), [`docs/security/PUBLIC_CREDS.md`](docs/security/PUBLIC_CREDS.md)
+- **Оперативни документи** : [`docs/ops/SQLITE_RUNTIME.md`](docs/ops/SQLITE_RUNTIME.md)
+- **Проблеми** : [github.com/cheaper-inference/OmniRoute/issues](https://github.com/cheaper-inference/OmniRoute/issues)

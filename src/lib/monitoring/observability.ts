@@ -1,10 +1,13 @@
+import { getResourcePressureSignalsSnapshot } from "@omniroute/open-sse/utils/resourcePressure.ts";
 import {
   createCodexAccountPool,
   getCodexParentAccountDiagnostic,
 } from "@omniroute/open-sse/services/codexAccount/index.ts";
 import type { AdaptiveAdmissionPublicSnapshot } from "@omniroute/open-sse/services/admission/runtime.ts";
+import type { getEmptyTurnsByModel } from "@omniroute/open-sse/utils/emptyTurnStats.ts";
 import type { PerConnectionAdmissionController } from "@/shared/middleware/chatBodyAdmission";
 import type { WalMaintenanceState } from "@/lib/db/walMaintenance";
+import { getKeyStoreDecryptable } from "@/lib/db/encryption";
 
 type JsonRecord = Record<string, unknown>;
 
@@ -210,6 +213,12 @@ interface BuildTelemetryPayloadOptions {
   activeSessions: SessionSnapshot[];
 }
 
+/** Event-loop stall counters for the recorder started at boot. */
+export type EventLoopStallSummary = {
+  count: number;
+  maxMs: number;
+};
+
 interface BuildHealthPayloadOptions {
   appVersion: string;
   /** #10427: git SHA the running artifact was built from, so a deploy is auditable over HTTP. */
@@ -227,7 +236,9 @@ interface BuildHealthPayloadOptions {
   circuitBreakers: CircuitBreakerStatus[];
   rateLimitStatus: JsonRecord;
   learnedLimits: JsonRecord;
-  lockouts: JsonRecord;
+  lockouts: ReturnType<
+    typeof import("@omniroute/open-sse/services/accountFallback").getAllModelLockouts
+  >;
   localProviders: JsonRecord;
   inflightRequests: number;
   quotaMonitorSummary: QuotaMonitorSummary;
@@ -254,6 +265,10 @@ interface BuildHealthPayloadOptions {
   chatAdmission?: ChatAdmissionSnapshot | null;
   /** #12853: optional WAL maintenance snapshot; projected, never raw-spread. */
   walMaintenance?: WalMaintenanceSnapshot | null;
+  /** Stall counters from the boot recorder (healthzLag); additive key, nothing moves. */
+  eventLoopStall?: EventLoopStallSummary | null;
+  /** #20092: per-model empty-turn counters (process-local); additive key, nothing moves. */
+  emptyTurnsByModel?: ReturnType<typeof getEmptyTurnsByModel>;
 }
 
 function limitMonitors(monitors: QuotaMonitorSnapshot[], maxItems = 8): QuotaMonitorSnapshot[] {
@@ -466,6 +481,12 @@ export function summarizeCodexAccountPools(
   return summary;
 }
 
+function projectEmptyTurnsByModel(
+  value: ReturnType<typeof getEmptyTurnsByModel> | undefined
+): ReturnType<typeof getEmptyTurnsByModel> {
+  return value ?? {};
+}
+
 export function buildHealthPayload({
   appVersion,
   catalogCount = 0,
@@ -485,6 +506,8 @@ export function buildHealthPayload({
   adaptiveAdmission = null,
   chatAdmission = null,
   walMaintenance = null,
+  eventLoopStall = null,
+  emptyTurnsByModel,
   buildSha = null,
 }: BuildHealthPayloadOptions) {
   const timestamp = new Date().toISOString();
@@ -586,6 +609,7 @@ export function buildHealthPayload({
     },
     sessions: buildSessionsSummary({ activeSessions, activeSessionsByKey }),
     credentialHealth: projectCredentialHealth(credentialHealth, connections),
+    resourcePressure: getResourcePressureSignalsSnapshot(),
     adaptiveAdmission: projectAdaptiveAdmissionSummary(adaptiveAdmission),
     // #11244: the STRUCTURAL gate (chatBodyAdmission.ts) next to the adaptive one —
     // distinct key so clients reading `adaptiveAdmission` are untouched.
@@ -593,6 +617,11 @@ export function buildHealthPayload({
     // #12853: WAL maintenance next to the admission gates — additive key,
     // nothing existing moves.
     walMaintenance: projectWalMaintenanceSummary(walMaintenance),
+    // Stall counters from the boot recorder — additive key, nothing moves.
+    // A caller that never starts the recorder passes null and reads {0,0}.
+    eventLoopStall: eventLoopStall ?? { count: 0, maxMs: 0 },
+    // #20092: process-local empty-turn counters grouped by model.
+    emptyTurnsByModel: projectEmptyTurnsByModel(emptyTurnsByModel),
     dedup: {
       inflightRequests,
     },
@@ -602,6 +631,8 @@ export function buildHealthPayload({
           ? "healthy"
           : "missing_or_invalid",
       provider: "aes-256-gcm",
+      // null until the boot probe ran, or when it cannot tell (no encryption, no stored secret).
+      keyStoreDecryptable: getKeyStoreDecryptable(),
     },
     setupComplete: settings?.setupComplete || false,
   };

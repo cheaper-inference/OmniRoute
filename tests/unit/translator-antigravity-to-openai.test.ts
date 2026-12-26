@@ -62,7 +62,8 @@ test("Antigravity -> OpenAI maps generation config, system instructions, content
     false
   );
 
-  assert.equal(result.max_tokens, 32000);
+  // Explicit maxOutputTokens is honored even with tools (no tool-floor bump).
+  assert.equal(result.max_tokens, 128);
   assert.equal(result.temperature, 0.3);
   assert.equal(result.top_p, 0.8);
   assert.equal(result.top_k, 50);
@@ -499,4 +500,20 @@ test("Antigravity -> OpenAI preserves custom response objects without result key
   const toolMsg = result.messages.find((m) => m.role === "tool");
   assert.ok(toolMsg, "expected role:tool message");
   assert.equal(toolMsg.content, '{"output":"value","success":false}');
+});
+
+test("Antigravity -> OpenAI maps generationConfig.stopSequences to stop", () => {
+  const result = antigravityToOpenAIRequest(
+    "gpt-4o",
+    { request: { generationConfig: { stopSequences: ["END", "", null, "STOP"] } } },
+    false
+  );
+  assert.deepEqual(result.stop, ["END", "STOP"]);
+
+  const none = antigravityToOpenAIRequest(
+    "gpt-4o",
+    { request: { generationConfig: { stopSequences: [] } } },
+    false
+  );
+  assert.equal(Object.hasOwn(none, "stop"), false);
 });

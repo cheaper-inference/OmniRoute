@@ -4,218 +4,379 @@
 
 ---
 
-የOmniRoute ጥሪ ምዝግቦችን ወደ ውጫዊ የትንታኔ ማከማቻ በተከታታይ እና በየደረጃው መላክ።
+የOmniRoute ጥሪ መዝገቦችን ወደ ውጫዊ የትንታኔ ማከማቻ ያለማቋረጥ፣ በጭማሪ መላክ።
 
-የLogs ዳሽቦርድ ትር የጥያቄ ታሪክን በSQLite (`call_logs`) ውስጥ ያስቀምጣል፤ ይህም
-በማዞር እና በማቆያ ፖሊሲ የተገደበ ነው። የምዝግብ መላክ ተመሳሳዩን የመዝገብ ስብስብ በጊዜ ሰሌዳ መሠረት
-ወደ ውጭ ይልካል፤ በዚህም ከአካባቢያዊው የውሂብ ጎታ በላይ ለረጅም ጊዜ እንዲቆይ እና ከሌሎች ውሂቦች ጋር እንዲጣመር ያደርጋል። BigQuery የመጀመሪያው መድረሻ ነው፤
-የማስኬጃ መስመሩ መዝገብ ቤት ስለሆነ፣ ተጨማሪ መድረሻዎችን መጨመር ይቻላል።
+የመዝገቦች ዳሽቦርድ ትር የጥያቄ ታሪክን በSQLite (`call_logs`) ውስጥ ያስቀምጣል፤ ይህም በማሽከርከርና
+በማቆያ ጊዜ የተገደበ ነው። የመዝገብ ኤክስፖርት ተመሳሳይ የመዝገብ ስብስብን በጊዜ ሰሌዳ ወደ ውጭ ይልካል፤ ስለዚህ ከአካባቢያዊው
+የውሂብ ጎታ በላይ ሊቆይና ከሌሎች ውሂቦች ጋር ሊጣመር ይችላል። BigQuery የመጀመሪያው መዳረሻ ነው፤
+የሂደት መስመሩ በመዝገብ ሥርዓት ላይ የተመሠረተ ስለሆነ፣ ተጨማሪ መዳረሻዎችን በመጨመር ማስፋት ይቻላል።
 
 ---
 
-## 1. እንዴት እንደሚሠራ
+## 1. እንዴት እንደሚሰራ
 
 ```
-call_logs (SQLite)
-  → callLogExportSource.getCallLogsForExport(cursor, batchSize)
-    → LogExportRecord[]  (የLogs ትር የመስኮች ስብስብ)
-      → destination client.send(batch)
-        → advanceLogExportCursor(id, lastRowId, count)
+server (decrypt + validate config, reconcile cursor)
+  → start IPC → isolated exportChild OS process
+    → read-only storage.sqlite → shared call-log query/mapping
+      → async artifact hydration → destination prepare()/send()
+        → batch IPC → server persists cursor → ack IPC
+          → next batch; done IPC → server records success
 ```
 
-- **የጊዜ ሰሌዳ** — አንድ `JobRegistry` cron ሥራ፣ `log_export`፣ ነባሪው `0 * * * *` (በየሰዓቱ፣
-  UTC) ነው። በ`src/lib/initCloudSync.ts` ውስጥ ይመዘገባል፤ በ`OMNIROUTE_LOG_EXPORT_CRON` ሊቀየር ይችላል።
-  እያንዳንዱ ዙር ሁሉንም **የነቁ** መድረሻዎች በቅደም ተከተል ሙሉ በሙሉ ያስኬዳል።
-- **ጠቋሚ** — የSQLite ስውር `call_logs.rowid`፣ ለእያንዳንዱ መድረሻ በ
-  `log_export_destinations.cursor_row_id` ውስጥ ዘላቂ ሆኖ ይቀመጣል። `timestamp` ሆን ተብሎ እንደ ጠቋሚ አይጠቀምም፦ ጠሪዎች
-  የራሳቸውን እሴት ሊያቀርቡ ስለሚችሉ፣ ዘገምተኛ ጥያቄ ከእሱ በኋላ ከተጀመረ ፈጣን ጥያቄ በኋላ
-  ሊጻፍ ይችላል፤ በጊዜ ማህተም ላይ የተመሠረተ ጠቋሚም ይህን ይዘለዋል።
-- **በጥቅል ማስኬድ** — በእያንዳንዱ ጥያቄ `batch_size` ረድፎች (ነባሪ 500)፣ በእያንዳንዱ ዙር
-  `max_rows_per_run` ረድፎች (ነባሪ 10000) ይስተናገዳሉ፤ በዚህም ትልቅ የተጠራቀመ ሥራ አንድን ዙር ከማገድ ይልቅ በበርካታ ዙሮች ውስጥ ይጠናቀቃል።
-- **ማድረስ** — ጠቋሚው የሚራመደው `send()` በተሳካ ሁኔታ ከተጠናቀቀ በኋላ ብቻ ነው። ያልተሳካ ጥቅል
-  ጠቋሚውን ባለበት ይተወዋል፤ ስለዚህ ተመሳሳይ ረድፎች በሚቀጥለው ዙር እንደገና ይሞከራሉ። የሚሰጠው ዋስትና
-  ቢያንስ-አንድ-ጊዜ ማድረስ ከመድረሻ-ወገን የተባዙ መዝገቦችን ማስወገድ ጋር እንጂ እውነተኛ በትክክል-አንድ-ጊዜ ማድረስ አይደለም፦ BigQuery እያንዳንዱን
-  ረድፍ በጥሪ ምዝግቡ id ይመድባል፤ ይህንንም በራሱ የተባዙ መዝገቦችን ማስወገጃ የጊዜ መስኮት ውስጥ በሚቻለው መጠን ያከብራል።
-- **የመደራረብ መከላከያ** — የcron ዙሩ እና `POST .../run` በአንድ ጊዜ ሊነሱ ይችላሉ። አስቀድሞ
-  እየተስተናገደ ያለ መድረሻ ሁለት ጊዜ ከመስተናገድ ይልቅ ይዘለላል (በዙሩ ውጤት ውስጥ `skipped: true`)፤
-  ስለዚህ በአንድ ጊዜ የሚካሄድ ዙር ጥቅልን እንደገና መላክ ወይም ጠቋሚውን ወደኋላ መጻፍ አይችልም።
-- **ከማጽዳት ማገገም** — `cursor_row_id` ከ`MAX(rowid)` በላይ ከሆነ (ሙሉው ሰንጠረዥ
-  ተጠርጎ እና rowids እንደገና ከጀመሩ)፣ አስኬጁ በቋሚነት ውሂቡን ማየት እንዳይሳነው ወደ 0 ይመለሳል።
+- **መርሐግብር** — አንድ `JobRegistry` ክሮን ሥራ፣ `log_export`፣ ነባሪ ወደ `0 * * * *` (በሰዓት፣ UTC)። በ `src/lib/initCloudSync.ts` ውስጥ የተመዘገበ; በ `OMNIROUTE_LOG_EXPORT_CRON` ከመጠን በላይ . እያንዳንዱ መዥገር እያንዳንዱን ያጠፋል** ነቅቷል** መድረሻ, በቅደም ተከተል.
+- **Cursor** — SQLite ስውር `call_logs.rowid`፣ በ `log_export_destinations.cursor_row_id` ውስጥ በአንድ መድረሻ ጸንቷል። `timestamp` ሆን ብሎ ጠቋሚ አይደለም፡ ደዋዮች የራሳቸውን ዋጋ ሊያቀርቡ ይችላሉ፣ ስለዚህ ቀርፋፋ ጥያቄ በፍጥነት ከጀመረ በኋላ ሊፃፍ ይችላል፣ እና የጊዜ ማህተም ጠቋሚው ይዘላል።
+- **ማባዛት።** — `batch_size` ረድፎች በጥያቄ (ነባሪ 500)፣ `max_rows_per_run` ረድፎች በሩጫ (ነባሪ 10000) ስለዚህ አንድ ትልቅ የኋላ ሎግ አንዱን ከመዝጋት ይልቅ በብዙ መዥገሮች ላይ ይፈሳል።
+- **ማድረስ** — ጠቋሚው የሚራመደው `send()` ከተፈታ በኋላ ነው። ያልተሳካ ባች ጠቋሚውን በነበረበት ይተዋል፣ ስለዚህ በሚቀጥለው ሩጫ ላይ ተመሳሳይ ረድፎች እንደገና ይሞከራሉ። ዋስትናው ቢያንስ-አንድ ጊዜ እና የመድረሻ-ጎን ማባዛት ነው፣ በትክክል አንድ ጊዜ አይደለም፡- BigQuery እያንዳንዱን ረድፍ በጥሪ ሎግ መታወቂያው ይከፍታል፣ ይህም በራሱ በተቀነሰ መስኮት ውስጥ በተሻለ ጥረት ያከብራል።
+- **መደራረብ ጠባቂ** — የ cron tick እና `POST .../run` አብረው መተኮስ ይችላሉ። ቀድሞውንም የሚያፈስ መድረሻ ሁለት ጊዜ ከመፍሰስ ይልቅ ተዘሏል ( በሩጫ ውጤት `skipped: true` )፣ ስለዚህ በአንድ ጊዜ መሮጥ ጥቅሉን እንደገና መላክ ወይም ጠቋሚውን ወደ ኋላ መፃፍ አይችልም።
+- **ማገገምን ያፅዱ** — `MAX(rowid)` `cursor_row_id` ካለቀ (ሙሉ ጠረጴዛው ከተጸዳ እና ረድፎች እንደገና ከጀመሩ) ሯጩ በቋሚነት ከመታወር ይልቅ ወደ 0 ይመለሳል።
 
-### የሚላኩ ይዘቶች (ጥያቄዎች እና ምላሾች)
+### ገለልተኛ ሯጭ እና ገደቦች
 
-በነባሪነት የሚላከው ውሂብ የLogs **ዝርዝር** የሚያሳያቸውን የማጠቃለያ መስኮች ብቻ ይይዛል።
-**ጥያቄዎችን እና ምላሾችን ላክ** (`includeBodies`)ን ማብራት፣ የLogs **ዝርዝር መረጃ**
-ፓነል ለእያንዳንዱ ጥሪ የሚያሳየውን ይዘት በተጨማሪ ይልካል፦
+በመስቀለኛ መንገድ ላይ የሚሄደው እያንዳንዱ መድረሻ የተለየ አጭር ጊዜ የሚቆይ OS ልጅ ሂደት ይጀምራል (`child_process` ከ IPC ጋር እንጂ `worker_threads` አይደለም)። አካል ያነባል፣የክፍያ ጭነት JSON parsing/serialization፣መዳረሻ `prepare()` እና የመድረሻ አውታረ መረብ I/O ሁሉም ወደዚያ የሚሄዱት በአገልጋዩ የክስተት ዑደት ላይ አይደለም። የማዋቀር እና ትንሽ የሂደት መልዕክቶች IPC ይሻገራሉ; ወደ ውጭ የተላኩ መዝገቦች ወደ አገልጋዩ አይመለሱም። የ cron job እና Run now መንገድ ተመሳሳይ የህዝብ ውጤት እና መደራረብ ጥበቃን ያስቀምጣል።
 
-| መስክ                              | የሚይዘው ነገር                                         |
-| -------------------------------- | ------------------------------------------------- |
-| `request_body` / `response_body` | ዳሽቦርዱ በሚያሳያቸው መልኩ የጥሪው ይዘቶች                       |
-| `pipeline_route_decision`        | ራውተሩ የመረጠው ዒላማ እና ሞዴል                             |
-| `pipeline_client_request`        | ደንበኛው በላከው ትክክለኛ መልክ ያለው ጥሬ ጥያቄ                   |
-| `pipeline_openai_request`        | ወደ ውስጣዊው የOpenAI ቅርጽ ከተተረጎመ በኋላ                   |
-| `pipeline_provider_request`      | በአቅራቢው ዘዬ፣ በትክክል ወደ ላይኛው አገልግሎት እንደተላከው           |
-| `pipeline_provider_response`     | ከላይኛው አገልግሎት የተገኘው ጥሬ ምላሽ                         |
-| `pipeline_client_response`       | ወደ ጠሪው የተመለሰው ይዘት                                 |
-| `pipeline_error`                 | ላልተሳካ ጥሪ የማስኬጃ መስመር-ደረጃ የስህተት ዝርዝር                |
-| `bodies_truncated`               | ከላይ ካሉት መስኮች አንዱ `maxBodyBytes` ላይ ሲደርስ እውነት ይሆናል |
+ልጁ `node:sqlite` በመጠቀም የአገልጋዩን የፈታ `DATA_DIR/storage.sqlite` ንባብ ብቻ በ `busy_timeout=5000` እና `query_only=ON` ይከፍታል። ምንም DB ነጠላቶን አያስመጣም እና ምንም አይነት ፍልሰት፣ ምትኬ ወይም SQLite ዝመናዎችን አይሰራም። Missing/corrupt የቅርስ መዝገብ አያያዝ (የተበላሸ-ቅርስ UPDATE ን ጨምሮ) በዳሽቦርድ ዝርዝር መንገድ ላይ ብቻ ይቀራል። ሁለቱም ዱካዎች ንጹህ ዝርዝር ፈቺ ያካፍላሉ; ወደ ውጭ መላክ ያልተመሳሰለ የፋይል ሲስተም ንባቦችን እና ተመሳሳይ የቅርስ → ቅርስ የመስመር ላይ → ቅርስ ዲስክ → ምንም የመፍታት ቅደም ተከተል ይጠቀማል። ልጁ አንባቢውን ሲከፍት አንድ አሂድ ከፍተኛውን የማስገቢያ ሮድ ቅጽበታዊ ገጽ እይታ ያሳያል። በኋላ ማስገቢያዎች ለሚቀጥለው ሩጫ ይጠብቁ. ይህ የማስገቢያ ወሰን እንጂ ረጅም ዕድሜ ያለው SQLite ግብይት አይደለም WAL ጸሐፊዎች እና የፍተሻ ቦታዎች በኔትወርክ ጥበቃ ጊዜ ነጻ ሆነው ይቆያሉ። የነባር ረድፎች Updates/deletions በዚህ ወሰን አልታሰሩም።
 
-ይህ የጥያቄ ይዘት ስለሆነ፣ በነባሪነት **ጠፍቶ ነው**፤ ሆን ተብሎም ለእያንዳንዱ መድረሻ በተናጠል የሚመረጥ ነው።
-የሚላከው ዳሽቦርዱ የሚያሳየው ነው፤ ምክንያቱም ሁለቱም በ`getCallLogById` በኩል ያነባሉ፦ ይዘቶች
-ሲጻፉ አስቀድመው PII ተወግዶላቸዋል እና ሚስጥሮች ተሸፍነውባቸዋል፤ እንዲሁም
-`noLog` API ቁልፍን በመጠቀም የተደረገ ጥሪ ምንም ይዘት አያከማችም፣ ስለዚህ የሚላክ ምንም ነገር የለም።
+ከእያንዳንዱ ተቀባይነት ያለው ስብስብ በኋላ, ህጻኑ እውቅና ለማግኘት ይጠብቃል. አገልጋዩ መጀመሪያ ጠቋሚውን በ `advanceLogExportCursor` ይቀጥላል፣ ከዚያም `ack` ይልካል; ከእሱ በፊት ምንም ቀጣይ ክፍል አይጀምርም. የመላክ አለመሳካት፣ ብልሽት ወይም ጊዜ ማብቂያ ያንን ቡድን ሳያራምድ ውድቀትን ይመዘግባል። ቀደም ሲል እውቅና የተሰጣቸው ቡድኖች ቁርጠኝነት ይቆያሉ; ቢበዛ አንድ እውቅና የሌለው ቡድን እንደገና መላክ ይቻላል. ስኬት `done` እና ንጹህ ልጅ ከወጣ በኋላ ብቻ ይመዘገባል. አለመሳካቶች ልጁን በ SIGTERM ያበቃል፣ ከ500 ሚሴ በኋላ ወደ SIGKILL ያድጋል፣ እና ሯጩ የሂደቱን መዘጋት ይጠብቃል።
 
-ይዘቶች ከፋይል ስርዓቱ አርቲፋክት በየረድፉ ይነበባሉ፤ ስለዚህ ሙሉ መረጃውን የመጫን ሂደት የሚከናወነው
-ይህን ለጠየቁ መድረሻዎች ብቻ ነው። አርቲፋክቱ የጠፋ ወይም የተበላሸ ረድፍ፣
-ጥቅሉን ከማሳካት እና ጠቋሚውን ከማስቆም ይልቅ፣ ማጠቃለያውን ከnull ይዘቶች ጋር ይልካል።
+| የአካባቢ ተለዋዋጭ                                   | ነባሪ    | ዓላማ                      |
+| --------------------------------------------- | ------ | ------------------------ |
+| `OMNIROUTE_LOG_EXPORT_RUN_TIMEOUT_MS`         | 900000 | በየመዳረሻ ግድግዳ ሰዓት ገደብ      |
+| `OMNIROUTE_LOG_EXPORT_CHILD_MAX_OLD_SPACE_MB` | 1024   | የልጅ V8 የድሮ-ቦታ ገደብ MB ውስጥ |
 
-`maxBodyBytes` (ነባሪ 262144) ለእያንዳንዱ መስክ ከፍተኛ ገደብ ያስቀምጣል። ረዘም ያሉ ይዘቶች
-ከመጣል ይልቅ **ይቆረጣሉ** — የተቆረጠ ጥያቄም ቢሆን “ምን ተጠየቀ” የሚለውን ይመልሳል — እና ረድፉ
-በ`bodies_truncated` ምልክት ይደረግበታል። በዥረት የተላኩ ክፍል-በክፍል ልዩነቶች አይላኩም፤ የተገጣጠመው ምላሽ
-አስቀድሞ በ`pipeline_provider_response` እና `pipeline_client_response` ውስጥ ይገኛል።
+Invalid/non-positive/non-integer እሴቶች ነባሪዎችን ይጠቀማሉ። ክምር ቅንብሩ ጠቅላላ RSS ገደብ አይደለም; በጣም ትላልቅ ስብስቦች አሁንም የልጆችን ማህደረ ትውስታን ያሟጥጡ እና ሩጫውን በደህና ያጣሉ. የ1024 MB ነባሪ ለነባሪ ባለ 500-ረድፍ ባች 512 KiB ቅርሶች የነቃላቸው አካላት ያሏቸው፣ BigQuery's byte-chunked JSON ተከታታይነትን ጨምሮ። ባለ 10000 ረድፎች አካላት ስብስብ ደህና አያደርገውም። V8 ክምር ድካም ሊተገበር የሚችል ውድቀትን ይመዘግባል-የባች መጠን ዝቅተኛ ወይም `OMNIROUTE_LOG_EXPORT_CHILD_MAX_OLD_SPACE_MB` ያሳድጉ; ጠቋሚው በመጨረሻው የተረጋገጠ ባች ላይ ይቆያል። ታሪካዊ inline/disk አካላት በዘመናዊው የቅርስ ቆብ አይሸፈኑም። ኦፕሬተሮች RSS ለየብቻ ማበጀት አለባቸው፣በተለይ የማህደረ ትውስታ-ውሱን መያዣዎች።
+
+ልጁ የሚወርሰው የተፈታ `DATA_DIR`፣ `NODE_ENV`፣ ግልጽ `TZ` (የቆየ የፋይል ስም የአካባቢ-ጊዜ ጥራት)፣ ባለበት ጊዜ `ELECTRON_RUN_AS_NODE` እና የሚከተሉትን የወጪ ግብአቶች `HTTP_PROXY`, `HTTPS_PROXY`, `ALL_PROXY`, `NO_PROXY` (እና ትንሽ ሆሄያቸው) `OMNIROUTE_LOCAL_PROVIDER_NODE_HOSTS`, `NODE_EXTRA_CA_CERTS`, `SSL_CERT_FILE`, `SSL_CERT_DIR`. አንድ ዓለም አቀፍ Undici ላኪ የአገልጋዩን ንፁህ የአካባቢ-ተኪ መፍታት እና የአካባቢ-አስተናጋጅ ማለፊያ ደንቦችን ያካፍላል፣ `NO_PROXY`; `proxyFetch.ts` ወይም DB/feature ባንዲራዎቹን አያስመጣም። የተኪ ምስክርነቶች ከተላለፈው ውጤት እና ከተመዘገቡ ስህተቶች ተቀንሰዋል። የመድረሻ ምስክርነቶች የሚጓዙት በአንድ ጅምር IPC መልእክት ብቻ ነው፣ በጭራሽ argv ወይም አካባቢ; output/error ማስተላለፍ ቅድመ ቅጥያ እና የጸዳ ነው። የNode's SQLite እያንዳንዱን የክሮን ሩጫ ማስጠንቀቂያ ላለመድገም በልጅ exec ክርክሮች ውስጥ `ExperimentalWarning` ብቻ ተሰናክሏል። ሌሎች የማስጠንቀቂያ ዓይነቶች አሁንም ይታያሉ።
+
+የመዳረሻ ሞጁሎች ያለ Next.js/server-only ጥገኛ መሆን አለባቸው። አሁን ያለው BigQuery ትግበራ ያንን ውል ያሟላል። የመዳረሻ ማስመሰያ መሸጎጫ የሚቆየው ለልጁ ሩጫ ብቻ ነው እንጂ በመሮጥ ላይ አይደለም። መስቀለኛ መንገድ የሚደገፈው የሩጫ ጊዜ (`package.json` ሞተሮች) ነው። ምርጥ ጥረት፣ የማይደገፍ Bun ተኳሃኝነት ዱካ አለ (`bun:sqlite` በ `src/lib/db/core.ts` /አስማሚ እና `Dockerfile.bun`)፣ ስለዚህ ወደ ውጭ የሚላኩ ምርቶች በእሱ ስር መሰባበር የለባቸውም። በ Bun ስር ወደ ውጭ የሚላኩ ምርቶች ቀዳሚውን በሂደት ላይ ያለውን መንገድ ያቆያሉ እና የአንድ ጊዜ ማስጠንቀቂያ ይሰጣሉ፡ የልጅ heap/timeout ማግለል የለም። ለክስተት-loop እና OOM ማግለል መስቀለኛ መንገድን ይጠቀሙ።
+
+`includeBodies` ሲነቃ የሰዓት ጭነት መዝገብ ከመሰብሰብ ይልቅ እንደ `OMNIROUTE_LOG_EXPORT_CRON="*/5 * * * *"` ያለ የደቂቃ ደረጃን ይምረጡ። የቡድን እና የረድፍ ገደቦች አሁንም እያንዳንዱን ሩጫ ያስራሉ። የሂደቱ ጅምር በአንድ መድረሻ በአንድ ሩጫ ይከፈላል; ይህ ለአገልጋይ ክስተት-loop ማግለል አነስተኛ የማስጀመሪያ ወጪ ይገበያያል እንጂ አጠቃላይ CPU አጠቃቀም አይቀንስም።
+
+### የተጫኑ ጭነቶች (ፍላጎቶች እና ማጠናቀቂያዎች)
+
+በነባሪነት ወደ ውጭ መላክ የምዝግብ ማስታወሻዎችን የማጠቃለያ መስኮችን ብቻ ይይዛል** ዝርዝር** ያሳያል። በማብራት ላይ** ጥያቄዎችን እና ምላሾችን ወደ ውጭ ላክ** (`includeBodies`) በተጨማሪም መዝገቦቹ ምን ይልካሉ።** ዝርዝር** ፓነል ለእያንዳንዱ ጥሪ ያሳያል
+
+| መስክ                              | የሚይዘው                                         |
+| -------------------------------- | --------------------------------------------- |
+| `request_body` / `response_body` | ዳሽቦርዱ ሲያቀርብላቸው ጥሪው ይጫናል።                      |
+| `pipeline_route_decision`        | ራውተር የመረጠው የትኛውን ኢላማ እና ሞዴል ነው።               |
+| `pipeline_client_request`        | ጥሬው ጥያቄው ልክ ደንበኛው እንደላከው                      |
+| `pipeline_openai_request`        | ወደ ውስጣዊ OpenAI ቅርጽ ከተተረጎመ በኋላ                 |
+| `pipeline_provider_request`      | በትክክል ወደላይ እንደተላከ፣ በአቅራቢው ዘዬ                  |
+| `pipeline_provider_response`     | ወደ ላይ ያለው ጥሬ ምላሽ                              |
+| `pipeline_client_response`       | ለጠሪው የተመለሰለት                                  |
+| `pipeline_error`                 | ላልተሳካ ጥሪ የቧንቧ መስመር ደረጃ ስህተት ዝርዝር              |
+| `bodies_truncated`               | ከላይ ያለው ማንኛውም መስክ `maxBodyBytes` ሲመታ እውነት ነው። |
+
+ይህ ፈጣን ይዘት ነው፣ እንደዛም ነው።** በነባሪ ጠፍቷል** እና ሆን ተብሎ የመድረሻ ምርጫ። ምን መርከቦች የሚያሳየው ዳሽቦርዱ ነው፣ ምክንያቱም ወደ ውጭ መላክ እና `getCallLogById` የሚጋሩት የዝርዝር መፍታትን ነው፡ የሚጫኑት ጭነቶች ቀድሞውንም በፒአይአይ የፀዱ እና በሚስጥር የተሰረዙ ሲሆኑ በ `noLog` API ቁልፍ የተደረገ ጥሪ ምንም አይነት ጭነት አያከማችም ስለዚህ ወደ ውጭ የሚላከው ምንም ነገር የለም።
+
+የሚከፈሉ ጭነቶች የሚነበቡት ከፋይል ሲስተም አርቲፊክት ነው፣ ስለዚህ እርጥበት የሚሄደው ለጠየቁት መዳረሻዎች ብቻ ነው። የጎደለ ወይም የተበላሸ ቅርስ ማጠቃለያውን ከጥቅሙ ወድቆ ጠቋሚውን ከማሰር ይልቅ ባዶ ጭነቶች ወደ ውጭ ይልካል።
+
+`maxBodyBytes` (ነባሪ 262144) እያንዳንዱን መስክ ይይዛል። ረዣዥም ጭነቶች ናቸው።** ከመውደቅ ይልቅ የተቆረጠ** — የተቀነጨበ ጥያቄ አሁንም "የተጠየቀውን" — ይመልሳል እና ረድፉ በ `bodies_truncated` ተጠቁሟል። የተዘዋወሩ ቸንክ-በ-ክፍል ዴልታዎች ወደ ውጭ አይላኩም; የተሰበሰበው ምላሽ አስቀድሞ `pipeline_provider_response` እና `pipeline_client_response` ውስጥ ነው።
 
 ---
 
 ## 2. ፋይሎች
 
-| ክፍል             | መገኛ                                          |
-| --------------- | -------------------------------------------- |
-| መድረሻ ኮንትራት      | `src/lib/logExport/types.ts`                 |
-| መዝገብ            | `src/lib/logExport/registry.ts`              |
-| የሚስጥር አያያዝ      | `src/lib/logExport/secrets.ts`               |
-| አስኬጅ (የጠቋሚ ዙር)  | `src/lib/logExport/runner.ts`                |
-| የAPI ውክልና       | `src/lib/logExport/presenter.ts`             |
-| BigQuery መድረሻ   | `src/lib/logExport/destinations/bigquery.ts` |
-| Google SA ማረጋገጫ | `src/lib/logExport/googleServiceAccount.ts`  |
-| የጥሪ ሎግ ምንጭ      | `src/lib/usage/callLogExportSource.ts`       |
-| ቋሚ ማከማቻ         | `src/lib/db/logExportDestinations.ts`        |
-| Cron ሥራ         | `src/lib/jobs/logExportJob.ts`               |
-| REST ንብርብር      | `src/app/api/log-export/`                    |
-| የዳሽቦርድ ገጽ       | `src/app/(dashboard)/dashboard/log-export/`  |
+| ክፍል              | መገኛ                                          |
+| ---------------- | -------------------------------------------- |
+| የመዳረሻ ውል         | `src/lib/logExport/types.ts`                 |
+| መዝገብ             | `src/lib/logExport/registry.ts`              |
+| የሚስጥር አያያዝ       | `src/lib/logExport/secrets.ts`               |
+| አስኬጅ (የወላጅ IPC)  | `src/lib/logExport/runner.ts`                |
+| የሂደት የሕይወት ዑደት   | `src/lib/logExport/childRunner.ts`           |
+| የልጅ ሂደት መግቢያ     | `src/lib/logExport/exportChild.ts`           |
+| ለንባብ ብቻ ከፋች      | `src/lib/db/logExportReadOnly.ts`            |
+| የጋራ መጠይቅ/ማዛመድ    | `src/lib/usage/callLogExportQueries.ts`      |
+| ዝርዝር ፈቺ          | `src/lib/usage/callLogDetailResolver.ts`     |
+| የAPI ውሂብ ቅርጽ     | `src/lib/logExport/presenter.ts`             |
+| የBigQuery መዳረሻ   | `src/lib/logExport/destinations/bigquery.ts` |
+| የGoogle SA ማረጋገጫ | `src/lib/logExport/googleServiceAccount.ts`  |
+| የጥሪ መዝገብ ምንጭ     | `src/lib/usage/callLogExportSource.ts`       |
+| ቋሚ ማከማቻ          | `src/lib/db/logExportDestinations.ts`        |
+| የCron ሥራ         | `src/lib/jobs/logExportJob.ts`               |
+| የREST ንብርብር      | `src/app/api/log-export/`                    |
+| የዳሽቦርድ ገጽ        | `src/app/(dashboard)/dashboard/log-export/`  |
 
-መርሐግብር፦ `src/lib/db/migrations/170_log_export_destinations.sql`።
+መዋቅር: `src/lib/db/migrations/170_log_export_destinations.sql`.
 
 ---
 
 ## 3. REST API
 
-ሁሉም መስመሮች በአስተዳደር ማረጋገጫ (`requireManagementAuth`) የተጠበቁ ናቸው። ሚስጥሮች ፈጽሞ አይመለሱም፦
-የተከማቸ ሚስጥር እንደ ቃል በቃል `__stored__` ይመለሳል፤ በማዘመን ጊዜ ያንን እሴት መልሶ መላክ
-የተከማቸውን ማረጋገጫ መረጃ እንዳለ ያቆየዋል።
+ሁሉም መስመሮች የአስተዳደር ማረጋገጫ ይፈልጋሉ (`requireManagementAuth`)። ሚስጥሮች ፈጽሞ አይመለሱም፦
+የተከማቸ ሚስጥር እንደ ቀጥተኛው እሴት `__stored__` ይመለሳል፣ እና በማዘመን ጊዜ ያንን እሴት መልሶ መላክ
+የተከማቸውን የመዳረሻ ማረጋገጫ ይጠብቃል።
 
-ዓይነቱ ሚስጥር እንዳለው የሚገልጽ መድረሻን መፍጠር ወይም ማዘመን **`STORAGE_ENCRYPTION_KEY`
-ያስፈልገዋል**። ያለዚህ `encrypt()` ምንም ሳይለውጥ በዝምታ ያሳልፋል፤ ስለዚህ የማረጋገጫ መረጃን
-በSQLite ውስጥ እንደ ግልጽ ጽሑፍ ከማስቀመጥ ይልቅ ጽሑፉ በ400 ውድቅ ይደረጋል (ይህም የTelegram
-webhook የሚተገብረው ተመሳሳይ መከላከያ ነው)።
+ዓይነቱ ሚስጥር እንደሚኖረው የሚገልጽ መዳረሻ መፍጠር ወይም ማዘመን **`STORAGE_ENCRYPTION_KEY`
+ያስፈልገዋል**። ይህ ከሌለ `encrypt()` ምንም ሳይቀይር በዝምታ ያሳልፋል፣ ስለዚህ የመዳረሻ ማረጋገጫን በSQLite ውስጥ ያለ ምስጠራ ከማስቀመጥ ይልቅ
+የመጻፍ ጥያቄው በ400 ምላሽ ውድቅ ይደረጋል (የTelegram webhook
+የሚጠቀምበት ተመሳሳይ ጥበቃ)።
 
-| ዘዴ       | መንገድ                                     | ዓላማ                                               |
-| -------- | ---------------------------------------- | ------------------------------------------------- |
-| `GET`    | `/api/log-export/types`                  | የመድረሻ ዓይነቶች + የውቅር መስኮቻቸው ዝርዝር                    |
-| `GET`    | `/api/log-export/destinations`           | መድረሻዎችን ይዘርዝሩ (ሚስጥሮች ተሸፍነዋል)                      |
-| `POST`   | `/api/log-export/destinations`           | መድረሻ ይፍጠሩ                                         |
-| `GET`    | `/api/log-export/destinations/{id}`      | አንዱን ያንብቡ                                         |
-| `PUT`    | `/api/log-export/destinations/{id}`      | ስም / የነቃ ሁኔታ / ውቅር / በጥቅል ማስኬድን ያዘምኑ              |
-| `DELETE` | `/api/log-export/destinations/{id}`      | ይሰርዙ                                              |
-| `POST`   | `/api/log-export/destinations/{id}/test` | የማረጋገጫ መረጃን ይፈትሹ፣ ምንም አይጻፉ                        |
-| `POST`   | `/api/log-export/destinations/{id}/run`  | አሁን ያስወግዱ፣ ከታቀደው አሂድ ጋር ተመሳሳይ መንገድ                |
-| `GET`    | `/api/log-export/status`                 | የCron ሁኔታ፣ የቅርብ ጊዜ አሂዶች፣ በእያንዳንዱ ዒላማ ያልተከናወኑ ሥራዎች |
+| ዘዴ       | መንገድ                                     | ዓላማ                                            |
+| -------- | ---------------------------------------- | ---------------------------------------------- |
+| `GET`    | `/api/log-export/types`                  | የመዳረሻ ዓይነቶች + የውቅር መስኮቻቸው ዝርዝር                 |
+| `GET`    | `/api/log-export/destinations`           | መዳረሻዎችን መዘርዘር (ሚስጥሮች ተደብቀው)                    |
+| `POST`   | `/api/log-export/destinations`           | መዳረሻ መፍጠር                                      |
+| `GET`    | `/api/log-export/destinations/{id}`      | አንድ መዳረሻ ማንበብ                                  |
+| `PUT`    | `/api/log-export/destinations/{id}`      | ስም / መንቃት / ውቅር / በቡድን ማቀናበርን ማዘመን             |
+| `DELETE` | `/api/log-export/destinations/{id}`      | መሰረዝ                                           |
+| `POST`   | `/api/log-export/destinations/{id}/test` | የመዳረሻ ማረጋገጫዎችን መፈተሽ፣ ምንም አለመጻፍ                 |
+| `POST`   | `/api/log-export/destinations/{id}/run`  | አሁን የሚጠብቀውን ሁሉ ማስወጣት፣ ከታቀደው አሂድ ጋር በተመሳሳይ መንገድ |
+| `GET`    | `/api/log-export/status`                 | የCron ሁኔታ፣ የቅርብ ጊዜ አሂዶች፣ በእያንዳንዱ ዒላማ የተጠራቀመ ሥራ |
 
-`GET /api/log-export/types` UIውን አጠቃላይ እንዲሆን የሚያደርገው ነው፦ የዳሽቦርድ ቅጹ
-ከተመለሱት የመስክ ገላጮች ይሳላል፤ ስለዚህ አዲስ መድረሻ ምንም የUI ለውጥ አያስፈልገውም።
+`GET /api/log-export/types` የUI አጠቃላይ እንዲሆን የሚያደርገው ነው፦ የዳሽቦርዱ ቅጽ የሚታየው
+ከተመለሱት የመስክ ገላጮች በመነሳት ስለሆነ፣ አዲስ መዳረሻ የUI ለውጥ አያስፈልገውም።
 
 ---
 
 ## 4. BigQuery መድረሻ
 
-የውቅር ቁልፎች (`type: "bigquery"`)፦
+የውቅረት ቁልፎች (`type: "bigquery"`):
 
-| ቁልፍ                  | ማስታወሻዎች                                                   |
-| -------------------- | --------------------------------------------------------- |
-| `projectId`          | የውሂብ ስብስቡን የያዘው GCP ፕሮጀክት                                 |
-| `datasetId`          | `[A-Za-z0-9_]+`                                           |
-| `tableId`            | `[A-Za-z0-9_]+`                                           |
-| `location`           | የውሂብ ስብስቡ መፈጠር ሲኖርበት ብቻ ጥቅም ላይ ይውላል (ነባሪ `EU`)            |
-| `serviceAccountJson` | የአገልግሎት መለያ ቁልፍ። ሚስጥር፦ በማከማቻ ጊዜ የተመሰጠረ፣ ፈጽሞ የማይመለስ        |
-| `autoCreate`         | በመጀመሪያው ወደ ውጭ መላክ ላይ የውሂብ ስብስቡንና ሰንጠረዡን ይፍጠሩ (ነባሪ `true`) |
+| ቁልፍ                  | ማስታወሻ                                                                              |
+| -------------------- | ---------------------------------------------------------------------------------- |
+| `projectId`          | ዳታሴቱን የያዘው GCP ፕሮጀክት                                                               |
+| `datasetId`          | `[A-Za-z0-9_]+`                                                                    |
+| `tableId`            | `[A-Za-z0-9_]+`                                                                    |
+| `location`           | ዳታሴቱ መፈጠር ሲኖርበት ብቻ ይጠቀማል (ነባሪው `EU`)                                               |
+| `serviceAccountJson` | የአገልግሎት መለያ ቁልፍ። ሚስጥራዊ፦ በማከማቻ ላይ ተመስጥሮ ይቀመጣል፣ በፍጹም አይመለስም                          |
+| `autoCreate`         | የጎደለውን ዳታሴት/ሠንጠረዥ ይፍጠሩ፤ በሁኔታዊ መልኩ ባዶ ሊሆኑ የሚችሉ የአጠቃቀም-ማስረጃ አምዶችን ይጨምሩ (ነባሪው `true`) |
 
-የአገልግሎት መለያው በዒላማው ሰንጠረዥ ላይ `bigquery.tables.updateData`፣ በተጨማሪም
-`autoCreate` ከነቃ `bigquery.datasets.create` / `bigquery.tables.create` ያስፈልገዋል።
+የአገልግሎት መለያው በታለመው ሠንጠረዥ ላይ `bigquery.tables.updateData` ፈቃድ፣ እንዲሁም
+`autoCreate` ንቁ ሲሆን `bigquery.datasets.create` / `bigquery.tables.create` ፈቃዶች ያስፈልጉታል።
+ነባር ሠንጠረዥን ሁለቱን ባዶ ሊሆኑ የሚችሉ የአጠቃቀም-ማስረጃ መስኮች ለመጨመር ማዘመንም
+`bigquery.tables.update` ይፈልጋል። የጎደለ ፈቃድ ሲኖር ኤክስፖርቱ የኩርሰሩን አቀማመጥ ሳያራምድ ይከሽፋል።
 
-የተዋቀረ ጥቅል የHTTP ሳይሆን የ**ጠቋሚ** አሃድ ነው፦ `send()` እስከ 500 ረድፎች ብቻ ወዳሏቸው
-insertAll ጥሪዎች ይከፋፍለዋል፤ ስለዚህ ትልቅ `batch_size` የBigQueryን የ10 MB የጥያቄ ገደብ ሊያልፍ
-አይችልም። ጊዜያዊ ሁኔታዎች (408/429/500/502/503/504) በኤክስፖነንሺያል መዘግየት እስከ ሦስት
-ጊዜ ድረስ፣ ተመሳሳይ insertIdsን እንደገና በመጠቀም ይሞከራሉ፤ የማረጋገጫና የመርሐግብር ውድቀቶች
-አሂዱን በከንቱ ከማባከን ይልቅ በመጀመሪያው ሙከራ ላይ ስህተት ይጥላሉ።
+የተዋቀረ ባች የ**ኩርሰር** ክፍል ነው፣ የHTTP ክፍል አይደለም፦ `send()` ባቹን ቢበዛ 500 ረድፎች ወደሚይዙ
+insertAll ጥሪዎች ይከፋፍለዋል፤ ስለዚህ ትልቅ `batch_size` የBigQueryን 10 MB የጥያቄ ገደብ ሊያልፍ አይችልም።
+ጊዜያዊ ሁኔታዎች (408/429/500/502/503/504) ተመሳሳይ insertIds እንደገና በመጠቀም በexponential
+backoff እስከ ሦስት ጊዜ ድረስ እንደገና ይሞከራሉ፤ የማረጋገጫ እና የስኪማ እክሎች ግን
+ሩጫውን ሳያባክኑ በመጀመሪያው ሙከራ ላይ ስህተት ያስነሳሉ።
 
-ከጥቂት ጊዜ በፊት የተፈጠረ ሰንጠረዥ ለዥረት መጨረሻ ነጥቡ ገና አይታይም፤ ስለዚህም ለጥቂት
-ሰከንዶች 404 ይመልሳል። ያ 404 እንደገና ይሞከራል፣ ነገር ግን **ይህ አሂድ ሰንጠረዡን
-ሲፈጥር ብቻ** ነው — በእርግጥ የሌለ ሰንጠረዥ ግን ወዲያውኑ ይወድቃል። በቅርቡ በተሰረዘ ስም ስር
-ሰንጠረዥን እንደገና መፍጠር BigQuery ለብዙ ደቂቃዎች የዥረት ማስገባቶችን ውድቅ እንዲያደርግ
-እንደሚያደርገው ያስተውሉ፤ ይህ የመሰረዝ-ከዚያም-እንደገና-የመፍጠር ባህሪ ስለሆነ፣ ሰንጠረዥን
-ከማስወገድና እንደገና ከማከል ይልቅ አዲስ የሰንጠረዥ ስም መጠቀም ይመረጣል።
+አሁን የተፈጠረ ሠንጠረዥ ለstreaming endpoint ወዲያውኑ አይታይም፤ ለጥቂት ሰከንዶች
+404 ይመልሳል። ይህ 404 እንደገና ይሞከራል፣ ነገር ግን **ይህ ሩጫ ሠንጠረዡን የፈጠረው
+ሲሆን ብቻ ነው** — በእውነት የጎደለ ሠንጠረዥ ወዲያውኑ ይከሽፋል። በቅርቡ በተሰረዘ
+ስም ሠንጠረዥን እንደገና መፍጠር BigQuery የstreaming insert ጥያቄዎችን ለብዙ ደቂቃዎች
+እንዲከለክል ያደርገዋል። ይህ የመሰረዝ-ከዚያም-እንደገና-መፍጠር ባህሪ ነው፤ ስለዚህ
+አንድን ሠንጠረዥ ከመጣልና እንደገና ከመጨመር ይልቅ አዲስ የሠንጠረዥ ስም መጠቀም ይመረጣል።
 
-**ከፊል ውድቀት ባዶ ያልሆነ `insertErrors[]` ይዞ እንደ HTTP 200 ይመጣል።** ይህ እንደ
-ውድቀት ተቆጥሮ ስህተት ይጥላል፤ ይህም BigQuery ካልተቀበላቸው ረድፎች አልፎ ጠቋሚው እንዳይራመድ
-ያስቆመዋል፤ `tests/unit/log-export-bigquery.test.ts` ባህሪውን ያረጋግጣል።
+**ከፊል አለመሳካት እንደ HTTP 200 ከባዶ ያልሆነ `insertErrors[]` ጋር ይደርሳል።** ይህ
+እንደ አለመሳካት ይቆጠራል እና ስህተት ያስነሳል፤ ይህም BigQuery በፍጹም ያልተቀበላቸውን
+ረድፎች አልፎ ኩርሰሩ እንዳይራመድ ያደርጋል። `tests/unit/log-export-bigquery.test.ts` ይህን
+ባህሪ ያረጋግጣል።
 
-መጓጓዣው ተራ REST ነው — በራስ የተፈረመ RS256 ማረጋገጫ በ
-`https://oauth2.googleapis.com/token` የመዳረሻ ቶከን ለማግኘት ይለወጣል፣ ከዚያም ረድፎቹ ወደ
-`tabledata.insertAll` ይሄዳሉ። ምንም Google SDK አይጨመርም። የመዳረሻ ቶከኖች በእያንዳንዱ
-(የአገልግሎት መለያ፣ ወሰን) በሂደቱ ውስጥ በመሸጎጫ ይቀመጣሉ።
+መጓጓዣው መደበኛ REST ነው — በራስ-የተፈረመ RS256 assertion በ
+`https://oauth2.googleapis.com/token` ላይ ለaccess token ይለወጣል፣ ከዚያም ረድፎቹ ወደ
+`tabledata.insertAll` ይላካሉ። ምንም Google SDK አይጨመርም። Access token ዎች በሂደት ውስጥ
+በእያንዳንዱ (service account, scope) ይሸጎጣሉ።
 
-የተፈጠረው ሰንጠረዥ ለእያንዳንዱ የLogs ትር መስክ አንድ ዓምድ ከ`exported_at` ጋር ይይዛል፤
-እንዲሁም የጥሪ ሎጎች በተግባር ለሚጠየቁበት መንገድ ተዘጋጅቷል፦
+የተፈጠረው ሠንጠረዥ ለእያንዳንዱ የLogs ትር መስክ አንድ አምድ እና `exported_at` ይይዛል፣ እና
+የጥሪ ሎጎች በተግባር ለሚጠየቁበት መንገድ ይደራጃል፦
 
-- **በ`timestamp` ላይ በቀን የተከፋፈለ**፣ ስለዚህ በቀን የተወሰነ ጥያቄ እነዚያን ቀናት ብቻ ይቃኛል።
-- **በ`api_key_name`፣ `provider`፣ `model`፣ `status` የተከማቸ** (በዚያ ቅደም ተከተል)፣ ስለዚህ
-  ማን እንዳስኬደው፣ ወዴት እንደሄደ ወይም እንደወደቀ መሰረት ማጣራት በእያንዳንዱ ክፍል ውስጥ
-  ያሉ ጥቅሎችን ይቀንሳል። BigQuery ቢበዛ አራት የክላስተሪንግ ዓምዶችን ይፈቅዳል፣ እና ቅደም
-  ተከተሉ አስፈላጊ ነው፦ በ`api_key_name` ብቻ ማጣራት ይቀንሳል፣ በ`status` ብቻ ማጣራት ግን
-  አይቀንስም።
-- በ`partitionExpirationDays` በኩል **አማራጭ የክፍል ማቆያ** (0 ሁሉንም ያቆያል)፣ ሰንጠረዡ
-  ሲፈጠር ይተገበራል።
+- **በ`timestamp` የቀን ክፍል ይከፋፈላል**፣ ስለዚህ በቀን የተገደበ ጥያቄ እነዚያን ቀናት ብቻ ይመረምራል።
+- **በ`api_key_name`, `provider`, `model`, `status` ይክላስተራል** (በዚህ ቅደም ተከተል)፣ ስለዚህ ማን
+  እንደሠራው፣ ወዴት እንደተላከው ወይም እንደከሸፈ በመለየት በእያንዳንዱ ክፍል ውስጥ ያሉ ብሎኮች
+  ይቀነሳሉ። BigQuery ቢበዛ አራት የክላስተር አምዶችን ይፈቅዳል፣ እና ቅደም ተከተሉ ጠቃሚ ነው፦
+  በ`api_key_name` ብቻ የሚደረግ ማጣሪያ ይቀንሳል፣ በ`status` ብቻ የሚደረግ ማጣሪያ ግን አይቀንስም።
+- **እንደ አማራጭ የክፍል ማቆያ** በ`partitionExpirationDays` (0 ሁሉንም ያቆያል)፣ ሠንጠረዡ ሲፈጠር ይተገበራል።
 
-ሁለቱም ቅንብሮች በመፍጠር ጊዜ ተግባራዊ ይሆናሉ። ነባር ሰንጠረዥ ቀድሞውኑ ያለውን አቀማመጥ ይዞ ይቆያል፤ ስለዚህ
-እነዚህን መተግበር ከፈለጉ መድረሻውን ወደ አዲስ የሰንጠረዥ id ያመልክቱ።
+ሁለቱም ቅንብሮች በመፍጠሪያ ጊዜ ብቻ ይተገበራሉ። ነባር ሠንጠረዥ ቀድሞ የነበረውን
+አቀማመጥ ይጠብቃል፤ ስለዚህ እነዚህን ለመጠቀም ከፈለጉ መድረሻውን ወደ አዲስ የሠንጠረዥ መለያ
+ያመልክቱ።
 
-`tests/unit/log-export-bigquery.test.ts` ማፐሩና የሰንጠረዡ መርሐግብር በተመሳሳይ ሁኔታ
-እንዲራመዱ ያረጋግጣል፤ በመሆኑም አዲስ የጥሪ ምዝግብ ዓምድ ወደ ውጭ በሚላክበት ሂደት ያለማስጠንቀቂያ ሊተው አይችልም።
+`tests/unit/log-export-bigquery.test.ts` ካርታ ሰሪው እና የሠንጠረዡ ስኪማ በትክክል አብረው
+እንደሚሄዱ ያረጋግጣል፤ ስለዚህ አዲስ የጥሪ-ሎግ አምድ በመውጫ መንገድ ላይ በዝምታ
+ሊጠፋ አይችልም።
 
-ባቾች በ**ሁለቱም** የረድፍ ብዛትና ተከታታይ ተደርገው በተቀመጡ ባይቶች መጠን ይከፋፈላሉ። የውሂብ ጭነቶች ወደ ውጭ መላክ ከጀመሩ በኋላ የረድፍ ብዛት ብቻ በቂ አይደለም፤ መጠየቂያዎችን የያዙ 500 ረድፎች በአስር ሜጋባይቶች ሊለኩ ይችላሉ፣ እና insertAll
-ከ10 MB በላይ የሆነ ጥያቄን አይቀበልም። ክፍሎቹ 500 ረድፎች ወይም 9 MB ሲደርሱ፣ ከሁለቱ ቀድሞ የደረሰው ላይ ይዘጋሉ።
+ባቾች በ**ሁለቱም የረድፍ ብዛት እና በተከታታይ የተደረጉ ባይቶች** ይከፋፈላሉ። የረድፍ ብዛት
+ብቻ በቂ አይደለም፤ payload ዎች ኤክስፖርት ከተደረጉ በኋላ፣ ጥያቄዎችን የያዙ 500 ረድፎች
+እስከ አስር ሜጋባይት ሊደርሱ ይችላሉ፣ እና insertAll ከ10 MB በላይ የሆነ ጥያቄን ውድቅ
+ያደርጋል። ክፍሎች 500 ረድፎች ወይም 9 MB ላይ — የትኛው ቀድሞ ከደረሰ በእሱ ላይ — ይዘጋሉ።
 
 ---
 
-## 5. መድረሻ ማከል
+## 5. OTLP/HTTP የtrace መድረሻ
 
-1. `LogExportDestinationType` የሚያስወጣ `src/lib/logExport/destinations/<name>.ts` ይፍጠሩ፦
-   የZod `configSchema`፣ ለUI የሚያገለግል የ`fields` መግለጫ ድርድር፣ `secretFields`፣ እና
+ውቅሩ `type: "otlp-http"` ይጠቀማል። ይህ የተቀመጡ የጥሪ ምዝገባዎችን የሚልክ በመርሐ-ግብር የሚሰራ፣ cursor-የሚደገፍ ማስወጫ ነው፤ በ
+`open-sse/services/routing/otel.ts` ውስጥ ካለው በተቻለ መጠን ብቻ የሚሰራ የቀጥታ routing-event sink ጋር
+አንድ ዓይነት አይደለም። የዚያን sink የአካባቢ ተለዋዋጮች፣ ሰዓት ቆጣሪዎች ወይም ቋቶች አያነብም እና አይቀይርም። ሁለቱንም ማንቃት ሁለት ገለልተኛ ዓይነቶች ያላቸው spans ሊያመነጭ ይችላል፤ እነዚህን የጥሪ-ምዝገባ spans ለመለየት
+`omniroute.log-export` የመሳሪያ ወሰንን ይጠቀሙ።
+
+| Key                      | Default / purpose                                                |
+| ------------------------ | ---------------------------------------------------------------- |
+| `endpoint`               | የሚያስፈልግ ሙሉ HTTP(S) traces URL፤ የ`/v1/traces` ቅጥያ አይጨመርም          |
+| `headers`                | አማራጭ `Name: value` መስመሮች ወይም የstrings JSON object፤ የተመሰጠረ        |
+| `requestHeaderAllowlist` | ባዶ (ጠፍቷል)፤ እንደ span attributes ለመያዝ የclient header ስሞች/ቅድመ-ቅጥያዎች |
+| `serviceName`            | `omniroute`፤ resource `service.name`                             |
+| `langfuseMapping`        | `false`፤ የLangfuse generation/session/user attributes ይጨምራል      |
+| `identity`               | `pseudonymous`፣ `keyName` ወይም `none`                             |
+| `paths`                  | `/v1/chat/completions`፣ `/v1/responses`፣ `/v1/messages`          |
+| `timeoutMs`              | በእያንዳንዱ HTTP ሙከራ `30000`                                         |
+| `environment`            | አልተዘጋጀም፤ አማራጭ `langfuse.environment`                             |
+
+አጠቃላይ dashboard እነዚህን መስኮች ያሳያል። `paths` የAPI array ወይም ትክክለኛ paths በአዲስ መስመር/ኮማ የተለዩበት textarea ይቀበላል። Embeddings፣ rerank እና ሌሎች paths በግልጽ ካልተፈቀዱ ይዘለላሉ። የተዘለሉ ረድፎች አሁንም cursorን ያራምዳሉ፤ የነባሩ runner `exported`/`exportedTotal` counters የተሰሩ የምንጭ ረድፎችን፣ የተጣሩ ረድፎችንም ጨምሮ፣ እንጂ የተቀበሉ spansን አይቆጥሩም። ማጣራቱ በchild ውስጥ ይከናወናል፤ የIPC/cursor contractን ሳይቀይር።
+
+የURL ማረጋገጫ ከDB ነፃ የሆነውን `parseAndValidateNonMetadataUrl` helper ከ
+`src/shared/network/outboundUrlGuard.ts` ይጠቀማል፦ `block-metadata` policy። ከwebhook validator ጋር ተመሳሳይ ያልተቋረጠ የmetadata/protocol/embedded-credential ምርመራ አለው፤ ነገር ግን private URLs ተፈቅደውለታል፣ እና ያለ global feature-flag override localhost/LAN targetsን ሆን ብሎ ይፈቅዳል። ይህ self-hosted Langfuse፣ Phoenix፣ Tempo እና Collector endpointsን፣ private HTTP endpointsንም ጨምሮ፣ እንዲጠቀሙ ያስችላል። Cloud-metadata hosts ሁልጊዜ ይታገዳሉ። Redirects አይከተሉም፤ ስለዚህ collector ምስጢራዊ መረጃዎችን ወደ ሌላ host ማዞር አይችልም። እንደ ነባሩ lexical URL guard፣ ይህ የDNS resolutionን አያስቀምጥም፤ ስለዚህ operator በሚቆጣጠራቸው hosts ብቻ ያዋቅሩ። endpoint በታመነ ኔትወርክ ላይ ካልሆነ HTTPSን ይመርጡ።
+
+### Payload እና ማድረስ
+
+OTLP/HTTP JSON (`ExportTraceServiceRequest`, `Content-Type: application/json`) ለእያንዳንዱ የተፈቀደ ረድፍ አንድ
+CLIENT span ይይዛል፤ ስሙም ትክክለኛው request path ነው። የpath ስያሜ Chat Completions፣ Responses እና Messagesን ይለያል፤ የmodel ወይም identity መረጃን በspan ስም ውስጥ ሳያስገባ። Resource attributes `service.name` እና የpackageውን `service.version` ያካትታሉ።
+
+መደበኛው chat attempt logger (`open-sse/handlers/chatCore/attemptLogging.ts`) ሲጠናቀቅ
+`duration = Date.now() - startTime` ይጽፋል፤ timestamp ግን አያቀርብም።
+`src/lib/usage/callLogs.ts` ውስጥ ያለው `saveCallLogOperation` timestampን በመጻፍ
+(በመጠናቀቂያ) ጊዜ ላይ በነባሪ ያደርገዋል። ስለዚህ export endን ከረድፉ timestamp እና startን ደግሞ end − duration
+( milliseconds ወደ decimal nanoseconds ተቀይሮ) ያዘጋጃል። በcaller የቀረቡ ታሪካዊ timestampsም እንዲሁ እንደ end time ይጠበቃሉ፤ በእያንዳንዱ ረድፍ start/completion ለመለየት የሚያስችል መረጃ የለም። Null duration ወደ ዜሮ ይቀየራል። ልክ ያልሆኑ/የጎደሉ timestamps batchን ያሳጥራሉ፤ ያልተወሰኑ spans አይፈጠሩም። `ttftMs` nullable ነው እና ወደ `omniroute.ttft_ms` ይተረጎማል።
+
+Attributes `gen_ai.operation.name="chat"`፣ provider፣ requested/response model፣ input/output tokens፣ አማራጭ cache-read/cache-creation/reasoning tokens፣ HTTP status፣ combo፣ cache source፣ session tag እና correlation id ያካትታሉ። Integer OTLP values እና timestamps እንደ decimal strings ይቀመጣሉ፤ strings፣ booleans እና fractional numbers ደግሞ የተፈጥሮ OTLP value variantsን ይጠቀማሉ። Error spans ERROR status እና የተጣራ status message አላቸው። የcanonical record upstream host URL ስለሌለው፣ collectorን በስህተት እንደ model server ከመለየት ይልቅ `server.address` አይካተትም። Cost አይላክም።
+
+`includeBodies=true` ብቻ contentን ያስገባል። ከ
+`langfuseMapping=false` ጋር፣ `gen_ai.input.messages` / `gen_ai.output.messages` በOmniRoute እንደተቀመጠው የተጣራ request/response body JSONን ይይዛሉ (ሊተነተን ከቻለ canonicalized ይሆናል)፤ እንደገና የተቀረጸ semconv messages array አይደሉም። Clipped/non-JSON bodies እንደ raw text ይቀራሉ። `langfuseMapping=true` ሲሆን bodies እንደ `langfuse.observation.input` / `langfuse.observation.output` ብቻ ይላካሉ፤ እያንዳንዱ body አንድ ጊዜ ብቻ እንዲላክ `gen_ai.*.messages` attributes አይካተቱም። ሁለቱም modes ከነባሩ hydration path `maxBodyBytes`ን ይወርሳሉ፤
+`omniroute.bodies_truncated=true` መቆረጡን ያመለክታል። በዚህ destination ምክንያት ተጨማሪ pipeline snapshots ወይም ያልተጣሩ artifact reads አይጨመሩም፤ አማራጭ request-header capture ከታች የተገለጸውን ነባር hydrated client snapshot ይጠቀማል። bodiesን በምትልኩበት ጊዜ የሰዓት በየሰዓቱ የሚሰበሰብ backlog ከመፍጠር ይልቅ እንደ `OMNIROUTE_LOG_EXPORT_CRON="*/5 * * * *"` ያለ የደቂቃ ደረጃ cadence ይጠቀሙ።
+
+### አማራጭ የclient request headers
+
+Header capture **በነባሪ ጠፍቷል**። በdestination config ውስጥ `requestHeaderAllowlist`ን ያዘጋጁ እና **Export prompts and responses**ን ያንቁ
+(`includeBodies: true` በdestination ላይ)። የallowlist የAPI array ወይም በአዲስ መስመር/ኮማ የተለዩ ስሞች ያሉበት textarea ይቀበላል፦
+
+```json
+{
+  "requestHeaderAllowlist": ["User-Agent", "X-Project", "X-OmniRoute-Meta-*"]
+}
+```
+
+ስሞች የፊደል ማስቀመጫን ሳይለዩ እና በትክክል ይዛመዳሉ፤ ነገር ግን አንድ የመጨረሻ `*` ያልባዶ
+የheader-name ቅድመ ቅጥያን ሊመርጥ ይችላል። ባዶ `*`፣ በመሃል የተገጠሙ wildcards እና ልክ ያልሆኑ የHTTP header ስሞች ውድቅ ይደረጋሉ።
+ቢበዛ 64 selectors አሉ፤ እያንዳንዱም ስም/ቅድመ ቅጥያ ቢበዛ 256 ASCII bytes ሊኖረው ይችላል።
+ይህ ቅንብር ላኪውን በcollector ላይ ከማረጋገጥ ከሚጠቀምበት `headers` የተለየ ነው።
+
+Capture የሚያነበው ከተቀመጠው detailed pipeline `clientRawRequest` (ወይም የቆየው `clientRequest`) የተሞላውን `pipeline_client_request` ብቻ ነው። ወደ provider request headers ፈጽሞ አይመለስም።
+ጥያቄው በተመዘገበበት ጊዜ detailed pipeline logging መነቃቃት ነበረበት።
+`includeBodies` ከተሰናከለ፣ ወይም የclient-snapshot JSON ከጠፋ፣ ከተበላሸ ወይም ከተቆረጠ፣ ምንም header attributes አይላኩም።
+`maxBodyBytes` መጨመር በexport ጊዜ የሚከሰተውን snapshot መቆረጥ ሊከላከል ይችላል፤ ነገር ግን ፈጽሞ ያልተቀመጠ ዝርዝርን መመለስ አይችልም።
+ከ1 MiB በላይ የሆነ ወይም ከ256 በላይ header entries የያዘ snapshot ችላ ይባላል። ነባሩ prompt/response export ከheader capture ጎን ለጎን እንደነበረ ይቀጥላል፤ allowlist የheaders-only hydration mode አያቀርብም።
+
+የተመረጡ እሴቶች ወደ `http.request.header.<full lowercase header name>` OTLP string arrays ይቀየራሉ፤ አንድ ብቻ string ቢሆንም እንኳ። ለምሳሌ፣
+`X-OmniRoute-Meta-Team: example-team` ወደ
+`http.request.header.x-omniroute-meta-team` ይቀየራል፣ ይህም
+`{"arrayValue":{"values":[{"stringValue":"example-team"}]}}` ይሆናል።
+ሙሉ ቅድመ ቅጥያው ይጠበቃል፤ እነዚህ መደበኛ headers ናቸው፣ የbusiness-field parsing ወይም የ`omniroute.metadata.*` / Langfuse metadata conversion አይደረግባቸውም።
+`langfuseMapping` የheader semantics አይቀይርም። አንድ እሴት ብቻ ያለው `User-Agent` ከተመረጠ መደበኛውን scalar `user_agent.original` ይወስናል። በአንድ እሴት ውስጥ ያሉ commas አይከፈሉም። የcase ልዩነት ያላቸው ቅርጾች በተቀመጡበት entry order ይዋሃዳሉ፤ ልክ ያልሆነ variant ካለ ግን ያ header በሙሉ አይካተትም። Attributes በlowercase ስም ቅደም ተከተል ይደራጃሉ።
+
+Authorization፣ Proxy-Authorization፣ Cookie፣ Set-Cookie፣ API-key headers፣ auth/token/secret/password/credential markers የያዙ ስሞች እና የውስጥ gateway credentials ሁልጊዜ ይገለላሉ፤ ቢመረጡ ወይም በstorage ውስጥ በከፊል masked ቢሆኑም እንኳ።
+የታወቁ credential patterns የጋራ credential detector ን እንደገና ይጠቀማሉ፤ redaction markers ይወገዳሉ እንጂ እንደደህና እሴቶች አይላኩም።
+strings እና ባዶ ያልሆኑ string arrays ብቻ ይቀበላሉ፤ numbers ወይም objects ወደ ሌላ አይነት አይቀየሩም።
+ልክ ያልሆኑ ስሞች፣ prototype keys፣ control characters (ከhorizontal tab በስተቀር) እና የተበላሸ Unicode በbatch ሳይሳካ ወይም ይዘታቸው በerrors ውስጥ ሳይንጸባረቅ ችላ ይባላሉ።
+
+እያንዳንዱ span ቢበዛ 32 headers፣ በእያንዳንዱ header 16 values፣ ለእያንዳንዱ value 4096 UTF-8 bytes፣ እና በተያዙ header ስሞችና እሴቶች ሁሉ ድምር 16384 UTF-8 bytes ይይዛል።
+መጠናቸውን ያለፉ/ልክ ያልሆኑ headers ሙሉ በሙሉ ይወገዳሉ፤ አይቆረጡም።
+Selection የoperator privacy ውሳኔ ነው፤ ደህና የሚመስሉ ስሞች እንኳ የግል መረጃ ሊይዙ ይችላሉ፣ እነዚህም bounds/detectors አጠቃላይ PII scrubber አይደሉም።
+
+### የማድረስ ገደቦች
+
+Requests ወደ 500 spans እና 4 MiB UTF-8 JSON ይገደባሉ፤ envelope ጨምሮ።
+እያንዳንዱ allowed span ከcursor batch የመጀመሪያ request በፊት የመጠን ምርመራ ያልፋል።
+ከግደቡ የሚበልጥ አንድ span የዚያን batch ክፍል ሳይልክ ይቀራል እና `maxBodyBytes` እንዲቀነስ መመሪያ ያለው ስህተት ይፈጥራል፤ በዝምታ አይጣልም።
+Preflight የrecord references እና byte counts ብቻ ይይዛል፤ እያንዳንዱን temporary span/JSON ይሰርዛል። spans የbatch ሁለተኛ የተከተበ ቅጂ ሳይያዝ ለተወሰኑ bounded chunks እንደገና ይገነባሉ። HTTP 408/429/5xx፣ network failures እና timeouts ቢበዛ
+ሶስት attempts ያገኛሉ፣ በ250/500 ms exponential backoff። `Retry-After` seconds ወይም HTTP dates
+delay እስከ 5 seconds ሊያራዝሙ ይችላሉ። ሌሎች statuses ወዲያውኑ ይሳካሉ። OTLP 2xx partial rejection እንዲሁ ከacknowledge
+ሳይደረግ የጠፋ span ስለሚያመለክት ስህተት ይጥላል፤ ባዶ ወይም ልክ ያለው JSON acknowledgements ይቀበላሉ፣ የresponse-read ገደቡም
+64 KiB ነው።
+
+Errors የላኪው ባለቤትነት ያላቸውን እውነታዎች ብቻ ይይዛሉ፦ HTTP status፣ retry class፣ attempts እና sent span counts፣ ወይም ቋሚ የacknowledgement/network failure አገላለጽ።
+የCollector response bodies፣ partial-success counts እና response headers በerrors፣ logs ወይም dashboard ውስጥ ፈጽሞ አይቀዱም።
+የተሳካ ያልሆነ ወይም በከፊል የተቀበለ batch acknowledge አይደረግም፤ destination በዚያ status `Failing` ይሆናል፣ cursor በመጨረሻ በተቀበለው batch ላይ ይቆያል፣ እና ቀጣዩ run ተመሳሳይ rows እንደገና ይልካል።
+Permanent statuses collector ወይም configuration እስኪስተካከል ድረስ መሳካታቸውን ይቀጥላሉ። ለresponse details የcollector የራሱን logs ይጠቀሙ።
+የCall-log error summaries የራሳቸውን የredaction ሂደት ይጠብቃሉ።
+`prepare()` ምንም ነገር አያዘጋጅም፤ Test በትክክል `{"resourceSpans":[]}` ይልካል እና
+HTTP status ያሳያል፣ call-log spans ሳይጽፍ።
+
+Trace ids እና span ids የSHA-256 የመጀመሪያ 32/16 hex digits ናቸው፤ ይህም በ
+`"omniroute.trace\\0" + callLogId` እና `"omniroute.span\\0" + callLogId` ላይ ይሰላል። እንደገና የሚላኩት
+identical ids ይይዛሉ። ይህ የdeduplication ዋስትና አይደለም፤ Langfuse
+v4 ingestionን ጨምሮ አንዳንድ backends ተመሳሳይ-id spans አያጣምሩም። አንድ crash ወይም partial chunk failure
+ቢከሰት እንደገና ሊላክ የሚችለው ቢበዛ ያልተቀበለው cursor batch ብቻ ነው፤ ያ ሙሉ batch ሊደገም ይችላል እንጂ የመጨረሻው HTTP chunk ብቻ አይደለም። የcursor batch size ሲመርጡ ይህን ልውውጥ በአሳብ ያስገቡ።
+
+### የLangfuse ምሳሌ
+
+በራስዎ በሚያስተዳድሩት Langfuse instance እነዚህን fields ያዋቅሩ፦
+
+```json
+{
+  "endpoint": "https://langfuse.example.com/api/public/otel/v1/traces",
+  "headers": "Authorization: Basic <base64-of-public-key:secret-key>",
+  "serviceName": "omniroute",
+  "langfuseMapping": true,
+  "identity": "pseudonymous",
+  "environment": "production"
+}
+```
+
+የAuthorization እሴቱን በአካባቢዎ የliteral `public-key:secret-key`
+string ወደ Base64 በመቀየር ይገንቡ፤ ለምሳሌ `Buffer.from(publicKey + ":" + secretKey).toString("base64")` በመጠቀም።
+እውነተኛ credentials በlogs፣ screenshots ወይም issues ውስጥ አያስገቡ። Mapping በራስ-ሰር
+`x-langfuse-ingestion-version: 4` ያዘጋጃል፤ Authorization ግን አሁንም በ`headers` ውስጥ መቅረብ አለበት።
+ሁለቱም headers እና የተፈጠረው identity salt ነባሩን encrypted secret-field mechanism እና API placeholders ይጠቀማሉ፤ `STORAGE_ENCRYPTION_KEY` ያስፈልጋል።
+
+Mapping የማመንጨት አይነት/ሞዴል፣ የJSON አጠቃቀም ዝርዝሮች (ግብዓት/ውጤት/ጠቅላላ እና የሚገኙ
+የመሸጎጫ ቁልፎች)፣ የJSON ግብዓት/ውጤት ቅጽበታዊ ምስሎች፣ ERROR/DEFAULT ደረጃ፣ የተጣራ
+የሁኔታ መልዕክት፣ የtrace ስም፣ የsession መለያ፣ እንዲሁም እንደ provider፣ የተጠየቀ ሞዴል፣ path፣ combo፣ የመሸጎጫ
+ምንጭ እና ሁኔታ ያሉ መረጃዎችን የሚያመለክቱ አማራጭ አካባቢ እና ማጣሪያ ሊደረግበት የሚችል
+`langfuse.observation.metadata.<key>` ይጨምራል። `langfuse.observation.completion_start_time` በመጀመሪያ ጊዜ የISO 8601 ቅርጸት ነው፤
+TTFT የሚታወቅ እና በቆይታው ውስጥ ብቻ ሲሆን ከTTFT ጋር ይጨመራል። ምንም የወጪ ባህሪያት አይላኩም።
+
+የማንነት ሁነታዎች ለ`langfuse.user.id` ይተገበራሉ፦
+
+- `pseudonymous` (ነባሪ)፦ የAPI ቁልፉ የውስጥ መለያ ከየመድረሻው ጋር ብቻ በሚያገለግል የ32-ባይት የዘፈቀደ ጨው HMAC-SHA256 ይሆናል። ጨዉ ከሌለ በመፍጠር ጊዜ ይመነጫል፣ እንደ `identitySalt` ይመሰጠራል፣ በፍጹም አይመለስም፣ እና በማስተካከያዎች ወቅት ይጠበቃል። ጥሬ የቁልፍ መለያዎች በspan ባህሪያት ውስጥ በፍጹም አይገቡም። የመድረሻውን ጨው እንደገና መፍጠር/መቀየር ማንነቶችን ይቀይራል።
+- `keyName`፦ የተዋቀረው የAPI ቁልፍ ስም፣ ይህም የኦፕሬተሩን መለያ ሆን ተብሎ ያሳያል።
+- `none`፦ ምንም የተጠቃሚ መለያ የለም። የsession መለያ ምልክቶች ሲኖሩ አሁንም ይላካሉ፤ እነዚህ ሁነታዎች የዘፈቀደ የጥያቄ ይዘትን ወይም በኦፕሬተር የቀረቡ የsession/ትስስር መለያዎችን ስም-አልባ አያደርጉም።
+
+### ያለ backfill መጀመር
+
+በመፍጠር ጊዜ ብቻ **ከአሁኑ ቦታ ጀምር (ያሉ ምዝገባዎችን ዝለል)** ን ያንቁ ወይም
+በcreate API payload ከላይኛው ደረጃ `startFromCurrentPosition: true` ያስተላልፉ። ይህ ያለ migration የአሁኑን ከፍተኛ የተጠበቀ የcall-log rowid
+በነባር cursor helpers በመጠቀም `cursor_row_id` ውስጥ ያስጀምራል። ነባሪው false ነው (cursor 0 እና የተጠበቀ ታሪክ backfill)።
+ይህ በማዘመን ጊዜ የcursor ዳግም ማስጀመሪያ ቅንብር አይደለም።
+
+የጋራው `ttftMs` መጨመር በBigQuery mapper እና በአዲሱ የሰንጠረዥ ስኪማ ላይ nullable `ttft_ms` ኮለም ይጨምራል፤ የስኪማ ሙከራውም እያንዳንዱ የcanonical መዝገብ መስክ ኮለም እንዲኖረው ይጠይቃል። ያሉ ሰንጠረዦች ለውጥ ሳይደረግባቸው መላክን ይቀጥላሉ፦ `prepare()` የሰንጠረዡን ስኪማ ያነባል እና ያ ኮለም ከሌለ ብቻ `ttft_ms` ን ያስወግዳል። TTFT በሚቀጥለው ሩጫ እንዲካተት nullable INT64 ኮለሙን ይጨምሩ ወይም አዲስ ሰንጠረዥ ይጠቀሙ። አማራጩ የTTFT ኮለም የስኪማ ማዘመኛን አያስነሳም። የአጠቃቀም-ማስረጃ ኮለሞች ከታች ያለውን ሁኔታዊ፣ በፈቃደኝነት የሚነቃ የተኳኋኝነት ሂደት ይከተላሉ፤ ሌሎች የረድፍ መስኮች ግን ጥብቅ የስኪማ ምርመራን ይጠብቃሉ።
+
+---
+
+## 6. መዳረሻ ማከል
+
+1. `LogExportDestinationType` ወደ ውጭ የሚያቀርብ `src/lib/logExport/destinations/<name>.ts` ይፍጠሩ፦
+   የZod `configSchema`፣ ለተጠቃሚ በይነገጹ የ`fields` ገላጭ ድርድር፣ `secretFields`፣ እና
    `test()` / `prepare()` / `send(records)` የሚመልስ `createClient(config)`።
 2. በ`src/lib/logExport/registry.ts` ውስጥ ወዳለው `DESTINATIONS` ድርድር ያክሉት።
 3. በ`tests/unit/` ስር ሙከራዎችን ይጻፉ።
 
-ለውጡ በሙሉ ይህ ብቻ ነው፦ የውሂብ ማቆያው፣ የcron ሥራው፣ የREST ንብርብሩ፣ የሚስጥር ምስጠራው እና
-የdashboard ቅጹ ሁሉም registryውን ያነባሉ።
+ለውጡ ይህ ብቻ ነው፦ ቋሚ ማከማቻው፣ የcron ሥራው፣ የREST ንብርብሩ፣ የሚስጥር መረጃ ምስጠራው እና
+የዳሽቦርዱ ቅጽ ሁሉም ከመዝገቡ ያነባሉ።
 
-ለአዲስ መድረሻ ሁለት ደንቦች አሉ፦
+ለአዲስ መዳረሻ ሁለት ደንቦች አሉ፦
 
-- በከፊል ሲወድቅ `send()` **የግድ ስህተት መወርወር አለበት**። በስኬት መጠናቀቁ “መድረሻው እነዚህን ረድፎች ይዟል” ማለት ሲሆን፣
-  cursorውም እነሱን በቋሚነት አልፎ ይሄዳል።
-- ተጠቃሚው ያቀረበውን URL የሚቀበል መድረሻ፣ ልክ webhooks እንደሚያደርጉት፣ fetch ከማድረጉ በፊት
-  በ`parseAndValidateWebhookUrl` (`src/shared/network/outboundUrlGuardPolicy.ts`) በኩል ማረጋገጥ አለበት።
-  BigQuery ይህን አያስፈልገውም፦ hostsዎቹ ቋሚዎች ናቸው።
+- `send()` ከፊል አለመሳካት ሲከሰት **ስህተት መወርወር አለበት**። በስኬት መጠናቀቅ ማለት «መዳረሻው እነዚህ ረድፎች አሉት» ማለት ነው፣
+  እና ጠቋሚው እነሱን አልፎ በቋሚነት ወደፊት ይሄዳል።
+- በተጠቃሚ የቀረበ URL የሚቀበል መዳረሻ፣ መረጃ ከማምጣቱ በፊት
+  ልክ እንደ webhooks፣ በ`parseAndValidateWebhookUrl` (`src/shared/network/outboundUrlGuardPolicy.ts`) አማካይነት ማረጋገጥ አለበት።
+  BigQuery ይህን አያስፈልገውም፦ አስተናጋጆቹ ቋሚዎች ናቸው።
 
 ---
 
-## 6. ማስኬድ
+## 7. እሱን መጠቀም
 
-- **Dashboard**፦ Integrations → Log export። መድረሻ ያክሉ፣ ረድፎችን ሳይጽፉ credentialsን ለማረጋገጥ
-  **Test**ን ያስኪዱ፣ ከዚያም ያንቁት።
-- **Backlog**፦ የእያንዳንዱ መድረሻ ካርድ በመጠባበቅ ላይ ያሉ ረድፎችን እና cursorውን ያሳያል፤ `GET
-/api/log-export/status` ተመሳሳይ አኃዞችን ከመጨረሻዎቹ 20 የሥራ አስኬዶች ጋር ይመልሳል።
-- **የአንድ መድረሻ ውድቀት ሌሎቹን አያወድቅም** — የአስኬዱ ማጠቃለያ የእያንዳንዱን መድረሻ
-  ሁኔታ በ`last_status` / `last_error` ውስጥ ይመዘግባል፣ የሥራ አስኬድ ታሪኩም ድምር ውጤቱን ያቆያል።
-- **መድረሻን መሰረዝ cursorውንም ይሰርዛል።** እንደገና ማከል ከቆየው እጅግ ጥንታዊው
-  የጥሪ log ይጀምራል፤ ይህም መድረሻው አስቀድሞ የያዛቸውን ረድፎች እንደገና ይልካል። በBigQuery ላይ የእያንዳንዱ ረድፍ
-  `insertId` ይህን የሚያስወግደው በBigQuery የራሱ የድግግሞሽ ማስወገጃ ጊዜ መስኮት ውስጥ ብቻ ነው፤ ስለዚህ መድረሻን
-  ከመሰረዝ ይልቅ ማሰናከልን ይምረጡ።
+- **ዳሽቦርድ**: Integrations → Log export። መድረሻ ያክሉ፣ ማረጋገጫዎቹን ረድፎች ሳይጽፉ ለመፈተሽ **Test** ያስኪዱ፣
+  ከዚያም ያንቁት።
+- **የተጠባባቂ ሥራ**: እያንዳንዱ የመድረሻ ካርድ በመጠባበቅ ላይ ያሉ ረድፎችን እና ጠቋሚውን ያሳያል፤ `GET
+/api/log-export/status` ተመሳሳይ አሃዞችን ከመጨረሻዎቹ 20 የሥራ ማስኬጃዎች ጋር ይመልሳል።
+- **አንድ ያልተሳካ መድረሻ ሌሎቹን አያስከፍልም** — የማስኬጃ ማጠቃለያው በ`last_status` / `last_error` ውስጥ የእያንዳንዱን መድረሻ ሁኔታ ይመዘግባል፣ እና የሥራ ማስኬጃ ታሪኩ ድምር ውጤቱን ይይዛል።
+- **መድረሻን መሰረዝ ጠቋሚውን ይሰርዛል።** እንደገና ሲጨመር ከቆዩት የጥሪ ሎጎች ውስጥ ከአሮጌው ጀምሮ ይጀምራል፤ ይህም መድረሻው አስቀድሞ የያዛቸውን ረድፎች እንደገና እንዲልክ ሊያደርገው ይችላል። በBigQuery ላይ በየረድፉ ያለው `insertId` ይህንን የሚያስተናግደው በBigQuery የራሱ የድግግሞሽ ማስወገጃ ጊዜ መስኮት ውስጥ ብቻ ስለሆነ፣ መድረሻን ከመሰረዝ ይልቅ ማሰናከል ይመረጣል።
+
+### የአጠቃቀም-ማስረጃ የስኪማ ተኳኋኝነት
+
+አዲስ BigQuery ሰንጠረዦች አማራጭ `usage_evidence` (JSON የያዘ STRING) እና `usage_estimated` (BOOL) ያካትታሉ። `autoCreate` ከነቃ፣ ነባር ሰንጠረዥ እነዚህ የጎደሉ አማራጭ አምዶችን ብቻ ሊቀበል ይችላል። ላኪው የመስክ ሜታዳታን ጨምሮ ሙሉውን ነባር ስኪማ ይጠብቃል፣ እና በተመለሰው etag በመጠቀም ሁኔታዊ PATCH ያቀርባል። በተመሳሳይ ጊዜ የሚደረግ የስኪማ ለውጥ ኤክስፖርቱ እንዲሳካ አያደርግም እንጂ ያለውን አይተካም፤ በሚቀጥለው ማስኬጃ ሰንጠረዡ እንደገና ይነበባል።
+
+`autoCreate` ከተሰናከለ፣ የአጠቃቀም ማስረጃ ያላቸውን መዝገቦች ከመላክዎ በፊት እነዚህን አምዶች እርስዎ ያክሉ። የጎደለ የስኪማ/etag ሜታዳታ ወይም ያልተሳካ ዝመና ማስረጃ ያላቸው ገቢዎችንም ይከላከላል። በዚህ ውድቀት ላይ የኤክስፖርት ጠቋሚው አይራመድም፣ እና ማስረጃው በዝምታ አይጠፋም። ኤክስፖርቱ በታገደበት ጊዜም የአካባቢያዊ ሎግ ማቆያ ደንቡ ተፈጻሚ ስለሚሆን፣ የቆዩት የምንጭ ረድፎች ከመጥፋታቸው በፊት ውድቀቱን ይፍቱ።

@@ -285,16 +285,14 @@ async function waitForServer(
 }
 
 async function stopProcess(child: ReturnType<typeof spawn>) {
-  if (child.killed) return;
+  const hasExited = () => child.exitCode !== null || child.signalCode !== null;
+  if (hasExited()) return;
+  const exited = new Promise<boolean>((resolve) => child.once("exit", () => resolve(true)));
   child.kill("SIGTERM");
-  const exited = await Promise.race([
-    new Promise<boolean>((resolve) => child.once("exit", () => resolve(true))),
-    sleep(5_000).then(() => false),
-  ]);
-  if (!exited && !child.killed) {
-    child.kill("SIGKILL");
-    await new Promise<void>((resolve) => child.once("exit", () => resolve()));
-  }
+  const stopped = await Promise.race([exited, sleep(5_000).then(() => false)]);
+  if (stopped || hasExited()) return;
+  child.kill("SIGKILL");
+  await Promise.race([exited, sleep(5_000)]);
 }
 
 const seededConnectionBreakers = new Set<string>();
@@ -444,6 +442,11 @@ async function postChat(baseUrl: string, model: string, content: string) {
     signal: AbortSignal.timeout(20_000),
   });
   const text = await response.text();
+  if (response.status === 500 && !text) {
+    // An empty 500 comes from the Next server itself; its log is the only trace of the cause.
+    console.error(["Empty 500 from the app server", ...(app?.stderrLines ?? [])].join("\n"));
+    console.error((app?.stdoutLines ?? []).slice(-60).join("\n"));
+  }
   const json = text ? JSON.parse(text) : {};
   return { response, json };
 }
@@ -544,7 +547,14 @@ test.before(async () => {
   core.closeDbInstance();
 
   app = createServerProcess(TEST_DATA_DIR, DASHBOARD_PORT);
-  await waitForServer(app.baseUrl, app);
+  try {
+    await waitForServer(app.baseUrl, app);
+  } catch (error) {
+    console.error(
+      `[resilience-http-e2e.test.ts] server failed to start: ${error instanceof Error ? error.message : String(error)}`
+    );
+    throw error;
+  }
 
   await patchResilience(app.baseUrl, buildResilienceConfig());
 
@@ -571,18 +581,29 @@ test("resilience API only exposes configuration, not runtime breaker state", asy
   // `providerQuotaOverrides` joined the projection in #9871;
   // `quotaPreflight` joined in #12014 (Settings → Routing Quota Preflight card);
   // `credentialHealthCheck` joined in #12043 (the sweep's intervalMinutes setting);
-  // `streamStallCooldown` decides whether a stream content stall cools the account.
+  // `streamStallCooldown` decides whether a stream content stall cools the account;
+  // `p2cLatency` is the opt-in latency weight for p2c account selection.
+  // `streamRecovery` joined the projection with this change: the route stores the
+  // block on every PATCH, so GET exposes it like every other stored block.
+  // `antigravityTimingTelemetry` is the stored opt-in for sanitized physical-send timing
+  // (`{ enabled }`, open-sse/services/antigravityTimingConfig.ts), not runtime state.
+  // `preferredAccountFailover` is the stored per provider/model failover preference
+  // added in #19259, also configuration rather than runtime state.
   assert.deepEqual(Object.keys(json).sort(), [
+    "antigravityTimingTelemetry",
     "comboCooldownWait",
     "connectionCooldown",
     "credentialHealthCheck",
     "legacy",
+    "p2cLatency",
+    "preferredAccountFailover",
     "providerBreaker",
     "providerCooldown",
     "providerQuotaOverrides",
     "quotaPreflight",
     "quotaShareConcurrencyLimit",
     "requestQueue",
+    "streamRecovery",
     "streamStallCooldown",
     "tokenRefreshBreaker",
     "waitForCooldown",
@@ -744,6 +765,15 @@ test("provider circuit breaker opens after repeated final failures and Health re
       },
     })
   );
+  // Health serves a snapshot for up to 30s, longer than this breaker stays open. Resetting the
+  // breakers drops it; the combo request then registers combo-path breakers for the name check.
+  const healthUrl = `${app.baseUrl}/api/monitoring/health`;
+  const session = await createManagementSessionHeaders();
+  const reset = await fetch(healthUrl, { method: "DELETE", headers: session });
+  assert.equal(reset.status, 200, await reset.text());
+  const combo = await postChat(app.baseUrl, "res-priority-fallback", "register combo breakers");
+  assert.equal(combo.response.status, 200, JSON.stringify(combo.json));
+
   // A 503 is retried on the same account before it becomes a final failure (#9708), so
   // each failed request costs this many upstream hits and counts once for the breaker.
   const hitsPerFailure = 1 + SAME_ACCOUNT_TRANSPORT_RETRY_MAX;
@@ -769,22 +799,12 @@ test("provider circuit breaker opens after repeated final failures and Health re
   assert.match(String(third.json.error?.message || ""), /circuit breaker is open/i);
   assert.equal(relay.getState(TOKENS.p5).hits, 2 * hitsPerFailure);
 
-  // Breaker details are only served to a management session (GHSA-mvf8-qc78-5mxm), and an
-  // expired health payload is answered once more while it refreshes, so poll briefly.
-  const session = await createManagementSessionHeaders();
-  const readHealth = async () => {
-    const health = await getJson(`${app!.baseUrl}/api/monitoring/health`, session);
-    assert.equal(health.response.status, 200);
-    const entry = (health.json.providerBreakers || []).find(
-      (candidate: Record<string, unknown>) => candidate.provider === "openai-compatible-chat-e2e-p5"
-    );
-    return { health, breakerEntry: entry };
-  };
-  let { health, breakerEntry } = await readHealth();
-  for (let attempt = 0; attempt < 10 && breakerEntry?.state !== "OPEN"; attempt++) {
-    await sleep(50);
-    ({ health, breakerEntry } = await readHealth());
-  }
+  // Breaker details are only served to a management session (GHSA-mvf8-qc78-5mxm).
+  const health = await getJson(healthUrl, session);
+  assert.equal(health.response.status, 200);
+  const breakerEntry = (health.json.providerBreakers || []).find(
+    (entry: Record<string, unknown>) => entry.provider === "openai-compatible-chat-e2e-p5"
+  );
   assert.ok(breakerEntry, "expected provider breaker entry for p5");
   assert.equal(breakerEntry.state, "OPEN");
   assert.ok(Number(breakerEntry.failureCount) >= 2);

@@ -4,91 +4,99 @@
 
 ---
 
-> **信頼できる情報源:** `electron/` ワークスペース
-> **最終更新:** 2026-06-28 — v3.8.40
+> **真実の情報源:** `electron/`ワークスペース
 
-OmniRoute は、**Electron 41** + **electron-builder 26.10** を基盤として構築されたクロスプラットフォームのデスクトップアプリ（Windows / macOS / Linux）を提供します。デスクトップアプリは Next.js スタンドアロンサーバーを子プロセスとして起動し、`BrowserWindow` の接続先として設定します。さらに、システムトレイ、自動アップデーター、IPC ブリッジ、設定不要のシークレット初期化機能を追加します。
+OmniRoute 、上に構築されたクロスプラットフォーム デスクトップ アプリ (Windows / macOS / Linux) を出荷します。**Electron 45** +**電子ビルダー 26.18** 。デスクトップ アプリは、 Next.jsスタンドアロン サーバーを子プロセスとして生成し、それに`BrowserWindow`を指定し、システム トレイ、自動アップデータ、 IPCブリッジ、およびゼロ構成のシークレット ブートストラップを追加します。
 
-## アーキテクチャ
+## 建築
 
 ```
 ┌──────────────────────────────────────────────┐
-│ Electron メインプロセス (electron/main.js)   │
-│ ├─ 単一インスタンスロック                    │
-│ ├─ 子プロセス: Next.js スタンドアロンサーバー│
-│ │   (Electron の Node ランタイムで起動)       │
+│ Electron main process (electron/main.js)     │
+│ ├─ Single-instance lock                       │
+│ ├─ Child process: Next.js standalone server  │
+│ │   (spawned with Electron's Node runtime)   │
 │ ├─ BrowserWindow → http://localhost:PORT     │
-│ ├─ システムトレイ + コンテキストメニュー     │
-│ ├─ electron-updater による自動更新            │
-│ ├─ コンテンツセキュリティポリシー             │
-│ │   (セッションヘッダー)                      │
-│ └─ シークレット初期化                         │
-│     (JWT / API_KEY_SECRET)                    │
+│ ├─ System tray + context menu                │
+│ ├─ Auto-update via electron-updater          │
+│ ├─ Content Security Policy (session headers) │
+│ └─ Secret bootstrap (JWT / API_KEY_SECRET)   │
 └──────────────────────────────────────────────┘
-            ↕ IPC ブリッジ (electron/preload.js)
+            ↕ IPC bridge (electron/preload.js)
 ┌──────────────────────────────────────────────┐
-│ レンダラー (Next.js ダッシュボード)           │
+│ Renderer (Next.js dashboard)                  │
 │   window.electronAPI.* (contextIsolation)     │
 └──────────────────────────────────────────────┘
 ```
 
 ## バージョン
 
-`electron/package.json` で確認済み:
+`electron/package.json`から確認:
 
-| パッケージ         | バージョン                                                                  |
-| ------------------ | --------------------------------------------------------------------------- |
-| `electron`         | `^43.4.1`                                                                   |
-| `electron-builder` | `^26.15.3`                                                                  |
-| `electron-updater` | `^6.8.9`                                                                    |
-| `better-sqlite3`   | ルート `^13.0.2`（Node-API のビルド済みバイナリ — Electron のリビルド不要） |
-| アプリバージョン   | `3.8.0`                                                                     |
-| アプリ ID          | `online.omniroute.desktop`                                                  |
-| 製品名             | `OmniRoute`                                                                 |
+| パッケージ         | バージョン                                                                   |
+| ------------------ | ---------------------------------------------------------------------------- |
+| `electron`         | `^45.8.2`                                                                    |
+| `electron-builder` | `^26.18.0`                                                                   |
+| `electron-updater` | `^6.8.11`                                                                    |
+| `better-sqlite3`   | root `^13.0.3` (ノード API は—事前ビルドしますが、 Electron再構築されません) |
+| アプリのバージョン | `3.8.56`                                                                     |
+| アプリID           | `online.omniroute.desktop`                                                   |
+| 製品名             | `OmniRoute`                                                                  |
 
-## スクリプト（ルートの `package.json`）
+## スクリプト (ルート`package.json`)
 
-| スクリプト                        | 目的                                                                                     |
-| --------------------------------- | ---------------------------------------------------------------------------------------- |
-| `npm run electron:dev`            | `npm run dev` を開始し、`localhost:20128` の起動を待ってから Electron を起動             |
-| `npm run electron:build`          | Next.js をビルドしてから、現在の OS 向けに `electron-builder` を実行                     |
-| `npm run electron:build:win`      | Windows NSIS インストーラー + ポータブル版（x64）をビルド                                |
-| `npm run electron:build:mac`      | macOS DMG（Intel + Apple Silicon）をビルド                                               |
-| `npm run electron:build:linux`    | Linux AppImage + DEB（x64 + arm64）をビルド                                              |
-| `npm run electron:smoke:packaged` | パッケージ化されたバイナリを起動して `/login` が HTTP 200 を返すことを確認し、その後終了 |
+| スクリプト                        | 目的                                                                                       |
+| --------------------------------- | ------------------------------------------------------------------------------------------ |
+| `npm run electron:dev`            | Starts `npm run dev` + waits for `localhost:20128` + launches Electron                     |
+| `npm run electron:build`          | Next.jsをビルドしてから、現在のOSに対して`electron-builder`を実行します。                  |
+| `npm run electron:build:win`      | Windows NSISインストーラー+ポータブル (x64) をビルドします。                               |
+| `npm run electron:build:mac`      | macOS DMG (インテル+ Apple Silicon) をビルドします                                         |
+| `npm run electron:build:linux`    | Linux AppImage + DEB (x64 + arm64) をビルドします                                          |
+| `npm run electron:smoke:packaged` | パッケージ化されたバイナリを起動し、 `/login`でHTTP 200 を調べてからシャットダウンします。 |
 
-`electron/` ワークスペースでは、以下のスクリプトも公開されています:
+`electron/`ワークスペースでは、以下も公開されます。
 
-- `npm run prepare:bundle` — `scripts/build/prepare-electron-standalone.mjs` を実行
-- `npm run build:mac-x64` / `build:mac-arm64` — 単一アーキテクチャ向けの macOS ビルド
-- `npm run pack` — ローカルテスト用のディレクトリのみのビルド（インストーラーなし）
+- `npm run prepare:bundle` —は`scripts/build/prepare-electron-standalone.mjs`を実行します
+- `npm run build:mac-x64` / `build:mac-arm64` —シングルアーチmacOSビルド
+- `npm run pack` —ローカル テスト用のディレクトリのみのビルド (インストーラーなし)
 
-## ディレクトリ構成
+## オプションのランタイム パック
+
+デスクトップ ビルドでは、インストーラーと一緒にオプションのランタイム アーカイブを公開できます。インストールされたサーバー ペイロードには`optional-packs.index.json` ( WindowsおよびLinuxの`resources/app`の下) が含まれています。 `browser-runtime`エントリについては、 `packs[].tarball`読んでダウンロードします。**同じリリースのその正確なファイル名**。アーカイブ名にはSHA-256ダイジェストが含まれます。異なるビルドには異なるアーカイブが必要になる場合があります。ダウンロードしたファイル名は変更しないでください。
+
+インストールされたアプリのインデックスと選択したアーカイブを 1 つのディレクトリにコピーし、同じリリースのCLI使用します。
+
+```bash
+omniroute packs list --source /path/to/packs
+omniroute packs install browser-runtime --source /path/to/packs
+```
+
+`packs list`アーカイブ ファイル名ではなく、インストールと検証の状態を表示します。バンドルされたインデックスによってアーカイブが選択されます。インストールでは、抽出前にアーカイブ チェックサムを検証し、インストールされたパックを置き換える前にパッケージ チェックサムを検証します。ローカルファイルを読み取ります。不足しているアーカイブはダウンロードされません。インストール後にアプリケーションを再起動します。リリースに一致するアセットがない場合、そのリリースのアセットからオプション パックを利用することはできません。
+
+## ディレクトリのレイアウト
 
 ```
 electron/
-├── package.json              # Electron の依存関係 + electron-builder の設定
-├── main.js                   # メインプロセス（24 KB — 以下の注釈を参照）
-├── preload.js                # contextBridge IPC ブリッジ
-├── types.d.ts                # AppInfo / ServerStatus / ElectronAPI の型
-├── README.md                 # ワークスペース内のメモ
-├── assets/                   # icon.png、icon.ico、icon.icns、tray-icon.png
-└── dist-electron/            # electron-builder の出力（gitignored）
+├── package.json              # Electron deps + electron-builder config
+├── main.js                   # Main process (24 KB — see annotations below)
+├── preload.js                # contextBridge IPC bridge
+├── types.d.ts                # AppInfo / ServerStatus / ElectronAPI types
+├── README.md                 # In-workspace notes
+├── assets/                   # icon.png, icon.ico, icon.icns, tray-icon.png
+└── dist-electron/            # electron-builder output (gitignored)
 
 scripts/
 ├── build/
-│   └── prepare-electron-standalone.mjs   # .next/electron-standalone バンドルをステージング
+│   └── prepare-electron-standalone.mjs   # Stages .next/electron-standalone bundle
 └── dev/
-    └── smoke-electron-packaged.mjs       # ビルド後のスモークテスト
+    └── smoke-electron-packaged.mjs       # Post-build smoke test
 ```
 
-`main.js` と `preload.js` はどちらも TypeScript ではなく、**CommonJS `.js` ファイル**です。
-レンダラー側の型定義は `electron/types.d.ts` にあります。
+`main.js`と`preload.js`はどちらも**CommonJS `.js`ファイル**、 TypeScriptはありません。レンダラ側の型指定は`electron/types.d.ts`にあります。
 
-## IPC ブリッジ（`preload.js`）
+## IPCブリッジ (`preload.js`)
 
-preload は、`contextIsolation: true` および `nodeIntegration: false` の設定で `contextBridge`
-を使用し、ホワイトリストに登録された API を `window.electronAPI` 上に公開します。
+プリロードは、 `contextBridge`と`contextIsolation: true`および`nodeIntegration: false`を使用して、 `window.electronAPI`上のホワイトリストに登録されたAPIを公開します。
 
 ```javascript
 const VALID_CHANNELS = {
@@ -107,128 +115,167 @@ const VALID_CHANNELS = {
 };
 ```
 
-公開されるメソッド：
+公開されたメソッド:
 
-| レンダラーからの呼び出し                                          | 種類                       |
-| ----------------------------------------------------------------- | -------------------------- |
-| `getAppInfo()` → `{ name, version, platform, isDev, port }`       | invoke                     |
-| `openExternal(url)`                                               | invoke                     |
-| `getDataDir()`                                                    | invoke                     |
-| `restartServer()`                                                 | invoke                     |
-| `getAppVersion()`                                                 | invoke                     |
-| `checkForUpdates()` / `downloadUpdate()` / `installUpdate()`      | invoke                     |
-| `minimizeWindow()` / `maximizeWindow()` / `closeWindow()`         | send                       |
-| `onServerStatus(cb)` / `onPortChanged(cb)` / `onUpdateStatus(cb)` | receive（disposer を返す） |
+| レンダラ呼び出し                                                  | タイプ                         |
+| ----------------------------------------------------------------- | ------------------------------ |
+| `getAppInfo()` → `{ name, version, platform, isDev, port }`       | 呼び出す                       |
+| `openExternal(url)`                                               | 呼び出す                       |
+| `getDataDir()`                                                    | 呼び出す                       |
+| `restartServer()`                                                 | 呼び出す                       |
+| `getAppVersion()`                                                 | 呼び出す                       |
+| `checkForUpdates()` / `downloadUpdate()` / `installUpdate()`      | 呼び出す                       |
+| `minimizeWindow()` / `maximizeWindow()` / `closeWindow()`         | 送信                           |
+| `onServerStatus(cb)` / `onPortChanged(cb)` / `onUpdateStatus(cb)` | 受け取る（ディスポーザを返す） |
 
-receive ヘルパーは `removeAllListeners` に依存せず、**disposer 関数**を返します。これにより、React コンポーネントが再マウントされた際にリスナーが蓄積するのを防ぎます。
+受信ヘルパーは、**ディスポーザー機能**`removeAllListeners` —に依存するのではなく、 Reactコンポーネントが再マウントされるときのリスナーの蓄積を防ぎます。
 
 ## サーバーのライフサイクル
 
-`main.js` は、システムの Node とのネイティブモジュール ABI の不一致を回避するため、Electron の Node
-ランタイムを使用して Next.js の standalone バンドルを直接起動します。
+`main.js`ネイティブ モジュールのABIとシステム ノードの不一致を避けるために、 Electronノード ランタイムを使用してNext.jsスタンドアロン バンドルを直接生成します。
 
 ```js
 spawn(process.execPath, [serverScript], {
   cwd: NEXT_SERVER_PATH,
-  env: {
-    ...serverEnv,
-    PORT,
-    NODE_ENV: "production",
-    ELECTRON_RUN_AS_NODE: "1",
-    NODE_PATH,
-  },
+  env: { ...serverEnv, PORT, NODE_ENV: "production", ELECTRON_RUN_AS_NODE: "1", NODE_PATH },
   stdio: "pipe",
 });
 ```
 
-主なポイント：
+ハイライト:
 
-- `waitForServer()` は、ウィンドウを表示する前に最大 30 秒間 URL をポーリングします（コールドスタート時に空白画面が表示されません）。
-- `stdio: "pipe"` は stdout/stderr をキャプチャします。準備完了を示すフレーズ（`Ready` / `listening`）を検出すると、IPC 経由で `server-status: running` を発行します。
-- `before-quit` は、正常な SIGTERM（WAL チェックポイント）の完了を最大 5 秒間待機してから SIGKILL を送信します。
-- トレイのポート切り替え機能（`20128`、`3000`、`8080`）は、サーバーを停止して再起動した後、BrowserWindow を再読み込みします。
+- `waitForServer()`ウィンドウを表示する前に最大 30 秒間URLをポーリングします (コールド スタートでは空白の画面は表示されません)。
+- `stdio: "pipe"` stdout/stderrをキャプチャします。準備完了フレーズ (`Ready` / `listening`) は、 IPCを介して`server-status: running`発行します。
+- `before-quit`正常なSIGTERM (WALチェックポイント) を最大 5 秒待機してから、 SIGKILLを送信します。
+- トレイのポート スイッチャー (`20128`、 `3000`、 `8080`) はサーバーを停止して再起動し、その後BrowserWindowをリロードします。
 
-## ゼロコンフィグのシークレット初期化
+### 次の空きポート (オプトイン)
 
-初回起動時に、メインプロセスが不足しているシークレットを自動生成し、永続化します。
+デフォルトでは、組み込みサーバーはポート`20128`を要求し、そこで停止します。 `ELECTRON_LOCAL_PORT_FALLBACK_ENABLED=true` (再起動が必要な機能フラグ、デフォルトはオフ) を使用すると、ビジー状態の`20128`により、アプリは`20129`から`20133`を一度に 1 つずつ試行し、最初にバインドできるものを使用します。
 
-| シークレット             | 生成元                                                                                     |
-| ------------------------ | ------------------------------------------------------------------------------------------ |
-| `JWT_SECRET`             | `crypto.randomBytes(64).toString("hex")`                                                   |
-| `STORAGE_ENCRYPTION_KEY` | `crypto.randomBytes(32).toString("hex")`（暗号化済みの認証情報がすでに存在する場合は拒否） |
-| `API_KEY_SECRET`         | `crypto.randomBytes(32).toString("hex")`                                                   |
+- **フラグが読み取られる場所。** Electronメイン プロセスはCommonJSで、データベースまたはダッシュボードが存在する前にサーバーを起動するため、その環境 (プロセス環境`<DATA_DIR>/.env`または`<DATA_DIR>/server.env`からフラグを読み取ります。ダッシュボードのフラグのオーバーライドは、メイン プロセスによって読み取られません。環境変数を設定し、アプリを再起動します。パッケージ化されたアプリには zod 依存関係がないため、フラグ値とIPCイベントは`electron/lib/localServerStartup.js`で手動で検証されます (厳密な型、ポート範囲、制限されたコード、一致するトークン)。
+- **確認されたバインドのみがカウントされます。**サーバー ラッパー (`server-ws.mjs`) は、プライベートIPCチャネル経由で`listening`または listen エラーをシェルに報告し、シェルが環境 (`OMNIROUTE_EMBEDDED_BIND_TOKEN`) を通過する試行ごとのトークンでタグ付けされます。シェルは、アクティブな子によって`EADDRINUSE`が報告され、その子の終了後にのみ次のポートに移動します。 `20128`で`200`に応答する別のプログラムは何も許可しません。ウィンドウURL、トレイ、 `port-changed`、 `server-status`、 `get-app-info` 、およびサーバーの`PORT`/`OMNIROUTE_PORT`はすべて、アクティブな子が確認した (ヘルス チェックに合格した) ポートに従います。
+- **範囲。**デフォルトのポートのみを使用するローカル グラフィカル モード。明示的な`PORT`または`OMNIROUTE_PORT`、分割`API_PORT`/`DASHBOARD_PORT`、リモート サーバー、dev モード、およびヘッドレス モードでは、単一ポートの起動が維持されます。再起動すると、トレイ ポート スイッチャーは確認されたポートを使用し続け、再度検索することはありません。ランダムポートのフォールバックはありません。
+- **すべてのポートがビジー状態の場合**(または`EACCES`などの別の理由でバインドが失敗した場合)、アプリはエラー ボックスを表示し、ウィンドウを開く代わりに終了します。
+- **レガシーバンドル。** `server-ws.mjs`がそのバインドを報告しないバンドル (古いビルド、または裸の`server.js`) はポートを確認できないため、検索はオフのままで、起動はレガシーなものになります。
 
-`<DATA_DIR>/server.env` に永続化されます。`DATA_DIR` は次のように解決されます。
+## ゼロ構成のシークレットブートストラップ
+
+最初の起動時に、メイン プロセスが不足しているシークレットを自動生成して保持します。
+
+| 秘密                     | ソース                                                                                    |
+| ------------------------ | ----------------------------------------------------------------------------------------- |
+| `JWT_SECRET`             | `crypto.randomBytes(64).toString("hex")`                                                  |
+| `STORAGE_ENCRYPTION_KEY` | `crypto.randomBytes(32).toString("hex")` (暗号化された認証情報がすでに存在する場合は拒否) |
+| `API_KEY_SECRET`         | `crypto.randomBytes(32).toString("hex")`                                                  |
+
+`<DATA_DIR>/server.env`に固執しました。 `DATA_DIR`次のように解決されます。
 
 - Windows: `%APPDATA%\omniroute`
-- Linux: `$XDG_CONFIG_HOME/omniroute` または `~/.omniroute`
+- Linux: `$XDG_CONFIG_HOME/omniroute`または`~/.omniroute`
 - macOS: `~/.omniroute`
 
 ## 環境ファイルの検索
 
-サーバーを起動する前に、メインプロセス（`electron/main.js` 内の
-`getPreferredEnvFilePath()`）は、次のうち最初に見つかった **1つ** の `.env` ファイルを選択します。
+サーバーを生成する前に、メインプロセス (`getPreferredEnvFilePath()`の`electron/main.js`) は**1つ**`.env`ファイル: 最初に存在するファイル。
 
-1. アプリの起動元環境で `DATA_DIR` が設定されている場合は、`$DATA_DIR/.env`。
-2. 上記と同じデフォルト値を使用した `<resolved DATA_DIR>/.env`。Windows では
-   `%APPDATA%\omniroute\.env`、Linux と macOS では `$XDG_CONFIG_HOME/omniroute/.env` または `~/.omniroute/.env`。
-3. プロセスの作業ディレクトリにある `.env`。
+1. `$DATA_DIR/.env`、アプリが起動された環境で`DATA_DIR`が設定されている場合。
+2. `<resolved DATA_DIR>/.env`。上記と同じデフォルトを使用します。 Windowsでは`%APPDATA%\omniroute\.env` 、 `$XDG_CONFIG_HOME/omniroute/.env`およびLinuxでは`~/.omniroute/.env`またはmacOS。
+3. プロセス作業ディレクトリ内の`.env` 。
 
-メインプロセスはそのファイルのみを読み取り、後続の候補はマージしません。その後、サーバーの
-環境は次の優先順位で構築されます（上位ほど優先）。
+メインプロセスはそのファイルのみを読み取ります。後の候補はマージされません。その後、サーバー環境は次の優先順位 (最も高いものから順) で構築されます。
 
-1. Electron プロセスの環境（アプリを起動したプロセスから継承された変数）。
-2. 選択された `.env` ファイル。
-3. `<DATA_DIR>/server.env`（上記の初期化されたシークレット）。
+1. Electronプロセス環境 (アプリを起動したものから継承された変数)。
+2. 選択した`.env`ファイル。
+3. `<DATA_DIR>/server.env` (上記のブートストラップ シークレット)。
 
-プロセス環境はアプリの起動時に取得されるため、アプリの実行中（ウィンドウを閉じた後に
-トレイに常駐している間を含む）に設定されたシステムまたはユーザー環境変数は、アプリを完全に
-終了して再起動するまでサーバーに反映されません。`CONTEXT_LENGTH_<PROVIDER>` などの実行時設定
-（[環境変数：プロバイダーごとのコンテキスト長](../reference/ENVIRONMENT.md#per-provider-context-length-context_length_provider)を参照）
-には `.env` ファイルを使用し、その後アプリを完全に終了（トレイの **終了**）して再起動することを推奨します。
+プロセス環境はアプリの起動時にキャプチャされるため、アプリの実行中 (ウィンドウを閉じた後にトレイにある間を含む) に設定されたシステム環境変数またはユーザー環境変数は、アプリが完全に終了して再起動されるまでサーバーに到達しません。 `CONTEXT_LENGTH_<PROVIDER>`などのランタイム ノブの場合 ( [「環境変数: プロバイダーごとのコンテキストの長さ](../reference/ENVIRONMENT.md#per-provider-context-length-context_length_provider)」を参照)、 `.env`ファイルを優先し、完全に終了します (トレイ、**やめる**)して再起動します。
 
-## ウィンドウとトレイ
+## ウィンドウ＆トレイ
 
-- `BrowserWindow`: 1400×900（最小 1024×700）、`backgroundColor: "#0a0a0a"`。
-- macOS: `titleBarStyle: "hiddenInset"`、信号ボタンの位置は `{ x: 16, y: 16 }`。
+- `BrowserWindow`: 1400 × 900 (最小 1024 × 700)、 `backgroundColor: "#0a0a0a"`。
+- macOS: `titleBarStyle: "hiddenInset"`、 `{ x: 16, y: 16 }`の信号機。
 - Windows/Linux: ネイティブのタイトルバー。
-- 閉じるボタンを押すとトレイに最小化されます。トレイメニューには **OmniRoute を開く**、**ダッシュボードを開く**（外部ブラウザー）、**サーバーポート** サブメニュー、**アップデートを確認**、**終了** があります。
+- 閉じるボタンはトレイに最小化します。トレイメニューには**OmniRouteを開く**、**ダッシュボードを開く**(外部ブラウザ)、**サーバーポート**サブメニュー、**アップデートをチェックする**、**やめる**。
 
 ## コンテンツセキュリティポリシー
 
-`session.defaultSession.webRequest.onHeadersReceived` を介して設定されます。主なディレクティブは次のとおりです。
+`session.defaultSession.webRequest.onHeadersReceived`経由で設定します。注目すべきディレクティブ:
 
-- `frame-ancestors 'none'`、`object-src 'none'`、`child-src 'none'`
+- `frame-ancestors 'none'`, `object-src 'none'`, `child-src 'none'`
 - `connect-src 'self' http://localhost:* http://127.0.0.1:* ws://localhost:* ws://127.0.0.1:* https://*.omniroute.online https://*.omniroute.dev`
-- 開発モードでは、`script-src` にのみ `'unsafe-eval'` が追加されます
+- 開発モードでは`'unsafe-eval'` `script-src`にのみ追加されます
 
-## 自動アップデート
+## 自動更新
 
-GitHub プロバイダー（`diegosouzapw/OmniRoute`）で `electron-updater` を使用します。
+`electron-updater` GitHubプロバイダー (`cheaper-inference/OmniRoute`) とともに使用します。
 
-- `autoDownload = false`、`autoInstallOnAppQuit = true`
-- イベントは `update-status` IPC を介してレンダラーに転送されます：
-  `checking`、`available`、`not-available`、`downloading`（`percent` を含む）、`downloaded`、`error`
-- `installUpdate()` はサーバーを終了してから `autoUpdater.quitAndInstall()` を呼び出します
-- 開発モード（`!app.isPackaged`）ではスキップされます
+- `autoDownload = false`, `autoInstallOnAppQuit = true`
+- `update-status` IPC経由でレンダラーに転送されるイベント: `checking`、 `available`、 `not-available`、 `downloading` ( `percent`を使用)、 `downloaded`、 `error`
+- `installUpdate()`サーバーを強制終了してから`autoUpdater.quitAndInstall()`を呼び出します
+- 開発モード (`!app.isPackaged`) ではスキップされます
 
-## ビルドパイプライン
+## パイプラインの構築
 
-1. `npm run build` → `.next/standalone` に Next.js スタンドアロンビルドを生成します。
-2. `prepare-electron-standalone.mjs` → `.next/electron-standalone` に再配置し、バンドルを再配置可能にするため、`server.js` と `required-server-files.json` 内の絶対パスを書き換えます。
-3. `electron-builder` は、`main.js`、`preload.js`、`node_modules`、および `extraResources: { ../.next/electron-standalone → app }` をパッケージ化します。
+1. `npm run build` → Next.js `.next/standalone`内のスタンドアロン。
+2. `prepare-electron-standalone.mjs` → `.next/electron-standalone`に再ステージングされ、バンドルが再配置可能になるように`server.js` + `required-server-files.json`内の絶対パスを書き換えます。
+3. `electron-builder`パッケージ`main.js`、 `preload.js`、 `node_modules`、および`extraResources: { ../.next/electron-standalone → app }`。
+
+### ライフサイクル スクリプトを無効にしてインストールする
+
+`electron/`で`npm ci --ignore-scripts`実行します。デスクトップ ロックファイルには承認されたインストール フックがありません。リリース ワークフローでは、共有スタンドアロンとランナーごとのフォールバックに同じスクリプト不要のルート インストールを使用し、パッケージ化する前にプラットフォーム オプションをハイドレートします。
+
+`prepare:bundle`ステージングされた`better-sqlite3`パッケージとホスト用の Node-API プリビルドが必要です。クロスパッケージの場合は、インストーラーのターゲットと一致するように`ELECTRON_TARGET_PLATFORM`と`ELECTRON_TARGET_ARCHS`を設定します。 Linuxリリースでは、 `linux`と`x64,arm64`を使用して両方の glibc プリビルドをチェックします。
 
 ### ビルドターゲット
 
-| OS      | ターゲット                                    |
-| ------- | --------------------------------------------- |
-| Windows | NSIS インストーラー + ポータブル版（x64）     |
-| macOS   | DMG（Intel + arm64、Applications へドラッグ） |
-| Linux   | AppImage + DEB（x64 + arm64）                 |
+| OS      | ターゲット                                          |
+| ------- | --------------------------------------------------- |
+| Windows | NSISインストーラー+ポータブル (x64)                 |
+| macOS   | DMG (インテル+ arm64、アプリケーションへのドラッグ) |
+| Linux   | AppImage + DEB (x64 + arm64)                        |
 
-NSIS の設定では、`oneClick: false` によりユーザーがインストール先ディレクトリを選択でき、デスクトップとスタートメニューにショートカットが作成されます。
+NSIS設定: `oneClick: false`、ユーザーがインストール ディレクトリを選択し、デスクトップとスタート メニューのショートカットを作成できるようにします。
 
-## パッケージ化されたビルドのスモークテスト
+### Microsoftストア版
+
+Windows上に x64 MSIXをビルドします。パートナー センターでアプリを予約した後、アプリの ID の詳細からパッケージ ID 名、発行者の識別名、および発行者の表示名をコピーします。 root とElectron依存関係がインストールされている状態で、 PowerShellのリポジトリ ルートからこれらのコマンドを実行します。
+
+```powershell
+$env:MSSTORE_IDENTITY_NAME = "<package identity name>"
+$env:MSSTORE_PUBLISHER = "<publisher distinguished name>"
+$env:MSSTORE_PUBLISHER_DISPLAY_NAME = "<publisher display name>"
+npm run build
+npm --prefix electron run build:win-store
+```
+
+Store ビルドはスタンドアロン バンドルをステージングし、 `.msix`を`.build/electron-store/`に書き込みます。署名証明書が提供されなかった場合、ストアは送信されたパッケージに署名します。 `node scripts/build/generate-appx-tiles.mjs`でアプリアイコンを変更した後、タイル画像を再生成します。
+
+ストア パッケージにより、このエディションは自動的に有効になります。通常のデスクトップ ビルドでストア制限を適用するには、起動前にElectronメイン プロセス環境で`OMNIROUTE_STORE_EDITION=1`または`true`を設定します。メインプロセスは、組み込みサーバーのエディションを設定します。サーバーを単独で実行する場合にのみ、このフラグに`.env`または`server.env`使用してください。
+
+Store エディションでは、デスクトップの自動起動、 MITMおよびトラフィック傍受制御、管理された Cloudflared トンネル (バイナリのダウンロードと起動)、およびTailscaleインストーラーが無効になります。 ngrokおよびすでにインストールされているTailscaleクライアントは引き続き使用できます。これは、 `/api/services`の下にある組み込みサービス ハンドラーへのすべてのリクエストをブロックし、組み込みサービスの自動起動をスキップし、格納されているモデルを使用不可としてマークします。また、 `/api/local` (ローカル サービス ランチャー)、 `/api/vnc-session`、および`/api/system/version`での突然変異もブロックします。
+
+Store エディションは、 `POST /api/plugins/marketplace/install`を介したプラグイン マーケットプレイスのインストールをブロックし、 `GET`を含む管理ポリシーによって処理されるすべてのHTTPメソッドの`/api/version-manager/check-update`でのCLIProxyAPI更新ルックアップをブロックします。インストールされたプラグインとローカル フォルダーからのプラグインは引き続き使用できます。 Cloudflared およびAgentBridgeのローカル ステータス読み取りは引き続き利用可能です。組み込みスキル`eval_code`および`execute_command`サンドボックス コンテナーを開始する前にリクエストを拒否します。
+
+コントロールが無効になっている場合、ダッシュボードには「 Microsoft Store エディションでは使用できません」と表示されます。アクションを失敗させる代わりに。この通知は、 Antigravity MITMカード、 CloudflareトンネルおよびTailscaleインストール アクション、Agent Bridge、Traffic Inspector および組み込みサービスのページ、およびスキル サンドボックスに表示されます。
+
+Microsoftストアはアプリのアップデートを配信します。ダッシュボードはリリースの検索をスキップし、更新バナーとダウンロード リンクを非表示にします。 [Microsoftストアポリシー](https://learn.microsoft.com/en-us/windows/apps/publish/store-policies-and-code-of-conduct)
+
+ダッシュボードでは、ホームページのパートナー カード (Kimi、安価な推論、およびOmniCopilot) とコンボ ページのKimiコーディング プリセットも非表示になります。
+
+Store エディションでは、 Claudeコード、 GitHub Copilot CLI、およびCodex CLIの自動バージョン検索には、対応するプロバイダーへのアクティブな接続が必要です。 OpenRouterプロバイダー統計はオンデマンドで更新され、スタートアップ モデル カタログ ウォームアップはライブAI Horde 更新をスキップします。ダッシュボードとドキュメントの言語セレクターはパッケージ化されたフラグを使用し、npm グローバル プレフィックス検出により npm の更新通知機能が無効になります。
+
+#### .msix のビルド
+
+ワークフローがリポジトリのデフォルト ブランチに配置されたら、**アクション→ビルドMicrosoftストアMSIX →ワークフローの実行**。アプリの値をコピーします。**製品管理→プロダクトアイデンティティ**パートナー センターのページ。
+
+- `msstore_identity_name` — `Package/Identity/Name`
+- `msstore_publisher` — `Package/Identity/Publisher`
+- `msstore_publisher_display_name` — `Package/Properties/PublisherDisplayName`
+
+実行が成功したら、次から`omniroute-store-msix`をダウンロードします。**アーティファクト**。これには署名されていない x64 `.msix`が含まれており、3 日間保持されます。
+
+## 煙テストのパッケージ化されたビルド
 
 ```bash
 npm run electron:smoke:packaged
@@ -236,18 +283,18 @@ npm run electron:smoke:packaged
 
 `scripts/dev/smoke-electron-packaged.mjs`:
 
-- 現在のプラットフォーム向けにパッケージ化されたバイナリを `electron/dist-electron/` 内から自動検出します。
-- 開発者データに影響を与えないよう、分離された `HOME`/`APPDATA`/`XDG_*` ディレクトリを使用して起動します。
-- 45 秒以内に HTTP 200 が返されるまで `http://127.0.0.1:20128/login` をポーリングします。
-- stderr/stdout を監視し、致命的なパターン（`Cannot find module`、`MODULE_NOT_FOUND`、`ERR_DLOPEN_FAILED`、`Failed to start server` など）を検出します。
-- 準備完了後、安定して 2 秒間実行されるのを待ってから SIGTERM を送信し、ポートが解放されるまで待機します。
-- CI では `--no-sandbox --disable-gpu`（Linux ではさらに `--disable-dev-shm-usage`）を自動的に渡します。
+- 現在のプラットフォーム用の`electron/dist-electron/`にパッケージ化されたバイナリを自動検出します。
+- 分離された`HOME`/`APPDATA`/`XDG_*`ディレクトリで起動するため、開発者のデータには影響しません。
+- 45 秒以内に`http://127.0.0.1:20128/login`でHTTP 200 をポーリングします。
+- stderr/stdoutで致命的なパターン (`Cannot find module`、 `MODULE_NOT_FOUND`、 `ERR_DLOPEN_FAILED`、 `Failed to start server`など) を監視します。
+- 準備が整った後、安定したランタイムを 2 秒待機してから、 SIGTERMを発行してポートが解放されるのを待ちます。
+- CIでは、 `--no-sandbox --disable-gpu` (およびLinux上の`--disable-dev-shm-usage` ) を自動的に渡します。
 
-環境変数による上書き: `ELECTRON_SMOKE_APP_EXECUTABLE`、`ELECTRON_SMOKE_URL`、`ELECTRON_SMOKE_TIMEOUT_MS`、`ELECTRON_SMOKE_SETTLE_MS`、`ELECTRON_SMOKE_DATA_DIR`、`ELECTRON_SMOKE_KEEP_DATA`、`ELECTRON_SMOKE_STREAM_LOGS`。
+環境オーバーライド: `ELECTRON_SMOKE_APP_EXECUTABLE`、 `ELECTRON_SMOKE_URL`、 `ELECTRON_SMOKE_TIMEOUT_MS`、 `ELECTRON_SMOKE_SETTLE_MS`、 `ELECTRON_SMOKE_DATA_DIR`、 `ELECTRON_SMOKE_KEEP_DATA`、 `ELECTRON_SMOKE_STREAM_LOGS`。
 
-## コード署名
+## コードサイニング
 
-`electron/package.json` では、署名用の認証情報を直接設定していません。環境変数を介して `electron-builder` に渡してください。
+`electron/package.json`行います**ない**署名資格情報を直接送信します。これらを env vars 経由で`electron-builder`に渡します。
 
 ### macOS
 
@@ -270,32 +317,32 @@ npm run electron:build:win
 
 ### Linux
 
-AppImage の署名は任意です。署名する場合は `LINUX_GPG_KEY` を設定してください。
+AppImage署名はオプションです。署名する場合は—設定し、 `LINUX_GPG_KEY`を設定します。
 
-## 配布
+## 分布
 
-成果物は `electron/dist-electron/` に出力されます。
+アーティファクトが`electron/dist-electron/`に着陸します:
 
-- `OmniRoute.Setup.X.Y.Z.exe`、`OmniRoute X.Y.Z.exe`（Windows）
-- `OmniRoute-X.Y.Z-mac.dmg`、`OmniRoute-X.Y.Z-arm64-mac.dmg`（macOS）
-- `OmniRoute-X.Y.Z.AppImage`、`omniroute-desktop_X.Y.Z_amd64.deb`（Linux）
+- `OmniRoute.Setup.X.Y.Z.exe`, `OmniRoute X.Y.Z.exe` (Windows)
+- `OmniRoute-X.Y.Z-mac.dmg`, `OmniRoute-X.Y.Z-arm64-mac.dmg` (macOS)
+- `OmniRoute-X.Y.Z.AppImage`, `omniroute-desktop_X.Y.Z_amd64.deb` (Linux)
 
-リリースは GitHub Releases（`diegosouzapw/OmniRoute`）に公開されます。`electron-updater` も同じ場所で新しいバージョンを確認します。
+リリースはGitHubリリース (`cheaper-inference/OmniRoute`) に公開され、 `electron-updater`新しいバージョンをチェックする場所でもあります。
 
 ## トラブルシューティング
 
-| 症状                                                                                   | 解決方法                                                                                                                                                                                           |
-| -------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Electron のメジャーバージョン更新後に `Cannot find module 'better-sqlite3'` が発生する | better-sqlite3 v13 は Node-API のビルド済みバイナリを提供しています。ルートで `npm install` と `prepare:bundle` を再実行してください（現在のプラットフォーム向けビルド済みバイナリが検証されます） |
-| ネイティブモジュールで `ERR_DLOPEN_FAILED` が発生する                                  | `prepare:bundle` を再実行してください。現在のプラットフォーム向け Node-API ビルド済みバイナリがない場合は、即座に失敗します                                                                        |
-| Linux でウィンドウが空白になる                                                         | Next.js サーバーが実際に PORT にバインドされていることを確認してください（`[Server]` ログを確認）                                                                                                  |
-| macOS の公証処理が停止する                                                             | `APPLE_*` 変数が `.env` にあるだけでなく、エクスポートされていることを確認してください                                                                                                             |
-| Windows SmartScreen の警告が表示される                                                 | EV 証明書で署名するか、右クリック →「Run anyway」を選択するようユーザーに案内してください                                                                                                          |
-| ポート使用中によりスモークテストが失敗する                                             | `electron:smoke:packaged` を実行する前に、20128 で動作しているローカル開発サーバーを停止してください                                                                                               |
+| 症状                                                            | 修理                                                                                                                                                                          |
+| --------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Electronメジャーバンプ後の`Cannot find module 'better-sqlite3'` | better-sqlite3 v13 には Node-API プレビルドが同梱されています。 —ルートおよび`prepare:bundle`で`npm install`を再実行します (現在のプラットフォームのプレビルドを検証します)。 |
+| ネイティブモジュールの`ERR_DLOPEN_FAILED`                       | `prepare:bundle` —を再実行すると、現在のプラットフォーム用の Node-API プリビルドが見つからない場合、すぐに失敗します。                                                        |
+| Linuxでウィンドウが空白で表示される                             | Next.jsサーバーが実際にPORTにバインドされていることを確認します ( `[Server]`ログを確認します)。                                                                               |
+| macOS公証が停滞                                                 | `.env`だけでなく、 `APPLE_*`変数もエクスポートされるようにする                                                                                                                |
+| Windows SmartScreen警告                                         | EV cert で署名するか、ユーザーが→右クリックして「とにかく実行」                                                                                                               |
+| 使用中のポートでスモーク テストが失敗する                       | `electron:smoke:packaged`を実行する前に、20128 上のローカル開発サーバーを停止します。                                                                                         |
 
 ## 関連項目
 
-- [SETUP_GUIDE.md](./SETUP_GUIDE.md)
-- [RELEASE_CHECKLIST.md](../ops/RELEASE_CHECKLIST.md)
-- ソース: `electron/main.js`、`electron/preload.js`、`electron/package.json`
-- ヘルパー: `scripts/build/prepare-electron-standalone.mjs`、`scripts/dev/smoke-electron-packaged.mjs`
+- [SETUP_GUIDE](./SETUP_GUIDE.md)
+- [RELEASE_CHECKLIST](../ops/RELEASE_CHECKLIST.md)
+- ソース: `electron/main.js`、 `electron/preload.js`、 `electron/package.json`
+- ヘルパー: `scripts/build/prepare-electron-standalone.mjs`、 `scripts/dev/smoke-electron-packaged.mjs`

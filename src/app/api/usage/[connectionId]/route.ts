@@ -1,4 +1,6 @@
+import { withConnectionSpeedStats } from "@/lib/usage/connectionSpeedStats";
 import { fetchAndPersistProviderLimits } from "@/lib/usage/providerLimits";
+import { projectClaudeExtraUsageDisplay } from "@/shared/utils/claudeExtraUsageDisplay";
 
 /**
  * GET /api/usage/[connectionId] - Get live usage data for a specific connection
@@ -10,6 +12,9 @@ import { fetchAndPersistProviderLimits } from "@/lib/usage/providerLimits";
  * expired access_token still surfaces live quota — made cascade-safe by
  * `serializeRefresh` (one token mint at a time per Auth0 group). The bulk
  * scheduler keeps the #3019 behaviour of never refreshing rotating providers.
+ *
+ * The response also carries `speed` (recent decode tok/s + TTFT for this
+ * connection), computed at read time and fail-open; it is not persisted.
  */
 export async function GET(
   _request: Request,
@@ -17,10 +22,21 @@ export async function GET(
 ) {
   try {
     const { connectionId } = await params;
-    const { usage } = await fetchAndPersistProviderLimits(connectionId, "manual", {
-      allowRotatingRefresh: true,
-    });
-    return Response.json(usage);
+    const { connection, usage, cache } = await fetchAndPersistProviderLimits(
+      connectionId,
+      "manual",
+      {
+        allowRotatingRefresh: true,
+        includeResetCredits: true,
+        // A dashboard view: the one place the Antigravity weekly widget is read.
+        includeWeeklySummary: true,
+      }
+    );
+    const responseUsage =
+      connection.provider === "claude" && usage._stale === true
+        ? { ...usage, ...projectClaudeExtraUsageDisplay(cache.extraUsage) }
+        : usage;
+    return Response.json(withConnectionSpeedStats(connectionId, responseUsage));
   } catch (error) {
     const status =
       typeof (error as { status?: unknown })?.status === "number"

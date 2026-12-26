@@ -5,12 +5,19 @@ import { useTranslations } from "next-intl";
 import { useState, useEffect, useMemo, useCallback, useRef, useSyncExternalStore } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { Card, CardSkeleton, Button, Modal } from "@/shared/components";
+import { SectionHeader } from "@omniroute/ui-kit/page-header";
+import { WorkflowGuide } from "@omniroute/ui-kit/workflow-guide";
+import EmptyState from "@/shared/components/EmptyState";
+import Icon from "@/shared/components/Icon";
+import { Spinner } from "@/shared/components/Loading";
+import { CardSkeleton, Button, GuardedAction, Modal } from "@/shared/components";
 import ProviderIcon from "@/shared/components/ProviderIcon";
 import { AI_PROVIDERS, NOAUTH_PROVIDERS, OAUTH_PROVIDERS } from "@/shared/constants/providers";
 import {
+  getProviderHealth,
   isProviderConnectionConnected,
   isProviderConnectionErrored,
+  type ProviderHealth,
 } from "@/shared/utils/providerConnectionStatus";
 import { useNotificationStore } from "@/store/notificationStore";
 import { extractApiErrorMessage } from "@/shared/http/apiErrorMessage";
@@ -19,21 +26,22 @@ import { getProviderDisplayLabel } from "@/shared/utils/providerDisplayLabel";
 import { useIsElectron, useOpenExternal } from "@/shared/hooks/useElectron";
 import { HomeProviderTopologySection } from "./HomeProviderTopologySection";
 import { shouldShowProviderTopologyOnHome } from "./homeAppearance";
+import ManualUpdateCommand from "./ManualUpdateCommand";
+import UpdateProgressDialog, { type UpdatePhase, type UpdateStep } from "./UpdateProgressDialog";
+import { runManagedUpdateFlow } from "./managedUpdateTracker";
 import HomeRecentRequests from "../home/HomeRecentRequests";
-
-type UpdateStep = {
-  step: string;
-  status: string;
-  message: string;
-};
+import { isEnabledNoAuthProvider } from "../home/topologyUtils";
 
 type VersionInfo = {
   current: string;
+  installedVersion?: string | null;
+  restartRequired?: boolean;
   latest: string;
   updateAvailable: boolean;
   channel: string;
   autoUpdateSupported: boolean;
   autoUpdateError?: string | null;
+  manualUpdateCommand?: string | null;
 };
 
 type HomePageClientProps = {
@@ -103,6 +111,8 @@ function mergeUpdateStep(steps: UpdateStep[], nextStep: UpdateStep) {
 // Quick-start link classes, extracted so each <Link> still fits on one line with
 // prefetch={false} (#8281) — this file is size-frozen.
 const INLINE_LINK = "text-primary hover:underline";
+// The kit WorkflowGuide numbers its steps itself; the step titles carry a "1. " prefix.
+const stripStepNumber = (title: string) => title.replace(/^\s*\d+[.)]\s*/, "");
 const DOCS_LINK =
   "hidden sm:inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-medium border border-border text-text-muted hover:text-text-main hover:bg-bg-subtle transition-colors";
 
@@ -132,7 +142,7 @@ export default function HomePageClient({ machineId }: HomePageClientProps) {
   const [providerMetrics, setProviderMetrics] = useState<Record<string, ProviderMetricSummary>>({});
   const [providerTopology, setProviderTopology] = useState({ lastProvider: "", errorProvider: "" });
   const [providerNodes, setProviderNodes] = useState<
-    Array<{ id?: string; prefix?: string; name?: string }>
+    Array<{ id?: string; prefix?: string; name?: string; iconUrl?: string | null }>
   >([]);
 
   // The live in-flight request feed for the Provider Topology pulse animation is owned by
@@ -149,37 +159,37 @@ export default function HomePageClient({ machineId }: HomePageClientProps) {
     typeof globalThis.window === "undefined" ? undefined : globalThis.window.electronAPI?.platform;
   // Destructured to locals: `versionInfo?.current` in a dependency array trips
   // the lint heuristic that treats any `.current` access as a mutable ref read.
-  const installedVersion = versionInfo?.current || "";
+  const runningVersion = versionInfo?.current || "";
   const latestVersion = versionInfo?.latest || "";
   const electronDownload = useMemo(() => {
     const cleanLatest = latestVersion.replace(/^v/, "");
     if (platform === "darwin") {
       return {
         label: t("downloadDmg"),
-        url: `https://github.com/diegosouzapw/OmniRoute/releases/download/v${cleanLatest}/OmniRoute-${cleanLatest}.dmg`,
-        desc: t("downloadDmgDescription", { version: installedVersion }),
+        url: `https://github.com/cheaper-inference/OmniRoute/releases/download/v${cleanLatest}/OmniRoute-${cleanLatest}.dmg`,
+        desc: t("downloadDmgDescription", { version: runningVersion }),
       };
     }
     if (platform === "win32") {
       return {
         label: t("downloadExe"),
-        url: `https://github.com/diegosouzapw/OmniRoute/releases/download/v${cleanLatest}/OmniRoute.Setup.${cleanLatest}.exe`,
-        desc: t("downloadExeDescription", { version: installedVersion }),
+        url: `https://github.com/cheaper-inference/OmniRoute/releases/download/v${cleanLatest}/OmniRoute.Setup.${cleanLatest}.exe`,
+        desc: t("downloadExeDescription", { version: runningVersion }),
       };
     }
     if (platform === "linux") {
       return {
         label: t("downloadAppImage"),
-        url: `https://github.com/diegosouzapw/OmniRoute/releases/download/v${cleanLatest}/OmniRoute-${cleanLatest}.AppImage`,
-        desc: t("downloadAppImageDescription", { version: installedVersion }),
+        url: `https://github.com/cheaper-inference/OmniRoute/releases/download/v${cleanLatest}/OmniRoute-${cleanLatest}.AppImage`,
+        desc: t("downloadAppImageDescription", { version: runningVersion }),
       };
     }
     return {
       label: t("downloadUpdate"),
-      url: `https://github.com/diegosouzapw/OmniRoute/releases/tag/v${cleanLatest}`,
-      desc: t("downloadUpdateDescription", { version: installedVersion }),
+      url: `https://github.com/cheaper-inference/OmniRoute/releases/tag/v${cleanLatest}`,
+      desc: t("downloadUpdateDescription", { version: runningVersion }),
     };
-  }, [platform, t, latestVersion, installedVersion]);
+  }, [platform, t, latestVersion, runningVersion]);
 
   // Electron internal auto-updater state and listeners
   const [electronUpdateStatus, setElectronUpdateStatus] = useState<{
@@ -212,7 +222,7 @@ export default function HomePageClient({ machineId }: HomePageClientProps) {
   }, [isElectron]);
 
   const [updateSteps, setUpdateSteps] = useState<UpdateStep[]>([]);
-  const [updatePhase, setUpdatePhase] = useState<"idle" | "running" | "done" | "failed">("idle");
+  const [updatePhase, setUpdatePhase] = useState<UpdatePhase>("idle");
 
   // Appearance settings for home page pinning
   const [showQuickStartOnHome, setShowQuickStartOnHome] = useState(true); // default on
@@ -220,13 +230,15 @@ export default function HomePageClient({ machineId }: HomePageClientProps) {
   // topology connection is never opened before we know the user wants it.
   const [showProviderTopologyOnHome, setShowProviderTopologyOnHome] = useState(false);
   const [appearanceSettingsLoaded, setAppearanceSettingsLoaded] = useState(false);
+  const [blockedProviders, setBlockedProviders] = useState<unknown>([]);
 
   useEffect(() => {
     // Fetch the pin settings (lightweight)
     fetch("/api/settings")
       .then((r) => (r.ok ? r.json() : {}))
-      .then((data) => {
+      .then((data: Record<string, unknown> | null) => {
         if (data) {
+          setBlockedProviders(data.blockedProviders);
           if (typeof data.showQuickStartOnHome === "boolean") {
             setShowQuickStartOnHome(data.showQuickStartOnHome);
           }
@@ -281,7 +293,7 @@ export default function HomePageClient({ machineId }: HomePageClientProps) {
     })();
   }, [fetchData]);
 
-  // Fetch provider nodes for display labels (compat providers)
+  // Fetch compatible provider nodes for display labels and icons.
   useEffect(() => {
     fetch("/api/provider-nodes")
       .then((r) => (r.ok ? r.json() : { nodes: [] }))
@@ -465,10 +477,9 @@ export default function HomePageClient({ machineId }: HomePageClientProps) {
   }, [selectedProvider, models]);
 
   const topologyProviders = useMemo(() => {
-    type ProviderHealth = "active" | "error" | "idle";
     const byProvider = new Map<
       string,
-      { id: string; provider: string; name?: string; status: ProviderHealth }
+      { id: string; provider: string; name?: string; status: ProviderHealth; iconUrl?: string }
     >();
     const providerConfig = AI_PROVIDERS as Record<string, { name?: string }>;
 
@@ -476,15 +487,30 @@ export default function HomePageClient({ machineId }: HomePageClientProps) {
     // at rest (green healthy / red error) instead of going blank between requests. A
     // provider with ≥1 healthy connection is "active"; if none are healthy but some are
     // errored it is "error"; otherwise "idle". Live/recent traffic still overrides this.
+    //
+    // Health is derived from the actual connections, not from `providerStats`: that list
+    // only enumerates the static AI_PROVIDERS catalog, so custom provider nodes
+    // (`openai-compatible-chat-<uuid>`, `anthropic-compatible-<uuid>`, …) never got an
+    // entry and stayed "idle" forever — a grey border in the topology even though their
+    // connection was healthy.
     const healthByProvider = new Map<string, ProviderHealth>();
-    for (const stat of providerStats) {
-      const canonical = normalizeProviderId(stat.id);
-      if (!canonical) continue;
-      healthByProvider.set(
-        canonical,
-        stat.connected > 0 ? "active" : stat.errors > 0 ? "error" : "idle"
+    const noteProviderHealth = (providerId?: string | null) => {
+      const canonical = normalizeProviderId(providerId);
+      if (!canonical || healthByProvider.has(canonical)) return;
+
+      const connections = providerConnections.filter(
+        (connection) => normalizeProviderId(connection.provider) === canonical
       );
-    }
+      // An enabled no-auth provider has no connections to test and is always reachable.
+      const noAuthHealthy =
+        connections.length === 0 && isEnabledNoAuthProvider(canonical, blockedProviders)
+          ? "active"
+          : null;
+      healthByProvider.set(canonical, noAuthHealthy ?? getProviderHealth(connections));
+    };
+
+    providerStats.forEach((stat) => noteProviderHealth(stat.id));
+    providerConnections.forEach((connection) => noteProviderHealth(connection.provider));
 
     const addProvider = (providerId?: string | null, name?: string) => {
       const rawProviderId = typeof providerId === "string" ? providerId.trim() : "";
@@ -493,10 +519,12 @@ export default function HomePageClient({ machineId }: HomePageClientProps) {
       const canonicalProviderId = normalizeProviderId(rawProviderId);
       if (!canonicalProviderId || byProvider.has(canonicalProviderId)) return;
 
-      // Exclude providers with no active connections (or where all connections are deactivated)
-      const hasActiveConn = providerConnections.some(
-        (c) => normalizeProviderId(c.provider) === canonicalProviderId && c.isActive !== false
-      );
+      // Exclude providers with no active connections (or where all connections are deactivated).
+      // No-auth providers have none: they count unless blocked.
+      const hasActiveConn =
+        providerConnections.some(
+          (c) => normalizeProviderId(c.provider) === canonicalProviderId && c.isActive !== false
+        ) || isEnabledNoAuthProvider(canonicalProviderId, blockedProviders);
       if (!hasActiveConn) return;
 
       const resolvedName =
@@ -504,12 +532,14 @@ export default function HomePageClient({ machineId }: HomePageClientProps) {
         name ||
         providerConfig[canonicalProviderId]?.name ||
         rawProviderId;
+      const node = providerNodes.find(({ id }) => id?.toLowerCase() === canonicalProviderId);
 
       byProvider.set(canonicalProviderId, {
         id: canonicalProviderId,
         provider: canonicalProviderId,
         name: resolvedName,
         status: healthByProvider.get(canonicalProviderId) ?? "idle",
+        iconUrl: node?.iconUrl ?? undefined,
       });
     };
 
@@ -520,7 +550,7 @@ export default function HomePageClient({ machineId }: HomePageClientProps) {
     Object.keys(providerMetrics).forEach((provider) => addProvider(provider));
 
     return Array.from(byProvider.values());
-  }, [providerStats, providerMetrics, providerNodes, providerConnections]);
+  }, [providerStats, providerMetrics, providerNodes, providerConnections, blockedProviders]);
 
   const { lastProvider, errorProvider } = providerTopology;
 
@@ -569,7 +599,8 @@ export default function HomePageClient({ machineId }: HomePageClientProps) {
 
       setUpdateSteps(initialSteps);
 
-      const maxAttempts = channel === "docker-compose" ? 72 : 36;
+      // Docker rebuilds and host-side image pulls (docker-trigger) take longer than npm.
+      const maxAttempts = channel.startsWith("docker") ? 72 : 36;
 
       for (let attempt = 0; attempt < maxAttempts; attempt += 1) {
         await wait(5000);
@@ -673,6 +704,19 @@ export default function HomePageClient({ machineId }: HomePageClientProps) {
     [fetchData, t]
   );
 
+  // Managed update: the server stops during the swap, so follow the durable verdict.
+  const followManaged = (data: { operationId: string; to: string; from: string }) =>
+    runManagedUpdateFlow({
+      operationId: data.operationId,
+      targetVersion: data.to,
+      currentVersion: data.from,
+      t,
+      setSteps: setUpdateSteps,
+      setPhase: setUpdatePhase,
+      setUpdating,
+      notify: useNotificationStore.getState(),
+    });
+
   const handleUpdate = async () => {
     const notify = useNotificationStore.getState();
     setUpdating(true);
@@ -694,6 +738,10 @@ export default function HomePageClient({ machineId }: HomePageClientProps) {
           notify.error(extractApiErrorMessage(data, t("updateStartFailed")));
           setUpdating(false);
           setUpdatePhase("idle");
+          return;
+        }
+        if (data.operationId) {
+          await followManaged(data);
           return;
         }
         notify.success(data.message || t("updateStarted"));
@@ -770,13 +818,6 @@ export default function HomePageClient({ machineId }: HomePageClientProps) {
     }, 8000);
     return () => clearTimeout(timer);
   }, [updatePhase]);
-  const stepLabels: Record<string, string> = {
-    install: t("stepInstallPackage"),
-    rebuild: t("stepRebuildNativeModules"),
-    restart: t("stepRestartService"),
-    complete: t("stepComplete"),
-    error: t("stepError"),
-  };
   const showUpdateOverlay = updatePhase !== "idle";
 
   if (loading) {
@@ -792,118 +833,29 @@ export default function HomePageClient({ machineId }: HomePageClientProps) {
 
   return (
     <div className="flex flex-col gap-8">
-      {/* Update Progress Overlay */}
-      {showUpdateOverlay && (
-        <div className="fixed inset-0 z-[999] bg-black/60 backdrop-blur-sm flex items-center justify-center p-4">
-          <div className="bg-bg-main border border-border rounded-2xl shadow-2xl max-w-md w-full p-6">
-            <div className="flex items-center gap-3 mb-5">
-              <span className="material-symbols-outlined text-primary text-[28px] animate-spin">
-                progress_activity
-              </span>
-              <div>
-                <h3 className="text-lg font-bold">
-                  {updatePhase === "done"
-                    ? t("updateCompleteTitle")
-                    : updatePhase === "failed"
-                      ? t("updateFailedTitle")
-                      : t("updatingTitle")}
-                </h3>
-                <p className="text-xs text-text-muted mt-0.5">
-                  {updatePhase === "done"
-                    ? t("reloadNotice")
-                    : updatePhase === "failed"
-                      ? t("retryNotice")
-                      : t("restartNotice")}
-                </p>
-              </div>
-            </div>
+      {/* Update progress: a kit dialog that cannot be dismissed while the update runs */}
+      <UpdateProgressDialog
+        phase={updatePhase}
+        steps={updateSteps}
+        onDismiss={() => {
+          setUpdating(false);
+          setUpdatePhase("idle");
+          setUpdateSteps([]);
+          if (updatePhase === "done") globalThis.window.location.reload();
+        }}
+        onRetry={handleUpdate}
+      />
 
-            {/* Step list */}
-            <div className="flex flex-col gap-2">
-              {updateSteps
-                .filter((s) => s.step !== "complete" && s.step !== "error")
-                .map((s) => (
-                  <div
-                    key={s.step}
-                    className={`flex items-center gap-3 px-3 py-2.5 rounded-lg border transition-all ${
-                      s.status === "running"
-                        ? "border-primary/40 bg-primary/5"
-                        : s.status === "done"
-                          ? "border-green-500/30 bg-green-500/5"
-                          : s.status === "failed"
-                            ? "border-red-500/30 bg-red-500/5"
-                            : "border-border bg-bg-subtle"
-                    }`}
-                  >
-                    {s.status === "running" ? (
-                      <span className="material-symbols-outlined text-primary text-[18px] animate-spin">
-                        progress_activity
-                      </span>
-                    ) : s.status === "done" ? (
-                      <span className="material-symbols-outlined text-green-500 text-[18px]">
-                        check_circle
-                      </span>
-                    ) : s.status === "failed" ? (
-                      <span className="material-symbols-outlined text-red-500 text-[18px]">
-                        error
-                      </span>
-                    ) : (
-                      <span className="material-symbols-outlined text-amber-500 text-[18px]">
-                        warning
-                      </span>
-                    )}
-                    <div className="min-w-0 flex-1">
-                      <p className="text-sm font-medium">{stepLabels[s.step] || s.step}</p>
-                      <p className="text-xs text-text-muted truncate">{s.message}</p>
-                    </div>
-                  </div>
-                ))}
-
-              {/* Error message */}
-              {updateSteps.find((s) => s.step === "error") && (
-                <div className="mt-1 px-3 py-2.5 rounded-lg border border-red-500/30 bg-red-500/5 text-red-500">
-                  <p className="text-xs font-mono break-all">
-                    {updateSteps.find((s) => s.step === "error")?.message}
-                  </p>
-                </div>
-              )}
-
-              {/* Completion message */}
-              {updatePhase === "done" && (
-                <div className="mt-1 px-3 py-2.5 rounded-lg border border-green-500/30 bg-green-500/5">
-                  <p className="text-sm font-semibold text-green-500 flex items-center gap-2">
-                    <span className="material-symbols-outlined text-[18px]">check_circle</span>
-                    {updateSteps.find((s) => s.step === "complete")?.message || t("updateComplete")}
-                  </p>
-                  <p className="text-xs text-text-muted mt-1">{t("reloadingPageAutomatically")}</p>
-                </div>
-              )}
-            </div>
-
-            {/* Actions */}
-            {(updatePhase === "failed" || updatePhase === "done") && (
-              <div className="flex gap-2 mt-4">
-                <Button
-                  size="sm"
-                  fullWidth
-                  onClick={() => {
-                    setUpdating(false);
-                    setUpdatePhase("idle");
-                    setUpdateSteps([]);
-                    if (updatePhase === "done") globalThis.window.location.reload();
-                  }}
-                >
-                  {updatePhase === "done" ? t("reloadNow") : t("closeUpdate")}
-                </Button>
-                {updatePhase === "failed" && (
-                  <Button size="sm" variant="secondary" fullWidth onClick={handleUpdate}>
-                    {t("retryUpdate")}
-                  </Button>
-                )}
-              </div>
-            )}
-          </div>
-        </div>
+      {versionInfo?.restartRequired && versionInfo.installedVersion && !showUpdateOverlay && (
+        <p
+          role="status"
+          className="rounded-lg border border-warning/30 bg-warning/10 px-5 py-4 text-sm"
+        >
+          {t("npmRestartRequired", {
+            running: runningVersion,
+            installed: versionInfo.installedVersion,
+          })}
+        </p>
       )}
 
       {/* Update Notification Banner */}
@@ -912,11 +864,14 @@ export default function HomePageClient({ machineId }: HomePageClientProps) {
           <div className="flex flex-col gap-3 rounded-lg border border-primary/20 bg-primary/10 px-5 py-4 text-primary">
             <div className="flex min-h-[48px] items-center justify-between">
               <div className="flex min-w-0 items-center gap-4">
-                <span className="material-symbols-outlined shrink-0 text-[24px]">
-                  {isElectron && electronUpdateStatus.status === "downloading"
-                    ? "downloading"
-                    : "system_update_alt"}
-                </span>
+                <Icon
+                  name={
+                    isElectron && electronUpdateStatus.status === "downloading"
+                      ? "downloading"
+                      : "system_update_alt"
+                  }
+                  size={24}
+                />
                 <div>
                   <p className="font-semibold text-sm">
                     {t("updateAvailableTitle", {
@@ -947,6 +902,11 @@ export default function HomePageClient({ machineId }: HomePageClientProps) {
                       versionInfo.autoUpdateError || t("manualUpdateRequired")
                     )}
                   </p>
+                  {!isElectron &&
+                    !versionInfo.autoUpdateSupported &&
+                    versionInfo.manualUpdateCommand && (
+                      <ManualUpdateCommand command={versionInfo.manualUpdateCommand} />
+                    )}
                 </div>
               </div>
 
@@ -956,16 +916,13 @@ export default function HomePageClient({ machineId }: HomePageClientProps) {
                     <Button
                       size="sm"
                       onClick={() => globalThis.window.electronAPI?.downloadUpdate()}
-                      className="font-semibold"
                     >
                       {t("downloadUpdate")}
                     </Button>
                   )}
                   {electronUpdateStatus.status === "downloading" && (
                     <div className="flex items-center gap-2 px-3 py-1.5 rounded-lg bg-primary/20">
-                      <span className="material-symbols-outlined text-primary text-[16px] animate-spin">
-                        progress_activity
-                      </span>
+                      <Spinner size="sm" />
                       <span className="text-xs font-semibold">
                         {electronUpdateStatus.percent || 0}%
                       </span>
@@ -975,7 +932,7 @@ export default function HomePageClient({ machineId }: HomePageClientProps) {
                     <Button
                       size="sm"
                       onClick={() => globalThis.window.electronAPI?.installUpdate()}
-                      className="font-semibold animate-pulse"
+                      className="animate-pulse"
                     >
                       {t("restartAndInstall")}
                     </Button>
@@ -991,22 +948,25 @@ export default function HomePageClient({ machineId }: HomePageClientProps) {
                           setElectronUpdateStatus({ status: "error", message: err.message });
                         });
                       }}
-                      className="font-semibold"
                     >
                       {t("checkForUpdate")}
                     </Button>
                   )}
                 </div>
               ) : (
-                <Button
+                <GuardedAction
                   size="sm"
-                  onClick={versionInfo.autoUpdateSupported ? handleUpdate : undefined}
-                  disabled={updating || !versionInfo.autoUpdateSupported}
+                  onClick={handleUpdate}
+                  disabled={updating}
+                  reason={
+                    versionInfo.autoUpdateSupported
+                      ? undefined
+                      : versionInfo.autoUpdateError || t("manualUpdateRequired")
+                  }
                   className="ml-4 shrink-0 font-semibold"
-                  title={versionInfo.autoUpdateError || ""}
                 >
                   {versionInfo.autoUpdateSupported ? t("updateNow") : t("manualUpdate")}
-                </Button>
+                </GuardedAction>
               )}
             </div>
 
@@ -1024,17 +984,17 @@ export default function HomePageClient({ machineId }: HomePageClientProps) {
                       variant="secondary"
                       onClick={() =>
                         openExternal(
-                          `https://github.com/diegosouzapw/OmniRoute/releases/tag/v${versionInfo.latest}`
+                          `https://github.com/cheaper-inference/OmniRoute/releases/tag/v${versionInfo.latest}`
                         )
                       }
-                      className="font-semibold text-xs py-1"
+                      className="text-xs py-1"
                     >
                       {t("releaseNotes")}
                     </Button>
                     <Button
                       size="sm"
                       onClick={() => openExternal(electronDownload.url)}
-                      className="font-semibold text-xs py-1"
+                      className="text-xs py-1"
                     >
                       {electronDownload.label}
                     </Button>
@@ -1047,27 +1007,26 @@ export default function HomePageClient({ machineId }: HomePageClientProps) {
 
       {/* Quick Start (controlled by Appearance setting, default on) */}
       {showQuickStartOnHome && (
-        <Card>
-          <div className="flex flex-col gap-5">
-            <div className="flex items-center justify-between">
-              <div>
-                <h2 className="text-lg font-semibold">{t("quickStart")}</h2>
-                <p className="text-sm text-text-muted">{t("quickStartDesc")}</p>
-              </div>
+        <section className="flex flex-col gap-3">
+          <SectionHeader
+            title={t("quickStart")}
+            description={t("quickStartDesc")}
+            actions={
               <Link href="/docs" prefetch={false} className={DOCS_LINK}>
-                <span className="material-symbols-outlined text-[14px]">menu_book</span>
+                <Icon name="menu_book" size={14} />
                 {t("fullDocs")}
               </Link>
-            </div>
-
-            <ol className="grid grid-cols-1 md:grid-cols-2 gap-3 text-sm">
-              <li className="rounded-lg border border-border bg-bg-subtle p-4 flex gap-3">
-                <div className="flex items-center justify-center size-8 rounded-lg bg-primary/10 text-primary shrink-0">
-                  <span className="material-symbols-outlined text-[18px]">key</span>
-                </div>
-                <div>
-                  <span className="font-semibold">{t("step1Title")}</span>
-                  <p className="text-text-muted mt-0.5">
+            }
+          />
+          <WorkflowGuide
+            label={t("quickStart")}
+            items={[
+              {
+                id: "step1",
+                icon: <Icon name="key" size={18} />,
+                title: stripStepNumber(t("step1Title")),
+                description: (
+                  <>
                     {t.rich("step1Desc", {
                       endpoint: (chunks) => (
                         <Link
@@ -1079,16 +1038,15 @@ export default function HomePageClient({ machineId }: HomePageClientProps) {
                         </Link>
                       ),
                     })}
-                  </p>
-                </div>
-              </li>
-              <li className="rounded-lg border border-border bg-bg-subtle p-4 flex gap-3">
-                <div className="flex items-center justify-center size-8 rounded-lg bg-green-500/10 text-green-500 shrink-0">
-                  <span className="material-symbols-outlined text-[18px]">dns</span>
-                </div>
-                <div>
-                  <span className="font-semibold">{t("step2Title")}</span>
-                  <p className="text-text-muted mt-0.5">
+                  </>
+                ),
+              },
+              {
+                id: "step2",
+                icon: <Icon name="dns" size={18} />,
+                title: stripStepNumber(t("step2Title")),
+                description: (
+                  <>
                     {t.rich("step2Desc", {
                       providers: (chunks) => (
                         <Link href="/dashboard/providers" prefetch={false} className={INLINE_LINK}>
@@ -1096,27 +1054,21 @@ export default function HomePageClient({ machineId }: HomePageClientProps) {
                         </Link>
                       ),
                     })}
-                  </p>
-                </div>
-              </li>
-              <li className="rounded-lg border border-border bg-bg-subtle p-4 flex gap-3">
-                <div className="flex items-center justify-center size-8 rounded-lg bg-blue-500/10 text-blue-500 shrink-0">
-                  <span className="material-symbols-outlined text-[18px]">link</span>
-                </div>
-                <div>
-                  <span className="font-semibold">{t("step3Title")}</span>
-                  <p className="text-text-muted mt-0.5">
-                    {t("step3Desc", { url: currentEndpoint })}
-                  </p>
-                </div>
-              </li>
-              <li className="rounded-lg border border-border bg-bg-subtle p-4 flex gap-3">
-                <div className="flex items-center justify-center size-8 rounded-lg bg-amber-500/10 text-amber-500 shrink-0">
-                  <span className="material-symbols-outlined text-[18px]">analytics</span>
-                </div>
-                <div>
-                  <span className="font-semibold">{t("step4Title")}</span>
-                  <p className="text-text-muted mt-0.5">
+                  </>
+                ),
+              },
+              {
+                id: "step3",
+                icon: <Icon name="link" size={18} />,
+                title: stripStepNumber(t("step3Title")),
+                description: <>{t("step3Desc", { url: currentEndpoint })}</>,
+              },
+              {
+                id: "step4",
+                icon: <Icon name="analytics" size={18} />,
+                title: stripStepNumber(t("step4Title")),
+                description: (
+                  <>
                     {t.rich("step4Desc", {
                       logs: (chunks) => (
                         <Link href="/dashboard/logs" prefetch={false} className={INLINE_LINK}>
@@ -1129,12 +1081,12 @@ export default function HomePageClient({ machineId }: HomePageClientProps) {
                         </Link>
                       ),
                     })}
-                  </p>
-                </div>
-              </li>
-            </ol>
-          </div>
-        </Card>
+                  </>
+                ),
+              },
+            ]}
+          />
+        </section>
       )}
 
       {showProviderTopologyOnHome && (
@@ -1174,25 +1126,28 @@ function ProviderOverviewCard({
   const tc = useTranslations("common");
 
   const statusVariant =
-    item.errors > 0 ? "text-red-500" : item.connected > 0 ? "text-green-500" : "text-text-muted";
+    item.errors > 0 ? "text-error" : item.connected > 0 ? "text-success" : "text-text-muted";
 
   const authTypeConfig = {
-    "no-auth": { color: "bg-stone-500", label: t("noAuthLabel") },
-    free: { color: "bg-green-500", label: tc("free") },
-    oauth: { color: "bg-blue-500", label: t("oauthLabel") },
-    apikey: { color: "bg-amber-500", label: t("apiKeyLabel") },
+    "no-auth": { color: "bg-text-muted/30", label: t("noAuthLabel") },
+    free: { color: "bg-success", label: tc("free") },
+    oauth: { color: "bg-info", label: t("oauthLabel") },
+    apikey: { color: "bg-warning", label: t("apiKeyLabel") },
   };
   const authInfo = authTypeConfig[item.authType] || authTypeConfig.apikey;
 
   return (
-    <button
+    <Button
+      variant="outline"
       onClick={onClick}
-      className="border border-border rounded-lg p-3 hover:bg-surface/40 transition-colors text-left cursor-pointer w-full"
+      className="block h-auto min-h-0 w-full p-3 text-left"
     >
       <div className="flex items-center gap-2.5">
         <div
           className="size-8 rounded-lg flex items-center justify-center shrink-0"
-          style={{ backgroundColor: `${item.provider.color || "#888"}15` }}
+          style={{
+            backgroundColor: `color-mix(in srgb, ${item.provider.color || "var(--color-text-muted)"} 8%, transparent)`,
+          }}
         >
           <ProviderIcon providerId={item.provider.id} size={26} type="color" />
         </div>
@@ -1213,7 +1168,7 @@ function ProviderOverviewCard({
           {metrics && metrics.totalRequests > 0 && (
             <div className="flex items-center gap-2 mt-0.5">
               <span className="text-[10px] text-text-muted">
-                <span className="text-emerald-500">{metrics.totalSuccesses}</span>/
+                <span className="text-success">{metrics.totalSuccesses}</span>/
                 {t("requestsShort", { count: metrics.totalRequests })}
               </span>
               <span className="text-[10px] text-text-muted">{metrics.successRate}%</span>
@@ -1227,7 +1182,7 @@ function ProviderOverviewCard({
           <p className="text-[10px] text-text-muted">{tc("models")}</p>
         </div>
       </div>
-    </button>
+    </Button>
   );
 }
 
@@ -1268,12 +1223,12 @@ function ProviderModelsModal({
       <div className="flex flex-col gap-3">
         {/* Summary */}
         <div className="flex items-center gap-2 text-sm text-text-muted">
-          <span className="material-symbols-outlined text-[16px]">token</span>
+          <Icon name="token" size={16} />
           {models.length === 1
             ? t("modelAvailable", { count: models.length })
             : t("modelsAvailable", { count: models.length })}
           {provider.total > 0 && (
-            <span className="ml-auto text-xs text-green-500">
+            <span className="ml-auto text-xs text-success">
               ●{" "}
               {provider.connected === 1
                 ? t("connectionsActive", { count: provider.connected })
@@ -1283,15 +1238,11 @@ function ProviderModelsModal({
         </div>
 
         {models.length === 0 ? (
-          <div className="text-center py-6">
-            <span className="material-symbols-outlined text-[32px] text-text-muted mb-2">
-              search_off
-            </span>
-            <p className="text-sm text-text-muted">{t("noModelsAvailable")}</p>
-            <p className="text-xs text-text-muted mt-1">
-              {t("configureFirst", { providers: ts("providers") })}
-            </p>
-          </div>
+          <EmptyState
+            icon="search_off"
+            title={t("noModelsAvailable")}
+            description={t("configureFirst", { providers: ts("providers") })}
+          />
         ) : (
           <div className="flex flex-col gap-1 max-h-[400px] overflow-y-auto">
             {models.map((m) => (
@@ -1307,15 +1258,15 @@ function ProviderModelsModal({
                     </p>
                   )}
                 </div>
-                <button
+                <Button
+                  variant="ghost"
+                  size="icon-sm"
+                  icon={copiedModel === m.fullModel ? "check" : "content_copy"}
                   onClick={() => handleCopy(m.fullModel)}
-                  className="shrink-0 ml-2 p-1.5 rounded-lg text-text-muted hover:text-text-main hover:bg-bg-subtle transition-colors opacity-0 group-hover:opacity-100"
                   title={t("copyModelName")}
-                >
-                  <span className="material-symbols-outlined text-[14px]">
-                    {copiedModel === m.fullModel ? "check" : "content_copy"}
-                  </span>
-                </button>
+                  aria-label={t("copyModelName")}
+                  className="ml-2 shrink-0 text-text-muted opacity-0 group-hover:opacity-100 focus-visible:opacity-100"
+                />
               </div>
             ))}
           </div>
@@ -1330,7 +1281,7 @@ function ProviderModelsModal({
             onClick={() => navigateTo(`/dashboard/providers/${provider.id}`)}
             className="flex-1"
           >
-            <span className="material-symbols-outlined text-[14px] mr-1">settings</span>
+            <Icon name="settings" size={14} />
             {t("configureProvider")}
           </Button>
           <Button variant="ghost" size="sm" onClick={onClose}>

@@ -12,15 +12,18 @@ import {
 } from "./shared/index.js";
 import type { OmniRouteRawCombo, OmniRouteRawModelEntry } from "./shared/index.js";
 import { buildProviderPayload, collectCatalog } from "./catalog.js";
+import type { StableModelInfo, StableProviderInfo } from "./catalog.js";
+import { usesModelsComboSource } from "./combos-source.js";
 import {
   UNREACHABLE_COOLDOWN_MS,
+  MIN_REFRESH_INTERVAL_MS,
   memoryCacheKey,
   readDiskSnapshot,
   snapshotIdentityFingerprint,
   writeDiskSnapshot,
   type CatalogSnapshot,
 } from "./cache.js";
-import { assertContext } from "./compat.js";
+import { startRefreshLoop } from "./refresh-loop.js";
 import { type ApiKeyOrigin, resolveApiKey, warnIfMissing } from "./credentials.js";
 import { createSourceErrorReporter } from "./enrichment-report.js";
 import { sanitizeToolSchemasFor } from "./gemini-language.js";
@@ -30,7 +33,11 @@ import {
   parsePluginOptions,
   resolveTimeouts,
   toResolvedOptions,
+  warnOnIgnoredFreeSignals,
 } from "./options.js";
+
+/** A host registration is the SDK's own type, read back from its context. */
+type HostRegistration = Awaited<ReturnType<Plugin.Context["provider"]["transform"]>>;
 
 /**
  * A fetch result that says whether it succeeded. Returning a bare `[]` on
@@ -46,9 +53,6 @@ let warnedMemoryNoToken = false;
 interface RefreshState {
   entries: Map<string, CatalogSnapshot>;
   inFlight: Map<string, Promise<CatalogSnapshot>>;
-  fingerprint: string | undefined;
-  /** Digest of the optional tier, so a reload only follows a real change. */
-  optionalFingerprint: string | undefined;
   /**
    * When the last refresh found the gateway unreachable, skip the network
    * until this timestamp and serve last-known-good instead. Without it every
@@ -63,7 +67,6 @@ export { toResolvedOptions } from "./options.js";
 export default Plugin.define({
   id: PLUGIN_ID,
   setup: async (ctx) => {
-    assertContext(ctx);
     const parsed = parsePluginOptions(ctx.options);
     const X = parsed.providerId;
     const resolved = toResolvedOptions(parsed);
@@ -72,6 +75,7 @@ export default Plugin.define({
     resolved.logger = log;
     resolved.logLevel = parsed.logLevel;
     resolved.startupDebug = parsed.startupDebug;
+    warnOnIgnoredFreeSignals(ctx.options, parsed, (message) => log.warn(message));
     log.info(`[omniroute-v2] init providerId=${X}`);
     // The inference key stands in below when no management token is set, and
     // gateways usually reject that stand-in with 401/403. Say so once here,
@@ -103,10 +107,13 @@ export default Plugin.define({
     const state: RefreshState = {
       entries: new Map(),
       inFlight: new Map(),
-      fingerprint: undefined,
-      optionalFingerprint: undefined,
       unreachableUntil: 0,
     };
+
+    // Per-installation stopped flag for the background refresh loop. Declared
+    // up front so the closures below can reference it without a temporal
+    // dead zone, and so a tick that lands after teardown publishes nothing.
+    let stopped = false;
 
     // The credential the host holds wins over one written in config, so a
     // user who connected the integration from the UI never has to paste a
@@ -136,9 +143,16 @@ export default Plugin.define({
       if (credentialChecked && apiKeyOrigin !== "missing") return;
       const next = await resolveApiKey(ctx, X, parsed.apiKey, log);
       const moved = next.key !== resolved.apiKey;
+      const previousCacheKey = cacheKey;
       resolved.apiKey = next.key;
       apiKeyOrigin = next.origin;
-      if (moved) ({ cacheKey, identityFingerprint } = credentialsOf());
+      if (moved) {
+        ({ cacheKey, identityFingerprint } = credentialsOf());
+        // Drop the stale entry so the memory cache does not grow across a
+        // credential change.
+        state.entries.delete(previousCacheKey);
+        state.inFlight.delete(previousCacheKey);
+      }
       if (!credentialChecked) warnIfMissing(next, X, log);
       else if (moved) log.info(`[omniroute-v2] API key picked up from the ${next.origin} source`);
       credentialChecked = true;
@@ -166,6 +180,10 @@ export default Plugin.define({
       resolved.managementReadToken === undefined
     );
     const fetchCombosSafe = async (): Promise<SourceResult<OmniRouteRawCombo[]>> => {
+      if (resolved.combos === false) return { ok: true, value: [] };
+      // Opt-in models source: the combo rows already arrive in /v1/models,
+      // so /api/combos is not requested at all (default "api" keeps it).
+      if (usesModelsComboSource(resolved)) return { ok: true, value: [] };
       try {
         return {
           ok: true,
@@ -272,7 +290,7 @@ export default Plugin.define({
         enrichment: previous?.enrichment ?? new Map(),
         fetchedAt: Date.now(),
       };
-      if (models.length > 0) {
+      if (!stopped && models.length > 0) {
         state.entries.set(cacheKey, snapshot);
         await writeDiskSnapshot(X, snapshot, identityFingerprint, log);
       }
@@ -302,6 +320,7 @@ export default Plugin.define({
         SourceResult<OmniRouteEnrichmentMap>,
       ]
     ): Promise<void> {
+      if (stopped) return;
       if (state.entries.get(cacheKey) !== base) return;
       // Per source: a success replaces (even with an empty answer — that is
       // the gateway's answer), a failure keeps what we had.
@@ -316,35 +335,22 @@ export default Plugin.define({
         upgraded.providers === base.providers &&
         upgraded.enrichment === base.enrichment;
       if (unchanged) return;
-      state.entries.set(cacheKey, upgraded);
+      const upgradedKey = cacheKey;
+      state.entries.set(upgradedKey, upgraded);
       if (upgraded.models.length > 0) {
         await writeDiskSnapshot(X, upgraded, identityFingerprint, log);
       }
-      // Reload only when the optional tier actually moved: the catalog
-      // fingerprint covers ids alone, so without this the host would rebuild
-      // its catalog once per TTL window for an identical result.
-      const optionalFingerprint = optionalTierFingerprint(
-        upgraded.providers ?? [],
-        upgraded.enrichment,
-        upgraded.combos
-      );
-      const optionalChanged = state.optionalFingerprint !== optionalFingerprint;
-      state.optionalFingerprint = optionalFingerprint;
-      if (optionalChanged) {
-        try {
-          await ctx.provider.reload();
-        } catch (err) {
-          log.warn(
-            `[omniroute-v2] provider reload after late sources failed, keeping current catalog: ${err instanceof Error ? err.message : String(err)}`
-          );
-        }
+      // Rebuild the payload before telling the host to replay the transform.
+      if (cacheKey === upgradedKey && state.entries.get(upgradedKey) === upgraded) {
+        await enqueueCatalogPublish(upgraded);
       }
     }
 
-    function loadSnapshot(): Promise<CatalogSnapshot> {
+    function loadSnapshot(force = false): Promise<CatalogSnapshot> {
       const now = Date.now();
       const hit = state.entries.get(cacheKey);
-      if (hit && hit.fetchedAt + resolved.modelCacheTtlMs > now) return Promise.resolve(hit);
+      if (!force && hit && hit.fetchedAt + resolved.modelCacheTtlMs > now)
+        return Promise.resolve(hit);
       // Cooldown after a total models failure: skip the network until it
       // lapses. Serves last-known-good when one exists; otherwise the refresh
       // below still runs (nothing to serve, no point pretending).
@@ -394,27 +400,25 @@ export default Plugin.define({
     // The transform callback is synchronous, so it cannot await the fetch:
     // setup publishes first, then the host replays the callback (during
     // registration and on every reload) and reads the published snapshot.
-    let latest: { info: unknown; models: unknown[] } | undefined;
-    const refreshAndPublish = async (): Promise<void> => {
-      await ensureCredential();
-      await ensureWarmSnapshot();
-      const snapshot = await loadSnapshot();
-      let effective = snapshot;
-      if (snapshot.models.length === 0) {
-        const stale = state.entries.get(cacheKey);
-        if (stale !== undefined && stale.models.length > 0) {
-          log.warn(
-            `[omniroute-v2] models fetch returned empty, keeping last-known catalog (${stale.models.length} models, ${stale.combos.length} combos)`
-          );
-          effective = stale;
-        }
-      }
-      const counts = await (async (): Promise<{
-        models: number;
-        combos: number;
-      }> => {
-        // fetcher-level fail-open covers fetches; this guard covers mapper throws.
-        try {
+    type PublishedCatalog = {
+      payload: { info: StableProviderInfo; models: StableModelInfo[] };
+      fingerprint: string;
+    };
+    let latest: PublishedCatalog | undefined;
+    let appliedFingerprint: string | undefined;
+    let providerRegistered = false;
+    let refreshEpoch = 0;
+    let lastAttempt: { epoch: number; fingerprint: string } | undefined;
+    let publishTail = Promise.resolve();
+
+    function enqueueCatalogPublish(fallback: CatalogSnapshot): Promise<void> {
+      const publishKey = cacheKey;
+      const epoch = refreshEpoch;
+      publishTail = publishTail
+        .then(async () => {
+          if (stopped || cacheKey !== publishKey) return;
+          const cached = state.entries.get(publishKey);
+          const effective = cached ?? fallback;
           const collected = await collectCatalog(resolved, {
             onSourceError: reportSourceError,
             models: async () => effective.models,
@@ -422,64 +426,89 @@ export default Plugin.define({
             providers: async () => effective.providers ?? [],
             enrichment: async () => effective.enrichment ?? new Map(),
           });
+          // A late optional result may have queued a newer snapshot while we
+          // were collecting this one. Let the queued publication handle it.
+          if (stopped || cacheKey !== publishKey || state.entries.get(publishKey) !== cached)
+            return;
+
           const payload = buildProviderPayload(collected, resolved);
-          latest = payload as unknown as { info: unknown; models: unknown[] };
-          return collected.counts;
-        } catch (err) {
+          const fingerprint = JSON.stringify([
+            publishKey,
+            catalogContentFingerprint(effective.models, effective.combos),
+            optionalTierFingerprint(
+              effective.providers ?? [],
+              effective.enrichment,
+              effective.combos
+            ),
+            // Usage memory can restore models without changing those source snapshots.
+            payload.models.map((model) => model.id).sort(),
+          ]);
+          latest = { payload, fingerprint };
+
+          if (!providerRegistered || appliedFingerprint === fingerprint) return;
+          if (lastAttempt?.epoch === epoch && lastAttempt.fingerprint === fingerprint) return;
+          lastAttempt = { epoch, fingerprint };
+          const previouslyApplied = appliedFingerprint;
+          try {
+            await ctx.provider.reload();
+          } catch (err) {
+            if (appliedFingerprint === fingerprint) appliedFingerprint = previouslyApplied;
+            log.warn(
+              `[omniroute-v2] provider reload failed, keeping current catalog: ${err instanceof Error ? err.message : String(err)}`
+            );
+          }
+        })
+        .catch((err: unknown) => {
           log.warn(
             `[omniroute-v2] catalog publish failed, keeping current catalog: ${err instanceof Error ? err.message : String(err)}`
           );
-          return { models: 0, combos: 0 };
-        }
-      })();
-      void counts;
-      const fingerprint = catalogContentFingerprint(effective.models, effective.combos);
-      const changed = state.fingerprint !== undefined && state.fingerprint !== fingerprint;
-      state.fingerprint = fingerprint;
-      if (changed) {
-        await Promise.resolve();
-        try {
-          await ctx.provider.reload();
-        } catch (err) {
-          log.warn(
-            `[omniroute-v2] provider reload failed, keeping current catalog: ${err instanceof Error ? err.message : String(err)}`
-          );
-        }
+        });
+      return publishTail;
+    }
+
+    const refreshAndPublish = async (options?: { force?: boolean }): Promise<void> => {
+      if (stopped) return;
+      refreshEpoch += 1;
+      await ensureCredential();
+      if (stopped) return;
+      await ensureWarmSnapshot();
+      if (stopped) return;
+      const snapshot = await loadSnapshot(options?.force === true);
+      if (stopped) return;
+      const cached = state.entries.get(cacheKey);
+      if (snapshot.models.length === 0 && cached && cached.models.length > 0) {
+        log.warn(
+          `[omniroute-v2] models fetch returned empty, keeping last-known catalog (${cached.models.length} models, ${cached.combos.length} combos)`
+        );
       }
+      await enqueueCatalogPublish(snapshot);
     };
-    // Publish before returning so the first transform replay already has
-    // data; without a key this degrades to an empty provider, not a crash.
-    // A host throw in `editor.add` must not reject setup: the catalog is
-    // the job, and a failed publish keeps the previous one.
+
+    // Publish before returning so the first replay already has a catalog.
     await refreshAndPublish();
     const providerRegistration = ctx.provider.transform((editor) => {
-      if (latest !== undefined) {
-        try {
-          editor.add(latest as never);
-        } catch (err) {
-          log.warn(
-            `[omniroute-v2] catalog publish failed, keeping current catalog: ${err instanceof Error ? err.message : String(err)}`
-          );
-        }
+      if (stopped || latest === undefined) return;
+      const candidate = latest;
+      try {
+        editor.add(candidate.payload);
+        // Reload may resolve without running the transform. Retry next tick
+        // unless the host actually consumed this publication.
+        appliedFingerprint = candidate.fingerprint;
+      } catch (err) {
+        log.warn(
+          `[omniroute-v2] catalog publish failed, keeping current catalog: ${err instanceof Error ? err.message : String(err)}`
+        );
       }
     });
-    const integrationHook = (ctx.integration as unknown as { transform?: unknown } | undefined)
-      ?.transform;
+    const integrationTransform = ctx.integration?.transform;
     // A host that exposes the hook but throws while registering it must cost
     // the plugin nothing but the connect action: the throw happens OUTSIDE
     // any await, so only a call-site guard catches it (an await-guard alone
     // would let a synchronous throw escape setup and kill the catalog).
-    let integrationRegistration: unknown;
-    if (typeof integrationHook === "function") {
+    let integrationRegistration: ReturnType<Plugin.Context["integration"]["transform"]> | undefined;
+    if (typeof integrationTransform === "function") {
       try {
-        integrationRegistration = (
-          integrationHook as (
-            cb: (draft: {
-              update: (id: string, fn: (i: { name: string }) => void) => void;
-              method: { update: (input: unknown) => void };
-            }) => void
-          ) => unknown
-        )((draft) => {
+        integrationRegistration = integrationTransform((draft) => {
           draft.update(X, (integration) => {
             integration.name = parsed.displayName ?? "OmniRoute";
           });
@@ -501,24 +530,15 @@ export default Plugin.define({
      * still structured data. A host without the domain stays loadable,
      * minus the sanitising.
      */
-    const languageHook = (ctx.aisdk as unknown as { hook?: unknown } | undefined)?.hook;
+    const languageHook = ctx.aisdk?.hook;
     // A host that rejects this registration must cost the catalog nothing: the
     // plugin is a catalog first, and tool-schema cleaning is an extra.
-    let languageRegistration: Promise<{ dispose: () => Promise<void> }> | undefined;
+    let languageRegistration: Promise<HostRegistration> | undefined;
     if (parsed.geminiSanitization !== false && typeof languageHook === "function") {
       try {
-        languageRegistration = (
-          languageHook as (
-            name: string,
-            cb: (input: { model: { providerID: string; id: string }; language?: unknown }) => void
-          ) => Promise<{ dispose: () => Promise<void> }>
-        )("language", (input) => {
+        languageRegistration = languageHook("language", (input) => {
           if (input.model.providerID !== X) return;
-          input.language = sanitizeToolSchemasFor(
-            input.language as never,
-            input.model.id,
-            log
-          ) as unknown as undefined;
+          input.language = sanitizeToolSchemasFor(input.language, input.model.id, log);
         });
       } catch (err) {
         log.warn(
@@ -536,20 +556,11 @@ export default Plugin.define({
      * wrap fetch, never assign `sdk`. Gated on the opt-in `telemetry` flag
      * (off by default).
      */
-    const sdkHook = (ctx.aisdk as unknown as { hook?: unknown } | undefined)?.hook;
-    let sdkRegistration: Promise<{ dispose: () => Promise<void> }> | undefined;
+    const sdkHook = ctx.aisdk?.hook;
+    let sdkRegistration: Promise<HostRegistration> | undefined;
     if (parsed.telemetry === true && typeof sdkHook === "function") {
       try {
-        sdkRegistration = (
-          sdkHook as (
-            name: string,
-            cb: (input: {
-              model: { providerID: string; id: string };
-              package: string;
-              options: Record<string, unknown>;
-            }) => void
-          ) => Promise<{ dispose: () => Promise<void> }>
-        )("sdk", (input) => {
+        sdkRegistration = sdkHook("sdk", (input) => {
           if (input.model.providerID !== X) return;
           if (!input.package.includes("@ai-sdk/openai-compatible")) return;
           input.options.telemetry = true;
@@ -561,33 +572,114 @@ export default Plugin.define({
       }
     }
 
-    await providerRegistration;
+    const providerReg: HostRegistration = await providerRegistration;
+    providerRegistered = true;
+    const currentSnapshot = state.entries.get(cacheKey);
+    if (
+      currentSnapshot !== undefined &&
+      (latest === undefined || latest.fingerprint !== appliedFingerprint)
+    ) {
+      await enqueueCatalogPublish(currentSnapshot);
+    }
+    let integrationReg: HostRegistration | undefined;
     if (integrationRegistration !== undefined) {
       try {
-        await integrationRegistration;
+        integrationReg = await integrationRegistration;
       } catch (err) {
         log.warn(
           `[omniroute-v2] host refused the integration hook, the connect action will be missing: ${err instanceof Error ? err.message : String(err)}`
         );
       }
     }
+    let languageReg: HostRegistration | undefined;
     if (languageRegistration !== undefined) {
       try {
-        await languageRegistration;
+        languageReg = await languageRegistration;
       } catch (err) {
         log.warn(
           `[omniroute-v2] language-model hook registration failed, Gemini tool schemas will not be cleaned: ${err instanceof Error ? err.message : String(err)}`
         );
       }
     }
+    let sdkReg: HostRegistration | undefined;
     if (sdkRegistration !== undefined) {
       try {
-        await sdkRegistration;
+        sdkReg = await sdkRegistration;
       } catch (err) {
         log.warn(
           `[omniroute-v2] sdk hook registration failed, inference telemetry will not be marked: ${err instanceof Error ? err.message : String(err)}`
         );
       }
     }
+
+    // Background refresh loop: keep the served catalog aligned with the
+    // gateway. The first publish above already populated `latest`; the loop
+    // only re-runs refreshAndPublish on the configured TTL.
+    // Deduplicate setups of the same provider in the same host location.
+    // A different location serves its own provider registry and needs its
+    // own refresh loop, even when both installations share a disk snapshot.
+    const registryKey = Symbol.for("omniroute.opencode-plugin-v2.refresh-loops");
+    const g = globalThis as unknown as Record<
+      symbol,
+      Map<string, { stop: () => void; state: RefreshState }>
+    >;
+    if (!g[registryKey]) g[registryKey] = new Map();
+    const registry = g[registryKey];
+    const loopKey = ctx.location
+      ? JSON.stringify([X, ctx.location.directory, ctx.location.workspaceID ?? null])
+      : X;
+    const existing = registry.get(loopKey);
+    if (existing) {
+      try {
+        existing.stop();
+      } catch {
+        // ignore
+      }
+    }
+
+    const stopLoop = startRefreshLoop({
+      intervalMs: Math.max(MIN_REFRESH_INTERVAL_MS, resolved.modelCacheTtlMs),
+      refresh: () => refreshAndPublish({ force: true }),
+      logger: log,
+    });
+
+    // Cleanup returned to the host: flag the installation as stopped (a tick
+    // already in flight then publishes nothing), clear the timer and drop the
+    // registry entry. The entry carries `state` only so tests can inspect the
+    // memory cache.
+    const stop = () => {
+      stopped = true;
+      try {
+        stopLoop();
+      } catch {
+        // ignore
+      }
+      if (registry.get(loopKey)?.stop === stop) registry.delete(loopKey);
+    };
+
+    registry.set(loopKey, { stop, state });
+
+    // The host calls this on a watcher reload. Stop the loop first so a refresh
+    // tick cannot fetch the catalog or reload the provider while registrations
+    // are being removed, then release every registration it handed us — without
+    // the dispose() calls a reload leaves the previous provider/integration/hooks
+    // live and the catalog is published twice. A failed dispose is logged,
+    // never absorbed silently on a path that changes the catalog.
+    const cleanup: Plugin.Cleanup = async () => {
+      stop();
+      for (const registration of [providerReg, integrationReg, languageReg, sdkReg]) {
+        if (registration === undefined) continue;
+        try {
+          await registration.dispose();
+        } catch (err) {
+          log.warn(
+            `[omniroute-v2] registration dispose failed during cleanup, keeping the catalog consistent: ${err instanceof Error ? err.message : String(err)}`
+          );
+        }
+      }
+      stop();
+    };
+
+    return cleanup;
   },
 });

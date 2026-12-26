@@ -17,16 +17,20 @@ const CTA_URL = "https://cheaperinference.com/?utm_source=omniroute";
 vi.mock("next-intl", () => ({ useTranslations: () => (k: string) => k }));
 vi.mock("@/shared/components/ProviderIcon", () => ({ default: () => null }));
 
-async function renderBanner(): Promise<HTMLDivElement> {
+async function renderBanner(storeEdition = false): Promise<HTMLDivElement> {
   vi.resetModules();
   const { default: CheaperInferenceSponsorBanner } =
     await import("../../../src/app/(dashboard)/dashboard/CheaperInferenceSponsorBanner");
+  const { StoreEditionProvider } = await import("@/shared/hooks/useStoreEdition");
 
   const container = document.createElement("div");
   document.body.appendChild(container);
   const root = createRoot(container);
   act(() => {
-    root.render(<CheaperInferenceSponsorBanner />);
+    const banner = <CheaperInferenceSponsorBanner />;
+    root.render(
+      storeEdition ? <StoreEditionProvider value={true}>{banner}</StoreEditionProvider> : banner
+    );
   });
   return container;
 }
@@ -60,6 +64,32 @@ describe("CheaperInferenceSponsorBanner", () => {
     expect(container.textContent).toContain("partnerLinkNote");
     const link = container.querySelector("a[href]");
     expect(link?.getAttribute("title")).toBe("partnerLinkNote");
+  });
+
+  it("renders nothing in the Microsoft Store edition", async () => {
+    const container = await renderBanner(true);
+    expect(container.innerHTML).toBe("");
+  });
+
+  it("keeps the partner-link note and the CTA ink at AA contrast (KEA-7886 P7)", async () => {
+    const container = await renderBanner();
+    const note = Array.from(container.querySelectorAll("span")).find(
+      (el) => el.textContent === "partnerLinkNote"
+    );
+    expect(note).toBeDefined();
+    // Was text-[9px] text-text-muted/70 (axe color-contrast on /dashboard).
+    expect(note?.className).toContain("text-text-muted");
+    expect(note?.className).not.toMatch(/text-\[9px\]|text-text-muted\/\d+/);
+  });
+
+  it("tints the banner with the partner brand and leaves the CTA to the kit button", async () => {
+    const container = await renderBanner();
+    const banner = container.querySelector<HTMLElement>("[role='complementary']");
+    expect(banner?.classList.contains("ci-brand-tint")).toBe(true);
+    expect(banner?.style.getPropertyValue("--ci-brand")).toBe("#31f889");
+    const cta = container.querySelector("a[href]");
+    expect(cta?.className).toContain("ci-button");
+    expect(cta?.className).not.toMatch(/#[0-9a-fA-F]{3,8}/);
   });
 
   it("hides after dismissal and stays hidden on re-render", async () => {

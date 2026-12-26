@@ -12,6 +12,8 @@
  * @module lib/gracefulShutdown
  */
 
+import { setTimeout as delay } from "node:timers/promises";
+
 import { markServerStopping } from "@/lib/serverLifecycle";
 
 /** Grace period before forced exit (default 30s, configurable) */
@@ -101,6 +103,33 @@ async function waitForDrain(): Promise<void> {
 }
 
 /**
+ * Wait for the follow-ups a request started after answering (a new connection's auto-test and
+ * auto-sync) before cleanup closes the database they write to — within the same shutdown budget.
+ */
+async function waitForConnectionFollowUpsBefore(deadline: number): Promise<void> {
+  const { getPendingConnectionFollowUpCount, waitForConnectionFollowUps } =
+    await import("@/lib/providers/connectionFollowUps");
+  const pending = getPendingConnectionFollowUpCount();
+  if (pending === 0) return;
+  console.log(`[Shutdown] Waiting for ${pending} connection follow-up(s)...`);
+  if (await waitForConnectionFollowUps(Math.max(0, deadline - Date.now()))) {
+    console.log("[Shutdown] Connection follow-ups settled.");
+  } else {
+    console.warn(
+      `[Shutdown] Timeout with ${getPendingConnectionFollowUpCount()} connection follow-up(s) still running. Continuing.`
+    );
+  }
+}
+
+async function stopWebhookDeliveriesBefore(deadline: number): Promise<void> {
+  const { stopWebhookDeliveryWorker } = await import("@/lib/webhooks/webhookQueue");
+  await Promise.race([
+    stopWebhookDeliveryWorker(),
+    delay(Math.max(0, deadline - Date.now()), undefined, { ref: false }),
+  ]).catch(() => console.warn("[Shutdown] Webhook delivery worker could not finish"));
+}
+
+/**
  * Perform cleanup: close DB connections, flush logs.
  */
 async function cleanup(): Promise<void> {
@@ -112,6 +141,7 @@ async function cleanup(): Promise<void> {
       { closeLogRotation },
       { closeSharedLoggerResource },
       { closeCallLogSaves },
+      { closeOrphanScanCursor },
     ] = await Promise.all([
       import("@omniroute/open-sse/mcp-server/audit.ts"),
       import("@/lib/db/core"),
@@ -119,6 +149,7 @@ async function cleanup(): Promise<void> {
       import("@/lib/logRotation"),
       import("@/shared/utils/loggerResource"),
       import("@/lib/usage/callLogs"),
+      import("@/lib/usage/callLogRotation"),
     ]);
     const flushResult = await flushSpendBatchWriter();
     if (flushResult.flushedEntries > 0) {
@@ -127,6 +158,20 @@ async function cleanup(): Promise<void> {
       );
     }
     await closeCallLogSaves();
+    // Drop the resumable orphan-scan position so no call-log directory state survives shutdown.
+    closeOrphanScanCursor();
+    try {
+      const { flushPayloadTraffic } = await import("@/lib/db/proxyTraffic");
+      flushPayloadTraffic();
+    } catch {
+      /* proxy traffic metering never blocks shutdown; it reports its own persistence gaps */
+    }
+    try {
+      const { flushSemanticCacheMetrics } = await import("@/lib/semanticCacheMetrics");
+      flushSemanticCacheMetrics();
+    } catch {
+      /* cache telemetry never blocks shutdown */
+    }
     if (closeAuditDb()) {
       console.log("[Shutdown] MCP audit database checkpointed and closed.");
     }
@@ -159,6 +204,15 @@ async function cleanup(): Promise<void> {
       /* feature unused */
     }
 
+    // Pooled ZCode app-server clients must not outlive the server.
+    try {
+      const { stopZcodeAppServerPool } =
+        await import("@omniroute/open-sse/executors/zcodeClientPool.ts");
+      await stopZcodeAppServerPool();
+    } catch {
+      /* feature unused */
+    }
+
     await closeSharedLoggerResource();
     closeLogRotation();
     console.log("[Shutdown] Logger transport and log rotation stopped.");
@@ -179,7 +233,12 @@ export function requestGracefulShutdown(signal: string): Promise<void> {
   state.shutdownPromise = (async () => {
     console.log(`\n[Shutdown] Received ${signal}. Draining ${state.activeRequests} request(s)...`);
 
+    const deadline = Date.now() + SHUTDOWN_TIMEOUT_MS;
     await waitForDrain();
+    await Promise.all([
+      waitForConnectionFollowUpsBefore(deadline),
+      stopWebhookDeliveriesBefore(deadline),
+    ]);
     await cleanup();
 
     console.log("[Shutdown] Bye.");

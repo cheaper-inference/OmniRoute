@@ -16,6 +16,7 @@
 
 import fs from "node:fs";
 import path from "node:path";
+import { resolveDataDir } from "../dataPaths";
 import { getCatalog, refreshCatalog } from "./catalog";
 import { parseOpenapi } from "./openapiParser";
 import { parseCliRegistry } from "./cliRegistryParser";
@@ -32,8 +33,9 @@ const GENERATED_COMMENT =
 const CUSTOM_START_MARKER = "<!-- skill:custom-start -->";
 const CUSTOM_END_MARKER = "<!-- skill:custom-end -->";
 
-// Runnable examples for commands whose syntax alone would omit safety-critical flags.
+// Runnable examples for commands that need concrete arguments or safety-critical flags.
 const CLI_PREVIEW_EXAMPLES: Record<string, string> = {
+  "sync pull [outPath]": "sync pull omniroute-export.tar.gz",
   "models test-add <model>":
     "models test-add example-model --provider example-provider --connection example-connection --dry-run",
 };
@@ -142,8 +144,9 @@ function buildApiDocuments(skill: AgentSkill, sources: BuildSources): ApiSkillDo
     );
   } else {
     lines.push(
-      "All requests require a valid Bearer token or session cookie. " +
-        "Obtain a token via `POST /api/auth/login` or configure `REQUIRE_API_KEY=false` for local development."
+      "`POST /api/auth/login` returns an `auth_token` session cookie. Management routes (`/api/*`) accept that cookie " +
+        "or `Authorization: Bearer <key>` with an API key that has the `manage` scope. " +
+        "The client API (`/v1/*`) needs a Bearer API key only when `REQUIRE_API_KEY=true`."
     );
   }
   lines.push("");
@@ -296,7 +299,7 @@ export function buildSkillMarkdown(
  * Assembles the full file content string from frontmatter + body.
  */
 function assembleFileContent(fm: { name: string; description: string }, body: string): string {
-  return serializeFrontmatter(fm) + body;
+  return serializeFrontmatter(fm) + "\n" + body;
 }
 
 function readReferenceFile(skillDir: string, referencePath: string): string | undefined {
@@ -304,6 +307,38 @@ function readReferenceFile(skillDir: string, referencePath: string): string | un
     return fs.readFileSync(path.join(skillDir, referencePath), "utf-8");
   } catch {
     return undefined;
+  }
+}
+
+/**
+ * Lists the directories prune looks at. Refuses an output dir that is, contains or sits inside
+ * `<DATA_DIR>/skills`: the file_read/file_write workspaces live there (src/lib/skills/builtins.ts)
+ * and prune would delete them (#21014).
+ */
+function listPrunableDirs(outputBase: string, report: GeneratorReport): string[] {
+  const protectedDir = path.join(resolveDataDir(), "skills");
+  const isWithin = (parent: string, child: string): boolean => {
+    const relative = path.relative(parent, child);
+    return relative.split(path.sep)[0] !== ".." && !path.isAbsolute(relative);
+  };
+  if (isWithin(outputBase, protectedDir) || isWithin(protectedDir, outputBase)) {
+    report.errors.push({
+      id: "prune",
+      error:
+        `Refusing to prune "${outputBase}": it overlaps "${protectedDir}", which holds the ` +
+        "file_read/file_write skill workspaces. Set OMNIROUTE_SKILLS_OUTPUT_DIR to a directory of " +
+        "its own, such as <DATA_DIR>/agent-skills.",
+    });
+    return [];
+  }
+  try {
+    return fs
+      .readdirSync(outputBase, { withFileTypes: true })
+      .filter((e) => e.isDirectory())
+      .map((e) => e.name);
+  } catch {
+    // outputDir doesn't exist yet — no orphans
+    return [];
   }
 }
 
@@ -319,14 +354,20 @@ function readReferenceFile(skillDir: string, referencePath: string): string | un
  *   - dryRun=false + prune=true: deletes orphan directories.
  */
 export async function generateAgentSkills(opts: GeneratorOptions): Promise<GeneratorReport> {
-  const { dryRun = true, prune = false, outputDir = "skills", onlyIds } = opts;
+  const { dryRun = true, prune = false, outputDir, onlyIds } = opts;
+
+  const envOutputDir = process.env.OMNIROUTE_SKILLS_OUTPUT_DIR?.trim();
+  const resolvedOutputDir = outputDir || envOutputDir || "skills";
 
   // Anchor the base path with a literal so Turbopack's static analyzer can resolve
   // it without falling back to tracing the entire project root. (#6329)
-  // Honor an absolute outputDir (e.g. a tmp dir in tests) — path.join(cwd, "/abs")
+  // Honor an absolute outputDir (e.g. a tmp dir in tests or OMNIROUTE_SKILLS_OUTPUT_DIR
+  // under DATA_DIR in readOnlyRootFilesystem containers) — path.join(cwd, "/abs")
   // would mangle it into cwd/abs, so guard with isAbsolute while keeping the
-  // Turbopack-friendly join form for the common relative case ("skills"). (#6366 regression)
-  const outputBase = path.isAbsolute(outputDir) ? outputDir : path.join(process.cwd(), outputDir);
+  // Turbopack-friendly join form for the common relative case ("skills"). (#6366, #21014)
+  const outputBase = path.isAbsolute(resolvedOutputDir)
+    ? resolvedOutputDir
+    : path.join(process.cwd(), resolvedOutputDir);
 
   const catalog = getCatalog();
   const catalogIds = new Set(catalog.map((s) => s.id));
@@ -366,17 +407,7 @@ export async function generateAgentSkills(opts: GeneratorOptions): Promise<Gener
 
   // ── Detect orphans ──────────────────────────────────────────────────────────
   if (prune) {
-    let dirs: string[] = [];
-    try {
-      dirs = fs
-        .readdirSync(outputBase, { withFileTypes: true })
-        .filter((e) => e.isDirectory())
-        .map((e) => e.name);
-    } catch {
-      // outputDir doesn't exist yet — no orphans
-    }
-
-    for (const dir of dirs) {
+    for (const dir of listPrunableDirs(outputBase, report)) {
       if (!catalogIds.has(dir)) {
         report.orphansDetected.push(dir);
         if (!dryRun) {

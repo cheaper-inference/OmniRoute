@@ -4,6 +4,7 @@ import { extractApiKey, isValidApiKey } from "@/sse/services/auth";
 import { getApiKeyMetadata } from "@/lib/db/apiKeys";
 import { isCliTokenAuthValid } from "@/lib/middleware/cliTokenAuth";
 import { evaluateAccessTokenAuth } from "@/server/authz/accessTokenAuth";
+import type { AccessScope } from "@/lib/accessTokens/scopes";
 import { isTrustedLoopbackInternalServiceRequest } from "@/lib/api/internalServiceAuth";
 import { AUTHZ_HEADER_AUTH_KIND, AUTHZ_HEADER_AUTH_LABEL } from "@/server/authz/headers";
 import {
@@ -28,6 +29,7 @@ export function hasManageScope(scopes: string[] = []): boolean {
 interface RequireManagementAuthOptions {
   alwaysRequireAuth?: boolean;
   invalidApiKeyStatus?: 401 | 403;
+  requiredAccessTokenScope?: AccessScope;
   /**
    * Accept the narrow `mcp:connect` scope in the API-key branch, mirroring the
    * #9159 carve-out the central managementPolicy already applies to /api/mcp/*
@@ -88,7 +90,7 @@ export async function requireManagementAuth(
   // and would otherwise be rejected by isValidApiKey. Same shared evaluation the
   // central managementPolicy uses (no drift). Dashboard JWT, the loopback CLI
   // token, and manage-scope API keys remain full-access above/below.
-  const accessVerdict = evaluateAccessTokenAuth(request);
+  const accessVerdict = evaluateAccessTokenAuth(request, options.requiredAccessTokenScope);
   switch (accessVerdict.kind) {
     case "ok":
       return null;
@@ -161,4 +163,18 @@ export async function requireManagementAuth(
     message: "Authentication required",
     type: "invalid_request",
   });
+}
+
+/**
+ * A key holding a management scope (`manage` / `admin`) is accepted by the always-protected tier,
+ * so creating one, granting the scope, or handing out its secret (regenerate / reveal) needs a
+ * real credential even with login disabled — otherwise an anonymous caller mints its way past
+ * that tier. Inference-only keys keep the open-mode behaviour (`null` here).
+ */
+export async function requireCredentialForManagementScopedKey(
+  request: Request,
+  scopes: readonly string[] | null | undefined
+): Promise<Response | null> {
+  if (!hasManageScopeShared(scopes ?? [])) return null;
+  return requireManagementAuth(request, { alwaysRequireAuth: true });
 }

@@ -7,7 +7,29 @@
  * one is supplied and not already present. Returns null when nothing was collected. Side-effect-free;
  * OpenCode additionally retains explicit conversation identity before body translation.
  */
-import { preserveOpencodeSessionIdentity } from "../../utils/opencodeSessionIdentity.ts";
+import {
+  preserveGrokSessionIdentity,
+  preserveOpencodeSessionIdentity,
+} from "../../utils/opencodeSessionIdentity.ts";
+import {
+  CODEX_METADATA_CACHE_SESSION_HEADER,
+  preserveCodexMetadataSessionIdentity,
+} from "../../executors/codex/promptCacheKey.ts";
+
+// Pre-compiled set for O(1) internal control-header checks (hot path). These are
+// OmniRoute-only signals: forwarding them upstream would leak routing internals and,
+// for `x-omniroute-no-log`, could be misread as a provider-side retention switch.
+const INTERNAL_CONTROL_HEADERS = new Set([
+  "x-omniroute-lease-owner",
+  "x-omniroute-lease-generation",
+  "x-omniroute-no-log",
+  "x-deadline-token",
+  CODEX_METADATA_CACHE_SESSION_HEADER,
+]);
+
+function isInternalControlHeader(key: string): boolean {
+  return INTERNAL_CONTROL_HEADERS.has(key.toLowerCase());
+}
 
 export function buildExecutorClientHeaders(
   headers: Headers | Record<string, unknown> | null | undefined,
@@ -15,23 +37,15 @@ export function buildExecutorClientHeaders(
   request?: { provider?: string; body?: unknown }
 ) {
   const normalized: Record<string, string> = {};
-  const isLeaseControlHeader = (key: string) => {
-    const lowerKey = key.toLowerCase();
-    return (
-      lowerKey === "x-omniroute-lease-owner" ||
-      lowerKey === "x-omniroute-lease-generation" ||
-      lowerKey === "x-deadline-token"
-    );
-  };
 
   if (headers instanceof Headers) {
     headers.forEach((value, key) => {
-      if (isLeaseControlHeader(key)) return;
+      if (isInternalControlHeader(key)) return;
       normalized[key] = value;
     });
   } else if (headers && typeof headers === "object") {
     for (const [key, value] of Object.entries(headers)) {
-      if (isLeaseControlHeader(key)) continue;
+      if (isInternalControlHeader(key)) continue;
       if (typeof value === "string") {
         normalized[key] = value;
       }
@@ -45,5 +59,7 @@ export function buildExecutorClientHeaders(
   }
 
   preserveOpencodeSessionIdentity(normalized, request);
+  preserveGrokSessionIdentity(normalized, request);
+  preserveCodexMetadataSessionIdentity(normalized, request);
   return Object.keys(normalized).length > 0 ? normalized : null;
 }

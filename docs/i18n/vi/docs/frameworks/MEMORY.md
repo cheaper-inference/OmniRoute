@@ -4,31 +4,13 @@
 
 ---
 
-> **Nguồn chuẩn:** `src/lib/memory/` và `src/app/api/memory/`
-> **Cập nhật lần cuối:** 2026-06-28 — v3.8.40 (mặc định tắt + bổ sung lượng tử hóa int8)
+> **Nguồn của sự thật:** `src/lib/memory/` và `src/app/api/memory/`
 
-OmniRoute cung cấp bộ nhớ hội thoại liên tục được phân vùng theo khóa API (và
-tùy chọn theo ID phiên). Các ký ức được tự động trích xuất từ phản hồi của LLM
-thông qua cơ chế khớp mẫu regex nhẹ và được chèn trở lại vào các yêu cầu tiếp
-theo dưới dạng thông báo hệ thống ở đầu (hoặc thông báo người dùng đầu tiên đối
-với các nhà cung cấp từ chối vai trò hệ thống).
+OmniRoute cung cấp bộ nhớ đàm thoại liên tục được khóa bằng khóa API (và id phiên tùy chọn). Bộ nhớ được trích xuất tự động từ các phản hồi LLM thông qua việc so khớp mẫu biểu thức chính quy nhẹ và được đưa trở lại vào các yêu cầu tiếp theo dưới dạng thông báo hệ thống hàng đầu (hoặc thông báo người dùng đầu tiên dành cho nhà cung cấp từ chối vai trò hệ thống).
 
-> **Bộ nhớ mặc định được TẮT (v3.8.30+).** `DEFAULT_MEMORY_SETTINGS.enabled`
-> hiện là `false` (`src/lib/memory/settings.ts`). Việc bật bộ nhớ sẽ chèn tối đa
-> `maxTokens` (~2k) ngữ cảnh đã truy xuất vào **mọi** yêu cầu trò chuyện, và
-> phần này sẽ bị tính phí — một chi phí bất ngờ đối với các bản cài đặt mới và
-> các máy khách tự quản lý ngữ cảnh. Hãy chủ động bật tại **Settings → Memory**
-> (`MemorySkillsTab` hiển thị cảnh báo về chi phí token khi bộ nhớ được bật).
-> Máy khách có thể tắt bộ nhớ cho một yêu cầu riêng lẻ bằng header yêu cầu
-> `x-omniroute-no-memory` (`true`/`1`/`yes`) — xem bảng header yêu cầu trong
-> [API_REFERENCE.md](../reference/API_REFERENCE.md). Một yêu cầu không dùng bộ
-> nhớ sẽ đặt `memoryOwnerId = null`, qua đó vô hiệu hóa **cả** việc chèn bộ nhớ
-> lẫn kỹ năng cho yêu cầu đó
-> (`open-sse/handlers/chatCore/headers.ts::isNoMemoryRequested`).
+> **Bộ nhớ mặc định là OFF (v3.8.30 +).** `DEFAULT_MEMORY_SETTINGS.enabled` bây giờ là `false` (`src/lib/memory/settings.ts`). Việc kích hoạt bộ nhớ sẽ đưa tối đa `maxTokens` (~ 2k) ngữ cảnh được truy xuất vào** mọi** yêu cầu trò chuyện, được tính phí — một khoản chi phí đáng ngạc nhiên cho các lượt cài đặt mới và cho các khách hàng tự quản lý bối cảnh của riêng họ. Chọn tham gia một cách rõ ràng trong** Cài đặt bộ nhớ →** ( `MemorySkillsTab` hiển thị chú thích cảnh báo chi phí mã thông báo khi bộ nhớ được bật). Khách hàng có thể từ chối một yêu cầu duy nhất với tiêu đề yêu cầu `x-omniroute-no-memory` (`true`/`1`/`yes`) — xem bảng tiêu đề yêu cầu trong [API_REFERENCE.md](../reference/API_REFERENCE.md). Yêu cầu không có bộ nhớ đặt `memoryOwnerId = null`, điều này sẽ vô hiệu hóa** cả hai** bộ nhớ và kỹ năng tiêm cho yêu cầu đó (`open-sse/handlers/chatCore/headers.ts::isNoMemoryRequested`).
 
-Bộ nhớ được **phân vùng theo từng khóa API**, không phải theo từng người dùng —
-mọi yêu cầu được xác thực bằng cùng một khóa API đều dùng chung một nhóm bộ nhớ,
-với khả năng phân vùng thêm theo `sessionId`.
+Trí nhớ là** phạm vi mỗi khóa API** , không phải mỗi người dùng — mọi yêu cầu được xác thực bằng cùng một khóa API sẽ chia sẻ cùng một nhóm bộ nhớ, với phạm vi bổ sung tùy chọn theo `sessionId`.
 
 ## Kiến trúc
 
@@ -163,39 +145,39 @@ Bảng `memory_vec_meta` (migration `083_memory_vec.sql`) lưu trữ:
 - `last_reset_at` — dấu thời gian của lần đặt lại toàn bộ gần nhất.
 - `vec_loaded` — cờ 0/1 cho biết sqlite-vec đã được tải thành công hay chưa.
 
-## Tiện ích mở rộng cài đặt
+## Phần mở rộng cài đặt
 
-Có chín trường embedding và vector trong `MemorySettingsExtended` tại
+Có chín trường nhúng và vector trong `MemorySettingsExtended` tại
 `src/shared/schemas/memory.ts`, được lưu trữ thông qua `src/lib/db/settings.ts`:
 
 | Trường                   | Kiểu                                               | Mặc định | Mô tả                                                             |
 | ------------------------ | -------------------------------------------------- | -------- | ----------------------------------------------------------------- |
-| `embeddingSource`        | `"remote" \| "static" \| "transformers" \| "auto"` | `"auto"` | Nguồn embedding sẽ sử dụng                                        |
+| `embeddingSource`        | `"remote" \| "static" \| "transformers" \| "auto"` | `"auto"` | Nguồn nhúng sẽ sử dụng                                            |
 | `embeddingProviderModel` | `string \| null`                                   | `null`   | Nhà cung cấp/mô hình theo định dạng `provider/model`              |
-| `customBaseUrl`          | `string \| null`                                   | `null`   | URL cơ sở của endpoint tương thích OpenAI chỉ dành cho Memory     |
-| `customModelId`          | `string \| null`                                   | `null`   | ID mô hình được gửi đến endpoint tùy chỉnh                        |
-| `transformersEnabled`    | `boolean`                                          | `false`  | Tùy chọn bật Transformers.js (MiniLM, ~400MB)                     |
-| `staticEnabled`          | `boolean`                                          | `false`  | Tùy chọn bật mô hình cục bộ tĩnh potion-base-8M                   |
+| `customBaseUrl`          | `string \| null`                                   | `null`   | URL cơ sở của điểm cuối tương thích OpenAI chỉ dành cho Memory    |
+| `customModelId`          | `string \| null`                                   | `null`   | ID mô hình được gửi đến điểm cuối tùy chỉnh                       |
+| `transformersEnabled`    | `boolean`                                          | `false`  | Chủ động bật Transformers.js (MiniLM, ~400MB)                     |
+| `staticEnabled`          | `boolean`                                          | `false`  | Chủ động bật mô hình cục bộ tĩnh potion-base-8M                   |
 | `rerankEnabled`          | `boolean`                                          | `false`  | Bật bước xếp hạng lại (tăng thêm +200-500ms/yêu cầu)              |
 | `rerankProviderModel`    | `string \| null`                                   | `null`   | Nhà cung cấp/mô hình xếp hạng lại theo định dạng `provider/model` |
 
-`rerankProviderModel` được phân giải bởi `POST /v1/rerank` (được gọi qua loopback), vì vậy nó chấp nhận mọi giá trị mà route đó chấp nhận: một mô hình xếp hạng lại trên đám mây đã được tuyển chọn (`cohere/rerank-v3.5`, `jina-ai/jina-reranker-v3.5`, …) hoặc một nút nhà cung cấp tương thích OpenAI dưới dạng `<node-prefix>/<model>` (ví dụ: `skilled-mini/bge-reranker-v2-m3` cho một máy TEI/Infinity). Các nút loopback luôn đủ điều kiện; một nút trên máy chủ khác (LAN, Tailscale) còn yêu cầu cờ tính năng `RERANK_REMOTE_PROVIDER_NODES` và phải đáp ứng chính sách URL gửi ra ngoài của nhà cung cấp — xem [Cờ tính năng](../reference/FEATURE_FLAGS.md). Bộ chọn trên bảng điều khiển liệt kê các nhà cung cấp đã được tuyển chọn cùng với các nút cục bộ; mọi chuỗi `provider/model` hợp lệ đều có thể được thiết lập trực tiếp thông qua `PUT /api/settings/memory`.
-| `vectorStore` | `"sqlite-vec" \| "qdrant" \| "auto"` | `"auto"` | Backend vector sẽ sử dụng |
+`rerankProviderModel` được phân giải bởi `POST /v1/rerank` (được gọi qua loopback), vì vậy trường này chấp nhận mọi giá trị mà tuyến đó chấp nhận: một mô hình xếp hạng lại đám mây được tuyển chọn (`cohere/rerank-v3.5`, `jina-ai/jina-reranker-v3.5`, …) hoặc một nút nhà cung cấp tương thích OpenAI dưới dạng `<node-prefix>/<model>` (ví dụ: `skilled-mini/bge-reranker-v2-m3` cho một máy chủ TEI/Infinity). Các nút loopback và tên máy chủ được liệt kê trong `OMNIROUTE_LOCAL_PROVIDER_NODE_HOSTS` (ví dụ: tên dịch vụ Docker/Compose) luôn đủ điều kiện; một nút trên máy chủ khác (LAN, Tailscale) còn yêu cầu cờ tính năng `RERANK_REMOTE_PROVIDER_NODES` và phải vượt qua chính sách URL gửi đi của nhà cung cấp — xem [Cờ tính năng](../reference/FEATURE_FLAGS.md). Bộ chọn trên bảng điều khiển liệt kê các nhà cung cấp được tuyển chọn cùng với các nút cục bộ; bất kỳ chuỗi `provider/model` hợp lệ nào cũng có thể được thiết lập trực tiếp qua `PUT /api/settings/memory`.
+| `vectorStore` | `"sqlite-vec" \| "qdrant" \| "auto"` | `"auto"` | Hệ thống lưu trữ vector sẽ sử dụng |
 
-Các trường này được cung cấp thông qua `GET /PUT /api/settings/memory` (schema `MemorySettingsExtendedSchema`).
+Các trường này được cung cấp qua `GET /PUT /api/settings/memory` (schema `MemorySettingsExtendedSchema`).
 
 Đối với nguồn `remote`, Memory cũng chấp nhận các cài đặt tùy chọn `customBaseUrl` và
-`customModelId`. Khi kết hợp, chúng chọn một endpoint `/embeddings` tương thích OpenAI
-và mô hình mà không thay đổi registry embedding toàn cục. Endpoint được chuẩn hóa
-trước khi sử dụng và được kiểm tra theo chính sách URL gửi ra ngoài của nhà cung cấp:
-bắt buộc dùng HTTP(S), thông tin xác thực được nhúng và chuỗi truy vấn sẽ bị từ chối,
-còn các địa chỉ metadata đám mây vẫn bị chặn. Các giá trị trống sẽ giữ nguyên nhà cung
-cấp registry đã chọn. Các lỗi trả về bảng điều khiển được làm sạch và thông tin xác
-thực của endpoint không bao giờ được ghi vào nhật ký.
+`customModelId`. Khi kết hợp, chúng chọn một điểm cuối `/embeddings` tương thích OpenAI
+và mô hình mà không thay đổi sổ đăng ký nhúng toàn cục. Điểm cuối được chuẩn hóa trước khi
+sử dụng và được kiểm tra theo chính sách URL gửi đi của nhà cung cấp: bắt buộc phải dùng
+HTTP(S), thông tin xác thực nhúng và chuỗi truy vấn sẽ bị từ chối, đồng thời các địa chỉ
+siêu dữ liệu đám mây vẫn bị chặn. Các giá trị trống sẽ giữ nguyên nhà cung cấp đã chọn
+trong sổ đăng ký. Các lỗi trả về bảng điều khiển được làm sạch và thông tin xác thực của
+điểm cuối không bao giờ được ghi vào nhật ký.
 
-> **TODO (D20):** Phạm vi `global` (chia sẻ các bộ nhớ giữa tất cả khóa API) chưa
+> **TODO (D20):** Phạm vi `global` (chia sẻ bộ nhớ giữa tất cả các khóa API) chưa
 > được triển khai trong bản phát hành này. Tính năng này yêu cầu thay đổi schema và một
-> đường dẫn truy xuất toàn cục. Theo dõi riêng.
+> luồng truy xuất toàn cục. Theo dõi riêng.
 
 ## Các lớp lưu trữ
 
@@ -302,27 +284,17 @@ Chiến lược truy xuất của `MemoryConfig` là một trong `exact`, `seman
 và phạm vi là một trong `session`, `apiKey` hoặc `global`. Phạm vi mặc định từ
 `getMemorySettings()` là `apiKey`.
 
-## Trích xuất dữ kiện (`extraction.ts`)
+## Khai thác sự thật (`extraction.ts`)
 
-Quá trình trích xuất **dựa trên biểu thức chính quy**, không dựa trên LLM — nó chạy trong tiến trình bằng
-`setImmediate()` nên không bao giờ chặn luồng phản hồi:
+Khai thác là** dựa trên biểu thức chính quy** , không phải — dựa trên LLM, nó chạy trong quá trình với `setImmediate()` nên nó không bao giờ chặn luồng phản hồi:
 
-- **Các mẫu sở thích** → `MemoryType.FACTUAL`
-  (ví dụ: `Tôi thích …`, `Tôi thực sự thích …`, `món yêu thích của tôi là …`, `Tôi ghét …`)
-- **Các mẫu quyết định** → `MemoryType.EPISODIC`
-  (ví dụ: `Tôi sẽ dùng …`, `Tôi đã chọn …`, `Tôi quyết định dùng …`, `Tôi sẽ áp dụng …`)
-- **Các mẫu hành vi** → `MemoryType.FACTUAL`
-  (ví dụ: `Tôi thường …`, `Tôi luôn …`, `Tôi có xu hướng …`)
+- **Mẫu ưu tiên** → `MemoryType.FACTUAL` (ví dụ `I prefer …`, `I really like …`, `my favorite is …`, `I hate …`)
+- **Mẫu quyết định** → `MemoryType.EPISODIC` (ví dụ `I'll use …`, `I chose …`, `I went with …`, `I'm going to adopt …`)
+- **mẫu hoa văn** → `MemoryType.FACTUAL` (ví dụ `I usually …`, `I always …`, `I tend to …`)
 
-Mỗi kết quả khớp được làm sạch (`trim`, thu gọn khoảng trắng, giới hạn ở 500 ký tự),
-được loại bỏ trùng lặp trong lô thông qua `factKey(category, content)` ổn định, và
-được lưu bằng `createMemory()` với siêu dữ liệu
-`{category, extractedAt, source: "llm_response"}`. Văn bản đầu vào được giới hạn ở
-64 KiB (`MAX_EXTRACTION_TEXT_LENGTH`) — khi dài hơn, **phần cuối** của văn bản
-được sử dụng để nội dung gần đây nhất của trợ lý luôn được đưa vào xử lý.
+Mỗi kết quả trùng khớp đều được khử trùng (`trim`, thu gọn khoảng trắng, giới hạn ở 500 ký tự), được loại bỏ trùng lặp trong lô thông qua `factKey(category, content)` ổn định và được lưu trữ qua `createMemory()` với siêu dữ liệu `{category, extractedAt, source: "llm_response"}`. Văn bản đầu vào được giới hạn ở mức 64 KiB (`MAX_EXTRACTION_TEXT_LENGTH`) — khi dài hơn,** đuôi** của văn bản được sử dụng để nội dung trợ lý gần đây nhất luôn tham gia.
 
-`extractFactsFromText(text)` được xuất để phục vụ kiểm thử và trả về các dữ kiện có cấu trúc
-mà không lưu chúng.
+`extractFactsFromText(text)` được xuất để kiểm tra và trả về các sự kiện có cấu trúc mà không lưu trữ chúng.
 
 ## Truy xuất (`retrieval.ts`)
 
@@ -668,22 +640,22 @@ MEMORY_EMBEDDING_CACHE_TTL_MS=300000               # TTL (5 phút)
 
 ---
 
-## Các mẫu trích xuất dữ kiện (v3.8.16+)
+## Các mẫu trích xuất thực tế (v3.8.16 +)
 
-Mô-đun `extraction.ts` (`src/lib/memory/extraction.ts`) sử dụng **đối sánh mẫu biểu thức chính quy** để trích xuất các dữ kiện có cấu trúc từ tin nhắn hội thoại. Việc hiểu các mẫu này giúp bạn tinh chỉnh chất lượng trích xuất cho trường hợp sử dụng của mình.
+Mô-đun `extraction.ts` (`src/lib/memory/extraction.ts`) sử dụng** khớp mẫu biểu thức chính quy** để trích xuất các sự kiện có cấu trúc từ các tin nhắn hội thoại. Việc hiểu các mẫu này giúp bạn điều chỉnh chất lượng trích xuất cho trường hợp sử dụng của mình.
 
-### Các danh mục mẫu mặc định
+### Danh mục mẫu mặc định
 
-| Danh mục            | Mẫu ví dụ                                                        | Nội dung thu thập                     |
-| ------------------- | ---------------------------------------------------------------- | ------------------------------------- |
-| PREFERENCE_PATTERNS | `"Tôi thích <X> hơn"`, `"Tôi thích <X>"`, `"Tôi ghét <X>"`       | Sở thích của người dùng               |
-| DECISION_PATTERNS   | `"Tôi sẽ dùng <X>"`, `"Tôi đã quyết định <X>"`, `"Tôi chọn <X>"` | Quyết định của người dùng (tình tiết) |
-| PATTERN_PATTERNS    | `"Tôi thường <X>"`, `"Tôi luôn <X>"`, `"Tôi không bao giờ <X>"`  | Các mẫu hành vi lâu dài               |
+| Loại                | Mẫu ví dụ                                                   | Ảnh chụp                        |
+| ------------------- | ----------------------------------------------------------- | ------------------------------- |
+| PREFERENCE_PATTERNS | `"I prefer <X>"`, `"I like <X>"`, `"I hate <X>"`            | Tùy chọn người dùng             |
+| DECISION_PATTERNS   | `"I'll use <X>"`, `"I decided to <X>"`, `"I went with <X>"` | Quyết định của người dùng (tập) |
+| PATTERN_PATTERNS    | `"I usually <X>"`, `"I always <X>"`, `"I never <X>"`        | Mô hình hành vi dai dẳng        |
 
-### Các mẫu ví dụ (Đã đơn giản hóa)
+### Các mẫu ví dụ (Đơn giản hóa)
 
 ```ts
-// Từ src/lib/memory/extraction.ts
+// From src/lib/memory/extraction.ts
 const PREFERENCE_PATTERNS = [
   /\bI\s+(?:really\s+)?prefer\s+([^.,\n]+)/gi,
   /\bI\s+(?:really\s+)?like\s+([^.,\n]+)/gi,
@@ -696,35 +668,28 @@ const DECISION_PATTERNS = [
 const PATTERN_PATTERNS = [/\bI\s+usually\s+([^.,\n]+)/gi, /\bI\s+always\s+([^.,\n]+)/gi];
 ```
 
-### Nội dung được trích xuất
+### Những gì được trích xuất
 
 Khi người dùng nói:
 
-> "Tôi thích TypeScript hơn. Tôi sẽ dùng Postgres cho dự án này. Tôi luôn commit trước khi push. Tôi không thích Python."
-> Quá trình trích xuất tạo ra 4 mục bộ nhớ:
+> "Tôi thích TypeScript hơn. Tôi sẽ sử dụng Postgres cho dự án này. Tôi luôn cam kết trước khi thực hiện. Tôi không thích Python." Quá trình trích xuất tạo ra 4 bộ nhớ:
 >
-> | Khóa                                 | Danh mục   | Loại      | Nội dung                 |
-> | ------------------------------------ | ---------- | --------- | ------------------------ |
-> | `preference:typescript`              | sở thích   | dữ kiện   | "TypeScript"             |
-> | `decision:postgres_for_this_project` | quyết định | tình tiết | "Postgres cho dự án này" |
-> | `pattern:commit_before_pushing`      | mẫu        | dữ kiện   | "commit trước khi push"  |
-> | `preference:python`                  | sở thích   | dữ kiện   | "Python"                 |
+> | Khóa | Danh mục | Loại | Nội dung | | ------------------------------------ | ---------- | -------- | -------------------------- | | `preference:typescript` | ưa thích | Factual | "TypeScript" | | `decision:postgres_for_this_project` | quyết định | episodic | "Postgres cho dự án này" | | | `pattern:commit_before_pushing` | Factual | "cam kết trước khi đẩy" | | `preference:python` | ưu tiên | Factual | "Python" |
 
 ### Giới hạn trích xuất
 
-Để ngăn việc trích xuất mất kiểm soát, các giới hạn sau được áp dụng:
+Để ngăn chặn việc trích xuất chạy trốn, các giới hạn sau được áp dụng:
 
 | Độ dài nội dung tối thiểu | 3 ký tự |
 | Độ dài nội dung tối đa | 500 ký tự |
 
 ### Khi nào nên tắt tính năng trích xuất
 
-Quá trình trích xuất tự động chạy bất cứ khi nào bộ nhớ được bật; không có tùy chọn riêng chỉ dành cho việc trích xuất. Để tắt tính năng này, hãy tắt hoàn toàn bộ nhớ (`enabled: false`
-thông qua `PUT /api/settings/memory`). Hãy cân nhắc làm như vậy khi:
+Quá trình trích xuất sẽ tự động chạy bất cứ khi nào bộ nhớ được bật; không có chuyển đổi chỉ trích xuất riêng biệt. Để tắt nó, hãy tắt hoàn toàn bộ nhớ (`enabled: false` via `PUT /api/settings/memory`). Hãy cân nhắc làm như vậy khi:
 
-- Bạn có lượng tin nhắn lớn và chi phí trích xuất là đáng kể
-- Các cuộc hội thoại của bạn chủ yếu mang tính tạm thời (trò chuyện, gỡ lỗi) và không có giá trị lâu dài
-- Bạn đã thu thập ngữ cảnh thông qua các plugin tùy chỉnh
+- Bạn có lượng tin nhắn lớn và chi phí trích xuất không hề nhỏ
+- Các cuộc trò chuyện của bạn hầu hết chỉ mang tính tạm thời (trò chuyện, gỡ lỗi) không có giá trị lâu dài
+- Bạn đã nắm bắt được bối cảnh thông qua các plugin tùy chỉnh
 
 ---
 
@@ -857,12 +822,12 @@ curl -X POST http://localhost:20128/api/memory/summarize \
 
 ---
 
-## Mẫu nhà cung cấp MemoryBackend
+## Mẫu Provider MemoryBackend
 
 > **Nguồn chuẩn:** `src/lib/memory/backend.ts`, `src/lib/memory/genericBackend.ts`, `src/lib/memory/manager.ts`
 > **Kiểm thử:** `src/lib/memory/__tests__/generic-backend.test.ts`
 
-Mẫu nhà cung cấp MemoryBackend đưa vào một **lớp trừu tượng hóa backend có thể cắm thêm** bên trên công cụ ký ức hiện có. Thay vì bị ràng buộc với một phương thức triển khai lưu trữ duy nhất, hệ thống ký ức hiện hỗ trợ nhiều backend (SQLite, Obsidian, Notion, backend HTTP tùy chỉnh) với cơ chế định tuyến chính/dự phòng có thể cấu hình.
+Mẫu provider MemoryBackend giới thiệu một **lớp trừu tượng backend có thể thay thế** trên nền tảng công cụ bộ nhớ hiện có. Thay vì bị ràng buộc với một triển khai lưu trữ duy nhất, hệ thống bộ nhớ hiện hỗ trợ nhiều backend (SQLite, Obsidian, Notion, các backend HTTP tùy chỉnh) với cơ chế định tuyến chính/dự phòng có thể cấu hình.
 
 ### Kiến trúc
 
@@ -874,7 +839,7 @@ Mẫu nhà cung cấp MemoryBackend đưa vào một **lớp trừu tượng hó
                        │
 ┌──────────────────────▼───────────────────────────────────┐
 │                   MemoryManager                           │
-│          Bộ điều phối singleton (manager.ts)              │
+│        Bộ điều phối singleton (manager.ts)                │
 │                                                          │
 │  Chính ─────► Backend A  (ví dụ: SQLite)                 │
 │  Dự phòng ─► Backend B  (ví dụ: Obsidian)                │
@@ -884,14 +849,14 @@ Mẫu nhà cung cấp MemoryBackend đưa vào một **lớp trừu tượng hó
         ┌──────────────┼──────────────┐
         ▼              ▼              ▼
 ┌────────────┐ ┌────────────┐ ┌──────────────────┐
-│ SQLite     │ │ Obsidian   │ │ GenericMemory    │
-│ Backend    │ │ Backend    │ │ Backend (HTTP)   │
+│ Backend    │ │ Backend    │ │ Backend bộ nhớ   │
+│ SQLite     │ │ Obsidian   │ │ chung (HTTP)     │
 └────────────┘ └────────────┘ └──────────────────┘
 ```
 
 #### Giao diện cốt lõi (`backend.ts`)
 
-Mỗi backend phải triển khai giao diện `MemoryBackend`:
+Mọi backend đều phải triển khai giao diện `MemoryBackend`:
 
 ```typescript
 interface MemoryBackend {
@@ -908,10 +873,10 @@ interface MemoryBackend {
   // Tìm kiếm
   search(config: SearchConfig): Promise<Memory[]>;
 
-  // Trạng thái
+  // Tình trạng
   health(): Promise<HealthCheckResult>;
 
-  // Vòng đời (tùy chọn)
+  // Vòng đời (không bắt buộc)
   initialize?(): Promise<void>;
   shutdown?(): Promise<void>;
 }
@@ -919,23 +884,23 @@ interface MemoryBackend {
 
 #### MemoryManager (`manager.ts`)
 
-Bộ điều phối singleton thực hiện:
+Bộ điều phối singleton có chức năng:
 
 - **Đăng ký** các backend qua `register(backend)` — được gọi khi khởi động từ `index.ts`
-- **Cấu hình** backend chính + dự phòng qua `configure(primary, fallbacks)`
-- **Định tuyến** CRUD/tìm kiếm đến backend chính, với chuỗi dự phòng khi xảy ra lỗi
-- **Kiểm tra trạng thái** của tất cả backend theo định kỳ
+- **Cấu hình** backend chính + các backend dự phòng qua `configure(primary, fallbacks)`
+- **Định tuyến** các thao tác CRUD/tìm kiếm đến backend chính, với chuỗi dự phòng khi xảy ra lỗi
+- **Kiểm tra tình trạng** của tất cả backend theo định kỳ
 
-**Hành vi dự phòng:**
+**Cơ chế dự phòng:**
 
-| Thao tác | Chính                      | Dự phòng                     |
+| Thao tác | Backend chính              | Backend dự phòng             |
 | -------- | -------------------------- | ---------------------------- |
 | `create` | ✅ Chỉ backend chính       | ❌                           |
 | `get`    | ✅ Thử backend chính trước | ✅ Dự phòng nếu trả về null  |
 | `update` | ✅ Chỉ backend chính       | ✅ Đồng bộ không chờ kết quả |
 | `delete` | ✅ Chỉ backend chính       | ✅ Đồng bộ không chờ kết quả |
 | `list`   | ✅ Chỉ backend chính       | ❌                           |
-| `search` | ✅ Backend chính trước     | ✅ Dự phòng khi có lỗi       |
+| `search` | ✅ Backend chính trước     | ✅ Dự phòng khi xảy ra lỗi   |
 
 #### GenericMemoryBackend (`genericBackend.ts`)
 
@@ -943,19 +908,19 @@ Một trình kết nối HTTP tổng quát giúp chuyển đổi bất kỳ REST
 
 - **Notion** — kết nối qua Notion API
 - **Obsidian** — kết nối qua Obsidian Local REST API
-- **Backend tùy chỉnh** — bất kỳ dịch vụ nào cung cấp API ký ức theo kiến trúc REST
+- **Backend tùy chỉnh** — bất kỳ dịch vụ nào cung cấp API bộ nhớ RESTful
 
 **Cấu hình:**
 
 ```typescript
 interface GenericBackendConfig {
   baseUrl: string;           // URL cơ sở của API backend
-  apiKey?: string;           // Bearer token để xác thực
+  apiKey?: string;           // Bearer token dùng để xác thực
   headers?: Record<string, string>;  // Các HTTP header tùy chỉnh
   timeout?: number;          // Thời gian chờ yêu cầu (mặc định: 30000ms)
-  backendType?: string;      // Dùng để ghi log
+  backendType?: string;      // Dùng cho việc ghi log
 
-  // Ghi đè endpoint (mặc định sử dụng các quy ước REST)
+  // Ghi đè endpoint (giá trị mặc định tuân theo quy ước REST)
   endpoints?: {
     search?: string;   // mặc định: "/memories/search"
     create?: string;   // mặc định: "/memories"
@@ -985,7 +950,7 @@ createKnownBackend("obsidian"); // → GenericMemoryBackend trỏ đến localho
 createKnownBackend("notion"); // → GenericMemoryBackend trỏ đến api.notion.com/v1
 ```
 
-#### Các Backend Tích hợp Sẵn
+#### Các backend tích hợp sẵn
 
 ##### SQLiteBackend (`sqliteBackend.ts`)
 
@@ -998,39 +963,99 @@ memoryManager.register(sqliteBackend);
 
 ##### ObsidianBackend (`obsidianBackend.ts`)
 
-Bao bọc tích hợp Obsidian hiện có (`src/lib/memory/obsidianBackend.ts`). Kết nối với một kho Obsidian thông qua Obsidian Local REST API.
+Bao bọc phần tích hợp Obsidian hiện có (`src/lib/memory/obsidianBackend.ts`). Kết nối với một vault Obsidian qua Obsidian Local REST API.
+
+##### ClaudeMemBackend (`claudeMemBackend.ts`)
+
+Adapter dành cho một worker [claude-mem](https://github.com/thedotmack/claude-mem) cục bộ — plugin bộ nhớ
+Claude Code / Codex / Cursor ghi lại các phiên lập trình dưới dạng các "quan sát".
+Khi được đăng ký, các tuyến REST `/api/memory` và tính năng tìm kiếm bộ nhớ A2A có thể đọc và ghi
+cùng một kho lưu trữ được các hook của claude-mem điền dữ liệu.
+
+Worker chỉ liên kết với giao diện loopback, điều mà cơ chế bảo vệ SSRF của `GenericMemoryBackend` chủ đích từ chối.
+Adapter này không nới lỏng cơ chế bảo vệ đó: host được mã hóa cứng thành `127.0.0.1` và schema cấu hình
+(`ClaudeMemBackendConfigSchema`, `.strict()`) chỉ chấp nhận:
+
+| Khóa        | Kiểu   | Mặc định | Ghi chú                                                                                                          |
+| ----------- | ------ | -------- | ---------------------------------------------------------------------------------------------------------------- |
+| `port`      | number | —        | Bắt buộc, 1024–65535. Cổng worker claude-mem từ tệp cài đặt của nó (mặc định `37700 + uid % 100`).               |
+| `project`   | string | —        | Dự án claude-mem cần sử dụng. Nếu không đặt → mỗi khóa API OmniRoute ánh xạ tới dự án riêng của nó (`apiKeyId`). |
+| `timeoutMs` | number | `5000`   | Thời gian chờ cho mỗi yêu cầu, 100–30000.                                                                        |
+
+Bật tính năng này thông qua `PUT /api/settings/memory` và khởi động lại OmniRoute (các backend chỉ được đăng ký
+một lần trong `initMemoryBackends()`):
+
+```json
+{
+  "backendConfigs": { "claude-mem": { "port": 37701, "project": "OmniRoute" } },
+  "fallbackBackends": ["claude-mem"]
+}
+```
+
+Thay vào đó, hãy sử dụng `"primaryBackend": "claude-mem"` để đặt nó làm nơi lưu trữ cho REST API. Cấu hình
+không hợp lệ sẽ được ghi nhật ký (`claude-mem.backend.invalid_config`) và bỏ qua, vì vậy SQLite vẫn là backend chính.
+
+Ánh xạ và giới hạn:
+
+- ID có dạng `claude-mem:<observationId>`; `get`/`delete` bỏ qua ID của các backend khác mà không thực hiện
+  lệnh gọi mạng.
+- `create` → `POST /api/memory/save`; các trường OmniRoute (`apiKeyId`, `sessionId`, `type`,
+  `key`, `metadata`) được đặt trong `metadata.omniroute` của claude-mem và được khôi phục khi đọc.
+- `search` → `GET /api/search?format=json&type=observations`, được cắt giảm theo `maxTokens`
+  (số ký tự / 4). `list` → endpoint quan sát được phân trang của worker (`total` là giới hạn dưới — worker
+  trả về `hasMore`, không phải số lượng).
+- Các quan sát được thu thập bằng hook ánh xạ `discovery` → `factual`, `decision` → `procedural`, và
+  `bugfix`/`feature`/`refactor`/`change` → `episodic`.
+- **Không hỗ trợ cập nhật** (`update()` trả về `false`; các quan sát là bất biến) và **không có TTL**
+  (`expiresAt` bị bỏ qua). claude-mem loại bỏ các lần lưu trùng lặp thay vì upsert theo `key`.
+- Cơ chế chèn prompt (`retrieval.ts`) và các công cụ MCP `omniroute_memory_*` vẫn đọc trực tiếp từ SQLite
+  — chúng không đi qua `memoryManager`, vì vậy backend này không cung cấp dữ liệu cho chúng.
+
+**Định tuyến các lệnh gọi LLM của chính claude-mem thông qua OmniRoute.** claude-mem nén các quan sát
+bằng một LLM (mặc định: Claude Agent SDK). Provider `openai-compatible` của nó có thể trỏ tới
+OmniRoute để tận dụng cơ chế dự phòng combo và theo dõi chi phí. Trong `~/.claude-mem/settings.json`:
+
+```json
+{
+  "CLAUDE_MEM_PROVIDER": "openai-compatible",
+  "CLAUDE_MEM_OPENAI_COMPAT_BASE_URL": "http://localhost:20128/v1",
+  "CLAUDE_MEM_OPENAI_COMPAT_API_KEY": "<khóa API OmniRoute>",
+  "CLAUDE_MEM_OPENAI_COMPAT_MODEL": "<mô hình hoặc combo OmniRoute>"
+}
+```
 
 ### Cài đặt
 
-Các cài đặt backend bộ nhớ được lưu trong bảng cài đặt của ứng dụng và được quản lý thông qua `src/lib/memory/settings.ts`:
+Cài đặt backend bộ nhớ được lưu trong bảng cài đặt của ứng dụng và được quản lý thông qua `src/lib/memory/settings.ts`:
 
-| Cài đặt          | Khóa Env/Config          | Mặc định   | Mô tả                               |
-| ---------------- | ------------------------ | ---------- | ----------------------------------- |
-| Backend chính    | `memoryPrimaryBackend`   | `"sqlite"` | ID của backend chính                |
-| Backend dự phòng | `memoryFallbackBackends` | `[]`       | Các ID backend dự phòng theo thứ tự |
-| Cấu hình backend | `memoryBackendConfigs`   | `{}`       | Ghi đè cấu hình cho từng backend    |
+| Cài đặt          | Khóa môi trường/cấu hình | Mặc định   | Mô tả                             |
+| ---------------- | ------------------------ | ---------- | --------------------------------- |
+| Backend chính    | `memoryPrimaryBackend`   | `"sqlite"` | ID của backend chính              |
+| Backend dự phòng | `memoryFallbackBackends` | `[]`       | Các ID backend dự phòng có thứ tự |
+| Cấu hình backend | `memoryBackendConfigs`   | `{}`       | Ghi đè cấu hình cho từng backend  |
 
 Các cài đặt được chuẩn hóa thông qua `normalizeMemorySettings()` và được lưu vào bộ nhớ đệm tại `getMemorySettings()`.
 
-### Luồng Khởi tạo
+### Luồng khởi tạo
 
 ```
 Khởi động ứng dụng
-  → index.ts được import (tác dụng phụ): đăng ký SQLiteBackend
+  → index.ts imports (tác dụng phụ): đăng ký SQLiteBackend
   → initMemoryBackends() được gọi từ vòng đời ứng dụng:
       1. Tải cài đặt (getMemorySettings)
+      1b. Đăng ký các backend tùy chọn có trong backendConfigs (claude-mem)
       2. Cấu hình backend chính + dự phòng
-      3. Khởi tạo tất cả backend (kiểm tra trạng thái)
+      3. Khởi tạo tất cả backend (kiểm tra tình trạng)
       4. Sẵn sàng xử lý yêu cầu
 ```
 
-### Thêm Backend Mới
+### Thêm một backend mới
 
 1. **Triển khai giao diện `MemoryBackend`** trong `src/lib/memory/<name>Backend.ts`
-2. **Export** từ `src/lib/memory/index.ts`
+2. **Xuất** từ `src/lib/memory/index.ts`
 3. **Đăng ký** bằng `memoryManager.register(yourBackend)` khi khởi động
 4. **Cấu hình** thông qua cài đặt: đặt `memoryPrimaryBackend` thành ID backend của bạn
-5. **Kiểm thử** với `src/lib/memory/__tests__/generic-backend.test.ts` làm tài liệu tham khảo
+5. **Kiểm thử** bằng cách tham khảo `src/lib/memory/__tests__/generic-backend.test.ts`
 
 #### Ví dụ: Backend Brain
 
@@ -1061,15 +1086,15 @@ npx vitest run src/lib/memory/__tests__/generic-backend.test.ts --reporter=verbo
 Kết quả mong đợi: **35 kiểm thử, tất cả đều thành công**, bao gồm:
 
 - Hàm khởi tạo (2)
-- Kiểm tra trạng thái (4) — thành công, lỗi 500, lỗi mạng, độ trễ
+- Kiểm tra tình trạng (4) — thành công, lỗi 500, lỗi mạng, độ trễ
 - Khởi tạo (2) — thành công, thất bại
 - Tạo (2) — endpoint mặc định, endpoint tùy chỉnh
-- Lấy (4) — thành công, 404 → null, lỗi không phải 404 được ném ra, tham số đường dẫn tùy chỉnh
+- Lấy (4) — thành công, 404 → null, lỗi không phải 404, tham số đường dẫn tùy chỉnh
 - Cập nhật (2) — thành công, 404 → false
 - Xóa (2) — thành công, 404 → false
 - Liệt kê (2) — tham số truy vấn, tên tham số tùy chỉnh
 - Tìm kiếm (3) — tham số truy vấn, endpoint tùy chỉnh, tuần tự hóa tùy chọn
-- Header xác thực (2) — Bearer token, header tùy chỉnh
+- Header xác thực (2) — token Bearer, header tùy chỉnh
 - Factory (1)
 
 #### Kiểm tra kiểu

@@ -4,68 +4,63 @@
 
 ---
 
-Kemgbe v3.8.49 (WS3.2/WS3.4 nke atụmatụ quality/velocity), ụzọ ndabara e si etinye
-PR ndị enyochara n'ime `release/vX.Y.Z` bụ **ahịrị-ngwakọta Mergify** (`.mergify.yml`);
-**ụgbọ-ngwakọta nke aka** akọwara n'okpuru bụ ỤZỌ NDỌGHACHI — a na-eji ya n'oge nsogbu,
-mgbochi ntọhapụ, ma ọ bụ ọ bụrụ na atụmatụ Mergify Open Source agbanwee.
+## Ịdakwasị na ngalaba ntọhapụ
 
-## Ụzọ ndabara: ahịrị Mergify
+Omni kwụ n'ahịrị na-achịkwa ọdịda n'ime `release/vX.Y.Z`. Gụọ `mode` ọkwa dị elu na `config/merge-queue/config.json` na ngalaba ndabara tupu ị rute PR. Lee [Omni-Queue](OMNI_QUEUE.md).
 
-1. Mgbasa ọrụ ndị ahụ enyochala PR ahụ/mee ka ọ bụrụ akwụkwọ ndụ, onye nwe ya wee kwado ya site na mgbochi ⭐ tupu-ngwakọta
-   (akụkọ ahụ + mkpebi maka ihe ọ bụla — lee `/merge-prs` Nzọụkwụ 0.75).
-2. Onye nwe ya (ma ọ bụ nnọkọ na-eme ihe dabere na mkpebi onye nwe ya) na-etinye akara **`queue`**.
-   Akara ahụ BỤ nkwado ngwakọta ahụ; Mergify na-emezu ya naanị.
-3. Mergify na-achịkọta ruo PR 10 dị n'ahịrị, na-enyocha nchịkọta ahụ megide fast-gates,
-   wee gwakọta ha (squash). A na-**ekewa nchịkọta uhie na-akpaghị aka** — a na-ekewapụ PR
-   na-akpata nsogbu n'ime ihe dịka log2(N) nyocha ọzọ, wepụ ya n'ahịrị; ndị ọzọ na-aga n'ihu.
-4. Mgbe ngwakọta gasịrị, usoro ọrụ continuous release-green na-enyocha tip ọhụrụ ahụ mgbe a push
-   gasịrị ma mepee issue njirimara ma ọ bụrụ na nchikọta ahụ butere nlọghachi azụ (ọ dịghị mgbe ọ na-eme auto-revert).
+- **`shadow`** na-agba ọsọ nkwado wee hapụ ọdịda na ngwakọta akwụkwọ ntuziaka. Tinye `omni-queue` na PR akwadoro n'isi ikpeazụ ya. Lelee ntozu na `npm run queue -- why <PR>`. Chere mkpebi maka isi ahụ na `npm run queue -- history --base <branch>`. Gaba na `would-land`. Na `culprit-found` ma ọ bụ `would-dequeue`, jide njikọ wee dozie ihe kpatara ya.
+- **Mwepu onyinyo.** Ụgbọ oloko nwere CI akwụkwọ ndụ akwụkwọ ndụ zuru oke megide isi isi ugbu a nwere ike ịga n'ihu na-enweghị mkpebi kwụ n'ahịrị dị iche. Otu ihe ahụ na-emetụta mgbe isi PR nwere n'ọnụ isi ugbu a.
+- **`live`** na-eji akara `omni-queue` kpalite ọdịda. Naanị kwụ n'ahịrị na-agbada PR. Hapụ iwu nchikota na ntinye aka na kwụ n'ahịrị.
 
-Ihe nchebe (na-egosipụta `CLAUDE.md` Iwu Siri Ike #21/#22):
+Ọdịda ọ bụla chọrọ ikike onye nwe ya yana ndenye ego achọrọ. Tinye `omni-queue` naanị mgbe onye nwe ya nyechara ikike mbudata. PRs kwụ n'ahịrị emetụ n'ahụ ụzọ echedoro chọkwara mkpebi `protected-approved` onye nwe maka PR ahụ.
 
-- **Mgbochi ntọhapụ emeghewo** → etinyela akara na PR ndị na-ezube alaka ahụ a kpọchiri; buru ụzọ
-  gbanwee ebe ha na-ezube gaa na `release/vX+1` na-arụ ọrụ.
-- **PR nke nnọkọ ọzọ ka na-arụ ọrụ** → etinyela akara na ya mgbe ọ bụla; naanị nnọkọ nwe ya
-  na-etinye ọrụ nke ya n'ahịrị.
-- Diffs nke ule naanị na PR nwere akara `hotfix` na-eme reduced CI ugbua (lee
-  `RELEASE_CHECKLIST.md` → Hotfix Fast-Lane); ọnọdụ ahịrị ahụ na-anabata check set ọ bụla
-  emere n'ezie (`#check-failure=0` + `#check-pending=0`).
+"Chọọ ọnụ ụzọ ndụ akwụkwọ ndụ na ntọhapụ nọ n'ọrụ" ruleset chọrọ akwụkwọ ndụ akwụkwọ ndụ `Gate / CI` na `Gate / Quality` n'isi. Ejila `--admin` gafee ọnụ ụzọ uhie. Ihe mgbochi ntọhapụ ntọhapụ jikọtara n'ime alaka oyi kpọnwụrụ. Lee [Iwu siri ike 21](HARD_RULES_DETAIL.md). Akpọla aha, jikọta ma ọ bụ kwanye na arịrịọ ịdọrọ na nnọkọ ọzọ na-arụ ọrụ. Lee [Iwu siri ike 22](HARD_RULES_DETAIL.md).
 
-## Ụzọ ndọghachi: ụgbọ-ngwakọta nke aka
+## Ụgbọ oloko dọkpụrụ arịrịọ
 
-A na-eji ya mgbe ahịrị ahụ adịghị. Nke a na-edobe usoro e ji mezue PR 33 n'ime
-otu ụbọchị n'oge okirikiri v3.8.47:
+1. Malite alaka ụgbọ oloko n'ọnụ ntọala ntọala ugbu a. Jikọta ndị isi otu akwadoro site na iji mmekọ ọnụ. Chekwaa akụkọ ihe mere eme ha site n'izere skwọsh na rebase.
+2. Mepee arịrịọ ịdọrọ maka alaka ụgbọ oloko. Kwado PR ahụ jiri CI nke ya zuru oke n'ọnụ ntọala dị ugbu a. Lelee ntụzịaka isi na isi ndị otu akwadoro tupu ịdatuo. Mee ka ụgbọ oloko na CI nwee ume mgbe onye ndoro-ndoro anya gbanwere.
+3. Wetuo PR ụgbọ oloko ahụ na njikọ njikọta n'okpuru ọnọdụ kwụ n'ahịrị. N'ụdị ndụ, usoro mgbada `merge-ff` kwụ n'ahịrị na-echekwa njikọ aka. Ndị isi ndị otu mbụ na-aghọ ndị a na-enweta site na ngalaba ntọhapụ. GitHub na-akara onye otu PRs ka ejikọta ya na ihe omume ahụ na-ejigide ndị odee ha.
 
-1. **Kpọkọta nchịkọta ahụ** (~10–30 PR ndị enyochara+kwadoro). Lelee ndakọrịta `linked:`
-   (otu `tap.testFiles`, otu hunks CHANGELOG) ma hazie ndị ahụ ka ha na-aga otu otu.
-2. **Nyochaa OTU UGBO**: n'ime worktree pụrụ iche sitere na release tip, gwakọta isi batch niile
-   na mpaghara ahụ, wee mee suite kwekọrọ na nke ntọhapụ
-   (`npm run check:release-green`, tinye `--with-build` tupu ntọhapụ).
-   `scripts/release/merge-train.sh <base> <PR#>…` na-eme nzọụkwụ 1–2 na-akpaghị aka (PR ndị nwere
-   esemokwu na-apụ, ụgbọ ahụ na-aga n'ihu). Full mode na-eme `npm run test:unit` — runner
-   ahaziri maka box (`--test-concurrency=20`), **ọ bụghị** CI shards 4-core abụọ na-aga n'usoro
-   otu otu, bụ ndị mere ka usoro kachasị ibu jiri ihe dịka 25% nke box 16-core (edoziworo
-   2026-07-18). `--fast` (iwepụ mega-train n'ime otu ụbọchị, onye nwe ya kwadoro 2026-07-18)
-   na-edobe static gate niile + vitest mana na-eme naanị faịlụ node:test ndị PR batara
-   gbanwere; suite ZURU EZI ka ga-agba ọsọ opekata mpe otu ugboro kwa ụbọchị na tip
-   a chịkọtara (otu train na-enweghị `--fast`).
-3. **Akwụkwọ ndụ** → gwakọta PR ndị ahụ n'usoro (na-enyocha `state,headRefOid` ọzọ tupu nke ọ bụla —
-   PR isi ya gbanwere ga-alaghachi na nyocha). Gosi na net diff nke ngwakọta ọ bụla bụ
-   mgbanwe nke PR ahụ n'onwe ya (enweghị auto-resolve reverts: nyochaa `git diff --stat` maka
-   nhichapụ ndị na-abụghị akụkụ ọrụ ahụ).
-4. **Uhie** → kee batch ahụ ụzọ abụọ (nyochaa ọkara nke ọ bụla) kama ịtụlegharị
-   ha otu otu; weghachite PR na-akpata nsogbu n'ahịrị nyocha ya na ihe akaebe.
-5. **Emela mgbe ọ bụla**: ngwakọta n'oge freeze banye n'alaka a kpọchiri; `git stash` n'ebe ọ bụla;
-   imegharị CI niile n'olileanya na uhie ga-apụ (iwu: uhie bụ ozi).
+Ihe atụ ọha bụ [PR #21071](https://github.com/cheaper-inference/OmniRoute/pull/21071). Ọ jikọtara ndị otu PRs 18 wee rute na njikọta ọnụ na 2026-11-24.
 
-## Nkewa ọkwa (ihe mere ahịrị ahụ ji dị nchebe site na iji naanị fast-gates)
+Mmekọrịta-azụ si `main` gaa na ngalaba ntọhapụ na-esote ga-agbadata site na ntinye aka. Achọrọ ichekwa nna nna `main` maka mmekọ-azụ. Lee [Mwepu nke Worktree](WORKTREE_ISOLATION.md#sync-back-landings-are-merge-commits-never-squash).
 
-- **Kwa PR** (quality.yml fast-gates): ule TIA metụtara + full unit 4-shard +
-  vitest + lint bag + typecheck + izi ezi docs/changelog.
-- **Kwa batch/tip** (continuous release-green): `--quick` HARD gates na push ọ bụla gaa
-  n'alaka ntọhapụ; nyocha `--with-build --full-ci` zuru ezu ugboro 3 kwa ụbọchị.
-- **Kwa ntọhapụ** (ci.yml na release PR): matrix zuru ezu gụnyere E2E ×9,
-  package-artifact + tarball boot-smoke, coverage/ratchets.
+## Ihe nkwado njikọ ụgbọ oloko mpaghara
 
-Ọ dịghị ihe a na-enyocha obere karịa ka ọ dị na mbụ — naanị na surface dị arọ na-agba ọsọ kwa batch/tip
-kama kwa PR, nke bụ ihe na-ewepụ njem ugboro ugboro O(N).
+```bash
+scripts/release/merge-train.sh [--plan] [--fast] <base-branch> <PR#> [<PR#>...]
+```
+
+Onye nkwado ahụ na-ewepụta isi na isi PR wee jikọta ha n'osisi ọrụ enwere ike iwepu. Ọ na-agba ọsọ nke parity suite otu ugboro n'elu osisi nke pụta. Isi dara ada ma ọ bụ jikọta esemokwu na-ewepụ PR na edemede ahụ na-aga n'ihu na PRs fọdụrụnụ.
+
+- **`--plan`** na-ebipụta usoro nke ahọpụtara wee pụọ na-emepụtaghị osisi ọrụ ma ọ bụ ịkpọtụrụ ebe dịpụrụ adịpụ. Jikọta ya na `--fast` iji nyochaa atụmatụ ngwa ngwa.
+- **`--fast`** na-agba ọsọ ọnụ ụzọ static nkịtị, faịlụ `node:test` ahọpụtara gbanwere n'okpuru `tests/unit/`, yana `npm run test:vitest`. Gbaa nkwado mpaghara zuru oke ma ọ dịkarịa ala otu ugboro n'ụbọchị n'ọnụ ọnụ mgbe ị na-eji ọnọdụ ngwa ngwa.
+- **Ụdị zuru oke** na-agbakwụnye ọnụ ụzọ ámá kwụ ọtọ zuru ezu ma na-agba `npm run test:unit` na `npm run test:vitest`.
+
+A na-emegharị ọnụ ụzọ static na-ada ada na ntọala a na-emetụghị aka ma ọ bụrụ na nyocha ntọala dị. Edemede a na-akọ ọdịda ketara wee na-aga n'ihu mgbe ahịrị mmebi ọ bụla amatara pụtakwara na ntọala yana mkpokọta etolitebeghị.
+
+| Ụzọ ọpụpụ | Pụtara                                                                                                                            |
+| --------- | --------------------------------------------------------------------------------------------------------------------------------- |
+| `0`       | Bipụta atụmatụ ma ọ bụ mechaa suite ahụ. Nchịkọta ụlọ ahụ depụtara ọdịda adaghị ada ọ bụla ketara na PRs ewepụrụ.                 |
+| `1`       | Arụmụka na-ezighi ezi, enweghị nlele Git, ụgbọ elu dara ada, ma ọ bụ enweghị PR banye.                                            |
+| `2`       | Ntụle ego suite dara ma erughị eru ka eketara. Onye na-arụ ọrụ nwere ike kewaa ogbe ahụ, wepụ PR na-adịghị mma, wee malitegharịa. |
+
+Akwụkwọ ngafe mpaghara na-enye ihe akaebe nyocha maka naanị dossier onye nwe ya. Ọdịda ọ bụla ka na-achọ ikike onye nwe ya, ndenye ego nke ya chọrọ, yana mkpebi kwụ n'ahịrị onyinyo mgbe ọ dị.
+
+## Tiering
+
+- **PR.** CI na Ogo họrọ ndenye ego dabere na ụzọ ndị gbanwere. Koodu PRs na-agba ọsọ ọnụ ụzọ ámá dị mma yana ule emetụtara, yana otu dị iche iche yana ọrụ Vitest na CI.
+- **Onye na-azọ ọkwa kwụ n'ahịrị.** CI na Quality na-eme profaịlụ zuru oke maka onye omere mejupụtara na kwụ n'ahịrị ref.
+- **Ọnụ ntọhapụ kwa ọ bụla.** Ntọhapụ-Green na-agba ọsọ ọsọ ọnụ ụzọ ámá siri ike na mkpọ nke dabara na nzacha ụzọ ya. A na-agba ọsọ atọ akwadoro kwa ụbọchị na-eji mkpochapụ zuru ezu maka alaka ụlọ ọrụ ntọhapụ.
+- **Kwa ntọhapụ.** Matriks CI zuru ezu gụnyere E2E shards, nkwado ngwugwu, anwụrụ ọkụ bọọlụ tarball, na nlele mkpuchi. Hụ [ndepụta nlele mwepụta](RELEASE_CHECKLIST.md).
+
+## Ihe achọrọ nlele ọhụrụ maka `merge-train.sh`
+
+Ụgbọ elu na-ebu ụzọ na-aga tupu ịmepụta osisi ọrụ. Wụnye ndabere na `npm ci`. Kwenye na `node_modules/.bin/tsc` nwere ike ime ya na `node_modules/node_modules` adịghị. Lelee na `node_modules/.bin/bun --version` na-aga nke ọma.
+
+Ọ bụrụ na awụsara Bun postinstall, gbaa `(cd node_modules/bun && node install.js)`. Nkwekọrịta onye na-eweta ya na nlele akara ama ama na-eji Bun. Ihe nkwado ahụ na-agba `npm run check:cycles:ratchet` dị ka ọnụ ụzọ mgbochi. Iwu `npm run check:cycles` kwụ ọtọ bụ ndụmọdụ.
+
+## Akụkọ ihe mere eme
+
+Ahịrị njikọ Mergify lara ezumike nká na 2026-11-19.

@@ -2,6 +2,8 @@ import { createHash, randomUUID } from "node:crypto";
 
 import { normalizeCodexSessionId } from "./codexClient.ts";
 import { isCrossAccountCodexTurnState, readCodexTurnStateHeader } from "./codexTurnState.ts";
+import { isSynthesizedSessionPromptCacheKey } from "../handlers/chatCore/sessionPromptCacheKey.ts";
+import { opaqueTokenFingerprint } from "../utils/opaqueTokenFingerprint.ts";
 
 const CODEX_INSTALLATION_SALT = "omniroute-codex-installation";
 const CODEX_SESSION_SEED_PREFIX = "omniroute:codex-session-id:v1:";
@@ -43,6 +45,12 @@ export type CodexClientIdentity = {
   turnId: string;
   windowId: string;
   turnStartedAtUnixMs: number;
+  /**
+   * Normalized per-session ID extracted from inbound client headers (when present).
+   * Used so `transformRequest()` can derive a per-session `prompt_cache_key` without
+   * falling back to the account-wide `workspaceId`.
+   */
+  clientSessionId?: string | null;
   /**
    * True when the inbound request already carried a Codex client identity
    * header. Only then may the session-scoped carriers be converged/rewritten;
@@ -291,6 +299,13 @@ export function getCodexClientSessionId(
   return (
     normalizeCodexSessionId(readNamedHeader(headers, "session-id")) ||
     normalizeCodexSessionId(readNamedHeader(headers, "session_id")) ||
+    // Client session aliases are inbound lineage, not native Codex passthrough headers.
+    normalizeCodexSessionId(readNamedHeader(headers, "x-opencode-session-id")) ||
+    normalizeCodexSessionId(readNamedHeader(headers, "x-session-affinity")) ||
+    normalizeCodexSessionId(readNamedHeader(headers, "x-session-id")) ||
+    // Claude Code sends its per-session UUID here; without it Claude-format requests routed
+    // to Codex carried no session and only shared the account-wide prompt-cache partition.
+    normalizeCodexSessionId(readNamedHeader(headers, "x-claude-code-session-id")) ||
     null
   );
 }
@@ -328,6 +343,7 @@ export function createCodexClientIdentity(
     options.mode ?? getCodexFingerprintMode(providerSpecificData, options.isOAuth ?? true);
   if (mode === "off") return null;
 
+  const normalizedClientSessionId = normalizeCodexSessionId(clientSessionId);
   const installationId = getCodexInstallationId(providerSpecificData, options.accountKey);
   const clientPresentedIdentity = options.clientPresentedIdentity ?? true;
   if (mode === "device") {
@@ -339,6 +355,7 @@ export function createCodexClientIdentity(
       turnId: "",
       windowId: "",
       turnStartedAtUnixMs: Date.now(),
+      clientSessionId: normalizedClientSessionId,
       clientPresentedIdentity,
     };
   }
@@ -347,8 +364,11 @@ export function createCodexClientIdentity(
   const threadId =
     mode === "full"
       ? sessionId
-      : getCodexConvergedThreadId(clientSessionId, providerSpecificData, options.accountKey) ||
-        sessionId;
+      : getCodexConvergedThreadId(
+          normalizedClientSessionId,
+          providerSpecificData,
+          options.accountKey
+        ) || sessionId;
 
   return {
     mode,
@@ -358,6 +378,7 @@ export function createCodexClientIdentity(
     turnId: randomUUID(),
     windowId: `${threadId}:0`,
     turnStartedAtUnixMs: Date.now(),
+    clientSessionId: normalizedClientSessionId,
     clientPresentedIdentity,
   };
 }
@@ -435,15 +456,17 @@ export function resolveCodexFingerprintIdentity(input: {
 }
 
 /**
- * True when the inbound request already carries a Codex client identity header.
- * A genuine Codex client always presents at least one; generic OpenAI-compatible
- * clients do not. Used to gate session-scoped identity convergence so OmniRoute
- * never fabricates a session envelope a real client would not produce.
+ * True when the inbound request carries a native Codex identity header or a
+ * valid client session alias. Used to gate session-scoped identity convergence
+ * so OmniRoute never fabricates a session envelope for a client with no identity.
  */
 export function hasCodexIdentityHeaders(
   headers?: Headers | Record<string, unknown> | null
 ): boolean {
-  return CODEX_IDENTITY_HEADER_NAMES.some((name) => readNamedHeader(headers, name) !== "");
+  return (
+    getCodexClientSessionId(headers) !== null ||
+    CODEX_IDENTITY_HEADER_NAMES.some((name) => readNamedHeader(headers, name) !== "")
+  );
 }
 
 /**
@@ -455,8 +478,12 @@ export function hasCodexIdentityHeaders(
 function getClientBodySessionId(body: unknown): string | null {
   if (!body || typeof body !== "object" || Array.isArray(body)) return null;
   const record = body as Record<string, unknown>;
+  // OmniRoute's synthesized authenticated-session key is not a session the client presented.
+  const promptCacheKey = isSynthesizedSessionPromptCacheKey(record.prompt_cache_key)
+    ? null
+    : record.prompt_cache_key;
   return (
-    normalizeCodexSessionId(record.prompt_cache_key) ||
+    normalizeCodexSessionId(promptCacheKey) ||
     normalizeCodexSessionId(record.session_id) ||
     normalizeCodexSessionId(record.conversation_id) ||
     null
@@ -518,7 +545,13 @@ function mergeTurnMetadata(
     metadata.window_id = identity.windowId;
     metadata.turn_started_at_unix_ms = identity.turnStartedAtUnixMs;
   }
-  return JSON.stringify(metadata);
+  // The Codex client sends this header with every non-ASCII character escaped as \uXXXX
+  // (workspace keys are repo paths); a raw UTF-8 value makes Headers() throw. JSON.stringify
+  // already escapes control characters, so only DEL and non-ASCII are left to escape here.
+  return JSON.stringify(metadata).replace(
+    /[^\x20-\x7e]/g,
+    (ch) => "\\u" + ch.charCodeAt(0).toString(16).padStart(4, "0")
+  );
 }
 
 export function applyCodexOriginalIdentityHeaders(
@@ -569,6 +602,10 @@ export function applyCodexClientIdentityHeaders(
   );
 }
 
+// The Responses API rejects a client_metadata above this many characters (Codex CLI 0.174,
+// codex-rs core/src/responses_metadata.rs).
+const MAX_CLIENT_METADATA_CHARS = 8096;
+
 export function applyCodexClientMetadata(
   body: Record<string, unknown>,
   identity?: CodexClientIdentity | null
@@ -601,6 +638,14 @@ export function applyCodexClientMetadata(
     );
   }
 
+  // The added keys (and the identity merged into the turn metadata) must not push a request over
+  // the limit: keep the client's own metadata as it came when they do not fit.
+  if (
+    body.client_metadata !== undefined &&
+    JSON.stringify(existing).length > MAX_CLIENT_METADATA_CHARS
+  ) {
+    return;
+  }
   body.client_metadata = existing;
 }
 
@@ -656,6 +701,70 @@ export function hasNativeCodexTurnBinding(body: unknown): boolean {
   );
 }
 
+export type CodexRequestTraceMetadata = {
+  requestKind: "thread_title" | "user_turn" | "other";
+  threadTag: string;
+  turnTag: string;
+  sessionTag?: string;
+  toolCount: number;
+  strictJson: boolean;
+};
+
+function trimmedTraceString(value: unknown): string {
+  return typeof value === "string" ? value.trim() : "";
+}
+
+/** Thread and turn ids from `x-codex-turn-metadata` (object or JSON string), or null. */
+function readCodexTraceTurnIds(
+  clientMetadata: Record<string, unknown> | null | undefined
+): { threadId: string; turnId: string } | null {
+  const rawTurn = clientMetadata?.["x-codex-turn-metadata"];
+  let turn = asRecord(rawTurn);
+  if (typeof rawTurn === "string") {
+    try {
+      turn = asRecord(JSON.parse(rawTurn));
+    } catch {
+      return null;
+    }
+  }
+  const threadId = trimmedTraceString(turn?.thread_id);
+  const turnId = trimmedTraceString(turn?.turn_id);
+  return threadId && turnId ? { threadId, turnId } : null;
+}
+
+function codexTraceRequestKind(source: unknown): CodexRequestTraceMetadata["requestKind"] {
+  if (source === "thread_title") return "thread_title";
+  return source === "user" ? "user_turn" : "other";
+}
+
+function codexTraceTag(value: string): string {
+  return opaqueTokenFingerprint(value, { length: 12 });
+}
+
+/** Safe request-correlation fields for diagnostics; never returns prompts or raw IDs. */
+export function projectCodexRequestTraceMetadata(
+  body: unknown,
+  headers?: Headers | Record<string, unknown> | null
+): CodexRequestTraceMetadata | null {
+  if (!isCodexOriginatedHeaders(headers)) return null;
+  const bodyRecord = asRecord(body);
+  const clientMetadata = asRecord(bodyRecord?.client_metadata);
+  const ids = readCodexTraceTurnIds(clientMetadata);
+  if (!ids) return null;
+  const sessionId =
+    readNamedHeader(headers, "x-codex-session-id") ||
+    trimmedTraceString(clientMetadata?.session_id);
+  const format = asRecord(asRecord(bodyRecord?.text)?.format);
+  return {
+    requestKind: codexTraceRequestKind(clientMetadata?.thread_source),
+    threadTag: codexTraceTag(ids.threadId),
+    turnTag: codexTraceTag(ids.turnId),
+    ...(sessionId ? { sessionTag: codexTraceTag(sessionId) } : {}),
+    toolCount: Array.isArray(bodyRecord?.tools) ? bodyRecord.tools.length : 0,
+    strictJson: format?.type === "json_schema" && format.strict === true,
+  };
+}
+
 export function isVerifiedNativeCodexRequest(
   body: unknown,
   headers: Headers | Record<string, unknown> | null | undefined
@@ -666,7 +775,7 @@ export function isVerifiedNativeCodexRequest(
 /**
  * Detect the Claude Code CLI as the request *client* from request headers.
  * Used to auto-enable model echo so session restores work when the resolved
- * upstream model (e.g. `oc/nemotron-3-ultra-free`) is not recognized by the
+ * upstream model (e.g. `opencode-zen/nemotron-3-ultra-free`) is not recognized by the
  * Claude Code client on `--resume`.
  */
 export function isClaudeCodeOriginatedHeaders(

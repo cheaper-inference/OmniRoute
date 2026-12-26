@@ -5,18 +5,12 @@
 ---
 
 > **Zdroj pravdy:** `src/lib/cloudAgent/` a `src/app/api/v1/agents/tasks/`
-> **Posledná aktualizácia:** 2026-06-28 — v3.8.40 (aktualizácia frontmatteru; 4 agenti vrátane cursor-cloud)
 
-OmniRoute koordinuje cloudových programovacích agentov tretích strán (Codex Cloud, Cursor,
-Devin, Jules) ako dlhodobé úlohy. Každý agent je sprístupnený prostredníctvom jednotného rozhrania, takže
-klienti môžu odoslať prompt + URL repozitára a získať výsledky bez toho, aby museli pracovať
-s API špecifickými pre jednotlivých poskytovateľov.
+OmniRoute organizuje kódovacích agentov tretích strán hostených v cloude (Codex Cloud, Cursor, Devin, Jules) ako dlhotrvajúce úlohy. Každý agent je zabalený do jednotného rozhrania, takže klienti môžu odoslať promptné + repo URL a získať výsledky bez toho, aby museli riešiť APIs špecifické pre poskytovateľa.
 
-Úloha cloudového agenta **nie je** bežné dokončenie chatu. Ide o trvalú, viackrokovú
-pracovnú jednotku, ktorá môže trvať niekoľko minút až hodín, môže vytvoriť Pull Request ako svoj
-artefakt a podporuje následné správy a (u niektorých poskytovateľov) schvaľovacie brány plánu.
+Úloha cloudového agenta je** nie** pravidelné dokončenie chatu. Ide o trvalú, viackrokovú jednotku práce, ktorá môže trvať minúty až hodiny, môže vytvoriť požiadavku na stiahnutie ako svoj artefakt a podporuje následné správy a (u niektorých poskytovateľov) brány na schválenie plánu.
 
-![Životný cyklus úlohy cloudového agenta](../diagrams/exported/cloud-agent-flow.svg)
+![Cloud Agent task lifecycle](../diagrams/exported/cloud-agent-flow.svg)
 
 > Zdroj: [diagrams/cloud-agent-flow.mmd](../diagrams/cloud-agent-flow.mmd)
 

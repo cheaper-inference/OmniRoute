@@ -34,26 +34,26 @@ open-sse/
 ├── types.d.ts            # خروجیهای عمومی نوعها
 ├── package.json          # @omniroute/open-sse
 ├── config/               # پیکربندیهای ارائهدهندگان، ثابتها و رجیستریها
-├── executors/            # اجراگرهای HTTP مختص هر ارائهدهنده (۶۷ عدد بهعلاوهٔ base.ts/index.ts)
-├── handlers/             # هندلرهای درخواست (chatCore، responses و غیره)
+├── executors/            # اجراکنندههای HTTP مختص هر ارائهدهنده (۱۵۰ ماژول بهعلاوهٔ base.ts/index.ts)
+├── handlers/             # کنترلکنندههای درخواست (chatCore، responses و غیره)
 ├── lib/                  # ابزارهای داخلی
 ├── mcp-server/           # سرور Model Context Protocol
 ├── services/             # حدود ۲۹۸ ماژول سرویس
 ├── transformer/          # مبدل قالب Responses API
 ├── translator/           # ترجمهٔ قالب (OpenAI ↔ Claude ↔ Gemini)
-└── utils/                # ابزارهای مشترک (لاگگیری، خطا، استریم و غیره)
+└── utils/                # ابزارهای مشترک (ثبت گزارش، خطا، جریان و غیره)
 ```
 
 ### تعداد ماژولها
 
 | دایرکتوری | فایلها | هدف |
-| `executors/` | ۱۶۷ | اجراگرهای HTTP مختص هر ارائهدهنده (یکپارچهشده از طریق کارخانهٔ DefaultExecutor) |
-| `handlers/` | ۱۵۷ | نقاط ورود درخواست (chatCore، responses، embeddings) |
-| `services/` | حدود ۵۳۶ | مسیریابی، کشکردن، محدودسازی نرخ، نوسازی و غیره |
-| `translator/` | ۵۶ | تبدیل قالب (OpenAI ↔ Claude ↔ Gemini) |
-| `mcp-server/` | ۴۴ | ابزارها و انتقالهای MCP |
-| `utils/` | حدود ۱۰۸ | ابزارهای میانبرشی (لاگگیری، خطا، استریم) |
-| `config/` | حدود ۳۳۹ | پیکربندیهای ارائهدهندگان، ثابتها و رجیستریها |
+| `executors/` | 167 | اجراکنندههای HTTP مختص هر ارائهدهنده (یکپارچهشده از طریق کارخانهٔ DefaultExecutor) |
+| `handlers/` | 157 | نقاط ورود درخواست (chatCore، responses، embeddings) |
+| `services/` | ~536 | مسیریابی، کشکردن، محدودسازی نرخ، نوسازی و غیره |
+| `translator/` | 56 | تبدیل قالب (OpenAI ↔ Claude ↔ Gemini) |
+| `mcp-server/` | 44 | ابزارها و انتقالدهندههای MCP |
+| `utils/` | ~108 | ابزارهای سراسری (ثبت گزارش، خطا، جریان) |
+| `config/` | ~339 | پیکربندیهای ارائهدهندگان، ثابتها و رجیستریها |
 
 ---
 
@@ -165,30 +165,30 @@ needsTranslation(source, target): boolean
 
 ---
 
-## بررسی عمیق فایلهای کلیدی
+## فایل های کلیدی Deep-Dive
 
 ### chatCore.ts (5977 خط)
 
-**مدیریتکنندهٔ اصلی درخواستها**. با وجود حجم زیاد، ساختار روشنی دارد:
+این** رسیدگی کننده اصلی درخواست** . با وجود اندازه آن، ساختار واضحی دارد:
 
 ```ts
-// ساختار شبهکد chatCore.ts
+// Pseudo-structure of chatCore.ts
 export async function handleChat(request: NextRequest) {
-  // 1. احراز هویت + CORS
+  // 1. Auth + CORS
   await authenticateRequest(request);
   applyCorsHeaders(response);
 
-  // 2. اعتبارسنجی بدنه
+  // 2. Body validation
   const body = await parseRequestBody(request);
 
-  // 3. تشخیص قالب + ترجمه
+  // 3. Format detection + translation
   const sourceFormat = detectFormat(request);
   const targetFormat = getTargetFormat(providerId);
   if (needsTranslation(sourceFormat, targetFormat)) {
     body = translateRequest(body, sourceFormat, targetFormat);
   }
 
-  // 4. مسیریابی ترکیبی
+  // 4. Combo routing
   const targets = await resolveComboTargets(comboId, body);
   for (const target of targets) {
     try {
@@ -196,20 +196,20 @@ export async function handleChat(request: NextRequest) {
       await recordUsage(result);
       return result;
     } catch (err) {
-      // ادامه با هدف بعدی
+      // Continue to next target
     }
   }
 
-  // 5. جایگزین اضطراری
+  // 5. Emergency fallback
   return await emergencyFallback(body);
 }
 ```
 
-با وجود اینکه یک تابع بسیار بزرگ است، در قالب **بخشهای توضیحگذاریشدهای** سازماندهی شده که با خط لولهٔ ۵مرحلهای مطابقت دارند.
+علیرغم اینکه یک تابع غول پیکر است، سازماندهی شده است** بخش های نظر داده شده** آن نقشه به خط لوله 5 مرحله ای.
 
-### combo.ts (4456 خط کد)
+### combo.ts (4456 LOC)
 
-**موتور مسیریابی** که یک ترکیب را به اهداف مرتبشده تبدیل میکند.
+این** موتور مسیریابی** که ترکیبی را به اهداف سفارش داده شده حل می کند.
 
 ```ts
 // services/combo.ts
@@ -226,135 +226,140 @@ export async function handleComboChat(body, comboId): Promise<ChatResult> {
 }
 ```
 
-از **۱۹ راهبرد مسیریابی** پشتیبانی میکند (به `src/shared/constants/routingStrategies.ts` مراجعه کنید):
+پشتیبانی می کند** 22 استراتژی مسیریابی** (نگاه کنید به `src/shared/constants/routingStrategies.ts`):
 
-| راهبرد              | رفتار                                                              |
-| ------------------- | ------------------------------------------------------------------ |
-| `priority`          | فهرست مرتبشده بر اساس هدف نخست                                     |
-| `weighted`          | انتخاب احتمالاتی بر اساس وزن هر هدف                                |
-| `round-robin`       | پیمایش چرخهای اهداف بهترتیب                                        |
-| `context-relay`     | انتقال زمینه میان اهداف                                            |
-| `fill-first`        | تکمیل سهمیه پیش از رفتن به هدف بعدی                                |
-| `p2c`               | قدرت دو انتخاب                                                     |
-| `random`            | انتخاب تصادفی یکنواخت                                              |
-| `least-used`        | انتخاب گزینهای با کمترین استفادههای اخیر                           |
-| `cost-optimized`    | ارزانترین هدف سالم در اولویت                                       |
-| `reset-aware`       | آگاه از بازههای بازنشانی ارائهدهنده                                |
-| `reset-window`      | مسیریابی مبتنی بر بازهٔ بازنشانی                                   |
-| `headroom`          | هدفی با بیشترین ظرفیت باقیماندهٔ سهمیه در اولویت                   |
-| `strict-random`     | کاملاً یکنواخت (بدون وزندهی کیفی)                                  |
-| `auto`              | استفاده از امتیازدهی ۱۶عاملی (`autoCombo/`)                        |
-| `lkgp`              | آخرین ارائهدهندهٔ سالم شناختهشده در اولویت                         |
-| `context-optimized` | بهترین گزینه برای درخواستهای دارای زمینهٔ طولانی                   |
-| `fusion`            | ارسال موازی به یک پنل و سپس ترکیب نتایج توسط یک داور (`fusion.ts`) |
+| استراتژی            | رفتار                                                                                                      |
+| ------------------- | ---------------------------------------------------------------------------------------------------------- |
+| `priority`          | لیست مرتب شده هدف اول                                                                                      |
+| `weighted`          | احتمال بر اساس وزن هر هدف                                                                                  |
+| `round-robin`       | به ترتیب در میان اهداف حرکت کنید                                                                           |
+| `context-relay`     | زمینه را در بین اهداف کنار بگذارید                                                                         |
+| `fill-first`        | قبل از رفتن به بعدی، سهمیه را پر کنید                                                                      |
+| `p2c`               | قدرت دو انتخاب                                                                                             |
+| `random`            | به ازای هر درخواست، جابجایی تازه                                                                           |
+| `least-used`        | یکی را با کمترین درخواست های ثبت شده انتخاب کنید                                                           |
+| `cost-optimized`    | ابتدا کمترین قیمت ورودی کاتالوگ                                                                            |
+| `reset-aware`       | فوریت بازنشانی + سهمیه باقیمانده                                                                           |
+| `reset-window`      | پنجره سهمیه ای که اول زودتر بازنشانی می شود                                                                |
+| `expiry-first`      | ابتدا حسابی را که سهمیه آن منقضی می شود بدون استفاده خرج کنید                                              |
+| `headroom`          | ابتدا بیشترین سهمیه باقی مانده است                                                                         |
+| `quota-weighted`    | حسابهای تمامشده را رها کنید، سپس با سهمیه باقیمانده ÷ در پرواز بکشید                                       |
+| `strict-random`     | عرشه مخلوط شده: هر هدف یک بار قبل از تکرار                                                                 |
+| `auto`              | استفاده از امتیازدهی 16 عاملی (`autoCombo/`)                                                               |
+| `lkgp`              | آخرین ارائه دهنده خوب شناخته شده اول                                                                       |
+| `context-optimized` | در ابتدا بزرگترین پنجره زمینه شناخته شده                                                                   |
+| `cache-optimized`   | حسابی را ترجیح دهید که احتمالاً پیشوند درخواست را در حافظه پنهان نگه می دارد                               |
+| `fusion`            | به صورت موازی به یک پانل فن دهید، سپس از طریق داور (`fusion.ts`) سنتز کنید.                                |
+| `pipeline`          | گام های زنجیره ای — خروجی هر هدف هدف بعدی را تغذیه می کند                                                  |
+| `jev`               | انتخاب کردن: TypeSafe Jev می پذیرد که کدام ورودی های رتبه بندی شده اجرا می شوند. در غیر این صورت سفارش شما |
 
-### base.ts (1170 خط کد)
+### base.ts (1170 LOC)
 
-**اجراکنندهٔ انتزاعی** که هر ۱۰۷ اجراکننده از آن ارثبری میکنند. شامل موارد زیر است:
+این** مجری انتزاعی** که هر کلاس اجرا کننده (مستقیم یا از طریق `DefaultExecutor` و سایر کلاس های فرعی) گسترش می یابد. شامل:
 
-- `buildUrl()` — ساخت پیشفرض URL (زیرکلاسها برای موارد سفارشی آن را بازنویسی میکنند)
-- `buildHeaders()` — هدرهای پیشفرض (احراز هویت، نوع محتوا)
-- `transformRequest()` — بهصورت پیشفرض، عبور بدون تغییر
-- `execute()` — حلقهٔ اصلی HTTP همراه با تلاش مجدد/عقبنشینی/قطعکننده
+- ساخت URL پیشفرض `buildUrl()` — (زیر کلاسها برای سفارشی لغو میشوند)
+- سرصفحههای پیشفرض `buildHeaders()` — (تأیید، نوع محتوا)
+- `transformRequest()` — به صورت پیشفرض عبور میکند
+- `execute()` — حلقه اصلی HTTP با retry/backoff/breaker
 
 ```ts
 // open-sse/executors/default.ts
 export class DefaultExecutor extends BaseExecutor {
-  // همهٔ ارائهدهندگان سازگار با OpenAI/Anthropic را مدیریت میکند
-  // ارائهدهندگان پیکربندیها (URL، احراز هویت، هدرها) را ثبت میکنند، اما منطق اجراکننده را بهاشتراک میگذارند
+  // Handles all OpenAI/Anthropic-compatible providers
+  // Providers register configurations (URL, auth, headers) but share executor logic
 }
 ```
 
-رفتار اختصاصی هر ارائهدهنده (هدرهای احراز هویت، URL پایه، هدرهای نسخه) از طریق رجیستری ارائهدهندگان پیکربندی میشود، نه کلاسهای اجراکنندهٔ جداگانه.
+رفتار خاص ارائهدهنده (سرصفحههای تأیید، URL پایه، سرصفحههای نسخه) از طریق رجیستری ارائهدهنده پیکربندی میشود، نه کلاسهای مجری مجزا.
 
 ````
 
 ---
 
-## سرویسها (117 ماژول)
+## خدمات (117 ماژول)
 
-سرویسها، **ماژولهای متمرکز و تکمنظورهای** هستند که هندلرها آنها را با یکدیگر ترکیب میکنند. دستهبندیهای اصلی:
+خدمات هستند** ماژول های متمرکز و تک منظوره** که کنترل کننده ها می سازند. دسته بندی های بزرگ:
 
-### مسیریابی و ترکیب
+### مسیریابی و ترکیبی
 
-- `combo.ts` — نقطهٔ ورود درخواستهای مسیریابیشده بهصورت ترکیبی
-- `services/autoCombo/` — امتیازدهی 16 عاملی، 8 راهبرد مسیریابی خودکار
-- `wildcardRouter.ts` — تطبیق مسیرهای دارای نویسهٔ عام (`gpt-*`)
-- `modelFamilyFallback.ts` — جایگزینی درونخانوادگی T5
+- نقطه ورود `combo.ts` — برای درخواست های مسیریابی ترکیبی
+- `services/autoCombo/` — امتیاز دهی 16 عاملی، 8 استراتژی مسیریابی خودکار
+- `wildcardRouter.ts` — مسیرهای حروف عام را منطبق میکند (`gpt-*`)
+- `modelFamilyFallback.ts` — T5 بازگشتی درون خانواده
 
-### محدودسازی نرخ و سهمیه
+### محدود کردن نرخ و سهمیه
 
-- `rateLimitManager.ts` — سطل توکن برای هر کلید+ارائهدهنده
-- `usage.ts` — ثبت میزان استفاده
-- `quotaCache.ts` — تصاویر لحظهای سهمیه در حافظه
+- سطل توکن `rateLimitManager.ts` — در هر ارائه دهنده کلید +
+- ضبط استفاده `usage.ts` —
+- عکس های فوری سهمیه حافظه `quotaCache.ts` —
 
-### حساب و توکن
+### حساب و رمز
 
-- `tokenRefresh.ts` — نوسازی OAuth هنگام دریافت 401
-- `accountFallback.ts` — جابهجایی به حساب جایگزین
-- `sessionManager.ts` — وضعیت نشست چندمرحلهای
+- `tokenRefresh.ts` — OAuth رفرش در 401
+- `accountFallback.ts` — به حساب جایگزین تغییر دهید
+- حالت جلسه چند چرخشی `sessionManager.ts` —
 
-### هوشمندی
+### هوش
 
-- `intentClassifier.ts` — طبقهبندی هدف درخواست
-- `taskAwareRouter.ts` — مسیریابی بر اساس نوع وظیفه
-- `thinkingBudget.ts` — تخصیص توکنهای تفکر
-- `contextManager.ts` — تزریق زمینهٔ مسیریابی
+- `intentClassifier.ts` — طبقه بندی قصد درخواست
+- مسیر `taskAwareRouter.ts` — بر اساس نوع کار
+- `thinkingBudget.ts` — نشانه های تفکر را اختصاص می دهد
+- `contextManager.ts` — زمینه مسیریابی را تزریق می کند
 
-### تابآوری
+### تاب آوری
 
-- `resilience.ts` — هماهنگسازی تلاش مجدد، عقبنشینی و مدارشکن
-- `emergencyFallback.ts` — جایگزین نهایی در شرایط اضطراری
-- `modelDeprecation.ts` — مسیریابی خودکار به مدلهای جانشین
+- `resilience.ts` — تلاش مجدد، عقب نشینی، ارکستراسیون شکن
+- `emergencyFallback.ts` — آخرین راه حل بازگشتی
+- مسیر خودکار `modelDeprecation.ts` — به مدل های جانشین
 
-### وضعیت
+### ایالت
 
-- `signatureCache.ts` — حذف موارد تکراری بر اساس امضای درخواست
-- `volumeDetector.ts` — کاهش بار
-- `contextHandoff.ts` — سریالسازی نشست
+- `signatureCache.ts` — dedup با امضای درخواست
+- `volumeDetector.ts` — بارریزی
+- سریال سازی جلسات `contextHandoff.ts` —
 
-### فشردهسازی
+### فشرده سازی
 
-- `compression/` (زیرشاخه) — خط لولهٔ کامل فشردهسازی
-- 39 فایل شامل موتورهای پردازش، بستههای قواعد و آداپتورها
+- خط لوله فشرده سازی کامل `compression/` (دایرکتوری فرعی) —
+- 39 فایل شامل موتورها، بستههای قانون، آداپتورها
 
-### مهارتها
+### مهارت ها
 
-- (در [SKILLS.md](./SKILLS.md) پوشش داده شده است)
+- (پوشیده در [SKILLS.md](./SKILLS.md) )
 
 ### حافظه
 
-- (در [MEMORY.md](./MEMORY.md) پوشش داده شده است)
+- (پوشیده در [MEMORY.md](./MEMORY.md) )
 
 ---
 
-## اجراکنندهها (بیش از 75 فایل)
+## مجریان (150 ماژول)
 
-برای هر ارائهدهنده یک فایل وجود دارد. همهٔ آنها `BaseExecutor` را توسعه میدهند و موارد متفاوت را بازنویسی میکنند.
+اکثراً یک فایل برای هر ارائه دهنده. کلاسهای اجراکننده همگی `BaseExecutor` گسترش میدهند و موارد متفاوت را لغو میکنند. ماژول های دیگر کمک کننده های هر ارائه دهنده هستند (طرحواره های ابزار، آداپتورهای fetch/TTS ، کنترل کننده های عجیب و غریب).
 
 ### الگوهای رایج
 
-ارائهدهندهها از طریق `getExecutor(providerId)` تفکیک میشوند که اجراکنندهٔ پیکربندیشده را برمیگرداند. ارائهدهندگان سازگار با OpenAI/Anthropic از `DefaultExecutor` (`executors/default.ts`) استفاده میکنند. رفتار مختص هر ارائهدهنده (نشانی پایه، هدرهای احراز هویت و نسخهٔ API) در `open-sse/config/providers/` پیکربندی میشود، در حالی که تبدیل بدنهٔ درخواست در `open-sse/translator/` انجام میشود.
+ارائهدهندگان از طریق `getExecutor(providerId)` حل میشوند، که مجری پیکربندی شده را برمیگرداند. ارائه دهندگان OpenAI/Anthropic-compatible `DefaultExecutor` (`executors/default.ts`) استفاده می کنند. رفتار خاص ارائهدهنده (پایه URL، هدرهای تأیید، نسخه API ) در `open-sse/config/providers/` پیکربندی میشود، در حالی که تبدیلهای بدنه درخواست در `open-sse/translator/` انجام میشود.
 
-**نشانی سفارشی** از طریق پیکربندی ارائهدهنده تنظیم میشود:
+**URL سفارشی** از طریق پیکربندی ارائه دهنده تنظیم می شود:
 
 ```ts
-// پیکربندی ارائهدهنده در open-sse/config/providers/
+// Provider config in open-sse/config/providers/
 export default {
   id: "together",
   baseURL: "https://api.together.xyz/v1/chat/completions",
 }
 ````
 
-**احراز هویت سفارشی** از طریق پیکربندی احراز هویت رجیستری ارائهدهنده (کلید API، OAuth و پروفایلهای هدر) مدیریت میشود.
+**اعتبار سفارشی** از طریق پیکربندی تأیید اعتبار رجیستری ارائه دهنده (کلید API ، OAuth، نمایه های سرصفحه) انجام می شود.
 
-تبدیلهای **بدنهٔ سفارشی درخواست** (برای مثال، جداکردن `system` از `messages` توسط Anthropic) بهازای هر ارائهدهنده در `open-sse/translator/` ثبت میشوند.
+**بدنه درخواست سفارشی** تحولات (مثلا Anthropic جداسازی `system` از `messages`) برای هر ارائه دهنده در `open-sse/translator/` ثبت می شود.
 
 ````
 
-### کارخانهٔ اجراکننده
+### The Executor Factory
 
-`executors/index.ts` تابع `getExecutor(providerId)` را صادر میکند:
+`executors/index.ts` exports `getExecutor(providerId)`:
 
 ```ts
 import { getExecutor } from "@omniroute/open-sse/executors";
@@ -366,7 +371,7 @@ const result = await executor.execute({
 });
 ````
 
-فرایند تفکیک از طریق `ExecutorRegistry` (`executors/registry.ts`) انجام میشود: هر اجراکنندهٔ تخصصی در جدول داخلی `executors/index.ts` تعریف شده و هنگام بارگذاری ماژول از طریق `registerExecutor(alias, instance)` ثبت میشود؛ `getExecutor()` رجیستری را بررسی میکند و برای هر ارائهدهندهای که ورودی تخصصی نداشته باشد، به یک `DefaultExecutor` یادسپاریشده بازمیگردد. نگاشت کامل نام مستعار ← اجراکننده توسط آزمون طلایی `tests/unit/executor-map-golden.test.ts` مشخص شده است.
+وضوح از طریق `ExecutorRegistry` (`executors/registry.ts`) می رود: هر مجری تخصصی در جدول داخلی `executors/index.ts` اعلام شده و از طریق `registerExecutor(alias, instance)` در بارگذاری ماژول ثبت می شود. `getExecutor()` با رجیستری مشورت میکند و به یک `DefaultExecutor` حفظشده برای هر ارائهدهندهای بدون ورودی تخصصی بازمیگردد. نگاشت مجری نام مستعار کامل → با تست طلایی `tests/unit/executor-map-golden.test.ts` مشخص می شود.
 
 ---
 
@@ -481,17 +486,17 @@ createResponsesApiTransformStream(): TransformStream
 
 ## پیکربندی
 
-`open-sse/config/` لایه پیکربندی را در خود نگه میدارد:
+`open-sse/config/` لایه پیکربندی را نگه می دارد:
 
-| فایل                          | هدف                                             |
-| ----------------------------- | ----------------------------------------------- |
-| `providerRegistry.ts`         | رجیستری مدلهای چت بر روی کاتالوگ 352 ارائهدهنده |
-| `providerModels.ts`           | نامهای مستعار مدل و نگاشت قالب                  |
-| `constants.ts`                | مهلتهای زمانی، محدودیتها و کدهای وضعیت          |
-| `defaultThinkingSignature.ts` | امضای پیشفرض تفکر Claude                        |
-| `modelStrip.ts` (در سرویسها)  | حذف فیلدها بهصورت مختص هر ارائهدهنده            |
+| فایل                          | هدف                                           |
+| ----------------------------- | --------------------------------------------- |
+| `providerRegistry.ts`         | رجیستری مدل چت بر روی کاتالوگ ارائه دهنده 541 |
+| `providerModels.ts`           | نام مستعار مدل، نگاشت قالب                    |
+| `constants.ts`                | مهلت زمانی، محدودیت ها، کدهای وضعیت           |
+| `defaultThinkingSignature.ts` | امضای پیش فرض تفکر Claude                     |
+| `modelStrip.ts` (در خدمات)    | حذف زمینه به ازای هر ارائه دهنده              |
 
-### طرحواره رجیستری ارائهدهندگان
+### طرحواره ثبت ارائه دهنده
 
 ```ts
 interface ProviderConfig {
@@ -506,7 +511,7 @@ interface ProviderConfig {
 }
 ```
 
-اعتبارسنجی Zod هنگام بارگذاری ماژول تضمین میکند که تمام پیکربندیهای ارائهدهندگان معتبر باشند.
+اعتبار سنجی Zod در بارگذاری ماژول تضمین می کند که تمام تنظیمات ارائه دهنده معتبر هستند.
 
 ---
 

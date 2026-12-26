@@ -2,25 +2,24 @@ import {
   runLaunchCommand as runLaunchClaudeCommand,
   buildClaudeEnv,
   resolveClaudeSpawn,
-  quoteClaudeArgs,
   resolveLaunchTarget,
+  executeLegacyLaunch,
 } from "./launch.mjs";
 import {
   buildCodexEnv,
   buildCodexProviderArgs,
   resolveCodexSpawn,
-  quoteCodexArgs,
   resolveCodexTarget,
   runLaunchCodexCommand as runLaunchCodexCommand,
 } from "./launch-codex.mjs";
 import { t } from "../i18n.mjs";
 import os from "node:os";
 import { join } from "node:path";
-import { spawn, execFileSync } from "node:child_process";
 import { mkdtempSync, mkdirSync, rmSync, writeFileSync } from "node:fs";
-import { resolveActiveContext } from "../contexts.mjs";
+import { contextCredentialFor, resolveActiveContext } from "../contexts.mjs";
 import { buildSafeCliLaunchEnv } from "../launch-env.mjs";
-import { quoteShellArgs } from "../utils/winShellArgs.mjs";
+import { probeWindowsBinary } from "../launch/core/resolve-bin.mjs";
+import { quoteShellArgsForSpawn } from "../utils/winShellArgs.mjs";
 import {
   listManifestTargets,
   manifestModelArgs,
@@ -32,7 +31,14 @@ function isBlank(value) {
   return value === undefined || value === null || String(value).trim() === "";
 }
 
-function toAuthSource(targetOpts) {
+/**
+ * Where the credential a plan launches with comes from. `authToken` is the
+ * credential the target's own resolver returned, so a variable that target
+ * never reads (Codex ignores ANTHROPIC_AUTH_TOKEN) is not reported as the
+ * source of a launch that actually gets the no-auth sentinel.
+ */
+function toAuthSource(targetOpts, baseUrl, authToken) {
+  if (isBlank(authToken)) return "none";
   const explicit =
     !isBlank(targetOpts.token) || !isBlank(targetOpts.apiKey) || !isBlank(targetOpts["api-key"]);
   if (explicit) return "option";
@@ -43,8 +49,10 @@ function toAuthSource(targetOpts) {
   }
 
   try {
+    // Same rule as the launch resolvers: the context token only goes to the
+    // context's own origin, so only then is it the source.
     const context = resolveActiveContext(targetOpts.context || process.env.OMNIROUTE_CONTEXT);
-    if (context && (context.accessToken || context.apiKey)) return "context";
+    if (contextCredentialFor(context, baseUrl)) return "context";
   } catch {
     // no active context
   }
@@ -65,6 +73,26 @@ function resolveAuthTokenOption(targetOpts = {}) {
 }
 
 /** Resolve supported target (id or alias) to canonical id via the manifest. */
+/**
+ * Env entries that pin Oh My Pi's home into the throwaway overlay: HOME plus the XDG dirs
+ * omp 18.x honors, and USERPROFILE on Windows, where `os.homedir()` reads it instead of HOME
+ * (without it omp would read and write the user's real ~/.omp there). Pure + testable.
+ * @param {string} overlayHome
+ * @param {string} [platform]
+ * @returns {Record<string, string>}
+ */
+export function ompOverlayEnv(overlayHome, platform = process.platform) {
+  const env = {
+    HOME: overlayHome,
+    XDG_CONFIG_HOME: join(overlayHome, ".config"),
+    XDG_STATE_HOME: join(overlayHome, ".local", "state"),
+    XDG_DATA_HOME: join(overlayHome, ".local", "share"),
+    XDG_CACHE_HOME: join(overlayHome, ".cache"),
+  };
+  if (platform === "win32") env.USERPROFILE = overlayHome;
+  return env;
+}
+
 export function resolveRunTarget(target) {
   return resolveManifestTarget(target, "run");
 }
@@ -134,17 +162,17 @@ async function buildClaudePlan(rawOpts, args = []) {
     model: merged.model || undefined,
     inheritEnv: merged.inheritEnv,
   });
-  const quotedArgs = quoteClaudeArgs(args, process.platform);
+  const spawnArgs = quoteShellArgsForSpawn(args, process.platform, commandSpec.shell);
 
   return {
     target: "claude",
     baseUrl,
     command: commandSpec.command,
     shell: commandSpec.shell,
-    args: quotedArgs,
+    args: spawnArgs,
     model: merged.model || undefined,
     envDiff: envPreview(process.env, env),
-    authSource: toAuthSource(rawOpts),
+    authSource: toAuthSource(rawOpts, baseUrl, authToken),
     commandDisplay: describeCommand(commandSpec.command, commandSpec.shell),
   };
 }
@@ -168,17 +196,17 @@ async function buildCodexPlan(rawOpts, args = []) {
     inheritEnv: merged.inheritEnv,
   });
   const fullArgs = [...providerArgs, ...profileArgs, ...args];
-  const quotedArgs = quoteCodexArgs(fullArgs, process.platform);
+  const spawnArgs = quoteShellArgsForSpawn(fullArgs, process.platform, commandSpec.shell);
 
   return {
     target: "codex",
     baseUrl,
     command: commandSpec.command,
     shell: commandSpec.shell,
-    args: quotedArgs,
+    args: spawnArgs,
     model: merged.model || undefined,
     envDiff: envPreview(process.env, env),
-    authSource: toAuthSource(rawOpts),
+    authSource: toAuthSource(rawOpts, baseUrl, authToken),
     commandDisplay: describeCommand(commandSpec.command, commandSpec.shell),
     providerArgs,
     profileArgs,
@@ -190,24 +218,11 @@ const NO_AUTH_SENTINEL = "omniroute-no-auth";
 function resolveGenericSpawn(command) {
   if (process.platform !== "win32") return { command, shell: undefined };
 
-  try {
-    const output = execFileSync("where.exe", [command], {
-      stdio: ["ignore", "pipe", "ignore"],
-      encoding: "utf8",
-      timeout: 3000,
-      windowsHide: true,
-    });
-    const matches = output
-      .split(/\r?\n/)
-      .map((value) => value.trim())
-      .filter(Boolean);
-    const preferred = matches.find((value) => /\.exe$/i.test(value));
-    if (preferred) return { command: preferred, shell: undefined };
-    const shim = matches.find((value) => /\.(?:cmd|bat)$/i.test(value));
-    if (shim) return { command: shim, shell: true };
-  } catch {
-    // Fall through to the conventional npm shim.
-  }
+  const matches = probeWindowsBinary(command);
+  const preferred = matches.find((value) => /\.exe$/i.test(value));
+  if (preferred) return { command: preferred, shell: undefined };
+  const shim = matches.find((value) => /\.(?:cmd|bat)$/i.test(value));
+  if (shim) return { command: shim, shell: true };
 
   return { command: `${command}.cmd`, shell: true };
 }
@@ -225,7 +240,19 @@ function genericEnv(baseEnv, kind, baseUrl, authToken, model, options = {}) {
       delete env[key];
     }
     if (kind === "opencode" && key === "OPENCODE_CONFIG_CONTENT") delete env[key];
+    if (kind === "whycodes" && /^(OPENAI_API_KEY|OPENAI_API_BASE|OPENAI_BASE_URL)$/.test(key)) {
+      delete env[key];
+    }
     if (kind === "qwen" && (key === "QWEN_HOME" || key === "OMNIROUTE_API_KEY")) {
+      delete env[key];
+    }
+    if (
+      kind === "omp" &&
+      (key === "OMNIROUTE_API_KEY" ||
+        key.startsWith("XDG_") ||
+        key.startsWith("OPENAI_") ||
+        key.startsWith("ANTHROPIC_"))
+    ) {
       delete env[key];
     }
     if (
@@ -264,6 +291,12 @@ function genericEnv(baseEnv, kind, baseUrl, authToken, model, options = {}) {
       },
     });
   } else if (kind === "qwen") {
+    env.OMNIROUTE_API_KEY = token;
+  } else if (kind === "whycodes") {
+    // `-P omniroute` reads OMNIROUTE_API_KEY; never OPENAI_API_KEY, which a configured
+    // `openai` fallback would send to api.openai.com.
+    env.OMNIROUTE_API_KEY = token;
+  } else if (kind === "omp") {
     env.OMNIROUTE_API_KEY = token;
   } else if (kind === "gemini") {
     // Verified against @google/gemini-cli 0.50.0: the SDK appends
@@ -326,7 +359,8 @@ async function buildGenericPlan(target, rawOpts, args = []) {
     throw new Error("Qwen Code requires --model in non-interactive OmniRoute launches");
   }
   const modelArgs = modelArgsForTarget(target, model);
-  const fullArgs = [...modelArgs, ...args];
+  const providerArgs = target === "whycodes" ? ["-P", "omniroute"] : [];
+  const fullArgs = [...providerArgs, ...modelArgs, ...args];
   const env = genericEnv(process.env, target, baseUrl, authToken, model, rawOpts);
 
   return {
@@ -334,10 +368,10 @@ async function buildGenericPlan(target, rawOpts, args = []) {
     baseUrl,
     command: commandSpec.command,
     shell: commandSpec.shell,
-    args: quoteShellArgs(fullArgs, process.platform),
+    args: quoteShellArgsForSpawn(fullArgs, process.platform, commandSpec.shell),
     model: model || undefined,
     envDiff: envPreview(process.env, env),
-    authSource: toAuthSource(rawOpts),
+    authSource: toAuthSource(rawOpts, baseUrl, authToken),
     commandDisplay: describeCommand(commandSpec.command, commandSpec.shell),
     modelArgs,
     configOverlay:
@@ -345,9 +379,11 @@ async function buildGenericPlan(target, rawOpts, args = []) {
         ? "temporary QWEN_HOME (removed after exit)"
         : target === "gemini"
           ? "temporary GEMINI_CLI_HOME (removed after exit)"
-          : target === "opencode"
-            ? "OPENCODE_CONFIG_CONTENT (process environment only)"
-            : undefined,
+          : target === "omp"
+            ? "temporary OMP home (removed after exit)"
+            : target === "opencode"
+              ? "OPENCODE_CONFIG_CONTENT (process environment only)"
+              : undefined,
   };
 }
 
@@ -360,6 +396,28 @@ async function healthCheckForRun(baseUrl) {
   } catch {
     return false;
   }
+}
+
+// WhyCodes reads a custom provider's base URL only from config.toml, so `-P omniroute`
+// needs the entry `omniroute setup-whycodes` writes. Fail early with that hint instead of
+// letting WhyCodes reject an unknown provider, and flag a base URL that is not this target.
+async function checkWhyCodesProvider(baseUrl) {
+  const { readWhyCodesProviderBaseUrl } = await import("./setup-whycodes.mjs");
+  const configured = await readWhyCodesProviderBaseUrl();
+  if (configured === null) {
+    console.error(
+      "WhyCodes has no [providers.omniroute] entry yet. Run `omniroute setup-whycodes` first."
+    );
+    return false;
+  }
+  const trim = (url) => String(url).replace(/\/+$/, "").replace(/\/v1$/, "");
+  if (configured && trim(configured) !== trim(baseUrl)) {
+    console.error(
+      `WhyCodes will use its configured base_url ${configured}, not ${baseUrl}. ` +
+        "Re-run `omniroute setup-whycodes` (with --remote) to point it here."
+    );
+  }
+  return true;
 }
 
 async function runGenericTarget(target, rawOpts, args) {
@@ -378,6 +436,8 @@ async function runGenericTarget(target, rawOpts, args) {
     return 2;
   }
   const modelArgs = modelArgsForTarget(target, model);
+  const providerArgs = target === "whycodes" ? ["-P", "omniroute"] : [];
+  if (target === "whycodes" && !(await checkWhyCodesProvider(baseUrl))) return 2;
   const commandSpec = resolveGenericSpawn(target);
   const childEnv = genericEnv(process.env, target, baseUrl, authToken, model, rawOpts);
   let overlayHome;
@@ -396,82 +456,61 @@ async function runGenericTarget(target, rawOpts, args) {
       mode: 0o600,
     });
     childEnv.GEMINI_CLI_HOME = overlayHome;
+  } else if (target === "omp") {
+    // Generate the overlay document BEFORE creating the temp home: the
+    // cleanup handler is only registered after spawn, so a generator/import
+    // failure after mkdtemp would leak the directory. No fallback template —
+    // a generator throw fails the run loudly.
+    const { generateOmpConfig } =
+      await import("../../../src/lib/cli-helper/config-generator/omp.ts");
+    const modelsYml = await generateOmpConfig({ baseUrl: ensureV1BaseUrl(baseUrl) });
+    overlayHome = mkdtempSync(join(os.tmpdir(), "omniroute-omp-run-"));
+    try {
+      const agentDir = join(overlayHome, ".omp", "agent");
+      mkdirSync(agentDir, { recursive: true });
+      // omp 18.x also honors XDG_CONFIG_HOME / XDG_STATE_HOME / XDG_DATA_HOME /
+      // XDG_CACHE_HOME; without pinning them into the overlay an inherited value
+      // would touch REAL user state despite the isolated HOME.
+      mkdirSync(join(overlayHome, ".config"), { recursive: true });
+      mkdirSync(join(overlayHome, ".local", "state"), { recursive: true });
+      mkdirSync(join(overlayHome, ".local", "share"), { recursive: true });
+      mkdirSync(join(overlayHome, ".cache"), { recursive: true });
+      writeFileSync(join(agentDir, "models.yml"), modelsYml, {
+        encoding: "utf8",
+        mode: 0o600,
+      });
+      Object.assign(childEnv, ompOverlayEnv(overlayHome));
+    } catch (error) {
+      try {
+        rmSync(overlayHome, { recursive: true, force: true });
+      } catch {
+        // Best-effort cleanup of a half-written overlay.
+      }
+      overlayHome = undefined;
+      throw error;
+    }
   }
 
-  const child = spawn(
-    commandSpec.command,
-    quoteShellArgs([...modelArgs, ...args], process.platform),
-    {
-      env: childEnv,
-      stdio: "inherit",
+  try {
+    return await executeLegacyLaunch({
+      command: commandSpec.command,
       shell: commandSpec.shell,
-      ...(process.platform === "win32" ? { windowsHide: true } : {}),
-    }
-  );
-
-  const cleanup = () => {
-    if (!overlayHome) return;
-    try {
-      rmSync(overlayHome, { recursive: true, force: true });
-    } catch {
-      // Best-effort cleanup; the directory contains no persistent credentials.
-    }
-  };
-
-  return await new Promise((resolve) => {
-    let settled = false;
-    let requestedSignalCode;
-    let escalationTimer;
-    const signalExitCode = { SIGINT: 130, SIGTERM: 143, SIGHUP: 129 };
-    const finish = (code) => {
-      if (settled) return;
-      settled = true;
-      if (escalationTimer) clearTimeout(escalationTimer);
-      for (const signal of Object.keys(signalExitCode)) {
-        process.removeListener(signal, signalHandlers[signal]);
-      }
-      cleanup();
-      resolve(code);
-    };
-    const signalHandlers = {};
-    for (const signal of Object.keys(signalExitCode)) {
-      signalHandlers[signal] = () => {
-        if (requestedSignalCode !== undefined) return;
-        requestedSignalCode = signalExitCode[signal];
-        try {
-          child.kill(signal);
-        } catch {
-          // The child may have already exited; its close event will settle.
-        }
-        const configuredTimeout = Number(
-          rawOpts.signalTimeoutMs ?? process.env.OMNIROUTE_CHILD_SIGNAL_TIMEOUT_MS
-        );
-        const timeoutMs =
-          Number.isFinite(configuredTimeout) && configuredTimeout > 0 ? configuredTimeout : 5000;
-        escalationTimer = setTimeout(() => {
-          try {
-            child.kill("SIGKILL");
-          } catch {
-            // A close event may have raced with the escalation timeout.
-          }
-        }, timeoutMs);
-        escalationTimer.unref?.();
-      };
-      process.once(signal, signalHandlers[signal]);
-    }
-    child.on("error", (error) => {
-      if (error?.code === "ENOENT") {
-        console.error(`The '${target}' CLI was not found in PATH.`);
-        finish(127);
-      } else {
-        console.error(String(error?.message || error));
-        finish(1);
-      }
+      // The core executor applies quoteShellArgsForSpawn itself, so pass raw argv.
+      args: [...providerArgs, ...modelArgs, ...args],
+      env: childEnv,
+      notFoundMessage: `The '${target}' CLI was not found in PATH.`,
+      signalTimeoutMs: rawOpts.signalTimeoutMs,
     });
-    child.on("close", (code, signal) => {
-      finish(requestedSignalCode ?? code ?? signalExitCode[signal] ?? 0);
-    });
-  });
+  } finally {
+    // executeLegacyLaunch resolves only after the child closed, so the overlay is safe to drop.
+    if (overlayHome) {
+      try {
+        rmSync(overlayHome, { recursive: true, force: true });
+      } catch {
+        // Best-effort cleanup; the directory contains no persistent credentials.
+      }
+    }
+  }
 }
 
 /** Build a launch plan and redact any resolved secret values. */

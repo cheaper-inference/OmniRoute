@@ -1,22 +1,9 @@
 import { register } from "../registry.ts";
+import { cacheCreationFields, mergeCacheCreationFields } from "../../utils/cacheWriteUsage.ts";
 import { FORMATS } from "../formats.ts";
 import { initThinkState, applyThinkTag, flushThinkBuffer } from "../../utils/thinkTagParser.ts";
-
-type OpenAIUsage = {
-  prompt_tokens: number;
-  completion_tokens: number;
-  total_tokens: number;
-  reasoning_tokens?: number;
-  prompt_tokens_details?: {
-    cached_tokens?: number;
-    cache_creation_tokens?: number;
-    // false: cache_creation_tokens is not included in prompt_tokens (#2215).
-    cache_creation_in_prompt?: boolean;
-  };
-  completion_tokens_details?: {
-    reasoning_tokens?: number;
-  };
-};
+import { storeClaudeThinkingBlocks } from "../../services/claudeThinkingStore.ts";
+import { chargeRetained } from "../../utils/streamRetainedBudget.ts";
 
 // Create OpenAI chunk helper
 function createChunk(state, delta, finishReason = null) {
@@ -35,6 +22,37 @@ function createChunk(state, delta, finishReason = null) {
   };
 }
 
+// Signed-thinking continuity: the OpenAI client only sees reasoning text, so keep the
+// exact signed thinking / redacted_thinking blocks (per content-block index) and hand
+// them to claudeThinkingStore in their original layout relative to this turn's tool_use
+// blocks when the message ends. openai-to-claude puts them back on the next tool turn.
+function thinkingBlocksOf(state): Map<number, Record<string, string>> {
+  if (!(state.claudeThinkingBlocks instanceof Map)) state.claudeThinkingBlocks = new Map();
+  return state.claudeThinkingBlocks;
+}
+
+function flushThinkingContinuity(state) {
+  if (state.claudeThinkingFlushed) return;
+  state.claudeThinkingFlushed = true;
+  const blocks = thinkingBlocksOf(state);
+  if (blocks.size === 0 || !(state.toolCalls instanceof Map) || state.toolCalls.size === 0) return;
+  const indexed: Array<[number, Record<string, unknown>]> = [
+    ...blocks.entries(),
+    ...[...state.toolCalls.entries()].map(
+      ([index, toolCall]): [number, Record<string, unknown>] => [
+        index,
+        { type: "tool_use", id: toolCall?.id },
+      ]
+    ),
+  ];
+  storeClaudeThinkingBlocks({
+    content: indexed.sort(([left], [right]) => left - right).map(([, block]) => block),
+    provider: state.provider,
+    model: state.model,
+    connectionId: state.connectionId,
+  });
+}
+
 // Convert Claude stream chunk to OpenAI format
 export function claudeToOpenAIResponse(chunk, state) {
   if (!chunk) return null;
@@ -47,6 +65,8 @@ export function claudeToOpenAIResponse(chunk, state) {
       state.messageId = chunk.message?.id || `msg_${Date.now()}`;
       state.model = chunk.message?.model;
       state.toolCallIndex = 0;
+      state.claudeThinkingBlocks = new Map();
+      state.claudeThinkingFlushed = false;
       // #13558: MiniMax-M3's Anthropic-compatible endpoint puts its reasoning
       // inline as <think>...</think> inside ordinary text/text_delta blocks
       // instead of a structured thinking/thinking_delta block. Reuse the
@@ -79,6 +99,7 @@ export function claudeToOpenAIResponse(chunk, state) {
         if (inputTokens > 0 || outputTokens > 0 || cacheRead > 0 || cacheCreation > 0) {
           const billableInputTokens = inputTokens + cacheRead;
           state.usage = {
+            ...cacheCreationFields(startUsage),
             prompt_tokens: billableInputTokens,
             completion_tokens: outputTokens,
             input_tokens: billableInputTokens,
@@ -97,11 +118,19 @@ export function claudeToOpenAIResponse(chunk, state) {
       if (block?.type === "text") {
         state.textBlockStarted = true;
       } else if (block?.type === "thinking") {
+        thinkingBlocksOf(state).set(chunk.index, {
+          type: "thinking",
+          thinking: typeof block.thinking === "string" ? block.thinking : "",
+          signature: typeof block.signature === "string" ? block.signature : "",
+        });
         state.inThinkingBlock = true;
         state.currentBlockIndex = chunk.index;
         // Emit empty reasoning_content to signal thinking block start
         // (clients like Claude Code look for reasoning_content, not <think> tags)
         results.push(createChunk(state, { reasoning_content: "" }));
+      } else if (block?.type === "redacted_thinking") {
+        // Opaque to the client (nothing is emitted); kept only for continuity.
+        thinkingBlocksOf(state).set(chunk.index, { type: "redacted_thinking", data: block.data });
       } else if (block?.type === "tool_use") {
         const toolCallIndex = state.toolCallIndex++;
         // Restore original tool name from mapping (Claude OAuth)
@@ -147,12 +176,22 @@ export function claudeToOpenAIResponse(chunk, state) {
           results.push(createChunk(state, { content: textDelta.content }));
         }
       } else if (delta?.type === "thinking_delta" && delta.thinking) {
+        const tracked = thinkingBlocksOf(state).get(chunk.index);
+        if (tracked?.type === "thinking" && chargeRetained(state, delta.thinking.length)) {
+          tracked.thinking += delta.thinking;
+        }
         // Map Claude thinking_delta → OpenAI reasoning_content
         // Clients (Claude Code, Cursor, etc.) display reasoning_content as the thinking panel
         results.push(createChunk(state, { reasoning_content: delta.thinking }));
+      } else if (delta?.type === "signature_delta" && typeof delta.signature === "string") {
+        // Never emitted to the client; kept only for continuity.
+        const tracked = thinkingBlocksOf(state).get(chunk.index);
+        if (tracked?.type === "thinking" && chargeRetained(state, delta.signature.length)) {
+          tracked.signature += delta.signature;
+        }
       } else if (delta?.type === "input_json_delta" && delta.partial_json) {
         const toolCall = state.toolCalls.get(chunk.index);
-        if (toolCall) {
+        if (toolCall && chargeRetained(state, delta.partial_json.length)) {
           toolCall.function.arguments += delta.partial_json;
           results.push(
             createChunk(state, {
@@ -195,6 +234,17 @@ export function claudeToOpenAIResponse(chunk, state) {
         state.pendingThinkClose = true;
         state.inThinkingBlock = false;
       }
+      // #20152: a tool with no parameters gets no input_json_delta, which would leave
+      // arguments as "" (not valid JSON). Close it with "{}" like the non-streaming path.
+      const stoppedToolCall = state.toolCalls?.get(chunk.index);
+      if (stoppedToolCall && !stoppedToolCall.function.arguments) {
+        stoppedToolCall.function.arguments = "{}";
+        results.push(
+          createChunk(state, {
+            tool_calls: [{ index: stoppedToolCall.index, function: { arguments: "{}" } }],
+          })
+        );
+      }
       state.textBlockStarted = false;
       state.thinkingBlockStarted = false;
       break;
@@ -222,11 +272,15 @@ export function claudeToOpenAIResponse(chunk, state) {
         const inputTokens =
           typeof chunk.usage.input_tokens === "number" ? chunk.usage.input_tokens : 0;
         const outputTokens =
-          typeof chunk.usage.output_tokens === "number" ? chunk.usage.output_tokens : 0;
+          typeof chunk.usage.output_tokens === "number" &&
+          Number.isFinite(chunk.usage.output_tokens) &&
+          chunk.usage.output_tokens >= 0
+            ? chunk.usage.output_tokens
+            : (previousUsage.output_tokens ?? previousUsage.completion_tokens ?? 0);
         const thinkingTokens =
           typeof chunk.usage.output_tokens_details?.thinking_tokens === "number"
             ? chunk.usage.output_tokens_details.thinking_tokens
-            : undefined;
+            : previousUsage.reasoning_tokens;
         const cacheReadTokens =
           typeof chunk.usage.cache_read_input_tokens === "number"
             ? chunk.usage.cache_read_input_tokens
@@ -244,11 +298,15 @@ export function claudeToOpenAIResponse(chunk, state) {
         // minimum, so a 2-token "hi" can be reported as ~2008 prompt_tokens and
         // inflate downstream billing ~250x. cache_creation is still exposed
         // separately via prompt_tokens_details.cache_creation_tokens below.
+        // A delta that repeats input_tokens but omits the cache fields must keep the
+        // cache read reported by message_start, or prompt_tokens < cached_tokens.
+        const effectiveCacheReadTokens = cacheReadTokens || previousCacheReadTokens;
         const billableInputTokens =
           inputTokens > 0 || cacheReadTokens > 0 || cacheCreationTokens > 0
-            ? inputTokens + cacheReadTokens
+            ? inputTokens + effectiveCacheReadTokens
             : previousInputTokens;
         state.usage = {
+          ...mergeCacheCreationFields(previousUsage, chunk.usage),
           prompt_tokens: billableInputTokens,
           completion_tokens: outputTokens,
           input_tokens: billableInputTokens,
@@ -264,17 +322,20 @@ export function claudeToOpenAIResponse(chunk, state) {
         }
 
         // Store cache tokens if present (needed for prompt_tokens_details in final chunk)
-        const effectiveCacheReadTokens = cacheReadTokens || previousCacheReadTokens;
         const effectiveCacheCreationTokens = cacheCreationTokens || previousCacheCreationTokens;
         if (effectiveCacheReadTokens > 0) {
           state.usage.cache_read_input_tokens = effectiveCacheReadTokens;
         }
-        if (effectiveCacheCreationTokens > 0) {
+        if (
+          effectiveCacheCreationTokens > 0 &&
+          state.usage.cache_creation_input_tokens === undefined
+        ) {
           state.usage.cache_creation_input_tokens = effectiveCacheCreationTokens;
         }
       }
 
       if (chunk.delta?.stop_reason) {
+        flushThinkingContinuity(state);
         // Flush any deferred </think> close marker now that we know the stream
         // is finishing. Only emit when there are no tool_calls — if tool_calls
         // were collected the marker must stay suppressed (#5123). Text-based
@@ -288,80 +349,13 @@ export function claudeToOpenAIResponse(chunk, state) {
           state.pendingThinkClose = false;
         }
         state.finishReason = convertStopReason(chunk.delta.stop_reason);
-        const finalChunk: {
-          id: string;
-          object: string;
-          created: number;
-          model: string;
-          choices: Array<{
-            index: number;
-            delta: { content?: string };
-            finish_reason: string | null;
-          }>;
-          usage?: OpenAIUsage;
-        } = {
-          id: `chatcmpl-${state.messageId}`,
-          object: "chat.completion.chunk",
-          created: Math.floor(Date.now() / 1000),
-          model: state.model,
-          choices: [
-            {
-              index: 0,
-              delta: {},
-              finish_reason: state.finishReason,
-            },
-          ],
-        };
-
-        // Include usage in final chunk if available
-        if (state.usage && typeof state.usage === "object") {
-          const inputTokens = state.usage.input_tokens || 0;
-          const outputTokens = state.usage.output_tokens || 0;
-          const cachedTokens = state.usage.cache_read_input_tokens || 0;
-          const cacheCreationTokens = state.usage.cache_creation_input_tokens || 0;
-
-          // prompt_tokens = input_tokens (input + cache_read, per #2215 —
-          // cache_creation is exposed separately in prompt_tokens_details below).
-          // completion_tokens = output_tokens
-          // total_tokens = prompt_tokens + completion_tokens
-          const promptTokens = inputTokens;
-          const completionTokens = outputTokens;
-          const totalTokens = promptTokens + completionTokens;
-
-          finalChunk.usage = {
-            prompt_tokens: promptTokens,
-            completion_tokens: completionTokens,
-            total_tokens: totalTokens,
-          };
-
-          const reasoningTokens = state.usage.reasoning_tokens;
-          if (typeof reasoningTokens === "number") {
-            finalChunk.usage.reasoning_tokens = reasoningTokens;
-            finalChunk.usage.completion_tokens_details = {
-              reasoning_tokens: reasoningTokens,
-            };
-          }
-
-          // Add prompt_tokens_details if cached tokens exist
-          if (cachedTokens > 0 || cacheCreationTokens > 0) {
-            finalChunk.usage.prompt_tokens_details = {};
-            if (cachedTokens > 0) {
-              finalChunk.usage.prompt_tokens_details.cached_tokens = cachedTokens;
-            }
-            if (cacheCreationTokens > 0) {
-              finalChunk.usage.prompt_tokens_details.cache_creation_tokens = cacheCreationTokens;
-              finalChunk.usage.prompt_tokens_details.cache_creation_in_prompt = false;
-            }
-          }
-        }
-
-        results.push(finalChunk);
-        state.finishReasonSent = true;
+        // Build the terminal chunk at message_stop, after all cumulative usage updates.
       }
       break;
     }
 
     case "message_stop": {
+      flushThinkingContinuity(state);
       if (!state.finishReasonSent) {
         const finishReason =
           state.finishReason || (state.toolCalls?.size > 0 ? "tool_calls" : "stop");
@@ -371,6 +365,7 @@ export function claudeToOpenAIResponse(chunk, state) {
           state.usage && typeof state.usage === "object"
             ? {
                 usage: {
+                  ...cacheCreationFields(state.usage),
                   prompt_tokens: state.usage.input_tokens || 0,
                   completion_tokens: state.usage.output_tokens || 0,
                   total_tokens: (state.usage.input_tokens || 0) + (state.usage.output_tokens || 0),
@@ -385,6 +380,7 @@ export function claudeToOpenAIResponse(chunk, state) {
                   ...(cachedTokens > 0 || cacheCreationTokens > 0
                     ? {
                         prompt_tokens_details: {
+                          ...cacheCreationFields(state.usage),
                           ...(cachedTokens > 0 ? { cached_tokens: cachedTokens } : {}),
                           ...(cacheCreationTokens > 0
                             ? {
@@ -422,7 +418,7 @@ export function claudeToOpenAIResponse(chunk, state) {
 }
 
 // Convert Claude stop_reason to OpenAI finish_reason
-function convertStopReason(reason) {
+export function convertStopReason(reason) {
   switch (reason) {
     case "end_turn":
       return "stop";
@@ -432,6 +428,10 @@ function convertStopReason(reason) {
       return "tool_calls";
     case "stop_sequence":
       return "stop";
+    case "refusal":
+      return "content_filter";
+    case "model_context_window_exceeded":
+      return "length";
     default:
       return "stop";
   }

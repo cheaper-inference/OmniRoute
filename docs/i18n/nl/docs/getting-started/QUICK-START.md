@@ -4,13 +4,13 @@
 
 ---
 
-> **TL;DR**: Installeren → Een gratis provider verbinden → Je IDE naar OmniRoute verwijzen. Klaar.
+> **TL;DR**: Installeer → Verbind een geschikte provider → Laat je IDE naar OmniRoute verwijzen. Klaar.
 
 ---
 
-## Stap 1: OmniRoute installeren
+## Stap 1: Installeer OmniRoute
 
-Kies de methode van je voorkeur:
+Kies uw voorkeursmethode:
 
 ### Optie A: npm (aanbevolen)
 
@@ -21,15 +21,15 @@ npm install -g omniroute
 ### Optie B: Docker
 
 ```bash
-docker run -d --name omniroute -p 20128:20128 diegosouzapw/omniroute:latest
+docker run -d --name omniroute -p 20128:20128 cheaperinference/omniroute:latest
 ```
 
-`:latest` is de hoogste **gepubliceerde** stabiele SemVer-versie. Deze volgt niet automatisch git `main`. Zet voor GitOps de versie vast op `diegosouzapw/omniroute:X.Y.Z`. Zie [Image-tags/releasekanalen](../guides/DOCKER_GUIDE.md#release-channels).
+`:latest` is het hoogste** gepubliceerd** stabiele SemVer. Dat doet het** niet** volg git `main`. Pin `cheaperinference/omniroute:X.Y.Z` voor GitOps. Zie [Afbeeldingstags/vrijgavekanalen](../guides/DOCKER_GUIDE.md#release-channels).
 
-### Optie C: Vanuit de broncode
+### Optie C: Van bron
 
 ```bash
-git clone https://github.com/diegosouzapw/OmniRoute.git
+git clone https://github.com/cheaper-inference/OmniRoute.git
 cd OmniRoute
 npm install
 npm run dev
@@ -47,33 +47,11 @@ OmniRoute start op `http://localhost:20128`. Het dashboard wordt automatisch geo
 
 ---
 
-## Stap 3: Een gratis provider verbinden
+## Stap 3: Verbind een geschikte provider
 
-Je kunt OmniRoute **geheel kosteloos gebruiken** door een gratis provider te verbinden.
+Kies een provider waarvan de voorwaarden en het quotum bij uw behoeften passen. Verbind in **Dashboard → Providers** uw eigen account of API-sleutel en test vervolgens de verbinding. Gratis toegang en beschikbaarheid zonder sleutel zijn niet gegarandeerd.
 
-### Optie A: Kiro (gratis Claude — geen creditcard)
-
-1. Open het dashboard op `http://localhost:20128`
-2. Ga naar **Providers** → **Provider toevoegen**
-3. Selecteer **Kiro AI**
-4. Klik op **Verbinden** (geen API-sleutel nodig!)
-5. Klaar! Je hebt nu gratis toegang tot Claude-modellen.
-
-### Optie B: OpenCode Free (geen authenticatie)
-
-1. Open het dashboard op `http://localhost:20128`
-2. Ga naar **Providers** → **Provider toevoegen**
-3. Selecteer **OpenCode Free**
-4. Klik op **Verbinden** (geen API-sleutel nodig!)
-5. Klaar! Je hebt nu gratis toegang tot meerdere modellen.
-
-### Optie C: Pollinations (geen sleutel nodig)
-
-1. Open het dashboard op `http://localhost:20128`
-2. Ga naar **Providers** → **Provider toevoegen**
-3. Selecteer **Pollinations**
-4. Klik op **Verbinden** (geen API-sleutel nodig!)
-5. Klaar! Je hebt nu gratis toegang tot GPT-5, Claude, Gemini en meer.
+`auto` sluit providers die zijn gemarkeerd met `tos: avoid`, waaronder Kiro, standaard uit. Het verbinden van een account verandert dit beleid niet. De opt-in in **Dashboard → Combos** geldt voor alle automatische combo's. Raadpleeg de [Handleiding voor gratis niveaus](./FREE-TIERS-GUIDE.md) voordat u een provider kiest.
 
 ---
 
@@ -89,72 +67,71 @@ Je verbonden modellen zouden nu in de lijst moeten staan.
 
 ---
 
-## Stap 5: Je IDE of CLI naar OmniRoute verwijzen
+## Stap 5: Wijs uw IDE of CLI naar OmniRoute
 
-Stel in je IDE- of CLI-tool het volgende in:
+Stel in uw IDE of CLI tool het volgende in:
 
 ```
-Basis-URL: http://localhost:20128/v1
-API-sleutel:  [kopieer vanuit Dashboard → Endpoints]
+Base URL: http://localhost:20128/v1
+API Key:  [the key you created in Step 4 (Dashboard → API Keys)]
 Model:    auto
 ```
 
-Dat is alles! Je IDE gebruikt nu OmniRoute met automatische providerselectie.
+Dat is het! Uw IDE maakt nu gebruik van OmniRoute met automatische providerselectie.
 
-### IDE-voorbeeld: VSCode/Continue.dev
+### IDE Voorbeeld: VSCode/Continue.dev
 
 1. Installeer in VSCode de extensie [Continue.dev](https://marketplace.visualstudio.com/items?itemName=Continue.continue).
-2. Werk je `~/.continue/config.yaml` bij door de volgende regels toe te voegen:
+2. Update uw `~/.continue/config.yaml` om de volgende regels toe te voegen:
 
 ```
-  - name: OmniRoute - Automatisch
+  - name: OmniRoute - Auto
     provider: openai
     model: auto
     apiBase: http://localhost:20128/v1
     apiKey: <YOUR_KEY>
 ```
 
-3. Selecteer in het chatvenster van Continue.dev `OmniRoute - Automatisch`. Je verzoeken worden dan naar OmniRoute verzonden.
-4. (Optioneel) Oefening voor de lezer: laat je IDE het bestand `config.yaml` bijwerken met alle andere vooraf samengestelde configuraties 😊
+3. In het Continue.dev-chatvenster selecteert u `OmniRoute - Auto` en u dient verzoeken in bij OmniRoute.
+4. (Optioneel) Oefening voor de lezer - laat uw IDE de `config.yaml` bijwerken met alle andere vooraf gebouwde 😊-configuraties
 
-### CLI-voorbeeld: Codex CLI
+### CLI Voorbeeld: Codex CLI
 
-1. Stel de omgevingsvariabele permanent in op je besturingssysteem.
-   Voor macOS/Linux (voeg dit toe aan `~/.bashrc` of `~/.zshrc`):
+1. Stel in uw besturingssysteem de omgevingsvariabele permanent in. Voor macOS/Linux (voeg toe aan uw `~/.bashrc` of `~/.zshrc`):
 
 ```bash
 export OMNIROUTE_API_KEY="<YOUR_KEY>"
 ```
 
-Voor Windows (Opdrachtprompt):
+Voor Windows (opdrachtprompt):
 
 ```
 setx OMNIROUTE_API_KEY <YOUR_KEY>
 ```
 
-2. Nu starten we Codex, maar dan geconfigureerd voor OmniRoute. Voer het volgende uit:
+2. Laten we nu Codex starten, maar geconfigureerd voor OmniRoute. Loop:
 
 ```
 omniroute launch-codex --model auto
 ```
 
-Je kunt dit handmatig doen via `codex` en opdrachtregelparameters gebruiken om het endpoint en de API-sleutel op te geven, maar met de bovenstaande opdracht regelt OmniRoute alles voor je.
+U kunt dit handmatig doen via `codex` en opdrachtregelparameters om het eindpunt en de API-sleutel op te geven, maar met de bovenstaande opdracht regelt OmniRoute alles voor u.
 
-Dezelfde startmethode met één opdracht werkt voor andere CLI's via de generieke launcher — `omniroute run <target>` ondersteunt `claude`, `codex`, `aider`, `goose`, `opencode`, `qwen` en `gemini` (zie [CLI-integraties](../guides/CLI-INTEGRATIONS.md)).
+Dezelfde lancering met één opdracht werkt voor andere CLIs via de generieke launcher — `omniroute run <target>` ondersteunt `claude`, `codex`, `aider`, `goose`, `opencode`, `qwen` en `gemini` (zie [CLI Integraties](../guides/CLI-INTEGRATIONS.md) ).
 
-3. De CLI zou nu verzoeken naar OmniRoute moeten verzenden.
+3. De CLI zou nu verzoeken naar OmniRoute moeten sturen.
 
-### Controleren of je tool via OmniRoute routeert
+### Bevestig dat uw gereedschap naar OmniRoute routert
 
-Je kunt de details van het verzoek bekijken door in de linkerzijbalk op [Monitoring/logboeken](http://localhost:20128/dashboard/logs) te klikken. Door verder te klikken krijg je meer details te zien. Daarnaast kun je bekijken welke informatie vanuit je favoriete harness wordt verzonden. Dit is nuttig voor educatieve doeleinden en foutopsporing.
+U kunt de details van het verzoek bekijken door in de linkerzijbalk op [Monitoring/Logs](http://localhost:20128/dashboard/logs) te klikken. Als u doorklikt, ziet u meer details. Even terzijde: je kunt zien welke informatie er vanuit je favoriete harnas wordt verzonden. Dit is nuttig vanuit een educatief en foutopsporingsperspectief.
 
 ---
 
 ## Wat nu?
 
-- **[Auto-Combo-handleiding](./AUTO-COMBO-GUIDE.md)** — Laat OmniRoute de beste AI voor je kiezen
-- **[Providerhandleiding](./PROVIDERS-GUIDE.md)** — Verbind meer providers (gratis en betaald)
-- **[Handleiding voor gratis abonnementen](./FREE-TIERS-GUIDE.md)** — Krijg gratis AI zonder creditcard
+- **[Handleiding voor Auto-Combo](./AUTO-COMBO-GUIDE.md)** — Laat OmniRoute de beste AI voor je kiezen
+- **[Handleiding voor providers](./PROVIDERS-GUIDE.md)** — Koppel meer providers (gratis en betaald)
+- **[Handleiding voor gratis abonnementen](./FREE-TIERS-GUIDE.md)** — Bekijk de voorwaarden van providers en de limieten van gratis abonnementen
 - **[Probleemoplossing](../guides/TROUBLESHOOTING.md)** — Los veelvoorkomende problemen op
 
 ---
@@ -163,28 +140,28 @@ Je kunt de details van het verzoek bekijken door in de linkerzijbalk op [Monitor
 
 ### "Heb ik een API-sleutel nodig?"
 
-**Nee!** Je kunt gratis providers (Kiro, OpenCode Free en Pollinations) zonder API-sleutel gebruiken. Verbind ze eenvoudig via het dashboard.
+De OmniRoute API-sleutel verifieert je tools. De vereiste toegangsgegevens voor upstreamproviders verschillen per provider: sommige vereisen een API-sleutel of aanmelding bij een account. Gratis toegang is niet gegarandeerd.
 
 ### "Wat is `auto`?"
 
-`auto` geeft OmniRoute de opdracht om automatisch voor elk verzoek de beste provider te kiezen. Daarbij wordt rekening gehouden met snelheid, kosten, kwaliteit en beschikbaarheid. Zie de [Auto-Combo-handleiding](./AUTO-COMBO-GUIDE.md) voor meer informatie.
+`auto` laat OmniRoute automatisch de beste provider voor elk verzoek kiezen. Daarbij wordt rekening gehouden met snelheid, kosten, kwaliteit en beschikbaarheid. Raadpleeg de [handleiding voor Auto-Combo](./AUTO-COMBO-GUIDE.md) voor meer informatie.
 
 ### "Hoeveel kost het?"
 
-OmniRoute zelf is **gratis en opensource**. Je betaalt alleen voor de providers die je gebruikt. Veel providers hebben gratis abonnementen — zie de [Handleiding voor gratis abonnementen](./FREE-TIERS-GUIDE.md).
+OmniRoute zelf is **gratis en opensource**. Je betaalt alleen voor de providers die je gebruikt. Veel providers hebben gratis abonnementen — raadpleeg de [handleiding voor gratis abonnementen](./FREE-TIERS-GUIDE.md).
 
 ### "Kan ik het gebruiken met Claude Code / Cursor / Copilot?"
 
-**Ja!** OmniRoute werkt met elke tool die de OpenAI-indeling ondersteunt. Stel de basis-URL eenvoudig in op `http://localhost:20128/v1`. Zie de [Handleiding voor CLI-tools](../reference/CLI-TOOLS.md) voor specifieke installatie-instructies.
+**Ja!** OmniRoute werkt met elke tool die de OpenAI-indeling ondersteunt. Stel de basis-URL simpelweg in op `http://localhost:20128/v1`. Raadpleeg de [handleiding voor CLI-tools](../reference/CLI-TOOLS.md) voor specifieke installatie-instructies.
 
 ### "Wat gebeurt er als een provider uitvalt?"
 
-OmniRoute slaat providers die niet werken automatisch over en probeert de volgende. Je hoeft niets te doen. Zie de [Auto-Combo-handleiding](./AUTO-COMBO-GUIDE.md) voor meer informatie.
+OmniRoute slaat niet-werkende providers automatisch over en probeert de volgende. Je hoeft niets te doen. Raadpleeg de [handleiding voor Auto-Combo](./AUTO-COMBO-GUIDE.md) voor meer informatie.
 
 ---
 
 ## Hulp nodig?
 
-- **[Probleemoplossing](../guides/TROUBLESHOOTING.md)** — Veelvoorkomende problemen en oplossingen
-- **[Discord](https://discord.gg/U47eFqAXCn)** — Ondersteuning vanuit de community
-- **[GitHub Issues](https://github.com/diegosouzapw/OmniRoute/issues)** — Bugs melden
+- **[Problemen oplossen](../guides/TROUBLESHOOTING.md)** — Veelvoorkomende problemen en oplossingen
+- **[Discord](https://discord.gg/U47eFqAXCn)** — Gemeenschapsondersteuning
+- **[GitHub problemen](https://github.com/cheaper-inference/OmniRoute/issues)** — Rapporteer bugs

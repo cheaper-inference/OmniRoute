@@ -44,37 +44,37 @@ sinu sülearvuti                          OmniRoute'i kaugserver (VPS)
 
 ---
 
-## Ühenduse loomine
+## Ühendamine
 
-### Haldusparooliga (algseadistus)
+### Haldusparooliga (bootstrap)
 
 ```bash
 omniroute connect 192.168.0.15
-# Haldusparool aadressile http://192.168.0.15:20128: ********
-# ✔ Ühendatud aadressiga http://192.168.0.15:20128 — kontekst '192.168.0.15' (õigustase: admin)
+# Management password for http://192.168.0.15:20128: ********
+# ✔ Connected to http://192.168.0.15:20128 — context '192.168.0.15' (scope: admin)
 ```
 
-Parooliga autentimine väljastab vaikimisi **admin**-tõendi (kuna sul on parool,
-on sul juba täielik kontroll). Piira õigustaset suvandiga `--scope`:
+Paroolivoog loob an** admin** vaikimisi token (teil on parool, nii et teil on juba täielik kontroll). Allakäik `--scope`:
 
 ```bash
 omniroute connect 192.168.0.15 --scope write
 ```
 
-Suvandid: `--port <p>` (kui hostil pole porti määratud), `--name <ctx>` (konteksti nimi),
-`--scope read|write|admin`. Täielikku URL-i kasutatakse muutmata kujul:
-`omniroute connect https://omni.example.com`.
+Valikud: `--port <p>` (kui hostil seda pole), `--name <ctx>` (konteksti nimi), `--scope read|write|admin`. Täisväärtust URL austatakse sellisel kujul, nagu see on: `omniroute connect https://omni.example.com`.
 
-### Eelnevalt loodud tõendiga
+Kui serveris on armatuurlaua kahefaktoriline autentimine lubatud (Settings → Security), keeldutakse ainult parooli andmisest: CLI küsib seejärel autentimisrakendusest koodi (või taastekoodi). Andke see mitteinteraktiivseks kasutamiseks ette `--totp <code>`.
 
-Loo juhtpaneelil (või käsuga `omniroute tokens create`) piiratud õigustega tõend ja
-kleebi see — parooli pole vaja:
+Paroolivoog järgib armatuurlaua sisselogimispoliitikat. Kui OIDC on ainus sisselogimistee või ainult pääsukoodiga sisselogimine on sisse lülitatud, keeldutakse `omniroute connect` koos `403` samamoodi nagu armatuurlaua parooli sisselogimine; ainult parooli režiimis töötab see ikkagi hostist endast. Kasutage selle asemel eelnevalt loodud märki (järgmine jaotis).
+
+### Eelgenereeritud märgiga
+
+Looge armatuurlaual (või `omniroute tokens create` abil) ulatusega token ja kleepige see — parooli pole vaja:
 
 ```bash
 omniroute connect 192.168.0.15 --key oma_live_xxxxxxxx
 ```
 
-CLI valideerib selle päringuga `GET /api/cli/whoami` ja salvestab aktiivse kontekstina.
+CLI kinnitab selle `GET /api/cli/whoami` kaudu ja salvestab selle aktiivse kontekstina.
 
 ---
 
@@ -195,102 +195,81 @@ porti, seega pole vaja tunnelida teist pakkujapõhist porti.
 
 ---
 
-## Codexi / Groki ühendamine kauginstallatsioonis (fikseeritud loopback-aadressiga pakkujad)
+## Codex / Grok ühendamine kauginstalli abil (fikseeritud silmuse pakkujad)
 
-Codex, xAI (`xai-oauth`) ja Grok CLI (`grok-cli`) registreerivad oma ülesvoolu OAuthi rakenduses **fikseeritud** loopback-aadressiga
-`redirect_uri`. OmniRoute ei saa seda muuta — pakkuja saadab brauseri alati tagasi samale püsikodeeritud aadressile:
+Codex, xAI (`xai-oauth`) ja Grok CLI (`grok-cli`) registreerivad a** fikseeritud** loopback `redirect_uri` nende ülesvoolu OAuth rakendusega. OmniRoute ei saa seda muuta — pakkuja saadab brauseri alati tagasi samale kõvakodeeritud aadressile:
 
-| Pakkuja     | Fikseeritud tagasikutseaadress, kuhu pakkuja ümber suunab |
-| ----------- | --------------------------------------------------------- |
-| `codex`     | `http://localhost:1455/auth/callback`                     |
-| `xai-oauth` | `http://127.0.0.1:56121/callback`                         |
-| `grok-cli`  | `http://127.0.0.1:56122/callback`                         |
+| Pakkuja     | Parandatud tagasihelistamine, kuhu teenusepakkuja ümber suunab |
+| ----------- | -------------------------------------------------------------- |
+| `codex`     | `http://localhost:1455/auth/callback`                          |
+| `xai-oauth` | `http://127.0.0.1:56121/callback`                              |
+| `grok-cli`  | `http://127.0.0.1:56122/callback`                              |
 
-`localhost` tähendab siin **masinat, milles brauser töötab**, samas kui OmniRoute'i PKCE
-tagasikutse server kuulab **serveri** loopback-aadressil. Kui avate juhtpaneeli LAN-aadressil,
-näiteks `http://192.168.0.15:20128`, ei saa need kaks omavahel ühendust: autoriseerimiskood
-edastatakse teie sülearvuti aadressile `localhost:1455`, kus miski ei kuula,
-ning pakkuja sisselogimine ebaõnnestub ilma veateadet kuvamata.
+`localhost` seal tähendab** brauserit töötav masin** , samas kui OmniRoutePKCE tagasihelistamisserver kuulab** serveri oma** loopback. Avage armatuurlaud LAN -aadressil (nt `http://192.168.0.15:20128` ja need kaks ei kohtu kunagi: autoriseerimiskood saadetakse teie sülearvuti `localhost:1455`, kus midagi ei kuula ja teenusepakkuja ebaõnnestub sisselogimisel, ilma et tekiks viga.
 
-Juhtpaneel tuvastab selle enne hüpikakna avamist ja kuvab tunnelikäsu,
-selle asemel et lasta sisselogimisel vaikimisi ebaõnnestuda (#8046).
+Armatuurlaud tuvastab selle enne hüpikakna avamist ja näitab tunneli käsku selle asemel, et lasta sisselogimisel vaikselt nurjuda (#8046).
 
-### Lahendus — edastage **mõlemad** pordid
+### Parandage — edasi** mõlemad** sadamad
 
 ```bash
-# BROWSERIT käitavas masinas:
+# On the machine running the BROWSER:
 ssh -L 20128:127.0.0.1:20128 -L 1455:127.0.0.1:1455 <user>@192.168.0.15
-# seejärel avage http://localhost:20128 ja ühendage Codex sealt
+# then browse to http://localhost:20128 and connect Codex from there
 ```
 
-Vaja on kahte pordiedastust ning ainult ühe edastamine ebaõnnestub endiselt:
+Vaja on kahte edastamist ja ainult ühe edastamine ebaõnnestub:
 
-- **`20128`** (juhtpaneeli port) muudab lähtekoha tegelikuks localhost'iks, mis
-  paneb OmniRoute'i üldse PKCE tagasikutse serverit käivitama — LAN-lähtekoht ei
-  jõua kunagi selle haruni.
-- **`1455`** (pakkuja fikseeritud tagasikutse port) on koht, kuhu brauser tagasi
-  saadetakse; see peab tunneli kaudu jõudma serveri loopback-aadressile.
+- **`20128`** (armatuurlaua port) muudab lähtekoha tõeliseks kohalikuks hostiks, mistõttu OmniRoute käivitab üldse PKCE tagasihelistamisserveri — a LAN päritolu ei jõua kunagi sellesse haru.
+- **`1455`** (teenusepakkuja fikseeritud tagasihelistamisport) on see, kuhu brauser tagasi saadetakse; see peab läbima serveri loopbacki.
 
-xAI või Grok CLI ühendamisel asendage `1455` pordiga `56121`/`56122` ning `20128`
-oma tegeliku juhtpaneeli pordiga. Hoidke tunnel avatuna, kuni ühenduse olekuks
-kuvatakse aktiivne.
+Vahetage `1455` `56121`/`56122` vastu, kui ühendate xAI või Grok CLI, ja `20128` oma tegeliku armatuurlaua pordi vastu. Hoidke tunnel avatuna, kuni ühendus kuvatakse aktiivsena.
 
-> **SSH-juurdepääs puudub?** Codex ja Grok CLI aktsepteerivad ka kleebitud pääsmikku — ühendamisdialoogi
-> vahekaarti **Kleebi API-võti** / **Impordi auth.json**. See meetod ei kasuta loopback-tagasikutset,
-> seega töötab see mis tahes lähtekohast. Codex aktsepteerib lisaks paljast juurdepääsupääsmikku
-> või `~/.codex/auth.json` seansiandmeid.
+> **Kas SSH pole juurdepääsu?** Codex ja Grok CLI aktsepteerivad ka kleebitud märgi — the** Kleepige API võti** /** Importige auth.json** ühendamise dialoogi vahekaart. Sellel teel pole tagasihelistamist, seega töötab see mis tahes päritolust. Codex aktsepteerib lisaks palja juurdepääsu luba või `~/.codex/auth.json` seansi blobi. Läbipaistmatu Codex isiklik juurdepääsuluba (`at-...`) läheb sisse** Juurdepääsuluba** sakk. Kontot kontrollitakse enne märgi salvestamist. Tokenil on piiratud kasutusiga ja seda tuleks pöörata, isegi kui väljastaja ei paku aegumist. Kohaliku ühenduse kustutamine ei tühista ülesvoolu luba. Tühista see https://chatgpt.com/admin/access-tokens. is See on ühilduvus usaldusväärse privaatse juurutamise ametliku mandaadiga, mitte kinnitusega. Spetsiaalsel juurdepääsulubade lehel kirjeldatakse praegu ettevõtte ja ettevõtte tööruume; üldised Codex autentimisdokumendid kirjeldavad endiselt Enterprise'i.
 
 ---
 
-## Pääsmike haldamine
+## Tokenite haldamine
 
 ```bash
 omniroute tokens create --name "laptop" --scope write [--expires 30]
-#   ↳ väljastab saladuse ÜHE KORRA — kopeerige see kohe
-omniroute tokens list                 # maskitud: ID, nimi, ulatus, prefiks, olek, aegumine
-omniroute tokens revoke <id|prefix>   # tühistab kohe
-omniroute tokens scopes               # selgitab kolme ulatust
+#   ↳ kuvab saladuse ÜKS kord — kopeeri see kohe
+omniroute tokens list                 # maskeeritud: id, nimi, scope, eesliide, staatus, aegumine
+omniroute tokens revoke <id|prefix>   # tühista kohe
+omniroute tokens scopes               # selgitab kolme scope-ulatust
 ```
 
-`tokens`-käsud nõuavad **administraatori** identimisteavet. Pääsmikke saab hallata ka
-juhtpaneeli jaotises **Seaded → Juurdepääsupääsmikud** (loomine, tühistamine, ühekordne kopeerimine).
+`tokens`-käsud nõuavad **admin**-mandaati. Tokeneid saab hallata ka armatuurlaual jaotises **Seaded → Juurdepääsutokenid** (loo, tühista, kopeeri üks kord).
+
+Tokenit ei saa kunagi väljastada suurema õiguse ulatusega, kui selle looja omab. `admin`-tokeni saab luua ainult operaator: armatuurlaua seanss, kohalik CLI serveril endal või `omniroute connect` parooliga. Masinmandaadid (`admin`-juurdepääsutoken või API-võti `manage`/`admin`-ulatusega) saavad väljastada ainult `write`- ja `read`-tokeneid. Kui nad küsivad `--scope admin`, tagastatakse `403`. Sisselogimise väljalülitamine ei ava tokenite väljastamist: mis tahes ulatusega juurdepääsutoken on mandaat, mida alati autenditud marsruudid aktsepteerivad, seega saab anonüümne kutse igas ulatuses vastuseks `401`.
 
 ---
 
-## Kodeerimise CLI konfigureerimine kaugkataloogist
+## Kodeerimis-CLI seadistamine kaugkataloogist
 
-`omniroute configure` loeb **aktiivse serveri** reaalajas mudelikataloogi ja kirjutab
-konfiguratsiooni **teie** masinasse.
+`omniroute configure` loeb **aktiivse serveri** reaalajas mudelikataloogi ja kirjutab konfiguratsiooni **sinu** masinasse.
 
 ```bash
 omniroute configure codex
-#   Providers: glm, kmc, ollamacloud, opencode-go, …
-#   Provider: glm
-#   Model id: glm/glm-5.2
-#   ✔ Wrote ~/.codex/glm52.config.toml
-#   Use it:  codex --profile glm52
+#   Pakkujad: glm, kmc, ollamacloud, opencode-go, …
+#   Pakkuja: glm
+#   Mudeli ID: glm/glm-5.2
+#   ✔ Kirjutatud ~/.codex/glm52.config.toml
+#   Kasutamine:  codex --profile glm52
 
 # mitteinteraktiivne
 omniroute configure codex --provider glm --model glm/glm-5.2 --name glm52
 
-# hoidke sageli kasutatav mudel interaktiivse valija ülaosas
+# hoia sageli kasutatav mudel interaktiivse valiku ülaosas
 omniroute configure codex --provider glm --model glm/glm-5.2 --favorite --yes
 ```
 
-Valija säilitab kohalikus failis `model-preferences.json` ainult mudeli-ID-sid
-(mitte kunagi URL-e ega identimisteavet), rühmitatuna konteksti ja CLI-sihtmärgi järgi. Lemmikuid
-kuvatakse enne hiljutisi valikuid; kasutage `--unfavorite`, et eemaldada valitud mudel
-selle konteksti/sihtmärgi loendist.
+Valija hoiab kohalikus failis `model-preferences.json` ainult mudeli ID-sid (mitte kunagi URL-e ega mandaate), piiritletuna konteksti ja CLI sihtkoha järgi. Lemmikud kuvatakse enne viimaseid valikuid. Kasuta `--unfavorite`, et eemaldada valitud mudel selle konteksti/sihtkoha loendist.
 
-Kirjutatud profiil viitab järeldusvõtmele keskkonnamuutuja
-(`OMNIROUTE_API_KEY`) kaudu — saladust ei kirjutata kunagi kettale. Codexi ühekordse
-baasseadistuse (`[model_providers.omniroute]` plokk) kohta vaadake
-[CODEX-CLI-CONFIGURATION.md](./CODEX-CLI-CONFIGURATION.md).
+Kirjutatud profiil viitab järeldusvõtmele keskkonnamuutuja `OMNIROUTE_API_KEY` kaudu. Saladust ei kirjutata kunagi kettale. Ühekordse Codexi baasseadistuse (`[model_providers.omniroute]` plokk) kohta vt [CODEX-CLI-CONFIGURATION.md](./CODEX-CLI-CONFIGURATION.md).
 
 ### CLI käivitamine kaugserveri vastu (konfiguratsiooni ei kirjutata)
 
-`omniroute run <target>` arvestab samuti aktiivse kontekstiga: kaugserveri baas-URL
-ja konteksti identimisteave sisestatakse ainult käivitatud protsessi.
+`omniroute run <target>` arvestab samuti aktiivset konteksti: kaugserveri baas-URL ja konteksti mandaat süstitakse ainult käivitatavasse protsessi.
 
 ```bash
 omniroute connect 192.168.0.15
@@ -298,50 +277,47 @@ omniroute run claude   --model openai/gpt-5.4          # Claude Code → kaugser
 omniroute run gemini   --model glm/glm-5.2 -- --skip-trust -p "hello"
 omniroute run opencode --model glm/glm-5.2 -- run "reply OK"
 
-# Eelvaade täpselt sellest, mis käivitataks (ainult keskkonnamuutujate VÕTMETE NIMED, mitte kunagi väärtused):
+# Eelvaata täpselt, mis käivitataks (ainult keskkonnamuutujate nimed, mitte väärtused):
 omniroute run codex --dry-run --json
 ```
 
-Sihtmärgid: `claude`, `codex`, `aider`, `goose`, `opencode`, `qwen`, `gemini`
-(ainus allikas: `bin/cli/cli-manifest.mjs`). Qwen ja Gemini töötavad ajutise
-isoleeritud kodukataloogiga, mis eemaldatakse väljumisel, seega ei puuduta käivitamine kunagi
-teie isiklikku tööriistakonfiguratsiooni ega lekita sinna midagi.
+Sihtkohad: `claude`, `codex`, `aider`, `goose`, `opencode`, `qwen`, `gemini` (ainus allikas: `bin/cli/cli-manifest.mjs`). Qwen ja Gemini töötavad ajutises isoleeritud kodukataloogis, mis eemaldatakse väljumisel, nii et käivitamine ei puuduta kunagi sinu isiklikku tööriistade konfiguratsiooni ega lekkida sellesse.
 
-### CLI-põhised seadistuskäsud
+### CLI-spetsiifilised seadistuskäsud
 
-Igal toetatud CLI-l on kaugserveriteadlik seadistuskäsk (kõik arvestavad aktiivse
-kontekstiga või parameetritega `--remote <url> --api-key <key>`):
+Igal toetatud CLI-l on kaugteadlik seadistuskäsk (kõik arvestavad aktiivset konteksti või `--remote <url> --api-key <key>`):
 
-| CLI         | Käsk                       | Mida see kirjutab                                                                                                                                                                         |
-| ----------- | -------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Codex       | `omniroute setup-codex`    | `~/.codex/<name>.config.toml` profiilid (iga mudeli kohta)                                                                                                                                |
-| Claude Code | `omniroute setup-claude`   | `~/.claude/profiles/<name>/settings.json` (iga mudeli kohta)                                                                                                                              |
-| OpenCode    | `omniroute setup-opencode` | `~/.config/opencode/opencode.json` — OpenAI-ga ühilduv `omniroute` teenusepakkuja koos kõigi kataloogi mudelitega (käivita `opencode -m omniroute/<model>`)                               |
-| Cline       | `omniroute setup-cline`    | `~/.cline/data/{globalState,secrets}.json` (CLI-režiim) + kuvab kleepimiseks VS Code'i laienduse sätted (OpenAI-ga ühilduv, baas-URL **ilma** `/v1`-ta)                                   |
-| Kilo Code   | `omniroute setup-kilo`     | `~/.local/share/kilo/auth.json` (CLI) + VS Code'i `kilocode.*` sätted — OpenAI-ga ühilduv, baas-URL **koos** `/v1`-ga                                                                     |
-| Continue    | `omniroute setup-continue` | `~/.continue/config.yaml` (VS Code/JetBrains + `cn` CLI) — `provider: openai`, `apiBase` **koos** `/v1`-ga, võti `${{ secrets.OMNIROUTE_API_KEY }}` kaudu                                 |
-| Cursor      | `omniroute setup-cursor`   | kuvab rakenduses tehtavad sammud (Settings → Models → Override OpenAI Base URL **koos** `/v1`-ga + võti + mudel). Cursori konfiguratsioon on läbipaistmatu SQLite — ainult vestluspaneel  |
-| Roo Code    | `omniroute setup-roo`      | kirjutab Roo impordi-JSON-i (`~/.omniroute/roo-settings.json`) + määrab `roo-cline.autoImportSettingsPath` + kuvab kasutajaliidese sammud (OpenAI-ga ühilduv, baas-URL **koos** `/v1`-ga) |
-| Crush       | `omniroute setup-crush`    | `~/.config/crush/crush.json` — `openai-compat` teenusepakkuja, `base_url` **koos** `/v1`-ga, võti `$OMNIROUTE_API_KEY` kaudu                                                              |
-| Goose       | `omniroute setup-goose`    | `~/.config/goose/config.yaml` (`GOOSE_PROVIDER=openai` + `OPENAI_HOST` **ilma** `/v1`-ta + `GOOSE_MODEL`) + keskkonnamuutujate juhis                                                      |
-| Aider       | `omniroute setup-aider`    | `~/.aider.conf.yml` (`openai-api-base` **ilma** `/v1`-ta + `model: openai/<id>`) + keskkonnamuutujate juhis (`aider --message --yes`)                                                     |
-| Qwen Code   | `omniroute setup-qwen`     | `~/.qwen/settings.json` V4 `modelProviders.openai` kirje + `OMNIROUTE_API_KEY` failis `~/.qwen/.env`                                                                                      |
+| CLI         | Käsk                       | Mida see kirjutab                                                                                                                                                                                             |
+| ----------- | -------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Codex       | `omniroute setup-codex`    | `~/.codex/<name>.config.toml` profiilid (mudeli kaupa)                                                                                                                                                        |
+| Claude Code | `omniroute setup-claude`   | `~/.claude/profiles/<name>/settings.json` (mudeli kaupa)                                                                                                                                                      |
+| OpenCode    | `omniroute setup-opencode` | `~/.config/opencode/opencode.json`: pakkuja `omniroute` openai-ga ühilduva API-ga ja kõigi kataloogi mudelitega (käivita `opencode -m omniroute/<model>`)                                                     |
+| Cline       | `omniroute setup-cline`    | `~/.cline/data/{globalState,secrets}.json` (CLI režiim) + prindib VS Code laienduse seaded kleepimiseks (OpenAI-ga ühilduv, Base URL **ilma** `/v1`-ta)                                                       |
+| Kilo Code   | `omniroute setup-kilo`     | `~/.local/share/kilo/auth.json` (CLI) + VS Code `kilocode.*` seaded: OpenAI-ga ühilduv, Base URL **koos** `/v1`-ga                                                                                            |
+| Continue    | `omniroute setup-continue` | `~/.continue/config.yaml` (VS Code/JetBrains + `cn` CLI): `provider: openai`, `apiBase` **koos** `/v1`-ga, võti `${{ secrets.OMNIROUTE_API_KEY }}` kaudu                                                      |
+| Cursor      | `omniroute setup-cursor`   | prindib rakenduse sammud (Settings → Models → Override OpenAI Base URL **koos** `/v1`-ga + võti + mudel). Cursori konfiguratsioon on läbipaistmatu SQLite-andmebaas, seega kehtib see ainult vestluspaneelile |
+| Roo Code    | `omniroute setup-roo`      | kirjutab Roo importfaili JSON-vormingus (`~/.omniroute/roo-settings.json`) + seab `roo-cline.autoImportSettingsPath` + prindib kasutajaliidese sammud (OpenAI-ga ühilduv, Base URL **koos** `/v1`-ga)         |
+| Crush       | `omniroute setup-crush`    | `~/.config/crush/crush.json`: pakkuja `openai-compat`, `base_url` **koos** `/v1`-ga, võti `$OMNIROUTE_API_KEY` kaudu                                                                                          |
+| Zed         | `omniroute setup-zed`      | `~/.config/zed/settings.json`: `language_models.openai_compatible.omniroute`, `api_url` **koos** `/v1`-ga, Zed loeb võtme `$OMNIROUTE_API_KEY`-st (ei kirjutata kunagi)                                       |
+| Goose       | `omniroute setup-goose`    | `~/.config/goose/config.yaml` (`GOOSE_PROVIDER=openai` + `OPENAI_HOST` **ilma** `/v1`-ta + `GOOSE_MODEL`) + env-retsept                                                                                       |
+| Aider       | `omniroute setup-aider`    | `~/.aider.conf.yml` (`openai-api-base` **ilma** `/v1`-ta + `model: openai/<id>`) + env-retsept (`aider --message --yes`)                                                                                      |
+| Qwen Code   | `omniroute setup-qwen`     | `~/.qwen/settings.json`, V4 kirje `modelProviders.openai` + `OMNIROUTE_API_KEY` failis `~/.qwen/.env`                                                                                                         |
 
 ```bash
-# OpenCode (OpenAI-ga ühilduv teenusepakkuja, kõik kataloogi mudelid, kaug-VPS)
+# OpenCode (openai-ga ühilduv pakkuja, kõik kataloogi mudelid, kaug-VPS)
 omniroute setup-opencode --remote http://192.168.0.15:20128 --api-key oma_live_xxx
-omniroute setup-opencode --only glm,kimi        # säilita ainult sobivad mudelid
-opencode -m omniroute/glm/glm-5.2 "..."          # ekspordi esmalt OMNIROUTE_API_KEY
+omniroute setup-opencode --only glm,kimi        # jäta alles ainult sobivad mudelid
+opencode -m omniroute/glm/glm-5.2 "..."          # ekspordi enne OMNIROUTE_API_KEY
 ```
 
-> OpenCode'il on ka võimalusterohkem **plugin**-integratsioon: `omniroute setup opencode`
-> (nüüd `--remote` kaudu kaugühenduse toega) installib paketi `@omniroute/opencode-plugin`.
-> `setup-opencode` on kergekaaluline OpenAI-ga ühilduv alternatiiv. API-võtmele
-> viidatakse kujul `{env:OMNIROUTE_API_KEY}` — seda ei kirjutata kunagi kettale.
+> OpenCodel on ka rikkalikum **plugini** integratsioon: `omniroute setup opencode`
+> (nüüd kaugteadlik `--remote` kaudu) paigaldab paketi `@omniroute/opencode-plugin`.
+> `setup-opencode` on kergem openai-ga ühilduv alternatiiv. API-võtit viidatakse
+> `{env:OMNIROUTE_API_KEY}` kaudu ega kirjutata seda kunagi kettale.
 >
-> OpenCode v2 puhul kasuta selle asemel `@omniroute/opencode-plugin-v2`: sama kataloog,
-> erinev laadimisleping. Kui integratsioon on ühendatud, loeb see võtme OpenCode'i enda
-> mandaadihoidlast, seega ei vaja kauglüüs failis `opencode.json` üldse võtit.
+> OpenCode v2 puhul kasuta selle asemel paketti `@omniroute/opencode-plugin-v2`: sama kataloog,
+> aga teine laadimislepe. See loeb võtme OpenCode enda mandaatide hoidlast, kui integratsioon on
+> ühendatud, seega kaugväravale pole `opencode.json`-is üldse vaja võtit.
 
 ---
 
@@ -450,12 +426,12 @@ omniroute contexts remove 192-168-0-15 --yes   # eemalda kohalik kontekst (isegi
 
 ## API lõpp-punktid (viide)
 
-| Meetod | Marsruut              | Autentimine      | Ulatus                         |
-| ------ | --------------------- | ---------------- | ------------------------------ |
-| POST   | `/api/cli/connect`    | haldusparool     | — (avalik, parooliga kaitstud) |
-| GET    | `/api/cli/whoami`     | juurdepääsutoken | lugemine                       |
-| GET    | `/api/cli/tokens`     | juurdepääsutoken | admin                          |
-| POST   | `/api/cli/tokens`     | juurdepääsutoken | admin                          |
-| DELETE | `/api/cli/tokens/:id` | juurdepääsutoken | admin                          |
+| Meetod | Marsruut              | Autentimine              | Ulatus                         |
+| ------ | --------------------- | ------------------------ | ------------------------------ |
+| POST   | `/api/cli/connect`    | parool; 2FA, kui lubatud | — (avalik, parooliga kaitstud) |
+| GET    | `/api/cli/whoami`     | juurdepääsutoken         | read                           |
+| GET    | `/api/cli/tokens`     | juurdepääsutoken         | admin                          |
+| POST   | `/api/cli/tokens`     | juurdepääsutoken         | admin                          |
+| DELETE | `/api/cli/tokens/:id` | juurdepääsutoken         | admin                          |
 
-Täielikud skeemid leiad failist [openapi.yaml](../openapi.yaml).
+Täielikud skeemid leiate failist [openapi.yaml](../openapi.yaml).

@@ -1,38 +1,35 @@
 "use client";
 
 import { useTranslations } from "next-intl";
-
-const INTERACTIVE_ELEMENT_SELECTOR =
-  'a[href], button, input, select, textarea, summary, [role="button"], [role="link"], ' +
-  '[contenteditable]:not([contenteditable="false"]), [tabindex]:not([tabindex="-1"])';
-
-function targetsNestedInteractiveElement(
-  row: HTMLTableRowElement,
-  target: EventTarget | null
-): boolean {
-  if (!(target instanceof Element)) return false;
-  const interactiveElement = target.closest(INTERACTIVE_ELEMENT_SELECTOR);
-  return (
-    interactiveElement !== null && interactiveElement !== row && row.contains(interactiveElement)
-  );
-}
+import { DataTableShell } from "@omniroute/ui-kit/data-table-shell";
+import { TableLoadingRegion } from "@omniroute/ui-kit/table-loading";
+import {
+  Table,
+  TableBody,
+  TableCell,
+  TableHead,
+  TableHeader,
+  TableRow,
+} from "@omniroute/ui-kit/table";
+import EmptyState from "./EmptyState";
 
 /**
- * DataTable — Shared UI primitive (T-29)
+ * DataTable — adapter over the kit `DataTableShell` + `Table` (KEA-7886).
  *
- * Configurable data table with sticky header, row click,
- * and optional loading/empty states. Extracts the shared
- * table rendering pattern from RequestLoggerV2 and ProxyLogger.
+ * Sticky header, row activation (the kit `TableRow onActivate`: click, Enter and Space, with the
+ * controls inside the row keeping their own events), selected row, loading overlay and empty
+ * state.
  *
  * Usage:
  *   <DataTable
+ *     label={t("logsTable")}
  *     columns={visibleColumns}
  *     data={filteredLogs}
  *     renderCell={(row, column) => <span>{row[column.key]}</span>}
  *     onRowClick={(row) => openDetail(row)}
  *     selectedId={selectedLog?.id}
  *     loading={isLoading}
- *     emptyIcon="📋"
+ *     emptyIcon="inbox"
  *     emptyMessage="No logs found"
  *   />
  */
@@ -49,6 +46,11 @@ export interface DataTableRow {
 }
 
 interface DataTableProps {
+  /**
+   * Accessible name of the table's scroll region (a translated string). The kit makes the
+   * capped container a focusable region while it overflows, and this names it.
+   */
+  label: string;
   columns?: DataTableColumn[];
   data?: DataTableRow[];
   renderCell: (row: DataTableRow, column: DataTableColumn) => React.ReactNode;
@@ -56,12 +58,21 @@ interface DataTableProps {
   onRowClick?: (row: DataTableRow) => void;
   selectedId?: string | number;
   loading?: boolean;
+  /** Kit `Table` `maxHeight`: rows scroll under a pinned header, keyboard-focusable. */
   maxHeight?: string;
   emptyIcon?: string;
   emptyMessage?: string;
+  /**
+   * Draw the table's own frame (the kit `DataTableShell`). Pass `false` when a `Card`
+   * already frames the table, so the two borders do not stack (issue 19620): the card is the
+   * frame and the surface, and the adapter renders the kit loading region around the kit's
+   * frameless table (`variant="plain"`).
+   */
+  framed?: boolean;
 }
 
 export default function DataTable({
+  label,
   columns = [],
   data = [],
   renderCell,
@@ -70,167 +81,69 @@ export default function DataTable({
   selectedId,
   loading = false,
   maxHeight = "calc(100vh - 320px)",
-  emptyIcon = "📭",
+  emptyIcon = "inbox",
   emptyMessage,
+  framed = true,
 }: DataTableProps) {
   const t = useTranslations("common");
   const resolvedEmptyMessage = emptyMessage ?? t("noData");
-
-  if (loading) {
-    return (
-      <div
-        role="status"
-        aria-live="polite"
-        aria-busy="true"
-        style={{
-          display: "flex",
-          alignItems: "center",
-          justifyContent: "center",
-          padding: "48px 24px",
-          color: "var(--color-text-muted)",
-          fontSize: "14px",
-        }}
-      >
-        <span
-          aria-hidden="true"
-          style={{ animation: "spin 1s linear infinite", marginRight: "8px" }}
-        >
-          ⏳
-        </span>
-        {t("loading")}
-        <style>{`@keyframes spin { to { transform: rotate(360deg); } }`}</style>
-      </div>
-    );
-  }
-
-  if (data.length === 0) {
-    return (
-      <div
-        style={{
-          display: "flex",
-          flexDirection: "column",
-          alignItems: "center",
-          justifyContent: "center",
-          padding: "48px 24px",
-          color: "var(--color-text-muted)",
-          fontSize: "14px",
-        }}
-      >
-        <span style={{ fontSize: "32px", marginBottom: "8px", opacity: 0.6 }}>{emptyIcon}</span>
-        {resolvedEmptyMessage}
-      </div>
-    );
-  }
+  const hasRows = data.length > 0;
+  // Both take `loading` + `loadingLabel`; only the shell draws a border around the table.
+  const Frame = framed ? DataTableShell : TableLoadingRegion;
 
   return (
-    <div
-      style={{
-        overflow: "auto",
-        maxHeight,
-        borderRadius: "8px",
-        // Opaque surface so the body grid wallpaper never bleeds through the
-        // transparent even-rows / low-alpha zebra when the table renders card-less.
-        background: "var(--color-surface)",
-      }}
-    >
-      <table
-        style={{
-          width: "100%",
-          borderCollapse: "collapse",
-          fontSize: "12px",
-          tableLayout: "auto",
-        }}
-      >
-        <thead>
-          <tr>
-            {columns.map((col) => (
-              <th
-                key={col.key}
-                style={{
-                  padding: "8px 10px",
-                  textAlign: "left",
-                  fontWeight: 600,
-                  color: "var(--color-text-muted)",
-                  borderBottom: "1px solid var(--color-border)",
-                  position: "sticky",
-                  top: 0,
-                  background: "var(--table-header-bg)",
-                  zIndex: 1,
-                  whiteSpace: "nowrap",
-                  fontSize: "11px",
-                  textTransform: "uppercase",
-                  letterSpacing: "0.5px",
-                }}
-              >
-                {renderHeader ? renderHeader(col) : col.label}
-              </th>
-            ))}
-          </tr>
-        </thead>
-        <tbody>
-          {data.map((row, idx) => (
-            <tr
-              key={row.id || idx}
-              onClick={(event) => {
-                if (
-                  !onRowClick ||
-                  targetsNestedInteractiveElement(event.currentTarget, event.target)
-                )
-                  return;
-                onRowClick(row);
-              }}
-              onKeyDown={
-                onRowClick
-                  ? (event) => {
-                      if (event.target !== event.currentTarget) return;
-                      if (event.key !== "Enter" && event.key !== " ") return;
-                      event.preventDefault();
-                      onRowClick(row);
-                    }
-                  : undefined
-              }
-              tabIndex={onRowClick ? 0 : undefined}
-              style={{
-                cursor: onRowClick ? "pointer" : "default",
-                background:
-                  row.id === selectedId
-                    ? "var(--table-row-selected)"
-                    : idx % 2 === 0
-                      ? "transparent"
-                      : "var(--table-row-zebra)",
-                transition: "background 0.15s",
-              }}
-              onMouseEnter={(e) => {
-                if (row.id !== selectedId) {
-                  e.currentTarget.style.background = "var(--table-row-hover)";
-                }
-              }}
-              onMouseLeave={(e) => {
-                if (row.id !== selectedId) {
-                  e.currentTarget.style.background =
-                    idx % 2 === 0 ? "transparent" : "var(--table-row-zebra)";
-                }
-              }}
-            >
+    <Frame loading={loading} loadingLabel={t("loading")}>
+      {!hasRows && !loading ? (
+        <EmptyState icon={emptyIcon} title={resolvedEmptyMessage} />
+      ) : !hasRows ? (
+        // Room for the loading overlay before the first rows arrive.
+        <div className="min-h-[12rem]" />
+      ) : (
+        // The kit Table owns the scroll container (maxHeight): it scrolls both axes, pins the
+        // header row and becomes a named tab stop while it overflows (kit 0.0.116). min-w-0:
+        // narrow tables keep their auto width (the kit floors .ci-table at 40rem).
+        <Table
+          className="min-w-0"
+          maxHeight={maxHeight}
+          scrollLabel={label}
+          persistentScrollbars={false}
+          variant={framed ? undefined : "plain"}
+        >
+          <TableHeader>
+            <TableRow>
               {columns.map((col) => (
-                <td
-                  key={col.key}
-                  style={{
-                    padding: "6px 10px",
-                    borderBottom: "1px solid var(--table-cell-border)",
-                    whiteSpace: "nowrap",
-                    maxWidth: col.maxWidth || "200px",
-                    overflow: "hidden",
-                    textOverflow: "ellipsis",
-                  }}
-                >
-                  {renderCell(row, col)}
-                </td>
+                <TableHead key={col.key} className="whitespace-nowrap">
+                  {renderHeader ? renderHeader(col) : col.label}
+                </TableHead>
               ))}
-            </tr>
-          ))}
-        </tbody>
-      </table>
-    </div>
+            </TableRow>
+          </TableHeader>
+          <TableBody>
+            {data.map((row, idx) => {
+              // Without a `selectedId` selection does not apply and no row states it; with one,
+              // every row says whether it is the selected one (`aria-selected` true / false).
+              const selected = selectedId === undefined ? undefined : row.id === selectedId;
+              return (
+                <TableRow
+                  key={row.id || idx}
+                  onActivate={onRowClick && (() => onRowClick(row))}
+                  selected={selected}
+                >
+                  {columns.map((col) => (
+                    <TableCell
+                      key={col.key}
+                      className="overflow-hidden text-ellipsis whitespace-nowrap"
+                      style={{ maxWidth: col.maxWidth || "200px" }}
+                    >
+                      {renderCell(row, col)}
+                    </TableCell>
+                  ))}
+                </TableRow>
+              );
+            })}
+          </TableBody>
+        </Table>
+      )}
+    </Frame>
   );
 }

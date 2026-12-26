@@ -5,61 +5,77 @@
 ---
 
 > **Totuuden lähde:** `src/lib/compliance/`, `src/app/api/compliance/`
-> **Viimeksi päivitetty:** 2026-06-28 — v3.8.40
 
-OmniRoute tallentaa hallinnolliset toimet, todennustapahtumat, palveluntarjoajien tunnistetietojen elinkaaren muutokset ja MCP-työkalukutsut SQLite-pohjaisiin auditointitauluihin. Tällä sivulla käsitellään, mitä lokitetaan, missä tiedot sijaitsevat, kuinka kauan niitä säilytetään, miten API-avaimet voivat kieltäytyä lokituksesta ja miten tietoja voi hakea.
+OmniRoute tallentaa hallinnolliset toimet, todennustapahtumat, toimittajan valtuustietojen elinkaarimuutokset ja MCP -työkalukutsut SQLite-tuettuihin valvontataulukoihin. Tällä sivulla kerrotaan, mitä kirjataan, missä se asuu, kuinka kauan niitä säilytetään, kuinka API -avaimet voivat poistua käytöstä ja kuinka tiedoista voi kysellä.
 
-Toteutus sijaitsee tiedostoissa `src/lib/compliance/index.ts` (T-43 — "Compliance Controls") ja `src/lib/compliance/providerAudit.ts`. Auditointikirjaukset eivät koskaan heitä poikkeusta: virheen ilmetessä kutsu ohitetaan hiljaisesti, jotta auditointilokitus ei voi häiritä varsinaisen pyynnön käsittelyä.
+Toteutus elää `src/lib/compliance/index.ts` (T-43 — "Compliance Controls") ja `src/lib/compliance/providerAudit.ts`. Tarkastuskirjoitus ei koskaan heittäydy: virheen sattuessa puhelu niellään äänettömästi, joten tarkastusloki ei voi katkaista pääpyyntövirtaa.
 
-## Mitä lokitetaan
+## Mitä kirjataan
 
 ### Hallinnolliset auditointitapahtumat (`audit_log`)
 
-Jokainen `logAuditEvent({ action, actor, target, details, ... })`-kutsu tuottaa yhden rivin. Toimintomerkkijonot noudattavat mallia `domain.verb` (tai `domain.verb.outcome`). Lähdekoodista vahvistettuja toimintotyyppejä ovat:
+Jokainen kutsu `logAuditEvent({ action, actor, target, details, ... })` tuottaa
+yhden rivin. Toimintomerkkijonot noudattavat
+`domain.verb`- (tai `domain.verb.outcome`-) mallia. Lähdepuussa vahvistetut toimintotyypit
+sisältävät:
 
-| Toiminto                             | Lähde                                   |
-| ------------------------------------ | --------------------------------------- |
-| `auth.login.success`                 | `src/app/api/auth/login/route.ts`       |
-| `auth.login.failed`                  | `src/app/api/auth/login/route.ts`       |
-| `auth.login.locked`                  | `src/app/api/auth/login/route.ts`       |
-| `auth.login.error`                   | `src/app/api/auth/login/route.ts`       |
-| `auth.login.misconfigured`           | `src/app/api/auth/login/route.ts`       |
-| `auth.login.setup_required`          | `src/app/api/auth/login/route.ts`       |
-| `auth.logout.success`                | `src/app/api/auth/logout/route.ts`      |
-| `provider.credentials.created`       | `src/app/api/providers/route.ts`        |
-| `provider.credentials.updated`       | `src/app/api/providers/[id]/route.ts`   |
-| `provider.credentials.revoked`       | `src/app/api/providers/[id]/route.ts`   |
-| `provider.credentials.batch_revoked` | `src/app/api/providers/route.ts`        |
-| `sync.token.created`                 | `src/app/api/sync/tokens/route.ts`      |
-| `sync.token.revoked`                 | `src/app/api/sync/tokens/[id]/route.ts` |
-| `compliance.cleanup`                 | `src/lib/compliance/index.ts`           |
+| Toiminto                             | Lähde                                    |
+| ------------------------------------ | ---------------------------------------- |
+| `auth.login.success`                 | `src/app/api/auth/login/route.ts`        |
+| `auth.login.failed`                  | `src/app/api/auth/login/route.ts`        |
+| `auth.login.locked`                  | `src/app/api/auth/login/route.ts`        |
+| `auth.login.error`                   | `src/app/api/auth/login/route.ts`        |
+| `auth.login.misconfigured`           | `src/app/api/auth/login/route.ts`        |
+| `auth.login.setup_required`          | `src/app/api/auth/login/route.ts`        |
+| `auth.logout.success`                | `src/app/api/auth/logout/route.ts`       |
+| `provider.credentials.created`       | `src/app/api/providers/route.ts`         |
+| `provider.credentials.updated`       | `src/app/api/providers/[id]/route.ts`    |
+| `provider.credentials.revoked`       | `src/app/api/providers/[id]/route.ts`    |
+| `provider.credentials.batch_revoked` | `src/app/api/providers/route.ts`         |
+| `sync.token.created`                 | `src/app/api/sync/tokens/route.ts`       |
+| `sync.token.revoked`                 | `src/app/api/sync/tokens/[id]/route.ts`  |
+| `compliance.cleanup`                 | `src/lib/compliance/index.ts`            |
+| `api_key.auth.touch`                 | `src/server/authz/policies/clientApi.ts` |
 
-Jokainen merkintä tallentaa kentät `action`, `actor` (oletusarvo on `"system"`), `target`, `details`/`metadata` (JSON), `ip_address`, `resource_type`, `status`, `request_id` ja `timestamp`. Arkaluonteiset avaimet (`apiKey`, `accessToken`, `refreshToken`, `password`, kaikki kaavaa `*token`/`*secret`/`*apikey` vastaavat avaimet jne.) peitetään rekursiivisesti arvolla `"[redacted]"` ennen rivin kirjoittamista.
+Kukin merkintä sisältää kentät `action`, `actor` (oletusarvo on `"system"`), `target`,
+`details`/`metadata` (JSON), `ip_address`, `resource_type`, `status`,
+`request_id` ja `timestamp`. Arkaluonteiset avaimet (`apiKey`, `accessToken`,
+`refreshToken`, `password`, kaikki, jotka vastaavat malleja `*token`/`*secret`/`*apikey`,
+jne.) redaktoidaan rekursiivisesti arvoon `"[redacted]"` ennen rivin kirjoittamista.
+
+`api_key.auth.touch` -rivit tallentavat onnistuneet API-avainten metatieto- ja etsintäluvut
+(GET/HEAD), jotka eivät koskaan päädy pyyntölokiin: mikä avain, milloin ja normalisoitu
+polku, yhdistettyinä ja rajoitettuna 1 000 riviin. Avaimet, joilla on `noLog`, sekä ympäristöavain ohitetaan. Kutsujan IP-osoite ja user-agent lisätään vain, kun
+`API_KEY_AUDIT_CLIENT_DETAILS_ENABLED`-ominaisuuslippu on käytössä (oletusarvoisesti
+pois käytöstä).
 
 ### MCP-työkalukutsut (`mcp_tool_audit`)
 
-Jokainen MCP-työkalukutsu kirjoittaa rivin tiedoston `open-sse/mcp-server/audit.ts` kautta. Skeema (tiedostosta `src/lib/db/migrations/002_mcp_a2a_tables.sql`):
+Jokainen MCP-työkalun kutsu kirjoittaa rivin tiedoston
+`open-sse/mcp-server/audit.ts` kautta. Skeema (tiedostosta
+`src/lib/db/migrations/002_mcp_a2a_tables.sql`):
 
-| Sarake           | Huomautukset                                     |
-| ---------------- | ------------------------------------------------ |
-| `id`             | automaattisesti kasvava                          |
-| `tool_name`      | MCP-työkalun tunniste                            |
-| `input_hash`     | syötteen sha256 (hyötykuormaa ei säilytetä)      |
-| `output_summary` | lyhyt, katkaistu yhteenveto                      |
-| `duration_ms`    | kulunut todellinen aika                          |
-| `api_key_id`     | kutsuja (voi olla tyhjä)                         |
-| `success`        | `1` / `0`                                        |
-| `error_code`     | lopullinen virhekoodi epäonnistumisen yhteydessä |
-| `created_at`     | ISO-aikaleima                                    |
+| Sarake           | Huomautukset                                          |
+| ---------------- | ----------------------------------------------------- |
+| `id`             | automaattisesti kasvava                               |
+| `tool_name`      | MCP-työkalun tunniste                                 |
+| `input_hash`     | syötteen sha256-tiiviste (hyötykuormaa ei tallenneta) |
+| `output_summary` | lyhyt, katkaistu yhteenveto                           |
+| `duration_ms`    | kulunut aika                                          |
+| `api_key_id`     | kutsuja (voi olla tyhjä)                              |
+| `success`        | `1` / `0`                                             |
+| `error_code`     | päätevirheen koodi virheen sattuessa                  |
+| `created_at`     | ISO-aikaleima                                         |
 
 ### Pyyntö- ja käyttölokit
 
-Nämä ovat operatiivista telemetriaa (eivät varsinaisesti hallinnollista auditointia), mutta niihin sovelletaan samaa säilytysprosessia:
+Nämä ovat operatiivista telemetriaa (eivät tiukasti ottaen hallinnollista auditointia), mutta
+ne käyttävät samaa säilytysputkea:
 
-- `usage_history` — pyyntökohtainen käyttökooste
-- `call_logs` — täydellinen pyyntökohtainen loki (rivimäärärajoituksen alainen, katso jäljempänä)
-- `proxy_logs` — välityspalvelinliikenteen loki (rivimäärärajoituksen alainen)
-- `request_detail_logs` — vanha yksityiskohtainen pyyntöloki (karsitaan edelleen, jos se on olemassa)
+- `usage_history` — pyyntökohtainen käytön koonti
+- `call_logs` — täydellinen pyyntökohtainen loki (rivirajoituksen alainen, katso jäljempänä)
+- `proxy_logs` — välityspalvelimen liikenneloki (rivirajoituksen alainen)
+- `request_detail_logs` — vanha yksityiskohtainen pyyntöloki (siivotaan edelleen, jos se on olemassa)
 
 ## Tallennusskeema
 
@@ -85,59 +101,50 @@ Indeksit luodaan sarakkeille `timestamp`, `action`, `actor`, `resource_type`,
 `status` ja `request_id`. Vanhoista tietokannoista puuttuvat sarakkeet lisätään
 tarvittaessa `ALTER TABLE` -komennolla.
 
-## Säilytys ja siivous
+## Säilytys ja puhdistus
 
-Käytössä on kaksi erillistä säilytysaikaa:
+Kaksi erillistä säilytysikkunaa kunnioitetaan:
 
-| Ympäristömuuttuja           | Oletus   | Koskee                                                            |
+| Env var                     | Oletus   | Koskee                                                            |
 | --------------------------- | -------- | ----------------------------------------------------------------- |
 | `APP_LOG_RETENTION_DAYS`    | `7`      | `audit_log`, `mcp_tool_audit`                                     |
 | `CALL_LOG_RETENTION_DAYS`   | `7`      | `usage_history`, `call_logs`, `proxy_logs`, `request_detail_logs` |
-| `CALL_LOGS_TABLE_MAX_ROWS`  | `100000` | `call_logs`-taulun rivimäärän rajoitus                            |
-| `PROXY_LOGS_TABLE_MAX_ROWS` | `100000` | `proxy_logs`-taulun rivimäärän rajoitus                           |
+| `CALL_LOGS_TABLE_MAX_ROWS`  | `100000` | Rivikorkki `call_logs`                                            |
+| `PROXY_LOGS_TABLE_MAX_ROWS` | `100000` | Rivikorkki `proxy_logs`                                           |
 
-`cleanupExpiredLogs()` suorittaa säilytysajan mukaisen siivouksen. Se kutsutaan
-palvelimen käynnistyessä tiedostosta `src/instrumentation-node.ts`. Jokainen
-suorituskerta kirjaa `compliance.cleanup`-tarkastuslokitapahtuman, joka sisältää
-taulukohtaiset poistettujen rivien määrät. Välityspalvelin- ja kutsulokien
-rajaaminen tehdään erissä (`BATCH_SIZE = 5000`) pitkien kirjoituslukitusten
-välttämiseksi.
+`cleanupExpiredLogs()` suorittaa säilytyspassin. Se ajoitetaan palvelimen käynnistyksen jälkeen `src/instrumentation-node.ts` stä odottamatta, joten käynnistys ei odota suuren vanhentuneen `usage_history` ruuhkan keräämistä ja poistamista. Passi suoritetaan taustalla yhden UTC päivän per lauseke ja tuottaa päivien välillä (jokainen päivä kooste ja poisto suoritetaan silti synkronisesti SQLite ssä), ja ajoitettu säilytyspassi sarjoitetaan sen takana päällekkäisyyden sijaan. Jokainen ajo kirjaa lokiin `compliance.cleanup` -tarkastustapahtuman taulukkokohtaisilla poistomäärillä, ja käyttöhistorian passi kirjaa yhden edistymisrivin poistettua päivää kohden. Välityspalvelimen lokin leikkaus on jaksotettu (`BATCH_SIZE = 5000`) pitkien kirjoituslukkien välttämiseksi. Vanhentuneet `call_logs` rivit ja `call_logs` korkin ylittävät rivit poistetaan 500 kerrallaan. Passi antaa periksi tapahtumasilmukalle kunkin erän jälkeen, joten pyynnöt toimitetaan välillä.
 
-Pyyntöhistorian manuaalinen siivous on erillinen säilytysaikaan perustuvasta
-siivouksesta. Pyyntölokisivu kutsuu päätepistettä
-`POST /api/settings/purge-request-history`, joka poistaa `call_logs`-taulun,
-vanhan `request_detail_logs`-taulun sekä paikalliset pyyntöartefaktit hakemistosta
-`${DATA_DIR}/call_logs/`.
+Manuaalinen pyyntöhistorian puhdistaminen on erillään säilyttämisestä. Pyyntölokit-sivu kutsuu `POST /api/settings/purge-request-history`, joka poistaa `call_logs`, vanhan `request_detail_logs` ja paikalliset pyyntöartefaktit `${DATA_DIR}/call_logs/`.
 
-Oletusarvot määritellään tiedostossa `src/lib/logEnv.ts`
-(`DEFAULT_APP_LOG_RETENTION_DAYS = 7`, `DEFAULT_CALL_LOG_RETENTION_DAYS = 7`).
+Oletusarvot määritellään muodossa `src/lib/logEnv.ts` (`DEFAULT_APP_LOG_RETENTION_DAYS = 7`, `DEFAULT_CALL_LOG_RETENTION_DAYS = 7`).
 
-## `noLog`-poissulkeminen (API-avainkohtainen)
+## `noLog` Opt-Out (per API avain)
 
-API-avaimet voidaan merkitä niin, ettei niiden jatkokutsuliikennettä kirjata
-lokiin. Merkintä sijaitsee `api_keys`-taulussa (`no_log INTEGER DEFAULT 0`) ja
-peilataan muistissa olevaan joukkoon nopeita hakupolun tarkistuksia varten.
+API -näppäimet voidaan merkitä, jotta niiden alavirran puheluliikennettä ei kirjata lokiin. Lippu asuu `api_keys` taulukossa (`no_log INTEGER DEFAULT 0`) ja on peilattu muistissa olevaan joukkoon hot-path-hakuja varten.
 
 ```bash
-# Luo lokiin kirjaamaton avain (hallinnan todennus vaaditaan)
+# Create a no-log key (management auth required)
 curl -X POST http://localhost:20128/api/keys \
   -H "Cookie: auth_token=..." \
   -H "Content-Type: application/json" \
   -d '{"name": "Privacy key", "noLog": true}'
 ```
 
-Apufunktiot (`src/lib/compliance/index.ts`):
+Auttajat (`src/lib/compliance/index.ts`):
 
-- `setNoLog(apiKeyId, true|false)` — ottaa muistissa olevan merkinnän käyttöön tai poistaa sen käytöstä
-- `isNoLog(apiKeyId)` — tarkistetaan pyyntöpolulla; käyttää vararatkaisuna
-  `api_keys.no_log`-arvon 30 sekunniksi välimuistiin tallennettua lukua
-- `NO_LOG_API_KEY_IDS` (ympäristömuuttuja, pilkuilla eroteltu) — ladataan
-  muistissa olevaan joukkoon käynnistyksen yhteydessä; hyödyllinen, kun
-  sarakkeen arvoa ei voi muuttaa suoraan
+- `setNoLog(apiKeyId, true|false)` — vaihtaa muistissa olevan merkinnän
+- `isNoLog(apiKeyId)` — tarkistettu pyyntöpolulla; palaa 30 s välimuistiin `api_keys.no_log` stä
+- `NO_LOG_API_KEY_IDS` (env, pilkuilla erotettu) — esiladattu muistiin käynnistyksen yhteydessä; hyödyllinen, kun et voi vaihtaa saraketta suoraan
 
-`noLog` **ei** vaikuta hallinnollisiin tarkastuslokitapahtumiin (kirjautumiset,
-palveluntarjoajien muutokset, MCP-työkalukutsut jne.) — ainoastaan
-pyyntökohtainen liikenteen lokikirjaus jätetään pois.
+Hallinnolliset tarkastustapahtumat (sisäänkirjautuminen, palveluntarjoajan muutokset, MCP työkalukutsut jne.) ovat** ei** `noLog` vaikuttaa — vain pyyntökohtainen liikenteen kirjaus on poistettu käytöstä.
+
+### Pyyntökohtainen opt-out (`x-omniroute-no-log`)
+
+Asiakas voi valita yksittäisen päättelypyynnön hyötykuorman pysyvyydestä luomatta omaa avainta. Lähetä pyynnöstä `x-omniroute-no-log: true` (myös `1` ja `yes` hyväksytään, kirjainkoolla ei ole merkitystä). Se koskee jokaista chat-perhereittiä, joka kulkee chat-käsittelijän läpi: keskustelun päättymiset, vastaukset, viestit, täydennykset ja Gemini-yhteensopiva polku. Puhelulokin riville kirjoitetaan edelleen sen aikaleima, malli, toimittaja, tila, kesto ja merkkien määrä, mutta `request_body`, `response_body`, pyyntöjen yhteenvedot ja liukuhihnan artefaktit jätetään pois.
+
+Otsikko on ORed avainlipulla: no-log-avain pysyy ei-log-tilassa otsikosta riippumatta, eikä otsikko voi ottaa uudelleen käyttöön no-log-avaimen kirjaamista. Otsikko poistetaan ennen kuin pyyntö välitetään eteenpäin.
+
+Tämä otsikko tekee** ei** poista Muistin purkaminen tai semanttinen välimuisti käytöstä. Lähetä `x-omniroute-no-memory: true` ja `x-omniroute-no-cache: true` sen rinnalla, kun pyyntö ei saa säilyttää sisältöä myöskään näissä alijärjestelmissä.
 
 ## REST API
 

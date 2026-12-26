@@ -25,7 +25,8 @@
 import { execFileSync } from "node:child_process";
 import fs from "node:fs";
 import path from "node:path";
-import { fileURLToPath, pathToFileURL } from "node:url";
+import { fileURLToPath } from "node:url";
+import { realpathSync } from "node:fs";
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..", "..");
 const Q = (f) => path.join(ROOT, "config", "quality", f);
@@ -198,6 +199,13 @@ export function buildManifest() {
         runAndMatch("scripts/check/check-open-sse-typecheck.mjs", /openSseTypecheckErrors=(\d+)/),
     },
     {
+      id: "buildTypecheck",
+      direction: "down",
+      baseline: () => sumTypecheckBaseline(readJson("build-typecheck-baseline.json")),
+      measure: () =>
+        runAndMatch("scripts/check/check-build-typecheck.mjs", /buildTypecheckErrors=(\d+)/),
+    },
+    {
       id: "cognitiveComplexity",
       direction: "down",
       baseline: () => val("cognitiveComplexity"),
@@ -221,6 +229,20 @@ export function buildManifest() {
       direction: "down",
       baseline: () => val("rtlPhysicalClasses"),
       measure: () => runAndMatch("scripts/check/check-rtl-ratchet.mjs", /rtlPhysicalClasses=(\d+)/),
+    },
+    {
+      id: "typeScaleSubFloorSizes",
+      direction: "down",
+      baseline: () => val("typeScaleSubFloorSizes"),
+      measure: () =>
+        runAndMatch("scripts/check/check-type-scale-ratchet.mjs", /typeScaleSubFloorSizes=(\d+)/),
+    },
+    {
+      id: "typeScaleFontBold",
+      direction: "down",
+      baseline: () => val("typeScaleFontBold"),
+      measure: () =>
+        runAndMatch("scripts/check/check-type-scale-ratchet.mjs", /typeScaleFontBold=(\d+)/),
     },
     {
       id: "typeCoveragePct",
@@ -327,6 +349,6 @@ function main() {
   if (strict && critical) process.exit(1);
 }
 
-if (process.argv[1] && import.meta.url === pathToFileURL(path.resolve(process.argv[1])).href) {
+if (process.argv[1] && realpathSync(process.argv[1]) === import.meta.filename) {
   main();
 }

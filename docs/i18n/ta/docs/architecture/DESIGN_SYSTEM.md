@@ -4,229 +4,214 @@
 
 ---
 
-> **நிலை:** குறிப்பு — இங்கே விவரிக்கப்பட்டுள்ள தரப்படுத்தல் **செயல்படுத்தப்பட்டுள்ளது** (கட்டங்கள் 1–6: கட்ட வால்பேப்பர், அடிப்படைக் கூறுகள், நிலை-வண்ண மையப்படுத்தல், mono டோக்கன், DataTable டோக்கன் மாற்றம், focus-ring → accent, Checkbox/Textarea அடிப்படைக் கூறுகள், `cn()` → tailwind-merge, ஒவ்வொரு தனித்த திரையிலும் கட்டம், நெகிழ்வான 4K உள்ளடக்க உறை, ஒளிபுகாத தரவு-அட்டவணைப் பரப்புகள்). இந்த ஆவணம் டாஷ்போர்டின் வடிவமைப்பு டோக்கன்கள், கூறுகள் மற்றும் மரபுகளுக்கான அதிகாரப்பூர்வ விளக்கமாகும்; ஒவ்வொரு முடிவுக்குமான காரணத்தை விளக்குவதற்காகக் கீழேயுள்ள கட்ட அடிப்படையிலான அமைப்பு தக்கவைக்கப்பட்டுள்ளது.
-> **வரம்பு:** OmniRoute டாஷ்போர்டும் (`src/`) சந்தைப்படுத்தல் தளமும் (`_mono_repo/omnirouteSite/`) **ஒரே காட்சி அடையாளத்தைப்** பகிர்கின்றன — அதே வரைபடத் தாள் கட்டப் பின்னணி (32px), அதே வண்ண டோக்கன்கள், தரப்படுத்தப்பட்ட கூறுகள்.
->
-> பராமரிப்பாளர்களுக்கான நடைமுறைக் குறிப்புகள்:
->
-> - மீதமுள்ள பல hardcoded hex மதிப்புகள் **வேண்டுமென்றே** அவ்வாறு வைக்கப்பட்டுள்ளன (எப்போதும் இருண்ட console terminal, ReactFlow SVG strokes); அவை டோக்கன்களாக **மாற்றப்படக் கூடாது**.
-> - இயங்கும் instance ஒன்றில் “பெரிய” கட்டம் தெரிவது பழைய build காரணமாகும், code காரணமாக அல்ல — கட்டத்தின் அளவு 32px; இது தளத்தில் உள்ளதைப் போலவே உள்ளது.
-> - இருண்ட theme-இன் `--table-*` மதிப்புகள் மாற்றத்திற்கு முந்தைய hardcoded rgba மதிப்புகளுடன் byte அளவில் அப்படியே ஒத்தவை; வெளிர் theme சரிசெய்யப்பட்டது (செயல்படாத `var()` fallback-கள் காரணமாக அது தவறுதலாக எப்போதும் இருண்டதாக இருந்தது).
+> **நிலை:** டாஷ்போர்டு **Keak CI UI Kit** (`@keak/cheaper-inference-ui-kit`) அடிப்படையில் உருவாக்கப்பட்டு, workspace
+> `packages/ui-kit` (`@omniroute/ui-kit`) ஆக vendoring செய்யப்பட்டுள்ளது; upstream snapshot
+> `packages/ui-kit/UPSTREAM.md` இல் நிலைநிறுத்தப்பட்டு, `npm run check:ui-kit-snapshot` மூலம் பாதுகாக்கப்படுகிறது. Light தான் அதிகாரப்பூர்வ
+> theme; இயல்புநிலை விருப்பம் `system`. இயல்புநிலை palette என்பது kit-இன் **Editions** தோற்றம்
+> (வெதுவெதுப்பான காகித neutral நிறங்கள் மற்றும் copper accent `#e5ac82`, `packages/ui-kit/src/ci-editions.css`); Settings →
+> தோற்றம் → வண்ணத் தட்டு வழங்குகிறது** கிளாசிக்** , சுண்ணாம்பு உச்சரிப்புடன் கிட்டின் அடிப்படை டோக்கன்கள்.
+> UI மற்றும் காட்சி உரை அதன் சிரிலிக், கிரேக்கம் மற்றும் வியட்நாமிய துணைக்குழுக்கள் உட்பட சுய-ஹோஸ்ட் செய்யப்பட்ட Inter ஐப் பயன்படுத்துகிறது.
+> அரபு-ஸ்கிரிப்ட் ஃபால்பேக் என்பது `src/app/globals.css` இல் `html[dir="rtl"]` இன் கீழ் Vazirmatn ஆகும்.
+> குறியீடு `--ci-font-code` மோனோஸ்பேஸ் அடுக்கைப் பயன்படுத்துகிறது. ஒவ்வொரு ஐகானும் ஒரு லூசிட் கிளிஃப் ஆகும்.
 
----
+## 1. கூறுகள் எங்கு உள்ளன
 
-## 1. நோக்கம்
+- **கிட்.** `packages/ui-kit/src` `packages/ui-kit/UPSTREAM.md` இல் பொருத்தப்பட்ட உறுதியிலிருந்து விற்பனை செய்யப்படுகிறது, இது உரிம அங்கீகாரம் மற்றும் ஒத்திசைவின் போது பயன்படுத்தப்படும் அச்சுக்கலை மாற்றங்களை பதிவு செய்கிறது. கிட் எந்த உருவாக்கமும் இல்லாமல் ஆதாரமாக உட்கொள்ளப்படுகிறது: `next.config.mjs` அதை மாற்றுகிறது, மேலும் `tsconfig.json` வரைபடங்கள் `@omniroute/ui-kit` → `packages/ui-kit/src` மற்றும் `@omniroute/ui-kit/*` → `packages/ui-kit/src/*` (`vitest.config.ts` மற்றும் `vitest.mcp.config.ts` ஆகியவை ஒரே மாற்றுப் பெயரைக் கொண்டுள்ளன). ஒரு கிட் கூறுகளை அதன் துணைப்பாதை மூலம் இறக்குமதி செய்யவும் (`@omniroute/ui-kit/table`, `@omniroute/ui-kit/page-header`...), `@omniroute/ui-kit` பீப்பாய் வழியாக ஒருபோதும் இல்லை: பீப்பாய் ஒவ்வொரு இறக்குமதியாளருக்கும் ஒவ்வொரு கூறுகளையும் (தேதி பிக்கர் உட்பட) இழுக்கிறது. கிட் ஸ்டைல்ஷீட் `src/app/globals.css` வழியாக நுழைகிறது (`@import "../../packages/ui-kit/src/ci-styles.css"`, முழுமையான தாள்: கோர் `ci-ui.css` மற்றும் ஒவ்வொரு பேட்டர்ன் குடும்பமும்).
+- **Tokens.** `packages/ui-kit/src/ci-tokens.css` `--ci-*` tokens-ஐ அறிவிக்கிறது; `src/app/globals.css` அவற்றை legacy OmniRoute பெயர்களுடன் (`--color-*`, `--radius-*`, `--font-sans`/`--font-mono`, `--table-*`, `--orch-status-*`, `--color-fd-*`) இணைக்கிறது, இதனால் ஏற்கனவே உள்ள `var(--color-*)` reads மற்றும் Tailwind utilities தொடர்ந்து செயல்படும். புதிய code Tailwind utilities (`bg-surface`, `text-text-muted`, `border-border`, `text-success`, `bg-success-bg`, `bg-chart-1`…) அல்லது kit classes-ஐப் பயன்படுத்த வேண்டும் — hex value-ஐ ஒருபோதும் பயன்படுத்தக்கூடாது (`tests/unit/design-kit-bridge.test.ts` இந்த bridge-ஐ அமல்படுத்துகிறது). `text-primary` என்பது `--text-color-primary` வழியாக `--color-primary-ink`-ஐத் தீர்மானிக்கிறது; ஆகவே primary text வாசிக்கக்கூடியதாக இருக்கும், அதேவேளையில் `bg-primary`/`border-primary` accent surface-ஐத் தக்கவைக்கின்றன: Editions-இல் அது கிட்-இன் `--ci-color-accent-active` (light-இல் ஆழமான copper `#99562f`, dark-இல் copper accent); Classic-இல் light-இல் lime-800 மற்றும் dark-இல் lime accent. Chart series `--color-chart-1` … `--color-chart-8`-ஐப் பயன்படுத்துகின்றன; ஒவ்வொன்றுக்கும் text-safe `--color-chart-N-ink` மற்றும் opaque `--color-chart-N-subtle` chip tint உள்ளது, இவை கிட் series வரிசையில் (`ciChartSeriesOrder`) ஒதுக்கப்படுகின்றன.
+- **Themes.** `<html className="ci-theme ci-scrollbars">` (`src/app/layout.tsx`) ஆவணத்தை kit theme-க்கும் kit scrollbars-க்கும் (`--ci-scrollbar-*` tokens) opt செய்கிறது (`globals.css`-இல் தனிப்பட்ட scrollbar rule எதுவும் இல்லை; மேலும் எந்த element-உம் `scrollbar-width` அல்லது `scrollbar-color` அமைக்கக்கூடாது, அவ்வாறு செய்தால் Chromium மற்றும் Safari-இல் kit styling அகற்றப்படும்; `tests/unit/design-kit-bridge.test.ts` இரண்டையும் பாதுகாக்கிறது). Preference `light`, `dark` அல்லது `system` ஆகும் (`src/shared/constants/appConfig.ts`-இல் `THEME_CONFIG.defaultTheme = "system"`); `system`, `prefers-color-scheme`-ஐப் பின்பற்றுகிறது. `src/store/themeStore.ts`-இல் உள்ள `applyTheme()` (`src/app/layout.tsx`-இல் inline செய்யப்பட்ட `THEME_BOOT_SCRIPT` மூலம் mirror செய்யப்படுகிறது; இது hydration-க்கு முன் இயங்குகிறது) `data-theme="dark"|"light"`-ஐ அமைத்து, `<html>`-இல் `.dark` class-ஐ ஒரே நேரத்தில் toggle செய்கிறது. கிட்-இன் dark token set `data-theme="dark"`-ஐ அடிப்படையாகக் கொண்டது (`packages/ui-kit/src/ci-tokens.css`); OmniRoute-இன் சொந்த dark overrides (`globals.css`-இல் உள்ள `.dark` block) மற்றும் legacy Tailwind `dark:` utilities `.dark` class-ஐ அடிப்படையாகக் கொண்டுள்ளன. Accent color presets எதுவும் இல்லை: accent எப்போதும் kit-இலிருந்தே வருகிறது; பழைய build-இலிருந்து சேமிக்கப்பட்ட preset store load ஆகும்போது நீக்கப்படுகிறது.
+- **Palettes.** இரண்டும் kit-இலிருந்து வரும் இரண்டு palettes (`src/shared/constants/appearancePalette.ts`): இயல்புநிலையான `editions` மற்றும் `classic`. Editions என்பது `<html>`-இல் kit-இன் `data-ci-appearance="editions"` attribute ஆகும்; `ci-ui.css` மூலம் import செய்யப்படும் `ci-editions.css`, இதை `data-theme` உடன் இணைக்கிறது. Classic என்பது அந்த attribute இல்லாத நிலை. Root layout இந்த attribute-ஐ server-render செய்கிறது; ஆகவே எதுவும் சேமிக்காத (அல்லது JS இல்லாத) visitor ஒவ்வொரு surface-லும் — dashboard, login, `/status`, error pages, `/docs` மற்றும் PWA — Editions-ஐப் பெறுகிறார். இந்தத் தேர்வு அதே `theme` store-இல் theme-க்கு அடுத்ததாகச் சேமிக்கப்படுகிறது (`palette`, `setPalette()`, `applyPalette()` in `src/store/themeStore.ts`) மேலும் `THEME_BOOT_SCRIPT` (`src/shared/utils/themeBootScript.ts`, layout-இன் `<head>`-இல் inline செய்யப்பட்டது) மூலம் paint-க்கு முன் பயன்படுத்தப்படுகிறது; சேமிக்கப்பட்ட palette `"classic"` ஆக இருக்கும்போது மட்டும் attribute-ஐ நீக்குகிறது; root layout-க்கு வெளியே உள்ள `src/app/global-error.tsx`, இதே store-இலிருந்து அதைப் பயன்படுத்துகிறது. `data-ci-appearance`-ஐ வேறு எந்த element-லும் வைக்க வேண்டாம்: கிட் இதை `html:root:has([data-ci-appearance="editions"])` மூலம் பொருத்துகிறது; எனவே ஒரே descendant முழு ஆவணத்தையும் மாற்றிவிடும். Editions `data-ci-editions-variant="landing"` variant marketing pages-க்கானது, dashboard-க்கானது அல்ல. Browser chrome: server default-ஆன Editions-ஐ `viewport.themeColor` (ஒவ்வொரு `prefers-color-scheme`-க்கும் ஒரு tag) மற்றும் web manifest-இல் render செய்கிறது — `src/shared/constants/pwaThemeColors.ts`-இல் உள்ள `PWA_THEME_COLORS`, Editions `--ci-color-background` (`#f3f1e9` / `#11120f`)-ன் ஒரே mirror, `tests/unit/pwa-theme-colors.test.ts` மூலம் `ci-editions.css`-க்கு pinned செய்யப்பட்டுள்ளது. பின்னர் live `<meta name="theme-color">`, சேமிக்கப்பட்ட palette மற்றும் mode-ஐப் பின்பற்றுகிறது: `THEME_BOOT_SCRIPT` paint-க்கு முன் tags-ஐ rewrite செய்கிறது, மேலும் theme store-இன் actions ஒவ்வொரு மாற்றத்திலும் இதைச் செய்கின்றன (`src/shared/utils/themeColorMeta.ts`-இல் `resolveThemeColor()` / `applyThemeColor()`, `ciTokens`-இலிருந்து `CLASSIC_PAGE_BACKGROUND` வாசிக்கப்படுகிறது). வெளிப்படையான light/dark theme ஒவ்வொரு tag-ஐயும் அந்த mode-க்கு அமைக்கிறது; `system` ஒவ்வொரு scheme-க்கும் ஒரு colour-ஐத் தக்கவைக்கிறது. Manifest Editions-ஆகவே இருக்கும்: இது ஒவ்வொரு install-க்கும் ஒருமுறை fetch செய்யப்படுகிறது, preference இன்றி. Monaco தனது colours-ஐ probe (`monacoKitTheme.ts`) மூலம் வாசிக்கிறது; Editions-இன் கீழ், kit root-இலிருந்து Editions light/dark-ஐத் தீர்மானிப்பதால், probe read ஒரு synchronous pass-க்கு root `data-theme`-ஐ மாற்றுகிறது.
+- **Components (adapters).** `src/shared/components/index.tsx` OmniRoute component API-ஐ (அதே names, default exports மற்றும் props) தக்கவைக்கிறது; அதன் பின்னுள்ள primitives kit-இன் மேல் அமைந்த adapters ஆகும்: forms (`Button`, `Input`, `Textarea`, `Checkbox`, `Select`, `Toggle`, `Badge`, `Card`), overlays மற்றும் feedback (`Modal`/`ConfirmModal`, `Tooltip`/`InfoTooltip`, `NotificationToast`, `EmptyState`, `Loading`), structure (`Collapsible`, `CollapsibleSection`, `SegmentedControl`, `Breadcrumbs`, `Avatar`) மற்றும் tables (`DataTable`, `FilterBar`, `ColumnToggle`, `FilterPills`, `PresetSlider`). ஒரு adapter kit component-ஐ subpath மூலம் import செய்து, legacy props-ஐ அதற்கேற்ப mapping செய்கிறது — உதாரணமாக `Button variant="primary"` என்பது kit-இன் `default` button (`--ci-button-primary-*`: light-இல் inverse surface, dark-இல் அதன் `--ci-color-accent-foreground` ink-உடன் accent), `danger` என்பது `destructive`, மேலும் `warning` என்பது kit `warning` button. `Badge` status variants kit tones ஆகும், மேலும் `<option>` children கொண்ட `Select`, kit `NativeSelect`-ஐ render செய்கிறது.
+  ஒரு adapter index-இலிருந்து அல்ல, path மூலம் import செய்யப்படுகிறது: `CodePreview` (`src/shared/components/CodePreview.tsx`), copy labels மொழிபெயர்க்கப்பட்ட kit code block. Click செய்யக்கூடிய table row-க்கு adapter எதுவும் இல்லை: அது `onActivate` மற்றும் `selected` உடன் கூடிய kit `TableRow` ஆகும். `tests/unit/ui/adapters/*.test.tsx` ஒவ்வொரு adapter-ஐயும் pin செய்கின்றன.
+- **ஷெல்.** `src/app/(dashboard)/layout.tsx` ஆனது `DashboardLayout`-ஐ வழங்குகிறது; இது ஷெல்லை
+  `KitLabelsProvider`-ல் (ஒவ்வொரு திரைக்கும் ஒருமுறை அமைக்கப்படும் kit உரைகள்: ஒரு அட்டவணையின்
+  நிலையான உருள்பட்டையைப் பெயரிடும் மொழிபெயர்க்கப்பட்ட வாக்கியம்) சுற்றி, பின்னர்
+  `src/shared/components/layouts/DashboardShell.tsx`-ஐ வழங்குகிறது: kit-இன் `SidebarProvider` /
+  `Sidebar` / `SidebarInset` (`packages/ui-kit/src/sidebar.tsx`), மேலும் OmniRoute-இன் வழிசெலுத்தல்
+  தர்க்கம் `src/shared/components/Sidebar.tsx`-ல் உள்ளது. `#main-content`-க்கான
+  "உள்ளடக்கத்திற்குச் செல்" இணைப்பு, கவனம் செலுத்தக்கூடிய முதல் உறுப்பாகும்.
+  `src/shared/components/Header.tsx`-ல் kit-இன் `SidebarTrigger` (ஷெல்லின் ஒரே sidebar மாற்றி),
+  Keak-இன் `ProductSwitcher` மற்றும் command-palette திறப்பி உள்ளன; `#main-content`-ன் உள்ளே எந்த
+  kit `PageHeader` (`.ci-page-header`) மவுண்ட் செய்யப்படாதபோது மட்டுமே அது route தலைப்பைக்
+  காட்டுகிறது. ஆகவே, தனக்கென `PageHeader` கொண்ட பக்கத்தில் ஒரே ஒரு `h1` இருக்கும்.
+  `src/shared/components/CommandPalette.tsx` என்பது kit-இன் `Dialog` ஆகும்.
+- **ஐகான்கள்.** `<Icon name="material_name">` (`src/shared/components/Icon.tsx`) ஆனது, திரைகள்
+  பயன்படுத்தும் Material Symbols சொற்களஞ்சியமான பெயரை, `ICON_MAP`
+  (`src/shared/constants/iconMap.ts`) வழியாக Lucide glyph-ஆகத் தீர்மானிக்கிறது. Material Symbols
+  எழுத்துருவும் package-மும் நீக்கப்பட்டுவிட்டன: map-ல் இல்லாத பெயர் நடுநிலை placeholder glyph-ஐ
+  (`data-icon-missing="true"`) வழங்கும்; production-க்கு வெளியே console எச்சரிக்கையையும் பதிவு
+  செய்யும். `npm run gen:icon-map` map-ல் இல்லாத, பயன்பாட்டில் உள்ள பெயர்களை அச்சிடுகிறது
+  (`tests/unit/icon-map-coverage.test.ts` எந்தப் பெயருக்கும் Lucide icon இல்லாவிட்டால் தோல்வியடையும்;
+  lookup objects-ல் சேமிக்கப்பட்டுள்ள பெயர்களை `tests/unit/icon-map-object-values.test.ts`
+  சரிபார்க்கிறது); `scripts/dev/codemod-material-icons.mjs <dir|file>... [--write]` என்ற
+  கட்டளை literal `<span className="material-symbols-outlined">` spans-ஐ `<Icon>` ஆக
+  மறுஎழுதுகிறது.
+- **பிராண்ட்.** `src/shared/components/OmniRouteLogo.tsx` ஆனது kit-ஐச் சுற்றி அமைக்கிறது:
+  இயல்புநிலை export `OmniRouteLogo`, `ProductIcon product="omniroute" variant="glyph"`-ஐ
+  (inline SVG, `basePath`-க்கு பாதுகாப்பானது) வழங்குகிறது; `OmniRouteLockup` ஆனது
+  `ProductLockup product="omniroute"`-ஐ (அணுகலுக்கான பெயர் "Keak OmniRoute") அல்லது
+  white-label operator-களுக்காக அவர்களுடைய சொந்த `name`/`logoSrc`-ஐ வழங்குகிறது.
+  Product-switcher இலக்குகள் `src/shared/constants/keakProducts.ts`-ல்
+  (`KEAK_PRODUCT_LINKS`, `KEAK_ACTIVE_PRODUCT`) உள்ளன. தனித்த திரைகளான
+  `src/app/login/page.tsx`, `src/app/status/page.tsx`, `src/app/maintenance/page.tsx`,
+  `src/app/offline/page.tsx`, `src/app/not-found.tsx` மற்றும்
+  `src/shared/components/ErrorPageScaffold.tsx` ஆகியவை lockup-ஐக் காட்டுகின்றன;
+  `tests/unit/brand-pages-static.test.ts` இதைப் பாதுகாக்கிறது.
 
-சந்தைப்படுத்தல் தளமும் (`viral.omniroute.online`, `why.omniroute.online`, `omniroute.online`) தயாரிப்பு டாஷ்போர்டும் **ஒரே தயாரிப்பைப்** போலத் தோன்ற வேண்டும். தளம் ஏற்கனவே டாஷ்போர்டிலிருந்து அதன் வண்ணத் தொகுப்பைப் பெற்றுள்ளது — அதன் `css/tokens.css`-இல் _"வண்ணத் தொகுப்பு OmniRoute டாஷ்போர்டைப் பிரதிபலிக்கிறது (src/app/globals.css)"_ என்றும் குறிப்பிடப்பட்டுள்ளது. எனவே, வண்ண அளவில் இரண்டும் ஏற்கனவே ~80% ஒருங்கிணைந்துள்ளன. டாஷ்போர்டில் இல்லாதவை:
+## 2. விதிகள்
 
-1. ஒவ்வொரு பக்கத்திலும் தளம் பயன்படுத்தும் **வரைபடத் தாள் கட்ட வால்பேப்பர்**.
-2. தளத்தில் உள்ள ஆனால் டாஷ்போர்டில் இல்லாத சில **பகிரப்பட்ட வடிவமைப்பு டோக்கன்கள்** (ஆர அளவுகோல், brand gradient, `surface-2`, mono எழுத்துரு).
-3. **கூறு-நிலை சீர்மை** — பல டாஷ்போர்டு கூறுகள் hardcoded hex/rgba மதிப்புகளைப் பயன்படுத்தி theme டோக்கன்களைத் தவிர்க்கின்றன.
+1. டோக்கன்கள் மட்டுமே; எழுத்துருக்கள் (literals) ஒருபோதும் இல்லை. வேண்டுமென்றே வைக்கப்பட்ட விதிவிலக்குகள்: எப்போதும் இருண்ட நிலையில் இருக்கும் கன்சோல் டெர்மினலும்
+   `STATUS_HEX` (`src/shared/constants/statusColors.ts`) என்பதும் — எழுத்துரு hex மதிப்பு தேவைப்படும்
+   அழைப்பாளர்களுக்காக kit-இன் நிலைத் தட்டு (status palette) பிரதிபலிக்கும் resolved-hex மதிப்பு. வகைப்பாட்டு
+   தட்டுகளும் இனி விதிவிலக்கல்ல: அவை kit-இன் எட்டு chart டோக்கன்களை
+   (`--color-chart-1..8`, மேலும் `-ink`/`-subtle`) kit series வரிசையில்,
+   `src/shared/utils/categoricalPalette.ts` வழியாகவும், routing strategies-க்கு
+   `src/app/(dashboard)/dashboard/combos/strategyPalette.ts` வழியாகவும் பயன்படுத்துகின்றன; ReactFlow
+   edges மற்றும் orchestration canvas, theme-aware `--orch-status-*` மாறிகளைப் படிக்கின்றன
+   (`src/shared/components/flow/edgeStyles.ts`).
+2. `packages/ui-kit/src`-ஐ கையால் ஒருபோதும் மாற்றாதீர்கள்: `scripts/dev/sync-ui-kit.sh <commit>` மூலம்
+   ஒத்திசைக்கவும்; pre-commit gate ஆன `npm run check:ui-kit-snapshot` (`.husky/pre-commit`), pinned
+   upstream commit-இலிருந்து வேறுபடும் எந்த byte-க்கும் தோல்வியடையும் (upstream clone,
+   `UI_KIT_CLONE` அல்லது `_references/cheaper-inference-ui-kit` இல்லாதபோது, எச்சரிக்கையுடன்
+   skip செய்யும்). kit-இல் ஏதேனும் இல்லாதபோது, adapter அல்லது screen-இல் workaround செய்து,
+   அதை upstream-இல் கேளுங்கள்.
+3. Kit text defaults ஆங்கிலத்தில் உள்ளன (`label = "Loading"`, `loadingLabel = "Loading table"`…) —
+   kit component ஏதேனும் text-ஐ render செய்யும் போதெல்லாம் `useTranslations(...)` இலிருந்து
+   மொழிபெயர்க்கப்பட்ட strings-ஐ அனுப்புங்கள்.
+4. Tailwind utilities, kit component classes-ஐ விட முன்னுரிமை பெறுகின்றன (kit,
+   `@layer theme, base, components, utilities`-ஐ அறிவிக்கிறது; அதன் rules `components`-இல் உள்ளன) —
+   kit components-ஐ மறுநிறமிட utilities-ஐ பயன்படுத்தாமல், spacing மற்றும் layout-க்கு utilities-ஐ
+   பயன்படுத்துங்கள். Typography மட்டும் விதிவிலக்கு:
+   `packages/ui-kit/src/ci-typography.css` எந்த layer-க்கும் வெளியே import செய்யப்படுவதால், அதன் tag
+   defaults utilities-ஐ விட முன்னுரிமை பெறுகின்றன. Weight, `tracking-*` மற்றும் `leading-*` classes,
+   `h1`–`h6` மீது எந்த விளைவையும் ஏற்படுத்தாது; table cells மீது weight மற்றும் `tracking-*`-க்கும்
+   விளைவு இல்லை; buttons மீது weight-க்கும் விளைவு இல்லை
+   (`tests/unit/dead-typography-classes.test.ts` இவற்றை நிராகரிக்கிறது); `font-mono`, `th`, `td`,
+   `button`, `input` மற்றும் `textarea` மீது எந்த விளைவையும் ஏற்படுத்தாது. Size, colour மற்றும்
+   `uppercase` utilities இன்னும் செயல்படும்.
+   Tag defaults-க்கு இரண்டு வெளியேறும் வழிகள் உள்ளன; அவற்றில் எதுவும் weight அல்லது tracking-ஐ
+   அமைக்க utility-ஐ பயன்படுத்தும் வழியாகாது:
+   - Kit type class-ஐ கொண்டிருக்கும் element, tag defaults-ஆல் skip செய்யப்படுகிறது; ஆகவே அந்த class
+     எந்த tag-இலும் ஒரே விதமாகப் படிக்கும். Role classes (`type-heading`, `type-body`, `type-reading`,
+     `type-control`, `type-data`, `type-caption`) கூட unlayered ஆக உள்ளதால், utilities அவற்றுக்கு
+     அடுத்த நிலையில் தோற்கின்றன. `ci-eyebrow` என்பது `components` rule ஆகும்:
+     `<h3 className="ci-eyebrow">` இப்போது eyebrow type-ஐ பெறுகிறது, மேலும் அதன் utility
+     செயல்படும் (guard அதைக் flag செய்யாது); இருப்பினும் eyebrow-இன் சொந்த `data-size` மற்றும்
+     `data-weight`-ஐ விரும்பிப் பயன்படுத்துங்கள். `ci-heading` ஒரு வெளியேறும் வழி அல்ல: heading
+     default இன்னும் செயல்படும்.
+   - ஒரு container மீது `data-ci-type-roles="layered"` அமைத்தால், அதன் கீழுள்ள அனைத்தின் tag
+     defaults, host utilities-க்குக் கீழே உள்ள `@layer utilities.ci-type-roles`-க்குள் நகர்த்தப்படும்.
+     Dashboard இதை அமைக்காது: இதை அமைத்தால் அதன் கீழுள்ள ஒவ்வொரு weight, tracking மற்றும் leading
+     utility-யும் உடனடியாகச் செயல்படும்; எனவே இந்த rule-உம் guard-உம் ஒரே மாற்றத்தில்
+     மதிப்பாய்வு செய்யப்பட வேண்டும் (`src/`-இன் கீழ் attribute தோன்றும்போது guard தோல்வியடையும்).
+5. தலைப்புகள்: பக்கம் மற்றும் பிரிவு தலைப்புகளுக்கான `.ci-heading` ; பிழை-பக்க நிலைக் குறியீடு போன்ற பெரிய, அரிதான காட்சி உரைக்கு மட்டுமே `.ci-dashboard-display`. இருவரும் இன்டர் பயன்படுத்துகின்றனர்.
+6. `tests/unit/dashboard-kit-sweep.test.ts` kit adoption-ஐக் கண்காணிக்கிறது:
+   `src/app` அல்லது `src/shared/components`-இன் கீழ் Material ligature span இருக்கக்கூடாது;
+   dashboard tree-இல் (`src/app/(dashboard)` மற்றும் `src/shared/components`) raw `<select>`,
+   `<textarea>` அல்லது `<table>` இருக்கக்கூடாது; மேலும் பட்டியலிடப்பட்ட exceptions
+   (`Select` adapter-இன் native branch, `RequestLoggerDetail`) தவிர hand-rolled
+   `role="dialog"` இருக்கக்கூடாது; அங்கு உள்ள ஒவ்வொரு raw `<button>` அல்லது `<input>`-க்கும்
+   `kit-exception:` கொண்ட comment (reason உடன்), அதற்கு அதிகபட்சம் 3 lines மேலே முடிவடையும்
+   வகையில் இருக்க வேண்டும்; palette hues மற்றும் `dark:` variants, test பட்டியலிடும் files-இல்
+   மட்டுமே இருக்க வேண்டும்.
+7. PR-க்கு முன் இரு themes-ஐயும் 390 px viewport-ஐயும் சரிபார்க்கவும் (screenshots);
+   `tests/e2e/a11y.spec.ts` axe-ஐ இயக்குகிறது.
+8. ஒரு colour utility, `src/app/globals.css`-இன் `@theme` block-இல் உள்ள token-ஐப் பெயரிட
+   வேண்டும்: அங்கு இல்லாத பெயர் (`text-text`, `bg-bg-muted`, `text-danger`…) எந்த CSS-ஐயும்
+   உருவாக்காது; element inherited colour-ஐயே வைத்திருக்கும்
+   (`tests/unit/theme-color-classes.test.ts`). `card` class எதுவும் இல்லை: `Card` adapter-ஐப்
+   பயன்படுத்துங்கள் (`tests/unit/no-bare-card-class.test.ts`). Chart colour-இல் உள்ள text,
+   `text-chart-N-ink`-ஐப் பயன்படுத்தும்; `text-chart-N` icons மற்றும் strokes-க்காகும்
+   (`tests/unit/chart-ink-for-text.test.ts`). Translucent colour, `color-mix` மூலம் உருவாக்கப்பட
+   வேண்டும்; `var()` ஆக இருக்கக்கூடிய value-க்கு hex alpha-ஐச் சேர்ப்பதன் மூலம் ஒருபோதும் உருவாக்கக்கூடாது
+   (`tests/unit/color-alpha-concatenation.test.ts`).
+9. Tables: ஒவ்வொரு kit `Table`-உம் `scrollLabel`-ஐ, அதன் scroll region-இன் பெயரையும், persistent
+   scrollbar-ஐ வரையும்போது `scrollbarLabel`-ஐயும் அனுப்ப வேண்டும்
+   (`tests/unit/kit-tables-have-accessible-name.test.ts`). Click செய்யக்கூடிய row என்பது kit-இன்
+   `<TableRow onActivate>` ஆகும் (tab stop, click, Enter மற்றும் Space; row-க்குள் உள்ள control,
+   அதிலிருந்து திறக்கப்படும் portal, மேலும் text selection-ஐ முடிக்கும் click ஆகியவை அதை activate
+   செய்யாது); தேர்ந்தெடுக்கப்பட்ட row-க்கு `selected`-ஐ பயன்படுத்தவும்; pointer-only
+   `<TableRow onClick>`-ஐ ஒருபோதும் பயன்படுத்தாதீர்கள்
+   (`tests/unit/table-row-click-needs-keyboard.test.ts`). Card-க்குள் அல்லது bordered box-க்குள்
+   இருக்கும் table, தனது சொந்த frame-ஐ நீக்க வேண்டும்: kit `Table` அல்லது `DataTableShell` மீது
+   `variant="plain"`; `DataTable` adapter-ல் `framed={false}` (`containerClassName="rounded-none border-0"`
+   என்பது பழைய spelling; இன்னும் ஏற்கப்படுகிறது)
+   (`tests/unit/datatable-not-framed-inside-card.test.ts`).
+10. Amount-ஐக் காட்டும் bar, kit `Progress` ஆக இருக்க வேண்டும்; அல்லது kit bar-ஆல் அதை வரைய
+    முடியாதபோது, name மற்றும் value உடன் `role="progressbar"`-ஐக் கொண்டிருக்க வேண்டும்
+    (`tests/unit/progress-bars-have-semantics.test.ts`). Menus, popovers மற்றும் tooltips kit-இலிருந்து
+    (`Popover`, `SearchableSelect`, `Tooltip` adapter) வர வேண்டும்; local state மூலம் திறக்கப்படும்
+    absolutely positioned panel-இலிருந்து வரக்கூடாது
+    (`tests/unit/hand-positioned-overlays.test.ts`).
+11. `Input` அடாப்டரில், `className` புலத்தின் wrapper-க்குப் பாணிகளைப் பயன்படுத்துகிறது; கட்டுப்பாட்டுக்காகக் குறிக்கப்பட்ட class `inputClassName`-ல் இடம் பெறும்
+    (`tests/unit/input-adapter-classname-destination.test.ts`).
 
-இந்த ஆவணம் பகுப்பாய்வையும் திட்டத்தையும் வழங்குகிறது.
+## 3. திரையைச் சேர்த்தல்
 
----
+1. kit-இன் `PageHeader` (`@omniroute/ui-kit/page-header`, dashboard-க்குள் `compact`) கொண்ட பக்கத்தைத் திறக்கவும் — title, description மற்றும் `actions` ஆகியவற்றை வழங்கவும். அதன் பிறகு shell header அதன் சொந்த title-ஐ நீக்கிவிடும், மேலும் 1024 px-க்குக் கீழே அது மறைக்கப்படும்; எனவே `PageHeader` இல்லாத route-க்கு தொலைபேசியில் title இருக்காது
+   (`tests/unit/dashboard-page-header-coverage.test.ts`). தனக்கென page இல்லாத path segment-ஐ
+   `src/shared/utils/breadcrumbTrail.ts`-இல் உள்ள `ROUTE_PREFIXES_WITHOUT_PAGE`-க்குள் சேர்க்கவும்; இதனால் அதன் crumb செயலற்ற link-ஆக இல்லாமல் text-ஆக இருக்கும்
+   (`tests/unit/breadcrumb-trail-routes.test.ts`).
+2. `@/shared/components` (adapters) இலிருந்து controls-ஐ உருவாக்கவும்; adapter இல்லாத இடங்களில் subpath மூலம் kit components-ஐப் பயன்படுத்தவும் (`Table`/`TableScrollArea`/`DataTableShell`, `Field`, `Alert`, `Tabs`, `RadioGroup`,
+   `Slider`…).
+3. Icons: `<Icon name="…" />`. புதிய name-ஐ பொருளுக்கு ஏற்ற Lucide component உடன் `ICON_MAP`-க்குள் சேர்க்கவும்; இன்னும் இல்லாத names-ஐ `npm run gen:icon-map` பட்டியலிடும்.
+4. Colors: semantic utilities (`text-success`, `bg-warning-bg`, `border-border`…) மற்றும் chart series-களுக்கு
+   `var(--color-chart-N)` ஆகியவற்றைப் பயன்படுத்தவும்; hex values மற்றும் நிறத்தை மட்டும் மீண்டும் குறிப்பிடும் `dark:` variants ஆகியவற்றைப் பயன்படுத்த வேண்டாம்.
+5. Text: kit components-க்கு வழங்கும் labels உட்பட ஒவ்வொரு string-உம் `useTranslations`-இலிருந்து வர வேண்டும். புதிய keys-ஐ `src/i18n/messages/en.json`-ல் மட்டும் சேர்க்கவும்; மற்ற locales-ஐ release refresh நிரப்பும்
+   (`tests/_helpers/localeParityMode.ts` இரண்டு modes-ஐ விவரிக்கிறது). உண்மையான non-English catalog-ஐ mount செய்யும் test, runtime செயல்படுவது போல `src/i18n/request.ts`-இல் உள்ள `deepMergeFallback` மூலம் messages-ஐ உருவாக்குகிறது; எனவே இன்னும் English-only ஆக இருக்கும் key, error ஏற்படுத்துவதற்குப் பதிலாக fallback ஆகும்.
+6. PR-க்கு முன் guards-ஐ இயக்கவும்: `tests/unit/dashboard-kit-sweep.test.ts`,
+   `tests/unit/icon-map-coverage.test.ts`, `tests/unit/icon-map-object-values.test.ts`,
+   `npm run check:dashboard-typecheck` (`iconMap.ts`-இல் duplicated import-ஐ கண்டறியும் ஒரே check),
+   `npm run check:ui-icu`, rules 4 மற்றும் 8–11-ல் குறிப்பிடப்பட்ட guards, மேலும் அந்தத் திரைக்கான சொந்த tests ஆகியவற்றை இயக்கவும்.
 
-## 2. கோட்பாடுகள்
+## 4. அடாப்டரைச் சேர்ப்பது அல்லது மாற்றுவது
 
-- **உண்மைக்கான ஒற்றை மூலம் = `src/app/globals.css`.** தளம் டாஷ்போர்டைப் பிரதிபலிக்கும்; இதன் எதிர்திசையில் ஒருபோதும் அல்ல. புதிய டோக்கன்கள் முதலில் `globals.css`-இல் சேர்க்கப்படும்.
-- **நேரடி மதிப்புகள் அல்ல, டோக்கன்களே.** கூறுகள் raw `#hex` மதிப்புகளுக்குப் பதிலாகச் சொற்பொருள் சார்ந்த டோக்கன்களை (`bg-surface`, `text-primary`, `border-border`) பயன்படுத்தும்.
-- **நுட்பமாக இருக்க வேண்டும், வெளிப்படையாக அல்ல.** கட்டம் என்பது உள்ளடக்கத்துக்குப் பின்னால் அமையும் மெல்லிய வால்பேப்பர் — அது ஒருபோதும் உரையின் contrast-ஐக் குறைக்கவோ UI-யுடன் மோதவோ கூடாது.
-- **Theme-க்கு ஏற்ப இயங்குதல்.** அனைத்தும் `.dark` (தயாரிப்பின் தனித்துவமான தோற்றம்) மற்றும் வெளிர் theme ஆகிய இரண்டிலும் இயங்கும்.
-- **துல்லியமான படிப்படியான வெளியீடு.** முதலில் கட்டம் + டோக்கன்களை வெளியிடவும் (குறைந்த ஆபத்து, அதிகக் காட்சித் தாக்கம்); பின்னர் கூறுச் சீரமைப்புகளைப் பல கட்டங்களாகச் செய்யவும்.
+1. `src/shared/components/index.tsx`-இன் பொது API-ஐ மாற்றாமல் வைத்திருங்கள்: அதே export பெயர்கள், default export-கள் மற்றும் ஏற்றுக்கொள்ளப்படும் props-கள். பழைய (legacy) props-களை அடாப்டருக்குள் kit-க்கு மேப் செய்யுங்கள் (`Button.tsx` பார்க்கவும்: `VARIANT_TO_KIT`,
+   `SIZE_TO_KIT`).
+2. Kit-ஐ துணைப்பாதை (subpath) மூலம் import செய்யுங்கள் (`@omniroute/ui-kit/<component>`).
+3. Kit-இன் இடைவெளிகளுக்கான மாற்றுவழிகள் (workarounds) அடாப்டரில் இருக்க வேண்டும் (திருத்தம் ஒரு பாணியாக இருந்தால் `globals.css` `@layer components`-இல்), ஒருபோதும் `packages/ui-kit/src`-இல் அல்ல.
+4. `tests/unit/ui/adapters/<name>.test.tsx`-ஐச் சேர்க்கவும் அல்லது புதுப்பிக்கவும். பல அழைப்பாளர்கள் உள்ள அடாப்டருக்கு, மாற்றத்திற்கு முன்னும் பின்னும் ரெண்டர் செய்யப்பட்ட markup-ஐ ஒப்பிடுங்கள் — padding அல்லது wrapper மாற்றங்கள் ஒவ்வொரு திரைக்கும் பரவும்.
 
----
+## 5. கிட் புதுப்பித்தல்
 
-## 3. தற்போதைய நிலை — ஏற்கனவே ஒருங்கிணைந்தவை மற்றும் ஒருங்கிணையாதவை
+`npm run check:ui-kit-upstream` `packages/ui-kit/UPSTREAM.md` இல் பொருத்தப்பட்ட பதிப்பை, அப்ஸ்ட்ரீம் ரெப்போவின் புதிய `v*` குறிச்சொல்லுடன் ஒப்பிட்டு, வெளியீடு முடிந்ததும் ஒத்திசைவு கட்டளையை அச்சிடுகிறது.
 
-### 3.1 வண்ணங்கள் — ஏற்கனவே ஒருங்கிணைக்கப்பட்டுள்ளன ✅
+தினசரி `UI Kit upstream watch` பணிப்பாய்வு (`.github/workflows/ui-kit-upstream-watch.yml`) அதே சரிபார்ப்பை இயக்குகிறது. முள் பின்னால் இருக்கும் போது, `scripts/ci/ui-kit-sync-pr.sh` உருளும் கிளை `chore/ui-kit-sync-latest` இல், மிக உயர்ந்த `release/vX.Y.Z` கிளைக்கு எதிராக ஒரு ஒத்திசைவு PR திறந்திருக்கும். இது ஒருபோதும் ஒன்றிணைவதில்லை: ஒவ்வொரு கிட் வெளியீட்டிற்கும் இன்னும் உள்ளூர் VPS இல் காட்சி சரிபார்ப்பு தேவைப்படுகிறது. புதிய வெளியீடு வெளியாகும் போது கிளை மீண்டும் கட்டப்பட்டு இல்லையெனில் தனியாக விடப்படும். ஒரு திறந்த PR, கையால் தள்ளப்பட்ட கமிட்கள் மேலெழுதப்படவில்லை, மேலும் ஒரு பராமரிப்பாளர் மூடிய ஒரு பதிப்பிற்கான PR புதிய வெளியீடு வரை மூடப்பட்டிருக்கும்.
 
-ஒவ்வொரு brand வண்ணமும் பரப்பும் தளத்துடன் **மதிப்பு அடிப்படையில்** ஏற்கனவே பொருந்துகின்றன (பெயர்கள் மட்டுமே வேறுபடுகின்றன — டாஷ்போர்டு `--color-` என்ற முன்னொட்டைப் பயன்படுத்துகிறது). `src/app/globals.css:30-128`-இல் சரிபார்க்கப்பட்டது:
+PR திறக்க முடியாதபோது (இலக்கு வெளியீடு உறைந்திருக்கும், PR கையால் தள்ளப்பட்டது, PR மூடப்பட்டது அல்லது PR டோக்கன் அமைக்கப்படவில்லை) பணிப்பாய்வு ஒரு கண்காணிப்பு சிக்கலைத் திறந்து வைத்திருக்கிறது, அது ஏன் என்று கூறுகிறது.
 
-| கருத்து                    | தள டோக்கன் (`tokens.css`)                   | டாஷ்போர்டு டோக்கன் (`globals.css`) | பொருத்தம்              |
-| -------------------------- | ------------------------------------------- | ---------------------------------- | ---------------------- |
-| primary                    | `--primary #e54d5e`                         | `--color-primary #e54d5e`          | ✅                     |
-| primary-hover              | `--primary-hover #c93d4e`                   | `--color-primary-hover #c93d4e`    | ✅                     |
-| accent                     | `--accent #6366f1`                          | `--color-accent #6366f1`           | ✅                     |
-| accent-2                   | `--accent-2 #8b5cf6`                        | `--color-accent-hover #8b5cf6`     | ✅ (மறுபெயரிடப்பட்டது) |
-| accent-3                   | `--accent-3 #a855f7`                        | `--color-accent-light #a855f7`     | ✅ (மறுபெயரிடப்பட்டது) |
-| success / warning / error  | `#22c55e / #f59e0b / #ef4444`               | ஒரே மாதிரியானவை                    | ✅                     |
-| traffic lights             | `#ff5f56 / #ffbd2e / #27c93f`               | ஒரே மாதிரியானவை                    | ✅                     |
-| dark bg / surface / border | `#0b0e14 / #161b22 / rgba(255,255,255,.08)` | ஒரே மாதிரியானவை                    | ✅                     |
-| light bg / surface / text  | `#f9f9fb / #fff / #1a1a2e`                  | ஒரே மாதிரியானவை                    | ✅                     |
+பணிப்பாய்வு இரண்டு ரகசியங்களைப் பயன்படுத்துகிறது:
 
-**முடிவு:** வண்ண மாற்றம் எதுவும் செய்ய வேண்டியதில்லை. அடையாளம் ஏற்கனவே பகிரப்பட்டுள்ளது; அதை மீண்டும் உருவாக்கவில்லை, _நிறைவு_ செய்கிறோம்.
+- `secrets.UI_KIT_READ_TOKEN`: தனியார் அப்ஸ்ட்ரீம் ரெப்போவுக்கான படிக்க-மட்டும் டோக்கன். பணிப்பாய்வு அப்ஸ்ட்ரீமைப் படிக்க முடியாதபோது (டோக்கன் இல்லை, வேலை செய்வதை நிறுத்திய டோக்கன் அல்லது GitHub அணுக முடியாதது) ரன் பச்சை நிறமாக இருக்கும், ஆனால் ஒரு எச்சரிக்கையை எழுதுகிறது மற்றும் ஒரு தனி சிக்கலைத் திறந்து வைத்திருக்கும், அது ஒருமுறை தன்னை மூடிக்கொண்டால், பின்னர் ரன் மீண்டும் அப்ஸ்ட்ரீமைப் படிக்க முடியும்.
+- `secrets.UI_KIT_SYNC_PR_TOKEN`: இந்த களஞ்சியத்தில் உள்ளடக்கம் மற்றும் இழுக்கும் கோரிக்கைகள் எழுதும் அணுகலுடன் கூடிய நுண்ணிய டோக்கன். இயல்புநிலை `GITHUB_TOKEN` ஆல் இங்கே PRs உருவாக்க முடியாது, மேலும் அது திறந்த PR CI தூண்டாது. இந்த டோக்கன் இல்லாமல் பணிப்பாய்வு கிளையை மட்டுமே தள்ளுகிறது.
 
-### 3.2 இடைவெளிகள் — டாஷ்போர்டில் இல்லாதவை
+`scripts/dev/sync-ui-kit.sh <commit|latest> [clone]` அப்ஸ்ட்ரீம் `src/` அந்த உறுதிப்பாட்டில் (`latest` = புதிய `v*` டேக்) `packages/ui-kit/src` க்கு நகலெடுக்கிறது, அனுமதிக்கப்பட்ட ஒற்றை மாற்றத்தைப் பயன்படுத்துகிறது (இது தொடர்புடைய இறக்குமதிகளிலிருந்து `.js` பின்னொட்டைக் குறைக்கிறது), மேலும் பணியிட பதிப்பை `packages/ui-kit/package.json` மற்றும் `package-lock.json` இல் அப்ஸ்ட்ரீம் ஒன்றுக்கு அமைக்கிறது. பின்னர்: `git diff packages/ui-kit` மதிப்பாய்வு செய்யவும், வழங்குநர்கள், அமைப்புகள், சேர்க்கைகள், பயன்பாடு மற்றும் முடிவுப் புள்ளி ஆகிய இரண்டு கருப்பொருள்களிலும் காட்சிப் பதிவைச் செய்து, `npm run check:ui-kit-snapshot` மற்றும் `npm run test:vitest:ui` இயக்கவும், மேலும் அப்ஸ்ட்ரீம் சேஞ்ச்லாக் மூலம் PR திறக்கவும்.
 
-| இடைவெளி                   | தளத்தில் உள்ளது                                                                 | டாஷ்போர்டு                                                                 | நடவடிக்கை                    |
-| ------------------------- | ------------------------------------------------------------------------------- | -------------------------------------------------------------------------- | ---------------------------- |
-| **கட்டப் பின்னணி**        | `body::before` வரைபடத் தாள், `--grid-line`, `--grid-size 32px`, `--section-alt` | **✅ சேர்க்கப்பட்டது (கட்டம் 1)**                                          | **பகுதி A**                  |
-| **ஆர அளவுகோல்**           | `--radius 14px`, `--radius-sm 9px`                                              | `--radius 14px` சேர்க்கப்பட்டது; `-sm` + கூறு மறுசுட்டல் நிலுவையில் உள்ளது | **பகுதி B / கட்டம் 2**       |
-| **பிராண்ட் சாய்வு**       | `--grad-brand 135deg primary→accent-3`                                          | **✅ டோக்கன் சேர்க்கப்பட்டது (கட்டம் 1)**; கட்டம் 2-இல் பயன்படுத்தப்படும்  | **பகுதி B**                  |
-| **உள்ளமை மேற்பரப்பு**     | `--surface-2 #1c2230`                                                           | **✅ சேர்க்கப்பட்டது (கட்டம் 1)**                                          | **பகுதி B**                  |
-| **மோனோ எழுத்துரு**        | `--font-mono` (ui-monospace அடுக்கு)                                            | நிலுவையில் உள்ளது (கட்டம் 4, பயன்படுத்தும் கூறுகளுடன்)                     | **பகுதி B**                  |
-| **`text-muted` (இருண்ட)** | `#8b8b9e`                                                                       | `#a1a1aa` (zinc-400)                                                       | ஒத்திசைக்கவும் — **பகுதி B** |
+## 6. README வரைபடங்கள்
 
-### 3.3 தீமிங் செயல்முறைகள் (எதையும் சேதப்படுத்தாமல் இருப்பதற்காக)
+மூல `README.md` உட்பொதிக்கும் பன்னிரண்டு வரைபடங்கள் (`docs/diagrams/*.svg`) நிலையான படத்திற்குப் பயன்படுத்தப்படும் kit ஆகும்; அவை கையால் வரையப்படுவதில்லை, உருவாக்கப்படுகின்றன: `scripts/docs/gen-readme-*.mjs` இல் உள்ள 13 generator கோப்புகள் (பன்னிரண்டு வரைபடங்கள் மற்றும் `gen-readme-diagrams.mjs` driver), மேலும் ஒவ்வொரு வரைபடத்திற்கும் ஒன்றாக `tests/unit/docs/readme-*-svg.test.ts` இல் உள்ள 12 staleness சோதனைகள். இவை ஒவ்வொன்றும் commit செய்யப்பட்ட கோப்பையும் அதன் generator இன் வெளியீட்டையும் byte அளவில் ஒப்பிடுகின்றன (`test-unit` job).
 
-- **Tailwind v4, CSS-முதன்மை** (`tailwind.config.*` இல்லை). டோக்கன்கள் `:root`/`.dark`-இல் வரையறுக்கப்பட்டு, `@theme inline` (`globals.css:130-179`) வழியாகப் பயன்பாட்டுக் கருவிகளுக்கு வெளிப்படுத்தப்படுகின்றன.
-- `<html>`-இல் உள்ள **`.dark` வகுப்பு வழியாக இருண்ட பயன்முறை** (`globals.css:22`-இல் `@custom-variant dark`), தனிப்பயன் Zustand store (`src/store/themeStore.ts`) மூலம் மாற்றப்படுகிறது; இயல்புநிலை தீம் = `system` (`src/shared/constants/appConfig.ts:11`). அதற்கு மாறாக, தளம் `html[data-theme="light"]`-ஐப் பயன்படுத்துகிறது — **செயல்முறைகள் வேறுபடுகின்றன, ஆனால் ஒருபோதும் ஒன்றையொன்று சந்திப்பதில்லை** (தனித்தனி மூலங்கள்), எனவே முரண்பாடு இல்லை. டாஷ்போர்டின் `.dark` செயல்முறையைத் தொடர்ந்து பயன்படுத்துகிறோம்.
-- **இயக்கநேர முதன்மை நிற மேலெழுதுதல்** உள்ளது (`themeStore.ts:85-97`, `COLOR_THEMES`-இல் முன்தொகுப்புகள்) — பயனர்கள் `--color-primary`-ஐ மாற்றலாம். `--color-primary`-ஐ மேற்கோளிடும் எந்தப் புதிய டோக்கனும் (சாய்வு போன்றவை) கூடுதல் மாற்றமின்றி அந்த மேலெழுதுதல்களைப் பெறும். ✅
-- **Tailwind v4-இன் ஒதுக்கப்பட்ட ஆரப் பெயர்கள்:** `--radius-sm/md/lg/...` என்பவை `rounded-*` பயன்பாட்டுக் கருவிகளுக்கு அடிப்படையாக உள்ளன. அவற்றை மறுவரையறுப்பது ஏற்கனவே உள்ள ஒவ்வொரு `rounded-*`-ஐயும் பின்னோக்கி மாற்றும் (எ.கா., `rounded-sm` 12 கோப்புகளில் பயன்படுத்தப்படுகிறது). எனவே சிறிய ஆர மதிப்பும் கூறு மறுசுட்டலும், அவற்றைப் பயன்படுத்தும் கூறுகள் ஒன்றாக மாற்றப்படும் கட்டம் 2 வரை வேண்டுமென்றே ஒத்திவைக்கப்பட்டுள்ளன.
+- **டோக்கன்கள்.** `scripts/docs/readme-diagram-theme.mjs` `packages/ui-kit/src/ci-editions.css` இலிருந்து பதிப்புகள் தட்டு (இயல்புநிலை தோற்றம்) ஐ நகலெடுக்கிறது (அந்த கோப்பிற்கு எதிராக `tests/unit/docs/readme-diagram-theme.test.ts` ஆல் பின் செய்யப்பட்டது, இது இரண்டு திட்டங்களிலும் உள்ள ஒவ்வொரு மேற்பரப்பிலும் உள்ள ஒவ்வொரு உரை வண்ணத்திற்கும் WCAG AA சரிபார்க்கிறது; ஒரு விதிவிலக்கு, லைட் `warn`, 10 % இருட்டடிப்பு கிட் எச்சரிக்கை, ஏனெனில் கிட் மதிப்பு 10 % இருட்டாக உள்ளது, ஏனெனில் கிட் மதிப்பு 4 இல் உள்ளது. கிட் வகை அளவு (`ci-tokens.css`). இன்டர் கிட்டின் எடைகளைப் பயன்படுத்துகிறது (400/500/600, டிஸ்ப்ளே 500) மற்றும் குறியீடு பாத்திரங்களைத் தவிர (`.cmd`, `.term`, `.term-lg`, `.mono`, `.mono-sm`, `.mono-xs`), அவை IBM ப்ளெக்ஸ் மோனோ மற்றும் கட்டளைகள், URLs மற்றும் டெர்மினிடென்டல் ஸ்கிரீன்களுக்கு மட்டுமே. ஒளி மதிப்புகள் `:root`, `prefers-color-scheme: dark` க்கு பின்னால் இருண்ட மதிப்புகள், கோப்பின் உள்ளே இருக்கும், எனவே ஒவ்வொரு படமும் GitHub இல் பார்வையாளரின் திட்டத்தைப் பின்பற்றுகிறது.
+- **எழுத்துருக்கள்.** GitHub இன் பட ப்ராக்ஸி வெளிப்புற எழுத்துரு கோரிக்கைகளைத் தடுக்கிறது. ஒவ்வொரு ஜெனரேட்டரும் `scripts/docs/readme-outline.mjs` பயன்படுத்தி Inter ஐ HarfBuzz உடன் வடிவமைத்து அதை வெக்டார் அவுட்லைன்களாக வரையவும் (`<defs>` பாதைகள் மற்றும் `<use>`). ரெண்டரர் இன்டர் இன் லத்தீன் துணைக்குழுவிலிருந்து விடுபட்ட அம்புகள் மற்றும் சின்னங்களை வரைகிறார். வரைபடத்தின் எழுத்துக்களிலிருந்து (`scripts/docs/readme-fonts.mjs`) கட்டமைக்கப்பட்ட உட்பொதிக்கப்பட்ட OFL IBM Plex Mono துணைக்குழுவைப் பயன்படுத்தி குறியீடு உரையாக இருக்கும். ஒரு குறியீடு கிளிஃப் உட்பொதிக்க முடியவில்லை என்றால் ஜெனரேட்டர் தோல்வியடையும்.
+- **Regenerate.** `npm run docs:readme-diagrams`, README வரிசையில் பன்னிரண்டையும் மீண்டும் எழுதுகிறது; ஒவ்வொரு கோப்பிற்கும் அதன் size-ஐக் கொண்ட ஒரு வரியை அச்சிடுகிறது. ஒற்றை generator-ஐயும் தனியாக இயக்கலாம் (`node scripts/docs/gen-readme-<name>.mjs`; `free-tier-budget` க்கு `node --import tsx/esm` தேவை, ஏனெனில் அதன் figures live catalog loader `open-sse/config/freeModelCatalog.ts` இலிருந்து வருகின்றன; catalog மாற்றத்தின் CI விளைவு `docs/architecture/QUALITY_GATES.md` → `docs-sync-strict` இல் உள்ளது). Generator மற்றும் SVG இரண்டையும் ஒன்றாக commit செய்யுங்கள். Release mode-இல் stale SVG தோல்வியடையும்; feature PR-இல், `npm run check:generated-artifacts`, PR திருத்தும் SVG-ஐ மட்டுமே மதிப்பிடுகிறது (`docs/architecture/QUALITY_GATES.md` → "Generated files and derived baselines").
+- **Proof.** `scripts/docs/readme-svg-shots.mjs <file.svg> <outdir>`, GitHub அதை வழங்கும் முறையில் ஒரு கோப்பை render செய்கிறது (`<img>` tag, camo-வின் `Content-Security-Policy`, `image/svg+xml`), light மற்றும் dark frame-களைப் பதிவு செய்கிறது, மேலும் அந்தப் பக்கம் செய்த external font requests-ஐ அறிக்கையிடுகிறது (இது 0 ஆக இருக்க வேண்டும்).
+- **Budget.** ஒவ்வொரு கோப்பிற்கும் 200 KB-க்குக் கீழ் இருக்க வேண்டும் (ஒவ்வொரு staleness test-உம் இதை உறுதிப்படுத்துகிறது); எந்த README image-க்கும் 500 KB என்பது hard cap ஆகும் (SVG studio validator-ன் விதி).
+- **மாற்றமின்றி நகலெடுக்கவும்; counts-ஐ gate இலிருந்து பெறவும்.** Rebrand type மற்றும் palette-ஐ மாற்றியது, சொற்களை அல்ல: ஒவ்வொரு generator-உம் தனது diagram-ன் copy-ஐ `*_COPY` constant-இல் வைத்திருக்கிறது (அல்லது live catalog-இலிருந்து உருவாக்குகிறது); இது வரையப்படும் text-ஆகவும் outlining step-ன் input-ஆகவும் செயல்படுகிறது. Canonical figures `<text>` nodes-இல் தொடர்கின்றன (outline செய்யப்பட்டவுடன் கண்ணுக்குத் தெரியாது, `fill-opacity:0`); அவற்றை `check:docs-counts` (`scripts/check/check-docs-counts-sync.mjs`) படிக்கிறது. Gate-இல் வாசிக்கப்படும் diagrams-ன் staleness tests, உருவாக்கப்பட்ட கோப்பில் அதன் validators-ஐயும் இயக்குகின்றன. ஆகவே code-இலிருந்து விலகும் எந்த figure-மும் test-ஐத் தோல்வியடையச் செய்யும் — generator-இல் உள்ள எண்ணை ஒருபோதும் திருத்தாமல், gate வாசிக்கும் source-ஐத் திருத்துங்கள்.
 
----
+## 7. மேற்கோள் அட்டவணை
 
-## 4. பகுதி A — கிராஃப்-பேப்பர் கட்டப் பின்னணி (முக்கிய கோரிக்கை) — செயல்படுத்தப்பட்டது (கட்டம் 1)
-
-### 4.1 இது என்ன
-
-தளத்திலிருந்து எடுக்கப்பட்ட துல்லியமான செய்முறை (`_mono_repo/omnirouteSite/css/base.css`): அனைத்து உள்ளடக்கத்திற்கும் பின்னால் `z-index:-1` இல் இருந்து, இரண்டு 1px கோட்டுச் சாய்வுகளை வரையும் ஒரு **நிலையான, முழுக் காட்சிப்பரப்பு போலி-உறுப்பு**.
-
-```css
-body::before {
-  content: "";
-  position: fixed;
-  inset: 0;
-  z-index: -1;
-  pointer-events: none;
-  background-image:
-    linear-gradient(to right, var(--grid-line) 1px, transparent 1px),
-    linear-gradient(to bottom, var(--grid-line) 1px, transparent 1px);
-  background-size: var(--grid-size) var(--grid-size);
-}
-```
-
-**`body`க்கு ஒளிபுகாத `background-color` இருந்தாலும் இது ஏன் செயல்படுகிறது:** `z-index:-1` கொண்ட `::before`, உறுப்பின் சொந்தப் பின்னணிக்கு _மேலாகவும்_, அதன் இயல்பான ஓட்டத்திலுள்ள உள்ளடக்கத்திற்குக் _கீழாகவும்_ வரையப்படுகிறது. எனவே `--color-bg` அடிப்படை நிரப்பாக இருக்கும், கட்டம் அதற்கு மேல் அடுக்கப்படும், மேலும் செயலி கட்டத்திற்கு மேலே காட்சியாகும்.
-
-### 4.2 நிரல்தொகுப்பில் ஏற்கெனவே உள்ள முன்னுதாரணம்
-
-`src/app/landing/page.tsx:16-26` **ஏற்கெனவே இதே கட்டத்தை ஒவ்வொரு பக்கத்திற்கும் செயல்படுத்துகிறது** — ஆனால் **சிவப்பு** கோடுகளுடன் (`#E54D5E`, ஒளிபுகாமை `0.06`) **50px** அளவில், மேலும் அசைவூட்டப்பட்ட உருண்டைகளுடன். எனவே இந்த முறை தயாரிப்பில் நிரூபிக்கப்பட்டுள்ளது; இந்தப் பணி அதை **உலகளாவிய, தீமுக்கு ஏற்ப மாறக்கூடிய** பின்னணியாக உயர்த்துகிறது.
-
-### 4.3 சேர்க்கப்பட்ட டோக்கன்கள் (`globals.css` இல்)
-
-```css
-:root {
-  /* வெளிர் — அடர்த்தியான டாஷ்போர்டில் பின்னணி உண்மையில் தெரியும்படி,
-     தளத்தின் 0.045 இலிருந்து கட்டத்தின் ஒளிபுகாமை உயர்த்திச் சீரமைக்கப்பட்டது
-     (அட்டைகள்/குரோம் காட்சிப்பரப்பின் பெரும்பகுதியை மறைக்கின்றன) */
-  --grid-line: rgba(0, 0, 0, 0.07);
-  --grid-size: 32px;
-  --section-alt: rgba(0, 0, 0, 0.022);
-}
-.dark {
-  /* இருள் — அதே காரணத்திற்காக 0.035 இலிருந்து உயர்த்திச் சீரமைக்கப்பட்டது */
-  --grid-line: rgba(255, 255, 255, 0.06);
-  --section-alt: rgba(255, 255, 255, 0.018);
-}
-```
-
-### 4.4 ஒரே தடுப்பான் — அகற்றப்பட்டது
-
-கட்டம் அதன் கட்டமைப்பின்படியே உலகளாவியது (அது பேனல், `auth`/`login`, பிழைப் பக்கங்கள் — ஒவ்வொரு வழித்தடத்தையும் — ஒரே நேரத்தில் உள்ளடக்குகிறது). பேனலுக்குள் அதை மறைத்தது துல்லியமாக **ஒரே** உறுப்பு மட்டுமே:
-
-- `src/shared/components/layouts/DashboardLayout.tsx` — வெளிப்புற உறை ஒளிபுகாத `bg-bg` ஐ வரைந்தது. அதற்குக் கீழே உள்ள அனைத்தும் ஏற்கெனவே ஒளிபுகக்கூடியவை (`<main>`, உருள் கொள்கலன், உள்ளேயுள்ள `max-w-7xl`), எனவே **`bg-bg` ஐ அகற்றுவது** உள்ளடக்கப் பகுதியில் `body` கட்டம் தெரிய அனுமதிக்கிறது (`body`யின் `--color-bg` அடிப்படை நிரப்பாகத் தொடர்கிறது).
-
-  ```diff
-  - <div className="flex h-dvh min-h-0 w-full overflow-hidden bg-bg">
-  + <div className="flex h-dvh min-h-0 w-full overflow-hidden">
-  ```
-
-### 4.5 குரோம் தொடர்பு (பக்கப்பட்டி / தலைப்பு)
-
-- `Header` (`Header.tsx:207`, `bg-bg`) மற்றும் `Sidebar` (`Sidebar.tsx:430`, `bg-sidebar`) ஆகியவை **ஒளிபுகாதவையாகவே** உள்ளன → கட்டம் **உள்ளடக்கப் பகுதியில் மட்டும்** தெரியும்; அதைத் திடமான குரோம் சட்டமிடுகிறது. அமைதியான இயல்புநிலை; தளம் குரோமை கேன்வாஸிலிருந்து பிரிக்கும் விதத்துடன் இது பொருந்துகிறது (முடிவு D3 = திடமானது).
-
-### 4.6 உள்நுழைவு / அங்கீகாரம் / பிழைப் பக்கங்கள்
-
-இவை நேரடியாக `<body>`யின் கீழ் காட்சியாகின்றன (பேனல் குரோம் இல்லை), எனவே உலகளாவிய கட்டம் அவற்றின் பின்னால் தானாகவே தோன்ற வேண்டும். **கட்டம் 5 — முடிந்தது:** தனித்த முழுத்திரை உறைகள் உண்மையில் ஒளிபுகாதவையாக இருந்தன (`min-h-screen … bg-bg`; இதில் `bg-bg` என்பது `<body>`யின் அதே திட நிரப்பாகும்), இதனால் உள்நுழைவுப் பக்கத்தில் மட்டுமல்லாமல் டாஷ்போர்டு அல்லாத ஒவ்வொரு திரையிலும் கட்டம் மறைக்கப்பட்டது. பகிரப்பட்ட பின்னணி தெரியும்படி அவை அனைத்தும் இப்போது ஒளிபுகக்கூடியவையாக உள்ளன: `login`, `forgot-password`, `callback`, `maintenance`, `offline`, `status`, `terms`, `privacy`, `onboarding`, மற்றும் `ErrorPageScaffold` (`400`/`401` ஐ உள்ளடக்குகிறது). இது **D4** ஐ நிறைவு செய்கிறது (உள்நுழைவுப் பக்கத்திற்கு மட்டும் என்பதிலிருந்து ஒவ்வொரு தனித்த திரைக்கும் விரிவுபடுத்தப்பட்டது). `tests/unit/design-grid-background.test.ts` மூலம் பாதுகாக்கப்படுகிறது.
-
-### 4.7 முகப்புப் பக்கம்
-
-`landing/page.tsx` அதன் செழுமையான அசைவூட்டப்பட்ட பின்னணியைத் தொடர்ந்து வைத்திருக்கிறது (உருண்டைகள் + விளிம்பு இருட்டாக்கம்) — அதன் சொந்த சந்தைப்படுத்தல் அறிமுகத் திரை (முடிவு D5 = அப்படியே விடவும்).
-
----
-
-## 5. பகுதி B — டோக்கன் ஒருங்கிணைப்பு
-
-கட்டம் 1 செயலற்ற, பெயர் மோதலற்ற அடையாள டோக்கன்களை (`--surface-2`/`--color-surface-2`, `--grad-brand`, `--radius`) சேர்க்கிறது. கட்டம் 2 ஆர அளவுகோலை Tailwind உடன் இணைத்து, கூறுகளை அதற்குத் திருப்புகிறது; கட்டம் 4 அதன் பயன்பாட்டாளர்களுடன் `--font-mono`-ஐ சேர்க்கிறது.
-
-| டோக்கன்                    | காரணம்                                                                        | கட்டம்                                |
-| -------------------------- | ----------------------------------------------------------------------------- | ------------------------------------- |
-| `--radius` / `--radius-sm` | தன்னிச்சையான 6/8/12-க்குப் பதிலாக ஒரே ஆர அளவுகோல் (14/9)                      | 1 (மதிப்பு) / 2 (இணைப்பு + திருப்பம்) |
-| `--grad-brand`             | தளத்துடன் பொருந்தும் முதன்மை CTA-களுக்கான பிராண்ட் சாய்வு (சிவப்பு→ஊதா)       | 1 (டோக்கன்) / 2 (Button)              |
-| `--surface-2`              | உள்ளமை பேனல்கள் / அட்டவணைத் தலைப்புகள் / உள்பதிக்கப்பட்ட வரிசைகள்             | 1                                     |
-| `--font-mono`              | குறியீட்டுத் தொகுதிகள், முனையம், ID-கள், முனைப்புள்ளிகள்                      | 4                                     |
-| `--text-muted` ஒத்திசைவு   | தளம்↔பேனல் இடையே ஒரு மதிப்பைத் தேர்வுசெய்க (`#a1a1aa` பரிந்துரைக்கப்படுகிறது) | 2                                     |
-
-**D2 (text-muted):** தளத்தின் `#8b8b9e` எதிராக டாஷ்போர்டின் `#a1a1aa`. **டாஷ்போர்டின் `#a1a1aa`** மதிப்பை வைத்துக்கொண்டு, பொருந்துமாறு _தளத்தைப்_ புதுப்பிக்கப் பரிந்துரைக்கப்படுகிறது. இது தோற்றம் சார்ந்த மாற்றம்.
-
----
-
-## 6. பகுதி C — கூறுத் தரப்படுத்தல் (கட்டங்கள் 2–4)
-
-தனிப்பயன் கூறுகள் (shadcn/Radix இல்லை), Tailwind v4, சொற்பொருள் சார்ந்த டோக்கன்கள் **பெரும்பாலும்** ஏற்றுக்கொள்ளப்பட்டுள்ளன (195 கோப்புகள் பகிரப்பட்ட barrel-ஐ இறக்குமதி செய்கின்றன). இப்பணி, அவற்றைத் **தவிர்த்துச் செல்லும் வழிகளை** அகற்றுவதாகும். முகப்பு: `src/shared/components/`.
-
-| #   | உருப்படி                                    | கோப்பு(கள்)                                                                                                              | சிக்கல் → இலக்கு                                                                                                                                                             | கட்டம் |
-| --- | ------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------ | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------ |
-| C1  | **ஆர ஒழுங்கமைவு**                           | `Button.tsx:14-18`, `Card.tsx:39`, `Modal.tsx`, `Input.tsx`, `Select.tsx`                                                | கலவையான 6/8/12px → `--radius`/`--radius-sm` (14/9)                                                                                                                           | 2      |
-| C2  | **Button சாய்வு + `accent` மாறுபாடு**       | `Button.tsx:5-12`                                                                                                        | முதன்மை சாய்வு ஒரே மாதிரியான சிவப்பு→சிவப்பு; `--grad-brand` உடன் ஒழுங்கமைக்கவும்; விடுபட்ட `accent` மாறுபாட்டைச் சேர்க்கவும். ~195 இறக்குமதியாளர்கள் — அதிகபட்ச புலப்படுதல் | 2      |
-| C3  | **அட்டவணைகள்**                              | `DataTable.tsx:122-176`, `logTableStyles.ts`, `globals.css:405-414`                                                      | 100% inline-ல் நிரந்தரமாகக் குறியிடப்பட்ட rgba + இல்லாத மாறிகள்; டோக்கன்களுக்கு மாற்றி, முரண்பட்ட பாணிகளை ஓய்வுபெறச் செய்யவும்                                               | 3      |
-| C4  | **நிலை வண்ணங்களை மையப்படுத்துதல்**          | `flow/edgeStyles.ts`, `TokenHealthBadge.tsx`, `DegradationBadge.tsx`, `ProviderCascadeNode.tsx`, `Badge.tsx` + 5 helpers | ஒரே hex-இன் 6+ நகல்கள் → `--color-success/warning/error` அடிப்படையிலான ஒரே தொகுதி                                                                                            | 3      |
-| C5  | **Card எல்லை**                              | `Card.tsx:39`                                                                                                            | `border-white/5` → பிராண்ட் `/8`                                                                                                                                             | 2      |
-| C6  | **Focus ring ஒத்திசைவு** ✅ முடிந்தது       | `globals.css` `--focus-ring` (accent) vs படிவக் கட்டுப்பாடுகளின் `ring-primary/30`                                       | உலகளாவிய வளையத்துடன் பொருந்தவும், சிவப்பு பிழை வளையத்திலிருந்து வேறுபடுத்தவும் **accent (ஊதா)** மீது ஒருங்கிணைக்கப்பட்டது; பிழை சிவப்பாகவே இருக்கும்                         | 4      |
-| C7  | **`Checkbox` + `Textarea` சேர்த்தல்**       | inline `accentColor:#6366f1` கொண்ட மூல `<input>`/`<textarea>`                                                            | டோக்கன் வழிநடத்தும் அடிப்படைக் கூறுகள்                                                                                                                                       | 4      |
-| C8  | **நிரந்தரமாகக் குறியிடப்பட்ட hex சீராய்வு** | `ConsoleLogViewer.tsx:240`, `ComboLiveStudio.tsx:306`, Modal புள்ளிகள், ~14 வரைபடக் கோப்புகள்                            | நேரடி மதிப்புகள் → டோக்கன்கள்                                                                                                                                                | 4      |
-| C9  | **`cn()` → clsx + tailwind-merge**          | `src/shared/utils/cn.ts`                                                                                                 | முரண்படும் வகுப்புகள் குவிகின்றன; C1 மேலெழுதல்களுக்கு இது தேவை                                                                                                               | 2      |
-
-**ஏற்கனவே பிராண்ட் பாணியில் உள்ளவை (டோக்கன் வழிநடத்துபவை, ஆரம் மட்டும் தேவை):** `Badge`, `Toggle`, `SegmentedControl`, `Input`, `Select`.
-
----
-
-## 7. வெளியீட்டுத் திட்டம்
-
-- **கட்டம் 1 — கிரிட் + அடையாள டோக்கன்கள் (இந்த PR).** `globals.css` கிரிட் + `--surface-2`/`--grad-brand`/`--radius` டோக்கன்கள்; `body::before` வால்பேப்பர்; `bg-bg` தடுப்பை அகற்றுதல்; நிலையான பாதுகாப்புச் சோதனை. குறைந்த ஆபத்து, ஒரே commit-இல் மீளமைக்கக்கூடியது.
-- **கட்டம் 2 — அடிப்படைக் கூறுகள் (C1, C2, C5) — இந்த PR-இல் முடிந்தது.** பொருள்சார் ஆரம் utility-களான `rounded-card` (14px) / `rounded-control` (9px), `@theme` வழியாகச் சேர்க்கப்பட்டன (தனிப்பயன் பெயர்கள் என்பதால் இயல்புநிலை `rounded-sm/md/lg/xl` மாற்றப்படாமல் இருக்கும் — 400 கோப்புகளில் பரவலான தாக்கம் இல்லை); Card/Modal → 14px, Button/Input/Select → 9px; Button primary → `--grad-brand` (சிவப்பு→ஊதா) + புதிய `accent` variant; Card border-கள் → `border-border` டோக்கன் (0.08). **ஒத்திவைக்கப்பட்டது:** `cn()`→tailwind-merge (C9)-க்கு புதிய dependency-கள் தேவை; அடிப்படைக் கூறுகளே மேற்பரப்பின் பெரும்பகுதியைக் கையாளுவதால், தனித்தனியாகப் பயன்படுத்தப்பட்டுள்ள `rounded-lg`-ஐ முழுமையாக மாற்றுவது (326 கோப்புகள்) தற்போதைய நிலையிலேயே விடப்பட்டுள்ளது.
-- **கட்டம் 3 — நிலை நிறங்கள் + அட்டவணைகள் (C3, C4) — இந்த PR-இல் முடிந்தது.** ✅ **C4** (`src/shared/constants/statusColors.ts` — `STATUS_HEX` ஒரே ஆதாரம்; `flow/edgeStyles.ts` + `TokenHealthBadge` அதைப் பயன்படுத்துமாறு மாற்றப்பட்டன, அதே hex அப்படியே பேணப்பட்டது). ✅ **`--font-mono`** டோக்கன். ✅ **C3 (DataTable)** — அனைத்து inline rgba-களும், செயலற்ற `var(--bg-table-header)` / `var(--text-secondary)` fallback-களும் `--table-*` டோக்கன் தொகுப்பால் (`--table-header-bg/-row-zebra/-row-hover/-cell-border/-row-selected`) மாற்றப்பட்டன; அவற்றின் **dark மதிப்புகள் பழைய hardcoded rgba-களுக்கு அப்படியே சமமானவை** (dark byte-identical), மேலும் light மதிப்புகள் முன்பு எப்போதும் dark ஆகவே இருந்த light theme-ஐச் சரிசெய்கின்றன. Header border → `--color-border`, secondary text → `--color-text-muted`. **merge செய்வதற்கு முன் ஒரு காட்சிசார் சரிபார்ப்பு தேவை.** (தொடப்படாதவை: `logTableStyles.ts` மற்றும் பழைய Ant `.ant-table` விதிகள் — தனியானவை, குறைந்த முன்னுரிமை கொண்டவை.)
-- **கட்டம் 4 — தூய்மைப்படுத்தல் (C6, C7, C9 முடிந்தன; C8 நிலுவையில் உள்ளது).** ✅ **C9** `cn()` → `twMerge(clsx(...))` (clsx + tailwind-merge dependency-களாகச் சேர்க்கப்பட்டன) — இப்போது அழைப்பவரின் `className`, அடிப்படைக் கூறில் முரண்படும் class-ஐ ஒன்றின் மேல் ஒன்றாகச் சேர்ப்பதற்குப் பதிலாகச் சரியாக _மாற்றுகிறது_. ✅ **C7** புதிய `Checkbox` + `Textarea` அடிப்படைக் கூறுகள் (டோக்கன்-சார்ந்தவை, barrel-இலிருந்து export செய்யப்பட்டவை; சேர்க்கை மட்டுமே — 32 raw checkbox-கள் / 41 raw textarea-களைப் பயன்படுத்துமாறு மாற்றுவது படிப்படியாகத் தொடரலாம்). ✅ **C6** focus-ring ஒத்திசைவு — form control-கள் (`Input`/`Select`/`Textarea`/`Toggle`/`Checkbox`) இப்போது உலகளாவிய `--focus-ring`-உடன் பொருந்தவும், சிவப்பு error ring-உடன் மோதுவதைத் தவிர்க்கவும் **accent (ஊதா)** ring-இல் focus ஆகின்றன; சிவப்பு error நிலை மாற்றப்படவில்லை. ⏳ **C8 hex-sweep கண்மூடித்தனமான find/replace அல்ல** — உறுதிப்படுத்தப்பட்டு, _வேண்டுமென்றே_ வைக்கப்பட்டுள்ள மீறல்கள்: `ConsoleLogViewer.tsx:240` (எப்போதும் dark ஆக இருக்கும் terminal), `TokenHealthBadge` popover, ReactFlow SVG stroke-கள். theme-க்கு ஏற்ப மாற வேண்டிய hex-களை மட்டுமே மாற்றவும்.
-
-ஒவ்வொரு கட்டத்திலும்: `npm run lint` + `npm run typecheck:core` + ஒரு காட்சிசார் சரிபார்ப்பு.
-
----
-
-## 8. முடிவு செய்ய வேண்டியவை (பரிந்துரைகள்)
-
-- **D1 — Button primary:** சிவப்பு→சிவப்பாகவே வைத்திருக்க வேண்டுமா அல்லது **சிவப்பு→ஊதா `--grad-brand`**-க்கு மாற்ற வேண்டுமா? பரிந்துரை: **சிவப்பு→ஊதா** (கட்டம் 2).
-- **D2 — கிரிட் கோட்டின் நிறம்:** **நடுநிலை** (தளத்தின் பாணி) — தேர்ந்தெடுக்கப்பட்டது — அல்லது brand-red. அளவு **32px** (உரிமையாளரின் கருத்தின் அடிப்படையில் அசல் 46px-இலிருந்து ~30% குறைக்கப்பட்டது — dashboard layout-இல் 46px cell-கள் மிகப் பெரியதாகத் தோன்றின).
-- **D3 — Chrome துடிப்பு:** sidebar/header **solid** — தேர்ந்தெடுக்கப்பட்டது.
-- **D4 — Auth/login கிரிட்:** ✅ **முடிந்தது (கட்டம் 5)** — login மட்டுமல்லாமல், தனித்துச் செயல்படும் ஒவ்வொரு முழுத்திரை wrapper-இலிருந்தும் opaque `bg-bg` அகற்றப்பட்டது; எனவே கிரிட் அனைத்து திரைகளிலும் தெரியும். §4.6-ஐப் பார்க்கவும்.
-- **D5 — இறங்கும் பக்கம்:** animated splash-ஐ உள்ளபடியே விடவும். தேர்ந்தெடுக்கப்பட்டது.
-- **D6 — தயாரிப்பு முழுவதும் 14/9 ஆரம்:** பரிந்துரை: ஆம் (கட்டம் 2).
-- **D7 — கட்டம் 1 முதலில் வெளியிடப்படும்:** தேர்ந்தெடுக்கப்பட்டது.
-- **D8 — Layout அகலம் (கட்டம் 5):** dashboard content shell, `max-w-7xl` (1280px)-ஆக வரையறுக்கப்பட்டிருந்ததால் பெரிய monitor-களில் நடுவில் அமைந்து, பக்கங்களில் அகலமான வெற்றிட gutter-கள் இருந்தன. ✅ **முடிந்தது** — fluid `max-w-[3840px]` (உண்மையான 4K) ஆக உயர்த்தப்பட்டது: இப்போது content ~4K வரை viewport-ஐப் பின்தொடர்ந்து, அதற்கு அப்பால் மட்டுமே நடுவில் அமைகிறது (`DashboardLayout.tsx`). வேண்டுமென்றே குறுகலாக வைக்கப்பட்டுள்ள பக்கங்கள் வடிவமைப்பின்படியே குறுகலாக இருக்கும் (`ProviderOnboardingWizard` max-w-5xl, `Rtk`/`CavemanContextPageClient` max-w-6xl).
-- **D9 — Opaque data table-கள் (கட்டம் 6):** dashboard content பகுதி இப்போது transparent-ஆக இருப்பதால் (கிரிட் வால்பேப்பர் ஊடாகத் தெரிவதற்காக, கட்டம் 5), opaque surface இல்லாத container-களில் உள்ள data table-களின் transparent even-row-கள் / குறைந்த-alpha zebra வழியாகக் கிரிட் ஊடுருவித் தெரிந்தது. ✅ **முடிந்தது** — Card இல்லாத ஒவ்வொரு table-உம் இப்போது `bg-surface`-ஐ வரைகிறது (அல்லது `<DataTable>` அடிப்படைக் கூறுக்கு, அதன் scroll container-இல் `background: var(--color-surface)`). சரிசெய்யப்பட்டவை: `DataTable` (அடிப்படைக் கூறு), `ProxyLogger`/`RequestLoggerV2` (அவற்றின் `<Card>`-இல் இருந்த `bg-black/5 dark:bg-black/20` tint, tailwind-merge வழியாக Card-இன் `bg-surface`-ஐ வென்று கொண்டிருந்தது → ~95% transparent), `BatchListTab`/`FilesListTab`/`CacheEntriesTab`/`ReasoningCacheTab`/`cache page`/`FreePoolTab`/`ModelMappingTable`/`HeaderTable`, மேலும் cache view-களிலுள்ள இரண்டு CSS-grid "table"-கள் (`bg-surface/35` → `bg-surface`). ஏற்கெனவே `<Card>`/Modal-க்குள் இருந்த table-கள் opaque எனச் சரிபார்க்கப்பட்டு, வேண்டுமென்றே மாற்றப்படாமல் விடப்பட்டன (அங்கு bg-surface தேவையற்ற no-op ஆகும்). கிரிட்டிற்கே **எந்த மாற்றமும் தேவையில்லை** — dashboard `body::before`, தளத்துடன் byte-identical ஆக உள்ளது (`--grid-size: 32px`); இயங்கும் instance-இல் காணப்படும் எந்தவொரு "பெரிய கிரிட்"-உம் பழைய pre-`#4143` build-இன் விளைவாகும், code-இன் விளைவு அல்ல. `tests/unit/design-grid-background.test.ts` மூலம் பாதுகாக்கப்படுகிறது (கட்டம் 6 block).
-
----
-
-## 9. வரம்பிற்கு அப்பாற்பட்டவை / அபாயங்கள்
-
-- **வண்ணத் தொகுப்பில் மாற்றம் இல்லை** — வண்ணங்கள் ஏற்கனவே பொருந்துகின்றன; விடுபட்ட டோக்கன்களை மட்டுமே சேர்க்கிறோம். தயாரிப்பின் வண்ணங்களை மாற்றும் அபாயம் இல்லை.
-- **தீம் என்ஜினில் மாற்றம் இல்லை** — `.dark` + Zustand store அப்படியே வைத்திருக்கப்படும்.
-- **மூலைவளைவு மாற்றம் (கட்டம் 2) பரவலானது** — ஒவ்வொரு கார்டு/பொத்தான்/உள்ளீட்டையும் பாதிக்கிறது; ஒன்றிணைப்பதற்கு முன் நெரிசலான திரைகளை (அட்டவணைகள், மாதிரிச் சாளரங்கள்) பார்வையிட்டு சரிபார்க்கவும்.
-- **அட்டவணைகள் (C3)** அதிகளவு நேரடியாகக் குறியிடப்பட்ட பாணியமைப்பையும், மிகப்பெரிய பின்னடைவு ஏற்படக்கூடிய பரப்பையும் கொண்டுள்ளன — அவற்றைத் தனி PR-இல் பிரித்து வைக்கவும்.
-
----
-
-## 10. குறிப்புச் சுட்டெண்
-
-| பகுதி                                     | பாதை                                                                                                                 |
-| ----------------------------------------- | -------------------------------------------------------------------------------------------------------------------- |
-| டாஷ்போர்டு டோக்கன்கள்                     | `src/app/globals.css` (`:root`, `.dark`, `@theme inline`, `body`, `body::before`)                                    |
-| தீம் ஸ்டோர்                               | `src/store/themeStore.ts`, `src/shared/components/ThemeProvider.tsx`, `src/shared/constants/appConfig.ts:9-11`       |
-| பேனல் உறை (கிரிட் இங்கே தடையின்றி உள்ளது) | `src/shared/components/layouts/DashboardLayout.tsx`                                                                  |
-| குரோம்                                    | `src/shared/components/Header.tsx:207`, `src/shared/components/Sidebar.tsx:430`                                      |
-| கிரிட் முன்னுதாரணம்                       | `src/app/landing/page.tsx:16-26`                                                                                     |
-| அடிப்படைக் கூறுகள்                        | `src/shared/components/{Button,Card,Input,Select,Badge,Modal,Toggle,SegmentedControl,Loading,Tooltip,DataTable}.tsx` |
-| நிலை-வண்ண மூலங்கள்                        | `flow/edgeStyles.ts`, `TokenHealthBadge.tsx`, `DegradationBadge.tsx`, `logTableStyles.ts`                            |
-| `cn` பயன்பாட்டுக் கருவி                   | `src/shared/utils/cn.ts`                                                                                             |
-| கட்டம் 1 பாதுகாப்புச் சோதனை               | `tests/unit/design-grid-background.test.ts`                                                                          |
-| தளக் குறிப்பு                             | `_mono_repo/omnirouteSite/css/tokens.css`, `css/base.css`                                                            |
+- `src/app/globals.css` — token இணைப்பு, `.dark` மேலெழுதல்கள், OmniRoute `@layer components` நீட்டிப்புகள்
+- `packages/ui-kit/UPSTREAM.md` — பின் செய்யப்பட்ட அப்ஸ்ட்ரீம் கமிட், உரிம அங்கீகாரம் மற்றும் ஒத்திசைவு மாற்றங்கள்
+- `packages/ui-kit/PATCHES.md` — விதிவிலக்கான உள்ளூர் இணைப்புகள்
+- `packages/ui-kit/src/ci-tokens.css`, `packages/ui-kit/src/ci-editions.css`, `packages/ui-kit/src/ci-ui.css`,
+  `packages/ui-kit/src/keak-brand.tsx`
+- `src/shared/components/index.tsx` மற்றும் அதற்கு அடுத்துள்ள adapter-கள்; `src/shared/components/layouts/DashboardShell.tsx`,
+  `src/shared/components/Sidebar.tsx`, `src/shared/components/Header.tsx`, `src/shared/components/CommandPalette.tsx`
+- `src/shared/components/Icon.tsx`, `src/shared/constants/iconMap.ts`, `scripts/dev/gen-icon-map.mjs`,
+  `scripts/dev/codemod-material-icons.mjs`
+- `src/shared/components/OmniRouteLogo.tsx`, `src/shared/constants/keakProducts.ts`
+- `src/store/themeStore.ts`, `src/shared/utils/themeBootScript.ts`, `src/shared/constants/appearancePalette.ts`,
+  `src/shared/constants/pwaThemeColors.ts`, `src/shared/constants/appConfig.ts`,
+  `src/shared/constants/statusColors.ts`
+- `tests/unit/design-kit-bridge.test.ts`, `tests/unit/dashboard-kit-sweep.test.ts`,
+  `tests/unit/icon-map-coverage.test.ts`, `tests/unit/icon-map-object-values.test.ts`,
+  `tests/unit/brand-pages-static.test.ts`, `tests/unit/ui/adapters/*.test.tsx`

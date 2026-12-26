@@ -60,6 +60,10 @@ test("resolveRetryAfterInstant rejects missing, malformed, numeric-string, and e
     undefined,
     "",
     "3600",
+    "   ",
+    " 3600 ",
+    "1e3",
+    "0x10",
     "not-a-date",
     Number.NaN,
     Number.POSITIVE_INFINITY,
@@ -161,7 +165,11 @@ test("parseRetryAfterHeader resolves seconds and HTTP dates and rejects unusable
 
   for (const value of [
     "0",
+    "-0",
     "-1",
+    "-3000",
+    "-9999",
+    "  -3000  ",
     "90garbage",
     "garbage",
     "9999999999999",

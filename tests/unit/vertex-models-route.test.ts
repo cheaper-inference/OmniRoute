@@ -3,6 +3,10 @@ import assert from "node:assert/strict";
 import fs from "node:fs";
 import os from "node:os";
 import path from "node:path";
+import { isUrlHost } from "../../open-sse/utils/urlHost.ts";
+
+// ADC discovery is opt-in on the server; the ADC case below needs it enabled.
+process.env.OMNIROUTE_VERTEX_ADC = "true";
 
 const TEST_DATA_DIR = fs.mkdtempSync(path.join(os.tmpdir(), "omniroute-vertex-model-routes-"));
 process.env.DATA_DIR = TEST_DATA_DIR;
@@ -24,6 +28,7 @@ async function seedVertexConnection(options: {
   apiKey?: string;
   accessToken?: string;
   projectId?: string;
+  region?: string;
 }): Promise<{ id: string }> {
   return providersDb.createProviderConnection({
     provider: "vertex",
@@ -34,7 +39,10 @@ async function seedVertexConnection(options: {
     projectId: options.projectId,
     isActive: true,
     testStatus: "active",
-    providerSpecificData: { autoFetchModels: true },
+    providerSpecificData: {
+      autoFetchModels: true,
+      ...(options.region ? { region: options.region } : {}),
+    },
   });
 }
 
@@ -145,8 +153,10 @@ test("Vertex authorization API key detects and persists its project for curated 
   // real failure reason instead of silently falling back to a 200 with no warning at all.
   assert.match(body.warning, /HTTP 403/);
   assert.equal(byId.get("xai/grok-4.6")?.targetFormat, "openai");
-  assert.equal(byId.get("zai-org/glm-5-maas")?.targetFormat, "openai");
-  assert.equal(byId.get("qwen/qwen3-next-80b-a3b-instruct-maas")?.targetFormat, "openai");
+  // The open-model MaaS endpoints were deactivated on 2026-10-21, so the curated list no longer
+  // offers them: https://docs.cloud.google.com/gemini/platform/models/deprecations/open-models
+  assert.ok(!byId.has("zai-org/glm-5-maas"));
+  assert.ok(!byId.has("qwen/qwen3-next-80b-a3b-instruct-maas"));
   assert.ok(!byId.has("GLM-5.1-FP8"));
   assert.ok(!byId.has("Qwen3.6-35B-A3B"));
   assert.equal(calledUrls.length, 1);
@@ -194,7 +204,7 @@ test("Vertex Service Account discovery merges Gemini and all partner transport c
   globalThis.fetch = async (url) => {
     const calledUrl = String(url);
     calledUrls.push(calledUrl);
-    if (calledUrl.includes("generativelanguage.googleapis.com")) {
+    if (isUrlHost(calledUrl, "generativelanguage.googleapis.com")) {
       return Response.json({
         models: [
           {
@@ -287,7 +297,7 @@ test("Vertex Service Account keeps usable xAI results when Gemini listing is blo
   const connection = await seedVertexConnection({ accessToken: "ya29.vertex-xai-only" });
   globalThis.fetch = async (url) => {
     const calledUrl = String(url);
-    if (calledUrl.includes("generativelanguage.googleapis.com")) {
+    if (isUrlHost(calledUrl, "generativelanguage.googleapis.com")) {
       return Response.json({ error: { status: "PERMISSION_DENIED" } }, { status: 403 });
     }
     if (calledUrl.includes("/publishers/xai/models")) {
@@ -306,4 +316,115 @@ test("Vertex Service Account keeps usable xAI results when Gemini listing is blo
   assert.ok(body.models.some((model: { id?: string }) => model.id === "xai/grok-4.6"));
   assert.equal(body.catalogMode, "live_vertex_catalog");
   assert.equal(body.warning, undefined);
+});
+
+// #18790: an org policy that pins the EU regional endpoint (restrictEndpointUsage) denies the
+// global host, so publisher discovery must use the same host the executor uses for the region.
+test("Vertex Service Account discovery lists publishers on the EU regional host for region eu", async () => {
+  const connection = await seedVertexConnection({
+    accessToken: "ya29.vertex-eu-pinned",
+    region: "eu",
+  });
+  const publisherUrls: string[] = [];
+  globalThis.fetch = async (url) => {
+    const calledUrl = String(url);
+    if (isUrlHost(calledUrl, "generativelanguage.googleapis.com")) {
+      return Response.json({ error: { status: "PERMISSION_DENIED" } }, { status: 403 });
+    }
+    if (!calledUrl.includes("/v1beta1/publishers/")) return Response.json({});
+    publisherUrls.push(calledUrl);
+    if (!calledUrl.startsWith("https://aiplatform.eu.rep.googleapis.com/")) {
+      return Response.json({ error: { status: "PERMISSION_DENIED" } }, { status: 403 });
+    }
+    if (calledUrl.includes("/publishers/anthropic/models") && !calledUrl.includes("pageToken")) {
+      return Response.json({
+        publisherModels: [{ name: "publishers/anthropic/models/claude-sonnet-4-6" }],
+        nextPageToken: "page-2",
+      });
+    }
+    if (calledUrl.includes("/publishers/anthropic/models")) {
+      return Response.json({
+        publisherModels: [{ name: "publishers/anthropic/models/claude-opus-4-6" }],
+      });
+    }
+    return Response.json({ publisherModels: [] });
+  };
+
+  const response = await callRoute(connection.id);
+  const body = await response.json();
+
+  assert.equal(response.status, 200);
+  assert.equal(body.source, "api");
+  assert.ok(body.models.some((model: { id?: string }) => model.id === "claude-sonnet-4-6"));
+  assert.ok(body.models.some((model: { id?: string }) => model.id === "claude-opus-4-6"));
+  assert.ok(publisherUrls.some((url) => url.includes("pageToken=page-2")));
+  assert.ok(
+    publisherUrls.every((url) => url.startsWith("https://aiplatform.eu.rep.googleapis.com/"))
+  );
+});
+
+test("Vertex Service Account discovery keeps the global host for single-region connections", async () => {
+  const connection = await seedVertexConnection({
+    accessToken: "ya29.vertex-us-central1",
+    region: "us-central1",
+  });
+  const publisherUrls: string[] = [];
+  globalThis.fetch = async (url) => {
+    const calledUrl = String(url);
+    if (calledUrl.includes("/v1beta1/publishers/")) publisherUrls.push(calledUrl);
+    if (calledUrl.includes("/publishers/anthropic/models")) {
+      return Response.json({
+        publisherModels: [{ name: "publishers/anthropic/models/claude-sonnet-4-6" }],
+      });
+    }
+    return Response.json({ publisherModels: [] });
+  };
+
+  const response = await callRoute(connection.id);
+
+  assert.equal(response.status, 200);
+  assert.ok(publisherUrls.length > 0);
+  assert.ok(publisherUrls.every((url) => url.startsWith("https://aiplatform.googleapis.com/")));
+});
+
+test("Vertex discovers publishers with server ADC on a keyless connection", async (t) => {
+  const connection = await seedVertexConnection({ region: "eu", projectId: "adc-project" });
+  const file = path.join(TEST_DATA_DIR, "application-default.json");
+  fs.writeFileSync(
+    file,
+    JSON.stringify({
+      type: "authorized_user",
+      client_id: "test-client",
+      client_secret: "test-secret",
+      refresh_token: "test-refresh",
+      quota_project_id: "billing-project",
+    })
+  );
+  const previousPath = process.env.GOOGLE_APPLICATION_CREDENTIALS;
+  process.env.GOOGLE_APPLICATION_CREDENTIALS = file;
+  t.after(() => {
+    if (previousPath === undefined) delete process.env.GOOGLE_APPLICATION_CREDENTIALS;
+    else process.env.GOOGLE_APPLICATION_CREDENTIALS = previousPath;
+  });
+
+  const publisherRequests: Array<{ url: URL; headers: Headers }> = [];
+  globalThis.fetch = async (input, init) => {
+    const url = new URL(String(input));
+    if (url.hostname === "oauth2.googleapis.com") {
+      return Response.json({ access_token: "adc-token", expires_in: 3600 });
+    }
+    if (url.pathname.startsWith("/v1beta1/publishers/")) {
+      publisherRequests.push({ url, headers: new Headers(init?.headers) });
+    }
+    return Response.json({}, { status: 403 });
+  };
+
+  const response = await callRoute(connection.id);
+  assert.equal(response.status, 200);
+  assert.ok(publisherRequests.length > 0);
+  for (const { url, headers } of publisherRequests) {
+    assert.equal(url.hostname, "aiplatform.eu.rep.googleapis.com");
+    assert.equal(headers.get("Authorization"), "Bearer adc-token");
+    assert.equal(headers.get("x-goog-user-project"), "billing-project");
+  }
 });

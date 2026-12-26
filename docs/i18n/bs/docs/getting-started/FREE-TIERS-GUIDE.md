@@ -4,79 +4,77 @@
 
 ---
 
-> **TL;DR**: OmniRoute registruje 357 ID-ova provajdera, sa **152 unosa u katalogu provajdera označenih sa `hasFree`**. Stroži revidirani katalog besplatnih modela pokriva **35 ključeva ponavljajućih skupova / 482 unosa** (475 aktivnih + 7 ukinutih). Povežite nekoliko odgovarajućih provajdera za širi kapacitet rezervnih opcija (fallback); svaka kvota, pravilo odobrenja, politika privatnosti i uslov za plaćanje prekoračenja i dalje važe.
+> **Ukratko**: Koristite vlastite odgovarajuće račune kod pružalaca usluga. OmniRoute objedinjuje veze koje konfigurirate; ne dodjeljuje oglašeni zbirni budžet tokena. Besplatan pristup može zahtijevati registraciju, API ključ, odobrenje ili način plaćanja. Ograničenja pružalaca usluga, pravila privatnosti i uslovi korištenja i dalje se primjenjuju.
 
 ---
 
 ## Šta su besplatni nivoi?
 
-Mnogi AI provajderi nude neki oblik **besplatnog pristupa**. U zavisnosti od provajdera, to može značiti krajnju tačku (endpoint) bez autentifikacije, ponavljajuću kvotu, neograničen pristup sa ograničenom brzinom (rate-limited), grant pri registraciji, ručno odobrenje ili privremenu promociju. Neke opcije zahtevaju nalog, API ključ, kreditnu karticu, KYC ili prihvatanje uslova specifičnih za provajdera.
+Mnogi pružaoci AI usluga nude neki oblik **besplatnog pristupa**. U zavisnosti od pružaoca, to može podrazumijevati krajnju tačku bez autentifikacije, periodično obnavljanu kvotu, neograničen pristup uz ograničenje brzine, početni kredit nakon registracije, ručno odobrenje ili privremenu promociju. Neke opcije zahtijevaju račun, API ključ, kreditnu karticu, KYC ili prihvatanje uslova specifičnih za pružaoca.
 
-OmniRoute **objedinjuje** ove besplatne nivoe u jednu krajnju tačku. Umesto da se registrujete na 10 različitih servisa, povezujete ih sve sa OmniRoute-om i koristite `model: "auto"` da automatski izaberete najbolju besplatnu opciju za svaki zahtev.
-
----
-
-## Reprezentativni provajderi sa besplatnim pristupom
-
-### Ponavljajući, bez ključa ili neograničen pristup
-
-Ovi provajderi imaju putanju za besplatan pristup koja se ponavlja, bez ključa ili je neograničena u revidiranom katalogu. „Neograničeno“ znači da nema objavljenog ograničenja tokena; ograničenja brzine, konkurentnosti, naloga, regionalna i ograničenja politike i dalje mogu da važe:
-
-| Provajder         | Modeli                                                                            | Kvota                                                                                                                                      | Kako se povezati                                                                             |
-| ----------------- | --------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------ | -------------------------------------------------------------------------------------------- |
-| **Kiro AI**       | Claude Sonnet 4.5, Haiku 4.5, DeepSeek V3.2 i drugi                               | Revidirani katalog procenjuje deljeni mesečni skup od 25K tokena                                                                           | OAuth/tok naloga; ToS označen sa `avoid` u katalogu                                          |
-| **OpenCode Free** | Trenutni `*-free` skup modela u registru provajdera                               | Bez ključa; nema objavljenog ograničenja tokena                                                                                            | Nema akreditiva provajdera; ToS označen sa `avoid`                                           |
-| **Pollinations**  | Trenutni skup modela bez ključa; neki bivši modeli su ukinuti ili zahtevaju ključ | Bez ključa; nema objavljenog ograničenja tokena                                                                                            | Nema akreditiva provajdera za modele bez ključa                                              |
-| **Logfare**       | kimi-k3, deepseek-v4-pro, glm-5.2, gpt-5.6-luna, minimax-m3 i više                | Besplatan API ključ (bez ograničenja brzine, bez kartice); **svaki zahtev se evidentira** radi istraživanja (odjava na logfare.ai/consent) | Trenutni ključ na logfare.ai/register; ToS/privatnost na logfare.ai/tos i logfare.ai/privacy |
-| **Cloudflare AI** | Workers AI katalog                                                                | Revidirani skup procenjuje ~30M tokena/mesečno na osnovu objavljenih jedinica korišćenja                                                   | Cloudflare nalog i API akreditivi                                                            |
-| **Gemini**        | Porodica Gemini Flash                                                             | Revidirani skup procenjuje ~60M tokena/mesečno                                                                                             | Google AI Studio API ključ; važe ograničenja brzine                                          |
-| **Groq**          | Llama, GPT-OSS i Qwen modeli                                                      | Revidirani skup procenjuje ~15M tokena/mesečno                                                                                             | Groq API ključ; važe ograničenja brzine                                                      |
-| **Cerebras**      | GLM 4.7 i GPT-OSS 120B                                                            | Revidirani skup procenjuje ~30M tokena/mesečno                                                                                             | Cerebras API ključ; važe ograničenja brzine                                                  |
-
-### Grantovi pri registraciji i krediti specifični za provajdera
-
-Ovi provajderi vam daju **besplatne kredite** kada se registrujete:
-
-| Provajder     | Besplatni krediti                                                                | Modeli                     | Kako dobiti                                             |
-| ------------- | -------------------------------------------------------------------------------- | -------------------------- | ------------------------------------------------------- |
-| **DeepSeek**  | 5M besplatnih tokena                                                             | DeepSeek V4                | Registrujte se na platform.deepseek.com                 |
-| **LongCat**   | Jednokratni grant od 10M tokena                                                  | LongCat 2.0                | API ključ + KYC; plaćanje po korišćenju nakon granta    |
-| **Vertex AI** | $300 kredita za registraciju predstavljenog kao ~300M tokena u budžetskom modelu | Gemini i partnerski modeli | Google Cloud nalog; važe pravila o naplati i podobnosti |
-
-### Drugi ograničeni pristup
-
-Ovi provajderi imaju **besplatne nivoe** sa specifičnim ograničenjima:
-
-| Provajder                  | Besplatni limit                                                                               | Modeli                                     | Najbolje za |
-| -------------------------- | --------------------------------------------------------------------------------------------- | ------------------------------------------ | ----------- |
-| **GitHub Models**          | Revidirani zajednički fond procjenjuje se na ~18M tokena/mjesečno                             | Široka evaluacija modela                   |
-| **Hugging Face**           | Mali mjesečni fond koji se obnavlja                                                           | Eksperimenti i raznolikost modela          |
-| **OpenRouter free models** | Zajednički fond ograničen brojem zahtjeva; opciona jednokratna dopuna povećava mjesečni iznos | Široki katalog za rezervne opcije          |
-| **AI Horde**               | Kapacitet zajednice bez ključa; dostupnost varira                                             | Oportunističko distribuirano zaključivanje |
+OmniRoute **objedinjuje** konfigurirane veze u jednu krajnju tačku. I dalje se morate zasebno registrovati kod svakog pružaoca koji zahtijeva račun. Povežite te račune i koristite `model: "auto"` za usmjeravanje između dostupnih odredišta. Nova instalacija možda neće imati nijedno dostupno odredište bez ključa; sama instalacija OmniRoutea ne garantuje uspješan odgovor chata.
 
 ---
 
-## Kako slagati besplatne nivoe
+## Reprezentativni provajderi slobodnog pristupa
 
-Magija OmniRoute-a je u **slaganju besplatnih nivoa**. Umjesto da se oslanjate na jednog provajdera, povezujete više besplatnih provajdera i dozvoljavate OmniRoute-u da automatski odabere najboljeg za svaki zahtjev.
+### Ponavljajući pristup, pristup bez ključa ili neograničeni pristup
+
+Ovi provajderi imaju ponavljajuću, bez ključa ili neograničenu putanju slobodnog pristupa u revidiranom katalogu. “Neograničeno” znači da nema objavljenog ograničenja tokena; i dalje se mogu primjenjivati ograničenja stope, konkurentnosti, računa, regionalne politike i politike:
+
+| Provajder         | Modeli                                                                             | Kvota                                                                                                          | Kako se povezati                                                    |
+| ----------------- | ---------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------- |
+| **Kiro AI**       | Claude Sonet 4.5, Haiku 4.5, DeepSeek V3.2 i drugi                                 | Revidirani katalog procjenjuje dijeljeni mjesečni fond od 25.000 tokena                                        | OAuth/account flow; ToS je označio `avoid` u katalogu               |
+| **Oprašivanje**   | Trenutni set modela bez ključa; neki bivši modeli su ukinuti ili su potrebni ključ | Keyless; nema objavljenog ograničenja tokena                                                                   | Nema akreditiva dobavljača za modele bez ključa                     |
+| **Cloudflare AI** | Radnički AI katalog                                                                | Revidirani skup procjena ~ 23M tokens/month iz objavljenih upotrebnih jedinica (katalog revidiran 2026-11-23)  | Cloudflare račun i API vjerodajnice                                 |
+| **Gemini**        | Gemini Flash porodica                                                              | Varijabilna ograničenja project/model stope; nikakva fiksna mjesečna dotacija za token nije uključena u naslov | Google AI Studio API ključ; provjerite aktivna ograničenja projekta |
+| **Groq**          | Llama, GPT-OSS i Qwen modeli                                                       | Revidirane procjene bazena ~ 24M tokens/month (4 kapice po modelu, revidiran katalog 23.11.2026)               | Groq API ključ; primjenjuju se ograničenja stope                    |
+
+### Grantovi za registraciju i krediti za specifične provajdere
+
+Ovi provajderi nude grantove za registraciju ili promotivne kredite, u skladu sa svojim pravilima podobnosti. Kao što je potvrđeno 2026-10-08, [Cerebras cijene](https://www.cerebras.ai/pricing) zahtijevaju način plaćanja za jednokratni kredit od 5 USD koji ističe nakon 30 dana; to nije ponavljajuća kvota tokena. [Ograničenja stope Gemini](https://ai.google.dev/gemini-api/docs/rate-limits) variraju u zavisnosti od projekta, modela i nivoa, tako da se ne pretvaraju u garantovanu mjesečnu donaciju za token.
+
+| Provajder     | Besplatni krediti                                                                       | Modeli                      | Kako doći                                                       |
+| ------------- | --------------------------------------------------------------------------------------- | --------------------------- | --------------------------------------------------------------- |
+| **Cerebras**  | Jednokratni promotivni kredit od 5 USD; ističe nakon 30 dana                            | Trenutni katalog zaključaka | Račun i važeći način plaćanja                                   |
+| **DeepSeek**  | 5M besplatnih tokena                                                                    | DeepSeek V4                 | Prijavite se na platform.deepseek.com                           |
+| **LongCat**   | Jednokratni grant od 10 miliona tokena                                                  | LongCat 2.0                 | API ključ + KYC; pay-as-you-go nakon granta                     |
+| **Vertex AI** | Kredit za registraciju od 300 USD predstavljen je kao ~ 300M tokena u budžetskom modelu | Gemini i partnerski modeli  | Google Cloud nalog; primjenjuju se pravila naplate i podobnosti |
+
+### Ostali ograničeni pristup
+
+Ovi provajderi imaju** slobodni nivoi** sa određenim ograničenjima:
+
+| Provajder                       | Free Limit                                                                                           | Modeli                                 | Najbolje za |
+| ------------------------------- | ---------------------------------------------------------------------------------------------------- | -------------------------------------- | ----------- |
+| **GitHub Models**               | Revidirani zajednički fond procjenjuje ~ 18M tokens/month                                            | Široka evaluacija modela               |
+| **Hugging Face**                | Mali periodični mjesečni bazen                                                                       | Eksperimenti i raznolikost modela      |
+| **OpenRouter besplatni modeli** | Zajednički bazen ograničen na zahtjeve; opciono jednokratno dopunjavanje povećava periodični dodatak | Široki rezervni katalog                |
+| **AI Horde**                    | Kapacitet zajednice bez ključa; dostupnost varira                                                    | Oportunistički distribuirani zaključak |
+
+---
+
+## Kako kombinovati besplatne nivoe
+
+Čarolija OmniRoutea je u **kombinovanju besplatnih nivoa**. Umjesto da se oslanjate na jednog pružaoca usluga, povežete više besplatnih pružalaca i omogućite OmniRouteu da automatski odabere najboljeg za svaki zahtjev.
 
 ### Primjer: Šira pokrivenost besplatnim nivoima
 
-Povežite nekoliko provajdera kako biste smanjili zavisnost od bilo koje pojedinačne kvote:
+Povežite nekoliko pružalaca kako biste smanjili zavisnost od bilo koje pojedinačne kvote:
 
-1. **Gemini** — ponavljajuća kvota API ključa
-2. **Groq** — ponavljajuća kvota API ključa
-3. **Pollinations** — pristup bez ključa, ograničen brzinom
-4. **LongCat** — jednokratni grant za registraciju (zahtijeva KYC)
+1. **Gemini** — obnavljajuća kvota API ključa
+2. **Groq** — obnavljajuća kvota API ključa
+3. **Pollinations** — pristup bez ključa, uz ograničenje broja zahtjeva
+4. **LongCat** — jednokratni kredit pri registraciji (zahtijeva KYC)
 
 Zatim koristite `model: "auto"` i OmniRoute će:
 
-- Prvo pokušati sa najbolje rangiranom kvalifikovanom konekcijom
-- Ako njena kvota ili provjera ispravnosti (health check) ne uspiju → pokušati sa sljedećim konfigurisanim provajderom
-- Ako provajder bez ključa nije dostupan → nastaviti kroz preostale ciljeve
-- Ako svi ne uspiju → koristiti LongCat kao rezervnu opciju
+- Prvo pokušati s najbolje rangiranom prihvatljivom vezom
+- Ako provjera njene kvote ili dostupnosti ne uspije → pokušati sa sljedećim konfiguriranim pružaocem
+- Ako pružalac bez ključa nije dostupan → nastaviti kroz preostala odredišta
+- Ako nijedna prihvatljiva veza ne uspije → vratiti grešku; krediti pri registraciji mogu se koristiti samo dok su važeći i dostupni
 
-**Rezultat**: šira pokrivenost besplatnim nivoima sa automatskim prebacivanjem na rezervnu opciju — nije garancija neograničenog kapaciteta.
+**Rezultat**: šira pokrivenost besplatnim nivoima uz automatsko prebacivanje na rezervnu opciju — bez garancije neograničenog kapaciteta.
 
 ---
 
@@ -86,21 +84,21 @@ Zatim koristite `model: "auto"` i OmniRoute će:
 
 Idite na `http://localhost:20128` u vašem pretraživaču.
 
-### Korak 2: Idite na Provajdere
+### Korak 2: Idite na Dobavljači
 
-Kliknite na **Providers** u bočnoj traci.
+Kliknite** Provajderi** u bočnoj traci.
 
-### Korak 3: Kliknite na Dodaj provajdera
+### Korak 3: Kliknite Dodaj dobavljača
 
-Kliknite na dugme **+ Add Provider**.
+Kliknite na**+ Dodaj provajdera** dugme.
 
 ### Korak 4: Odaberite besplatnog provajdera
 
-Pregledajte katalog i provjerite trenutne `hasFree`, auth, kvotu, privatnost i ToS metapodatke svakog provajdera. Kartica provajdera i [Free Tiers Reference](../reference/FREE_TIERS.md) razlikuju ponavljajuće skupove, neograničen pristup/pristup bez ključa, kredite za registraciju, ukinute unose i izvore višeg rizika.
+Pregledajte katalog i pregledajte trenutne `hasFree`, auth, kvotu, privatnost i ToS metapodatke svakog provajdera. Kartica provajdera i [Referenca besplatnih nivoa](../reference/FREE_TIERS.md) razlikuju ponavljajuće skupove, uncapped/keyless pristup, kredite za registraciju, obustavljene unose i izvore većeg rizika.
 
-### Korak 5: Kliknite na Poveži
+### Korak 5: Kliknite na Connect
 
-Za `NOAUTH` provajdera, nisu potrebni nikakvi akreditivi. OAuth i provajderi sa API ključem moraju biti povezani kroz dokumentovani proces naloga.
+Za `NOAUTH` provajdera, OmniRoute ne zahtijeva upstream vjerodajnicu. Ovo ne jamči da uzvodno prima klijente treće strane ili da ima raspoloživ kapacitet. Provajderi OAuth i API ključeva moraju biti povezani preko svog dokumentovanog toka naloga. Vaš klijent i dalje koristi OmniRoute API ključ kreiran u** Kontrolna tabla → API Ključevi** (prikazano samo jednom, prilikom kreiranja) kada je omogućena autentifikacija rutera.
 
 ### Korak 6: Ponovite
 
@@ -110,12 +108,16 @@ Povežite nekoliko provajdera čiji uslovi i model privatnosti odgovaraju vašem
 
 ## Ispravno čitanje kataloga
 
-- `NOAUTH` znači da OmniRoute od vas ne traži akreditive provajdera; ne garantuje vrijeme rada (uptime), privatnost ili neograničen kapacitet.
-- `hasFree` je metapodatak za otkrivanje. Može predstavljati ponavljajuću kvotu, pristup bez ključa, kredit za registraciju, program odobrenja ili promociju.
-- `recurring-uncapped` znači da nije bilo dostupno objavljeno ograničenje tokena; ograničenja brzine i konkurentnosti se i dalje primjenjuju.
-- `one-time-initial` se ne ponavlja nakon što se potroši grant za registraciju.
-- `tos: avoid` je upozorenje da pregledate uslove provajdera i rizik naloga prije upotrebe.
-- Unosi označeni kao `discontinued` ostaju kao istorijski dokaz i ne smiju se predstavljati kao trenutno besplatni.
+- `NOAUTH` znači da OmniRoute od vas ne traži pristupne podatke pružatelja usluge; to ne
+  garantuje dostupnost, privatnost niti neograničen kapacitet.
+- `hasFree` je metapodatak za otkrivanje. Može predstavljati periodično obnavljajuću kvotu, pristup bez ključa,
+  kredit za registraciju, program odobrenja ili promociju.
+- `recurring-uncapped` znači da nije bilo dostupno objavljeno ograničenje broja tokena; ograničenja brzine i
+  istovremenih zahtjeva i dalje se primjenjuju.
+- `one-time-initial` se ne obnavlja nakon što se početna pogodnost za registraciju iskoristi.
+- Pružatelji usluga označeni sa `tos: avoid` standardno su isključeni iz automatskog usmjeravanja (`excludeTosAvoid`). Povezivanje računa ne zaobilazi ovaj filter. Svako ručno izuzeće operatera trebalo bi uslijediti nakon pregleda uslova pružatelja usluge i rizika povezanih s računom.
+- Unosi označeni kao `discontinued` ostaju historijski dokaz i ne smiju se predstavljati kao
+  trenutno besplatni.
 
 ---
 
@@ -141,21 +143,16 @@ OmniRoute-ov pipeline za kompresiju može smanjiti kvalifikovane tokene prompta 
 
 Ako uslovi provajdera dozvoljavaju više naloga ili akreditiva, OmniRoute može tretirati svaku konekciju kao posebnog kandidata za rutiranje. Nemojte kreirati dodatne naloge da biste izbjegli kvotu ili politiku pristupa provajdera.
 
-## Matematika besplatnog nivoa
+## Besplatna Tier Math
 
-Katalog uživo, sa dedupliciranim skupovima, trenutno izvještava:
+Katalog uživo, bez duplikata, trenutno izvještava:
 
-| Metrika                                                             |                             Trenutna revidirana vrijednost | Tumačenje                                                                                                                                                   |
-| ------------------------------------------------------------------- | ---------------------------------------------------------: | ----------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Periodična kvantifikovana dodjela                                   |                                 **~1.62B tokena/mjesečno** | Zajednički skupovi računati jednom; isključuje provajdere bez ograničenja iz zbira                                                                          |
-| Prvi mjesec sa dodjelama pri registraciji                           |                                          **~2.22B tokena** | Periodični zbir plus jednokratni i periodični krediti                                                                                                       |
-| Revidirani inventar besplatnih modela                               | **35 ključeva periodičnih skupova / 482 unosa u katalogu** | 475 aktivnih + 7 ukinutih; razlikuje se od kataloga sa 357 provajdera                                                                                       |
-| Predstavljeni periodični/bezključni 'besplatno zauvijek' provajderi |                                                     **53** | Jedinstveni provajderi kroz periodične dnevne/mjesečne/kreditne/neograničene i bezključne tipove kataloga, redovi sa ograničenjima podobnosti su isključeni |
-| Unosi u katalogu provajdera označeni sa `hasFree`                   |                                              **152 / 357** | Širi metapodaci provajdera; nemaju svi kvantifikovanu periodičnu kvotu                                                                                      |
+| Metric                               |    Trenutna revidirana vrijednost | Interpretacija                                                                 |
+| ------------------------------------ | --------------------------------: | ------------------------------------------------------------------------------ |
+| Ponavljajući kvantificirani grant    | **~ 135M besplatni tokens/month** | Zajednički skupovi se broje jednom; isključuje neograničene provajdere iz sume |
+| Prvi mjesec sa grantovima za prijavu |  **~ 266M u vašem prvom mjesecu** | Ponavljajući ukupni plus jednokratni i ponavljajući krediti                    |
 
-Ove vrijednosti se računaju iz `open-sse/config/freeModelCatalog.ts`; pogledajte
-[Referencu besplatnih nivoa](../reference/FREE_TIERS.md) za deduplikaciju skupova, ToS oznake,
-ukinute unose i metodologiju kredita pri registraciji.
+Ovo su procjene u cijelom katalogu na različitim kvalifikovanim računima, a ne naknada koju daje OmniRoute ili predviđanje za novu instalaciju. Vaš upotrebljivi kapacitet zavisi od provajdera koje povezujete i njihovih trenutnih uslova. Vrijednosti su izračunate iz `open-sse/config/freeModelCatalog.ts`; pogledajte [Reference besplatnih nivoa](../reference/FREE_TIERS.md) za deduplikaciju bazena, ToS zastavice, obustavljene unose i metodologiju registracije i kredita.
 
 ---
 

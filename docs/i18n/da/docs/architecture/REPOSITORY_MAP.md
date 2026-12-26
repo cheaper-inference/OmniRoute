@@ -4,577 +4,629 @@
 
 ---
 
-> **Beskrivelse på én linje af hver mappe og fil i roden.**
-> Senest opdateret: 2026-06-28 — OmniRoute v3.8.40
+> **Hvad bor hvor: hver sporet mappe på øverste niveau og rodfil med et enkelt-linje formål.**
 >
-> Brug dette kort til hurtigt at navigere i kodebasen. Følg links til dedikeret dokumentation for at gå i dybden.
+> Brug dette kort til at finde rundt i kodebasen, og følg derefter linkene til de dedikerede dokumenter. Filantal kommer fra `git ls-files` og ændres med næsten hver udgivelse. Behandl dem som størrelsesordener.
 
 ## Træ på øverste niveau
 
 ```
 OmniRoute/
-├── src/                  # Next.js 16-applikation (brugergrænseflade + API-ruter + biblioteker + domæne + server)
-├── open-sse/             # Arbejdsområde til streamingmotoren (håndteringsfunktioner, eksekveringsfunktioner, oversætter, MCP-server)
-├── electron/             # Skrivebordsindpakning (Electron 41 + electron-builder 26.10)
-├── bin/                  # CLI-indgangspunkt og kommandohåndteringsfunktioner
-├── scripts/              # Scripts til bygning, kontrol, synkronisering og enkeltstående opgaver
-├── docs/                 # Offentlig dokumentation (du er her)
-├── tests/                # Alle testsuiter (enheds-, integrations- og e2e-tests samt protokolklienter)
-├── public/               # Statiske Next.js-aktiver, PWA-manifest, service worker, ikoner
-├── config/               # Statisk konfiguration + kvalitetstærsklens tilstand (i18n, payloadRules, quality/)
-├── images/               # Billedaktiver til markedsføring/README
-├── @omniroute/           # Ledsagende pakker, der kan udgives (opencode-plugin, opencode-provider)
-├── skills/               # Færdighedspakker til CLI/agenter (cli-* + omni-* + config-codex-cli)
-├── examples/             # Eksempelplugins + omniroute-cmd-hello-startskabelon
-├── contrib/              # Bidrag fra fællesskabet (podman/)
-├── .source/              # Fumadocs-kildekonfiguration (source.config.mjs + server/browser/dynamic)
-├── .github/              # GitHub Actions-arbejdsgange + issueskabeloner + PR-skabelon
-├── .husky/               # Git-hooks (pre-commit, pre-push)
-├── .claude/              # Claude Code-skråstregskommandoer (projektspecifikke)
-├── .agents/              # Arbejdsgange + færdigheder til Codex/generiske agenter (spejling af .claude/)
-├── .vscode/              # Indstillinger for VS Code-arbejdsområdet
-├── _ideia/               # Planlægningsnoter (uformelle; leveres ikke)
-├── _mono_repo/           # Historiske underprojekter (cloud, site, vscode-extension)
-├── _references/          # Skrivebeskyttede referencekloner fra relaterede OSS-projekter
-├── _tasks/               # Filer til opgavesporing for hver udgivelse (uformelle)
-├── .build/ .worktrees/ dist/   # Lokalt kladdeområde til builds/git-worktrees/buildoutput (ignoreres af Git)
-├── .issues/              # Lokal issuecache (ignoreres af Git)
-├── .playwright-mcp/      # Playwright MCP-testartefakter
-├── coverage/             # c8-dækningsoutput (ignoreres af Git)
-├── logs/                 # Kørselslogfiler (ignoreres af Git)
-├── node_modules/         # Afhængigheder (ignoreres af Git)
-├── package/              # Midlertidigt område til npm pack (buildartefakt)
-├── .next/                # Next.js-buildoutput (ignoreres af Git)
-└── (filer i roden — se nedenfor)
+├── src/              # Next.js 16 app: dashboard, /api and /v1 routes, server libs, domain, i18n
+├── open-sse/         # Streaming engine workspace (@omniroute/open-sse): handlers, executors, translator, services, MCP server
+├── packages/         # npm workspaces: ui-kit (vendored Keak CI UI Kit) and browser-pool
+├── @omniroute/       # Separately published npm packages (OpenCode plugins and provider)
+├── bin/              # Published `omniroute` CLI, MCP/bridge entry points, self-host ops scripts (*.sh)
+├── electron/         # Desktop app (Electron main/preload + helpers + icons)
+├── public/           # Static assets served by Next.js (provider logos, PWA icons, sw.js, openapi.yaml copy)
+├── skills/           # Agent Skills (SKILL.md) served by /api/agent-skills, MCP and A2A
+├── tests/            # All test suites: unit, integration, e2e, homolog, fixtures, snapshots
+├── scripts/          # Build, quality gates, i18n, release, ops, perf and one-off scripts (allow-listed subfolders)
+├── config/           # Versioned config: i18n, payload rules, CLI manifest, quality-gate baselines, release inventories
+├── changelog.d/      # Per-PR changelog fragments, aggregated into CHANGELOG.md at release time
+├── docs/             # Public documentation (served at /docs via Fumadocs) + translated mirrors in docs/i18n/
+├── examples/         # Example plugins and quickstart clients
+├── deploy/           # Kubernetes deployment: Helm chart + Kustomize base/overlays
+├── docker/           # Auxiliary container images (not the main image, which is the root Dockerfile)
+├── contrib/          # Community recipes: Podman quadlets, VPS compose, Windows launchers, session-sync note
+├── .github/          # GitHub Actions workflows, composite actions, issue/PR templates, CODEOWNERS, labels
+├── .husky/           # Tracked git hooks: commit-msg, pre-commit, pre-push
+├── .vale/            # Vale prose-lint vocabulary (styles/Vocab/OmniRoute/accept.txt)
+├── .vscode/          # Shared VS Code workspace settings (settings.json)
+└── (root files — see below)
+```
+
+Lokale, genererede eller private stier (alle gitignored, aldrig forpligtet, ikke beskrevet yderligere):
+
+```
+node_modules/            # npm dependencies
+.build/                  # Next.js build output (default distDir .build/next, see next.config.mjs)
+dist/                    # npm staging directory assembled by scripts/build/prepublish.ts
+.source/                 # fumadocs-mdx output that feeds the /docs viewer
+.husky/_/                # Husky runtime generated on install (core.hooksPath target)
+coverage/ logs/ test-results/ playwright-report/   # coverage, runtime logs, Playwright output
+.env                     # local secrets generated from .env.example
+_*/                      # private local-only folders (anchored /_* ignore); never tracked
+.claude/ .agents/        # local AI-assistant state and skills; never tracked
 ```
 
 ---
 
-## Filer i roden
+## Root-filer
 
-| Fil                                         | Formål                                                                                                |
-| ------------------------------------------- | ----------------------------------------------------------------------------------------------------- |
-| **README.md**                               | Marketinglandingsside + hurtigstart + funktionsmatrix (se også `llm.txt`)                             |
-| **CHANGELOG.md**                            | Ændringslog pr. udgivelse (automatisk genereret af `/version-bump-cc`-færdigheden)                    |
-| **LICENSE**                                 | MIT-licenstekst                                                                                       |
-| **CLAUDE.md**                               | Projektregler for Claude Code-agenter (ufravigelige regler, konventioner, scenarier)                  |
-| **AGENTS.md**                               | Samme som CLAUDE.md, men for AI-agenter, der ikke er Claude (Codex, Cursor osv.)                      |
-| **GEMINI.md**                               | Kortfattede regler for Gemini-baserede agenter (delmængde af CLAUDE.md)                               |
-| **CONTRIBUTING.md**                         | Bidragydervejledning: opsætning, konventionelle commits, test, PR-flow                                |
-| **SECURITY.md**                             | Politik for rapportering af sårbarheder, understøttede versioner, trusselsmodel                       |
-| **CODE_OF_CONDUCT.md**                      | Contributor Covenant — forventninger til adfærd i fællesskabet                                        |
-| **llm.txt**                                 | Landingsside i ren tekst optimeret til LLM-crawlere (SEO for AI-assistenter)                          |
-| **package.json**                            | npm-manifest, scripts, afhængigheder, engines, c8-dækningsgrænse                                      |
-| **package-lock.json**                       | Låst afhængighedstræ                                                                                  |
-| **tsconfig.json**                           | TypeScript-rodkonfiguration                                                                           |
-| **tsconfig.typecheck-core.json**            | Typekontrolkonfiguration for kernen i `src/`                                                          |
-| **tsconfig.typecheck-noimplicit-core.json** | Streng typekontrol (`noImplicitAny`)                                                                  |
-| **tsconfig.tsbuildinfo**                    | TS-cache til inkrementel kompilering (ignoreret af Git)                                               |
-| **next.config.mjs**                         | Next.js 16-kompileringskonfiguration (selvstændigt output)                                            |
-| **next-env.d.ts**                           | Automatisk genererede miljøtyper fra Next.js                                                          |
-| **eslint.config.mjs**                       | Flad ESLint-konfiguration (regler pr. projektområde)                                                  |
-| **prettier.config.mjs**                     | Prettier-formateringsregler                                                                           |
-| **postcss.config.mjs**                      | PostCSS-konfiguration for Tailwind/CSS-pipelinen                                                      |
-| **playwright.config.ts**                    | Konfiguration af Playwright-E2E-tests                                                                 |
-| **vitest.config.ts**                        | Vitest-konfiguration (standardtestsuite)                                                              |
-| **vitest.mcp.config.ts**                    | Vitest-konfiguration for MCP-server-/autoCombo-/cache-testsuiter                                      |
-| **sonar-project.properties**                | SonarQube/SonarCloud-konfiguration (kodekvalitet)                                                     |
-| **Dockerfile**                              | Docker-build i flere trin (builder → runner-base → runner-cli)                                        |
-| **docker-compose.yml**                      | Udviklings-compose med 4 profiler (base, cli, host, cliproxyapi) + redis-sidecar                      |
-| **docker-compose.prod.yml**                 | Produktions-compose (port 20130, redis, navngivne diskenheder)                                        |
-| **.dockerignore**                           | Filer, der er udelukket fra Docker-konteksten                                                         |
-| **fly.toml**                                | Fly.io-implementeringskonfiguration (region `sin`, port 20128, /data-diskenhed)                       |
-| **.env.example**                            | Skabelon til miljøfil (kopieres automatisk til `.env` ved første installation)                        |
-| **.gitignore**                              | Git-ignoreringsmønstre                                                                                |
-| **.npmignore**                              | Ekskluderingsliste for npm-udgivelse                                                                  |
-| **.npmrc**                                  | npm-konfiguration (registreringsdatabase, lockfile-politik)                                           |
-| **.node-version**                           | Fastlåst Node-version (bruges af nvm-kompatible værktøjer)                                            |
-| **.nvmrc**                                  | Fastlåst Node-version til nvm                                                                         |
-| **eslint.complexity.config.mjs**            | ESLint-konfiguration til kompleksitetsskralden (`scripts/check/check-complexity.mjs --config`)        |
-| **eslint.sonarjs.config.mjs**               | ESLint-konfiguration til SonarJS-regler (kognitiv kompleksitet/duplikering)                           |
-| **source.config.ts**                        | Fumadocs-`defineDocs`-kildekonfiguration (leverer data til `.source/`)                                |
-| **knip.json**                               | Knip-konfiguration — ubrugte filer/eksporter/afhængigheder (leverer data til kontrollen for død kode) |
-| **stryker.conf.json**                       | Konfiguration til Stryker-mutationstest                                                               |
-| **.size-limit.json**                        | Konfiguration af størrelsesbudget for size-limit                                                      |
-| **promptfooconfig.yaml**                    | promptfoo-evalueringskonfiguration                                                                    |
-| **.gitleaks.toml**                          | gitleaks-regelsæt til scanning efter hemmeligheder                                                    |
-| **.zizmor.yml**                             | zizmor-konfiguration til sikkerhedslinting af GitHub Actions                                          |
-| **socket.yml**                              | Socket.dev-konfiguration til forsyningskæden                                                          |
-| **news.json**                               | Lokaliseret v2-meddelelsesfeed; Radar-lanceringselementet leveres inaktivt                            |
-| **flake.nix** / **flake.lock**              | Definition af Nix-udviklingsskal + lås                                                                |
-| **.env**                                    | Lokale hemmeligheder (ignoreret af Git — genereret fra `.env.example`)                                |
+Alle sporede filer ved lagerroden (`git ls-files | grep -v /`), grupperet efter funktion.
 
-> **Flyttet ud af roden i v3.8.26 (oprydning):**
->
-> - **→ `config/quality/`:** `quality-baseline.json`, `complexity-baseline.json`, `duplication-baseline.json`, `file-size-baseline.json`, `test-discovery-baseline.json`, `dependency-allowlist.json`, `.license-allowlist.json` og den genererede `quality-metrics.json` (ignoreret af git). Se [`## config/`](#config--static-configs--quality-gate-state).
+### Projektdokumentation
+
+| Fil                      | Formål                                                                      |
+| ------------------------ | --------------------------------------------------------------------------- |
+| `README.md`              | Landingsside: funktionsoversigt, hurtig start, installationsmetoder         |
+| `CHANGELOG.md`           | Ændringslog pr. udgivelse (fragmenter fra `changelog.d/` er foldet ind her) |
+| `ROADMAP.md`             | Offentlig køreplan                                                          |
+| `LICENSE`                | MIT licens                                                                  |
+| `THIRD_PARTY_NOTICES.md` | Meddelelser om bundtet tredjepartskode (for eksempel wreq-js-bindingerne)   |
+| `CONTRIBUTING.md`        | Bidragyderguide: opsætning, konventionelle commits, testmatrix, PR flow     |
+| `SECURITY.md`            | Sårbarhedsrapporteringspolitik                                              |
+| `CODE_OF_CONDUCT.md`     | Forventninger til fællesskabets adfærd                                      |
+| `llm.txt`                | Projektoversigt i almindelig tekst for LLM crawlere og assistenter          |
+
+### AI-assistent instruktioner
+
+| Fil         | Formål                                                                                        |
+| ----------- | --------------------------------------------------------------------------------------------- |
+| `AGENTS.md` | En enkelt kilde til sandhed for hver AI assistent: konventioner, kvalitetsporte, hårde regler |
+| `CLAUDE.md` | Claude Kode-specifikke deltaer; importerer `AGENTS.md`                                        |
+| `GEMINI.md` | Gemini-specifikke deltaer; peger tilbage på `AGENTS.md`                                       |
+
+Indlejrede guider findes også ved siden af den kode, de beskriver: `open-sse/services/AGENTS.md` og `src/lib/db/AGENTS.md`.
+
+### Pakkemanifester og Node-værktøjskæde
+
+| Fil                        | Formål                                                                              |
+| -------------------------- | ----------------------------------------------------------------------------------- |
+| `package.json`             | npm-manifest: scripts, afhængigheder, `engines`, `workspaces`, publiceret `files`   |
+| `package-lock.json`        | Låst afhængighedstræ                                                                |
+| `pnpm-workspace.yaml`      | pnpm-arbejdsområdeliste (`packages/*`, `open-sse`) og native-build-tilladelsesliste |
+| `.npmrc` / `.npmignore`    | npm-konfiguration og udgiv ekskluderinger                                           |
+| `.node-version` / `.nvmrc` | Nodeversionsstifter til versionsadministratorer                                     |
+| `flake.nix` / `flake.lock` | Nix dev shell og dens lås                                                           |
+| `Makefile`                 | `make` -genveje, der uddelegerer til npm-scripts                                    |
+
+### TypeScript, Next.js og docs build
+
+| Fil                                       | Formål                                                                        |
+| ----------------------------------------- | ----------------------------------------------------------------------------- |
+| `tsconfig.json`                           | Base TypeScript config og sti aliaser (`@/*`, `@omniroute/open-sse`)          |
+| `tsconfig.typecheck-core.json`            | `npm run typecheck:core` skive                                                |
+| `tsconfig.typecheck-noimplicit-core.json` | `npm run typecheck:noimplicit:core` (streng `noImplicitAny`) skive            |
+| `tsconfig.typecheck-api.json`             | API-rute typecheck udsnit (`scripts/check/check-api-typecheck.mjs`)           |
+| `tsconfig.typecheck-dashboard.json`       | Dashboard typecheck udsnit (`npm run check:dashboard-typecheck`)              |
+| `tsconfig.build.json`                     | Produktionstypekontrol (`npm run typecheck:build`, `check:build-typecheck`)   |
+| `tsconfig.mitm.json`                      | MITM build config brugt af `scripts/build/buildMitm.mjs`                      |
+| `next.config.mjs`                         | Next.js 16 config (standalone output, build-profil aliaser)                   |
+| `source.config.ts`                        | Fumadocs `defineDocs` config: hvilke `docs/` sektioner kompilerer til `/docs` |
+| `postcss.config.mjs`                      | PostCSS / Tailwind rørledning                                                 |
+
+### Lint og formatering
+
+| Fil                                       | Formål                                                                                                       |
+| ----------------------------------------- | ------------------------------------------------------------------------------------------------------------ |
+| `eslint.config.mjs`                       | Main ESLint flat config (`npm run lint`, med `config/quality/eslint-suppressions.json`)                      |
+| `eslint.complexity-ratchets.config.mjs`   | Standalone konfiguration, der bruges af skralderne for kompleksitet og kognitiv kompleksitet i én ESLint pas |
+| `eslint.complexity.config.mjs`            | Standalone konfiguration med kun kerne `complexity` + `max-lines-per-function` (bruges af test)              |
+| `prettier.config.mjs` / `.prettierignore` | Prettier regler og undtagelser                                                                               |
+| `.editorconfig`                           | Editorstandarder (indrykning med 2 mellemrum)                                                                |
+| `.markdownlint.json`                      | Rådgivende markdown fnug (`npm run lint:md`)                                                                 |
+| `.vale.ini`                               | Rådgivende prosa lint (`npm run lint:prose`), ordforråd i `.vale/`                                           |
+
+### Tests, evaluering og dækning
+
+| Fil                           | Formål                                                                                          |
+| ----------------------------- | ----------------------------------------------------------------------------------------------- |
+| `vitest.config.ts`            | jsdom Vitest suite: `npm run test:vitest:ui` (dashboard `.tsx`, kroge, memory/skills tests)     |
+| `vitest.mcp.config.ts`        | Node Vitest suite: `npm run test:vitest` (MCP server, autoCombo, combo, API `.spec.ts`)         |
+| `vitest.quarantine.config.ts` | Kører de filer i karantæne, der er angivet i `config/quality/vitest-exclusions.json`            |
+| `vitest.e2e-live.config.ts`   | Live-server Vitest suiter (`tests/e2e/ecosystem.test.ts`, `tests/e2e/protocol-clients.test.ts`) |
+| `playwright.config.ts`        | Playwright E2E (`tests/e2e/**/*.spec.ts`, `npm run test:e2e`)                                   |
+| `stryker.conf.mjs`            | Stryker mutationstest (`npm run test:mutation`; beregner `tap.testFiles` fra `mutate`)          |
+| `stryker.disablebail.mjs`     | Stryker-variant uden kaution, til test-redundansmåling                                          |
+| `promptfooconfig.yaml`        | promptfoo LLM-sikkerhedspakke                                                                   |
+| `codecov.yml`                 | Indstillinger for Codecov patch-dækning                                                         |
+
+### Docker og udrulning
+
+| Fil                               | Formål                                                                              |
+| --------------------------------- | ----------------------------------------------------------------------------------- |
+| `Dockerfile`                      | Flertrinsbillede (`builder` → `runner-base` → `runner-web` / `runner-cli*`)         |
+| `Dockerfile.bun`                  | Alternativt billede på Bun runtime (bygget af `docker-publish.yml`)                 |
+| `docker-compose.yml`              | Standardkomponering med profiler (base, web, cli, vært, hukommelse, cliproxyapi, …) |
+| `docker-compose.prod.yml`         | Separat produktions-snapshot-instans på port 20130                                  |
+| `docker-compose.selfhost.yml`     | En-kommando loopback selvvært (par med `.env.selfhost.example`)                     |
+| `docker-compose.ollama-local.yml` | Docker OmniRoute taler med en værtsindfødt Ollama                                   |
+| `.dockerignore`                   | Docker build-kontekst ekskluderinger                                                |
+| `fly.toml`                        | Fly.io app config (port 20128, `/data` volumen)                                     |
+
+### Sikkerheds-, forsyningskæde- og repository-bots
+
+| Fil                                          | Formål                                                                           |
+| -------------------------------------------- | -------------------------------------------------------------------------------- |
+| `.gitleaks.toml`                             | gitleaks hemmelige scanningsregler og tilladelseslister                          |
+| `.trivyignore`                               | Accepteret risikoundertrykkelse for beholderbilledescanningen                    |
+| `.zizmor.yml`                                | zizmor GitHub Handlinger security-audit config                                   |
+| `socket.yml`                                 | Socket.dev app config (sti ignorerer; ikke en CI gate)                           |
+| `sonar-project.properties`                   | SonarQube/SonarCloud projekt konfiguration                                       |
+| `knip.json`                                  | Knip ubrugt files/exports/deps config (feeds `npm run check:dead-code`)          |
+| `.size-limit.json`                           | Budgetter i bundtstørrelse                                                       |
+| `.mergify.yml`                               | Mergify merge-queue config                                                       |
+| `.coderabbit.yaml`                           | CodeRabbit review config                                                         |
+| `.cbmignore`                                 | Ignorer listen for codebase-memory-mcp kodeindekset                              |
+| `.gitignore` / `.gitattributes` / `.mailmap` | Ignorer regler, LF linjeafslutninger for scripts, kanoniske forfatteridentiteter |
+
+### Miljøskabeloner, tilstand og feeds
+
+| Fil                         | Formål                                                                             |
+| --------------------------- | ---------------------------------------------------------------------------------- |
+| `.env.example`              | Skabelon kopieret til `.env` ved første installation; referenceliste over env vars |
+| `.env.selfhost.example`     | Skabelon til `docker-compose.selfhost.yml`                                         |
+| `.env.homolog.example`      | Skabelon til homologeringsløberen (`npm run homolog`)                              |
+| `.env.devin-bridge.example` | Eksempel på env-fil til Devin bridge-opsætningen                                   |
+| `.i18n-state.json`          | Inkrementel oversættelsestilstand (kildehashes pr. dokument og landestandard)      |
+| `news.json`                 | Lokaliseret meddelelsesfeed (skema v2) læst af betjeningspanelet                   |
 
 ---
 
-## `src/` — Next.js-applikation
+## `src/` — Next.js applikation
+
+Omkring 4.550 sporede filer. Sti alias `@/*` → `src/*`.
 
 ```
 src/
-├── app/                 # App Router (sider + API-ruter + statussider + landingsside)
-├── lib/                 # Kernebiblioteker/domænemoduler (80 undermapper + ~70 filer på øverste niveau)
-├── domain/              # Ren domænelogik (politikmotor, fallback, omkostninger, spærring, comboResolver, vurdering)
-├── server/              # Moduler kun til serveren (authz-pipeline, cors, auth-middleware) — kan ikke importeres fra klienten
-├── shared/              # Delt mellem server og klient, hvor det er sikkert (konstanter, typer, validering, kontrakter, hjælpefunktioner)
-├── i18n/                # next-intl-konfiguration + JSON-meddelelser pr. landestandard (42 landestandarder)
-├── middleware/          # Next.js-middleware (berigelse af anmodninger, registrering af landestandard)
-├── mitm/                # MITM-proxykerne: generering/installation af certifikater, handlere, mål, inspektør, masker, passthrough
-│   ├── handlers/        # 9 handlerklasser til IDE-agenter, der udvider MitmHandlerBase (antigravity, kiro, copilot, codex, cursor, zed, claudeCode, openCode, trae)
-│   └── inspector/       # Lag til registrering af trafik: buffer (ringbuffer i hukommelsen), sseMerger, conversationNormalizer, kindDetector, contextKey, httpProxyServer, systemProxyConfig
-├── models/              # Koblingskode til modeladaptere (ældre kompatibilitetslag)
-├── scripts/             # Vedligeholdelsesscripts i kodetræet (f.eks. backfillAggregation)
-├── sse/                 # Ældre SSE-handlere/-tjenester (chat.ts, chatHelpers.ts, services/auth.ts)
-├── store/               # Ældre lager i hukommelsen (udfases til fordel for src/lib/db)
-├── types/               # Delte TS-typefiler
-├── instrumentation.ts   # Next.js-telemetrihook (browser + edge)
-├── instrumentation-node.ts  # Instrumentering kun til Node
-└── proxy.ts             # Indgangspunktshim til HTTP-proxy
+├── app/                  # App Router: pages, layouts and route handlers (file-convention loaded)
+│   ├── (dashboard)/      # Route group for the dashboard: dashboard/<section>/ pages + home widgets
+│   ├── api/              # HTTP routes: v1/ (OpenAI-compatible), v1beta/ (Gemini-style), management routes
+│   ├── docs/             # Embedded docs viewer (lib/openapi.generated.ts is generated)
+│   ├── a2a/ .well-known/ # A2A JSON-RPC entry point and Agent Card discovery
+│   ├── healthz/ livez/ readyz/ status/   # Health probes and status page
+│   ├── landing/ login/ auth/ authorize/ callback/ connect/   # Public, auth and OAuth pages
+│   ├── miniapp/          # Telegram Mini App page
+│   └── 400/ … 503/       # Static HTTP error pages
+├── lib/                  # Server-side libraries and domain modules (largest folder)
+├── shared/               # Code shared by server and client: components, constants, validation, utils
+├── sse/                  # Next.js side of the SSE pipeline: handlers/ (chat*), services/ (auth, leases, quotas)
+├── mitm/                 # MITM / TPROXY capture: cert/, dns/, handlers/, targets/, inspector/, tproxy/ (C addon)
+├── server/               # Server-only: authz/ (route guard pipeline), auth/, cors/, origin/, ws/
+├── domain/               # Policy engine, fallback, cost rules, lockout, quota cache, assessment/
+├── i18n/                 # next-intl: messages/ (67 locales), global-error-messages/ (generated), routeNamespaces.generated.json
+├── store/                # Zustand client stores (theme, notifications, …)
+├── hooks/                # Client hooks (live dashboard, compression preview, breaker health)
+├── types/                # Ambient and shared type declarations
+├── models/               # Compatibility barrel re-exporting db functions
+├── middleware/           # promptInjectionGuard.ts (facade over the guardrail system)
+├── scripts/              # backfillAggregation.ts (`npm run backfill-aggregation`)
+├── proxy.ts              # Next.js 16 proxy: headless gate + authz pipeline for dashboard, /api and /v1-style paths
+├── instrumentation.ts    # Next.js instrumentation hook (delegates Node-only work)
+└── instrumentation-node.ts   # Node-only startup work
 ```
 
-### `src/app/` — App Router (Next.js 16)
+### `src/app/` — App Router
 
-| Sti                                                                          | Formål                                                                                                                                                                                                                                                                                                                  |
-| ---------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `app/api/v1/`                                                                | Offentlig OpenAI-kompatibel API (~25 underruter: chat, fuldførelser, embeddings, filer, batches, lyd, billeder, videoer, musik, rerank, moderering, søgning, ws, agenter, konti, udbydere osv.)                                                                                                                         |
-| `app/api/v1beta/`                                                            | API-endepunkter i Gemini-stil                                                                                                                                                                                                                                                                                           |
-| `app/api/playground/`                                                        | Playground Studio-ruter: `improve-prompt/` (POST — LLM-promptomskrivning), `presets/` (GET-liste / POST-oprettelse), `presets/[id]/` (GET / PUT / DELETE) — se `docs/frameworks/PLAYGROUND_STUDIO.md`                                                                                                                   |
-| `app/api/` (ikke-v1)                                                         | Administrationsruter (~60 mapper: udbydere, kombinationer, indstillinger, mcp, a2a, evalueringer, hukommelse, færdigheder, webhooks, compliance, robusthed, overvågning, tunneller, cli-værktøjer osv.)                                                                                                                 |
-| `app/api/tools/agent-bridge/`                                                | AgentBridge REST API — 12 ruter (serverstyring, agenttilstand/DNS/tilknytninger, omgåelse, certifikat, upstream-CA). LOCAL_ONLY + SPAWN_CAPABLE. Se `docs/frameworks/AGENTBRIDGE.md §7`.                                                                                                                                |
-| `app/api/tools/traffic-inspector/`                                           | Traffic Inspector REST + WS API — 16+ ruter (anmodninger, sessioner, værter, optagelsestilstande, eksport, ws). LOCAL_ONLY + SPAWN_CAPABLE. Se `docs/frameworks/TRAFFIC_INSPECTOR.md §8`.                                                                                                                               |
-| `app/a2a/`                                                                   | A2A JSON-RPC 2.0-indgangspunkt (`POST /a2a`)                                                                                                                                                                                                                                                                            |
-| `app/.well-known/agent.json/`                                                | A2A-agentkort (registrering)                                                                                                                                                                                                                                                                                            |
-| `app/(dashboard)/dashboard/`                                                 | Dashboard-UI-sider (50+ sektioner, ~118 page.tsx-filer: udbydere, kombinationer, indstillinger, hukommelse, færdigheder, webhooks, evalueringer, revision, batch, cache, omkostninger, tilstand, system, aktivitet osv.)                                                                                                |
-| `app/(dashboard)/dashboard/search-tools/`                                    | Search Tools Studio-UI (3 faner: Søgning/Skrabning/Sammenligning + SearchConceptCard + ProviderCatalog) — se `docs/frameworks/SEARCH_TOOLS_STUDIO.md`                                                                                                                                                                   |
-| `app/(dashboard)/dashboard/memory/`                                          | Memory Studio (plan 21): `page.tsx` (skal med 3 faner), `components/` (MemoryConceptCard, MemoryEngineStatus, EmbeddingSourceSelector, EditMemoryModal, RetrievePreview, QdrantConfigCard, RerankConfigCard), `components/tabs/` (MemoriesTab, PlaygroundTab, EngineTab), `hooks/` (useEngineStatus, useMemorySettings) |
-| `app/(dashboard)/dashboard/tools/agent-bridge/`                              | AgentBridge-dashboardside — serverkort, 9 agentkort, opsætningsguide, modeltilknytning, omgåelsesliste. i18n PT-BR + EN. Se `docs/frameworks/AGENTBRIDGE.md`.                                                                                                                                                           |
-| `app/(dashboard)/dashboard/tools/traffic-inspector/`                         | Traffic Inspector-dashboardside — DevTools-opdeling, 7 detaljefaner, 4 kontakter til optagelsestilstande, sessionsoptager, kontekstfarvelægning. i18n PT-BR + EN. Se `docs/frameworks/TRAFFIC_INSPECTOR.md`.                                                                                                            |
-| `app/(dashboard)/dashboard/activity/`                                        | Aktivitetsfeedside (gruppe B): `page.tsx` (server) + `ActivityFeedClient.tsx` + `components/{ActivityFeed,ActivityItem,DayHeader,EventTypeFilter}.tsx` — se `docs/architecture/MONITORING_SECTIONS.md`                                                                                                                  |
-| `app/(dashboard)/dashboard/costs/quota-share/`                               | Side til kvotedeling (gruppe B): `QuotaSharePageClient.tsx` + `components/{PoolCard,DimensionBar,AllocationTable,BurnRateChart,QuotaConceptCard,CreatePoolModal,EditAllocationsModal}.tsx` + `hooks/{usePools,usePoolUsage,useLocalStoragePoolMigration}.ts`                                                            |
-| `app/(dashboard)/dashboard/costs/quota-share/plans/`                         | Konfigurationsside for udbyderplaner (gruppe B): `page.tsx` + `ProviderPlanConfigClient.tsx` — tilsidesættelse af kvotedimensioner pr. forbindelse                                                                                                                                                                      |
-| `app/docs/`                                                                  | Integreret dokumentationsviser (renderer `docs/*.md`)                                                                                                                                                                                                                                                                   |
-| `app/landing/`                                                               | Marketinglandingsside                                                                                                                                                                                                                                                                                                   |
-| `app/login/`, `forgot-password/`, `forbidden/`                               | Godkendelsesrelaterede sider                                                                                                                                                                                                                                                                                            |
-| `app/{400,401,403,408,429,500,502,503}/`                                     | HTTP-fejlsider                                                                                                                                                                                                                                                                                                          |
-| `app/maintenance/`, `offline/`, `status/`, `privacy/`, `terms/`, `callback/` | Statiske sider/statussider                                                                                                                                                                                                                                                                                              |
-| `app/layout.tsx`, `page.tsx`, `manifest.ts`, `globals.css`                   | Rodlayout, startside, PWA-manifest, global CSS                                                                                                                                                                                                                                                                          |
-| `app/error.tsx`, `global-error.tsx`, `not-found.tsx`, `loading.tsx`          | Fejlgrænser                                                                                                                                                                                                                                                                                                             |
+| Sti                                                                 | Formål                                                                                                                                                                                                    |
+| ------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `app/api/v1/`                                                       | Offentlig OpenAI-kompatibel API: chat, fuldførelser, svar, beskeder, indlejringer, billeder, lyd, videoer, musik, omrangering, moderering, søgning, filer, batches, ws, modeller, …                       |
+| `app/api/v1beta/`                                                   | Slutpunkter i Gemini-stil                                                                                                                                                                                 |
+| `app/api/` (andre mapper)                                           | Administrations- og administrationsruter: udbydere, kombinationer, indstillinger, nøgler, brug, logfiler, mcp, a2a, acp, hukommelse, færdigheder, evals, webhooks, tunneler, plugins, radar, værktøjer, … |
+| `app/api/tools/agent-bridge/`                                       | AgentBridge REST API — se [AGENTBRIDGE.md](../frameworks/AGENTBRIDGE.md)                                                                                                                                  |
+| `app/api/tools/traffic-inspector/`                                  | Trafikinspektør REST API — se [TRAFFIC_INSPECTOR.md](../frameworks/TRAFFIC_INSPECTOR.md)                                                                                                                  |
+| `app/(dashboard)/dashboard/`                                        | Én mappe pr. dashboardsektion (udbydere, kombinationer, logfiler, brug, omkostninger, cache, komprimering, hukommelse, legeplads, søgeværktøjer, indstillinger, værktøjer, …)                             |
+| `app/(dashboard)/home/`                                             | Startskærmen og dens widgets                                                                                                                                                                              |
+| `app/docs/`                                                         | Dokumentfremviser, der gengiver Fumadocs-sektionerne opført i `source.config.ts`                                                                                                                          |
+| `app/layout.tsx`, `page.tsx`, `manifest.ts`, `globals.css`          | Rodlayout, root-indtastning (omdirigeringer), PWA -manifest, global CSS                                                                                                                                   |
+| `app/error.tsx`, `global-error.tsx`, `not-found.tsx`, `loading.tsx` | Fejlgrænser og tilbagefald                                                                                                                                                                                |
 
-### `src/lib/` — Kernebiblioteker (~50 moduler)
+API -ruter følger `Route → CORS → Zod validation → optional auth → policy → handler`; se [ARCHITECTURE.md](ARCHITECTURE.md) og [API_REFERENCE.md](../reference/API_REFERENCE.md).
 
-| Modul                                    | Formål                                                                                                                                                                                                                                                                                                                         |
-| ---------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
-| `a2a/`                                   | A2A-protokollens opgavestyring, færdigheder (5), streaming                                                                                                                                                                                                                                                                     |
-| `acp/`                                   | CLI-agentregister (lokal CLI-registrering — se `docs/frameworks/AGENT_PROTOCOLS_GUIDE.md`)                                                                                                                                                                                                                                     |
-| `api/`                                   | Fælles API-hjælpefunktioner (`requireManagementAuth`, validering)                                                                                                                                                                                                                                                              |
-| `auth/`                                  | Session, hashing af adgangskoder, tokenvalidering                                                                                                                                                                                                                                                                              |
-| `batches/`                               | Handlers til OpenAI Batches API                                                                                                                                                                                                                                                                                                |
-| `catalog/`                               | Zod-validering af udbyderkatalog + bestemmelse af funktionalitet                                                                                                                                                                                                                                                               |
-| `cloudAgent/`                            | Cloud Agents (Codex Cloud, Devin, Jules) — se `docs/frameworks/CLOUD_AGENT.md`                                                                                                                                                                                                                                                 |
-| `combos/`                                | Hjælpefunktioner til bestemmelse og omarrangering af kombinationer                                                                                                                                                                                                                                                             |
-| `audit/`                                 | Hjælpefunktioner til aktivitetsfeed: `highLevelActions.ts` (tilladelsesliste + `isHighLevelAction()`), `activityIcons.ts` (tilknytning af handling → ikon/verbum), `timeline.ts` (groupByDay/relativeTime) — se `docs/architecture/MONITORING_SECTIONS.md`                                                                     |
-| `compliance/`                            | Revisionslog + udbyderrevision — se `docs/security/COMPLIANCE.md`                                                                                                                                                                                                                                                              |
-| `compression/`                           | Integrationslag til komprimeringsmotoren (motorerne findes i `open-sse/services/compression/`)                                                                                                                                                                                                                                 |
-| `config/`                                | Hjælpefunktioner til kørselskonfiguration                                                                                                                                                                                                                                                                                      |
-| `db/`                                    | Mere end 120 domænespecifikke DB-moduler + 168 migreringer (gå altid gennem disse for SQLite)                                                                                                                                                                                                                                  |
-| `quota/`                                 | Motor til deling af kvoter: `dimensions.ts` (typer/Zod), `types.ts` (QuotaStore-grænseflade), `sqliteQuotaStore.ts`, `redisQuotaStore.ts`, `storeFactory.ts`, `fairShare.ts`, `burnRate.ts`, `planResolver.ts`, `planRegistry.ts`, `saturationSignals.ts`, `enforce.ts`, `spendRecorder.ts` — se `docs/routing/QUOTA_SHARE.md` |
-| `radar/`                                 | Klient til Radars katalog over gratis modeller: `feedSchema.ts`, `pinnedKeys.ts`, `verify.ts`, `sync.ts`, `applyFeed.ts`, `index.ts` (`getRadarCatalog()`) — se `docs/frameworks/RADAR.md`                                                                                                                                     |
-| `display/`                               | Hjælpefunktioner til UI-formatering (omkostninger, latenstid osv.)                                                                                                                                                                                                                                                             |
-| `embeddings/`                            | Hjælpefunktioner til embedding-tjenesten                                                                                                                                                                                                                                                                                       |
-| `env/`                                   | Fortolkning og validering af miljøvariabler                                                                                                                                                                                                                                                                                    |
-| `evals/`                                 | Evalueringsframework (testsamlinger, kørsel, runtime) — se `docs/frameworks/EVALS.md`                                                                                                                                                                                                                                          |
-| `guardrails/`                            | Maskering af personhenførbare oplysninger, promptinjektion og vision-bro — se `docs/security/GUARDRAILS.md`                                                                                                                                                                                                                    |
-| `jobs/`                                  | Baggrundsjob (cron-lignende)                                                                                                                                                                                                                                                                                                   |
-| `memory/`                                | Samtalehukommelse (SQLite FTS5 + sqlite-vec-hybrid-RRF + Qdrant-niveau 2) — se `docs/frameworks/MEMORY.md`                                                                                                                                                                                                                     |
-| `memory/embedding/`                      | Embedding-lag med flere kilder: `index.ts` (resolver), `remote.ts`, `staticPotion.ts`, `transformersLocal.ts`, `cache.ts`, `types.ts` (plan 21)                                                                                                                                                                                |
-| `memory/vectorStore.ts`                  | Wrapper til sqlite-vec v0.1.9 — KNN-brute-force + hybrid-RRF (FTS5 + vektor, k=60). Initialiseres ved behov og nedgraderer funktionaliteten på en kontrolleret måde, når sqlite-vec ikke er tilgængelig. (plan 21)                                                                                                             |
-| `memory/reindex.ts`                      | `runReindexBatch()` — behandler hukommelseselementer med `needs_reindex=1` i baggrunden; kaldes af `POST /api/memory/reindex` og stien til automatisk efterfyldning. (plan 21)                                                                                                                                                 |
-| `monitoring/`                            | Sundhedstjek og udsendelse af målinger                                                                                                                                                                                                                                                                                         |
-| `oauth/`                                 | OAuth-/importflows til 22 udbydermoduler (agy, antigravity, claude, cline, codebuddy-cn, codex, cursor, devin-desktop, ghe-copilot, github, gitlab-duo, grok-cli-oauth, grok-cli, kilocode, kimi-coding, kiro, openference, qoder, trae, xai-oauth, zed-hosted, zed)                                                           |
-| `plugins/`                               | Pluginregister                                                                                                                                                                                                                                                                                                                 |
-| `promptCache/`                           | Cachebrudpunkter til prompts i Anthropic-stil                                                                                                                                                                                                                                                                                  |
-| `skills/`                                | Framework til færdigheder (indbygget + markedsplads + SkillsSH) — se `docs/frameworks/SKILLS.md`                                                                                                                                                                                                                               |
-| `playground/`                            | Delte hjælpefunktioner til Playground Studio: `codeExport.ts` (curl-/Python-/TS-generator), `promptImprover.ts` (meta-prompt-bygger), `streamMetrics.ts` (ren TTFT/TPS), `types.ts` (pristabel) — se `docs/frameworks/PLAYGROUND_STUDIO.md`                                                                                    |
-| `webhookDispatcher.ts`                   | HMAC-webhooklevering — se `docs/frameworks/WEBHOOKS.md`                                                                                                                                                                                                                                                                        |
-| `cloudflaredTunnel.ts`, `ngrokTunnel.ts` | Tunneladministratorer — se `docs/ops/TUNNELS_GUIDE.md`                                                                                                                                                                                                                                                                         |
-| `cloudSync.ts`, `initCloudSync.ts`       | Valgfri skysynkronisering af tilstand                                                                                                                                                                                                                                                                                          |
-| `localDb.ts`                             | Geneksporteringsmodul for databasemoduler (ingen logik — kun geneksport)                                                                                                                                                                                                                                                       |
-| `cacheLayer.ts`, `idempotencyLayer.ts`   | Anmodningscachelagring + idempotens                                                                                                                                                                                                                                                                                            |
-| (~30 yderligere filer på øverste niveau) | Specialiserede hjælpefunktioner (logEnv, modelsDevSync, piiSanitizer osv.)                                                                                                                                                                                                                                                     |
+Radarskærmene er som standard synlige. Synkronisering af feed starter efter samtykke fra skærmen Radar eller Free Tiers. Se [Radaraktivering](../frameworks/RADAR.md#flag-radar_enabled-default-off).
 
-### `src/lib/db/` — Database (137 moduler + 193 migreringer)
+### `src/lib/` — serverbiblioteker
 
-| Undermappe                | Formål                                                                                                                                                                             |
-| ------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `db/core.ts`              | Singletonen `getDbInstance()` med WAL-journalføring                                                                                                                                |
-| `db/migrations/`          | Versionsstyrede SQL-filer (idempotente, transaktionelle). `073_memory_vec.sql` tilføjer `memory_vec_meta` + kolonnen `needs_reindex` (plan 21).                                    |
-| `db/playgroundPresets.ts` | CRUD-modul til Playground Studio-forudindstillinger (`listPlaygroundPresets`, `getPlaygroundPreset`, `createPlaygroundPreset`, `updatePlaygroundPreset`, `deletePlaygroundPreset`) |
-| `db/memoryVec.ts`         | CRUD for `memory_vec_meta` (active_dim, embedding_signature, last_reset_at, vec_loaded) + `markMemoryNeedsReindex`, `getMemoryReindexQueue` osv. (plan 21)                         |
-| `db/<domain>.ts`          | Ét modul pr. domæne: providers, combos, apiKeys, users, sessions, usage, audit*log, webhooks, skills, memory_entries, cloud_agent_tasks, evals*\*, reasoning_cache osv.            |
+Omtrent 90 undermapper plus omkring 90 moduler på øverste niveau. Hovedgrupper:
 
-### `src/domain/`
+| Areal                             | Mapper / filer                                                                                                      | Dybt dyk                                                                                                                                    |
+| --------------------------------- | ------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------- |
+| Database                          | `db/` — domænemoduler, `migrations/`, `adapters/`, `repositories/`, `migrationRunner/`                              | [`src/lib/db/AGENTS.md`](../../src/lib/db/AGENTS.md), [DATABASE_GUIDE.md](../ops/DATABASE_GUIDE.md)                                         |
+| Brug, kvote og forbrug            | `usage/`, `quota/`, `spend/`                                                                                        | [QUOTA_SHARE.md](../routing/QUOTA_SHARE.md), [COST_TRACKING.md](../guides/COST_TRACKING.md)                                                 |
+| Udbydere og modeller              | `providers/`, `providerModels/`, `modelValidation/`, `catalog/`, `radar/`, `freeProxyProviders/`                    | [RADAR.md](../frameworks/RADAR.md), [MODEL-VALIDATION.md](../guides/MODEL-VALIDATION.md)                                                    |
+| OAuth og legitimationsoplysninger | `oauth/` (udbydere/, services/, utils/), `zed-oauth/`, `copilot/`, `cursor/`, `credentialHealth/`                   | `resolvePublicCred()` (operatørdokument, ikke vist offentligt)                                                                              |
+| Sikkerhed og styring              | `guardrails/`, `compliance/`, `pii/`, `security/`                                                                   | [GUARDRAILS.md](../security/GUARDRAILS.md), [COMPLIANCE.md](../security/COMPLIANCE.md)                                                      |
+| Agent funktioner                  | `a2a/`, `acp/`, `cloudAgent/`, `memory/`, `skills/`, `agentSkills/`                                                 | [AGENT_PROTOCOLS_GUIDE](../frameworks/AGENT_PROTOCOLS_GUIDE.md), [MEMORY.md](../frameworks/MEMORY.md), [SKILLS.md](../frameworks/SKILLS.md) |
+| Plugins og tjenester              | `plugins/`, `services/` (embedded-service installatører og supervisor)                                              | [PLUGINS.md](../frameworks/PLUGINS.md), [EMBEDDED-SERVICES.md](../frameworks/EMBEDDED-SERVICES.md)                                          |
+| Routing og robusthed              | `combos/`, `routing/`, `resilience/`, `reasoningRouting/`, `promptCache/`                                           | [RESILIENCE_GUIDE.md](RESILIENCE_GUIDE.md)                                                                                                  |
+| Fuldmagter og netværk             | `proxyHealth/`, `proxySubscription/`, `proxyRelay/`, `proxyEvents/`, tunnelmoduler                                  | [PROXY_GUIDE.md](../ops/PROXY_GUIDE.md), [TUNNELS_GUIDE.md](../ops/TUNNELS_GUIDE.md)                                                        |
+| Job og planlægning                | `jobs/`, `jobRegistry/`, `warmupScheduler/`                                                                         |                                                                                                                                             |
+| Observerbarhed og eksport         | `monitoring/`, `logExport/`, `webhooks/`, `audit/`, `events/`                                                       | [LOG-EXPORT.md](../frameworks/LOG-EXPORT.md), [WEBHOOKS.md](../frameworks/WEBHOOKS.md)                                                      |
+| CLI og IDE integration            | `cliTools/`, `cli-helper/`, `vscode/`, `inspector/`, `versionManager/`                                              | [CLI-TOOLS.md](../reference/CLI-TOOLS.md), [VSCODE-COPILOT.md](../guides/VSCODE-COPILOT.md)                                                 |
+| Kontekstkilder                    | `localCorpus/`, `notion/`, `obsidian/`                                                                              | [LOCAL_CORPUS_CONTEXT.md](../frameworks/LOCAL_CORPUS_CONTEXT.md)                                                                            |
+| Andre funktioner                  | `evals/`, `playground/`, `gamification/`, `telegram/`, `conductor/`, `batches/`, `deploy/`, `transfer/`, `sync/`, … | [EVALS.md](../frameworks/EVALS.md), [PLAYGROUND_STUDIO.md](../frameworks/PLAYGROUND_STUDIO.md)                                              |
 
-| Modul                  | Formål                                                |
-| ---------------------- | ----------------------------------------------------- |
-| `policy.ts`            | Politikmotor                                          |
-| `fallbackPolicy.ts`    | Beslutningstræ for reservevalg                        |
-| `costRules.ts`         | Regler for omkostningsberegning                       |
-| `lockoutPolicy.ts`     | Politik for blokering af modeller/forbindelser        |
-| `tagRouter.ts`         | Tagbaseret routing                                    |
-| `comboResolver.ts`     | Kombinationsopløsning (bruges af kombinationsmotoren) |
-| `modelAvailability.ts` | Tilgængelighedskontrol pr. model                      |
-| `assessment/`          | Modelvurdering (fase 1 af RFC-AUTO-ASSESSMENT)        |
+Top-niveau moduler værd at vide:
 
-### `src/server/`
+| Fil                                                            | Formål                                                                   |
+| -------------------------------------------------------------- | ------------------------------------------------------------------------ |
+| `cacheLayer.ts`, `idempotencyLayer.ts`, `semanticCache.ts`     | Responscaching og idempotens                                             |
+| `webhookDispatcher.ts`                                         | HMAC-signeret webhook levering                                           |
+| `cloudflaredTunnel.ts`, `ngrokTunnel.ts`, `tailscaleTunnel.ts` | Tunnelledere                                                             |
+| `tokenHealthCheck*.ts`, `tokenRefreshCircuit.ts`               | Sundhedstjek af baggrundslegitimationsoplysninger og opdateringskredsløb |
+| `streamingPiiTransform.ts`, `streamingCredentialTransform.ts`  | Streaming af desinfektionsmidler                                         |
+| `gracefulShutdown.ts`, `serverLifecycle.ts`                    | Proces livscyklus                                                        |
+| `*.stub.ts`                                                    | Build-profil stubber byttet ind med aliaser i `next.config.mjs`          |
 
-| Modul    | Formål                                                                                             |
-| -------- | -------------------------------------------------------------------------------------------------- |
-| `authz/` | Autorisationspipeline: `classify` → `policies` → `enforce` — se `docs/architecture/AUTHZ_GUIDE.md` |
-| `cors/`  | CORS-konfiguration                                                                                 |
-| `auth/`  | Sessionsmiddleware                                                                                 |
+### `src/lib/db/` — database
 
-### `src/shared/`
+| Sti                   | Formål                                                                                                                       |
+| --------------------- | ---------------------------------------------------------------------------------------------------------------------------- |
+| `db/core.ts`          | `getDbInstance()` singleton (WAL journaling)                                                                                 |
+| `db/migrations/`      | Nummererede, idempotente `.sql` -migreringer (236 filer i skrivende stund; `check-migration-numbering.mjs` -vagtnummerering) |
+| `db/migrationRunner/` | Migrationsløber                                                                                                              |
+| `db/adapters/`        | SQLite driver adaptere (better-sqlite3, node:sqlite, bun:sqlite, sql.js)                                                     |
+| `db/repositories/`    | SQLite -depotimplementeringer (kombinationer, legepladsforudindstillinger, routingkonfiguration)                             |
+| `db/<domain>.ts`      | Omkring 175 domænemoduler (udbydere, kombinationer, apiKeys, indstillinger, brug, …) — importerer altid disse direkte        |
 
-| Modul                            | Formål                                                                    |
-| -------------------------------- | ------------------------------------------------------------------------- |
-| `constants/providers.ts`         | **355 udbydere** med Zod-validering (autoritativ kilde)                   |
-| `constants/cliTools.ts`          | Register over eksterne CLI-værktøjer                                      |
-| `constants/routingStrategies.ts` | **19 routingstrategier** med prioriteter                                  |
-| `constants/publicApiRoutes.ts`   | Ruter, der kræver Bearer-godkendelse (i modsætning til administration)    |
-| `constants/upstreamHeaders.ts`   | Afvisningsliste over headers til upstream-anmodninger                     |
-| `validation/schemas.ts`          | ~80 Zod-skemaer (samlet autoritativ kilde til API-kontrakter)             |
-| `validation/helpers.ts`          | Hjælpefunktioner til Zod-validering (`validateBody` osv.)                 |
-| `types/`                         | Delte TS-typer                                                            |
-| `contracts/`                     | Offentlige API-kontrakter (anvendes af `files:` i `package.json`)         |
-| `utils/circuitBreaker.ts`        | Circuit breaker til udbydere (se `docs/architecture/RESILIENCE_GUIDE.md`) |
-| `utils/apiAuth.ts`               | Validering af API-nøgler og kontrol af scopes                             |
-| `utils/fetchTimeout.ts`          | Wrappers til timeout/afbrydelse af upstream-fetch                         |
-| `utils/releaseNotes.ts`          | Parser til lukkede v2-/legacy-meddelelser, lokalisering og ID-afvisning   |
+### `src/domain/`, `src/server/`, `src/shared/`
+
+| Sti                                                            | Formål                                                                                                                                              |
+| -------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `domain/policyEngine.ts`                                       | Politik motor                                                                                                                                       |
+| `domain/fallbackPolicy.ts`, `lockoutPolicy.ts`, `costRules.ts` | Fallback-beslutninger, lockoutpolitik, omkostningsregler                                                                                            |
+| `domain/quotaCache*.ts`, `quotaSnapshot*.ts`                   | Kvote-cache og øjebliksbillede persistens                                                                                                           |
+| `domain/assessment/`                                           | Modelvurdering (bedømmer, kategoriserer, selvhelbredende)                                                                                           |
+| `server/authz/`                                                | Autorisationspipeline og rutevagt (`routeGuard.ts`) — se [AUTHZ_GUIDE.md](AUTHZ_GUIDE.md), [ROUTE_GUARD_TIERS.md](../security/ROUTE_GUARD_TIERS.md) |
+| `server/origin/`, `server/cors/`                               | Public/MCP/WS oprindelse opløsning og CORS — se [CORS.md](../security/CORS.md)                                                                      |
+| `server/ws/`                                                   | Live dashboard WebSocket server                                                                                                                     |
+| `shared/components/`                                           | Dashboard komponenter og adaptere over `packages/ui-kit` — se [DESIGN_SYSTEM.md](DESIGN_SYSTEM.md)                                                  |
+| `shared/constants/`                                            | Udbyderkatalog (`providers.ts`), routingstrategier, CLI værktøjer, ikonkort, upstream-header-afvisningsliste, …                                     |
+| `shared/validation/`                                           | Zod -skemaer og valideringshjælpere                                                                                                                 |
+| `shared/utils/`                                                | Circuit breaker, API-nøglegodkendelse, hente timeouts, feature flag, …                                                                              |
+| `shared/middleware/`, `network/`, `services/`, `hooks/`        | Chatadgangs-middleware, netværkshjælpere, klienttjenester, React hooks                                                                              |
 
 ---
 
-## `open-sse/` — Arbejdsområde til streamingmotor
+## `open-sse/` — streaming engine arbejdsområde
 
-Separat npm-arbejdsområde (`@omniroute/open-sse`). Håndterer behandling af anmodninger og udførelse hos udbydere.
+npm workspace `@omniroute/open-sse` (ca. 2.390 sporede filer). Det udfører anmodningsbehandlingen og udbyderens udførelse. Oversigt: [OPEN_SSE_ARCHITECTURE.md](../frameworks/OPEN_SSE_ARCHITECTURE.md).
 
 ```
 open-sse/
-├── handlers/            # 16 filer (12 handlere + 4 hjælpefunktioner): chatCore, responsesHandler, embeddings, audio, image, video, music, rerank, moderations, search osv.
-├── executors/           # 67 udbyderspecifikke eksekveringskomponenter (udvider BaseExecutor)
-├── translator/          # Formatkonvertere (9 til anmodninger, 9 til svar, 9 hjælpefunktioner)
-├── transformer/         # Responses API ↔ Chat Completions (TransformStream)
-├── services/            # ~80+ tjenestemoduler (combo, accountFallback, autoCombo, reasoningCache, claude code/chatgpt stealth, modelDeprecation, taskAwareRouter, workflowFSM osv.)
-├── mcp-server/          # MCP-server (110 værktøjer, 3 transporter, 33 scopes)
-├── config/              # Udbyder-/modelregistre, headerkonfiguration, modelaliasser
-├── utils/               # TLS-klient, proxy-fetch/dispatcher, netværkshjælpefunktioner
-├── index.ts             # Indgangspunkt for arbejdsområdet
-├── package.json         # Arbejdsområdets manifest
-├── tsconfig.json        # Arbejdsområdets TS-konfiguration
-└── types.d.ts           # Arbejdsområdets typedeklarationer
+├── handlers/       # Request handlers: chatCore.ts + chatCore/, responses, embeddings, audio, imageGeneration/,
+│                   #   videoGeneration/, search/, fal/, mediaGeneration/, sseParser/, responseSanitizer/, …
+├── executors/      # Provider-specific HTTP dispatch, registered in executors/registry.ts; base/ holds shared recovery helpers
+├── translator/     # Format conversion: request/, response/, helpers/, image/, registry.ts, bootstrap.ts
+├── transformer/    # responsesTransformer.ts (Responses API ↔ Chat Completions TransformStream)
+├── services/       # Combo routing, rate limits, fallback, caching, usage, token refresh, compression (see below)
+├── config/         # Provider registry (config/providers/registry/<id>/), constants, model/media registries
+├── mcp-server/     # MCP server: tools/, schemas/, toolSearch/, transports, audit, scopes, __tests__/
+├── utils/          # Stream, error, TLS, proxy-fetch and logging utilities
+├── vendor/         # codex-chatgpt-web/ — vendored adapter (provenance in vendor.json)
+├── lib/            # DeepSeek proof-of-work worker and hash
+├── shared/         # zedAuth.ts
+├── index.ts        # Workspace entry
+└── package.json · tsconfig.json · types.d.ts
 ```
+
+### `open-sse/services/`
+
+| Sti                                                                                            | Formål                                                                                                                                                      |
+| ---------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `combo.ts` + `combo/`                                                                          | Combo routingstrategier — se [AUTO-COMBO.md](../routing/AUTO-COMBO.md)                                                                                      |
+| `autoCombo/`                                                                                   | Auto-Combo scoring og mode-pakker                                                                                                                           |
+| `accountFallback.ts` + `accountFallback/`                                                      | Tilslutningsafkøling og modelspærring — se [RESILIENCE_GUIDE.md](RESILIENCE_GUIDE.md)                                                                       |
+| `rateLimitManager.ts` + `rateLimitManager/`                                                    | Rate-limit sporing og header parsing                                                                                                                        |
+| `compression/`                                                                                 | Kompressionsmotorer (`engines/`), regelpakker (`rules/`), `eval/`, `harness/`, `riskGate/` — se [COMPRESSION_GUIDE.md](../compression/COMPRESSION_GUIDE.md) |
+| `tokenRefresh/`, `usage/`, `cache/`, `admission/`, `sessionPool/`, `codexAccount/`, `routing/` | Token-opdatering, brugsregnskab, caching, adgangsbaner, sessionspuljer, Codex konti, routing-hjælpere                                                       |
+| `__tests__/`                                                                                   | Samlokaliserede Vitest suiter (samlet af Vitest konfigurationerne)                                                                                          |
+| `AGENTS.md`                                                                                    | Agentguide til denne mappe                                                                                                                                  |
+
+Mønster: et stort modul `X.ts` ved siden af en mappe `X/` betyder, at modulet blev opdelt i mindre filer (`handlers/chatCore.ts` + `handlers/chatCore/`, `services/combo.ts` + `services/combo/`).
 
 ### `open-sse/mcp-server/`
 
-| Sti                         | Formål                                                                           |
-| --------------------------- | -------------------------------------------------------------------------------- |
-| `server.ts`                 | MCP-serverens livscyklus (stdio- og HTTP-transporter)                            |
-| `httpTransport.ts`          | HTTP Streamable- og SSE-transporter (`/api/mcp/sse`, `/api/mcp/stream`)          |
-| `audit.ts`                  | Revisionslogning til tabellen `mcp_tool_audit`                                   |
-| `scopeEnforcement.ts`       | Scopevalidering pr. værktøj                                                      |
-| `runtimeHeartbeat.ts`       | Sundheds-heartbeat til `DATA_DIR/runtime/mcp-heartbeat.json`                     |
-| `descriptionCompressor.ts`  | Komprimerer metadata for værktøjsbeskrivelser for at spare kontekst              |
-| `schemas/tools.ts`          | 36 grundlæggende værktøjsdefinitioner + scopes                                   |
-| `tools/advancedTools.ts`    | Avancerede værktøjsimplementeringer                                              |
-| `tools/memoryTools.ts`      | 3 hukommelsesværktøjer (søg/tilføj/ryd)                                          |
-| `tools/skillTools.ts`       | 4 færdighedsværktøjer (vis/aktivér/udfør/kørsler)                                |
-| `tools/compressionTools.ts` | 5 komprimeringsværktøjer                                                         |
-| `README.md`                 | Intern README til MCP-serveren (krydslinket fra `docs/frameworks/MCP-SERVER.md`) |
+| Sti                   | Formål                                                                                         |
+| --------------------- | ---------------------------------------------------------------------------------------------- |
+| `server.ts`           | MCP server livscyklus                                                                          |
+| `httpTransport.ts`    | Streambare HTTP og SSE -transporter                                                            |
+| `scopeEnforcement.ts` | Kontrol af omfang pr. værktøj                                                                  |
+| `audit.ts`            | Værktøj-opkald revisionslogning                                                                |
+| `schemas/`            | Værktøjsdefinitioner og omfang                                                                 |
+| `tools/`              | Værktøjsimplementeringer (hukommelse, færdigheder, komprimering, …)                            |
+| `toolSearch/`         | Værktøjssøgning                                                                                |
+| `README.md`           | Notater om intern arkitektur; hele kataloget er i [MCP-SERVER.md](../frameworks/MCP-SERVER.md) |
 
 ---
 
-## `electron/` — Desktop-wrapper
+## `packages/` — npm-arbejdsområder
 
-| Fil              | Formål                                                                                               |
-| ---------------- | ---------------------------------------------------------------------------------------------------- |
-| `main.js`        | Electrons hovedproces (BrowserWindow, integreret Next.js-server, systembakke, automatisk opdatering) |
-| `preload.js`     | IPC-bro (contextBridge → `window.omniroute`)                                                         |
-| `package.json`   | electron-builder-konfiguration + Electron 41 + electron-builder 26.10-afhængigheder                  |
-| `assets/`        | Appikoner (Windows .ico, macOS .icns, Linux .png)                                                    |
-| `dist-electron/` | Build-output (ignoreret af git)                                                                      |
-| `types.d.ts`     | Typedeklarationer til renderer-broen                                                                 |
-| `README.md`      | Intern README til Electron (se også `docs/guides/ELECTRON_GUIDE.md`)                                 |
+| Sti                      | Formål                                                                                                                                                                                                                                                                                                        |
+| ------------------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `packages/ui-kit/`       | `@omniroute/ui-kit`: Sælgeret øjebliksbillede af Keak CI UI sættet, brugt som kilde. `UPSTREAM.md` pins upstream commit, `PATCHES.md` viser lokale patches. `src/` synkroniseres kun af `scripts/dev/sync-ui-kit.sh` og beskyttes af `npm run check:ui-kit-snapshot`. Se [DESIGN_SYSTEM.md](DESIGN_SYSTEM.md) |
+| `packages/browser-pool/` | `@omniroute/browser-pool`: browser-pool-grænseflader og implementering (`packages/browser-pool/src/index.ts`, `packages/browser-pool/src/interfaces.ts`). Opført i `workspaces`; runtime-browserpuljen, der bruges af gatewayen, bor i `open-sse/services/`                                                   |
 
----
+## `@omniroute/` — separat offentliggjorte pakker
 
-## `bin/` — CLI
+Disse er ikke npm-arbejdsområder. Hver har sin egen `package.json` og låsefil; mappen sendes i `omniroute` tarball (`files: ["@omniroute/"]`).
 
-| Fil                                                                                                         | Formål                                                                                                                               |
-| ----------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------ |
-| `omniroute.mjs`                                                                                             | Primært CLI-indgangspunkt — `omniroute serve`, `omniroute setup`, `omniroute doctor`, `omniroute providers`, `omniroute combos` osv. |
-| `reset-password.mjs`                                                                                        | Selvstændig CLI til nulstilling af adgangskode                                                                                       |
-| `cli/commands/setup.mjs`                                                                                    | Interaktiv og ikke-interaktiv opsætningsguide                                                                                        |
-| `cli/commands/doctor.mjs`                                                                                   | Diagnosticering af systemtilstand (8+ kontroller)                                                                                    |
-| `cli/commands/providers.mjs`                                                                                | Visning, test og validering af udbydere                                                                                              |
-| `cli/{args,data-dir,encryption,io,provider-catalog,provider-store,provider-test,settings-store,sqlite}.mjs` | CLI-hjælpemoduler                                                                                                                    |
-| `cli/tray/tray.ts`                                                                                          | Integration med systembakken (på tværs af platforme: NotifyIcon på Windows, systray2 på macOS/Linux)                                 |
-| `cli/tray/tray.ps1`                                                                                         | PowerShell-NotifyIcon-backend (Windows, ingen nye binære filer)                                                                      |
-| `cli/tray/autostart.ts`                                                                                     | Automatisk opstart på tværs af platforme (LaunchAgent / .desktop / registreringsdatabase)                                            |
-| `cli/runtime/sqliteRuntime.mjs`                                                                             | 5-trins løsningskæde for SQLite-driver (medfølgende → runtime → behovsinstallation → node:sqlite → sql.js)                           |
-| `cli/runtime/magicBytes.mjs`                                                                                | Validering af binære magic bytes (ELF / Mach-O / Mach-O fat / PE)                                                                    |
-| `cli/runtime/index.mjs`                                                                                     | `warmUpRuntimes()` — forhåndsopløser drivere ved postinstall / første opstart                                                        |
-| `nodeRuntimeSupport.mjs`                                                                                    | Validerer den understøttede Node.js-version ved installation                                                                         |
+| Sti                              | Formål                                                                                                                               |
+| -------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------ |
+| `@omniroute/opencode-plugin/`    | OpenCode plugin (modelopdagelse, `/connect` auth); brugt af `omniroute setup-opencode` — se [OPENCODE.md](../frameworks/OPENCODE.md) |
+| `@omniroute/opencode-plugin-v2/` | OpenCode plugin til v2 Promise API — se [OPENCODE-V2-PLUGIN.md](../guides/OPENCODE-V2-PLUGIN.md)                                     |
+| `@omniroute/opencode-provider/`  | Statisk konfigurationsgenerator; markeret forældet i sin egen `package.json` til fordel for `opencode-plugin`                        |
 
 ---
 
-## `skills/` — Offentlige agentfærdigheder
+## `bin/` — CLI og ops scripts
 
-| Fil                          | Formål                                                                                      |
-| ---------------------------- | ------------------------------------------------------------------------------------------- |
-| `skills/omniroute*/SKILL.md` | 10 færdighedsmanifestfiler til eksterne AI-agenter (Claude Desktop, ChatGPT, Cursor, Cline) |
+| Sti                                                                         | Formål                                                                                      |
+| --------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------- |
+| `omniroute.mjs`                                                             | Hoved CLI -indgang (`omniroute serve`, `setup`, `doctor`, `providers`, `combo`, …)          |
+| `reset-password.mjs`                                                        | `omniroute-reset-password` binær                                                            |
+| `mcp-server.mjs`                                                            | MCP stdio indgangspunkt                                                                     |
+| `antigravity-bridge.mjs`, `chatgpt-web-codex-mcp.mjs`                       | Hjælpebro / MCP -indgangspunkter                                                            |
+| `aliasResolver.mjs`, `aliasResolverHook.mjs`                                | ESM resolve hook, der kortlægger tsconfig-stialiasser til globale installationer            |
+| `nodeRuntimeSupport.mjs`                                                    | Understøttet Node.js version check                                                          |
+| `snapshot-data.sh`, `restore-data.sh`, `restore-policies.sh`, `rollback.sh` | Selvvært-hændelsesgendannelsesscripts (del `_ops-common.sh`)                                |
+| `cold-start-bench.sh`                                                       | Koldstart benchmark — se [PERF_BASELINE.md](../ops/PERF_BASELINE.md)                        |
+| `cli/commands/`                                                             | Et modul pr. CLI -kommando (ca. 100, inklusive `setup-*` integrationerne)                   |
+| `cli/api-commands/`                                                         | Genereret fra `docs/openapi.yaml` af `npm run build:cli-api` — må ikke redigeres            |
+| `cli/locales/`                                                              | CLI -meddelelseskataloger (67 lokaliteter)                                                  |
+| `cli/tui/`, `cli/tui-components/`                                           | Terminal UI                                                                                 |
+| `cli/tray/`                                                                 | Systembakke og autostart (Windows PowerShell backend, systray på macOS/Linux)               |
+| `cli/runtime/`                                                              | Native runtime resolution (`sqliteRuntime.mjs`, `magicBytes.mjs`), proces supervisor        |
+| `cli/*.mjs`                                                                 | Delte hjælpere (args, API klient, data dir, kryptering, udbyderbutik, indstillingslager, …) |
+| `cli/README.md`, `cli/CONVENTIONS.md`                                       | CLI internals og konventioner                                                               |
 
----
+Se [CLI-TOOLS.md](../reference/CLI-TOOLS.md) og [CLI-COMPANION.md](../guides/CLI-COMPANION.md).
 
-## `scripts/` — Build- og kontrolscripts
+## `electron/` — desktop app
 
-| Script                              | Formål                                                                                                      |
-| ----------------------------------- | ----------------------------------------------------------------------------------------------------------- |
-| `run-next.mjs`                      | Udviklings-/startkørsel med indlæsning af miljøvariabler                                                    |
-| `build-next-isolated.mjs`           | Selvstændigt build (Next.js 16 standalone)                                                                  |
-| `prepublish.ts`                     | Klargøring af pakke før `npm pack`                                                                          |
-| `postinstall.mjs`                   | Opret automatisk `.env` ud fra `.env.example` ved første installation                                       |
-| `sync-env.mjs`                      | Synkroniser nøgler i `.env` igen med `.env.example`                                                         |
-| `check-cycles.mjs`                  | Registrer cirkulære afhængigheder                                                                           |
-| `check-route-validation.mjs`        | Kontrollér, at alle API-ruter har Zod-validering                                                            |
-| `check-t11-any-budget.mjs`          | Håndhæv eksplicit budget for `any` pr. fil                                                                  |
-| `check-docs-sync.mjs`               | Kontrollér synkronisering af dokumentationsversioner (eksisterende pre-commit)                              |
-| **`check-env-doc-sync.mjs`**        | NYT: Krydstjek miljøvariabler i kode mod `.env.example` og `ENVIRONMENT.md`                                 |
-| **`check-docs-counts-sync.mjs`**    | NYT: Kontrollér, at antal (eksekveringsenheder, strategier, OAuth, A2A-færdigheder) matcher dokumentationen |
-| **`check-deprecated-versions.mjs`** | NYT: Markér forældede versioner/datoer i dokumentationen                                                    |
-| `check-supported-node-runtime.ts`   | Kontrollér, at den aktuelle Node-version understøttes                                                       |
-| `check-pr-test-policy.mjs`          | Håndhæv reglen om, at test er påkrævet ved ændringer af produktionskode                                     |
-| **`gen-provider-reference.ts`**     | NYT: Generér automatisk `docs/reference/PROVIDER_REFERENCE.md` fra kataloget                                |
-| `i18n/generate-multilang.mjs`       | Oversæt UI-strenge og dokumentation via Google Translate                                                    |
-| `i18n_autotranslate.py`             | LLM-baseret pipeline til oversættelse af dokumentation                                                      |
-| `validate_translation.py`           | Validering af oversættelser pr. landestandard                                                               |
-| `check_translations.py`             | Kontrol af i18n-nøgler på kodesiden                                                                         |
-| `run-playwright-tests.mjs`          | Playwright E2E-testkørsel                                                                                   |
-| `run-protocol-clients-tests.mjs`    | MCP/A2A E2E-testkørsel                                                                                      |
-| `run-ecosystem-tests.mjs`           | Test af økosystemet (udbyderintegrationer)                                                                  |
-| `test-report-summary.mjs`           | Generér Markdown-oversigt over testdækning                                                                  |
-| `smoke-electron-packaged.mjs`       | Røgtest af pakket Electron-build                                                                            |
-| `native-binary-compat.mjs`          | Kontrollér, at native afhængigheder (`better-sqlite3`) matcher Electrons Node                               |
-| `validate-pack-artifact.ts`         | Kontrollér output fra `npm pack`                                                                            |
-| `responses-ws-proxy.mjs`            | WebSocket-bro til Codex Responses API                                                                       |
-| `v1-ws-bridge.mjs`                  | WebSocket-bro til slutpunktet `/api/v1/ws`                                                                  |
-| `standalone-server-ws.mjs`          | Selvstændig WS-serverkørsel                                                                                 |
-| `system-info.mjs`                   | Udskriv system-/runtimeoplysninger til support                                                              |
-| `healthcheck.mjs`                   | Engangs-sundhedskontrol (bruges af Docker HEALTHCHECK)                                                      |
-| `uninstall.mjs`                     | Script til ren afinstallation                                                                               |
+| Sti                                                        | Formål                                                                           |
+| ---------------------------------------------------------- | -------------------------------------------------------------------------------- |
+| `main.js`                                                  | Electron hovedproces (vindue, indlejret server, bakke, opdateringer)             |
+| `preload.js`                                               | IPC broen udsat for rendereren                                                   |
+| `lib/`                                                     | Vindues livscyklus, serverberedskab, sundhedsovervågning, fjernserverpræferencer |
+| `remoteServerPrompt*.js`, `assets/remoteServerPrompt.html` | Remote-server prompt vindue                                                      |
+| `processTree.js`, `sqlite-inspection.js`                   | Hjælpere til oprydning af børneprocesser og SQLite inspektion                    |
+| `package.json` / `package-lock.json`                       | elektron-builder-konfiguration og Electron afhængigheder                         |
+| `assets/`                                                  | App- og bakkeikoner (`.ico`, `.icns`, `.png`)                                    |
+| `README.md`                                                | Interne noter — se [ELECTRON_GUIDE.md](../guides/ELECTRON_GUIDE.md)              |
 
----
+## `public/` — statiske aktiver
 
-## `docs/` — Offentlig dokumentation (7 rodfiler + 17 undermapper)
+| Sti                                         | Formål                                                                                                            |
+| ------------------------------------------- | ----------------------------------------------------------------------------------------------------------------- |
+| `providers/`                                | Udbyderlogoer indlæst af id (`/providers/<id>.svg`); herkomst i `config/quality/provider-assets-provenance.jsonl` |
+| `favicon.*`, `apple-touch-icon.*`, `icon-*` | Browser og PWA ikoner                                                                                             |
+| `sw.js`                                     | Servicemedarbejder — se [PWA_GUIDE.md](../guides/PWA_GUIDE.md)                                                    |
+| `openapi.yaml`                              | Kopi af `docs/openapi.yaml` genereret af `npm run gen:public-openapi`                                             |
+| `images/`, `sponsors/`, `deyin.svg`         | Tier-flow diagrammer, sponsor banner, README kunstværk                                                            |
 
-### Overordnede vejledninger
+## `skills/` — Agentfærdigheder
 
-| Dokument                    | Formål                                                                                              |
-| --------------------------- | --------------------------------------------------------------------------------------------------- |
-| `ARCHITECTURE.md`           | Overordnet arkitektur, oversigt over undersystemer, dashboardets grænseflade                        |
-| `CODEBASE_DOCUMENTATION.md` | Teknisk reference: mapper, moduler, konventioner                                                    |
-| `FEATURES.md`               | Funktionsmatrix med højdepunkter i v3.8                                                             |
-| `USER_GUIDE.md`             | Slutbrugermanual (opsætning, modeller, kombinationer, CLI'er, lyd osv.)                             |
-| `API_REFERENCE.md`          | Reference til API-endpoints med godkendelsesmodel                                                   |
-| `openapi.yaml`              | OpenAPI 3.0-specifikation (121 stier)                                                               |
-| `SETUP_GUIDE.md`            | Installationsmetoder (npm, npx, Docker, Electron, Termux, kildekode)                                |
-| `ENVIRONMENT.md`            | Alle miljøvariabler (~800 dokumenteret, ~3.050 linjer i `.env.example`)                             |
-| `TROUBLESHOOTING.md`        | Almindelige fejl + kendte problemer i v3.8.0                                                        |
-| `RELEASE_CHECKLIST.md`      | Komplet udgivelsesproces (færdigheder, husky, konventionelle commits, udrulning)                    |
-| `COVERAGE_PLAN.md`          | Mål for testdækning og aktuel status                                                                |
-| `FREE_TIERS.md`             | Udvalgte udbydere med gratis niveauer (48+ gratis + 11 OAuth)                                       |
-| `CLI-TOOLS.md`              | Eksterne CLI-integrationer + intern OmniRoute-CLI                                                   |
-| `I18N.md`                   | i18n-arkitektur, tilføjelse af et sprog, 42 lokaliteter                                             |
-| `UNINSTALL.md`              | Trin til fuldstændig afinstallation                                                                 |
-| `PROVIDER_REFERENCE.md`     | **Automatisk genereret** katalog over 355 udbydere (regenerering: `npm run gen:provider-reference`) |
-
-### Dybdegående beskrivelser af undersystemer
-
-| Dokument                                   | Formål                                                                                 |
-| ------------------------------------------ | -------------------------------------------------------------------------------------- |
-| `MCP-SERVER.md`                            | MCP-server: 110 værktøjer, 3 transporter, 33 scopes, REST-endpoints                    |
-| `A2A-SERVER.md`                            | A2A v0.3: JSON-RPC, 6 færdigheder, REST-hjælpere, agentkort                            |
-| `AGENT_PROTOCOLS_GUIDE.md`                 | Samlet vejledning: A2A kontra ACP kontra cloud-agenter                                 |
-| `CLOUD_AGENT.md`                           | Orkestrering af Codex Cloud / Devin / Jules                                            |
-| `SKILLS.md`                                | Rammeværk til færdigheder (indbygget + markedsplads + SkillsSH + sandbox)              |
-| `RADAR.md`                                 | Radar-katalogoverlay til gratis modeller (`RADAR_ENABLED`, deaktiveret som standard)   |
-| `MEMORY.md`                                | Hukommelsessystem (SQLite FTS5 + Qdrant)                                               |
-| `EVALS.md`                                 | Evalueringsrammeværk (suiter, kørsler, bedømmelseskriterier)                           |
-| `GUARDRAILS.md`                            | PII-maskering, prompt-injektion, vision-bro                                            |
-| `COMPLIANCE.md`                            | Revisionslog, opbevaring, fravalg med noLog                                            |
-| `WEBHOOKS.md`                              | HMAC-signeret webhook-levering                                                         |
-| `REASONING_REPLAY.md`                      | Hybrid hukommelses-/SQLite-cache til `reasoning_content`                               |
-| `AUTHZ_GUIDE.md`                           | Autorisationspipeline (`classify` → `policies` → `enforce`)                            |
-| `RESILIENCE_GUIDE.md`                      | Kredsløbsafbryder + nedkøling + modellåsning                                           |
-| `docs/security/STEALTH_GUIDE.md` (kun git) | TLS-fingeraftryk (JA3/JA4), Claude Code CCH, MITM-certifikat                           |
-| `AUTO-COMBO.md`                            | Auto Combo-motor (vurdering baseret på 16 faktorer, 6 tilstandspakker, virtuel fabrik) |
-
-### Komprimering
-
-| Dokument                        | Formål                                          |
-| ------------------------------- | ----------------------------------------------- |
-| `COMPRESSION_GUIDE.md`          | Oversigt over komprimeringstilstande + køreplan |
-| `COMPRESSION_ENGINES.md`        | Caveman- + RTK-motorer, registreringskontrakt   |
-| `COMPRESSION_RULES_FORMAT.md`   | JSON-skema til Caveman-regelpakker              |
-| `COMPRESSION_LANGUAGE_PACKS.md` | Oversigt over regelpakker pr. sprog             |
-| `RTK_COMPRESSION.md`            | Deklarativ RTK-pipeline (49 filtre)             |
-
-### Udrulning
-
-| Dokument                     | Formål                                                            |
-| ---------------------------- | ----------------------------------------------------------------- |
-| `DOCKER_GUIDE.md`            | Docker-build, profiler (base/cli/host/cliproxyapi), Redis-sidecar |
-| `VM_DEPLOYMENT_GUIDE.md`     | Generisk VM/VPS-udrulning (Ubuntu/Debian + nginx + systemd)       |
-| `FLY_IO_DEPLOYMENT_GUIDE.md` | Fly.io-udrulning (i øjeblikket kun på kinesisk)                   |
-| `TERMUX_GUIDE.md`            | Headless Android via Termux                                       |
-| `PWA_GUIDE.md`               | Installation af Progressive Web App + service worker              |
-| `ELECTRON_GUIDE.md`          | Build, signering og distribution af desktopapp                    |
-| `TUNNELS_GUIDE.md`           | Cloudflared + ngrok + Tailscale Funnel                            |
-| `PROXY_GUIDE.md`             | Udgående proxy i 4 niveauer + 1proxy-markedsplads                 |
-
-### Undermapper
-
-| Undermappe            | Formål                                                                                                                                                                                                                     |
-| --------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `docs/i18n/`          | Lokaliserede dokumentationsoversættelser (41 sprogvarianter)                                                                                                                                                               |
-| `docs/screenshots/`   | Billedressourcer til vejledninger                                                                                                                                                                                          |
-| `_tasks/superpowers/` | Planer/specifikationer fra superpowers (`writing-plans`/`brainstorming`) + research — isoleret repository med separat versionsstyring, ignoreret af hovedtræets git. Se CLAUDE.md → "Planlægnings- og researchartefakter". |
+46 færdigheder, en mappe hver med en `SKILL.md` (`cli-*`, `omni-*`, `config-codex-cli`, `ponytail`), plus `skills/README.md`. `src/lib/agentSkills/catalog.ts` læser dem under kørsel og eksponerer dem gennem `/api/agent-skills`, MCP og A2A. De fleste manifester genereres af `src/lib/agentSkills/generator.ts` (`scripts/skills/generate-agent-skills.mjs`; `npm run check:agent-skills-sync` kontrollerer for drift). Se [AGENT-SKILLS.md](../frameworks/AGENT-SKILLS.md).
 
 ---
 
-## `tests/` — Testsuiter
+## `scripts/` — konstruktion, porte og værktøj
 
-| Undermappe                           | Type                                      | Testkører                                  |
-| ------------------------------------ | ----------------------------------------- | ------------------------------------------ |
-| `tests/unit/`                        | Enhedstests (~4.800 filer, hurtigst)      | Nodes indbyggede testkører                 |
-| `tests/integration/`                 | Integrations­tests med flere moduler + DB | Nodes indbyggede testkører (samtidighed 1) |
-| `tests/e2e/`                         | E2E for brugergrænseflade + arbejdsgange  | Playwright                                 |
-| `tests/e2e/protocol-clients.test.ts` | E2E med rigtige MCP- + A2A-klienter       | Brugerdefinerede protokolklienter          |
-| `tests/e2e/ecosystem.test.ts`        | Udbyderintegration (med netværksadgang)   | Nodes indbyggede testkører                 |
+Omkring 435 sporede filer. Nye scripts går i en af undermapperne tilladt af `AGENTS.md`; engangskode går i `scripts/ad-hoc/`.
 
----
+```
+scripts/
+├── check-permissions.sh   # Container ENTRYPOINT (copied to /app by the Dockerfile)
+├── postinstall.mjs        # Native-runtime warm-up run after scripts/build/postinstall.mjs
+├── start-ws-server.mjs    # Starts the live-dashboard WebSocket server as a separate process
+├── build/                 # Build, standalone assembly, npm pack/publish, postinstall, MITM, Electron prep
+├── check/                 # Quality gates behind most `npm run check:*` scripts; lib/ holds shared helpers
+├── quality/               # Ratchets, gate manifest, impact map, mutation tooling, release acceptance
+├── ci/                    # Steps invoked only by workflows (Docker publish, Release-Green, scanners)
+├── dev/                   # Dev runners (run-next, Playwright/protocol/ecosystem runners) and runtime helpers shipped in the package
+├── docs/                  # README SVG/diagram generators, OpenAPI module, provider reference, wiki sync
+├── i18n/                  # UI and docs translation pipeline, coverage checks, glossary/, lib/
+├── release/               # Changelog aggregation, contributors, merge train, LTS cut, publish verification
+├── ops/                   # Canary deploy, OpenCode free relay, runner janitor, allowlist sync
+├── perf/                  # Benchmarks and one-off performance A/B scripts
+├── cli/                   # CLI tooling (API-command generator, SSO, CLI smoke tests, media MCP)
+├── homolog/               # Homologation against a running instance + promptfoo config generation
+├── features/              # Feature-triage engine and its lib/
+├── router-eval/           # Offline router evaluation (`npm run eval:router*`)
+├── compression/           # Compression benchmark (`npm run bench:compression`, runs on Bun)
+├── compression-eval/      # Compression quality evaluation (`npm run eval:compression`)
+├── devin-bridge/          # Shell entry points for the Devin bridge (build, launch, tests)
+├── docker/                # Base-path patching for the standalone server inside containers
+├── integrations/          # MarkItDown MCP launchers — see docs/integrations/MARKITDOWN_MCP.md
+├── launchers/             # Double-click launchers and desktop-shortcut creators (Windows/macOS/Linux)
+├── packs/                 # Optional-pack manifest and installer (shipped in the npm package)
+├── test/                  # Live smoke scripts (combo-live, OpenCode/ChatGPT Web)
+├── sre/                   # On-call rotation, log redaction, TCP close analyzer
+├── vps/                   # Start/stop the release runner
+├── skills/                # Agent Skills generator CLI
+├── research/              # Free-tier budget card SVG generator
+└── ad-hoc/                # One-shot diagnostics and migrations
+```
 
-## `public/` — Statiske ressourcer
+Ofte brugte indgangspunkter:
 
-| Sti                 | Formål                                                            |
-| ------------------- | ----------------------------------------------------------------- |
-| `public/` (rod)     | Favicons, robots.txt, manifest, service worker, marketingbilleder |
-| `public/providers/` | Udbyderlogoer i PNG/SVG-format (bruges i kontrolpanelet)          |
+| Manuskript                                                          | Formål                                                                                               |
+| ------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------- |
+| `dev/run-next.mjs`                                                  | `npm run dev` / `npm start` løber                                                                    |
+| `build/build-next-isolated.mjs`                                     | Bygger Next.js efter den oprindelige afhængighedskontrol i `npm run build` og `npm run build:fast`   |
+| `build/colocate-standalone.mjs`                                     | Samler selvstændige arbejdere, efter at Next.js har succes med `npm run build`                       |
+| `build/prepublish.ts`                                               | `npm run build:cli`: samler npm `dist/`                                                              |
+| `build/postinstall.mjs`                                             | npm `postinstall` krog                                                                               |
+| `build/publicOpenApi.mjs`                                           | `npm run gen:public-openapi`                                                                         |
+| `docs/gen-provider-reference.ts`                                    | `npm run gen:provider-reference` (genskaber PROVIDER_REFERENCE.md)                                   |
+| `docs/gen-openapi-module.mjs`                                       | `npm run build:docs` (genererer `src/app/docs/lib/openapi.generated.ts`)                             |
+| `i18n/run-translation.mjs`                                          | `npm run i18n:run` (dokumenter spejle)                                                               |
+| `i18n/generate-route-namespaces.mjs`                                | `npm run gen:i18n-routes`                                                                            |
+| `release/aggregate-changelog.mjs`                                   | Folder `changelog.d/` -fragmenter til `CHANGELOG.md`                                                 |
+| `check/check-fabricated-docs.mjs`                                   | `npm run check:fabricated-docs` (doc nøjagtighedsport)                                               |
+| `check/check-tracked-artifacts.mjs`                                 | `npm run check:tracked-artifacts` (blokerer sporede `_*` rodstier)                                   |
+| `quality/check-quality-ratchet.mjs`                                 | `npm run quality:ratchet` (metrisk skralde mod `config/quality/`)                                    |
+| `dev/run-playwright-tests.mjs`                                      | `npm run test:e2e`                                                                                   |
+| `dev/run-protocol-clients-tests.mjs`, `dev/run-ecosystem-tests.mjs` | `npm run test:protocols:e2e`, `npm run test:ecosystem`                                               |
+| `dev/new-worktree.sh`                                               | Opretter et isoleret udviklingsarbejdstræ — se [WORKTREE_ISOLATION.md](../ops/WORKTREE_ISOLATION.md) |
+| `dev/sync-ui-kit.sh`                                                | Synkroniserer `packages/ui-kit/src` med en fastgjort upstream-commit                                 |
 
----
+Gatebeholdning og politikker: [QUALITY_GATES.md](QUALITY_GATES.md).
 
-## `config/` — Statiske konfigurationer + tilstand for kvalitetskontroller
+## `config/` — versioneret konfiguration og gate-tilstand
 
-Leverede konfigurationsskabeloner samt de versionsstyrede basislinjer for kvalitetskontroller
-(flyttet hertil fra repositoryets rod i v3.8.26 for at holde roden overskuelig).
+| Sti                                      | Formål                                                                                                                  |
+| ---------------------------------------- | ----------------------------------------------------------------------------------------------------------------------- |
+| `i18n.json` / `i18n-schema.json`         | Understøttede lokaliteter (kilde til lokalitetsantal) og deres skema                                                    |
+| `payloadRules.json`                      | Regler for opstrøms nyttelast (`open-sse/services/payloadRules.ts`)                                                     |
+| `cli-tools-manifest.json`                | Manifest af integrerbare CLI værktøjer (`bin/cli/cli-manifest.mjs`)                                                     |
+| `alibaba-free-tier-allowlist.json`       | Alibaba free-tier model tilladelsesliste                                                                                |
+| `ci/toolchain.json`                      | CI værktøjskæde versioner                                                                                               |
+| `quality/quality-baseline.json`          | Multimetrisk skraldebasislinje (dækning, advarsler, duplikering, …)                                                     |
+| `quality/*-baseline.json`                | Frosne basislinjer for individuelle porte (kompleksitet, duplikering, filstørrelse, typecheck-udsnit, testopdagelse, …) |
+| `quality/*-allowlist.json`               | Gate-tilladelseslister (afhængigheder, licenser, AI tilskrivning, tests for glemte søskende, …)                         |
+| `quality/eslint-suppressions.json`       | Frosne ESLint undertrykkelser anvendt af `npm run lint`                                                                 |
+| `quality/gate-manifest.json`             | Portmanifest kontrolleret af `scripts/quality/gate-manifest.mjs`                                                        |
+| `quality/vitest-exclusions.json`         | Karantænebeholdning for `vitest.quarantine.config.ts`                                                                   |
+| `quality/release-acceptance.schema.json` | Udgivelses-accept bevisskema — se [QUALITY_EVIDENCE_CONTRACT.md](QUALITY_EVIDENCE_CONTRACT.md)                          |
+| `release/`                               | Ændringslogafstemninger og wreq-js native manifest, licensbeholdning og meddelelser                                     |
 
-| Sti                                           | Formål                                                                                   |
-| --------------------------------------------- | ---------------------------------------------------------------------------------------- |
-| `config/i18n.json`                            | Liste over lokaliteter + metadata (kanonisk kilde til antallet på 42 lokaliteter)        |
-| `config/i18n-schema.json`                     | JSON-skema, der validerer `i18n.json`                                                    |
-| `config/payloadRules.json`                    | Regler for rensning af payloads fra upstream-kilder                                      |
-| `config/quality/quality-baseline.json`        | Ratchet-basislinje med flere målepunkter (`scripts/quality/check-quality-ratchet.mjs`)   |
-| `config/quality/complexity-baseline.json`     | Fastfrosset basislinje for ESLint-kompleksitet (`check-complexity.mjs`)                  |
-| `config/quality/duplication-baseline.json`    | Fastfrosset basislinje for jscpd-duplikering (`check-duplication.mjs`)                   |
-| `config/quality/file-size-baseline.json`      | Fastfrosset basislinje for filstørrelse pr. fil (`check-file-size.mjs`)                  |
-| `config/quality/test-discovery-baseline.json` | Fastfrosset basislinje for forældreløse tests (`check-test-discovery.mjs`)               |
-| `config/quality/dependency-allowlist.json`    | Liste over godkendte afhængigheder (`check-deps.mjs`)                                    |
-| `config/quality/.license-allowlist.json`      | Liste over tilladte SPDX-licenser (`check-licenses.mjs`)                                 |
-| `config/quality/quality-metrics.json`         | Midlertidigt indsamlede målepunkter (genereret af `collect-metrics.mjs`; **gitignored**) |
+## `changelog.d/` — changelog fragmenter
 
----
-
-## `.github/` — GitHub-integration
-
-| Sti                                | Formål                                                          |
-| ---------------------------------- | --------------------------------------------------------------- |
-| `.github/workflows/`               | GitHub Actions CI/CD-workflows (lint, test, dækning, udgivelse) |
-| `.github/ISSUE_TEMPLATE/`          | Skabeloner til fejlrapporter og funktionsforslag                |
-| `.github/pull_request_template.md` | PR-skabelon                                                     |
-| `.github/dependabot.yml`           | Konfiguration af afhængighedsopdateringer                       |
-
----
-
-## `.husky/` — Git-hooks
-
-| Fil          | Formål                                                                     |
-| ------------ | -------------------------------------------------------------------------- |
-| `pre-commit` | Kører `lint-staged + check-docs-sync + check:any-budget:t11`               |
-| `pre-push`   | Deaktiveret i øjeblikket (udkommenteret). Kør `npm run test:unit` manuelt. |
-| `_/`         | Interne Husky-filer                                                        |
-
----
-
-## `.claude/` — Slash-kommandoer til Claude Code
-
-| Fil                                                 | Formål                                                        |
-| --------------------------------------------------- | ------------------------------------------------------------- |
-| `commands/version-bump-cc.md`                       | `/version-bump-cc` — opdater version + automatisk ændringslog |
-| `commands/generate-release-cc.md`                   | `/generate-release-cc` — komplet udgivelsesworkflow           |
-| `commands/deploy-vps-{local,akamai,both}-cc.md`     | Udrul til VPS                                                 |
-| `commands/capture-release-evidences-cc.md`          | Optag nye funktioner i browseren som WebP                     |
-| `commands/review-{prs,discussions}-cc.md`           | Triager GitHub-PR'er/-diskussioner                            |
-| `commands/{review-issues,implement-features}-cc.md` | Workflows til issues                                          |
-| `settings.local.json`                               | Projektspecifikke Claude Code-indstillinger                   |
-
----
-
-## `.agents/` — Generiske agentworkflows (Codex / Cursor / osv.)
-
-| Sti                      | Formål                                                    |
-| ------------------------ | --------------------------------------------------------- |
-| `workflows/*-ag.md`      | 11 workflowdefinitioner (spejling af `.claude/commands/`) |
-| `skills/<name>/SKILL.md` | 9 færdighedsdefinitioner med Codex Execution Notes        |
-
-> **Bemærk:** Workflows og kommandoer er i øjeblikket identiske byte for byte. Hvis `.agents/` er beregnet til et andet agent-runtime (Codex), skal varianterne adskille sig på en meningsfuld måde.
-
----
-
-## `_ideia/`, `_mono_repo/`, `_references/`, `_tasks/` — Uden for kildetræet
-
-Disse mapper med understregningspræfiks indeholder materiale, der ikke distribueres:
-
-- **`_ideia/`** — designnoter (kategorierne defer / notfit / viable)
-- **`_mono_repo/`** — historiske delprojekter (omnirouteCloud, omnirouteSite, vscode-extension)
-- **`_references/`** — skrivebeskyttede kloner af relaterede OSS-projekter (LiteLLM, 9router, ClawRouter, CLIProxyAPI, modelrelay, new-api osv.) til krydsreference under udviklingen
-- **`_tasks/`** — opgaveregistreringsfiler pr. udgivelse (uformelle)
-
-Ikke inkluderet i outputtet fra `npm pack`. Se `.npmignore`.
+En PR tilføjer et fragment i stedet for at redigere `CHANGELOG.md`: `features/`, `fixes/` eller `maintenance/`, kaldet `<PR-number>-<slug>.md`. Ved udgivelsestidspunktet folder `scripts/release/aggregate-changelog.mjs` dem til `CHANGELOG.md` og sletter dem; `npm run check:changelog-integrity` validerer dem. Detaljer i `changelog.d/README.md`.
 
 ---
 
-## Genereret / ignoreret af Git
+## `docs/` — offentlig dokumentation
 
-| Sti                    | Formål                             |
-| ---------------------- | ---------------------------------- |
-| `node_modules/`        | npm-afhængigheder                  |
-| `.next/`               | Next.js-buildoutput                |
-| `coverage/`            | c8-dækningsrapporter               |
-| `logs/`                | Kørselslogfiler                    |
-| `package/`             | Midlertidige filer til npm-pakning |
-| `.playwright-mcp/`     | Playwright MCP-testartefakter      |
-| `.issues/`             | Lokal issue-cache                  |
-| `tsconfig.tsbuildinfo` | Inkrementel TS-cache               |
+Sektioner, der er angivet i `source.config.ts` kompileres til `/docs` webstedet (med nogle få sikkerhedssider kun for operatører udelukket); `docs/meta.json` indstiller rækkefølgen på sidebjælken. Start ved [README.md](../README.md).
+
+| Sti                | Indhold                                                                                                                                                    |
+| ------------------ | ---------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `getting-started/` | Hurtig start, selvvært, udbydere, gratis niveauer, Auto-Combo og web-cookie-guider                                                                         |
+| `guides/`          | Operatør- og udviklervejledninger: opsætning, Docker, Electron, PWA, Termux, CLIs, i18n, fejlfinding, brugervejledning                                     |
+| `architecture/`    | Arkitektur, kodebasereference, modifikationsopskrifter, authz, modstandsdygtighed, kvalitetsporte, designsystem, dette kort                                |
+| `reference/`       | API -reference, miljøvariabler, featureflag, CLI værktøjer, gratis niveauer, genereret udbyderreference, fjernede udbydere                                 |
+| `frameworks/`      | MCP, A2A, ACP, færdigheder, hukommelse, plugins, cloud-agenter, webhooks, evals, logeksport, Radar, Playground, …                                          |
+| `routing/`         | Auto-Combo, ræsonnement replay/routing, kvoteandel, abonnementsstige, strenge nulomkostninger, …                                                           |
+| `security/`        | Autoværn, fejlsanering, CORS, SSO, udgangspolitik, ruteafskærmningsniveauer, forsyningskæde, …                                                             |
+| `compression/`     | Kompressionsguide, motorer, RTK, regelformat, sprogpakker, kontekstredigering                                                                              |
+| `ops/`             | Frigivelsesflow, forgrening, flettog, implementering (VM, Fly.io, Kubernetes), database, proxyer, arbejdstræer, detaljer om hårde regler                   |
+| `providers/`       | Vejledninger pr. udbyder (Claude Code, ChatGPT Web, Cursor, GitHub Copilot, …)                                                                             |
+| `comparison/`      | OmniRoute sammenlignet med alternativer                                                                                                                    |
+| `integrations/`    | Integrationsnoter (fal.ai native, MarkItDown MCP); ikke kompileret i `/docs`                                                                               |
+| `openapi.yaml`     | OpenAPI kilde; feeds `src/app/docs/lib/openapi.generated.ts`, `public/openapi.yaml` og `bin/cli/api-commands/`                                             |
+| `diagrams/`        | Havfruekilder (`.mmd`), gengivet SVGs (`exported/`) og README SVGs fra `scripts/docs/gen-readme-*`                                                         |
+| `assets/`          | Sprog-flag SVGs og andre README aktiver                                                                                                                    |
+| `screenshots/`     | Skærmbilleder brugt af README og guider                                                                                                                    |
+| `i18n/`            | Oversatte spejle: én mappe pr. lokalitet (66) med roddokumenter og et `docs/` undersæt; produceret af `npm run i18n:run` — se [I18N.md](../guides/I18N.md) |
+| topniveau `*.md`   | `README.md` (doc-indeks), `DEVELOPER-ENVIRONMENT.md` og et par enkeltstående noter                                                                         |
+
+Vigtige indgangspunkter: [ARCHITECTURE.md](ARCHITECTURE.md), [CODEBASE_DOCUMENTATION.md](CODEBASE_DOCUMENTATION.md), [MODIFICATION_SCENARIOS.md](MODIFICATION_SCENARIOS.md), [ENVIRONMENT.md](../reference/ENVIRONMENT.md), [PROVIDER_REFERENCE.md](../reference/PROVIDER_REFERENCE.md) (genereret af `npm run gen:provider-reference`).
+
+---
+
+## `tests/` — test suiter
+
+Omkring 9.670 sporede filer. Testfiler hører hjemme her, ikke i projektroden. Undtagelser: de co-placerede `__tests__/` mapper i `src/` og `open-sse/`, som Vitest konfigurationerne indsamler.
+
+| Sti                                                    | Indhold                                                                                                                                                                | Løber                                                                                   |
+| ------------------------------------------------------ | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------- |
+| `tests/unit/`                                          | Enhedstest (over 9.000 filer): mange på topniveau plus domænemapper (`ui/`, `compression/`, `build/`, `guardrails/`, `db/`, `cli/`, `api/`, `dashboard/`, `combo/`, …) | Node testløber (`npm run test:unit`); `*.tsx` via `test:vitest:ui`                      |
+| `tests/unit/serial/`                                   | CPU-følsomme tests kører med samtidighed 1                                                                                                                             | `npm run test:unit:serial`                                                              |
+| `tests/unit/autoCombo/`, `tests/unit/api/**/*.spec.ts` | Vitest suiter inde i enhedstræet                                                                                                                                       | `npm run test:vitest`                                                                   |
+| `tests/integration/`                                   | Multi-modul og DB integration test; `combo-matrix/`, `combo-live/`, `services/`                                                                                        | `npm run test:integration`, `test:combo:matrix`, `test:combo:live`, `test:services:int` |
+| `tests/e2e/`                                           | Playwright `*.spec.ts` + live suiter `ecosystem.test.ts`, `protocol-clients.test.ts`                                                                                   | `npm run test:e2e`, `test:ecosystem`, `test:protocols:e2e`                              |
+| `tests/boundary/`                                      | `*.live.test.ts` mod en kørende instans                                                                                                                                | `npm run test:boundary:live`                                                            |
+| `tests/homolog/`                                       | Homologeringssuiter (`api/`, `ui/` med sin egen Playwright -konfiguration)                                                                                             | `npm run homolog` — se [HOMOLOGATION.md](../ops/HOMOLOGATION.md)                        |
+| `tests/load/`                                          | Indlæs og gennemblød scripts (k6)                                                                                                                                      | Natlig robust arbejdsgang                                                               |
+| `tests/_setup/`                                        | `--import` / opsætningsfiler (isoleret data dir, egress guard, Vitest UI polyfills)                                                                                    | Belastet af løberne                                                                     |
+| `tests/_helpers/`, `tests/helpers/`                    | Delte testhjælpere (gyldne øjebliksbilleder, ledelsessession, …)                                                                                                       | Importeret ved test                                                                     |
+| `tests/fixtures/`                                      | Fixturdata og underordnede processer                                                                                                                                   | Importeret ved test                                                                     |
+| `tests/snapshots/`                                     | Gyldne filer til `tests/helpers/goldenSnapshot.ts`                                                                                                                     | Importeret ved test                                                                     |
+| `tests/manual/`                                        | `.http` filer til manuelle REST -opkald                                                                                                                                | Manuel                                                                                  |
+| `tests/security/`                                      | Sikkerhedsskal-scripts                                                                                                                                                 | Manual / enhed-test armaturer                                                           |
+| `tests/types/`                                         | Kontraktinventar på typeniveau                                                                                                                                         | —                                                                                       |
+
+Fuld matrix: `CONTRIBUTING.md` → "Running Tests" og [COVERAGE_PLAN.md](../ops/COVERAGE_PLAN.md).
+
+---
+
+## `deploy/` — Kubernetes
+
+| Sti                                                | Formål                                                                                                              |
+| -------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------- |
+| `deploy/helm/omniroute/`                           | Styrediagram (`Chart.yaml`, `values.yaml`, skabeloner til implementering, service, ingress, PVC, secret, configmap) |
+| `deploy/kubernetes/base/`                          | Tilpas base (navneområde, implementering, service, PVC, configmap, `secret.example.yaml`)                           |
+| `deploy/kubernetes/overlays/k3s/`, `overlays/k8s/` | Klyngespecifikke overlejringer (indgang, lagerklasse, ressourcer, sonder)                                           |
+
+Se [KUBERNETES_DEPLOYMENT_GUIDE.md](../ops/KUBERNETES_DEPLOYMENT_GUIDE.md).
+
+## `docker/` — hjælpebilleder
+
+| Sti                                 | Formål                                                                                                                |
+| ----------------------------------- | --------------------------------------------------------------------------------------------------------------------- |
+| `docker/chatgpt-web-codex-browser/` | Hovedløst browserbillede med en CDP proxy til ChatGPT web-executor — se [CHATGPT_WEB.md](../providers/CHATGPT_WEB.md) |
+| `docker/devin-bridge/`              | Devin brobillede, komponer-fil, håner og netværksvagt                                                                 |
+| `docker/vnc-browser/`               | Chromium med VNC til interaktive browsersessioner                                                                     |
+
+Hovedbilledet er roden `Dockerfile`; se [DOCKER_GUIDE.md](../guides/DOCKER_GUIDE.md).
+
+## `contrib/` — fællesskabsopskrifter (ikke officielt understøttet)
+
+| Sti                     | Formål                                                                                                                        |
+| ----------------------- | ----------------------------------------------------------------------------------------------------------------------------- |
+| `contrib/podman/`       | Podman-quadletter (container, volumen, netværk, Redis)                                                                        |
+| `contrib/vps/`          | VPS `compose.yaml` + `.env.example`                                                                                           |
+| `contrib/windows/`      | `.bat` launchers til at køre fra en Windows -kasse                                                                            |
+| `contrib/session-sync/` | README for en tredjeparts session-sync browserudvidelse — se [SESSION-SYNC-EXTENSION.md](../guides/SESSION-SYNC-EXTENSION.md) |
+
+## `examples/`
+
+| Sti                             | Formål                                                                         |
+| ------------------------------- | ------------------------------------------------------------------------------ |
+| `examples/omniroute-cmd-hello/` | Minimalt kommandoplugin. Se [PLUGINS.md](../frameworks/PLUGINS.md).            |
+| `examples/plugins/`             | Eksempelplugins som langfuse, request-logger, theme-manager og welcome-banner. |
+| `examples/quickstart/`          | Klienteksempler til curl, Node.js (axios), PHP og Python.                      |
+
+---
+
+## `.github/` — GitHub integration
+
+| Sti                                                          | Formål                                                                                                                                                                                                                                                                                       |
+| ------------------------------------------------------------ | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `.github/workflows/`                                         | CI (`ci.yml`, `quality.yml`, `build.yml`), sikkerhedsscanninger (`codeql.yml`, `semgrep.yml`, `scorecard.yml`, `dast-smoke.yml`), planlagte `nightly-*.yml` suiter, udgivelse (`npm-publish.yml`, `docker-publish.yml`, `electron-release.yml`), udgivelses- og vedligeholdelsesarbejdsgange |
+| `.github/actions/npm-ci-retry/`                              | Sammensat handling: `npm ci` med cache og prøv igen                                                                                                                                                                                                                                          |
+| `.github/actions/prepare-unit-storage/`                      | Sammensat handling: frigør runner diskplads og installerer derefter afhængigheder                                                                                                                                                                                                            |
+| `.github/ISSUE_TEMPLATE/`                                    | Formularer til fejl, funktion og testdækning                                                                                                                                                                                                                                                 |
+| `.github/pull_request_template.md`, `PULL_REQUEST_TEMPLATE/` | Standard PR skabelon plus bugfix/feature varianter                                                                                                                                                                                                                                           |
+| `.github/CODEOWNERS`, `FUNDING.yml`, `dependabot.yml`        | Kodeejere, sponsorlinks, afhængighedsopdateringer                                                                                                                                                                                                                                            |
+| `.github/labels.yml`                                         | Etiketdefinitioner anvendt af `npm run labels:sync`                                                                                                                                                                                                                                          |
+| `.github/copilot-instructions.md`                            | GitHub Copilot instruktioner (en agent-instruktions overflade)                                                                                                                                                                                                                               |
+
+CI job kort: [QUALITY_GATES.md](QUALITY_GATES.md).
+
+## `.husky/` — git hooks
+
+| Fil          | Formål                                                                                                                                              |
+| ------------ | --------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `pre-commit` | Git-identitetstjek, lint-stadium, gate-manifest, docs-synkronisering, ethvert budget, typeskala-ratchet, tracked-artefakter og ui-kit snapshot-tjek |
+| `commit-msg` | `scripts/check/check-ai-attribution.mjs` på commit-beskeden                                                                                         |
+| `pre-push`   | Med vilje lys: en PATH/npm -sindskontrol, der afslutter 0                                                                                           |
+
+Hook runtime i `.husky/_/` genereres ved installation og spores ikke.
 
 ---
 
 ## Navigationstips
 
-- **Ny bidragyder?** Læs `CONTRIBUTING.md` → `CLAUDE.md` → `docs/architecture/ARCHITECTURE.md` → `docs/architecture/CODEBASE_DOCUMENTATION.md`.
-- **Tilføjer du en provider?** Følg `docs/architecture/ARCHITECTURE.md § Adding a New Provider`, og sammenhold med `docs/reference/PROVIDER_REFERENCE.md`.
-- **Tilføjer du en route?** `docs/architecture/ARCHITECTURE.md § Adding a New API Route` + `src/shared/validation/schemas.ts`.
-- **Tilføjer du et MCP-værktøj?** `docs/frameworks/MCP-SERVER.md § Adding a Tool`.
-- **Tilføjer du en A2A-skill?** `docs/frameworks/A2A-SERVER.md § Adding a New Skill`.
-- **Kører du lokalt?** `docs/guides/SETUP_GUIDE.md`.
-- **Udruller du?** `docs/guides/DOCKER_GUIDE.md` / `docs/ops/VM_DEPLOYMENT_GUIDE.md` / `docs/ops/FLY_IO_DEPLOYMENT_GUIDE.md`.
-- **Udgiver du en release?** `docs/ops/RELEASE_CHECKLIST.md` (og Claude Code-skillen `/generate-release-cc`).
+- **Ny bidragyder?** `CONTRIBUTING.md` → `AGENTS.md` → [ARCHITECTURE.md](ARCHITECTURE.md) → [CODEBASE_DOCUMENTATION.md](CODEBASE_DOCUMENTATION.md).
+- **Ændre noget almindeligt** (udbyder, rute, DB modul, MCP værktøj, A2A færdighed)? Følg [MODIFICATION_SCENARIOS.md](MODIFICATION_SCENARIOS.md).
+- **Vil du tilføje en udbyder?** Tjek først [REMOVED_PROVIDERS.md](../reference/REMOVED_PROVIDERS.md), og krydskryds derefter [PROVIDER_REFERENCE.md](../reference/PROVIDER_REFERENCE.md).
+- **Kører du lokalt?** [SETUP_GUIDE.md](../guides/SETUP_GUIDE.md).
+- **Implementerer?** [DOCKER_GUIDE.md](../guides/DOCKER_GUIDE.md), [SELF_HOST_GUIDE.md](../getting-started/SELF_HOST_GUIDE.md), [VM_DEPLOYMENT_GUIDE.md](../ops/VM_DEPLOYMENT_GUIDE.md), [FLY_IO_DEPLOYMENT_GUIDE.md](../ops/FLY_IO_DEPLOYMENT_GUIDE.md), [KUBERNETES_DEPLOYMENT_GUIDE.md](../ops/KUBERNETES_DEPLOYMENT_GUIDE.md).
+- **Frigive?** [RELEASE_CHECKLIST.md](../ops/RELEASE_CHECKLIST.md).
+- **En kvalitetsport fejlede?** [QUALITY_GATES.md](QUALITY_GATES.md) og [QUALITY_GATE_PLAYBOOK.md](../ops/QUALITY_GATE_PLAYBOOK.md).

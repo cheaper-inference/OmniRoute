@@ -4,63 +4,64 @@
 
 ---
 
-> Server protokola konteksta modela sa 110 alata za rutiranje, keširanje, kompresiju, memoriju, veštine, proksi, pul, Radar i operacije izvora konteksta.
+> Server protokola konteksta modela sa 129 alata za rutiranje, keširanje, kompresiju, memoriju, veštine, proksi, pul, Radar i operacije izvora konteksta.
 >
-> Izvor istine: `open-sse/mcp-server/server.ts` izračunava **110 jedinstvenih alata** sa `countUniqueMcpTools()`: 45 kanonskih definicija (uključujući šest CCR alata životnog ciklusa, trio alata za veštine agenta, `omniroute_radar_catalog` i `omniroute_x_search`), plus memorija (3), veštine (4), GitHub veštine (3), pul (6), gamifikacija (8), dodaci (8), Notion (6), Obsidian (22), lokalni korpus (3) i dva alata za kompresiju samo za RTK.
+> Извор истине: `open-sse/mcp-server/server.ts` броји различите називе алата са `countUniqueMcpTools()`. Он спаја канонске дефиниције у `schemas/tools.ts` са модулима меморије, вештина, вештина агента, GitHub вештина, пула, гамификације, додатка, Notion, Obsidian, локалног корпуса, компресије и Росебуд. Алат дефинисан у више од једног модула се рачуна једном. За тренутни број, покрените `npm run facts -- --key=code.mcpTools` из изворног преузимања.
 
-## Instalacija
+## Инсталација
 
-OmniRoute MCP je ugrađen. Pokrenite ga sa:
+OmniRoute MCP је уграђен. Започните са:
 
 ```bash
 omniroute --mcp
 ```
 
-Ili putem open-sse transporta:
+Или преко опен-ссе транспорта:
 
 ```bash
-# HTTP streamable transport (port 20130)
-omniroute --dev  # MCP se automatski pokreće na /mcp krajnjoj tački
+# Streamable HTTP transport (default port 20128, in-process on the dashboard server)
+omniroute                                          # start the dashboard server
+omniroute mcp enable --transport streamable-http   # from another shell; HTTP is off by default
+# Client endpoint: http://localhost:20128/api/mcp/stream
+# stdio: omniroute --mcp
 ```
 
-HTTP transporti (`sse` / `streamable-http`, servirani unutar procesa od strane dashboard servera) su
-podrazumevano isključeni i ranije su se mogli uključivati/isključivati samo sa `/dashboard/mcp` stranice. Od v3.8.51
-CLI ima paritet:
+HTTP транспорти (`sse` / `streamable-http`, које сервер контролне табле сервира у процесу) су подразумевано искључени и раније су се могли мењати само са `/dashboard/mcp` странице. Од верзије 3.8.51 CLI има паритет:
 
 ```bash
-omniroute mcp status                                  # omogućen/online, transport, broj alata
+omniroute mcp status                                  # enabled/online, transport, tool count
 omniroute mcp enable [--transport stdio|sse|streamable-http]
 omniroute mcp disable
-omniroute mcp restart                                 # resetuje aktivne sse/streamable-http sesije
+omniroute mcp restart                                 # resets active sse/streamable-http sessions
 ```
 
-`mcp enable`/`mcp disable` PATCH-uju isto `mcpEnabled` (i opciono `mcpTransport`) podešavanje
-koje dashboard prebacuje putem `/api/settings`. `mcp restart` poziva `POST /api/mcp/restart`: on
-prekida aktivne `sse`/`streamable-http` sesije tako da se sledeći zahtev čisto re-inicijalizuje, vraća
-`409` ako je MCP onemogućen, i `501` za `stdio` transport (stdio klijenti poseduju sopstveni
-podproces — ne postoji in-process ručka za restartovanje).
+`mcp enable`/`mcp disable` PATCH исти `mcpEnabled` (и опционо `mcpTransport`) подешавање контролне табле се пребацује преко `/api/settings`. `mcp restart` позива `POST /api/mcp/restart`: руши активне `sse`/`streamable-http` сесије тако да се следећи захтев поново иницијализује чисто, враћа `409` ако је MCP онемогућен, и `501` за `stdio` транспорт (стдио клијенти поседују сопствени подпроцес — нема ручке у процесу за поновно покретање).
 
-## Transporti
+## Превози
 
-MCP server izlaže tri transporta, svi podržani istom `createMcpServer()` fabrikom:
+MCP сервер открива три транспорта, сви подржани од стране исте `createMcpServer()` фабрике:
 
-| Transport         | Gde                                           | Kada koristiti                                               |
-| :---------------- | :-------------------------------------------- | :----------------------------------------------------------- |
-| `stdio`           | `open-sse/mcp-server/server.ts`               | IDE integracije (Claude Desktop, Cursor, itd.)               |
-| `sse`             | `POST/GET /api/mcp/sse` putem `httpTransport` | Klijenti pretraživača/agenta kojima je potreban tok događaja |
-| `streamable-http` | `POST/GET/DELETE /api/mcp/stream`             | HTTP klijenti sa više sesija (`mcp-session-id` zaglavlje)    |
+| Транспорт         | Где                                           | Када користити                                           |
+| :---------------- | :-------------------------------------------- | :------------------------------------------------------- |
+| `stdio`           | `open-sse/mcp-server/server.ts`               | IDE интеграције (Claude Десктоп, Cursor, итд.)           |
+| `sse`             | `POST/GET /api/mcp/sse` преко `httpTransport` | Browser/agent клијенти којима је потребан ток догађаја   |
+| `streamable-http` | `POST/GET/DELETE /api/mcp/stream`             | HTTP клијенти са више сесија (`mcp-session-id` заглавље) |
 
-Aktivni HTTP transport (`sse` ili `streamable-http`) se bira pomoću `mcpTransport` podešavanja. Prebacivanje transporta zatvara postojeće sesije na drugom transportu.
+Активни HTTP транспорт (`sse` или `streamable-http`) се бира подешавањем `mcpTransport`. Промена транспорта затвара постојеће сесије на другом транспорту.
 
-### Daljinski pristup (zaobilaženje manage-scope)
+### Даљински приступ (заобилажење опсега управљања)
 
-`/api/mcp/*` je u LOCAL_ONLY nivou (`src/server/authz/routeGuard.ts`) — podrazumevano mu mogu pristupiti samo loopback hostovi (`localhost`, `127.0.0.1`, `::1`). Od v3.8.2, neloopback klijenti se mogu povezati ako predstave `Authorization: Bearer <api-key>` čiji ključ nosi `manage` opseg. Ovo je jedini način da se dođe do udaljenog MCP servera kroz tunel, reverzni proksi ili javno ime hosta.
+[Средства и алати за игре Росебуд](../providers/ROSEBUD.md) захтевају акредитиве за управљање и локалног или LAN позиваоца. Важе и ограничења за везу са кључем API.
+
+`/api/mcp/*` је у LOCAL_ONLY нивоу (`src/server/authz/routeGuard.ts`). Заштитник руте препознаје повратну петљу и поуздане приватне ЛАН колеге. Други клијенти могу да дођу до транспорта када је конфигурисани `/api/mcp/` бајпас омогућен и они представљају `Authorization: Bearer <api-key>` са `mcp:connect`, `manage` или `admin`. Овлашћена сесија контролне табле такође може задовољити ово заобилажење.
+
+За удаљеног клијента само за МЦП, доделите `mcp:connect` плус опсег алата који су му потребни; на пример, `mcp:connect` и `read:health` дозвољавају повезивање и позивање `omniroute_get_health`. Сам обим везе не дозвољава рад алата. Провере опсега алата су обавезне за HTTP/SSE кључеве без `manage` или `admin`, без обзира на `OMNIROUTE_MCP_ENFORCE_SCOPES`.
 
 ```bash
-# Dodeli manage opseg: otvori stranicu API ključeva na kontrolnoj tabli i uključi
-# "Management Access" na ključu, ili POST scopes:["manage"] prilikom kreiranja.
+# Create an OmniRoute key with mcp:connect and the required tool scopes.
+# A key with manage or admin also passes the remote route gate.
 
-# Zatim se poveži sa udaljenog MCP klijenta:
+# Then connect from a remote MCP client:
 curl -i \
   -H "Host: your-public-host.example" \
   -H "Authorization: Bearer sk-…" \
@@ -70,7 +71,17 @@ curl -i \
   https://your-public-host.example/api/mcp/stream
 ```
 
-Ključ bez `manage` opsega (ili bez Bearer-a) vraća `403 LOCAL_ONLY`. Srodni prefiks `/api/cli-tools/runtime/*` namerno NIJE zaobilazan — pogledajte [Nivoi zaštite ruta — Izuzetak za manage-scope](../security/ROUTE_GUARD_TIERS.md#manage-scope-carve-out).
+Спољни клијент који не може да задовољи омогућено премошћавање враћа `403 LOCAL_ONLY`. Онемогућавање `localOnlyManageScopeBypassEnabled` или уклањање `/api/mcp/` префикса онемогућава приступ спољној рути чак и за управљачки кључ. Префикс брата `/api/cli-tools/runtime/*` намерно није заобићи — види [Нивои чувања руте — Изрезивање опсега управљања](../security/ROUTE_GUARD_TIERS.md#manage-scope-carve-out).
+
+### Потврда порекла
+
+Након аутентификације, сваки захтев за `/api/mcp/*` — транспорт и руте управљања као што су `status`, `tools`, `audit` и `restart` — има валидирано `Origin` заглавље, без обзира на позиваоца (API кључ, CLI токен, сесија на контролној табли или анонимна петља са онемогућеном пријавом). Ово је заштита од поновног повезивања ДНС-а коју захтева спецификација MCP Стреамабле HTTP.
+
+- **Нема `Origin` заглавља** → дозвољено. Клијенти OmniRoute CLI, SDK и IDE га не шаљу.
+- **Дозвољено `Origin`** → `localhost`, `127.0.0.1` или `[::1]` на било ком порту, или OmniRoute-ово сопствено јавно порекло: `OMNIROUTE_PUBLIC_BASE_URL` / `NEXT_PUBLIC_BASE_URL` / `NEXT_PUBLIC_APP_URL`, прослеђено порекло поузданог обрнутог проксија (`OMNIROUTE_TRUST_PROXY`, само када није постављена база URL ) или директни loopback/LAN IP хост. Само `Host` заглавље никада не чини извор поузданим.
+- **Било који други `Origin`, укључујући `null`** → `403` са телом грешке ЈСОН-РПЦ: `id: null`, `error.code: -32000`, `error.data.code: "INVALID_ORIGIN"`. Сесија контролне табле која представља важећи CSRF токен је и даље прихваћена, као и за друге записе на контролној табли.
+
+MCP клијент претраживача који служи иза обрнутог проксија треба `OMNIROUTE_PUBLIC_BASE_URL`; не постоји листа дозвољених за друго порекло. CORS префлигхт (`OPTIONS`) није проверено порекло; захтев који следи је.
 
 ## Konfiguracija IDE-a
 
@@ -98,21 +109,21 @@ Cursor, Cline i kompatibilno podešavanje MCP klijenta.
 | `omniroute_x_search`            | `execute:search`      | Pretraga X-a putem xAI/SuperGrok-a, ili odaberite `xquik-search` za rezultate Xquik API-ja. Zahteva akreditive za odabrani bek-end. |
 | `omniroute_web_fetch`           | `execute:search`      | Preuzimanje veb sadržaja putem konfigurisanih provajdera preuzimanja                                                                |
 
-## Napredni alati (11) — Faza 2
+## Напредни алати (11) — фаза 2
 
-| Alat                               | Opsezi                               | Opis                                                                                                                                          |
-| :--------------------------------- | :----------------------------------- | :-------------------------------------------------------------------------------------------------------------------------------------------- |
-| `omniroute_simulate_route`         | `read:health`, `read:combos`         | Simulacija rutiranja u probnom režimu sa rezervnim stablom                                                                                    |
-| `omniroute_set_budget_guard`       | `write:budget`                       | Budžet sesije sa akcijama degradacije/blokiranja/upozorenja                                                                                   |
-| `omniroute_set_routing_strategy`   | `write:combos`                       | Ažuriranje strategije kombinacije u toku izvršavanja (prioritetna/ponderisana/automatska/itd.)                                                |
-| `omniroute_set_resilience_profile` | `write:resilience`                   | Primena `agresivnog` / `balansiranog` / `konzervativnog` profila otpornosti                                                                   |
-| `omniroute_test_combo`             | `execute:completions`, `read:combos` | Testiranje uživo svakog provajdera u kombinaciji korišćenjem stvarnog uzvodnog poziva                                                         |
-| `omniroute_get_provider_metrics`   | `read:health`                        | Metrike po provajderu sa p50/p95/p99 kašnjenjem i stanjem prekidača kola                                                                      |
-| `omniroute_best_combo_for_task`    | `read:combos`, `read:health`         | Preporučite kombinaciju po tipu zadatka sa ograničenjima budžeta/kašnjenja                                                                    |
-| `omniroute_explain_route`          | `read:health`, `read:usage`          | Objasnite zašto je zahtev rutiran ka provajderu (faktori bodovanja + rezervni mehanizmi)                                                      |
-| `omniroute_get_session_snapshot`   | `read:usage`                         | Potpuni snimak sesije: trošak, tokeni, najbolji modeli/provajderi, greške, zaštita budžeta                                                    |
-| `omniroute_db_health_check`        | `read:health`, `write:resilience`    | Dijagnostikovanje (i opciono automatsko popravljanje) odstupanja baze podataka kao što su neispravne reference kombinacija / osamljeni redovi |
-| `omniroute_sync_pricing`           | `pricing:write`                      | Sinhronizacija podataka o cenama iz eksternih izvora (LiteLLM); podržava `dryRun`                                                             |
+| Алат                               | Сцопес                               | Опис                                                                                                                      |
+| :--------------------------------- | :----------------------------------- | :------------------------------------------------------------------------------------------------------------------------ |
+| `omniroute_simulate_route`         | `read:health`, `read:combos`         | Симулација рутирања на суво са резервним стаблом                                                                          |
+| `omniroute_set_budget_guard`       | `write:budget`                       | Буџет сесије са degrade/block/alert акцијом                                                                               |
+| `omniroute_set_routing_strategy`   | `write:combos`                       | Ажурирајте комбиновану стратегију у току рада (priority/weighted/auto/etc.)                                               |
+| `omniroute_set_resilience_profile` | `write:resilience`                   | Примените унапред подешену отпорност `aggressive` / `balanced` / `conservative`                                           |
+| `omniroute_test_combo`             | `execute:completions`, `read:combos` | Тест уживо сваког провајдера у комбинацији користећи прави упстреам позив                                                 |
+| `omniroute_get_provider_metrics`   | `read:health`                        | метрика по провајдеру са p50/p95/p99 латенцијом и стањем прекидача                                                        |
+| `omniroute_best_combo_for_task`    | `read:combos`, `read:health`         | Препоручите комбинацију према типу задатка са budget/latency ограничењима                                                 |
+| `omniroute_explain_route`          | `read:health`, `read:usage`          | Објасните зашто је захтев преусмерен добављачу (фактори бодовања + резервни фактори)                                      |
+| `omniroute_get_session_snapshot`   | `read:usage`                         | Снимак целе сесије: цена, токени, топ models/providers, грешке, чување буџета                                             |
+| `omniroute_db_health_check`        | `read:health`, `write:resilience`    | Дијагностикујте (и опционо аутоматску поправку) померања базе података попут покварених комбинованих референци / сирочади |
+| `omniroute_sync_pricing`           | `pricing:write`                      | Синхронизација података о ценама из екстерних извора (LiteLLM); подржава `dryRun`                                         |
 
 ## Alati za keširanje (2)
 
@@ -121,44 +132,42 @@ Cursor, Cline i kompatibilno podešavanje MCP klijenta.
 | `omniroute_cache_stats` | `read:cache`  | Semantički keš, keš upita i statistika idempotentnosti |
 | `omniroute_cache_flush` | `write:cache` | Brisanje keša globalno ili po potpisu/modelu           |
 
-## Alati za kompresiju (13)
+## Алати за компресију (13)
 
-| Alat                                | Opsezi              | Opis                                                                                                                              |
-| :---------------------------------- | :------------------ | :-------------------------------------------------------------------------------------------------------------------------------- |
-| `omniroute_compression_status`      | `read:compression`  | Podešavanja kompresije, analitički pregled i statistika svesna keša (uključuje `analytics.mcpDescriptionCompression` metapodatke) |
-| `omniroute_compression_configure`   | `write:compression` | Konfigurisanje režima kompresije, praga, ciljnog odnosa, očuvanja sistemskog upita, preklopnika kompresije opisa MCP-a            |
-| `omniroute_set_compression_engine`  | `write:compression` | Odabir aktivnog mehanizma (isključeno/caveman/rtk/stacked) i intenziteta Caveman/RTK                                              |
-| `omniroute_list_compression_combos` | `read:compression`  | Lista imenovanih kombinacija kompresije i njihovih mehanizama                                                                     |
-| `omniroute_compression_combo_stats` | `read:compression`  | Analitika grupisana po kombinaciji kompresije i mehanizmu                                                                         |
-| `omniroute_ccr_store`               | `write:compression` | Skladištenje sadržaja izolovanog po pozivaocu u ograničenom CCR skladištu u memoriji i vraćanje markera plus `ccr://` reference   |
-| `omniroute_ccr_retrieve`            | `read:compression`  | Preuzimanje CCR sadržaja u celosti ili sa režimima glave, repa, linija, grep-a i statistike                                       |
-| `omniroute_ccr_inspect`             | `read:compression`  | Pregled metapodataka CCR-a u vlasništvu pozivaoca bez vraćanja sadržaja                                                           |
-| `omniroute_ccr_list`                | `read:compression`  | Lista paginiranih metapodataka za CCR blokove u vlasništvu pozivaoca                                                              |
-| `omniroute_ccr_delete`              | `write:compression` | Brisanje CCR bloka u vlasništvu pozivaoca                                                                                         |
-| `omniroute_ccr_stats`               | `read:compression`  | Izveštavanje o korišćenju memorije u opsegu pozivaoca, brojačima životnog ciklusa i ograničenjima skladišta                       |
-| `omniroute_rtk_discover`            | `read:compression`  | Otkrivanje ponavljajućeg šuma u opt-in RTK izlaznim uzorcima                                                                      |
-| `omniroute_rtk_learn`               | `read:compression`  | Generisanje nacrta RTK filtera za pregled iz opt-in uzoraka                                                                       |
+| Алат                                | Сцопес              | Опис                                                                                                                                  |
+| :---------------------------------- | :------------------ | :------------------------------------------------------------------------------------------------------------------------------------ |
+| `omniroute_compression_status`      | `read:compression`  | Подешавања компресије, резиме аналитике и статистика која је свесна кеша (укључује `analytics.mcpDescriptionCompression` метаподатке) |
+| `omniroute_compression_configure`   | `write:compression` | Конфигуришите режим компресије, праг, циљни однос, очување системског одзива, преклоп компресије MCP описа                            |
+| `omniroute_set_compression_engine`  | `write:compression` | Изаберите активни мотор (off/caveman/rtk/stacked) и Caveman/RTK интензитет                                                            |
+| `omniroute_list_compression_combos` | `read:compression`  | Листа именованих комбо компресија и њихових цевовода мотора                                                                           |
+| `omniroute_compression_combo_stats` | `read:compression`  | Аналитика груписана по комбо компресији и машини                                                                                      |
+| `omniroute_ccr_store`               | `write:compression` | Чувајте садржај изолован од позиваоца у CCR складишту ограничене у меморији и вратите маркер плус `ccr://` референцу                  |
+| `omniroute_ccr_retrieve`            | `read:compression`  | Преузмите CCR садржај у потпуности или са режимима главе, репа, линија, греп и статистике                                             |
+| `omniroute_ccr_inspect`             | `read:compression`  | Прегледајте CCR метаподатке у власништву позиваоца без враћања садржаја                                                               |
+| `omniroute_ccr_list`                | `read:compression`  | Наведите пагиниране метаподатке за CCR блокове у власништву позиваоца                                                                 |
+| `omniroute_ccr_delete`              | `write:compression` | Избришите CCR блок у власништву позиваоца                                                                                             |
+| `omniroute_ccr_stats`               | `read:compression`  | Пријавите коришћење меморије у опсегу позиваоца, бројаче животног циклуса и ограничења складишта                                      |
+| `omniroute_rtk_discover`            | `read:compression`  | Откријте понављајућу буку у изборним RTK излазним узорцима                                                                            |
+| `omniroute_rtk_learn`               | `read:compression`  | Генеришите нацрт RTK филтера који се може прегледати из узорака за избор                                                              |
 
-CCR unosi su samo u memoriji i nestaju pri ponovnom pokretanju. Svaki blok je ograničen na 2 MiB, svaki princip na 16 MiB, a globalno skladište na 64 MiB. Unosi podrazumevano imaju TTL od 24 sata (maksimalno sedam dana). Potpuno preuzimanje MCP-a je ograničeno na 256 KiB; veći blokovi ostaju dostupni putem režima opsega i grep-a. Skladištenje, preuzimanje, listanje, inspekcija, brisanje i statistika su izolovani po autentifikovanom API-ključu principala. Zapisi revizije sadrže heševe i metapodatke o veličini, nikada sadržaj.
+CCR уноси користе двослојно складиште: врући ниво у меморији подржан, на локалним временима извођења без облака, издржљивим SQLite нивоом (`ccr_blocks`, подразумевано укључен), тако да блок преживљава избацивање или поновно покретање све док његов TTL не понестане — осим блокова преко 512 KB који остају у меморији у времену извођења у облаку, `COMPRESSION_CCR_DURABLE_STORE=false`. Трајно уписивање је најбољи напор: одбацује се док је 1.000 уписа већ на чекању, а неуспело уписивање SQLite се евидентира, а не покушава поново, тако да се тај блок губи при поновном покретању. Сваки блок је ограничен на 2 MiB, сваки принципал на 16 MiB, а глобално складиште на 64 MiB. Уноси су подразумевани на 24-часовни TTL (максимално седам дана). Потпуно MCP преузимање је ограничено на 256 KiB; већи блокови остају доступни кроз режиме рангирања и греп. Складиштење, преузимање, листање, инспекција, брисање и статистика су изоловани од стране ауторизованог принципала АПИ кључа. Ревизорски записи садрже хешове и метаподатке о величини, никада садржај. Детаљи окренути оператеру (два маркера, предуслови клијента, `codemode:false`, опсег по алату, пагинација и дијагностичка матрица) налазе се у [→ Предуслови / водич за оператера](../compression/COMPRESSION_ENGINES.md#prerequisites--operator-guide-ccr--session-dedup).
 
-`omniroute_compression_status` izveštava o kompresiji MCP opisa zasebno pod `analytics.mcpDescriptionCompression`. Te vrednosti su procene veličine metapodataka za MCP opise koji se mogu listati (`tools`, `prompts`, `resources` i `resourceTemplates`); one nisu potvrde o korišćenju provajdera i označene su sa `source: "mcp_metadata_estimate"`.
+`omniroute_compression_status` пријављује компресију описа MCP одвојено под `analytics.mcpDescriptionCompression`. Те вредности су процене величине метаподатака за MCP пописиве описе (`tools`, `prompts`, `resources` и `resourceTemplates`); нису признанице о коришћењу добављача и означене су са `source: "mcp_metadata_estimate"`.
 
-### MCP Filter stabla pristupačnosti (v3.8.0)
+### MCP филтер стабла приступачности (в3.8.0)
 
-Odvojeno od gore navedenih alata za kompresiju, OmniRoute uključuje filter koji se izvršava nakon izvršenja, a koji kompresuje **rezultate alata** MCP alata za pretraživač/pristupačnost pre nego što se vrate agentu. Ovaj filter sam po sebi nije alat — on se transparentno pokreće na bilo kom rezultatu alata koji sadrži opširan tekst stabla pristupačnosti ili snimka pretraživača (≥2000 karaktera).
+Одвојено од алата за компресију изнад, OmniRoute укључује филтер након извршења који компримира** резултати алата** MCP browser/accessibility алата пре него што се врате агенту. Овај филтер сам по себи није алатка — он ради транспарентно на било ком резултату алата који садржи опширно стабло приступачности или текст снимка прегледача (≥ 2000 знакова).
 
-Ključna ponašanja:
+Кључна понашања:
 
-- Sažima ≥30 uzastopnih ponovljenih sestrinskih linija u sažetak glave + repa
-- Čuva `[ref=eXX]` sidra potrebna za Playwright/korišćenje računara
-- Nasilno skraćuje preveliki tekst (>50.000 karaktera) sa savetom za navigaciju
-- Očekivane uštede: **60–80%** na opterećenjima snimaka pretraživača
+- Сажима ≥ 30 узастопних поновљених сродничких редова у главни + резиме
+- Чува `[ref=eXX]` сидра која захтева Playwright/computer-use
+- Тешко скраћује превелики текст (> 50.000 знакова) са наговештајем за навигацију
+- Очекивана уштеда:** 60–80%** на корисним оптерећењима прегледача
 
-Konfiguracija: `compression.mcpAccessibility` u globalnim podešavanjima (migracija 056).
-Implementacija: `open-sse/services/compression/engines/mcpAccessibility/`.
-Kompletna dokumentacija: [Mašine za kompresiju — MCP Filter stabla pristupačnosti](../compression/COMPRESSION_ENGINES.md#mcp-accessibility-tree-filter).
+Конфигурација: `compression.mcpAccessibility` у глобалним подешавањима (миграција 056). Имплементација: `open-sse/services/compression/engines/mcpAccessibility/`. Комплетни документи: [Компресијски мотори — MCP Филтер стабла приступачности](../compression/COMPRESSION_ENGINES.md#mcp-accessibility-tree-filter).
 
-Pogledajte [Mašine za kompresiju](../compression/COMPRESSION_ENGINES.md) i [RTK Kompresija](../compression/RTK_COMPRESSION.md) za model kompresije u toku izvršavanja koji stoji iza ovih alata.
+Погледајте [Компресијски мотори](../compression/COMPRESSION_ENGINES.md) и [RTK компресију](../compression/RTK_COMPRESSION.md) за модел компресије током извршавања који стоји иза ових алата.
 
 ## 1Proxy alati (3)
 
@@ -231,9 +240,7 @@ Pogledajte [AGENT-SKILLS.md](./AGENT-SKILLS.md) za kompletan katalog i kako ga e
 
 ## Povezani okviri (v3.8.0)
 
-Gorenavedeni inventar MCP alata (110 jedinstvenih alata, izračunato pomoću `countUniqueMcpTools()`) je namerno
-ograničen na operacije rutiranja/keširanja/kompresije/memorije/veština/proksija/kontekst-izvora u toku izvršavanja. Dva susedna
-okvira isporučuju se zajedno sa MCP serverom u v3.8.0 i dokumentovana su zasebno:
+Горе наведени инвентар MCP алата (бројен помоћу `countUniqueMcpTools()`) намерно је ограничен на routing/cache/compression/memory/skills/proxy/context-source операције времена извршавања. Два суседна оквира се испоручују заједно са MCP сервером у в3.8.0 и одвојено су документовани:
 
 ### Agenti u oblaku
 
@@ -278,140 +285,137 @@ I SSE i HTTP transporti sa strimovanjem su blokirani dok se MCP server ne omogu�
 
 ---
 
-## Autentifikacija i opsezi
+## Аутентификација и опсег
 
-MCP alat čita stringove opsega od pozivaoca. Ta provera je jedan od tri nezavisna imenska prostora. Prolazak jednog proveravača ne znači prolazak i ostalih. Pravila su [Tri imenska prostora opsega](#three-scope-namespaces). Katalog alata je [MCP opsezi alata](#mcp-tool-scopes).
+MCP алата зка читају низове опсега из позиваоца. Та провера је један од три независна простора имена. Пас једног дама није пас осталих. Правила су [три именска простора опсега](#three-scope-namespaces). Каталог алата је [MCP тоол сцопес](#mcp-tool-scopes).
 
-### Tri imenska prostora opsega
+### Три именска простора опсега
 
-`manage` na API ključu, `read:compression` na MCP alatu i `read` na `oma_live_…` pristupnom tokenu su tri različita odobrenja. Pozivaoci koji pošalju `read` pristupni token ruti za mutirajuće upravljanje dobijaju HTTP 403 `Access token scope 'read' is insufficient; 'write' required.` Taj rang je `scopeSatisfies`. On ne konsultuje MCP tabelu, a MCP matcher ga ne konsultuje.
+`manage` на API кључу, `read:compression` на MCP алату и `read` на `oma_live_…` приступном токену су три различита одобрења. Позиваоци који пошаљу `read` приступни токен на променљиву руту управљања добијају HTTP 403 `Access token scope 'read' is insufficient; 'write' required.` Тај ранг је `scopeSatisfies`. Не консултује MCP табелу, а MCP матцхер је не консултује.
 
-| Imenski prostor         | Akreditiv                                                 | Proveravač                      | Prolazak dozvoljava                                       |
-| :---------------------- | :-------------------------------------------------------- | :------------------------------ | :-------------------------------------------------------- |
-| Upravljanje API ključem | `api_keys.scopes`                                         | `hasManageScope`                | Upravljački REST za taj Bearer ključ                      |
-| API ključ aditivni      | isti niz, jedan tačan string                              | pomoćna funkcija navedena ispod | Samo tu jednu mogućnost                                   |
-| MCP opsezi alata        | isti niz, inače MCP `_meta`, inače `OMNIROUTE_MCP_SCOPES` | `scopeMatches`                  | Taj alat, kada je primena uključena                       |
-| Pristupni token         | `oma_live_…`                                              | `scopeSatisfies`                | Upravljačka ruta čija metoda i putanja zahtevaju taj rang |
+| Намеспаце               | Акредитив                                                                  | Цхецкер               | Пропусница дозвољава                               |
+| :---------------------- | :------------------------------------------------------------------------- | :-------------------- | :------------------------------------------------- |
+| Управљање АПИ кључевима | `api_keys.scopes`                                                          | `hasManageScope`      | Менаџмент REST за тај кључ носиоца                 |
+| Додатак за АПИ кључ     | исти низ, један тачан низ                                                  | доле наведен помоћник | Само та једна способност                           |
+| MCP опсег алата         | исти низ, иначе MCP `_meta` (само HTTP/SSE ), иначе `OMNIROUTE_MCP_SCOPES` | `scopeMatches`        | Тај алат, када је извршење укључено                |
+| Приступни токен         | `oma_live_…`                                                               | `scopeSatisfies`      | Рута управљања чији метод и пут захтевају тај ранг |
 
-Kreiranje svakog akreditiva je pokriveno u [Upravljačka autentifikacija](../guides/MANAGEMENT-AUTH.md).
+Ковање сваког акредитива је покривено [аутентификацијом управљања](../guides/MANAGEMENT-AUTH.md).
 
-#### Opsezi API ključa
+#### Опсези АПИ-кључева
 
-Jedan niz `api_keys.scopes` hrani dva posla. Oni koriste različite funkcije.
+Један `api_keys.scopes` низ храни два посла. Користе различите функције.
 
-**Upravljački REST.** `manage` i `admin` su članovi `MANAGEMENT_API_KEY_SCOPES` (`src/shared/constants/managementScopes.ts`). `hasManageScope` je ono što autorizuje upravljačke rute za taj ključ. `admin` je sposoban za upravljanje na tim rutama. Reč `admin` ovde nije rang pristupnog tokena i ne proširuje se na MCP opsege alata.
+**Манагемент REST.** `manage` и `admin` су чланови `MANAGEMENT_API_KEY_SCOPES` (`src/shared/constants/managementScopes.ts`). `hasManageScope` је оно што овлашћује руте управљања за тај кључ. `admin` је способан за управљање на тим рутама. Реч `admin` овде није ранг токена приступа и не проширује се на опсег MCP алата.
 
-**Aditivni stringovi.** Svaki je test tačnog članstva, i svaki ostaje izvan `MANAGEMENT_API_KEY_SCOPES`.
+**Адитивни низови.** Сваки од њих је тачан тест чланства и сваки остаје изван `MANAGEMENT_API_KEY_SCOPES`.
 
-| Opseg                          | Prolazak dozvoljava                                                                                                                                                    |
-| :----------------------------- | :--------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `mcp:connect`                  | Samo non-loopback `/api/mcp/` LOCAL_ONLY izuzetak (`hasMcpConnectOrManageScope`). Ključ sa `manage` ili `admin` i dalje prolazi taj izuzetak.                          |
-| `self:usage`                   | `GET /api/v1/me/status` za ovaj ključ (`src/app/api/v1/me/status/route.ts`). `POST /api/keys` dodaje ovaj opseg pri kreiranju (`normalizeSelfServiceScopesForCreate`). |
-| `self:account-quota`           | Uzvodne kvote naloga unutar tog statusnog paketa (`src/lib/usage/apiKeySelfService.ts`). Ruta statusa i dalje zahteva `self:usage`.                                    |
-| `policy:bypass-provider-quota` | Pozivi za inferenciju ovog ključa preskaču politiku kvote provajdera (`hasProviderQuotaBypassScope` u `src/sse/handlers/chat.ts`).                                     |
+| Обим                           | Пропусница дозвољава                                                                                                                                                      |
+| :----------------------------- | :------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| `mcp:connect`                  | Само изрезивање `/api/mcp/` LOCAL_ONLY без петље (`hasMcpConnectOrManageScope`). Кључ са `manage` или `admin` и даље пролази кроз то изрезивање.                          |
+| `self:usage`                   | `GET /api/v1/me/status` за овај кључ (`src/app/api/v1/me/status/route.ts`). `POST /api/keys` додаје овај опсег приликом креирања (`normalizeSelfServiceScopesForCreate`). |
+| `self:account-quota`           | Квоте упстреам налога унутар тог статусног терета (`src/lib/usage/apiKeySelfService.ts`). Статусна рута и даље захтева `self:usage`.                                      |
+| `policy:bypass-provider-quota` | Позиви закључивања овог кључа прескачу политику квоте добављача (`hasProviderQuotaBypassScope` у `src/sse/handlers/chat.ts`).                                             |
 
-#### Poklapanje
+#### Матцхинг
 
-Katalog je tabela pod [MCP opsezi alata](#mcp-tool-scopes). Ne tretirajte `MCP_SCOPE_LIST` u `src/shared/constants/mcpScopes.ts` kao taj katalog: to je originalni tipizirani podskup. Kasniji alati deklarišu dodatne opsege pored njega (`read:notion`, `read:skills`, `read:local-corpus`, i ostatak tabele).
+Каталог је табела под [MCP алатима](#mcp-tool-scopes). Не третирајте `MCP_SCOPE_LIST` у `src/shared/constants/mcpScopes.ts` као тај каталог: то је оригинални откуцани подскуп. Каснији алати декларишу даље опсеге поред њега (`read:notion`, `read:skills`, `read:local-corpus` и остатак табеле).
 
-`evaluateToolScopes` u `open-sse/mcp-server/scopeEnforcement.ts` dozvoljava poziv kada se svaki zahtevani opseg poklapa sa nekim dodeljenim opsegom:
+`evaluateToolScopes` у `open-sse/mcp-server/scopeEnforcement.ts` дозвољава позив када сваки тражени опсег одговара неком одобреном опсегу:
 
-- `*` se poklapa sa svakim zahtevanim opsegom.
-- Dodeljeni opseg koji se završava sa `*` poklapa se sa zahtevanim opsegom koji počinje prefiksom pre zvezdice. `read:*` se poklapa sa `read:compression`.
-- Svaki drugi dodeljeni opseg poklapa se samo sa identičnim zahtevanim stringom.
+- `*` одговара сваком траженом опсегу.
+- Одобрени опсег који се завршава на `*` одговара захтеваном опсегу који почиње префиксом пре звездице. `read:*` одговара `read:compression`.
+- Сваки други одобрени опсег одговара само идентичном траженом низу.
 
-Ključ čiji su opsezi `["manage"]` ne uspeva `scopeMatches` za `read:compression`. Isti poziv ne uspeva za `admin`, `mcp:connect`, `read` i `write` kada su to jedini dodeljeni stringovi. Ne postoji hijerarhija među MCP opsezima alata izvan završne `*`.
+Кључ чији су опсег `["manage"]` не успева `scopeMatches` за `read:compression`. Исти позив не успева за `admin`, `mcp:connect`, `read` и `write` када су то једини додељени стрингови. Не постоји хијерархија међу опсегима MCP алата изван задњег `*`.
 
-Primena je isključena osim ako `OMNIROUTE_MCP_ENFORCE_SCOPES=true` (podrazumevano `false`). Dok je isključena, `evaluateToolScopes` dozvoljava poziv i preskače katalog. Dok je uključena, HTTP koristi `api_keys.scopes` Bearer ključa kao `authInfo` (pogledajte [HTTP vezivanje opsega po ključu](#per-key-http-scope-binding-7895)). Kada se opsezi ključa ne razreše, dodeljeni skup se prebacuje na MCP `_meta`, a zatim na `OMNIROUTE_MCP_SCOPES`.
+`OMNIROUTE_MCP_ENFORCE_SCOPES=true` омогућава примену глобално (подразумевано `false`). Примена је такође обавезна кад год HTTP/SSE разреши опсег кључа из `authInfo`, а кључу недостаје `manage` или `admin`, укључујући захтеве упућене преко повратне петље. У преосталим токовима, глобална заставица контролише да ли `evaluateToolScopes` проверава каталог. HTTP/SSE повезује `api_keys.scopes` кључа носиоца са `authInfo` независно од те заставице (погледајте [Везивање опсега HTTP по кључу](#per-key-http-scope-binding-7895) ). Када се ниједан опсег кључева не разреши, додељени скуп пада на MCP `_meta` (поштова се само за HTTP/SSE позиваоце, унутар HTTP аутх контекста; `_meta` стдио позиваоца се игнорише јер га клијент контролише и не носи идентитет по позиваоцу), затим `OMNIROUTE_MCP_SCOPES`.
 
-#### Opsezi pristupnog tokena
+#### Опсези токена приступа
 
-`oma_live_…` tokeni (`src/lib/accessTokens/scopes.ts`) nose `read`, `write` ili `admin`. `scopeSatisfies` je rang: `admin` pokriva `write` i `read`, a `write` pokriva `read`. Nepoznati opsezi ne pokrivaju ništa.
+`oma_live_…` токени (`src/lib/accessTokens/scopes.ts`) носе `read`, `write` или `admin`. `scopeSatisfies` је ранг: `admin` покрива `write` и `read`, а `write` покрива `read`. Непознати домети не покривају ништа.
 
-`evaluateAccessTokenAuth` (`src/server/authz/accessTokenAuth.ts`) poredi taj rang sa `inferRequiredScope` (`src/server/authz/accessScopes.ts`):
+`evaluateAccessTokenAuth` (`src/server/authz/accessTokenAuth.ts`) упоређује тај ранг са `inferRequiredScope` (`src/server/authz/accessScopes.ts`):
 
-- `GET`, `HEAD` i `OPTIONS` zahtevaju `read`.
-- Svaka druga metoda zahteva `write`.
-- Putanje u `ADMIN_SCOPE_PREFIXES` zahtevaju `admin` za svaku metodu. `/api/mcp` je na toj listi, tako da `write` pristupni token i dalje ne može pozvati MCP HTTP površinu.
-- Putanje u `ADMIN_MUTATION_PREFIXES` zahtevaju `admin` samo za mutacije.
+- `GET`, `HEAD` и `OPTIONS` захтевају `read`.
+- Сваки други метод захтева `write`.
+- Путања у `ADMIN_SCOPE_PREFIXES` захтевају `admin` за сваки метод. `/api/mcp` је на тој листи, тако да `write` приступни токен и даље не може позвати MCP HTTP површину.
+- Путања у `ADMIN_MUTATION_PREFIXES` захтевају `admin` само за мутације.
+- Путања у `ADMIN_MUTATION_EXACT_PATHS` (`/api/settings`, `/api/settings/require-login`) захтевају `admin` само за мутације, а само на тој тачној путањи — друге `/api/settings/*` подруте задржавају `write`.
 
-`PATCH /api/keys/{id}` je mutacija i nije na tim administratorskim listama, tako da
-`read` token dobija 403
-`Access token scope 'read' is insufficient; 'write' required.`
-`write` ili `admin` pristupni token zadovoljava tu rutu. JWT kontrolne table,
-loopback CLI machine-id token, i API ključ sa `manage` ili `admin` uzimaju
-druge grane i nisu suženi ovim rangom.
+`PATCH /api/keys/{id}` је мутација и није на тим листама администратора, тако да `read` токен прима 403 `Access token scope 'read' is insufficient; 'write' required.` `write` или `admin` приступни токен задовољава ту руту. Контролна табла JWT, лоопбацк CLI машински ИД токен и API кључ са `manage` или `admin` заузимају друге гране и нису сужени овим рангом.
 
-Pristupni token koji prolazi `scopeSatisfies` za `/api/mcp` je prošao samo
-upravljačku kapiju. Pozivi alata i dalje pokreću `scopeMatches` u odnosu na
-API-key opsege. Rang pristupnog tokena nije ulaz za `scopeMatches`.
+Приступни токен који пролази `scopeSatisfies` за `/api/mcp` је очистио само капију управљања. Позиви алата и даље покрећу `scopeMatches` против опсега АПИ кључева. Ранг токена приступа није улаз за `scopeMatches`.
 
-### MCP opsezi alata
+### MCP опсег алата
 
-Provera opsega je centralizovana u `open-sse/mcp-server/scopeEnforcement.ts`.
-Svaki alat zahteva specifične opsege:
+Спровођење делокруга је централизовано у `open-sse/mcp-server/scopeEnforcement.ts`. Сваки алат захтева одређене опсеге:
 
-| Scope                 | Tools                                                                                                                                                                              |
-| :-------------------- | :--------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `read:health`         | `get_health`, `get_provider_metrics`, `simulate_route`, `explain_route`, `best_combo_for_task`, `db_health_check`                                                                  |
-| `read:combos`         | `list_combos`, `get_combo_metrics`, `simulate_route`, `best_combo_for_task`, `test_combo`                                                                                          |
-| `write:combos`        | `switch_combo`, `set_routing_strategy`                                                                                                                                             |
-| `read:quota`          | `check_quota`                                                                                                                                                                      |
-| `read:usage`          | `cost_report`, `get_session_snapshot`, `explain_route`                                                                                                                             |
-| `read:models`         | `list_models_catalog`                                                                                                                                                              |
-| `execute:completions` | `route_request`, `test_combo`                                                                                                                                                      |
-| `execute:search`      | `web_search`, `x_search`, `web_fetch`                                                                                                                                              |
-| `write:budget`        | `set_budget_guard`                                                                                                                                                                 |
-| `write:resilience`    | `set_resilience_profile`, `db_health_check`                                                                                                                                        |
-| `pricing:write`       | `sync_pricing`                                                                                                                                                                     |
-| `read:cache`          | `cache_stats`                                                                                                                                                                      |
-| `write:cache`         | `cache_flush`                                                                                                                                                                      |
-| `read:compression`    | `compression_status`, `list_compression_combos`, `compression_combo_stats`                                                                                                         |
-| `write:compression`   | `compression_configure`, `set_compression_engine`                                                                                                                                  |
-| `read:proxies`        | `oneproxy_fetch`, `oneproxy_rotate`, `oneproxy_stats`                                                                                                                              |
-| `read:notion`         | `notion_search`, `notion_get_page`, `notion_list_block_children`, `notion_query_database`, `notion_get_database`                                                                   |
-| `write:notion`        | `notion_append_blocks`                                                                                                                                                             |
-| `read:memory`         | `memory_search`                                                                                                                                                                    |
-| `write:memory`        | `memory_add`, `memory_clear`                                                                                                                                                       |
-| `read:skills`         | `skills_list`, `skills_executions`                                                                                                                                                 |
-| `write:skills`        | `skills_enable`                                                                                                                                                                    |
-| `execute:skills`      | `skills_execute`                                                                                                                                                                   |
-| `read:catalog`        | `agent_skills_list`, `agent_skills_get`, `agent_skills_coverage`                                                                                                                   |
-| `read:tools`          | `omniroute_tool_search`                                                                                                                                                            |
-| `read:radar`          | `omniroute_radar_catalog`                                                                                                                                                          |
-| `read:gamification`   | `gamification_profile`, `gamification_rank`, `gamification_leaderboard`, `gamification_badges`, `gamification_servers`, `gamification_anomalies`                                   |
-| `write:gamification`  | `gamification_invite`, `gamification_transfer`                                                                                                                                     |
-| `read:plugins`        | `plugin_list`, `plugin_executions`                                                                                                                                                 |
-| `write:plugins`       | `plugin_scan`, `plugin_install`, `plugin_uninstall`, `plugin_activate`, `plugin_deactivate`, `plugin_configure`                                                                    |
-| `read:obsidian`       | 13 alata za čitanje — `obsidian_list_vault`, `obsidian_read_note`, `obsidian_search_simple`, `obsidian_search_structured`, `obsidian_get_periodic_note`, `obsidian_sync_status`, … |
-| `write:obsidian`      | 9 alata za pisanje — `obsidian_write_note`, `obsidian_append_note`, `obsidian_patch_note`, `obsidian_move_note`, `obsidian_delete_note`, `obsidian_sync_trigger`, …                |
-| `read:local-corpus`   | `local_corpus_search`, `local_corpus_read`, `local_corpus_status`                                                                                                                  |
+| Обим                  | Алати                                                                                                                                                                             |
+| :-------------------- | :-------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `read:health`         | `get_health`, `get_provider_metrics`, `simulate_route`, `explain_route`, `best_combo_for_task`, `db_health_check`                                                                 |
+| `read:combos`         | `list_combos`, `get_combo_metrics`, `simulate_route`, `best_combo_for_task`, `test_combo`                                                                                         |
+| `write:combos`        | `switch_combo`, `set_routing_strategy`                                                                                                                                            |
+| `read:quota`          | `check_quota`                                                                                                                                                                     |
+| `read:usage`          | `cost_report`, `get_session_snapshot`, `explain_route`                                                                                                                            |
+| `read:models`         | `list_models_catalog`                                                                                                                                                             |
+| `execute:completions` | `route_request`, `test_combo`                                                                                                                                                     |
+| `execute:search`      | `web_search`, `x_search`, `web_fetch`                                                                                                                                             |
+| `write:budget`        | `set_budget_guard`                                                                                                                                                                |
+| `write:resilience`    | `set_resilience_profile`, `db_health_check`                                                                                                                                       |
+| `pricing:write`       | `sync_pricing`                                                                                                                                                                    |
+| `read:cache`          | `cache_stats`                                                                                                                                                                     |
+| `write:cache`         | `cache_flush`                                                                                                                                                                     |
+| `read:compression`    | `compression_status`, `list_compression_combos`, `compression_combo_stats`                                                                                                        |
+| `write:compression`   | `compression_configure`, `set_compression_engine`                                                                                                                                 |
+| `read:proxies`        | `oneproxy_fetch`, `oneproxy_rotate`, `oneproxy_stats`                                                                                                                             |
+| `read:notion`         | `notion_search`, `notion_get_page`, `notion_list_block_children`, `notion_query_database`, `notion_get_database`                                                                  |
+| `write:notion`        | `notion_append_blocks`                                                                                                                                                            |
+| `read:memory`         | `memory_search`                                                                                                                                                                   |
+| `write:memory`        | `memory_add`, `memory_clear`                                                                                                                                                      |
+| `read:skills`         | `skills_list`, `skills_executions`                                                                                                                                                |
+| `write:skills`        | `skills_enable`                                                                                                                                                                   |
+| `execute:skills`      | `skills_execute`                                                                                                                                                                  |
+| `read:catalog`        | `agent_skills_list`, `agent_skills_get`, `agent_skills_coverage`                                                                                                                  |
+| `read:tools`          | `omniroute_tool_search`                                                                                                                                                           |
+| `read:radar`          | `omniroute_radar_catalog`                                                                                                                                                         |
+| `read:gamification`   | `gamification_profile`, `gamification_rank`, `gamification_leaderboard`, `gamification_badges`, `gamification_servers`, `gamification_anomalies`                                  |
+| `write:gamification`  | `gamification_invite`, `gamification_transfer`                                                                                                                                    |
+| `read:plugins`        | `plugin_list`, `plugin_executions`                                                                                                                                                |
+| `write:plugins`       | `plugin_scan`, `plugin_install`, `plugin_uninstall`, `plugin_activate`, `plugin_deactivate`, `plugin_configure`                                                                   |
+| `read:obsidian`       | 13 алата за читање — `obsidian_list_vault`, `obsidian_read_note`, `obsidian_search_simple`, `obsidian_search_structured`, `obsidian_get_periodic_note`, `obsidian_sync_status`, … |
+| `write:obsidian`      | 9 алата за писање — `obsidian_write_note`, `obsidian_append_note`, `obsidian_patch_note`, `obsidian_move_note`, `obsidian_delete_note`, `obsidian_sync_trigger`, …                |
+| `read:local-corpus`   | `local_corpus_search`, `local_corpus_read`, `local_corpus_status`                                                                                                                 |
 
-Podržani su džoker opsezi: `read:*` dodeljuje sve opsege za čitanje, `*` dodeljuje pun pristup.
+Подржани су џокерски опсеги: `read:*` даје све опсеге за читање, `*` даје пуни приступ.
 
-### `mcp:connect` — uska mogućnost rute (#7895)
+### `mcp:connect` — могућност уске руте (#7895)
 
-Dostizanje HTTP/SSE MCP transporta (`/api/mcp/*`) sa adrese koja nije loopback zahteva `/api/mcp/` LOCAL_ONLY izuzetak (pogledajte `docs/security/ROUTE_GUARD_TIERS.md`). Istorijski gledano, taj izuzetak je prihvatao samo API ključ sa punim `manage`/`admin` opsegom — preširoko za pozivaoca koji treba samo da komunicira sa MCP-om. `src/shared/constants/managementScopes.ts` sada izvozi `MCP_CONNECT_SCOPE = "mcp:connect"`: aditivni, uski opseg (isti presedan kao `SELF_USAGE_SCOPE`) koji autorizuje SAMO `/api/mcp/` zaobilaženje u `src/server/authz/policies/management.ts` — ne dodeljuje nikakav drugi pristup rutama za upravljanje i namerno je izostavljen iz `MANAGEMENT_API_KEY_SCOPES`. Ključ koji poseduje `manage`/`admin` i dalje prolazi kroz izuzetak nepromenjen; `mcp:connect` je alternativa sa nižim privilegijama za udaljene pozivaoce koji koriste samo MCP, proverena putem `hasMcpConnectOrManageScope()`.
+Достизање HTTP/SSE MCP транспорта (`/api/mcp/*`) из спољне петље или поузданог LAN захтева издвајање `/api/mcp/` LOCAL_ONLY (погледајте `docs/security/ROUTE_GUARD_TIERS.md`). Историјски гледано, то издвајање је прихватало само пун `manage`/`admin` -scope API кључ — преширок за позиваоца који само треба да говори MCP. `src/shared/constants/managementScopes.ts` сада извози `MCP_CONNECT_SCOPE = "mcp:connect"`: адитивни, уски опсег (исти преседан као `SELF_USAGE_SCOPE`) који овлашћује ONLY `/api/mcp/` заобилазницу у `src/server/authz/policies/management.ts` — не даје никакав други приступ рути управљања и намерно се чува OUT од `MANAGEMENT_API_KEY_SCOPES`. Кључ који држи `manage`/`admin` и даље пролази кроз изрезивање непромењен; `mcp:connect` је алтернатива са нижим привилегијама за удаљене позиваоце само за МЦП, проверава се преко `hasMcpConnectOrManageScope()`.
 
-### Povezivanje HTTP opsega po ključu (#7895)
+### Везање опсега HTTP по кључу (#7895)
 
-Preko HTTP/SSE, `open-sse/mcp-server/httpTransport.ts` sada razrešava stvarne `api_keys.scopes` pozivaoca putem `resolveMcpCallerAuthInfo()` (`open-sse/mcp-server/httpAuthContext.ts`) i prosleđuje ih `transport.handleRequest(req, { authInfo })` MCP SDK-a, tako da `extra.authInfo.scopes` koji stižu do svakog poziva alata odražavaju sopstvene opsege Bearer ključa. `resolveCallerScopeContext()` iz `scopeEnforcement.ts` je već davao prioritet `authInfo`-u u odnosu na `_meta` i `OMNIROUTE_MCP_SCOPES` rezervni mehanizam okruženja — ovo samo popunjava taj prvi izvor najvišeg prioriteta, koji prethodno nije bio snabdeven preko HTTP-a. Kada se API ključ ne razreši (nema zaglavlja, nevažeći ključ), `authInfo` ostaje `undefined` i razrešavanje se nastavlja kroz postojeći `meta`/env lanac nepromenjeno. Ovo NE menja podrazumevanu vrednost `OMNIROUTE_MCP_ENFORCE_SCOPES` — sprovođenje i dalje mora biti eksplicitno omogućeno; ova promena samo čini da putanja po ključu ima prednost kada je to omogućeno. stdio nema identitet po pozivaocu (pogledajte `mcpCallerIdentity.ts`) i na njega to ne utiče — ostaje na `_meta`/env rezervnom lancu.
+Преко HTTP/SSE, `open-sse/mcp-server/httpTransport.ts` сада решава стварни `api_keys.scopes` позиваоца преко `resolveMcpCallerAuthInfo()` (`open-sse/mcp-server/httpAuthContext.ts`) и прослеђује га MCP SDK `transport.handleRequest(req, { authInfo })`, тако да `extra.authInfo.scopes` достигне сваки позив алата одражава сопствене опсеге кључа носиоца. `scopeEnforcement.ts`-ов `resolveCallerScopeContext()` је већ дао приоритет `authInfo` над `_meta` и `OMNIROUTE_MCP_SCOPES` енв резервним — ово само попуњава тај први извор највишег приоритета, који раније није био напајан преко HTTP. Када се ниједан API кључ не разреши (без заглавља, неважећи кључ), `authInfo` остаје `undefined` и резолуција пада на постојећи `meta`/енв ланац непромењена. стдио нема идентитет по позиваоцу (погледајте `mcpCallerIdentity.ts`) и на њега не утиче везивање по кључу — он прескаче `_meta` корак (`_meta` се поштује само унутар HTTP аутх контекста, #15159) и решава се само од `OMNIROUTE_MCP_SCOPES` енв кључа.
 
-## Promenljive okruženja
+**Спровођење је принудно за HTTP/SSE позиваоце уског опсега без обзира на `OMNIROUTE_MCP_ENFORCE_SCOPES`.** `open-sse/mcp-server/server.ts::withScopeEnforcement()` укључује примену опсега по алату безусловно (`shouldForceScopeEnforcement()` у `scopeEnforcement.ts`) кад год `resolveCallerScopeContext()` разреши `source === "authInfo"` (тј. право заглавље ауторизације HTTP по кључу, HTTP/SSE-only) AND тај кључ не садржи пун `manage`/`admin` опсег. Ово затвара празнину у којој би кључ који држи ONLY `mcp:connect` заобилазни обим — документован горе као не дозвољава ништа осим `/api/mcp/` LOCAL_ONLY изрезивања — иначе могао да позове сваки MCP алат када оператер омогући приступ remote/non-loopback MCP, једноставно зато што `OMNIROUTE_MCP_ENFORCE_SCOPES` подразумевано испоручује `false`. Кључ `manage`/`admin` преко HTTP, стдио позиваоца и HTTP токова без `authInfo` по кључу задржава понашање глобалне заставице. Лоцалхост не изузима HTTP позиваоца са уским опсегом кључева од обавезне провере.
 
-| Varijabla                               | Podrazumevano                        | Svrha                                                                                                                                             |
-| :-------------------------------------- | :----------------------------------- | :------------------------------------------------------------------------------------------------------------------------------------------------ |
-| `OMNIROUTE_BASE_URL`                    | `http://localhost:20128`             | Osnovni URL koji MCP server koristi prilikom pozivanja internih OmniRoute API-ja                                                                  |
-| `OMNIROUTE_API_KEY`                     | (prazno)                             | API ključ prosleđen kao `Authorization: Bearer` internim API pozivima                                                                             |
-| `OMNIROUTE_MCP_ENFORCE_SCOPES`          | `false` (samo `"true"` ga omogućava) | Kada je omogućeno, nedostajući opsezi odbijaju pozive alata i beleže `scope_denied:<razlog>` u logu revizije                                      |
-| `OMNIROUTE_MCP_SCOPES`                  | (prazno)                             | Lista dozvoljenih opsega razdvojenih zarezima koji se podrazumevano smatraju "dostupnim" (koristi se kada pozivalac ne obezbedi sopstvene opsege) |
-| `OMNIROUTE_MCP_COMPRESS_DESCRIPTIONS`   | (nije postavljeno = uključeno)       | Kada je postavljeno na `0/false/off/no`, onemogućava kompresiju MCP opisa u trenutku registracije                                                 |
-| `OMNIROUTE_MCP_DESCRIPTION_COMPRESSION` | (nije postavljeno = uključeno)       | Alternativni alias za istu opciju kao gore                                                                                                        |
-| `OMNIROUTE_MCP_FETCH_TIMEOUT_MS`        | `10000`                              | Budžet za prekid internih čitanja upravljanja (zdravlje, otpornost, kombinacije, kvota, korišćenje)                                               |
-| `OMNIROUTE_MCP_UPSTREAM_TIMEOUT_MS`     | `60000`                              | Budžet za prekid za skokove koji čekaju na provajdera (`route_request`, `web_search`, `web_fetch`)                                                |
-| `MCP_TOOL_DENY`                         | (nije postavljeno = bez filtera)     | Imena alata razdvojena zarezima koja treba izbaciti iz `tools/list` (smanjenje kardinalnosti alata — pogledajte dole)                             |
-| `MCP_TOOL_ALLOW`                        | (nije postavljeno = bez filtera)     | Imena alata razdvojena zarezima koja treba zadržati isključivo (režim liste dozvoljenih — pogledajte dole)                                        |
-| `DATA_DIR`                              | `~/.omniroute`                       | Fajl otkucaja srca se upisuje u `${DATA_DIR}/runtime/mcp-heartbeat.json`                                                                          |
+---
+
+## Променљиве окружења
+
+| Променљива                              | Подразумевано                        | Сврха                                                                                                                                                                                                                                                 |
+| :-------------------------------------- | :----------------------------------- | :---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `OMNIROUTE_BASE_URL`                    | `http://localhost:20128`             | Основа URL коју MCP сервер користи када позива OmniRoute интерни APIs                                                                                                                                                                                 |
+| `OMNIROUTE_API_KEY`                     | (празно)                             | API кључ се прослеђује као `Authorization: Bearer` интерним API позивима                                                                                                                                                                              |
+| `OMNIROUTE_MCP_ENFORCE_SCOPES`          | `false` (само `"true"` то омогућава) | Омогућава глобалне провере опсега алата; дениалс лог `scope_denied:<reason>`. Провере се увек примењују за HTTP/SSE позиваоце код којих `authInfo` по кључу недостаје `manage`/`admin`, чак и преко повратне петље. Други токови користе ову заставу. |
+| `OMNIROUTE_MCP_SCOPES`                  | (празно)                             | Листа дозвољених опсега раздвојених зарезима који се подразумевано сматрају „доступним“ (користи се када позивалац не обезбеди сопствене опсеге)                                                                                                      |
+| `OMNIROUTE_MCP_COMPRESS_DESCRIPTIONS`   | (поништи = укључено)                 | Када је подешено на `0/false/off/no`, онемогућава компресију описа MCP у време регистрације                                                                                                                                                           |
+| `OMNIROUTE_MCP_DESCRIPTION_COMPRESSION` | (поништи = укључено)                 | Алтернативни псеудоним за исти прекидач као горе                                                                                                                                                                                                      |
+| `OMNIROUTE_MCP_FETCH_TIMEOUT_MS`        | `10000`                              | Прекини буџет за интерно управљање читањима (здравље, отпорност, комбинације, квота, употреба)                                                                                                                                                        |
+| `OMNIROUTE_MCP_UPSTREAM_TIMEOUT_MS`     | `60000`                              | Поништи буџет за скокове који чекају код провајдера (`route_request`, `web_search`, `web_fetch`)                                                                                                                                                      |
+| `MCP_TOOL_DENY`                         | (поништи = без филтера)              | Називи алата раздвојени зарезима за избацивање из `tools/list` (смањење кардиналности алата — види доле)                                                                                                                                              |
+| `MCP_TOOL_ALLOW`                        | (поништи = без филтера)              | Имена алата раздвојена зарезима за чување искључиво (режим листе дозвољених — погледајте испод)                                                                                                                                                       |
+| `DATA_DIR`                              | `~/.omniroute`                       | Датотека откуцаја срца је уписана у `${DATA_DIR}/runtime/mcp-heartbeat.json`                                                                                                                                                                          |
 
 ---
 
@@ -430,7 +434,7 @@ Registri MCP alata, promptova i resursa mogu komprimovati opise u trenutku regis
 
 Kompresija opisa smanjuje metapodatke svakog alata; **smanjenje kardinalnosti alata** ide korak dalje smanjujući _koliko_ alata se uopšte objavljuje. Oglašavanje manjeg broja alata u `tools/list` manifestu smanjuje troškove tokena po zahtevu koje klijentov model plaća za katalog alata ("kompresija sloja 5"). Implementacija je čisti, bezstanja filter u `open-sse/mcp-server/toolCardinality.ts` (`reduceToolManifest`), povezan sa petljom registracije u `createMcpServer()` (`open-sse/mcp-server/server.ts`).
 
-**Opt-in, podrazumevano isključeno.** Filter se pokreće samo kada je postavljena bar jedna od dve promenljive okruženja; ako nijedna nije postavljena, svih 110 alata se objavljuje nepromenjeno.
+**Opt-in, podrazumevano isključeno.** Filter se pokreće samo kada je postavljena bar jedna od dve promenljive okruženja; ako nijedna nije postavljena, svih 129 alata se objavljuje nepromenjeno.
 
 | Varijabla        | Režim                                                                                   |
 | :--------------- | :-------------------------------------------------------------------------------------- |

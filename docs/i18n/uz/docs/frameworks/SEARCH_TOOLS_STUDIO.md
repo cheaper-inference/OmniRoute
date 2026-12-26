@@ -33,38 +33,38 @@ Search Tools Studio `/dashboard/search-tools` sahifasini oddiy qidiruv sinov may
 
 ---
 
-## Ichki oynalar
+## Yorliqlar
 
-### Qidiruv ichki oynasi
+### Qidiruv yorlig'i
 
-Mavjud `SearchForm` + `ResultsPanel` + `RerankPanel` komponentlarini ichki oynaga aylantiradi:
+Mavjud `SearchForm` + `ResultsPanel` + `RerankPanel` ni tabga aylantiradi:
 
-- So‘rov → natijalar (sarlavha, URL, parcha, muvofiqlik bali).
-- Sozlamalar panelidagi provayder metama’lumotlari (xarajat, kvota, holat).
-- Qayta saralash bo‘limi: qayta saralash modelini tanlash, natijalarni qayta tartiblash va `positionDelta` qiymatini ko‘rsatish.
-- Hech qanday qidiruv provayderi sozlanmaganida harakatga chorlov tugmasi mavjud bo‘sh holat.
+- Soʻrov → natijalari (sarlavha, URL, parcha, moslik balli).
+- Konfiguratsiya panelidagi provayder metamaʼlumotlari (narx, kvota, holat).
+- Qayta tartiblash bo'limi: qayta tartiblash modelini tanlang, natijalarni qayta tartiblang, `positionDelta` ko'rsating.
+- Qidiruv provayderlari sozlanmagan bo'lsa, CTA bilan bo'sh holat.
 - `SearchHistory.tsx` orqali qidiruv tarixi.
-- `POST /v1/search` chaqiriladi (mavjud endpoint, o‘zgarishlarsiz).
+- `POST /v1/search` chaqiradi (mavjud oxirgi nuqta, o'zgarishlar yo'q).
 
-### Ma’lumot ajratib olish ichki oynasi
+### Yorliqni qirib tashlash
 
-`POST /v1/web/fetch` orqali URL manzilidan kontent ajratib olish uchun yangi ichki oyna (05-rejada yaratilgan):
+`POST /v1/web/fetch` orqali URL dan tarkibni olish uchun yangi yorliq (05-rejada yaratilgan):
 
-- Kiritish: URL + to‘liq sahifa almashtirgichi + format tanlagichi (markdown / matn / HTML).
-- Yuborish → yuklash → `ScrapeResult.tsx` orqali ko‘rsatish.
-- `ScrapeResult` markdown ko‘rinishini va xom ma’lumot almashtirgichini ko‘rsatadi.
-- Cheklov: agar javob tanasi **256 KB** dan katta bo‘lsa, UI `(qisqartirilgan, xom ma’lumotni ko‘rish)` yozuvini ko‘rsatadi va xom ma’lumotni Monaco modal oynasida ochadi (D21).
-- Metama’lumotlar paneli: provayder (firecrawl/jina-reader/tavily-search/tinyfish/nimble-search/anysearch-search), kechikish, xarajat, javob hajmi, havolalar soni.
-- `useScrapeFetch.ts` hook’idan foydalanadi.
+- Kirish: URL + to‘liq sahifali + formatini tanlash moslamasi (markdown / text / HTML).
+- → fetch → render `ScrapeResult.tsx` yuboring.
+- `ScrapeResult` markdown oldindan ko'rish + raw almashuvini ko'rsatadi.
+- Cap: agar javob tanasi >** 256 KB** , UI `(truncated, view raw)` ko'rsatadi va Monako modali (D21) da raw ochadi.
+- Metadata paneli: provayder (firecrawl/jina-reader/tavily-search/tinyfish/nimble-search/anysearch-search/parallel-search/keenable-search), kechikish, narx, javob hajmi, havolalar soni.
+- `useScrapeFetch.ts` kancasidan foydalanadi.
 
-### Taqqoslash ichki oynasi
+### Tabni solishtiring
 
-Bir xil so‘rov/URL’ni **4 tagacha provayderda parallel ravishda** bajaradi (D22):
+gacha bo'ylab bir xil query/URL ishlaydi** 4 ta provayder parallel ravishda** (D22):
 
 - Har bir provayder uchun yonma-yon ustunlar.
-- Ko‘rsatkichlar: kechikish, xarajat, natijalar soni, javob hajmi.
-- Qidiruv uchun URL mosligini hisoblash (dastlabki natijaga nisbatan umumiy URL’lar soni).
-- Har bir provayder uchun `POST /v1/search` (qidiruv) yoki `POST /v1/web/fetch` (ma’lumot ajratib olish) chaqiriladi.
+- Ko'rsatkichlar: kechikish, narx, natijalar soni, javob hajmi.
+- Qidiruv uchun URL bir-biriga mos kelishini hisoblash (birgalikda URLs soni va dastlabki natija).
+- Har bir provayder uchun `POST /v1/search` (qidirish) yoki `POST /v1/web/fetch` (scrape) qo'ng'iroqlari.
 
 ---
 
@@ -99,13 +99,27 @@ Bir xil so‘rov/URL’ni **4 tagacha provayderda parallel ravishda** bajaradi (
 
 ## Provayderlar katalogi
 
-`ProviderCatalog.tsx` provayderlarning to‘liq ro‘yxatini `GET /api/search/providers` orqali taqdim etadi
-(F4 da olish provayderlarini qo‘shish uchun kengaytirilgan):
+### DeepSeek Qidirish va olish
 
-| `kind` | `"search"` (20 ta provayder) yoki `"fetch"` (firecrawl, jina-reader, tavily-search, tinyfish, nimble-search, anysearch-search) |
+The**DeepSeek qidiruvi** karta tegishli** Provayderlarni qidirish** `/dashboard/providers` da, Qidiruv va Fetch imkoniyatlari bilan. DeepSeek chat modelidan mustaqil APIs mustaqil DeepSeek vositalaridan foydalanadi. `deepseek-search` ga DeepSeek API kalitini qo‘shing yoki qidiruv va olish marshrutlariga faol `deepseek` chat ulanishidan foydalanishiga ruxsat bering. API-kalitli ulanish cheklovlari hali ham ushbu zaxira uchun amal qiladi.
 
-Holat so‘rov yuborilgan paytda hisob ma’lumotlari mavjudligi va barcha kalitlar ayni vaqtda
-kutish rejimida ekanligini tekshirish orqali **aniqlanadi**.
+`POST /v1/search` faqat so'rov unga nom berganda DeepSeek Search-dan foydalanadi. `provider` so'rov, hatto DeepSeek ulanishi faol bo'lsa ham, boshqa qidiruv provayderlari orasidan tanlashda davom etadi.
+
+`provider: "deepseek-search"` `POST /v1/search` yoki `POST /v1/web/fetch` bilan foydalaning (mavjud MCP veb vositalari orqali ham mavjud). Qidiruv qo'shimcha ravishda `deepseek` taxallus so'rovini qabul qiladi. Qidiruv veb-natijalarni, 1–50 ta natijalarni va 1–128 Unicode belgilaridan iborat soʻrovlarni, shu jumladan filtrlarni qoʻllab-quvvatlaydi. `domain_filter`, `language` va day/week/month/year `time_range` xaritasi operatorlarni so'rash uchun. Mavjud so'rov operatorlari saqlanadi. `provider_options` `need_content`, `ori_question` va IP-ga asoslangan `localization` qo'llab-quvvatlaydi; `content_options.full_page` `need_content` ham faollashtiradi.
+
+Mamlakat, sahifalash ofseti, soatlik diapazonlar va `content_options.max_characters` jimgina e'tibordan chetda qolmaydi. Fetch HTTP(S) URLs o‘rnatilgan hisob ma’lumotlarisiz qabul qiladi, faqat Markdownni qaytaradi, qaytarilgan kontentni 100 000 belgidan kattaroq qilib qo‘yadi va skanerlash chuqurligini yoki selektorlarni kutishni qo‘llab-quvvatlamaydi. Ikkala yuqori oqim so'nggi nuqtalari ham o'rnatilgan va API kalitini himoya qilish uchun qayta yo'naltirishlar o'chirilgan.
+
+Har bir muvaffaqiyatli bo'sh bo'lmagan yuqori oqim so'rovi xarajatlari** $0,00075** , natijalar sonidan mustaqil. Bo'sh qidiruv natijalari va muvaffaqiyatsizliklar nolga teng; keshlangan qidiruv javoblari boshqa yuqori oqim qo'ng'iroqlarini amalga oshirmaydi. Bu mustaqil API narxi: DeepSeek server tomonidagi asboblar orqali ishlaydigan modelni qidirish har bir so'rov uchun hisoblanmaydi (faqat model tokenlari). [Rasmiy Search & Fetch qoʻllanmasiga](https://api-docs.deepseek.com/guides/search/) qarang.
+
+### Katalog javobi
+
+`ProviderCatalog.tsx` `GET /api/search/providers` dan to‘liq provayderlar ro‘yxatini ochib beradi (F4 da kengaytirilgan, olib keluvchi provayderlarni o‘z ichiga oladi):
+
+| `kind` | `"search"` (24 ta provayder) yoki `"fetch"` (firecrawl, jina-reader, tavily-search, tinyfish, nimble-search, anysearch-search, parallel-search, eenable-search) |
+
+Holati shunday** so'rov vaqtida olingan** hisob ma'lumotlari mavjudligini va barcha kalitlar hozirda sovutish rejimida ekanligini tekshirish orqali.
+
+`codex-search` (Codex Web Search) ning oʻziga xos kaliti yoʻq: u bogʻlangan Codex (ChatGPT) hisobini qayta ishlatadi, shuning uchun har bir qidiruv ChatGPT obuna kvotasini sarflaydi va taxminan 10–40 soniya vaqt oladi. So'rov unga nom berganda ishlaydi; avtomatik tanlash uchun `CODEX_SEARCH_AUTO_FALLBACK_ENABLED` xususiyat bayrog'i kerak (sukut bo'yicha o'chirilgan).
 
 ---
 
@@ -117,18 +131,18 @@ API kaliti to‘ldiruvchisi har doim `$OMNIROUTE_API_KEY` (D11, Playground Studi
 
 ---
 
-## Bekenddagi o‘zgarishlar
+## Backend o'zgarishlar
 
-Bu funksiya uchun faqat bitta bekend o‘zgarishi talab qilindi:
+Ushbu xususiyat uchun faqat bitta orqa qismni o'zgartirish kerak edi:
 
 ### Kengaytirilgan `GET /api/search/providers`
 
-`src/app/api/search/providers/route.ts` quyidagilar uchun kengaytirildi:
+`src/app/api/search/providers/route.ts` kengaytirildi:
 
-- Barcha 6 ta olish provayderini (`firecrawl`, `jina-reader`, `tavily-search`, `tinyfish`, `nimble-search`, `anysearch-search`) massivga kiritish.
-- Har bir elementga `kind: "search" | "fetch"` qo‘shish.
-- Joriy hisob ma’lumotlari holatidan kelib chiqib aniqlanadigan `status: "configured" | "missing" | "rate_limited"` maydonini qo‘shish.
-- Orqaga moslikni saqlash — mavjud maydonlar (`id`, `name` va boshqalar) o‘zgartirilmagan.
+- Massivga har bir olib keluvchi provayderni (`firecrawl`, `jina-reader`, `tavily-search`, `tinyfish`, `nimble-search`, `anysearch-search`, `parallel-search`, `keenable-search`) qo'shing.
+- Har bir elementga `kind: "search" | "fetch"` qo'shing.
+- Jonli hisob ma'lumotlari holatidan olingan `status: "configured" | "missing" | "rate_limited"` qo'shing.
+- `id` — `name` va boshqalar) orqaga qarab muvofiqligini o'zgarishsiz saqlang.
 
 ---
 

@@ -4,28 +4,24 @@
 
 ---
 
-> **Chanzo rasmi:** `open-sse/utils/publicCreds.ts`
-> **Majaribio:** `tests/unit/publicCreds.test.ts`
-> **Ilisasishwa mwisho:** 2026-08-07 — v3.8.50
-> **Hadhira:** Wahandisi wanaounganisha watoa huduma wanaosambaza OAuth client_id / client_secret / Firebase Web API keys za umma katika CLI zao za umma.
-> **Hali:** **LAZIMA** kwa msimbo wote mpya unaopachika vitambulishi vya chanzo asili.
+> **Chanzo cha ukweli:** `open-sse/utils/publicCreds.ts`** Majaribio:** `tests/unit/publicCreds.test.ts`** Hadhira:** Wahandisi wanaojumuisha watoa huduma wanaosafirisha vitufe vya OAuth client_id / client_secret / Firebase Web API katika CLIs zao za umma.** Hali:****MANDATORY** kwa msimbo wote mpya unaopachika vitambulishi vya juu.
 
 ## Kwa nini hii ipo
 
-- [OAuth 2.0 kwa programu asilia (PKCE)](https://developers.google.com/identity/protocols/oauth2/native-app) — OAuth client_id / client_secret za programu zilizosakinishwa ni za umma; PKCE ndiyo inayotoa usalama halisi.
-- [Firebase API keys](https://firebase.google.com/docs/projects/api-keys) — Vitambulishi vya wateja wa Web ni vya umma kwa makusudi.
+- [OAuth 2.0 kwa programu asili (PKCE)](https://developers.google.com/identity/protocols/oauth2/native-app) — OAuth client_id / client_secret kwa programu zilizosakinishwa ni za umma; PKCE hutoa usalama halisi.
+- Vitambulishi vya wateja wa Wavuti [vya Firebase API](https://firebase.google.com/docs/projects/api-keys) — vinaonekana hadharani kulingana na muundo.
 
-OmniRoute lazima ipachike thamani hizi ili watumiaji ambao hawasanidi `.env` bado wapate mtiririko wa OAuth unaofanya kazi moja kwa moja. Bila chaguo-msingi lililopachikwa, watoa huduma wa Gemini / Antigravity huacha kufanya kazi kwa mtumiaji yeyote anayefuata njia ya "nakili tu na uendeshe".
+OmniRoute lazima ipachike thamani hizi ili watumiaji ambao hawasanidi `.env` bado wapate mtiririko wa OAuth unaofanya kazi nje ya kisanduku. Bila njia mbadala iliyopachikwa, watoa huduma wa Gemini / Antigravity huacha kufanya kazi kwa mtumiaji yeyote anayefuata njia ya "kuiga na kukimbia".
 
-Hata hivyo, thamani halisi kama `AIzaSy…`, `GOCSPX-…`, `…apps.googleusercontent.com` hutambuliwa na **GitHub Secret Scanning**, **Semgrep**, na vichanganuzi vingine vinavyofanana vya ruwaza. Kila toleo huwa mtiririko wenye kelele wa tahadhari zisizo sahihi, ulinzi wa push huzuia commit halali, na waendeshaji huacha kuamini mkondo wa tahadhari.
+Walakini, maadili halisi kama `AIzaSy…`, `GOCSPX-…`, `…apps.googleusercontent.com` yanalinganishwa na** Uchanganuzi wa Siri wa GitHub** ,** Semgrep** , na vichanganuzi vya muundo sawa. Kila toleo huwa mtiririko wa kelele wa chanya za uwongo, ulinzi wa kushinikiza huzuia ahadi halali, na waendeshaji huacha kuamini mipasho ya arifa.
 
-Kisaidizi cha `open-sse/utils/publicCreds.ts` hutatua masharti yote mawili kwa wakati mmoja:
+Msaidizi wa `open-sse/utils/publicCreds.ts` hutatua vizuizi vyote viwili mara moja:
 
-- Hupachika kitambulishi cha umma kama **mfuatano wa byte uliofichwa kwa XOR** (hakuna ruwaza ya kichanganuzi katika chanzo).
-- Hukisimbua wakati wa utekelezaji kupitia `decodePublicCred` / `resolvePublicCred`.
-- Hutambua thamani ghafi ambazo tayari zinafuata viambishi awali vinavyojulikana (`AIza`, `GOCSPX-`, `<digits>-<32hex>.apps.googleusercontent.com`, `Iv1.<hex>`) na kuzipitisha bila kuzibadilisha, hivyo watumiaji wenye thamani ghafi katika `.env` zao zilizopo wanaendelea kufanya kazi bila **uhamishaji wowote**.
+- Hupachika kitambulisho cha umma kama a** Mfuatano wa baiti uliofichwa na XOR** (hakuna muundo wa skana katika chanzo).
+- Inasimbua wakati wa utekelezaji kupitia `decodePublicCred` / `resolvePublicCred`.
+- Hutambua thamani mbichi ambazo tayari zinafuata viambishi awali vinavyojulikana (`AIza`, `GOCSPX-`, `<digits>-<32hex>.apps.googleusercontent.com`, `Iv1.<hex>`) na kuzipitisha bila kubadilika, ili watumiaji walio na thamani mbichi katika `.env` zao zilizopo waendelee kufanya kazi nazo.** uhamiaji sifuri** .
 
-Huu ni **ufichaji, si usimbaji fiche.** Mtu yeyote anayesoma chanzo anaweza kurejesha thamani — jambo ambalo ni sawa kwa sababu thamani hiyo ni ya umma kwa makusudi. Lengo pekee ni kuepuka ulinganishaji wa regex wa vichanganuzi.
+Hii ni** obfuscation, si usimbaji fiche.** Mtu yeyote anayesoma chanzo anaweza kurejesha thamani — ambayo ni sawa kwa sababu thamani ni ya umma kwa muundo. Lengo pekee ni kuzuia mechi za regex za skana.
 
 ## Ruwaza ya lazima
 

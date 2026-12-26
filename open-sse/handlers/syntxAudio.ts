@@ -4,7 +4,6 @@
  */
 import { CORS_HEADERS } from "../utils/cors.ts";
 import { errorResponse, sanitizeErrorMessage } from "../utils/error.ts";
-import { audioStreamResponse } from "../utils/audioResponse.ts";
 import { saveCallLog } from "@/lib/usageDb";
 import {
   SyntxMediaError,
@@ -17,6 +16,7 @@ import {
   transcribeSyntxAudio,
 } from "../services/syntxMedia.ts";
 import { looksLikeJwt } from "../services/syntxAuth.ts";
+import { upstreamAudioContentType } from "../utils/remoteMediaFetch.ts";
 
 type Creds = {
   apiKey?: string;
@@ -66,8 +66,11 @@ export async function handleSyntxSpeech({
     });
     const url = firstMediaUrl(result, "audio") || result.media[0]?.url;
     if (!url) return errorResponse(502, "SYNTX speech completed without an audio URL");
-    const audioRes = await fetchImpl(url);
-    return audioStreamResponse(audioRes);
+    const { bytes, contentType } = await fetchSyntxMediaBytes(url);
+    return new Response(new Uint8Array(bytes), {
+      status: 200,
+      headers: { ...CORS_HEADERS, "Content-Type": upstreamAudioContentType(contentType) },
+    });
   } catch (error) {
     const status = error instanceof SyntxMediaError ? error.status : 502;
     return errorResponse(
@@ -127,6 +130,7 @@ async function runSyntxMusicJob(options: {
   startTime: number;
   log?: { info?: (...args: unknown[]) => void; error?: (...args: unknown[]) => void };
   fetchImpl: typeof fetch;
+  signal?: AbortSignal | null;
 }) {
   const { aiName, modelType } = resolveSyntxMediaTarget(options.model, "music");
   const settings = mapSyntxAudioRequestSettings(aiName, modelType, options.body);
@@ -142,7 +146,7 @@ async function runSyntxMusicJob(options: {
   const url = firstMediaUrl(result, "audio") || result.media[0]?.url;
   if (!url) {
     return {
-      success: false,
+      success: false as const,
       status: 502,
       error: "SYNTX music generation completed without an audio URL",
     };
@@ -150,7 +154,7 @@ async function runSyntxMusicJob(options: {
   const item = await musicItemFromUrl(
     url,
     String(options.body.response_format || "").toLowerCase() === "b64_json",
-    options.fetchImpl
+    options.signal ?? null
   );
   saveCallLog({
     method: "POST",
@@ -161,17 +165,17 @@ async function runSyntxMusicJob(options: {
     duration: Date.now() - options.startTime,
   }).catch(() => {});
   options.log?.info?.("MUSIC", `SYNTX generated music via ${options.model}`);
-  return { success: true, data: { created: Math.floor(Date.now() / 1000), data: [item] } };
+  return { success: true as const, data: { created: Math.floor(Date.now() / 1000), data: [item] } };
 }
 
 async function musicItemFromUrl(
   url: string,
   wantsBase64: boolean,
-  fetchImpl: typeof fetch
+  signal: AbortSignal | null
 ): Promise<{ url?: string; b64_json?: string; format: string }> {
   if (!wantsBase64) return { url, format: "mp3" };
   return {
-    b64_json: (await fetchSyntxMediaBytes(url, fetchImpl)).bytes.toString("base64"),
+    b64_json: (await fetchSyntxMediaBytes(url, { signal })).bytes.toString("base64"),
     format: "mp3",
   };
 }
@@ -183,6 +187,7 @@ export async function handleSyntxMusicGeneration({
   credentials,
   log,
   fetchImpl = fetch,
+  signal = null,
 }: {
   model: string;
   provider: string;
@@ -190,16 +195,21 @@ export async function handleSyntxMusicGeneration({
   credentials: Creds | null | undefined;
   log?: { info?: (...args: unknown[]) => void; error?: (...args: unknown[]) => void };
   fetchImpl?: typeof fetch;
+  signal?: AbortSignal | null;
 }) {
   const startTime = Date.now();
   const prompt = typeof body.prompt === "string" ? body.prompt.trim() : "";
   if (!prompt) {
-    return { success: false, status: 400, error: "Prompt is required for SYNTX music generation" };
+    return {
+      success: false as const,
+      status: 400,
+      error: "Prompt is required for SYNTX music generation",
+    };
   }
   const token = tokenFrom(credentials);
   if (!looksLikeJwt(token)) {
     return {
-      success: false,
+      success: false as const,
       status: 401,
       error: "Missing SYNTX JWT — paste the Authorization Bearer token from syntx.ai",
     };
@@ -215,11 +225,12 @@ export async function handleSyntxMusicGeneration({
       startTime,
       log,
       fetchImpl,
+      signal,
     });
   } catch (error) {
     const status = error instanceof SyntxMediaError ? error.status : 502;
     const message = sanitizeErrorMessage(error instanceof Error ? error.message : error);
     log?.error?.("MUSIC", `SYNTX music generation failed: ${message}`);
-    return { success: false, status, error: message || "SYNTX music generation failed" };
+    return { success: false as const, status, error: message || "SYNTX music generation failed" };
   }
 }

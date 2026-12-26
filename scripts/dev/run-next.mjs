@@ -12,6 +12,7 @@ import { createNextUpgradeRelay } from "./next-upgrade-relay.mjs";
 import { ensurePeerStampToken, stampPeerIp } from "./peer-stamp.mjs";
 import methodGuard from "./http-method-guard.cjs";
 import headResponseGuard from "./head-response-guard.cjs";
+import h2cUpgradeGuard from "./h2c-upgrade-guard.cjs";
 import { ensureNativeSqlite } from "./ensure-native-sqlite.mjs";
 import { isTurbopackCacheCorruption, purgeAllTurbopackCaches } from "./turbopackCacheHeal.mjs";
 import { randomUUID } from "node:crypto";
@@ -22,6 +23,7 @@ import { listenWithRetry } from "./listen-with-retry.mjs";
 
 const { maybeHandleDisallowedMethod } = methodGuard;
 const { wrapRequestListenerWithHeadResponseGuard } = headResponseGuard;
+const { handleH2cUpgrade, withH2cUpgradeGuard } = h2cUpgradeGuard;
 
 // Pre-read DATA_DIR from local .env before bootstrap resolves paths
 if (!process.env.DATA_DIR) {
@@ -30,7 +32,7 @@ if (!process.env.DATA_DIR) {
     const match = raw.match(/^DATA_DIR=(.+)$/m);
     if (match?.[1]?.trim()) process.env.DATA_DIR = match[1].trim();
   } catch {
-    /* .env ausente ou ilegível — ok, bootstrap usa o padrão */
+    /* .env missing or unreadable — fine, bootstrap uses the default */
   }
 }
 
@@ -48,8 +50,7 @@ if (fs.existsSync(rootAppDir) && fs.statSync(rootAppDir).isDirectory()) {
 const mode = process.argv[2] === "start" ? "start" : "dev";
 const dev = mode === "dev";
 
-// Self-heal a stale better-sqlite3 native binary after a Node version switch
-// (nvm 22 <-> 24) before bootstrap touches the DB. No-op when the ABI matches.
+// Report loader failures with a manual repair hint before bootstrap touches the DB.
 if (dev) {
   ensureNativeSqlite();
 }
@@ -201,6 +202,7 @@ async function start() {
   });
 
   const server = http.createServer(
+    withH2cUpgradeGuard(),
     wrapRequestListenerWithHeadResponseGuard((req, res) => {
       // Absorb client-abort errors (browser closes the socket during
       // navigation/HMR/bfcache) on the request/response streams so they never
@@ -222,8 +224,15 @@ async function start() {
   const mainServerTimeouts = getMainServerTimeoutConfig();
   server.keepAliveTimeout = mainServerTimeouts.keepAliveTimeoutMs;
   server.headersTimeout = mainServerTimeouts.headersTimeoutMs;
+  if (mainServerTimeouts.tcpKeepAliveInitialDelayMs > 0) {
+    server.on("connection", (socket) => {
+      socket.setKeepAlive(true, mainServerTimeouts.tcpKeepAliveInitialDelayMs);
+    });
+  }
   server.on("upgrade", async (req, socket, head) => {
     try {
+      // Older Node 24 versions deliver h2c to the upgrade listener.
+      if (handleH2cUpgrade(server, req, socket, head)) return;
       const responsesWsHandled = await responsesWsProxy.handleUpgrade(req, socket, head);
       if (responsesWsHandled) return;
       const handled = await wsBridge.handleUpgrade(req, socket, head);

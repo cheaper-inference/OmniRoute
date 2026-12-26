@@ -32,91 +32,91 @@ Kliento užklausa
 
 ## Glaudinimo režimai
 
-### Išjungtas
+### Išjungta
 
 Glaudinimas netaikomas. Visi pranešimai perduodami nepakeisti.
 
-### Lengvas režimas (~15 % sutaupoma, <1 ms delsa)
+### Lite režimas (~15 % sutaupoma, <1 ms delsa)
 
-Saugiausias režimas — jokių semantinių pakeitimų, tik formatavimo sutvarkymas:
+Saugiausias režimas — formatavimo valymas. Jo įrankių rezultatų sutrumpinimas yra nuostolingas, todėl numatytasis
+kelias (be `allow-lossy`, `engine:lite` arba pavadinto derinio parinkties) paleidžia lite režimą su
+`compressToolResults: false`: ankstesni įrankių rezultatai pasiekia teikėją nepakeisti.
 
-| Metodas                  | Aprašymas                                                          |
-| ------------------------ | ------------------------------------------------------------------ |
-| `collapseWhitespace`     | Sujungia kelias tuščias eilutes ir pašalina tarpus eilučių galuose |
-| `dedupSystemPrompt`      | Pašalina pasikartojančius sistemos pranešimus                      |
-| `compressToolResults`    | Suglaudina išsamią įrankių ar funkcijų išvestį                     |
-| `removeRedundantContent` | Pašalina pasikartojančias instrukcijas                             |
-| `replaceImageUrls`       | Sutrumpina base64 vaizdų duomenų URI                               |
+| Technika                 | Aprašymas                                                                                                       |
+| ------------------------ | --------------------------------------------------------------------------------------------------------------- |
+| `collapseWhitespace`     | Sujungia nuoseklias tuščias eilutes ir pašalina eilučių pabaigos tarpus                                         |
+| `dedupSystemPrompt`      | Pašalina pasikartojančius sisteminius pranešimus                                                                |
+| `compressToolResults`    | Sutrumpina ankstesnius įrankių rezultatus iki lite režimo ribos (nuostolingai: tik su aiškiu užklausos leidimu) |
+| `removeRedundantContent` | Pašalina pasikartojančias instrukcijas                                                                          |
+| `replaceImageUrls`       | Sutrumpina bazines64 vaizdų duomenų URI                                                                         |
 
-**Geriausiai tinka:** nuolatiniam naudojimui ir saugai itin svarbioms darbo eigoms.
+**Geriausiai tinka:** nuolatiniam naudojimui, saugai svarbioms darbo eigoms.
 
 ### Standartinis režimas (~30 % sutaupoma)
 
-Įkvėptas [Caveman](https://github.com/JuliusBrussee/caveman) — pašalina perteklinius žodžius ir daugiažodes formuluotes, išsaugodamas prasmę:
+Įkvėptas [Caveman](https://github.com/JuliusBrussee/caveman) — pašalina užpildančius žodžius ir perteklinę formuluotę, išsaugodamas prasmę:
 
-- Pašalina perteklinius žodžius („prašau“, „manau“, „iš esmės“, „tiesą sakant“)
-- Sutrumpina daugiažodes frazes („tam, kad“ → „kad“, „dėl to, kad“ → „nes“)
-- Pašalina mandagų neužtikrintumą („Ar galėtumėte...“, „Jei tik galėtumėte...“)
-- Daugiau nei 30 reguliariųjų išraiškų taisyklių, pritaikytų programavimo užklausoms
+- Pašalina užpildančius žodžius („please“, „I think“, „basically“, „actually“)
+- Sutrumpina perteklines frazes („in order to“ → „to“, „as a result of“ → „because“)
+- Pašalina mandagų atsargumą („Would you mind...“, „If you could possibly...“)
+- Daugiau nei 30 reguliariųjų reiškinių taisyklių, pritaikytų programavimo užklausoms
 
-**Geriausiai tinka:** kasdienėms programavimo darbo eigoms ir išlaidas kontroliuojančioms komandoms.
+**Geriausiai tinka:** kasdienėms programavimo darbo eigoms, sąnaudoms jautrioms komandoms.
 
 ### Agresyvus režimas (~50 % sutaupoma)
 
-Išmanus istorijos valdymas ilgoms sesijoms:
+Išmanus ilgų seansų istorijos valdymas:
 
-- **Pranešimų sendinimas** — senesni pranešimai palaipsniui vis labiau glaudinami
-- **Įrankių rezultatų glaudinimas** — ilga įrankių išvestis sutrumpinama arba praleidžiama (pirmosios ir paskutinės eilutės,
-  atitinkančių eilučių filtravimas, JSON raktų sutankinimas)
-- **Struktūrinio vientisumo apsaugos** — užtikrina, kad `tool_use` ir `tool_result` poros išliktų suderintos
-- **Konteksto lango paisymas** — atsižvelgia į kiekvieno modelio žetonų ribas
+- **Pranešimų senėjimas** — senesni pranešimai laipsniškai glaudinami
+- **Įrankių rezultatų glaudinimas** — ilgi įrankių rezultatai sutrumpinami arba praleidžiami (pirmosios / paskutinės eilutės,
+  eilučių filtravimas pagal atitiktį, JSON raktų glaudinimas)
+- **Struktūrinio vientisumo apsaugos** — užtikrina, kad `tool_use` + `tool_result` poros išliktų nuoseklios
+- **Konteksto lango suvokimas** — atsižvelgia į konkretaus modelio žetonų ribas
 
-**Geriausiai tinka:** ilgoms derinimo sesijoms ir didelėms kodų bazėms.
+**Geriausiai tinka:** ilgiems derinimo seansams, didelėms kodų bazėms.
 
 ### Ultra režimas (~75 % sutaupoma)
 
-Didžiausias glaudinimas situacijoms, kai itin svarbu taupyti žetonus:
+Maksimalus glaudinimas žetonams jautriems scenarijams:
 
-- **Euristinis genėjimas** — įverčiais pagrįstas prozos žetonų genėjimas
-- **Struktūros išsaugojimas** — atitverti kodo blokai, įterptinis kodas, URL ir identifikatoriai
-  pakeičiami žymekliais ir vėliau atkuriami pažodžiui; jie niekada negenimi
-- **Pasirinktinė SLM pakopa** — sukonfigūravus mažą vietinį modelį, jis gali patikslinti genėjimą
-- Nepriklauso nuo agresyvaus režimo: nevykdo pranešimų sendinimo, įrankių rezultatų glaudinimo
-  ar atsarginio apibendrinimo (tik SLM pakopos triktis gali nukreipti atsarginę eigą per
-  agresyvų režimą)
+- **Heuristinis genėjimas** — pagal balą atliekamas prozos žetonų genėjimas
+- **Struktūros išsaugojimas** — aptverti kodo blokai, įterptasis kodas, URL ir identifikatoriai pažymimi ir vėl įterpiami pažodžiui, niekada negenimi
+- **Pasirinktinis SLM lygmuo** — sukonfigūravus, nedidelis vietinis modelis gali patikslinti genėjimą
+- Nepriklauso nuo agresyvaus režimo: neatlieka pranešimų senėjimo, įrankių rezultatų glaudinimo
+  ar atsarginio santraukų kūrimo (tik SLM lygmens klaida gali nukreipti atsarginį perdavimą per agresyvų režimą)
 
 **Geriausiai tinka:** kai nuolat pasiekiate konteksto ribas.
 
-### RTK režimas (60–90 % išorinio srauto diapazonas)
+### RTK režimas (60–90 % pradinio srauto)
 
-RTK režimas optimizuotas išsamiai įrankių išvesčiai, pasitaikančiai programavimo agentų sesijose:
+RTK režimas optimizuotas pertekliniams įrankių rezultatams, pasirodantiems programavimo agento seansuose:
 
-- Aptinka komandų ir išvesties klases, pvz., `git status`, `git diff`, `git log`, testų vykdymo priemones,
-  TypeScript/Vite/Webpack komponavimą, ESLint/Biome/Prettier, npm audit ir diegimus, Docker žurnalus, infrastruktūros
-  išvestį bei bendrąją apvalkalo išvestį
-- Taiko JSON filtrų rinkinius iš `open-sse/services/compression/engines/rtk/filters/`
-- Importuoja RTK TOML schemos v1 filtrus iš projekto arba visuotinių `filters.toml` failų, taikydamas įterptųjų testų
-  patikrą ir projekto failų patikimumo kontrolę
-- Pateikia 55 integruotus filtrus su įterptais tikrinimo pavyzdžiais
-- Pašalina ANSI valdymo sekas, eigos juostas, pasikartojančias eilutes ir nereikšmingą triukšmą
-- Išsaugo triktis, klaidas, įspėjimus, pakeistus failus, suvestines ir ilgos išvesties pabaigą
-- Palaiko patikimumo kontrolę taikančius projekto filtrus, visuotinius filtrus ir pasirinktinį nuasmenintos neapdorotos išvesties atkūrimą
+- Aptinka komandų / išvesties klases, pvz., `git status`, `git diff`, `git log`, testų vykdiklius,
+  TypeScript/Vite/Webpack kompiliavimą, ESLint/Biome/Prettier, npm audit/įdiegimus, Docker žurnalus, infrastruktūros
+  išvestį ir bendrą apvalkalo išvestį
+- Taiko JSON filtrų paketus iš `open-sse/services/compression/engines/rtk/filters/`
+- Importuoja RTK TOML schemos v1 filtrus iš projekto arba visuotinių `filters.toml` failų, su įterptųjų testų
+  patvirtinimu ir projekto failų pasitikėjimo valdymu
+- Pateikia 56 integruotus filtrus su įterptais patikros pavyzdžiais
+- Pašalina ANSI valdymo sekas, eigos juostas, pasikartojančias eilutes ir neaktualų triukšmą
+- Išsaugo triktis, klaidas, įspėjimus, pakeistus failus, santraukas ir ilgų išvesčių pabaigą
+- Palaiko pasitikėjimu valdomus projekto filtrus, visuotinius filtrus ir pasirenkamą nuasmenintos neapdorotos išvesties atkūrimą
 
-**Geriausiai tinka:** agentų sesijoms su apvalkalo, komponavimo, testavimo, git, grep ir failų išvesties išrašais.
+**Geriausiai tinka:** agento seansams su apvalkalo, kompiliavimo, testavimo, git, grep ir failų išvesties transkripcijomis.
 
-### Sudėtinis režimas (78–95 % tinkamo turinio diapazonas)
+### Sudėtinis režimas (78–95 % tinkamo diapazono)
 
-Sudėtinis režimas paleidžia kelis glaudinimo variklius nustatyta tvarka. Numatytasis konvejeris yra:
+Sudėtinis režimas deterministine tvarka paleidžia kelis glaudinimo variklius. Numatytoji konvejerio eiga yra:
 
 ```txt
 RTK -> Caveman
 ```
 
-Tokia tvarka pirmiausia sutankina terminalo ir įrankių išvestį, o tada likusiai natūraliosios kalbos užklausai pritaiko Caveman semantinį glaudinimą. Sudėtinius konvejerius galima konfigūruoti visuotinai arba naudojant glaudinimo derinius, priskirtus maršruto parinkimo deriniams.
+Ši tvarka pirmiausia sutraukia terminalo / įrankių išvestį, tada pritaiko Caveman semantinį glaudinimą
+likusiai natūralios kalbos užklausai. Sudėtinius konvejerius galima sukonfigūruoti visuotinai arba naudojant
+glaudinimo derinius, priskirtus maršrutizavimo deriniams.
 
-**Geriausiai tinka:** mišriam kontekstui, kuriame dideli įrankių žurnalai derinami su žmogaus instrukcijomis arba asistento suvestinėmis.
-
----
+**Geriausiai tinka:** mišriam kontekstui su dideliais įrankių žurnalais ir žmogaus instrukcijomis arba asistento santraukomis.
 
 ## Pirminių projektų sutaupymo skaičiavimai
 
@@ -184,77 +184,85 @@ Su Stacked:           siunčiama 10K-2.5K tokenų     (78-95% tinkamos RTK+Cavem
 
 ## Konfigūracija
 
-### Valdymo skydelis
+### Valdymo skydas
 
 Eikite į `Dashboard → Context & Cache`:
 
 - **Caveman** — režimo pasirinkimas, kalbų paketai, peržiūra ir visuotinės numatytosios nuostatos
-- **RTK** — komandų filtro peržiūra, RTK saugos nuostatos ir filtrų katalogas
-- **Compression Combos** — įvardyti variklių konvejeriai, priskirti maršruto parinkimo deriniams
-- **Auto-Trigger Threshold** — automatiškai įjungia glaudinimą, kai žetonų skaičius viršija slenkstį
+- **RTK** — komandų filtrų peržiūra, RTK saugos nuostatos ir filtrų katalogas
+- **Compression Combos** — pavadinti variklių konvejeriai, priskirti maršrutizavimo deriniams
+- **Auto-Trigger Threshold** — automatiškai įjungia suspaudimą, kai žetonų skaičius viršija slenkstį
 
-### Atskiro derinio perrašymas
+### Nepaisymas pagal derinį
 
-Skiltyje `Dashboard → Context & Cache → Compression Combos` priskirkite glaudinimo derinį maršruto
-parinkimo deriniui:
+Skiltyje `Dashboard → Context & Cache → Compression Combos` priskirkite suspaudimo derinį maršrutizavimo
+deriniui:
 
 ```txt
-Derinys: "free-tier-fallback"
-  Glaudinimo derinys: "coding-agent-stack"
-  Konvejeris: RTK -> Caveman
-  Paskirties vietos:
+Combo: "free-tier-fallback"
+  Compression Combo: "coding-agent-stack"
+  Pipeline: RTK -> Caveman
+  Targets:
     1. if/kimi-k2.7-code
     2. if/qwen3.8-max-preview
 ```
 
-Taip galite naudoti pakopinį glaudinimą su nemokamais / programavimui skirtais teikėjais, o mokamose
-prenumeratose palikti „Lite“ režimą.
+Taip galite naudoti sudėtinį suspaudimą nemokamiems ir kodavimo tiekėjams, o mokamose
+prenumeratose išlaikyti lite režimą.
 
-Šis „atskiro derinio perrašymo“ priskyrimas yra atskiras valdiklis nuo **maršruto parinkimo derinio
-glaudinimo režimo** perrašymo (Default/Off/Lite/Standard/Aggressive/Ultra/Codex Responses — lauko
-schema taip pat priima `rtk`, `stacked` ir `omniglyph`) — šis perrašymas nepasirenka įvardyto
-glaudinimo derinio konvejerio; jis tik nustato lauką `compressionMode`, kurį tikrina
+Šis „Nepaisymas pagal derinį“ yra atskiras valdiklis nuo **maršrutizavimo derinio suspaudimo
+režimo** nepaisymo (Default/Off/Lite/Standard/Aggressive/Ultra/Codex Responses — lauko schema taip
+pat priima `rtk`, `stacked` ir `omniglyph`) — šis nepaisymas neparenka pavadinto suspaudimo derinio
+konvejerio; jis tik nustato `compressionMode` lauką, kurį naudoja
 `resolveCompressionPlan`. Jį galima nustatyti derinio kortelėje (`Dashboard → Combos`) arba, nuo
-#6760, kiekvienam maršruto parinkimo deriniui atskirai sąraše „Assign to routing“, esančiame
-`Dashboard → Context & Cache → Compression Combos`, šalia anksčiau aprašyto konvejerio priskyrimo
-žymimojo langelio. Abiejų sąsajų pakeitimai išsaugomi per tą patį `PUT /api/combos/{id}` galinį tašką.
+#6760, kiekvienam maršrutizavimo deriniui sąraše „Priskirti maršrutizavimui“, esančiame
+`Dashboard → Context & Cache → Compression Combos`, šalia pirmiau aprašyto konvejerio priskyrimo
+žymimojo laukelio. Abi sąsajos išsaugo duomenis naudodamos tą patį
+`PUT /api/combos/{id}` galinį punktą.
 
-### Atskiros užklausos perrašymas
+### Nepaisymas pagal užklausą
 
-Siųskite užklausos antraštę `x-omniroute-compression`, kad perrašytumėte vienos užklausos glaudinimo
-planą. Jai teikiama aukščiausia pirmenybė — ji yra viršesnė už maršruto parinkimo derinio perrašymą,
-aktyvų profilį, automatinį suaktyvinimą ir skydelio nuostatą „Default“. Nežinomos reikšmės ignoruojamos
-(užklausa niekada neatmetama), o visuotinis pagrindinis jungiklis vis tiek viską valdo: kai glaudinimas
-visuotinai išjungtas, antraštė negali jo įjungti. Reikšmės:
+Siųskite `x-omniroute-compression` užklausos antraštę, kad pakeistumėte suspaudimo planą vienai
+užklausai. Jai teikiama aukščiausia pirmenybė — ji turi viršenybę prieš maršrutizavimo derinio
+nepaisymą, aktyvų profilį, automatinį paleidimą ir skydelio Default. Nežinomos reikšmės
+ignoruojamos (užklausa niekada neatmetama), o visuotinis pagrindinis jungiklis vis tiek valdo viską:
+kai suspaudimas visame pasaulyje išjungtas, antraštė negali jo įjungti. Reikšmės:
 
-| Reikšmė       | Poveikis                                                                                                      |
-| ------------- | ------------------------------------------------------------------------------------------------------------- |
-| `off`         | Šiai užklausai glaudinimas netaikomas.                                                                        |
-| `default`     | Iš skydelio nustatytas „Default“ profilis (aktyvus profilis ignoruojamas). Nuostolingi varikliai neįjungiami. |
-| `safe`        | Tas pats, kaip nenurodyti antraštės: tik dublikatų šalinimas ir tarpų sujungimas.                             |
-| `allow-lossy` | Išlaikomas šios užklausos operatoriaus planas, įskaitant santraukas, aktualumo filtrus ir stiliaus keitimus.  |
-| `engine:<id>` | Vienas variklis, jei įjungtas, pvz., `engine:rtk`. Taip šis variklis įjungiamas konkrečiai užklausai.         |
-| `<combo>`     | Įvardytas derinys, pirmiausia ieškomas pagal pavadinimą (nepaisant raidžių dydžio), tada pagal ID.            |
+| Reikšmė       | Poveikis                                                                                                               |
+| ------------- | ---------------------------------------------------------------------------------------------------------------------- |
+| `off`         | Šiai užklausai suspaudimas netaikomas.                                                                                 |
+| `default`     | Iš skydelio gautas Default profilis (aktyvus profilis ignoruojamas). Nuostolingieji varikliai lieka išjungti.          |
+| `safe`        | Tas pats, kaip nenurodžius antraštės.                                                                                  |
+| `allow-lossy` | Išlaikomas šios užklausos operatoriaus planas, įskaitant santraukas, aktualumo filtrus ir stiliaus perrašymus.         |
+| `engine:<id>` | Vienas įjungtas variklis, pvz., `engine:rtk`. Tai konkretaus variklio pasirinktinio įjungimo pagal užklausą parinktis. |
+| `<combo>`     | Pavadintas derinys, pirmiausia sutapatinamas pagal pavadinimą (neatsižvelgiant į raidžių registrą), tada pagal ID.     |
 
-Nenurodžius `allow-lossy`, `engine:<id>` arba įvardyto derinio, nuostolingi varikliai netaikomi.
-Kai glaudinimas įjungtas, užklausai vis tiek taikomas seanso dublikatų šalinimas ir tarpų sujungimas.
+Be `allow-lossy`, `engine:<id>` arba pavadinto derinio nuostolingieji varikliai netaikomi. Kai
+nuostolingasis Default, automatinis paleidimas arba maršrutizavimo nepaisymas sumažinamas,
+„OmniRoute“ iš sukonfigūruoto sudėtinio konvejerio išlaiko atpažintus nenuostolinguosius veiksmus
+sukonfigūruota tvarka. Į `session-dedup → lite` grįžtama tik tada, kai neišlieka nė vieno
+sukonfigūruoto nenuostolingo veiksmo.
 
-Pritaikytas planas grąžinamas atsakymo antraštėje `X-OmniRoute-Compression: <mode>; source=<source>`,
-kur `<source>` yra viena iš šių reikšmių: `request-header`, `routing-override`, `active-profile`,
-`auto-trigger`, `default` arba `off`.
+Nuostatų skydelio **Effective pipeline** peržiūroje rodomas įprastas ramybės būsenos planas. Kai
+gali būti vykdomas automatinis paleidimas, toje pačioje peržiūroje taip pat rodomas sąlyginis
+efektyvus konvejeris, kad skydelio ir vykdymo aplinkos be antraštės sprendimai išliktų suderinti.
+
+Pritaikytas planas grąžinamas `X-OmniRoute-Compression: <mode>; source=<source>` atsako
+antraštėje, kur `<source>` yra viena iš reikšmių: `request-header`, `routing-override`,
+`active-profile`, `auto-trigger`, `default` arba `off`.
 
 ### API
 
 ```bash
-# Gauti glaudinimo nuostatas
+# Gauti suspaudimo nuostatas
 curl http://localhost:20128/api/settings/compression
 
-# Atnaujinti glaudinimo nuostatas
+# Atnaujinti suspaudimo nuostatas
 curl -X PUT http://localhost:20128/api/settings/compression \
   -H "Content-Type: application/json" \
   -d '{"defaultMode":"stacked","autoTriggerMode":"stacked","autoTriggerTokens":32000}'
 
-# Peržiūrėti konkretų RTK / pakopinį naudingąjį turinį
+# Peržiūrėti konkretų RTK / sudėtinį turinį
 curl -X POST http://localhost:20128/api/compression/preview \
   -H "Content-Type: application/json" \
   -d '{"mode":"rtk","messages":[{"role":"tool","content":"npm test output here"}]}'
@@ -262,7 +270,7 @@ curl -X POST http://localhost:20128/api/compression/preview \
 # Išvardyti RTK filtrų paketus
 curl http://localhost:20128/api/context/rtk/filters
 
-# Tiesiogiai išbandyti RTK su pasirenkamais komandos metaduomenimis
+# Tiesiogiai išbandyti RTK su pasirinktiniais komandų metaduomenimis
 curl -X POST http://localhost:20128/api/context/rtk/test \
   -H "Content-Type: application/json" \
   -d '{"command":"npm test","text":"FAIL tests/example.test.ts\nError: boom"}'
@@ -327,36 +335,24 @@ RTK režimą įkvėpė **[RTK - Rust Token Killer](https://github.com/rtk-ai/rtk
 
 ---
 
-## Pažangios glaudinimo sistemos
+## Pažangios suspaudimo sistemos
 
-Be pirmiau aprašytų 7 režimų (šaltinis taip pat priima `codex-responses` ir
-`omniglyph` režimus, kurių šis vadovas neaptaria), tolesniuose skyriuose aprašomos funkcijos,
-veikiančios šiuose režimuose arba kartu su jais: įrankio rezultato glaudinimas ir progresyvus senėjimas
-yra agresyvaus variklio 1 ir 2 veiksmai (agresyvus režimas ir sudėtinio konvejerio
-`aggressive` veiksmas), sudėtinis konvejeris apibrėžia sudėtinio režimo veikimą, podėlio kontekstą
-įvertinantis glaudinimas pakeičia `aggressive` ir `ultra` į `standard`, kai naudojami podėlį
-palaikantys teikėjai ir glaudinimas yra įjungtas, o „Caveman“ išvesties režimas ir išvesties stiliai yra pasirenkamosios sistemos raginimo instrukcijos,
-pagal numatytąją nuostatą išjungtos, kurios formuoja modelio išvestį, užuot glaudinusios užklausą.
+Be 7 aukščiau aprašytų režimų (šaltinis taip pat priima `codex-responses` ir `omniglyph` režimus, kurių šis vadovas neapima), toliau pateiktose skiltyse aprašomos funkcijos, veikiančios naudojant šiuos režimus arba kartu su jais: Įrankio rezultatų suspaudimas ir progresyvus senėjimas yra agresyvaus variklio 1 ir 2 žingsniai (agresyvus režimas ir `aggressive` žingsnis). Cache-Aware Compression sumažina `aggressive` ir `ultra` į `standard` talpyklos teikėjams, kai glaudinimas įjungtas, o „Caveman“ išvesties režimas ir išvesties stiliai yra pasirenkamos sistemos eilutės, išjungtos pagal numatytuosius nustatymus, kurios formuoja modelio išvestį, o ne suspaudžia užklausą.
 
-### Podėlio kontekstą įvertinantis glaudinimas
+### Suspaudimas naudojant talpyklą
 
-Kai kurie teikėjai (pvz., „Anthropic“ su raginimų podėliu) palaiko **raginimų kaupimą podėlyje**,
-todėl jie gali laikyti dalį raginimo podėlyje, kad sumažintų sąnaudas ir delsą. Kai
-podėlis įjungtas, agresyvus glaudinimas iš tikrųjų gali **pabloginti** našumą,
-nes pakeičia podėlyje laikomus prieigos ženklus ir taip padaro podėlį negaliojantį.
+Kai kurie teikėjai (pvz., Anthropic su greita talpyklomis) palaiko** greitas kaupimas talpykloje** , kuri leidžia talpykloje išsaugoti raginimo dalis, kad sumažintų išlaidas ir delsą. Kai įjungtas talpyklos kaupimas, iš tikrųjų gali būti agresyvus glaudinimas** skaudėjo** našumą, nes pakeičia talpykloje esančius prieigos raktus, todėl talpykla tampa negaliojanti.
 
-Modulis `cachingAware.ts` išsprendžia šią problemą **aptikdamas podėlio kontekstą** ir
-**atitinkamai koreguodamas glaudinimo strategiją**.
+`cachingAware.ts` modulis tai išsprendžia** aptikti talpyklos kontekstą** ir** suspaudimo strategijos koregavimas** atitinkamai.
 
 #### Kaip tai veikia
 
-1. **Aptinkamas podėlio kontekstas** — užklausos turinyje ieškoma `cache_control` žymų
-2. **Nustatomi podėlį palaikantys teikėjai** — patikrinama, ar tikslinis teikėjas palaiko podėlį
-3. **Koreguojama strategija** — `aggressive` / `ultra` pakeičiama į `standard`, kai naudojami podėlį palaikantys teikėjai
-4. **Praleidžiamas sistemos raginimas** — sistemos raginimai paprastai laikomi podėlyje, todėl jų glaudinti nereikia
+1. **Aptikti talpyklos kontekstą** — Nuskaito užklausos turinį ir ieško `cache_control` žymeklių
+2. **Nustatykite talpyklos tiekėjus** — Patikrina, ar tikslinis teikėjas palaiko talpyklą
+3. **Sureguliuokite strategiją** — sumažina `aggressive`/`ultra` į `standard` talpyklos teikėjams
+4. **Praleisti sistemos raginimą** — Sistemos raginimai paprastai yra talpykloje, todėl nesuspauskite jų
 
-Strategijos pagalbinė funkcija taip pat grąžina `deterministicOnly` vėliavėlę, tačiau plano kūrimo priemonė naudoja
-tik strategiją — šiuo metu tolesniuose etapuose vėliavėlė niekur neskaitoma.
+Strategijos pagalbininkas taip pat grąžina `deterministicOnly` vėliavėlę, bet plano kūrėjas naudoja tik strategiją — šiandien niekas pasroviui neskaito vėliavėlės.
 
 #### Kodo pavyzdys
 
@@ -369,7 +365,7 @@ import {
 const body = {
   model: "anthropic/claude-sonnet-4.5",
   messages: [{ role: "user", content: "Hello" }],
-  cache_control: { type: "ephemeral" }, // ← Podėlio žyma
+  cache_control: { type: "ephemeral" }, // ← Cache marker
 };
 
 const ctx = detectCachingContext(body, { provider: "anthropic" });
@@ -381,26 +377,23 @@ const strategy = getCacheAwareStrategy("aggressive", ctx);
 
 #### Kada naudoti
 
-Podėlio kontekstą įvertinantis glaudinimas yra **visada įjungtas** — konfigūruoti nereikia. Jis suaktyvinamas, kai
-glaudinimas yra įjungtas ir tikslinis teikėjas palaiko raginimų podėlį („Anthropic“, „OpenAI“
-ir kt.); aiškios `cache_control` žymos nėra būtinos — strategijos lygio sumažinimą
-suaktyvina vien podėlį palaikantis teikėjas, o vien žymos jo niekada nesuaktyvina (žymų aptikimas teikia
-podėlio telemetrijos duomenis, o ne lemia strategijos pasirinkimą).
+Suspaudimas naudojant talpyklą yra** visada įjungtas** — nereikia konfigūruoti. Jis įsijungia, kai įjungtas glaudinimas, o tikslinis teikėjas palaiko greitą talpyklą (Anthropic, OpenAI ir kt.); aiškūs `cache_control` žymekliai nereikalingi. Vien tik — teikėjas suaktyvina ankstesnės versijos grąžinimą, o vien tik žymekliai to niekada nedaro (žymeklio aptikimas pateikia talpyklos telemetriją, o ne strategijos sprendimą).
 
-### Progresyvus senėjimas
+OpenRouter skaičiuojamas kaip talpyklos teikėjas tik `anthropic/*` modeliams: Claude kodo užklausos išlaiko savo `cache_control` lūžio taškus (ne daugiau kaip 4), o apsauga apsaugo priešdėlį, o kiekviena kita OpenRouter šeima (`openai/`, `google/`, `qwen/`, ...) lieka išvalyta ir neapsaugota.
 
-Ilguose pokalbiuose susikaupia daug pranešimų eilių, tačiau senesnės eilės tampa mažiau
-aktualios. Modulis `progressiveAging.ts` **supaprastina pranešimus pagal jų atstumą eilėmis**
-(atstumas matuojamas nuo pokalbio pabaigos). Naudojant numatytąsias pateikiamas nuostatas
-(`verbatim: 2, light: 2, moderate: 3`):
+#### Priešdėlio stabilumas (slenkantys lūžio taškai)
 
-- **Paskutiniai 2 dialogo žingsniai (atstumas ≤ 2)**: paliekami pažodžiui
-- **Atstumas 3**: urvinio žmogaus glaudinimas (užpildančių žodžių šalinimas)
-- **Atstumas 4+**: asistento pranešimai apibendrinami; naudotojo pranešimai sutrumpinami iki pirmos
-  eilutės, neviršijant 120 simbolių; kitų vaidmenų pranešimai nekeičiami. Sistemos raginimai, jau paseninti
-  pranešimai ir naujausias naudotojo pranešimas visada paliekami pažodžiui, nepaisant atstumo.
-  Niekas nėra visiškai pašalinama, o `light`
-  juosta nepasiekiama naudojant numatytąsias pateikiamas reikšmes (`light` lygi `verbatim`).
+Teikėjas suderina talpykloje saugomą priešdėlį pagal turinį, o ne pagal lūžio taško vietą —, o pagal lūžio tašką nusprendžia, kuris priešdėlis saugomas talpykloje** išvis** . Kai klientas perkelia savo lūžio tašką kiekvieną posūkį (Claude kodas žymi nuo antro iki paskutinio pranešimo), transformacija, kuri skirtingai elgiasi pažymėtame bloke, sukuria kūną, kurio ankstyvieji pranešimai keičiasi, kai žymeklis eina į priekį. Tada teikėjas atitinka tik iki paskutinio lūžio taško, kuris vis dar atitinka —, paprastai sistema ragina — ir iš naujo apmokestina viską po jo.
+
+Todėl suspaudimas turi išlikti a** grynoji turinio funkcija** : `cache_control` yra metaduomenys, kurie perduodami nepaliesti, niekada nėra priežastis praleisti bloką. Ši taisyklė įpareigoja pranešimo variklius; `session-dedup` (turinys jau išsiųstas per šią sesiją), `read-lifecycle` (tik po to, kai vėlesnis read/write paliečia tą patį kelią) ir progresyvus senėjimas (posūkio atstumas) nėra vien pranešimo funkcijos, todėl tie id yra už deterministinio atmintinės baltojo sąrašo (`open-sse/services/compression/resultMemo.ts:59`). `open-sse/services/compression/engines/rtk/index.ts` suglaudina pažymėtą `tool_result` lygiai taip pat kaip nepažymėtą dėl šios priežasties (regresija: `tests/unit/compression/rtk-cache-control-preserve.test.ts`), o aktyvi zona (`liveZone.ts`) įgyvendina tą pačią taisyklę vienu lygiu aukštyn, pakartotinai naudodama fiksuotą, stabilų baitų priešdėlį ir perdendama tik dabartinės užklausos žymeklius.
+
+### Progresuojantis senėjimas
+
+Ilgi pokalbiai sukaupia daug pranešimų posūkių, tačiau senesni posūkiai tampa mažiau aktualūs. `progressiveAging.ts` modulis** pablogina pranešimus posūkio atstumu** (atstumas matuojamas nuo pokalbio pabaigos). Su pristatytomis numatytomis nuostatomis (`verbatim: 2, light: 2, moderate: 3`):
+
+- **Paskutiniai 2 posūkiai (atstumas ≤ 2)** : Laikė pažodžiui
+- **Atstumas 3** : Urvinio žmogaus suspaudimas (užpildo pašalinimas)
+- **Atstumas 4 +** : apibendrinti asistento pranešimai; vartotojų pranešimai sumažinami iki pirmosios eilutės, iki 120 simbolių; kiti vaidmenys nepaliesti. Sistemos raginimai, pasenę pranešimai ir naujausias vartotojo pranešimas visada saugomi pažodžiui, nepaisant atstumo. Niekas neatsisako iš karto, o `light` juosta nepasiekiama naudojant numatytuosius nustatymus (`light` lygu `verbatim`).
 
 #### Kodo pavyzdys
 
@@ -411,68 +404,47 @@ const messages = [
   { role: "system", content: "You are a helpful assistant" },
   { role: "user", content: "What is 2+2?" },
   { role: "assistant", content: "4" },
-  // ... dar 50 dialogo žingsnių ...
+  // ... 50 more turns ...
 ];
 
 const { messages: aged, saved } = applyAging(messages, {
-  verbatim: 3, // paskutiniai 3 dialogo žingsniai: pažodžiui
-  light: 8, // atstumas <= 8: lengvas glaudinimas
-  moderate: 20, // atstumas <= 20: urvinio žmogaus glaudinimas
-  fullSummary: 5, // reikalaujama pagal tipą, bet juostų parinkimo kodas reikšmės neskaito
-  // atstumas > 20: apibendrinama (asistentas) / paliekama pirma eilutė (naudotojas)
+  verbatim: 3, // last 3 turns: verbatim
+  light: 8, // distance <= 8: lite compression
+  moderate: 20, // distance <= 20: caveman compression
+  fullSummary: 5, // required by the type, not read by the banding code
+  // distance > 20: summarized (assistant) / first line kept (user)
 });
 
-// saved = sutaupytų žetonų skaičius
+// saved = number of tokens saved
 ```
 
 #### Kada naudoti
 
-Progresyvus paseninimas yra **visada įjungtas** `aggressive` režime — tai 2-asis
-`compressAggressive()` žingsnis. Ultra režime jis nevykdomas. Jis
-ypač veiksmingas:
+Progresuojantis senėjimas yra** visada įjungtas** `aggressive` režimui — tai yra 2 `compressAggressive()` žingsnis. Ultra režimas jo neveikia. Tai ypač veiksminga:
 
-- Ilgai trunkančiose programavimo sesijose
-- Kelias dienas trunkančiuose pokalbiuose
-- Agentinėse darbo eigose su daugybe įrankių iškvietimų
+- Ilgai trunkantys kodavimo seansai
+- Daugiadieniai pokalbiai
+- Agento darbo eigos su daugybe įrankių iškvietimų
 
-### Urvinio žmogaus išvesties režimas
+### Caveman išvesties režimas
 
-Urvinio žmogaus išvesties režimas prideda **sistemos raginimo instrukcijas**, kurios prašo paties modelio
-pateikti glaustą išvestį — `lite` lygis prašo glaustų atsakymų, išlaikant pilnus sakinius, `full`
-prašo „atsakyti glaustai kaip protingas urvinis žmogus“, o `ultra` prašo telegrafinės išvesties;
-instrukcijos tik prašo, todėl negali to garantuoti. Užklausos jas gauna per
-`applyOutputStyles()` (`open-sse/services/compression/outputStyles/apply.ts`):
-`open-sse/handlers/chatCore.ts` pirmiausia nustato pasirinkimą naudodamas atgalinio suderinamumo tarpinį sluoksnį
-(`resolveOutputStyleSelection()`, esantį
-`open-sse/services/compression/outputStyles/backCompat.ts`), kuris, kol `outputStyles`
-yra tuščias, susieja įjungtą `cavemanOutputMode` su `terse-prose` išvesties stiliumi,
-naudodamas `cavemanOutputMode.intensity` (žr. toliau pateiktą skyrių apie atgalinį suderinamumą); netuščias `outputStyles`
-pasirinkimas naudojamas toks, koks yra, o `cavemanOutputMode.enabled` ir `intensity` tuomet neturi
-jokio poveikio, tačiau jo `autoClarity` jungiklis vis tiek taikomas. `outputMode.ts` saugomi
-instrukcijų tekstai (`CAVEMAN_INSTRUCTION_BY_LANGUAGE`), turinio apėjimo logika ir
-įterpimui naudojama vietos nustatymo pagalbinė funkcija; jo paties `applyCavemanOutputMode()` įterpimo funkcija neturi
-naudotojo produkcinėje aplinkoje.
+Pridedamas Caveman išvesties režimas** sistemos instrukcijas** kurie klausia paties modelio glaustos išvesties — `lite` lygis prašo glaustų atsakymų, kuriuose būtų visi sakiniai, `full` prašo „atsakyti trumpai kaip išmanusis urvinis žmogus“, o `ultra` prašo telegrafinės išvesties; instrukcijos tik klausia, jie negali to garantuoti. Užklausos jas gauna per `applyOutputStyles()` (`open-sse/services/compression/outputStyles/apply.ts`): `open-sse/handlers/chatCore.ts` pirmiausia išsprendžia pasirinkimą naudodamas back-compat tarpiklį (`resolveOutputStyleSelection()` in `open-sse/services/compression/outputStyles/backCompat.ts`), kuris, nors `outputStyles` tuščias, susieja įjungtą `cavemanOutputMode` su `terse-prose` išvesties stiliumi ties `cavemanOutputMode.intensity` (žr. Back-compat toliau); netuščias `outputStyles` pasirinkimas naudojamas toks, koks yra, o `cavemanOutputMode.enabled` ir `intensity` tada neturi jokio poveikio, o jo `autoClarity` perjungimas vis tiek galioja. `outputMode.ts` turi instrukcijų tekstus (`CAVEMAN_INSTRUCTION_BY_LANGUAGE`), turinio apeiti ir vietos pagalbinę priemonę, kurią naudoja injekcija; jo paties `applyCavemanOutputMode()` purkštukas neturi gamybos skambučio.
 
 #### Kaip tai veikia
 
-Šis režimas neglaudina įvesties. Jis prideda instrukcijų bloką prie sistemos raginimo
-(žr. toliau esantį skyrių „Kaip veikia įterpimas“), o bet kuris užklausai pasirinktas įvesties glaudinimo režimas
-vis tiek paleidžiamas vėliau, kūne, kuriame jau yra šis blokas. Prieš bendrą
-ribų sąlygą, kuria baigiasi kiekvienas lygis, angliškas `full` lygio tekstas yra toks:
+Šis režimas neglaudina įvesties. Jis prideda instrukcijų bloką prie sistemos raginimo (žr. „Kaip veikia įpurškimas“ toliau), o bet koks užklausai pasirinktas įvesties glaudinimo režimas vis tiek veikia po to korpuse, kuriame dabar yra blokas. Prieš bendrų ribų sąlygą, kuria baigiasi kiekvienas lygis, anglų kalbos `full` lygis yra toks:
 
-> „Atsakyk glaustai kaip protingas urvinis žmogus. Praleisk artikelius (a/an/the), užpildančius žodžius (just/really/basically/actually/simply), mandagybes ir neapibrėžtumą. Fragmentai tinka. Vartok trumpus sinonimus (big, ne extensive; fix, ne implement). Išlaikyk visą techninę esmę, kodą, klaidas, URL ir identifikatorius tikslius.“
+> "Atsakykite trumpai kaip išmanusis urvinis žmogus. Numeskite straipsnius (a/an/the), užpildą (just/really/basically/actually/simply), malonumus, apsidraudimą. Fragmentai OK. Trumpi sinonimai (didelis, neišsamus, pataisyti neįgyvendinti). Išsaugokite tikslią techninę medžiagą, kodą, klaidas, URLs, identifikatorius."
 
 Tai ypač gerai veikia:
 
-- Generuojant kodą (glaustesnė išvestis = mažiau žetonų)
-- Greitiems klausimams ir atsakymams (nereikia išsamių paaiškinimų)
-- Paketiniam apdorojimui (siekiant didžiausio pralaidumo)
+- Kodo generavimas (terserio išvestis = mažiau žetonų)
+- Greiti klausimai ir atsakymai (nereikia išsamių paaiškinimų)
+- Paketinis apdorojimas (maksimaliai padidinti pralaidumą)
 
 #### Kada naudoti
 
-Urvinio žmogaus išvesties režimas yra **pasirenkamas**. Kai glaudinimas įjungtas (`enabled: true`, pagrindinis jungiklis
-glaudinimo nustatymų puslapyje), įjunkite jį naudodami `cavemanOutputMode.enabled`; `intensity`
-parenka `lite`, `full` arba `ultra`:
+Caveman išvesties režimas yra** pasirinkti** . Įjungę glaudinimą (`enabled: true`, pagrindinis jungiklis glaudinimo nustatymų puslapyje), įjunkite jį naudodami `cavemanOutputMode.enabled`; `intensity` pasirenka `lite`, `full` arba `ultra`:
 
 ```json
 {
@@ -484,97 +456,46 @@ parenka `lite`, `full` arba `ultra`:
 }
 ```
 
-Glaudinimo derinio **Išvesties režimo** jungiklis (`outputMode`, o lygis nurodomas `outputModeIntensity`)
-nustato tą patį jungiklį užklausoms, kurioms taikomas tas derinys, o
-`omniroute_set_compression_engine` MCP įrankis jį įrašo per savo loginį `outputMode`
-argumentą. Netuščias `outputStyles` pasirinkimas turi pirmenybę prieš šį jungiklį. Valdymo
-skydelyje įjungus **Glaustos prozos** išvesties stilių įterpiamas tas pats blokas (žr. toliau esantį skyrių „Išvesties
-stiliai“).
+Kompresijos derinys** Išvesties režimas** toggle (`outputMode`, lygis `outputModeIntensity`) nustato tą patį jungiklį užklausoms, kurioms taikomas derinys, o `omniroute_set_compression_engine` MCP įrankis įrašo jį naudodamas loginį `outputMode` argumentą. Netuščias `outputStyles` pasirinkimas turi viršenybę prieš šį jungiklį. Prietaisų skydelyje įgalinant** Trumpa proza** išvesties stilius įveda tą patį bloką (žr. Išvesties stilius toliau).
 
 ### Išvesties stiliai (katalogas)
 
-Pirmiau aprašytas urvinio žmogaus išvesties režimas yra **senasis vieno stiliaus kelias**. 4-ajame etape jis buvo apibendrintas
-į komponuojamų išvesties stilių katalogą: `OUTPUT_STYLE_CATALOG`, esantį
-`open-sse/services/compression/outputStyles/catalog.ts`. Kiekvienas stilius yra sistemos raginimo
-instrukcija, prašanti paties modelio pateikti pigesnę išvestį; stilius galima įjungti
-kartu, o jie įterpiami katalogo tvarka.
+Urvinio žmogaus išvesties režimas yra aukščiau** senas vieno stiliaus kelias** . 4 etapas apibendrino jį į sudaromų išvesties stilių katalogą: `OUTPUT_STYLE_CATALOG` in `open-sse/services/compression/outputStyles/catalog.ts`. Kiekvienas stilius yra sisteminė instrukcija, kuri prašo paties modelio pigesnės produkcijos; stilius galima įjungti kartu ir jie įvedami katalogo tvarka.
 
-| Stilius                            | `id`          | Ką jis daro                                                                                                                                                                                                                                                              | Instrukcijų kalbos                            |
-| ---------------------------------- | ------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ | --------------------------------------------- |
-| Glausta proza                      | `terse-prose` | Pašalina perteklinius žodžius, artikelius ir neapibrėžtumą; tiksliai išsaugo techninę esmę. Tas pats tekstas kaip ankstesniame urvinio žmogaus išvesties režime (nurodomas, o ne perrašomas).                                                                            | en, pt-BR, es, de, fr, it, ru, zh, ja, id, vi |
-| Mažiau kodo                        | `less-code`   | YAGNI principas: mažiausias veikiantis pakeitimas, jokių neprašytų abstrakcijų.                                                                                                                                                                                          | en, pt-BR, es, de, fr, it, ru, zh, ja, id, vi |
-| Arklio uodega (tingus vyr. progr.) | `ponytail`    | „Geriausias kodas yra niekada neparašytas kodas“: pakartotinis naudojimas > perrašymas, pagrindinė priežastis > simptomas, trumpiausias veikiantis pakeitimų rinkinys.                                                                                                   | en, pt-BR, es, de, fr, it, ru, zh, ja, id, vi |
-| Turiu ADHD (pirmiausia veiksmas)   | `i-have-adhd` | Pirmiausia veiksmas (komanda / kelias / fragmentas prieš aprašymą), sunumeruoti ribotos apimties veiksmai, VIENAS konkretus kitas veiksmas, jokios įžangos, apibendrinimo ar užbaigimo. Pritaikyta iš [ayghri/i-have-adhd](https://github.com/ayghri/i-have-adhd) (MIT). | en, pt-BR, es, de, fr, it, ru, zh, ja, id, vi |
-| Glausta CJK (文言)                 | `terse-cjk`   | `full` / `ultra` atsakymas klasikine kinų kalba (文言); `lite` tik prašo trumpų atsakymų be funkcinių žodžių, mandagumo frazių ar pagražinimų.                                                                                                                           | zh (ribojama pagal lokalę, žr. toliau)        |
+| Stilius                                   | `id`            | Ką tai daro                                                                                                                                                                                                                                                                        | Mokymo kalbos                                 |
+| ----------------------------------------- | --------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | --------------------------------------------- |
+| Trumpa proza                              | `terse-prose`   | Drop filler/articles/hedging; išlaikyti tikslią techninę medžiagą. Tas pats tekstas kaip ir senojo urvinio žmogaus išvesties režimu (nurodyta, nepervesta).                                                                                                                        | lt, pt-BR, es, de, fr, it, ru, zh, ja, id, vi |
+| Mažiau kodo                               | `less-code`     | YAGNI kopėčios: mažiausias darbinis pakeitimas, jokių neprašytų abstrakcijų.                                                                                                                                                                                                       | lt, pt-BR, es, de, fr, it, ru, zh, ja, id, vi |
+| Arklio uodega (tingus vyresnysis kūrėjas) | `ponytail`      | „Geriausias kodas yra niekada neparašytas kodas“: pakartotinis > perrašymas, pagrindinė priežastis > simptomas, trumpiausias darbo skirtumas.                                                                                                                                      | lt, pt-BR, es, de, fr, it, ru, zh, ja, id, vi |
+| Turiu ADHD (pirmiausia veiksmas)          | `i-have-adhd`   | Pirmiausia veiksmas (command/path/snippet prieš prozą), sunumeruoti žingsniai, ONE konkretus kitas žingsnis, ne preamble/recap/closers. Pritaikytas iš [ayghri/i-have-adhd](https://github.com/ayghri/i-have-adhd) (MIT).                                                          | lt, pt-BR, es, de, fr, it, ru, zh, ja, id, vi |
+| Neslystantis UI filtras                   | `antislop-ui`   | Kiekviena vizualinė technika turi išlaikyti tikslo testą (hierarchija, tapatybė, skaitomumas); nėra numatytosios gradients/glass/glow, ribojamos paletės, nėra šablonų išdėstymo. Abu anti-slop stiliai prideda be mirusiųjų valdiklių / nefabrikuotų pretenzijų ribą.             | lt, pt-BR, es, de, fr, it, ru, zh, ja, id, vi |
+| Antislop kopija ir žmogaus filtras        | `antislop-copy` | Konkreti kopija (be em brūkšnelio, bendras CTAs, populiarūs žodžiai, pokalbių roboto uždarymo priemonės, sugalvoti faktai) ir žmonių taisyklės: WCAG AA kontrastas, matomas fokusavimas, klaviatūros pasiekiamumas, empty/loading/error būsenos, mobiliųjų įrenginių pertvarkymas. | lt, pt-BR, es, de, fr, it, ru, zh, ja, id, vi |
+| Terse CJK (文言)                          | `terse-cjk`     | `full`/`ultra` atsakymas klasikine kinų kalba (文言); `lite` prašo tik trumpų atsakymų be funkcinių žodžių, malonumų ar pagražinimų.                                                                                                                                               | zh (susijęs su vietomis, žr. toliau)          |
 
-Kiekvienas stilius pateikiamas su trimis intensyvumo lygiais — `lite`, `full`, `ultra` — ir kiekvienas lygis
-baigiamas bendra apribojimų sąlyga (`SHARED_BOUNDARIES` faile `outputMode.ts`), kuri
-tiksliai išsaugo kodo blokus, failų kelius, komandas, klaidas ir URL. `terse-prose` ir
-`terse-cjk` lygių tekstai į šį sąrašą taip pat įtraukia identifikatorius.
+Kiekvienas stilius pristato tris intensyvumo lygius — `lite`, `full`, `ultra` — ir kiekvienas lygis baigiasi bendrų ribų sąlyga (`SHARED_BOUNDARIES` in `outputMode.ts`), kuri tiksliai išlaiko kodo blokus, failų kelius, komandas, klaidas ir URLs. `terse-prose` ir `terse-cjk` lygių tekstai prideda identifikatorių prie šio sąrašo.
 
-`terse-cjk` dviem vietose ribojamas iki `zh` lokalės. Glaudinimo nustatymų puslapyje
-jo eilutė rodoma tik tada, kai skydelio sąsajos kalba yra kinų (`zh-CN` arba `zh-TW`), o
-`applyOutputStyles()` jį įterpia tik tada, kai nustatyta užklausos kalba (žr. toliau pateiktą
-kalbos pasirinkimo aprašą) yra `zh`. Eilutės paslėpimas neišvalo išsaugoto `terse-cjk`
-pasirinkimo: nustatymų API priima bet kokį stiliaus id, o puslapyje išsaugant kitus stilius
-jis išlieka. Užklausos apdorojimo metu `applyOutputStyles()` kalbos patikra yra vienintelis
-lokalės ribotuvas.
+`terse-cjk` yra susietas su `zh` dviejose vietose. Suspaudimo nustatymų puslapyje jos eilutė pateikiama tik tada, kai prietaisų skydelio UI kalba yra kinų (`zh-CN` arba `zh-TW`), o `applyOutputStyles()` įveda ją tik tada, kai užklausos išspręsta kalba (žr. Kalbos pasirinkimą toliau) yra `zh`. Paslėpus eilutę, išsaugotas `terse-cjk` pasirinkimas neišvalomas: nustatymai API priima bet kokį stiliaus ID, o išsaugojus kitus stilius puslapyje jis išsaugomas. Pateikus užklausą, `applyOutputStyles()` kalbos patikra yra vieninteliai lokalės vartai.
 
-#### Kaip veikia įterpimas
+#### Kaip veikia injekcija
 
-`applyOutputStyles()` (`open-sse/services/compression/outputStyles/apply.ts`) sutikrina
-pasirinkimą su katalogu (nežinomi id ir lokalės neatitinkantys stiliai atmetami, tačiau tai
-niekada nelaikoma klaida; jei pasirinkimas neatitinka jokio stiliaus, turinys paliekamas
-nepakeistas ir praleidžiamas kaip `no_styles`), sujungia pasirinktas instrukcijas katalogo
-tvarka,
-**vieną kartą** prideda apribojimų sąlygą (taip pat saugos sąlygą `SAFETY_BOUNDARIES` arba jos
-vertimą, kai pasirinktas `less-code` arba `ponytail`) ir pradeda bloką vienu
-idempotentiškumo žymekliu (`[OmniRoute Output Styles]`), todėl pakartotinis pritaikymas nieko
-nekeičia. Kai nustatyta kalba (žr. toliau pateiktą kalbos pasirinkimo aprašą) turi vertimą,
-vietoj angliškos instrukcijos įterpiama lokalizuota instrukcija.
+`applyOutputStyles()` (`open-sse/services/compression/outputStyles/apply.ts`) išsprendžia pasirinkimą pagal katalogą (nežinomi ID ir lokalių neatitinkantys stiliai atmetami, niekada nebūna klaida; pasirinkus, kad stiliaus nėra, tekstas paliekamas nepakitęs, praleidžiamas kaip `no_styles`), sujungia pasirinktas instrukcijas katalogo tvarka, prideda ribų sąlygą** vieną kartą** (plius saugos sąlyga, `SAFETY_BOUNDARIES` arba jos vertimas, kai pasirenkamas `less-code` arba `ponytail` ), ir pradeda bloką su vienu idempotencijos žymekliu (`[OmniRoute Output Styles]`), todėl pakartotinis taikymas yra neveiksmingas. Kai išspręsta kalba (žr. Kalbos pasirinkimą toliau) turi vertimą, vietoj anglų kalbos įvedama lokalizuota instrukcija.
 
-Turinyje su netuščiu `messages` masyvu idempotentiškumo patikra atliekama prieš
-turinio apėjimą: kai žymeklis `[OmniRoute Output Styles]` jau yra aukščiausio lygio
-`system` lauke (eilutėje arba turinio blokų masyve) ar sistemos pranešime su eilutiniu
-turiniu, turinys paliekamas nepakeistas kaip `already_applied` ir raktažodžiai netikrinami.
-Kitu atveju turinio apėjimas (`shouldBypassCavemanOutputMode()` faile
-`open-sse/services/compression/outputMode.ts`) patikrina paskutinių trijų
-pranešimų tekstą, neatsižvelgiant į jų vaidmenį, ir praleidžia stilių taikymą visai sąveikai,
-kai tekstas atitinka saugumo, negrįžtamų veiksmų ar patikslinimo raktažodžius arba
-nuo tvarkos priklausančią seką: po `first`, `then`, `after that`, `before`, `rollback` arba
-`backup` per 240 simbolių eina `delete`, `drop`, `migrate`, `deploy` arba
-`release`. Apėjimas vykdomas, kol įjungtas **Auto-Clarity Bypass** jungiklis
-(`cavemanOutputMode.autoClarity`, įjungtas pagal numatytuosius nustatymus); išjungus šį
-jungiklį raktažodžių patikra praleidžiama.
+Idempotencijos patikra vykdoma prieš apeinant turinį. Jei `[OmniRoute Output Styles]` žymeklis jau rodomas aukščiausio lygio `system` lauke, sistemos pranešime su eilutės turiniu arba atitinkamo užklausos formato lauke Atsakymai `instructions`, turinys paliekamas nepakeistas kaip `already_applied`. The** Automatinis aiškumo aplinkkelis** perjungti (`cavemanOutputMode.autoClarity`, įjungta pagal numatytuosius nustatymus) tikrina, ar žmogaus vartotojo tekste nėra saugumo, negrįžtamo veiksmo, paaiškinimo ar užsakymo jautrių raktinių žodžių. Jis praleidžia asistento atsakymus, įrankio išvestį ir naudoja `<system-reminder>` segmentus vartotojo tekste. Originalus priminimo tekstas vis tiek pasiekia modelį. Pagal numatytuosius nustatymus naujausias žmogaus tekstas lemia kiekvieną žingsnį. Kai `cavemanOutputMode.cacheStableDecision` įjungtas (pagal numatytuosius nustatymus išjungtas; nustatykite jį per `PUT /api/settings/compression`), užklausa, kurios tikslas palaiko greitą talpyklą arba turi talpyklos žymeklį, leidžia pirmajam žmogaus raginimui nustatyti pokalbio pasirinkimą. Vėliau teksto raginimai išlaiko tą patį sistemos priešdėlį ir stiliaus esamas saugos ribas. Išjungus automatinį aiškumą, raktinių žodžių tikrinimas praleidžiamas. Užklausose su laikmenomis vis tiek praleidžiama stiliaus injekcija, kad būtų išsaugotas daugiarūšis įžeminimas.
 
-Kai apėjimas leidžia apdoroti sąveiką, `placeSystemInstruction()` (tame pačiame faile), kuris
-niekada nesukuria naujo `messages[0]`, įdeda bloką į pirmą rastą vietą šia tvarka:
+Kai aplinkkelis leidžia apsisukti su pranešimais, `placeSystemInstruction()` naudoja pirmąją atitinkančią vietą:
 
-1. Pradinis sistemos pranešimas su eilutiniu turiniu: blokas pridedamas po jo tekstu.
-2. Aukščiausio lygio `system` laukas: blokas pridedamas po eilutės teksto arba
-   kaip naujas teksto blokas įtraukiamas į turinio blokų masyvą.
-3. Pirmas vėlesnis sistemos pranešimas su eilutiniu turiniu: blokas pridedamas po jo
-   tekstu.
-4. Nė vienas iš ankstesnių variantų: blokas įdedamas į naują sistemos pranešimą `messages`
-   pabaigoje.
+1. Pagrindinis sistemos pranešimas su eilutės turiniu: blokas pridedamas po jo tekstu.
+2. Aukščiausio lygio `system` laukas: blokas pridedamas po eilutės teksto arba kaip naujas teksto blokas pridedamas prie turinio bloko masyvo.
+3. Pirmasis vėlesnis sistemos pranešimas su eilutės turiniu: blokas pridedamas po jo tekstu.
+4. Talpykloje talpinama Claude Messages užklausa be sistemos raginimo, su įjungtu `cacheStableDecision` : naujajame aukščiausio lygio `system` lauke blokas išsaugomas priešdėlyje.
+5. Talpykloje talpinama pokalbių užbaigimo užklausa be sistemos raginimo, su įjungta `cacheStableDecision` : pagrindinis sistemos pranešimas išlaiko bloką toje pačioje vietoje.
+6. Kitu atveju pridėkite sistemos pranešimą. Claude vertimas tai tvarko pagal maršruto sistemos posūkio politiką.
 
-Turinyje be `messages` masyvo (arba su tuščiu masyvu) turinio apėjimas nevykdomas, o
-į aukščiausio lygio `system` lauką neatsižvelgiama. Blokas pridedamas po eilutinio
-`instructions` lauko tekstu, nebent tame lauke jau yra žymeklis
-`[OmniRoute Output Styles]`; tokiu atveju turinys paliekamas nepakeistas kaip
-`already_applied`. Kai turinyje nėra eilutinio `instructions` lauko, bet yra `input`
-(eilutė arba masyvas), blokas tampa `instructions` reikšme ir pakeičia bet kokią ankstesnę
-ne eilutinę to lauko reikšmę. Turinys, kuriame nėra nei eilutinio `instructions` lauko, nei
-eilutinio ar masyvo tipo `input`, paliekamas nepakeistas ir praleidžiamas kaip `no_messages`.
+Atsakymų turinyje „Auto-Clarity“ tikrina `input` eilutę arba žmogaus naudotojas paverčia `input` masyvą. Blokas pridedamas prie `instructions` eilutės arba tampa `instructions`, jei kūnas turi `input` ir neturi `instructions` eilutės. Turinys, kuriame nėra nei eilutės `instructions` lauko, nei eilutės ar masyvo `input`, paliekamas nepakeistas ir praleidžiamas kaip `no_messages`.
 
 #### Kaip įjungti
 
-Valdymo skydelyje: **Compression Context → Compression Settings**
-(`/dashboard/context/settings`), skiltyje „Output styles“: kiekvienam stiliui skirta po vieną eilutę su įjungimo / išjungimo
-jungikliu ir lygio parinkikliu. Stiliai įterpiami, kol įjungtas pats glaudinimas (puslapio
-pagrindinis jungiklis `enabled`). Jungiklis **Auto-Clarity Bypass** yra puslapyje **Caveman**
-(`/dashboard/context/caveman`), jo kortelėje **Output Mode**. Programiškai glaudinimo
-konfigūracijoje pasirinkimas išsaugomas taip:
+Prietaisų skydelyje:** Suspaudimo kontekstas → Suspaudimo nustatymai** (`/dashboard/context/settings`), Išvesties stilių skiltis: viena eilutė kiekvienam stiliui su on/off perjungikliu ir lygio parinkikliu. Stiliai įvedami, kai pats glaudinimas įjungtas (puslapio pagrindinis perjungimas, `enabled`). The** Automatinis aiškumo aplinkkelis** jungiklis yra ant** Urvinis žmogus** puslapyje (`/dashboard/context/caveman`), jame** Išvesties režimas** kortelę. Programiškai glaudinimo konfigūracija išlaiko pasirinkimą kaip:
 
 ```json
 {
@@ -585,139 +506,50 @@ konfigūracijoje pasirinkimas išsaugomas taip:
 }
 ```
 
-Atgalinis suderinamumas: kol `outputStyles` yra tuščias, senasis nustatymas `cavemanOutputMode.enabled`
-susiejamas su `terse-prose`, naudojant `cavemanOutputMode.intensity`. Tuomet blokas prasideda
-žymekliu `[OmniRoute Output Styles]`, o senasis `applyCavemanOutputMode()`
-įterpimo mechanizmas įrašydavo `[OmniRoute Caveman Output Mode]`. Po žymekliu esantis tekstas sutampa su
-senuoju įterpiamu tekstu en, pt-BR, es, de, fr, it, ru, id ir vi kalbomis; ja ir zh kalbomis prieš
-ribų sąlygą yra vienas papildomas tarpas. `terse-prose` išverstas į pt-BR, es, de,
-fr, it, ru, zh, ja, id ir vi kalbas, todėl užklausa, kurios nustatyta kalba yra `hu`, gauna
-anglišką tekstą, nors senasis įterpimo mechanizmas naudodavo vengrišką.
+Atgalinis suderinimas: kol `outputStyles` tuščias, senasis `cavemanOutputMode.enabled` nustatymas susiejamas su `terse-prose` ties `cavemanOutputMode.intensity`. Tada blokas prasideda `[OmniRoute Output Styles]` žymekliu, kur senasis `applyCavemanOutputMode()` purkštukas parašė `[OmniRoute Caveman Output Mode]`. Po žymekliu tekstas atitinka seną įterpimą en, pt-BR, es, de, fr, it, ru, id ir vi; ja ir zh jame yra vienas papildomas tarpas prieš ribos sakinį. `terse-prose` verčiama į pt-BR, es, de, fr, it, ru, zh, ja, id ir vi, todėl užklausa, kurios išspręsta kalba yra `hu` gauna anglišką tekstą, kur senasis injektorius naudojo vengrišką.
 
-Išvesties stiliaus kalbos parinkimas (`resolveOutputStyleLanguage()` faile
-`outputStyles/apply.ts`): kai `languageConfig.enabled` įjungtas, `autoDetect` paima
-naujausią tekstą turintį naudotojo pranešimą iš užklausos `messages` masyvo (eilutės turinį arba
-jo turinio dalių `text`) ir perduoda jį „Caveman“ variklio aptikimo funkcijai
-(`detectCompressionLanguage()`). Aptikimo funkcija grąžina `zh`, jei tekste yra Han
-rašmenų, bet nėra kana rašmenų; kitu atveju ji grąžina tą iš `it`, `pt-BR`, `es`, `de`,
-`fr`, `ru`, `ja`, `hu` ir `id`, kuri turi daugiausia užuominų atitikčių, o kai nėra nė vienos atitikties —
-`en`. Tekstui, kurio klasifikuoti nepavyksta, parenkama anglų kalba, niekada ne `defaultLanguage`, o `vi`
-niekada neaptinkama, nors stiliai turi `vi` tekstą. „Responses API“ užklausos turinys savo replikas laiko
-`input`, kuris nėra analizuojamas, todėl jam pritaikoma `defaultLanguage`, o tada anglų kalba. Kai joks naudotojo
-pranešimas `messages` masyve neturi teksto arba kai `autoDetect` išjungtas, taikoma
-`defaultLanguage`, o tada anglų kalba. Kai `languageConfig.enabled` išjungtas, naudojama anglų kalba — nebent
-užklausai taikomas glaudinimo derinys (derinys, priskirtas užklausos maršruto parinkimo
-deriniui, arba numatytasis glaudinimo derinys, kurį „chatCore“ naudoja kaip atsarginį integruotajame pakopiniame
-konvejeryje): pritaikius derinį, tai užklausai įjungiamas `languageConfig.enabled` ir nustatoma
-`defaultLanguage` pagal derinio kalbų paketus (išsaugota reikšmė, jei ji yra tarp
-derinio paketų; kitu atveju — pirmasis derinio paketas, kurio numatytoji reikšmė yra `en`), o
-išsaugotas `autoDetect` (pagal numatytuosius nustatymus įjungtas) vis tiek taikomas. „Caveman“ įvesties variklis savo
-taisyklių paketo kalbą parenka kitaip — kiekvienai teksto daliai atskirai, o kai automatinis aptikimas išjungtas,
-atsižvelgdamas į `enabledPacks`.
+Išvesties stiliaus kalbos pasirinkimas (`resolveOutputStyleLanguage()` in `outputStyles/apply.ts`): įjungus `languageConfig.enabled`, `autoDetect` atrenka žmogaus vartotojo tekstą iš `messages` arba Responses `input` ir paleidžia Caveman variklio kalbos detektorių (`detectCompressionLanguage()`). Jis nuskaito naujausią tekstą turintį vartotojo raginimą arba pirmąjį, kai talpykloje saugoma užklausa, kai įjungtas `cavemanOutputMode.cacheStableDecision`. Detektorius grąžina `zh` tekstui su Han simboliais ir be kana; kitu atveju pateikiamas tas, kuris iš `it`, `pt-BR`, `es`, `de`, `fr`, `ru`, `ja`, `hu` ir `id` turi daugiausia užuominų atitikčių, o `en` kai nė vienas neatitinka — teksto, kurio negali klasifikuoti, gauna anglų k., niekada `vi` tekstas nėra aptinkamas `defaultLanguage` ir `vi`. Kai užklausoje nėra žmogaus vartotojo teksto arba kai `autoDetect` išjungtas, taikomas `defaultLanguage`, tada anglų kalba. Kai `languageConfig.enabled` išjungtas, kalba yra anglų — nebent užklausai taikomas glaudinimo derinys (užklausos maršruto deriniui priskirtas derinys arba numatytasis glaudinimo derinys chatCore grįžta į integruotą sukrautą dujotiekį): pritaikius kombinaciją įjungiama tos užklausos `languageConfig.enabled` ir nustatoma `defaultLanguage` kalba, jei ji yra iš paketo. kombinuotųjų paketų, kitu atveju pirmasis derinio paketas, pagal nutylėjimą yra `en`), o išsaugotas `autoDetect` (įjungtas pagal numatytuosius nustatymus) vis tiek galioja. „Caveman“ įvesties variklis pasirenka savo taisyklių paketo kalbą skirtingai — kiekvienai teksto daliai ir, išjungus automatinį aptikimą, nustato `enabledPacks`.
 
-Stiliaus × kalbos matrica užfiksuota faile
-`tests/unit/compression/output-styles-i18n-matrix.test.ts`: kiekvienam katalogo stiliui reikia
-įrašo testo `BASELINE_LANGUAGES`; lokalės neapribotas stilius turi pateikti
-pt-BR vertimą (lokalės apribotam `terse-cjk` ši taisyklė netaikoma), nebent jis
-įtrauktas į `KNOWN_ENGLISH_ONLY`, kuriame gali būti tik stiliai, visai neturintys vertimų —
-įtrauktas stilius, turintis bent vieną vertimą, testo nepraeina; stilius taip pat nepraeina testo, jei
-praranda kalbą, nurodytą jo `BASELINE_LANGUAGES` įraše. Norėdami pridėti stilių, žr.
-[EXTENDING_COMPRESSION.md](./EXTENDING_COMPRESSION.md#adding-an-output-style).
+Stiliaus × kalbos matrica prisegta `tests/unit/compression/output-styles-i18n-matrix.test.ts`: kiekvienam katalogo stiliui reikalingas įrašas testo `BASELINE_LANGUAGES`; stilius, kuris nėra apribotas lokale, turi pateikti pt-BR vertimą (ši taisyklė netaikoma su lokale ribojamu `terse-cjk` ), nebent jis įrašytas į `KNOWN_ENGLISH_ONLY`, kuriame gali būti tik stiliai be jokių vertimų — sąraše esantis stilius, turintis bet kokį vertimą, neatlaiko testo; ir stilius neišlaiko testo, kai praranda kalbą, kuri yra jo `BASELINE_LANGUAGES` įraše. Norėdami pridėti stilių, žr. [EXTENDING_COMPRESSION.md](./EXTENDING_COMPRESSION.md#adding-an-output-style).
 
-### Įrankio rezultato glaudinimas
+### Įrankio rezultato suspaudimas
 
-`compressToolResult()` faile `open-sse/services/compression/toolResultCompressor.ts`
-glaudina įrankio rezultato tekstą taikydama **5 strategijas**. Jos išbandomos šia tvarka, o
-pirmoji įjungta strategija, kurios patikros sąlygą turinys atitinka, nulemia rezultatą:
+`compressToolResult()` `open-sse/services/compression/toolResultCompressor.ts` suglaudina įrankio rezultato tekstą su** 5 strategijos** . Jis bando juos tokia tvarka, o pirma įgalinta strategija, kurios patikrinimas atitinka turinį, nusprendžia rezultatą:
 
-1. **`fileContent`**: 3 ar daugiau eilučių turinys, kuriame bent viena eilutė, nepaisant
-   pradinių įtraukų, prasideda `import `, `export `, `function `, `class `,
-   `const `, `let `, `var ` arba `return ` (raktažodis ir tarpas), arba `if`,
-   `for` ar `while`, po kurių eina `(` arba ` (`, išsaugo pirmąsias 20 ir paskutines 5
-   eilutes, pažymint praleistą vidurinę dalį.
-2. **`grepSearch`**: turinys, kuriame yra bent viena `<path>:<digits>:` formos eilutė,
-   kurioje tekste prieš pirmąjį dvitaškį nėra tarpų, išsaugo tik tokias eilutes, ne
-   daugiau kaip 30, po jų pateikiamas likusių atitikmenų skaičius ir failų, kuriuose
-   rasta atitikmenų, sąrašas; visos kitos eilutės pašalinamos. Strategijai suaktyvinti
-   pakanka vienos tokios eilutės, todėl žurnalo eilutė, prasidedanti laiko žyma, pvz.,
-   `12:30:45`, taip pat įskaitoma.
-3. **`shellOutput`**: iš išvesties, kurioje yra ANSI CSI seka (`ESC[`, tada skaitmenys
-   arba kabliataškiai, o po jų raidė, kaip spalvų koduose) arba bet kurioje teksto
-   vietoje po `$` einantis tarpas, pašalinamos šios sekos (kitos valdymo sekos, pvz.,
-   `ESC[?25l` arba OSC lango antraštės seka, išsaugomos), o išsaugoma 50 paskutinių
-   eilučių, sutraukiant iš eilės pasikartojančias eilutes. Kadangi ši patikra atliekama
-   prieš `json` ir `errorMessage`, JSON arba klaidos išvestis, kurioje yra toks `$`,
-   niekada jų nepasiekia, kol įjungta `shellOutput`.
-4. **`json`**: ilgesnis nei 2 000 simbolių JSON naudingasis turinys, kuris prasideda
-   `{` arba `[` (po neprivalomų tarpų) ir sėkmingai išanalizuojamas, yra sutraukiamas:
-   daugiau nei 7 elementus turinčiame masyve išsaugomi pirmieji 5 ir paskutiniai 2
-   elementai bei bendras jų skaičius, o objekte išsaugomi pirmieji 20 raktų, kiekvieną
-   įdėtojo objekto ar masyvo reikšmę pakeičiant vietaženkliu `{…N keys}` (masyvo atveju
-   N yra jo ilgis) ir pridedant žymeklį `_remaining_<N>_keys`, nurodantį po pirmųjų 20
-   praleistų raktų skaičių. Skaliarinės reikšmės nukopijuojamos visos, todėl 20 ar
-   mažiau raktų turintis objektas be įdėtųjų reikšmių tik performatuojamas įtraukomis —
-   minifikuotas objektas pailgėja ir lieka nepakeistas.
-5. **`errorMessage`**: išvestis, kurioje bet kurioje vietoje ir nepaisant raidžių dydžio
-   yra `error:`, `error ` (žodis, po kurio eina tarpas, kaip `no error found`),
-   `[error]`, `exception:`, `exception `, `[exception]` arba `traceback`, išsaugo
-   pirmąją eilutę, kitas 10 eilučių ir paskutines 3, tarp jų esančias eilutes pakeičiant
-   žymekliu `… [N frames elided] …`. Žymeklis rodomas tik tada, kai po pirmosios
-   eilutės yra daugiau nei 13 eilučių, todėl 14 ar mažiau eilučių klaidos išvestis
-   netrumpinama (kai yra 12 arba 13 eilučių, paskutinės 3 pakartoja jau išsaugotas
-   eilutes).
+1. **`fileContent`** : 3 ar daugiau eilučių turinys, kuriame bent viena eilutė, neatsižvelgiant į pirmąją įtrauką, prasideda `import `, `export `, `function `, `class `, `const `, `let `, `var ` arba `return ` (raktinis žodis ir tarpas), arba jo `if`, `for` arba `while`, po kurio seka `(` arba ` (` paskutinės 5 eilutės su pažymėtu viduriu.
+2. **`grepSearch`** : turinys, turintis bent vieną formos `<path>:<digits>:` eilutę, kai tekstas prieš pirmąjį dvitaškį neturi tarpo, palieka tik tas eilutes, daugiausia 30, o po to skaičiuojamas bet kokių tolesnių atitikmenų skaičius ir atitinkančių failų sąrašas; kas kita eilutė nuleidžiama. Vienos tokios eilutės pakanka strategijai suaktyvinti, todėl žurnalo eilutė, prasidedanti laiko žyma, pvz., `12:30:45` taip pat skaičiuojama.
+3. **`shellOutput`** : išvestis, kurioje yra ANSI CSI seka (`ESC[` tada skaitmenys arba kabliataškiai, tada raidė, kaip ir spalvų koduose) arba `$` po kurio yra tarpas bet kurioje teksto vietoje, prarandamos šios sekos (kiti pabėgimai, pvz., `ESC[?25l` arba OSC lango pavadinimo seka, išsaugomi) ir išsaugo paskutines 50 sekančių eilučių. Kadangi šis patikrinimas vykdomas prieš `json` ir `errorMessage`, JSON arba klaidos išvestis, kurioje yra toks `$` niekada jų nepasiekia, kai įjungtas `shellOutput`.
+4. **`json`** : apibendrinama daugiau nei 2 000 simbolių JSON naudingoji apkrova, kuri prasideda `{` arba `[` (po pasirenkamo tarpo) ir analizuojama: daugiau nei 7 elementų masyvas išsaugo pirmuosius 5 ir paskutinius 2 elementus bei bendrą skaičių, o objektas išsaugo pirmuosius 20 raktų, o kiekvienas masyvo ilgis yra pakeičiamas įdėtu objektu arba masyvo vertės turėtojas. `_remaining_<N>_keys` `{…N keys}`, skaičiuojantis klavišus, nukritusius po pirmųjų 20. Skaliarinės reikšmės nukopijuojamos visos, todėl —, sudarytas iš 20 ar mažiau raktų, be įdėtųjų reikšmių, tik iš naujo įtraukiamas.
+5. **`errorMessage`** : išvestis, kurioje bet kur ir bet kokiomis didžiosiomis raidėmis yra `error:`, `error ` (žodis, po kurio yra tarpas, kaip ir `no error found`), `[error]`, `exception:`, `exception `, `[exception]` arba `traceback` išlaiko pirmąją eilutę, kitas 10 eilučių ir paskutines 3, o tarp jų yra `… [N frames elided] …` žymeklis. Žymeklis pasirodo tik tada, kai po pirmosios eilutės yra daugiau nei 13 eilučių, todėl 14 ar mažiau eilučių klaidų išvestis nesutrumpinama (prie 12 ar 13 eilučių paskutinės 3 kartotinės eilutės jau išsaugotos).
 
-Kai strategija atitinka, net jei ji nieko nesutaupo, vėlesnės strategijos
-nebebandomos. Kai atitikusi strategija nesutaupo nė vieno įvertinto žetono (ilgis ÷ 4,
-suapvalintas į didesnę pusę) — pavyzdžiui, į kodą panašus 25 ar mažiau eilučių failas
-arba daugiau nei 2 000 simbolių JSON masyvas, turintis 7 ar mažiau elementų — agresyvus
-variklis išsaugo pradinį įrankio rezultatą: abi kviečiančiosios funkcijos
-(`compressAggressive()` ir `compressAnthropicToolResultBlock()`) išsaugo originalą,
-kai `saved` yra 0 arba mažiau, o pati `compressToolResult()` vis tiek grąžina tos
-strategijos išvestį. Įrankio rezultato veiksmas nėra galutinis: atsarginis variklio
-santraukų kūrimo mechanizmas vis tiek gali sutrumpinti ilgesnį nei 8 192 simbolių
-`tool` arba `function` pranešimą (`maxTokensPerMessage`, 2 048, padauginta iš 4).
+Pasibaigus strategijai, net tokiai, kuri nieko negelbsti, vėlesnės strategijos nebandomos. Kai derinimo strategija neišsaugo apskaičiuotų žetonų (ilgis ÷ 4, suapvalintas aukštyn) — pavyzdžiui, kodo tipo failas, sudarytas iš 25 ar mažiau eilučių, arba daugiau nei 2000 simbolių JSON masyvas su 7 ar mažiau elementų — agresyvus variklis išlaiko pradinį įrankio rezultatą: ir skambinantieji `compressAggressive()` ir `compressAnthropicToolResultBlock()` kai `saved` žemiau, o pats `compressToolResult()` vis tiek grąžina tos strategijos išvestį. Įrankio rezultato veiksmas nėra paskutinis žodis: variklio atsarginė suvestinė vis tiek gali sutrumpinti `tool` arba `function` pranešimą, ilgesnį nei 8 192 simboliai (`maxTokensPerMessage`, 2 048, 4 kartus).
 
 #### Kada naudoti
 
-Įrankio rezultato glaudinimas yra 1-as agresyvaus variklio veiksmas
-(`compressAggressive()` faile `open-sse/services/compression/aggressive.ts`), todėl jis
-vykdomas agresyviuoju režimu ir sudėtinio konvejerio `aggressive` veiksme. Jis glaudina
-OpenAI formato `tool` ir `function` pranešimus bei tekstą Anthropic `tool_result`
-blokuose. Kiekviena strategija turi savo jungiklį skiltyje `aggressive.toolStrategies`;
-pagal numatytuosius nustatymus visi jie įjungti. Valdymo skydelyje jungikliai yra
-Caveman puslapio **Išplėstiniame** rodinyje, kai glaudinimas įjungtas, o numatytasis
-režimas yra Agresyvusis.
+Įrankio rezultato suspaudimas yra 1 agresyvaus variklio veiksmas (`compressAggressive()` in `open-sse/services/compression/aggressive.ts`), todėl jis veikia agresyviu režimu ir `aggressive` žingsniu sukrautame dujotiekyje. Jis suglaudina OpenAI formos `tool` ir `function` pranešimus ir tekstą Anthropic `tool_result` blokuose. Kiekviena strategija turi savo jungiklį po `aggressive.toolStrategies`, viskas įjungta pagal numatytuosius nustatymus. Prietaisų skydelyje jungikliai yra „Caveman“ puslapyje** Išplėstinė** peržiūrėti, kai įjungtas glaudinimas ir numatytasis režimas yra Agresyvus.
 
-### Sudėtinis konvejeris
+### Sukrautas vamzdynas
 
-Sudėtiniu režimu **keli varikliai vykdomi nuosekliai** — paprastai pirmiausia RTK
-(60–90 % sutaupoma įrankio išvestyje), tada Caveman likusiame tekste (~46 % sutaupoma
-įvestyje). Juos sujungus gaunamas **78–95 % tinkamo turinio sutaupymo diapazonas**
-(žr. pirmiau pateiktą pirminio sutaupymo skaičiavimą):
-`1 - (1 - 0.60..0.90) × (1 - 0.46)` — vidutiniškai ≈89 %.
+Veikia sukrautas režimas** keli varikliai iš eilės** — paprastai pirmiausia RTK (60–90% sutaupoma įrankio išvesties), tada „Caveman“ likusiame tekste (~ sutaupoma 46% įvesties). Sudaryta, tai yra** 78–95 % tinkamas diapazonas** (žr. „Upstream Savings Math“ aukščiau): `1 - (1 - 0.60..0.90) × (1 - 0.46)` vidurkis ≈ 89%.
 
 #### Kaip tai veikia
 
 ```
-Įvestis (1000 žetonų)
-  → RTK (komandas atpažįstantis filtras) → 200 žetonų
-    → Caveman (užpildo pašalinimas) → 108 žetonai
-  → Išvestis (108 žetonai, sutaupoma ~89 %)
+Input (1000 tokens)
+  → RTK (command-aware filter) → 200 tokens
+    → Caveman (filler removal) → 108 tokens
+  → Output (108 tokens, ~89% savings)
 ```
 
 #### Kada naudoti
 
 Naudokite sudėtinį režimą:
 
-- Darbo eigoms, kuriose intensyviai naudojami įrankiai (agentinis programavimas, tyrimai)
-- Sąnaudoms jautriam paketiniam apdorojimui
-- Kai reikia sutaupyti kuo daugiau žetonų
+- Daug įrankių reikalaujančios darbo eigos (agentinis kodavimas, tyrimai)
+- Išlaidoms jautrus paketinis apdorojimas
+- Kai reikia maksimaliai sutaupyti žetonų
 
-Sudėtiniai konvejeriai konfigūruojami naudojant visuotinį glaudinimo nustatymą
-`stackedPipeline` arba įvardytą glaudinimo derinį, priskirtą maršruto parinkimo deriniui
-(žr. pirmiau pateiktą skiltį apie derinio lygmens perrašymą) — ne per automatinio
-derinio `modePack` (šis laukas tik persveria automatinio derinio modelių pasirinkimą, o
-`stacked` nėra tinkamas paketo pavadinimas).
+Sudėtiniai vamzdynai konfigūruojami naudojant visuotinį `stackedPipeline` glaudinimo nustatymą arba per pavadintą glaudinimo kombinaciją, priskirtą maršruto parinkimo deriniui (žr. aukščiau esančią Vieno derinio nepaisymas) — o ne naudojant automatinį derinį `modePack` (šis laukas tik persveria automatinio derinio modelio pasirinkimą, o `stacked` nėra tinkamas paketo pavadinimas).
 
 ---
 

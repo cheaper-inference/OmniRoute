@@ -21,7 +21,7 @@ import {
   bumpLockfile,
   bumpManifest,
   bumpOpenApi,
-  evaluateMergifyQueue,
+  evaluateMergeQueue,
   evaluatePreconditions,
   executeCut,
   expectedDistTags,
@@ -35,20 +35,28 @@ import { resolveDistTag } from "../../scripts/release/dist-tag.mjs";
 const repoRoot = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "../..");
 const SCRIPT = path.join(repoRoot, "scripts/release/dry-run-lts-cut.mjs");
 const SHA = "1".repeat(40);
-// The real .mergify.yml of this checkout (G11: queue `release` with checks_timeout, #16066).
-const MERGIFY = fs.readFileSync(path.join(repoRoot, ".mergify.yml"), "utf8");
+// The real omni-queue config of this checkout (G11 since the Mergify `release` queue of #16066
+// was retired on 2026-11-19). The checkout's `mode` is whatever the queue runs today, so a ready
+// cut pins `live` explicitly; the shadow case is asserted on its own below.
+const QUEUE_CONFIG_RAW = JSON.parse(
+  fs.readFileSync(path.join(repoRoot, "config/merge-queue/config.json"), "utf8")
+);
+const queueConfig = (overrides: Record<string, unknown> = {}) =>
+  JSON.stringify({ ...QUEUE_CONFIG_RAW, ...overrides });
+const LIVE_QUEUE = queueConfig({ mode: "live" });
 
 type Facts = Parameters<typeof evaluatePreconditions>[0];
 
 function goodFacts(overrides: Partial<Facts> = {}): Facts {
   return {
     sourceSha: SHA,
+    sourceIsShallow: false,
     sourceVersion: "3.9.0",
     previousTagExists: true,
     freezeIssues: [{ number: 900, title: "🧊 Release freeze: release/v3.9.0" }],
     baseRedIssues: [],
     sourceBranchExists: true,
-    mergifyConfig: MERGIFY,
+    mergeQueueConfig: LIVE_QUEUE,
     queueLabelExists: true,
     releaseRulesetRules: ["deletion", "non_fast_forward"],
     remoteBranches: { "stable/v3": null, develop: null },
@@ -101,17 +109,18 @@ test("flag validation: exclusive modes, rollback only with execute, known adviso
 
 test("isCanonicalRemoteUrl catches every URL form of the canonical repository", () => {
   for (const url of [
-    "https://github.com/diegosouzapw/OmniRoute.git",
-    "https://github.com/diegosouzapw/omniroute",
-    "git@github.com:diegosouzapw/OmniRoute.git",
-    "ssh://git@github.com/diegosouzapw/OmniRoute.git",
-    "https://x-access-token:abc@github.com/diegosouzapw/OmniRoute.git",
+    "https://github.com/cheaper-inference/OmniRoute.git",
+    "https://github.com/cheaper-inference/omniroute",
+    "https://github.com/diegosouzapw/omniroute", // former owner — GitHub redirects it
+    "git@github.com:cheaper-inference/OmniRoute.git",
+    "ssh://git@github.com/cheaper-inference/OmniRoute.git",
+    "https://x-access-token:abc@github.com/cheaper-inference/OmniRoute.git",
   ]) {
     assert.equal(isCanonicalRemoteUrl(url, CANONICAL_REPO), true, url);
   }
   for (const url of [
     "https://github.com/someone/OmniRoute.git",
-    "git@github.com:diegosouzapw/OmniRoute-rehearsal.git",
+    "git@github.com:cheaper-inference/OmniRoute-rehearsal.git",
     "",
   ]) {
     assert.equal(isCanonicalRemoteUrl(url, CANONICAL_REPO), false, url);
@@ -126,6 +135,7 @@ test("all preconditions pass on a ready cut", () => {
     checks.map((c) => c.id),
     [
       "source",
+      "source-full-history",
       "tag",
       "version",
       "freeze",
@@ -142,6 +152,10 @@ test("each failing precondition is reported with expected vs actual", () => {
   const opts = parseCutArgs([]);
   const cases: [Partial<Facts>, string, RegExp][] = [
     [{ sourceSha: null }, "source", /does not resolve/],
+    // A shallow checkout cannot push stable/v3: the receiving side rejects the pack with
+    // "did not receive expected object" (rehearsal of 2026-10-16 on the devbox clone).
+    [{ sourceIsShallow: true }, "source-full-history", /shallow/],
+    [{ sourceIsShallow: null }, "source-full-history", /unknown/],
     [{ previousTagExists: false }, "tag", /missing/],
     [{ sourceVersion: "3.8.59" }, "version", /3\.8\.59/],
     [{ freezeIssues: [] }, "freeze", /none open/],
@@ -152,8 +166,10 @@ test("each failing precondition is reported with expected vs actual", () => {
     ],
     [{ remoteBranches: { "stable/v3": SHA, develop: null } }, "branches-absent", /stable\/v3/],
     [{ freezeIssues: null }, "freeze", /unknown/],
-    [{ queueLabelExists: false }, "merge-queue", /label `queue` missing/],
-    [{ mergifyConfig: null }, "merge-queue", /\.mergify\.yml missing/],
+    [{ queueLabelExists: false }, "merge-queue", /label `omni-queue` missing/],
+    [{ queueLabelExists: null }, "merge-queue", /label lookup failed/],
+    [{ mergeQueueConfig: null }, "merge-queue", /config\/merge-queue\/config\.json missing/],
+    [{ mergeQueueConfig: queueConfig({ mode: "shadow" }) }, "merge-queue", /mode is `shadow`/],
     [{ releaseRulesetRules: ["deletion"] }, "release-ruleset", /missing: non_fast_forward/],
     [{ releaseRulesetRules: null }, "release-ruleset", /unknown/],
   ];
@@ -183,25 +199,57 @@ test("base-green is unknown (never green) when the release branch does not exist
   assert.equal(existing?.verifiable, true);
 });
 
-test("G11 is the Mergify `release` queue, not GitHub's native merge queue", () => {
+test("G11 is omni-queue landing release PRs, not the retired Mergify queue", () => {
+  const branch = "release/v3.9.0";
+  // This checkout's config passes omni-queue's own validator and manages the cut's branch:
+  // whatever its mode, the only problem G11 may report on it is the mode.
+  const actual = evaluateMergeQueue(queueConfig(), branch);
+  assert.equal(actual.label, "omni-queue");
   assert.deepEqual(
-    evaluateMergifyQueue(MERGIFY),
-    { ok: true, problems: [] },
-    "G11 GO on this base"
+    actual.problems.filter((p) => !/^omni-queue mode is /.test(p)),
+    [],
+    "this checkout's omni-queue config is valid for release branches"
   );
-  const noTimeout = MERGIFY.replace(/^ {4}checks_timeout:.*\n/m, "");
-  assert.notEqual(noTimeout, MERGIFY, "fixture removed checks_timeout");
-  assert.deepEqual(evaluateMergifyQueue(noTimeout).problems, [
-    "queue `release` has no checks_timeout",
+  assert.deepEqual(evaluateMergeQueue(LIVE_QUEUE, branch), {
+    ok: true,
+    problems: [],
+    label: "omni-queue",
+    mode: "live",
+  });
+  // Shadow composes and tests but lands nothing: a configured queue, still a NO-GO for G11.
+  const shadow = evaluateMergeQueue(queueConfig({ mode: "shadow" }), branch);
+  assert.equal(shadow.ok, false);
+  assert.deepEqual(shadow.problems, [
+    "omni-queue mode is `shadow`: it lands nothing, release PRs are merged by hand",
   ]);
+  // Without checksTimeoutMinutes a hung check could park the queue: omni-queue's validator
+  // rejects the config, and G11 with it.
+  const { checksTimeoutMinutes: _timeout, ...noTimeout } = QUEUE_CONFIG_RAW;
+  const timeoutVerdict = evaluateMergeQueue(JSON.stringify({ ...noTimeout, mode: "live" }), branch);
+  assert.equal(timeoutVerdict.ok, false);
+  assert.match(timeoutVerdict.problems.join(), /invalid: .*checksTimeoutMinutes: /);
   assert.match(
-    evaluateMergifyQueue("queue_rules:\n  - name: other\n").problems.join(),
-    /no queue_rules entry named `release`/
+    evaluateMergeQueue(queueConfig({ mode: "live", label: "" }), branch).problems.join(),
+    /invalid: .*label: invalid/
   );
-  const noLabel = MERGIFY.replace(/label ?= ?queue/g, "label=other");
-  assert.match(evaluateMergifyQueue(noLabel).problems.join(), /`queue` label/);
-  assert.equal(evaluateMergifyQueue(null).ok, false);
-  assert.equal(evaluateMergifyQueue(": : :\n  - [").ok, false);
+  assert.match(
+    evaluateMergeQueue(queueConfig({ mode: "live", bases: "^main$" }), branch).problems.join(),
+    /does not manage release\/v3\.9\.0/
+  );
+  assert.equal(evaluateMergeQueue(null, branch).ok, false);
+  assert.equal(evaluateMergeQueue("{ not json", branch).ok, false);
+  const ready = evaluatePreconditions(goodFacts(), parseCutArgs([])).find(
+    (c) => c.id === "merge-queue"
+  );
+  assert.equal(ready?.ok, true);
+  assert.equal(ready?.actual, "configured (mode live, label `omni-queue`)");
+  // With no valid config there is no label to look up: only the config problem is reported.
+  const missing = evaluatePreconditions(
+    goodFacts({ mergeQueueConfig: null, queueLabelExists: null }),
+    parseCutArgs([])
+  ).find((c) => c.id === "merge-queue");
+  assert.equal(missing?.ok, false);
+  assert.equal(missing?.actual, "config/merge-queue/config.json missing at the source");
 });
 
 test("--advisory downgrades a check to a warning without hiding it", () => {
@@ -283,6 +331,7 @@ test("the plan orders the cut and only ever pushes to the selected remote", () =
     "electron/package.json",
     "package-lock.json",
     "docs/openapi.yaml",
+    "public/openapi.yaml",
   ]);
 });
 
@@ -302,7 +351,7 @@ on:
   workflow_dispatch:
 jobs:
   forward-port:
-    if: github.ref == 'refs/heads/stable/v3' && github.repository == 'diegosouzapw/OmniRoute'
+    if: github.ref == 'refs/heads/stable/v3' && github.repository == 'cheaper-inference/OmniRoute'
     runs-on: ubuntu-latest
     steps:
       - name: Check that develop exists
@@ -320,7 +369,7 @@ jobs:
       - run: git ls-remote --heads origin develop
   publish:
     needs: detect
-    if: (github.event_name != 'schedule' || github.repository == 'diegosouzapw/OmniRoute') && vars.NIGHTLY_PUBLISH == 'true'
+    if: (github.event_name != 'schedule' || github.repository == 'cheaper-inference/OmniRoute') && vars.NIGHTLY_PUBLISH == 'true'
     runs-on: ubuntu-latest
     steps:
       - run: echo publish
@@ -332,7 +381,7 @@ test("analyzeDormantWorkflow reports what turns on, what stays gated, and fork c
   assert.ok(fp.triggers.includes("push → stable/v3"));
   assert.ok(fp.activates.some((l) => /forward-port.*stable\/v3/.test(l)));
   assert.ok(fp.activates.some((l) => /develop exists/.test(l)));
-  assert.ok(fp.forkCaveats.some((l) => /diegosouzapw\/OmniRoute/.test(l)));
+  assert.ok(fp.forkCaveats.some((l) => /cheaper-inference\/OmniRoute/.test(l)));
 
   const nightly = analyzeDormantWorkflow("nightly-v4-build.yml", NIGHTLY);
   assert.ok(nightly.stillGated.some((l) => /vars\.NIGHTLY_PUBLISH/.test(l)));
@@ -391,7 +440,7 @@ function fakeIo(remoteUrl = "https://github.com/rehearsal-bot/OmniRoute.git") {
 }
 
 test("executeCut refuses a remote whose URL is the canonical repository", async () => {
-  const io = fakeIo("git@github.com:diegosouzapw/OmniRoute.git");
+  const io = fakeIo("git@github.com:cheaper-inference/OmniRoute.git");
   const opts = parseCutArgs(["--execute", "--remote", "rehearsal"]);
   await assert.rejects(
     executeCut(buildCutPlan(opts, goodFacts()), opts, io, async () => true),

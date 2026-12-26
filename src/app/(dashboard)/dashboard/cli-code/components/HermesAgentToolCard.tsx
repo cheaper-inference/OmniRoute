@@ -2,7 +2,13 @@
 
 import React, { useState, useEffect, useCallback, useMemo } from "react";
 import { useTranslations } from "next-intl";
+import Icon from "@/shared/components/Icon";
 import { Card, Button, ModelSelectModal } from "@/shared/components";
+import { InlineCode } from "@omniroute/ui-kit/inline-code";
+import { cn } from "@/shared/utils/cn";
+import { CARD_TOGGLE_CLASS, cardToggleProps } from "./cardToggle";
+import Badge from "@/shared/components/Badge";
+import Notice from "@/shared/components/Notice";
 
 interface Role {
   id: string;
@@ -85,12 +91,10 @@ const HERMES_ROLES: Role[] = [
   },
 ];
 
-const HERMES_AGENT_ZERO_CONFIG_PROVIDERS = ["opencode"];
-
 export default function HermesAgentToolCard({
   tool,
   isExpanded = false,
-  onToggle = () => {},
+  onToggle,
   baseUrl,
   apiKeys,
   activeProviders = [],
@@ -192,7 +196,7 @@ export default function HermesAgentToolCard({
       setPreviewYaml(null);
       setFirstSetupAt(null);
     }
-    onToggle();
+    onToggle?.();
   };
 
   const setRoleSelection = (roleId: string, model: string, provider = "OmniRoute") => {
@@ -347,46 +351,46 @@ export default function HermesAgentToolCard({
     <Card padding="sm" className="overflow-hidden">
       {/* Collapsed header — exact match to OpenClaw / Kilo / other Auto-Configured entries */}
       <div
-        className="flex items-center justify-between hover:cursor-pointer"
-        onClick={handleToggle}
+        className={cn("flex items-center justify-between hover:cursor-pointer", CARD_TOGGLE_CLASS)}
+        {...cardToggleProps(isExpanded, onToggle ? handleToggle : undefined)}
       >
-        <div className="flex items-center gap-3">
+        <div className="flex min-w-0 items-center gap-3">
           <div className="size-8 flex items-center justify-center shrink-0">
-            <span className="material-symbols-outlined text-[22px] text-text-muted">terminal</span>
+            <Icon name="terminal" size={22} className="text-text-muted" />
           </div>
           <div className="min-w-0">
             <div className="flex items-center gap-2">
-              <h3 className="font-medium text-sm flex items-center gap-2">
+              <h3 className="ci-heading flex items-center gap-2" data-size="sm">
                 {tool?.name || "Hermes Agent"}
                 {firstSetupAt && (
                   <span
-                    className="text-[10px] text-text-muted flex items-center gap-0.5 font-normal"
+                    className="text-3xs text-text-muted flex items-center gap-0.5 font-normal"
                     title={t("hermesFirstSetupTitle", {
                       date: new Date(firstSetupAt).toLocaleDateString(),
                     })}
                   >
-                    <span className="material-symbols-outlined text-[11px]">schedule</span>
+                    <Icon name="schedule" size={11} />
                     {t("hermesSinceSetup", { time: formatTimeSince(firstSetupAt) })}
                   </span>
                 )}
               </h3>
               {(Object.keys(displayRoles).length > 0 || Object.keys(selections).length > 0) && (
-                <span className="text-[10px] px-1.5 py-px rounded bg-emerald-500/10 text-emerald-600">
+                <Badge variant="success" size="sm">
                   {t("hermesConfiguredRoles", {
                     configured: configuredRolesCount,
                     total: HERMES_ROLES.length,
                   })}
-                </span>
+                </Badge>
               )}
             </div>
             <p className="text-xs text-text-muted truncate">{t("toolDescriptions.hermes-agent")}</p>
           </div>
         </div>
-        <span
-          className={`material-symbols-outlined text-text-muted text-[20px] transition-transform ${isExpanded ? "rotate-180" : ""}`}
-        >
-          expand_more
-        </span>
+        <Icon
+          name="expand_more"
+          size={20}
+          className={cn("text-text-muted transition-transform", isExpanded && "rotate-180")}
+        />
       </div>
 
       {isExpanded && (
@@ -400,7 +404,7 @@ export default function HermesAgentToolCard({
               disabled={isLoading}
               loading={isLoading}
             >
-              <span className="material-symbols-outlined text-[14px] mr-1">refresh</span>
+              <Icon name="refresh" size={14} className="mr-1" />
               {t("refreshAll")}
             </Button>
           </div>
@@ -413,14 +417,15 @@ export default function HermesAgentToolCard({
                 const modelValue = typeof m === "string" ? m : m?.value || m?.name;
                 if (!modelValue) return null;
                 return (
-                  <button
+                  <Button
                     key={modelValue}
+                    variant="outline"
+                    size="2xs"
                     onClick={() => applyToAll(modelValue)}
-                    className="px-2 py-0.5 rounded border border-border bg-surface hover:bg-bg-secondary text-text-main transition-colors"
                     title={t("hermesApplyModelToAll", { model: modelValue })}
                   >
                     {modelValue}
-                  </button>
+                  </Button>
                 );
               })}
             </div>
@@ -472,7 +477,7 @@ export default function HermesAgentToolCard({
                   {/* Left: role label + subtitle (now has room so long descriptions stay on one line) */}
                   <div className="min-w-0 pr-3">
                     <div className="font-medium text-sm text-text-main">{t(role.labelKey)}</div>
-                    <div className="text-[10px] leading-tight text-text-muted">
+                    <div className="text-xs leading-tight text-text-muted">
                       {t(role.descriptionKey)}
                     </div>
                   </div>
@@ -480,27 +485,22 @@ export default function HermesAgentToolCard({
                   {/* Right cluster: model name + status badge + actions (pushed to the right) */}
                   <div className="flex items-center gap-2 shrink-0">
                     {displayedModel ? (
-                      <code
-                        className="px-1.5 py-0.5 rounded bg-black/5 dark:bg-white/10 font-mono text-text-main text-[10px] max-w-[200px] truncate"
-                        title={displayedModel}
-                      >
+                      <InlineCode className="max-w-[200px] truncate" title={displayedModel}>
                         {displayedModel}
-                      </code>
+                      </InlineCode>
                     ) : (
-                      <span className="text-text-muted text-[10px]">—</span>
+                      <span className="text-text-muted text-xs">—</span>
                     )}
 
                     {badge && (
-                      <div
-                        className={`text-[10px] px-1.5 py-px rounded shrink-0 ${
-                          badge.outsideOmniRoute
-                            ? "bg-amber-500/10 text-amber-600"
-                            : "bg-emerald-500/10 text-emerald-600"
-                        }`}
+                      <Badge
+                        variant={badge.outsideOmniRoute ? "warning" : "success"}
+                        size="sm"
+                        className="shrink-0"
                       >
                         {badge.label}
                         {badge.pending ? " *" : ""}
-                      </div>
+                      </Badge>
                     )}
 
                     <Button
@@ -537,10 +537,9 @@ export default function HermesAgentToolCard({
 
           {/* Message (standard colored info bar like other cards) */}
           {message && (
-            <div className="flex items-center gap-2 px-2 py-1.5 rounded text-xs bg-green-500/10 text-green-600">
-              <span className="material-symbols-outlined text-[14px]">check_circle</span>
-              <span>{message}</span>
-            </div>
+            <Notice variant="success" icon="check_circle">
+              {message}
+            </Notice>
           )}
 
           {/* Action row — primary Apply + right spacer for future actions */}
@@ -552,7 +551,7 @@ export default function HermesAgentToolCard({
               size="sm"
               loading={isSaving}
             >
-              <span className="material-symbols-outlined text-[14px] mr-1">save</span>
+              <Icon name="save" size={14} className="mr-1" />
               {t("hermesApply")}
             </Button>
 
@@ -567,7 +566,7 @@ export default function HermesAgentToolCard({
               }
               loading={isPreviewLoading}
             >
-              <span className="material-symbols-outlined text-[14px] mr-1">visibility</span>
+              <Icon name="visibility" size={14} className="mr-1" />
               {t("preview")}
             </Button>
 
@@ -585,10 +584,10 @@ export default function HermesAgentToolCard({
           {/* Inline YAML preview — toggled by the Preview button, styled like other config previews on the CLI tools page */}
           {previewYaml && (
             <div className="mt-2">
-              <div className="text-[10px] font-medium text-text-muted mb-1.5 flex items-center gap-1.5">
+              <div className="text-3xs font-medium text-text-muted mb-1.5 flex items-center gap-1.5">
                 <span>{t("hermesPreviewPath")}</span>
               </div>
-              <pre className="p-4 bg-bg-secondary rounded-lg border border-border overflow-auto max-h-80 text-xs">
+              <pre className="p-4 bg-bg-subtle rounded-lg border border-border overflow-auto max-h-80 text-xs">
                 <code className="font-mono whitespace-pre text-text-main">{previewYaml}</code>
               </pre>
             </div>
@@ -617,7 +616,6 @@ export default function HermesAgentToolCard({
         }}
         showCombos={true}
         activeProviders={activeProviders}
-        alwaysIncludeProviders={HERMES_AGENT_ZERO_CONFIG_PROVIDERS}
         modelAliases={modelAliases}
       />
     </Card>

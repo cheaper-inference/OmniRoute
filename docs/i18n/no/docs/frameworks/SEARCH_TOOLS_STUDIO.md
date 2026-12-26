@@ -36,36 +36,36 @@ Studio med tre faner som samler nettsøk, nettskraping og sammenligning av lever
 
 ## Faner
 
-### Søkefane
+### Søk-fanen
 
-Videreutvikler eksisterende `SearchForm` + `ResultsPanel` + `RerankPanel` til en fane:
+Utvikler den eksisterende `SearchForm` + `ResultsPanel` + `RerankPanel` til en fane:
 
-- Spørring → resultater (tittel, URL, utdrag, relevanspoeng).
-- Leverandørmetadata i konfigurasjonspanelet (kostnad, kvote, status).
-- Rerankingsdel: Velg en rerankingsmodell, endre rekkefølgen på resultatene og vis `positionDelta`.
-- Tom tilstand med handlingsoppfordring når ingen søkeleverandører er konfigurert.
+- Spør etter → resultater (tittel, URL, kodebit, relevanspoengsum).
+- Leverandørmetadata i konfigurasjonsruten (kostnad, kvote, status).
+- Reranger seksjon: velg en ny rangeringsmodell, bestill resultatene på nytt, vis `positionDelta`.
+- Tom tilstand med CTA når ingen søkeleverandører er konfigurert.
 - Søkehistorikk via `SearchHistory.tsx`.
 - Kaller `POST /v1/search` (eksisterende endepunkt, ingen endringer).
 
-### Skrapefane
+### Skrape Tab
 
-Ny fane for uthenting av innhold fra en URL via `POST /v1/web/fetch` (opprettet i plan 05):
+Ny fane for å trekke ut innhold fra en URL via `POST /v1/web/fetch` (opprettet i plan 05):
 
-- Inndata: URL + bryter for hele siden + formatvelger (markdown / tekst / HTML).
-- Send inn → hent → gjengi `ScrapeResult.tsx`.
-- `ScrapeResult` gjengir en markdown-forhåndsvisning + bryter for rådata.
-- Grense: Hvis responsinnholdet er større enn **256 KB**, viser brukergrensesnittet `(avkortet, vis rådata)` og åpner rådataene i en Monaco-dialogboks (D21).
-- Metadatapanel: leverandør (firecrawl/jina-reader/tavily-search/tinyfish/nimble-search/anysearch-search), ventetid, kostnad, responsstørrelse, antall lenker.
-- Bruker hooken `useScrapeFetch.ts`.
+- Inndata: URL + helsides veksle + formatvelger (markdown / text / HTML).
+- Send inn → fetch → render `ScrapeResult.tsx`.
+- `ScrapeResult` gjengir markdown forhåndsvisning + raw veksle.
+- Cap: if respons body >** 256 KB** , UI viser `(truncated, view raw)` og åpner rå i en Monaco-modal (D21).
+- Metadatapanel: leverandør (firecrawl/jina-reader/tavily-search/tinyfish/nimble-search/anysearch-search/parallel-search/keenable-search), ventetid, kostnad, svarstørrelse, antall koblinger.
+- Bruker `useScrapeFetch.ts` krok.
 
-### Sammenligningsfane
+### Sammenlign Tab
 
-Kjører samme spørring/URL parallelt hos opptil **4 leverandører** (D22):
+Kjører samme query/URL over opp til** 4 tilbydere parallelt** (D22):
 
-- Kolonner side om side for hver leverandør.
-- Måleverdier: ventetid, kostnad, antall resultater, responsstørrelse.
-- Beregning av URL-overlapp for søk (antall delte URL-er sammenlignet med det opprinnelige resultatet).
-- Kaller `POST /v1/search` (søk) eller `POST /v1/web/fetch` (skraping) for hver leverandør.
+- Side ved side kolonner per leverandør.
+- Beregninger: ventetid, kostnad, resultatantall, svarstørrelse.
+- URL -overlappingsberegning for søk (antall delte URLs vs initialresultat).
+- Ringer `POST /v1/search` (søk) eller `POST /v1/web/fetch` (skrape) per leverandør.
 
 ---
 
@@ -100,13 +100,27 @@ Kjører samme spørring/URL parallelt hos opptil **4 leverandører** (D22):
 
 ## Leverandørkatalog
 
-`ProviderCatalog.tsx` viser hele leverandørlisten fra `GET /api/search/providers`
-(utvidet i F4 til å inkludere henteleverandører):
+### DeepSeek Søk og hent
 
-| `kind` | `"search"` (20 leverandører) eller `"fetch"` (firecrawl, jina-reader, tavily-search, tinyfish, nimble-search, anysearch-search) |
+De**DeepSeek søk** kort hører under** Søkeleverandører** på `/dashboard/providers`, med både søke- og hentefunksjoner. Den bruker de frittstående DeepSeek verktøyene APIs, uavhengig av DeepSeek -chatmodellen. Legg til en DeepSeek API nøkkel til `deepseek-search`, eller la søke- og henterutene gjenbruke en aktiv `deepseek` chatforbindelse. API-nøkkeltilkoblingsrestriksjoner gjelder fortsatt for denne reserven.
 
-Statusen **utledes på forespørselstidspunktet** ved å kontrollere om påloggingsinformasjon finnes, og om
-alle nøkler for øyeblikket er i nedkjølingsperioden.
+`POST /v1/search` bruker bare DeepSeek -søk når forespørselen gir det navn. En forespørsel uten `provider` fortsetter å velge blant de andre søkeleverandørene, selv når en DeepSeek tilkobling er aktiv.
+
+Bruk `provider: "deepseek-search"` med `POST /v1/search` eller `POST /v1/web/fetch` (også tilgjengelig gjennom de eksisterende MCP nettverktøyene). Søk godtar i tillegg forespørselen alias `deepseek`. Søk støtter nettresultater, 1–50 resultater og søk på 1–128 Unicode-tegn inkludert filtre. `domain_filter`, `language` og day/week/month/year `time_range` kartlegger operatører. Eksisterende spørringsoperatører er bevart. `provider_options` støtter `need_content`, `ori_question` og IP-basert `localization`; `content_options.full_page` aktiverer også `need_content`.
+
+Land, pagineringsforskyvning, timeintervaller og `content_options.max_characters` avvises i stedet for å ignoreres stille. Fetch aksepterer HTTP(S) URLs uten innebygd legitimasjon, returnerer bare Markdown, begrenser returnert innhold til 100 000 tegn, og støtter ikke gjennomsøkingsdybde eller venting på velgere. Begge oppstrøms endepunktene er faste og omdirigeringer er deaktivert for å beskytte API nøkkelen.
+
+Hver vellykket ikke-tomme oppstrømsforespørsel koster** $0,00075** , uavhengig av resultattelling. Tomme søkeresultater og feil koster null; hurtigbufrede søkesvar foretar ikke et nytt oppstrømsanrop. Dette er frittstående API -priser: søk som modellen kjører gjennom DeepSeek serversideverktøy faktureres ikke per forespørsel (kun modelltokens er det). Se den [offisielle søk og hent-veiledningen](https://api-docs.deepseek.com/guides/search/).
+
+### Katalogsvar
+
+`ProviderCatalog.tsx` viser hele leverandørlisten fra `GET /api/search/providers` (utvidet i F4 til å inkludere henteleverandører):
+
+| `kind` | `"search"` (24 leverandører) eller `"fetch"` (firecrawl, jina-reader, tavily-search, tinyfish, nimble-search, anysearch-search, parallel-search, keenable-search) |
+
+Status er** utledet på forespørselstidspunktet** ved å sjekke om legitimasjon eksisterer og om alle nøklene for øyeblikket er i nedkjøling.
+
+`codex-search` (Codex Web Search) har ingen egen nøkkel: den gjenbruker en tilkoblet Codex (ChatGPT)-konto, så hvert søk bruker ChatGPT abonnementskvote og tar omtrent 10–40 s. Den kjører når en forespørsel gir den navn; automatisk valg trenger `CODEX_SEARCH_AUTO_FALLBACK_ENABLED` -funksjonsflagget (av som standard).
 
 ---
 
@@ -118,18 +132,18 @@ Plassholderen for API-nøkkelen er alltid `$OMNIROUTE_API_KEY` (D11, delt med Pl
 
 ---
 
-## Endringer i backend
+## Backend endringer
 
 Bare én backend-endring var nødvendig for denne funksjonen:
 
 ### Utvidet `GET /api/search/providers`
 
-`src/app/api/search/providers/route.ts` ble utvidet for å:
+`src/app/api/search/providers/route.ts` ble utvidet til:
 
-- Inkludere alle de 6 henteleverandørene (`firecrawl`, `jina-reader`, `tavily-search`, `tinyfish`, `nimble-search`, `anysearch-search`) i matrisen.
-- Legge til `kind: "search" | "fetch"` for hvert element.
-- Legge til `status: "configured" | "missing" | "rate_limited"` utledet fra gjeldende tilstand for påloggingsinformasjon.
-- Opprettholde bakoverkompatibilitet — eksisterende felter (`id`, `name` osv.) er uendret.
+- Inkluder hver henteleverandør (`firecrawl`, `jina-reader`, `tavily-search`, `tinyfish`, `nimble-search`, `anysearch-search`, `parallel-search`, `keenable-search`) i matrisen.
+- Legg til `kind: "search" | "fetch"` til hvert element.
+- Legg til `status: "configured" | "missing" | "rate_limited"` avledet fra live legitimasjonsstatus.
+- Oppretthold bakoverkompatibilitet — eksisterende felt (`id`, `name`, etc.) uendret.
 
 ---
 

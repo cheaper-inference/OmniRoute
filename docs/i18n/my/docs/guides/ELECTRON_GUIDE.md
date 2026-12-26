@@ -4,89 +4,99 @@
 
 ---
 
-> **အမှန်တရား၏ မူရင်းရင်းမြစ်:** `electron/` workspace
-> **နောက်ဆုံးအပ်ဒိတ်လုပ်ခဲ့သည့်ရက်:** 2026-06-28 — v3.8.40
+> **အမှန်တရားအရင်းအမြစ်-** `electron/` အလုပ်ခွင်
 
-OmniRoute တွင် **Electron 41** + **electron-builder 26.10** ဖြင့် တည်ဆောက်ထားသည့် ပလက်ဖောင်းစုံ desktop app (Windows / macOS / Linux) ပါဝင်သည်။ Desktop app သည် Next.js standalone server ကို child process အဖြစ် စတင်ပေးပြီး `BrowserWindow` ကို ထို server သို့ ညွှန်ပေးကာ system tray၊ auto-updater၊ IPC bridge နှင့် configuration မလိုအပ်သော secret bootstrap တို့ကို ထည့်သွင်းပေးသည်။
+OmniRoute တည်ဆောက်ထားသော cross-platform desktop app (Windows / macOS / Linux) ကို ပေးပို့သည်**Electron ၄၅** +** အီလက်ထရွန်တည်ဆောက်သူ ၂၆.၁၈** . ဒက်စ်တော့အက်ပ်သည် Next.js သီးသန့်ဆာဗာကို ကလေးလုပ်ငန်းစဉ်အဖြစ် ပေါက်ဖွားစေပြီး `BrowserWindow` ကို ညွှန်ပြကာ စနစ်ဗန်း၊ အလိုအလျောက် အပ်ဒိတ်လုပ်သူ၊ IPC တံတားနှင့် သုည config လျှို့ဝှက် bootstrap တို့ကို ပေါင်းထည့်သည်။
 
-## ဗိသုကာဖွဲ့စည်းပုံ
+## ဗိသုကာပညာ
 
 ```
-┌──────────────────────────────────────────────────┐
-│ Electron main process (electron/main.js)         │
-│ ├─ တစ်ခုတည်းသော instance lock                    │
-│ ├─ Child process: Next.js standalone server      │
-│ │   (Electron ၏ Node runtime ဖြင့် စတင်ထားသည်)   │
-│ ├─ BrowserWindow → http://localhost:PORT         │
-│ ├─ System tray + context menu                    │
-│ ├─ electron-updater မှတစ်ဆင့် auto-update        │
-│ ├─ Content Security Policy (session headers)     │
-│ └─ Secret bootstrap (JWT / API_KEY_SECRET)       │
-└──────────────────────────────────────────────────┘
+┌──────────────────────────────────────────────┐
+│ Electron main process (electron/main.js)     │
+│ ├─ Single-instance lock                       │
+│ ├─ Child process: Next.js standalone server  │
+│ │   (spawned with Electron's Node runtime)   │
+│ ├─ BrowserWindow → http://localhost:PORT     │
+│ ├─ System tray + context menu                │
+│ ├─ Auto-update via electron-updater          │
+│ ├─ Content Security Policy (session headers) │
+│ └─ Secret bootstrap (JWT / API_KEY_SECRET)   │
+└──────────────────────────────────────────────┘
             ↕ IPC bridge (electron/preload.js)
-┌──────────────────────────────────────────────────┐
-│ Renderer (Next.js dashboard)                     │
-│   window.electronAPI.* (contextIsolation)        │
-└──────────────────────────────────────────────────┘
+┌──────────────────────────────────────────────┐
+│ Renderer (Next.js dashboard)                  │
+│   window.electronAPI.* (contextIsolation)     │
+└──────────────────────────────────────────────┘
 ```
 
 ## ဗားရှင်းများ
 
-`electron/package.json` မှ အတည်ပြုထားသည်-
+`electron/package.json` မှအတည်ပြုခဲ့သည်
 
-| Package            | ဗားရှင်း                                                                  |
-| ------------------ | ------------------------------------------------------------------------- |
-| `electron`         | `^43.4.1`                                                                 |
-| `electron-builder` | `^26.15.3`                                                                |
-| `electron-updater` | `^6.8.9`                                                                  |
-| `better-sqlite3`   | root `^13.0.2` (Node-API ကြိုတင် build များ — Electron rebuild မလိုအပ်ပါ) |
-| App ဗားရှင်း       | `3.8.0`                                                                   |
-| App id             | `online.omniroute.desktop`                                                |
-| ထုတ်ကုန်အမည်       | `OmniRoute`                                                               |
+| အထုပ်              | ဗားရှင်း                                                  |
+| ------------------ | --------------------------------------------------------- |
+| `electron`         | `^45.8.2`                                                 |
+| `electron-builder` | `^26.18.0`                                                |
+| `electron-updater` | `^6.8.11`                                                 |
+| `better-sqlite3`   | root `^13.0.3` (Node-API prebuilds — no Electron rebuild) |
+| အက်ပ်ဗားရှင်း      | `3.8.56`                                                  |
+| အက်ပ်အိုင်ဒီ       | `online.omniroute.desktop`                                |
+| ထုတ်ကုန်အမည်       | `OmniRoute`                                               |
 
 ## Script များ (root `package.json`)
 
-| Script                            | ရည်ရွယ်ချက်                                                                                 |
-| --------------------------------- | ------------------------------------------------------------------------------------------- |
-| `npm run electron:dev`            | `npm run dev` ကို စတင်ပြီး `localhost:20128` ကို စောင့်ကာ Electron ကို ဖွင့်ပေးသည်          |
-| `npm run electron:build`          | Next.js ကို build လုပ်ပြီးနောက် လက်ရှိ OS အတွက် `electron-builder` ကို run သည်              |
-| `npm run electron:build:win`      | Windows NSIS installer + portable (x64) ကို build လုပ်သည်                                   |
-| `npm run electron:build:mac`      | macOS DMG (Intel + Apple Silicon) ကို build လုပ်သည်                                         |
-| `npm run electron:build:linux`    | Linux AppImage + DEB (x64 + arm64) ကို build လုပ်သည်                                        |
-| `npm run electron:smoke:packaged` | Package လုပ်ထားသည့် binary ကို ဖွင့်ပြီး `/login` တွင် HTTP 200 ရှိမရှိ စစ်ဆေးကာ ပိတ်ပေးသည် |
+| ဇာတ်ညွှန်း                        | ရည်ရွယ်ချက်                                                                            |
+| --------------------------------- | -------------------------------------------------------------------------------------- |
+| `npm run electron:dev`            | `npm run dev` + စတင်သည် `localhost:20128` + လွှတ်တင်ခြင်း Electron ကိုစောင့်ဆိုင်းသည်။ |
+| `npm run electron:build`          | Next.js တည်ဆောက်ပြီးနောက် လက်ရှိ OS အတွက် `electron-builder` လုပ်ဆောင်သည်။             |
+| `npm run electron:build:win`      | Windows NSIS installer + ခရီးဆောင် (x64) ကို တည်ဆောက်သည်                               |
+| `npm run electron:build:mac`      | macOS DMG (Intel + Apple Silicon) တည်ဆောက်သည်                                          |
+| `npm run electron:build:linux`    | Linux AppImage + DEB (x64 + arm64) တည်ဆောက်သည်                                         |
+| `npm run electron:smoke:packaged` | ထုပ်ပိုးထားသော binary နှင့် HTTP 200 အတွက် `/login` စတင်ပြီးနောက် ပိတ်လိုက်ပါ။         |
 
-`electron/` workspace တွင် အောက်ပါတို့ကိုလည်း အသုံးပြုနိုင်သည်-
+`electron/` အလုပ်ခွင်တွင်လည်း ဖော်ထုတ်ထားသည်-
 
-- `npm run prepare:bundle` — `scripts/build/prepare-electron-standalone.mjs` ကို run သည်
-- `npm run build:mac-x64` / `build:mac-arm64` — architecture တစ်မျိုးတည်းအတွက် macOS build များ
-- `npm run pack` — စက်တွင်းစမ်းသပ်မှုအတွက် directory သီးသန့် build (installer မပါဝင်ပါ)
+- `npm run prepare:bundle` — `scripts/build/prepare-electron-standalone.mjs` လုပ်ဆောင်သည်။
+- `npm run build:mac-x64` / `build:mac-arm64` — single-arch macOS တည်ဆောက်သည်။
+- `npm run pack` — directory-only build for local test (ထည့်သွင်းသူမရှိပါ)
 
-## ဖိုင်လမ်းညွှန် ဖွဲ့စည်းပုံ
+## ရွေးချယ်နိုင်သော runtime packs
+
+ဒက်စ်တော့တည်ဆောက်မှုများသည် ၎င်းတို့၏ထည့်သွင်းသူများနှင့်အတူ ရွေးချယ်နိုင်သော runtime မှတ်တမ်းများကို ထုတ်ဝေနိုင်သည်။ ထည့်သွင်းထားသော ဆာဗာ ပေးဆောင်မှုတွင် `optional-packs.index.json` ( `resources/app` အောက်တွင် Windows နှင့် Linux) ပါရှိသည်။ `browser-runtime` entry အတွက် `packs[].tarball` ဖတ်ပြီး ဒေါင်းလုဒ်လုပ်ပါ။** တူညီသောထုတ်ဝေမှုမှ ဖိုင်အမည်အတိအကျ** . မှတ်တမ်းဟောင်းအမည်များတွင် SHA-256 digest ပါဝင်သည်။ မတူညီသော တည်ဆောက်မှုများသည် မတူညီသော မော်ကွန်းတိုက်များ လိုအပ်နိုင်သည်။ ဒေါင်းလုဒ်လုပ်ထားသော ဖိုင်အမည်ကို မပြောင်းလဲထားပါ။
+
+ထည့်သွင်းထားသော အက်ပ်၏ အညွှန်းနှင့် ရွေးချယ်ထားသော မှတ်တမ်းကို လမ်းညွှန်တစ်ခုထဲသို့ ကူးယူပြီး တူညီသောထုတ်ဝေမှုမှ CLI အသုံးပြုပါ-
+
+```bash
+omniroute packs list --source /path/to/packs
+omniroute packs install browser-runtime --source /path/to/packs
+```
+
+`packs list` မှတ်တမ်းဖိုင်အမည်မဟုတ်ဘဲ ထည့်သွင်းခြင်းနှင့် အတည်ပြုခြင်းအခြေအနေကို ပြသသည်။ စုစည်းထားသော အညွှန်းသည် မှတ်တမ်းဟောင်းကို ရွေးချယ်သည်။ ထည့်သွင်းခြင်း သည် ထုတ်ယူခြင်းမပြုမီ ၎င်း၏ မော်ကွန်းစစ်ဆေးချက်ဆမ်းများနှင့် တပ်ဆင်ထားသည့် ပက်ကေ့ခ်ျကို အစားထိုးခြင်းမပြုမီ ၎င်း၏ ပက်ကေ့ခ်ျစစ်ဆေးမှုများကို စစ်ဆေးသည်။ ၎င်းသည် ဒေသတွင်းဖိုင်များကိုဖတ်သည်။ ပျောက်ဆုံးနေသော မှတ်တမ်းများကို ဒေါင်းလုဒ်မလုပ်ပါ။ တပ်ဆင်ပြီးနောက် အပလီကေးရှင်းကို ပြန်လည်စတင်ပါ။ ထုတ်ဝေမှုတွင် ကိုက်ညီသည့် ပိုင်ဆိုင်မှုမရှိပါက၊ ထိုထုတ်ဝေမှု၏ ပိုင်ဆိုင်မှုများမှတစ်ဆင့် ရွေးချယ်နိုင်သော အတွဲကို မရနိုင်ပါ။
+
+## လမ်းညွှန်လက်ကွက်
 
 ```
 electron/
-├── package.json              # Electron dependencies များ + electron-builder ဖွဲ့စည်းသတ်မှတ်ချက်
-├── main.js                   # ပင်မ process (24 KB — အောက်ပါ မှတ်ချက်များကို ကြည့်ပါ)
+├── package.json              # Electron deps + electron-builder config
+├── main.js                   # Main process (24 KB — see annotations below)
 ├── preload.js                # contextBridge IPC bridge
-├── types.d.ts                # AppInfo / ServerStatus / ElectronAPI type များ
-├── README.md                 # Workspace အတွင်းရှိ မှတ်စုများ
+├── types.d.ts                # AppInfo / ServerStatus / ElectronAPI types
+├── README.md                 # In-workspace notes
 ├── assets/                   # icon.png, icon.ico, icon.icns, tray-icon.png
 └── dist-electron/            # electron-builder output (gitignored)
 
 scripts/
 ├── build/
-│   └── prepare-electron-standalone.mjs   # .next/electron-standalone bundle ကို ပြင်ဆင်ပေးသည်
+│   └── prepare-electron-standalone.mjs   # Stages .next/electron-standalone bundle
 └── dev/
-    └── smoke-electron-packaged.mjs       # Build ပြီးနောက် smoke test
+    └── smoke-electron-packaged.mjs       # Post-build smoke test
 ```
 
-`main.js` နှင့် `preload.js` နှစ်ခုစလုံးသည် TypeScript မဟုတ်ဘဲ **CommonJS `.js` ဖိုင်များ** ဖြစ်သည်။
-Renderer ဘက်ခြမ်း typing များသည် `electron/types.d.ts` တွင် ရှိသည်။
+`main.js` နှင့် `preload.js` နှစ်မျိုးလုံး**CommonJS `.js` ဖိုင်များ** TypeScript မဟုတ်ပါ။ တင်ဆက်သူဘက်မှ စာရိုက်များသည် `electron/types.d.ts` တွင် နေထိုင်သည်။
 
-## IPC Bridge (`preload.js`)
+## IPC တံတား (`preload.js`)
 
-Preload သည် `contextIsolation: true` နှင့် `nodeIntegration: false` ကို အသုံးပြုပြီး `contextBridge`
-မှတစ်ဆင့် ခွင့်ပြုစာရင်းသွင်းထားသော API တစ်ခုကို `window.electronAPI` ပေါ်တွင် ဖော်ထုတ်ပေးသည်။
+အကြိုတင်ခြင်းသည် `contextIsolation: true` နှင့် `nodeIntegration: false` ဖြင့် `contextBridge` အသုံးပြု၍ `window.electronAPI` တွင် အဖြူရောင်စာရင်းသွင်းထားသော API ဖော်ထုတ်သည်။
 
 ```javascript
 const VALID_CHANNELS = {
@@ -105,126 +115,167 @@ const VALID_CHANNELS = {
 };
 ```
 
-ဖော်ထုတ်ပေးထားသော method များ-
+ဖော်ထုတ်ထားသော နည်းလမ်းများ-
 
-| Renderer ခေါ်ဆိုမှု                                               | အမျိုးအစား                        |
-| ----------------------------------------------------------------- | --------------------------------- |
-| `getAppInfo()` → `{ name, version, platform, isDev, port }`       | invoke                            |
-| `openExternal(url)`                                               | invoke                            |
-| `getDataDir()`                                                    | invoke                            |
-| `restartServer()`                                                 | invoke                            |
-| `getAppVersion()`                                                 | invoke                            |
-| `checkForUpdates()` / `downloadUpdate()` / `installUpdate()`      | invoke                            |
-| `minimizeWindow()` / `maximizeWindow()` / `closeWindow()`         | send                              |
-| `onServerStatus(cb)` / `onPortChanged(cb)` / `onUpdateStatus(cb)` | receive (disposer ကို ပြန်ပေးသည်) |
+| သရုပ်ဖေါ်ခေါ်ဆိုခြင်း။                                            | ရိုက်ပါ။                           |
+| ----------------------------------------------------------------- | ---------------------------------- |
+| `getAppInfo()` → `{ name, version, platform, isDev, port }`       | ဖိတ်ခေါ်ပါ။                        |
+| `openExternal(url)`                                               | ဖိတ်ခေါ်ပါ။                        |
+| `getDataDir()`                                                    | ဖိတ်ခေါ်ပါ။                        |
+| `restartServer()`                                                 | ဖိတ်ခေါ်ပါ။                        |
+| `getAppVersion()`                                                 | ဖိတ်ခေါ်ပါ။                        |
+| `checkForUpdates()` / `downloadUpdate()` / `installUpdate()`      | ဖိတ်ခေါ်ပါ။                        |
+| `minimizeWindow()` / `maximizeWindow()` / `closeWindow()`         | ပို့ပါ။                            |
+| `onServerStatus(cb)` / `onPortChanged(cb)` / `onUpdateStatus(cb)` | လက်ခံ (စွန့်ပစ်ပစ္စည်း ပြန်ပေးသည်) |
 
-Receive helper များသည် `removeAllListeners` ကို အားကိုးမည့်အစား **disposer function** တစ်ခုကို ပြန်ပေးသည် — ဤနည်းဖြင့် React component များ ပြန်လည် mount လုပ်သောအခါ listener များ စုပုံလာခြင်းကို တားဆီးပေးသည်။
+လက်ခံရရှိသူများသည် A ပြန်လာကြသည်။** disposer function** `removeAllListeners` — ကို အားကိုးမည့်အစား ၎င်းသည် React အစိတ်အပိုင်းများ ပြန်တက်လာသောအခါ နားထောင်သူစုဆောင်းမှုကို တားဆီးသည်။
 
-## Server အသက်တာစက်ဝန်း
+## ဆာဗာဘဝသံသရာ
 
-`main.js` သည် system Node နှင့် native-module ABI မကိုက်ညီမှုကို ရှောင်ရှားရန် Next.js standalone bundle ကို Electron Node runtime ဖြင့် တိုက်ရိုက် spawn လုပ်သည်-
+`main.js` သည် Next.js standalone အစုအစည်းကို Electron Node runtime ဖြင့် တိုက်ရိုက် မွေးဖွားပေးသည်- စနစ် Node နှင့် ဇာတိ-မော်ဂျူး ABI မကိုက်ညီမှုမှ ရှောင်ရှားရန်။
 
 ```js
 spawn(process.execPath, [serverScript], {
   cwd: NEXT_SERVER_PATH,
-  env: {
-    ...serverEnv,
-    PORT,
-    NODE_ENV: "production",
-    ELECTRON_RUN_AS_NODE: "1",
-    NODE_PATH,
-  },
+  env: { ...serverEnv, PORT, NODE_ENV: "production", ELECTRON_RUN_AS_NODE: "1", NODE_PATH },
   stdio: "pipe",
 });
 ```
 
-အဓိကအချက်များ-
+ပေါ်လွင်ချက်များ-
 
-- `waitForServer()` သည် window ကို မပြမီ URL ကို 30 s အထိ အကြိမ်ကြိမ် စစ်ဆေးသည် (cold start တွင် မျက်နှာပြင်အလွတ် မပေါ်စေပါ)။
-- `stdio: "pipe"` သည် stdout/stderr ကို ဖမ်းယူသည်။ အဆင်သင့်ဖြစ်ကြောင်း ဖော်ပြသည့် စကားစုများ (`Ready` / `listening`) တွေ့ရှိပါက IPC မှတစ်ဆင့် `server-status: running` ကို ထုတ်လွှင့်သည်။
-- `before-quit` သည် ပုံမှန် SIGTERM (WAL checkpoint) ဖြင့် ပိတ်ရန် 5 s အထိ စောင့်ဆိုင်းပြီးနောက် SIGKILL ကို ပေးပို့သည်။
-- Tray ရှိ port switcher (`20128`, `3000`, `8080`) သည် server ကို ရပ်တန့်ပြီး ပြန်လည်စတင်ကာ BrowserWindow ကို ပြန်လည် load လုပ်သည်။
+- `waitForServer()` ပြတင်းပေါက်ကိုမပြမီ URL ကို 30 အထိ စစ်တမ်းကောက်ယူသည် (အအေးစတင်ချိန်တွင် မျက်နှာပြင်အလွတ်မရှိပါ)။
+- `stdio: "pipe"` ဖမ်းယူသည် stdout/stderr; အဆင်သင့်စကားစုများ (`Ready` / `listening`) `server-status: running` IPC မှ ထုတ်လွှတ်သည်။
+- `before-quit` လှပသော SIGTERM (WAL စစ်ဆေးရေးဂိတ်) အတွက် 5 s အထိ စောင့်ပြီး SIGKILL ပို့ပေးသည်။
+- ဗန်းအတွင်းရှိ ပို့တ်ပြောင်းကိရိယာ (`20128`၊ `3000`၊ `8080`) ရပ်တန့်ပြီး ဆာဗာကို ပြန်လည်စတင်ပြီးနောက် BrowserWindow ကို ပြန်လည်စတင်သည်။
 
-## ဖွဲ့စည်းသတ်မှတ်ရန်မလိုသော လျှို့ဝှက်တန်ဖိုး စတင်ပြင်ဆင်ခြင်း
+### နောက်တစ်ခု အခမဲ့ ဆိပ်ကမ်း (ဝင်ရန်)
 
-ပထမဆုံး စတင်ဖွင့်လှစ်ချိန်တွင် ပင်မ process သည် မရှိသေးသော လျှို့ဝှက်တန်ဖိုးများကို အလိုအလျောက်ထုတ်လုပ်ပြီး အမြဲတမ်းသိမ်းဆည်းထားသည်-
+ပုံသေအားဖြင့် မြှုပ်သွင်းထားသောဆာဗာသည် ဆိပ်ကမ်း `20128` ကို တောင်းဆိုပြီး ထိုနေရာတွင် ရပ်သည်။ `ELECTRON_LOCAL_PORT_FALLBACK_ENABLED=true` (ပြန်လည်စတင်ရန် လိုအပ်သည့် အင်္ဂါရပ်အလံ၊ မူရင်းပိတ်) ဖြင့် အလုပ်များသော `20128` အက်ပ်အား `20129` သို့ `20133`၊ တစ်ကြိမ်လျှင် တစ်ခုနှင့် ချိတ်ဆက်နိုင်ပြီး ၎င်းကို ချိတ်နိုင်သည့် ပထမဆုံးတစ်ခုကို အသုံးပြုစေသည်။
 
-| လျှို့ဝှက်တန်ဖိုး        | ရင်းမြစ်                                                                                          |
-| ------------------------ | ------------------------------------------------------------------------------------------------- |
-| `JWT_SECRET`             | `crypto.randomBytes(64).toString("hex")`                                                          |
-| `STORAGE_ENCRYPTION_KEY` | `crypto.randomBytes(32).toString("hex")` (ကုဒ်ဝှက်ထားသော အထောက်အထားများ ရှိနှင့်ပြီးပါက လက်မခံပါ) |
-| `API_KEY_SECRET`         | `crypto.randomBytes(32).toString("hex")`                                                          |
+- **အလံကို ဘယ်မှာဖတ်လဲ။** Electron ပင်မလုပ်ငန်းစဉ်သည် CommonJS ဖြစ်ပြီး မည်သည့်ဒေတာဘေ့စ် သို့မဟုတ် ဒက်ရှ်ဘုတ်မဆိုရှိမီ ဆာဗာကိုစတင်သည်၊ ထို့ကြောင့် ၎င်းသည် ၎င်း၏ပတ်ဝန်းကျင်မှအလံကိုဖတ်သည်- လုပ်ငန်းစဉ်ပတ်ဝန်းကျင်၊ `<DATA_DIR>/.env` သို့မဟုတ် `<DATA_DIR>/server.env`. အလံ၏ ဒက်ရှ်ဘုတ်ကို အစားထိုးခြင်းသည် ပင်မလုပ်ငန်းစဉ်ဖြင့် ဖတ်မည်မဟုတ်ပါ။ ပတ်ဝန်းကျင်ပြောင်းလဲမှုကို သတ်မှတ်ပြီး အက်ပ်ကို ပြန်လည်စတင်ပါ။ ထုပ်ပိုးထားသောအက်ပ်တွင် zod မှီခိုမှုမရှိသောကြောင့် အလံတန်ဖိုးနှင့် IPC ဖြစ်ရပ်များကို `electron/lib/localServerStartup.js` (တင်းကျပ်သောအမျိုးအစား၊ ဆိပ်ကမ်းအကွာအဝေး၊ ဘောင်ခတ်ထားသောကုဒ်၊ တူညီသောတိုကင်) ဖြင့် အတည်ပြုထားသည်။
+- **အတည်ပြုထားသော စည်းတစ်ခုမျှသာ အရေအတွက်များသည်။** ဆာဗာ wrapper (`server-ws.mjs`) သည် `listening` သို့မဟုတ် သီးသန့် IPC ချန်နယ်တစ်ခုပေါ်ရှိ shell သို့ နားထောင်မှု error ကို အစီရင်ခံသည်၊၊ shell သည် ပတ်ဝန်းကျင် (`OMNIROUTE_EMBEDDED_BIND_TOKEN`) ဖြတ်သန်းသွားသော တစ်ကြိမ်ကြိုးစားမှုတိုကင်တစ်ခုဖြင့် တဂ်ထားသည်။ လှုပ်ရှားနေသောကလေးနှင့် ထိုကလေး၏ထွက်ပေါက်မှ `EADDRINUSE` သတင်းပို့ပြီးနောက်မှသာ shell သည် နောက်ဆိပ်ကမ်းသို့ ရွှေ့သည်။ `20128` ပေါ်ရှိ `200` ဖြေဆိုသော အခြားပရိုဂရမ်သည် မည်သည့်အရာကိုမျှ ခွင့်ပြုမည်မဟုတ်ပါ- ဝင်းဒိုး URL၊ ဗန်း၊ `port-changed`၊ `server-status`၊ `get-app-info` နှင့် ဆာဗာ၏ `PORT`/`OMNIROUTE_PORT` အားလုံးသည် တက်ကြွသောကလေး အတည်ပြုထားသော ပို့တ်ကို လိုက်နာသည် (၎င်း၏ကျန်းမာရေးစစ်ဆေးမှုကို အောင်မြင်သည်)။
+- **အတိုင်းအတာ။** ပုံသေအပေါက်ဖြင့်သာ ဒေသဂရပ်ဖစ်မုဒ်။ တိကျပြတ်သားသော `PORT` သို့မဟုတ် `OMNIROUTE_PORT`၊ ခွဲခြမ်း `API_PORT`/`DASHBOARD_PORT`၊ အဝေးထိန်းဆာဗာ၊ dev mode နှင့် headless mode သည် single-port startup ကို ဆက်လက်ထိန်းသိမ်းထားသည်။ ပြန်လည်စတင်ပြီး tray port switcher သည် အတည်ပြုထားသော port ကို ဆက်လက်အသုံးပြုပြီး ဘယ်တော့မှ ထပ်မရှာပါ။ random-port fallback မရှိပါ။
+- **ဆိပ်ကမ်းတိုင်း အလုပ်ရှုပ်နေချိန်** (သို့မဟုတ် `EACCES` ကဲ့သို့သော အခြားအကြောင်းပြချက်ကြောင့် bind ပျက်သွားသည်) အက်ပ်သည် error box တစ်ခုပြသပြီး window တစ်ခုဖွင့်မည့်အစား ထွက်သည်။
+- **အမွေအနှစ်အစုအဝေးများ။** ၎င်း၏စည်းနှောင်မှုအား အစီရင်ခံခြင်းမရှိသော `server-ws.mjs` အစုအဝေး (အဟောင်းများတည်ဆောက်မှုများ သို့မဟုတ် `server.js` ဗလာ) သည် ဆိပ်ကမ်းတစ်ခုကို အတည်ပြုနိုင်မည်မဟုတ်သောကြောင့် ရှာဖွေမှုမှာ ရပ်တန့်နေပြီး စတင်လုပ်ဆောင်မှုသည် အမွေအနှစ်တစ်ခုဖြစ်သည်။
 
-`<DATA_DIR>/server.env` တွင် အမြဲတမ်းသိမ်းဆည်းထားသည်။ `DATA_DIR` ကို အောက်ပါအတိုင်း သတ်မှတ်ဖြေရှင်းသည်-
+## Zero-config လျှို့ဝှက် Bootstrap
+
+ပထမအကြိမ် စတင်ခြင်းတွင်၊ အဓိက လုပ်ငန်းစဉ်သည် အလိုအလျောက် ထုတ်ပေးပြီး ပျောက်ဆုံးနေသော လျှို့ဝှက်ချက်များကို ဆက်လက်လုပ်ဆောင်သည်-
+
+| လျှို့ဝှက်ချက်           | အရင်းအမြစ်                                                                                    |
+| ------------------------ | --------------------------------------------------------------------------------------------- |
+| `JWT_SECRET`             | `crypto.randomBytes(64).toString("hex")`                                                      |
+| `STORAGE_ENCRYPTION_KEY` | `crypto.randomBytes(32).toString("hex")` (ကုဒ်ဝှက်ထားသော ခရက်ဒစ်များ ရှိနှင့်ပါက ငြင်းဆိုသည်) |
+| `API_KEY_SECRET`         | `crypto.randomBytes(32).toString("hex")`                                                      |
+
+`<DATA_DIR>/server.env` တွင်ဆက်လက်တည်ရှိခဲ့သည်။ `DATA_DIR` မှ ဖြေရှင်းသည်
 
 - Windows: `%APPDATA%\omniroute`
 - Linux: `$XDG_CONFIG_HOME/omniroute` သို့မဟုတ် `~/.omniroute`
 - macOS: `~/.omniroute`
 
-## Environment ဖိုင် ရှာဖွေခြင်း
+## ပတ်ဝန်းကျင်ဖိုင်ကို ရှာဖွေခြင်း။
 
-ဆာဗာကို စတင်မဖွင့်မီ ပင်မ process (`electron/main.js` ထဲရှိ `getPreferredEnvFilePath()`) သည် အောက်ပါတို့အနက် ရှိနေသော ပထမဆုံး `.env` ဖိုင် **တစ်ခုတည်း** ကို ရွေးချယ်သည်။
+ဆာဗာကို မဖြန့်မီ၊ ပင်မလုပ်ငန်းစဉ် (`getPreferredEnvFilePath()` in `electron/main.js`) ကို ရွေးသည်။** တစ်ခု** `.env` ဖိုင်- ဤအရာများထဲမှ ပထမဆုံးဖြစ်သည်။
 
-1. အက်ပ်ကို စတင်ဖွင့်လှစ်ခဲ့သည့် environment တွင် `DATA_DIR` ကို သတ်မှတ်ထားပါက `$DATA_DIR/.env`။
-2. အထက်ပါ မူလတန်ဖိုးများကိုပင် အသုံးပြုသည့် `<resolved DATA_DIR>/.env`- Windows တွင်
-   `%APPDATA%\omniroute\.env`၊ Linux နှင့် macOS တွင် `$XDG_CONFIG_HOME/omniroute/.env` သို့မဟုတ် `~/.omniroute/.env`။
-3. Process ၏ အလုပ်လုပ်နေသော directory ထဲရှိ `.env`။
+1. `$DATA_DIR/.env`၊ `DATA_DIR` ကို ပတ်ဝန်းကျင်တွင် သတ်မှတ်သောအခါ၊ အက်ပ်ကို စတင်ခဲ့သည်။
+2. `<resolved DATA_DIR>/.env`၊ အထက်ဖော်ပြပါကဲ့သို့တူညီသောမူလများကိုအသုံးပြုသည်- `%APPDATA%\omniroute\.env` တွင် Windows၊ `$XDG_CONFIG_HOME/omniroute/.env` သို့မဟုတ် `~/.omniroute/.env` နှင့် Linux နှင့် macOS ပေါ်တွင်။
+3. `.env` လုပ်ငန်းစဉ်တွင် အလုပ်လုပ်သောလမ်းညွှန်။
 
-ပင်မ process သည် ထိုဖိုင်တစ်ခုတည်းကိုသာ ဖတ်ပြီး နောက်ပိုင်းရှိ candidate ဖိုင်များကို ပေါင်းစည်းခြင်း မပြုပါ။ ထို့နောက် ဆာဗာ
-environment ကို အောက်ပါ ဦးစားပေးအစီအစဉ်အတိုင်း တည်ဆောက်သည် (အမြင့်ဆုံးကို ဦးစွာဖော်ပြထားသည်)-
+ပင်မလုပ်ငန်းစဉ်သည် ထိုဖိုင်ကိုသာ ဖတ်သည်။ နောက်ပိုင်းတွင် ကိုယ်စားလှယ်လောင်းများကို ပေါင်းစည်းခြင်းမပြုပါ။ ထို့နောက် ဆာဗာပတ်ဝန်းကျင်ကို ဤဦးစားပေး (အမြင့်ဆုံးပထမ) ဖြင့် တည်ဆောက်ပါသည်။
 
-1. Electron process environment (အက်ပ်ကို စတင်ဖွင့်လှစ်ပေးသည့်အရာမှ ဆက်ခံရရှိသော variable များ)။
+1. Electron လုပ်ငန်းစဉ်ပတ်ဝန်းကျင် (အက်ပ်ကိုဖွင့်ထားသမျှမှ အမွေဆက်ခံသည့်ကိန်းရှင်များ)။
 2. ရွေးချယ်ထားသော `.env` ဖိုင်။
-3. `<DATA_DIR>/server.env` (အထက်ပါ bootstrap လျှို့ဝှက်တန်ဖိုးများ)။
+3. `<DATA_DIR>/server.env` (အထက် bootstrap လျှို့ဝှက်ချက်များ)။
 
-အက်ပ် စတင်ချိန်တွင် process environment ကို ဖမ်းယူထားသောကြောင့် အက်ပ် လည်ပတ်နေစဉ်အတွင်း
-သတ်မှတ်လိုက်သော system သို့မဟုတ် user environment variable သည် (၎င်း၏ window ကို ပိတ်ပြီးနောက် tray ထဲတွင်
-ရှိနေသည့်အချိန်အပါအဝင်) အက်ပ်ကို အပြည့်အဝ ပိတ်ပြီး ပြန်လည်ဖွင့်လှစ်သည်အထိ ဆာဗာသို့ မရောက်ရှိပါ။ `CONTEXT_LENGTH_<PROVIDER>` ကဲ့သို့သော
-runtime ချိန်ညှိချက်များအတွက် ([Environment Variables: Provider တစ်ခုချင်းစီအလိုက် context အလျား](../reference/ENVIRONMENT.md#per-provider-context-length-context_length_provider)
-ကို ကြည့်ပါ) `.env` ဖိုင်ကို ဦးစားပေးအသုံးပြုပြီးနောက် အပြည့်အဝ ပိတ်၍ (tray၊ **Quit**) ပြန်လည်ဖွင့်လှစ်ပါ။
+အက်ပ်စတင်သောအခါတွင် လုပ်ငန်းစဉ်ပတ်ဝန်းကျင်ကို ဖမ်းယူထားသောကြောင့် အက်ပ်လည်ပတ်နေချိန်တွင် စနစ် သို့မဟုတ် အသုံးပြုသူပတ်ဝန်းကျင် ပြောင်းလဲနိုင်သောသတ်မှတ်မှုတစ်ခု (၎င်း၏ဝင်းဒိုးပိတ်ပြီးနောက် ဗန်းထဲတွင် ထိုင်နေချိန်အပါအဝင်) အက်ပ်အား အပြီးအပိုင်ပိတ်ပြီး ပြန်လည်စတင်သည့်အချိန်အထိ ဆာဗာသို့ မရောက်ပါ။ `CONTEXT_LENGTH_<PROVIDER>` ကဲ့သို့သော runtime knob များအတွက် ( [Environment Variables များကိုကြည့်ပါ- ဝန်ဆောင်မှုပေးသူတစ်ခုချင်း၏ context length ကို](../reference/ENVIRONMENT.md#per-provider-context-length-context_length_provider) ကြည့်ပါ) ၊ `.env` ဖိုင်ကို နှစ်သက်သည်၊ ထို့နောက် အပြည့်အ၀ထွက်ပါ (ဗန်း၊** ထွက်လိုက်ပါ။** ) နှင့် ပြန်လည်စတင်ပါ။
 
-## Window နှင့် Tray
+## ပြတင်းပေါက်နှင့် ဗန်း
 
-- `BrowserWindow`: 1400×900 (အနည်းဆုံး 1024×700)၊ `backgroundColor: "#0a0a0a"`။
-- macOS: `titleBarStyle: "hiddenInset"`၊ traffic-light ကို `{ x: 16, y: 16 }` တွင်ထားသည်။
-- Windows/Linux: မူရင်း native title bar။
-- ပိတ်ရန် ခလုတ်သည် tray သို့ လျှော့ချပေးသည်။ tray menu တွင် **OmniRoute ကို ဖွင့်ရန်**၊ **Dashboard ကို ဖွင့်ရန်** (ပြင်ပ browser)၊ **Server Port** submenu၊ **အပ်ဒိတ်များကို စစ်ဆေးရန်**၊ **ပိတ်ရန်** တို့ ပါဝင်သည်။
+- `BrowserWindow`: 1400 × 900 (အနည်းဆုံး 1024 × 700), `backgroundColor: "#0a0a0a"`
+- macOS: `titleBarStyle: "hiddenInset"`, traffic-light at `{ x: 16, y: 16 }`.
+- Windows/Linux: မူရင်း ခေါင်းစဉ်ဘား။
+- ပိတ်ခလုတ်သည် ဗန်းထဲသို့ နိမ့်သွားသည် ။ ဗန်းမီနူး ပါရှိပါသည်။** OmniRoute ဖွင့်ပါ။** ၊** Dashboard ကိုဖွင့်ပါ။** (ပြင်ပဘရောက်ဆာ)၊** ဆာဗာ ဆိပ်ကမ်း** မီနူး၊** အပ်ဒိတ်များအတွက် စစ်ဆေးပါ။** ၊** ထွက်လိုက်ပါ။** .
 
-## အကြောင်းအရာ လုံခြုံရေး မူဝါဒ
+## အကြောင်းအရာ လုံခြုံရေးမူဝါဒ
 
-`session.defaultSession.webRequest.onHeadersReceived` မှတစ်ဆင့် သတ်မှတ်ထားသည်။ မှတ်သားဖွယ် directive များ-
+`session.defaultSession.webRequest.onHeadersReceived` မှတဆင့်သတ်မှတ်ပါ။ ထင်ရှားသော ညွှန်ကြားချက်များ-
 
 - `frame-ancestors 'none'`, `object-src 'none'`, `child-src 'none'`
 - `connect-src 'self' http://localhost:* http://127.0.0.1:* ws://localhost:* ws://127.0.0.1:* https://*.omniroute.online https://*.omniroute.dev`
-- Dev mode တွင် `script-src` သို့သာ `'unsafe-eval'` ကို ထည့်သွင်းသည်
+- Dev မုဒ်သည် `'unsafe-eval'` ကို `script-src` တွင်သာ ပေါင်းထည့်သည်။
 
-## အလိုအလျောက် အပ်ဒိတ်
+## အလိုအလျောက်မွမ်းမံခြင်း။
 
-GitHub provider (`diegosouzapw/OmniRoute`) နှင့်အတူ `electron-updater` ကို အသုံးပြုသည်။
+`electron-updater` GitHub ပံ့ပိုးပေးသူ (`cheaper-inference/OmniRoute`) ဖြင့် အသုံးပြုသည်။
 
 - `autoDownload = false`, `autoInstallOnAppQuit = true`
-- Renderer သို့ event များကို `update-status` IPC မှတစ်ဆင့် ပေးပို့သည်-
-  `checking`, `available`, `not-available`, `downloading` (`percent` ပါဝင်သည်), `downloaded`, `error`
-- `installUpdate()` သည် ဆာဗာကို ရပ်တန့်ပြီးနောက် `autoUpdater.quitAndInstall()` ကို ခေါ်သည်
-- Dev mode (`!app.isPackaged`) တွင် ကျော်သွားသည်
+- `update-status` IPC မှတဆင့် သရုပ်ဖော်ရန် ထပ်ဆင့်ပို့သော အစီအစဉ်များ : `checking`, `available`, `not-available`, `downloading` (with `percent`), `downloaded`, `error`
+- `installUpdate()` server ကိုသတ်ပြီးနောက် `autoUpdater.quitAndInstall()` ကိုခေါ်သည်။
+- dev မုဒ် (`!app.isPackaged`) တွင် ကျော်သွားသည်
 
-## တည်ဆောက်မှု Pipeline
+## ပိုက်လိုင်းတည်ဆောက်ပါ။
 
-1. `npm run build` → `.next/standalone` ထဲတွင် Next.js standalone ကို တည်ဆောက်သည်။
-2. `prepare-electron-standalone.mjs` → `.next/electron-standalone` ထဲသို့ ပြန်လည်စီစဉ်ထည့်သွင်းပြီး bundle ကို နေရာရွှေ့ပြောင်းအသုံးပြုနိုင်စေရန် `server.js` + `required-server-files.json` အတွင်းရှိ absolute path များကို ပြန်လည်ရေးသားသည်။
-3. `electron-builder` သည် `main.js`, `preload.js`, `node_modules` နှင့် `extraResources: { ../.next/electron-standalone → app }` တို့ကို package ပြုလုပ်သည်။
+1. `npm run build` → Next.js standalone `.next/standalone`။
+2. `prepare-electron-standalone.mjs` → `.next/electron-standalone` သို့ ပြန်လည်အဆင့်ပြီး `server.js` + `required-server-files.json` အတွင်းရှိ ပကတိလမ်းကြောင်းများကို ပြန်လည်ရေးသားခြင်းဖြစ်သောကြောင့် အစုအဝေးကို နေရာရွှေ့ပြောင်းနိုင်သည်။
+3. `electron-builder` အထုပ်များကို `main.js`၊ `preload.js`၊ `node_modules` နှင့် `extraResources: { ../.next/electron-standalone → app }`။
 
-### တည်ဆောက်မည့် ပစ်မှတ်များ
+### lifecycle scripts များကိုပိတ်ထားခြင်းဖြင့် ထည့်သွင်းပါ။
 
-| OS      | ပစ်မှတ်များ                                           |
-| ------- | ----------------------------------------------------- |
-| Windows | NSIS installer + portable (x64)                       |
-| macOS   | DMG (Intel + arm64၊ Applications ထဲသို့ ဆွဲထည့်ခြင်း) |
-| Linux   | AppImage + DEB (x64 + arm64)                          |
+`npm ci --ignore-scripts` `electron/` တွင် run ပါ။ ဒက်စ်တော့သော့ခတ်ဖိုင်တွင် အတည်ပြုထည့်သွင်းထားသည့်ချိတ်များ မရှိပါ။ ထုတ်ဝေမှုလုပ်ငန်းအသွားအလာတွင် တူညီသော script-free root ထည့်သွင်းမှုအား မျှဝေထားသော သီးခြားသီးသန့်နှင့် အပြေးသမားတစ်ဦးအတွက် အစားထိုးမှုအား အသုံးပြုကာ ထုပ်ပိုးခြင်းမပြုမီ ပလပ်ဖောင်းရွေးချယ်စရာများကို ရေဓာတ်ဖြည့်ပေးသည်။
 
-NSIS ဆက်တင်များတွင် `oneClick: false` သတ်မှတ်ထားပြီး အသုံးပြုသူအား ထည့်သွင်းမည့် directory ကို ရွေးချယ်ခွင့်ပေးကာ Desktop နှင့် Start-Menu shortcut များကို ဖန်တီးပေးသည်။
+`prepare:bundle` သည် အဆင့်လိုက် `better-sqlite3` ပက်ကေ့ဂျ်နှင့် လက်ခံသူအတွက် Node-API ကြိုတင်တည်ဆောက်မှု လိုအပ်သည်။ ထုပ်ပိုးမှု ဖြတ်ကျော်ခြင်းအတွက်၊ installer ပစ်မှတ်များနှင့် ကိုက်ညီရန် `ELECTRON_TARGET_PLATFORM` နှင့် `ELECTRON_TARGET_ARCHS` သတ်မှတ်ပါ။ Linux ထုတ်ဝေမှုသည် glibc ကြိုတင်တည်ဆောက်မှုနှစ်ခုလုံးကိုစစ်ဆေးရန် `linux` နှင့် `x64,arm64` အသုံးပြုသည်။
 
-## Package ပြုလုပ်ထားသော Build ကို Smoke Test လုပ်ခြင်း
+### ရည်မှန်းချက်များတည်ဆောက်ပါ။
+
+| OS      | ပစ်မှတ်များ                               |
+| ------- | ----------------------------------------- |
+| Windows | NSIS installer + ခရီးဆောင် (x64)          |
+| macOS   | DMG (Intel + arm64၊ drag-to-Applications) |
+| Linux   | AppImage + DEB (x64 + arm64)              |
+
+NSIS ဆက်တင်များ- `oneClick: false`၊ အသုံးပြုသူအား တပ်ဆင်လမ်းညွှန်ကို ရွေးချယ်ခွင့်ပေးပြီး၊ Desktop နှင့် Start-Menu ဖြတ်လမ်းများကို ဖန်တီးပေးသည်။
+
+### Microsoft Store ထုတ်ဝေမှု
+
+Windows တွင် x64 MSIX ကိုတည်ဆောက်ပါ။ အက်ပ်ကို ပါတနာစင်တာတွင် ကြိုတင်မှာယူပြီးနောက်၊ ပက်ကေ့ဂျ်အထောက်အထားအမည်၊ ထုတ်ဝေသူအမည်နှင့် ထုတ်ဝေသူဖော်ပြသည့်အမည်ကို အက်ပ်၏အထောက်အထားအသေးစိတ်များမှ ကူးယူပါ။ root နှင့် Electron မှီခိုမှုများကို ထည့်သွင်းခြင်းဖြင့်၊ PowerShell ရှိ repo root မှ ဤအမိန့်များကို လုပ်ဆောင်ပါ။
+
+```powershell
+$env:MSSTORE_IDENTITY_NAME = "<package identity name>"
+$env:MSSTORE_PUBLISHER = "<publisher distinguished name>"
+$env:MSSTORE_PUBLISHER_DISPLAY_NAME = "<publisher display name>"
+npm run build
+npm --prefix electron run build:win-store
+```
+
+Store build သည် standalone bundle ကို အဆင့်မြှင့်တင်ပြီး `.msix` ကို `.build/electron-store/` သို့ ရေးသည်။ လက်မှတ်မထိုးထားသည့်အခါ စတိုးသည် တင်သွင်းထားသော ပက်ကေ့ဂျ်ကို လက်မှတ်ရေးထိုးသည်။ `node scripts/build/generate-appx-tiles.mjs` ဖြင့် အက်ပ်အိုင်ကွန်ကို ပြောင်းပြီးနောက် အကွက်ပုံများကို ပြန်ထုတ်ပါ။
+
+စတိုးပက်ကေ့ဂျ်များသည် ဤထုတ်ဝေမှုကို အလိုအလျောက် ဖွင့်ပေးသည်။ ပုံမှန် desktop တည်ဆောက်မှုတွင် Store ကန့်သတ်ချက်များကို ကျင့်သုံးရန် မစတင်မီ Electron ပင်မလုပ်ငန်းစဉ်ပတ်ဝန်းကျင်တွင် `OMNIROUTE_STORE_EDITION=1` သို့မဟုတ် `true` သတ်မှတ်ပါ။ ပင်မလုပ်ငန်းစဉ်သည် ၎င်း၏မြှုပ်သွင်းထားသောဆာဗာအတွက် ထုတ်ဝေမှုကို သတ်မှတ်ပေးသည်။ ဆာဗာကို ၎င်း၏ကိုယ်ပိုင်လုပ်ဆောင်နေချိန်တွင်သာ ဤအလံအတွက် `.env` သို့မဟုတ် `server.env` အသုံးပြုပါ။
+
+စတိုးထုတ်ဝေမှုတွင် ဒက်စ်တော့ အလိုအလျောက်စတင်ခြင်း၊ MITM နှင့် လမ်းကြောင်းကြားဖြတ်ထိန်းချုပ်မှုများ၊ စီမံခန့်ခွဲထားသော cloudflareed လိုဏ်ခေါင်း (binary ဒေါင်းလုဒ်နှင့် စတင်ခြင်း) နှင့် Tailscale ထည့်သွင်းမှုတို့ကို ပိတ်ထားသည်။ ထည့်သွင်းပြီးသော ngrok နှင့် Tailscale ကလိုင်းယင့်တစ်ခု ဆက်ရှိနေနိုင်သည်။ ၎င်းသည် `/api/services` အောက်တွင် မြှုပ်သွင်းထားသော ဝန်ဆောင်မှုကိုင်တွယ်သူများအတွက် တောင်းဆိုချက်အားလုံးကို ပိတ်ဆို့ပြီး၊ မြှုပ်သွင်းထားသော ဝန်ဆောင်မှုကို အလိုအလျောက်စတင်ခြင်းကို ကျော်သွားကာ ၎င်းတို့၏ သိမ်းဆည်းထားသော မော်ဒယ်များကို မရရှိနိုင်ကြောင်း အမှတ်အသားပြုပါသည်။ ၎င်းသည် `/api/local` (ဒေသခံ ဝန်ဆောင်မှု လောင်ချာများ)၊ `/api/vnc-session` နှင့် `/api/system/version` အောက်တွင် ဗီဇပြောင်းလဲမှုများကိုလည်း ပိတ်ဆို့ထားသည်။
+
+Store edition သည် `POST /api/plugins/marketplace/install` မှတစ်ဆင့် ပလပ်အင်စျေးကွက်ထည့်သွင်းမှုများကို ပိတ်ဆို့ကာ `GET` အပါအဝင် စီမံခန့်ခွဲမှုမူဝါဒမှကိုင်တွယ်သည့် HTTP နည်းလမ်းတိုင်းအတွက် CLIProxyAPI အပ်ဒိတ်ရှာဖွေမှုကို `/api/version-manager/check-update` တွင် ပိတ်ဆို့ထားသည်။ စက်တွင်းဖိုင်တွဲများမှ ထည့်သွင်းထားသော ပလပ်အင်များနှင့် ပလပ်အင်များကို ဆက်လက်ရရှိနိုင်မည်ဖြစ်သည်။ cloudflares အတွက် ဒေသဆိုင်ရာ အခြေအနေများကို ဖတ်ရှုနိုင်ပြီး AgentBridge ဆက်လက်ရရှိနိုင်မည်ဖြစ်သည်။ sandbox ကွန်တိန်နာကို မစတင်မီ ထည့်သွင်းထားသော ကျွမ်းကျင်မှု `eval_code` နှင့် `execute_command` တောင်းဆိုချက်များကို ငြင်းပယ်သည်။
+
+ထိန်းချုပ်မှုကို ပိတ်ထားသည့်အခါ ဒက်ရှ်ဘုတ်တွင် " Microsoft Store ထုတ်ဝေမှုတွင် မရရှိနိုင်ပါ။" လုပ်ဆောင်ချက်ကို ပျက်ကွက်စေမယ့်အစား အသိပေးချက်သည် Antigravity MITM ကတ်၊ Cloudflare လိုဏ်ခေါင်းနှင့် Tailscale တပ်ဆင်လုပ်ဆောင်မှုများ၊ Agent Bridge၊ Traffic Inspector နှင့် embedded services စာမျက်နှာများနှင့် ကျွမ်းကျင်မှု sandbox တွင် ပေါ်လာပါသည်။
+
+Microsoft Store သည် အက်ပ်အပ်ဒိတ်များကို ပေးဆောင်သည်။ ဒက်ရှ်ဘုတ်သည် ရှာဖွေမှုများကို ဖယ်ရှားပြီး ၎င်း၏ အပ်ဒိတ်နဖူးစည်းနှင့် ဒေါင်းလုဒ်လင့်ခ်ကို ဝှက်ထားသည်။ [Microsoft စတိုးမူဝါဒများ](https://learn.microsoft.com/en-us/windows/apps/publish/store-policies-and-code-of-conduct)
+
+ဒက်ရှ်ဘုတ်သည် ပင်မစာမျက်နှာရှိ ပါတနာကတ်များ (Kimi၊ စျေးသက်သာသော ကောက်ချက်နှင့် OmniCopilot) နှင့် Combos စာမျက်နှာရှိ Kimi ကုဒ်ဖြင့် ကြိုတင်သတ်မှတ်မှုများကိုလည်း ဝှက်ထားသည်။
+
+စတိုးထုတ်ဝေမှုတွင်၊ Claude ကုဒ်အတွက် အလိုအလျောက်ဗားရှင်းရှာဖွေမှုများ၊ GitHub Copilot CLI နှင့် Codex CLI တို့သည် သက်ဆိုင်ရာဝန်ဆောင်မှုပေးသူအတွက် တက်ကြွသောချိတ်ဆက်မှုတစ်ခု လိုအပ်ပါသည်။ OpenRouter ဝန်ဆောင်မှုပေးသူစာရင်းဇယားများကို ၀ယ်လိုအားတွင် ပြန်လည်ဆန်းသစ်စေပြီး စတင်သည့်ပုံစံ-ကတ်တလောက်ပူနွေးမှုသည် တိုက်ရိုက် AI Horde ပြန်လည်စတင်ခြင်းကို ကျော်သွားပါသည်။ ဒက်ရှ်ဘုတ်နှင့် စာရွက်စာတမ်းဘာသာစကား ရွေးချယ်ပေးသူများသည် ထုပ်ပိုးထားသောအလံများကို အသုံးပြုကြပြီး npm ကမ္ဘာလုံးဆိုင်ရာ-ရှေ့ဆက်ရှာဖွေတွေ့ရှိမှုသည် npm ၏ အပ်ဒိတ်အကြောင်းကြားစာကို ပိတ်သည်။
+
+#### .msix ကိုတည်ဆောက်ခြင်း။
+
+အလုပ်အသွားအလာသည် သိုလှောင်မှု၏ မူရင်းဌာနခွဲတွင် ရှိနေသည်နှင့်၊ ဖွင့်ပါ။** လုပ်ဆောင်ချက်များ → Build Microsoft Store MSIX → အလုပ်အသွားအလာကို လုပ်ဆောင်ပါ။** . သင့်အက်ပ်မှ တန်ဖိုးများကို ကူးယူပါ။** ထုတ်ကုန်စီမံခန့်ခွဲမှု → ထုတ်ကုန်အထောက်အထား** ပါတနာစင်တာရှိ စာမျက်နှာ။
+
+- `msstore_identity_name` — `Package/Identity/Name`
+- `msstore_publisher` — `Package/Identity/Publisher`
+- `msstore_publisher_display_name` — `Package/Properties/PublisherDisplayName`
+
+Run ပြီးပါက `omniroute-store-msix` မှဒေါင်းလုဒ်လုပ်ပါ။** ရေးပေးတယ်။** . ၎င်းတွင် လက်မှတ်မထိုးထားသော x64 `.msix` ပါ၀င်ပြီး သုံးရက်ကြာ ထိန်းသိမ်းထားသည်။
+
+## Smoke Testing Packaged Build
 
 ```bash
 npm run electron:smoke:packaged
@@ -232,18 +283,18 @@ npm run electron:smoke:packaged
 
 `scripts/dev/smoke-electron-packaged.mjs`:
 
-- လက်ရှိ platform အတွက် package ပြုလုပ်ထားသော binary ကို `electron/dist-electron/` ထဲတွင် အလိုအလျောက် ရှာဖွေသည်။
-- Developer ဒေတာကို မထိခိုက်စေရန် သီးခြားခွဲထားသော `HOME`/`APPDATA`/`XDG_*` directory များဖြင့် စတင်သည်။
-- 45 s အတွင်း HTTP 200 ရရှိရန် `http://127.0.0.1:20128/login` ကို အကြိမ်ကြိမ် စစ်ဆေးသည်။
-- ဆိုးရွားသော error pattern များ (`Cannot find module`, `MODULE_NOT_FOUND`, `ERR_DLOPEN_FAILED`, `Failed to start server` စသည်) ရှိမရှိ stderr/stdout ကို စောင့်ကြည့်သည်။
-- အဆင်သင့်ဖြစ်ပြီးနောက် တည်ငြိမ်စွာ လည်ပတ်နေသည့်အချိန် 2 s စောင့်ဆိုင်းပြီးနောက် SIGTERM ပေးပို့ကာ port လွတ်သွားသည်အထိ စောင့်ဆိုင်းသည်။
-- CI တွင် `--no-sandbox --disable-gpu` ကို အလိုအလျောက် ထည့်သွင်းပေးသည် (Linux တွင် `--disable-dev-shm-usage` ကိုလည်း ထည့်သွင်းသည်)။
+- လက်ရှိပလက်ဖောင်းအတွက် `electron/dist-electron/` တွင် ထုပ်ပိုးထားသော binary ကို အလိုအလျောက်ရှာဖွေသည်။
+- သီးခြား `HOME`/`APPDATA`/`XDG_*` လမ်းညွှန်များဖြင့် ဖွင့်ထားသောကြောင့် ၎င်းသည် developer ဒေတာကို မထိမိပါ။
+- ၄၅ စက္ကန့်အတွင်း HTTP 200 အတွက် `http://127.0.0.1:20128/login` စစ်တမ်းများ။
+- ဆိုးဝါးသောပုံစံများ (`Cannot find module`၊ `MODULE_NOT_FOUND`၊ `ERR_DLOPEN_FAILED`၊ `Failed to start server` စသည်ဖြင့်) အတွက် stderr/stdout ကြည့်သည်။
+- အဆင်သင့်ဖြစ်ပြီးနောက် တည်ငြိမ်သော runtime 2 s ကိုစောင့်ပါ၊ ထို့နောက် SIGTERM ကိုထုတ်ပေးပြီး port လွတ်သွားသည်အထိစောင့်ပါ။
+- CI တွင် `--no-sandbox --disable-gpu` (နှင့် `--disable-dev-shm-usage` တွင် Linux) အလိုအလျောက်ဖြတ်သန်းသည်။
 
-Env override များ: `ELECTRON_SMOKE_APP_EXECUTABLE`, `ELECTRON_SMOKE_URL`, `ELECTRON_SMOKE_TIMEOUT_MS`, `ELECTRON_SMOKE_SETTLE_MS`, `ELECTRON_SMOKE_DATA_DIR`, `ELECTRON_SMOKE_KEEP_DATA`, `ELECTRON_SMOKE_STREAM_LOGS`။
+Env အပေါ်ထပ်- `ELECTRON_SMOKE_APP_EXECUTABLE`, `ELECTRON_SMOKE_URL`, `ELECTRON_SMOKE_TIMEOUT_MS`, `ELECTRON_SMOKE_SETTLE_MS`, `ELECTRON_SMOKE_DATA_DIR`, `ELECTRON_SMOKE_KEEP_DATA`, `ELECTRON_SMOKE_STREAM_LOGS`.
 
-## Code Signing
+## ကုဒ်လက်မှတ်ထိုးခြင်း။
 
-`electron/package.json` သည် signing credential များကို တိုက်ရိုက် ချိတ်ဆက်မထားပါ။ ၎င်းတို့ကို env var များမှတစ်ဆင့် `electron-builder` သို့ ပေးပို့ပါ။
+`electron/package.json` လုပ်တယ်။** မဟုတ်ဘူး** ကြေးနန်းအထောက်အထားများကို တိုက်ရိုက်လက်မှတ်ထိုးခြင်း။ သူတို့ကို env vars မှတဆင့် `electron-builder` သို့ပို့ပါ။
 
 ### macOS
 
@@ -266,32 +317,32 @@ npm run electron:build:win
 
 ### Linux
 
-AppImage signing သည် မဖြစ်မနေ မဟုတ်ပါ — signing ပြုလုပ်လိုပါက `LINUX_GPG_KEY` ကို သတ်မှတ်ပါ။
+AppImage လက်မှတ်ထိုးခြင်းသည် လက်မှတ်ထိုးလျှင် စိတ်ကြိုက် — သတ်မှတ် `LINUX_GPG_KEY` ဖြစ်သည်။
 
-## ဖြန့်ချိခြင်း
+## ဖြန့်ဝေခြင်း။
 
-Artifact များကို `electron/dist-electron/` ထဲတွင် ထည့်သွင်းထားသည်။
+`electron/dist-electron/` တွင် ရှေးဟောင်းပစ္စည်းများ
 
 - `OmniRoute.Setup.X.Y.Z.exe`, `OmniRoute X.Y.Z.exe` (Windows)
 - `OmniRoute-X.Y.Z-mac.dmg`, `OmniRoute-X.Y.Z-arm64-mac.dmg` (macOS)
 - `OmniRoute-X.Y.Z.AppImage`, `omniroute-desktop_X.Y.Z_amd64.deb` (Linux)
 
-Release များကို GitHub Releases (`diegosouzapw/OmniRoute`) သို့ ထုတ်ဝေထားပြီး `electron-updater` က version အသစ်များ ရှိမရှိကိုလည်း ထိုနေရာတွင် စစ်ဆေးသည်။
+ဖြန့်ချိမှုများကို GitHub Releases (`cheaper-inference/OmniRoute`) တွင် ထုတ်ဝေထားပြီး `electron-updater` သည် ဗားရှင်းအသစ်များအတွက်လည်း စစ်ဆေးပါသည်။
 
-## ပြဿနာဖြေရှင်းခြင်း
+## ပြသာနာရှာဖွေရှင်းပေးခြင်း
 
-| လက္ခဏာ                                                                                 | ဖြေရှင်းနည်း                                                                                                                                                                              |
-| -------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Electron major version မြှင့်ပြီးနောက် `Cannot find module 'better-sqlite3'` ဖြစ်ခြင်း | better-sqlite3 v13 တွင် Node-API prebuild များ ပါဝင်သည် — root တွင် `npm install` နှင့် `prepare:bundle` ကို ပြန်လည် run ပါ (၎င်းသည် လက်ရှိ platform အတွက် prebuild ကို စစ်ဆေးအတည်ပြုသည်) |
-| Native module အတွက် `ERR_DLOPEN_FAILED` ဖြစ်ခြင်း                                      | `prepare:bundle` ကို ပြန်လည် run ပါ — လက်ရှိ platform အတွက် Node-API prebuild မရှိပါက ၎င်းသည် ချက်ချင်း မအောင်မြင်ကြောင်း ပြသသည်                                                          |
-| Linux တွင် window က ဗလာဖြစ်နေခြင်း                                                     | Next.js server သည် PORT နှင့် အမှန်တကယ် bind လုပ်ထားကြောင်း အတည်ပြုပါ (`[Server]` log များကို စစ်ဆေးပါ)                                                                                   |
-| macOS notarization ရပ်တန့်နေခြင်း                                                      | `APPLE_*` var များကို `.env` ထဲတွင်သာ မထားဘဲ export လုပ်ထားကြောင်း သေချာပါစေ                                                                                                              |
-| Windows SmartScreen သတိပေးချက်                                                         | EV cert ဖြင့် sign လုပ်ပါ၊ သို့မဟုတ် အသုံးပြုသူများက right-click → "Run anyway" ကို ရွေးချယ်နိုင်သည်                                                                                      |
-| Port အသုံးပြုနေသဖြင့် smoke test မအောင်မြင်ခြင်း                                       | `electron:smoke:packaged` ကို မ run မီ 20128 တွင် လည်ပတ်နေသော local dev server တစ်ခုခုကို ရပ်တန့်ပါ                                                                                       |
+| ရောဂါလက္ခဏာ                                                                       | ပြင်ပါ။                                                                                                                                                                |
+| --------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `Cannot find module 'better-sqlite3'` ပြီးနောက် Electron သည် အဓိက အဖုအထစ်ဖြစ်သည်။ | better-sqlite3 v13 သည် Node-API prebuilds — root တွင် `npm install` ပြန်လည်လည်ပတ်ပြီး `prepare:bundle` (၎င်းသည် လက်ရှိပလပ်ဖောင်းအတွက် ကြိုတင်တည်ဆောက်မှုကို စစ်ဆေးသည်) |
+| ဇာတိ module အတွက်`ERR_DLOPEN_FAILED`                                              | Re-run `prepare:bundle` — it fails fast when the Node-API prebuild for the current platform is missing                                                                 |
+| Linux တွင် Window သည် ဗလာဖြစ်နေသည်။                                               | Next.js ဆာဗာသည် PORT သို့ အမှန်တကယ်ချည်နှောင်ထားကြောင်း အတည်ပြုပါ ( `[Server]` မှတ်တမ်းများကို စစ်ဆေးပါ)                                                               |
+| macOS notarization ဆိုင်များ                                                      | `.env` တွင်တင်မဟုတ်ဘဲ `APPLE_*` vars များကို တင်ပို့ကြောင်း သေချာပါစေ။                                                                                                 |
+| Windows SmartScreen သတိပေးချက်                                                    | EV cert ဖြင့် လက်မှတ်ထိုးပါ သို့မဟုတ် အသုံးပြုသူများသည် → "ဘာပဲဖြစ်ဖြစ် Run" ကို ညာကလစ်နှိပ်ပါ။                                                                        |
+| ဆိပ်ကမ်း-အသုံးပြုမှုဖြင့် မီးခိုးစမ်းသပ်မှု မအောင်မြင်ပါ။                         | `electron:smoke:packaged` မလည်ပတ်မီ 20128 တွင် မည်သည့် local dev server ကိုမဆို ရပ်ပါ။                                                                                 |
 
-## ထပ်မံကြည့်ရှုရန်
+## ဒါကိုလည်းကြည့်ပါ။
 
 - [SETUP_GUIDE.md](./SETUP_GUIDE.md)
 - [RELEASE_CHECKLIST.md](../ops/RELEASE_CHECKLIST.md)
-- ရင်းမြစ်: `electron/main.js`, `electron/preload.js`, `electron/package.json`
-- အကူကိရိယာများ: `scripts/build/prepare-electron-standalone.mjs`, `scripts/dev/smoke-electron-packaged.mjs`
+- အရင်းအမြစ်- `electron/main.js`, `electron/preload.js`, `electron/package.json`
+- ကူညီသူများ- `scripts/build/prepare-electron-standalone.mjs`, `scripts/dev/smoke-electron-packaged.mjs`

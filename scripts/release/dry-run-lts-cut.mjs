@@ -9,7 +9,8 @@
  * Default `--dry-run` prints and VALIDATES the whole sequence and executes
  * nothing (read-only git/gh queries only):
  *
- *   0. preconditions — source resolves, previous tag (v3.8.59) exists,
+ *   0. preconditions — source resolves, the source repository has full history
+ *      (a shallow clone cannot push stable/v3), previous tag (v3.8.59) exists,
  *      package.json at the source is the target version (3.9.0), the
  *      release-freeze of the cut is open, the release branch is green (no open
  *      "Release branch not green: <branch>" issue), stable/v3 + develop absent
@@ -38,11 +39,19 @@ import { mkdtempSync, rmSync } from "node:fs";
 import os from "node:os";
 import path from "node:path";
 import { createInterface } from "node:readline/promises";
-import { fileURLToPath } from "node:url";
+
 import { load as yamlLoad } from "js-yaml";
 import { resolveDistTag } from "./dist-tag.mjs";
+import {
+  isManagedBase,
+  validateConfig as validateMergeQueueConfig,
+} from "../merge-queue/config.mjs";
 
-export const CANONICAL_REPO = "diegosouzapw/OmniRoute";
+/** omni-queue's configuration, read at the cut source (rail gate G11). */
+const MERGE_QUEUE_CONFIG = "config/merge-queue/config.json";import { realpathSync } from "node:fs";
+export const CANONICAL_REPO = "cheaper-inference/OmniRoute";
+/** Former names GitHub still redirects to the canonical repository (transfer of 2026-10-21). */
+export const LEGACY_REPOS = ["diegosouzapw/OmniRoute"];
 const PACKAGE_NAME = "omniroute";
 
 export const DEFAULTS = Object.freeze({
@@ -55,6 +64,7 @@ export const DEFAULTS = Object.freeze({
 
 const PRECONDITION_IDS = [
   "source",
+  "source-full-history",
   "tag",
   "version",
   "freeze",
@@ -71,6 +81,7 @@ const BUMP_FILES = Object.freeze([
   "electron/package.json",
   "package-lock.json",
   "docs/openapi.yaml",
+  "public/openapi.yaml",
 ]);
 
 /** Workflows that stay dormant until the cut (docs/ops/RELEASE_STRATEGY.md → branches/channels). */
@@ -160,48 +171,61 @@ export function parseCutArgs(argv) {
   };
 }
 
-/** True when a git remote URL (https / ssh / scp-like, with or without .git) is `repo`. */
+/**
+ * True when a git remote URL (https / ssh / scp-like, with or without .git) is `repo` — or one
+ * of its former names: GitHub redirects those to the same repository, so a clone that still
+ * carries the old owner must be treated as canonical too.
+ */
 export function isCanonicalRemoteUrl(url, repo = CANONICAL_REPO) {
   const match = /github\.com[:/]([^/\s]+)\/([^/\s]+?)(?:\.git)?\/?$/i.exec(String(url ?? ""));
   if (!match) return false;
-  return `${match[1]}/${match[2]}`.toLowerCase() === repo.toLowerCase();
+  const slug = `${match[1]}/${match[2]}`.toLowerCase();
+  const names = repo === CANONICAL_REPO ? [repo, ...LEGACY_REPOS] : [repo];
+  return names.some((name) => slug === name.toLowerCase());
 }
 
 // ── preconditions ───────────────────────────────────────────────────────────
 
 /**
- * Pure: is the Mergify `release` queue (rail gate G11) configured? GitHub's native
- * merge queue was rejected in v3.8.49 (no branch wildcards on a personal-account
- * repo — see the .mergify.yml header), so G11 is the Mergify queue: a
- * `queue_rules` entry named `release` covering `release/vX.Y.Z`, entered through
- * the `queue` label, with a `checks_timeout` so a hung check cannot park the queue.
+ * Pure: does a merge queue land the release PRs (rail gate G11)? The Mergify
+ * `release` queue that G11 checked until 2026-11-19 was retired by the owner that
+ * day (see the .mergify.yml header); the release merge queue is omni-queue
+ * (docs/ops/OMNI_QUEUE.md). G11 holds when `config/merge-queue/config.json` at the
+ * source passes omni-queue's own validator (which requires a queue `label` and a
+ * `checksTimeoutMinutes`, so a hung check cannot park the queue), its `bases`
+ * manage the cut's release branch, and its `mode` is `live`. `shadow` is a
+ * configured queue that lands nothing — release PRs are then merged by hand — so it
+ * is a NO-GO for G11, reported with the mode (`--advisory merge-queue` downgrades it).
  */
-export function evaluateMergifyQueue(yamlText) {
-  if (yamlText == null) return { ok: false, problems: [".mergify.yml missing at the source"] };
-  let doc;
+export function evaluateMergeQueue(jsonText, releaseBranch) {
+  if (jsonText == null) {
+    return { ok: false, problems: [`${MERGE_QUEUE_CONFIG} missing at the source`], label: null };
+  }
+  let raw;
   try {
-    doc = yamlLoad(yamlText) ?? {};
+    raw = JSON.parse(jsonText);
   } catch {
-    return { ok: false, problems: [".mergify.yml is not valid YAML"] };
+    return { ok: false, problems: [`${MERGE_QUEUE_CONFIG} is not valid JSON`], label: null };
   }
-  const rules = Array.isArray(doc.queue_rules) ? doc.queue_rules : [];
-  const release = rules.find((rule) => rule?.name === "release");
-  if (!release) return { ok: false, problems: ["no queue_rules entry named `release`"] };
+  const result = validateMergeQueueConfig(raw);
+  if (!result.ok) {
+    return {
+      ok: false,
+      problems: [`${MERGE_QUEUE_CONFIG} is invalid: ${result.errors.join(", ")}`],
+      label: null,
+    };
+  }
+  const { config } = result;
   const problems = [];
-  const conditions = (release.queue_conditions ?? []).map((c) => String(c).replace(/\s+/g, ""));
-  if (!conditions.some((c) => c.startsWith("base~=") && c.includes("release/"))) {
-    problems.push("queue `release` does not target release/* branches");
+  if (!isManagedBase(config, releaseBranch)) {
+    problems.push(`omni-queue \`bases\` (${config.bases}) does not manage ${releaseBranch}`);
   }
-  const autoMerge = (doc.merge_protections_settings?.auto_merge_conditions ?? []).map((c) =>
-    String(c).replace(/\s+/g, "")
-  );
-  if (!conditions.includes("label=queue") && !autoMerge.includes("label=queue")) {
-    problems.push("queue `release` is not entered through the `queue` label");
+  if (config.mode !== "live") {
+    problems.push(
+      `omni-queue mode is \`${config.mode}\`: it lands nothing, release PRs are merged by hand`
+    );
   }
-  if (release.checks_timeout == null || String(release.checks_timeout).trim() === "") {
-    problems.push("queue `release` has no checks_timeout");
-  }
-  return { ok: problems.length === 0, problems };
+  return { ok: problems.length === 0, problems, label: config.label, mode: config.mode };
 }
 
 function issueList(issues) {
@@ -223,7 +247,7 @@ export function evaluatePreconditions(facts, opts) {
   });
   const freeze = facts.freezeIssues;
   const red = facts.baseRedIssues;
-  const queue = evaluateMergifyQueue(facts.mergifyConfig ?? null);
+  const queue = evaluateMergeQueue(facts.mergeQueueConfig ?? null, opts.sourceBranch);
   const rulesetRules = facts.releaseRulesetRules;
   const missingRules = Array.isArray(rulesetRules)
     ? ["deletion", "non_fast_forward"].filter((r) => !rulesetRules.includes(r))
@@ -241,6 +265,21 @@ export function evaluatePreconditions(facts, opts) {
       "a commit SHA",
       Boolean(facts.sourceSha),
       facts.sourceSha ?? `${opts.from} does not resolve to a commit`
+    ),
+    // A shallow checkout cannot be the cut source: the push of stable/v3 ships the full
+    // history and the receiving side rejects the pack ("did not receive expected
+    // object") at the first grafted parent. Seen on the 2026-10-16 rehearsal from a
+    // devbox clone with 31 shallow boundary commits — run the cut from a full clone.
+    check(
+      "source-full-history",
+      "cut source repository has full history (not a shallow clone)",
+      "git rev-parse --is-shallow-repository = false",
+      facts.sourceIsShallow === false,
+      facts.sourceIsShallow === null
+        ? "unknown (git rev-parse --is-shallow-repository failed)"
+        : facts.sourceIsShallow
+          ? "shallow clone — the stable/v3 push would be rejected; unshallow first (git fetch --unshallow origin)"
+          : "full history"
     ),
     check(
       "tag",
@@ -291,19 +330,21 @@ export function evaluatePreconditions(facts, opts) {
     },
     check(
       "merge-queue",
-      "G11: Mergify queue `release` active (queue_rules, checks_timeout, `queue` label)",
-      "queue_rules[release] with checks_timeout + label `queue` exists",
+      `G11: omni-queue lands the release PRs of ${opts.sourceBranch} (valid config, mode live, label)`,
+      `${MERGE_QUEUE_CONFIG} valid, bases manage ${opts.sourceBranch}, mode \`live\`, queue label exists`,
       queue.ok && facts.queueLabelExists === true,
       [
         ...queue.problems,
-        facts.queueLabelExists === null
-          ? "label lookup failed"
-          : facts.queueLabelExists
-            ? null
-            : "label `queue` missing",
+        queue.label === null
+          ? null
+          : facts.queueLabelExists === null
+            ? "label lookup failed"
+            : facts.queueLabelExists
+              ? null
+              : `label \`${queue.label}\` missing`,
       ]
         .filter(Boolean)
-        .join("; ") || "configured"
+        .join("; ") || `configured (mode ${queue.mode}, label \`${queue.label}\`)`
     ),
     check(
       "release-ruleset",
@@ -373,6 +414,7 @@ const BUMPERS = Object.freeze({
   "electron/package.json": bumpManifest,
   "package-lock.json": bumpLockfile,
   "docs/openapi.yaml": bumpOpenApi,
+  "public/openapi.yaml": bumpOpenApi,
 });
 
 // ── plan ────────────────────────────────────────────────────────────────────
@@ -705,6 +747,15 @@ export function createRealIo(cwd) {
     remoteUrl: (name) => tryExec("git", ["remote", "get-url", name], { cwd }),
     async gatherFacts(opts) {
       const sourceSha = tryExec("git", ["rev-parse", "--verify", `${opts.from}^{commit}`], { cwd });
+      const shallowOut = tryExec("git", ["rev-parse", "--is-shallow-repository"], { cwd });
+      const sourceIsShallow =
+        shallowOut === null
+          ? null
+          : shallowOut.trim() === "true"
+            ? true
+            : shallowOut.trim() === "false"
+              ? false
+              : null;
       let sourceVersion = null;
       if (sourceSha) {
         const pkg = tryExec("git", ["show", `${sourceSha}:package.json`], { cwd });
@@ -730,6 +781,10 @@ export function createRealIo(cwd) {
         ["ls-remote", "--heads", opts.remote, opts.stableBranch, opts.developBranch],
         { cwd }
       );
+      const mergeQueueConfig = sourceSha
+        ? tryExec("git", ["show", `${sourceSha}:${MERGE_QUEUE_CONFIG}`], { cwd })
+        : null;
+      const queueLabel = evaluateMergeQueue(mergeQueueConfig, opts.sourceBranch).label;
       let remoteBranches = null;
       if (headsOut !== null) {
         remoteBranches = { [opts.stableBranch]: null, [opts.developBranch]: null };
@@ -741,13 +796,14 @@ export function createRealIo(cwd) {
       }
       return {
         sourceSha,
+        sourceIsShallow,
         sourceVersion,
         previousTagExists,
         sourceBranchExists: branchExists(opts.sourceBranch),
-        mergifyConfig: sourceSha
-          ? tryExec("git", ["show", `${sourceSha}:.mergify.yml`], { cwd })
-          : null,
-        queueLabelExists: labelExists(opts.repo, "queue"),
+        mergeQueueConfig,
+        // The label omni-queue reads at the source; without a valid config there is none
+        // to look up (G11 already fails on the config).
+        queueLabelExists: queueLabel ? labelExists(opts.repo, queueLabel) : null,
         releaseRulesetRules: releaseRulesetRules(opts.repo),
         freezeIssues: ghIssues(opts.repo, ["--label", "release-freeze"]),
         baseRedIssues: ghIssues(opts.repo, [
@@ -841,7 +897,7 @@ async function main(argv) {
   return runCut(opts, createRealIo(root));
 }
 
-if (process.argv[1] && fileURLToPath(import.meta.url) === path.resolve(process.argv[1])) {
+if (process.argv[1] && realpathSync(process.argv[1]) === import.meta.filename) {
   main(process.argv.slice(2)).then(
     (code) => process.exit(code),
     (error) => {

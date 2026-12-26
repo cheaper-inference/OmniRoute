@@ -4,83 +4,81 @@
 
 ---
 
-🌐 **Jezici:** 🇺🇸 [English](./ARCHITECTURE.md) | 🇪🇹 [አማርኛ](../i18n/am/docs/architecture/ARCHITECTURE.md) | 🇸🇦 [العربية](../i18n/ar/docs/architecture/ARCHITECTURE.md) | 🇦🇿 [Azərbaycan dili](../i18n/az/docs/architecture/ARCHITECTURE.md) | 🇧🇬 [Български](../i18n/bg/docs/architecture/ARCHITECTURE.md) | 🇧🇩 [বাংলা](../i18n/bn/docs/architecture/ARCHITECTURE.md) | 🇧🇦 [Bosanski](../i18n/bs/docs/architecture/ARCHITECTURE.md) | 🇨🇿 [Čeština](../i18n/cs/docs/architecture/ARCHITECTURE.md) | 🇩🇰 [Dansk](../i18n/da/docs/architecture/ARCHITECTURE.md) | 🇩🇪 [Deutsch](../i18n/de/docs/architecture/ARCHITECTURE.md) | 🇬🇷 [Ελληνικά](../i18n/el/docs/architecture/ARCHITECTURE.md) | 🇪🇸 [Español](../i18n/es/docs/architecture/ARCHITECTURE.md) | 🇪🇪 [Eesti](../i18n/et/docs/architecture/ARCHITECTURE.md) | 🇮🇷 [فارسی](../i18n/fa/docs/architecture/ARCHITECTURE.md) | 🇫🇮 [Suomi](../i18n/fi/docs/architecture/ARCHITECTURE.md) | 🇫🇷 [Français](../i18n/fr/docs/architecture/ARCHITECTURE.md) | 🇮🇪 [Gaeilge](../i18n/ga/docs/architecture/ARCHITECTURE.md) | 🇮🇳 [ગુજરાતી](../i18n/gu/docs/architecture/ARCHITECTURE.md) | 🇳🇬 [Hausa](../i18n/ha/docs/architecture/ARCHITECTURE.md) | 🇮🇱 [עברית](../i18n/he/docs/architecture/ARCHITECTURE.md) | 🇮🇳 [हिन्दी](../i18n/hi/docs/architecture/ARCHITECTURE.md) | 🇭🇷 [Hrvatski](../i18n/hr/docs/architecture/ARCHITECTURE.md) | 🇭🇺 [Magyar](../i18n/hu/docs/architecture/ARCHITECTURE.md) | 🇦🇲 [Հայերեն](../i18n/hy/docs/architecture/ARCHITECTURE.md) | 🇮🇩 [Bahasa Indonesia](../i18n/id/docs/architecture/ARCHITECTURE.md) | 🇳🇬 [Igbo](../i18n/ig/docs/architecture/ARCHITECTURE.md) | 🇮🇹 [Italiano](../i18n/it/docs/architecture/ARCHITECTURE.md) | 🇯🇵 [日本語](../i18n/ja/docs/architecture/ARCHITECTURE.md) | 🇬🇪 [ქართული](../i18n/ka/docs/architecture/ARCHITECTURE.md) | 🇰🇭 [ខ្មែរ](../i18n/km/docs/architecture/ARCHITECTURE.md) | 🇮🇳 [ಕನ್ನಡ](../i18n/kn/docs/architecture/ARCHITECTURE.md) | 🇰🇷 [한국어](../i18n/ko/docs/architecture/ARCHITECTURE.md) | 🇱🇹 [Lietuvių](../i18n/lt/docs/architecture/ARCHITECTURE.md) | 🇱🇻 [Latviešu](../i18n/lv/docs/architecture/ARCHITECTURE.md) | 🇮🇳 [മലയാളം](../i18n/ml/docs/architecture/ARCHITECTURE.md) | 🇮🇳 [मराठी](../i18n/mr/docs/architecture/ARCHITECTURE.md) | 🇲🇾 [Bahasa Melayu](../i18n/ms/docs/architecture/ARCHITECTURE.md) | 🇲🇹 [Malti](../i18n/mt/docs/architecture/ARCHITECTURE.md) | 🇲🇲 [မြန်မာ](../i18n/my/docs/architecture/ARCHITECTURE.md) | 🇳🇵 [नेपाली](../i18n/ne/docs/architecture/ARCHITECTURE.md) | 🇳🇱 [Nederlands](../i18n/nl/docs/architecture/ARCHITECTURE.md) | 🇳🇴 [Norsk](../i18n/no/docs/architecture/ARCHITECTURE.md) | 🇮🇳 [ଓଡ଼ିଆ](../i18n/or/docs/architecture/ARCHITECTURE.md) | 🇮🇳 [ਪੰਜਾਬੀ](../i18n/pa/docs/architecture/ARCHITECTURE.md) | 🇵🇭 [Filipino](../i18n/phi/docs/architecture/ARCHITECTURE.md) | 🇵🇱 [Polski](../i18n/pl/docs/architecture/ARCHITECTURE.md) | 🇵🇹 [Português (Portugal)](../i18n/pt/docs/architecture/ARCHITECTURE.md) | 🇧🇷 [Português (Brasil)](../i18n/pt-BR/docs/architecture/ARCHITECTURE.md) | 🇷🇴 [Română](../i18n/ro/docs/architecture/ARCHITECTURE.md) | 🇷🇺 [Русский](../i18n/ru/docs/architecture/ARCHITECTURE.md) | 🇱🇰 [සිංහල](../i18n/si/docs/architecture/ARCHITECTURE.md) | 🇸🇰 [Slovenčina](../i18n/sk/docs/architecture/ARCHITECTURE.md) | 🇸🇮 [Slovenščina](../i18n/sl/docs/architecture/ARCHITECTURE.md) | 🇷🇸 [Српски](../i18n/sr/docs/architecture/ARCHITECTURE.md) | 🇸🇪 [Svenska](../i18n/sv/docs/architecture/ARCHITECTURE.md) | 🇰🇪 [Kiswahili](../i18n/sw/docs/architecture/ARCHITECTURE.md) | 🇮🇳 [தமிழ்](../i18n/ta/docs/architecture/ARCHITECTURE.md) | 🇮🇳 [తెలుగు](../i18n/te/docs/architecture/ARCHITECTURE.md) | 🇹🇭 [ไทย](../i18n/th/docs/architecture/ARCHITECTURE.md) | 🇹🇷 [Türkçe](../i18n/tr/docs/architecture/ARCHITECTURE.md) | 🇺🇦 [Українська](../i18n/uk-UA/docs/architecture/ARCHITECTURE.md) | 🇵🇰 [اردو](../i18n/ur/docs/architecture/ARCHITECTURE.md) | 🇺🇿 [Oʻzbekcha](../i18n/uz/docs/architecture/ARCHITECTURE.md) | 🇻🇳 [Tiếng Việt](../i18n/vi/docs/architecture/ARCHITECTURE.md) | 🇳🇬 [Yorùbá](../i18n/yo/docs/architecture/ARCHITECTURE.md) | 🇨🇳 [中文 (简体)](../i18n/zh-CN/docs/architecture/ARCHITECTURE.md) | 🇹🇼 [中文 (繁體)](../i18n/zh-TW/docs/architecture/ARCHITECTURE.md)
-
-_Posljednje ažuriranje: 2026-06-28_
+🌐 **Jezici:** 🇺🇸 [English](./ARCHITECTURE.md) | 🇪🇹 [አማርኛ](../i18n/am/docs/architecture/ARCHITECTURE.md) | 🇸🇦 [العربية](../i18n/ar/docs/architecture/ARCHITECTURE.md) | 🇦🇿 [Azərbaycan dili](../i18n/az/docs/architecture/ARCHITECTURE.md) | 🇧🇬 [Български](../i18n/bg/docs/architecture/ARCHITECTURE.md) | 🇧🇩 [বাংলা](../i18n/bn/docs/architecture/ARCHITECTURE.md) | 🇧🇦 [Bosanski](../i18n/bs/docs/architecture/ARCHITECTURE.md) | 🇨🇿 [Čeština](../i18n/cs/docs/architecture/ARCHITECTURE.md) | 🇩🇰 [Dansk](../i18n/da/docs/architecture/ARCHITECTURE.md) | 🇩🇪 [Deutsch](../i18n/de/docs/architecture/ARCHITECTURE.md) | 🇬🇷 [Ελληνικά](../i18n/el/docs/architecture/ARCHITECTURE.md) | 🇪🇸 [Español](../i18n/es/docs/architecture/ARCHITECTURE.md) | 🇪🇪 [Eesti](../i18n/et/docs/architecture/ARCHITECTURE.md) | 🇮🇷 [فارسی](../i18n/fa/docs/architecture/ARCHITECTURE.md) | 🇫🇮 [Suomi](../i18n/fi/docs/architecture/ARCHITECTURE.md) | 🇫🇷 [Français](../i18n/fr/docs/architecture/ARCHITECTURE.md) | 🇮🇪 [Gaeilge](../i18n/ga/docs/architecture/ARCHITECTURE.md) | 🇮🇳 [ગુજરાતી](../i18n/gu/docs/architecture/ARCHITECTURE.md) | 🇳🇬 [Hausa](../i18n/ha/docs/architecture/ARCHITECTURE.md) | 🇮🇱 [עברית](../i18n/he/docs/architecture/ARCHITECTURE.md) | 🇮🇳 [हिन्दी](../i18n/hi/docs/architecture/ARCHITECTURE.md) | 🇭🇷 [Hrvatski](../i18n/hr/docs/architecture/ARCHITECTURE.md) | 🇭🇺 [Magyar](../i18n/hu/docs/architecture/ARCHITECTURE.md) | 🇦🇲 [Հայերեն](../i18n/hy/docs/architecture/ARCHITECTURE.md) | 🇮🇩 [Bahasa Indonesia](../i18n/id/docs/architecture/ARCHITECTURE.md) | 🇳🇬 [Igbo](../i18n/ig/docs/architecture/ARCHITECTURE.md) | 🇮🇹 [Italiano](../i18n/it/docs/architecture/ARCHITECTURE.md) | 🇯🇵 [日本語](../i18n/ja/docs/architecture/ARCHITECTURE.md) | 🇬🇪 [ქართული](../i18n/ka/docs/architecture/ARCHITECTURE.md) | 🇰🇭 [ខ្មែរ](../i18n/km/docs/architecture/ARCHITECTURE.md) | 🇮🇳 [ಕನ್ನಡ](../i18n/kn/docs/architecture/ARCHITECTURE.md) | 🇰🇷 [한국어](../i18n/ko/docs/architecture/ARCHITECTURE.md) | 🇱🇹 [Lietuvių](../i18n/lt/docs/architecture/ARCHITECTURE.md) | 🇱🇻 [Latviešu](../i18n/lv/docs/architecture/ARCHITECTURE.md) | 🇮🇳 [മലയാളം](../i18n/ml/docs/architecture/ARCHITECTURE.md) | 🇮🇳 [मराठी](../i18n/mr/docs/architecture/ARCHITECTURE.md) | 🇲🇾 [Bahasa Melayu](../i18n/ms/docs/architecture/ARCHITECTURE.md) | 🇲🇹 [Malti](../i18n/mt/docs/architecture/ARCHITECTURE.md) | 🇲🇲 [မြန်မာ](../i18n/my/docs/architecture/ARCHITECTURE.md) | 🇳🇵 [नेपाली](../i18n/ne/docs/architecture/ARCHITECTURE.md) | 🇳🇱 [Nederlands](../i18n/nl/docs/architecture/ARCHITECTURE.md) | 🇳🇴 [Norsk](../i18n/no/docs/architecture/ARCHITECTURE.md) | 🇮🇳 [ଓଡ଼ିଆ](../i18n/or/docs/architecture/ARCHITECTURE.md) | 🇮🇳 [ਪੰਜਾਬੀ](../i18n/pa/docs/architecture/ARCHITECTURE.md) | 🇵🇭 [Filipino](../i18n/phi/docs/architecture/ARCHITECTURE.md) | 🇵🇱 [Polski](../i18n/pl/docs/architecture/ARCHITECTURE.md) | 🇵🇹 [Português (Portugal)](../i18n/pt/docs/architecture/ARCHITECTURE.md) | 🇧🇷 [Português (Brasil)](../i18n/pt-BR/docs/architecture/ARCHITECTURE.md) | 🇷🇴 [Română](../i18n/ro/docs/architecture/ARCHITECTURE.md) | 🇷🇺 [Русский](../i18n/ru/docs/architecture/ARCHITECTURE.md) | 🇱🇰 [සිංහල](../i18n/si/docs/architecture/ARCHITECTURE.md) | 🇸🇰 [Slovenčina](../i18n/sk/docs/architecture/ARCHITECTURE.md) | 🇸🇮 [Slovenščina](../i18n/sl/docs/architecture/ARCHITECTURE.md) | 🇷🇸 [Српски](../i18n/sr/docs/architecture/ARCHITECTURE.md) | 🇸🇪 [Svenska](../i18n/sv/docs/architecture/ARCHITECTURE.md) | 🇰🇪 [Kiswahili](../i18n/sw/docs/architecture/ARCHITECTURE.md) | 🇮🇳 [தமிழ்](../i18n/ta/docs/architecture/ARCHITECTURE.md) | 🇮🇳 [తెలుగు](../i18n/te/docs/architecture/ARCHITECTURE.md) | 🇹🇭 [ไทย](../i18n/th/docs/architecture/ARCHITECTURE.md) | 🇹🇷 [Türkçe](../i18n/tr/docs/architecture/ARCHITECTURE.md) | 🇺🇦 [Українська](../i18n/uk-UA/docs/architecture/ARCHITECTURE.md) | 🇵🇰 [اردو](../i18n/ur/docs/architecture/ARCHITECTURE.md) | 🇺🇿 [Oʻzbekcha](../i18n/uz/docs/architecture/ARCHITECTURE.md) | 🇻🇳 [Tiếng Việt](../i18n/vi/docs/architecture/ARCHITECTURE.md) | 🇳🇬 [Yorùbá](../i18n/yo/docs/architecture/ARCHITECTURE.md) | 🇨🇳 [中文 (简体)](../i18n/zh-CN/docs/architecture/ARCHITECTURE.md) | 🇹🇼 [中文 (繁體)](../i18n/zh-TW/docs/architecture/ARCHITECTURE.md)。
 
 ## Izvršni sažetak
 
-OmniRoute je lokalni pristupnik za AI usmjeravanje i nadzorna ploča izgrađena na Next.js-u.
-Pruža jedinstvenu krajnju tačku kompatibilnu s OpenAI-jem (`/v1/*`) i usmjerava saobraćaj između više uzvodnih pružalaca usluga uz prevođenje, rezervne opcije, osvježavanje tokena i praćenje korištenja.
+OmniRoute je lokalni AI gateway za rutiranje i kontrolnu tablu izgrađenu na Next.js-u.
+Pruža jednu krajnju tačku kompatibilnu s OpenAI-jem (`/v1/*`) i usmjerava saobraćaj kroz više uzvodnih pružalaca usluga uz prevođenje, rezervni mehanizam, osvježavanje tokena i praćenje upotrebe.
 
 Ključne mogućnosti:
 
-- API interfejs kompatibilan s OpenAI-jem za CLI/alate (355 pružalaca usluga, 108 izvršilaca)
+- API površina kompatibilna s OpenAI-jem za CLI/alate (541 pružalaca usluga, 159 modula izvršitelja)
 - Prevođenje zahtjeva/odgovora između formata pružalaca usluga
-- Rezervni slijed kombinacije modela (sekvenca više modela)
-- Strukturirani koraci kombinacije (`provider + model + connection`) s redoslijedom tokom izvođenja prema `compositeTiers`
-- Rezervni slijed na nivou računa (više računa po pružaocu usluga)
-- Prethodna provjera kvote i P2C odabir računa koji uzima u obzir kvotu u glavnoj putanji za razgovor
-- Upravljanje vezama s pružaocima usluga putem OAuth-a i API ključeva (22 modula OAuth pružalaca usluga)
+- Rezervni mehanizam kombinacije modela (sekvenca s više modela)
+- Strukturirani koraci kombinacije (`provider + model + connection`) s izvršnim redoslijedom prema `compositeTiers`
+- Rezervni mehanizam na nivou naloga (više naloga po pružaocu usluge)
+- Prethodna provjera kvote i P2C odabir naloga zasnovan na kvoti u glavnom toku razgovora
+- Upravljanje OAuth vezama i vezama putem API ključa za pružaoce usluga (27 OAuth modula pružalaca usluga)
 - Generisanje ugradnji putem `/v1/embeddings` (18 pružalaca usluga)
 - Generisanje slika putem `/v1/images/generations` (10+ pružalaca usluga, 20+ modela)
 - Transkripcija zvuka putem `/v1/audio/transcriptions` (18 pružalaca usluga)
 - Pretvaranje teksta u govor putem `/v1/audio/speech` (24 ugrađena pružaoca usluga)
-- Generisanje videa putem `/v1/videos/generations` (ComfyUI + SD WebUI)
+- Generisanje videozapisa putem `/v1/videos/generations` (ComfyUI + SD WebUI)
 - Generisanje muzike putem `/v1/music/generations` (ComfyUI)
-- Web-pretraživanje putem `/v1/search` (20 pružalaca usluga)
-- Moderiranje putem `/v1/moderations`
+- Web pretraga putem `/v1/search` (20 pružalaca usluga)
+- Moderacije putem `/v1/moderations`
 - Ponovno rangiranje putem `/v1/rerank`
-- Raščlanjivanje oznaka za razmišljanje (``) za modele zaključivanja
+- Parsiranje oznaka razmišljanja (`<think>...</think>`) za modele za rezonovanje
 - Sanitizacija odgovora radi stroge kompatibilnosti s OpenAI SDK-om
 - Normalizacija uloga (developer→system, system→user) radi kompatibilnosti između pružalaca usluga
-- Pretvaranje strukturiranog izlaza (json_schema → Gemini responseSchema)
-- Lokalna trajna pohrana pružalaca usluga, ključeva, pseudonima, kombinacija, postavki i cijena (122 DB modula)
-- Praćenje korištenja/troškova i evidentiranje zahtjeva
-- Opcionalna sinhronizacija s oblakom za sinhronizaciju stanja između više uređaja
-- Lista dozvoljenih/blokiranih IP adresa za kontrolu pristupa API-ju
-- Upravljanje budžetom za razmišljanje (direktno prosljeđivanje/automatski/prilagođeni/adaptivni)
-- Globalno umetanje sistemskog upita
-- Praćenje sesija i izrada otisaka
-- Poboljšano ograničavanje brzine po računu s profilima specifičnim za pružaoce usluga
-- Obrazac prekidača strujnog kola za otpornost pružalaca usluga
-- Zaštita od stampeda zahtjeva pomoću zaključavanja mutexom
-- Keš za deduplikaciju zahtjeva zasnovan na potpisima
-- Domenski sloj: pravila troškova, politika rezervnih opcija, politika zaključavanja
-- Context Relay: sažeci primopredaje sesije radi kontinuiteta pri rotaciji računa
-- Trajna pohrana stanja domene (SQLite keš s neposrednim upisom za rezervne opcije, budžete, zaključavanja i prekidače strujnog kola)
-- Mehanizam politika za centraliziranu procjenu zahtjeva (zaključavanje → budžet → rezervna opcija)
-- Telemetrija zahtjeva s agregacijom latencije p50/p95/p99
-- Telemetrija odredišta kombinacije i historijsko stanje odredišta kombinacije putem `combo_execution_key` / `combo_step_id`
+- Konverzija strukturiranog izlaza (json_schema → Gemini responseSchema)
+- Lokalna perzistencija pružalaca usluga, ključeva, pseudonima, kombinacija, postavki i cijena (122 DB modula)
+- Praćenje upotrebe/troškova i evidentiranje zahtjeva
+- Opcionalna sinhronizacija s oblakom za sinhronizaciju između više uređaja/stanja
+- Dozvoljena/blokirana lista IP adresa za kontrolu pristupa API-ju
+- Upravljanje budžetom razmišljanja (prosljeđivanje/automatski/prilagođeni/adaptivni)
+- Ubrizgavanje globalnog sistemskog upita
+- Praćenje sesija i izrada otiska
+- Poboljšano ograničavanje brzine po nalogu s profilima specifičnim za pružaoce usluga
+- Obrazac prekidača kola za otpornost pružalaca usluga
+- Zaštita od naleta zahtjeva uz zaključavanje mutexom
+- Keš za deduplikaciju zahtjeva zasnovan na potpisu
+- Domenski sloj: pravila troškova, politika rezervnog mehanizma, politika zaključavanja
+- Context Relay: sažeci za predaju sesije radi kontinuiteta pri rotaciji naloga
+- Perzistencija stanja domena (SQLite keš s direktnim upisom za rezervne mehanizme, budžete, zaključavanja i prekidače kola)
+- Mehanizam pravila za centralizovanu procjenu zahtjeva (zaključavanje → budžet → rezervni mehanizam)
+- Telemetrija zahtjeva s agregacijom kašnjenja p50/p95/p99
+- Telemetrija cilja kombinacije i historijsko stanje cilja kombinacije putem `combo_execution_key` / `combo_step_id`
 - ID korelacije (X-Request-Id) za praćenje od početka do kraja
-- Evidentiranje revizije usklađenosti uz mogućnost isključivanja po API ključu
-- Okvir za evaluaciju radi osiguranja kvaliteta LLM-a
-- Nadzorna ploča stanja sa statusom prekidača strujnog kola pružalaca usluga u stvarnom vremenu
-- MCP server (110 alata) s 3 transporta (stdio/SSE/Streamable HTTP)
-- A2A server (JSON-RPC 2.0 + SSE) s vještinama i životnim ciklusom zadataka
-- Sistem memorije (izdvajanje, umetanje, dohvaćanje, sažimanje)
-- Sistem vještina (registar, izvršilac, izolirano okruženje, ugrađene vještine)
-- MITM proxy s upravljanjem certifikatima i DNS-om
-- Posrednički softver za zaštitu od ubacivanja upita
-- Cjevovod za kompresiju upita s Cavemanom, RTK-om, naslaganim cjevovodima, kombinacijama kompresije, jezičkim paketima i analitikom
-- ACP (Agent Communication Protocol) registar
-- Modularni OAuth pružaoci usluga (22 pojedinačna modula u `src/lib/oauth/providers/`)
+- Evidentiranje revizije usklađenosti s mogućnošću isključivanja po API ključu
+- Okvir za evaluaciju kvaliteta LLM-a
+- Kontrolna tabla zdravlja sa statusom prekidača kola pružalaca usluga u stvarnom vremenu
+- MCP Server (110 alata) sa 3 transporta (stdio/SSE/Streamable HTTP)
+- A2A Server (JSON-RPC 2.0 + SSE) s vještinama i životnim ciklusom zadataka
+- Sistem memorije (ekstrakcija, ubrizgavanje, pronalaženje, sažimanje)
+- Sistem vještina (registar, izvršitelj, sandbox, ugrađene vještine)
+- MITM proxy s upravljanjem certifikatima i rukovanjem DNS-om
+- Middleware za zaštitu od ubrizgavanja upita
+- Cjevovod za kompresiju upita s Caveman, RTK, naslaganim cjevovodima, kombinacijama kompresije, jezičkim paketima i analitikom
+- Registar ACP-a (Agent Communication Protocol)
+- Modularni OAuth pružaoci usluga (22 pojedinačna modula pod `src/lib/oauth/providers/`)
 - Skripte za deinstalaciju/potpunu deinstalaciju
-- Radnja popravke OAuth okruženja
-- WebSocket most za WS klijente kompatibilne s OpenAI-jem (`/v1/ws`)
-- Upravljanje tokenima za sinhronizaciju (izdavanje/opoziv, preuzimanje konfiguracijskog paketa verzioniranog ETag-om)
-- GLM Thinking (`glmt`) kao punopravna unaprijed definirana postavka pružaoca usluga
-- Hibridno brojanje tokena (`/messages/count_tokens` na strani pružaoca usluga uz procjenu kao rezervnu opciju)
+- Radnja za popravku OAuth okruženja
+- WebSocket most za OpenAI-kompatibilne WS klijente (`/v1/ws`)
+- Upravljanje tokenima za sinhronizaciju (izdavanje/opoziv, preuzimanje konfiguracijskog paketa s verzioniranjem putem ETag-a)
+- GLM Thinking (`glmt`) kao prvoklasna unaprijed postavljena konfiguracija pružaoca usluge
+- Hibridno brojanje tokena (na strani pružaoca usluge `/messages/count_tokens` s rezervnim procjenjivanjem)
 - Automatsko početno popunjavanje pseudonima modela (30+ normalizacija dijalekata između proxyja pri pokretanju)
-- Sigurno odlazno dohvaćanje sa SSRF zaštitom, blokiranjem privatnih URL-ova i podesivim ponovnim pokušajima
-- Ponovni pokušaji razgovora koji uzimaju u obzir period čekanja, s podesivim `requestRetry` i `maxRetryIntervalSec`
-- Validacija izvršnog okruženja pomoću Zoda pri pokretanju
-- Revizija usklađenosti v2 sa straničenjem, CRUD događajima pružalaca usluga i evidentiranjem validacije blokirane SSRF-om
+- Sigurno dohvaćanje izlaznih resursa sa SSRF zaštitom, blokiranjem privatnih URL-ova i podesivim ponovnim pokušajem
+- Ponovni pokušaji razgovora uzimajući u obzir period hlađenja s podesivim `requestRetry` i `maxRetryIntervalSec`
+- Provjera izvršnog okruženja pomoću Zod-a pri pokretanju
+- Revizija usklađenosti v2 s paginacijom, CRUD događajima pružalaca usluga i evidentiranjem validacije blokirane zbog SSRF-a
 
-Primarni model izvođenja:
+Primarni model izvršavanja:
 
-- Next.js rute aplikacije u `src/app/api/*` implementiraju API-je nadzorne ploče i API-je za kompatibilnost
-- Zajednička jezgra za SSE/usmjeravanje u `src/sse/*` + `open-sse/*` upravlja izvršavanjem pružalaca usluga, prevođenjem, prijenosom podataka, rezervnim opcijama i korištenjem
+- Rute aplikacije Next.js pod `src/app/api/*` implementiraju i API-je kontrolne table i API-je kompatibilnosti
+- Zajedničko SSE jezgro za rutiranje u `src/sse/*` + `open-sse/*` upravlja izvršavanjem pružalaca usluga, prevođenjem, strujanjem, rezervnim mehanizmom i upotrebom
 
 ## Referentni dijagrami
 
@@ -120,37 +118,45 @@ Glavne stranice u `src/app/(dashboard)/dashboard/`:
 
 - `/dashboard` — brzi početak + pregled pružalaca usluga
 - `/dashboard/endpoint` — proxy krajnje tačke + kartice za MCP + A2A + API krajnje tačke
-- `/dashboard/providers` — veze i vjerodajnice pružalaca usluga
-- `/dashboard/combos` — kombinovane strategije, predlošci, alat za izgradnju zasnovan na koracima, pravila usmjeravanja modela, ručni trajno pohranjeni redoslijed
-- `/dashboard/auto-combo` — mehanizam automatskog kombinovanja: težine bodovanja, paketi načina rada, unaprijed postavljene vrijednosti virtuelne fabrike, telemetrija
-- `/dashboard/costs` — objedinjavanje troškova i pregled cijena
-- `/dashboard/analytics` — analitika korištenja, evaluacije, stanje odredišta kombinacija
+- `/dashboard/providers` — veze i pristupni podaci pružalaca usluga
+- `/dashboard/combos` — combo strategije, predlošci, alat za izradu zasnovan na koracima, pravila usmjeravanja modela, ručno trajno sačuvan redoslijed
+- `/dashboard/auto-combo` — Auto Combo Engine: težine bodovanja, paketi režima, unaprijed postavljene konfiguracije virtualne fabrike, telemetrija
+- `/dashboard/costs` — agregacija troškova i pregled cijena
+- `/dashboard/analytics` — analitika korištenja, evaluacije, stanje combo ciljeva
 - `/dashboard/limits` — kontrole kvota/ograničenja brzine
-- `/dashboard/cli-tools` — uvođenje u CLI, otkrivanje izvršnog okruženja, generisanje konfiguracije
+- `/dashboard/cli-tools` — uvođenje u CLI, otkrivanje okruženja izvođenja, generisanje konfiguracije
 - `/dashboard/agents` — otkriveni ACP agenti + registracija prilagođenih agenata
 - `/dashboard/cloud-agents` — zadaci agenata smještenih u oblaku (Codex Cloud, Devin, Jules) i životni ciklus zadataka
-- `/dashboard/skills` — registar A2A vještina, izvršavanje u izoliranom okruženju, ugrađeni katalog vještina
-- `/dashboard/memory` — pregled i dohvaćanje trajne konverzacijske memorije
+- `/dashboard/skills` — registar A2A vještina, izvršavanje u izoliranom okruženju, katalog ugrađenih vještina
+- `/dashboard/memory` — pregled i pretraživanje trajne konverzacijske memorije
 - `/dashboard/webhooks` — pretplate na odlazne webhookove, rotacija tajni, statistika ponovnih pokušaja
-- `/dashboard/batch` — podnošenje paketnih zadataka i napredak
-- `/dashboard/cache` — statistika predmemorije s učitavanjem pri čitanju i predmemorije zaključivanja, kontrole izbacivanja
-- `/dashboard/playground` — interaktivno okruženje za razgovor s bilo kojom konfigurisanom kombinacijom/modelom
+- `/dashboard/batch` — podnošenje paketnih poslova i praćenje napretka
+- `/dashboard/cache` — statistika read-through predmemorije i predmemorije zaključivanja, kontrole izbacivanja
+- `/dashboard/playground` — interaktivno okruženje za razgovor s bilo kojim konfiguriranim combo/modelom
 - `/dashboard/changelog` — preglednik dnevnika izmjena unutar aplikacije (prikazuje `CHANGELOG.md`)
-- `/dashboard/system` — dijagnostika izvršnog okruženja, informacije o verziji, površina za validaciju okruženja
-- `/dashboard/onboarding` — čarobnjak za početno postavljanje novih instalacija
-- `/dashboard/media` — okruženje za slike/videozapise/muziku
-- `/dashboard/search-tools` — testiranje pružalaca pretraživanja i historija
-- `/dashboard/health` — vrijeme neprekidnog rada, prekidači strujnog kola, ograničenja brzine, sesije s praćenjem kvota
+- `/dashboard/system` — dijagnostika okruženja izvođenja, informacije o verziji, površina za provjeru okruženja
+- `/dashboard/onboarding` — čarobnjak za početno podešavanje novih instalacija
+- `/dashboard/media` — okruženje za rad sa slikama/videozapisima/muzikom
+- `/dashboard/search-tools` — testiranje pružalaca pretrage i historija
+- `/dashboard/health` — vrijeme neprekidnog rada, automatski prekidači, ograničenja brzine, sesije s praćenjem kvota
 - `/dashboard/logs` — zapisnici zahtjeva/proxyja/revizije/konzole
-- `/dashboard/settings` — kartice sistemskih postavki (opće, usmjeravanje, zadane vrijednosti kombinacija itd.)
-- `/dashboard/context/caveman` — Caveman pravila kompresije, jezički paketi, pregled i izlazni način rada
-- `/dashboard/context/rtk` — RTK filteri izlaza naredbi, pregled i sigurnosne postavke izvršnog okruženja
-- `/dashboard/context/combos` — imenovani tokovi kompresije dodijeljeni kombinacijama usmjeravanja
+- `/dashboard/settings` — kartice sistemskih postavki (opće, usmjeravanje, zadane combo vrijednosti itd.)
+- `/dashboard/context/caveman` — Caveman pravila kompresije, jezički paketi, pregled i izlazni režim
+- `/dashboard/context/rtk` — RTK filteri izlaza naredbi, pregled i sigurnosne postavke okruženja izvođenja
+- `/dashboard/context/combos` — imenovani cjevovodi kompresije dodijeljeni combo konfiguracijama usmjeravanja
 - `/dashboard/translator` — pregled prevodioca i pregled konverzije formata zahtjeva
 - `/dashboard/audit` — preglednik zapisnika revizije usklađenosti sa straničenjem i strukturiranim metapodacima
 - `/dashboard/usage` — preglednik korištenja po zahtjevu povezan s `usage_history`
-- `/dashboard/compression` — analitika kompresije, statistika i dodjela tokova obrade
+- `/dashboard/compression` — analitika kompresije, statistika i dodjela cjevovoda
 - `/dashboard/api-manager` — životni ciklus API ključeva i dozvole modela
+
+UI sloj: svaka stranica prikazuje se unutar jedne ljuske — `src/app/(dashboard)/layout.tsx` →
+`src/shared/components/layouts/DashboardLayout.tsx` → `DashboardShell.tsx` (`SidebarProvider`/`SidebarInset`
+iz kompleta, kao i OmniRouteove `Sidebar.tsx` i `Header.tsx`). Stranice uvoze svoje sastavne
+blokove iz `@/shared/components` (adapteri preko uključenog Keak CI UI Kit kompleta u
+`packages/ui-kit`) ili iz podputanja komponenti kompleta (`@omniroute/ui-kit/table`, `…/page-header`), a
+ikone putem `<Icon>` (`ICON_MAP` → Lucide). Tema (`system` je zadana, svijetla/tamna) i tokeni dolaze
+iz kompleta putem mosta u `src/app/globals.css`. Detalji: `docs/architecture/DESIGN_SYSTEM.md`.
 
 ## Kontekst sistema na visokom nivou
 
@@ -258,72 +264,72 @@ Domene upravljanja:
 - Konfiguracijski paket: `src/app/api/sync/bundle` (GET, snimak postavki/pružalaca/kombinacija/ključeva verzioniran pomoću ETag-a)
 - WebSocket: `src/app/api/v1/ws/route.ts` — obrađivač nadogradnje za WS klijente kompatibilne s OpenAI-jem
 
-## 2) SSE + jezgro prevođenja
+## 2) SSE + Translation Core
 
-Glavni moduli toka:
+Glavni moduli protoka:
 
-- Ulazna tačka: `src/sse/handlers/chat.ts`
-- Osnovna orkestracija: `open-sse/handlers/chatCore.ts`
-- Adapteri za izvršavanje pružalaca usluga: `open-sse/executors/*`
-- Detekcija formata/konfiguracija pružaoca usluga: `open-sse/services/provider.ts`
-- Parsiranje/razrješavanje modela: `src/sse/services/model.ts`, `open-sse/services/model.ts`
-- Logika prebacivanja na rezervni račun: `open-sse/services/accountFallback.ts`
-- Registar prevođenja: `open-sse/translator/index.ts`
+- Ulaz: `src/sse/handlers/chat.ts`
+- Jezgra orkestracije: `open-sse/handlers/chatCore.ts`
+- Adapteri za izvršavanje dobavljača: `open-sse/executors/*`
+- Format detection/provider config: `open-sse/services/provider.ts`
+- Model parse/resolve: `src/sse/services/model.ts`, `open-sse/services/model.ts`
+- Logika zamjene računa: `open-sse/services/accountFallback.ts`
+- Registar prijevoda: `open-sse/translator/index.ts`
 - Transformacije toka: `open-sse/utils/stream.ts`, `open-sse/utils/streamHandler.ts`
-- Izdvajanje/normalizacija korištenja: `open-sse/utils/usageTracking.ts`
-- Parser oznake za razmišljanje: `open-sse/utils/thinkTagParser.ts`
-- Rukovalac ugrađivanja: `open-sse/handlers/embeddings.ts`
-- Registar pružalaca usluga ugrađivanja: `open-sse/config/embeddingRegistry.ts`
-- Rukovalac generisanja slika: `open-sse/handlers/imageGeneration.ts`
-- Registar pružalaca usluga za slike: `open-sse/config/imageRegistry.ts`
-- Sanitizacija odgovora: `open-sse/handlers/responseSanitizer.ts`
-- Normalizacija uloga: `open-sse/services/roleNormalizer.ts`
+- Upotreba extraction/normalization: `open-sse/utils/usageTracking.ts`
+- Razmislite o parseru oznaka: `open-sse/utils/thinkTagParser.ts`
+- Rukovalac ugradnjom: `open-sse/handlers/embeddings.ts`
+- Registar dobavljača ugrađivanja: `open-sse/config/embeddingRegistry.ts`
+- Obrađivač generiranja slike: `open-sse/handlers/imageGeneration.ts`
+- Registar dobavljača slika: `open-sse/config/imageRegistry.ts`
+- Sanacija odgovora: `open-sse/handlers/responseSanitizer.ts`
+- Normalizacija uloge: `open-sse/services/roleNormalizer.ts`
 
-Servisi (poslovna logika):
+Usluge (poslovna logika):
 
-- Odabir/bodovanje računa: `open-sse/services/accountSelector.ts`
+- Račun selection/scoring: `open-sse/services/accountSelector.ts`
 - Upravljanje životnim ciklusom konteksta: `open-sse/services/contextManager.ts`
-- Provođenje IP filtera: `open-sse/services/ipFilter.ts`
-- Praćenje sesija: `open-sse/services/sessionManager.ts`
-- Deduplikacija zahtjeva: `open-sse/services/signatureCache.ts`
-- Umetanje sistemskog upita: `open-sse/services/systemPrompt.ts`
-- Upravljanje budžetom za razmišljanje: `open-sse/services/thinkingBudget.ts`
-- Usmjeravanje modela pomoću zamjenskih znakova: `open-sse/services/wildcardRouter.ts`
-- Upravljanje ograničenjem brzine: `open-sse/services/rateLimitManager.ts`
-- Prekidač strujnog kola: `src/shared/utils/circuitBreaker.ts`
-- Predaja konteksta: `open-sse/services/contextHandoff.ts` — generisanje i umetanje sažetka predaje za strategiju prosljeđivanja konteksta
-- Kompresija: `open-sse/services/compression/*` — proaktivna kompresija prije prevođenja za pružaoca usluga;
-  uključuje Caveman pravila, RTK filtere, ulančane cjevovode, kombinacije kompresije, statistiku i validaciju
-- Dohvat kvote za Codex: `open-sse/services/codexQuotaFetcher.ts` — dohvaća Codex kvotu za odluke o predaji pri prosljeđivanju konteksta
-- Ponovni pokušaji svjesni perioda hlađenja: `src/sse/services/cooldownAwareRetry.ts` — ponovni pokušaji po modelu nakon perioda hlađenja, uz podesive `requestRetry` / `maxRetryIntervalSec`
-- Sigurno odlazno dohvaćanje: `src/shared/network/safeOutboundFetch.ts` — zaštićeno dohvaćanje od pružaoca usluga/modela sa SSRF zaštitom, blokiranjem privatnih URL-ova, ponovnim pokušajima i vremenskim ograničenjem
-- Zaštita odlaznih URL-ova: `src/shared/network/outboundUrlGuard.ts` — provjerava URL-ove pružalaca usluga u odnosu na privatne/localhost CIDR opsege
-- Zadane vrijednosti zahtjeva prema pružaocu usluga: `open-sse/services/providerRequestDefaults.ts` — zadane vrijednosti `maxTokens`, `temperature`, `thinkingBudgetTokens` na nivou pružaoca usluga
-- Konstante GLM pružaoca usluga: `open-sse/config/glmProvider.ts` — zajednički GLM modeli, URL-ovi kvota, GLMT vremenska ograničenja/zadane vrijednosti
-- Antigravity upstream: `open-sse/config/antigravityUpstream.ts` — osnovni URL i konstante putanje za otkrivanje
-- Konstante Codex klijenta: `open-sse/config/codexClient.ts` — verzionirane vrijednosti korisničkog agenta i verzije klijenta
-- Početni skup aliasa modela: `src/lib/modelAliasSeed.ts` — inicijalizira više od 30 aliasa dijalekata između proxyja pri pokretanju
+- Provedba filtera IP : `open-sse/services/ipFilter.ts`
+- Praćenje sesije: `open-sse/services/sessionManager.ts`
+- Zahtjev za deduplikaciju: `open-sse/services/signatureCache.ts`
+- Sistemska brza injekcija: `open-sse/services/systemPrompt.ts`
+- Razmišljanje upravljanja budžetom: `open-sse/services/thinkingBudget.ts`
+- Zamjenski model usmjeravanja: `open-sse/services/wildcardRouter.ts`
+- Upravljanje limitom stope: `open-sse/services/rateLimitManager.ts`
+- Prekidač: `src/shared/utils/circuitBreaker.ts`
+- Kontekst handoff: `open-sse/services/contextHandoff.ts` — handoff generiranje sažetka i injekcija za strategiju prenošenja konteksta
+- Kompresija: `open-sse/services/compression/*` — proaktivna kompresija prije prijevoda provajdera; uključuje Caveman pravila, RTK filtere, naslagane cjevovode, kombo kompresije, statistiku i validaciju
+- Codex dohvaćač kvote: `open-sse/services/codexQuotaFetcher.ts` — dohvaća Codex kvotu za odluke o primopredaji putem konteksta
+- Ponovni pokušaj hlađenja: `src/sse/services/cooldownAwareRetry.ts` — po modelu ponovni pokušaji hlađenja s konfigurabilnim `requestRetry` / `maxRetryIntervalSec`
+- Sigurno odlazno dohvaćanje: `src/shared/network/safeOutboundFetch.ts` — zaštićeno provider/model dohvaćanje sa SSRF guardom, blokiranjem privatnog URL-a, ponovnim pokušajem i timeoutom
+- Odlazni URL čuvar: `src/shared/network/outboundUrlGuard.ts` — host provjerava provajdera URLs; `src/shared/network/outboundUrlGuardPolicy.ts` bira mod između `OMNIROUTE_ALLOW_LOCAL_PROVIDER_URLS`, `OMNIROUTE_ALLOW_PRIVATE_PROVIDER_URLS`, a njihova kontrolna tabla se prebacuje (pogledajte `docs/reference/ENVIRONMENT.md`)
+- Zadane postavke zahtjeva provajdera: `open-sse/services/providerRequestDefaults.ts` — zadane vrijednosti na nivou provajdera `maxTokens`, `temperature`, `thinkingBudgetTokens`
+- Konstante provajdera GLM : `open-sse/config/glmProvider.ts` — zajednički GLM modeli, kvota URLs, GLMT timeout/defaults
+- Antigravity uzvodno: `open-sse/config/antigravityUpstream.ts` — baza URL i konstante puta otkrivanja
+- Codex klijentske konstante: `open-sse/config/codexClient.ts` — verzionirane vrijednosti korisničkog agenta i klijentske verzije
+- Sjeme pseudonima modela: `src/lib/modelAliasSeed.ts` — sjemena 30 + cross-proxy dijalektnih aliasa pri pokretanju
 
-Moduli domenskog sloja:
+Moduli sloja domene:
 
-- Pravila troškova/budžeti: `src/domain/costRules.ts`
-- Pravila rezervnog odabira: `src/domain/fallbackPolicy.ts`
-- Razrješavač kombinacija: `src/domain/comboResolver.ts`
-- Pravila zaključavanja: `src/domain/lockoutPolicy.ts`
-- Mehanizam pravila: `src/domain/policyEngine.ts` — centralizovana procjena: zaključavanje → budžet → rezervni odabir
+- Cijena rules/budgets: `src/domain/costRules.ts`
+- Rezervna politika: `src/domain/fallbackPolicy.ts`
+- Rezervirani ugovor o kombiniranom rješavanju: `src/domain/comboResolver.ts`; usmjeravanje uživo koristi `open-sse/services/combo.ts`
+- Politika zaključavanja: `src/domain/lockoutPolicy.ts`
+- Rezervisani ugovor o proceni politike: `src/domain/policyEngine.ts`; putanja zahtjeva provodi politiku API ključa kroz `src/shared/utils/apiKeyPolicy.ts` i autorizaciju riješenog cilja kroz `src/sse/handlers/chat/resolvedModelPolicy.ts`
 - Katalog kodova grešaka: `src/shared/constants/errorCodes.ts`
-- ID zahtjeva: `src/shared/utils/requestId.ts`
-- Vremensko ograničenje dohvaćanja: `src/shared/utils/fetchTimeout.ts`
-- Telemetrija zahtjeva: `src/shared/utils/requestTelemetry.ts`
-- Usklađenost/revizija: `src/lib/compliance/index.ts`
-- Pokretač evaluacija: `src/lib/evals/evalRunner.ts`
-- Trajno čuvanje stanja domene: `src/lib/db/domainState.ts` — SQLite CRUD za lance rezervnog odabira, budžete, historiju troškova, stanje zaključavanja i prekidače strujnog kola
+- Zahtjev ID: `src/shared/utils/requestId.ts`
+- Vremensko ograničenje preuzimanja: `src/shared/utils/fetchTimeout.ts`
+- Zahtjev za telemetriju: `src/shared/utils/requestTelemetry.ts`
+- Compliance/audit: `src/lib/compliance/index.ts`
+- Eval trkač: `src/lib/evals/evalRunner.ts`
+- Postojanost stanja domene: `src/lib/db/domainState.ts` — SQLite CRUD za rezervne lance, budžete, istoriju troškova, stanje zaključavanja, prekidače
 
-Moduli OAuth pružalaca usluga (22 pojedinačne datoteke u `src/lib/oauth/providers/`):
+moduli OAuth provajdera (27 pojedinačnih datoteka pod `src/lib/oauth/providers/`):
 
 - Indeks registra: `src/lib/oauth/providers/index.ts`
-- Pojedinačni pružaoci usluga: `agy.ts`, `antigravity.ts`, `claude.ts`, `cline.ts`, `codebuddy-cn.ts`, `codex.ts`, `cursor.ts`, `devin-desktop.ts`, `ghe-copilot.ts`, `github.ts`, `gitlab-duo.ts`, `grok-cli-oauth.ts`, `grok-cli.ts`, `kilocode.ts`, `kimi-coding.ts`, `kiro.ts`, `openference.ts`, `qoder.ts`, `trae.ts`, `xai-oauth.ts`, `zed-hosted.ts`, `zed.ts`
-- Tanki omotač: `src/lib/oauth/providers.ts` — ponovo izvozi iz pojedinačnih modula
+- Pojedinačni provajderi: `agy.ts`, `antigravity.ts`, `claude.ts`, `cline.ts`, `codebuddy-cn.ts`, `codebuddy-intl.ts`, `codex.ts`, `cursor.ts`, `devin-desktop.ts`, `ghe-copilot.ts`, `github.ts`, `gitlab-duo.ts`, `grok-cli-oauth.ts`, `grok-cli.ts`, `kilocode.ts`, `kimi-coding.ts`, `kiro.ts`, `muse-code.ts`, `openference.ts`, `qoder.ts`, `trae.ts`, `workbuddy.ts` `xai-oauth.ts`, `zed-hosted.ts`, `zed.ts`
+- Zajednički pomoćnici: `codebuddyDeviceAuth.ts` (CodeBuddy CN/intl protok uređaja), `museCodeDeviceResponse.ts`
+- Tanki omot: `src/lib/oauth/providers.ts` — reeksportira iz pojedinačnih modula
 
 ## 5) Ugrađene usluge (v3.8.4)
 
@@ -350,166 +356,126 @@ Detaljni pregled: `docs/frameworks/EMBEDDED-SERVICES.md`
 
 ## Glavni podsistemi (v3.8.0)
 
-### A. Mehanizam Auto Combo
+### A. Automatski kombinovani motor
 
-Auto Combo dinamički boduje i odabire ciljeve usmjeravanja u trenutku zahtjeva, umjesto da se
-oslanja na statičku definiciju kombinacije. Pokreće porodicu prefiksa modela `auto/*`.
+Automatska kombinacija dinamički boduje i bira ciljeve usmjeravanja u trenutku zahtjeva, umjesto da se oslanja na statičku definiciju kombinacije. Pokreće familiju prefiksa modela `auto/*`.
 
-- Ulazna tačka mehanizma: `open-sse/services/autoCombo/` (`autoComboEngine.ts`,
-  `scoringEngine.ts`, `virtualFactory.ts`, `modePacks.ts`)
-- Razrješivač: `src/domain/comboResolver.ts` (automatsko otkrivanje prefiksa `auto/`)
-- Kontrolna tabla: `/dashboard/auto-combo`
-- Telemetrija: SQLite tabela `auto_combo_decisions`
+- Ulaz u motor: `open-sse/services/autoCombo/` (`autoComboEngine.ts`, `scoringEngine.ts`, `virtualFactory.ts`, `modePacks.ts`)
+- Kombinovani unos uživo: `open-sse/services/combo.ts` (`handleComboChat`, `resolveComboTargets`), pozvan od `src/sse/handlers/chat.ts`
+- Instrument tabla: `/dashboard/auto-combo`
+- Telemetrija: `auto_combo_decisions` SQLite tabela
 
 Ključne mogućnosti:
 
-- **19 strategija usmjeravanja** (prioritetna, ponderirana, prvo popunjavanje, kružna raspodjela, P2C, nasumična,
-  najmanje korištena, optimizirana prema trošku, svjesna resetovanja, vremenski okvir resetovanja, slobodni kapacitet, strogo nasumična,
-  **auto**, lkgp, optimizirana prema kontekstu, prosljeđivanje konteksta, **fusion**, uz rezervnu putanju) —
-  auto je glavni dodatak u v3.8.0; `fusion` (grananje prema panelu + sinteza procjenjivača,
-  `open-sse/services/fusion.ts`) nov je u v3.8.36.
-- **Bodovanje pomoću 16 faktora**: kvota, ispravnost, obrnuti trošak, obrnuta latencija, prikladnost zadatku i
-  još deset. Kanonska tabela faktora i njihovih zadanih težina nalazi se u
-  [`docs/routing/AUTO-COMBO.md`](../routing/AUTO-COMBO.md) — njeno ponovno navođenje ovdje
-  stvorilo bi još jedno mjesto na kojem može zastarjeti.
-- **Virtualna fabrika** materijalizira privremene kombinacije kada ne postoji odgovarajuća imenovana kombinacija,
-  uzimajući kandidate iz ispravnih aktivnih veza s pružaocima.
-- **Automatski prefiksi**: `auto/coding`, `auto/cheap`, `auto/fast`, `auto/offline`,
-  `auto/smart`, `auto/lkgp` — svaki je podržan prilagođenim profilom težina.
-- **6 paketa režima**: `ship-fast`, `cost-saver`, `quality-first`, `offline-friendly`,
-  `reliability-first` i `chaos-mode` — unaprijed postavljene konfiguracije težina koje se mogu pozvati s
-  kontrolne table. (Ne treba ih miješati s gornjim prefiksima `auto/*`, koji predstavljaju
-  varijante za vrijeme obrade zahtjeva.)
+- **22 strategije rutiranja** (prioritet, ponderisan, popuni prvo, kružni, P2C, nasumično, najmanje korišten, optimiziran za troškove, svjestan resetovanja, prozor za poništavanje, prvi istek, prostor za visinu, ponderisan po kvotama, strogo nasumičan,** auto** , lkgp, kontekstualno optimiziran, cache-optimiziran, kontekstni relej,** fuzija** , pipeline, jev) — auto je dodatak naslovu u v3.8.0; `fusion` (panel fan-out + sudačka sinteza, `open-sse/services/fusion.ts`) je novo u v3.8.36.
+- **Bodovanje sa 16 faktora** : kvota, zdravlje, inverzna cijena, inverzna latencija, uklapanje zadatka i još deset. Kanonska tabela faktora i njihovih zadanih težina živi u [`docs/routing/AUTO-COMBO.md`](../routing/AUTO-COMBO.md) — ako bi je ponovo ponovili ovdje, dalo bi joj drugo mjesto za zastarjelo.
+- **Virtuelna fabrika** materijalizira efemerne kombinacije kada ne postoji odgovarajuća imenovana kombinacija, nabavljajući kandidate iz zdravih aktivnih veza provajdera.
+- **Automatski prefiksi** : `auto/coding`, `auto/cheap`, `auto/fast`, `auto/offline`, `auto/smart`, `auto/lkgp` — svaki podržan podešenim profilom težine.
+- **6 mod paketa** : `ship-fast`, `cost-saver`, `quality-first`, `offline-friendly`, `reliability-first` i `chaos-mode` — konfiguracije unaprijed postavljene težine koje se mogu pozvati sa kontrolne ploče. (Ne treba ih brkati sa `auto/*` prefiksima iznad, koji su varijante vremena zahtjeva.)
 
-Za potpune detalje algoritma (formule faktora, podešavanje težina), pogledajte
-[`docs/routing/AUTO-COMBO.md`](../routing/AUTO-COMBO.md).
+Za potpune algoritamske detalje (formule faktora, podešavanje težine), pogledajte [`docs/routing/AUTO-COMBO.md`](../routing/AUTO-COMBO.md).
 
 ### B. Agenti u oblaku
 
-Agenti u oblaku objedinjuju platforme za agente za kodiranje koje hostiraju treće strane (Codex Cloud, Devin,
-Jules) iza jedinstvenog životnog ciklusa zadataka podržanog bazom podataka. Sve krajnje tačke za kreiranje/provjeru
-zadataka zahtijevaju autentifikaciju za upravljanje.
+Cloud Agents umotava platforme kod-agenta hostovane treće strane (Codex Cloud, Devin, Jules) iza ujednačenog životnog ciklusa zadataka koji podržava DB. Sve krajnje tačke creation/inspection zadataka zahtijevaju provjeru autentičnosti upravljanja.
 
-- Korijen modula: `src/lib/cloudAgent/` (`baseAgent.ts`, `registry.ts`, `api.ts`,
-  `types.ts`, `db.ts`, uz poddirektorije pojedinačnih agenata unutar `agents/`)
-- Implementacije pojedinačnih agenata: `agents/codex/`, `agents/devin/`, `agents/jules/`
-- Javne krajnje tačke: `/api/v1/agents/tasks/*` (prikaz liste/kreiranje/dohvatanje/otkazivanje)
-- Upravljačke krajnje tačke: `/api/cloud/*` (dodjela resursa, status, paketna obrada)
-- Kontrolna tabla: `/dashboard/cloud-agents`
-- Pohrana: tabela `cloud_agent_tasks`
+- Korijen modula: `src/lib/cloudAgent/` (`baseAgent.ts`, `registry.ts`, `api.ts`, `types.ts`, `db.ts`, plus poddirektoriji po agentu pod `agents/`)
+- Implementacije po agentu: `agents/codex/`, `agents/devin/`, `agents/jules/`
+- Javne krajnje tačke: `/api/v1/agents/tasks/*` (list/create/get/cancel)
+- Krajnje tačke upravljanja: `/api/cloud/*` (dobavljanje, status, serija)
+- Instrument tabla: `/dashboard/cloud-agents`
+- Skladištenje: `cloud_agent_tasks` sto
 
-Za detalje o dodjeli resursa pojedinačnim agentima i specifičnostima OAuth-a, pogledajte
-[`docs/frameworks/CLOUD_AGENT.md`](../frameworks/CLOUD_AGENT.md).
+Za opskrbu po agentu i specifičnosti OAuth, pogledajte [`docs/frameworks/CLOUD_AGENT.md`](../frameworks/CLOUD_AGENT.md).
 
-### C. Zaštitne mjere
+### C. Zaštitne ograde
 
-Modul zaštitnih mjera predstavlja sloj posredničkog softvera koji se može ponovo učitati bez prekida rada i koji provjerava zahtjeve
-i odgovore radi otkrivanja ličnih podataka, ubacivanja instrukcija u upit i nesigurnog vizuelnog sadržaja. Kršenja
-odmah prekidaju zahtjev HTTP statusom **503** uz strukturirani kôd greške, omogućavajući
-pozivaocima niže u lancu da pokušaju ponovo ili odaberu drugu granu.
+Modul guardrails je sloj srednjeg softvera koji se može ponovo učitati i koji provjerava zahtjeve i odgovore za PII, brzu injekciju i nesiguran sadržaj vizije. Prekršaji kratko spajaju zahtjev sa HTTP** 503** plus strukturirani kod greške, omogućavajući nizvodnim pozivateljima da pokušaju ponovo ili da se granaju.
 
-- Korijen modula: `src/lib/guardrails/` (`base.ts`, `registry.ts`, `piiMasker.ts`,
-  `promptInjection.ts`, `visionBridge.ts`, `visionBridgeHelpers.ts`)
-- Ponovno učitavanje bez prekida rada: registar prati promjene konfiguracije i ponovo izgrađuje lanac na licu mjesta
-- Tačke povezivanja: ulaz rukovaoca razgovorom, rukovalac generiranjem slika, čistač odgovora
-- HTTP ugovor: kršenja se prikazuju kao `503` s `error.code = "GUARDRAIL_VIOLATION"`
+- Korijen modula: `src/lib/guardrails/` (`base.ts`, `registry.ts`, `piiMasker.ts`, `promptInjection.ts`, `visionBridge.ts`, `visionBridgeHelpers.ts`)
+- Vruće ponovno učitavanje: registrator prati promjene u konfiguraciji i ponovo gradi lanac na mjestu
+- Tačke povezivanja: unos rukovaoca ćaskanjem, rukovalac generisanjem slika, sredstvo za dezinfekciju odgovora
+- HTTP ugovor: kršenja se pojavljuju kao `503` sa `error.code = "GUARDRAIL_VIOLATION"`
 
-Za kreiranje skupova pravila i podešavanje pragova, pogledajte
-[`docs/security/GUARDRAILS.md`](../security/GUARDRAILS.md).
+Za izradu skupa pravila i podešavanje praga, pogledajte [`docs/security/GUARDRAILS.md`](../security/GUARDRAILS.md).
 
-### D. Domenski sloj
+### D. Sloj domene
 
-Imenski prostor `src/domain/` centralizira odluke o pravilima kako rukovaoci rutama ne bi
-morali samostalno sastavljati logiku blokiranja/budžeta/rezervnih opcija.
+Imenski prostor `src/domain/` sadrži usluge domena i rezervirane ugovore o evaluaciji. To nije jedna obavezna ulazna tačka politike za svaki zahtjev.
 
-- Mehanizam pravila: `src/domain/policyEngine.ts` — jedinstvena ulazna tačka za
-  procjenu prije izvršavanja (redoslijed blokiranje → budžet → rezervna opcija)
+Putanja za ćaskanje uživo poziva `enforceApiKeyPolicy()` iz `src/shared/utils/apiKeyPolicy.ts`; autorizacija riješenih modela i combo članova je implementirana u `src/sse/handlers/chat/resolvedModelPolicy.ts`. Samo-hostovani unos u `src/app/api/v1/chat/completions/route.ts` takođe nameće politiku API ključa pre slanja. Kombinovana rezolucija prolazi kroz `open-sse/services/combo.ts`.
+
+`src/domain/policyEngine.ts`, `src/domain/comboResolver.ts` i `src/lib/container.ts` ostaju testirani ugovori, a ne ožičenje te staze zahtjeva. Kontejner registruje mehanizam politike, ali pregledana staza zahtjeva proizvodnje ga ne rješava. Promjena tih ugovora sama po sebi ne mijenja politiku ćaskanja uživo ili kombinovano rutiranje; njihovo povezivanje ili uklanjanje zahtijeva posebnu odluku o dizajnu.
+
+- Mehanizam rezerviranih politika: `src/domain/policyEngine.ts` — lockout → proračun → rezervna procjena
 - Pravila troškova: `src/domain/costRules.ts`
-- Pravila rezervnih opcija: `src/domain/fallbackPolicy.ts`
-- Pravila blokiranja: `src/domain/lockoutPolicy.ts`
-- Usmjeravanje zasnovano na oznakama: `src/domain/tagRouter.ts`
-- Razrješivač kombinacija: `src/domain/comboResolver.ts` — razrješava nazive kombinacija, auto/\*
-  prefikse i ciljeve modela sa zamjenskim znakovima u konkretne planove izvršavanja
-- Povezivač pravila veza/modela: `src/domain/connectionModelRules.ts`
+- Rezervna politika: `src/domain/fallbackPolicy.ts`
+- Politika zaključavanja: `src/domain/lockoutPolicy.ts`
+- Rutiranje zasnovano na oznakama: `src/domain/tagRouter.ts`
+- Rezervirani kombinirani rezolver: `src/domain/comboResolver.ts` — samostalni ugovor o odabiru; live combo rutiranje je implementirano u `open-sse/services/combo.ts`
+- Connection/model pravilo stolar: `src/domain/connectionModelRules.ts`
 - Snimci dostupnosti modela: `src/domain/modelAvailability.ts`
-- Praćenje isteka pružalaca: `src/domain/providerExpiration.ts`
-- Predmemorija kvota: `src/domain/quotaCache.ts`
-- Stanje degradacije: `src/domain/degradation.ts`
+- Praćenje isteka provajdera: `src/domain/providerExpiration.ts`
+- Keš kvota: `src/domain/quotaCache.ts`. Dobavljači dodaju i uklanjaju prozore kvota (OpenAI je izbacio 5-satni Codex prozor za neke planove), tako da upotreba čitanja adaptera provajdera potvrđuje da je kompletna (`quotasComplete`, vidi `src/lib/usage/usageReading.ts`) je kompletan set prozora naloga: prozor poznat ranije, ali odsutan iz njega se povlači, u keš memoriji, u `quota_snapshots` rehydratesre a restart app. Codex kvotno stanje i u Claude-ovim segmentima zasićenja. Djelomični dokazi (zaglavlja odgovora, zastarjele kopije) ažuriraju samo prozore koje nose.
+- Degradacijsko stanje: `src/domain/degradation.ts`
 - Revizija konfiguracije: `src/domain/configAudit.ts`
-- Graditelj metapodataka OmniRoute odgovora: `src/domain/omnirouteResponseMeta.ts`
-- Podsistem procjene: `src/domain/assessment/` — periodični zadaci procjene
+- OmniRoute odgovor za izgradnju metapodataka: `src/domain/omnirouteResponseMeta.ts`
+- Podsistem ocjenjivanja: `src/domain/assessment/` — periodični poslovi evaluacije
 
-### E. Proces autorizacije
+### E. Cjevovod za autorizaciju
 
-Cjevovod autorizacije klasificira svaki dolazni zahtjev i primjenjuje
-odgovarajući lanac pravila prije prosljeđivanja.
+Cjevovod autorizacije klasifikuje svaki dolazni zahtjev i primjenjuje odgovarajući lanac politika prije slanja.
 
-- Ulazna tačka cjevovoda: `src/server/authz/pipeline.ts`
-- Klasifikator zahtjeva: `src/server/authz/classify.ts` — razlikuje javne
-  rute kompatibilnosti od upravljačkih ruta
-- Popis javnih ruta: `src/shared/constants/publicApiRoutes.ts`
-- Pravila: `src/server/authz/policies/` — predikati koji se mogu kombinirati
-  (`requireApiKey`, `requireManagement`, `requireFreshAuth` itd.)
-- Pomoćni alati za zaglavlja: `src/server/authz/headers.ts`
-- Pomoćna funkcija za provjeru: `src/server/authz/assertAuth.ts`
+- Ulaz u cjevovod: `src/server/authz/pipeline.ts`
+- Klasifikator zahtjeva: `src/server/authz/classify.ts` — razlikuje javne rute kompatibilnosti od ruta upravljanja
+- Javni popis ruta: `src/shared/constants/publicApiRoutes.ts`
+- Politika: `src/server/authz/policies/` — sastavljajući predikati (`requireApiKey`, `requireManagement`, `requireFreshAuth`, itd.)
+- Pomoćni programi zaglavlja: `src/server/authz/headers.ts`
+- Pomoćnik pri tvrdnji: `src/server/authz/assertAuth.ts`
 - Kontekst zahtjeva: `src/server/authz/context.ts`
 
-Javne i upravljačke rute strogo su razdvojene: API-ji agenta/vremena čekanja i
-izmjene pružatelja zahtijevaju upravljačku autentifikaciju (HTTP 401 ako nedostaje).
+Rute javnog i upravljanja su čvrsta granica: agent/cooldown APIs i mutacije dobavljača zahtijevaju potvrdu upravljanja (HTTP 401 ako nedostaje).
 
-Za potpuna pravila klasifikacije ruta pogledajte
-[`docs/architecture/AUTHZ_GUIDE.md`](./AUTHZ_GUIDE.md).
+Za potpuna pravila klasifikacije ruta, pogledajte [`docs/architecture/AUTHZ_GUIDE.md`](./AUTHZ_GUIDE.md).
 
-### F. FSM radnog toka i usmjerivač svjestan zadataka
+### F. Workflow FSM i Task-Aware Router
 
-Usmjerivač vođen konačnim automatom, postavljen iznad odabira kombinacije, usmjerava
-promet na osnovu otkrivene faze radnog toka (planiranje, izvršavanje,
-pregled) i afiniteta prema pozadinskim zadacima.
+Ruter vođen mašinom konačnog stanja slojevit iznad kombinovanog izbora za usmeravanje saobraćaja na osnovu otkrivene faze toka posla (planiranje, izvršenje, pregled) i afiniteta zadatka u pozadini.
 
-- FSM radnog toka: `open-sse/services/workflowFSM.ts`
-- Usmjerivač svjestan zadataka: `open-sse/services/taskAwareRouter.ts`
+- Tok posla FSM: `open-sse/services/workflowFSM.ts`
+- Ruter koji poznaje zadatke: `open-sse/services/taskAwareRouter.ts`
 - Detektor pozadinskih zadataka: `open-sse/services/backgroundTaskDetector.ts`
 - Klasifikator namjere: `open-sse/services/intentClassifier.ts`
 
-Prijelazi FSM-a ulaze u bodovanje funkcije Auto Combo, dajući prednost jeftinijim modelima
-za pozadinske/automatizirane zadatke, a snažnijim modelima za interaktivne
-korake planiranja/pregleda.
+FSM prijelazi se unose u Auto Combo bodovanje, pristrasnost prema jeftinijim modelima za background/automation zadatke i prema jačim modelima za interaktivne planning/review okrete.
 
-### G. Otpornost specifična za pružatelja
+### G. Otpornost specifična za dobavljača
 
-Nekoliko pružatelja isporučuje namjenske module za otpornost i prikrivanje koji se nadovezuju na
-globalne slojeve prekidača strujnog kola / vremena čekanja veze / blokiranja modela:
+Nekoliko provajdera isporučuje namjenske module otpornosti i stealth modula koji se vraćaju na slojeve globalnog prekidača/hlađenja veze/blokade modela:
 
-- Antigravity 429 mehanizam: `open-sse/services/antigravity429Engine.ts` (rotira
-  identitet, uklanja zaglavlja odgovora, upravlja praćenjem kredita/verzije putem
-  `antigravityCredits.ts`, `antigravityHeaderScrub.ts`, `antigravityHeaders.ts`,
-  `antigravityIdentity.ts`, `antigravityVersion.ts`)
-- ModelScope pravilo kvote: `open-sse/services/modelscopePolicy.ts`
-- Claude Code CCH (rukovanje kanalom kompatibilnosti): `open-sse/services/claudeCodeCCH.ts`,
-  uz `claudeCodeCompatible.ts`, `claudeCodeConstraints.ts`, `claudeCodeExtraRemap.ts`,
-  `claudeCodeToolRemapper.ts`
-- Oblikovanje otiska Claude Codea: `open-sse/services/claudeCodeFingerprint.ts`
-- Prikrivanje Claude Codea: `open-sse/services/claudeCodeObfuscation.ts`
+- Antigravity 429 motor: `open-sse/services/antigravity429Engine.ts` (rotira identitet, briše zaglavlja odgovora, pokreće credits/version praćenje preko `antigravityCredits.ts`, `antigravityHeaderScrub.ts`, `antigravityHeaders.ts`, `antigravityIdentity.ts`, `antigravityVersion.ts`)
+- Antigravity 429 guard: `open-sse/services/antigravity429Guard.ts` (budžet po zahtjevu uzvodnih 429-a na svim hostovima, `ANTIGRAVITY_MAX_429_ATTEMPTS`; lokalno se odgovara na identično ponovno slanje odbijenog tijela; `src/sse/handlers/chat.ts` ne pokreće ponovo takav zahtjev kroz ponovni pokušaj hlađenja)
+- ModelScope politika kvota: `open-sse/services/modelscopePolicy.ts`
+- Claude kod CCH (rukovanje kanala kompatibilnosti): `open-sse/services/claudeCodeCCH.ts`, plus `claudeCodeCompatible.ts`, `claudeCodeConstraints.ts`, `claudeCodeExtraRemap.ts`, `claudeCodeToolRemapper.ts`
+- Claude Oblikovanje otiska prsta koda: `open-sse/services/claudeCodeFingerprint.ts`
+- Claude Zamagljivanje koda: `open-sse/services/claudeCodeObfuscation.ts`
 
-Za potpuni priručnik za prikrivanje i operativne smjernice pogledajte
-`docs/security/STEALTH_GUIDE.md` (git; nije ugrađeno u `/docs`).
+Za kompletnu prikrivenu knjigu i operativne upute, pogledajte `docs/security/STEALTH_GUIDE.md` (git; nije kompajlirano u `/docs`).
 
-### H. Webhookovi, predmemorija zaključivanja, predmemorija čitanja
+### H. Webhooks, keš za razmišljanje, predmemorija čitanja
 
-- **Webhookovi** — odlazno prosljeđivanje događaja pružatelja/računa/zadataka.
-  - Dispečer: `src/lib/webhookDispatcher.ts`
-  - Pohrana: SQLite tabela `webhooks` (putem `src/lib/db/webhooks.ts`)
-  - Nadzorna ploča: `/dashboard/webhooks` (pretplate, tajne, historija ponovnih pokušaja)
-  - Za taksonomiju događaja i semantiku ponovnih pokušaja pogledajte [`docs/frameworks/WEBHOOKS.md`](../frameworks/WEBHOOKS.md).
-- **Predmemorija zaključivanja** — blokovi zaključivanja koji se mogu ponovo reproducirati za pružatelje koji emitiraju
-  tokene razmišljanja (Claude, GLMT itd.), tako da uzastopni koraci mogu preskočiti ponovno razmišljanje.
-  - Sloj baze podataka: `src/lib/db/reasoningCache.ts`
-  - Servisni sloj: `open-sse/services/reasoningCache.ts`
-  - Za semantiku ponovne reprodukcije pogledajte [`docs/routing/REASONING_REPLAY.md`](../routing/REASONING_REPLAY.md).
-- **Predmemorija čitanja** — kratkotrajna predmemorija odgovora indeksirana potpisom koja se koristi za
-  objedinjavanje identičnih ponovnih pokušaja neispravnih uzvodnih SDK-ova.
-  - Sloj baze podataka: `src/lib/db/readCache.ts`
-  - Krajnja tačka statistike: `GET /api/cache/stats`, nadzorna ploča na `/dashboard/cache`
+- **Webhooks** — odlazna otprema za provider/account/task događaje.
+  - Otpremnik: `src/lib/webhookDispatcher.ts`
+  - Skladištenje: `webhooks` SQLite stol (preko `src/lib/db/webhooks.ts`)
+  - Kontrolna tabla: `/dashboard/webhooks` (pretplate, tajne, historija ponovnih pokušaja)
+  - Za taksonomiju događaja i semantiku ponovnog pokušaja, pogledajte [`docs/frameworks/WEBHOOKS.md`](../frameworks/WEBHOOKS.md).
+- **Reasoning Cache** — replayable blokovi rezonovanja za provajdere koji emituju tokene razmišljanja (Claude, GLMT, itd.) tako da uzastopni potezi mogu preskočiti ponovno razmišljanje.
+  - DB sloj: `src/lib/db/reasoningCache.ts`
+  - Sloj usluge: `open-sse/services/reasoningCache.ts`
+  - Za semantiku ponavljanja, pogledajte [`docs/routing/REASONING_REPLAY.md`](../routing/REASONING_REPLAY.md).
+- **Pročitajte Cache** — kratkotrajni keš odgovora ključan potpisom i koristi se za kolaps identičnih pokušaja iz pokvarenog uzvodnog SDKs.
+  - DB sloj: `src/lib/db/readCache.ts`
+  - Krajnja tačka statistike: `GET /api/cache/stats`, kontrolna tabla na `/dashboard/cache`
 
 ## 3) Sloj perzistencije
 
@@ -533,22 +499,24 @@ Baza podataka stanja domena (SQLite):
 - Tabele (kreirane u `src/lib/db/core.ts`): `domain_fallback_chains`, `domain_budgets`, `domain_cost_history`, `domain_lockout_state`, `domain_circuit_breakers`
 - Obrazac predmemorije s istovremenim zapisivanjem: mape u memoriji su mjerodavne tokom izvršavanja; izmjene se sinhrono zapisuju u SQLite; stanje se vraća iz baze podataka pri hladnom pokretanju
 
-## 4) Površine za autentifikaciju + sigurnost
+## 4) Autentifikacija + sigurnosne površine
 
-- Autentifikacija nadzorne ploče putem kolačića: `src/proxy.ts`, `src/app/api/auth/login/route.ts`
+- Autentifikacija kontrolne ploče putem kolačića: `src/proxy.ts`, `src/app/api/auth/login/route.ts`
 - Generisanje/verifikacija API ključa: `src/shared/utils/apiKey.ts`
 - Tajne podataka pružalaca trajno se pohranjuju u unosima `providerConnections`
-- Podrška za izlazni proxy putem `open-sse/utils/proxyFetch.ts` (varijable okruženja) i `open-sse/utils/networkProxy.ts` (podesivo po pružaocu ili globalno)
-- SSRF / zaštita izlaznih URL-ova: `src/shared/network/outboundUrlGuard.ts` — blokira privatne/loopback/link-local raspone za sve pozive prema pružaocima
-- Validacija okruženja tokom izvršavanja: `src/lib/env/runtimeEnv.ts` — Zod shema za sve varijable okruženja, prikazana kao greške/upozorenja pri pokretanju
-- Tokeni za sinhronizaciju: `src/lib/db/syncTokens.ts` — tokeni ograničenog opsega za krajnje tačke za preuzimanje konfiguracijskih paketa; pohranjeni u SQLite tabeli `sync_tokens` (migracija `024_create_sync_tokens.sql`)
-- Autentifikacija WebSocket rukovanja: `src/lib/ws/handshake.ts` — validira zahtjeve za WS nadogradnju putem API ključa ili kolačića sesije
+- Podrška za izlazni proxy putem `open-sse/utils/proxyFetch.ts` (varijable okruženja) i `open-sse/utils/networkProxy.ts` (može se konfigurisati za pojedinačnog pružaoca ili globalno)
+- SSRF / zaštita izlaznog URL-a: `src/shared/network/outboundUrlGuard.ts` — provjere hosta pri pozivima pružaoca i ciljevima webhooka; režim dolazi iz `src/shared/network/outboundUrlGuardPolicy.ts` (zastavice u `docs/reference/ENVIRONMENT.md`)
+- Validacija okruženja tokom izvršavanja: `src/lib/env/runtimeEnv.ts` — Zod shema za sve varijable okruženja, prikazana kroz greške/upozorenja pri pokretanju
+- Tokeni za sinhronizaciju: `src/lib/db/syncTokens.ts` — tokeni ograničenog opsega za krajnje tačke za preuzimanje konfiguracijskog paketa; podržani SQLite tabelom `sync_tokens` (migracija `024_create_sync_tokens.sql`)
+- Autentifikacija WebSocket rukovanja: `src/lib/ws/handshake.ts` — validira zahtjeve za WS nadogradnju putem API ključa ili sesijskog kolačića
+- WebSocket autentifikacija kontrolne ploče uživo: `src/server/ws/liveServer.ts` — prateća usluga (port `LIVE_WS_PORT`) prihvata sesijski kolačić kontrolne ploče ili Bearer API ključ s upravljačkim opsegom (`manage`/`admin`); ključevi namijenjeni samo za zaključivanje se odbijaju. Njena interna krajnja tačka za objavljivanje `POST /__omniroute_event` prihvata lokalne ravnopravne čvorove samo kada nije prisutno zaglavlje proxy skoka (`x-forwarded-*`, `x-real-ip`, `forwarded`, `via`)
 
-## 5) Sinhronizacija s oblakom
+## 5) Sinhronizacija u oblaku
 
 - Inicijalizacija planera: `src/lib/initCloudSync.ts`, `src/shared/services/initializeCloudSync.ts`, `src/shared/services/modelSyncScheduler.ts`
 - Periodični zadatak: `src/shared/services/cloudSyncScheduler.ts`
 - Periodični zadatak: `src/shared/services/modelSyncScheduler.ts`
+- Periodični zadatak (uključuje se zasebno za svaku konekciju): `src/shared/services/modelHealthCheckScheduler.ts` — testira modele konekcije, automatski skriva neuspješne modele i vraća samo one koje je sam sakrio (`src/lib/db/modelHealthAutoHidden.ts`)
 - Kontrolna ruta: `src/app/api/sync/cloud/route.ts`
 
 ## Životni ciklus zahtjeva (`/v1/chat/completions`)
@@ -808,21 +776,21 @@ Datoteke fizičke pohrane:
 
 ```mermaid
 flowchart LR
-    subgraph LocalHost[Developer Host]
-        CLI[CLI Tools]
-        Browser[Dashboard Browser]
+    subgraph LocalHost[Računar razvojnog programera]
+        CLI[CLI alati]
+        Browser[Preglednik kontrolne ploče]
     end
 
-    subgraph ContainerOrProcess[OmniRoute Runtime]
-        Next[Next.js Server\nPORT=20128]
-        Core[SSE Core + Executors]
+    subgraph ContainerOrProcess[OmniRoute izvršno okruženje]
+        Next[Next.js server\nPORT=20128]
+        Core[SSE jezgra + izvršitelji]
         MainDB[(storage.sqlite)]
-        UsageDB[(usage tables + log artifacts)]
+        UsageDB[(tabele korištenja + artefakti zapisnika)]
     end
 
-    subgraph External[External Services]
-        Providers[AI Providers]
-        SyncCloud[Cloud Sync Service]
+    subgraph External[Vanjske usluge]
+        Providers[AI pružaoci usluga]
+        SyncCloud[Usluga sinhronizacije u oblaku]
     end
 
     CLI --> Next
@@ -893,41 +861,47 @@ flowchart LR
 - `src/lib/db/*`: direktno uvozite određene module — bez zbirnog modula (stari sloj za ponovni izvoz `localDb.ts` je uklonjen)
 - `src/lib/usageDb.ts`: fasada za historiju korištenja/evidenciju poziva iznad SQLite tabela
 
-## Pokrivenost izvršitelja pružatelja usluga (obrazac strategije)
+## Pokrivenost dobavljača (strateški obrazac)
 
-Svaki pružatelj usluga ima specijalizirani izvršitelj koji proširuje `BaseExecutor` (u `open-sse/executors/base.ts`), a koji omogućava izradu URL-a, sastavljanje zaglavlja, ponovne pokušaje s eksponencijalnim odgađanjem, kuke za osvježavanje vjerodajnica i metodu `execute()` za orkestraciju.
+Svaki provajder ima specijalizovanog izvršioca koji proširuje `BaseExecutor` (u `open-sse/executors/base.ts`), koji obezbeđuje izgradnju URL, konstrukciju zaglavlja, ponovni pokušaj sa eksponencijalnim povlačenjem, zakačice za osvežavanje akreditiva i `execute()` metod orkestracije.
 
-| Izvršitelj                | Pružatelj(i)                                                                                                                                                | Posebno rukovanje                                                                      |
-| ------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------- |
-| `DefaultExecutor`         | OpenAI, Claude, Gemini, Qwen, OpenRouter, GLM, Kimi, MiniMax, DeepSeek, Groq, xAI, Mistral, Perplexity, Together, Fireworks, Cerebras, Cohere, NVIDIA, itd. | Dinamička konfiguracija URL-a/zaglavlja za svakog pružatelja                           |
-| `AntigravityExecutor`     | Google Antigravity                                                                                                                                          | Prilagođeni ID-ovi projekta/sesije, raščlanjivanje Retry-After, prikrivanje greške 429 |
-| `AzureOpenAIExecutor`     | Azure OpenAI                                                                                                                                                | Usmjeravanje zasnovano na implementaciji, obavezni upit api-version                    |
-| `BlackboxWebExecutor`     | Blackbox AI (web-način rada)                                                                                                                                | Obrnuto inženjerstvo web-sesije uz emulaciju TLS otiska                                |
-| `ClaudeIdentityExecutor`  | Claude.ai (CCH putanja)                                                                                                                                     | Cjevovodi ograničenja i ponovnog mapiranja alata, oblikovanje otiska                   |
-| `CliProxyApiExecutor`     | Pružatelji kompatibilni s CLIProxyAPI                                                                                                                       | Prilagođena autentifikacija i rukovanje protokolom                                     |
-| `CloudflareAiExecutor`    | Cloudflare Workers AI                                                                                                                                       | Umetanje ID-a računa, praćenje upotrebe zasnovano na Neurons                           |
-| `CodexExecutor`           | OpenAI Codex                                                                                                                                                | Umeće sistemske upute, prisilno postavlja intenzitet zaključivanja                     |
-| `ChatGptWebCodexExecutor` | ChatGPT Web (Codex)                                                                                                                                         | Most za Responses API sesije preglednika uz vezivanje niti/kruga                       |
-| `CommandCodeExecutor`     | Command Code                                                                                                                                                | OAuth + rotacija zaglavlja po sesiji                                                   |
-| `CursorExecutor`          | Cursor IDE                                                                                                                                                  | ConnectRPC protokol, Protobuf kodiranje, potpisivanje zahtjeva putem kontrolnog zbira  |
-| `DevinCliExecutor`        | Devin CLI                                                                                                                                                   | Povezivanje životnog ciklusa Devin zadatka putem modula agenta u oblaku                |
-| `GithubExecutor`          | GitHub Copilot                                                                                                                                              | Osvježavanje Copilot tokena, zaglavlja koja oponašaju VSCode                           |
-| `GitlabExecutor`          | GitLab Duo                                                                                                                                                  | GitLab OAuth + usmjeravanje ograničeno na projekt                                      |
-| `GlmExecutor`             | Z.AI GLM (uklj. unaprijed postavljenu konfiguraciju `glmt`)                                                                                                 | Uvažava budžet za razmišljanje, GLMT konstante unaprijed postavljene konfiguracije     |
-| `GrokWebExecutor`         | xAI Grok web                                                                                                                                                | Obrnuto inženjerstvo web-sesije, odabir načina rada (razmišljanje/standardno)          |
-| `KieExecutor`             | KIE                                                                                                                                                         | Prilagođeno izdavanje tokena s rotirajućim sidrima sesije                              |
-| `KiroExecutor`            | AWS CodeWhisperer/Kiro                                                                                                                                      | AWS EventStream binarni format → SSE konverzija                                        |
-| `MuseSparkWebExecutor`    | Muse Spark (web)                                                                                                                                            | Obrnuto inženjerstvo web-sesije uz premošćivanje slikovnih poruka                      |
-| `NlpCloudExecutor`        | NLP Cloud                                                                                                                                                   | Oblik tijela zahtjeva specifičan za pružatelja                                         |
-| `OpenCodeExecutor`        | OpenCode                                                                                                                                                    | Postavljanje pružatelja kompatibilno s AI SDK-om                                       |
-| `PerplexityWebExecutor`   | Perplexity web                                                                                                                                              | Obrnuta web-sesija za nastavak razgovora                                               |
-| `PetalsExecutor`          | Petals distribuirano zaključivanje                                                                                                                          | Decentralizirano usmjeravanje kroz roj                                                 |
-| `PollinationsExecutor`    | Pollinations AI                                                                                                                                             | API ključ nije potreban, zahtjevi s ograničenom učestalošću                            |
-| `QoderExecutor`           | Qoder AI                                                                                                                                                    | Podrška za PAT i OAuth, besplatni nivo s više modela                                   |
-| `VertexExecutor`          | Google Vertex AI                                                                                                                                            | Autentifikacija servisnim računom, krajnje tačke zasnovane na regiji                   |
-| `DevinDesktopExecutor`    | Devin Desktop                                                                                                                                               | Uvezeni API ključ + streaming razgovora putem Connect-protobufa                        |
+| Izvršitelj                | Provajder(i)                                                                                                                                                | Specijalno rukovanje                                                                       |
+| ------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------ |
+| `DefaultExecutor`         | OpenAI, Claude, Gemini, Qwen, OpenRouter, GLM, Kimi, MiniMax, DeepSeek, Groq, xAI, Mistral, Perplexity, Together, Fireworks, Cerebras, Cohere, NVIDIA, itd. | Dinamička URL/header konfiguracija po provajderu                                           |
+| `AntigravityExecutor`     | Google Antigravity                                                                                                                                          | Prilagođeni project/session IDs, Ponovni pokušaj - nakon raščlanjivanja, 429 zamagljivanje |
+| `AzureOpenAIExecutor`     | Azure OpenAI                                                                                                                                                | Usmjeravanje zasnovano na implementaciji, provođenje upita za api verziju                  |
+| `BlackboxWebExecutor`     | Blackbox AI (web način)                                                                                                                                     | Obrnuta web sesija sa TLS emulacijom otiska prsta                                          |
+| `ClaudeIdentityExecutor`  | Claude.ai (CCH put)                                                                                                                                         | Ograničenje + alata za ponovno mapiranje cjevovoda, oblikovanje otiska prsta               |
+| `CliProxyApiExecutor`     | CLIProxyAPI kompatibilni provajderi                                                                                                                         | Prilagođena autorizacija i rukovanje protokolom                                            |
+| `CloudflareAiExecutor`    | Cloudflare Radnici AI                                                                                                                                       | Račun ID injekcija, praćenje upotrebe zasnovano na neuronima                               |
+| `CodexExecutor`           | OpenAI Codex                                                                                                                                                | Ubacuje sistemske instrukcije, prisiljava na razmišljanje                                  |
+| `ChatGptWebCodexExecutor` | ChatGPT web (Codex)                                                                                                                                         | Odgovori sesije pretraživača API most sa thread/turn zakačenjem                            |
+| `CommandCodeExecutor`     | Command Code                                                                                                                                                | OAuth + rotacija zaglavlja po sesiji                                                       |
+| `CursorExecutor`          | Cursor IDE                                                                                                                                                  | ConnectRPC protokol, Protobuf kodiranje, potpisivanje zahtjeva putem kontrolne sume        |
+| `DevinCliExecutor`        | Devin CLI                                                                                                                                                   | Devin premošćavanje životnog ciklusa zadataka putem modula agenta u oblaku                 |
+| `GithubExecutor`          | GitHub Copilot                                                                                                                                              | Osvježavanje Copilot tokena, zaglavlja koja oponašaju VSCode                               |
+| `GitlabExecutor`          | GitLab Duo                                                                                                                                                  | GitLab OAuth + rutiranje u okviru projekta                                                 |
+| `GlmExecutor`             | Z.AI GLM (uklj. `glmt` unaprijed postavljeno)                                                                                                               | Svjestan razmišljanja o budžetu, GLMT unaprijed postavljene konstante                      |
+| `GrokWebExecutor`         | xAI Grok web                                                                                                                                                | Obrnuta web sesija, odabir načina rada (think/standard)                                    |
+| `KieExecutor`             | KIE                                                                                                                                                         | Prilagođeno izdavanje tokena s rotirajućim sidrima sesije                                  |
+| `KiroExecutor`            | AWS CodeWhisperer/Kiro                                                                                                                                      | AWS EventStream binarni format → SSE konverzija                                            |
+| `MuseSparkWebExecutor`    | Muse Spark (web)                                                                                                                                            | Obrnuta web sesija sa premošćavanjem slike i poruke                                        |
+| `NlpCloudExecutor`        | NLP Cloud                                                                                                                                                   | Oblik tijela po zahtjevu provajdera                                                        |
+| `OpenCodeExecutor`        | OpenCode                                                                                                                                                    | AI SDK kompatibilno podešavanje provajdera                                                 |
+| `PerplexityWebExecutor`   | Mreža zbunjenosti                                                                                                                                           | Obrnuta web sesija za nastavak razgovora                                                   |
+| `PetalsExecutor`          | Latice distribuiraju zaključak                                                                                                                              | Decentralizirano usmjeravanje roja                                                         |
+| `PollinationsExecutor`    | Pollinations AI                                                                                                                                             | Nije potreban API ključ, zahtjevi ograničeni stopom                                        |
+| `QoderExecutor`           | Qoder AI                                                                                                                                                    | Podrška za PAT i OAuth, besplatni nivo za više modela                                      |
+| `VertexExecutor`          | Google Vertex AI                                                                                                                                            | Potvrda naloga usluge, krajnje tačke zasnovane na regionu                                  |
+| `DevinDesktopExecutor`    | Devin Desktop                                                                                                                                               | Uvezen API ključ + Connect-protobuf prijenos chata                                         |
 
-Svi ostali pružaoci usluga (uključujući prilagođene kompatibilne čvorove) koriste `DefaultExecutor`.
+Svi ostali provajderi (uključujući prilagođene kompatibilne čvorove) koriste `DefaultExecutor`.
+
+### Automatske probe i računi za web sesije
+
+Testovi modela, Test All, kombinovani testovi i procjene šalju stvarne zahtjeve za ćaskanje. Dobavljač web sesije djeluje kao prijavljen korisnik, tako da bi svaki od tih zahtjeva bio sačuvan kao razgovor na tom računu; automatske sonde koje su napustile takve razgovore su suspendovale nalog (#14780). Chat cjevovod stoga odbija svaki cilj do kojeg automatizirana sonda dosegne čiji provajder uzima vjerodajnice za web sesiju, nakon što je provajder cilja riješen i prije nego što se izabere vjerodajnica (`src/lib/providers/chatProbePolicy.ts`). Odbijanje je `422` sa `error.code` `chat_probe_not_isolated`, a pokretači sonde to prijavljuju kao preskakanje, a ne neuspjeh.
+
+Izvršitelj koji pokreće svaki razgovor u vlastitom režimu bez historije provajdera deklarira ga sa `ChatProbeIsolatingExecutor` (`open-sse/executors/chatProbeIsolation.ts`); tada su dozvoljene sonde tom provajderu. ChatGPT Web deklarira `temporary-chat`. Zakačite deklaraciju na njen mehanizam pomoću testa, tako da tvrdnja ne može nadživjeti kod koji je čini istinitom.
 
 ## Matrica kompatibilnosti pružalaca usluga
 
@@ -995,7 +969,7 @@ Svi ostali pružaoci usluga (uključujući prilagođene kompatibilne čvorove) k
 | OpenCode (Go/Zen)            | openai           | OAuth                      | ✅               | ✅             | ✅            | ❌                        |
 | CLIProxyAPI                  | openai           | Prilagođeno                | ✅               | ✅             | ❌            | ❌                        |
 
-## Pokrivenost prevođenja formata
+## Format Translation Coverage
 
 Otkriveni izvorni formati uključuju:
 
@@ -1008,24 +982,24 @@ Ciljni formati uključuju:
 
 - OpenAI chat/Responses
 - Claude
-- Gemini/Antigravity omotnicu
+- Gemini/Antigravity envelope
 - Kiro
 - Cursor
 
-Prevođenja koriste **OpenAI kao centralni format** — sve konverzije prolaze kroz OpenAI kao posredni format:
+Prevodi koriste**OpenAI kao format čvorišta** — sve konverzije prolaze kroz OpenAI kao srednje:
 
 ```
-Izvorni format → OpenAI (centralni format) → Ciljni format
+Source Format → OpenAI (hub) → Target Format
 ```
 
-Prevođenja se biraju dinamički na osnovu strukture izvornog sadržaja zahtjeva i ciljnog formata pružaoca usluge.
+Prijevodi se biraju dinamički na osnovu oblika izvornog tereta i ciljnog formata dobavljača.
 
-Dodatni slojevi obrade u procesu prevođenja:
+Dodatni slojevi obrade u cjevovodu prijevoda:
 
-- **Sanitizacija odgovora** — Uklanja nestandardna polja iz odgovora u OpenAI formatu (i kod streaminga i bez streaminga) kako bi se osigurala stroga usklađenost sa SDK-om
-- **Normalizacija uloga** — Pretvara `developer` → `system` za ciljeve koji nisu OpenAI; spaja `system` → `user` za modele koji odbijaju sistemsku ulogu (GLM, ERNIE)
-- **Izdvajanje oznaka za razmišljanje** — Parsira blokove `` iz sadržaja u polje `reasoning_content`
-- **Strukturirani izlaz** — Pretvara OpenAI `response_format.json_schema` u Gemini `responseMimeType` + `responseSchema`
+- **Sanacija odgovora** — Odstranjuje nestandardna polja iz odgovora u OpenAI formatu (i streaming i non-streaming) kako bi se osigurala stroga usklađenost SDK
+- **Normalizacija uloga** — Konvertuje `developer` → `system` za ne-OpenAI ciljeve; spaja `system` → `user` za modele koji odbijaju ulogu sistema (GLM, ERNIE)
+- **Razmislite o ekstrakciji oznaka** — Parsira `<think>...</think>` blokove iz sadržaja u `reasoning_content` polje
+- **Strukturirani izlaz** — Pretvara OpenAI `response_format.json_schema` Gemini `responseMimeType` + `responseSchema`
 
 ## Podržane API krajnje tačke
 
@@ -1091,11 +1065,11 @@ kompatibilnosti sa starijim verzijama. Trenutni ugovor izvršnog okruženja kori
 - migracije SQLite sheme i kuke za automatsku nadogradnju pri pokretanju
 - kompatibilna putanja za migraciju iz starijeg JSON formata u SQLite
 
-## 6) SSRF / zaštita odlaznih URL-ova
+## 6) SSRF / Outbound URL Guard
 
-- `src/shared/network/outboundUrlGuard.ts` blokira sve privatne, povratne i lokalne ciljne URL-ove prije nego što stignu do izvršilaca pružaoca usluge
-- Rute za otkrivanje i provjeru modela pružaoca usluge koriste `src/shared/network/safeOutboundFetch.ts`, koji primjenjuje zaštitu prije svakog odlaznog zahtjeva
-- Greške zaštite prikazuju se kao `URL_GUARD_BLOCKED` sa statusom HTTP 422 i evidentiraju se u revizijskom tragu usklađenosti putem `providerAudit.ts`
+- `BaseExecutor.assertOutboundUrlAllowed` (`open-sse/executors/base.ts`) primjenjuje `src/shared/network/outboundUrlGuard.ts` na zahtjeve za chat koji se šalju preko `BaseExecutor.execute()`. U javnom načinu rada (`OMNIROUTE_ALLOW_LOCAL_PROVIDER_URLS=false` sa isključenom privatnom zastavicom) blokira privatne i loopback hostove i 169.254.0.0/16; u svakom drugom načinu blokira hostove metapodataka u oblaku. Provjerava ime hosta ili IP literal kako je napisano, prije bilo kakvog traženja DNS. Ugrađeni lokalni provajderi to preskaču.
+- Rute za otkrivanje i validaciju modela dobavljača koriste `src/shared/network/safeOutboundFetch.ts` koji primjenjuje zaštitu prije svakog odlaznog zahtjeva
+- Greške čuvara se pojavljuju kao `URL_GUARD_BLOCKED` sa HTTP 503 (`getSafeOutboundFetchErrorStatus`; ruta otkrivanja modela vraća 400), a pravi SSRF blokovi tokom validacije se evidentiraju u revizijski trag kao `provider.validation.ssrf_blocked` događaji
 
 ## Uočljivost i operativni signali
 

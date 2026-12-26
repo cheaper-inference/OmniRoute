@@ -35,17 +35,15 @@ De client (`src/lib/obsidian/api.ts`) vormt een wrapper rond de Local REST API m
 
 Er is **geen omgevingsvariabele** voor het Obsidian-token of de basis-URL — beide worden
 opgeslagen in de SQLite-tabel `key_value` (naamruimte `obsidian`) via
-`src/lib/db/obsidian.ts`. Het token is **versleuteld wanneer het is opgeslagen**
-(AES-256-GCM, met terugvalmogelijkheid voor achterwaartse compatibiliteit met platte tekst).
-Configureer dit via het tabblad **Context Sources** van het Endpoint-dashboard
-(`ObsidianSourceCard`), of via de REST-API voor instellingen.
+`src/lib/db/obsidian.ts`. Het token wordt **versleuteld opgeslagen** (AES-256-GCM, met
+een terugvaloptie voor achterwaartse compatibiliteit met platte tekst). Configureer dit via het tabblad **Context Sources** van het
+Endpoint-dashboard (`ObsidianSourceCard`), of via de REST-API voor instellingen.
 
 > [!IMPORTANT]
-> De plug-in **Obsidian Local REST API** moet geïnstalleerd en actief zijn. De
-> REST-interface luistert op **HTTP `127.0.0.1:27123`** (de standaardbasis-URL). Poort
-> `27124` is een _afzonderlijk_ MCP/HTTPS-eindpunt en wordt expliciet geweigerd door de
-> instellingenroute. Gebruik `http://<tailscale-ip>:27123` wanneer u vanaf een ander
-> apparaat verbinding maakt.
+> De plug-in **Obsidian Local REST API** moet geïnstalleerd en actief zijn. De REST-
+> interface luistert op **HTTP `127.0.0.1:27123`** (de standaardbasis-URL). Poort `27124`
+> is een _afzonderlijk_ MCP/HTTPS-eindpunt en wordt expliciet geweigerd door de instellingenroute.
+> Gebruik `http://<tailscale-ip>:27123` wanneer u verbinding maakt vanaf een ander apparaat.
 
 ### Configuratiesleutels (SQLite `key_value`, naamruimte `obsidian`)
 
@@ -53,10 +51,10 @@ Configureer dit via het tabblad **Context Sources** van het Endpoint-dashboard
 | ----------------- | -------------------------------------------------------- | ----------- |
 | `api_key`         | Bearer-token voor de Local REST API                      | ja          |
 | `base_url`        | REST-basis-URL (standaard `http://127.0.0.1:27123`)      | nee         |
-| `vault_path`      | Absoluut pad naar de kluismap (voor synchronisatie)      | nee         |
-| `webdav_username` | Gegenereerde WebDAV-gebruikersnaam (kluissynchronisatie) | nee         |
-| `webdav_password` | Gegenereerd WebDAV-wachtwoord (kluissynchronisatie)      | ja          |
-| `webdav_enabled`  | Of WebDAV-kluissynchronisatie is ingeschakeld            | nee         |
+| `vault_path`      | Absoluut pad naar de vaultmap (voor synchronisatie)      | nee         |
+| `webdav_username` | Gegenereerde WebDAV-gebruikersnaam (vaultsynchronisatie) | nee         |
+| `webdav_password` | Gegenereerd WebDAV-wachtwoord (vaultsynchronisatie)      | ja          |
+| `webdav_enabled`  | Of WebDAV-vaultsynchronisatie is ingeschakeld            | nee         |
 
 ### Configureren via REST
 
@@ -69,95 +67,94 @@ curl -X POST http://localhost:20128/api/settings/obsidian \
 # De verbindingsstatus controleren (retourneert connected, hasToken, baseUrl, vaultPath)
 curl http://localhost:20128/api/settings/obsidian
 
-# De verbinding verbreken (wist het opgeslagen token)
+# Verbinding verbreken (wist het opgeslagen token)
 curl -X DELETE http://localhost:20128/api/settings/obsidian
 ```
 
 Alle methoden vereisen dashboardauthenticatie. `POST` weigert elke URL op poort `27124`
-en valideert het token door het statuseindpunt van de Local REST API aan te roepen voordat
-het wordt opgeslagen.
+en valideert het token door het statuseindpunt van de Local REST API aan te roepen voordat het wordt opgeslagen.
 
-### WebDAV-kluissynchronisatie
+### WebDAV-vaultsynchronisatie
 
-`src/app/api/settings/obsidian/webdav/route.ts` beheert een optionele, door WebDAV
-ondersteunde kluissynchronisatie (aangestuurd door `src/lib/obsidianSync.ts`). Als deze
-wordt ingeschakeld, wordt OmniRoute gekoppeld aan een lokale kluismap en wordt een
-willekeurig WebDAV-gebruikersnaam-/wachtwoordpaar aangemaakt:
+`src/app/api/settings/obsidian/webdav/route.ts` beheert een optionele, door WebDAV ondersteunde
+vaultsynchronisatie (aangestuurd door `src/lib/obsidianSync.ts`). Wanneer deze wordt ingeschakeld, verwijst OmniRoute naar een
+lokale vaultmap en wordt een willekeurig WebDAV-gebruikersnaam-/wachtwoordpaar aangemaakt:
 
 ```bash
-# WebDAV-synchronisatie voor een kluismap inschakelen (maakt een gebruikersnaam/wachtwoord aan)
+# WebDAV-synchronisatie voor een vaultmap inschakelen (maakt een gebruikersnaam/wachtwoord aan)
 curl -X POST http://localhost:20128/api/settings/obsidian/webdav \
   -H "Content-Type: application/json" \
   -d '{"vaultPath":"/home/me/MyVault"}'
 
-# De WebDAV-synchronisatiestatus ophalen (referenties worden alleen geretourneerd wanneer deze is ingeschakeld)
+# De status van de WebDAV-synchronisatie ophalen (referenties worden alleen geretourneerd wanneer deze is ingeschakeld)
 curl http://localhost:20128/api/settings/obsidian/webdav
 
-# WebDAV-synchronisatie uitschakelen (wist referenties + beheerde .stignore)
+# WebDAV-synchronisatie uitschakelen (wist referenties en beheerde .stignore)
 curl -X DELETE http://localhost:20128/api/settings/obsidian/webdav
 ```
 
+### Beveiliging & Transport
+
+WebDAV authenticatie dwingt het volgen en uitsluiten van fouten per IP af (10 mislukte pogingen binnen een tijdsbestek van 60 seconden leiden tot een uitsluiting van 5 minuten met `429 Too Many Requests` en `Retry-After`). Omdat WebDAV basisverificatiereferenties verzendt, wordt het beëindigen TLS (of het routeren via een beveiligde tunnel zoals Tailscale of Cloudflare Tunnel) sterk aanbevolen bij toegang tot het WebDAV eindpunt buiten de loopback.
+
 ### Contextbron per API-sleutel (optioneel)
 
-De Obsidian-configuratie kan **per API-sleutel** worden afgebakend via de tabel
-`api_key_context_sources` (`src/lib/db/apiKeyContextSources.ts`). Wanneer een MCP-aanroep
-een geauthenticeerde API-sleutel-id bevat, geeft `getObsidianConfigForApiKey()` de voorkeur
-aan het eigen token, de eigen basis-URL en het eigen kluispad van die sleutel
-(`source: "api_key"`); anders wordt teruggevallen op de globale configuratie
-(`source: "global"`).
+De Obsidian-configuratie kan **per API-sleutel** worden beperkt via de tabel `api_key_context_sources`
+(`src/lib/db/apiKeyContextSources.ts`). Wanneer een MCP-aanroep een geauthenticeerde API-
+sleutel-ID bevat, geeft `getObsidianConfigForApiKey()` de voorkeur aan het eigen token, de eigen basis-URL en het eigen vaultpad van die sleutel
+(`source: "api_key"`) en valt anders terug op de globale configuratie (`source: "global"`).
 
-## MCP-tools (22)
+MCP-tools die niet voor synchronisatie dienen, vereisen een herleide identiteit van de aanroeper voordat deze configuratie wordt gelezen.
+Een aanroeper zonder identiteit ontvangt `Obsidian API token not configured` en er wordt geen vault-
+aanvraag verzonden. HTTP-aanroepers worden herleid via hun aanvraagreferenties; stdio-aanroepers
+kunnen worden herleid via `OMNIROUTE_API_KEY` of `ROUTER_API_KEY`. Een niet-herleide HTTP-aanroeper
+kan de omgevingsidentiteit van de server niet overnemen. Alleen tijdelijke aanduidings-ID's verlenen geen
+toegang; een geldige omgevingsreferentie die wordt herleid tot `env-key` blijft ondersteund.
+Geauthenticeerde sleutels zonder Obsidian-configuratie per sleutel behouden de globale terugvaloptie.
+De vier tools `obsidian_sync_*` behouden hun afzonderlijke gedrag voor synchronisatietokens.
 
-Gedefinieerd in `open-sse/mcp-server/tools/obsidianTools.ts`. Het token/de basis-URL worden
-per aanroep bepaald (eerst per API-sleutel, daarna globaal). Tools die de OmniRoute-**synchronisatieserver**
-gebruiken (de vier `obsidian_sync_*`-tools), vereisen daarnaast het synchronisatie-authenticatietoken dat
-in de OmniRoute-instellingen is geconfigureerd.
+## MCP gereedschap (22)
 
-### Leestools (`read:obsidian`)
+Gedefinieerd in `open-sse/mcp-server/tools/obsidianTools.ts`. De token/base-URL worden per call opgelost (eerst per API-sleutel, daarna globaal). Tools die de OmniRoute raken** synchronisatieserver** (de vier `obsidian_sync_*` tools) vereisen bovendien het synchronisatie-authenticatietoken dat is geconfigureerd in OmniRoute instellingen.
 
-| Tool                         | Beschrijving                                                                                                  |
-| ---------------------------- | ------------------------------------------------------------------------------------------------------------- |
-| `obsidian_check_status`      | Controleer of de Local REST API bereikbaar is en geauthenticeerd is.                                          |
-| `obsidian_search_simple`     | Doorzoek de inhoud van notities op volledige tekst; retourneert fragmenten met bestandspaden.                 |
-| `obsidian_search_structured` | Zoek met een JSON Logic-expressie (and/or/regex/path-filters).                                                |
-| `obsidian_read_note`         | Lees een notitie via een kluisrelatief pad; optioneel een specifieke kop/blok/frontmatter.                    |
-| `obsidian_list_vault`        | Toon bestanden en mappen in de kluis (boomstructuur van items).                                               |
-| `obsidian_get_document_map`  | Haal de kopstructuur van de notitie op als een koppeling van koppen → regelnummers.                           |
-| `obsidian_get_note_metadata` | Haal frontmatter, tags, links en het aantal tekens/woorden op zonder de volledige inhoud.                     |
-| `obsidian_get_active_file`   | Haal het pad en de inhoud op van het momenteel actieve bestand in Obsidian.                                   |
-| `obsidian_get_periodic_note` | Haal de dagelijkse/wekelijkse/maandelijkse periodieke notitie voor een datum op (vandaag indien weggelaten).  |
-| `obsidian_get_tags`          | Toon alle kluistags met hun frequenties.                                                                      |
-| `obsidian_list_commands`     | Toon beschikbare Obsidian-opdracht-ID's (te gebruiken met `obsidian_execute_command`).                        |
-| `obsidian_sync_status`       | Status van de OmniRoute-synchronisatieserver: actief, kluisnaam, poort, bedrijfstijd, laatste synchronisatie. |
-| `obsidian_sync_conflicts`    | Toon onopgeloste synchronisatieconflicten (pad, conflictpad, detectietijdstip).                               |
+### Gereedschappen lezen (`read:obsidian`)
 
-### Schrijftools (`write:obsidian`)
+| Hulpmiddel                   | Beschrijving                                                                                       |
+| ---------------------------- | -------------------------------------------------------------------------------------------------- |
+| `obsidian_check_status`      | Controleer of de lokale REST API bereikbaar en geverifieerd is.                                    |
+| `obsidian_search_simple`     | Zoeken in volledige tekst naar notitie-inhoud; retourneert fragmenten met bestandspaden.           |
+| `obsidian_search_structured` | Zoek met behulp van een JSON Logic-expressie (and/or/regex/path filters).                          |
+| `obsidian_read_note`         | Een notitie lezen via het kluis-relatieve pad; eventueel een specifieke heading/block/frontmatter. |
+| `obsidian_list_vault`        | Maak een lijst van bestanden en mappen in de kluis (boom met vermeldingen).                        |
+| `obsidian_get_document_map`  | Haal de kopstructuur van de notitie op als een kaart met kopteksten → regelnummers.                |
+| `obsidian_get_note_metadata` | Krijg frontmatter, tags, links, char/word -telling zonder de volledige inhoud.                     |
+| `obsidian_get_active_file`   | Haal het pad + inhoud op van het momenteel actieve bestand in Obsidian.                            |
+| `obsidian_get_periodic_note` | Ontvang de daily/weekly/monthly periodieke nota voor een datum (vandaag, indien weggelaten).       |
+| `obsidian_get_tags`          | Maak een lijst van alle kluistags met hun frequenties.                                             |
+| `obsidian_list_commands`     | Lijst met beschikbare Obsidian -opdrachten IDs (gebruiken met `obsidian_execute_command`).         |
+| `obsidian_sync_status`       | OmniRoute synchronisatieserverstatus: actief, kluisnaam, poort, uptime, laatste synchronisatie.    |
+| `obsidian_sync_conflicts`    | Lijst met onopgeloste synchronisatieconflicten (pad, conflictpad, gedetecteerd-at).                |
 
-| Tool                             | Beschrijving                                                                                   |
-| -------------------------------- | ---------------------------------------------------------------------------------------------- |
-| `obsidian_write_note`            | Maak of overschrijf een notitie met de opgegeven Markdown-inhoud.                              |
-| `obsidian_append_note`           | Voeg inhoud toe aan een notitie; optioneel aan een specifieke kop/blok.                        |
-| `obsidian_patch_note`            | Voeg gericht toe, voeg vooraan toe of vervang bij een kop, blok of frontmatter-veld.           |
-| `obsidian_delete_note`           | Verwijder een notitie permanent uit de kluis.                                                  |
-| `obsidian_move_note`             | Verplaats of hernoem een notitie binnen de kluis.                                              |
-| `obsidian_execute_command`       | Voer een Obsidian-opdracht uit via de opdracht-ID.                                             |
-| `obsidian_open_file`             | Open een bestand in Obsidian (maakt het aan als het niet bestaat).                             |
-| `obsidian_sync_trigger`          | Start onmiddellijk een bidirectionele desktop↔mobiel-kluissynchronisatie.                      |
-| `obsidian_sync_resolve_conflict` | Los een synchronisatieconflict op: behoud `local` (mobiel), `remote` (desktop) of `keep-both`. |
+### Schrijfhulpmiddelen (`write:obsidian`)
+
+| Hulpmiddel                       | Beschrijving                                                                                     |
+| -------------------------------- | ------------------------------------------------------------------------------------------------ |
+| `obsidian_write_note`            | Maak of overschrijf een notitie met bepaalde Markdown-inhoud.                                    |
+| `obsidian_append_note`           | Inhoud aan een notitie toevoegen; eventueel naar een specifieke heading/block.                   |
+| `obsidian_patch_note`            | Chirurgisch append/prepend/replace op een koers-, blok- of frontmaterieveld.                     |
+| `obsidian_delete_note`           | Verwijder een notitie definitief uit de kluis.                                                   |
+| `obsidian_move_note`             | Verplaats of hernoem een notitie binnen de kluis.                                                |
+| `obsidian_execute_command`       | Voer een Obsidian -opdracht uit met de opdracht ID.                                              |
+| `obsidian_open_file`             | Open een bestand in Obsidian (maakt het aan als het niet bestaat).                               |
+| `obsidian_sync_trigger`          | Activeer een onmiddellijke bidirectionele ↔ mobiele kluissynchronisatie op de desktop.           |
+| `obsidian_sync_resolve_conflict` | Een synchronisatieconflict oplossen: behoud `local` (mobiel), `remote` (desktop) of `keep-both`. |
 
 > [!NOTE]
-> Doelen van `obsidian_patch_note` accepteren een `targetType` van `heading | block | frontmatter`
-> en een `operation` van `append | prepend | replace`, met een optionele
-> `createTargetIfMissing`. De vier `obsidian_sync_*`-tools communiceren met de lokale synchronisatieserver
-> (`http://127.0.0.1:27781` standaard) en vereisen het synchronisatietoken.
+> `obsidian_patch_note` -doelen accepteren `targetType` van `heading | block | frontmatter` en `operation` van `append | prepend | replace`, met een optionele `createTargetIfMissing`. De vier `obsidian_sync_*` tools praten met de lokale synchronisatieserver (standaard `http://127.0.0.1:27781` ) en vereisen het synchronisatietoken.
 
-### Scopes
+### Bereik
 
-Leestools vereisen `read:obsidian`; schrijftools vereisen `write:obsidian`. De handhaving
-is identiek aan die van Notion — afgehandeld door `withScopeEnforcement()` in
-`open-sse/mcp-server/server.ts`, afhankelijk van `OMNIROUTE_MCP_ENFORCE_SCOPES=true`, met
-toegestane scopes afkomstig uit `OMNIROUTE_MCP_SCOPES` of de scopecontext van de API-sleutel. Zie
-[MCP-SERVER.md](./MCP-SERVER.md).
+Leestools vereisen `read:obsidian`; schrijftools vereisen `write:obsidian`. De handhaving is identiek aan Notion — afgehandeld door `withScopeEnforcement()` in `open-sse/mcp-server/server.ts`, gated op `OMNIROUTE_MCP_ENFORCE_SCOPES=true` en geforceerd ingeschakeld voor HTTP/SSE bellers wiens API sleutel `manage`/`admin` mist, met toegestane bereiken afkomstig van `OMNIROUTE_MCP_SCOPES` of de scope-context van de API sleutel. Zie [MCP-SERVER.md](./MCP-SERVER.md).
 
 ## Eindpunten
 

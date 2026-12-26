@@ -4,77 +4,80 @@
 
 ---
 
-> **Həqiqət mənbəyi:** `src/lib/compliance/`, `src/app/api/compliance/`
-> **Son yenilənmə:** 2026-06-28 — v3.8.40
+> **Həqiqətin mənbəyi:** `src/lib/compliance/`, `src/app/api/compliance/`
 
-OmniRoute inzibati əməliyyatları, autentifikasiya hadisələrini, provayder
-etimadnamələrinin həyat dövrü dəyişikliklərini və MCP aləti çağırışlarını SQLite əsaslı audit
-cədvəllərinə qeyd edir. Bu səhifədə nələrin jurnala yazıldığı, onların harada saxlandığı, nə qədər müddət
-qorunduğu, API açarlarının bu qeydəalmadan necə imtina edə biləcəyi və verilənlərin necə sorğulana biləcəyi izah olunur.
+OmniRoute inzibati hərəkətləri, autentifikasiya hadisələrini, provayderin etimadnaməsinin həyat dövrü dəyişikliklərini və SQLite tərəfindən dəstəklənən audit cədvəllərinə MCP alət çağırışlarını qeyd edir. Bu səhifə nəyin daxil edildiyini, harada yaşadığını, nə qədər müddət saxlandığını, API düymələrinin necə imtina edə biləcəyini və məlumatların necə sorğulanacağını əhatə edir.
 
-İmplementasiya `src/lib/compliance/index.ts` (T-43 — "Uyğunluq
-Nəzarətləri") və `src/lib/compliance/providerAudit.ts` fayllarında yerləşir. Audit yazıları heç vaxt xəta atmır:
-hər hansı nasazlıq baş verdikdə çağırış səssizcə dayandırılır ki, audit jurnalına yazma
-əsas sorğu axınını poza bilməsin.
+Tətbiq `src/lib/compliance/index.ts` (T-43 — "Uyğunluğa Nəzarət") və `src/lib/compliance/providerAudit.ts` də yaşayır. Audit yazır, heç vaxt atmayın: hər hansı bir uğursuzluqda zəng səssizcə udulur, beləliklə audit qeydi əsas sorğu axınını poza bilməz.
 
-## Nələr Jurnala Yazılır
+## Nələr qeydə alınır
 
 ### İnzibati audit hadisələri (`audit_log`)
 
-`logAuditEvent({ action, actor, target, details, ... })` funksiyasına edilən hər çağırış
-bir sətir yaradır. Əməliyyat sətirləri `domain.verb` (və ya `domain.verb.outcome`)
-şablonuna uyğundur. Mənbə ağacında təsdiqlənmiş əməliyyat növlərinə aşağıdakılar daxildir:
+`logAuditEvent({ action, actor, target, details, ... })` çağırışlarının hər biri
+bir sətir yaradır. Əməl sətirləri `domain.verb` (və ya `domain.verb.outcome`)
+şablonuna uyğun gəlir. Ağac daxilində təsdiqlənmiş əməl növləri:
 
-| Əməliyyat                            | Mənbə                                   |
-| ------------------------------------ | --------------------------------------- |
-| `auth.login.success`                 | `src/app/api/auth/login/route.ts`       |
-| `auth.login.failed`                  | `src/app/api/auth/login/route.ts`       |
-| `auth.login.locked`                  | `src/app/api/auth/login/route.ts`       |
-| `auth.login.error`                   | `src/app/api/auth/login/route.ts`       |
-| `auth.login.misconfigured`           | `src/app/api/auth/login/route.ts`       |
-| `auth.login.setup_required`          | `src/app/api/auth/login/route.ts`       |
-| `auth.logout.success`                | `src/app/api/auth/logout/route.ts`      |
-| `provider.credentials.created`       | `src/app/api/providers/route.ts`        |
-| `provider.credentials.updated`       | `src/app/api/providers/[id]/route.ts`   |
-| `provider.credentials.revoked`       | `src/app/api/providers/[id]/route.ts`   |
-| `provider.credentials.batch_revoked` | `src/app/api/providers/route.ts`        |
-| `sync.token.created`                 | `src/app/api/sync/tokens/route.ts`      |
-| `sync.token.revoked`                 | `src/app/api/sync/tokens/[id]/route.ts` |
-| `compliance.cleanup`                 | `src/lib/compliance/index.ts`           |
+| Əməl                                 | Mənbə                                    |
+| ------------------------------------ | ---------------------------------------- |
+| `auth.login.success`                 | `src/app/api/auth/login/route.ts`        |
+| `auth.login.failed`                  | `src/app/api/auth/login/route.ts`        |
+| `auth.login.locked`                  | `src/app/api/auth/login/route.ts`        |
+| `auth.login.error`                   | `src/app/api/auth/login/route.ts`        |
+| `auth.login.misconfigured`           | `src/app/api/auth/login/route.ts`        |
+| `auth.login.setup_required`          | `src/app/api/auth/login/route.ts`        |
+| `auth.logout.success`                | `src/app/api/auth/logout/route.ts`       |
+| `provider.credentials.created`       | `src/app/api/providers/route.ts`         |
+| `provider.credentials.updated`       | `src/app/api/providers/[id]/route.ts`    |
+| `provider.credentials.revoked`       | `src/app/api/providers/[id]/route.ts`    |
+| `provider.credentials.batch_revoked` | `src/app/api/providers/route.ts`         |
+| `sync.token.created`                 | `src/app/api/sync/tokens/route.ts`       |
+| `sync.token.revoked`                 | `src/app/api/sync/tokens/[id]/route.ts`  |
+| `compliance.cleanup`                 | `src/lib/compliance/index.ts`            |
+| `api_key.auth.touch`                 | `src/server/authz/policies/clientApi.ts` |
 
 Hər qeyd `action`, `actor` (standart olaraq `"system"`), `target`,
 `details`/`metadata` (JSON), `ip_address`, `resource_type`, `status`,
-`request_id` və `timestamp` sahələrini əhatə edir. Həssas açarlar (`apiKey`, `accessToken`,
-`refreshToken`, `password`, `*token`/`*secret`/`*apikey` şablonlarına uyğun gələn hər şey
-və s.) sətir yazılmazdan əvvəl rekursiv şəkildə `"[redacted]"` ilə əvəzlənir.
+`request_id` və `timestamp` məlumatlarını saxlayır. Həssas açarlar (`apiKey`,
+`accessToken`, `refreshToken`, `password`, `*token`/`*secret`/`*apikey` ilə
+uyğun gələn hər şey və s.) sətir yazılmazdan əvvəl rekursiv şəkildə
+`"[redacted]"` ilə əvəzlənir.
 
-### MCP aləti çağırışları (`mcp_tool_audit`)
+`api_key.auth.touch` sətirləri sorğu jurnalına heç vaxt çatmayan uğurlu API açarı
+metadatası və aşkarlama oxunuşlarını (GET/HEAD) qeyd edir: hansı açarın istifadə
+edildiyini, nə vaxt istifadə edildiyini və normallaşdırılmış yolu; bu qeydlər
+birləşdirilir və 1.000 sətirlə məhdudlaşdırılır. `noLog` xüsusiyyətinə malik
+açarlar və mühit açarı ötürülür. Çağıranın IP ünvanı və user-agent yalnız
+`API_KEY_AUDIT_CLIENT_DETAILS_ENABLED` funksiya bayrağı aktiv olduqda əlavə edilir
+(standart olaraq deaktivdir).
 
-Hər MCP aləti çağırışı
-`open-sse/mcp-server/audit.ts` vasitəsilə bir sətir yazır. Sxem
-(`src/lib/db/migrations/002_mcp_a2a_tables.sql` faylından):
+### MCP alət çağırışları (`mcp_tool_audit`)
 
-| Sütun            | Qeydlər                                     |
-| ---------------- | ------------------------------------------- |
-| `id`             | avtomatik artım                             |
-| `tool_name`      | MCP alət identifikatoru                     |
-| `input_hash`     | girişin sha256 heşi (faydalı yük saxlanmır) |
-| `output_summary` | qısa, ixtisar edilmiş xülasə                |
-| `duration_ms`    | ümumi icra müddəti                          |
-| `api_key_id`     | çağıran tərəf (null ola bilər)              |
-| `success`        | `1` / `0`                                   |
-| `error_code`     | uğursuzluq zamanı yekun xəta kodu           |
-| `created_at`     | ISO zaman damğası                           |
+Hər bir MCP alət çağırışı `open-sse/mcp-server/audit.ts` vasitəsilə bir sətir
+yazır. Sxem
+`src/lib/db/migrations/002_mcp_a2a_tables.sql` faylından:
+
+| Sütun            | Qeydlər                              |
+| ---------------- | ------------------------------------ |
+| `id`             | avtomatik artım                      |
+| `tool_name`      | MCP alət identifikatoru              |
+| `input_hash`     | girişin sha256 heşi (yük saxlanmır)  |
+| `output_summary` | qısa, kəsilmiş xülasə                |
+| `duration_ms`    | divar saatı üzrə müddət              |
+| `api_key_id`     | çağıran (nullable)                   |
+| `success`        | `1` / `0`                            |
+| `error_code`     | uğursuzluq zamanı terminal xəta kodu |
+| `created_at`     | ISO zaman damğası                    |
 
 ### Sorğu / istifadə jurnalları
 
 Bunlar əməliyyat telemetriyasıdır (ciddi mənada inzibati audit deyil), lakin eyni
 saxlama müddəti konveyerindən istifadə edir:
 
-- `usage_history` — hər sorğu üzrə ümumiləşdirilmiş istifadə məlumatı
-- `call_logs` — hər sorğu üzrə tam jurnal (sətir limitinə tabedir, aşağıya baxın)
-- `proxy_logs` — proksi trafiki jurnalı (sətir limitinə tabedir)
-- `request_detail_logs` — köhnəlmiş təfərrüatlı sorğu jurnalı (mövcud olarsa, yenə də təmizlənir)
+- `usage_history` — hər sorğu üzrə istifadə yekunu
+- `call_logs` — hər sorğu üzrə tam jurnal (sətir limiti tətbiq olunur, aşağıya baxın)
+- `proxy_logs` — proksi trafik jurnalı (sətir limiti tətbiq olunur)
+- `request_detail_logs` — köhnə ətraflı sorğu jurnalı (mövcud olduqda yenə də təmizlənir)
 
 ## Saxlama Sxemi
 
@@ -98,42 +101,50 @@ CREATE TABLE IF NOT EXISTS audit_log (
 
 İndekslər `timestamp`, `action`, `actor`, `resource_type`, `status` və `request_id` sütunları üzrə yaradılır. Köhnə verilənlər bazalarında çatışmayan sütunlar tələb olunduqda `ALTER TABLE` vasitəsilə əlavə edilir.
 
-## Saxlanma Müddəti və Təmizləmə
+## Saxlama və Təmizləmə
 
-İki ayrı saxlanma müddəti tətbiq olunur:
+İki ayrı saxlama pəncərəsi təqdir olunur:
 
-| Mühit dəyişəni              | Standart | Tətbiq olunduğu cədvəllər                                         |
+| Env var                     | Defolt   | üçün tətbiq edilir                                                |
 | --------------------------- | -------- | ----------------------------------------------------------------- |
 | `APP_LOG_RETENTION_DAYS`    | `7`      | `audit_log`, `mcp_tool_audit`                                     |
 | `CALL_LOG_RETENTION_DAYS`   | `7`      | `usage_history`, `call_logs`, `proxy_logs`, `request_detail_logs` |
-| `CALL_LOGS_TABLE_MAX_ROWS`  | `100000` | `call_logs` üçün sətir sayına əsaslanan ixtisar                   |
-| `PROXY_LOGS_TABLE_MAX_ROWS` | `100000` | `proxy_logs` üçün sətir sayına əsaslanan ixtisar                  |
+| `CALL_LOGS_TABLE_MAX_ROWS`  | `100000` | `call_logs` üçün cərgə qapağı kəsimi                              |
+| `PROXY_LOGS_TABLE_MAX_ROWS` | `100000` | `proxy_logs` üçün cərgə qapağı kəsimi                             |
 
-`cleanupExpiredLogs()` saxlanma müddətinə əsaslanan təmizləməni həyata keçirir. O, server işə salınarkən `src/instrumentation-node.ts` faylından çağırılır. Hər icra zamanı cədvəl üzrə silinən sətirlərin sayını ehtiva edən `compliance.cleanup` audit hadisəsi qeydə alınır. Uzunmüddətli yazma kilidlərinin qarşısını almaq üçün proksi/zəng jurnallarının ixtisarı paketlərlə (`BATCH_SIZE = 5000`) həyata keçirilir.
+`cleanupExpiredLogs()` saxlama keçidini idarə edir. O, gözlənilmədən `src/instrumentation-node.ts` dən server işə salındıqdan sonra planlaşdırılıb, ona görə də başlanğıc böyük bir vaxtı keçmiş `usage_history` ehtiyatının yığılmasını və silinməsini gözləmir. Keçid hər bəyanat üçün bir UTC gün arxa fonda işləyir və günlər arasında gəlir verir (hər günün yığımı və silinməsi hələ də SQLite də sinxron şəkildə yerinə yetirilir) və planlaşdırılmış saxlama keçidi üst-üstə düşmək əvəzinə onun arxasında seriallaşdırılır. Hər bir qaçış cədvəl üzrə silmə sayları ilə `compliance.cleanup` audit hadisəsini qeyd edir və istifadə tarixçəsi keçidi silinmiş gündə bir irəliləyiş xəttini qeyd edir. Uzun yazma kilidlərinin qarşısını almaq üçün proksi jurnalının kəsilməsi qruplaşdırılıb (`BATCH_SIZE = 5000`). Vaxtı keçmiş `call_logs` sətirləri və `call_logs` qapağının üstündəki sıralar bir dəfəyə 500 silinir. Keçid bu partiyaların hər birindən sonra hadisə dövrəsinə gəlir, beləliklə sorğular arasında xidmət göstərilir.
 
-Sorğu tarixçəsinin əl ilə təmizlənməsi saxlanma müddətinə əsaslanan təmizləmədən ayrıdır. Request Logs səhifəsi `POST /api/settings/purge-request-history` sorğusunu göndərir; bu sorğu `call_logs`, köhnə `request_detail_logs` cədvəllərini və `${DATA_DIR}/call_logs/` daxilindəki lokal sorğu artefaktlarını silir.
+Manual sorğu tarixçəsinin təmizlənməsi saxlanmadan ayrıdır. Sorğu Qeydləri səhifəsi `call_logs`, köhnə `request_detail_logs` və `${DATA_DIR}/call_logs/` altında yerli sorğu artefaktlarını silən `POST /api/settings/purge-request-history` çağırır .
 
-Standart dəyərlər `src/lib/logEnv.ts` faylında müəyyən edilib (`DEFAULT_APP_LOG_RETENTION_DAYS = 7`, `DEFAULT_CALL_LOG_RETENTION_DAYS = 7`).
+Defoltlar `src/lib/logEnv.ts` (`DEFAULT_APP_LOG_RETENTION_DAYS = 7`, `DEFAULT_CALL_LOG_RETENTION_DAYS = 7`) ilə müəyyən edilir.
 
-## `noLog` ilə İmtina (hər API açarı üzrə)
+## `noLog` Opt-Out ( API açarı üçün)
 
-API açarları, onların aşağı axın zəng trafiki qeydə alınmayacaq şəkildə işarələnə bilər. Bu bayraq `api_keys` cədvəlində saxlanılır (`no_log INTEGER DEFAULT 0`) və sürətli icra yollarındakı axtarışlar üçün yaddaşdaxili çoxluqda əks etdirilir.
+API düymələri işarələnə bilər ki, onların aşağı axınındakı zəng trafiki qeyd olunmur. Bayraq `api_keys` cədvəlində (`no_log INTEGER DEFAULT 0`) yaşayır və qaynar yol axtarışları üçün yaddaşdaxili dəstdə əks olunur.
 
 ```bash
-# Jurnallaşdırılmayan açar yaradın (idarəetmə autentifikasiyası tələb olunur)
+# Create a no-log key (management auth required)
 curl -X POST http://localhost:20128/api/keys \
   -H "Cookie: auth_token=..." \
   -H "Content-Type: application/json" \
   -d '{"name": "Privacy key", "noLog": true}'
 ```
 
-Köməkçi funksiyalar (`src/lib/compliance/index.ts`):
+Köməkçilər (`src/lib/compliance/index.ts`):
 
-- `setNoLog(apiKeyId, true|false)` — yaddaşdaxili qeydi aktiv və ya deaktiv edir
-- `isNoLog(apiKeyId)` — sorğu emalı yolunda yoxlanılır; uyğun qeyd tapılmadıqda `api_keys.no_log` cədvəlindən 30 saniyəlik keşlənmiş oxumadan istifadə edir
-- `NO_LOG_API_KEY_IDS` (mühit dəyişəni, vergüllə ayrılmış) — sistem işə salınarkən yaddaşdaxili çoxluğa əvvəlcədən yüklənir; sütunun dəyərini birbaşa dəyişə bilmədiyiniz hallarda faydalıdır
+- `setNoLog(apiKeyId, true|false)` — yaddaşdaxili girişi dəyişdirin
+- `isNoLog(apiKeyId)` — sorğu yolunda yoxlanılır; `api_keys.no_log` dən 30 s keşlənmiş oxuya geri düşür
+- `NO_LOG_API_KEY_IDS` (env, vergüllə ayrılmış) — açılışda yaddaşdaxili dəstinə əvvəlcədən yüklənmişdir; sütunu birbaşa dəyişdirə bilmədiyiniz zaman faydalıdır
 
-İnzibati audit hadisələri (giriş, provayder dəyişiklikləri, MCP alət çağırışları və s.) `noLog` parametrindən **təsirlənmir** — imtina yalnız hər sorğu üzrə trafik jurnalının aparılmasına aiddir.
+İnzibati audit hadisələri (giriş, provayder dəyişiklikləri, MCP alət zəngləri və s.) var** yox** `noLog` — -dən təsirlənənlər yalnız hər sorğu üzrə trafik qeydindən çıxarılır.
+
+### Hər sorğudan imtina (`x-omniroute-no-log`)
+
+Müştəri xüsusi açar yaratmadan faydalı yükün davamlılığından bir nəticə çıxarma sorğusunu seçə bilər. Sorğu üzrə `x-omniroute-no-log: true` göndərin (`1` və `yes` də qəbul edilir, hərf-həssas deyil). Bu, söhbət idarəçisindən keçən hər bir söhbət ailəsi marşrutuna aiddir: Çat Tamamlamaları, Cavablar, Mesajlar, Tamamlamalar və Əkizlərə uyğun gələn yol. Zəng qeydləri cərgəsi hələ də vaxt damğası, modeli, provayderi, statusu, müddəti və işarə sayıları ilə yazılır, lakin `request_body`, `response_body`, sorğu xülasələri və boru kəməri artefaktları buraxılıb.
+
+Başlıq açar bayrağı ilə ORed : başlıqdan asılı olmayaraq qeydsiz açar qeydsiz qalır və başlıq qeydsiz açar üçün girişi yenidən aktivləşdirə bilməz. Sorğu yuxarıya yönləndirilməmişdən əvvəl başlıq silinir.
+
+Bu başlıq edir** yox** Yaddaş çıxarılmasını və ya semantik keşi söndürün. Sorğu həmin alt sistemlərdə də məzmunu saxlamamalı olduqda, onun yanında `x-omniroute-no-memory: true` və `x-omniroute-no-cache: true` göndərin.
 
 ## REST API
 

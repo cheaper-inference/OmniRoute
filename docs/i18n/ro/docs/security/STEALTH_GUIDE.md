@@ -4,11 +4,9 @@
 
 ---
 
-> **Sursa adevărului:** `open-sse/utils/tlsClient.ts`, `open-sse/services/{tlsClientBase,claudeTlsClient,perplexityTlsClient,grokTlsClient,notionTlsClient,lmarenaTlsClient,claudeCodeCCH,claudeCodeFingerprint,claudeCodeObfuscation,claudeCodeCompatible}.ts`, `open-sse/config/cliFingerprints.ts`, `src/mitm/`
-> **Ultima actualizare:** 2026-09-02 — v3.8.51
-> **Public-țintă:** Ingineri care întrețin integrări invizibile specifice furnizorilor.
+> **Sursa adevărului:** `open-sse/utils/tlsClient.ts`, `open-sse/services/{tlsClientBase,claudeTlsClient,perplexityTlsClient,grokTlsClient,notionTlsClient,lmarenaTlsClient,claudeCodeCCH,claudeCodeFingerprint,claudeCodeObfuscation,claudeCodeCompatible}.ts`, `open-sse/config/cliFingerprints.ts`, `src/mitm/`** Public:** Ingineri care mențin integrări ascunse specifice furnizorului.
 
-OmniRoute se integrează cu furnizori ale căror infrastructuri de margine identifică activ clienții neoficiali prin amprentare (TLS JA3/JA4, ordinea antetelor, structura corpului JSON, tokenuri de integritate). Această pagină documentează suprafețele de disimulare expuse de OmniRoute și locurile în care sunt implementate.
+OmniRoute se integrează cu furnizorii ale căror margini detectează activ clienții neoficiali (TLS JA3/JA4, comanda antet, forma corpului JSON, jetoane de integritate). Această pagină documentează suprafețele ascunse pe care le expune OmniRoute și unde sunt implementate.
 
 ## Notificare juridică și etică
 
@@ -16,161 +14,209 @@ Funcționalitățile de disimulare există pentru ca OmniRoute să poată acțio
 
 ---
 
-## Stratul de amprentare TLS
+## Strat de amprentare TLS
 
 ### `open-sse/utils/tlsClient.ts` — wreq-js (Chrome 124)
 
-Sesiunile persistente `wreq-js` sunt create în mod leneș pentru fiecare domeniu de cont și proxy rezolvat. La nivel de proces, `TlsClient` menține în grup cel mult 128 de sesiuni care imită **Chrome 124 pe macOS** pentru serviciile din amonte protejate de Cloudflare. `TlsClient.fetch()` eșuează în mod închis atunci când mediul de execuție nativ nu este disponibil; un apelant poate selecta explicit o soluție de rezervă în afara acestui wrapper.
+Sesiunile persistente `wreq-js` sunt create la cerere pentru fiecare domeniu al contului și proxy rezolvat. Instanța `TlsClient` la nivel de proces păstrează în pool cel mult 128 de sesiuni care simulează **Chrome 124 pe macOS** pentru serviciile upstream aflate în spatele Cloudflare. `TlsClient.fetch()` eșuează în mod sigur atunci când runtime-ul nativ nu este disponibil; un apelant poate selecta explicit o soluție de rezervă în afara acestui wrapper.
 
-- Profil de sesiune: `browser: "chrome_124", os: "macos"`
+- Profilul sesiunii: `browser: "chrome_124", os: "macos"`
 - Rezolvarea proxy-ului (prioritate): `HTTPS_PROXY` → `HTTP_PROXY` → `ALL_PROXY` (inclusiv variantele cu litere mici)
 - Timp de expirare: `TLS_CLIENT_TIMEOUT_MS` (moștenit din `FETCH_TIMEOUT_MS`, implicit 600000)
-- Răspunsul `wreq-js` este compatibil cu fetch (`headers`, `text()`, `json()`, `clone()`, `body`).
-- Mecanismul de supraveghere pentru primul octet (`open-sse/utils/tlsFirstByteWatchdog.ts`, #12656): `TlsClient.fetch()`
-  se finalizează imediat ce sosesc antetele din amonte, astfel încât `TLS_CLIENT_TIMEOUT_MS` singur nu poate limita durata
-  unui corp care nu furnizează niciodată primul octet. `guardTlsFirstByte()` pune în competiție primul `read()` al corpului
-  cu `TLS_FIRST_BYTE_WATCHDOG_MS` (implicit `10000`, valoarea `0` îl dezactivează); un corp valid nu este
-  afectat, în timp ce un corp blocat determină anularea cititorului wreq și permite logicii existente de
-  revenire TLS din `proxyFetch` să continue cu dispecerul direct/proxy (o cerere care nu poate fi reluată în siguranță, de ex.
-  un POST cu corp, va genera în continuare o eroare în loc să fie reîncercată în mod transparent).
+- Response din `wreq-js` este compatibil cu fetch (`headers`, `text()`, `json()`, `clone()`, `body`).
+- Temporizator de siguranță pentru primul octet (`open-sse/utils/tlsFirstByteWatchdog.ts`, #12656): `TlsClient.fetch()`
+  se finalizează imediat ce sosesc antetele upstream, astfel încât `TLS_CLIENT_TIMEOUT_MS` singur nu poate limita durata unui
+  corp care nu furnizează niciodată primul octet. `guardTlsFirstByte()` pune în competiție primul `read()` al corpului
+  cu `TLS_FIRST_BYTE_WATCHDOG_MS` (implicit `10000`, `0` îl dezactivează); un corp funcțional nu este
+  afectat, în timp ce un corp blocat anulează cititorul wreq și permite logicii existente de
+  rezervă TLS din `proxyFetch` să continue către dispecerul direct/proxy (o solicitare care nu poate fi reluată în siguranță, de exemplu
+  un POST cu un corp, va genera în continuare o eroare în loc să fie reîncercată fără avertisment).
 
-### Transport pentru furnizori bazat pe cookie-uri web — wreq-js 3.2.0
+### Transportul furnizorilor cu cookie-uri web — wreq-js 3.2.0
 
-`open-sse/services/tlsClientBase.ts` este adaptorul comun pentru cele cinci mecanisme de transport
-specializate, bazate pe cookie-uri web, prezentate mai jos. Fiecare wrapper minimal specific furnizorului selectează un profil de browser/sistem de operare. Adaptorul
-utilizează unicul încărcător al mediului de execuție wreq și grupul de transporturi din `open-sse/utils/tlsClient.ts`, indexate după
-profil + sistem de operare + proxy rezolvat, în timp ce fiecare cerere utilizează `cookieMode: "ephemeral"`. Prin urmare, conturile și
-cererile partajează conexiunile la nivel de transport, dar niciodată o sesiune wreq sau un depozit de cookie-uri.
+`open-sse/services/tlsClientBase.ts` este adaptorul comun pentru cele cinci transporturi specializate
+cu cookie-uri web de mai jos. Fiecare wrapper minimal al furnizorului selectează un profil de browser/sistem de operare. Adaptorul
+folosește încărcătorul unic al runtime-ului wreq și pool-ul de transporturi din `open-sse/utils/tlsClient.ts`, indexat după
+profil + sistem de operare + proxy rezolvat, în timp ce fiecare solicitare folosește `cookieMode: "ephemeral"`. Prin urmare, conturile și
+solicitările partajează conexiunile la nivel de transport, dar niciodată o sesiune wreq sau un depozit de cookie-uri.
 
-| Furnizor   | Profil        | Sistem de operare emulat | Politica EOF a fluxului                |
-| ---------- | ------------- | ------------------------ | -------------------------------------- |
-| Claude     | `chrome_146`  | Linux                    | include `[DONE]`                       |
-| Perplexity | `firefox_148` | macOS                    | include `event: end_of_stream`         |
-| Grok       | `chrome_146`  | Linux                    | exclude `[DONE]`                       |
-| Notion     | `chrome_146`  | Windows                  | include `[DONE]`                       |
-| LMArena    | `chrome_146`  | Windows                  | fără santinelă; închidere la EOF nativ |
+| Furnizor   | Profil        | Sistem de operare emulat | Politica EOF pentru flux                  |
+| ---------- | ------------- | ------------------------ | ----------------------------------------- |
+| Claude     | `chrome_146`  | Linux                    | include `[DONE]`                          |
+| Perplexity | `firefox_151` | macOS                    | include `event: end_of_stream`            |
+| Grok       | `chrome_146`  | Linux                    | exclude `[DONE]`                          |
+| Notion     | `chrome_146`  | Windows                  | include `[DONE]`                          |
+| LMArena    | `chrome_146`  | Windows                  | fără santinelă; închidere la EOF-ul nativ |
 
-- Transmiterea în flux consumă direct obiectul `ReadableStream` al răspunsului nativ; nu este creat
-  niciun fișier temporar sau proces auxiliar.
-- Sunt inspectați până la 256 de octeți inițiali înainte de expunerea unui flux. Furnizorii SSE memorează temporar erorile
-  non-SSE; Grok/LMArena mapează provocările Cloudflare la `403`, iar paginile HTML intermediare la `502`.
-- Timpul de expirare al cererii native rămâne încadrat de un termen-limită absolut strict în JS. O blocare invalidează
-  și închide doar transportul afectat pentru combinația profil/sistem de operare/proxy, înainte ca următoarea cerere să îl recreeze.
-- Prioritatea rezolvării proxy-ului este `proxyUrl` per apel → contextul contului/panoului de control aferent cererii →
+- Redarea în flux consumă direct `ReadableStream` din răspunsul nativ; nu este creat niciun fișier temporar sau proces auxiliar.
+- Sunt inspectați până la 256 de octeți inițiali înainte de expunerea unui flux. Furnizorii SSE stochează în buffer erorile non-SSE;
+  Grok/LMArena mapează provocările Cloudflare la `403`, iar paginile HTML intermediare la `502`.
+- Timpul de expirare al solicitării native rămâne încadrat de un termen-limită JS absolut. O blocare invalidează
+  și închide numai transportul afectat pentru profil/sistem de operare/proxy, înainte ca următoarea solicitare să îl recreeze.
+- Prioritatea rezolvării proxy-ului este, pentru fiecare apel, `proxyUrl` → contextul contului/panoului de control asociat solicitării →
   `HTTPS_PROXY`/`HTTP_PROXY`/`ALL_PROXY` (inclusiv variantele cu litere mici). Erorile de rezolvare eșuează
-  în mod închis, în loc să permită scurgerea unei conexiuni directe. LMArena efectuează în mod deliberat rezolvarea pentru `arena.ai`.
-- `byteResponse` returnează un URL `data:` cu tipul de conținut specificat, fără coruperea UTF-8.
-- Erorile sunt `TlsClientUnavailableError` (pachet/extensie indisponibilă), `TlsClientHangError`
+  în mod sigur, în loc să permită accidental o conexiune directă. LMArena efectuează intenționat rezolvarea pentru `arena.ai`.
+- `byteResponse` returnează un URL `data:` cu tipul de conținut corespunzător, fără coruperea UTF-8.
+- Erorile sunt `TlsClientUnavailableError` (pachetul/modulul addon nu este disponibil), `TlsClientHangError`
   (termen-limită depășit) și `WreqTransportCapacityError` (codul comun de eroare privind capacitatea sesiunilor)
   atunci când toate cele 128 de sloturi limitate pentru profil/sistem de operare/proxy sunt active sau în curs de închidere.
 
-Sesiunea generică `TlsClient` de mai sus rămâne specializată pentru starea persistentă a cookie-urilor
-gestionată de browser. Ambele căi reutilizează un singur încărcător cache-uit al modulului wreq și un hook al ciclului de viață al procesului; grupurile lor rămân
+Sesiunea generică `TlsClient` de mai sus rămâne specializată pentru starea persistentă a cookie-urilor susținută de browser.
+Ambele căi reutilizează un singur încărcător de module wreq stocat în cache și un hook pentru ciclul de viață al procesului; pool-urile lor rămân
 separate deoarece duratele de viață ale cookie-urilor sunt intenționat diferite.
 
-Profilurile sunt acceptate de pachetul fixat, însă acceptarea de către WAF-urile reale se poate modifica independent
-de testele contractuale locale. Validați modificările amprentelor folosind un cont real autorizat în mod explicit,
-înainte de a declara paritatea cu un browser din amonte.
+Profilurile sunt acceptate de pachetul fixat la versiunea specificată, însă acceptarea reală de către WAF se poate modifica independent
+de testele locale de contract. Validați modificările amprentei folosind un cont activ autorizat în mod explicit
+înainte de a declara paritatea cu un browser upstream.
 
 ---
 
-## Pachetul Stealth Claude Code
+## Claude Code Stealth Bundle
 
-Când `cliCompatMode` este activat, OmniRoute remodelează cererile Claude trimise astfel încât acestea să nu poată fi deosebite de traficul `claude-cli`. Trei module colaborează:
+Când `cliCompatMode` este activat, OmniRoute remodelează solicitările Claude de ieșire, astfel încât acestea să nu se distingă de traficul `claude-cli`. Trei module colaborează:
 
 ### `claudeCodeFingerprint.ts`
 
-Calculează amprenta `cc_version` de 3 caractere încorporată în antetul de facturare:
+Calculează amprenta digitală `cc_version` de 3 caractere încorporată în antetul de facturare:
 
 ```
 SHA256(SALT + msg[4] + msg[7] + msg[20] + version)[:3]
 ```
 
-- `FINGERPRINT_SALT = "59cf53e54c78"` (codificat direct; corespunde clientului oficial)
-- Intrări: caracterele de la indicii 4, 7 și 20 din textul primului mesaj al utilizatorului + șirul versiunii
-- Ieșire: prefix hexazecimal de 3 caractere
+- `FINGERPRINT_SALT = "59cf53e54c78"` (codat; se potrivește cu clientul oficial)
+- Intrări: caractere la indexul 4, 7, 20 al primului text mesaj utilizator șir versiune +
+- Ieșire: prefix hexadecimal de 3 caractere
 
-### `claudeCodeCCH.ts` (Hashul conținutului clientului)
+### `claudeCodeCCH.ts` (Client Content Hash)
 
-Verificare a integrității pe server, calculată de CLI-ul oficial Claude Code prin Bun/Zig. OmniRoute o reimplementează cu `xxhash-wasm`:
+Verificați integritatea serverului codul oficial Claude CLI calculează prin reimplementări Bun/Zig. OmniRoute cu `xxhash-wasm`:
 
-1. Serializează corpul cu substituentul `cch=00000;`
-2. `xxhash64(bytes, seed) & 0xFFFFF`
-3. Valoare hexazecimală cu litere mici, de 5 caractere, completată cu zerouri
-4. Înlocuiește `cch=00000;` cu tokenul calculat
+1. Serializați corpul cu substituent `cch=00000;`
+2. Construiți vizualizarea hash cu două înlocuiri de text simplu, în această ordine (`hashView()`):
+   - fiecare potrivire a lui `/"model":"[^"]*"/g` devine `"model":""` — potrivirea se oprește la primul `"`, deci o valoare cu un citat escape (`"model":"a\"b"`) este golită doar până la acel citat, așa cum face clientul
+   - fiecare potrivire de `/"max_tokens":\d+,|,?"max_tokens":\d+/g` este eliminată — numai valori numerice, la orice adâncime
+3. `xxhash64(view_bytes, seed) & 0xFFFFF`
+4. Hex minuscule de 5 caractere cu zero-căptușit
+5. Înlocuiți `cch=00000;` cu simbolul calculat
 
-Constante:
+constante:
 
-- Seed: `0x6e52736ac806831e`
-- Șablon: `/\bcch=([0-9a-f]{5});/`
+- Seed: `0x4d659218e32a3268` (se potrivește cu capturile loopback ale codului Claude 2.1.252 și 2.1.322)
+- Model: `/\bcch=([0-9a-f]{5});/`
 
 ### `claudeCodeObfuscation.ts`
 
-Inserează un caracter Unicode **zero-width joiner** (`U+200D`) după primul caracter al numelor de clienți „sensibile”, astfel încât filtrele din amonte să nu le poată găsi prin grep. Lista implicită de cuvinte:
+Inserează un Unicode** tamplar cu latime zero** (`U+200D`) după primul caracter al numelor de clienți „sensibile”, astfel încât filtrele din amonte nu le pot grep. Lista de cuvinte implicită:
 
 ```
 opencode, open-code, cline, roo-cline, roo_cline, cursor, windsurf,
 aider, continue.dev, copilot, avante, codecompanion
 ```
 
-Se aplică pentru: blocurile `system`, întregul conținut `messages[].content` și `tools[].description` / `tools[].function.description`. Poate fi suprascris de operator prin `setSensitiveWords()`.
+Se aplică la: blocuri `system`, toate `messages[].content` și `tools[].description` / `tools[].function.description`. Operator poate fi anulat prin `setSensitiveWords()`.
 
-### `claudeCodeCompatible.ts` — furnizori `anthropic-compatible-cc-*`
+### furnizorii `claudeCodeCompatible.ts` — `anthropic-compatible-cc-*`
 
-Pentru relee Anthropic terțe care acceptă numai trafic „Claude Code autentic”:
+Pentru releele Anthropic terțe care acceptă numai trafic „cod Claude real”:
 
-- `CLAUDE_CODE_COMPATIBLE_USER_AGENT = "claude-cli/2.1.280 (external, sdk-cli)"`
-- `CLAUDE_CODE_COMPATIBLE_STAINLESS_PACKAGE_VERSION = "0.112.1"`
-- `CLAUDE_CODE_COMPATIBLE_STAINLESS_RUNTIME_VERSION = "v26.3.0"`
+- `CLAUDE_CODE_COMPATIBLE_USER_AGENT = "claude-cli/2.1.347 (external, sdk-cli)"`
+- `CLAUDE_CODE_COMPATIBLE_STAINLESS_PACKAGE_VERSION = "0.128.0"`
+- `CLAUDE_CODE_COMPATIBLE_STAINLESS_RUNTIME_VERSION = "v26.12.1"`
 - `anthropic-beta = "claude-code-20250219,interleaved-thinking-2025-05-14,effort-2025-11-24"` în mod implicit
-- Comutatorul per conexiune „Activează versiunea beta redact-thinking” adaugă `redact-thinking-2026-02-12` când un serviciu CC Compatible din amonte necesită în mod explicit fluxuri de raționament redactate
-- Comutatorul per conexiune „Activează afișarea raționamentului rezumat” stochează `providerSpecificData.requestDefaults.summarizeThinking` și adaugă `display: "summarized"` la cererile de raționament CC Compatible care nu au setat deja un mod de afișare
+- Comutatorul „Activați beta de gândire redactată” pe conexiune adaugă `redact-thinking-2026-02-12` atunci când un flux compatibil CC în amonte necesită în mod specific fluxuri de gândire redactate
+- Comutatorul „Activați afișarea de gândire rezumată” pe conexiune stochează `providerSpecificData.requestDefaults.summarizeThinking` și adaugă `display: "summarized"` la CC Solicitări de gândire compatibile care nu au setat deja un mod de afișare
 - `CONTEXT_1M_BETA_HEADER = "context-1m-2025-08-07"` (familia Opus/Sonnet 4.x)
-- Cale implicită: `/v1/messages?beta=true`
+- Calea implicită: `/v1/messages?beta=true`
 
-Module asociate din același pachet:
+Module surori din același pachet:
 
-- `claudeCodeConstraints.ts` — reguli pentru temperatură + controlul memoriei cache
-- `claudeCodeToolRemapper.ts` — remaparea numelor instrumentelor
-- `claudeCodeExtraRemap.ts` — normalizarea suplimentară a sarcinii utile
+- `claudeCodeConstraints.ts` — temperature + reguli de control al memoriei cache
+- `claudeCodeToolRemapper.ts` — remaparea numelui instrumentului
+- `claudeCodeExtraRemap.ts` — normalizare suplimentară a sarcinii utile
 
 ---
 
-## Stealth Antigravity
+## Antigravity Stealth
 
-Cererile Antigravity păstrează textul apelantului octet cu octet. OmniRoute nu inserează caractere cu lățime zero în prompturi și nu redenumește/inserează instrumente pentru a imita un client IDE.
+solicitările Antigravity păstrează textul apelantului octet pentru octet. OmniRoute nu inserează caractere cu lățime zero în solicitări sau instrumente rename/inject pentru a imita un client IDE.
 
 ### `antigravityHeaderScrub.ts`
 
-Elimină marcajele SDK-ului Stainless (`x-stainless-lang`, `x-stainless-package-version`, `x-stainless-os`, `x-stainless-arch`, `x-stainless-runtime`, `x-stainless-runtime-version`, `x-stainless-timeout`, `x-stainless-retry-count`, `x-stainless-helper-method`) înainte de redirecționare.
+Îndepărtează marcajele inoxidabile SDK (`x-stainless-lang`, `x-stainless-package-version`, `x-stainless-os`, `x-stainless-arch`, `x-stainless-runtime`, `x-stainless-runtime-version`, `x-stainless-timeout`, `x-stainless-retry-count`, `x-stainless-helper-method`) înainte de a trimite.
 
-### ⚠️ Risc: `ANTIGRAVITY_CREDITS=always` (punct critic pentru suspendarea contului)
+### ⚠️ Risc: `ANTIGRAVITY_CREDITS=always` (hot spot pentru interzicerea contului)
 
-`ANTIGRAVITY_CREDITS=always` (utilizat de `open-sse/executors/antigravity.ts`) direcționează **fiecare** cerere prin depășirile de credite Antigravity AI (credite Google plătite), în loc să permită cotei gratuite Google să limiteze activitatea. Această funcționalitate este documentată, dar reprezintă **cea mai frecventă raportare de încălcare a ToS pe care o întâlnim** — mai multe conturi Google Ultra au fost suspendate cu `403 / "service disabled for ToS violation" / insufficient_quota` după ce au rulat câteva ore cu `=always`.
+`ANTIGRAVITY_CREDITS=always` (consumat de `open-sse/executors/antigravity.ts`) rute** fiecare** solicitați prin Antigravity AI Credit Overages (credite Google plătite) în loc să lăsați Google’s free-tier cote gate. Acest lucru este documentat ca o caracteristică, dar este** cel mai frecvent raport de încălcare a ToS pe care îl vedem** — mai multe conturi Google Ultra au fost interzise cu `403 / "service disabled for ToS violation" / insufficient_quota` după ce au rulat câteva ore cu `=always`.
 
-Aplicarea restricțiilor în amonte are loc **de partea Google** și nu este ceva ce OmniRoute poate preveni. Numele variabilei de mediu și documentația existentă lasă impresia că este o opțiune care poate fi activată în siguranță; nu este.
+Executarea în amonte este activată** partea lui Google** , nimic nu poate împiedica OmniRoute. Numele env var și documentele existente îl fac să sune ca un buton sigur de răsturnat; nu este.
 
-**De ce această configurație atrage detectarea abuzurilor mai agresiv decât utilizarea exclusivă a nivelului gratuit:**
+**De ce acest lucru atrage detectarea abuzurilor mai agresiv decât utilizarea exclusivă a nivelului gratuit:**
 
-- Cheltuielile automate susținute pe un singur cont Google sunt semnalate diferit față de situația în care nivelul gratuit atinge cota și se oprește.
-- Depășirile pe bază de credite nu au o limită superioară de rată, astfel încât un client configurat greșit poate consuma câteva sute de USD în câteva minute și poate părea implicat în revânzarea cheilor API sau în trafic automatizat.
-- Mai mulți utilizatori OmniRoute care consumă în paralel credite suplimentare de la aceeași adresă IP externă amplifică semnalul.
+- Cheltuielile automate susținute pentru un singur cont Google sunt semnate diferit față de accesările-cotă-și-opririle de nivel gratuit.
+- Depășirile de credit nu au plafon de rată, așa că un client greșit configurat poate arde câteva sute USD în câteva minute și poate arăta ca revânzarea cheii API sau trafic bot.
+- Mai mulți utilizatori OmniRoute care obțin credite pentru depășire în paralel de la același IP extern compun semnalul.
 
-**Abordare recomandată:**
+**Postura recomandata:**
 
-1. Păstrați valoarea implicită `ANTIGRAVITY_CREDITS=off`, cu excepția cazului în care operatorul acceptă explicit riscul privind creditele plătite și măsurile aplicate asupra contului. `retry` trimite mai întâi cererea normală și injectează credite cel mult o dată după un răspuns 429 eligibil privind cota; `always` injectează credite în prima cerere.
-2. **Distribuiți încărcarea între furnizori prin Auto-Combo** (`model: "auto"` sau combinația `kr/glm/etc`), în loc să saturați un singur cont Antigravity.
-3. **Setați limite RPM per conexiune** în pagina de editare a furnizorului Antigravity (Dashboard → Providers → Antigravity → connection → rate limit). 30–60 RPM reprezintă o limită superioară justificabilă pentru utilizarea susținută.
-4. **Utilizați o rețea stabilă din amonte, controlată de operator** și evitați partajarea unui singur cont între utilizatori sau sarcini de lucru fără legătură.
-5. **În cazul suspendării**: depuneți o contestație prin `support.google.com` → „Restore Workspace/Account access”, incluzând corpul exact al răspunsului `quota_exceeded` / `service disabled` trimis de Google. Restabilirea nu este garantată.
+1. Păstrați `ANTIGRAVITY_CREDITS=off` implicită, cu excepția cazului în care operatorul acceptă în mod explicit riscul de credit plătit și de executare a contului. `retry` trimite mai întâi cererea normală și injectează credite cel mult o dată după o cotă eligibilă 429; `always` injectează credite la prima solicitare.
+2. **Răspândește sarcina între furnizori prin Auto-Combo** (`model: "auto"` sau `kr/glm/etc` -combo) în loc să saturi un singur cont Antigravity.
+3. **Setați limitele RPM per conexiune** în pagina de editare a furnizorului Antigravity (Tabloul de bord → Providers → Antigravity → connection → rate limit). 30–60 RPM este o limită superioară defensabilă pentru utilizare susținută.
+4. **Utilizați o rețea în amonte stabilă, controlată de operator** și evitați partajarea unui cont între utilizatori sau sarcini de lucru care nu au legătură.
+5. **Dacă este interzis** : apel prin `support.google.com` → „Restaurați accesul Workspace/Account ” cu corpul de răspuns exact `quota_exceeded` / `service disabled` trimis Google. Restaurarea nu este garantată.
 
-Referința variabilelor de mediu documentează implicațiile fiecărui mod de credite asupra contului și cheltuielilor.
+Referința de mediu documentează implicațiile privind contul și cheltuielile fiecărui mod de creditare.
 
-Puncte relevante:
+#### Nu numai `=always`: Antigravity OAuth rutare în general
+
+Suspendarile nu se limitează la depășirea creditelor. Rapoartele din noiembrie 2026 (#19223, #19266) descriu mai multe conturi Google suspendate în timpul direcționării prin furnizorii `antigravity` și `agy` (Antigravity CLI), cu:
+
+```
+403: This service has been disabled in this account for violation of Terms of Service.
+Please submit an appeal to continue using this product.
+```
+
+Ambii furnizori se autentifică cu sesiunea Antigravity product OAuth, ceea ce este cazul în care notificarea de risc a tabloului de bord („Acest furnizor folosește produsul tău oficial session/OAuth, care nu este autorizat pentru utilizare proxy/router ”) avertizează înainte de adăugarea unei conexiuni. Niciuna dintre recomandările de mai sus nu face această utilizare autorizată; ele reduc doar cât trafic transportă un cont.
+
+**Interfete API autorizate pentru modelele Gemini.** Google oferă acces programatic la Gemini prin APIs, pe care OmniRoute îl acceptă ca furnizori obișnuiți de chei API:
+
+| ID furnizor | Numele tabloului de bord  | Acreditare                                                                        |
+| ----------- | ------------------------- | --------------------------------------------------------------------------------- |
+| `gemini`    | Gemini (Google AI Studio) | cheie Gemini API de Google AI Studio (nivel gratuit disponibil)                   |
+| `vertex`    | Vertex AI                 | Cont de serviciu JSON, token de acces OAuth sau cheie API Vertex Express (Gemini) |
+
+Acești furnizori folosesc probleme de acreditări Google pentru accesul API, spre deosebire de sesiunea de produs Antigravity. Ele nu fac fiecare utilizare conformă și nu înlătură riscul de aplicare: fiecare este guvernat de propriii termeni, pe care operatorul trebuie să-i verifice pentru implementarea lor. De exemplu, [Termenii și condițiile adiționale Gemini API](https://ai.google.dev/gemini-api/terms) permit numai Servicii cu plată atunci când clienții API sunt pusi la dispoziția utilizatorilor din Spațiul Economic European, Elveția sau Regatul Unit, iar conținutul trimis către Serviciile neplătite poate fi utilizat pentru a îmbunătăți produsele lui Google. Vertex AI se încadrează în schimb sub termenii Google Cloud ( [Termeni specifici serviciului](https://cloud.google.com/terms/service-terms) ). Prețurile și cotele urmează acești termeni API mai degrabă decât un abonament Antigravity.
+
+Operatorii care doresc să evite suspendările Antigravity descrise mai sus ar trebui să direcționeze traficul Gemini prin unul dintre acești furnizori în loc de `antigravity` / `agy`, după ce au verificat dacă utilizarea lor se potrivește cu termenii furnizorului.
+
+Puncte de atingere:
 
 - `open-sse/executors/antigravity.ts` — citește `process.env.ANTIGRAVITY_CREDITS`
-- `src/lib/oauth/providers/antigravity.ts` — gestionarea acreditărilor
-- Raportul inițial al incidentului: Discuția [#1183](https://github.com/diegosouzapw/OmniRoute/discussions/1183)
+- `src/lib/oauth/providers/antigravity.ts` — acreditare instalatii sanitare
+- Raportul original al incidentului: Discuție [#1183](https://github.com/cheaper-inference/OmniRoute/discussions/1183)
+
+### Opțional Go TLS sidecar pentru profilul `cli`
+
+Indicatorul caracteristicii `ANTIGRAVITY_GO_TLS_TRANSPORT_ENABLED` (implicit `false`) trimite cererile HTTP de ieșire ale profilului client `cli` al furnizorilor `antigravity` și `agy` printr-un ajutor Go mic, astfel încât TLS handshake și încadrarea HTTP/1.1 provin din biblioteca standard Go, așa cum fac pentru Antigravity CLI în sine. Alte profiluri de clienți și alți furnizori nu îl folosesc niciodată. A fost livrat în #21477 ca un transport opt-in (revizuire suport: #22565) și nu modifică notele de risc de cont de mai sus.
+
+**Medii suportate**
+
+- Ajutorul este un binar separat construit din `open-sse/native/antigravity-go-tls/` cu Go 1.22 sau mai nou, pentru platforma gazdei de compilare când aceasta este Linux, macOS sau Windows pe x64 sau arm64. `npm run build` îl construiește când `go` este pe PATH și îl copiază în pachetul independent; fără Go, build-ul înregistrează `Antigravity Go TLS sidecar skipped` și continuă. Într-un checkout sursă, `npm run build:native:antigravity-go-tls` îl construiește pe loc.
+- La pornire, OmniRoute caută `open-sse/native/antigravity-go-tls/build/antigravity-go-tls` (`antigravity-go-tls.exe` pe Windows) sub rădăcina aplicației: rădăcina proiectului setată în `next.config.mjs` sau directorul `server.js` în versiunea independentă.
+- Imaginile construite din depozitul `Dockerfile` nu conțin ajutorul, deoarece etapa de construire nu are un lanț de instrumente Go. Acolo steagul nu are efect.
+
+**Limitări cunoscute**
+
+- Ajutorul pornește numai când serverul pornește, deci activarea steagului necesită o repornire.
+- Dacă binarul lipsește, nu raportează gata în 5 secunde sau iese mai târziu, solicitările folosesc calea standard `fetch`. OmniRoute nu repornește ajutorul până când serverul nu repornește.
+- O solicitare folosește, de asemenea, calea `fetch` standard atunci când trece printr-un proxy releu sau un proxy a cărui schemă nu este `http`, `https`, `socks5` sau `socks5h`, când corpul său este un flux sau `FormData`, sau când are nevoie de un dispecer personalizat sau de fixare DNS.
+- O solicitare revine la calea standard `fetch` atunci când nu a ajuns niciodată la helper sau când helperul raportează o eroare care arată că nimic nu a fost trimis în amonte: conexiune refuzată, gazdă negăsită, un certificat TLS respins, o setare proxy inutilizabilă sau metadate de solicitare pe care nu le poate citi. O solicitare anulată de apelant, o destinație blocată de gardianul de ieșire și o redirecționare pe care cererea nu o permite eșuează. După orice altă eroare, inclusiv timeout-uri, numai cererile `GET`, `HEAD` și `OPTIONS` sunt reîncercate; orice altă solicitare, cum ar fi un chat `POST`, eșuează în loc să fie trimisă de două ori.
+- Asistentul ascultă numai pe `127.0.0.1`, pe un port pe care OS îl alocă și acceptă numai cereri care poartă simbolul pe care OmniRoute îi trece la pornire.
+
+Puncte de atingere:
+
+- `open-sse/utils/antigravityGoFetch.ts` — care solicită utilizarea ajutorului și regulile de rezervă
+- Căutare și pornire binară `open-sse/utils/antigravityGoTlsStartup.ts` —
+- `scripts/build/build-antigravity-go-tls.mjs` — versiunea opțională
 
 ---
 
@@ -239,19 +285,20 @@ Toate endpointurile MITM necesită autentificare de administrare (`requireCliToo
 
 ---
 
-## Suprascrieri User-Agent — variabile de mediu (secțiunea 12 din `.env.example`)
+## User-Agent înlocuiește — env vars (`.env.example` secțiunea 12)
 
-| Variabilă                | Valoare implicită                                               |
-| ------------------------ | --------------------------------------------------------------- |
-| `CLAUDE_USER_AGENT`      | `claude-cli/2.1.280 (external, cli)`                            |
-| `CODEX_USER_AGENT`       | `codex-cli/0.155.0 (Windows 10.0.26200; x64)`                   |
-| `GITHUB_USER_AGENT`      | `GitHubCopilotChat/0.54.0`                                      |
-| `ANTIGRAVITY_USER_AGENT` | `antigravity/2.0.1 linux/arm64 google-api-nodejs-client/10.3.0` |
-| `KIRO_USER_AGENT`        | `AWS-SDK-JS/3.0.0 kiro-ide/1.0.0`                               |
-| `QODER_USER_AGENT`       | `Qoder-Cli`                                                     |
-| `CURSOR_USER_AGENT`      | `Cursor/3.4`                                                    |
+| Variabilă           | Implicit                                      |
+| ------------------- | --------------------------------------------- |
+| `CLAUDE_USER_AGENT` | `claude-cli/2.1.347 (external, cli)`          |
+| `CODEX_USER_AGENT`  | `codex-cli/0.177.4 (Windows 10.0.26200; x64)` |
+| `GITHUB_USER_AGENT` | `GitHubCopilotChat/1.0.126`                   |
+| `KIRO_USER_AGENT`   | _(dezactivat; vezi nota de mai jos)_          |
+| `QODER_USER_AGENT`  | `Qoder-Cli`                                   |
+| `CURSOR_USER_AGENT` | `Cursor/3.34.23`                              |
 
-Utilizate de `open-sse/executors/base.ts::buildHeaders()` prin căutare dinamică. **Actualizați-le când furnizorii lansează versiuni CLI noi** — șirurile UA învechite încep să fie respinse ca aparținând unor clienți neactualizați.
+Consumat de `open-sse/executors/base.ts::buildHeaders()` prin căutare dinamică.** Bucurați-le atunci când furnizorii lansează noi versiuni CLI** șirurile — stale UA încep să fie respinse ca clienți învechiți.
+
+Kiro își construiește identitatea în `open-sse/shared/kiroIdentity.ts` (`KiroIDE-<version>-<machineId>`, machineId un hash al identificatorului de cont) și aplică `KIRO_USER_AGENT` în `open-sse/executors/kiro.ts` numai atunci când numește o versiune Kiro IDE mai nouă decât pinul. Pentru a urma o denivelare a versiunii Kiro, setați în schimb `KIRO_IDE_VERSION`.
 
 ## Comutatoare pentru modul de compatibilitate CLI (secțiunea 13 din `.env.example`)
 

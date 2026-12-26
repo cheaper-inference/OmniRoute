@@ -1,3 +1,4 @@
+import { applyOpenRouterRouting } from "../services/openRouterRouting.ts";
 /**
  * Video Generation Handler
  *
@@ -13,7 +14,9 @@ import { vertexGenerateVideo } from "../executors/vertexMedia.ts";
 import { handleGoogleFlowVideoGeneration } from "./videoGeneration/googleFlowHandler.ts";
 import { handleDeepinfraVideoGeneration } from "./videoGeneration/deepinfraHandler.ts";
 import { handleLeonardoVideoGeneration } from "./videoGeneration/leonardoHandler.ts";
+import { handleRenderhourVideoGeneration } from "./videoGeneration/renderhourHandler.ts";
 import { handleDashscopeVideoGeneration } from "./videoGeneration/dashscopeHandler.ts";
+import { handleMinimaxVideoGeneration } from "./videoGeneration/minimaxHandler.ts";
 import { handleNovitaVideoGeneration } from "./videoGeneration/novitaHandler.ts";
 import { handleXaiVideoGeneration } from "./videoGeneration/xaiGrokImagineHandler.ts";
 import { handleSegmindVideoGeneration } from "./videoGeneration/providers/segmind.ts";
@@ -21,11 +24,20 @@ import { handleUcVideoGeneration } from "./videoGeneration/providers/ucVideo.ts"
 import { handleAdobeFireflyVideoGeneration } from "./videoGeneration/adobeFireflyHandler.ts";
 import { handleSyntxVideoGeneration } from "./videoGeneration/syntxHandler.ts";
 import { handleOpenAIVideoGeneration } from "./videoGeneration/openai.ts";
-import { getVideoJobPreset, handleVideoJobGeneration } from "./videoGeneration/job.ts";
 import {
+  getVideoJobPreset,
+  handleVideoJobGeneration,
+  type VideoJobCallRecord,
+} from "./videoGeneration/job.ts";
+import { abortedVideoResult, POLL_ABORTED, pollJsonAfter } from "./videoGeneration/abort.ts";
+import { sleep } from "../utils/sleep.ts";
+import { clampVideoPollIntervalMs, clampPollTimeoutMs } from "../utils/pollBounds.ts";
+import { MAX_VIDEO_POLL_TIMEOUT_MS, clampPollBody } from "../utils/pollOptions.ts";
+import {
+  downloadResultVideo,
   extractRunwayFailureMessage,
   normalizeRunwayVideoResult,
-  resolvePositiveInteger,
+  resultVideoErrorText,
   resolveRunwayDuration,
   resolveRunwayPromptImage,
   resolveRunwayRatio,
@@ -44,15 +56,32 @@ import {
   extractComfyOutputFiles,
   resolveComfyUiBaseUrl,
 } from "../utils/comfyuiClient.ts";
-import { saveCallLog } from "@/lib/usageDb";
+import { saveCallLog, saveRequestUsage } from "@/lib/usageDb";
 import { getAllCustomModels } from "@/lib/db/models";
 import { sanitizeErrorMessage } from "../utils/error.ts";
+import { readResponseTextWithinCap } from "../utils/responseBodyCap.ts";
+import {
+  ASSIGNED_PROXY_UNAVAILABLE,
+  runWithAssignedConnectionProxy,
+} from "../utils/assignedConnectionProxy.ts";
 import {
   FetchTimeoutError,
   fetchWithTimeout,
   getConfiguredTimeout,
 } from "@/shared/utils/fetchTimeout";
 import { handleFalVideoGeneration } from "./mediaGeneration/fal.ts";
+
+/** A provider JSON body under the shared non-streaming byte cap; an over-cap body throws. */
+async function readJsonWithinCap(res: Response) {
+  return JSON.parse(await readResponseTextWithinCap(res));
+}
+
+const VIDEO_PROVIDER_ERROR_FALLBACK = "Video provider error";
+
+/** A provider error body under the same cap; an unreadable or over-cap body reads as a fixed text. */
+function readErrorTextWithinCap(res: Response, fallback = VIDEO_PROVIDER_ERROR_FALLBACK) {
+  return readResponseTextWithinCap(res).catch(() => fallback);
+}
 
 /**
  * Resolve the base URL for OpenAI-compatible video generation endpoints.
@@ -125,23 +154,80 @@ function resolveVideoJobPollingOverrides(body: Record<string, unknown>): {
   pollIntervalMs?: number;
 } {
   const maxPolls = Number(body.max_polls);
-  const pollIntervalMs = Number(body.poll_interval_ms);
+  // 0 marks "not sent": the preset's own interval (2-5 s) then applies.
+  const pollIntervalMs = clampVideoPollIntervalMs(body.poll_interval_ms, 0);
   return {
     ...(Number.isFinite(maxPolls) && maxPolls > 0 ? { maxPolls: Math.floor(maxPolls) } : {}),
-    ...(Number.isFinite(pollIntervalMs) && pollIntervalMs > 0
-      ? { pollIntervalMs: Math.floor(pollIntervalMs) }
-      : {}),
+    ...(pollIntervalMs > 0 ? { pollIntervalMs } : {}),
   };
 }
 
 /**
- * Handle video generation request
+ * Record a finished job-preset generation in both usage surfaces.
+ *
+ * The job pipeline previously wrote neither, so a job-preset provider was invisible in
+ * the request log and in the usage view while the synchronous video handlers appeared
+ * in both. `path`/`duration` are the names the call-log writer reads, and `endpoint` is
+ * what the usage row reports. Injected into `handleVideoJobGeneration` so the job
+ * module keeps no dependency on the usage DB.
  */
+export async function recordVideoJobCall({
+  provider,
+  model,
+  result,
+  durationMs,
+}: VideoJobCallRecord): Promise<void> {
+  const status = result.success ? 200 : (result.status ?? 502);
+  const error = result.success ? undefined : result.error;
+  await Promise.allSettled([
+    saveCallLog({
+      method: "POST",
+      path: "/v1/videos/generations",
+      status,
+      model: `${provider}/${model}`,
+      provider,
+      duration: durationMs,
+      ...(error ? { error } : {}),
+    }),
+    saveRequestUsage({
+      provider,
+      model,
+      endpoint: "video",
+      status: String(status),
+      success: result.success,
+      latencyMs: durationMs,
+      ...(error ? { errorCode: error.slice(0, 200) } : {}),
+    }),
+  ]);
+}
+
+async function handleVideoGenerationWithProxy(
+  options: Parameters<typeof handleVideoGeneration>[0]
+) {
+  if (options.signal?.aborted) return abortedVideoResult();
+  return runWithAssignedConnectionProxy(
+    options.credentials?.connectionId,
+    () => handleVideoGeneration(options),
+    () => ASSIGNED_PROXY_UNAVAILABLE
+  );
+}
+
+export { handleVideoGenerationWithProxy as handleVideoGeneration };
 
 /**
  * Handle video generation request
  */
-export async function handleVideoGeneration({ body, credentials, log, resolvedProvider = null }) {
+async function handleVideoGeneration({
+  body,
+  credentials,
+  log,
+  resolvedProvider = null,
+  // #16372 — route-injected media sink (owner + public origin) for auth-gated job results.
+  mediaSink = undefined,
+  prepareFalInput = null,
+  signal = null,
+}) {
+  if (signal?.aborted) return abortedVideoResult();
   let { provider, model } = parseVideoModel(body.model);
   if (resolvedProvider) {
     provider = resolvedProvider;
@@ -158,6 +244,16 @@ export async function handleVideoGeneration({ body, credentials, log, resolvedPr
     };
   }
 
+  if (provider === "openrouter") {
+    const routing = await applyOpenRouterRouting(body, "video");
+    if ("error" in routing) return { success: false, ...routing };
+  }
+
+  // xAI validates its own timing and answers 400 for out-of-range values; clamping first
+  // would hide that. Every other provider gets the shared bounds.
+  if (getVideoProvider(provider)?.format !== "xai-video") {
+    body = clampPollBody(body, MAX_VIDEO_POLL_TIMEOUT_MS);
+  }
   const providerConfig = getVideoProvider(provider);
   if (!providerConfig) {
     if (!resolvedProvider) {
@@ -188,6 +284,10 @@ export async function handleVideoGeneration({ body, credentials, log, resolvedPr
         body,
         credentials,
         log,
+        mediaSink,
+        provider,
+        recordCall: recordVideoJobCall,
+        signal,
         ...resolveVideoJobPollingOverrides(body),
       });
     }
@@ -227,6 +327,10 @@ export async function handleVideoGeneration({ body, credentials, log, resolvedPr
       body,
       credentials,
       log,
+      mediaSink,
+      provider,
+      recordCall: recordVideoJobCall,
+      signal,
       ...resolveVideoJobPollingOverrides(body),
     });
   }
@@ -239,7 +343,16 @@ export async function handleVideoGeneration({ body, credentials, log, resolvedPr
   }
 
   if (providerConfig.format === "fal-ai-video") {
-    return handleFalVideoGeneration({ model, provider, providerConfig, body, credentials, log });
+    return handleFalVideoGeneration({
+      prepareFalInput,
+      model,
+      provider,
+      providerConfig,
+      body,
+      credentials,
+      log,
+      signal,
+    });
   }
 
   if (providerConfig.format === "google-flow") {
@@ -264,15 +377,52 @@ export async function handleVideoGeneration({ body, credentials, log, resolvedPr
   }
 
   if (providerConfig.format === "kie-video") {
-    return handleKieVideoGeneration({ model, provider, providerConfig, body, credentials, log });
+    return handleKieVideoGeneration({
+      model,
+      provider,
+      providerConfig,
+      body,
+      credentials,
+      log,
+      signal,
+    });
+  }
+
+  if (providerConfig.format === "renderhour-video") {
+    return handleRenderhourVideoGeneration({
+      model,
+      provider,
+      providerConfig,
+      body,
+      credentials,
+      log,
+      signal,
+      recordCall: recordVideoJobCall,
+    });
   }
 
   if (providerConfig.format === "runwayml") {
-    return handleRunwayVideoGeneration({ model, provider, providerConfig, body, credentials, log });
+    return handleRunwayVideoGeneration({
+      model,
+      provider,
+      providerConfig,
+      body,
+      credentials,
+      log,
+      signal,
+    });
   }
 
   if (providerConfig.format === "haiper-video") {
-    return handleHaiperVideoGeneration({ model, provider, providerConfig, body, credentials, log });
+    return handleHaiperVideoGeneration({
+      model,
+      provider,
+      providerConfig,
+      body,
+      credentials,
+      log,
+      signal,
+    });
   }
 
   if (providerConfig.format === "veoaifree-web") {
@@ -287,6 +437,7 @@ export async function handleVideoGeneration({ body, credentials, log, resolvedPr
       body,
       credentials,
       log,
+      signal,
     });
   }
 
@@ -309,6 +460,19 @@ export async function handleVideoGeneration({ body, credentials, log, resolvedPr
       body,
       credentials,
       log,
+      signal,
+    });
+  }
+
+  if (providerConfig.format === "minimax-video") {
+    return handleMinimaxVideoGeneration({
+      model,
+      provider,
+      providerConfig,
+      body,
+      credentials,
+      log,
+      signal,
     });
   }
 
@@ -323,10 +487,26 @@ export async function handleVideoGeneration({ body, credentials, log, resolvedPr
     });
   }
   if (providerConfig.format === "novita-video") {
-    return handleNovitaVideoGeneration({ model, provider, providerConfig, body, credentials, log });
+    return handleNovitaVideoGeneration({
+      model,
+      provider,
+      providerConfig,
+      body,
+      credentials,
+      log,
+      signal,
+    });
   }
   if (providerConfig.format === "xai-video") {
-    return handleXaiVideoGeneration({ model, provider, providerConfig, body, credentials, log });
+    return handleXaiVideoGeneration({
+      model,
+      provider,
+      providerConfig,
+      body,
+      credentials,
+      log,
+      signal,
+    });
   }
   if (providerConfig.format === "uc-video") {
     // UC (uncensored.com): one handler serves both surfaces, picking by
@@ -352,6 +532,7 @@ export async function handleVideoGeneration({ body, credentials, log, resolvedPr
       body,
       credentials,
       log,
+      signal,
     });
   }
   if (resolvedProvider) {
@@ -448,11 +629,11 @@ async function handleVeoAiFreeVideoGeneration({ model, provider, body, credentia
     return {
       success: false,
       status: upstreamResponse.status || 502,
-      error: await upstreamResponse.text().catch(() => "Video provider error"),
+      error: await readErrorTextWithinCap(upstreamResponse),
     };
   }
 
-  const payload = await upstreamResponse.json().catch(() => null);
+  const payload = await readJsonWithinCap(upstreamResponse).catch(() => null);
   const item = Array.isArray(payload?.data) ? payload.data[0] : null;
   if (
     !payload ||
@@ -629,7 +810,7 @@ async function handleSDWebUIVideoGeneration({ model, provider, providerConfig, b
     });
 
     if (!response.ok) {
-      const errorText = await response.text();
+      const errorText = await readErrorTextWithinCap(response);
       if (log)
         log.error("VIDEO", `${provider} error ${response.status}: ${errorText.slice(0, 200)}`);
       saveCallLog({
@@ -644,7 +825,7 @@ async function handleSDWebUIVideoGeneration({ model, provider, providerConfig, b
       return { success: false, status: response.status, error: errorText };
     }
 
-    const data = await response.json();
+    const data = await readJsonWithinCap(response);
     // SD WebUI AnimateDiff returns { video: "base64..." } or { images: [...] }
     const videos = [];
     if (data.video) {
@@ -712,6 +893,7 @@ async function handleKieVideoGeneration({
   body,
   credentials,
   log,
+  signal = null,
 }: {
   model: string;
   provider: string;
@@ -735,10 +917,11 @@ async function handleKieVideoGeneration({
     info: (scope: string, message: string) => void;
     error: (scope: string, message: string) => void;
   } | null;
+  signal?: AbortSignal | null;
 }) {
   const startTime = Date.now();
-  const timeoutMs = Number(body.timeout_ms) > 0 ? Number(body.timeout_ms) : 300000;
-  const pollIntervalMs = Number(body.poll_interval_ms) > 0 ? Number(body.poll_interval_ms) : 2500;
+  const timeoutMs = clampPollTimeoutMs(body.timeout_ms, 300000);
+  const pollIntervalMs = clampVideoPollIntervalMs(body.poll_interval_ms, 2500);
   const token = credentials?.apiKey || credentials?.accessToken;
   const baseUrl = providerConfig.baseUrl.replace(/\/$/, "");
   const prompt = typeof body.prompt === "string" ? body.prompt : String(body.prompt ?? "");
@@ -785,6 +968,7 @@ async function handleKieVideoGeneration({
       token,
       timeoutMs,
       pollIntervalMs,
+      signal,
     });
 
     if (state === "success") {
@@ -827,6 +1011,7 @@ async function handleRunwayVideoGeneration({
   body,
   credentials,
   log,
+  signal = null,
 }) {
   const startTime = Date.now();
   const token = credentials?.apiKey || credentials?.accessToken;
@@ -846,8 +1031,8 @@ async function handleRunwayVideoGeneration({
 
   const ratio = resolveRunwayRatio(body);
   const duration = resolveRunwayDuration(body);
-  const timeoutMs = resolvePositiveInteger(body.timeout_ms, 300000);
-  const pollIntervalMs = resolvePositiveInteger(body.poll_interval_ms, 5000);
+  const timeoutMs = clampPollTimeoutMs(body.timeout_ms, 300000);
+  const pollIntervalMs = clampVideoPollIntervalMs(body.poll_interval_ms, 5000);
   const submitUrl = buildRunwayApiUrl(
     useImageToVideo ? "/image_to_video" : "/text_to_video",
     providerConfig.baseUrl
@@ -882,7 +1067,7 @@ async function handleRunwayVideoGeneration({
     });
 
     if (!submitResponse.ok) {
-      const errorText = await submitResponse.text();
+      const errorText = await readErrorTextWithinCap(submitResponse);
       if (log) {
         log.error(
           "VIDEO",
@@ -901,7 +1086,7 @@ async function handleRunwayVideoGeneration({
       return { success: false, status: submitResponse.status, error: errorText };
     }
 
-    const submitData = await submitResponse.json();
+    const submitData = await readJsonWithinCap(submitResponse);
     const taskId = typeof submitData?.id === "string" ? submitData.id : "";
     if (!taskId) {
       const errorText = `Runway submit did not return task id: ${JSON.stringify(submitData).slice(0, 400)}`;
@@ -923,14 +1108,13 @@ async function handleRunwayVideoGeneration({
     while (Date.now() < deadline) {
       const taskResponse = await fetch(
         buildRunwayApiUrl(`/tasks/${encodeURIComponent(taskId)}`, providerConfig.baseUrl),
-        {
-          method: "GET",
-          headers,
-        }
+        { method: "GET", headers, ...(signal ? { signal } : {}) }
       );
 
       if (!taskResponse.ok) {
-        const errorText = await taskResponse.text();
+        const errorText = await readErrorTextWithinCap(taskResponse);
+        // The capped read swallows its own failure, an abort included: re-check the signal.
+        if (signal?.aborted) return abortedVideoResult();
         if (log) {
           log.error(
             "VIDEO",
@@ -950,12 +1134,12 @@ async function handleRunwayVideoGeneration({
         return { success: false, status: taskResponse.status, error: errorText };
       }
 
-      const task = await taskResponse.json();
+      const task = await readJsonWithinCap(taskResponse);
       lastTask = task;
       const status = String(task?.status || "").toUpperCase();
 
       if (status === "SUCCEEDED") {
-        const videos = await normalizeRunwayVideoResult(task, body);
+        const videos = await normalizeRunwayVideoResult(task, body, signal);
         saveCallLog({
           method: "POST",
           path: "/v1/videos/generations",
@@ -987,7 +1171,8 @@ async function handleRunwayVideoGeneration({
         return { success: false, status: 502, error: errorText };
       }
 
-      await sleep(pollIntervalMs);
+      await sleep(pollIntervalMs, signal);
+      if (signal?.aborted) return abortedVideoResult();
     }
 
     const timeoutError = `Runway task timeout after ${timeoutMs}ms (taskId=${taskId}, status=${String(
@@ -1005,6 +1190,7 @@ async function handleRunwayVideoGeneration({
     }).catch(() => {});
     return { success: false, status: 504, error: timeoutError };
   } catch (err) {
+    if (signal?.aborted) return abortedVideoResult();
     if (log) log.error("VIDEO", `${provider} runway error: ${err.message}`);
     saveCallLog({
       method: "POST",
@@ -1031,6 +1217,53 @@ const RUNWAY_TERMINAL_FAILURE_STATUSES = new Set([
   "DELETED",
 ]);
 
+/** Downloads a finished Haiper video and builds the handler result. */
+async function deliverHaiperVideo({ videoUrl, model, provider, startTime, signal }) {
+  let buf: Buffer;
+  try {
+    buf = await downloadResultVideo(videoUrl, signal);
+  } catch (err) {
+    if (signal?.aborted) return abortedVideoResult();
+    return { success: false, status: 502, error: resultVideoErrorText(err) };
+  }
+  saveCallLog({
+    method: "POST",
+    path: "/v1/videos/generations",
+    status: 200,
+    model: `${provider}/${model}`,
+    provider,
+    duration: Date.now() - startTime,
+  }).catch(() => {});
+  return {
+    success: true,
+    data: {
+      created: Math.floor(Date.now() / 1000),
+      data: [{ b64_json: buf.toString("base64"), format: "mp4" }],
+    },
+  };
+}
+
+/** Log an unreadable Haiper submission answer and turn it into a 502 handler result. */
+function haiperSubmissionReadFailure(
+  err: Error,
+  { provider, model, startTime }: { provider: string; model: string; startTime: number }
+) {
+  saveCallLog({
+    method: "POST",
+    path: "/v1/videos/generations",
+    status: 502,
+    model: `${provider}/${model}`,
+    provider,
+    duration: Date.now() - startTime,
+    error: err.message,
+  }).catch(() => {});
+  return {
+    success: false,
+    status: 502,
+    error: sanitizeErrorMessage(err) || "Video provider error",
+  };
+}
+
 async function handleHaiperVideoGeneration({
   model,
   provider,
@@ -1038,6 +1271,7 @@ async function handleHaiperVideoGeneration({
   body,
   credentials,
   log,
+  signal = null,
 }) {
   const startTime = Date.now();
   const token = credentials?.apiKey || "";
@@ -1047,7 +1281,7 @@ async function handleHaiperVideoGeneration({
     body: JSON.stringify({ prompt: body.prompt, duration: 4, aspect_ratio: "16:9" }),
   });
   if (!res.ok) {
-    const errorText = await res.text();
+    const errorText = await readErrorTextWithinCap(res);
     saveCallLog({
       method: "POST",
       path: "/v1/videos/generations",
@@ -1059,34 +1293,27 @@ async function handleHaiperVideoGeneration({
     }).catch(() => {});
     return { success: false, status: res.status, error: errorText };
   }
-  const { job_id } = await res.json();
+  let job_id: unknown;
+  try {
+    ({ job_id } = await readJsonWithinCap(res));
+  } catch (err) {
+    // An over-cap (or unparsable) submission answer is a provider failure, not a rejection.
+    return haiperSubmissionReadFailure(err, { provider, model, startTime });
+  }
   const deadline = Date.now() + 300000;
   while (Date.now() < deadline) {
-    await sleep(5000);
-    const statusRes = await fetch(`${providerConfig.statusUrl}/${job_id}`, {
-      headers: { HAIPER_KEY: token },
-    });
-    const status = await statusRes.json();
+    const status = await pollJsonAfter(
+      5000,
+
+      `${providerConfig.statusUrl}/${job_id}`,
+      { HAIPER_KEY: token },
+      signal
+    );
+    if (status === POLL_ABORTED) return abortedVideoResult();
     if (status.status === "completed" || status.status === "succeeded") {
       const videoUrl = status.creation_url || status.output?.video_url;
       if (videoUrl) {
-        const videoRes = await fetch(videoUrl);
-        const buf = await videoRes.arrayBuffer();
-        saveCallLog({
-          method: "POST",
-          path: "/v1/videos/generations",
-          status: 200,
-          model: `${provider}/${model}`,
-          provider,
-          duration: Date.now() - startTime,
-        }).catch(() => {});
-        return {
-          success: true,
-          data: {
-            created: Math.floor(Date.now() / 1000),
-            data: [{ b64_json: Buffer.from(buf).toString("base64"), format: "mp4" }],
-          },
-        };
+        return deliverHaiperVideo({ videoUrl, model, provider, startTime, signal });
       }
     }
     if (status.status === "failed") {
@@ -1112,8 +1339,4 @@ async function handleHaiperVideoGeneration({
     error: "Haiper video generation timed out",
   }).catch(() => {});
   return { success: false, status: 504, error: "Haiper video generation timed out" };
-}
-
-function sleep(ms) {
-  return new Promise((resolve) => setTimeout(resolve, ms));
 }

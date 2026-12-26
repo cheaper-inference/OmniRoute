@@ -3,31 +3,50 @@
 import { useTranslations } from "next-intl";
 import type { PoolAllocation } from "@/lib/quota/dimensions";
 import type { PoolUsageSnapshot } from "@/lib/quota/types";
+import {
+  Table,
+  TableBody,
+  TableCell,
+  TableHead,
+  TableHeader,
+  TableRow,
+} from "@omniroute/ui-kit/table";
+import Badge from "@/shared/components/Badge";
+import { getSeriesColor } from "@/shared/components/analytics/chartColors";
+import LendingBadge from "./LendingBadge";
+
+/** An allocation as the admin routes return it, with the key holder's lending consent. */
+export type LendingAllocation = PoolAllocation & {
+  lendingPercent?: number;
+  lendingUntil?: number | null;
+};
 
 interface AllocationTableProps {
-  allocations: PoolAllocation[];
+  allocations: LendingAllocation[];
   usage: PoolUsageSnapshot | null;
   /** Map from apiKeyId to display name */
   keyLabels: Record<string, string>;
+  /** Whether the pool lends by consent: only then is a lending badge shown. */
+  consentMode: boolean;
 }
 
-const SLICE_PALETTE = [
-  "#a78bfa",
-  "#60a5fa",
-  "#34d399",
-  "#fbbf24",
-  "#f87171",
-  "#22d3ee",
-  "#f472b6",
-  "#94a3b8",
-];
+/** The usage snapshot time, the "now" a lending deadline is judged at. */
+function snapshotTimeMs(usage: PoolUsageSnapshot | null): number | null {
+  const ms = usage ? Date.parse(usage.generatedAt) : Number.NaN;
+  return Number.isFinite(ms) ? ms : null;
+}
 
-export default function AllocationTable({ allocations, usage, keyLabels }: AllocationTableProps) {
+export default function AllocationTable({
+  allocations,
+  usage,
+  keyLabels,
+  consentMode,
+}: AllocationTableProps) {
   const t = useTranslations("quotaShare");
 
   if (allocations.length === 0) {
     return (
-      <div className="text-[11px] text-text-muted italic py-3 text-center bg-bg-subtle/40 rounded-md">
+      <div className="rounded-md bg-bg-subtle py-3 text-center text-xs italic text-text-muted">
         {t("noAllocations")}
       </div>
     );
@@ -35,96 +54,109 @@ export default function AllocationTable({ allocations, usage, keyLabels }: Alloc
 
   // Build per-key consumption lookup from first dimension (primary)
   const primaryDim = usage?.dimensions?.[0];
+  const nowMs = snapshotTimeMs(usage);
 
   return (
-    <div className="overflow-x-auto">
-      <table className="w-full text-[11px]">
-        <thead>
-          <tr className="text-[10px] uppercase tracking-wide text-text-muted border-b border-border/40">
-            <th className="text-left py-1 pr-2 font-semibold">{t("apiKeyColumn")}</th>
-            <th className="text-right py-1 pr-2 font-semibold">{t("weightColumn")}</th>
-            <th className="text-right py-1 pr-2 font-semibold">{t("realConsumedColumn")}</th>
-            <th className="text-right py-1 pr-2 font-semibold">{t("deficitColumn")}</th>
-            <th className="text-right py-1 font-semibold">{t("policy")}</th>
-          </tr>
-        </thead>
-        <tbody>
-          {allocations.map((alloc, i) => {
-            const color = SLICE_PALETTE[i % SLICE_PALETTE.length];
-            const label = keyLabels[alloc.apiKeyId] || alloc.apiKeyId.slice(0, 12) + "…";
+    // PoolCard's Card is the frame around this table (#19620).
+    <Table
+      scrollbarLabel={t("apiKeyColumn")}
+      scrollLabel={t("apiKeyColumn")}
+      density="compact"
+      className="min-w-0"
+      variant="plain"
+    >
+      <TableHeader>
+        <TableRow>
+          <TableHead>{t("apiKeyColumn")}</TableHead>
+          <TableHead numeric>{t("weightColumn")}</TableHead>
+          <TableHead numeric>{t("realConsumedColumn")}</TableHead>
+          <TableHead numeric>{t("deficitColumn")}</TableHead>
+          <TableHead align="end">{t("policy")}</TableHead>
+        </TableRow>
+      </TableHeader>
+      <TableBody>
+        {allocations.map((alloc, i) => {
+          // Same categorical series as StackedAllocationBar (kit chart tokens).
+          const color = getSeriesColor(i);
+          const label = keyLabels[alloc.apiKeyId] || alloc.apiKeyId.slice(0, 12) + "…";
 
-            const perKeyData = primaryDim?.perKey?.find((k) => k.apiKeyId === alloc.apiKeyId);
-            const consumed = perKeyData?.consumed ?? null;
-            const fairShare = perKeyData?.fairShare ?? null;
-            const deficit = perKeyData !== undefined ? perKeyData.deficit : null;
-            const borrowing = perKeyData?.borrowing ?? false;
+          const perKeyData = primaryDim?.perKey?.find((k) => k.apiKeyId === alloc.apiKeyId);
+          const consumed = perKeyData?.consumed ?? null;
+          const fairShare = perKeyData?.fairShare ?? null;
+          const deficit = perKeyData !== undefined ? perKeyData.deficit : null;
+          const borrowing = perKeyData?.borrowing ?? false;
 
-            return (
-              <tr key={alloc.apiKeyId} className="border-b border-border/20 last:border-0">
-                <td className="py-1.5 pr-2">
-                  <div className="flex items-center gap-1.5 min-w-0">
-                    <span
-                      className="inline-block w-2.5 h-2.5 rounded-sm shrink-0"
-                      style={{ background: color }}
-                    />
-                    <span className="font-mono truncate text-text-main">{label}</span>
-                    {borrowing && (
-                      <span
-                        className="text-[9px] px-1 py-0.5 rounded bg-amber-500/15 text-amber-400 font-bold shrink-0"
-                        title={t("borrowingIndicator")}
-                      >
-                        {t("borrowingIndicator")}
-                      </span>
-                    )}
-                  </div>
-                </td>
-                <td className="py-1.5 pr-2 text-right font-bold tabular-nums" style={{ color }}>
-                  {alloc.weight}%
-                </td>
-                <td className="py-1.5 pr-2 text-right tabular-nums text-text-muted">
-                  {consumed !== null ? consumed.toLocaleString() : "—"}
-                </td>
-                <td className="py-1.5 pr-2 text-right tabular-nums">
-                  {deficit !== null ? (
-                    <span
-                      className={
-                        deficit > 0
-                          ? "text-red-400"
-                          : deficit < 0
-                            ? "text-emerald-400"
-                            : "text-text-muted"
-                      }
-                    >
-                      {deficit > 0 ? "+" : ""}
-                      {deficit.toLocaleString()}
-                    </span>
-                  ) : (
-                    <span className="text-text-muted">—</span>
-                  )}
-                  {fairShare !== null && (
-                    <span className="text-[9px] text-text-muted ml-1">
-                      ({t("fairShareShort")}: {fairShare.toLocaleString()})
-                    </span>
-                  )}
-                </td>
-                <td className="py-1.5 text-right">
+          return (
+            <TableRow key={alloc.apiKeyId}>
+              <TableCell>
+                <div className="flex items-center gap-1.5 min-w-0">
                   <span
-                    className={`text-[9px] px-1.5 py-0.5 rounded font-semibold ${
-                      alloc.policy === "hard"
-                        ? "bg-red-500/10 text-red-400"
-                        : alloc.policy === "soft"
-                          ? "bg-amber-500/10 text-amber-400"
-                          : "bg-emerald-500/10 text-emerald-400"
-                    }`}
+                    className="inline-block w-2.5 h-2.5 rounded-sm shrink-0"
+                    style={{ background: color }}
+                  />
+                  <span className="font-mono truncate text-text-main">{label}</span>
+                  {borrowing && (
+                    <Badge
+                      size="sm"
+                      variant="warning"
+                      className="shrink-0"
+                      title={t("borrowingIndicator")}
+                    >
+                      {t("borrowingIndicator")}
+                    </Badge>
+                  )}
+                  {consentMode && (
+                    <LendingBadge
+                      percent={alloc.lendingPercent}
+                      until={alloc.lendingUntil}
+                      nowMs={nowMs}
+                    />
+                  )}
+                </div>
+              </TableCell>
+              <TableCell numeric style={{ color }}>
+                {alloc.weight}%
+              </TableCell>
+              <TableCell numeric className="text-text-muted">
+                {consumed !== null ? consumed.toLocaleString() : "—"}
+              </TableCell>
+              <TableCell numeric>
+                {deficit !== null ? (
+                  <span
+                    className={
+                      deficit > 0 ? "text-error" : deficit < 0 ? "text-success" : "text-text-muted"
+                    }
                   >
-                    {t(`policy${alloc.policy[0].toUpperCase()}${alloc.policy.slice(1)}`)}
+                    {deficit > 0 ? "+" : ""}
+                    {deficit.toLocaleString()}
                   </span>
-                </td>
-              </tr>
-            );
-          })}
-        </tbody>
-      </table>
-    </div>
+                ) : (
+                  <span className="text-text-muted">—</span>
+                )}
+                {fairShare !== null && (
+                  <span className="text-3xs text-text-muted ml-1">
+                    ({t("fairShareShort")}: {fairShare.toLocaleString()})
+                  </span>
+                )}
+              </TableCell>
+              <TableCell align="end">
+                <Badge
+                  size="sm"
+                  variant={
+                    alloc.policy === "hard"
+                      ? "error"
+                      : alloc.policy === "soft"
+                        ? "warning"
+                        : "success"
+                  }
+                >
+                  {t(`policy${alloc.policy[0].toUpperCase()}${alloc.policy.slice(1)}`)}
+                </Badge>
+              </TableCell>
+            </TableRow>
+          );
+        })}
+      </TableBody>
+    </Table>
   );
 }

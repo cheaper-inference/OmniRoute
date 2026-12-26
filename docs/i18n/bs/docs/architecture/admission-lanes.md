@@ -4,9 +4,7 @@
 
 ---
 
-# Ulazne trake (#9654) — dva sistema traka, šta svaka kontroliše, gdje svaka izvještava
-
-OmniRoute ima **dva** procesno-lokalna sistema traka sa različitim opsezima. Oni su komplementarni; operateri treba da znaju koji od njih posmatraju.
+OmniRoute has** dva** procesno-lokalni sistemi traka sa različitim obimima. Oni su komplementarni; operateri bi trebali znati koji od njih gledaju.
 
 ## 1. Prihvat na nivou bajtova za cijeli proces (`chatBodyAdmission.ts`)
 
@@ -83,10 +81,10 @@ Combo (prioritet / round-robin) i fusion vrše fan-out N ciljeva modela pod jedn
 
 Trake na nivou bajtova ograničavaju putanju parsiranja/kompresije koja intenzivno koristi memoriju; prilagodljive trake ograničavaju trošak slanja po zakupcu (tenant). Kriterij 1 iz #9654 („nalet jedne sesije ne uzrokuje 503 drugoj”) sistem 1 provodi bezuslovno, a sistem 2 nakon što se omogući opt-in.
 
-## 4. Jednoprocesni dugi `/v1/responses` (healthy-headroom)
+## 4. Duga `/v1/responses` u jednom procesu (zdrav prostor za glavu)
 
-[#10437](https://github.com/diegosouzapw/OmniRoute/pull/10437) je dodao `tryAcquireHealthyHeadroom` tako da se drugi strukturno težak zahtjev prihvata kada je heap ispod `OMNIROUTE_CHAT_ADMISSION_HEAP_SHED_RATIO`. BYTE putanja koju koristi `admitChatRequest` (tijela ≥ `OMNIROUTE_CHAT_LARGE_BODY_BYTES`, zadano 256 KiB, uključujući `POST /v1/responses`) koristi **istu** zaobilaznicu.
+[#10437](https://github.com/cheaper-inference/OmniRoute/pull/10437) je dodao `tryAcquireHealthyHeadroom` tako da je drugi strukturno težak zahtjev dopušten kada je hrpa ispod `OMNIROUTE_CHAT_ADMISSION_HEAP_SHED_RATIO`. BYTE putanja koju koristi `admitChatRequest` (tela ≥ `OMNIROUTE_CHAT_LARGE_BODY_BYTES`, zadano 256 KiB, uključujući `POST /v1/responses`) koristi** isto** pobjeći.
 
-Ovo je podržani **jednoprocesni** recept za više od dva istovremena duga SSE `/v1/responses`: povećajte primarni + healthy-headroom samo onoliko koliko heap i budžet bajtova u toku za cijeli proces (`OMNIROUTE_CHAT_MAX_INFLIGHT_BYTES` / #10110) dozvoljavaju. Desetine dugih SSE klijenata (40–50) je pitanje memorijskog budžeta, a ne čvrsto ograničenje proizvoda „maksimalno 2”. Opterećeni heap i dalje odbacuje sa `503` koji se može ponoviti, tako da se #7849 ne vraća.
+Ovo je podržano** jednoprocesni** recept za više od dva istodobna duga SSE `/v1/responses`: podignite primarni + zdrav prostor samo onoliko koliko dozvoljavaju hrpa i budžet inflight bajtova za cijeli proces (`OMNIROUTE_CHAT_MAX_INFLIGHT_BYTES` / #10110). Desetine dugih SSE klijenata (40–50) je to pitanje budžeta za memoriju, a ne tvrdo ograničenje proizvoda od „max 2“. Pritisnuta hrpa se i dalje raspršuje sa `503` koji se može ponoviti tako da se #7849 ne vraća.
 
-Da biste **umnožili heapove**, pokrenite N nezavisnih `DATA_DIR`ova (#11024). Nikada ne koristite `replicas > 1` na jednoj SQLite datoteci (#10350). Ovaj odjeljak nije ponovno otvaranje recepta za skaliranje `DATA_DIR`.
+To** umnožiti hrpe** , izvodi N nezavisnih `DATA_DIR` s (#11024). Nikada nemojte `replicas > 1` na jednoj SQLite datoteci (#10350). Ovaj odjeljak nije ponovno otvaranje recepta za DATA_DIR skaliranje.

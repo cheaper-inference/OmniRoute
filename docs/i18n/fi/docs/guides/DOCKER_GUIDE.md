@@ -4,34 +4,33 @@
 
 ---
 
-> Täydellinen Docker-käyttöönoton viiteopas. Katso pikaohje [README-tiedoston Docker-osiosta](../README.md#-docker).
+> Täydellinen Docker-käyttöönoton viiteopas. Pika-aloitusohjeet ovat [README-tiedoston Docker-osiossa](../README.md#-docker).
 
 ## Sisällysluettelo
 
-- [Pikakäynnistys](#quick-run)
-- [Ympäristötiedoston käyttäminen](#with-environment-file)
-- [Docker Compose](#docker-compose)
+- [Pikajuoksu](#quick-run)
+- [Ympäristötiedoston kanssa](#with-environment-file)
+- [Docker Kirjoita](#docker-compose)
 - [Käytettävissä olevat profiilit](#available-profiles)
-- [Isäntäjärjestelmän CLI-työkalujen määrittäminen, kun OmniRoute suoritetaan Dockerissa](#configuring-host-cli-tools-when-omniroute-runs-in-docker)
-- [Redis-sivukontti](#redis-sidecar)
-- [Tuotantokäyttöön tarkoitettu Compose](#production-compose)
+- [Säiliön kovettuminen](#container-hardening)
+- [Isäntä- CLI työkalujen määrittäminen, kun OmniRoute toimii Docker ssä](#configuring-host-cli-tools-when-omniroute-runs-in-docker)
+- [Redis Sivuvaunu](#redis-sidecar)
+- [Tuotanto Säveltää](#production-compose)
 - [Dockerfile-vaiheet](#dockerfile-stages)
 - [Kriittiset ympäristömuuttujat](#critical-environment-variables)
-- [Docker Compose ja Caddy (HTTPS)](#docker-compose-with-caddy-https-auto-tls)
-- [Cloudflaren pikatunneli](#cloudflare-quick-tunnel)
-- [Levykuvatunnisteet](#image-tags)
-- [Saatavuus: SQLite-oletuskokoonpano tukee vain yhtä replikaa](#availability-default-sqlite-is-single-replica)
+- [Docker Säveltä Caddyn kanssa (HTTPS)](#docker-compose-with-caddy-https-auto-tls)
+- [Cloudflare Quick Tunnel](#cloudflare-quick-tunnel)
+- [Kuvatunnisteet](#image-tags)
+- [Kojelaudan päivitykset Docker](#dashboard-updates-in-docker)
+- [Saatavuus: oletus SQLite on yksikopio](#availability-default-sqlite-is-single-replica)
+- [Gemini alueellisia virheitä Docker sisällä](#gemini-regional-errors-inside-docker)
 - [Tärkeitä huomautuksia](#important-notes)
 
 ---
 
-## Pikakäynnistys
+## Pikajuoksu
 
-> **Itse ylläpidetty yhdellä komennolla?** Katso
-> [itseylläpito-opas](../getting-started/SELF_HOST_GUIDE.md) —
-> `docker compose -f docker-compose.selfhost.yml up -d` (julkaistu levykuva +
-> Redis, vain loopback-yhteydet, ei profiilin valintaa). Alla oleva pikakäynnistys on
-> yhden säilön vaihtoehto käyttäjille, joilla Redis on jo käytössä muualla.
+> **Itseisäntä yhdessä komennossa?** Katso [Self-Host Guide](../getting-started/SELF_HOST_GUIDE.md) — `docker compose -f docker-compose.selfhost.yml up -d` (julkaistu kuva + Redis, vain silmukka, ei profiilivalintaa). Alla oleva Quick Run on yhden säilön polku käyttäjille, jotka jo suorittavat Redis muualla.
 
 ```bash
 docker run -d \
@@ -40,13 +39,13 @@ docker run -d \
   --stop-timeout 40 \
   -p 20128:20128 \
   -v omniroute-data:/app/data \
-  diegosouzapw/omniroute:latest
+  cheaperinference/omniroute:latest
 ```
 
-## Ympäristötiedoston käyttäminen
+## Ympäristötiedoston kanssa
 
 ```bash
-# Kopioi ja muokkaa ensin .env-tiedostoa
+# Copy and edit .env first
 cp .env.example .env
 
 docker run -d \
@@ -56,7 +55,7 @@ docker run -d \
   --env-file .env \
   -p 20128:20128 \
   -v omniroute-data:/app/data \
-  diegosouzapw/omniroute:latest
+  cheaperinference/omniroute:latest
 ```
 
 ## Docker Compose
@@ -68,41 +67,65 @@ docker compose --profile base up -d
 # CLI-profiili (Claude Code, Codex ja OpenClaw sisäänrakennettuina)
 docker compose --profile cli up -d
 
-# Isäntäprofiili (ensisijaisesti Linuxille; liittää isännän CLI-binäärit vain luku -tilassa)
+# Isäntäprofiili (ensisijaisesti Linuxille; liittää isäntäjärjestelmän CLI-binäärit vain luku -tilassa)
 docker compose --profile host up -d
 
-# Verkkoprofiili (Chromium/Playwright verkkoistuntopalveluntarjoajia varten)
+# Verkkoprofiili (Chromium/Playwright verkkoistuntoja käyttäville palveluntarjoajille)
 docker compose --profile web up -d
 
-# Yhdistä CLI ja CLIProxyAPI-sivuvaunupalvelu
+# Yhdistä CLI ja CLIProxyAPI-sivukontti
 docker compose --profile cli --profile cliproxyapi up -d
 ```
 
-## Saatavilla olevat profiilit
+## Käytettävissä olevat profiilit
 
-OmniRoute sisältää Compose-profiilit yleisimpiä käyttöönottomalleja varten. Valitse ympäristöösi sopiva profiili.
+OmniRoute sisältää Compose-profiilit yleisimpiä käyttöönottotapoja varten. Valitse ympäristöösi sopiva profiili.
 
-| Profiili        | Palvelu          | Milloin käytetään                                                                                                                                                                         | Komento                                      |
-| --------------- | ---------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | -------------------------------------------- |
-| `base` (oletus) | `omniroute-base` | Käyttöliittymätön palvelin / minimaalinen ajoympäristö ilman mukana toimitettuja palveluntarjoajien komentorivityökaluja                                                                  | `docker compose --profile base up -d`        |
-| `cli`           | `omniroute-cli`  | Agenttipohjaiset työnkulut, jotka kutsuvat komentoja `omniroute providers/setup/doctor` ja mukana toimitettuja komentorivityökaluja (Codex, Claude Code, Droid, OpenClaw)                 | `docker compose --profile cli up -d`         |
-| `host`          | `omniroute-host` | Linux-isännät, jotka tarvitsevat `network_mode`-tyyppisen pääsyn isännän komentorivityökaluihin liittämällä `~/.local/bin`-, `~/.codex`-, `~/.claude`- jne. hakemistot vain luku -tilassa | `docker compose --profile host up -d`        |
-| `cliproxyapi`   | `cliproxyapi`    | Suorita [CLIProxyAPI](https://github.com/router-for-me/CLIProxyAPI)-sivupalvelu portissa `8317` ylävirran komentoriviliikenteen välittämistä varten                                       | `docker compose --profile cliproxyapi up -d` |
-| `web`           | `omniroute-web`  | Selaimen vaativat verkkoistuntopalveluntarjoajat: `gemini-web`, `claude-web`, `claude-turnstile` (koostaa `runner-web`-ympäristön, Chromium mukana)                                       | `docker compose --profile web up -d`         |
+| Profiili        | Palvelu          | Käyttötilanne                                                                                                                                                                  | Komento                                      |
+| --------------- | ---------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ | -------------------------------------------- |
+| `base` (oletus) | `omniroute-base` | Graafisetta käyttöliittymää käyttämätön palvelin / minimaalinen ajoympäristö, ei sisällytettyjä palveluntarjoajien CLI-työkaluja                                               | `docker compose --profile base up -d`        |
+| `cli`           | `omniroute-cli`  | Agenttipohjaiset työnkulut, jotka kutsuvat komentoja `omniroute providers/setup/doctor` ja sisällytettyjä CLI-työkaluja (Codex, Claude Code, Droid, OpenClaw)                  | `docker compose --profile cli up -d`         |
+| `host`          | `omniroute-host` | Linux-isännät, jotka haluavat `network_mode`-tyyppisen pääsyn isännän CLI-työkaluihin liittämällä `~/.local/bin`-, `~/.codex`-, `~/.claude`-hakemistot jne. vain luku -tilassa | `docker compose --profile host up -d`        |
+| `cliproxyapi`   | `cliproxyapi`    | Suorita [CLIProxyAPI](https://github.com/router-for-me/CLIProxyAPI)-sivukontti portissa `8317` ylätason CLI-välitystä varten                                                   | `docker compose --profile cliproxyapi up -d` |
+| `web`           | `omniroute-web`  | Selainta tarvitsevat verkkoistuntopalveluntarjoajat: `gemini-web`, `claude-web`, `claude-turnstile` (koostaa `runner-web`-vaiheen, Chromium sisältyy)                          | `docker compose --profile web up -d`         |
 
-> Useita profiileja voidaan yhdistää: `docker compose --profile cli --profile cliproxyapi up -d`.
+> Useita profiileja voi yhdistää: `docker compose --profile cli --profile cliproxyapi up -d`.
+
+## Säiliön kovettuminen
+
+`docker-compose.yml` : `base`, `web`, `cli` ja `host` -sovelluspalvelut käyttävät `cap_drop: [ALL]` ja `no-new-privileges:true` -suojausvaihtoehtoa. Kuva toimii ei-root-käyttäjänä `node` ja kuuntelee korkeita portteja, joten se ei tarvitse Linux -ominaisuuksia. Suojausvaihtoehto estää prosesseja saamasta oikeuksia setuid-binäärien kautta.
+
+Vain `cli` profiili kiinnittää automaattisen päivityksen Docker -liittimen. Katso kohta [Escape Hatch: määritä säilön oma CLIs](#escape-hatch-configure-the-containers-own-clis-use-sparingly) tietoturvavaikutuksista.
+
+Päätiedostojärjestelmä pysyy oletusarvoisesti kirjoitettavana. `cli` profiili kirjoittaa CLI -määritykset ja välimuistit säilön kotihakemistoon, `web` profiili tallentaa Chromium-istunnon tilan ja Next.js ajoaika voi kirjoittaa välimuistia `/app/data` ulkopuolelle.
+
+Jos haluat kokeilla vain luku -tilassa olevaa juuritiedostojärjestelmää `base` profiililla, tallenna tämä nimellä `docker-compose.override.yml` kohdan `docker-compose.yml` viereen. Compose lukee ohituksen automaattisesti.
+
+```yaml
+services:
+  omniroute-base:
+    read_only: true
+    tmpfs:
+      - /tmp
+```
+
+```bash
+docker compose --profile base up -d
+```
+
+Nykyinen `/app/data` kiinnitys pysyy kirjoitettavana. Testaa työkuormasi ennen kuin käytät tätä ohitusta tuotannossa, koska se saattaa joutua kirjoittamaan muille poluille.
 
 ## Isäntäkoneen CLI-työkalujen määrittäminen, kun OmniRoute toimii Dockerissa
 
 `omniroute setup-codex`, `setup-claude`, `config set <tool>` ja hallintapaneelin
-**Tallenna määritykset** -painike kirjoittavat kaikki tiedostoja, kuten `~/.codex/*.config.toml`. Näillä poluilla
-on merkitystä vain siinä koneessa, jossa CLI:tä todella suoritetaan. Jos komennot suoritetaan
+**Tallenna määritykset** -painike kirjoittavat tiedostoja, kuten `~/.codex/*.config.toml`. Näillä poluilla
+on merkitystä vain koneessa, jossa CLI:tä käytetään. Jos komennot suoritetaan
 säilön sisällä, tiedostot kirjoitetaan säilön omaan kotihakemistoon (`/home/node` —
-levykuva käyttää asetusta `USER node`), josta mikään isäntäkoneen CLI ei niitä koskaan lue ja jossa ne
+levykuva käyttää määritystä `USER node`), josta yksikään isäntäkoneen CLI ei lue niitä ja jonka sisältö
 hävitetään heti, kun säilö luodaan uudelleen.
 
 OmniRoute tunnistaa tämän ja kieltäytyy kirjoittamasta antaen sen sijaan ohjeet,
-eikä ilmoita onnistumisesta, jota et voi hyödyntää: CLI päättyy koodilla `2`, ja API vastaa koodilla `422`
+eikä ilmoita onnistumisesta, jota et voisi hyödyntää: CLI palauttaa lopetuskoodin `2`, ja API vastaa koodilla `422`
 sekä arvolla `containerEphemeralTarget: true`.
 
 ### Suositus: suorita CLI isäntäkoneessa ja OmniRoute Dockerissa
@@ -113,18 +136,18 @@ Säilö tarjoaa API:n; CLI määrittää isäntäkoneesi työkalut.
 docker compose --profile base up -d
 
 npm install -g omniroute
-omniroute connect http://localhost:20128   # kohdista CLI säilöön
-omniroute setup-codex                      # kirjoittaa isäntäkoneesi todelliseen ~/.codex-hakemistoon
+omniroute connect http://localhost:20128   # ohjaa CLI käyttämään säilöä
+omniroute setup-codex                      # kirjoittaa isäntäkoneesi oikeaan ~/.codex-hakemistoon
 ```
 
 Tämä on oikea valinta, kun Codex, Claude Code, Cursor tai vastaava toimii
-kannettavassasi — kuten tavallisesti.
+kannettavallasi — kuten tavallisesti.
 
 ### Vaihtoehto: liitä isäntäkoneen määrityshakemistot bind-liitoksina (`host`-profiili)
 
-Jos haluat säilön itsensä kirjoittavan isäntäkoneesi määrityksiin, liitä
-hakemistot säilöön ja aseta `CLI_CONFIG_HOME` osoittamaan liitoksen juureen. `host`-profiili
-tekee tämän jo valmiiksi:
+Jos haluat säilön kirjoittavan isäntäkoneesi määrityksiä, liitä
+hakemistot säilöön ja aseta `CLI_CONFIG_HOME` osoittamaan liitoksen juurihakemistoon. `host`-profiili
+tekee tämän valmiiksi:
 
 ```yaml
 environment:
@@ -137,42 +160,42 @@ volumes:
 
 Bind-liitos tekee polusta luotettavan: OmniRoute lukee tiedoston
 `/proc/self/mountinfo` ja sallii kirjoittamisen liitettyihin polkuihin (sekä hakemistoihin,
-joiden alihakemistot ovat liitoksia, mikä vastaa täsmälleen yllä olevaa `/host-home`-rakennetta), mutta
+joiden alihakemistot ovat liitoksia, kuten yllä oleva `/host-home`-rakenne), mutta
 kieltäytyy edelleen kirjoittamasta liittämättömiin polkuihin.
 
 ### Poikkeusratkaisu: määritä säilön omat CLI:t (käytä harkiten)
 
 Kun CLI:t todella sijaitsevat säilön sisällä (`cli`-profiili), kirjoittaminen
-on tarkoituksellista. Anna `--allow-container-write` mille tahansa `setup-*`-komennolle tai aseta
-palvelimelle `OMNIROUTE_ALLOW_CONTAINER_CONFIG_WRITE=true`. Kirjoittaminen suoritetaan,
-mutta samalla annetaan varoitus siitä, etteivät muutokset säily säilön poistamisen jälkeen.
+on tarkoituksellista. Anna valitsin `--allow-container-write` mille tahansa `setup-*`-komennolle tai aseta
+palvelimelle `OMNIROUTE_ALLOW_CONTAINER_CONFIG_WRITE=true`. Kirjoitus suoritetaan
+varoittaen, ettei se säily säilön uudelleenluonnin jälkeen.
 
 > **Tietoturvavaroitus — `cli`-profiili + `docker.sock`-liitos.**
 > `cli`-profiili liittää `/var/run/docker.sock`-tiedoston bind-liitoksena, jotta säilön sisäinen
-> automaattinen päivittäjä voi luoda pinon uudelleen isäntäkoneen daemonin kautta
-> (`src/lib/system/autoUpdate.ts` tarkistaa kyseisen socketin olemassaolon ja ohittaa
-> Docker-polun, kun sitä ei ole). Tämä socket on **isäntäkoneen root-tason luottamusraja**:
-> kaikki, mikä pääsee käyttämään sitä, voi hallita isäntäkoneen Docker-daemonia
-> root-oikeuksin — se voi luoda, tarkastella, pysäyttää ja poistaa minkä tahansa isäntäkoneen säilön.
+> automaattinen päivitystoiminto voi luoda pinon uudelleen isäntäkoneen taustapalvelun kautta
+> (`src/lib/system/autoUpdate.ts` tarkistaa kyseisen socketin ja ohittaa
+> Docker-polun, kun sitä ei ole). Kyseinen socket on **isäntäkoneen root-tason luottamusraja**:
+> mikä tahansa siihen yhteyden saava voi ohjata isäntäkoneen Docker-taustapalvelua
+> root-oikeuksilla — se voi luoda, tarkastella, pysäyttää ja poistaa minkä tahansa isäntäkoneen säilön.
 > Seuraukset:
 >
 > 1. **Älä koskaan avaa `cli`-profiilin porttia verkkoon.** Julkaise
 >    se osoitteessa `127.0.0.1` (`ports: "127.0.0.1:${DASHBOARD_PORT:-20128}:..."`)
->    — lähiverkosta saavutettava `cli`-profiili muuttaa minkä tahansa hallintapaneelitason RCE-haavoittuvuuden
+>    — lähiverkosta saavutettava `cli`-profiili muuttaa minkä tahansa hallintapaneelitason koodin etäsuoritushaavoittuvuuden
 >    isäntäkoneen täydelliseksi vaarantumiseksi.
-> 2. **Älä liitä mitään ylimääräisiä isäntäkoneen hakemistoja `cli`-profiiliin.**
->    Docker-socket yhdessä minkä tahansa lisäliitoksen kanssa antaa säilölle täydet
+> 2. **Älä liitä ylimääräisiä isäntäkoneen hakemistoja `cli`-profiiliin.**
+>    Docker-socket yhdessä minkä tahansa muun liitoksen kanssa antaa säilölle täydet
 >    luku- ja kirjoitusoikeudet tiedostojärjestelmääsi ja isäntäkoneesi määrityksiin. Jos työkalun on
->    nähtävä projekti, suorita se paikallisesti CLI-binäärillä — älä liitä projektia
+>    päästävä käsiksi projektiin, suorita se paikallisesti CLI-binäärillä — älä liitä projektia
 >    `cli`-säilöön.
 >
 > Jos et tarvitse säilön sisäistä automaattista päivitystä, jätä `cli`-profiili pois käytöstä
-> (`COMPOSE_PROFILES=core,redis` tai lyhyempi). Muut profiilit eivät
+> (`COMPOSE_PROFILES=core,redis` tai lyhyempi arvo). Muut profiilit eivät
 > liitä Docker-socketia.
 >
-> Katso `docs/security/MITM-TPROXY-DECRYPT.md` (gitissä; sitä ei koota `/docs`-hakemistoon), jossa kuvataan aiheeseen liittyvä
-> MITM-uhkamalli, sekä `docs/security/SUPPLY_CHAIN.md`, jossa kuvataan
-> `codex`/`claude-code`/`droid`/`openclaw`-binäärien alkuperäketju.
+> Katso aiheeseen liittyvä MITM-uhkamalli tiedostosta `docs/security/MITM-TPROXY-DECRYPT.md` (gitissä; ei käännetä osaksi `/docs`-hakemistoa)
+> sekä `codex`/`claude-code`/`droid`/`openclaw`-binäärien alkuperäketju
+> tiedostosta `docs/security/SUPPLY_CHAIN.md`.
 
 ## Redis-sivuvaunu
 
@@ -181,7 +204,7 @@ OmniRoute käyttää Redisiä hajautetun nopeusrajoittimen ja jaetun välimuisti
 | Tieto                  | Arvo                                       |
 | ---------------------- | ------------------------------------------ |
 | Levykuva               | `redis:7-alpine`                           |
-| Kontin nimi            | `omniroute-redis`                          |
+| Säilön nimi            | `omniroute-redis`                          |
 | Sisäinen portti        | `6379`                                     |
 | Isäntäportti (ohitus)  | `REDIS_PORT` (oletuksena `6379`)           |
 | Isäntäsidonta (ohitus) | `REDIS_BIND_HOST` (oletuksena `127.0.0.1`) |
@@ -191,62 +214,62 @@ OmniRoute käyttää Redisiä hajautetun nopeusrajoittimen ja jaetun välimuisti
 Liittyvät ympäristömuuttujat:
 
 - `REDIS_URL` — sovellukseen syötettävä yhteysmerkkijono (oletuksena `redis://redis:6379`).
-- `REDIS_PORT` — Redis-kontin isäntäpuolen porttimääritys.
+- `REDIS_PORT` — Redis-säilön isäntäpuolen porttimääritys.
 - `REDIS_BIND_HOST` — isäntäverkkoliitäntä, jossa portti julkaistaan. Oletuksena `127.0.0.1`.
 
-> **Miksi oletuksena loopback:** sivuvaunu suoritetaan ilman `requirepass`-asetusta, ja sovellus-
-> kontit käyttävät sitä Compose-verkon kautta (`redis:6379`) — julkaistu portti on
-> tarkoitettu vain isäntäpuolen työkaluille (`redis-cli`, paikallinen `npm run dev`). Julkaiseminen
-> osoitteessa `0.0.0.0` paljastaisi todentamattoman Redis-palvelun kaikille lähiverkkosi laitteille. Jos asetat
+> **Miksi oletuksena loopback:** sivuvaunu suoritetaan ilman `requirepass`-asetusta, ja sovellussäilöt
+> käyttävät sitä compose-verkon kautta (`redis:6379`) — julkaistu portti on tarkoitettu
+> vain isäntäpuolen työkaluille (`redis-cli`, paikallinen `npm run dev`). Julkaiseminen osoitteessa
+> `0.0.0.0` altistaisi todentamattoman Redis-palvelimen kaikille lähiverkkosi laitteille. Jos asetat
 > `REDIS_BIND_HOST=0.0.0.0`, lisää myös `--requirepass` palvelun `command:`-määritykseen.
 
-**Redisin poistamista käytöstä** ei suositella (nopeusrajoitin siirtyy heikompaan muistinsisäiseen varajärjestelmään). Jos se on välttämätöntä, poista `redis:`-palvelulohko tiedostosta `docker-compose.yml`, kommentoi se pois tai skaalaa palvelu nollaan:
+**Redisin poistamista käytöstä** ei suositella (nopeusrajoitin siirtyy käyttämään heikompaa muistinsisäistä vararatkaisua). Jos se on välttämätöntä, poista `redis:`-palvelulohko tiedostosta `docker-compose.yml`, kommentoi se pois tai skaalaa palvelu nollaan:
 
 ```bash
 docker compose up -d --scale redis=0
 ```
 
-## Tuotantokäytön Compose
+## Tuotanto Säveltää
 
-Käytä tiedostoa `docker-compose.prod.yml`, kun haluat suorittaa eristetyn tuotantovedoksen kehitysympäristön rinnalla.
+Käytä `docker-compose.prod.yml` eristetyn tuotannon tilannekuvan saamiseksi kehittäjän rinnalla.
 
-| Tieto                         | Arvo                                                                                         |
-| ----------------------------- | -------------------------------------------------------------------------------------------- |
-| Tiedosto                      | `docker-compose.prod.yml`                                                                    |
-| Hallintapaneelin oletusportti | `PROD_DASHBOARD_PORT=20130` (yhdistetty sisäiseen `${DASHBOARD_PORT:-20128}`-porttiin)       |
-| API:n oletusportti            | `PROD_API_PORT=20131`                                                                        |
-| Levykuva                      | `omniroute:prod` (koostettu `runner-cli`-kohteesta)                                          |
-| Redis-kontti                  | `omniroute-redis-prod` (`redis:8.6.2`, erillinen `redis-prod-data`-taltio)                   |
-| Datataltio                    | `omniroute-prod-data` (nimetty ja säilyy uudelleenkoostamisten välillä)                      |
-| Terveystarkistukset           | `node healthcheck.mjs` + `redis-cli ping`; `depends_on` on ehdollistettu Redisin terveydelle |
+| Yksityiskohta           | Arvo                                                                                |
+| ----------------------- | ----------------------------------------------------------------------------------- |
+| Tiedosto                | `docker-compose.prod.yml`                                                           |
+| Kojelaudan oletusportti | `PROD_DASHBOARD_PORT=20130` (kartoitettu sisäiseen `${DASHBOARD_PORT:-20128}`:hen)  |
+| Oletus API portti       | `PROD_API_PORT=20131`                                                               |
+| Kuva                    | `omniroute:prod` (rakennettu `runner-cli` kohteesta)                                |
+| Redis kontti            | `omniroute-redis-prod` (`redis:8.8.5`, omistettu `redis-prod-data` tilavuus)        |
+| Tietojen määrä          | `omniroute-prod-data` (nimeltään, säilyi läpi uusintojen)                           |
+| Terveystarkastukset     | `node healthcheck.mjs` + `redis-cli ping`, `depends_on` aidatulla Redis terveydellä |
 
-Käyttö:
+Käyttöohjeet:
 
 ```bash
-# Koosta ja käynnistä tuotantopino
+# Build & start the production stack
 docker compose -f docker-compose.prod.yml up -d --build
 
-# Seuraa lokeja
+# Stream logs
 docker compose -f docker-compose.prod.yml logs -f
 
-# Pysäytä ja poista pino (säilytä taltiot)
+# Tear down (keep volumes)
 docker compose -f docker-compose.prod.yml down
 ```
 
-Tuotantopino toimii rinnakkain kehitysympäristön Compose-pinon kanssa (eri konttien nimet, portit ja taltiot), joten voit jatkaa paikallista kehitystä tuotantoympäristön pysyessä käynnissä.
+Tuotantopino toimii rinnakkain kehitystyön kanssa (eri säilön nimet, portit ja volyymit), joten voit jatkaa iterointia paikallisesti tuotannon jatkuessa.
 
 ## Dockerfile-vaiheet
 
-Repositorio sisältää monivaiheisen Dockerfilen (`Dockerfile`). Käytettävissä on neljä vaihetta; valitse käyttötarkoitukseesi sopiva `target`.
+Arkisto toimittaa monivaiheisen Docker-tiedoston (`Dockerfile`). Neljä vaihetta on esillä; Valitse oikea `target` käyttötapauksiisi.
 
-| Vaihe         | Peruslevykuva         | Tarkoitus                                                                                                                                                                                                                                                                                                                   |
-| ------------- | --------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `builder`     | `node:26-trixie-slim` | Asentaa riippuvuudet (`npm ci --legacy-peer-deps`) ja suorittaa komennon `npm run build` (oletuksena Turbopack — katso alta Koontiaikaiset resurssit)                                                                                                                                                                       |
-| `runner-base` | `node:26-trixie-slim` | Tuotantoajoympäristö, joka sisältää Next.js:n itsenäisen tulosteen. **Palveluntarjoajien komentorivityökaluja ei sisällytetä.**                                                                                                                                                                                             |
-| `runner-cli`  | `runner-base`         | Lisää paketit `git`, `docker.io`, `docker-compose` ja globaalit komentorivityökalut: `@openai/codex`, `@anthropic-ai/claude-code`, `droid`, `openclaw`. **Valitse tämä agenttipohjaisiin työnkulkuihin.**                                                                                                                   |
-| `runner-web`  | `runner-base`         | Lisää Playwrightin ja Chromium-selaimen (`--with-deps`) verkkoistuntopalveluntarjoajia varten: `gemini-web`, `claude-web`, `claude-turnstile`. **Valitse tämä käyttäessäsi kyseisiä palveluntarjoajia** — tavallinen levykuva epäonnistuu pyyntöä käsiteltäessä ilman sitä (katso Julkaisukanavat-kohdan `-web`-huomautus). |
+| Vaihe         | Peruskuva             | Tarkoitus                                                                                                                                                                                                                                                                                     |
+| ------------- | --------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `builder`     | `node:26-trixie-slim` | Asentaa deps:n (`npm ci --legacy-peer-deps`) ja suorittaa `npm run build` (Turbopack oletuksena — katso rakennusaikaresurssit alla)                                                                                                                                                           |
+| `runner-base` | `node:26-trixie-slim` | Tuotannon suoritusaika erillisellä Next.js lähdöllä.** Ei palveluntarjoajan CLIs pakettia.**                                                                                                                                                                                                  |
+| `runner-cli`  | `runner-base`         | Lisää `git`, `docker.io`, `docker-compose` ja globaalin CLIs: `@openai/codex`, `@anthropic-ai/claude-code`, `droid`, `openclaw`.** Valitse tämä agenttityönkulkua varten.**                                                                                                                   |
+| `runner-web`  | `runner-base`         | Lisää Playwright + Chromium-selaimen (`--with-deps`) verkkoistuntojen tarjoajille: `gemini-web`, `claude-web`, `claude-turnstile`.** Valitse tämä, kun käytät näitä palveluntarjoajia** — tavallinen kuva epäonnistuu pyynnöstä ilman sitä (katso `-web` huomautus kohdassa Julkaisukanavat). |
 
-Koosta tietty kohde manuaalisesti:
+Luo tietty kohde manuaalisesti:
 
 ```bash
 docker build --target runner-base -t omniroute:base .
@@ -254,42 +277,19 @@ docker build --target runner-cli  -t omniroute:cli  .
 docker build --target runner-web  -t omniroute:web  .
 ```
 
-### Koontiaikaiset resurssit
+### Rakennusaikaresurssit
 
-Kolme koontiargumenttia ohjaa `builder`-vaiheen resurssienkulutusta. Ne vaikuttavat vain koontiaikana —
-`OMNIROUTE_MEMORY_MB` (alla) on erillinen ajonaikainen asetus.
+Kolme rakennusargumenttia hallitsee `builder` lavan hintaa. Ne ovat vain rakennusaikaisia. — `OMNIROUTE_MEMORY_MB` (alla) on erillinen ajonaikainen nuppi.
 
-| Koontiargumentti            | Oletus | Vaikutus                                                                                                           |
-| --------------------------- | ------ | ------------------------------------------------------------------------------------------------------------------ |
-| `OMNIROUTE_USE_TURBOPACK`   | `0`    | `0` käyttää webpackia: pienempi muistin huippukulutus, hitaampi. `1` ottaa Turbopackin käyttöön.                   |
-| `OMNIROUTE_BUILD_MEMORY_MB` | `6144` | V8-keon yläraja (`--max-old-space-size`) käynnistetylle `next build` -prosessille.                                 |
-| `OMNIROUTE_BUILD_WORKERS`   | `2`    | Syöttää arvon muuttujalle `CIRCLE_NODE_TOTAL`; Next johtaa siitä `workers = N - 1` sivutietojen keräämistä varten. |
+| Rakenna arg                 | Oletus | Vaikutus                                                                                              |
+| --------------------------- | ------ | ----------------------------------------------------------------------------------------------------- |
+| `OMNIROUTE_USE_TURBOPACK`   | `0`    | `0` rakentaa verkkopaketin avulla: pienempi huippumuisti, hitaampi. `1` valitsee Turbopack:n.         |
+| `OMNIROUTE_BUILD_MEMORY_MB` | `6144` | V8 kasan katto (`--max-old-space-size`) syntyneelle `next build`: lle .                               |
+| `OMNIROUTE_BUILD_WORKERS`   | `2`    | Syötteet `CIRCLE_NODE_TOTAL`; Seuraavaksi johdetaan `workers = N - 1` sivutietojen keräämistä varten. |
 
-`OMNIROUTE_BUILD_WORKERS` on asetus, jota kannattaa suurentaa tehokkaassa koontiympäristössä ja jota kannattaa
-epäillä, kun rajoitettu koonti kaatuu **sen jälkeen**, kun `✓ Compiled successfully` on tullut näkyviin. Jokainen
-sivutietojen käsittelijä on oma prosessinsa, samoin kuin ylätason `next build` itse;
-todellisella VPS-palvelimella tehdyssä toisinnuksessa (ongelma #7518) kunkin prosessin RSS-muistin huippukulutukseksi mitattiin
-~4.5 GB riippumatta `NODE_OPTIONS`-kekolipusta (Turbopack kääntää käyttäen
-natiivia Rust-muistia V8-keon ulkopuolella). Oletusarvo `2` (→ 1 käsittelijä, yhteensä 2
-prosessia) on mitoitettu julkaisuputken käyttämille GitHubin ylläpitämille suorittimille, joissa on
-16 GB muistia / 4 vCPU:ta. Arvolla `8` (→ 7 käsittelijää) kyseisen suorittimen muisti loppui ja
-buildkit keskeytti vaiheen virheeseen `ResourceExhausted: ... cannot allocate memory`;
-edes `3` (→ 2 käsittelijää) ei mahtunut muistiin, kun prosessikohtainen RSS mitattiin
-suoraan sen sijaan, että se olisi päätelty. `tests/unit/docker-build-memory-budget.test.ts`
-tekee laskutoimitukset mitatun arvon perusteella ja epäonnistuu, jos jompikumpi asetus
-ylittää suorittimen kapasiteetin.
+`OMNIROUTE_BUILD_WORKERS` on se, joka kasvattaa suuren rakentajan varassa ja joka epäilee, kun rajoitettu rakenne kuolee** jälkeen** `✓ Compiled successfully`. Jokainen sivutietotyöntekijä on oma prosessinsa, samoin kuin emo- `next build` itse; elävä VPS -toisto (ongelma #7518) mittasi kunkin prosessin huipun RSS arvolla ~ 4,5 GB riippumatta `NODE_OPTIONS` -keon lipusta (Turbopack kääntää native/Rust muistiin V8-keon ulkopuolella). Oletusarvo `2` (→ 1 työntekijä, yhteensä 2 prosessia) on mitoitettu julkaisuputken käyttämille 16 GB / 4 vCPU GitHub-isännöidylle juoksijalle. Kohdassa `8` (→ 7 työntekijää) tuon juoksijan muisti loppui ja buildkit epäonnistui vaiheessa `ResourceExhausted: ... cannot allocate memory`; `3` (→ 2 työntekijää) ei vieläkään sopinut, kun prosessikohtainen RSS mitattiin suoraan päätelmien sijaan. `tests/unit/docker-build-memory-budget.test.ts` suorittaa aritmeettisen laskennan mitattua lukua vastaan ja epäonnistuu, jos jompikumpi nuppi kasvaa juoksijan ulkopuolelle.
 
-Turbopack kääntää käyttäen natiivia Rust-muistia, joka sijaitsee **V8-keon ulkopuolella**, joten
-`OMNIROUTE_BUILD_MEMORY_MB` ei rajoita sitä. Isännällä, jolla on muistirajoitus,
-OOM-killer lähettää koonnille SIGKILL-signaalin ilman minkäänlaista virhetekstiä — koonti vain
-pysähtyy kesken `Creating an optimized production build` -vaiheen, mikä vaikuttaa pikemminkin
-jumittumiselta kuin muistin loppumiselta. Tämän vuoksi `Dockerfile` käyttää oletuksena webpackia
-(`OMNIROUTE_USE_TURBOPACK=0`), toisin kuin `npm run dev` / `npm run build`, joissa
-Turbopack on koodin oletus: pelkkä `docker build .` ilman koontiargumentteja (jonka
-Railway ja muut yhden napsautuksen isännät suorittavat) ei saa kaatua hiljaisesti muistirajoitetussa
-koontiympäristössä. Julkaistut levykuvat välittävät jo asetuksen `OMNIROUTE_USE_TURBOPACK=0`
-eksplisiittisesti tiedostossa `docker-publish.yml`. Jos koontiympäristössä on runsaasti RAM-muistia, ota
-Turbopack käyttöön nopeampaa koontia varten:
+Turbopack kokoaa alkuperäiseen ruosteen muistiin, joka elää** ulkopuolella** V8-kasa, joten `OMNIROUTE_BUILD_MEMORY_MB` ei sido sitä. Isännässä, jossa on muistikatto OOM killer SIGKILLed kooppaa ilman virhetekstiä. — se yksinkertaisesti pysähtyy `Creating an optimized production build` puoliväliin, mikä on pikemminkin jumittua kuin muistin loppumista. Tästä syystä `Dockerfile` on oletuksena webpack (`OMNIROUTE_USE_TURBOPACK=0`), toisin kuin `npm run dev` / `npm run build`, jossa Turbopack on oletuskoodi: paljas `docker build .`, jossa ei ole koontiargeja (mitä Railway ja muut yhden napsautuksen isännät suorittavat) ei saa kuolla hiljaa muistirajoitteisessa rakentajassa. Julkaistut kuvat ohittavat jo `OMNIROUTE_USE_TURBOPACK=0` nimenomaisesti `docker-publish.yml` ssä. Rakennustyökalussa, jossa on runsaasti RAM, valitse Turbopack nopeampaa rakentamista varten:
 
 ```bash
 docker build --target runner-base \
@@ -297,89 +297,76 @@ docker build --target runner-base \
   -t omniroute:base .
 ```
 
-`webpackBuildWorker` on käytössä, joten `next build` suorittaa sekä ylätason prosessin **että** käsittelijäprosessin,
-ja kumpikin noudattaa `OMNIROUTE_BUILD_MEMORY_MB`-arvoa erikseen. Mitoita säilön
-muistiraja karkeasti yli kaksinkertaiseksi tähän arvoon nähden, älä vain sen suuruiseksi.
+`webpackBuildWorker` on käytössä, joten `next build` suorittaa ylätason** ja** työntekijäprosessi ja jokainen kunnioittaa `OMNIROUTE_BUILD_MEMORY_MB` erikseen. Kokoa säiliön katto noin kaksinkertaiseksi, ei kerran.
 
-Tällä lähdekoodipuulla mitattuna (`--target runner-base`, `OMNIROUTE_BUILD_MEMORY_MB=6144`):
+Tästä puusta mitattuna (`--target runner-base`, `OMNIROUTE_BUILD_MEMORY_MB=6144`):
 
-| Niputtaja | Säilön muistiraja | Tulos                                   |
-| --------- | ----------------- | --------------------------------------- |
-| Turbopack | 8 GiB / 16 GiB    | OOM-keskeytys molemmilla, hiljaisesti   |
-| webpack   | 8 GiB             | koontikäsittelijä sai SIGKILL-signaalin |
-| webpack   | 12 GiB            | onnistui, huippukulutus 11.1 GiB        |
+| Bundler       | Kontin katto   | Tulos                         |
+| ------------- | -------------- | ----------------------------- |
+| Turbopack     | 8 GiB / 16 GiB | OOM tappoi molemmissa, hiljaa |
+| verkkopaketti | 8 GiB          | rakentaa työntekijä SIGKILLed |
+| verkkopaketti | 12 GiB         | onnistui, huippu oli 11,1 GiB |
 
-### Ajonaikaiset oletusarvot
+### Ajonaikaiset oletusasetukset
 
-`runner-base`-vaiheen viemät oletusarvot: `PORT=20128`, `HOSTNAME=0.0.0.0`, `OMNIROUTE_MEMORY_MB=1024`, `NODE_OPTIONS=--max-old-space-size=1024`, `DATA_DIR=/app/data`, `OMNIROUTE_MIGRATIONS_DIR=/app/migrations`.
+`runner-base`:n viemät oletukset: `PORT=20128`, `HOSTNAME=0.0.0.0`, `OMNIROUTE_MEMORY_MB=1024`, `NODE_OPTIONS=--max-old-space-size=1024`, `DATA_DIR=/app/data`, `OMNIROUTE_MIGRATIONS_DIR=/app/migrations`.
 
-Muistin toiminta Dockerissa:
+Muistin käyttäytyminen Docker:
 
-- Näköistiedosto asettaa arvon `OMNIROUTE_MEMORY_MB=1024` ja johtaa siitä arvon `NODE_OPTIONS=--max-old-space-size=1024`.
-- Varsinaisen palvelinprosessin käynnistää itsenäinen käynnistysohjelma, joka lukee muuttujan `OMNIROUTE_MEMORY_MB` ja lisää valitsimen `--max-old-space-size=<OMNIROUTE_MEMORY_MB>`.
-- Node käyttää viimeistä toistettua `--max-old-space-size`-arvoa, joten `OMNIROUTE_MEMORY_MB` määrittää Dockerissa käytettävän todellisen kekomuistin rajan.
-- Koska näköistiedosto asettaa sen aina, käynnistysohjelman oma RAM-muistin mukaan kalibroitu varajärjestely ei koskaan tule käyttöön Dockerissa. Kasvata arvoa nimenomaisesti työkuorman mukaan (katso alla oleva taulukko). `2048` on edelleen liian pieni koodausagenttien `/v1/responses`-pyynnöille.
+- Kuva asettaa `OMNIROUTE_MEMORY_MB=1024` ja johtaa `NODE_OPTIONS=--max-old-space-size=1024` siitä.
+- Varsinaisen palvelinprosessin käynnistää erillinen käynnistysohjelma, joka lukee `OMNIROUTE_MEMORY_MB` ja liittää `--max-old-space-size=<OMNIROUTE_MEMORY_MB>`.
+- Solmu käyttää viimeistä toistettua `--max-old-space-size` arvoa, joten `OMNIROUTE_MEMORY_MB` -asetus ohjaa tehollista Docker -keon rajaa.
+- Koska kuva määrittää sen aina, kantoraketin oma RAM-kalibroitu varatoiminto ei ole koskaan voimassa Docker-kohdassa. Nosta sitä nimenomaisesti työmäärää varten (taulukko alla). `2048` on edelleen liian pieni koodausagentille `/v1/responses`.
 
-### Koodausagenttien RAM-muisti suorituksen aikana
+### Ajonaikainen RAM koodausagenteille
 
-Dockerin 1 GiB:n oletusarvo on hallintapaneelin ja kevyen keskustelun vähimmäistaso, ei tuotantokäyttöön sopiva koko. Pitkät `POST /v1/responses` -pyyntörungot (satoja viestejä, kymmeniä työkaluja) säilyttävät pakkauksen aikana muistissa useita graafeja. Kaksi päällekkäistä, kooltaan noin 3 MiB:n / noin 750 000 tokenin pyyntöä ovat keskeyttäneet V8:n **12 GiB:n** old-space-muistilla (`FATAL ERROR: Reached heap limit`) ja aiheuttaneet myös 16 GiB:n cgroup OOM -tilanteen. Katso [#7849](https://github.com/diegosouzapw/OmniRoute/issues/7849).
+Oletusarvo 1 GiB Docker on dashboard/light-chat lattia, ei tuotantokoko. Pitkät `POST /v1/responses` kappaleet (satoja viestejä, kymmeniä työkaluja) säilyttävät useita muistissa olevia kuvaajia pakkauksen aikana. Kaksi päällekkäistä ~ 3 MiB / ~ 750k-token -pyyntöä on keskeyttänyt V8:n** 12 GiB** old-space (`FATAL ERROR: Reached heap limit`) ja osui myös 16 GiB cgroup OOM. Katso [#7849](https://github.com/cheaper-inference/OmniRoute/issues/7849).
 
-Mitoita **cgroupin `--memory` kekomuistia suuremmaksi** — natiivipuskurit, SQLite ja pakkauksen välitulokset sijaitsevat V8:n ulkopuolella.
+Koko** cgroup `--memory` kasan yläpuolella** — alkuperäiset puskurit, SQLite ja pakkausvälituotteet ovat V8:n ulkopuolella.
 
-| Työkuorma                                          | `OMNIROUTE_MEMORY_MB`           | Säilö / cgroup                  | Huomautukset                                                                                                                      |
-| -------------------------------------------------- | ------------------------------- | ------------------------------- | --------------------------------------------------------------------------------------------------------------------------------- |
-| Hallintapaneeli, yksi kevyt keskustelu             | `1024` (näköistiedoston oletus) | ≥2 GiB                          |                                                                                                                                   |
-| Yksi koodausagentti (Claude/Codex/Grok)            | `8192`                          | ≥10 GiB                         | Tyypillinen yhden istunnon `/v1/responses`                                                                                        |
-| Kaksi samanaikaista pitkää `/v1/responses`-pyyntöä | `10240`–`12288`                 | ≥12–16 GiB                      | Mitattu V8:n keskeytys noin 12 GiB:n kekomuistilla                                                                                |
-| Vähintään kolme samanaikaista pitkää kontekstia    | älä suorita yhdessä prosessissa | sarjallista / lisää RAM-muistia | Raskaiden pyyntöjen oletusraja on yksi samanaikainen pyyntö; sen kasvattaminen ilman lisämuistia aiheuttaa keskeytyksen uudelleen |
+| Työmäärä                                | `OMNIROUTE_MEMORY_MB`     | Säiliö / cryhmä       | Huomautuksia                                                                                             |
+| --------------------------------------- | ------------------------- | --------------------- | -------------------------------------------------------------------------------------------------------- |
+| Kojelauta, yksi kevyt keskustelu        | `1024` (kuvan oletusarvo) | ≥2 GiB                |                                                                                                          |
+| Yksi koodausagentti (Claude/Codex/Grok) | `8192`                    | ≥10 GiB               | Tyypillinen yhden istunnon `/v1/responses`                                                               |
+| Kaksi yhtä aikaa pitkää `/v1/responses` | `10240`–`12288`           | ≥12–16 GiB            | Mitattu V8-katkos ~ 12 GiB -kekassa                                                                      |
+| Kolme + yhtä aikaa pitkää kontekstia    | älä käytä yhtä prosessia  | serialize / lisää RAM | Raskaan sarjan oletuspääsy on 1 lennon aikana; sen nostaminen ilman RAM ottaa abortin uudelleen käyttöön |
 
-Paljaalla raudalla `omniroute serve` kalibroi arvoksi noin 35 % RAM-muistista (rajattuna välille `[512, 4096]`), kun `OMNIROUTE_MEMORY_MB` on **asettamatta**. Docker asettaa arvoksi aina `1024`, joten tätä kalibrointia ei koskaan suoriteta virallisessa näköistiedostossa.
+`omniroute serve` paljaalla metallilla kalibroi ~ 35 % RAM (puristettu `[512, 4096]`), kun `OMNIROUTE_MEMORY_MB` on** pois päältä** . Docker asettaa aina `1024`, joten kalibrointi ei koskaan suorita virallisessa kuvassa.
 
 ```bash
 docker run -d --name omniroute --restart unless-stopped --stop-timeout 40 \
   -e OMNIROUTE_MEMORY_MB=8192 --memory=10g \
-  -p 127.0.0.1:20128:20128 -v omniroute-data:/app/data diegosouzapw/omniroute:latest
+  -p 127.0.0.1:20128:20128 -v omniroute-data:/app/data cheaperinference/omniroute:latest
 ```
 
 ## Kriittiset ympäristömuuttujat
 
 Tiedostossa [ENVIRONMENT.md](../reference/ENVIRONMENT.md) dokumentoitujen oletusarvojen lisäksi seuraavat muuttujat ovat tärkeimpiä Docker-ympäristössä:
 
-| Muuttuja                      | Tarkoitus                                                                                                                                                                                                                                                                                                                      | Oletusarvo                 |
-| ----------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ | -------------------------- |
-| `OMNIROUTE_WS_BRIDGE_SECRET`  | WebSocket-sillan jaettu salaisuus. **Pakollinen tuotannossa** — aseta arvoksi vahva satunnainen merkkijono.                                                                                                                                                                                                                    | ei asetettu (on annettava) |
-| `REDIS_URL`                   | Nopeusrajoittimen ja välimuistin taustajärjestelmän yhteysmerkkijono                                                                                                                                                                                                                                                           | `redis://redis:6379`       |
-| `REDIS_PORT`                  | Isäntäpuolen portti mukana toimitetulle Redis-säilölle                                                                                                                                                                                                                                                                         | `6379`                     |
-| `REDIS_BIND_HOST`             | Isännän verkkoliitäntä, jossa mukana toimitetun Redis-säilön portti julkaistaan (loopback, ellet lisää AUTH-todennusta)                                                                                                                                                                                                        | `127.0.0.1`                |
-| `AUTO_UPDATE_HOST_REPO_DIR`   | Isäntäpolku, joka liitetään `cli`-profiilissa polkuun `/workspace/omniroute` automaattisia päivitystyönkulkuja varten                                                                                                                                                                                                          | `.` (nykyinen hakemisto)   |
-| `OMNIROUTE_MEMORY_MB`         | Dockerin itsenäisen palvelimen Node-keon enimmäiskoko suorituksen aikana; ohittaa yllä olevan levykuvan oletusarvon. Koodausagentit: `8192`+ (katso [suorituksenaikainen RAM](#runtime-ram-for-coding-agents)).                                                                                                                | `1024`                     |
-| `DASHBOARD_PORT` / `API_PORT` | Ohita hallintapaneelin (20128) ja API:n (20129) julkaistut portit                                                                                                                                                                                                                                                              | `20128` / `20129`          |
-| `APP_BIND_HOST`               | Isännän verkkoliitäntä, jossa docker-compose julkaisee hallintapaneelin, API:n ja reaaliaikaisen WebSocketin portit. Kun `REQUIRE_API_KEY=false` (oletus), `0.0.0.0` altistaa anonyymin `/v1`-välityspalvelimen lähiverkolle — laajenna saatavuutta vain, jos `REQUIRE_API_KEY=true` tai edessä on käänteinen välityspalvelin. | `127.0.0.1`                |
-| `CLIPROXY_BIND_HOST`          | Isännän verkkoliitäntä, jossa docker-compose julkaisee `cliproxyapi`-sivuvaunun — sen tietotaltio sisältää palveluntarjoajan tunnistetiedot.                                                                                                                                                                                   | `127.0.0.1`                |
-| `OMNIROUTE_PLUGINS_DIR`       | Hakemisto, jota suorituksenaikainen liitännäisskanneri lukee ja johon se asentaa liitännäiset. Aseta tämä, kun liitännäiset on liitetty bind mount -liitoksella: oletusarvo määräytyy `HOME`-muuttujan mukaan, jota levykuvan ei tarvitse viedä ympäristöön.                                                                   | `~/.omniroute/plugins`     |
-| `OMNIROUTE_BASE_PATH`         | URL-alipolku, kun sovellus julkaistaan käänteisen välityspalvelimen takana (esim. `/omniroute`)                                                                                                                                                                                                                                | _(tyhjä = juuri)_          |
-| `NEXT_PUBLIC_BASE_URL`        | Julkinen selainlähtöosoite alipolkuineen (esim. `https://host/omniroute`)                                                                                                                                                                                                                                                      | ei asetettu                |
-| `PROD_DASHBOARD_PORT`         | Isäntäpuolen hallintapaneeliportti tiedostolle `docker-compose.prod.yml`                                                                                                                                                                                                                                                       | `20130`                    |
-| `CLIPROXYAPI_PORT`            | Isäntäpuolen portti `cliproxyapi`-sivuvaunulle                                                                                                                                                                                                                                                                                 | `8317`                     |
+| Muuttuja                      | Tarkoitus                                                                                                                                                                                                                                                                                                             | Oletusarvo                 |
+| ----------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | -------------------------- |
+| `OMNIROUTE_WS_BRIDGE_SECRET`  | WebSocket-sillan jaettu salaisuus. **Pakollinen tuotannossa** — aseta arvoksi vahva satunnainen merkkijono.                                                                                                                                                                                                           | ei asetettu (on annettava) |
+| `REDIS_URL`                   | Nopeusrajoittimen / välimuistin taustajärjestelmän yhteysmerkkijono                                                                                                                                                                                                                                                   | `redis://redis:6379`       |
+| `REDIS_PORT`                  | Isäntäpuolen portti mukana toimitetulle Redis-säilölle                                                                                                                                                                                                                                                                | `6379`                     |
+| `REDIS_BIND_HOST`             | Isäntärajapinta, jossa mukana toimitetun Redis-säilön portti julkaistaan (loopback, ellet lisää AUTH-todennusta)                                                                                                                                                                                                      | `127.0.0.1`                |
+| `AUTO_UPDATE_HOST_REPO_DIR`   | Isäntäpolku, joka liitetään `cli`-profiilissa polkuun `/workspace/omniroute` itsepäivityksen työnkulkuja varten                                                                                                                                                                                                       | `.` (nykyinen hakemisto)   |
+| `OMNIROUTE_MEMORY_MB`         | Dockerin itsenäisen palvelimen Node-keon enimmäiskoko ajon aikana; ohittaa yllä olevan levykuvan oletusarvon. Koodausagentit: `8192`+ (katso [ajonaikainen RAM-muisti](#runtime-ram-for-coding-agents)).                                                                                                              | `1024`                     |
+| `DASHBOARD_PORT` / `API_PORT` | Ohittaa hallintapaneelin (20128) ja API:n (20129) julkaistut portit                                                                                                                                                                                                                                                   | `20128` / `20129`          |
+| `APP_BIND_HOST`               | Isäntärajapinta, jossa docker-compose julkaisee hallintapaneelin, API:n ja reaaliaikaisen WebSocketin portit. Kun `REQUIRE_API_KEY=false` (oletus), `0.0.0.0` altistaa anonyymin `/v1`-välityspalvelimen lähiverkolle — laajenna kuuntelua vain, kun `REQUIRE_API_KEY=true` tai edessä on käänteinen välityspalvelin. | `127.0.0.1`                |
+| `CLIPROXY_BIND_HOST`          | Isäntärajapinta, jossa docker-compose julkaisee `cliproxyapi`-sivusäilön — sen datataltion sisältämät palveluntarjoajan tunnistetiedot.                                                                                                                                                                               | `127.0.0.1`                |
+| `OMNIROUTE_PLUGINS_DIR`       | Hakemisto, jota ajonaikainen liitännäisskanneri lukee ja johon se asentaa liitännäiset. Aseta se, kun liitännäiset liitetään bind-mountilla: oletusarvo seuraa `HOME`-muuttujaa, jota levykuvan ei tarvitse viedä ympäristöön.                                                                                        | `~/.omniroute/plugins`     |
+| `OMNIROUTE_BASE_PATH`         | URL-alipolku, kun sovellus julkaistaan käänteisen välityspalvelimen takana (esim. `/omniroute`)                                                                                                                                                                                                                       | _(tyhjä = juuri)_          |
+| `NEXT_PUBLIC_BASE_URL`        | Julkinen selainlähtöosoite alipolkuineen (esim. `https://host/omniroute`)                                                                                                                                                                                                                                             | ei asetettu                |
+| `PROD_DASHBOARD_PORT`         | Isäntäpuolen hallintapaneeliportti tiedostolle `docker-compose.prod.yml`                                                                                                                                                                                                                                              | `20130`                    |
+| `CLIPROXYAPI_PORT`            | Isäntäpuolen portti `cliproxyapi`-sivusäilölle                                                                                                                                                                                                                                                                        | `8317`                     |
 
-## Käänteinen välityspalvelin alipolussa (Traefik / nginx)
+## Käänteinen välityspalvelin alipolulla (Traefik / nginx)
 
-Next.jsin `basePath` käännetään osaksi standalone-pakettia. OmniRoute tallentaa kiinteästi
-määritetyn arvon sovelluksen juuressa olevaan sentinel-tiedostoon (kirjoitetaan komennon
-`npm run build` aikana ja luetaan tiedostossa
-`scripts/docker/ensure-docker-base-path.mjs`) ja vertaa sitä arvoon
-`OMNIROUTE_BASE_PATH`, kun säilö käynnistyy. Kun arvot poikkeavat toisistaan ja levykuva
-on rakennettu toimialueen juurta varten, käynnistyspiste kirjoittaa uudelleen standalone-manifestit,
-sisällytetyt `basePath`-/`assetPrefix`-literaalit (Next 16 muodostaa SSR-resurssien URL-osoitteet
-pelkästään `assetPrefix`-arvosta — korjaustyökalu kopioi alipolun siihen), kiinteästi
-määritetyt `/_next/static`-resurssien URL-osoitteet (asiakasviitemanifestit, mediatiedostojen
-tuonnit ja esirenderöidyt virhesivut) sekä asiakkaan `process.env`-sovitteen ennen kuin
-`node dev/run-standalone.mjs` suoritetaan.
+Next.js `basePath` on käännetty erilliseksi nipuksi. OmniRoute tallentaa baked-arvon sentinel-tiedostoon sovelluksen juuressa (kirjoitetaan `npm run build` aikana; lukee `scripts/docker/ensure-docker-base-path.mjs`) ja vertaa sitä `OMNIROUTE_BASE_PATH` ään, kun säiliö käynnistyy. Kun ne eroavat toisistaan ja kuva on rakennettu verkkotunnuksen juurelle, aloituspiste kirjoittaa uudelleen itsenäiset manifestit, upotetut `basePath`/`assetPrefix` -literaalit (seuraavat 16 renderöi SSR -resurssin URLs pelkästä `assetPrefix` :sta — korjaustiedosto peilaa alipolun siihen), URLs `/_next/static` -resurssit prefererede,rende-media sivut) ja asiakas `process.env` shim ennen `node dev/run-standalone.mjs` suorittamista.
 
-### Rakentaminen Composella (suositus)
+### Luo rakenne (suositus)
 
-Määritä molemmat muuttujat `.env`-tiedostossa ja rakenna sitten uudelleen, jotta levykuvan
-ja suoritusympäristön asetukset vastaavat toisiaan:
+Aseta molemmat muuttujat `.env` ssa ja rakenna sitten uudelleen niin, että kuva ja suoritusaika sopivat:
 
 ```bash
 # .env
@@ -391,72 +378,52 @@ NEXT_PUBLIC_BASE_URL=https://myhostname.example.com/omniroute
 docker compose --profile base up -d --build
 ```
 
-`docker-compose.yml` välittää `OMNIROUTE_BASE_PATH`-arvon Dockerin rakennusargumenttina
-ja suoritusympäristön ympäristömuuttujana.
+`docker-compose.yml` välittää `OMNIROUTE_BASE_PATH` n Docker build-arg:na ja ajonaikaisena ympäristömuuttujana.
 
-### Valmiiksi rakennettu juurilevykuva + suorituksenaikainen alipolku
+### Valmiiksi rakennettu juurikuva + ajonaikainen alipolku
 
-Julkaistut `diegosouzapw/omniroute:*`-levykuvat on rakennettu toimialueen juurta varten.
-Voit silti määrittää `OMNIROUTE_BASE_PATH`-arvon suorituksen aikana; säilö korjaa paketin
-kerran käynnistyksen yhteydessä. Käytä sen kanssa vastaavaa julkista alkuperää:
+Julkaistut `cheaperinference/omniroute:*` -kuvat on rakennettu verkkotunnuksen juurelle. Voit silti asettaa `OMNIROUTE_BASE_PATH` n ajon aikana; kontti korjaa nipun kerran käynnistyksen yhteydessä. Yhdistä se vastaavaan julkiseen alkuperään:
 
 ```yaml
 services:
   omniroute:
-    image: diegosouzapw/omniroute:latest
+    image: cheaperinference/omniroute:latest
     environment:
       OMNIROUTE_BASE_PATH: /omniroute
       NEXT_PUBLIC_BASE_URL: https://myhostname.example.com/omniroute
 ```
 
-Määritä käänteinen välityspalvelin välittämään **koko** ulkoinen polku (älä poista
-etuliitettä). Traefikin tulee reitittää `PathPrefix(`/omniroute`)` säilöön ilman
-`StripPrefix`-toimintoa, jotta Next.js vastaanottaa polun `/omniroute/...` ja tarjoaa
-resurssit polusta `/omniroute/_next/...`.
+Määritä käänteinen välityspalvelin välittämään** koko** ulkoinen polku (älä poista etuliitettä). Traefikin tulisi reitittää `PathPrefix(`/omniroute `)` säiliöön ilman `StripPrefix`, joten Next.js vastaanottaa `/omniroute/...` ja palvelee resursseja `/omniroute/_next/...` ltä.
 
-Dockerin kuntotarkistus käyttää kevyttä elinkaaren `/healthz`-päätepistettä, jonka
-etuliitteenä on aktiivinen `OMNIROUTE_BASE_PATH`. `/api/monitoring/health` on edelleen
-käytettävissä ihmisten ja koontinäyttöjen diagnostiikkaan. Jos haluat ohjata säilön
-HEALTHCHECK-tarkistuksen takaisin siihen (esimerkiksi perusteellisen kuntotarkistuksen
-käyttöönottoa varten), määritä
-`OMNIROUTE_HEALTHCHECK_PATH=/api/monitoring/health`. Kyseinen polku suorittaa
-**perusteellisen** tarkistuksen (tietokanta + valvonnan yhteenveto) — se soveltuu
-Dockerin harvakseltaan suoritettavaan `HEALTHCHECK`-tarkistukseen, jos päätät ottaa sen
-uudelleen käyttöön, mutta **ei** Kubernetesin `livenessProbe`-tarkistusten aikaväleille.
+Docker terveystarkastus tutkii kevyen `/healthz` elinkaaren päätepisteen, jonka etuliitteenä on aktiivinen `OMNIROUTE_BASE_PATH`. `/api/monitoring/health` on edelleen käytettävissä human/dashboard -diagnostiikassa; osoittaaksesi säiliön HEALTHCHECK takaisin siihen (esimerkiksi syvällistä terveydenhuollon valvontaa varten), aseta `OMNIROUTE_HEALTHCHECK_PATH=/api/monitoring/health`. Se polku on a** syvä** tarkista (DB + seurantayhteenveto) — sopii Docker: n harvoin `HEALTHCHECK` jos otat takaisin käyttöön , mutta** ei** Kubernetes `livenessProbe` -väleille.
 
-Orkestrointijärjestelmille (Kubernetes, Nomad jne.):
+Orkestereille (Kubernetes, Nomad jne.):
 
-| Tarkistus                 | Suosi                                                          | Vältä                                                                             |
-| ------------------------- | -------------------------------------------------------------- | --------------------------------------------------------------------------------- |
-| Elossaolo                 | HTTP `GET /livez` tai TCP pääportissa (`PORT`, oletus `20128`) | `/api/monitoring/health` elossaolotarkistuksena                                   |
-| Valmius                   | HTTP `GET /healthz`                                            | Tiukkoja aikakatkaisuja, jotka tulkitsevat kiireisen tapahtumasilmukan kuolleeksi |
-| Perusteellinen / blackbox | `/api/monitoring/health`                                       | —                                                                                 |
+| Koetin          | mieluummin                                                     | Välttää                                                                  |
+| --------------- | -------------------------------------------------------------- | ------------------------------------------------------------------------ |
+| Elävyyttä       | HTTP `GET /livez` tai TCP pääportissa (`PORT`, oletus `20128`) | `/api/monitoring/health` eloisuutena                                     |
+| Valmius         | HTTP `GET /healthz`                                            | Tiukat aikakatkaisut, jotka pitävät tapahtumasilmukan kiirettä kuolleina |
+| Deep / blackbox | `/api/monitoring/health`                                       | —                                                                        |
 
-`/healthz` ilmoittaa prosessin elinkaaren tilan (`ok` / `starting` / `stopping`).
-`/livez` tarkistaa vain, että prosessi on elossa (palauttaa arvon 200 aina, kun käsittelijä
-voidaan suorittaa; se ei odota valmiutta). Molemmat suoritetaan edelleen samassa Noden
-tapahtumasilmukassa kuin pyyntöjen käsittely, joten suoritinaikaa vaativa luettelo- tai
-pakkaustyö voi viivästyttää niitä — kiireinen ≠ kuollut. Suosi TCP-elossaolotarkistusta,
-jos HTTP-tarkistukset aikakatkaistaan. Täydelliset tarkistusohjeet:
-[Valvontaopas — Kubernetes-tarkistusten suositukset](../ops/MONITORING_GUIDE.md#kubernetes-probe-recommendations).
+`/healthz` raportoi prosessin elinkaaren (`ok` / `starting` / `stopping`). `/livez` on vain prosessi-alive (200 aina kun käsittelijä voi suorittaa; se ei odota valmiutta). Molemmat toimivat edelleen samassa Node-tapahtumasilmukassa kuin pyyntöjen käsittely, joten CPU-sidottu luettelo tai pakkaustyö voi viivyttää niitä — kiireisen ≠ dead. Valitse TCP eloisuus, jos HTTP anturit aikakatkaisivat. Täydellinen anturin opastus: [Valvontaopas — Kubernetes anturisuositukset](../ops/MONITORING_GUIDE.md#kubernetes-probe-recommendations).
 
-## Docker Compose Caddyn kanssa (HTTPS Auto-TLS)
+## Docker Compose with Caddy (HTTPS Auto-TLS)
 
-OmniRoute voidaan julkaista turvallisesti Caddyn automaattisen SSL-varmenteiden käyttöönoton avulla. Varmista, että verkkotunnuksesi DNS:n A-tietue osoittaa palvelimesi IP-osoitteeseen.
+OmniRoute voidaan paljastaa turvallisesti Caddyn automaattisen SSL provision avulla. Varmista, että verkkotunnuksesi DNS A -tietue osoittaa palvelimesi IP.
 
 ```yaml
 services:
   omniroute:
-    image: diegosouzapw/omniroute:latest
+    image: cheaperinference/omniroute:latest
     container_name: omniroute
     restart: unless-stopped
     volumes:
       - omniroute-data:/app/data
     environment:
       - PORT=20128
-      # Selaimelle näkyvä origin OAuth-palautuskutsuja, hallintapaneelin linkkejä ja luotuja julkisia URL-osoitteita varten.
+      # Browser-facing origin for OAuth callbacks, dashboard links, and generated public URLs.
       - NEXT_PUBLIC_BASE_URL=https://your-domain.com
-      # Sisäinen palvelimien välinen URL-osoite ajastettuja töitä ja itseensä kohdistuvia hakuja varten.
+      # Internal server-to-server URL for scheduled jobs / self-fetches.
       - BASE_URL=http://omniroute:20128
       - AUTH_COOKIE_SECURE=true
 
@@ -473,71 +440,68 @@ volumes:
   omniroute-data:
 ```
 
-Caddy asettaa standardit välitysotsakkeet taustalla olevalle säilölle. OmniRoute käyttää
-`NEXT_PUBLIC_BASE_URL`-arvoa OAuth-palautuskutsujen ja luotujen julkisten linkkien ensisijaisena julkisena originina;
-todennetut hallintapaneelin kirjoituspyynnöt käyttävät saman originin pyyntöjä sekä istuntoon sidottua CSRF-suojausta.
-Ota `OMNIROUTE_TRUST_PROXY` käyttöön vain edistyneissä käyttöönotoissa, joissa haluat tarkoituksellisesti
-OmniRouten johtavan julkisen originin luotetuista välitetyistä otsakkeista eksplisiittisen
-määrityksen sijaan.
+Caddy asettaa normaalit edelleenlähetysotsikot ylävirran säilöön. OmniRoute käyttää `NEXT_PUBLIC_BASE_URL` OAuth takaisinkutsujen ja luotujen julkisten linkkien kanonisena julkisena alkuperänä; todennettu kojelautakirjoitus käyttää samaa alkuperää olevia pyyntöjä sekä istuntoon sidottua CSRF suojausta. Ota `OMNIROUTE_TRUST_PROXY` käyttöön vain edistyneissä käyttöönotoissa, joissa haluat tarkoituksella OmniRoute johtavan julkisen alkuperän luotetuista edelleenlähetetyistä otsikoista nimenomaisen määrityksen sijaan.
 
 ## Cloudflare Quick Tunnel
 
 Docker-käyttöönottojen hallintapaneelituki sisältää yhdellä napsautuksella käyttöönotettavan **Cloudflare Quick Tunnel** -toiminnon kohdassa `Dashboard → Endpoints`. Ensimmäisellä käyttöönotolla `cloudflared` ladataan vain tarvittaessa, nykyiseen `/v1`-päätepisteeseesi käynnistetään väliaikainen tunneli ja luotu `https://*.trycloudflare.com/v1`-URL-osoite näytetään suoraan tavallisen julkisen URL-osoitteesi alapuolella.
 
-Päätepisteiden tunnelipaneelit (Cloudflare, Tailscale, ngrok) voidaan näyttää tai piilottaa kohdassa `Settings → Appearance` muuttamatta aktiivisen tunnelin tilaa.
+Päätepisteiden tunnelipaneelit (Cloudflare, Tailscale, ngrok) voidaan näyttää tai piilottaa kohdasta `Settings → Appearance` muuttamatta aktiivisen tunnelin tilaa.
 
 ### Tunnelia koskevat huomautukset
 
 - Quick Tunnel -URL-osoitteet ovat väliaikaisia ja vaihtuvat jokaisen uudelleenkäynnistyksen jälkeen.
 - Quick Tunnel -tunneleita ei palauteta automaattisesti OmniRouten tai säilön uudelleenkäynnistyksen jälkeen. Ota ne tarvittaessa uudelleen käyttöön hallintapaneelista.
 - Hallittu asennus tukee tällä hetkellä Linuxia, macOS:ää ja Windowsia `x64`- ja `arm64`-arkkitehtuureilla.
-- Hallitut Quick Tunnel -tunnelit käyttävät oletusarvoisesti HTTP/2-siirtoprotokollaa, jotta rajoitetuissa säilöympäristöissä vältetään häiritsevät QUIC UDP -puskurivaroitukset. Aseta `CLOUDFLARED_PROTOCOL=quic` tai `auto`, jos haluat käyttää toista siirtoprotokollaa.
-- Docker-kuvat sisältävät järjestelmän CA-juurivarmenteet ja välittävät ne hallitulle `cloudflared`-prosessille, mikä estää TLS-luottamusvirheet tunnelin käynnistyessä säilön sisällä.
+- Hallitut Quick Tunnel -tunnelit käyttävät oletusarvoisesti HTTP/2-siirtotapaa, jotta rajoitetuissa säilöympäristöissä vältetään meluisat QUICin UDP-puskurivaroitukset. Aseta `CLOUDFLARED_PROTOCOL=quic` tai `auto`, jos haluat käyttää muuta siirtotapaa.
+- Docker-levykuvat sisältävät järjestelmän CA-juurivarmenteet ja välittävät ne hallitulle `cloudflared`-ohjelmalle, mikä estää TLS-luottamusvirheet tunnelin alustuksen aikana säilön sisällä.
 - Aseta `CLOUDFLARED_BIN=/absolute/path/to/cloudflared`, jos haluat OmniRouten käyttävän olemassa olevaa binääritiedostoa uuden lataamisen sijaan.
 
-## Levykuvatunnisteet
+## Kuvatunnisteet
 
-| Levykuva                 | Tunniste | Koko   | Kuvaus                                                    |
-| ------------------------ | -------- | ------ | --------------------------------------------------------- |
-| `diegosouzapw/omniroute` | `latest` | ~250MB | Korkein **julkaistu** vakaa SemVer-versio (ei git `main`) |
-| `diegosouzapw/omniroute` | `3.8.0`  | ~250MB | Kiinnitä tämän tyyppinen tunniste GitOps-käyttöä varten   |
+| Kuva                         | Tag      | Koko             | Kuvaus                                             |
+| ---------------------------- | -------- | ---------------- | -------------------------------------------------- |
+| `cheaperinference/omniroute` | `latest` | ~ 530 MB pakattu | Korkein** julkaistu** vakaa SemVer (ei git `main`) |
+| `cheaperinference/omniroute` | `3.8.54` | ~ 530 MB pakattu | Kiinnitä tämän luokan tunniste GitOps              |
 
-Monialustainen manifesti: natiivit `linux/amd64` + `linux/arm64` (Apple Silicon, AWS Graviton, Raspberry Pi). Docker valitsee vastaavan arkkitehtuurin automaattisesti; anna `--platform linux/amd64`, jos AMD64-emulointi on pakotettava ARM-isännillä.
+Samat kuvat julkaistaan kolmeen arkistoon samoilla arkkitehtuurikohtaisilla tiivisteillä: `cheaperinference/omniroute` (Docker Hub, Cheaper Inference -organisaatio 3.8.53 alkaen), `ghcr.io/cheaper-inference/omniroute` ja vanha `diegosouzapw/omniroute`, joka säilyttää vetohistoriansa ja vastaanottaa silti jokaisen julkaisun. Nykyiset `diegosouzapw/omniroute` asennukset päivittyvät jatkuvasti; kuvan nimen vaihtaminen on valinnaista. Alla oleva `:next` / `:next-web` esijulkaisukanava julkaistaan vain `diegosouzapw/omniroute` lle ja GHCR.
+
+Monen alustan manifesti: `linux/amd64` + `linux/arm64` natiivi (Apple Silicon, AWS Graviton, Raspberry Pi). Docker valitsee sopivan arkkitehtuurin automaattisesti; ohita `--platform linux/amd64` jos sinun on pakotettava AMD64 -emulointi ARM -isäntään.
 
 ### Julkaisukanavat
 
-OmniRoute julkaisee erilliset Docker-kanavat vakaille julkaisuille, aktiivisen julkaisuhaaran testaukseen ja kehitysversioille.
+OmniRoute julkaisee erilliset Docker kanavat vakaille julkaisuille, aktiiviselle julkaisuhaaratestaukselle ja kehitysversioille.
 
-| Kanava                          | Lähde                                      | Muuttuvuus                  | Suositeltu käyttö                                                                                                               |
-| ------------------------------- | ------------------------------------------ | --------------------------- | ------------------------------------------------------------------------------------------------------------------------------- |
-| `:<version>` / `:<version>-web` | Allekirjoitettu/versioitu julkaisu         | Muuttumaton                 | Tuotantokäyttöönotot, joissa kiinnitetään tarkka julkaisu                                                                       |
-| `:latest` / `:latest-web`       | Korkein **julkaistu** vakaa SemVer         | Muuttuva vakaa osoitin      | Seuraa vakaita julkaisuja **SemVer-julkaisutyön jälkeen** — ei seuraa `main`-haaraa tai julkaisemattomia `release/v*`-muutoksia |
-| `:next` / `:next-web`           | Nykyinen oletusarvoinen `release/v*`-haara | Muuttuva esijulkaisuosoitin | Aktiiviseen julkaisuhaaraan lisättyjen mutta vielä vakaasta julkaisusta puuttuvien korjausten testaaminen                       |
-| `:main` / `:main-web`           | `main`-haara                               | Muuttuva kehitysosoitin     | Vain kehitys- ja integraatiotestaukseen                                                                                         |
+| kanava                          | Lähde                                       | Muuttuvuus                            | Suositeltu käyttö                                                                                                                   |
+| ------------------------------- | ------------------------------------------- | ------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------- |
+| `:<version>` / `:<version>-web` | Signed/versioned julkaisu                   | Muuttumaton                           | Tuotantoasennukset, jotka kiinnittävät tarkan julkaisun                                                                             |
+| `:latest` / `:latest-web`       | Korkein** julkaistu** vakaa SemVer          | Vaihteleva vakaa osoitin              | Seuraa vakaita julkaisuja** jälkeen** SemVer -julkaisutyö, jonka — tekee** ei** seurata `main` tai julkaisematonta `release/v*` :tä |
+| `:next` / `:next-web`           | Nykyinen oletusarvoinen `release/v*` -haara | Vaihteleva julkaisua edeltävä osoitin | Testataan korjauksia, jotka ovat päätyneet aktiivisen julkaisun haaraan, mutta eivät vielä ole vakaassa julkaisussa                 |
+| `:main` / `:main-web`           | `main` haara                                | Muuttuva kehitysosoitin               | Vain kehitys- ja integrointitestaus                                                                                                 |
 
-#### Verkkoistunnon tarjoajat: `-web`-levykuvat
+#### Web-istunnon tarjoajat: `-web` kuvat
 
-Jokaisesta yllä olevasta kanavasta on myös `-web`-tunniste (`:latest-web`, `:<version>-web`, `:next-web`, `:main-web`), joka rakennetaan `runner-web`-vaiheesta — sama levykuva, johon on lisätty Playwright ja Chromium-selain. Tavallinen levykuva toimitetaan **ilman** Chromiumia; `gemini-web`, `claude-web` ja `claude-turnstile` tarvitsevat sitä.
+Jokainen yllä oleva kanava toimii `-web` -tunnisteena (`:latest-web`, `:<version>-web`, `:next-web`, `:main-web`), joka on rakennettu `runner-web` -vaiheesta — samasta kuvasta plus Playwright ja Chromium-selain. Tavallinen kuva toimitetaan** ilman** Kromi; `gemini-web`, `claude-web` ja `claude-turnstile` tarvitsevat sitä.
 
-Virhe ilmenee viiveellä, ei käynnistyksen aikana: nämä tarjoajat näyttävät mallinsa ja näkyvät hallintapaneelissa yhdistettyinä, ja vasta ensimmäinen pyyntö epäonnistuu seuraavalla virheellä:
+Vika viivästyy, ei käynnistysaikaa: nämä palveluntarjoajat luetteloivat mallinsa ja näyttävät yhdistettyinä kojelautaan, ja vain ensimmäinen pyyntö epäonnistuu
 
 ```
-[500]: Ulkoisen playwright-moduulin lataaminen epäonnistui: Virhe: Moduulia ei löydy
+[500]: Failed to load external module playwright: Error: Cannot find module
 '/app/node_modules/playwright/node_modules/playwright-core/browsers.json'
 ```
 
-Jos käytät näitä tarjoajia, vedä jo käyttämäsi kanavan `-web`-tunniste — mikään muu ei muutu. npm/CLI-asennuksessa (ei Docker-levykuvaa) vastaava puuttuva osa on selaimen binääritiedosto: suorita isännällä `npx playwright install chromium`.
+Jos käytät näitä palveluntarjoajia, vedä sen kanavan `-web` tunniste, jossa olet jo — mikään muu ei muutu. npm/CLI asennuksessa (ei Docker -kuvaa) vastaava puuttuva osa on selaimen binaari: suorita `npx playwright install chromium` isännässä.
 
-#### Esijulkaisukanavan käyttäminen
+#### Ennakkojulkaisukanavan käyttö
 
-`next`-kanava rakennetaan uudelleen jokaisella työnnöllä nykyiseen oletusarvoiseen `release/v*`-haaraan, ja se julkaistaan sekä AMD64- että ARM64-arkkitehtuurille. Vanhemmat ylläpitohaarat eivät voi korvata sitä. Kanava tarjoaa vedettävän levykuvan korjauksille, jotka on yhdistetty aktiiviseen julkaisuhaaraan ennen seuraavan vakaan tunnisteen luomista.
+`next` kanava rakennetaan uudelleen jokaisella painalluksella nykyiseen `release/v*` oletushaaraan ja julkaistaan sekä AMD64 että ARM64 lle. Vanhemmat ylläpitohaarat eivät voi korvata sitä. Kanava tarjoaa vedettävän kuvan korjauksille, jotka ovat sulautuneet aktiiviseen julkaisuhaaran ennen seuraavan vakaan tagin leikkaamista.
 
 ```bash
 docker pull diegosouzapw/omniroute:next
 docker pull diegosouzapw/omniroute:next-web
 ```
 
-Korvaa Docker Composessa valitun profiilin käyttämä levykuvatunniste ja vedä sekä luo palvelu sitten uudelleen:
+Jos käytät Docker Composea, ohita valitun profiilin käyttämä kuvatunniste, vedä ja luo palvelu uudelleen:
 
 ```yaml
 services:
@@ -552,52 +516,125 @@ docker compose up -d
 
 #### Turvallisuus ja palautus
 
-`next` on vaihtuva esijulkaisukanava. Se voi muuttua jokaisella aktiiviseen julkaisuhaaraan tehdyllä työnnöllä, eikä sitä **tueta tuotantokäytössä**. Kiinnitä levykuvan tiiviste arvioidessasi tiettyä koontiversiota:
+`next` on kelluva esijulkaisukanava. Se voi muuttua millä tahansa painalluksella aktiiviselle vapautushaaralle ja on** ei tueta tuotantokäyttöä** . Kiinnitä kuvakooste arvioidessasi tiettyä koontiversiota:
 
 ```bash
 docker pull diegosouzapw/omniroute:next
 docker image inspect diegosouzapw/omniroute:next --format '{{index .RepoDigests 0}}'
 ```
 
-Varmuuskopioi OmniRouten tietotaltio tai bind-liitetty tietohakemisto ennen testaamista. Palauta aiemmin käytetty vakaa versio tai tiiviste ja luo säilö uudelleen, jos haluat palata aiempaan versioon:
+Varmuuskopioi OmniRoute datavolyymi tai sidottuun tietohakemistoon ennen testausta. Peruuta palauttamalla aiemmin käytetty vakaa versio tai tiivistä ja luo säilö uudelleen:
 
 ```bash
-docker pull diegosouzapw/omniroute:<stable-version>
+docker pull cheaperinference/omniroute:<stable-version>
 docker compose up -d
 ```
 
-Julkaisuhaaran koontiversio ei voi koskaan siirtää `latest`-osoitinta; vain ehdot täyttävä vakaa semanttinen versio voi päivittää vakaan osoittimen. `next`-levykuvissa säilyvät julkaisuun kuuluvat levykuvan tarkastus ja estävä CRITICAL-haavoittuvuustarkistus.
+Release-haara rakennus ei voi koskaan siirtää `latest`; vain kelvollinen vakaa semanttinen versio voi edistää vakaata osoitinta. `next` -kuvat säilyttävät julkaisukuvan tarkastuksen ja estävät KRIITTINEN haavoittuvuusportin.
 
-**`latest` ei takaa git-sisällön ajantasaisuutta.** `main`-haaraan tai aktiiviseen `release/v*`-haaraan yhdistetyt korjaukset **eivät** sisälly `:latest`-levykuvaan, ennen kuin vakaa SemVer-levykuva julkaistaan ja julkaisutyö päivittää `:latest`-osoittimen (sama tiiviste kuin kyseisellä SemVer-versiolla). Jos `latest` vaikuttaa jumiutuneelta, vaikka korjaus näkyy jo GitHubissa, vedä `:next` julkaisuhaaran testaamista varten tai odota SemVer-tunnistetta.
+**`latest` ei ole valuuttatakuu gitille.** Yhdistetyt korjaukset `main` ssä tai aktiivisessa `release/v*` haarassa ovat** ei** `:latest` ssä, kunnes vakaa SemVer kuva julkaistaan ja julkaisutyö edistää `:latest` (sama tiivistelmä kuin SemVer). Jos `latest` näyttää jäätyneeltä, kun GitHub näyttää jo korjauksen, testaa vapautushaara vetämällä `:next` tai odota SemVer tunnistetta.
 
-| Tavoite                                                                                              | Käytä                                      |
-| ---------------------------------------------------------------------------------------------------- | ------------------------------------------ |
-| GitOps/tuotanto, joka ei saa muuttua                                                                 | Kiinnitä `:X.Y.Z` (tai levykuvan tiiviste) |
-| Julkaistujen vakaiden versioiden seuraaminen ja uudelleenluonnin hyväksyminen jokaisella julkaisulla | `:latest`                                  |
-| Julkaisemattomien `release/v*`-muutosten testaaminen                                                 | `:next` (ei tuotantoon)                    |
-| `main`-haaran testaaminen                                                                            | `:main` (ei tuotantoon)                    |
+| Haluat                                                                      | Käyttää                                   |
+| --------------------------------------------------------------------------- | ----------------------------------------- |
+| GitOps / tuotanto, joka ei saa ajautua                                      | Kiinnitä `:X.Y.Z` (tai kuvan tiivistelmä) |
+| Seuraa julkaistuja tallia ja hyväksy uudelleenluonti jokaisessa julkaisussa | `:latest`                                 |
+| Testaa julkaisemattomia `release/v*` -sitoumuksia                           | `:next` (ei tuotanto)                     |
+| Testaa `main`                                                               | `:main` (ei tuotanto)                     |
 
-## Saatavuus: oletusarvoinen SQLite tukee vain yhtä replikaa
+## Hallintapaneelin päivitykset Dockerissa
 
-Vakioasennuksen Docker-/Kubernetes-OmniRoute koostuu **yhdestä Node-prosessista ja yhdestä SQLite-kirjoittajasta**. Tämä topologia **ei tue** korkeaa käytettävyyttä.
+Julkaistusta näköistiedostosta luotu kontti ei voi korvata itseään. Kun OmniRoute havaitsee toimivansa
+kontissa (ei `.git`-työkopiota eikä npm-asennusta), etusivun hallintapaneelin päivitysbanneri näyttää
+npm/git-ohjeiden sijaan isännässä suoritettavan komennon sekä kopiointipainikkeen:
 
-| Rajoite                                                     | Seuraus                                                                                                                                                                                                                                                                                                                                                                                                                     |
-| ----------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Yksi kirjoittaja                                            | **Älä** suorita useita replikoita samaa SQLite-tiedostoa vasten. Se vioittaa tietokannan.                                                                                                                                                                                                                                                                                                                                   |
-| Uudelleenluonti / uudelleenkäynnistys / HEALTHCHECK-lopetus | Käynnissä oleviin SSE-yhteyksiin, hallintapaneeli-istuntoihin ja muistissa olevaan tilaan tulee **täydellinen käyttökatko**. Jokaisen yhdistetyn asiakkaan yhteys katkeaa. Tyhjän päätepisteikkunan aikana uudet pyynnöt saavat käänteiseltä välityspalvelimelta virheen **`502 Bad Gateway: Unknown error`**, eivät OmniRoute-JSON-vastausta — asiakkaat eivät pysty erottamaan tätä palveluntarjoajan virheestä (#11015). |
-| Sama tapahtumasilmukka kuin `/healthz`                      | Kuormitettu luettelo- tai pakkausjakso voi viivästyttää tarkistuksia; lyhyt aikakatkaisu käynnistää tällöin **ainoan** replikan uudelleen.                                                                                                                                                                                                                                                                                  |
+```bash
+docker compose pull omniroute && docker compose up -d --force-recreate omniroute
+```
 
-**Tarkistusmatriisi** (katso myös [Kubernetes-tarkistusten suositukset](../ops/MONITORING_GUIDE.md#kubernetes-probe-recommendations)):
+Palvelun nimi tulee `AUTO_UPDATE_SERVICE`-muuttujasta (oletus on `omniroute`, joka on
+`docker-compose.selfhost.yml`-tiedoston palvelu). `pull` siirtää vain muuttuvaa tunnistetta (`latest`, `next`); jos käytössä on kiinnitetty
+`:X.Y.Z`-tunniste, muokkaa tunnistetta ensin.
 
-| Tarkistus        | Kohde                                                            | Älä käytä                                                                           |
-| ---------------- | ---------------------------------------------------------------- | ----------------------------------------------------------------------------------- |
-| Elossaolo        | TCP portissa `PORT` (oletus `20128`) tai salliva HTTP `/healthz` | `/api/monitoring/health`                                                            |
-| Valmius          | HTTP `GET /healthz`                                              | Tiukkoja aikakatkaisuja, jotka tulkitsevat kuormitetun tapahtumasilmukan kuolleeksi |
-| Syvä / ihmisille | `/api/monitoring/health`                                         | Automatisoituna kubeletin elossaolotarkistuksena                                    |
+### Yhden napsautuksen päivitykset isännän laukaisutiedostolla
 
-**Päivitykset:** varaudu siihen, että jokainen istunto katkeaa. Tyhjennä asiakasyhteydet hallitusti, jos mahdollista; oletusarvoisella SQLite-kokoonpanolla ei voi tehdä vaiheittaista päivitystä. Composen `restart: unless-stopped` yhdessä Dockerin `HEALTHCHECK`-tarkistuksen kanssa korvaa myös ainoan prosessin, kun säilön tila on Unhealthy — vaikutusalue on sama.
+Jotta **Päivitä nyt** toimii ilman `/var/run/docker.sock`-liitosta (joka antaa kontille
+root-oikeudet isäntään — katso yllä oleva `cli`-profiilin varoitus), aseta `DOCKER_UPDATE_TRIGGER_FILE`
+OmniRoute-palvelulle ja suorita isännässä tarkkailija:
 
-Kubernetes-katkelma **yhdelle replikalle** (Recreate vaaditaan; älä kasvata `replicas`-arvoa yhtä SQLite-tiedostoa vasten):
+```yaml
+services:
+  omniroute:
+    environment:
+      DOCKER_UPDATE_TRIGGER_FILE: /app/data/update/docker-update.request
+    volumes:
+      - ./data:/app/data
+```
+
+Polun on sijaittava `DATA_DIR`-hakemiston sisällä (suhteelliset arvot ratkaistaan sen suhteen); kaikki muu
+hylätään. **Päivitä nyt** kirjoittaa tämän jälkeen tiedostoon `{ "requestedAt": "...", "targetVersion": "X.Y.Z" }`,
+vastaa tilakoodilla `202`, ja hallintapaneeli kysyy `/api/system/version`-päätepistettä toistuvasti, kunnes uusi versio on käytössä,
+ja lataa sitten sivun uudelleen. OmniRoute ei koskaan suorita tässä tilassa komentotulkkia tai Docker-komentoa. Kuten kaikki päivitystoiminnot,
+pyyntö hyväksytään vain loopback-/LAN-asiakkailta.
+
+Bind-liitetty datahakemisto tarjoaa isännälle vakaan tarkkailtavan polun. Esimerkkejä `systemd`-yksiköistä
+(vaihda `/srv/omniroute` hakemistoksi, joka sisältää compose-tiedostosi ja `data/`-hakemiston):
+
+```ini
+# /etc/systemd/system/omniroute-update.path
+[Unit]
+Description=Tarkkaile OmniRoute-hallintapaneelin päivityspyyntöjä
+
+[Path]
+PathExists=/srv/omniroute/data/update/docker-update.request
+
+[Install]
+WantedBy=multi-user.target
+```
+
+```ini
+# /etc/systemd/system/omniroute-update.service
+[Unit]
+Description=Lataa OmniRoute-kontin näköistiedosto ja luo kontti uudelleen
+
+[Service]
+Type=oneshot
+WorkingDirectory=/srv/omniroute
+ExecStartPre=/usr/bin/rm -f /srv/omniroute/data/update/docker-update.request
+ExecStart=/bin/sh -c 'docker compose pull omniroute || (sleep 15 && docker compose pull omniroute)'
+ExecStart=/usr/bin/docker compose up -d --force-recreate omniroute
+```
+
+```bash
+sudo systemctl daemon-reload
+sudo systemctl enable --now omniroute-update.path
+```
+
+Palvelu poistaa pyynnön ennen näköistiedoston lataamista, jotta epäonnistunut suoritus ei jää silmukkaan. Ilman
+`DOCKER_UPDATE_TRIGGER_FILE`-muuttujaa hallintapaneeli säilyttää manuaalisen komentotyönkulun.
+
+## Saatavuus: oletus SQLite on yksikopio
+
+Varasto Docker / Kubernetes OmniRoute on** yksi solmuprosessi + yksi SQLite -kirjoitin** . Korkea saatavuus on** ei tueta** tuossa topologiassa.
+
+| Rajoitus                                               | Seuraus                                                                                                                                                                                                                                                                                                                  |
+| ------------------------------------------------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| Yksinäinen kirjoittaja                                 | Tehdä** ei** suorittaa useita replikoita samaa SQLite tiedostoa vastaan. Se turmelee DB.                                                                                                                                                                                                                                 |
+| Luo uudelleen / käynnistä uudelleen / HEALTHCHECK kill | **Täysi katkos** lennon SSE, kojelautaistunnot ja muistitila. Jokainen yhdistetty asiakas putoaa. Uudet pyynnöt tyhjän päätepisteen ikkunan aikana saavat käänteisen välityspalvelimen**`502 Bad Gateway: Unknown error`** , ei OmniRoute JSON — -asiakkaat eivät voi erottaa tätä palveluntarjoajan virheestä (#11015). |
+| Sama tapahtumasilmukka kuin `/healthz`                 | Kiireinen luettelo tai pakkausrasti voi viivyttää koettimia; lyhyt aikakatkaisu ja käynnistää sitten uudelleen** vain** kopio.                                                                                                                                                                                           |
+
+**Anturin matriisi** (katso myös [Kubernetes-luotaimen suositukset](../ops/MONITORING_GUIDE.md#kubernetes-probe-recommendations) ):
+
+| Koetin         | Kohde                                                    | Älä käytä                                                                |
+| -------------- | -------------------------------------------------------- | ------------------------------------------------------------------------ |
+| Elävyyttä      | TCP on `PORT` (default `20128`), or soft HTTP `/healthz` | `/api/monitoring/health`                                                 |
+| Valmius        | HTTP `GET /healthz`                                      | Tiukat aikakatkaisut, jotka pitävät tapahtumasilmukan kiirettä kuolleina |
+| Syvä / ihmiset | `/api/monitoring/health`                                 | Automatisoitu kubelet-eloisuus                                           |
+
+**Päivitykset:** odottaa jokaisen istunnon putoavan. Tyhjennä asiakkaat, jos voit; oletus- SQLite ssa ei ole jatkuvaa päivitystä. Kirjoita `restart: unless-stopped` plus Docker `HEALTHCHECK` korvaa myös ainoan prosessin, kun säiliö on Epäterveellinen — sama räjähdyssäde.
+
+Valmiit luettelot ja Helm-kaavio reaaliaikaisesti `deploy/kubernetes/` ja `deploy/helm/omniroute/` — ssä katso [Kubernetes-käyttöopas](../ops/KUBERNETES_DEPLOYMENT_GUIDE.md).
+
+Kubernetes-katkelma a** yksi kopio** (Uudelleenluo vaaditaan; älä nosta `replicas` yhtä SQLite tiedostoa vastaan):
 
 ```yaml
 spec:
@@ -624,31 +661,39 @@ spec:
             periodSeconds: 20
 ```
 
-`preStop`-viive antaa kubelle aikaa poistaa Service-päätepisteet ennen SIGTERM-signaalia, jotta **uusi** liikenne ei enää päädy sammutettavaan prosessiin. Käynnissä olevia `/v1/responses`-SSE-yhteyksiä tyhjennetään enintään ajan `SHUTDOWN_TIMEOUT_MS` verran (oletus 30 s) raskaiden pääsynhallintavarausten avulla (#11015). Prosessiin edelleen päätyvät uudet pyynnöt saavat vastauksen `503` + `Retry-After: 5`. Recreate-toiminnon tyhjän päätepisteen jakso korvaavan replikan Ready-tilaan asti on edelleen täydellinen käyttökatko — tämä johtuu SQLite-topologiasta, ei tarkistusten virheellisestä määrityksestä.
+`preStop` sleep antaa kuben pudottaa palvelun päätepisteet ennen SIGTERM tä niin** uusi** liikenne lakkaa koskettamasta kuolettavaa prosessia. Lennon aikana `/v1/responses` SSE tyhjennetään `SHUTDOWN_TIMEOUT_MS` asti (oletus 30s) raskaan sarjan pääsymaksujen (#11015) kautta. Uudet pyynnöt, jotka edelleen saavuttavat prosessin, saavat `503` + `Retry-After: 5`. Luo tyhjän päätepisteen väli uudelleen, kunnes korvaaminen on Valmis, pysyy kovana katkos —, joka on SQLite -topologia, ei mittausvirhe.
 
-Ulkoinen Postgres / usean kirjoittajan HA **ei** ole dokumentoitu vakiokokoonpano. Jos tarvitset korkeaa käytettävyyttä, käytä yhtä replikaa tai topologiaa, jonka projekti on testannut ja dokumentoinut erikseen. Postgres-/MySQL-työtä seurataan kohteessa [#8075](https://github.com/diegosouzapw/OmniRoute/issues/8075). Ennen sen valmistumista ainoa tuettu tapa kasvattaa **suurten** `/v1/responses`-pyyntöjen kapasiteettia on käyttää N:ää itsenäistä prosessia (seuraava osio), ei asetusta `replicas > 1` yhdellä taltiolla.
+Ulkoinen Postgres / monikirjoitin HA on** ei** dokumentoitu osakepolku. Jos tarvitset HA, säilytä yksi replika tai suorita topologia, jonka projekti on testannut ja dokumentoinut erikseen. Postgres/MySQL -teos asuu [#8075](https://github.com/cheaper-inference/OmniRoute/issues/8075). Kunnes se toimitetaan, ainoa tuettu tapa kertoa** suuri** `/v1/responses` kapasiteetti on N riippumatonta prosessia (seuraava osa), ei `replicas > 1` yhdellä taltiolla.
 
-## Skaalaus ulospäin: N itsenäistä prosessia
+## Scale-out: N itsenäistä prosessia
 
-Yksi Node-prosessi tarkoittaa **yhtä V8-kekoa**. Kaksi päällekkäistä noin 3 MiB:n / noin 750 000 tokenin koodausagentin `POST /v1/responses` -pyyntöä (RTK + Caveman) keskeyttää kyseisen keon noin 12 GiB:n kohdalla (`FATAL ERROR: Reached heap limit`) ja voi aiheuttaa OOM-tilanteen 16 GiB:n cgroupissa. Katso [#7849](https://github.com/diegosouzapw/OmniRoute/issues/7849). Tämä mittaustulos on **muistibudjettia** koskeva varoitus, ei tuotteen kiinteä enimmäisraja kahdelle samanaikaiselle pitkälle `/v1/responses`-pyynnölle. Raskaiden keskustelupyyntöjen hyväksyntää rajoittaa automaattisesti johdettu vastaanotettavien tavujen budjetti (`OMNIROUTE_CHAT_MAX_INFLIGHT_BYTES`, `src/shared/middleware/admissionBudget.ts`), joka mitoitetaan saman V8-/cgroup-rajan perusteella — sen kasvattaminen ohituksella (tai vanhan pyyntömäärään perustuvan `OMNIROUTE_CHAT_MAX_HEAVY_IN_FLIGHT`-rajan asettaminen) jo mitoitetussa prosessissa aiheuttaa keskeytyksen uudelleen. Pienet keskustelut, `/healthz`, `/v1/models` ja MCP **eivät** kuulu tämän rajan piiriin.
+### Codex token rotation omistus
 
-### Yksi prosessi: enemmän kuin kaksi pitkää `/v1/responses`-pyyntöä
+Yhden Codex tilin kopiot eivät saa kuluttaa itsenäisesti sen kertakäyttöistä päivitystunnusta. Tapauksissa, jotka kuluttavat vain synkronoituja tunnistetietoja, aseta `OMNIROUTE_TOKEN_REFRESH_PASSIVE_PROVIDERS=codex` (alias `cx`). Jätä se määrittämättä yhden kierron omistajalle. Jokainen prosessi tarvitsee edelleen oman `DATA_DIR`:n; tämä vaihtoehto ei jaa SQLite eikä tarjoa tunnuksen synkronointia tai hajautettua lukitusta.
 
-**Terve** prosessi (keko alle `OMNIROUTE_CHAT_ADMISSION_HEAP_SHED_RATIO`-rajan, oletusarvo `0.75`) **voi** suorittaa enemmän kuin kaksi samanaikaista pitkää `POST /v1/responses` -pyyntöä, kun prosessinlaajuisessa käsiteltävien tavujen budjetissa (`OMNIROUTE_CHAT_MAX_INFLIGHT_BYTES` / #10110) on vielä tilaa. Rungot, joiden koko on vähintään `OMNIROUTE_CHAT_LARGE_BODY_BYTES` (oletusarvo 256 KiB), käyttävät samaa raskaan kuorman varausta kuin rakenteellisesti raskaat pyynnöt sekä samaa [#10437](https://github.com/diegosouzapw/OmniRoute/pull/10437)-muutoksen `tryAcquireHealthyHeadroom`-poikkeusreittiä (`OMNIROUTE_CHAT_ADMISSION_HEALTHY_HEADROOM`). Kymmenet samanaikaiset pitkät SSE-asiakkaat (ylläpitäjät tarvitsevat usein 40–50) ovat **muistibudjettikysymys** — mitoita keko, ensisijaiset/lisäkapasiteetin paikat ja `OMNIROUTE_CHAT_MAX_INFLIGHT_BYTES` — eivät tuotteen kiinteä ”enintään 2” -rajoitus. Kuormittunut keko hylkää edelleen pyyntöjä uudelleenyrityksen sallivalla `503`-vastauksella, jotta #7849 ei toistu.
+Passiivinen ilmentymä lukee yhteyden uudelleen, kun päivitystä tarvitaan, ja ottaa käyttöön vain erilaisen, vanhentumattoman käyttöoikeustunnuksen. Muussa tapauksessa päivitys poistetaan käytöstä ilman, että yhteys vanhenee tai deaktivoidaan tai lasketaan päivityksen katkaisijan vika. Todellisissa alkupään todennusvirheissä käytetään edelleen normaalia vikalaskentaa, eksponentiaalista jäähdytystä ja normaalia asiakasvirhettä; tilin deaktivointi pysyy pysyvänä. Synkronoi omistajan kierretyt tunnukset ennen kuin käyttöoikeudet vanhenevat (oletusarvoinen ennakoiva päivitysjohto on viisi minuuttia) tai tuo Codex auth-tiedosto uudelleen. Passiivinen tuonti tallentaa toimitetut tunnukset vahvistamatta niitä tunnuksen päätepisteessä. Manuaalinen dashboard/API refresh palauttaa `409 refresh_disabled`; uudet OAuth -kirjautumiset ovat ennallaan. Katso [ympäristöviite](../reference/ENVIRONMENT.md#passive-codex-token-refresh).
 
-**Kekojen moninkertaistaminen** (itsenäiset V8:n old space -muistialueet) **tällä hetkellä**:
+One Node -prosessi on** yksi V8-kasa** . Kaksi päällekkäistä ~ 3 MiB / ~ 750k-tokenin koodausagenttia `POST /v1/responses` (RTK + Caveman) katkaisee keon ~ 12 Gi:ssä (`FATAL ERROR: Reached heap limit`) ja voi OOM 16 Gi:n c-ryhmän. Katso [#7849](https://github.com/cheaper-inference/OmniRoute/issues/7849). Tuo mitta on a** muisti-budjetti** varoitus, ei tuote hard-max kahden samanaikaisen pitkän `/v1/responses`. Raskaan keskustelun sisäänpääsy on aidattu automaattisesti johdetulla sisäänottotavubudjetilla (`OMNIROUTE_CHAT_MAX_INFLIGHT_BYTES`, `src/shared/middleware/admissionBudget.ts`), joka on koottu samasta V8/cgroup katosta. — ohittaa sen ylöspäin (tai vanhan `OMNIROUTE_CHAT_MAX_HEAVY_IN_FLIGHT` -pyyntömäärärajan asettaminen) jo kokoiselle prosessille palauttaa keskeytyksen. Pienet chatit, `/healthz`, `/v1/models` ja MCP ovat** ei** tuossa korkissa.
 
-| Tee                                                                                                                                                                                                   | Älä tee                                                          |
-| ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------- |
-| Suorita **N säilöä/podia**, joista jokaisella on **oma** `DATA_DIR` / taltio                                                                                                                          | Aseta `replicas > 1` käyttämään yhtä SQLite-tiedostoa            |
-| Mitoita raskas käsittelykapasiteetti + terveen tilan lisäkapasiteetti keon / käsiteltävien tavujen budjetin perusteella; 1–2 on #7849:n konservatiivinen oletusarvo, ei tuotteen kiinteä enimmäisraja | Anna yhdelle prosessille 8× RAM-määrä ja rajoittamaton määräraja |
-| Valinnainen: `QUOTA_STORE_DRIVER=redis` + `QUOTA_STORE_REDIS_URL` **jaettuja kiintiölaskureita** varten                                                                                               | Käsittele Redisiä jaettuna SQLitenä — sitä se ei ole             |
-| Kopioi palveluntarjoajien salaisuudet jokaiseen instanssiin (tai hyväksy erilliset koontinäytöt)                                                                                                      | Oleta yksi koontinäyttö / yksi kutsuloki kaikille instansseille  |
-| Käytä edessä mitä tahansa kuormantasaajaa; API-avaimeen tai istuntoon perustuva pysyvyys riittää                                                                                                      | Edellytä toimittajakohtaista, koon huomioivaa väliohjelmistoa    |
+### Yksi prosessi: yli kaksi pitkää `/v1/responses`
 
-Laitteisto: instanssikohtaisten samanaikaisten pitkien `/v1/responses`-pyyntöjen määrä on **muistibudjettikysymys** (keko + käsiteltävien tavujen budjetti / #10110). `N` itsenäistä `DATA_DIR`-hakemistoa moninkertaistaa silti kekojen määrän: isäntäkoneen RAM-muistin on riitettävä määrälle `N × cgroup`, eikä kyse ole ”yhdestä 16 GiB:n podista, jossa N=8”. Älä koskaan käytä asetusta `replicas > 1` yhden SQLite-tiedoston kanssa.
+A** terveitä** prosessi (kaso `OMNIROUTE_CHAT_ADMISSION_HEAP_SHED_RATIO`:n alapuolella, oletus `0.75`)** voi** ajaa enemmän kuin kaksi yhtä aikaa pitkää `POST /v1/responses`, kun prosessin laajuisessa lentotavubudjetissa (`OMNIROUTE_CHAT_MAX_INFLIGHT_BYTES` / #10110) on vielä tilaa. `OMNIROUTE_CHAT_LARGE_BODY_BYTES` (oletusarvo 256 KiB) tai sen yläpuolella olevat rungot ottavat saman raskaan vuokrasopimuksen kuin rakenteen vaativat pyynnöt ja käyttävät samaa [#10437](https://github.com/cheaper-inference/OmniRoute/pull/10437) `tryAcquireHealthyHeadroom` -pakoa (`OMNIROUTE_CHAT_ADMISSION_HEALTHY_HEADROOM`). Kymmeniä samanaikaisia pitkiä SSE asiakkaita (operaattorit tarvitsevat usein 40–50) on a** muisti-budjetti** kysymys — koko pino + primary/headroom paikat + `OMNIROUTE_CHAT_MAX_INFLIGHT_BYTES` — ei kova "max 2" tuoteraja. Painettu kasa irtoaa edelleen uudelleenyritettävästä `503`, joten #7849 ei palaa.
 
-Compose-luonnos (kaksi kekoa, kaksi taltiota — ei `deploy.replicas: 2`):
+Vastaanottaja** moninkertaistaa kasoja** (itsenäiset V8 vanhat tilat)** tänään** :
+
+| Tehdä                                                                                                                                | Älä                                                                |
+| ------------------------------------------------------------------------------------------------------------------------------------ | ------------------------------------------------------------------ |
+| Juokse** N containers/pods** , jokaisella sen kanssa** oma** `DATA_DIR` / tilavuus                                                   | Aseta `replicas > 1` yhtä SQLite tiedostoa vastaan                 |
+| Koko raskas lennon aikana + terve päätila keon / lennon tavu budjetista; 1–2 on konservatiivinen #7849 oletusarvo, ei kova tuote max | Anna yhdelle prosessille 8 × RAM ja rajoittamaton määräraja        |
+| Valinnainen: `QUOTA_STORE_DRIVER=redis` + `QUOTA_STORE_REDIS_URL` for** jaetut kiintiötaskurit**                                     | Käsittele Redis jaettuna SQLite — se ei ole                        |
+| Kopioi palveluntarjoajan salaisuudet jokaiseen esiintymään (tai hyväksy osioidut kojelaudat)                                         | Odotettavissa on yksi kojelauta / yksi puheluloki eri esiintymissä |
+| Edessä millä tahansa kuormantasauslaitteella; sticky by API -näppäin tai istunto riittää                                             | Vaadi toimittajakohtaista kokotietoista väliohjelmistoa            |
+
+Istunnon ja tilin välinen affiniteetti voidaan jakaa myös Redis kautta: aseta `OMNIROUTE_SESSION_AFFINITY_STORE=redis` ja `REDIS_URL` jokaiselle prosessille samalla `REDIS_KEY_PREFIX` llä ja positiivisella `sessionAffinityTtlMs` asetuksella. Pin-koodit ratkaisevat tiivistetyt käyttötili-identiteetit kunkin prosessin kelvolliseen paikalliseen yhteyteen, joten OAuth -tileillä, joilla on vastaavat identiteetin metatiedot, ei tarvitse olla vastaavaa yhteyttä IDs. Tunnetut tili-identiteetit ovat etusijalla ristiriitaisiin paikallisiin IDs nähden nastan resoluutiossa ja vartioidussa häätössä; tietueet ilman henkilöllisyyttä (tai häätöpuhelut ilman henkilöllisyyttä) säilyttävät vanhan ID suojan. Tilit, joilla ei ole vakaata käyttöidentiteettiä, vaativat edelleen vastaavan IDs. Redis virheet tai 100 ms ylittävät puhelut palautuvat paikalliseen SQLite. Jokainen Redis -affiniteettikauppa rajoittaa erinomaiset toiminnot arvoon 8, ohittaa Redis heti, kun se on täynnä, ja vapauttaa paikat vain, kun taustalla oleva työ selviää, ei soittajan määräajan kuluessa. Redis -katkoksen aikana ei ole jaettua totuutta: jokainen ilmentymä palautuu omaan paikalliseen sukulaisuuteensa, istunnot voivat kiinnittyä uudelleen kerran ilmentymää kohti ja esiintymät voivat poiketa toisistaan. Tahmeus konvergoi uudelleen Redis kautta, kun se palautuu. Aikakatkaisu rajoittaa odottamista, ei lähetetty EVAL, joka voi laskeutua varauksen jälkeen. Reitityskirjoitukset vertaavat reitityspäätöksen havaitsemaa tarkkaa arvoa, eivät tuoretta mutaatioajan lukua; havaittu ohitus tai SQLite varahavainto verrataan puuttuvaksi Redis avaimeksi. Vanhentuneet nastat korvataan yhdessä CAS ssä, joten myöhäinen komento ei voi korvata tai poistaa uudempaa, erilaista nastaa. Redis lukee atomisesti palauttaa arvon ja jäljellä olevan palvelimen TTL; positiivinen PTTL (tai ei vanhenemista) määrittää elävyyden, ei kirjoittajan JSON aikaleima tai lukijan kello. Paikalliset tilannekuvat kartoittavat jäljellä olevan TTL paikalliseen määräaikaan; olemassa olevat JSON -avaimet pysyvät luettavissa ja niiden raakatavut säilytetään CAS lle. Redis on ainoa totuuden lähde, kun se vastaa. Vahvistetut jaetut virheet, kosketukset ja poistot poistavat paikallisen merkinnän, älä koskaan asenna tai päivitä sitä. SQLite Redis -polulla sisältää vain tämän ilmentymän omat varapäätökset Redis virheistä, aikakatkaisuista tai sisäänpääsyn kyllästymisestä, TTL-rajoitettuna kuten ennenkin. Puuttuva paikallinen PIN-koodi myöhemmän katkoksen yhteydessä maksaa yhden uuden valinnan (yksi välimuistin puuttuminen), ei väärästä tai häädystä tilistä. Hylätyt upserts palauttaa jaetun voittajan ja sen jäljellä olevan TTL atomimaisesti: tavallinen valinta tarkistaa uudelleen kartoitetun paikallisen määräajan ja käyttää edelleen elävää kelvollista voittajaa koskettaen kyseisen tilin käyttöä ja kirjaamista ilman toista jaettua kirjoitusta. Jos se ei ole käytettävissä, valinta säilyttää paikallisen ehdokkaan, jättää jaetun PIN-koodin ennalleen ja lähettää yhden virheenkorjausviestin. Hylätty CAS ei kirjoita SQLite; Redis virheet, aikakatkaisut tai pääsykylläisyys käyttävät sen sijaan olemassa olevaa paikallista toimintaa. Jos lähetetyn mutaation vastaus saapuu aikakatkaisun jälkeen (hyväksytty, hylätty tai virheellinen), synkroninen täsmällinen sarjoitetun arvon vertailu-ja-poisto poistaa vain tavuidenttisen aikakatkaisun vararivin. Tämän vertailun ja poistamisen välillä ei ole odottelua; uudempi katkoskirjoitus säilyy. Vartioitu häätö poistaa epäonnistuneen tilin oman paikallisen PIN-koodin, vaikka Redis on alhaalla, ja puhdistaa sen uudelleen vahvistetun jaetun häätön jälkeen. Odottavat aiemmat jaetut vastaukset eivät voi palauttaa häädettyä paikallista merkkiä, koska jaetut onnistumiset eivät koskaan kirjoita SQLite. Myöhempi käyttökatkos voi palauttaa tilin; myöhemmin hyväksytty jaettu kirjoitus on olemassa vain Redis ssä . Redis miss ei ota yhteyttä paikalliseen varatilaan. Kun ohjain on pois päältä, äskettäin valitut nastat säilyttävät vanhan nelikentän SQLite JSON -muodon; vain Redis reititys lisää tiivistetyn tilin identiteetin. Esihaedut nastat tarkistetaan uudelleen niiden vanhentumisrajalla. Redis ei-vuokrausvalinta lukee myymälän uudelleen, mutta synkronisessa vuokrasopimuksessa voidaan silti käyttää nastaa, joka on häädetty esihaun ja suunnittelun välillä (hyväksytty parhaan mahdollisen ikkuna). Vuokrasitoumus ei voi vaihtaa tiliä kestävän vaatimuksen jälkeen: hylätyssä lisäsitoumuksessa se säilyttää vain kyseisen pyynnön vaatiman ehdokkaan ja jättää jaetun voittajan koskemattomaksi, joten tapausten välinen sopimus on rajoitettu tälle polulle. Taulukon loput pätevät edelleen: tämä ei jaa yhdistelmäistunnon tarttuvuutta, alkuperäisiä Codex -käännösnastioita, tilin semaforeja, lukituksia, kulutusrajoja, konfiguraatioita tai puhelulokeja.
+
+Laitteisto: esiintymää kohden samanaikainen pitkä `/v1/responses` on a** muisti-budjetti** kysymys (heap + inflight-byte / #10110). `N` riippumattomat `DATA_DIR` luvut kertovat edelleen kasoista: isäntä RAM on katettava `N × cgroup`, ei "yksi 16 Gi pod, jossa on N = 8". Älä koskaan `replicas > 1` yhdessä SQLite tiedostossa.
+
+Luo luonnos (kaksi kasaa, kaksi osaa — ei `deploy.replicas: 2`):
 
 ```yaml
 services:
@@ -675,14 +720,53 @@ volumes:
   omniroute-b-data:
 ```
 
-Prosessinsisäistä tiheyttä (pakkaus pois HTTP-isolaatista) käsitellään kohdassa [#11023](https://github.com/diegosouzapw/OmniRoute/issues/11023). Yhtä loogista klusteria jaetun pysyvän tilan päällä käsitellään kohdassa [#8075](https://github.com/diegosouzapw/OmniRoute/issues/8075).
+Prosessinaikainen tiheys ( HTTP isolaatin puristus) on [#11023](https://github.com/cheaper-inference/OmniRoute/issues/11023). Yksi looginen klusteri jaetussa kestävässä tilassa on [#8075](https://github.com/cheaper-inference/OmniRoute/issues/8075).
+
+## Gemini alueellisia virheitä Docker sisällä
+
+Google AI Studio / Gemini API voi palauttaa HTTP 400:n kanssa FAILED_PRECONDITION ja `User location is not supported for the API use.` Onnistunut pyyntö isännässä ei todista, että säilö käyttää samaa lähtevää reittiä. DNS -järjestys, IPv4/IPv6 -yhteys, VPN -reititys ja määritetyt välityspalvelimet voivat vaihdella. Tarkista [Google:n tuetut alueet](https://ai.google.dev/gemini-api/docs/available-regions) sekä todellinen yhteysreitti; tämä virhe ei yksin tunnista huonoa API avainta.
+
+### Valitse yhteyskohtainen välityspalvelin
+
+Käytä OmniRoute:n [yhteyskohtaista välityspalvelinkokoonpanoa](../ops/PROXY_GUIDE.md#4-level-proxy-system) kyseiselle Gemini yhteydelle ja toista sitten** Testaa yhteys** ja pieni pyyntö samasta mallista. Tämä pitää reitityksen muutoksen kohdistuvan kyseiseen yhteyteen. Varmista, että välityspalvelin on tavoitettavissa säilöstä ja että yhteys todella valitsee sen. Reitin muuttaminen ei takaa yläjuoksun alueellista kelpoisuutta.
+
+### Vertaa isäntä- ja konttiverkkoa
+
+Pidä avain, malli ja pyyntö identtisinä verrattaessa todennettuja tuloksia; Älä koskaan liitä tunnistetietoja, välityspalvelimen salasanoja tai täydellisiä valtuutusotsikoita ongelmaan. Tarkista ensin, mitä osoiteperheitä OS resolver tarjoaa käyttämällä samaa komentoa isännässä ja säilön sisällä:
+
+```bash
+node -e 'require("node:dns").lookup("generativelanguage.googleapis.com", {all: true}, (error, addresses) => { if (error) { console.error(error.code); process.exitCode = 1; return; } console.log(addresses.map(({family}) => family)); })'
+docker compose exec omniroute node -e 'require("node:dns").lookup("generativelanguage.googleapis.com", {all: true}, (error, addresses) => { if (error) { console.error(error.code); process.exitCode = 1; return; } console.log(addresses.map(({family}) => family)); })'
+```
+
+Korvaa `omniroute` suorittamallasi palvelulla (esimerkiksi `omniroute-web`). Nämä komennot tulostavat osoiteperheitä ilman valtuustietoja tai IP -osoitteita. Palautettu `6` näyttää vain IPv6 DNS -tuloksen: se näyttää** ei** todista käyttökelpoinen IPv6 reitti tai API yhteys. Jos `curl` on asennettu, vertaa `curl -4 -I https://generativelanguage.googleapis.com` :tä `curl -6 -I https://generativelanguage.googleapis.com` molemmissa ympäristöissä. HTTP vastaus todistaa kyseisen anturin liitettävyyden, vaikka kyseessä olisikin todentamaton virhe. vain todennettu mallipyyntö testaa Gemini -kelpoisuuden.
+
+### Isäntätason vaihtoehto: toimiva IPv6 ja ratkaistava käytäntö
+
+[#12762](https://github.com/cheaper-inference/OmniRoute/issues/12762) toimittaja palautti pääsyn ympäristöönsä ottamalla käyttöön kontin IPv6 ja muuttamalla glibc-osoitteen valintaa. Käsittele tätä ympäristökohtaisena vaihtoehtona. Vahvista toimiva isäntä IPv6, kontti egress/routing ja palomuurisäännöt ennen kuin muutat ratkaisun asetuksia. Yksityinen ULA -osoite ei itsessään muodosta julkista IPv6 yhteyttä.
+
+Palveluille, jotka on jo liitetty Composen oletusverkkoon, tämä fragmentti mahdollistaa IPv6 kyseisessä verkossa; Säilytä loput palveluistasi, porteistasi, volyymeistäsi ja kokoonpanostasi:
+
+```yaml
+networks:
+  default:
+    enable_ipv6: true
+```
+
+Jos kyseessä on nimetty verkko, ota se käyttöön verkossa, johon palvelu todella liittyy. Docker voi varata ULA aliverkon; Valitse eksplisiittinen, ei-päällekkäinen aliverkko vain, kun verkkosi vaatii sitä. Katso [Docker IPv6 -verkko](https://docs.docker.com/engine/daemon/ipv6/) ja [Luo verkkoasetukset](https://docs.docker.com/reference/compose-file/networks/#enable_ipv6).
+
+On a** glibc-pohjainen kuva** , `/etc/gai.conf` voi muuttaa osoitteen valintaa. Nykyinen arkisto Dockerfile käyttää Debiania; mukautetut muslipohjaiset kuvat eivät jaa tätä mekanismia. Raportoitu säätö muuttaa ULA tunnisteen `label fc00::/7 6` stä `label fc00::/7 1`:ksi. Aloita kuvan täydellisestä käytäntötaulukosta ja säilytä sen muut merkinnät: `label` tai `precedence` -merkinnän lisääminen korvaa oletustaulukon, joten vain muutetun rivin sisältävä tiedosto ei riitä. [glibc-määritysviite](https://github.com/bminor/glibc/blob/master/posix/gai.conf) dokumentoi nämä semantiikka. Liitä tarkistettu tiedosto vain luku -muotoon `/etc/gai.conf` :ssä ja luo palvelu uudelleen sen käyttämiseksi.
+
+Tämä muuttaa OS -osoitteen valintaa** kaikki lähtevä liikenne kyseisessä säilössä** . Se ei pakota jokaista sovellusta valitsemaan IPv6:tä: Solmun DNS järjestys ja yhteysvalinta ovat myös tärkeitä. Erityisesti `--dns-result-order=ipv4first` suosii IPv4, eikä se ole lääke IPv4-only virheeseen. Katso [Node DNS tilaus](https://nodejs.org/api/dns.html#dnssetdefaultresultorderorder).
+
+Testaa Gemini ja muut palveluntarjoajasi uudelleen minkä tahansa isäntätason muutoksen jälkeen. Peruuttaaksesi poista mukautettu `gai.conf` -kiinnitys, palauta edellinen verkkokokoonpano ja luo ongelmallinen service/network uudelleen huoltoikkunan aikana. Verkon uudelleenluominen voi keskeyttää muut siihen liitetyt kontit; älä poista pysyvää datamäärää.
 
 ## Tärkeitä huomioita
 
-- **SQLite WAL -tila:** Komennon `docker stop` suorittamisen on annettava päättyä, jotta OmniRoute voi kirjoittaa viimeisimmät muutokset takaisin `storage.sqlite`-tiedostoon tarkistuspisteen avulla. Mukana toimitetuissa Compose-tiedostoissa pysäytyksen lisäajaksi on jo asetettu 40 sekuntia. Jos suoritat levykuvan suoraan, säilytä asetus `--stop-timeout 40`.
-- **`DISABLE_SQLITE_AUTO_BACKUP`:** Aseta arvoksi `true`, jos säännöllisiä ja kirjoitusta edeltäviä varmuuskopioita hallitaan ulkoisesti. Olemassa olevan tietokannan migraatiot edellyttävät silti omaa pysyvää turvatilannevedosta ja joukkomigraation suojausta.
-- **Tietojen säilyvyys:** Liitä aina taltio polkuun `/app/data`, jotta tietokanta, avaimet ja määritykset säilyvät säilön uudelleenkäynnistysten välillä.
-- **Portin määritys:** Voit vaihtaa oletusportin `20128` ohittamalla `PORT`-ympäristömuuttujan arvon.
+- **SQLite WAL -tila:** Komennon `docker stop` suorittamisen on annettava päättyä, jotta OmniRoute voi tehdä tarkistuspisteen ja kirjoittaa uusimmat muutokset takaisin `storage.sqlite`-tiedostoon. Mukana toimitetuissa Compose-tiedostoissa pysäytyksen lisäajaksi on jo asetettu 40 s. Jos suoritat levykuvan suoraan, säilytä asetus `--stop-timeout 40`.
+- **`DISABLE_SQLITE_AUTO_BACKUP`:** Aseta arvoksi `true`, jos säännöllisiä tai kirjoitusta edeltäviä varmuuskopioita hallitaan ulkoisesti. Olemassa olevien tietokantojen migraatiot edellyttävät silti omaa pysyvää turvakopiota ja massamigraation suojausta.
+- **Tietojen säilyvyys:** Liitä aina taltio polkuun `/app/data`, jotta tietokanta, avaimet ja määritykset säilyvät säiliön uudelleenkäynnistysten yhteydessä.
+- **Portin määritys:** Muuta oletusporttia `20128` ohittamalla ympäristömuuttujan `PORT` arvo.
 
 ## Katso myös
 

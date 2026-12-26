@@ -8,116 +8,108 @@ Thank you for your interest in contributing! This guide covers everything you ne
 
 ---
 
-## ডেভেলপমেন্ট সেটআপ
+## উন্নয়ন সেটআপ
 
-### পূর্বশর্তসমূহ
+### পূর্বশর্ত
 
-- **Node.js** `>=22.22.3 <23`, অথবা `>=24.0.0 <27` (প্রস্তাবিত: 24 LTS)
-- **npm** 10+
+- **Node.js** `>=22.22.2 <23`, বা `>=24.0.0 <27` (প্রস্তাবিত: 24 LTS)
+- **npm** 10 +
 
-> **npm v11+ ব্যবহারকারীরা (Node 24+):** `npm install`-এর পরে নেটিভ মডিউলগুলো ইনস্টল হয়েছে কি না যাচাই করুন:
-> `node -e "require('better-sqlite3')"`. এটি `MODULE_NOT_FOUND` ত্রুটিসহ ব্যর্থ হলে,
-> `npm approve-scripts better-sqlite3 && npm install` চালান। দেখুন
-> [সমস্যা সমাধান](docs/guides/TROUBLESHOOTING.md#npm-v11-better-sqlite3-not-installed-cannot-find-module)।
+> **নোড 24 সহ Windows :** বর্তমান 24 LTS প্যাচ রিলিজ ব্যবহার করুন (অন্তত 24.20.0)। `--test-force-exit` প্রক্রিয়াটি বন্ধ করে দিলে পূর্ববর্তী রিলিজগুলি সফল পরীক্ষার পরে বাতিল হতে পারে। নোডের [Windows libuv ফিক্স](https://github.com/nodejs/node/pull/61999) অ্যাড্রেস এই রানটাইম ক্র্যাশ; পরীক্ষার দাবি এবং রানার প্রস্থান চেক সক্রিয় রাখুন।
 
-- **Git**
+- **গিট**
 
-### ক্লোন ও ইনস্টল
+### ক্লোন এবং ইনস্টল করুন
 
 ```bash
-git clone https://github.com/diegosouzapw/OmniRoute.git
+git clone https://github.com/cheaper-inference/OmniRoute.git
 cd OmniRoute
-npm install
+npm ci --ignore-scripts
+npm run setup:dev
 ```
 
-### এনভায়রনমেন্ট ভেরিয়েবলসমূহ
+ইনস্টলেশনের জন্য নিজস্ব নির্ভরতা গাছের সাথে একটি চেকআউট ব্যবহার করুন। CI এর npm সংস্করণের সাথে মেলাতে, [config/ci/toolchain.json](../../../config/ci/toolchain.json) এ পিন ব্যবহার করুন।
+
+`setup:dev` লক করা Bun এক্সিকিউটেবল প্রস্তুত করে, ইনস্টল করা নেটিভ রানটাইম যাচাই করে, `.env` সিঙ্ক করে এবং হাস্কি হুক ইনস্টল করে। স্থানীয়ভাবে ইন্টিগ্রেশন স্যুট চালানোর আগে OpenCode এক্সিকিউটেবল প্রস্তুত করুন।
 
 ```bash
-# টেমপ্লেট থেকে আপনার .env তৈরি করুন
-cp .env.example .env
-
-# প্রয়োজনীয় সিক্রেট তৈরি করুন
-echo "JWT_SECRET=$(openssl rand -base64 48)" >> .env
-echo "API_KEY_SECRET=$(openssl rand -hex 32)" >> .env
+node scripts/ci/prepare-install-scripts.mjs --profile opencode-integration
+npm run test:integration
 ```
 
-ডেভেলপমেন্টের জন্য গুরুত্বপূর্ণ ভেরিয়েবলসমূহ:
+### এনভায়রনমেন্ট ভেরিয়েবল
 
-| ভেরিয়েবল              | ডেভেলপমেন্টের ডিফল্ট     | বিবরণ                    |
-| ---------------------- | ------------------------ | ------------------------ |
-| `PORT`                 | `20128`                  | সার্ভার পোর্ট            |
-| `NEXT_PUBLIC_BASE_URL` | `http://localhost:20128` | ফ্রন্টএন্ডের বেস URL     |
-| `JWT_SECRET`           | (উপরে তৈরি করুন)         | JWT স্বাক্ষরের সিক্রেট   |
-| `INITIAL_PASSWORD`     | `CHANGEME`               | প্রথম লগইনের পাসওয়ার্ড  |
-| `APP_LOG_LEVEL`        | `info`                   | লগের বিস্তারিততার মাত্রা |
+টেমপ্লেট থেকে `.env` তৈরি করতে বা অনুপস্থিত এন্ট্রি যোগ করতে `npm run env:sync` চালান। এটি একটি নতুন পরিবেশের জন্য মেশিন ID লবণ তৈরি করে এবং বিদ্যমান মান সংরক্ষণ করে। সার্ভার প্রথম শুরুতে JWT এবং API মূল গোপনীয়তার বিধান করে।
+
+উন্নয়নের জন্য মূল পরিবর্তনশীল:
+
+| পরিবর্তনশীল            | ডেভেলপমেন্ট ডিফল্ট       | বর্ণনা                                                                                                                  |
+| ---------------------- | ------------------------ | ----------------------------------------------------------------------------------------------------------------------- |
+| `PORT`                 | `20128`                  | সার্ভার পোর্ট                                                                                                           |
+| `NEXT_PUBLIC_BASE_URL` | `http://localhost:20128` | ফ্রন্টএন্ডের জন্য বেস URL                                                                                               |
+| `JWT_SECRET`           | (স্টার্টআপে তৈরি)        | JWT স্বাক্ষর গোপন                                                                                                       |
+| `INITIAL_PASSWORD`     | _(আনসেট)_                | ঐচ্ছিক প্রথম বুট পাসওয়ার্ড; অনবোর্ডিং উইজার্ডের জন্য সেট না করে ছেড়ে দিন (লগ অফ-লুপব্যাকে এককালীন বুটস্ট্র্যাপ টোকেন) |
+| `APP_LOG_LEVEL`        | `info`                   | verbosity স্তর লগ                                                                                                       |
 
 ### ড্যাশবোর্ড সেটিংস
 
-ড্যাশবোর্ডে এমন ফিচারগুলোর জন্য UI টগল রয়েছে, যেগুলো এনভায়রনমেন্ট ভেরিয়েবলের মাধ্যমেও কনফিগার করা যায়:
+ড্যাশবোর্ড এমন বৈশিষ্ট্যগুলির জন্য UI টগল প্রদান করে যা পরিবেশ ভেরিয়েবলের মাধ্যমেও কনফিগার করা যেতে পারে:
 
-| সেটিংসের অবস্থান    | টগল                | বিবরণ                                 |
-| ------------------- | ------------------ | ------------------------------------- |
-| Settings → Advanced | Debug Mode         | ডিবাগ রিকোয়েস্ট লগ সক্রিয় করুন (UI) |
-| Settings → General  | Sidebar Visibility | সাইডবারের বিভাগগুলো দেখান/লুকান       |
+| অবস্থান নির্ধারণ | টগল                | বর্ণনা                            |
+| ---------------- | ------------------ | --------------------------------- |
+| সেটিংস → উন্নত   | ডিবাগ মোড          | ডিবাগ অনুরোধ লগ সক্রিয় করুন (UI) |
+| সেটিংস → সাধারণ  | সাইডবার দৃশ্যমানতা | Show/hide সাইডবার বিভাগ           |
 
-এই সেটিংসগুলো ডেটাবেজে সংরক্ষিত থাকে এবং পুনরায় চালু করার পরও বজায় থাকে; সেট করা হলে এগুলো env var-এর ডিফল্ট মানকে ওভাররাইড করে।
+এই সেটিংস ডাটাবেসে সংরক্ষণ করা হয় এবং পুনরায় আরম্ভ জুড়ে চলতে থাকে, সেট করার সময় env var ডিফল্ট ওভাররাইড করে।
 
-### লোকালি চালানো
+### স্থানীয়ভাবে চলছে
 
 ```bash
-# ডেভেলপমেন্ট মোড (হট রিলোড)
+# Development mode (hot reload)
 npm run dev
 
-# প্রোডাকশন বিল্ড
-npm run build    # next build → .build/next/ তারপর assembleStandalone → dist/
+# Production build
+npm run build    # next build → .build/next/ then assembleStandalone → dist/
 npm run start
 
-# কন্ট্রিবিউটরের পরিবর্তনের জন্য দ্রুত ব্যাকএন্ড/API-মাত্র কম্পাইল
+# Fast backend/API-only compile for contributor changes
 npm run build:contributor
 
-# রিলিজ বিল্ড (পরিষ্কার করে পুনরায় বিল্ড + HEAD সেন্টিনেল — ডেপ্লয়ের জন্য আবশ্যক)
-npm run build:release   # rm -rf .build dist && বিল্ড + dist/BUILD_SHA লেখে
+# Release build (clean rebuild + HEAD sentinel — required for deploy)
+npm run build:release   # rm -rf .build dist && build + writes dist/BUILD_SHA
 
-# সাধারণ পোর্ট কনফিগারেশন
+# Common port configuration
 PORT=20128 NEXT_PUBLIC_BASE_URL=http://localhost:20128 npm run dev
 ```
 
-কন্ট্রিবিউটর বিল্ডটি শুধু কম্পাইল-ভিত্তিক যাচাই করে: এটি স্ট্যান্ডঅ্যালোন
-ডিস্ট্রিবিউশন অ্যাসেম্বল করে না বা ঐচ্ছিক নেটিভ প্যাকেজিং অ্যাসেট বিল্ড করে না। বিতরণযোগ্য বান্ডেল
-যাচাই করার প্রয়োজন হলে নিয়মিত প্রোডাকশন বিল্ড ব্যবহার করুন।
+অবদানকারী বিল্ড শুধুমাত্র-সংকলন বৈধতা সম্পাদন করে: এটি স্বতন্ত্র বিতরণকে একত্রিত করে না বা ঐচ্ছিক নেটিভ প্যাকেজিং সম্পদ তৈরি করে না। যখন আপনাকে শিপযোগ্য বান্ডেলটি যাচাই করতে হবে তখন নিয়মিত উত্পাদন বিল্ড ব্যবহার করুন।
 
-### বিল্ড আউটপুটের বিন্যাস
+### আউটপুট লেআউট তৈরি করুন
 
-| ডিরেক্টরি | বিষয়বস্তু                                                                     | ট্র্যাক করা হয় |
-| --------- | ------------------------------------------------------------------------------ | --------------- |
-| `src/`    | অ্যাপ্লিকেশনের সোর্স (TypeScript / TSX)                                        | হ্যাঁ           |
-| `.build/` | মধ্যবর্তী ফাইলসমূহ — `next build` আউটপুট (gitignored, `distDir = .build/next`) | না              |
-| `dist/`   | বিতরণযোগ্য বান্ডেল — `assembleStandalone` দ্বারা অ্যাসেম্বল করা (gitignored)   | না              |
+| ডিরেক্টরি | বিষয়বস্তু                                                          | ট্র্যাক করা হয়েছে |
+| --------- | ------------------------------------------------------------------- | ------------------ |
+| `src/`    | আবেদনের উৎস (TypeScript / TSX)                                      | হ্যাঁ              |
+| `.build/` | মধ্যবর্তী — `next build` আউটপুট (gitigned, `distDir = .build/next`) | না                 |
+| `dist/`   | শিপযোগ্য বান্ডিল — `assembleStandalone` দ্বারা একত্রিত (gitigned)   | না                 |
 
-বিল্ড পাইপলাইনটি একবারেই সম্পন্ন হয়:
+বিল্ড পাইপলাইন একটি একক পাস:
 
 ```
 npm run build
-  └─ next build → .build/next/standalone  (Next.js আউটপুট)
-  └─ assembleStandalone()                 (স্ট্যান্ডঅ্যালোন + স্ট্যাটিক + পাবলিক + নেটিভ অ্যাসেট কপি করে)
-       └─ আউটপুট: dist/                   (server.js, .next/static/, public/, node_modules/)
+  └─ next build → .build/next/standalone  (Next.js output)
+  └─ assembleStandalone()                 (copies standalone + static + public + native assets)
+       └─ output: dist/                   (server.js, .next/static/, public/, node_modules/)
 ```
 
-`npm run build:release` অতিরিক্তভাবে প্রথমে উভয় ডিরেক্টরি পরিষ্কার করে এবং ডেপ্লয়ের অখণ্ডতা যাচাইয়ের সেন্টিনেল হিসেবে
-`dist/BUILD_SHA` (= `git rev-parse --short HEAD`) লেখে।
+`npm run build:release` অতিরিক্তভাবে উভয় ডিরেক্টরিই প্রথমে পরিষ্কার করে এবং `dist/BUILD_SHA` (= `git rev-parse --short HEAD`) একটি অখণ্ডতা সেন্টিনেল স্থাপন করে।
 
-`npm run build:contributor` শুধু-ব্যাকএন্ড বিল্ড প্রোফাইল ব্যবহার করে। বিল্ডের সময় এটি সাময়িকভাবে
-ড্যাশবোর্ড UI ফাইলগুলোকে স্টাব করে, API রুট হ্যান্ডলারগুলো বজায় রাখে এবং বিল্ডের পরে মূল ফাইলগুলো
-পুনরুদ্ধার করে। ড্যাশবোর্ড UI-কে প্রভাবিত করে এমন পরিবর্তন বা পূর্ণাঙ্গ
-রিলিজ যাচাইয়ের জন্য `npm run build` ব্যবহার করুন; কন্ট্রিবিউটর প্রোফাইলটি রিলিজ বিল্ডের বিকল্প নয়।
+`npm run build:contributor` ব্যাকএন্ড-শুধু বিল্ড প্রোফাইল ব্যবহার করে। এটি নির্মাণের সময় অস্থায়ীভাবে ড্যাশবোর্ড UI ফাইলগুলিকে স্টাব করে, API রুট হ্যান্ডলারদের রাখে এবং নির্মাণের পরে মূল ফাইলগুলি পুনরুদ্ধার করে। ড্যাশবোর্ড UI প্রভাবিত করে এমন পরিবর্তনের জন্য বা সম্পূর্ণ রিলিজ বৈধতার জন্য `npm run build` ব্যবহার করুন; অবদানকারী প্রোফাইলটি রিলিজ বিল্ডের প্রতিস্থাপন নয়।
 
-> **VPS ডেপ্লয় নোট:** রিমোট ইমেজ ডিরেক্টরি `/usr/lib/node_modules/omniroute/app/`
-> অপরিবর্তিত রয়েছে। ডেপ্লয় স্কিলগুলো `dist/`-এর বিষয়বস্তু এতে rsync করে।
-> শুধুমাত্র রিপোজিটরির অভ্যন্তরীণ বিল্ড আউটপুট পাথ পরিবর্তিত হয়েছে (`app/` → `dist/`)।
+> **VPS স্থাপন নোট:** রিমোট ইমেজ ডিরেক্টরি `/usr/lib/node_modules/omniroute/app/` অপরিবর্তিত। স্থাপনের দক্ষতা এটিতে `dist/` এর বিষয়বস্তুগুলিকে rsync করে। শুধুমাত্র ইন-রেপো বিল্ড আউটপুট পাথ সরানো হয়েছে (`app/` → `dist/`)।
 
-ডিফল্ট URL-সমূহ:
+ডিফল্ট URLs:
 
-- **ড্যাশবোর্ড**: `http://localhost:20128/dashboard`
+- **ড্যাশবোর্ড** : `http://localhost:20128/dashboard`
 - **API**: `http://localhost:20128/v1`
 
 ---
@@ -166,87 +158,88 @@ Scope (v3.8): `db`, `sse`, `oauth`, `dashboard`, `api`, `cli`, `docker`, `ci`, `
 
 ---
 
-## টেস্ট চালানো
+## চলমান টেস্ট
 
 ```bash
-# সব টেস্ট (unit + vitest + ecosystem + e2e)
+# All tests (unit + vitest + ecosystem + e2e)
 npm run test:all
 
-# একটি টেস্ট ফাইল (Node.js নেটিভ টেস্ট রানার — অধিকাংশ টেস্ট এটি ব্যবহার করে)
+# Single test file (Node.js native test runner — most tests use this)
 node --import tsx/esm --test tests/unit/your-file.test.ts
 
-# শুধুমাত্র আপনার পরিবর্তনে প্রভাবিত unit টেস্টগুলো (CI গেটের মতো একই TIA selector, #8084)
-npm run test:scoped            # সর্বশেষ commit-এর পরিবর্তনগুলো (অথবা working tree)
-npm run test:scoped:staged     # শুধু staged পরিবর্তন — pre-commit চালানোর সঙ্গে ভালোভাবে কাজ করে
-npm run test:scoped:full       # প্রথমে import-graph map পুনর্নির্মাণ করে (ফাইল যোগ/সরানোর পরে)
-# Exit 1 + "run the full suite"-এর অর্থ হলো কোনো hub ফাইল (tsconfig, package.json, …) অথবা
-# unmapped source পরিবর্তিত হয়েছে — selector নিরাপদভাবে ব্যর্থ হয়, এটি কখনো নীরবে এড়িয়ে যায় না।
+# Only the unit tests impacted by your change (same TIA selector as the CI gate, #8084)
+npm run test:scoped            # changes in the last commit (or the working tree)
+npm run test:scoped:staged     # staged changes only — pairs well with a pre-commit run
+npm run test:scoped:full       # rebuild the import-graph map first (after adding/moving files)
+# Exit 1 + "run the full suite" means a hub file (tsconfig, package.json, …) or an
+# unmapped source changed — the selector fails safe, it never silently skips.
 
 # Vitest (MCP server, autoCombo, cache)
 npm run test:vitest
 
-# E2E টেস্ট (Playwright প্রয়োজন)
+# E2E tests (requires Playwright)
 npm run test:e2e
 
 # Protocol clients E2E (MCP transports, A2A)
 npm run test:protocols:e2e
 
-# Ecosystem compatibility টেস্ট
+# Ecosystem compatibility tests
 npm run test:ecosystem
 
-# Coverage gate: statements/lines/functions/branches-এর 60%
+# Full-suite coverage with the 60% floor (the blocking bar is the CI ratchet, see "Coverage notes")
 npm run test:coverage
 npm run coverage:report
 
-# Lint + format পরীক্ষা
+# Lint + format check
 npm run lint
 npm run check
 
-# গেটযুক্ত real-upstream combo smoke (VPS access + প্রকৃত provider credits প্রয়োজন)
-# এটি REAL providers-এ অনুরোধ পাঠায় — সামান্য খরচ হয়। CI-তে কখনো চলে না। গেট না থাকলে নির্বিঘ্নে এড়িয়ে যায়।
-# প্রয়োজন: ssh root@192.168.0.15 access (VPS থেকে একটি read-only DB snapshot source করে)।
+# Gated real-upstream combo smoke (requires VPS access + real provider credits)
+# Hits REAL providers — costs a little. NEVER runs in CI. Skips cleanly without the gate.
+# Needs: ssh root@192.168.0.15 access (sources a read-only DB snapshot from the VPS).
 RUN_COMBO_LIVE=1 npm run test:combo:live
 
-# Phase-3 VPS live smoke — সাধারণ Node ESM scripts, সরাসরি live .15 server-এ অনুরোধ পাঠায়।
-# প্রয়োজন: ssh root@192.168.0.15 access (SSH sqlite-এর মাধ্যমে combos তৈরি/অপসারণ করা হয়)।
-# এটি REAL providers-এ অনুরোধ পাঠায় (সামান্য খরচ)। শুধু __live_test__* combos তৈরি/মুছে দেয়। CI-তে কখনো চলে না।
-# .15-এ REQUIRE_API_KEY=false, তাই API key প্রয়োজন নেই; তবে সেট করা থাকলে COMBO_LIVE_BASE_URL / COMBO_LIVE_API_KEY মানে।
-npm run test:combo:live:vps              # 7টি HTTP scenario (priority/round-robin/weighted/cost/fusion/auto + health)
-npm run test:combo:live:vps:failover     # একটি প্রকৃত cross-provider failover scenario যোগ করে (মোট 8টি)
+# Phase-3 VPS live smoke — plain Node ESM scripts, hit the live .15 server directly.
+# Requires: ssh root@192.168.0.15 access (combos created/torn down via SSH sqlite).
+# Hits REAL providers (small cost). Creates/deletes only __live_test__* combos. NEVER runs in CI.
+# REQUIRE_API_KEY=false on .15 so no API key needed, but honors COMBO_LIVE_BASE_URL / COMBO_LIVE_API_KEY if set.
+npm run test:combo:live:vps              # 7 HTTP scenarios (priority/round-robin/weighted/cost/fusion/auto + health)
+npm run test:combo:live:vps:failover     # adds a real cross-provider failover scenario (8 total)
 ```
 
-Coverage সংক্রান্ত নোট:
+কভারেজ নোট:
 
-- `npm run test:coverage` মূল unit test suite-এর source coverage পরিমাপ করে, `tests/**` বাদ দেয় এবং `open-sse/**` অন্তর্ভুক্ত করে
-- Pull request-গুলোতে statements/lines/functions/branches-এর coverage gate **60%+** রাখতে হবে
-- কোনো PR যদি `src/`, `open-sse/`, `electron/`, অথবা `bin/`-এর production code পরিবর্তন করে, তাহলে একই PR-এ automated test যোগ বা হালনাগাদ করতে হবে
-- `npm run coverage:report` সর্বশেষ coverage run থেকে বিস্তারিত file-by-file report দেখায়
-- `npm run test:coverage:legacy` ঐতিহাসিক তুলনার জন্য পুরোনো metric সংরক্ষণ করে
-- পর্যায়ক্রমিক coverage উন্নয়নের roadmap-এর জন্য `docs/ops/COVERAGE_PLAN.md` দেখুন
+- `npm run test:coverage` `c8` চালানোর আগে `coverage/` পরিষ্কার করে। এটি মূল ইউনিট টেস্ট স্যুটের জন্য উৎস কভারেজ পরিমাপ করে, `tests/**` বাদ দেয় এবং `open-sse/**` অন্তর্ভুক্ত করে।
+- এর `--check-coverage` ফ্ল্যাগগুলি 60% statements/lines/functions/branches. প্রয়োগ করে এটি [`AGENTS.md`](../../../AGENTS.md) এ হার্ড রুল 9-এর পরম তল, বার নয় যা একটি টান অনুরোধের সিদ্ধান্ত নেয়।
+- ব্লকিং বার হল কভারেজ র্যাচেট: [`config/quality/quality-baseline.json`](../../../config/quality/quality-baseline.json) এ `coverage.*` মেট্রিক্স, CI দ্বারা বিচার করা হয়** কভারেজ** চেক সেই ফাইল থেকে বর্তমান মানগুলি পড়ুন, একটি ডক থেকে নয়: রিলিজ তাদের `npm run quality:ratchet -- --update` দিয়ে শক্ত করে। একটি দৌড় যা 60% ফ্লোর অতিক্রম করে এখনও র্যাচেট ব্যর্থ হতে পারে।
+- একটি সাধারণ ডেভেলপমেন্ট মেশিনে মনোলিথিক `npm run test:coverage` শেষ নাও হতে পারে। পুরো স্যুটটি কাঁচা V8 কভারেজের দশ গিগাবাইট লেখে, এবং `c8` রানের শেষে সব ভাঁজ করে। CI এটি সেভাবে চালায় না। প্রতিটি ইউনিট শার্ড তার নিজস্ব কভারেজ ভাঁজ করে, এবং কভারেজ কাজ শার্ড ফলাফলগুলিকে একটি প্রতিবেদনে একত্রিত করে ( [`docs/architecture/QUALITY_GATES.md`](docs/architecture/QUALITY_GATES.md), বিভাগ "ইউনিট কভারেজ: মার্জড পার শার্ড" এবং "কভারেজ র্যাচেট `test-coverage` এ চলে")।
+- একটি টান অনুরোধ সিদ্ধান্ত যে ফলাফল পড়তে, এটি খুলুন** কভারেজ** চেক কাজের সারাংশ কভারেজ রিপোর্ট এবং র্যাচেটের ফলাফল বহন করে এবং `coverage-report` আর্টিফ্যাক্ট `coverage-summary.json` এবং `coverage-report.md` ধারণ করে। কাজ তখনই চলে যখন প্রতিটি ইউনিট শার্ড দৌড়ে পাশ করে। একটি খসড়া পুল অনুরোধে, একটি পুল অনুরোধে CI শ্রেণীবদ্ধ করে যে কোনও কোড পরিবর্তন নেই, বা লাল শার্ডের পরে,** কভারেজ** বাদ দেওয়া হিসাবে দেখায়, কোন সারাংশ বা আর্টিফ্যাক্ট ছাড়াই। একটি নন-ড্রাফ্ট পুল অনুরোধে যা কোড পরিবর্তন করে এবং এই সংগ্রহস্থলের একটি শাখা থেকে খোলা হয়েছিল,**PR কভারেজ মন্তব্য** চাকরি একটি মন্তব্য হিসাবে রিপোর্ট পোস্ট. যখন কভারেজ চালানো হয়নি, সেই মন্তব্যটি বলে যে কভারেজ আর্টিফ্যাক্ট উপলব্ধ ছিল না।
+- যদি একটি PR `src/`, `open-sse/`, `electron/`, বা `bin/` তে প্রোডাকশন কোড পরিবর্তন করে, তাহলে একই PR এ স্বয়ংক্রিয় পরীক্ষা যোগ বা আপডেট করতে হবে
+- `npm run coverage:report` সর্বশেষ কভারেজ রান থেকে বিস্তারিত ফাইল-বাই-ফাইল রিপোর্ট প্রিন্ট করে
+- `npm run test:coverage:legacy` ঐতিহাসিক তুলনার জন্য পুরানো মেট্রিক সংরক্ষণ করে
+- পর্যায়ক্রমে কভারেজ উন্নতির রোডম্যাপের জন্য `docs/ops/COVERAGE_PLAN.md` দেখুন
 
-### Pull Request-এর প্রয়োজনীয়তা
+### অনুরোধের প্রয়োজনীয়তা টানুন
 
-PR খোলার আগে, আপনার পরিবর্তনের জন্য focused loop চালাতে
-[Contribution Golden Path](docs/ops/CONTRIBUTION_GOLDEN_PATH.md) ব্যবহার করুন। সম্পূর্ণ unit suite (4টি CI shard), Vitest, **60%+** coverage gate এবং
-production build চালানো CI-এর দায়িত্ব — এগুলো স্থানীয়ভাবে চালালে এমন কোনো অতিরিক্ত সংকেত পাওয়া যায় না যা PR
-check-গুলো ইতোমধ্যে দেবে না, এবং ছোট machine-এ এটি host-কে অতিরিক্ত চাপে ফেলতে পারে (#8084):
+একটি PR খোলার আগে, আপনি যা পরিবর্তন করেছেন তার জন্য ফোকাসড লুপ চালানোর জন্য [অবদান গোল্ডেন পাথ](docs/ops/CONTRIBUTION_GOLDEN_PATH.md) ব্যবহার করুন। সম্পূর্ণ ইউনিট স্যুট ( CI এ শার্ড করা হয়েছে, [`docs/architecture/QUALITY_GATES.md`](docs/architecture/QUALITY_GATES.md) দেখুন), Vitest, কভারেজ ফ্লোর এবং র্যাচেট (উপরে "কভারেজ নোট" দেখুন), এবং উত্পাদন নির্মাণ CI এর দায়িত্ব — স্থানীয়ভাবে সেগুলি চালানোর জন্য কোনও সংকেত যোগ করে না PR চেকগুলি ইতিমধ্যে আপনাকে দেবে না, এবং ছোট মেশিনে এটি হোস্ট করতে পারে (উপরে#8084")
 
-- আপনার পরিবর্তন cover করে এমন test file-গুলো চালান: `node --import tsx/esm --test tests/unit/<file>.test.ts`
+- পরীক্ষা ফাইলগুলি চালান যা আপনার পরিবর্তন কভার করে: `node --import tsx/esm --test tests/unit/<file>.test.ts`
 - `npm run lint` চালান
-- production code পরিবর্তিত হলে একই PR-এ automated test অন্তর্ভুক্ত বা হালনাগাদ করুন
-- production code পরিবর্তিত হলে PR description-এ পরিবর্তিত বা যোগ করা test file-গুলো উল্লেখ করুন
-- CI-তে project secrets configure করা থাকলে PR-এর SonarQube result পরীক্ষা করুন
+- যখনই উৎপাদন কোড পরিবর্তিত হয় তখনই একই PR তে স্বয়ংক্রিয় পরীক্ষা অন্তর্ভুক্ত বা আপডেট করুন
+- `node:test` ফাইলগুলিতে, প্রথম `test()` / `describe()` আগে প্রতিটি শীর্ষ-স্তরের `await` (যেমন `await import(...)`) রাখুন: `--test-force-exit` অধীনে, এটির পরে নিবন্ধিত পরীক্ষাগুলি নীরবে কখনই চলতে পারে না (#18045; `npm run check:test-tla-order` দ্বারা প্রয়োগকৃত)
+- প্রোডাকশন কোড পরিবর্তিত হলে PR বিবরণে পরিবর্তিত বা যোগ করা পরীক্ষা ফাইলগুলি অন্তর্ভুক্ত করুন
+- যখন প্রকল্পের গোপনীয়তাগুলি CI এ কনফিগার করা হয় তখন PR এ SonarQube ফলাফল পরীক্ষা করুন
 
-বর্তমান test status: **122টি unit test file**, যা নিম্নলিখিত বিষয় cover করে:
+বর্তমান পরীক্ষার অবস্থা:** 122 ইউনিট পরীক্ষার ফাইল** আচ্ছাদন:
 
-- Provider translator এবং format conversion
-- Rate limiting, circuit breaker এবং resilience
-- Semantic cache, idempotency এবং progress tracking
-- Database operation এবং schema (21টি DB module)
-- OAuth flow এবং authentication
-- API endpoint validation (Zod v4)
-- MCP server tool এবং scope enforcement
-- Memory এবং Skills system
+- প্রদানকারী অনুবাদক এবং ফর্ম্যাট রূপান্তর
+- হার লিমিটিং, সার্কিট ব্রেকার, এবং স্থিতিস্থাপকতা
+- শব্দার্থিক ক্যাশে, অদম্যতা, অগ্রগতি ট্র্যাকিং
+- ডাটাবেস অপারেশন এবং স্কিমা (21 DB মডিউল)
+- OAuth প্রবাহ এবং প্রমাণীকরণ
+- API এন্ডপয়েন্ট বৈধতা (Zod v4)
+- MCP সার্ভার সরঞ্জাম এবং সুযোগ প্রয়োগ
+- মেমরি এবং দক্ষতা সিস্টেম
 
 ---
 
@@ -286,7 +279,7 @@ check-গুলো ইতোমধ্যে দেবে না, এবং ছ�
 
 ---
 
-## Project Structure
+## প্রকল্পের কাঠামো
 
 ```
 src/                        # TypeScript (.ts / .tsx)
@@ -299,7 +292,7 @@ src/                        # TypeScript (.ts / .tsx)
 │   ├── a2a/                # Agent-to-Agent v0.3 protocol server
 │   ├── acp/                # Agent Communication Protocol registry
 │   ├── compliance/         # Compliance policy engine
-│   ├── db/                 # SQLite database layer (110 top-level modules + 130 migrations)
+│   ├── db/                 # SQLite domain modules + 130 migrations
 │   ├── memory/             # Persistent conversational memory
 │   ├── oauth/              # OAuth providers, services, and utilities
 │   ├── skills/             # Extensible skill framework
@@ -309,15 +302,15 @@ src/                        # TypeScript (.ts / .tsx)
 ├── mitm/                   # MITM proxy (cert, DNS, target routing)
 ├── shared/
 │   ├── components/         # React components (.tsx)
-│   ├── constants/          # Provider definitions (329), MCP scopes, routing strategies
+│   ├── constants/          # Provider definitions (329), MCP scopes, 22 routing strategies
 │   ├── utils/              # Circuit breaker, sanitizer, auth helpers
 │   └── validation/         # Zod v4 schemas
 └── sse/                    # SSE proxy pipeline
 
 open-sse/                   # @omniroute/open-sse workspace
-├── executors/              # 89 executor implementation modules
+├── executors/              # 150 executor modules (executor classes + per-provider helpers)
 ├── handlers/               # 11 request handlers (chat, responses, embeddings, images, etc.)
-├── mcp-server/             # MCP server (107 tools, 3 transports, 32 scopes)
+├── mcp-server/             # MCP server (110 unique tools, 3 transports, 33 scopes)
 ├── services/               # 178 top-level services (combo, autoCombo, rateLimitManager, etc.)
 ├── translator/             # Format translators (OpenAI ↔ Claude ↔ Gemini ↔ Responses ↔ Ollama)
 ├── transformer/            # Responses API transformer
@@ -326,25 +319,32 @@ open-sse/                   # @omniroute/open-sse workspace
 electron/                   # Electron desktop app (cross-platform)
 
 tests/
-├── unit/                   # Node.js test runner (122 test files)
+├── unit/                   # Node.js test runner (1,574 test files)
 ├── integration/            # Integration tests
 ├── e2e/                    # Playwright tests
 ├── security/               # Security tests
 ├── translator/             # Translator-specific tests
 └── load/                   # Load tests
 
-docs/                       # Documentation
-├── ARCHITECTURE.md         # System architecture
-├── API_REFERENCE.md        # All endpoints
-├── USER_GUIDE.md           # Provider setup, CLI integration
-├── TROUBLESHOOTING.md      # Common issues
-├── MCP-SERVER.md           # MCP server (107 tools)
-├── A2A-SERVER.md           # A2A agent protocol
-├── AUTO-COMBO.md           # Auto-combo engine
-├── CLI-TOOLS.md            # CLI tools integration
-├── COVERAGE_PLAN.md        # Test coverage improvement plan
-├── openapi.yaml            # OpenAPI specification
-└── adr/                    # Architecture Decision Records
+docs/
+├── adr/                     # Architecture Decision Records
+├── architecture/            # System architecture & resilience
+├── comparison/              # OmniRoute vs alternatives
+├── compression/             # Compression guides & rules
+├── dev/                     # Development guides
+├── diagrams/                # Architecture diagrams
+├── frameworks/              # MCP, A2A, OpenCode, Memory, Skills
+├── guides/                  # User guide, Docker, setup, troubleshooting
+├── i18n/                    # Internationalized README translations
+├── marketing/               # Marketing materials
+├── ops/                     # Deployment, proxy, coverage, releases
+├── providers/               # Provider-specific docs
+├── reference/               # API reference, env vars, CLI tools, free tiers
+├── releases/                # Release notes
+├── routing/                 # Auto-combo engine, reasoning replay
+├── screenshots/             # Dashboard screenshots
+├── security/                # Guardrails, compliance, stealth, tokens
+└── specs/                   # Design specs
 ```
 
 ---
@@ -385,6 +385,32 @@ docs/                       # Documentation
 
 ---
 
+## 10 মিনিটের মধ্যে একটি বিনামূল্যের পরিকল্পনা ঠিক করুন
+
+1. প্রদানকারীর অফিসিয়াল পেজ খুলুন। বাক্য বা JSON ক্ষেত্রটি অনুলিপি করুন যা পরিবর্তন দেখায়।
+2. `open-sse/config/freeModelCatalog.data.ts` তে সারিটি খুঁজুন। প্রয়োজন অনুযায়ী `monthlyTokens`, `freeType` বা IDs আপডেট করুন। URL, তারিখ এবং উদ্ধৃতি দিয়ে `// evidence:` মন্তব্য আপডেট করুন। আপনি উৎস চেক করার তারিখে `FREE_CATALOG_CURATED_AT` সেট করুন।
+3. একটি সারির জন্য যা এখনও বিনামূল্যে অ্যাক্সেস মঞ্জুর করে, আপডেট করা প্রদানকারী এবং মডেল IDs এবং অফিসিয়াল উত্স URL সাথে সাহায্যকারী চালান।
+
+   ```bash
+   npm run quality:evidence-stub -- --provider '<id>' --model '<id>' --url '<url>' --source-type public-page
+   ```
+
+   `config/quality/free-catalog-evidence.json` তে `evidence` অ্যারেতে JSON যোগ করুন, সেই সারির জন্য যেকোনো এন্ট্রি প্রতিস্থাপন করুন। অনুরোধ করা হলে উৎসের উদ্ধৃতি, একটি সারাংশ, সীমাবদ্ধতা এবং আপনার নাম বা GitHub হ্যান্ডেল দিয়ে প্রতিটি `TODO` পূরণ করুন। উপস্থিত থাকলে `debt` থেকে সারির পুরানো কীটি সরান। মডেল IDs এর জন্য পুরানো রেকর্ডগুলি সরান যেগুলি সরানো, পুনঃনামকরণ করা বা `discontinued` চিহ্নিত করা হয়েছে।
+
+4. একই PR তে, `scripts/quality/catalog-drift/manifest.json` এ প্রদানকারীর প্রোব আপডেট করুন। প্রত্যাশিত বাক্যাংশ বা JSON assertion, `excerpt.sha256_16`, এবং `backs` প্রযোজ্য হিসাবে আপডেট করুন। একটি প্রোব যোগ করুন যদি প্রদানকারীর কোনটি না থাকে। একটি পৃষ্ঠায় একটি পাবলিক GET ব্যবহার করুন বা প্রদানকারীর নিজস্ব ডোমেনে API ব্যবহার করুন৷ যদি আজকের উত্সটি ক্যাটালগের সাথে বিরোধিতা করে এবং সংশোধনের জন্য অপেক্ষা করতে হয়, তাহলে এটি লুকানোর জন্য `backs` পরিবর্তন করবেন না। ইস্যুতে এবং PR বর্ণনায় তাই বলুন। একটি সমস্যা সম্পূর্ণ হওয়ার পরেও যদি প্রোবটি একই পরিবর্তন সনাক্ত করে, ডিটেক্টর মন্তব্য করে যে প্রোবটি এখনও পুরানো বেসলাইনটি দেখে।
+5. উভয় চেক চালান.
+
+   ```bash
+   npm run check:free-catalog-evidence
+   node --import tsx/esm --test tests/unit/catalog-drift-live-manifest.test.ts
+   ```
+
+6. PR খুলুন এবং এর বিবরণে `Closes #<issue>` যোগ করুন।
+
+[একটি বিনামূল্যের পরিকল্পনায় একটি পরিবর্তনের প্রতিবেদন করুন](https://github.com/cheaper-inference/OmniRoute/issues/new?template=free_tier_change.yml) ৷ যখন ইস্যু রাইটিং সক্ষম করা হয়, তখন দৈনিক ডিটেক্টর `catalog-drift` সমস্যাগুলি খোলে যা যে কেউ নিতে পারে।
+
+---
+
 ## পুল রিকোয়েস্ট চেকলিস্ট
 
 - [ ] টেস্ট পাস করে (`npm test`)
@@ -396,7 +422,7 @@ docs/                       # Documentation
 - [ ] ত্রুটির রেসপন্স `buildErrorBody()` / `sanitizeErrorMessage()`-এর মাধ্যমে রাউট করা হয় — রেসপন্স বডিতে কোনো অপরিশোধিত স্ট্যাক ট্রেস নেই ([`docs/security/ERROR_SANITIZATION.md`](./docs/security/ERROR_SANITIZATION.md) দেখুন)
 - [ ] শেল কমান্ড (`exec` / `spawn`) রানটাইম মান স্ট্রিং ইন্টারপোলেশনের মাধ্যমে নয়, `env`-এর মাধ্যমে পাস করে
 - [ ] সব ইনপুট Zod স্কিমা দিয়ে যাচাই করা হয়েছে
-- [ ] ব্যবহারকারীর দৃশ্যমান পরিবর্তনের জন্য `changelog.d/{features|fixes|maintenance}/<PR>-<slug>.md`-এর অধীনে চেঞ্জলগ **ফ্র্যাগমেন্ট** যোগ করা হয়েছে ([`changelog.d/README.md`](./changelog.d/README.md) দেখুন) — `CHANGELOG.md` সরাসরি সম্পাদনা করবেন **না**; রিলিজের সময় ফ্র্যাগমেন্টগুলো একত্রিত করা হয় এবং PR-গুলোর মধ্যে কখনো দ্বন্দ্ব সৃষ্টি করে না
+- [ ] ব্যবহারকারীর দৃশ্যমান পরিবর্তনের জন্য `changelog.d/{features|fixes|maintenance}/<PR>-<slug>.md`-এর অধীনে চেঞ্জলগ **ফ্র্যাগমেন্ট** যোগ করা হয়েছে ([`changelog.d/README.md`](../../../changelog.d/README.md) দেখুন) — `CHANGELOG.md` সরাসরি সম্পাদনা করবেন **না**; রিলিজের সময় ফ্র্যাগমেন্টগুলো একত্রিত করা হয় এবং PR-গুলোর মধ্যে কখনো দ্বন্দ্ব সৃষ্টি করে না
 - [ ] ডকুমেন্টেশন হালনাগাদ করা হয়েছে (প্রযোজ্য হলে)
 - [ ] কোনো নতুন CodeQL / Secret-Scanning সতর্কতা খোলা হয়নি, অথবা প্রতিটি সতর্কতা প্রাসঙ্গিক `docs/security/` ডকুমেন্ট উল্লেখ করে কারিগরি যৌক্তিকতাসহ খারিজ করা হয়েছে
 - [ ] চাইল্ড প্রসেস চালু করা রাউটগুলো (`/api/mcp/`, `/api/cli-tools/runtime/`) `src/server/authz/routeGuard.ts`-এ `isLocalOnlyPath()` হিসেবে শ্রেণিবদ্ধ করা হয়েছে — [কঠোর নিয়ম #15](docs/security/ROUTE_GUARD_TIERS.md) দেখুন
@@ -404,16 +430,20 @@ docs/                       # Documentation
 
 ---
 
-## Releasing
+## রিলিজ করা
 
-Releases are managed via the `/generate-release` workflow. When a new GitHub Release is created, the package is **automatically published to npm** via GitHub Actions.
+রিলিজগুলো `/generate-release` ওয়ার্কফ্লোর মাধ্যমে পরিচালিত হয়। একটি নতুন GitHub Release তৈরি করা হলে, GitHub Actions-এর মাধ্যমে প্যাকেজটি **স্বয়ংক্রিয়ভাবে npm-এ প্রকাশিত হয়**।
+
+VPS ডিপ্লয়ের জন্য `npm run build:release` ব্যবহার করুন (`npm run build` নয়)—এটি সম্পূর্ণ নতুন করে
+বিল্ড করে, বান্ডেলটি `dist/`-এ সংযোজন করে এবং `dist/BUILD_SHA` সেন্টিনেলটি লেখে।
+এরপর `/deploy-vps-*-cc` স্কিলগুলো ব্যবহার করুন, যেগুলো rsync-এর মাধ্যমে `dist/`-কে রিমোট `app/` ডিরেক্টরিতে স্থানান্তর করে।
 
 ---
 
-## সহায়তা পাওয়া
+## সাহায্য পাচ্ছি
 
-- **আর্কিটেকচার**: [`docs/architecture/ARCHITECTURE.md`](docs/architecture/ARCHITECTURE.md) দেখুন
-- **API রেফারেন্স**: [`docs/reference/API_REFERENCE.md`](docs/reference/API_REFERENCE.md) দেখুন
-- **নিরাপত্তা-সংক্রান্ত ডকুমেন্টেশন**: [`docs/security/CLI_TOKEN.md`](docs/security/CLI_TOKEN.md), [`docs/security/ROUTE_GUARD_TIERS.md`](docs/security/ROUTE_GUARD_TIERS.md), [`docs/security/ERROR_SANITIZATION.md`](docs/security/ERROR_SANITIZATION.md), [`docs/security/PUBLIC_CREDS.md`](docs/security/PUBLIC_CREDS.md)
-- **অপারেশন-সংক্রান্ত ডকুমেন্টেশন**: [`docs/ops/SQLITE_RUNTIME.md`](docs/ops/SQLITE_RUNTIME.md)
-- **সমস্যাসমূহ**: [github.com/diegosouzapw/OmniRoute/issues](https://github.com/diegosouzapw/OmniRoute/issues)
+- **স্থাপত্য** : [`docs/architecture/ARCHITECTURE.md`](docs/architecture/ARCHITECTURE.md) দেখুন
+- **API রেফারেন্স** : [`docs/reference/API_REFERENCE.md`](docs/reference/API_REFERENCE.md) দেখুন
+- **নিরাপত্তা নথি** : [`docs/security/CLI_TOKEN.md`](docs/security/CLI_TOKEN.md), [`docs/security/ROUTE_GUARD_TIERS.md`](docs/security/ROUTE_GUARD_TIERS.md), [`docs/security/ERROR_SANITIZATION.md`](docs/security/ERROR_SANITIZATION.md), [`docs/security/PUBLIC_CREDS.md`](docs/security/PUBLIC_CREDS.md)
+- **অপস ডক্স** : [`docs/ops/SQLITE_RUNTIME.md`](docs/ops/SQLITE_RUNTIME.md)
+- **ইস্যু** : [github.com/cheaper-inference/OmniRoute/issues](https://github.com/cheaper-inference/OmniRoute/issues)

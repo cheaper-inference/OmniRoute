@@ -1,5 +1,15 @@
 export const NAMED_OPENAI_STYLE_PROVIDERS = new Set([
+  // ashna (2026-09-21): OpenAI-compatible gateway whose real catalog (~88
+  // volatile ids) lives on the upstream /models list. Live fetch keeps it fresh;
+  // the seed stays as fallback.
+  "ashna",
+  // gapgpt / hooshyar (2026-09-21): Iranian regional gateways — same class:
+  // live upstream /models catalogs (gapgpt ~129 ids, hooshyar 10 ids), live
+  // fetch keeps them fresh, the small seed stays as offline fallback.
+  "gapgpt",
+  "hooshyar",
   "modal",
+  "infomaniak",
   "reka",
   "empower",
   "nous-research",
@@ -33,7 +43,8 @@ export const NAMED_OPENAI_STYLE_PROVIDERS = new Set([
   "pollinations",
   "nscale",
   "inference-net",
-  "moonshot",
+  "hetzner",
+  "grokified",
   // provider-model-sweep (2026-06-19) cont.: GPU-cloud / aggregator marketplaces
   // hosting large, volatile OSS catalogs. The sweep confirmed each exposes a live
   // `<baseUrl>/v1/models` endpoint (200 public or 401/403 = exists + keyed), so live
@@ -43,6 +54,7 @@ export const NAMED_OPENAI_STYLE_PROVIDERS = new Set([
   "ovhcloud",
   "sambanova",
   "orcarouter",
+  "nodecode",
   "unorouter",
   "uncloseai",
   "opencode-go",
@@ -78,7 +90,9 @@ export const NAMED_OPENAI_STYLE_PROVIDERS = new Set([
   "openference-api",
   // Typhoon (SCB 10X, Thailand) and Inception Labs (Mercury diffusion models) are
   // OpenAI-compatible providers whose /v1/models endpoint exists and is used for
-  // catalog discovery/key validation (verified 2026-07-22).
+  // catalog discovery (verified 2026-07-22). Inception's /v1/models is public (200 for
+  // any key), so its key validation probes the chat route instead
+  // (src/lib/providers/validation/inception.ts).
   "typhoon",
   "inception",
   // Sarvam AI (India), Writer Palmyra, and PLaMo (Preferred Networks, Japan) are
@@ -95,12 +109,10 @@ export const NAMED_OPENAI_STYLE_PROVIDERS = new Set([
   "internlm",
   "ant-ling",
   "nanogpt",
+  // NaN.Builders — GET https://api.nan.builders/v1/models is key-gated; the registry
+  // seed is only the offline fallback for its frequently-renamed model aliases.
+  "nan",
   "nara",
-  // Logfare (https://logfare.ai) — free OpenAI-compatible gateway live-verified
-  // 2026-08-21: GET https://logfare.ai/v1/models returns a real 20-model catalog
-  // (11 chat-capable). Live fetch keeps it fresh; the registry seed stays as the
-  // offline fallback.
-  "logfare",
   // Token Market is an OpenAI-compatible multi-model gateway. Its catalog is
   // discovered from the authenticated https://api.tokensmarket.ai/v1/models endpoint.
   "tokenmarket",
@@ -125,6 +137,27 @@ export const NAMED_OPENAI_STYLE_PROVIDERS = new Set([
   // connection's model list matches what its key can reach. The registry seed
   // (41-model union of apmix.ai/models) stays as the offline fallback.
   "apmix",
+  // Demon Route has a key-scoped /v1/models endpoint. Without this classification,
+  // the dashboard only shows static seeds and cannot synchronize the live catalog
+  // of vendor-qualified open-weight model IDs (#16979).
+  "demonroute",
+  // Token Harbor is an OpenAI-compatible API-key gateway whose live catalog is
+  // served from its key-gated /v1/models endpoint; the registry seed stays as the
+  // offline fallback.
+  "tokenharbor",
+  // AIGROW is an OpenAI-compatible API-key gateway whose live catalog is served
+  // from its /v1/models endpoint; the registry seed stays empty.
+  "aigrow",
+  // ParalonCloud — GET https://paraloncloud.com/v1/models is key-gated; the registry
+  // seed is only the offline fallback.
+  "paraloncloud",
+  // xKiro is an OpenAI-compatible gateway on https://api.xkiro.com/v1/chat/completions
+  // whose live /v1/models catalog is keyed; the registry seed stays as the offline
+  // fallback.
+  "xkiro",
+  // Pareto Inference serves its catalog from a public /v1/models; live discovery picks up
+  // new models without a release, and the registry seed stays as the offline fallback.
+  "pareto",
 ]);
 
 export function isNamedOpenAIStyleProvider(provider: string): boolean {

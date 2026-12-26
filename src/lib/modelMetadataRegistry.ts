@@ -1,4 +1,6 @@
 import { randomUUID } from "node:crypto";
+import { isTextOnlyChatTransport } from "@/shared/constants/visionModels";
+import { COMMAND_CODE_MAX_OUTPUT_TOKENS } from "@omniroute/open-sse/config/providers/registry/command-code/index.ts";
 import { parseModel } from "@omniroute/open-sse/services/model.ts";
 import { getModelInfo } from "@/sse/services/model";
 import { getModelAliases } from "@/lib/db/models";
@@ -51,6 +53,9 @@ export interface CatalogEnrichmentSnapshot {
   /** #9147: build-local bulk load of synced capabilities + token/context overrides
    * so per-entry enrichment never hits SQLite again (see catalogResponse.ts). */
   capabilityResolutionSnapshot?: ModelCapabilityResolutionSnapshot | null;
+  /** Providers with an active connection whose transport relays text alone
+   * (Mistral Vibe over ACP): no image part and no tool reaches the model. */
+  textOnlyTransportProviders?: ReadonlySet<string> | null;
 }
 
 interface CatalogDiagnosticsOptions {
@@ -141,6 +146,22 @@ export function isGlmFamilyModel(modelId: string, displayName = ""): boolean {
   return glmFamilyPattern.test(modelId) || glmFamilyPattern.test(displayName);
 }
 
+const ANTIGRAVITY_PROVIDER_IDS = new Set(["antigravity", "agy"]);
+const ANTIGRAVITY_TIER_SUFFIX_PATTERN = /-(?:low|medium|high)$/i;
+
+export function isAntigravityTierSuffixedModel(
+  provider: string | null | undefined,
+  modelId: string
+): boolean {
+  const normalizedProvider = (provider ?? "").trim().toLowerCase();
+  const normalizedModel = modelId.trim();
+  if (!normalizedModel) return false;
+  const isAntigravityProvider =
+    ANTIGRAVITY_PROVIDER_IDS.has(normalizedProvider) ||
+    (!normalizedProvider && /^(?:antigravity|agy)\//i.test(normalizedModel));
+  return isAntigravityProvider && ANTIGRAVITY_TIER_SUFFIX_PATTERN.test(normalizedModel);
+}
+
 function toQualifiedId(
   providerAlias: string | null,
   provider: string | null,
@@ -162,15 +183,39 @@ function getRegistryModel(providerOrAlias: string | null, modelId: string | null
 function buildModalities(
   input: string[],
   output: string[],
-  supportsVision: boolean | null
+  supportsVision: boolean | null,
+  supportsAudio: boolean | null,
+  supportsVideo: boolean | null
 ): { input: string[]; output: string[] } {
-  if (input.length > 0 || output.length > 0) {
-    return { input, output };
+  // Registry/spec modality flags are provider-authored evidence. Merge a
+  // declared capability into an explicit synced list that predates it: a
+  // models.dev row that only lists text/image must not hide a model's native
+  // video input (MiniMax M4) from the catalog and the combo pre-filter.
+  const declared = [
+    ...(supportsVision === true ? ["image"] : []),
+    ...(supportsAudio === true ? ["audio"] : []),
+    ...(supportsVideo === true ? ["video"] : []),
+  ];
+  const missing = declared.filter((modality) => !input.includes(modality));
+  if (missing.length === 0) {
+    if (input.length > 0 || output.length > 0) {
+      return { input, output };
+    }
+    if (supportsVision) {
+      return { input: ["text", "image"], output: ["text"] };
+    }
+    return { input: [], output: [] };
   }
-  if (supportsVision) {
-    return { input: ["text", "image"], output: ["text"] };
-  }
-  return { input: [], output: [] };
+
+  const merged = new Set([...(input.length > 0 ? input : ["text"]), ...missing]);
+  const order = ["text", "image", "audio", "video", "pdf", "file"];
+  return {
+    input: [
+      ...order.filter((modality) => merged.has(modality)),
+      ...[...merged].filter((modality) => !order.includes(modality)),
+    ],
+    output: output.length > 0 ? output : ["text"],
+  };
 }
 
 function extractCandidateMatches(modelId: string) {
@@ -243,7 +288,9 @@ export function getCanonicalModelMetadata(input: {
   const modalities = buildModalities(
     resolved.modalitiesInput,
     resolved.modalitiesOutput,
-    resolved.supportsVision
+    resolved.supportsVision,
+    resolved.supportsAudio,
+    resolved.supportsVideo
   );
 
   return {
@@ -375,6 +422,39 @@ function resolveCatalogPricing(
   return user ? { ...(base || {}), ...user } : base;
 }
 
+function lookupCatalogPricing(
+  source: Record<string, Record<string, Record<string, number>>>,
+  provider: string,
+  model: string
+): Record<string, number> | null {
+  const providerPricing =
+    findInsensitive(source, provider) || findInsensitive(source, provider.replace(/-cn$/, ""));
+  if (providerPricing) {
+    const modelPricing =
+      findInsensitive(providerPricing, model) ||
+      findInsensitive(providerPricing, model.replace(/\./g, "-")) ||
+      findInsensitive(
+        providerPricing,
+        model.includes("/") ? model.split("/").pop() || model : model
+      );
+    if (modelPricing && typeof modelPricing === "object") {
+      const input = modelPricing.input;
+      const output = modelPricing.output;
+      if (typeof input === "number" || typeof output === "number") {
+        const pricing: Record<string, number> = {};
+        if (typeof input === "number") pricing.input = input;
+        if (typeof output === "number") pricing.output = output;
+        if (typeof modelPricing.cached === "number") pricing.cached = modelPricing.cached;
+        if (typeof modelPricing.cache_creation === "number") {
+          pricing.cache_creation = modelPricing.cache_creation;
+        }
+        return pricing;
+      }
+    }
+  }
+  return null;
+}
+
 function resolveBaseCatalogPricing(
   provider: string,
   model: string,
@@ -385,32 +465,8 @@ function resolveBaseCatalogPricing(
     const modelsDev = (
       snapshot ? snapshot.modelsDevPricing || {} : getModelsDevPricing()
     ) as Record<string, Record<string, Record<string, number>>>;
-    const providerPricing =
-      findInsensitive(modelsDev, provider) ||
-      findInsensitive(modelsDev, provider.replace(/-cn$/, ""));
-    if (providerPricing) {
-      const modelPricing =
-        findInsensitive(providerPricing, model) ||
-        findInsensitive(providerPricing, model.replace(/\./g, "-")) ||
-        findInsensitive(
-          providerPricing,
-          model.includes("/") ? model.split("/").pop() || model : model
-        );
-      if (modelPricing && typeof modelPricing === "object") {
-        const input = modelPricing.input;
-        const output = modelPricing.output;
-        if (typeof input === "number" || typeof output === "number") {
-          const pricing: Record<string, number> = {};
-          if (typeof input === "number") pricing.input = input;
-          if (typeof output === "number") pricing.output = output;
-          if (typeof modelPricing.cached === "number") pricing.cached = modelPricing.cached;
-          if (typeof modelPricing.cache_creation === "number") {
-            pricing.cache_creation = modelPricing.cache_creation;
-          }
-          return pricing;
-        }
-      }
-    }
+    const pricing = lookupCatalogPricing(modelsDev, provider, model);
+    if (pricing) return pricing;
   } catch {
     // pricing lookup must never break catalog assembly
   }
@@ -424,31 +480,8 @@ function resolveBaseCatalogPricing(
       string,
       Record<string, Record<string, number>>
     >;
-    const providerPricing =
-      findInsensitive(litellm, provider) || findInsensitive(litellm, provider.replace(/-cn$/, ""));
-    if (providerPricing) {
-      const modelPricing =
-        findInsensitive(providerPricing, model) ||
-        findInsensitive(providerPricing, model.replace(/\./g, "-")) ||
-        findInsensitive(
-          providerPricing,
-          model.includes("/") ? model.split("/").pop() || model : model
-        );
-      if (modelPricing && typeof modelPricing === "object") {
-        const input = modelPricing.input;
-        const output = modelPricing.output;
-        if (typeof input === "number" || typeof output === "number") {
-          const pricing: Record<string, number> = {};
-          if (typeof input === "number") pricing.input = input;
-          if (typeof output === "number") pricing.output = output;
-          if (typeof modelPricing.cached === "number") pricing.cached = modelPricing.cached;
-          if (typeof modelPricing.cache_creation === "number") {
-            pricing.cache_creation = modelPricing.cache_creation;
-          }
-          return pricing;
-        }
-      }
-    }
+    const pricing = lookupCatalogPricing(litellm, provider, model);
+    if (pricing) return pricing;
   } catch {
     // pricing lookup must never break catalog assembly
   }
@@ -464,6 +497,31 @@ function resolveBaseCatalogPricing(
   return null;
 }
 
+function capCommandCodeCatalogOutput(
+  entry: JsonRecord,
+  provider: string | null,
+  specialtySurface: boolean
+): void {
+  if (provider !== "command-code" || specialtySurface) return;
+
+  // Apply the gateway ceiling after merging registry, synced and operator limits.
+  const advertisedLimit = entry.max_output_tokens;
+  entry.max_output_tokens =
+    typeof advertisedLimit === "number" && advertisedLimit > 0
+      ? Math.min(advertisedLimit, COMMAND_CODE_MAX_OUTPUT_TOKENS)
+      : COMMAND_CODE_MAX_OUTPUT_TOKENS;
+}
+
+/** True when an active connection of one of the providers relays text alone. */
+function relaysTextOnly(
+  snapshot: CatalogEnrichmentSnapshot | undefined,
+  ...providers: Array<string | null | undefined>
+): boolean {
+  const textOnly = snapshot?.textOnlyTransportProviders;
+  return Boolean(textOnly && providers.some((provider) => provider && textOnly.has(provider)));
+}
+
+/** Expose normalized capability and input-modality metadata to model-list clients. */
 export function enrichCatalogModelEntry<T extends JsonRecord>(
   entry: T,
   input?: { provider?: string | null; model?: string | null },
@@ -500,7 +558,11 @@ export function enrichCatalogModelEntry<T extends JsonRecord>(
     getAuthoritativeContextWindow(metadata.model) ??
     getAuthoritativeContextWindow(model);
   const specialtySurface = isNonChatCatalogSurface(entry.type);
+  // An image id such as `gpt-6.1-sol-image` starts with its chat sibling's id, so the resolver
+  // matched the chat spec. An image row keeps none of the chat-derived capabilities or limits.
+  const imageSurface = entry.type === "image";
   const capabilitySnapshot = snapshot?.capabilityResolutionSnapshot ?? null;
+  const textOnlyTransport = relaysTextOnly(snapshot, metadata.provider, provider);
   const persistedContextWindow = getResolvedModelContextOverride(
     { provider, model },
     capabilitySnapshot
@@ -525,32 +587,34 @@ export function enrichCatalogModelEntry<T extends JsonRecord>(
         ? declaredEffortTiers
         : sourceDeclaresThinking
           ? undefined
-          : // #10963: GLM-family models never inherit generic OpenAI tiers — an
-            // explicit empty list is authoritative unless a provider-declared
-            // contract exists (handled by declaredEffortTiers above).
-            isGlmFamilyModel(metadata.model, metadata.displayName)
-            ? []
-            : extendCodexGpt56EffortValues(
-                metadata.provider,
-                metadata.model,
-                CANONICAL_EFFORT_VALUES
-              );
+          : // Antigravity tier-suffixed IDs encode a fixed thinking tier in the model
+            // name and drop client-supplied reasoning_effort, so do not synthesize
+            // generic OpenAI effort_tiers when no explicit/provider tiers exist.
+            isAntigravityTierSuffixedModel(metadata.provider, metadata.model)
+            ? undefined
+            : // #10963: GLM-family models never inherit generic OpenAI tiers — an
+              // explicit empty list is authoritative unless a provider-declared
+              // contract exists (handled by declaredEffortTiers above).
+              isGlmFamilyModel(metadata.model, metadata.displayName)
+              ? []
+              : extendCodexGpt56EffortValues(
+                  metadata.provider,
+                  metadata.model,
+                  CANONICAL_EFFORT_VALUES
+                );
   const capabilityFields = {
     ...(typeof metadata.capabilities.vision === "boolean"
       ? { vision: metadata.capabilities.vision }
       : {}),
     // #8016: never invent chat tool/reasoning defaults onto specialty surfaces.
     // Only copy boolean true when authoritative metadata says so; specialty rows
-    // default to false instead of optimistic chat heuristics.
+    // default to false instead of optimistic chat heuristics. `toolCalling` and `reasoning`
+    // fall back to those heuristics, so a specialty row reads the nullable source fields.
     tool_calling: specialtySurface
-      ? metadata.capabilities.supportsTools === true || metadata.capabilities.toolCalling === true
-        ? true
-        : false
+      ? metadata.capabilities.supportsTools === true
       : metadata.capabilities.toolCalling,
     reasoning: specialtySurface
-      ? metadata.capabilities.supportsThinking === true || metadata.capabilities.reasoning === true
-        ? true
-        : false
+      ? metadata.capabilities.supportsThinking === true
       : metadata.capabilities.reasoning,
     // #6241: surface thinking support + the canonical effort tiers so the frontend can
     // render the effort/thinking toggles. `thinking` is kept for back-compat; `supportsThinking`
@@ -580,15 +644,41 @@ export function enrichCatalogModelEntry<T extends JsonRecord>(
 
   nextEntry.capabilities = {
     ...existingCapabilities,
-    ...capabilityFields,
+    ...(imageSurface ? { tool_calling: false, reasoning: false } : capabilityFields),
+    ...(metadata.modalities.input.length > 0
+      ? {
+          audio_input: metadata.modalities.input.includes("audio"),
+          video_input: metadata.modalities.input.includes("video"),
+          file_input:
+            metadata.modalities.input.includes("pdf") || metadata.modalities.input.includes("file"),
+        }
+      : {}),
+    // The connection's transport hands the model text alone, whatever the model accepts.
+    ...(textOnlyTransport ? { vision: false, tool_calling: false } : {}),
   };
 
-  if (!Array.isArray(entry.input_modalities) && metadata.modalities.input.length > 0) {
+  if (textOnlyTransport || isTextOnlyChatTransport(metadata.provider)) {
+    // Correct stale/synced image declarations as well as the capability flag.
+    nextEntry.input_modalities = ["text"];
+    nextEntry.output_modalities = ["text"];
+  } else if (
+    (!Array.isArray(entry.input_modalities) ||
+      metadata.provider === "cheaperinference" ||
+      metadata.provider === "cinf") &&
+    metadata.modalities.input.length > 0
+  ) {
     nextEntry.input_modalities = metadata.modalities.input;
   }
 
   if (!Array.isArray(entry.output_modalities) && metadata.modalities.output.length > 0) {
     nextEntry.output_modalities = metadata.modalities.output;
+  }
+
+  // An effort variant of a synced-only model (`gpt-reserve-high`) resolves no metadata of its
+  // own. Its inherited vision flag still says what it accepts.
+  if (!specialtySurface && (nextEntry.capabilities as JsonRecord).vision === true) {
+    nextEntry.input_modalities ??= ["text", "image"];
+    nextEntry.output_modalities ??= ["text"];
   }
 
   if (
@@ -643,16 +733,29 @@ export function enrichCatalogModelEntry<T extends JsonRecord>(
   if (persistedOutputLimit !== null) {
     nextEntry.max_output_tokens = persistedOutputLimit;
   } else if (
-    typeof nextEntry.max_output_tokens !== "number" &&
+    !imageSurface &&
+    // #16579: these OpenCode Go imports can carry a stale generic 32K output
+    // ceiling. For the three upstream-verified models use the resolved model
+    // metadata instead, which still honors a synced limit if one is present.
+    // Do not rewrite other providers' explicit advertised output limits.
+    (typeof nextEntry.max_output_tokens !== "number" ||
+      (metadata.provider === "opencode-go" &&
+        (model === "deepseek-v4.1-flash" ||
+          model === "deepseek-flash" ||
+          model === "minimax-m2.5"))) &&
     typeof metadata.limits.maxOutputTokens === "number" &&
     metadata.limits.maxOutputTokens > 0
   ) {
     nextEntry.max_output_tokens = metadata.limits.maxOutputTokens;
   }
+  capCommandCodeCatalogOutput(nextEntry, metadata.provider, specialtySurface);
 
   if (
+    !imageSurface &&
     typeof metadata.limits.maxInputTokens === "number" &&
-    (typeof nextEntry.max_input_tokens !== "number" || authoritativeContextWindow !== null)
+    (typeof nextEntry.max_input_tokens !== "number" ||
+      authoritativeContextWindow !== null ||
+      persistedContextWindow !== null)
   ) {
     nextEntry.max_input_tokens = metadata.limits.maxInputTokens;
   }

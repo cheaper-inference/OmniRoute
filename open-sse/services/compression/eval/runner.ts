@@ -13,6 +13,8 @@ export interface RunEvalOptions {
   corpus: EvalCase[];
   client: ModelClient;
   config: CompressionConfig;
+  /** Apply the runtime's lossy request opt-in to an explicitly supplied eval pipeline. */
+  allowLossy?: boolean;
   comboId: string | null;
   combos: Record<string, CompressionConfig["stackedPipeline"]>;
   answerModel: string;
@@ -31,14 +33,106 @@ export interface RunEvalResult {
   report: EvalReport | null;
 }
 
-/** Build a one-question chat body the pipeline + model both accept. */
-function buildBody(context: string, question: string): Record<string, unknown> {
+/** Build the chat body passed to the compression pipeline. */
+export function buildBody(
+  context: string,
+  question: string,
+  asToolResult = false
+): Record<string, unknown> {
+  if (asToolResult) {
+    return {
+      messages: [
+        { role: "user", content: question },
+        {
+          role: "assistant",
+          content: null,
+          tool_calls: [
+            {
+              id: "call_eval_1",
+              type: "function",
+              function: { name: "read_source", arguments: "{}" },
+            },
+          ],
+        },
+        { role: "tool", tool_call_id: "call_eval_1", content: context },
+      ],
+    };
+  }
   return { messages: [{ role: "user", content: `${context}\n\nQuestion: ${question}` }] };
 }
 
 function answerText(body: Record<string, unknown>): string {
   const messages = (body.messages ?? []) as Array<{ content?: unknown }>;
   return messages.map((m) => (typeof m.content === "string" ? m.content : "")).join("\n");
+}
+
+async function evaluateCase(
+  c: EvalCase,
+  fullBody: Record<string, unknown>,
+  opts: RunEvalOptions,
+  meter: ReturnType<typeof createCostMeter>
+): Promise<EvalRecord> {
+  const full = await opts.client.complete(opts.answerModel, [
+    { role: "user", content: answerText(fullBody) },
+  ]);
+  meter.add(full.usdCost ?? 0);
+
+  const estimatedTokens = estimateCompressionTokens(fullBody);
+  const plan = selectCompressionPlan(
+    opts.config,
+    opts.comboId,
+    estimatedTokens,
+    fullBody,
+    undefined,
+    opts.combos,
+    opts.allowLossy ? "allow-lossy" : null
+  );
+  const compressedResult = await applyCompressionAsync(fullBody, plan.mode as CompressionMode, {
+    config: {
+      ...opts.config,
+      stackedPipeline: plan.stackedPipeline as CompressionConfig["stackedPipeline"],
+    },
+    model: opts.answerModel,
+  });
+  const compressedBody = compressedResult.compressed
+    ? (compressedResult.body as Record<string, unknown>)
+    : fullBody;
+
+  const compressed = await opts.client.complete(opts.answerModel, [
+    { role: "user", content: answerText(compressedBody) },
+  ]);
+  meter.add(compressed.usdCost ?? 0);
+
+  const judge = await opts.client.complete(
+    opts.judgeModel,
+    buildJudgePrompt(full.text, compressed.text)
+  );
+  meter.add(judge.usdCost ?? 0);
+  const fidelity = parseJudgeVerdict(judge.text);
+
+  let goldFull: boolean | null = null;
+  let goldCompressed: boolean | null = null;
+  if (typeof c.gold === "string") {
+    const gf = await opts.client.complete(opts.judgeModel, buildGradePrompt(full.text, c.gold));
+    meter.add(gf.usdCost ?? 0);
+    const gc = await opts.client.complete(
+      opts.judgeModel,
+      buildGradePrompt(compressed.text, c.gold)
+    );
+    meter.add(gc.usdCost ?? 0);
+    goldFull = parseGradeVerdict(gf.text).correct;
+    goldCompressed = parseGradeVerdict(gc.text).correct;
+  }
+
+  return {
+    id: c.id,
+    kind: c.kind,
+    fidelity,
+    goldFull,
+    goldCompressed,
+    savings: computeSavings(fullBody, compressedBody, opts.costPerKTokenIn),
+    errored: false,
+  };
 }
 
 /**
@@ -53,7 +147,11 @@ export async function runEval(opts: RunEvalOptions): Promise<RunEvalResult> {
   // D-D3 self-test gate — a broken judge aborts before any score is emitted.
   const selfTest = await runSelfTest(opts.client, opts.judgeModel);
   if (!selfTest.passed) {
-    return { aborted: true, abortReason: `judge self-test failed: ${selfTest.detail}`, report: null };
+    return {
+      aborted: true,
+      abortReason: `judge self-test failed: ${selfTest.detail}`,
+      report: null,
+    };
   }
 
   const limit = typeof opts.sample === "number" ? Math.max(0, opts.sample) : corpus.length;
@@ -65,48 +163,14 @@ export async function runEval(opts: RunEvalOptions): Promise<RunEvalResult> {
 
   for (const c of cases) {
     // Stop BEFORE a case if we cannot afford its (~3) model calls; flag partial.
-    if (meter.exceeded) { partial = true; break; }
+    if (meter.exceeded) {
+      partial = true;
+      break;
+    }
 
-    const fullBody = buildBody(c.context, c.question);
+    const fullBody = buildBody(c.context, c.question, c.asToolResult);
     try {
-      const full = await opts.client.complete(opts.answerModel, [{ role: "user", content: answerText(fullBody) }]);
-      meter.add(full.usdCost ?? 0);
-
-      const estimatedTokens = estimateCompressionTokens(fullBody);
-      const plan = selectCompressionPlan(opts.config, opts.comboId, estimatedTokens, fullBody, undefined, opts.combos);
-      const compressedResult = await applyCompressionAsync(fullBody, plan.mode as CompressionMode, {
-        config: opts.config,
-        model: opts.answerModel,
-      });
-      const compressedBody = compressedResult.compressed ? (compressedResult.body as Record<string, unknown>) : fullBody;
-
-      const compressed = await opts.client.complete(opts.answerModel, [{ role: "user", content: answerText(compressedBody) }]);
-      meter.add(compressed.usdCost ?? 0);
-
-      const judge = await opts.client.complete(opts.judgeModel, buildJudgePrompt(full.text, compressed.text));
-      meter.add(judge.usdCost ?? 0);
-      const fidelity = parseJudgeVerdict(judge.text);
-
-      let goldFull: boolean | null = null;
-      let goldCompressed: boolean | null = null;
-      if (typeof c.gold === "string") {
-        const gf = await opts.client.complete(opts.judgeModel, buildGradePrompt(full.text, c.gold));
-        meter.add(gf.usdCost ?? 0);
-        const gc = await opts.client.complete(opts.judgeModel, buildGradePrompt(compressed.text, c.gold));
-        meter.add(gc.usdCost ?? 0);
-        goldFull = parseGradeVerdict(gf.text).correct;
-        goldCompressed = parseGradeVerdict(gc.text).correct;
-      }
-
-      records.push({
-        id: c.id,
-        kind: c.kind,
-        fidelity,
-        goldFull,
-        goldCompressed,
-        savings: computeSavings(fullBody, compressedBody, opts.costPerKTokenIn),
-        errored: false,
-      });
+      records.push(await evaluateCase(c, fullBody, opts, meter));
     } catch (err) {
       records.push({
         id: c.id,
@@ -121,7 +185,10 @@ export async function runEval(opts: RunEvalOptions): Promise<RunEvalResult> {
     }
 
     // After the case, if the cap is now crossed, stop the loop and flag partial.
-    if (meter.exceeded) { partial = true; break; }
+    if (meter.exceeded) {
+      partial = true;
+      break;
+    }
   }
 
   const stamps: RunStamps = {

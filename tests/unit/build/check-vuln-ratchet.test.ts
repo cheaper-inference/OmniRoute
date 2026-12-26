@@ -17,6 +17,7 @@ import {
   extractSeverity,
   evaluateVulnRatchet,
   readBaselineVulnValue,
+  filterExceptedVulnerabilities,
   // @ts-expect-error — .mjs helper has no type declarations; runtime shape is known.
 } from "../../../scripts/check/check-vuln-ratchet.mjs";
 
@@ -391,17 +392,112 @@ test("readBaselineVulnValue: JSON inválido retorna null (não lança)", () => {
 });
 
 // ---------------------------------------------------------------------------
-// --ratchet end-to-end: binary-absent SKIP exits 0 (a missing measurement never
-// blocks). Runs the script with an empty PATH so osv-scanner is unresolvable.
+// --ratchet end-to-end: a missing required measurement is incomplete and blocks. Runs the script with an empty PATH so osv-scanner is unresolvable.
 // ---------------------------------------------------------------------------
 
-test("--ratchet com osv-scanner ausente (PATH vazio) faz SKIP e sai 0", () => {
+test("--ratchet com osv-scanner ausente reporta INCOMPLETE e sai 2", () => {
   const res = spawnSync(process.execPath, [SCRIPT_PATH, "--ratchet", "--quiet"], {
     encoding: "utf8",
     // Empty PATH → `which`/`osv-scanner` unresolvable → findOsvScanner() returns null.
     env: { ...process.env, PATH: "/nonexistent-bin-dir" },
     timeout: 30_000,
   });
-  assert.equal(res.status, 0, "binary-absent SKIP must exit 0 even with --ratchet");
-  assert.match(res.stdout, /vulnCount=SKIP reason=binary-absent/);
+  assert.equal(res.status, 2, "required scanner evidence must be complete");
+  assert.match(res.stdout, /vulnCount=INCOMPLETE reason=binary-absent/);
+});
+
+// ---------------------------------------------------------------------------
+// Reviewed exceptions (config/quality/dependency-audit-exceptions.json)
+// ---------------------------------------------------------------------------
+
+type OsvFilter = (
+  osvJson: unknown,
+  options: Record<string, unknown>
+) => {
+  osvJson: { results: Array<{ packages: Array<{ vulnerabilities: Array<{ id: string }> }> }> };
+  removed: string[];
+  notes: Array<{ state: string }>;
+  errors: string[];
+};
+const filterExcepted = filterExceptedVulnerabilities as OsvFilter;
+const LISTED_TAR = "GHSA-gvrf-jx37-rjv5";
+const tarException = {
+  id: "tar-below-8-dev-tooling",
+  package: "tar",
+  below: "8.0.0",
+  advisories: [LISTED_TAR],
+  devParents: ["node-gyp"],
+  expiresAt: "2027-01-01T00:00:00Z",
+  issue: "https://github.com/cheaper-inference/OmniRoute/issues/21921",
+  reason: "test",
+};
+const tarLock = (dev = true) => ({
+  "": { name: "root", devDependencies: { "node-gyp": "^12.0.0" } },
+  "node_modules/node-gyp": { version: "12.4.0", dev: true, dependencies: { tar: "^7.5.4" } },
+  "node_modules/node-gyp/node_modules/tar": { version: "7.5.21", dev },
+});
+const tarOsv = (severity = "HIGH") => ({
+  results: [
+    {
+      source: { path: "package-lock.json", type: "lockfile" },
+      packages: [
+        {
+          package: { name: "tar", version: "7.5.21", ecosystem: "npm" },
+          vulnerabilities: [{ id: LISTED_TAR, database_specific: { severity } }],
+          groups: [{ ids: [LISTED_TAR] }],
+        },
+      ],
+    },
+  ],
+});
+const countAfter = (filtered: ReturnType<OsvFilter>) =>
+  (parseOsvJson(filtered.osvJson) as { vulnCount: number }).vulnCount;
+
+test("vuln-ratchet: a valid dev-only tar exception removes its listed findings", () => {
+  const filtered = filterExcepted(tarOsv(), {
+    lockPackages: tarLock(),
+    exceptions: [tarException],
+    options: { now: new Date("2026-12-02T12:00:00Z") },
+  });
+  assert.deepEqual(filtered.removed, [LISTED_TAR]);
+  assert.equal(countAfter(filtered), 0);
+});
+
+test("vuln-ratchet: an expired exception counts its findings again", () => {
+  const filtered = filterExcepted(tarOsv(), {
+    lockPackages: tarLock(),
+    exceptions: [tarException],
+    options: { now: new Date("2027-01-01T00:00:00Z") },
+  });
+  assert.equal(filtered.notes[0].state, "expired");
+  assert.equal(countAfter(filtered), 1);
+});
+
+test("vuln-ratchet: tar on a production path counts its findings again", () => {
+  const filtered = filterExcepted(tarOsv(), {
+    lockPackages: tarLock(false),
+    exceptions: [tarException],
+    options: { now: new Date("2026-12-02T12:00:00Z") },
+  });
+  assert.equal(filtered.notes[0].state, "production-path");
+  assert.equal(countAfter(filtered), 1);
+});
+
+test("vuln-ratchet: a critical finding is never excepted", () => {
+  const filtered = filterExcepted(tarOsv("CRITICAL"), {
+    lockPackages: tarLock(),
+    exceptions: [tarException],
+    options: { now: new Date("2026-12-02T12:00:00Z") },
+  });
+  assert.equal(countAfter(filtered), 1);
+});
+
+test("vuln-ratchet: an invalid exceptions file is reported instead of filtering", () => {
+  const filtered = filterExcepted(tarOsv(), {
+    lockPackages: tarLock(),
+    exceptions: [],
+    errors: ["broken"],
+  });
+  assert.deepEqual(filtered.errors, ["broken"]);
+  assert.equal(countAfter(filtered), 1);
 });

@@ -64,8 +64,10 @@ function makeInput(opts: {
   getCurrentConnectionId?: () => string | undefined;
   refreshCredentials?: PipelineConnectionContext["refreshCredentials"];
   onCredentialsRefreshed?: PipelineConnectionContext["onCredentialsRefreshed"];
+  admitRotation?: PipelineConnectionContext["admitRotation"];
   getNextFamilyFallback?: ProviderExecutionPipelineInput["getNextFamilyFallback"];
   state?: Partial<PipelineStateHooks>;
+  retryAfterHeaderMaxMs?: number;
 }): ProviderExecutionPipelineInput {
   const model = opts.model ?? "gpt-5";
   const connectionId = opts.connectionId ?? "conn-a";
@@ -73,6 +75,9 @@ function makeInput(opts: {
   let credentials: Record<string, unknown> = { connectionId };
   const target: PipelineTargetContext = {
     provider: opts.provider,
+    ...(opts.retryAfterHeaderMaxMs === undefined
+      ? {}
+      : { retryAfterHeaderMaxMs: opts.retryAfterHeaderMaxMs }),
     requestedModel: model,
     sourceFormat: "openai",
     targetFormat: "openai",
@@ -101,6 +106,7 @@ function makeInput(opts: {
     onCredentialsRefreshed: opts.onCredentialsRefreshed ?? (() => {}),
     assertManagedLeaseFence: () => {},
     refreshCredentials: opts.refreshCredentials,
+    admitRotation: opts.admitRotation,
     getProviderCredentials:
       opts.getProviderCredentials ??
       (async () => {
@@ -200,6 +206,83 @@ test("initial Antigravity 422 gcp_project_required: rotation resolver>=1 and suc
   if (outcome.kind === "response") {
     assert.equal(outcome.connectionId, "agy-b");
     assert.equal(outcome.response.status, 200);
+  }
+});
+
+test("Codex 429 rotation is skipped when admitRotation refuses the next connection", async () => {
+  const { runProviderExecutionPipeline } =
+    await import("../../open-sse/handlers/chatCore/providerExecutionPipeline.ts");
+  let sendCount = 0;
+  const admitted: string[] = [];
+  const input = makeInput({
+    policy: { allowAccountRotation: true, allowModelFallback: false },
+    provider: "codex",
+    connectionId: "conn-a",
+    send: async () => {
+      sendCount += 1;
+      return makeAttempt({ error: { message: "rate limited", type: "rate_limit_error" } }, 429);
+    },
+    // Honors the exclusion list like the real selector, so the loop stays bounded.
+    getProviderCredentials: (async (_p, _s, _a, _m, options) =>
+      options?.excludeConnectionIds?.includes("conn-b")
+        ? null
+        : {
+            connectionId: "conn-b",
+            allRateLimited: false,
+          }) as PipelineConnectionContext["getProviderCredentials"],
+    admitRotation: async (nextConnectionId) => {
+      admitted.push(nextConnectionId);
+      return false;
+    },
+  });
+
+  const outcome = await runProviderExecutionPipeline(input);
+  assert.deepEqual(admitted, ["conn-b"], "admission is asked for the rotation target");
+  assert.equal(sendCount, 1, "a refused rotation must not send on the next connection");
+  assert.equal(outcome.kind, "error");
+  if (outcome.kind === "error") {
+    assert.equal(outcome.result.status, 429, "the original upstream error is returned");
+    assert.equal(outcome.connectionId, "conn-a");
+  }
+});
+
+test("Antigravity 422 rotation is skipped when admitRotation refuses the next connection", async () => {
+  const { runProviderExecutionPipeline } =
+    await import("../../open-sse/handlers/chatCore/providerExecutionPipeline.ts");
+  let sendCount = 0;
+  const admitted: string[] = [];
+  const input = makeInput({
+    policy: { allowAccountRotation: true, allowModelFallback: false },
+    provider: "antigravity",
+    connectionId: "agy-a",
+    send: async () => {
+      sendCount += 1;
+      return makeAttempt(
+        { error: { message: "gcp_project_required", type: "invalid_request" } },
+        422
+      );
+    },
+    // Honors the exclusion list like the real selector, so the loop stays bounded.
+    getProviderCredentials: (async (_p, _s, _a, _m, options) =>
+      options?.excludeConnectionIds?.includes("agy-b")
+        ? null
+        : {
+            connectionId: "agy-b",
+            allRateLimited: false,
+          }) as PipelineConnectionContext["getProviderCredentials"],
+    admitRotation: async (nextConnectionId) => {
+      admitted.push(nextConnectionId);
+      return false;
+    },
+  });
+
+  const outcome = await runProviderExecutionPipeline(input);
+  assert.deepEqual(admitted, ["agy-b"], "admission is asked for the rotation target");
+  assert.equal(sendCount, 1, "a refused rotation must not send on the next connection");
+  assert.equal(outcome.kind, "error");
+  if (outcome.kind === "error") {
+    assert.equal(outcome.result.status, 422, "the original upstream error is returned");
+    assert.equal(outcome.connectionId, "agy-a");
   }
 });
 
@@ -748,6 +831,96 @@ test("follow-up allowModelFallback=false blocks model-unavailable fallback", asy
   }
 });
 
+test("Codex capacity 429 rotates without shared scope cooldown or body limiter drain", async () => {
+  const { runProviderExecutionPipeline } =
+    await import("../../open-sse/handlers/chatCore/providerExecutionPipeline.ts");
+  const scoped: string[] = [];
+  const affinityCleared: string[] = [];
+  let bodyLearns = 0;
+  let headerLearns = 0;
+  let sends = 0;
+  const input = makeInput({
+    policy: { allowAccountRotation: true, allowModelFallback: true },
+    provider: "codex",
+    connectionId: "conn-a",
+    send: async () => {
+      sends += 1;
+      if (sends === 1)
+        return makeAttempt(
+          { error: { message: "Codex is at capacity, please try again later" } },
+          429,
+          { headers: { "retry-after": "3" } }
+        );
+      return makeAttempt({ choices: [{ message: { content: "recovered" } }] }, 200);
+    },
+    getProviderCredentials: (async () => ({
+      connectionId: "conn-b",
+      allRateLimited: false,
+    })) as PipelineConnectionContext["getProviderCredentials"],
+    state: {
+      recordRateLimitHeaders: () => {
+        headerLearns += 1;
+      },
+      recordRateLimitBody: () => {
+        bodyLearns += 1;
+      },
+      onCodexScopeRateLimited: ({ failedConnectionId }) => {
+        scoped.push(failedConnectionId);
+      },
+      onClearSessionAffinity: ({ failedConnectionId }) => {
+        affinityCleared.push(failedConnectionId);
+      },
+    },
+  });
+  const outcome = await runProviderExecutionPipeline(input);
+  assert.equal(outcome.kind, "response");
+  assert.equal(sends, 2);
+  assert.equal(headerLearns, 1, "429 still updates/evicts the runtime limiter");
+  assert.equal(bodyLearns, 0, "capacity must not pause the shared Codex limiter");
+  assert.deepEqual(scoped, [], "capacity must not persist shared quota state");
+  assert.deepEqual(affinityCleared, ["conn-a"], "account rotation remains available");
+});
+
+test("Codex 429 with exhausted quota headers retains shared cooldown and limiter learning", async () => {
+  const { runProviderExecutionPipeline } =
+    await import("../../open-sse/handlers/chatCore/providerExecutionPipeline.ts");
+  const scoped: string[] = [];
+  let bodyLearns = 0;
+  let sends = 0;
+  const input = makeInput({
+    policy: { allowAccountRotation: true, allowModelFallback: true },
+    provider: "codex",
+    connectionId: "conn-a",
+    send: async () => {
+      sends += 1;
+      if (sends === 1)
+        return makeAttempt(
+          { error: { message: "Codex is at capacity, please try again later" } },
+          429,
+          { headers: { "x-codex-5h-usage": "100", "x-codex-5h-limit": "100" } }
+        );
+      return makeAttempt({ choices: [{ message: { content: "recovered" } }] }, 200);
+    },
+    getProviderCredentials: (async () => ({
+      connectionId: "conn-b",
+      allRateLimited: false,
+    })) as PipelineConnectionContext["getProviderCredentials"],
+    state: {
+      recordRateLimitBody: () => {
+        bodyLearns += 1;
+      },
+      onCodexScopeRateLimited: ({ failedConnectionId }) => {
+        scoped.push(failedConnectionId);
+      },
+    },
+  });
+  const outcome = await runProviderExecutionPipeline(input);
+  assert.equal(outcome.kind, "response");
+  assert.equal(sends, 2);
+  assert.equal(bodyLearns, 1, "authoritative quota keeps the limiter protections");
+  assert.deepEqual(scoped, ["conn-a"], "quota must retain shared-scope cooldown");
+});
+
 test("Codex 429 rotation calls scope-rate-limit, affinity-clear, and audit hooks", async () => {
   const { runProviderExecutionPipeline } =
     await import("../../open-sse/handlers/chatCore/providerExecutionPipeline.ts");
@@ -1026,4 +1199,175 @@ test("upstream error code/type survive into the error outcome", async () => {
     assert.equal(outcome.result.errorType, "oauth_missing_project_id");
     assert.equal(outcome.result.status, 422);
   }
+});
+
+test("Gemini PerDay QuotaFailure reaches the classification text, not the client message", async () => {
+  const { runProviderExecutionPipeline } =
+    await import("../../open-sse/handlers/chatCore/providerExecutionPipeline.ts");
+  const { hasGoogleDailyQuotaViolation } =
+    await import("../../open-sse/services/retryAfterJson.ts");
+  const message = "You exceeded your current quota.\nPlease retry in 26.6s.";
+  const input = makeInput({
+    policy: { allowAccountRotation: false, allowModelFallback: false },
+    provider: "gemini",
+    model: "gemini-2.5-flash",
+    send: async () =>
+      makeAttempt(
+        {
+          error: {
+            code: 429,
+            message,
+            status: "RESOURCE_EXHAUSTED",
+            details: [
+              {
+                "@type": "type.googleapis.com/google.rpc.QuotaFailure",
+                violations: [{ quotaId: "GenerateRequestsPerDayPerProjectPerModel-FreeTier" }],
+              },
+              { "@type": "type.googleapis.com/google.rpc.RetryInfo", retryDelay: "26s" },
+            ],
+          },
+        },
+        429
+      ),
+  });
+
+  const outcome = await runProviderExecutionPipeline(input);
+  assert.equal(outcome.kind, "error");
+  if (outcome.kind === "error") {
+    const rawMessage = String(outcome.result.rawMessage);
+    assert.ok(rawMessage.startsWith(message), "the upstream message is kept verbatim");
+    assert.equal(hasGoogleDailyQuotaViolation(rawMessage), true);
+    assert.equal(
+      hasGoogleDailyQuotaViolation(outcome.result.error),
+      false,
+      "client text unchanged"
+    );
+  }
+});
+
+for (const stream of [false, true]) {
+  test(`Kimi busy during ${stream ? "stream" : "JSON"} routing preserves waiters and credentials`, async () => {
+    const { runProviderExecutionPipeline } =
+      await import("../../open-sse/handlers/chatCore/providerExecutionPipeline.ts");
+    const events: string[] = [];
+    const outcome = await runProviderExecutionPipeline(
+      makeInput({
+        provider: "kimi-coding",
+        stream,
+        policy: {
+          allowAccountRotation: true,
+          allowModelFallback: true,
+          expectedConnectionId: undefined,
+        },
+        send: async () => {
+          events.push("send");
+          return makeAttempt(
+            {
+              error: {
+                code: "concurrency_limit_exceeded",
+                message: "Too many concurrent requests",
+              },
+            },
+            403,
+            { headers: { "retry-after": "3" } }
+          );
+        },
+        refreshCredentials: async () => {
+          events.push("refresh");
+          return null;
+        },
+        state: {
+          recordRateLimitHeaders: () => {
+            events.push("quota headers");
+          },
+          recordRateLimitBody: () => {
+            events.push("quota body");
+          },
+          writeTerminalStatus: async () => {
+            events.push("disable");
+          },
+        },
+      })
+    );
+    assert.ok(outcome.kind === "error");
+    assert.equal(outcome.result.status, 429);
+    assert.equal(outcome.result.response.headers.get("retry-after"), "3");
+    const { isKimiCapacityObservation } =
+      await import("../../open-sse/services/kimiConcurrency.ts");
+    assert.equal(isKimiCapacityObservation(outcome.result.response.headers), true);
+    assert.equal(isKimiCapacityObservation(new Headers(outcome.result.response.headers)), false);
+    assert.deepEqual(events, ["send"]);
+  });
+}
+
+async function codexRotationCooldownMs(opts: {
+  retryAfter: string;
+  retryAfterHeaderMaxMs?: number;
+}): Promise<number> {
+  const { runProviderExecutionPipeline } =
+    await import("../../open-sse/handlers/chatCore/providerExecutionPipeline.ts");
+  const rateLimited: Array<Record<string, unknown>> = [];
+  let sendCount = 0;
+  const input = makeInput({
+    policy: { allowAccountRotation: true, allowModelFallback: true },
+    provider: "codex",
+    connectionId: "conn-a",
+    retryAfterHeaderMaxMs: opts.retryAfterHeaderMaxMs,
+    send: async () => {
+      sendCount += 1;
+      if (sendCount === 1) {
+        return {
+          response: jsonResponse(
+            { error: { message: "rate limited", type: "rate_limit_error" } },
+            429,
+            { "Retry-After": opts.retryAfter }
+          ),
+          url: "https://upstream.test/v1/chat/completions",
+          headers: { "content-type": "application/json" },
+          transformedBody: { model: "gpt-5" },
+        };
+      }
+      return makeAttempt(
+        {
+          id: "chatcmpl-ok",
+          choices: [{ message: { role: "assistant", content: "rotated" }, finish_reason: "stop" }],
+        },
+        200
+      );
+    },
+    getProviderCredentials: (async () => ({
+      connectionId: "conn-b",
+      allRateLimited: false,
+    })) as PipelineConnectionContext["getProviderCredentials"],
+    state: {
+      onCodexScopeRateLimited: (params) => {
+        rateLimited.push(params as unknown as Record<string, unknown>);
+      },
+    },
+  });
+  const outcome = await runProviderExecutionPipeline(input);
+  assert.equal(outcome.kind, "response");
+  assert.equal(rateLimited.length, 1, "must persist Codex model-scope cooldown");
+  return new Date(String(rateLimited[0]?.rateLimitedUntil)).getTime() - Date.now();
+}
+
+test("Codex rotation cooldown honors the per-provider Retry-After ceiling", async () => {
+  const capped = await codexRotationCooldownMs({
+    retryAfter: "7200",
+    retryAfterHeaderMaxMs: 1_800_000,
+  });
+  assert.ok(
+    capped > 1_700_000 && capped <= 1_800_000,
+    `Retry-After: 7200 with a 1800s ceiling must write ~1800s, got ${capped}ms`
+  );
+  const uncapped = await codexRotationCooldownMs({ retryAfter: "7200" });
+  assert.ok(uncapped > 7_100_000, `without a ceiling the wait is unchanged, got ${uncapped}ms`);
+});
+
+test("Codex rotation discards an invalid Retry-After under a ceiling and keeps the 60s default", async () => {
+  const delta = await codexRotationCooldownMs({
+    retryAfter: "60junk",
+    retryAfterHeaderMaxMs: 1_800_000,
+  });
+  assert.ok(delta > 55_000 && delta <= 60_000, `expected the 60s default, got ${delta}ms`);
 });

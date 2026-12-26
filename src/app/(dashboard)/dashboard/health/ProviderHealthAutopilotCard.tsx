@@ -2,9 +2,15 @@
 
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { useTranslations } from "next-intl";
-import { Card } from "@/shared/components";
+import Button from "@/shared/components/Button";
+import Icon from "@/shared/components/Icon";
+import IconChip from "@/shared/components/IconChip";
+
+import Badge from "@/shared/components/Badge";
+import Card from "@/shared/components/Card";
 import { getProviderDisplayName } from "@/lib/display/names";
 import { useProviderNodeMap, resolveProviderName } from "@/lib/display/useProviderNodeMap";
+import { useConfirmDialog } from "@/shared/hooks/useConfirmDialog";
 
 type AutopilotAction = {
   type: string;
@@ -60,15 +66,15 @@ type AutopilotReport = {
 };
 
 const STATUS_STYLES: Record<AutopilotReport["status"], string> = {
-  healthy: "bg-green-500/10 text-green-400 border-green-500/20",
-  warning: "bg-amber-500/10 text-amber-400 border-amber-500/20",
-  critical: "bg-red-500/10 text-red-400 border-red-500/20",
+  healthy: "bg-success/10 text-success border-success/20",
+  warning: "bg-warning/10 text-warning border-warning/20",
+  critical: "bg-error/10 text-error border-error/20",
 };
 
-const SEVERITY_STYLES: Record<AutopilotIssue["severity"], string> = {
-  info: "bg-blue-500/10 text-blue-300 border-blue-500/20",
-  warning: "bg-amber-500/10 text-amber-300 border-amber-500/20",
-  critical: "bg-red-500/10 text-red-300 border-red-500/20",
+const SEVERITY_BADGE: Record<AutopilotIssue["severity"], "info" | "warning" | "error"> = {
+  info: "info",
+  warning: "warning",
+  critical: "error",
 };
 
 const SEVERITY_RANK: Record<AutopilotIssue["severity"], number> = {
@@ -181,15 +187,13 @@ function ProviderIssues({
       {orderedIssues.map((issue) => {
         const evidence = formatConnectionEvidence(issue, t);
         return (
-          <div key={issue.id} className="rounded-lg border border-border bg-surface p-3">
+          <Card.Section key={issue.id}>
             <div className="flex flex-col gap-2 lg:flex-row lg:items-start lg:justify-between">
               <div className="min-w-0">
                 <div className="flex flex-wrap items-center gap-2">
-                  <span
-                    className={`rounded-full border px-2 py-0.5 text-[11px] font-medium ${SEVERITY_STYLES[issue.severity]}`}
-                  >
+                  <Badge size="sm" variant={SEVERITY_BADGE[issue.severity]}>
                     {t(`severity.${issue.severity}`)}
-                  </span>
+                  </Badge>
                   <p className="text-sm font-medium text-text-main">
                     {issueText(issue, "title", t)}
                   </p>
@@ -204,20 +208,22 @@ function ProviderIssues({
                   {issue.actions.map((action) => {
                     const busy = busyAction === `${issue.id}:${action.type}`;
                     return (
-                      <button
+                      <Button
                         key={`${issue.id}:${action.type}`}
+                        variant="secondary"
+                        size="sm"
                         onClick={() => void onApply(issue, action)}
                         disabled={busy || Boolean(busyAction)}
-                        className="rounded-lg border border-primary/30 bg-primary/10 px-3 py-1.5 text-xs font-medium text-primary transition-colors hover:bg-primary/20 disabled:opacity-50"
+                        className="text-xs"
                       >
                         {busy ? t("applying") : actionLabel(action, t)}
-                      </button>
+                      </Button>
                     );
                   })}
                 </div>
               )}
             </div>
-          </div>
+          </Card.Section>
         );
       })}
     </div>
@@ -227,6 +233,7 @@ function ProviderIssues({
 export default function ProviderHealthAutopilotCard() {
   const t = useTranslations("providerHealthAutopilot");
   const nodeMap = useProviderNodeMap();
+  const { requestConfirm, confirmDialog } = useConfirmDialog();
   const [report, setReport] = useState<AutopilotReport | null>(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
@@ -269,7 +276,11 @@ export default function ProviderHealthAutopilotCard() {
       const localizedRecommendation = issueText(issue, "recommendation", t);
       if (
         action.requiresConfirmation &&
-        !confirm(`${localizedAction}?\n\n${localizedRecommendation}`)
+        !(await requestConfirm({
+          title: `${localizedAction}?`,
+          message: localizedRecommendation,
+          confirmText: localizedAction,
+        }))
       ) {
         return;
       }
@@ -297,7 +308,7 @@ export default function ProviderHealthAutopilotCard() {
         setBusyAction(null);
       }
     },
-    [load, t]
+    [load, t, requestConfirm]
   );
 
   return (
@@ -305,49 +316,47 @@ export default function ProviderHealthAutopilotCard() {
       <div className="flex flex-col gap-4 lg:flex-row lg:items-start lg:justify-between">
         <div>
           <div className="flex items-center gap-3">
-            <div className="flex size-9 items-center justify-center rounded-lg bg-primary/10 text-primary">
-              <span className="material-symbols-outlined text-[18px]">health_and_safety</span>
-            </div>
+            <IconChip tone="accent">
+              <Icon name="health_and_safety" size={18} />
+            </IconChip>
             <div>
-              <h2 className="text-lg font-semibold text-text-main">{t("title")}</h2>
+              <h2 className="ci-heading" data-size="lg">
+                {t("title")}
+              </h2>
               <p className="text-sm text-text-muted">{t("description")}</p>
             </div>
           </div>
         </div>
-        <button
-          onClick={() => void load()}
-          disabled={loading}
-          className="rounded-lg border border-border bg-surface px-3 py-2 text-sm text-text-main transition-colors hover:bg-surface/80 disabled:opacity-50"
-        >
+        <Button variant="outline" size="sm" onClick={() => void load()} disabled={loading}>
           {t("refresh")}
-        </button>
+        </Button>
       </div>
 
       <div className="mt-4 grid gap-3 md:grid-cols-4">
         <div
           className={`rounded-xl border px-3 py-2 ${STATUS_STYLES[report?.status || "healthy"]}`}
         >
-          <p className="text-xs uppercase tracking-wide opacity-80">{t("status")}</p>
+          <p className="ci-eyebrow opacity-80 text-inherit">{t("status")}</p>
           <p className="text-lg font-semibold capitalize">
             {t(`state.${report?.status || "loading"}`)}
           </p>
         </div>
-        <div className="rounded-xl border border-border bg-bg-subtle px-3 py-2">
-          <p className="text-xs uppercase tracking-wide text-text-muted">{t("issues")}</p>
+        <Card.Section>
+          <p className="ci-eyebrow">{t("issues")}</p>
           <p className="text-lg font-semibold text-text-main">{report?.summary.issueCount ?? 0}</p>
-        </div>
-        <div className="rounded-xl border border-border bg-bg-subtle px-3 py-2">
-          <p className="text-xs uppercase tracking-wide text-text-muted">{t("actions")}</p>
+        </Card.Section>
+        <Card.Section>
+          <p className="ci-eyebrow">{t("actions")}</p>
           <p className="text-lg font-semibold text-text-main">
             {report?.summary.actionableCount ?? 0}
           </p>
-        </div>
-        <div className="rounded-xl border border-border bg-bg-subtle px-3 py-2">
-          <p className="text-xs uppercase tracking-wide text-text-muted">{t("connections")}</p>
+        </Card.Section>
+        <Card.Section>
+          <p className="ci-eyebrow">{t("connections")}</p>
           <p className="text-lg font-semibold text-text-main">
             {report?.summary.connectionCount ?? 0}
           </p>
-        </div>
+        </Card.Section>
       </div>
 
       {message && (
@@ -357,7 +366,7 @@ export default function ProviderHealthAutopilotCard() {
       )}
 
       {error ? (
-        <div className="mt-4 rounded-lg border border-red-500/20 bg-red-500/10 px-3 py-2 text-sm text-red-300">
+        <div className="mt-4 rounded-lg border border-error/20 bg-error/10 px-3 py-2 text-sm text-error">
           {error}
         </div>
       ) : loading && !report ? (
@@ -367,13 +376,10 @@ export default function ProviderHealthAutopilotCard() {
       ) : (
         <div className="mt-4 space-y-3">
           {topProviders.map((provider) => (
-            <div
-              key={provider.provider}
-              className="rounded-xl border border-border bg-bg-subtle p-4"
-            >
+            <Card.Section key={provider.provider}>
               <div className="flex flex-col gap-2 md:flex-row md:items-center md:justify-between">
                 <div>
-                  <h3 className="font-semibold text-text-main">
+                  <h3 className="text-text-main">
                     {resolveProviderName(provider.provider, nodeMap)}
                   </h3>
                   <p className="text-xs text-text-muted">
@@ -386,17 +392,18 @@ export default function ProviderHealthAutopilotCard() {
                     })}
                   </p>
                 </div>
-                <span
-                  className={`w-fit rounded-full border px-2 py-1 text-xs font-medium ${
+                <Badge
+                  variant={
                     provider.state === "down"
-                      ? "border-red-500/20 bg-red-500/10 text-red-300"
+                      ? "error"
                       : provider.state === "degraded"
-                        ? "border-amber-500/20 bg-amber-500/10 text-amber-300"
-                        : "border-green-500/20 bg-green-500/10 text-green-300"
-                  }`}
+                        ? "warning"
+                        : "success"
+                  }
+                  className="w-fit"
                 >
                   {t(`providerState.${provider.state}`)}
-                </span>
+                </Badge>
               </div>
 
               <ProviderIssues
@@ -404,10 +411,11 @@ export default function ProviderHealthAutopilotCard() {
                 busyAction={busyAction}
                 onApply={applyAction}
               />
-            </div>
+            </Card.Section>
           ))}
         </div>
       )}
+      {confirmDialog}
     </Card>
   );
 }

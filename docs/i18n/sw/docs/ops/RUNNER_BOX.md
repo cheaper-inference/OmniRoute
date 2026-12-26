@@ -4,81 +4,101 @@
 
 ---
 
-Bwawa linalosimamiwa binafsi (`self-hosted, omni-release` kwenye runner zote nane; `omni-build` kwenye mbili) linaendeshwa kwenye mashine ya **.113**.
-Vipimo vya 2026-08-28 (uchanganuzi wa baada ya tukio wa v3.8.50, Sehemu ya III):
+Bwawa la kujiendesha linaendesha kwenye** .113** sanduku (`tomni-proxmox-113`). Tangu 2026-10-18 kila mkimbiaji wa OmniRoute anayo** jukumu moja** , lebo moja, na bajeti memory/CPU yenye ukubwa wa kile ambacho mzigo wake wa kazi ulipimwa. Sehemu Turbopack inapata kile ambacho jengo linahitaji; maeneo mengine yana ukubwa wa vilele vilivyopimwa. Kisanduku hicho kinafanya kazi kupita kiasi tu wakati muundo wa Turbopack unapolingana na muundo wa pakiti ya tovuti ya Release-Green na kazi ya pamba; host swap (16 GB) inachukua hiyo, na kwa sababu pull-request Builds inaendeshwa, nafasi ya Turbopack haifanyi kitu wakati mwingi:
 
-| rasilimali | thamani                                                                                                             | maana yake kwa upangaji wa kazi                                                                                                                                                          |
-| ---------- | ------------------------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| RAM / CPU  | **GB 31 / core 32** (ilikuwa GB 16 hati hii ilipoandikwa kwa mara ya kwanza)                                        | `next-build` moja hufikia kilele cha **~GB 14** → build 2 nzito zinazoendeshwa kwa wakati mmoja hujaza uwezo wa mashine, 3 huiangusha (2026-08-28 06:42Z: mzigo 56, job mbili zilipotea) |
-| swap       | GB 15                                                                                                               | ilitumia swap kukamilisha uchapishaji wa v3.8.50; shinikizo linaonekana kwenye `/proc/pressure/memory`                                                                                   |
-| `/tmp`     | **GB 12 tmpfs = RAM**                                                                                               | chochote kinachowekwa hapo hutumia kumbukumbu; mabaki huondolewa baada ya saa 3                                                                                                          |
-| diski      | GB 188                                                                                                              | checkout za `_work` za runner 8 hufikia ~GB 70 bila kikomo                                                                                                                               |
-| runner     | **visikilizi 6**: 4 OmniRoute (1 `omni-build` + 1 ya `omni-release` pekee + 2 `omni-light`) + OmniHeuris + OmniMind | zote zinatumia kumbukumbu iliyo hapo juu kwa pamoja; `omniroute-113-3/-4/-7/-8` zimezimwa (`systemctl enable --now` huwasha moja tena)                                                   |
+| mkimbiaji            | lebo           | jukumu                                                                                                                                              | `MemoryHigh` / `MemoryMax`       | `CPUQuota`      |
+| -------------------- | -------------- | --------------------------------------------------------------------------------------------------------------------------------------------------- | -------------------------------- | --------------- |
+| `omniroute-113-5`    | `omni-build`   | Turbopack hujenga: `ci.yml` `Build` (push/dispatch pekee), Docker amd64, `npm-publish`, `nightly-v4-build`, `preview-artifact`, jengo la usiku a11y | 56 GB / 60 GB (badilishana 0)    | 1600 %          |
+| `omniroute-113-6`    | `omni-release` | Release-Green (`release-green` + `main-green`), uundaji wa pakiti za wavuti                                                                         | GB 20 / 24 GB (badilishana GB 4) | 800 %           |
+| `omniroute-113-2`    | `omni-light`   | matukio ya usiku (Schemathesis, promptfoo, garak, k6)                                                                                               | 12 GB / 16 GB (badilishana GB 4) | 600 %           |
+| `omniroute-113`      | `omni-light`   | bwawa sawa na hapo juu                                                                                                                              | 8 GB / 12 GB                     | 400 %           |
+| OmniHeuris, OmniMind | (makazi yao)   | Dependabot pekee (kilele MB 155 kila moja, 2026-10-18)                                                                                              | 4 GB / 6 GB                      | 200% kila mmoja |
+
+Ilipimwa 2026-10-18:
+
+| rasilimali    | thamani                                  | nini maana ya kupanga ratiba                                                                                                                                                                                                                                                                                                                                                                                                             |
+| ------------- | ---------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| RAM / CPU     | **78 GB / 32 cores**                     | ujenzi wa uzalishaji wa Turbopack ulifikia kilele cha GB 49 bila kufungwa (`tests/unit/ci-build-bundler-webpack.test.ts`); kwenye Inayofuata 16.3.8 awamu ya kukusanya pekee ina ~ 40 GB (36 GB RSS katika `next-build` pamoja na wafanyakazi 17 wa mizigo katika GB 3, iliyopimwa 2026-10-18); muundo wa kifurushi cha wavuti kwa ~ 14–16 GB. Kifurushi kimoja cha wavuti Turbopack + kinafaa pamoja; Turbopack mbili hujenga hazifanyi |
+| kubadilishana | 16 GB                                    | `omniroute-113-5` huendeshwa na swap off (`MemorySwapMax=0`) kwa hivyo jengo lililotoroka hukatwa kwenye kofia yake badala ya kubadilisha kisanduku.                                                                                                                                                                                                                                                                                     |
+| `/tmp`        | **GB 12 tmpfs = RAM**                    | chochote kilichoegeshwa hapo ni kumbukumbu; mabaki hufagiliwa baada ya 3 h                                                                                                                                                                                                                                                                                                                                                               |
+| CPU           | mzigo 60 kwenye cores 32 zilizozingatiwa | kabla ya upendeleo, ujenzi wa Turbopack moja (~ 1166 % CPU) pamoja na sehemu ya kufunika kwenye kisanduku kimoja ulisababisha njaa ya mapigo ya mioyo ya wasikilizaji wengine (`The self-hosted runner lost communication`, #16853)                                                                                                                                                                                                      |
+| wakimbiaji    | **7 wasikilizaji** (2026-10-28)          | 5 OmniRoute + OmniHeuris + OmniMind; `omniroute-113-7` pia hubeba `omni-build`; `omniroute-113-3/-4/-8` zilifutwa kutoka kwa repo (2026-10-28)                                                                                                                                                                                                                                                                                           |
+
+Vikomo vinaishi katika `/etc/systemd/system/actions.runner.<…>.service.d/override.conf` ya kila kitengo (thamani za awali zilihifadhiwa kama `override.conf.bak-20261018`) na zilitumika moja kwa moja na `systemctl set-property --runtime … MemoryHigh=… MemoryMax=… CPUQuota=…` — hakuna kuanza tena, kwa hivyo hakuna kazi ya kukimbia iliyoguswa. Lebo hubadilishwa kupitia wakimbiaji API (`gh api -X DELETE repos/<repo>/actions/runners/<id>/labels/<label>` / `gh api -X POST repos/<repo>/actions/runners/<id>/labels -f 'labels[]=<label>'`), pia moja kwa moja.
 
 ## Sakinisha janitor (mara moja, kwenye mashine)
 
 ```bash
 scp scripts/ops/runner-janitor.sh root@192.168.0.113:/opt/omniroute-ops/runner-janitor.sh
 ssh root@192.168.0.113 'chmod +x /opt/omniroute-ops/runner-janitor.sh; apt-get install -y lsof'
-# cron (root): kila dakika 30, weka kumbukumbu kwenye /var/log/runner-janitor.log
-*/30 * * * * MAX_ACTIVE_RUNNERS=6 /opt/omniroute-ops/runner-janitor.sh >> /var/log/runner-janitor.log 2>&1
+# cron (root): kila baada ya dakika 30, andika kumbukumbu kwenye /var/log/runner-janitor.log
+*/30 * * * * MAX_ACTIVE_RUNNERS=8 /opt/omniroute-ops/runner-janitor.sh >> /var/log/runner-janitor.log 2>&1
 ```
 
-`lsof` inahitajika: janitor huthibitisha kuwa path haitumiki kwa kuchukua snapshot moja ya faili zilizo wazi kabla ya kuiondoa, na bila zana hiyo haiondoi chochote na hueleza hivyo (exit 1). Jaribu mabadiliko yoyote kwa `--dry-run` kwanza — huchapisha kile hasa ambacho ingefanya bila kugusa chochote.
+`lsof` inahitajika: janitor huthibitisha kuwa njia haitumiki kwa picha moja ya hali ya faili
+zilizofunguliwa kabla ya kuiondoa, na bila zana hiyo haiondoi chochote na husema hivyo
+(exit 1). Jaribu mabadiliko yoyote kwa `--dry-run` kwanza — huchapisha kwa usahihi kile ambacho
+ingefanya bila kubadilisha chochote.
 
-Inachofanya kila inapoendeshwa: huondoa mabaki yetu (`runner-*`, `omniroute-*`, `next-build*`, `e2e-build.tar.gz`) baada ya **saa 3 kwenye tmpfs** na saa 24 kwenye `_work/_temp` ya diski; husitisha `next-build` iliyo na zaidi ya dakika 75 (hakuna job inayotumika kwa muda huo — mnamo 2026-08-27 moja iliendelea kwa dakika 70 baada ya GitHub kutangaza kuwa job yake ilikuwa imepotea); huondoa checkout zenye umri wa saa 48 za runner ambazo unit zake **zimesimamishwa**; hutoa tahadhari diski inapofikia ≥ 85 %, PSI ya kumbukumbu ya `full/avg60` inapofikia ≥ 10 %, na idadi ya visikilizi inapozidi `MAX_ACTIVE_RUNNERS` (ikiwa na mgawanyo wa omniroute/nyingine). Exit 1 = hatua inahitajika; soma logi.
+Kile inachofanya kila inapotekelezwa: hufagia mabaki yetu wenyewe (`runner-*`, `omniroute-*`,
+`next-build*`, `e2e-build.tar.gz`) baada ya **saa 3 kwenye tmpfs** na saa 24 kwenye diski ya
+`_work/_temp`; huua `next-build` yenye umri wa zaidi ya dakika 75 (hakuna job inayotekelezwa kwa muda huo — mnamo
+2026-08-27 moja ilitekelezwa kwa dakika 70 baada ya GitHub kutangaza kuwa job yake imepotea); hupogoa checkout
+zenye umri wa saa 48 za runner ambazo unit zake **zimesimamishwa**; hutoa tahadhari diski inapofikia ≥ 85 %, PSI ya
+kumbukumbu ya `full/avg60` inapofikia ≥ 10 %, na visikilizi vinapozidi `MAX_ACTIVE_RUNNERS` (pamoja na
+mgawanyo wa omniroute/nyingine). Msimbo wa kutoka 1 = hatua inahitajika; soma logi.
 
-## Vitengo vya runner: KillMode
+Kanuni ya dakika 75 haigundui build ambayo GitHub tayari imeikatia tamaa. Wakati
+`Runner.Listener` haiwezi kufanya upya job yake, `_diag/Runner_*.log` huonyesha
+`POST request to …/renewjob timed out after 100 seconds`, API huripoti job kuwa `completed`
+(failure) takribani dakika kumi baada ya ufanyaji upya wa mwisho uliofanikiwa, na `next-build` huendelea kutekelezwa bila
+job iliyoambatishwa (2026-10-18: Build ya #17066 ilishindwa saa 19:43 na build yake bado
+ilikuwa inashikilia GB 40 dakika tano baadaye). Thibitisha ref katika `_diag/Worker_*.log` mpya zaidi, kisha
+tuma SIGTERM kwa mti wa build pekee kwa kutumia PID — `next-build`, `npm run build`, `build-next-isolated.mjs` na
+worker za `_work`. Kamwe usiguse `Runner.Listener`, `RunnerService.js` au `Runner.Worker`: worker
+huripoti job kuwa imeghairiwa na listener hurudi mtandaoni yenyewe.
 
-Chaguo-msingi la runner la `KillMode=process` huacha `Runner.Worker → npm → next-build`
-ikiendelea kufanya kazi wakati kitengo kinaposimamishwa au kuwashwa upya — build yatima huendelea kutumia RAM na
-CPU bila job yoyote iliyounganishwa nayo. Kila kitengo cha OmniRoute kina faili ya nyongeza
+## Unit za runner: KillMode
+
+`KillMode=process` chaguo-msingi ya runner huacha `Runner.Worker → npm → next-build`
+zikiendelea kutekelezwa wakati unit inaposimamishwa au kuanzishwa upya — build yatima huendelea kutumia RAM na
+CPU bila job iliyoambatishwa. Kila unit ya OmniRoute ina faili ya nyongeza
 (`/etc/systemd/system/actions.runner.diegosouzapw-OmniRoute.<name>.service.d/10-killmode.conf`)
-yenye `KillMode=mixed`: SIGTERM hutumwa kwanza kwa listener, kisha SIGKILL kwa cgroup nzima wakati wa
-`TimeoutStop`. Huanza kutumika kitengo kinapowashwa upya mara inayofuata — washa upya **runner moja kwa
-wakati mmoja, ikiwa tu haina shughuli**, huku ukaguzi wa kutokuwa na shughuli na kuwasha upya vikiwa katika command ileile.
+yenye `KillMode=mixed`: SIGTERM hutumwa kwa listener kwanza, kisha SIGKILL kwa cgroup nzima wakati wa
+`TimeoutStop`. Huanza kutumika unit itakapoanzishwa upya mara inayofuata — anzisha upya **runner moja kwa
+wakati mmoja, wakati tu haitumiki**, huku ukaguzi wa kutotumika na uanzishaji upya vikiwa katika command moja.
 
 ## Kanuni za uendeshaji
 
-- **Kikomo cha build nzito: MOJA kwa wakati mmoja — kinatekelezwa kwa label (tangu 2026-08-29).** Kila job
-  inayoendesha `next build` kamili hulenga `[self-hosted, omni-build]`, na ni
-  **`omniroute-113-5`** pekee iliyo na label hiyo (iliongezwa kupitia runners API — bila
-  usajili upya): `ci.yml` `Build`, `npm-publish.yml` `publish`, uthibitishaji wote wa
-  `nightly-release-green`, na `docker-publish.yml` **amd64** (runner inayohostiwa yenye
-  GB 7 ilipata ResourceExhausted kwenye tree hii — #11976). Sehemu ya arm64 ya Docker inaendelea kutumia
-  `ubuntu-24.04-arm` (hakuna mashine ya ARM) pamoja na webpack. Docker amd64 pia hutumia webpack:
-  Turbopack kwenye tree hii ilianguka ndani ya BuildKit (`TurbopackInternalError:
-there must be a path to a root`, run 33253576569) hata ikiwa na GB 31; build ya
-  arm64 ya tree hiyo hiyo iliyotumia webpack kwenye ARM inayohostiwa ilifaulu. `docker-publish` amd64
-  hushiriki concurrency group ya `heavy-build-main` na `ci.yml` `Build`
-  (`cancel-in-progress: false`), kwa hivyo husubiri kwenye foleni ya nafasi hiyo moja. Docker Engine
-  lazima iwe kwenye `omniroute-113-5` (`docker info` ni hatua ya kwanza ya job ya publish).
-  Hapo awali kikomo kilikuwa viwili, lakini hicho hakikufaa kwa GB 31: mnamo
-  2026-08-29 17:26 UTC, `next-build` mbili zilizoendeshwa kwa wakati mmoja (RSS ya GB 15.4 + GB 17.2) ziliifanya mashine
-  ibaki na GB 5 pekee zisizotumika huku GB 4 za swap zikitumika, na kernel ikaua mojawapo kwa OOM — systemd
-  ilihusisha mauaji hayo na kitengo cha runner _nyingine_, `runsvc.sh` ikaua listener hiyo kwa SIGKILL, na
-  job iliyokuwa ndani yake ikafa ikiwa na ujumbe "The runner has received a shutdown signal" (maandishi yaleyale kama
-  OOM ya runner inayohostiwa). `omniroute-113-6` huhifadhi `omni-release` pekee. Build nzito kutoka kwa
-  merge za `main`, PR na nightly sasa huendeshwa moja baada ya nyingine kwenye nafasi moja; foleni ndiyo gharama yake.
-  Nafasi ya pili itarejeshwa siku ambayo VM ya Proxmox itapata RAM zaidi (GB 48–64):
-  `gh api -X POST repos/<repo>/actions/runners/<id of omniroute-113-6>/labels -f 'labels[]=omni-build'`.
-- **Kundi jepesi: `omni-light` (2026-08-29, #11965).** `omniroute-113` na `omniroute-113-2` zina
-  `omni-light` kwa job zinazohitaji `next build` ya backend pekee (~GB 5–6), lakini si build kamili:
-  job za nightly za Schemathesis, promptfoo, garak na axe-a11y. Ziliendeshwa kwenye runner inayohostiwa yenye GB 7 na
-  zikafa kwenye `release/v3.8.51` bila mtu yeyote kufuatilia. Hali mbaya zaidi kwenye mashine ni 2 nzito + 2 nyepesi ≈
-  GB 30 + 12 — zaidi ya GB 31 za RAM, lakini ndani ya GB 16 za swap; suluhisho halisi la kuongeza nafasi ni RAM zaidi
-  kwenye VM ya Proxmox (`tomni-proxmox-113`), ambayo hubadilisha vikomo vya label kuwa 3 nzito + 2 nyepesi.
-- **Listener chache kimakusudi.** Vitengo vinne vya OmniRoute vilizimwa mnamo 2026-08-29 — kwa kuwa ni
-  `ci.yml` `Build` na nightly pekee zinazotumia mashine hiyo, listener 8 hazikuwa na shughuli, na kila listener ya
-  ziada inaweza kutumia GB 14. Kikomo cha janitor ni 6 (`MAX_ACTIVE_RUNNERS=6` katika cron): huhesabu
-  kila `Runner.Listener` kwenye mashine hiyo, huku OmniHeuris + OmniMind zikiongeza mbili kwa nne zetu.
-- **Kamwe usisafishe `/tmp` au `_work` kwa mkono wakati runner yoyote ina shughuli.**
-  Ukaguzi unaofuatwa na ufutaji wenye pengo kati ya hatua hizo mbili ndio uliosababisha job hai ya Build kupoteza
-  `_work` yake mnamo 2026-08-27. Janitor hufanya ukaguzi na uondoaji katika hatua moja;
-  iache ifanye hivyo.
-- Kusimamisha runner katikati ya job hughairi job hiyo (ilithibitishwa moja kwa moja): tumia `systemctl stop` tu
-  wakati listener yake haina child ya `Runner.Worker` — na ufanye hivyo katika command moja.
-- Workflow hazipaswi kuhifadhi artefact katika `/tmp` (iko kwenye RAM). Pakua kwenda
-  `$RUNNER_TEMP` (iko kwenye diski, kwa kila runner) — artefact ya `next-build` yenye GB 1.3 ilichukua dakika 27–32
-  kuwekwa kwenye tmpfs na dakika 2 kupakiwa kutoka kwenye diski.
-- VPS ya `.15` ni ya homologation pekee — haiendeshi kamwe runner za CI.
+- **Turbopack moja hujengwa kwa wakati — ikitekelezwa na lebo.** Kila kazi inayoendesha Turbopack `next build` kamili inalenga `[self-hosted, omni-build]`, na pekee**`omniroute-113-5`** hubeba lebo hiyo: `ci.yml` `Build`, `npm-publish.yml` `publish`, `nightly-v4-build`, `preview-artifact`, jumba la a11y la usiku (#16853) na `docker-publish.yml`** amd64** (webpack ndani ya BuildKit — Turbopack panic hapo, kukimbia 33253576569). Mguu wa arm64 Docker hukaa kwenye `ubuntu-24.04-arm`. `docker-publish` amd64 inashiriki kikundi cha sarafu `heavy-build-main` na `ci.yml` `Build` (`cancel-in-progress: false`). Docker Injini lazima iwe `omniroute-113-5`. Nafasi ya pili Turbopack haifai 78 GB (2 × 33–37 GB pamoja na sanduku lingine); yanayopangwa pili ni salama tu kwa webpack kujenga.
+- **Vuta-request Builds inaendeshwa (2026-10-18).** `ci.yml` `Build` hufikia `omni-build` kwa `push` na `workflow_dispatch` tu; kila `pull_request` (asili-mwenyewe au uma) na `merge_group` Build inaendeshwa kwa `ubuntu-latest` na pakiti ya wavuti. Kila PR asili yake ikielekezwa kwenye nafasi, Turbopack Build iliishikilia kwa dakika 29–58, 18 Inaunda foleni kwa hadi h 18, na msukumo wa laini ya toleo yenyewe Build ilipata nafasi mara moja katika kazi 40. Inapangishwa, PR Build sawa huchukua dakika 8–12 karibu na kazi zingine za PR. Turbopack, meli za bundler `npm-publish`, husalia kutekelezwa kwenye mstari wa kutolewa kwa muundo wa usiku wa a11y wa tawi chaguo-msingi (04:41 UTC), kwa kila msukumo au utumaji Muundo unaofikia nafasi, na kwa `npm-publish` yenyewe. `tests/unit/build/heavy-build-queue.test.ts` hubandika lango la vifungu vinne.
+- **Kamwe usiweke ukubwa wa nafasi Turbopack chini ya hitaji lake lililopimwa.** Mnamo 2026-10-18 saa 18:06 nafasi ilishushwa kutoka 56G/60G hadi 40G/44G ili kutoa nafasi kwa `omni-release`. Awamu ya kukusanya ilikaa kwenye `MemoryHigh` kwa uendeshaji wake wote (kumbukumbu PSI `full` 30-43 %), na `Runner.Listener`, ambayo inashiriki kikundi, haikuweza kufanya upya kazi yake. 56G/60G ya mmiliki ya 2026-10-17 ilirejeshwa siku hiyo hiyo. Chini ya thamani hiyo ujenzi haushindwi; inapiga, na kazi imepotea.
+- **Release-Green ina slot yake mwenyewe (2026-10-18).** Hadi wakati huo uthibitisho wa Toleo-Kijani uliendelea kwa `omni-build`: kwa kila kushinikiza (~10/hour, 97 kati ya 100 za kushinikiza kughairiwa katikati ya kazi kwa siku moja) na ufagiaji wa ~ tatu wa saa 2 kwa siku (ufagiaji wa 05:29 ulisubiri 6 h kwa nafasi ya kujenga) — alijisajili mara kadhaa PR yalisubiri kwa masaa. `release-green` na `main-green` sasa zinalenga `omni-release` (`omniroute-113-6` pekee) na `OMNIROUTE_USE_TURBOPACK=0`, na kukimbia kwa kuanza hakughairiwi tena na msukumo mpya zaidi (nafasi inayosubiri bado inaporomosha dhoruba). `tests/unit/build/runner-capacity-routing.test.ts` hubandika njia, swichi ya pakiti ya wavuti na kwamba hakuna chochote kwenye `omni-release` kinachojengwa na Turbopack.
+- **Bwawa nyepesi: `omni-light`.** `omniroute-113` na `omniroute-113-2` huendesha matukio ya usiku ambayo yanahitaji `next build` ya nyuma-pekee (~ 5–6 GB; pakiti ya wavuti). `omniroute-113` ilikuwa na `MemoryHigh=4G` hadi 2026-10-18 — jengo la promptfoo lilirudisha njia yake kupitia dakika 54 huko; 8 GB huondoa mshindo.
+- **Wasikilizaji wachache kwa makusudi.** Vizio vinne OmniRoute vilizimwa mnamo 2026-08-29 — kila msikilizaji wa ziada ni mpangaji mwingine wa bajeti ya kumbukumbu hapo juu. Dari ya msimamizi ni 8 (`MAX_ACTIVE_RUNNERS=8` in cron): inahesabu kila `Runner.Listener` kwenye sanduku, na OmniHeuris + OmniMind ongeza mbili kwa tano zetu.
+- **Nafasi za kazi za kitengo na Vitest zinakaribishwa.** `ci.yml` hutuma shards zake za kitengo na kazi ya Vitest kwa `[self-hosted, omni-ci]` tu wakati utofauti wa hazina `vars.USE_VPS_TEST_RUNNER` ni `true`, na kisha kwa hifadhi moja tu `pull_request` inaendeshwa; uma, `merge_group` na misukumo baki kwenye `ubuntu-latest` (`tests/unit/vps-runner-variable-scope.test.ts`). Tofauti ni `false`. Mnamo 2026-10-28 wasikilizaji watatu `omni-ci` 4-msingi walichukua 250–270 s kwa `npm ci` na kila kitengo kilifikia kikomo cha kazi cha dakika 30, dhidi ya ~ 634 s kwa shard iliyopangishwa, sanduku likiwa na 17–24. Wasikilizaji walifutwa. Usiwashe kibadilishaji tena bila wasikilizaji wa ukubwa wa shard ya kitengo.
+- **Ufikiaji wa kitengo unahitaji kila sehemu kwenye njia moja ya kulipa.** Kila kipande cha shard huunganisha ufunikaji wake wa V8 kuwa sehemu na kazi ya `Coverage` hukunja sehemu 16 (`docs/architecture/QUALITY_GATES.md`, "Ufunikaji wa kitengo: kuunganishwa kwa kila shard"). Sehemu haibei uthibitisho wa mabadiliko, kwa hivyo `prepare-v8-coverage.mjs combine` inakataa sehemu zilizounganishwa chini ya mizizi tofauti ya malipo (`partial-checkout-roots-differ`). Tofauti ikiwa imewashwa, vijisehemu vya ombi la vuta la hazina moja huendeshwa kwenye nafasi zinazojipangisha zenyewe chini ya njia zao wenyewe `_work`, na ukaguzi wa `Coverage` wa kila ombi kama hilo la vuta hushindikana na kukataa huko. Kabla ya kuwasha utofautishaji, ama badilisha `ci.yml` ili shadi za kitengo zisalie kuwa mwenyeji (kigeu pia husogeza kazi ya Vitest ), au fanya sehemu kubeba ushahidi wa mageuzi `combine` huhitaji ili kuweka mpangilio mmoja hadi mwingine.
+- **Usisafishe `/tmp` au `_work` kwa mkono wakati mkimbiaji yeyote ana shughuli nyingi.** Cheki-basi-kufuta na pengo kati ya hizo mbili ni jinsi kazi ya Kujenga moja kwa moja ilipoteza `_work` mnamo 2026-08-27. Janitor hufanya hundi na kuondolewa kwa hatua moja; iache.
+- Kusimamisha mkimbiaji katikati ya kazi hughairi kazi (inayoangaliwa moja kwa moja): `systemctl stop` tu wakati msikilizaji wake hana `Runner.Worker` mtoto — na ifanye kwa amri moja.
+- Mitiririko ya kazi lazima isiegeshe vitu vya kale katika `/tmp` (ni RAM). Pakua hadi `$RUNNER_TEMP` (kwenye diski, kwa kila mkimbiaji) — sanaa ya 1.3 GB `next-build` ilichukua dakika 27-32 kutua kwenye tmpfs na dakika 2 kupakia kutoka kwa diski.
+- `.15` VPS ni homologation-tu — kamwe inakimbia wakimbiaji CI.
+
+## Njia ya kupangishwa (wakimbiaji wenyeji wa GitHub)
+
+Hifadhi ni ya shirika la `cheaper-inference`, kwenye** Timu** mpango:** Ajira 60 zinazopangishwa kwa wakati mmoja** , inayoshirikiwa na kila hazina katika shirika, kila hundi ya PR, kila mtiririko wa kazi unaosababishwa na msukumo na usanidi chaguo-msingi wa CodeQL. Takwimu hapa chini zilipimwa kwenye** Pro** mpango (kazi 40 zinazoshirikiwa kwa wakati mmoja). Ilipimwa mnamo 2026-10-18 wakati wa kampeni ya kuunganisha (~ 10 merges/hour kwenye `release/v3.8.52`):** Mitiririko 2,500 ya mtiririko wa kazi iliyoundwa katika h 24** , 44 inasukuma kwa tawi katika h 6,** Ajira 106 zilizopangishwa zimepangwa** huku hundi za PR zikisubiri kwa masaa na PRs ziliunganishwa bila wao. Mitiririko tisa ya kazi ilifutwa kwa kila kushinikiza kwenye tawi:
+
+| kwa kusukuma kwa `release/v*`               | kazi mwenyeji | matokeo chini ya dhoruba                                                   | tangu 2026-10-18                                                                            |
+| ------------------------------------------- | ------------: | -------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------- |
+| `ci.yml` (matrix kamili)                    |       hadi 30 | kughairiwa na msukumo unaofuata, 24 kati ya 24 kwa siku                    | haijaanza kwenye `release/**` pushs (PR run + Release-Green)                                |
+| `quality.yml`                               |            ~6 | kughairiwa, 23 kati ya 23                                                  | haijaanza kwa misukumo `release/**`                                                         |
+| `Release-Green` `--quick`                   |             0 | iliendeshwa kwa `omni-build`, ilighairi 97 kati ya 100                     | `omni-release` yanayopangwa, kamwe kughairiwa, inasubiri kuanguka kuanguka                  |
+| `Lock released branch`, `OpenSSF Scorecard` |             2 | kukimbia kwa foleni kwa kila msukuma                                       | kukimbia moja kwa ref (`tests/unit/build/hosted-lane-concurrency.test.ts`)                  |
+| `Release acceptance` (ripoti kivuli)        |             1 | `npm ci` moja iliyopangishwa kwa kila msukuma, haijaghairiwa               | mgombeaji — ambaye hajabadilishwa kwa kichujio cha `paths:`                                 |
+| `Publish to Docker Hub` → `Deploy to VPS`   |             2 | kufutwa kwa kushinikiza; amd64 mguu hushindana kwenye `omni-build`         | kituo cha kusambaza cha mmiliki wa — hakijabadilishwa                                       |
+| usanidi chaguo-msingi wa CodeQL (`dynamic`) |             4 | `javascript-typescript`, `actions`, `c-cpp`, `python` kwa kila kushinikiza | — isiyobadilika Mipangilio → Usalama wa msimbo; `c-cpp`/`python` usichanganue chochote hapa |
+
+`tests/unit/build/push-storm-diet.test.ts` hubandika kichochezi cha `main` -only cha `ci.yml` na `quality.yml`. Athari mbaya: Codecov haipokei tena upakiaji msingi kwa kila toleo la kushinikiza (hatua ni ya taarifa na `continue-on-error`); lango la chanjo ya ndani-repo na maoni ya PR hayajaathiriwa.
+
+**Uwezo zaidi wa kujipangisha haurekebishi foleni iliyopangishwa.** Devbox (`devbox-vm-06-dev002`, 24 vCPU / 54 GB) inaweza kupangisha mwanariadha, lakini vipindi vya wakala tayari huweka mzigo wake saa 20–26, kontena la wakala halina daemon Docker, na njia iliyojaa ndiyo inayopangishwa. Sanduku `.113` lilikuwa na GB 71 bila malipo na kupakia 5-8 kwa wakati mmoja; kizuizi chake ni bajeti ya kumbukumbu ya kila msikilizaji hapo juu (wasikilizaji 6 wa dari), sio CPU. Viingilio vilivyosalia ni vile vya kuchakata: kampeni ya ardhi PRs kupitia foleni ya Mergify (`label=queue`, bechi hushiriki `merge_group` CI kukimbia moja badala ya mkimbio mmoja kwa PR pamoja na moja kwa kila kusukuma), punguza lugha za usanidi-msingi za CodeQL, na uchuje `release-acceptance.yml` kwa faili zinazosoma.
+
+> **2026-11-19: foleni ya kuunganisha ya Mergify imesimamishwa** (uamuzi wa mmiliki). `.mergify.yml` haifafanui tena foleni na inakataa amri za Mergify zinazounganisha au kuandika upya ombi la kuvuta. Toleo la PRs huunganishwa kwa mkono chini ya mpangilio wa kanuni wa hazina "Inahitaji milango ya kijani kwenye toleo amilifu" (`Gate / CI` + `Gate / Quality`) hadi omni-foleni iendeshe katika hali ya moja kwa moja, na kupitia omni-foleni baada ya hapo ( [OMNI_QUEUE.md](./OMNI_QUEUE.md) ). Lever ya Mergify hapo juu haipo tena.

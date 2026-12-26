@@ -32,58 +32,55 @@ Abokin cinikin (`src/lib/obsidian/api.ts`) yana lulluɓe Local REST API da:
 
 ## Saitawa
 
-Babu **environment variable** don token ko base URL na Obsidian — dukansu ana adana su
-a cikin teburin SQLite `key_value` (namespace `obsidian`) ta hanyar
-`src/lib/db/obsidian.ts`. Ana **rufe token ɗin da ɓoyayyen tsaro lokacin da yake ajiye**
-(AES-256-GCM, tare da koma-baya zuwa plaintext don dacewa da tsofaffin nau'ikan). Yi saitin
-daga shafin **Context Sources** na dashboard ɗin Endpoint (`ObsidianSourceCard`), ko ta
-hanyar REST API na saituna.
+Babu **environment variable** don token na Obsidian ko base URL — dukansu ana
+adana su a teburin SQLite `key_value` (namespace `obsidian`) ta hanyar
+`src/lib/db/obsidian.ts`. Ana **rufe token ɗin yayin ajiya** (AES-256-GCM, tare da
+madadin dacewa da tsohon tsarin plaintext). Yi saitin daga shafin **Context Sources** na
+dashboard ɗin Endpoint (`ObsidianSourceCard`), ko ta hanyar REST API na saituna.
 
 > [!IMPORTANT]
-> Dole ne a girka plugin ɗin **Obsidian Local REST API** kuma yana gudana. REST
-> interface ɗinsa yana sauraro a **HTTP `127.0.0.1:27123`** (base URL na asali). Tashar `27124`
-> ƙarshen MCP/HTTPS ne _na daban_ kuma hanyar saituna tana ƙin karɓarsa kai tsaye.
+> Dole ne a girka plugin ɗin **Obsidian Local REST API** kuma yana aiki. REST
+> interface ɗinsa yana sauraro a **HTTP `127.0.0.1:27123`** (tsohon base URL). Port `27124`
+> endpoint ne na MCP/HTTPS _na daban_ kuma hanyar saituna tana ƙin karɓarsa kai tsaye.
 > Idan ana haɗawa daga wata na'ura, yi amfani da `http://<tailscale-ip>:27123`.
 
-### Maɓallan daidaitawa (SQLite `key_value`, namespace `obsidian`)
+### Maɓallan saiti (SQLite `key_value`, namespace `obsidian`)
 
-| Maɓalli           | Manufa                                                   | An ɓoye |
+| Maɓalli           | Manufa                                                   | An rufe |
 | ----------------- | -------------------------------------------------------- | ------- |
-| `api_key`         | Local REST API bearer token                              | eh      |
-| `base_url`        | REST base URL (na asali `http://127.0.0.1:27123`)        | a'a     |
-| `vault_path`      | Cikakkiyar hanya zuwa kundin rumbun (don daidaitawa)     | a'a     |
-| `webdav_username` | Sunan mai amfani na WebDAV da aka samar (daidaita rumbu) | a'a     |
-| `webdav_password` | Kalmar sirrin WebDAV da aka samar (daidaita rumbu)       | eh      |
-| `webdav_enabled`  | Ko an kunna daidaita rumbu ta WebDAV                     | a'a     |
+| `api_key`         | Bearer token na Local REST API                           | eh      |
+| `base_url`        | REST base URL (tsoho `http://127.0.0.1:27123`)           | a'a     |
+| `vault_path`      | Cikakkiyar hanya zuwa kundin vault (don daidaitawa)      | a'a     |
+| `webdav_username` | Sunan mai amfani na WebDAV da aka samar (daidaita vault) | a'a     |
+| `webdav_password` | Kalmar sirrin WebDAV da aka samar (daidaita vault)       | eh      |
+| `webdav_enabled`  | Ko an kunna daidaita vault ta WebDAV                     | a'a     |
 
-### Daidaitawa ta REST
+### Saitawa ta hanyar REST
 
 ```bash
-# Ajiye + tabbatar da token na Local REST API (POST yana tabbatarwa ta hanyar binciken matsayi)
+# Ajiye + tabbatar da token na Local REST API (POST yana tabbatarwa ta hanyar duba matsayi)
 curl -X POST http://localhost:20128/api/settings/obsidian \
   -H "Content-Type: application/json" \
   -d '{"token":"<obsidian-rest-api-key>","baseUrl":"http://127.0.0.1:27123"}'
 
-# Duba matsayin haɗi (yana dawo da connected, hasToken, baseUrl, vaultPath)
+# Duba matsayin haɗin kai (yana dawo da connected, hasToken, baseUrl, vaultPath)
 curl http://localhost:20128/api/settings/obsidian
 
-# Cire haɗi (yana share token ɗin da aka adana)
+# Cire haɗin kai (yana share token ɗin da aka adana)
 curl -X DELETE http://localhost:20128/api/settings/obsidian
 ```
 
-Dukkan hanyoyin suna buƙatar tantancewar dashboard. `POST` yana ƙin duk wani URL da ke kan
-tashar `27124` kuma yana tabbatar da token ta hanyar kiran ƙarshen matsayi na Local REST API
-kafin ya adana shi.
+Duk hanyoyin suna buƙatar tantancewar dashboard. `POST` yana ƙin duk wani URL da ke kan port `27124`
+kuma yana tabbatar da token ta hanyar kiran status endpoint na Local REST API kafin adanawa.
 
-### Daidaita rumbu ta WebDAV
+### Daidaita vault ta WebDAV
 
-`src/app/api/settings/obsidian/webdav/route.ts` yana sarrafa daidaita rumbu na zaɓi wanda
-WebDAV ke tallafawa (wanda `src/lib/obsidianSync.ts` ke tafiyarwa). Kunna shi yana nuna
-OmniRoute zuwa kundin rumbu na gida kuma yana samar da sunan mai amfani/kalmar sirri ta
-WebDAV na bazuwar zaɓi:
+`src/app/api/settings/obsidian/webdav/route.ts` yana sarrafa daidaita vault na zaɓi mai amfani da WebDAV
+(wanda `src/lib/obsidianSync.ts` ke tafiyarwa). Kunna shi yana nuna OmniRoute zuwa
+kundin vault na gida kuma yana ƙirƙirar bazuwar sunan mai amfani/kalmar sirri na WebDAV:
 
 ```bash
-# Kunna daidaita WebDAV don kundin rumbu (yana samar da sunan mai amfani/kalmar sirri)
+# Kunna daidaita WebDAV don kundin vault (yana ƙirƙirar sunan mai amfani/kalmar sirri)
 curl -X POST http://localhost:20128/api/settings/obsidian/webdav \
   -H "Content-Type: application/json" \
   -d '{"vaultPath":"/home/me/MyVault"}'
@@ -95,66 +92,68 @@ curl http://localhost:20128/api/settings/obsidian/webdav
 curl -X DELETE http://localhost:20128/api/settings/obsidian/webdav
 ```
 
-### Tushen mahallin bayani na kowane API key (na zaɓi)
+### Tsaro & Sufuri
 
-Za a iya keɓance daidaitawar Obsidian **ga kowane API key** ta hanyar teburin
-`api_key_context_sources` (`src/lib/db/apiKeyContextSources.ts`). Lokacin da kiran MCP
-ya ɗauki ingantaccen id na API key, `getObsidianConfigForApiKey()` yana fifita token/base-URL/vault-path
-na wannan maɓallin (`source: "api_key"`), in ba haka ba kuma ya koma ga daidaitawar gama-gari
-(`source: "global"`).
+Tabbatar da WebDAV yana tilasta bin diddigin gazawar kowane-IP da kullewa (yunƙurin gazawar 10 a cikin taga na daƙiƙa 60 yana haifar da kullewar minti 5 tare da `429 Too Many Requests` da `Retry-After`). Saboda WebDAV yana watsa ainihin shaidar shaidar, ƙare TLS (ko kewayawa a kan amintaccen rami kamar Tailscale ko Cloudflare Tunnel) ana bada shawarar sosai lokacin samun damar ƙarshen WebDAV a waje da madauki.
 
-## Kayan aikin MCP (22)
+### Tushen mahalli na kowane API key (na zaɓi)
 
-An ayyana su a cikin `open-sse/mcp-server/tools/obsidianTools.ts`. Ana tantance token/base-URL
-ga kowane kira (na API key da farko, sannan na gama-gari). Kayan aikin da ke hulɗa da **sync server**
-na OmniRoute (kayan aikin `obsidian_sync_*` guda huɗu) suna kuma buƙatar sync auth token da aka saita
-a cikin saitunan OmniRoute.
+Ana iya keɓance saitin Obsidian **ga kowane API key** ta hanyar teburin `api_key_context_sources`
+(`src/lib/db/apiKeyContextSources.ts`). Lokacin da kiran MCP ya ƙunshi id na API
+key da aka tantance, `getObsidianConfigForApiKey()` yana fifita token/base-URL/vault-path
+na wannan maɓallin (`source: "api_key"`), in ba haka ba ya koma ga saitin gama-gari (`source: "global"`).
 
-### Kayan aikin karantawa (`read:obsidian`)
+Kayan aikin MCP waɗanda ba na daidaitawa ba suna buƙatar sanannen asalin mai kira kafin karanta wannan saiti.
+Mai kira da ba shi da asali yana karɓar `Obsidian API token not configured`, kuma ba a aika wani buƙatar
+vault ba. Ana tantance masu kiran HTTP ta hanyar bayanan shaidar buƙatarsu; ana iya tantance masu kiran stdio
+ta hanyar `OMNIROUTE_API_KEY` ko `ROUTER_API_KEY`. Mai kiran HTTP da ba a iya tantancewa ba
+ba zai iya gaji asalin environment na uwar garken ba. Placeholder IDs kaɗai ba sa ba da izinin
+samun dama; ingantaccen bayanin shaidar environment da ke kaiwa zuwa `env-key` har yanzu ana tallafa masa.
+Maɓallan da aka tantance waɗanda ba su da saitin Obsidian na musamman ga maɓalli suna ci gaba da amfani da saitin gama-gari a matsayin madadi.
+Kayan aikin `obsidian_sync_*` guda huɗu suna ci gaba da amfani da halayen sync-token nasu na daban.
 
-| Kayan aiki                   | Bayani                                                                                           |
-| ---------------------------- | ------------------------------------------------------------------------------------------------ |
-| `obsidian_check_status`      | Duba ko ana iya isa ga Local REST API kuma an tabbatar da izinin shiga.                          |
-| `obsidian_search_simple`     | Binciken cikakken rubutu na bayanan rubutu; yana dawo da gutsattsarin rubutu tare da file paths. |
-| `obsidian_search_structured` | Bincike ta amfani da JSON Logic expression (matatun and/or/regex/path).                          |
-| `obsidian_read_note`         | Karanta bayanin rubutu ta vault-relative path; a zaɓe, takamaiman heading/block/frontmatter.     |
-| `obsidian_list_vault`        | Jera files da directories da ke cikin vault (bishiyar entries).                                  |
-| `obsidian_get_document_map`  | Sami tsarin headings na bayanin rubutu a matsayin taswirar headings → line numbers.              |
-| `obsidian_get_note_metadata` | Sami frontmatter, tags, links, da ƙididdigar haruffa/kalmomi ba tare da cikakken abun ciki ba.   |
-| `obsidian_get_active_file`   | Sami path + abun cikin file da ke aiki a halin yanzu a Obsidian.                                 |
-| `obsidian_get_periodic_note` | Sami bayanin rubutu na kullum/mako-wata-wata/wata-wata na wata rana (yau idan ba a bayar ba).    |
-| `obsidian_get_tags`          | Jera duk tags na vault tare da yawan bayyanarsu.                                                 |
-| `obsidian_list_commands`     | Jera IDs na commands na Obsidian da ake da su (a yi amfani da `obsidian_execute_command`).       |
-| `obsidian_sync_status`       | Matsayin sync server na OmniRoute: yana gudana, sunan vault, port, uptime, da sync na ƙarshe.    |
-| `obsidian_sync_conflicts`    | Jera rikice-rikicen sync da ba a warware ba (path, conflict path, detected-at).                  |
+## MCP aiki (22)
 
-### Kayan aikin rubutawa (`write:obsidian`)
+An bayyana a cikin `open-sse/mcp-server/tools/obsidianTools.ts`. Ana warware token/base-URL kowane kira (kowane-API-key na farko, sannan na duniya). Kayan aikin da suka buga OmniRoute** sync uwar garken** (kayan aikin `obsidian_sync_*` huɗu) kuma suna buƙatar alamar daidaitawa da aka saita a cikin saitunan OmniRoute.
 
-| Kayan aiki                       | Bayani                                                                           |
-| -------------------------------- | -------------------------------------------------------------------------------- |
-| `obsidian_write_note`            | Ƙirƙira ko sake rubuta bayanin rubutu da abun cikin Markdown da aka bayar.       |
-| `obsidian_append_note`           | Ƙara abun ciki zuwa bayanin rubutu; a zaɓe, zuwa takamaiman heading/block.       |
-| `obsidian_patch_note`            | Ƙara a ƙarshe/farko ko sauya daidai a heading, block, ko filin frontmatter.      |
-| `obsidian_delete_note`           | Goge bayanin rubutu daga vault har abada.                                        |
-| `obsidian_move_note`             | Matsar ko sake wa bayanin rubutu suna a cikin vault.                             |
-| `obsidian_execute_command`       | Gudanar da command na Obsidian ta command ID ɗinsa.                              |
-| `obsidian_open_file`             | Buɗe file a Obsidian (yana ƙirƙirarsa idan babu shi).                            |
-| `obsidian_sync_trigger`          | Fara sync mai hanyoyi biyu na desktop↔mobile nan take.                           |
-| `obsidian_sync_resolve_conflict` | Warware rikicin sync: riƙe `local` (mobile), `remote` (desktop), ko `keep-both`. |
+### Kayan aikin karanta (`read:obsidian`)
+
+| Kayan aiki                   | Bayani                                                                                                      |
+| ---------------------------- | ----------------------------------------------------------------------------------------------------------- |
+| `obsidian_check_status`      | Bincika ko Local REST API ana iya kaiwa kuma an inganta shi.                                                |
+| `obsidian_search_simple`     | Binciken cikakken rubutu na abun ciki na bayanin kula; yana dawo da snippets tare da hanyoyin fayil.        |
+| `obsidian_search_structured` | Bincika ta amfani da kalmar ma'ana ta JSON ( filtar and/or/regex/path ).                                    |
+| `obsidian_read_note`         | Karanta bayanin kula ta hanyar vault-dangi; na zaɓi takamaiman heading/block/frontmatter.                   |
+| `obsidian_list_vault`        | Yi lissafin fayiloli da kundayen adireshi a cikin vault (itacen shigarwa).                                  |
+| `obsidian_get_document_map`  | Samo tsarin taken bayanin kula azaman taswirar taken lambobi layin →.                                       |
+| `obsidian_get_note_metadata` | Sami gaba-gaba, tags, links, ƙidaya char/word ba tare da cikakken abun ciki ba.                             |
+| `obsidian_get_active_file`   | Samun hanyar + abun ciki na fayil mai aiki a halin yanzu a cikin Obsidian.                                  |
+| `obsidian_get_periodic_note` | Samu bayanin lokaci-lokaci daily/weekly/monthly na kwanan wata (yau idan an cire shi).                      |
+| `obsidian_get_tags`          | Lissafin duk alamun vault tare da mitocin su.                                                               |
+| `obsidian_list_commands`     | Jerin akwai umarnin Obsidian IDs (amfani da `obsidian_execute_command`).                                    |
+| `obsidian_sync_status`       | Matsayin sabar sync OmniRoute : Gudu, sunan vault, tashar jiragen ruwa, lokacin aiki, daidaitawa ta ƙarshe. |
+| `obsidian_sync_conflicts`    | Lissafin rikice-rikicen aiki tare da ba a warware su ba (hanya, hanyar rikici, gano-a).                     |
+
+### Rubutun kayan aikin (`write:obsidian`)
+
+| Kayan aiki                       | Bayani                                                                                    |
+| -------------------------------- | ----------------------------------------------------------------------------------------- |
+| `obsidian_write_note`            | Ƙirƙiri ko sake rubuta bayanin kula tare da abun cikin Markdown da aka bayar.             |
+| `obsidian_append_note`           | Sanya abun ciki zuwa bayanin kula; na zaɓi zuwa takamaiman heading/block.                 |
+| `obsidian_patch_note`            | Tiyata append/prepend/replace a kan gaba, toshe, ko filin gaba.                           |
+| `obsidian_delete_note`           | Share rubutu na dindindin daga rumbun ajiya.                                              |
+| `obsidian_move_note`             | Matsar ko sake suna bayanin kula a cikin rumbun ajiya.                                    |
+| `obsidian_execute_command`       | Yi umarnin Obsidian ta umarninsa ID.                                                      |
+| `obsidian_open_file`             | Bude fayil a cikin Obsidian (yana ƙirƙira shi idan babu shi).                             |
+| `obsidian_sync_trigger`          | Ƙirƙirar aiki tare da ↔ ta hannu vault na tebur na biyu kai tsaye.                        |
+| `obsidian_sync_resolve_conflict` | Yanke rikicin daidaitawa: kiyaye `local` (wayar hannu), `remote` (tebur), ko `keep-both`. |
 
 > [!NOTE]
-> Targets na `obsidian_patch_note` suna karɓar `targetType` na `heading | block | frontmatter`
-> da `operation` na `append | prepend | replace`, tare da `createTargetIfMissing` na zaɓi.
-> Kayan aikin `obsidian_sync_*` guda huɗu suna sadarwa da local sync
-> server (`http://127.0.0.1:27781` ta tsohuwa) kuma suna buƙatar sync token.
+> Makasudin `obsidian_patch_note` sun karɓi `targetType` na `heading | block | frontmatter` da `operation` na `append | prepend | replace`, tare da `createTargetIfMissing` na zaɓi . Kayan aikin `obsidian_sync_*` guda huɗu suna magana da uwar garken daidaitawa na gida (`http://127.0.0.1:27781` ta tsohuwa) kuma suna buƙatar alamar daidaitawa.
 
-### Scopes
+### Iyaka
 
-Kayan aikin karantawa suna buƙatar `read:obsidian`; kayan aikin rubutawa suna buƙatar `write:obsidian`. Tilastawa
-daidai yake da na Notion — `withScopeEnforcement()` ne ke sarrafa shi a cikin
-`open-sse/mcp-server/server.ts`, ana kunna shi ta `OMNIROUTE_MCP_ENFORCE_SCOPES=true`, tare da
-scopes da aka yarda da su daga `OMNIROUTE_MCP_SCOPES` ko scope context na API key. Duba
-[MCP-SERVER.md](./MCP-SERVER.md).
+Kayayyakin karatu suna buƙatar `read:obsidian`; kayan aikin rubuta suna buƙatar `write:obsidian`. Yin tilastawa yayi kama da Notion — wanda `withScopeEnforcement()` ke sarrafa shi a cikin `open-sse/mcp-server/server.ts`, wanda aka ɗora akan `OMNIROUTE_MCP_ENFORCE_SCOPES=true` kuma ana tilastawa ga masu kiran HTTP/SSE waɗanda maɓallan API basu da `manage`/`admin`, tare da iyakoki masu izini waɗanda aka samo daga `OMNIROUTE_MCP_SCOPES` ko mahallin mahallin maɓallin API. Duba [MCP-SERVER.md](./MCP-SERVER.md).
 
 ## Wuraren Ƙarshe
 

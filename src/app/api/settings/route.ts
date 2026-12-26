@@ -1,13 +1,22 @@
 import { NextResponse } from "next/server";
 import { z } from "zod";
+import { resolveAntigravityCreditsMode } from "@omniroute/open-sse/services/antigravityCredits.ts";
+import { stripTrailingSlashes } from "@omniroute/open-sse/utils/urlSanitize.ts";
 import {
   getSettings,
   getSettingsRevision,
   updateSettings,
   SettingsRevisionConflictError,
 } from "@/lib/db/settings";
+import { countRemotePasskeys } from "@/lib/db/passkeys";
+import { PASSKEY_ONLY_REQUIRES_REMOTE } from "@/lib/auth/passkeyMode";
 import { getRuntimePorts } from "@/lib/runtime/ports";
 import { updateSettingsSchema } from "@/shared/validation/settingsSchemas";
+import { oidcAdmissionClaimSchema } from "@/shared/utils/oidcAdmissionClaim";
+import {
+  DASHBOARD_SESSION_STATE_SETTINGS_KEYS,
+  SECURITY_IMPACTING_SETTINGS_KEYS,
+} from "@/shared/constants/securityImpactingSettings";
 import { isValidationFailure, validateBody } from "@/shared/validation/helpers";
 import { getConsistentMachineId } from "@/shared/utils/machineId";
 import { isFeatureFlagEnabled } from "@/shared/utils/featureFlags";
@@ -27,27 +36,27 @@ import {
   verifyManagementPassword,
 } from "@/lib/auth/managementPassword";
 import { requireManagementAuth } from "@/lib/api/requireManagementAuth";
+import { maskSecretSettings, unchangedSecretSettingKeys } from "@/lib/api/settingsSecrets";
+import { requireOperatorCredential } from "@/lib/api/operatorCredential";
 import { isPaidModelTarget } from "@/shared/utils/freeModels";
 import { getAuditRequestContext, logAuditEvent } from "@/lib/compliance";
-import { isAuthRequired, isDashboardSessionAuthenticated } from "@/shared/utils/apiAuth";
+import { deriveSettingsAuditActor, emitSettingsFailureAudit } from "@/lib/api/settingsAudit";
+import { isAuthRequired } from "@/shared/utils/apiAuth";
 import {
   DASHBOARD_SESSION_COOKIE,
   REVOKED_SESSIONS_SETTING,
   SESSIONS_VALID_AFTER_SETTING,
+  dashboardSessionMaxAgeSeconds,
   getDashboardJwtSecret,
   mintDashboardSessionToken,
   verifyDashboardSessionToken,
 } from "@/shared/utils/dashboardSessionToken";
-import { isCliTokenAuthValid } from "@/lib/middleware/cliTokenAuth";
-import { extractApiKey } from "@/sse/services/auth";
-import { getApiKeyMetadata } from "@/lib/db/apiKeys";
 import { getRadarAdminUrl } from "@/lib/radar/links";
 import {
   AUTHZ_HEADER_AUTH_ID,
   AUTHZ_HEADER_AUTH_KIND,
   AUTHZ_HEADER_PEER_LOCALITY,
 } from "@/server/authz/headers";
-import { readSubjectFromHeaders } from "@/server/authz/assertAuth";
 
 /**
  * Force this route to run dynamically per-request and never be cached/prerendered.
@@ -108,65 +117,6 @@ function parseExpectedRevision(
   return undefined;
 }
 
-/**
- * Settings keys whose change broadens attack surface. Spec §Security:
- * password re-auth is required when any of these is present in a PATCH body.
- *
- * - `localOnlyManageScopeBypassEnabled` / `localOnlyManageScopeBypassPrefixes`:
- *   T-011 bypass kill-switch + per-prefix list. Operator must re-confirm
- *   before broadening the LOCAL_ONLY carve-out.
- * - `requireLogin`: dashboard login enforcement toggle.
- * - `newPassword`: password rotation (existing). Handled by the same gate so
- *   the password-verify only fires ONCE per PATCH.
- *
- * Note: `mcpEnabled` is NOT gated server-side — the dedicated MCP page
- * (/dashboard/mcp) toggles it via patchSetting() without a currentPassword
- * prompt. The Authz section can still prompt client-side for consistency,
- * but the server accepts the change without re-auth.
- */
-const SECURITY_IMPACTING_KEYS = [
-  "localOnlyManageScopeBypassEnabled",
-  "localOnlyManageScopeBypassPrefixes",
-  "requireLogin",
-  "newPassword",
-  "oidcEnabled",
-  "oidcDisablePasswordLogin",
-  "oidcClientSecret",
-] as const;
-
-/**
- * Derive an audit actor string from the inbound request. Falls back to
- * `"dashboard"` for cookie sessions, `"apikey:<id>"` for Bearer API keys,
- * `"cli"` for CLI machine-token sessions, and `"anonymous"` otherwise. Best
- * effort — any lookup error degrades to `"unknown"` so the audit row still
- * carries actor context.
- */
-async function deriveAuditActor(request: Request): Promise<string> {
-  try {
-    if (await isDashboardSessionAuthenticated(request)) return "dashboard";
-  } catch {
-    /* fall through */
-  }
-  const subject = readSubjectFromHeaders(request.headers);
-  if (subject.kind === "management_key" && subject.label === "local-cli-token") return "cli";
-  try {
-    if (await isCliTokenAuthValid(request)) return "cli";
-  } catch {
-    /* fall through */
-  }
-  try {
-    const apiKey = extractApiKey(request);
-    if (apiKey) {
-      const meta = await getApiKeyMetadata(apiKey);
-      if (meta?.id) return `apikey:${meta.id}`;
-      return "apikey:unknown";
-    }
-  } catch {
-    return "unknown";
-  }
-  return "anonymous";
-}
-
 /** Deep-equality for diff detection. JSON round-trip handles plain settings. */
 function isDeepEqual(a: unknown, b: unknown): boolean {
   if (a === b) return true;
@@ -194,6 +144,45 @@ function computeSettingsDiff(
   return diff;
 }
 
+/** 403 for API keys of any scope and `oma_` access tokens that touch a security-policy key. */
+const SECURITY_POLICY_FORBIDDEN_MESSAGE =
+  "Changing security-policy settings (login, OIDC, Entra SSO, CORS origins, brute-force protection) requires a signed-in dashboard session or the local CLI; API keys and access tokens cannot change them.";
+
+/**
+ * Settings that decide who reaches the dashboard: the re-auth-gated keys, every `oidc*` key
+ * and the server-written session state. Only the instance operator may change them — a
+ * delegated machine credential (manage-scoped API key, `oma_` token) is refused even when it
+ * knows the password, on top of the password re-auth below.
+ */
+const OPERATOR_ONLY_SETTINGS_KEYS = new Set<string>([
+  ...SECURITY_IMPACTING_SETTINGS_KEYS,
+  ...DASHBOARD_SESSION_STATE_SETTINGS_KEYS,
+]);
+
+function touchesOperatorOnlySettings(body: Record<string, unknown>): boolean {
+  return Object.keys(body).some(
+    (key) => OPERATOR_ONLY_SETTINGS_KEYS.has(key) || key.startsWith("oidc")
+  );
+}
+
+/** 403 (audited as OPERATOR_REQUIRED) when a machine credential touches security policy. */
+async function rejectMachineSecurityPolicyWrite(
+  request: Request,
+  body: Record<string, unknown>,
+  actor: string,
+  attemptedKeys: string[]
+): Promise<Response | null> {
+  if (!touchesOperatorOnlySettings(body)) return null;
+  const verdict = await requireOperatorCredential(request, {
+    forbiddenMessage: SECURITY_POLICY_FORBIDDEN_MESSAGE,
+  });
+  if (verdict.ok === false) {
+    emitSettingsFailureAudit(request, actor, "OPERATOR_REQUIRED", attemptedKeys);
+    return verdict.response;
+  }
+  return null;
+}
+
 /** List of top-level body keys the operator attempted to change (audit context). */
 function attemptedKeysOf(body: Record<string, unknown> | null | undefined): string[] {
   if (!body || typeof body !== "object") return [];
@@ -201,30 +190,6 @@ function attemptedKeysOf(body: Record<string, unknown> | null | undefined): stri
     (k) =>
       k !== "currentPassword" && k !== "newPassword" && k !== "password" && k !== "expectedRevision"
   );
-}
-
-/** Emit a settings.update_failed row. Never throws — audit must not break flow. */
-function emitSettingsFailureAudit(
-  request: Request,
-  actor: string,
-  reason: string,
-  attemptedKeys: string[]
-) {
-  try {
-    const { ipAddress, requestId } = getAuditRequestContext(request);
-    logAuditEvent({
-      action: "settings.update_failed",
-      actor,
-      target: "settings",
-      resourceType: "settings",
-      status: "failure",
-      ipAddress: ipAddress || undefined,
-      requestId: requestId || undefined,
-      details: { reason, attempted_keys: attemptedKeys },
-    });
-  } catch {
-    /* best effort */
-  }
 }
 
 export async function GET(request: Request) {
@@ -259,7 +224,8 @@ export async function GET(request: Request) {
 
     return NextResponse.json(
       {
-        ...safeSettings,
+        ...maskSecretSettings(safeSettings),
+        antigravityCreditsMode: resolveAntigravityCreditsMode(settings.antigravityCreditsMode),
         settingsRevision,
         hasPassword: hasManagementPasswordConfigured(settings),
         runtimePorts,
@@ -299,12 +265,187 @@ function readCookie(request: Request, name: string): string | null {
   return null;
 }
 
+type OidcPolicyError = { code: string; message: string };
+
+/**
+ * Cross-field OIDC admission rules for a settings PATCH: when OIDC is (or becomes) enabled the
+ * admission claim policy must be well-formed, and at least one admission rule (an allowed
+ * subject/email or a claim policy) must exist. Returns the error body, or null when valid.
+ */
+async function validateOidcPolicyPatch(
+  body: Record<string, unknown>
+): Promise<OidcPolicyError | null> {
+  if (
+    body.oidcEnabled === undefined &&
+    body.oidcAllowedSubjects === undefined &&
+    body.oidcAdmissionClaim === undefined
+  ) {
+    return null;
+  }
+  const current = await getSettings();
+  const enabled = (body.oidcEnabled as boolean | undefined) ?? current.oidcEnabled === true;
+  if (!enabled) return null;
+  const subjects = Array.isArray(body.oidcAllowedSubjects)
+    ? (body.oidcAllowedSubjects as unknown[])
+    : ((current.oidcAllowedSubjects as unknown[] | undefined) ?? []);
+  const hasAtLeastOne = subjects.some((s) => typeof s === "string" && s.trim().length > 0);
+  const admissionClaim =
+    body.oidcAdmissionClaim === undefined ? current.oidcAdmissionClaim : body.oidcAdmissionClaim;
+  if (admissionClaim != null && !oidcAdmissionClaimSchema.safeParse(admissionClaim).success) {
+    return {
+      code: "OIDC_ADMISSION_CLAIM_INVALID",
+      message: "Invalid OIDC admission claim policy",
+    };
+  }
+  if (!hasAtLeastOne && !admissionClaim) {
+    return {
+      code: "OIDC_ALLOWED_SUBJECTS_REQUIRED",
+      message: "OIDC requires at least one allowed subject/email or an admission claim policy",
+    };
+  }
+  return null;
+}
+
+/** The key-group ids an Entra SSO config points at (mapping targets + the default group). */
+function collectEntraKeyGroupIds(mappings: unknown, defaultKeyGroupId: string): string[] {
+  const ids = Array.isArray(mappings)
+    ? mappings
+        .map((entry) =>
+          entry && typeof entry === "object"
+            ? String((entry as Record<string, unknown>).keyGroupId ?? "").trim()
+            : ""
+        )
+        .filter((id) => id.length > 0)
+    : [];
+  if (defaultKeyGroupId) ids.push(defaultKeyGroupId);
+  return ids;
+}
+
+/**
+ * Refuse an Entra config that cannot authenticate anyone: without tenant + audience no token
+ * verifies, and with neither a group mapping nor a default key group every user resolves to no
+ * group and gets a 403. Both present as "SSO is broken" rather than "SSO is misconfigured".
+ * Every referenced key group must also exist and be active: a typo'd id would otherwise leave
+ * SSO users in zero groups, which checkKeyModelAccess reads as "no restrictions" — the
+ * misconfiguration would widen access. Returns the error body, or null when valid.
+ */
+async function validateEntraSsoPatch(
+  body: Record<string, unknown>
+): Promise<OidcPolicyError | null> {
+  if (body.entraSsoEnabled !== true) return null;
+  const current = (await getSettings()) as Record<string, unknown>;
+  const pick = (key: string): unknown => (key in body ? body[key] : current[key]);
+
+  const tenantId = String(pick("entraTenantId") ?? "").trim();
+  const audience = String(pick("entraApiAudience") ?? "").trim();
+  if (!tenantId || !audience) {
+    return {
+      code: "ENTRA_SSO_INCOMPLETE",
+      message: "entraTenantId and entraApiAudience are required when entraSsoEnabled is true",
+    };
+  }
+
+  const mappings = pick("entraGroupMappings");
+  const defaultKeyGroupId = String(pick("entraDefaultKeyGroupId") ?? "").trim();
+  const referenced = collectEntraKeyGroupIds(mappings, defaultKeyGroupId);
+  if (referenced.length > 0) {
+    const { filterExistingActiveKeyGroupIds } = await import("@/lib/db/apiKeyGroups");
+    const live = new Set(filterExistingActiveKeyGroupIds(referenced));
+    const unknown = [...new Set(referenced)].filter((id) => !live.has(id));
+    if (unknown.length > 0) {
+      return {
+        code: "ENTRA_SSO_UNKNOWN_KEY_GROUP",
+        message:
+          "entraGroupMappings/entraDefaultKeyGroupId reference key groups that do not " +
+          `exist or are inactive: ${unknown.join(", ")}`,
+      };
+    }
+  }
+
+  const hasMapping = Array.isArray(mappings) && mappings.length > 0;
+  if (!hasMapping && !defaultKeyGroupId) {
+    return {
+      code: "ENTRA_SSO_NO_GROUP_POLICY",
+      message:
+        "Configure at least one entraGroupMappings entry or an entraDefaultKeyGroupId " +
+        "when entraSsoEnabled is true, otherwise every SSO user is denied",
+    };
+  }
+  return null;
+}
+
+/**
+ * Same fail-closed contract as validateEntraSsoPatch, for the generic OIDC
+ * inference block: issuer+audience required, every referenced key group must
+ * exist and be active (a typo'd id would otherwise leave users in zero
+ * groups, which downstream reads as "no restrictions"), and at least one
+ * role mapping (or an explicit default group) is required.
+ */
+async function validateOidcInferencePatch(
+  body: Record<string, unknown>
+): Promise<OidcPolicyError | null> {
+  const inferenceKeys = [
+    "oidcInferenceEnabled",
+    "oidcInferenceIssuer",
+    "oidcInferenceAudience",
+    "oidcInferenceAllowedAzp",
+    "oidcInferenceRoleMappings",
+    "oidcInferenceDefaultKeyGroupId",
+  ];
+  if (!inferenceKeys.some((key) => key in body)) return null;
+  const current = (await getSettings()) as Record<string, unknown>;
+  const pick = (key: string): unknown => (key in body ? body[key] : current[key]);
+  // Keep unrelated PATCHes and explicit disablement available, but validate
+  // every partial update that leaves inference auth enabled.
+  if (pick("oidcInferenceEnabled") !== true) return null;
+
+  const issuer = stripTrailingSlashes(String(pick("oidcInferenceIssuer") ?? "").trim());
+  const audience = String(pick("oidcInferenceAudience") ?? "").trim();
+  if (!issuer.startsWith("https://") || !audience) {
+    return {
+      code: "OIDC_INFERENCE_INCOMPLETE",
+      message:
+        "oidcInferenceIssuer (https URL) and oidcInferenceAudience are required " +
+        "when oidcInferenceEnabled is true",
+    };
+  }
+
+  const mappings = pick("oidcInferenceRoleMappings");
+  const defaultKeyGroupId = String(pick("oidcInferenceDefaultKeyGroupId") ?? "").trim();
+  const referenced = collectEntraKeyGroupIds(mappings, defaultKeyGroupId);
+  if (referenced.length > 0) {
+    const { filterExistingActiveKeyGroupIds } = await import("@/lib/db/apiKeyGroups");
+    const live = new Set(filterExistingActiveKeyGroupIds(referenced));
+    const unknown = [...new Set(referenced)].filter((id) => !live.has(id));
+    if (unknown.length > 0) {
+      return {
+        code: "OIDC_INFERENCE_UNKNOWN_KEY_GROUP",
+        message:
+          "oidcInferenceRoleMappings/oidcInferenceDefaultKeyGroupId reference key groups " +
+          `that do not exist or are inactive: ${unknown.join(", ")}`,
+      };
+    }
+  }
+
+  const hasMapping = Array.isArray(mappings) && mappings.length > 0;
+  if (!hasMapping && !defaultKeyGroupId) {
+    return {
+      code: "OIDC_INFERENCE_NO_ROLE_POLICY",
+      message:
+        "Configure at least one oidcInferenceRoleMappings entry or an " +
+        "oidcInferenceDefaultKeyGroupId when oidcInferenceEnabled is true, " +
+        "otherwise every SSO user is denied",
+    };
+  }
+  return null;
+}
+
 export async function PATCH(request: Request) {
   const authError = await requireManagementAuth(request);
   if (authError) return authError;
 
   // Derive actor + raw body once so the rejection paths can audit consistently.
-  const actor = await deriveAuditActor(request);
+  const actor = await deriveSettingsAuditActor(request);
   let rawBody: Record<string, unknown> = {};
   try {
     rawBody = (await request.json()) as Record<string, unknown>;
@@ -314,6 +455,14 @@ export async function PATCH(request: Request) {
     emitSettingsFailureAudit(request, actor, "INVALID_JSON", []);
     return NextResponse.json(
       { error: { code: "INVALID_JSON", message: "Request body is not valid JSON" } },
+      { status: 400 }
+    );
+  }
+  if (!rawBody || typeof rawBody !== "object" || Array.isArray(rawBody)) {
+    // Valid JSON that is not an object (`null`, a string, a number): nothing to read keys from.
+    emitSettingsFailureAudit(request, actor, "INVALID_BODY", []);
+    return NextResponse.json(
+      { error: { code: "INVALID_BODY", message: "Request body must be a JSON object" } },
       { status: 400 }
     );
   }
@@ -339,6 +488,22 @@ export async function PATCH(request: Request) {
       return NextResponse.json({ error: validation.error }, { status: 400 });
     }
     const body: typeof validation.data & { password?: string } = { ...validation.data };
+    // The schema strips keys it does not know. Name them in the 200 body so a typo or a stale
+    // client never looks like a saved setting.
+    const ignoredKeys = Object.keys(rawBody).filter((key) => !Object.hasOwn(validation.data, key));
+    // GET returns stored secrets masked; a client that sends the mask back keeps the stored value.
+    for (const key of unchangedSecretSettingKeys(validation.data)) {
+      delete (validation.data as Record<string, unknown>)[key];
+      delete (body as Record<string, unknown>)[key];
+    }
+
+    const operatorOnly = await rejectMachineSecurityPolicyWrite(
+      request,
+      validation.data as Record<string, unknown>,
+      actor,
+      attemptedKeys
+    );
+    if (operatorOnly) return operatorOnly;
 
     // Sanitize model lockout settings: clamp values to valid bounds.
     if (body.modelLockout) {
@@ -347,33 +512,31 @@ export async function PATCH(request: Request) {
       }) as typeof body.modelLockout;
     }
 
-    if (body.oidcEnabled !== undefined || body.oidcAllowedSubjects !== undefined) {
-      const current = await getSettings();
-      const enabled = body.oidcEnabled ?? current.oidcEnabled === true;
-      const subjects = Array.isArray(body.oidcAllowedSubjects)
-        ? (body.oidcAllowedSubjects as unknown[])
-        : ((current.oidcAllowedSubjects as unknown[] | undefined) ?? []);
-      const hasAtLeastOne = subjects.some((s) => typeof s === "string" && s.trim().length > 0);
-      if (enabled && !hasAtLeastOne) {
-        emitSettingsFailureAudit(request, actor, "OIDC_ALLOWED_SUBJECTS_REQUIRED", attemptedKeys);
-        return NextResponse.json(
-          {
-            error: {
-              code: "OIDC_ALLOWED_SUBJECTS_REQUIRED",
-              message:
-                "oidcAllowedSubjects must contain at least one subject or email when oidcEnabled is true",
-            },
-          },
-          { status: 400 }
-        );
-      }
+    const oidcPolicyError = await validateOidcPolicyPatch(body);
+    if (oidcPolicyError) {
+      emitSettingsFailureAudit(request, actor, oidcPolicyError.code, attemptedKeys);
+      return NextResponse.json({ error: oidcPolicyError }, { status: 400 });
+    }
+
+    const entraPolicyError = await validateEntraSsoPatch(body);
+    if (entraPolicyError) {
+      emitSettingsFailureAudit(request, actor, entraPolicyError.code, attemptedKeys);
+      return NextResponse.json({ error: entraPolicyError }, { status: 400 });
+    }
+
+    const oidcInferenceError = await validateOidcInferencePatch(body);
+    if (oidcInferenceError) {
+      emitSettingsFailureAudit(request, actor, oidcInferenceError.code, attemptedKeys);
+      return NextResponse.json({ error: oidcInferenceError }, { status: 400 });
     }
 
     // VALIDATED body so we never trip on stray unknown keys. If any security
     // key is present, require currentPassword + verify against the stored
     // bcrypt hash. Dedupes with the previous inline newPassword reauth — the
     // password is verified at most once per PATCH.
-    const touchedSecurityKeys = SECURITY_IMPACTING_KEYS.filter((k) => k in validation.data);
+    const touchedSecurityKeys = SECURITY_IMPACTING_SETTINGS_KEYS.filter(
+      (k) => k in validation.data
+    );
     if (touchedSecurityKeys.length > 0) {
       const settings = await getSettings();
       // Lazy-hash any plaintext INITIAL_PASSWORD migration BEFORE we read the
@@ -423,6 +586,16 @@ export async function PATCH(request: Request) {
       }
     }
 
+    // Passkey-only with nothing registered on a real domain would lock out a
+    // remote operator. Localhost passkeys do not satisfy this.
+    if (body.passkeyMode === "only" && countRemotePasskeys() === 0) {
+      emitSettingsFailureAudit(request, actor, "PASSKEY_REQUIRED", attemptedKeys);
+      return NextResponse.json(
+        { error: { code: "PASSKEY_REQUIRED", message: PASSKEY_ONLY_REQUIRES_REMOTE } },
+        { status: 409 }
+      );
+    }
+
     // #6540: reject a paid-only webSearchRouteModel target when hidePaidModels
     // is on. Business-rule check (needs an async DB read), so it runs after
     // Zod shape validation rather than as a Zod .refine(). Fails open on
@@ -447,9 +620,26 @@ export async function PATCH(request: Request) {
       }
     }
 
+    // The opencode server URL is checked BEFORE the write: the saved value reaches
+    // the executor through applyRuntimeSettings() (run by updateSettings), so a
+    // rejected URL must never be persisted, nor any other key of the same request.
+    // Clearing it back to the default applies at once. Only the URL is a setting;
+    // the CLI binary is env-only (see services/opencodeServerSettings.ts).
+    const ocsUrl = rawBody.opencode_server_url as string | undefined;
+    if (typeof ocsUrl === "string" && ocsUrl.trim() !== "") {
+      const urlValidation = validateProxyUrl(ocsUrl.trim());
+      if (urlValidation.valid === false) {
+        emitSettingsFailureAudit(request, actor, "OPENCODE_SERVER_URL_INVALID", attemptedKeys);
+        return NextResponse.json(
+          { error: `Invalid opencode server URL: ${urlValidation.error}` },
+          { status: 400 }
+        );
+      }
+    }
+
     // Password rotation: hash the new value AFTER the gate has accepted the
     // currentPassword (or the cold-boot exception fired). The gate already
-    // included `newPassword` in SECURITY_IMPACTING_KEYS, so no separate
+    // included `newPassword` in SECURITY_IMPACTING_SETTINGS_KEYS, so no separate
     // verify happens here — strictly hashing + body rewriting.
     // A password change also ends every dashboard session issued before it, so a copy of the
     // old cookie cannot outlive the password it was issued under.
@@ -572,11 +762,19 @@ export async function PATCH(request: Request) {
       password,
       [SESSIONS_VALID_AFTER_SETTING]: _sessionsValidAfter,
       [REVOKED_SESSIONS_SETTING]: _revokedSessions,
+      // A JSON import can store an unknown setting named `ignoredKeys`. Only this request's
+      // dropped keys may fill the response field.
+      ignoredKeys: _storedIgnoredKeys,
       ...safeSettings
     } = settings;
     const settingsRevision = await getSettingsRevision();
     const response = NextResponse.json(
-      { ...safeSettings, settingsRevision },
+      {
+        ...maskSecretSettings(safeSettings),
+        antigravityCreditsMode: resolveAntigravityCreditsMode(settings.antigravityCreditsMode),
+        settingsRevision,
+        ...(ignoredKeys.length > 0 ? { ignoredKeys } : {}),
+      },
       { headers: settingsResponseHeaders(settingsRevision) }
     );
     // The browser that changed the password keeps its own session: swap its cookie for one issued
@@ -595,7 +793,9 @@ export async function PATCH(request: Request) {
           new URL(request.url).protocol === "https:",
         sameSite: "lax",
         path: "/",
-        maxAge: 60 * 60 * 24 * 30,
+        // Same lifetime as the minted JWT: 30 d unless
+        // DASHBOARD_SESSION_MAX_AGE_HOURS shortens the session.
+        maxAge: dashboardSessionMaxAgeSeconds(),
       });
     }
     return response;

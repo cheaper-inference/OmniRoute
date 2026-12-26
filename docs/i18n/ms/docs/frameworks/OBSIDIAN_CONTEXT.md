@@ -32,30 +32,31 @@ Klien (`src/lib/obsidian/api.ts`) membalut Local REST API dengan:
 
 ## Persediaan
 
-Tiada **pemboleh ubah persekitaran** untuk token atau URL asas Obsidian — kedua-duanya
+**Tiada pemboleh ubah persekitaran** untuk token atau URL asas Obsidian — kedua-duanya
 disimpan dalam jadual SQLite `key_value` (ruang nama `obsidian`) melalui
 `src/lib/db/obsidian.ts`. Token tersebut **disulitkan ketika disimpan** (AES-256-GCM,
-dengan sandaran keserasian ke belakang teks biasa). Konfigurasikan daripada tab **Sumber Konteks**
-pada papan pemuka Titik Akhir (`ObsidianSourceCard`), atau melalui API REST tetapan.
+dengan sandaran keserasian ke belakang teks biasa). Konfigurasikannya daripada tab
+**Sumber Konteks** pada papan pemuka Endpoint (`ObsidianSourceCard`), atau melalui API
+REST tetapan.
 
 > [!IMPORTANT]
-> Pemalam **Obsidian Local REST API** mesti dipasang dan sedang berjalan. Antara muka
-> REST-nya mendengar pada **HTTP `127.0.0.1:27123`** (URL asas lalai). Port `27124`
-> ialah titik akhir MCP/HTTPS yang _berasingan_ dan ditolak secara jelas oleh laluan tetapan.
+> Pemalam **Obsidian Local REST API** mesti dipasang dan berjalan. Antara muka REST-nya
+> mendengar pada **HTTP `127.0.0.1:27123`** (URL asas lalai). Port `27124` ialah titik
+> akhir MCP/HTTPS yang _berasingan_ dan ditolak secara jelas oleh laluan tetapan.
 > Jika menyambung daripada peranti lain, gunakan `http://<tailscale-ip>:27123`.
 
 ### Kekunci konfigurasi (SQLite `key_value`, ruang nama `obsidian`)
 
-| Kekunci           | Tujuan                                                      | Disulitkan |
-| ----------------- | ----------------------------------------------------------- | ---------- |
-| `api_key`         | Token pembawa Local REST API                                | ya         |
-| `base_url`        | URL asas REST (lalai `http://127.0.0.1:27123`)              | tidak      |
-| `vault_path`      | Laluan mutlak ke direktori bilik kebal (untuk penyegerakan) | tidak      |
-| `webdav_username` | Nama pengguna WebDAV yang dijana (penyegerakan bilik kebal) | tidak      |
-| `webdav_password` | Kata laluan WebDAV yang dijana (penyegerakan bilik kebal)   | ya         |
-| `webdav_enabled`  | Sama ada penyegerakan bilik kebal WebDAV didayakan          | tidak      |
+| Kekunci           | Tujuan                                                        | Disulitkan |
+| ----------------- | ------------------------------------------------------------- | ---------- |
+| `api_key`         | Token pembawa Local REST API                                  | ya         |
+| `base_url`        | URL asas REST (lalai `http://127.0.0.1:27123`)                | tidak      |
+| `vault_path`      | Laluan mutlak ke direktori peti simpanan (untuk penyegerakan) | tidak      |
+| `webdav_username` | Nama pengguna WebDAV yang dijana (penyegerakan peti simpanan) | tidak      |
+| `webdav_password` | Kata laluan WebDAV yang dijana (penyegerakan peti simpanan)   | ya         |
+| `webdav_enabled`  | Sama ada penyegerakan peti simpanan WebDAV didayakan          | tidak      |
 
-### Konfigurasikan melalui REST
+### Konfigurasi melalui REST
 
 ```bash
 # Simpan + sahkan token Local REST API (POST mengesahkan melalui semakan status)
@@ -70,18 +71,19 @@ curl http://localhost:20128/api/settings/obsidian
 curl -X DELETE http://localhost:20128/api/settings/obsidian
 ```
 
-Semua kaedah memerlukan pengesahan papan pemuka. `POST` menolak sebarang URL pada port `27124`
-dan mengesahkan token dengan memanggil titik akhir status Local REST API sebelum menyimpannya.
+Semua kaedah memerlukan pengesahan papan pemuka. `POST` menolak sebarang URL pada port
+`27124` dan mengesahkan token dengan memanggil titik akhir status Local REST API sebelum
+menyimpannya.
 
-### Penyegerakan bilik kebal WebDAV
+### Penyegerakan peti simpanan WebDAV
 
-`src/app/api/settings/obsidian/webdav/route.ts` mengurus penyegerakan bilik kebal berasaskan
-WebDAV yang bersifat pilihan (dikuasakan oleh `src/lib/obsidianSync.ts`). Apabila didayakan,
-OmniRoute akan dihalakan kepada direktori bilik kebal setempat dan pasangan nama
-pengguna/kata laluan WebDAV rawak akan dijana:
+`src/app/api/settings/obsidian/webdav/route.ts` mengurus penyegerakan peti simpanan
+pilihan yang disokong WebDAV (dikendalikan oleh `src/lib/obsidianSync.ts`).
+Mendayakannya menghalakan OmniRoute ke direktori peti simpanan setempat dan menjana
+pasangan nama pengguna/kata laluan WebDAV secara rawak:
 
 ```bash
-# Dayakan penyegerakan WebDAV untuk direktori bilik kebal (menjana nama pengguna/kata laluan)
+# Dayakan penyegerakan WebDAV untuk direktori peti simpanan (menjana nama pengguna/kata laluan)
 curl -X POST http://localhost:20128/api/settings/obsidian/webdav \
   -H "Content-Type: application/json" \
   -d '{"vaultPath":"/home/me/MyVault"}'
@@ -93,66 +95,71 @@ curl http://localhost:20128/api/settings/obsidian/webdav
 curl -X DELETE http://localhost:20128/api/settings/obsidian/webdav
 ```
 
-### Sumber konteks bagi setiap kekunci API (pilihan)
+### Keselamatan & Pengangkutan
 
-Konfigurasi Obsidian boleh diskop **bagi setiap kekunci API** melalui jadual
+pengesahan WebDAV menguatkuasakan penjejakan kegagalan setiap IP dan kunci keluar (10 percubaan yang gagal dalam tetingkap 60 saat mencetuskan kunci keluar 5 minit dengan `429 Too Many Requests` dan `Retry-After`). Oleh kerana WebDAV menghantar bukti kelayakan pengesahan Asas, menamatkan TLS (atau penghalaan melalui terowong selamat seperti Tailscale atau Cloudflare Tunnel) amat disyorkan apabila mengakses titik akhir WebDAV di luar gelung balik.
+
+### Sumber konteks mengikut kekunci API (pilihan)
+
+Konfigurasi Obsidian boleh diskopkan **mengikut kekunci API** melalui jadual
 `api_key_context_sources` (`src/lib/db/apiKeyContextSources.ts`). Apabila panggilan MCP
-membawa id kekunci API yang telah disahkan, `getObsidianConfigForApiKey()` mengutamakan
-token/URL-asas/laluan-bilik-kebal milik kekunci tersebut (`source: "api_key"`) dan jika tidak,
-menggunakan konfigurasi global sebagai sandaran (`source: "global"`).
+membawa id kekunci API yang disahkan, `getObsidianConfigForApiKey()` mengutamakan
+token/URL-asas/laluan-peti-simpanan kekunci itu sendiri (`source: "api_key"`) dan jika
+tiada, kembali kepada konfigurasi global (`source: "global"`).
 
-## Alat MCP (22)
+Alat MCP bukan penyegerakan memerlukan identiti pemanggil yang telah dikenal pasti
+sebelum membaca konfigurasi ini. Pemanggil tanpa identiti menerima
+`Obsidian API token not configured`, dan tiada permintaan peti simpanan dihantar.
+Pemanggil HTTP dikenal pasti melalui kelayakan permintaan mereka; pemanggil stdio boleh
+dikenal pasti melalui `OMNIROUTE_API_KEY` atau `ROUTER_API_KEY`. Pemanggil HTTP yang
+tidak dikenal pasti tidak boleh mewarisi identiti persekitaran pelayan. ID ruang letak
+sahaja tidak membenarkan akses; kelayakan persekitaran sah yang dikenal pasti sebagai
+`env-key` kekal disokong. Kekunci yang disahkan tanpa konfigurasi Obsidian khusus
+kekunci mengekalkan sandaran global. Empat alat `obsidian_sync_*` mengekalkan gelagat
+token penyegerakan yang berasingan.
 
-Ditakrifkan dalam `open-sse/mcp-server/tools/obsidianTools.ts`. Token/URL asas ditentukan
-bagi setiap panggilan (kunci per-API didahulukan, kemudian global). Alat yang mengakses **pelayan penyegerakan**
-OmniRoute (empat alat `obsidian_sync_*`) juga memerlukan token pengesahan penyegerakan yang dikonfigurasikan
-dalam tetapan OmniRoute.
+## alat MCP (22)
+
+Ditakrifkan dalam `open-sse/mcp-server/tools/obsidianTools.ts`. token/base-URL diselesaikan setiap panggilan (per-API-key dahulu, kemudian global). Alat yang memukul OmniRoute** pelayan penyegerakan** (empat alat `obsidian_sync_*` ) juga memerlukan token pengesahan penyegerakan yang dikonfigurasikan dalam tetapan OmniRoute.
 
 ### Alat baca (`read:obsidian`)
 
-| Alat                         | Penerangan                                                                                                  |
-| ---------------------------- | ----------------------------------------------------------------------------------------------------------- |
-| `obsidian_check_status`      | Semak sama ada Local REST API boleh dicapai dan telah disahkan.                                             |
-| `obsidian_search_simple`     | Carian teks penuh bagi kandungan nota; mengembalikan petikan berserta laluan fail.                          |
-| `obsidian_search_structured` | Cari menggunakan ungkapan JSON Logic (penapis and/or/regex/path).                                           |
-| `obsidian_read_note`         | Baca nota mengikut laluan relatif peti besi; secara pilihan, tajuk/blok/frontmatter tertentu.               |
-| `obsidian_list_vault`        | Senaraikan fail dan direktori dalam peti besi (pepohon entri).                                              |
-| `obsidian_get_document_map`  | Dapatkan struktur tajuk nota sebagai peta tajuk → nombor baris.                                             |
-| `obsidian_get_note_metadata` | Dapatkan frontmatter, tag, pautan, kiraan aksara/perkataan tanpa kandungan penuh.                           |
-| `obsidian_get_active_file`   | Dapatkan laluan + kandungan fail yang sedang aktif dalam Obsidian.                                          |
-| `obsidian_get_periodic_note` | Dapatkan nota berkala harian/mingguan/bulanan untuk sesuatu tarikh (hari ini jika tidak dinyatakan).        |
-| `obsidian_get_tags`          | Senaraikan semua tag peti besi berserta kekerapannya.                                                       |
-| `obsidian_list_commands`     | Senaraikan ID perintah Obsidian yang tersedia (gunakan dengan `obsidian_execute_command`).                  |
-| `obsidian_sync_status`       | Status pelayan penyegerakan OmniRoute: berjalan, nama peti besi, port, masa operasi, penyegerakan terakhir. |
-| `obsidian_sync_conflicts`    | Senaraikan konflik penyegerakan yang belum diselesaikan (laluan, laluan konflik, masa dikesan).             |
+| alat                         | Penerangan                                                                                                   |
+| ---------------------------- | ------------------------------------------------------------------------------------------------------------ |
+| `obsidian_check_status`      | Semak sama ada REST API setempat boleh dicapai dan disahkan.                                                 |
+| `obsidian_search_simple`     | Carian teks penuh kandungan nota; mengembalikan coretan dengan laluan fail.                                  |
+| `obsidian_search_structured` | Cari menggunakan ungkapan Logik JSON ( penapis and/or/regex/path ).                                          |
+| `obsidian_read_note`         | Baca nota mengikut laluan relatif bilik kebal; pilihan heading/block/frontmatter. tertentu                   |
+| `obsidian_list_vault`        | Senaraikan fail dan direktori dalam peti besi (pokok entri).                                                 |
+| `obsidian_get_document_map`  | Dapatkan struktur tajuk nota sebagai peta tajuk nombor baris →.                                              |
+| `obsidian_get_note_metadata` | Dapatkan frontmatter, tag, pautan, kiraan char/word tanpa kandungan penuh.                                   |
+| `obsidian_get_active_file`   | Dapatkan laluan + kandungan fail yang sedang aktif dalam Obsidian.                                           |
+| `obsidian_get_periodic_note` | Dapatkan nota berkala daily/weekly/monthly untuk tarikh (hari ini jika ditinggalkan).                        |
+| `obsidian_get_tags`          | Senaraikan semua teg bilik kebal dengan frekuensinya.                                                        |
+| `obsidian_list_commands`     | Senaraikan perintah Obsidian yang tersedia IDs (gunakan dengan `obsidian_execute_command`).                  |
+| `obsidian_sync_status`       | status pelayan penyegerakan OmniRoute : berjalan, nama bilik kebal, port, masa aktif, penyegerakan terakhir. |
+| `obsidian_sync_conflicts`    | Senaraikan konflik penyegerakan yang tidak dapat diselesaikan (laluan, laluan konflik, dikesan-di).          |
 
 ### Alat tulis (`write:obsidian`)
 
-| Alat                             | Penerangan                                                                                            |
-| -------------------------------- | ----------------------------------------------------------------------------------------------------- |
-| `obsidian_write_note`            | Cipta atau tulis ganti nota dengan kandungan Markdown yang diberikan.                                 |
-| `obsidian_append_note`           | Tambahkan kandungan pada nota; secara pilihan pada tajuk/blok tertentu.                               |
-| `obsidian_patch_note`            | Tambah di belakang/tambah di hadapan/ganti secara tepat pada tajuk, blok, atau medan frontmatter.     |
-| `obsidian_delete_note`           | Padam nota secara kekal daripada peti besi.                                                           |
-| `obsidian_move_note`             | Pindahkan atau namakan semula nota dalam peti besi.                                                   |
-| `obsidian_execute_command`       | Jalankan perintah Obsidian mengikut ID perintahnya.                                                   |
-| `obsidian_open_file`             | Buka fail dalam Obsidian (menciptanya jika fail tersebut tidak wujud).                                |
-| `obsidian_sync_trigger`          | Cetuskan penyegerakan peti besi desktop↔mudah alih dua hala dengan segera.                            |
-| `obsidian_sync_resolve_conflict` | Selesaikan konflik penyegerakan: kekalkan `local` (mudah alih), `remote` (desktop), atau `keep-both`. |
+| alat                             | Penerangan                                                                                           |
+| -------------------------------- | ---------------------------------------------------------------------------------------------------- |
+| `obsidian_write_note`            | Buat atau tulis ganti nota dengan kandungan Markdown yang diberikan.                                 |
+| `obsidian_append_note`           | Tambahkan kandungan pada nota; pilihan kepada heading/block. tertentu                                |
+| `obsidian_patch_note`            | Pembedahan append/prepend/replace pada tajuk, blok atau medan frontmatter.                           |
+| `obsidian_delete_note`           | Padamkan nota dari peti besi secara kekal.                                                           |
+| `obsidian_move_note`             | Alihkan atau namakan semula nota dalam bilik kebal.                                                  |
+| `obsidian_execute_command`       | Laksanakan perintah Obsidian dengan perintahnya ID.                                                  |
+| `obsidian_open_file`             | Buka fail dalam Obsidian (menciptanya jika ia tidak wujud).                                          |
+| `obsidian_sync_trigger`          | Cetuskan penyegerakan bilik kebal mudah alih ↔ desktop dwiarah segera.                               |
+| `obsidian_sync_resolve_conflict` | Selesaikan konflik penyegerakan: kekalkan `local` (mudah alih), `remote` (desktop) atau `keep-both`. |
 
 > [!NOTE]
-> Sasaran `obsidian_patch_note` menerima `targetType` berupa `heading | block | frontmatter`
-> dan `operation` berupa `append | prepend | replace`, dengan
-> `createTargetIfMissing` sebagai pilihan. Empat alat `obsidian_sync_*` berkomunikasi dengan pelayan penyegerakan
-> setempat (`http://127.0.0.1:27781` secara lalai) dan memerlukan token penyegerakan.
+> sasaran `obsidian_patch_note` menerima `targetType` daripada `heading | block | frontmatter` dan `operation` daripada `append | prepend | replace`, dengan `createTargetIfMissing` pilihan. Empat alat `obsidian_sync_*` bercakap dengan pelayan penyegerakan tempatan (`http://127.0.0.1:27781` secara lalai) dan memerlukan token penyegerakan.
 
 ### Skop
 
-Alat baca memerlukan `read:obsidian`; alat tulis memerlukan `write:obsidian`. Penguatkuasaan
-adalah sama seperti Notion — dikendalikan oleh `withScopeEnforcement()` dalam
-`open-sse/mcp-server/server.ts`, tertakluk pada `OMNIROUTE_MCP_ENFORCE_SCOPES=true`, dengan
-skop yang dibenarkan diperoleh daripada `OMNIROUTE_MCP_SCOPES` atau konteks skop kunci API. Lihat
-[MCP-SERVER.md](./MCP-SERVER.md).
+Alat baca memerlukan `read:obsidian`; alat tulis memerlukan `write:obsidian`. Penguatkuasaan adalah sama dengan Notion — yang dikendalikan oleh `withScopeEnforcement()` dalam `open-sse/mcp-server/server.ts`, berpagar pada `OMNIROUTE_MCP_ENFORCE_SCOPES=true` dan dipaksa hidup untuk pemanggil HTTP/SSE yang kunci API tidak mempunyai `manage`/`admin`, dengan skop yang dibenarkan diperoleh daripada `OMNIROUTE_MCP_SCOPES` atau konteks skop kunci API. Lihat [MCP-SERVER.md](./MCP-SERVER.md).
 
 ## Titik akhir
 

@@ -3,16 +3,29 @@
  */
 
 import { appendRequestLog } from "@/lib/usageDb";
+import { cacheCreationFields, readCacheWriteUsage } from "./cacheWriteUsage.ts";
 import {
   getLoggedInputTokens,
   getLoggedOutputTokens,
   getNoCacheTokens,
-  getPromptCacheCreationTokens,
-  getPromptCacheReadTokens,
+  getPromptCacheCreationTokensOrNull,
+  getPromptCacheReadTokensOrNull,
 } from "@/lib/usage/tokenAccounting";
 import { FORMATS } from "../translator/formats.ts";
+import { positiveReportedTotal } from "./reportedCounter.ts";
 import { pickCacheCreationTokens } from "./pickCacheCreationTokens.ts";
+import { sharedSymbol } from "@/shared/utils/processSingleton";
 
+import {
+  carryUsageEvidence,
+  deriveUsageEvidence,
+  hasEstimatedUsageEvidence,
+  usableTokenCounter,
+  withoutInvalidCacheCounters,
+  type UsageEvidence,
+} from "./usageEvidence.ts";
+import { estimateInputTokens, estimateOutputTokens } from "./usageEstimation.ts";
+export { estimateInputTokens, estimateOutputTokens } from "./usageEstimation.ts";
 export { pickCacheCreationTokens };
 
 /** Nested `*_tokens_details` containers ({ cached_tokens, reasoning_tokens, … }). */
@@ -31,6 +44,7 @@ interface UsageTokenDetail {
  * everything else passes through untouched via the index signature.
  */
 export interface UsageLike {
+  usage_evidence?: UsageEvidence;
   estimated?: boolean;
   input_tokens?: number;
   output_tokens?: number;
@@ -41,8 +55,13 @@ export interface UsageLike {
   no_cache_tokens?: number;
   reasoning_tokens?: number;
   cost_in_usd_ticks?: number;
+  provider_credits?: number;
+  /** Internal normalized provider-billed USD cost (from OpenRouter's `usage.cost`). */
+  cost_usd?: number;
   cache_read_input_tokens?: number;
   cache_creation_input_tokens?: number;
+  /** DigitalOcean Chat Completions alias for cache creation. */
+  cache_created_input_tokens?: number;
   /** OpenRouter / Devin Desktop / codex-chatgpt-web alias for cache creation. */
   cache_write_tokens?: number;
   prompt_cache_hit_tokens?: number;
@@ -51,6 +70,8 @@ export interface UsageLike {
   candidatesTokenCount?: number;
   totalTokenCount?: number;
   cachedContentTokenCount?: number;
+  /** Internal Gemini cache evidence; removed by filterUsageForFormat. */
+  cache_evidence?: "hit" | "miss" | "unreported" | "invalid";
   thoughtsTokenCount?: number;
   context_budget_input_tokens?: number;
   context_budget_prompt_tokens?: number;
@@ -138,8 +159,8 @@ function getBufferTokens(): number {
 
 async function _loadBufferFromDb(): Promise<void> {
   try {
-    const { getSettings } = await import("@/lib/db/settings");
-    const settings = await getSettings();
+    const { getCachedSettings } = await import("@/lib/db/readCache");
+    const settings = await getCachedSettings();
     const val = settings.usageTokenBuffer;
     if (typeof val === "number" && val >= 0) {
       _cachedBuffer = val;
@@ -168,12 +189,8 @@ export function setBufferTokensCache(value: number): void {
 
 // Get HH:MM:SS timestamp
 function getTimeString() {
-  return new Date().toLocaleTimeString("en-US", {
-    hour12: false,
-    hour: "2-digit",
-    minute: "2-digit",
-    second: "2-digit",
-  });
+  const d = new Date();
+  return `${String(d.getHours()).padStart(2, "0")}:${String(d.getMinutes()).padStart(2, "0")}:${String(d.getSeconds()).padStart(2, "0")}`;
 }
 
 /**
@@ -247,12 +264,35 @@ export function carryCacheCreationMarker<T>(from: unknown, to: T): T {
   return to;
 }
 
+/**
+ * Provider-reported USD cost of a request, when the upstream supplied one.
+ * OpenRouter (and compatible resellers) send `usage.cost` as a bare USD number;
+ * a `{ total }` object is tolerated too, and an already-normalized `cost_usd`
+ * wins. Returns undefined for anything that is not a finite number >= 0.
+ */
+export function pickReportedCostUsd(usage: UsageLike | null | undefined): number | undefined {
+  if (!usage || typeof usage !== "object") return undefined;
+  const raw = usage.cost;
+  const candidates = [
+    usage.cost_usd,
+    raw,
+    raw && typeof raw === "object" ? (raw as { total?: unknown }).total : undefined,
+  ];
+  for (const value of candidates) {
+    if (typeof value === "number" && Number.isFinite(value) && value >= 0) return value;
+  }
+  return undefined;
+}
+
 export function filterUsageForFormat(usage: UsageLike | null | undefined, targetFormat: string) {
   if (!usage || typeof usage !== "object") return usage;
 
   // Cross-map between Claude-style and OpenAI-style field names before filtering.
   // Some providers return input_tokens/output_tokens even when using OpenAI format.
   const convertedUsage = { ...usage };
+  if (usage.cache_created_input_tokens !== undefined) {
+    convertedUsage.cache_creation_input_tokens ??= readCacheWriteUsage(usage).total ?? undefined;
+  }
   if (targetFormat === FORMATS.CLAUDE || targetFormat === FORMATS.OPENAI_RESPONSES) {
     // OpenAI → Claude: prompt_tokens → input_tokens
     if (convertedUsage.prompt_tokens !== undefined && convertedUsage.input_tokens === undefined) {
@@ -293,6 +333,20 @@ export function filterUsageForFormat(usage: UsageLike | null | undefined, target
     }
   }
 
+  // Normalized Claude prompt totals include cache; native input counts exclude it.
+  if (
+    targetFormat === FORMATS.CLAUDE &&
+    usage.prompt_tokens !== undefined &&
+    usage.prompt_tokens_details?.cache_creation_in_prompt === true
+  ) {
+    const cacheRead = getPromptCacheReadTokensOrNull(usage);
+    if (cacheRead === null) delete convertedUsage.cache_read_input_tokens;
+    else convertedUsage.cache_read_input_tokens = cacheRead;
+    convertedUsage.input_tokens = Math.max(
+      0,
+      usage.prompt_tokens - (cacheRead ?? 0) - (getPromptCacheCreationTokensOrNull(usage) ?? 0)
+    );
+  }
   // Helper to pick only defined fields from usage
   const pickFields = (fields: string[]) => {
     const filtered: Record<string, unknown> = {};
@@ -312,6 +366,7 @@ export function filterUsageForFormat(usage: UsageLike | null | undefined, target
       "output_tokens_details",
       "cache_read_input_tokens",
       "cache_creation_input_tokens",
+      "cache_creation",
       "estimated",
       "tokens_per_second",
     ],
@@ -330,8 +385,10 @@ export function filterUsageForFormat(usage: UsageLike | null | undefined, target
       "total_tokens",
       "input_tokens_details",
       "output_tokens_details",
+      "cache_creation",
       "estimated",
       "cost_in_usd_ticks",
+      "provider_credits",
       "server_side_tool_usage_details",
       "server_side_tool_usage",
       "tokens_per_second",
@@ -349,8 +406,13 @@ export function filterUsageForFormat(usage: UsageLike | null | undefined, target
       "prompt_cache_miss_tokens",
       "cache_read_input_tokens",
       "cache_creation_input_tokens",
+      "cache_creation",
       "estimated",
+      "cost_in_usd_ticks",
+      "provider_credits",
       "tokens_per_second",
+      // Provider-billed USD cost (OpenRouter), only when the upstream sent one.
+      "cost",
     ],
   };
 
@@ -366,7 +428,15 @@ export function filterUsageForFormat(usage: UsageLike | null | undefined, target
     fields = formatFields.default;
   }
 
-  return pickFields(fields);
+  if (fields === formatFields.default) {
+    // Re-emit the provider-billed cost as a bare USD number (OpenRouter's own shape),
+    // also when only the normalized `cost_usd` survived extraction. Never estimated.
+    const reportedCostUsd = pickReportedCostUsd(convertedUsage);
+    if (reportedCostUsd === undefined) delete convertedUsage.cost;
+    else convertedUsage.cost = reportedCostUsd;
+  }
+
+  return carryUsageEvidence(usage, pickFields([...fields, "usage_evidence"]));
 }
 
 // Provider usage is normally authoritative, but compatibility gateways can return
@@ -425,13 +495,30 @@ function hasRemoteContextReference(value: unknown, depth = 0): boolean {
   return false;
 }
 
+// #20086: bodyBytes() serializes the whole request body; cache per body object so
+// repeated basis creation (sanitizeProviderUsageForRequest default param, etc.)
+// does not re-JSON.stringify on every chunk that carries usage.
+const serializedBodyBytesCache = new WeakMap<object, number | null>();
+
 function getSerializedBodyBytes(body: unknown): number | null {
-  if (!body || typeof body !== "object" || hasRemoteContextReference(body)) return null;
+  if (!body || typeof body !== "object") return null;
+  const cached = serializedBodyBytesCache.get(body);
+  if (cached !== undefined) return cached;
+  if (hasRemoteContextReference(body)) {
+    serializedBodyBytesCache.set(body, null);
+    return null;
+  }
   try {
     const serialized = JSON.stringify(body);
-    if (!serialized) return null;
-    return Buffer.byteLength(serialized, "utf8");
+    if (!serialized) {
+      serializedBodyBytesCache.set(body, null);
+      return null;
+    }
+    const bytes = Buffer.byteLength(serialized, "utf8");
+    serializedBodyBytesCache.set(body, bytes);
+    return bytes;
   } catch {
+    serializedBodyBytesCache.set(body, null);
     return null;
   }
 }
@@ -441,18 +528,54 @@ function tokenNumber(value: unknown): number {
 }
 
 /**
- * Return true when a provider-reported input count is plausible for this request.
- * `null`/unserializable bodies and server-side context references fail open.
+ * The request-side numbers the usage guard compares against. Both depend only on the
+ * request body, so a stream builds one per request and reuses it for every event
+ * (#20086): a provider that attaches usage to every chunk used to have the whole body
+ * serialized, and for a reported 0 also re-tokenized, once per chunk.
  */
-export function isInputTokenCountPlausible(inputTokens: unknown, body: unknown): boolean {
+export type RequestUsageBasis = {
+  bodyBytes(): number | null;
+  inputEstimate(): number;
+};
+
+export function createRequestUsageBasis(body: unknown): RequestUsageBasis {
+  let bodyBytes: number | null | undefined;
+  let inputEstimate: number | undefined;
+  return {
+    bodyBytes() {
+      if (bodyBytes === undefined) bodyBytes = getSerializedBodyBytes(body);
+      return bodyBytes;
+    },
+    inputEstimate() {
+      if (inputEstimate === undefined) inputEstimate = estimateInputTokens(body);
+      return inputEstimate;
+    },
+  };
+}
+
+function isInputTokenCountPlausibleForBasis(
+  inputTokens: unknown,
+  basis: RequestUsageBasis
+): boolean {
   if (typeof inputTokens !== "number" || !Number.isFinite(inputTokens) || inputTokens < 0) {
     return false;
   }
 
-  const bodyBytes = getSerializedBodyBytes(body);
+  // The bound is bytes * 2 + 8192, so anything up to the fixed allowance is plausible for every
+  // body: skip stringifying a multi-megabyte request just to confirm a small count.
+  if (inputTokens <= INPUT_USAGE_FIXED_ALLOWANCE) return true;
+  const bodyBytes = basis.bodyBytes();
   if (bodyBytes === null) return true;
   const maximum = bodyBytes * INPUT_USAGE_BYTE_MULTIPLIER + INPUT_USAGE_FIXED_ALLOWANCE;
   return inputTokens <= maximum;
+}
+
+/**
+ * Return true when a provider-reported input count is plausible for this request.
+ * `null`/unserializable bodies and server-side context references fail open.
+ */
+export function isInputTokenCountPlausible(inputTokens: unknown, body: unknown): boolean {
+  return isInputTokenCountPlausibleForBasis(inputTokens, createRequestUsageBasis(body));
 }
 
 function resolveUsageFormat(usage: UsageLike | null | undefined, targetFormat: string | null) {
@@ -498,10 +621,42 @@ function getReportedInputTokens(usage: UsageLike, format: string): number {
 function clearCachedTokenDetail<T extends UsageTokenDetail | null | undefined>(value: T): T {
   if (!value || typeof value !== "object" || Array.isArray(value)) return value;
   const result = { ...value };
-  if (result.cached_tokens !== undefined) result.cached_tokens = 0;
-  if (result.cache_creation_tokens !== undefined) result.cache_creation_tokens = 0;
-  if (result.cache_write_tokens !== undefined) result.cache_write_tokens = 0;
+  if (result.cached_tokens !== 0) delete result.cached_tokens;
+  if (result.cache_creation_tokens !== 0) delete result.cache_creation_tokens;
+  if (result.cache_write_tokens !== 0) delete result.cache_write_tokens;
   return result;
+}
+
+function plausibleReportedInput(input: number, basis: RequestUsageBasis): boolean {
+  if (input > 0) return isInputTokenCountPlausibleForBasis(input, basis);
+  if (input !== 0) return false;
+  const bytes = basis.bodyBytes();
+  return bytes === null || bytes === 0;
+}
+
+function clearCacheCountsAfterInputRepair(
+  result: UsageLike & { usage_evidence: UsageEvidence }
+): void {
+  for (const key of [
+    "cached_tokens",
+    "cache_read_input_tokens",
+    "cache_creation_input_tokens",
+    "cache_created_input_tokens",
+    "cache_write_tokens",
+    "cachedContentTokenCount",
+  ]) {
+    if (result[key] !== 0) delete result[key];
+  }
+  delete result.cache_creation;
+  delete result.cache_creation_tier_status;
+  result.prompt_tokens_details = clearCachedTokenDetail(result.prompt_tokens_details);
+  result.input_tokens_details = clearCachedTokenDetail(result.input_tokens_details);
+  const repairedCacheEvidence = deriveUsageEvidence({ ...result, usage_evidence: undefined });
+  // A preserved placeholder zero still needs measured cache-read evidence.
+  if (result.usage_evidence.cacheRead.source !== "unknown") {
+    result.usage_evidence.cacheRead = repairedCacheEvidence.cacheRead;
+  }
+  result.usage_evidence.cacheCreation = repairedCacheEvidence.cacheCreation;
 }
 
 /**
@@ -511,34 +666,27 @@ function clearCachedTokenDetail<T extends UsageTokenDetail | null | undefined>(v
 export function sanitizeProviderUsageForRequest(
   usage: UsageLike | null | undefined,
   body: unknown,
-  targetFormat: string | null = null
+  targetFormat: string | null = null,
+  basis: RequestUsageBasis = createRequestUsageBasis(body)
 ) {
   if (!usage || typeof usage !== "object" || Array.isArray(usage)) return usage;
 
+  usage = withoutInvalidCacheCounters(usage);
   const format = resolveUsageFormat(usage, targetFormat);
   const reportedInput = getReportedInputTokens(usage, format);
-  // #10705: reportedInput === 0 was always accepted, on the theory this guard only
-  // needed to catch providers over-reporting huge counts. But a real, non-trivial
-  // request body can legitimately have its input tokens under-reported to exactly 0
-  // by a relay provider. Only treat 0 as plausible when the request body itself is
-  // trivial (no serialized body, or a body too small to plausibly need any tokens);
-  // otherwise fall through to the same local-estimate repair used for over-reports.
-  const bodyBytesForZeroCheck = reportedInput === 0 ? getSerializedBodyBytes(body) : null;
-  const zeroIsPlausible =
-    reportedInput === 0 && (bodyBytesForZeroCheck === null || bodyBytesForZeroCheck === 0);
-  if (zeroIsPlausible || (reportedInput > 0 && isInputTokenCountPlausible(reportedInput, body))) {
-    return usage;
-  }
+  if (plausibleReportedInput(reportedInput, basis)) return usage;
 
-  const estimatedInput = Math.max(1, estimateInputTokens(body));
-  const result = { ...usage };
+  const estimatedInput = Math.max(1, basis.inputEstimate());
+  const result: UsageLike & { usage_evidence: UsageEvidence } = {
+    ...usage,
+    estimated: true,
+    usage_evidence: deriveUsageEvidence(usage),
+  };
+  result.usage_evidence.input = { source: "estimated", method: "request_body_heuristic" };
+  clearCacheCountsAfterInputRepair(result);
 
   if (format === FORMATS.CLAUDE) {
     result.input_tokens = estimatedInput;
-    result.prompt_tokens_details = clearCachedTokenDetail(result.prompt_tokens_details);
-    result.input_tokens_details = clearCachedTokenDetail(result.input_tokens_details);
-    result.cache_read_input_tokens = 0;
-    result.cache_creation_input_tokens = 0;
     return result;
   }
 
@@ -546,7 +694,6 @@ export function sanitizeProviderUsageForRequest(
     const output =
       tokenNumber(result.candidatesTokenCount) + tokenNumber(result.thoughtsTokenCount);
     result.promptTokenCount = estimatedInput;
-    result.cachedContentTokenCount = 0;
     if (result.totalTokenCount !== undefined) {
       result.totalTokenCount = estimatedInput + output;
     }
@@ -555,10 +702,6 @@ export function sanitizeProviderUsageForRequest(
 
   if (format === FORMATS.OPENAI_RESPONSES) {
     result.input_tokens = estimatedInput;
-    result.prompt_tokens_details = clearCachedTokenDetail(result.prompt_tokens_details);
-    result.input_tokens_details = clearCachedTokenDetail(result.input_tokens_details);
-    result.cache_read_input_tokens = 0;
-    result.cache_creation_input_tokens = 0;
     if (result.total_tokens !== undefined) {
       result.total_tokens = estimatedInput + tokenNumber(result.output_tokens);
     }
@@ -566,9 +709,6 @@ export function sanitizeProviderUsageForRequest(
   }
 
   result.prompt_tokens = estimatedInput;
-  result.cached_tokens = 0;
-  result.cache_read_input_tokens = 0;
-  result.cache_creation_input_tokens = 0;
   result.prompt_tokens_details = clearCachedTokenDetail(result.prompt_tokens_details);
   if (result.total_tokens !== undefined) {
     result.total_tokens = estimatedInput + tokenNumber(result.completion_tokens);
@@ -579,11 +719,13 @@ export function sanitizeProviderUsageForRequest(
 /**
  * Sanitize the usage container used by native provider responses/SSE events.
  * Returns true only when the payload was changed and must be re-serialized.
+ * Streams pass one `basis` per request so per-chunk usage does not redo the body work.
  */
 export function sanitizeUsagePayloadForRequest(
   payload: UsagePayloadLike | null | undefined,
   body: unknown,
-  targetFormat: string | null = null
+  targetFormat: string | null = null,
+  basis?: RequestUsageBasis
 ): boolean {
   if (!payload || typeof payload !== "object" || Array.isArray(payload)) return false;
 
@@ -593,7 +735,7 @@ export function sanitizeUsagePayloadForRequest(
     format: string | null
   ) => {
     if (!owner || typeof owner !== "object" || !owner[key]) return false;
-    const sanitized = sanitizeProviderUsageForRequest(owner[key] as UsageLike, body, format);
+    const sanitized = sanitizeProviderUsageForRequest(owner[key] as UsageLike, body, format, basis);
     if (sanitized === owner[key]) return false;
     owner[key] = sanitized;
     return true;
@@ -606,12 +748,14 @@ export function sanitizeUsagePayloadForRequest(
     // message_delta is output-only by spec. #10705 0-input repair would
     // overwrite a valid message_start input count with an estimate.
     const delta = payload.usage;
-    const deltaInput =
-      tokenNumber(delta.input_tokens) +
-      tokenNumber(delta.cache_read_input_tokens) +
-      tokenNumber(delta.cache_creation_input_tokens);
-    if (deltaInput === 0) return false;
-    return replaceUsage(payload, "usage", FORMATS.CLAUDE);
+    const cleaned = withoutInvalidCacheCounters(delta);
+    const sanitized =
+      getReportedInputTokens(cleaned, FORMATS.CLAUDE) === 0
+        ? cleaned
+        : (sanitizeProviderUsageForRequest(cleaned, body, FORMATS.CLAUDE, basis) ?? cleaned);
+    if (sanitized === delta) return false;
+    payload.usage = sanitized;
+    return true;
   }
   if (payload.response?.usage) {
     return replaceUsage(payload.response, "usage", FORMATS.OPENAI_RESPONSES);
@@ -635,11 +779,11 @@ export function sanitizeUsagePayloadForRequest(
 export function normalizeUsage(usage: UsageLike | null | undefined) {
   if (!usage || typeof usage !== "object" || Array.isArray(usage)) return null;
 
-  const normalized: Record<string, number> = {};
+  const normalized: UsageLike = { ...cacheCreationFields(usage) };
   const assignNumber = (key: string, value: unknown) => {
     if (value === undefined || value === null) return;
     const numeric = Number(value);
-    if (Number.isFinite(numeric)) normalized[key] = numeric;
+    if (Number.isFinite(numeric) && numeric >= 0) normalized[key] = numeric;
   };
 
   assignNumber("prompt_tokens", usage?.prompt_tokens);
@@ -648,15 +792,31 @@ export function normalizeUsage(usage: UsageLike | null | undefined) {
   assignNumber("input_tokens", usage?.input_tokens);
   assignNumber("output_tokens", usage?.output_tokens);
   assignNumber("cache_read_input_tokens", usage?.cache_read_input_tokens);
-  assignNumber("cache_creation_input_tokens", pickCacheCreationTokens(usage));
-  assignNumber(
-    "cached_tokens",
+  assignNumber("cache_creation_input_tokens", readCacheWriteUsage(usage).total);
+  const deepseekCacheHits =
+    normalized.cache_read_input_tokens === undefined &&
+    usableTokenCounter(usage.prompt_cache_hit_tokens)
+      ? usage.prompt_cache_hit_tokens
+      : undefined;
+  const reportedCachedTokens =
     usage?.cached_tokens ??
-      usage?.prompt_tokens_details?.cached_tokens ??
-      usage?.input_tokens_details?.cached_tokens
-  );
+    usage?.prompt_tokens_details?.cached_tokens ??
+    usage?.input_tokens_details?.cached_tokens ??
+    deepseekCacheHits;
+  if (reportedCachedTokens !== undefined) assignNumber("cached_tokens", reportedCachedTokens);
+  if (
+    usage?.cache_evidence === "hit" ||
+    usage?.cache_evidence === "miss" ||
+    usage?.cache_evidence === "unreported" ||
+    usage?.cache_evidence === "invalid"
+  ) {
+    (normalized as UsageLike).cache_evidence = usage.cache_evidence;
+  }
   assignNumber("no_cache_tokens", usage?.no_cache_tokens);
   assignNumber("reasoning_tokens", usage?.reasoning_tokens);
+  // Credits metered by a credit-metered provider (see
+  // src/lib/usage/creditMeteredProviders.ts); provenance for cost_in_usd_ticks.
+  assignNumber("provider_credits", usage?.provider_credits);
   // xAI's exact provider-reported cost (port of decolua/9router#2453, capability A —
   // @ryanngit). Ticks → USD conversion happens in costCalculator.ts, not here.
   const exactCostTicks = usage?.cost_in_usd_ticks;
@@ -667,19 +827,21 @@ export function normalizeUsage(usage: UsageLike | null | undefined) {
   ) {
     normalized.cost_in_usd_ticks = exactCostTicks;
   }
+  // OpenRouter's provider-billed USD cost (`usage.cost`), kept under a distinct
+  // name so it is never conflated with xAI ticks; costCalculator prefers it over
+  // the token × pricing estimate.
+  const reportedCostUsd = pickReportedCostUsd(usage);
+  if (reportedCostUsd !== undefined) normalized.cost_usd = reportedCostUsd;
 
   if (Object.keys(normalized).length === 0) return null;
-  return normalized;
+  return carryUsageEvidence(usage, normalized);
 }
 
-// Internal marker for usage that was estimated locally (a web/cookie executor with no
-// upstream metering). A NON-enumerable symbol: JSON.stringify, object spread and
-// filterUsageForFormat never copy it, so it cannot reach a client payload or change any
-// usage field, cost or budget — it only lets the call-log sink tell estimated usage apart
-// after extraction rebuilt the object without the provider's `estimated` flag.
-const ESTIMATED_USAGE_MARKER = Symbol.for("omniroute.usage.estimated");
+// Legacy marker retained beside serializable field evidence.
+const ESTIMATED_USAGE_MARKER = sharedSymbol("usage.estimated");
 
 export function carryEstimatedUsageMarker<T>(source: unknown, rebuilt: T): T {
+  carryUsageEvidence(source, rebuilt);
   const estimated =
     !!source && typeof source === "object" && (source as UsageLike).estimated === true;
   if (estimated && rebuilt && typeof rebuilt === "object") {
@@ -695,7 +857,7 @@ export function carryEstimatedUsageMarker<T>(source: unknown, rebuilt: T): T {
  */
 export function isEstimatedUsage(usage: unknown): boolean {
   if (!usage || typeof usage !== "object") return false;
-  if ((usage as UsageLike).estimated === true) return true;
+  if ((usage as UsageLike).estimated === true || hasEstimatedUsageEvidence(usage)) return true;
   return Reflect.get(usage, ESTIMATED_USAGE_MARKER) === true;
 }
 
@@ -706,6 +868,19 @@ export function isEstimatedUsage(usage: unknown): boolean {
  */
 export function hasValidUsage(usage: UsageLike | null | undefined) {
   if (!usage || typeof usage !== "object") return false;
+
+  // A credit measurement with its exact cost is billable usage even when the
+  // provider reported no tokens and no visible text.
+  if (
+    typeof usage.provider_credits === "number" &&
+    Number.isFinite(usage.provider_credits) &&
+    usage.provider_credits >= 0 &&
+    typeof usage.cost_in_usd_ticks === "number" &&
+    Number.isFinite(usage.cost_in_usd_ticks) &&
+    usage.cost_in_usd_ticks >= 0
+  ) {
+    return true;
+  }
 
   // Check for known token fields with value > 0
   const tokenFields = [
@@ -720,7 +895,7 @@ export function hasValidUsage(usage: UsageLike | null | undefined) {
   ];
 
   for (const field of tokenFields) {
-    if (typeof usage[field] === "number" && usage[field] > 0) {
+    if (typeof usage[field] === "number" && Number.isFinite(usage[field]) && usage[field] > 0) {
       return true;
     }
   }
@@ -786,16 +961,20 @@ export function extractUsage(chunk: UsagePayloadLike | null | undefined) {
     const u = chunk.message.usage;
     const inputTokens = u.input_tokens || u.prompt_tokens || 0;
     const cacheRead = u.cache_read_input_tokens || 0;
-    const cacheCreation = u.cache_creation_input_tokens || 0;
+    const cacheCreation = readCacheWriteUsage(u).total ?? 0;
     if (inputTokens > 0 || cacheRead > 0 || cacheCreation > 0) {
-      return normalizeUsage({
-        prompt_tokens: inputTokens + cacheRead + cacheCreation,
-        completion_tokens: u.output_tokens || u.completion_tokens || 0,
-        input_tokens: inputTokens + cacheRead + cacheCreation,
-        output_tokens: u.output_tokens || u.completion_tokens || 0,
-        cache_read_input_tokens: u.cache_read_input_tokens,
-        cache_creation_input_tokens: u.cache_creation_input_tokens,
-      });
+      return carryUsageEvidence(
+        u,
+        normalizeUsage({
+          ...cacheCreationFields(u),
+          prompt_tokens: inputTokens + cacheRead + cacheCreation,
+          completion_tokens: u.output_tokens || u.completion_tokens || 0,
+          input_tokens: inputTokens + cacheRead + cacheCreation,
+          output_tokens: u.output_tokens || u.completion_tokens || 0,
+          cache_read_input_tokens: u.cache_read_input_tokens,
+          cache_creation_input_tokens: u.cache_creation_input_tokens,
+        })
+      );
     }
   }
 
@@ -804,15 +983,19 @@ export function extractUsage(chunk: UsagePayloadLike | null | undefined) {
     const deltaInput = chunk.usage.input_tokens || 0;
     const deltaCacheRead = chunk.usage.cache_read_input_tokens || 0;
     const deltaCacheCreation = chunk.usage.cache_creation_input_tokens || 0;
-    return normalizeUsage({
-      prompt_tokens: deltaInput + deltaCacheRead + deltaCacheCreation,
-      completion_tokens: chunk.usage.output_tokens || 0,
-      input_tokens: deltaInput + deltaCacheRead + deltaCacheCreation,
-      output_tokens: chunk.usage.output_tokens || 0,
-      cache_read_input_tokens: chunk.usage.cache_read_input_tokens,
-      cache_creation_input_tokens: chunk.usage.cache_creation_input_tokens,
-      reasoning_tokens: chunk.usage.output_tokens_details?.thinking_tokens,
-    });
+    return carryUsageEvidence(
+      chunk.usage,
+      normalizeUsage({
+        ...cacheCreationFields(chunk.usage),
+        prompt_tokens: deltaInput + deltaCacheRead + deltaCacheCreation,
+        completion_tokens: chunk.usage.output_tokens || 0,
+        input_tokens: deltaInput + deltaCacheRead + deltaCacheCreation,
+        output_tokens: chunk.usage.output_tokens || 0,
+        cache_read_input_tokens: chunk.usage.cache_read_input_tokens,
+        cache_creation_input_tokens: chunk.usage.cache_creation_input_tokens,
+        reasoning_tokens: chunk.usage.output_tokens_details?.thinking_tokens,
+      })
+    );
   }
 
   // OpenAI Responses API format (response.completed or response.done)
@@ -822,19 +1005,26 @@ export function extractUsage(chunk: UsagePayloadLike | null | undefined) {
     typeof chunk.response.usage === "object"
   ) {
     const usage = chunk.response.usage;
-    return normalizeUsage({
-      prompt_tokens: usage.input_tokens || usage.prompt_tokens || 0,
-      completion_tokens: usage.output_tokens || usage.completion_tokens || 0,
-      cached_tokens:
-        usage.input_tokens_details?.cached_tokens ??
-        usage.prompt_tokens_details?.cached_tokens ??
-        usage.cache_read_input_tokens,
-      cache_creation_input_tokens: pickCacheCreationTokens(usage),
-      reasoning_tokens:
-        usage.output_tokens_details?.reasoning_tokens ??
-        usage.completion_tokens_details?.reasoning_tokens ??
-        usage.reasoning_tokens,
-    });
+    return carryUsageEvidence(
+      usage,
+      normalizeUsage({
+        ...cacheCreationFields(usage),
+        provider_credits: usage.provider_credits,
+        cost_in_usd_ticks: usage.cost_in_usd_ticks,
+        total_tokens: positiveReportedTotal(usage.total_tokens),
+        prompt_tokens: usage.input_tokens || usage.prompt_tokens || 0,
+        completion_tokens: usage.output_tokens || usage.completion_tokens || 0,
+        cached_tokens:
+          usage.input_tokens_details?.cached_tokens ??
+          usage.prompt_tokens_details?.cached_tokens ??
+          usage.cache_read_input_tokens,
+        cache_creation_input_tokens: pickCacheCreationTokens(usage),
+        reasoning_tokens:
+          usage.output_tokens_details?.reasoning_tokens ??
+          usage.completion_tokens_details?.reasoning_tokens ??
+          usage.reasoning_tokens,
+      })
+    );
   }
 
   // OpenAI format
@@ -844,14 +1034,16 @@ export function extractUsage(chunk: UsagePayloadLike | null | undefined) {
     (chunk.usage.prompt_tokens !== undefined || chunk.usage.input_tokens !== undefined)
   ) {
     const normalized = normalizeUsage({
+      ...cacheCreationFields(chunk.usage),
       prompt_tokens: chunk.usage.prompt_tokens ?? chunk.usage.input_tokens ?? 0,
       completion_tokens: chunk.usage.completion_tokens ?? chunk.usage.output_tokens ?? 0,
+      total_tokens: isEstimatedUsage(chunk.usage) ? undefined : chunk.usage.total_tokens,
       cached_tokens:
         chunk.usage.prompt_tokens_details?.cached_tokens ??
         chunk.usage.input_tokens_details?.cached_tokens ??
-        chunk.usage.prompt_cache_hit_tokens ??
         chunk.usage.cached_tokens,
       cache_read_input_tokens: chunk.usage.cache_read_input_tokens,
+      prompt_cache_hit_tokens: chunk.usage.prompt_cache_hit_tokens,
       cache_creation_input_tokens: pickCacheCreationTokens(chunk.usage),
       no_cache_tokens: chunk.usage.no_cache_tokens,
       reasoning_tokens:
@@ -860,6 +1052,9 @@ export function extractUsage(chunk: UsagePayloadLike | null | undefined) {
         chunk.usage.reasoning_tokens,
       // xAI's exact provider-reported cost (port of decolua/9router#2453, capability A).
       cost_in_usd_ticks: chunk.usage.cost_in_usd_ticks,
+      provider_credits: chunk.usage.provider_credits,
+      // OpenRouter's provider-billed USD cost (bare number in `usage.cost`).
+      cost_usd: pickReportedCostUsd(chunk.usage),
     });
     return carryEstimatedUsageMarker(chunk.usage, normalized);
   }
@@ -873,106 +1068,57 @@ export function extractUsage(chunk: UsagePayloadLike | null | undefined) {
     // Gemini reports thoughts outside candidates. Fold them into completion so
     // every provider keeps reasoning as a subset of completion tokens.
     const thoughts = usageMeta.thoughtsTokenCount || 0;
-    return normalizeUsage({
-      prompt_tokens: usageMeta.promptTokenCount || 0,
-      completion_tokens: (usageMeta.candidatesTokenCount || 0) + thoughts,
-      total_tokens: usageMeta.totalTokenCount,
-      cached_tokens: usageMeta.cachedContentTokenCount,
-      reasoning_tokens: thoughts,
-    });
+    const promptTokens = usageMeta.promptTokenCount || 0;
+    const reportedCachedTokens = usageMeta.cachedContentTokenCount;
+    const cachedTokens =
+      typeof reportedCachedTokens === "number" &&
+      Number.isFinite(reportedCachedTokens) &&
+      reportedCachedTokens >= 0 &&
+      reportedCachedTokens <= promptTokens
+        ? reportedCachedTokens
+        : undefined;
+    return carryUsageEvidence(
+      usageMeta,
+      normalizeUsage({
+        prompt_tokens: promptTokens,
+        completion_tokens: (usageMeta.candidatesTokenCount || 0) + thoughts,
+        total_tokens: usageMeta.totalTokenCount,
+        ...(cachedTokens !== undefined ? { cached_tokens: cachedTokens } : {}),
+        cache_evidence: !Object.prototype.hasOwnProperty.call(usageMeta, "cachedContentTokenCount")
+          ? "unreported"
+          : cachedTokens === undefined
+            ? "invalid"
+            : cachedTokens > 0
+              ? "hit"
+              : "miss",
+        reasoning_tokens: thoughts,
+      })
+    );
   }
 
   // Ollama NDJSON format (raw from provider, before translation)
   // Ollama sends: { "model": "...", "done": true, "prompt_eval_count": N, "eval_count": M }
+  // and, on newer servers, "prompt_eval_cached_count": C (cache reads, a subset of N).
   if (chunk.done === true && typeof chunk.prompt_eval_count === "number") {
     const promptEvalCount = chunk.prompt_eval_count || 0;
     const evalCount = chunk.eval_count || 0;
-    return normalizeUsage({
-      prompt_tokens: promptEvalCount,
-      completion_tokens: evalCount,
-      total_tokens: promptEvalCount + evalCount,
-    });
+    const cachedCount = chunk.prompt_eval_cached_count;
+    return carryUsageEvidence(
+      {
+        input_tokens: chunk.prompt_eval_count,
+        output_tokens: chunk.eval_count,
+        cached_tokens: chunk.prompt_eval_cached_count,
+      },
+      normalizeUsage({
+        prompt_tokens: promptEvalCount,
+        completion_tokens: evalCount,
+        total_tokens: promptEvalCount + evalCount,
+        ...(typeof cachedCount === "number" ? { cached_tokens: cachedCount } : {}),
+      })
+    );
   }
 
   return null;
-}
-
-// Heuristic token estimation constants
-const CHARS_PER_TOKEN_SCHEMA = 6; // ~6 chars/token for JSON schemas (more verbose per token)
-
-/**
- * Improved token estimation heuristic (no dependency).
- * Splits text on common token boundaries (whitespace, punctuation, camelCase)
- * and applies a sub-word correction factor. Better accuracy for:
- * - English text (~4 chars/token)
- * - CJK text (~1 char/token for ideographs)
- * - Code (~3.5 chars/token, more punctuation-heavy)
- *
- * @param {string} text - Text to estimate tokens for
- * @returns {number} Estimated token count
- */
-function estimateTokenCount(text: unknown) {
-  if (!text || typeof text !== "string") return 0;
-
-  // Count CJK ideographs separately — each is roughly 1 token
-  const cjkMatches = text.match(/[\u3000-\u9fff\uf900-\ufaff\u{20000}-\u{2fa1f}]/gu);
-  const cjkCount = cjkMatches ? cjkMatches.length : 0;
-
-  // Remove CJK chars for the remaining estimation
-  const nonCJK = text.replace(/[\u3000-\u9fff\uf900-\ufaff]/g, " ");
-
-  // Split on token boundaries: whitespace, punctuation, camelCase transitions
-  const tokens = nonCJK
-    .split(/(\s+|[^\w\s]|(?<=[a-z])(?=[A-Z]))/)
-    .filter((t) => t && t.trim().length > 0);
-
-  // Apply sub-word correction: BPE tokenizers often split long words
-  // into sub-word pieces, so raw token count underestimates slightly
-  const estimatedNonCJK = Math.ceil(tokens.length * 1.3);
-
-  return cjkCount + estimatedNonCJK;
-}
-
-/**
- * Estimate input tokens from request body.
- * Separates tool definitions (JSON schemas) from message content
- * for more accurate estimation since JSON schemas are more verbose but
- * compress into fewer tokens than plain text.
- */
-export function estimateInputTokens(body: unknown) {
-  if (!body || typeof body !== "object") return 0;
-  const record = body as Record<string, unknown>;
-
-  try {
-    let toolTokens = 0;
-    let messageTokens = 0;
-
-    // Separate tool definitions from the rest of the body
-    if (record.tools && Array.isArray(record.tools)) {
-      const toolStr = JSON.stringify(record.tools);
-      toolTokens = Math.ceil(toolStr.length / CHARS_PER_TOKEN_SCHEMA);
-      // Estimate messages without tools
-      const { tools, ...bodyWithoutTools } = record;
-      messageTokens = estimateTokenCount(JSON.stringify(bodyWithoutTools));
-    } else {
-      messageTokens = estimateTokenCount(JSON.stringify(record));
-    }
-
-    return messageTokens + toolTokens;
-  } catch (err) {
-    // Fallback if stringify fails
-    return 0;
-  }
-}
-
-/**
- * Estimate output tokens from content length.
- * Uses improved heuristic when possible, falls back to length-based estimation.
- */
-export function estimateOutputTokens(contentLength: number | null | undefined) {
-  if (!contentLength || contentLength <= 0) return 0;
-  // When we only have a character count, use 4 chars/token with sub-word correction
-  return Math.max(1, Math.ceil(contentLength / 3.5));
 }
 
 /**
@@ -988,6 +1134,12 @@ export function formatUsage(inputTokens: number, outputTokens: number, targetFor
       input_tokens: inputTokens,
       output_tokens: outputTokens,
       estimated: true,
+      usage_evidence: {
+        input: { source: "estimated", method: "request_body_heuristic" },
+        output: { source: "estimated", method: "observed_characters" },
+        cacheRead: { source: "unknown" },
+        cacheCreation: { source: "unknown" },
+      },
     });
   }
 
@@ -997,6 +1149,12 @@ export function formatUsage(inputTokens: number, outputTokens: number, targetFor
     completion_tokens: outputTokens,
     total_tokens: inputTokens + outputTokens,
     estimated: true,
+    usage_evidence: {
+      input: { source: "estimated", method: "request_body_heuristic" },
+      output: { source: "estimated", method: "observed_characters" },
+      cacheRead: { source: "unknown" },
+      cacheCreation: { source: "unknown" },
+    },
   });
 }
 
@@ -1031,6 +1189,7 @@ export function logUsage(
   // Support both formats:
   // - OpenAI: prompt_tokens, completion_tokens
   // - Claude: input_tokens, output_tokens
+  const evidence = deriveUsageEvidence(usage);
   const inTokens = getLoggedInputTokens(usage);
   const outTokens = getLoggedOutputTokens(usage);
   void apiKeyInfo;
@@ -1039,19 +1198,19 @@ export function logUsage(
     ? normalizedConnectionId.slice(0, 8) + "..."
     : "unknown";
 
-  let msg = `[${getTimeString()}] 📊 ${COLORS.green}[USAGE] ${p} | in=${inTokens} | out=${outTokens} | account=${accountPrefix}${COLORS.reset}`;
+  let msg = `[${getTimeString()}] 📊 ${COLORS.green}[USAGE] ${p} | in=${evidence.input.source === "estimated" ? "~" : ""}${inTokens} | out=${evidence.output.source === "estimated" ? "~" : ""}${outTokens} | account=${accountPrefix}`;
 
   // Add estimated flag if present
   if (usage.estimated) {
-    msg += ` ${COLORS.yellow}(estimated)${COLORS.reset}`;
+    msg += ` ${COLORS.yellow}(estimated)${COLORS.green}`;
   }
 
   // Add cache info if present (unified from different formats)
-  const cacheRead = getPromptCacheReadTokens(usage);
-  if (cacheRead) msg += ` | cache_read=${cacheRead}`;
+  const cacheRead = getPromptCacheReadTokensOrNull(usage);
+  msg += ` | cache_read=${cacheRead ?? "unknown"}`;
 
-  const cacheCreation = getPromptCacheCreationTokens(usage);
-  if (cacheCreation) msg += ` | cache_create=${cacheCreation}`;
+  const cacheCreation = getPromptCacheCreationTokensOrNull(usage);
+  msg += ` | cache_create=${cacheCreation ?? "unknown"}`;
 
   // Non-cached (fresh) input tokens — informational only, already included in
   // prompt_tokens (Command Code reports inputTokenDetails.noCacheTokens).
@@ -1061,15 +1220,16 @@ export function logUsage(
   const reasoning = usage.reasoning_tokens;
   if (reasoning) msg += ` | reasoning=${reasoning}`;
 
-  console.log(msg);
+  console.log(msg + COLORS.reset);
 
   // Streaming requests persist usage once in chatCore's completion callback.
-  // Keep this helper side-effect free apart from console visibility.
+  // This diagnostic request-log append is separate from durable token accounting.
   const tokens = {
     input: inTokens,
     output: outTokens,
-    cacheRead: cacheRead || 0,
-    cacheCreation: cacheCreation || 0,
+    cacheRead,
+    cacheCreation,
+    usage_evidence: evidence,
     reasoning: reasoning || 0,
   };
   appendRequestLog({

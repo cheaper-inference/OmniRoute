@@ -4,61 +4,68 @@
 
 ---
 
-> Funkce je volitelná a ve výchozím nastavení vypnutá (pokud jsou `modelVisibilityAllowlist` i `modelVisibilityDenylist` prázdné,
-> katalog `/v1/models` A všechny fondy kandidátů `auto/*` zůstávají bajtově identické). Jde o protějšek
-> nastavení `hidePaidModels`/`hideAutoCombos` (`src/lib/db/settings.ts`) určený operátorům, kteří chtějí spravovaný
-> seznam modelů z důvodů, které nijak nesouvisejí s cenou.
+> Přihlášení, ve výchozím nastavení vypnuto (`modelVisibilityAllowlist`/`modelVisibilityDenylist` obě prázdné opustí katalog `/v1/models` AND každý `auto/*` kandidátský bajt fondu je identický). Sourozenec `hidePaidModels`/`hideAutoCombos` (`src/lib/db/settings.ts`) pro operátory, kteří chtějí seznam modelů z důvodů, které nemají nic společného s cenou.
 
-## Proč tato funkce existuje
+## Proč to existuje
 
-`hidePaidModels` odpovídá na otázku „je tento model bezplatný?“ a `hideAutoCombos` na otázku „mají být
-virtuální ID `auto/*` vůbec zveřejňována?“ — ani jedno však operátorovi neumožňuje vybrat libovolnou podmnožinu
-modelů (např. zobrazit přesně ty modely, které má daný klient Claude Code / OpenCode vidět,
-nezávisle na ceně). #11481 tuto možnost přidává pomocí dvou nezávislých, volitelných nastavení typu pole řetězců.
+`hidePaidModels` odpovídá "je tento model zdarma?" a `hideAutoCombos` odpoví "měla by být virtuální ID `auto/*` vůbec inzerována?" — ani neumožňuje operátorovi spravovat libovolnou podmnožinu modelů (např. prezentovat přesně ty modely, které by měl daný klient Claude Code / OpenCode vidět, nezávisle na ceně). #11481 dodává, že jako dvě nezávislá, volitelná nastavení řetězcového pole.
 
 ## Nastavení
 
-| Klíč                       | Typ        | Výchozí hodnota | Význam                                                                          |
-| -------------------------- | ---------- | --------------- | ------------------------------------------------------------------------------- |
-| `modelVisibilityDenylist`  | `string[]` | `[]`            | Položky odpovídající kandidátovi jej skryjí z katalogu/fondu kandidátů.         |
-| `modelVisibilityAllowlist` | `string[]` | `[]`            | Pokud není prázdný, zůstanou zveřejněny POUZE položky odpovídající kandidátovi. |
+| Klíč                       | Typ        | Výchozí | Význam                                                                          |
+| -------------------------- | ---------- | ------- | ------------------------------------------------------------------------------- |
+| `modelVisibilityDenylist`  | `string[]` | `[]`    | Záznamy odpovídající kandidátovi jej skryjí z fondu catalog/candidate.          |
+| `modelVisibilityAllowlist` | `string[]` | `[]`    | Pokud nejsou prázdné, položky ONLY odpovídající kandidátovi zůstanou vystaveny. |
 
-Obě nastavení přijímají až 500 položek, každou o délce maximálně 200 znaků (validováno pomocí Zod v
-`src/shared/validation/settingsSchemas.ts`). Položkou je buď:
+Oba akceptují až 500 záznamů, každý o délce až 200 znaků (Zod-ověřeno v `src/shared/validation/settingsSchemas.ts`). Záznam je buď:
 
-- přesné ID v katalogu — `"gpt-4o"` (samotné ID modelu) nebo `"openai/gpt-4o"` (s prefixem poskytovatele), nebo
-- vzor glob používající `*`/`?` — např. `"openai/gpt-4*"` nebo `"anthropic/*"` — vyhodnocovaný pomocí
-  stejného sdíleného nástroje `globToRegex()` pro porovnávání (`src/shared/utils/globPattern.ts`), který již používají
-  mapování kombinací pro jednotlivé modely v `ModelRoutingSection` a `freeModels.ts::matchesOnlyPaidModels`.
+- přesné katalogové ID — `"gpt-4o"` (holé ID modelu) nebo `"openai/gpt-4o"` (předponou poskytovatele), nebo
+- vzor glob používající `*`/`?` — např. `"openai/gpt-4*"` nebo `"anthropic/*"` — vyřešený pomocí stejného sdíleného `globToRegex()` matcheru (`src/shared/utils/globPattern.ts`), který již používají kombinovaná mapování `ModelRoutingSection` na model a `freeModels.ts::matchesOnlyPaidModels`.
 
-Priorita: nejprve se kontroluje seznam zakázaných položek (zakázaná položka je vždy skryta, i když zároveň
-odpovídá seznamu povolených položek); pokud seznam povolených položek není prázdný, zůstanou pouze položky, které mu odpovídají.
+Priorita: nejprve je zkontrolován denylist (odmítnutý záznam je vždy skrytý, i když také odpovídá seznamu povolených); když seznam povolených není prázdný, přežijí pouze záznamy, kterým vyhovuje.
 
-## Dva kontrolní body, nikoli jeden
+## Dva škrtící body, ne jeden
 
-Poznatky z #6512 (filtr katalogu založený pouze na `hidePaidModels` stále umožňoval směrovat `auto/*` na
-placený model, protože fond kandidátů kombinace se sestavoval nezávisle) zde platí úplně stejně.
-Predikát pro porovnávání `isModelExposureAllowed()` (`src/shared/utils/modelExposureList.ts`) se
-volá na OBOU místech:
+Lekce z #6512 (katalogový filtr `hidePaidModels` -only stále umožňuje směrování `auto/*` do placeného modelu, protože fond kandidátů na kombo byl vytvořen nezávisle) zde platí identicky. Odpovídající predikát `isModelExposureAllowed()` (`src/shared/utils/modelExposureList.ts`) je volán z BOTH:
 
-- `src/app/api/v1/models/catalog.ts` — samotný výpis `/v1/models`, ve stejných 5 kontrolních bodech pro jednotlivé zdroje,
-  které již kontroluje `shouldHidePaid()` (statické `PROVIDER_MODELS`, synchronizované řádky poskytovatelů,
-  vlastní řádky, řádky založené na aliasech, řádky spravovaných záložních modelů).
-- `open-sse/services/autoCombo/modelExposureFilter.ts::filterModelExposureCandidates()` — voláno
-  z `virtualFactory.ts::buildPreparedPool` ihned po ekvivalentním volání
-  `filterPaidOnlyCandidates()`, takže zakázaný model nemůže být nikdy vybrán ani do fondu kandidátů
-  `auto/*`.
+- `src/app/api/v1/models/catalog.ts` — samotný výpis `/v1/models`, na stejných 5 tlumicích bodech `shouldHidePaid()` každý zdroj již hradla (statické `PROVIDER_MODELS`, synchronizované řádky poskytovatelů, vlastní řádky, řádky zálohované aliasy, řádky spravovaných záložních řádků), plus smyčka nativního kódu Codex (`CODEX_NATIVE_UNPREFIXED_MODELS`) a řádky chatu OpenRouter živého katalogu #20970.
+- `open-sse/services/autoCombo/modelExposureFilter.ts::filterModelExposureCandidates()` — volalo z `virtualFactory.ts::buildPreparedPool`, bezprostředně po ekvivalentním volání `filterPaidOnlyCandidates()`, takže odmítnutý model nelze nikdy vybrat ani do fondu kandidátů `auto/*`.
 
-## Co se NEFILTRUJE
+## Co je filtrováno NOT
 
-Chování odpovídá stávajícímu chování `hideAutoCombos`: ID modelu odeslané **explicitně** (nikoli prostřednictvím `auto/*`
-a nikoli nalezené přes výpis katalogu) není při odesílání nikdy blokováno — filtruje se pouze
-zveřejnění/členství ve fondu kandidátů. Toto je nezávislé na `hidePaidModels`;
-operátor může chtít spravovanou sadu z důvodů, které nijak nesouvisejí s cenou, takže se obě
-nastavení skládají jako nezávislé filtry spojené logickým AND, stejně jako stávající skládání více příznaků v
-`catalog.ts`.
+Zrcadlí stávající chování `hideAutoCombos`: odesláno ID modelu** výslovně** (ne přes `auto/*` a nezjištěno prostřednictvím výpisu katalogu) není při odeslání nikdy blokováno — je filtrováno pouze členství advertisement/candidate-pool. Toto je nezávislé na `hidePaidModels`; operátor může chtít kurátorskou sadu z důvodů, které nemají nic společného s cenou, takže obě nastavení se skládají jako nezávislé filtry AND-ed, stejně jako stávající kompozice s více příznaky v `catalog.ts`.
 
-Export nastavení (`GET /api/settings/export-json`) obsahuje obě pole beze změny, stejně jako jakékoli jiné
-pole nastavení — na rozdíl od filtru exportu kroků kombinace v `hidePaidModels` zde nehrozí riziko
-opětovného načtení: zakázané ID vložené do exportovaného kroku kombinace je explicitní volbou směrování
-samotného operátora, nikoli něčím, co by bylo nutné na hranici exportu odstranit.
+Export nastavení (`GET /api/settings/export-json`) zahrnuje obě pole doslovně, stejně jako jakékoli jiné pole nastavení — na rozdíl od filtru exportu s kombinovaným krokem `hidePaidModels` zde nehrozí žádné riziko rehydratace: odmítnuté id vložené do exportovaného kombinovaného kroku je vlastní explicitní volbou směrování operátora, nikoli něčím, co musí hranice exportu odstranit.
+
+## Výpis pouze pro kombinace (`exposeCombosOnly`)
+
+Samostatný boolean, ve výchozím nastavení také opt-in a `false`, pro nasazení, kde jsou komba veřejným povrchem modelu a poskytovatelé jsou pouze backendy. Když je to `true`, veřejný seznam (`GET /v1/models`, `GET /v1` a další `/v1` zjišťovací cesty postavené na `getUnifiedModelsResponse()`) ponechává pouze řádky s `owned_by: "combo"`: uživatelská komba plus vestavěná `auto/*` komba (pokud `hideAutoCombos` neskryje). Používá stejný test řádků jako klíč `catalogScope: "combos"` a vlastní filtry allow/deny/scope klíče stále platí nahoře.
+
+Zapněte to** Nastavení → Routing → Modely API výpis** , nebo se `PATCH /api/settings {"exposeCombosOnly": true}`.
+
+Stejně jako výše uvedené seznamy mění pouze reklamy:
+
+- explicitní `provider/model` id stále odesílá a `GET /v1/models/{id}` jej stále řeší;
+- katalog přístrojové desky (`GET /api/models/catalog`, používaný výběrčími modelů) není zúžený;
+- nezrcadlí se do `auto/*` kandidátských fondů, takže `auto/*` komba si udrží svůj plný fond.
+
+## Lean katalog (`leanCatalog`)
+
+Volitelný boolean, ve výchozím nastavení `false`, pro klienty, kteří se dusí dlouhým seznamem `/v1/models` plným syntetických variant (#9418, #13562). Jeden přepínač platí pouze pro veřejný zápis:
+
+- `hideAutoCombos` — vestavěná komba `auto/*` nejsou inzerována;
+- `hideNoThinkVariants` — zrcadla `no-think/*` nejsou inzerována;
+- žádné varianty s příponou úsilí (`-low` / `-medium` / `-high`), stejný účinek jako `OMNIROUTE_DISABLE_THINKING_LEVEL_VARIANTS`;
+- pouze kanonické předpony — každý model je uveden jednou pod svým skutečným ID poskytovatele místo dvakrát (také znám jako + canonical). Explicitní dotaz `?prefix=alias|canonical|dual` stále vítězí.
+
+Vaše vlastní komba zůstanou v seznamu. Zapněte to** Nastavení → Routing → Modely API výpis** , nebo se `PATCH /api/settings {"leanCatalog": true}`.
+
+Stejně jako ostatní seznamy na této stránce mění pouze reklamu: každé skryté id je stále směrováno, když je odesláno explicitně, a katalog dashboardu (`GET /api/models/catalog`) není zúžen.
+
+## Poskytovatel v názvech modelů (`catalogProviderInName`)
+
+Volitelný boolean, ve výchozím nastavení `false`, pro klienty, kteří zobrazují pouze `name` modelu, a nemohou tedy určit, ke kterému poskytovateli řádek směřuje (#20369, #4516). Když je to `true`, `name` každého řádku poskytovatele ve veřejném seznamu končí ` · <Provider>`, například `Claude Haiku 5.5 · OpenRouter`. Tento štítek vyžaduje, aby byl povolen příznak `MODEL_CATALOG_INCLUDE_NAMES`, což je jeho výchozí nastavení. Když je tento příznak deaktivován, výpis odstraní `name` z každého řádku, takže přípona se neobjeví, i když je `catalogProviderInName` pravda.
+
+Zapněte to** Nastavení → Routing → Modely API výpis** , nebo se `PATCH /api/settings {"catalogProviderInName": true}`.
+
+Nastavení změní zobrazované názvy a zachová model IDs, směrování a filtry katalogu. Může být povoleno nezávisle na `leanCatalog`.

@@ -13,116 +13,108 @@ katvuse ja vastavusse viimise sammudega.
 
 ---
 
-## Arenduskeskkonna seadistamine
+## Arendusseadistus
 
-### Eeltingimused
+### Eeldused
 
-- **Node.js** `>=22.22.3 <23` või `>=24.0.0 <27` (soovitatav: 24 LTS)
-- **npm** 10+
+- **Node.js** `>=22.22.2 <23` või `>=24.0.0 <27` (soovitatav: 24 LTS)
+- **npm** 10 +
 
-> **npm v11+ kasutajad (Node 24+):** Pärast käsku `npm install` kontrollige, et omamoodulid oleksid installitud:
-> `node -e "require('better-sqlite3')"`. Kui see nurjub veaga `MODULE_NOT_FOUND`,
-> käivitage `npm approve-scripts better-sqlite3 && npm install`. Vaadake
-> [tõrkeotsingut](docs/guides/TROUBLESHOOTING.md#npm-v11-better-sqlite3-not-installed-cannot-find-module).
+> **Windows koos sõlmega 24:** kasutage praegust 24 LTS plaastri väljalaset (vähemalt 24.20.0). Varasemad väljaanded võivad pärast edukaid teste katkeda, kui `--test-force-exit` protsessi sulgeb. Node'i [Windows libuv parandus](https://github.com/nodejs/node/pull/61999) käsitleb seda käitusaegset krahhi; hoidke testiväited ja jooksja väljumise kontrollid lubatud.
 
 - **Git**
 
-### Kloonimine ja installimine
+### Klooni ja installi
 
 ```bash
-git clone https://github.com/diegosouzapw/OmniRoute.git
+git clone https://github.com/cheaper-inference/OmniRoute.git
 cd OmniRoute
-npm install
+npm ci --ignore-scripts
+npm run setup:dev
+```
+
+Kasutage installimiseks kassat, millel on oma sõltuvuspuu. CI npm-versiooni sobitamiseks kasutage nööpnõela [config/ci/toolchain.json](../../../config/ci/toolchain.json).
+
+`setup:dev` valmistab ette lukustatud Bun käivitatava faili, kontrollib installitud natiivseid käitusaegu, sünkroonib `.env` ja installib Husky konksud. Enne integratsioonikomplekti lokaalset käivitamist valmistage ette käivitatav fail OpenCode.
+
+```bash
+node scripts/ci/prepare-install-scripts.mjs --profile opencode-integration
+npm run test:integration
 ```
 
 ### Keskkonnamuutujad
 
-```bash
-# Looge mallist oma .env
-cp .env.example .env
+Käivitage `npm run env:sync`, et luua mallist `.env` või lisada puuduvad kirjed. See genereerib masinale ID soola uue keskkonna jaoks ja säilitab olemasolevad väärtused. Server annab JWT ja API võtmesaladused esimesel käivitamisel.
 
-# Genereerige nõutavad saladused
-echo "JWT_SECRET=$(openssl rand -base64 48)" >> .env
-echo "API_KEY_SECRET=$(openssl rand -hex 32)" >> .env
-```
+Peamised arendusmuutujad:
 
-Peamised arenduseks vajalikud muutujad:
+| Muutuv                 | Arenduse vaikeseade      | Kirjeldus                                                                                                                |
+| ---------------------- | ------------------------ | ------------------------------------------------------------------------------------------------------------------------ |
+| `PORT`                 | `20128`                  | Serveri port                                                                                                             |
+| `NEXT_PUBLIC_BASE_URL` | `http://localhost:20128` | Esiosa põhi URL                                                                                                          |
+| `JWT_SECRET`           | (loodud käivitamisel)    | JWT allkirjastamise saladus                                                                                              |
+| `INITIAL_PASSWORD`     | _(määramata)_            | Valikuline esmakäivituse parool; jätke liitumisviisardi jaoks määramata (ühekordne alglaadimisluba logides off-loopback) |
+| `APP_LOG_LEVEL`        | `info`                   | Logi paljusõnalisuse tase                                                                                                |
 
-| Muutuja                | Arenduse vaikeväärtus    | Kirjeldus                    |
-| ---------------------- | ------------------------ | ---------------------------- |
-| `PORT`                 | `20128`                  | Serveri port                 |
-| `NEXT_PUBLIC_BASE_URL` | `http://localhost:20128` | Kasutajaliidese baas-URL     |
-| `JWT_SECRET`           | (genereerige ülal)       | JWT allkirjastussaladus      |
-| `INITIAL_PASSWORD`     | `CHANGEME`               | Esimese sisselogimise parool |
-| `APP_LOG_LEVEL`        | `info`                   | Logimise detailsusaste       |
+### Armatuurlaua sätted
 
-### Juhtpaneeli seaded
+Armatuurlaud pakub UI lüliteid funktsioonide jaoks, mida saab konfigureerida ka keskkonnamuutujate kaudu:
 
-Juhtpaneel pakub funktsioonide jaoks kasutajaliidese lüliteid, mida saab seadistada ka keskkonnamuutujate kaudu:
+| Asukoha määramine | Lülita            | Kirjeldus                        |
+| ----------------- | ----------------- | -------------------------------- |
+| Seaded → Advanced | Silumisrežiim     | Luba silumistaotluste logid (UI) |
+| Seaded → Üldine   | Külgriba nähtavus | Show/hide külgriba sektsioonid   |
 
-| Seadistuse asukoht | Lüliti            | Kirjeldus                        |
-| ------------------ | ----------------- | -------------------------------- |
-| Seaded → Täpsemad  | Silumisrežiim     | Luba silumispäringute logid (UI) |
-| Seaded → Üldine    | Külgriba nähtavus | Kuva või peida külgriba jaotised |
+Need sätted salvestatakse andmebaasi ja jäävad püsima ka taaskäivitamisel, alistades seadistamisel env var vaikeseaded.
 
-Need seaded salvestatakse andmebaasi ja säilivad taaskäivitamiste vahel, alistades määramise korral keskkonnamuutujate vaikeväärtused.
-
-### Kohalik käitamine
+### Kohalik jooksmine
 
 ```bash
-# Arendusrežiim (automaatne taaslaadimine)
+# Development mode (hot reload)
 npm run dev
 
-# Tootmisversiooni koostamine
-npm run build    # next build → .build/next/, seejärel assembleStandalone → dist/
+# Production build
+npm run build    # next build → .build/next/ then assembleStandalone → dist/
 npm run start
 
-# Kiire ainult taustsüsteemi/API kompileerimine panustaja muudatuste jaoks
+# Fast backend/API-only compile for contributor changes
 npm run build:contributor
 
-# Väljalaske koostamine (puhas uuesti koostamine + HEAD-i kontrolltähis — juurutamiseks nõutav)
-npm run build:release   # rm -rf .build dist && build + kirjutab faili dist/BUILD_SHA
+# Release build (clean rebuild + HEAD sentinel — required for deploy)
+npm run build:release   # rm -rf .build dist && build + writes dist/BUILD_SHA
 
-# Levinud pordi konfiguratsioon
+# Common port configuration
 PORT=20128 NEXT_PUBLIC_BASE_URL=http://localhost:20128 npm run dev
 ```
 
-Panustaja koostamine teostab ainult kompileerimise valideerimise: see ei pane kokku eraldiseisvat
-distributsiooni ega koosta valikulisi omapakenduse ressursse. Kasutage tavalist tootmisversiooni koostamist, kui
-peate valideerima tarnitavat komplekti.
+Kaasautori järg teostab ainult kompileerimist: see ei koosta eraldiseisvat distributsiooni ega koosta valikulisi natiivseid pakendivarasid. Tarnitava komplekti kinnitamiseks kasutage tavalist tootmisjärku.
 
-### Koostamisväljundi paigutus
+### Ehitage väljundi paigutus
 
-| Kataloog  | Sisu                                                                                   | Versioonihalduses |
-| --------- | -------------------------------------------------------------------------------------- | ----------------- |
-| `src/`    | Rakenduse lähtekood (TypeScript / TSX)                                                 | Jah               |
-| `.build/` | Vahefailid — käsu `next build` väljund (gitignore'itud, `distDir = .build/next`)       | Ei                |
-| `dist/`   | Tarnitav komplekt — pannakse kokku funktsiooniga `assembleStandalone` (gitignore'itud) | Ei                |
+| Kataloog  | Sisu                                                                            | Jälgitud |
+| --------- | ------------------------------------------------------------------------------- | -------- |
+| `src/`    | Rakenduse allikas (TypeScript / TSX)                                            | Jah      |
+| `.build/` | Vahepealsed — `next build` väljund (gitignoositud, `distDir = .build/next`)     | Ei       |
+| `dist/`   | Tarnitav — komplekt, mille on kokku pannud `assembleStandalone` (gitignoositud) | Ei       |
 
-Koostamiskonveier töötab ühe läbimisega:
+Ehitatav torujuhe on ühekordne:
 
 ```
 npm run build
-  └─ next build → .build/next/standalone  (Next.js-i väljund)
-  └─ assembleStandalone()                 (kopeerib eraldiseisva versiooni + staatilised failid + avalikud failid + omavarad)
-       └─ väljund: dist/                   (server.js, .next/static/, public/, node_modules/)
+  └─ next build → .build/next/standalone  (Next.js output)
+  └─ assembleStandalone()                 (copies standalone + static + public + native assets)
+       └─ output: dist/                   (server.js, .next/static/, public/, node_modules/)
 ```
 
-`npm run build:release` puhastab esmalt ka mõlemad kataloogid ja kirjutab
-juurutuse tervikluse kontrolltähisena faili `dist/BUILD_SHA` (= `git rev-parse --short HEAD`).
+Lisaks puhastab `npm run build:release` esmalt mõlemad kataloogid ja kirjutab `dist/BUILD_SHA` (= `git rev-parse --short HEAD`) juurutamise terviklikkuse valvurina.
 
-`npm run build:contributor` kasutab ainult taustsüsteemi koostamisprofiili. See asendab koostamise ajaks
-juhtpaneeli UI failid ajutiselt asendusfailidega, säilitab API marsruutide töötlejad ja taastab algsed failid
-pärast koostamist. Kasutage käsku `npm run build` muudatuste puhul, mis mõjutavad juhtpaneeli UI-d, või täielikuks
-väljalaske valideerimiseks; panustaja profiil ei asenda väljalaske koostamist.
+`npm run build:contributor` kasutab ainult taustaprogrammi ehitusprofiili. See sulgeb ajutiselt armatuurlaua UI failid ehitamise ajal, säilitab API marsruudi töötlejad ja taastab pärast ehitamist algsed failid. Kasutage `npm run build` muudatuste jaoks, mis mõjutavad armatuurlauda UI või versiooni täielikuks kinnitamiseks; kaasautori profiil ei asenda versiooni järgu.
 
-> **Märkus VPS-i juurutamise kohta:** kaugkujutise kataloog `/usr/lib/node_modules/omniroute/app/`
-> ei ole muutunud. Juurutusoskused sünkroonivad käsuga rsync kataloogi `dist/` sisu sinna.
-> Muutus ainult hoidlasisese koostamisväljundi asukoht (`app/` → `dist/`).
+> **VPS juurutamise märkus:** kaugkujutise kataloog `/usr/lib/node_modules/omniroute/app/` on muutumatu. Juurutusoskused sünkroonivad sellesse `dist/` sisu. Teisaldatud on ainult reposisene ehituse väljundtee (`app/` → `dist/`).
 
-Vaikimisi URL-id:
+Vaikimisi URLs:
 
-- **Juhtpaneel**: `http://localhost:20128/dashboard`
+- **Armatuurlaud** : `http://localhost:20128/dashboard`
 - **API**: `http://localhost:20128/v1`
 
 ---
@@ -172,88 +164,88 @@ Ulatused (v3.8): `db`, `sse`, `oauth`, `dashboard`, `api`, `cli`, `docker`, `ci`
 
 ---
 
-## Testide käitamine
+## Testide jooksmine
 
 ```bash
-# Kõik testid (ühiktestid + vitest + ökosüsteem + e2e)
+# All tests (unit + vitest + ecosystem + e2e)
 npm run test:all
 
-# Üks testifail (Node.js-i sisseehitatud testikäitaja — enamik teste kasutab seda)
+# Single test file (Node.js native test runner — most tests use this)
 node --import tsx/esm --test tests/unit/your-file.test.ts
 
-# Ainult sinu muudatusest mõjutatud ühiktestid (sama TIA valija nagu CI kontrollis, #8084)
-npm run test:scoped            # viimase commiti muudatused (või tööpuu muudatused)
-npm run test:scoped:staged     # ainult etapistatud muudatused — sobib hästi commiti-eelse käitusega
-npm run test:scoped:full       # loo esmalt uuesti impordigraafi kaart (pärast failide lisamist/teisaldamist)
-# Väljumiskood 1 + „käita kogu komplekt“ tähendab, et muutus keskne fail (tsconfig, package.json, …) või
-# kaardistamata lähtekood — valija rakendab turvalist tõrget ega jäta kunagi midagi märkamatult vahele.
+# Only the unit tests impacted by your change (same TIA selector as the CI gate, #8084)
+npm run test:scoped            # changes in the last commit (or the working tree)
+npm run test:scoped:staged     # staged changes only — pairs well with a pre-commit run
+npm run test:scoped:full       # rebuild the import-graph map first (after adding/moving files)
+# Exit 1 + "run the full suite" means a hub file (tsconfig, package.json, …) or an
+# unmapped source changed — the selector fails safe, it never silently skips.
 
-# Vitest (MCP server, autoCombo, vahemälu)
+# Vitest (MCP server, autoCombo, cache)
 npm run test:vitest
 
-# E2E-testid (nõuab Playwrighti)
+# E2E tests (requires Playwright)
 npm run test:e2e
 
-# Protokolliklientide E2E (MCP transpordid, A2A)
+# Protocol clients E2E (MCP transports, A2A)
 npm run test:protocols:e2e
 
-# Ökosüsteemi ühilduvustestid
+# Ecosystem compatibility tests
 npm run test:ecosystem
 
-# Katvuse kontroll: 60% lausetest/ridadest/funktsioonidest/harudest
+# Full-suite coverage with the 60% floor (the blocking bar is the CI ratchet, see "Coverage notes")
 npm run test:coverage
 npm run coverage:report
 
-# Lintimise + vorminduse kontroll
+# Lint + format check
 npm run lint
 npm run check
 
-# Kontrollitud päris ülesvoolu kombinatsiooni suitsutest (nõuab VPS-i juurdepääsu + päris teenusepakkuja krediiti)
-# Pöördub PÄRIS teenusepakkujate poole — maksab veidi. Seda EI käitata KUNAGI CI-s. Ilma kontrollmuutujata jäetakse test korrektselt vahele.
-# Nõuab: ssh root@192.168.0.15 juurdepääsu (laadib VPS-ist kirjutuskaitstud DB hetktõmmise).
+# Gated real-upstream combo smoke (requires VPS access + real provider credits)
+# Hits REAL providers — costs a little. NEVER runs in CI. Skips cleanly without the gate.
+# Needs: ssh root@192.168.0.15 access (sources a read-only DB snapshot from the VPS).
 RUN_COMBO_LIVE=1 npm run test:combo:live
 
-# 3. etapi VPS-i reaalne suitsutest — tavalised Node ESM-i skriptid, mis pöörduvad otse töötava .15 serveri poole.
-# Nõuab: ssh root@192.168.0.15 juurdepääsu (kombinatsioonid luuakse/eemaldatakse SSH kaudu sqlite'is).
-# Pöördub PÄRIS teenusepakkujate poole (väike kulu). Loob/kustutab ainult __live_test__* kombinatsioone. Seda EI käitata KUNAGI CI-s.
-# REQUIRE_API_KEY=false serveris .15, seega API-võtit pole vaja, kuid kasutab määramise korral väärtusi COMBO_LIVE_BASE_URL / COMBO_LIVE_API_KEY.
-npm run test:combo:live:vps              # 7 HTTP-stsenaariumi (prioriteet/tsükliline/kaalutud/kulu/fusioon/automaatne + seisund)
-npm run test:combo:live:vps:failover     # lisab päris teenusepakkujatevahelise tõrkesiirde stsenaariumi (kokku 8)
+# Phase-3 VPS live smoke — plain Node ESM scripts, hit the live .15 server directly.
+# Requires: ssh root@192.168.0.15 access (combos created/torn down via SSH sqlite).
+# Hits REAL providers (small cost). Creates/deletes only __live_test__* combos. NEVER runs in CI.
+# REQUIRE_API_KEY=false on .15 so no API key needed, but honors COMBO_LIVE_BASE_URL / COMBO_LIVE_API_KEY if set.
+npm run test:combo:live:vps              # 7 HTTP scenarios (priority/round-robin/weighted/cost/fusion/auto + health)
+npm run test:combo:live:vps:failover     # adds a real cross-provider failover scenario (8 total)
 ```
 
-Märkused katvuse kohta:
+Kattemärkmed:
 
-- `npm run test:coverage` mõõdab peamise ühiktestide komplekti lähtekoodi katvust, välistab `tests/**` ja hõlmab `open-sse/**`
-- Pull Requestid peavad säilitama katvuse kontrollis lausete/ridade/funktsioonide/harude katvuse tasemel **60%+**
-- Kui PR muudab tootmiskoodi kataloogis `src/`, `open-sse/`, `electron/` või `bin/`, tuleb samas PR-is lisada või värskendada automatiseeritud teste
-- `npm run coverage:report` väljastab viimase katvuskäituse üksikasjaliku failipõhise aruande
-- `npm run test:coverage:legacy` säilitab ajalooliseks võrdluseks vanema mõõdiku
-- Katvuse parandamise etapiviisilist tegevuskava kirjeldab `docs/ops/COVERAGE_PLAN.md`
+- `npm run test:coverage` tühjendab `coverage/` enne `c8` käivitamist. See mõõdab põhiseadme testkomplekti allika katvust, ei sisalda `tests/**` ja sisaldab `open-sse/**`.
+- Selle `--check-coverage` lipud jõustavad 60% statements/lines/functions/branches. See on [`AGENTS.md`](../../../AGENTS.md) kõva reegli 9 absoluutne alammäär, mitte riba, mis otsustab tõmbetaotluse.
+- Blokeerimisriba on katvuse põrkmehhanism: `coverage.*` mõõdikud [`config/quality/quality-baseline.json`](../../../config/quality/quality-baseline.json), mida hinnatakse CI** Katvus** kontrollida. Lugege praeguseid väärtusi sellest failist, mitte dokumendist: väljalase pingutab neid nupuga `npm run quality:ratchet -- --update`. Jooks, mis läbib 60% põrandat, võib põrkmehhanismi siiski ebaõnnestuda.
+- Tavalisel arendusmasinal ei pruugi monoliitne `npm run test:coverage` lõppeda. Kogu komplekt kirjutab kümneid gigabaiteid töötlemata V8 katvust ja `c8` voldib selle töö lõpus kokku. CI seda nii ei käivita. Iga üksuse killu voldib oma katvuse ja Katvuse töö ühendab killu tulemused üheks aruandeks ( [`docs/architecture/QUALITY_GATES.md`](docs/architecture/QUALITY_GATES.md), jaotised "Ühiku katvus: ühendatud killu kohta" ja "Katvuse põrkratas töötab `test-coverage`").
+- Tõmbetaotluse otsustava tulemuse lugemiseks avage see** Katvus** kontrollida. Töö kokkuvõte sisaldab katvuse aruannet ja põrkmehhanismi tulemust ning `coverage-report` artefakt sisaldab `coverage-summary.json` ja `coverage-report.md`. Töö töötab ainult siis, kui iga üksuse killu jooksis ja läbis. Tõmbetaotluse mustandi korral liigitab CI koodimuudatusteta või punase killu järel,** Katvus** kuvatakse vahelejäetuna, ilma kokkuvõtte või artefaktita. Mitte-mustandi tõmbetaotlusel, mis muudab koodi ja mis avati selle hoidla harust, on the**PR katvuse kommentaar** tööpostitab aruande kommentaarina. Kui katvus ei käivitunud, ütleb see kommentaar, et katvuse artefakt polnud saadaval.
+- Kui PR muudab tootmiskoodi `src/`, `open-sse/`, `electron/` või `bin/`, peab see lisama või värskendama automaatteste samas PR
+- `npm run coverage:report` prindib üksikasjaliku fail-failipõhise aruande viimasest levialast
+- `npm run test:coverage:legacy` säilitab ajaloolise võrdluse jaoks vanema mõõdiku
+- Katvuse järkjärgulise parandamise tegevuskava leiate saidilt `docs/ops/COVERAGE_PLAN.md`
 
-### Pull Requesti nõuded
+### Tõmbetaotluse nõuded
 
-Enne PR-i avamist kasuta juhendit
-[Contribution Golden Path](docs/ops/CONTRIBUTION_GOLDEN_PATH.md), et käitada tehtud
-muudatustele keskenduv tsükkel. Täielik ühiktestide komplekt (4 CI jaotist), Vitest, **60%+**
-katvuse kontroll ja tootmisjärk on CI vastutusel — nende kohalik käitamine ei anna lisateavet,
-mida PR-i kontrollid juba ei annaks, ning väiksemates masinates võib see süsteemi üle koormata (#8084):
+Enne PR avamist kasutage [panuse kuldset rada](docs/ops/CONTRIBUTION_GOLDEN_PATH.md), et käivitada fookustsükkel, mida muutsite. Täielik ühikukomplekt (killutatud CI, vt [`docs/architecture/QUALITY_GATES.md`](docs/architecture/QUALITY_GATES.md) ), Vitest, katvuse põrand ja põrkmehhanism (vt ülalpool jaotist "Katvuse märkused") ning tootmisversioon on CI vastutusel. — nende kohapeal käitamine ei lisa signaali, mida PR -kontrollid teile juba ei anna, ja väiksematel masinatel võib see hosti küllastada: (#8084).
 
-- Käita oma muudatust katvaid testifaile: `node --import tsx/esm --test tests/unit/<file>.test.ts`
-- Käita `npm run lint`
-- Tootmiskoodi muutmisel lisa või värskenda samas PR-is automatiseeritud teste
-- Kui tootmiskood muutus, lisa muudetud või lisatud testifailid PR-i kirjeldusse
-- Kontrolli PR-is SonarQube'i tulemust, kui projekti saladused on CI-s seadistatud
+- Käivitage muudatust hõlmavad testfailid: `node --import tsx/esm --test tests/unit/<file>.test.ts`
+- Jookse `npm run lint`
+- Kaasake või värskendage automaatteste samasse PR, kui tootmiskood muutub
+- Pange `node:test` failides kõik tipptasemel `await` (nt `await import(...)`) enne esimest `test()` / `describe()`: `--test-force-exit` all ei saa pärast seda registreeritud testid vaikselt kunagi käivitada (#18045; jõustab `npm run check:test-tla-order`)
+- Tootmiskoodi muutmisel lisage muudetud või lisatud testfailid PR kirjeldusse
+- Kontrollige SonarQube tulemust PR, kui projekti saladused on CI konfigureeritud
 
-Testide praegune olek: **122 ühiktestifaili**, mis hõlmavad järgmist:
+Testi praegune olek:** 122 ühikut testfaile** katab:
 
-- Teenusepakkujate tõlkijad ja vormingute teisendamine
-- Kiiruse piiramine, kaitselüliti ja tõrkekindlus
-- Semantiline vahemälu, idempotentsus ja edenemise jälgimine
-- Andmebaasitoimingud ja skeem (21 DB moodulit)
-- OAuthi vood ja autentimine
-- API otspunktide valideerimine (Zod v4)
+- Pakkuja tõlkijad ja vormingu teisendamine
+- Kiiruse piiramine, kaitselüliti ja vastupidavus
+- Semantiline vahemälu, idempotentsus, edenemise jälgimine
+- Andmebaasi toimingud ja skeem (21 DB moodulit)
+- OAuth vood ja autentimine
+- API lõpp-punkti valideerimine (Zod v4)
 - MCP serveri tööriistad ja ulatuse jõustamine
-- Mälu- ja oskustesüsteemid
+- Mälu ja oskuste süsteemid
 
 ---
 
@@ -296,68 +288,70 @@ Vaata `open-sse/utils/stream.ts` ja `open-sse/utils/streamHandler.ts` rakendatud
 ```
 src/                        # TypeScript (.ts / .tsx)
 ├── app/                    # Next.js 16 App Router
-│   ├── (dashboard)/        # Dashboard lehed (23 sektsiooni)
-│   ├── api/                # API marsruudid (51 kataloogi)
-│   └── login/              # Autentimise lehed (.tsx)
-├── domain/                 # Poliitika mootor (policyEngine, comboResolver, costRules, jne)
-├── lib/                    # Põhiline äriloogika (.ts)
-│   ├── a2a/                # Agent-to-Agent v0.3 protokolli server
-│   ├── acp/                # Agent Communication Protocol registri
-│   ├── compliance/         # Vastavuse poliitika mootor
-│   ├── db/                 # SQLite domeeni moodulid + 130 migreerimist
-│   ├── memory/             # Pidev konversatsioonimälu
-│   ├── oauth/              # OAuth pakkujad, teenused ja utiliidid
-│   ├── skills/             # Laiendatav oskuste raamistik
-│   ├── usage/              # Kasutuse jälgimine ja kulude arvutamine
-│   └── localDb.ts          # Ainult re-eksporti kihi — kunagi ei lisa loogikat siia
-├── middleware/              # Päringu middleware (promptInjectionGuard)
-├── mitm/                   # MITM proksi (sert, DNS, sihtmarsruutimine)
+│   ├── (dashboard)/        # Dashboard pages (23 sections)
+│   ├── api/                # API routes (51 directories)
+│   └── login/              # Auth pages (.tsx)
+├── domain/                 # Policy engine (policyEngine, comboResolver, costRules, etc.)
+├── lib/                    # Core business logic (.ts)
+│   ├── a2a/                # Agent-to-Agent v0.3 protocol server
+│   ├── acp/                # Agent Communication Protocol registry
+│   ├── compliance/         # Compliance policy engine
+│   ├── db/                 # SQLite domain modules + 130 migrations
+│   ├── memory/             # Persistent conversational memory
+│   ├── oauth/              # OAuth providers, services, and utilities
+│   ├── skills/             # Extensible skill framework
+│   ├── usage/              # Usage tracking and cost calculation
+│   └── localDb.ts          # Re-export layer only — never add logic here
+├── middleware/              # Request middleware (promptInjectionGuard)
+├── mitm/                   # MITM proxy (cert, DNS, target routing)
 ├── shared/
-│   ├── components/         # React komponendid (.tsx)
-│   ├── constants/          # Pakkuja definitsioonid (329), MCP skoobid, 19 marsruutimisstrategiat
-│   ├── utils/              # Ringi katkestaja, sanitaizer, autentimise abid
-│   └── validation/         # Zod v4 skeemid
-└── sse/                    # SSE proksi pipeline
+│   ├── components/         # React components (.tsx)
+│   ├── constants/          # Provider definitions (329), MCP scopes, 22 routing strategies
+│   ├── utils/              # Circuit breaker, sanitizer, auth helpers
+│   └── validation/         # Zod v4 schemas
+└── sse/                    # SSE proxy pipeline
 
-open-sse/                   # @omniroute/open-sse tööruum
-├── executors/              # 89 eksikuteeri implementatsiooni moodulit
-├── handlers/               # 11 päringu käsitlejat (vestlus, vastused, embeddings, pildid, jne)
-├── mcp-server/             # MCP server (110 unikaalset tööriista, 3 transpordi, 33 skoobi)
-├── services/               # 178 ülemise taseme teenust (combo, autoCombo, rateLimitManager, jne)
-├── translator/             # Formaadi tõlkijad (OpenAI ↔ Claude ↔ Gemini ↔ Responses ↔ Ollama)
-├── transformer/            # Responses API transformeri
-└── utils/                  # 22 utiliidi moodulit (voog, TLS, proksi, logimine)
+open-sse/                   # @omniroute/open-sse workspace
+├── executors/              # 150 executor modules (executor classes + per-provider helpers)
+├── handlers/               # 11 request handlers (chat, responses, embeddings, images, etc.)
+├── mcp-server/             # MCP server (110 unique tools, 3 transports, 33 scopes)
+├── services/               # 178 top-level services (combo, autoCombo, rateLimitManager, etc.)
+├── translator/             # Format translators (OpenAI ↔ Claude ↔ Gemini ↔ Responses ↔ Ollama)
+├── transformer/            # Responses API transformer
+└── utils/                  # 22 utility modules (stream, TLS, proxy, logging)
 
-electron/                   # Electroni töölauarakendus (cross-platform)
+electron/                   # Electron desktop app (cross-platform)
 
 tests/
-├── unit/                   # Node.js test runner (1,574 testifaili)
-├── integration/            # Integratsioonitestid
-├── e2e/                    # Playwright testid
-├── security/               # Turvatestid
-├── translator/             # Tõlke-spetsiifilised testid
-└── load/                   # Koormustestid
+├── unit/                   # Node.js test runner (1,574 test files)
+├── integration/            # Integration tests
+├── e2e/                    # Playwright tests
+├── security/               # Security tests
+├── translator/             # Translator-specific tests
+└── load/                   # Load tests
 
 docs/
-├── adr/                     # Arhitektuuripõhiste otsuste kirjed
-├── architecture/            # Süsteemi arhitektuur ja vastupidavus
-├── comparison/              # OmniRoute vs alternatiivid
-├── compression/             # Pakkimise juhised ja reeglid
-├── dev/                     # Arendamise juhised
-├── diagrams/                # Arhitektuuridiagrammid
+├── adr/                     # Architecture Decision Records
+├── architecture/            # System architecture & resilience
+├── comparison/              # OmniRoute vs alternatives
+├── compression/             # Compression guides & rules
+├── dev/                     # Development guides
+├── diagrams/                # Architecture diagrams
 ├── frameworks/              # MCP, A2A, OpenCode, Memory, Skills
-├── guides/                  # Kasutajajuhend, Docker, seadistamine, tõrkeotsing
-├── i18n/                    # Rahvusvahelised README tõlked
-├── marketing/               # Turundusmaterjalid
-├── ops/                     # Juurutamine, proksi, katvus, väljalasked
-├── providers/               # Pakkuja-spetsiifilised dokumendid
-├── reference/               # API viide, keskkonna muutujad, CLI tööriistad, tasuta kihid
-├── releases/                # Väljalaskemärkmed
-├── routing/                 # Auto-combo mootor, põhjenduse uuesti mängimine
-├── screenshots/             # Dashboardi ekraanipildid
-├── security/                # Kaitsekaitsed, vastavus, saladus, märgid
-└── specs/                   # Disainispetsifikatsioonid
+├── guides/                  # User guide, Docker, setup, troubleshooting
+├── i18n/                    # Internationalized README translations
+├── marketing/               # Marketing materials
+├── ops/                     # Deployment, proxy, coverage, releases
+├── providers/               # Provider-specific docs
+├── reference/               # API reference, env vars, CLI tools, free tiers
+├── releases/                # Release notes
+├── routing/                 # Auto-combo engine, reasoning replay
+├── screenshots/             # Dashboard screenshots
+├── security/                # Guardrails, compliance, stealth, tokens
+└── specs/                   # Design specs
 ```
+
+---
 
 ## Uue tarnija lisamine
 
@@ -395,22 +389,48 @@ Kirjuta üksiktestid `tests/unit/` kataloogi, kattes vähemalt:
 
 ---
 
-## Tõmbetaotluse kontrollnimekiri
+## Parandage tasuta pakett 10 minutiga
 
-- [ ] Testid läbivad edukalt (`npm test`)
-- [ ] Lintimine läbib edukalt (`npm run lint`)
-- [ ] Järk õnnestub (`npm run build`)
-- [ ] Uutele avalikele funktsioonidele ja liidestele on lisatud TypeScripti tüübid
-- [ ] Puuduvad kõvakodeeritud saladused või varuväärtused
-- [ ] Avalikud ülesvoolu pääsutunnused on manustatud `resolvePublicCred()` kaudu (vt [`docs/security/PUBLIC_CREDS.md`](./docs/security/PUBLIC_CREDS.md)), mitte kunagi literaalidena
-- [ ] Veavastused läbivad `buildErrorBody()` / `sanitizeErrorMessage()` — vastuste kehades pole töötlemata pinujälgi (vt [`docs/security/ERROR_SANITIZATION.md`](./docs/security/ERROR_SANITIZATION.md))
-- [ ] Kestakäsud (`exec` / `spawn`) edastavad käitusaegsed väärtused `env` kaudu, mitte stringinterpolatsiooni abil
-- [ ] Kõik sisendid on valideeritud Zodi skeemidega
-- [ ] Kasutajale nähtavate muudatuste jaoks on lisatud muudatuste logi **fragment** asukohta `changelog.d/{features|fixes|maintenance}/<PR>-<slug>.md` (vt [`changelog.d/README.md`](./changelog.d/README.md)) — ärge muutke faili `CHANGELOG.md` otse; fragmendid koondatakse väljalaske ajal ega lähe tõmbetaotluste vahel kunagi konflikti
-- [ ] Dokumentatsioon on värskendatud (kui kohaldatav)
-- [ ] Uusi CodeQL-i / saladuste skannimise hoiatusi pole avatud või iga hoiatus on tagasi lükatud tehnilise põhjendusega, mis viitab asjakohasele dokumendile kataloogis `docs/security/`
-- [ ] Alamprotsesse käivitavad marsruudid (`/api/mcp/`, `/api/cli-tools/runtime/`) on failis `src/server/authz/routeGuard.ts` liigitatud funktsiooniga `isLocalOnlyPath()` — vt [ranget reeglit nr 15](docs/security/ROUTE_GUARD_TIERS.md)
-- [ ] Sissekannete sõnumites pole tehisintellekti/roboti `Co-authored-by` järelridu (range reegel nr 16) — inimkaastöötajaid, kelle tööd taaskasutatakse, tunnustatakse standardsete `Co-authored-by: Name <email>` järelridadega
+1. Avage teenusepakkuja ametlik leht. Kopeerige muudatust näitav lause või JSON väli.
+2. Leidke `open-sse/config/freeModelCatalog.data.ts` rida. Vajadusel värskendage `monthlyTokens`, `freeType` või IDs. Värskendage `// evidence:` kommentaari URL, kuupäeva ja tsitaadiga. Määrake `FREE_CATALOG_CURATED_AT` allika kontrollimise kuupäevaks.
+3. Rea jaoks, mis annab endiselt tasuta juurdepääsu, käivitage abimees koos värskendatud pakkuja ja mudeliga IDs ning ametliku allikaga URL.
+
+   ```bash
+   npm run quality:evidence-stub -- --provider '<id>' --model '<id>' --url '<url>' --source-type public-page
+   ```
+
+   Lisage JSON `evidence` massiivi `config/quality/free-catalog-evidence.json`, asendades selle rea kõik kirjed. Soovi korral täitke iga `TODO` allika väljavõtte, kokkuvõtte, piirangute ja oma nime või GitHub käepidemega. Eemaldage rea vana võti `debt`, kui see on olemas. Eemaldage mudeli IDs aegunud kirjed, mis eemaldati, nimetati ümber või märgiti `discontinued`.
+
+4. Värskendage samas PR teenusepakkuja sondi `scripts/quality/catalog-drift/manifest.json`. Värskendage eeldatavat fraasi või JSON väidet, `excerpt.sha256_16` ja `backs` vastavalt vajadusele. Lisage sond, kui pakkujal seda pole. Kasutage teenusepakkuja enda domeeni lehe avalikku GET või API. Kui tänane allikas on kataloogiga vastuolus ja parandus peab ootama, ärge muutke selle peitmiseks `backs` d. Öelge see väljaandes ja PR kirjelduses. Kui sond tuvastab pärast probleemi lõpetamist endiselt sama muutust, kommenteerib detektor, et sond näeb endiselt vana lähtejoont.
+5. Käivitage mõlemad kontrollid.
+
+   ```bash
+   npm run check:free-catalog-evidence
+   node --import tsx/esm --test tests/unit/catalog-drift-live-manifest.test.ts
+   ```
+
+6. Avage PR ja lisage selle kirjeldusse `Closes #<issue>`.
+
+[Teatage tasuta paketi muudatusest](https://github.com/cheaper-inference/OmniRoute/issues/new?template=free_tier_change.yml). Kui probleemide kirjutamine on lubatud, avab igapäevane detektor `catalog-drift` probleeme, mida igaüks saab tuvastada.
+
+---
+
+## Tõmmake päringu kontrollnimekiri
+
+- [ ] Testid läbisid (`npm test`)
+- [ ] Linting passid (`npm run lint`)
+- [ ] Ehitamine õnnestub (`npm run build`)
+- [ ] TypeScript tüübid on lisatud uute avalike funktsioonide ja liideste jaoks
+- [ ] Ei mingeid kodeeritud saladusi ega varuväärtusi
+- [ ] `resolvePublicCred()` kaudu manustatud avalikud ülesvoolu mandaadid (vt [`docs/security/PUBLIC_CREDS.md`](./docs/security/PUBLIC_CREDS.md) ), mitte kunagi literaalidena
+- [ ] Vea vastused suunatakse läbi `buildErrorBody()` / `sanitizeErrorMessage()` — vastuse kehades pole töötlemata pinu jälgi (vt [`docs/security/ERROR_SANITIZATION.md`](./docs/security/ERROR_SANITIZATION.md) )
+- [ ] Shellikäsud (`exec` / `spawn`) edastavad käitusaja väärtused `env`, mitte stringi interpolatsiooni kaudu
+- [ ] Kõik sisendid on kinnitatud Zod skeemidega
+- [ ] Muudatuste logi** fragment** lisatud `changelog.d/{features|fixes|maintenance}/<PR>-<slug>.md` alla kasutajale suunatud muudatuste jaoks (vt [`changelog.d/README.md`](../../../changelog.d/README.md) ) — do** mitte** muuda `CHANGELOG.md` otse; fragmendid koondatakse vabastamise ajal ja need ei ole kunagi vastuolus PRs vahel
+- [ ] Dokumentatsiooni uuendatud (kui see on kohaldatav)
+- [ ] Ühtegi uut CodeQL / salajase skannimise märguannet ei avatud või neist ei loobutud tehnilise põhjendusega, mis viitab asjakohasele `docs/security/` dokile
+- [ ] Marsruudid , mis tekitavad alamprotsesse (`/api/mcp/`, `/api/cli-tools/runtime/`) klassifitseeritud `isLocalOnlyPath()` `src/server/authz/routeGuard.ts` — vt [kõva reeglit #15](docs/security/ROUTE_GUARD_TIERS.md)
+- [ ] Kinnitussõnumites pole AI/bot `Co-authored-by` treilereid (Hard Rule #16) — kaastöötajaid, kelle tööd taaskasutatakse, tunnustatakse standardsete `Co-authored-by: Name <email>` treileritega
 
 ---
 
@@ -426,8 +446,8 @@ Seejärel kasuta töövooge `/deploy-vps-*-cc`, mis kasutavad rsync-i `dist/` ed
 
 ## Abi saamine
 
-- **Arhitektuur**: Vaadake faili [`docs/architecture/ARCHITECTURE.md`](docs/architecture/ARCHITECTURE.md)
-- **API viitedokumentatsioon**: Vaadake faili [`docs/reference/API_REFERENCE.md`](docs/reference/API_REFERENCE.md)
-- **Turbedokumentatsioon**: [`docs/security/CLI_TOKEN.md`](docs/security/CLI_TOKEN.md), [`docs/security/ROUTE_GUARD_TIERS.md`](docs/security/ROUTE_GUARD_TIERS.md), [`docs/security/ERROR_SANITIZATION.md`](docs/security/ERROR_SANITIZATION.md), [`docs/security/PUBLIC_CREDS.md`](docs/security/PUBLIC_CREDS.md)
-- **Käitlusdokumentatsioon**: [`docs/ops/SQLITE_RUNTIME.md`](docs/ops/SQLITE_RUNTIME.md)
-- **Probleemid**: [github.com/diegosouzapw/OmniRoute/issues](https://github.com/diegosouzapw/OmniRoute/issues)
+- **Arhitektuur** : Vt [`docs/architecture/ARCHITECTURE.md`](docs/architecture/ARCHITECTURE.md)
+- **API viide** : Vt [`docs/reference/API_REFERENCE.md`](docs/reference/API_REFERENCE.md)
+- **Turvadokumendid** : [`docs/security/CLI_TOKEN.md`](docs/security/CLI_TOKEN.md), [`docs/security/ROUTE_GUARD_TIERS.md`](docs/security/ROUTE_GUARD_TIERS.md), [`docs/security/ERROR_SANITIZATION.md`](docs/security/ERROR_SANITIZATION.md), [`docs/security/PUBLIC_CREDS.md`](docs/security/PUBLIC_CREDS.md)
+- **Opsi dokumendid** : [`docs/ops/SQLITE_RUNTIME.md`](docs/ops/SQLITE_RUNTIME.md)
+- **Probleemid** : [github.com/cheaper-inference/OmniRoute/issues](https://github.com/cheaper-inference/OmniRoute/issues)

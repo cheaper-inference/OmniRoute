@@ -4,750 +4,760 @@
 
 ---
 
-OmniRoute har tre separata men relaterade resiliensmekanismer. Var och en har ett eget omfång och syfte. Håll dem åtskilda vid felsökning av routningsbeteende.
+OmniRoute har tre distinkta men relaterade motståndsmekanismer. Var och en har olika omfattning och syfte. Håll dem åtskilda när du felsöker routingbeteende.
 
-![Resiliensmodell med tre lager](../diagrams/exported/resilience-3layers.svg)
+![3-layer resilience model](../diagrams/exported/resilience-3layers.svg)
 
 > Källa: [diagrams/resilience-3layers.mmd](../diagrams/resilience-3layers.mmd)
 
-## 1. Kretsbrytare för leverantörer
+> **Env-vs-dashboard-företräde för resilience-växlingar.** Opt-in resilience växlar seeded från miljön — `QUOTA_PREFLIGHT_CUTOFF_ENABLED`, `PROVIDER_COOLDOWN_ENABLED`, `STREAM_RECOVERY_ENABLED`, `STREAM_RECOVERY_MIDSTREAM_ENABLED`, `STREAM_THROUGHPUT_WATCHDOG_ENABLED` — tillhandahåller endast _default_ (`DEFAULT_RESILIENCE_SETTINGS`, `src/lib/resilience/settings.ts`). En boolean kvarstod i `resilienceSettings` (Dashboard →** Inställningar → Resilience** / `PATCH /api/resilience`, lagrad i `key_value`) vinner över env-värdet: normalisering (`toBoolean`, `src/lib/resilience/settings/normalize.ts`) behåller den lagrade boolean när en sådan existerar. Att ställa in en sådan env var till `true` på en distribution där instrumentpanelen redan har sparat `false` ändrar därför ingenting — vänd reglaget in** Inställningar → Resilience** (eller rensa det lagrade fältet) istället.
 
-**Omfång:** hela leverantören (t.ex. `glm`, `openai`, `anthropic`).
+## 1. Leverantörs strömbrytare
 
-**Syfte:** sluta skicka trafik till en leverantör som upprepade gånger misslyckas på uppströms- eller tjänstenivå.
+**Omfattning:** hela leverantören (t.ex. `glm`, `openai`, `anthropic`).
 
-**Implementering:**
+**Ändamål:** sluta skicka trafik till en leverantör som upprepade gånger misslyckas på upstream/service nivån.
+
+**Genomförande:**
 
 - Kärnklass: `src/shared/utils/circuitBreaker.ts`
-- Inkoppling: `src/sse/handlers/chatHelpers.ts`, `src/sse/handlers/chat.ts`
-- Status-API: `GET /api/monitoring/health`
-- Återställnings-API: `POST /api/resilience/reset`
+- Kabeldragning: `src/sse/handlers/chatHelpers.ts`, `src/sse/handlers/chat.ts`
+- Status API: `GET /api/monitoring/health`
+- Återställ API: `POST /api/resilience/reset`
 - Omslag: `open-sse/services/accountFallback.ts`
-- Databastabell: `domain_circuit_breakers`
+- DB tabell: `domain_circuit_breakers`
 
-**Tillstånd:**
+**Stater:**
 
-- `CLOSED` — normal trafik tillåts
-- `DEGRADED` — trafik tillåts fortfarande, men förhöjda leverantörsfel spåras
-- `OPEN` — leverantören är tillfälligt blockerad; kombinationsroutning hoppar över den
-- `HALF_OPEN` — tidsgränsen för återställning har löpt ut; en testbegäran tillåts
+- `CLOSED` — normal trafik tillåten
+- `DEGRADED` — -trafik fortfarande tillåten, men förhöjda leverantörsfel spåras; återgår till `CLOSED` vid tillräckligt många framgångar, vid ett giltigt anslutningstest, eller efter den längsta `OPEN` hållningen för den senaste feltypen (dess `cooldownByKind` värde, annars `resetTimeout`, × `maxBackoffMultiplier`, minst en nedkylning) utan ett nytt fel
+- `OPEN` — leverantör tillfälligt blockerad; combo routing hoppar över det
+- `HALF_OPEN` — timeout för återställning har förflutit; sondbegäran tillåts
 
-**Konfigurerbara standardvärden (`open-sse/config/constants.ts`, tillgängliga i Kontrollpanel → Inställningar → Resiliens):**
+**Konfigurerbara standardvärden (`open-sse/config/constants.ts`, exponerad i Dashboard → Settings → Resilience):**
 
-| Klass      | Degraderad vid | Öppnas vid | Tidsgräns för återställning |
-| ---------- | -------------- | ---------- | --------------------------- |
-| OAuth      | 5 fel          | 8 fel      | 60s                         |
-| API-nyckel | 7 fel          | 12 fel     | 30s                         |
-| Lokal      | härledd        | 2 fel      | 15s                         |
+| Klass      | Degraderas kl   | Öppnar kl        | Återställ timeout |
+| ---------- | --------------- | ---------------- | ----------------- |
+| OAuth      | 5 misslyckanden | 8 misslyckanden  | 60-tal            |
+| API-nyckel | 7 misslyckanden | 12 misslyckanden | 30-talet          |
 
-`degradationThreshold` styr när en leverantör övergår till `DEGRADED`; `failureThreshold` styr när den öppnas och hoppas över. Profiler för lokala leverantörer visas ännu inte på inställningssidan för Resiliens.
+`degradationThreshold` styr när en leverantör anger `DEGRADED`; `failureThreshold` styr när den öppnas och hoppas över. `PROVIDER_PROFILES.local` (2 misslyckanden / 15s) definieras i `open-sse/config/constants.ts` men** inte ansluten än** : `getProviderCategory()` returnerar endast `oauth` eller `apikey`, så lokala leverantörer använder OAuth eller API-nyckelprofilen.
 
-**Utlösningskoder:** endast statuskoder på leverantörsnivå `[408, 500, 502, 503, 504]`. Utlös INTE för fel på kontonivå (de flesta 401/403/429 — de hör till nedkylning eller spärrning).
+**Resekoder:** endast statuser på leverantörsnivå `[408, 500, 502, 503, 504]`. Gör NOT trip för fel på kontonivå (de flesta 401/403/429 — som tillhör nedkylning eller lockout).
 
-**Lat återhämtning:** när `OPEN` löper ut uppdaterar `getStatus()`, `canExecute()`, `getRetryAfterMs()` tillståndet till `HALF_OPEN`. Ingen bakgrundstimer behövs.
+**Lat återhämtning:** när `OPEN` löper ut uppdateras `getStatus()`, `canExecute()`, `getRetryAfterMs()` till `HALF_OPEN`. Samma läser (och nästa misslyckande) förfaller en inaktuell `DEGRADED` tillbaka till `CLOSED`. Ingen bakgrundstimer behövs.
 
 ---
 
-### Valfri global leverantörsnedkylning (fönsterspärr)
+### Opt-in global Provider Cooldown (fönsterport)
 
-Ett fjärde, **valfritt** lager (`PROVIDER_COOLDOWN_ENABLED`, som standard **av**) behåller ett
-minne över misslyckade leverantörer mellan begäranden i
-`open-sse/services/providerCooldownTracker.ts`, vilket används vid lösning av kombinationsmål
-så att efterföljande kombinationsbegäranden inte fortsätter att gå igenom en leverantör som nyss
-misslyckades. Poster på leverantörsnivå följer fönsterspärren `PROVIDER_PROFILES`:
+En fjärde,** opt-in** lager (`PROVIDER_COOLDOWN_ENABLED`, standard** av** ) behåller ett korsförfrågningsminne av misslyckade leverantörer i `open-sse/services/providerCooldownTracker.ts`, konsulterat av kombinationsmålsupplösning så att på varandra följande kombinationsförfrågningar slutar att gå tillbaka till en leverantör som just misslyckats. Inlägg på leverantörsnivå hedrar `PROVIDER_PROFILES` window gate:
 
-| Profil     | utlöses efter (`providerFailureThreshold`) | inom (`providerFailureWindowMs`) | kyls ned i (`providerCooldownMs`) |
-| ---------- | -----------------------------------------: | -------------------------------: | --------------------------------: |
-| OAuth      |                                       `10` |                          `15min` |                            `5min` |
-| API-nyckel |                                       `15` |                          `30min` |                           `10min` |
+| Profil     | resor efter (`providerFailureThreshold`) | inuti (`providerFailureWindowMs`) | kyler för (`providerCooldownMs`) |
+| ---------- | ---------------------------------------: | --------------------------------: | -------------------------------: |
+| OAuth      |                                     `10` |                           `15min` |                           `5min` |
+| API nyckel |                                     `15` |                           `30min` |                          `10min` |
 
-Under tröskelvärdet anses leverantören **inte** vara under nedkylning; ett lyckat
-anrop rensar fönstret. Poster på anslutningsnivå (`provider:connectionId`) behåller
-i stället den exponentiella backoffen `minRetryCooldownMs → maxRetryCooldownMs`. Åsidosättningar:
-`OMNIROUTE_PROVIDER_BREAKER_{OAUTH,API_KEY}_{FAILURE_THRESHOLD,FAILURE_WINDOW_MS,COOLDOWN_MS}`.
-Regressionsskydd: `tests/unit/provider-cooldown-window-gate.test.ts`.
+Under tröskeln är leverantören** inte** anses kyla; en framgång rensar fönstret. Poster på anslutningsnivå (`provider:connectionId`) behåller den exponentiella `minRetryCooldownMs → maxRetryCooldownMs` backoff istället. Åsidosättanden: `OMNIROUTE_PROVIDER_BREAKER_{OAUTH,API_KEY}_{FAILURE_THRESHOLD,FAILURE_WINDOW_MS,COOLDOWN_MS}`. Regressionsskydd: `tests/unit/provider-cooldown-window-gate.test.ts`.
 
-## 2. Anslutningens väntetid
+## 2. Anslutning Nedkylning
 
-**Omfattning:** en enskild leverantörsanslutning/ett enskilt konto/en enskild nyckel.
+**Omfattning:** enda leverantör connection/account/key.
 
-**Syfte:** hoppa över en felaktig nyckel medan andra anslutningar för samma leverantör fortsätter betjäna förfrågningar.
+**Ändamål:** hoppa över en dålig nyckel medan andra anslutningar för samma leverantör fortsätter att fungera.
 
-**Implementering:**
+**Genomförande:**
 
-- Markera som otillgänglig: `src/sse/services/auth.ts::markAccountUnavailable()`
-- Val: `getProviderCredentials*` i samma fil
-- Beräkning av väntetid: `open-sse/services/accountFallback.ts::checkFallbackError()`
+- Markera otillgängligt: `src/sse/services/auth.ts::markAccountUnavailable()`
+- Urval: `getProviderCredentials*` i samma fil
+- Nedkylningsberäkn.: `open-sse/services/accountFallback.ts::checkFallbackError()`
 - Inställningar: `src/lib/resilience/settings.ts`
 
 **Fält per anslutning:**
 
-- `rateLimitedUntil` — tidsstämpel för när väntetiden löper ut
+- `rateLimitedUntil` — tidsstämpel tills nedkylningen löper ut
 - `testStatus: "unavailable"`
 - `lastError`, `lastErrorType`, `errorCode`
-- `backoffLevel` — räknare för exponentiell backoff
+- `backoffLevel` — exponentiell backoff-räknare
 
-**Standardväntetider:**
+**Standardnedkylningar:**
 
-- OAuth-bas: 5s
+- OAuth bas: 5s
 - API-nyckelbas: 3s
-- API-nyckel 429: föredrar uppströms `Retry-After`-/återställningshuvuden/tolkningsbar återställningstext
+- API-nyckel 429: föredrar uppströms `Retry-After`/reset headers/parseable återställningstext
 - Backoff: `baseCooldownMs * 2 ** failureIndex`
 
-**Skydd mot stampede-effekt:** förhindrar att samtidiga fel förlänger väntetiden för mycket eller ökar `backoffLevel` dubbelt.
+**Fördröjning för ett nytt försök per leverantör.** Leverantörens detaljsida har en** Försök fördröjning igen** välj (Auto, 15s upp till 1h). Den sparar `resilienceSettings.providerQuotaOverrides[<providerId>].rateLimitCooldownSeconds` (1–21600, genom `PATCH /api/resilience`). När ett hastighetsgränsfel inte ger någon uppströms-försökstips, ersätter det värdet den skalade backoffen för leverantören och återställer `backoffLevel` till 0 (`open-sse/services/rotationConfig.ts::overrideFor`). Företräde för ett hastighetsbegränsat fel, högst först: uppströms återförsökstips, sedan per anslutning `providerSpecificData.rotationOverrides.rateLimitResetSeconds`, sedan fördröjningen för återförsök per leverantör, sedan env `OMNIROUTE_ROTATION_RATE_LIMIT_RESET_SECONDS`, sedan den skalade backoffen. Auto tar bort fältet. Det påverkar bara skälet till gränsen, aldrig terminaltillstånd.
 
-Kiros binära `reasoningContentEvent`-ramar med en icke-tom signatur bevarar resonemangsaktiviteten genom exekveraren som ett tomt `reasoning_content`-delta. Signaturen vidarebefordras inte. Metadata, ofullständiga ramar och tomma signaturer startar inte om tidsbudgeten för innehåll; den oberoende tidsgränsen för den aktiva strömmen och klientens avbrytande gäller fortfarande. (`open-sse/executors/kiro/reasoning.ts`).
+**Internt `Retry-After` tak per leverantör.** En valfri `resilienceSettings.providerQuotaOverrides[<providerId>].retryAfterHeaderMaxSeconds` (heltal, 1–2592000, `PATCH /api/resilience`, tom som standard) begränsar en intern NEW väntning som kommer från uppströms `Retry-After` huvudet: connection/model nedkylningen i `checkFallbackError()`, den interna väntan som läses av strömmande och icke-strömmande felvägar (`internalRetryAfterMs`), pausen för nyckelhälsa och nedkylningen av Codex. Det löser sig till den effektiva profilen som `retryAfterHeaderMaxMs` (`open-sse/services/upstreamRetryAfter.ts`). Regler:
 
-**Sluttillstånd (INTE väntetider):**
+- Endast väntar som skapats efter att inställningen har sparats är begränsade; cooldowns som redan lagrats upphör att gälla vid sin ursprungliga tidpunkt.
+- Med taket inställt läses `Retry-After` strikt: positiva hela sekunder eller ett framtida HTTP datum. `60junk`, `-1`, `0`, `1.5` och utgångsdatum kasseras, och en giltig `X-RateLimit-Reset` gäller då fortfarande med sin ursprungliga varaktighet (den är aldrig begränsad).
+- Explicita regelnedkylningar, de dagliga (TPD), vecko- och sessionskvotvägarna, body/`RetryInfo` -tips och den syntetiska gateway-omställningen håller sina egna deadlines.
+- `Retry-After` som skickas tillbaka till klienter begränsas inte av den här inställningen, med eller utan ett värde, i både strömmande och icke-strömmande fel: den förblir som uppströms skickade den, endast med förbehåll för `CLIENT_RETRY_AFTER_MAX_SECONDS`.
+- En leverantör utan värde behåller det tidigare beteendet exakt. Det finns ingen funktionsflagga.
 
-- `banned` — anges vid identifiering av förbjudna nyckelord/kontoblockering (se [BAN_DETECTION](../security/BAN_DETECTION.md)) och vid tre på varandra följande avvisningar per begäran från uppströmstjänsten (`request_rejected`, t.ex. Anthropic OAuth 403 "Request not allowed" — `open-sse/services/requestRejectedStreak.ts`); en enskild avvisning försätter endast anslutningen i vänteläge
-- `expired` (övergår till ett sluttillstånd efter ett begränsat antal återförsök — `EXPIRED_RETRY_MAX = 3` med exponentiell backoff — så att tillfälliga OAuth-fel kan självläka innan kontot avaktiveras permanent)
+**Anti-dundrande flockvakt:** förhindrar samtidiga fel från att förlänga nedkylningen eller dubbelinkrementera `backoffLevel`.
+
+**Concurrency-limit 429:or klättrar inte uppför backoff-stegen.** En `429` vars kropp rapporterar en samtidighetsgräns ("för många samtidiga förfrågningar", "samtidsgräns", "gräns för parallell begäran", GLM `并发数过高`) betyder att kontot är friskt men upptaget. `checkFallbackError()` returnerar anledning `concurrency_limited`: misslyckas över till nästa anslutning nu, kyl den här för en fast `CONCURRENCY_LIMIT_COOLDOWN_MS` (1s) eller uppströms-försökstipset, håll `backoffLevel` oförändrad och ställ in `skipProviderBreaker`. Ett uttryckligt kvotorgan vinner fortfarande, så ett organ som också matchar ett kvotmönster förblir en kvotdom. Detektion: `looksLikeConcurrencyLimit()` i `src/shared/utils/classify429.ts`; dom: `open-sse/services/accountFallback/concurrencyLimit429.ts`. `classify429()` (brytarens `FailureKind`) är oförändrad och läser fortfarande `rate_limit` för dessa kroppar.
+
+**Streama innehållsstånd kyler inte kontot.** När content-stall watchdog (`open-sse/utils/streamHandler.ts`) ger upp på en stream som inte skickade någon modellutdata i tid, registrerar `markAccountUnavailable()` felet på anslutningen men ställer ingen nedkylning: stallen tillhör den begäran, oftast en lång resonemangsväng utan utdata ännu. Operatörer kan välja att delta igen med `resilienceSettings.streamStallCooldown.enabled` (standard `false`).
+
+**Opt-in latenssignal för val av `p2c` konto.** Varje skickat försök registrerar dess tid-till-första-byte och resultat per anslutning (och per anslutning + -modell) i ett rullande fönster i minnet: de senaste 20 proven inom 15 minuter (`open-sse/services/connectionLatencyTracker.ts`, inspelad från `safeLogEvents()` i `src/sse/handlers/chatHelpers.ts`). När `resilienceSettings.p2cLatency.weight` är över `0` (intervall 0-20, standard `0` = av), summerar `compareP2CConnections()` i `src/sse/services/auth.ts` till `weight` poäng för varje kandidat i paret. Hälften av det kommer från latens som ett förhållande till den snabbare kandidaten (dubbelt så långsam tar hela hälften) och hälften från rullande felfrekvens. Termen gäller endast när båda kandidaterna har minst 3 prover, så nya konton straffas inte, och dess tak förblir under de kvotblockerade och kvoterade påföljderna. Den regeln innebär att ett långsamt konto fortsätter att vinna oavgjort mot en som aldrig har prövats, så den oprövade aldrig får sina första prover. `p2cLatency.oneSidedFloorMs` (intervall 0-600000, standard `0` = av) väljer en ensidig jämförelse: när bara en kandidat har 3 sampel, tar den latensstraffet om dess genomsnittliga TTFB är över golvet, mätt mot golvet (två gånger golvet tar hela hälften), plus dess felfrekvenshalva. Den oprövade kandidaten straffas aldrig. Den lägger inte till någon egen krets: misslyckade konton hanteras fortfarande av nedkylnings-, lockout- och breaker-lagren. Ställ in den med `PATCH /api/resilience` `{ "p2cLatency": { "weight": 10 } }`, eller `{ "p2cLatency": { "weight": 10, "oneSidedFloorMs": 20000 } }` för att lägga till det ensidiga golvet.
+
+**Resoneringsramar startar om innehållsstallbudgeten.** En resonemangsmodell kan tänka i minuter innan dess första synliga token: Claude strömmar `thinking_delta` ramar vars tanketext kan vara tom, och Responses API strömmar det ena resonemangsobjektet efter det andra. `isReasoningProgressFrame()` (`open-sse/utils/streamReadiness.ts`) känner igen dessa ramar och vakthunden startar om sin budget på var och en istället för att avbryta tur. De är fortfarande inte modellutgångar, så en sväng som slutar med enbart resonemang rapporteras fortfarande som tom, och en sväng som stoppar resonemang och bara skickar hjärtslag snubblar fortfarande vakthunden.
+
+Kiro binära `reasoningContentEvent` ramar med en icke-tom signatur bevarar denna resonemangsaktivitet genom executorn som ett tomt `reasoning_content` delta. Signaturen vidarebefordras inte. Metadata, ofullständiga ramar och tomma signaturer startar inte om innehållsbudgeten; den oberoende timeouten för aktiv ström och klientavstängning gäller fortfarande (`open-sse/executors/kiro/reasoning.ts`).
+
+**Terminaltillstånd (NOT nedkylningar):**
+
+- `banned` — ställs in av banned-keyword / account-ban upptäckt (se [BAN_DETECTION](../security/BAN_DETECTION.md) ). Uppströms avslag per begäran (`request_rejected`, t.ex. Anthropic OAuth 403 "Request not allowed") ställer aldrig in det: de räknas per anslutning och modell och tar den modellen ur rotation med en växande nedkylning som är begränsad till `REQUEST_REJECTED_MAX_COOLDOWN_MS` (1 h), eller kyler anslutningen när ingen modell är känd — `open-sse/services/requestRejectedStreak.ts`
+- `expired` (övergår till terminal efter begränsade försök — `EXPIRED_RETRY_MAX = 3` med exponentiell backoff — så att övergående OAuth fel kan självläka innan kontot avaktiveras permanent)
 - `credits_exhausted`
 
-Dessa kvarstår tills autentiseringsuppgifterna ändras eller en operatör återställer dem. Skriv inte över sluttillstånd med ett tillfälligt väntetillstånd.
+Dessa kvarstår tills autentiseringsuppgifterna ändras eller en operatör återställer dem. Skriv inte över terminaltillstånd med transient nedkylningstillstånd.
 
-**Lat återställning:** när `rateLimitedUntil` har passerat blir anslutningen valbar igen. Vid framgångsrik användning rensar `clearAccountError()` alla felfält.
+**Lat återhämtning:** när `rateLimitedUntil` är förbi blir anslutningen berättigad igen. Vid framgångsrik användning rensar `clearAccountError()` alla felfält.
 
-### Claudes OAuth-användningsgräns: fil med lägre prioritet + återställning av sessionsgräns
+### Avbryta kylning per anslutning (`disableCooling`, #2997)
 
-**Omfattning:** en Claude-prenumerationsanslutning (OAuth). Båda funktionerna är **valfria per
-anslutning** (Redigera anslutning → Claude-avsnittet → `lowPriorityMode` / `autoLimitReset` i
-`providerSpecificData`, båda är avstängda som standard) och motsvarar Claude Codes kommandon `/low-priority` och
-`/limit-reset` (protokollkontraktet hämtat från Claude Code 2.1.263).
+`providerSpecificData.disableCooling === true` håller en anslutning routbar genom varje övergående fel. Felet är fortfarande registrerat (`lastError`, `errorCode`), men:
 
-**Implementering:**
+- ihållande kylning fastnar aldrig: `buildMergedConnectionUpdate()` i `src/lib/db/providers.ts` tappar en framtida `rateLimitedUntil`, en transient `testStatus` (`unavailable` / `rate_limited`) och `backoffLevel` genom `stripTransientCoolingForOptOut()` (`src/lib/db/providers/coolingOptOut.ts`), vilken författare som än producerade dem; `setConnectionRateLimitUntil()` är en no-op;
+- aktivering av flaggan rensar det som redan fanns kvar, och `clearCoolingForOptedOutConnections()` sveper sådana rader vid start;
+- modelllåsningar (`lockModel`, `lockExactModel`, `recordModelLockoutFailure`, `isModelLocked`), Codex child (codex/spark) nedkylningar, den anslutningsomfattade strömbrytaren, den kombinerade nedkylningsspåraren per anslutning, kontosemaforblocket och rate-limit-hanterarens uppströms paus alla läser `isConnectionCoolingDisabled()` (`src/lib/db/providers/rateLimit.ts`, 2s cache).
+
+Terminaltillstånd (`banned`, `expired`, `credits_exhausted`, `deactivated`) tar fortfarande bort anslutningen, och det gör även Claude "block extra usage" spend guard (`lastErrorSource: "extra_usage"`), vilket är operatörens policy snarare än kylning. Leverantörsomfattande mekanismer (leverantörens strömbrytare, leverantörens nedkylningsfönster) påverkas inte.
+
+### Claude OAuth användningsvägg: körfält med lägre prioritet + -återställning av sessionsgräns
+
+**Omfattning:** en anslutning för Claude -abonnemang (OAuth). Båda funktionerna är** opt-in per anslutning** (Redigera anslutning → Claude avsnitt → `lowPriorityMode` / `autoLimitReset` i `providerSpecificData`, båda standard av) och spegla Claude Codes `/low-priority` och `/limit-reset` kommandon (trådkontrakt hämtat från Claude Code 2.1.263).
+
+**Genomförande:**
 
 - Tillståndsmaskin + svarsklassificering: `open-sse/services/claudeLowPriority.ts`
-- Klient för återställningsstatus/anspråk: `open-sse/services/claudeLimitReset.ts`
-- Exekveringskrok (huvudinjektion + återförsök med samma konto): `open-sse/executors/base.ts::execute()`
-- Beständig lagring av aktivering: `src/lib/providers/requestDefaults.ts::normalizeProviderSpecificData()`
+- Återställ status/claim klienten: `open-sse/services/claudeLimitReset.ts`
+- Executor hook (header injection + samma konto igen): `open-sse/executors/base.ts::execute()`
+- Opt-in persistens: `src/lib/providers/requestDefaults.ts::normalizeProviderSpecificData()`
 
-**Utlösare:** 5-timmarsgränsen för användning — ett `429` vars huvuden innehåller
-`anthropic-ratelimit-unified-status: rejected` och, när kontot är berättigat,
-`anthropic-ratelimit-unified-slow-offer: treatment`. Inget skickas före detta första
-429-svar för gränsen; ett plötsligt 429-svar utan unified-huvuden går genom den normala väntetidsvägen.
+**Utlösare:** 5-timmars användningsväggen — a `429` vars rubriker bär `anthropic-ratelimit-unified-status: rejected` och, när kontot är kvalificerat, `anthropic-ratelimit-unified-slow-offer: treatment`. Ingenting skickas före den första väggen 429; en skur 429 utan enhetliga rubriker går genom den normala nedkylningsvägen.
 
-**Fil med lägre prioritet** (`lowPriorityMode`):
+**Lägre prioritet körfält** (`lowPriorityMode`):
 
-- Vid 429-svaret för gränsen accepterar exekveraren erbjudandet och försöker omedelbart igen med **samma**
-  konto och `anthropic-usage-limit: slow`; filen förblir aktiv fram till den tillkännagivna
-  `anthropic-ratelimit-unified-reset` (+60s respitperiod), och varje begäran inom det tidsfönstret innehåller
-  huvudet. Det uppfångade 429-svaret når aldrig `handleChatCore`, så anslutningen
-  försätts **inte** i vänteläge och byts inte ut.
-- `anthropic-ratelimit-unified-slow-status` i senare svar: `active` / `not_needed`
-  behåller filen; `slot_busy` (429) eller ett `529` inväntar serverns
-  `anthropic-ratelimit-unified-slow-retry-after` (standard 20s, begränsat till 5–600s, ±30% jitter)
-  och försöker igen, begränsat av `anthropic-ratelimit-unified-slow-max-wait` (standard 20 min, begränsat
-  till 1 min–6 h) — därefter avslutas filen och en 10 minuter lång avsvalningsperiod blockerar nytt accepterande. Väntetiden
-  begränsas dessutom av den återstående tiden för begärans egen tidsgräns för uppströmsstart
-  (`resolveFetchStartTimeout`, 10 min som standard) minus en marginal på 5 s: utan denna begränsning skulle
-  den maximala standardväntetiden på 20 minuter överleva begäran och vilan skulle avbrytas
-  mitt under väntan, vilket skulle exponera ett `TimeoutError` i stället för det kontrollerade `max_wait`-avslutet + avsvalningsperioden.
-- `weekly_limit` / `budget_exhausted` / `off` / `ineligible`, övergången till ett nytt 5-timmarsfönster eller
-  `ineligible` + `anthropic-ratelimit-unified-overage-in-use: true` (vilket avslutar filen som
-  `extra_usage` oavsett status, eftersom betald överförbrukning nu täcker gränsen) avslutar filen;
-  svaret går därefter vidare till den normala väntetidsvägen. `budget_exhausted` koms ihåg fram till
-  den tillkännagivna budgetåterställningen (≤ 8 dagar).
-- Gränskontrollen körs efter exekverarens egna 400-utlösta återförsök inom försöket (kontextredigering,
-  begränsning av tänkande/ansträngning, automatisk parameterinlärning), så att ett 429-svar för gränsen som endast uppstår vid
-  ett av dessa återförsök fortfarande fångas upp i stället för att nå väntetidsvägen.
-- Tillståndet lagras i minnet per anslutning (en omstart medför ett extra 429-svar för gränsen innan erbjudandet accepteras igen).
+- På väggen 429 accepterar testamentsexekutor erbjudandet och omedelbart försöker igen** samma** konto med `anthropic-usage-limit: slow`; banan förblir aktiv tills den aviserade `anthropic-ratelimit-unified-reset` (+ 60s grace) och varje begäran i det fönstret bär rubriken. Den avlyssnade 429:an når aldrig `handleChatCore`, så anslutningen är det** inte** sätts i cooldown och roteras inte bort.
+- `anthropic-ratelimit-unified-slow-status` på senare svar: `active` / `not_needed` behåll körfältet; `slot_busy` (429) eller en `529` vänta serverns `anthropic-ratelimit-unified-slow-retry-after` (standard 20s, clamp 5–600s, ± 30% jitter) och försök igen, begränsat av `anthropic-ratelimit-unified-slow-max-wait` (standard 20 min, clamp 1 min–6 h) — förbi att banan slutar och en 10-minuters avkylningsblockering. Väntetiden begränsas dessutom av vad som är kvar av begärans egen uppströms-start timeout (`resolveFetchStartTimeout`, 10 min som standard) minus en 5 s marginal: utan det taket skulle 20-minuters standard max-wait överleva begäran och sömnen skulle avbrytas mitt i väntan, och få en `TimeoutError` i stället för den graciösa `max_wait` - +.
+- `weekly_limit` / `budget_exhausted` / `off` / `ineligible`, en 5h-window rollover, eller `ineligible` + `anthropic-ratelimit-unified-overage-in-use: true` (som slutar det som `extra_usage` på valfri status, eftersom betald överskott nu täcker väggen) avslutar banan; svaret går sedan till den normala nedkylningsvägen. `budget_exhausted` kommer ihåg tills den aviserade budgetåterställningen (≤ 8 dagar).
+- Väggkontrollen körs efter exekutorns egna 400-drivna intra-försök-försök (sammanhangsredigering, thinking/effort klämmor, param auto-learn), så en vägg 429 som bara ytor på ett av dessa försök fortfarande fångas upp istället för att nå nedkylningsvägen.
+- Tillståndet är i minnet per anslutning (en omstart kostar en extra vägg 429 att återacceptera).
 
-**Återställning av sessionsgräns** (`autoLimitReset`, provas före filen när båda är aktiverade):
+**Återställning av sessionsgräns** (`autoLimitReset`, försökt före körfältet när båda är på):
 
-- `GET https://api.anthropic.com/api/oauth/usage?at_wall=1&skip_spend=1` → `juniper_tide`-
-  block; när `arm: "reset"` och `available: true`,
-  `POST https://api.anthropic.com/api/organizations/{orgUUID}/reset_rate_limits` med
-  `{ "program": "juniper_tide" }` (organisationens UUID från
-  `providerSpecificData.organizationUUID`, reservvärde från bootstrap).
-- `result: reset|not_limited` → begäran görs om med full hastighet (inget slow-huvud).
-  `already_used` / `not_offered` memorerar `next_available_at` (standard en vecka); alla
-  fel ger 15 minuters backoff. Återställningen kan göras en gång i veckan och räknas fortfarande mot
-  veckogränsen.
+- `GET https://api.anthropic.com/api/oauth/usage?at_wall=1&skip_spend=1` → `juniper_tide` block; när `arm: "reset"` och `available: true`, `POST https://api.anthropic.com/api/organizations/{orgUUID}/reset_rate_limits` med `{ "program": "juniper_tide" }` (organisation UUID från `providerSpecificData.organizationUUID`, bootstrap fallback).
+- `result: reset|not_limited` → begäran görs om i full hastighet (ingen långsam rubrik). `already_used` / `not_offered` memoise `next_available_at` (standard en vecka); eventuella fel backar efter 15 minuter. Återställningen sker en gång i veckan och räknas fortfarande mot veckogränsen.
 
-Regressionsskydd: `tests/unit/claude-low-priority-mode.test.ts`,
-`tests/unit/claude-limit-reset.test.ts`, `tests/unit/claude-low-priority-executor.test.ts`.
+Regressionsskydd: `tests/unit/claude-low-priority-mode.test.ts`, `tests/unit/claude-limit-reset.test.ts`, `tests/unit/claude-low-priority-executor.test.ts`.
+
+### Tillämpa bankåterställningar automatiskt
+
+**Omfattning:** Codex och Claude -prenumerationsanslutningar (OAuth).** Välj att delta** : `bankedResetAutoApply` inställningen är avstängd och i `dry-run` läge som standard (Settings → AI → Auto-apply banked resets).
+
+**Ändamål:** spendera bankåterställningar på egen hand när ett konto träffar en användningsvägg, istället för att vänta på att en operatör ska trycka på "Lös in" på sidan Leverantörsgränser.
+
+| Kredittyp (`creditTypes`) | Vad är inlöst                                      | Där det går                                        |
+| ------------------------- | -------------------------------------------------- | -------------------------------------------------- |
+| `codexCredits`            | Codex återställ krediter                           | bakgrundsjobb, var 60:e s                          |
+| `claudeCredits`           | Claude -anslag (`GRANT` krediter)                  | bakgrundsjobb, var 60:e s                          |
+| `claudeSessionReset`      | Claude veckovis session-gräns återställning (ovan) | sökväg, genom samma policy som växlingen per konto |
+
+**Genomförande:**
+
+- Rent beslut (en regeluppsättning för båda vägarna): `src/lib/usage/bankedResetPolicy.ts::decideBankedReset()`
+- Bakgrundsjobb: `src/lib/services/bankedResetAutoApply.ts` (startade i `src/instrumentation-node.ts`)
+- Claude request-path gate: `src/lib/usage/claudeSessionResetPolicy.ts`, registrerad genom `setClaudeLimitResetPolicy()` i `open-sse/services/claudeLimitReset.ts`
+- Historia, kepsar och webhook: `src/lib/usage/bankedResetAudit.ts`
+- Historik API: `GET /api/settings/banked-reset-auto/history?limit=50` (hanteringsaut.)
+
+**Beslutsordning** (den första felaktiga regeln är den registrerade orsaken):
+
+1. Funktion av, kredittyp av eller konto utanför räckvidd (`accountScope` `all` / `selected` plus `connections` -kartan per konto).
+2. Utanför det valfria UTC schemat (`startHourUtc` > `endHourUtc` passerar midnatt).
+3. Caps under de senaste 24 timmarna: `maxPerAccountPerDay` (1), `maxPerDay` (3) och `minSpacingMinutes` (30) mellan två valfria inlösen.
+4. Utlösare: ett murat `session` eller `weekly` fönster (läs från `getQuotaWindowStatus().reachedThreshold`, inte `isAccountQuotaExhausted()`, som bara rapporterar ett konto med varje fönster förbrukat), eller en kredit som löper ut inom `expiringCreditHours` (24) på ett konto som har använt minst `expiringCreditMinUsedPercent` (50).
+5. Naturlig återställningsskydd: hoppa över när det murade 5-timmarsfönstret återställs inom `sessionResetGuardMinutes` (90), eller det murade veckofönstret inom `weeklyResetGuardHours` (12).
+6. Veckogolv: hoppa över en 5-timmars återställning när den återstående veckan är under `weeklyFloorPercent` (10).
+7. `last-resort` läge: hoppa över medan ett annat konto inom scope från samma leverantör har minst `poolHeadroomPercent` (10) kvar i båda fönstren. Utlösande kreditutlösare förbigår detta.
+8. `dry-run` spelar in en rad och löser in ingenting; `last-resort` och `eager` lösa in.
+
+Saknade kvotdata låser aldrig upp en inlösen: en okänd återställningstid eller veckovis användning hoppar över.
+
+**Claude session återställning:** med funktionen av, eller `claudeSessionReset` av, bestämmer `autoLimitReset` växlingen per konto exakt som tidigare. Med båda på, ersätter funktionen växlingarna per konto: ett konto inom scope kan endast göra anspråk när policyn tillåter det, och i `dry-run` läge görs inget anspråk.
+
+**Säkerhet:** jobbet löser in högst en kredit per bock, bestämmer sig innan krediter noteras (ett överhoppat konto listas aldrig), använder idempotensnycklar `auto-reset:<connectionId>:<yyyy-mm-dd>:<n>` och backar ett konto i 1 timme efter en misslyckad notering eller inlösen. Varje inlösen, misslyckande och torrkörningsbeslut skrivs till `audit_log` (`action: "bankedReset.redeem"`, inga tokens eller kredit-ID); kepsarna räknas från dessa rader, så de överlever omstarter. Framgångsrika inlösen avfyrar också `provider.reset_redeemed` webhook.
+
+Regressionsskydd: `tests/unit/banked-reset-policy.test.ts`, `tests/unit/banked-reset-auto-apply.test.ts`, `tests/unit/claude-limit-reset-policy-gate.test.ts`, `tests/unit/banked-reset-history-route.test.ts`.
 
 ### Sessionsaffinitet (#7274)
 
-**Omfattning:** en klientsession (`X-Session-Id` / `x-codex-session-id` / `x-omniroute-session`-huvud) som är fäst vid en anslutning, för **alla** leverantörer.
+**Omfattning:** en klientsession (`X-Session-Id` / `x-codex-session-id` / `x-omniroute-session` header) fäst till en anslutning, för** några** leverantör.
 
-**Syfte:** behålla en agent med flera interaktioner (Claude Code, aider, anpassade agenter) på samma konto mellan förfrågningar, vilket minskar kontextförlust mellan konton och upprepade 429-fel vid kallstart hos leverantörer med sessionsstatus per konto.
+**Ändamål:** ha en multi-turn agent (Claude Code, aider, anpassade agenter) på samma konto över förfrågningar, vilket minskar kontextförluster över flera konton och upprepade kallstarts 429s på leverantörer med sessionstillstånd per konto.
 
-**Implementering:**
+**Genomförande:**
 
-- TTL-upplösning: `src/sse/services/sessionAffinityPin.ts::resolveSessionAffinityTtlMs()`
-- Val/skapande av bindning: `src/sse/services/sessionAffinityPin.ts::selectSessionAffinityConnection()`
-- Extrahering av headers (generiskt, valfri leverantör): `src/sse/services/auth.ts::extractSessionAffinityKey()`
-- Beständig bindningstabell: `sessionAccountAffinity` (`src/lib/db/sessionAccountAffinity.ts`)
-- Inställning: `sessionAffinityTtlMs` (global TTL i ms, `0` inaktiverar) — `src/lib/db/settings.ts`. Bytte namn från den Codex-specifika `codexSessionAffinityTtlMs` genom migreringen `124_generic_session_affinity_ttl.sql`, som överför en eventuell tidigare konfigurerad Codex-TTL som det nya standardvärdet.
+- TTL upplösning: `src/sse/services/sessionAffinityPin.ts::resolveSessionAffinityTtlMs()`
+- Pin selection/creation: `src/sse/services/sessionAffinityPin.ts::selectSessionAffinityConnection()`
+- Nya pins: `fill-first`, `priority` och `cost-optimized` fäster en ny session till det första kvalificerade kontot i prioritetsordning (hoppar över konton vid deras samtidighetstak), så lägre prioriteter förblir endast failover. De andra kontostrategierna fäster det på det minst nyligen använda kontot (`startsNewSessionsOnLru()`).
+- Rubrikextraktion (generisk, valfri leverantör): `src/sse/services/auth.ts::extractSessionAffinityKey()`
+- Beständig pin-tabell: `sessionAccountAffinity` (`src/lib/db/sessionAccountAffinity.ts`)
+- Inställning: `sessionAffinityTtlMs` (global TTL i ms, `0` inaktiverar) — `src/lib/db/settings.ts`. Omdöpt från Codex-only `codexSessionAffinityTtlMs` genom migration `124_generic_session_affinity_ttl.sql`, som överför alla tidigare konfigurerade Codex TTL som ny standard.
 
-Före #7274 avbröt `resolveSessionAffinityTtlMs()` direkt med `0` för alla leverantörer utom `codex`, så TTL-inställningen (och sessionsheaders) hade ingen effekt någon annanstans, trots att bindningsmekanismen och extraheringen av headers redan var leverantörsagnostiska. Korrigeringen tog bort denna tidiga retur; TTL-värdet gäller nu enhetligt för alla leverantörer när det globala värdet har angetts till mer än `0`.
+Före #7274, `resolveSessionAffinityTtlMs()` hårt bailed till `0` för alla leverantörer utom `codex`, så TTL inställningen (och sessionshuvuden) hade ingen effekt någon annanstans även om pinningsmekanismen och headerextraktionen redan var leverantörs-agnostisk. Korrigeringen tog bort den tidiga återkomsten; TTL gäller nu enhetligt för alla leverantörer som en gång satt globalt över `0`.
 
-De tre headers som används för sessionsaffinitet vidarebefordras aldrig uppströms — exekverare bygger sina egna uppströmsheaders från grunden i stället för att vidarebefordra klientheaders, så detta förblir endast ett internt korrelations-id.
+De tre sessionsaffinitetshuvudena vidarebefordras aldrig uppströms. — exekutorer bygger sina egna uppströmshuvuden från början snarare än att passera klienthuvuden, så detta förblir endast ett internt korrelations-id.
 
-### Exklusiva hanterade anslutningsleasingar för sessioner
+### Failover efter en återkallad referens (`revokedCredentialFailover`)
 
-**Omfattning:** en aktiv hanterad HTTP-klient/session äger en berättigad OmniRoute-anslutning.
+**Omfattning:** en klientbegäran (varje mål i en kombinationsbegäran delar den). Opt-in; absent eller `any-account` behåller standard failover.
 
-**Syfte:** tillhandahålla ett beständigt exklusivt ägarskap av anslutningar för klienter som behöver en strikt routningsbarriär mellan förfrågningar. Detta skiljer sig från sessionsaffinitet, som är en mjuk preferens för kontinuitet: en exklusiv leasing lagrar livscykelstatus i SQLite, framtvingar global unikhet för aktiva ägare och aktiva anslutningar samt avvisar en inaktuell generation före leverantörsdispatch.
+**Ändamål:** när ett konto svarar med en återkallelseklass 401 (`token_invalidated`, `token_revoked`, en avvisad uppdateringstoken, ett inaktiverat konto), spelar standardroutern upp begäran på nästa konto. För OAuth platser som delar en uppströms-arbetsyta (till exempel flera ChatGPT Business/Team -platser), spelar det upp en konversation som startade på den återkallade plats på en syskonplats i samma arbetsyta. Operatörer som hellre vill använda 401:an kan begränsa eller stänga av den failover.
 
-Funktionen är valfri per API-nyckel. En hanterad nyckel måste ha omfånget `lease:exclusive` och en explicit lista `allowedConnections` som inte är tom. Alla HTTP-klienter kan använda livscykelslutpunkten; inget klientnamn, ingen user-agent, leverantör, OAuth-metod eller modell krävs. Leasingen äger en anslutning, inte en modell, så ett modellbyte behåller bindningen så länge anslutningen fortfarande är berättigad enligt de vanliga reglerna. Normala regler för modell, kvot, hälsa, nedkylning och tillåtelselista är fortsatt styrande och kan flytta samma generation till en annan ledig berättigad anslutning.
+- Inställning: `revokedCredentialFailover: { mode, providers }` — `mode` är `any-account` (standard), `other-workspace` (hoppa över konton med samma `providerSpecificData.workspaceId`, värdet Codex skickar som `chatgpt-account-id`) eller `none` (inget annat konto hos leverantören; klienten får 401). `providers` åsidosätter `mode` per leverantörs-id. Schema: `src/shared/validation/settingsSchemas.ts`; upplösning: `src/shared/constants/revokedCredentialFailover.ts::resolveRevokedCredentialFailoverMode()`.
+- Tillämpning: `src/sse/handlers/chat/revokedCredentialFailover.ts` (klassificerare och begäran-omfattad vakt), kopplad till `handleSingleModelChat` i `src/sse/handlers/chat.ts`. Ett kombinationsmål som vaktblockeringen besvaras lokalt med `revoked_credential_failover_blocked`, en kod med förfrågningar, så att kontot som den aldrig ringde inte kyls ner.
+- Endast failover på begäran ändras. Det återkallade kontot är fortfarande markerat med `markAccountUnavailable` och uppdateringssökvägen som tidigare, och en senare begäran dirigeras normalt. Konton utan ett arbetsyte-id behandlas aldrig som att de delar ett; använd `none` när det är för tillåtande.
 
-Livscykeln är `POST /api/v1/session-leases` med JSON-åtgärderna `acquire`, `renew` och `release`. Hanterade inferensförfrågningar skickar det ogenomskinliga värdet `X-OmniRoute-Lease-Owner` och det exakta värdet `X-OmniRoute-Lease-Generation`. Ägarvärdet använder `vlo_` följt av 43 base64url-tecken; endast dess SHA-256-hash lagras. Varje slutlig dispatchbarriär binder även det autentiserade API-nyckel-ID:t och det aktiva anslutnings-ID:t. Kontrollheaders för leasing tas bort från loggar, sparade ögonblicksbilder av förfrågningar och uppströmsheaders för exekverare.
+Regressionsskydd: `tests/unit/revoked-credential-failover.test.ts`.
 
-Om vanlig routning har berättigade hanterade kandidater men varje ledig kandidat är upptagen av en främmande aktiv leasing returnerar OmniRoute HTTP `429`, koden lease-capacity-unavailable, statusen waiting-for-capacity och ett begränsat `Retry-After` som härleds från den tidigaste relevanta utgångstiden. Vanlig tom berättigandemängd är inte leasingkonkurrens och behåller sin befintliga felhantering för routning.
+### Exklusiva leasingavtal för anslutning av hanterade sessioner
+
+**Omfattning:** en aktiv hanterad HTTP client/session äger en kvalificerad OmniRoute anslutning.
+
+**Ändamål:** tillhandahålla varaktigt exklusivt anslutningsägande för kunder som behöver ett hårt routingstängsel över förfrågningar. Detta skiljer sig från sessionsaffinitet, som är en mjuk kontinuitetspreferens: ett exklusivt hyresavtal kvarstår i livscykeltillståndet i SQLite, upprätthåller globala unika aktiva ägare och aktiva anslutningar och avvisar en inaktuell generation innan leverantören skickas.
+
+Funktionen är opt-in per API nyckel. En hanterad nyckel måste ha `lease:exclusive` omfattningen och en explicit icke-tom `allowedConnections` lista. Alla HTTP klienter kan använda livscykelslutpunkten; inget klientnamn, användaragent, leverantör, OAuth -metod eller modell krävs. Hyresavtalet äger en anslutning, inte en modell, så en modelländring behåller bindningen medan anslutningen förblir normalt kvalificerad. Regler för normal modell, kvot, hälsa, nedkylning och godkännandelista förblir auktoritativa och kan överföra samma generation till en annan gratis kvalificerad anslutning.
+
+Livscykeln är `POST /api/v1/session-leases` med JSON -åtgärderna `acquire`, `renew` och `release`. Hanterade slutledningsbegäranden presenterar det opaka `X-OmniRoute-Lease-Owner` värdet och exakta `X-OmniRoute-Lease-Generation`. Ägaren använder `vlo_` följt av 43 base64url-tecken; endast dess SHA-256 hash lagras. Varje sista sändningsstängsel binder också den autentiserade API nyckeln ID och aktiv anslutning ID. Hyreskontrollrubriker tas bort från loggar, kvarhållna ögonblicksbilder av begäran och uppströms executor-rubriker.
+
+Om ordinarie routing har kvalificerade hanterade kandidater men varje ledig kandidat är upptagen av ett utländskt aktivt hyresavtal, returnerar OmniRoute HTTP `429`, lease-capacity-unavailable-kod, en väntande-på-kapacitet-tillstånd och en begränsad `Retry-After` härledd från det tidigaste relevanta utgången. Vanlig tom kvalificering är inte leasingstrid och behåller sin befintliga routingfelsemantik.
 
 Relaterade mekanismer förblir separata:
 
-- OAuth-sessionsbeläggning är processlokal mjuk fördelning för OAuth-konton.
-- Kontosemaforer beviljar tillstånd för samtidiga förfrågningar och upphör när en förfrågan slutförs.
-- Exklusiva hanterade sessionleasingar är beständigt livscykelägarskap med en generationsbarriär.
+- OAuth sessionsbeläggning är processlokal mjuk distribution för OAuth konton.
+- Kontosemaforer beviljar tillstånd för begäran om samtidighet och avslutas när en begäran slutförs.
+- Exklusiva leasingavtal för hanterade sessioner är hållbart livscykelägande med ett generationsstängsel.
 
 ---
 
-## 3. Modellspärr
+## 3. Modelllåsning
 
-**Omfattning:** kombinationen leverantör + anslutning + modell.
+**Omfattning:** leverantör + anslutning + modell trippel.
 
-**Nyckelomfattning efter status:** den felande statusen avgör vilken nyckel en spärr skrivs
-till (`resolveLockoutScope()` i `open-sse/services/accountFallback/exactModelLock.ts`):
+**Nyckelomfattning efter status:** den felaktiga statusen avgör vilken nyckel en lockout skriver till (`resolveLockoutScope()` in `open-sse/services/accountFallback/exactModelLock.ts`):
 
-- `429` / `403` / `402` — en kvot- eller behörighetssignal — spärrar **kvotfamiljen**:
-  för codex hela omfattningen `codex` / `spark` (varje `gpt-5*`-modell för
-  anslutningen), för andra leverantörer `getQuotaScopedModelForProvider()`.
-- `404` spärrar enbart modellen (`getModelLockKey()` avgränsar `not_found`).
-- Alla andra statuskoder — `5xx`-transport-/serverfel och OmniRoutes egen
-  syntetiserade `502` från kvalitetsvalidering — spärrar endast den **exakta**
-  kombinationen av leverantör/anslutning/modell. En felaktig ström för en modell är inte belägg
-  för något om kontots kvot; före den här regeln tog ett tomt svar från
-  `codex/gpt-5.6-luna` bort varje `gpt-5*`-modell för den anslutningen från
-  routningen i 2–30 min (med eskalering), trots att dess kvot var orörd.
-- Ett explicit `scope`-alternativ från anroparen har alltid företräde (Antigravity skickar `"exact"`).
+- `429` / `403` / `402` — en kvot eller rättighetssignal — lås** kvotfamilj** : för codex hela `codex` / `spark` -omfattningen (varje `gpt-5*` modell av anslutningen), för andra leverantörer `getQuotaScopedModelForProvider()`.
+- `404` låser den kala modellen (`getModelLockKey()` smalnar `not_found`).
+- Alla andra status — `5xx` transport/server fel och OmniRoute:s egen syntetiserade `502` från kvalitetsvalidering — låser** exakt** endast provider/connection/model tupel. En dålig stream på en modell är inte bevis på kontots kvot; före denna regel tog ett tomt svar på `codex/gpt-5.6-luna` bort varje `gpt-5*` modell av den anslutningen från routing i 2–30 minuter (eskalerande) medan dess kvot var orörd.
+- En anropares explicita `scope` alternativ vinner alltid (Antigravity passerar `"exact"`).
 
-**Syfte:** undvika att inaktivera en hel anslutning när endast en modell är otillgänglig eller kvotbegränsad.
+**Ändamål:** undvik att inaktivera en hel anslutning när bara en modell är otillgänglig eller kvotbegränsad.
 
 **Exempel:**
 
-- Leverantörer med kvot per modell som returnerar 429
-- Lokala leverantörer som returnerar 404 för en enskild modell som saknas
-- Leverantörsspecifika behörighetsfel för lägen/modeller (t.ex. Grok-lägen)
+- Kvoteleverantörer per modell returnerar 429
+- Lokala leverantörer returnerar 404 för en saknad modell
+- Leverantörsspecifika mode/model -behörighetsfel (t.ex. Grok lägen)
 
-**Implementering:** `open-sse/services/accountFallback.ts` — `lockModel()`, `clearModelLock()`, `getAllModelLockouts()`.
+**Genomförande:** `open-sse/services/accountFallback.ts` — `lockModel()`, `clearModelLock()`, `getAllModelLockouts()`.
 
-### Instrumentpanel för modellnedkylningar (v3.8.0)
+### Modell Cooldowns Dashboard (v3.8.0)
 
-Gränssnitt: Inställningar → Modellnedkylningar (`src/app/(dashboard)/dashboard/settings/components/ModelCooldownsCard.tsx`)
+UI: Inställningar → Model Cooldowns (`src/app/(dashboard)/dashboard/settings/components/ModelCooldownsCard.tsx`)
 
-Visar aktiva spärrar med: leverantör, anslutning, modell, orsak, expiresAt. Operatörer kan återaktivera en modell manuellt från kortet.
+Listar aktiva låsningar med: leverantör, anslutning, modell, orsak, expiresAt. Operatörer kan manuellt återaktivera en modell från kortet.
 
-**REST-API:**
+**REST API:**
 
-- `GET /api/resilience/model-cooldowns` — lista aktiva spärrar
-- `DELETE /api/resilience/model-cooldowns` — manuell återaktivering. Brödtext: `{provider, connection, model}`. Autentisering: hantering.
+- `GET /api/resilience/model-cooldowns` — lista aktiva lockouter
+- `DELETE /api/resilience/model-cooldowns` — manuell återaktivering. Kropp: `{provider, connection, model}`. Auth: ledning.
 
-### Gränssnitt för spärrinställningar + återställning genom avklingning vid framgång (v3.8.23)
+### Cooldown Manager
 
-Modellspärren gick från ett alltid aktivt, hårdkodat beteende till en helt konfigurerbar
-funktion som måste aktiveras explicit, med ett eget inställningskort och en självläkande återställningsväg.
+UI: Övervakar → Cooldown Manager (`src/app/(dashboard)/dashboard/resilience/cooldowns/`).
 
-**Inställningskort:** Inställningar → Modellspärr
-(`src/app/(dashboard)/dashboard/settings/components/ModelLockoutCard.tsx`).
-Detta är **skilt** från det skrivskyddade `ModelCooldownsCard` ovan (som endast
-_listar_ aktiva spärrar) — det nya kortet _konfigurerar parametrarna_. Standardvärden
-finns i `DEFAULT_MODEL_LOCKOUT_SETTINGS`
-(`src/lib/resilience/modelLockoutSettings.ts`):
+En sida för varje anslutning som är ute av routing av en övergående anledning, istället för att öppna varje leverantörssida. Den listar anslutningsnedkylningar, modelllåsningar och terminaltillstånd, rensar dem per anslutning, för ett urval eller för alla anslutningar hos en leverantör, och redigerar de mest anpassade nedkylningsreglerna: `streamStallCooldown.enabled` och OAuth / API-nyckeln `connectionCooldown` basnedkylning och maximala backoff-steg (sparad genom `PATCH /api/resilience`). Terminaltillstånd (`banned`, `expired`, `credits_exhausted`) listas men rensas aldrig här.
 
-| Inställning             | Standard                         | Betydelse                                                                |
-| ----------------------- | -------------------------------- | ------------------------------------------------------------------------ |
-| `enabled`               | `false`                          | Huvudreglage — modellspärr är **avstängd som standard**.                 |
-| `errorCodes`            | `[403, 404, 429, 502, 503, 504]` | Statuskoder från uppströmskällan som räknas som ett modellspecifikt fel. |
-| `baseCooldownMs`        | `120_000` (120 s)                | Initial spärrtid för det första felet.                                   |
-| `maxCooldownMs`         | `1_800_000` (30 min)             | Övre gräns för den eskalerade nedkylningen.                              |
-| `maxBackoffSteps`       | `10`                             | Maximalt antal eskaleringssteg för exponentiell backoff.                 |
-| `useExponentialBackoff` | `true`                           | Om upprepade fel ska eskalera nedkylningen exponentiellt.                |
+De** Felnedkylningsregler** kortet på samma sida redigerar operatörens felregler (`settings.providerErrorRules`) och per-leverantörens catch-all-standardvärden (`settings.providerErrorDefaults`) till och med `PATCH /api/settings` — se "Operator-deklarerade regler" under §7 för hur de matchar. Varaktigheter är standard (ingen explicit nedkylning), 30 min, 1 timme, 5 timmar, 24 timmar eller anpassade 1 till 43 200 minuter (30 dagar).
 
-Inställningarna sparas via det vanliga inställningslagret och valideras genom
-schemat för resiliensinställningar; kortet begränsar `baseCooldownMs`/`maxCooldownMs`
-(med `maxCooldownMs ≥ baseCooldownMs`) och `maxBackoffSteps`.
+**REST API** (`src/lib/resilience/cooldownManager.ts`, auth: management):
 
-**Återställning genom avklingning vid framgång:** återställning sker **inte** enbart genom att en timer löper ut. Ett felfritt
-svar minskar modellens felantal, så att en modell som återhämtar sig
-mitt i tidsfönstret slutar eskalera (och spärren tas bort) innan timern skulle ha löpt ut. För ett lyckat
-kombinationsmål anropar `open-sse/services/combo.ts` `decayModelFailureCount()`
-(`open-sse/services/accountFallback.ts`), vilket **halverar** det lagrade
-`failureCount` (`Math.floor(failureCount / 2)`); när det når `0` tas spärrposten
-bort helt. Motsvarande `recordModelLockoutFailure()`
-ökar antalet (och eskalerar nedkylningen) vid fel inom
-eskaleringsfönstret. Denna avklingning vid framgång sker utöver vanligt timerförlopp —
-båda vägarna kan återaktivera en modell.
+- `GET /api/resilience/cooldowns[?provider=]` — anslutningar med status, återstående nedkylning, backoff-nivå, senaste feltyp och modelllåsningar (inga referenser)
+- `POST /api/resilience/cooldowns` — body `{connectionIds: string[]}` eller `{all: true, provider?}`; returnerar `{cleared, unchanged, skippedTerminal, lockoutsCleared}`
 
-**Tillstånd:** spärrarna lagras **i minnet** (`Map`-objekt per process med
-`ModelLockoutEntry` som indexeras efter `provider:connectionId:model`, medan spärrar med exakt omfattning indexeras efter
-`provider:connectionId:exact:model`), och sparas inte i
-databasen — de försvinner vid omstart. _Inställningarna_ sparas permanent; det aktiva
-_spärrtillståndet_ är tillfälligt.
+### Lockout-inställningar UI + success-decay recovery (v3.8.23)
+
+Modelllåsning gick från alltid-på hårdkodat beteende till en fullt konfigurerbar, opt-in-funktion med ett eget inställningskort och en självläkande återställningsväg.
+
+**Inställningskort:** Inställningar → Model Lockout (`src/app/(dashboard)/dashboard/settings/components/ModelLockoutCard.tsx`). Detta är** distinkt** från skrivskyddad `ModelCooldownsCard` ovan (som endast _listar_ aktiva låsningar) — det nya kortet _konfigurerar parametrarna_. Standardvärden live i `DEFAULT_MODEL_LOCKOUT_SETTINGS` (`src/lib/resilience/modelLockoutSettings.ts`):
+
+| Miljö                   | Standard                         | Menande                                                                |
+| ----------------------- | -------------------------------- | ---------------------------------------------------------------------- |
+| `enabled`               | `false`                          | Master toggle — modell lockout är** av som standard** .                |
+| `errorCodes`            | `[403, 404, 429, 502, 503, 504]` | Uppströmsstatusar som räknas som ett fel med modellomfattning.         |
+| `baseCooldownMs`        | `120_000` (120 s)                | Initial spärrtid för det första felet.                                 |
+| `maxCooldownMs`         | `1_800_000` (30 min)             | Cap på den eskalerade nedkylningen.                                    |
+| `maxBackoffSteps`       | `10`                             | Max exponentiell backoff-eskaleringssteg.                              |
+| `useExponentialBackoff` | `true`                           | Huruvida upprepade misslyckanden eskalerar nedkylningen exponentiellt. |
+
+Inställningarna kvarstår genom det normala inställningsarkivet och valideras via schemat för resiliensinställningar; kortet klämmer `baseCooldownMs`/`maxCooldownMs` (med `maxCooldownMs ≥ baseCooldownMs`) och `maxBackoffSteps`.
+
+**Framgång-förfall återhämtning:** återhämtning är** inte** rent timers utgång. Ett hälsosamt svar gör att modellens misslyckande räknas tillbaka så att en modell som återställts i mitten av fönstret slutar eskalera (och rensas) innan dess timer gjorde det. På ett lyckat kombinationsmål anropar `open-sse/services/combo.ts` `decayModelFailureCount()` (`open-sse/services/accountFallback.ts`), vilket** halvor** den lagrade `failureCount` (`Math.floor(failureCount / 2)`); när den når `0` raderas lockoutposten helt. Motparten `recordModelLockoutFailure()` ökar antalet (och eskalerar nedkylningen) på fel inom eskaleringsfönstret. Detta framgångsförfall är ett tillägg till det vanliga timerförfallodatumet — vilken väg som helst kan återaktivera en modell.
+
+### Cross-Key Model Cooldown (opt-in, av som standard)
+
+**Omfattning:** provider + -modell, över varje connection/key hos den leverantören.
+
+**Ändamål:** stoppa ett enstaka övergående uppströmsavbrott från att multipliceras med storleken på nyckelpoolen. När flera distinkta nycklar från en leverantör svarar på samma modell med ett övergående serverfel, bränns bara varje försök på samma fel genom att rotera genom de återstående nycklarna. När vakten väl löser sig kyler den modellen på ALL nycklar under en kort period så routing går vidare till en syskonmodell eller mål omedelbart; andra modeller på samma leverantör förblir kvalificerade.
+
+**Genomförande:** `open-sse/services/accountFallback/crossKeyModelCooldown.ts` (state/pruning/config), inspelad från `markAccountUnavailable()` i `src/sse/services/auth.ts`, konsulterad av `isModelLocked()` / `getModelLockoutInfo()` / `scanTransientModelLock()` i `open-sse/services/accountFallback.ts`, och raderad av `clearModelLock()`, `decayModelFailureCount()` (hälsosamt svar) och `clearAllModelLockouts()`. `scanTransientModelLock()` och combo cooldown-hjälparen klassificerar anledningen till `cross_key_model_cooldown` som övergående för korta väntetider för återförsök.
+
+**Invarianter:**
+
+- Av om inte `OMNIROUTE_CROSS_KEY_MODEL_COOLDOWN_ENABLED=true` (standard `false`).
+- Reser endast efter >= `OMNIROUTE_CROSS_KEY_MODEL_COOLDOWN_THRESHOLD` (standard `2`)** distinkt** `connectionId` s misslyckas med samma `(provider, model)` med en kvalificerande status inom `OMNIROUTE_CROSS_KEY_MODEL_COOLDOWN_WINDOW_MS` (standard `120000`).
+- En nyckel som misslyckas upprepade gånger snubblar aldrig den; felfönstret återställs när nedkylningen löser ut.
+- `429` räknas aldrig, även om det är listat; endast transienta 5xx-koder accepteras (standard `502,503,504`).
+- Nedkylningstiden är `OMNIROUTE_CROSS_KEY_MODEL_COOLDOWN_MS` (standard `45000`); utgången är lat och inaktuella failures/entries beskärs vid läsning och skrivning, med en avgränsad karta så att tillståndet inte kan läcka minne.
+- Valfritt leverantörsfilter: `OMNIROUTE_CROSS_KEY_MODEL_COOLDOWN_PROVIDERS` (kommaseparerade kanoniska id, avaktivera = alla leverantörer).
+
+Regressionsskydd: `tests/unit/cross-key-model-cooldown.test.ts`.
+
+**Ange:** lockout hålls** i minnet** (per process `Map` s av `ModelLockoutEntry` nycklade av `provider:connectionId:model`, exakt-omfattning låser av `provider:connectionId:exact:model`), inte kvarstår till DB — de går förlorade vid omstart. _inställningarna_ är kvar; den aktiva lockouten _tillstånd_ är tillfällig.
 
 ---
 
-## 4. Samtidighetskontroll för kvotdelning (v3.8.36)
+## 4. Kvotandelskontroll av samtidighet (v3.8.36)
 
-Prenumerationskonton (GLM, MiniMax osv.) accepterar ofta endast ~1–3 samtidiga
-förfrågningar. Om den gränsen överskrids utlöses 429-svar och nedkylningsperioder. Detta är särskilt påtagligt för
-kombinationer med **kvotdelning** (`qtSd/…`), där flera API-nycklar delar ett uppströmskonto.
-Tre lager förhindrar att ett delat konto överbelastas.
+Prenumerationskonton (GLM, MiniMax, etc.) accepterar ofta endast ~ 1–3 samtidiga förfrågningar; överskrider det utlöser 429s och nedkylningar. Detta är akut under** kvotandel** (`qtSd/…`) combos, där flera API nycklar delar ett uppströmskonto. Tre lager håller ett delat konto från att översvämmas.
 
 ### Samtidighetstak per anslutning (`max_concurrent`)
 
-Varje leverantörsanslutning kan ange ett tak för `max_concurrent`
-(`provider_connections.max_concurrent`, som anges i anslutningsdialogrutan/API:et/databasen).
-Lämna det tomt för obegränsad samtidighet. Detta är den enda inställningen som styr serialiseringslagret
-nedan — ange kontots faktiska samtidighetskapacitet (t.ex. GLM ~1, MiniMax ~2).
+Varje leverantörsanslutning kan deklarera ett `max_concurrent` -tak (`provider_connections.max_concurrent`, inställt i anslutningsmodal / API / DB). Lämna det tomt utan gräns. Detta är den enda ratten som driver serialiseringslagret under — ställ in det på kontots verkliga samtidighet (t.ex. GLM ~ 1, MiniMax ~ 2).
 
-### Serialisering av förfrågningar vid kvotdelning
+### Samtidighetstak per modell (`modelConcurrency`)
 
-När en kvotdelningsdirigering riktas mot en anslutning som anger ett positivt
-`max_concurrent`, serialiseras samtidiga förfrågningar till det **kontot** via en
-semafor per anslutning (nyckel `qsconn:<connectionId>`): överskjutande förfrågningar **väntar i
-kön** i stället för att överbelasta kontot. Funktionen är **fail-open** — om kön är full
-eller en tidsgräns överskrids fortsätter förfrågan utan en plats, i stället för att en dirigeringsbar
-förfrågan någonsin avvisas. Växla funktionen under **Inställningar → Feltolerans → Samtidighet
-per anslutning för kvotdelning** (`resilienceSettings.quotaShareConcurrencyLimit.enabled`, aktiverad
-som standard). Utan ett `max_concurrent`-tak är beteendet oförändrat.
+En anslutning kan dessutom deklarera exakta samtidighetstak per modell i sin `rateLimitOverrides` karta:
 
-> Dirigeringsgrinden för kvotdelning (`selectQuotaShareTarget`, DRR + P2C) är i sig
-> fail-open och _nedprioriterar_ endast en anslutning som nått sitt tak — med en
-> pool som endast innehåller en anslutning kan den inte införa en hård gräns, så det är denna semafor som faktiskt
-> begränsar överbelastningen.
+```json
+{
+  "rateLimitOverrides": {
+    "maxConcurrent": 4,
+    "modelConcurrency": { "glm-5": 1, "glm-4.7": 3 }
+  }
+}
+```
 
-### Nedkylningsmedvetna återförsök för kombinationer
+Ställ in den i anslutningsmodal (** Rate limit åsidosätter → Per-modell samtidighetstak** , en `model=cap` per rad) eller via `PATCH /api/providers/[id]` med samma JSON form. Nyckelsemantik:
 
-För varje kombinationsstrategi (när funktionen är aktiverad) väntar en förfrågan, som annars skulle resultera i ett 429-svar
-på grund av en KORT tillfällig nedkylning, tills nedkylningen är över och dirigeras sedan på nytt i stället för
-att returnera 429-svaret — detta omfattar TPM-/RPM-fönster av Gemini-typ (~60 s `retry-after`)
-för kombinationer med flera modeller, t.ex. när båda målen i en kombination med två modeller når en hastighetsgräns
-per modell. Begränsas av `comboCooldownWait` (`enabled`, `maxWaitMs`, `maxAttempts`,
-`budgetMs`) under **Inställningar → Feltolerans**. Den väntar aldrig vid `quota_exhausted`
-(låst till midnatt) eller orsaker relaterade till autentisering/resurs som inte hittats.
+- **Anslutningsomfattande kontra modellspecifik:** `maxConcurrent` förblir det delade anslutningsövergripande taket. När båda gäller, förvärvas båda grindarna atomärt i samma sammansatta gate (`global → provider → account → model`); det effektiva beteendet är den strängare tillämpliga gränsen.
+- **Exakt modell-nyckelmatchning:** nyckeln är modellsträngen som skickas till executorn efter routningsupplösningen — normalt det blotta uppströmsmodell-id (`glm-5`), inte ett `provider/model` alias på klientsidan (`zai/glm-5` matchar inte `glm-5`). Värden är positiva heltal samtidiga begärande tak.
+- **Lokal kö, ingen upptäckt:** överflödiga förfrågningar köar lokalt med den befintliga queue/timeout semantiken (skrivna `SEMAPHORE_TIMEOUT` / `SEMAPHORE_QUEUE_FULL` -tillträdesfel). OmniRoute upptäcker eller sluter inte uppströms policy — den tillämpar de exakta tak som operatören har konfigurerat. En mättad modellgrind inaktiverar aldrig leverantören och skapar aldrig en permanent modelllåsning; uppströms 429/cooldown/fallback beteende förblir felbackspärren.
+- **Per anslutning, per process omfattning:** caps är per databasanslutning och hålls i minnet, så två anslutningar som återanvänder samma uppströms API nyckel koordinerar inte med varandra.
+- **Okonfigurerad betyder oförändrad:** Om du utelämnar kartan (eller lämnar instrumentpanelsfältet tomt) läggs ingen modellport till. Exempelkonfiguration utan att hävda någon universell leverantörsgräns:
+
+```text
+glm-5=1
+glm-4.7=3
+```
+
+### Serialisering av begäran om kvotdelning
+
+När en utsändning av kvotandelar riktar sig till en anslutning som deklarerar en positiv `max_concurrent`, kommer samtidiga förfrågningar till det** konto** serialiseras genom en semafor per anslutning (nyckel `qsconn:<connectionId>`): överflödiga förfrågningar** vänta i kön** istället för att översvämma kontot. Det är det** misslyckas öppna** — en mättad kö eller timeout fortsätter utan en lucka snarare än att någonsin avvisa en sändningsbar begäran. Växla in** Inställningar → Resilience → Kvotandel per anslutning samtidighet** (`resilienceSettings.quotaShareConcurrencyLimit.enabled`, standard på). Utan ett `max_concurrent` tak är beteendet oförändrat.
+
+> Rutningsgrinden för kvotandel (`selectQuotaShareTarget`, DRR + P2C) är själv felöppen och _avprioriterar_ endast en at-cap-anslutning — med en pool med en enda anslutning som den inte kan begränsa, så denna semafor är vad som faktiskt innehåller översvämningen.
+
+### Combo nedkylningsmedveten försök igen
+
+För varje kombinationsstrategi (när den är aktiverad), väntar en begäran som skulle kristallisera en 429 för en transient nedkylning SHORT och skickar den igen istället för att returnera 429 — Detta täcker Gemini-klass TPM/RPM -fönster (~ 60-talet försök igen efter) på kombinationer av flera modeller, t.ex. Avgränsas av `comboCooldownWait` (`enabled`, `maxWaitMs`, `maxAttempts`, `budgetMs`) i** Inställningar → Resilience** . Den väntar aldrig på `quota_exhausted` (låst till midnatt) eller auth/not-found skäl. Med `comboTimeoutMs` inställt startar inte en väntan som inte kan avslutas före den deadline (#18998): kombinationen svarar på en gång med sitt terminalsvar istället för en `COMBO_TIMEOUT` 504.
+
+En kombination kan välja bort med `config.comboCooldownWaitEnabled: false`. Endast bokstavlig `false` inaktiverar dessa delade kombinationsväntningar (nedkylning efter avsändning och circuit-open/model-lock -väntningar före avsändning) och deras förlängning av timeout för vänta-budget. Saknas eller `true` bevarar den globala policyn; `true` kan inte aktivera globalt inaktiverad väntan. En explicit `targetTimeoutMs` vinner fortfarande. Det här bortfallet ändrar inte den separata inbyggda Codex-vändningen före leverans.
+
+Samma grind täcker pre-dispatch-fallet (#16319): när varje mål i en combo hoppar över innan något försök görs eftersom dess modell sitter i en kort transient lockout, väntar nollförsöksvägen låsningen under samma tak och skickar om, istället för att svara på en antydningslös `503 ALL_TARGETS_SKIPPED`. När ingen väntan tillåts (tak, försök eller budget är slut, eller funktionen avstängd), uppgraderas terminalsvaret till `429 rate_limit_error` som bär `retry_after` / `reset_at` från det tidigaste tillfälliga låset som löper ut; kvot-, autentiserings- och icke-hittade lås behåller den antydningslösa 503.
+
+```text
+#16319 · comboCooldownWait · pre-dispatch (attempts = 0)
+all targets skipped + transient model lockout:
+  enabled ∧ 0 < waitMs ≤ maxWaitMs ∧ attempt < maxAttempts ∧ budgetLeftMs ≥ waitMs
+    → wait → re-dispatch
+  wait = false → HTTP 429 rate_limit_error
+  retry_after / reset_at ← earliest transient lock expiry
+quota_exhausted / auth_error / not_found / not_found_local:
+  no transient hint → HTTP 503 ALL_TARGETS_SKIPPED
+```
 
 ---
 
-## 5. Inträdeskontroll för begärandekön (v3.8.49 · ärende #6593)
+## 5. Antagningskontroll för begärandekö (v3.8.49 · issue #6593)
 
-**Omfattning**: den lokala hastighetsbegränsningskön per leverantör+anslutning (`open-sse/services/rateLimitManager.ts`,
+**Omfattning**: den lokala hastighetsbegränsningskön per leverantör + anslutning (`open-sse/services/rateLimitManager.ts`,
 med Bottleneck som grund), ett lager under de tre mekanismerna ovan.
 
-**`maxWaitMs` begränsar kötiden; `executionMaxWaitMs` begränsar körningen.**
+**`maxWaitMs` begränsar väntetiden i kön; `executionMaxWaitMs` begränsar körningen.**
 De två är avsiktligt separata, och ingen av dem påverkar den andra.
 
-`resilienceSettings.requestQueue.maxWaitMs` är **budgetgränsen för väntan i kön**: den
-omfattar väntan på en leverantörsplats och tiden därefter i tillståndet QUEUED, och dess timer
-nollställs i samma ögonblick som jobbet lämnar QUEUED och börjar köras
-(`rateLimitManager.ts`, `wrappedFn`). En begäran som överskrider gränsen når
-aldrig uppströmsservern. Standardvärdet är 30000ms, tillhandahållet av `DEFAULT_REQUEST_QUEUE_MAX_WAIT_MS`
-i `src/lib/resilience/settings.ts` och verifierat av
-`tests/unit/ratelimit-admission-control-6593.test.ts`, så att en ändring gör
-testet rött i stället för att detta stycke obemärkt blir inaktuellt.
+`resilienceSettings.requestQueue.maxWaitMs` är **budgeten för väntetid i kön**: den
+omfattar väntan på en plats hos leverantören och därefter tiden i QUEUED, och dess timer
+rensas så fort jobbet lämnar QUEUED och börjar köras
+(`rateLimitManager.ts`, `wrappedFn`). En begäran som överskrider den når aldrig upstream. Standardvärdet är 30000ms, anges av
+`DEFAULT_REQUEST_QUEUE_MAX_WAIT_MS`
+i `src/lib/resilience/settings.ts` och fastställs av
+`tests/unit/ratelimit-admission-control-6593.test.ts`, så en ändring av det
+gör att testet blir rött i stället för att detta stycke i tysthet blir inaktuellt.
 
-`resilienceSettings.requestQueue.executionMaxWaitMs` är det som Bottleneck
-tar emot som jobbets `expiration`, vars timer startar först efter att jobbet har skickats. Det fungerar
-som ett skydd för exekverare som saknar en egen timeout uppströms, och det
-höjs till exekverarens egen timeout för start av hämtning när den är längre, så att det
-inte kan avbryta ett felfritt pågående svar. Standardvärdet är 600000ms (10 min).
+`resilienceSettings.requestQueue.executionMaxWaitMs` är det värde som Bottleneck
+tar emot som jobbets `expiration`, vars timer startar först efter dispatch. Det är
+en reserv för exekverare som saknar en egen upstream-timeout, och höjs till exekverarens egen timeout för start av hämtning när den är längre, så att den inte kan avbryta ett friskt svar som redan pågår. Standardvärdet är 600000ms (10 min).
 
-Att mata in köbudgeten i `expiration` var det som tidigare avbröt icke-inkrementella
-gatewayer mitt under körningen — de kör legitimt i flera minuter innan de första bytevärdena anländer —
-och det är därför en förfallotid exponeras som `code:
-"RATE_LIMIT_EXECUTION_TIMEOUT"` (HTTP 504), medan köbudgeten använder
-kötidsgränskoden. Åsidosätt någon av dem via `RATE_LIMIT_MAX_WAIT_MS` /
-`RATE_LIMIT_EXECUTION_MAX_WAIT_MS` (miljövariabel) eller instrumentpanelen
-(**Inställningar → Motståndskraft**). Båda begränsas till 1ms–24h vid normalisering.
+Att mata in köbudgeten i `expiration` brukade avsluta icke-inkrementella gateways mitt under körningen — de kör legitimt i flera minuter innan de första bytena kommer —
+och det är därför en expiration exponeras som `code:
+"RATE_LIMIT_EXECUTION_TIMEOUT"` (HTTP 504), medan köbudgeten medför koden för timeout i kön. Åsidosätt något av dem via `RATE_LIMIT_MAX_WAIT_MS` /
+`RATE_LIMIT_EXECUTION_MAX_WAIT_MS` (env) eller instrumentpanelen
+(**Settings → Resilience**). Båda begränsas till 1ms–24h vid normalisering.
 
-**Prioritetsordning, för båda:** miljövariabeln anger endast _standardvärdet_. Ett värde
-som sparats i `resilienceSettings.requestQueue` (instrumentpanel/API-patch, lagrat
-i `key_value`) har företräde, och ett anslutningsspecifikt
-`rateLimitOverrides.maxWaitMs` / `.executionMaxWaitMs` har företräde framför det. Att ange
-miljövariabeln i en distribution som redan har ett sparat värde
-ändrar därför ingenting — rensa eller uppdatera den sparade inställningen i stället.
+**Prioritet, för båda:** env-variabeln anger endast _standardvärdet_. Ett värde
+som sparats i `resilienceSettings.requestQueue` (instrumentpanelen / API-patch, lagrat
+i `key_value`) har företräde framför det, och en anslutningsspecifik
+`rateLimitOverrides.maxWaitMs` / `.executionMaxWaitMs` har företräde framför det. Om env-variabeln anges i en driftsättning som redan har ett sparat värde
+ändras därför ingenting — rensa eller uppdatera den sparade inställningen i stället.
 
 Tiden i kön begränsas av `maxWaitMs`; `maxQueueDepth` nedan begränsar hur
-många anropare som får stå i kö samtidigt.
+många anropare som får vara köade samtidigt.
 
-**`maxQueueDepth` — valfritt inträdestak (nytt).** `resilienceSettings.requestQueue.maxQueueDepth`
-begränsar hur många begäranden som samtidigt får stå i kö (ännu inte skickade) för en
-leverantör+anslutning. När kön redan innehåller `maxQueueDepth`
-begäranden snabbavvisas en ny begäran med ett typat
+**Försök enligt svarstexten: pacing kontra blockering.** En 429-text kan ange sin egen väntetid
+(Gemini `RetryInfo.retryDelay`, texten "retry after Ns"), som
+`updateFromResponseBody` läser. En väntetid som ryms inom anslutningens
+`maxWaitMs` är pacing: begränsaren tömmer sin reservoir under den tiden och köade anrop
+skickas iväg när den fylls på igen. En väntetid som är längre än `maxWaitMs` är inget som
+kön kan vänta ut — Gemini svarar på en uttömd dagskvot med
+`retryDelay: "86399s"`. Den vidarebefordrade `Retry-After` i den återskapade 429:an (#16528)
+gör redan att reservmotorn låser modellen under det tidsintervallet, men att pausa begränsaren
+under samma tid skulle fortfarande stoppa alla anrop som når nyckeln tidigt
+(efter en återställning av resiliensen, till exempel) under hela `maxWaitMs`. När en sådan väntetid kommer från en typad Google-`RetryInfo`
+detalj (ursprunget `google_rpc_retry_info`) och nyckelns begränsare
+redan är begränsad till modellen (se `getLimiterKey`), blir 429:an i stället en
+modellblockering på den anslutningen (`lockModelForLongBodyRetry` i
+`open-sse/services/rateLimitManager/bodyRetryPause.ts`, begränsad till 24h), och
+begränsaren lämnas opausad. Kontoval hoppar över vid den blockeringen via
+`isModelLocked()`, liksom kombinationsgrinden före dispatch för mål som är bundna till anslutningen. På antigravity, vars begränsare är per kvotfamilj,
+gäller blockeringen exakt modellen, precis som för dess andra kvotblockeringar. Namnet som klienten angav blockeras också när ett alias löste det till den modellen, eftersom dessa kontroller använder det begärda namnet; det blockeras exakt (`lockExactModel`), så ett alias som korsar en antigravity-kvotfamilj eller ett codex-scope blockerar aldrig sitt eget. Ett tips i löptext, en otypad `retryDelay` eller en
+begränsare som delas av hela anslutningen behåller pausen. När den begränsare som 429-sökvägen just återskapade faktiskt pausas, avvisas en anropare vars återstående kötid tar slut innan pausen gör det omedelbart med timeoutkoden för kön
+(`checkLimiterPause`) i stället för att vänta tills den tiden löper ut; det registrerade slutet förankras innan begränsaren byggs, där Bottleneck startar sin uppdateringsklocka, och varje senare ändring av reservoaren glömmer det. Detta täcks av
+`tests/unit/rate-limit-long-body-retry-lockout.test.ts` och
+`tests/unit/rate-limit-body-retry-pause.test.ts`.
+
+**`maxQueueDepth` — valfri antagningsgräns (ny).** `resilienceSettings.requestQueue.maxQueueDepth`
+begränsar hur många begäranden som får vara köade (ännu inte skickade)
+för en leverantör + anslutning åt gången. När kön redan innehåller
+`maxQueueDepth` begäranden avvisas en ny begäran snabbt med ett typat
 `code: "RATE_LIMIT_QUEUE_FULL"`-fel **innan** den någonsin når `limiter.schedule()`
-— avvisningen är därför billig och sker före eventuellt efterföljande arbete med
-promptkomprimering/översättning för den begäran. Standardvärdet `0` =
-inaktiverat, vilket bevarar det befintliga beteendet med en obegränsad kö; begränsat till 0–100000.
-Åsidosätt via `RATE_LIMIT_MAX_QUEUE_DEPTH` (miljövariabel) eller
+— avvisningen är alltså billig och sker före allt efterföljande arbete med
+promptkomprimering / översättning för den begäran. Standardvärdet `0` =
+inaktiverad, vilket bevarar det befintliga beteendet med en obegränsad kö; begränsat till 0–100000.
+Åsidosätt via `RATE_LIMIT_MAX_QUEUE_DEPTH` (env) eller
 `resilienceSettings.requestQueue.maxQueueDepth` (instrumentpanel/API-patch).
 
-Själva inträdeskontrollen är en ren funktion
-(`open-sse/services/rateLimitManager/admission.ts::checkQueueAdmission`) så att
-den kan enhetstestas utan en verklig Bottleneck-begränsare.
+Själva antagningskontrollen är en ren funktion
+(`open-sse/services/rateLimitManager/admission.ts::checkQueueAdmission`), så
+den kan enhetstestas utan en riktig Bottleneck-begränsare.
 
-> RFC:n som öppnade #6593 föreslog även en `bypassCompressionOnRateLimit`-
-> flagga. Pipelinesystemet i detta repos `open-sse/services/compression/` är
-> prompt-/kontextkomprimering för den utgående LLM-begäran (`chatCore.ts`,
-> omkring blocket `resolveCompressionSettings`/`selectCompressionStrategy`),
-> inte HTTP-svarskomprimering av syntetiserade 429-svar — det finns ingen
-> motsvarande kodväg för en bokstavlig förbikopplingsflagga. Det steget för promptkomprimering
-> körs dessutom för närvarande _före_ `withRateLimit()` i begärandepipelinen, så
-> en omordning för att hoppa över det vid ett avvisande på grund av full kö är en separat och större
-> ändring än vad som omfattas av detta ärende; den implementerades avsiktligt **inte**
-> här och lämnas som en uppföljning om CPU-besparingen är värd
-> risken med omordningen.
+> RFC:n som öppnade #6593 föreslog också en `bypassCompressionOnRateLimit`-flagga.
+> Detta repos pipeline `open-sse/services/compression/` är
+> prompt-/kontextkomprimering på den utgående LLM-förfrågan (`chatCore.ts`,
+> runt blocket `resolveCompressionSettings`/`selectCompressionStrategy`),
+> inte HTTP-svarskomprimering på syntetiserade 429-kroppar — det finns ingen
+> matchande kodväg för en bokstavlig bypass-flagga. Detta promptkomprimeringssteg
+> körs dessutom för närvarande _före_ `withRateLimit()` i förfrågningspipelinen, så
+> att ordna om för att hoppa över det vid en avvisning på grund av full kö är en separat, större
+> ändring än detta ärendes omfattning; det implementerades avsiktligt **inte**
+> här och lämnas som en uppföljning om CPU-besparingsvinsten är värd
+> omordningsrisken.
 
----
+### Säkerhetsnät för automatisk aktivering av hastighetsbegränsning samt anslutningsskydd (`rateLimitProtection`)
 
-## 6. Övervakning av dataflöde för långsamma strömmar (#9709)
+**Säkerhetsnät för automatisk aktivering** (`resilienceSettings.requestQueue.autoEnableApiKeyProviders`, standard `true`):
+Som standard aktiverar OmniRoute automatiskt köskydd för hastighetsbegränsning för alla aktiva API-nyckel-leverantörsanslutningar (`getProviderCategory(provider) === "apikey"`). Detta säkerställer att inkommande förfrågningar till hastighetskänsliga uppströms-API-nycklar köas och stryps via Bottleneck istället för att skickas i skurar som resulterar i uppströms 429-fel. Säkerhetsnätet kan åsidosättas via miljövariabeln `RATE_LIMIT_AUTO_ENABLE` (`false`/`0`/`off` inaktiverar, `true`/`1`/`on` tvingar på), vilken har företräde framför den sparade instrumentpanelsinställningen (**Inställningar → Resiliens** / `PATCH /api/resilience`).
 
-Det valfria skyddet `resilienceSettings.streamRecovery.throughputWatchdog` identifierar
-en uppströmskälla som fortfarande skickar datablock men producerar assistentutdata under
-den konfigurerade takten för användbara utdata. Det skiljer sig avsiktligt från tidsgränsen för inaktivitet:
-hjärtslag och metadata återställer ingen av tidsmätarna och räknas inte som framsteg. Det
-skiljer sig även från den fasta tidsgränsen för försök (#9153), som förblir en absolut
-säkerhetsgräns oavsett utdatakvalitet.
+**Semantik för `rateLimitProtection` per anslutning:**
+Hastighetsbegränsningsskydd per anslutning spåras via det booleska fältet `rateLimitProtection` på leverantörsanslutningar (sparat som `rate_limit_protection` i SQLite):
 
-Övervakningen kräver en uppvärmningsperiod följd av ett fullständigt rullande fönster innan
-den kan avbryta. Den räknar textdeltan från utdatahändelser i Chat Completions- och Responses-API:erna
-(en konservativ proxy för UTF-8-byte), ignorerar händelser som endast innehåller användningsdata samt tomma händelser och
-pausar bedömningen medan verktygsanrops- eller resonemangshändelser pågår. Den är inaktiverad
-som standard och kan aktiveras med `STREAM_THROUGHPUT_WATCHDOG_ENABLED=true`;
-fönstret, uppvärmningen, minimitakten och minsta mätbara utdata begränsas av det
-ordinarie normaliseringslagret för resiliensinställningar.
+- **Explicit på (`rateLimitProtection === true`)**: Hastighetsbegränsningsskydd är explicit aktiverat för denna anslutning, oavsett leverantörskategori eller om säkerhetsnätet för automatisk aktivering är påslaget.
+- **Explicit av (`rateLimitProtection === false`)**: Inaktiverar explicit skydd, men undantar **inte** en aktiv API-nyckelanslutning från det globala säkerhetsnätet för automatisk aktivering. I `reconcileEnabledConnections` (`open-sse/services/rateLimitManager.ts`) är `false` och `undefined` likvärdiga: endast `rateLimitProtection === true` behandlas som en explicit åsidosättning. Om `rateLimitProtection` är `false` (eller inte satt) matchar en aktiv API-nyckelanslutning fortfarande villkoret för automatisk aktivering och förblir hastighetsbegränsningsskyddad.
+- **Inget undantag per anslutning**: En operatör kan för närvarande inte uttrycka "denna enskilda aktiva API-nyckelanslutning måste köras utan köskydd för hastighetsbegränsning" samtidigt som automatisk aktivering förblir aktiv för andra. För att helt köra API-nyckelanslutningar utan hastighetsbegränsningsköer måste säkerhetsnätet stängas av globalt (`RATE_LIMIT_AUTO_ENABLE=false` eller `resilienceSettings.requestQueue.autoEnableApiKeyProviders = false`).
 
-När funktionen är aktiverad tillämpas ett avbrott från övervakningen endast på det aktiva uppströmsförsöket. Innan
-några byte har blivit synliga för klienten kan den befintliga vägen för tidig återställning inom samma konto öppna
-försöket på nytt. Efter bekräftelse spelas strömmen aldrig blint upp igen; endast det befintliga
-säkra kontraktet för fortsättning mitt i strömmen kan sammanfoga ett suffix. Slutförandet förblir
-en engångsåtgärd, så användningsredovisning och frigöring av semaforen dupliceras inte.
+**Skrivvägar som stöds:**
+
+- **`POST /api/rate-limits`**: Den skrivväg för hantering som stöds för att växla `rateLimitProtection` för en anslutning (`{ connectionId: string, enabled: boolean }`). Ett anrop med `enabled: true` slår på explicit skydd; ett anrop med `enabled: false` tar bort explicit skydd (även om aktiva API-nyckelanslutningar förblir täckta av det globala säkerhetsnätet om automatisk aktivering är på).
+- **`PUT /api/providers/[id]`**: Accepterar eller växlar avsiktligt **inte** `rateLimitProtection` (#11278). Att uppdatera metadata för en leverantörsanslutning via `PUT /api/providers/[id]` ändrar aldrig det sparade tillståndet för hastighetsbegränsningsskyddet.
 
 ---
 
-## 7. Omformulering av uppströmsstatus (felaktigt angivna kvotfel)
+## 6. Slow-stream throughput watchdog (#9709)
 
-**Omfattning:** en uppströmsgateway som rapporterar tillfällig kvotförbrukning med fel HTTP-status.
+Den valfria `resilienceSettings.streamRecovery.throughputWatchdog` vakten upptäcker en uppströms som fortfarande skickar bitar men som producerar assistentutdata under den konfigurerade användbarhetshastigheten. Den är medvetet skild från den inaktiva timeouten: hjärtslag och metadata återställer ingen av timern och räknas inte som framsteg. Det skiljer sig också från den hårda försökstiden (#9153), som förblir ett absolut säkerhetstak oavsett utskriftskvalitet.
 
-**Syfte:** korrigera en missvisande status FÖRE klassificering, så att efterföljande konsumenter (reservmotorn, kombinationsaggregeringen och det klientriktade svaret) ser felets verkliga, omprövningsbara karaktär.
+Vakthunden kräver en uppvärmningsperiod följt av ett helt rullande fönster innan den kan avbryta. Den räknar textdelta från chattavslut och svar API -utdatahändelser (en konservativ UTF-8 byte-proxy), ignorerar endast användnings- och tomma händelser och avbryter bedömningen medan verktygsanrop eller resonemangshändelser pågår. Det är inaktiverat som standard och kan aktiveras med `STREAM_THROUGHPUT_WATCHDOG_ENABLED=true` (det env-värdet startar endast standardvärdet — a saved `resilienceSettings.streamRecovery.throughputWatchdog.enabled` boolean wins; se env-vs-dashboard-anmärkningen högst upp i den här guiden); fönstret, uppvärmningen, minimihastigheten och minsta mätbara uteffekten begränsas av normaliseringsskiktet för normala elasticitetsinställningar.
 
-Vissa gatewayar signalerar TILLFÄLLIG kvotförbrukning med en HTTP-status
-som inte kan prövas på nytt. `agentrouter.org` returnerar `403` (ibland `400`) med en kinesisk brödtext
-(`用户额度不足` / `额度不足`) i stället för standardvärdet `429`. Klienter som Claude
-Code behandlar `403` som permanent och avbryter sessionen, och utan korrigering
-skulle reservmotorn klassificera det som `AUTH_ERROR` i stället för en
-kvothändelse.
-
-**Implementering:**
-
-- Register + matchare: `open-sse/config/upstreamStatusRestatement.ts` — en
-  lista med regler per leverantör (`{id, fromStatuses, toStatus, textMarkers,
-excludeMarkers, defaultRetryAfterMs}`), matchade via `applyStatusRestatement()`.
-- Anropsplats: blocket `providerFailure:` i `open-sse/handlers/chatCore.ts`
-  (omkring rad 3654), direkt efter att `parseUpstreamError()` tolkar ett uppströmssvar
-  med en HTTP-felstatus (`!providerResponse.ok`) och innan någon
-  klassificering körs, så att varje efterföljande konsument ser den korrigerade
-  statusen. Fel som är inbäddade i en `200`-SSE-ström följer en separat,
-  senare sökväg för strömtolkning och omfattas **inte** av denna hook i nuläget — en
-  känd begränsning som ännu inte behövs för agentrouters felaktiga status (som
-  visas som en HTTP-felstatus).
-- Behörighet för nytt försök: `429` finns i `RETRY_AFTER_ELIGIBLE_STATUSES`
-  (`open-sse/services/combo/unavailableRetryGate.ts`), så ett omformulerat fel
-  medför ett verkligt fönster för nytt försök i stället för att visas som ett inaktivt `403`.
-- Det syntetiska `60s`-värdet för `defaultRetryAfterMs` (`upstreamStatusRestatement.ts`)
-  är endast vad det omformulerade svaret anger för **klienten**; det är inte i sig
-  anslutningens interna varaktighet för nedkylning/spärrning — den styrs
-  separat av den mekanism som faktiskt hanterar det omformulerade felet
-  (Connection Cooldowns eskalerande backoff, §2, basvärdet `3s` för leverantörer
-  som använder API-nycklar; eller Model Lockout, §3, för leverantörer med
-  modellbaserade kvoter, som agentrouter). Routern kan bli behörig att försöka igen internt
-  tidigare än det 60-sekundersfönster som den annonserar för klienten — avsiktlig marginal,
-  inte ett fel.
-
-Permanenta fel (agentrouters `无权访问模型` — ingen åtkomst till den här modellen)
-omformuleras ALDRIG: `excludeMarkers` åsidosätter regeln även när `textMarkers` matchar,
-så felet behåller sin ursprungliga status och inget försöker upprepa det i all oändlighet. Den
-matchande klassificeringsregeln för leverantören
-(`agentrouter-model-access-denied` i `open-sse/config/providerErrorRules.ts`:
-`reason: "auth_error"`, `scope: "model"`, en deklarerad grundläggande nedkylning på `6h`)
-används av `checkFallbackError` (`open-sse/services/accountFallback.ts`)
-_före_ den generiska tidiga returen `FORBIDDEN` för API-nyckelkategorin, villkorat av
-`honorsRuleLockScope(provider)` (#10334 — för närvarande exklusivt för agentrouter via
-tillåtelselistan `HONORS_RULE_LOCK_SCOPE_PROVIDERS` i
-`providerErrorRules.ts`). Regelns deklarerade nedkylning på 6 timmar förs vidare som
-`fallbackResult.baseCooldownMs`, men den matas fortfarande in i den befintliga
-spärrvägen för modellbaserade kvoter (`lockModelIfPerModelQuota()` /
-`recordModelLockoutFailure()`, oförändrad av #10334 förutom nedkylningskällan):
-den begränsas nedåt till operatörens `mlSettings.maxCooldownMs`
-(standardvärdet `1_800_000ms` / 30 min), precis som alla andra modellspärrar, och den
-_beständigt lagrade spärrorsaken_ förblir det befintliga hårdkodade värdet `"forbidden"`,
-inte regelns `"auth_error"` — endast nedkylningens varaktighet respekteras
-hela vägen, inte orsakssträngen. Själva anslutningen förblir aktiv;
-andra modeller på samma anslutning påverkas inte.
-
-Omformulerade kvotfel (`额度不足`) träffar en leverantörsregel i produktion
-(`agentrouter-user-quota-exhausted`: `reason: "quota_exhausted"`, `scope:
-"connection"`, ingen egen deklarerad nedkylningstid — persistenslagrets
-standardvärde för skalad backoff används). Sedan #10334 används `scope` i
-`ProviderErrorRuleMatch` hela vägen, men **endast** för leverantörer i
-tillåtelselistan `HONORS_RULE_LOCK_SCOPE_PROVIDERS` (`providerErrorRules.ts` —
-i dag endast `"agentrouter"`, begränsat via `honorsRuleLockScope()`). För alla
-andra leverantörer förblir `scope` informativt, precis som före #10334.
-`checkFallbackError` exponerar den matchade regelns omfång som
-`fallbackResult.ruleScope`; `isAgentrouterConnectionQuotaScope()`
-(`src/sse/services/auth.ts`) är den gemensamma kontrollen som bekräftar att ett
-`ruleScope` verkligen är säkert att behandla som en anslutningsövergripande,
-självåterställande signal (omfång `"connection"`, orsak `quota_exhausted`,
-aldrig `permanent`, aldrig `creditsExhausted` — ett skydd mot en framtida regel
-som parar ihop omfånget `"connection"` med ett permanent kontotillstånd). Två
-konsumenter anropar den:
-
-- **Persistens** (`markAccountUnavailable()`, `src/sse/services/auth.ts`):
-  i stället för att hamna i passthrough-leverantörens **modellspecifika**
-  spärrgren (agentrouter har `passthroughModels: true` →
-  `hasPerModelQuota()` returnerar `true`) tillämpas en **tillfällig
-  nedkylningstid för anslutningen** — `testStatus: "unavailable"` +
-  `rateLimitedUntil`, aldrig en terminal status
-  (`credits_exhausted`/`banned`/`expired`) — så att anslutningen återställs
-  automatiskt när nedkylningstiden löper ut i stället för att kräva en manuell
-  återställning av autentiseringsuppgifterna. Detta hoppas över för anslutningar
-  med `disableCooling: true` (#2997): detta undantag faller i stället vidare
-  till den modellspecifika spärren (en dokumenterad kompromiss — se
-  kodkommentaren ovanför grenen).
-- **Kombinationsroutning inom samma begäran** (`applyComboTargetExhaustion()`,
-  `open-sse/services/combo/targetExhaustion.ts`): samma kontroll markerar
-  anslutningen i mängden `exhaustedConnections` i minnet, med nyckeln
-  `${provider}:${connectionId}`. Detta hoppar endast över ett återstående mål
-  i SAMMA BEGÄRAN som _självt redan innehåller exakt detta `connectionId`_ i
-  sitt eget målobjekt (`getExhaustedTargetSkipReason()`,
-  `open-sse/services/combo/comboPredicates.ts`, `if (provider &&
-connectionId)` före uppslagningen i `exhaustedConnections`) — en vanlig
-  modellistekombination, där syskonmål inte har något eget låst `connectionId`
-  och ett sådant endast löses per dispatch från svarets
-  `X-OmniRoute-Selected-Connection-Id`-header, matchar aldrig den nyckeln. I
-  detta vanliga fall är det INTE denna Set som utgör det verkliga skyddet mot
-  att en återstående del återanvänder det nyss uttömda kontot — det är
-  persistenslagret ovan (anslutningens `rateLimitedUntil` ligger nu i
-  framtiden) i kombination med att samma kontroll undertrycker
-  `transientRateLimitedProviders` för felet (se ”Tvåstegsdesign” och
-  kodkommentaren för grenen `isAgentrouterConnectionQuotaScope` i
-  `targetExhaustion.ts`): eftersom denna Set lämnas omarkerad aktiveras INTE
-  tvångstillåtelsen `allowRateLimitedConnection` i `combo.ts`
-  (`open-sse/services/combo.ts:1005-1013`, `:2734-2738`) för leverantörens
-  återstående delar, så autentiseringsvalets filter för `rateLimitedUntil`
-  (`src/sse/services/auth.ts:1238`) respekteras som vanligt och en återstående
-  del väljer antingen en annan, fortfarande kvalificerad agentrouter-anslutning
-  eller misslyckas eftersom inga autentiseringsuppgifter är tillgängliga — den
-  tvingar sig inte tillbaka till anslutningen som denna gren just lade under
-  nedkylning.
-
-### Tvåstegsdesign: statusomformulering, sedan klassificering
-
-Statusomformulering (`upstreamStatusRestatement.ts`) och leverantörens
-klassificeringsregler (`open-sse/config/providerErrorRules.ts`,
-`providerRuleRegistry`) är separata register som båda använder leverantörs-id
-och textmarkörer som nycklar, men de körs på olika ställen och fyller olika
-syften: omformuleringen skriver om HTTP-statusen tidigt i `chatCore.ts`;
-klassificeringsreglerna väljer reservorsaken `reason` och spärrens `scope`
-(`model` / `provider` / `connection`) inuti `checkFallbackError()`
-(`open-sse/services/accountFallback.ts`).
-
-Klassificeringsregler ser endast den fullständiga fel**texten** (vilket krävs
-för att matcha markörer i brödtexten, exempelvis `额度不足`) för leverantörer
-som finns i tillåtelselistan `FULL_TEXT_RULE_PROVIDERS` i
-`providerErrorRules.ts` — för närvarande endast `"agentrouter"`. För alla andra
-leverantörer i den **inbyggda katalogen** skickar `checkFallbackError` endast
-det strukturerade felet (`{code, type}`) till `getProviderErrorRuleMatch`,
-vilket räcker för regler baserade på header/status/kod men inte kan se
-textmarkörer i brödtexten. Hjälpfunktionen `resolveRuleMatchBody()` gör detta
-val: fullständig feltext för tillåtna leverantörer, annars det strukturerade
-felet. Att lägga till en **inbyggd** leverantör i `FULL_TEXT_RULE_PROVIDERS` är
-ett uttryckligt val per leverantör — det finns för att standardsökvägen för
-varje leverantör som inte finns i listan ska förbli byte-för-byte oförändrad.
-
-En regels `scope` (`model` / `provider` / `connection`) är ett separat
-aktivt val från `FULL_TEXT_RULE_PROVIDERS`: `checkFallbackError` exponerar det
-endast som `fallbackResult.ruleScope`, och nedströmskonsumenter behandlar det
-bara som något annat än en informativ etikett för leverantörer i
-tillåtelselistan `HONORS_RULE_LOCK_SCOPE_PROVIDERS` i samma fil (`begränsat via
-honorsRuleLockScope()` — i dag endast `"agentrouter"`). Se ”Omformulerade
-kvotfel” ovan för vad en matchning med `scope: "connection"` faktiskt gör när
-en leverantör väl finns i den tillåtelselistan.
-
-**#11104 — regler som deklareras av operatören kringgår båda tillåtelselistorna.** En operatör kan
-deklarera en regel per leverantör vid körning via `settings.providerErrorRules`
-(`open-sse/config/providerErrorRules.ts::setOperatorProviderErrorRules`)
-utan att redigera den här filen. Att villkora en operatörsregel med
-`FULL_TEXT_RULE_PROVIDERS`/`HONORS_RULE_LOCK_SCOPE_PROVIDERS` — tillåtelselistor
-avsedda att skydda **standardbeteendet** för inbyggda katalogregler — skulle
-göra inställningsmekanismen verkningslös för alla leverantörer utom dem som redan
-finns med där, eftersom deklarationen av regeln redan är operatörens uttryckliga
-godkännande. `resolveRuleMatchBody()` och `honorsRuleLockScope()` kontrollerar båda
-`hasOperatorRuleForProvider()` först: en leverantör med en operatörsregel får
-den råa feltexten och dess deklarerade `scope` respekteras, oavsett om
-leverantören även förekommer i någon av tillåtelselistorna.
-
-**Känd brist — `providerRuleRegistry` konsulteras aldrig för HTTP 400.**
-`BAD_REQUEST`-grenen i `checkFallbackError` klassificerar status 400 helt
-genom sina egna mönsterarrayer (`MODEL_ACCESS_DENIED_PATTERNS`,
-`CONTEXT_OVERFLOW_PATTERNS` osv. i `accountFallback.ts`) och returnerar innan
-grenen `configuredRule`/`getProviderErrorRuleMatch` ovanför nås.
-En inbyggd katalogregel (eller en operatörsregel) med `status: 400` är
-syntaktiskt giltig men kommer aldrig att aktiveras. Ingen befintlig regel gäller 400 i dag,
-så inget i produktion påverkas — men en framtida 400-regel kräver att den här
-grenen ändras först, vilket är en större ändring än att lägga till en regel (den
-klassificerar om 400 för varje leverantör som redan förlitar sig på beteendet
-med mönsterarrayer) och ligger utanför omfattningen för tillägg av en regel för en enskild leverantör.
-
-### Lägga till en ny gateway som felaktigt anger kvotstatus
-
-1. Registrera en regelarray i `statusRestatementRegistry`
-   (`open-sse/config/upstreamStatusRestatement.ts`). Håll `textMarkers`
-   leverantörsspecifika; återanvänd aldrig generiska engelska fraser som kolliderar med
-   `CREDITS_EXHAUSTED_SIGNALS` (`open-sse/services/accountFallback.ts`).
-2. Registrera vid behov klassificeringsregler i
-   `open-sse/config/providerErrorRules.ts` (`providerRuleRegistry`) för att välja
-   rätt låsomfattning (`connection` för kontoomfattande kvot, `model` för
-   fel per modell). Det här steget får endast effekt i produktion för
-   leverantörer vars regler behöver den fullständiga feltexten (markörer i brödtexten): lägg till
-   leverantörs-ID:t i `FULL_TEXT_RULE_PROVIDERS` i samma fil — annars
-   skickar `checkFallbackError` bara det strukturerade felet
-   `{code, type}` till regeln, och en regel för brödtext kommer aldrig att matcha livetrafik.
-   Regler som enbart matchar `status`/`headers` (som Opencodes eller
-   Minimaxs) behöver inte detta uttryckliga godkännande. Om regeln dessutom deklarerar
-   `scope: "connection"` och avsikten är en faktisk nedkylningsperiod för hela anslutningen
-   samt att kombinationen hoppas över inom samma begäran (inte bara en informativ etikett), lägg till
-   leverantörs-ID:t i `HONORS_RULE_LOCK_SCOPE_PROVIDERS` i samma fil — det
-   är detta som styr användning i stil med `isAgentrouterConnectionQuotaScope()` i
-   `markAccountUnavailable()` (`src/sse/services/auth.ts`) och
-   `applyComboTargetExhaustion()`
-   (`open-sse/services/combo/targetExhaustion.ts`); utan detta flödar `scope`
-   fortfarande genom `fallbackResult.ruleScope`, men inget agerar på det.
-3. Lägg till enhetstester som motsvarar `tests/unit/upstream-status-restatement.test.ts`
-   och `tests/unit/agentrouter-error-rules.test.ts` (inklusive skydden
-   not-permanent / not-creditsExhausted och — om leverantören behöver
-   tillåtelselistan — ett test som verifierar att `resolveRuleMatchBody()` endast returnerar
-   den fullständiga texten för den leverantören).
-
-Inga ändringar av `chatCore.ts`, `classifyError` eller kombinationslogiken behövs.
-
-#### Utgående trafik-baserat lås (#10880)
-
-Leverantörer i `EGRESS_BUCKETED_LOCK_PROVIDERS` (opencode-familjen) behandlas
-som IP-grupperade uppströmsleverantörer (opencodes kostnadsfria nivå är IP-grupperad, inte
-kontogrupperad — se #9611): en status 429 som klassificeras som `quota_exhausted`
-**eller** `rate_limit_exceeded` kyler ned varje anslutning i den tillåtna familjen
-vars senast kända utgående IP-adress matchar den felande anslutningens, innan
-rotationen kan prova dem
-— vilket undviker N-1 uppströmsanrop som garanterat misslyckas (samma upplägg som #10460/#10525).
-`rate_limit_exceeded` inkluderas avsiktligt: på sökvägen `markAccountUnavailable`
-matchar de opencode-specifika reglerna aldrig (inga headers/brödtext skickas till
-`checkFallbackError`, opencode finns inte i `FULL_TEXT_RULE_PROVIDERS`), så en 429
-vars brödtext innehåller texten om prenumerationskvoten ("monthly usage limit
-reached") klassificeras som `quota_exhausted` av reservlogiken för kvottext
-(`buildSubscriptionQuotaFallback`, `accountFallback.ts`; 1 timmes nedkylning) innan
-regeln `status_429` någonsin nås — medan en 429 utan kvottext (vanlig
-hastighetsbegränsning) klassificeras via regeln `status_429` som `rate_limit_exceeded`
-och fortfarande kyler ned IP-familjen. För en leverantör i tillåtelselistan är en IP-grupperad
-hastighetsbegränsning samma signal som en uttömd kvot. Faktiska begränsningar:
-
-- **Efter bästa förmåga**: låset hämtar anslutningens senast kända `egress_ip`
-  från `proxy_logs` (24-timmarsfönster, synkront, ingen cache). Kall cache
-  (utgående IP har aldrig sonderats) eller ingen rad → den felande anslutningen
-  försätts fortfarande i nedkylning av grenen (registreras som i dag), men inget
-  syskon låses.
-- **Aldrig terminalt**: nedkylningen är ett förnybart kvotfönster
-  (`testStatus: "unavailable"`); ett permanent tillstånd härleds aldrig från en
-  signal på IP-nivå. Anslutningar med `disableCooling` hoppar över grenen helt.
-- **Låsgranulariteten ändras för den tillåtelselistebaserade familjen**: detta
-  är en ändring av omfattningen, inte bara en syskonoptimering. opencode är en
-  `passthroughModels`-leverantör, så före den här grenen ledde ett 429-svar till
-  en låsning per MODELL; nu leder det till nedkylning av anslutningen — även för
-  en operatör som kör en enda anslutning utan något syskon alls. Det är den
-  granularitet som regeltabellen för opencode redan anger som korrekt
-  (`scope: "connection"`, `providerErrorRules.ts`), men som hittills aldrig har
-  följts eftersom opencode inte finns i `HONORS_RULE_LOCK_SCOPE_PROVIDERS`.
-  Grenen skriver själv den felande anslutningens nedkylning +
-  `backoffLevel`, i linje med den anslutningsomfattande agentrouter-grenen, och
-  returnerar — blocket per modell och den generiska sökvägen nedan nås aldrig.
-- **Kombinationer ingår**: precis som agentrouter-grenen ignorerar omfattningen
-  avsiktligt den nedgradering via `persistUnavailableState`/`isCombo` som en
-  kombinationsanropare tillämpar på ett 429-svar. En låsning per modell är inte
-  en svagare form av den här omfattningen, utan fel enhet: den säger ingenting
-  om den förbrukade IP-adressen, så kombinationsrotationen skulle fortsätta
-  förbruka ett garanterat misslyckat anrop per syskon.
-- **Syskonsäkerhet**: ett syskon som redan är terminalt
-  (banned/credits_exhausted) eller redan befinner sig i en längre nedkylning
-  skrivs aldrig över.
-- **Exklusiv tillåtelselista**: att utöka `EGRESS_BUCKETED_LOCK_PROVIDERS` är
-  ett uttryckligt ägarbeslut; ingen generisk inkoppling (mönster
-  #10334/#10419). Syskonfrågan binder samma tillåtelselista i stället för att
-  upprepa den som en SQL-literal, så en utökning av den förblir en ändring på
-  en enda rad.
-- **Rotation av utgående IP, i båda riktningarna**: uppslagsfönstret (24h) är
-  mycket bredare än TTL-värdet för cachen för utgående IP (5 min), så
-  ”senast kända IP” är historik, inte aktuellt tillstånd. Om en anslutnings
-  proxy roterades inom fönstret kan låset **missa** en verkligt delad IP (den
-  registrerade IP-adressen är den nya, icke förbrukade) — och symmetriskt kan
-  det **kyla ned ett syskon som sedan dess har roterat bort** från den
-  förbrukade IP-adressen. Det andra fallet kostar syskonet ett
-  nedkylningsfönster; båda accepteras som begränsningar i en historikbaserad
-  uppslagning efter bästa förmåga.
-- **Kostnad**: två begränsade genomsökningar av `proxy_logs` (fönsterfiltrerade
-  via `idx_pl_timestamp`), endast vid 429-frekvens. Inget nytt index (migrering
-  134 YAGNI). Uppmätt på en kopia av en databas med verklig trafik av måttlig
-  storlek; en instans med högt dataflöde innehåller proportionellt fler rader
-  inom samma fönster.
+När det är aktiverat tillämpas en övervakningsavbrytning endast på det aktiva uppströmsförsöket. Innan några klientsynliga bytes kan den befintliga sökvägen för tidig återställning av samma konto öppna försöket igen. Efter commit spelas streamen aldrig blint upp igen; endast det befintliga säkra midstream-fortsättningskontraktet kan sy ett suffix. Slutförandet förblir enstaka tillfällen, så användningsredovisning och semaforfrigivning dupliceras inte.
 
 ---
 
-## Andra resiliensfunktioner
+## 7. Uppströms statusåterställning (felangivna kvotfel)
 
-- **19 routningsstrategier** (priority, weighted, round-robin, context-relay, fill-first, p2c, random, least-used, cost-optimized, reset-aware, reset-window, headroom, strict-random, auto, lkgp, context-optimized, cache-optimized, fusion, pipeline) — se [AUTO-COMBO.md](../routing/AUTO-COMBO.md).
-- **Återställningsmedveten routning** (v3.8.0) — prioriterar anslutningar efter tidpunkten för kvotåterställning.
-- **Nedgradering av bakgrundsläge** — Responses API med `background: true` nedgraderas till synkront läge med en varning.
-- **Dynamisk identifiering av verktygsgränser** — backar från leverantörer när gränsen för antalet verktyg nås.
-- **Nödreserv** — styrs av `OMNIROUTE_EMERGENCY_FALLBACK`; operatörer kan åsidosätta den på sidan Feature Flags utan omstart.
+**Omfattning:** en uppströms gateway som rapporterar tillfällig kvotutmattning med fel HTTP status.
+
+**Ändamål:** korrigera en vilseledande status BEFORE klassificering, så att nedströmskonsumenter (reservmotor, combo-aggregation, det klientinriktade svaret) ser felets sanna omprövningsbara natur.
+
+Vissa gateways signalerar TEMPORARY kvoten är slut med en HTTP status som inte går att försöka igen. `agentrouter.org` returnerar `403` (ibland `400`) med en kinesisk kropp (`用户额度不足` / `额度不足`) istället för standarden `429`. Klienter som Claude Code behandlar `403` som permanent och avbryter sessionen, och utan korrigering skulle reservmotorn klassificera den som `AUTH_ERROR` istället för en kvothändelse.
+
+**Genomförande:**
+
+- Registry + matcher: `open-sse/config/upstreamStatusRestatement.ts` — en lista per leverantör av regler (`{id, fromStatuses, toStatus, textMarkers, excludeMarkers, defaultRetryAfterMs}`), matchad via `applyStatusRestatement()`.
+- Anropsplats: `providerFailure:` blocket i `open-sse/handlers/chatCore.ts` (runt linje 3654), precis efter `parseUpstreamError()` analyserar ett uppströmssvar med ett fel HTTP status (`!providerResponse.ok`), och innan någon klassificering körs, så att varje nedströmskonsument ser den korrigerade statusen. Fel inbäddade i en `200` SSE ström följer en separat, senare strömanalysväg och är** inte** täcks av denna krok idag — en känd begränsning, som ännu inte behövs för agentrouterns felstatus (som dyker upp som ett fel HTTP status).
+- Berättigande för ett nytt försök: `429` är i `RETRY_AFTER_ELIGIBLE_STATUSES` (`open-sse/services/combo/unavailableRetryGate.ts`), så ett omarbetat fel medför ett verkligt försök igen istället för att visas som en död `403`.
+- Den syntetiska `60s` `defaultRetryAfterMs` (`upstreamStatusRestatement.ts`) är bara vad det omarbetade svaret säger till** klient** ; det är inte i sig anslutningens interna cooldown/lockout varaktighet — som styrs separat av vilken mekanism som än hanterar det omarbetade felet (Connection Cooldowns eskalerande backoff, §2, bas `3s` för API-nyckelleverantörer; eller Model Lockout, §3, för leverantörer av kvot per modell som agentrouter). Routern kan bli berättigad att försöka igen internt tidigare än det 60-talsfönster den annonserar för klienten — avsiktligt utrymme, inte en bugg.
+
+Permanenta fel (agentrouterns `无权访问模型` — ingen åtkomst till denna modell) återställs NEVER : `excludeMarkers` lägger in sitt veto mot regeln även när `textMarkers` träffar, så felet behåller sin ursprungliga status och ingenting gör om det för alltid. Den matchande leverantörsklassificeringsregeln (`agentrouter-model-access-denied` i `open-sse/config/providerErrorRules.ts`: `reason: "auth_error"`, `scope: "model"`, en `6h` deklarerad baskylning) konsulteras av `checkFallbackError` (`open-sse/services/accountFallback.ts`) _before_ den generiska apikey-kategorin `FORBIDDEN` early-return, gated on `honorsRuleLockScope(provider)` (#10334 — tillåt för närvarande agenten i `HONORS_RULE_LOCK_SCOPE_PROVIDERS` -listan i `providerErrorRules.ts`). Regelns deklarerade nedkylningsperiod på 6 timmar flyter igenom som `fallbackResult.baseCooldownMs`, men den matar fortfarande den befintliga lockoutvägen per modell-kvot (`lockModelIfPerModelQuota()` / `recordModelLockoutFailure()`, oförändrad av #10334 utom för nedkylningskällan): den kläms ner till operatörens `mlSettings.maxCooldownMs` (standard `1_800_000ms` / 30min), och låser ut _anledningsskälen till redan existerande hårdkodad `"forbidden"`, inte regelns `"auth_error"` —, bara nedkylningstiden följs från början, inte orsakssträngen. Själva anslutningen förblir aktiv; syskonmodeller på samma anslutning påverkas inte.
+
+Omarbetade kvotfel (`额度不足`) når en leverantörsregel i produktionen (`agentrouter-user-quota-exhausted`: `reason: "quota_exhausted"`, `scope: "connection"`, ingen egen deklarerad nedkylning — persistensskiktets skalade backoff-standard gäller). Sedan #10334, förbrukade `scope` på `ProviderErrorRuleMatch` IS ände-till-ände, men** endast** för leverantörer i `HONORS_RULE_LOCK_SCOPE_PROVIDERS` -tillståndslistan (`providerErrorRules.ts` — idag endast `"agentrouter"`, gated via `honorsRuleLockScope()`). För varje annan leverantör förblir `scope` informativ, precis som tidigare #10334. `checkFallbackError` visar den matchade regelns omfattning som `fallbackResult.ruleScope`; `isAgentrouterConnectionQuotaScope()` (`src/sse/services/auth.ts`) är det delade skyddet som bekräftar att en `ruleScope` verkligen är säker att respektera som en anslutningsomfattande, självåterställande signal (scope `"connection"`, reason `quota_exhausted`, never `permanent`, never `creditsExhausted` — ett försvar mot ett framtida regelparningsomfång `"connection"` med ett permanent kontotillstånd). Två konsumenter kallar det:
+
+- **Uthållighet** (`markAccountUnavailable()`, `src/sse/services/auth.ts`): istället för att falla in i passthrough-leverantören** per modell** lockout-gren (agentrouter är `passthroughModels: true` → `hasPerModelQuota()` returnerar `true`), den gäller en** tillfällig nedkylning av anslutningen** — `testStatus: "unavailable"` + `rateLimitedUntil`, aldrig en terminalstatus (`credits_exhausted`/`banned`/`expired`) — så anslutningen återställs själv när nedkylningen upphör istället för att kräva en manuell återställning av autentiseringsuppgifter. Hoppat över för anslutningar med `disableCooling: true` (#2997): detta opt-out hoppar också över låsningen per modell, så anslutningen förblir routbar (se "Utval för kylning per anslutning" nedan).
+- **Kombinerad routing med samma begäran** (`applyComboTargetExhaustion()`, `open-sse/services/combo/targetExhaustion.ts`): samma skydd markerar anslutningen till den inbyggda `exhaustedConnections` -uppsättningen, knappad `${provider}:${connectionId}`. Detta hoppar bara över ett återstående SAME-REQUEST-mål som _själv redan bär den exakta `connectionId`_ på sitt eget målobjekt (`getExhaustedTargetSkipReason()`, `open-sse/services/combo/comboPredicates.ts`, `if (provider && connectionId)` före `exhaustedConnections` uppslagningen) — en vanlig modell-lista-kombination, där syskonmål inte har någon egen nålad `connectionId` och en endast löses per huvudsvarets träff, aldrig träffen `X-OmniRoute-Selected-Connection-Id` träff. För det vanliga fallet är det verkliga skyddet mot att ett kvarvarande ben återanvänder det nyss uttömda kontot NOT denna uppsättning — det är persistensskiktet ovan (anslutningens `rateLimitedUntil` är nu i framtiden) kombinerat med samma skydd som undertrycker `transientRateLimitedProviders` för felet (se "Tvåstegsdesign" och kodkommentaren på `isAgentrouterConnectionQuotaScope` grenen i zq-låg omarkerad `combo.ts`, `targetExhaustion.ts` `allowRateLimitedConnection` :`open-sse/services/combo.ts:1005-1013`, `:2734-2738`) slår NOT in för leverantörens återstående ben, så autentiseringsvalets `rateLimitedUntil` -filter (`src/sse/services/auth.ts:1238`) respekteras normalt och en kvarvarande etapp väljer antingen en annan, fortfarande kvalificerad agentrouter-anslutning eller misslyckas utan tillgängliga autentiseringsuppgifter — det tvingar sig inte tillbaka till anslutningen den här grenen.
+
+### Tvåstegsdesign: statusomräkning, sedan klassificering
+
+Statusomräkning (`upstreamStatusRestatement.ts`) och leverantörsklassificeringsregler (`open-sse/config/providerErrorRules.ts`, `providerRuleRegistry`) är separata register som både nyckel på leverantörs-ID och textmarkörer, men de körs på olika ställen och tjänar olika syften: omformulering skriver om HTTP statusen tidigt i `chatCore.ts`; klassificeringsregler väljer reserv `reason` och lås `scope` (`model` / `provider` / `connection`) inuti `checkFallbackError()` (`open-sse/services/accountFallback.ts`).
+
+Klassificeringsregler ser bara fullständigt fel** text** (behövs för att matcha kroppsmarkörer som `额度不足`) för leverantörer listade i `FULL_TEXT_RULE_PROVIDERS` -godkännandelistan i `providerErrorRules.ts` — för närvarande endast `"agentrouter"`. För varannan** inbyggd katalog** leverantör, `checkFallbackError` visar `getProviderErrorRuleMatch` endast det strukturerade felet (`{code, type}`), vilket räcker för header/status/code-based -regler men är blind för brödtextmarkörer. Hjälparen `resolveRuleMatchBody()` utför det här valet: fullständig feltext för leverantörer med godkännandelista, det strukturerade felet annars. Lägger till en** inbyggt** leverantör till `FULL_TEXT_RULE_PROVIDERS` är en explicit opt-in per leverantör — den finns så att standardsökvägen för varje leverantör som inte finns på listan förblir byte-för-byte oförändrad.
+
+En regels `scope` (`model` / `provider` / `connection`) är en separat opt-in från `FULL_TEXT_RULE_PROVIDERS`: `checkFallbackError` visar den bara som `fallbackResult.ruleScope`, och nedströmskonsumenter hedrar den bara som något annat än en informationsetikett, för leverantörer i `HONORS_RULE_LOCK_SCOPE_PROVIDERS` -godkännandelistan i samma fil (gated via `honorsRuleLockScope()` — idag endast `"agentrouter"`). Se "Restated quota errors" ovan för vad en `scope: "connection"` matchning faktiskt gör när en leverantör är på den godkännandelistan.
+
+**#11104 — operatörsdeklarerade regler kringgår båda godkännandelistorna.** En operatör kan deklarera en regel per leverantör vid körning via `settings.providerErrorRules` (`open-sse/config/providerErrorRules.ts::setOperatorProviderErrorRules`) utan att redigera den här filen. Att skapa en operatörsregel bakom `FULL_TEXT_RULE_PROVIDERS`/`HONORS_RULE_LOCK_SCOPE_PROVIDERS` — tillståndslistor för att skydda** standard** beteendet hos inbyggda katalogregler — skulle göra inställningsmekanismen inert för alla leverantörer utom de som redan är listade där, eftersom att förklara regeln redan är operatörens explicita opt-in. `resolveRuleMatchBody()` och `honorsRuleLockScope()` kontrollerar båda `hasOperatorRuleForProvider()` först: en leverantör med en operatörsregel får den råa feltexten och får sin deklarerade `scope` uppfylld, oavsett om den också förekommer i någon av godkännandelistan.
+
+**Operatörsdeklarerade regler** (`OperatorProviderErrorRule`): varje regel har en valfri `status` och en valfri `match` (en vanlig, skiftlägesokänslig delsträng av feltexten, aldrig en RegExp, så den kan inte orsaka ReDoS), och måste ställa in minst en av de två. När båda är inställda är de AND-ed; ett utelämnat fält matchar vad som helst, så `{match: "insufficient_quota"}` matchar vilken status som helst som bär den koden. Den första matchningsregeln vinner. `cooldownMs` accepterar upp till 30 dagar; högst 50 regler totalt.
+
+**Catch-all standardinställningar** (`settings.providerErrorDefaults`, opt-in, inställd till `setOperatorProviderErrorDefaults`): `{[provider]: {cooldownMs, scope?, reason?}}` med `cooldownMs` från 1 minut till 30 dagar. En standard gäller endast när ingen operatörsregel och ingen inbyggd katalogregel matchar, och endast för 402, 403, 408, 429 och 5xx-fel. Request-shape-fel (400, 404, 409, 413, 422) och blotta 401:or behåller sin egen hantering. Utan explicit `reason` kommer orsaken från statusen, på samma sätt som `classifyError` gör det. Att deklarera en standard räknas som en operatorregel för `hasOperatorRuleForProvider()`, så dess `scope` (standard `"connection"`) respekteras. Den effektiva nedkylningen av en standard är den längre av dess `cooldownMs` och leverantörens egna återförsökstips (`Retry-After`, `x-ratelimit-reset` eller en återställningstips i kroppen, samma ledtråd som motorn respekterar när anslutnings-nedkylningsinställningen "använd uppströms återförsökstips" är på), så en standard kan sträcka ut ett kort uppströmstips men aldrig avbryta en riktig återställning. En explicit operatorregel behåller sin exakta `cooldownMs`. Varken en regel eller en standard förbigår anslutnings-nedkylningsskydden i `markAccountUnavailable`: en aktiv, längre nedkylning förkortas aldrig och en terminalstatus skrivs aldrig över. De inbyggda textdetektorerna som körs tidigare i `checkFallbackError` (krediter förbrukade, daglig kvot, konto avaktiverat) har fortfarande företräde för sina egna fraser.
+
+**Känd gap — `providerRuleRegistry` konsulteras aldrig för HTTP 400.** `checkFallbackError`:s `BAD_REQUEST` gren klassificerar status 400 helt och hållet genom sina egna mönstermatriser (`MODEL_ACCESS_DENIED_PATTERNS`, `CONTEXT_OVERFLOW_PATTERNS`, etc. i `accountFallback.ts`) och returnerar innan `configuredRule`/`getProviderErrorRuleMatch` -grenen ovanför den nås. En inbyggd katalogregel (eller en operatorregel) med `status: 400` är syntaktisk giltig men kommer aldrig att aktiveras. Ingen befintlig regel är inriktad på 400 idag, så ingenting i produktionen påverkas — men en framtida 400-regel behöver den här grenen beröras först, vilket är en större förändring än att lägga till en regel (den omklassificerar 400 för varje leverantör som redan förlitar sig på mönstermatrisbeteendet) och är utom räckvidden för en regeltillägg för en leverantör.
+
+### Lägger till en ny gateway för kvotfel
+
+1. Registrera en regelmatris i `statusRestatementRegistry` (`open-sse/config/upstreamStatusRestatement.ts`). Håll `textMarkers` -leverantörsspecifik; återanvänd aldrig generiska engelska fraser som kolliderar med `CREDITS_EXHAUSTED_SIGNALS` (`open-sse/services/accountFallback.ts`).
+2. Du kan eventuellt registrera klassificeringsregler i `open-sse/config/providerErrorRules.ts` (`providerRuleRegistry`) för att välja rätt låsomfång (`connection` för kontotäckande kvot, `model` för fel per modell). Det här steget träder bara i kraft i produktionen för leverantörer vars regler behöver den fullständiga feltexten (brödmarkörer): lägg till leverantörs-id:t till `FULL_TEXT_RULE_PROVIDERS` i samma fil — annars ger `checkFallbackError` bara regeln det strukturerade `{code, type}` felet och en brödtextregel kommer aldrig att matcha livetrafik. Regler som matchar rent på `status`/`headers` (som Opencodes eller Minimaxs) behöver inte denna opt-in. Separat, om regeln deklarerar `scope: "connection"` och avsikten är en verklig anslutningsomfattande nedkylning plus samma-begäran combo skip (inte bara en informationsetikett), lägg till leverantörs-id till `HONORS_RULE_LOCK_SCOPE_PROVIDERS` i samma fil — detta är vad som styr `isAgentrouterConnectionQuotaScope()` -style konsumtionen i `markAccountUnavailable()` (`src/sse/services/auth.ts`) och `applyComboTargetExhaustion()` (`open-sse/services/combo/targetExhaustion.ts`); utan den flyter `scope` fortfarande genom `fallbackResult.ruleScope` men ingenting påverkar den.
+3. Lägg till enhetstester som speglar `tests/unit/upstream-status-restatement.test.ts` och `tests/unit/agentrouter-error-rules.test.ts` (inklusive de icke-permanenta / icke-krediter Utmattade vakterna, och — om leverantören behöver godkännandelistan — ett test som hävdar `resolveRuleMatchBody()` returnerar endast den fullständiga texten för den leverantören).
+
+Inga ändringar av `chatCore.ts`, `classifyError` eller combo behövs.
+
+#### Lås med utträdesskopa (#10880)
+
+Leverantörer i `EGRESS_BUCKETED_LOCK_PROVIDERS` (opencode-familjen) behandlas som IP-bucketed uppströms (den opencode-fria nivån är IP-bucketed, inte konto-bucketed — se #9611): en status-429 klassificerad `quota_exhausted`** eller** `rate_limit_exceeded` kyler ner alla tillåtna familjeanslutningar vars senaste kända utgång IP matchar den misslyckade anslutningen, innan rotationen kan prova dem — och undviker N-1 garanterat misslyckade uppströmsanrop (samma form som #10460/#10525). `rate_limit_exceeded` ingår medvetet: på `markAccountUnavailable` vägen matchar de opencode-specifika reglerna aldrig (ingen headers/body lämnas till `checkFallbackError`, opencode inte i `FULL_TEXT_RULE_PROVIDERS`), så en 429 vars kropp bär prenumerationskvottexten ("månatlig användningsgräns nådd") klassificeras `quota_exhausted` av kvottextens fallback (`buildSubscriptionQuotaFallback`, `accountFallback.ts`, ever `status_429` -regeln) medan en kvottextfri 429 (vanlig hastighetsbegränsning) klassificeras via — `status_429` regeln som `rate_limit_exceeded` och fortfarande kyler ner IP familjen. För en godkänd leverantör är en IP-bucket rate limit samma signal som en förbrukad kvot. Ärliga gränser:
+
+- **Bästa ansträngning** : låset löser anslutningens senast kända `egress_ip` från `proxy_logs` (24h-fönster, synkront, ingen cache). Kall cache (utgående IP aldrig sonderad) eller ingen rad → den misslyckade anslutningen kyls fortfarande av grenen (inspelad som idag), bara inget syskon är låst.
+- **Aldrig terminal** : nedkylningen är ett förnyande kvotfönster (`testStatus: "unavailable"`); ett permanent tillstånd härleds aldrig från en IP-nivåsignal. `disableCooling` anslutningar hoppar över grenen helt.
+- **Lås granularitetsändringar för den godkända familjen** : detta är en omfattningsändring, inte bara en syskonoptimering. opencode är en `passthroughModels` leverantör, så innan denna gren producerade en 429 en lockout per MODELL; den producerar nu en anslutningsnedkylning — inklusive för en operatör som kör en enda anslutning utan syskon alls. Det är granulariteten som opencode-regeltabellen redan deklarerar korrekt (`scope: "connection"`, `providerErrorRules.ts`), som aldrig har respekterats hittills eftersom opencode inte är i `HONORS_RULE_LOCK_SCOPE_PROVIDERS`. Grenen skriver den misslyckade anslutningens nedkylning + `backoffLevel` själv, vilket speglar den anslutningsomfattade agentroutergrenen, och returnerar — per-modellblocket och den generiska sökvägen nedan aldrig nås.
+- **Combo ingår** : liksom agentrouter-grenen ignorerar scopet medvetet `persistUnavailableState`/`isCombo` -nedgraderingen som en combo-anropare tillämpar på en 429. En lockout per modell är inte en svagare form av denna scope, det är fel enhet: den säger ingenting om den uttömda IP, så kombinationsrotationen skulle fortsätta att bränna ett samtal per syskon.
+- **Syskons säkerhet** : ett syskon som redan är terminal (banned/credits_exhausted) eller som redan är i en längre nedkylning skrivs aldrig över.
+- **Exklusiv godkännandelista** : att bredda `EGRESS_BUCKETED_LOCK_PROVIDERS` är ett explicit ägarbeslut; inga generiska ledningar (mönster #10334/#10419). Syskonfrågan binder samma godkännandelista snarare än att upprepa den som en SQL literal, så att utöka den förblir en ändring på en rad.
+- **Utgående IP rotation, båda riktningarna** : uppslagsfönstret (24h) är mycket bredare än egress-IP-cachen TTL (5 min), så "senast kända IP" är historik, inte aktuellt tillstånd. Om en anslutnings proxy roterade inom fönstret kan låset** miss** en genuint delad IP (den inspelade IP är den nya, outtömda) — och symmetriskt kan den** cool ett syskon som sedan roterat bort** från den utmattade IP. Det andra fallet kostar det syskon ett nedkylningsfönster; båda är accepterade bästa ansträngningsgränser för en historikbaserad uppslagning.
+- **Kosta** : två avgränsade skanningar av `proxy_logs` (fönsterfiltrerade via `idx_pl_timestamp`), endast vid 429 frekvens. Inget nytt index (migrering 134 YAGNI). Mätt på en verklig trafik DB kopia av måttlig storlek; en instans med hög genomströmning innehåller proportionellt fler rader i samma fönster.
+
+---
+
+## Andra motståndskraftiga funktioner
+
+- **22 routingstrategier** (prioritet, viktad, round-robin, context-relay, fill-first, p2c, slumpmässig, minst använda, kostnadsoptimerad, reset-aware, reset-window, expiry-first, headroom, quota-weighted, strict-random, auto, lkgp, context-optimized, cache-optimized, — [AUTO-COMBO.md](../routing/AUTO-COMBO.md)
+- **Återställningsmedveten routing** (v3.8.0) — prioriterar anslutningar efter kvotåterställningstid.
+- **Försämring av bakgrundsläge** — Svar API `background: true` försämrades till synkronisering med varning.
+- **Dynamisk verktygsgränsdetektering** — backar leverantörer när verktygsantalets gränser når.
+- **Nödfall** — kontrolleras av `OMNIROUTE_EMERGENCY_FALLBACK`; operatörer kan åsidosätta det från sidan Funktionsflaggor utan omstart. Kombinerade mål och automatiserade sonder (dashboard-kontotestet, combo live-testet, bedömningar) klarar aldrig det, så ett test rapporterar det testade kontots eget fel.
+
+---
+
+## När OmniRoute själv är otillgänglig
+
+Leverantörens strömbrytare, anslutningskylning och modelllåsning körs alla inuti gatewayen. Om klienten inte kan nå gatewayen får den ett anslutningsfel. OmniRoute kan inte fånga upp det misslyckandet. Klienten bestämmer om den ska försöka igen och vilket meddelande som ska visas.
+
+OmniRoute misslyckas snabbt och skickar ingen automatisk reserv på klientsidan. Att skicka förfrågningar direkt till en leverantör medan gatewayen är nere skulle hoppa över budgetar, nyckelpolicyer, skyddsräcken och förfrågningsloggar, och skulle fakturera användarens eget leverantörskonto utan förvarning. För att använda en klient utan OmniRoute, byt den explicit:
+
+- `omniroute config disconnect claude` (eller `codex`) pekar klienten tillbaka till sin egen leverantör. Den fungerar med gatewayen stoppad: den redigerar endast klientens konfigurationsfil och återanvänder säkerhetskopiorna i `<DATA_DIR>/backups/<tool>/`.
+- `omniroute config reconnect claude` (eller `codex`) pekar klienten tillbaka till OmniRoute med inställningarna sparade medan den var ansluten.
+
+- `GET /api/health` kontrollerar liv utan autentisering.
+- `GET /api/health/ping` kontrollerar beredskapen, inklusive om databasen svarar.
+- `GET /api/monitoring/health` ger autentiserade uppringare en djupare hälsoöversikt.
+- `omniroute launch <tool>` sonderar `/api/monitoring/health` innan klienten startas. Den kan starta en lokal gateway automatiskt. Med `--no-start` resulterar en oåtkomlig gateway i `GatewayUnreachable` och utgångskoden `69`.
+
+För att koppla bort en klient från OmniRoute, följ [Återställ klientkonfiguration](../guides/UNINSTALL.md#revert-client-configuration).
 
 ---
 
 ## Felsökning
 
-- En viktad kombination returnerar `503 all_targets_cooling_down` (`Retry-After` är angivet och `diagnostics.excluded` listar varje mål med `model_lockout` / `circuit_open` / `provider_cooldown` / `unavailable`) → poolen är konfigurerad och ansluten, men varje mål exkluderas av en resiliens-timer; varningen `[COMBO] Weighted selection: every target excluded before dispatch — …` anger orsakerna och antalet återstående sekunder. Ett `404 no_executable_targets` från samma kombination innebär att ingen resiliens-timer var inblandad (det finns inget att köra, eller så misslyckades tillgänglighetskontrollen för varje konto). Implementerat i `open-sse/services/combo/pinRecovery.ts` utifrån exkluderingarna som samlas in i `targetResolution.ts`.
+- En viktad kombination svarar med `503 all_targets_cooling_down` (`Retry-After` är angivet, `diagnostics.excluded` listar varje mål med `model_lockout` / `circuit_open` / `provider_cooldown` / `unavailable`) → poolen är konfigurerad och ansluten, men varje mål är exkluderat av en resiliens-timer; varningen `[COMBO] Weighted selection: every target excluded before dispatch — …` anger orsakerna och återstående antal sekunder. Ett `404 no_executable_targets` från samma kombination innebär att ingen resiliens-timer var inblandad (inget kunde köras eller så misslyckades tillgänglighetskontrollen för varje konto). Inbyggt i `open-sse/services/combo/pinRecovery.ts` från exkluderingarna som samlas in i `targetResolution.ts`.
 - Alla nycklar för en leverantör hoppas över → kontrollera både kretsbrytarens tillstånd OCH varje anslutnings `rateLimitedUntil`/`testStatus`.
-- Leverantören exkluderas permanent efter återställningsfönstret → koden läser råvärdet `state` i stället för `getStatus()`/`canExecute()`.
-- En nyckel misslyckas, men de andra bör fungera → föredra nedkylning av anslutningen framför kretsbrytaren.
+- Leverantören är permanent exkluderad efter återställningsfönstret → kod läser rått `state` i stället för `getStatus()`/`canExecute()`.
+- En nyckel misslyckas, andra bör fungera → föredra nedkylning av anslutningen framför kretsbrytaren.
 - Endast en modell misslyckas → föredra modellspärr framför nedkylning av anslutningen.
-- Tillståndet bör återställas automatiskt men gör det inte → kontrollera om det finns en framtida tidsstämpel samt en lässökväg som uppdaterar utgånget tillstånd. Permanenta statusar kräver manuella ändringar.
+- Tillståndet bör återställas automatiskt men gör inte det → kontrollera om det finns en framtida tidsstämpel och en lässökväg som uppdaterar ett utgånget tillstånd. Permanenta statusar kräver manuella ändringar.
 
 ---
 
-## TLS-fingeravtryck och smygläge
+## Bekräftat att modellen inte är tillgänglig
 
-Leverantörsspecifikt smygläge (JA3/JA4, CCH, obfuskering) dokumenteras separat — se `docs/security/STEALTH_GUIDE.md` (git; kompileras inte till `/docs`).
+`MODEL_AVAILABILITY_EVIDENCE_ENABLED` är avstängt som standard och kan aktiveras utan omstart. Det gäller beständiga OpenAI -anslutningar med en nyckel och kompatibla anslutningar med en verifierbar uppströms chattslutpunkt eller svarsslutpunkt. En explicit HTTP 404 måste identifiera den exakta modellen som skickas till uppströms. Två oberoende förfrågningar inom 24 timmar bekräftar frånvaro för den anslutningen, revisionen, slutpunkten och modellen. Bekräftelsen löper ut 30 dagar efter den andra observationen. Ett framgångsrikt svar som accepteras för samma omfattning rensar det, och ändringar av autentiseringsuppgifter eller slutpunkt ger den uppdaterade anslutningen en ny version. Prober kan fortfarande kontrollera modellen, och deras fel bidrar inte till bekräftelse.
+
+Routing hoppar över bekräftade mål och kan fortfarande välja en annan anslutning eller ett kombinerat mål. Om inget mål fortfarande är kvalificerat på grund av bekräftad frånvaro, returnerar direktchatt `404 model_not_found`. Utgångsdatumet ger aldrig en klientvänd `Retry-After`. Katalogsynlighet och vanliga nedkylningar hanteras separat.
+
+## Runtime state — agent snabbreferens
+
+> Flyttade ordagrant från `AGENTS.md` → "Resilience Runtime State" (PR #12743) så att agentguiden håller sig under 40k kontextbudgeten. Det är den förtätade vyn som vänder mot agenten av sektionerna ovan; de numrerade avsnitten förblir den fullständiga referensen.
+
+OmniRoute har tre relaterade men distinkta mekanismer för tillfälligt misslyckande. Håll deras räckvidd åtskilda vid felsökning av routingbeteende. Se [3-lagers resiliensdiagram](../diagrams/exported/resilience-3layers.svg) (källa: [diagrams/resilience-3layers.mmd](../diagrams/resilience-3layers.mmd) ) för en snabb karta.
+
+### Leverantörs strömbrytare
+
+**Omfattning** : hel leverantör, t.ex. `glm`, `openai`, `anthropic`.
+
+**Ändamål** : sluta skicka trafik till en leverantör som upprepade gånger misslyckas på upstream/service nivån, så att en ohälsosam leverantör inte saktar ner varje begäran.
+
+**Genomförande** :
+
+- Kärnklass: `src/shared/utils/circuitBreaker.ts`
+- Chat gate/execution ledningar: `src/sse/handlers/chatHelpers.ts`, `src/sse/handlers/chat.ts`
+- Körtidsstatus API: `src/app/api/monitoring/health/route.ts`
+- Delade omslag: `open-sse/services/accountFallback.ts`
+- Tabell för kvarstående tillstånd: `domain_circuit_breakers`
+
+**stater** (4 — `src/shared/utils/circuitBreaker.ts`):
+
+- `CLOSED`: normal trafik är tillåten.
+- `DEGRADED`: tidig varningsbandets — fel har passerat nedbrytningströskeln men inte brytningströskeln ännu; trafiken flyter fortfarande, instrumentpaneler visar varningen. Ett giltigt anslutningstest eller ett tyst fönster utan något nytt fel returnerar det till `CLOSED` (`docs/architecture/RESILIENCE_GUIDE.md` har fönstret).
+- `OPEN`: leverantören är tillfälligt blockerad; uppringare får ett svar från leverantörens krets öppen eller kombinerad routing hoppar till ett annat mål.
+- `HALF_OPEN`: timeout för återställning har förflutit; tillåta en sondbegäran. Framgång stänger brytaren, fel öppnar den igen.
+
+**Standardvärden** (`open-sse/config/constants.ts` → `PROVIDER_PROFILES`, konsumeras via `DEFAULT_RESILIENCE_SETTINGS.providerBreaker` i `src/lib/resilience/settings.ts` → `getCircuitBreaker(provider, …)` i `src/sse/handlers/chatHelpers.ts`). Helleverantörsbrytaren körs på `circuitBreakerThreshold` / `circuitBreakerReset`:
+
+| Profil     | försämras kl | öppnar kl (`circuitBreakerThreshold`) | återställ (`circuitBreakerReset`) |
+| ---------- | -----------: | ------------------------------------: | --------------------------------: |
+| OAuth      |          `5` |                                   `8` |                             `60s` |
+| API nyckel |          `7` |                                  `12` |                             `30s` |
+
+En `local` profil (`2` -fel / `15s`) finns också i `PROVIDER_PROFILES`, men den är inte kopplad till brytaren: `buildProviderProfile()` (`open-sse/services/accountFallback.ts`) accepterar bara `oauth` eller `apikey`, och `getProviderCategory()` (`open-sse/config/providerRegistry.ts`) returnerar en av dessa två (oregistrerade leverantörer får `apikey`).
+
+`PROVIDER_PROFILES` definierar också `providerFailureThreshold` (10/15/2), `providerFailureWindowMs` (15/30/5 min) och `providerCooldownMs` (5/10/1 min) — OAuth/API key/local, där de lokala värdena är inerta av samma anledning som ovan: dessa driver** fönsterporten för den globala leverantören för opt-in Cooldown** (`PROVIDER_COOLDOWN_ENABLED`, standard av) — en post på leverantörsnivå i `open-sse/services/providerCooldownTracker.ts` räknas bara som kylning efter `providerFailureThreshold` fel inuti `providerFailureWindowMs`, och kyls sedan för `providerCooldownMs`. De är NOT live-brytarens trösklar — ställer inte in dem förväntar sig breaker-beteende. Varje standard kan åsidosättas genom `OMNIROUTE_PROVIDER_BREAKER_*` och `OMNIROUTE_CIRCUIT_BREAKER_*` env vars; den runtime-exakta referenstabellen lever i `docs/architecture/RESILIENCE_GUIDE.md`.
+
+Endast felstatusar på leverantörsnivå bör lösa ut leverantörsbrytaren:
+
+```ts
+(408, 500, 502, 503, 504);
+```
+
+Släpp inte hela leverantörens brytare för normala account/key/model fel som de flesta `401`, `403`, eller `429` fall. De hör vanligtvis till anslutningskylning eller modelllåsning. En generisk API-nyckelleverantör `403` bör kunna återställas om den inte klassificeras som ett terminal provider/account fel.
+
+Brytaren använder lat återställning, inte en bakgrundstimer. När `OPEN` löper ut uppdaterar läsningar som `getStatus()`, `canExecute()` och `getRetryAfterMs()` tillståndet till `HALF_OPEN`, så att instrumentpaneler och kombo-kandidatbyggare inte fortsätter att utesluta en utgången leverantör för alltid.
+
+### Anslutning Nedkylning
+
+**Omfattning** : en leverantör connection/account/key.
+
+**Ändamål** : hoppa över tillfälligt en dålig key/account samtidigt som andra anslutningar tillåts för samma leverantör att fortsätta betjäna förfrågningar.
+
+**Genomförande** :
+
+- Write/update sökväg: `src/sse/services/auth.ts::markAccountUnavailable()`
+- Konto selection/filtering: `src/sse/services/auth.ts::getProviderCredentials...`
+- Nedkylningsberäkning: `open-sse/services/accountFallback.ts::checkFallbackError()`
+- Inställningar: `src/lib/resilience/settings.ts`
+
+Viktiga fält om leverantörsanslutningar:
+
+```ts
+rateLimitedUntil;
+testStatus: "unavailable";
+lastError;
+lastErrorType;
+errorCode;
+backoffLevel;
+```
+
+Under kontoval hoppas en anslutning över medan:
+
+```ts
+new Date(rateLimitedUntil).getTime() > Date.now();
+```
+
+Nedkylningar är också lata: när `rateLimitedUntil` är i det förflutna blir anslutningen berättigad igen. Vid framgångsrik användning rensar `clearAccountError()` `testStatus`, `rateLimitedUntil`, felfält och `backoffLevel`.
+
+Standardbeteende för nedkylning av anslutning:
+
+- OAuth basnedkylning: `5s`.
+- API-nyckelbasnedkylning: `3s`.
+- API-nyckel `429` bör föredra uppströms tips om försök (`Retry-After`, återställningsrubriker eller tolkbar återställningstext) när de är tillgängliga.
+- Upprepade återställningsbara fel använder exponentiell backoff:
+
+```ts
+baseCooldownMs * 2 ** failureIndex;
+```
+
+Anti-thundering-flockskyddet förhindrar samtidiga fel på samma anslutning från att upprepade gånger förlänga nedkylningen eller dubbelinkrementera `backoffLevel`.
+
+Terminaltillstånd är inte nedkylningar. `banned`, `expired` (som blir terminal först efter N avgränsade försök via `EXPIRED_RETRY_MAX`), och `credits_exhausted` är avsedda att förbli otillgängliga tills credentials/settings ändras eller en operatör återställer dem. Skriv inte över terminaltillstånd med transient nedkylningstillstånd.
+
+### Modell Lockout
+
+**Omfattning** : leverantör + anslutning + modell.
+
+**Ändamål** : undvik att inaktivera en hel anslutning när bara en modell är otillgänglig eller kvotbegränsad för den anslutningen.
+
+Exempel:
+
+- Kvoteleverantörer per modell som returnerar `429`.
+- Lokala leverantörer returnerar `404` för en saknad modell.
+- Leverantörsspecifika mode/model -behörighetsfel som valda Grok lägen.
+
+Modell lockout bor i `open-sse/services/accountFallback.ts` och låter samma anslutning fortsätta att tjäna andra modeller.
+
+### Felsökningsvägledning
+
+- Om alla nycklar för en leverantör hoppas över, inspektera både leverantörsbrytarstatus och varje anslutnings `rateLimitedUntil`/`testStatus`.
+- Om en leverantör visas permanent utesluten efter återställningsfönstret, kontrollera om koden läser rå `state` istället för att använda `getStatus()`/`canExecute()`.
+- Om en leverantörsnyckel misslyckas men andra borde fungera, föredra anslutningsnedkylning framför leverantörsbrytare.
+- Om bara en modell misslyckas, föredra modelllåsning framför anslutningsnedkylning.
+- Om ett tillstånd skulle återhämta sig själv, bör det ha en framtida timestamp/reset timeout och en lässökväg som uppdaterar utgånget tillstånd. Permanenta statusar kräver manuella autentiserings- eller konfigurationsändringar.
 
 ---
 
-## Resilienstestning (fas 8 · block C)
+## TLS-fingeravtryck och stealth
 
-Utöver enhetstester för resilienslogiken testar tre tester körningen under
-verkliga belastnings-/feltillstånd (samtliga är integrations-/nattliga tester — inget av dem blockerar PR:er):
+Providerspecifik stealth (JA3/JA4, CCH, obfuskering) dokumenteras separat — se `docs/security/STEALTH_GUIDE.md` (git; kompileras inte in i `/docs`).
 
-| Test                | Vad                                                                                                                                                                                                                | Körning                                    |
-| ------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ | ------------------------------------------ |
-| Kaos                | En simulerad uppströmsnod injicerar verklig latens/återställning/tidsgräns/503; validerar att kretsbrytaren öppnas/återställs och att `checkFallbackError` klassificerar 503 som ett återställningsbart reservfel. | `RUN_CHAOS_INT=1 npm run test:chaos`       |
-| Heap-tillväxt       | ~500 strömmar per `createSSEStream` under `--expose-gc`; misslyckas om heapen växer över gränsvärdet (OOM-skydd #3069).                                                                                            | `npm run test:heap`                        |
-| k6-uthållighetstest | Ihållande belastning mot `/api/monitoring/health`; tröskelvärden för p95/felfrekvens.                                                                                                                              | `k6 run tests/load/k6-soak.js` (nattligen) |
+---
 
-Orkestreras av `.github/workflows/nightly-resilience.yml` (cron + dispatch). I standardkörningen
-`test:integration` hoppar kaos- och heap-testerna över sig själva (utan `RUN_CHAOS_INT`/`--expose-gc`).
+## Resilienstestning (Fas 8 · Block C)
+
+Utöver enhetstester för resilienslogiken utsätter tre tester körtidsmiljön för
+verkliga belastnings-/felförhållanden (alla integration/nightly — ingen blockerar PR:er):
+
+| Test        | Vad                                                                                                                                                                                          | Kör                                      |
+| ----------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ---------------------------------------- |
+| Chaos       | Fake-upstream-nod injicerar verklig latens/reset/timeout/503; validerar att circuit breakern öppnas/återhämtar sig och att `checkFallbackError` klassificerar 503 som återställbar fallback. | `RUN_CHAOS_INT=1 npm run test:chaos`     |
+| Heap-growth | ~500 strömmar per `createSSEStream` under `--expose-gc`; misslyckas om heapen växer bortom taket (OOM-skydd #3069).                                                                          | `npm run test:heap`                      |
+| k6 soak     | Långvarig belastning mot `/api/monitoring/health`; tröskelvärden för p95/fel.                                                                                                                | `k6 run tests/load/k6-soak.js` (nightly) |
+
+Orkestreras av `.github/workflows/nightly-resilience.yml` (cron + dispatch). I
+standard-`test:integration` hoppar chaos och heap automatiskt över sig själva (utan `RUN_CHAOS_INT`/`--expose-gc`).
 
 ---
 
 ## Se även
 
-- [Arkitekturguide](./ARCHITECTURE.md) — Systemarkitektur och interna funktioner
-- [Användarguide](../guides/USER_GUIDE.md) — Leverantörer, kombinationer, CLI-integration
-- [Automatisk kombinationsmotor](../routing/AUTO-COMBO.md) — Poängsättning med 16 faktorer, lägespaket
+- [Arkitekturguide](./ARCHITECTURE.md) — Systemarkitektur och interna detaljer
+- [Användarguide](../guides/USER_GUIDE.md) — Providers, kombos, CLI-integration
+- [Auto-Combo-motorn](../routing/AUTO-COMBO.md) — 16-faktorspoängsättning, lägespaket

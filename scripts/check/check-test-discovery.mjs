@@ -28,8 +28,9 @@
 //  - @omniroute/* ficam fora do walk (têm CI próprio: opencode-*-ci.yml).
 import fs from "node:fs";
 import path from "node:path";
-import { pathToFileURL } from "node:url";
+
 import { parseVitestExcludes, validateQuarantine } from "../quality/quarantine-contract.mjs";
+import { isMainModule } from "../lib/is-main-module.mjs";
 
 const ROOT = process.cwd();
 const BASELINE_PATH = path.resolve(
@@ -48,7 +49,7 @@ const TEST_FILE_RE = /\.(test|spec)\.(ts|tsx|mjs)$/;
 // glob) deve aparecer textualmente — se o runner mudar, este gate exige o sync.
 export const COLLECTORS = [
   // Node native runner — test:unit / test:unit:fast / shards / test:coverage. O CI
-  // (test-unit ×8 + quality.yml fast-unit) agora chama o npm script test:unit:ci:shard
+  // (test-unit ×8) agora chama o npm script test:unit:ci:shard
   // (fonte única, plano mestre testes+CI QW-d) — o wiring é ancorado pelo NOME do script
   // nos workflows (entrada dedicada abaixo), e os globs vivem SÓ no package.json.
   { glob: "tests/unit/*.test.ts", sources: ["package.json"] },
@@ -76,15 +77,15 @@ export const COLLECTORS = [
   // Órfãos religados (plano mestre QW-c): arquivos .test.mjs (top-level + db/ + feature-triage/) — fora do glob
   // *.test.ts histórico, nunca rodava em job nenhum (53 casos recuperados).
   { glob: "tests/unit/**/*.test.mjs", sources: ["package.json"] },
-  // Wiring CI→npm script (fonte única): os jobs de unit do ci.yml e o fast-unit do
-  // quality.yml DEVEM invocar o script canônico — se renomearem/inlinarem, este gate
+  // Wiring CI→npm script (fonte única): os jobs de unit do ci.yml DEVEM invocar o script
+  // canônico (o fast-unit do quality.yml saiu em 2026-10-26: duplicava o test-unit do
+  // ci.yml em todo PR) — se renomearem/inlinarem, este gate
   // exige o sync (substitui as âncoras textuais de glob que existiam nos workflows).
   {
     glob: "tests/unit/*.test.ts",
-    sources: ["package.json", ".github/workflows/ci.yml", ".github/workflows/quality.yml"],
+    sources: ["package.json", ".github/workflows/ci.yml"],
     anchors: {
       ".github/workflows/ci.yml": "test:unit:ci:shard",
-      ".github/workflows/quality.yml": "test:unit:ci:shard",
     },
   },
   // Node native runner — test:integration (top-level only)
@@ -150,14 +151,17 @@ export const COLLECTORS = [
     sources: ["vitest.config.ts"],
     anchors: { "vitest.config.ts": "src/lib/skills/__tests__/**/*.test.ts" },
   },
-  // vitest.config.ts include — single-file entry for the .test.ts encryption file.
+  // Playwright — test:e2e: o script chama o runner sem glob (assim `npm run test:e2e -- <spec>`
+  // filtra de verdade) e a coleta vem do playwright.config.ts (testDir ./tests/e2e +
+  // testMatch **/*.spec.ts).
   {
-    glob: "tests/unit/encryption.test.ts",
-    sources: ["vitest.config.ts"],
-    anchors: { "vitest.config.ts": "tests/unit/encryption.test.ts" },
+    glob: "tests/e2e/*.spec.ts",
+    sources: ["package.json", "playwright.config.ts"],
+    anchors: {
+      "package.json": '"test:e2e": "node scripts/dev/run-playwright-tests.mjs"',
+      "playwright.config.ts": 'testDir: "./tests/e2e"',
+    },
   },
-  // Playwright — test:e2e (o script passa tests/e2e/*.spec.ts; testMatch **/*.spec.ts)
-  { glob: "tests/e2e/*.spec.ts", sources: ["package.json"] },
   // Runners custom — test:ecosystem / test:protocols:e2e (spawnam vitest com o arquivo)
   { glob: "tests/e2e/ecosystem.test.ts", sources: ["scripts/dev/run-ecosystem-tests.mjs"] },
   {
@@ -372,4 +376,4 @@ function main() {
   );
 }
 
-if (import.meta.url === pathToFileURL(process.argv[1] || "").href) main();
+if (isMainModule(import.meta.url)) main();

@@ -4,7 +4,7 @@
 
 ---
 
-> **Pe scurt**: Instalați → Conectați un furnizor gratuit → Direcționați IDE-ul către OmniRoute. Gata.
+> **Pe scurt**: Instalați → Conectați un furnizor eligibil → Configurați IDE-ul să utilizeze OmniRoute. Gata.
 
 ---
 
@@ -12,7 +12,7 @@
 
 Alegeți metoda preferată:
 
-### Opțiunea A: npm (Recomandată)
+### Opțiunea A: npm (recomandat)
 
 ```bash
 npm install -g omniroute
@@ -21,15 +21,15 @@ npm install -g omniroute
 ### Opțiunea B: Docker
 
 ```bash
-docker run -d --name omniroute -p 20128:20128 diegosouzapw/omniroute:latest
+docker run -d --name omniroute -p 20128:20128 cheaperinference/omniroute:latest
 ```
 
-`:latest` este cea mai recentă versiune SemVer stabilă **publicată**. Aceasta **nu** urmărește ramura git `main`. Pentru GitOps, fixați versiunea la `diegosouzapw/omniroute:X.Y.Z`. Consultați [Etichetele imaginilor / Canalele de lansare](../guides/DOCKER_GUIDE.md#release-channels).
+`:latest` este cel mai înalt** publicat** SemVer stabil . Da** nu** urmăriți git `main`. Pin `cheaperinference/omniroute:X.Y.Z` pentru GitOps. Vedeți [Etichete de imagine/Canale de lansare](../guides/DOCKER_GUIDE.md#release-channels).
 
-### Opțiunea C: Din codul sursă
+### Opțiunea C: Din sursă
 
 ```bash
-git clone https://github.com/diegosouzapw/OmniRoute.git
+git clone https://github.com/cheaper-inference/OmniRoute.git
 cd OmniRoute
 npm install
 npm run dev
@@ -47,33 +47,11 @@ OmniRoute pornește la `http://localhost:20128`. Panoul de control se deschide a
 
 ---
 
-## Pasul 3: Conectați un furnizor gratuit
+## Pasul 3: Conectați un furnizor eligibil
 
-Puteți utiliza OmniRoute **fără să plătiți nimic**, conectând un furnizor gratuit.
+Alegeți un furnizor ale cărui condiții și cotă corespund nevoilor dumneavoastră. În **Panou de control → Furnizori**, conectați-vă propriul cont sau propria cheie API, apoi testați conexiunea. Accesul gratuit și disponibilitatea fără cheie nu sunt garantate.
 
-### Opțiunea A: Kiro (Claude gratuit — Fără card de credit)
-
-1. Deschideți panoul de control la `http://localhost:20128`
-2. Accesați **Furnizori** → **Adăugați un furnizor**
-3. Selectați **Kiro AI**
-4. Faceți clic pe **Conectare** (nu este necesară nicio cheie API!)
-5. Gata! Acum aveți acces gratuit la modelele Claude.
-
-### Opțiunea B: OpenCode Free (Fără autentificare)
-
-1. Deschideți panoul de control la `http://localhost:20128`
-2. Accesați **Furnizori** → **Adăugați un furnizor**
-3. Selectați **OpenCode Free**
-4. Faceți clic pe **Conectare** (nu este necesară nicio cheie API!)
-5. Gata! Acum aveți acces gratuit la mai multe modele.
-
-### Opțiunea C: Pollinations (Nu este necesară nicio cheie)
-
-1. Deschideți panoul de control la `http://localhost:20128`
-2. Accesați **Furnizori** → **Adăugați un furnizor**
-3. Selectați **Pollinations**
-4. Faceți clic pe **Conectare** (nu este necesară nicio cheie API!)
-5. Gata! Acum aveți acces gratuit la GPT-5, Claude, Gemini și multe altele.
+În mod implicit, `auto` exclude furnizorii marcați cu `tos: avoid`, inclusiv Kiro. Conectarea unui cont nu modifică această politică. Opțiunea de participare din **Panou de control → Combinații** se aplică tuturor combinațiilor automate. Consultați [Ghidul nivelurilor gratuite](./FREE-TIERS-GUIDE.md) înainte de a alege un furnizor.
 
 ---
 
@@ -89,22 +67,22 @@ Ar trebui să vedeți listate modelele conectate.
 
 ---
 
-## Pasul 5: Direcționați IDE-ul sau CLI-ul către OmniRoute
+## Pasul 5: îndreptați IDE sau CLI către OmniRoute
 
-În instrumentul IDE sau CLI, setați:
+În instrumentul dvs. IDE sau CLI, setați:
 
 ```
-URL de bază: http://localhost:20128/v1
-Cheie API:    [copiați din Panoul de control → Puncte finale]
-Model:        auto
+Base URL: http://localhost:20128/v1
+API Key:  [the key you created in Step 4 (Dashboard → API Keys)]
+Model:    auto
 ```
 
-Asta este tot! IDE-ul utilizează acum OmniRoute, cu selectarea automată a furnizorului.
+Asta este! IDE dvs. utilizează acum OmniRoute cu selecția automată a furnizorului.
 
-### Exemplu de IDE: VSCode/Continue.dev
+### IDE Exemplu: VSCode/Continue.dev
 
 1. În VSCode, instalați extensia [Continue.dev](https://marketplace.visualstudio.com/items?itemName=Continue.continue).
-2. Actualizați fișierul `~/.continue/config.yaml` pentru a adăuga următoarele linii:
+2. Actualizați-vă `~/.continue/config.yaml` pentru a adăuga următoarele rânduri:
 
 ```
   - name: OmniRoute - Auto
@@ -114,47 +92,46 @@ Asta este tot! IDE-ul utilizează acum OmniRoute, cu selectarea automată a furn
     apiKey: <YOUR_KEY>
 ```
 
-3. În panoul de chat Continue.dev, selectați `OmniRoute - Auto` și veți trimite solicitări către OmniRoute.
-4. (Opțional) Exercițiu pentru cititor — solicitați IDE-ului să actualizeze `config.yaml` cu toate celelalte configurații prestabilite 😊
+3. În panoul de chat Continue.dev, selectați `OmniRoute - Auto` și veți face solicitări către OmniRoute.
+4. (Opțional) Exercițiu pentru cititor - cereți IDE ului dvs. să actualizeze `config.yaml` cu toate celelalte configurații prefabricate 😊
 
-### Exemplu de CLI: Codex CLI
+### CLI Exemplu: Codex CLI
 
-1. În sistemul de operare, setați variabila de mediu în mod persistent.
-   Pentru macOS/Linux (adăugați în `~/.bashrc` sau `~/.zshrc`):
+1. În sistemul dvs. de operare, setați variabila de mediu în mod persistent. Pentru macOS/Linux (adăugați la `~/.bashrc` sau `~/.zshrc`):
 
 ```bash
 export OMNIROUTE_API_KEY="<YOUR_KEY>"
 ```
 
-Pentru Windows (Linie de comandă):
+Pentru Windows (prompt de comandă):
 
 ```
 setx OMNIROUTE_API_KEY <YOUR_KEY>
 ```
 
-2. Acum să pornim Codex, dar configurat pentru OmniRoute. Rulați:
+2. Acum să lansăm Codex, dar configurat pentru OmniRoute. Run:
 
 ```
 omniroute launch-codex --model auto
 ```
 
-Puteți face acest lucru manual prin `codex` și parametrii liniei de comandă pentru a specifica punctul final și cheia API, dar, cu comanda de mai sus, OmniRoute se ocupă de tot în locul dumneavoastră.
+Puteți face acest lucru manual prin `codex` și parametrii de linie de comandă pentru a specifica punctul final și cheia api, dar cu comanda de mai sus, OmniRoute se ocupă de totul pentru dvs.
 
-Aceeași pornire printr-o singură comandă funcționează și pentru alte instrumente CLI prin lansatorul generic — `omniroute run <target>` acceptă `claude`, `codex`, `aider`, `goose`, `opencode`, `qwen` și `gemini` (consultați [Integrările CLI](../guides/CLI-INTEGRATIONS.md)).
+Aceeași lansare cu o singură comandă funcționează pentru alte CLIs prin intermediul lansatorului generic — `omniroute run <target>` acceptă `claude`, `codex`, `aider`, `goose`, `opencode`, `qwen`, și `gemini` (vezi [CLI Integrations](../guides/CLI-INTEGRATIONS.md) ).
 
-3. CLI-ul ar trebui să trimită acum solicitări către OmniRoute.
+3. CLI ar trebui să trimită cereri către OmniRoute acum.
 
-### Confirmați că instrumentul direcționează traficul către OmniRoute
+### Confirmați că instrumentul dvs. este direcționat către OmniRoute
 
-Puteți vedea detaliile solicitării făcând clic pe [Monitorizare/Jurnale](http://localhost:20128/dashboard/logs) în bara laterală din stânga. Dacă faceți clic pentru a continua, veți vedea mai multe detalii. Ca observație suplimentară, puteți vedea ce informații sunt trimise de instrumentul dumneavoastră preferat. Acest lucru este util din perspectiva învățării și a depanării.
+Puteți vedea detaliile cererii făcând clic pe [Monitoring/Logs](http://localhost:20128/dashboard/logs) din bara laterală din stânga. Făcând clic pe, vă arată mai multe detalii. Ca o notă secundară, puteți vedea ce informații sunt trimise de la hamul dvs. preferat. Acest lucru este util din perspectivă educațională și de depanare.
 
 ---
 
 ## Ce urmează?
 
-- **[Ghidul Auto-Combo](./AUTO-COMBO-GUIDE.md)** — Permiteți OmniRoute să aleagă cel mai bun AI pentru dumneavoastră
+- **[Ghid Auto-Combo](./AUTO-COMBO-GUIDE.md)** — Permiteți-i lui OmniRoute să aleagă cel mai bun AI pentru dvs.
 - **[Ghidul furnizorilor](./PROVIDERS-GUIDE.md)** — Conectați mai mulți furnizori (gratuiți și contra cost)
-- **[Ghidul nivelurilor gratuite](./FREE-TIERS-GUIDE.md)** — Obțineți acces gratuit la AI fără card de credit
+- **[Ghidul nivelurilor gratuite](./FREE-TIERS-GUIDE.md)** — Consultați condițiile furnizorilor și limitele nivelurilor gratuite
 - **[Depanare](../guides/TROUBLESHOOTING.md)** — Remediați problemele frecvente
 
 ---
@@ -163,28 +140,28 @@ Puteți vedea detaliile solicitării făcând clic pe [Monitorizare/Jurnale](htt
 
 ### „Am nevoie de o cheie API?”
 
-**Nu!** Puteți utiliza furnizori gratuiți (Kiro, OpenCode Free, Pollinations) fără nicio cheie API. Trebuie doar să îi conectați în panoul de control.
+Cheia API OmniRoute autentifică instrumentele tale. Datele de autentificare pentru serviciile din amonte depind de furnizor: unele necesită o cheie API sau autentificarea într-un cont. Accesul gratuit nu este garantat.
 
 ### „Ce este `auto`?”
 
-`auto` îi indică OmniRoute să aleagă automat cel mai bun furnizor pentru fiecare solicitare. Acesta ia în considerare viteza, costul, calitatea și disponibilitatea. Consultați [Ghidul Auto-Combo](./AUTO-COMBO-GUIDE.md) pentru detalii.
+`auto` îi indică lui OmniRoute să aleagă automat cel mai bun furnizor pentru fiecare solicitare. Acesta ia în considerare viteza, costul, calitatea și disponibilitatea. Consultă [Ghidul Auto-Combo](./AUTO-COMBO-GUIDE.md) pentru detalii.
 
 ### „Cât costă?”
 
-OmniRoute este **gratuit și open-source**. Plătiți doar pentru furnizorii pe care îi utilizați. Mulți furnizori au niveluri gratuite — consultați [Ghidul nivelurilor gratuite](./FREE-TIERS-GUIDE.md).
+OmniRoute este **gratuit și open-source**. Plătești doar pentru furnizorii pe care îi utilizezi. Mulți furnizori oferă niveluri gratuite — consultă [Ghidul nivelurilor gratuite](./FREE-TIERS-GUIDE.md).
 
-### „Îl pot utiliza cu Claude Code / Cursor / Copilot?”
+### „Îl pot folosi cu Claude Code / Cursor / Copilot?”
 
-**Da!** OmniRoute funcționează cu orice instrument care acceptă formatul OpenAI. Trebuie doar să setați URL-ul de bază la `http://localhost:20128/v1`. Consultați [Ghidul instrumentelor CLI](../reference/CLI-TOOLS.md) pentru instrucțiuni specifice de configurare.
+**Da!** OmniRoute funcționează cu orice instrument care acceptă formatul OpenAI. Trebuie doar să setezi URL-ul de bază la `http://localhost:20128/v1`. Consultă [Ghidul instrumentelor CLI](../reference/CLI-TOOLS.md) pentru instrucțiuni specifice de configurare.
 
-### „Ce se întâmplă dacă un furnizor devine indisponibil?”
+### „Ce se întâmplă dacă un furnizor nu mai funcționează?”
 
-OmniRoute omite automat furnizorii care au eșuat și îl încearcă pe următorul. Nu trebuie să faceți nimic. Consultați [Ghidul Auto-Combo](./AUTO-COMBO-GUIDE.md) pentru detalii.
+OmniRoute omite automat furnizorii care nu funcționează și îl încearcă pe următorul. Nu trebuie să faci nimic. Consultă [Ghidul Auto-Combo](./AUTO-COMBO-GUIDE.md) pentru detalii.
 
 ---
 
-## Aveți nevoie de ajutor?
+## Ai nevoie de ajutor?
 
-- **[Depanare](../guides/TROUBLESHOOTING.md)** — Probleme frecvente și remedieri
-- **[Discord](https://discord.gg/U47eFqAXCn)** — Asistență din partea comunității
-- **[Probleme GitHub](https://github.com/diegosouzapw/OmniRoute/issues)** — Raportați erori
+- **[Depanare](../guides/TROUBLESHOOTING.md)** — Probleme comune și remedieri
+- **[Discord](https://discord.gg/U47eFqAXCn)** — Asistență comunitară
+- **[GitHub Probleme](https://github.com/cheaper-inference/OmniRoute/issues)** — Raportați erori

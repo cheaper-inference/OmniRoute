@@ -4,68 +4,63 @@
 
 ---
 
-Începând cu v3.8.49 (WS3.2/WS3.4 din planul de calitate/viteză), calea implicită de integrare pentru
-PR-urile revizuite în `release/vX.Y.Z` este **coada de integrare Mergify** (`.mergify.yml`);
-**trenul manual de integrări** documentat mai jos este soluția DE REZERVĂ — utilizată în timpul incidentelor,
-al blocărilor de lansare sau dacă planul Mergify Open Source se va schimba vreodată.
+## Aterizare pe o ramură de eliberare
 
-## Calea implicită: coada Mergify
+Omni-coada guvernează aterizările în `release/vX.Y.Z`. Citiți `mode` de nivel superior în `config/merge-queue/config.json` pe ramura implicită înainte de a ateriza un PR. Consultați [Omni-Queue](OMNI_QUEUE.md).
 
-1. PR-ul este revizuit/validat de campanii și aprobat prin verificarea ⭐ de dinaintea integrării
-   efectuată de proprietar (raportul + decizia pentru fiecare element — consultați `/merge-prs` Pasul 0.75).
-2. Proprietarul (sau sesiunea care acționează pe baza deciziei proprietarului) aplică eticheta **`queue`**.
-   Eticheta REPREZINTĂ aprobarea integrării; Mergify doar o execută.
-3. Mergify grupează până la 10 PR-uri aflate în coadă, validează lotul în raport cu verificările rapide
-   și le integrează (squash). Un lot eșuat este **împărțit automat prin bisecție** — PR-ul problematic
-   este izolat în aproximativ log2(N) revalidări și eliminat din coadă; restul continuă.
-4. După integrare, fluxul continuu release-green validează noul vârf la push
-   și deschide un issue de atribuire dacă această combinație a produs o regresie (fără revenire automată).
+- **`shadow`** rulează validarea și lasă aterizarea unei îmbinări manuale. Aplicați `omni-queue` la PR aprobat la capul său final. Verificați eligibilitatea cu `npm run queue -- why <PR>`. Așteptați verdictul pentru acel cap în `npm run queue -- history --base <branch>`. Continuați pe `would-land`. Pe `culprit-found` sau `would-dequeue`, țineți apăsat combinarea și remediați cauza.
+- **Excepții în umbră.** Un tren cu CI verde plin față de vârful de bază curent poate continua fără un verdict separat de coadă. Aceeași excepție se aplică atunci când capul PR conține deja vârful de bază curent.
+- **`live`** folosește eticheta `omni-queue` pentru a declanșa aterizarea. Numai coada aterizează PR. Lăsați comenzile de îmbinare și împinge direct în coadă.
 
-Măsuri de protecție (reflectă Regulile stricte #21/#22 din `CLAUDE.md`):
+Fiecare aterizare necesită autorizația proprietarului și verificările necesare aplicabile. Aplicați `omni-queue` numai după ce proprietarul a autorizat aterizarea. PRs pus în coadă care atinge căile protejate necesită, de asemenea, decizia `protected-approved` a proprietarului pentru acel PR.
 
-- **Blocare de lansare activă** → NU etichetați PR-urile care vizează ramura blocată; redirecționați-le mai întâi către
-  ramura activă `release/vX+1`.
-- **PR în curs al altei sesiuni** → nu îl etichetați niciodată; numai sesiunea proprietară își pune
-  propria lucrare în coadă.
-- Diferențele care conțin numai teste și PR-urile etichetate `hotfix` rulează deja un CI redus (consultați
-  `RELEASE_CHECKLIST.md` → Hotfix Fast-Lane); condițiile cozii acceptă orice
-  set de verificări care a rulat efectiv (`#check-failure=0` + `#check-pending=0`).
+Setul de reguli „Necesită porți verzi pentru lansarea activă” necesită `Gate / CI` și `Gate / Quality` verzi pe cap. Nu utilizați niciodată `--admin` pentru a ocoli o poartă roșie. Blocurile de înghețare de eliberare se îmbină în ramura înghețată. Vezi [Regula 21](HARD_RULES_DETAIL.md). Nu etichetați, îmbinați sau împingeți niciodată la o solicitare de extragere că o altă sesiune funcționează. Vezi [Regula 22](HARD_RULES_DETAIL.md).
 
-## Soluția de rezervă: trenul manual de integrări
+## Cererea de tragere a trenului
 
-Se utilizează când coada nu este disponibilă. Aceasta formalizează practica prin care au fost procesate 33 de PR-uri
-într-o singură zi în timpul ciclului v3.8.47:
+1. Începeți o ramură de tren la vârful actual al bazei de eliberare. Integrați exact șefii de membri aprobati folosind comite de îmbinare. Păstrează istoricul de comitere evitând squash și rebase.
+2. Deschideți o cerere de tragere pentru ramura de tren. Validați acel PR cu propriul CI complet pe vârful de bază curent. Verificați din nou vârful bazei și capetele membrelor aprobate înainte de aterizare. Actualizează trenul și CI său atunci când candidatul validat se schimbă.
+3. Aterizați trenul PR cu un commit de îmbinare în modul de coadă aplicabil. În modul live, metoda de aterizare `merge-ff` a cozii păstrează comiterile de îmbinare. Capetele de membru original devin accesibile din ramura de lansare. GitHub marchează membrul PRs ca fuzionat și commit-urile își păstrează autorii.
 
-1. **Alcătuiți lotul** (~10–30 de PR-uri revizuite+aprobate). Verificați coliziunile `linked:`
-   (aceleași `tap.testFiles`, aceleași secțiuni CHANGELOG) și serializați-le.
-2. **Validați O SINGURĂ DATĂ**: într-un worktree izolat pornind de la vârful ramurii de lansare, integrați local toate
-   head-urile lotului, apoi rulați suita echivalentă celei de lansare
-   (`npm run check:release-green`; adăugați `--with-build` înaintea unei lansări).
-   `scripts/release/merge-train.sh <base> <PR#>…` automatizează pașii 1–2 (PR-urile cu conflicte
-   sunt eliminate, iar trenul continuă). Modul complet rulează `npm run test:unit` — runnerul
-   optimizat pentru mașină (`--test-concurrency=20`), **nu** cele două shard-uri CI secvențiale cu 4 nuclee,
-   care au făcut ca faza dominantă să utilizeze doar ~25% dintr-o mașină cu 16 nuclee (remediat la
-   2026-07-18). `--fast` (pentru procesarea în aceeași zi a trenurilor foarte mari, aprobată de proprietar la 2026-07-18)
-   păstrează fiecare verificare statică + vitest, dar rulează numai fișierele node:test modificate de
-   PR-urile urcate în tren; suita COMPLETĂ trebuie totuși să ruleze cel puțin o dată pe zi pe
-   vârful acumulat (un tren fără `--fast`).
-3. **Validare reușită** → integrați PR-urile în ordine (reverificând `state,headRefOid` înaintea fiecăruia —
-   un PR al cărui head s-a modificat reintră în procesul de revizuire). Demonstrați că diferența netă a fiecărei integrări este
-   modificarea proprie a PR-ului (fără anulări prin rezolvare automată: auditați `git diff --stat` pentru
-   ștergeri din afara domeniului de aplicare).
-4. **Validare eșuată** → împărțiți lotul în jumătăți prin bisecție (validați fiecare jumătate) în loc să revalidați
-   elementele unul câte unul; trimiteți PR-ul problematic înapoi în coada de revizuire, împreună cu dovezile.
-5. **Niciodată**: nu integrați în ramura blocată în timpul unei blocări de lansare; nu utilizați `git stash` nicăieri;
-   nu rerulați în masă CI-ul în speranța că o eroare va dispărea (regula: o eroare reprezintă informație).
+Un exemplu public este [PR #21071](https://github.com/cheaper-inference/OmniRoute/pull/21071). A combinat 18 membri PRs și a aterizat cu un commit de fuziune pe 2026-11-24.
 
-## Niveluri (de ce coada este sigură numai cu verificările rapide)
+O sincronizare înapoi de la `main` la următoarea ramură de lansare ajunge, de asemenea, printr-o comitere de îmbinare. Păstrarea ascendenței `main` este necesară pentru sincronizările ulterioare. Consultați [Izolarea arborelui de lucru](WORKTREE_ISOLATION.md#sync-back-landings-are-merge-commits-never-squash).
 
-- **Per PR** (verificările rapide din quality.yml): teste afectate conform TIA + suita completă de teste unitare în 4 shard-uri +
-  vitest + setul de verificări lint + verificarea tipurilor + integritatea documentației/jurnalului de modificări.
-- **Per lot/vârf** (release-green continuu): verificări OBLIGATORII `--quick` la fiecare push în
-  ramura de lansare; execuții complete `--with-build --full-ci` de 3 ori/zi.
-- **Per lansare** (ci.yml pe PR-ul de lansare): matricea completă, inclusiv E2E ×9,
-  artefactul pachetului + verificarea rapidă de pornire din tarball, acoperirea/pragurile progresive.
+## Validatorul local de îmbinare-tren
 
-Nimic nu este validat mai puțin decât înainte — doar că suprafața costisitoare rulează per lot/vârf,
-nu per PR, ceea ce elimină schimburile repetate O(N).
+```bash
+scripts/release/merge-train.sh [--plan] [--fast] <base-branch> <PR#> [<PR#>...]
+```
+
+Validatorul preia capetele de bază și PR și le combină într-un arbore de lucru de unică folosință. Își rulează suita de paritate o dată pe arborele rezultat. Un conflict de preluare sau de îmbinare a capului eșuat ejectează acel PR și scriptul continuă cu PRs rămas.
+
+- **`--plan`** imprimă pașii modului selectat și iese fără a crea un arbore de lucru sau a contacta telecomanda. Combină-l cu `--fast` pentru a inspecta planul rapid.
+- **`--fast`** rulează porțile statice comune, fișierele `node:test` modificate selectate sub `tests/unit/` și `npm run test:vitest`. Rulați o validare locală completă cel puțin o dată pe zi pe vârful acumulat atunci când utilizați modul rapid.
+- **Modul complet** adaugă porțile statice complete și rulează `npm run test:unit` și `npm run test:vitest`.
+
+O poartă statică eșuată este reluată pe baza neatinsă dacă sonda de bază este disponibilă. Scriptul raportează eșecurile moștenite și continuă atunci când fiecare linie de încălcare recunoscută apare și pe bază și numărul total nu a crescut.
+
+| Ieșire | Sens                                                                                                                           |
+| ------ | ------------------------------------------------------------------------------------------------------------------------------ |
+| `0`    | A tipărit planul sau a finalizat suita. Rezumatul suitei listează toate erorile statice moștenite și PRs ejectat.              |
+| `1`    | Argumente nevalide, nicio verificare Git, verificare prealabilă eșuată sau PR îmbarcat.                                        |
+| `2`    | O verificare a sumei nu a reușit și nu s-a calificat ca moștenit. Operatorul poate diviza lotul, ejecta PR ofensator și relua. |
+
+Un permis local oferă dovezi de diagnosticare numai pentru dosarul proprietarului. Fiecare aterizare necesită încă autorizarea proprietarului, propriile verificări necesare și verdictul din coada umbră, atunci când este cazul.
+
+## Nivelare
+
+- **Per PR.** CI și Verificări de selectare a calității pe baza căilor modificate. Code PRs rulează rapid porți de calitate și teste de impact, cu unități separate și joburi Vitest în CI.
+- **Pe candidat la coadă.** CI și Quality rulează profilul complet pentru candidatul compus din lista sa de ref.
+- **Per vârf de eliberare.** Release-Green rulează porți rapide și dure la împingeri care se potrivesc cu filtrele sale de cale. Trei execuții programate pe zi folosesc întregul sweep pentru ramura de lansare.
+- **Per lansare.** Matricea completă CI include fragmente E2E, validarea pachetului, fumul de cizme tarball și verificări de acoperire. Consultați [Lista de verificare a lansării](RELEASE_CHECKLIST.md).
+
+## Cerințe preliminare pentru proaspăt achiziție pentru `merge-train.sh`
+
+Verificarea prealabilă rulează înainte de a crea arbori de lucru. Instalați dependențe cu `npm ci`. Confirmați că `node_modules/.bin/tsc` este executabil și că `node_modules/node_modules` este absent. Verificați dacă `node_modules/.bin/bun --version` reușește.
+
+Dacă postinstalarea Bun a fost omisă, rulați `(cd node_modules/bun && node install.js)`. Consecvența furnizorului și verificările simbolurilor cunoscute folosesc Bun. Validatorul rulează `npm run check:cycles:ratchet` ca o poartă de blocare. Comanda `npm run check:cycles` autonomă este consultativă.
+
+## Istorie
+
+Coada de îmbinare Mergify a fost retrasă pe 2026-11-19.

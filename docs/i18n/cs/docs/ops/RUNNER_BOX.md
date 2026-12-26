@@ -4,91 +4,101 @@
 
 ---
 
-Fond samostatně hostovaných runnerů (`self-hosted, omni-release` na všech osmi runnerech; `omni-build` na dvou) běží na stroji **.113**.
-Naměřeno 2026-08-28 (postmortem v3.8.50, část III):
+Vlastní bazén běží na** .113** krabice (`tomni-proxmox-113`). Od 2026-10-18 má každý OmniRoute běžec** jednu roli** , jeden štítek a rozpočet memory/CPU dimenzovaný na to, co měřila jeho pracovní zátěž. Slot Turbopack dostane to, co sestavení potřebuje; ostatní sloty jsou dimenzovány na jejich naměřené vrcholy. Pole se překročí pouze tehdy, když se sestavení Turbopack shoduje se sestavením webového balíčku Release-Green a úlohou lint; host swap (16 GB) to absorbuje, a protože sestavení pull-request běží hostovaná, je slot Turbopack většinu času nečinný:
 
-| prostředek | hodnota                                                                                                         | význam pro plánování                                                                                                                                |
-| ---------- | --------------------------------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------- |
-| RAM / CPU  | **31 GB / 32 jader** (při prvním sepsání tohoto dokumentu to bylo 16 GB)                                        | jeden `next-build` dosahuje maxima **~14 GB** → 2 souběžné náročné buildy stroj vytíží, 3 ho shodí (2026-08-28 06:42Z: load 56, dvě úlohy ztraceny) |
-| swap       | 15 GB                                                                                                           | publikování v3.8.50 zvládl za cenu swapování; zatížení je vidět v `/proc/pressure/memory`                                                           |
-| `/tmp`     | **12 GB tmpfs = RAM**                                                                                           | cokoli zde uloženého zabírá paměť; zbytky se odstraňují po 3 h                                                                                      |
-| disk       | 188 GB                                                                                                          | checkouty `_work` z 8 runnerů dosahují bez omezení ~70 GB                                                                                           |
-| runnery    | **6 listenerů**: 4 OmniRoute (1 `omni-build` + 1 pouze `omni-release` + 2 `omni-light`) + OmniHeuris + OmniMind | všechny sdílejí výše uvedenou paměť; `omniroute-113-3/-4/-7/-8` jsou zakázané (`systemctl enable --now` jeden z nich znovu spustí)                  |
+| běžec                | označení            | role                                                                                                                                                     | `MemoryHigh` / `MemoryMax` | `CPUQuota`  |
+| -------------------- | ------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------- | -------------------------- | ----------- |
+| `omniroute-113-5`    | `omni-build`        | sestavení Turbopack : `ci.yml` `Build` (pouze push/dispatch ), Docker amd64, `npm-publish`, `nightly-v4-build`, `preview-artifact`, noční sestavení a11y | 56 GB / 60 GB (swap 0)     | 1600 %      |
+| `omniroute-113-6`    | `omni-release`      | Release-Green (`release-green` + `main-green`), sestavení webového balíčku                                                                               | 20 GB / 24 GB (swap 4 GB)  | 800 %       |
+| `omniroute-113-2`    | `omni-light`        | nightlies (Schemathesis, promptfoo, garak, k6)                                                                                                           | 12 GB / 16 GB (swap 4 GB)  | 600 %       |
+| `omniroute-113`      | `omni-light`        | stejný bazén jako výše                                                                                                                                   | 8 GB / 12 GB               | 400 %       |
+| OmniHeuris, OmniMind | (jejich repozitáře) | Pouze Dependabot (maximálně 155 MB každý, 2026-10-18)                                                                                                    | 4 GB / 6 GB                | 200 % každý |
 
-## Instalace úklidového skriptu (jednorázově na stroji)
+Naměřeno 18. 10. 2026:
+
+| zdroj     | hodnota                                | co to znamená pro plánování                                                                                                                                                                                                                                                                                                                                                                     |
+| --------- | -------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| RAM / CPU | **78 GB / 32 jader**                   | produkční sestavení Turbopack dosáhlo vrcholu na 49 GB bez omezení (`tests/unit/ci-build-bundler-webpack.test.ts`); na Další 16.3.8 samotná fáze kompilace obsahuje ~ 40 GB (36 GB RSS v `next-build` plus 17 pracovníků nakladače při 3 GB, měřeno 2026-10-18); sestavení webového balíčku za ~ 14–16 GB. Jeden Turbopack + jeden webpack sestavení do sebe zapadá; dvě sestavení Turbopack ne |
+| vyměnit   | 16 GB                                  | `omniroute-113-5` běží s vypnutým swapem (`MemorySwapMax=0`), takže runaway sestavení je oříznuto na jeho čepici místo výměny krabice                                                                                                                                                                                                                                                           |
+| `/tmp`    | **12 GB tmpfs = RAM**                  | cokoli tam zaparkovaného je paměť; zbytky jsou zameteny po 3 hodinách                                                                                                                                                                                                                                                                                                                           |
+| CPU       | zatížení 60 na 32 pozorovaných jádrech | před kvótami jedna sestava Turbopack (~ 1166 % CPU) plus sada pokrytí na stejném boxu vyhladověla tlukot srdce ostatních posluchačů (`The self-hosted runner lost communication`, #16853)                                                                                                                                                                                                       |
+| běžci     | **7 posluchačů** (2026-10-28)          | 5 OmniRoute + OmniHeuris + OmniMind; `omniroute-113-7` také nese `omni-build`; `omniroute-113-3/-4/-8` byly odstraněny z repozitáře (2026-10-28)                                                                                                                                                                                                                                                |
+
+Limity jsou aktivní v `/etc/systemd/system/actions.runner.<…>.service.d/override.conf` každé jednotky (předchozí hodnoty byly uchovávány jako `override.conf.bak-20261018`) a byly aplikovány živě s `systemctl set-property --runtime … MemoryHigh=… MemoryMax=… CPUQuota=…` — bez restartu, takže nedošlo k žádnému spuštění úlohy. Štítky se mění pomocí jezdců API (`gh api -X DELETE repos/<repo>/actions/runners/<id>/labels/<label>` / `gh api -X POST repos/<repo>/actions/runners/<id>/labels -f 'labels[]=<label>'`), také živě.
+
+## Instalace úklidového skriptu (jednorázově na serveru)
 
 ```bash
 scp scripts/ops/runner-janitor.sh root@192.168.0.113:/opt/omniroute-ops/runner-janitor.sh
 ssh root@192.168.0.113 'chmod +x /opt/omniroute-ops/runner-janitor.sh; apt-get install -y lsof'
-# cron (root): každých 30 min, protokol do /var/log/runner-janitor.log
-*/30 * * * * MAX_ACTIVE_RUNNERS=6 /opt/omniroute-ops/runner-janitor.sh >> /var/log/runner-janitor.log 2>&1
+# cron (root): každých 30 minut, protokolovat do /var/log/runner-janitor.log
+*/30 * * * * MAX_ACTIVE_RUNNERS=8 /opt/omniroute-ops/runner-janitor.sh >> /var/log/runner-janitor.log 2>&1
 ```
 
-`lsof` je povinný: úklidový skript před odstraněním ověří nečinnost cesty pomocí jednoho snímku otevřených
-souborů; bez tohoto nástroje nic neodstraní a oznámí to
-(exit 1). Každou změnu nejprve vyzkoušejte s `--dry-run` — vypíše přesně, co by
-provedl, a ničeho se nedotkne.
+`lsof` je vyžadován: úklidový skript před odstraněním ověří nečinnost cesty pomocí jednoho snímku
+otevřených souborů; bez tohoto nástroje nic neodstraní, oznámí to
+a skončí s kódem 1. Každou změnu nejprve vyzkoušejte s `--dry-run` — vypíše přesně, co by
+provedl, a nic nezmění.
 
-Co dělá při každém spuštění: odstraňuje naše vlastní zbytky (`runner-*`, `omniroute-*`,
-`next-build*`, `e2e-build.tar.gz`) po **3 h na tmpfs** a po 24 h na disku v
-`_work/_temp`; ukončí proces `next-build` starší než 75 min (žádná úloha neběží tak dlouho — dne
-2026-08-27 jeden běžel 70 min poté, co GitHub jeho úlohu prohlásil za ztracenou); promazává
-checkouty starší 48 h u runnerů, jejichž jednotka je **zastavená**; upozorňuje při zaplnění disku ≥ 85 %, paměťovém PSI
-`full/avg60` ≥ 10 % a vyšším počtu listenerů než `MAX_ACTIVE_RUNNERS` (s rozdělením na
-omniroute/ostatní). Exit 1 = je vyžadována pozornost; přečtěte si protokol.
+Co dělá při každém spuštění: odstraňuje naše vlastní pozůstatky (`runner-*`, `omniroute-*`,
+`next-build*`, `e2e-build.tar.gz`) po **3 h na tmpfs** a po 24 h na diskovém
+`_work/_temp`; ukončuje `next-build` starší než 75 min (žádná úloha neběží tak dlouho — dne
+2026-08-27 jedna běžela 70 min poté, co GitHub označil její úlohu za ztracenou); promazává 48 h staré
+pracovní kopie runnerů, jejichž jednotka je **zastavená**; upozorňuje na využití disku ≥ 85 %, PSI paměti
+`full/avg60` ≥ 10 % a větší počet listenerů než `MAX_ACTIVE_RUNNERS` (s rozdělením na
+omniroute/ostatní). Kód ukončení 1 = je nutný zásah; přečtěte si protokol.
+
+Pravidlo 75 minut nezachytí sestavení, nad jehož úlohou už GitHub zlomil hůl. Když
+`Runner.Listener` nemůže obnovit svou úlohu, `_diag/Runner_*.log` zobrazí
+`POST request to …/renewjob timed out after 100 seconds`, API nahlásí úlohu jako `completed`
+(neúspěšnou) přibližně deset minut po posledním úspěšném obnovení a `next-build` pokračuje v běhu
+bez připojené úlohy (2026-10-18: sestavení #17066 bylo v 19:43 označeno jako neúspěšné a jeho proces
+sestavení ještě o pět minut později zabíral 40 GB). Ověřte ref v nejnovějším `_diag/Worker_*.log` a poté
+pomocí PID odešlete SIGTERM pouze stromu sestavení — `next-build`, `npm run build`, `build-next-isolated.mjs` a
+workerům v `_work`. Nikdy nezasahujte do `Runner.Listener`, `RunnerService.js` ani `Runner.Worker`:
+worker nahlásí úlohu jako zrušenou a listener se sám znovu připojí.
 
 ## Jednotky runnerů: KillMode
 
-Výchozí nastavení runneru `KillMode=process` ponechá při zastavení nebo restartování jednotky
-procesy `Runner.Worker → npm → next-build` spuštěné — osiřelé sestavení dál spotřebovává RAM a
-CPU, aniž by k němu byla přiřazena úloha. Každá jednotka OmniRoute obsahuje doplňkovou konfiguraci
+Výchozí nastavení runneru `KillMode=process` ponechá procesy `Runner.Worker → npm → next-build`
+spuštěné i po zastavení nebo restartování jednotky — osiřelé sestavení nadále spotřebovává RAM a
+CPU bez připojené úlohy. Každá jednotka OmniRoute obsahuje doplňkovou konfiguraci
 (`/etc/systemd/system/actions.runner.diegosouzapw-OmniRoute.<name>.service.d/10-killmode.conf`)
 s `KillMode=mixed`: nejprve odešle SIGTERM listeneru a při
-`TimeoutStop` odešle SIGKILL celé cgroup. Projeví se to při příštím restartu jednotky — restartujte
-**vždy jen jeden runner, pouze když je nečinný**, přičemž kontrola nečinnosti a restart musí být
-součástí stejného příkazu.
+`TimeoutStop` odešle SIGKILL celé cgroup. Nastavení se projeví při příštím restartování jednotky — restartujte **vždy pouze jeden runner,
+a to jen tehdy, když je nečinný**, přičemž kontrolu nečinnosti a restart proveďte stejným příkazem.
 
-## Provozní pravidla
+## Provozní řád
 
-- **Limit náročných sestavení: VŽDY jen jedno — vynuceno labelem (od 2026-08-29).** Každá úloha,
-  která spouští úplný `next build`, cílí na `[self-hosted, omni-build]`, přičemž tento label má pouze
-  **`omniroute-113-5`** (přidán prostřednictvím API runnerů — bez nové
-  registrace): `ci.yml` `Build`, `npm-publish.yml` `publish`, obě
-  validace `nightly-release-green` a **amd64** v `docker-publish.yml` (hostovaný runner
-  se 7 GB skončil pro tento strom chybou ResourceExhausted — #11976). Část Dockeru pro arm64 zůstává na
-  `ubuntu-24.04-arm` (není k dispozici žádný ARM stroj) a používá webpack. Docker pro amd64 také používá webpack:
-  Turbopack u tohoto stromu uvnitř BuildKitu havaroval (`TurbopackInternalError:
-there must be a path to a root`, běh 33253576569), a to i s 31 GB; sestavení stejného
-  stromu pro arm64 pomocí webpacku na hostovaném ARM runneru uspělo. `docker-publish` pro amd64
-  sdílí skupinu souběžnosti `heavy-build-main` s úlohou `Build` v `ci.yml`
-  (`cancel-in-progress: false`), takže čeká ve frontě na jediný slot. Docker Engine
-  musí být na `omniroute-113-5` (`docker info` je prvním krokem publikační
-  úlohy). Předchozí limit byl dvě úlohy a pro 31 GB byl chybný: dne
-  2026-08-29 v 17:26 UTC dvě souběžné instance `next-build` (15,4 GB + 17,2 GB RSS) snížily
-  volnou kapacitu stroje na 5 GB při využití 4 GB swapu a kernel jednu z nich ukončil mechanismem OOM — systemd
-  zaznamenal ukončení u jednotky _druhého_ runneru, `runsvc.sh` ukončil tento listener signálem SIGKILL a
-  jeho úloha skončila zprávou „The runner has received a shutdown signal“ (stejný text jako při
-  OOM hostovaného runneru). `omniroute-113-6` si ponechává pouze `omni-release`. Náročná sestavení
-  ze sloučení do `main`, PR a nočního běhu se nyní provádějí sériově v jednom slotu; čekání ve frontě je nutná daň.
-  Druhý slot se vrátí, až virtuální stroj Proxmox dostane více RAM (48–64 GB):
-  `gh api -X POST repos/<repo>/actions/runners/<id of omniroute-113-6>/labels -f 'labels[]=omni-build'`.
-- **Fond lehkých úloh: `omni-light` (2026-08-29, #11965).** `omniroute-113` a `omniroute-113-2` mají
-  label `omni-light` pro úlohy, které potřebují pouze backendové sestavení `next build` (~5–6 GB), nikoli však úplné:
-  noční úlohy Schemathesis, promptfoo, garak a axe-a11y. Běžely na hostovaném runneru se 7 GB a
-  na `release/v3.8.51` bez povšimnutí selhaly. Nejhorší scénář na stroji jsou 2 náročné + 2 lehké úlohy ≈
-  30 + 12 GB — více než 31 GB RAM, ale v rámci 16 GB swapu; skutečným řešením pro dostatečnou rezervu je více RAM
-  ve virtuálním stroji Proxmox (`tomni-proxmox-113`), což změní limity dané labely na 3 náročné + 2 lehké úlohy.
-- **Záměrně méně listenerů.** Čtyři jednotky OmniRoute byly dne 2026-08-29 zakázány — když stroj používají pouze
-  úloha `Build` z `ci.yml` a noční běhy, 8 listenerů bylo nečinných a každý další představuje
-  potenciálního spotřebitele 14 GB. Limit úklidové úlohy je 6 (`MAX_ACTIVE_RUNNERS=6` v cronu): započítává
-  každý `Runner.Listener` na stroji a OmniHeuris + OmniMind přidávají k našim čtyřem další dva.
-- **Nikdy ručně nečistěte `/tmp` ani `_work`, když je některý runner zaneprázdněný.** Postup
-  „zkontrolovat a poté s prodlevou smazat“ způsobil, že běžící úloha Build dne
-  2026-08-27 přišla o svůj adresář `_work`. Úklidová úloha provádí kontrolu a odstranění v jediném kroku;
-  nechte to na ní.
-- Zastavení runneru během úlohy tuto úlohu zruší (ověřeno za provozu): `systemctl stop` používejte pouze
-  tehdy, když jeho listener nemá žádného potomka `Runner.Worker` — a proveďte to jediným příkazem.
-- Workflow nesmějí ukládat artefakty do `/tmp` (je v RAM). Stahujte do
-  `$RUNNER_TEMP` (na disku, samostatně pro každý runner) — uložení artefaktu `next-build` o velikosti 1,3 GB
-  na tmpfs trvalo 27–32 minut, zatímco jeho nahrání z disku trvalo 2 minuty.
-- VPS `.15` slouží pouze k homologaci — nikdy na něm neběží CI runnery.
+- **Jedno sestavení Turbopack najednou — vynucené štítkem.** Každá úloha, která spouští plné Turbopack `next build`, cílí pouze `[self-hosted, omni-build]`**`omniroute-113-5`** nese toto označení: `ci.yml` `Build`, `npm-publish.yml` `publish`, `nightly-v4-build`, `preview-artifact`, noční a11y build (#16853) a `docker-publish.yml`** amd64** (webpack uvnitř BuildKit — Turbopack tam zpanikařil, spustit 33253576569). Noha arm64 Docker zůstává na `ubuntu-24.04-arm`. `docker-publish` amd64 sdílí skupinu souběžnosti `heavy-build-main` s `ci.yml` `Build` (`cancel-in-progress: false`). Docker Motor musí být zapnutý `omniroute-113-5`. Do druhého slotu Turbopack se nevejde 78 GB (2 × 33–37 GB plus zbytek krabice); druhý slot je bezpečný pouze pro sestavení webpacku.
+- **Sestavení Pull-request běží hostovaná (2026-10-18).** `ci.yml` `Build` dosáhne `omni-build` pouze pro `push` a `workflow_dispatch`; každý `pull_request` (vlastní původ nebo fork) a `merge_group` Build běží na `ubuntu-latest` s webpackem. S každým vlastním původním PR směrovaným do slotu ho Turbopack Build udrželo 29–58 minut, 18 sestavení stálo ve frontě až 18 hodin a vlastní push Build uvolňovací řady získal slot jednou za 40 úloh. Hostováno, stejné sestavení PR trvá 8–12 minut vedle ostatních úloh PR. Turbopack, balík `npm-publish` který se dodává, zůstává vykonáván na uvolněné lince nočním a11y sestavením výchozí větve (04:41 UTC), každým push nebo odesláním sestavení, které dosáhne slotu, a samotným `npm-publish`. `tests/unit/build/heavy-build-queue.test.ts` připíná hradlo se čtyřmi klauzulemi.
+- **Nikdy dimenzujte slot Turbopack pod jeho naměřenou potřebu.** Dne 2026-10-18 v 18:06 byl slot snížen z 56G/60G na 40G/44G, aby se uvolnilo místo pro `omni-release`. Fáze kompilace seděla na `MemoryHigh` po celou dobu běhu (paměť PSI `full` 30–43 %) a `Runner.Listener`, který sdílí cgroup, nemohl obnovit svou práci. Majitelova 56G/60G z 17. 10. 2026 byla obnovena ve stejný den. Pod touto hodnotou sestavení neselže; mlátí to a práce je ztracena.
+- **Release-Green má svůj vlastní slot (2026-10-18).** Do té doby probíhaly obě validace Release-Green na `omni-build`: při každém push (~10/hour, 97 ze 100 spuštění push bylo zrušeno uprostřed práce během jednoho dne) a tři ~ 2h kompletního cyklu denně (05:29 sweep čekalo PR h na slot) — byl jeden slot sestavení přepsán a přepsán a několikrát přepsán. `release-green` a `main-green` nyní cílí `omni-release` (pouze `omniroute-113-6` ) pomocí `OMNIROUTE_USE_TURBOPACK=0` a zahájený běh již není zrušen novějším push (čekající slot stále zkolabuje bouři). `tests/unit/build/runner-capacity-routing.test.ts` připíná směrování, přepínač webpacku a nic na `omni-release` se nestaví s Turbopack.
+- **Světelný bazén: `omni-light`.** `omniroute-113` a `omniroute-113-2` provozují noční sítě, které potřebují pouze backendový `next build` (~ 5–6 GB; webpack). `omniroute-113` měl `MemoryHigh=4G` až do 18. 10. 2026 — sestavení promptfoo získalo cestu přes 54 minut; 8 GB odstraní škrcení.
+- **Méně posluchačů záměrně.** Čtyři jednotky OmniRoute byly deaktivovány 2026-08-29 — každý další posluchač je dalším nájemcem pro výše uvedený rozpočet paměti. Strop školníka je 8 (`MAX_ACTIVE_RUNNERS=8` v cron): počítá se každý `Runner.Listener` na krabici a OmniHeuris + OmniMind přidá dva k našim pěti.
+- **Úlohy Unit a Vitest zůstávají hostovány.** `ci.yml` odešle své jednotky a úlohu Vitest do `[self-hosted, omni-ci]` pouze tehdy, když je proměnná úložiště `vars.USE_VPS_TEST_RUNNER` `true`, a poté pouze pro spuštění `pull_request` ve stejném úložišti; vidlice, `merge_group` a tlačí zůstávají na `ubuntu-latest` (`tests/unit/vps-runner-variable-scope.test.ts`). Proměnná je `false`. Dne 28. 10. 2026 trvalo třem čtyřjádrovým posluchačům `omni-ci` 250–270 s pro `npm ci` a každý fragment jednotky dosáhl 30minutového limitu úlohy, oproti ~ 634 s u hostovaného fragmentu, při zatížení 17–24. Posluchači byli smazáni. Nezapínejte proměnnou znovu bez posluchačů dimenzovaných na fragment jednotky.
+- **Pokrytí jednotky potřebuje každý fragment na jedné cestě pokladny.** Každý fragment jednotky sloučí své vlastní pokrytí V8 do dílčího a úloha `Coverage` složí 16 dílčích částí (`docs/architecture/QUALITY_GATES.md`, "Pokrytí jednotky: sloučeno na fragment"). Částečná část nenese žádný důkaz o transformaci, takže `prepare-v8-coverage.mjs combine` odmítá částečné části sloučené pod různými kořeny pokladny (`partial-checkout-roots-differ`). Když je proměnná zapnutá, úlomky požadavku na stažení ze stejného úložiště běží na slotech s vlastním hostitelem pod jejich vlastními cestami `_work` a kontrola `Coverage` každého takového požadavku na stažení selže s tímto odmítnutím. Před zapnutím proměnné buď změňte `ci.yml` tak, aby fragmenty jednotek zůstaly hostovány (proměnná také přesunula úlohu Vitest ), nebo zajistěte, aby částice nesly důkaz o transformaci, `combine` potřebuje k promítnutí jednoho rozvržení do druhého.
+- **Nikdy nečistěte `/tmp` nebo `_work` ručně, když je některý běžec zaneprázdněn.** Check-then-delete s mezerou mezi těmito dvěma je způsob, jak živá zakázka Build ztratila svůj `_work` dne 27.08.2026. Domovník provede kontrolu a odstranění v jednom kroku; nech to.
+- Zastavení běžce uprostřed úlohy zruší úlohu (sledováno živě): `systemctl stop` pouze v případě, že jeho posluchač nemá žádné `Runner.Worker` podřízené — a provede to jedním příkazem.
+- Pracovní postupy nesmí zaparkovat artefakty do `/tmp` (je to RAM). Stažení do `$RUNNER_TEMP` (na disk, na běžce) — artefaktu 1,3 GB `next-build` trvalo 27–32 minut, než přistál na tmpfs a 2 minuty se nahrál z disku.
+- `.15` VPS je pouze homologační — nikdy neběží s běžci CI.
+
+## Hostovaná dráha (běžci hostovaní na GitHubu)
+
+Úložiště patří organizaci `cheaper-inference`, na** Tým** plán:** 60 souběžně hostovaných úloh** , sdílené každým úložištěm v organizaci, každou kontrolou PR, každým pracovním postupem spouštěným push a výchozím nastavením CodeQL. Níže uvedená čísla byla naměřena na** Pro** plán (40 souběžně hostovaných úloh). Měřeno 2026-10-18 během slučovací kampaně (~ 10 merges/hour na `release/v3.8.52`):** Za 24 hodin bylo vytvořeno 2 500 pracovních postupů** , 44 zatlačení na větev za 6 h,** 106 hostovaných úloh ve frontě** zatímco kontroly PR čekaly hodiny a PRs byly sloučeny bez nich. Devět pracovních postupů spuštěných při každém zatlačení na pobočku:
+
+| za stisknutí `release/v*`                   | hostované úlohy | výsledek pod bouří                                                 | od 18.10.2026                                                                   |
+| ------------------------------------------- | --------------: | ------------------------------------------------------------------ | ------------------------------------------------------------------------------- |
+| `ci.yml` (úplná matice)                     |           do 30 | zrušeno dalším stisknutím, 24 z 24 za den                          | nespuštěno na `release/**` push (PR spustit + Release-Green)                    |
+| `quality.yml`                               |              ~6 | zrušeno, 23 z 23                                                   | nezačal na pushech `release/**`                                                 |
+| `Release-Green` `--quick`                   |               0 | běžel na `omni-build`, zrušeno 97 ze 100                           | `omni-release` slot, nikdy nezrušen, čekající běh kolabuje                      |
+| `Lock released branch`, `OpenSSF Scorecard` |               2 | jedno spuštění ve frontě na jedno stisknutí                        | jeden běh na referenci (`tests/unit/build/hosted-lane-concurrency.test.ts`)     |
+| `Release acceptance` (stínová zpráva)       |               1 | jeden hostovaný `npm ci` na push, nikdy zrušen                     | nezměněný — kandidát na filtr `paths:`                                          |
+| `Publish to Docker Hub` → `Deploy to VPS`   |               2 | zrušeno po stisknutí; amd64 leg soutěží na `omni-build`            | nezměněný distribuční kanál vlastníka —                                         |
+| výchozí nastavení CodeQL (`dynamic`)        |               4 | `javascript-typescript`, `actions`, `c-cpp`, `python` za stisknutí | beze změny — Nastavení → Zabezpečení kódu; `c-cpp`/`python` zde nic nenaskenuje |
+
+`tests/unit/build/push-storm-diet.test.ts` připíná spoušť `main` -only `ci.yml` a `quality.yml`. Vedlejší efekt: Codecov již nedostává základní upload za vydání push (krok je informativní a `continue-on-error`); brána pokrytí in-repo a komentář PR nejsou ovlivněny.
+
+**Větší kapacita vlastního hostování neopraví hostovanou frontu.** Devbox (`devbox-vm-06-dev002`, 24 vCPU / 54 GB) by mohl hostit běžce, ale relace agenta si již udržují zátěž na 20–26, kontejner agenta nemá žádného démona Docker a saturovaný pruh je hostovaný. Krabice `.113` měla 71 GB volného a zatížení 5–8 ve stejném okamžiku; jeho omezením je výše rozpočtu paměti na posluchače (strop 6 posluchačů), nikoli CPU. Zbývající páky jsou procesní: přiložte kampaň PRs přes frontu Mergify (`label=queue`, dávky sdílejí jedno spuštění `merge_group` CI místo jednoho spuštění na PR plus jedno na push), ořízněte jazyky výchozího nastavení CodeQL a filtrujte `release-acceptance.yml` podle souborů, které čte.
+
+> **2026-11-19: fronta sloučení Mergify je vyřazena** (rozhodnutí vlastníka). `.mergify.yml` již nedefinuje frontu a odmítá příkazy Mergify, které slučují nebo přepisují požadavek na stažení. Vydání PRs jsou sloučena ručně pod sadou pravidel úložiště "Vyžadovat zelené brány u aktivního vydání" (`Gate / CI` + `Gate / Quality`), dokud omni-queue běží v živém režimu, a poté prostřednictvím omni-queue ( [OMNI_QUEUE.md](./OMNI_QUEUE.md) ). Páka Sloučit výše již neexistuje.

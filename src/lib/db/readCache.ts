@@ -12,6 +12,11 @@
  *   const settings = await dbCache.getSettings();
  */
 
+import { registerSettingsReader } from "@omniroute/open-sse/utils/registeredSettingsReader.ts";
+import { onUsageRecorded } from "@/lib/usage/usageEvents";
+import type { ConnectionSpeedStats } from "@/lib/usage/usageHistory/helpers";
+import type { ProviderConnectionRecord } from "./providers/lazyConnectionView";
+import { bumpAvailabilityCacheVersion } from "./stateReset";
 type CacheEntry<T> = {
   value: T;
   expiresAt: number;
@@ -93,6 +98,28 @@ const settingsCache = new TTLCache<Record<string, unknown>>(SETTINGS_TTL_MS);
 const pricingCache = new TTLCache<Record<string, unknown>>(PRICING_TTL_MS);
 const connectionsCache = new TTLCache<unknown[]>(CONNECTIONS_TTL_MS, 500);
 
+// Dashboard-only derived telemetry. Real usage writes invalidate just the changed
+// account; the analytics-sized TTL is a fallback for external writers, not the
+// normal refresh cadence. Null results are cached too (idle/new accounts).
+const connectionSpeedCache = new TTLCache<ConnectionSpeedStats | null>(60_000, 10_000);
+
+export function readCachedConnectionSpeed(
+  id: string,
+  load: () => ConnectionSpeedStats | null
+): ConnectionSpeedStats | null {
+  const cached = connectionSpeedCache.get(id);
+  if (cached !== undefined) return cached;
+  const value = load(); // failures are not cached
+  connectionSpeedCache.set(id, value);
+  return value;
+}
+
+export function invalidateConnectionSpeedCache(id?: string): void {
+  connectionSpeedCache.invalidate(id);
+}
+
+onUsageRecorded((_provider, id) => invalidateConnectionSpeedCache(id));
+
 /**
  * Cached wrapper for getSettings.
  * Invalidated on every updateSettings() call.
@@ -101,6 +128,17 @@ export async function getCachedSettings(): Promise<Record<string, unknown>> {
   return settingsCache.load("settings", async () => {
     const { getSettings } = await import("@/lib/db/settings");
     return getSettings();
+  });
+}
+
+/**
+ * getCachedSettings() plus `savedMaxBodySizeMb`, for the request body limit checks. It shares the
+ * settings cache, so a saved limit applies as soon as updateSettings() invalidates it.
+ */
+export async function getCachedBodySizeSettings(): Promise<Record<string, unknown>> {
+  return settingsCache.load("bodySizeSettings", async () => {
+    const { getSettings, getSavedRequestBodyLimitMb } = await import("@/lib/db/settings");
+    return { ...(await getSettings()), savedMaxBodySizeMb: getSavedRequestBodyLimitMb() };
   });
 }
 
@@ -149,7 +187,7 @@ export async function getCachedRawProviderConnections(
   });
 }
 
-const connectionByIdCache = new TTLCache<Record<string, unknown> | null>(
+const connectionByIdCache = new TTLCache<ProviderConnectionRecord | null>(
   CONNECTIONS_TTL_MS,
   10_000
 );
@@ -162,7 +200,7 @@ const nodesCache = new TTLCache<(Record<string, unknown> | null)[]>(CONNECTIONS_
  */
 export async function getCachedProviderConnectionById(
   id: string
-): Promise<Record<string, unknown> | null> {
+): Promise<ProviderConnectionRecord | null> {
   if (!id) return null;
   return connectionByIdCache.load(id, async () => {
     const { getProviderConnectionById } = await import("@/lib/db/providers");
@@ -247,6 +285,38 @@ let combosCacheVersion = 0;
  */
 export function getCombosCacheVersion(): number {
   return combosCacheVersion;
+}
+
+// ──────────────── Combo Name / Mapping Read Cache ────────────────
+//
+// apiKeyPolicy.resolveRequestedComboName and model.ts.getCombo issue up to 3
+// getComboByName queries per request, and resolveComboForModel runs for every
+// non-combo model. Entries are keyed by combosCacheVersion, so combo or
+// mapping writes (invalidateDbCache("combos")) bust them immediately — same
+// contract as the handler-level caches above. 10s TTL mirrors
+// getCombosCachedForChat.
+const COMBO_LOOKUP_TTL_MS = 10_000;
+const comboByNameCache = new TTLCache<Record<string, unknown> | null>(COMBO_LOOKUP_TTL_MS, 500);
+const comboForModelCache = new TTLCache<Record<string, unknown> | null>(COMBO_LOOKUP_TTL_MS, 500);
+
+/** Cached getComboByName — version-keyed, so combo writes take effect at once. */
+export async function getCachedComboByName(name: string): Promise<Record<string, unknown> | null> {
+  const key = `${getCombosCacheVersion()}:${name}`;
+  return comboByNameCache.load(key, async () => {
+    const { getComboByName } = await import("@/lib/db/combos");
+    return getComboByName(name);
+  });
+}
+
+/** Cached resolveComboForModel — same version-keyed contract as above. */
+export async function getCachedComboForModel(
+  model: string
+): Promise<Record<string, unknown> | null> {
+  const key = `${getCombosCacheVersion()}:${model}`;
+  return comboForModelCache.load(key, async () => {
+    const { resolveComboForModel } = await import("@/lib/db/modelComboMappings");
+    return resolveComboForModel(model);
+  });
 }
 
 // ──────────────── Model Catalog Cache Invalidation Signal ────────────────
@@ -360,7 +430,11 @@ export function invalidateDbCache(
   id?: string,
   opts?: { skipModelCatalog?: boolean }
 ): void {
-  if (!scope || scope === "settings") settingsCache.invalidate();
+  if (!scope) invalidateConnectionSpeedCache();
+  if (!scope || scope === "settings") {
+    settingsCache.invalidate();
+    bumpAvailabilityCacheVersion();
+  }
   if (!scope || scope === "pricing") pricingCache.invalidate();
   if (!scope || scope === "connections") {
     connectionsCache.invalidate();
@@ -370,6 +444,7 @@ export function invalidateDbCache(
     } else {
       connectionByIdCache.invalidate();
     }
+    bumpAvailabilityCacheVersion();
   }
   if (!scope || scope === "nodes") nodesCache.invalidate();
   if (!scope || scope === "combos") combosCacheVersion++;
@@ -379,3 +454,6 @@ export function invalidateDbCache(
   // combo definitions, respectively) — pricing does too, via isFreeModel().
   invalidateModelCatalogCache();
 }
+
+// Lets open-sse read cached settings without importing src/ (boundary ratchet).
+registerSettingsReader(getCachedSettings);

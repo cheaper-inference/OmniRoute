@@ -4,15 +4,22 @@ import {
   stripRecognizedErrorStackTail,
 } from "./errorPathRedaction.ts";
 import { CREDENTIAL_PATTERNS } from "./credentialPatterns.ts";
+import { redactGoogleMyAccountUrls } from "./googleMyAccountRedaction.ts";
+import { isPublicProviderSafetyCode } from "./providerSafety.ts";
 
 // Length cap protects against pathological inputs even before tokenization.
 const MAX_ERROR_LEN = 4096;
 const MAX_ERROR_SCAN_HEADROOM = 512;
 const MAX_SECURITY_ESCAPE_LAYERS = 3;
+// generateSystemApiKeySecret encodes 32 random bytes as 43 unpadded base64url characters.
+const SYSTEM_API_KEY_TOKEN_SOURCE = "(?<![A-Za-z0-9_])osk_[A-Za-z0-9_-]{43}(?![A-Za-z0-9_-])";
+const SYSTEM_API_KEY_TOKEN_GLOBAL = new RegExp(SYSTEM_API_KEY_TOKEN_SOURCE, "gi");
 const STRONG_CREDENTIAL_TOKEN_SOURCE =
-  "(?:eyJ[A-Za-z0-9_-]{5,}\\.[A-Za-z0-9_-]{8,}\\.[A-Za-z0-9_-]{8,}|" +
+  `(?:${SYSTEM_API_KEY_TOKEN_SOURCE}|` +
+  "eyJ[A-Za-z0-9_-]{5,}\\.[A-Za-z0-9_-]{8,}\\.[A-Za-z0-9_-]{8,}|" +
   "github_pat_[A-Za-z0-9_]{20,}|ghp_[A-Za-z0-9]{20,}|glpat-[A-Za-z0-9_-]{20,}|" +
   "xox[a-z]-[A-Za-z0-9-]{10,}|(?:AKIA|ASIA)[A-Z0-9]{16}|" +
+  "(?<![A-Za-z0-9])oma_live_[A-Za-z0-9_-]{20,}|" +
   "(?<![A-Za-z0-9])sk[-_][A-Za-z0-9._~+/=-]{8,}|" +
   "(?<![A-Za-z0-9])[A-Za-z0-9]{3,}sk[-_][A-Za-z0-9._~+/=-]{8,})";
 const STRONG_CREDENTIAL_TOKEN = new RegExp(STRONG_CREDENTIAL_TOKEN_SOURCE, "i");
@@ -543,6 +550,7 @@ function isSensitiveUrlQueryKey(key: string): boolean {
     normalized === "signature" ||
     normalized === "key" ||
     normalized === "apikey" ||
+    normalized === "auth" ||
     normalized === "token" ||
     normalized === "accesstoken" ||
     normalized === "refreshtoken" ||
@@ -573,10 +581,27 @@ function redactUrlSegment(segment: string): string {
     redacted = `${segment.slice(0, schemeEnd)}[REDACTED]@${segment.slice(userInfoEnd + 1)}`;
   }
 
+  return redactUrlQueryParams(redacted);
+}
+
+function redactUrlQueryParams(value: string): string {
   URL_QUERY_PARAM_RE.lastIndex = 0;
-  return redacted.replace(URL_QUERY_PARAM_RE, (match, separator: string, key: string) =>
+  return value.replace(URL_QUERY_PARAM_RE, (match, separator: string, key: string) =>
     isSensitiveUrlQueryKey(key) ? `${separator}redacted=[REDACTED]` : match
   );
+}
+
+const ABSOLUTE_URL_PREFIX_RE = /^[a-z][a-z0-9+.-]{0,31}:\/\//i;
+
+/**
+ * Redact credentials carried by a single URL (userinfo and credential-style query params
+ * such as `key`, `api_key`, `access_token`, `auth`, `sig`) so it can be persisted in
+ * request-capture logs. Uses the same sensitive-key set as error sanitization; a URL with
+ * nothing to redact is returned byte-identical.
+ */
+export function redactUrlQuerySecrets(url: string): string {
+  if (!url) return url;
+  return ABSOLUTE_URL_PREFIX_RE.test(url) ? redactUrlSegment(url) : redactUrlQueryParams(url);
 }
 
 function redactSensitiveUrlCredentials(value: string): string {
@@ -603,9 +628,11 @@ function redactSensitiveUrlCredentials(value: string): string {
 }
 
 function redactKnownCredentialPatterns(value: string): string {
-  let redacted = value;
+  // A provider pattern can match inside the base64url suffix, so redact the whole system key first.
+  let redacted = value.replace(SYSTEM_API_KEY_TOKEN_GLOBAL, "[REDACTED]");
   for (const pattern of CREDENTIAL_PATTERNS) {
-    if (pattern.name === "auth_header") continue;
+    // Both keep their label: the labelled-assignment scanner masks them with its own rules.
+    if (pattern.name === "auth_header" || pattern.name === "labelled_secret") continue;
     pattern.regex.lastIndex = 0;
     redacted = redacted.replace(pattern.regex, "[REDACTED]");
   }
@@ -618,7 +645,9 @@ export function redactSensitiveErrorText(value: string): string {
     false,
     MAX_ERROR_LEN + MAX_ERROR_SCAN_HEADROOM
   );
-  const catalogRedacted = redactKnownCredentialPatterns(redactSensitiveUrlCredentials(normalized));
+  const catalogRedacted = redactKnownCredentialPatterns(
+    redactSensitiveUrlCredentials(redactGoogleMyAccountUrls(normalized))
+  );
   const commonCredentialsRedacted = redactBase64DataUrls(redactPrivateKeyPemBlocks(catalogRedacted))
     .replace(/\b(Bearer|Basic)\s+[A-Za-z0-9._~+/=-]+/gi, "$1 [REDACTED]")
     .replace(STRONG_CREDENTIAL_TOKEN_GLOBAL, "[REDACTED]");
@@ -803,7 +832,8 @@ function projectUpstreamErrorIdentifier(key: UpstreamClassificationKey, value: u
   if (
     /^[1-5]\d{2}$/.test(value) ||
     /^HTTP_[1-5]\d{2}$/i.test(value) ||
-    SAFE_UPSTREAM_ERROR_IDENTIFIERS.has(value.toLowerCase())
+    SAFE_UPSTREAM_ERROR_IDENTIFIERS.has(value.toLowerCase()) ||
+    isPublicProviderSafetyCode(value)
   ) {
     return value;
   }

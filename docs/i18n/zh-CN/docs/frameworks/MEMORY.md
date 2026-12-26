@@ -4,24 +4,13 @@
 
 ---
 
-> **事实来源：** `src/lib/memory/` 和 `src/app/api/memory/`
-> **最后更新：** 2026-06-28 — v3.8.40（默认关闭 + int8 量化补齐）
+> **事实来源：** `src/lib/memory/`和`src/app/api/memory/`
 
-OmniRoute 提供以 API 密钥为键（也可以选择使用会话 ID）的持久化对话记忆。系统通过轻量级正则表达式模式匹配，自动从 LLM 响应中提取记忆，并将其作为开头的系统消息注入后续请求（对于拒绝 system 角色的提供者，则作为第一条用户消息注入）。
+OmniRoute提供由API密钥（以及可选的会话 id）作为密钥的持久会话内存。内存通过轻量级正则表达式模式匹配从LLM响应中自动提取，并作为主导系统消息（或拒绝系统角色的提供者的第一条用户消息）注入后续请求中。
 
-> **记忆功能默认关闭（v3.8.30+）。** `DEFAULT_MEMORY_SETTINGS.enabled`
-> 现在为 `false`（`src/lib/memory/settings.ts`）。启用记忆后，最多会将
-> `maxTokens`（约 2k）的检索上下文注入到**每个**聊天请求中，而这些
-> token 会产生费用——对于新安装实例和自行管理上下文的客户端而言，这可能是意料之外的成本。
-> 请在 **设置 → 记忆** 中明确选择启用（启用记忆后，
-> `MemorySkillsTab` 会显示 token 成本警告提示）。
-> 客户端可以通过 `x-omniroute-no-memory`
-> 请求标头（`true`/`1`/`yes`）为单个请求停用此功能——请参阅
-> [API_REFERENCE.md](../reference/API_REFERENCE.md) 中的请求标头表。
-> 无记忆请求会设置 `memoryOwnerId = null`，从而为该请求同时禁用
-> **记忆**和技能注入（`open-sse/handlers/chatCore/headers.ts::isNoMemoryRequested`）。
+> **内存默认为OFF （v3.8.30 +）。** `DEFAULT_MEMORY_SETTINGS.enabled`现在是`false` (`src/lib/memory/settings.ts`)。启用内存将检索到的上下文最多`maxTokens` (~ 2k) 注入到**每一个**聊天请求，这对于新安装和管理自己上下文的客户端—是一个令人惊讶的成本。明确选择加入**设置→内存**（启用内存时， `MemorySkillsTab`显示令牌成本警告标注）。客户端可以使用`x-omniroute-no-memory`请求头 (`true`/`1`/`yes`) 选择单个请求—请参阅[API_REFERENCE.md](../reference/API_REFERENCE.md)中的请求头表。无内存请求设置`memoryOwnerId = null`，这会禁用**两个都**该请求的内存和技能注入（`open-sse/handlers/chatCore/headers.ts::isNoMemoryRequested`）。
 
-记忆的作用域是**每个 API 密钥**，而不是每个用户——使用同一 API 密钥进行身份验证的每个请求都会共享同一个记忆池，也可以选择通过 `sessionId` 进一步限定作用域。
+内存是**每个API密钥的范围**，不是每个用户—使用相同API密钥进行身份验证的每个请求都共享相同的内存池，并且可以选择由`sessionId`进一步确定范围。
 
 ## 架构
 
@@ -153,32 +142,32 @@ RRF(d) = Σ  1 / (k + rank_i(d))      其中 k = 60（可通过 MEMORY_RRF_K 配
 
 ## 设置扩展
 
-`src/shared/schemas/memory.ts` 中的 `MemorySettingsExtended` 提供了九个嵌入和向量字段，并通过 `src/lib/db/settings.ts` 持久化：
+`MemorySettingsExtended` 中提供了九个嵌入和向量字段，定义于
+`src/shared/schemas/memory.ts`，并通过 `src/lib/db/settings.ts` 持久化：
 
-| 字段                     | 类型                                               | 默认值   | 描述                                         |
+| 字段                     | 类型                                               | 默认值   | 说明                                         |
 | ------------------------ | -------------------------------------------------- | -------- | -------------------------------------------- |
-| `embeddingSource`        | `"remote" \| "static" \| "transformers" \| "auto"` | `"auto"` | 要使用的嵌入源                               |
+| `embeddingSource`        | `"remote" \| "static" \| "transformers" \| "auto"` | `"auto"` | 要使用的嵌入来源                             |
 | `embeddingProviderModel` | `string \| null`                                   | `null`   | `provider/model` 格式的提供者/模型           |
 | `customBaseUrl`          | `string \| null`                                   | `null`   | 仅用于 Memory 的 OpenAI 兼容端点基础 URL     |
 | `customModelId`          | `string \| null`                                   | `null`   | 发送到自定义端点的模型 ID                    |
 | `transformersEnabled`    | `boolean`                                          | `false`  | 选择启用 Transformers.js（MiniLM，约 400MB） |
 | `staticEnabled`          | `boolean`                                          | `false`  | 选择启用本地静态 potion-base-8M 模型         |
-| `rerankEnabled`          | `boolean`                                          | `false`  | 启用重排序步骤（每个请求增加 200-500ms）     |
+| `rerankEnabled`          | `boolean`                                          | `false`  | 启用重排序步骤（每个请求增加约 200-500ms）   |
 | `rerankProviderModel`    | `string \| null`                                   | `null`   | `provider/model` 格式的重排序提供者/模型     |
 
-`rerankProviderModel` 由 `POST /v1/rerank` 解析（通过环回地址调用），因此它接受该路由所接受的任何值：精选的云端重排序模型（`cohere/rerank-v3.5`、`jina-ai/jina-reranker-v3.5` 等），或格式为 `<node-prefix>/<model>` 的 OpenAI 兼容提供者节点（例如，用于 TEI/Infinity 服务器的 `skilled-mini/bge-reranker-v2-m3`）。环回节点始终可用；位于其他主机（LAN、Tailscale）上的节点还需要启用 `RERANK_REMOTE_PROVIDER_NODES` 功能标志，并且必须通过提供者出站 URL 策略检查——请参阅[功能标志](../reference/FEATURE_FLAGS.md)。仪表板选择器会列出精选提供者和本地节点；任何有效的 `provider/model` 字符串都可以通过 `PUT /api/settings/memory` 直接设置。
+`rerankProviderModel` 由 `POST /v1/rerank` 解析（通过环回调用），因此它接受该路由支持的任何内容：精选的云端重排序模型（`cohere/rerank-v3.5`、`jina-ai/jina-reranker-v3.5`，……），或格式为 `<node-prefix>/<model>` 的 OpenAI 兼容提供者节点（例如，用于 TEI/Infinity 实例的 `skilled-mini/bge-reranker-v2-m3`）。环回节点以及主机名列于 `OMNIROUTE_LOCAL_PROVIDER_NODE_HOSTS` 中的节点（例如 Docker/Compose 服务名称）始终符合条件；位于其他主机（LAN、Tailscale）上的节点还需要启用 `RERANK_REMOTE_PROVIDER_NODES` 功能标志，并且必须通过提供者出站 URL 策略检查——请参阅[功能标志](../reference/FEATURE_FLAGS.md)。仪表板选择器会列出精选提供者和本地节点；任何有效的 `provider/model` 字符串都可以通过 `PUT /api/settings/memory` 直接设置。
 | `vectorStore` | `"sqlite-vec" \| "qdrant" \| "auto"` | `"auto"` | 要使用的向量后端 |
 
-这些设置通过 `GET /PUT /api/settings/memory` 公开（schema 为 `MemorySettingsExtendedSchema`）。
+这些设置通过 `GET /PUT /api/settings/memory` 公开（模式为 `MemorySettingsExtendedSchema`）。
 
-对于 `remote` 源，Memory 还接受可选的 `customBaseUrl` 和
-`customModelId` 设置。两者结合使用，可以在不更改全局嵌入注册表的情况下选择与 OpenAI 兼容的 `/embeddings`
-端点和模型。端点在使用前会进行规范化，并由提供者出站 URL 策略检查：要求使用 HTTP(S)，
-拒绝嵌入的凭据和查询字符串，并继续阻止云元数据地址。空值会保留选定的注册表提供者。返回到
-仪表板的错误会经过净化处理，并且端点凭据绝不会被记录到日志中。
+对于 `remote` 来源，Memory 还接受可选的 `customBaseUrl` 和
+`customModelId` 设置。二者结合使用时，可以在不更改全局嵌入注册表的情况下选择兼容 OpenAI 的 `/embeddings`
+端点和模型。端点会在使用前进行规范化，并由提供者出站 URL 策略检查：必须使用
+HTTP(S)，不允许嵌入凭据和查询字符串，并且云元数据地址仍会被阻止。留空这些值会保留当前选定的注册表提供者。返回到仪表板的错误会经过脱敏处理，并且端点凭据绝不会被记录到日志中。
 
 > **TODO (D20)：** 本版本尚未实现 `global` 作用域（在所有 API 密钥之间共享记忆）。
-> 该功能需要更改 schema 并增加全局检索路径。请单独跟踪。
+> 这需要更改模式并实现全局检索路径。请单独跟踪。
 
 ## 存储层
 
@@ -453,42 +442,36 @@ metadata?}` → 封装 `createMemory()`。仅接受 4 种规范类型：
 
 ## 仪表板（记忆工作室）
 
-`src/app/(dashboard)/dashboard/memory/page.tsx` 现在是一个包含 **3 个选项卡的工作室**：
+`src/app/(dashboard)/dashboard/memory/page.tsx`现在是**3 选项卡工作室**：
 
-### 选项卡：记忆
+### 标签：回忆
 
-- 概念卡片（可折叠的“工作原理”说明）。
-- 实时列表、搜索和分页（300 ms 防抖）。
-- 类型筛选器（`factual` / `episodic` / `procedural` / `semantic` / 全部）。
-- 添加记忆模态框（键、内容、类型）。
-- 行内编辑（铅笔按钮 → `PUT /api/memory/[id]`）。
-- 逐行删除（带确认对话框）。
-- 将当前页面导出为 JSON；通过文件选择器导入 JSON。
-- 统计卡片：`totalEntries`、`tokensUsed`、`hitRate`。
-- “压缩旧记忆”按钮 → `POST /api/memory/summarize`（先试运行并显示
-  候选项数量，然后进行确认）。
-- 由 `GET /api/memory/health` 驱动的绿色/红色健康状态指示点。
+- 概念卡（可折叠的“它是如何工作的”解释器）。
+- 实时列表、搜索和分页（去抖 300 毫秒）。
+- 类型过滤器（`factual` / `episodic` / `procedural` / `semantic` / all）。
+- 添加内存模式（键、内容、类型）。
+- 内联编辑（铅笔按钮→ `PUT /api/memory/[id]`）。
+- 删除每行（带有确认对话框）。
+- JSON导出当前页面； JSON通过文件选择器导入。
+- 统计卡： `totalEntries`、 `tokensUsed`、 `hitRate`。
+- “Compact old”按钮→ `POST /api/memory/summarize` （空运行首先显示候选数，然后确认）。
+- 由`GET /api/memory/health`驱动的green/red健康点。
 
-### 选项卡：演练场
+### 标签：游乐场
 
-- 查询输入框 + 策略选择器（精确 / 语义 / 混合）+ 令牌预算。
-- “模拟” → `POST /api/memory/retrieve-preview` — 显示排序后的结果，包括
-  `score`、`tier`、`tokens`、`vecScore`、`ftsScore`。
-- 解析面板，用于显示所使用的嵌入来源 / 向量存储，以及是否发生了回退。
+- 查询输入+策略选择器（精确/语义/混合） +代币预算。
+- “模拟” → `POST /api/memory/retrieve-preview` —显示`score`、 `tier`、 `tokens`、 `vecScore`、 `ftsScore`的排名结果。
+- 分辨率面板显示使用了哪个嵌入源/矢量存储以及是否发生回退。
 
-### 选项卡：引擎
+### 选项卡：发动机
 
-- 引擎状态面板（关键字 FTS5 标签、嵌入标签、向量存储标签、
-  Qdrant 健康状态标签、重排序标签）。
-- “立即重新索引”按钮 → `POST /api/memory/reindex`。
-- 嵌入来源选择器（自动 / 远程 / 静态 / transformers + 切换开关）。
-- Qdrant 配置卡片（启用开关、主机/端口/集合/密钥、测试连接、
-  语义搜索测试、清理）。
-- 重排序配置卡片（启用开关、提供者/模型选择器）。
+- 引擎状态面板（关键字FTS5芯片、嵌入芯片、向量存储芯片、 Qdrant健康芯片、重新排名芯片）。
+- “立即重新索引”按钮→ `POST /api/memory/reindex`。
+- 嵌入源选择器（自动/远程/静态/变压器+切换）。
+- Qdrant配置卡（启用切换、 host/port/collection/key、测试连接、语义搜索测试、清理）。
+- 重新排列配置卡（启用切换、 provider/model选择器）。
 
-记忆和 Qdrant 设置也位于
-`/dashboard/settings → 记忆与技能`（`MemorySkillsTab.tsx`）下，
-作为旧版/全局设置界面。
+内存和Qdrant设置也位于legacy/global设置界面的`/dashboard/settings → Memory & Skills` (`MemorySkillsTab.tsx`) 下。
 
 ## 缓存
 
@@ -809,10 +792,10 @@ curl -X POST http://localhost:20128/api/memory/summarize \
 
 ## MemoryBackend 提供程序模式
 
-> **权威来源：** `src/lib/memory/backend.ts`, `src/lib/memory/genericBackend.ts`, `src/lib/memory/manager.ts`
+> **事实来源：** `src/lib/memory/backend.ts`、`src/lib/memory/genericBackend.ts`、`src/lib/memory/manager.ts`
 > **测试：** `src/lib/memory/__tests__/generic-backend.test.ts`
 
-MemoryBackend 提供程序模式在现有记忆引擎之上引入了一个**可插拔的后端抽象层**。记忆系统不再绑定到单一存储实现，而是支持多个后端（SQLite、Obsidian、Notion、自定义 HTTP 后端），并且可以配置主后端/回退后端路由。
+MemoryBackend 提供程序模式在现有内存引擎之上引入了一个**可插拔的后端抽象层**。内存系统不再绑定到单一的存储实现，而是支持多个后端（SQLite、Obsidian、Notion、自定义 HTTP 后端），并且可以配置主后端/回退后端路由。
 
 ### 架构
 
@@ -824,11 +807,11 @@ MemoryBackend 提供程序模式在现有记忆引擎之上引入了一个**可�
                        │
 ┌──────────────────────▼───────────────────────────────────┐
 │                   MemoryManager                           │
-│           单例协调器 (manager.ts)                         │
+│           单例编排器 (manager.ts)                         │
 │                                                          │
-│  主后端 ──► 后端 A  （例如 SQLite）                      │
-│  回退   ──► 后端 B  （例如 Obsidian）                    │
-│             后端 C  （例如通过 GenericBackend 使用 Notion）│
+│  主后端 ──► 后端 A  （例如 SQLite）                       │
+│  回退   ──► 后端 B  （例如 Obsidian）                     │
+│             后端 C  （例如通过 GenericBackend 连接 Notion）│
 └──────────────────────┬───────────────────────────────────┘
                        │
         ┌──────────────┼──────────────┐
@@ -839,7 +822,7 @@ MemoryBackend 提供程序模式在现有记忆引擎之上引入了一个**可�
 └────────────┘ └────────────┘ └──────────────────┘
 ```
 
-#### 核心接口 (`backend.ts`)
+#### 核心接口（`backend.ts`）
 
 每个后端都必须实现 `MemoryBackend` 接口：
 
@@ -867,33 +850,33 @@ interface MemoryBackend {
 }
 ```
 
-#### MemoryManager (`manager.ts`)
+#### MemoryManager（`manager.ts`）
 
-这是一个单例协调器，负责：
+这是一个单例编排器，其功能包括：
 
-- 通过 `register(backend)` **注册**后端 — 在启动时从 `index.ts` 调用
+- 通过 `register(backend)` **注册**后端——在启动时由 `index.ts` 调用
 - 通过 `configure(primary, fallbacks)` **配置**主后端和回退后端
-- 将增删改查/搜索请求**路由**到主后端，并在失败时使用回退链
+- 将增删改查/搜索操作**路由**到主后端，并在失败时使用回退链
 - 定期对所有后端执行**健康检查**
 
 **回退行为：**
 
-| 操作     | 主后端            | 回退后端            |
-| -------- | ----------------- | ------------------- |
-| `create` | ✅ 仅主后端       | ❌                  |
-| `get`    | ✅ 先尝试主后端   | ✅ 返回 null 时回退 |
-| `update` | ✅ 仅主后端       | ✅ 即发即弃式同步   |
-| `delete` | ✅ 仅主后端       | ✅ 即发即弃式同步   |
-| `list`   | ✅ 仅主后端       | ❌                  |
-| `search` | ✅ 优先使用主后端 | ✅ 出错时回退       |
+| 操作     | 主后端            | 回退后端          |
+| -------- | ----------------- | ----------------- |
+| `create` | ✅ 仅主后端       | ❌                |
+| `get`    | ✅ 首先尝试主后端 | ✅ 结果为空时回退 |
+| `update` | ✅ 仅主后端       | ✅ 即发即弃式同步 |
+| `delete` | ✅ 仅主后端       | ✅ 即发即弃式同步 |
+| `list`   | ✅ 仅主后端       | ❌                |
+| `search` | ✅ 首先使用主后端 | ✅ 出错时回退     |
 
-#### GenericMemoryBackend (`genericBackend.ts`)
+#### GenericMemoryBackend（`genericBackend.ts`）
 
-这是一个通用 HTTP 连接器，可将任意 REST API 适配为 MemoryBackend。适用于：
+一个通用 HTTP 连接器，可将任何 REST API 适配为 MemoryBackend。适用于：
 
-- **Notion** — 通过 Notion API 连接
-- **Obsidian** — 通过 Obsidian Local REST API 连接
-- **自定义后端** — 任何公开 RESTful 记忆 API 的服务
+- **Notion**——通过 Notion API 连接
+- **Obsidian**——通过 Obsidian Local REST API 连接
+- **自定义后端**——任何公开 RESTful 内存 API 的服务
 
 **配置：**
 
@@ -902,18 +885,18 @@ interface GenericBackendConfig {
   baseUrl: string;           // 后端 API 的基础 URL
   apiKey?: string;           // 用于身份验证的 Bearer 令牌
   headers?: Record<string, string>;  // 自定义 HTTP 标头
-  timeout?: number;          // 请求超时时间（默认：30000ms）
+  timeout?: number;          // 请求超时时间（默认值：30000ms）
   backendType?: string;      // 用于日志记录
 
   // 端点覆盖（默认使用 REST 约定）
   endpoints?: {
-    search?: string;   // 默认："/memories/search"
-    create?: string;   // 默认："/memories"
-    list?: string;     // 默认："/memories"
-    get?: string;      // 默认："/memories/{id}"
-    update?: string;   // 默认："/memories/{id}"
-    delete?: string;   // 默认："/memories/{id}"
-    health?: string;   // 默认："/health"
+    search?: string;   // 默认值："/memories/search"
+    create?: string;   // 默认值："/memories"
+    list?: string;     // 默认值："/memories"
+    get?: string;      // 默认值："/memories/{id}"
+    update?: string;   // 默认值："/memories/{id}"
+    delete?: string;   // 默认值："/memories/{id}"
+    health?: string;   // 默认值："/health"
   };
 
   // 查询参数名称映射
@@ -937,28 +920,82 @@ createKnownBackend("notion"); // → 指向 api.notion.com/v1 的 GenericMemoryB
 
 #### 内置后端
 
-##### SQLiteBackend (`sqliteBackend.ts`)
+##### SQLiteBackend（`sqliteBackend.ts`）
 
-默认主后端。使用 `src/lib/memory/store.ts` 封装现有的 SQLite 内存存储。启动时自动注册。
+默认的主后端。使用 `src/lib/memory/store.ts` 封装现有的 SQLite 内存存储。启动时自动注册。
 
 ```typescript
 import { sqliteBackend } from "./sqliteBackend";
 memoryManager.register(sqliteBackend);
 ```
 
-##### ObsidianBackend (`obsidianBackend.ts`)
+##### ObsidianBackend（`obsidianBackend.ts`）
 
 封装现有的 Obsidian 集成（`src/lib/memory/obsidianBackend.ts`）。通过 Obsidian Local REST API 连接到 Obsidian 仓库。
 
+##### ClaudeMemBackend（`claudeMemBackend.ts`）
+
+本地 [claude-mem](https://github.com/thedotmack/claude-mem) 工作进程的适配器——这是一个 Claude Code / Codex / Cursor 内存插件，它会将编码会话捕获为“观察记录”。注册该适配器后，`/api/memory` REST 路由和 A2A 内存搜索可以读写由 claude-mem 钩子填充的同一个存储。
+
+该工作进程仅绑定到环回地址，而 `GenericMemoryBackend` 的 SSRF 防护机制会有意拒绝该地址。此适配器不会放宽该防护机制：主机被硬编码为 `127.0.0.1`，且配置架构（`ClaudeMemBackendConfigSchema`、`.strict()`）仅接受：
+
+| 键          | 类型   | 默认值 | 说明                                                                                            |
+| ----------- | ------ | ------ | ----------------------------------------------------------------------------------------------- |
+| `port`      | number | —      | 必填，1024–65535。claude-mem worker 在其设置文件中配置的端口（默认为 `37700 + uid % 100`）。    |
+| `project`   | string | —      | 要使用的 claude-mem 项目。未设置 → 每个 OmniRoute API 密钥映射到其自己的项目（即 `apiKeyId`）。 |
+| `timeoutMs` | number | `5000` | 单次请求超时时间，100–30000。                                                                   |
+
+通过 `PUT /api/settings/memory` 启用它并重启 OmniRoute（后端仅在
+`initMemoryBackends()` 中注册一次）：
+
+```json
+{
+  "backendConfigs": { "claude-mem": { "port": 37701, "project": "OmniRoute" } },
+  "fallbackBackends": ["claude-mem"]
+}
+```
+
+改用 `"primaryBackend": "claude-mem"` 可将其设为 REST API 的存储后端。无效配置会被记录
+（`claude-mem.backend.invalid_config`）并跳过，因此 SQLite 仍保持为主后端。
+
+映射和限制：
+
+- ID 格式为 `claude-mem:<observationId>`；`get`/`delete` 会忽略其他后端的 ID，且不会发起
+  网络调用。
+- `create` → `POST /api/memory/save`；OmniRoute 字段（`apiKeyId`、`sessionId`、`type`、
+  `key`、`metadata`）存放在 claude-mem 的 `metadata.omniroute` 中，并在读取时完整还原。
+- `search` → `GET /api/search?format=json&type=observations`，结果会截断至 `maxTokens`
+  （字符数 / 4）。`list` → worker 的分页观测记录端点（`total` 是下限——worker
+  返回的是 `hasMore`，而不是数量）。
+- Hook 捕获的观测记录会按以下方式映射：`discovery` → `factual`、`decision` → `procedural`，
+  以及 `bugfix`/`feature`/`refactor`/`change` → `episodic`。
+- **不支持更新**（`update()` 返回 `false`；观测记录不可变），且**不支持 TTL**
+  （`expiresAt` 会被忽略）。claude-mem 会对内容相同的保存进行去重，而不是按 `key` 执行更新插入。
+- 提示词注入（`retrieval.ts`）和 `omniroute_memory_*` MCP 工具仍会直接读取 SQLite
+  ——它们不经过 `memoryManager`，因此此后端不会向它们提供数据。
+
+**通过 OmniRoute 路由 claude-mem 自身的 LLM 调用。** claude-mem 使用 LLM 压缩观测记录
+（默认使用 Claude Agent SDK）。可将其 `openai-compatible` 提供者指向
+OmniRoute，从而获得组合回退和成本跟踪功能。在 `~/.claude-mem/settings.json` 中配置：
+
+```json
+{
+  "CLAUDE_MEM_PROVIDER": "openai-compatible",
+  "CLAUDE_MEM_OPENAI_COMPAT_BASE_URL": "http://localhost:20128/v1",
+  "CLAUDE_MEM_OPENAI_COMPAT_API_KEY": "<OmniRoute API 密钥>",
+  "CLAUDE_MEM_OPENAI_COMPAT_MODEL": "<OmniRoute 模型或组合>"
+}
+```
+
 ### 设置
 
-内存后端设置存储在应用设置表中，并通过 `src/lib/memory/settings.ts` 管理：
+内存后端设置存储在应用设置表中，并通过 `src/lib/memory/settings.ts` 进行管理：
 
-| 设置     | 环境/配置键              | 默认值     | 描述                    |
+| 设置     | 环境/配置键              | 默认值     | 说明                    |
 | -------- | ------------------------ | ---------- | ----------------------- |
 | 主后端   | `memoryPrimaryBackend`   | `"sqlite"` | 主后端的 ID             |
 | 回退后端 | `memoryFallbackBackends` | `[]`       | 按顺序排列的回退后端 ID |
-| 后端配置 | `memoryBackendConfigs`   | `{}`       | 每个后端的配置覆盖      |
+| 后端配置 | `memoryBackendConfigs`   | `{}`       | 各后端的配置覆盖项      |
 
 设置通过 `normalizeMemorySettings()` 进行规范化，并缓存在 `getMemorySettings()` 中。
 
@@ -967,8 +1004,9 @@ memoryManager.register(sqliteBackend);
 ```
 应用启动
   → index.ts 导入（副作用）：注册 SQLiteBackend
-  → 从应用生命周期中调用 initMemoryBackends()：
+  → 从应用生命周期调用 initMemoryBackends()：
       1. 加载设置（getMemorySettings）
+      1b. 注册 backendConfigs 中存在的选择启用型后端（claude-mem）
       2. 配置主后端和回退后端
       3. 初始化所有后端（健康检查）
       4. 准备接收请求
@@ -1008,19 +1046,19 @@ memoryManager.register(brainBackend);
 npx vitest run src/lib/memory/__tests__/generic-backend.test.ts --reporter=verbose
 ```
 
-预期输出：**35 个测试，全部通过**，涵盖：
+预期输出：**35 项测试，全部通过**，涵盖：
 
 - 构造函数（2）
-- 健康检查（4）— 成功、500 失败、网络错误、延迟
-- 初始化（2）— 成功、失败
-- 创建（2）— 默认端点、自定义端点
-- 获取（4）— 成功、404 → null、非 404 抛出异常、自定义路径参数
-- 更新（2）— 成功、404 → false
-- 删除（2）— 成功、404 → false
-- 列表（2）— 查询参数、自定义参数名称
-- 搜索（3）— 查询参数、自定义端点、选项序列化
-- 身份验证标头（2）— Bearer 令牌、自定义标头
-- 工厂函数（1）
+- 健康检查（4）——成功、失败 500、网络错误、延迟
+- 初始化（2）——成功、失败
+- 创建（2）——默认端点、自定义端点
+- 获取（4）——成功、404 → null、非 404 抛出异常、自定义路径参数
+- 更新（2）——成功、404 → false
+- 删除（2）——成功、404 → false
+- 列表（2）——查询参数、自定义参数名称
+- 搜索（3）——查询参数、自定义端点、选项序列化
+- 身份验证标头（2）——Bearer 令牌、自定义标头
+- 工厂（1）
 
 #### 类型检查
 
@@ -1028,4 +1066,4 @@ npx vitest run src/lib/memory/__tests__/generic-backend.test.ts --reporter=verbo
 npm run typecheck:core
 ```
 
-预期：**0 个错误**。
+预期结果：**0 个错误**。

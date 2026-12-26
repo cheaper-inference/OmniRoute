@@ -46,35 +46,35 @@ jūsu klēpjdators                         attālais OmniRoute (VPS)
 
 ## Savienojuma izveide
 
-### Ar pārvaldības paroli (sākotnējā iestatīšana)
+### Ar pārvaldības paroli (bootstrap)
 
 ```bash
 omniroute connect 192.168.0.15
-# Pārvaldības parole serverim http://192.168.0.15:20128: ********
-# ✔ Savienots ar http://192.168.0.15:20128 — konteksts '192.168.0.15' (tvērums: admin)
+# Management password for http://192.168.0.15:20128: ********
+# ✔ Connected to http://192.168.0.15:20128 — context '192.168.0.15' (scope: admin)
 ```
 
-Paroles plūsma pēc noklusējuma izveido **admin** pilnvaru (jums ir parole, tātad
-jums jau ir pilna kontrole). Samaziniet tvērumu ar `--scope`:
+Paroles plūsma mints an** admin** marķieris pēc noklusējuma (jūs turat paroli, tāpēc jums jau ir pilnīga kontrole). Samazināšanās ar `--scope`:
 
 ```bash
 omniroute connect 192.168.0.15 --scope write
 ```
 
-Opcijas: `--port <p>` (ja resursdatoram nav norādīts ports), `--name <ctx>` (konteksta nosaukums),
-`--scope read|write|admin`. Pilns URL tiek izmantots tieši tā, kā norādīts:
-`omniroute connect https://omni.example.com`.
+Opcijas: `--port <p>` (ja saimniekdatoram tāda nav), `--name <ctx>` (konteksta nosaukums), `--scope read|write|admin`. Pilns URL tiek ievērots tāds, kāds tas ir: `omniroute connect https://omni.example.com`.
 
-### Ar iepriekš ģenerētu pilnvaru
+Ja serverī ir iespējota informācijas paneļa divu faktoru autentifikācija (Settings → Security), parole tiek atteikta: CLI pēc tam pieprasa kodu no autentifikācijas lietotnes (vai atkopšanas kodu). Nododiet to priekšā ar `--totp <code>`, lai to izmantotu neinteraktīvi.
 
-Ģenerējiet tvēruma pilnvaru informācijas panelī (vai ar `omniroute tokens create`) un
-ielīmējiet to — parole nav nepieciešama:
+Paroles plūsma atbilst informācijas paneļa pierakstīšanās politikai. Ja OIDC ir vienīgais pierakstīšanās ceļš vai ir ieslēgta pieteikšanās tikai ar ieejas atslēgu, `omniroute connect` tiek atteikts ar `403` tāpat kā informācijas paneļa paroles pieteikšanās; tikai piekļuves atslēgas režīmā tas joprojām darbojas no paša saimniekdatora. Tā vietā izmantojiet iepriekš ģenerētu marķieri (nākamā sadaļa).
+
+### Ar iepriekš ģenerētu marķieri
+
+Ģenerējiet tvēruma marķieri informācijas panelī (vai ar `omniroute tokens create`) un ielīmējiet to — bez paroles:
 
 ```bash
 omniroute connect 192.168.0.15 --key oma_live_xxxxxxxx
 ```
 
-CLI to pārbauda, izmantojot `GET /api/cli/whoami`, un saglabā kā aktīvo kontekstu.
+CLI to apstiprina, izmantojot `GET /api/cli/whoami`, un saglabā to kā aktīvo kontekstu.
 
 ---
 
@@ -193,103 +193,81 @@ tunelēt otru, konkrētajam pakalpojumu sniedzējam paredzētu portu.
 
 ---
 
-## Codex / Grok savienošana attālā instalācijā (pakalpojumu sniedzēji ar fiksētu atgriezeniskās cilpas adresi)
+## Codex / Grok savienojuma izveide ar attālo instalēšanu (fiksētās cilpas nodrošinātāji)
 
-Codex, xAI (`xai-oauth`) un Grok CLI (`grok-cli`) savā augšupējā OAuth lietotnē reģistrē
-**fiksētu** atgriezeniskās cilpas `redirect_uri`. OmniRoute to nevar mainīt — pakalpojumu
-sniedzējs vienmēr novirza pārlūkprogrammu atpakaļ uz to pašu iepriekš definēto adresi:
+Codex, xAI (`xai-oauth`) un Grok CLI (`grok-cli`) reģistrē a** fiksēts** loopback `redirect_uri` ar to augšpus OAuth lietotni. OmniRoute nevar to mainīt — pakalpojumu sniedzējs vienmēr nosūta pārlūkprogrammu atpakaļ uz to pašu kodēto adresi:
 
-| Pakalpojumu sniedzējs | Fiksētais atzvanīšanas URL, uz kuru novirza pakalpojumu sniedzējs |
-| --------------------- | ----------------------------------------------------------------- |
-| `codex`               | `http://localhost:1455/auth/callback`                             |
-| `xai-oauth`           | `http://127.0.0.1:56121/callback`                                 |
-| `grok-cli`            | `http://127.0.0.1:56122/callback`                                 |
+| Pakalpojumu sniedzējs | Fiksēta atzvanīšana, uz kuru pakalpojumu sniedzējs novirza |
+| --------------------- | ---------------------------------------------------------- |
+| `codex`               | `http://localhost:1455/auth/callback`                      |
+| `xai-oauth`           | `http://127.0.0.1:56121/callback`                          |
+| `grok-cli`            | `http://127.0.0.1:56122/callback`                          |
 
-`localhost` šeit nozīmē **datoru, kurā darbojas pārlūkprogramma**, savukārt OmniRoute PKCE
-atzvanīšanas serveris klausās **servera** atgriezeniskās cilpas interfeisā. Atverot informācijas paneli
-LAN adresē, piemēram, `http://192.168.0.15:20128`, tie nekad nesavienojas: autorizācijas
-kods tiek piegādāts jūsu klēpjdatora adresei `localhost:1455`, kur nekas neklausās,
-un pakalpojumu sniedzējs nevar pabeigt pierakstīšanos, neparādot kļūdu.
+`localhost` tur nozīmē** iekārta, kurā darbojas pārlūkprogramma** , kamēr OmniRoutePKCE atzvanīšanas serveris klausās** servera** cilpa. Atveriet informācijas paneli LAN adresē, piemēram `http://192.168.0.15:20128`, un abi nekad nesatiekas: autorizācijas kods tiek piegādāts jūsu klēpjdatora `localhost:1455`, kur nekas neklausās, un pakalpojumu sniedzējs neizdodas pierakstīties, neatklājot kļūdu.
 
-Informācijas panelis to nosaka pirms uznirstošā loga atvēršanas un parāda tuneļa komandu,
-nevis ļauj pieteikšanās procesam nemanāmi izgāzties (#8046).
+Informācijas panelis to konstatē pirms uznirstošā loga atvēršanas un parāda tuneļa komandu, nevis ļauj klusai pieteikšanās kļūmei (#8046).
 
-### Risinājums — pārsūtiet **abas** pieslēgvietas
+### Fix — uz priekšu** gan** ostas
 
 ```bash
-# Datorā, kurā darbojas PĀRLŪKPROGRAMMA:
+# On the machine running the BROWSER:
 ssh -L 20128:127.0.0.1:20128 -L 1455:127.0.0.1:1455 <user>@192.168.0.15
-# pēc tam atveriet http://localhost:20128 un no turienes savienojiet Codex
+# then browse to http://localhost:20128 and connect Codex from there
 ```
 
-Ir nepieciešamas divas pārsūtīšanas; arī tikai vienas pieslēgvietas pārsūtīšana nedarbosies:
+Ir nepieciešami divi pārsūtīšanas gadījumi, un tikai viena pārsūtīšana joprojām neizdodas:
 
-- **`20128`** (informācijas paneļa pieslēgvieta) padara izcelsmi par īstu lokālo `localhost`, kas
-  vispār ļauj OmniRoute palaist PKCE atzvanīšanas serveri — LAN izcelsme nekad
-  nesasniedz šo atzaru.
-- **`1455`** (pakalpojumu sniedzēja fiksētā atzvanīšanas pieslēgvieta) ir vieta, uz kuru pārlūkprogramma tiek novirzīta
-  atpakaļ; tai pa tuneli jāsasniedz servera atgriezeniskās cilpas interfeiss.
+- **`20128`** (informācijas paneļa ports) padara oriģinālu true-localhost, kas liek OmniRoute startēt PKCE atzvanīšanas serveri vispār — LAN oriģināls nekad nesasniedz šo atzaru.
+- **`1455`** (pakalpojumu sniedzēja fiksētais atzvanīšanas ports) ir vieta, uz kuru pārlūkprogramma tiek nosūtīta atpakaļ; tai ir jāpāriet uz servera atgriezenisko saiti.
 
-Savienojot xAI vai Grok CLI, aizstājiet `1455` ar `56121`/`56122`, bet `20128` — ar
-savu faktisko informācijas paneļa pieslēgvietu. Turiet tuneli atvērtu, līdz savienojums tiek parādīts kā
-aktīvs.
+Nomainiet `1455` pret `56121`/`56122`, kad pievienojat xAI vai Grok CLI, un `20128` pret savu faktisko informācijas paneļa portu. Turiet tuneli atvērtu, līdz savienojums tiek parādīts kā aktīvs.
 
-> **Nav SSH piekļuves?** Codex un Grok CLI pieņem arī ielīmētu pilnvaru — savienošanas dialoglodziņa cilnē **Ielīmēt API
-> atslēgu** / **Importēt auth.json**. Šajā ceļā netiek izmantota atgriezeniskās cilpas
-> atzvanīšana, tāpēc tas darbojas no jebkuras izcelsmes. Codex papildus pieņem vienkāršu piekļuves
-> pilnvaru vai `~/.codex/auth.json` sesijas bloku.
+> **Nav SSH piekļuves?** Codex un Grok CLI pieņem arī ielīmētu marķieri — the** Ielīmējiet API atslēgu** /** Importēt auth.json** cilne savienojuma dialoglodziņā. Šim ceļam nav atpakaļzvana, tāpēc tas darbojas no jebkura sākuma. Codex papildus pieņem tukšas piekļuves pilnvaru vai `~/.codex/auth.json` sesijas blobu. Tiek ievadīts necaurspīdīgs Codex personiskās piekļuves pilnvaras (`at-...`).** Piekļuves pilnvara** cilne. Konts tiek pārbaudīts pirms marķiera saglabāšanas. Tokenam ir ierobežots darbības laiks, un tas ir jāmaina pat tad, ja izdevējs nepiedāvā derīguma termiņu. Dzēšot lokālo savienojumu, augšupējais marķieris netiek atsaukts. Atsaukt to vietnē https://chatgpt.com/admin/access-tokens. Šī ir saderība ar oficiālu akreditācijas datu uzticamai privātai izvietošanai, nevis apstiprinājumu. Īpašajā piekļuves pilnvaru lapā pašlaik ir aprakstītas Business un Enterprise darbvietas; vispārīgie Codex autentifikācijas dokumenti joprojām apraksta uzņēmumu.
 
 ---
 
-## Pilnvaru pārvaldība
+## Žetonu pārvaldība
 
 ```bash
 omniroute tokens create --name "laptop" --scope write [--expires 30]
-#   ↳ izvada noslēpumu VIENU REIZI — nokopējiet to tagad
-omniroute tokens list                 # maskēts: ID, nosaukums, tvērums, prefikss, statuss, derīguma termiņš
+#   ↳ parāda noslēpumu VIENREIZ — nokopējiet to tūlīt
+omniroute tokens list                 # maskēti: id, nosaukums, scope, prefikss, statuss, derīguma beigas
 omniroute tokens revoke <id|prefix>   # nekavējoties atsaukt
-omniroute tokens scopes               # izskaidrot trīs tvērumus
+omniroute tokens scopes               # paskaidro trīs scope līmeņus
 ```
 
-`tokens` komandām ir nepieciešami **administratora** akreditācijas dati. Pilnvaras varat pārvaldīt arī
-informācijas paneļa sadaļā **Iestatījumi → Piekļuves pilnvaras** (izveide, atsaukšana, vienreizēja kopēšana).
+`tokens` komandām nepieciešama **admin** pilnvara. Žetonus var pārvaldīt arī infopanelī sadaļā **Iestatījumi → Piekļuves žetoni** (izveidot, atsaukt, nokopēt vienreiz).
+
+Žetonu nekad nevar izdot ar lielākām privilēģijām, nekā ir tā izveidotājam. `admin` žetonu var izveidot tikai operators: infopaneļa sesija, vietējais CLI uz pašā serverī vai `omniroute connect` ar paroli. Mašīnu pilnvaras (`admin` piekļuves žetons vai API atslēga ar `manage`/`admin` darbības jomu) var izdot tikai `write` un `read` žetonus. Ja tās pieprasa `--scope admin`, atgriež `403`. Pieteikšanās atspējošana neatver žetonu izdošanu: jebkuras darbības jomas piekļuves žetons ir pilnvara, ko vienmēr autentificētie maršruti pieņem, tāpēc anonīms izsaukums jebkurā darbības jomā saņem `401`.
 
 ---
 
 ## Kodēšanas CLI konfigurēšana no attālā kataloga
 
-`omniroute configure` nolasa **aktīvā servera** aktuālo modeļu katalogu un ieraksta
-konfigurāciju **jūsu** datorā.
+`omniroute configure` nolasa **aktīvā servera** tiešraides modeļu katalogu un ieraksta konfigurāciju **jūsu** mašīnā.
 
 ```bash
 omniroute configure codex
 #   Pakalpojumu sniedzēji: glm, kmc, ollamacloud, opencode-go, …
 #   Pakalpojumu sniedzējs: glm
-#   Modeļa ID: glm/glm-5.2
+#   Modeļa id: glm/glm-5.2
 #   ✔ Ierakstīts ~/.codex/glm52.config.toml
 #   Izmantošana:  codex --profile glm52
 
 # neinteraktīvi
 omniroute configure codex --provider glm --model glm/glm-5.2 --name glm52
 
-# paturēt bieži izmantotu modeli interaktīvā atlasītāja augšdaļā
+# turiet bieži lietotu modeli interaktīvās izvēles augšdaļā
 omniroute configure codex --provider glm --model glm/glm-5.2 --favorite --yes
 ```
 
-Atlasītājs lokālajā `model-preferences.json` failā glabā tikai modeļu ID (nekad URL vai
-akreditācijas datus), nodalot tos pēc konteksta un CLI mērķa. Izlases vienumi tiek
-rādīti pirms nesen atlasītajiem; izmantojiet `--unfavorite`, lai noņemtu atlasīto modeli
-no attiecīgā konteksta/mērķa saraksta.
+Izvēles rīks lokālajā failā `model-preferences.json` glabā tikai modeļu ID (nekad URL vai pilnvaras), ierobežotas pēc konteksta un CLI mērķa. Izlase tiek rādīta pirms nesenajām izvēlēm. Izmantojiet `--unfavorite`, lai noņemtu izvēlēto modeli no šī konteksta/mērķa saraksta.
 
-Ierakstītais profils atsaucas uz inferenču atslēgu, izmantojot vides mainīgo
-(`OMNIROUTE_API_KEY`) — noslēpums nekad netiek ierakstīts diskā. Informāciju par vienreizējo
-Codex pamata iestatīšanu (`[model_providers.omniroute]` bloku) skatiet
-[CODEX-CLI-CONFIGURATION.md](./CODEX-CLI-CONFIGURATION.md).
+Ierakstītais profils atsaucas uz inferences atslēgu caur vides mainīgo `OMNIROUTE_API_KEY`. Noslēpums uz disku nekad netiek ierakstīts. Vienreizējai pamata Codex iestatīšanai (`[model_providers.omniroute]` bloks) skat. [CODEX-CLI-CONFIGURATION.md](./CODEX-CLI-CONFIGURATION.md).
 
-### CLI palaišana darbam ar attālo serveri (konfigurācija netiek ierakstīta)
+### CLI palaišana pret attālu serveri (konfigurācija netiek ierakstīta)
 
-`omniroute run <target>` ņem vērā arī aktīvo kontekstu: attālais pamata URL
-un konteksta akreditācijas dati tiek ievadīti tikai palaistajā procesā.
+`omniroute run <target>` arī ņem vērā aktīvo kontekstu: attālā servera bāzes URL un konteksta pilnvara tiek ievadītas tikai palaistajā procesā.
 
 ```bash
 omniroute connect 192.168.0.15
@@ -297,51 +275,47 @@ omniroute run claude   --model openai/gpt-5.4          # Claude Code → attāla
 omniroute run gemini   --model glm/glm-5.2 -- --skip-trust -p "hello"
 omniroute run opencode --model glm/glm-5.2 -- run "reply OK"
 
-# Priekšskatīt tieši to, kas tiktu palaists (tikai vides mainīgo ATSLĒGU NOSAUKUMI, nekad vērtības):
+# Precīzi priekšskatiet, kas tiktu palaists (tikai vides mainīgo nosaukumi, nekad vērtības):
 omniroute run codex --dry-run --json
 ```
 
-Mērķi: `claude`, `codex`, `aider`, `goose`, `opencode`, `qwen`, `gemini`
-(vienīgais avots: `bin/cli/cli-manifest.mjs`). Qwen un Gemini darbojas ar
-pagaidu izolētu mājas direktoriju, kas pēc iziešanas tiek noņemts, tāpēc palaišana nekad nemaina —
-un nepiesārņo — jūsu personīgo rīka konfigurāciju.
+Mērķi: `claude`, `codex`, `aider`, `goose`, `opencode`, `qwen`, `gemini` (vienīgais avots: `bin/cli/cli-manifest.mjs`). Qwen un Gemini darbojas pagaidu izolētā mājas direktorijā, kas tiek noņemta pēc izejas, tāpēc palaišana nekad neskar jūsu personisko rīku konfigurāciju un nenonāk tajā.
 
-### Katram CLI paredzētās iestatīšanas komandas
+### Iestatīšanas komandas katram CLI
 
-Katram atbalstītajam CLI ir attālā servera atbalsta iestatīšanas komanda (visas ņem vērā aktīvo
-kontekstu vai `--remote <url> --api-key <key>`):
+Katram atbalstītajam CLI ir attālumam pielāgota iestatīšanas komanda (visas ņem vērā aktīvo kontekstu vai `--remote <url> --api-key <key>`):
 
 | CLI         | Komanda                    | Ko tā ieraksta                                                                                                                                                                                              |
 | ----------- | -------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Codex       | `omniroute setup-codex`    | `~/.codex/<name>.config.toml` profili (katram modelim)                                                                                                                                                      |
-| Claude Code | `omniroute setup-claude`   | `~/.claude/profiles/<name>/settings.json` (katram modelim)                                                                                                                                                  |
-| OpenCode    | `omniroute setup-opencode` | `~/.config/opencode/opencode.json` — ar OpenAI saderīgs `omniroute` nodrošinātājs ar visiem kataloga modeļiem (palaidiet `opencode -m omniroute/<model>`)                                                   |
-| Cline       | `omniroute setup-cline`    | `~/.cline/data/{globalState,secrets}.json` (CLI režīms) + izdrukā ielīmējamos VS Code paplašinājuma iestatījumus (saderīgs ar OpenAI, pamata URL **bez** `/v1`)                                             |
-| Kilo Code   | `omniroute setup-kilo`     | `~/.local/share/kilo/auth.json` (CLI) + VS Code `kilocode.*` iestatījumi — saderīgs ar OpenAI, pamata URL **ar** `/v1`                                                                                      |
-| Continue    | `omniroute setup-continue` | `~/.continue/config.yaml` (VS Code/JetBrains + `cn` CLI) — `provider: openai`, `apiBase` **ar** `/v1`, atslēga, izmantojot `${{ secrets.OMNIROUTE_API_KEY }}`                                               |
-| Cursor      | `omniroute setup-cursor`   | izdrukā lietotnē veicamās darbības (Iestatījumi → Modeļi → pārrakstīt OpenAI pamata URL **ar** `/v1` + atslēga + modelis). Cursor konfigurācija ir necaurskatāma SQLite datubāze — tikai tērzēšanas panelis |
-| Roo Code    | `omniroute setup-roo`      | ieraksta Roo importēšanas JSON (`~/.omniroute/roo-settings.json`) + iestata `roo-cline.autoImportSettingsPath` + izdrukā lietotāja saskarnes darbības (saderīgs ar OpenAI, pamata URL **ar** `/v1`)         |
-| Crush       | `omniroute setup-crush`    | `~/.config/crush/crush.json` — `openai-compat` nodrošinātājs, `base_url` **ar** `/v1`, atslēga, izmantojot `$OMNIROUTE_API_KEY`                                                                             |
-| Goose       | `omniroute setup-goose`    | `~/.config/goose/config.yaml` (`GOOSE_PROVIDER=openai` + `OPENAI_HOST` **bez** `/v1` + `GOOSE_MODEL`) + vides konfigurēšanas norādes                                                                        |
-| Aider       | `omniroute setup-aider`    | `~/.aider.conf.yml` (`openai-api-base` **bez** `/v1` + `model: openai/<id>`) + vides konfigurēšanas norādes (`aider --message --yes`)                                                                       |
-| Qwen Code   | `omniroute setup-qwen`     | `~/.qwen/settings.json` V4 `modelProviders.openai` ieraksts + `OMNIROUTE_API_KEY` failā `~/.qwen/.env`                                                                                                      |
+| Codex       | `omniroute setup-codex`    | `~/.codex/<name>.config.toml` profili (pa modeli)                                                                                                                                                           |
+| Claude Code | `omniroute setup-claude`   | `~/.claude/profiles/<name>/settings.json` (pa modeli)                                                                                                                                                       |
+| OpenCode    | `omniroute setup-opencode` | `~/.config/opencode/opencode.json`: pakalpojumu sniedzējs `omniroute` ar openai saderīgu API un visiem kataloga modeļiem (palaidiet `opencode -m omniroute/<model>`)                                        |
+| Cline       | `omniroute setup-cline`    | `~/.cline/data/{globalState,secrets}.json` (CLI režīms) + izdrukā VS Code paplašinājuma iestatījumus ielīmēšanai (OpenAI saderīgs, Base URL **bez** `/v1`)                                                  |
+| Kilo Code   | `omniroute setup-kilo`     | `~/.local/share/kilo/auth.json` (CLI) + VS Code `kilocode.*` iestatījumi: OpenAI saderīgs, Base URL **ar** `/v1`                                                                                            |
+| Continue    | `omniroute setup-continue` | `~/.continue/config.yaml` (VS Code/JetBrains + `cn` CLI): `provider: openai`, `apiBase` **ar** `/v1`, atslēga caur `${{ secrets.OMNIROUTE_API_KEY }}`                                                       |
+| Cursor      | `omniroute setup-cursor`   | izdrukā soļus lietotnē (Settings → Models → Override OpenAI Base URL **ar** `/v1` + atslēga + modelis). Cursor konfigurācija ir necaurspīdīga SQLite datubāze, tāpēc tā attiecas tikai uz tērzēšanas paneli |
+| Roo Code    | `omniroute setup-roo`      | ieraksta Roo importa failu JSON formātā (`~/.omniroute/roo-settings.json`) + iestata `roo-cline.autoImportSettingsPath` + izdrukā UI soļus (OpenAI saderīgs, Base URL **ar** `/v1`)                         |
+| Crush       | `omniroute setup-crush`    | `~/.config/crush/crush.json`: pakalpojumu sniedzējs `openai-compat`, `base_url` **ar** `/v1`, atslēga caur `$OMNIROUTE_API_KEY`                                                                             |
+| Zed         | `omniroute setup-zed`      | `~/.config/zed/settings.json`: `language_models.openai_compatible.omniroute`, `api_url` **ar** `/v1`, atslēgu Zed nolasa no `$OMNIROUTE_API_KEY` (nekad netiek ierakstīta)                                  |
+| Goose       | `omniroute setup-goose`    | `~/.config/goose/config.yaml` (`GOOSE_PROVIDER=openai` + `OPENAI_HOST` **bez** `/v1` + `GOOSE_MODEL`) + env recepte                                                                                         |
+| Aider       | `omniroute setup-aider`    | `~/.aider.conf.yml` (`openai-api-base` **bez** `/v1` + `model: openai/<id>`) + env recepte (`aider --message --yes`)                                                                                        |
+| Qwen Code   | `omniroute setup-qwen`     | `~/.qwen/settings.json`, V4 ieraksts `modelProviders.openai` + `OMNIROUTE_API_KEY` failā `~/.qwen/.env`                                                                                                     |
 
 ```bash
-# OpenCode (ar OpenAI saderīgs nodrošinātājs, visi kataloga modeļi, attāls VPS)
+# OpenCode (openai saderīgs pakalpojumu sniedzējs, visi kataloga modeļi, attālais VPS)
 omniroute setup-opencode --remote http://192.168.0.15:20128 --api-key oma_live_xxx
 omniroute setup-opencode --only glm,kimi        # paturēt tikai atbilstošos modeļus
-opencode -m omniroute/glm/glm-5.2 "..."          # vispirms eksportēt OMNIROUTE_API_KEY
+opencode -m omniroute/glm/glm-5.2 "..."          # vispirms eksportējiet OMNIROUTE_API_KEY
 ```
 
-> OpenCode piedāvā arī plašāku **spraudņa** integrāciju: `omniroute setup opencode`
-> (tagad ar attālā režīma atbalstu, izmantojot `--remote`) instalē `@omniroute/opencode-plugin`.
-> `setup-opencode` ir vienkāršāka, ar OpenAI saderīga alternatīva. Atsauce uz API atslēgu
-> tiek veidota, izmantojot `{env:OMNIROUTE_API_KEY}` — tā nekad netiek ierakstīta diskā.
+> OpenCode ir arī bagātāka **plugin** integrācija: `omniroute setup opencode`
+> (tagad attālumam pielāgota, izmantojot `--remote`) instalē `@omniroute/opencode-plugin`.
+> `setup-opencode` ir vieglāka openai saderīga alternatīva. API atslēga tiek atsaukta
+> caur `{env:OMNIROUTE_API_KEY}` un nekad netiek ierakstīta uz diska.
 >
-> OpenCode v2 gadījumā izmantojiet `@omniroute/opencode-plugin-v2`: tas pats katalogs,
-> bet atšķirīgs ielādētāja kontrakts. Kad integrācija ir savienota, tas nolasa atslēgu no
-> OpenCode akreditācijas datu krātuves, tādēļ attālai vārtejai vispār nav nepieciešama
-> atslēga failā `opencode.json`.
+> OpenCode v2 izmantojiet `@omniroute/opencode-plugin-v2`: tas pats katalogs,
+> bet cits ielādētāja līgums. Kad integrācija ir savienota, tas nolasa atslēgu no paša OpenCode
+> pilnvaru krātuves, tāpēc attālajam vārtejam `opencode.json` atslēga vispār nav vajadzīga.
 
 ---
 
@@ -450,12 +424,12 @@ omniroute contexts remove 192-168-0-15 --yes   # noņem lokālo kontekstu (pat j
 
 ## API galapunkti (uzziņai)
 
-| Metode | Maršruts              | Autentifikācija    | Tvērums                            |
-| ------ | --------------------- | ------------------ | ---------------------------------- |
-| POST   | `/api/cli/connect`    | pārvaldības parole | — (publisks, aizsargāts ar paroli) |
-| GET    | `/api/cli/whoami`     | piekļuves tokens   | lasīšana                           |
-| GET    | `/api/cli/tokens`     | piekļuves tokens   | administrēšana                     |
-| POST   | `/api/cli/tokens`     | piekļuves tokens   | administrēšana                     |
-| DELETE | `/api/cli/tokens/:id` | piekļuves tokens   | administrēšana                     |
+| Metode | Maršruts              | Autentifikācija           | Tvērums                            |
+| ------ | --------------------- | ------------------------- | ---------------------------------- |
+| POST   | `/api/cli/connect`    | parole; 2FA, ja iespējota | — (publisks, aizsargāts ar paroli) |
+| GET    | `/api/cli/whoami`     | piekļuves pilnvara        | read                               |
+| GET    | `/api/cli/tokens`     | piekļuves pilnvara        | admin                              |
+| POST   | `/api/cli/tokens`     | piekļuves pilnvara        | admin                              |
+| DELETE | `/api/cli/tokens/:id` | piekļuves pilnvara        | admin                              |
 
 Pilnas shēmas skatiet failā [openapi.yaml](../openapi.yaml).

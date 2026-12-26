@@ -1,23 +1,53 @@
 // Re-export from open-sse with localDb integration
+import { isReservedComboName } from "@/lib/combos/autoNames";
+import { getStoredAutoComboByName, resolveStoredAutoCombo } from "@/lib/combos/storedAutoCombo";
+import { isBuiltInAutoRoute } from "@omniroute/open-sse/services/autoCombo/builtinCatalog";
 import { getModelAliases, getCustomModels } from "@/lib/db/models";
-import { getComboByName, getComboById, getComboByNameInsensitive } from "@/lib/db/combos";
+import { getComboById, getComboByNameInsensitive } from "@/lib/db/combos";
+import { getCachedComboByName } from "@/lib/db/readCache";
 import { getCachedProviderNodes, getCachedSettings } from "@/lib/db/readCache";
 
+import {
+  applyCodexThinkingMetadata,
+  splitCodexGptReasoningSelector,
+} from "@/shared/reasoning/codexEfforts";
 import { getSyncedAutoAliases } from "@/lib/providerModels/syncedAutoAliases.ts";
-import { getActiveSyncedCatalog } from "@/lib/db/models/activeSyncedCatalog";
+import {
+  getActiveSyncedCatalog,
+  type ActiveSyncedCatalog,
+} from "@/lib/db/models/activeSyncedCatalog";
+import {
+  matchSyncedEffort,
+  scopeNodeModel,
+  stripOwnedNodeRoutingSegments,
+} from "@/lib/providerModels/syncedEffort";
+import { isOpenAICompatibleProvider } from "@/shared/constants/providers";
 import { getModelCompatOverrides } from "@/lib/db/models/compat";
+import type { SyncedAvailableModel } from "@/lib/db/models/synced";
 import { getNoAuthHydrationProviderIds } from "./noAuthProviderSiblings";
+import { inferGithubUnsyncedTargetFormat } from "./githubResponsesFallback";
 import {
   parseModel,
   getModelInfoCore,
   splitSyncedEffortSuffix,
   stripContextWindowSuffix,
+  resolveProviderAlias,
+  isKnownCatalogModelId,
 } from "@omniroute/open-sse/services/model.ts";
 import { getLearnedReasoningEffortForModel } from "@omniroute/open-sse/services/learnedReasoningEffortCaps.ts";
 import { REGISTRY } from "@omniroute/open-sse/config/providerRegistry.ts";
-import { ANTIGRAVITY_MODEL_ALIASES } from "@omniroute/open-sse/config/antigravityModelAliases.ts";
-import { getRegisteredProviderEffortBaseModelId } from "@omniroute/open-sse/utils/registeredEffortVariants.ts";
+import { splitGpt62ReasoningSelector } from "@omniroute/open-sse/config/gpt62Models.ts";
+import {
+  ANTIGRAVITY_MODEL_ALIASES,
+  getAntigravityOffCatalogLiveIds,
+} from "@omniroute/open-sse/config/antigravityModelAliases.ts";
+import { liveCatalogAdmitsModel } from "@/lib/providers/liveCatalogAdmission";
+import { canGrandfatherProviderPrefix } from "@/lib/providers/providerPrefixCollision";
 import { getReservedProviderPrefixes } from "@/shared/constants/reservedProviderPrefixes";
+import { getProviderByAlias } from "@/shared/constants/providers";
+import { resolveBuiltInAliasPrefix } from "@/lib/providerModels/modelIdNormalization";
+import { collapseProviderPrefix } from "@/shared/utils/modelIdPrefix";
+import { isDisableThinkingLevelVariantsEnabled } from "@/shared/utils/featureFlags";
 import {
   assertMicrosoftDesignerWebProviderAvailable,
   isMicrosoftDesignerWebProviderRetiredError,
@@ -76,7 +106,7 @@ function buildWildcardAliasMap(settings: Record<string, unknown>): Record<string
  * are folded in last: they are keyed by pattern string (containing `*`/`?`), which
  * cannot collide with a real model id, so ordering never affects exact-alias lookups.
  */
-async function getCombinedModelAliases(): Promise<Record<string, unknown>> {
+export async function getCombinedModelAliases(): Promise<Record<string, unknown>> {
   const [dbAliases, settings, autoAliases] = await Promise.all([
     getModelAliases().catch(() => ({})),
     getCachedSettings().catch(() => ({}) as Record<string, unknown>),
@@ -109,8 +139,7 @@ type RuntimeModelMeta = {
   alwaysThinking?: boolean;
   supportedThinkingEfforts?: string[];
   defaultThinkingEffort?: string;
-  // #7694: set when `modelId` carried a `-{effort}` suffix resolved against a synced
-  // model's own `supportedThinkingEfforts` (see `resolveSyncedModelIdAndEffort` below).
+  // Set when a `-{effort}` suffix resolves against declared or generated catalog tiers.
   // Threaded through to `handleChatCore` -> `applyDefaultReasoningEffort` so the suffix
   // becomes `reasoning_effort` only when the request itself carries no reasoning field.
   resolvedThinkingEffort?: string;
@@ -129,14 +158,19 @@ function isSyncedEffortSkippedProvider(providerId: string): boolean {
  * C1: effective tier set for suffix validation = learned ?? sync. The catalog
  * advertises variants from the learned set; validating the suffix against raw
  * synced metadata would strand learned-only tiers (dead-on-arrival ids).
+ * A candidate that declares no tiers is still worth consulting: its
+ * effective set may come from the learned store alone.
  */
-function effectiveKnownEfforts(
-  modelId: string,
-  syncedEfforts: readonly string[] | null | undefined
-): string[] {
-  const learned = getLearnedReasoningEffortForModel(modelId);
+function effectiveKnownEfforts(candidate: {
+  id?: unknown;
+  supportedThinkingEfforts?: unknown;
+}): string[] {
+  const id = typeof candidate?.id === "string" ? candidate.id : "";
+  const learned = id ? getLearnedReasoningEffortForModel(id) : null;
   if (learned) return [...learned];
-  return Array.isArray(syncedEfforts) ? [...syncedEfforts] : [];
+  return Array.isArray(candidate?.supportedThinkingEfforts)
+    ? [...(candidate.supportedThinkingEfforts as string[])]
+    : [];
 }
 
 /** Resolve a suffix against an explicitly tiered static registry model. */
@@ -152,18 +186,43 @@ function resolveRegistryModelIdAndEffort(
     return { modelId, effort: null };
   }
 
+  const selector =
+    providerId === "codex"
+      ? splitCodexGptReasoningSelector(modelId)
+      : providerId === "openai"
+        ? splitGpt62ReasoningSelector(modelId)
+        : null;
+  const lookupId = selector ? `${selector.baseModel}-${selector.effort}` : modelId;
   for (const candidate of registryModels) {
-    if (!Array.isArray(candidate?.supportedThinkingEfforts)) continue;
-    const attempt = splitSyncedEffortSuffix(
-      modelId,
-      effectiveKnownEfforts(candidate.id, candidate.supportedThinkingEfforts)
-    );
+    if (typeof candidate?.id !== "string" || !lookupId.startsWith(candidate.id)) continue;
+    const attempt = splitSyncedEffortSuffix(lookupId, effectiveKnownEfforts(candidate));
     if (attempt.effort && attempt.baseModel === candidate.id) {
       return { modelId: attempt.baseModel, effort: attempt.effort };
     }
   }
 
   return { modelId, effort: null };
+}
+
+function registryFoldDespiteLiveCatalog(
+  providerId: string,
+  modelId: string
+): { modelId: string; effort: string } | null {
+  const registryModels = REGISTRY[providerId]?.models;
+  if (!Array.isArray(registryModels)) return null;
+  for (const candidate of registryModels) {
+    const folds = candidate?.effortSuffixesThatFoldDespiteLiveCatalog;
+    if (!Array.isArray(folds) || typeof candidate?.id !== "string") continue;
+    for (const effort of folds) {
+      if (typeof effort !== "string" || !effort) continue;
+      const suffix = `-${effort}`;
+      if (modelId.length > suffix.length && modelId.endsWith(suffix)) {
+        const baseModelId = modelId.slice(0, -suffix.length);
+        if (baseModelId === candidate.id) return { modelId: baseModelId, effort };
+      }
+    }
+  }
+  return null;
 }
 
 function findRegistryModel(providerId: string, modelId: string): any {
@@ -182,50 +241,104 @@ function findRegistryModel(providerId: string, modelId: string): any {
  * `modelId` with `effort: null` when nothing matches or the provider already owns its
  * own suffix mechanism.
  */
-function resolveSyncedModelIdAndEffort(
+export function resolveSyncedModelIdAndEffort(
   providerId: string,
   modelId: string,
   syncedModels: unknown
 ): { modelId: string; effort: string | null } {
-  if (providerId === "codex" && findRegistryModel(providerId, modelId)) {
+  if (
+    providerId === "codex" &&
+    findRegistryModel(providerId, modelId) &&
+    findSyncedModelMeta(syncedModels, modelId)
+  ) {
     return { modelId, effort: null };
   }
   if (isSyncedEffortSkippedProvider(providerId) || !Array.isArray(syncedModels)) {
     return { modelId, effort: null };
   }
   if (findSyncedModelMeta(syncedModels, modelId)) return { modelId, effort: null };
-
-  for (const candidate of syncedModels as Array<{
-    id?: unknown;
-    supportedThinkingEfforts?: unknown;
-  }>) {
-    if (typeof candidate?.id !== "string" || !Array.isArray(candidate.supportedThinkingEfforts)) {
-      continue;
-    }
-    const attempt = splitSyncedEffortSuffix(
-      modelId,
-      effectiveKnownEfforts(candidate.id, candidate.supportedThinkingEfforts as string[])
-    );
-    if (attempt.effort && attempt.baseModel === candidate.id) {
-      return { modelId: attempt.baseModel, effort: attempt.effort };
-    }
+  if (isOpenAICompatibleProvider(providerId)) {
+    const { scoped, prefix } = scopeNodeModel(providerId, modelId);
+    const literal =
+      findSyncedModelMeta(syncedModels, scoped) ??
+      findSyncedModelMeta(syncedModels, providerId + "/" + scoped) ??
+      (prefix && findSyncedModelMeta(syncedModels, prefix + "/" + scoped));
+    if (literal) return { modelId: literal.id, effort: null };
   }
-  return { modelId, effort: null };
+
+  return matchSyncedEffort(providerId, modelId, syncedModels) ?? { modelId, effort: null };
 }
 
-function findCustomModelMeta(models: unknown, modelId: string): any {
-  if (!Array.isArray(models)) return undefined;
+function findNormalizedCustomModelMeta(
+  models: unknown[],
+  modelId: string,
+  builtInAlias: string
+): any {
+  const normalizedTarget = collapseProviderPrefix(modelId, [builtInAlias]);
+  const normalizedTargetLower = normalizedTarget.toLowerCase();
   return (
+    models.find(
+      (model: any) =>
+        typeof model?.id === "string" &&
+        collapseProviderPrefix(model.id, [builtInAlias]) === normalizedTarget
+    ) ??
+    models.find(
+      (model: any) =>
+        typeof model?.id === "string" &&
+        collapseProviderPrefix(model.id, [builtInAlias]).toLowerCase() === normalizedTargetLower
+    )
+  );
+}
+
+function findCustomModelMeta(models: unknown, modelId: string, builtInAlias?: string | null): any {
+  if (!Array.isArray(models)) return undefined;
+  const exact =
     models.find((model: any) => model.id === modelId) ??
     models.find(
       (model: any) =>
         typeof model.id === "string" && model.id.toLowerCase() === modelId.toLowerCase()
-    )
+    );
+  if (exact || !builtInAlias) return exact;
+  return findNormalizedCustomModelMeta(models, modelId, builtInAlias);
+}
+
+function findCompatOverrideMeta(
+  compatOverrides: unknown,
+  resolvedModelId: string,
+  modelId: string,
+  builtInAlias: string | null
+): any {
+  if (!Array.isArray(compatOverrides)) return undefined;
+  const exact = compatOverrides.find((m) => m.id === resolvedModelId || m.id === modelId);
+  if (exact || !builtInAlias) return exact;
+  const normalizedTarget = collapseProviderPrefix(resolvedModelId, [builtInAlias]);
+  return compatOverrides.find(
+    (m) =>
+      typeof m?.id === "string" && collapseProviderPrefix(m.id, [builtInAlias]) === normalizedTarget
   );
 }
 
 function findSyncedModelMeta(models: unknown, modelId: string): any {
   return Array.isArray(models) ? models.find((model: any) => model.id === modelId) : undefined;
+}
+
+/**
+ * The live ids a model may be listed under: declared on its registry entry, or, for a model
+ * that left the static Antigravity catalog, kept next to the Antigravity aliases.
+ */
+function declaredLiveCatalogIds(
+  providerId: string,
+  requestedModelId: string,
+  aliasTarget: string | undefined
+): readonly string[] | undefined {
+  const registryModel =
+    findRegistryModel(providerId, requestedModelId) ??
+    (aliasTarget ? findRegistryModel(providerId, aliasTarget) : undefined);
+  if (registryModel?.liveCatalogIds) return registryModel.liveCatalogIds;
+  if (providerId !== "antigravity" && providerId !== "agy") return undefined;
+  return [requestedModelId, aliasTarget]
+    .map((id) => (id ? getAntigravityOffCatalogLiveIds(id) : undefined))
+    .find((liveIds) => liveIds !== undefined);
 }
 
 function findLiveCatalogModelMeta(
@@ -249,10 +362,7 @@ function findLiveCatalogModelMeta(
     if (aliasMatch) return aliasMatch;
   }
 
-  const registryModel =
-    findRegistryModel(providerId, requestedModelId) ??
-    (aliasTarget ? findRegistryModel(providerId, aliasTarget) : undefined);
-  const liveCatalogIds = registryModel?.liveCatalogIds;
+  const liveCatalogIds = declaredLiveCatalogIds(providerId, requestedModelId, aliasTarget);
   if (!Array.isArray(liveCatalogIds) || liveCatalogIds.length === 0) return undefined;
 
   return syncedModels.find(
@@ -334,12 +444,32 @@ function buildRuntimeModelMeta(
   return metadata;
 }
 
+function applyInferredTargetFormat(
+  metadata: RuntimeModelMeta,
+  syncedMatch: SyncedAvailableModel | undefined,
+  registryMatch: unknown,
+  providerId: string,
+  modelId: string
+): void {
+  const syncedDeclaresChatEndpoint =
+    Array.isArray(syncedMatch?.supportedEndpoints) &&
+    syncedMatch.supportedEndpoints.some(
+      (ep: unknown) =>
+        typeof ep === "string" &&
+        (ep === "chat" || ep.includes("chat/completions") || ep.includes("chat-completions"))
+    );
+  if (!metadata.targetFormat && !syncedDeclaresChatEndpoint && !registryMatch) {
+    const inferredTargetFormat = inferGithubUnsyncedTargetFormat(providerId, modelId);
+    if (inferredTargetFormat) metadata.targetFormat = inferredTargetFormat;
+  }
+}
+
 /**
  * #14393: some live/synced catalogs expose an upstream model id that itself
- * contains a "/" (e.g. logfare's "logfare/auto"). parseModel() unconditionally
+ * contains a "/" (e.g. "helixmind/auto"). parseModel() unconditionally
  * splits the client-addressed model string on the FIRST "/", so a request
- * literally addressed as "logfare/auto" is split into provider "logfare" +
- * model "auto", which never matches the real synced row id "logfare/auto".
+ * literally addressed as "helixmind/auto" is split into provider "helixmind" +
+ * model "auto", which never matches the real synced row id "helixmind/auto".
  *
  * Try the primary (already-split) synced-catalog match first. When it misses
  * and the caller supplied the pre-split original address, retry the SAME
@@ -370,6 +500,88 @@ function resolveSyncedMatch(
   return { match: undefined, modelId: resolvedModelId };
 }
 
+function resolveRuntimeModelIdAndEffort(
+  providerId: string,
+  modelId: string,
+  syncedModels: SyncedAvailableModel[],
+  customModels: unknown,
+  builtInAlias: string | null
+) {
+  // Declared effort suffixes fold even when the live catalog lists the full id
+  // as its own SKU. An explicit custom model of the same id still wins.
+  const customMatch = findCustomModelMeta(customModels, modelId, builtInAlias);
+  const foldedDespiteLiveCatalog = customMatch
+    ? null
+    : registryFoldDespiteLiveCatalog(providerId, modelId);
+  if (foldedDespiteLiveCatalog) return foldedDespiteLiveCatalog;
+
+  const resolution = resolveSyncedModelIdAndEffort(providerId, modelId, syncedModels);
+  // Keep literal custom or synced ids and their format metadata (#9485).
+  if (
+    !resolution.effort &&
+    resolution.modelId === modelId &&
+    !customMatch &&
+    !findSyncedModelMeta(syncedModels, modelId)
+  ) {
+    return resolveRegistryModelIdAndEffort(providerId, modelId);
+  }
+  return resolution;
+}
+
+function resolveRuntimeCatalogModel(
+  providerId: string,
+  modelId: string,
+  originalModelId: string | undefined,
+  liveCatalog: ActiveSyncedCatalog,
+  customModels: unknown,
+  builtInAlias: string | null
+) {
+  const syncedModels = liveCatalog.models;
+
+  let { modelId: resolvedModelId, effort } = resolveRuntimeModelIdAndEffort(
+    providerId,
+    modelId,
+    syncedModels,
+    customModels,
+    builtInAlias
+  );
+  // Custom models remain explicit operator overrides even when live discovery
+  // is authoritative for the provider.
+  let customMatch = findCustomModelMeta(customModels, resolvedModelId, builtInAlias);
+  const syncedResolution = resolveSyncedMatch(
+    providerId,
+    modelId,
+    resolvedModelId,
+    originalModelId,
+    syncedModels
+  );
+  resolvedModelId = syncedResolution.modelId;
+  let syncedMatch = syncedResolution.match;
+  const findCatalogRow = (id: string) => syncedModels.find((model) => model.id === id);
+  const available = liveCatalogAdmitsModel(
+    {
+      providerId,
+      modelId,
+      resolvedModelId,
+      resolvedThinkingEffort: effort,
+      authoritative: liveCatalog.authoritative,
+      catalogContains: (id) => findCatalogRow(id) !== undefined,
+      customMatch: Boolean(customMatch),
+      syncedMatch: Boolean(syncedMatch),
+      supportedInApi: syncedMatch?.supportedInApi === true,
+      catalogSupportsInApi: (id) => findCatalogRow(id)?.supportedInApi === true,
+      disableThinkingLevelVariants: isDisableThinkingLevelVariantsEnabled,
+    },
+    (baseModelId, level) => {
+      resolvedModelId = baseModelId;
+      effort = level;
+      syncedMatch = findCatalogRow(baseModelId);
+      customMatch = findCustomModelMeta(customModels, baseModelId, builtInAlias);
+    }
+  );
+  return { resolvedModelId, effort, customMatch, syncedMatch, available };
+}
+
 async function lookupModelMeta(
   providerId: string,
   modelId: string,
@@ -385,9 +597,9 @@ async function lookupModelMeta(
       getActiveSyncedCatalog(providerId),
       // #10898 / #7620: model-compat overrides (apiFormat/targetFormat/
       // supportsVision, isHidden, ...) are stored keyed on the id the operator
-      // wrote them under. For a no-auth alias the model prefix resolves to the
-      // APIKEY gateway id (e.g. "opencode/x" -> providerId "opencode-zen") but
-      // the override was written on the sibling "opencode" row. Merge overrides
+      // wrote them under. For a no-auth alias the model prefix can resolve to an
+      // APIKEY gateway id while the override was written on the sibling no-auth
+      // row (see noAuthProviderSiblings.ts). Merge overrides
       // across the provider AND its no-auth sibling ids (requested id first)
       // instead of canonicalizing the low-level compat key, which would break
       // paths that legitimately key on the raw id (e.g. getHiddenModelsByProvider).
@@ -395,102 +607,48 @@ async function lookupModelMeta(
         getNoAuthHydrationProviderIds(providerId).flatMap((id) => getModelCompatOverrides(id))
       ),
     ]);
-    const syncedModels = liveCatalog.models;
+    const builtInAlias = resolveBuiltInAliasPrefix(providerId);
+    const { resolvedModelId, effort, customMatch, syncedMatch, available } =
+      resolveRuntimeCatalogModel(
+        providerId,
+        modelId,
+        originalModelId,
+        liveCatalog,
+        customModels,
+        builtInAlias
+      );
 
-    // #7694: no direct match on the raw modelId? try a synced-declared `-{effort}`
-    // suffix before falling back to the literal id, so `<prefix>/<model>-<tier>`
-    // resolves to the real base model + a resolved effort.
-    // #7694: no direct match on the raw modelId? try a synced-declared `-{effort}`
-    // suffix before falling back to the literal id, so `<prefix>/<model>-<tier>`
-    // resolves to the real base model + a resolved effort.
-    let { modelId: resolvedModelId, effort } = resolveSyncedModelIdAndEffort(
-      providerId,
-      modelId,
-      syncedModels
-    );
-    // Short-circuit registry suffix resolution when the raw id is already a direct
-    // custom or synced model — otherwise a model literally named
-    // `deepseek-v4-flash-low` gets rewritten to `deepseek-v4-flash` + effort `low`
-    // and its custom/synced metadata (apiFormat/targetFormat) is dropped (#9485 review).
-    if (
-      !effort &&
-      resolvedModelId === modelId &&
-      !findCustomModelMeta(customModels, modelId) &&
-      !findSyncedModelMeta(syncedModels, modelId)
-    ) {
-      const registryResolution = resolveRegistryModelIdAndEffort(providerId, modelId);
-      resolvedModelId = registryResolution.modelId;
-      effort = registryResolution.effort;
-    }
-    // Custom models remain explicit operator overrides even when live discovery
-    // is authoritative for the provider.
-    const customMatch = findCustomModelMeta(customModels, resolvedModelId);
-    const syncedResolution = resolveSyncedMatch(
-      providerId,
-      modelId,
-      resolvedModelId,
-      originalModelId,
-      syncedModels
-    );
-    resolvedModelId = syncedResolution.modelId;
-    const syncedMatch = syncedResolution.match;
     const registryMatch = findRegistryModel(providerId, resolvedModelId);
-    const compatOverrideMatch = Array.isArray(compatOverrides)
-      ? compatOverrides.find((m) => m.id === resolvedModelId || m.id === modelId)
-      : undefined;
-    const effortBaseModelId = getRegisteredProviderEffortBaseModelId(providerId, modelId);
-
-    const liveBackedEffortVariant =
-      effortBaseModelId !== null && syncedModels.some((model) => model.id === effortBaseModelId);
-
-    const available =
-      !liveCatalog.authoritative || Boolean(customMatch || syncedMatch || liveBackedEffortVariant);
-
+    const compatOverrideMatch = findCompatOverrideMeta(
+      compatOverrides,
+      resolvedModelId,
+      modelId,
+      builtInAlias
+    );
     const metadata = buildRuntimeModelMeta(
       customMatch,
       syncedMatch,
       registryMatch,
       compatOverrideMatch
     );
+    applyCodexThinkingMetadata(metadata, providerId, resolvedModelId, Boolean(syncedMatch));
     if (effort) metadata.resolvedThinkingEffort = effort;
+    applyInferredTargetFormat(metadata, syncedMatch, registryMatch, providerId, resolvedModelId);
 
     return { modelId: resolvedModelId, metadata, available };
   } catch {
-    return { modelId, metadata: {}, available: true };
+    return {
+      modelId,
+      metadata: {},
+      available: liveCatalogAdmitsModel({
+        providerId,
+        modelId,
+        authoritative: false,
+        catalogContains: () => false,
+        customMatch: false,
+      }),
+    };
   }
-}
-
-/**
- * When a custom provider node is matched by its raw internal `node.id` (e.g. a combo
- * step addressing `<connId>/...` — see #2778), `parsed.model` was never split on the
- * node's own identifiers, unlike the alias-addressing path where `parseModel` already
- * strips the prefix. If the caller naively concatenates routing segments with the raw
- * model id, the resulting model string carries redundant leading segments that the
- * upstream provider does not recognize, causing deterministic 404s (retried).
- *
- * Observed in production traffic: `<connId>/<connId>/<model>` — requests addressed
- * by the node's internal id (#2778) left a second `<connId>/` segment in parsed.model
- * that the historical strip (prefix alone, #6772) never saw, and the composite went
- * upstream verbatim. We now shed ANY of the matched node's routing identifiers (prefix AND internal id), repeatedly, until stable.
- * A legitimate namespace different from these identifiers is untouched (#493);
- * an operator naming their prefix identically to one of their catalog namespaces
- * sees that namespace shed — accepted limitation, precedent #6772.
- */
-function stripRedundantNodeRoutingSegments(model: string, routingIds: unknown[]): string {
-  let out = model;
-  let changed = true;
-  while (changed) {
-    changed = false;
-    for (const seg of routingIds) {
-      if (typeof seg !== "string" || !seg) continue;
-      const redundant = `${seg}/`;
-      if (out.startsWith(redundant)) {
-        out = out.slice(redundant.length);
-        changed = true;
-      }
-    }
-  }
-  return out;
 }
 
 /**
@@ -550,19 +708,13 @@ export async function getModelInfo(modelStr) {
     // Ensure prefixToCheck is always a concise identifier, not a full model string
     const prefixToCheck = parsed.providerAlias || parsed.provider;
 
-    // Compatible-node prefixes are user-defined. They must not be allowed to
-    // shadow built-in provider ids/aliases (e.g. `cf` → cloudflare-ai). When
-    // prefixToCheck matches a built-in registry id/alias, skip the compatible-
-    // node prefix lookup so the request still routes to the built-in provider.
-    // Internal UUID-prefixed node ids (e.g. "openai-compatible-responses-...")
-    // are never in the reserved set, so the #2778 combo path still works.
-    // Ported from upstream 9router 047fdc89. Set shared with the write-path
-    // validation guard (src/shared/constants/reservedProviderPrefixes.ts) so
-    // both sides can never drift apart.
+    // New nodes still cannot claim reserved prefixes. Persisted legacy nodes
+    // keep a live builtin's prefix only while it has no active configured
+    // connections (#17278). Retirement guards above always run first.
     const isReservedPrefix =
       typeof prefixToCheck === "string" && getReservedProviderPrefixes().has(prefixToCheck);
 
-    if (!isReservedPrefix) {
+    if (!isReservedPrefix || (await canGrandfatherProviderPrefix(prefixToCheck))) {
       // Check OpenAI Compatible nodes
       // Match by node.prefix (user-defined alias) OR node.id (internal UUID id stored by
       // combo steps), so that combo targets using the internal node id still resolve
@@ -572,7 +724,7 @@ export async function getModelInfo(modelStr) {
         (node) => node.prefix === prefixToCheck || node.id === prefixToCheck
       );
       if (matchedOpenAI) {
-        const normalizedModel = stripRedundantNodeRoutingSegments(parsed.model as string, [
+        const normalizedModel = stripOwnedNodeRoutingSegments(parsed.model as string, [
           matchedOpenAI.prefix,
           matchedOpenAI.id,
         ]);
@@ -594,7 +746,7 @@ export async function getModelInfo(modelStr) {
         (node) => node.prefix === prefixToCheck || node.id === prefixToCheck
       );
       if (matchedAnthropic) {
-        const normalizedModel = stripRedundantNodeRoutingSegments(parsed.model as string, [
+        const normalizedModel = stripOwnedNodeRoutingSegments(parsed.model as string, [
           matchedAnthropic.prefix,
           matchedAnthropic.id,
         ]);
@@ -653,22 +805,28 @@ export async function getModelInfoOrRetirementResponse(modelId: string) {
   }
 }
 
+function hasComboModels(models: unknown): boolean {
+  return Array.isArray(models) && models.length > 0;
+}
+
 /**
  * Check if model is a combo and return the full combo object
  * @returns {Promise<Object|null>} Full combo object or null if not a combo
  */
 export async function getCombo(modelStr) {
+  if (typeof modelStr !== "string" || isBuiltInAutoRoute(modelStr)) return null;
+  if (isReservedComboName(modelStr)) return getStoredAutoComboByName(modelStr);
   // Try exact match first (supports combos actually named "combo/ANY")
-  let combo = await getComboByName(modelStr);
-  if (combo && Array.isArray(combo.models) && combo.models.length > 0) {
+  let combo = await getCachedComboByName(modelStr);
+  if (hasComboModels(combo?.models)) {
     return combo;
   }
 
   // Fallback: Strip combo/ prefix if present
   if (modelStr.startsWith("combo/")) {
     const nameToSearch = modelStr.substring(6);
-    combo = await getComboByName(nameToSearch);
-    if (combo && Array.isArray(combo.models) && combo.models.length > 0) {
+    combo = await getCachedComboByName(nameToSearch);
+    if (hasComboModels(combo?.models)) {
       return combo;
     }
   }
@@ -680,15 +838,75 @@ export async function getCombo(modelStr) {
   // a combo named "MASTER-LIGHT"). These two fallbacks only run after the exact
   // match fails, so they never re-route a combo that already resolves today.
   combo = await getComboById(modelStr);
-  if (combo && Array.isArray(combo.models) && combo.models.length > 0) {
+  if (hasComboModels(combo?.models)) {
     return combo;
   }
 
   combo = await getComboByNameInsensitive(modelStr);
-  if (combo && Array.isArray(combo.models) && combo.models.length > 0) {
+  if (hasComboModels(combo?.models)) {
     return combo;
   }
 
+  return await getComboByClientNamespacedName(modelStr);
+}
+
+/**
+ * True when `segment` names a provider the router would dispatch to: a built-in
+ * registry id/alias (incl. retired tombstones), a provider-catalog id/alias, a manual
+ * alias (`xiaomi`, `llamacpp`, …) or a custom compatible-node prefix/internal id.
+ * Compared as typed and lowercased, so `OpenAI/…` is still treated as a provider pin.
+ */
+async function isKnownProviderSegment(segment: string): Promise<boolean> {
+  const candidates = Array.from(new Set([segment, segment.toLowerCase()]));
+  const reserved = getReservedProviderPrefixes();
+  for (const candidate of candidates) {
+    if (reserved.has(candidate)) return true;
+    if (getProviderByAlias(candidate)) return true;
+    if (resolveProviderAlias(candidate) !== candidate) return true;
+  }
+  const nodes = await getCachedProviderNodes();
+  return nodes.some(
+    (node) =>
+      !!node && candidates.some((candidate) => node.prefix === candidate || node.id === candidate)
+  );
+}
+
+/**
+ * Last-resort combo lookup for client-namespaced names (`<namespace>/<comboName>`):
+ * clients such as OpenCode register an OmniRoute combo under their own provider key
+ * and send `<thatKey>/<comboName>`. The bare name (after the last `/`) is tried only
+ * when NO namespace segment is a known provider and the full string is not a
+ * catalogued model id — an explicit `provider/model` pin always reaches the provider,
+ * even when a combo shares the model's bare name (#6940 per-model fallback combos).
+ * `combo/<name>` or a model-combo mapping remain the way to target a combo under a
+ * provider-named namespace.
+ */
+async function getComboByClientNamespacedName(modelStr: unknown) {
+  if (typeof modelStr !== "string") return null;
+  const lastSlash = modelStr.lastIndexOf("/");
+  if (lastSlash <= 0) return null;
+  const baseName = modelStr.slice(lastSlash + 1).trim();
+  if (!baseName) return null;
+  if (isKnownCatalogModelId(modelStr)) return null;
+
+  const namespaceSegments = modelStr
+    .slice(0, lastSlash)
+    .split("/")
+    .map((segment) => segment.trim())
+    .filter(Boolean);
+  if (namespaceSegments.length === 0) return null;
+  for (const segment of namespaceSegments) {
+    if (await isKnownProviderSegment(segment)) return null;
+  }
+
+  let combo = await getCachedComboByName(baseName);
+  if (!combo || !Array.isArray(combo.models) || combo.models.length === 0) {
+    combo = await getComboByNameInsensitive(baseName);
+  }
+  if (combo && Array.isArray(combo.models) && combo.models.length > 0) {
+    console.info(`[MODEL] "${modelStr}" → combo "${combo.name}" (client namespace stripped)`);
+    return combo;
+  }
   return null;
 }
 
@@ -702,6 +920,8 @@ export async function getCombo(modelStr) {
  * 3. null (no combo — single-model request)
  */
 export async function getComboForModel(modelStr) {
+  if (typeof modelStr !== "string") return null;
+  if (isReservedComboName(modelStr)) return resolveStoredAutoCombo(modelStr);
   // 1. Existing behavior — exact combo name match
   let combo = await getCombo(modelStr);
   if (combo) return combo;
@@ -710,6 +930,7 @@ export async function getComboForModel(modelStr) {
   // combo names such as "Claude [1m]" while allowing "Claude[500k]" to use "Claude".
   const baseModelStr = stripContextWindowSuffix(modelStr);
   if (baseModelStr && baseModelStr !== modelStr) {
+    if (isReservedComboName(baseModelStr)) return null;
     combo = await getCombo(baseModelStr);
     if (combo) return combo;
   }

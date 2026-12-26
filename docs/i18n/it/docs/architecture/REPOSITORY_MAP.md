@@ -4,577 +4,629 @@
 
 ---
 
-> **Descrizione in una riga per ogni directory e file nella radice.**
-> Ultimo aggiornamento: 2026-06-28 — OmniRoute v3.8.40
+> **Cosa vive dove: ogni directory di livello superiore e file root monitorati, con uno scopo di una riga.**
 >
-> Usa questa mappa per navigare rapidamente nella codebase. Per approfondimenti, segui i link alla documentazione dedicata.
+> Utilizza questa mappa per orientarti nel codebase, quindi segui i collegamenti ai documenti dedicati. I conteggi dei file provengono da `git ls-files` e cambiano con quasi ogni versione. Trattateli come ordini di grandezza.
 
 ## Albero di primo livello
 
 ```
 OmniRoute/
-├── src/                  # Applicazione Next.js 16 (UI + route API + librerie + dominio + server)
-├── open-sse/             # Workspace del motore di streaming (gestori, esecutori, traduttore, server MCP)
-├── electron/             # Wrapper desktop (Electron 41 + electron-builder 26.10)
-├── bin/                  # Punto di ingresso della CLI e gestori dei comandi
-├── scripts/              # Script di build, verifica, sincronizzazione e ad hoc
-├── docs/                 # Documentazione pubblica (sei qui)
-├── tests/                # Tutte le suite di test (unitari, integrazione, e2e, client di protocollo)
-├── public/               # Risorse statiche di Next.js, manifest PWA, service worker, icone
-├── config/               # Configurazione statica + stato dei quality gate (i18n, payloadRules, quality/)
-├── images/               # Risorse grafiche per il marketing e il README
-├── @omniroute/           # Pacchetti complementari pubblicabili (opencode-plugin, opencode-provider)
-├── skills/               # Pacchetti di skill per CLI/agenti (cli-* + omni-* + config-codex-cli)
-├── examples/             # Plugin di esempio + starter omniroute-cmd-hello
-├── contrib/              # Contributi della community (podman/)
-├── .source/              # Configurazione sorgente di Fumadocs (source.config.mjs + server/browser/dynamic)
-├── .github/              # Workflow di GitHub Actions + modelli per issue + modello per PR
-├── .husky/               # Hook Git (pre-commit, pre-push)
-├── .claude/              # Comandi slash di Claude Code (specifici del progetto)
-├── .agents/              # Workflow e skill per Codex/agenti generici (mirror di .claude/)
-├── .vscode/              # Impostazioni del workspace di VS Code
-├── _ideia/               # Note di pianificazione (informali; non distribuite)
-├── _mono_repo/           # Sottoprogetti storici (cloud, site, vscode-extension)
-├── _references/          # Cloni di riferimento in sola lettura da progetti OSS correlati
-├── _tasks/               # File di monitoraggio delle attività per ogni release (informali)
-├── .build/ .worktrees/ dist/   # Area temporanea locale per build / git-worktree / output di build (ignorata da Git)
-├── .issues/              # Cache locale delle issue (ignorata da Git)
-├── .playwright-mcp/      # Artefatti dei test Playwright MCP
-├── coverage/             # Output della copertura c8 (ignorato da Git)
-├── logs/                 # Log di runtime (ignorati da Git)
-├── node_modules/         # Dipendenze (ignorate da Git)
-├── package/              # Area di staging per npm pack (artefatto di build)
-├── .next/                # Output di build di Next.js (ignorato da Git)
-└── (file nella radice — vedi sotto)
+├── src/              # Next.js 16 app: dashboard, /api and /v1 routes, server libs, domain, i18n
+├── open-sse/         # Streaming engine workspace (@omniroute/open-sse): handlers, executors, translator, services, MCP server
+├── packages/         # npm workspaces: ui-kit (vendored Keak CI UI Kit) and browser-pool
+├── @omniroute/       # Separately published npm packages (OpenCode plugins and provider)
+├── bin/              # Published `omniroute` CLI, MCP/bridge entry points, self-host ops scripts (*.sh)
+├── electron/         # Desktop app (Electron main/preload + helpers + icons)
+├── public/           # Static assets served by Next.js (provider logos, PWA icons, sw.js, openapi.yaml copy)
+├── skills/           # Agent Skills (SKILL.md) served by /api/agent-skills, MCP and A2A
+├── tests/            # All test suites: unit, integration, e2e, homolog, fixtures, snapshots
+├── scripts/          # Build, quality gates, i18n, release, ops, perf and one-off scripts (allow-listed subfolders)
+├── config/           # Versioned config: i18n, payload rules, CLI manifest, quality-gate baselines, release inventories
+├── changelog.d/      # Per-PR changelog fragments, aggregated into CHANGELOG.md at release time
+├── docs/             # Public documentation (served at /docs via Fumadocs) + translated mirrors in docs/i18n/
+├── examples/         # Example plugins and quickstart clients
+├── deploy/           # Kubernetes deployment: Helm chart + Kustomize base/overlays
+├── docker/           # Auxiliary container images (not the main image, which is the root Dockerfile)
+├── contrib/          # Community recipes: Podman quadlets, VPS compose, Windows launchers, session-sync note
+├── .github/          # GitHub Actions workflows, composite actions, issue/PR templates, CODEOWNERS, labels
+├── .husky/           # Tracked git hooks: commit-msg, pre-commit, pre-push
+├── .vale/            # Vale prose-lint vocabulary (styles/Vocab/OmniRoute/accept.txt)
+├── .vscode/          # Shared VS Code workspace settings (settings.json)
+└── (root files — see below)
+```
+
+Percorsi locali, generati o privati (tutti gitignorati, mai impegnati, non descritti ulteriormente):
+
+```
+node_modules/            # npm dependencies
+.build/                  # Next.js build output (default distDir .build/next, see next.config.mjs)
+dist/                    # npm staging directory assembled by scripts/build/prepublish.ts
+.source/                 # fumadocs-mdx output that feeds the /docs viewer
+.husky/_/                # Husky runtime generated on install (core.hooksPath target)
+coverage/ logs/ test-results/ playwright-report/   # coverage, runtime logs, Playwright output
+.env                     # local secrets generated from .env.example
+_*/                      # private local-only folders (anchored /_* ignore); never tracked
+.claude/ .agents/        # local AI-assistant state and skills; never tracked
 ```
 
 ---
 
-## File nella radice
+## File root
 
-| File                                        | Scopo                                                                                                          |
-| ------------------------------------------- | -------------------------------------------------------------------------------------------------------------- |
-| **README.md**                               | Pagina di destinazione promozionale + avvio rapido + matrice delle funzionalità (vedere anche `llm.txt`)       |
-| **CHANGELOG.md**                            | Registro delle modifiche per ogni versione (generato automaticamente dalla skill `/version-bump-cc`)           |
-| **LICENSE**                                 | Testo della licenza MIT                                                                                        |
-| **CLAUDE.md**                               | Regole del progetto per gli agenti Claude Code (regole inderogabili, convenzioni, scenari)                     |
-| **AGENTS.md**                               | Come CLAUDE.md, ma per agenti IA diversi da Claude (Codex, Cursor, ecc.)                                       |
-| **GEMINI.md**                               | Regole concise per gli agenti basati su Gemini (sottoinsieme di CLAUDE.md)                                     |
-| **CONTRIBUTING.md**                         | Guida per i collaboratori: configurazione, commit convenzionali, test, flusso delle PR                         |
-| **SECURITY.md**                             | Politica di segnalazione delle vulnerabilità, versioni supportate, modello delle minacce                       |
-| **CODE_OF_CONDUCT.md**                      | Contributor Covenant — aspettative sul comportamento della comunità                                            |
-| **llm.txt**                                 | Pagina di destinazione in testo semplice ottimizzata per i crawler LLM (SEO per assistenti IA)                 |
-| **package.json**                            | Manifest npm, script, dipendenze, motori, soglia di copertura c8                                               |
-| **package-lock.json**                       | Albero delle dipendenze bloccato                                                                               |
-| **tsconfig.json**                           | Configurazione TypeScript radice                                                                               |
-| **tsconfig.typecheck-core.json**            | Configurazione del controllo dei tipi per il core `src/`                                                       |
-| **tsconfig.typecheck-noimplicit-core.json** | Controllo dei tipi rigoroso (`noImplicitAny`)                                                                  |
-| **tsconfig.tsbuildinfo**                    | Cache della build incrementale TS (ignorata da Git)                                                            |
-| **next.config.mjs**                         | Configurazione della build di Next.js 16 (output autonomo)                                                     |
-| **next-env.d.ts**                           | Tipi delle variabili d'ambiente generati automaticamente da Next.js                                            |
-| **eslint.config.mjs**                       | Configurazione flat di ESLint (regole per area del progetto)                                                   |
-| **prettier.config.mjs**                     | Regole di formattazione di Prettier                                                                            |
-| **postcss.config.mjs**                      | Configurazione PostCSS per la pipeline Tailwind/CSS                                                            |
-| **playwright.config.ts**                    | Configurazione dei test E2E di Playwright                                                                      |
-| **vitest.config.ts**                        | Configurazione di Vitest (suite predefinita)                                                                   |
-| **vitest.mcp.config.ts**                    | Configurazione di Vitest per il server MCP e le suite autoCombo/cache                                          |
-| **sonar-project.properties**                | Configurazione SonarQube/SonarCloud (qualità del codice)                                                       |
-| **Dockerfile**                              | Build Docker multi-stage (builder → runner-base → runner-cli)                                                  |
-| **docker-compose.yml**                      | Compose di sviluppo con 4 profili (base, cli, host, cliproxyapi) + sidecar Redis                               |
-| **docker-compose.prod.yml**                 | Compose di produzione (porta 20130, Redis, volumi denominati)                                                  |
-| **.dockerignore**                           | File esclusi dal contesto Docker                                                                               |
-| **fly.toml**                                | Configurazione di distribuzione Fly.io (regione `sin`, porta 20128, volume /data)                              |
-| **.env.example**                            | Modello del file delle variabili d'ambiente (copiato automaticamente in `.env` alla prima installazione)       |
-| **.gitignore**                              | Pattern ignorati da Git                                                                                        |
-| **.npmignore**                              | Elenco delle esclusioni dalla pubblicazione npm                                                                |
-| **.npmrc**                                  | Configurazione npm (registro, politica del lockfile)                                                           |
-| **.node-version**                           | Versione di Node fissata (utilizzata dagli strumenti compatibili con nvm)                                      |
-| **.nvmrc**                                  | Versione di Node fissata per nvm                                                                               |
-| **eslint.complexity.config.mjs**            | Configurazione ESLint per il limite progressivo di complessità (`scripts/check/check-complexity.mjs --config`) |
-| **eslint.sonarjs.config.mjs**               | Configurazione ESLint per le regole SonarJS (complessità cognitiva/duplicazione)                               |
-| **source.config.ts**                        | Configurazione sorgente `defineDocs` di Fumadocs (alimenta `.source/`)                                         |
-| **knip.json**                               | Configurazione Knip — file/esportazioni/dipendenze inutilizzati (alimenta il controllo del codice morto)       |
-| **stryker.conf.json**                       | Configurazione dei test mutazionali di Stryker                                                                 |
-| **.size-limit.json**                        | Configurazione del budget del bundle di size-limit                                                             |
-| **promptfooconfig.yaml**                    | Configurazione delle valutazioni di promptfoo                                                                  |
-| **.gitleaks.toml**                          | Set di regole di gitleaks per la scansione dei segreti                                                         |
-| **.zizmor.yml**                             | Configurazione di zizmor per il linting di sicurezza di GitHub Actions                                         |
-| **socket.yml**                              | Configurazione di Socket.dev per la sicurezza della supply chain                                               |
-| **news.json**                               | Feed localizzato degli annunci di v2; l'elemento sul lancio di Radar è distribuito inattivo                    |
-| **flake.nix** / **flake.lock**              | Definizione della shell di sviluppo Nix + file di lock                                                         |
-| **.env**                                    | Segreti locali (ignorati da Git — generati da `.env.example`)                                                  |
+Tutti i file tracciati nella root del repository (`git ls-files | grep -v /`), raggruppati per funzione.
 
-> **Spostati dalla directory radice nella v3.8.26 (riordino):**
->
-> - **→ `config/quality/`:** `quality-baseline.json`, `complexity-baseline.json`, `duplication-baseline.json`, `file-size-baseline.json`, `test-discovery-baseline.json`, `dependency-allowlist.json`, `.license-allowlist.json` e il file generato `quality-metrics.json` (ignorato da Git). Vedi [`## config/`](#config--static-configs--quality-gate-state).
+### Documentazione del progetto
+
+| File                     | Scopo                                                                                        |
+| ------------------------ | -------------------------------------------------------------------------------------------- |
+| `README.md`              | Pagina di destinazione: panoramica delle funzionalità, avvio rapido, metodi di installazione |
+| `CHANGELOG.md`           | Log delle modifiche per ogni release (i frammenti di `changelog.d/` sono ripiegati qui)      |
+| `ROADMAP.md`             | Roadmap pubblica                                                                             |
+| `LICENSE`                | licenza MIT                                                                                  |
+| `THIRD_PARTY_NOTICES.md` | Avvisi per codice di terze parti in bundle (ad esempio i collegamenti wreq-js)               |
+| `CONTRIBUTING.md`        | Guida per il collaboratore: configurazione, commit convenzionali, matrice di test, flusso PR |
+| `SECURITY.md`            | Politica di segnalazione delle vulnerabilità                                                 |
+| `CODE_OF_CONDUCT.md`     | Aspettative di comportamento della comunità                                                  |
+| `llm.txt`                | Riepilogo del progetto in testo semplice per crawler e assistenti LLM                        |
+
+### Istruzioni dell'assistente AI
+
+| File        | Scopo                                                                                           |
+| ----------- | ----------------------------------------------------------------------------------------------- |
+| `AGENTS.md` | Un'unica fonte di verità per ogni assistente AI : convenzioni, cancelli di qualità, regole dure |
+| `CLAUDE.md` | Delta specifici del Codice Claude; importa `AGENTS.md`                                          |
+| `GEMINI.md` | Delta specifici dei Gemelli; rimanda a `AGENTS.md`                                              |
+
+Esistono anche guide annidate accanto al codice che descrivono: `open-sse/services/AGENTS.md` e `src/lib/db/AGENTS.md`.
+
+### Manifesti del pacchetto e toolchain del nodo
+
+| File                       | Scopo                                                                                              |
+| -------------------------- | -------------------------------------------------------------------------------------------------- |
+| `package.json`             | manifest npm: script, dipendenze, `engines`, `workspaces`, `files` pubblicato                      |
+| `package-lock.json`        | Albero delle dipendenze bloccato                                                                   |
+| `pnpm-workspace.yaml`      | Elenco delle aree di lavoro pnpm (`packages/*`, `open-sse`) e lista consentita di creazione nativa |
+| `.npmrc` / `.npmignore`    | configurazione di npm e pubblicazione delle esclusioni                                             |
+| `.node-version` / `.nvmrc` | Pin di versione del nodo per i gestori di versione                                                 |
+| `flake.nix` / `flake.lock` | Nix dev shell e il suo blocco                                                                      |
+| `Makefile`                 | scorciatoie `make` che delegano agli script npm                                                    |
+
+### TypeScript, Next.js e documenti build
+
+| File                                      | Scopo                                                                                    |
+| ----------------------------------------- | ---------------------------------------------------------------------------------------- |
+| `tsconfig.json`                           | Configurazione TypeScript di base e alias del percorso (`@/*`, `@omniroute/open-sse`)    |
+| `tsconfig.typecheck-core.json`            | `npm run typecheck:core` fetta                                                           |
+| `tsconfig.typecheck-noimplicit-core.json` | fetta `npm run typecheck:noimplicit:core` ( `noImplicitAny` rigorosa).                   |
+| `tsconfig.typecheck-api.json`             | Sezione di controllo del tipo del percorso API (`scripts/check/check-api-typecheck.mjs`) |
+| `tsconfig.typecheck-dashboard.json`       | Sezione di controllo del tipo di dashboard (`npm run check:dashboard-typecheck`)         |
+| `tsconfig.build.json`                     | Controllo del tipo di produzione (`npm run typecheck:build`, `check:build-typecheck`)    |
+| `tsconfig.mitm.json`                      | MITM build config utilizzata da `scripts/build/buildMitm.mjs`                            |
+| `next.config.mjs`                         | Next.js 16 config (output autonomo, alias del profilo di build)                          |
+| `source.config.ts`                        | Fumadocs `defineDocs` config: quali sezioni `docs/` vengono compilate in `/docs`         |
+| `postcss.config.mjs`                      | gasdotto PostCSS / Tailwind                                                              |
+
+### Lanugine e formattazione
+
+| File                                      | Scopo                                                                                                           |
+| ----------------------------------------- | --------------------------------------------------------------------------------------------------------------- |
+| `eslint.config.mjs`                       | Configurazione principale ESLint flat (`npm run lint`, con `config/quality/eslint-suppressions.json`)           |
+| `eslint.complexity-ratchets.config.mjs`   | Configurazione autonoma utilizzata dai cricchetti di complessità e complessità cognitiva in un passaggio ESLint |
+| `eslint.complexity.config.mjs`            | Configurazione autonoma con solo core `complexity` + `max-lines-per-function` (utilizzato dai test)             |
+| `prettier.config.mjs` / `.prettierignore` | Prettier regole ed esclusioni                                                                                   |
+| `.editorconfig`                           | Impostazioni predefinite dell'editor (rientro di 2 spazi)                                                       |
+| `.markdownlint.json`                      | Lint di ribasso consultivo (`npm run lint:md`)                                                                  |
+| `.vale.ini`                               | Lint consultivo in prosa (`npm run lint:prose`), vocabolario in `.vale/`                                        |
+
+### Test, valutazione e copertura
+
+| File                          | Scopo                                                                                          |
+| ----------------------------- | ---------------------------------------------------------------------------------------------- |
+| `vitest.config.ts`            | suite jsdom Vitest : `npm run test:vitest:ui` (dashboard `.tsx`, hook, test memory/skills )    |
+| `vitest.mcp.config.ts`        | Suite Vitest del nodo: `npm run test:vitest` (MCP server, autoCombo, combo, API `.spec.ts`)    |
+| `vitest.quarantine.config.ts` | Esegue i file in quarantena elencati in `config/quality/vitest-exclusions.json`                |
+| `vitest.e2e-live.config.ts`   | Suite Vitest server live (`tests/e2e/ecosystem.test.ts`, `tests/e2e/protocol-clients.test.ts`) |
+| `playwright.config.ts`        | Playwright E2E (`tests/e2e/**/*.spec.ts`, `npm run test:e2e`)                                  |
+| `stryker.conf.mjs`            | Test di mutazione Stryker (`npm run test:mutation`; calcola `tap.testFiles` da `mutate`)       |
+| `stryker.disablebail.mjs`     | Variante Stryker senza staffa, per la misurazione della ridondanza del test                    |
+| `promptfooconfig.yaml`        | promptfoo LLM-suite di sicurezza                                                               |
+| `codecov.yml`                 | Impostazioni di copertura delle patch Codecov                                                  |
+
+### Docker e distribuzione
+
+| File                              | Scopo                                                                                |
+| --------------------------------- | ------------------------------------------------------------------------------------ |
+| `Dockerfile`                      | Immagine multistadio (`builder` → `runner-base` → `runner-web` / `runner-cli*`)      |
+| `Dockerfile.bun`                  | Immagine alternativa sul runtime Bun (creata da `docker-publish.yml`)                |
+| `docker-compose.yml`              | Composizione predefinita con profili (base, web, cli, host, memoria, cliproxyapi, …) |
+| `docker-compose.prod.yml`         | Istanza di snapshot di produzione separata sulla porta 20130                         |
+| `docker-compose.selfhost.yml`     | Host autonomo di loopback a un comando (si accoppia con `.env.selfhost.example`)     |
+| `docker-compose.ollama-local.yml` | Docker OmniRoute che parla con uno Ollama nativo dell'host                           |
+| `.dockerignore`                   | Docker esclusioni del contesto di build                                              |
+| `fly.toml`                        | Configurazione dell'app Fly.io (porta 20128, volume `/data` )                        |
+
+### Bot di sicurezza, supply chain e repository
+
+| File                                         | Scopo                                                                                      |
+| -------------------------------------------- | ------------------------------------------------------------------------------------------ |
+| `.gitleaks.toml`                             | regole di scansione segreta e liste consentite di Gitleaks                                 |
+| `.trivyignore`                               | Eliminazioni dei rischi accettati per la scansione dell'immagine del contenitore           |
+| `.zizmor.yml`                                | zizmor GitHub Azioni configurazione controllo sicurezza                                    |
+| `socket.yml`                                 | Configurazione dell'app Socket.dev (il percorso ignora; non un gate CI )                   |
+| `sonar-project.properties`                   | configurazione del progetto SonarQube/SonarCloud                                           |
+| `knip.json`                                  | Elimina la configurazione files/exports/deps inutilizzata (feed `npm run check:dead-code`) |
+| `.size-limit.json`                           | Budget a pacchetto                                                                         |
+| `.mergify.yml`                               | Unisci la configurazione della coda di unione                                              |
+| `.coderabbit.yaml`                           | CodeRabbit revisione configurazione                                                        |
+| `.cbmignore`                                 | Elenco da ignorare per l'indice del codice codebase-memory-mcp                             |
+| `.gitignore` / `.gitattributes` / `.mailmap` | Ignora regole, terminazioni di riga LF per gli script, identità canoniche dell'autore      |
+
+### Modelli di ambiente, stato e feed
+
+| File                        | Scopo                                                                                |
+| --------------------------- | ------------------------------------------------------------------------------------ |
+| `.env.example`              | Modello copiato su `.env` alla prima installazione; elenco di riferimento di env var |
+| `.env.selfhost.example`     | Modello per `docker-compose.selfhost.yml`                                            |
+| `.env.homolog.example`      | Modello per il corridore di omologazione (`npm run homolog`)                         |
+| `.env.devin-bridge.example` | File env di esempio per la configurazione del bridge Devin                           |
+| `.i18n-state.json`          | Stato della traduzione incrementale (hash di origine per documento e locale)         |
+| `news.json`                 | Feed di annunci localizzati (schema v2) letto dalla dashboard                        |
 
 ---
 
-## `src/` — applicazione Next.js
+## applicazione `src/` — Next.js
+
+Circa 4.550 file tracciati. Alias del percorso `@/*` → `src/*`.
 
 ```
 src/
-├── app/                 # App Router (pagine + route API + pagine di stato + landing page)
-├── lib/                 # Librerie principali / moduli di dominio (80 sottodirectory + ~70 file di primo livello)
-├── domain/              # Logica di dominio pura (motore delle policy, fallback, costi, lockout, comboResolver, valutazione)
-├── server/              # Moduli esclusivamente server (pipeline di autorizzazione, CORS, middleware di autenticazione) — non possono essere importati dal client
-├── shared/              # Condiviso tra server e client quando è sicuro (costanti, tipi, validazione, contratti, utilità)
-├── i18n/                # Configurazione next-intl + JSON dei messaggi per ciascuna lingua (42 lingue)
-├── middleware/          # Middleware Next.js (arricchimento delle richieste, rilevamento della lingua)
-├── mitm/                # Nucleo del proxy MITM: generazione/installazione dei certificati, gestori, destinazioni, inspector, maschere, passthrough
-│   ├── handlers/        # 9 classi di gestori per agenti IDE che estendono MitmHandlerBase (antigravity, kiro, copilot, codex, cursor, zed, claudeCode, openCode, trae)
-│   └── inspector/       # Livello di acquisizione del traffico: buffer (ring buffer in memoria), sseMerger, conversationNormalizer, kindDetector, contextKey, httpProxyServer, systemProxyConfig
-├── models/              # Codice di raccordo per gli adattatori dei modelli (shim legacy)
-├── scripts/             # Script di manutenzione inclusi nell'albero (ad es. backfillAggregation)
-├── sse/                 # Gestori/servizi SSE legacy (chat.ts, chatHelpers.ts, services/auth.ts)
-├── store/               # Archivio legacy in memoria (in fase di dismissione a favore di src/lib/db)
-├── types/               # File di tipi TS condivisi
-├── instrumentation.ts   # Hook di telemetria Next.js (browser + edge)
-├── instrumentation-node.ts  # Strumentazione esclusiva per Node
-└── proxy.ts             # Shim del punto di ingresso del proxy HTTP
+├── app/                  # App Router: pages, layouts and route handlers (file-convention loaded)
+│   ├── (dashboard)/      # Route group for the dashboard: dashboard/<section>/ pages + home widgets
+│   ├── api/              # HTTP routes: v1/ (OpenAI-compatible), v1beta/ (Gemini-style), management routes
+│   ├── docs/             # Embedded docs viewer (lib/openapi.generated.ts is generated)
+│   ├── a2a/ .well-known/ # A2A JSON-RPC entry point and Agent Card discovery
+│   ├── healthz/ livez/ readyz/ status/   # Health probes and status page
+│   ├── landing/ login/ auth/ authorize/ callback/ connect/   # Public, auth and OAuth pages
+│   ├── miniapp/          # Telegram Mini App page
+│   └── 400/ … 503/       # Static HTTP error pages
+├── lib/                  # Server-side libraries and domain modules (largest folder)
+├── shared/               # Code shared by server and client: components, constants, validation, utils
+├── sse/                  # Next.js side of the SSE pipeline: handlers/ (chat*), services/ (auth, leases, quotas)
+├── mitm/                 # MITM / TPROXY capture: cert/, dns/, handlers/, targets/, inspector/, tproxy/ (C addon)
+├── server/               # Server-only: authz/ (route guard pipeline), auth/, cors/, origin/, ws/
+├── domain/               # Policy engine, fallback, cost rules, lockout, quota cache, assessment/
+├── i18n/                 # next-intl: messages/ (67 locales), global-error-messages/ (generated), routeNamespaces.generated.json
+├── store/                # Zustand client stores (theme, notifications, …)
+├── hooks/                # Client hooks (live dashboard, compression preview, breaker health)
+├── types/                # Ambient and shared type declarations
+├── models/               # Compatibility barrel re-exporting db functions
+├── middleware/           # promptInjectionGuard.ts (facade over the guardrail system)
+├── scripts/              # backfillAggregation.ts (`npm run backfill-aggregation`)
+├── proxy.ts              # Next.js 16 proxy: headless gate + authz pipeline for dashboard, /api and /v1-style paths
+├── instrumentation.ts    # Next.js instrumentation hook (delegates Node-only work)
+└── instrumentation-node.ts   # Node-only startup work
 ```
 
-### `src/app/` — App Router (Next.js 16)
+### Router dell'app `src/app/` —
 
-| Percorso                                                                     | Scopo                                                                                                                                                                                                                                                                                                                        |
-| ---------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `app/api/v1/`                                                                | API pubblica compatibile con OpenAI (~25 sottoroute: chat, completamenti, embedding, file, batch, audio, immagini, video, musica, reranking, moderazione, ricerca, ws, agenti, account, provider, ecc.)                                                                                                                      |
-| `app/api/v1beta/`                                                            | Endpoint API in stile Gemini                                                                                                                                                                                                                                                                                                 |
-| `app/api/playground/`                                                        | Route di Playground Studio: `improve-prompt/` (POST — riscrittura dei prompt tramite LLM), `presets/` (GET elenco / POST creazione), `presets/[id]/` (GET / PUT / DELETE) — vedere `docs/frameworks/PLAYGROUND_STUDIO.md`                                                                                                    |
-| `app/api/` (non v1)                                                          | Route di gestione/amministrazione (~60 directory: provider, combinazioni, impostazioni, mcp, a2a, valutazioni, memoria, competenze, webhook, conformità, resilienza, monitoraggio, tunnel, strumenti CLI, ecc.)                                                                                                              |
-| `app/api/tools/agent-bridge/`                                                | API REST AgentBridge — 12 route (controllo del server, stato/DNS/mappature degli agenti, bypass, certificato, CA upstream). LOCAL_ONLY + SPAWN_CAPABLE. Vedere `docs/frameworks/AGENTBRIDGE.md §7`.                                                                                                                          |
-| `app/api/tools/traffic-inspector/`                                           | API REST + WS di Traffic Inspector — oltre 16 route (richieste, sessioni, host, modalità di acquisizione, esportazione, ws). LOCAL_ONLY + SPAWN_CAPABLE. Vedere `docs/frameworks/TRAFFIC_INSPECTOR.md §8`.                                                                                                                   |
-| `app/a2a/`                                                                   | Punto di ingresso A2A JSON-RPC 2.0 (`POST /a2a`)                                                                                                                                                                                                                                                                             |
-| `app/.well-known/agent.json/`                                                | Scheda agente A2A (rilevamento)                                                                                                                                                                                                                                                                                              |
-| `app/(dashboard)/dashboard/`                                                 | Pagine dell'interfaccia della dashboard (oltre 50 sezioni, ~118 file page.tsx: provider, combinazioni, impostazioni, memoria, competenze, webhook, valutazioni, audit, batch, cache, costi, integrità, sistema, attività, ecc.)                                                                                              |
-| `app/(dashboard)/dashboard/search-tools/`                                    | Interfaccia di Search Tools Studio (3 schede: Ricerca/Estrazione/Confronto + SearchConceptCard + ProviderCatalog) — vedere `docs/frameworks/SEARCH_TOOLS_STUDIO.md`                                                                                                                                                          |
-| `app/(dashboard)/dashboard/memory/`                                          | Memory Studio (piano 21): `page.tsx` (struttura a 3 schede), `components/` (MemoryConceptCard, MemoryEngineStatus, EmbeddingSourceSelector, EditMemoryModal, RetrievePreview, QdrantConfigCard, RerankConfigCard), `components/tabs/` (MemoriesTab, PlaygroundTab, EngineTab), `hooks/` (useEngineStatus, useMemorySettings) |
-| `app/(dashboard)/dashboard/tools/agent-bridge/`                              | Pagina della dashboard AgentBridge — scheda del server, 9 schede agente, procedura guidata di configurazione, mappatura dei modelli, elenco di bypass. i18n PT-BR + EN. Vedere `docs/frameworks/AGENTBRIDGE.md`.                                                                                                             |
-| `app/(dashboard)/dashboard/tools/traffic-inspector/`                         | Pagina della dashboard Traffic Inspector — suddivisione in stile DevTools, 7 schede di dettaglio, 4 selettori della modalità di acquisizione, registratore di sessione, colorazione del contesto. i18n PT-BR + EN. Vedere `docs/frameworks/TRAFFIC_INSPECTOR.md`.                                                            |
-| `app/(dashboard)/dashboard/activity/`                                        | Pagina del feed attività (Gruppo B): `page.tsx` (server) + `ActivityFeedClient.tsx` + `components/{ActivityFeed,ActivityItem,DayHeader,EventTypeFilter}.tsx` — consulta `docs/architecture/MONITORING_SECTIONS.md`                                                                                                           |
-| `app/(dashboard)/dashboard/costs/quota-share/`                               | Pagina di condivisione delle quote (Gruppo B): `QuotaSharePageClient.tsx` + `components/{PoolCard,DimensionBar,AllocationTable,BurnRateChart,QuotaConceptCard,CreatePoolModal,EditAllocationsModal}.tsx` + `hooks/{usePools,usePoolUsage,useLocalStoragePoolMigration}.ts`                                                   |
-| `app/(dashboard)/dashboard/costs/quota-share/plans/`                         | Pagina di configurazione dei piani del provider (Gruppo B): `page.tsx` + `ProviderPlanConfigClient.tsx` — sostituzione delle dimensioni delle quote per connessione                                                                                                                                                          |
-| `app/docs/`                                                                  | Visualizzatore della documentazione integrato (esegue il rendering di `docs/*.md`)                                                                                                                                                                                                                                           |
-| `app/landing/`                                                               | Pagina di destinazione per il marketing                                                                                                                                                                                                                                                                                      |
-| `app/login/`, `forgot-password/`, `forbidden/`                               | Pagine relative all'autenticazione                                                                                                                                                                                                                                                                                           |
-| `app/{400,401,403,408,429,500,502,503}/`                                     | Pagine di errore HTTP                                                                                                                                                                                                                                                                                                        |
-| `app/maintenance/`, `offline/`, `status/`, `privacy/`, `terms/`, `callback/` | Pagine statiche/di stato                                                                                                                                                                                                                                                                                                     |
-| `app/layout.tsx`, `page.tsx`, `manifest.ts`, `globals.css`                   | Layout radice, home page, manifest PWA, CSS globale                                                                                                                                                                                                                                                                          |
-| `app/error.tsx`, `global-error.tsx`, `not-found.tsx`, `loading.tsx`          | Limiti di errore                                                                                                                                                                                                                                                                                                             |
+| Sentiero                                                            | Scopo                                                                                                                                                                                              |
+| ------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `app/api/v1/`                                                       | API pubblica compatibile con OpenAI: chat, completamenti, risposte, messaggi, incorporamenti, immagini, audio, video, musica, riclassificazione, moderazioni, ricerca, file, batch, ws, modelli, … |
+| `app/api/v1beta/`                                                   | Endpoint in stile Gemini                                                                                                                                                                           |
+| `app/api/` (altre cartelle)                                         | Percorsi di gestione e amministrazione: provider, combo, impostazioni, chiavi, utilizzo, log, mcp, a2a, acp, memoria, competenze, valutazioni, webhook, tunnel, plugin, radar, strumenti, …        |
+| `app/api/tools/agent-bridge/`                                       | AgentBridge REST API — vedi [AGENTBRIDGE.md](../frameworks/AGENTBRIDGE.md)                                                                                                                         |
+| `app/api/tools/traffic-inspector/`                                  | Ispettore del traffico REST API — vedi [TRAFFIC_INSPECTOR.md](../frameworks/TRAFFIC_INSPECTOR.md)                                                                                                  |
+| `app/(dashboard)/dashboard/`                                        | Una cartella per sezione del dashboard (fornitori, combo, registri, utilizzo, costi, cache, compressione, memoria, parco giochi, strumenti di ricerca, impostazioni, strumenti, ...)               |
+| `app/(dashboard)/home/`                                             | Schermata iniziale e relativi widget                                                                                                                                                               |
+| `app/docs/`                                                         | Visualizzatore di documenti che esegue il rendering delle sezioni Fumadocs elencate in `source.config.ts`                                                                                          |
+| `app/layout.tsx`, `page.tsx`, `manifest.ts`, `globals.css`          | Layout root, voce root (reindirizzamenti), manifest PWA, CSS globale                                                                                                                               |
+| `app/error.tsx`, `global-error.tsx`, `not-found.tsx`, `loading.tsx` | Confini degli errori e fallback                                                                                                                                                                    |
 
-### `src/lib/` — Librerie principali (~50 moduli)
+i percorsi API seguono `Route → CORS → Zod validation → optional auth → policy → handler`; vedere [ARCHITECTURE.md](ARCHITECTURE.md) e [API_REFERENCE.md](../reference/API_REFERENCE.md).
 
-| Modulo                                   | Scopo                                                                                                                                                                                                                                                                                                                                     |
-| ---------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `a2a/`                                   | Gestore delle attività del protocollo A2A, competenze (5), streaming                                                                                                                                                                                                                                                                      |
-| `acp/`                                   | Registro degli agenti CLI (rilevamento delle CLI locali — vedere `docs/frameworks/AGENT_PROTOCOLS_GUIDE.md`)                                                                                                                                                                                                                              |
-| `api/`                                   | Funzioni di supporto API condivise (`requireManagementAuth`, convalida)                                                                                                                                                                                                                                                                   |
-| `auth/`                                  | Sessione, hashing delle password, convalida dei token                                                                                                                                                                                                                                                                                     |
-| `batches/`                               | Gestori dell'API Batches di OpenAI                                                                                                                                                                                                                                                                                                        |
-| `catalog/`                               | Convalida Zod del catalogo dei provider + risoluzione delle funzionalità                                                                                                                                                                                                                                                                  |
-| `cloudAgent/`                            | Agenti cloud (Codex Cloud, Devin, Jules) — vedere `docs/frameworks/CLOUD_AGENT.md`                                                                                                                                                                                                                                                        |
-| `combos/`                                | Risoluzione delle combinazioni + funzioni di supporto per il riordinamento                                                                                                                                                                                                                                                                |
-| `audit/`                                 | Funzioni di supporto per il feed delle attività: `highLevelActions.ts` (elenco consentito + `isHighLevelAction()`), `activityIcons.ts` (mappa azione → icona/verbo), `timeline.ts` (groupByDay/relativeTime) — vedere `docs/architecture/MONITORING_SECTIONS.md`                                                                          |
-| `compliance/`                            | Registro di audit + audit dei provider — vedere `docs/security/COMPLIANCE.md`                                                                                                                                                                                                                                                             |
-| `compression/`                           | Codice di raccordo per il motore di compressione (i motori si trovano in `open-sse/services/compression/`)                                                                                                                                                                                                                                |
-| `config/`                                | Funzioni di supporto per la configurazione in fase di esecuzione                                                                                                                                                                                                                                                                          |
-| `db/`                                    | Oltre 120 moduli DB di dominio + 168 migrazioni (per SQLite, passare sempre da qui)                                                                                                                                                                                                                                                       |
-| `quota/`                                 | Motore di condivisione delle quote: `dimensions.ts` (tipi/Zod), `types.ts` (interfaccia QuotaStore), `sqliteQuotaStore.ts`, `redisQuotaStore.ts`, `storeFactory.ts`, `fairShare.ts`, `burnRate.ts`, `planResolver.ts`, `planRegistry.ts`, `saturationSignals.ts`, `enforce.ts`, `spendRecorder.ts` — vedere `docs/routing/QUOTA_SHARE.md` |
-| `radar/`                                 | Client del catalogo dei modelli gratuiti Radar: `feedSchema.ts`, `pinnedKeys.ts`, `verify.ts`, `sync.ts`, `applyFeed.ts`, `index.ts` (`getRadarCatalog()`) — consulta `docs/frameworks/RADAR.md`                                                                                                                                          |
-| `display/`                               | Funzioni di supporto per la formattazione dell'interfaccia utente (costo, latenza, ecc.)                                                                                                                                                                                                                                                  |
-| `embeddings/`                            | Funzioni di supporto per il servizio di embedding                                                                                                                                                                                                                                                                                         |
-| `env/`                                   | Analisi e convalida delle variabili di ambiente                                                                                                                                                                                                                                                                                           |
-| `evals/`                                 | Framework di valutazione (suite, esecutore, runtime) — consulta `docs/frameworks/EVALS.md`                                                                                                                                                                                                                                                |
-| `guardrails/`                            | Mascheramento delle informazioni personali, protezione dalla prompt injection, bridge per la visione — consulta `docs/security/GUARDRAILS.md`                                                                                                                                                                                             |
-| `jobs/`                                  | Processi in background (simili a cron)                                                                                                                                                                                                                                                                                                    |
-| `memory/`                                | Memoria conversazionale (RRF ibrido SQLite FTS5 + sqlite-vec + Qdrant di livello 2) — consulta `docs/frameworks/MEMORY.md`                                                                                                                                                                                                                |
-| `memory/embedding/`                      | Livello di embedding multi-sorgente: `index.ts` (risolutore), `remote.ts`, `staticPotion.ts`, `transformersLocal.ts`, `cache.ts`, `types.ts` (piano 21)                                                                                                                                                                                   |
-| `memory/vectorStore.ts`                  | Wrapper di sqlite-vec v0.1.9 — KNN a forza bruta + RRF ibrido (FTS5 + vettore, k=60). Inizializzazione differita, con degradazione controllata quando sqlite-vec non è disponibile. (piano 21)                                                                                                                                            |
-| `memory/reindex.ts`                      | `runReindexBatch()` — elabora in background i ricordi con `needs_reindex=1`; chiamato da `POST /api/memory/reindex` e dal percorso di backfill differito. (piano 21)                                                                                                                                                                      |
-| `monitoring/`                            | Controlli di integrità, emissione di metriche                                                                                                                                                                                                                                                                                             |
-| `oauth/`                                 | Flussi OAuth/di importazione per 22 moduli provider (agy, antigravity, claude, cline, codebuddy-cn, codex, cursor, devin-desktop, ghe-copilot, github, gitlab-duo, grok-cli-oauth, grok-cli, kilocode, kimi-coding, kiro, openference, qoder, trae, xai-oauth, zed-hosted, zed)                                                           |
-| `plugins/`                               | Registro dei plugin                                                                                                                                                                                                                                                                                                                       |
-| `promptCache/`                           | Punti di interruzione della cache dei prompt in stile Anthropic                                                                                                                                                                                                                                                                           |
-| `skills/`                                | Framework delle skill (integrate + marketplace + SkillsSH) — consulta `docs/frameworks/SKILLS.md`                                                                                                                                                                                                                                         |
-| `playground/`                            | Helper condivisi di Playground Studio: `codeExport.ts` (generatore curl/Python/TS), `promptImprover.ts` (generatore di meta-prompt), `streamMetrics.ts` (TTFT/TPS puri), `types.ts` (tabella dei prezzi) — consulta `docs/frameworks/PLAYGROUND_STUDIO.md`                                                                                |
-| `webhookDispatcher.ts`                   | Invio di webhook con HMAC — consulta `docs/frameworks/WEBHOOKS.md`                                                                                                                                                                                                                                                                        |
-| `cloudflaredTunnel.ts`, `ngrokTunnel.ts` | Gestori dei tunnel — consulta `docs/ops/TUNNELS_GUIDE.md`                                                                                                                                                                                                                                                                                 |
-| `cloudSync.ts`, `initCloudSync.ts`       | Sincronizzazione cloud opzionale dello stato                                                                                                                                                                                                                                                                                              |
-| `localDb.ts`                             | Modulo barrel di riesportazione per i moduli db (nessuna logica — solo riesportazioni)                                                                                                                                                                                                                                                    |
-| `cacheLayer.ts`, `idempotencyLayer.ts`   | Caching delle richieste + idempotenza                                                                                                                                                                                                                                                                                                     |
-| (~30 altri file di primo livello)        | Helper specializzati (logEnv, modelsDevSync, piiSanitizer, ecc.)                                                                                                                                                                                                                                                                          |
+Le schermate Radar sono visibili per impostazione predefinita. La sincronizzazione dei feed inizia dopo il consenso dalla schermata Radar o Livelli gratuiti. Vedere [Attivazione del radar](../frameworks/RADAR.md#flag-radar_enabled-default-off).
 
-### `src/lib/db/` — Database (137 moduli + 193 migrazioni)
+### Librerie server `src/lib/` —
 
-| Sottodirectory            | Scopo                                                                                                                                                                        |
-| ------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `db/core.ts`              | Singleton `getDbInstance()` con journaling WAL                                                                                                                               |
-| `db/migrations/`          | File SQL con versionamento (idempotenti, transazionali). `073_memory_vec.sql` aggiunge `memory_vec_meta` + la colonna `needs_reindex` (piano 21).                            |
-| `db/playgroundPresets.ts` | Modulo CRUD per i preset di Playground Studio (`listPlaygroundPresets`, `getPlaygroundPreset`, `createPlaygroundPreset`, `updatePlaygroundPreset`, `deletePlaygroundPreset`) |
-| `db/memoryVec.ts`         | CRUD per `memory_vec_meta` (active_dim, embedding_signature, last_reset_at, vec_loaded) + `markMemoryNeedsReindex`, `getMemoryReindexQueue`, ecc. (piano 21)                 |
-| `db/<domain>.ts`          | Un modulo per dominio: providers, combos, apiKeys, users, sessions, usage, audit*log, webhooks, skills, memory_entries, cloud_agent_tasks, evals*\*, reasoning_cache, ecc.   |
+Circa 90 sottocartelle più circa 90 moduli di livello superiore. Gruppi principali:
 
-### `src/domain/`
+| Zona                          | Cartelle/file                                                                                                       | Immersione profonda                                                                                                                         |
+| ----------------------------- | ------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------- |
+| Banca dati                    | moduli di dominio `db/` —, `migrations/`, `adapters/`, `repositories/`, `migrationRunner/`                          | [`src/lib/db/AGENTS.md`](../../src/lib/db/AGENTS.md), [DATABASE_GUIDE](../ops/DATABASE_GUIDE.md)                                            |
+| Utilizzo, quota e spesa       | `usage/`, `quota/`, `spend/`                                                                                        | [QUOTA_SHARE](../routing/QUOTA_SHARE.md), [COST_TRACKING](../guides/COST_TRACKING.md)                                                       |
+| Fornitori e modelli           | `providers/`, `providerModels/`, `modelValidation/`, `catalog/`, `radar/`, `freeProxyProviders/`                    | [RADAR.md](../frameworks/RADAR.md), [MODEL-VALIDATION.md](../guides/MODEL-VALIDATION.md)                                                    |
+| OAuth e credenziali           | `oauth/` (fornitori/, servizi/, utils/), `zed-oauth/`, `copilot/`, `cursor/`, `credentialHealth/`                   | `resolvePublicCred()` (doc dell'operatore, non reso pubblico)                                                                               |
+| Sicurezza e governance        | `guardrails/`, `compliance/`, `pii/`, `security/`                                                                   | [GUARDRAILS.md](../security/GUARDRAILS.md), [COMPLIANCE.md](../security/COMPLIANCE.md)                                                      |
+| Funzionalità dell'agente      | `a2a/`, `acp/`, `cloudAgent/`, `memory/`, `skills/`, `agentSkills/`                                                 | [AGENT_PROTOCOLS_GUIDE](../frameworks/AGENT_PROTOCOLS_GUIDE.md), [MEMORY.md](../frameworks/MEMORY.md), [SKILLS.md](../frameworks/SKILLS.md) |
+| Plugin e servizi              | `plugins/`, `services/` (installatori e supervisore di servizi integrati)                                           | [PLUGINS.md](../frameworks/PLUGINS.md), [EMBEDDED-SERVICES.md](../frameworks/EMBEDDED-SERVICES.md)                                          |
+| Routing e resilienza          | `combos/`, `routing/`, `resilience/`, `reasoningRouting/`, `promptCache/`                                           | [RESILIENCE_GUIDE](RESILIENCE_GUIDE.md)                                                                                                     |
+| Proxy e reti                  | `proxyHealth/`, `proxySubscription/`, `proxyRelay/`, `proxyEvents/`, moduli tunnel                                  | [PROXY_GUIDE](../ops/PROXY_GUIDE.md), [TUNNELS_GUIDE](../ops/TUNNELS_GUIDE.md)                                                              |
+| Lavori e pianificazione       | `jobs/`, `jobRegistry/`, `warmupScheduler/`                                                                         |                                                                                                                                             |
+| Osservabilità ed esportazione | `monitoring/`, `logExport/`, `webhooks/`, `audit/`, `events/`                                                       | [LOG-EXPORT.md](../frameworks/LOG-EXPORT.md), [WEBHOOKS.md](../frameworks/WEBHOOKS.md)                                                      |
+| Integrazione CLI e IDE        | `cliTools/`, `cli-helper/`, `vscode/`, `inspector/`, `versionManager/`                                              | [CLI-TOOLS.md](../reference/CLI-TOOLS.md), [VSCODE-COPILOT.md](../guides/VSCODE-COPILOT.md)                                                 |
+| Fonti di contesto             | `localCorpus/`, `notion/`, `obsidian/`                                                                              | [LOCAL_CORPUS_CONTEXT](../frameworks/LOCAL_CORPUS_CONTEXT.md)                                                                               |
+| Altre caratteristiche         | `evals/`, `playground/`, `gamification/`, `telegram/`, `conductor/`, `batches/`, `deploy/`, `transfer/`, `sync/`, … | [EVALS.md](../frameworks/EVALS.md), [PLAYGROUND_STUDIO](../frameworks/PLAYGROUND_STUDIO.md)                                                 |
 
-| Modulo                 | Scopo                                                       |
-| ---------------------- | ----------------------------------------------------------- |
-| `policy.ts`            | Motore delle policy                                         |
-| `fallbackPolicy.ts`    | Albero decisionale di fallback                              |
-| `costRules.ts`         | Regole di calcolo dei costi                                 |
-| `lockoutPolicy.ts`     | Policy di blocco del modello/della connessione              |
-| `tagRouter.ts`         | Routing basato su tag                                       |
-| `comboResolver.ts`     | Risoluzione delle combo (utilizzata dal motore delle combo) |
-| `modelAvailability.ts` | Verifica della disponibilità per modello                    |
-| `assessment/`          | Valutazione del modello (fase 1 di RFC-AUTO-ASSESSMENT)     |
+Moduli di primo livello che vale la pena conoscere:
 
-### `src/server/`
+| File                                                           | Scopo                                                                             |
+| -------------------------------------------------------------- | --------------------------------------------------------------------------------- |
+| `cacheLayer.ts`, `idempotencyLayer.ts`, `semanticCache.ts`     | Caching delle risposte e idempotenza                                              |
+| `webhookDispatcher.ts`                                         | Consegna del webhook firmato HMAC                                                 |
+| `cloudflaredTunnel.ts`, `ngrokTunnel.ts`, `tailscaleTunnel.ts` | Gestori delle gallerie                                                            |
+| `tokenHealthCheck*.ts`, `tokenRefreshCircuit.ts`               | Controlli sullo stato delle credenziali in background e circuito di aggiornamento |
+| `streamingPiiTransform.ts`, `streamingCredentialTransform.ts`  | Disinfettanti di risposta in streaming                                            |
+| `gracefulShutdown.ts`, `serverLifecycle.ts`                    | Ciclo di vita del processo                                                        |
+| `*.stub.ts`                                                    | Stub del profilo di build scambiati dagli alias in `next.config.mjs`              |
 
-| Modulo   | Scopo                                                                                                         |
-| -------- | ------------------------------------------------------------------------------------------------------------- |
-| `authz/` | Pipeline di autorizzazione: `classify` → `policies` → `enforce` — consulta `docs/architecture/AUTHZ_GUIDE.md` |
-| `cors/`  | Configurazione CORS                                                                                           |
-| `auth/`  | Middleware di sessione                                                                                        |
+### database `src/lib/db/` —
 
-### `src/shared/`
+| Sentiero              | Scopo                                                                                                                                      |
+| --------------------- | ------------------------------------------------------------------------------------------------------------------------------------------ |
+| `db/core.ts`          | `getDbInstance()` singleton (WAL journaling)                                                                                               |
+| `db/migrations/`      | Migrazioni `.sql` numerate e idempotenti (236 file al momento della scrittura; numerazione delle guardie `check-migration-numbering.mjs` ) |
+| `db/migrationRunner/` | Corridore di migrazione                                                                                                                    |
+| `db/adapters/`        | adattatori driver SQLite (better-sqlite3, node:sqlite, bun:sqlite, sql.js)                                                                 |
+| `db/repositories/`    | Implementazioni del repository SQLite (combo, preimpostazioni del parco giochi, configurazione del routing)                                |
+| `db/<domain>.ts`      | Circa 175 moduli di dominio (provider, combo, apiKeys, impostazioni, utilizzo, ...) — li importa sempre direttamente                       |
 
-| Modulo                           | Scopo                                                                         |
-| -------------------------------- | ----------------------------------------------------------------------------- |
-| `constants/providers.ts`         | **355 provider** con validazione Zod (fonte autorevole)                       |
-| `constants/cliTools.ts`          | Registro degli strumenti CLI esterni                                          |
-| `constants/routingStrategies.ts` | **19 strategie di routing** con priorità                                      |
-| `constants/publicApiRoutes.ts`   | Route che richiedono l'autenticazione Bearer (anziché di gestione)            |
-| `constants/upstreamHeaders.ts`   | Elenco di esclusione degli header per le richieste upstream                   |
-| `validation/schemas.ts`          | ~80 schemi Zod (unica fonte autorevole per i contratti API)                   |
-| `validation/helpers.ts`          | Helper di validazione Zod (`validateBody`, ecc.)                              |
-| `types/`                         | Tipi TS condivisi                                                             |
-| `contracts/`                     | Contratti API pubblici (utilizzati da `files:` in `package.json`)             |
-| `utils/circuitBreaker.ts`        | Circuit breaker dei provider (vedere `docs/architecture/RESILIENCE_GUIDE.md`) |
-| `utils/apiAuth.ts`               | Validazione delle chiavi API e verifica degli ambiti                          |
-| `utils/fetchTimeout.ts`          | Wrapper di timeout/interruzione per le richieste fetch upstream               |
-| `utils/releaseNotes.ts`          | Parser degli annunci v2/legacy chiusi, localizzazione e rimozione per ID      |
+### `src/domain/`, `src/server/`, `src/shared/`
+
+| Sentiero                                                       | Scopo                                                                                                                                                                   |
+| -------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `domain/policyEngine.ts`                                       | Motore politico                                                                                                                                                         |
+| `domain/fallbackPolicy.ts`, `lockoutPolicy.ts`, `costRules.ts` | Decisioni di fallback, politica di lockout, regole di costo                                                                                                             |
+| `domain/quotaCache*.ts`, `quotaSnapshot*.ts`                   | Cache delle quote e persistenza degli snapshot                                                                                                                          |
+| `domain/assessment/`                                           | Valutazione del modello (valutatore, classificatore, auto-guaritore)                                                                                                    |
+| `server/authz/`                                                | Autorizzazione pipeline e protezione del percorso (`routeGuard.ts`) — vedere [AUTHZ_GUIDE.md](AUTHZ_GUIDE.md), [ROUTE_GUARD_TIERS.md](../security/ROUTE_GUARD_TIERS.md) |
+| `server/origin/`, `server/cors/`                               | Public/MCP/WS risoluzione dell'origine e CORS — vedere [CORS.md](../security/CORS.md)                                                                                   |
+| `server/ws/`                                                   | Server WebSocket dashboard live                                                                                                                                         |
+| `shared/components/`                                           | Componenti e adattatori del dashboard su `packages/ui-kit` — vedere [DESIGN_SYSTEM.md](DESIGN_SYSTEM.md)                                                                |
+| `shared/constants/`                                            | Catalogo dei provider (`providers.ts`), strategie di routing, strumenti CLI, mappa delle icone, lista negata di intestazioni upstream,...                               |
+| `shared/validation/`                                           | Schemi Zod e aiutanti di convalida                                                                                                                                      |
+| `shared/utils/`                                                | Interruttore automatico, autenticazione chiave API, timeout di recupero, flag di funzionalità,...                                                                       |
+| `shared/middleware/`, `network/`, `services/`, `hooks/`        | Middleware per l'ammissione alla chat, assistenti di rete, servizi client, hook React                                                                                   |
 
 ---
 
-## `open-sse/` — Workspace del motore di streaming
+## `open-sse/` — area di lavoro del motore di streaming
 
-Workspace npm separato (`@omniroute/open-sse`). Gestisce l'elaborazione delle richieste e l'esecuzione dei provider.
+npm workspace `@omniroute/open-sse` (circa 2.390 file tracciati). Esegue l'elaborazione della richiesta e l'esecuzione del provider. Panoramica: [OPEN_SSE_ARCHITECTURE.md](../frameworks/OPEN_SSE_ARCHITECTURE.md).
 
 ```
 open-sse/
-├── handlers/            # 16 file (12 handler + 4 helper): chatCore, responsesHandler, embeddings, audio, immagini, video, musica, rerank, moderazioni, ricerca, ecc.
-├── executors/           # 67 executor specifici per provider (estendono BaseExecutor)
-├── translator/          # Convertitori di formato (9 per le richieste, 9 per le risposte, 9 helper)
-├── transformer/         # API Responses ↔ Chat Completions (TransformStream)
-├── services/            # ~80+ moduli di servizio (combo, accountFallback, autoCombo, reasoningCache, claude code/chatgpt stealth, modelDeprecation, taskAwareRouter, workflowFSM, ecc.)
-├── mcp-server/          # Server MCP (110 strumenti, 3 trasporti, 33 ambiti)
-├── config/              # Registri di provider/modelli, configurazione degli header, alias dei modelli
-├── utils/               # Client TLS, fetch/dispatcher proxy, helper di rete
-├── index.ts             # Punto di ingresso del workspace
-├── package.json         # Manifest del workspace
-├── tsconfig.json        # Configurazione TS del workspace
-└── types.d.ts           # Dichiarazioni dei tipi del workspace
+├── handlers/       # Request handlers: chatCore.ts + chatCore/, responses, embeddings, audio, imageGeneration/,
+│                   #   videoGeneration/, search/, fal/, mediaGeneration/, sseParser/, responseSanitizer/, …
+├── executors/      # Provider-specific HTTP dispatch, registered in executors/registry.ts; base/ holds shared recovery helpers
+├── translator/     # Format conversion: request/, response/, helpers/, image/, registry.ts, bootstrap.ts
+├── transformer/    # responsesTransformer.ts (Responses API ↔ Chat Completions TransformStream)
+├── services/       # Combo routing, rate limits, fallback, caching, usage, token refresh, compression (see below)
+├── config/         # Provider registry (config/providers/registry/<id>/), constants, model/media registries
+├── mcp-server/     # MCP server: tools/, schemas/, toolSearch/, transports, audit, scopes, __tests__/
+├── utils/          # Stream, error, TLS, proxy-fetch and logging utilities
+├── vendor/         # codex-chatgpt-web/ — vendored adapter (provenance in vendor.json)
+├── lib/            # DeepSeek proof-of-work worker and hash
+├── shared/         # zedAuth.ts
+├── index.ts        # Workspace entry
+└── package.json · tsconfig.json · types.d.ts
 ```
+
+### `open-sse/services/`
+
+| Sentiero                                                                                       | Scopo                                                                                                                                                                      |
+| ---------------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `combo.ts` + `combo/`                                                                          | Strategie di routing combinate — vedere [AUTO-COMBO.md](../routing/AUTO-COMBO.md)                                                                                          |
+| `autoCombo/`                                                                                   | Punteggio Auto-Combo e pacchetti modalità                                                                                                                                  |
+| `accountFallback.ts` + `accountFallback/`                                                      | Raffreddamento della connessione e blocco del modello — vedere [RESILIENCE_GUIDE.md](RESILIENCE_GUIDE.md)                                                                  |
+| `rateLimitManager.ts` + `rateLimitManager/`                                                    | Monitoraggio del limite di velocità e analisi dell'intestazione                                                                                                            |
+| `compression/`                                                                                 | Motori di compressione (`engines/`), pacchetti di regole (`rules/`), `eval/`, `harness/`, `riskGate/` — vedere [COMPRESSION_GUIDE.md](../compression/COMPRESSION_GUIDE.md) |
+| `tokenRefresh/`, `usage/`, `cache/`, `admission/`, `sessionPool/`, `codexAccount/`, `routing/` | Aggiornamento dei token, contabilità dell'utilizzo, memorizzazione nella cache, corsie di ammissione, pool di sessioni, account Codex, assistenti di routing               |
+| `__tests__/`                                                                                   | Suite Vitest co-localizzate (raccolte dalle configurazioni Vitest )                                                                                                        |
+| `AGENTS.md`                                                                                    | Guida dell'agente per questa cartella                                                                                                                                      |
+
+Modello: un modulo grande `X.ts` accanto a una cartella `X/` significa che il modulo è stato suddiviso in file più piccoli (`handlers/chatCore.ts` + `handlers/chatCore/`, `services/combo.ts` + `services/combo/`).
 
 ### `open-sse/mcp-server/`
 
-| Percorso                    | Scopo                                                                                          |
-| --------------------------- | ---------------------------------------------------------------------------------------------- |
-| `server.ts`                 | Ciclo di vita del server MCP (trasporti stdio + HTTP)                                          |
-| `httpTransport.ts`          | Trasporti HTTP Streamable + SSE (`/api/mcp/sse`, `/api/mcp/stream`)                            |
-| `audit.ts`                  | Registrazione degli audit nella tabella `mcp_tool_audit`                                       |
-| `scopeEnforcement.ts`       | Validazione dell'ambito per ogni strumento                                                     |
-| `runtimeHeartbeat.ts`       | Heartbeat di integrità in `DATA_DIR/runtime/mcp-heartbeat.json`                                |
-| `descriptionCompressor.ts`  | Comprime i metadati delle descrizioni degli strumenti per risparmiare contesto                 |
-| `schemas/tools.ts`          | 36 definizioni di strumenti di base + ambiti                                                   |
-| `tools/advancedTools.ts`    | Implementazioni degli strumenti avanzati                                                       |
-| `tools/memoryTools.ts`      | 3 strumenti di memoria (ricerca/aggiunta/cancellazione)                                        |
-| `tools/skillTools.ts`       | 4 strumenti per le skill (elenco/abilitazione/esecuzione/esecuzioni)                           |
-| `tools/compressionTools.ts` | 5 strumenti di compressione                                                                    |
-| `README.md`                 | README interno del server MCP (con collegamento incrociato da `docs/frameworks/MCP-SERVER.md`) |
+| Sentiero              | Scopo                                                                                                  |
+| --------------------- | ------------------------------------------------------------------------------------------------------ |
+| `server.ts`           | Ciclo di vita del server MCP                                                                           |
+| `httpTransport.ts`    | Trasporti HTTP e SSE streaming                                                                         |
+| `scopeEnforcement.ts` | Controlli dell'ambito per strumento                                                                    |
+| `audit.ts`            | Registrazione di controllo delle chiamate agli strumenti                                               |
+| `schemas/`            | Definizioni e ambiti degli strumenti                                                                   |
+| `tools/`              | Implementazioni degli strumenti (memoria, competenze, compressione, ...)                               |
+| `toolSearch/`         | Ricerca degli strumenti                                                                                |
+| `README.md`           | Note sull'architettura interna; il catalogo completo è in [MCP-SERVER.md](../frameworks/MCP-SERVER.md) |
 
 ---
 
-## `electron/` — Wrapper desktop
+## spazi di lavoro `packages/` — npm
 
-| File             | Scopo                                                                                                    |
-| ---------------- | -------------------------------------------------------------------------------------------------------- |
-| `main.js`        | Processo principale Electron (BrowserWindow, server Next.js incorporato, tray, aggiornamento automatico) |
-| `preload.js`     | Bridge IPC (contextBridge → `window.omniroute`)                                                          |
-| `package.json`   | Configurazione electron-builder + dipendenze Electron 41 + electron-builder 26.10                        |
-| `assets/`        | Icone dell'app (Windows .ico, macOS .icns, Linux .png)                                                   |
-| `dist-electron/` | Output della build (ignorato da git)                                                                     |
-| `types.d.ts`     | Dichiarazioni dei tipi per il bridge del renderer                                                        |
-| `README.md`      | README interno di Electron (vedere anche `docs/guides/ELECTRON_GUIDE.md`)                                |
+| Sentiero                 | Scopo                                                                                                                                                                                                                                                                                                                                 |
+| ------------------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `packages/ui-kit/`       | `@omniroute/ui-kit`: snapshot fornito dal fornitore del kit Keak CI UI, utilizzato come sorgente. `UPSTREAM.md` blocca il commit upstream, `PATCHES.md` elenca le patch locali. `src/` è sincronizzato solo da `scripts/dev/sync-ui-kit.sh` e custodito da `npm run check:ui-kit-snapshot`. Vedi [DESIGN_SYSTEM.md](DESIGN_SYSTEM.md) |
+| `packages/browser-pool/` | `@omniroute/browser-pool`: interfacce e implementazione del pool di browser (`packages/browser-pool/src/index.ts`, `packages/browser-pool/src/interfaces.ts`). Elencato in `workspaces`; il pool di browser di runtime utilizzato dal gateway risiede in `open-sse/services/`                                                         |
 
----
+## `@omniroute/` — pacchetti pubblicati separatamente
 
-## `bin/` — CLI
+Queste non sono aree di lavoro npm. Ognuno ha il proprio `package.json` e il proprio file di blocco; la cartella viene fornita nel tarball `omniroute` (`files: ["@omniroute/"]`).
 
-| File                                                                                                        | Scopo                                                                                                                                              |
-| ----------------------------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `omniroute.mjs`                                                                                             | Punto di ingresso principale della CLI — `omniroute serve`, `omniroute setup`, `omniroute doctor`, `omniroute providers`, `omniroute combos`, ecc. |
-| `reset-password.mjs`                                                                                        | CLI autonoma per la reimpostazione della password                                                                                                  |
-| `cli/commands/setup.mjs`                                                                                    | Procedura guidata di configurazione interattiva e non interattiva                                                                                  |
-| `cli/commands/doctor.mjs`                                                                                   | Diagnostica dello stato del sistema (oltre 8 controlli)                                                                                            |
-| `cli/commands/providers.mjs`                                                                                | Elenco/test/convalida dei provider                                                                                                                 |
-| `cli/{args,data-dir,encryption,io,provider-catalog,provider-store,provider-test,settings-store,sqlite}.mjs` | Moduli di supporto della CLI                                                                                                                       |
-| `cli/tray/tray.ts`                                                                                          | Integrazione con l'area di notifica di sistema (multipiattaforma: NotifyIcon su Windows, systray2 su macOS/Linux)                                  |
-| `cli/tray/tray.ps1`                                                                                         | Backend PowerShell NotifyIcon (Windows, nessun nuovo file binario)                                                                                 |
-| `cli/tray/autostart.ts`                                                                                     | Avvio automatico multipiattaforma (LaunchAgent / .desktop / registro di sistema)                                                                   |
-| `cli/runtime/sqliteRuntime.mjs`                                                                             | Catena di risoluzione del driver SQLite in 5 passaggi (incluso → runtime → installazione differita → node:sqlite → sql.js)                         |
-| `cli/runtime/magicBytes.mjs`                                                                                | Convalida dei magic byte dei file binari (ELF / Mach-O / Mach-O fat / PE)                                                                          |
-| `cli/runtime/index.mjs`                                                                                     | `warmUpRuntimes()` — pre-risolve i driver durante il postinstall / primo avvio                                                                     |
-| `nodeRuntimeSupport.mjs`                                                                                    | Convalida la versione di Node.js supportata durante l'installazione                                                                                |
+| Sentiero                         | Scopo                                                                                                                                                  |
+| -------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| `@omniroute/opencode-plugin/`    | plugin OpenCode (rilevamento modelli, autenticazione `/connect` ); usato da `omniroute setup-opencode` — vedi [OPENCODE.md](../frameworks/OPENCODE.md) |
+| `@omniroute/opencode-plugin-v2/` | OpenCode plugin per v2 Promise API — vedi [OPENCODE-V2-PLUGIN.md](../guides/OPENCODE-V2-PLUGIN.md)                                                     |
+| `@omniroute/opencode-provider/`  | Generatore di configurazioni statiche; contrassegnato come deprecato nella propria `package.json` a favore di `opencode-plugin`                        |
 
 ---
 
-## `skills/` — Skill pubbliche per agenti
+## `bin/` — CLI e script ops
 
-| File                         | Scopo                                                                                |
-| ---------------------------- | ------------------------------------------------------------------------------------ |
-| `skills/omniroute*/SKILL.md` | 10 manifesti di skill per agenti IA esterni (Claude Desktop, ChatGPT, Cursor, Cline) |
+| Sentiero                                                                    | Scopo                                                                                                                 |
+| --------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------- |
+| `omniroute.mjs`                                                             | Voce principale CLI (`omniroute serve`, `setup`, `doctor`, `providers`, `combo`, …)                                   |
+| `reset-password.mjs`                                                        | `omniroute-reset-password` binario                                                                                    |
+| `mcp-server.mjs`                                                            | punto di ingresso MCP stdio                                                                                           |
+| `antigravity-bridge.mjs`, `chatgpt-web-codex-mcp.mjs`                       | Punti di ingresso ponte ausiliario/ MCP                                                                               |
+| `aliasResolver.mjs`, `aliasResolverHook.mjs`                                | ESM risolve l'hook che mappa gli alias del percorso tsconfig per le installazioni globali                             |
+| `nodeRuntimeSupport.mjs`                                                    | Controllo della versione Node.js supportato                                                                           |
+| `snapshot-data.sh`, `restore-data.sh`, `restore-policies.sh`, `rollback.sh` | Script di ripristino degli incidenti self-host (condividi `_ops-common.sh`)                                           |
+| `cold-start-bench.sh`                                                       | Benchmark di avvio a freddo — vedere [PERF_BASELINE.md](../ops/PERF_BASELINE.md)                                      |
+| `cli/commands/`                                                             | Un modulo per comando CLI (circa 100, comprese le integrazioni `setup-*` )                                            |
+| `cli/api-commands/`                                                         | Generato da `docs/openapi.yaml` da `npm run build:cli-api` — non modificare                                           |
+| `cli/locales/`                                                              | Cataloghi di messaggi CLI (67 lingue)                                                                                 |
+| `cli/tui/`, `cli/tui-components/`                                           | Terminale UI                                                                                                          |
+| `cli/tray/`                                                                 | Vassoio di sistema e avvio automatico (backend Windows PowerShell, vassoio di sistema su macOS/Linux)                 |
+| `cli/runtime/`                                                              | Risoluzione runtime nativa (`sqliteRuntime.mjs`, `magicBytes.mjs`), supervisore del processo                          |
+| `cli/*.mjs`                                                                 | Helper condivisi (argomenti, client API, directory dati, crittografia, archivio provider, archivio impostazioni, ...) |
+| `cli/README.md`, `cli/CONVENTIONS.md`                                       | CLI interni e convenzioni                                                                                             |
 
----
+Vedi [CLI-TOOLS.md](../reference/CLI-TOOLS.md) e [CLI-COMPANION.md](../guides/CLI-COMPANION.md).
 
-## `scripts/` — Script di build e verifica
+## Applicazione desktop `electron/` —
 
-| Script                              | Scopo                                                                                                      |
-| ----------------------------------- | ---------------------------------------------------------------------------------------------------------- |
-| `run-next.mjs`                      | Runner di sviluppo/avvio con caricamento delle variabili d'ambiente                                        |
-| `build-next-isolated.mjs`           | Build autonoma (modalità standalone di Next.js 16)                                                         |
-| `prepublish.ts`                     | Preparazione del pacchetto prima di `npm pack`                                                             |
-| `postinstall.mjs`                   | Creazione automatica di `.env` da `.env.example` alla prima installazione                                  |
-| `sync-env.mjs`                      | Risincronizzazione delle chiavi di `.env` con `.env.example`                                               |
-| `check-cycles.mjs`                  | Rilevamento delle dipendenze circolari                                                                     |
-| `check-route-validation.mjs`        | Verifica che tutte le route API dispongano della validazione Zod                                           |
-| `check-t11-any-budget.mjs`          | Applicazione del limite esplicito di `any` per file                                                        |
-| `check-docs-sync.mjs`               | Verifica della sincronizzazione delle versioni della documentazione (pre-commit esistente)                 |
-| **`check-env-doc-sync.mjs`**        | NUOVO: controllo incrociato delle variabili d'ambiente nel codice, in `.env.example` e in `ENVIRONMENT.md` |
-| **`check-docs-counts-sync.mjs`**    | NUOVO: verifica che i conteggi (esecutori, strategie, OAuth, skill A2A) corrispondano alla documentazione  |
-| **`check-deprecated-versions.mjs`** | NUOVO: segnalazione di versioni/date obsolete nella documentazione                                         |
-| `check-supported-node-runtime.ts`   | Verifica che la versione corrente di Node sia supportata                                                   |
-| `check-pr-test-policy.mjs`          | Applicazione della regola "test obbligatori" per le modifiche al codice di produzione                      |
-| **`gen-provider-reference.ts`**     | NUOVO: generazione automatica di `docs/reference/PROVIDER_REFERENCE.md` dal catalogo                       |
-| `i18n/generate-multilang.mjs`       | Traduzione delle stringhe dell'interfaccia e della documentazione tramite Google Translate                 |
-| `i18n_autotranslate.py`             | Pipeline di traduzione della documentazione basata su LLM                                                  |
-| `validate_translation.py`           | Verifica della traduzione per ogni impostazione locale                                                     |
-| `check_translations.py`             | Verifica delle chiavi i18n lato codice                                                                     |
-| `run-playwright-tests.mjs`          | Runner E2E Playwright                                                                                      |
-| `run-protocol-clients-tests.mjs`    | Runner E2E MCP/A2A                                                                                         |
-| `run-ecosystem-tests.mjs`           | Test dell'ecosistema (integrazione dei provider)                                                           |
-| `test-report-summary.mjs`           | Generazione del riepilogo della copertura in markdown                                                      |
-| `smoke-electron-packaged.mjs`       | Smoke test della build Electron pacchettizzata                                                             |
-| `native-binary-compat.mjs`          | Verifica che le dipendenze native (`better-sqlite3`) corrispondano alla versione Node di Electron          |
-| `validate-pack-artifact.ts`         | Verifica dell'output del pacchetto npm                                                                     |
-| `responses-ws-proxy.mjs`            | Bridge WebSocket per l'API Codex Responses                                                                 |
-| `v1-ws-bridge.mjs`                  | Bridge WebSocket per l'endpoint `/api/v1/ws`                                                               |
-| `standalone-server-ws.mjs`          | Runner del server WS standalone                                                                            |
-| `system-info.mjs`                   | Stampa delle informazioni di sistema/runtime per l'assistenza                                              |
-| `healthcheck.mjs`                   | Controllo di integrità singolo (utilizzato da Docker HEALTHCHECK)                                          |
-| `uninstall.mjs`                     | Script di disinstallazione completa                                                                        |
+| Sentiero                                                   | Scopo                                                                                                         |
+| ---------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------- |
+| `main.js`                                                  | processo principale Electron (finestra, server incorporato, vassoio, aggiornamenti)                           |
+| `preload.js`                                               | IPC bridge esposto al renderer                                                                                |
+| `lib/`                                                     | Ciclo di vita delle finestre, disponibilità del server, watchdog dell'integrità, preferenze del server remoto |
+| `remoteServerPrompt*.js`, `assets/remoteServerPrompt.html` | Finestra di prompt del server remoto                                                                          |
+| `processTree.js`, `sqlite-inspection.js`                   | Aiutanti per la pulizia dei processi secondari e l'ispezione SQLite                                           |
+| `package.json` / `package-lock.json`                       | Configurazione del generatore di elettroni e dipendenze Electron                                              |
+| `assets/`                                                  | Icone dell'app e della barra delle applicazioni (`.ico`, `.icns`, `.png`)                                     |
+| `README.md`                                                | Note interne — vedere [ELECTRON_GUIDE.md](../guides/ELECTRON_GUIDE.md)                                        |
 
----
+## `public/` — risorse statiche
 
-## `docs/` — Documentazione pubblica (7 file radice + 17 sottodirectory)
+| Sentiero                                    | Scopo                                                                                                                        |
+| ------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------- |
+| `providers/`                                | Loghi dei fornitori caricati da id (`/providers/<id>.svg`); provenienza in `config/quality/provider-assets-provenance.jsonl` |
+| `favicon.*`, `apple-touch-icon.*`, `icon-*` | Icone del browser e PWA                                                                                                      |
+| `sw.js`                                     | L'addetto ai servizi — vede [PWA_GUIDE.md](../guides/PWA_GUIDE.md)                                                           |
+| `openapi.yaml`                              | Copia di `docs/openapi.yaml` generata da `npm run gen:public-openapi`                                                        |
+| `images/`, `sponsors/`, `deyin.svg`         | Diagrammi di flusso per livelli, banner dello sponsor, grafica README                                                        |
 
-### Guide principali
+## `skills/` — Competenze dell'agente
 
-| Documento                   | Scopo                                                                                                    |
-| --------------------------- | -------------------------------------------------------------------------------------------------------- |
-| `ARCHITECTURE.md`           | Architettura di alto livello, mappa dei sottosistemi, interfaccia della dashboard                        |
-| `CODEBASE_DOCUMENTATION.md` | Riferimento tecnico: directory, moduli, convenzioni                                                      |
-| `FEATURES.md`               | Matrice delle funzionalità con le novità principali della v3.8                                           |
-| `USER_GUIDE.md`             | Manuale utente (configurazione, modelli, combinazioni, CLI, audio, ecc.)                                 |
-| `API_REFERENCE.md`          | Riferimento degli endpoint API con modello di autenticazione                                             |
-| `openapi.yaml`              | Specifica OpenAPI 3.0 (121 percorsi)                                                                     |
-| `SETUP_GUIDE.md`            | Metodi di installazione (npm, npx, Docker, Electron, Termux, sorgente)                                   |
-| `ENVIRONMENT.md`            | Tutte le variabili d'ambiente (~800 documentate, ~3.050 righe in `.env.example`)                         |
-| `TROUBLESHOOTING.md`        | Errori comuni + problemi noti della v3.8.0                                                               |
-| `RELEASE_CHECKLIST.md`      | Flusso di rilascio completo (skill, husky, commit convenzionali, distribuzione)                          |
-| `COVERAGE_PLAN.md`          | Obiettivi di copertura e stato attuale                                                                   |
-| `FREE_TIERS.md`             | Fornitori selezionati con piano gratuito (oltre 48 gratuiti + 11 OAuth)                                  |
-| `CLI-TOOLS.md`              | Integrazioni CLI esterne + CLI interna OmniRoute                                                         |
-| `I18N.md`                   | Architettura i18n, aggiunta di una lingua, 42 impostazioni locali                                        |
-| `UNINSTALL.md`              | Passaggi per una disinstallazione completa                                                               |
-| `PROVIDER_REFERENCE.md`     | Catalogo **generato automaticamente** di 355 fornitori (rigenerazione: `npm run gen:provider-reference`) |
-
-### Approfondimenti sui sottosistemi
-
-| Documento                                   | Scopo                                                                                                       |
-| ------------------------------------------- | ----------------------------------------------------------------------------------------------------------- |
-| `MCP-SERVER.md`                             | Server MCP: 110 strumenti, 3 trasporti, 33 ambiti, endpoint REST                                            |
-| `A2A-SERVER.md`                             | A2A v0.3: JSON-RPC, 6 skill, helper REST, scheda agente                                                     |
-| `AGENT_PROTOCOLS_GUIDE.md`                  | Guida unificata: A2A vs ACP vs agent cloud                                                                  |
-| `CLOUD_AGENT.md`                            | Orchestrazione di Codex Cloud / Devin / Jules                                                               |
-| `SKILLS.md`                                 | Framework delle skill (integrate + marketplace + SkillsSH + sandbox)                                        |
-| `RADAR.md`                                  | Overlay del catalogo Radar per modelli gratuiti (`RADAR_ENABLED`, disattivato per impostazione predefinita) |
-| `MEMORY.md`                                 | Sistema di memoria (SQLite FTS5 + Qdrant)                                                                   |
-| `EVALS.md`                                  | Framework di valutazione (suite, esecuzioni, rubriche)                                                      |
-| `GUARDRAILS.md`                             | Mascheramento PII, prompt injection, bridge per la visione                                                  |
-| `COMPLIANCE.md`                             | Log di controllo, conservazione, rinuncia tramite noLog                                                     |
-| `WEBHOOKS.md`                               | Recapito dei webhook con firma HMAC                                                                         |
-| `REASONING_REPLAY.md`                       | Cache ibrida memoria/SQLite per `reasoning_content`                                                         |
-| `AUTHZ_GUIDE.md`                            | Pipeline di autorizzazione (`classify` → `policies` → `enforce`)                                            |
-| `RESILIENCE_GUIDE.md`                       | Circuit breaker + periodo di attesa + blocco del modello                                                    |
-| `docs/security/STEALTH_GUIDE.md` (solo git) | Fingerprinting TLS (JA3/JA4), Claude Code CCH, certificato MITM                                             |
-| `AUTO-COMBO.md`                             | Motore Auto Combo (punteggio a 16 fattori, 6 pacchetti di modalità, fabbrica virtuale)                      |
-
-### Compressione
-
-| Documento                       | Scopo                                               |
-| ------------------------------- | --------------------------------------------------- |
-| `COMPRESSION_GUIDE.md`          | Panoramica delle modalità di compressione + roadmap |
-| `COMPRESSION_ENGINES.md`        | Motori Caveman + RTK, contratto del registro        |
-| `COMPRESSION_RULES_FORMAT.md`   | Schema JSON del pacchetto di regole Caveman         |
-| `COMPRESSION_LANGUAGE_PACKS.md` | Inventario dei pacchetti di regole per lingua       |
-| `RTK_COMPRESSION.md`            | Pipeline dichiarativa RTK (49 filtri)               |
-
-### Distribuzione
-
-| Documento                    | Scopo                                                              |
-| ---------------------------- | ------------------------------------------------------------------ |
-| `DOCKER_GUIDE.md`            | Build Docker, profili (base/cli/host/cliproxyapi), sidecar Redis   |
-| `VM_DEPLOYMENT_GUIDE.md`     | Distribuzione generica su VM/VPS (Ubuntu/Debian + nginx + systemd) |
-| `FLY_IO_DEPLOYMENT_GUIDE.md` | Distribuzione su Fly.io (attualmente solo in cinese)               |
-| `TERMUX_GUIDE.md`            | Android headless tramite Termux                                    |
-| `PWA_GUIDE.md`               | Installazione della Progressive Web App + service worker           |
-| `ELECTRON_GUIDE.md`          | Build + firma + distribuzione dell'app desktop                     |
-| `TUNNELS_GUIDE.md`           | Cloudflared + ngrok + Tailscale Funnel                             |
-| `PROXY_GUIDE.md`             | Proxy in uscita a 4 livelli + marketplace 1proxy                   |
-
-### Sottodirectory
-
-| Sottodirectory        | Scopo                                                                                                                                                                                                                    |
-| --------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
-| `docs/i18n/`          | Traduzioni localizzate della documentazione (41 lingue)                                                                                                                                                                  |
-| `docs/screenshots/`   | Risorse grafiche per le guide                                                                                                                                                                                            |
-| `_tasks/superpowers/` | Piani/specifiche di superpowers (`writing-plans`/`brainstorming`) + ricerca — repository isolato con versionamento separato, ignorato da git nell'albero principale. Vedere CLAUDE.md → "Planning & Research Artifacts". |
+46 abilità, una cartella ciascuna con uno `SKILL.md` (`cli-*`, `omni-*`, `config-codex-cli`, `ponytail`), più `skills/README.md`. `src/lib/agentSkills/catalog.ts` li legge in fase di runtime e li espone tramite `/api/agent-skills`, MCP e A2A. La maggior parte dei manifest sono generati da `src/lib/agentSkills/generator.ts` (`scripts/skills/generate-agent-skills.mjs`; `npm run check:agent-skills-sync` controlla la deriva). Vedi [AGENT-SKILLS.md](../frameworks/AGENT-SKILLS.md).
 
 ---
 
-## `tests/` — Suite di test
+## `scripts/` — costruzione, cancelli e attrezzature
 
-| Sottodirectory                       | Tipo                                            | Runner                                        |
-| ------------------------------------ | ----------------------------------------------- | --------------------------------------------- |
-| `tests/unit/`                        | Test unitari (~4.800 file, i più veloci)        | Runner di test nativo di Node                 |
-| `tests/integration/`                 | Test di integrazione multi-modulo + DB          | Runner di test nativo di Node (concorrenza 1) |
-| `tests/e2e/`                         | E2E di UI + flusso di lavoro                    | Playwright                                    |
-| `tests/e2e/protocol-clients.test.ts` | E2E MCP + A2A con client reali                  | Client di protocollo personalizzati           |
-| `tests/e2e/ecosystem.test.ts`        | Integrazione dei provider (con accesso in rete) | Runner di test nativo di Node                 |
+Circa 435 file tracciati. I nuovi script vanno in una delle sottocartelle consentite da `AGENTS.md`; il codice una tantum va in `scripts/ad-hoc/`.
 
----
+```
+scripts/
+├── check-permissions.sh   # Container ENTRYPOINT (copied to /app by the Dockerfile)
+├── postinstall.mjs        # Native-runtime warm-up run after scripts/build/postinstall.mjs
+├── start-ws-server.mjs    # Starts the live-dashboard WebSocket server as a separate process
+├── build/                 # Build, standalone assembly, npm pack/publish, postinstall, MITM, Electron prep
+├── check/                 # Quality gates behind most `npm run check:*` scripts; lib/ holds shared helpers
+├── quality/               # Ratchets, gate manifest, impact map, mutation tooling, release acceptance
+├── ci/                    # Steps invoked only by workflows (Docker publish, Release-Green, scanners)
+├── dev/                   # Dev runners (run-next, Playwright/protocol/ecosystem runners) and runtime helpers shipped in the package
+├── docs/                  # README SVG/diagram generators, OpenAPI module, provider reference, wiki sync
+├── i18n/                  # UI and docs translation pipeline, coverage checks, glossary/, lib/
+├── release/               # Changelog aggregation, contributors, merge train, LTS cut, publish verification
+├── ops/                   # Canary deploy, OpenCode free relay, runner janitor, allowlist sync
+├── perf/                  # Benchmarks and one-off performance A/B scripts
+├── cli/                   # CLI tooling (API-command generator, SSO, CLI smoke tests, media MCP)
+├── homolog/               # Homologation against a running instance + promptfoo config generation
+├── features/              # Feature-triage engine and its lib/
+├── router-eval/           # Offline router evaluation (`npm run eval:router*`)
+├── compression/           # Compression benchmark (`npm run bench:compression`, runs on Bun)
+├── compression-eval/      # Compression quality evaluation (`npm run eval:compression`)
+├── devin-bridge/          # Shell entry points for the Devin bridge (build, launch, tests)
+├── docker/                # Base-path patching for the standalone server inside containers
+├── integrations/          # MarkItDown MCP launchers — see docs/integrations/MARKITDOWN_MCP.md
+├── launchers/             # Double-click launchers and desktop-shortcut creators (Windows/macOS/Linux)
+├── packs/                 # Optional-pack manifest and installer (shipped in the npm package)
+├── test/                  # Live smoke scripts (combo-live, OpenCode/ChatGPT Web)
+├── sre/                   # On-call rotation, log redaction, TCP close analyzer
+├── vps/                   # Start/stop the release runner
+├── skills/                # Agent Skills generator CLI
+├── research/              # Free-tier budget card SVG generator
+└── ad-hoc/                # One-shot diagnostics and migrations
+```
 
-## `public/` — Risorse statiche
+Punti di ingresso utilizzati frequentemente:
 
-| Percorso            | Scopo                                                                |
-| ------------------- | -------------------------------------------------------------------- |
-| `public/` (radice)  | Favicon, robots.txt, manifest, service worker, immagini di marketing |
-| `public/providers/` | Logo dei provider in formato PNG/SVG (utilizzati nella dashboard)    |
+| Copione                                                             | Scopo                                                                                                       |
+| ------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------- |
+| `dev/run-next.mjs`                                                  | corridore `npm run dev` / `npm start`                                                                       |
+| `build/build-next-isolated.mjs`                                     | Compila Next.js dopo il controllo delle dipendenze native in `npm run build` e `npm run build:fast`         |
+| `build/colocate-standalone.mjs`                                     | Raggruppa i lavoratori autonomi dopo che Next.js ha successo in `npm run build`                             |
+| `build/prepublish.ts`                                               | `npm run build:cli`: assembla il npm `dist/`                                                                |
+| `build/postinstall.mjs`                                             | gancio npm `postinstall`                                                                                    |
+| `build/publicOpenApi.mjs`                                           | `npm run gen:public-openapi`                                                                                |
+| `docs/gen-provider-reference.ts`                                    | `npm run gen:provider-reference` (rigenera PROVIDER_REFERENCE.md)                                           |
+| `docs/gen-openapi-module.mjs`                                       | `npm run build:docs` (genera `src/app/docs/lib/openapi.generated.ts`)                                       |
+| `i18n/run-translation.mjs`                                          | `npm run i18n:run` (mirror dei documenti)                                                                   |
+| `i18n/generate-route-namespaces.mjs`                                | `npm run gen:i18n-routes`                                                                                   |
+| `release/aggregate-changelog.mjs`                                   | Piega i frammenti `changelog.d/` in `CHANGELOG.md`                                                          |
+| `check/check-fabricated-docs.mjs`                                   | `npm run check:fabricated-docs` (cancello di precisione doc)                                                |
+| `check/check-tracked-artifacts.mjs`                                 | `npm run check:tracked-artifacts` (blocca i percorsi root `_*` tracciati)                                   |
+| `quality/check-quality-ratchet.mjs`                                 | `npm run quality:ratchet` (cricchetto metrico contro `config/quality/`)                                     |
+| `dev/run-playwright-tests.mjs`                                      | `npm run test:e2e`                                                                                          |
+| `dev/run-protocol-clients-tests.mjs`, `dev/run-ecosystem-tests.mjs` | `npm run test:protocols:e2e`, `npm run test:ecosystem`                                                      |
+| `dev/new-worktree.sh`                                               | Crea un albero di lavoro di sviluppo isolato — vedere [WORKTREE_ISOLATION.md](../ops/WORKTREE_ISOLATION.md) |
+| `dev/sync-ui-kit.sh`                                                | Sincronizza `packages/ui-kit/src` con un commit upstream bloccato                                           |
 
----
+Inventario e politiche dei cancelli: [QUALITY_GATES.md](QUALITY_GATES.md).
 
-## `config/` — Configurazioni statiche + stato dei controlli di qualità
+## `config/` — configurazione con versione e stato del gate
 
-Modelli di configurazione distribuiti insieme alle baseline dei controlli di qualità incluse nel repository
-(spostate qui dalla radice del repository nella v3.8.26 per mantenerla snella).
+| Sentiero                                 | Scopo                                                                                                                                                    |
+| ---------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `i18n.json` / `i18n-schema.json`         | Località supportate (origine del conteggio delle impostazioni locali) e relativo schema                                                                  |
+| `payloadRules.json`                      | Regole sul carico utile a monte (`open-sse/services/payloadRules.ts`)                                                                                    |
+| `cli-tools-manifest.json`                | Manifesto degli strumenti CLI integrabili (`bin/cli/cli-manifest.mjs`)                                                                                   |
+| `alibaba-free-tier-allowlist.json`       | Alibaba lista consentita del modello di livello gratuito                                                                                                 |
+| `ci/toolchain.json`                      | versioni della toolchain CI                                                                                                                              |
+| `quality/quality-baseline.json`          | Linea di base del cricchetto multimetrico (copertura, avvertenze, duplicazione,...)                                                                      |
+| `quality/*-baseline.json`                | Linee di base congelate per porte individuali (complessità, duplicazione, dimensione del file, sezioni di controllo del tipo, rilevamento dei test, ...) |
+| `quality/*-allowlist.json`               | Liste consentite gate (dipendenze, licenze, attribuzione AI, test sui fratelli dimenticati, ...)                                                         |
+| `quality/eslint-suppressions.json`       | Soppressione ESLint congelata applicata da `npm run lint`                                                                                                |
+| `quality/gate-manifest.json`             | Manifesto del gate controllato da `scripts/quality/gate-manifest.mjs`                                                                                    |
+| `quality/vitest-exclusions.json`         | Inventario di quarantena per `vitest.quarantine.config.ts`                                                                                               |
+| `quality/release-acceptance.schema.json` | Schema di prova di rilascio-accettazione — vedere [QUALITY_EVIDENCE_CONTRACT.md](QUALITY_EVIDENCE_CONTRACT.md)                                           |
+| `release/`                               | Riconciliazioni del log delle modifiche e manifest nativo wreq-js, inventario delle licenze e avvisi                                                     |
 
-| Percorso                                      | Scopo                                                                                         |
-| --------------------------------------------- | --------------------------------------------------------------------------------------------- |
-| `config/i18n.json`                            | Elenco delle impostazioni locali + metadati (fonte canonica per il conteggio delle 42 lingue) |
-| `config/i18n-schema.json`                     | Schema JSON per la convalida di `i18n.json`                                                   |
-| `config/payloadRules.json`                    | Regole di sanificazione dei payload upstream                                                  |
-| `config/quality/quality-baseline.json`        | Baseline ratchet multi-metrica (`scripts/quality/check-quality-ratchet.mjs`)                  |
-| `config/quality/complexity-baseline.json`     | Baseline congelata della complessità ESLint (`check-complexity.mjs`)                          |
-| `config/quality/duplication-baseline.json`    | Baseline congelata della duplicazione jscpd (`check-duplication.mjs`)                         |
-| `config/quality/file-size-baseline.json`      | Baseline congelata delle dimensioni per file (`check-file-size.mjs`)                          |
-| `config/quality/test-discovery-baseline.json` | Baseline congelata dei test orfani (`check-test-discovery.mjs`)                               |
-| `config/quality/dependency-allowlist.json`    | Lista consentita delle dipendenze approvate (`check-deps.mjs`)                                |
-| `config/quality/.license-allowlist.json`      | Lista consentita delle licenze SPDX (`check-licenses.mjs`)                                    |
-| `config/quality/quality-metrics.json`         | Metriche temporanee raccolte (generate da `collect-metrics.mjs`; **ignorate da git**)         |
+## Frammenti del log delle modifiche `changelog.d/` —
 
----
-
-## `.github/` — Integrazione con GitHub
-
-| Percorso                           | Scopo                                                              |
-| ---------------------------------- | ------------------------------------------------------------------ |
-| `.github/workflows/`               | Workflow CI/CD di GitHub Actions (lint, test, copertura, rilascio) |
-| `.github/ISSUE_TEMPLATE/`          | Modelli di issue per bug/funzionalità                              |
-| `.github/pull_request_template.md` | Modello per le PR                                                  |
-| `.github/dependabot.yml`           | Configurazione degli aggiornamenti delle dipendenze                |
-
----
-
-## `.husky/` — Hook Git
-
-| File         | Scopo                                                                            |
-| ------------ | -------------------------------------------------------------------------------- |
-| `pre-commit` | Esegue `lint-staged + check-docs-sync + check:any-budget:t11`                    |
-| `pre-push`   | Attualmente disabilitato (commentato). Eseguire manualmente `npm run test:unit`. |
-| `_/`         | Componenti interni di Husky                                                      |
-
----
-
-## `.claude/` — Comandi slash di Claude Code
-
-| File                                                | Scopo                                                                 |
-| --------------------------------------------------- | --------------------------------------------------------------------- |
-| `commands/version-bump-cc.md`                       | `/version-bump-cc` — incremento della versione + changelog automatico |
-| `commands/generate-release-cc.md`                   | `/generate-release-cc` — workflow di rilascio completo                |
-| `commands/deploy-vps-{local,akamai,both}-cc.md`     | Distribuzione su VPS                                                  |
-| `commands/capture-release-evidences-cc.md`          | Registra nel browser le nuove funzionalità come WebP                  |
-| `commands/review-{prs,discussions}-cc.md`           | Triage di PR/discussioni GitHub                                       |
-| `commands/{review-issues,implement-features}-cc.md` | Workflow per le issue                                                 |
-| `settings.local.json`                               | Impostazioni di Claude Code specifiche per il progetto                |
-
----
-
-## `.agents/` — Workflow generici per agenti (Codex / Cursor / ecc.)
-
-| Percorso                 | Scopo                                                        |
-| ------------------------ | ------------------------------------------------------------ |
-| `workflows/*-ag.md`      | 11 definizioni di workflow (replica di `.claude/commands/`)  |
-| `skills/<name>/SKILL.md` | 9 definizioni di competenze con note di esecuzione per Codex |
-
-> **Nota:** I workflow e i comandi sono attualmente identici byte per byte. Se `.agents/` è destinata a un runtime di agente diverso (Codex), le varianti devono differenziarsi in modo significativo.
-
----
-
-## `_ideia/`, `_mono_repo/`, `_references/`, `_tasks/` — Esterni all'albero principale
-
-Queste directory con prefisso underscore contengono materiale non destinato alla distribuzione:
-
-- **`_ideia/`** — note di progettazione (categorie defer / notfit / viable)
-- **`_mono_repo/`** — sottoprogetti storici (omnirouteCloud, omnirouteSite, vscode-extension)
-- **`_references/`** — cloni di sola lettura di progetti OSS correlati (LiteLLM, 9router, ClawRouter, CLIProxyAPI, modelrelay, new-api, ecc.) per riferimenti incrociati durante lo sviluppo
-- **`_tasks/`** — file informali di tracciamento delle attività per ogni rilascio
-
-Non incluse nell'output di `npm pack`. Vedere `.npmignore`.
+Uno PR aggiunge un frammento invece di modificare `CHANGELOG.md`: `features/`, `fixes/` o `maintenance/`, chiamato `<PR-number>-<slug>.md`. Al momento del rilascio `scripts/release/aggregate-changelog.mjs` li ripiega in `CHANGELOG.md` e li cancella; `npm run check:changelog-integrity` li convalida. Dettagli in `changelog.d/README.md`.
 
 ---
 
-## Generati / Ignorati da Git
+## `docs/` — documentazione pubblica
 
-| Percorso               | Scopo                               |
-| ---------------------- | ----------------------------------- |
-| `node_modules/`        | Dipendenze npm                      |
-| `.next/`               | Output della build di Next.js       |
-| `coverage/`            | Report di copertura c8              |
-| `logs/`                | Log di runtime                      |
-| `package/`             | Area di staging per npm pack        |
-| `.playwright-mcp/`     | Artefatti di test di Playwright MCP |
-| `.issues/`             | Cache locale delle issue            |
-| `tsconfig.tsbuildinfo` | Cache incrementale di TS            |
+Le sezioni elencate in `source.config.ts` vengono compilate nel sito `/docs` (escluse alcune pagine di sicurezza riservate agli operatori); `docs/meta.json` imposta l'ordine della barra laterale. Inizia da [README.md](../README.md).
+
+| Sentiero                | Contenuto                                                                                                                                                       |
+| ----------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `getting-started/`      | Avvio rapido, host autonomo, fornitori, livelli gratuiti, Auto-Combo e guide sui cookie Web                                                                     |
+| `guides/`               | Guide per operatori e sviluppatori: installazione, Docker, Electron, PWA, Termux, CLIs, i18n, risoluzione dei problemi, guida per l'utente                      |
+| `architecture/`         | Architettura, riferimento alla base di codice, ricette di modifica, autorizzazione, resilienza, porte di qualità, sistema di progettazione, questa mappa        |
+| `reference/`            | Riferimento API, variabili di ambiente, flag di funzionalità, strumenti CLI, livelli gratuiti, riferimento al provider generato, provider rimossi               |
+| `frameworks/`           | MCP, A2A, ACP, competenze, memoria, plugin, agenti cloud, webhook, valutazioni, esportazione di log, Radar, Playground, …                                       |
+| `routing/`              | Auto-Combo, ragionamento replay/routing, quota share, scala di abbonamento, rigoroso costo zero, …                                                              |
+| `security/`             | Guardrail, sanificazione degli errori, CORS, SSO, politica di uscita, livelli di protezione del percorso, catena di fornitura,...                               |
+| `compression/`          | Guida alla compressione, motori, RTK, formato delle regole, pacchetti lingua, modifica del contesto                                                             |
+| `ops/`                  | Flusso di rilascio, ramificazione, merge train, distribuzione (VM, Fly.io, Kubernetes), database, proxy, alberi di lavoro, dettagli sulle regole rigide         |
+| `providers/`            | Guide per fornitore (Claude Code, ChatGPT Web, Cursor, GitHub Copilot, …)                                                                                       |
+| `comparison/`           | OmniRoute rispetto alle alternative                                                                                                                             |
+| `integrations/`         | Note di integrazione (fal.ai nativo, MarkItDown MCP); non compilato in `/docs`                                                                                  |
+| `openapi.yaml`          | fonte OpenAPI ; alimenta `src/app/docs/lib/openapi.generated.ts`, `public/openapi.yaml` e `bin/cli/api-commands/`                                               |
+| `diagrams/`             | Fonti della sirena (`.mmd`), resi SVGs (`exported/`) e README SVGs da `scripts/docs/gen-readme-*`                                                               |
+| `assets/`               | Flag linguistico SVGs e altre risorse README                                                                                                                    |
+| `screenshots/`          | Schermate utilizzate da README e guide                                                                                                                          |
+| `i18n/`                 | Mirror tradotti: una cartella per locale (66) con documenti root e un sottoinsieme `docs/` ; prodotto da `npm run i18n:run` — vedi [I18N.md](../guides/I18N.md) |
+| `*.md` di primo livello | `README.md` (indice dei documenti), `DEVELOPER-ENVIRONMENT.md` e alcune note autonome                                                                           |
+
+Punti di ingresso chiave: [ARCHITECTURE.md](ARCHITECTURE.md), [CODEBASE_DOCUMENTATION.md](CODEBASE_DOCUMENTATION.md), [MODIFICATION_SCENARIOS.md](MODIFICATION_SCENARIOS.md), [ENVIRONMENT.md](../reference/ENVIRONMENT.md), [PROVIDER_REFERENCE.md](../reference/PROVIDER_REFERENCE.md) (generato da `npm run gen:provider-reference`).
+
+---
+
+## suite di test `tests/` —
+
+Circa 9.670 file tracciati. I file di test appartengono qui, non nella root del progetto. Eccezioni: le cartelle `__tests__/` co-localizzate in `src/` e `open-sse/` raccolte dalle configurazioni Vitest.
+
+| Sentiero                                               | Contenuto                                                                                                                                                                           | Corridore                                                                               |
+| ------------------------------------------------------ | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------- |
+| `tests/unit/`                                          | Unit test (oltre 9.000 file): molti al livello più alto, più cartelle di dominio (`ui/`, `compression/`, `build/`, `guardrails/`, `db/`, `cli/`, `api/`, `dashboard/`, `combo/`, …) | Test runner del nodo (`npm run test:unit`); `*.tsx` tramite `test:vitest:ui`            |
+| `tests/unit/serial/`                                   | I test sensibili alla CPU vengono eseguiti con la concorrenza 1                                                                                                                     | `npm run test:unit:serial`                                                              |
+| `tests/unit/autoCombo/`, `tests/unit/api/**/*.spec.ts` | Vitest suite all'interno dell'albero delle unità                                                                                                                                    | `npm run test:vitest`                                                                   |
+| `tests/integration/`                                   | Test di integrazione multimodulo e DB ; `combo-matrix/`, `combo-live/`, `services/`                                                                                                 | `npm run test:integration`, `test:combo:matrix`, `test:combo:live`, `test:services:int` |
+| `tests/e2e/`                                           | Playwright `*.spec.ts` + suite dal vivo `ecosystem.test.ts`, `protocol-clients.test.ts`                                                                                             | `npm run test:e2e`, `test:ecosystem`, `test:protocols:e2e`                              |
+| `tests/boundary/`                                      | `*.live.test.ts` contro un'istanza in esecuzione                                                                                                                                    | `npm run test:boundary:live`                                                            |
+| `tests/homolog/`                                       | Suite di omologazione (`api/`, `ui/` con la propria configurazione Playwright )                                                                                                     | `npm run homolog` — vedi [HOMOLOGATION.md](../ops/HOMOLOGATION.md)                      |
+| `tests/load/`                                          | Caricare e assorbire gli script (k6)                                                                                                                                                | Flusso di lavoro di resilienza notturna                                                 |
+| `tests/_setup/`                                        | `--import` /file di installazione (dir dati isolata, guardia di uscita, polyfill Vitest UI )                                                                                        | Caricato dai corridori                                                                  |
+| `tests/_helpers/`, `tests/helpers/`                    | Supporti di test condivisi (golden snapshot, sessioni di gestione,...)                                                                                                              | Importato dai test                                                                      |
+| `tests/fixtures/`                                      | Dati delle attrezzature e attrezzature del processo figlio                                                                                                                          | Importato dai test                                                                      |
+| `tests/snapshots/`                                     | Lime d'oro per `tests/helpers/goldenSnapshot.ts`                                                                                                                                    | Importato dai test                                                                      |
+| `tests/manual/`                                        | `.http` per le chiamate REST manuali                                                                                                                                                | Manuale                                                                                 |
+| `tests/security/`                                      | Script della shell di sicurezza                                                                                                                                                     | Dispositivi manuali/per test unitari                                                    |
+| `tests/types/`                                         | Infissi contract a livello di tipologia                                                                                                                                             | —                                                                                       |
+
+Matrice completa: `CONTRIBUTING.md` → "Running Tests" e [COVERAGE_PLAN.md](../ops/COVERAGE_PLAN.md).
+
+---
+
+## `deploy/` — Kubernetes
+
+| Sentiero                                           | Scopo                                                                                                                |
+| -------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------- |
+| `deploy/helm/omniroute/`                           | Grafico timone (`Chart.yaml`, `values.yaml`, modelli per distribuzione, servizio, ingresso, PVC, segreto, configmap) |
+| `deploy/kubernetes/base/`                          | Base Kustomize (spazio dei nomi, distribuzione, servizio, PVC, configmap, `secret.example.yaml`)                     |
+| `deploy/kubernetes/overlays/k3s/`, `overlays/k8s/` | Overlay specifici del cluster (ingresso, classe di archiviazione, risorse, sonde)                                    |
+
+Vedi [KUBERNETES_DEPLOYMENT_GUIDE.md](../ops/KUBERNETES_DEPLOYMENT_GUIDE.md).
+
+## `docker/` — immagini ausiliarie
+
+| Sentiero                            | Scopo                                                                                                                             |
+| ----------------------------------- | --------------------------------------------------------------------------------------------------------------------------------- |
+| `docker/chatgpt-web-codex-browser/` | Immagine del browser headless con un proxy CDP per l'esecutore Web ChatGPT — vedere [CHATGPT_WEB.md](../providers/CHATGPT_WEB.md) |
+| `docker/devin-bridge/`              | Immagine del bridge Devin, composizione del file, mock e protezione della rete                                                    |
+| `docker/vnc-browser/`               | Chromium con VNC per sessioni browser interattive                                                                                 |
+
+L'immagine principale è la radice `Dockerfile`; vedere [DOCKER_GUIDE](../guides/DOCKER_GUIDE.md)
+
+## `contrib/` — ricette della community (non ufficialmente supportate)
+
+| Sentiero                | Scopo                                                                                                                                                            |
+| ----------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `contrib/podman/`       | Quadlet Podman (contenitore, volume, rete, Redis)                                                                                                                |
+| `contrib/vps/`          | VPS `compose.yaml` + `.env.example`                                                                                                                              |
+| `contrib/windows/`      | Lanciatori `.bat` per l'esecuzione da un checkout Windows                                                                                                        |
+| `contrib/session-sync/` | README per un'estensione del browser di sincronizzazione della sessione di terze parti — vedere [SESSION-SYNC-EXTENSION.md](../guides/SESSION-SYNC-EXTENSION.md) |
+
+## `examples/`
+
+| Sentiero                        | Scopo                                                                      |
+| ------------------------------- | -------------------------------------------------------------------------- |
+| `examples/omniroute-cmd-hello/` | Plugin di comando minimo — vedi [PLUGINS.md](../frameworks/PLUGINS.md)     |
+| `examples/plugins/`             | Plugin di esempio: langfuse, request-logger, theme-manager, Welcome-banner |
+| `examples/quickstart/`          | Snippet client: curl, Node.js (axios), PHP, Python                         |
+
+---
+
+## `.github/` — GitHub integrazione
+
+| Sentiero                                                     | Scopo                                                                                                                                                                                                                                                                                               |
+| ------------------------------------------------------------ | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `.github/workflows/`                                         | CI (`ci.yml`, `quality.yml`, `build.yml`), scansioni di sicurezza (`codeql.yml`, `semgrep.yml`, `scorecard.yml`, `dast-smoke.yml`), suite `nightly-*.yml` pianificate, pubblicazione (`npm-publish.yml`, `docker-publish.yml`, `electron-release.yml`), flussi di lavoro di rilascio e manutenzione |
+| `.github/actions/npm-ci-retry/`                              | Azione composita: `npm ci` con cache e riprova                                                                                                                                                                                                                                                      |
+| `.github/actions/prepare-unit-storage/`                      | Azione composita: libera spazio su disco del runner, quindi installa le dipendenze                                                                                                                                                                                                                  |
+| `.github/ISSUE_TEMPLATE/`                                    | Moduli per problemi relativi a bug, funzionalità e copertura dei test                                                                                                                                                                                                                               |
+| `.github/pull_request_template.md`, `PULL_REQUEST_TEMPLATE/` | Modello PR predefinito più varianti bugfix/feature                                                                                                                                                                                                                                                  |
+| `.github/CODEOWNERS`, `FUNDING.yml`, `dependabot.yml`        | Proprietari del codice, collegamenti di sponsorizzazione, aggiornamenti delle dipendenze                                                                                                                                                                                                            |
+| `.github/labels.yml`                                         | Definizioni delle etichette applicate da `npm run labels:sync`                                                                                                                                                                                                                                      |
+| `.github/copilot-instructions.md`                            | istruzioni GitHub Copilot (una superficie di istruzioni dell'agente)                                                                                                                                                                                                                                |
+
+mappa del lavoro CI : [QUALITY_GATES.md](QUALITY_GATES.md).
+
+## `.husky/` — git hook
+
+| File         | Scopo                                                                                                                                                                                 |
+| ------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `pre-commit` | Controllo dell'identità Git, lint-staged, gate manifest, sincronizzazione dei documenti, qualsiasi budget, scala di tipo, controlli degli artefatti tracciati e degli snapshot ui-kit |
+| `commit-msg` | `scripts/check/check-ai-attribution.mjs` sul messaggio di commit                                                                                                                      |
+| `pre-push`   | Intenzionalmente leggero: un controllo di integrità PATH/npm che esce da 0                                                                                                            |
+
+Il runtime dell'hook in `.husky/_/` viene generato al momento dell'installazione e non viene tracciato.
 
 ---
 
 ## Suggerimenti per la navigazione
 
-- **Nuovo collaboratore?** Leggi `CONTRIBUTING.md` → `CLAUDE.md` → `docs/architecture/ARCHITECTURE.md` → `docs/architecture/CODEBASE_DOCUMENTATION.md`.
-- **Stai aggiungendo un provider?** Segui `docs/architecture/ARCHITECTURE.md § Aggiunta di un nuovo provider` e verifica anche `docs/reference/PROVIDER_REFERENCE.md`.
-- **Stai aggiungendo una route?** Consulta `docs/architecture/ARCHITECTURE.md § Aggiunta di una nuova route API` e `src/shared/validation/schemas.ts`.
-- **Stai aggiungendo uno strumento MCP?** Consulta `docs/frameworks/MCP-SERVER.md § Aggiunta di uno strumento`.
-- **Stai aggiungendo una skill A2A?** Consulta `docs/frameworks/A2A-SERVER.md § Aggiunta di una nuova skill`.
-- **Vuoi eseguire il progetto localmente?** Consulta `docs/guides/SETUP_GUIDE.md`.
-- **Vuoi eseguire il deployment?** Consulta `docs/guides/DOCKER_GUIDE.md` / `docs/ops/VM_DEPLOYMENT_GUIDE.md` / `docs/ops/FLY_IO_DEPLOYMENT_GUIDE.md`.
-- **Vuoi pubblicare una release?** Consulta `docs/ops/RELEASE_CHECKLIST.md` (e la skill Claude Code `/generate-release-cc`).
+- **Nuovo collaboratore?** `CONTRIBUTING.md` → `AGENTS.md` → [ARCHITECTURE.md](ARCHITECTURE.md) → [CODEBASE_DOCUMENTATION.md](CODEBASE_DOCUMENTATION.md).
+- **Cambiare qualcosa di comune** (provider, percorso, modulo DB, strumento MCP, competenza A2A )? Segui [MODIFICATION_SCENARIOS.md](MODIFICATION_SCENARIOS.md).
+- **Aggiungere un fornitore?** Controllare prima [REMOVED_PROVIDERS.md](../reference/REMOVED_PROVIDERS.md), quindi effettuare un controllo incrociato [PROVIDER_REFERENCE.md](../reference/PROVIDER_REFERENCE.md).
+- **Correre localmente?** [SETUP_GUIDE](../guides/SETUP_GUIDE.md)
+- **Distribuzione?** [DOCKER_GUIDE.md](../guides/DOCKER_GUIDE.md), [SELF_HOST_GUIDE.md](../getting-started/SELF_HOST_GUIDE.md), [VM_DEPLOYMENT_GUIDE.md](../ops/VM_DEPLOYMENT_GUIDE.md), [FLY_IO_DEPLOYMENT_GUIDE.md](../ops/FLY_IO_DEPLOYMENT_GUIDE.md), [KUBERNETES_DEPLOYMENT_GUIDE.md](../ops/KUBERNETES_DEPLOYMENT_GUIDE.md).
+- **Rilasciare?** [RELEASE_CHECKLIST](../ops/RELEASE_CHECKLIST.md)
+- **Un cancello di qualità ha fallito?** [QUALITY_GATES.md](QUALITY_GATES.md) e [QUALITY_GATE_PLAYBOOK.md](../ops/QUALITY_GATE_PLAYBOOK.md).

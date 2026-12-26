@@ -4,45 +4,38 @@
 
 ---
 
-> **Version:** v3.8.51
-> **Zuletzt aktualisiert:** 2026-06-28
-> **Zielgruppe:** Entwickler, die zu OmniRoute beitragen oder darauf aufbauende Integrationen erstellen.
+> **Version:** v3.8.51** Publikum:** Ingenieure, die zu OmniRoute beitragen oder darüber hinaus Integrationen aufbauen.
 >
-> Übergeordnete Architekturdiagramme und die Begründung hinter jedem Subsystem finden Sie in
-> [ARCHITECTURE.md](./ARCHITECTURE.md). Ausführliche Erläuterungen zu einzelnen Subsystemen
-> (Auto Combo, MCP-Server, A2A-Server, Skills, Memory, Cloud Agents, Resilience,
-> Compression usw.) finden Sie in den jeweils zugehörigen Dateien in diesem `docs/`-Verzeichnis.
+> Für High-Level-Architekturdiagramme und die Begründung jedes Subsystems lesen Sie [ARCHITECTURE.md](./ARCHITECTURE.md). Für detaillierte Einblicke in einzelne Subsysteme (Auto Combo, MCP -Server, A2A -Server, Skills, Speicher, Cloud-Agenten, Ausfallsicherheit, Komprimierung usw.) sehen Sie sich die entsprechenden Dateien in diesem `docs/` Verzeichnis an.
 
-Diese Datei beschreibt, **was heute im Repository vorhanden ist**, damit sich neue Entwickler
-in der Verzeichnisstruktur zurechtfinden, die Laufzeitschichten verstehen und wissen, wo Code
-hinzugefügt werden muss, ohne neue Module zu erfinden.
+Diese Datei beschreibt** was heute im Repository vorhanden ist** So kann ein neuer Ingenieur durch die Baumstruktur navigieren, die Laufzeitschichtung verstehen und wissen, wo er Code hinzufügen muss, ohne neue Module erfinden zu müssen.
 
 ---
 
 ## 1. Technologie-Stack
 
-| Bereich       | Auswahl                                                                                                                   |
-| ------------- | ------------------------------------------------------------------------------------------------------------------------- |
-| Web-Framework | **Next.js 16** (App Router, eigenständige Ausgabe, keine globale Middleware)                                              |
-| Sprache       | **TypeScript 6.0+** — Ziel `ES2022`, `module: esnext`, `moduleResolution: bundler`, `strict: false`                       |
-| Laufzeit      | **Node.js** `>=22.22.2 <23` oder `>=24.0.0 <27` (durch `engines` + `SUPPORTED_NODE_RANGE` erzwungen)                      |
-| Datenbank     | **SQLite** über `better-sqlite3` (Singleton, WAL-Journaling)                                                              |
-| Desktop       | **Electron 41** + `electron-builder` 26.10 (separater Workspace unter `electron/`)                                        |
-| Tests         | **Nativer Node-Test-Runner** (Unit/Integration), **Vitest** (MCP, autoCombo, Cache), **Playwright** (e2e + protocols-e2e) |
-| Build         | Eigenständiges Next.js-Build über `scripts/build/build-next-isolated.mjs`                                                 |
-| Lint/Format   | ESLint-Flat-Config + Prettier (`lint-staged` über Husky-Pre-Commit)                                                       |
-| Modulsystem   | Durchgehend ESM (`"type": "module"`)                                                                                      |
-| Workspaces    | npm-Workspace — `open-sse` ist der einzige Sub-Workspace                                                                  |
+| Aspekt        | Auswahl                                                                                                                          |
+| ------------- | -------------------------------------------------------------------------------------------------------------------------------- |
+| Web-Framework | **Next.js 16** (App Router, eigenständige Ausgabe, keine globale Middleware)                                                     |
+| Sprache       | **TypeScript 6.0+** — Ziel `ES2022`, `module: esnext`, `moduleResolution: bundler`, `strict: false`                              |
+| Laufzeit      | **Node.js** `>=22.22.2 <23` oder `>=24.0.0 <27` (erzwungen über `engines` + `SUPPORTED_NODE_RANGE`)                              |
+| Datenbank     | **SQLite** über `better-sqlite3` (Singleton, WAL-Journaling)                                                                     |
+| Desktop       | **Electron 41** + `electron-builder` 26.10 (separater Workspace unter `electron/`)                                               |
+| Tests         | **Nativer Node-Test-Runner** (Unit-/Integrationstests), **Vitest** (MCP, autoCombo, Cache), **Playwright** (E2E + Protokoll-E2E) |
+| Build         | Eigenständiges Next.js-Build über `scripts/build/build-next-isolated.mjs`                                                        |
+| Lint/Format   | Flache ESLint-Konfiguration + Prettier (`lint-staged` über Husky-Pre-Commit)                                                     |
+| Modulsystem   | Durchgängig ESM (`"type": "module"`)                                                                                             |
+| Dashboard-UI  | **Tailwind CSS 4** + das integrierte **Keak CI UI Kit** (`packages/ui-kit`), Lucide-Icons — siehe `DESIGN_SYSTEM.md`             |
+| Workspaces    | npm-Workspaces — `open-sse`, `packages/browser-pool`, `packages/ui-kit`                                                          |
 
 Pfadaliase (`tsconfig.json`):
 
 - `@/*` → `src/*`
 - `@omniroute/open-sse` → `open-sse/index.ts`
 - `@omniroute/open-sse/*` → `open-sse/*`
+- `@omniroute/ui-kit` → `packages/ui-kit/src`, `@omniroute/ui-kit/*` → `packages/ui-kit/src/*`
 
-Standardmäßiger HTTP-Port: **`20128`** (API und Dashboard nutzen denselben Prozess). Das
-Datenverzeichnis wird durch die Umgebungsvariable `DATA_DIR` festgelegt und verwendet standardmäßig
-`~/.omniroute/`.
+Standardmäßiger HTTP-Port: **`20128`** (API und Dashboard verwenden denselben Prozess). Das Datenverzeichnis wird über die Umgebungsvariable `DATA_DIR` festgelegt und verwendet standardmäßig `~/.omniroute/`.
 
 ---
 
@@ -50,79 +43,74 @@ Datenverzeichnis wird durch die Umgebungsvariable `DATA_DIR` festgelegt und verw
 
 ```
 OmniRoute/
-├── src/                  Next.js-Anwendung (App Router, Bibliotheken, Domäne, Server, gemeinsam genutzter Code)
-├── open-sse/             Workspace der Streaming-Engine (@omniroute/open-sse)
-├── electron/             Desktop-Wrapper (Electron-41-Hauptprozess + Preload)
+├── src/                  Next.js-Anwendung (App Router, Bibliotheken, Domäne, Server, gemeinsam genutzte Komponenten)
+├── open-sse/             Arbeitsbereich der Streaming-Engine (@omniroute/open-sse)
+├── packages/             Arbeitsbereiche: ui-kit (eingebundenes Keak CI UI Kit), browser-pool
+├── electron/             Desktop-Wrapper (Electron 41, Hauptprozess + Preload)
 ├── bin/                  CLI-Einstiegspunkte (omniroute, reset-password)
-├── tests/                Unit-, Integrations-, e2e-, protocols-e2e-, Übersetzer- und Sicherheitstests sowie Fixtures
-├── scripts/              Hilfsskripte für Build, Synchronisierung, Prüfung, Migration und Laufzeit
+├── tests/                Unit-, Integrations-, E2E-, Protokoll-E2E-, Übersetzer- und Sicherheitstests sowie Fixtures
+├── scripts/              Hilfsskripte für Build, Synchronisierung, Prüfungen, Migrationen und Laufzeit
 ├── docs/                 Öffentliche Dokumentation (dieses Verzeichnis)
 ├── public/               Statische Assets, PWA-Manifest, Service Worker
 ├── config/               Beispiele für die Laufzeitkonfiguration
-├── images/               Marketing-/Screenshot-Assets
-├── _ideia/, _references/, _mono_repo/, _tasks/   Interne Entwürfe/Planung (nicht ausgeliefert)
+├── images/               Marketing- und Screenshot-Assets
+├── _ideia/, _references/, _mono_repo/, _tasks/   Interne Entwürfe und Planungen (nicht ausgeliefert)
 ├── CLAUDE.md             Repository-Regeln für Claude Code
-├── AGENTS.md             Ausführlichere Architekturreferenz für Agenten
-├── package.json          v3.8.51, Workspace-Stammverzeichnis
-└── tsconfig.json         Pfadaliase + zentrale Compiler-Optionen
+├── AGENTS.md             Detailliertere Architekturreferenz für Agenten
+├── package.json          v3.8.51, Stammverzeichnis des Arbeitsbereichs
+└── tsconfig.json         Pfad-Aliasse + zentrale Compiler-Optionen
 ```
 
 ---
 
-## 3. `src/` — Next.js-Anwendung
+## 3. `src/` — Next.js Anwendung
 
 ```
 src/
-├── app/                  App-Router-Seiten + API-Routen
-├── lib/                  Kernbibliotheken (DB, Authentifizierung, OAuth, Skills, Speicher, …)
-├── domain/               Reine Domänenschicht (Richtlinien, Fallback, Kosten, Sperrung, …)
-├── server/               Ausschließlich serverseitige Module (Autorisierung, CORS, Authentifizierung)
-├── shared/               Typen, Konstanten, Validierung, Verträge, Hilfsfunktionen (grenzübergreifend sicher)
-├── mitm/                 Man-in-the-Middle-Proxy-Hilfsfunktionen für die CLI-Integration
-├── models/               Lokale Modellmetadaten/Aliaszuordnung
-├── sse/                  Ältere SSE-Handler, die sich weiterhin unter src/ befinden (nicht open-sse/)
-├── store/                Clientseitige Zustandsspeicher
-├── middleware/           Middleware-Hilfsfunktionen auf Routenebene (keine globale Next.js-Middleware)
-├── scripts/              Im Projektbaum enthaltene, durch Anwendungscode importierbare Skripte
-├── types/                Globale und gemeinsam genutzte TS-Typen
-├── i18n/                 Lokalisierungspakete
-├── instrumentation.ts    Next.js-Instrumentierungs-Hook
+├── app/                  App Router pages + API routes
+├── lib/                  Core libraries (DB, auth, OAuth, skills, memory, …)
+├── domain/               Pure domain layer (policy, fallback, cost, lockout, …)
+├── server/               Server-only modules (authz, cors, auth)
+├── shared/               Types, constants, validation, contracts, utils (cross-boundary safe)
+├── mitm/                 Man-in-the-middle proxy helpers for CLI integration
+├── models/               Local model metadata / aliasing
+├── sse/                  Legacy SSE handlers that still live under src/ (not open-sse/)
+├── store/                Client-side state stores
+├── middleware/           Route-level middleware utilities (not Next.js global middleware)
+├── scripts/              In-tree scripts importable by app code
+├── types/                Ambient and shared TS types
+├── i18n/                 Locale bundles
+├── instrumentation.ts    Next.js instrumentation hook
 ├── instrumentation-node.ts
-└── proxy.ts              Übergeordnete Proxy-Bootstrap-Hilfsfunktion
+└── proxy.ts              Top-level proxy bootstrap helper
 ```
 
 ### 3.1 `src/app/` — App Router
 
-Der App Router stellt sowohl die Dashboard-Benutzeroberfläche als auch die öffentliche beziehungsweise administrative HTTP-API bereit.
-Es gibt **keine globale Middleware** — die Abfanglogik wird pro Route implementiert.
+Der App Router stellt sowohl das Dashboard UI als auch das Dashboard public/management HTTP API bereit. Es gibt** keine globale Middleware** Das Abfangen — erfolgt pro Route.
 
-Übergeordnete Segmente unter `src/app/`:
+Segmente der obersten Ebene unter `src/app/`:
 
-| Pfad                                                                          | Zweck                                                        |
-| ----------------------------------------------------------------------------- | ------------------------------------------------------------ |
-| `api/`                                                                        | Alle HTTP-API-Routen (siehe Aufschlüsselung unten)           |
-| `a2a/`                                                                        | A2A-JSON-RPC-2.0-Endpunkt (`POST /a2a`)                      |
-| `.well-known/agent.json/`                                                     | A2A-Agent-Card-Erkennungsdokument                            |
-| `(dashboard)/`                                                                | Dashboard-Benutzeroberfläche (Routengruppe, kein URL-Präfix) |
-| `auth/`, `login/`, `forgot-password/`, `callback/`                            | Authentifizierungsabläufe                                    |
-| `landing/`                                                                    | Marketing-/Landingpage                                       |
-| `docs/`                                                                       | Eingebettete API-Dokumentationsansicht                       |
-| `status/`, `maintenance/`, `offline/`                                         | Betriebsseiten                                               |
-| `privacy/`, `terms/`                                                          | Rechtliche Seiten                                            |
-| `400/`, `401/`, `403/`, `408/`, `429/`, `500/`, `502/`, `503/`                | Statische Fehlerseiten                                       |
-| `error.tsx`, `global-error.tsx`, `not-found.tsx`, `forbidden/`, `loading.tsx` | Framework-Grenzen für Fehler und Ladevorgänge                |
-| `layout.tsx`, `page.tsx`, `globals.css`, `manifest.ts`                        | Grundgerüst                                                  |
+| Weg                                                                           | Zweck                                              |
+| ----------------------------------------------------------------------------- | -------------------------------------------------- |
+| `api/`                                                                        | Alle HTTP API Routen (siehe Aufschlüsselung unten) |
+| `a2a/`                                                                        | A2A JSON-RPC 2.0-Endpunkt (`POST /a2a`)            |
+| `.well-known/agent.json/`                                                     | A2A Agent Card Discovery-Dokument                  |
+| `(dashboard)/`                                                                | Dashboard UI (Routengruppe, kein URL Präfix)       |
+| `auth/`, `login/`, `forgot-password/`, `callback/`                            | Authentifizierungsflüsse                           |
+| `landing/`                                                                    | Marketing/landing Seite                            |
+| `docs/`                                                                       | Eingebetteter API Dokumenten-Viewer                |
+| `status/`, `maintenance/`, `offline/`                                         | Betriebsseiten                                     |
+| `privacy/`, `terms/`                                                          | Rechtliche Seiten                                  |
+| `400/`, `401/`, `403/`, `408/`, `429/`, `500/`, `502/`, `503/`                | Statische Fehlerseiten                             |
+| `error.tsx`, `global-error.tsx`, `not-found.tsx`, `forbidden/`, `loading.tsx` | Rahmen- error/loading Grenzen                      |
+| `layout.tsx`, `page.tsx`, `globals.css`, `manifest.ts`                        | Wurzelschale                                       |
 
-#### 3.1.1 `src/app/(dashboard)/dashboard/` — Benutzeroberflächenseiten
+#### 3.1.1 `src/app/(dashboard)/dashboard/` — UI Seiten
 
-`agents`, `analytics`, `api-manager`, `audit`, `auto-combo`, `batch`, `cache`,
-`changelog`, `cli-tools`, `cloud-agents`, `combos`, `compression`, `context`,
-`costs`, `endpoint`, `health`, `limits`, `logs`, `memory`, `onboarding`,
-`playground`, `providers`, `search-tools`, `settings`, `skills`, `system`,
-`translator`, `usage`, `webhooks` sowie die Stammdateien `page.tsx`, `HomePageClient.tsx`,
-`BootstrapBanner.tsx`.
+`agents`, `analytics`, `api-manager`, `audit`, `auto-combo`, `batch`, `cache`, `changelog`, `cli-tools`, `cloud-agents`, `combos`, `compression`, `context`, `costs`, `endpoint`, `health`, `limits`, `logs`, `memory`, `onboarding`, `playground`, `providers`, `search-tools`, `settings`, `skills`, `system`, `translator`, `usage`, `webhooks`, plus Root `page.tsx`, `HomePageClient.tsx`, `BootstrapBanner.tsx`.
 
-#### 3.1.2 `src/app/api/` — Übergeordnete API-Gruppen
+#### 3.1.2 `src/app/api/` — API -Gruppen der obersten Ebene
 
 ```
 src/app/api/
@@ -175,144 +163,137 @@ src/app/api/
 ├── token-health/
 ├── translator/
 ├── tunnels/
-├── services/   Verwaltung eingebetteter Dienste (9router, cliproxy) — LOCAL_ONLY
+├── services/   Embedded service management (9router, cliproxy) — LOCAL_ONLY
 ├── upstream-proxy/
 ├── usage/
-├── v1/         OpenAI-kompatible öffentliche API
-├── v1beta/     Gemini-ähnliche Kompatibilität
+├── v1/         OpenAI-compatible public API
+├── v1beta/     Gemini-style compat
 ├── version-manager/
 └── webhooks/
 ```
 
-#### 3.1.2a `src/app/api/services/` — Verwaltung eingebetteter Dienste
+#### 3.1.2a `src/app/api/services/` — Embedded Services-Management
 
-Routen zum Installieren, Starten, Stoppen und Überwachen von 9Router und CLIProxyAPI.
-Alle Pfade sind als **LOCAL_ONLY** klassifiziert (nur Loopback, feste Regel Nr. 17), da sie
-`npm install` aufrufen und untergeordnete Prozesse starten können.
+Routen zum Installieren, Starten, Stoppen und Überwachen von 9Router und CLIProxyAPI. Alle Wege sind klassifiziert**LOCAL_ONLY** (nur Loopback, harte Regel #17), da sie `npm install` aufrufen und untergeordnete Prozesse erzeugen können.
 
 ```
 src/app/api/services/
 ├── 9router/
-│   ├── _lib.ts             Hilfsfunktion getOrInitSupervisor()
-│   ├── install/route.ts    POST — npm-Installation über execFile
+│   ├── _lib.ts             getOrInitSupervisor() helper
+│   ├── install/route.ts    POST — npm install via execFile
 │   ├── start/route.ts      POST — supervisor.start()
 │   ├── stop/route.ts       POST — supervisor.stop()
 │   ├── restart/route.ts    POST — supervisor.restart()
-│   ├── update/route.ts     POST — neuere Version mit npm installieren
-│   ├── rotate-key/route.ts POST — neuen API-Schlüssel generieren + neu starten
-│   ├── status/route.ts     GET  — Live- und DB-Status + Versionsmetadaten
-│   └── auto-start/route.ts POST — auto_start-Flag umschalten
+│   ├── update/route.ts     POST — npm install newer version
+│   ├── rotate-key/route.ts POST — generate new API key + restart
+│   ├── status/route.ts     GET  — live + DB status + version metadata
+│   └── auto-start/route.ts POST — toggle auto_start flag
 ├── cliproxy/
-│   ├── _lib.ts             Hilfsfunktion getOrInitSupervisor()
-│   ├── install/route.ts    POST — npm-Installation
+│   ├── _lib.ts             getOrInitSupervisor() helper
+│   ├── install/route.ts    POST — npm install
 │   ├── start/route.ts      POST — supervisor.start()
 │   ├── stop/route.ts       POST — supervisor.stop()
 │   ├── restart/route.ts    POST — supervisor.restart()
-│   ├── update/route.ts     POST — neuere Version mit npm installieren
-│   ├── status/route.ts     GET  — Live- und DB-Status + Versionsmetadaten
-│   └── auto-start/route.ts POST — auto_start-Flag umschalten
+│   ├── update/route.ts     POST — npm install newer version
+│   ├── status/route.ts     GET  — live + DB status + version metadata
+│   └── auto-start/route.ts POST — toggle auto_start flag
 └── [name]/
-    └── logs/route.ts       GET  — SSE-Log-Tail (von allen Diensten gemeinsam genutzt)
+    └── logs/route.ts       GET  — SSE log tail (shared by all services)
 ```
 
-Zugehörige Dashboard-Benutzeroberfläche:
-`src/app/(dashboard)/dashboard/providers/services/` — Seite mit zwei Tabs (CLIProxyAPI + 9Router).
-Reverse-Proxy für die eingebettete Benutzeroberfläche von 9Router:
-`src/app/(dashboard)/dashboard/providers/services/[name]/embed/[[...path]]/route.ts`
+Entsprechendes Dashboard UI: `src/app/(dashboard)/dashboard/providers/services/` — Seite mit zwei Registerkarten (CLIProxyAPI + 9Router). Reverse-Proxy für 9Router eingebettetes UI: `src/app/(dashboard)/dashboard/providers/services/[name]/embed/[[...path]]/route.ts`
 
-Ausführliche Erläuterung: `docs/frameworks/EMBEDDED-SERVICES.md`
+Tiefer Einblick: `docs/frameworks/EMBEDDED-SERVICES.md`
 
-#### 3.1.3 `src/app/api/v1/` — OpenAI-kompatible öffentliche API
+#### 3.1.3 `src/app/api/v1/` — OpenAI-kompatibler öffentlicher API
 
 ```
 v1/
-├── accounts/[id]/                       Kontosuche
-├── agents/tasks/[id]/, agents/tasks/    A2A-orientierte Aufgabenendpunkte
-├── api/                                 interne API-Hilfsfunktionen, die unter v1/api verfügbar sind
+├── accounts/[id]/                       account lookup
+├── agents/tasks/[id]/, agents/tasks/    A2A-flavored task endpoints
+├── api/                                 internal API helpers exposed under v1/api
 ├── audio/{speech, transcriptions}/      TTS + STT
 ├── batches/[id]/{cancel}, batches/      OpenAI Batches API
-├── chat/completions/                    Chat Completions (der Hauptendpunkt)
-├── completions/                         ältere Textvervollständigungen
-├── embeddings/                          Einbettungen
+├── chat/completions/                    Chat Completions (the main endpoint)
+├── completions/                         Legacy text completions
+├── embeddings/                          Embeddings
 ├── files/[id]/, files/                  Files API
-├── _helpers/                            gemeinsam genutzte Routen-Hilfsfunktionen (keine öffentliche URL)
-├── images/{edits, generations}/         Bildgenerierung + -bearbeitung
-├── issues/                              Hilfsendpunkte zur Triage
-├── management/{proxies}/                Routen mit Verwaltungsbereich innerhalb von v1
-├── messages/{count_tokens}/             Anthropic-kompatible Nachrichten
-├── models/                              Modellauflistung (`route.ts`, `catalog.ts`)
+├── _helpers/                            Shared route helpers (no public URL)
+├── images/{edits, generations}/         Image gen + edit
+├── issues/                              Triage helper endpoints
+├── management/{proxies}/                Management-scoped routes inside v1
+├── messages/{count_tokens}/             Anthropic-style messages compat
+├── models/                              Model listing (`route.ts`, `catalog.ts`)
 ├── moderations/                         Moderation
-├── music/                               Musikgenerierung
-├── providers/[provider]/                anbieterspezifische Operationen
-├── quotas/{check}                       Kontingentprüfungen
-├── registered-keys/                     Verwaltung registrierter Schlüssel
-├── rerank/                              Neusortierung
-├── responses/[...path]/                 OpenAI Responses API (Catch-all)
-├── search/                              Websuche
-├── videos/                              Videogenerierung
-├── ws/                                  WebSocket-Bridge
-└── route.ts                             Index-Handler
+├── music/                               Music gen
+├── providers/[provider]/                Per-provider operations
+├── quotas/{check}                       Quota probes
+├── registered-keys/                     Registered key admin
+├── rerank/                              Reranking
+├── responses/[...path]/                 OpenAI Responses API (catch-all)
+├── search/                              Web search
+├── videos/                              Video gen
+├── ws/                                  WebSocket bridge
+└── route.ts                             Index handler
 ```
 
 Jede Routendatei folgt demselben Muster:
 
 ```
-Route → CORS-Preflight → Zod-Validierung des Bodys → optionale Authentifizierung
-      → Durchsetzung der API-Schlüsselrichtlinie → Delegierung an Handler (open-sse)
+Route → CORS preflight → Zod body validation → optional auth
+      → API key policy enforcement → handler delegation (open-sse)
 ```
 
-`v1beta/` ist die Gemini-kompatible Oberfläche (ein dünner Wrapper, der in
-dieselbe `open-sse/handlers/`-Pipeline übersetzt).
+`v1beta/` ist die kompatible Oberfläche im Gemini-Stil (ein dünner Wrapper, der in dieselbe `open-sse/handlers/` Pipeline übersetzt wird).
 
 ### 3.2 `src/lib/` — Kernbibliotheken
 
-Daten, Synchronisierung, OAuth, Skills, Speicher usw. immer über diese Module importieren. Die
-Tabelle gruppiert die tatsächlichen Verzeichnisse und erwähnenswerte Dateien auf oberster Ebene.
+Importieren Sie Daten, Synchronisierung, OAuth, Fähigkeiten, Speicher usw. immer über diese Module. Die Tabelle gruppiert die tatsächlichen Verzeichnisse und wichtigen Dateien der obersten Ebene.
 
-| Modul             | Zweck                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                     |
-| ----------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `a2a/`            | A2A-Protokollserver: `taskManager.ts`, `streaming.ts`, `taskExecution.ts`, `routingLogger.ts`, `skills/` (6 Skills: Kostenanalyse, Zustandsbericht, Anbietererkennung, Kontingentverwaltung, intelligentes Routing, list-capabilities)                                                                                                                                                                                                                                                                                                                                                                                                                                                                    |
-| `acp/`            | Agent-Control-Protocol: `index.ts`, `manager.ts`, `registry.ts`                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                           |
-| `api/`            | Interne API-Hilfsfunktionen: `requireManagementAuth.ts`, `requireCliToolsAuth.ts`, `errorResponse.ts`                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                     |
-| `auth/`           | `managementPassword.ts` (Zurücksetzen/Hashing von Passwörtern)                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                            |
-| `batches/`        | Dienst für die OpenAI Batches API (`service.ts`)                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                          |
-| `catalog/`        | OpenRouter-Katalogsynchronisierung (`openrouterCatalog.ts`)                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                               |
-| `cloudAgent/`     | Cloud-Agent-Registry: `api.ts`, `baseAgent.ts`, `db.ts`, `index.ts`, `registry.ts`, `types.ts`, `agents/{codex, devin, jules}.ts`                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                         |
-| `combos/`         | Hilfsfunktionen zur Combo-Auflösung                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                       |
-| `compliance/`     | Audit + Anbieteraudit: `index.ts`, `providerAudit.ts`                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                     |
-| `config/`         | Bindeglied für die Laufzeitkonfiguration                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                  |
-| `db/`             | SQLite-Domänenmodule (siehe §3.2.1)                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                       |
-| `display/`        | Von API-Antworten verwendete UI-/Anzeigehilfsfunktionen                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                   |
-| `embeddings/`     | Registry für Embedding-Dienste                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                            |
-| `env/`            | Laden + Introspektion der Umgebung                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                        |
-| `evals/`          | Eval-Laufzeit                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                             |
-| `guardrails/`     | `piiMasker.ts`, `promptInjection.ts`, `visionBridge.ts`, `visionBridgeHelpers.ts`, `registry.ts`, `base.ts`                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                               |
-| `jobs/`           | Hintergrundjobs (`autoUpdate.ts`, …)                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                      |
-| `memory/`         | Persistenter Speicher: `store.ts`, `cache.ts`, `retrieval.ts`, `summarization.ts`, `extraction.ts`, `injection.ts`, `qdrant.ts`, `settings.ts`, `verify.ts`, `schemas.ts`, `types.ts`                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                     |
-| `monitoring/`     | `observability.ts`                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                        |
-| `oauth/`          | OAuth-/Import-Anbietermodule (22): `agy`, `antigravity`, `claude`, `cline`, `codebuddy-cn`, `codex`, `cursor`, `devin-desktop`, `ghe-copilot`, `github`, `gitlab-duo`, `grok-cli-oauth`, `grok-cli`, `kilocode`, `kimi-coding`, `kiro`, `openference`, `qoder`, `trae`, `xai-oauth`, `zed-hosted`, `zed`, plus `services/`, `utils/` und `constants/oauth.ts`                                                                                                                                                                                                                                                                                                                                             |
-| `plugins/`        | Plugin-Loader (`index.ts`)                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                |
-| `promptCache/`    | `prefixAnalyzer.ts`, `index.ts`                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                           |
-| `providerModels/` | Lebenszyklusverwaltung verwalteter Modelle: `modelDiscovery.ts`, `managedModelImport.ts`, `managedAvailableModels.ts`, `cursorAgent.ts`                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                   |
-| `providers/`      | Anbieterhilfsfunktionen: `catalog.ts`, `validation.ts`, `imageValidation.ts`, `claudeExtraUsage.ts`, `codexConnectionDefaults.ts`, `codexFastTier.ts`, `webCookieAuth.ts`, `managedAvailableModels.ts`, `requestDefaults.ts`                                                                                                                                                                                                                                                                                                                                                                                                                                                                              |
-| `resilience/`     | `settings.ts` — Einstellungen für Leistungsschalter, Abklingzeit und Sperrung                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                             |
-| `runtime/`        | Erkennung von Laufzeitfunktionen                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                          |
-| `search/`         | `executeWebSearch.ts`                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                     |
-| `services/`       | Framework für eingebettete Dienste: `ServiceSupervisor.ts` (generischer Supervisor für untergeordnete Prozesse mit Operationssperre, Ringpuffer und Zustandsprüfung), `bootstrap.ts` (Registrierung auf Prozessebene und automatischer Start), `registry.ts` (Zuordnung von Tool → Supervisor), `apiKey.ts` (AES-256-GCM-Schlüsselspeicher), `modelSync.ts` (periodische Modellsynchronisierung), `ringBuffer.ts` (zirkulärer 5-MB-Protokollpuffer), `healthCheck.ts` (HTTP-Zustandsprüfung), `types.ts`, `embedWsProxy.ts` (WebSocket-Proxy), `installers/{ninerouter,cliproxy}.ts`. Siehe `docs/frameworks/EMBEDDED-SERVICES.md`                                                                        |
-| `agentSkills/`    | Agent-Skills-Katalog + Generator: `catalog.ts` (getCatalog/getSkillById/filterCatalog/computeCoverage), `generator.ts` (generateAgentSkills → schreibt `skills/{id}/SKILL.md`), `openapiParser.ts` (extrahiert REST-Endpunkte aus der OpenAPI-Spezifikation), `cliRegistryParser.ts` (extrahiert CLI-Unterbefehle aus bin/cli-registry), `schemas.ts` (Zod: AgentSkillSchema, SkillCoverageSchema, ListQuerySchema, GenerateBodySchema), `types.ts` (AgentSkill, SkillCoverage, SkillMarkdown, GeneratorReport). Verwendet von REST-Routen (`/api/agent-skills/*`), MCP-Tools (`omniroute_agent_skills_*`) und dem A2A-Skill `list-capabilities`. Siehe [AGENT-SKILLS.md](../frameworks/AGENT-SKILLS.md). |
-| `skills/`         | Skill-Framework: `registry.ts`, `executor.ts`, `interception.ts`, `injection.ts`, `sandbox.ts`, `custom.ts`, `hybrid.ts`, `builtins.ts`, `a2a.ts`, `providerSettings.ts`, `schemas.ts`, `skillssh.ts`, `types.ts`, plus `builtin/browser.ts`                                                                                                                                                                                                                                                                                                                                                                                                                                                              |
-| `spend/`          | `batchWriter.ts` (Write-behind-Puffer)                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                    |
-| `sync/`           | `bundle.ts`, `tokens.ts` (Cloud-Synchronisierung)                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                         |
-| `system/`         | Hilfsfunktionen auf Systemebene                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                           |
-| `translator/`     | Übergeordnetes Bindeglied für Übersetzer (delegiert an `open-sse/translator/`)                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                            |
-| `usage/`          | Nutzungsabrechnung: `costCalculator.ts`, `tokenAccounting.ts`, `usageHistory.ts`, `aggregateHistory.ts`, `usageStats.ts`, `callLogs.ts`, `callLogArtifacts.ts`, `fetcher.ts`, `providerLimits.ts`, `migrations.ts`                                                                                                                                                                                                                                                                                                                                                                                                                                                                                        |
-| `versionManager/` | Automatische Aktualisierung + Versionsmanifest                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                            |
-| `ws/`             | WebSocket-Bridge                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                          |
-| `zed-oauth/`      | OAuth-Ablauf für den Zed-Editor                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                           |
+| Modul             | Zweck                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                    |
+| ----------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `a2a/`            | A2A -Protokollserver: `taskManager.ts`, `streaming.ts`, `taskExecution.ts`, `routingLogger.ts`, `skills/` (6 Fähigkeiten: Kostenanalyse, Gesundheitsbericht, Anbietererkennung, Quotenverwaltung, intelligentes Routing, Listenfunktionen)                                                                                                                                                                                                                                                                                                                                                                                                                                                               |
+| `acp/`            | Agent-Control-Protokoll: `index.ts`, `manager.ts`, `registry.ts`                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                         |
+| `api/`            | Interne API Helfer: `requireManagementAuth.ts`, `requireCliToolsAuth.ts`, `errorResponse.ts`                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                             |
+| `auth/`           | `managementPassword.ts` (Passwort-Reset / Hashing)                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                       |
+| `batches/`        | OpenAI Batches API -Dienst (`service.ts`)                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                |
+| `catalog/`        | OpenRouter -Katalogsynchronisierung (`openrouterCatalog.ts`)                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                             |
+| `cloudAgent/`     | Cloud-Agent-Registrierung: `api.ts`, `baseAgent.ts`, `db.ts`, `index.ts`, `registry.ts`, `types.ts`, `agents/{codex, devin, jules}.ts`                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                   |
+| `combos/`         | Combo-Auflösungshelfer                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                   |
+| `compliance/`     | Prüfung + Anbieters: `index.ts`, `providerAudit.ts`                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                      |
+| `config/`         | Laufzeitkonfigurationskleber                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                             |
+| `db/`             | SQLite Domänenmodule (siehe §3.2.1)                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                      |
+| `display/`        | UI/display Helfer, die von API -Antworten verwendet werden                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                               |
+| `embeddings/`     | Einbetten der Dienstregistrierung                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                        |
+| `env/`            | Env lädt + Selbstbeobachtung                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                             |
+| `evals/`          | Evaluierungslaufzeit                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                     |
+| `guardrails/`     | `piiMasker.ts`, `promptInjection.ts`, `visionBridge.ts`, `visionBridgeHelpers.ts`, `registry.ts`, `base.ts`                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                              |
+| `jobs/`           | Hintergrundjobs (`autoUpdate.ts`, …)                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                     |
+| `memory/`         | Persistenter Speicher: `store.ts`, `cache.ts`, `retrieval.ts`, `summarization.ts`, `extraction.ts`, `injection.ts`, `qdrant.ts`, `settings.ts`, `verify.ts`, `schemas.ts`, `types.ts`                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                    |
+| `monitoring/`     | `observability.ts`                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                       |
+| `oauth/`          | OAuth/import -Anbietermodule (22): `agy`, `antigravity`, `claude`, `cline`, `codebuddy-cn`, `codex`, `cursor`, `devin-desktop`, `ghe-copilot`, `github`, `gitlab-duo`, `grok-cli-oauth`, `grok-cli`, `kilocode`, `kimi-coding`, `kiro`, `openference`, `qoder`, `trae`, `xai-oauth`, `zed-hosted`, `zed`, plus `services/`, `utils/` und `constants/oauth.ts`                                                                                                                                                                                                                                                                                                                                            |
+| `plugins/`        | Plugin-Loader (`index.ts`)                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                               |
+| `promptCache/`    | `prefixAnalyzer.ts`, `index.ts`                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                          |
+| `providerModels/` | Verwalteter Modelllebenszyklus: `modelDiscovery.ts`, `managedModelImport.ts`, `managedAvailableModels.ts`, `cursorAgent.ts`                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                              |
+| `providers/`      | Anbieter-Helfer: `catalog.ts`, `validation.ts`, `imageValidation.ts`, `claudeExtraUsage.ts`, `codexConnectionDefaults.ts`, `codexFastTier.ts`, `webCookieAuth.ts`, `managedAvailableModels.ts`, `requestDefaults.ts`                                                                                                                                                                                                                                                                                                                                                                                                                                                                                     |
+| `resilience/`     | `settings.ts` — Einstellungen für Leistungsschalter, Abklingzeit, Sperre                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                 |
+| `runtime/`        | Erkennung von Laufzeitfunktionen                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                         |
+| `search/`         | `executeWebSearch.ts`                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                    |
+| `services/`       | Framework für eingebettete Dienste: `ServiceSupervisor.ts` (generischer Supervisor für untergeordnete Prozesse mit Betriebssperre, Ringpuffer, Integritätsprüfung), `bootstrap.ts` (Registrierung auf Prozessebene und automatischer Start), `registry.ts` (Tool → Supervisor Map), `apiKey.ts` (AES-256-GCM Schlüsselspeicher), `modelSync.ts` (periodische Modellsynchronisierung), `ringBuffer.ts` (5 MB -Rundprotokollpuffer), `healthCheck.ts` (HTTP Gesundheitssonde), `types.ts`, `embedWsProxy.ts` (WebSocket Proxy), `installers/{ninerouter,cliproxy}.ts`. Siehe `docs/frameworks/EMBEDDED-SERVICES.md`                                                                                        |
+| `agentSkills/`    | Agent Skills-Katalog + Generator: `catalog.ts` (getCatalog/getSkillById/filterCatalog/computeCoverage), `generator.ts` (generateAgentSkills → schreibt `skills/{id}/SKILL.md`), `openapiParser.ts` (extrahiert REST Endpunkte aus OpenAPI Spezifikation), `cliRegistryParser.ts` (extrahiert CLI -Unterbefehle aus bin/cli-registry), `schemas.ts` (Zod: AgentSkillSchema, SkillCoverageSchema, ListQuerySchema, GenerateBodySchema), `types.ts` (AgentSkill, SkillCoverage, SkillMarkdown, GeneratorReport). Wird von REST Routen (`/api/agent-skills/*`), MCP Tools (`omniroute_agent_skills_*`) und A2A Skill `list-capabilities` verbraucht. Siehe [AGENT-SKILLS.md](../frameworks/AGENT-SKILLS.md). |
+| `skills/`         | Kompetenzrahmen: `registry.ts`, `executor.ts`, `interception.ts`, `injection.ts`, `sandbox.ts`, `builtins.ts`, `providerSettings.ts`, `schemas.ts`, `skillssh.ts`, `types.ts`                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                            |
+| `spend/`          | `batchWriter.ts` (Write-Behind-Puffer)                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                   |
+| `sync/`           | `bundle.ts`, `tokens.ts` (Cloud-Synchronisierung)                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                        |
+| `system/`         | Helfer auf Systemebene                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                   |
+| `translator/`     | Übersetzerkleber der obersten Ebene (delegiert an `open-sse/translator/`)                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                |
+| `usage/`          | Nutzungsabrechnung: `costCalculator.ts`, `tokenAccounting.ts`, `usageHistory.ts`, `aggregateHistory.ts`, `usageStats.ts`, `callLogs.ts`, `callLogArtifacts.ts`, `fetcher.ts`, `providerLimits.ts`, `migrations.ts`                                                                                                                                                                                                                                                                                                                                                                                                                                                                                       |
+| `versionManager/` | + -Versionsmanifest automatisch aktualisieren                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                            |
+| `ws/`             | WebSocket Brücke                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                         |
+| `zed-oauth/`      | Zed Editor OAuth Flow                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                    |
 
-Dateien auf oberster Ebene in `src/lib/`:
+Dateien der obersten Ebene in `src/lib/`:
 
-- Das alte Barrel `localDb.ts` wurde entfernt — Verbraucher importieren spezifische `src/lib/db/*`-Module direkt.
+- Das alte `localDb.ts` Fass wurde entfernt. — Konsumenten importieren bestimmte `src/lib/db/*` Module direkt.
 - `proxyHealth.ts`, `proxyLogger.ts`, `tokenHealthCheck.ts`, `localHealthCheck.ts`
 - `apiBridgeServer.ts`, `cacheLayer.ts`, `semanticCache.ts`, `settingsCache.ts`
 - `cloudSync.ts`, `initCloudSync.ts`
@@ -326,252 +307,173 @@ Dateien auf oberster Ebene in `src/lib/`:
 
 #### 3.2.1 `src/lib/db/`
 
-Singleton-SQLite-Datenbank (`getDbInstance()` in `core.ts`, WAL-Journaling).
-**Niemals rohes SQL in Routen oder Handlern schreiben** — stattdessen diese Module verwenden.
+Singleton SQLite Datenbank (`getDbInstance()` in `core.ts`, WAL Journaling).** Schreiben Sie niemals rohes SQL in Routen oder Handler** — gehen diese Module durch.
 
-![Übersicht des Datenbankschemas (ausgewählte Kerntabellen)](../diagrams/exported/db-schema-overview.svg)
+![Database schema overview (selected core tables)](../diagrams/exported/db-schema-overview.svg)
 
 > Quelle: [diagrams/db-schema-overview.mmd](../diagrams/db-schema-overview.mmd)
 
-Domänenmodule (jedes ist für eine oder mehrere Tabellen zuständig): `apiKeys.ts`, `backup.ts`,
-`batches.ts`, `cleanup.ts`, `cliToolState.ts`, `combos.ts`,
-`commandCodeAuth.ts`, `compression.ts`, `compressionAnalytics.ts`,
-`compressionCacheStats.ts`, `compressionCombos.ts`, `compressionScheduler.ts`,
-`contextHandoffs.ts`, `core.ts`, `creditBalance.ts`, `databaseSettings.ts`,
-`detailedLogs.ts`, `domainState.ts`, `encryption.ts`, `evals.ts`, `files.ts`,
-`healthCheck.ts`, `jsonMigration.ts`, `migrationRunner.ts`,
-`modelComboMappings.ts`, `models.ts`, `oneproxy.ts`, `prompts.ts`,
-`providers.ts`, `providerLimits.ts`, `proxies.ts`, `quotaSnapshots.ts`,
-`readCache.ts`, `reasoningCache.ts`, `registeredKeys.ts`, `secrets.ts`,
-`sessionAccountAffinity.ts`, `settings.ts`, `stateReset.ts`, `stats.ts`,
-`syncTokens.ts`, `tierConfig.ts`, `upstreamProxy.ts`, `versionManager.ts`,
-`webhooks.ts`.
+Domänenmodule (jedes besitzt eine oder mehrere Tabellen): `apiKeys.ts`, `backup.ts`, `batches.ts`, `cleanup.ts`, `cliToolState.ts`, `combos.ts`, `commandCodeAuth.ts`, `compression.ts`, `compressionAnalytics.ts`, `compressionCacheStats.ts`, `compressionCombos.ts`, `compressionScheduler.ts`, `contextHandoffs.ts`, `core.ts`, `creditBalance.ts`, `databaseSettings.ts`, `detailedLogs.ts`, `domainState.ts`, `encryption.ts`, `evals.ts`, `files.ts`, `healthCheck.ts`, `jsonMigration.ts`, `migrationRunner.ts`, `modelComboMappings.ts`, `models.ts`, `oneproxy.ts`, `prompts.ts`, `providers.ts`, `providerLimits.ts`, `proxies.ts`, `quotaSnapshots.ts`, `readCache.ts`, `reasoningCache.ts`, `registeredKeys.ts`, `secrets.ts`, `sessionAccountAffinity.ts`, `settings.ts`, `stateReset.ts`, `stats.ts`, `syncTokens.ts`, `tierConfig.ts`, `upstreamProxy.ts`, `versionManager.ts`, `webhooks.ts`.
 
-`migrations/` enthält 168 versionierte `.sql`-Dateien (idempotent, transaktional) und wird
-beim Start von `migrationRunner.ts` ausgeführt.
+`migrations/` enthält 168 versionierte `.sql` Dateien (idempotent, transaktional) und wird von `migrationRunner.ts` beim Booten ausgeführt.
 
-Über die Migrationen hinweg erstellte Tabellen (insgesamt 123):
+Im Rahmen der Migrationen erstellte Tabellen (insgesamt 123):
 
-`a`, `account_key_limits`, `api_keys`, `batches`, `call_logs`,
-`combo_adaptation_state`, `combos`, `command_code_auth_sessions`,
-`compression_analytics`, `compression_cache_stats`,
-`compression_combo_assignments`, `compression_combos`, `context_handoffs`,
-`daily_usage_summary`, `db_meta`, `domain_budgets`, `domain_circuit_breakers`,
-`domain_cost_history`, `domain_fallback_chains`, `domain_lockout_state`,
-`eval_cases`, `eval_runs`, `eval_suites`, `files`, `hourly_usage_summary`,
-`key_value`, `mcp_tool_audit`, `memories`, `model_combo_mappings`,
-`provider_connections`, `provider_key_limits`, `provider_nodes`,
-`proxy_assignments`, `proxy_logs`, `proxy_registry`, `quota_snapshots`,
-`reasoning_cache`, `registered_keys`, `request_detail_logs`,
-`routing_decisions`, `semantic_cache`, `session_account_affinity`,
-`skill_executions`, `skills`, `sync_tokens`, `tier_assignments`,
-`tier_config`, `upstream_proxy_config`, `usage_history`, `version_manager`,
-`webhooks` (zuzüglich virtueller FTS5-Tabellen für die Speichersuche).
+`a`, `account_key_limits`, `api_keys`, `batches`, `call_logs`, `combo_adaptation_state`, `combos`, `command_code_auth_sessions`, `compression_analytics`, `compression_cache_stats`, `compression_combo_assignments`, `compression_combos`, `context_handoffs`, `daily_usage_summary`, `db_meta`, `domain_budgets`, `domain_circuit_breakers`, `domain_cost_history`, `domain_fallback_chains`, `domain_lockout_state`, `eval_cases`, `eval_runs`, `eval_suites`, `files`, `hourly_usage_summary`, `key_value`, `mcp_tool_audit`, `memories`, `model_combo_mappings`, `provider_connections`, `provider_key_limits`, `provider_nodes`, `proxy_assignments`, `proxy_logs`, `proxy_registry`, `quota_snapshots`, `reasoning_cache`, `registered_keys`, `request_detail_logs`, `routing_decisions`, `semantic_cache`, `session_account_affinity`, `skill_executions`, `skills`, `sync_tokens`, `tier_assignments`, `tier_config`, `upstream_proxy_config`, `usage_history`, `version_manager`, `webhooks` (plus FTS5 virtual tables for memory search).
 
 ### 3.3 `src/domain/` — Domänenschicht
 
-Reine Geschäftslogik ohne I/O. Wird von Routen und Handlern importiert.
+Domain-Dienstleistungen und Evaluierungsverträge. Einige Module werden über den Live-Anforderungspfad aufgerufen. andere bleiben eigenständige Verträge. Gehen Sie nicht davon aus, dass das gesamte Verzeichnis frei von I/O ist oder dass die Änderung jedes Moduls Auswirkungen auf das Produktionsrouting hat.
 
-| Datei                                      | Zweck                                            |
-| ------------------------------------------ | ------------------------------------------------ |
-| `policyEngine.ts`                          | Übergeordnete Richtlinienauflösung               |
-| `fallbackPolicy.ts`                        | Entscheidungsbaum für Fallbacks                  |
-| `costRules.ts`                             | Regeln zur Kostenberechnung                      |
-| `lockoutPolicy.ts`                         | Entscheidungen zur Modellsperrung                |
-| `tagRouter.ts`                             | Tag-basiertes Routing                            |
-| `comboResolver.ts`                         | Combo-Auflösung von Anfrage → Zielliste          |
-| `connectionModelRules.ts`                  | Modellspezifische Filter pro Verbindung          |
-| `modelAvailability.ts`                     | Prüfung der Modellverfügbarkeit                  |
-| `degradation.ts`                           | Übergänge in den eingeschränkten Betriebsmodus   |
-| `providerExpiration.ts`                    | Erkennung abgelaufener Konten/Schlüssel          |
-| `quotaCache.ts`                            | Zwischengespeicherte Kontingententscheidungen    |
-| `responses.ts`, `omnirouteResponseMeta.ts` | Hilfsfunktionen für Antwortstrukturen            |
-| `configAudit.ts`                           | Prüfung von Konfigurationsänderungen             |
-| `assessment/`                              | Modellbewertung (gemäß RFC, teilweise umgesetzt) |
-| `types.ts`                                 | Gemeinsam genutzte Domänentypen                  |
+Die Live-Richtlinienoberflächen sind `src/shared/utils/apiKeyPolicy.ts` und `src/sse/handlers/chat/resolvedModelPolicy.ts`. Live-Combo-Handhabung und Zielauflösung verwenden `open-sse/services/combo.ts`. Die getesteten `policyEngine.ts` und `comboResolver.ts` -Verträge sowie `src/lib/container.ts` sind nicht die Verkabelung des untersuchten Chat-Anfragepfads. Halten Sie sie von diesen aktiven Flächen getrennt, wenn Sie eine Routing-Änderung planen.
 
-### 3.4 `src/server/` — Nur serverseitig
+| Datei                                      | Zweck                                                |
+| ------------------------------------------ | ---------------------------------------------------- |
+| `policyEngine.ts`                          | Reservierter Richtlinienbewertungsvertrag            |
+| `fallbackPolicy.ts`                        | Fallback-Entscheidungsbaum                           |
+| `costRules.ts`                             | Kostenberechnungsregeln                              |
+| `lockoutPolicy.ts`                         | Entscheidungen zur Modellsperrung                    |
+| `tagRouter.ts`                             | Tag-basiertes Routing                                |
+| `comboResolver.ts`                         | Reservierter Combo-Auswahlvertrag                    |
+| `connectionModelRules.ts`                  | Modellfilter pro Verbindung                          |
+| `modelAvailability.ts`                     | Modellverfügbarkeitsprüfung                          |
+| `degradation.ts`                           | Übergänge im heruntergefahrenen Modus                |
+| `providerExpiration.ts`                    | Abgelaufene account/key -Erkennung                   |
+| `quotaCache.ts`                            | Zwischengespeicherte Quotenentscheidungen            |
+| `responses.ts`, `omnirouteResponseMeta.ts` | Antwortformhelfer                                    |
+| `configAudit.ts`                           | Konfigurationsänderungsprüfung                       |
+| `assessment/`                              | Modellbewertung (gemäß RFC, teilweise implementiert) |
+| `types.ts`                                 | Gemeinsam genutzte Domänentypen                      |
 
-Darf nicht aus Client-Komponenten importiert werden.
+### 3.4 `src/server/` — Nur Server
+
+Kann nicht aus Clientkomponenten importiert werden.
 
 ```
 server/
 ├── auth/loginGuard.ts
 ├── authz/
-│   ├── classify.ts        Klassifiziert Routen als öffentlich oder administrativ
-│   ├── assertAuth.ts      Hilfsfunktion für Assertions
-│   ├── context.ts         Authz-Kontext pro Anfrage
+│   ├── classify.ts        Classifies routes as public vs management
+│   ├── assertAuth.ts      Assertion helper
+│   ├── context.ts         Per-request authz context
 │   ├── headers.ts
-│   ├── pipeline.ts        Authz-Pipeline
-│   ├── policies/          Konkrete Richtlinien
+│   ├── pipeline.ts        Authz pipeline
+│   ├── policies/          Concrete policies
 │   └── types.ts
-└── cors/origins.ts        Positivliste zulässiger CORS-Ursprünge
+└── cors/origins.ts        CORS origin allowlist
 ```
 
-### 3.5 `src/shared/` — Sicher gemeinsam nutzbar
+### 3,5 `src/shared/` — Sicheres Teilen
 
-In zweckgebundene Unterverzeichnisse aufgeteilt:
+In fokussierte Unterverzeichnisse aufteilen:
 
-- `constants/` — `providers.ts` (Zod-validierter Anbieterkatalog), `models.ts`,
-  `modelSpecs.ts`, `modelCompat.ts`, `pricing.ts`, `cliTools.ts`,
-  `cliCompatProviders.ts`, `routingStrategies.ts`, `comboConfigMode.ts`,
-  `headers.ts`, `upstreamHeaders.ts` (Sperrliste), `mcpScopes.ts`,
-  `errorCodes.ts`, `publicApiRoutes.ts`, `batch.ts`, `batchEndpoints.ts`,
-  `bodySize.ts`, `colors.ts`, `appConfig.ts`, `config.ts`,
-  `sidebarVisibility.ts`, `visionBridgeDefaults.ts`.
-- `validation/` — `schemas.ts` (~80 Zod-Schemas), `compressionConfigSchemas.ts`,
-  `providerSchema.ts`, `settingsSchemas.ts`, `helpers.ts`.
-- `contracts/` — öffentliche API-Verträge, die auf npm veröffentlicht werden.
-- `types/` — gemeinsam genutzte TS-Typen.
-- `utils/` — `circuitBreaker.ts`, `apiAuth.ts`, `apiKey.ts`, `apiKeyPolicy.ts`,
-  `api.ts`, `classify429.ts`, `cliCompat.ts`, `clipboard.ts`, `cloud.ts`, `cn.ts`,
-  `cors.ts`, `featureFlags.ts`,
-  `fetchTimeout.ts`, `formatting.ts`, `inputSanitizer.ts`, `logger.ts`,
-  `machine.ts`, `machineId.ts`, `maskEmail.ts`, `modelCatalogSearch.ts`,
-  `nodeRuntimeSupport.ts`, `parseApiKeys.ts`, `providerHints.ts`,
-  `providerModelAliases.ts`, `rateLimiter.ts`, `releaseNotes.ts`,
-  `a11yAudit.ts` sowie Dashboard-Hooks/-Komponenten unter `services/`, `network/`,
-  `middleware/`, `schemas/`, `hooks/`, `components/`.
+- `constants/` — `providers.ts` (Zod-validierter Anbieterkatalog), `models.ts`, `modelSpecs.ts`, `modelCompat.ts`, `pricing.ts`, `cliTools.ts`, `cliCompatProviders.ts`, `routingStrategies.ts`, `comboConfigMode.ts`, `headers.ts`, `upstreamHeaders.ts` (Denylist), `mcpScopes.ts`, `errorCodes.ts`, `publicApiRoutes.ts`, `batch.ts`, `batchEndpoints.ts`, `bodySize.ts`, `colors.ts`, `appConfig.ts`, `config.ts`, `sidebarVisibility.ts`, `visionBridgeDefaults.ts`.
+- `validation/` — `schemas.ts` (~ 80 Zod -Schemata), `compressionConfigSchemas.ts`, `providerSchema.ts`, `settingsSchemas.ts`, `helpers.ts`.
+- `contracts/` — öffentliche API Verträge an NPM versendet.
+- `types/` — teilte TS Typen.
+- `utils/` — `circuitBreaker.ts`, `apiAuth.ts`, `apiKey.ts`, `apiKeyPolicy.ts`, `api.ts`, `classify429.ts`, `cliCompat.ts`, `clipboard.ts`, `cloud.ts`, `cn.ts`, `cors.ts`, `featureFlags.ts`, `fetchTimeout.ts`, `formatting.ts`, `inputSanitizer.ts`, `logger.ts`, `machine.ts`, `machineId.ts`, `maskEmail.ts`, `modelCatalogSearch.ts`, `nodeRuntimeSupport.ts`, `parseApiKeys.ts`, `providerHints.ts`, `providerModelAliases.ts`, `rateLimiter.ts`, `releaseNotes.ts`, `a11yAudit.ts`, plus Dashboard hooks/components unter `services/`, `network/`, `middleware/`, `schemas/`, `hooks/`, `components/`.
+- `components/` — die Dashboard-Komponente API (`index.tsx` Barrel: `Button`, `Input`, `Select`, `Modal`, `Card`, `DataTable`, …). Die Grundelemente sind Adapter für das vom Hersteller bereitgestellte Kit (`packages/ui-kit`, importiert durch Komponenten-Unterpfad wie `@omniroute/ui-kit/button`), sodass Bildschirme ihre Importe behalten, während das Markup das des Kits ist. Die Shell ist `layouts/DashboardLayout.tsx` → `layouts/DashboardShell.tsx` (Kit `SidebarProvider`/`SidebarInset`) mit `Sidebar.tsx` und `Header.tsx`; Symbole durchlaufen `Icon.tsx` und `constants/iconMap.ts`. Siehe `docs/architecture/DESIGN_SYSTEM.md`.
 
 ---
 
-## 4. `open-sse/` — Workspace für die Streaming-Engine
+## 4. `open-sse/` — Streaming-Engine-Arbeitsbereich
 
-Separater npm-Workspace, der als `@omniroute/open-sse` veröffentlicht wird. Zuständig für die Verarbeitung von Anfragen, Executoren, Übersetzer, Dienste, den Transformer und den MCP-Server.
+Separater NPM-Arbeitsbereich, veröffentlicht als `@omniroute/open-sse`. Besitzt die Anforderungsverarbeitung, Executors, Übersetzer, Dienste, Transformer und den MCP Server.
 
 ```
 open-sse/
-├── index.ts                Öffentliche Exporte
-├── package.json            Workspace-Manifest
+├── index.ts                Public exports
+├── package.json            Workspace manifest
 ├── tsconfig.json
 ├── types.d.ts
-├── config/                 Anbieterregister, Header-Profile, Identität, …
-├── handlers/               Anfrage-Handler (Chat, Embeddings, Audio, Bilder, …)
-├── executors/              108 anbieterspezifische HTTP-Executoren
-├── translator/             Formatkonvertierung (OpenAI ↔ Claude ↔ Gemini ↔ Cursor ↔ Kiro)
-├── transformer/            Stream-Transformer für Responses API ↔ Chat Completions
-├── services/               Über 80 Dienstmodule (Kombinationen, Fallback, Kontingente, Identität, …)
-├── utils/                  Streaming-Hilfsfunktionen, TLS-Client, AWS SigV4, Proxy-Fetch, …
-└── mcp-server/             MCP-Server (3 Transportarten, 33 Bereiche, 110 Tools)
+├── config/                 Provider registries, header profiles, identity, …
+├── handlers/               Request handlers (chat, embeddings, audio, image, …)
+├── executors/              170 provider executor modules (executor classes + per-provider helpers)
+├── translator/             Format conversion (OpenAI ↔ Claude ↔ Gemini ↔ Cursor ↔ Kiro)
+├── transformer/            Responses API ↔ Chat Completions stream transformer
+├── services/               80+ service modules (combos, fallback, quotas, identity, …)
+├── utils/                  Streaming helpers, TLS client, AWS SigV4, proxy fetch, …
+└── mcp-server/             MCP server (3 transports)
 ```
 
 ### 4.1 `open-sse/handlers/`
 
-| Handler                 | Zweck                                                                                   |
-| ----------------------- | --------------------------------------------------------------------------------------- |
-| `chatCore.ts`           | Zentrale Chat-Pipeline (Cache, Ratenbegrenzung, Kombinationsrouting, Executor-Dispatch) |
-| `responsesHandler.ts`   | Einstiegspunkt der OpenAI Responses API                                                 |
-| `embeddings.ts`         | Embeddings                                                                              |
-| `imageGeneration.ts`    | Bilderzeugung                                                                           |
-| `audioSpeech.ts`        | Text-zu-Sprache                                                                         |
-| `audioTranscription.ts` | Sprache-zu-Text                                                                         |
-| `videoGeneration.ts`    | Videoerzeugung                                                                          |
-| `musicGeneration.ts`    | Musikerzeugung                                                                          |
-| `rerank.ts`             | Neusortierung                                                                           |
-| `moderations.ts`        | Moderation                                                                              |
-| `search.ts`             | Websuche                                                                                |
-| `sseParser.ts`          | SSE-Ereignisparser                                                                      |
-| `usageExtractor.ts`     | Extrahiert Token-Anzahlen aus Upstream-Streams                                          |
-| `responseSanitizer.ts`  | Entfernt anbieterspezifisches Rauschen                                                  |
-| `responseTranslator.ts` | Bindeglied zwischen Anbieterantwort und Übersetzungsschicht                             |
+| Handler                 | Zweck                                                                     |
+| ----------------------- | ------------------------------------------------------------------------- |
+| `chatCore.ts`           | Haupt-Chat-Pipeline (Cache, Ratenlimit, Combo-Routing, Executor-Dispatch) |
+| `responsesHandler.ts`   | OpenAI -Antworten API Einstiegspunkt                                      |
+| `embeddings.ts`         | Einbettungen                                                              |
+| `imageGeneration.ts`    | Bilderzeugung                                                             |
+| `audioSpeech.ts`        | Text-zu-Sprache                                                           |
+| `audioTranscription.ts` | Speech-to-Text                                                            |
+| `videoGeneration.ts`    | Videogenerierung                                                          |
+| `musicGeneration.ts`    | Musikgeneration                                                           |
+| `rerank.ts`             | Neueinstufung                                                             |
+| `moderations.ts`        | Mäßigung                                                                  |
+| `search.ts`             | Websuche                                                                  |
+| `sseParser.ts`          | SSE -Ereignisparser                                                       |
+| `usageExtractor.ts`     | Pull-Token-Zählungen aus Upstream-Streams                                 |
+| `responseSanitizer.ts`  | Entfernen Sie anbieterspezifisches Rauschen                               |
+| `responseTranslator.ts` | Kleber zwischen Anbieterantwort und Übersetzerschicht                     |
 
 ### 4.2 `open-sse/executors/`
 
-108 Anbieter-Executoren, die jeweils `BaseExecutor` (`base.ts`) erweitern:
+170 Executor-Module der obersten Ebene (`*.ts` minus `base.ts`, `index.ts` und testet — die Anzahl `npm run check:docs-counts` misst). Jede Executor-Klasse erweitert `BaseExecutor` (`base.ts`), direkt oder über `DefaultExecutor` oder einen anderen Executor; Die übrigen Module sind pro-Provider-Helfer (Tool-Schemata, fetch/TTS Adapter, Quirk-Handler). Zu den Testamentsvollstreckern zählen:
 
-`antigravity`, `azure-openai`, `blackbox-web`, `cliproxyapi`,
-`chatgpt-web-codex`, `cloudflare-ai`, `codex`, `commandCode`, `cursor`, `default`, `devin-cli`,
-`muse-spark-web`, `nlpcloud`, `opencode`, `perplexity-web`, `petals`,
-`pollinations`, `qoder`, `vertex`, `devin-desktop` sowie `claudeIdentity.ts`
-(gemeinsame Identitäts-Hilfsfunktion) und `index.ts` (Register).
+`antigravity`, `azure-openai`, `blackbox-web`, `cliproxyapi`, `chatgpt-web-codex`, `cloudflare-ai`, `codex`, `commandCode`, `cursor`, `default`, `devin-cli`, `muse-spark-web`, `nlpcloud`, `opencode`, `perplexity-web`, `petals`, `pollinations`, `qoder`, `vertex`, `devin-desktop` sowie `claudeIdentity.ts` (Shared Identity Helper) und `index.ts` (Registrierung).
 
-> Hinweis: Hier nicht aufgeführte Anbieter werden von `default.ts` über den generischen
-> OpenAI-kompatiblen Executor bedient. Der vollständige Anbieterkatalog (355 Anbieter) befindet sich in
-> `src/shared/constants/providers.ts`.
+> Hinweis: Hier nicht aufgeführte Anbieter werden von `default.ts` mit dem generischen OpenAI-kompatiblen Executor bedient. Der vollständige Anbieterkatalog (541 Anbieter) befindet sich in `src/shared/constants/providers.ts`.
 
 ### 4.3 `open-sse/translator/`
 
 Hub-and-Spoke-Übersetzung (OpenAI ist der Hub).
 
-- **9 Anfrageübersetzer** (`translator/request/`):
-  `antigravity-to-openai`, `claude-to-gemini`, `claude-to-openai`,
-  `gemini-to-openai`, `openai-responses`, `openai-to-claude`,
-  `openai-to-cursor`, `openai-to-gemini`, `openai-to-kiro`.
-- **9 Antwortübersetzer** (`translator/response/`):
-  `claude-to-openai`, `cursor-to-openai`, `gemini-to-claude`, `gemini-to-openai`,
-  `kiro-to-openai`, `openai-responses`, `openai-to-antigravity`,
-  `openai-to-claude`.
-- **9 Hilfsfunktionen** (`translator/helpers/`):
-  `claudeHelper`, `geminiHelper`, `geminiToolsSanitizer`, `maxTokensHelper`,
-  `openaiHelper`, `responsesApiHelper`, `schemaCoercion`, `toolCallHelper` sowie
-  Tests für Hilfsfunktionen.
-- **Bild-Hilfsfunktionen** (`translator/image/sizeMapper.ts`).
+- **9 Wunschübersetzer** (`translator/request/`): `antigravity-to-openai`, `claude-to-gemini`, `claude-to-openai`, `gemini-to-openai`, `openai-responses`, `openai-to-claude`, `openai-to-cursor`, `openai-to-gemini`, `openai-to-kiro`.
+- **9 Antwortübersetzer** (`translator/response/`): `claude-to-openai`, `cursor-to-openai`, `gemini-to-claude`, `gemini-to-openai`, `kiro-to-openai`, `openai-responses`, `openai-to-antigravity`, `openai-to-claude`.
+- **9 Helfer** (`translator/helpers/`): `claudeHelper`, `geminiHelper`, `geminiToolsSanitizer`, `maxTokensHelper`, `openaiHelper`, `responsesApiHelper`, `schemaCoercion`, `toolCallHelper` sowie Hilfstests.
+- **Bildhelfer** (`translator/image/sizeMapper.ts`).
 - Oberste Ebene: `bootstrap.ts`, `formats.ts`, `registry.ts`, `index.ts`.
 
 ### 4.4 `open-sse/transformer/`
 
-- `responsesTransformer.ts` — Auf `TransformStream` basierender Konverter für Responses API ↔ Chat
-  Completions (wird von der Catch-all-Route `responses/` verwendet).
+- `responsesTransformer.ts` — `TransformStream` -based Antworten API ↔ Chat-Abschlüsse-Konverter (wird vom `responses/` Routen-Catch-All verwendet).
 
 ### 4.5 `open-sse/services/`
 
 Highlights (vollständige Liste unter `open-sse/services/`):
 
-| Aspekt              | Dateien                                                                                                                                                                                                                                                  |
-| ------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Combo-Routing       | `combo.ts` (19 Strategien), `comboConfig.ts`, `comboMetrics.ts`, `comboManifestMetrics.ts`, `comboAgentMiddleware.ts`                                                                                                                                    |
-| Auto-Combo-Engine   | `autoCombo/` — `engine.ts`, `scoring.ts`, `taskFitness.ts`, `virtualFactory.ts`, `modePacks.ts`, `autoPrefix.ts`, `persistence.ts`, `providerDiversity.ts`, `providerRegistryAccessor.ts`, `routerStrategy.ts`, `selfHealing.ts`, `index.ts`             |
-| Ausfallsicherheit   | `accountFallback.ts` (Abklingzeit + Sperrung), `errorClassifier.ts`, `requestRejectedStreak.ts`, `emergencyFallback.ts`, `rateLimitManager.ts`, `rateLimitSemaphore.ts`, `accountSemaphore.ts`, `accountSelector.ts`                                     |
-| Kontingente         | `quotaMonitor.ts`, `quotaPreflight.ts`, `bailianQuotaFetcher.ts`, `codexQuotaFetcher.ts`, `deepseekQuotaFetcher.ts`, `openrouterQuotaFetcher.ts`, `openrouterFreeWindow.ts`, `llmgatewayQuotaFetcher.ts`, `crofUsageFetcher.ts`, `antigravityCredits.ts` |
-| Caching             | `reasoningCache.ts`, `searchCache.ts`, `signatureCache.ts`, `requestDedup.ts`                                                                                                                                                                            |
-| Routing-Intelligenz | `intentClassifier.ts`, `taskAwareRouter.ts`, `backgroundTaskDetector.ts`, `volumeDetector.ts`, `wildcardRouter.ts`, `workflowFSM.ts`, `specificityDetector.ts`, `specificityRules.ts`, `specificityTypes.ts`                                             |
-| Modellverarbeitung  | `modelCapabilities.ts`, `modelDeprecation.ts`, `modelFamilyFallback.ts`, `modelStrip.ts`, `model.ts`, `provider.ts`, `providerRequestDefaults.ts`, `providerCostData.ts`, `payloadRules.ts`                                                              |
-| Komprimierung       | `compression/` — vollständige Verdrahtung der Komprimierungs-Engine                                                                                                                                                                                      |
-| Token + Sitzung     | `tokenRefresh.ts`, `sessionManager.ts`, `apiKeyRotator.ts`, `contextManager.ts`, `contextHandoff.ts`, `systemPrompt.ts`, `roleNormalizer.ts`, `responsesInputSanitizer.ts`, `toolSchemaSanitizer.ts`, `toolLimitDetector.ts`, `thinkingBudget.ts`        |
-| Stufe / Manifest    | `tierResolver.ts`, `tierConfig.ts`, `tierDefaults.json`, `tierTypes.ts`, `manifestAdapter.ts`                                                                                                                                                            |
-| IP / Netzwerk       | `ipFilter.ts`, `webSearchFallback.ts`                                                                                                                                                                                                                    |
-| Batches             | `batchProcessor.ts`                                                                                                                                                                                                                                      |
-| Nutzung             | `usage.ts`                                                                                                                                                                                                                                               |
+| Sorge                | Dateien                                                                                                                                                                                                                                                  |
+| -------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Combo-Routing        | `combo.ts` (22 Strategien), `comboConfig.ts`, `comboMetrics.ts`, `comboManifestMetrics.ts`, `comboAgentMiddleware.ts`                                                                                                                                    |
+| Auto-Combo-Motor     | `autoCombo/` — `engine.ts`, `scoring.ts`, `taskFitness.ts`, `virtualFactory.ts`, `modePacks.ts`, `autoPrefix.ts`, `persistence.ts`, `providerDiversity.ts`, `providerRegistryAccessor.ts`, `routerStrategy.ts`, `selfHealing.ts`, `index.ts`             |
+| Widerstandsfähigkeit | `accountFallback.ts` (Abklingzeit + Sperre), `errorClassifier.ts`, `requestRejectedStreak.ts`, `emergencyFallback.ts`, `rateLimitManager.ts`, `rateLimitSemaphore.ts`, `accountSemaphore.ts`, `accountSelector.ts`                                       |
+| Quoten               | `quotaMonitor.ts`, `quotaPreflight.ts`, `bailianQuotaFetcher.ts`, `codexQuotaFetcher.ts`, `deepseekQuotaFetcher.ts`, `openrouterQuotaFetcher.ts`, `openrouterFreeWindow.ts`, `llmgatewayQuotaFetcher.ts`, `crofUsageFetcher.ts`, `antigravityCredits.ts` |
+| Caching              | `reasoningCache.ts`, `searchCache.ts`, `signatureCache.ts`, `requestDedup.ts`                                                                                                                                                                            |
+| Routing-Intelligenz  | `intentClassifier.ts`, `taskAwareRouter.ts`, `backgroundTaskDetector.ts`, `volumeDetector.ts`, `wildcardRouter.ts`, `workflowFSM.ts`, `specificityDetector.ts`, `specificityRules.ts`, `specificityTypes.ts`                                             |
+| Modellhandling       | `modelCapabilities.ts`, `modelDeprecation.ts`, `modelFamilyFallback.ts`, `modelStrip.ts`, `model.ts`, `provider.ts`, `providerRequestDefaults.ts`, `providerCostData.ts`, `payloadRules.ts`                                                              |
+| Kompression          | `compression/` — Vollkompressionsmotorverkabelung                                                                                                                                                                                                        |
+| Token- + -Sitzung    | `tokenRefresh.ts`, `sessionManager.ts`, `apiKeyRotator.ts`, `contextManager.ts`, `contextHandoff.ts`, `systemPrompt.ts`, `roleNormalizer.ts`, `responsesInputSanitizer.ts`, `toolSchemaSanitizer.ts`, `toolLimitDetector.ts`, `thinkingBudget.ts`        |
+| Stufe/Manifest       | `tierResolver.ts`, `tierConfig.ts`, `tierDefaults.json`, `tierTypes.ts`, `manifestAdapter.ts`                                                                                                                                                            |
+| IP / Netzwerk        | `ipFilter.ts`, `webSearchFallback.ts`                                                                                                                                                                                                                    |
+| Batches              | `batchProcessor.ts`                                                                                                                                                                                                                                      |
+| Verwendung           | `usage.ts`                                                                                                                                                                                                                                               |
 
 ### 4.6 `open-sse/mcp-server/`
 
-- **110 eindeutige Tools**, verdrahtet in `server.ts` (45 kanonische in `schemas/tools.ts` +
-  Speicher-, Skills-, GitHub-Skills-, Pool-, Gamification-, Plugin-, Notion-, Obsidian-,
-  lokale Korpus- und Komprimierungsmodule — die Vereinigungsmenge wird von `countUniqueMcpTools` gezählt).
-- **3 Transporte**: stdio, HTTP Streamable, SSE.
-- **33 Scopes**, die zur Laufzeit erzwungen werden — die Basisliste befindet sich in `src/shared/constants/mcpScopes.ts`; der vollständige Satz ist die Vereinigungsmenge der von jedem Tool-Modul deklarierten Scopes.
-- Audit-Tabelle: `mcp_tool_audit` (befüllt durch `audit.ts`).
-- Dateien: `server.ts`, `index.ts`, `httpTransport.ts`, `audit.ts`, `scopeEnforcement.ts`,
-  `runtimeHeartbeat.ts`, `descriptionCompressor.ts`, `schemas/{tools, a2a, audit, index}.ts`,
-  `tools/{advancedTools, compressionTools, memoryTools, skillTools}.ts`,
-  sowie Tests unter `__tests__/`.
-- Den vollständigen Tool-Katalog finden Sie unter [MCP-SERVER.md](../frameworks/MCP-SERVER.md).
+- **Werkzeuge** in `server.ts` verkabelt: der kanonische Satz in `schemas/tools.ts` plus die Module Speicher, Skills, Agent-Skills, GitHub-Skills, Pool, Gamification, Plugin, Notion, Obsidian, Local-Corpus, Komprimierung und Rosebud. `countUniqueMcpTools` zählt jeden Werkzeugnamen einmal.
+- **3 Transporte** : stdio, HTTP Streamable, SSE.
+- **Bereiche** Wird zur Laufzeit erzwungen: Die Basisliste befindet sich in `src/shared/constants/mcpScopes.ts` und der vollständige Satz ist die Vereinigung der von jedem Toolmodul deklarierten Bereiche.
+- Prüftabelle: `mcp_tool_audit` (gefüllt mit `audit.ts`).
+- Dateien: `server.ts`, `index.ts`, `httpTransport.ts`, `audit.ts`, `scopeEnforcement.ts`, `runtimeHeartbeat.ts`, `descriptionCompressor.ts`, `schemas/{tools, a2a, audit, index}.ts`, `tools/{advancedTools, compressionTools, memoryTools, skillTools}.ts`, plus Tests unter `__tests__/`.
+- Den vollständigen Werkzeugkatalog finden Sie unter [MCP-SERVER.md](../frameworks/MCP-SERVER.md).
 
 ### 4.7 `open-sse/config/`
 
-Provider-Registrierungen (`providerRegistry.ts`, `providerModels.ts`,
-`providerHeaderProfiles.ts`), modellspezifische Registrierungen je Format (`audioRegistry.ts`,
-`embeddingRegistry.ts`, `imageRegistry.ts`, `moderationRegistry.ts`,
-`musicRegistry.ts`, `rerankRegistry.ts`, `searchRegistry.ts`, `videoRegistry.ts`),
-Identitäts-Hilfsfunktionen (`codexIdentity.ts`, `codexInstructions.ts`,
-`anthropicHeaders.ts`, `antigravityUpstream.ts`, `antigravityModelAliases.ts`,
-`cliFingerprints.ts`, `toolCloaking.ts`, `defaultThinkingSignature.ts`),
-Anmeldedaten-Hilfsfunktionen (`credentialLoader.ts`, `codexClient.ts`) und Cloud-
-Adapter (`azureAi.ts`, `bedrock.ts`, `datarobot.ts`, `glmProvider.ts`,
-`maritalk.ts`, `oci.ts`, `petals.ts`, `runway.ts`, `sap.ts`, `watsonx.ts`,
-`ollamaModels.ts`, `errorConfig.ts`, `constants.ts`, `registryUtils.ts`).
+Provider registries (`providerRegistry.ts`, `providerModels.ts`, `providerHeaderProfiles.ts`), per-format model registries (`audioRegistry.ts`, `embeddingRegistry.ts`, `imageRegistry.ts`, `moderationRegistry.ts`, `musicRegistry.ts`, `rerankRegistry.ts`, `searchRegistry.ts`, `videoRegistry.ts`), identity helpers (`codexIdentity.ts`, `codexInstructions.ts`, `anthropicHeaders.ts`, `antigravityUpstream.ts`, `antigravityModelAliases.ts`, `cliFingerprints.ts`, `toolCloaking.ts`, `defaultThinkingSignature.ts`), credential helpers (`credentialLoader.ts`, `codexClient.ts`), and cloud adapters (`azureAi.ts`, `bedrock.ts`, `datarobot.ts`, `glmProvider.ts`, `maritalk.ts`, `oci.ts`, `petals.ts`, `runway.ts`, `sap.ts`, `watsonx.ts`, `ollamaModels.ts`, `errorConfig.ts`, `constants.ts`, `registryUtils.ts`).
 
 ### 4.8 `open-sse/utils/`
 
-Streaming-Grundelemente und Anbieter-Hilfsfunktionen: `stream.ts`, `streamHandler.ts`,
-`streamHelpers.ts`, `streamPayloadCollector.ts`, `streamReadiness.ts`,
-`sseHeartbeat.ts`, `proxyFetch.ts`, `proxyDispatcher.ts`, `tlsClient.ts`,
-`networkProxy.ts`, `awsSigV4.ts`, `cacheControlPolicy.ts`,
-`cursorChecksum.ts`, `cursorAgentProtobuf.ts`, `cursorVersionDetector.ts`,
-`comfyuiClient.ts`, `kieTask.ts`, `bypassHandler.ts`, `aiSdkCompat.ts`,
-`thinkTagParser.ts`, `urlSanitize.ts`, `usageTracking.ts`, `requestLogger.ts`,
-`progressTracker.ts`, `cors.ts`, `error.ts`, `logger.ts`, `sleep.ts`,
-`ollamaTransform.ts`.
+Streaming-Primitive und Provider-Helfer: `stream.ts`, `streamHandler.ts`, `streamHelpers.ts`, `streamPayloadCollector.ts`, `streamReadiness.ts`, `sseHeartbeat.ts`, `proxyFetch.ts`, `proxyDispatcher.ts`, `tlsClient.ts`, `networkProxy.ts`, `awsSigV4.ts`, `cacheControlPolicy.ts`, `cursorAgentProtobuf.ts`, `cursorVersionDetector.ts`, `comfyuiClient.ts`, `kieTask.ts`, `bypassHandler.ts`, `aiSdkCompat.ts`, `thinkTagParser.ts`, `urlSanitize.ts`, `usageTracking.ts`, `requestLogger.ts`, `progressTracker.ts`, `cors.ts`, `error.ts`, `logger.ts`, `sleep.ts`, `ollamaTransform.ts`.
 
 ---
 
@@ -656,122 +558,98 @@ Häufig verwendete Befehle:
 
 ## 8. `scripts/`
 
-Nach Zweck in 6 Unterordner gegliedert.
+Nach Zweck in 6 Unterordner unterteilt.
 
-- **`scripts/build/`** — `build-next-isolated.mjs`, `prepublish.ts`,
-  `prepare-electron-standalone.mjs`, `pack-artifact-policy.ts`,
-  `validate-pack-artifact.ts`, `postinstall.mjs`, `postinstallSupport.mjs`,
-  `uninstall.mjs`, `bootstrap-env.mjs`, `runtime-env.mjs`,
-  `native-binary-compat.mjs`.
-- **`scripts/dev/`** — `run-next.mjs`, `run-next-playwright.mjs`,
-  `run-standalone.mjs`, `standalone-server-ws.mjs`, `responses-ws-proxy.mjs`,
-  `v1-ws-bridge.mjs`, `smoke-electron-packaged.mjs`,
-  `run-playwright-tests.mjs`, `run-ecosystem-tests.mjs`,
-  `run-protocol-clients-tests.mjs`, `sync-env.mjs`, `healthcheck.mjs`,
-  `system-info.mjs`.
-- **`scripts/check/`** — `check-cycles.mjs`, `check-docs-sync.mjs`,
-  `check-docs-counts-sync.mjs`, `check-env-doc-sync.mjs`,
-  `check-deprecated-versions.mjs`, `check-route-validation.mjs`,
-  `check-t11-any-budget.mjs`, `check-pr-test-policy.mjs`,
-  `check-supported-node-runtime.ts`, `test-report-summary.mjs`.
+- **`scripts/build/`** — `build-next-isolated.mjs`, `prepublish.ts`, `prepare-electron-standalone.mjs`, `pack-artifact-policy.ts`, `validate-pack-artifact.ts`, `postinstall.mjs`, `postinstallSupport.mjs`, `uninstall.mjs`, `bootstrap-env.mjs`, `runtime-env.mjs`, `native-binary-compat.mjs`.
+- **`scripts/dev/`** — `run-next.mjs`, `run-next-playwright.mjs`, `run-standalone.mjs`, `standalone-server-ws.mjs`, `responses-ws-proxy.mjs`, `v1-ws-bridge.mjs`, `smoke-electron-packaged.mjs`, `run-playwright-tests.mjs`, `run-ecosystem-tests.mjs`, `run-protocol-clients-tests.mjs`, `sync-env.mjs`, `healthcheck.mjs`, `system-info.mjs`, plus die schreibgeschützten PR Babysitting-Helfer `ci-discriminate.sh` (sortiert die fehlgeschlagenen Prüfsignaturen eines PR nach eigenen / geerbten / unbekannten Referenzen PR oder dem base-red-Problem) und `audit-worktree.sh` (verschmutzte Dateien, geschützte Oberflächen, entfernte Asserts, Unterdrückungszähler, übrig gebliebene tmp-tsconfigs, PR Kopf vs. lokales HEAD — bevor PR eines Workers akzeptiert wird).
+- **`scripts/check/`** — `check-cycles.mjs`, `check-docs-sync.mjs`, `check-docs-counts-sync.mjs`, `check-env-doc-sync.mjs`, `check-deprecated-versions.mjs`, `check-route-validation.mjs`, `check-t11-any-budget.mjs`, `check-pr-test-policy.mjs`, `check-supported-node-runtime.ts`, `test-report-summary.mjs`. `check-deprecated-versions.mjs` kennzeichnet Versionen, die explizit OmniRoute zugeschrieben werden (3.6.x und früher). Die Prüfung ignoriert Datumsangaben.
 - **`scripts/docs/`** — `generate-docs-index.mjs`, `gen-provider-reference.ts`.
-- **`scripts/i18n/`** — `generate-multilang.mjs`, `run-visual-qa.mjs`,
-  `generate-qa-checklist.mjs`, `apply-priority-overrides.mjs`,
-  `validate_translation.py`, `check_translations.py`, `i18n_autotranslate.py`,
-  `untranslatable-keys.json`.
-- **`scripts/ad-hoc/`** — `cursor-tap.cjs`, `sync-cursor-models.mjs`,
-  `migrate-env.mjs`, `dbsetup.js`.
+- **`scripts/i18n/`** — `generate-multilang.mjs`, `run-visual-qa.mjs`, `generate-qa-checklist.mjs`, `apply-priority-overrides.mjs`, `validate_translation.py`, `check_translations.py`, `untranslatable-keys.json`.
+- **`scripts/ad-hoc/`** — `cursor-tap.cjs`, `sync-cursor-models.mjs`, `dbsetup.js`.
 
 ---
 
-## 9. Anfrage-Pipeline (Zusammenfassung)
+## 9. Anforderungspipeline (Zusammenfassung)
 
-![Anfrage-Pipeline (/v1/chat/completions)](../diagrams/exported/request-pipeline.svg)
+![Request pipeline (/v1/chat/completions)](../diagrams/exported/request-pipeline.svg)
 
 > Quelle: [diagrams/request-pipeline.mmd](../diagrams/request-pipeline.mmd)
 
 ```
-Client-Anfrage
+Client request
   → /v1/chat/completions (route.ts)
-     CORS-Preflight-Prüfung
-     Zod-Validierung (chatCompletionsSchema in shared/validation/schemas.ts)
-     Authentifizierung (extractApiKey + isValidApiKey ODER requireManagementAuth)
-     Richtlinien-Engine (src/server/authz/pipeline.ts)
-     Schutzmaßnahmen (PII-Maskierung, Prompt-Injection, Vision-Bridge)
+     CORS preflight check
+     Zod validation (chatCompletionsSchema in shared/validation/schemas.ts)
+     Auth (extractApiKey + isValidApiKey OR requireManagementAuth)
+     Route authorization (src/server/authz/pipeline.ts)
+     API-key policy (src/shared/utils/apiKeyPolicy.ts; enforced on the selected path)
+     Guardrails (PII masker, prompt injection, vision bridge)
   → handleChatCore() (open-sse/handlers/chatCore.ts)
-     Cache-Prüfung (semantischer Cache + Lese-Cache)
-     Ratenbegrenzung (rateLimitManager, accountSemaphore)
-     Kombinations-Routing (wenn das Modell in eine Kombination aufgelöst wird)
-       comboResolver → Schleife pro Ziel → handleSingleModel()
+     Cache check (semantic + read cache)
+     Rate limit (rateLimitManager, accountSemaphore)
+     Combo routing (if model resolves to a combo)
+       resolveComboTargets (open-sse/services/combo.ts) → per-target dispatch
      translateRequest()  (open-sse/translator/request/*)
      getExecutor(providerId).execute()  (open-sse/executors/*)
-       Upstream abrufen → Wiederholung/Backoff über accountFallback
+       fetch upstream → retry/backoff via accountFallback
      translateResponse() (open-sse/translator/response/*)
-     SSE-Stream ODER JSON-Antwort
-     Bei Responses API: TransformStream über open-sse/transformer/responsesTransformer.ts
-  → Compliance-Audit (src/lib/compliance/)
-  → Antwort an den Client
+     SSE stream OR JSON response
+     If Responses API: TransformStream via open-sse/transformer/responsesTransformer.ts
+  → Compliance audit (src/lib/compliance/)
+  → Response to client
 ```
 
-### Laufzeitstatus der Resilienzmechanismen (drei Mechanismen)
+### Resilienz-Laufzeitstatus (drei Mechanismen)
 
-| Mechanismus              | Geltungsbereich                | Ort                                                                                                            |
-| ------------------------ | ------------------------------ | -------------------------------------------------------------------------------------------------------------- |
-| Provider-Circuit-Breaker | Gesamter Provider              | `src/shared/utils/circuitBreaker.ts`, persistiert in `domain_circuit_breakers`                                 |
-| Verbindungs-Cooldown     | Ein Konto/Schlüssel            | `markAccountUnavailable()` in `src/sse/services/auth.ts`; verwendet von `accountFallback.checkFallbackError()` |
-| Modellsperre             | Provider + Verbindung + Modell | `open-sse/services/accountFallback.ts`, persistiert in `domain_lockout_state`                                  |
+| Mechanismus                     | Umfang                           | Wo                                                                                                              |
+| ------------------------------- | -------------------------------- | --------------------------------------------------------------------------------------------------------------- |
+| Leistungsschalter des Anbieters | Komplettanbieter                 | `src/shared/utils/circuitBreaker.ts`, blieb in `domain_circuit_breakers` bestehen                               |
+| Abklingzeit der Verbindung      | Ein account/key                  | `markAccountUnavailable()` in `src/sse/services/auth.ts`; von `accountFallback.checkFallbackError()` verbraucht |
+| Modellsperre                    | Anbieter + -Verbindung + -Modell | `open-sse/services/accountFallback.ts`, blieb in `domain_lockout_state` bestehen                                |
 
-Siehe [RESILIENCE_GUIDE.md](./RESILIENCE_GUIDE.md) und den entsprechenden Abschnitt in
-[CLAUDE.md](../../CLAUDE.md).
+Siehe [RESILIENCE_GUIDE.md](./RESILIENCE_GUIDE.md) und den entsprechenden Abschnitt in [CLAUDE.md](../../CLAUDE.md).
 
 ---
 
-## 10. Mitwirken
+## 10. So können Sie einen Beitrag leisten
 
-### Einen neuen Provider hinzufügen
+### Fügen Sie einen neuen Anbieter hinzu
 
-1. In `src/shared/constants/providers.ts` registrieren (beim Laden mit Zod validiert).
-2. Falls benutzerdefinierte Logik erforderlich ist, einen Executor in `open-sse/executors/` hinzufügen
-   (`BaseExecutor` erweitern).
-3. Falls das OpenAI-Format nicht unterstützt wird, einen Übersetzer in `open-sse/translator/` hinzufügen.
-4. Bei OAuth-basierten Providern eine Konfiguration unter `src/lib/oauth/providers/` und
-   `src/lib/oauth/services/` hinzufügen.
-5. Modelle in `open-sse/config/providerRegistry.ts` registrieren (oder in der formatspezifischen
-   Registry unter `open-sse/config/`).
-6. Tests unter `tests/unit/` erstellen.
+1. Registrieren Sie sich in `src/shared/constants/providers.ts` (Zod-validiert beim Laden).
+2. Fügen Sie einen Executor in `open-sse/executors/` hinzu, wenn benutzerdefinierte Logik erforderlich ist ( `BaseExecutor` erweitern).
+3. Fügen Sie einen Übersetzer in `open-sse/translator/` hinzu, wenn dieser nicht das OpenAI -Format spricht.
+4. Wenn OAuth-basiert, fügen Sie die Konfiguration unter `src/lib/oauth/providers/` und `src/lib/oauth/services/` hinzu.
+5. Registrieren Sie Modelle in `open-sse/config/providerRegistry.ts` (oder der formatspezifischen Registrierung unter `open-sse/config/`).
+6. Schreiben Sie Tests unter `tests/unit/`.
 
-### Eine neue API-Route hinzufügen
+### Fügen Sie eine neue API -Route hinzu
 
 1. `src/app/api/your-route/route.ts` erstellen.
-2. Dem Muster folgen: CORS → Zod-Body-Validierung → Authentifizierung → Delegierung an den Handler.
-3. Bei einer neuen Anfragestruktur das Zod-Schema in `src/shared/validation/schemas.ts` hinzufügen.
-4. Falls nur für die Verwaltung vorgesehen, den Pfad zu `src/shared/constants/publicApiRoutes.ts`
-   hinzufügen (Sperrliste für die öffentliche API-Oberfläche).
-5. Tests unter `tests/unit/` hinzufügen.
-6. `docs/reference/API_REFERENCE.md` und `docs/openapi.yaml` aktualisieren.
+2. Folgen Sie dem Muster: CORS → Zod body validation → auth → handler delegation.
+3. Bei neuer Anforderungsform: Fügen Sie das Zod Schema in `src/shared/validation/schemas.ts` hinzu.
+4. Wenn nur für die Verwaltung: Fügen Sie den Pfad zu `src/shared/constants/publicApiRoutes.ts` hinzu (Denylist für die öffentliche API Oberfläche).
+5. Fügen Sie Tests unter `tests/unit/` hinzu.
+6. Aktualisieren Sie `docs/reference/API_REFERENCE.md` und `docs/openapi.yaml`.
 
-### Ein neues DB-Modul hinzufügen
+### Fügen Sie ein neues DB Modul hinzu
 
-1. `src/lib/db/yourModule.ts` erstellen und `getDbInstance()` aus `./core.ts` importieren.
-2. CRUD-Funktionen für die betreffende Domäne exportieren.
-3. Bei neuen Tabellen eine Migration unter `src/lib/db/migrations/` hinzufügen, fortlaufend
-   nummeriert, idempotent und transaktional.
-4. Importierende Module verwenden direkte Importe aus `@/lib/db/yourModule` (kein Barrel — die alte Reexport-Schicht `localDb.ts` wurde entfernt).
-5. Tests unter `tests/unit/` hinzufügen.
+1. Erstellen Sie `src/lib/db/yourModule.ts` und importieren Sie `getDbInstance()` aus `./core.ts`.
+2. Exportieren Sie CRUD -Funktionen für Ihre Domain.
+3. Bei neuen Tabellen: Fügen Sie eine Migration mit `npm run db:new-migration -- <description>` hinzu (schreibt `src/lib/db/migrations/YYYYMMDDHHMMSS_<description>.sql`, UTC; siehe `docs/ops/DATABASE_GUIDE.md`), idempotent, transaktional.
+4. Importeure verwenden direkte Importe von `@/lib/db/yourModule` (kein Barrel — die alte `localDb.ts` -Reexportschicht wurde entfernt).
+5. Fügen Sie Tests unter `tests/unit/` hinzu.
 
-### Ein neues MCP-Tool hinzufügen
+### Fügen Sie ein neues MCP Tool hinzu
 
-1. Die Tool-Definition unter `open-sse/mcp-server/tools/` hinzufügen (oder
-   `open-sse/mcp-server/schemas/tools.ts` erweitern).
-2. Die entsprechenden Berechtigungsbereiche in `src/shared/constants/mcpScopes.ts` zuweisen.
-3. Das Tool in `open-sse/mcp-server/server.ts` registrieren.
-4. Tests unter `open-sse/mcp-server/__tests__/` hinzufügen.
-5. [MCP-SERVER.md](../frameworks/MCP-SERVER.md) aktualisieren.
+1. Fügen Sie die Werkzeugdefinition unter `open-sse/mcp-server/tools/` hinzu (oder erweitern Sie `open-sse/mcp-server/schemas/tools.ts`).
+2. Weisen Sie die entsprechenden Bereiche in `src/shared/constants/mcpScopes.ts` zu.
+3. Registrieren Sie das Tool in `open-sse/mcp-server/server.ts`.
+4. Fügen Sie Tests unter `open-sse/mcp-server/__tests__/` hinzu.
+5. Aktualisieren Sie [MCP-SERVER.md](../frameworks/MCP-SERVER.md).
 
-### Einen neuen A2A-Skill hinzufügen
+### Fügen Sie eine neue A2A -Fertigkeit hinzu
 
-Siehe [A2A-SERVER.md § Hinzufügen eines neuen Skills](../frameworks/A2A-SERVER.md). Skills befinden sich in
-`src/lib/a2a/skills/` und werden über den A2A-Task-Manager registriert.
+Siehe [A2A-SERVER.md § Hinzufügen einer neuen Fähigkeit](../frameworks/A2A-SERVER.md). Fertigkeiten sind in `src/lib/a2a/skills/` gespeichert und werden über den A2A -Task-Manager registriert.
 
 ---
 

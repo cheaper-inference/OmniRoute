@@ -3,6 +3,7 @@ import assert from "node:assert/strict";
 import fs from "node:fs";
 import os from "node:os";
 import path from "node:path";
+import { seedDataDirFromTemplate } from "../_setup/dbTemplate.ts";
 
 const TEST_DATA_DIR = fs.mkdtempSync(path.join(os.tmpdir(), "omniroute-combo-routing-"));
 const ORIGINAL_DATA_DIR = process.env.DATA_DIR;
@@ -25,6 +26,8 @@ const { resolveReasoningBufferedMaxTokens } =
 const { normalizeComboStep } = await import("../../src/lib/combos/steps.ts");
 const { registerStrategy } = await import("../../open-sse/services/autoCombo/routerStrategy.ts");
 const { touchSession, clearSessions } = await import("../../open-sse/services/sessionManager.ts");
+const { scopeHandoffSessionId } =
+  await import("../../open-sse/services/combo/handoffSessionScope.ts");
 const core = await import("../../src/lib/db/core.ts");
 const settingsDb = await import("../../src/lib/db/settings.ts");
 const providersDb = await import("../../src/lib/db/providers.ts");
@@ -144,6 +147,7 @@ async function cleanupTestDataDir() {
 async function resetStorage() {
   await cleanupTestDataDir();
   fs.mkdirSync(TEST_DATA_DIR, { recursive: true });
+  seedDataDirFromTemplate(core, TEST_DATA_DIR);
   await settingsDb.resetAllPricing();
   settingsDb.clearAllLKGP();
   clearModelsDevCapabilities();
@@ -589,6 +593,62 @@ test("handleComboChat preserves the weighted primary before prompt-cache affinit
   } finally {
     _setSecureRandomFloatSource(null);
   }
+});
+
+test("prompt-cache affinity falls through when its preferred account becomes runtime-ineligible", async () => {
+  const combo = {
+    name: "affinity-runtime-ineligible",
+    strategy: "round-robin",
+    models: [
+      {
+        kind: "model",
+        providerId: "openai",
+        model: "openai/gpt-4o-mini",
+        connectionId: "affinity-account-a",
+      },
+      {
+        kind: "model",
+        providerId: "openai",
+        model: "openai/gpt-4o-mini",
+        connectionId: "eligible-account-b",
+      },
+    ],
+    config: { maxRetries: 0 },
+  };
+  const resolvedTargets = resolveComboTargets(combo, null);
+  const cacheKey = Array.from({ length: 100 }, (_, index) => `affinity-cache-${index}`).find(
+    (key) =>
+      applyPromptCacheAffinity(resolvedTargets, { prompt_cache_key: key }).targets[0]
+        ?.connectionId === "affinity-account-a"
+  );
+  assert.ok(cacheKey, "fixture must prefer affinity account A");
+
+  const availabilityChecks: string[] = [];
+  const dispatches: string[] = [];
+  const result = await handleComboChat({
+    body: { prompt_cache_key: cacheKey },
+    combo,
+    handleSingleModel: async (
+      _body: unknown,
+      _modelStr: string,
+      target: { connectionId?: string }
+    ) => {
+      dispatches.push(target.connectionId || "none");
+      return okResponse();
+    },
+    isModelAvailable: async (_modelStr: string, target: { connectionId?: string }) => {
+      availabilityChecks.push(target.connectionId || "none");
+      return target.connectionId !== "affinity-account-a";
+    },
+    log: createLog(),
+    settings: { promptCacheAffinityEnabled: true },
+    relayOptions: null,
+    allCombos: null,
+  });
+
+  assert.equal(result.ok, true);
+  assert.equal(availabilityChecks[0], "affinity-account-a");
+  assert.deepEqual(dispatches, ["eligible-account-b"]);
 });
 
 test("handleComboChat weighted strategy falls back to uniform random when all weights are zero", async () => {
@@ -1326,7 +1386,9 @@ test("handleComboChat returns 404 model_not_found when a combo has no executable
 
   assert.equal(result.status, 404);
   assert.equal(payload.error.code, "model_not_found");
-  assert.match(payload.error.message, /Combo has no executable targets/);
+  // KEA-9363: the client-facing message names the model, not a combo.
+  assert.match(payload.error.message, /This model has no executable targets/);
+  assert.doesNotMatch(payload.error.message, /combo/i);
 });
 
 test("#11408 guard: no-executable-targets early exit still records the combo failure (silent-stop counter, #5923)", async () => {
@@ -1359,7 +1421,7 @@ test("#11408 guard: no-executable-targets early exit still records the combo fai
   // bookkeeping: the consecutive-failure counter must still advance so the
   // session pin auto-clears after COMBO_FAILURE_THRESHOLD no-target failures.
   assert.equal(
-    getComboFailureCount("sess-guard-11408", "guard-empty-11408"),
+    getComboFailureCount(scopeHandoffSessionId("sess-guard-11408", null), "guard-empty-11408"),
     1,
     "recordComboFailure must run on the no-executable-targets early exit"
   );
@@ -1394,7 +1456,9 @@ test("handleComboChat round-robin returns 404 when no models are configured", as
 
   assert.equal(result.status, 404);
   assert.equal(payload.error.code, "model_not_found");
-  assert.match(payload.error.message, /Round-robin combo has no executable targets/);
+  // KEA-9363: the client-facing message names the model, not a combo.
+  assert.match(payload.error.message, /This model has no executable targets \(round-robin\)/);
+  assert.doesNotMatch(payload.error.message, /combo/i);
 });
 
 test("handleComboChat round-robin falls through semaphore timeouts and malformed success payloads", async () => {

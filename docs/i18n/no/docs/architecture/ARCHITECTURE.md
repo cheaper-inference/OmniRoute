@@ -4,25 +4,23 @@
 
 ---
 
-🌐 **Languages:** 🇺🇸 [English](../../../../architecture/ARCHITECTURE.md) · 🇪🇹 [am](../../../am/docs/architecture/ARCHITECTURE.md) · 🇸🇦 [ar](../../../ar/docs/architecture/ARCHITECTURE.md) · 🇦🇿 [az](../../../az/docs/architecture/ARCHITECTURE.md) · 🇧🇬 [bg](../../../bg/docs/architecture/ARCHITECTURE.md) · 🇧🇩 [bn](../../../bn/docs/architecture/ARCHITECTURE.md) · 🇧🇦 [bs](../../../bs/docs/architecture/ARCHITECTURE.md) · 🇨🇿 [cs](../../../cs/docs/architecture/ARCHITECTURE.md) · 🇩🇰 [da](../../../da/docs/architecture/ARCHITECTURE.md) · 🇩🇪 [de](../../../de/docs/architecture/ARCHITECTURE.md) · 🇬🇷 [el](../../../el/docs/architecture/ARCHITECTURE.md) · 🇪🇸 [es](../../../es/docs/architecture/ARCHITECTURE.md) · 🇪🇪 [et](../../../et/docs/architecture/ARCHITECTURE.md) · 🇮🇷 [fa](../../../fa/docs/architecture/ARCHITECTURE.md) · 🇫🇮 [fi](../../../fi/docs/architecture/ARCHITECTURE.md) · 🇫🇷 [fr](../../../fr/docs/architecture/ARCHITECTURE.md) · 🇮🇪 [ga](../../../ga/docs/architecture/ARCHITECTURE.md) · 🇮🇳 [gu](../../../gu/docs/architecture/ARCHITECTURE.md) · 🇳🇬 [ha](../../../ha/docs/architecture/ARCHITECTURE.md) · 🇮🇱 [he](../../../he/docs/architecture/ARCHITECTURE.md) · 🇮🇳 [hi](../../../hi/docs/architecture/ARCHITECTURE.md) · 🇭🇷 [hr](../../../hr/docs/architecture/ARCHITECTURE.md) · 🇭🇺 [hu](../../../hu/docs/architecture/ARCHITECTURE.md) · 🇦🇲 [hy](../../../hy/docs/architecture/ARCHITECTURE.md) · 🇮🇩 [id](../../../id/docs/architecture/ARCHITECTURE.md) · 🇳🇬 [ig](../../../ig/docs/architecture/ARCHITECTURE.md) · 🇮🇹 [it](../../../it/docs/architecture/ARCHITECTURE.md) · 🇯🇵 [ja](../../../ja/docs/architecture/ARCHITECTURE.md) · 🇬🇪 [ka](../../../ka/docs/architecture/ARCHITECTURE.md) · 🇰🇭 [km](../../../km/docs/architecture/ARCHITECTURE.md) · 🇮🇳 [kn](../../../kn/docs/architecture/ARCHITECTURE.md) · 🇰🇷 [ko](../../../ko/docs/architecture/ARCHITECTURE.md) · 🇱🇹 [lt](../../../lt/docs/architecture/ARCHITECTURE.md) · 🇱🇻 [lv](../../../lv/docs/architecture/ARCHITECTURE.md) · 🇮🇳 [ml](../../../ml/docs/architecture/ARCHITECTURE.md) · 🇮🇳 [mr](../../../mr/docs/architecture/ARCHITECTURE.md) · 🇲🇾 [ms](../../../ms/docs/architecture/ARCHITECTURE.md) · 🇲🇹 [mt](../../../mt/docs/architecture/ARCHITECTURE.md) · 🇲🇲 [my](../../../my/docs/architecture/ARCHITECTURE.md) · 🇳🇵 [ne](../../../ne/docs/architecture/ARCHITECTURE.md) · 🇳🇱 [nl](../../../nl/docs/architecture/ARCHITECTURE.md) · 🇮🇳 [or](../../../or/docs/architecture/ARCHITECTURE.md) · 🇮🇳 [pa](../../../pa/docs/architecture/ARCHITECTURE.md) · 🇵🇭 [phi](../../../phi/docs/architecture/ARCHITECTURE.md) · 🇵🇱 [pl](../../../pl/docs/architecture/ARCHITECTURE.md) · 🇵🇹 [pt](../../../pt/docs/architecture/ARCHITECTURE.md) · 🇧🇷 [pt-BR](../../../pt-BR/docs/architecture/ARCHITECTURE.md) · 🇷🇴 [ro](../../../ro/docs/architecture/ARCHITECTURE.md) · 🇷🇺 [ru](../../../ru/docs/architecture/ARCHITECTURE.md) · 🇱🇰 [si](../../../si/docs/architecture/ARCHITECTURE.md) · 🇸🇰 [sk](../../../sk/docs/architecture/ARCHITECTURE.md) · 🇸🇮 [sl](../../../sl/docs/architecture/ARCHITECTURE.md) · 🇷🇸 [sr](../../../sr/docs/architecture/ARCHITECTURE.md) · 🇸🇪 [sv](../../../sv/docs/architecture/ARCHITECTURE.md) · 🇰🇪 [sw](../../../sw/docs/architecture/ARCHITECTURE.md) · 🇮🇳 [ta](../../../ta/docs/architecture/ARCHITECTURE.md) · 🇮🇳 [te](../../../te/docs/architecture/ARCHITECTURE.md) · 🇹🇭 [th](../../../th/docs/architecture/ARCHITECTURE.md) · 🇹🇷 [tr](../../../tr/docs/architecture/ARCHITECTURE.md) · 🇺🇦 [uk-UA](../../../uk-UA/docs/architecture/ARCHITECTURE.md) · 🇵🇰 [ur](../../../ur/docs/architecture/ARCHITECTURE.md) · 🇺🇿 [uz](../../../uz/docs/architecture/ARCHITECTURE.md) · 🇻🇳 [vi](../../../vi/docs/architecture/ARCHITECTURE.md) · 🇳🇬 [yo](../../../yo/docs/architecture/ARCHITECTURE.md) · 🇨🇳 [zh-CN](../../../zh-CN/docs/architecture/ARCHITECTURE.md) · 🇹🇼 [zh-TW](../../../zh-TW/docs/architecture/ARCHITECTURE.md)
-
-_Sist oppdatert: 2026-06-28_
+🌐 **Språk:** 🇺🇸 [Engelsk](./ARCHITECTURE.md) | 🇪🇹 [አማርኛ](../i18n/am/docs/architecture/ARCHITECTURE.md) | 🇸🇦 [العربية](../i18n/ar/docs/architecture/ARCHITECTURE.md) | 🇦🇿 [Azərbaycan dili](../i18n/az/docs/architecture/ARCHITECTURE.md) | 🇧🇬 [Български](../i18n/bg/docs/architecture/ARCHITECTURE.md) | 🇧🇩 [বাংলা](../i18n/bn/docs/architecture/ARCHITECTURE.md) | 🇧🇦 [Bosanski](../i18n/bs/docs/architecture/ARCHITECTURE.md) | 🇨🇿 [Čeština](../i18n/cs/docs/architecture/ARCHITECTURE.md) | 🇩🇰 [Dansk](../i18n/da/docs/architecture/ARCHITECTURE.md) | 🇩🇪 [Deutsch](../i18n/de/docs/architecture/ARCHITECTURE.md) | 🇬🇷 [Ελληνικά](../i18n/el/docs/architecture/ARCHITECTURE.md) | 🇪🇸 [Español](../i18n/es/docs/architecture/ARCHITECTURE.md) | 🇪🇪 [Eesti](../i18n/et/docs/architecture/ARCHITECTURE.md) | 🇮🇷 [فارسی](../i18n/fa/docs/architecture/ARCHITECTURE.md) | 🇫🇮 [Suomi](../i18n/fi/docs/architecture/ARCHITECTURE.md) | 🇫🇷 [Français](../i18n/fr/docs/architecture/ARCHITECTURE.md) | 🇮🇪 [Gaeilge](../i18n/ga/docs/architecture/ARCHITECTURE.md) | 🇮🇳 [ગુજરાતી](../i18n/gu/docs/architecture/ARCHITECTURE.md) | 🇳🇬 [Hausa](../i18n/ha/docs/architecture/ARCHITECTURE.md) | 🇮🇱 [עברית](../i18n/he/docs/architecture/ARCHITECTURE.md) | 🇮🇳 [हिन्दी](../i18n/hi/docs/architecture/ARCHITECTURE.md) | 🇭🇷 [Hrvatski](../i18n/hr/docs/architecture/ARCHITECTURE.md) | 🇭🇺 [Magyar](../i18n/hu/docs/architecture/ARCHITECTURE.md) | 🇦🇲 [Հայերեն](../i18n/hy/docs/architecture/ARCHITECTURE.md) | 🇮🇩 [Bahasa Indonesia](../i18n/id/docs/architecture/ARCHITECTURE.md) | 🇳🇬 [Igbo](../i18n/ig/docs/architecture/ARCHITECTURE.md) | 🇮🇹 [Italiano](../i18n/it/docs/architecture/ARCHITECTURE.md) | 🇯🇵 [日本語](../i18n/ja/docs/architecture/ARCHITECTURE.md) | 🇬🇪 [ქართული](../i18n/ka/docs/architecture/ARCHITECTURE.md) | 🇰🇭 [ខ្មែរ](../i18n/km/docs/architecture/ARCHITECTURE.md) | 🇮🇳 [ಕನ್ನಡ](../i18n/kn/docs/architecture/ARCHITECTURE.md) | 🇰🇷 [한국어](../i18n/ko/docs/architecture/ARCHITECTURE.md) | 🇱🇹 [Lietuvių](../i18n/lt/docs/architecture/ARCHITECTURE.md) | 🇱🇻 [Latviešu](../i18n/lv/docs/architecture/ARCHITECTURE.md) | 🇮🇳 [മലയാളം](../i18n/ml/docs/architecture/ARCHITECTURE.md) | 🇮🇳 [मराठी](../i18n/mr/docs/architecture/ARCHITECTURE.md) | 🇲🇾 [Bahasa Melayu](../i18n/ms/docs/architecture/ARCHITECTURE.md) | 🇲🇹 [Malti](../i18n/mt/docs/architecture/ARCHITECTURE.md) | 🇲🇲 [မြန်မာ](../i18n/my/docs/architecture/ARCHITECTURE.md) | 🇳🇵 [नेपाली](../i18n/ne/docs/architecture/ARCHITECTURE.md) | 🇳🇱 [Nederlands](../i18n/nl/docs/architecture/ARCHITECTURE.md) | 🇳🇴 [Norsk](../i18n/no/docs/architecture/ARCHITECTURE.md) | 🇮🇳 [ଓଡ଼ିଆ](../i18n/or/docs/architecture/ARCHITECTURE.md) | 🇮🇳 [ਪੰਜਾਬੀ](../i18n/pa/docs/architecture/ARCHITECTURE.md) | 🇵🇭 [Filipino](../i18n/phi/docs/architecture/ARCHITECTURE.md) | 🇵🇱 [Polski](../i18n/pl/docs/architecture/ARCHITECTURE.md) | 🇵🇹 [Português (Portugal)](../i18n/pt/docs/architecture/ARCHITECTURE.md) | 🇧🇷 [Português (Brasil)](../i18n/pt-BR/docs/architecture/ARCHITECTURE.md) | 🇷🇴 [Română](../i18n/ro/docs/architecture/ARCHITECTURE.md) | 🇷🇺 [Русский](../i18n/ru/docs/architecture/ARCHITECTURE.md) | 🇱🇰 [සිංහල](../i18n/si/docs/architecture/ARCHITECTURE.md) | 🇸🇰 [Slovenčina](../i18n/sk/docs/architecture/ARCHITECTURE.md) | 🇸🇮 [Slovenščina](../i18n/sl/docs/architecture/ARCHITECTURE.md) | 🇷🇸 [Српски](../i18n/sr/docs/architecture/ARCHITECTURE.md) | 🇸🇪 [Svenska](../i18n/sv/docs/architecture/ARCHITECTURE.md) | 🇰🇪 [Kiswahili](../i18n/sw/docs/architecture/ARCHITECTURE.md) | 🇮🇳 [தமிழ்](../i18n/ta/docs/architecture/ARCHITECTURE.md) | 🇮🇳 [తెలుగు](../i18n/te/docs/architecture/ARCHITECTURE.md) | 🇹🇭 [ไทย](../i18n/th/docs/architecture/ARCHITECTURE.md) | 🇹🇷 [Türkçe](../i18n/tr/docs/architecture/ARCHITECTURE.md) | 🇺🇦 [Українська](../i18n/uk-UA/docs/architecture/ARCHITECTURE.md) | 🇵🇰 [اردو](../i18n/ur/docs/architecture/ARCHITECTURE.md) | 🇺🇿 [Oʻzbekcha](../i18n/uz/docs/architecture/ARCHITECTURE.md) | 🇻🇳 [Tiếng Việt](../i18n/vi/docs/architecture/ARCHITECTURE.md) | 🇳🇬 [Yorùbá](../i18n/yo/docs/architecture/ARCHITECTURE.md) | 🇨🇳 [中文 (简体)](../i18n/zh-CN/docs/architecture/ARCHITECTURE.md) | 🇹🇼 [中文 (繁體)](../i18n/zh-TW/docs/architecture/ARCHITECTURE.md)。
 
 ## Sammendrag
 
-OmniRoute er en lokal AI-rutingsgateway og et kontrollpanel bygget på Next.js.
-Den tilbyr ett enkelt OpenAI-kompatibelt endepunkt (`/v1/*`) og ruter trafikk på tvers av flere oppstrømsleverandører med oversettelse, reservehåndtering, tokenfornyelse og bruksregistrering.
+OmniRoute er en lokal AI-rutingsgateway og et dashbord bygget med Next.js.
+Den tilbyr ett OpenAI-kompatibelt endepunkt (`/v1/*`) og ruter trafikk på tvers av flere oppstrømsleverandører med oversettelse, fallback, tokenfornyelse og brukssporing.
 
 Kjernefunksjoner:
 
-- OpenAI-kompatibelt API-grensesnitt for CLI/verktøy (355 leverandører, 108 utførere)
-- Oversettelse av forespørsler/svar mellom leverandørformater
-- Modellkombinasjon med reservehåndtering (sekvens med flere modeller)
-- Strukturerte kombinasjonstrinn (`leverandør + modell + tilkobling`) med kjøretidsrekkefølge basert på `compositeTiers`
-- Reservehåndtering på kontonivå (flere kontoer per leverandør)
-- Forhåndskontroll av kvoter og kvotebevisst P2C-kontovalg i hovedflyten for chat
-- Administrasjon av leverandørtilkoblinger med OAuth og API-nøkler (22 OAuth-leverandørmoduler)
-- Generering av innebygginger via `/v1/embeddings` (18 leverandører)
+- OpenAI-kompatibelt API-grensesnitt for CLI-verktøy (541 leverandører, 159 kjøringsmoduler)
+- Oversettelse av forespørsler og svar på tvers av leverandørformater
+- Fallback for modellkombinasjoner (sekvens med flere modeller)
+- Strukturerte kombinasjonstrinn (`provider + model + connection`) med kjøretidsrekkefølge styrt av `compositeTiers`
+- Fallback på kontonivå (flere kontoer per leverandør)
+- Forhåndskontroll av kvote og P2C-kontoutvalg basert på kvote i hovedbanen for chat
+- Administrasjon av OAuth- og API-nøkkelleverandørtilkoblinger (27 OAuth-leverandørmoduler)
+- Generering av embedding-er via `/v1/embeddings` (18 leverandører)
 - Bildegenerering via `/v1/images/generations` (10+ leverandører, 20+ modeller)
 - Lydtranskripsjon via `/v1/audio/transcriptions` (18 leverandører)
 - Tekst-til-tale via `/v1/audio/speech` (24 innebygde leverandører)
@@ -31,56 +29,56 @@ Kjernefunksjoner:
 - Nettsøk via `/v1/search` (20 leverandører)
 - Moderering via `/v1/moderations`
 - Omrangering via `/v1/rerank`
-- Tolking av tenketagger (`<think>...</think>`) for resonneringsmodeller
+- Tolking av Think-tagger (`<think>...</think>`) for resonneringsmodeller
 - Rensing av svar for streng kompatibilitet med OpenAI SDK
-- Rollenormalisering (developer→system, system→user) for kompatibilitet på tvers av leverandører
-- Konvertering av strukturerte utdata (json_schema → Gemini responseSchema)
-- Lokal persistens for leverandører, nøkler, aliaser, kombinasjoner, innstillinger og prising (122 DB-moduler)
-- Sporing av bruk/kostnader og logging av forespørsler
-- Valgfri skysynkronisering for synkronisering av tilstand mellom flere enheter
-- Tillatelsesliste/blokkeringsliste for IP-adresser for tilgangskontroll til API-et
-- Administrasjon av tenkebudsjett (direktevideresending/automatisk/egendefinert/adaptivt)
-- Global innsetting av systeminstruks
-- Øktsporing og fingeravtrykksregistrering
+- Normalisering av roller (developer→system, system→user) for kompatibilitet på tvers av leverandører
+- Konvertering av strukturerte resultater (json_schema → Gemini responseSchema)
+- Lokal persistens for leverandører, nøkler, aliaser, kombinasjoner, innstillinger og priser (122 DB-moduler)
+- Sporing av bruk og kostnader samt logging av forespørsler
+- Valgfri skysynkronisering for synkronisering av flere enheter/tilstander
+- IP-tillatelsesliste/blokkeringsliste for tilgangskontroll til API-et
+- Administrasjon av tenkebudsjett (passthrough/auto/custom/adaptive)
+- Injisering av global systemprompt
+- Sporing og fingeravtrykk for økter
 - Forbedret hastighetsbegrensning per konto med leverandørspesifikke profiler
-- Sikringsbrytermønster for robusthet hos leverandører
-- Beskyttelse mot samtidige forespørselsstormer med mutex-låsing
+- Circuit breaker-mønster for robusthet hos leverandører
+- Beskyttelse mot «thundering herd» med mutex-låsing
 - Signaturbasert hurtigbuffer for deduplisering av forespørsler
-- Domenelag: kostnadsregler, reservepolicy, utestengingspolicy
-- Context Relay: sammendrag for øktoverlevering som sikrer kontinuitet ved kontorotasjon
-- Persistens av domenetilstand (SQLite-hurtigbuffer med direkte gjennomskriving for reserver, budsjetter, utestenginger og sikringsbrytere)
-- Policymotor for sentralisert evaluering av forespørsler (utestenging → budsjett → reserve)
-- Forespørselstelemetri med aggregering av p50/p95/p99-ventetid
-- Telemetri for kombinasjonsmål og historisk tilstand for kombinasjonsmål via `combo_execution_key` / `combo_step_id`
-- Korrelasjons-ID (X-Request-Id) for ende-til-ende-sporing
-- Revisjonslogging for etterlevelse med mulighet for reservasjon per API-nøkkel
-- Evalueringsrammeverk for kvalitetssikring av LLM-er
-- Tilstandskontrollpanel med sanntidsstatus for leverandørenes sikringsbrytere
-- MCP-server (110 verktøy) med 3 transporter (stdio/SSE/strømmbar HTTP)
-- A2A-server (JSON-RPC 2.0 + SSE) med ferdigheter og oppgavelivssyklus
-- Minnesystem (uttrekking, innsetting, gjenfinning, oppsummering)
-- Ferdighetssystem (register, utfører, sandkasse, innebygde ferdigheter)
-- MITM-proxy med sertifikatadministrasjon og DNS-håndtering
-- Mellomvare for beskyttelse mot promptinjeksjon
-- Pipeline for promptkomprimering med Caveman, RTK, stablede pipelines, komprimeringskombinasjoner, språkpakker og analyse
-- ACP-register (Agent Communication Protocol)
+- Domenelag: kostnadsregler, fallback-policy og utestengingspolicy
+- Context Relay: sammendrag for øverføring av økter som sikrer kontinuitet ved kontorotasjon
+- Persistens av domenetilstand (SQLite write-through-hurtigbuffer for fallbacks, budsjetter, utestenginger og circuit breakers)
+- Policy-motor for sentralisert evaluering av forespørsler (utestenging → budsjett → fallback)
+- Forespørsels-telemetri med aggregering av p50/p95/p99-latens
+- Telemetri for kombinasjonsmål og historisk helse for kombinasjonsmål via `combo_execution_key` / `combo_step_id`
+- Korrelasjons-ID (X-Request-Id) for sporing fra ende til ende
+- Samsvarsrevisjonslogging med mulighet for å reservere seg per API-nøkkel
+- Eval-rammeverk for kvalitetssikring av LLM-er
+- Helsedashbord med sanntidsstatus for leverandørenes circuit breakers
+- MCP-server (110 verktøy) med 3 transportmekanismer (stdio/SSE/Streamable HTTP)
+- A2A-server (JSON-RPC 2.0 + SSE) med ferdigheter og livssyklus for oppgaver
+- Minnesystem (uthenting, injisering, gjenfinning og oppsummering)
+- Ferdighetssystem (register, kjører, sandkasse og innebygde ferdigheter)
+- MITM-proxy med sertifikathåndtering og DNS-håndtering
+- Middleware for beskyttelse mot prompt-injisering
+- Pipeline for prompt-komprimering med Caveman, RTK, stablede pipelines, komprimeringskombinasjoner, språkpakker og analyse
+- ACP-register
 - Modulære OAuth-leverandører (22 individuelle moduler under `src/lib/oauth/providers/`)
 - Skript for avinstallering/fullstendig avinstallering
-- Handling for reparasjon av OAuth-miljø
+- Handling for reparasjon av OAuth-miljøet
 - WebSocket-bro for OpenAI-kompatible WS-klienter (`/v1/ws`)
-- Administrasjon av synkroniseringstokener (utstedelse/tilbakekalling, nedlasting av ETag-versjonert konfigurasjonspakke)
-- GLM Thinking (`glmt`) som en fullverdig forhåndsinnstilling for leverandør
-- Hybrid tokenopptelling (leverandørbasert `/messages/count_tokens` med estimering som reserve)
-- Automatisk oppretting av modellaliaser (30+ normaliseringer mellom proxy-dialekter ved oppstart)
-- Sikker utgående henting med SSRF-beskyttelse, blokkering av private URL-er og konfigurerbare nye forsøk
-- Nedkjølingsbevisste nye chatforsøk med konfigurerbare `requestRetry` og `maxRetryIntervalSec`
-- Validering av kjøretidsmiljø med Zod ved oppstart
-- Etterlevelsesrevisjon v2 med paginering, CRUD-hendelser for leverandører og logging av SSRF-blokkert validering
+- Håndtering av synkroniseringstokener (utstedelse/tilbakekalling, nedlasting av ETag-versjonert konfigurasjonspakke)
+- GLM Thinking (`glmt`) som førsteklasses leverandørforhåndsinnstilling
+- Hybrid telling av tokener (leverandørens `/messages/count_tokens` med estimering som fallback)
+- Automatisk oppretting av modelaliaser (30+ normaliseringer av dialekter på tvers av proxyer ved oppstart)
+- Sikkert utgående hentingskall med SSRF-vakt, blokkering av private URL-er og konfigurerbar ny forsøksrunde
+- Chat-nyttingsforsøk som tar hensyn til nedkjøling, med konfigurerbare `requestRetry` og `maxRetryIntervalSec`
+- Validering av kjøretidsmiljøet med Zod ved oppstart
+- Samsvarsrevisjon v2 med paginering, CRUD-hendelser for leverandører og valideringslogging av SSRF-blokkering
 
 Primær kjøretidsmodell:
 
-- Next.js-appruter under `src/app/api/*` implementerer både kontrollpanel-API-er og kompatibilitets-API-er
-- En delt SSE-/rutingskjerne i `src/sse/*` + `open-sse/*` håndterer leverandørkjøring, oversettelse, strømming, reservehåndtering og bruk
+- Next.js-app-ruter under `src/app/api/*` implementerer både dashbord-API-er og kompatibilitets-API-er
+- En delt SSE-/rutingskjerne i `src/sse/*` + `open-sse/*` håndterer leverandørkjøring, oversettelse, strømming, fallback og brukર્સoring
 
 ## Referansediagrammer
 
@@ -114,43 +112,51 @@ resten er lenket fra de domenespesifikke veiledningene.
 - Leverandørens SLA/kontrollplan utenfor den lokale prosessen
 - Selve de eksterne CLI-binærfilene (Claude CLI, Codex CLI osv.)
 
-## Kontrollpaneloversikt (gjeldende)
+## Dashbordoversikt (nåværende)
 
 Hovedsider under `src/app/(dashboard)/dashboard/`:
 
-- `/dashboard` — hurtigstart og leverandøroversikt
-- `/dashboard/endpoint` — endepunkt-proxy samt faner for MCP, A2A og API-endepunkter
+- `/dashboard` — hurtigstart + leverandøroversikt
+- `/dashboard/endpoint` — endepunktproxy + faner for MCP-, A2A- og API-endepunkter
 - `/dashboard/providers` — leverandørtilkoblinger og påloggingsinformasjon
-- `/dashboard/combos` — kombinasjonsstrategier, maler, trinnbasert bygger, regler for modellruting og manuelt lagret rekkefølge
-- `/dashboard/auto-combo` — Auto Combo Engine: poengvekter, moduspakker, forhåndsinnstillinger for virtuelle fabrikker og telemetri
+- `/dashboard/combos` — kombinasjonsstrategier, maler, trinnbasert bygger, regler for modellruting, manuelt lagret rekkefølge
+- `/dashboard/auto-combo` — Auto Combo Engine: poengvekter, moduspakker, forhåndsinnstillinger for virtuell fabrikk, telemetri
 - `/dashboard/costs` — kostnadsaggregering og prisoversikt
-- `/dashboard/analytics` — bruksanalyse, evalueringer og målhelse for kombinasjoner
+- `/dashboard/analytics` — bruksanalyse, evalueringer, tilstand for kombinasjonsmål
 - `/dashboard/limits` — kvote- og hastighetskontroller
-- `/dashboard/cli-tools` — CLI-oppsett, kjøretidsdeteksjon og konfigurasjonsgenerering
-- `/dashboard/agents` — oppdagede ACP-agenter og registrering av egendefinerte agenter
-- `/dashboard/cloud-agents` — oppgaver for skybaserte agenter (Codex Cloud, Devin, Jules) og oppgavenes livssyklus
-- `/dashboard/skills` — A2A-ferdighetsregister, sandkassekjøring og innebygd ferdighetskatalog
-- `/dashboard/memory` — inspeksjon og henting av varig samtaleminne
-- `/dashboard/webhooks` — utgående webhook-abonnementer, rotering av hemmeligheter og statistikk for nye forsøk
-- `/dashboard/batch` — innsending av jobbgrupper og fremdrift
-- `/dashboard/cache` — statistikk for gjennomlesings- og resonneringsbuffer samt tømmekontroller
-- `/dashboard/playground` — interaktivt chatmiljø mot enhver konfigurert kombinasjon/modell
+- `/dashboard/cli-tools` — CLI-oppsett, deteksjon av kjøremiljø, generering av konfigurasjon
+- `/dashboard/agents` — oppdagede ACP-agenter + registrering av egendefinerte agenter
+- `/dashboard/cloud-agents` — skybaserte agentoppgaver (Codex Cloud, Devin, Jules) og oppgavenes livssyklus
+- `/dashboard/skills` — A2A-ferdighetsregister, sandkassekjøring, innebygd ferdighetskatalog
+- `/dashboard/memory` — inspeksjon og gjenfinning av vedvarende samtaleminne
+- `/dashboard/webhooks` — utgående webhook-abonnementer, rotering av hemmeligheter, statistikk for nye forsøk
+- `/dashboard/batch` — innsending av satsvise jobber og fremdrift
+- `/dashboard/cache` — statistikk for read-through- og resonneringsbuffer, kontroller for tømming
+- `/dashboard/playground` — interaktivt samtalemiljø mot enhver konfigurert kombinasjon/modell
 - `/dashboard/changelog` — endringsloggvisning i appen (gjengir `CHANGELOG.md`)
-- `/dashboard/system` — kjøretidsdiagnostikk, versjonsinformasjon og grensesnitt for miljøvalidering
-- `/dashboard/onboarding` — veiviser for førstegangsoppsett av nye installasjoner
+- `/dashboard/system` — kjøretidsdiagnostikk, versjonsinformasjon, grensesnitt for miljøvalidering
+- `/dashboard/onboarding` — førstegangsveiviser for nye installasjoner
 - `/dashboard/media` — testmiljø for bilder, video og musikk
 - `/dashboard/search-tools` — testing av søkeleverandører og historikk
-- `/dashboard/health` — oppetid, effektbrytere, hastighetsgrenser og kvoteovervåkede økter
-- `/dashboard/logs` — forespørsels-, proxy-, revisjons- og konsolllogger
+- `/dashboard/health` — oppetid, kretsbrytere, hastighetsgrenser, kvoteovervåkede økter
+- `/dashboard/logs` — forespørsels-, proxy-, revisjons- og konsollogger
 - `/dashboard/settings` — faner for systeminnstillinger (generelt, ruting, standardverdier for kombinasjoner osv.)
 - `/dashboard/context/caveman` — Caveman-komprimeringsregler, språkpakker, forhåndsvisning og utdatamodus
 - `/dashboard/context/rtk` — RTK-filtre for kommandoutdata, forhåndsvisning og sikkerhetsinnstillinger for kjøretid
-- `/dashboard/context/combos` — navngitte komprimeringsflyter tilordnet rutingskombinasjoner
-- `/dashboard/translator` — oversetterinspeksjon og forhåndsvisning av konvertering av forespørselsformater
+- `/dashboard/context/combos` — navngitte komprimeringskjeder tilordnet rutingskombinasjoner
+- `/dashboard/translator` — inspeksjon av oversetter og forhåndsvisning av konvertering av forespørselsformat
 - `/dashboard/audit` — nettleser for samsvarsrevisjonslogger med paginering og strukturerte metadata
-- `/dashboard/usage` — visning av bruk per forespørsel knyttet til `usage_history`
-- `/dashboard/compression` — komprimeringsanalyse, statistikk og tilordning av behandlingsflyter
+- `/dashboard/usage` — forespørselsvis bruksoversikt knyttet til `usage_history`
+- `/dashboard/compression` — komprimeringsanalyse, statistikk og tilordning av behandlingskjeder
 - `/dashboard/api-manager` — livssyklus for API-nøkler og modelltillatelser
+
+Brukergrensesnittlag: Hver side gjengis i ett skall — `src/app/(dashboard)/layout.tsx` →
+`src/shared/components/layouts/DashboardLayout.tsx` → `DashboardShell.tsx` (settets
+`SidebarProvider`/`SidebarInset`, OmniRoutes `Sidebar.tsx` og `Header.tsx`). Sidene importerer
+byggeklossene sine fra `@/shared/components` (adaptere over det medfølgende Keak CI UI Kit i
+`packages/ui-kit`) eller fra komponentunderbaner i settet (`@omniroute/ui-kit/table`, `…/page-header`), og
+ikoner via `<Icon>` (`ICON_MAP` → Lucide). Tema (`system` som standard, lyst/mørkt) og symboler kommer
+fra settet via broen i `src/app/globals.css`. Detaljer: `docs/architecture/DESIGN_SYSTEM.md`.
 
 ## Systemkontekst på høyt nivå
 
@@ -258,72 +264,72 @@ Administrasjonsområder:
 - Konfigurasjonspakke: `src/app/api/sync/bundle` (GET, ETag-versjonert øyeblikksbilde av innstillinger/leverandører/kombinasjoner/nøkler)
 - WebSocket: `src/app/api/v1/ws/route.ts` — Upgrade-håndterer for OpenAI-kompatible WS-klienter
 
-## 2) SSE + oversettelseskjerne
+## 2) SSE + Translation Core
 
-Moduler for hovedflyten:
+Hovedstrømningsmoduler:
 
-- Inngangspunkt: `src/sse/handlers/chat.ts`
+- Inngang: `src/sse/handlers/chat.ts`
 - Kjerneorkestrering: `open-sse/handlers/chatCore.ts`
-- Kjøreadaptere for leverandører: `open-sse/executors/*`
-- Formatdeteksjon/leverandørkonfigurasjon: `open-sse/services/provider.ts`
-- Tolkning/oppløsning av modeller: `src/sse/services/model.ts`, `open-sse/services/model.ts`
-- Logikk for reservemekanismer for kontoer: `open-sse/services/accountFallback.ts`
+- Leverandørutførelsesadaptere: `open-sse/executors/*`
+- Formater detection/provider config: `open-sse/services/provider.ts`
+- Modell parse/resolve: `src/sse/services/model.ts`, `open-sse/services/model.ts`
+- Konto reservelogikk: `open-sse/services/accountFallback.ts`
 - Oversettelsesregister: `open-sse/translator/index.ts`
 - Strømtransformasjoner: `open-sse/utils/stream.ts`, `open-sse/utils/streamHandler.ts`
-- Uttrekking/normalisering av bruk: `open-sse/utils/usageTracking.ts`
-- Parser for think-tagger: `open-sse/utils/thinkTagParser.ts`
-- Håndtering av innebygginger: `open-sse/handlers/embeddings.ts`
-- Leverandørregister for innebygginger: `open-sse/config/embeddingRegistry.ts`
-- Håndtering av bildegenerering: `open-sse/handlers/imageGeneration.ts`
-- Leverandørregister for bilder: `open-sse/config/imageRegistry.ts`
-- Rensing av svar: `open-sse/handlers/responseSanitizer.ts`
+- Bruk extraction/normalization: `open-sse/utils/usageTracking.ts`
+- Tenk tag-parser: `open-sse/utils/thinkTagParser.ts`
+- Innebyggingshåndterer: `open-sse/handlers/embeddings.ts`
+- Innebyggingsleverandørregister: `open-sse/config/embeddingRegistry.ts`
+- Bildegenereringsbehandler: `open-sse/handlers/imageGeneration.ts`
+- Bildeleverandørs register: `open-sse/config/imageRegistry.ts`
+- Respons sanitisering: `open-sse/handlers/responseSanitizer.ts`
 - Rollenormalisering: `open-sse/services/roleNormalizer.ts`
 
 Tjenester (forretningslogikk):
 
-- Valg/poengberegning av kontoer: `open-sse/services/accountSelector.ts`
-- Administrasjon av kontekstlivssyklus: `open-sse/services/contextManager.ts`
-- Håndheving av IP-filter: `open-sse/services/ipFilter.ts`
-- Øktsporing: `open-sse/services/sessionManager.ts`
-- Deduplisering av forespørsler: `open-sse/services/signatureCache.ts`
-- Injisering av systeminstruks: `open-sse/services/systemPrompt.ts`
-- Administrasjon av tenkebudsjett: `open-sse/services/thinkingBudget.ts`
-- Modellruting med jokertegn: `open-sse/services/wildcardRouter.ts`
-- Administrasjon av hastighetsbegrensning: `open-sse/services/rateLimitManager.ts`
-- Sikringsmekanisme: `src/shared/utils/circuitBreaker.ts`
-- Kontekstoverlevering: `open-sse/services/contextHandoff.ts` — generering og injisering av overleveringssammendrag for kontekstvideresendingsstrategien
-- Komprimering: `open-sse/services/compression/*` — proaktiv komprimering før leverandøroversettelse;
-  inkluderer Caveman-regler, RTK-filtre, stablede behandlingskjeder, komprimeringskombinasjoner, statistikk og validering
-- Henting av Codex-kvote: `open-sse/services/codexQuotaFetcher.ts` — henter Codex-kvote for beslutninger om kontekstvideresending
-- Nytt forsøk med hensyn til nedkjøling: `src/sse/services/cooldownAwareRetry.ts` — nye forsøk per modell etter nedkjøling, med konfigurerbare `requestRetry` / `maxRetryIntervalSec`
-- Sikker utgående henting: `src/shared/network/safeOutboundFetch.ts` — beskyttet leverandør-/modellhenting med SSRF-beskyttelse, blokkering av private URL-er, nye forsøk og tidsavbrudd
-- Beskyttelse for utgående URL-er: `src/shared/network/outboundUrlGuard.ts` — validerer leverandør-URL-er mot private/lokale CIDR-områder
-- Standardverdier for leverandørforespørsler: `open-sse/services/providerRequestDefaults.ts` — standardverdier på leverandørnivå for `maxTokens`, `temperature`, `thinkingBudgetTokens`
-- GLM-leverandørkonstanter: `open-sse/config/glmProvider.ts` — delte GLM-modeller, kvote-URL-er, tidsavbrudd/standardverdier for GLMT
-- Antigravity-oppstrøm: `open-sse/config/antigravityUpstream.ts` — konstanter for basis-URL og oppdagelsessti
-- Codex-klientkonstanter: `open-sse/config/codexClient.ts` — versjonerte verdier for brukeragent og klientversjon
-- Startdata for modellaliaser: `src/lib/modelAliasSeed.ts` — oppretter 30+ dialektaliaser på tvers av proxyer ved oppstart
+- Konto selection/scoring: `open-sse/services/accountSelector.ts`
+- Kontekstlivssyklusadministrasjon: `open-sse/services/contextManager.ts`
+- IP -filterhåndhevelse: `open-sse/services/ipFilter.ts`
+- Sesjonssporing: `open-sse/services/sessionManager.ts`
+- Be om deduplisering: `open-sse/services/signatureCache.ts`
+- Systemprompt injeksjon: `open-sse/services/systemPrompt.ts`
+- Tenkende budsjettstyring: `open-sse/services/thinkingBudget.ts`
+- Jokertegn modellruting: `open-sse/services/wildcardRouter.ts`
+- Satsgrensestyring: `open-sse/services/rateLimitManager.ts`
+- Strømbryter: `src/shared/utils/circuitBreaker.ts`
+- Kontekstoverlevering: generering og injeksjon av `open-sse/services/contextHandoff.ts` — overleveringssammendrag for kontekst-reléstrategi
+- Komprimering: `open-sse/services/compression/*` — proaktiv komprimering før leverandøroversettelse; inkluderer Caveman-regler, RTK filtre, stablede rørledninger, kompresjonskombinasjoner, statistikk og validering
+- Codex -kvotehenter: `open-sse/services/codexQuotaFetcher.ts` — henter Codex -kvote for beslutninger om videresending av kontekst-relé
+- Nedkjølingsbevisst nytt forsøk: `src/sse/services/cooldownAwareRetry.ts` — per modell nedkjølingsforsøk med konfigurerbar `requestRetry` / `maxRetryIntervalSec`
+- Sikker utgående henting: `src/shared/network/safeOutboundFetch.ts` — bevoktet provider/model henting med SSRF vakt, blokkering av privat nettadresse, prøv på nytt og tidsavbrudd
+- Utgående URL vakt: `src/shared/network/outboundUrlGuard.ts` — sjekker leverandøren URLs; `src/shared/network/outboundUrlGuardPolicy.ts` velger modusen fra `OMNIROUTE_ALLOW_LOCAL_PROVIDER_URLS`, `OMNIROUTE_ALLOW_PRIVATE_PROVIDER_URLS`, og dashbordet deres veksler (se `docs/reference/ENVIRONMENT.md`)
+- Standardinnstillinger for leverandørforespørsel: `open-sse/services/providerRequestDefaults.ts` — leverandørnivå `maxTokens`, `temperature`, `thinkingBudgetTokens` standardinnstillinger
+- GLM -leverandørkonstanter: `open-sse/config/glmProvider.ts` — delte GLM modeller, quota URLs, GLMT timeout/defaults
+- Antigravity oppstrøms: `open-sse/config/antigravityUpstream.ts` — base URL og oppdagelsesbanekonstanter
+- Codex -klientkonstanter: `open-sse/config/codexClient.ts` — versjonsverdier for brukeragent og klientversjon
+- Modellaliasseed: `src/lib/modelAliasSeed.ts` — frøer 30 + cross-proxy dialektaliaser ved oppstart
 
-Moduler i domenelaget:
+Domenelagsmoduler:
 
-- Kostnadsregler/-budsjetter: `src/domain/costRules.ts`
+- Pris rules/budgets: `src/domain/costRules.ts`
 - Reservepolicy: `src/domain/fallbackPolicy.ts`
-- Kombinasjonsløser: `src/domain/comboResolver.ts`
-- Utestengingspolicy: `src/domain/lockoutPolicy.ts`
-- Policymotor: `src/domain/policyEngine.ts` — sentralisert evaluering av utestenging → budsjett → reserve
-- Katalog over feilkoder: `src/shared/constants/errorCodes.ts`
-- Forespørsels-ID: `src/shared/utils/requestId.ts`
+- Reservert kombinasjonsoppløsningskontrakt: `src/domain/comboResolver.ts`; live ruting bruker `open-sse/services/combo.ts`
+- Lockout-policy: `src/domain/lockoutPolicy.ts`
+- Reservert politikk-evalueringskontrakt: `src/domain/policyEngine.ts`; forespørselsbanen håndhever API-nøkkel-policy gjennom `src/shared/utils/apiKeyPolicy.ts` og resolved-target-autorisasjon gjennom `src/sse/handlers/chat/resolvedModelPolicy.ts`
+- Feilkodekatalog: `src/shared/constants/errorCodes.ts`
+- Forespørsel ID: `src/shared/utils/requestId.ts`
 - Tidsavbrudd for henting: `src/shared/utils/fetchTimeout.ts`
-- Telemetri for forespørsler: `src/shared/utils/requestTelemetry.ts`
-- Samsvar/revisjon: `src/lib/compliance/index.ts`
-- Evalueringskjører: `src/lib/evals/evalRunner.ts`
-- Vedvarende lagring av domenetilstand: `src/lib/db/domainState.ts` — SQLite CRUD for reservekjeder, budsjetter, kostnadshistorikk, utestengingstilstand og sikringsmekanismer
+- Be om telemetri: `src/shared/utils/requestTelemetry.ts`
+- Compliance/audit: `src/lib/compliance/index.ts`
+- Evalløper: `src/lib/evals/evalRunner.ts`
+- Domenetilstand persistens: `src/lib/db/domainState.ts` — SQLite CRUD for reservekjeder, budsjetter, kostnadshistorikk, lockout-tilstand, effektbrytere
 
-OAuth-leverandørmoduler (22 individuelle filer under `src/lib/oauth/providers/`):
+OAuth leverandørmoduler (27 individuelle filer under `src/lib/oauth/providers/`):
 
 - Registerindeks: `src/lib/oauth/providers/index.ts`
-- Individuelle leverandører: `agy.ts`, `antigravity.ts`, `claude.ts`, `cline.ts`, `codebuddy-cn.ts`, `codex.ts`, `cursor.ts`, `devin-desktop.ts`, `ghe-copilot.ts`, `github.ts`, `gitlab-duo.ts`, `grok-cli-oauth.ts`, `grok-cli.ts`, `kilocode.ts`, `kimi-coding.ts`, `kiro.ts`, `openference.ts`, `qoder.ts`, `trae.ts`, `xai-oauth.ts`, `zed-hosted.ts`, `zed.ts`
-- Tynn innpakning: `src/lib/oauth/providers.ts` — reeksporterer fra individuelle moduler
+- Individuelle leverandører: `agy.ts`, `antigravity.ts`, `claude.ts`, `cline.ts`, `codebuddy-cn.ts`, `codebuddy-intl.ts`, `codex.ts`, `cursor.ts`, `devin-desktop.ts`, `ghe-copilot.ts`, `github.ts`, `gitlab-duo.ts`, `grok-cli-oauth.ts`, `grok-cli.ts` `zed.ts` `kilocode.ts`, `kimi-coding.ts`, `kiro.ts`, `muse-code.ts`, `openference.ts` `qoder.ts`, `trae.ts`, `workbuddy.ts`, `xai-oauth.ts`, `zed-hosted.ts`
+- Delte hjelpere: `codebuddyDeviceAuth.ts` (CodeBuddy CN/intl device flow), `museCodeDeviceResponse.ts`
+- Tynn omslag: `src/lib/oauth/providers.ts` — re-eksporterer fra individuelle moduler
 
 ## 5) Innebygde tjenester (v3.8.4)
 
@@ -348,168 +354,128 @@ Arkitekturlag:
 
 Fordypning: `docs/frameworks/EMBEDDED-SERVICES.md`
 
-## Viktige delsystemer (v3.8.0)
+## Hovedundersystemer (v3.8.0)
 
-### A. Auto Combo-motor
+### A. Auto Combo Engine
 
-Auto Combo poengsetter og velger rutemål dynamisk på forespørselstidspunktet, i stedet for
-å basere seg på en statisk kombinasjonsdefinisjon. Den driver modellprefiksfamilien `auto/*`.
+Auto Combo scorer dynamisk og velger rutemål på forespørselstidspunktet, i stedet for å stole på en statisk kombinasjonsdefinisjon. Den driver `auto/*` -modellprefiksfamilien.
 
-- Motorens inngangspunkt: `open-sse/services/autoCombo/` (`autoComboEngine.ts`,
-  `scoringEngine.ts`, `virtualFactory.ts`, `modePacks.ts`)
-- Løser: `src/domain/comboResolver.ts` (automatisk oppdagelse av `auto/`-prefikset)
-- Kontrollpanel: `/dashboard/auto-combo`
-- Telemetri: SQLite-tabellen `auto_combo_decisions`
+- Motorinngang: `open-sse/services/autoCombo/` (`autoComboEngine.ts`, `scoringEngine.ts`, `virtualFactory.ts`, `modePacks.ts`)
+- Live combo oppføring: `open-sse/services/combo.ts` (`handleComboChat`, `resolveComboTargets`), kalt av `src/sse/handlers/chat.ts`
+- Dashbord: `/dashboard/auto-combo`
+- Telemetri: `auto_combo_decisions` SQLite tabell
 
-Viktige funksjoner:
+Nøkkelegenskaper:
 
-- **19 rutestrategier** (prioritet, vektet, fyll-først, round-robin, P2C, tilfeldig,
-  minst brukt, kostnadsoptimalisert, tilbakestillingsbevisst, tilbakestillingsvindu, reservekapasitet, strengt tilfeldig,
-  **auto**, lkgp, kontekstoptimalisert, kontekstvideresending, **fusion**, samt en reservebane) —
-  auto er hovedtillegget i v3.8.0; `fusion` (utsending til panel + dommersyntese,
-  `open-sse/services/fusion.ts`) er nytt i v3.8.36.
-- **Poengsetting med 16 faktorer**: kvote, tilstand, invers kostnad, invers ventetid, oppgavetilpasning og
-  ti til. Den autoritative tabellen over faktorer og standardvektene deres finnes i
-  [`docs/routing/AUTO-COMBO.md`](../routing/AUTO-COMBO.md) — å gjenta den her ville
-  gitt den enda et sted hvor den kan bli utdatert.
-- **Virtuell fabrikk** materialiserer midlertidige kombinasjoner når ingen samsvarende navngitt kombinasjon
-  finnes, med kandidater hentet fra friske, aktive leverandørtilkoblinger.
-- **Auto-prefikser**: `auto/coding`, `auto/cheap`, `auto/fast`, `auto/offline`,
-  `auto/smart`, `auto/lkgp` — hvert støttet av en finjustert vektprofil.
-- **6 moduspakker**: `ship-fast`, `cost-saver`, `quality-first`, `offline-friendly`,
-  `reliability-first` og `chaos-mode` — forhåndsinnstilte vektkonfigurasjoner som kan aktiveres fra
-  kontrollpanelet. (Må ikke forveksles med `auto/*`-prefiksene ovenfor, som er
-  varianter på forespørselstidspunktet.)
+- **22 rutingstrategier** (prioritet, vektet, fyll først, round-robin, P2C, tilfeldig, minst brukt, kostnadsoptimalisert, tilbakestillingsbevisst, tilbakestillingsvindu, utløp først, takhøyde, kvotevektet, strengt tilfeldig,** auto** , lkgp, kontekstoptimalisert, hurtigbufferoptimalisert, kontekst-relé,** fusjon** , pipeline, jev) — auto er overskriften tillegg i v3.8.0; `fusion` (panel fan-out + dommersyntese, `open-sse/services/fusion.ts`) er ny i v3.8.36.
+- **16-faktor scoring** : kvote, helse, invers kostnad, invers latens, oppgavetilpasning og ti til. Den kanoniske tabellen over faktorer og deres standardvekter lever i [`docs/routing/AUTO-COMBO.md`](../routing/AUTO-COMBO.md) — ved å omarbeide den her, ville gi den et andre sted å bli foreldet.
+- **Virtuell fabrikk** materialiserer flyktige kombinasjoner når ingen samsvarende navngitt kombinasjon eksisterer, henter kandidater fra sunne aktive leverandørforbindelser.
+- **Auto-prefikser** : `auto/coding`, `auto/cheap`, `auto/fast`, `auto/offline`, `auto/smart`, `auto/lkgp` — hver støttet av en avstemt vektprofil.
+- **6 moduspakker** : `ship-fast`, `cost-saver`, `quality-first`, `offline-friendly`, `reliability-first` og `chaos-mode` — forhåndsinnstilte vektkonfigurasjoner som kan kalles fra dashbordet. (Ikke å forveksle med `auto/*` prefiksene ovenfor, som er forespørselstidsvarianter.)
 
-For fullstendige algoritmiske detaljer (faktorformler, finjustering av vekter), se
-[`docs/routing/AUTO-COMBO.md`](../routing/AUTO-COMBO.md).
+For fullstendige algoritmiske detaljer (faktorformler, vektjustering), se [`docs/routing/AUTO-COMBO.md`](../routing/AUTO-COMBO.md).
 
 ### B. Skyagenter
 
-Skyagenter omslutter tredjeparts vertsbaserte kodeagentplattformer (Codex Cloud, Devin,
-Jules) bak en enhetlig, databasestøttet livssyklus for oppgaver. Alle endepunkter for opprettelse/inspeksjon
-av oppgaver krever administrasjonsautentisering.
+Cloud Agents omslutter tredjeparts vertsbaserte kodeagentplattformer (Codex Cloud, Devin, Jules) bak en enhetlig DB-støttet oppgavelivssyklus. Alle task creation/inspection -endepunkter krever administrasjonsautentisering.
 
-- Modulrot: `src/lib/cloudAgent/` (`baseAgent.ts`, `registry.ts`, `api.ts`,
-  `types.ts`, `db.ts`, samt undermapper per agent under `agents/`)
-- Implementasjoner per agent: `agents/codex/`, `agents/devin/`, `agents/jules/`
-- Offentlige endepunkter: `/api/v1/agents/tasks/*` (list opp/opprett/hent/avbryt)
-- Administrasjonsendepunkter: `/api/cloud/*` (klargjøring, status, satsvis behandling)
-- Kontrollpanel: `/dashboard/cloud-agents`
-- Lagring: tabellen `cloud_agent_tasks`
+- Modulrot: `src/lib/cloudAgent/` (`baseAgent.ts`, `registry.ts`, `api.ts`, `types.ts`, `db.ts`, pluss underkataloger per agent under `agents/`)
+- Implementeringer per agent: `agents/codex/`, `agents/devin/`, `agents/jules/`
+- Offentlige endepunkter: `/api/v1/agents/tasks/*` (list/create/get/cancel)
+- Administrasjonsendepunkter: `/api/cloud/*` (klargjøring, status, batch)
+- Dashbord: `/dashboard/cloud-agents`
+- Oppbevaring: `cloud_agent_tasks` bord
 
-For klargjøring per agent og detaljer om OAuth, se
-[`docs/frameworks/CLOUD_AGENT.md`](../frameworks/CLOUD_AGENT.md).
+For klargjøring per agent og OAuth spesifikasjoner, se [`docs/frameworks/CLOUD_AGENT.md`](../frameworks/CLOUD_AGENT.md).
 
-### C. Sikkerhetsmekanismer
+### C. Rekkverk
 
-Sikkerhetsmekanismemodulen er et mellomvarelag med støtte for umiddelbar omlasting som inspiserer forespørsler
-og svar for personopplysninger, promptinjeksjon og utrygt visuelt innhold. Brudd
-avbryter forespørselen med HTTP **503** samt en strukturert feilkode, slik at
-nedstrømskallere kan prøve på nytt eller velge en annen gren.
+Rekkverksmodulen er et mellomvarelag som kan lastes på nytt, og som inspiserer forespørsler og svar for PII, umiddelbar injeksjon og usikkert synsinnhold. Brudd kortslutter forespørselen med HTTP** 503** pluss en strukturert feilkode, slik at nedstrømsoppringere kan prøve på nytt eller forgrene seg.
 
-- Modulrot: `src/lib/guardrails/` (`base.ts`, `registry.ts`, `piiMasker.ts`,
-  `promptInjection.ts`, `visionBridge.ts`, `visionBridgeHelpers.ts`)
-- Umiddelbar omlasting: registeret overvåker konfigurasjonsendringer og bygger kjeden på nytt på stedet
-- Integrasjonspunkter: inngangen til chattebehandleren, bildegenereringsbehandleren, svarrenseren
-- HTTP-kontrakt: brudd vises som `503` med `error.code = "GUARDRAIL_VIOLATION"`
+- Modulrot: `src/lib/guardrails/` (`base.ts`, `registry.ts`, `piiMasker.ts`, `promptInjection.ts`, `visionBridge.ts`, `visionBridgeHelpers.ts`)
+- Hot reload: registeret ser etter konfigurasjonsendringer og gjenoppbygger kjeden på plass
+- Innkoblingspunkter: oppføring av chatbehandler, behandler for bildegenerering, svarrenser
+- HTTP kontrakt: brudd oppstår som `503` med `error.code = "GUARDRAIL_VIOLATION"`
 
-For oppretting av regelsett og finjustering av terskler, se
-[`docs/security/GUARDRAILS.md`](../security/GUARDRAILS.md).
+For regelsettforfatting og terskeljustering, se [`docs/security/GUARDRAILS.md`](../security/GUARDRAILS.md).
 
 ### D. Domenelag
 
-Navneområdet `src/domain/` sentraliserer policyavgjørelser, slik at rutebehandlere ikke
-må sette sammen logikk for sperring/budsjett/reserveløsning selv.
+`src/domain/` navneområdet inneholder domenetjenester og reserverte evalueringskontrakter. Det er ikke ett obligatorisk policyinngangspunkt for hver forespørsel.
 
-- Policymotor: `src/domain/policyEngine.ts` — ett enkelt inngangspunkt for
-  evaluering før kjøring (rekkefølge: sperring → budsjett → reserveløsning)
+Live chat-banen kaller `enforceApiKeyPolicy()` fra `src/shared/utils/apiKeyPolicy.ts`; autorisasjon av løste modeller og kombinasjonsmedlemmer er implementert i `src/sse/handlers/chat/resolvedModelPolicy.ts`. Den selvvertsbaserte oppføringen i `src/app/api/v1/chat/completions/route.ts` håndhever også API-nøkkelpolicy før utsendelse. Kombinasjonsoppløsningen går gjennom `open-sse/services/combo.ts`.
+
+`src/domain/policyEngine.ts`, `src/domain/comboResolver.ts` og `src/lib/container.ts` forblir testede kontrakter, ikke ledningen til den forespørselsbanen. Beholderen registrerer policymotoren, men den inspiserte produksjonsforespørselsbanen løser den ikke. Å endre disse kontraktene alene endrer ikke live chat-policy eller kombinasjonsruting; tilkobling eller fjerning av dem krever en egen designbeslutning.
+
+- Reservert policymotor: `src/domain/policyEngine.ts` — lockout → budget → reserveevaluering
 - Kostnadsregler: `src/domain/costRules.ts`
 - Reservepolicy: `src/domain/fallbackPolicy.ts`
-- Sperrepolicy: `src/domain/lockoutPolicy.ts`
-- Taggbasert ruting: `src/domain/tagRouter.ts`
-- Kombinasjonsløser: `src/domain/comboResolver.ts` — løser kombinasjonsnavn, auto/\*
-  -prefikser og modellmål med jokertegn til konkrete kjøreplaner
-- Kobler for tilkoblings-/modellregler: `src/domain/connectionModelRules.ts`
+- Lockout-policy: `src/domain/lockoutPolicy.ts`
+- Tag-basert ruting: `src/domain/tagRouter.ts`
+- Reservert kombinasjonsløser: `src/domain/comboResolver.ts` — frittstående utvalgskontrakt; live combo routing er implementert i `open-sse/services/combo.ts`
+- Connection/model regel snekker: `src/domain/connectionModelRules.ts`
 - Øyeblikksbilder av modelltilgjengelighet: `src/domain/modelAvailability.ts`
-- Sporing av leverandørutløp: `src/domain/providerExpiration.ts`
-- Kvotehurtigbuffer: `src/domain/quotaCache.ts`
-- Degraderingstilstand: `src/domain/degradation.ts`
+- Leverandørens utløpssporing: `src/domain/providerExpiration.ts`
+- Quota cache: `src/domain/quotaCache.ts`. Providers add and remove quota windows (OpenAI dropped the 5-hour Codex window for some plans), so a usage reading the provider's adapter attests as complete (`quotasComplete`, see `src/lib/usage/usageReading.ts`) is the account's full window set: a window known earlier but absent from it is retired, in the cache, in the `quota_snapshots` a restart rehydrates (an appended retirement record), in the persisted Codex quota state and in Claude's saturation buckets. Partial evidence (response headers, stale copies) only updates the windows it carries.
+- Nedbrytningstilstand: `src/domain/degradation.ts`
 - Konfigurasjonsrevisjon: `src/domain/configAudit.ts`
-- Bygger for OmniRoute-svarmetadata: `src/domain/omnirouteResponseMeta.ts`
+- OmniRoute respons metadatabygger: `src/domain/omnirouteResponseMeta.ts`
 - Vurderingsdelsystem: `src/domain/assessment/` — periodiske evalueringsjobber
 
-### E. Autorisasjonsprosess
+### E. Autorisasjonsrørledning
 
-Autorisasjonskjeden klassifiserer hver innkommende forespørsel og bruker den
-riktige policykjeden før videresending.
+Autorisasjonspipelinen klassifiserer hver innkommende forespørsel og bruker den aktuelle policykjeden før utsendelse.
 
-- Inngangspunkt for kjeden: `src/server/authz/pipeline.ts`
-- Forespørselsklassifikator: `src/server/authz/classify.ts` — skiller offentlige
-  kompatibilitetsruter fra administrasjonsruter
-- Oversikt over offentlige ruter: `src/shared/constants/publicApiRoutes.ts`
-- Policyer: `src/server/authz/policies/` — komponerbare predikater
-  (`requireApiKey`, `requireManagement`, `requireFreshAuth` osv.)
-- Verktøy for headere: `src/server/authz/headers.ts`
-- Hjelpefunksjon for validering: `src/server/authz/assertAuth.ts`
+- Rørledningsinngang: `src/server/authz/pipeline.ts`
+- Forespørselsklassifiserer: `src/server/authz/classify.ts` — skiller offentlige kompatibilitetsruter fra administrasjonsruter
+- Offentlig ruteinventar: `src/shared/constants/publicApiRoutes.ts`
+- Retningslinjer: `src/server/authz/policies/` — komponerbare predikater (`requireApiKey`, `requireManagement`, `requireFreshAuth`, etc.)
+- Overskriftsverktøy: `src/server/authz/headers.ts`
+- Påstandshjelper: `src/server/authz/assertAuth.ts`
 - Forespørselskontekst: `src/server/authz/context.ts`
 
-Offentlige ruter og administrasjonsruter er strengt adskilt: API-er for agenter/nedkjøling og
-endringer hos leverandører krever administrasjonsautentisering (HTTP 401 hvis den mangler).
+Offentlige kontra administrasjonsruter er en hard grense: agent/cooldown APIs og leverandørmutasjoner krever administrasjonsautorisasjon (HTTP 401 hvis mangler).
 
-Du finner de fullstendige reglene for ruteklassifisering i
-[`docs/architecture/AUTHZ_GUIDE.md`](./AUTHZ_GUIDE.md).
+For de fullstendige ruteklassifiseringsreglene, se [`docs/architecture/AUTHZ_GUIDE.md`](./AUTHZ_GUIDE.md).
 
-### F. Arbeidsflyt-FSM og oppgavebevisst ruter
+### F. Arbeidsflyt FSM og Task-Aware Router
 
-En ruter drevet av en endelig tilstandsmaskin, lagt over kombinasjonsvalget for å styre
-trafikk basert på det registrerte arbeidsflytstadiet (planlegging, utførelse,
-gjennomgang) og tilknytning til bakgrunnsoppgaver.
+En finite-state-maskindrevet ruter lagt over kombinasjonsvalg for å dirigere trafikk basert på det oppdagede arbeidsflytstadiet (planlegging, utførelse, gjennomgang) og bakgrunn-oppgavetilhørighet.
 
-- Arbeidsflyt-FSM: `open-sse/services/workflowFSM.ts`
+- Arbeidsflyt FSM: `open-sse/services/workflowFSM.ts`
 - Oppgavebevisst ruter: `open-sse/services/taskAwareRouter.ts`
-- Detektor for bakgrunnsoppgaver: `open-sse/services/backgroundTaskDetector.ts`
-- Intensjonsklassifikator: `open-sse/services/intentClassifier.ts`
+- Bakgrunnsoppgavedetektor: `open-sse/services/backgroundTaskDetector.ts`
+- Hensiktsklassifiserer: `open-sse/services/intentClassifier.ts`
 
-FSM-overgangene inngår i poengberegningen til Auto Combo og favoriserer rimeligere modeller
-for bakgrunns-/automatiseringsoppgaver og kraftigere modeller for interaktive
-planleggings-/gjennomgangstrinn.
+FSM -overgangene inngår i Auto Combos scoring, og retter seg mot billigere modeller for background/automation oppgaver og mot sterkere modeller for interaktive planning/review svinger.
 
-### G. Leverandørspesifikk robusthet
+### G. Leverandørspesifikk motstandskraft
 
-Flere leverandører har egne moduler for robusthet og tilsløring som bygger videre på
-de globale lagene for kretsbryter / nedkjøling av tilkoblinger / modellsperring:
+Flere leverandører leverer dedikerte spenst- og stealth-moduler som piggy-back på den globale kretsbryteren / tilkoblingsavkjøling / modelllåselag:
 
-- Antigravity 429-motor: `open-sse/services/antigravity429Engine.ts` (roterer
-  identitet, renser responsheadere og styrer sporing av kreditter/versjon via
-  `antigravityCredits.ts`, `antigravityHeaderScrub.ts`, `antigravityHeaders.ts`,
-  `antigravityIdentity.ts`, `antigravityVersion.ts`)
-- ModelScope-kvotepolicy: `open-sse/services/modelscopePolicy.ts`
-- Claude Code CCH (håndtrykk for kompatibilitetskanal): `open-sse/services/claudeCodeCCH.ts`,
-  samt `claudeCodeCompatible.ts`, `claudeCodeConstraints.ts`, `claudeCodeExtraRemap.ts`,
-  `claudeCodeToolRemapper.ts`
-- Utforming av Claude Code-fingeravtrykk: `open-sse/services/claudeCodeFingerprint.ts`
-- Tilsløring av Claude Code: `open-sse/services/claudeCodeObfuscation.ts`
+- Antigravity 429-motor: `open-sse/services/antigravity429Engine.ts` (roterer identitet, skrubber svarhoder, driver credits/version -sporing via `antigravityCredits.ts`, `antigravityHeaderScrub.ts`, `antigravityHeaders.ts`, `antigravityIdentity.ts`, `antigravityVersion.ts`)
+- Antigravity 429 guard: `open-sse/services/antigravity429Guard.ts` (budsjett per forespørsel på oppstrøms 429s på tvers av alle verter, `ANTIGRAVITY_MAX_429_ATTEMPTS`; en identisk re-sending av en nektet instans besvares lokalt; `src/sse/handlers/chat.ts` starter ikke en slik forespørsel på nytt gjennom det nedkjølingsbevisste forsøket)
+- ModelScope -kvotepolitikk: `open-sse/services/modelscopePolicy.ts`
+- Claude -kode CCH (kompatibilitetskanalhåndtrykk): `open-sse/services/claudeCodeCCH.ts`, pluss `claudeCodeCompatible.ts`, `claudeCodeConstraints.ts`, `claudeCodeExtraRemap.ts`, `claudeCodeToolRemapper.ts`
+- Claude Kode forming av fingeravtrykk: `open-sse/services/claudeCodeFingerprint.ts`
+- Claude Kode obfuskering: `open-sse/services/claudeCodeObfuscation.ts`
 
-Du finner den fullstendige veiledningen for tilsløring og operasjonelle råd i
-`docs/security/STEALTH_GUIDE.md` (git; kompileres ikke inn i `/docs`).
+For den fullstendige stealth-spilleboken og operativ veiledning, se `docs/security/STEALTH_GUIDE.md` (git; ikke kompilert i `/docs`).
 
-### H. Webhooks, resonneringsbuffer og lesebuffer
+### H. Webhooks, Reasoning Cache, Read Cache
 
-- **Webhooks** — utgående distribusjon av leverandør-, konto- og oppgavehendelser.
-  - Distribusjonskomponent: `src/lib/webhookDispatcher.ts`
-  - Lagring: SQLite-tabellen `webhooks` (via `src/lib/db/webhooks.ts`)
-  - Kontrollpanel: `/dashboard/webhooks` (abonnementer, hemmeligheter, historikk over nye forsøk)
-  - Du finner hendelsestaksonomi og semantikk for nye forsøk i [`docs/frameworks/WEBHOOKS.md`](../frameworks/WEBHOOKS.md).
-- **Resonneringsbuffer** — gjenbrukbare resonneringsblokker for leverandører som genererer
-  tenkningstokens (Claude, GLMT osv.), slik at påfølgende trinn kan unngå ny resonnering.
-  - Databaselag: `src/lib/db/reasoningCache.ts`
-  - Tjenestelag: `open-sse/services/reasoningCache.ts`
-  - Du finner semantikken for gjenbruk i [`docs/routing/REASONING_REPLAY.md`](../routing/REASONING_REPLAY.md).
-- **Lesebuffer** — kortvarig responsbuffer som indekseres etter signatur og brukes til å
-  slå sammen identiske nye forsøk fra defekte oppstrøms-SDK-er.
-  - Databaselag: `src/lib/db/readCache.ts`
-  - Endepunkt for statistikk: `GET /api/cache/stats`, kontrollpanel på `/dashboard/cache`
+- **Webhooks** — utgående sending for provider/account/task -hendelser.
+  - Sender: `src/lib/webhookDispatcher.ts`
+  - Lagring: `webhooks` SQLite bord (via `src/lib/db/webhooks.ts`)
+  - Dashboard: `/dashboard/webhooks` (abonnementer, hemmeligheter, logg over forsøk på nytt)
+  - For hendelsestaksonomi og prøvesemantikk på nytt, se [`docs/frameworks/WEBHOOKS.md`](../frameworks/WEBHOOKS.md).
+- **Begrunnelse Cache** — replayable resonnementblokker for tilbydere som sender ut tenketegn (Claude, GLMT, etc.) slik at påfølgende svinger kan hoppe over å tenke nytt.
+  - DB -lag: `src/lib/db/reasoningCache.ts`
+  - Servicelag: `open-sse/services/reasoningCache.ts`
+  - For replay semantikk, se [`docs/routing/REASONING_REPLAY.md`](../routing/REASONING_REPLAY.md).
+- **Les Cache** — kortvarig svarbuffer tastet inn med signatur og brukes til å kollapse identiske forsøk fra ødelagte oppstrøms SDKs.
+  - DB -lag: `src/lib/db/readCache.ts`
+  - Statistikk endepunkt: `GET /api/cache/stats`, dashbord på `/dashboard/cache`
 
 ## 3) Persistenslag
 
@@ -535,20 +501,22 @@ Domenetilstandsdatabase (SQLite):
 
 ## 4) Autentisering + sikkerhetsflater
 
-- Informasjonskapselautentisering for kontrollpanelet: `src/proxy.ts`, `src/app/api/auth/login/route.ts`
+- Informasjonskapselbasert autentisering for kontrollpanelet: `src/proxy.ts`, `src/app/api/auth/login/route.ts`
 - Generering/verifisering av API-nøkler: `src/shared/utils/apiKey.ts`
 - Leverandørhemmeligheter lagres i `providerConnections`-oppføringer
-- Støtte for utgående proxy via `open-sse/utils/proxyFetch.ts` (miljøvariabler) og `open-sse/utils/networkProxy.ts` (konfigurerbar per leverandør eller globalt)
-- SSRF-/URL-beskyttelse for utgående trafikk: `src/shared/network/outboundUrlGuard.ts` — blokkerer private områder, tilbakekoblingsområder og lokale koblingsområder for alle leverandørkall
-- Validering av kjøretidsmiljø: `src/lib/env/runtimeEnv.ts` — Zod-skjema for alle miljøvariabler, vist som feil/advarsler ved oppstart
-- Synkroniseringstokener: `src/lib/db/syncTokens.ts` — avgrensede tokener for endepunkter som laster ned konfigurasjonspakker; støttet av SQLite-tabellen `sync_tokens` (migrering `024_create_sync_tokens.sql`)
+- Støtte for utgående proxy via `open-sse/utils/proxyFetch.ts` (miljøvariabler) og `open-sse/utils/networkProxy.ts` (kan konfigureres per leverandør eller globalt)
+- SSRF-/URL-beskyttelse for utgående trafikk: `src/shared/network/outboundUrlGuard.ts` — vertskontroller for leverandørkall og webhook-mål; modusen kommer fra `src/shared/network/outboundUrlGuardPolicy.ts` (flagg i `docs/reference/ENVIRONMENT.md`)
+- Validering av kjøretidsmiljøet: `src/lib/env/runtimeEnv.ts` — Zod-skjema for alle miljøvariabler, vist som oppstartsfeil/-advarsler
+- Synkroniseringstokener: `src/lib/db/syncTokens.ts` — omfangsbegrensede tokener for endepunkter som laster ned konfigurasjonspakker; støttet av SQLite-tabellen `sync_tokens` (migrering `024_create_sync_tokens.sql`)
 - Autentisering ved WebSocket-håndtrykk: `src/lib/ws/handshake.ts` — validerer WS-oppgraderingsforespørsler via API-nøkkel eller øktinformasjonskapsel
+- WebSocket-autentisering for kontrollpanelet i sanntid: `src/server/ws/liveServer.ts` — sideprosessen (port `LIVE_WS_PORT`) godtar en øktinformasjonskapsel for kontrollpanelet eller en Bearer-API-nøkkel med administrasjonsomfang (`manage`/`admin`); nøkler som kun gjelder inferens, avvises. Det interne publiseringsendepunktet `POST /__omniroute_event` godtar bare lokale tilbakekoblingsnoder når ingen proxy-hopp-header (`x-forwarded-*`, `x-real-ip`, `forwarded`, `via`) er til stede
 
 ## 5) Skysynkronisering
 
 - Initialisering av planlegger: `src/lib/initCloudSync.ts`, `src/shared/services/initializeCloudSync.ts`, `src/shared/services/modelSyncScheduler.ts`
 - Periodisk oppgave: `src/shared/services/cloudSyncScheduler.ts`
 - Periodisk oppgave: `src/shared/services/modelSyncScheduler.ts`
+- Periodisk oppgave (valgfritt per tilkobling): `src/shared/services/modelHealthCheckScheduler.ts` — tester en tilkoblings modeller, skjuler automatisk mislykkede modeller og gjenoppretter bare det den selv skjulte (`src/lib/db/modelHealthAutoHidden.ts`)
 - Kontrollrute: `src/app/api/sync/cloud/route.ts`
 
 ## Forespørselens livssyklus (`/v1/chat/completions`)
@@ -808,21 +776,21 @@ Fysiske lagringsfiler:
 
 ```mermaid
 flowchart LR
-    subgraph LocalHost[Developer Host]
-        CLI[CLI Tools]
-        Browser[Dashboard Browser]
+    subgraph LocalHost[Utviklermaskin]
+        CLI[CLI-verktøy]
+        Browser[Nettleser for kontrollpanelet]
     end
 
-    subgraph ContainerOrProcess[OmniRoute Runtime]
-        Next[Next.js Server\nPORT=20128]
-        Core[SSE Core + Executors]
+    subgraph ContainerOrProcess[OmniRoute-kjøremiljø]
+        Next[Next.js-server\nPORT=20128]
+        Core[SSE-kjerne + eksekveringskomponenter]
         MainDB[(storage.sqlite)]
-        UsageDB[(usage tables + log artifacts)]
+        UsageDB[(brukstabeller + loggartefakter)]
     end
 
-    subgraph External[External Services]
-        Providers[AI Providers]
-        SyncCloud[Cloud Sync Service]
+    subgraph External[Eksterne tjenester]
+        Providers[AI-leverandører]
+        SyncCloud[Skysynkroniseringstjeneste]
     end
 
     CLI --> Next
@@ -893,41 +861,47 @@ flowchart LR
 - `src/lib/db/*`: importer spesifikke moduler direkte — ingen samlemodul (det gamle reeksportlaget `localDb.ts` ble fjernet)
 - `src/lib/usageDb.ts`: fasade for brukshistorikk/anropslogger oppå SQLite-tabeller
 
-## Dekning for leverandøreksekutorer (strategimønster)
+## Leverandørdekning (strategimønster)
 
-Hver leverandør har en spesialisert eksekutor som utvider `BaseExecutor` (i `open-sse/executors/base.ts`), som tilbyr URL-bygging, konstruksjon av headere, nye forsøk med eksponentiell tilbakekobling, hooks for fornyelse av legitimasjon og orkestreringsmetoden `execute()`.
+Hver leverandør har en spesialisert eksekutør som utvider `BaseExecutor` (i `open-sse/executors/base.ts`), som gir URL bygging, header-konstruksjon, forsøk på nytt med eksponentiell backoff, credential refresh-hooks og `execute()` orkestreringsmetoden.
 
-| Eksekverer                | Leverandør(er)                                                                                                                                             | Spesiell håndtering                                                          |
-| ------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------- |
-| `DefaultExecutor`         | OpenAI, Claude, Gemini, Qwen, OpenRouter, GLM, Kimi, MiniMax, DeepSeek, Groq, xAI, Mistral, Perplexity, Together, Fireworks, Cerebras, Cohere, NVIDIA osv. | Dynamisk URL-/headerkonfigurasjon per leverandør                             |
-| `AntigravityExecutor`     | Google Antigravity                                                                                                                                         | Egendefinerte prosjekt-/økt-ID-er, tolking av Retry-After, maskering av 429  |
-| `AzureOpenAIExecutor`     | Azure OpenAI                                                                                                                                               | Distribusjonsbasert ruting, håndheving av api-version-spørring               |
-| `BlackboxWebExecutor`     | Blackbox AI (nettmodus)                                                                                                                                    | Reversering av nettøkt med emulering av TLS-fingeravtrykk                    |
-| `ClaudeIdentityExecutor`  | Claude.ai (CCH-bane)                                                                                                                                       | Begrensnings- og verktøyomtilordningskjeder, tilpassing av fingeravtrykk     |
-| `CliProxyApiExecutor`     | CLIProxyAPI-kompatible leverandører                                                                                                                        | Egendefinert autentisering og protokollhåndtering                            |
-| `CloudflareAiExecutor`    | Cloudflare Workers AI                                                                                                                                      | Innsetting av konto-ID, Neurons-basert brukssporing                          |
-| `CodexExecutor`           | OpenAI Codex                                                                                                                                               | Setter inn systeminstruksjoner, fremtvinger resonneringsinnsats              |
-| `ChatGptWebCodexExecutor` | ChatGPT Web (Codex)                                                                                                                                        | Nettleserøktbro til Responses API med låsing av tråd/sekvens                 |
-| `CommandCodeExecutor`     | Command Code                                                                                                                                               | OAuth + headerrotasjon per økt                                               |
-| `CursorExecutor`          | Cursor IDE                                                                                                                                                 | ConnectRPC-protokoll, Protobuf-koding, forespørselssignering via kontrollsum |
-| `DevinCliExecutor`        | Devin CLI                                                                                                                                                  | Brokobling av Devin-oppgavens livssyklus via skyagentmodul                   |
-| `GithubExecutor`          | GitHub Copilot                                                                                                                                             | Oppdatering av Copilot-token, headere som etterligner VSCode                 |
-| `GitlabExecutor`          | GitLab Duo                                                                                                                                                 | GitLab OAuth + prosjektavgrenset ruting                                      |
-| `GlmExecutor`             | Z.AI GLM (inkl. forhåndsinnstillingen `glmt`)                                                                                                              | Bevissthet om resonneringsbudsjett, GLMT-forhåndsinnstillingskonstanter      |
-| `GrokWebExecutor`         | xAI Grok web                                                                                                                                               | Reversering av nettøkt, modusvalg (tenkning/standard)                        |
-| `KieExecutor`             | KIE                                                                                                                                                        | Egendefinert tokenutstedelse med roterende øktankre                          |
-| `KiroExecutor`            | AWS CodeWhisperer/Kiro                                                                                                                                     | Binært AWS EventStream-format → SSE-konvertering                             |
-| `MuseSparkWebExecutor`    | Muse Spark (nett)                                                                                                                                          | Reversering av nettøkt med brokobling av bildemeldinger                      |
-| `NlpCloudExecutor`        | NLP Cloud                                                                                                                                                  | Leverandørspesifikk struktur for forespørselskropp                           |
-| `OpenCodeExecutor`        | OpenCode                                                                                                                                                   | AI SDK-kompatibelt leverandøroppsett                                         |
-| `PerplexityWebExecutor`   | Perplexity web                                                                                                                                             | Reversering av nettøkt for videreføring av chat                              |
-| `PetalsExecutor`          | Petals-distribuert inferens                                                                                                                                | Desentralisert svermruting                                                   |
-| `PollinationsExecutor`    | Pollinations AI                                                                                                                                            | Ingen API-nøkkel kreves, hastighetsbegrensede forespørsler                   |
-| `QoderExecutor`           | Qoder AI                                                                                                                                                   | PAT- og OAuth-støtte, gratisnivå med flere modeller                          |
-| `VertexExecutor`          | Google Vertex AI                                                                                                                                           | Tjenestekontoautentisering, regionbaserte endepunkter                        |
-| `DevinDesktopExecutor`    | Devin Desktop                                                                                                                                              | Importert API-nøkkel + Connect-protobuf-strømming av chat                    |
+| Utfører                   | Leverandør(er)                                                                                                                                                 | Spesiell håndtering                                                             |
+| ------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------- |
+| `DefaultExecutor`         | OpenAI, Claude, Gemini, Qwen, OpenRouter, GLM, Kimi, MiniMax, DeepSeek, Groq, xAI, Mistral, perpleksitet , Together, Fireworks, Cerebras, Cohere, NVIDIA, etc. | Dynamisk URL/header -konfigurasjon per leverandør                               |
+| `AntigravityExecutor`     | Google Antigravity                                                                                                                                             | Egendefinert project/session IDs, Prøv på nytt - Etter parsing, 429 obfuskering |
+| `AzureOpenAIExecutor`     | Azure OpenAI                                                                                                                                                   | Implementeringsbasert ruting, håndheving av spørringer i API-versjon            |
+| `BlackboxWebExecutor`     | Blackbox AI (nettmodus)                                                                                                                                        | Omvendt nettøkt med TLS fingeravtrykkemulering                                  |
+| `ClaudeIdentityExecutor`  | Claude.ai (CCH bane)                                                                                                                                           | Begrensning av + verktøy-omkart rørledninger, forming av fingeravtrykk          |
+| `CliProxyApiExecutor`     | CLIProxyAPI-kompatible leverandører                                                                                                                            | Tilpasset autentisering og protokollhåndtering                                  |
+| `CloudflareAiExecutor`    | Cloudflare Arbeidere AI                                                                                                                                        | Konto ID injeksjon, nevronbasert brukssporing                                   |
+| `CodexExecutor`           | OpenAI Codex                                                                                                                                                   | Injiserer systeminstruksjoner, tvinger fram resonnementanstrengelser            |
+| `ChatGptWebCodexExecutor` | ChatGPT Web (Codex)                                                                                                                                            | Nettleserøktsvar API bridge med thread/turn pinning                             |
+| `CommandCodeExecutor`     | Kommandokode                                                                                                                                                   | OAuth + topptekstrotasjon per økt                                               |
+| `CursorExecutor`          | Cursor IDE                                                                                                                                                     | ConnectRPC protokoll, Protobuf-koding, forespørsel om signering via kontrollsum |
+| `DevinCliExecutor`        | Devin CLI                                                                                                                                                      | Devin oppgavelivssyklusbro via skyagentmodul                                    |
+| `GithubExecutor`          | GitHub Copilot                                                                                                                                                 | Copilot token oppdatering, VSCode-lignende overskrifter                         |
+| `GitlabExecutor`          | GitLab Duo                                                                                                                                                     | GitLab OAuth + prosjektomfanget ruting                                          |
+| `GlmExecutor`             | Z.AI GLM (inkl. `glmt` forhåndsinnstilling)                                                                                                                    | Tenkende budsjettbevisst, GLMT forhåndsinnstilte konstanter                     |
+| `GrokWebExecutor`         | xAI Grok web                                                                                                                                                   | Omvendt nettøkt, modusvalg (think/standard)                                     |
+| `KieExecutor`             | KIE                                                                                                                                                            | Tilpasset utstedelse av token med roterende øktankere                           |
+| `KiroExecutor`            | AWS CodeWhisperer/Kiro                                                                                                                                         | AWS EventStream binærformat → SSE konvertering                                  |
+| `MuseSparkWebExecutor`    | Muse Spark (nett)                                                                                                                                              | Omvendt nettøkt med bildemeldingsbro                                            |
+| `NlpCloudExecutor`        | NLP Cloud                                                                                                                                                      | Leverandørspesifikk forespørsel kroppsform                                      |
+| `OpenCodeExecutor`        | OpenCode                                                                                                                                                       | AI SDK kompatibel leverandøroppsett                                             |
+| `PerplexityWebExecutor`   | Forvirring web                                                                                                                                                 | Omvendt nettøkt for fortsettelse av chat                                        |
+| `PetalsExecutor`          | Kronbladene fordelt slutning                                                                                                                                   | Desentralisert svermeruting                                                     |
+| `PollinationsExecutor`    | Pollinering AI                                                                                                                                                 | Ingen API nøkkel kreves, satsbegrensede forespørsler                            |
+| `QoderExecutor`           | Qoder AI                                                                                                                                                       | PAT og OAuth støtte, multi-modell gratis tier                                   |
+| `VertexExecutor`          | Google Vertex AI                                                                                                                                               | Autentisering av tjenestekonto, regionbaserte endepunkter                       |
+| `DevinDesktopExecutor`    | Devin skrivebord                                                                                                                                               | Importert API key + Connect-protobuf chat streaming                             |
 
-Alle andre leverandører (inkludert egendefinerte kompatible noder) bruker `DefaultExecutor`.
+Alle andre leverandører (inkludert tilpassede kompatible noder) bruker `DefaultExecutor`.
+
+### Automatiserte sonder og nettøktkontoer
+
+Modelltester, Test alle, kombinasjonstester og vurderinger sender ekte chat-forespørsler. En leverandør av nettøkter fungerer som den påloggede brukeren, så hver av disse forespørslene vil bli lagret som en samtale på den kontoen; automatiserte sonder som forlot slike samtaler fikk en konto suspendert (#14780). Chat-pipelinen nekter derfor hvert mål en automatisert probe når hvis leverandør tar en nettøkt-legitimasjon, når målets leverandør er løst og før en legitimasjon er valgt (`src/lib/providers/chatProbePolicy.ts`). Avslaget er `422` med `error.code` `chat_probe_not_isolated`, og sondeløperne rapporterer det som et hopp, ikke en feil.
+
+En executor som kjører hver chat i leverandørens egen modus uten historikk, erklærer den med `ChatProbeIsolatingExecutor` (`open-sse/executors/chatProbeIsolation.ts`); sonder til den leverandøren er da tillatt. ChatGPT Web erklærer `temporary-chat`. Fest en erklæring til mekanismen med en test, slik at påstanden ikke kan overleve koden som gjør den sann.
 
 ## Kompatibilitetsmatrise for leverandører
 
@@ -1091,11 +1065,11 @@ bakoverkompatibilitet. Den gjeldende kjøretidskontrakten bruker:
 - SQLite-skjemamigreringer og kroker for automatisk oppgradering ved oppstart
 - kompatibilitetsbane for migrering fra eldre JSON → SQLite
 
-## 6) SSRF-/utgående URL-beskyttelse
+## 6) SSRF / Utgående URL -vakt
 
-- `src/shared/network/outboundUrlGuard.ts` blokkerer alle private mål-URL-er, tilbakekoblings-URL-er og lokale koblings-URL-er før de når leverandørutførerne
-- Ruter for oppdagelse og validering av leverandørmodeller bruker `src/shared/network/safeOutboundFetch.ts`, som anvender beskyttelsen før hver utgående forespørsel
-- Beskyttelsesfeil vises som `URL_GUARD_BLOCKED` med HTTP 422 og logges i revisjonssporet for samsvar via `providerAudit.ts`
+- `BaseExecutor.assertOutboundUrlAllowed` (`open-sse/executors/base.ts`) bruker `src/shared/network/outboundUrlGuard.ts` på chat-forespørsler som sendes gjennom `BaseExecutor.execute()`. I bare offentlig modus (`OMNIROUTE_ALLOW_LOCAL_PROVIDER_URLS=false` med det private flagget av) blokkerer den private og loopback-verter og 169.254.0.0/16; i annenhver modus blokkerer den sky-metadata-verter. Den sjekker vertsnavnet eller IP literal som skrevet, før ethvert DNS oppslag. Innebygde lokale leverandører hopper over det.
+- Ruter for oppdagelse og validering av leverandørmodeller bruker `src/shared/network/safeOutboundFetch.ts` som bruker vakt før hver utgående forespørsel
+- Vaktfeil dukker opp som `URL_GUARD_BLOCKED` med HTTP 503 (`getSafeOutboundFetchErrorStatus`; modelloppdagelsesruten returnerer 400), og ekte SSRF blokker under validering logges til revisjonssporet som `provider.validation.ssrf_blocked` hendelser
 
 ## Observerbarhet og driftssignaler
 

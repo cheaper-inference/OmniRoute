@@ -1,4 +1,5 @@
 import { parseDetailedRetryHintFromJsonBody } from "../services/retryAfterJson.ts";
+import { readErrorBodyText } from "../utils/error.ts";
 
 /**
  * Upper bound (ms) on an upstream 429 retry hint for which the executor's
@@ -31,10 +32,9 @@ function retryAfterHeaderMs(headers: Headers | null | undefined): number | null 
 export async function readRateLimitRetryHintMs(response: Response): Promise<number | null> {
   const headerMs = retryAfterHeaderMs(response.headers);
   if (headerMs !== null) return headerMs;
-  const text = await response
-    .clone()
-    .text()
-    .catch(() => "");
+  // Capped at 64 KiB and 5 s like every upstream error body. Over the cap gives no hint. After a
+  // stall only the text read so far is parsed, so a partial body usually gives no hint.
+  const text = await readErrorBodyText(response.clone()).catch(() => "");
   if (!text) return null;
   return parseDetailedRetryHintFromJsonBody(text, Number.MAX_SAFE_INTEGER)?.retryAfterMs ?? null;
 }
@@ -47,4 +47,15 @@ export async function readRateLimitRetryHintMs(response: Response): Promise<numb
 export async function shouldSkipIntraRetryFor429(response: Response): Promise<boolean> {
   const hintMs = await readRateLimitRetryHintMs(response);
   return hintMs !== null && hintMs > INTRA_RETRY_MAX_HINT_MS;
+}
+
+/**
+ * True when the upstream answered `x-should-retry: false` (or `0`): sending the same request
+ * again cannot succeed, so the executor must not repeat it against the same target. Only the
+ * executor's own repeats read this; whether the caller moves on to another account or combo
+ * target is still decided from the status and body.
+ */
+export function upstreamDeclinesRetry(response: Response): boolean {
+  const hint = response.headers?.get?.("x-should-retry")?.trim().toLowerCase();
+  return hint === "false" || hint === "0";
 }

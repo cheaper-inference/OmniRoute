@@ -4,83 +4,81 @@
 
 ---
 
-🌐 **Languages:** 🇺🇸 [English](../../../../architecture/ARCHITECTURE.md) · 🇪🇹 [am](../../../am/docs/architecture/ARCHITECTURE.md) · 🇸🇦 [ar](../../../ar/docs/architecture/ARCHITECTURE.md) · 🇦🇿 [az](../../../az/docs/architecture/ARCHITECTURE.md) · 🇧🇬 [bg](../../../bg/docs/architecture/ARCHITECTURE.md) · 🇧🇩 [bn](../../../bn/docs/architecture/ARCHITECTURE.md) · 🇧🇦 [bs](../../../bs/docs/architecture/ARCHITECTURE.md) · 🇨🇿 [cs](../../../cs/docs/architecture/ARCHITECTURE.md) · 🇩🇰 [da](../../../da/docs/architecture/ARCHITECTURE.md) · 🇩🇪 [de](../../../de/docs/architecture/ARCHITECTURE.md) · 🇬🇷 [el](../../../el/docs/architecture/ARCHITECTURE.md) · 🇪🇸 [es](../../../es/docs/architecture/ARCHITECTURE.md) · 🇪🇪 [et](../../../et/docs/architecture/ARCHITECTURE.md) · 🇮🇷 [fa](../../../fa/docs/architecture/ARCHITECTURE.md) · 🇫🇮 [fi](../../../fi/docs/architecture/ARCHITECTURE.md) · 🇫🇷 [fr](../../../fr/docs/architecture/ARCHITECTURE.md) · 🇮🇪 [ga](../../../ga/docs/architecture/ARCHITECTURE.md) · 🇮🇳 [gu](../../../gu/docs/architecture/ARCHITECTURE.md) · 🇳🇬 [ha](../../../ha/docs/architecture/ARCHITECTURE.md) · 🇮🇱 [he](../../../he/docs/architecture/ARCHITECTURE.md) · 🇮🇳 [hi](../../../hi/docs/architecture/ARCHITECTURE.md) · 🇭🇷 [hr](../../../hr/docs/architecture/ARCHITECTURE.md) · 🇦🇲 [hy](../../../hy/docs/architecture/ARCHITECTURE.md) · 🇮🇩 [id](../../../id/docs/architecture/ARCHITECTURE.md) · 🇳🇬 [ig](../../../ig/docs/architecture/ARCHITECTURE.md) · 🇮🇹 [it](../../../it/docs/architecture/ARCHITECTURE.md) · 🇯🇵 [ja](../../../ja/docs/architecture/ARCHITECTURE.md) · 🇬🇪 [ka](../../../ka/docs/architecture/ARCHITECTURE.md) · 🇰🇭 [km](../../../km/docs/architecture/ARCHITECTURE.md) · 🇮🇳 [kn](../../../kn/docs/architecture/ARCHITECTURE.md) · 🇰🇷 [ko](../../../ko/docs/architecture/ARCHITECTURE.md) · 🇱🇹 [lt](../../../lt/docs/architecture/ARCHITECTURE.md) · 🇱🇻 [lv](../../../lv/docs/architecture/ARCHITECTURE.md) · 🇮🇳 [ml](../../../ml/docs/architecture/ARCHITECTURE.md) · 🇮🇳 [mr](../../../mr/docs/architecture/ARCHITECTURE.md) · 🇲🇾 [ms](../../../ms/docs/architecture/ARCHITECTURE.md) · 🇲🇹 [mt](../../../mt/docs/architecture/ARCHITECTURE.md) · 🇲🇲 [my](../../../my/docs/architecture/ARCHITECTURE.md) · 🇳🇵 [ne](../../../ne/docs/architecture/ARCHITECTURE.md) · 🇳🇱 [nl](../../../nl/docs/architecture/ARCHITECTURE.md) · 🇳🇴 [no](../../../no/docs/architecture/ARCHITECTURE.md) · 🇮🇳 [or](../../../or/docs/architecture/ARCHITECTURE.md) · 🇮🇳 [pa](../../../pa/docs/architecture/ARCHITECTURE.md) · 🇵🇭 [phi](../../../phi/docs/architecture/ARCHITECTURE.md) · 🇵🇱 [pl](../../../pl/docs/architecture/ARCHITECTURE.md) · 🇵🇹 [pt](../../../pt/docs/architecture/ARCHITECTURE.md) · 🇧🇷 [pt-BR](../../../pt-BR/docs/architecture/ARCHITECTURE.md) · 🇷🇴 [ro](../../../ro/docs/architecture/ARCHITECTURE.md) · 🇷🇺 [ru](../../../ru/docs/architecture/ARCHITECTURE.md) · 🇱🇰 [si](../../../si/docs/architecture/ARCHITECTURE.md) · 🇸🇰 [sk](../../../sk/docs/architecture/ARCHITECTURE.md) · 🇸🇮 [sl](../../../sl/docs/architecture/ARCHITECTURE.md) · 🇷🇸 [sr](../../../sr/docs/architecture/ARCHITECTURE.md) · 🇸🇪 [sv](../../../sv/docs/architecture/ARCHITECTURE.md) · 🇰🇪 [sw](../../../sw/docs/architecture/ARCHITECTURE.md) · 🇮🇳 [ta](../../../ta/docs/architecture/ARCHITECTURE.md) · 🇮🇳 [te](../../../te/docs/architecture/ARCHITECTURE.md) · 🇹🇭 [th](../../../th/docs/architecture/ARCHITECTURE.md) · 🇹🇷 [tr](../../../tr/docs/architecture/ARCHITECTURE.md) · 🇺🇦 [uk-UA](../../../uk-UA/docs/architecture/ARCHITECTURE.md) · 🇵🇰 [ur](../../../ur/docs/architecture/ARCHITECTURE.md) · 🇺🇿 [uz](../../../uz/docs/architecture/ARCHITECTURE.md) · 🇻🇳 [vi](../../../vi/docs/architecture/ARCHITECTURE.md) · 🇳🇬 [yo](../../../yo/docs/architecture/ARCHITECTURE.md) · 🇨🇳 [zh-CN](../../../zh-CN/docs/architecture/ARCHITECTURE.md) · 🇹🇼 [zh-TW](../../../zh-TW/docs/architecture/ARCHITECTURE.md)
-
-_Utolsó frissítés: 2026-06-28_
+🌐 **Nyelvek:** 🇺🇸 [Angol](./ARCHITECTURE.md) | 🇪🇹 [Amhara](../i18n/am/docs/architecture/ARCHITECTURE.md) | 🇸🇦 [Arab](../i18n/ar/docs/architecture/ARCHITECTURE.md) | 🇦🇿 [Azerbajdzsáni](../i18n/az/docs/architecture/ARCHITECTURE.md) | 🇧🇬 [Bolgár](../i18n/bg/docs/architecture/ARCHITECTURE.md) | 🇧🇩 [Bengáli](../i18n/bn/docs/architecture/ARCHITECTURE.md) | 🇧🇦 [Bosnyák](../i18n/bs/docs/architecture/ARCHITECTURE.md) | 🇨🇿 [Cseh](../i18n/cs/docs/architecture/ARCHITECTURE.md) | 🇩🇰 [Dán](../i18n/da/docs/architecture/ARCHITECTURE.md) | 🇩🇪 [Német](../i18n/de/docs/architecture/ARCHITECTURE.md) | 🇬🇷 [Görög](../i18n/el/docs/architecture/ARCHITECTURE.md) | 🇪🇸 [Spanyol](../i18n/es/docs/architecture/ARCHITECTURE.md) | 🇪🇪 [Észt](../i18n/et/docs/architecture/ARCHITECTURE.md) | 🇮🇷 [Perzsa](../i18n/fa/docs/architecture/ARCHITECTURE.md) | 🇫🇮 [Finn](../i18n/fi/docs/architecture/ARCHITECTURE.md) | 🇫🇷 [Francia](../i18n/fr/docs/architecture/ARCHITECTURE.md) | 🇮🇪 [Ír](../i18n/ga/docs/architecture/ARCHITECTURE.md) | 🇮🇳 [Gudzsaráti](../i18n/gu/docs/architecture/ARCHITECTURE.md) | 🇳🇬 [Hausza](../i18n/ha/docs/architecture/ARCHITECTURE.md) | 🇮🇱 [Héber](../i18n/he/docs/architecture/ARCHITECTURE.md) | 🇮🇳 [Hindi](../i18n/hi/docs/architecture/ARCHITECTURE.md) | 🇭🇷 [Horvát](../i18n/hr/docs/architecture/ARCHITECTURE.md) | 🇭🇺 [Magyar](../i18n/hu/docs/architecture/ARCHITECTURE.md) | 🇦🇲 [Örmény](../i18n/hy/docs/architecture/ARCHITECTURE.md) | 🇮🇩 [Indonéz](../i18n/id/docs/architecture/ARCHITECTURE.md) | 🇳🇬 [Igbo](../i18n/ig/docs/architecture/ARCHITECTURE.md) | 🇮🇹 [Olasz](../i18n/it/docs/architecture/ARCHITECTURE.md) | 🇯🇵 [Japán](../i18n/ja/docs/architecture/ARCHITECTURE.md) | 🇬🇪 [Grúz](../i18n/ka/docs/architecture/ARCHITECTURE.md) | 🇰🇭 [Khmer](../i18n/km/docs/architecture/ARCHITECTURE.md) | 🇮🇳 [Kannada](../i18n/kn/docs/architecture/ARCHITECTURE.md) | 🇰🇷 [Koreai](../i18n/ko/docs/architecture/ARCHITECTURE.md) | 🇱🇹 [Litván](../i18n/lt/docs/architecture/ARCHITECTURE.md) | 🇱🇻 [Lett](../i18n/lv/docs/architecture/ARCHITECTURE.md) | 🇮🇳 [Malajálam](../i18n/ml/docs/architecture/ARCHITECTURE.md) | 🇮🇳 [Maráthi](../i18n/mr/docs/architecture/ARCHITECTURE.md) | 🇲🇾 [Maláj](../i18n/ms/docs/architecture/ARCHITECTURE.md) | 🇲🇹 [Máltai](../i18n/mt/docs/architecture/ARCHITECTURE.md) | 🇲🇲 [Burmai](../i18n/my/docs/architecture/ARCHITECTURE.md) | 🇳🇵 [Nepáli](../i18n/ne/docs/architecture/ARCHITECTURE.md) | 🇳🇱 [Holland](../i18n/nl/docs/architecture/ARCHITECTURE.md) | 🇳🇴 [Norvég](../i18n/no/docs/architecture/ARCHITECTURE.md) | 🇮🇳 [Odia](../i18n/or/docs/architecture/ARCHITECTURE.md) | 🇮🇳 [Pandzsábi](../i18n/pa/docs/architecture/ARCHITECTURE.md) | 🇵🇭 [Filippínó](../i18n/phi/docs/architecture/ARCHITECTURE.md) | 🇵🇱 [Lengyel](../i18n/pl/docs/architecture/ARCHITECTURE.md) | 🇵🇹 [Portugál (Portugália)](../i18n/pt/docs/architecture/ARCHITECTURE.md) | 🇧🇷 [Portugál (Brazília)](../i18n/pt-BR/docs/architecture/ARCHITECTURE.md) | 🇷🇴 [Román](../i18n/ro/docs/architecture/ARCHITECTURE.md) | 🇷🇺 [Orosz](../i18n/ru/docs/architecture/ARCHITECTURE.md) | 🇱🇰 [Szingaléz](../i18n/si/docs/architecture/ARCHITECTURE.md) | 🇸🇰 [Szlovák](../i18n/sk/docs/architecture/ARCHITECTURE.md) | 🇸🇮 [Szlovén](../i18n/sl/docs/architecture/ARCHITECTURE.md) | 🇷🇸 [Szerb](../i18n/sr/docs/architecture/ARCHITECTURE.md) | 🇸🇪 [Svéd](../i18n/sv/docs/architecture/ARCHITECTURE.md) | 🇰🇪 [Szuahéli](../i18n/sw/docs/architecture/ARCHITECTURE.md) | 🇮🇳 [Tamil](../i18n/ta/docs/architecture/ARCHITECTURE.md) | 🇮🇳 [Telugu](../i18n/te/docs/architecture/ARCHITECTURE.md) | 🇹🇭 [Thai](../i18n/th/docs/architecture/ARCHITECTURE.md) | 🇹🇷 [Török](../i18n/tr/docs/architecture/ARCHITECTURE.md) | 🇺🇦 [Ukrán](../i18n/uk-UA/docs/architecture/ARCHITECTURE.md) | 🇵🇰 [Urdu](../i18n/ur/docs/architecture/ARCHITECTURE.md) | 🇺🇿 [Üzbég](../i18n/uz/docs/architecture/ARCHITECTURE.md) | 🇻🇳 [Vietnámi](../i18n/vi/docs/architecture/ARCHITECTURE.md) | 🇳🇬 [Joruba](../i18n/yo/docs/architecture/ARCHITECTURE.md) | 🇨🇳 [Kínai (egyszerűsített)](../i18n/zh-CN/docs/architecture/ARCHITECTURE.md) | 🇹🇼 [Kínai (hagyományos)](../i18n/zh-TW/docs/architecture/ARCHITECTURE.md)。
 
 ## Vezetői összefoglaló
 
-Az OmniRoute egy Next.js-alapú helyi AI-útválasztó átjáró és vezérlőpult.
-Egyetlen, OpenAI-kompatibilis végpontot (`/v1/*`) biztosít, és több felsőbb szintű szolgáltató között irányítja a forgalmat formátumátalakítással, tartalékra váltással, tokenfrissítéssel és használatkövetéssel.
+Az OmniRoute egy Next.js-re épülő helyi AI-útválasztási átjáró és irányítópult.
+Egyetlen OpenAI-kompatibilis végpontot (`/v1/*`) biztosít, és a forgalmat több upstream szolgáltató között irányítja átfordítással, tartalékmegoldással, tokenfrissítéssel és használatkövetéssel.
 
 Fő képességek:
 
-- OpenAI-kompatibilis API-felület CLI-khez/eszközökhöz (355 szolgáltató, 108 végrehajtó)
-- Kérések és válaszok átalakítása a szolgáltatói formátumok között
-- Modellkombinációs tartalékra váltás (többmodelles sorozat)
-- Strukturált kombinációs lépések (`provider + model + connection`) futásidejű sorrendezéssel a `compositeTiers` alapján
-- Fiókszintű tartalékra váltás (szolgáltatónként több fiók)
+- OpenAI-kompatibilis API-felület CLI-k és eszközök számára (541 szolgáltató, 159 végrehajtómodul)
+- Kérés- és válaszátfordítás a szolgáltatói formátumok között
+- Modellkombinációs tartalékmegoldás (többmodellből álló sorozat)
+- Strukturált kombinációs lépések (`provider + model + connection`), futásidejű sorrendezéssel a `compositeTiers` alapján
+- Fiókszintű tartalékmegoldás (szolgáltatónként több fiók)
 - Kvóta-előellenőrzés és kvótatudatos P2C-fiókválasztás a fő csevegési útvonalon
-- OAuth- és API-kulcs-alapú szolgáltatói kapcsolatok kezelése (22 OAuth-szolgáltatói modul)
-- Beágyazások létrehozása a `/v1/embeddings` használatával (18 szolgáltató)
-- Képgenerálás a `/v1/images/generations` használatával (több mint 10 szolgáltató, több mint 20 modell)
+- OAuth- és API-kulcs-alapú szolgáltatói kapcsolatkezelés (27 OAuth-szolgáltatói modul)
+- Beágyazások generálása a `/v1/embeddings` használatával (18 szolgáltató)
+- Képgenerálás a `/v1/images/generations` használatával (10+ szolgáltató, 20+ modell)
 - Hangátírás a `/v1/audio/transcriptions` használatával (18 szolgáltató)
 - Szövegfelolvasás a `/v1/audio/speech` használatával (24 beépített szolgáltató)
 - Videógenerálás a `/v1/videos/generations` használatával (ComfyUI + SD WebUI)
-- Zenegenerálás a `/v1/music/generations` használatával (ComfyUI)
+- Zene generálása a `/v1/music/generations` használatával (ComfyUI)
 - Webes keresés a `/v1/search` használatával (20 szolgáltató)
-- Moderálás a `/v1/moderations` használatával
+- Moderációk a `/v1/moderations` használatával
 - Újrarangsorolás a `/v1/rerank` használatával
-- Think címkék (`<think>...</think>`) feldolgozása következtetési modellekhez
+- Think-címkék elemzése (`<think>...</think>`) következtetési modellekhez
 - Válaszok tisztítása a szigorú OpenAI SDK-kompatibilitás érdekében
-- Szerepkör-normalizálás (developer→system, system→user) a szolgáltatók közötti kompatibilitás érdekében
-- Strukturált kimenet átalakítása (json_schema → Gemini responseSchema)
-- Szolgáltatók, kulcsok, aliasok, kombinációk, beállítások és árképzés helyi perzisztálása (122 adatbázismodul)
-- Használat- és költségkövetés, valamint kérésnaplózás
+- Szerepnormalizálás (developer→system, system→user) a szolgáltatók közötti kompatibilitás érdekében
+- Strukturált kimenet konvertálása (json_schema → Gemini responseSchema)
+- Helyi perzisztencia szolgáltatókhoz, kulcsokhoz, aliasokhoz, kombinációkhoz, beállításokhoz és árazáshoz (122 DB-modul)
+- Használat- és költségkövetés, valamint kérések naplózása
 - Opcionális felhőszinkronizálás több eszköz és állapot szinkronizálásához
 - IP-engedélyezési és -tiltási lista az API-hozzáférés szabályozásához
-- Gondolkodási keret kezelése (változatlan továbbítás/automatikus/egyéni/adaptív)
-- Globális rendszerprompt beillesztése
-- Munkamenet-követés és ujjlenyomat-képzés
+- Gondolkodási költségkeret kezelése (passthrough/auto/custom/adaptive)
+- Globális rendszerszintű prompt beszúrása
+- Munkamenetek követése és ujjlenyomat-készítése
 - Fiókonkénti továbbfejlesztett sebességkorlátozás szolgáltatóspecifikus profilokkal
-- Megszakító (circuit breaker) minta a szolgáltatói ellenálló képességhez
-- Lavinaszerű párhuzamos kérések elleni védelem mutexzárolással
-- Aláírás-alapú kérésdeduplikációs gyorsítótár
-- Tartományi réteg: költségszabályok, tartalékra váltási szabályzat, kizárási szabályzat
-- Context Relay: munkamenet-átadási összefoglalók a folytonosság fenntartásához fiókváltáskor
-- Tartományi állapot perzisztálása (SQLite write-through gyorsítótár tartalékra váltásokhoz, keretekhez, kizárásokhoz és megszakítókhoz)
-- Szabályzatmotor a kérések központosított kiértékeléséhez (kizárás → keret → tartalékra váltás)
-- Kéréstelemetria p50/p95/p99 késleltetési aggregációval
-- Kombinációs célpontok telemetriája és korábbi állapota a `combo_execution_key` / `combo_step_id` használatával
+- Circuit breaker minta a szolgáltatói ellenálló képességhez
+- A thundering herd probléma elleni védelem mutex-zárolással
+- Aláírásalapú kérésdeduplikációs gyorsítótár
+- Tartományi réteg: költségszabályok, tartalékmegoldási szabályzat, zárolási szabályzat
+- Context Relay: munkamenet-átadási összefoglalók a fiókrotáció folytonosságához
+- Tartományi állapot perzisztenciája (SQLite write-through gyorsítótár tartalékmegoldásokhoz, költségkeretekhez, zárolásokhoz és circuit breakerekhez)
+- Szabályzatmotor a kérések központi kiértékeléséhez (zárolás → költségkeret → tartalékmegoldás)
+- Kérés-telemetria p50/p95/p99 késleltetés-aggregációval
+- Kombinációs célpontok telemetriája és a korábbi kombinációs célpontok állapota a `combo_execution_key` / `combo_step_id` használatával
 - Korrelációs azonosító (X-Request-Id) a végpontok közötti nyomkövetéshez
 - Megfelelőségi auditnaplózás API-kulcsonkénti letiltási lehetőséggel
-- Kiértékelési keretrendszer az LLM-ek minőségbiztosításához
-- Állapot-vezérlőpult a szolgáltatói megszakítók valós idejű állapotával
-- MCP Server (110 eszköz) 3 átviteli móddal (stdio/SSE/Streamable HTTP)
+- Értékelési keretrendszer az LLM-minőségbiztosításhoz
+- Állapotfigyelő irányítópult a szolgáltatói circuit breakerek valós idejű állapotával
+- MCP Server (110 eszköz) 3 átvitellel (stdio/SSE/Streamable HTTP)
 - A2A Server (JSON-RPC 2.0 + SSE) képességekkel és feladat-életciklussal
-- Memóriarendszer (kinyerés, beillesztés, visszakeresés, összegzés)
-- Képességrendszer (regisztrációs adatbázis, végrehajtó, elkülönített környezet, beépített képességek)
+- Memóriarendszer (kinyerés, beszúrás, lekérés, összegzés)
+- Képességrendszer (nyilvántartás, végrehajtó, sandbox, beépített képességek)
 - MITM-proxy tanúsítványkezeléssel és DNS-kezeléssel
-- Promptinjektálás elleni védelmi köztesszoftver
+- Promptinjektálás elleni védelmi middleware
 - Prompttömörítési folyamat Caveman, RTK, egymásra épülő folyamatok, tömörítési kombinációk, nyelvi csomagok és analitika támogatásával
-- ACP (Agent Communication Protocol) regisztrációs adatbázis
-- Moduláris OAuth-szolgáltatók (22 különálló modul a `src/lib/oauth/providers/` alatt)
+- ACP (Agent Communication Protocol) nyilvántartás
+- Moduláris OAuth-szolgáltatók (22 egyedi modul a `src/lib/oauth/providers/` alatt)
 - Eltávolítási/teljes eltávolítási szkriptek
-- OAuth-környezet javítási művelete
+- OAuth-környezetjavító művelet
 - WebSocket-híd OpenAI-kompatibilis WS-kliensekhez (`/v1/ws`)
-- Szinkronizációs tokenek kezelése (kibocsátás/visszavonás, ETag-verziózott konfigurációscsomag-letöltés)
-- GLM Thinking (`glmt`) első osztályú szolgáltatói előbeállítás
-- Hibrid tokenszámlálás (szolgáltatói oldali `/messages/count_tokens`, becslési tartalékmegoldással)
-- Modellaliasok automatikus inicializálása (több mint 30, proxyk közötti dialektusnormalizálás indításkor)
-- Biztonságos kimenő lekérés SSRF-védelemmel, privát URL-ek blokkolásával és konfigurálható újrapróbálkozással
-- Várakozási időt figyelembe vevő csevegési újrapróbálkozások konfigurálható `requestRetry` és `maxRetryIntervalSec` értékekkel
-- Futásidejű környezet ellenőrzése Zod használatával indításkor
-- Megfelelőségi audit v2 lapozással, szolgáltatói CRUD-eseményekkel és az SSRF miatt blokkolt ellenőrzések naplózásával
+- Szinkronizálási tokenek kezelése (kiadás/visszavonás, ETag-verziózott konfigurációs csomag letöltése)
+- GLM Thinking (`glmt`) első osztályú szolgáltatói előbeállításként
+- Hibrid tokenek számlálása (szolgáltatói `/messages/count_tokens`, becsléses tartalékmegoldással)
+- Modellaliasok automatikus előfeltöltése (30+ szolgáltatók közötti proxy-dialektus normalizálása indításkor)
+- Biztonságos kimenő lekérés SSRF-védelemmel, privát URL-ek tiltásával és konfigurálható újrapróbálással
+- Lehűlésfigyelembe vevő csevegési újrapróbálások konfigurálható `requestRetry` és `maxRetryIntervalSec` beállításokkal
+- Futásidejű környezet-érvényesítés Zod segítségével indításkor
+- Megfelelőségi audit v2 lapozással, szolgáltatói CRUD-eseményekkel és az SSRF által blokkolt érvényesítések naplózásával
 
 Elsődleges futásidejű modell:
 
-- A `src/app/api/*` alatti Next.js alkalmazásútvonalak valósítják meg a vezérlőpult API-jait és a kompatibilitási API-kat
-- A `src/sse/*` + `open-sse/*` alatti megosztott SSE-/útválasztási mag kezeli a szolgáltatói végrehajtást, az átalakítást, a streamelést, a tartalékra váltást és a használati adatokat
+- A `src/app/api/*` alatti Next.js-alkalmazásútvonalak valósítják meg mind az irányítópult API-jait, mind a kompatibilitási API-kat
+- A `src/sse/*` + `open-sse/*` közös SSE-/útválasztási magja kezeli a szolgáltatói végrehajtást, az átfordítást, a streamelést, a tartalékmegoldást és a használatot
 
 ## Referenciadiagramok
 
@@ -114,43 +112,51 @@ a többi a saját szakterületéhez tartozó útmutatóból érhető el.
 - A helyi folyamaton kívüli szolgáltatói SLA/vezérlősík
 - Maguk a külső CLI-binárisok (Claude CLI, Codex CLI stb.)
 
-## Az irányítópult jelenlegi felülete
+## Irányítópult-felület (jelenlegi)
 
-A `src/app/(dashboard)/dashboard/` alatti fő oldalak:
+Fő oldalak a `src/app/(dashboard)/dashboard/` alatt:
 
-- `/dashboard` — gyors kezdés és a szolgáltatók áttekintése
-- `/dashboard/endpoint` — végpontproxy, valamint MCP-, A2A- és API-végpontlapok
+- `/dashboard` — gyors kezdés és szolgáltatói áttekintés
+- `/dashboard/endpoint` — végpontproxy, valamint MCP-, A2A- és API-végpontfülek
 - `/dashboard/providers` — szolgáltatói kapcsolatok és hitelesítő adatok
-- `/dashboard/combos` — kombinációs stratégiák, sablonok, lépésalapú összeállító, modellútválasztási szabályok és manuálisan tartósított sorrend
+- `/dashboard/combos` — kombinációs stratégiák, sablonok, lépésalapú összeállító, modellútválasztási szabályok és kézzel beállított, tartós sorrend
 - `/dashboard/auto-combo` — Auto Combo Engine: pontozási súlyok, módcsomagok, virtuális gyári előbeállítások és telemetria
-- `/dashboard/costs` — költségösszesítés és az árazás áttekinthetősége
-- `/dashboard/analytics` — használati analitika, kiértékelések és kombinációs célok állapota
+- `/dashboard/costs` — költségösszesítés és árképzési áttekinthetőség
+- `/dashboard/analytics` — használati analitika, kiértékelések és a kombinációs célok állapota
 - `/dashboard/limits` — kvóta- és sebességkorlátozási vezérlők
 - `/dashboard/cli-tools` — CLI-bevezetés, futtatókörnyezet-észlelés és konfigurációgenerálás
-- `/dashboard/agents` — észlelt ACP-ügynökök és egyéni ügynökök regisztrálása
+- `/dashboard/agents` — észlelt ACP-ügynökök és egyéni ügynökök regisztrációja
 - `/dashboard/cloud-agents` — felhőben futtatott ügynökfeladatok (Codex Cloud, Devin, Jules) és a feladatok életciklusa
-- `/dashboard/skills` — A2A-képességjegyzék, izolált végrehajtás és beépített képességkatalógus
-- `/dashboard/memory` — tartós társalgási memória vizsgálata és lekérése
-- `/dashboard/webhooks` — kimenő webhook-előfizetések, titokrotáció és újrapróbálkozási statisztikák
+- `/dashboard/skills` — A2A-képességjegyzék, homokozókörnyezetben történő végrehajtás és beépített képességkatalógus
+- `/dashboard/memory` — tartós társalgási memória vizsgálata és visszakeresése
+- `/dashboard/webhooks` — kimenő webhook-előfizetések, titokkulcs-rotáció és újrapróbálkozási statisztikák
 - `/dashboard/batch` — kötegelt feladatok beküldése és előrehaladása
-- `/dashboard/cache` — olvasás közben feltöltődő gyorsítótár és következtetési gyorsítótár statisztikái, valamint kiürítési vezérlők
-- `/dashboard/playground` — interaktív csevegési tesztfelület bármely konfigurált kombinációval vagy modellel
-- `/dashboard/changelog` — alkalmazáson belüli változásnapló-megjelenítő (a `CHANGELOG.md` fájlt jeleníti meg)
+- `/dashboard/cache` — átengedéses és következtetési gyorsítótár statisztikái, valamint kiürítési vezérlők
+- `/dashboard/playground` — interaktív csevegési tesztkörnyezet bármely konfigurált kombinációval vagy modellel
+- `/dashboard/changelog` — alkalmazáson belüli változásnapló-megjelenítő (a `CHANGELOG.md` fájlt rendereli)
 - `/dashboard/system` — futtatókörnyezeti diagnosztika, verzióinformációk és környezet-ellenőrzési felület
-- `/dashboard/onboarding` — első futtatáskor megjelenő beállítási varázsló új telepítésekhez
-- `/dashboard/media` — kép-, videó- és zenei tesztfelület
+- `/dashboard/onboarding` — első futtatási beállítóvarázsló új telepítésekhez
+- `/dashboard/media` — kép-, videó- és zenetesztkörnyezet
 - `/dashboard/search-tools` — keresési szolgáltatók tesztelése és előzmények
-- `/dashboard/health` — rendelkezésre állási idő, megszakítók, sebességkorlátok és kvótafigyelt munkamenetek
+- `/dashboard/health` — rendelkezésre állás, megszakítók, sebességkorlátok és kvótafigyelt munkamenetek
 - `/dashboard/logs` — kérés-, proxy-, audit- és konzolnaplók
-- `/dashboard/settings` — rendszerbeállítási lapok (általános, útválasztás, kombinációs alapértékek stb.)
-- `/dashboard/context/caveman` — Caveman-tömörítési szabályok, nyelvi csomagok, előnézet és kimeneti mód
-- `/dashboard/context/rtk` — RTK-parancskimeneti szűrők, előnézet és futtatókörnyezeti biztonsági beállítások
+- `/dashboard/settings` — rendszerbeállítási fülek (általános, útválasztás, kombinációs alapértelmezések stb.)
+- `/dashboard/context/caveman` — Caveman tömörítési szabályok, nyelvi csomagok, előnézet és kimeneti mód
+- `/dashboard/context/rtk` — RTK parancskimeneti szűrők, előnézet és futásidejű biztonsági beállítások
 - `/dashboard/context/combos` — útválasztási kombinációkhoz rendelt, elnevezett tömörítési folyamatláncok
-- `/dashboard/translator` — a fordító vizsgálata és a kérésformátum átalakításának előnézete
+- `/dashboard/translator` — fordítóvizsgálat és kérésformátum-konverziós előnézet
 - `/dashboard/audit` — megfelelőségi auditnaplók lapozható böngészője strukturált metaadatokkal
-- `/dashboard/usage` — a `usage_history` adataihoz kapcsolódó, kérésenkénti használati böngésző
+- `/dashboard/usage` — kérésenkénti használati böngésző a `usage_history` adataihoz kapcsolva
 - `/dashboard/compression` — tömörítési analitika, statisztikák és folyamatlánc-hozzárendelés
 - `/dashboard/api-manager` — API-kulcsok életciklusa és modellengedélyek
+
+Felhasználói felületi réteg: minden oldal egyetlen kereten belül jelenik meg — `src/app/(dashboard)/layout.tsx` →
+`src/shared/components/layouts/DashboardLayout.tsx` → `DashboardShell.tsx` (a készlet
+`SidebarProvider`/`SidebarInset` elemei, valamint az OmniRoute `Sidebar.tsx` és `Header.tsx` fájljai). Az oldalak az
+építőelemeiket a `@/shared/components` modulból (a `packages/ui-kit` alatt szállított Keak CI UI Kit adapterei)
+vagy a készlet komponens-alútvonalairól (`@omniroute/ui-kit/table`, `…/page-header`) importálják, az ikonokat pedig
+az `<Icon>` elemen keresztül (`ICON_MAP` → Lucide). A téma (alapértelmezés szerint `system`, világos/sötét) és a tokenek
+a készletből származnak a `src/app/globals.css` fájlban található hídon keresztül. Részletek: `docs/architecture/DESIGN_SYSTEM.md`.
 
 ## Magas szintű rendszerkörnyezet
 
@@ -258,256 +264,208 @@ Felügyeleti területek:
 - Konfigurációs csomag: `src/app/api/sync/bundle` (GET, a beállításokról/szolgáltatókról/kombinációkról/kulcsokról készült, ETag-verziózott pillanatkép)
 - WebSocket: `src/app/api/v1/ws/route.ts` — Upgrade-kezelő OpenAI-kompatibilis WS-kliensekhez
 
-## 2) SSE + fordítási mag
+## 2) SSE + Translation Core
 
-A fő folyamat moduljai:
+Fő áramlási modulok:
 
-- Belépési pont: `src/sse/handlers/chat.ts`
-- Központi koordináció: `open-sse/handlers/chatCore.ts`
-- Szolgáltatói végrehajtási adapterek: `open-sse/executors/*`
-- Formátumfelismerés/szolgáltatói konfiguráció: `open-sse/services/provider.ts`
-- Modell feldolgozása/feloldása: `src/sse/services/model.ts`, `open-sse/services/model.ts`
-- Fiók-visszaállási logika: `open-sse/services/accountFallback.ts`
-- Fordítási jegyzék: `open-sse/translator/index.ts`
-- Adatfolyam-átalakítások: `open-sse/utils/stream.ts`, `open-sse/utils/streamHandler.ts`
-- Használati adatok kinyerése/normalizálása: `open-sse/utils/usageTracking.ts`
-- Think címkék elemzője: `open-sse/utils/thinkTagParser.ts`
+- Belépés: `src/sse/handlers/chat.ts`
+- Maghangszerelés: `open-sse/handlers/chatCore.ts`
+- Szolgáltató végrehajtási adapterei: `open-sse/executors/*`
+- detection/provider konfiguráció formátuma: `open-sse/services/provider.ts`
+- parse/resolve modell: `src/sse/services/model.ts`, `open-sse/services/model.ts`
+- A fiók tartalék logikája: `open-sse/services/accountFallback.ts`
+- Fordítási nyilvántartás: `open-sse/translator/index.ts`
+- Stream transzformációk: `open-sse/utils/stream.ts`, `open-sse/utils/streamHandler.ts`
+- Használat extraction/normalization: `open-sse/utils/usageTracking.ts`
+- Gondolj címkeelemzőre: `open-sse/utils/thinkTagParser.ts`
 - Beágyazáskezelő: `open-sse/handlers/embeddings.ts`
-- Beágyazásszolgáltatói jegyzék: `open-sse/config/embeddingRegistry.ts`
-- Képgenerálási kezelő: `open-sse/handlers/imageGeneration.ts`
-- Képszolgáltatói jegyzék: `open-sse/config/imageRegistry.ts`
-- Választisztítás: `open-sse/handlers/responseSanitizer.ts`
-- Szerepkör-normalizálás: `open-sse/services/roleNormalizer.ts`
+- Szolgáltatói nyilvántartás beágyazása: `open-sse/config/embeddingRegistry.ts`
+- Képgeneráló kezelő: `open-sse/handlers/imageGeneration.ts`
+- Képszolgáltató nyilvántartása: `open-sse/config/imageRegistry.ts`
+- Válasz fertőtlenítés: `open-sse/handlers/responseSanitizer.ts`
+- Szerepnormalizálás: `open-sse/services/roleNormalizer.ts`
 
 Szolgáltatások (üzleti logika):
 
-- Fiókkiválasztás/pontozás: `open-sse/services/accountSelector.ts`
-- A kontextus életciklusának kezelése: `open-sse/services/contextManager.ts`
-- IP-szűrés kikényszerítése: `open-sse/services/ipFilter.ts`
-- Munkamenetek nyomon követése: `open-sse/services/sessionManager.ts`
-- Kérések deduplikálása: `open-sse/services/signatureCache.ts`
-- Rendszerprompt beillesztése: `open-sse/services/systemPrompt.ts`
-- Gondolkodási keret kezelése: `open-sse/services/thinkingBudget.ts`
-- Helyettesítő karakteres modellútválasztás: `open-sse/services/wildcardRouter.ts`
-- Sebességkorlátok kezelése: `open-sse/services/rateLimitManager.ts`
+- Számla selection/scoring: `open-sse/services/accountSelector.ts`
+- Kontextus-életciklus-kezelés: `open-sse/services/contextManager.ts`
+- IP szűrő végrehajtása: `open-sse/services/ipFilter.ts`
+- Munkamenet követés: `open-sse/services/sessionManager.ts`
+- Deduplikáció kérése: `open-sse/services/signatureCache.ts`
+- Rendszer azonnali befecskendezés: `open-sse/services/systemPrompt.ts`
+- Gondolkodó költségvetés-gazdálkodás: `open-sse/services/thinkingBudget.ts`
+- Helyettesítő karakteres modell-útválasztás: `open-sse/services/wildcardRouter.ts`
+- Díjkorlát menedzsment: `open-sse/services/rateLimitManager.ts`
 - Megszakító: `src/shared/utils/circuitBreaker.ts`
-- Kontextusátadás: `open-sse/services/contextHandoff.ts` — átadási összefoglaló létrehozása és beillesztése a kontextusközvetítési stratégiához
-- Tömörítés: `open-sse/services/compression/*` — proaktív tömörítés a szolgáltatói fordítás előtt;
-  tartalmazza a Caveman-szabályokat, az RTK-szűrőket, az egymásra épülő feldolgozási láncokat, a tömörítési kombinációkat, a statisztikákat és az ellenőrzést
-- Codex-kvótalekérő: `open-sse/services/codexQuotaFetcher.ts` — lekéri a Codex-kvótát a kontextusközvetítési átadással kapcsolatos döntésekhez
-- Újrapróbálkozás a várakozási idő figyelembevételével: `src/sse/services/cooldownAwareRetry.ts` — modellenkénti, várakozási időt alkalmazó újrapróbálkozások konfigurálható `requestRetry` / `maxRetryIntervalSec` értékekkel
-- Biztonságos kimenő lekérés: `src/shared/network/safeOutboundFetch.ts` — védett szolgáltató-/modelllekérés SSRF-védelemmel, privát URL-ek blokkolásával, újrapróbálkozással és időtúllépéssel
-- Kimenő URL-ek védelme: `src/shared/network/outboundUrlGuard.ts` — ellenőrzi a szolgáltatói URL-eket a privát/localhost CIDR-tartományok alapján
-- Szolgáltatói kérések alapértékei: `open-sse/services/providerRequestDefaults.ts` — szolgáltatói szintű `maxTokens`, `temperature`, `thinkingBudgetTokens` alapértékek
-- GLM-szolgáltatói konstansok: `open-sse/config/glmProvider.ts` — megosztott GLM-modellek, kvóta-URL-ek, GLMT-időtúllépés/alapértékek
-- Antigravity-felsőbb réteg: `open-sse/config/antigravityUpstream.ts` — alap-URL és felderítési útvonal konstansai
-- Codex-klienskonstansok: `open-sse/config/codexClient.ts` — verziózott felhasználóiügynök- és kliensverzió-értékek
-- Modellaliasok kezdeti adatai: `src/lib/modelAliasSeed.ts` — indításkor több mint 30, proxyk közötti dialektusalias létrehozása
+- Kontextus-átadás: `open-sse/services/contextHandoff.ts` — átadás-összegzés generálása és beillesztése a kontextus-továbbítási stratégiához
+- Tömörítés: `open-sse/services/compression/*` — proaktív tömörítés a szolgáltató fordítása előtt; Tartalmazza Caveman szabályokat, RTK szűrőket, halmozott csővezetékeket, tömörítési kombinációkat, statisztikákat és érvényesítést
+- Codex kvótalekérő: `open-sse/services/codexQuotaFetcher.ts` — lekéri Codex kvótát a kontextus-továbbítási átadási döntésekhez
+- Lehűlés-tudatos újrapróbálkozás: `src/sse/services/cooldownAwareRetry.ts` — modellenkénti lehűlési újrapróbálkozások konfigurálható `requestRetry` / `maxRetryIntervalSec`
+- Biztonságos kimenő lekérés: `src/shared/network/safeOutboundFetch.ts` — őrzött provider/model lekérés SSRF védelemmel, privát URL blokkolása, újrapróbálkozás és időtúllépés
+- Kimenő URL őr: `src/shared/network/outboundUrlGuard.ts` — gazdagép ellenőrzi a szolgáltatót URLs; `src/shared/network/outboundUrlGuardPolicy.ts` `OMNIROUTE_ALLOW_LOCAL_PROVIDER_URLS`, `OMNIROUTE_ALLOW_PRIVATE_PROVIDER_URLS` közül választja ki a módot, és ezek műszerfala váltogat (lásd `docs/reference/ENVIRONMENT.md`)
+- Szolgáltatói kérés alapértelmezett beállításai: `open-sse/services/providerRequestDefaults.ts` — szolgáltatói szintű `maxTokens`, `temperature`, `thinkingBudgetTokens` alapértékek
+- GLM szolgáltatói állandók: `open-sse/config/glmProvider.ts` — megosztott GLM modellek, kvóta URLs, GLMT timeout/defaults
+- Antigravity upstream: `open-sse/config/antigravityUpstream.ts` — alap URL és felfedezési útvonal állandók
+- Codex kliens állandók: `open-sse/config/codexClient.ts` — verziójú felhasználói ügynök és kliens verzió értékei
+- Modell alias seed: `src/lib/modelAliasSeed.ts` — seeds 30 + cross-proxy dialektus álnév indításkor
 
-A tartományi réteg moduljai:
+Domain réteg modulok:
 
-- Költségszabályok/-keretek: `src/domain/costRules.ts`
-- Visszaállási szabályzat: `src/domain/fallbackPolicy.ts`
-- Kombinációfeloldó: `src/domain/comboResolver.ts`
-- Kizárási szabályzat: `src/domain/lockoutPolicy.ts`
-- Szabályzatmotor: `src/domain/policyEngine.ts` — központosított kizárás → keret → visszaállás kiértékelés
-- Hibakódkatalógus: `src/shared/constants/errorCodes.ts`
-- Kérésazonosító: `src/shared/utils/requestId.ts`
+- Költség rules/budgets: `src/domain/costRules.ts`
+- Tartalék irányelv: `src/domain/fallbackPolicy.ts`
+- Fenntartott kombinált felbontású szerződés: `src/domain/comboResolver.ts`; az élő útválasztás `open-sse/services/combo.ts` használja
+- Kizárási politika: `src/domain/lockoutPolicy.ts`
+- Fenntartott politika-értékelési szerződés: `src/domain/policyEngine.ts`; a kérés elérési útja kényszeríti az API-kulcs házirendjét `src/shared/utils/apiKeyPolicy.ts` keresztül és a megoldott cél engedélyezést `src/sse/handlers/chat/resolvedModelPolicy.ts` keresztül
+- Hibakódok katalógusa: `src/shared/constants/errorCodes.ts`
+- ID kérése: `src/shared/utils/requestId.ts`
 - Lekérési időtúllépés: `src/shared/utils/fetchTimeout.ts`
-- Kéréstelemetria: `src/shared/utils/requestTelemetry.ts`
-- Megfelelőség/auditálás: `src/lib/compliance/index.ts`
-- Kiértékelés-futtató: `src/lib/evals/evalRunner.ts`
-- Tartományi állapot tartós tárolása: `src/lib/db/domainState.ts` — SQLite CRUD a visszaállási láncokhoz, keretekhez, költségelőzményekhez, kizárási állapothoz és megszakítókhoz
+- Telemetria kérése: `src/shared/utils/requestTelemetry.ts`
+- Compliance/audit: `src/lib/compliance/index.ts`
+- Eval futó: `src/lib/evals/evalRunner.ts`
+- Domainállapot fennmaradása: `src/lib/db/domainState.ts` — SQLite CRUD tartalék láncokhoz, költségvetésekhez, költségelőzményekhez, zárolási állapothoz, megszakítókhoz
 
-OAuth-szolgáltatói modulok (22 különálló fájl a `src/lib/oauth/providers/` alatt):
+OAuth szolgáltató modulok (27 külön fájl a `src/lib/oauth/providers/` alatt):
 
-- Jegyzékindex: `src/lib/oauth/providers/index.ts`
-- Egyes szolgáltatók: `agy.ts`, `antigravity.ts`, `claude.ts`, `cline.ts`, `codebuddy-cn.ts`, `codex.ts`, `cursor.ts`, `devin-desktop.ts`, `ghe-copilot.ts`, `github.ts`, `gitlab-duo.ts`, `grok-cli-oauth.ts`, `grok-cli.ts`, `kilocode.ts`, `kimi-coding.ts`, `kiro.ts`, `openference.ts`, `qoder.ts`, `trae.ts`, `xai-oauth.ts`, `zed-hosted.ts`, `zed.ts`
-- Vékony burkolóréteg: `src/lib/oauth/providers.ts` — újraexportálás az egyes modulokból
+- Nyilvántartási index: `src/lib/oauth/providers/index.ts`
+- Egyéni szolgáltatók: `agy.ts`, `antigravity.ts`, `claude.ts`, `cline.ts`, `codebuddy-cn.ts`, `codebuddy-intl.ts`, `codex.ts`, `cursor.ts`, `devin-desktop.ts`, `ghe-copilot.ts`, `github.ts`, `gitlab-duo.ts`, `grok-cli-oauth.ts`, `grok-cli.ts` `zed.ts` `kilocode.ts`, `kimi-coding.ts`, `kiro.ts` `muse-code.ts`, `openference.ts`, `qoder.ts`, `trae.ts`, `workbuddy.ts`, `xai-oauth.ts`, `zed-hosted.ts`
+- Megosztott segítők: `codebuddyDeviceAuth.ts` (CodeBuddy CN/intl device flow), `museCodeDeviceResponse.ts`
+- Vékony burkolat: `src/lib/oauth/providers.ts` — újraexportál az egyes modulokból
 
 ## 5) Beágyazott szolgáltatások (v3.8.4)
 
-Az OmniRoute képes telepíteni, felügyelni és útválasztási célként használni a helyben futó, **beágyazott szolgáltatásoknak** nevezett AI-eszközfolyamatokat. Öt ilyen szolgáltatást tartalmaz: 9Router, CLIProxyAPI, Bifrost, Mux és Dario.
+OmniRoute képes telepíteni, felügyelni és irányítani a helyileg futó AI eszközfolyamatokat** beágyazott szolgáltatások** . Öt kerül kiszállításra: 9Router, CLIProxyAPI, Bifrost, Mux és Dario.
 
-Architekturális rétegek:
+Építészeti rétegek:
 
-- **Felhasználói felület** (`/dashboard/providers/services`) — kétlapos oldal életciklus-vezérlőkkel,
-  élő naplóközvetítéssel, API-kulcsok kezelésével, valamint (a 9Router esetében) egy belső
-  fordított proxyn keresztül beágyazott natív felhasználói felülettel.
-- **API** (`/api/services/{name}/*`) — 11 végpont a 9Routerhez, 10 a CLIProxyAPI-hoz, valamint egyenként 8 a Bifrost / Mux / Dario szolgáltatásokhoz,
-  valamennyi **LOCAL_ONLY** besorolással (17. szigorú szabály). Egy megosztott `GET /api/services/[name]/logs`
-  SSE-végpont szolgálja ki mindkét szolgáltatást.
-- **Felügyelő** (`src/lib/services/`) — az általános `ServiceSupervisor` osztály a
-  `child_process.spawn` köré épül, egy 5 MB-os körkörös puffert tart fenn az SSE-naplóközvetítéshez, továbbá állapotellenőrzési
-  ciklust, atomi műveleti zárolást és SIGTERM→SIGKILL szabályos leállítást biztosít.
-  A `bootstrap.ts` a folyamat indításakor csatlakoztatja az összes konfigurált szolgáltatást.
-- **Szolgáltató/végrehajtó** (`open-sse/executors/ninerouter.ts`) — a 9Router valódi
-  szolgáltatóként érhető el. A modellek `9router/{sub}/{model}` előtagot kapnak, és 5 percenként
-  szinkronizálódnak a 9Router `/v1/models` végpontjáról.
+- **UI** (`/dashboard/providers/services`) — kétlapos oldal életciklus-vezérlőkkel, élő napló streameléssel, API kulcskezeléssel és (9Router esetén) beágyazott natív UI egy belső fordított proxyn keresztül.
+- **API** (`/api/services/{name}/*`) — 11 végpont a 9Routerhez, 10 CLIProxyAPI, 8-8 a Bifrost/Mux/Dariohoz, mindegyik besorolva**LOCAL_ONLY** (kemény szabály #17). Egy megosztott `GET /api/services/[name]/logs` SSE végpont mindkét szolgáltatást kiszolgálja.
+- **Felügyelő** (`src/lib/services/`) — általános `ServiceSupervisor` osztály becsomagolja `child_process.spawn`, tartalmaz egy 5 MB gyűrűs puffert SSE naplózáshoz, egy egészségügyi szonda hurkot, egy atomi műveleti zárat és egy SIGTERM→SIGKILL kecses leállítást. `bootstrap.ts` az összes konfigurált szolgáltatást a folyamat indításakor huzalozza.
+- **Provider/executor** (`open-sse/executors/ninerouter.ts`) — 9A Router valódi szolgáltatóként jelenik meg. A modellek `9router/{sub}/{model}` előtaggal vannak ellátva, és 5 percenként szinkronizálódnak a 9Router `/v1/models` végpontjától.
 
-Részletes leírás: `docs/frameworks/EMBEDDED-SERVICES.md`
+Mélymerülés: `docs/frameworks/EMBEDDED-SERVICES.md`
 
-## Fő alrendszerek (v3.8.0)
+## Főbb alrendszerek (v3.8.0)
 
-### A. Auto Combo motor
+### A. Automatikus kombinált motor
 
-Az Auto Combo a kérések feldolgozásakor dinamikusan pontozza és választja ki az útválasztási célokat ahelyett,
-hogy statikus kombinációdefinícióra támaszkodna. Ez működteti az `auto/*` modellelőtag-családot.
+Az Auto Combo dinamikusan pontozza és kiválasztja az útválasztási célokat a kérés időpontjában, ahelyett, hogy statikus kombináció-definícióra hagyatkozna. Ez hajtja a `auto/*` modell előtagcsaládot.
 
-- A motor belépési pontja: `open-sse/services/autoCombo/` (`autoComboEngine.ts`,
-  `scoringEngine.ts`, `virtualFactory.ts`, `modePacks.ts`)
-- Feloldó: `src/domain/comboResolver.ts` (az `auto/` előtag automatikus felismerése)
-- Irányítópult: `/dashboard/auto-combo`
-- Telemetria: `auto_combo_decisions` SQLite-tábla
+- Motorbemenet: `open-sse/services/autoCombo/` (`autoComboEngine.ts`, `scoringEngine.ts`, `virtualFactory.ts`, `modePacks.ts`)
+- Élő kombinált bejegyzés: `open-sse/services/combo.ts` (`handleComboChat`, `resolveComboTargets`), `src/sse/handlers/chat.ts` hívja
+- Műszerfal: `/dashboard/auto-combo`
+- Telemetria: `auto_combo_decisions` SQLite asztal
 
-Fő képességek:
+Főbb képességek:
 
-- **19 útválasztási stratégia** (prioritásos, súlyozott, elsőként feltöltő, körkörös, P2C, véletlenszerű,
-  legkevésbé használt, költségoptimalizált, visszaállítás-tudatos, visszaállítási ablakos, tartalékkapacitás-alapú, szigorúan véletlenszerű,
-  **auto**, lkgp, kontextusoptimalizált, kontextustovábbító, **fusion**, valamint egy tartalék útvonal) —
-  az auto a v3.8.0 legfontosabb újdonsága; a `fusion` (párhuzamos továbbítás egy panelnek + bírói szintézis,
-  `open-sse/services/fusion.ts`) a v3.8.36 újdonsága.
-- **16 tényezős pontozás**: kvóta, állapot, inverz költség, inverz késleltetés, feladatilleszkedés és
-  további tíz tényező. A tényezők és alapértelmezett súlyaik kanonikus táblázata a
-  [`docs/routing/AUTO-COMBO.md`](../routing/AUTO-COMBO.md) dokumentumban található — az itteni megismétlése
-  egy újabb helyet teremtene, ahol elavulhat.
-- A **virtuális gyár** ideiglenes kombinációkat hoz létre, ha nincs megfelelő nevű kombináció,
-  a jelölteket pedig az aktív és megfelelő állapotú szolgáltatói kapcsolatokból választja ki.
-- **Automatikus előtagok**: `auto/coding`, `auto/cheap`, `auto/fast`, `auto/offline`,
-  `auto/smart`, `auto/lkgp` — mindegyikhez egy finomhangolt súlyprofil tartozik.
-- **6 módcsomag**: `ship-fast`, `cost-saver`, `quality-first`, `offline-friendly`,
-  `reliability-first` és `chaos-mode` — az irányítópultról alkalmazható előre beállított súlykonfigurációk.
-  (Nem tévesztendők össze a fenti `auto/*` előtagokkal, amelyek a kérések feldolgozásakor kiválasztott változatok.)
+- **22 útválasztási stratégia** (prioritás, súlyozott, kitöltési sorrend, körmérkőzés, P2C, véletlenszerű, legkevésbé használt, költségoptimalizált, alaphelyzetbe állítás, reset-window, expiry-first, headroom, kvótával súlyozott, szigorú véletlenszerű,** auto** , lkgp, kontextusra optimalizált, gyorsítótárra optimalizált, környezetrelé,** fúzió** , pipeline, jev) — auto a 3.8.0 v3.8.0-s fejléc kiegészítése; `fusion` (panel fan-out + bíró szintézis, `open-sse/services/fusion.ts`) új a v3.8.36-ban.
+- **16 faktoros pontozás** : kvóta, egészség, fordított költség, fordított késleltetés, feladat-illesztés és még tíz. A faktorok kanonikus táblázata és alapértelmezett súlyaik [`docs/routing/AUTO-COMBO.md`](../routing/AUTO-COMBO.md) — -ben élnek, ha itt újra megismételjük, ez egy második helyet adna az elavulásnak.
+- **Virtuális gyár** efemer kombinációkat valósít meg, ha nem létezik megfelelő nevű kombináció, így a jelölteket egészséges aktív szolgáltatói kapcsolatokból szerzi be.
+- **Automatikus előtagok** : `auto/coding`, `auto/cheap`, `auto/fast`, `auto/offline`, `auto/smart`, `auto/lkgp` — mindegyiket hangolt súlyprofil támogatja.
+- **6 mód csomag** : `ship-fast`, `cost-saver`, `quality-first`, `offline-friendly`, `reliability-first` és `chaos-mode` — előre beállított súlykonfigurációk, amelyek a műszerfalról hívhatók. (Nem tévesztendő össze a fenti `auto/*` előtagokkal, amelyek kérésidő-változatok.)
 
-Az algoritmus teljes részletességű ismertetéséért (tényezőképletek, súlyok finomhangolása) lásd:
-[`docs/routing/AUTO-COMBO.md`](../routing/AUTO-COMBO.md).
+A teljes algoritmus részleteit (tényezőképletek, súlyhangolás) lásd: [`docs/routing/AUTO-COMBO.md`](../routing/AUTO-COMBO.md).
 
 ### B. Felhőügynökök
 
-A Cloud Agents egységes, adatbázis-alapú feladat-életciklus mögé foglalja a külső fél által üzemeltetett kódügynök-platformokat (Codex Cloud, Devin,
-Jules). Minden feladatlétrehozási és -ellenőrzési
-végpont kezelői hitelesítést igényel.
+A Cloud Agents a harmadik féltől származó kódügynök-platformokat (Codex Cloud, Devin, Jules) egységes, adatbázis-támogatott feladatéletciklus mögé burkolja. Minden feladat creation/inspection végpontja felügyeleti hitelesítést igényel.
 
-- Modulgyökér: `src/lib/cloudAgent/` (`baseAgent.ts`, `registry.ts`, `api.ts`,
-  `types.ts`, `db.ts`, valamint az egyes ügynökök alkönyvtárai az `agents/` alatt)
+- Modul gyökér: `src/lib/cloudAgent/` (`baseAgent.ts`, `registry.ts`, `api.ts`, `types.ts`, `db.ts`, plusz ügynökönkénti alkönyvtárak `agents/` alatt)
 - Ügynökönkénti megvalósítások: `agents/codex/`, `agents/devin/`, `agents/jules/`
-- Nyilvános végpontok: `/api/v1/agents/tasks/*` (listázás/létrehozás/lekérés/megszakítás)
-- Kezelői végpontok: `/api/cloud/*` (kiépítés, állapot, kötegelt műveletek)
-- Irányítópult: `/dashboard/cloud-agents`
-- Tárolás: `cloud_agent_tasks` tábla
+- Nyilvános végpontok: `/api/v1/agents/tasks/*` (list/create/get/cancel)
+- Felügyeleti végpontok: `/api/cloud/*` (kiépítés, állapot, köteg)
+- Műszerfal: `/dashboard/cloud-agents`
+- Tárolás: `cloud_agent_tasks` asztal
 
-Az egyes ügynökök kiépítésével és az OAuth részleteivel kapcsolatban lásd:
-[`docs/frameworks/CLOUD_AGENT.md`](../frameworks/CLOUD_AGENT.md).
+Az ügynökönkénti kiépítés és OAuth sajátosságaiért lásd: [`docs/frameworks/CLOUD_AGENT.md`](../frameworks/CLOUD_AGENT.md).
 
 ### C. Védőkorlátok
 
-A védőkorlátmodul egy menet közben újratölthető köztesréteg, amely személyazonosításra alkalmas adatok (PII), promptinjektálás és
-nem biztonságos vizuális tartalom szempontjából vizsgálja a kéréseket és válaszokat. A szabálysértések
-HTTP **503** válasszal és strukturált hibakóddal azonnal megszakítják a kérést, lehetővé téve,
-hogy az alsóbb rétegbeli hívók újrapróbálkozzanak vagy másik ágra térjenek.
+A védőkorlát modul egy üzem közben újratölthető köztes szoftverréteg, amely megvizsgálja a kéréseket és válaszokat PII, a gyors befecskendezés és a nem biztonságos látástartalom szempontjából. A szabálysértések rövidre zárják a kérést HTTP vel** 503** plusz egy strukturált hibakód, amely lehetővé teszi a későbbi hívók számára, hogy újra próbálkozzanak vagy elágazjanak.
 
-- Modulgyökér: `src/lib/guardrails/` (`base.ts`, `registry.ts`, `piiMasker.ts`,
-  `promptInjection.ts`, `visionBridge.ts`, `visionBridgeHelpers.ts`)
-- Menet közbeni újratöltés: a nyilvántartás figyeli a konfiguráció változásait, és helyben újraépíti a láncot
-- Bekötési pontok: csevegéskezelő belépési pontja, képgenerálási kezelő, választisztító
-- HTTP-szerződés: a szabálysértések `503` válaszként jelennek meg, ahol `error.code = "GUARDRAIL_VIOLATION"`
+- Modul gyökér: `src/lib/guardrails/` (`base.ts`, `registry.ts`, `piiMasker.ts`, `promptInjection.ts`, `visionBridge.ts`, `visionBridgeHelpers.ts`)
+- Gyors újratöltés: a rendszerleíró adatbázis figyeli a konfigurációs változásokat, és újraépíti a láncot a helyén
+- Bekötési pontok: chatkezelő belépés, képgeneráló kezelő, válaszfertőtlenítő
+- HTTP szerződés: a jogsértések `503` ként jelennek meg `error.code = "GUARDRAIL_VIOLATION"` vel
 
-A szabálykészletek létrehozásával és a küszöbértékek finomhangolásával kapcsolatban lásd:
-[`docs/security/GUARDRAILS.md`](../security/GUARDRAILS.md).
+A szabálykészlet létrehozásáról és a küszöbhangolásról lásd: [`docs/security/GUARDRAILS.md`](../security/GUARDRAILS.md).
 
-### D. Tartományi réteg
+### D. Domain réteg
 
-A `src/domain/` névtér központosítja a házirenddel kapcsolatos döntéseket, így az útvonalkezelőknek nem kell
-saját maguknak összeállítaniuk a kizárási/költségkeret-/tartaléklogikát.
+A `src/domain/` névtér tartományszolgáltatásokat és fenntartott értékelési szerződéseket tartalmaz. Ez nem minden kérés kötelező belépési pontja.
 
-- Házirendmotor: `src/domain/policyEngine.ts` — egyetlen belépési pont a
-  végrehajtás előtti kiértékeléshez (kizárás → költségkeret → tartalék sorrend)
+Az élő csevegési útvonal `enforceApiKeyPolicy()` hívja `src/shared/utils/apiKeyPolicy.ts` ből; a feloldott modellek és kombinált tagok engedélyezése `src/sse/handlers/chat/resolvedModelPolicy.ts` ben van megvalósítva. A `src/app/api/v1/chat/completions/route.ts` saját hosztolt bejegyzése az API-kulcs házirendjét is érvényesíti a feladás előtt. A kombinált felbontás `open-sse/services/combo.ts` keresztül fut.
+
+`src/domain/policyEngine.ts`, `src/domain/comboResolver.ts` és `src/lib/container.ts` tesztelt szerződések maradnak, nem a kérési útvonal vezetékezése. A tároló regisztrálja a házirend-motort, de a vizsgált termelési kérelem elérési útja nem oldja meg. A szerződések módosítása önmagában nem változtatja meg az élő csevegési szabályzatot vagy a kombinált útválasztást; bekötésük vagy eltávolításuk külön tervezési döntést igényel.
+
+- Fenntartott házirend motor: `src/domain/policyEngine.ts` — kizárás → költségvetés → tartalék értékelés
 - Költségszabályok: `src/domain/costRules.ts`
-- Tartalék házirend: `src/domain/fallbackPolicy.ts`
-- Kizárási házirend: `src/domain/lockoutPolicy.ts`
-- Címkealapú útválasztás: `src/domain/tagRouter.ts`
-- Kombinációfeloldó: `src/domain/comboResolver.ts` — konkrét végrehajtási tervekké oldja fel a kombinációneveket, az auto/\*
-  előtagokat és a helyettesítő karakteres modellcélokat
-- Kapcsolat- és modellszabályok összekapcsolója: `src/domain/connectionModelRules.ts`
-- Modell-elérhetőségi pillanatképek: `src/domain/modelAvailability.ts`
-- Szolgáltatói lejáratok követése: `src/domain/providerExpiration.ts`
-- Kvótagyorsítótár: `src/domain/quotaCache.ts`
-- Degradációs állapot: `src/domain/degradation.ts`
-- Konfiguráció-ellenőrzés: `src/domain/configAudit.ts`
-- OmniRoute-válaszmetaadatok összeállítója: `src/domain/omnirouteResponseMeta.ts`
-- Értékelési alrendszer: `src/domain/assessment/` — időszakos értékelési feladatok
+- Tartalék irányelv: `src/domain/fallbackPolicy.ts`
+- Kizárási politika: `src/domain/lockoutPolicy.ts`
+- Címke alapú útválasztás: `src/domain/tagRouter.ts`
+- Fenntartott kombinált feloldó: `src/domain/comboResolver.ts` — önálló kiválasztási szerződés; az élő kombinált útválasztás `open-sse/services/combo.ts` ben van megvalósítva
+- Connection/model szabálycsatlakozó: `src/domain/connectionModelRules.ts`
+- Modell elérhetőségi pillanatképek: `src/domain/modelAvailability.ts`
+- Szolgáltató lejáratának követése: `src/domain/providerExpiration.ts`
+- Kvóta gyorsítótár: `src/domain/quotaCache.ts`. A szolgáltatók kvótaablakokat adnak hozzá és távolítanak el (OpenAI elvetette az 5 órás Codex ablakot egyes terveknél), így a szolgáltató adapterét leolvasó használat teljesnek igazolja (`quotasComplete`, lásd `src/lib/usage/usageReading.ts`) a fiók teljes ablakkészlete: a korábban ismert, de abból hiányzó ablak megszűnik, a gyorsítótárban, a rependedqrekordban, a restartqreffates. megmaradt a Codex kvóta állapota és Claude `quota_snapshots` sávjaiban. A részleges bizonyítékok (válaszfejlécek, elavult másolatok) csak az általuk hordozott ablakokat frissítik.
+- Lebomlási állapot: `src/domain/degradation.ts`
+- Konfiguráció audit: `src/domain/configAudit.ts`
+- OmniRoute válasz metaadat-készítő: `src/domain/omnirouteResponseMeta.ts`
+- Értékelési alrendszer: `src/domain/assessment/` — időszakos értékelési munkák
 
 ### E. Engedélyezési folyamat
 
-Az engedélyezési folyamat minden beérkező kérést besorol, és a továbbítás előtt
-alkalmazza a megfelelő szabályzatláncot.
+Az engedélyezési folyamat minden bejövő kérelmet osztályoz, és a megfelelő házirend-láncot alkalmazza a feladás előtt.
 
-- Folyamat belépési pontja: `src/server/authz/pipeline.ts`
-- Kérésosztályozó: `src/server/authz/classify.ts` — megkülönbözteti a nyilvános
-  kompatibilitási útvonalakat a felügyeleti útvonalaktól
-- Nyilvános útvonalak jegyzéke: `src/shared/constants/publicApiRoutes.ts`
-- Szabályzatok: `src/server/authz/policies/` — egymással kombinálható predikátumok
-  (`requireApiKey`, `requireManagement`, `requireFreshAuth` stb.)
-- Fejléc-segédprogramok: `src/server/authz/headers.ts`
-- Ellenőrzési segédfüggvény: `src/server/authz/assertAuth.ts`
-- Kéréskörnyezet: `src/server/authz/context.ts`
+- Csővezeték-bevezetés: `src/server/authz/pipeline.ts`
+- Kérelem osztályozója: `src/server/authz/classify.ts` — megkülönbözteti a nyilvános kompatibilitási útvonalakat a kezelési útvonalaktól
+- Közút leltár: `src/shared/constants/publicApiRoutes.ts`
+- Irányelvek: `src/server/authz/policies/` — összeállítható predikátumok (`requireApiKey`, `requireManagement`, `requireFreshAuth` stb.)
+- Fejléc segédprogramok: `src/server/authz/headers.ts`
+- Állítási segéd: `src/server/authz/assertAuth.ts`
+- A kérés szövegkörnyezete: `src/server/authz/context.ts`
 
-A nyilvános és a felügyeleti útvonalak között szigorú határ húzódik: az agent/cooldown API-k és
-a szolgáltatómódosítások felügyeleti hitelesítést igényelnek (ennek hiányában HTTP 401).
+A nyilvános és a felügyeleti útvonalak kemény határvonalat jelentenek: agent/cooldown APIs és a szolgáltatói mutációk kezelési hitelesítést igényelnek (HTTP 401, ha hiányzik).
 
-Az útvonal-besorolási szabályok teljes leírását lásd itt:
-[`docs/architecture/AUTHZ_GUIDE.md`](./AUTHZ_GUIDE.md).
+A teljes útvonal-besorolási szabályokat lásd: [`docs/architecture/AUTHZ_GUIDE.md`](./AUTHZ_GUIDE.md).
 
-### F. Munkafolyamat-FSM és feladattudatos útválasztó
+### F. Workflow FSM és Task-Aware Router
 
-A kombinációk kiválasztása fölé rétegzett, véges állapotú gép által vezérelt útválasztó,
-amely az észlelt munkafolyamat-szakasz (tervezés, végrehajtás,
-felülvizsgálat) és a háttérfeladatokhoz való affinitás alapján irányítja a forgalmat.
+Egy véges állapotú gép által vezérelt útválasztó, amely a kombinált kiválasztás fölé rétegezve irányítja a forgalmat az észlelt munkafolyamat szakasza (tervezés, végrehajtás, áttekintés) és a háttérfeladat-affinitás alapján.
 
-- Munkafolyamat-FSM: `open-sse/services/workflowFSM.ts`
-- Feladattudatos útválasztó: `open-sse/services/taskAwareRouter.ts`
-- Háttérfeladat-érzékelő: `open-sse/services/backgroundTaskDetector.ts`
-- Szándékosztályozó: `open-sse/services/intentClassifier.ts`
+- Munkafolyamat FSM: `open-sse/services/workflowFSM.ts`
+- Feladat-tudatos útválasztó: `open-sse/services/taskAwareRouter.ts`
+- Háttérfeladat detektor: `open-sse/services/backgroundTaskDetector.ts`
+- Szándékos osztályozó: `open-sse/services/intentClassifier.ts`
 
-Az FSM állapotátmenetei bekerülnek az Auto Combo pontozásába, így a rendszer a háttérben futó
-vagy automatizált feladatoknál az olcsóbb modelleket, az interaktív
-tervezési és felülvizsgálati fordulóknál pedig az erősebb modelleket részesíti előnyben.
+A FSM átmenetek beépülnek az Auto Combo pontozásába, és az olcsóbb modellek felé hajlanak background/automation feladatokhoz, és az erősebb modellek felé az interaktív planning/review fordulatokhoz.
 
-### G. Szolgáltatóspecifikus ellenálló képesség
+### G. Szolgáltató-specifikus rugalmasság
 
-Több szolgáltató dedikált ellenálló képességi és rejtőzködési modulokat kínál, amelyek
-a globális áramkör-megszakító, a kapcsolati várakoztatás és a modellzárolási rétegek működésére épülnek:
+Számos szolgáltató dedikált rugalmassági és lopakodó modulokat szállít, amelyek visszatartják a globális megszakító / kapcsolat lehűlés / modellzár réteget:
 
-- Antigravity 429 motor: `open-sse/services/antigravity429Engine.ts` (váltogatja
-  az identitást, megtisztítja a válaszfejléceket, valamint a kreditek és verziók nyomon követését végzi az
-  `antigravityCredits.ts`, `antigravityHeaderScrub.ts`, `antigravityHeaders.ts`,
-  `antigravityIdentity.ts`, `antigravityVersion.ts` segítségével)
-- ModelScope kvótaszabályzat: `open-sse/services/modelscopePolicy.ts`
-- Claude Code CCH (kompatibilitási csatorna kézfogása): `open-sse/services/claudeCodeCCH.ts`,
-  valamint `claudeCodeCompatible.ts`, `claudeCodeConstraints.ts`, `claudeCodeExtraRemap.ts`,
-  `claudeCodeToolRemapper.ts`
-- Claude Code ujjlenyomat-formálás: `open-sse/services/claudeCodeFingerprint.ts`
-- Claude Code obfuszkáció: `open-sse/services/claudeCodeObfuscation.ts`
+- Antigravity 429 motor: `open-sse/services/antigravity429Engine.ts` (az identitás elforgatása, a válaszfejlécek tisztítása, credits/version nyomon követése `antigravityCredits.ts`, `antigravityHeaderScrub.ts`, `antigravityHeaders.ts`, `antigravityIdentity.ts`, `antigravityVersion.ts` segítségével)
+- Antigravity 429 őr: `open-sse/services/antigravity429Guard.ts` (az upstream 429-ek kérésenkénti költségvetése az összes gazdagépen, `ANTIGRAVITY_MAX_429_ATTEMPTS`; a visszautasított test azonos újraküldésére helyileg válaszol; `src/sse/handlers/chat.ts` nem indítja újra az ilyen kérést a lehűlés-tudatos újrapróbálkozáson keresztül)
+- ModelScope kvótapolitika: `open-sse/services/modelscopePolicy.ts`
+- Claude kód CCH (kompatibilitási csatorna kézfogás): `open-sse/services/claudeCodeCCH.ts`, plusz `claudeCodeCompatible.ts`, `claudeCodeConstraints.ts`, `claudeCodeExtraRemap.ts`, `claudeCodeToolRemapper.ts`
+- Claude Kód ujjlenyomat formázás: `open-sse/services/claudeCodeFingerprint.ts`
+- Claude Kódzavarás: `open-sse/services/claudeCodeObfuscation.ts`
 
-A teljes rejtőzködési forgatókönyvet és az üzemeltetési útmutatást lásd itt:
-`docs/security/STEALTH_GUIDE.md` (git; nincs lefordítva a `/docs` könyvtárba).
+A teljes rejtett játékkönyvet és a működési útmutatást lásd `docs/security/STEALTH_GUIDE.md` (git; nincs `/docs`-be fordítva).
 
-### H. Webhookok, következtetési gyorsítótár, olvasási gyorsítótár
+### H. Webhooks, érvelési gyorsítótár, olvasási gyorsítótár
 
-- **Webhookok** — kimenő értesítések küldése a szolgáltató-, fiók- és feladateseményekhez.
-  - Küldő: `src/lib/webhookDispatcher.ts`
-  - Tárolás: `webhooks` SQLite-tábla (a `src/lib/db/webhooks.ts` használatával)
-  - Vezérlőpult: `/dashboard/webhooks` (feliratkozások, titkos kulcsok, újrapróbálkozási előzmények)
-  - Az eseménytaxonómiát és az újrapróbálkozási szemantikát lásd itt: [`docs/frameworks/WEBHOOKS.md`](../frameworks/WEBHOOKS.md).
-- **Következtetési gyorsítótár** — újrajátszható következtetési blokkok a gondolkodási
-  tokeneket kibocsátó szolgáltatókhoz (Claude, GLMT stb.), így az egymást követő fordulók kihagyhatják az újbóli gondolkodást.
-  - Adatbázisréteg: `src/lib/db/reasoningCache.ts`
-  - Szolgáltatásréteg: `open-sse/services/reasoningCache.ts`
-  - Az újrajátszási szemantikát lásd itt: [`docs/routing/REASONING_REPLAY.md`](../routing/REASONING_REPLAY.md).
-- **Olvasási gyorsítótár** — rövid élettartamú, aláírás alapján kulcsolt válaszgyorsítótár,
-  amely a hibás felsőbb szintű SDK-kból érkező azonos újrapróbálkozások összevonására szolgál.
-  - Adatbázisréteg: `src/lib/db/readCache.ts`
-  - Statisztikai végpont: `GET /api/cache/stats`, vezérlőpult: `/dashboard/cache`
+- **Webhookok** — kimenő feladás provider/account/task eseményekhez.
+  - Diszpécser: `src/lib/webhookDispatcher.ts`
+  - Tárhely: `webhooks` SQLite asztal ( `src/lib/db/webhooks.ts` n keresztül)
+  - Irányítópult: `/dashboard/webhooks` (előfizetések, titkok, újrapróbálkozási előzmények)
+  - Az eseménytaxonómiával és az újrapróbálkozási szemantikával kapcsolatban lásd [`docs/frameworks/WEBHOOKS.md`](../frameworks/WEBHOOKS.md).
+- **Érvelési gyorsítótár** — újrajátszható érvelési blokkok olyan szolgáltatók számára, amelyek gondolkodási tokeneket (Claude, GLMT stb.) bocsátanak ki, így az egymást követő fordulatok kihagyhatják az újragondolást.
+  - DB réteg: `src/lib/db/reasoningCache.ts`
+  - Szolgáltatási réteg: `open-sse/services/reasoningCache.ts`
+  - A visszajátszás szemantikáját lásd: [`docs/routing/REASONING_REPLAY.md`](../routing/REASONING_REPLAY.md).
+- **Olvassa el a gyorsítótárat** — rövid élettartamú válaszgyorsítótár, amelyet aláírással kulcsolnak, és a törött upstream SDKs azonos újrapróbálkozásainak összecsukására használják.
+  - DB réteg: `src/lib/db/readCache.ts`
+  - Statisztikák végpontja: `GET /api/cache/stats`, műszerfal `/dashboard/cache` nél
 
 ## 3) Perzisztenciaréteg
 
@@ -531,22 +489,24 @@ Tartományi állapotadatbázis (SQLite):
 - Táblák (létrehozásuk helye: `src/lib/db/core.ts`): `domain_fallback_chains`, `domain_budgets`, `domain_cost_history`, `domain_lockout_state`, `domain_circuit_breakers`
 - Azonnali adatbázisba írást alkalmazó gyorsítótár-minta: futásidőben a memóriabeli Mapek a mérvadók; a módosítások szinkron módon íródnak az SQLite-ba; hidegindításkor az állapot visszaáll az adatbázisból
 
-## 4) Hitelesítési és biztonsági felületek
+## 4) Hitelesítés + biztonsági felületek
 
-- Irányítópult cookie-alapú hitelesítése: `src/proxy.ts`, `src/app/api/auth/login/route.ts`
-- API-kulcsok generálása/ellenőrzése: `src/shared/utils/apiKey.ts`
-- A szolgáltatói titkos adatok a `providerConnections` bejegyzéseiben tárolódnak
-- Kimenőproxy-támogatás az `open-sse/utils/proxyFetch.ts` (környezeti változók) és az `open-sse/utils/networkProxy.ts` (szolgáltatónként vagy globálisan konfigurálható) révén
-- SSRF-/kimenő-URL-védelem: `src/shared/network/outboundUrlGuard.ts` — minden szolgáltatói hívásnál blokkolja a privát/loopback/link-local tartományokat
-- Futásidejű környezetellenőrzés: `src/lib/env/runtimeEnv.ts` — Zod-séma az összes környezeti változóhoz; a problémák indítási hibákként/figyelmeztetésekként jelennek meg
+- Vezérlőpult cookie-alapú hitelesítése: `src/proxy.ts`, `src/app/api/auth/login/route.ts`
+- API-kulcsok létrehozása/ellenőrzése: `src/shared/utils/apiKey.ts`
+- A szolgáltatói titkos adatok a `providerConnections` bejegyzésekben vannak tartósan tárolva
+- Kimenő proxy támogatása az `open-sse/utils/proxyFetch.ts` (környezeti változók) és az `open-sse/utils/networkProxy.ts` (szolgáltatónként vagy globálisan konfigurálható) révén
+- SSRF-/kimenő URL-védelem: `src/shared/network/outboundUrlGuard.ts` — gazdagép-ellenőrzések a szolgáltatói hívásoknál és a webhook-célpontoknál; a módot a `src/shared/network/outboundUrlGuardPolicy.ts` határozza meg (jelzők: `docs/reference/ENVIRONMENT.md`)
+- Futásidejű környezeti ellenőrzés: `src/lib/env/runtimeEnv.ts` — Zod-séma az összes környezeti változóhoz, amely az indítási hibákat/figyelmeztetéseket is megjeleníti
 - Szinkronizálási tokenek: `src/lib/db/syncTokens.ts` — hatókörrel rendelkező tokenek a konfigurációscsomag-letöltési végpontokhoz; a `sync_tokens` SQLite-tábla tárolja őket (`024_create_sync_tokens.sql` migráció)
-- WebSocket-kézfogás hitelesítése: `src/lib/ws/handshake.ts` — API-kulcs vagy munkamenet-cookie segítségével ellenőrzi a WS-frissítési kéréseket
+- WebSocket-kézfogás hitelesítése: `src/lib/ws/handshake.ts` — API-kulccsal vagy munkamenet-cookie-val ellenőrzi a WS-frissítési kéréseket
+- Az élő vezérlőpult WebSocket-hitelesítése: `src/server/ws/liveServer.ts` — a segédfolyamat (a `LIVE_WS_PORT` porton) vezérlőpult-munkamenet-cookie-t vagy kezelési hatókörrel (`manage`/`admin`) rendelkező Bearer API-kulcsot fogad el; a csak következtetésre jogosító kulcsokat elutasítja. A belső `POST /__omniroute_event` közzétevő végpont csak akkor fogad el loopback társtól érkező kapcsolatot, ha nincs jelen proxyugrást jelző fejléc (`x-forwarded-*`, `x-real-ip`, `forwarded`, `via`)
 
-## 5) Felhőalapú szinkronizálás
+## 5) Felhőszinkronizálás
 
 - Ütemező inicializálása: `src/lib/initCloudSync.ts`, `src/shared/services/initializeCloudSync.ts`, `src/shared/services/modelSyncScheduler.ts`
-- Időszakos feladat: `src/shared/services/cloudSyncScheduler.ts`
-- Időszakos feladat: `src/shared/services/modelSyncScheduler.ts`
+- Periodikus feladat: `src/shared/services/cloudSyncScheduler.ts`
+- Periodikus feladat: `src/shared/services/modelSyncScheduler.ts`
+- Periodikus feladat (kapcsolatonként külön engedélyezhető): `src/shared/services/modelHealthCheckScheduler.ts` — teszteli a kapcsolat modelljeit, automatikusan elrejti a hibásakat, és csak azokat állítja vissza, amelyeket ő maga rejtett el (`src/lib/db/modelHealthAutoHidden.ts`)
 - Vezérlési útvonal: `src/app/api/sync/cloud/route.ts`
 
 ## Kérés életciklusa (`/v1/chat/completions`)
@@ -891,41 +851,47 @@ flowchart LR
 - `src/lib/db/*`: az egyes modulokat közvetlenül importáld — nincs gyűjtőmodul (a régi `localDb.ts` újraexportáló réteget eltávolították)
 - `src/lib/usageDb.ts`: használati előzmények és hívásnaplók homlokzata az SQLite-táblák felett
 
-## Szolgáltatói végrehajtók lefedettsége (stratégiaminta)
+## Szolgáltatói végrehajtói lefedettség (stratégiai minta)
 
-Minden szolgáltató rendelkezik egy specializált, a `BaseExecutor` osztályt kiterjesztő végrehajtóval (az `open-sse/executors/base.ts` fájlban), amely biztosítja az URL-ek összeállítását, a fejlécek létrehozását, az exponenciális késleltetésű újrapróbálkozást, a hitelesítő adatok frissítéséhez szükséges hookokat, valamint az `execute()` vezénylési metódust.
+Minden szolgáltató rendelkezik egy speciális végrehajtóval, amely kiterjeszti `BaseExecutor` ( `open-sse/executors/base.ts` ben), amely biztosítja URL építést, a fejléc-konstrukciót, az újrapróbálkozást exponenciális visszalépéssel, a hitelesítő adatok frissítését és a `execute()` hangszerelési módszert.
 
-| Végrehajtó                | Szolgáltató(k)                                                                                                                                             | Speciális kezelés                                                                      |
-| ------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------- |
-| `DefaultExecutor`         | OpenAI, Claude, Gemini, Qwen, OpenRouter, GLM, Kimi, MiniMax, DeepSeek, Groq, xAI, Mistral, Perplexity, Together, Fireworks, Cerebras, Cohere, NVIDIA stb. | Dinamikus URL-/fejléc-konfiguráció szolgáltatónként                                    |
-| `AntigravityExecutor`     | Google Antigravity                                                                                                                                         | Egyéni projekt-/munkamenet-azonosítók, Retry-After feldolgozása, 429-es hibák elfedése |
-| `AzureOpenAIExecutor`     | Azure OpenAI                                                                                                                                               | Telepítésalapú útválasztás, az api-version lekérdezési paraméter kikényszerítése       |
-| `BlackboxWebExecutor`     | Blackbox AI (webes mód)                                                                                                                                    | Webes munkamenet visszafejtése TLS-ujjlenyomat-emulációval                             |
-| `ClaudeIdentityExecutor`  | Claude.ai (CCH-útvonal)                                                                                                                                    | Korlátozási és eszköz-újraleképezési folyamatok, ujjlenyomat-formálás                  |
-| `CliProxyApiExecutor`     | CLIProxyAPI-kompatibilis szolgáltatók                                                                                                                      | Egyéni hitelesítés- és protokollkezelés                                                |
-| `CloudflareAiExecutor`    | Cloudflare Workers AI                                                                                                                                      | Fiókazonosító beillesztése, Neurons-alapú használatkövetés                             |
-| `CodexExecutor`           | OpenAI Codex                                                                                                                                               | Rendszerutasításokat illeszt be, kikényszeríti az érvelési erőfeszítés szintjét        |
-| `ChatGptWebCodexExecutor` | ChatGPT Web (Codex)                                                                                                                                        | Böngésző-munkamenetes Responses API-híd szál-/fordulórögzítéssel                       |
-| `CommandCodeExecutor`     | Command Code                                                                                                                                               | OAuth és munkamenetenkénti fejlécrotáció                                               |
-| `CursorExecutor`          | Cursor IDE                                                                                                                                                 | ConnectRPC protokoll, Protobuf-kódolás, kérések aláírása ellenőrzőösszeggel            |
-| `DevinCliExecutor`        | Devin CLI                                                                                                                                                  | A Devin-feladatok életciklusának összekapcsolása felhőügynök-modulon keresztül         |
-| `GithubExecutor`          | GitHub Copilot                                                                                                                                             | Copilot-token frissítése, VSCode-ot utánzó fejlécek                                    |
-| `GitlabExecutor`          | GitLab Duo                                                                                                                                                 | GitLab OAuth és projekthatókörű útválasztás                                            |
-| `GlmExecutor`             | Z.AI GLM (beleértve a `glmt` előbeállítást)                                                                                                                | Gondolkodási keretet figyelembe vevő működés, GLMT előbeállítási állandók              |
-| `GrokWebExecutor`         | xAI Grok web                                                                                                                                               | Webes munkamenet visszafejtése, módválasztás (gondolkodó/normál)                       |
-| `KieExecutor`             | KIE                                                                                                                                                        | Egyéni tokenkibocsátás változó munkamenet-horgonyokkal                                 |
-| `KiroExecutor`            | AWS CodeWhisperer/Kiro                                                                                                                                     | AWS EventStream bináris formátum → SSE-konverzió                                       |
-| `MuseSparkWebExecutor`    | Muse Spark (web)                                                                                                                                           | Webes munkamenet visszafejtése képüzenetek áthidalásával                               |
-| `NlpCloudExecutor`        | NLP Cloud                                                                                                                                                  | Szolgáltatóspecifikus kérés-törzsstruktúra                                             |
-| `OpenCodeExecutor`        | OpenCode                                                                                                                                                   | AI SDK-kompatibilis szolgáltató-beállítás                                              |
-| `PerplexityWebExecutor`   | Perplexity web                                                                                                                                             | Webes munkamenet visszafejtése a csevegés folytatásához                                |
-| `PetalsExecutor`          | Petals elosztott inferencia                                                                                                                                | Decentralizált rajalapú útválasztás                                                    |
-| `PollinationsExecutor`    | Pollinations AI                                                                                                                                            | Nem igényel API-kulcsot, sebességkorlátozott kérések                                   |
-| `QoderExecutor`           | Qoder AI                                                                                                                                                   | PAT- és OAuth-támogatás, többmodelles ingyenes csomag                                  |
-| `VertexExecutor`          | Google Vertex AI                                                                                                                                           | Szolgáltatásfiók-alapú hitelesítés, régióalapú végpontok                               |
-| `DevinDesktopExecutor`    | Devin Desktop                                                                                                                                              | Importált API-kulcs és Connect-protobuf csevegésstreamelés                             |
+| Végrehajtó                | Szolgáltató(k)                                                                                                                                            | Speciális kezelés                                                                   |
+| ------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------- |
+| `DefaultExecutor`         | OpenAI, Claude, Gemini, Qwen, OpenRouter, GLM, Kimi, MiniMax, DeepSeek, Groq, xAI, Mistral, Perplexity , Together, Fireworks, Cerebras, CohereNVIDIA qqp. | Dinamikus URL/header konfiguráció szolgáltatónként                                  |
+| `AntigravityExecutor`     | Google Antigravity                                                                                                                                        | Egyéni project/session IDs, Újrapróbálkozás-elemzés után, 429-es homályosítás       |
+| `AzureOpenAIExecutor`     | Azure OpenAI                                                                                                                                              | Telepítés alapú útválasztás, API-verziós lekérdezés kényszerítése                   |
+| `BlackboxWebExecutor`     | Blackbox AI (webes mód)                                                                                                                                   | Webes munkamenet visszafordítása TLS ujjlenyomat emulációval                        |
+| `ClaudeIdentityExecutor`  | Claude.ai (CCH elérési út)                                                                                                                                | Kényszer + tool-remap pipelines, ujjlenyomat alakítás                               |
+| `CliProxyApiExecutor`     | CLIProxyAPI-kompatibilis szolgáltatók                                                                                                                     | Egyéni hitelesítés és protokollkezelés                                              |
+| `CloudflareAiExecutor`    | Cloudflare Dolgozók AI                                                                                                                                    | Fiók ID injekció, Neuron alapú használat követése                                   |
+| `CodexExecutor`           | OpenAI Codex                                                                                                                                              | Rendszerutasításokat ad be, érvelési erőfeszítést kényszerít                        |
+| `ChatGptWebCodexExecutor` | ChatGPT web (Codex)                                                                                                                                       | Böngésző-munkamenetre adott válaszok API híd thread/turn rögzítéssel                |
+| `CommandCodeExecutor`     | Parancskód                                                                                                                                                | OAuth + munkamenetenkénti fejléc rotáció                                            |
+| `CursorExecutor`          | Cursor IDE                                                                                                                                                | ConnectRPC protokoll, Protobuf kódolás, kérés aláírása ellenőrző összegen keresztül |
+| `DevinCliExecutor`        | Devin CLI                                                                                                                                                 | Devin feladat életciklus áthidalás felhőügynök modulon keresztül                    |
+| `GithubExecutor`          | GitHub Copilot                                                                                                                                            | Copilot token frissítés, VSCode-ot utánzó fejlécek                                  |
+| `GitlabExecutor`          | GitLab Duo                                                                                                                                                | GitLab OAuth + projekt-hatókörű útválasztás                                         |
+| `GlmExecutor`             | Z.AI GLM (beleértve `glmt` előre beállított)                                                                                                              | Gondolkodás-költségvetés-tudatos, GLMT előre beállított állandók                    |
+| `GrokWebExecutor`         | xAI Grok web                                                                                                                                              | Web-munkamenet fordított, módválasztás (think/standard)                             |
+| `KieExecutor`             | KIE                                                                                                                                                       | Egyéni token-kibocsátás forgó munkamenet-horgonyokkal                               |
+| `KiroExecutor`            | AWS CodeWhisperer/Kiro                                                                                                                                    | AWS EventStream bináris formátumú → SSE konverzió                                   |
+| `MuseSparkWebExecutor`    | Muse Spark (web)                                                                                                                                          | Webes munkamenet fordított kép-üzenet áthidalással                                  |
+| `NlpCloudExecutor`        | NLP Cloud                                                                                                                                                 | Szolgáltató-specifikus kérés testforma                                              |
+| `OpenCodeExecutor`        | OpenCode                                                                                                                                                  | AI SDK kompatibilis szolgáltató beállítása                                          |
+| `PerplexityWebExecutor`   | Perplexity web                                                                                                                                            | Webes munkamenet fordított a csevegés folytatásához                                 |
+| `PetalsExecutor`          | Szirmok elosztott következtetés                                                                                                                           | Decentralizált raj-útválasztás                                                      |
+| `PollinationsExecutor`    | Beporzások AI                                                                                                                                             | Nincs szükség API kulcsra, korlátozott sebességű kérések                            |
+| `QoderExecutor`           | Qoder AI                                                                                                                                                  | PAT és OAuth támogatás, több modell nélküli szint                                   |
+| `VertexExecutor`          | Google Vertex AI                                                                                                                                          | Szolgáltatásfiók hitelesítés, régióalapú végpontok                                  |
+| `DevinDesktopExecutor`    | Devin Desktop                                                                                                                                             | Importált API kulcs + Connect-protobuf chat streaming                               |
 
-Minden más szolgáltató (beleértve az egyéni kompatibilis csomópontokat is) a `DefaultExecutor` végrehajtót használja.
+Minden más szolgáltató (beleértve az egyéni kompatibilis csomópontokat is) a `DefaultExecutor` használja.
+
+### Automatizált szondák és webes munkamenet-fiókok
+
+A modelltesztek, az összes tesztelése, a kombinált tesztek és értékelések valódi csevegési kéréseket küldenek. A webes munkamenet-szolgáltató bejelentkezett felhasználóként működik, így a kérések mindegyike beszélgetésként kerül mentésre az adott fiókban; Az ilyen beszélgetéseket elhagyó automatizált szondák fiókját felfüggesztették (#14780). A csevegési folyamat ezért visszautasít minden olyan célpontot, amelyet egy automatizált vizsgáló elér, amelynek szolgáltatója webes munkamenet hitelesítő adatait kapja, miután a cél szolgáltatóját feloldották, és mielőtt a hitelesítési adatot kiválasztják (`src/lib/providers/chatProbePolicy.ts`). Az elutasítás `422` `error.code` `chat_probe_not_isolated`-vel, és a szondafutók kihagyásként, nem meghibásodásként jelentik.
+
+Egy végrehajtó, amely minden csevegést a szolgáltató saját előzmény nélküli módjában futtat, `ChatProbeIsolatingExecutor` -val (`open-sse/executors/chatProbeIsolation.ts`) deklarálja azt; a szolgáltatóhoz történő szondák ekkor engedélyezettek. ChatGPT web deklarálja `temporary-chat`. Rögzítse a deklarációt a mechanizmusához egy teszttel, így az állítás nem élheti túl azt a kódot, amely igazzá teszi.
 
 ## Szolgáltatói kompatibilitási mátrix
 
@@ -1088,11 +1054,11 @@ A régebbi, fájlalapú kérésnaplózó (`open-sse/utils/requestLogger.ts`) csa
 - SQLite-sémamigrációk és automatikus frissítési horgok indításkor
 - visszamenőleges kompatibilitási útvonal a régi JSON → SQLite migrációhoz
 
-## 6) SSRF / kimenő URL-ek védelme
+## 6) SSRF / kimenő URL őr
 
-- a `src/shared/network/outboundUrlGuard.ts` blokkol minden privát, visszacsatolási és helyi kapcsolati cél-URL-t, mielőtt azok elérnék a szolgáltatói végrehajtókat
-- a szolgáltatói modellek felderítési és ellenőrzési útvonalai a `src/shared/network/safeOutboundFetch.ts` fájlt használják, amely minden kimenő kérés előtt alkalmazza a védelmet
-- a védelmi hibák `URL_GUARD_BLOCKED` hibakóddal és HTTP 422-es állapotkóddal jelennek meg, és a `providerAudit.ts` segítségével bekerülnek a megfelelőségi auditnaplóba
+- `BaseExecutor.assertOutboundUrlAllowed` (`open-sse/executors/base.ts`) `src/shared/network/outboundUrlGuard.ts` alkalmazza `BaseExecutor.execute()` keresztül küldött csevegési kérésekre. Csak nyilvános módban (a `OMNIROUTE_ALLOW_LOCAL_PROVIDER_URLS=false` kikapcsolt privát jelzővel) blokkolja a privát és visszacsatolási gazdagépeket és 169.254.0.0/16; minden más módban blokkolja a felhő-metaadat gazdagépeket. Minden DNS keresés előtt ellenőrzi a gépnevet vagy IP literált. A beépített helyi szolgáltatók kihagyják.
+- A szolgáltatói modellfelderítési és érvényesítési útvonalak `src/shared/network/safeOutboundFetch.ts` használják, amely minden kimenő kérés előtt alkalmazza a védelmet
+- Az őrzési hibák `URL_GUARD_BLOCKED` jelennek meg HTTP 503-nál (`getSafeOutboundFetchErrorStatus`; a modell-felfedezési útvonal 400-at ad vissza), és az eredeti SSRF blokkok az érvényesítés során `provider.validation.ssrf_blocked` eseményként kerülnek naplózásra az ellenőrzési nyomvonalon
 
 ## Megfigyelhetőség és üzemeltetési jelzések
 

@@ -1,6 +1,11 @@
 import { NextResponse } from "next/server";
-import { regenerateApiKey } from "@/lib/db/apiKeys";
-import { requireManagementAuth } from "@/lib/api/requireManagementAuth";
+import { buildErrorBody } from "@omniroute/open-sse/utils/error.ts";
+import { SYSTEM_API_KEY_SOURCE } from "@/lib/db/apiKeys/systemKey";
+import { getApiKeyById, regenerateApiKey } from "@/lib/db/apiKeys";
+import {
+  requireCredentialForManagementScopedKey,
+  requireManagementAuth,
+} from "@/lib/api/requireManagementAuth";
 import * as log from "@/sse/utils/logger";
 
 /**
@@ -18,6 +23,16 @@ export async function POST(request, { params }) {
     if (!id) {
       return NextResponse.json({ error: "Missing key ID" }, { status: 400 });
     }
+
+    const existing = await getApiKeyById(id);
+    if (existing?.source === SYSTEM_API_KEY_SOURCE) {
+      return NextResponse.json(buildErrorBody(403, "System API keys cannot be regenerated"), {
+        status: 403,
+      });
+    }
+
+    const scopeAuthError = await requireCredentialForManagementScopedKey(request, existing?.scopes);
+    if (scopeAuthError) return scopeAuthError;
 
     const result = await regenerateApiKey(id);
     if (!result) {

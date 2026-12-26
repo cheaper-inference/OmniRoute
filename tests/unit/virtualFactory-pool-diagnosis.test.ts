@@ -10,9 +10,11 @@ import { filterLockoutCandidates } from "../../open-sse/services/autoCombo/model
 
 describe("virtualFactory pool diagnosis wiring", () => {
   it("reports one paid exclusion out of two on a mixed pool", () => {
+    // https://developers.cloudflare.com/workers-ai/platform/pricing/ (2026-12-04)
+    // documents a daily free allocation that covers GLM 4.7 Flash.
     const pool = [
       { provider: "openai", model: "gpt-4o" },
-      { provider: "cerebras", model: "zai-glm-4.7" },
+      { provider: "cloudflare-ai", model: "@cf/zai-org/glm-4.7-flash" },
     ] as Array<{ provider: string; model: string }>;
     const { pool: kept, diagnosis } = filterPaidOnlyCandidatesWithDiagnosis(pool, true);
     assert.equal(kept.length, 1);
@@ -46,8 +48,8 @@ describe("virtualFactory pool diagnosis wiring", () => {
     const { classifyStrictZeroCostCandidate, findBudgetEntry } =
       await import("../../open-sse/services/autoCombo/strictZeroCostFilter.ts");
     const candidate = {
-      provider: "bluesminds",
-      model: "gpt-4o",
+      provider: "cloudflare-ai",
+      model: "@cf/zai-org/glm-4.7-flash",
       connectionId: "c1",
       allowedConnectionIds: ["c1"],
     };

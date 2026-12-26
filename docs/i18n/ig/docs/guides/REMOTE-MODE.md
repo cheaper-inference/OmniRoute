@@ -44,37 +44,37 @@ laptọọpụ gị                              OmniRoute dịpụrụ adịp�
 
 ---
 
-## Ijikọta
+## Na-ejikọta
 
-### Iji okwuntughe njikwa (bootstrap)
+### Na paswọọdụ njikwa (bootstrap)
 
 ```bash
 omniroute connect 192.168.0.15
-# Okwuntughe njikwa maka http://192.168.0.15:20128: ********
-# ✔ Ejikọtala na http://192.168.0.15:20128 — context '192.168.0.15' (scope: admin)
+# Management password for http://192.168.0.15:20128: ********
+# ✔ Connected to http://192.168.0.15:20128 — context '192.168.0.15' (scope: admin)
 ```
 
-Usoro okwuntughe na-emepụta token **admin** na ndabara (ị nwere okwuntughe ahụ, ya mere
-ị nweelarị njikwa zuru ezu). Jiri `--scope` belata ikike ya:
+Okwuntughe na-erugharị mits an** admin** token site na ndabara (ị na-ejide paswọọdụ, yabụ ị nweburu njikwa zuru oke). Downscope na `--scope`:
 
 ```bash
 omniroute connect 192.168.0.15 --scope write
 ```
 
-Nhọrọ: `--port <p>` (mgbe host enweghị nke e depụtara), `--name <ctx>` (aha context),
-`--scope read|write|admin`. A na-eji URL zuru ezu dịka ọ dị:
-`omniroute connect https://omni.example.com`.
+Nhọrọ: `--port <p>` (mgbe onye ọbịa enweghị nke ọ bụla), `--name <ctx>` (aha ọnọdụ), `--scope read|write|admin`. A na-asọpụrụ URL zuru oke dịka-bụ: `omniroute connect https://omni.example.com`.
 
-### Iji token e mepụtara tupu oge eruo
+Mgbe ihe nkesa nwere dashboard nwere njirimara ihe abụọ (Ntọala → ), a na-ajụ naanị paswọọdụ: CLI wee jụọ maka koodu site na ngwa nyocha (ma ọ bụ koodu mgbake). Nyefee ya n'ihu na `--totp <code>` maka ojiji anaghị emekọrịta ihe.
 
-Mepụta token nwere oke ikike na dashboard (ma ọ bụ jiri `omniroute tokens create`) wee
-mado ya — okwuntughe adịghị mkpa:
+Usoro okwuntughe na-esote amụma nbanye dashboard. Mgbe OIDC bụ naanị ụzọ nbanye, ma ọ bụ nbanye naanị passkey, a na-ajụ `omniroute connect` na `403` otu ụzọ nbanye dashboard bụ; n'ụdị naanị passkey ọ ka na-arụ ọrụ site na onye ọbịa n'onwe ya. Jiri akara emepụtara mbụ kama (ngalaba na-esote).
+
+### Site na akara emepụtara mbụ
+
+Mepụta akara ngosi scoped na dashboard (ma ọ bụ jiri `omniroute tokens create`) wee mado ya — enweghị paswọọdụ achọrọ:
 
 ```bash
 omniroute connect 192.168.0.15 --key oma_live_xxxxxxxx
 ```
 
-CLI na-eji `GET /api/cli/whoami` enyocha ya ma chekwaa ya dịka context nọ n’ọrụ.
+CLI na-akwado ya site na `GET /api/cli/whoami` wee chekwaa ya dị ka ihe na-arụ ọrụ.
 
 ---
 
@@ -191,155 +191,125 @@ enweghị provider-specific port nke abụọ a ga-etinye na tunnel.
 
 ---
 
-## Ijikọta Codex / Grok na nrụnye dịpụrụ adịpụ (ndị na-eweta nwere loopback a kapịrị ọnụ)
+## Ijikọ Codex / Grok na nrụnye dịpụrụ adịpụ (ndị na-eweta loopback edobere)
 
-Codex, xAI (`xai-oauth`) na Grok CLI (`grok-cli`) na-edebanye **adreesị loopback a kapịrị ọnụ**
-`redirect_uri` n’ngwa OAuth ha dị n’elu. OmniRoute enweghị ike ịgbanwe ya — onye
-na-eweta na-ezighachi ihe nchọgharị mgbe niile n’otu adreesị ahụ e tinyere kpọmkwem:
+Codex, xAI (`xai-oauth`) na Grok CLI (`grok-cli`) debanye aha a** edoziri** loopback `redirect_uri` jiri ngwa OAuth ha dị elu. OmniRoute enweghị ike ịgbanwe ya — onye na-eweta ya na-ezigaghachi ihe nchọgharị ahụ mgbe niile na otu adreesị ahụ etinyere koodu:
 
-| Onye na-eweta | Callback a kapịrị ọnụ onye na-eweta na-ezigara ya |
-| ------------- | ------------------------------------------------- |
-| `codex`       | `http://localhost:1455/auth/callback`             |
-| `xai-oauth`   | `http://127.0.0.1:56121/callback`                 |
-| `grok-cli`    | `http://127.0.0.1:56122/callback`                 |
+| Onye na-enye | Ọkpụkpọ oku akpọchiri akpọgharị onye na-eweta na-atụgharị na ya |
+| ------------ | --------------------------------------------------------------- |
+| `codex`      | `http://localhost:1455/auth/callback`                           |
+| `xai-oauth`  | `http://127.0.0.1:56121/callback`                               |
+| `grok-cli`   | `http://127.0.0.1:56122/callback`                               |
 
-`localhost` dị ebe ahụ pụtara **igwe na-agba ihe nchọgharị**, ebe sava callback PKCE nke
-OmniRoute na-ege ntị na loopback nke **sava ahụ**. Mepee ogwe njikwa na adreesị LAN
-dị ka `http://192.168.0.15:20128`, ha abụọ agaghị ezute: a na-ebuga koodu ikike
-na `localhost:1455` nke laptọọpụ gị, ebe ọ dịghị ihe na-ege ntị,
-onye na-ewetakwa agaghị enwe ike ịbanye n’egosighị njehie.
+`localhost` ebe ahu putara** igwe na-agba ọsọ nchọgharị** , mgbe OmniRoute's PKCE sava callback na-ege ntị na** nkesa** loopback. Mepee dashboard na adreesị LAN dị ka `http://192.168.0.15:20128` na ha abụọ anaghị ezute: a na-enyefe koodu ikike na `localhost:1455` nke laptọọpụ gị, ebe ọ nweghị ihe na-ege ntị, onye na-eweta na-adaba nbanye na-enweghị njehie.
 
-Ogwe njikwa na-achọpụta nke a tupu o mepee windo popup ma gosipụta iwu tunnel
-kama ikwe ka nbanye daa nwayọ n’egosighị ihe ọ bụla (#8046).
+Dashboard ahụ na-achọpụta nke a tupu imepe popup wee gosi iwu ọwara kama ikwe ka nbanye ahụ daa n'ime nkịtị (#8046).
 
-### Ndozi — zipụ **ọdụ ụgbọ mmiri abụọ ahụ** n’ihu
+### Dozie — n'ihu** ha abụọ** ọdụ ụgbọ mmiri
 
 ```bash
-# N’igwe na-agba IHE NCHỌGHARỊ:
+# On the machine running the BROWSER:
 ssh -L 20128:127.0.0.1:20128 -L 1455:127.0.0.1:1455 <user>@192.168.0.15
-# emesịa gaa na http://localhost:20128 ma jikọọ Codex site n’ebe ahụ
+# then browse to http://localhost:20128 and connect Codex from there
 ```
 
-A chọrọ ntụgharị abụọ, ma ntụgharị naanị otu ka ga-ada:
+A chọrọ ụzọ abụọ n'ihu, na mbugharị naanị otu ka na-ada:
 
-- **`20128`** (ọdụ ụgbọ mmiri ogwe njikwa) na-eme ka origin bụrụ localhost n’ezie, nke bụ ihe
-  na-eme ka OmniRoute malite sava callback PKCE ma ọlị — origin LAN anaghị
-  eru ngalaba ahụ.
-- **`1455`** (ọdụ ụgbọ mmiri callback a kapịrị ọnụ nke onye na-eweta) bụ ebe a na-ezighachi ihe nchọgharị
-  na ya; ọ ga-agafe n’ime tunnel ruo loopback nke sava ahụ.
+- **`20128`** (ọdụ ụgbọ mmiri dashboard) na-eme ka mmalite ya bụrụ eziokwu-localhost, nke bụ ihe na-eme ka OmniRoute malite ihe nkesa azụghachi PKCE na — niile LAN sitere na ya eruteghị alaka ahụ.
+- **`1455`** (ọdụ ụgbọ mmiri a kapịrị ọnụ nke onye na-eweta ya) bụ ebe ezigara ihe nchọgharị ahụ azụ na; ọ ga-agafe na loopback nke nkesa.
 
-Dochie `1455` na `56121`/`56122` mgbe ị na-ejikọta xAI ma ọ bụ Grok CLI, ma dochie `20128` na
-ọdụ ụgbọ mmiri ogwe njikwa gị n’ezie. Hapụ tunnel ahụ ka ọ ghe oghe ruo mgbe njikọ ahụ gosiri na ọ
-na-arụ ọrụ.
+Gbanwee `1455` maka `56121`/`56122` mgbe ị na-ejikọ xAI ma ọ bụ Grok CLI, yana `20128` maka ọdụ ụgbọ mmiri dashboard gị n'ezie. Debe ọwara ghe oghe ruo mgbe njikọ gosiri na ọ na-arụ ọrụ.
 
-> **Ị nweghị ohere SSH?** Codex na Grok CLI na-anabatakwa token e madooro — taabụ **Mado Igodo API
-> ** / **Bubata auth.json** dị na dialog njikọ ahụ. Ụzọ ahụ enweghị callback loopback,
-> ya mere ọ na-arụ ọrụ site na origin ọ bụla. Codex na-anabatakwa access token nkịtị
-> ma ọ bụ data nnọkọ `~/.codex/auth.json`.
+> **Enweghị SSH ị nweta?** Codex na Grok CLI na-anabatakwa akara ngosi mado — ahụ** Tapawa igodo API** /** Bubata auth.json** taabụ na njikọ njikọ. Ụzọ ahụ enweghị nlọghachi azụ azụ, ya mere ọ na-arụ ọrụ site na mmalite ọ bụla. Codex na-anabatakwa akara ohere efu ma ọ bụ blọgụ nnọkọ `~/.codex/auth.json`. Ihe nrịbama ohere Codex na-adịghị anya (`at-...`) na-abanye na** Nweta akara** tab. A na-enyocha akaụntụ ahụ tupu echekwaa akara ahụ. Ihe nrịbama ahụ nwere oge ndụ zuru oke ma ekwesịrị ịtụgharị ya, ọbụlagodi mgbe onye na-enye ya enyeghị ngafe. Ihichapụ njikọ mpaghara anaghị akagbu akara ngosi elu. Kagbuo ya na https://chatgpt.com/admin/access-tokens. Nke a bụ ndakọrịta na nzere gọọmentị maka mbugharị nzuzo nke ntụkwasị obi, ọ bụghị nkwado. Ibe ohere-token raara onwe ya nye ugbu a na-akọwa ebe ọrụ azụmahịa na ụlọ ọrụ; akwụkwọ nyocha Codex jeneriki ka na-akọwa Enterprise.
 
 ---
 
-## Ijikwa token
+## Njikwa tokens
 
 ```bash
 omniroute tokens create --name "laptop" --scope write [--expires 30]
-#   ↳ na-ebipụta ihe nzuzo ahụ OTU UGBO — detuo ya ugbu a
-omniroute tokens list                 # ezoro akụkụ ya: id, aha, scope, prefix, ọnọdụ, ụbọchị ngwụcha
+#   ↳ na-egosi nzuzo OTU — detuo ya ugbu a
+omniroute tokens list                 # ezoro: id, name, scope, prefix, status, expiry
 omniroute tokens revoke <id|prefix>   # kagbuo ozugbo
-omniroute tokens scopes               # kọwaa scope atọ ahụ
+omniroute tokens scopes               # kọwaa ókè atọ
 ```
 
-Iwu `tokens` chọrọ nzere **admin**. Ị nwekwara ike ijikwa token n’ime
-ogwe njikwa n’okpuru **Ntọala → Token Nnweta** (mepụta, kagbuo, detuo naanị otu ugboro).
+Iwu `tokens` chọrọ akaụntụ **admin**. Ịkwadokwa nwere ike ijikwa tokens na dashboard n'okpuru **Settings → Access Tokens** (mepụta, kagbuo, detuo-otu-ugboro).
+
+A pụghị ịmepụta token nwere ọkwa karịa onye mepụtara ya nwere. Token `admin` naanị onye nchịkwa nwere ike imepụta ya: dashboard session, CLI nke ime ụlọ n'otu server ahụ, ma ọ bụ `omniroute connect` na paswọọdụ. Credentials igwe (access token `admin`, ma ọ bụ igodo API nwere `manage`/`admin` scope) nwere ike imepụta tokens `write` na `read` naanị; ọ bụrụ na ha chọọ `--scope admin`, ha na-alọghachi `403`. Ịkwụsị ịbanye abụghị ihe na-emeghe imepụta: access token nke scope ọ bụla bụ credential route ndị chọrọ ntinye mgbe niile na-anabata, ya mere oku anonymous na-enweta `401` n'scope ọ bụla.
 
 ---
 
-## Ịhazigharị CLI ide koodu site na katalọgụ dịpụrụ adịpụ
+## Ịtọ CLI coding site na katalọgụ dị anya
 
-`omniroute configure` na-agụ katalọgụ model dị ndụ nke **sava na-arụ ọrụ** ma dee
-nhazi n’igwe **gị**.
+`omniroute configure` na-agụ katalọgụ model dị ndụ nke **server na-arụ ọrụ** ma na-ede config na **kọmputa gị**.
 
 ```bash
 omniroute configure codex
-#   Ndị na-eweta: glm, kmc, ollamacloud, opencode-go, …
-#   Onye na-eweta: glm
-#   ID model: glm/glm-5.2
+#   Ndị na-enye ọrụ: glm, kmc, ollamacloud, opencode-go, …
+#   Provider: glm
+#   Model id: glm/glm-5.2
 #   ✔ Edere ~/.codex/glm52.config.toml
 #   Jiri ya:  codex --profile glm52
 
 # na-enweghị mmekọrịta
 omniroute configure codex --provider glm --model glm/glm-5.2 --name glm52
 
-# debe model a na-ejikarị eme ihe n’elu ihe nhọpụta mmekọrịta
+# debe model a na-eji oge niile n'elu nhọrọ mmekọrịta
 omniroute configure codex --provider glm --model glm/glm-5.2 --favorite --yes
 ```
 
-Ihe nhọpụta ahụ na-edobe naanị ID model (ọ bụghị URL ma ọ bụ nzere) n’ime faịlụ
-`model-preferences.json` mpaghara, nke e kewara dịka context na ebumnuche CLI si dị. A na-egosi
-ndị ọkacha mmasị tupu nhọrọ ndị na-adịbeghị anya; jiri `--unfavorite` wepụ model ahọpụtara
-na ndepụta context/ebumnuche ahụ.
+Onye nhọrọ na-echekwa naanị model IDs (ọ bụghị URLs ma ọ bụ credentials) na faịlụ `model-preferences.json` nke ime ụlọ, nke kewara site na context na CLI target. A na-egosi ndị ahọrọ tupu nhọrọ ndị dị nso; jiri `--unfavorite` iwepụ model ahọrọ site na ndepụta context/target ahụ.
 
-Profaịlụ e dere na-ezo aka na igodo inference site na env var
-(`OMNIROUTE_API_KEY`) — a naghị ede ihe nzuzo ahụ na diski. Maka nhazi mbụ
-nke Codex a na-eme naanị otu ugboro (ngọngọ `[model_providers.omniroute]`), lee
-[CODEX-CLI-CONFIGURATION.md](./CODEX-CLI-CONFIGURATION.md).
+Profaịlụ edere na-ezo aka n'igodo inference site na env var (`OMNIROUTE_API_KEY`). A naghị ede nzuzo na disk. Maka nhazi Codex nke mbụ otu ugboro (`[model_providers.omniroute]` block), lee [CODEX-CLI-CONFIGURATION.md](./CODEX-CLI-CONFIGURATION.md).
 
-### Ịmalite CLI ka ọ rụọ ọrụ megide sava dịpụrụ adịpụ (edeghị nhazi)
+### Ịmalite CLI megide nke dị anya (enweghị config edere)
 
-`omniroute run <target>` na-asọpụrụkwa context na-arụ ọrụ: a na-etinye URL ntọala dịpụrụ adịpụ
-na nzere context n’ime process e bidoro naanị.
+`omniroute run <target>` na-erubekwa context na-arụ ọrụ: a na-etinye base URL dị anya na context credential naanị n'usoro a malitere.
 
 ```bash
 omniroute connect 192.168.0.15
-omniroute run claude   --model openai/gpt-5.4          # Claude Code → sava dịpụrụ adịpụ
+omniroute run claude   --model openai/gpt-5.4          # Claude Code → remote
 omniroute run gemini   --model glm/glm-5.2 -- --skip-trust -p "hello"
 omniroute run opencode --model glm/glm-5.2 -- run "reply OK"
 
-# Lelee kpọmkwem ihe a ga-amalite (naanị AHA IGODO env, ọ bụghị uru ha):
+# Lelee ihe a ga-amalite nke ọma (naanị aha env KEY, ọ bụghị uru):
 omniroute run codex --dry-run --json
 ```
 
-Ebumnuche: `claude`, `codex`, `aider`, `goose`, `opencode`, `qwen`, `gemini`
-(otu isi mmalite: `bin/cli/cli-manifest.mjs`). Qwen na Gemini na-eji
-home nwa oge e kewapụrụ iche nke a na-ewepụ mgbe ọ kwụsịrị, ya mere mmalite ahụ anaghị emetụ —
-ma ọ bụ hapụ data n’ime — nhazi ngwaọrụ nkeonwe gị.
+Targets: `claude`, `codex`, `aider`, `goose`, `opencode`, `qwen`, `gemini` (isi otu: `bin/cli/cli-manifest.mjs`). Qwen na Gemini na-agba ọsọ n'ụlọ nwa oge dị iche nke a na-ehichapụ mgbe ọ pụpụrụ, ya mere mmalite ahụ anaghị emetụ ma ọ bụ ịpụta n'ime nhazi ngwaọrụ onwe gị.
 
 ### Iwu nhazi maka CLI ọ bụla
 
-CLI ọ bụla akwadoro nwere iwu nhazi maara maka sava dịpụrụ adịpụ (ha niile na-asọpụrụ
-context na-arụ ọrụ, ma ọ bụ `--remote <url> --api-key <key>`):
+CLI ọ bụla a na-akwado nwere iwu nhazi nke ama maka dị anya (ha niile na-erube context na-arụ ọrụ, ma ọ bụ `--remote <url> --api-key <key>`):
 
-| CLI         | Iwu                        | Ihe ọ na-ede                                                                                                                                                                  |
-| ----------- | -------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Codex       | `omniroute setup-codex`    | profaịlụ `~/.codex/<name>.config.toml` (otu maka model ọ bụla)                                                                                                                |
-| Claude Code | `omniroute setup-claude`   | `~/.claude/profiles/<name>/settings.json` (otu maka model ọ bụla)                                                                                                             |
-| OpenCode    | `omniroute setup-opencode` | `~/.config/opencode/opencode.json` — provider `omniroute` dakọtara na openai, nke nwere model katalọgụ niile (gbaa `opencode -m omniroute/<model>`)                           |
-| Cline       | `omniroute setup-cline`    | `~/.cline/data/{globalState,secrets}.json` (ọnọdụ CLI) + na-ebipụta ntọala ndọtị VS Code a ga-mado (dakọtara na OpenAI, Base URL **na-enweghị** `/v1`)                        |
-| Kilo Code   | `omniroute setup-kilo`     | `~/.local/share/kilo/auth.json` (CLI) + ntọala VS Code `kilocode.*` — dakọtara na OpenAI, Base URL **nwere** `/v1`                                                            |
-| Continue    | `omniroute setup-continue` | `~/.continue/config.yaml` (VS Code/JetBrains + CLI `cn`) — `provider: openai`, `apiBase` **nwere** `/v1`, igodo site na `${{ secrets.OMNIROUTE_API_KEY }}`                    |
-| Cursor      | `omniroute setup-cursor`   | na-ebipụta usoro a ga-eme n'ime ngwa (Settings → Models → Override OpenAI Base URL **nwere** `/v1` + igodo + model). Nhazi Cursor bụ SQLite zoro ezo — naanị panel nkata      |
-| Roo Code    | `omniroute setup-roo`      | na-ede JSON mbubata Roo (`~/.omniroute/roo-settings.json`) + na-ahazi `roo-cline.autoImportSettingsPath` + na-ebipụta usoro UI (dakọtara na OpenAI, Base URL **nwere** `/v1`) |
-| Crush       | `omniroute setup-crush`    | `~/.config/crush/crush.json` — provider `openai-compat`, `base_url` **nwere** `/v1`, igodo site na `$OMNIROUTE_API_KEY`                                                       |
-| Goose       | `omniroute setup-goose`    | `~/.config/goose/config.yaml` (`GOOSE_PROVIDER=openai` + `OPENAI_HOST` **na-enweghị** `/v1` + `GOOSE_MODEL`) + usoro env                                                      |
-| Aider       | `omniroute setup-aider`    | `~/.aider.conf.yml` (`openai-api-base` **na-enweghị** `/v1` + `model: openai/<id>`) + usoro env (`aider --message --yes`)                                                     |
-| Qwen Code   | `omniroute setup-qwen`     | ntinye V4 `modelProviders.openai` na `~/.qwen/settings.json` + `OMNIROUTE_API_KEY` n'ime `~/.qwen/.env`                                                                       |
+| CLI         | Iwu                        | Ihe ọ na-ede                                                                                                                                                                |
+| ----------- | -------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Codex       | `omniroute setup-codex`    | profaịlụ `~/.codex/<name>.config.toml` (maka model ọ bụla)                                                                                                                  |
+| Claude Code | `omniroute setup-claude`   | `~/.claude/profiles/<name>/settings.json` (maka model ọ bụla)                                                                                                               |
+| OpenCode    | `omniroute setup-opencode` | `~/.config/opencode/opencode.json`: onye na-enye ọrụ `omniroute` dabara na openai nwere model katalọgụ niile (gbaa `opencode -m omniroute/<model>`)                         |
+| Cline       | `omniroute setup-cline`    | `~/.cline/data/{globalState,secrets}.json` (ụdị CLI) + na-ebipụta ntọala extension VS Code iji wunye (dabara na OpenAI, Base URL **na-enweghị** `/v1`)                      |
+| Kilo Code   | `omniroute setup-kilo`     | `~/.local/share/kilo/auth.json` (CLI) + ntọala VS Code `kilocode.*`: dabara na OpenAI, Base URL **nwere** `/v1`                                                             |
+| Continue    | `omniroute setup-continue` | `~/.continue/config.yaml` (VS Code/JetBrains + `cn` CLI): `provider: openai`, `apiBase` **nwere** `/v1`, igodo site na `${{ secrets.OMNIROUTE_API_KEY }}`                   |
+| Cursor      | `omniroute setup-cursor`   | na-ebipụta usoro n'ime app (Settings → Models → Override OpenAI Base URL **nwere** `/v1` + igodo + model). Config Cursor bụ SQLite a na-amaghị, ya mere chat panel naanị    |
+| Roo Code    | `omniroute setup-roo`      | na-ede Roo import JSON (`~/.omniroute/roo-settings.json`) + na-etinye `roo-cline.autoImportSettingsPath` + na-ebipụta usoro UI (dabara na OpenAI, Base URL **nwere** `/v1`) |
+| Crush       | `omniroute setup-crush`    | `~/.config/crush/crush.json`: onye na-enye ọrụ `openai-compat`, `base_url` **nwere** `/v1`, igodo site na `$OMNIROUTE_API_KEY`                                              |
+| Zed         | `omniroute setup-zed`      | `~/.config/zed/settings.json`: `language_models.openai_compatible.omniroute`, `api_url` **nwere** `/v1`, Zed na-agụ igodo site na `$OMNIROUTE_API_KEY` (a naghị ede ya)     |
+| Goose       | `omniroute setup-goose`    | `~/.config/goose/config.yaml` (`GOOSE_PROVIDER=openai` + `OPENAI_HOST` **na-enweghị** `/v1` + `GOOSE_MODEL`) + env recipe                                                   |
+| Aider       | `omniroute setup-aider`    | `~/.aider.conf.yml` (`openai-api-base` **na-enweghị** `/v1` + `model: openai/<id>`) + env recipe (`aider --message --yes`)                                                  |
+| Qwen Code   | `omniroute setup-qwen`     | `~/.qwen/settings.json` V4 `modelProviders.openai` entry + `OMNIROUTE_API_KEY` na `~/.qwen/.env`                                                                            |
 
 ```bash
-# OpenCode (provider dakọtara na openai, model katalọgụ niile, VPS dị anya)
+# OpenCode (onye na-enye ọrụ dabara na openai, model katalọgụ niile, VPS dị anya)
 omniroute setup-opencode --remote http://192.168.0.15:20128 --api-key oma_live_xxx
-omniroute setup-opencode --only glm,kimi        # debe naanị model ndị dabara
-opencode -m omniroute/glm/glm-5.2 "..."          # buru ụzọ export OMNIROUTE_API_KEY
+omniroute setup-opencode --only glm,kimi        # debe naanị model dabara adaba
+opencode -m omniroute/glm/glm-5.2 "..."          # bupụ OMNIROUTE_API_KEY tupu
 ```
 
-> OpenCode nwekwara njikọta **plugin** bara ụba karị: `omniroute setup opencode`
-> (ugbu a ọ na-akwado nke dị anya site na `--remote`) na-etinye `@omniroute/opencode-plugin`.
-> `setup-opencode` bụ nhọrọ ọzọ dị mfe nke dakọtara na openai. A na-ezo aka na igodo API
-> site na `{env:OMNIROUTE_API_KEY}` — anaghị ede ya na diski ma ọlị.
+> OpenCode nwekwara ihe mgbakwunye **plugin** bara ụba: `omniroute setup opencode` (nke nwere ike ịma dị anya ugbu a site na `--remote`) na-atụ `@omniroute/opencode-plugin`.
+> `setup-opencode` bụ nhọrọ ọzọ dị mfe dabara na openai. A na-ezo aka na igodo API site na `{env:OMNIROUTE_API_KEY}`, a naghị ede ya na disk.
 >
-> Na OpenCode v2, jiri `@omniroute/opencode-plugin-v2` kama: otu katalọgụ ahụ,
-> mana nkwekọrịta loader dị iche. Ọ na-agụ igodo ahụ site n'ebe OpenCode n'onwe ya
-> na-edobe nzere mgbe ejikọrọ njikọta ahụ, ya mere gateway dị anya anaghị achọ igodo
-> ọ bụla n'ime `opencode.json`.
+> Na OpenCode v2, jiri `@omniroute/opencode-plugin-v2` kama ya: katalọgụ otu, nkwekọrịta loader dị iche. Ọ na-agụ igodo site na ụlọakụ credential nke OpenCode n'onwe ya mgbe a jikọrọ njikọ, ya mere gateway dị anya na-enweghị ihe achọrọ igodo n'ime `opencode.json`.
 
 ---
 
@@ -446,14 +416,14 @@ omniroute contexts remove 192-168-0-15 --yes   # wepụ context mpaghara (ọb�
 
 ---
 
-## Endpoint API (ntụaka)
+## Ebe njedebe API (ndekọ ntụaka)
 
-| Usoro  | Ụzọ                   | Nnyocha ikike     | Oke                              |
-| ------ | --------------------- | ----------------- | -------------------------------- |
-| POST   | `/api/cli/connect`    | okwuntughe njikwa | — (ọha, okwuntughe na-echebe ya) |
-| GET    | `/api/cli/whoami`     | token nnweta      | ịgụ                              |
-| GET    | `/api/cli/tokens`     | token nnweta      | nchịkwa                          |
-| POST   | `/api/cli/tokens`     | token nnweta      | nchịkwa                          |
-| DELETE | `/api/cli/tokens/:id` | token nnweta      | nchịkwa                          |
+| Usoro  | Ụzọ                   | Nyocha ikike                            | Oke                          |
+| ------ | --------------------- | --------------------------------------- | ---------------------------- |
+| POST   | `/api/cli/connect`    | paswọọdụ; 2FA ma ọ bụrụ na agbanyere ya | — (ọha, paswọọdụ na-achịkwa) |
+| GET    | `/api/cli/whoami`     | access token                            | read                         |
+| GET    | `/api/cli/tokens`     | access token                            | admin                        |
+| POST   | `/api/cli/tokens`     | access token                            | admin                        |
+| DELETE | `/api/cli/tokens/:id` | access token                            | admin                        |
 
-Lee [openapi.yaml](../openapi.yaml) maka schema niile.
+Hụ [openapi.yaml](../openapi.yaml) maka schemas zuru ezu.

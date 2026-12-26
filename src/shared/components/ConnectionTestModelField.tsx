@@ -2,8 +2,13 @@
 
 import { useEffect, useId, useState } from "react";
 import { useTranslations } from "next-intl";
+import SearchableSelectField from "@/shared/components/SearchableSelectField";
+import { DiscoveryDegradedNotice } from "./DiscoveryDegradedNotice";
+import { readDiscoveryDegradation } from "@/shared/discovery/degradedCause";
 
 type Model = { id: string; name?: string };
+/** Whether the proposed list comes from the built-in catalog, and why. */
+type CatalogDegradation = { degraded: boolean; cause?: string };
 
 /** Draft-only field: the enclosing connection form owns persistence. */
 export default function ConnectionTestModelField({
@@ -19,6 +24,7 @@ export default function ConnectionTestModelField({
   const id = useId();
   const [modelId, setModelId] = useState("");
   const [models, setModels] = useState<Model[]>([]);
+  const [degradation, setDegradation] = useState<CatalogDegradation>({ degraded: false });
   const [loading, setLoading] = useState(true);
   const [failed, setFailed] = useState(false);
   useEffect(() => {
@@ -34,6 +40,9 @@ export default function ConnectionTestModelField({
         if (controller.signal.aborted) return;
         setModelId(config.modelId || "");
         setModels((catalog.models || []).filter((model: Model) => typeof model.id === "string"));
+        // The proposed list may come from the built-in catalog: the operator
+        // must know it before choosing a model from it.
+        setDegradation(readDiscoveryDegradation(catalog));
       })
       .catch(() => {
         if (!controller.signal.aborted) setFailed(true);
@@ -46,34 +55,29 @@ export default function ConnectionTestModelField({
   const available = models.some((model) => model.id === modelId);
   return (
     <div>
-      <label htmlFor={id} className="mb-1.5 block text-sm font-medium text-text-main">
-        {t("defaultModel")}
-      </label>
-      <select
+      <SearchableSelectField
         id={id}
+        label={t("defaultModel")}
+        hint={t("defaultModelHint")}
         value={modelId}
+        resetKey={connectionId}
         disabled={disabled || loading || failed}
-        className="w-full rounded-lg border border-border bg-bg-main p-2.5 text-sm disabled:opacity-50"
-        onChange={(event) => {
-          setModelId(event.target.value);
-          onChange(event.target.value);
+        loading={loading}
+        onValueChange={(value) => {
+          setModelId(value);
+          onChange(value);
         }}
-      >
-        <option value="">{loading ? t("loading") : t("chooseModel")}</option>
-        {modelId && !available && (
-          <option value={modelId} disabled>
-            {modelId} — {t("unavailable")}
-          </option>
-        )}
-        {models.map((model) => (
-          <option key={model.id} value={model.id}>
-            {model.name || model.id}
-          </option>
-        ))}
-      </select>
-      <p className="mt-1 text-xs text-text-muted">{t("defaultModelHint")}</p>
+        options={[
+          { value: "", label: loading ? t("loading") : t("chooseModel"), alwaysVisible: true },
+          ...(modelId && !available
+            ? [{ value: modelId, label: `${modelId} — ${t("unavailable")}`, disabled: true }]
+            : []),
+          ...models.map((model) => ({ value: model.id, label: model.name || model.id })),
+        ]}
+      />
+      <DiscoveryDegradedNotice degraded={degradation.degraded} cause={degradation.cause} />
       {failed && (
-        <p role="alert" className="mt-1 text-xs text-red-500">
+        <p role="alert" className="mt-1 text-xs text-error">
           {t("failed")}
         </p>
       )}

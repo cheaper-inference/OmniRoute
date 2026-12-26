@@ -120,16 +120,16 @@
 
 ## 📖 Налаштування провайдерів
 
-Щоб масово додати підключення за API-ключами з файлу CSV або JSON, скористайтеся пунктом **Панель керування → Провайдери → Імпортувати з файлу**. Стовпці є позиційними (`provider,name,apiKey,baseUrl,priority`); `provider` має вже існувати як керований провайдер або сумісний вузол. Див. [Імпорт провайдерів із файлу CSV або JSON](../providers/CSV-IMPORT.md).
+Щоб масово додати підключення за API-ключами з файлу CSV або JSON, скористайтеся **Панель керування → Провайдери → Імпорт із файлу**. Стовпці є позиційними (`provider,name,apiKey,baseUrl,priority`); `provider` має вже існувати як керований провайдер або сумісний вузол. Див. [Імпорт провайдерів із файлу CSV або JSON](../providers/CSV-IMPORT.md).
 
-### 🔐 Провайдери за підпискою
+### 🔐 Провайдери підписок
 
 #### Claude Code (Pro/Max)
 
 ```bash
 Панель керування → Провайдери → Підключити Claude Code
 → Вхід через OAuth → Автоматичне оновлення токена
-→ Відстеження 5-годинної та тижневої квоти
+→ Відстеження квот на 5 годин + тиждень
 
 Моделі:
   cc/claude-opus-4-7
@@ -137,18 +137,18 @@
   cc/claude-haiku-4-5-20251001
 ```
 
-**Порада:** Використовуйте Opus для складних завдань, а Sonnet — для швидкості. OmniRoute відстежує квоту для кожної моделі!
+**Порада:** використовуйте Opus для складних завдань, а Sonnet — для швидкості. OmniRoute відстежує квоту для кожної моделі!
 
-На хості OmniRoute немає браузера? Запустіть `claude setup-token` будь-де, де виконано вхід у Claude Code, і вставте токен із терміном дії один рік на вкладці **Токен налаштування**. Див. [Claude Code із токеном налаштування](../providers/CLAUDE_CODE_SETUP_TOKEN.md).
+Немає браузера на хості OmniRoute? Виконайте `claude setup-token` у будь-якому місці, де виконано вхід у Claude Code, і вставте однорічний токен на вкладці **Токен налаштування**. Див. [Claude Code із токеном налаштування](../providers/CLAUDE_CODE_SETUP_TOKEN.md).
 
-Маршрути Claude та сумісні з Claude Code зберігають рівень інтенсивності міркування `max` для моделей Opus і Sonnet. Моделі Haiku не підтримують рівень інтенсивності `max`, тому перед надсиланням запиту до зовнішнього сервісу OmniRoute знижує його до високого бюджету міркування.
+Маршрути, сумісні з Claude і Claude Code, зберігають максимальний рівень зусиль міркування `max` для моделей Opus і Sonnet. Моделі Haiku не приймають рівень зусиль `max`, тому OmniRoute перед надсиланням угору знижує цей запит до високого бюджету міркування.
 
 #### OpenAI Codex (Plus/Pro)
 
 ```bash
 Панель керування → Провайдери → Підключити Codex
 → Вхід через OAuth (порт 1455)
-→ Скидання кожні 5 годин і щотижня
+→ Скидання кожні 5 годин + щотижневе скидання
 
 Моделі:
   cx/gpt-5.5
@@ -172,6 +172,12 @@
   gh/gemini-3.1-pro-preview
 ```
 
+**Кредити ШІ (оплата на основі токенів).** Коли GitHub повідомляє
+`credits_used` для облікового запису, картка лімітів провайдера показує рядок
+**Кредити ШІ** із кількістю кредитів, використаних у поточному розрахунковому періоді, зокрема для необмежених планів організацій.
+
+**Локальний ліміт кредитів ШІ.** Відредагуйте підключення GitHub і встановіть параметр **Ліміт кредитів ШІ на розрахунковий період** (`providerSpecificData.githubCreditLimit`). Порожнє значення вимикає ліміт; `0` завжди пропускає це підключення. Коли останнє показання використання дорівнює ліміту або перевищує його, вибір облікового запису пропускає це підключення, а маршрутизація переходить до інших підключень — так само, як у разі досягнення обмеження політики квот. Перевірка використовує дані про використання, які вже збираються під час періодичного оновлення квот — вона ніколи не звертається до GitHub під час обробки запиту — і працює за принципом відкритого доступу: відсутнє або застаріле показання (старше за 15 хвилин або отримане в розрахунковому періоді, який уже завершився) не блокує підключення. Це локальний запобіжний механізм, **а не гарантована межа витрат**: затримки у звітах GitHub, інтервал оновлення, запити в процесі виконання та використання поза OmniRoute можуть призвести до перевищення ліміту. Для жорсткого обмеження використовуйте власні засоби контролю витрат GitHub.
+
 ### 💰 Недорогі провайдери
 
 #### GLM-4.7 (щоденне скидання, $0.6/1M)
@@ -180,80 +186,88 @@
 2. Отримайте API-ключ у Coding Plan
 3. Панель керування → Додати API-ключ: Провайдер: `glm`, API-ключ: `your-key`
 
-**Використання:** `glm/glm-4.7` — **Порада:** Coding Plan пропонує втричі більшу квоту за 1/7 вартості! Щоденне скидання о 10:00.
+**Використання:** `glm/glm-4.7` — **Порада:** Coding Plan пропонує квоту в 3 рази більшу за 1/7 вартості! Щоденне скидання о 10:00.
 
-#### MiniMax M2.1 (скидання кожні 5 год, $0.20/1M)
+#### MiniMax M2.1 (скидання кожні 5 годин, $0.20/1M)
 
 1. Зареєструйтеся: [MiniMax](https://www.minimax.io)
 2. Отримайте API-ключ → Панель керування → Додати API-ключ
 
-**Використання:** `minimax/MiniMax-M2.1` — **Порада:** Найдешевший варіант для довгого контексту (1M токенів)!
+**Використання:** `minimax/MiniMax-M2.1` — **Порада:** найдешевший варіант для великого контексту (1M токенів)!
 
-#### Kimi K2 (фіксовані $9/місяць)
+#### Kimi K2 ($9/місяць, фіксована плата)
 
-1. Оформте підписку: [Moonshot AI](https://platform.kimi.ai?aff=omniroute)
+1. Оформіть підписку: [Moonshot AI](https://platform.kimi.ai?aff=omniroute)
 2. Отримайте API-ключ → Панель керування → Додати API-ключ
 
-**Використання:** `kimi/kimi-k2.5` — **Порада:** Фіксовані $9/місяць за 10M токенів = фактична вартість $0.90/1M!
+**Використання:** `kimi/kimi-k2.5` — **Порада:** фіксовані $9/місяць за 10M токенів = ефективна вартість $0.90/1M!
 
 #### Baidu Qianfan / ERNIE
 
 1. Зареєструйтеся: [Baidu AI Cloud Qianfan](https://cloud.baidu.com/product/wenxinworkshop)
 2. Створіть API-ключ Qianfan → Панель керування → Додати API-ключ: Провайдер: `qianfan`
 
-**Використання:** `qianfan/ernie-5.1`, `qianfan/ernie-x1.1` або інший ідентифікатор моделі Qianfan, сумісної з OpenAI.
+**Використання:** `qianfan/ernie-5.1`, `qianfan/ernie-x1.1` або інший ідентифікатор моделі, сумісної з Qianfan OpenAI.
 
 ### 🆓 БЕЗКОШТОВНІ провайдери
 
-Безкоштовні провайдери без автентифікації мають перемикач поруч із параметром **Автентифікація не потрібна** на сторінці відповідного провайдера.
-Його вимкнення деактивує цього провайдера, вилучає його з налаштованого та компактного подань списку провайдерів,
-а також вилучає його моделі з `/v1/models`.
+Провайдери без автентифікації мають перемикач поруч із пунктом **Автентифікація не потрібна** на сторінці провайдера.
+Його вимкнення деактивує провайдера, вилучає його з подань налаштованих/компактних провайдерів
+і вилучає його моделі з `/v1/models`.
 
 #### Qoder (9 БЕЗКОШТОВНИХ моделей)
 
 ```bash
-Панель керування → Підключити Qoder → Вхід через OAuth → Доступ залежить від поточних обмежень провайдера
+Панель керування → Підключити Qoder → Вхід через OAuth → Доступ залежить від поточних лімітів провайдера
 
 Моделі: if/qwen3.8-max-preview, if/qwen3.7-max, if/qwen3.7-plus, if/kimi-k3, if/kimi-k2.7-code, if/glm-5.2, if/deepseek-v4-pro, if/deepseek-v4-flash, if/minimax-m3
 ```
 
-#### Kiro (Claude БЕЗКОШТОВНО)
+#### Kiro (БЕЗКОШТОВНИЙ Claude)
 
 ```bash
-Панель керування → Підключити Kiro → AWS Builder ID або Google/GitHub → ~50 кредитів/місяць
+Панель керування → Підключити Kiro → AWS Builder ID або Google/GitHub → приблизно 50 кредитів/місяць
 
 Моделі: kr/claude-sonnet-4.5, kr/claude-haiku-4.5
 ```
 
 ---
 
-## 🎨 Комбінації
+## Комбінації 🎨
 
-Ви можете змінювати порядок карток комбінацій безпосередньо в розділі **Панель керування → Комбінації**, перетягуючи маркер на кожній картці. Порядок зберігається в SQLite і відновлюється після перезавантаження.
+Ви можете змінити порядок комбінованих карт безпосередньо в** Приладова панель → Combos** перетягуючи маркер на кожній картці. Порядок зберігається в SQLite і відновлюється після перезавантаження.
 
-### Приклад 1: Максимальне використання підписки → Дешева резервна модель
+### Знайдіть постачальника, модель або обліковий запис
 
-```
-Панель керування → Комбінації → Створити нову
+У «Створити» або «Редагувати комбіноване» покрокові засоби вибору постачальника, моделі, облікового запису та комбо-посилання містять поле локального пошуку. Шукайте за відображеним ім’ям, ідентифікатором, псевдонімом постачальника або джерелом моделі, а потім клацніть результат або скористайтеся клавішами зі стрілками та Enter. Усі пошукові терміни мають збігатися. Очистивши поле пошуку або натиснувши клавішу Escape, вибране значення залишиться без змін.
 
-Назва: premium-coding
-Моделі:
-  1. cc/claude-opus-4-7 (Основна модель за підпискою)
-  2. glm/glm-4.7 (Дешева резервна модель, $0.6/1M)
-  3. minimax/MiniMax-M2.7 (Найдешевший запасний варіант, $0.3/1M)
+Автоматичний вибір облікового запису залишається видимим під час пошуку. Додатковий список обмежень для облікових записів має окремий фільтр: вибрані облікові записи за межами видимих результатів залишаються вибраними, і кількість включає їх. Приховані фрагменти електронної пошти недоступні для пошуку, якщо ввімкнено конфіденційність електронної пошти. Додайте крок і збережіть комбінацію як зазвичай; введення запиту нічого не зберігає і не перевіряє.
 
-Використання в CLI: premium-coding
-```
+Такий самий локальний пошук доступний для моделей перевірки з’єднання, спеціальних моделей CLI за замовчуванням і псевдонімів, а також варіантів збережених проксі. Наявні дії збереження, застосування та перевірки залишаються окремими.
 
-### Приклад 2: Лише безкоштовні моделі (Нульова вартість)
+### Приклад 1: Максимальна кількість підписок → Дешеве резервне копіювання
 
 ```
-Назва: free-combo
-Моделі:
-  1. if/kimi-k2.7-code (зазначено безкоштовний доступ; можуть застосовуватися обмеження провайдера)
-  2. kr/qwen3-coder-next (Безкоштовна резервна модель Kiro)
+Dashboard → Combos → Create New
 
-Вартість: наразі зазначено $0; умови та доступність можуть змінюватися
+Name: premium-coding
+Models:
+  1. cc/claude-opus-4-7 (Subscription primary)
+  2. glm/glm-4.7 (Cheap backup, $0.6/1M)
+  3. minimax/MiniMax-M2.7 (Cheapest fallback, $0.3/1M)
+
+Use in CLI: premium-coding
+```
+
+### Приклад 2: лише безкоштовно (нульова вартість)
+
+```
+Name: free-combo
+Models:
+  1. if/kimi-k2.7-code (listed free access; provider limits may apply)
+  2. kr/qwen3-coder-next (Kiro free fallback)
+
+Cost: currently listed as $0; terms and availability may change
 ```
 
 ---
@@ -335,65 +349,65 @@ codex "ваш запит"
 
 ---
 
-## 🚀 Розгортання
+## Розгортання 🚀
 
-### Глобальне встановлення через npm (Рекомендовано)
+### Глобальне встановлення npm (рекомендовано)
 
 ```bash
 npm install -g omniroute
 
-# Створіть каталог конфігурації
+# Create config directory
 mkdir -p ~/.omniroute
 
-# Створіть файл .env (див. .env.example)
+# Create .env file (see .env.example)
 cp .env.example ~/.omniroute/.env
 
-# Запустіть сервер
+# Start server
 omniroute
-# Або з власним портом:
+# Or with custom port:
 omniroute --port 3000
 ```
 
-CLI автоматично завантажує `.env` з `~/.omniroute/.env` або `./.env`.
+CLI автоматично завантажує `.env` із `~/.omniroute/.env` або `./.env`. `./.env` у робочому каталозі може встановлювати лише короткий список дозволених ключів (`REQUIRE_API_KEY`, локаль, часовий пояс і параметри кольору, а не порти); помістіть все інше в `~/.omniroute/.env`. Див. [контракти на запуск CLI](CLI-LAUNCH-CONTRACTS.md#working-directory-env).
 
-### Режим системного трея
+### Режим лотка
 
-Запустіть OmniRoute у системному треї:
+Запустіть OmniRoute в системному треї:
 
 ```bash
 omniroute serve --tray
 ```
 
-Команда завершує роботу після того, як сервер і значок у треї будуть готові.
+Команда повертається після того, як сервер і трей будуть готові.
 
-Сервер продовжує працювати без термінала.
+Сервер продовжує роботу без терміналу.
 
-Режим системного трея підтримує macOS, Windows і графічні сеанси Linux. У режимі системного трея панель керування не відкривається автоматично.
+Режим трея підтримує сеанси macOS, Windows і графічні Linux. Режим трея не відкриває інформаційну панель автоматично.
 
-Використовуйте меню системного трея для таких дій:
+Використовуйте меню трея для таких дій:
 
-- Відкрити панель керування.
-- Відкрити `/dashboard/logs`.
-- Змінити налаштування автоматичного запуску.
+- Відкрийте інформаційну панель.
+- Відкрийте `/dashboard/logs`.
+- Змінити автозапуск.
 - Зупинити OmniRoute.
 
-Не поєднуйте `--tray` із такими параметрами:
+Не поєднуйте `--tray` з цими параметрами:
 
 - `--daemon`
 - `--log`
 - `--no-recovery`
 
-Ці режими потребують іншого керування процесами.
+Ці режими вимагають різного володіння процесом.
 
-Увімкніть запуск під час наступного входу в систему:
+Увімкнути запуск під час наступного входу в систему:
 
 ```bash
 omniroute autostart enable
 ```
 
-Автоматичний запуск використовує режим системного трея в macOS, Windows і графічних сеансах Linux. Linux без графічного інтерфейсу використовує наявну користувацьку службу systemd.
+Автозапуск використовує режим трея в сеансах macOS, Windows і графічного Linux. Headless Linux використовує наявну службу користувача systemd.
 
-Вимкніть запуск під час входу в систему:
+Вимкнути запуск під час входу:
 
 ```bash
 omniroute autostart disable
@@ -401,46 +415,46 @@ omniroute autostart disable
 
 ### Видалення
 
-Коли OmniRoute вам більше не потрібен, ми пропонуємо два швидкі сценарії для повного видалення:
+Якщо вам більше не потрібен OmniRoute, ми пропонуємо два швидких сценарії для чистого видалення:
 
-| Команда                  | Дія                                                                                     |
-| ------------------------ | --------------------------------------------------------------------------------------- |
-| `npm run uninstall`      | Видаляє системний застосунок, але **зберігає вашу БД і конфігурації** в `~/.omniroute`. |
-| `npm run uninstall:full` | Видаляє застосунок І назавжди **стирає всі конфігурації, ключі та бази даних**.         |
+| Команда                  | Дія                                                                                 |
+| ------------------------ | ----------------------------------------------------------------------------------- |
+| `npm run uninstall`      | Видаляє системну програму але** зберігає ваш DB та конфігурації** в `~/.omniroute`. |
+| `npm run uninstall:full` | Назавжди видаляє програму AND** стирає всі конфігурації, ключі та бази даних** .    |
 
-> Примітка: Щоб виконати ці команди, перейдіть до папки проєкту OmniRoute (якщо ви його клонували) і запустіть їх. Якщо застосунок установлено глобально, можна просто виконати `npm uninstall -g omniroute`.
+> Примітка: щоб запустити ці команди, перейдіть до папки проекту OmniRoute (якщо ви її клонували) і запустіть їх. Крім того, якщо встановлено глобально, ви можете просто запустити `npm uninstall -g omniroute`.
 
-### Розгортання на VPS
+### Розгортання VPS
 
 ```bash
-git clone https://github.com/diegosouzapw/OmniRoute.git
+git clone https://github.com/cheaper-inference/OmniRoute.git
 cd OmniRoute && npm install && npm run build
 
-export JWT_SECRET="змініть-на-власний-безпечний-секрет"
-export INITIAL_PASSWORD="ваш-пароль"
+export JWT_SECRET="your-secure-secret-change-this"
+export INITIAL_PASSWORD="your-password"
 export DATA_DIR="/var/lib/omniroute"
 export PORT="20128"
 export HOSTNAME="0.0.0.0"
 export NODE_ENV="production"
 export NEXT_PUBLIC_BASE_URL="http://localhost:20128"
-export API_KEY_SECRET="секрет-api-ключа-проксі-кінцевої-точки"
+export API_KEY_SECRET="endpoint-proxy-api-key-secret"
 
 npm run start
-# Або: pm2 start npm --name omniroute -- start
+# Or: pm2 start npm --name omniroute -- start
 ```
 
-### Розгортання з PM2 (Мало пам’яті)
+### Розгортання PM2 (мало пам’яті)
 
-Для серверів з обмеженим обсягом оперативної пам’яті використовуйте параметр обмеження пам’яті:
+Для серверів з обмеженим RAM використовуйте опцію обмеження пам’яті:
 
 ```bash
-# З обмеженням 512 МБ (за замовчуванням)
+# With 512MB limit (default)
 pm2 start npm --name omniroute -- start
 
-# Або з власним обмеженням пам’яті
+# Or with custom memory limit
 OMNIROUTE_MEMORY_MB=512 pm2 start npm --name omniroute -- start
 
-# Або за допомогою ecosystem.config.js
+# Or using ecosystem.config.js
 pm2 start ecosystem.config.js
 ```
 
@@ -456,8 +470,8 @@ module.exports = {
       env: {
         NODE_ENV: "production",
         OMNIROUTE_MEMORY_MB: "512",
-        JWT_SECRET: "ваш-секрет",
-        INITIAL_PASSWORD: "ваш-пароль",
+        JWT_SECRET: "your-secret",
+        INITIAL_PASSWORD: "your-password",
       },
       node_args: "--max-old-space-size=512",
       max_memory_restart: "300M",
@@ -469,24 +483,24 @@ module.exports = {
 ### Docker
 
 ```bash
-# Зберіть образ (за замовчуванням = runner-cli із попередньо встановленими codex/claude/droid)
+# Build image (default = runner-cli with codex/claude/droid preinstalled)
 docker build -t omniroute:cli .
 
-# Портативний режим (рекомендовано)
+# Portable mode (recommended)
 docker run -d --name omniroute -p 20128:20128 --env-file ./.env -v omniroute-data:/app/data omniroute:cli
 ```
 
-Щодо інтегрованого з хостом режиму з бінарними файлами CLI див. розділ Docker в основній документації.
+Для інтегрованого режиму з двійковими файлами CLI див. розділ Docker в основних документах.
 
 ### Void Linux (xbps-src)
 
-Користувачі Void Linux можуть пакувати та встановлювати OmniRoute нативно за допомогою фреймворку кроскомпіляції `xbps-src`. Це автоматизує створення автономної збірки Node.js разом із необхідними нативними прив’язками `better-sqlite3`.
+Користувачі Void Linux можуть пакувати та інсталювати OmniRoute нативно за допомогою фреймворку крос-компіляції `xbps-src`. Це автоматизує окрему збірку Node.js разом із необхідними власними прив’язками `better-sqlite3`.
 
 <details>
 <summary><b>Переглянути шаблон xbps-src</b></summary>
 
 ```bash
-# Файл шаблону для 'omniroute'
+# Template file for 'omniroute'
 pkgname=omniroute
 version=3.8.0
 revision=1
@@ -495,8 +509,8 @@ depends="openssl"
 short_desc="Universal AI gateway with smart routing for multiple LLM providers"
 maintainer="zenobit <zenobit@disroot.org>"
 license="MIT"
-homepage="https://github.com/diegosouzapw/OmniRoute"
-distfiles="https://github.com/diegosouzapw/OmniRoute/archive/refs/tags/v${version}.tar.gz"
+homepage="https://github.com/cheaper-inference/OmniRoute"
+distfiles="https://github.com/cheaper-inference/OmniRoute/archive/refs/tags/v${version}.tar.gz"
 checksum=009400afee90a9f32599d8fe734145cfd84098140b7287990183dde45ae2245b
 system_accounts="_omniroute"
 omniroute_homedir="/var/lib/omniroute"
@@ -507,7 +521,7 @@ export npm_config_fund=false
 export npm_config_audit=false
 
 do_build() {
-	# Визначення цільової архітектури ЦП для node-gyp
+	# Determine target CPU arch for node-gyp
 	local _gyp_arch
 	case "$XBPS_TARGET_MACHINE" in
 		aarch64*) _gyp_arch=arm64 ;;
@@ -516,29 +530,29 @@ do_build() {
 		*) _gyp_arch=x64 ;;
 	esac
 
-	# 1) Установлення всіх залежностей без виконання скриптів
+	# 1) Install all deps – skip scripts
 	NODE_ENV=development npm ci --ignore-scripts
 
-	# 2) Створення автономної збірки Next.js
+	# 2) Build the Next.js standalone bundle
 	npm run build
 
-	# 3) Копіювання статичних ресурсів до автономної збірки
+	# 3) Copy static assets into standalone
 	cp -r .next/static .next/standalone/.next/static
 	[ -d public ] && cp -r public .next/standalone/public || true
 
-	# 4) Компіляція нативної прив’язки better-sqlite3
+	# 4) Compile better-sqlite3 native binding
 	local _node_gyp=/usr/lib/node_modules/npm/node_modules/node-gyp/bin/node-gyp.js
 	(cd node_modules/better-sqlite3 && node "$_node_gyp" rebuild --arch="$_gyp_arch")
 
-	# 5) Розміщення скомпільованої прив’язки в автономній збірці
+	# 5) Place the compiled binding into the standalone bundle
 	local _bs3_release=.next/standalone/node_modules/better-sqlite3/build/Release
 	mkdir -p "$_bs3_release"
 	cp node_modules/better-sqlite3/build/Release/better_sqlite3.node "$_bs3_release/"
 
-	# 6) Видалення залежних від архітектури збірок sharp
+	# 6) Remove arch-specific sharp bundles
 	rm -rf .next/standalone/node_modules/@img
 
-	# 7) Копіювання залежностей середовища виконання pino, пропущених статичним аналізом Next.js:
+	# 7) Copy pino runtime deps omitted by Next.js static analysis:
 	for _mod in pino-abstract-transport split2 process-warning; do
 		cp -r "node_modules/$_mod" .next/standalone/node_modules/
 	done
@@ -552,7 +566,7 @@ do_install() {
 	vmkdir usr/lib/omniroute/.next
 	vcopy .next/standalone/. usr/lib/omniroute/.next/standalone
 
-	# Запобігання видаленню порожніх каталогів маршрутизатора застосунку Next.js обробником після встановлення
+	# Prevent removal of empty Next.js app router dirs by the post-install hook
 	for _d in \
 		.next/standalone/.next/server/app/dashboard \
 		.next/standalone/.next/server/app/dashboard/settings \
@@ -580,30 +594,31 @@ post_install() {
 
 ### Змінні середовища
 
-| Змінна                                  | Значення за замовчуванням            | Опис                                                                                                                                  |
-| --------------------------------------- | ------------------------------------ | ------------------------------------------------------------------------------------------------------------------------------------- |
-| `JWT_SECRET`                            | `omniroute-default-secret-change-me` | Секрет для підпису JWT (**змініть у продакшені**)                                                                                     |
-| `INITIAL_PASSWORD`                      | `CHANGEME`                           | Пароль для першого входу                                                                                                              |
-| `DATA_DIR`                              | `~/.omniroute`                       | Каталог даних (база даних, використання, журнали)                                                                                     |
-| `PORT`                                  | значення за замовчуванням фреймворку | Порт сервісу (`20128` у прикладах)                                                                                                    |
-| `HOSTNAME`                              | значення за замовчуванням фреймворку | Хост прив’язки (у Docker за замовчуванням — `0.0.0.0`)                                                                                |
-| `NODE_ENV`                              | значення за замовчуванням середовища | Установіть `production` для розгортання                                                                                               |
-| `NEXT_PUBLIC_BASE_URL`                  | `http://localhost:20128`             | Публічна базова URL-адреса, що відображається на панелі керування та доступна серверу (замінює застарілу `BASE_URL`)                  |
-| `NEXT_PUBLIC_CLOUD_URL`                 | `https://omniroute.dev`              | Базова URL-адреса кінцевої точки хмарної синхронізації (замінює застарілу `CLOUD_URL`)                                                |
-| `API_KEY_SECRET`                        | `endpoint-proxy-api-key-secret`      | Секрет HMAC для згенерованих ключів API                                                                                               |
-| `REQUIRE_API_KEY`                       | `false`                              | Вимагати Bearer-ключ API для `/v1/*`                                                                                                  |
-| `ALLOW_API_KEY_REVEAL`                  | `false`                              | Дозволити автентифікованим користувачам панелі керування переглядати повні збережені значення ключів API за запитом                   |
-| `PROVIDER_LIMITS_SYNC_INTERVAL_MINUTES` | `70`                                 | Інтервал оновлення кешованих даних про ліміти постачальників на сервері; кнопки оновлення в інтерфейсі запускають ручну синхронізацію |
-| `DISABLE_SQLITE_AUTO_BACKUP`            | `false`                              | Вимкнути автоматичні знімки SQLite перед записом, імпортом або відновленням; резервне копіювання вручну й надалі працюватиме          |
-| `APP_LOG_TO_FILE`                       | `true`                               | Вмикає запис журналів застосунку та аудиту на диск                                                                                    |
-| `AUTH_COOKIE_SECURE`                    | `false`                              | Примусово використовувати атрибут `Secure` для файлу cookie автентифікації (за зворотним проксі HTTPS)                                |
-| `CLOUDFLARED_BIN`                       | не задано                            | Використовувати наявний бінарний файл `cloudflared` замість керованого завантаження                                                   |
-| `CLOUDFLARED_PROTOCOL`                  | `http2`                              | Транспорт для керованих швидких тунелів (`http2`, `quic` або `auto`)                                                                  |
-| `OMNIROUTE_MEMORY_MB`                   | `512`                                | Обмеження купи Node.js у МБ                                                                                                           |
-| `PROMPT_CACHE_MAX_SIZE`                 | `50`                                 | Максимальна кількість записів у кеші запитів                                                                                          |
-| `SEMANTIC_CACHE_MAX_SIZE`               | `100`                                | Максимальна кількість записів у семантичному кеші                                                                                     |
+| змінна                                         | За замовчуванням                                   | опис                                                                                                                                                                 |
+| ---------------------------------------------- | -------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `JWT_SECRET`                                   | _(створено автоматично)_                           | секрет підпису JWT — автоматично генерується під час першого запуску та зберігається в `server.env`; встановіть його явно, якщо каталог даних є ефемерним            |
+| `INITIAL_PASSWORD`                             | _(не встановлено)_                                 | Перший пароль для входу. Порожній у `.env.example`, тому встановлення npm/source починаються без нього, і майстер адаптації запитує його                             |
+| `DATA_DIR`                                     | `~/.omniroute`                                     | Каталог даних (база даних, використання, журнали)                                                                                                                    |
+| `PORT`                                         | рамка за замовчуванням                             | Службовий порт (у прикладах `20128` )                                                                                                                                |
+| `HOSTNAME`                                     | рамка за замовчуванням                             | Прив’язати хост (Docker за умовчанням має значення `0.0.0.0`)                                                                                                        |
+| `NODE_ENV`                                     | час виконання за замовчуванням                     | Налаштуйте `production` для розгортання                                                                                                                              |
+| `NEXT_PUBLIC_BASE_URL`                         | `http://localhost:20128`                           | Загальнодоступна база URL з’явилася на інформаційній панелі та доступна серверу (замінює застарілу `BASE_URL`)                                                       |
+| `NEXT_PUBLIC_CLOUD_URL`                        | `https://omniroute.dev`                            | База кінцевої точки хмарної синхронізації URL (замінює застарілий `CLOUD_URL`)                                                                                       |
+| `API_KEY_SECRET`                               | _(створено автоматично)_                           | секрет HMAC для згенерованих ключів API — автоматично генерується під час першого запуску та зберігається в `server.env`                                             |
+| `REQUIRE_API_KEY`                              | `false`                                            | Примусове застосування ключа API на `/v1/*`                                                                                                                          |
+| `ALLOW_API_KEY_REVEAL`                         | `false`                                            | Дозвольте автентифікованим користувачам інформаційної панелі відкривати повні збережені значення ключів API на вимогу                                                |
+| `PROVIDER_LIMITS_SYNC_INTERVAL_MINUTES`        | `70`                                               | Частота оновлення на стороні сервера для кешованих даних про обмеження постачальника; Кнопки оновлення UI все ще запускають ручну синхронізацію                      |
+| `PROVIDER_LIMITS_APIKEY_SYNC_INTERVAL_MINUTES` | _(слідує `PROVIDER_LIMITS_SYNC_INTERVAL_MINUTES`)_ | Частота оновлення на стороні сервера для кешованих даних про обмеження постачальника для підключень на основі API-ключа (не OAuth); unset слідує за інтервалом OAuth |
+| `DISABLE_SQLITE_AUTO_BACKUP`                   | `false`                                            | Вимкнути автоматичні знімки SQLite перед writes/import/restore; ручне резервне копіювання все ще працює                                                              |
+| `APP_LOG_TO_FILE`                              | `true`                                             | Дозволяє виводити журнали програм і аудиту на диск                                                                                                                   |
+| `AUTH_COOKIE_SECURE`                           | `false`                                            | Примусова автентифікація `Secure` cookie (за зворотним проксі HTTPS )                                                                                                |
+| `CLOUDFLARED_BIN`                              | не встановлено                                     | Використовуйте наявний двійковий файл `cloudflared` замість керованого завантаження                                                                                  |
+| `CLOUDFLARED_PROTOCOL`                         | `http2`                                            | Транспорт для керованих швидких тунелів (`http2`, `quic` або `auto`)                                                                                                 |
+| `OMNIROUTE_MEMORY_MB`                          | `512`                                              | обмеження купи Node.js в MB                                                                                                                                          |
+| `PROMPT_CACHE_MAX_SIZE`                        | `50`                                               | Максимальна кількість записів у кеші підказок                                                                                                                        |
+| `SEMANTIC_CACHE_MAX_SIZE`                      | `100`                                              | Максимальна кількість записів семантичного кешу                                                                                                                      |
 
-Повний довідник змінних середовища дивіться у файлі [README](../README.md).
+Повну довідку про змінні середовища див. у [README](../README.md).
 
 ---
 
@@ -612,126 +627,156 @@ post_install() {
 <details>
 <summary><b>Переглянути всі доступні моделі</b></summary>
 
-> Наведений нижче список укладено на основі `open-sse/config/providerRegistry.ts` для v3.8.0. Хмарні каталоги (Gemini, OpenRouter тощо) синхронізуються динамічно — щоб переглянути повний актуальний каталог, відкрийте **Панель керування → Провайдери → [провайдер] → Доступні моделі** або виконайте запит `GET /api/models/catalog`.
+> Наведений нижче список створено з `open-sse/config/providerRegistry.ts` для v3.8.0. Хмарні каталоги (Gemini, OpenRouter тощо) динамічно синхронізуються — для повного відкритого живого каталогу** Панель інструментів → Провайдери → [провайдер] → Доступні моделі** або телефонуйте `GET /api/models/catalog`.
 >
-> Якщо вбудований список провайдера застарів, скористайтеся функцією **Імпортувати з /models** на цій сторінці (або ввімкніть **Автосинхронізацію**), щоб отримати актуальний каталог із першоджерела. Це було перевірено у v3.8.50 для LLM7.io (`gemini-3.1-flash-lite`) та UncloseAI (`solidrust/Hermes-3-Llama-3.1-8B-AWQ`); під час того самого циклу тестування анонімний доступ до Pollinations залишався обмеженим на стороні першоджерела.
+> Якщо вбудований список постачальника змінився, використовуйте** Імпортувати з /models** на цій сторінці (або ввімкніть** Автоматична синхронізація** ), щоб отримати доступний каталог. Це було перевірено у v3.8.50 для LLM7.io (`gemini-3.1-flash-lite`) і UncloseAI (`solidrust/Hermes-3-Llama-3.1-8B-AWQ`); Анонімний доступ до запилення залишався обмеженим вгору під час того самого проходження тесту.
 
-**Claude Code (`cc/`)** — OAuth для Pro/Max: `cc/claude-opus-4-8`, `cc/claude-opus-4-7`, `cc/claude-opus-4-6`, `cc/claude-opus-4-5-20251101`, `cc/claude-sonnet-4-6`, `cc/claude-sonnet-4-5-20250929`, `cc/claude-haiku-4-5-20251001`
+**код Claude (`cc/`)** — Pro/Max OAuth: `cc/claude-opus-4-8`, `cc/claude-opus-4-7`, `cc/claude-opus-4-6`, `cc/claude-opus-4-5-20251101`, `cc/claude-sonnet-4-6`, `cc/claude-sonnet-4-5-20250929`, `cc/claude-haiku-4-5-20251001`
 
-**Codex (`cx/`)** — OAuth для Plus/Pro: `cx/gpt-5.5` (+ рівні інтенсивності: `gpt-5.5-xhigh`, `gpt-5.5-high`, `gpt-5.5-medium`, `gpt-5.5-low`), `cx/gpt-5.4`, `cx/gpt-5.4-mini`, `cx/gpt-5.3-codex`, `cx/gpt-5.3-codex-spark`
+**Codex (`cx/`)** — Plus/Pro OAuth: `cx/gpt-5.5` (+ effort tiers: `gpt-5.5-xhigh`, `gpt-5.5-high`, `gpt-5.5-medium`, `gpt-5.5-low`), `cx/gpt-5.4`, `cx/gpt-5.4-mini`, `cx/gpt-5.3-codex`, `cx/gpt-5.3-codex-spark`
 
 **GitHub Copilot (`gh/`)** — OAuth: `gh/gpt-5.5`, `gh/gpt-5.4`, `gh/gpt-5.4-mini`, `gh/gpt-5-mini`, `gh/gpt-5.3-codex`, `gh/claude-opus-4.7`, `gh/claude-opus-4.6`, `gh/claude-opus-4-5-20251101`, `gh/claude-sonnet-4.6`, `gh/claude-sonnet-4.5`, `gh/claude-haiku-4.5`, `gh/gemini-3.1-pro-preview`, `gh/gemini-3-flash-preview`, `gh/oswe-vscode-prime`
 
-**Kiro (`kr/`)** — БЕЗКОШТОВНИЙ OAuth: використовуйте актуальний каталог, наведений у розділі **Панель керування → Провайдери → Kiro → Доступні моделі**. Доступність залежить від облікового запису та тарифного плану.
+**Kiro (`kr/`)** — FREE OAuth: використовуйте живий каталог, показаний нижче** Інформаційна панель → Постачальники → Kiro → Доступні моделі** . Доступність залежить від облікового запису та плану.
 
-**Qoder (`if/`)** — БЕЗКОШТОВНИЙ OAuth: `if/qwen3.8-max-preview`, `if/qwen3.7-max`, `if/qwen3.7-plus`, `if/kimi-k3`, `if/kimi-k2.7-code`, `if/glm-5.2`, `if/deepseek-v4-pro`, `if/deepseek-v4-flash`, `if/minimax-m3`
+**Qoder (`if/`)** — FREE OAuth: `if/qwen3.8-max-preview`, `if/qwen3.7-max`, `if/qwen3.7-plus`, `if/kimi-k3`, `if/kimi-k2.7-code`, `if/glm-5.2`, `if/deepseek-v4-pro`, `if/deepseek-v4-flash`, `if/minimax-m3`
 
 **GLM (`glm/`, `glm-cn/`, `zai/`, `glmt/`)** — $0.2–0.6/1M: `glm/glm-5.1`, `glm/glm-5`, `glm/glm-5-turbo`, `glm/glm-4.7`, `glm/glm-4.7-flash`, `glm/glm-4.6`, `glm/glm-4.6v`, `glm/glm-4.5`, `glm/glm-4.5v`, `glm/glm-4.5-air`
 
 **MiniMax (`minimax/`, `minimax-cn/`)** — $0.2/1M: `minimax/MiniMax-M2.7`, `minimax/MiniMax-M2.7-highspeed`, `minimax/MiniMax-M2.5`, `minimax/MiniMax-M2.5-highspeed`
 
-**Kimi (`kimi/`, `kimi-coding/`, `kimi-coding-apikey/`)** — фіксована плата $9/міс. або оплата за використання: `kimi/kimi-k2.6`, `kimi/kimi-k2.5`
+**Kimi (`kimi/`, `kimi-coding/`, `kimi-coding-apikey/`)** — $9/mo плоский або індивідуальний: `kimi/kimi-k2.6`, `kimi/kimi-k2.5`
 
-**DeepSeek (`ds/`)** — ключ API: `ds/deepseek-v4-pro`, `ds/deepseek-v4-flash`
+**DeepSeek (`ds/`)** — API ключ: `ds/deepseek-v4-pro`, `ds/deepseek-v4-flash`
 
-**Groq (`groq/`)** — надшвидкий: `groq/llama-3.3-70b-versatile`, `groq/meta-llama/llama-4-maverick-17b-128e-instruct`, `groq/qwen/qwen3-32b`, `groq/openai/gpt-oss-120b`
+**Groq (`groq/`)** — Надшвидкий: `groq/llama-3.3-70b-versatile`, `groq/meta-llama/llama-4-maverick-17b-128e-instruct`, `groq/qwen/qwen3-32b`, `groq/openai/gpt-oss-120b`
 
-**xAI (`xai/`)** — нативний Grok: `xai/grok-4.3`, `xai/grok-4.20-multi-agent-0309`, `xai/grok-4.20-0309-reasoning`, `xai/grok-4.20-0309-non-reasoning`
+**xAI (`xai/`)** — Grok рідний: `xai/grok-4.3`, `xai/grok-4.20-multi-agent-0309`, `xai/grok-4.20-0309-reasoning`, `xai/grok-4.20-0309-non-reasoning`
 
-**Mistral (`mistral/`)** — розміщення в ЄС: `mistral/mistral-large-latest`, `mistral/mistral-medium-3-5`, `mistral/mistral-small-latest`, `mistral/devstral-latest`, `mistral/codestral-latest`
+**Mistral (`mistral/`)** — розміщено в ЄС: `mistral/mistral-large-latest`, `mistral/mistral-medium-3-5` (припиняє роботу 2027-04-30; використовуйте `mistral/mistral-large-4`), `mistral/mistral-small-latest`, `mistral/codestral-latest` (Mistral припиняє роботу Codestral 2026-12-31; OmniRoute відхиляє його з 410 з цієї дати)
 
-**Perplexity (`pplx/`)** — із розширенням результатів пошуком: `pplx/sonar-deep-research`, `pplx/sonar-reasoning-pro`, `pplx/sonar-pro`, `pplx/sonar`
+**Розгубленість (`pplx/`)** — Доповнений пошук: `pplx/sonar-deep-research`, `pplx/sonar-reasoning-pro`, `pplx/sonar-pro`, `pplx/sonar`
 
-**Together AI (`together/`)** — відкритий код: `together/meta-llama/Llama-3.3-70B-Instruct-Turbo-Free` (безкоштовно), `together/meta-llama/Llama-Vision-Free`, `together/deepseek-ai/DeepSeek-R1-Distill-Llama-70B-Free`, `together/deepseek-ai/DeepSeek-R1`, `together/Qwen/Qwen3-235B-A22B`, `together/meta-llama/Llama-4-Maverick-17B-128E-Instruct-FP8`
+**Together AI (`together/`)** — з відкритим кодом: `together/meta-llama/Llama-3.3-70B-Instruct-Turbo-Free` (безкоштовно), `together/meta-llama/Llama-Vision-Free`, `together/deepseek-ai/DeepSeek-R1-Distill-Llama-70B-Free`, `together/deepseek-ai/DeepSeek-R1`, `together/Qwen/Qwen3-235B-A22B`, `together/meta-llama/Llama-4-Maverick-17B-128E-Instruct-FP8`
 
-**Fireworks AI (`fireworks/`)** — швидкий інференс: `fireworks/accounts/fireworks/models/kimi-k2p6`, `fireworks/accounts/fireworks/models/minimax-m2p7`, `fireworks/accounts/fireworks/models/qwen3p6-plus`, `fireworks/accounts/fireworks/models/glm-5p1`, `fireworks/accounts/fireworks/models/deepseek-v4-pro`
+**Fireworks AI (`fireworks/`)** — Швидкий висновок: `fireworks/accounts/fireworks/models/kimi-k2p6`, `fireworks/accounts/fireworks/models/minimax-m2p7`, `fireworks/accounts/fireworks/models/qwen3p6-plus`, `fireworks/accounts/fireworks/models/glm-5p1`, `fireworks/accounts/fireworks/models/deepseek-v4-pro`
 
-**Cerebras (`cerebras/`)** — масштаб цілої пластини: `cerebras/zai-glm-4.7`, `cerebras/gpt-oss-120b`
+**Cerebras (`cerebras/`)** — Вафельна шкала: `cerebras/zai-glm-4.7`, `cerebras/gpt-oss-120b`
 
-**Cohere (`cohere/`)** — орієнтований на RAG: `cohere/command-a-reasoning-08-2025`, `cohere/command-a-vision-07-2025`, `cohere/command-a-03-2025`, `cohere/command-r-08-2024`
+**Cohere (`cohere/`)** — RAG-орієнтований: `cohere/command-a-reasoning-08-2025`, `cohere/command-a-vision-07-2025`, `cohere/command-a-03-2025`, `cohere/command-r-08-2024`
 
-**NVIDIA NIM (`nvidia/`)** — корпоративний: `nvidia/z-ai/glm-5.1`, `nvidia/minimaxai/minimax-m2.7`, `nvidia/google/gemma-4-31b-it`, `nvidia/mistralai/mistral-small-4-119b-2603`, `nvidia/mistralai/mistral-large-3-675b-instruct-2512`, `nvidia/qwen/qwen3.5-397b-a17b`, `nvidia/deepseek-ai/deepseek-v4-pro`, `nvidia/openai/gpt-oss-120b`, `nvidia/nvidia/nemotron-3-super-120b-a12b`
+**NVIDIA NIM (`nvidia/`)** — Enterprise: `nvidia/google/gemma-4-31b-it`, `nvidia/nvidia/nemotron-3.5-super-vl-120b-a12b`, `nvidia/nvidia/nemotron-3-ultra-550b-a55b`, `nvidia/nvidia/nemotron-3.5-lightning-30b-a3b`
 
 **Baidu Qianfan (`qianfan/`)** — ERNIE: `qianfan/ernie-5.1`, `qianfan/ernie-5.0-thinking-latest`, `qianfan/ernie-x1.1`
 
-**Ollama Cloud (`ollama-cloud/`)**: `ollama-cloud/deepseek-v4-pro`, `ollama-cloud/deepseek-v4-flash`, `ollama-cloud/kimi-k2.6`, `ollama-cloud/glm-5.1`, `ollama-cloud/minimax-m2.7`, `ollama-cloud/gemma4:31b`, `ollama-cloud/qwen3.5:397b`
+**Хмара Ollama (`ollama-cloud/`)** : `ollama-cloud/deepseek-v4-pro`, `ollama-cloud/deepseek-v4-flash`, `ollama-cloud/kimi-k2.6`, `ollama-cloud/glm-5.1`, `ollama-cloud/minimax-m2.7`, `ollama-cloud/gemma4:31b`, `ollama-cloud/qwen3.5:397b`
 
-**Gemini (Google Cloud `gemini/`)**: синхронізується безпосередньо з Google для кожного ключа API — статичного списку немає. Підключіть ключ у розділі **Панель керування → Провайдери**, а потім скористайтеся функцією **Доступні моделі**, щоб імпортувати поточний каталог (наприклад, `gemini/gemini-3-pro`, `gemini/gemini-3-flash`).
+**Gemini (Google Cloud `gemini/`)** : синхронізовано наживо за ключем API із Google — без статичного списку. Підключіть ключ** Інформаційна панель → провайдерів** потім використовуйте** Доступні моделі** щоб імпортувати поточний каталог (наприклад, `gemini/gemini-3-pro`, `gemini/gemini-3-flash`).
 
-**Інші сумісні провайдери** (вибрані): `cohere`, `databricks`, `snowflake`, `together`, `vertex`, `alibaba`, `alibaba-cn`, `bedrock` (через `aws-bedrock`), `azure-ai`, `openrouter` (наскрізний каталог), `siliconflow`, `hyperbolic`, `huggingface`, `featherless-ai`, `cloudflare-ai`, `scaleway`, `deepinfra`, `vercel-ai-gateway`, `bazaarlink`, `friendliai`, `nous-research`, `reka`, `volcengine`, `ai21`, `gigachat`. Кожен із них підтримує власний список моделей у `providerRegistry.ts` і може автоматично синхронізуватися, якщо провайдер надає кінцеву точку `/models`.
+#### Vertex AI з обліковими даними програми за замовчуванням
 
-**Примітка щодо ідентифікаторів моделей:** OmniRoute використовує нативні ідентифікатори провайдерів (`claude-opus-4-8`, `gpt-5.5`, `glm-5.1`, `MiniMax-M2.7`, `kimi-k2.5`, `grok-4.20-0309-reasoning`). Деякі ідентифікатори містять версії з крапками, оскільки саме такого формату очікує зовнішній API. Якщо моделі немає у наведеному вище списку, виконайте `omniroute models --search <term>` або надішліть запит `GET /api/models/catalog`, щоб підтвердити її доступність.
+ADC вимкнено за замовчуванням. Спочатку встановіть `OMNIROUTE_VERTEX_ADC=true` на сервері: це дозволяє безключовому з’єднанню Vertex використовувати власний Google Cloud ідентифікатор хоста OmniRoute.
+
+Для локального сервера OmniRoute виконайте ці команди як користувач, який запускає сервер:
+
+```bash
+gcloud auth application-default login
+export GOOGLE_CLOUD_PROJECT=my-vertex-project
+```
+
+Запустіть OmniRoute з цим середовищем. в** Інформаційна панель → Провайдери** , додати a** Вершина AI** або** Партнери Vertex AI** підключення. Залиште поле облікових даних порожнім, введіть проект Google Cloud ID якщо ви хочете замінити проект сервера, і виберіть регіон. Типовим регіоном є `us-central1`. використання** Перевірте** щоб підтвердити, що сервер може отримати маркер перед збереженням.
+
+Наданий ключ API або облікові дані сервісного облікового запису мають пріоритет. Якщо поле порожнє, OmniRoute перевіряє `GOOGLE_APPLICATION_CREDENTIALS` на наявність облікового запису служби або файл JSON авторизованого користувача, потім локальний файл ADC, створений gcloud, а потім підключений обліковий запис служби в Google Cloud. Запустіть gcloud, де процес OmniRoute може прочитати свій файл ADC. Для віддаленого сервера або контейнера надайте облікові дані в цьому середовищі.
+
+Проект підключення має перевагу над `GOOGLE_CLOUD_PROJECT` та `GCLOUD_PROJECT`. Якщо жодного не встановлено, файл облікового запису служби або середовище виконання Google Cloud може надати свій проект. Файл ADC користувача gcloud може встановити проект квоти окремо від проекту ресурсу Vertex. Перегляньте [посібник із налаштування ADC від Google Cloud](https://docs.cloud.google.com/docs/authentication/provide-credentials-adc) і [вимоги до проекту REST щодо квот](https://docs.cloud.google.com/docs/authentication/rest).
+
+**Інші сумісні постачальники** (вибрано): `cohere`, `databricks`, `snowflake`, `together`, `vertex`, `alibaba`, `alibaba-cn`, `bedrock` (через `aws-bedrock`), `azure-ai`, `openrouter` (перехідний каталог), `siliconflow`, `hyperbolic`, `huggingface`, `featherless-ai`, `cloudflare-ai`, `scaleway`, `deepinfra`, `vercel-ai-gateway`, `bazaarlink`, `friendliai`, `nous-research`, `reka`, `volcengine`, `ai21`, `gigachat`. Кожен з них підтримує власний список моделей у `providerRegistry.ts` та може бути автоматично синхронізований, коли постачальник надає кінцеву точку `/models`.
+
+**Примітка щодо моделі IDs:** OmniRoute використовує власний IDs постачальника (`claude-opus-4-8`, `gpt-5.5`, `glm-5.1`, `MiniMax-M2.7`, `kimi-k2.5`, `grok-4.20-0309-reasoning`). Деякі IDs включають версії з пунктиром, тому що це те, що їх очікує попередній API. Якщо моделі немає в списку вище, запустіть `omniroute models --search <term>` або натисніть `GET /api/models/catalog`, щоб підтвердити наявність.
 
 </details>
 
 ---
 
-## 🧩 Розширені можливості
+## Розширені функції 🧩
 
-### Власні моделі
+### Спеціальні моделі
 
-Додавайте будь-який ID моделі до будь-якого постачальника, не чекаючи оновлення застосунку:
+Додайте будь-яку модель ID до будь-якого провайдера, не чекаючи оновлення програми:
 
 ```bash
-# Через API
+# Via API
 curl -X POST http://localhost:20128/api/provider-models \
   -H "Content-Type: application/json" \
   -d '{"provider": "openai", "modelId": "gpt-5.2", "modelName": "GPT-5.2"}'
 
-# Список: curl http://localhost:20128/api/provider-models?provider=openai
-# Видалення: curl -X DELETE "http://localhost:20128/api/provider-models?provider=openai&model=gpt-5.2"
+# List: curl http://localhost:20128/api/provider-models?provider=openai
+# Remove: curl -X DELETE "http://localhost:20128/api/provider-models?provider=openai&model=gpt-5.2"
 ```
 
-Або скористайтеся панеллю керування: **Постачальники → [Постачальник] → Власні моделі**.
+Або використовуйте інформаційну панель:** Постачальники → [Постачальник] → Спеціальні моделі** .
 
 Примітки:
 
-- Постачальники, сумісні з OpenRouter та OpenAI/Anthropic, керуються лише через розділ **Доступні моделі**. Ручне додавання, імпорт і автоматична синхронізація додають моделі до того самого списку доступних моделей, тому для цих постачальників немає окремого розділу «Власні моделі».
-- Розділ **Власні моделі** призначений для постачальників, які не надають керованого імпорту доступних моделей.
+- З провайдерів OpenRouter та OpenAI/Anthropic-compatible можна керувати** Доступні моделі** тільки. Додавання, імпорт і автоматична синхронізація вручну перебувають у тому самому списку доступних моделей, тому для цих постачальників немає окремого розділу «Настроювані моделі».
+- The** Спеціальні моделі** розділ призначений для постачальників, які не надають імпорту керованої доступної моделі.
 
-### Власні постачальники, сумісні з OpenAI
+### Вбудований Anthropic з власною кінцевою точкою Messages
 
-Будь-який шлюз, що підтримує API OpenAI (самостійно розгорнутий проксі, vLLM або сторонній агрегатор),
-можна додати як окремий вузол постачальника:
+Щоб надіслати вбудований**Anthropic** Підключення по API-ключу через шлюз, відредагуйте підключення, виберіть** Додатково: замінити базовий URL** і введіть повну кінцеву точку Messages шлюзу, наприклад `https://gateway.example/v1/messages?deployment=blue`. OmniRoute використовує цей URL для запитів і для перевірки з’єднання. Він додає `beta=true` лише тоді, коли запит не має параметра `beta`, і залишає решту запиту як написану, тому підписаний URL продовжує працювати. URL, який не аналізує або не є `http` чи `https`, не виконує запит замість повернення до `api.anthropic.com`.
 
-1. **Постачальники → Додати сумісний з OpenAI**.
-2. **Назва**: відображувана назва вузла.
-3. **Префікс**: назва для маршрутизації. Клієнти викликають моделі у форматі `<prefix>/<model>`, тому вузол із
-   префіксом `mygw` обслуговує `mygw/gpt-4o-mini`. Обов’язковий; обмежень щодо символів немає.
-4. **Тип API**: сімейство кінцевих точок, які обслуговує шлюз (Chat Completions, Responses,
-   Embeddings, аудіо, зображення).
-5. **Базова URL-адреса**: корінь API до `/v1` включно (наприклад,
-   `https://gateway.example.com/v1`), а не повний шлях `/chat/completions`. Для шлюзів із
-   нестандартними шляхами їх можна вказати в розділі **Розширені налаштування** (шлях чату, шлях моделей).
-6. Поле **Ключ API (для перевірки)** лише перевіряє з’єднання. Після створення вузла
-   відкрийте його та скористайтеся функцією **Додати з’єднання**, щоб зберегти ключ, який використовуватимуть запити.
+Кінцева точка застосовується лише до ключів API. Маркер Claude OAuth (`sk-ant-oat…`) у цьому з’єднанні зберігає власну кінцеву точку Anthropic. Маркери налаштування належать постачальнику коду Claude, див. [Код Claude із маркером `claude setup-token`](../providers/CLAUDE_CODE_SETUP_TOKEN.md).
 
-Вузол отримує внутрішній ID у форматі `openai-compatible-<apiType>-<uuid>`; вам ніколи
-не потрібно вводити його, оскільки префікс є публічною назвою.
+### Спеціальні постачальники, сумісні з OpenAI
+
+Будь-який шлюз, який використовує OpenAI API (власний проксі, vLLM, сторонній агрегатор), можна додати як власний вузол провайдера:
+
+1. **Постачальники → Додати OpenAI Compatible** .
+2. **Ім'я** : відображувана мітка для вузла.
+3. **Префікс** : назва маршруту. Клієнти називають моделі як `<prefix>/<model>`, тому вузол із префіксом `mygw` обслуговує `mygw/gpt-4o-mini`. обов'язковий; немає обмежень на символи.
+4. **Тип API** : сімейство кінцевих точок, яке обслуговує шлюз (завершення чату, відповіді, вбудовування, аудіо, зображення).
+5. **База URL** : корінь API, до `/v1` включно (наприклад `https://gateway.example.com/v1`), а не повний шлях `/chat/completions`. Шлюзи з нестандартними шляхами встановлюють їх під** Розширені налаштування** (шлях чату, шлях моделей).
+6. The** ключ API (для перевірки)** поле лише перевіряє з’єднання. Після створення вузла відкрийте його та використовуйте** Додати підключення** для зберігання ключа, який використовуватимуть запити.
+
+Вузол отримує внутрішній ідентифікатор у формі `openai-compatible-<apiType>-<uuid>`; вам ніколи не потрібно вводити його, префікс є публічною назвою.
 
 #### Зарезервовані префікси
 
-Префікс не може бути ID або псевдонімом вбудованого постачальника (наприклад, `openai`, `cf`) чи
-ID вилученого постачальника. Засіб визначення моделей перевіряє вбудовані ID та псевдоніми перед
-власними вузлами, тому вузол, що використовує один із таких префіксів, ніколи не отримуватиме трафік:
-`<prefix>/model` буде спрямовано до вбудованого постачальника або відхилено, якщо цього постачальника
-було вилучено. Створення або редагування вузла з таким префіксом відхиляється з повідомленням:
+Префікс не може бути ідентифікатором або псевдонімом вбудованого постачальника (наприклад `openai`, `cf`), ані ідентифікатором вилученого постачальника. Резолвер моделі перевіряє вбудовані ідентифікатори та псевдоніми перед користувальницькими вузлами, тому вузол, який використовує один із цих префіксів, ніколи не отримуватиме трафік: замість цього `<prefix>/model` спрямовуватиметься до вбудованого постачальника або не закриється, якщо цей постачальник припинить роботу. Створення або редагування вузла з таким префіксом відхиляється з:
 
 ```text
-prefix: "<prefix>" — це зарезервований префікс постачальника; виберіть інший префікс (зарезервовані ID/псевдоніми не можна використовувати для власних вузлів, оскільки запити на кшталт <prefix>/model спрямовуються до вбудованого постачальника або відхиляються, якщо його вилучено)
+prefix: "<prefix>" is a reserved provider prefix — choose a different prefix (reserved ids/aliases cannot be used for custom nodes because requests like <prefix>/model route to a built-in provider or fail closed when retired)
 ```
 
-Виберіть унікальний префікс (`mygw`, `acme-proxy`). Якщо запити до власного вузла завершуються
-помилкою, у якій згадується вбудований постачальник або його облікові дані, перевірте, чи не є префікс вузла
-зарезервованим: вузли, збережені до запровадження цього правила, усе ще зберігаються, але їхній префікс спрямовує
-запити до вбудованого постачальника. Відредагуйте вузол і надайте йому новий префікс.
+Виберіть чіткий префікс (`mygw`, `acme-proxy`). Якщо запити до настроюваного вузла завершуються помилкою з іменем вбудованого постачальника або його обліковими даними, перевірте, чи зарезервовано префікс вузла: вузли, збережені до того, як існувало це правило, усе ще зберігаються, але їхні префікси спрямовуються до вбудованого постачальника. Відредагуйте вузол і дайте йому новий префікс.
 
-### З’єднання шлюзів OmniRoute у ланцюжок
+#### Параметри шлюзу для кожного з’єднання
 
-Інший шлюз OmniRoute можна додати як **власного постачальника, сумісного з OpenAI**. Використовуйте
-базову URL-адресу `/v1` вузла-партнера та окремий ключ API з мінімальними привілеями, виданий цим вузлом.
+Ці ключі входять до `providerSpecificData` підключення (наприклад, через `PUT /api/providers/{id}`):
 
-Для взаємних або багатоланкових ланцюжків увімкніть необов’язковий захист від циклів на кожному шлюзі:
+- `toolNameMaxLength` (ціле число, 1–1024) — для з’єднань, сумісних із форматом чату OpenAI чий шлюз відхиляє довгі назви інструментів. Довші імена надсилаються як короткі псевдоніми та відновлюються у відповіді. OpenAI, Azure OpenAI, Azure AI Foundry, Mistral, NVIDIA, OpenCode Zen/Go і Muse Code вже містять псевдоніми понад 64 символи без налаштування. Значення з’єднання замінює значення за замовчуванням Azure OpenAI / Azure AI Foundry (з’єднання Azure за суворішим шлюзом) і встановлює обмеження для спеціального сумісного вузла; OpenAI, Mistral, NVIDIA, OpenCode Zen/Go і Muse Code зберігають обмеження реєстру та ігнорують його.
+- `quotaEndpoint` — кінцева точка quota/credits шлюзу, прочитайте для панелі квот і маршрутизації з урахуванням квот. Працює на підключеннях, сумісних як з OpenAI, так і з Anthropic; повна форма задокументована в `open-sse/services/usage/openaiCompatible.ts`.
+- `cache.cacheControlPassthrough`: встановіть значення `"openai-format"`, щоб зберігати маркери клієнта `cache_control` у запитах формату OpenAI для вихідних потоків, які їх приймають, наприклад LiteLLM або сумісні з Anthropic проксі. За замовчуванням він вимкнений. Підключення, сумісні з OpenAI, також мають його на інформаційній панелі, як** Передача контролю кешу** у діалогових вікнах Додати та Редагувати підключення. Самого цього варіанту недостатньо. с** Контроль кешу клієнта** автоматично (за замовчуванням), маркери зберігаються лише для запитів коду Claude і лише тоді, коли підключення також встановлює для `cache.supportsPromptCaching` значення `true`, як у прикладі нижче. Щоб зберегти їх для кожного клієнта, обирайте** Завжди зберігати** замість цього. `PUT` замінює весь об’єкт `cache`, тому надсилайте обидва ключі.
+
+```json
+{
+  "toolNameMaxLength": 64,
+  "cache": { "supportsPromptCaching": true, "cacheControlPassthrough": "openai-format" },
+  "quotaEndpoint": {
+    "url": "https://gateway.example.com/key/info",
+    "auth": "bearer",
+    "quotas": {
+      "budget": { "used": "$.info.spend", "total": "$.info.max_budget", "currency": "USD" }
+    }
+  }
+}
+```
+
+### З’єднання однорангових вузлів OmniRoute
+
+Ще один шлюз OmniRoute можна додати як a** Спеціальний OpenAI-сумісний** провайдер. Використовуйте базовий `/v1` URL однорангового вузла та виділений ключ API з найменшими привілеями, виданий цим одноранговим вузлом.
+
+Для взаємних ланцюжків або ланцюжків із кількома стрибками ввімкніть захист від петель на кожному шлюзі:
 
 ```bash
 # gateway-a
@@ -747,18 +792,13 @@ OMNIROUTE_PEER_URLS=http://gateway-a:20128/v1
 OMNIROUTE_PEER_MAX_HOPS=4
 ```
 
-Лише запити, надіслані на URL-адресу вузла-партнера, явно внесену до списку дозволених, отримують
-заголовок `X-OmniRoute-Peer-Trace`. Шлюз відхиляє повторюваний ID екземпляра або вичерпаний ліміт
-переходів із відповіддю HTTP `508 Loop Detected`; звичайні зовнішні постачальники не отримують метаданих про вузли-партнери.
+Заголовок `X-OmniRoute-Peer-Trace` отримують лише запити, надіслані однорангові URL з явно дозволеного списку. Шлюз відхиляє повторний екземпляр ID або вичерпаний бюджет переходу за допомогою HTTP `508 Loop Detected`; звичайні провайдери висхідного потоку не отримують однорангових метаданих.
 
-З’єднання вузлів у ланцюжок не є реплікацією бази даних або відмовостійкістю хоста. Кожен шлюз має незалежні
-стан SQLite, кеші, лічильники обмеження частоти та сеанси. Для доступності в режимі «активний/пасивний» або
-«активний/активний» використовуйте зворотний проксі з перевіркою працездатності чи перемикання клієнта після відмови
-та ніколи не підключайте одну базу даних SQLite до кількох запущених екземплярів OmniRoute.
+Однорангове з’єднання не є реплікацією бази даних або відновленням хоста після відмови. Кожен шлюз зберігає незалежний стан SQLite, кеші, лічильники швидкості та сеанси. Використовуйте перевірений зворотний проксі-сервер або відмову клієнта для доступності active/passive або active/active і ніколи не монтуйте одну базу даних SQLite у кілька запущених екземплярів OmniRoute.
 
-### Спеціалізовані маршрути постачальників
+### Виділені маршрути провайдера
 
-Спрямовуйте запити безпосередньо до конкретного постачальника з перевіркою моделі:
+Направляйте запити безпосередньо до конкретного постачальника з перевіркою моделі:
 
 ```bash
 POST http://localhost:20128/v1/providers/openai/chat/completions
@@ -766,140 +806,140 @@ POST http://localhost:20128/v1/providers/openai/embeddings
 POST http://localhost:20128/v1/providers/fireworks/images/generations
 ```
 
-Префікс постачальника додається автоматично, якщо його немає. У разі невідповідності моделі повертається `400`.
+Префікс провайдера додається автоматично, якщо його немає. Невідповідні моделі повертають `400`.
 
-### Налаштування мережевого проксі
+### Конфігурація мережевого проксі
 
 ```bash
-# Установлення глобального проксі
+# Set global proxy
 curl -X PUT http://localhost:20128/api/settings/proxy \
   -d '{"global": {"type":"http","host":"proxy.example.com","port":"8080"}}'
 
-# Проксі для окремого постачальника
+# Per-provider proxy
 curl -X PUT http://localhost:20128/api/settings/proxy \
   -d '{"providers": {"openai": {"type":"socks5","host":"proxy.example.com","port":"1080"}}}'
 
-# Перевірка проксі
+# Test proxy
 curl -X POST http://localhost:20128/api/settings/proxy/test \
   -d '{"proxy":{"type":"socks5","host":"proxy.example.com","port":"1080"}}'
 ```
 
-**Пріоритет:** для конкретного ключа → для конкретної комбінації → для конкретного постачальника → глобальний → середовище.
+**пріоритет:** Специфічний ключ → Комбінований → Специфічний постачальник → Глобальне середовище →.
 
-### API каталогу моделей
+### Каталог моделей API
 
 ```bash
 curl http://localhost:20128/api/models/catalog
 ```
 
-Повертає моделі, згруповані за постачальником і типом (`chat`, `embedding`, `image`).
+Повертає моделі, згруповані за постачальниками з типами (`chat`, `embedding`, `image`).
 
 ### Хмарна синхронізація
 
-- Синхронізація постачальників, комбінацій і налаштувань між пристроями
-- Автоматична фонова синхронізація з тайм-аутом і швидким завершенням у разі помилки
-- У робочому середовищі віддавайте перевагу серверним `NEXT_PUBLIC_BASE_URL`/`NEXT_PUBLIC_CLOUD_URL`
+- Синхронізація постачальників, комбінацій і налаштувань на всіх пристроях
+- Автоматична фонова синхронізація з тайм-аутом + fail-fast
+- Віддавайте перевагу серверним `NEXT_PUBLIC_BASE_URL`/`NEXT_PUBLIC_CLOUD_URL` у виробництві
 
 ### Швидкий тунель Cloudflare
 
-- Доступно в **Панель керування → Кінцеві точки** для Docker та інших самостійно розгорнутих середовищ
-- Створює тимчасову URL-адресу `https://*.trycloudflare.com`, яка переспрямовує запити до вашої поточної OpenAI-сумісної кінцевої точки `/v1`
-- Під час першого ввімкнення `cloudflared` установлюється лише за потреби; під час наступних перезапусків повторно використовується той самий керований бінарний файл
-- Швидкі тунелі не відновлюються автоматично після перезапуску OmniRoute або контейнера; за потреби повторно ввімкніть їх із панелі керування
-- URL-адреси тунелів є тимчасовими та змінюються щоразу, коли ви зупиняєте або запускаєте тунель
-- Керовані швидкі тунелі за замовчуванням використовують транспорт HTTP/2, щоб уникнути надмірної кількості попереджень QUIC про UDP-буфер у контейнерах з обмеженими ресурсами
-- Установіть `CLOUDFLARED_PROTOCOL=quic` або `auto`, якщо хочете перевизначити вибір керованого транспорту
-- Установіть `CLOUDFLARED_BIN`, якщо бажаєте використовувати попередньо встановлений бінарний файл `cloudflared` замість керованого завантаження
-- Панелі Cloudflare Quick Tunnel, Tailscale Funnel і ngrok Tunnel можна показувати або приховувати в **Налаштування → Вигляд**. Приховування панелі не зупиняє запущений тунель.
+- Доступний в** Панель інструментів → Endpoints** для Docker та інших самостійних розгортань
+- Створює тимчасовий `https://*.trycloudflare.com` URL, який пересилає вашу поточну кінцеву точку `/v1`, сумісну з OpenAI
+- First enable встановлює `cloudflared` лише за потреби; пізніші перезапуски повторно використовують той самий керований двійковий файл
+- Швидкі тунелі не відновлюються автоматично після перезапуску OmniRoute або контейнера; за потреби повторно ввімкніть їх на інформаційній панелі
+- Тунель URLs є ефемерним і змінюється кожного разу, коли ви stop/start тунель
+- Керовані швидкі тунелі за замовчуванням використовують транспорт HTTP/2, щоб уникнути шумових попереджень буфера QUIC UDP у обмежених контейнерах
+- Установіть `CLOUDFLARED_PROTOCOL=quic` або `auto` якщо ви бажаєте замінити вибір керованого транспорту
+- Встановіть `CLOUDFLARED_BIN` якщо ви віддаєте перевагу використанню попередньо встановленого двійкового файлу `cloudflared` замість керованого завантаження
+- Панелі Cloudflare Quick Tunnel, Tailscale Funnel і ngrok Tunnel можна показувати або приховувати в** Налаштування → Зовнішній вигляд** . Приховування панелі не зупиняє запущений тунель.
 
-### Інтелектуальні функції LLM-шлюзу (етап 9)
+### LLM Gateway Intelligence (Phase 9)
 
-- **Семантичний кеш** — Автоматично кешує непотокові відповіді з temperature=0 (обхід за допомогою `X-OmniRoute-No-Cache: true`)
-- **Ідемпотентність запитів** — Усуває дублікати запитів у межах 5 с за допомогою заголовка `Idempotency-Key` або `X-Request-Id`
-- **Відстеження прогресу** — Необов’язкові події SSE `event: progress`, які вмикаються заголовком `X-OmniRoute-Progress: true`
+- **Семантичний кеш** — Автоматично кешує непотокові відповіді, температура = 0 (обійти за допомогою `X-OmniRoute-No-Cache: true`)
+- **Ідемпотентність запиту** — Дедуплікує запити протягом 5 секунд через заголовок `Idempotency-Key` або `X-Request-Id`
+- **Відстеження прогресу** — Підключення до SSE `event: progress` події через заголовок `X-OmniRoute-Progress: true`
 
 ---
 
-### Інтерактивне середовище перекладача
+### Майданчик для перекладачів
 
-Доступ через **Панель керування → Перекладач**. Налагоджуйте та візуалізуйте, як OmniRoute перетворює API-запити між постачальниками.
+Доступ через** Інформаційна панель → Translator** . Налагодження та візуалізація того, як OmniRoute перекладає запити API між постачальниками.
 
-| Режим                           | Призначення                                                                                              |
-| ------------------------------- | -------------------------------------------------------------------------------------------------------- |
-| **Інтерактивне середовище**     | Виберіть вихідний і цільовий формати, вставте запит і миттєво перегляньте перетворений результат         |
-| **Тестер чату**                 | Надсилайте повідомлення чату в реальному часі через проксі та перевіряйте повний цикл запиту й відповіді |
-| **Тестовий стенд**              | Запускайте пакетні тести для кількох комбінацій форматів, щоб перевірити правильність перетворення       |
-| **Моніторинг у реальному часі** | Спостерігайте за перетвореннями в реальному часі, коли запити проходять через проксі                     |
+| Режим                    | призначення                                                                                    |
+| ------------------------ | ---------------------------------------------------------------------------------------------- |
+| **Дитячий майданчик**    | Виберіть формати source/target, вставте запит і миттєво перегляньте перекладений результат     |
+| **Тестер чату**          | Надсилайте повідомлення чату через проксі та перевіряйте повний цикл request/response          |
+| **Випробувальний стенд** | Виконайте пакетні тести для кількох комбінацій форматів, щоб перевірити правильність перекладу |
+| **Живий монітор**        | Переглядайте переклади в реальному часі, коли запити надходять через проксі                    |
 
-**Варіанти використання:**
+**Випадки використання:**
 
-- Налагодження причин збою певної комбінації клієнта та постачальника
-- Перевірка правильності перетворення тегів міркувань, викликів інструментів і системних підказок
-- Порівняння відмінностей між форматами OpenAI, Claude, Gemini та Responses API
+- Налагодити причину невдачі певної комбінації client/provider
+- Переконайтеся, що теги мислення, виклики інструментів і системні підказки перекладаються правильно
+- Порівняйте відмінності форматів між форматами OpenAI, Claude, Gemini і відповідей API
 
 ---
 
 ### Стратегії маршрутизації
 
-Налаштовуються через **Панель керування → Налаштування → Маршрутизація**. На панелі керування представлено шість найуживаніших стратегій; комбінації та автоматичний маршрутизатор внутрішньо підтримують ширший набір.
+Налаштувати через** Інформаційна панель → Параметри → Маршрутизація** . Інформаційна панель показує шість найбільш використовуваних стратегій; комбо та автоматичний маршрутизатор внутрішньо підтримує більший набір.
 
-**Стратегії, доступні на панелі керування (маршрутизація на рівні облікового запису):**
+**Стратегії, видимі на інформаційній панелі (маршрутизація на рівні облікового запису):**
 
-| Стратегія                         | Опис                                                                                                                           |
-| --------------------------------- | ------------------------------------------------------------------------------------------------------------------------------ |
-| **Почергове заповнення**          | Використовує облікові записи в порядку пріоритету — основний обліковий запис обробляє всі запити, доки не стане недоступним    |
-| **Циклічний розподіл**            | Циклічно перебирає всі облікові записи з налаштовуваним лімітом закріплення (за замовчуванням: 3 виклики на обліковий запис)   |
-| **P2C (вибір із двох варіантів)** | Вибирає 2 випадкові облікові записи та спрямовує запит до справнішого з них — балансує навантаження з урахуванням стану        |
-| **Випадковий вибір**              | Випадково вибирає обліковий запис для кожного запиту за допомогою перемішування Фішера–Єйтса                                   |
-| **Найменш використовуваний**      | Спрямовує запит до облікового запису з найдавнішою часовою позначкою `lastUsedAt`, рівномірно розподіляючи трафік              |
-| **Оптимізація вартості**          | Спрямовує запит до облікового запису з найнижчим значенням пріоритету, оптимізуючи вибір на користь найдешевших постачальників |
+| Стратегія                     | опис                                                                                                                                    |
+| ----------------------------- | --------------------------------------------------------------------------------------------------------------------------------------- |
+| **Заповніть спочатку**        | Використовує облікові записи в пріоритетному порядку. Основний обліковий запис — обробляє всі запити, поки вони не стануть недоступними |
+| **Кругова система**           | Переглядає всі облікові записи з настроюваним лімітом (за замовчуванням: 3 виклики на обліковий запис)                                  |
+| **P2C (Сила двох варіантів)** | Вибирає 2 випадкові облікові записи та направляє до більш здорового — балансує навантаження з усвідомленням здоров’я                    |
+| **Випадковий**                | Випадково вибирає обліковий запис для кожного запиту за допомогою перемішування Фішера-Єйтса                                            |
+| **Найменш використовуваний**  | Маршрути до облікового запису з найстарішою міткою часу `lastUsedAt`, рівномірно розподіляючи трафік                                    |
+| **Оптимізація витрат**        | Маршрути до облікового запису з найнижчим значенням пріоритету, оптимізуючи для найнижчих постачальників                                |
 
-**Розширені стратегії комбінацій та автоматичного вибору** (налаштовуються для кожної комбінації або через префікси `auto/*` — див. [AUTO-COMBO.md](../routing/AUTO-COMBO.md)):
+**Розширені комбо та автоматичні стратегії** (налаштовується для комбо або за допомогою префіксів `auto/*` — див. [AUTO-COMBO.md](../routing/AUTO-COMBO.md) ):
 
-- `priority` — суворий порядок без циклічного розподілу
-- `weighted` — пропорційний розподіл трафіку за вагами окремих моделей
-- `fill-first` — використовує першу модель до вичерпання її лімітів
+- `priority` — суворий порядок, ніколи циклічний
+- `weighted` — пропорційний трафік, розподілений за вагою для кожної моделі
+- `fill-first` — зливати першу модель до досягнення обмежень
 - `round-robin` / `strict-random` / `random`
-- `p2c` (вибір із двох варіантів)
+- `p2c` (Сила двох варіантів)
 - `least-used` і `cost-optimized`
-- `auto` — вибір серед усіх кандидатів на основі оцінювання
-- `lkgp` (останній відомий справний постачальник) — закріплює останнього успішного постачальника, а потім переходить до резервних правил
-- `context-optimized` — вибирає модель із найбільшим вільним контекстним вікном
-- `context-relay` — об’єднує моделі з великим контекстом у ланцюжок для наступних реплік
+- `auto` — оцінка всіх кандидатів
+- `lkgp` (останній відомий хороший постачальник) — прикріплюється до останнього успішного постачальника, а потім повертається до правил
+- `context-optimized` — спочатку пробує модель із найбільшим відомим контекстним вікном
+- `context-relay` — порядок пріоритетів плюс підсумок передачі, коли розмова переходить до іншого облікового запису
 
-#### Зовнішній заголовок закріпленого сеансу
+#### Зовнішній липкий заголовок сеансу
 
-Для зовнішньої прив’язки сеансу (наприклад, для агентів Claude Code/Codex за зворотними проксі) надішліть:
+Для спорідненості зовнішнього сеансу (наприклад, агенти Claude Code/Codex за зворотними проксі) надішліть:
 
 ```http
 X-Session-Id: your-session-key
 ```
 
-OmniRoute також приймає `x_session_id` і повертає фактичний ключ сеансу в `X-OmniRoute-Session-Id`.
+OmniRoute також приймає `x_session_id` і повертає ефективний ключ сеансу в `X-OmniRoute-Session-Id`.
 
-Якщо ви використовуєте Nginx і надсилаєте заголовки з підкресленнями, увімкніть:
+Якщо ви використовуєте Nginx і надсилаєте заголовки форми підкреслення, увімкніть:
 
 ```nginx
 underscores_in_headers on;
 ```
 
-#### Псевдоніми моделей із символами узагальнення
+#### Псевдоніми моделей шаблонів підстановки
 
-Створюйте шаблони із символами узагальнення для перепризначення назв моделей:
-
-```
-Шаблон: claude-sonnet-*     →  Ціль: cc/claude-sonnet-4-6
-Шаблон: gpt-*               →  Ціль: gh/gpt-5.3-codex
-```
-
-Символи узагальнення підтримують `*` (будь-які символи) та `?` (один символ).
-
-#### Ланцюжки резервування
-
-Визначайте глобальні ланцюжки резервування, які застосовуються до всіх запитів:
+Створіть шаблони символів підстановки, щоб змінити назви моделей:
 
 ```
-Ланцюжок: production-fallback
+Pattern: claude-sonnet-*     →  Target: cc/claude-sonnet-4-6
+Pattern: gpt-*               →  Target: gh/gpt-5.3-codex
+```
+
+Символи підстановки підтримують `*` (будь-які символи) і `?` (один символ).
+
+#### Резервні ланцюги
+
+Визначте глобальні резервні ланцюжки, які застосовуються до всіх запитів:
+
+```
+Chain: production-fallback
   1. cc/claude-opus-4-7
   2. gh/gpt-5.3-codex
   3. glm/glm-4.7
@@ -907,153 +947,210 @@ underscores_in_headers on;
 
 ---
 
-### Відмовостійкість і автоматичні вимикачі
+### Поширені комбінації провайдерів і шаблони маршрутизації
 
-Налаштовуються через **Панель керування → Налаштування → Відмовостійкість**.
+Ось приклади шаблонів для об’єднання кількох провайдерів і маршрутизації між ними в OmniRoute:
 
-OmniRoute реалізує відмовостійкість на рівні постачальника за допомогою п’яти компонентів:
+#### 1. Комбінація агента кодування: високоефективне міркування з резервним варіантом Cost/Speed
 
-1. **Черга запитів і регулювання темпу** — Керування потоком запитів на рівні системи:
-   - **Запитів за хвилину (RPM)** — Максимальна кількість запитів за хвилину для кожного облікового запису
-   - **Мінімальний час між запитами** — Мінімальний інтервал у мілісекундах між запитами
-   - **Максимальна кількість одночасних запитів** — Максимальна кількість одночасних запитів для кожного облікового запису
-2. **Пауза для з’єднання** — Конфігурація для кожного типу автентифікації окремого з’єднання після помилок, що допускають повторну спробу:
-   - **Базова пауза** — Стандартний період паузи після помилок вищого сервісу, що допускають повторну спробу
-   - **Використовувати підказки вищого сервісу щодо повторних спроб** — Враховує авторитетні значення `Retry-After` або підказки щодо скидання, якщо їх надано
-   - **Максимальна кількість кроків відкладення** — Максимальний рівень експоненційного відкладення для повторюваних помилок
+Ідеально підходить для агентів кодування (OpenCode, Claude Code, Cursor, Cline). Спочатку маршрути до граничних моделей міркування, повертаючись до моделей швидкого кодування у разі вичерпання квоти або помилок.
 
-3. **Автоматичний вимикач провайдера** — Відстежує наскрізні помилки провайдера, позначає його як такого, що працює з погіршенням, після досягнення налаштованого порога попередження та розмикає вимикач після досягнення налаштованого порога помилок:
-   - **Поріг погіршення** — Кількість послідовних помилок провайдера перед переходом у стан `DEGRADED`
-   - **Поріг помилок** — Кількість послідовних помилок провайдера перед переходом у стан `OPEN`
-   - **Час очікування до скидання** — Період часу до наступної перевірки провайдера
-   - **CLOSED** (Справний) — Запити обробляються у звичайному режимі
-   - **DEGRADED** — Запити продовжують оброблятися, а підвищена кількість помилок відстежується
-   - **OPEN** — Провайдера тимчасово заблоковано після повторюваних помилок
-   - **HALF_OPEN** — Перевіряється, чи відновився провайдер
+- **Приладова панель** : Комбо → Нове комбо → Назва: `agent-coding` → Стратегія: `Priority`
+- **Моделі** :
+  1. `claude/claude-sonnet-4-6` (основний агент кодування)
+  2. `openai/gpt-4o` (вторинний резервний високопродуктивний)
+  3. `deepseek/deepseek-v4-flash` (високоефективний, економічно ефективний запасний варіант)
 
-   Обмеження частоти `429` на рівні з’єднання залишаються в стані **Пауза для з’єднання** та не враховуються автоматичним вимикачем провайдера.
+```bash
+# Example via API
+curl -X POST http://localhost:20128/api/combos \
+  -H "Authorization: Bearer $OMNIROUTE_MANAGE_KEY" \
+  -H "Content-Type: application/json" \
+  -d '{
+    "name": "agent-coding",
+    "strategy": "priority",
+    "models": [
+      { "model": "claude/claude-sonnet-4-6" },
+      { "model": "openai/gpt-4o" },
+      { "model": "deepseek/deepseek-v4-flash" }
+    ]
+  }'
+```
 
-   Стан автоматичного вимикача провайдера під час виконання відображається лише на сторінці **Панель керування → Стан системи**.
+#### 2. Free-Tier Auto Failover Combo
 
-4. **Очікування завершення паузи** — Якщо всі доступні з’єднання вже перебувають у стані паузи, OmniRoute може дочекатися завершення найкоротшої паузи та автоматично повторити той самий клієнтський запит.
+Об’єднує кілька безкоштовних і безключових постачальників, щоб максимально збільшити час безвідмовної роботи без витрат API.
 
-5. **Автоматичне виявлення обмежень частоти** — Коли вищі провайдери повертають явні інтервали очікування, ці підказки перевизначають локальну паузу для з’єднання, якщо відповідне налаштування ввімкнено.
+- **Стратегія** : `Least Used` або `Round Robin` (розподіляє навантаження за квотами)
+- **Моделі** :
+  1. `groq/llama-3.3-70b-versatile`
+  2. `gemini/gemini-2.5-flash`
+  3. `cerebras/gpt-oss-120b`
 
-**Професійна порада:** Використовуйте сторінку **Стан системи**, щоб перевіряти та скидати активні автоматичні вимикачі провайдерів після збою. Сторінка «Відмовостійкість» змінює лише конфігурацію.
+```bash
+# Example via CLI
+omniroute combo create free-stack \
+  --models "groq/llama-3.3-70b-versatile,gemini/gemini-2.5-flash,cerebras/gpt-oss-120b" \
+  --strategy round-robin
+```
+
+#### 3. Мультимодальний / Конвеєр бачення та тексту
+
+Поєднання спеціалізованих моделей зору з високошвидкісною генерацією тексту для робочих процесів, пов’язаних із розумінням зображення та генерацією коду.
+
+- **Візерунок** : комбінація `Priority`, у якій спочатку перераховуються моделі, здатні бачити, і остання модель text/code з високою пропускною здатністю.
+- **Моделі** :
+  1. `gemini/gemini-2.5-pro` (Сильне розуміння image/multimodal )
+  2. `openai/gpt-4o` (Збалансоване бачення та використання інструментів)
+  3. `deepseek/deepseek-v4-flash` (генерація Text/code )
 
 ---
 
-### Експорт / імпорт бази даних
+### Стійкість і автоматичні вимикачі
 
-Керуйте резервними копіями бази даних у розділі **Панель керування → Налаштування → Система та сховище**.
+Налаштувати через** Інформаційна панель → Налаштування → Стійкість** .
 
-| Дія                            | Опис                                                                                                                                                                     |
-| ------------------------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
-| **Експортувати базу даних**    | Завантажує поточну базу даних SQLite як файл `.sqlite`                                                                                                                   |
-| **Експортувати все (.tar.gz)** | Завантажує повний архів резервної копії, що містить базу даних, налаштування, комбінації, з’єднання провайдерів (без облікових даних) і метадані ключів API              |
-| **Імпортувати базу даних**     | Завантажує файл `.sqlite`, щоб замінити поточну базу даних. Перед імпортом автоматично створюється резервна копія, якщо не встановлено `DISABLE_SQLITE_AUTO_BACKUP=true` |
+OmniRoute реалізує стійкість на рівні постачальника з п’ятьма компонентами:
+
+1. **Черга запитів і швидкість** — Формування запиту на системному рівні:
+   - **Запитів за хвилину (RPM)** — Максимальна кількість запитів за хвилину на обліковий запис
+   - **Мінімальний час між запитами** — Мінімальний проміжок у мілісекундах між запитами
+   - **Максимальна кількість одночасних запитів** — Максимальна кількість одночасних запитів на обліковий запис
+
+2. **Перезарядка підключення** — Конфігурація типу автентифікації для одного підключення після повторних помилок:
+   - **Базовий час відновлення** — Вікно відновлення за замовчуванням для повторних помилок висхідного потоку
+   - **Використовуйте підказки щодо повторної спроби** — Враховує авторитетні підказки `Retry-After` або скидання, якщо є
+   - **Максимальний крок відступу** — Максимальний експоненціальний рівень відстрочки для повторних відмов
+3. **Автоматичний вимикач постачальника** — Відстежує наскрізні збої провайдера, позначає провайдера зі зниженим рівнем налаштованого порогового значення попередження та відкриває вимикач, коли досягається налаштований поріг збою:
+   - **Поріг деградації** — Послідовні збої провайдера перед входом `DEGRADED`
+   - **Поріг відмови** — Послідовні збої провайдера перед входом `OPEN`
+   - **Скинути час очікування** — Часове вікно до повторного тестування постачальника
+   - **CLOSED** (Здоровий) — Запити надходять нормально
+   - **DEGRADED** — Запити все ще надходять, поки відстежуються підвищені збої
+   - **OPEN** Провайдер — тимчасово заблоковано після повторних збоїв
+   - **HALF_OPEN** — Перевірка, якщо постачальник відновився
+
+   Обмеження швидкості `429` залежно від підключення залишаються** Перезарядка підключення** і не зараховуються до вимикача провайдера.
+
+   Стан часу виконання програми вимикача постачальника показано на** Інформаційна панель → Health** тільки.
+
+4. **Дочекайтеся перезарядки** — Якщо кожне підключення-кандидат уже охолоджується, OmniRoute може дочекатися першої охолодження та автоматично повторити той самий запит клієнта.
+
+5. **Автоматичне визначення обмеження швидкості** — Коли провайдери, що працюють над потоком, повертають явні вікна очікування, ці підказки перекривають час відновлення локального з’єднання, коли параметр увімкнено.
+
+**Порада професіонала:** Використовуйте** Здоров'я** сторінка для перевірки та скидання вимикачів активного постачальника після збою. Сторінка стійкості змінює лише конфігурацію.
+
+---
+
+### Експорт/імпорт бази даних
+
+Керуйте резервними копіями бази даних у** Інформаційна панель → Налаштування → Система та сховище** .
+
+| Дія                            | опис                                                                                                                                                         |
+| ------------------------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| **Експорт бази даних**         | Завантажує поточну базу даних SQLite як файл `.sqlite`                                                                                                       |
+| **Експортувати все (.tar.gz)** | Завантажує повний резервний архів, включаючи: базу даних, налаштування, комбінації, з’єднання провайдера (без облікових даних), метадані ключа API           |
+| **Імпорт бази даних**          | Завантажте файл `.sqlite`, щоб замінити поточну базу даних. Резервна копія перед імпортом створюється автоматично, якщо не `DISABLE_SQLITE_AUTO_BACKUP=true` |
 
 ```bash
-# API: Експорт бази даних
+# API: Export database
 curl -o backup.sqlite http://localhost:20128/api/db-backups/export
 
-# API: Експорт усього (повний архів)
+# API: Export all (full archive)
 curl -o backup.tar.gz http://localhost:20128/api/db-backups/exportAll
 
-# API: Імпорт бази даних
+# API: Import database
 curl -X POST http://localhost:20128/api/db-backups/import \
   -F "file=@backup.sqlite"
 ```
 
-**Перевірка імпорту:** Імпортований файл перевіряється на цілісність (перевірка за допомогою pragma SQLite), наявність обов’язкових таблиць (`provider_connections`, `provider_nodes`, `combos`, `api_keys`) і розмір (максимум 100 МБ).
+**Перевірка імпорту:** Імпортований файл перевіряється на цілісність (SQLite pragma check), необхідні таблиці (`provider_connections`, `provider_nodes`, `combos`, `api_keys`) і розмір (макс. 100 МБ).
 
-**Варіанти використання:**
+**Ключі системи API :** обидва завантаження не містять секрету ключів API, що належать системі (ключі, які функція сервера створює та використовує лише всередині сервера). Натомість файл `.sqlite` та архів містять несекретний маркер, тому після імпортування завантаженого файлу ці ключі більше не можна використовувати (`required_api_key_unavailable`), а функція, яка ними володіє, має зв’язати новий ключ. Відновлення резервної копії сервера за ідентифікатором (`POST /api/db-backups`) зберігає їх. Звичайні ключі API експортуються, як і раніше.
 
-- Перенесення OmniRoute між комп’ютерами
-- Створення зовнішніх резервних копій для аварійного відновлення
-- Обмін конфігураціями між учасниками команди (експортувати все → поділитися архівом)
+**Випадки використання:**
 
----
-
-### Панель налаштувань
-
-Для зручної навігації сторінку налаштувань розділено на **7 вкладок**:
-
-| Вкладка              | Вміст                                                                                                                                                                                                                                           |
-| -------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| **Загальні**         | Системні інструменти сховища, стандартна поведінка, видимість тунелів кінцевих точок                                                                                                                                                            |
-| **Вигляд**           | Керування темою (світла/темна/системна), видимість бічної панелі, перемикачі панелей для карток тунелів Cloudflare/Tailscale/ngrok                                                                                                              |
-| **ШІ**               | Бюджет міркувань (наскрізне передавання / автоматичне видалення / власний / адаптивний — див. [THINKING_BUDGET.md](./THINKING_BUDGET.md)), глобальна системна підказка, статистика кешу підказок                                                |
-| **Безпека**          | Налаштування входу/пароля, контроль доступу за IP-адресами, автентифікація API для `/models`, блокування провайдерів, захист від ін’єкцій у підказки                                                                                            |
-| **Маршрутизація**    | Глобальна стратегія маршрутизації (заповнення першого / циклічна / P2C / випадкова / найменш використовуваний / оптимізована за вартістю), псевдоніми моделей із символами узагальнення, ланцюжки резервування, стандартні параметри комбінацій |
-| **Відмовостійкість** | Черга запитів, пауза для з’єднання, конфігурація автоматичного вимикача провайдера та поведінка очікування завершення паузи                                                                                                                     |
-| **Розширені**        | Глобальна конфігурація проксі (HTTP/SOCKS5), перевизначення проксі для окремих провайдерів                                                                                                                                                      |
-
-У розділі «Загальні» більше не дублюються доступні лише для читання примітки щодо журналювання та кешу. Налаштування зберігання й
-оптимізації бази даних зберігаються через `/api/settings/database`; для ручного очищення кешу використовується
-`DELETE /api/cache`. Обмеження кількості рядків у журналах запитів і проксі керуються змінними
-`CALL_LOGS_TABLE_MAX_ROWS` та `PROXY_LOGS_TABLE_MAX_ROWS`.
+- Перенесення OmniRoute між машинами
+- Створіть зовнішні резервні копії для аварійного відновлення
+- Поділитися конфігураціями між членами команди (експортувати весь архів обміну → )
 
 ---
 
-### Керування витратами та бюджетом
+### Інформаційна панель налаштувань
 
-Доступне через **Панель керування → Витрати**.
+Сторінка налаштувань організована в** 7 вкладок** для зручної навігації:
 
-| Вкладка    | Призначення                                                                                                                 |
-| ---------- | --------------------------------------------------------------------------------------------------------------------------- |
-| **Бюджет** | Установлення лімітів витрат для кожного ключа API з добовими/тижневими/місячними бюджетами та відстеженням у реальному часі |
-| **Ціни**   | Перегляд і редагування записів про ціни моделей — вартість за 1 тис. вхідних/вихідних токенів для кожного провайдера        |
+| вкладка              | Зміст                                                                                                                                                                                                          |
+| -------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| **Загальний**        | Інструменти системного зберігання, поведінка за замовчуванням, видимість тунелю кінцевої точки                                                                                                                 |
+| **Зовнішній вигляд** | Елементи керування темою (light/dark/system), видимість бічної панелі, перемикачі панелей для карток тунелю Cloudflare/Tailscale/ngrok                                                                         |
+| **AI**               | Бюджет мислення (перехідний / автоматичне видалення / спеціальний / адаптивний — див. [THINKING_BUDGET.md](./THINKING_BUDGET.md) ), глобальна системна підказка, підказка про кеш-статистику                   |
+| **Безпека**          | Налаштування Login/Password, контроль доступу IP, автентифікація API для `/models`, блокування постачальника, захист підказок                                                                                  |
+| **Маршрутизація**    | Глобальна стратегія маршрутизації (Fill First / Round Robin / P2C / Random / Least Used / Cost Optimized), псевдоніми моделей зі знаком підстановки, резервні ланцюжки, комбіновані параметри за замовчуванням |
+| **Стійкість**        | Черга запитів, час відновлення з’єднання, конфігурація вимикача постачальника та поведінка очікування відновлення                                                                                              |
+| **Просунутий**       | Глобальна конфігурація проксі (HTTP/SOCKS5), заміна проксі для кожного постачальника                                                                                                                           |
+
+Загальне більше не дублює журналювання лише для читання та кешування нотаток. Параметри зберігання та оптимізації бази даних зберігаються через `/api/settings/database`; ручне очищення кешу використовує `DELETE /api/cache`. Обмеження рядків журналу запитів і проксі-серверів контролюються `CALL_LOGS_TABLE_MAX_ROWS` і `PROXY_LOGS_TABLE_MAX_ROWS`.
+
+---
+
+### Управління витратами та бюджетом
+
+Доступ через** Витрати на інформаційну панель →** .
+
+| вкладка           | призначення                                                                                                    |
+| ----------------- | -------------------------------------------------------------------------------------------------------------- |
+| **Бюджет**        | Встановіть ліміти витрат на ключ API за допомогою бюджетів daily/weekly/monthly і відстеження в реальному часі |
+| **Ціноутворення** | Перегляд і редагування записів моделі ціноутворення — вартість за 1 тис. токенів input/output на постачальника |
 
 ```bash
-# API: установити бюджет
+# API: Set a budget
 curl -X POST http://localhost:20128/api/usage/budget \
   -H "Content-Type: application/json" \
   -d '{"keyId": "key-123", "limit": 50.00, "period": "monthly"}'
 
-# API: отримати поточний стан бюджету
+# API: Get current budget status
 curl http://localhost:20128/api/usage/budget
 ```
 
-**Відстеження витрат:** Кожен запит реєструє використання токенів і розраховує вартість за таблицею цін. Переглядайте розподіл у розділі **Панель керування → Використання** за постачальником, моделлю та ключем API.
+**Відстеження витрат:** Кожен запит реєструє використання токенів і розраховує вартість за допомогою таблиці цін. Переглянути розбивки в** Інформаційна панель використання →** за постачальником, моделлю та ключем API.
 
 ---
 
-### Транскрибування аудіо
+### Транскрипція аудіо
 
-OmniRoute підтримує транскрибування аудіо через сумісну з OpenAI кінцеву точку:
+OmniRoute підтримує транскрипцію аудіо через кінцеву точку, сумісну з OpenAI:
 
 ```bash
 POST /v1/audio/transcriptions
 Authorization: Bearer your-api-key
 Content-Type: multipart/form-data
 
-# Приклад із curl
+# Example with curl
 curl -X POST http://localhost:20128/v1/audio/transcriptions \
   -H "Authorization: Bearer your-api-key" \
   -F "file=@audio.mp3" \
   -F "model=openai/whisper-1"
 ```
 
-`deepgram/nova-3` — це нативний маршрут Deepgram, для якого потрібен ключ API Deepgram.
-Якщо налаштовано лише OpenRouter, використовуйте `openrouter/deepgram/nova-3`.
+`deepgram/nova-3` є рідним маршрутом Deepgram і потребує ключа Deepgram API. Якщо налаштовано лише OpenRouter, використовуйте `openrouter/deepgram/nova-3`.
 
-Постачальники **перетворення мовлення на текст (транскрибування)**:
+**Перетворення мови в текст (транскрипція)** провайдери:
 
-- `openai/` (сумісний із Whisper)
+- `openai/` (сумісний з Whisper)
 - `groq/` (Groq Whisper Turbo)
 - `deepgram/` (сімейство Nova)
 - `assemblyai/`
-- `nvidia/` (Parakeet, Canary)
-- `huggingface/` (варіанти Whisper)
+- `nvidia/` (папуга, канарка)
+- `huggingface/` (варіанти пошепки)
 - `qwen/`
 
-Постачальники **перетворення тексту на мовлення (`POST /v1/audio/speech`)**:
+**Синтез мовлення (`POST /v1/audio/speech`)** провайдери:
 
-- `openai/` (tts-1, tts-1-hd)
+- `openai/` (OpenAI вимикає свої мовні моделі 06.01.2027)
 - `hyperbolic/`
-- `deepgram/` (Aura)
-- `nvidia/` (Magpie TTS)
+- `deepgram/` (аура)
+- `nvidia/` (Сорока TTS)
 - `elevenlabs/`
 - `huggingface/`
 - `inworld/`
@@ -1065,74 +1162,63 @@ curl -X POST http://localhost:20128/v1/audio/transcriptions \
 - `coqui/`, `tortoise/`
 - `qwen/`
 
-Підтримувані аудіоформати для транскрибування: `mp3`, `wav`, `m4a`, `flac`, `ogg`, `webm`. Вихідні формати TTS залежать від постачальника (mp3, wav, opus, pcm, mulaw).
+Підтримувані аудіоформати для транскрипції: `mp3`, `wav`, `m4a`, `flac`, `ogg`, `webm`. Вихідні формати TTS залежать від постачальника (mp3, wav, opus, pcm, mulaw).
 
 ---
 
-### Стратегії балансування комбінацій
+### Комбіновані стратегії балансування
 
-Налаштовуйте балансування для кожної комбінації в розділі **Панель керування → Комбінації → Створити/редагувати → Стратегія**.
+Налаштуйте балансування для комбо** Dashboard → Combos → Create/Edit → Стратегія** .
 
-| Стратегія                    | Опис                                                                                                 |
-| ---------------------------- | ---------------------------------------------------------------------------------------------------- |
-| **Циклічна**                 | Послідовно перебирає моделі                                                                          |
-| **Пріоритетна**              | Завжди спочатку використовує першу модель; переходить до резервної лише в разі помилки               |
-| **Випадкова**                | Для кожного запиту вибирає випадкову модель із комбінації                                            |
-| **Зважена**                  | Розподіляє запити пропорційно до ваг, призначених кожній моделі                                      |
-| **Найменш використовувана**  | Спрямовує запит до моделі з найменшою кількістю нещодавніх запитів (використовує метрики комбінації) |
-| **Оптимізована за вартістю** | Спрямовує запит до найдешевшої доступної моделі (використовує таблицю цін)                           |
+| Стратегія                     | опис                                                                                           |
+| ----------------------------- | ---------------------------------------------------------------------------------------------- |
+| **Кругова система**           | Послідовно обертається моделями                                                                |
+| **Пріоритет**                 | Завжди пробує першу модель; повертається лише в разі помилки                                   |
+| **Випадковий**                | Вибирає випадкову модель із комбо для кожного запиту                                           |
+| **Зважений**                  | Маршрути пропорційно на основі призначених ваг для кожної моделі                               |
+| **Найменш використовуваний**  | Маршрути до моделі з найменшою кількістю останніх запитів (використовує комбіновані показники) |
+| **Оптимізовано за витратами** | Маршрути до найдешевшої доступної моделі (використовується таблиця цін)                        |
 
-Глобальні типові параметри комбінацій можна встановити в розділі **Панель керування → Налаштування → Маршрутизація → Типові параметри комбінацій**.
-За замовчуванням тайм-аути цілей комбінації успадковують поточний тайм-аут запиту. Використовуйте **Тайм-аут цілі
-(секунди)** у типових параметрах комбінацій або для окремої комбінації лише тоді, коли коротше обмеження для кожної цілі має
-швидше активувати перехід до резервного варіанта.
+Можна встановити глобальні стандартні параметри комбо** Інформаційна панель → Settings → Routing → Combo Defaults** . Комбіновані цільові тайм-аути за замовчуванням успадковують поточний тайм-аут запиту. використання** Цільовий час очікування (секунди)** на комбо за замовчуванням або окреме комбо лише тоді, коли менший ліміт на ціль повинен ініціювати швидший відкат.
 
-Оптимізації комбінацій із нульовою затримкою потребують явного ввімкнення. Залиште **Оптимізації з нульовою затримкою** вимкненими, щоб
-запобігти ситуаціям, коли ці функції зменшення затримки запускають паралельні перегони між резервними цілями, пропускають цілі на основі
-історії TTFT або стискають резервні запити; увімкнення дозволяє налаштоване дублювання запитів, прогнозовані пропуски за TTFT
-і проактивне стискання резервних запитів, жертвуючи точністю маршрутизації та запитів заради зменшення
-затримки у гірших випадках.
+Комбінована оптимізація без затримки доступна. Залиште** Оптимізація без затримки** вимкнено, щоб запобігти цим функціям затримки перегони резервних цілей, пропускання цілей на основі історії TTFT або стиснення резервних запитів; його ввімкнення дозволяє налаштувати хеджування, передбачувані пропуски TTFT і проактивне резервне стиснення для обміну точністю routing/request на меншу затримку хвоста.
 
-Вимкніть **Буфер токенів міркування**, якщо постачальники верхнього рівня вимагають суворих обмежень
-`max_tokens` / `maxOutputTokens`. Коли цю функцію ввімкнено, маршрутизація комбінацій додає резерв для моделей міркування
-лише для моделей із відомим обмеженням вихідних даних і не змінює клієнтський ліміт токенів, якщо
-безпечне буферизоване значення перевищуватиме це обмеження. Якщо клієнтський ліміт уже перевищує відоме обмеження,
-OmniRoute зменшує його до цього обмеження перед надсиланням запиту постачальнику верхнього рівня.
+Вимкнути** Буфер маркера міркування** коли провайдери висхідного потоку вимагають суворих обмежень `max_tokens` / `maxOutputTokens`. Якщо ввімкнено, комбінована маршрутизація лише додає резерв для моделі міркування для моделей із відомим обмеженням виводу та залишає ліміт маркерів клієнта незмінним, якщо безпечне буферизоване значення перевищить це обмеження. Якщо ліміт клієнта вже перевищує відомий ліміт, OmniRoute обмежує його до цього ліміту перед тим, як надсилати висхідний запит.
 
 ---
 
-### Панель стану системи
+### Інформаційна панель здоров'я
 
-Доступна через **Панель керування → Стан системи**. Огляд стану системи в реальному часі з 6 картками:
+Доступ через** Інформаційна панель → Health** . Огляд стану системи в реальному часі з 6 картками:
 
-| Картка                  | Що вона показує                                                                      |
-| ----------------------- | ------------------------------------------------------------------------------------ |
-| **Стан системи**        | Час безперервної роботи, версію, використання пам’яті, каталог даних                 |
-| **Стан постачальників** | Глобальний стан виконання запобіжників постачальників                                |
-| **Обмеження частоти**   | Активні періоди очікування підключень для кожного облікового запису із залишком часу |
-| **Активні блокування**  | Активні блокування на рівні моделей і тимчасові виключення                           |
-| **Кеш сигнатур**        | Статистику кешу дедуплікації (активні ключі, частота влучань)                        |
-| **Телеметрія затримки** | Агреговані значення затримки p50/p95/p99 для кожного постачальника                   |
+| картка                     | Що це показує                                                                 |
+| -------------------------- | ----------------------------------------------------------------------------- |
+| **Статус системи**         | Час роботи, версія, використання пам’яті, каталог даних                       |
+| **Здоров'я постачальника** | Стан автоматичного вимикача глобального постачальника                         |
+| **Обмеження швидкості**    | Час відновлення активного з’єднання на обліковий запис із часом, що залишився |
+| **Активні блокування**     | Активні блокування на основі моделі та тимчасові виключення                   |
+| **Кеш підписів**           | Статистика кешу дедуплікації (активні ключі, частота звернень)                |
+| **Телеметрія затримки**    | агрегування часу затримки p50/p95/p99 для кожного постачальника               |
 
-**Професійна порада:** Сторінка стану системи автоматично оновлюється кожні 10 секунд. Використовуйте картку запобіжника, щоб визначити, у яких постачальників виникають проблеми.
+**Порада професіонала:** Сторінка Health автоматично оновлюється кожні 10 секунд. Використовуйте картку автоматичного вимикача, щоб визначити, які постачальники мають проблеми.
 
 ---
 
-## 🤖 Автоматична маршрутизація (без налаштування)
+## 🤖 Auto-Routing (Zero-config)
 
-OmniRoute постачається з **автоматичним маршрутизатором на основі оцінювання**, який вибирає найкращу модель для кожного запиту серед усіх підключених провайдерів — не потрібно підтримувати жодних комбінацій. Просто надішліть запит з одним із префіксів `auto/*`, і OmniRoute динамічно сформує віртуальну комбінацію, оцінюючи кандидатів за затримкою, вартістю, частотою успішних запитів, відповідністю контексту, придатністю моделі до завдання, нещодавніми збоями, квотою та станом автоматичного вимикача.
+OmniRoute поставляється з a** автоматичний маршрутизатор, керований балами** який вибирає найкращу модель для кожного запиту через кожного підключеного постачальника — жодного комбо для підтримки. Просто надішліть запит з одним із префіксів `auto/*`, і OmniRoute миттєво збере віртуальну комбінацію, оцінюючи кандидатів за затримкою, вартістю, відсотком успіху, відповідністю контексту, придатністю моделі для завдання, останніми збоями, квотою та станом автоматичного вимикача.
 
-| Префікс        | Що оптимізує                                                                                                                 |
-| -------------- | ---------------------------------------------------------------------------------------------------------------------------- |
-| `auto`         | Збалансований варіант за замовчуванням (затримка × вартість × частота успішних запитів)                                      |
-| `auto/coding`  | Завдання програмування: надає перевагу Claude, GPT-5, GLM, Kimi, Qwen Coder, моделям DeepSeek для програмування              |
-| `auto/cheap`   | Найнижча вартість за токен, допускає вищу затримку                                                                           |
-| `auto/fast`    | Найнижча затримка, ігнорує вартість                                                                                          |
-| `auto/offline` | Лише локальні провайдери (Ollama, vLLM, llama.cpp) — корисно для ізольованих середовищ                                       |
-| `auto/smart`   | Пріоритет якості міркувань (Opus, GPT-5 xhigh, R1, GLM 5.1 reasoning)                                                        |
-| `auto/lkgp`    | «Останній відомий справний провайдер» — закріплює останнього успішного провайдера, а потім переходить до правил резервування |
+| Префікс        | Оптимізує для                                                                                                                                  |
+| -------------- | ---------------------------------------------------------------------------------------------------------------------------------------------- |
+| `auto`         | Збалансоване за умовчанням (затримка × cost × коефіцієнт успіху)                                                                               |
+| `auto/coding`  | Завдання з програмування: надає перевагу Claude, GPT-5, GLM, Kimi, Qwen Coder, DeepSeek coders                                                 |
+| `auto/cheap`   | Найнижчий $/токен, допускає високу затримку                                                                                                    |
+| `auto/fast`    | Найменша затримка, ігнорує вартість                                                                                                            |
+| `auto/offline` | Надає перевагу запасу квот і обмеження швидкості (пакет `offline-friendly` ). Не лише локально: запити надходять до підключених постачальників |
+| `auto/smart`   | Спершу якість міркування (Opus, GPT-5 xhigh, R1, міркування GLM 5.1)                                                                           |
+| `auto/lkgp`    | «Останній відомий хороший постачальник» — прикріплює до останнього успішного постачальника, а потім повертається до правил                     |
 
-Приклад:
+приклад:
 
 ```bash
 curl -X POST http://localhost:20128/v1/chat/completions \
@@ -1140,12 +1226,12 @@ curl -X POST http://localhost:20128/v1/chat/completions \
   -H "Content-Type: application/json" \
   -d '{
     "model": "auto/coding",
-    "messages": [{ "role": "user", "content": "Рефакторизуй цю функцію Python" }],
+    "messages": [{ "role": "user", "content": "Refactor this Python function" }],
     "stream": true
   }'
 ```
 
-Повний опис автоматичного маршрутизатора наведено в [AUTO-COMBO.md](../routing/AUTO-COMBO.md), зокрема як налаштовувати ваги оцінювання, додавати провайдерів до чорного списку та переглядати рішення щодо маршрутизації в розділі **Панель керування → Автоматична комбінація**.
+Автоматичний маршрутизатор повністю описано в [AUTO-COMBO.md](../routing/AUTO-COMBO.md) — включаючи те, як налаштувати вагові показники, постачальників у чорний список і перевірити рішення щодо маршрутизації в** Приладова панель → Auto Combo** .
 
 ---
 
@@ -1269,32 +1355,34 @@ curl -X POST http://localhost:20128/api/keys -H "Authorization: Bearer $OMNIROUT
 
 ## 💻 Внутрішній CLI
 
-OmniRoute постачається з внутрішнім CLI (`omniroute …`) для налаштування, діагностики та керування під час виконання. Він **відрізняється від сторінки «Інструменти CLI» на панелі керування**, де налаштовуються сторонні CLI (Claude Code, Cursor, Codex, Cline, …), щоб вони могли взаємодіяти з OmniRoute.
+OmniRoute постачає внутрішній CLI (`omniroute …`) для налаштування, діагностики та контролю виконання. Це є** окремо від сторінки «Інструменти CLI » на інформаційній панелі** , який налаштовує сторонній CLIs (Claude Code, Cursor, Codex, Cline, …), щоб вони могли спілкуватися з OmniRoute.
 
 ```bash
-omniroute setup                    # Інтерактивний майстер (пароль, провайдери, комбінації)
-omniroute setup --non-interactive  # Підходить для CI
-omniroute doctor                   # Діагностика стану (каталог даних, БД, провайдери, порти)
-omniroute providers available      # Показати підтримуваних провайдерів
-omniroute providers list           # Показати налаштовані підключення
-omniroute providers test <id>      # Перевірити підключення до провайдера в реальному часі
-omniroute combos list              # Показати комбінації
-omniroute combos switch <name>     # Установити стандартну комбінацію
-omniroute models                   # Показати доступні моделі (--json, --search)
-omniroute keys add | list | remove # Керувати ключами API з термінала
-omniroute backup                   # Створити знімок конфігурації та БД
-omniroute restore [<timestamp>]    # Відновити зі знімка
-omniroute health                   # Докладний стан (запобіжники, кеш, пам’ять)
-omniroute quota                    # Використання квоти провайдера
-omniroute mcp status               # Стан сервера MCP
-omniroute a2a status               # Стан сервера A2A
-omniroute tunnel list|create|stop  # Тунелі Cloudflare/Tailscale/ngrok
-omniroute reset-password           # Скинути пароль адміністратора
-omniroute --mcp                    # Запустити сервер MCP через stdio
-omniroute --port 3000              # Запустити сервер на власному порту
+omniroute setup                    # Interactive wizard (password, providers, combos)
+omniroute setup --non-interactive  # CI-friendly
+omniroute doctor                   # Local diagnostics (config, DB, ports, Node runtime, native deps)
+omniroute chat "<prompt>"          # One-shot chat prompt (also --file / --stdin)
+omniroute repl                     # Interactive terminal chat (/model, /combo, /skill, /memory)
+omniroute providers available      # List supported providers
+omniroute providers list           # List configured connections
+omniroute providers test <id>      # Live test a provider connection
+omniroute combos list              # List combos
+omniroute combos switch <name>     # Set default combo
+omniroute models                   # List available models (--json, --search)
+omniroute keys add | list | remove # Manage API keys from the terminal
+omniroute backup                   # Snapshot config + DB
+omniroute restore [<timestamp>]    # Restore from a snapshot
+omniroute health                   # Detailed health (breakers, cache, memory)
+omniroute quota                    # Provider quota usage
+omniroute mcp status               # MCP server status
+omniroute a2a status               # A2A server status
+omniroute tunnel list|create|stop  # Cloudflare/Tailscale/ngrok tunnels
+omniroute reset-password           # Reset the admin password
+omniroute --mcp                    # Start MCP server over stdio
+omniroute --port 3000              # Start the server on a custom port
 ```
 
-Порада: поєднайте `omniroute doctor --json` зі своїм інструментом моніторингу, щоб отримувати сповіщення про несправні підключення до провайдерів.
+Порада: об’єднайте `omniroute doctor --json` зі своїм інструментом моніторингу, щоб сповіщати про несправну локальну установку. `doctor` не перевіряє підключення провайдера; використовуйте для цього `omniroute providers test <id>`.
 
 ---
 

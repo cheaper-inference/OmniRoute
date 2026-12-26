@@ -1,6 +1,18 @@
 "use client";
 import { useState } from "react";
 import { useTranslations } from "next-intl";
+import {
+  Table,
+  TableBody,
+  TableCell,
+  TableHead,
+  TableHeader,
+  TableRow,
+} from "@omniroute/ui-kit/table";
+import Button from "@/shared/components/Button";
+import GuardedAction from "@/shared/components/GuardedAction";
+import Input from "@/shared/components/Input";
+import NumberInput from "@/shared/components/NumberInput";
 
 interface Row {
   engine: string;
@@ -85,46 +97,45 @@ function VerifyControls({
   const t = useTranslations("compressionStudio");
   return (
     <>
-      <label className="text-[10px]">
-        {t("provider")}
-        <input
-          className="ml-1 w-24 rounded border px-1 text-xs"
-          value={provider}
-          onChange={(e) => onProvider(e.target.value)}
-        />
-      </label>
-      <label className="text-[10px]">
-        {t("judgeModel")}
-        <input
-          data-testid="verify-model"
-          className="ml-1 w-32 rounded border px-1 text-xs"
-          value={judgeModel}
-          onChange={(e) => onJudgeModel(e.target.value)}
-          placeholder={t("judgeModelPlaceholder")}
-        />
-      </label>
-      <label className="text-[10px]">
-        {t("maxCostUsd")}
-        <input
-          type="number"
-          step="0.01"
-          min="0"
-          className="ml-1 w-16 rounded border px-1 text-xs"
-          value={capUsd}
-          onChange={(e) => onCapUsd(Number(e.target.value))}
-        />
-      </label>
-      <button
+      <Input
+        label={t("provider")}
+        className="w-28"
+        size="xs"
+        value={provider}
+        onChange={(e) => onProvider(e.target.value)}
+      />
+      <Input
+        label={t("judgeModel")}
+        data-testid="verify-model"
+        className="w-40"
+        size="xs"
+        value={judgeModel}
+        onChange={(e) => onJudgeModel(e.target.value)}
+        placeholder={t("judgeModelPlaceholder")}
+      />
+      <NumberInput
+        label={t("maxCostUsd")}
+        size="xs"
+        step={0.01}
+        min={0}
+        className="w-24"
+        value={capUsd}
+        onValueChange={(cap) => onCapUsd(cap ?? 0)}
+      />
+      <GuardedAction
+        variant="secondary"
+        size="sm"
+        icon="balance"
         data-testid="verify-all"
         onClick={onVerify}
-        disabled={verifying || !judgeModel}
-        title={!judgeModel ? t("enterJudgeModel") : undefined}
-        className="rounded bg-purple-500/30 px-3 py-1 text-sm disabled:opacity-40"
+        loading={verifying}
+        disabled={verifying}
+        reason={!judgeModel ? t("enterJudgeModel") : undefined}
       >
-        {verifying ? t("verifying") : `⚖ ${t("verifyAll")}`}
-      </button>
+        {verifying ? t("verifying") : t("verifyAll")}
+      </GuardedAction>
       {spent !== null && (
-        <span className="text-[10px] opacity-70">
+        <span className="text-3xs text-text-muted">
           {t("spent", { spent: spent.toFixed(3), cap: capUsd.toFixed(2) })}
           {capped ? ` · ${t("capReached")}` : ""}
         </span>
@@ -142,33 +153,38 @@ function ComparisonTable({
 }) {
   const t = useTranslations("compressionStudio");
   return (
-    <table className="w-full text-xs">
-      <thead>
-        <tr className="text-left opacity-60">
-          <th>{t("engine")}</th>
-          <th>{t("savings")}</th>
-          <th>{t("retention")}</th>
-          <th>{t("outputTokensShort")}</th>
-          <th>{t("fidelity")}</th>
-        </tr>
-      </thead>
-      <tbody>
+    <Table
+      scrollbarLabel={t("compareTab")}
+      scrollLabel={t("compareTab")}
+      density="compact"
+      className="min-w-0"
+    >
+      <TableHeader>
+        <TableRow>
+          <TableHead>{t("engine")}</TableHead>
+          <TableHead>{t("savings")}</TableHead>
+          <TableHead>{t("retention")}</TableHead>
+          <TableHead>{t("outputTokensShort")}</TableHead>
+          <TableHead>{t("fidelity")}</TableHead>
+        </TableRow>
+      </TableHeader>
+      <TableBody>
         {rows.map((row) => {
           const verdict = verdicts[row.engine];
           return (
-            <tr key={row.engine} data-testid="compare-row" className="border-b">
-              <td className="font-semibold">{row.engine}</td>
-              <td>−{row.meanSavingsPercent.toFixed(0)}%</td>
-              <td>{Math.round(row.meanRetention * 100)}%</td>
-              <td>{row.totalCompressedTokens}</td>
-              <td data-testid="verify-verdict">
+            <TableRow key={row.engine} data-testid="compare-row">
+              <TableCell>{row.engine}</TableCell>
+              <TableCell>−{row.meanSavingsPercent.toFixed(0)}%</TableCell>
+              <TableCell>{Math.round(row.meanRetention * 100)}%</TableCell>
+              <TableCell>{row.totalCompressedTokens}</TableCell>
+              <TableCell data-testid="verify-verdict">
                 {verdict ? (verdict.skippedCapped ? "—(cap)" : (verdict.verdict ?? "?")) : ""}
-              </td>
-            </tr>
+              </TableCell>
+            </TableRow>
           );
         })}
-      </tbody>
-    </table>
+      </TableBody>
+    </Table>
   );
 }
 
@@ -219,14 +235,16 @@ export function CompareView({ text }: CompareViewProps) {
   return (
     <div className="flex flex-col gap-3">
       <div className="flex flex-wrap items-end gap-2">
-        <button
+        <Button
+          variant="primary"
+          size="sm"
           data-testid="compare-load"
           onClick={load}
+          loading={loading}
           disabled={loading}
-          className="rounded bg-blue-500/30 px-3 py-1 text-sm"
         >
           {loading ? t("running") : t("loadAb")}
-        </button>
+        </Button>
         {rows.length > 0 && (
           <VerifyControls
             provider={provider}

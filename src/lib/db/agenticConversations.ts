@@ -20,7 +20,9 @@
  */
 
 import { v4 as uuidv4 } from "uuid";
+import { logicalCallSql } from "./logicalCallSql";
 import { getDbInstance } from "./core";
+import { MULTI_TURN_CONVERSATION_COUNT_SQL } from "./multiTurnConversationSql";
 
 export interface AgenticConversationRow {
   id: string;
@@ -76,15 +78,61 @@ export function createAgenticConversation(input: {
   };
 }
 
+/**
+ * SQL behind findAgenticConversationsByFingerprint. Param: the fingerprint hash. Exported so
+ * the migration test can assert its plan reads idx_agentic_conversations_fingerprint_last_seen
+ * (migration 20261117112335) instead of sorting the whole fingerprint bucket.
+ */
+export const RECENT_BY_FINGERPRINT_SQL = `SELECT * FROM agentic_conversations WHERE fingerprint_hash = ? ORDER BY last_seen_at DESC LIMIT 20`;
+
 export function findAgenticConversationsByFingerprint(
   fingerprintHash: string
 ): AgenticConversationRow[] {
   const db = getDbInstance();
+  const rows = db.prepare(RECENT_BY_FINGERPRINT_SQL).all(fingerprintHash);
+  return rows.map(toRow);
+}
+
+/**
+ * SQL behind findAgenticConversationsByContent for `probeCount` content hashes. Params, in
+ * order: the hashes, the fingerprint hash, the scan limit, the result limit. Exported so
+ * the migration test can assert its plan uses idx_turn_nodes_content_hash (migration 211):
+ * without it each correlated probe filters a conversation's nodes row by row.
+ */
+export function contentCandidatesSql(probeCount: number): string {
+  const placeholders = Array.from({ length: probeCount }, () => "?").join(", ");
+  return `SELECT c.*, (
+         SELECT COUNT(DISTINCT n.content_hash) FROM conversation_turn_nodes n
+         WHERE n.conversation_id = c.id AND n.content_hash IN (${placeholders})
+       ) AS hits
+       FROM (
+         SELECT * FROM agentic_conversations WHERE fingerprint_hash = ?
+         ORDER BY last_seen_at DESC LIMIT ?
+       ) c
+       WHERE hits > 0
+       ORDER BY hits DESC, c.last_seen_at DESC
+       LIMIT ?`;
+}
+
+/**
+ * Conversations in a fingerprint bucket that already hold some of the given turns, best
+ * first: most matching turns, then most recently seen. Only the bucket's `scanLimit` most
+ * recently seen conversations are probed, through the (conversation_id, content_hash)
+ * index. Unlike the plain recency window above, a busy bucket (many parallel agents on
+ * one key or session) cannot push a conversation out of the candidates as long as it is
+ * among the bucket's recent `scanLimit`. The index was dropped by migration 201 and
+ * recreated by 211 for this query (see contentCandidatesSql).
+ */
+export function findAgenticConversationsByContent(
+  fingerprintHash: string,
+  contentHashes: string[],
+  { scanLimit = 500, limit = 20 }: { scanLimit?: number; limit?: number } = {}
+): AgenticConversationRow[] {
+  if (contentHashes.length === 0) return [];
+  const db = getDbInstance();
   const rows = db
-    .prepare(
-      `SELECT * FROM agentic_conversations WHERE fingerprint_hash = ? ORDER BY last_seen_at DESC LIMIT 20`
-    )
-    .all(fingerprintHash);
+    .prepare(contentCandidatesSql(contentHashes.length))
+    .all(...contentHashes, fingerprintHash, scanLimit, limit);
   return rows.map(toRow);
 }
 
@@ -307,7 +355,9 @@ export function resolveCallLogIdsByCorrelationIds(correlationIds: string[]): Map
   const db = getDbInstance();
   const placeholders = unique.map(() => "?").join(",");
   const rows = db
-    .prepare(`SELECT id, correlation_id FROM call_logs WHERE correlation_id IN (${placeholders})`)
+    .prepare(
+      `SELECT id, correlation_id FROM call_logs WHERE ${logicalCallSql()} AND correlation_id IN (${placeholders})`
+    )
     .all(...unique);
   for (const r of rows) {
     const rec = asRecord(r);
@@ -391,19 +441,27 @@ export function listMultiTurnConversations(
     offset?: number;
   } = {}
 ): { rows: MultiTurnConversationRow[]; total: number } {
+  const limit = Math.max(1, Math.min(filter.limit ?? 50, 200));
+  const offset = Math.max(0, filter.offset ?? 0);
+  const total = countMultiTurnConversations();
+  const rows = listMultiTurnConversationPage({ limit, offset });
+  return { total, rows };
+}
+
+/** The list total on the calling thread: the query walks every conversation's turn nodes. */
+export function countMultiTurnConversations(): number {
+  const db = getDbInstance();
+  const total = asRecord(db.prepare(MULTI_TURN_CONVERSATION_COUNT_SQL).get()).c as number;
+  return Number(total ?? 0);
+}
+
+/** One page of listMultiTurnConversations without the total; the page query stays cheap. */
+export function listMultiTurnConversationPage(
+  filter: { limit?: number; offset?: number } = {}
+): MultiTurnConversationRow[] {
   const db = getDbInstance();
   const limit = Math.max(1, Math.min(filter.limit ?? 50, 200));
   const offset = Math.max(0, filter.offset ?? 0);
-
-  const total = asRecord(
-    db
-      .prepare(
-        `SELECT COUNT(*) as c FROM agentic_conversations ac
-         WHERE (SELECT COUNT(*) FROM conversation_turn_nodes n WHERE n.conversation_id = ac.id) >= 2`
-      )
-      .get()
-  ).c as number;
-
   const rows = db
     .prepare(
       `${MULTI_TURN_CONVERSATION_SELECT}
@@ -412,11 +470,7 @@ export function listMultiTurnConversations(
        LIMIT ? OFFSET ?`
     )
     .all(limit, offset);
-
-  return {
-    total: Number(total ?? 0),
-    rows: rows.map(toMultiTurnConversationRow),
-  };
+  return rows.map(toMultiTurnConversationRow);
 }
 
 function toMultiTurnConversationRow(value: unknown): MultiTurnConversationRow {

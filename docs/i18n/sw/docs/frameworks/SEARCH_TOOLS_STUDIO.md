@@ -38,34 +38,34 @@ Studio yenye vichupo vitatu inayounganisha utafutaji wa wavuti, uchambuaji wa ma
 
 ### Kichupo cha Utafutaji
 
-Huboresha `SearchForm` + `ResultsPanel` + `RerankPanel` zilizopo kuwa kichupo:
+Hubadilisha `SearchForm` + `ResultsPanel` + `RerankPanel` iliyopo kuwa kichupo:
 
-- Hoja → matokeo (kichwa, URL, dondoo, alama ya uhusiano).
-- Metadata ya mtoa huduma katika kidirisha cha Usanidi (gharama, mgao, hali).
-- Sehemu ya kupanga upya: chagua muundo wa kupanga upya, panga upya matokeo, onyesha `positionDelta`.
-- Hali tupu yenye CTA wakati hakuna watoa huduma za utafutaji waliosanidiwa.
+- Matokeo ya swali → (kichwa, URL, snippet, alama ya umuhimu).
+- Metadata ya mtoaji kwenye kidirisha cha Config (gharama, kiasi, hali).
+- Sehemu ya kuweka upya nafasi: chagua muundo upya, panga upya matokeo, onyesha `positionDelta`.
+- Hali tupu na CTA wakati hakuna watoa huduma za utafutaji waliosanidiwa.
 - Historia ya utafutaji kupitia `SearchHistory.tsx`.
-- Huita `POST /v1/search` (endpoint iliyopo, hakuna mabadiliko).
+- Inapiga `POST /v1/search` (mwisho uliopo, hakuna mabadiliko).
 
-### Kichupo cha Uchambuaji
+### Kichupo cha Scrape
 
-Kichupo kipya cha kutoa maudhui kutoka URL kupitia `POST /v1/web/fetch` (iliyoundwa katika mpango wa 05):
+Kichupo kipya cha kutoa maudhui kutoka kwa URL kupitia `POST /v1/web/fetch` (kilichoundwa katika mpango 05):
 
-- Ingizo: URL + swichi ya ukurasa mzima + kiteuzi cha umbizo (markdown / maandishi / HTML).
-- Wasilisha → chota → onyesha `ScrapeResult.tsx`.
-- `ScrapeResult` huonyesha onyesho la awali la markdown + swichi ya maudhui ghafi.
-- Kikomo: ikiwa kiini cha jibu ni zaidi ya **KB 256**, UI huonyesha `(imekatwa, tazama maudhui ghafi)` na kuyafungua katika modali ya Monaco (D21).
-- Kidirisha cha metadata: mtoa huduma (firecrawl/jina-reader/tavily-search/tinyfish/nimble-search/anysearch-search), muda wa kusubiri, gharama, ukubwa wa jibu, idadi ya viungo.
-- Hutumia hook ya `useScrapeFetch.ts`.
+- Ingizo: URL + ukurasa mzima geuza kichagua umbizo la + (alama / maandishi / HTML).
+- Wasilisha → leta → toa `ScrapeResult.tsx`.
+- `ScrapeResult` inatoa onyesho la kukagua alama chini + kigeuzi ghafi.
+- Kofia: ikiwa mwili wa majibu >** 256 KB** , UI inaonyesha `(truncated, view raw)` na kufungua mbichi katika modali ya Monaco (D21).
+- Paneli ya metadata: mtoa huduma (firecrawl/jina-reader/tavily-search/tinyfish/nimble-search/anysearch-search/parallel-search/keenable-search), muda wa kusubiri, gharama, ukubwa wa majibu, hesabu ya viungo.
+- Inatumia ndoano `useScrapeFetch.ts`.
 
-### Kichupo cha Ulinganishaji
+### Linganisha Tab
 
-Huendesha hoja/URL ileile kwa hadi **watoa huduma 4 sambamba** (D22):
+Huendesha query/URL sawa hadi** Watoa huduma 4 sambamba** (D22):
 
-- Safu sambamba kwa kila mtoa huduma.
-- Vipimo: muda wa kusubiri, gharama, idadi ya matokeo, ukubwa wa jibu.
-- Ukokotoaji wa mwingiliano wa URL kwa utafutaji (idadi ya URL zinazofanana dhidi ya matokeo ya awali).
-- Huita `POST /v1/search` (utafutaji) au `POST /v1/web/fetch` (uchambuaji) kwa kila mtoa huduma.
+- Safu wima za kando kwa kila mtoaji.
+- Vipimo: muda wa kusubiri, gharama, hesabu ya matokeo, saizi ya majibu.
+- URL hesabu ya mwingiliano ya utafutaji (idadi ya URLs iliyoshirikiwa dhidi ya matokeo ya awali).
+- Hupiga `POST /v1/search` (tafuta) au `POST /v1/web/fetch` (futa) kwa kila mtoa huduma.
 
 ---
 
@@ -98,15 +98,29 @@ Huendesha hoja/URL ileile kwa hadi **watoa huduma 4 sambamba** (D22):
 
 ---
 
-## Katalogi ya Watoa Huduma
+## Katalogi ya Mtoa huduma
 
-`ProviderCatalog.tsx` huonyesha orodha kamili ya watoa huduma kutoka `GET /api/search/providers`
-(iliyopanuliwa katika F4 ili kujumuisha watoa huduma wa uchotaji):
+### DeepSeek Tafuta na Ulete
 
-| `kind` | `"search"` (watoa huduma 20) au `"fetch"` (firecrawl, jina-reader, tavily-search, tinyfish, nimble-search, anysearch-search) |
+The**DeepSeek Tafuta** kadi iko chini** Watoa Huduma za Utafutaji** kwa `/dashboard/providers`, ikiwa na uwezo wa Kutafuta na Kuleta. Inatumia zana za DeepSeek zinazojitegemea APIs, bila kutegemea muundo wa gumzo wa DeepSeek. Ongeza kitufe cha DeepSeek API kwenye `deepseek-search`, au ruhusu utafutaji na njia za kuleta zitumie tena muunganisho amilifu wa gumzo `deepseek`. Vizuizi vya muunganisho wa ufunguo wa API bado vinatumika kwa njia mbadala hiyo.
 
-Hali **hubainishwa wakati wa ombi** kwa kukagua ikiwa vitambulisho vipo na ikiwa
-funguo zote kwa sasa ziko katika kipindi cha kusubiri.
+`POST /v1/search` hutumia Utafutaji wa DeepSeek pekee wakati ombi linapotaja. Ombi bila `provider` linaendelea kuchagua kati ya watoa huduma wengine wa utafutaji, hata wakati muunganisho DeepSeek unatumika.
+
+Tumia `provider: "deepseek-search"` na `POST /v1/search` au `POST /v1/web/fetch` (inapatikana pia kupitia zana za wavuti MCP zilizopo). Utafutaji pia unakubali ombi alias `deepseek`. Utafutaji unaweza kutumia matokeo ya wavuti, matokeo 1–50, na hoja za herufi 1–128 za Unicode ikijumuisha vichujio. `domain_filter`, `language`, na day/week/month/year `time_range` ramani ili kuwauliza waendeshaji. Waendeshaji swala waliopo wamehifadhiwa. `provider_options` inasaidia `need_content`, `ori_question`, na IP-msingi `localization`; `content_options.full_page` pia huwezesha `need_content`.
+
+Nchi, usawazishaji wa kurasa, safu za kila saa, na `content_options.max_characters` hukataliwa badala ya kupuuzwa kimya kimya. Kuchota kunakubali HTTP(S) URLs bila vitambulisho vilivyopachikwa, hurejesha Markdown pekee, herufi kubwa zilizorejeshwa kwa herufi 100,000, na haitumii kina cha kutambaa au kusubiri viteuzi. Miisho yote miwili ya juu ya mkondo imerekebishwa na uelekezaji kwingine umezimwa ili kulinda ufunguo API.
+
+Gharama ya kila ombi lisilo tupu lililofaulu** $0.00075** , bila kuhesabu matokeo. Matokeo tupu ya utafutaji na kushindwa kugharimu sifuri; majibu ya utafutaji yaliyoakibishwa hayapigi simu nyingine ya juu. Hii ni bei ya API ya pekee: utafutaji wa modeli unapitia zana za upande wa seva za DeepSeek hazitozwi kwa kila ombi (tokeni za mfano pekee ndizo). Tazama [mwongozo rasmi wa Kutafuta na Kuleta](https://api-docs.deepseek.com/guides/search/).
+
+### Jibu la katalogi
+
+`ProviderCatalog.tsx` inafichua orodha kamili ya watoa huduma kutoka `GET /api/search/providers` (iliyopanuliwa katika F4 ili kujumuisha watoa huduma wa kuleta):
+
+| `kind` | `"search"` (watoa huduma 24) au `"fetch"` (firecrawl, jina-reader, tavily-search, tinyfish, nimble-search, anysearch-search, parallel-search, keenable-search) |
+
+Hali ni** inayotokana na wakati wa ombi** kwa kuangalia kama vitambulisho vipo na ikiwa funguo zote ziko katika hali tulivu kwa sasa.
+
+`codex-search` (Codex Web Search) haina ufunguo wake mwenyewe: inatumia tena akaunti iliyounganishwa ya Codex (ChatGPT), kwa hivyo kila utafutaji hutumia kiasi cha usajili ChatGPT na huchukua takriban 10–40 s. Inaendeshwa wakati ombi likiita jina; uteuzi otomatiki unahitaji bendera ya kipengele cha `CODEX_SEARCH_AUTO_FALLBACK_ENABLED` (kuzimwa kwa chaguo-msingi).
 
 ---
 
@@ -118,18 +132,18 @@ Kishikilia nafasi cha ufunguo wa API daima ni `$OMNIROUTE_API_KEY` (D11, kinashi
 
 ---
 
-## Mabadiliko ya Backend
+## Mabadiliko ya Nyuma
 
-Mabadiliko moja tu ya backend yalihitajika kwa kipengele hiki:
+Mabadiliko moja tu ya nyuma yalihitajika kwa kipengele hiki:
 
-### `GET /api/search/providers` Iliyopanuliwa
+### Iliyoongezwa `GET /api/search/providers`
 
-`src/app/api/search/providers/route.ts` ilipanuliwa ili:
+`src/app/api/search/providers/route.ts` iliongezwa hadi kuwa:
 
-- Kujumuisha watoa huduma wote 6 wa uchotaji (`firecrawl`, `jina-reader`, `tavily-search`, `tinyfish`, `nimble-search`, `anysearch-search`) katika safu.
-- Kuongeza `kind: "search" | "fetch"` kwa kila kipengee.
-- Kuongeza `status: "configured" | "missing" | "rate_limited"` inayobainishwa kutokana na hali halisi ya vitambulisho.
-- Kudumisha utangamano wa nyuma — sehemu zilizopo (`id`, `name`, n.k.) hazijabadilishwa.
+- Jumuisha kila mtoaji huduma (`firecrawl`, `jina-reader`, `tavily-search`, `tinyfish`, `nimble-search`, `anysearch-search`, `parallel-search`, `keenable-search`) katika safu.
+- Ongeza `kind: "search" | "fetch"` kwa kila kitu.
+- Ongeza `status: "configured" | "missing" | "rate_limited"` inayotokana na hali ya kitambulisho cha moja kwa moja.
+- Dumisha utangamano wa nyuma — sehemu zilizopo (`id`, `name`, n.k.) bila kubadilika.
 
 ---
 

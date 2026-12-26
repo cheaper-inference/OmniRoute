@@ -4,52 +4,50 @@
 
 ---
 
-> **Sumber acuan:** `src/lib/compliance/`, `src/app/api/compliance/`
-> **Terakhir diperbarui:** 2026-06-28 — v3.8.40
+> **Sumber kebenaran:** `src/lib/compliance/`, `src/app/api/compliance/`
 
-OmniRoute mencatat tindakan administratif, peristiwa autentikasi, perubahan
-siklus hidup kredensial penyedia, dan pemanggilan alat MCP ke tabel audit
-berbasis SQLite. Halaman ini membahas apa saja yang dicatat, lokasi penyimpanannya,
-berapa lama data dipertahankan, bagaimana API key dapat memilih untuk tidak
-dicatat, dan cara mengueri data tersebut.
+OmniRoute mencatat tindakan administratif, peristiwa autentikasi, perubahan siklus hidup kredensial penyedia, dan pemanggilan alat MCP ke tabel audit yang didukung SQLite. Halaman ini mencakup apa yang dicatat, di mana ia berada, berapa lama disimpan, bagaimana kunci API dapat memilih untuk tidak ikut serta, dan cara menanyakan data.
 
-Implementasinya berada di `src/lib/compliance/index.ts` (T-43 — "Kontrol
-Kepatuhan") dan `src/lib/compliance/providerAudit.ts`. Penulisan audit tidak
-pernah melemparkan error: jika terjadi kegagalan, pemanggilan akan diabaikan
-secara diam-diam agar pencatatan audit tidak mengganggu alur permintaan utama.
+Implementasinya ada di `src/lib/compliance/index.ts` (T-43 — "Kontrol Kepatuhan") dan `src/lib/compliance/providerAudit.ts`. Penulisan audit tidak pernah dilakukan: jika ada kegagalan, panggilan akan ditelan secara diam-diam sehingga pencatatan audit tidak dapat memutus aliran permintaan utama.
 
-## Apa Saja yang Dicatat
+## Apa yang Dicatat
 
 ### Peristiwa audit administratif (`audit_log`)
 
-Setiap pemanggilan `logAuditEvent({ action, actor, target, details, ... })`
-menghasilkan satu baris. String tindakan mengikuti pola `domain.verb` (atau
-`domain.verb.outcome`). Jenis tindakan yang telah dikonfirmasi dalam source tree
-meliputi:
+Setiap pemanggilan `logAuditEvent({ action, actor, target, details, ... })` menghasilkan
+satu baris. String tindakan mengikuti pola
+`domain.verb` (atau `domain.verb.outcome`). Jenis tindakan yang dikonfirmasi di dalam pohon kode meliputi:
 
-| Tindakan                             | Sumber                                  |
-| ------------------------------------ | --------------------------------------- |
-| `auth.login.success`                 | `src/app/api/auth/login/route.ts`       |
-| `auth.login.failed`                  | `src/app/api/auth/login/route.ts`       |
-| `auth.login.locked`                  | `src/app/api/auth/login/route.ts`       |
-| `auth.login.error`                   | `src/app/api/auth/login/route.ts`       |
-| `auth.login.misconfigured`           | `src/app/api/auth/login/route.ts`       |
-| `auth.login.setup_required`          | `src/app/api/auth/login/route.ts`       |
-| `auth.logout.success`                | `src/app/api/auth/logout/route.ts`      |
-| `provider.credentials.created`       | `src/app/api/providers/route.ts`        |
-| `provider.credentials.updated`       | `src/app/api/providers/[id]/route.ts`   |
-| `provider.credentials.revoked`       | `src/app/api/providers/[id]/route.ts`   |
-| `provider.credentials.batch_revoked` | `src/app/api/providers/route.ts`        |
-| `sync.token.created`                 | `src/app/api/sync/tokens/route.ts`      |
-| `sync.token.revoked`                 | `src/app/api/sync/tokens/[id]/route.ts` |
-| `compliance.cleanup`                 | `src/lib/compliance/index.ts`           |
+| Tindakan                             | Sumber                                   |
+| ------------------------------------ | ---------------------------------------- |
+| `auth.login.success`                 | `src/app/api/auth/login/route.ts`        |
+| `auth.login.failed`                  | `src/app/api/auth/login/route.ts`        |
+| `auth.login.locked`                  | `src/app/api/auth/login/route.ts`        |
+| `auth.login.error`                   | `src/app/api/auth/login/route.ts`        |
+| `auth.login.misconfigured`           | `src/app/api/auth/login/route.ts`        |
+| `auth.login.setup_required`          | `src/app/api/auth/login/route.ts`        |
+| `auth.logout.success`                | `src/app/api/auth/logout/route.ts`       |
+| `provider.credentials.created`       | `src/app/api/providers/route.ts`         |
+| `provider.credentials.updated`       | `src/app/api/providers/[id]/route.ts`    |
+| `provider.credentials.revoked`       | `src/app/api/providers/[id]/route.ts`    |
+| `provider.credentials.batch_revoked` | `src/app/api/providers/route.ts`         |
+| `sync.token.created`                 | `src/app/api/sync/tokens/route.ts`       |
+| `sync.token.revoked`                 | `src/app/api/sync/tokens/[id]/route.ts`  |
+| `compliance.cleanup`                 | `src/lib/compliance/index.ts`            |
+| `api_key.auth.touch`                 | `src/server/authz/policies/clientApi.ts` |
 
-Setiap entri merekam `action`, `actor` (nilai default-nya adalah `"system"`),
-`target`, `details`/`metadata` (JSON), `ip_address`, `resource_type`, `status`,
-`request_id`, dan `timestamp`. Key sensitif (`apiKey`, `accessToken`,
+Setiap entri merekam `action`, `actor` (defaultnya `"system"`), `target`,
+`details`/`metadata` (JSON), `ip_address`, `resource_type`, `status`,
+`request_id`, dan `timestamp`. Kunci sensitif (`apiKey`, `accessToken`,
 `refreshToken`, `password`, apa pun yang cocok dengan `*token`/`*secret`/`*apikey`,
-dan sebagainya) disunting secara rekursif menjadi `"[redacted]"` sebelum baris
-ditulis.
+dan sebagainya) disamarkan secara rekursif menjadi `"[redacted]"` sebelum baris ditulis.
+
+Baris `api_key.auth.touch` mencatat metadata kunci API dan pembacaan penemuan
+(GET/HEAD) yang tidak pernah mencapai log permintaan: kunci mana, kapan, dan
+jalur yang dinormalisasi, digabungkan dan dibatasi hingga 1.000 baris. Kunci dengan
+`noLog` dan kunci lingkungan akan dilewati. Alamat IP dan user-agent pemanggil hanya ditambahkan
+ketika feature flag `API_KEY_AUDIT_CLIENT_DETAILS_ENABLED` aktif (secara default
+nonaktif).
 
 ### Pemanggilan alat MCP (`mcp_tool_audit`)
 
@@ -57,27 +55,27 @@ Setiap pemanggilan alat MCP menulis satu baris melalui
 `open-sse/mcp-server/audit.ts`. Skema (dari
 `src/lib/db/migrations/002_mcp_a2a_tables.sql`):
 
-| Kolom            | Catatan                                    |
-| ---------------- | ------------------------------------------ |
-| `id`             | bertambah otomatis                         |
-| `tool_name`      | pengidentifikasi alat MCP                  |
-| `input_hash`     | sha256 input (payload tidak disimpan)      |
-| `output_summary` | ringkasan singkat yang dipotong            |
-| `duration_ms`    | waktu nyata yang berlalu                   |
-| `api_key_id`     | pemanggil (dapat bernilai null)            |
-| `success`        | `1` / `0`                                  |
-| `error_code`     | kode error terminal saat terjadi kegagalan |
-| `created_at`     | stempel waktu ISO                          |
+| Kolom            | Catatan                               |
+| ---------------- | ------------------------------------- |
+| `id`             | autoincrement                         |
+| `tool_name`      | pengenal alat MCP                     |
+| `input_hash`     | sha256 input (payload tidak disimpan) |
+| `output_summary` | ringkasan singkat yang dipotong       |
+| `duration_ms`    | waktu aktual                          |
+| `api_key_id`     | pemanggil (dapat bernilai null)       |
+| `success`        | `1` / `0`                             |
+| `error_code`     | kode kesalahan terminal saat gagal    |
+| `created_at`     | stempel waktu ISO                     |
 
 ### Log permintaan / penggunaan
 
-Data ini merupakan telemetri operasional (bukan sepenuhnya audit administratif),
-tetapi menggunakan pipeline retensi yang sama:
+Ini adalah telemetri operasional (bukan audit administratif secara ketat), tetapi menggunakan
+pipeline retensi yang sama:
 
-- `usage_history` — agregasi penggunaan per permintaan
+- `usage_history` — rekap penggunaan per permintaan
 - `call_logs` — log lengkap per permintaan (tunduk pada batas jumlah baris, lihat di bawah)
 - `proxy_logs` — log lalu lintas proxy (tunduk pada batas jumlah baris)
-- `request_detail_logs` — log permintaan terperinci versi lama (tetap dipangkas jika tersedia)
+- `request_detail_logs` — log permintaan terperinci lama (tetap dibersihkan jika ada)
 
 ## Skema Penyimpanan
 
@@ -107,51 +105,46 @@ Indeks dibuat pada `timestamp`, `action`, `actor`, `resource_type`,
 
 Dua periode retensi terpisah diterapkan:
 
-| Variabel lingkungan         | Default  | Berlaku untuk                                                     |
+| Env var                     | Bawaan   | Berlaku untuk                                                     |
 | --------------------------- | -------- | ----------------------------------------------------------------- |
 | `APP_LOG_RETENTION_DAYS`    | `7`      | `audit_log`, `mcp_tool_audit`                                     |
 | `CALL_LOG_RETENTION_DAYS`   | `7`      | `usage_history`, `call_logs`, `proxy_logs`, `request_detail_logs` |
-| `CALL_LOGS_TABLE_MAX_ROWS`  | `100000` | Pemangkasan batas baris untuk `call_logs`                         |
-| `PROXY_LOGS_TABLE_MAX_ROWS` | `100000` | Pemangkasan batas baris untuk `proxy_logs`                        |
+| `CALL_LOGS_TABLE_MAX_ROWS`  | `100000` | Trim tutup baris untuk `call_logs`                                |
+| `PROXY_LOGS_TABLE_MAX_ROWS` | `100000` | Trim tutup baris untuk `proxy_logs`                               |
 
-`cleanupExpiredLogs()` menjalankan proses retensi. Fungsi ini dipanggil saat server dimulai
-dari `src/instrumentation-node.ts`. Setiap proses mencatat peristiwa audit
-`compliance.cleanup` beserta jumlah penghapusan per tabel. Pemangkasan log proxy/panggilan
-dilakukan secara berkelompok (`BATCH_SIZE = 5000`) untuk menghindari penguncian penulisan yang lama.
+`cleanupExpiredLogs()` menjalankan kartu retensi. Ini dijadwalkan setelah startup server dari `src/instrumentation-node.ts` tanpa ditunggu, jadi startup tidak menunggu `usage_history` backlog kadaluwarsa yang besar untuk digulung dan dihapus. Pass berjalan di latar belakang satu UTC hari per pernyataan dan menghasilkan antar hari (rollup dan penghapusan setiap hari masih dijalankan secara sinkron pada SQLite), dan pass retensi terjadwal dibuat bersambung di belakangnya, bukan tumpang tindih. Setiap proses mencatat peristiwa audit `compliance.cleanup` dengan jumlah penghapusan per tabel, dan pass riwayat penggunaan mencatat satu baris kemajuan per hari yang dihapus. Pemangkasan log proxy dilakukan secara batch (`BATCH_SIZE = 5000`) untuk menghindari kunci tulis yang panjang. Baris `call_logs` yang kedaluwarsa dan baris di atas batas `call_logs` dihapus 500 sekaligus. Pass ini menghasilkan loop peristiwa setelah masing-masing batch ini, sehingga permintaan dilayani di antaranya.
 
-Pembersihan riwayat permintaan secara manual terpisah dari retensi. Halaman Log Permintaan
-memanggil `POST /api/settings/purge-request-history`, yang menghapus `call_logs`,
-`request_detail_logs` lama, dan artefak permintaan lokal di bawah
-`${DATA_DIR}/call_logs/`.
+Pembersihan riwayat permintaan secara manual terpisah dari penyimpanan. Halaman Log Permintaan memanggil `POST /api/settings/purge-request-history`, yang menghapus `call_logs`, warisan `request_detail_logs`, dan artefak permintaan lokal di bawah `${DATA_DIR}/call_logs/`.
 
-Nilai default ditentukan dalam `src/lib/logEnv.ts`
-(`DEFAULT_APP_LOG_RETENTION_DAYS = 7`, `DEFAULT_CALL_LOG_RETENTION_DAYS = 7`).
+Defaultnya ditentukan dalam `src/lib/logEnv.ts` (`DEFAULT_APP_LOG_RETENTION_DAYS = 7`, `DEFAULT_CALL_LOG_RETENTION_DAYS = 7`).
 
-## Penyisihan `noLog` (per kunci API)
+## `noLog` Opt-Out (per kunci API )
 
-Kunci API dapat ditandai agar lalu lintas panggilan hilirnya tidak dicatat. Penanda
-tersebut disimpan di tabel `api_keys` (`no_log INTEGER DEFAULT 0`) dan disalin
-ke set dalam memori untuk pencarian pada jalur cepat.
+kunci API dapat ditandai sehingga lalu lintas panggilan hilirnya tidak dicatat. Bendera berada di tabel `api_keys` (`no_log INTEGER DEFAULT 0`) dan dicerminkan ke dalam kumpulan memori untuk pencarian jalur panas.
 
 ```bash
-# Buat kunci tanpa pencatatan (memerlukan autentikasi manajemen)
+# Create a no-log key (management auth required)
 curl -X POST http://localhost:20128/api/keys \
   -H "Cookie: auth_token=..." \
   -H "Content-Type: application/json" \
   -d '{"name": "Privacy key", "noLog": true}'
 ```
 
-Fungsi pembantu (`src/lib/compliance/index.ts`):
+Pembantu (`src/lib/compliance/index.ts`):
 
-- `setNoLog(apiKeyId, true|false)` — aktifkan atau nonaktifkan entri dalam memori
-- `isNoLog(apiKeyId)` — diperiksa pada jalur permintaan; jika tidak tersedia, menggunakan pembacaan
-  `api_keys.no_log` yang disimpan dalam cache selama 30 detik
-- `NO_LOG_API_KEY_IDS` (variabel lingkungan, dipisahkan dengan koma) — dimuat terlebih dahulu ke set dalam memori
-  saat proses dimulai; berguna ketika Anda tidak dapat mengubah kolom secara langsung
+- `setNoLog(apiKeyId, true|false)` — mengaktifkan entri dalam memori
+- `isNoLog(apiKeyId)` — diperiksa pada jalur permintaan; kembali ke pembacaan cache 30 detik dari `api_keys.no_log`
+- `NO_LOG_API_KEY_IDS` (env, dipisahkan koma) — dimuat sebelumnya ke dalam set memori saat boot; berguna ketika Anda tidak dapat mengaktifkan kolom secara langsung
 
-Peristiwa audit administratif (login, perubahan penyedia, panggilan alat MCP, dan sebagainya)
-**tidak** terpengaruh oleh `noLog` — penyisihan hanya berlaku untuk pencatatan lalu lintas
-per permintaan.
+Peristiwa audit administratif (login, perubahan penyedia, panggilan alat MCP, dll.) adalah** bukan** terpengaruh oleh `noLog` — hanya pencatatan lalu lintas per permintaan yang tidak diikutsertakan.
+
+### Penyisihan per permintaan (`x-omniroute-no-log`)
+
+Klien dapat memilih satu permintaan inferensi dari persistensi payload tanpa membuat kunci khusus. Kirim `x-omniroute-no-log: true` berdasarkan permintaan (`1` dan `yes` juga diterima, tidak peka huruf besar-kecil). Ini berlaku untuk setiap rute keluarga obrolan yang berjalan melalui pengendali obrolan: Penyelesaian Obrolan, Tanggapan, Pesan, Penyelesaian, dan jalur yang kompatibel dengan Gemini. Baris log panggilan masih ditulis dengan stempel waktu, model, penyedia, status, durasi, dan jumlah tokennya, tetapi `request_body`, `response_body`, ringkasan permintaan, dan artefak saluran dihilangkan.
+
+Headernya adalah ORed dengan tanda kunci: kunci tanpa log tetap tanpa log apa pun headernya, dan header tidak dapat mengaktifkan kembali pencatatan log untuk kunci tanpa log. Header dihapus sebelum permintaan diteruskan ke upstream.
+
+Tajuk ini bisa** bukan** nonaktifkan ekstraksi memori atau cache semantik. Kirim `x-omniroute-no-memory: true` dan `x-omniroute-no-cache: true` di sampingnya ketika permintaan juga tidak boleh mempertahankan konten di subsistem tersebut.
 
 ## REST API
 

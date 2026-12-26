@@ -46,23 +46,37 @@ export function resolveDataDir(overridePath, env = process.env) {
   const configured = env.DATA_DIR?.trim();
   if (configured) return resolve(configured);
 
-  // Preserve an existing legacy dir so an upgrade never splits secrets from the database.
+  // Preserve an existing legacy dir so an upgrade never splits secrets from the database,
+  // unless the platform dir holds the database and the legacy dir does not.
   const legacyDir = join(homedir(), ".omniroute");
+  let legacyIsDir = false;
   try {
-    if (statSync(legacyDir).isDirectory()) return legacyDir;
+    legacyIsDir = statSync(legacyDir).isDirectory();
   } catch {
     // absent or unreadable — fall through to the platform default
   }
 
+  let platformDir = null;
   if (process.platform === "win32") {
     const appData = env.APPDATA || join(homedir(), "AppData", "Roaming");
-    return join(appData, "omniroute");
+    platformDir = join(appData, "omniroute");
+  } else {
+    const xdg = env.XDG_CONFIG_HOME?.trim();
+    if (xdg) platformDir = join(resolve(xdg), "omniroute");
   }
 
-  const xdg = env.XDG_CONFIG_HOME?.trim();
-  if (xdg) return join(resolve(xdg), "omniroute");
+  if (legacyIsDir && !(platformDir && !hasDatabase(legacyDir) && hasDatabase(platformDir))) {
+    return legacyDir;
+  }
+  return platformDir ?? legacyDir;
+}
 
-  return legacyDir;
+function hasDatabase(dir) {
+  try {
+    return statSync(join(dir, "storage.sqlite")).isFile();
+  } catch {
+    return false;
+  }
 }
 
 function getPreferredEnvFilePath(env = process.env) {
@@ -176,17 +190,25 @@ function parseEnvFile(filePath) {
     const eqIdx = trimmed.indexOf("=");
     if (eqIdx < 1) continue;
     const key = trimmed.slice(0, eqIdx).trim();
-    const val = unquoteEnvValue(trimmed.slice(eqIdx + 1).trim());
+    const val = parseEnvValue(trimmed.slice(eqIdx + 1));
     env[key] = val;
   }
   return env;
 }
 
-function unquoteEnvValue(value) {
-  if (value.length < 2) return value;
-  const quote = value[0];
-  if ((quote !== '"' && quote !== "'") || value[value.length - 1] !== quote) return value;
-  return value.slice(1, -1);
+// Mirrors bin/cli/utils/parseEnvValue.mjs so Docker boot reads the same value as
+// the command-line reader: a `#` preceded by whitespace outside quotes starts a
+// comment, while a `#` inside quotes or without preceding whitespace is data. A
+// value holding only a comment maps to an empty string so the existing
+// empty-value filter drops it instead of persisting the comment text.
+function parseEnvValue(raw) {
+  const value = String(raw).trim();
+  if (!value) return "";
+  if (value.startsWith("#")) return "";
+  const quoted = value.match(/^(['"])([\s\S]*)\1\s*(?:#.*)?$/);
+  if (quoted) return quoted[2];
+  const commentIdx = value.search(/\s#/);
+  return (commentIdx === -1 ? value : value.slice(0, commentIdx)).trim();
 }
 
 // ── Write a simple KEY=VALUE env file ───────────────────────────────────────

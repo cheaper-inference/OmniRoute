@@ -1,5 +1,9 @@
-import { getUpstreamTimeoutConfig } from "@/shared/utils/runtimeTimeouts";
+import {
+  getUpstreamTimeoutConfig,
+  readStreamActiveTimeoutOverrideMs,
+} from "@/shared/utils/runtimeTimeouts";
 import { resolvePublicCred } from "../utils/publicCreds.ts";
+import { resolveInfCodeAuthBase, secureInfCodeUrl } from "./infCodeUrls.ts";
 import type { LegacyProvider } from "./providerRegistry.ts";
 import { loadProviderCredentials } from "./credentialLoader.ts";
 import { generateLegacyProviders } from "./providerRegistry.ts";
@@ -19,6 +23,10 @@ export const FETCH_TIMEOUT_MS = upstreamTimeouts.fetchTimeoutMs;
 // idle for this duration. Override with STREAM_IDLE_TIMEOUT_MS env var.
 export const STREAM_IDLE_TIMEOUT_MS = upstreamTimeouts.streamIdleTimeoutMs;
 
+// Responses clients: how long a finish_reason waits for a trailing usage chunk before
+// response.completed is sent anyway (shared by the transformer and the live SSE stream).
+export const RESPONSES_DEFERRED_COMPLETION_GRACE_MS = 3000;
+
 // Grace period (ms) a client-disconnect finalization waits for the stream's own
 // completion bookkeeping to land before persisting a 499. See #9653 — a client
 // that closes right after reading a fully-completed SSE stream can otherwise
@@ -29,9 +37,19 @@ export const STREAM_IDLE_TIMEOUT_MS = upstreamTimeouts.streamIdleTimeoutMs;
 export const STREAM_DISCONNECT_GRACE_PERIOD_MS = upstreamTimeouts.streamDisconnectGracePeriodMs;
 
 // Hard cap for a connected upstream stream. This timer never resets on
-// upstream byte activity and is independent of REQUEST_TIMEOUT_MS. Set
-// STREAM_ACTIVE_TIMEOUT_MS=0 to disable it.
+// upstream byte activity and is independent of REQUEST_TIMEOUT_MS. Left unset,
+// a target that declares a longer budget raises its own cap above the default
+// (resolveStreamActiveTimeoutMs). A positive STREAM_ACTIVE_TIMEOUT_MS is a hard
+// cap for every target; 0 disables it.
 export const STREAM_ACTIVE_TIMEOUT_MS = upstreamTimeouts.streamActiveTimeoutMs;
+// The operator's own value, or undefined when unset (see readStreamActiveTimeoutOverrideMs).
+export const STREAM_ACTIVE_TIMEOUT_OVERRIDE_MS = readStreamActiveTimeoutOverrideMs(process.env);
+// Re-exported so the engine reads them through this module instead of importing src.
+export {
+  DEFAULT_STREAM_ACTIVE_TIMEOUT_MS,
+  MAX_REGISTERED_MODEL_TIMEOUT_MARGIN_MS,
+  MAX_TIMER_TIMEOUT_MS,
+} from "@/shared/utils/runtimeTimeouts";
 
 // Timeout for the first non-ping SSE event. Inherits REQUEST_TIMEOUT_MS when
 // set, unless STREAM_READINESS_TIMEOUT_MS is specified directly. This must stay
@@ -48,6 +66,8 @@ export const STREAM_READINESS_MAX_TIMEOUT_MS = upstreamTimeouts.streamReadinessM
 // headers are returned. Keep it shared so executor, core normalization and
 // account fallback detection cannot drift.
 export const ANTIGRAVITY_PRE_RESPONSE_TIMEOUT_CODE = "ANTIGRAVITY_PRE_RESPONSE_TIMEOUT";
+// A trusted caller shortened this request only; do not cool shared provider accounts.
+export const REQUEST_SCOPED_UPSTREAM_TIMEOUT_CODE = "REQUEST_SCOPED_UPSTREAM_TIMEOUT";
 
 // Heartbeat interval for synthetic SSE keepalive emission toward the downstream
 // client (Capy, Claude Code, OpenAI SDK, etc). Keeps strict proxies from
@@ -125,6 +145,8 @@ export const ANTIGRAVITY_DEFAULT_SYSTEM =
   "**Proactiveness**";
 
 // OAuth endpoints
+const INF_CODE_AUTH_BASE = resolveInfCodeAuthBase();
+
 export const OAUTH_ENDPOINTS = {
   google: {
     token: "https://oauth2.googleapis.com/token",
@@ -151,6 +173,28 @@ export const OAUTH_ENDPOINTS = {
     token: "https://openference.com/oauth/token",
     auth: "https://openference.com/app/oauth/authorize",
     clientId: resolvePublicCred("openference_id"),
+  },
+  infcode: {
+    // InfCode (Token Infinity) — endpoints verified live 2026-11-02 from the
+    // Tokfinity.infcode v2.8.0 extension. Env-overridable for private instances.
+    // `token` is the refresh endpoint. INF_CODE_OAUTH_TOKEN_URL names the auth-code
+    // exchange (src/lib/oauth/constants/oauth.ts), so it must not be read here, and
+    // the base has to match the one login used or a private instance's refresh
+    // token would be posted to the public SaaS.
+    token: secureInfCodeUrl(
+      process.env.INF_CODE_OAUTH_REFRESH_URL,
+      `${INF_CODE_AUTH_BASE}/acode/v1/refresh_token`
+    ),
+    auth: secureInfCodeUrl(
+      process.env.INF_CODE_OAUTH_AUTHORIZE_URL,
+      `${INF_CODE_AUTH_BASE}/infcode/login`
+    ),
+    clientId: process.env.INF_CODE_OAUTH_CLIENT_ID || resolvePublicCred("infcode_id"),
+  },
+  renderhour: {
+    token: "https://renderhour.com/api/oauth/token",
+    auth: "https://renderhour.com/oauth/authorize",
+    clientId: resolvePublicCred("renderhour_id"),
   },
 };
 
@@ -212,6 +256,20 @@ export const HTTP_STATUS = {
  * `open-sse/services/` can import it without creating a cycle.
  */
 export const EXECUTOR_CONTRACT_VIOLATION_CODE = "executor_contract_violation";
+
+/**
+ * #18019: a local executor refusing to start because its operator configuration is
+ * missing or unsafe (the Devin agentic bridge with DEVIN_AGENTIC_HOME unset or outside
+ * the sandbox). Decided before any spawn and identical on every retry until the operator
+ * fixes the env and restarts, so it must not cool the shared no-auth connection, trip the
+ * provider breaker, or be replayed on the same account; a combo just moves on.
+ */
+export const DEVIN_BRIDGE_NOT_CONFIGURED_CODE = "devin_bridge_not_configured";
+export const UNSAFE_DEVIN_HOME_CODE = "unsafe_devin_home";
+export const LOCAL_CONFIGURATION_ERROR_CODES: ReadonlySet<string> = new Set([
+  DEVIN_BRIDGE_NOT_CONFIGURED_CODE,
+  UNSAFE_DEVIN_HOME_CODE,
+]);
 
 export {
   BACKOFF_CONFIG,
@@ -292,8 +350,9 @@ export const PROVIDER_PROFILES = {
     ),
   },
   // Local providers (localhost inference backends like Ollama, LM Studio, oMLX).
-  // Not yet wired into getProviderProfile() — will be used when local provider_nodes
-  // are integrated into the resilience layer. Kept here to avoid a second constants change.
+  // markAccountUnavailable (src/sse/services/auth.ts) reads rateLimitCooldown as the longest
+  // bench for a key whose base URL is loopback or private. The rest is not wired into
+  // getProviderProfile() yet.
   local: {
     transientCooldown: 2000, // 2s (local — very fast recovery)
     rateLimitCooldown: 5000, // 5s (local — no real rate limits)

@@ -66,17 +66,14 @@ describe("isServerOwnedToolLoopEnabled wrapper", () => {
   });
 });
 
-describe("feature-flags-settings count update", () => {
-  it("flag count matches updated expected value", () => {
-    // 893fef9c added OPENCODE_PARK_AND_RESUME (74 -> 75); FLUSH_EMPTY_RETRY_ENABLED
-    // (flush empty-turn retry, default off) bumps it to 76; ROTATION_ATTRIBUTION (#14223,
-    // default off) to 77; STREAM_READINESS_STALL_RETRY (#14669, default off) to 78;
-    // OPENCODE_POOL_RESELECT (default off) to 79; PROXY_POOL_SHARED_EGRESS_ORDER
-    // (#14657, default off) to 80; PROXY_OPERATOR_EGRESS_ENABLED (#15314,
-    // default off) to 82; USAGE_LIMIT_IGNORE_UNPRICED (#14799, default off) to 83;
-    // REASONING_REPLAY_ENABLED (#12486, default on) to 84; COMBO_AUTO_PRUNE_STALE_STEPS
-    // (#13505, default off) to 85.
-    assert.equal(FEATURE_FLAG_DEFINITIONS.length, 85);
+describe("SERVER_OWNED_TOOL_LOOP_ENABLED registration", () => {
+  it("is registered exactly once", () => {
+    // No registry total is asserted here: the size follows from the definitions, and
+    // tests/unit/feature-flags-settings.test.ts holds the registry invariants.
+    const matches = FEATURE_FLAG_DEFINITIONS.filter(
+      (d) => d.key === "SERVER_OWNED_TOOL_LOOP_ENABLED"
+    );
+    assert.equal(matches.length, 1);
   });
 });
 
@@ -122,7 +119,7 @@ describe("i18n key parity for SERVER_OWNED_TOOL_LOOP_ENABLED", () => {
     const flagDef = definitions.SERVER_OWNED_TOOL_LOOP_ENABLED as
       Record<string, unknown> | undefined;
     assert.ok(flagDef, "definitions should contain SERVER_OWNED_TOOL_LOOP_ENABLED");
-    assert.equal(flagDef.label, "Server-Owned Tool Loop");
+    assert.equal(flagDef.label, "Loop de ferramentas controlado pelo servidor");
     assert.equal(typeof flagDef.description, "string");
     assert.ok(
       ((flagDef.description as string) || "").length > 0,

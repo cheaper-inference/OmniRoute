@@ -1,6 +1,7 @@
 import { createHash } from "node:crypto";
 
 import { acquireBrowserContext, openPage } from "../../services/browserPool.ts";
+import { isMissingBrowserExecutable } from "../browserExecutableCheck.ts";
 import { sanitizeErrorMessage } from "../../utils/error.ts";
 
 const META_AI_GRAPHQL_API = "https://www.meta.ai/api/graphql";
@@ -21,7 +22,9 @@ const META_AI_HEISENBERG_DOC_ID = "954e9b193487fa4af750af87906e4313";
 // lifecycle, reuse, and idle eviction.
 
 export type AccessTokenResult =
-  { ok: true; token: string; updatedCookie?: string } | { ok: false; error: string };
+  | { ok: true; token: string; updatedCookie?: string }
+  // status is set only when the session itself is dead (Heisenberg answered 401).
+  | { ok: false; error: string; status?: number };
 
 const ACCESS_TOKEN_RE = /accessToken[\\"]+:\s*[\\"]+ecto1:([A-Za-z0-9_-]+)[\\"]+/;
 
@@ -29,6 +32,24 @@ const ACCESS_TOKEN_RE = /accessToken[\\"]+:\s*[\\"]+ecto1:([A-Za-z0-9_-]+)[\\"]+
 // Meta tokens last ~5 min; refreshing at 4 avoids using one right at expiry.
 const META_TOKEN_CACHE = new Map<string, { token: string; expiresAt: number }>();
 const META_TOKEN_TTL_MS = 4 * 60 * 1000;
+
+export const MUSE_SPARK_MISSING_CHROMIUM_ERROR =
+  "Muse Spark Web requires the Playwright Chromium browser, which is not installed. " +
+  "Run `npx playwright install chromium` on the host (or rebuild the Docker image with browsers).";
+
+function freshTokenFailure(err: unknown): AccessTokenResult {
+  const message = err instanceof Error ? err.message : String(err);
+  // A host with no Playwright Chromium cannot refresh the token at all; reporting it as a
+  // generic fetch failure made it look transient while every request kept using a stale
+  // static token (#22524). Name the install step so the operator can fix the host.
+  if (isMissingBrowserExecutable(message)) {
+    return { ok: false, error: MUSE_SPARK_MISSING_CHROMIUM_ERROR };
+  }
+  return {
+    ok: false,
+    error: `fetchFreshAccessToken failed: ${sanitizeErrorMessage(message)}`,
+  };
+}
 
 async function fetchFreshAccessToken(
   cookieHeader: string,
@@ -56,6 +77,11 @@ async function fetchFreshAccessToken(
       body: JSON.stringify({ doc_id: META_AI_HEISENBERG_DOC_ID, variables: {} }),
       signal: signal ?? undefined,
     });
+
+    // An expired session cannot be saved by the browser; skip the launch and let the caller answer 401.
+    if (heisenbergResponse.status === 401) {
+      return { ok: false, error: "Meta AI rejected the session cookie (HTTP 401)", status: 401 };
+    }
 
     let updatedCookie: string | undefined;
     const setCookie = heisenbergResponse.headers.get("set-cookie") || "";
@@ -115,12 +141,7 @@ async function fetchFreshAccessToken(
       await page?.close().catch(() => {});
     }
   } catch (err) {
-    return {
-      ok: false,
-      error: `fetchFreshAccessToken failed: ${sanitizeErrorMessage(
-        err instanceof Error ? err.message : String(err)
-      )}`,
-    };
+    return freshTokenFailure(err);
   }
 }
 

@@ -1,7 +1,12 @@
 "use client";
 
 import { useState, useEffect, useRef, useCallback } from "react";
+import Icon from "@/shared/components/Icon";
+import { Spinner } from "@/shared/components/Loading";
 import { Card, Button, ModelSelectModal, ManualConfigModal } from "@/shared/components";
+import { InlineCode } from "@omniroute/ui-kit/inline-code";
+import Input from "@/shared/components/Input";
+import Select from "@/shared/components/Select";
 import ProviderIcon from "@/shared/components/ProviderIcon";
 import CliStatusBadge from "./CliStatusBadge";
 import ClaudeClassifierCompatToggle from "./ClaudeClassifierCompatToggle";
@@ -12,8 +17,11 @@ import {
   getStoredClaudeAuthValue,
   normalizeClaudeBaseUrl,
 } from "@/shared/services/claudeCliConfig";
-
-const CLOUD_URL = process.env.NEXT_PUBLIC_CLOUD_URL;
+import { cn } from "@/shared/utils/cn";
+import { CARD_TOGGLE_CLASS, cardToggleProps } from "./cardToggle";
+import Notice from "@/shared/components/Notice";
+import CodePreview from "@/shared/components/CodePreview";
+import { CardSection } from "@/shared/components/Card";
 
 // (#523) Default to the first available key while the user hasn't picked one.
 const defaultKeyId = (selectedId, apiKeys) =>
@@ -88,10 +96,10 @@ export default function ClaudeToolCard({
     if (!cliReady) return null;
     const currentUrl = claudeStatus.settings?.env?.ANTHROPIC_BASE_URL;
     if (!currentUrl) return "not_configured";
-    const localMatch = currentUrl.includes("localhost") || currentUrl.includes("127.0.0.1");
-    const cloudMatch = cloudEnabled && CLOUD_URL && currentUrl.startsWith(CLOUD_URL);
-    if (localMatch || cloudMatch) return "configured";
-    return "other";
+    // The claude-settings route answers with the same OmniRoute URL test as the batch status
+    // and `omniroute config disconnect claude` (#22815). The gateway record it reads lives
+    // under DATA_DIR, which only the server can read, so the card uses the route's answer.
+    return claudeStatus.hasOmniRoute ? "configured" : "other";
   };
 
   const configStatus = getConfigStatus();
@@ -307,14 +315,19 @@ export default function ClaudeToolCard({
 
   return (
     <Card padding="sm" className="overflow-hidden">
-      <div className="flex items-center justify-between hover:cursor-pointer" onClick={onToggle}>
-        <div className="flex items-center gap-3">
+      <div
+        className={cn("flex items-center justify-between hover:cursor-pointer", CARD_TOGGLE_CLASS)}
+        {...cardToggleProps(isExpanded, onToggle)}
+      >
+        <div className="flex min-w-0 items-center gap-3">
           <div className="size-8 flex items-center justify-center shrink-0">
             <ProviderIcon providerId="claude" size={32} type="color" />
           </div>
           <div className="min-w-0">
             <div className="flex items-center gap-2">
-              <h3 className="font-medium text-sm">{tool.name}</h3>
+              <h3 className="ci-heading" data-size="sm">
+                {tool.name}
+              </h3>
               <CliStatusBadge
                 effectiveConfigStatus={effectiveConfigStatus}
                 batchStatus={batchStatus}
@@ -324,81 +337,88 @@ export default function ClaudeToolCard({
             <p className="text-xs text-text-muted truncate">{t("toolDescriptions.claude")}</p>
           </div>
         </div>
-        <span
-          className={`material-symbols-outlined text-text-muted text-[20px] transition-transform ${isExpanded ? "rotate-180" : ""}`}
-        >
-          expand_more
-        </span>
+        <Icon
+          name="expand_more"
+          size={20}
+          className={cn("text-text-muted transition-transform", isExpanded && "rotate-180")}
+        />
       </div>
 
       {isExpanded && (
         <div className="mt-4 pt-4 border-t border-border flex flex-col gap-4">
           {checkingClaude && (
-            <div className="flex items-center gap-2 text-text-muted">
-              <span className="material-symbols-outlined animate-spin">progress_activity</span>
+            <div role="status" className="flex items-center gap-2 text-text-muted">
+              <Spinner decorative size="sm" />
               <span>{t("checkingCli", { tool: "Claude" })}</span>
             </div>
           )}
 
           {!checkingClaude && claudeStatus && !cliReady && (
             <div className="flex flex-col gap-4">
-              <div className="flex items-center gap-3 p-4 bg-yellow-500/10 border border-yellow-500/30 rounded-lg">
-                <span className="material-symbols-outlined text-yellow-500">warning</span>
-                <div className="flex-1">
-                  <p className="font-medium text-yellow-600 dark:text-yellow-400">
-                    {claudeStatus.installed
-                      ? t("cliNotRunnable", { tool: "Claude" })
-                      : t("cliNotInstalled", { tool: "Claude" })}
-                  </p>
-                  <p className="text-sm text-text-muted">
-                    {claudeStatus.installed
-                      ? t("cliFoundFailedHealthcheck", {
-                          tool: "Claude",
-                          reason: claudeStatus.reason ? ` (${claudeStatus.reason})` : "",
-                        })
-                      : t("installCliPrompt", { tool: "Claude" })}
-                  </p>
-                </div>
-                <div className="flex items-center gap-2">
-                  {/*
-                    Always surface Manual Config even when the CLI is not
-                    detected locally — typical of remote OmniRoute
-                    deployments where the CLI lives on the user's machine,
-                    not on the server. Upstream report: #589.
-                  */}
-                  <Button variant="ghost" size="sm" onClick={() => setShowManualConfigModal(true)}>
-                    <span className="material-symbols-outlined text-[18px] mr-1">content_copy</span>
-                    {t("manualConfig")}
-                  </Button>
-                  <Button
-                    variant="outline"
-                    size="sm"
-                    onClick={() => setShowInstallGuide(!showInstallGuide)}
-                  >
-                    <span className="material-symbols-outlined text-[18px] mr-1">
-                      {showInstallGuide ? "expand_less" : "help"}
-                    </span>
-                    {showInstallGuide ? t("hide") : t("howToInstall")}
-                  </Button>
-                </div>
-              </div>
+              <Notice
+                variant="warning"
+                layout="inline"
+                icon="warning"
+                title={
+                  claudeStatus.installed
+                    ? t("cliNotRunnable", { tool: "Claude" })
+                    : t("cliNotInstalled", { tool: "Claude" })
+                }
+                actions={
+                  <>
+                    {/*
+                      Always surface Manual Config even when the CLI is not
+                      detected locally — typical of remote OmniRoute
+                      deployments where the CLI lives on the user's machine,
+                      not on the server. Upstream report: #589.
+                    */}
+                    <Button
+                      variant="ghost"
+                      size="sm"
+                      onClick={() => setShowManualConfigModal(true)}
+                    >
+                      <Icon name="content_copy" size={18} className="mr-1" />
+                      {t("manualConfig")}
+                    </Button>
+                    <Button
+                      variant="outline"
+                      size="sm"
+                      onClick={() => setShowInstallGuide(!showInstallGuide)}
+                    >
+                      <Icon
+                        name={showInstallGuide ? "expand_less" : "help"}
+                        size={18}
+                        className="mr-1"
+                      />
+                      {showInstallGuide ? t("hide") : t("howToInstall")}
+                    </Button>
+                  </>
+                }
+              >
+                {claudeStatus.installed
+                  ? t("cliFoundFailedHealthcheck", {
+                      tool: "Claude",
+                      reason: claudeStatus.reason ? ` (${claudeStatus.reason})` : "",
+                    })
+                  : t("installCliPrompt", { tool: "Claude" })}
+              </Notice>
               {showInstallGuide && (
-                <div className="p-4 bg-surface border border-border rounded-lg">
-                  <h4 className="font-medium mb-3">{t("installationGuide")}</h4>
+                <CardSection>
+                  <h4 className="mb-3">{t("installationGuide")}</h4>
                   <div className="space-y-3 text-sm">
                     <div>
                       <p className="text-text-muted mb-1">{t("platforms")}</p>
-                      <code className="block px-3 py-2 bg-black/5 dark:bg-white/5 rounded font-mono text-xs">
-                        npm install -g @anthropic-ai/claude-code
-                      </code>
+                      <CodePreview
+                        showHeader={false}
+                        variant="surface"
+                        code="npm install -g @anthropic-ai/claude-code"
+                      />
                     </div>
                     <p className="text-text-muted">
-                      {t("afterInstallationRun")}{" "}
-                      <code className="px-1 bg-black/5 dark:bg-white/5 rounded">claude</code>{" "}
-                      {t("toVerify")}
+                      {t("afterInstallationRun")} <InlineCode>claude</InlineCode> {t("toVerify")}
                     </p>
                   </div>
-                </div>
+                </CardSection>
               )}
             </div>
           )}
@@ -412,9 +432,7 @@ export default function ClaudeToolCard({
                     <span className="w-32 shrink-0 text-sm font-semibold text-text-main text-right">
                       {t("current")}
                     </span>
-                    <span className="material-symbols-outlined text-text-muted text-[14px]">
-                      arrow_forward
-                    </span>
+                    <Icon name="arrow_forward" size={14} className="text-text-muted" />
                     <span className="flex-1 px-2 py-1.5 text-xs text-text-muted truncate">
                       {claudeStatus.settings.env.ANTHROPIC_BASE_URL}
                     </span>
@@ -426,24 +444,26 @@ export default function ClaudeToolCard({
                   <span className="w-32 shrink-0 text-sm font-semibold text-text-main text-right">
                     {t("baseUrl")}
                   </span>
-                  <span className="material-symbols-outlined text-text-muted text-[14px]">
-                    arrow_forward
-                  </span>
-                  <input
-                    type="text"
+                  <Icon name="arrow_forward" size={14} className="text-text-muted" />
+                  <Input
                     value={getDisplayUrl()}
                     onChange={(e) => setCustomBaseUrl(e.target.value)}
                     placeholder={t("baseUrlPlaceholder")}
-                    className="flex-1 px-2 py-1.5 bg-surface rounded border border-border text-xs focus:outline-none focus:ring-1 focus:ring-primary/50"
+                    aria-label={t("baseUrl")}
+                    className="min-w-0 w-auto flex-1"
+                    size="xs"
                   />
                   {customBaseUrl && customBaseUrl !== baseUrl && (
-                    <button
+                    <Button
+                      variant="ghost"
+                      size="icon-sm"
+                      tone="muted"
                       onClick={() => setCustomBaseUrl("")}
-                      className="p-1 text-text-muted hover:text-primary rounded transition-colors"
                       title={t("resetToDefault")}
+                      aria-label={t("resetToDefault")}
                     >
-                      <span className="material-symbols-outlined text-[14px]">restart_alt</span>
-                    </button>
+                      <Icon name="restart_alt" size={14} />
+                    </Button>
                   )}
                 </div>
 
@@ -452,21 +472,21 @@ export default function ClaudeToolCard({
                   <span className="w-32 shrink-0 text-sm font-semibold text-text-main text-right">
                     {t("apiKey")}
                   </span>
-                  <span className="material-symbols-outlined text-text-muted text-[14px]">
-                    arrow_forward
-                  </span>
+                  <Icon name="arrow_forward" size={14} className="text-text-muted" />
                   {apiKeys.length > 0 ? (
-                    <select
+                    <Select
                       value={effectiveApiKey}
                       onChange={(e) => setSelectedApiKey(e.target.value)}
-                      className="flex-1 px-2 py-1.5 bg-surface rounded text-xs border border-border focus:outline-none focus:ring-1 focus:ring-primary/50"
+                      aria-label={t("apiKey")}
+                      className="min-w-0 w-auto flex-1"
+                      nativeSize="xs"
                     >
                       {apiKeys.map((key) => (
                         <option key={key.id} value={key.id}>
                           {key.key}
                         </option>
                       ))}
-                    </select>
+                    </Select>
                   ) : (
                     <span className="flex-1 text-xs text-text-muted px-2 py-1.5">
                       {cloudEnabled ? t("noApiKeysCreateOne") : t("noApiKeysAvailable")}
@@ -480,31 +500,35 @@ export default function ClaudeToolCard({
                     <span className="w-32 shrink-0 text-sm font-semibold text-text-main text-right">
                       {model.name}
                     </span>
-                    <span className="material-symbols-outlined text-text-muted text-[14px]">
-                      arrow_forward
-                    </span>
-                    <button
+                    <Icon name="arrow_forward" size={14} className="text-text-muted" />
+                    <Button
+                      variant="outline"
+                      size="sm"
                       onClick={() => openModelSelector(model.alias)}
                       disabled={!hasActiveProviders}
-                      className={`px-2 py-1.5 rounded border text-xs transition-colors shrink-0 whitespace-nowrap ${hasActiveProviders ? "bg-surface border-border text-text-main hover:border-primary cursor-pointer" : "opacity-50 cursor-not-allowed border-border"}`}
+                      className="shrink-0 whitespace-nowrap text-xs"
                     >
                       {t("selectModel")}
-                    </button>
-                    <input
-                      type="text"
+                    </Button>
+                    <Input
                       value={modelMappings[model.alias] || ""}
                       onChange={(e) => onModelMappingChange(model.alias, e.target.value)}
                       placeholder={t("providerModelPlaceholder")}
-                      className="flex-1 px-2 py-1.5 bg-surface rounded border border-border text-xs focus:outline-none focus:ring-1 focus:ring-primary/50"
+                      aria-label={model.name}
+                      className="min-w-0 w-auto flex-1"
+                      size="xs"
                     />
                     {modelMappings[model.alias] && (
-                      <button
+                      <Button
+                        variant="ghost"
+                        size="icon-sm"
                         onClick={() => onModelMappingChange(model.alias, "")}
-                        className="p-1 text-text-muted hover:text-red-500 rounded transition-colors"
                         title={t("clear")}
+                        aria-label={t("clear")}
+                        className="text-text-muted hover:text-error"
                       >
-                        <span className="material-symbols-outlined text-[14px]">close</span>
-                      </button>
+                        <Icon name="close" size={14} />
+                      </Button>
                     )}
                   </div>
                 ))}
@@ -520,14 +544,12 @@ export default function ClaudeToolCard({
               <ClaudeGatewayOnboardingBlock baseUrl={getEffectiveBaseUrl()} />
 
               {message && (
-                <div
-                  className={`flex items-center gap-2 px-2 py-1.5 rounded text-xs ${message.type === "success" ? "bg-green-500/10 text-green-600" : "bg-red-500/10 text-red-600"}`}
+                <Notice
+                  variant={message.type === "success" ? "success" : "critical"}
+                  icon={message.type === "success" ? "check_circle" : "error"}
                 >
-                  <span className="material-symbols-outlined text-[14px]">
-                    {message.type === "success" ? "check_circle" : "error"}
-                  </span>
-                  <span>{message.text}</span>
-                </div>
+                  {message.text}
+                </Notice>
               )}
 
               <div className="flex items-center gap-2">
@@ -538,7 +560,7 @@ export default function ClaudeToolCard({
                   disabled={!hasActiveProviders}
                   loading={applying}
                 >
-                  <span className="material-symbols-outlined text-[14px] mr-1">save</span>
+                  <Icon name="save" size={14} className="mr-1" />
                   {t("apply")}
                 </Button>
                 <Button
@@ -548,11 +570,11 @@ export default function ClaudeToolCard({
                   disabled={!claudeStatus?.hasOmniRoute}
                   loading={restoring}
                 >
-                  <span className="material-symbols-outlined text-[14px] mr-1">restore</span>
+                  <Icon name="restore" size={14} className="mr-1" />
                   {t("reset")}
                 </Button>
                 <Button variant="ghost" size="sm" onClick={() => setShowManualConfigModal(true)}>
-                  <span className="material-symbols-outlined text-[14px] mr-1">content_copy</span>
+                  <Icon name="content_copy" size={14} className="mr-1" />
                   {t("manualConfig")}
                 </Button>
                 <div className="flex-1" />
@@ -564,7 +586,7 @@ export default function ClaudeToolCard({
                     if (!showBackups) fetchBackups();
                   }}
                 >
-                  <span className="material-symbols-outlined text-[14px] mr-1">history</span>
+                  <Icon name="history" size={14} className="mr-1" />
                   {t("backups")}
                   {backups.length > 0 && ` (${backups.length})`}
                 </Button>
@@ -572,9 +594,12 @@ export default function ClaudeToolCard({
 
               {/* Backups Section */}
               {showBackups && (
-                <div className="mt-2 p-3 bg-surface border border-border rounded-lg">
-                  <h4 className="text-xs font-semibold text-text-main mb-2 flex items-center gap-1">
-                    <span className="material-symbols-outlined text-[14px]">history</span>
+                <CardSection className="mt-2">
+                  <h4
+                    className="ci-heading text-text-main mb-2 flex items-center gap-1"
+                    data-size="xs"
+                  >
+                    <Icon name="history" size={14} />
                     {t("configBackups")}
                   </h4>
                   {backups.length === 0 ? (
@@ -584,29 +609,28 @@ export default function ClaudeToolCard({
                       {backups.map((b) => (
                         <div
                           key={b.id}
-                          className="flex items-center gap-2 px-2 py-1.5 bg-black/5 dark:bg-white/5 rounded text-xs"
+                          className="flex items-center gap-2 px-2 py-1.5 bg-bg-subtle rounded text-xs"
                         >
-                          <span className="material-symbols-outlined text-[14px] text-text-muted">
-                            description
-                          </span>
+                          <Icon name="description" size={14} className="text-text-muted" />
                           <span className="flex-1 truncate font-mono" title={b.id}>
                             {b.id}
                           </span>
                           <span className="text-text-muted whitespace-nowrap">
                             {new Date(b.createdAt).toLocaleString()}
                           </span>
-                          <button
+                          <Button
+                            variant="secondary"
+                            size="2xs"
                             onClick={() => handleRestoreBackup(b.id)}
                             disabled={restoringBackup === b.id}
-                            className="px-2 py-0.5 bg-primary/10 text-primary rounded text-[10px] font-medium hover:bg-primary/20 transition-colors disabled:opacity-50"
                           >
                             {restoringBackup === b.id ? "..." : t("restore")}
-                          </button>
+                          </Button>
                         </div>
                       ))}
                     </div>
                   )}
-                </div>
+                </CardSection>
               )}
             </>
           )}

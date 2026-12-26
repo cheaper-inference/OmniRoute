@@ -44,37 +44,37 @@ máy tính xách tay của bạn                 OmniRoute từ xa (VPS)
 
 ---
 
-## Kết nối
+## Đang kết nối
 
-### Bằng mật khẩu quản lý (khởi tạo)
+### Với mật khẩu quản lý (bootstrap)
 
 ```bash
 omniroute connect 192.168.0.15
-# Mật khẩu quản lý cho http://192.168.0.15:20128: ********
-# ✔ Đã kết nối với http://192.168.0.15:20128 — ngữ cảnh '192.168.0.15' (phạm vi: admin)
+# Management password for http://192.168.0.15:20128: ********
+# ✔ Connected to http://192.168.0.15:20128 — context '192.168.0.15' (scope: admin)
 ```
 
-Luồng dùng mật khẩu mặc định cấp một token **admin** (bạn nắm giữ mật khẩu, vì vậy
-bạn đã có toàn quyền kiểm soát). Giới hạn phạm vi bằng `--scope`:
+Luồng mật khẩu tạo ra một** quản trị viên** mã thông báo theo mặc định (bạn giữ mật khẩu, do đó bạn có toàn quyền kiểm soát). Downscope với `--scope`:
 
 ```bash
 omniroute connect 192.168.0.15 --scope write
 ```
 
-Các tùy chọn: `--port <p>` (khi máy chủ không có cổng), `--name <ctx>` (tên ngữ cảnh),
-`--scope read|write|admin`. URL đầy đủ được giữ nguyên:
-`omniroute connect https://omni.example.com`.
+Tùy chọn: `--port <p>` (khi máy chủ không có), `--name <ctx>` (tên ngữ cảnh), `--scope read|write|admin`. Một URL đầy đủ được vinh danh như hiện tại: `omniroute connect https://omni.example.com`.
 
-### Bằng token được tạo sẵn
+Khi máy chủ đã bật xác thực hai yếu tố trên trang tổng quan (Cài đặt → Security), riêng mật khẩu sẽ bị từ chối: CLI sau đó sẽ yêu cầu mã từ ứng dụng xác thực (hoặc mã khôi phục). Chuyển nó lên trước `--totp <code>` để sử dụng không tương tác.
 
-Tạo một token có phạm vi trong bảng điều khiển (hoặc bằng `omniroute tokens create`) và
-dán token đó — không cần mật khẩu:
+Luồng mật khẩu tuân theo chính sách đăng nhập của trang tổng quan. Khi OIDC là đường dẫn đăng nhập duy nhất hoặc đăng nhập chỉ bằng mật mã được bật, `omniroute connect` bị từ chối bằng `403` giống như cách đăng nhập mật khẩu trang tổng quan; ở chế độ chỉ có mật khẩu, nó vẫn hoạt động từ chính máy chủ. Thay vào đó, hãy sử dụng mã thông báo được tạo trước (phần tiếp theo).
+
+### Với mã thông báo được tạo trước
+
+Tạo mã thông báo có phạm vi trong bảng điều khiển (hoặc với `omniroute tokens create`) và dán nó — mà không cần mật khẩu:
 
 ```bash
 omniroute connect 192.168.0.15 --key oma_live_xxxxxxxx
 ```
 
-CLI xác thực token qua `GET /api/cli/whoami` và lưu token làm ngữ cảnh đang hoạt động.
+CLI xác thực nó thông qua `GET /api/cli/whoami` và lưu nó dưới dạng ngữ cảnh hoạt động.
 
 ---
 
@@ -194,54 +194,36 @@ provider.
 
 ---
 
-## Kết nối Codex / Grok trên bản cài đặt từ xa (các nhà cung cấp dùng loopback cố định)
+## Kết nối Codex / Grok khi cài đặt từ xa (nhà cung cấp vòng lặp cố định)
 
-Codex, xAI (`xai-oauth`) và Grok CLI (`grok-cli`) đăng ký một `redirect_uri`
-loopback **cố định** với ứng dụng OAuth thượng nguồn của họ. OmniRoute không thể
-thay đổi URI này — nhà cung cấp luôn chuyển hướng trình duyệt trở lại cùng một
-địa chỉ được mã hóa cứng:
+Codex, xAI (`xai-oauth`) và Grok CLI (`grok-cli`) đăng ký một** đã sửa** loopback `redirect_uri` với ứng dụng OAuth ngược dòng của họ. OmniRoute không thể thay đổi nó — nhà cung cấp luôn gửi trình duyệt trở lại cùng một địa chỉ được mã hóa cứng:
 
-| Nhà cung cấp | Callback cố định mà nhà cung cấp chuyển hướng đến |
-| ------------ | ------------------------------------------------- |
-| `codex`      | `http://localhost:1455/auth/callback`             |
-| `xai-oauth`  | `http://127.0.0.1:56121/callback`                 |
-| `grok-cli`   | `http://127.0.0.1:56122/callback`                 |
+| nhà cung cấp | Đã sửa lỗi gọi lại mà nhà cung cấp chuyển hướng đến |
+| ------------ | --------------------------------------------------- |
+| `codex`      | `http://localhost:1455/auth/callback`               |
+| `xai-oauth`  | `http://127.0.0.1:56121/callback`                   |
+| `grok-cli`   | `http://127.0.0.1:56122/callback`                   |
 
-`localhost` ở đây có nghĩa là **máy đang chạy trình duyệt**, trong khi máy chủ
-callback PKCE của OmniRoute lắng nghe trên loopback của **máy chủ**. Nếu mở bảng
-điều khiển tại một địa chỉ LAN như `http://192.168.0.15:20128`, hai bên sẽ không
-bao giờ kết nối được với nhau: mã ủy quyền được gửi đến `localhost:1455` trên
-chính laptop của bạn, nơi không có gì đang lắng nghe, và nhà cung cấp không thể
-hoàn tất đăng nhập mà không hiển thị lỗi.
+`localhost` có nghĩa là** máy chạy trình duyệt** , trong khi máy chủ gọi lại PKCE của OmniRoute lắng nghe trên** máy chủ** vòng lặp lại. Mở trang tổng quan tại một địa chỉ LAN như `http://192.168.0.15:20128` và cả hai không bao giờ gặp nhau: mã ủy quyền được gửi đến `localhost:1455` của máy tính xách tay của bạn, nơi không có gì lắng nghe và nhà cung cấp không đăng nhập được mà không gặp lỗi.
 
-Bảng điều khiển phát hiện trường hợp này trước khi mở cửa sổ bật lên và hiển thị
-lệnh tạo đường hầm thay vì để quá trình đăng nhập âm thầm thất bại (#8046).
+Trang tổng quan phát hiện điều này trước khi mở cửa sổ bật lên và hiển thị lệnh đường hầm thay vì để quá trình đăng nhập thất bại trong im lặng (#8046).
 
-### Cách khắc phục — chuyển tiếp **cả hai** cổng
+### Sửa — về phía trước** cả hai** cổng
 
 ```bash
-# Trên máy đang chạy TRÌNH DUYỆT:
+# On the machine running the BROWSER:
 ssh -L 20128:127.0.0.1:20128 -L 1455:127.0.0.1:1455 <user>@192.168.0.15
-# sau đó truy cập http://localhost:20128 và kết nối Codex từ đó
+# then browse to http://localhost:20128 and connect Codex from there
 ```
 
-Cần hai chuyển tiếp, và chỉ chuyển tiếp một cổng vẫn sẽ thất bại:
+Cần có hai chuyển tiếp và chỉ chuyển tiếp một vẫn không thành công:
 
-- **`20128`** (cổng bảng điều khiển) khiến origin trở thành localhost thực sự,
-  đây là điều kiện để OmniRoute khởi động máy chủ callback PKCE — origin LAN
-  không bao giờ đi vào nhánh đó.
-- **`1455`** (cổng callback cố định của nhà cung cấp) là nơi trình duyệt được
-  chuyển hướng trở lại; cổng này phải được truyền qua đường hầm đến loopback
-  của máy chủ.
+- **`20128`** (cổng bảng điều khiển) tạo nguồn gốc true-localhost, đó là điều khiến OmniRoute khởi động máy chủ gọi lại PKCE — a nguồn gốc LAN không bao giờ đến được nhánh đó.
+- **`1455`** (cổng gọi lại cố định của nhà cung cấp) là nơi trình duyệt được gửi trở lại; nó phải đi qua vòng lặp của máy chủ.
 
-Thay `1455` bằng `56121`/`56122` khi kết nối xAI hoặc Grok CLI, và thay `20128`
-bằng cổng bảng điều khiển thực tế của bạn. Giữ đường hầm mở cho đến khi kết nối
-hiển thị là đang hoạt động.
+Hoán đổi `1455` cho `56121`/`56122` khi kết nối xAI hoặc Grok CLI và `20128` cho cổng bảng điều khiển thực tế của bạn. Giữ đường hầm mở cho đến khi kết nối hiển thị là đang hoạt động.
 
-> **Không có quyền truy cập SSH?** Codex và Grok CLI cũng chấp nhận token được
-> dán vào — tab **Paste API Key** / **Import auth.json** trong hộp thoại kết nối.
-> Cách này không có callback loopback, nên hoạt động từ bất kỳ origin nào. Codex
-> còn chấp nhận một access token thuần túy hoặc blob phiên `~/.codex/auth.json`.
+> **Không có quyền truy cập SSH ?** Codex và Grok CLI cũng chấp nhận mã thông báo được dán —** Dán khóa API** /** Nhập auth.json** tab trên hộp thoại kết nối. Đường dẫn đó không có lệnh gọi lại vòng lặp, vì vậy nó hoạt động từ bất kỳ nguồn gốc nào. Codex cũng chấp nhận mã thông báo truy cập trần hoặc blob phiên `~/.codex/auth.json`. Mã thông báo truy cập cá nhân Codex mờ đục (`at-...`) nằm trong** Mã thông báo truy cập** tab. Tài khoản được kiểm tra trước khi mã thông báo được lưu. Mã thông báo có thời gian tồn tại hữu hạn và phải được luân chuyển, ngay cả khi nhà phát hành không đề nghị hết hạn. Việc xóa kết nối cục bộ không thu hồi mã thông báo ngược dòng. Thu hồi nó tại https://chatgpt.com/admin/access-tokens. Đây là khả năng tương thích với thông tin xác thực chính thức cho việc triển khai riêng tư đáng tin cậy, không phải là sự chứng thực. Trang mã thông báo truy cập chuyên dụng hiện mô tả không gian làm việc của Doanh nghiệp và Doanh nghiệp; tài liệu xác thực Codex chung vẫn mô tả Enterprise.
 
 ---
 
@@ -249,104 +231,89 @@ hiển thị là đang hoạt động.
 
 ```bash
 omniroute tokens create --name "laptop" --scope write [--expires 30]
-#   ↳ chỉ in secret MỘT LẦN — hãy sao chép ngay
-omniroute tokens list                 # được che: id, tên, phạm vi, tiền tố, trạng thái, ngày hết hạn
+#   ↳ in bí mật MỘT LẦN — hãy sao chép ngay
+omniroute tokens list                 # che bớt: id, tên, phạm vi, tiền tố, trạng thái, hạn dùng
 omniroute tokens revoke <id|prefix>   # thu hồi ngay lập tức
 omniroute tokens scopes               # giải thích ba phạm vi
 ```
 
-Các lệnh `tokens` yêu cầu thông tin xác thực **admin**. Bạn cũng có thể quản lý
-token trong bảng điều khiển tại **Settings → Access Tokens** (tạo, thu hồi, chỉ
-sao chép một lần).
+Các lệnh `tokens` yêu cầu thông tin xác thực **admin**. Bạn cũng có thể quản lý token trong dashboard tại **Settings → Access Tokens** (tạo, thu hồi, sao chép một lần).
+
+Một token không bao giờ có thể được đúc với quyền lớn hơn người tạo nó đang có. Token `admin` chỉ có thể được tạo bởi operator — phiên dashboard, CLI cục bộ trên chính máy chủ, hoặc `omniroute connect` kèm mật khẩu. Thông tin xác thực máy (access token `admin`, hoặc khóa API có phạm vi `manage`/`admin`) chỉ có thể đúc token `write` và `read`; nếu yêu cầu `--scope admin`, chúng nhận `403`. Việc tắt đăng nhập không mở đường đúc token: access token ở bất kỳ phạm vi nào là thông tin xác thực mà các route luôn xác thực chấp nhận, nên một lệnh gọi ẩn danh nhận `401` ở mọi phạm vi.
 
 ---
 
-## Cấu hình một CLI lập trình từ catalog từ xa
+## Cấu hình CLI lập trình từ catalog từ xa
 
-`omniroute configure` đọc catalog mô hình trực tiếp của **máy chủ đang hoạt động**
-và ghi cấu hình trên máy **của bạn**.
+`omniroute configure` đọc catalog model trực tiếp của **server đang hoạt động** và ghi cấu hình trên máy **của bạn**.
 
 ```bash
 omniroute configure codex
 #   Nhà cung cấp: glm, kmc, ollamacloud, opencode-go, …
 #   Nhà cung cấp: glm
-#   ID mô hình: glm/glm-5.2
+#   ID model: glm/glm-5.2
 #   ✔ Đã ghi ~/.codex/glm52.config.toml
 #   Sử dụng:  codex --profile glm52
 
 # không tương tác
 omniroute configure codex --provider glm --model glm/glm-5.2 --name glm52
 
-# giữ một mô hình thường dùng ở đầu bộ chọn tương tác
+# giữ một model dùng thường xuyên ở đầu bộ chọn tương tác
 omniroute configure codex --provider glm --model glm/glm-5.2 --favorite --yes
 ```
 
-Bộ chọn chỉ lưu ID mô hình (không bao giờ lưu URL hoặc thông tin xác thực) trong
-tệp `model-preferences.json` cục bộ, được phân phạm vi theo ngữ cảnh và CLI đích.
-Các mục yêu thích được hiển thị trước những lựa chọn gần đây; dùng `--unfavorite`
-để xóa mô hình đã chọn khỏi danh sách ngữ cảnh/đích đó.
+Bộ chọn chỉ lưu ID model (không bao giờ lưu URL hay thông tin xác thực) trong tệp `model-preferences.json` cục bộ, được phân vùng theo ngữ cảnh và đích CLI. Mục yêu thích được hiển thị trước các lựa chọn gần đây; dùng `--unfavorite` để xóa một model đã chọn khỏi danh sách ngữ cảnh/đích đó.
 
-Hồ sơ được ghi tham chiếu khóa suy luận thông qua biến môi trường
-(`OMNIROUTE_API_KEY`) — secret không bao giờ được ghi vào đĩa. Để biết cách thiết
-lập Codex cơ sở một lần (khối `[model_providers.omniroute]`), hãy xem
-[CODEX-CLI-CONFIGURATION.md](./CODEX-CLI-CONFIGURATION.md).
+Hồ sơ được ghi tham chiếu khóa inference qua biến môi trường (`OMNIROUTE_API_KEY`) — bí mật không bao giờ được ghi xuống đĩa. Để thiết lập Codex cơ bản một lần (khối `[model_providers.omniroute]`), xem [CODEX-CLI-CONFIGURATION.md](./CODEX-CLI-CONFIGURATION.md).
 
-### Khởi chạy CLI với máy chủ từ xa (không ghi cấu hình)
+### Chạy CLI với máy từ xa (không ghi cấu hình)
 
-`omniroute run <target>` cũng tuân theo ngữ cảnh đang hoạt động: URL cơ sở từ xa
-và thông tin xác thực theo ngữ cảnh chỉ được đưa vào tiến trình được tạo.
+`omniroute run <target>` cũng tôn trọng ngữ cảnh đang hoạt động: URL cơ sở từ xa và thông tin xác thực ngữ cảnh chỉ được đưa vào tiến trình được khởi chạy.
 
 ```bash
 omniroute connect 192.168.0.15
-omniroute run claude   --model openai/gpt-5.4          # Claude Code → máy chủ từ xa
+omniroute run claude   --model openai/gpt-5.4          # Claude Code → từ xa
 omniroute run gemini   --model glm/glm-5.2 -- --skip-trust -p "hello"
 omniroute run opencode --model glm/glm-5.2 -- run "reply OK"
 
-# Xem trước chính xác tiến trình sẽ được tạo (chỉ TÊN KHÓA env, không bao giờ có giá trị):
+# Xem trước chính xác những gì sẽ được khởi chạy (chỉ TÊN biến môi trường, không bao giờ giá trị):
 omniroute run codex --dry-run --json
 ```
 
-Các đích: `claude`, `codex`, `aider`, `goose`, `opencode`, `qwen`, `gemini`
-(nguồn duy nhất: `bin/cli/cli-manifest.mjs`). Qwen và Gemini chạy với một thư
-mục home tạm thời, biệt lập và được xóa khi thoát, vì vậy việc khởi chạy không bao
-giờ động đến — hoặc làm rò rỉ vào — cấu hình công cụ cá nhân của bạn.
+Các target: `claude`, `codex`, `aider`, `goose`, `opencode`, `qwen`, `gemini` (nguồn duy nhất: `bin/cli/cli-manifest.mjs`). Qwen và Gemini chạy với một thư mục home tạm thời được cô lập và bị xóa khi thoát, nên việc khởi chạy không bao giờ chạm vào — hoặc rò rỉ vào — cấu hình công cụ cá nhân của bạn.
 
-### Các lệnh thiết lập cho từng CLI
+### Lệnh thiết lập theo từng CLI
 
-Mỗi CLI được hỗ trợ đều có một lệnh thiết lập nhận biết máy chủ từ xa (tất cả đều
-tuân theo ngữ cảnh đang hoạt động hoặc `--remote <url> --api-key <key>`):
+Mỗi CLI được hỗ trợ đều có một lệnh thiết lập nhận biết máy từ xa (tất cả đều tôn trọng ngữ cảnh đang hoạt động, hoặc `--remote <url> --api-key <key>`):
 
-| CLI         | Lệnh                       | Nội dung được ghi                                                                                                                                                                         |
-| ----------- | -------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Codex       | `omniroute setup-codex`    | Các profile `~/.codex/<name>.config.toml` (theo từng mô hình)                                                                                                                             |
-| Claude Code | `omniroute setup-claude`   | `~/.claude/profiles/<name>/settings.json` (theo từng mô hình)                                                                                                                             |
-| OpenCode    | `omniroute setup-opencode` | `~/.config/opencode/opencode.json` — provider tương thích với openai `omniroute`, chứa mọi mô hình trong danh mục (chạy `opencode -m omniroute/<model>`)                                  |
-| Cline       | `omniroute setup-cline`    | `~/.cline/data/{globalState,secrets}.json` (chế độ CLI) + in ra các cài đặt tiện ích mở rộng VS Code để dán vào (tương thích với OpenAI, Base URL **không có** `/v1`)                     |
-| Kilo Code   | `omniroute setup-kilo`     | `~/.local/share/kilo/auth.json` (CLI) + các cài đặt VS Code `kilocode.*` — tương thích với OpenAI, Base URL **có** `/v1`                                                                  |
-| Continue    | `omniroute setup-continue` | `~/.continue/config.yaml` (VS Code/JetBrains + CLI `cn`) — `provider: openai`, `apiBase` **có** `/v1`, khóa qua `${{ secrets.OMNIROUTE_API_KEY }}`                                        |
-| Cursor      | `omniroute setup-cursor`   | in ra các bước trong ứng dụng (Settings → Models → Override OpenAI Base URL **có** `/v1` + khóa + mô hình). Cấu hình Cursor là SQLite không rõ định dạng — chỉ dành cho bảng trò chuyện   |
-| Roo Code    | `omniroute setup-roo`      | ghi JSON nhập vào Roo (`~/.omniroute/roo-settings.json`) + đặt `roo-cline.autoImportSettingsPath` + in các bước trên giao diện người dùng (tương thích với OpenAI, Base URL **có** `/v1`) |
-| Crush       | `omniroute setup-crush`    | `~/.config/crush/crush.json` — provider `openai-compat`, `base_url` **có** `/v1`, khóa qua `$OMNIROUTE_API_KEY`                                                                           |
-| Goose       | `omniroute setup-goose`    | `~/.config/goose/config.yaml` (`GOOSE_PROVIDER=openai` + `OPENAI_HOST` **không có** `/v1` + `GOOSE_MODEL`) + hướng dẫn thiết lập biến môi trường                                          |
-| Aider       | `omniroute setup-aider`    | `~/.aider.conf.yml` (`openai-api-base` **không có** `/v1` + `model: openai/<id>`) + hướng dẫn thiết lập biến môi trường (`aider --message --yes`)                                         |
-| Qwen Code   | `omniroute setup-qwen`     | mục V4 `modelProviders.openai` trong `~/.qwen/settings.json` + `OMNIROUTE_API_KEY` trong `~/.qwen/.env`                                                                                   |
+| CLI         | Lệnh                       | Ghi ra                                                                                                                                                                           |
+| ----------- | -------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Codex       | `omniroute setup-codex`    | các hồ sơ `~/.codex/<name>.config.toml` (theo từng model)                                                                                                                        |
+| Claude Code | `omniroute setup-claude`   | `~/.claude/profiles/<name>/settings.json` (theo từng model)                                                                                                                      |
+| OpenCode    | `omniroute setup-opencode` | `~/.config/opencode/opencode.json` — nhà cung cấp `omniroute` tương thích openai với mọi model trong catalog (chạy `opencode -m omniroute/<model>`)                              |
+| Cline       | `omniroute setup-cline`    | `~/.cline/data/{globalState,secrets}.json` (chế độ CLI) + in ra các cài đặt extension VS Code để dán vào (tương thích OpenAI, Base URL **không có** `/v1`)                       |
+| Kilo Code   | `omniroute setup-kilo`     | `~/.local/share/kilo/auth.json` (CLI) + cài đặt VS Code `kilocode.*` — tương thích OpenAI, Base URL **có** `/v1`                                                                 |
+| Continue    | `omniroute setup-continue` | `~/.continue/config.yaml` (VS Code/JetBrains + CLI `cn`) — `provider: openai`, `apiBase` **có** `/v1`, khóa qua `${{ secrets.OMNIROUTE_API_KEY }}`                               |
+| Cursor      | `omniroute setup-cursor`   | in ra các bước trong ứng dụng (Settings → Models → Override OpenAI Base URL **có** `/v1` + khóa + model). Cấu hình Cursor là SQLite không minh bạch — chỉ dùng được ở khung chat |
+| Roo Code    | `omniroute setup-roo`      | ghi JSON nhập của Roo (`~/.omniroute/roo-settings.json`) + đặt `roo-cline.autoImportSettingsPath` + in các bước trên UI (tương thích OpenAI, Base URL **có** `/v1`)              |
+| Crush       | `omniroute setup-crush`    | `~/.config/crush/crush.json` — nhà cung cấp `openai-compat`, `base_url` **có** `/v1`, khóa qua `$OMNIROUTE_API_KEY`                                                              |
+| Zed         | `omniroute setup-zed`      | `~/.config/zed/settings.json` — `language_models.openai_compatible.omniroute`, `api_url` **có** `/v1`, khóa do Zed đọc từ `$OMNIROUTE_API_KEY` (không bao giờ được ghi)          |
+| Goose       | `omniroute setup-goose`    | `~/.config/goose/config.yaml` (`GOOSE_PROVIDER=openai` + `OPENAI_HOST` **không có** `/v1` + `GOOSE_MODEL`) + công thức môi trường                                                |
+| Aider       | `omniroute setup-aider`    | `~/.aider.conf.yml` (`openai-api-base` **không có** `/v1` + `model: openai/<id>`) + công thức môi trường (`aider --message --yes`)                                               |
+| Qwen Code   | `omniroute setup-qwen`     | mục `modelProviders.openai` V4 trong `~/.qwen/settings.json` + `OMNIROUTE_API_KEY` trong `~/.qwen/.env`                                                                          |
 
 ```bash
-# OpenCode (provider tương thích với openai, tất cả mô hình trong danh mục, VPS từ xa)
+# OpenCode (nhà cung cấp tương thích openai, mọi model trong catalog, VPS từ xa)
 omniroute setup-opencode --remote http://192.168.0.15:20128 --api-key oma_live_xxx
-omniroute setup-opencode --only glm,kimi        # chỉ giữ lại các mô hình khớp
-opencode -m omniroute/glm/glm-5.2 "..."          # trước tiên hãy export OMNIROUTE_API_KEY
+omniroute setup-opencode --only glm,kimi        # chỉ giữ các model khớp
+opencode -m omniroute/glm/glm-5.2 "..."          # xuất OMNIROUTE_API_KEY trước
 ```
 
-> OpenCode cũng có tích hợp **plugin** phong phú hơn: `omniroute setup opencode`
-> (hiện hỗ trợ máy chủ từ xa qua `--remote`) cài đặt `@omniroute/opencode-plugin`.
-> `setup-opencode` là phương án thay thế gọn nhẹ, tương thích với openai. Khóa API
-> được tham chiếu qua `{env:OMNIROUTE_API_KEY}` — không bao giờ được ghi vào ổ đĩa.
+> OpenCode cũng có tích hợp **plugin** phong phú hơn: `omniroute setup opencode` (nay nhận biết máy từ xa qua `--remote`) cài đặt `@omniroute/opencode-plugin`.
 >
-> Trên OpenCode v2, hãy dùng `@omniroute/opencode-plugin-v2` thay thế: cùng danh mục,
-> nhưng hợp đồng loader khác. Plugin đọc khóa từ kho thông tin xác thực riêng của OpenCode
-> khi tích hợp được kết nối, vì vậy gateway từ xa hoàn toàn không cần khóa trong
-> `opencode.json`.
+> `setup-opencode` là lựa chọn thay thế nhẹ, tương thích openai. Khóa API được tham chiếu qua `{env:OMNIROUTE_API_KEY}` — không bao giờ được ghi xuống đĩa.
+>
+> Trên OpenCode v2, hãy dùng `@omniroute/opencode-plugin-v2` thay thế: cùng catalog, hợp đồng loader khác. Khi tích hợp được kết nối, plugin đọc khóa từ kho thông tin xác thực của chính OpenCode, nên gateway từ xa hoàn toàn không cần khóa trong `opencode.json`.
 
 ---
 
@@ -455,14 +422,14 @@ omniroute contexts remove 192-168-0-15 --yes   # xóa context cục bộ (ngay c
 
 ---
 
-## Điểm cuối API (tham khảo)
+## Các endpoint API (tham khảo)
 
-| Phương thức | Tuyến                 | Xác thực         | Phạm vi                                  |
-| ----------- | --------------------- | ---------------- | ---------------------------------------- |
-| POST        | `/api/cli/connect`    | mật khẩu quản lý | — (công khai, được bảo vệ bằng mật khẩu) |
-| GET         | `/api/cli/whoami`     | token truy cập   | đọc                                      |
-| GET         | `/api/cli/tokens`     | token truy cập   | quản trị                                 |
-| POST        | `/api/cli/tokens`     | token truy cập   | quản trị                                 |
-| DELETE      | `/api/cli/tokens/:id` | token truy cập   | quản trị                                 |
+| Phương thức | Route                 | Xác thực              | Phạm vi                         |
+| ----------- | --------------------- | --------------------- | ------------------------------- |
+| POST        | `/api/cli/connect`    | mật khẩu; 2FA nếu bật | — (công khai, yêu cầu mật khẩu) |
+| GET         | `/api/cli/whoami`     | access token          | đọc                             |
+| GET         | `/api/cli/tokens`     | access token          | quản trị                        |
+| POST        | `/api/cli/tokens`     | access token          | quản trị                        |
+| DELETE      | `/api/cli/tokens/:id` | access token          | quản trị                        |
 
-Xem [openapi.yaml](../openapi.yaml) để biết đầy đủ các lược đồ.
+Xem [openapi.yaml](../openapi.yaml) để biết đầy đủ các schema.

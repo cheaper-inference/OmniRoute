@@ -4,577 +4,629 @@
 
 ---
 
-> **თითოეული დირექტორიისა და ძირეული ფაილის ერთსტრიქონიანი აღწერა.**
-> ბოლოს განახლდა: 2026-06-28 — OmniRoute v3.8.40
+> **რა ცხოვრობს სად: ყოველი თვალყურის დევნება უმაღლესი დონის დირექტორია და root ფაილი, ერთი ხაზის დანიშნულებით.**
 >
-> გამოიყენეთ ეს რუკა კოდურ ბაზაში სწრაფად ნავიგაციისთვის. დეტალური ინფორმაციისთვის მიჰყევით სპეციალიზებული დოკუმენტაციის ბმულებს.
+> გამოიყენეთ ეს რუკა, რათა იპოვოთ თქვენი გზა კოდების ბაზაზე, შემდეგ მიჰყევით სპეციალურ დოკუმენტებს. ფაილების რაოდენობა მოდის `git ls-files` დან და იცვლება თითქმის ყოველი გამოშვებით. მოექეცით მათ, როგორც სიდიდის ბრძანებებს.
 
 ## ზედა დონის ხე
 
 ```
 OmniRoute/
-├── src/                  # Next.js 16-ის აპლიკაცია (UI + API მარშრუტები + ბიბლიოთეკები + დომენი + სერვერი)
-├── open-sse/             # ნაკადური ძრავის სამუშაო სივრცე (დამმუშავებლები, შემსრულებლები, ტრანსლატორი, MCP სერვერი)
-├── electron/             # დესკტოპის გარსი (Electron 41 + electron-builder 26.10)
-├── bin/                  # CLI-ის შესვლის წერტილი და ბრძანებების დამმუშავებლები
-├── scripts/              # აგების, შემოწმების, სინქრონიზაციისა და ერთჯერადი სკრიპტები
-├── docs/                 # საჯარო დოკუმენტაცია (თქვენ აქ ხართ)
-├── tests/                # ყველა სატესტო ნაკრები (მოდულური, ინტეგრაციული, e2e, პროტოკოლის კლიენტები)
-├── public/               # Next.js-ის სტატიკური რესურსები, PWA მანიფესტი, სერვის-ვორკერი, ხატულები
-├── config/               # სტატიკური კონფიგურაცია + ხარისხის შემოწმების მდგომარეობა (i18n, payloadRules, quality/)
-├── images/               # მარკეტინგული / README-ის გამოსახულებების რესურსები
-├── @omniroute/           # გამოსაქვეყნებელი დამხმარე პაკეტები (opencode-plugin, opencode-provider)
-├── skills/               # CLI/აგენტის უნარების პაკეტები (cli-* + omni-* + config-codex-cli)
-├── examples/             # სანიმუშო პლაგინები + omniroute-cmd-hello საწყისი შაბლონი
-├── contrib/              # საზოგადოების კონტრიბუციები (podman/)
-├── .source/              # Fumadocs-ის წყაროს კონფიგურაცია (source.config.mjs + server/browser/dynamic)
-├── .github/              # GitHub Actions-ის სამუშაო პროცესები + საკითხების შაბლონები + PR შაბლონი
-├── .husky/               # Git-ის ჰუკები (pre-commit, pre-push)
-├── .claude/              # Claude Code-ის სლეშ-ბრძანებები (პროექტის ფარგლებში)
-├── .agents/              # Codex-ის / ზოგადი აგენტის სამუშაო პროცესები + უნარები (.claude/-ის ასლი)
-├── .vscode/              # VS Code-ის სამუშაო სივრცის პარამეტრები
-├── _ideia/               # დაგეგმვის ჩანაწერები (არაფორმალური; დისტრიბუციაში არ შედის)
-├── _mono_repo/           # ისტორიული ქვეპროექტები (cloud, site, vscode-extension)
-├── _references/          # დაკავშირებული OSS პროექტების მხოლოდ წასაკითხი კლონები
-├── _tasks/               # თითოეული გამოშვების ამოცანების თვალყურის დევნების ფაილები (არაფორმალური)
-├── .build/ .worktrees/ dist/   # ლოკალური აგების / git-worktree-ის / აგების შედეგების დროებითი მონაცემები (gitignored)
-├── .issues/              # საკითხების ლოკალური კეში (gitignored)
-├── .playwright-mcp/      # Playwright MCP-ის სატესტო არტეფაქტები
-├── coverage/             # c8-ის დაფარვის შედეგები (gitignored)
-├── logs/                 # შესრულების დროის ჟურნალები (gitignored)
-├── node_modules/         # დამოკიდებულებები (gitignored)
-├── package/              # npm pack-ის დროებითი არე (აგების არტეფაქტი)
-├── .next/                # Next.js-ის აგების შედეგები (gitignored)
-└── (ძირეული ფაილები — იხილეთ ქვემოთ)
+├── src/              # Next.js 16 app: dashboard, /api and /v1 routes, server libs, domain, i18n
+├── open-sse/         # Streaming engine workspace (@omniroute/open-sse): handlers, executors, translator, services, MCP server
+├── packages/         # npm workspaces: ui-kit (vendored Keak CI UI Kit) and browser-pool
+├── @omniroute/       # Separately published npm packages (OpenCode plugins and provider)
+├── bin/              # Published `omniroute` CLI, MCP/bridge entry points, self-host ops scripts (*.sh)
+├── electron/         # Desktop app (Electron main/preload + helpers + icons)
+├── public/           # Static assets served by Next.js (provider logos, PWA icons, sw.js, openapi.yaml copy)
+├── skills/           # Agent Skills (SKILL.md) served by /api/agent-skills, MCP and A2A
+├── tests/            # All test suites: unit, integration, e2e, homolog, fixtures, snapshots
+├── scripts/          # Build, quality gates, i18n, release, ops, perf and one-off scripts (allow-listed subfolders)
+├── config/           # Versioned config: i18n, payload rules, CLI manifest, quality-gate baselines, release inventories
+├── changelog.d/      # Per-PR changelog fragments, aggregated into CHANGELOG.md at release time
+├── docs/             # Public documentation (served at /docs via Fumadocs) + translated mirrors in docs/i18n/
+├── examples/         # Example plugins and quickstart clients
+├── deploy/           # Kubernetes deployment: Helm chart + Kustomize base/overlays
+├── docker/           # Auxiliary container images (not the main image, which is the root Dockerfile)
+├── contrib/          # Community recipes: Podman quadlets, VPS compose, Windows launchers, session-sync note
+├── .github/          # GitHub Actions workflows, composite actions, issue/PR templates, CODEOWNERS, labels
+├── .husky/           # Tracked git hooks: commit-msg, pre-commit, pre-push
+├── .vale/            # Vale prose-lint vocabulary (styles/Vocab/OmniRoute/accept.txt)
+├── .vscode/          # Shared VS Code workspace settings (settings.json)
+└── (root files — see below)
+```
+
+ლოკალური, გენერირებული ან პირადი ბილიკები (ყველა იგნორირებულია, არასოდეს ჩადენილი, შემდგომში არ არის აღწერილი):
+
+```
+node_modules/            # npm dependencies
+.build/                  # Next.js build output (default distDir .build/next, see next.config.mjs)
+dist/                    # npm staging directory assembled by scripts/build/prepublish.ts
+.source/                 # fumadocs-mdx output that feeds the /docs viewer
+.husky/_/                # Husky runtime generated on install (core.hooksPath target)
+coverage/ logs/ test-results/ playwright-report/   # coverage, runtime logs, Playwright output
+.env                     # local secrets generated from .env.example
+_*/                      # private local-only folders (anchored /_* ignore); never tracked
+.claude/ .agents/        # local AI-assistant state and skills; never tracked
 ```
 
 ---
 
-## ძირეული ფაილები
+## Root ფაილები
 
-| ფაილი                                       | დანიშნულება                                                                                                           |
-| ------------------------------------------- | --------------------------------------------------------------------------------------------------------------------- |
-| **README.md**                               | მარკეტინგული მთავარი გვერდი + სწრაფი დაწყება + ფუნქციების მატრიცა (აგრეთვე იხილეთ `llm.txt`)                          |
-| **CHANGELOG.md**                            | თითოეული რელიზის ცვლილებების ჟურნალი (ავტომატურად გენერირდება `/version-bump-cc` უნარით)                              |
-| **LICENSE**                                 | MIT ლიცენზიის ტექსტი                                                                                                  |
-| **CLAUDE.md**                               | პროექტის წესები Claude Code აგენტებისთვის (მკაცრი წესები, შეთანხმებები, სცენარები)                                    |
-| **AGENTS.md**                               | იგივე, რაც CLAUDE.md, თუმცა არა-Claude AI აგენტებისთვის (Codex, Cursor და სხვ.)                                       |
-| **GEMINI.md**                               | მოკლე წესები Gemini-ზე დაფუძნებული აგენტებისთვის (CLAUDE.md-ის ქვეჯგუფი)                                              |
-| **CONTRIBUTING.md**                         | კონტრიბუტორის სახელმძღვანელო: გამართვა, conventional commits, ტესტირება, PR პროცესი                                   |
-| **SECURITY.md**                             | მოწყვლადობების შეტყობინების პოლიტიკა, მხარდაჭერილი ვერსიები, საფრთხეების მოდელი                                       |
-| **CODE_OF_CONDUCT.md**                      | Contributor Covenant — საზოგადოებაში ქცევის მოლოდინები                                                                |
-| **llm.txt**                                 | უბრალო ტექსტის მთავარი გვერდი, ოპტიმიზებული LLM-მცოცავებისთვის (SEO AI ასისტენტებისთვის)                              |
-| **package.json**                            | npm მანიფესტი, სკრიპტები, დამოკიდებულებები, ძრავები, c8 დაფარვის ზღვარი                                               |
-| **package-lock.json**                       | ჩაკეტილი დამოკიდებულებების ხე                                                                                         |
-| **tsconfig.json**                           | ძირეული TypeScript კონფიგურაცია                                                                                       |
-| **tsconfig.typecheck-core.json**            | ტიპების შემოწმების კონფიგურაცია `src/` ბირთვისთვის                                                                    |
-| **tsconfig.typecheck-noimplicit-core.json** | მკაცრი (`noImplicitAny`) ტიპების შემოწმება                                                                            |
-| **tsconfig.tsbuildinfo**                    | TS ინკრემენტული აგების კეში (იგნორირებულია git-ის მიერ)                                                               |
-| **next.config.mjs**                         | Next.js 16-ის აგების კონფიგურაცია (დამოუკიდებელი გამომავალი)                                                          |
-| **next-env.d.ts**                           | Next.js-ის ავტომატურად გენერირებული გარემოს ტიპები                                                                    |
-| **eslint.config.mjs**                       | ESLint-ის ბრტყელი კონფიგურაცია (წესები პროექტის თითოეული სფეროსთვის)                                                  |
-| **prettier.config.mjs**                     | Prettier-ის ფორმატირების წესები                                                                                       |
-| **postcss.config.mjs**                      | PostCSS-ის კონფიგურაცია Tailwind/CSS კონვეიერისთვის                                                                   |
-| **playwright.config.ts**                    | Playwright-ის E2E ტესტების კონფიგურაცია                                                                               |
-| **vitest.config.ts**                        | Vitest-ის კონფიგურაცია (ნაგულისხმევი ნაკრები)                                                                         |
-| **vitest.mcp.config.ts**                    | Vitest-ის კონფიგურაცია MCP სერვერის / autoCombo / კეშის ნაკრებებისთვის                                                |
-| **sonar-project.properties**                | SonarQube/SonarCloud-ის კონფიგურაცია (კოდის ხარისხი)                                                                  |
-| **Dockerfile**                              | მრავალეტაპიანი Docker-ის აგება (builder → runner-base → runner-cli)                                                   |
-| **docker-compose.yml**                      | დეველოპერული compose 4 პროფილით (base, cli, host, cliproxyapi) + redis გვერდითი სერვისი                               |
-| **docker-compose.prod.yml**                 | საწარმოო compose (პორტი 20130, redis, სახელდებული ტომები)                                                             |
-| **.dockerignore**                           | Docker-ის კონტექსტიდან გამორიცხული ფაილები                                                                            |
-| **fly.toml**                                | Fly.io-ზე განთავსების კონფიგურაცია (რეგიონი `sin`, პორტი 20128, /data ტომი)                                           |
-| **.env.example**                            | გარემოს ფაილის შაბლონი (პირველი ინსტალაციისას ავტომატურად კოპირდება `.env`-ში)                                        |
-| **.gitignore**                              | Git-ის იგნორირების შაბლონები                                                                                          |
-| **.npmignore**                              | npm-ში გამოქვეყნებისას გამოსარიცხი ელემენტების სია                                                                    |
-| **.npmrc**                                  | npm-ის კონფიგურაცია (რეესტრი, lockfile-ის პოლიტიკა)                                                                   |
-| **.node-version**                           | Node-ის ფიქსირებული ვერსია (გამოიყენება nvm-თან თავსებადი ხელსაწყოების მიერ)                                          |
-| **.nvmrc**                                  | Node-ის ფიქსირებული ვერსია nvm-ისთვის                                                                                 |
-| **eslint.complexity.config.mjs**            | ESLint-ის კონფიგურაცია სირთულის ზღვრისთვის (`scripts/check/check-complexity.mjs --config`)                            |
-| **eslint.sonarjs.config.mjs**               | ESLint-ის კონფიგურაცია SonarJS-ის წესებისთვის (კოგნიტიური სირთულე / დუბლირება)                                        |
-| **source.config.ts**                        | Fumadocs-ის `defineDocs` წყაროს კონფიგურაცია (აწვდის მონაცემებს `.source/`-ს)                                         |
-| **knip.json**                               | Knip-ის კონფიგურაცია — გამოუყენებელი ფაილები/ექსპორტები/დამოკიდებულებები (აწვდის მონაცემებს მკვდარი კოდის შემოწმებას) |
-| **stryker.conf.json**                       | Stryker-ის მუტაციური ტესტირების კონფიგურაცია                                                                          |
-| **.size-limit.json**                        | size-limit-ის ბანდლის ბიუჯეტის კონფიგურაცია                                                                           |
-| **promptfooconfig.yaml**                    | promptfoo-ს შეფასების კონფიგურაცია                                                                                    |
-| **.gitleaks.toml**                          | gitleaks-ის საიდუმლოებების სკანირების წესების ნაკრები                                                                 |
-| **.zizmor.yml**                             | zizmor-ის GitHub Actions-ის უსაფრთხოების ლინტინგის კონფიგურაცია                                                       |
-| **socket.yml**                              | Socket.dev-ის მიწოდების ჯაჭვის კონფიგურაცია                                                                           |
-| **news.json**                               | ლოკალიზებული v2 განცხადებების არხი; Radar-ის გაშვების ელემენტი არააქტიურ მდგომარეობაში ვრცელდება                      |
-| **flake.nix** / **flake.lock**              | Nix-ის დეველოპერული გარსის განსაზღვრება + ჩაკეტვის ფაილი                                                              |
-| **.env**                                    | ლოკალური საიდუმლოებები (იგნორირებულია git-ის მიერ — გენერირდება `.env.example`-იდან)                                  |
+ყველა თვალთვალის ფაილი საცავში root (`git ls-files | grep -v /`), დაჯგუფებულია ფუნქციების მიხედვით.
 
-> **v3.8.26-ში გადატანილია ძირეული დირექტორიიდან (გასამარტივებლად):**
->
-> - **→ `config/quality/`:** `quality-baseline.json`, `complexity-baseline.json`, `duplication-baseline.json`, `file-size-baseline.json`, `test-discovery-baseline.json`, `dependency-allowlist.json`, `.license-allowlist.json` და გენერირებული `quality-metrics.json` (იგნორირებულია git-ის მიერ). იხილეთ [`## config/`](#config--static-configs--quality-gate-state).
+### საპროექტო დოკუმენტაცია
+
+| ფაილი                    | მიზანი                                                                             |
+| ------------------------ | ---------------------------------------------------------------------------------- |
+| `README.md`              | სადესანტო გვერდი: ფუნქციების მიმოხილვა, სწრაფი დაწყება, ინსტალაციის მეთოდები       |
+| `CHANGELOG.md`           | ყოველი გამოშვების ცვლილებების ჟურნალი (ფრაგმენტები `changelog.d/` დან აქ იკეცება)  |
+| `ROADMAP.md`             | საჯარო საგზაო რუკა                                                                 |
+| `LICENSE`                | MIT ლიცენზია                                                                       |
+| `THIRD_PARTY_NOTICES.md` | შეტყობინებები შეფუთული მესამე მხარის კოდისთვის (მაგალითად, wreq-js bindings)       |
+| `CONTRIBUTING.md`        | დამხმარე სახელმძღვანელო: დაყენება, ჩვეულებრივი ჩადენები, ტესტის მატრიცა, PR ნაკადი |
+| `SECURITY.md`            | მოწყვლადობის მოხსენების პოლიტიკა                                                   |
+| `CODE_OF_CONDUCT.md`     | საზოგადოების ქცევის მოლოდინი                                                       |
+| `llm.txt`                | უბრალო ტექსტური პროექტის შეჯამება LLM მცოცავებისთვის და ასისტენტებისთვის           |
+
+### AI-ასისტენტის ინსტრუქციები
+
+| ფაილი       | მიზანი                                                                                          |
+| ----------- | ----------------------------------------------------------------------------------------------- |
+| `AGENTS.md` | ჭეშმარიტების ერთადერთი წყარო AI ასისტენტისთვის: კონვენციები, ხარისხის კარიბჭეები, მკაცრი წესები |
+| `CLAUDE.md` | კლოდ კოდის სპეციფიკური დელტა; შემოაქვს `AGENTS.md`                                              |
+| `GEMINI.md` | ტყუპების სპეციფიკური დელტაები; მიუთითებს უკან `AGENTS.md` ზე                                    |
+
+ჩადგმული გიდები ასევე არსებობს მათ მიერ აღწერილი კოდის გვერდით: `open-sse/services/AGENTS.md` და `src/lib/db/AGENTS.md`.
+
+### პაკეტის მანიფესტები და Node toolchain
+
+| ფაილი                      | მიზანი                                                                                     |
+| -------------------------- | ------------------------------------------------------------------------------------------ |
+| `package.json`             | npm manifest: სკრიპტები, დამოკიდებულებები, `engines`, `workspaces`, გამოქვეყნებული `files` |
+| `package-lock.json`        | ჩაკეტილი დამოკიდებულების ხე                                                                |
+| `pnpm-workspace.yaml`      | pnpm სამუშაო სივრცის სია (`packages/*`, `open-sse`) და მშობლიური აშენების დაშვების სია     |
+| `.npmrc` / `.npmignore`    | npm კონფიგურაცია და გამონაკლისების გამოქვეყნება                                            |
+| `.node-version` / `.nvmrc` | კვანძის ვერსიის ქინძისთავები ვერსიის მენეჯერებისთვის                                       |
+| `flake.nix` / `flake.lock` | Nix dev shell და მისი საკეტი                                                               |
+| `Makefile`                 | `make` მალსახმობები, რომლებიც დელეგირებენ npm სკრიპტებს                                    |
+
+### TypeScript, Next.js და docs build
+
+| ფაილი                                     | მიზანი                                                                                 |
+| ----------------------------------------- | -------------------------------------------------------------------------------------- |
+| `tsconfig.json`                           | საბაზისო TypeScript კონფიგურაცია და ბილიკის მეტსახელები (`@/*`, `@omniroute/open-sse`) |
+| `tsconfig.typecheck-core.json`            | `npm run typecheck:core` ნაჭერი                                                        |
+| `tsconfig.typecheck-noimplicit-core.json` | `npm run typecheck:noimplicit:core` (მკაცრი `noImplicitAny`) ნაჭერი                    |
+| `tsconfig.typecheck-api.json`             | API-მარშრუტის ტიპის შემოწმების ნაჭერი (`scripts/check/check-api-typecheck.mjs`)        |
+| `tsconfig.typecheck-dashboard.json`       | დაფის ტიპის შემოწმების ნაჭერი (`npm run check:dashboard-typecheck`)                    |
+| `tsconfig.build.json`                     | წარმოების ტიპის შემოწმება (`npm run typecheck:build`, `check:build-typecheck`)         |
+| `tsconfig.mitm.json`                      | MITM build კონფიგურაცია გამოიყენება `scripts/build/buildMitm.mjs` მიერ                 |
+| `next.config.mjs`                         | Next.js 16 კონფიგურაცია (დამოუკიდებელი გამომავალი, build-პროფილის მეტსახელები)         |
+| `source.config.ts`                        | Fumadocs `defineDocs` კონფიგურაცია: რომელი `docs/` სექციები შედგენილია `/docs` ში      |
+| `postcss.config.mjs`                      | PostCSS / Tailwind მილსადენი                                                           |
+
+### ლინტი და ფორმატირება
+
+| ფაილი                                     | მიზანი                                                                                                      |
+| ----------------------------------------- | ----------------------------------------------------------------------------------------------------------- |
+| `eslint.config.mjs`                       | მთავარი ESLint ბრტყელი კონფიგურაცია (`npm run lint`, `config/quality/eslint-suppressions.json` ით)          |
+| `eslint.complexity-ratchets.config.mjs`   | დამოუკიდებელი კონფიგურაცია, რომელიც გამოიყენება სირთულის და შემეცნებითი სირთულის ღერძებით ერთი ESLint პასით |
+| `eslint.complexity.config.mjs`            | დამოუკიდებელი კონფიგურაცია მხოლოდ ძირითადი `complexity` + `max-lines-per-function` (გამოიყენება ტესტებით)   |
+| `prettier.config.mjs` / `.prettierignore` | Prettier წესები და გამორიცხვები                                                                             |
+| `.editorconfig`                           | რედაქტორის ნაგულისხმევი პარამეტრები (2 სივრცის შეწევა)                                                      |
+| `.markdownlint.json`                      | საკონსულტაციო ნიშნის ლინტი (`npm run lint:md`)                                                              |
+| `.vale.ini`                               | საკონსულტაციო პროზაული ლინტი (`npm run lint:prose`), ლექსიკა `.vale/`                                       |
+
+### ტესტები, შეფასება და გაშუქება
+
+| ფაილი                         | მიზანი                                                                                               |
+| ----------------------------- | ---------------------------------------------------------------------------------------------------- |
+| `vitest.config.ts`            | jsdom Vitest კომპლექტი: `npm run test:vitest:ui` (დაფა `.tsx`, კაკვები, memory/skills ტესტები)       |
+| `vitest.mcp.config.ts`        | Node Vitest კომპლექტი: `npm run test:vitest` (MCP სერვერი, autoCombo, კომბინირებული, API `.spec.ts`) |
+| `vitest.quarantine.config.ts` | აწარმოებს `config/quality/vitest-exclusions.json` ში ჩამოთვლილ საკარანტინო ფაილებს                   |
+| `vitest.e2e-live.config.ts`   | ცოცხალი სერვერის Vitest ლუქსი (`tests/e2e/ecosystem.test.ts`, `tests/e2e/protocol-clients.test.ts`)  |
+| `playwright.config.ts`        | Playwright E2E (`tests/e2e/**/*.spec.ts`, `npm run test:e2e`)                                        |
+| `stryker.conf.mjs`            | სტრაიკერის მუტაციის ტესტირება (`npm run test:mutation`; ითვლის `tap.testFiles` `mutate` დან)         |
+| `stryker.disablebail.mjs`     | Stryker-ის ვარიანტი გირაოს გარეშე, ტესტ-ზედმეტობის გაზომვისთვის                                      |
+| `promptfooconfig.yaml`        | promptfoo LLM-უსაფრთხოების კომპლექტი                                                                 |
+| `codecov.yml`                 | Codecov პაჩის დაფარვის პარამეტრები                                                                   |
+
+### Docker და განლაგება
+
+| ფაილი                             | მიზანი                                                                              |
+| --------------------------------- | ----------------------------------------------------------------------------------- |
+| `Dockerfile`                      | მრავალსაფეხურიანი სურათი (`builder` → `runner-base` → `runner-web` / `runner-cli*`) |
+| `Dockerfile.bun`                  | ალტერნატიული სურათი Bun runtime-ზე (აშენებული `docker-publish.yml` მიერ)            |
+| `docker-compose.yml`              | ნაგულისხმევი შედგენა პროფილებით (ბაზა, ვებ, cli, ჰოსტი, მეხსიერება, cliproxyapi,…)  |
+| `docker-compose.prod.yml`         | ცალკე წარმოების-სნეპშოტის მაგალითი პორტზე 20130                                     |
+| `docker-compose.selfhost.yml`     | ერთი ბრძანების მარყუჟის თვითმმართველობა (დაწყვილება `.env.selfhost.example` სთან)   |
+| `docker-compose.ollama-local.yml` | Docker OmniRoute ესაუბრება მასპინძელს მშობლიურ Ollama                               |
+| `.dockerignore`                   | Docker build-context გამორიცხვები                                                   |
+| `fly.toml`                        | Fly.io აპლიკაციის კონფიგურაცია (პორტი 20128, `/data` მოცულობა)                      |
+
+### უსაფრთხოება, მიწოდების ჯაჭვი და საცავი ბოტები
+
+| ფაილი                                        | მიზანი                                                                                      |
+| -------------------------------------------- | ------------------------------------------------------------------------------------------- |
+| `.gitleaks.toml`                             | gitleaks საიდუმლო სკანირების წესები და დაშვების სიები                                       |
+| `.trivyignore`                               | მიღებული რისკის ჩახშობა კონტეინერის გამოსახულების სკანირებისთვის                            |
+| `.zizmor.yml`                                | zizmor GitHub მოქმედებების უსაფრთხოების-აუდიტის კონფიგურაცია                                |
+| `socket.yml`                                 | Socket.dev აპის კონფიგურაცია (გზა უგულებელყოფს; არა CI კარიბჭე)                             |
+| `sonar-project.properties`                   | SonarQube/SonarCloud პროექტის კონფიგურაცია                                                  |
+| `knip.json`                                  | გამოუყენებელი files/exports/deps კონფიგურაციის ამოღება (იკვებება `npm run check:dead-code`) |
+| `.size-limit.json`                           | პაკეტის ზომის ბიუჯეტები                                                                     |
+| `.mergify.yml`                               | შერწყმის რიგის კონფიგურაციის შერწყმა                                                        |
+| `.coderabbit.yaml`                           | CodeRabbit მიმოხილვის კონფიგურაცია                                                          |
+| `.cbmignore`                                 | იგნორირება სია codebase-memory-mcp კოდის ინდექსისთვის                                       |
+| `.gitignore` / `.gitattributes` / `.mailmap` | წესების იგნორირება, სკრიპტების LF ხაზის დაბოლოებები, კანონიკური ავტორის ვინაობა             |
+
+### გარემოს შაბლონები, მდგომარეობა და არხები
+
+| ფაილი                       | მიზანი                                                                       |
+| --------------------------- | ---------------------------------------------------------------------------- |
+| `.env.example`              | შაბლონი დაკოპირდა `.env` ში პირველი ინსტალაციისას; env vars-ის საცნობარო სია |
+| `.env.selfhost.example`     | შაბლონი `docker-compose.selfhost.yml` სთვის                                  |
+| `.env.homolog.example`      | შაბლონი ჰომოლოგაციის მორბენალისთვის (`npm run homolog`)                      |
+| `.env.devin-bridge.example` | env ფაილის მაგალითი Devin ხიდის დაყენებისთვის                                |
+| `.i18n-state.json`          | თარგმანის დამატებითი მდგომარეობა (წყაროს ჰეშები დოკუმენტზე და ლოკალზე)       |
+| `news.json`                 | განცხადების ლოკალიზებული არხი (სქემა v2) წაკითხული საინფორმაციო დაფის მიერ   |
 
 ---
 
 ## `src/` — Next.js აპლიკაცია
 
+დაახლოებით 4,550 თვალთვალის ფაილი. ბილიკი მეტსახელად `@/*` → `src/*`.
+
 ```
 src/
-├── app/                 # App Router (გვერდები + API მარშრუტები + სტატუსის გვერდები + საწყისი გვერდი)
-├── lib/                 # ძირითადი ბიბლიოთეკები / დომენური მოდულები (80 ქვედირექტორია + ~70 ზედა დონის ფაილი)
-├── domain/              # სუფთა დომენური ლოგიკა (პოლიტიკის ძრავა, სარეზერვო მექანიზმი, ღირებულება, დაბლოკვა, comboResolver, შეფასება)
-├── server/              # მხოლოდ სერვერის მოდულები (ავტორიზაციის კონვეიერი, cors, ავთენტიფიკაციის შუალედური ფენა) — კლიენტიდან იმპორტი შეუძლებელია
-├── shared/              # უსაფრთხოების შემთხვევაში გაზიარებული სერვერსა და კლიენტს შორის (კონსტანტები, ტიპები, ვალიდაცია, კონტრაქტები, დამხმარე ფუნქციები)
-├── i18n/                # next-intl-ის კონფიგურაცია + თითოეული ლოკალის შეტყობინებების JSON (42 ლოკალი)
-├── middleware/          # Next.js-ის შუალედური ფენა (მოთხოვნის გამდიდრება, ლოკალის ამოცნობა)
-├── mitm/                # MITM პროქსის ბირთვი: სერტიფიკატის გენერაცია/ინსტალაცია, დამმუშავებლები, სამიზნეები, ინსპექტორი, ნიღბები, პირდაპირი გადაცემა
-│   ├── handlers/        # MitmHandlerBase-ის გამაფართოებელი IDE-აგენტის დამმუშავებლის 9 კლასი (antigravity, kiro, copilot, codex, cursor, zed, claudeCode, openCode, trae)
-│   └── inspector/       # ტრაფიკის აღრიცხვის ფენა: ბუფერი (მეხსიერებაში არსებული რგოლური ბუფერი), sseMerger, conversationNormalizer, kindDetector, contextKey, httpProxyServer, systemProxyConfig
-├── models/              # მოდელის ადაპტერის დამაკავშირებელი შრე (მემკვიდრეობითი თავსებადობის შრე)
-├── scripts/             # კოდურ ბაზაში არსებული ტექნიკური მომსახურების სკრიპტები (მაგ., backfillAggregation)
-├── sse/                 # მემკვიდრეობითი SSE დამმუშავებლები/სერვისები (chat.ts, chatHelpers.ts, services/auth.ts)
-├── store/               # მემკვიდრეობითი მეხსიერებაში არსებული საცავი (ეტაპობრივად იცვლება src/lib/db-ით)
-├── types/               # გაზიარებული TS ტიპების ფაილები
-├── instrumentation.ts   # Next.js-ის ტელემეტრიის ჰუკი (ბრაუზერი + edge)
-├── instrumentation-node.ts  # მხოლოდ Node-ისთვის განკუთვნილი ინსტრუმენტაცია
-└── proxy.ts             # HTTP პროქსის შესასვლელი თავსებადობის შრე
+├── app/                  # App Router: pages, layouts and route handlers (file-convention loaded)
+│   ├── (dashboard)/      # Route group for the dashboard: dashboard/<section>/ pages + home widgets
+│   ├── api/              # HTTP routes: v1/ (OpenAI-compatible), v1beta/ (Gemini-style), management routes
+│   ├── docs/             # Embedded docs viewer (lib/openapi.generated.ts is generated)
+│   ├── a2a/ .well-known/ # A2A JSON-RPC entry point and Agent Card discovery
+│   ├── healthz/ livez/ readyz/ status/   # Health probes and status page
+│   ├── landing/ login/ auth/ authorize/ callback/ connect/   # Public, auth and OAuth pages
+│   ├── miniapp/          # Telegram Mini App page
+│   └── 400/ … 503/       # Static HTTP error pages
+├── lib/                  # Server-side libraries and domain modules (largest folder)
+├── shared/               # Code shared by server and client: components, constants, validation, utils
+├── sse/                  # Next.js side of the SSE pipeline: handlers/ (chat*), services/ (auth, leases, quotas)
+├── mitm/                 # MITM / TPROXY capture: cert/, dns/, handlers/, targets/, inspector/, tproxy/ (C addon)
+├── server/               # Server-only: authz/ (route guard pipeline), auth/, cors/, origin/, ws/
+├── domain/               # Policy engine, fallback, cost rules, lockout, quota cache, assessment/
+├── i18n/                 # next-intl: messages/ (67 locales), global-error-messages/ (generated), routeNamespaces.generated.json
+├── store/                # Zustand client stores (theme, notifications, …)
+├── hooks/                # Client hooks (live dashboard, compression preview, breaker health)
+├── types/                # Ambient and shared type declarations
+├── models/               # Compatibility barrel re-exporting db functions
+├── middleware/           # promptInjectionGuard.ts (facade over the guardrail system)
+├── scripts/              # backfillAggregation.ts (`npm run backfill-aggregation`)
+├── proxy.ts              # Next.js 16 proxy: headless gate + authz pipeline for dashboard, /api and /v1-style paths
+├── instrumentation.ts    # Next.js instrumentation hook (delegates Node-only work)
+└── instrumentation-node.ts   # Node-only startup work
 ```
 
-### `src/app/` — App Router (Next.js 16)
+### `src/app/` — აპლიკაციის როუტერი
 
-| გზა                                                                          | დანიშნულება                                                                                                                                                                                                                                                                                                                |
-| ---------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `app/api/v1/`                                                                | საჯარო OpenAI-თან თავსებადი API (~25 ქვემარშრუტი: ჩატი, დასრულებები, embeddings, ფაილები, პაკეტური ოპერაციები, აუდიო, სურათები, ვიდეოები, მუსიკა, rerank, მოდერაცია, ძიება, ws, აგენტები, ანგარიშები, პროვაიდერები და ა.შ.)                                                                                                |
-| `app/api/v1beta/`                                                            | Gemini-ის სტილის API endpoint-ები                                                                                                                                                                                                                                                                                          |
-| `app/api/playground/`                                                        | Playground Studio-ს მარშრუტები: `improve-prompt/` (POST — LLM-ის მოთხოვნის გადამწერი), `presets/` (GET სია / POST შექმნა), `presets/[id]/` (GET / PUT / DELETE) — იხილეთ `docs/frameworks/PLAYGROUND_STUDIO.md`                                                                                                            |
-| `app/api/` (არა-v1)                                                          | მართვის/ადმინისტრირების მარშრუტები (~60 დირექტორია: პროვაიდერები, კომბინაციები, პარამეტრები, mcp, a2a, შეფასებები, მეხსიერება, უნარები, webhooks, შესაბამისობა, მდგრადობა, მონიტორინგი, გვირაბები, cli-ინსტრუმენტები და ა.შ.)                                                                                              |
-| `app/api/tools/agent-bridge/`                                                | AgentBridge REST API — 12 მარშრუტი (სერვერის მართვა, აგენტის მდგომარეობა/DNS/შესაბამისობები, გვერდის ავლა, სერტიფიკატი, upstream-CA). LOCAL_ONLY + SPAWN_CAPABLE. იხილეთ `docs/frameworks/AGENTBRIDGE.md §7`.                                                                                                              |
-| `app/api/tools/traffic-inspector/`                                           | Traffic Inspector REST + WS API — 16+ მარშრუტი (მოთხოვნები, სესიები, ჰოსტები, გადაღების რეჟიმები, ექსპორტი, ws). LOCAL_ONLY + SPAWN_CAPABLE. იხილეთ `docs/frameworks/TRAFFIC_INSPECTOR.md §8`.                                                                                                                             |
-| `app/a2a/`                                                                   | A2A JSON-RPC 2.0 შესვლის წერტილი (`POST /a2a`)                                                                                                                                                                                                                                                                             |
-| `app/.well-known/agent.json/`                                                | A2A აგენტის ბარათი (აღმოჩენა)                                                                                                                                                                                                                                                                                              |
-| `app/(dashboard)/dashboard/`                                                 | დაფის UI გვერდები (50+ სექცია, ~118 page.tsx ფაილი: პროვაიდერები, კომბინაციები, პარამეტრები, მეხსიერება, უნარები, webhooks, შეფასებები, აუდიტი, პაკეტური ოპერაციები, ქეში, ხარჯები, ჯანმრთელობა, სისტემა, აქტივობა და ა.შ.)                                                                                                |
-| `app/(dashboard)/dashboard/search-tools/`                                    | Search Tools Studio-ს UI (3 ჩანართი: ძიება/ამოღება/შედარება + SearchConceptCard + ProviderCatalog) — იხილეთ `docs/frameworks/SEARCH_TOOLS_STUDIO.md`                                                                                                                                                                       |
-| `app/(dashboard)/dashboard/memory/`                                          | Memory Studio (გეგმა 21): `page.tsx` (3-ჩანართიანი გარსი), `components/` (MemoryConceptCard, MemoryEngineStatus, EmbeddingSourceSelector, EditMemoryModal, RetrievePreview, QdrantConfigCard, RerankConfigCard), `components/tabs/` (MemoriesTab, PlaygroundTab, EngineTab), `hooks/` (useEngineStatus, useMemorySettings) |
-| `app/(dashboard)/dashboard/tools/agent-bridge/`                              | AgentBridge-ის დაფის გვერდი — სერვერის ბარათი, 9 აგენტის ბარათი, დაყენების ოსტატი, მოდელების შესაბამისობა, გვერდის ავლის სია. i18n PT-BR + EN. იხილეთ `docs/frameworks/AGENTBRIDGE.md`.                                                                                                                                    |
-| `app/(dashboard)/dashboard/tools/traffic-inspector/`                         | Traffic Inspector-ის დაფის გვერდი — DevTools-ის დაყოფილი ხედი, დეტალების 7 ჩანართი, გადაღების რეჟიმის 4 გადამრთველი, სესიების ჩამწერი, კონტექსტის ფერებით გამოყოფა. i18n PT-BR + EN. იხილეთ `docs/frameworks/TRAFFIC_INSPECTOR.md`.                                                                                        |
-| `app/(dashboard)/dashboard/activity/`                                        | აქტივობის ლენტის გვერდი (ჯგუფი B): `page.tsx` (სერვერული) + `ActivityFeedClient.tsx` + `components/{ActivityFeed,ActivityItem,DayHeader,EventTypeFilter}.tsx` — იხილეთ `docs/architecture/MONITORING_SECTIONS.md`                                                                                                          |
-| `app/(dashboard)/dashboard/costs/quota-share/`                               | კვოტის გაზიარების გვერდი (ჯგუფი B): `QuotaSharePageClient.tsx` + `components/{PoolCard,DimensionBar,AllocationTable,BurnRateChart,QuotaConceptCard,CreatePoolModal,EditAllocationsModal}.tsx` + `hooks/{usePools,usePoolUsage,useLocalStoragePoolMigration}.ts`                                                            |
-| `app/(dashboard)/dashboard/costs/quota-share/plans/`                         | პროვაიდერის გეგმის კონფიგურაციის გვერდი (ჯგუფი B): `page.tsx` + `ProviderPlanConfigClient.tsx` — კვოტის განზომილებების გადაფარვა თითოეული კავშირისთვის                                                                                                                                                                     |
-| `app/docs/`                                                                  | ჩაშენებული დოკუმენტაციის დამთვალიერებელი (`docs/*.md`-ის რენდერინგი)                                                                                                                                                                                                                                                       |
-| `app/landing/`                                                               | მარკეტინგული საწყისი გვერდი                                                                                                                                                                                                                                                                                                |
-| `app/login/`, `forgot-password/`, `forbidden/`                               | ავთენტიფიკაციასთან დაკავშირებული გვერდები                                                                                                                                                                                                                                                                                  |
-| `app/{400,401,403,408,429,500,502,503}/`                                     | HTTP შეცდომების გვერდები                                                                                                                                                                                                                                                                                                   |
-| `app/maintenance/`, `offline/`, `status/`, `privacy/`, `terms/`, `callback/` | სტატიკური/სტატუსის გვერდები                                                                                                                                                                                                                                                                                                |
-| `app/layout.tsx`, `page.tsx`, `manifest.ts`, `globals.css`                   | ძირეული განლაგება, მთავარი გვერდი, PWA მანიფესტი, გლობალური CSS                                                                                                                                                                                                                                                            |
-| `app/error.tsx`, `global-error.tsx`, `not-found.tsx`, `loading.tsx`          | შეცდომების საზღვრები                                                                                                                                                                                                                                                                                                       |
+| ბილიკი                                                              | მიზანი                                                                                                                                                                                                                 |
+| ------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `app/api/v1/`                                                       | საჯარო OpenAI-თან თავსებადი API: ჩატი, დასრულებები, პასუხები, შეტყობინებები, ჩაშენებები, სურათები, აუდიო, ვიდეო, მუსიკა, გადაჯგუფება, მოდერაცია, ძებნა, ფაილები, სერიები, ws, მოდელები,…                               |
+| `app/api/v1beta/`                                                   | ტყუპების სტილის ბოლო წერტილები                                                                                                                                                                                         |
+| `app/api/` (სხვა საქაღალდეები)                                      | მართვის და ადმინისტრატორის მარშრუტები: პროვაიდერები, კომბინაციები, პარამეტრები, კლავიშები, გამოყენება, ჟურნალები, mcp, a2a, acp, მეხსიერება, უნარები, ევალები, ვებჰუკები, გვირაბები, დანამატები, რადარი, ხელსაწყოები,… |
+| `app/api/tools/agent-bridge/`                                       | AgentBridge REST API — იხ [AGENTBRIDGE.md](../frameworks/AGENTBRIDGE.md)                                                                                                                                               |
+| `app/api/tools/traffic-inspector/`                                  | საგზაო ინსპექტორი REST API — იხილეთ [TRAFFIC_INSPECTOR.md](../frameworks/TRAFFIC_INSPECTOR.md)                                                                                                                         |
+| `app/(dashboard)/dashboard/`                                        | ერთი საქაღალდე თითო დაფის განყოფილებაში (პროვაიდერები, კომბინაციები, ჟურნალები, გამოყენება, ხარჯები, ქეში, შეკუმშვა, მეხსიერება, სათამაშო მოედანი, საძიებო ხელსაწყოები, პარამეტრები, ხელსაწყოები,…)                    |
+| `app/(dashboard)/home/`                                             | საწყისი ეკრანი და მისი ვიჯეტები                                                                                                                                                                                        |
+| `app/docs/`                                                         | Docs მაყურებელი, რომელიც ასახავს `source.config.ts` ში ჩამოთვლილ Fumadocs სექციებს                                                                                                                                     |
+| `app/layout.tsx`, `page.tsx`, `manifest.ts`, `globals.css`          | Root განლაგება, root შესვლა (გადამისამართებები), PWA manifest, გლობალური CSS                                                                                                                                           |
+| `app/error.tsx`, `global-error.tsx`, `not-found.tsx`, `loading.tsx` | შეცდომის საზღვრები და გამოსწორებები                                                                                                                                                                                    |
 
-### `src/lib/` — ძირითადი ბიბლიოთეკები (~50 მოდული)
+API მარშრუტები მიჰყვება `Route → CORS → Zod validation → optional auth → policy → handler`; იხილეთ [ARCHITECTURE.md](ARCHITECTURE.md) და [API_REFERENCE.მდ](../reference/API_REFERENCE.md).
 
-| მოდული                                   | დანიშნულება                                                                                                                                                                                                                                                                                                                       |
-| ---------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `a2a/`                                   | A2A პროტოკოლის ამოცანების მმართველი, უნარები (5), ნაკადური გადაცემა                                                                                                                                                                                                                                                               |
-| `acp/`                                   | CLI აგენტების რეესტრი (ლოკალური CLI-ების აღმოჩენა — იხილეთ `docs/frameworks/AGENT_PROTOCOLS_GUIDE.md`)                                                                                                                                                                                                                            |
-| `api/`                                   | API-ის საერთო დამხმარე საშუალებები (`requireManagementAuth`, ვალიდაცია)                                                                                                                                                                                                                                                           |
-| `auth/`                                  | სესია, პაროლების ჰეშირება, ტოკენების ვალიდაცია                                                                                                                                                                                                                                                                                    |
-| `batches/`                               | OpenAI Batches API-ის დამმუშავებლები                                                                                                                                                                                                                                                                                              |
-| `catalog/`                               | პროვაიდერთა კატალოგის Zod-ვალიდაცია + შესაძლებლობების განსაზღვრა                                                                                                                                                                                                                                                                  |
-| `cloudAgent/`                            | ღრუბლოვანი აგენტები (Codex Cloud, Devin, Jules) — იხილეთ `docs/frameworks/CLOUD_AGENT.md`                                                                                                                                                                                                                                         |
-| `combos/`                                | კომბინაციების განსაზღვრისა და გადალაგების დამხმარე საშუალებები                                                                                                                                                                                                                                                                    |
-| `audit/`                                 | აქტივობის არხის დამხმარე საშუალებები: `highLevelActions.ts` (დაშვებული მოქმედებების სია + `isHighLevelAction()`), `activityIcons.ts` (მოქმედება → ხატულა/ზმნის რუკა), `timeline.ts` (groupByDay/relativeTime) — იხილეთ `docs/architecture/MONITORING_SECTIONS.md`                                                                 |
-| `compliance/`                            | აუდიტის ჟურნალი + პროვაიდერის აუდიტი — იხილეთ `docs/security/COMPLIANCE.md`                                                                                                                                                                                                                                                       |
-| `compression/`                           | შეკუმშვის ძრავის დამაკავშირებელი შრე (ძრავები განთავსებულია `open-sse/services/compression/`-ში)                                                                                                                                                                                                                                  |
-| `config/`                                | შესრულების დროის კონფიგურაციის დამხმარე საშუალებები                                                                                                                                                                                                                                                                               |
-| `db/`                                    | 120+-ზე მეტი დომენური DB-მოდული + 168 მიგრაცია (SQLite-თან სამუშაოდ ყოველთვის ეს გამოიყენეთ)                                                                                                                                                                                                                                      |
-| `quota/`                                 | კვოტების გაზიარების ძრავა: `dimensions.ts` (ტიპები/Zod), `types.ts` (QuotaStore ინტერფეისი), `sqliteQuotaStore.ts`, `redisQuotaStore.ts`, `storeFactory.ts`, `fairShare.ts`, `burnRate.ts`, `planResolver.ts`, `planRegistry.ts`, `saturationSignals.ts`, `enforce.ts`, `spendRecorder.ts` — იხილეთ `docs/routing/QUOTA_SHARE.md` |
-| `radar/`                                 | Radar-ის უფასო მოდელების კატალოგის კლიენტი: `feedSchema.ts`, `pinnedKeys.ts`, `verify.ts`, `sync.ts`, `applyFeed.ts`, `index.ts` (`getRadarCatalog()`) — იხილეთ `docs/frameworks/RADAR.md`                                                                                                                                        |
-| `display/`                               | UI-ის ფორმატირების დამხმარე ფუნქციები (ღირებულება, დაყოვნება და ა.შ.)                                                                                                                                                                                                                                                             |
-| `embeddings/`                            | ემბედინგების სერვისის დამხმარე ფუნქციები                                                                                                                                                                                                                                                                                          |
-| `env/`                                   | გარემოს ცვლადების პარსინგი + ვალიდაცია                                                                                                                                                                                                                                                                                            |
-| `evals/`                                 | შეფასების ფრეიმვორკი (კომპლექტები, გამშვები, შესრულების გარემო) — იხილეთ `docs/frameworks/EVALS.md`                                                                                                                                                                                                                               |
-| `guardrails/`                            | PII-ის შემნიღბავი, პრომპტ-ინექციისგან დაცვა, ხედვის ხიდი — იხილეთ `docs/security/GUARDRAILS.md`                                                                                                                                                                                                                                   |
-| `jobs/`                                  | ფონური დავალებები (cron-ის მსგავსი)                                                                                                                                                                                                                                                                                               |
-| `memory/`                                | სასაუბრო მეხსიერება (SQLite FTS5 + sqlite-vec-ის ჰიბრიდული RRF + Qdrant-ის მე-2 დონე) — იხილეთ `docs/frameworks/MEMORY.md`                                                                                                                                                                                                        |
-| `memory/embedding/`                      | მრავალწყაროიანი ემბედინგის შრე: `index.ts` (რეზოლვერი), `remote.ts`, `staticPotion.ts`, `transformersLocal.ts`, `cache.ts`, `types.ts` (გეგმა 21)                                                                                                                                                                                 |
-| `memory/vectorStore.ts`                  | sqlite-vec v0.1.9-ის გარსი — KNN-ის სრული გადარჩევა + ჰიბრიდული RRF (FTS5 + ვექტორი, k=60). ზარმაცი ინიციალიზაცია; sqlite-vec-ის მიუწვდომლობისას მუშაობას შეზღუდული შესაძლებლობებით აგრძელებს. (გეგმა 21)                                                                                                                         |
-| `memory/reindex.ts`                      | `runReindexBatch()` — ფონურ რეჟიმში ამუშავებს მეხსიერების ჩანაწერებს, რომლებშიც `needs_reindex=1`; გამოიძახება `POST /api/memory/reindex`-ისა და ზარმაცი უკუშევსების გზიდან. (გეგმა 21)                                                                                                                                           |
-| `monitoring/`                            | მდგომარეობის შემოწმებები, მეტრიკების გენერირება                                                                                                                                                                                                                                                                                   |
-| `oauth/`                                 | OAuth/იმპორტის ნაკადები 22 პროვაიდერის მოდულისთვის (agy, antigravity, claude, cline, codebuddy-cn, codex, cursor, devin-desktop, ghe-copilot, github, gitlab-duo, grok-cli-oauth, grok-cli, kilocode, kimi-coding, kiro, openference, qoder, trae, xai-oauth, zed-hosted, zed)                                                    |
-| `plugins/`                               | პლაგინების რეესტრი                                                                                                                                                                                                                                                                                                                |
-| `promptCache/`                           | Anthropic-ის სტილის პრომპტის ქეშის საკონტროლო წერტილები                                                                                                                                                                                                                                                                           |
-| `skills/`                                | უნარების ფრეიმვორკი (ჩაშენებული + მარკეტპლეისი + SkillsSH) — იხილეთ `docs/frameworks/SKILLS.md`                                                                                                                                                                                                                                   |
-| `playground/`                            | Playground Studio-ს საერთო დამხმარე კომპონენტები: `codeExport.ts` (curl/Python/TS გენერატორი), `promptImprover.ts` (მეტაპრომპტის შემქმნელი), `streamMetrics.ts` (სუფთა TTFT/TPS), `types.ts` (ფასების ცხრილი) — იხილეთ `docs/frameworks/PLAYGROUND_STUDIO.md`                                                                     |
-| `webhookDispatcher.ts`                   | HMAC ვებჰუკების მიწოდება — იხილეთ `docs/frameworks/WEBHOOKS.md`                                                                                                                                                                                                                                                                   |
-| `cloudflaredTunnel.ts`, `ngrokTunnel.ts` | გვირაბების მმართველები — იხილეთ `docs/ops/TUNNELS_GUIDE.md`                                                                                                                                                                                                                                                                       |
-| `cloudSync.ts`, `initCloudSync.ts`       | მდგომარეობის არასავალდებულო ღრუბლოვანი სინქრონიზაცია                                                                                                                                                                                                                                                                              |
-| `localDb.ts`                             | db მოდულების რეექსპორტის ცენტრალური ფაილი (ლოგიკის გარეშე — მხოლოდ რეექსპორტები)                                                                                                                                                                                                                                                  |
-| `cacheLayer.ts`, `idempotencyLayer.ts`   | მოთხოვნების კეშირება + იდემპოტენტურობა                                                                                                                                                                                                                                                                                            |
-| (კიდევ ~30 ზედა დონის ფაილი)             | სპეციალიზებული დამხმარე კომპონენტები (logEnv, modelsDevSync, piiSanitizer და სხვ.)                                                                                                                                                                                                                                                |
+რადარის ეკრანები ნაგულისხმევად ჩანს. არხის სინქრონიზაცია იწყება რადარის ან უფასო დონის ეკრანიდან თანხმობის შემდეგ. იხილეთ [რადარის გააქტიურება](../frameworks/RADAR.md#flag-radar_enabled-default-off).
 
-### `src/lib/db/` — მონაცემთა ბაზა (137 მოდული + 193 მიგრაცია)
+### `src/lib/` — სერვერის ბიბლიოთეკები
 
-| ქვედირექტორია             | დანიშნულება                                                                                                                                                                               |
-| ------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `db/core.ts`              | `getDbInstance()` სინგლტონი WAL ჟურნალირებით                                                                                                                                              |
-| `db/migrations/`          | ვერსიონირებული SQL ფაილები (იდემპოტენტური, ტრანზაქციული). `073_memory_vec.sql` ამატებს `memory_vec_meta` + `needs_reindex` სვეტს (გეგმა 21).                                              |
-| `db/playgroundPresets.ts` | CRUD მოდული Playground Studio-ს წინასწარი პარამეტრებისთვის (`listPlaygroundPresets`, `getPlaygroundPreset`, `createPlaygroundPreset`, `updatePlaygroundPreset`, `deletePlaygroundPreset`) |
-| `db/memoryVec.ts`         | CRUD `memory_vec_meta`-სთვის (active_dim, embedding_signature, last_reset_at, vec_loaded) + `markMemoryNeedsReindex`, `getMemoryReindexQueue` და სხვ. (გეგმა 21)                          |
-| `db/<domain>.ts`          | თითო მოდული თითო დომენზე: providers, combos, apiKeys, users, sessions, usage, audit*log, webhooks, skills, memory_entries, cloud_agent_tasks, evals*\*, reasoning_cache და სხვ.           |
+დაახლოებით 90 ქვესაქაღალდე პლუს დაახლოებით 90 უმაღლესი დონის მოდული. ძირითადი ჯგუფები:
 
-### `src/domain/`
+| ფართობი                      | საქაღალდეები / ფაილები                                                                                              | ღრმა ჩაყვინთვა                                                                                                                                 |
+| ---------------------------- | ------------------------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------- |
+| მონაცემთა ბაზა               | `db/` — დომენის მოდულები, `migrations/`, `adapters/`, `repositories/`, `migrationRunner/`                           | [`src/lib/db/AGENTS.md`](../../src/lib/db/AGENTS.md), [DATABASE_GUIDE.მდ](../ops/DATABASE_GUIDE.md)                                            |
+| გამოყენება, კვოტი და ხარჯვა  | `usage/`, `quota/`, `spend/`                                                                                        | [QUOTA_SHARE.md](../routing/QUOTA_SHARE.md), [COST_TRACKING.md](../guides/COST_TRACKING.md)                                                    |
+| პროვაიდერები და მოდელები     | `providers/`, `providerModels/`, `modelValidation/`, `catalog/`, `radar/`, `freeProxyProviders/`                    | [RADAR.md](../frameworks/RADAR.md), [MODEL-VALIDATION.md](../guides/MODEL-VALIDATION.md)                                                       |
+| OAuth და რწმუნებათა სიგელები | `oauth/` (პროვაიდერები/, სერვისები/, utils/), `zed-oauth/`, `copilot/`, `cursor/`, `credentialHealth/`              | `resolvePublicCred()` (ოპერატორის დოკუმენტი, საჯაროდ არ არის მოწოდებული)                                                                       |
+| უსაფრთხოება და მმართველობა   | `guardrails/`, `compliance/`, `pii/`, `security/`                                                                   | [GUARDRAILS.md](../security/GUARDRAILS.md), [COMPLIANCE.md](../security/COMPLIANCE.md)                                                         |
+| აგენტის მახასიათებლები       | `a2a/`, `acp/`, `cloudAgent/`, `memory/`, `skills/`, `agentSkills/`                                                 | [AGENT_PROTOCOLS_GUIDE.md](../frameworks/AGENT_PROTOCOLS_GUIDE.md), [MEMORY.md](../frameworks/MEMORY.md), [SKILLS.md](../frameworks/SKILLS.md) |
+| დანამატები და სერვისები      | `plugins/`, `services/` (ჩაშენებული სერვისის ინსტალატორები და ზედამხედველი)                                         | [PLUGINS.md](../frameworks/PLUGINS.md), [EMBEDDED-SERVICES.md](../frameworks/EMBEDDED-SERVICES.md)                                             |
+| მარშრუტიზაცია და გამძლეობა   | `combos/`, `routing/`, `resilience/`, `reasoningRouting/`, `promptCache/`                                           | [RESILIENCE_GUIDE.md](RESILIENCE_GUIDE.md)                                                                                                     |
+| პროქსი და ქსელი              | `proxyHealth/`, `proxySubscription/`, `proxyRelay/`, `proxyEvents/`, გვირაბის მოდულები                              | [PROXY_GUIDE.md](../ops/PROXY_GUIDE.md), [TUNNELS_GUIDE.md](../ops/TUNNELS_GUIDE.md)                                                           |
+| სამუშაოები და დაგეგმვა       | `jobs/`, `jobRegistry/`, `warmupScheduler/`                                                                         |                                                                                                                                                |
+| დაკვირვებადობა და ექსპორტი   | `monitoring/`, `logExport/`, `webhooks/`, `audit/`, `events/`                                                       | [LOG-EXPORT.md](../frameworks/LOG-EXPORT.md), [WEBHOOKS.md](../frameworks/WEBHOOKS.md)                                                         |
+| CLI და IDE ინტეგრაცია        | `cliTools/`, `cli-helper/`, `vscode/`, `inspector/`, `versionManager/`                                              | [CLI-TOOLS.md](../reference/CLI-TOOLS.md), [VSCODE-COPILOT.md](../guides/VSCODE-COPILOT.md)                                                    |
+| კონტექსტური წყაროები         | `localCorpus/`, `notion/`, `obsidian/`                                                                              | [LOCAL_CORPUS_CONTEXT.md](../frameworks/LOCAL_CORPUS_CONTEXT.md)                                                                               |
+| სხვა მახასიათებლები          | `evals/`, `playground/`, `gamification/`, `telegram/`, `conductor/`, `batches/`, `deploy/`, `transfer/`, `sync/`, … | [EVALS.md](../frameworks/EVALS.md), [PLAYGROUND_STUDIO.მდ](../frameworks/PLAYGROUND_STUDIO.md)                                                 |
 
-| მოდული                 | დანიშნულება                                                    |
-| ---------------------- | -------------------------------------------------------------- |
-| `policy.ts`            | პოლიტიკის ძრავა                                                |
-| `fallbackPolicy.ts`    | სარეზერვო ვარიანტის გადაწყვეტილების ხე                         |
-| `costRules.ts`         | ღირებულების გამოთვლის წესები                                   |
-| `lockoutPolicy.ts`     | მოდელის/კავშირის დაბლოკვის პოლიტიკა                            |
-| `tagRouter.ts`         | ტეგებზე დაფუძნებული მარშრუტიზაცია                              |
-| `comboResolver.ts`     | კომბინაციის გადაწყვეტა (გამოიყენება კომბინაციების ძრავის მიერ) |
-| `modelAvailability.ts` | ხელმისაწვდომობის შემოწმება თითოეული მოდელისთვის                |
-| `assessment/`          | მოდელის შეფასება (RFC-AUTO-ASSESSMENT-ის ფაზა 1)               |
+უმაღლესი დონის მოდულები, რომლებიც უნდა იცოდეთ:
 
-### `src/server/`
+| ფაილი                                                          | მიზანი                                                                |
+| -------------------------------------------------------------- | --------------------------------------------------------------------- |
+| `cacheLayer.ts`, `idempotencyLayer.ts`, `semanticCache.ts`     | პასუხის ქეშირება და უძლურება                                          |
+| `webhookDispatcher.ts`                                         | HMAC ხელმოწერილი ვებჰუკის მიწოდება                                    |
+| `cloudflaredTunnel.ts`, `ngrokTunnel.ts`, `tailscaleTunnel.ts` | გვირაბის მენეჯერები                                                   |
+| `tokenHealthCheck*.ts`, `tokenRefreshCircuit.ts`               | ფონური სერთიფიკატების ჯანმრთელობის შემოწმება და სქემის განახლება      |
+| `streamingPiiTransform.ts`, `streamingCredentialTransform.ts`  | სტრიმინგის საპასუხო სადეზინფექციო საშუალებები                         |
+| `gracefulShutdown.ts`, `serverLifecycle.ts`                    | პროცესის სასიცოცხლო ციკლი                                             |
+| `*.stub.ts`                                                    | Build-ის პროფილის ნაკვთები შეცვალეს მეტსახელებით `next.config.mjs` ში |
 
-| მოდული   | დანიშნულება                                                                                             |
-| -------- | ------------------------------------------------------------------------------------------------------- |
-| `authz/` | ავტორიზაციის კონვეიერი: `classify` → `policies` → `enforce` — იხილეთ `docs/architecture/AUTHZ_GUIDE.md` |
-| `cors/`  | CORS-ის კონფიგურაცია                                                                                    |
-| `auth/`  | სესიის შუალედური პროგრამული უზრუნველყოფა                                                                |
+### `src/lib/db/` — მონაცემთა ბაზა
 
-### `src/shared/`
+| ბილიკი                | მიზანი                                                                                                                              |
+| --------------------- | ----------------------------------------------------------------------------------------------------------------------------------- |
+| `db/core.ts`          | `getDbInstance()` singleton (WAL journaling)                                                                                        |
+| `db/migrations/`      | დანომრილი, idempotent `.sql` მიგრაცია (236 ფაილი წერის დროს; `check-migration-numbering.mjs` მცველების ნუმერაცია)                   |
+| `db/migrationRunner/` | მიგრაციის მორბენალი                                                                                                                 |
+| `db/adapters/`        | SQLite დრაივერის გადამყვანები (better-sqlite3, node:sqlite, bun:sqlite, sql.js)                                                     |
+| `db/repositories/`    | SQLite საცავის იმპლემენტაციები (კომბოები, სათამაშო მოედნის წინასწარ პარამეტრები, მარშრუტიზაციის კონფიგურაცია)                       |
+| `db/<domain>.ts`      | დაახლოებით 175 დომენის მოდული (პროვაიდერები, კომბინაციები, apiKeys, პარამეტრები, გამოყენება,…) — ყოველთვის პირდაპირ იმპორტირებს მათ |
 
-| მოდული                           | დანიშნულება                                                                               |
-| -------------------------------- | ----------------------------------------------------------------------------------------- |
-| `constants/providers.ts`         | **355 პროვაიდერი** Zod-ვალიდაციით (სანდო მონაცემების პირველადი წყარო)                     |
-| `constants/cliTools.ts`          | გარე CLI-ინსტრუმენტების რეესტრი                                                           |
-| `constants/routingStrategies.ts` | **19 მარშრუტიზაციის სტრატეგია** პრიორიტეტებით                                             |
-| `constants/publicApiRoutes.ts`   | მარშრუტები, რომლებიც Bearer-ავტორიზაციას საჭიროებს (მართვის ავტორიზაციისგან განსხვავებით) |
-| `constants/upstreamHeaders.ts`   | სათაურების აკრძალული სია ზედა დონის მოთხოვნებისთვის                                       |
-| `validation/schemas.ts`          | ~80 Zod-სქემა (API-კონტრაქტებისთვის სანდო მონაცემების ერთადერთი წყარო)                    |
-| `validation/helpers.ts`          | Zod-ვალიდაციის დამხმარე ფუნქციები (`validateBody` და სხვ.)                                |
-| `types/`                         | გაზიარებული TS-ტიპები                                                                     |
-| `contracts/`                     | საჯარო API-კონტრაქტები (გამოიყენება `package.json`-ში `files:`-ის მიერ)                   |
-| `utils/circuitBreaker.ts`        | პროვაიდერის circuit breaker (იხილეთ `docs/architecture/RESILIENCE_GUIDE.md`)              |
-| `utils/apiAuth.ts`               | API-გასაღების ვალიდაცია, წვდომის სფეროს შემოწმება                                         |
-| `utils/fetchTimeout.ts`          | დროის ამოწურვის/შეწყვეტის გარსები ზედა დონის fetch-მოთხოვნებისთვის                        |
-| `utils/releaseNotes.ts`          | დახურული v2/ძველი განცხადებების პარსერი, ლოკალიზაცია და ID-ის უგულებელყოფა                |
+### `src/domain/`, `src/server/`, `src/shared/`
+
+| ბილიკი                                                         | მიზანი                                                                                                                                                           |
+| -------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `domain/policyEngine.ts`                                       | პოლიტიკის ძრავა                                                                                                                                                  |
+| `domain/fallbackPolicy.ts`, `lockoutPolicy.ts`, `costRules.ts` | სარეზერვო გადაწყვეტილებები, ლოკაუტის პოლიტიკა, ხარჯების წესები                                                                                                   |
+| `domain/quotaCache*.ts`, `quotaSnapshot*.ts`                   | კვოტის ქეში და სნეპშოტის მდგრადობა                                                                                                                               |
+| `domain/assessment/`                                           | მოდელის შეფასება (შემფასებელი, კატეგორიზატორი, თვითმკურნალი)                                                                                                     |
+| `server/authz/`                                                | ავტორიზაციის მილსადენი და მარშრუტის მცველი (`routeGuard.ts`) — იხილეთ [AUTHZ_GUIDE.md](AUTHZ_GUIDE.md), [ROUTE_GUARD_TIERS.md](../security/ROUTE_GUARD_TIERS.md) |
+| `server/origin/`, `server/cors/`                               | Public/MCP/WS წარმოშობის გარჩევადობა და CORS — იხილეთ [CORS.md](../security/CORS.md)                                                                             |
+| `server/ws/`                                                   | ცოცხალი დაფის WebSocket სერვერი                                                                                                                                  |
+| `shared/components/`                                           | დაფის კომპონენტები და გადამყვანები `packages/ui-kit` — ზე იხილეთ [DESIGN_SYSTEM.md](DESIGN_SYSTEM.md)                                                            |
+| `shared/constants/`                                            | პროვაიდერის კატალოგი (`providers.ts`), მარშრუტიზაციის სტრატეგიები, CLI ინსტრუმენტები, ხატების რუკა, ზედა დინების სათაურის უარმყოფელი,…                           |
+| `shared/validation/`                                           | Zod სქემები და ვალიდაციის დამხმარეები                                                                                                                            |
+| `shared/utils/`                                                | ამომრთველი, API კლავიშის ავტორიზაცია, ამოღების ვადები, ფუნქციების დროშები,…                                                                                      |
+| `shared/middleware/`, `network/`, `services/`, `hooks/`        | ჩეთის დაშვების შუალედური პროგრამა, ქსელის დამხმარეები, კლიენტის სერვისები, React კაკვები                                                                         |
 
 ---
 
-## `open-sse/` — სტრიმინგის ძრავის სამუშაო სივრცე
+## `open-sse/` — ნაკადის ძრავის სამუშაო ადგილი
 
-ცალკე npm სამუშაო სივრცე (`@omniroute/open-sse`). ამუშავებს მოთხოვნებს და უზრუნველყოფს პროვაიდერების შესრულებას.
+npm სამუშაო ადგილი `@omniroute/open-sse` (დაახლოებით 2,390 თვალთვალის ფაილი). ის აკეთებს მოთხოვნის დამუშავებას და პროვაიდერის შესრულებას. მიმოხილვა: [OPEN_SSE_ARCHITECTURE.md](../frameworks/OPEN_SSE_ARCHITECTURE.md).
 
 ```
 open-sse/
-├── handlers/            # 16 ფაილი (12 დამმუშავებელი + 4 დამხმარე): chatCore, responsesHandler, embeddings, audio, image, video, music, rerank, moderations, search და სხვ.
-├── executors/           # პროვაიდერისთვის სპეციფიკური 67 შემსრულებელი (აფართოებს BaseExecutor-ს)
-├── translator/          # ფორმატის გარდამქმნელები (9 მოთხოვნის, 9 პასუხის, 9 დამხმარე)
-├── transformer/         # Responses API ↔ Chat Completions (TransformStream)
-├── services/            # ~80+ სერვისის მოდული (combo, accountFallback, autoCombo, reasoningCache, claude code/chatgpt stealth, modelDeprecation, taskAwareRouter, workflowFSM და სხვ.)
-├── mcp-server/          # MCP სერვერი (110 ინსტრუმენტი, 3 ტრანსპორტი, 33 მოქმედების არე)
-├── config/              # პროვაიდერების/მოდელების რეესტრები, სათაურების კონფიგურაცია, მოდელების ფსევდონიმები
-├── utils/               # TLS კლიენტი, პროქსი-მოთხოვნა/დისპეტჩერი, ქსელის დამხმარე საშუალებები
-├── index.ts             # სამუშაო სივრცის შესასვლელი წერტილი
-├── package.json         # სამუშაო სივრცის მანიფესტი
-├── tsconfig.json        # სამუშაო სივრცის TS კონფიგურაცია
-└── types.d.ts           # სამუშაო სივრცის ტიპების დეკლარაციები
+├── handlers/       # Request handlers: chatCore.ts + chatCore/, responses, embeddings, audio, imageGeneration/,
+│                   #   videoGeneration/, search/, fal/, mediaGeneration/, sseParser/, responseSanitizer/, …
+├── executors/      # Provider-specific HTTP dispatch, registered in executors/registry.ts; base/ holds shared recovery helpers
+├── translator/     # Format conversion: request/, response/, helpers/, image/, registry.ts, bootstrap.ts
+├── transformer/    # responsesTransformer.ts (Responses API ↔ Chat Completions TransformStream)
+├── services/       # Combo routing, rate limits, fallback, caching, usage, token refresh, compression (see below)
+├── config/         # Provider registry (config/providers/registry/<id>/), constants, model/media registries
+├── mcp-server/     # MCP server: tools/, schemas/, toolSearch/, transports, audit, scopes, __tests__/
+├── utils/          # Stream, error, TLS, proxy-fetch and logging utilities
+├── vendor/         # codex-chatgpt-web/ — vendored adapter (provenance in vendor.json)
+├── lib/            # DeepSeek proof-of-work worker and hash
+├── shared/         # zedAuth.ts
+├── index.ts        # Workspace entry
+└── package.json · tsconfig.json · types.d.ts
 ```
+
+### `open-sse/services/`
+
+| ბილიკი                                                                                         | მიზანი                                                                                                                                                             |
+| ---------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| `combo.ts` + `combo/`                                                                          | კომბინირებული მარშრუტიზაციის სტრატეგიები — იხილეთ [AUTO-COMBO.md](../routing/AUTO-COMBO.md)                                                                        |
+| `autoCombo/`                                                                                   | Auto-Combo ქულების და რეჟიმის პაკეტები                                                                                                                             |
+| `accountFallback.ts` + `accountFallback/`                                                      | კავშირის გაგრილება და მოდელის ჩაკეტვა — იხილეთ [RESILIENCE_GUIDE.md](RESILIENCE_GUIDE.md)                                                                          |
+| `rateLimitManager.ts` + `rateLimitManager/`                                                    | სიჩქარის ლიმიტის თვალყურის დევნება და სათაურის ანალიზი                                                                                                             |
+| `compression/`                                                                                 | შეკუმშვის ძრავები (`engines/`), წესების პაკეტები (`rules/`), `eval/`, `harness/`, `riskGate/` — იხილეთ [COMPRESSION_GUIDE.md](../compression/COMPRESSION_GUIDE.md) |
+| `tokenRefresh/`, `usage/`, `cache/`, `admission/`, `sessionPool/`, `codexAccount/`, `routing/` | ჟეტონების განახლება, გამოყენების აღრიცხვა, ქეშირება, დაშვების ზოლები, სესიების აუზები, Codex ანგარიშები, მარშრუტიზაციის დამხმარეები                                |
+| `__tests__/`                                                                                   | ერთობლივად განთავსებული Vitest ლუქსი (შეგროვებული Vitest კონფიგურაციების მიერ)                                                                                     |
+| `AGENTS.md`                                                                                    | აგენტის სახელმძღვანელო ამ საქაღალდისთვის                                                                                                                           |
+
+ნიმუში: დიდი მოდული `X.ts` საქაღალდის გვერდით `X/` ნიშნავს, რომ მოდული იყოფა პატარა ფაილებად (`handlers/chatCore.ts` + `handlers/chatCore/`, `services/combo.ts` + `services/combo/`).
 
 ### `open-sse/mcp-server/`
 
-| გზა                         | დანიშნულება                                                                   |
-| --------------------------- | ----------------------------------------------------------------------------- |
-| `server.ts`                 | MCP სერვერის სასიცოცხლო ციკლი (stdio + HTTP ტრანსპორტები)                     |
-| `httpTransport.ts`          | HTTP Streamable + SSE ტრანსპორტები (`/api/mcp/sse`, `/api/mcp/stream`)        |
-| `audit.ts`                  | აუდიტის ჟურნალის წარმოება `mcp_tool_audit` ცხრილში                            |
-| `scopeEnforcement.ts`       | მოქმედების არეალის ვალიდაცია თითოეული ინსტრუმენტისთვის                        |
-| `runtimeHeartbeat.ts`       | მდგომარეობის პერიოდული სიგნალი `DATA_DIR/runtime/mcp-heartbeat.json`-ში       |
-| `descriptionCompressor.ts`  | კონტექსტის დასაზოგად ინსტრუმენტის აღწერის მეტამონაცემების შეკუმშვა            |
-| `schemas/tools.ts`          | 36 საბაზისო ინსტრუმენტის განსაზღვრება + მოქმედების არეები                     |
-| `tools/advancedTools.ts`    | გაფართოებული ინსტრუმენტების იმპლემენტაციები                                   |
-| `tools/memoryTools.ts`      | მეხსიერების 3 ინსტრუმენტი (ძებნა/დამატება/გასუფთავება)                        |
-| `tools/skillTools.ts`       | უნარების 4 ინსტრუმენტი (სია/ჩართვა/შესრულება/შესრულებების სია)                |
-| `tools/compressionTools.ts` | შეკუმშვის 5 ინსტრუმენტი                                                       |
-| `README.md`                 | შიდა MCP სერვერის README (`docs/frameworks/MCP-SERVER.md`-დან ჯვარედინი ბმით) |
+| ბილიკი                | მიზანი                                                                                         |
+| --------------------- | ---------------------------------------------------------------------------------------------- |
+| `server.ts`           | MCP სერვერის სიცოცხლის ციკლი                                                                   |
+| `httpTransport.ts`    | სტრიმირებადი HTTP და SSE ტრანსპორტი                                                            |
+| `scopeEnforcement.ts` | თითო ხელსაწყოს მასშტაბის შემოწმება                                                             |
+| `audit.ts`            | ინსტრუმენტული ზარის აუდიტის აღრიცხვა                                                           |
+| `schemas/`            | ხელსაწყოების განმარტებები და ფარგლები                                                          |
+| `tools/`              | ხელსაწყოების დანერგვა (მეხსიერება, უნარები, შეკუმშვა, ...)                                     |
+| `toolSearch/`         | ხელსაწყოების ძებნა                                                                             |
+| `README.md`           | შიდა არქიტექტურული ნოტები; სრული კატალოგი არის [MCP-SERVER.md](../frameworks/MCP-SERVER.md) ში |
 
 ---
 
-## `electron/` — სამუშაო მაგიდის გარსი
+## `packages/` — npm სამუშაო ადგილები
 
-| ფაილი            | დანიშნულება                                                                                                     |
-| ---------------- | --------------------------------------------------------------------------------------------------------------- |
-| `main.js`        | Electron-ის მთავარი პროცესი (BrowserWindow, ჩაშენებული Next.js სერვერი, სისტემური პანელი, ავტომატური განახლება) |
-| `preload.js`     | IPC ხიდი (contextBridge → `window.omniroute`)                                                                   |
-| `package.json`   | electron-builder-ის კონფიგურაცია + Electron 41 + electron-builder 26.10-ის დამოკიდებულებები                     |
-| `assets/`        | აპლიკაციის ხატულები (Windows .ico, macOS .icns, Linux .png)                                                     |
-| `dist-electron/` | აგების შედეგი (git-ის მიერ იგნორირებული)                                                                        |
-| `types.d.ts`     | რენდერის ხიდის ტიპების დეკლარაციები                                                                             |
-| `README.md`      | შიდა Electron README (იხილეთ აგრეთვე `docs/guides/ELECTRON_GUIDE.md`)                                           |
+| ბილიკი                   | მიზანი                                                                                                                                                                                                                                                                                                                          |
+| ------------------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `packages/ui-kit/`       | `@omniroute/ui-kit`: Keak CI UI ნაკრების გაყიდული სნეპშოტი, მოხმარებული, როგორც წყარო. `UPSTREAM.md` ამაგრებს upstream commit-ს, `PATCHES.md` ჩამოთვლის ადგილობრივ პატჩებს. `src/` სინქრონიზებულია მხოლოდ `scripts/dev/sync-ui-kit.sh` ით და იცავს `npm run check:ui-kit-snapshot`. იხილეთ [DESIGN_SYSTEM.md](DESIGN_SYSTEM.md) |
+| `packages/browser-pool/` | `@omniroute/browser-pool`: ბრაუზერის-pool ინტერფეისები და განხორციელება (`packages/browser-pool/src/index.ts`, `packages/browser-pool/src/interfaces.ts`). ჩამოთვლილია `workspaces` ში; გაშვების ბრაუზერის აუზი, რომელსაც იყენებს კარიბჭე, ცხოვრობს `open-sse/services/` ში                                                     |
 
----
+## `@omniroute/` — ცალკე გამოქვეყნებული პაკეტები
 
-## `bin/` — CLI
+ეს არ არის npm სამუშაო ადგილები. თითოეულს აქვს საკუთარი `package.json` და lockfile; საქაღალდე იგზავნება `omniroute` tarball-ში (`files: ["@omniroute/"]`).
 
-| ფაილი                                                                                                       | დანიშნულება                                                                                                                                  |
-| ----------------------------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------- |
-| `omniroute.mjs`                                                                                             | მთავარი CLI შესასვლელი წერტილი — `omniroute serve`, `omniroute setup`, `omniroute doctor`, `omniroute providers`, `omniroute combos` და ა.შ. |
-| `reset-password.mjs`                                                                                        | პაროლის აღდგენის დამოუკიდებელი CLI                                                                                                           |
-| `cli/commands/setup.mjs`                                                                                    | ინტერაქტიული და არაინტერაქტიული დაყენების ოსტატი                                                                                             |
-| `cli/commands/doctor.mjs`                                                                                   | სისტემის მდგომარეობის დიაგნოსტიკა (8+ შემოწმება)                                                                                             |
-| `cli/commands/providers.mjs`                                                                                | პროვაიდერების სია/ტესტირება/ვალიდაცია                                                                                                        |
-| `cli/{args,data-dir,encryption,io,provider-catalog,provider-store,provider-test,settings-store,sqlite}.mjs` | CLI-ის დამხმარე მოდულები                                                                                                                     |
-| `cli/tray/tray.ts`                                                                                          | სისტემურ პანელთან ინტეგრაცია (კროსპლატფორმული: NotifyIcon Windows-ზე, systray2 macOS/Linux-ზე)                                               |
-| `cli/tray/tray.ps1`                                                                                         | PowerShell NotifyIcon-ის ბექენდი (Windows, ახალი ბინარული ფაილების გარეშე)                                                                   |
-| `cli/tray/autostart.ts`                                                                                     | კროსპლატფორმული ავტომატური გაშვება (LaunchAgent / .desktop / რეესტრი)                                                                        |
-| `cli/runtime/sqliteRuntime.mjs`                                                                             | SQLite დრაივერის მოძიების 5-საფეხურიანი ჯაჭვი (ჩაშენებული → შესრულების გარემო → საჭიროებისამებრ ინსტალაცია → node:sqlite → sql.js)           |
-| `cli/runtime/magicBytes.mjs`                                                                                | ბინარული magic-byte-ების ვალიდაცია (ELF / Mach-O / Mach-O fat / PE)                                                                          |
-| `cli/runtime/index.mjs`                                                                                     | `warmUpRuntimes()` — დრაივერების წინასწარ მოძიება postinstall-ისას / პირველი გაშვებისას                                                      |
-| `nodeRuntimeSupport.mjs`                                                                                    | ინსტალაციისას Node.js-ის მხარდაჭერილი ვერსიის ვალიდაცია                                                                                      |
+| ბილიკი                           | მიზანი                                                                                                                                    |
+| -------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------- |
+| `@omniroute/opencode-plugin/`    | OpenCode მოდული (მოდელის აღმოჩენა, `/connect` auth); გამოიყენება `omniroute setup-opencode` — იხ [OPENCODE.md](../frameworks/OPENCODE.md) |
+| `@omniroute/opencode-plugin-v2/` | OpenCode მოდული v2 Promise API — იხილეთ [OPENCODE-V2-PLUGIN.md](../guides/OPENCODE-V2-PLUGIN.md)                                          |
+| `@omniroute/opencode-provider/`  | სტატიკური კონფიგურაციის გენერატორი; მონიშნულია მოძველებულად საკუთარ `package.json` ში `opencode-plugin` ის სასარგებლოდ                    |
 
 ---
 
-## `skills/` — საჯარო აგენტის უნარები
+## `bin/` — CLI და ops სკრიპტები
 
-| ფაილი                        | დანიშნულება                                                                          |
-| ---------------------------- | ------------------------------------------------------------------------------------ |
-| `skills/omniroute*/SKILL.md` | უნარების 10 მანიფესტი გარე AI აგენტებისთვის (Claude Desktop, ChatGPT, Cursor, Cline) |
+| ბილიკი                                                                      | მიზანი                                                                                                          |
+| --------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------- |
+| `omniroute.mjs`                                                             | მთავარი CLI ჩანაწერი (`omniroute serve`, `setup`, `doctor`, `providers`, `combo`, ...)                          |
+| `reset-password.mjs`                                                        | `omniroute-reset-password` ორობითი                                                                              |
+| `mcp-server.mjs`                                                            | MCP stdio შესასვლელი წერტილი                                                                                    |
+| `antigravity-bridge.mjs`, `chatgpt-web-codex-mcp.mjs`                       | დამხმარე ხიდი / MCP შესვლის წერტილები                                                                           |
+| `aliasResolver.mjs`, `aliasResolverHook.mjs`                                | ESM გადაჭრის კაუჭს, რომელიც ასახავს tsconfig ბილიკის მეტსახელებს გლობალური ინსტალაციისთვის                      |
+| `nodeRuntimeSupport.mjs`                                                    | მხარდაჭერილი Node.js ვერსიის შემოწმება                                                                          |
+| `snapshot-data.sh`, `restore-data.sh`, `restore-policies.sh`, `rollback.sh` | თვითმასპინძლობის ინციდენტების აღდგენის სკრიპტები (გააზიარეთ `_ops-common.sh`)                                   |
+| `cold-start-bench.sh`                                                       | ცივი დაწყების ნიშნული — იხილეთ [PERF_BASELINE.md](../ops/PERF_BASELINE.md)                                      |
+| `cli/commands/`                                                             | ერთი მოდული თითო CLI ბრძანებაზე (დაახლოებით 100, `setup-*` ინტეგრაციის ჩათვლით)                                 |
+| `cli/api-commands/`                                                         | გენერირებული `docs/openapi.yaml` დან `npm run build:cli-api` — მიერ არ შეცვალოთ                                 |
+| `cli/locales/`                                                              | CLI შეტყობინებების კატალოგები (67 ლოკალი)                                                                       |
+| `cli/tui/`, `cli/tui-components/`                                           | ტერმინალი UI                                                                                                    |
+| `cli/tray/`                                                                 | სისტემის უჯრა და ავტომატური გაშვება (Windows PowerShell backend, systray macOS/Linux ზე)                        |
+| `cli/runtime/`                                                              | გაშვების ძირითადი გარჩევადობა (`sqliteRuntime.mjs`, `magicBytes.mjs`), პროცესის ხელმძღვანელი                    |
+| `cli/*.mjs`                                                                 | საერთო დამხმარეები (args, API კლიენტი, მონაცემთა dir, დაშიფვრა, პროვაიდერის მაღაზია, პარამეტრების მაღაზია, ...) |
+| `cli/README.md`, `cli/CONVENTIONS.md`                                       | CLI შინაგანი და კონვენციები                                                                                     |
 
----
+იხილეთ [CLI-TOOLS.md](../reference/CLI-TOOLS.md) და [CLI-COMPANION.md](../guides/CLI-COMPANION.md).
 
-## `scripts/` — აგებისა და შემოწმების სკრიპტები
+## `electron/` — დესკტოპის აპლიკაცია
 
-| სკრიპტი                             | დანიშნულება                                                                                        |
-| ----------------------------------- | -------------------------------------------------------------------------------------------------- |
-| `run-next.mjs`                      | შემუშავების/გაშვების პროგრამა გარემოს ცვლადების შევსებით                                           |
-| `build-next-isolated.mjs`           | ავტონომიური აგება (Next.js 16 standalone)                                                          |
-| `prepublish.ts`                     | პაკეტის მომზადება `npm pack`-მდე                                                                   |
-| `postinstall.mjs`                   | პირველი ინსტალაციისას `.env`-ის ავტომატურად შექმნა `.env.example`-დან                              |
-| `sync-env.mjs`                      | `.env`-ის გასაღებების ხელახლა სინქრონიზაცია `.env.example`-თან                                     |
-| `check-cycles.mjs`                  | ციკლური დამოკიდებულებების აღმოჩენა                                                                 |
-| `check-route-validation.mjs`        | შემოწმება, რომ ყველა API მარშრუტს აქვს Zod ვალიდაცია                                               |
-| `check-t11-any-budget.mjs`          | თითოეული ფაილისთვის ცხადად განსაზღვრული `any` ლიმიტის უზრუნველყოფა                                 |
-| `check-docs-sync.mjs`               | დოკუმენტაციის ვერსიების სინქრონიზაციის შემოწმება (არსებული pre-commit)                             |
-| **`check-env-doc-sync.mjs`**        | ახალი: კოდში, `.env.example`-სა და `ENVIRONMENT.md`-ში გარემოს ცვლადების ურთიერთშემოწმება          |
-| **`check-docs-counts-sync.mjs`**    | ახალი: დოკუმენტაციასთან რაოდენობების (შემსრულებლები, სტრატეგიები, OAuth, A2A უნარები) შესაბამისობა |
-| **`check-deprecated-versions.mjs`** | ახალი: დოკუმენტაციაში მოძველებული ვერსიების/თარიღების მონიშვნა                                     |
-| `check-supported-node-runtime.ts`   | შემოწმება, მხარდაჭერილია თუ არა Node-ის მიმდინარე ვერსია                                           |
-| `check-pr-test-policy.mjs`          | საწარმოო კოდის ცვლილებებზე „ტესტები სავალდებულოა“ წესის უზრუნველყოფა                               |
-| **`gen-provider-reference.ts`**     | ახალი: კატალოგიდან `docs/reference/PROVIDER_REFERENCE.md`-ის ავტომატურად გენერირება                |
-| `i18n/generate-multilang.mjs`       | UI სტრიქონებისა და დოკუმენტაციის თარგმნა Google Translate-ის მეშვეობით                             |
-| `i18n_autotranslate.py`             | LLM-ზე დაფუძნებული დოკუმენტაციის თარგმნის კონვეიერი                                                |
-| `validate_translation.py`           | თარგმანის ვალიდაცია თითოეული ლოკალისთვის                                                           |
-| `check_translations.py`             | კოდის მხარეს i18n გასაღებების შემოწმება                                                            |
-| `run-playwright-tests.mjs`          | Playwright E2E ტესტების გამშვები                                                                   |
-| `run-protocol-clients-tests.mjs`    | MCP/A2A E2E ტესტების გამშვები                                                                      |
-| `run-ecosystem-tests.mjs`           | ეკოსისტემის (პროვაიდერის ინტეგრაციის) ტესტები                                                      |
-| `test-report-summary.mjs`           | დაფარვის შემაჯამებელი markdown-ის გენერირება                                                       |
-| `smoke-electron-packaged.mjs`       | შეფუთული Electron აგების smoke-ტესტირება                                                           |
-| `native-binary-compat.mjs`          | შემოწმება, შეესაბამება თუ არა ნატიური დამოკიდებულებები (`better-sqlite3`) Electron-ის Node-ს       |
-| `validate-pack-artifact.ts`         | npm pack-ის შედეგის ვალიდაცია                                                                      |
-| `responses-ws-proxy.mjs`            | WebSocket ხიდი Codex Responses API-სთვის                                                           |
-| `v1-ws-bridge.mjs`                  | WebSocket ხიდი `/api/v1/ws` ბოლო წერტილისთვის                                                      |
-| `standalone-server-ws.mjs`          | ავტონომიური WS სერვერის გამშვები                                                                   |
-| `system-info.mjs`                   | მხარდაჭერისთვის სისტემისა და შესრულების გარემოს ინფორმაციის გამოტანა                               |
-| `healthcheck.mjs`                   | ერთჯერადი მდგომარეობის შემოწმება (გამოიყენება Docker HEALTHCHECK-ის მიერ)                          |
-| `uninstall.mjs`                     | სუფთა დეინსტალაციის სკრიპტი                                                                        |
+| ბილიკი                                                     | მიზანი                                                                                               |
+| ---------------------------------------------------------- | ---------------------------------------------------------------------------------------------------- |
+| `main.js`                                                  | Electron ძირითადი პროცესი (ფანჯარა, ჩაშენებული სერვერი, უჯრა, განახლებები)                           |
+| `preload.js`                                               | IPC ხიდი ექვემდებარება რენდერს                                                                       |
+| `lib/`                                                     | ფანჯრის სასიცოცხლო ციკლი, სერვერის მზადყოფნა, ჯანმრთელობის დაცვა, დისტანციური სერვერის პრეფერენციები |
+| `remoteServerPrompt*.js`, `assets/remoteServerPrompt.html` | დისტანციური სერვერის მოთხოვნის ფანჯარა                                                               |
+| `processTree.js`, `sqlite-inspection.js`                   | ბავშვთა პროცესის დასუფთავებისა და SQLite შემოწმების დამხმარეები                                      |
+| `package.json` / `package-lock.json`                       | ელექტრონის შემქმნელის კონფიგურაცია და Electron დამოკიდებულებები                                      |
+| `assets/`                                                  | აპისა და უჯრის ხატები (`.ico`, `.icns`, `.png`)                                                      |
+| `README.md`                                                | შიდა შენიშვნები — იხ. [ELECTRON_GUIDE.მდ](../guides/ELECTRON_GUIDE.md)                               |
 
----
+## `public/` — სტატიკური აქტივები
 
-## `docs/` — საჯარო დოკუმენტაცია (7 ძირეული ფაილი + 17 ქვედირექტორია)
+| ბილიკი                                      | მიზანი                                                                                                                            |
+| ------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------- |
+| `providers/`                                | პროვაიდერის ლოგოები დატვირთული id (`/providers/<id>.svg`) მიერ; წარმომავლობა `config/quality/provider-assets-provenance.jsonl` ში |
+| `favicon.*`, `apple-touch-icon.*`, `icon-*` | ბრაუზერის და PWA ხატები                                                                                                           |
+| `sw.js`                                     | სამსახურის მუშა — იხ. [PWA_GUIDE.მდ](../guides/PWA_GUIDE.md)                                                                      |
+| `openapi.yaml`                              | `npm run gen:public-openapi` მიერ გენერირებული `docs/openapi.yaml` ასლი                                                           |
+| `images/`, `sponsors/`, `deyin.svg`         | რიგის ნაკადის დიაგრამები, სპონსორის ბანერი, README ნამუშევრები                                                                    |
 
-### ზედა დონის სახელმძღვანელოები
+## `skills/` — აგენტის უნარები
 
-| დოკუმენტი                   | დანიშნულება                                                                                                  |
-| --------------------------- | ------------------------------------------------------------------------------------------------------------ |
-| `ARCHITECTURE.md`           | მაღალი დონის არქიტექტურა, ქვესისტემების რუკა, მართვის პანელის ზედაპირი                                       |
-| `CODEBASE_DOCUMENTATION.md` | საინჟინრო ცნობარი: დირექტორიები, მოდულები, შეთანხმებები                                                      |
-| `FEATURES.md`               | ფუნქციების მატრიცა v3.8-ის მთავარი სიახლეებით                                                                |
-| `USER_GUIDE.md`             | საბოლოო მომხმარებლის სახელმძღვანელო (გამართვა, მოდელები, კომბინაციები, CLI-ები, აუდიო და ა.შ.)               |
-| `API_REFERENCE.md`          | API-ის საბოლოო წერტილების ცნობარი ავტორიზაციის მოდელით                                                       |
-| `openapi.yaml`              | OpenAPI 3.0 სპეციფიკაცია (121 მარშრუტი)                                                                      |
-| `SETUP_GUIDE.md`            | ინსტალაციის მეთოდები (npm, npx, Docker, Electron, Termux, საწყისი კოდი)                                      |
-| `ENVIRONMENT.md`            | ყველა გარემოს ცვლადი (დოკუმენტირებულია ~800, `.env.example`-ში ~3,050 სტრიქონი)                              |
-| `TROUBLESHOOTING.md`        | გავრცელებული შეცდომები + v3.8.0-ის ცნობილი პრობლემები                                                        |
-| `RELEASE_CHECKLIST.md`      | გამოშვების სრული პროცესი (უნარები, husky, სტანდარტული კომიტები, განთავსება)                                  |
-| `COVERAGE_PLAN.md`          | დაფარვის მიზნები და მიმდინარე მდგომარეობა                                                                    |
-| `FREE_TIERS.md`             | შერჩეული უფასო დონის პროვაიდერები (48+ უფასო + 11 OAuth)                                                     |
-| `CLI-TOOLS.md`              | გარე CLI ინტეგრაციები + შიდა OmniRoute CLI                                                                   |
-| `I18N.md`                   | i18n არქიტექტურა, ენის დამატება, 42 ლოკალი                                                                   |
-| `UNINSTALL.md`              | სუფთა დეინსტალაციის ნაბიჯები                                                                                 |
-| `PROVIDER_REFERENCE.md`     | **ავტომატურად გენერირებული** 355 პროვაიდერის კატალოგი (ხელახლა გენერირება: `npm run gen:provider-reference`) |
-
-### ქვესისტემების სიღრმისეული მიმოხილვა
-
-| დოკუმენტი                                        | დანიშნულება                                                                              |
-| ------------------------------------------------ | ---------------------------------------------------------------------------------------- |
-| `MCP-SERVER.md`                                  | MCP სერვერი: 110 ინსტრუმენტი, 3 ტრანსპორტი, 33 მოქმედების სფერო, REST საბოლოო წერტილები  |
-| `A2A-SERVER.md`                                  | A2A v0.3: JSON-RPC, 6 უნარი, REST დამხმარე ფუნქციები, აგენტის ბარათი                     |
-| `AGENT_PROTOCOLS_GUIDE.md`                       | ერთიანი სახელმძღვანელო: A2A და ACP და Cloud Agents                                       |
-| `CLOUD_AGENT.md`                                 | Codex Cloud / Devin / Jules-ის ორკესტრაცია                                               |
-| `SKILLS.md`                                      | უნარების ჩარჩო (ჩაშენებული + სავაჭრო მოედანი + SkillsSH + ქვიშის ყუთი)                   |
-| `RADAR.md`                                       | Radar-ის უფასო მოდელების კატალოგის ზედნადები (`RADAR_ENABLED`, ნაგულისხმევად გამორთულია) |
-| `MEMORY.md`                                      | მეხსიერების სისტემა (SQLite FTS5 + Qdrant)                                               |
-| `EVALS.md`                                       | შეფასების ჩარჩო (კომპლექტები, გაშვებები, რუბრიკები)                                      |
-| `GUARDRAILS.md`                                  | PII-ის შემნიღბავი, მოთხოვნის ინექცია, ხედვის ხიდი                                        |
-| `COMPLIANCE.md`                                  | აუდიტის ჟურნალი, შენახვის ვადა, `noLog`-ით უარის თქმა                                    |
-| `WEBHOOKS.md`                                    | HMAC-ით ხელმოწერილი webhook-ის მიწოდება                                                  |
-| `REASONING_REPLAY.md`                            | ჰიბრიდული მეხსიერება/SQLite ქეში `reasoning_content`-ისთვის                              |
-| `AUTHZ_GUIDE.md`                                 | ავტორიზაციის კონვეიერი (`classify` → `policies` → `enforce`)                             |
-| `RESILIENCE_GUIDE.md`                            | წრედის ამომრთველი + გაცივების პერიოდი + მოდელის დაბლოკვა                                 |
-| `docs/security/STEALTH_GUIDE.md` (მხოლოდ git-ში) | TLS თითის ანაბეჭდები (JA3/JA4), Claude Code CCH, MITM სერტიფიკატი                        |
-| `AUTO-COMBO.md`                                  | Auto Combo ძრავა (16-ფაქტორიანი ქულების მინიჭება, 6 რეჟიმის პაკეტი, ვირტუალური ქარხანა)  |
-
-### შეკუმშვა
-
-| დოკუმენტი                       | დანიშნულება                                     |
-| ------------------------------- | ----------------------------------------------- |
-| `COMPRESSION_GUIDE.md`          | შეკუმშვის რეჟიმების მიმოხილვა + სამოქმედო გეგმა |
-| `COMPRESSION_ENGINES.md`        | Caveman + RTK ძრავები, რეესტრის კონტრაქტი       |
-| `COMPRESSION_RULES_FORMAT.md`   | Caveman-ის წესების პაკეტის JSON სქემა           |
-| `COMPRESSION_LANGUAGE_PACKS.md` | წესების პაკეტების ინვენტარი თითოეული ენისთვის   |
-| `RTK_COMPRESSION.md`            | RTK დეკლარაციული კონვეიერი (49 ფილტრი)          |
-
-### განთავსება
-
-| დოკუმენტი                    | დანიშნულება                                                                       |
-| ---------------------------- | --------------------------------------------------------------------------------- |
-| `DOCKER_GUIDE.md`            | Docker-ის აგება, პროფილები (base/cli/host/cliproxyapi), Redis გვერდითი კონტეინერი |
-| `VM_DEPLOYMENT_GUIDE.md`     | ზოგადი VM/VPS განთავსება (Ubuntu/Debian + nginx + systemd)                        |
-| `FLY_IO_DEPLOYMENT_GUIDE.md` | Fly.io-ზე განთავსება (ამჟამად მხოლოდ ჩინურ ენაზე)                                 |
-| `TERMUX_GUIDE.md`            | Android-ზე უინტერფეისო მუშაობა Termux-ის მეშვეობით                                |
-| `PWA_GUIDE.md`               | პროგრესული ვებაპის ინსტალაცია + სერვის-ვორკერი                                    |
-| `ELECTRON_GUIDE.md`          | დესკტოპ აპის აგება + ხელმოწერა + გავრცელება                                       |
-| `TUNNELS_GUIDE.md`           | Cloudflared + ngrok + Tailscale Funnel                                            |
-| `PROXY_GUIDE.md`             | 4-დონიანი გამავალი პროქსი + 1proxy სავაჭრო მოედანი                                |
-
-### ქვედირექტორიები
-
-| ქვეკატალოგი           | დანიშნულება                                                                                                                                                                                                                           |
-| --------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `docs/i18n/`          | დოკუმენტაციის ლოკალიზებული თარგმანები (41 ლოკალი)                                                                                                                                                                                     |
-| `docs/screenshots/`   | სახელმძღვანელოებისთვის განკუთვნილი გამოსახულების რესურსები                                                                                                                                                                            |
-| `_tasks/superpowers/` | გეგმები/სპეციფიკაციები superpowers-იდან (`writing-plans`/`brainstorming`) + კვლევა — იზოლირებული, ცალკე ვერსიონირებადი რეპოზიტორია, რომელსაც მთავარი ხე git-ის მიერ უგულებელყოფს. იხილეთ CLAUDE.md → „Planning & Research Artifacts“. |
+46 უნარი, თითო საქაღალდე `SKILL.md` ით (`cli-*`, `omni-*`, `config-codex-cli`, `ponytail`), პლუს `skills/README.md`. `src/lib/agentSkills/catalog.ts` კითხულობს მათ გაშვების დროს და ავლენს მათ `/api/agent-skills`, MCP და A2A. მანიფესტების უმეტესობა გენერირდება `src/lib/agentSkills/generator.ts` ით (`scripts/skills/generate-agent-skills.mjs`; `npm run check:agent-skills-sync` ამოწმებს დრიფტს). იხილეთ [AGENT-SKILLS.md](../frameworks/AGENT-SKILLS.md).
 
 ---
 
-## `tests/` — ტესტების ნაკრებები
+## `scripts/` — აშენება, კარიბჭე და ხელსაწყოები
 
-| ქვედირექტორია                        | ტიპი                                            | გამშვები                                              |
-| ------------------------------------ | ----------------------------------------------- | ----------------------------------------------------- |
-| `tests/unit/`                        | მოდულური ტესტები (~4,800 ფაილი, ყველაზე სწრაფი) | Node-ის ჩაშენებული ტესტების გამშვები                  |
-| `tests/integration/`                 | მრავალმოდულიანი + DB ინტეგრაციის ტესტები        | Node-ის ჩაშენებული ტესტების გამშვები (პარალელურობა 1) |
-| `tests/e2e/`                         | UI + სამუშაო პროცესის E2E                       | Playwright                                            |
-| `tests/e2e/protocol-clients.test.ts` | MCP + A2A რეალური კლიენტების E2E                | მორგებული პროტოკოლის კლიენტები                        |
-| `tests/e2e/ecosystem.test.ts`        | პროვაიდერის ინტეგრაცია (ქსელის გამოყენებით)     | Node-ის ჩაშენებული ტესტების გამშვები                  |
+დაახლოებით 435 თვალთვალის ფაილი. ახალი სკრიპტები მიდის `AGENTS.md` მიერ დაშვებულ ერთ-ერთ ქვესაქაღალდეში; ერთჯერადი კოდი მიდის `scripts/ad-hoc/` ში.
 
----
+```
+scripts/
+├── check-permissions.sh   # Container ENTRYPOINT (copied to /app by the Dockerfile)
+├── postinstall.mjs        # Native-runtime warm-up run after scripts/build/postinstall.mjs
+├── start-ws-server.mjs    # Starts the live-dashboard WebSocket server as a separate process
+├── build/                 # Build, standalone assembly, npm pack/publish, postinstall, MITM, Electron prep
+├── check/                 # Quality gates behind most `npm run check:*` scripts; lib/ holds shared helpers
+├── quality/               # Ratchets, gate manifest, impact map, mutation tooling, release acceptance
+├── ci/                    # Steps invoked only by workflows (Docker publish, Release-Green, scanners)
+├── dev/                   # Dev runners (run-next, Playwright/protocol/ecosystem runners) and runtime helpers shipped in the package
+├── docs/                  # README SVG/diagram generators, OpenAPI module, provider reference, wiki sync
+├── i18n/                  # UI and docs translation pipeline, coverage checks, glossary/, lib/
+├── release/               # Changelog aggregation, contributors, merge train, LTS cut, publish verification
+├── ops/                   # Canary deploy, OpenCode free relay, runner janitor, allowlist sync
+├── perf/                  # Benchmarks and one-off performance A/B scripts
+├── cli/                   # CLI tooling (API-command generator, SSO, CLI smoke tests, media MCP)
+├── homolog/               # Homologation against a running instance + promptfoo config generation
+├── features/              # Feature-triage engine and its lib/
+├── router-eval/           # Offline router evaluation (`npm run eval:router*`)
+├── compression/           # Compression benchmark (`npm run bench:compression`, runs on Bun)
+├── compression-eval/      # Compression quality evaluation (`npm run eval:compression`)
+├── devin-bridge/          # Shell entry points for the Devin bridge (build, launch, tests)
+├── docker/                # Base-path patching for the standalone server inside containers
+├── integrations/          # MarkItDown MCP launchers — see docs/integrations/MARKITDOWN_MCP.md
+├── launchers/             # Double-click launchers and desktop-shortcut creators (Windows/macOS/Linux)
+├── packs/                 # Optional-pack manifest and installer (shipped in the npm package)
+├── test/                  # Live smoke scripts (combo-live, OpenCode/ChatGPT Web)
+├── sre/                   # On-call rotation, log redaction, TCP close analyzer
+├── vps/                   # Start/stop the release runner
+├── skills/                # Agent Skills generator CLI
+├── research/              # Free-tier budget card SVG generator
+└── ad-hoc/                # One-shot diagnostics and migrations
+```
 
-## `public/` — სტატიკური რესურსები
+ხშირად გამოყენებული შესვლის წერტილები:
 
-| გზა                 | დანიშნულება                                                              |
-| ------------------- | ------------------------------------------------------------------------ |
-| `public/` (ძირეული) | ფავიკონები, robots.txt, მანიფესტი, სერვის-ვორკერი, მარკეტინგული სურათები |
-| `public/providers/` | პროვაიდერის ლოგო PNG/SVG ფორმატში (გამოიყენება მართვის პანელში)          |
+| სკრიპტი                                                             | მიზანი                                                                                                   |
+| ------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------- |
+| `dev/run-next.mjs`                                                  | `npm run dev` / `npm start` მორბენალი                                                                    |
+| `build/build-next-isolated.mjs`                                     | აშენებს Next.js მშობლიური დამოკიდებულების შემოწმების შემდეგ `npm run build` და `npm run build:fast` ში   |
+| `build/colocate-standalone.mjs`                                     | აგროვებს დამოუკიდებელ მუშაკებს მას შემდეგ, რაც Next.js წარმატებას მიაღწევს `npm run build` ში            |
+| `build/prepublish.ts`                                               | `npm run build:cli`: აწყობს npm `dist/`                                                                  |
+| `build/postinstall.mjs`                                             | npm `postinstall` hook                                                                                   |
+| `build/publicOpenApi.mjs`                                           | `npm run gen:public-openapi`                                                                             |
+| `docs/gen-provider-reference.ts`                                    | `npm run gen:provider-reference` (აღადგენს PROVIDER_REFERENCE.md)                                        |
+| `docs/gen-openapi-module.mjs`                                       | `npm run build:docs` (აწარმოებს `src/app/docs/lib/openapi.generated.ts`)                                 |
+| `i18n/run-translation.mjs`                                          | `npm run i18n:run` (დოკუმენტების სარკეები)                                                               |
+| `i18n/generate-route-namespaces.mjs`                                | `npm run gen:i18n-routes`                                                                                |
+| `release/aggregate-changelog.mjs`                                   | აკეცავს `changelog.d/` ფრაგმენტებს `CHANGELOG.md` ში                                                     |
+| `check/check-fabricated-docs.mjs`                                   | `npm run check:fabricated-docs` (დოკუმენტის სიზუსტის კარიბჭე)                                            |
+| `check/check-tracked-artifacts.mjs`                                 | `npm run check:tracked-artifacts` (ბლოკავს ძირეული `_*` ბილიკებს)                                        |
+| `quality/check-quality-ratchet.mjs`                                 | `npm run quality:ratchet` (მეტრიკული შეჯვარება `config/quality/` წინააღმდეგ)                             |
+| `dev/run-playwright-tests.mjs`                                      | `npm run test:e2e`                                                                                       |
+| `dev/run-protocol-clients-tests.mjs`, `dev/run-ecosystem-tests.mjs` | `npm run test:protocols:e2e`, `npm run test:ecosystem`                                                   |
+| `dev/new-worktree.sh`                                               | ქმნის იზოლირებულ განვითარების სამუშაო ხეს — იხილეთ [WORKTREE_ISOLATION.md](../ops/WORKTREE_ISOLATION.md) |
+| `dev/sync-ui-kit.sh`                                                | ახდენს `packages/ui-kit/src` სინქრონიზაციას მიმაგრებულ ზემოთ ნაკადთან                                    |
 
----
+კარიბჭის ინვენტარი და პოლიტიკა: [QUALITY_GATES.md](QUALITY_GATES.md).
 
-## `config/` — სტატიკური კონფიგურაციები + ხარისხის ბარიერის მდგომარეობა
+## `config/` — ვერსიის კონფიგურაცია და კარიბჭის მდგომარეობა
 
-მიწოდებული კონფიგურაციის შაბლონები და რეპოზიტორიაში დაფიქსირებული ხარისხის ბარიერის საბაზისო მაჩვენებლები
-(v3.8.26-ში რეპოზიტორიის ძირეული დირექტორიიდან აქ გადმოიტანეს, რათა ძირეული დირექტორია კომპაქტური დარჩენილიყო).
+| ბილიკი                                   | მიზანი                                                                                                                                     |
+| ---------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------ |
+| `i18n.json` / `i18n-schema.json`         | მხარდაჭერილი ლოკალები (ლოკალების დათვლის წყარო) და მათი სქემა                                                                              |
+| `payloadRules.json`                      | ზედა დინების დატვირთვის წესები (`open-sse/services/payloadRules.ts`)                                                                       |
+| `cli-tools-manifest.json`                | ინტეგრირებული CLI ინსტრუმენტების მანიფესტი (`bin/cli/cli-manifest.mjs`)                                                                    |
+| `alibaba-free-tier-allowlist.json`       | Alibaba უფასო დონის მოდელების ნებადართული სია                                                                                              |
+| `ci/toolchain.json`                      | CI toolchain ვერსიები                                                                                                                      |
+| `quality/quality-baseline.json`          | მულტიმეტრიული რაკეტის საბაზისო ხაზი (გაშუქება, გაფრთხილებები, დუბლირება, ...)                                                              |
+| `quality/*-baseline.json`                | გაყინული საბაზისო ხაზები ინდივიდუალური კარიბჭეებისთვის (სირთულე, დუბლირება, ფაილის ზომა, ტიპების შემოწმების ნაჭრები, ტესტის აღმოჩენა, ...) |
+| `quality/*-allowlist.json`               | კარიბჭის დაშვების სიები (დამოკიდებულებები, ლიცენზიები, AI მიკუთვნება, დავიწყებული და-ძმის ტესტები, ...)                                    |
+| `quality/eslint-suppressions.json`       | გაყინული ESLint ჩახშობა გამოიყენება `npm run lint` მიერ                                                                                    |
+| `quality/gate-manifest.json`             | კარიბჭის მანიფესტი შემოწმებულია `scripts/quality/gate-manifest.mjs` მიერ                                                                   |
+| `quality/vitest-exclusions.json`         | საკარანტინო ინვენტარი `vitest.quarantine.config.ts` სთვის                                                                                  |
+| `quality/release-acceptance.schema.json` | გათავისუფლება-მიღების მტკიცებულების სქემა — იხილეთ [QUALITY_EVIDENCE_CONTRACT.md](QUALITY_EVIDENCE_CONTRACT.md)                            |
+| `release/`                               | ცვლილებების ჟურნალის შეჯერება და wreq-js მშობლიური მანიფესტი, ლიცენზიის ინვენტარი და შენიშვნები                                            |
 
-| გზა                                           | დანიშნულება                                                                                               |
-| --------------------------------------------- | --------------------------------------------------------------------------------------------------------- |
-| `config/i18n.json`                            | ლოკალების სია + მეტამონაცემები (42 ლოკალის რაოდენობის კანონიკური წყარო)                                   |
-| `config/i18n-schema.json`                     | JSON სქემა, რომელიც ამოწმებს `i18n.json`-ს                                                                |
-| `config/payloadRules.json`                    | ზედა დონის წყაროდან მიღებული დატვირთვის გასუფთავების წესები                                               |
-| `config/quality/quality-baseline.json`        | მრავალმეტრიკული ეტაპობრივი გამკაცრების საბაზისო მაჩვენებელი (`scripts/quality/check-quality-ratchet.mjs`) |
-| `config/quality/complexity-baseline.json`     | გაყინული ESLint-სირთულის საბაზისო მაჩვენებელი (`check-complexity.mjs`)                                    |
-| `config/quality/duplication-baseline.json`    | გაყინული jscpd დუბლირების საბაზისო მაჩვენებელი (`check-duplication.mjs`)                                  |
-| `config/quality/file-size-baseline.json`      | გაყინული თითოეული ფაილის ზომის საბაზისო მაჩვენებელი (`check-file-size.mjs`)                               |
-| `config/quality/test-discovery-baseline.json` | გაყინული დაუკავშირებელი ტესტების საბაზისო მაჩვენებელი (`check-test-discovery.mjs`)                        |
-| `config/quality/dependency-allowlist.json`    | დამტკიცებული დამოკიდებულებების ნებადართული სია (`check-deps.mjs`)                                         |
-| `config/quality/.license-allowlist.json`      | SPDX ლიცენზიების ნებადართული სია (`check-licenses.mjs`)                                                   |
-| `config/quality/quality-metrics.json`         | დროებითი შეგროვებული მეტრიკები (გენერირდება `collect-metrics.mjs`-ით; **gitignored**)                     |
+## `changelog.d/` — ცვლილებების ჟურნალის ფრაგმენტები
 
----
-
-## `.github/` — GitHub-თან ინტეგრაცია
-
-| გზა                                | დანიშნულება                                                                         |
-| ---------------------------------- | ----------------------------------------------------------------------------------- |
-| `.github/workflows/`               | GitHub Actions-ის CI/CD სამუშაო პროცესები (ლინტინგი, ტესტირება, დაფარვა, გამოშვება) |
-| `.github/ISSUE_TEMPLATE/`          | შეცდომის/ფუნქციონალის საკითხების შაბლონები                                          |
-| `.github/pull_request_template.md` | PR-ის შაბლონი                                                                       |
-| `.github/dependabot.yml`           | დამოკიდებულებების განახლების კონფიგურაცია                                           |
-
----
-
-## `.husky/` — Git-ის ჰუკები
-
-| ფაილი        | დანიშნულება                                                               |
-| ------------ | ------------------------------------------------------------------------- |
-| `pre-commit` | უშვებს `lint-staged + check-docs-sync + check:any-budget:t11`             |
-| `pre-push`   | ამჟამად გამორთულია (დაკომენტარებულია). ხელით გაუშვით `npm run test:unit`. |
-| `_/`         | Husky-ის შიდა ფაილები                                                     |
-
----
-
-## `.claude/` — Claude Code-ის სლეშ-ბრძანებები
-
-| ფაილი                                               | დანიშნულება                                                               |
-| --------------------------------------------------- | ------------------------------------------------------------------------- |
-| `commands/version-bump-cc.md`                       | `/version-bump-cc` — ვერსიის გაზრდა + ცვლილებების სიის ავტომატურად შექმნა |
-| `commands/generate-release-cc.md`                   | `/generate-release-cc` — გამოშვების სრული სამუშაო პროცესი                 |
-| `commands/deploy-vps-{local,akamai,both}-cc.md`     | VPS-ზე განთავსება                                                         |
-| `commands/capture-release-evidences-cc.md`          | ახალი ფუნქციების ბრაუზერში WebP-ად ჩაწერა                                 |
-| `commands/review-{prs,discussions}-cc.md`           | GitHub-ის PR-ებისა და განხილვების დახარისხება                             |
-| `commands/{review-issues,implement-features}-cc.md` | საკითხებთან დაკავშირებული სამუშაო პროცესები                               |
-| `settings.local.json`                               | Claude Code-ის პროექტზე მორგებული პარამეტრები                             |
-
----
-
-## `.agents/` — აგენტების ზოგადი სამუშაო პროცესები (Codex / Cursor / და სხვ.)
-
-| გზა                      | დანიშნულება                                                    |
-| ------------------------ | -------------------------------------------------------------- |
-| `workflows/*-ag.md`      | სამუშაო პროცესის 11 განსაზღვრება (`.claude/commands/`-ის ასლი) |
-| `skills/<name>/SKILL.md` | უნარების 9 განსაზღვრება Codex-ის შესრულების შენიშვნებით        |
-
-> **შენიშვნა:** სამუშაო პროცესები და ბრძანებები ამჟამად ბაიტობრივად იდენტურია. თუ `.agents/` განსხვავებული აგენტის შესრულების გარემოსთვისაა განკუთვნილი (Codex), ვარიანტები არსებითად უნდა განსხვავდებოდეს.
-
----
-
-## `_ideia/`, `_mono_repo/`, `_references/`, `_tasks/` — ძირითადი ხის მიღმა
-
-ქვედა ტირეთი დაწყებული ეს დირექტორიები შეიცავს მასალას, რომელიც დისტრიბუციაში არ შედის:
-
-- **`_ideia/`** — დიზაინის შენიშვნები (defer / notfit / viable კატეგორიები)
-- **`_mono_repo/`** — ისტორიული ქვეპროექტები (omnirouteCloud, omnirouteSite, vscode-extension)
-- **`_references/`** — დაკავშირებული ღია კოდის პროექტების (LiteLLM, 9router, ClawRouter, CLIProxyAPI, modelrelay, new-api და სხვ.) მხოლოდ წასაკითხი კლონები, რომლებიც შემუშავებისას ჯვარედინი გადამოწმებისთვის გამოიყენება
-- **`_tasks/`** — თითოეული გამოშვების ამოცანების თვალყურის სადევნებელი ფაილები (არაფორმალური)
-
-არ შედის `npm pack`-ის შედეგში. იხილეთ `.npmignore`.
+PR ამატებს ერთ ფრაგმენტს `CHANGELOG.md` რედაქტირების ნაცვლად: `features/`, `fixes/` ან `maintenance/`, სახელად `<PR-number>-<slug>.md`. გამოშვების დროს `scripts/release/aggregate-changelog.mjs` აკეცავს მათ `CHANGELOG.md` ში და შლის; `npm run check:changelog-integrity` ადასტურებს მათ. დეტალები `changelog.d/README.md` ში.
 
 ---
 
-## გენერირებული / Git-ის მიერ იგნორირებული
+## `docs/` — საჯარო დოკუმენტაცია
 
-| გზა                    | დანიშნულება                          |
-| ---------------------- | ------------------------------------ |
-| `node_modules/`        | npm-ის დამოკიდებულებები              |
-| `.next/`               | Next.js-ის აგების შედეგები           |
-| `coverage/`            | c8-ის დაფარვის ანგარიშები            |
-| `logs/`                | შესრულების დროის ჟურნალები           |
-| `package/`             | npm pack-ის შუალედური ფაილები        |
-| `.playwright-mcp/`     | Playwright MCP-ის ტესტის არტეფაქტები |
-| `.issues/`             | პრობლემების ლოკალური კეში            |
-| `tsconfig.tsbuildinfo` | TS-ის ინკრემენტული კეში              |
+`source.config.ts` ში ჩამოთვლილი სექციები გროვდება `/docs` საიტზე (მხოლოდ ოპერატორის უსაფრთხოების რამდენიმე გვერდი გამორიცხულია); `docs/meta.json` ადგენს გვერდითი ზოლის წესრიგს. დაიწყეთ [README.md](../README.md) ზე.
+
+| ბილიკი                | შინაარსი                                                                                                                                                            |
+| --------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `getting-started/`    | სწრაფი დაწყება, თვითმასპინძელი, პროვაიდერები, უფასო დონეები, Auto-Combo და ვებ ქუქიების სახელმძღვანელო                                                              |
+| `guides/`             | ოპერატორისა და დეველოპერის სახელმძღვანელო: დაყენება, Docker, Electron, PWA, Termux, CLIs, i18n, პრობლემების მოგვარება, მომხმარებლის სახელმძღვანელო                  |
+| `architecture/`       | არქიტექტურა, კოდის ბაზის მითითება, მოდიფიკაციის რეცეპტები, authz, გამძლეობა, ხარისხის კარიბჭე, დიზაინის სისტემა, ეს რუკა                                            |
+| `reference/`          | API მითითება, გარემოს ცვლადები, ფუნქციების დროშები, CLI ინსტრუმენტები, უფასო დონეები, გენერირებული პროვაიდერის მითითება, ამოღებული პროვაიდერები                     |
+| `frameworks/`         | MCP, A2A, ACP, უნარები, მეხსიერება, დანამატები, ღრუბელი აგენტები, ვებჰუკები, ევალები, ჟურნალის ექსპორტი, რადარი, სათამაშო მოედანი,…                                 |
+| `routing/`            | Auto-Combo, მსჯელობა replay/routing, კვოტის წილი, გამოწერის კიბე, მკაცრი ნულოვანი ღირებულება,…                                                                      |
+| `security/`           | დამცავი ზოლები, შეცდომების გაწმენდა, CORS, SSO, გასვლის პოლიტიკა, მარშრუტის დამცავი იარუსები, მიწოდების ჯაჭვი,…                                                     |
+| `compression/`        | შეკუმშვის სახელმძღვანელო, ძრავები, RTK, წესების ფორმატი, ენის პაკეტები, კონტექსტის რედაქტირება                                                                      |
+| `ops/`                | გამოშვების ნაკადი, განშტოება, მატარებლის შერწყმა, განლაგება (VM, Fly.io, Kubernetes), მონაცემთა ბაზა, პროქსიები, სამუშაო ხეები, მყარი წესების დეტალები              |
+| `providers/`          | თითო პროვაიდერის სახელმძღვანელო (კლოდ კოდი, ChatGPT Web, Cursor, GitHub Copilot,…)                                                                                  |
+| `comparison/`         | OmniRoute ალტერნატივებთან შედარებით                                                                                                                                 |
+| `integrations/`       | ინტეგრაციის ნოტები (fal.ai native, MarkItDown MCP); არ არის შედგენილი `/docs` ში                                                                                    |
+| `openapi.yaml`        | OpenAPI წყარო; კვებავს `src/app/docs/lib/openapi.generated.ts`, `public/openapi.yaml` და `bin/cli/api-commands/`                                                    |
+| `diagrams/`           | Mermaid წყაროები (`.mmd`), გადმოცემული SVGs (`exported/`) და README SVGs `scripts/docs/gen-readme-*` დან                                                            |
+| `assets/`             | ენა-დროშა SVGs და სხვა README აქტივები                                                                                                                              |
+| `screenshots/`        | ეკრანის ანაბეჭდები გამოიყენება README და გიდების მიერ                                                                                                               |
+| `i18n/`               | თარგმნილი სარკეები: ერთი საქაღალდე თითო ლოკალზე (66) ძირეული დოკუმენტებით და `docs/` ქვეჯგუფით; წარმოებული `npm run i18n:run` — იხილეთ [I18N.md](../guides/I18N.md) |
+| უმაღლესი დონის `*.md` | `README.md` (doc index), `DEVELOPER-ENVIRONMENT.md` და რამდენიმე დამოუკიდებელი შენიშვნა                                                                             |
+
+ძირითადი შესვლის წერტილები: [ARCHITECTURE.md](ARCHITECTURE.md), [CODEBASE_DOCUMENTATION.md](CODEBASE_DOCUMENTATION.md), [MODIFICATION_SCENARIOS.md](MODIFICATION_SCENARIOS.md), [ENVIRONMENT.md](../reference/ENVIRONMENT.md), [PROVIDER_REFERENCE.md](../reference/PROVIDER_REFERENCE.md) (გენერირებული `npm run gen:provider-reference`).
+
+---
+
+## `tests/` — ტესტის კომპლექტები
+
+დაახლოებით 9,670 თვალთვალის ფაილი. სატესტო ფაილები ეკუთვნის აქ და არა პროექტის root-ში. გამონაკლისები: `src/` და `open-sse/` ში განლაგებული `__tests__/` საქაღალდეები, რომლებსაც აგროვებს Vitest კონფიგურაციები.
+
+| ბილიკი                                                 | შინაარსი                                                                                                                                                                                    | მორბენალი                                                                               |
+| ------------------------------------------------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------- |
+| `tests/unit/`                                          | ერთეულის ტესტები (9000-ზე მეტი ფაილი): ბევრი უმაღლეს დონეზე, პლუს დომენის საქაღალდეები (`ui/`, `compression/`, `build/`, `guardrails/`, `db/`, `cli/`, `api/`, `dashboard/`, `combo/`, ...) | Node test runner (`npm run test:unit`); `*.tsx` `test:vitest:ui` მეშვეობით              |
+| `tests/unit/serial/`                                   | CPU-ზე მგრძნობიარე ტესტები ტარდება პარალელურად 1                                                                                                                                            | `npm run test:unit:serial`                                                              |
+| `tests/unit/autoCombo/`, `tests/unit/api/**/*.spec.ts` | Vitest ლუქსი ერთეულის ხის შიგნით                                                                                                                                                            | `npm run test:vitest`                                                                   |
+| `tests/integration/`                                   | მრავალმოდული და DB ინტეგრაციის ტესტები; `combo-matrix/`, `combo-live/`, `services/`                                                                                                         | `npm run test:integration`, `test:combo:matrix`, `test:combo:live`, `test:services:int` |
+| `tests/e2e/`                                           | Playwright `*.spec.ts` + ცოცხალი ლუქსი `ecosystem.test.ts`, `protocol-clients.test.ts`                                                                                                      | `npm run test:e2e`, `test:ecosystem`, `test:protocols:e2e`                              |
+| `tests/boundary/`                                      | `*.live.test.ts` გაშვებული ინსტანციის წინააღმდეგ                                                                                                                                            | `npm run test:boundary:live`                                                            |
+| `tests/homolog/`                                       | ჰომოლოგაციის კომპლექტები (`api/`, `ui/` საკუთარი Playwright კონფიგურაციით)                                                                                                                  | `npm run homolog` — იხ [HOMOLOGATION.md](../ops/HOMOLOGATION.md)                        |
+| `tests/load/`                                          | სკრიპტების ჩატვირთვა და ჩატვირთვა (k6)                                                                                                                                                      | ღამის გამძლეობის სამუშაო პროცესი                                                        |
+| `tests/_setup/`                                        | `--import` / დაყენების ფაილები (იზოლირებული მონაცემების dir, egress guard, Vitest UI polyfills)                                                                                             | მორბენალთა მიერ დატვირთული                                                              |
+| `tests/_helpers/`, `tests/helpers/`                    | საერთო ტესტის დამხმარეები (ოქროს კადრები, მენეჯმენტის სესია, ...)                                                                                                                           | იმპორტირებულია ტესტებით                                                                 |
+| `tests/fixtures/`                                      | მოწყობილობების მონაცემები და ბავშვის პროცესის მოწყობილობები                                                                                                                                 | იმპორტირებულია ტესტებით                                                                 |
+| `tests/snapshots/`                                     | ოქროს ფაილები `tests/helpers/goldenSnapshot.ts` სთვის                                                                                                                                       | იმპორტირებულია ტესტებით                                                                 |
+| `tests/manual/`                                        | `.http` ფაილები ხელით REST ზარებისთვის                                                                                                                                                      | სახელმძღვანელო                                                                          |
+| `tests/security/`                                      | უსაფრთხოების გარსის სკრიპტები                                                                                                                                                               | მექანიკური / ერთეული ტესტის მოწყობილობები                                               |
+| `tests/types/`                                         | ტიპის დონის კონტრაქტის მოწყობილობები                                                                                                                                                        | —                                                                                       |
+
+სრული მატრიცა: `CONTRIBUTING.md` → "გაშვებული ტესტები" და [COVERAGE_PLAN.md](../ops/COVERAGE_PLAN.md).
+
+---
+
+## `deploy/` — Kubernetes
+
+| ბილიკი                                             | მიზანი                                                                                                                  |
+| -------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------- |
+| `deploy/helm/omniroute/`                           | ჩაფხუტის სქემა (`Chart.yaml`, `values.yaml`, განლაგების შაბლონები, სერვისი, შეღწევა, PVC, საიდუმლო, კონფიგურაციის რუკა) |
+| `deploy/kubernetes/base/`                          | ბაზის პერსონალიზაცია (სახელთა სივრცე, განლაგება, სერვისი, PVC, configmap, `secret.example.yaml`)                        |
+| `deploy/kubernetes/overlays/k3s/`, `overlays/k8s/` | კლასტერისთვის სპეციფიკური გადაფარვები (შესვლა, შენახვის კლასი, რესურსები, ზონდები)                                      |
+
+იხილეთ [KUBERNETES_DEPLOYMENT_GUIDE.md](../ops/KUBERNETES_DEPLOYMENT_GUIDE.md).
+
+## `docker/` — დამხმარე სურათები
+
+| ბილიკი                              | მიზანი                                                                                                             |
+| ----------------------------------- | ------------------------------------------------------------------------------------------------------------------ |
+| `docker/chatgpt-web-codex-browser/` | ბრაუზერის უთავო სურათი CDP პროქსით ChatGPT ვებ შემსრულებელი — იხილეთ [CHATGPT_WEB.md](../providers/CHATGPT_WEB.md) |
+| `docker/devin-bridge/`              | Devin ხიდის სურათი, ფაილის შედგენა, დაცინვა და ქსელის მცველი                                                       |
+| `docker/vnc-browser/`               | Chromium VNC ით ინტერაქტიული ბრაუზერის სესიებისთვის                                                                |
+
+მთავარი გამოსახულება არის ფესვი `Dockerfile`; იხილეთ [DOCKER_GUIDE.მდ](../guides/DOCKER_GUIDE.md).
+
+## `contrib/` — საზოგადოების რეცეპტები (ოფიციალურად არ არის მხარდაჭერილი)
+
+| ბილიკი                  | მიზანი                                                                                                                                         |
+| ----------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------- |
+| `contrib/podman/`       | Podman quadlets (კონტეინერი, მოცულობა, ქსელი, Redis)                                                                                           |
+| `contrib/vps/`          | VPS `compose.yaml` + `.env.example`                                                                                                            |
+| `contrib/windows/`      | `.bat` გამშვები გამშვები Windows სალაროდან გასაშვებად                                                                                          |
+| `contrib/session-sync/` | README მესამე მხარის სესიის-სინქრონიზაციის ბრაუზერის გაფართოებისთვის — იხილეთ [SESSION-SYNC-EXTENSION.md](../guides/SESSION-SYNC-EXTENSION.md) |
+
+## `examples/`
+
+| ბილიკი                          | მიზანი                                                                        |
+| ------------------------------- | ----------------------------------------------------------------------------- |
+| `examples/omniroute-cmd-hello/` | მინიმალური ბრძანების დანამატი — იხილეთ [PLUGINS.md](../frameworks/PLUGINS.md) |
+| `examples/plugins/`             | მოდულების მაგალითი: langfuse, request-logger, theme-manager, welcome-banner   |
+| `examples/quickstart/`          | კლიენტის ფრაგმენტები: curl, Node.js (axios), PHP, Python                      |
+
+---
+
+## `.github/` — GitHub ინტეგრაცია
+
+| ბილიკი                                                       | მიზანი                                                                                                                                                                                                                                                                                       |
+| ------------------------------------------------------------ | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `.github/workflows/`                                         | CI (`ci.yml`, `quality.yml`, `build.yml`), უსაფრთხოების სკანირება (`codeql.yml`, `semgrep.yml`, `scorecard.yml`, `dast-smoke.yml`), დაგეგმილი `nightly-*.yml` კომპლექტები, გამოქვეყნება (`npm-publish.yml`, `docker-publish.yml`, `electron-release.yml`), გამოშვება და ტექნიკური სამუშაოები |
+| `.github/actions/npm-ci-retry/`                              | კომპოზიტური მოქმედება: `npm ci` ქეშით და ხელახლა სცადეთ                                                                                                                                                                                                                                      |
+| `.github/actions/prepare-unit-storage/`                      | კომპოზიტური მოქმედება: ათავისუფლებს დისკზე დისკზე ადგილს, შემდეგ აინსტალირებს დამოკიდებულებებს                                                                                                                                                                                               |
+| `.github/ISSUE_TEMPLATE/`                                    | შეცდომების, ფუნქციების და ტესტის დაფარვის საკითხების ფორმები                                                                                                                                                                                                                                 |
+| `.github/pull_request_template.md`, `PULL_REQUEST_TEMPLATE/` | ნაგულისხმევი PR შაბლონი პლუს bugfix/feature ვარიანტები                                                                                                                                                                                                                                       |
+| `.github/CODEOWNERS`, `FUNDING.yml`, `dependabot.yml`        | კოდის მფლობელები, სპონსორობის ბმულები, დამოკიდებულების განახლებები                                                                                                                                                                                                                           |
+| `.github/labels.yml`                                         | ლეიბლის განმარტებები გამოიყენება `npm run labels:sync` მიერ                                                                                                                                                                                                                                  |
+| `.github/copilot-instructions.md`                            | GitHub Copilot ინსტრუქციები (აგენტი-ინსტრუქციის ზედაპირი)                                                                                                                                                                                                                                    |
+
+CI სამუშაო რუკა: [QUALITY_GATES.md](QUALITY_GATES.md).
+
+## `.husky/` — git კაკვები
+
+| ფაილი        | მიზანი                                                                                                                                                                                                  |
+| ------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `pre-commit` | Git-ის იდენტურობის შემოწმება, ლინტ-ეტაპობრივი, კარიბჭის მანიფესტი, დოკუმენტების სინქრონიზაცია, ნებისმიერი ბიუჯეტის, ტიპის მასშტაბის ჩოგანი, თვალყურის დევნება-არტეფაქტები და UI-Kit სნეპშოტის შემოწმება |
+| `commit-msg` | `scripts/check/check-ai-attribution.mjs` commit შეტყობინებაზე                                                                                                                                           |
+| `pre-push`   | განზრახ მსუბუქი: PATH/npm საღი აზრის შემოწმება, რომელიც გამოდის 0                                                                                                                                       |
+
+Hook Runtime `.husky/_/` ში გენერირდება ინსტალაციის დროს და არ არის თვალყურის დევნება.
 
 ---
 
 ## ნავიგაციის რჩევები
 
-- **ახალი კონტრიბუტორი ხართ?** წაიკითხეთ `CONTRIBUTING.md` → `CLAUDE.md` → `docs/architecture/ARCHITECTURE.md` → `docs/architecture/CODEBASE_DOCUMENTATION.md`.
-- **პროვაიდერს ამატებთ?** მიჰყევით `docs/architecture/ARCHITECTURE.md § ახალი პროვაიდერის დამატება`-ს და გადაამოწმეთ `docs/reference/PROVIDER_REFERENCE.md`.
-- **მარშრუტს ამატებთ?** იხილეთ `docs/architecture/ARCHITECTURE.md § ახალი API მარშრუტის დამატება` და `src/shared/validation/schemas.ts`.
-- **MCP ინსტრუმენტს ამატებთ?** იხილეთ `docs/frameworks/MCP-SERVER.md § ინსტრუმენტის დამატება`.
-- **A2A უნარს ამატებთ?** იხილეთ `docs/frameworks/A2A-SERVER.md § ახალი უნარის დამატება`.
-- **ლოკალურად უშვებთ?** იხილეთ `docs/guides/SETUP_GUIDE.md`.
-- **განათავსებთ?** იხილეთ `docs/guides/DOCKER_GUIDE.md` / `docs/ops/VM_DEPLOYMENT_GUIDE.md` / `docs/ops/FLY_IO_DEPLOYMENT_GUIDE.md`.
-- **რელიზს უშვებთ?** იხილეთ `docs/ops/RELEASE_CHECKLIST.md` (და Claude Code-ის უნარი `/generate-release-cc`).
+- **ახალი კონტრიბუტორი?** `CONTRIBUTING.md` → `AGENTS.md` → [ARCHITECTURE.md](ARCHITECTURE.md) → [CODEBASE_DOCUMENTATION.მდ](CODEBASE_DOCUMENTATION.md).
+- **რაღაც საერთოს შეცვლა** (პროვაიდერი, მარშრუტი, DB მოდული, MCP ინსტრუმენტი, A2A უნარი)? მიჰყევით [MODIFICATION_SCENARIOS.md](MODIFICATION_SCENARIOS.md).
+- **პროვაიდერის დამატება?** ჯერ შეამოწმეთ [REMOVED_PROVIDERS.md](../reference/REMOVED_PROVIDERS.md), შემდეგ გადაამოწმეთ [PROVIDER_REFERENCE.md](../reference/PROVIDER_REFERENCE.md).
+- **ლოკალურად სირბილი?** [SETUP_GUIDE.მდ](../guides/SETUP_GUIDE.md).
+- **განლაგება?** [DOCKER_GUIDE.მდ](../guides/DOCKER_GUIDE.md), [SELF_HOST_GUIDE.მდ](../getting-started/SELF_HOST_GUIDE.md), [VM_DEPLOYMENT_GUIDE.მდ](../ops/VM_DEPLOYMENT_GUIDE.md), [FLY_IO_DEPLOYMENT_GUIDE.მდ](../ops/FLY_IO_DEPLOYMENT_GUIDE.md), [KUBERNETES_DEPLOYMENT_GUIDE.მდ](../ops/KUBERNETES_DEPLOYMENT_GUIDE.md).
+- **გათავისუფლება?** [RELEASE_CHECKLIST.მდ](../ops/RELEASE_CHECKLIST.md).
+- **ხარისხის კარი ჩაიშალა?** [QUALITY_GATES.მდ](QUALITY_GATES.md) და [QUALITY_GATE_PLAYBOOK.მდ](../ops/QUALITY_GATE_PLAYBOOK.md).

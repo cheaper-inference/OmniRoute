@@ -29,23 +29,31 @@
 import { createHash } from "crypto";
 import {
   getSessionAccountAffinity,
-  upsertSessionAccountAffinity,
-  touchSessionAccountAffinity,
-  deleteSessionAccountAffinity,
-  evictSessionAccountAffinityForConnection,
+  getSessionAffinityStore,
+  type SessionAccountAffinityRecord,
 } from "@/lib/db/sessionAccountAffinity";
+import {
+  sessionAffinityAccountIdentity,
+  resolveSessionAffinityConnection,
+} from "@/lib/db/sessionAffinity/accountIdentity";
 import { touchConnectionLastUsed } from "@/lib/db/providers";
+import { getCachedProviderConnectionById } from "@/lib/db/readCache";
 import { isModelExcludedByConnection } from "@/domain/connectionModelRules";
 import { isAccountQuotaExhausted } from "@/domain/quotaCache";
 import {
   isAccountUnavailable,
   isModelLocked,
 } from "@omniroute/open-sse/services/accountFallback.ts";
-import { isComboPerModelTimeoutAbort } from "@omniroute/open-sse/services/combo/comboAbortReasons.ts";
+import { isChatGPTQuotaPause } from "@omniroute/open-sse/services/accountFallback/chatgptSubscriptionQuota.ts";
 import * as log from "../utils/logger";
 import { readHeaderValue } from "./headerReader.ts";
 
 export { readHeaderValue } from "./headerReader.ts";
+export {
+  evictSessionAffinityOnComboTimeout,
+  evictSessionAffinityOnComboTimeoutAsync,
+  type ComboTimeoutAffinityEvictionParams,
+} from "./comboTimeoutSessionAffinity";
 
 function asRecord(value: unknown): Record<string, unknown> {
   return value && typeof value === "object" && !Array.isArray(value)
@@ -188,6 +196,21 @@ function getFirstInputText(body: unknown): string | null {
 }
 
 /**
+ * Claude Code carries its chat id inside a JSON-encoded `metadata.user_id`.
+ * Account/device ids are not sessions, so only `session_id` counts; opaque user
+ * ids, oversized values and malformed JSON return null and keep the prompt
+ * fallback.
+ */
+function extractClaudeCodeSessionKey(userId: unknown): string | null {
+  if (typeof userId !== "string" || userId.length > SESSION_KEY_MAX_INPUT_LEN) return null;
+  try {
+    return normalizeSessionKey(asRecord(JSON.parse(userId)).session_id, "claude-session");
+  } catch {
+    return null;
+  }
+}
+
+/**
  * Derives the stable connection-affinity key for a request.
  *
  * @param body - Parsed request body containing explicit session identifiers or recognized text.
@@ -201,7 +224,11 @@ export function extractSessionAffinityKey(
   const headerKey = normalizeSessionKey(
     readHeaderValue(headers, "x-codex-session-id") ??
       readHeaderValue(headers, "x-session-id") ??
-      readHeaderValue(headers, "x-omniroute-session"),
+      readHeaderValue(headers, "x-omniroute-session") ??
+      // Claude Code's per-session UUID. Its first user message starts with the same
+      // CLAUDE.md / system-reminder preamble in every session, so the input-hash fallback
+      // below collides across concurrent sessions of the same project.
+      readHeaderValue(headers, "x-claude-code-session-id"),
     "header"
   );
   if (headerKey) return headerKey;
@@ -216,6 +243,9 @@ export function extractSessionAffinityKey(
     normalizeSessionKey(record.prompt_cache_key, "prompt-cache");
   if (explicitKey) return explicitKey;
 
+  const claudeSession = extractClaudeCodeSessionKey(metadata.user_id);
+  if (claudeSession) return claudeSession;
+
   const inputText = getFirstInputText(body);
   if (!inputText) return null;
   return `input:sha256:${createHash("sha256").update(inputText).digest("hex")}`;
@@ -224,7 +254,9 @@ export function extractSessionAffinityKey(
 /** Minimal structural view of a provider connection this module reads. */
 export interface AffinityPinConnection {
   id: string;
+  provider?: string | null;
   testStatus?: string | null;
+  lastErrorType?: string | null;
   rateLimitedUntil?: string | null;
   providerSpecificData?: unknown;
 }
@@ -251,7 +283,10 @@ export function formatSessionKeyForLog(sessionKey: string): string {
   return `${sessionKey.slice(0, 18)}...`;
 }
 
-function compareLruConnections(a: SessionAffinityConnection, b: SessionAffinityConnection): number {
+export function compareLruConnections(
+  a: SessionAffinityConnection,
+  b: SessionAffinityConnection
+): number {
   if (!a.lastUsedAt && !b.lastUsedAt) return (a.priority || 999) - (b.priority || 999);
   if (!a.lastUsedAt) return -1;
   if (!b.lastUsedAt) return 1;
@@ -264,151 +299,220 @@ function compareLruConnections(a: SessionAffinityConnection, b: SessionAffinityC
 }
 
 /**
+ * Account strategies that spread unpinned requests. A new session pin keeps the LRU start
+ * under them: LRU is round-robin's rotation step and least-used's own pick, and spreads
+ * session starts the way p2c, random and strict-random spread requests (#1887). expiry-first
+ * keeps it too: OAuth session spreading does not treat it as a priority strategy, so a pin on
+ * its pick could be served from another account. Every other strategy pins the account it
+ * would route the request to (fill-first: the first eligible account in priority order), so
+ * lower priorities stay failover-only (#19262).
+ */
+const LRU_SESSION_START_STRATEGIES = new Set<unknown>([
+  "round-robin",
+  "least-used",
+  "p2c",
+  "random",
+  "strict-random",
+  "expiry-first",
+]);
+
+export function startsNewSessionsOnLru(strategy: unknown): boolean {
+  return LRU_SESSION_START_STRATEGIES.has(strategy);
+}
+
+function liveAffinitySnapshot(
+  record: SessionAccountAffinityRecord | null | undefined
+): SessionAccountAffinityRecord | null {
+  return record && Date.parse(record.expiresAt) > Date.now() ? record : null;
+}
+
+/** Keep obsolete-pin deletion and its log in the caller's synchronous turn. */
+function clearObsoleteSessionAffinity(
+  store: ReturnType<typeof getSessionAffinityStore>,
+  existing: SessionAccountAffinityRecord | null,
+  sessionKey: string,
+  provider: string,
+  logSelection: boolean
+): void {
+  if (!existing) return;
+  // Redis replaces the obsolete observation in one CAS, never delete-then-create.
+  if (store.driver === "sqlite") store.delete(sessionKey, provider);
+  if (logSelection)
+    log.info(
+      "AUTH",
+      `affinity cleared for session_key=${formatSessionKeyForLog(sessionKey)} provider=${provider}`
+    );
+}
+
+function logSessionAffinitySelection(
+  sessionKey: string,
+  connection: SessionAffinityConnection,
+  reused: boolean
+): void {
+  log.info(
+    "AUTH",
+    reused
+      ? `session_key=${formatSessionKeyForLog(sessionKey)} -> connection ${connection.id.slice(0, 8)} (affinity)`
+      : `new affinity created for session_key=${formatSessionKeyForLog(sessionKey)} -> connection ${connection.id.slice(0, 8)}`
+  );
+}
+
+function logSharedSessionAffinitySelection(
+  sessionKey: string,
+  provider: string,
+  selected: SessionAffinityConnection,
+  winner: SessionAccountAffinityRecord | null | void,
+  adopted: SessionAffinityConnection | null
+): void {
+  if (winner === undefined) logSessionAffinitySelection(sessionKey, selected, false);
+  else if (adopted) logSessionAffinitySelection(sessionKey, selected, true);
+  else
+    log.debug(
+      "AUTH",
+      `shared affinity winner unavailable for session_key=${formatSessionKeyForLog(sessionKey)} provider=${provider}; keeping connection ${selected.id.slice(0, 8)} without changing the shared pin`
+    );
+}
+
+/** Read an active binding for Auto-Combo ordering. Dispatch still checks eligibility. */
+export async function lookupSessionAffinityConnectionId(
+  provider: string,
+  sessionKey: string | null | undefined,
+  ttlMs: number
+): Promise<string | null> {
+  if (!sessionKey || ttlMs <= 0) return null;
+  const record = liveAffinitySnapshot(
+    await getSessionAffinityStore().get(sessionKey, provider, ttlMs, undefined, { readOnly: true })
+  );
+  if (!record) return null;
+  const connection = await getCachedProviderConnectionById(record.connectionId);
+  if (!connection?.isActive) return null;
+  return (
+    resolveSessionAffinityConnection(record, [{ ...connection, id: record.connectionId }], provider)
+      ?.id ?? null
+  );
+}
+
+/**
  * Session-affinity account selection (moved from auth.ts alongside the #5903
  * pin-override so all session-affinity logic lives in one leaf). Reuses an
- * active pin when its connection is in the pool; otherwise picks the LRU
- * connection and creates a fresh pin. Behavior byte-identical to the original.
+ * active pin when its connection is in the pool; otherwise pins the connection
+ * `pickNewPin` returns (default: the LRU connection). SQLite preserves the original reads,
+ * mutation order, first yield and selection logs; Redis store operations are awaited.
  */
 export async function selectSessionAffinityConnection<T extends SessionAffinityConnection>(
   provider: string,
   sessionKey: string | null | undefined,
   connections: T[],
-  ttlMs = 0
+  ttlMs = 0,
+  affinityRecord?: SessionAccountAffinityRecord | null,
+  pickNewPin = (pool: T[]): T | undefined => [...pool].sort(compareLruConnections)[0]
 ): Promise<T | null> {
   if (!sessionKey || connections.length === 0 || ttlMs <= 0) return null;
 
-  const existing = getSessionAccountAffinity(sessionKey, provider, ttlMs);
-  if (existing) {
-    const connection = connections.find((candidate) => candidate.id === existing.connectionId);
-    if (connection) {
-      touchSessionAccountAffinity(sessionKey, provider, Date.now(), ttlMs);
-      const nextCount = (connection.consecutiveUseCount || 0) + 1;
-      await touchConnectionLastUsed(connection.id, nextCount);
-      connection.lastUsedAt = new Date().toISOString();
-      connection.consecutiveUseCount = nextCount;
-      log.info(
-        "AUTH",
-        `session_key=${formatSessionKeyForLog(sessionKey)} -> connection ${connection.id.slice(
-          0,
-          8
-        )} (affinity)`
-      );
-      return connection;
+  const store = getSessionAffinityStore();
+  if (store.driver === "sqlite") {
+    // Keep the base selector's single await directly in this function. Awaiting
+    // plan.commit would add a completion microtask even with synchronous storage.
+    const existing =
+      affinityRecord === undefined
+        ? getSessionAccountAffinity(sessionKey, provider, ttlMs)
+        : liveAffinitySnapshot(affinityRecord);
+    const pinned = resolveSessionAffinityConnection(existing, connections, provider);
+    const connection = pinned ?? pickNewPin(connections);
+    if (!connection) return null;
+    if (pinned) {
+      store.touch(sessionKey, provider, Date.now(), ttlMs);
+    } else {
+      clearObsoleteSessionAffinity(store, existing, sessionKey, provider, true);
+      store.upsert(sessionKey, provider, connection.id, Date.now(), ttlMs);
     }
-
-    deleteSessionAccountAffinity(sessionKey, provider);
-    log.info(
-      "AUTH",
-      `affinity cleared for session_key=${formatSessionKeyForLog(sessionKey)} provider=${provider}`
-    );
+    const nextCount = pinned ? (connection.consecutiveUseCount || 0) + 1 : 1;
+    await touchConnectionLastUsed(connection.id, nextCount);
+    connection.lastUsedAt = new Date().toISOString();
+    connection.consecutiveUseCount = nextCount;
+    logSessionAffinitySelection(sessionKey, connection, Boolean(pinned));
+    return connection;
   }
-
-  const connection = [...connections].sort(compareLruConnections)[0] ?? null;
-  if (!connection) return null;
-
-  upsertSessionAccountAffinity(sessionKey, provider, connection.id, Date.now(), ttlMs);
-  await touchConnectionLastUsed(connection.id, 1);
-  connection.lastUsedAt = new Date().toISOString();
-  connection.consecutiveUseCount = 1;
-  log.info(
-    "AUTH",
-    `new affinity created for session_key=${formatSessionKeyForLog(
-      sessionKey
-    )} -> connection ${connection.id.slice(0, 8)}`
+  const existing =
+    affinityRecord === undefined ? await store.get(sessionKey, provider, ttlMs) : affinityRecord;
+  const plan = planSessionAffinityConnection(
+    provider,
+    sessionKey,
+    connections,
+    ttlMs,
+    existing,
+    pickNewPin
   );
-  return connection;
+  if (!plan) return null;
+  await plan.commit(true, true);
+  return plan.connection;
 }
 
 /**
  * Read-only affinity selection used when another durable authority must claim
- * the candidate before any affinity/LRU state is changed.
+ * the candidate before any affinity/LRU state is changed. A miss plans a new pin
+ * on `pickNewPin`'s choice, as in selectSessionAffinityConnection.
  */
 export function planSessionAffinityConnection<T extends SessionAffinityConnection>(
   provider: string,
   sessionKey: string | null | undefined,
   connections: T[],
-  ttlMs = 0
+  ttlMs = 0,
+  affinityRecord?: SessionAccountAffinityRecord | null,
+  pickNewPin = (pool: T[]): T | undefined => [...pool].sort(compareLruConnections)[0]
 ) {
   if (!sessionKey || connections.length === 0 || ttlMs <= 0) return null;
-  const existing = getSessionAccountAffinity(sessionKey, provider, ttlMs);
-  const existingConnection =
-    existing && connections.find((candidate) => candidate.id === existing.connectionId);
-  const connection = existingConnection ?? [...connections].sort(compareLruConnections)[0] ?? null;
+  const store = getSessionAffinityStore();
+  const observed =
+    affinityRecord === undefined
+      ? getSessionAccountAffinity(sessionKey, provider, ttlMs)
+      : affinityRecord;
+  const existing = affinityRecord === undefined ? observed : liveAffinitySnapshot(observed);
+  const existingConnection = resolveSessionAffinityConnection(existing, connections, provider);
+  const connection = existingConnection ?? pickNewPin(connections) ?? null;
   if (!connection) return null;
 
-  return {
+  const plan = {
     connection,
-    commit: async () => {
+    // On rejected CAS, lease commits keep the claimed candidate for this request
+    // only, leaving the shared winner untouched; ordinary selection may adopt it.
+    commit: async (logSelection = false, adoptSharedWinner = false): Promise<void> => {
       if (existingConnection) {
-        touchSessionAccountAffinity(sessionKey, provider, Date.now(), ttlMs);
+        const touched = store.touch(sessionKey, provider, Date.now(), ttlMs);
+        if (touched instanceof Promise) await touched;
         const nextCount = (connection.consecutiveUseCount || 0) + 1;
         await touchConnectionLastUsed(connection.id, nextCount);
         connection.lastUsedAt = new Date().toISOString();
         connection.consecutiveUseCount = nextCount;
+        if (logSelection) logSessionAffinitySelection(sessionKey, connection, true);
         return;
       }
-      if (existing) deleteSessionAccountAffinity(sessionKey, provider);
-      upsertSessionAccountAffinity(sessionKey, provider, connection.id, Date.now(), ttlMs);
-      await touchConnectionLastUsed(connection.id, 1);
-      connection.lastUsedAt = new Date().toISOString();
-      connection.consecutiveUseCount = 1;
+      clearObsoleteSessionAffinity(store, existing, sessionKey, provider, logSelection);
+      const upserted = store.upsert(
+        sessionKey,
+        provider,
+        connection.id,
+        Date.now(),
+        ttlMs,
+        store.driver === "redis" ? sessionAffinityAccountIdentity(connection, provider) : undefined,
+        observed
+      );
+      const winner = upserted instanceof Promise ? await upserted : upserted;
+      const adopted =
+        adoptSharedWinner && winner
+          ? resolveSessionAffinityConnection(liveAffinitySnapshot(winner), connections, provider)
+          : null;
+      const selected = adopted ?? connection;
+      plan.connection = selected;
+      const nextCount = adopted ? (selected.consecutiveUseCount || 0) + 1 : 1;
+      await touchConnectionLastUsed(selected.id, nextCount);
+      selected.lastUsedAt = new Date().toISOString();
+      selected.consecutiveUseCount = nextCount;
+      if (logSelection)
+        logSharedSessionAffinitySelection(sessionKey, provider, selected, winner, adopted);
     },
   };
-}
-
-/** Inputs the combo-timeout eviction needs from the dispatch site. */
-export interface ComboTimeoutAffinityEvictionParams {
-  sessionKey?: string | null;
-  provider: string;
-  connectionId?: string | null;
-  /** Per-target abort signal handed down by the combo timeout runner. */
-  modelAbortSignal?: AbortSignal | null;
-}
-
-/**
- * #6219 follow-up — evict the sticky pin when a COMBO per-model timeout abandons
- * the pinned account.
- *
- * The #6219 eviction only fires on the generic `markAccountUnavailable` →
- * `shouldFallback` path in chat.ts. A combo target timeout never reaches it: the
- * combo runner aborts the dispatch, the abort propagates out of
- * `executeChatWithBreaker` as a rejection, and `buildTargetTimeoutRunner`
- * swallows it behind the synthetic 524. Nothing marks the account unavailable
- * (correctly — a stall is not a quota/auth failure), so the pin survived its full
- * TTL and every following request in that session was handed straight back to the
- * stalled account.
- *
- * Only a genuine per-model timeout evicts. A client disconnect or a hedge
- * cancellation says nothing about the account's health and must leave the pin
- * intact. The eviction is connection-matched, so a pin pointing at a different
- * (healthy) account is never touched. Best-effort: never throws into the dispatch
- * path.
- *
- * @returns true when a pin was actually evicted.
- */
-export function evictSessionAffinityOnComboTimeout(
-  params: ComboTimeoutAffinityEvictionParams
-): boolean {
-  const { sessionKey, provider, connectionId, modelAbortSignal } = params;
-  if (!sessionKey || !provider || !connectionId) return false;
-  if (!isComboPerModelTimeoutAbort(modelAbortSignal)) return false;
-
-  try {
-    const evicted = evictSessionAccountAffinityForConnection(sessionKey, provider, connectionId);
-    if (evicted) {
-      log.warn(
-        "AUTH",
-        `session_key=${formatSessionKeyForLog(sessionKey)} pin on ${connectionId.slice(
-          0,
-          8
-        )} evicted — ${provider} stalled past the combo target timeout`
-      );
-    }
-    return evicted;
-  } catch {
-    // Best-effort: a failed eviction must never break the dispatch path.
-    return false;
-  }
+  return plan;
 }
 
 /** Subset of credential-selection options the pin resolution consults. */
@@ -469,6 +573,8 @@ export interface AffinityPinPredicates {
 }
 
 export interface ApplySessionAffinityPinParams extends AffinityPinPredicates {
+  /** Prefetched once by the async request caller; null explicitly means a miss. */
+  affinityRecord?: SessionAccountAffinityRecord | null;
   forcedConnectionId: string | null;
   options: AffinityPinOptions;
   sessionAffinityTtlMs: number;
@@ -476,6 +582,11 @@ export interface ApplySessionAffinityPinParams extends AffinityPinPredicates {
   provider: string;
   requestedModel: string | null;
   excludedConnectionIds: Set<string>;
+}
+
+/** `reopen`: a combo may use an account that is cooling down, but not one whose plan is spent. */
+export function isPauseBlocking(row: AffinityPinConnection, reopen: boolean): boolean {
+  return (!reopen || isChatGPTQuotaPause(row)) && isAccountUnavailable(row.rateLimitedUntil);
 }
 
 /**
@@ -498,7 +609,7 @@ function isConnectionEligibleForAffinityPin(
     return false;
   }
   if (!allowSuppressed) {
-    if (!allowRateLimited && isAccountUnavailable(connection.rateLimitedUntil)) return false;
+    if (isPauseBlocking(connection, allowRateLimited)) return false;
     if (params.isTerminalConnectionStatus(connection)) return false;
     if (provider === "codex" && params.isCodexScopeUnavailable(connection, requestedModel)) {
       return false;
@@ -523,19 +634,24 @@ export function applySessionAffinityPin(params: ApplySessionAffinityPinParams): 
   const sessionKey = options.sessionKey;
   if (!forcedConnectionId || !sessionKey || sessionAffinityTtlMs <= 0) return null;
 
-  const pinned = getSessionAccountAffinity(sessionKey, provider, sessionAffinityTtlMs);
-  if (!pinned || pinned.connectionId === forcedConnectionId) return null;
-
-  const pinnedConnection = connections.find((conn) => conn.id === pinned.connectionId);
-  if (!pinnedConnection || !isConnectionEligibleForAffinityPin(pinnedConnection, params)) {
+  const pinned =
+    params.affinityRecord === undefined
+      ? getSessionAccountAffinity(sessionKey, provider, sessionAffinityTtlMs)
+      : liveAffinitySnapshot(params.affinityRecord);
+  const pinnedConnection = resolveSessionAffinityConnection(pinned, connections, provider);
+  if (
+    !pinnedConnection ||
+    pinnedConnection.id === forcedConnectionId ||
+    !isConnectionEligibleForAffinityPin(pinnedConnection, params)
+  ) {
     return null;
   }
 
   log.info(
     "AUTH",
-    `session affinity pin ${pinned.connectionId.slice(0, 8)}... overrides forcedConnectionId ${forcedConnectionId.slice(0, 8)}... (#5903)`
+    `session affinity pin ${pinnedConnection.id.slice(0, 8)}... overrides forcedConnectionId ${forcedConnectionId.slice(0, 8)}... (#5903)`
   );
-  return pinned.connectionId;
+  return pinnedConnection.id;
 }
 
 export interface ResolveForcedConnectionForPoolParams {
@@ -543,6 +659,7 @@ export interface ResolveForcedConnectionForPoolParams {
   excludedConnectionIds: ReadonlySet<string>;
   connections: AffinityPinConnection[];
   allowRateLimitedConnections: boolean;
+  allowSuppressedConnections?: boolean; // explicit account test: any paused account may be used
   bypassQuotaPolicy: boolean;
   isQuotaExhausted: (connectionId: string) => boolean;
   isQuotaPolicyBlocked: (connection: AffinityPinConnection) => boolean;
@@ -567,7 +684,10 @@ export function resolveForcedConnectionForCredentialPool(
   const forcedConn = params.connections.find((conn) => conn.id === forced);
   if (!forcedConn) return null;
 
-  if (!params.allowRateLimitedConnections && isAccountUnavailable(forcedConn.rateLimitedUntil)) {
+  if (
+    !params.allowSuppressedConnections &&
+    isPauseBlocking(forcedConn, params.allowRateLimitedConnections)
+  ) {
     return null;
   }
   if (params.isQuotaExhausted(forced)) return null;

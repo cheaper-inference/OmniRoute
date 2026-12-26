@@ -10,6 +10,7 @@ import fs from "node:fs";
 import os from "node:os";
 import path from "node:path";
 import type { NextRequest } from "next/server";
+import { recordEmptyTurn, resetEmptyTurnStats } from "../../open-sse/utils/emptyTurnStats.ts";
 import { makeManagementSessionRequest } from "../helpers/managementSession.ts";
 
 const TEST_DATA_DIR = fs.mkdtempSync(path.join(os.tmpdir(), "omni-health-view-"));
@@ -18,7 +19,12 @@ process.env.DATA_DIR = TEST_DATA_DIR;
 const core = await import("../../src/lib/db/core.ts");
 const route = await import("../../src/app/api/monitoring/health/route.ts");
 
+test.before(() => {
+  recordEmptyTurn({ model: "m-empty", source: "empty_stream", nowMs: 0 });
+});
+
 test.after(() => {
+  resetEmptyTurnStats();
   core.resetDbInstance();
   fs.rmSync(TEST_DATA_DIR, { recursive: true, force: true, maxRetries: 5, retryDelay: 100 });
 });
@@ -45,6 +51,14 @@ test("management session sees the full health payload", async () => {
     Object.keys(body).length > 2,
     "a management caller must still receive the detailed payload"
   );
+  assert.deepEqual(body.emptyTurnsByModel, {
+    "m-empty": {
+      total: 1,
+      emptyStream: 1,
+      bufferedRetry: 0,
+      lastAt: "1970-01-01T00:00:00.000Z",
+    },
+  });
 });
 
 /**

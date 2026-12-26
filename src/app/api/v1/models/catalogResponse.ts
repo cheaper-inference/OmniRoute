@@ -8,10 +8,19 @@
  * mirrors the first time it was written as a duplicate.
  */
 
-import { appendNoThinkingVariants } from "@omniroute/open-sse/utils/noThinkingAlias";
+import {
+  appendNoThinkingVariants,
+  isNoThinkingAlias,
+  stripNoThinkingAlias,
+} from "@omniroute/open-sse/utils/noThinkingAlias";
 import { appendClaudeEffortVariants } from "@omniroute/open-sse/utils/claudeEffortVariants";
 import { appendSyncedEffortVariants } from "@omniroute/open-sse/utils/syncedEffortVariants";
-import { appendCcDiscoveryAliases } from "@omniroute/open-sse/utils/ccDiscoveryAliases";
+import {
+  appendCcDiscoveryAliases,
+  CC_DISCOVERY_PREFIX,
+  isCcDiscoveryAlias,
+} from "@omniroute/open-sse/utils/ccDiscoveryAliases";
+import { isResolvableBuiltinAutoId } from "@omniroute/open-sse/services/autoCombo/builtinCatalog";
 import {
   appendFunctionalGatewayMirrors,
   isFunctionalGatewayMirror,
@@ -25,6 +34,9 @@ import {
 import { buildFunctionalGatewayPredicate } from "./functionalGatewayPredicate";
 import { getPassthroughProviders, REGISTRY } from "@omniroute/open-sse/config/providerRegistry";
 import { hasEligibleConnectionForModel } from "@/domain/connectionModelRules";
+import { getActiveSyncedCatalog } from "@/lib/db/models/activeSyncedCatalog";
+import { getCustomModels } from "@/lib/db/models";
+import { isProviderBlockedByIdOrAlias } from "@/shared/utils/noAuthProviders";
 import { dedupeExactCatalogIds } from "./catalogDedupe";
 import { sortCatalogModelsProviderGrouped } from "./catalogOrder";
 import {
@@ -37,18 +49,30 @@ import {
   isModelCatalogNamesEnabled,
   isNoThinkingAliasEnabled,
   isDisableThinkingLevelVariantsEnabled,
+  isCatalogMirrorRefinementsEnabled,
 } from "@/shared/utils/featureFlags";
-import { extractApiKey } from "@/sse/services/auth";
-import { maybeOmitCatalogModelName } from "./catalogHelpers";
+import { maybeOmitCatalogModelName, withCatalogDisplayName } from "./catalogHelpers";
+import { labelCatalogModelNames } from "./catalogProviderLabel";
 import { applyCatalogPage, catalogJsonResponse, parseCatalogPage } from "./catalogPagination";
-import { isCodexModelCatalogClient } from "./catalogRequest";
+import {
+  applyLaunchView,
+  isCodexShapedLaunchView,
+  launchViewFromKeyMetadata,
+  type CatalogLaunchView,
+} from "./catalogLaunchView";
+import { extractCatalogApiKey, isCodexModelCatalogClient } from "./catalogRequest";
+import {
+  attachCatalogPricing,
+  normalizeCatalogEntryPricing,
+  type CatalogPricingContext,
+} from "./catalogPricing";
 
 type CatalogVariantAuthorizer = (model: Record<string, any>) => boolean | Promise<boolean>;
 
 async function resolveCatalogVariantAuthorizer(
   request: Request
 ): Promise<CatalogVariantAuthorizer | null> {
-  const apiKey = extractApiKey(request);
+  const apiKey = extractCatalogApiKey(request);
   if (!apiKey) return null;
 
   const { getApiKeyMetadata, isModelAllowedForKey } = await import("@/lib/db/apiKeys");
@@ -80,6 +104,123 @@ async function filterUnauthorizedAppendedVariants(
 }
 
 /**
+ * #18726: the effort-variant passes synthesize `<base>-<tier>` rows after the
+ * catalog builder already applied the per-model hidden state and the exposure
+ * allow/deny list to the base rows. A row the operator hid on its own (hide
+ * `<base>-low`, keep `<base>`) does not exist yet when those filters run, so the
+ * appended variants are checked here as well, together with the per-key authorizer.
+ */
+function composeEffortVariantAuthorizer(
+  authorize: CatalogVariantAuthorizer | null,
+  isHidden: ((model: Record<string, any>) => boolean) | undefined
+): CatalogVariantAuthorizer | null {
+  if (!isHidden) return authorize;
+  if (!authorize) return (model) => !isHidden(model);
+  return (model) => !isHidden(model) && authorize(model);
+}
+
+/**
+ * #18726: the ids a synthesized effort variant answers to. The synced-effort pass
+ * runs after the mirror passes, so a variant can be derived from a mirror row
+ * (`claude/<id>`, `<gateway-alias>/<id>`, or a gateway mirror of a `no-think/` alias)
+ * and carry that row's marker. Its own id is kept so an entry that names the mirror
+ * still applies; the marker, not the prefix, tells a mirror from a real `claude/` row.
+ */
+export function syntheticVariantListingIds(model: Record<string, any>): string[] {
+  if (typeof model.id !== "string") return [];
+  const unmirrored = isFunctionalGatewayMirror(model)
+    ? model.id.slice(model.id.indexOf("/") + 1)
+    : model.id;
+  const real =
+    isCcDiscoveryAlias(model) && unmirrored.startsWith(CC_DISCOVERY_PREFIX)
+      ? unmirrored.slice(CC_DISCOVERY_PREFIX.length)
+      : unmirrored;
+  return [...new Set([model.id, unmirrored, real].map(stripNoThinkingAlias))];
+}
+
+/**
+ * CATALOG_MIRROR_REFINEMENTS_ENABLED only (refined functional-gateway mirrors).
+ *
+ * A gateway whose live catalog is authoritative rejects any model outside it at
+ * request time ("not available in the active live catalog"), so a mirror for such
+ * a model is advertised-but-dead. Match the request path (lookupModelMeta), which
+ * receives the mirrored id verbatim: an exact synced id or a custom model
+ * (case-insensitive). Deliberately NOT catalogContainsModel — its after-the-slash
+ * fallback accepts `dva/claude-sonnet-4-6` because `claude-sonnet-4-6` is listed,
+ * yet dispatch rejects it. No authoritative catalog = fail open, as there.
+ */
+async function buildGatewayLiveCatalogCheck(
+  gatewayProviderIds: string[],
+  connections: Array<{ provider?: unknown }>
+): Promise<(provider: string, modelId: string) => boolean> {
+  const gatewayLiveIds = new Map<string, { synced: Set<string>; custom: Set<string> }>();
+  for (const provider of gatewayProviderIds) {
+    if (!connections.some((c) => c.provider === provider)) continue;
+    const catalog = await getActiveSyncedCatalog(provider);
+    if (!catalog.authoritative) continue;
+    const custom: unknown = await getCustomModels(provider);
+    gatewayLiveIds.set(provider, {
+      synced: new Set(catalog.models.map((model) => model.id)),
+      custom: new Set(
+        (Array.isArray(custom) ? custom : []).flatMap((model: { id?: unknown }) =>
+          typeof model?.id === "string" ? [model.id.toLowerCase()] : []
+        )
+      ),
+    });
+  }
+  return (provider, modelId) => {
+    const ids = gatewayLiveIds.get(provider);
+    return !ids || ids.synced.has(modelId) || ids.custom.has(modelId.toLowerCase());
+  };
+}
+
+/**
+ * The `claude/<id>` discovery-mirror pass, gated 3 levels deep (global > provider >
+ * model). The per-key `allowCcDiscoveryAliases` gate is applied by the caller.
+ */
+function appendCcMirrorsWhenEnabled(
+  models: Array<Record<string, any>>,
+  mirrorRefinements: boolean,
+  providerNodeIdsByPrefix?: Record<string, string>
+): Array<Record<string, any>> {
+  const ccAliasGlobal = isCcAliasGlobalEnabled();
+  const ccAliasSettings = getCcAliasSettingsBulk();
+  if (!ccAliasGlobal && ccAliasSettings.providers.size === 0 && ccAliasSettings.models.size === 0) {
+    return models;
+  }
+  return appendCcDiscoveryAliases(
+    models,
+    buildCcAliasPredicate({
+      global: ccAliasGlobal,
+      providers: ccAliasSettings.providers,
+      models: ccAliasSettings.models,
+      providerNodeIdsByPrefix,
+    }),
+    { refined: mirrorRefinements, isResolvableAutoId: isResolvableBuiltinAutoId }
+  );
+}
+
+/** Lean catalog flag, or the global disable-thinking-level-variants setting. */
+function isEffortVariantsDisabled(leanFlag: boolean | undefined): boolean {
+  return leanFlag === true || isDisableThinkingLevelVariantsEnabled();
+}
+
+const EFFORT_TIER_SUFFIX = /-(low|medium|high|xhigh)$/;
+
+/**
+ * Lean catalog: also drop effort-tier rows that already exist in the source catalog
+ * (static registry ids such as `<model>-high`), not just the ones the append passes
+ * would generate. Listing only; the suffixed ids stay routable. User combos are kept.
+ */
+export function dropEffortTierRows(
+  models: Array<Record<string, any>>,
+  enabled: boolean | undefined
+): Array<Record<string, any>> {
+  if (enabled !== true) return models;
+  return models.filter((m) => m.owned_by === "combo" || !EFFORT_TIER_SUFFIX.test(m.id));
+}
+
+/**
  * Post-filter chain applied AFTER the API-key filter, so variants and mirrors are
  * only derived from models the caller may actually see.
  *
@@ -95,13 +236,32 @@ export async function applyCatalogPostFilters(
     prefixMode: string;
     aliasToProviderId: Record<string, string>;
     hideNoThinkVariants?: boolean;
+    /** Lean catalog: suppress effort-suffix variants like the OMNIROUTE_DISABLE_THINKING_LEVEL_VARIANTS flag. */
+    disableEffortVariants?: boolean;
+    /** Raw settings.blockedProviders; blocked gateways never carry mirrors. */
+    blockedProviders?: unknown;
     authorizeSyntheticModel?: CatalogVariantAuthorizer;
+    /**
+     * #18726: whether a synthesized effort variant is hidden by the operator's
+     * per-model visibility or exposure list. Base rows were already filtered.
+     */
+    isSyntheticVariantHidden?: (model: Record<string, any>) => boolean;
+    /** Combo targets and node prefixes for the per-entry `pricing` object. */
+    pricing?: CatalogPricingContext;
+    allowCcDiscoveryAliases?: boolean;
+    /** Launch-session server view: applied last, so it only narrows authorized rows. */
+    launchView?: CatalogLaunchView | null;
   }
 ): Promise<Array<Record<string, any>>> {
   const yieldTurn = (): Promise<void> => new Promise((resolve) => setImmediate(resolve));
   let finalModels = models;
+  const effortVariantsDisabled = isEffortVariantsDisabled(ctx.disableEffortVariants);
   const authorizeSyntheticModel =
     ctx.authorizeSyntheticModel ?? (await resolveCatalogVariantAuthorizer(request));
+  const authorizeEffortVariant = composeEffortVariantAuthorizer(
+    authorizeSyntheticModel,
+    ctx.isSyntheticVariantHidden
+  );
 
   // variants are only generated for surviving models.
   if (new URL(request.url).searchParams.get("configuredOnly") === "true") {
@@ -110,6 +270,10 @@ export async function applyCatalogPostFilters(
       return hasEligibleConnectionForModel(ctx.connections, m.root);
     });
   }
+
+  // Price base entries before the variant/mirror passes below, so each synthetic
+  // entry copies the price of the model it routes to.
+  finalModels = await attachCatalogPricing(finalModels, ctx.pricing);
 
   // #9147: the variant-append passes each walk the full model list (O(n) per pass),
   // so a catalog-scale build must not run all of them in one synchronous stretch.
@@ -122,7 +286,7 @@ export async function applyCatalogPostFilters(
   // suffixed ids (claudeEffortVariant.ts), this just makes them selectable in catalog-only
   // clients (OpenCode) that can't set a reasoning_effort config the way VS Code does.
   // Gated like the synced-effort pass below: OMNIROUTE_DISABLE_THINKING_LEVEL_VARIANTS suppresses -low/-medium/-high catalog variants.
-  if (!isDisableThinkingLevelVariantsEnabled()) {
+  if (!effortVariantsDisabled) {
     const beforeClaudeEffortVariants = finalModels;
     finalModels = await filterUnauthorizedAppendedVariants(
       beforeClaudeEffortVariants,
@@ -130,7 +294,7 @@ export async function applyCatalogPostFilters(
         beforeClaudeEffortVariants,
         ctx.prefixMode === "canonical" ? ctx.aliasToProviderId : undefined
       ),
-      authorizeSyntheticModel
+      authorizeEffortVariant
     );
   }
 
@@ -161,17 +325,20 @@ export async function applyCatalogPostFilters(
   // see ccDiscoveryAliases.ts) and default-off. Deliberately NOT filtered by model
   // `type` here — non-chat entries (embedding/image/etc.) get a mirror too; the
   // gate itself (default-off + explicit opt-in) is the operator's filter, not a
-  // hardcoded type allowlist.
-  const ccAliasGlobal = isCcAliasGlobalEnabled();
-  const ccAliasSettings = getCcAliasSettingsBulk();
-  if (ccAliasGlobal || ccAliasSettings.providers.size > 0 || ccAliasSettings.models.size > 0) {
-    finalModels = appendCcDiscoveryAliases(
+  // hardcoded type allowlist. The per-key flag is an outer listing gate and defaults
+  // on for backward compatibility. This pass receives the already-authorized rows,
+  // so enabling aliases can never introduce a model/combo the key could not see.
+  // CATALOG_MIRROR_REFINEMENTS_ENABLED (default off): resolved once per build. Off keeps
+  // both mirror passes exactly as before; on mirrors claude/ effort variants, drops
+  // mirrors that cannot resolve, and checks gateways against what they will receive.
+  const mirrorRefinements = isCatalogMirrorRefinementsEnabled();
+  // A launch view lists raw ids the launcher already selected; claude/ mirrors are never
+  // added to it, so the mirror pass is skipped (the intersect below would drop them anyway).
+  if (allowsCcMirrorPass(ctx)) {
+    finalModels = appendCcMirrorsWhenEnabled(
       finalModels,
-      buildCcAliasPredicate({
-        global: ccAliasGlobal,
-        providers: ccAliasSettings.providers,
-        models: ccAliasSettings.models,
-      })
+      mirrorRefinements,
+      ctx.pricing?.providerNodeIdsByPrefix
     );
   }
 
@@ -186,7 +353,14 @@ export async function applyCatalogPostFilters(
   const fgGlobal = isFunctionalGatewayGlobalEnabled();
   const fgSettings = getFunctionalGatewaySettingsBulk();
   if (fgGlobal || fgSettings.providers.size > 0 || fgSettings.models.size > 0) {
-    const gatewayProviderIds = [...getPassthroughProviders()];
+    const gatewayProviderIds = mirrorRefinements
+      ? [...getPassthroughProviders()].filter(
+          (provider) => !isProviderBlockedByIdOrAlias(provider, ctx.blockedProviders)
+        )
+      : [...getPassthroughProviders()];
+    const gatewayServes = mirrorRefinements
+      ? await buildGatewayLiveCatalogCheck(gatewayProviderIds, ctx.connections)
+      : () => true;
     finalModels = appendFunctionalGatewayMirrors(finalModels, {
       gatewayProviderIds,
       isGateway: (provider) => getPassthroughProviders().has(provider),
@@ -195,13 +369,14 @@ export async function applyCatalogPostFilters(
         hasEligibleConnectionForModel(
           ctx.connections.filter((c) => c.provider === provider),
           modelId
-        ),
+        ) && gatewayServes(provider, modelId),
       gatewayHasConnection: (provider) => ctx.connections.some((c) => c.provider === provider),
       canonicalOwnerHasConnection: (owner) =>
         hasEligibleConnectionForModel(
           ctx.connections.filter((c) => c.provider === owner),
           owner
         ),
+      refined: mirrorRefinements,
     });
     finalModels = finalModels.filter((m) =>
       buildFunctionalGatewayPredicate({ global: fgGlobal, ...fgSettings })(m)
@@ -213,12 +388,12 @@ export async function applyCatalogPostFilters(
   // #7694: advertise `<provider>/<model>-<tier>` variants for synced models that
   // captured `reasoning.supported_efforts` at sync time (capabilities.effort_tiers).
   // Derived from the already key-filtered list; skips codex/kimi (own suffix mechanism).
-  if (!isDisableThinkingLevelVariantsEnabled()) {
+  if (!effortVariantsDisabled) {
     const beforeSyncedEffortVariants = finalModels;
     finalModels = await filterUnauthorizedAppendedVariants(
       beforeSyncedEffortVariants,
       appendSyncedEffortVariants(beforeSyncedEffortVariants),
-      authorizeSyntheticModel
+      authorizeEffortVariant
     );
   }
 
@@ -230,7 +405,17 @@ export async function applyCatalogPostFilters(
   // pair survives. Independent of MODELS_CATALOG_PREFIX_MODE; runs as the final guard.
   finalModels = dedupeExactCatalogIds(finalModels);
 
-  return finalModels;
+  // Launch view LAST: intersect(authorized rows, view ids) in view order. Only ever drops;
+  // without a view (null/undefined) applyLaunchView returns the rows unchanged.
+  return applyLaunchView(finalModels, ctx.launchView);
+}
+
+/** The claude/ mirror pass runs when the key allows it and no launch view narrows the list. */
+function allowsCcMirrorPass(ctx: {
+  allowCcDiscoveryAliases?: boolean;
+  launchView?: CatalogLaunchView | null;
+}): boolean {
+  return ctx.allowCcDiscoveryAliases !== false && !ctx.launchView;
 }
 
 /**
@@ -259,6 +444,62 @@ export async function filterUnauthorizedFunctionalGatewayMirrors(
 }
 
 /**
+ * A `no-think/<provider>/<model>` variant keeps the `no-think/` prefix in its `root`, so
+ * metadata lookups by root missed and the row lost its real `context_length` /
+ * `max_output_tokens`. Look the variant up by the model it routes to; every other row keeps
+ * the default lookup (undefined).
+ */
+export function catalogMetadataLookup(
+  model: Record<string, unknown>
+): { model: string } | undefined {
+  const root = typeof model.root === "string" ? model.root : "";
+  if (!isNoThinkingAlias(root)) return undefined;
+  const stripped = stripNoThinkingAlias(root);
+  return stripped ? { model: stripped } : undefined;
+}
+
+const TOKEN_LIMIT_FIELDS = ["context_length", "max_input_tokens", "max_output_tokens"] as const;
+
+/**
+ * Fills ONLY the missing token limits of a `no-think/` variant from the model it routes to.
+ * Nothing else is copied: pricing, names and capabilities keep their own per-row rules (a
+ * credit-metered provider must not gain per-token prices this way).
+ */
+function withRoutedModelTokenLimits<T extends Record<string, unknown>>(
+  entry: T,
+  model: Record<string, unknown>,
+  snapshot: Parameters<typeof enrichCatalogModelEntry>[2]
+): T {
+  const lookup = catalogMetadataLookup(model);
+  if (!lookup) return entry;
+  const routed = enrichCatalogModelEntry(model, lookup, snapshot) as Record<string, unknown>;
+  let next: Record<string, unknown> | null = null;
+  for (const field of TOKEN_LIMIT_FIELDS) {
+    const value = routed[field];
+    if (typeof entry[field] === "number" || typeof value !== "number" || !(value > 0)) continue;
+    next ??= { ...entry };
+    next[field] = value;
+  }
+  return (next ?? entry) as T;
+}
+
+/**
+ * An unknown limit is ABSENT, never 0 (or negative / NaN). Clients such as crush and hermes
+ * treat a 0 window as real and reject the model. Returns the same object when nothing is wrong.
+ */
+export function withoutNonPositiveTokenLimits<T extends Record<string, unknown>>(model: T): T {
+  const bad = TOKEN_LIMIT_FIELDS.filter(
+    (field) =>
+      field in model &&
+      !(typeof model[field] === "number" && Number.isFinite(model[field]) && model[field] > 0)
+  );
+  if (bad.length === 0) return model;
+  const copy: Record<string, unknown> = { ...model };
+  for (const field of bad) delete copy[field];
+  return copy as T;
+}
+
+/**
  * Enrich the selected models and serialise the catalog response.
  *
  * Shared by the full build and by the quota-exclusive short-circuit so both emit a
@@ -271,12 +512,15 @@ export async function finalizeCatalogResponse(
   finalModels: Array<Record<string, unknown>>,
   getContextFallback: (model: Record<string, unknown>) => number | undefined,
   headers: Record<string, string>,
-  enrichmentSnapshot?: CatalogEnrichmentSnapshot
+  enrichmentSnapshot?: CatalogEnrichmentSnapshot,
+  options: { providerInName?: boolean } = {}
 ): Promise<Response> {
-  const apiKey = extractApiKey(request);
+  const apiKey = extractCatalogApiKey(request);
+  let launchView: CatalogLaunchView | null = null;
   if (apiKey) {
     const { getApiKeyMetadata, isModelAllowedForKey } = await import("@/lib/db/apiKeys");
     const keyMeta = await getApiKeyMetadata(apiKey);
+    launchView = launchViewFromKeyMetadata(keyMeta);
     if (keyMeta && keyMeta.id !== "env-key" && !keyMeta.allowedQuotas?.length) {
       finalModels = await filterUnauthorizedFunctionalGatewayMirrors(
         finalModels,
@@ -306,26 +550,39 @@ export async function finalizeCatalogResponse(
     if (model.owned_by === "combo") {
       listedModel = maybeOmitCatalogModelName(model, includeModelNames);
     } else {
-      const entry = enrichCatalogModelEntry(model, undefined, {
-        ...enrichmentSnapshot,
-        capabilityResolutionSnapshot,
-      });
+      const snapshot = { ...enrichmentSnapshot, capabilityResolutionSnapshot };
+      const entry = withRoutedModelTokenLimits(
+        enrichCatalogModelEntry(model, undefined, snapshot),
+        model,
+        snapshot
+      );
       const fallbackContextLength = getContextFallback(entry);
       listedModel = fallbackContextLength
         ? { ...entry, context_length: fallbackContextLength }
         : entry;
+      listedModel = normalizeCatalogEntryPricing(listedModel, enrichmentSnapshot);
+      listedModel = withCatalogDisplayName(listedModel);
       listedModel = maybeOmitCatalogModelName(listedModel, includeModelNames);
     }
-    enriched.push(listedModel);
+    enriched.push(withoutNonPositiveTokenLimits(listedModel));
     catEnrichCount++;
     if (catEnrichCount % catYIELD_EVERY === 0) {
       await yieldTurn();
     }
   }
   await yieldTurn();
-  const enrichedModels = disambiguateCatalogModelNames(enriched);
+  // The provider label already makes names unique per route, so #4516's
+  // `prefix/Name` qualifier would only double up on it.
+  // Labeling runs over the whole list (not per row) so OpenRouter rows whose
+  // vendor-stripped names would collide can keep their vendor prefix.
+  const enrichedModels = options.providerInName
+    ? labelCatalogModelNames(enriched)
+    : disambiguateCatalogModelNames(enriched);
   await yieldTurn();
-  const orderedModels = sortCatalogModelsProviderGrouped(enrichedModels);
+  // A launch view is served in view order (applyCatalogPostFilters already ordered it).
+  const orderedModels = launchView
+    ? enrichedModels
+    : sortCatalogModelsProviderGrouped(enrichedModels);
   await yieldTurn();
   // Codex CLI compatibility: its model-catalog refresh (codex_models_manager) does
   // GET /v1/models?client_version=<v> and decodes a JSON object with a TOP-LEVEL
@@ -341,6 +598,8 @@ export async function finalizeCatalogResponse(
   // empty/foreign `base_instructions` would drop codex's agent prompt to nothing and
   // break its agent behavior (verified empirically against codex 0.137). An empty array
   // keeps codex on its built-in model info — same inference as today, minus the error.
+  // A launch session whose view has `serve.shape: "codex"` gets this envelope without any
+  // codex header; an openai-shape view never gains it from the view.
   const page = parseCatalogPage(request);
   const paged = applyCatalogPage(orderedModels, page);
   const responseBody: Record<string, unknown> = {
@@ -351,7 +610,7 @@ export async function finalizeCatalogResponse(
     responseBody.has_more = paged.hasMore;
     if (paged.lastId) responseBody.last_id = paged.lastId;
   }
-  if (isCodexModelCatalogClient(request)) {
+  if (isCodexModelCatalogClient(request) || isCodexShapedLaunchView(launchView)) {
     responseBody.models = [];
   }
 

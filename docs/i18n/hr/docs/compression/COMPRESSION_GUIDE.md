@@ -30,95 +30,95 @@ Zahtjev klijenta
 
 ---
 
-## Načini kompresije
+## Način bez kompresije
 
-### Isključeno
+Kompresija se ne primjenjuje. Sve poruke prolaze nepromijenjene.
 
-Kompresija se ne primjenjuje. Sve poruke prolaze bez izmjena.
+### Lagani način (~15% uštede, <1 ms latencije)
 
-### Način Lite (~15% uštede, latencija <1ms)
+Najsigurniji način — čišćenje oblikovanja. Skraćivanje rezultata alata gubi podatke, stoga zadana
+putanja (bez `allow-lossy`, `engine:lite` ili eksplicitnog uključivanja imenovane kombinacije) pokreće
+lagani način s postavkom `compressToolResults: false`: raniji rezultati alata stižu do pružatelja
+nepromijenjeni.
 
-Najsigurniji način — bez semantičkih promjena, samo čišćenje formatiranja:
+| Tehnika                  | Opis                                                                                                                           |
+| ------------------------ | ------------------------------------------------------------------------------------------------------------------------------ |
+| `collapseWhitespace`     | Spajanje uzastopnih praznih redaka i završnih razmaka                                                                          |
+| `dedupSystemPrompt`      | Uklanjanje dupliciranih sistemskih poruka                                                                                      |
+| `compressToolResults`    | Skraćivanje ranijih rezultata alata na ograničenje laganog načina (gubitak podataka: samo uz izričito uključivanje u zahtjevu) |
+| `removeRedundantContent` | Uklanjanje ponovljenih uputa                                                                                                   |
+| `replaceImageUrls`       | Skraćivanje URI-jeva podataka slika kodiranih u base64                                                                         |
 
-| Tehnika                  | Opis                                                  |
-| ------------------------ | ----------------------------------------------------- |
-| `collapseWhitespace`     | Spaja uzastopne prazne retke i završne razmake        |
-| `dedupSystemPrompt`      | Uklanja duplicirane sistemske poruke                  |
-| `compressToolResults`    | Komprimira opširne izlaze alata/funkcija              |
-| `removeRedundantContent` | Uklanja ponovljene upute                              |
-| `replaceImageUrls`       | Skraćuje URI-jeve slikovnih podataka u formatu base64 |
+**Najbolje za:** Stalnu upotrebu i tijekove rada kritične za sigurnost.
 
-**Najbolje za:** Stalnu upotrebu i tijekove rada u kojima je sigurnost presudna.
+### Standardni način (~30% uštede)
 
-### Način Standard (~30% uštede)
+Nadahnuto projektom [Caveman](https://github.com/JuliusBrussee/caveman) — uklanja poštapalice i opširne formulacije uz očuvanje značenja:
 
-Nadahnut projektom [Caveman](https://github.com/JuliusBrussee/caveman) — uklanja suvišne riječi i opširne formulacije uz očuvanje značenja:
+- Uklanja poštapalice ("please", "I think", "basically", "actually")
+- Sažima opširne izraze ("in order to" → "to", "as a result of" → "because")
+- Uklanja ublažavanje iz uljudnosti ("Would you mind...", "If you could possibly...")
+- Više od 30 regex-pravila prilagođenih programerskim upitima
 
-- Uklanja suvišne riječi („please”, „I think”, „basically”, „actually”)
-- Sažima opširne izraze („in order to” → „to”, „as a result of” → „because”)
-- Uklanja ublažene pristojne formulacije („Would you mind...”, „If you could possibly...”)
-- Više od 30 pravila regularnih izraza prilagođenih upitima za programiranje
+**Najbolje za:** Svakodnevne programerske tijekove rada i timove kojima je važna optimizacija troškova.
 
-**Najbolje za:** Svakodnevne tijekove programerskog rada i timove koji vode računa o troškovima.
-
-### Način Aggressive (~50% uštede)
+### Agresivni način (~50% uštede)
 
 Pametno upravljanje poviješću za duge sesije:
 
-- **Starenje poruka** — starije se poruke postupno sve više komprimiraju
-- **Kompresija rezultata alata** — dugi izlazi alata skraćuju se ili izostavljaju (prvi/posljednji retci,
-  filtriranje redaka s podudaranjima, sažimanje JSON ključeva)
+- **Starenje poruka** — starije se poruke postupno sažimaju
+- **Kompresija rezultata alata** — dugi se rezultati skraćuju ili izostavljaju (prvi/zadnji redci,
+  filtriranje prema recima s podudaranjem, sažimanje JSON ključeva)
 - **Zaštite strukturnog integriteta** — osiguravaju dosljednost parova `tool_use` + `tool_result`
-- **Svijest o kontekstnom prozoru** — poštuje ograničenja broja tokena pojedinog modela
+- **Svijest o prozoru konteksta** — poštuje ograničenja broja tokena pojedinog modela
 
-**Najbolje za:** Dugotrajne sesije uklanjanja pogrešaka i velike baze koda.
+**Najbolje za:** Dugotrajne sesije otklanjanja pogrešaka i velike baze koda.
 
-### Način Ultra (~75% uštede)
+### Ultra način (~75% uštede)
 
 Maksimalna kompresija za scenarije u kojima su tokeni kritični:
 
-- **Heurističko obrezivanje** — obrezivanje tokena proznog teksta na temelju bodovanja
-- **Očuvanje strukture** — ograđeni blokovi koda, umetnuti kod, URL-ovi i identifikatori
-  privremeno se zamjenjuju oznakama i potom ponovno umeću bez izmjena te se nikada ne obrezuju
-- **Opcionalna SLM razina** — mali lokalni model može dodatno doraditi obrezivanje kada je konfiguriran
-- Neovisno o načinu Aggressive: ne provodi starenje poruka, kompresiju rezultata alata
-  ni pričuvni sažimač (samo neuspjeh SLM razine može usmjeriti pričuvni prolaz kroz
-  Aggressive)
+- **Heurističko sažimanje** — sažimanje proze na temelju bodovanja tokena
+- **Očuvanje strukture** — ograđeni blokovi koda, umetnuti kod, URL-ovi i identifikatori označavaju se
+  i ponovno sastavljaju doslovno, bez ikakvog sažimanja
+- **Neobavezna SLM razina** — mali lokalni model može doraditi sažimanje kada je konfiguriran
+- Neovisno o agresivnom načinu: ne pokreće starenje poruka, kompresiju rezultata alata
+  ni rezervni sažimač (samo neuspjeh SLM razine može preusmjeriti rezervnu obradu kroz
+  agresivni način)
 
-**Najbolje za:** Situacije u kojima opetovano dosežete ograničenja konteksta.
+**Najbolje za:** Situacije u kojima se više puta dosežu ograničenja konteksta.
 
-### Način RTK (raspon od 60–90% prema nadređenom sustavu)
+### RTK način (60–90% raspona prema uzvodnom izvoru)
 
-Način RTK optimiziran je za opširne izlaze alata koji se pojavljuju u sesijama programerskih agenata:
+RTK način optimiziran je za opširne rezultate alata koji se pojavljuju u sesijama s programerskim agentima:
 
-- Otkriva klase naredbi/izlaza kao što su `git status`, `git diff`, `git log`, pokretači testova,
-  međuverzije TypeScript/Vite/Webpack, ESLint/Biome/Prettier, revizije/instalacije npm-a, zapisnici Dockera, infrastrukturni
-  izlazi i generički izlazi ljuske
-- Primjenjuje pakete JSON filtara iz `open-sse/services/compression/engines/rtk/filters/`
-- Uvozi filtre RTK TOML sheme v1 iz projektnih ili globalnih datoteka `filters.toml`, uz provjeru
-  ugrađenim testovima i kontrolu povjerenja za projektne datoteke
-- Isporučuje 55 ugrađenih filtara s ugrađenim uzorcima za provjeru
-- Uklanja kontrolne ANSI sekvence, trake napretka, ponovljene retke i neupotrebljiv šum
-- Čuva neuspjehe, pogreške, upozorenja, promijenjene datoteke, sažetke i završetak dugog izlaza
-- Podržava projektne filtre zaštićene kontrolom povjerenja, globalne filtre i opcionalni oporavak redigiranog neobrađenog izlaza
+- Prepoznaje klase naredbi/izlaza kao što su `git status`, `git diff`, `git log`, pokretači testova,
+  TypeScript/Vite/Webpack izgradnje, ESLint/Biome/Prettier, npm audit/instalacije, Docker dnevnici, izlaz infrastrukture
+  i generički izlaz ljuske
+- Primjenjuje JSON pakete filtara iz `open-sse/services/compression/engines/rtk/filters/`
+- Uvozi RTK TOML shemu v1 filtara iz projektnih ili globalnih datoteka `filters.toml`, uz provjeru
+  ugrađenih testova i provjeru pouzdanosti projektnih datoteka
+- Isporučuje 56 ugrađenih filtara s ugrađenim uzorcima za provjeru
+- Uklanja ANSI upravljačke sekvence, trake napretka, ponovljene retke i nebitan šum
+- Zadržava neuspjehe, pogreške, upozorenja, promijenjene datoteke, sažetke i završetak dugog izlaza
+- Podržava projektne filtre zaštićene provjerom pouzdanosti, globalne filtre i neobavezni oporavak
+  sirovog izlaza nakon uklanjanja osjetljivih podataka
 
-**Najbolje za:** Sesije agenata sa zapisima ljuske, međuverzija, testova, gita, grepa i izlaza datoteka.
+**Najbolje za:** Sesije agenata s prijepisima ljuske, izgradnje, testiranja, gita, grepa i izlaza datoteka.
 
-### Način Stacked (raspon od 78–95% prihvatljivog sadržaja)
+### Složeni način (78–95% raspona podobnog za kompresiju)
 
-Način Stacked pokreće više mehanizama za kompresiju determinističkim redoslijedom. Zadani kanal je:
+Složeni način pokreće više mehanizama kompresije određenim redoslijedom. Zadani cjevovod je:
 
 ```txt
 RTK -> Caveman
 ```
 
-Tim se redoslijedom najprije sažima izlaz terminala/alata, a zatim se na
-preostali upit u prirodnom jeziku primjenjuje semantičko sažimanje Caveman. Kanali Stacked mogu se konfigurirati globalno ili putem
-kombinacija kompresije dodijeljenih kombinacijama usmjeravanja.
+Taj redoslijed najprije sažima izlaz terminala/alata, a zatim primjenjuje semantičko sažimanje Cavemana na
+preostali upit na prirodnom jeziku. Složeni se cjevovodi mogu konfigurirati globalno ili putem kombinacija
+kompresije dodijeljenih kombinacijama usmjeravanja.
 
-**Najbolje za:** Mješoviti kontekst s velikim zapisnicima alata te ljudskim uputama ili sažecima asistenta.
-
----
+**Najbolje za:** Miješani kontekst s velikim zapisima alata te ljudskim uputama ili sažetcima asistenta.
 
 ## Izračun uštede uz upstream projekte
 
@@ -190,15 +190,15 @@ Uz Stacked:           10K-2.5K tokena poslano     (78-95% prihvatljivog raspona 
 
 Idite na `Dashboard → Context & Cache`:
 
-- **Caveman** — odabir načina rada, jezični paketi, pretpregled i globalne zadane postavke
-- **RTK** — pretpregled filtra naredbi, sigurnosne postavke RTK-a i katalog filtara
+- **Caveman** — odabir načina rada, jezični paketi, pregled i globalne zadane vrijednosti
+- **RTK** — pregled filtra naredbi, sigurnosne postavke RTK-a i katalog filtara
 - **Kombinacije kompresije** — imenovani cjevovodi mehanizama dodijeljeni kombinacijama usmjeravanja
-- **Prag automatskog aktiviranja** — automatski aktivira kompresiju kada broj tokena premaši prag
+- **Prag automatskog pokretanja** — automatski aktivira kompresiju kada broj tokena premaši prag
 
 ### Nadjačavanje po kombinaciji
 
-U odjeljku `Dashboard → Context & Cache → Compression Combos` dodijelite kombinaciju kompresije kombinaciji
-usmjeravanja:
+U `Dashboard → Context & Cache → Compression Combos` dodijelite kombinaciju kompresije
+kombinaciji usmjeravanja:
 
 ```txt
 Combo: "free-tier-fallback"
@@ -209,41 +209,46 @@ Combo: "free-tier-fallback"
     2. if/qwen3.8-max-preview
 ```
 
-To vam omogućuje upotrebu složene kompresije kod besplatnih pružatelja i pružatelja za programiranje, uz zadržavanje laganog načina rada na plaćenim
-pretplatama.
+To vam omogućuje upotrebu složene kompresije s besplatnim pružateljima usluga i pružateljima za
+kodiranje, uz zadržavanje lite načina rada na plaćenim pretplatama.
 
-Ova dodjela „Nadjačavanje po kombinaciji” zasebna je kontrola od nadjačavanja **načina kompresije kombinacije
-usmjeravanja** (Default/Off/Lite/Standard/Aggressive/Ultra/Codex Responses — shema tog polja
-također prihvaća `rtk`, `stacked` i `omniglyph`) — to nadjačavanje ne odabire imenovani
-cjevovod kombinacije kompresije; ono samo postavlja polje `compressionMode` koje provjerava
-`resolveCompressionPlan`. Može se postaviti na kartici kombinacije (`Dashboard → Combos`) ili, od izdanja
-#6760, za pojedinu kombinaciju usmjeravanja na popisu „Assign to routing” u odjeljku
+Ova dodjela **nadjačavanja po kombinaciji** drugačija je kontrola od nadjačavanja
+**načina kompresije kombinacije usmjeravanja** (Default/Off/Lite/Standard/Aggressive/Ultra/Codex Responses — shema polja također prihvaća `rtk`, `stacked` i `omniglyph`) — to nadjačavanje ne odabire imenovani cjevovod kombinacije kompresije; samo postavlja polje `compressionMode` koje koristi
+`resolveCompressionPlan`. Može se postaviti na kartici kombinacije (`Dashboard → Combos`) ili, od
+#6760, po kombinaciji usmjeravanja na popisu „Assign to routing“ u odjeljku
 `Dashboard → Context & Cache → Compression Combos`, odmah pokraj potvrdnog okvira za dodjelu cjevovoda
-opisanog iznad. Oba sučelja spremaju promjene putem iste krajnje točke `PUT /api/combos/{id}`.
+opisanog iznad. Oba sučelja pohranjuju podatke putem iste krajnje točke
+`PUT /api/combos/{id}`.
 
 ### Nadjačavanje po zahtjevu
 
-Pošaljite zaglavlje zahtjeva `x-omniroute-compression` kako biste nadjačali plan kompresije za pojedinačni
-zahtjev. Ono ima najviši prioritet — nadjačava postavku kombinacije usmjeravanja, aktivni profil,
-automatsko aktiviranje i zadanu postavku ploče. Nepoznate se vrijednosti zanemaruju (zahtjev se nikada ne odbija), a
-globalni glavni prekidač i dalje upravlja svime: kada je kompresija globalno isključena, zaglavlje je ne može
-uključiti. Vrijednosti:
+Pošaljite zaglavlje zahtjeva `x-omniroute-compression` da biste nadjačali plan kompresije za jedan
+zahtjev. Ono ima najviši prioritet — nadjačava nadjačavanje kombinacije usmjeravanja, aktivni profil,
+automatsko pokretanje i zadanu vrijednost na ploči. Nepoznate se vrijednosti zanemaruju (zahtjev se
+nikada ne odbija), a globalni glavni prekidač i dalje upravlja svime: kada je kompresija globalno
+isključena, zaglavlje je ne može uključiti. Vrijednosti:
 
 | Vrijednost    | Učinak                                                                                                                      |
 | ------------- | --------------------------------------------------------------------------------------------------------------------------- |
 | `off`         | Nema kompresije za ovaj zahtjev.                                                                                            |
-| `default`     | Zadani profil izveden iz postavki ploče (zanemaruje aktivni profil). Mehanizmi s gubitkom ostaju isključeni.                |
-| `safe`        | Jednako kao izostavljanje zaglavlja: samo deduplikacija i sažimanje razmaka.                                                |
-| `allow-lossy` | Zadržava operaterov plan za ovaj zahtjev, uključujući sažetke, filtre relevantnosti i preoblikovanje stila.                 |
-| `engine:<id>` | Pojedinačni mehanizam kada je omogućen, npr. `engine:rtk`. Time se taj mehanizam uključuje za pojedinačni zahtjev.          |
+| `default`     | Zadani profil izveden iz ploče (zanemaruje aktivni profil). Mehanizmi s gubitkom ostaju isključeni.                         |
+| `safe`        | Isto kao da je zaglavlje izostavljeno.                                                                                      |
+| `allow-lossy` | Zadržava plan operatora za ovaj zahtjev, uključujući sažetke, filtre relevantnosti i preoblikovanja stila.                  |
+| `engine:<id>` | Jedan mehanizam kada je omogućen, npr. `engine:rtk`. Ovo je eksplicitno uključivanje tog mehanizma za pojedinačni zahtjev.  |
 | `<combo>`     | Imenovana kombinacija, koja se najprije podudara prema nazivu (bez razlikovanja velikih i malih slova), a zatim prema ID-u. |
 
-Bez `allow-lossy`, `engine:<id>` ili imenovane kombinacije, mehanizmi s gubitkom ne primjenjuju se. Za
-zahtjev se i dalje primjenjuju deduplikacija sesije i sažimanje razmaka kada je kompresija uključena.
+Bez `allow-lossy`, `engine:<id>` ili imenovane kombinacije, mehanizmi s gubitkom ne primjenjuju se. Kada se zadana vrijednost s gubitkom, automatsko pokretanje ili nadjačavanje usmjeravanja
+degradira, OmniRoute zadržava prepoznate korake bez gubitka iz konfiguriranog složenog cjevovoda,
+redoslijedom kojim su konfigurirani. Vraća se na `session-dedup → lite` samo kada nijedan
+konfigurirani korak bez gubitka ne preživi.
 
-Primijenjeni plan vraća se u zaglavlju odgovora `X-OmniRoute-Compression: <mode>; source=<source>`,
-pri čemu je `<source>` jedna od vrijednosti `request-header`, `routing-override`, `active-profile`,
-`auto-trigger`, `default` ili `off`.
+Pregled **Effective pipeline** na ploči Settings prikazuje uobičajeni plan u stanju mirovanja. Kada
+se može pokrenuti automatsko pokretanje, isti pregled prikazuje i njegov uvjetni učinkoviti cjevovod,
+kako bi ploča i razlučivanje tijekom izvođenja bez zaglavlja ostali usklađeni.
+
+Primijenjeni plan vraća se u zaglavlju odgovora
+`X-OmniRoute-Compression: <mode>; source=<source>`, gdje je `<source>` jedan od
+`request-header`, `routing-override`, `active-profile`, `auto-trigger`, `default` ili `off`.
 
 ### API
 
@@ -256,12 +261,12 @@ curl -X PUT http://localhost:20128/api/settings/compression \
   -H "Content-Type: application/json" \
   -d '{"defaultMode":"stacked","autoTriggerMode":"stacked","autoTriggerTokens":32000}'
 
-# Pretpregled određenog RTK/složenog sadržaja
+# Pregledaj određeni RTK/stacked sadržaj
 curl -X POST http://localhost:20128/api/compression/preview \
   -H "Content-Type: application/json" \
   -d '{"mode":"rtk","messages":[{"role":"tool","content":"npm test output here"}]}'
 
-# Prikaži pakete RTK filtara
+# Prikaži RTK pakete filtara
 curl http://localhost:20128/api/context/rtk/filters
 
 # Izravno testiraj RTK s neobaveznim metapodacima naredbe
@@ -331,34 +336,22 @@ Način rada RTK nadahnut je projektom **[RTK - Rust Token Killer](https://github
 
 ## Napredni sustavi kompresije
 
-Osim 7 prethodno opisanih načina rada (izvor prihvaća i načine rada `codex-responses` i
-`omniglyph`, koje ovaj vodič ne obrađuje), odjeljci u nastavku obuhvaćaju značajke
-koje rade unutar tih načina rada ili uz njih: kompresija rezultata alata i progresivno starenje
-koraci su 1 i 2 agresivnog mehanizma (način rada Aggressive i korak `aggressive` u
-složenom cjevovodu), složeni cjevovod način je na koji se izvršava način rada Stacked, kompresija
-svjesna predmemorije spušta `aggressive` i `ultra` na `standard` za pružatelje s predmemoriranjem dok je kompresija
-uključena, a izlazni način rada Caveman i stilovi izlaza neobavezne su upute sistemske upute,
-prema zadanim postavkama isključene, koje oblikuju izlaz modela umjesto komprimiranja zahtjeva.
+Osim gore opisanih 7 načina (izvor također prihvaća načine `codex-responses` i `omniglyph`, koje ovaj vodič ne pokriva), odjeljci u nastavku pokrivaju značajke koje rade unutar ili uz te načine rada: kompresija rezultata alata i progresivno starenje su koraci 1 i 2 agresivnog motora (agresivni način rada i korak `aggressive` naslaganog cjevovoda), složeni cjevovod je način na koji radi složeni način rada, Cache-Aware Kompresija smanjuje `aggressive` i `ultra` na `standard` za pružatelje predmemoriranja dok je kompresija uključena, a Caveman Output Mode i Output Styles su opt-in upute sustava, isključene prema zadanim postavkama, koje oblikuju izlaz modela umjesto komprimiranja zahtjeva.
 
-### Kompresija svjesna predmemorije
+### Kompresija s obzirom na predmemoriju
 
-Neki pružatelji (poput Anthropica s predmemoriranjem upita) podržavaju **predmemoriranje upita**,
-što im omogućuje predmemoriranje dijelova upita radi smanjenja troškova i latencije. Kada je
-predmemoriranje omogućeno, agresivna kompresija zapravo može **pogoršati** performanse
-jer mijenja predmemorirane tokene i time poništava predmemoriju.
+Neki pružatelji (poput Anthropic s brzim predmemoriranjem) podržavaju** brzo predmemoriranje** , što im omogućuje predmemoriranje dijelova upita kako bi se smanjili troškovi i kašnjenje. Kada je predmemoriranje omogućeno, agresivna kompresija zapravo može** povrijediti** performanse jer mijenja predmemorirane tokene, poništavajući predmemoriju.
 
-Modul `cachingAware.ts` rješava to **otkrivanjem konteksta predmemoriranja** i
-**prilagođavanjem strategije kompresije** u skladu s njim.
+Modul `cachingAware.ts` to rješava tako što** otkrivanje konteksta predmemoriranja** i** prilagođavanje strategije kompresije** prema tome.
 
-#### Kako funkcionira
+#### Kako radi
 
-1. **Otkrivanje konteksta predmemoriranja** — Pretražuje tijelo zahtjeva radi oznaka `cache_control`
-2. **Prepoznavanje pružatelja s predmemoriranjem** — Provjerava podržava li ciljni pružatelj predmemoriranje
-3. **Prilagodba strategije** — Spušta `aggressive`/`ultra` na `standard` za pružatelje s predmemoriranjem
-4. **Preskakanje sistemske upute** — Sistemske upute obično su predmemorirane pa ih ne treba komprimirati
+1. **Otkrij kontekst predmemoriranja** — Skenira tijelo zahtjeva u potrazi za `cache_control` markerima
+2. **Identificirajte pružatelje predmemoriranja** — Provjerava podržava li ciljni pružatelj predmemoriju
+3. **Prilagodite strategiju** — Vraća `aggressive`/`ultra` na `standard` za pružatelje predmemoriranja
+4. **Preskoči upit sustava** — Upute sustava obično se spremaju u predmemoriju, stoga ih nemojte komprimirati
 
-Pomoćna funkcija za strategiju također vraća oznaku `deterministicOnly`, ali alat za izgradnju plana upotrebljava
-samo strategiju — trenutačno ništa dalje u procesu ne čita tu oznaku.
+Pomoćnik strategije također vraća zastavu `deterministicOnly`, ali sastavljač plana koristi samo strategiju — ništa nizvodno ne čita oznaku danas.
 
 #### Primjer koda
 
@@ -371,7 +364,7 @@ import {
 const body = {
   model: "anthropic/claude-sonnet-4.5",
   messages: [{ role: "user", content: "Hello" }],
-  cache_control: { type: "ephemeral" }, // ← Oznaka predmemorije
+  cache_control: { type: "ephemeral" }, // ← Cache marker
 };
 
 const ctx = detectCachingContext(body, { provider: "anthropic" });
@@ -381,28 +374,25 @@ const strategy = getCacheAwareStrategy("aggressive", ctx);
 // → { strategy: "standard", skipSystemPrompt: true, deterministicOnly: true }
 ```
 
-#### Kada upotrebljavati
+#### Kada koristiti
 
-Kompresija svjesna predmemorije **uvijek je uključena** — nije potrebna nikakva konfiguracija. Aktivira se kad god
-je kompresija uključena i ciljni pružatelj podržava predmemoriranje upita (Anthropic, OpenAI
-itd.); izričite oznake `cache_control` nisu potrebne — već i sam pružatelj s predmemoriranjem
-pokreće spuštanje načina rada, dok same oznake to nikada ne čine (otkrivanje oznaka služi telemetriji
-predmemorije, a ne donošenju odluke o strategiji).
+Kompresija svjesna predmemorije je** uvijek uključeno** — nije potrebna konfiguracija. Uključuje se kad god je kompresija uključena i ciljni pružatelj podržava brzo predmemoriranje (Anthropic, OpenAI, itd.); eksplicitni `cache_control` markeri nisu potrebni — sam pružatelj predmemoriranja pokreće vraćanje na nižu verziju, a sami markeri to nikada ne čine (otkrivanje markera prenosi telemetriju predmemorije, a ne odluku o strategiji).
+
+OpenRouter se računa kao pružatelj predmemoriranja samo za `anthropic/*` modele: zahtjevi Claude koda zadržavaju svoje `cache_control` prijelomne točke (najviše 4), a stražar štiti prefiks, dok svaka druga OpenRouter obitelj (`openai/`, `google/`, `qwen/`, …) ostaje ogoljena i nezaštićena.
+
+#### Stabilnost prefiksa (pokretne prijelomne točke)
+
+Davatelj uspoređuje predmemorirani prefiks prema sadržaju, a ne prema tome gdje se prijelomna točka nalazi — ali prijelomna točka odlučuje koji je prefiks predmemoriran** uopće** . Kada klijent pomiče svoju prijelomnu točku svaki put (Claude kod označava pretposljednju poruku), transformacija koja se drugačije ponaša na označenom bloku proizvodi tijelo čije se rane poruke mijenjaju kako marker napreduje. Pružatelj se tada podudara samo do posljednje prijelomne točke koja još uvijek odgovara — obično odzivu sustava — i ponovno naplaćuje sve nakon toga.
+
+Kompresija stoga mora ostati a** čista funkcija sadržaja** : `cache_control` su metapodaci koji se prenose netaknuti, nikad razlog za preskakanje bloka. To pravilo obvezuje motore po poruci; `session-dedup` (sadržaj je već poslan u ovoj sesiji), `read-lifecycle` (tek nakon što kasniji read/write dotakne istu stazu) i progresivno starenje (udaljenost skretanja) nisu funkcije same poruke, zbog čega su ti ID-ovi izvan popisa dopuštenih determinističkih dopisa (`open-sse/services/compression/resultMemo.ts:59`). `open-sse/services/compression/engines/rtk/index.ts` komprimira označeni `tool_result` točno kao i neoznačeni iz tog razloga (regresija: `tests/unit/compression/rtk-cache-control-preserve.test.ts`), a živa zona (`liveZone.ts`) provodi isto pravilo jednu razinu više ponovnim korištenjem zamrznutog, bajt-stabilnog prefiksa i preklapanjem samo oznaka trenutnog zahtjeva.
 
 ### Progresivno starenje
 
-Dugi razgovori nakupljaju brojne izmjene poruka, ali starije izmjene postaju manje
-relevantne. Modul `progressiveAging.ts` **degradira poruke prema udaljenosti izmjene**
-(udaljenosti mjerenoj od kraja razgovora). Uz isporučene zadane vrijednosti
-(`verbatim: 2, light: 2, moderate: 3`):
+Dugi razgovori skupljaju mnoge obrate poruka, ali stariji obrate postaju manje relevantni. Modul `progressiveAging.ts`** degradira poruke udaljenošću zaokreta** (udaljenost mjerena od kraja razgovora). S isporučenim zadanim postavkama (`verbatim: 2, light: 2, moderate: 3`):
 
-- **Posljednja 2 poteza (udaljenost ≤ 2)**: Zadržavaju se doslovno
-- **Udaljenost 3**: Pećinska kompresija (uklanjanje suvišnih riječi)
-- **Udaljenost 4+**: Poruke asistenta sažimaju se; poruke korisnika skraćuju se na prvi
-  redak, uz ograničenje od 120 znakova; ostale uloge ostaju neizmijenjene. Sistemske upute, već ostarjele
-  poruke i najnovija korisnička poruka uvijek se zadržavaju doslovno bez obzira na udaljenost.
-  Ništa se ne odbacuje u potpunosti, a pojas `light`
-  nije moguće dosegnuti sa zadanim postavkama koje se isporučuju (`light` je jednak `verbatim`).
+- **Zadnja 2 zavoja (udaljenost ≤ 2)** : Čuvano doslovno
+- **Udaljenost 3** : Kompresija Caveman (uklanjanje punila)
+- **Udaljenost 4 +** : sažete poruke pomoćnika; korisničke poruke svedene na prvi redak, ograničene na 120 znakova; ostale uloge netaknute. Upute sustava, stare poruke i najnovije korisničke poruke uvijek se čuvaju doslovno bez obzira na udaljenost. Ništa se odmah ne ispušta, a `light` pojas je nedostižan sa isporučenim zadanim postavkama (`light` jednako `verbatim`).
 
 #### Primjer koda
 
@@ -413,67 +403,47 @@ const messages = [
   { role: "system", content: "You are a helpful assistant" },
   { role: "user", content: "What is 2+2?" },
   { role: "assistant", content: "4" },
-  // ... još 50 poteza ...
+  // ... 50 more turns ...
 ];
 
 const { messages: aged, saved } = applyAging(messages, {
-  verbatim: 3, // posljednja 3 poteza: doslovno
-  light: 8, // udaljenost <= 8: lagana kompresija
-  moderate: 20, // udaljenost <= 20: pećinska kompresija
-  fullSummary: 5, // zahtijeva ga tip, ne čita ga kôd za određivanje pojasa
-  // udaljenost > 20: sažeto (asistent) / zadržan prvi redak (korisnik)
+  verbatim: 3, // last 3 turns: verbatim
+  light: 8, // distance <= 8: lite compression
+  moderate: 20, // distance <= 20: caveman compression
+  fullSummary: 5, // required by the type, not read by the banding code
+  // distance > 20: summarized (assistant) / first line kept (user)
 });
 
-// saved = broj ušteđenih tokena
+// saved = number of tokens saved
 ```
 
-#### Kada upotrebljavati
+#### Kada koristiti
 
-Progresivno starenje **uvijek je uključeno** za način `aggressive` — to je 2. korak funkcije
-`compressAggressive()`. Način Ultra ne pokreće ga. Osobito je učinkovito za:
+Progresivno starenje je** uvijek uključeno** za `aggressive` mod — to je korak 2 od `compressAggressive()`. Ultra način ga ne pokreće. Posebno je učinkovit za:
 
-- Dugotrajne sesije programiranja
-- Višednevne razgovore
-- Agentske tijekove rada s mnogo poziva alata
+- Dugotrajne sesije kodiranja
+- Višednevni razgovori
+- Agentski tijek rada s mnogo poziva alata
 
-### Način pećinskog izlaza
+### Način izlaza Caveman
 
-Način pećinskog izlaza dodaje **upute sistemskoj poruci** koje od samog modela traže
-sažet izlaz — razina `lite` traži sažete odgovore koji zadržavaju potpune rečenice, `full`
-traži da „odgovara sažeto poput pametnog pećinskog čovjeka”, a `ultra` traži telegrafski izlaz;
-upute samo izražavaju zahtjev i ne mogu ga zajamčiti. Zahtjevi ih primaju putem
-`applyOutputStyles()` (`open-sse/services/compression/outputStyles/apply.ts`):
-`open-sse/handlers/chatCore.ts` prvo razrješava odabir pomoću sloja za povratnu kompatibilnost
-(`resolveOutputStyleSelection()` u
-`open-sse/services/compression/outputStyles/backCompat.ts`), koji, dok je `outputStyles`
-prazan, preslikava omogućeni `cavemanOutputMode` u izlazni stil `terse-prose` na razini
-`cavemanOutputMode.intensity` (pogledajte odjeljak Povratna kompatibilnost u nastavku); neprazan odabir `outputStyles`
-upotrebljava se kakav jest, nakon čega `cavemanOutputMode.enabled` i `intensity` nemaju
-učinka, dok se njegova sklopka `autoClarity` i dalje primjenjuje. `outputMode.ts` sadrži
-tekstove uputa (`CAVEMAN_INSTRUCTION_BY_LANGUAGE`), zaobilaženje sadržaja i
-pomoćnu funkciju za smještaj koju umetanje upotrebljava; njegova vlastita funkcija za umetanje `applyCavemanOutputMode()` nema
-pozivatelja u produkciji.
+Caveman način izlaza dodaje** brze upute sustava** koje od samog modela traže sažeti izlaz — razina `lite` traži sažete odgovore koji sadrže pune rečenice, `full` traži da "odgovori sažeto poput pametnog pećinskog čovjeka", a `ultra` traži telegrafski izlaz; upute samo pitaju, ne mogu garantirati. Zahtjevi ih primaju putem `applyOutputStyles()` (`open-sse/services/compression/outputStyles/apply.ts`): `open-sse/handlers/chatCore.ts` prvo rješava odabir s back-compat shimom (`resolveOutputStyleSelection()` u `open-sse/services/compression/outputStyles/backCompat.ts`), koji, dok je `outputStyles` prazan, mapira omogućeni `cavemanOutputMode` u `terse-prose` izlazni stil na `cavemanOutputMode.intensity` (pogledajte Back-compat dolje); neprazan odabir `outputStyles` koristi se kakav jest, a `cavemanOutputMode.enabled` i `intensity` tada nemaju učinka, dok se njegov `autoClarity` prekidač i dalje primjenjuje. `outputMode.ts` sadrži tekstove uputa (`CAVEMAN_INSTRUCTION_BY_LANGUAGE`), premosnicu sadržaja i pomoćnika za postavljanje koje koristi ubrizgavanje; vlastiti `applyCavemanOutputMode()` injektor nema proizvodnog pozivatelja.
 
-#### Kako funkcionira
+#### Kako radi
 
-Ovaj način ne komprimira ulaz. Dodaje blok uputa sistemskoj poruci
-(pogledajte odjeljak Kako funkcionira umetanje u nastavku), a svaki način kompresije ulaza odabran za zahtjev
-i dalje se izvršava nakon toga, nad tijelom koje sada sadrži taj blok. Prije zajedničke
-klauzule o granicama kojom završava svaka razina, engleska razina `full` glasi:
+Ovaj način rada ne sažima ulaz. Dodaje blok instrukcija u odzivnik sustava (pogledajte kako ubrizgavanje radi u nastavku), a bilo koji način kompresije unosa odabran za zahtjev i dalje se izvodi nakon toga, na tijelu koje sada nosi blok. Ispred klauzule o zajedničkim granicama kojom svaka razina završava, engleska `full` razina glasi:
 
-> „Odgovaraj sažeto poput pametnog pećinskog čovjeka. Izostavi članove (a/an/the), suvišne riječi (just/really/basically/actually/simply), ljubaznosti i ublažavajuće izraze. Fragmenti su u redu. Upotrebljavaj kratke sinonime (big, a ne extensive; fix, a ne implement). Sačuvaj sav tehnički sadržaj, kôd, pogreške, URL-ove i identifikatore bez izmjena.”
+> "Odgovorite sažeto poput pametnog špiljskog čovjeka. Izbacite članke (a/an/the), dopunu (just/really/basically/actually/simply), ljubaznosti, zaštitu. Fragmente OK. Kratke sinonime (velike ne opširne, popravite ne implementirajte). Neka sva tehnička supstanca, kôd, pogreške, URLs, identifikatori budu točni."
 
-To osobito dobro funkcionira za:
+Ovo posebno dobro funkcionira za:
 
-- Generiranje koda (sažetiji izlaz = manje tokena)
-- Brza pitanja i odgovore (nema potrebe za opširnim objašnjenjima)
-- Skupnu obradu (maksimalna propusnost)
+- Generiranje koda (terser izlaz = manje tokena)
+- Brza pitanja i odgovori (nema potrebe za detaljnim objašnjenjima)
+- Skupna obrada (maksimalna propusnost)
 
-#### Kada upotrebljavati
+#### Kada koristiti
 
-Način pećinskog izlaza **mora se izričito uključiti**. Kada je kompresija uključena (`enabled: true`, glavna sklopka
-na stranici Postavke kompresije), uključite ga s pomoću `cavemanOutputMode.enabled`; `intensity`
-odabire `lite`, `full` ili `ultra`:
+Način izlaza Caveman je** uključiti se** . S uključenom kompresijom (`enabled: true`, glavni prekidač na stranici Postavke kompresije), uključite je pomoću `cavemanOutputMode.enabled`; `intensity` bira `lite`, `full` ili `ultra`:
 
 ```json
 {
@@ -485,94 +455,46 @@ odabire `lite`, `full` ili `ultra`:
 }
 ```
 
-Sklopka **Način izlaza** kombinacije kompresije (`outputMode`, s razinom u `outputModeIntensity`)
-postavlja isti prekidač za zahtjeve na koje se ta kombinacija primjenjuje, a MCP alat
-`omniroute_set_compression_engine` zapisuje ga putem svojeg Booleova argumenta `outputMode`.
-Neprazan odabir `outputStyles` ima prednost pred tom sklopkom. Na
-nadzornoj ploči omogućavanje izlaznog stila **Sažeta proza** umeće isti blok (pogledajte odjeljak Izlazni
-stilovi u nastavku).
+Kompresijske kombinacije** Izlazni način** toggle (`outputMode`, razina u `outputModeIntensity`) postavlja isti prekidač za zahtjeve na koje se primjenjuje kombinacija, a alat `omniroute_set_compression_engine` MCP to zapisuje kroz svoj boolean `outputMode` argument. Odabir `outputStyles` koji nije prazan ima prednost nad ovim prekidačem. Na nadzornoj ploči, omogućavanje** Lagana proza** izlazni stil ubacuje isti blok (pogledajte Stilovi izlaza u nastavku).
 
 ### Izlazni stilovi (katalog)
 
-Prethodno opisani način pećinskog izlaza **naslijeđeni je put za jedan stil**. Faza 4 proširila ga je
-u katalog izlaznih stilova koji se mogu kombinirati: `OUTPUT_STYLE_CATALOG` u
-`open-sse/services/compression/outputStyles/catalog.ts`. Svaki stil uputa je sistemske poruke
-koja od samog modela traži jeftiniji izlaz; stilovi se mogu omogućiti
-zajedno i umeću se redoslijedom iz kataloga.
+Način izlaza Caveman iznad je** legacy jednostilski put** . Faza 4 generalizirala ga je u katalog stilova izlaza koji se mogu sastaviti: `OUTPUT_STYLE_CATALOG` u `open-sse/services/compression/outputStyles/catalog.ts`. Svaki stil je sustavna instrukcija koja od samog modela traži jeftiniji izlaz; stilovi se mogu omogućiti zajedno i ubacuju se kataloškim redoslijedom.
 
-| Stil                                  | `id`          | Što radi                                                                                                                                                                                                                              | Jezici uputa                                   |
-| ------------------------------------- | ------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ---------------------------------------------- |
-| Sažeta proza                          | `terse-prose` | Izbacuje suvišne riječi/članove/ograđivanje; zadržava točan tehnički sadržaj. Isti tekst kao u naslijeđenom načinu ispisa za pećinske ljude (referenciran, ne ponovno upisan).                                                        | en, pt-BR, es, de, fr, it, ru, zh, ja, id, vi  |
-| Manje koda                            | `less-code`   | YAGNI ljestvica: najmanja funkcionalna promjena, bez nezatraženih apstrakcija.                                                                                                                                                        | en, pt-BR, es, de, fr, it, ru, zh, ja, id, vi  |
-| Konjski rep (lijeni senior programer) | `ponytail`    | "Najbolji je kod koji nikad nije napisan": ponovna uporaba > ponovno pisanje, temeljni uzrok > simptom, najkraći funkcionalni diff.                                                                                                   | en, pt-BR, es, de, fr, it, ru, zh, ja, id, vi  |
-| Imam ADHD (prvo radnja)               | `i-have-adhd` | Prvo radnja (naredba/putanja/isječak prije proze), numerirani ograničeni koraci, JEDAN konkretan sljedeći korak, bez uvoda/sažetka/završnih riječi. Prilagođeno iz [ayghri/i-have-adhd](https://github.com/ayghri/i-have-adhd) (MIT). | en, pt-BR, es, de, fr, it, ru, zh, ja, id, vi  |
-| Sažeti CJK (文言)                     | `terse-cjk`   | Odgovor razine `full`/`ultra` na klasičnom kineskom (文言); `lite` samo traži kratke odgovore bez funkcijskih riječi, kurtoaznih izraza ili ukrasa.                                                                                   | zh (ograničeno lokalizacijom, vidi u nastavku) |
+| Stil                                            | `id`            | Što radi                                                                                                                                                                                                                                                | Jezici podučavanja                            |
+| ----------------------------------------------- | --------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | --------------------------------------------- |
+| Lagana proza                                    | `terse-prose`   | Ispusti filler/articles/hedging; održavati tehničku supstancu točnom. Isti tekst kao u naslijeđenom modu ispisa spiljskog čovjeka (referencirano, bez ponovnog upisivanja).                                                                             | en, pt-BR, es, de, fr, it, ru, zh, ja, id, vi |
+| Manje koda                                      | `less-code`     | YAGNI ljestve: najmanja radna promjena, nema nezahtijenih apstrakcija.                                                                                                                                                                                  | en, pt-BR, es, de, fr, it, ru, zh, ja, id, vi |
+| Konjski rep (lijeni stariji razvojni programer) | `ponytail`      | "Najbolji kod je kod koji nikad nije napisan": ponovno korištenje > prepisivanja, glavni uzrok > simptom, najkraća radna razlika.                                                                                                                       | en, pt-BR, es, de, fr, it, ru, zh, ja, id, vi |
+| Imam ADHD (action-first)                        | `i-have-adhd`   | Radnja prva (command/path/snippet prije proze), numerirani ograničeni koraci, ONE konkretan sljedeći korak, bez preamble/recap/closers. Prilagođeno iz [ayghri/i-have-adhd](https://github.com/ayghri/i-have-adhd) (MIT).                               | en, pt-BR, es, de, fr, it, ru, zh, ja, id, vi |
+| UI filter protiv mrlja                          | `antislop-ui`   | Svaka vizualna tehnika mora proći test namjene (hijerarhija, identitet, čitljivost); nema zadanog gradients/glass/glow, ograničena paleta, nema rasporeda predložaka. Oba antislop stila dodaju granicu bez mrtvih kontrola / bez izmišljenih zahtjeva. | en, pt-BR, es, de, fr, it, ru, zh, ja, id, vi |
+| Kopija protiv mrlja i ljudski filtar            | `antislop-copy` | Specifična kopija (bez em crtice, generičkog CTAs, modnih riječi, zatvarača chatbota, izmišljenih činjenica) plus pravila za ljude: WCAG AA kontrast, vidljivi fokus, domet tipkovnice, empty/loading/error stanja, mobilni reflow.                     | en, pt-BR, es, de, fr, it, ru, zh, ja, id, vi |
+| Kratki CJK (文言)                               | `terse-cjk`     | `full`/`ultra` odgovor na klasičnom kineskom (文言); `lite` traži samo kratke odgovore bez službenih riječi, ljubaznosti ili uljepšavanja.                                                                                                              | zh (lokalno ograničeno, vidi dolje)           |
 
-Svaki stil dolazi s trima razinama intenziteta — `lite`, `full`, `ultra` — i svaka razina
-završava zajedničkom klauzulom o granicama (`SHARED_BOUNDARIES` u `outputMode.ts`), koja
-čuva blokove koda, putanje datoteka, naredbe, pogreške i URL-ove nepromijenjenima. Tekstovi razina za `terse-prose` i
-`terse-cjk` tom popisu dodaju identifikatore.
+Svaki stil isporučuje tri razine intenziteta — `lite`, `full`, `ultra` — i svaka razina završava klauzulom o zajedničkim granicama (`SHARED_BOUNDARIES` u `outputMode.ts`), koja blokove koda, staze datoteka, naredbe, pogreške i URLs održava točnima. Tekstovi razine `terse-prose` i `terse-cjk` dodaju identifikatore na taj popis.
 
-`terse-cjk` je ograničen na lokalizaciju `zh` na dva mjesta. Stranica Postavke kompresije prikazuje
-njegov redak samo kada je jezik korisničkog sučelja nadzorne ploče kineski (`zh-CN` ili `zh-TW`), a
-`applyOutputStyles()` ga umeće samo kada je razriješeni jezik zahtjeva (pogledajte Odabir jezika
-u nastavku) `zh`. Skrivanje retka ne briše spremljeni odabir `terse-cjk`:
-API postavki prihvaća bilo koji ID stila, a spremanje drugih stilova na stranici zadržava ga. U
-trenutku zahtjeva, jezična provjera funkcije `applyOutputStyles()` jedino je ograničenje lokalizacije.
+`terse-cjk` je lokaliziran na `zh` na dva mjesta. Stranica Postavke kompresije navodi svoj red samo kada je UI jezik nadzorne ploče kineski (`zh-CN` ili `zh-TW`), a `applyOutputStyles()` ga ubacuje samo kada je riješeni jezik zahtjeva (pogledajte Odabir jezika u nastavku) `zh`. Skrivanje retka ne briše spremljeni `terse-cjk` odabir: postavke API prihvaćaju bilo koji ID stila, a spremanje drugih stilova na stranici ga zadržava. U vrijeme zahtjeva, `applyOutputStyles()` provjera jezika je jedina lokalna vrata.
 
-#### Kako umetanje funkcionira
+#### Kako djeluje injekcija
 
-`applyOutputStyles()` (`open-sse/services/compression/outputStyles/apply.ts`) razrješava
-odabir prema katalogu (nepoznati ID-jevi i stilovi koji ne odgovaraju lokalizaciji
-odbacuju se bez pogreške; odabir koji se ne razriješi ni u jedan stil ostavlja tijelo
-nepromijenjenim, preskočeno kao `no_styles`), spaja odabrane upute redoslijedom iz kataloga,
-dodaje klauzulu o granicama **jednom** (uz sigurnosnu klauzulu, `SAFETY_BOUNDARIES` ili njezin
-prijevod, kada je odabran `less-code` ili `ponytail`) i započinje blok jednim
-markerom idempotentnosti (`[OmniRoute Output Styles]`), tako da ponovna primjena ne čini ništa. Kada
-razriješeni jezik (pogledajte Odabir jezika u nastavku) ima prijevod, umjesto engleske
-umeće se lokalizirana uputa.
+`applyOutputStyles()` (`open-sse/services/compression/outputStyles/apply.ts`) razrješava odabir u odnosu na katalog (nepoznati ID-ovi i stilovi koji se ne podudaraju s lokalizacijom se ispuštaju, nikada pogreška; odabir koji se razrješava na nijedan stil ne ostavlja tijelo nepromijenjenim, preskače se kao `no_styles`), spaja odabrane upute kataloškim redoslijedom, dodaje klauzulu o granicama** jednom** (plus sigurnosna klauzula, `SAFETY_BOUNDARIES` ili njezin prijevod, kada je odabrano `less-code` ili `ponytail` ), i pokreće blok s jednim markerom idempotencije (`[OmniRoute Output Styles]`), tako da je ponovna primjena bez operacije. Kada razriješeni jezik (pogledajte Odabir jezika u nastavku) ima prijevod, lokalizirana se uputa ubacuje umjesto engleskog.
 
-Na tijelu s nepraznim poljem `messages`, provjera idempotentnosti izvodi se prije
-zaobilaženja na temelju sadržaja: kada se marker `[OmniRoute Output Styles]` već nalazi u polju
-`system` najviše razine (niz znakova ili niz blokova sadržaja) ili u sistemskoj poruci sa sadržajem
-u obliku niza znakova, tijelo ostaje nepromijenjeno kao `already_applied` i ne provodi se provjera ključnih riječi.
-U suprotnom, zaobilaženje na temelju sadržaja (`shouldBypassCavemanOutputMode()` u
-`open-sse/services/compression/outputMode.ts`) provjerava tekst posljednjih triju
-poruka, bez obzira na njihovu ulogu, i preskače stilove za cijeli potez kada taj tekst
-odgovara ključnim riječima za sigurnost, nepovratne radnje ili pojašnjenje, odnosno
-redoslijedno osjetljivom slijedu: `first`, `then`, `after that`, `before`, `rollback` ili
-`backup` nakon kojeg se unutar 240 znakova pojavljuje `delete`, `drop`, `migrate`, `deploy` ili
-`release`. Zaobilaženje se provodi dok je uključen prekidač **Automatsko zaobilaženje radi jasnoće**
-(`cavemanOutputMode.autoClarity`, prema zadanim postavkama uključen); isključivanje prekidača preskače
-provjeru ključnih riječi.
+Provjera idempotencije izvodi se prije zaobilaženja sadržaja. Ako se oznaka `[OmniRoute Output Styles]` već pojavljuje u polju `system` najviše razine, sistemskoj poruci sa sadržajem niza ili polju Odgovori `instructions` za odgovarajući format zahtjeva, tijelo ostaje nepromijenjeno kao `already_applied`. The** Auto-Clarity Bypass** prebacivanje (`cavemanOutputMode.autoClarity`, uključeno prema zadanim postavkama) provjerava ljudski korisnički tekst za sigurnost, nepovratnu radnju, pojašnjenje ili ključne riječi osjetljive na redoslijed. Preskače odgovore pomoćnika, izlaz alata i koristi `<system-reminder>` segmente unutar korisničkog teksta. Izvorni tekst podsjetnika i dalje dolazi do modela. Prema zadanim postavkama najnoviji ljudski tekst odlučuje o svakom koraku. S uključenim `cavemanOutputMode.cacheStableDecision` (isključen prema zadanim postavkama; postavite ga putem `PUT /api/settings/compression`), zahtjev čiji cilj podržava predmemoriju odzivnika ili koji nosi oznaku predmemorije dopušta prvom ljudskom odzivniku da postavi izbor za razgovor. Kasniji tekstualni upiti zadržavaju isti prefiks sustava i postojeće sigurnosne granice stila. Isključivanjem automatske jasnoće preskače se provjera ključnih riječi. Zahtjevi koji nose medije i dalje preskaču ubacivanje stila kako bi se očuvalo multimodalno uzemljenje.
 
-Kada zaobilaženje propusti potez, `placeSystemInstruction()` (ista datoteka), koji
-nikada ne stvara novi `messages[0]`, smješta blok na prvo od ovih mjesta koje pronađe:
+Kada premosnica propušta skretanje s porukama, `placeSystemInstruction()` koristi prvu odgovarajuću lokaciju:
 
-1. Početna sistemska poruka sa sadržajem u obliku niza znakova: blok se dodaje nakon njezina teksta.
-2. Polje `system` najviše razine: blok se dodaje nakon teksta niza znakova ili
-   kao novi tekstni blok u niz blokova sadržaja.
-3. Prva kasnija sistemska poruka sa sadržajem u obliku niza znakova: blok se dodaje nakon njezina
-   teksta.
-4. Ništa od navedenog: blok se smješta u novu sistemsku poruku na kraju polja `messages`.
+1. Vodeća sistemska poruka sa sadržajem niza: blok se dodaje nakon svog teksta.
+2. Polje `system` najviše razine: blok se dodaje nakon teksta niza ili se dodaje kao novi blok teksta nizu blokova sadržaja.
+3. Prva kasnija sistemska poruka sa sadržajem niza: blok se dodaje nakon svog teksta.
+4. Zahtjev za poruke Claude koji se mogu predmemorirati bez odziva sustava, s omogućenim `cacheStableDecision` : novo polje `system` najviše razine zadržava blok u prefiksu.
+5. Zahtjev za dovršetke razgovora koji se mogu predmemorirati bez odziva sustava, s omogućenim `cacheStableDecision` : vodeća sistemska poruka zadržava blok na istoj poziciji.
+6. U suprotnom dodajte poruku sustava na kraju. Claude prijevod obrađuje to u skladu s politikom skretanja sustava rute.
 
-Na tijelu bez polja `messages` (ili s praznim poljem) ne provodi se zaobilaženje na temelju sadržaja i
-ne provjerava se polje `system` najviše razine. Blok se dodaje nakon teksta
-polja `instructions` u obliku niza znakova, osim ako to polje već sadrži
-marker `[OmniRoute Output Styles]`, u kojem slučaju tijelo ostaje nepromijenjeno kao
-`already_applied`. Kada tijelo nema polje `instructions` u obliku niza znakova, ali sadrži `input`
-(niz znakova ili niz), blok postaje `instructions`, zamjenjujući svaku vrijednost koja nije niz znakova
-i koja se nalazila u tom polju. Tijelo koje nema ni polje `instructions` u obliku niza znakova ni
-`input` u obliku niza znakova ili niza ostaje nepromijenjeno i preskače se kao `no_messages`.
+Za tijelo odgovora, Auto-Clarity provjerava niz `input` ili ljudski korisnik okreće niz `input`. Blok se dodaje `instructions` nizu ili postaje `instructions` ako tijelo nosi `input` i nema `instructions` niz. Tijelo bez polja niza `instructions` niti niza ili polja `input` ostaje nepromijenjeno i preskače se kao `no_messages`.
 
 #### Kako omogućiti
 
-Na nadzornoj ploči: **Compression Context → Compression Settings**
-(`/dashboard/context/settings`), odjeljak Output styles: jedan redak po stilu s prekidačem za uključivanje/isključivanje
-i izbornikom razine. Stilovi se umeću dok je sama kompresija uključena (glavni prekidač stranice,
-`enabled`). Prekidač **Auto-Clarity Bypass** nalazi se na stranici **Caveman**
-(`/dashboard/context/caveman`), na njezinoj kartici **Output Mode**. Programska konfiguracija
-kompresije pohranjuje odabir kao:
+Na nadzornoj ploči:** Kontekst kompresije → Postavke kompresije** (`/dashboard/context/settings`), odjeljak za stilove izlaza: jedan redak po stilu sa on/off prekidačem i biračem razine. Stilovi se ubacuju dok je sama kompresija uključena (glavni prekidač stranice, `enabled`). The** Auto-Clarity Bypass** prekidač je na** Pećinski čovjek** stranici (`/dashboard/context/caveman`), u svojoj** Izlazni način** kartica. Programski, konfiguracija kompresije održava odabir kao:
 
 ```json
 {
@@ -583,134 +505,50 @@ kompresije pohranjuje odabir kao:
 }
 ```
 
-Povratna kompatibilnost: dok je `outputStyles` prazan, naslijeđena postavka
-`cavemanOutputMode.enabled` mapira se na `terse-prose` pri intenzitetu
-`cavemanOutputMode.intensity`. Blok tada počinje oznakom `[OmniRoute Output Styles]`,
-dok je naslijeđeni injektor `applyCavemanOutputMode()` umetao
-`[OmniRoute Caveman Output Mode]`. Ispod oznake tekst odgovara naslijeđenom umetanju
-na jezicima en, pt-BR, es, de, fr, it, ru, id i vi; na jezicima ja i zh sadrži jedan
-dodatni razmak prije klauzule o granicama. `terse-prose` preveden je na pt-BR, es, de,
-fr, it, ru, zh, ja, id i vi, pa zahtjev čiji je razriješeni jezik `hu` dobiva
-engleski tekst, dok je naslijeđeni injektor upotrebljavao mađarski.
+Back-compat: dok je `outputStyles` prazan, naslijeđena postavka `cavemanOutputMode.enabled` preslikava se na `terse-prose` na `cavemanOutputMode.intensity`. Blok tada počinje markerom `[OmniRoute Output Styles]`, gdje je naslijeđeni `applyCavemanOutputMode()` injektor napisao `[OmniRoute Caveman Output Mode]`. Ispod markera, tekst odgovara naslijeđenom ubacivanju u en, pt-BR, es, de, fr, it, ru, id i vi; u ja i zh nosi jedan dodatni razmak ispred granične odredbe. `terse-prose` se prevodi u pt-BR, es, de, fr, it, ru, zh, ja, id i vi, tako da zahtjev čiji je riješeni jezik `hu` dobiva engleski tekst gdje je naslijeđeni injektor koristio svoj mađarski.
 
-Odabir jezika izlaznog stila (`resolveOutputStyleLanguage()` u
-`outputStyles/apply.ts`): kada je `languageConfig.enabled` uključen, `autoDetect` uzorkuje
-najnoviju korisničku poruku u polju `messages` zahtjeva koja sadrži tekst (sadržaj u obliku
-niza znakova ili `text` njezinih dijelova sadržaja) i na njoj pokreće detektor Caveman
-mehanizma (`detectCompressionLanguage()`). Detektor vraća `zh` za tekst sa znakovima Han
-i bez znakova kana; u suprotnom vraća onaj od jezika `it`, `pt-BR`, `es`, `de`,
-`fr`, `ru`, `ja`, `hu` i `id` koji ima najviše podudaranja s naznakama, a `en` kada nema
-podudaranja — tekst koji ne može klasificirati dobiva engleski, nikada `defaultLanguage`,
-a `vi` se nikada ne otkriva iako stilovi uključuju tekst na jeziku `vi`. Tijelo Responses API-ja
-čuva svoje poteze u `input`, koji se ne uzorkuje, pa dobiva `defaultLanguage`, a zatim engleski.
-Kada nijedna korisnička poruka u `messages` ne sadrži tekst ili kada je `autoDetect` isključen,
-primjenjuje se `defaultLanguage`, a zatim engleski. Kada je `languageConfig.enabled` isključen,
-jezik je engleski — osim ako se na zahtjev primjenjuje kombinacija kompresije (kombinacija
-dodijeljena kombinaciji usmjeravanja zahtjeva ili zadana kombinacija kompresije na koju se
-chatCore vraća za ugrađeni naslagani cjevovod): primjena kombinacije uključuje
-`languageConfig.enabled` za taj zahtjev i postavlja `defaultLanguage` iz jezičnih paketa
-kombinacije (spremljena vrijednost ako je jedan od paketa kombinacije, inače prvi paket
-kombinacije, koji je zadano `en`), dok se spremljena postavka `autoDetect` (zadano uključena)
-i dalje primjenjuje. Ulazni mehanizam Caveman odabire jezik paketa pravila drukčije — zasebno
-za svaki tekstualni dio te je, kada je automatsko otkrivanje isključeno, uvjetovan postavkom
-`enabledPacks`.
+Odabir jezika izlaznog stila (`resolveOutputStyleLanguage()` u `outputStyles/apply.ts`): s uključenim `languageConfig.enabled` -om, `autoDetect` uzorkuje ljudski korisnički tekst iz `messages` ili odgovora `input` i pokreće detektor jezika mehanizma Caveman (`detectCompressionLanguage()`). Čita najnoviji korisnički upit koji nosi tekst ili prvi na zahtjevu koji se može predmemorirati kada je `cavemanOutputMode.cacheStableDecision` uključen. Detektor vraća `zh` za tekst s Han znakovima i bez kana; inače vraća ono što od `it`, `pt-BR`, `es`, `de`, `fr`, `ru`, `ja`, `hu` i `id` ima najviše podudaranja nagovještaja, a `en` kada ništa ne odgovara — tekstu koji ne može klasificirati dobiva engleski, nikad `defaultLanguage`, a `vi` se nikad ne otkriva iako stilovi šalju `vi` tekst. Kada zahtjev nema ljudski korisnički tekst ili kada je `autoDetect` isključen, primjenjuje se `defaultLanguage`, a zatim engleski. Kada je `languageConfig.enabled` isključen, jezik je engleski — osim ako se kombinacija kompresije ne primjenjuje na zahtjev (kombinacija dodijeljena kombinaciji usmjeravanja zahtjeva ili se zadana kombinacija kompresije chatCore vraća za ugrađeni naslagani cjevovod): primjenom kombinacije uključuje se `languageConfig.enabled` za taj zahtjev i postavlja `defaultLanguage` iz jezičnih paketa kombinacije (spremljena vrijednost ako je jedan od paketi kombinacije, inače prvi paket kombinacije, koji je prema zadanim `en`), dok se spremljeni `autoDetect` (uključen prema zadanim postavkama) i dalje primjenjuje. Motor za unos Caveman različito bira svoj jezik paketa pravila — po dijelu teksta i, s isključenim automatskim otkrivanjem, uključuje `enabledPacks`.
 
-Matrica stilova i jezika određena je testom
-`tests/unit/compression/output-styles-i18n-matrix.test.ts`: svaki stil iz kataloga mora imati
-unos u testnom `BASELINE_LANGUAGES`; stil koji nije ograničen lokalizacijom mora sadržavati
-prijevod na pt-BR (stil `terse-cjk`, ograničen lokalizacijom, izuzet je od tog pravila), osim
-ako je naveden u `KNOWN_ENGLISH_ONLY`, koji smije sadržavati samo stilove bez ikakvih prijevoda —
-navedeni stil koji ima bilo koji prijevod uzrokuje pad testa; stil također uzrokuje pad testa
-ako izgubi jezik naveden u njegovu unosu `BASELINE_LANGUAGES`. Za dodavanje stila pogledajte
-[EXTENDING_COMPRESSION.md](./EXTENDING_COMPRESSION.md#adding-an-output-style).
+Jezična matrica stila × prikvačena je `tests/unit/compression/output-styles-i18n-matrix.test.ts`: svaki stil kataloga treba unos u `BASELINE_LANGUAGES` testa; stil koji nije ograničen jezikom mora poslati pt-BR prijevod ( `terse-cjk` ograničen jezikom je izuzet od ovog pravila) osim ako nije naveden u `KNOWN_ENGLISH_ONLY`, koji može sadržavati samo stilove bez ikakvih prijevoda — navedeni stil koji ima bilo kakav prijevod pada na testu; a stil padne na testu kada izgubi jezik koji njegov `BASELINE_LANGUAGES` unos navodi. Za dodavanje stila pogledajte [EXTENDING_COMPRESSION.md](./EXTENDING_COMPRESSION.md#adding-an-output-style).
 
-### Kompresija rezultata alata
+### Sažimanje rezultata alata
 
-`compressToolResult()` u `open-sse/services/compression/toolResultCompressor.ts`
-komprimira tekst rezultata alata pomoću **5 strategija**. Isprobava ih ovim redoslijedom, a
-prva omogućena strategija čija provjera odgovara sadržaju određuje rezultat:
+`compressToolResult()` u `open-sse/services/compression/toolResultCompressor.ts` sažima tekst rezultata alata s** 5 strategija** . Pokušava ih ovim redoslijedom, a prva omogućena strategija čija provjera odgovara sadržaju odlučuje o rezultatu:
 
-1. **`fileContent`**: sadržaj od 3 ili više redaka u kojem barem jedan redak, zanemarujući
-   početno uvlačenje, počinje s `import `, `export `, `function `, `class `,
-   `const `, `let `, `var ` ili `return ` (ključna riječ i razmak), ili s `if`,
-   `for` ili `while` nakon čega slijedi `(` ili ` (`, zadržava prvih 20 i posljednjih 5 redaka, uz
-   oznaku izostavljene sredine.
-2. **`grepSearch`**: sadržaj s barem jednim retkom oblika `<path>:<digits>:`,
-   pri čemu tekst prije prve dvotočke ne sadrži razmake, zadržava samo takve retke, najviše
-   30, nakon čega slijede broj svih dodatnih podudaranja i popis podudarnih datoteka;
-   svaki se drugi redak odbacuje. Jedan takav redak dovoljan je za aktiviranje strategije, pa se
-   računa i redak zapisnika koji počinje vremenskom oznakom poput `12:30:45`.
-3. **`shellOutput`**: izlaz koji sadrži ANSI CSI slijed (`ESC[` nakon čega slijede znamenke ili
-   točke sa zarezom, a zatim slovo, kao u kodovima boja) ili znak `$` iza kojeg slijedi razmak
-   bilo gdje u tekstu gubi te slijedove (drugi izlazni slijedovi, poput `ESC[?25l` ili
-   OSC slijeda za naslov prozora, zadržavaju se) i zadržava posljednjih 50 redaka, pri čemu se uzastopni
-   ponovljeni retci sažimaju. Budući da se ova provjera izvodi prije `json` i `errorMessage`,
-   JSON ili izlaz pogreške koji sadrži takav `$` nikada ne dolazi do njih dok je
-   `shellOutput` uključen.
-4. **`json`**: JSON sadržaj dulji od 2.000 znakova koji počinje s `{` ili `[` (nakon
-   neobaveznih razmaka) i koji se može parsirati sažima se: polje s više od 7 stavki zadržava
-   prvih 5 i posljednje 2 stavke te njihov ukupan broj, a objekt zadržava prvih 20
-   ključeva, pri čemu se svaka vrijednost ugniježđenog objekta ili polja zamjenjuje rezerviranim mjestom `{…N keys}`
-   (za polje je N njegova duljina) i oznakom `_remaining_<N>_keys` koja broji ključeve
-   izostavljene nakon prvih 20. Skalarne vrijednosti kopiraju se u cijelosti, pa se objekt s 20
-   ili manje ključeva bez ugniježđenih vrijednosti samo ponovno uvlači — minificirani objekt dobiva više znakova
-   i ostaje nepromijenjen.
-5. **`errorMessage`**: izlaz koji bilo gdje i bez obzira na velika ili mala slova sadrži `error:`,
-   `error ` (riječ nakon koje slijedi razmak, kao u `no error found`), `[error]`,
-   `exception:`, `exception `, `[exception]` ili `traceback` zadržava svoj prvi redak,
-   sljedećih 10 redaka i posljednja 3, uz oznaku `… [N frames elided] …` umjesto
-   redaka između njih. Oznaka se pojavljuje samo kada nakon prvog retka slijedi više od 13
-   redaka, pa se izlaz pogreške od 14 ili manje redaka ne skraćuje (pri 12 ili 13 redaka
-   posljednja 3 ponavljaju već zadržane retke).
+1. **`fileContent`** : sadržaj od 3 ili više redaka u kojima barem jedan redak, zanemarujući početnu uvlaku, počinje s `import `, `export `, `function `, `class `, `const `, `let `, `var ` ili `return ` (ključna riječ plus razmak), ili s `if`, `for` ili `while` nakon čega slijedi `(` ili ` (`, zadržava svojih prvih 20 i zadnjih 5 redaka, s izbrisanim sredina označena.
+2. **`grepSearch`** : sadržaj s najmanje jednim retkom oblika `<path>:<digits>:`, gdje tekst prije prve dvotočke nema razmaka, zadržava samo te retke, najviše 30, nakon čega slijedi broj svih daljnjih podudaranja i popis podudarnih datoteka; svaka druga linija je ispuštena. Jedan takav redak dovoljan je za pokretanje strategije, tako da se redak dnevnika koji počinje s vremenskom oznakom kao što je `12:30:45` također računa.
+3. **`shellOutput`** : izlaz koji sadrži sekvencu ANSI CSI (`ESC[` zatim znamenke ili točku sa zarezom pa slovo, kao u kodovima boja) ili `$` iza kojeg slijedi razmak bilo gdje u tekstu gubi te sekvence (druge izlazne linije, kao što je `ESC[?25l` ili OSC sekvenca naslova prozora, zadržavaju se) i zadržava svojih zadnjih 50 redaka, s uzastopnim ponovljenim redcima koji su sažeti. Budući da se ova provjera izvodi prije `json` i `errorMessage`, JSON ili izlaz pogreške koji sadrži takav `$` nikada ne dolazi do njih dok je `shellOutput` uključen.
+4. **`json`** : JSON sadržaj od preko 2000 znakova koji počinje sa `{` ili `[` (nakon opcionalnog razmaka) i analizira se sažeto: niz od više od 7 stavki zadržava svojih prvih 5 i posljednje 2 stavke i svoj ukupni broj, a objekt zadržava svojih prvih 20 ključeva, sa svakom ugniježđenom objektom ili vrijednošću niza zamijenjenim `{…N keys}` rezerviranim mjestom (za niz, N je njegova duljina) i `_remaining_<N>_keys` marker koji broji ključeve ispuštene nakon prvih 20. Skalarne vrijednosti se kopiraju cijele, tako da se objekt od 20 ključeva ili manje bez ugniježđenih vrijednosti samo ponovno uvlači — umanjeni dobiva znakove i ostaje nepromijenjen.
+5. **`errorMessage`** : izlaz koji sadrži, bilo gdje i u bilo kojem velikom slovu, `error:`, `error ` (riječ iza koje slijedi razmak, kao u `no error found`), `[error]`, `exception:`, `exception `, `[exception]` ili `traceback` zadržava svoj prvi redak, sljedećih 10 redaka i posljednja 3, s oznakom `… [N frames elided] …` umjesto redaka između njih. Oznaka se pojavljuje samo kada nakon prvog retka slijedi više od 13 redaka, tako da se izlaz pogreške od 14 redaka ili manje ne skraćuje (kod 12 ili 13 redaka zadnja 3 ponovljena retka već su zadržana).
 
-Nakon što se strategija podudari, čak i ona koja ništa ne uštedi, kasnije se strategije ne
-isprobavaju. Kada podudarna strategija ne uštedi nijedan procijenjeni token (duljina ÷ 4, zaokruženo naviše) —
-na primjer, datoteka nalik kodu s 25 ili manje redaka ili JSON polje dulje od 2.000
-znakova sa 7 ili manje stavki — agresivni mehanizam zadržava izvorni rezultat alata:
-oba pozivatelja (`compressAggressive()` i `compressAnthropicToolResultBlock()`)
-zadržavaju izvornik kada je `saved` jednak 0 ili manji, dok sam `compressToolResult()` i dalje
-vraća izlaz te strategije. Korak rezultata alata nije konačan: pričuvni
-sažimatelj mehanizma i dalje može skratiti poruku `tool` ili `function` dulju
-od 8.192 znaka (`maxTokensPerMessage`, 2.048, pomnoženo s 4).
+Nakon što se strategija podudari, čak i ona koja ništa ne štedi, kasnije se strategije ne isprobavaju. Kada strategija podudaranja ne štedi procijenjene tokene (duljina ÷ 4, zaokruženo) — na primjer datoteka nalik kodu od 25 redaka ili manje, ili JSON niz od preko 2000 znakova sa 7 stavki ili manje — agresivni mehanizam zadržava izvorni rezultat alata: oba pozivatelja (`compressAggressive()` i `compressAnthropicToolResultBlock()`) zadržavaju original kada je `saved` 0 ili niže, dok sam `compressToolResult()` i dalje vraća izlaz te strategije. Korak rezultata alata nije posljednja riječ: rezervni sažimač motora i dalje može skratiti `tool` ili `function` poruku dužu od 8192 znaka (`maxTokensPerMessage`, 2048, puta 4).
 
-#### Kada upotrebljavati
+#### Kada koristiti
 
-Sažimanje rezultata alata prvi je korak agresivnog mehanizma (`compressAggressive()` u
-`open-sse/services/compression/aggressive.ts`), pa se izvodi u agresivnom načinu rada i u
-koraku `aggressive` složenog obradnog lanca. Sažima poruke `tool` i `function` u OpenAI-jevu
-obliku te tekst unutar Anthropicovih blokova `tool_result`. Svaka strategija ima vlastiti
-prekidač pod `aggressive.toolStrategies`, a svi su uključeni prema zadanim postavkama. Na nadzornoj ploči
-prekidači se nalaze u prikazu **Napredno** stranice Caveman dok je sažimanje uključeno, a
-zadani je način rada Agresivno.
+Kompresija rezultata alata prvi je korak agresivnog mehanizma (`compressAggressive()` u `open-sse/services/compression/aggressive.ts`), tako da radi u agresivnom načinu rada i u `aggressive` koraku naslaganog cjevovoda. Komprimira `tool` i `function` poruke u obliku OpenAI-a i tekst unutar Anthropic `tool_result` blokova. Svaka strategija ima svoj prekidač pod `aggressive.toolStrategies`, sve uključeno prema zadanim postavkama. Na nadzornoj ploči prekidači su na stranici Caveman-a** Napredno** prikaz dok je kompresija uključena, a zadani način rada je Agresivan.
 
-### Složeni obradni lanac
+### Naslagani cjevovod
 
-Složeni način rada pokreće **više mehanizama uzastopno** — obično prvo RTK
-(60–90 % uštede na izlazu alata), a zatim Caveman na preostalom tekstu (~46 % uštede
-ulaza). Zajedno čine **prihvatljivi raspon od 78–95 %** (pogledajte Matematiku uštede u
-prethodnom odjeljku): `1 - (1 - 0.60..0.90) × (1 - 0.46)` u prosjeku iznosi ≈89 %.
+Pokreće se složeni način rada** više motora u nizu** — obično prvo RTK (60-90% uštede na izlazu alata), zatim Caveman na preostalom tekstu (~ 46% uštede na unosu). Sastavljeno, to je ono** 78-95% prihvatljiv raspon** (vidi gornju matematiku upstream štednje): `1 - (1 - 0.60..0.90) × (1 - 0.46)` u prosjeku iznosi ≈ 89%.
 
-#### Kako funkcionira
+#### Kako radi
 
 ```
-Ulaz (1000 tokena)
-  → RTK (filtar svjestan naredbi) → 200 tokena
-    → Caveman (uklanjanje suvišnog sadržaja) → 108 tokena
-  → Izlaz (108 tokena, ~89 % uštede)
+Input (1000 tokens)
+  → RTK (command-aware filter) → 200 tokens
+    → Caveman (filler removal) → 108 tokens
+  → Output (108 tokens, ~89% savings)
 ```
 
-#### Kada upotrebljavati
+#### Kada koristiti
 
-Upotrebljavajte složeni način rada za:
+Koristite složeni način za:
 
-- Tijekove rada koji intenzivno upotrebljavaju alate (agentsko programiranje, istraživanje)
-- Skupnu obradu osjetljivu na troškove
-- Situacije u kojima trebate maksimalnu uštedu tokena
+- Radni tijek s puno alata (agentsko kodiranje, istraživanje)
+- Troškovno osjetljiva skupna obrada
+- Kada trebate maksimalnu uštedu tokena
 
-Složeni obradni lanci konfiguriraju se putem globalne postavke sažimanja `stackedPipeline`
-ili putem imenovane kombinacije sažimanja dodijeljene kombinaciji usmjeravanja (pogledajte
-Nadjačavanje po kombinaciji u prethodnom odjeljku) — ne putem `modePack` automatske kombinacije (to polje samo
-ponovno ponderira odabir modela automatske kombinacije, a `stacked` nije valjan naziv paketa).
+Složeni cjevovodi konfigurirani su kroz globalnu postavku kompresije `stackedPipeline` ili kroz imenovanu kombinaciju kompresije dodijeljenu kombinaciji usmjeravanja (pogledajte Nadjačavanje po kombinaciji gore) — ne putem automatske kombinacije `modePack` (to polje samo ponderira izbor modela automatske kombinacije, a `stacked` nije valjani naziv paketa).
 
 ---
 

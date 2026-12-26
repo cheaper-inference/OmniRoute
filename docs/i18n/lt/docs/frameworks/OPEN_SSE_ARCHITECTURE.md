@@ -26,33 +26,33 @@
 
 ---
 
-## Aukščiausio lygmens struktūra
+## Aukščiausio lygio struktūra
 
 ```
 open-sse/
 ├── index.ts              # Viešasis įėjimo taškas
-├── types.d.ts            # Viešųjų tipų eksportai
+├── types.d.ts            # Viešasis tipų eksportas
 ├── package.json          # @omniroute/open-sse
 ├── config/               # Teikėjų konfigūracijos, konstantos, registrai
-├── executors/            # Atskirų teikėjų HTTP vykdyklės (67 + base.ts/index.ts)
-├── handlers/             # Užklausų apdorojimo moduliai (chatCore, responses ir kt.)
+├── executors/            # Kiekvieno teikėjo HTTP vykdyklės (150 modulių + base.ts/index.ts)
+├── handlers/             # Užklausų apdorojimo priemonės (chatCore, responses ir kt.)
 ├── lib/                  # Vidinės pagalbinės priemonės
 ├── mcp-server/           # Model Context Protocol serveris
 ├── services/             # ~298 paslaugų moduliai
 ├── transformer/          # Responses API formato transformavimo priemonė
 ├── translator/           # Formatų vertimas (OpenAI ↔ Claude ↔ Gemini)
-└── utils/                # Bendros pagalbinės priemonės (žurnalams, klaidoms, srautams ir kt.)
+└── utils/                # Bendros pagalbinės priemonės (žurnalų rašymas, klaidų ir srautų apdorojimas ir kt.)
 ```
 
 ### Modulių skaičius
 
 | Katalogas | Failai | Paskirtis |
-| `executors/` | 167 | Atskirų teikėjų HTTP vykdyklės (suvienodintos naudojant DefaultExecutor gamyklą) |
+| `executors/` | 167 | Kiekvieno teikėjo HTTP vykdyklės (suvienodintos naudojant DefaultExecutor gamyklą) |
 | `handlers/` | 157 | Užklausų įėjimo taškai (chatCore, responses, embeddings) |
 | `services/` | ~536 | Maršruto parinkimas, podėliavimas, dažnio ribojimas, atnaujinimas ir kt. |
 | `translator/` | 56 | Formatų konvertavimas (OpenAI ↔ Claude ↔ Gemini) |
 | `mcp-server/` | 44 | MCP įrankiai ir perdavimo mechanizmai |
-| `utils/` | ~108 | Skersinės pagalbinės priemonės (žurnalams, klaidoms, srautams) |
+| `utils/` | ~108 | Bendrosios pagalbinės priemonės (žurnalų rašymas, klaidų ir srautų apdorojimas) |
 | `config/` | ~339 | Teikėjų konfigūracijos, konstantos, registrai |
 
 ---
@@ -165,30 +165,30 @@ Iškvietimų žurnalų artefaktai (jei įjungta) įrašomi į `${DATA_DIR}/call_
 
 ---
 
-## Išsami pagrindinių failų apžvalga
+## Pagrindiniai failai Deep-Dive
 
 ### chatCore.ts (5977 eilutės)
 
-**Pagrindinė užklausų apdorojimo funkcija**. Nepaisant dydžio, jos struktūra yra aiški:
+The** pagrindinis užklausų tvarkytojas** . Nepaisant dydžio, jis turi aiškią struktūrą:
 
 ```ts
-// Pseudostruktūra faile chatCore.ts
+// Pseudo-structure of chatCore.ts
 export async function handleChat(request: NextRequest) {
-  // 1. Autentifikavimas ir CORS
+  // 1. Auth + CORS
   await authenticateRequest(request);
   applyCorsHeaders(response);
 
-  // 2. Užklausos turinio tikrinimas
+  // 2. Body validation
   const body = await parseRequestBody(request);
 
-  // 3. Formato aptikimas ir konvertavimas
+  // 3. Format detection + translation
   const sourceFormat = detectFormat(request);
   const targetFormat = getTargetFormat(providerId);
   if (needsTranslation(sourceFormat, targetFormat)) {
     body = translateRequest(body, sourceFormat, targetFormat);
   }
 
-  // 4. Derinio maršruto parinkimas
+  // 4. Combo routing
   const targets = await resolveComboTargets(comboId, body);
   for (const target of targets) {
     try {
@@ -196,20 +196,20 @@ export async function handleChat(request: NextRequest) {
       await recordUsage(result);
       return result;
     } catch (err) {
-      // Tęsti su kitu tikslu
+      // Continue to next target
     }
   }
 
-  // 5. Avarinis atsarginis variantas
+  // 5. Emergency fallback
   return await emergencyFallback(body);
 }
 ```
 
-Nors tai viena milžiniška funkcija, ji suskirstyta į **komentarais pažymėtas dalis**, atitinkančias 5 etapų konvejerį.
+Nepaisant to, kad ji yra viena milžiniška funkcija, ji suskirstyta į** komentuojamos skiltys** kad žemėlapis į 5 etapų dujotiekį.
 
-### combo.ts (4456 kodo eilutės)
+### combo.ts (4456 LOC)
 
-**Maršruto parinkimo mechanizmas**, kuris deriniui nustato išrikiuotus tikslus.
+The** maršruto variklis** kuri išsprendžia kombinaciją su užsakytais taikiniais.
 
 ```ts
 // services/combo.ts
@@ -226,46 +226,51 @@ export async function handleComboChat(body, comboId): Promise<ChatResult> {
 }
 ```
 
-Palaiko **19 maršruto parinkimo strategijų** (žr. `src/shared/constants/routingStrategies.ts`):
+Palaiko** 22 maršruto parinkimo strategijos** (žr. `src/shared/constants/routingStrategies.ts`):
 
-| Strategija          | Veikimas                                                                                         |
-| ------------------- | ------------------------------------------------------------------------------------------------ |
-| `priority`          | Sąrašas, surikiuotas pirmenybę teikiant pirmajam tikslui                                         |
-| `weighted`          | Tikimybinis parinkimas pagal kiekvieno tikslo svorį                                              |
-| `round-robin`       | Tikslai cikliškai parenkami eilės tvarka                                                         |
-| `context-relay`     | Kontekstas perduodamas tarp tikslų                                                               |
-| `fill-first`        | Prieš pereinant prie kito tikslo išnaudojama kvota                                               |
-| `p2c`               | Dviejų pasirinkimų galia                                                                         |
-| `random`            | Tolygus atsitiktinis parinkimas                                                                  |
-| `least-used`        | Pasirenkamas rečiausiai pastaruoju metu naudotas tikslas                                         |
-| `cost-optimized`    | Pirmiausia pasirenkamas pigiausias veikiantis tikslas                                            |
-| `reset-aware`       | Atsižvelgiama į paslaugų teikėjo atkūrimo intervalus                                             |
-| `reset-window`      | Maršrutas parenkamas pagal atkūrimo intervalus                                                   |
-| `headroom`          | Pirmiausia pasirenkamas tikslas, turintis didžiausią likusios kvotos rezervą                     |
-| `strict-random`     | Tikrai tolygus parinkimas (be kokybės svorių)                                                    |
-| `auto`              | Naudojamas 16 veiksnių vertinimas (`autoCombo/`)                                                 |
-| `lkgp`              | Pirmiausia pasirenkamas paskutinis žinomas tinkamai veikęs paslaugų teikėjas                     |
-| `context-optimized` | Geriausiai tinka ilgo konteksto užklausoms                                                       |
-| `fusion`            | Užklausa lygiagrečiai paskirstoma grupei, tada rezultatai susintetinami vertintojo (`fusion.ts`) |
+| strategija          | Elgesys                                                                                        |
+| ------------------- | ---------------------------------------------------------------------------------------------- |
+| `priority`          | Pirmas tikslinis užsakytas sąrašas                                                             |
+| `weighted`          | Tikimybė pagal tikslinį svorį                                                                  |
+| `round-robin`       | Eilės tvarka eikite per taikinius                                                              |
+| `context-relay`     | Perduokite kontekstą tarp tikslų                                                               |
+| `fill-first`        | Užpildykite kvotą prieš pereidami prie kito                                                    |
+| `p2c`               | Dviejų pasirinkimų galia                                                                       |
+| `random`            | Naujas maišymas pagal užsakymą                                                                 |
+| `least-used`        | Pasirinkite tą, kuriame yra mažiausiai įrašytų užklausų                                        |
+| `cost-optimized`    | Pirmiausia mažiausia katalogo įvesties kaina                                                   |
+| `reset-aware`       | Likusios kvotos + skubos nustatymas iš naujo                                                   |
+| `reset-window`      | Kvotos langas, kuris pirmiausia nustatomas iš naujo                                            |
+| `expiry-first`      | Pirmiausia išleiskite sąskaitą, kurios kvota baigtųsi nepanaudota                              |
+| `headroom`          | Pirmoji dauguma likusių kvotų                                                                  |
+| `quota-weighted`    | Praleiskite išnaudotas paskyras, tada išnaudokite likusią kvotą ÷ skrydžio metu                |
+| `strict-random`     | Sumaišytas kaladė: kiekvienas taikinys vieną kartą prieš kartojasi                             |
+| `auto`              | Naudokite 16 faktorių balą (`autoCombo/`)                                                      |
+| `lkgp`              | Pirmas paskutinis žinomas geras teikėjas                                                       |
+| `context-optimized` | Pirmiausia didžiausias žinomas konteksto langas                                                |
+| `cache-optimized`   | Pirmenybę teikite paskyrai, kurioje spartinamojoje atmintyje gali būti raginimo priešdėlis     |
+| `fusion`            | Lygiagrečiai ištraukite į komisiją, tada sintezuokite per teisėją (`fusion.ts`)                |
+| `pipeline`          | Grandinės žingsniai — kiekvieno taikinio išvestis tiekia kitą                                  |
+| `jev`               | Pasirinkimas: TypeSafe Jev pripažįsta, kurie reitinguoti įrašai vykdomi; kitaip tavo užsakymas |
 
-### base.ts (1170 kodo eilučių)
+### base.ts (1170 LOC)
 
-**Abstraktus vykdiklis**, kurį išplečia visi 107 vykdikliai. Jame yra:
+The** abstraktus vykdytojas** kad kiekviena vykdytojų klasė tęsiasi (tiesiogiai arba per `DefaultExecutor` ir kitus poklasius). Jame yra:
 
-- `buildUrl()` — numatytasis URL sudarymas (poklasiai gali jį pakeisti pasirinktiniu)
-- `buildHeaders()` — numatytosios antraštės (autentifikavimas, turinio tipas)
-- `transformRequest()` — pagal numatytąją nuostatą perduoda nepakeistą užklausą
-- `execute()` — pagrindinis HTTP ciklas su pakartotiniais bandymais, delsos didinimu ir grandinės pertraukikliu
+- `buildUrl()` — numatytoji URL konstrukcija (pritaikius poklasius nepaisoma)
+- `buildHeaders()` — numatytosios antraštės (auth, turinio tipas)
+- `transformRequest()` — perdavimas pagal numatytuosius nustatymus
+- `execute()` — pagrindinė HTTP kilpa su retry/backoff/breaker
 
 ```ts
 // open-sse/executors/default.ts
 export class DefaultExecutor extends BaseExecutor {
-  // Tvarko visus su OpenAI/Anthropic suderinamus paslaugų teikėjus
-  // Paslaugų teikėjai registruoja konfigūracijas (URL, autentifikavimą, antraštes), tačiau naudoja bendrą vykdiklio logiką
+  // Handles all OpenAI/Anthropic-compatible providers
+  // Providers register configurations (URL, auth, headers) but share executor logic
 }
 ```
 
-Konkrečiam paslaugų teikėjui būdinga elgsena (autentifikavimo antraštės, bazinis URL, versijos antraštės) konfigūruojama paslaugų teikėjų registre, o ne atskirose vykdiklių klasėse.
+Konkrečios teikėjo elgsena (auth antraštės, bazinės URL, versijos antraštės) konfigūruojama per teikėjo registrą, o ne atskiras vykdytojų klases.
 
 ````
 
@@ -273,88 +278,88 @@ Konkrečiam paslaugų teikėjui būdinga elgsena (autentifikavimo antraštės, b
 
 ## Paslaugos (117 modulių)
 
-Paslaugos yra **specializuoti, vienos paskirties moduliai**, kuriuos komponuoja tvarkyklės. Pagrindinės kategorijos:
+Paslaugos yra** fokusuoti, vienos paskirties moduliai** kuriuos tvarkytojai sudaro. Didžiosios kategorijos:
 
-### Maršruto parinkimas ir kombinavimas
+### Maršrutas ir derinys
 
-- `combo.ts` — kombinuotai maršrutizuojamų užklausų pradinis taškas
-- `services/autoCombo/` — 16 veiksnių vertinimas, 8 automatinio maršruto parinkimo strategijos
-- `wildcardRouter.ts` — atitinka maršrutus su pakaitos simboliais (`gpt-*`)
-- `modelFamilyFallback.ts` — T5 atsarginis perjungimas modelių šeimos viduje
+- `combo.ts` — įėjimo taškas kombinuotoms užklausoms
+- `services/autoCombo/` — 16 faktorių balas, 8 automatinio maršruto parinkimo strategijos
+- `wildcardRouter.ts` — atitinka pakaitos simbolius (`gpt-*`)
+- `modelFamilyFallback.ts` — T5 atšaukimas šeimoje
 
-### Užklausų dažnio ribojimas ir kvota
+### Kainos ribojimas ir kvota
 
-- `rateLimitManager.ts` — kiekvieno rakto ir teikėjo žetonų kibiras
-- `usage.ts` — naudojimo registravimas
-- `quotaCache.ts` — atmintyje saugomos kvotos momentinės kopijos
+- `rateLimitManager.ts` — prieigos raktų segmentas vienam raktiniam + teikėjui
+- `usage.ts` — naudojimo įrašymas
+- `quotaCache.ts` — atmintyje esančios kvotos momentinės nuotraukos
 
-### Paskyra ir žetonas
+### Paskyra ir prieigos raktas
 
-- `tokenRefresh.ts` — OAuth atnaujinimas gavus 401
-- `accountFallback.ts` — perjungimas į alternatyvią paskyrą
-- `sessionManager.ts` — kelių sąveikos etapų seanso būsena
+- `tokenRefresh.ts` — OAuth atnaujinimas 401
+- `accountFallback.ts` — perjunkite į alternatyvią paskyrą
+- `sessionManager.ts` — kelių posūkių seanso būsena
 
 ### Intelektas
 
-- `intentClassifier.ts` — užklausos tikslo klasifikavimas
-- `taskAwareRouter.ts` — maršruto parinkimas pagal užduoties tipą
-- `thinkingBudget.ts` — mąstymo žetonų paskirstymas
-- `contextManager.ts` — maršruto parinkimo konteksto įterpimas
+- `intentClassifier.ts` — klasifikuoti užklausos ketinimą
+- `taskAwareRouter.ts` — maršrutas pagal užduoties tipą
+- `thinkingBudget.ts` — paskirstyti mąstymo žetonus
+- `contextManager.ts` — įterpti maršruto parinkimo kontekstą
 
 ### Atsparumas
 
-- `resilience.ts` — pakartotinių bandymų, delsos didinimo ir grandinės pertraukiklio koordinavimas
-- `emergencyFallback.ts` — paskutinės išeities atsarginis perjungimas
-- `modelDeprecation.ts` — automatinis maršruto nukreipimas į modelius-įpėdinius
+- `resilience.ts` — pakartotinis bandymas, atsitraukimas, pertraukiklio orkestravimas
+- `emergencyFallback.ts` — paskutinės išeities atsarginis variantas
+- `modelDeprecation.ts` — automatinis maršrutas į tolesnius modelius
 
-### Būsena
+### valstybė
 
-- `signatureCache.ts` — dublių šalinimas pagal užklausos parašą
-- `volumeDetector.ts` — apkrovos mažinimas
+- `signatureCache.ts` — dedup prašymo parašu
+- `volumeDetector.ts` — apkrovos nusileidimas
 - `contextHandoff.ts` — seanso serializavimas
 
-### Glaudinimas
+### Suspaudimas
 
-- `compression/` (pakatalogis) — visa glaudinimo apdorojimo seka
-- 39 failai, apimantys variklius, taisyklių rinkinius ir adapterius
+- `compression/` (pakatalogis) — pilnas suspaudimo vamzdynas
+- 39 failai, apimantys variklius, taisyklių paketus, adapterius
 
 ### Įgūdžiai
 
-- (aprašyta [SKILLS.md](./SKILLS.md))
+- (uždengtas [SKILLS.md](./SKILLS.md) )
 
 ### Atmintis
 
-- (aprašyta [MEMORY.md](./MEMORY.md))
+- (uždengtas [MEMORY.md](./MEMORY.md) )
 
 ---
 
-## Vykdytojai (75+ failų)
+## Vykdytojai (150 modulių)
 
-Po vieną failą kiekvienam teikėjui. Jie visi išplečia `BaseExecutor` ir perrašo tik tai, kas skiriasi.
+Dažniausiai vienas failas vienam teikėjui. Visos vykdytojų klasės išplečia `BaseExecutor` ir nepaiso to, kas skiriasi; kiti moduliai yra pagalbininkai pagal teikėją (įrankių schemos, fetch/TTS adapteriai, keiksmažodžių tvarkyklės).
 
-### Bendrieji šablonai
+### Įprasti modeliai
 
-Teikėjai parenkami naudojant `getExecutor(providerId)`, kuri grąžina sukonfigūruotą vykdytoją. Su OpenAI / Anthropic suderinami teikėjai naudoja `DefaultExecutor` (`executors/default.ts`). Konkrečiam teikėjui būdinga elgsena (bazinis URL, autentifikavimo antraštės, API versija) konfigūruojama kataloge `open-sse/config/providers/`, o užklausos turinio transformacijos atliekamos kataloge `open-sse/translator/`.
+Teikėjai išsprendžiami per `getExecutor(providerId)`, kuris grąžina sukonfigūruotą vykdytoją. OpenAI/Anthropic-compatible teikėjai naudoja `DefaultExecutor` (`executors/default.ts`). Konkrečiam teikėjui būdinga elgsena (bazinė URL, autentifikavimo antraštės, API versija) sukonfigūruota `open-sse/config/providers/`, o užklausos turinio transformacijos apdorojamos `open-sse/translator/`.
 
-**Pasirinktinis URL** nustatomas teikėjo konfigūracijoje:
+**Individualus URL** nustatyta per teikėjo konfigūraciją:
 
 ```ts
-// Teikėjo konfigūracija kataloge open-sse/config/providers/
+// Provider config in open-sse/config/providers/
 export default {
   id: "together",
   baseURL: "https://api.together.xyz/v1/chat/completions",
 }
 ````
 
-**Pasirinktinis autentifikavimas** tvarkomas naudojant teikėjų registro autentifikavimo konfigūraciją (API raktą, OAuth, antraščių profilius).
+**Tinkintas autentifikavimas** tvarkoma per teikėjo registro autentifikavimo konfigūraciją (API raktas, OAuth, antraštės profiliai).
 
-**Pasirinktinės užklausos turinio** transformacijos (pvz., kai Anthropic atskiria `system` nuo `messages`) registruojamos kiekvienam teikėjui kataloge `open-sse/translator/`.
+**Individualios užklausos kūnas** transformacijos (pvz., Anthropic atskiriančios `system` nuo `messages`) kiekvienam teikėjui registruojamos `open-sse/translator/`.
 
 ````
 
-### Vykdytojų gamykla
+### The Executor Factory
 
-`executors/index.ts` eksportuoja `getExecutor(providerId)`:
+`executors/index.ts` exports `getExecutor(providerId)`:
 
 ```ts
 import { getExecutor } from "@omniroute/open-sse/executors";
@@ -366,7 +371,7 @@ const result = await executor.execute({
 });
 ````
 
-Parinkimas vykdomas per `ExecutorRegistry` (`executors/registry.ts`): kiekvienas specializuotas vykdytojas deklaruojamas integruotoje `executors/index.ts` lentelėje ir įkeliant modulį užregistruojamas naudojant `registerExecutor(alias, instance)`; `getExecutor()` tikrina registrą ir, jei teikėjas neturi specializuoto įrašo, naudoja įsimenamą `DefaultExecutor`. Visas pseudonimų → vykdytojų susiejimas apibrėžtas etaloniniame teste `tests/unit/executor-map-golden.test.ts`.
+Rezoliucija eina per `ExecutorRegistry` (`executors/registry.ts`): kiekvienas specializuotas vykdytojas yra deklaruojamas integruotoje `executors/index.ts` lentelėje ir registruojamas per `registerExecutor(alias, instance)` modulio apkrovos metu; `getExecutor()` konsultuojasi su registru ir grįžta į atmintyje įrašytą `DefaultExecutor` bet kuriam teikėjui be specializuoto įrašo. Visą slapyvardžio → vykdytojo atvaizdavimą apibūdina auksinis testas `tests/unit/executor-map-golden.test.ts`.
 
 ---
 
@@ -481,17 +486,17 @@ Jis apdoroja:
 
 ## Konfigūracija
 
-`open-sse/config/` saugomas konfigūracijos sluoksnis:
+`open-sse/config/` turi konfigūracijos sluoksnį:
 
-| Failas                        | Paskirtis                                                  |
-| ----------------------------- | ---------------------------------------------------------- |
-| `providerRegistry.ts`         | Pokalbių modelių registras, apimantis 352 teikėjų katalogą |
-| `providerModels.ts`           | Modelių alternatyvūs pavadinimai, formatų susiejimas       |
-| `constants.ts`                | Skirtieji laikai, ribos, būsenos kodai                     |
-| `defaultThinkingSignature.ts` | Numatytasis Claude mąstymo parašas                         |
-| `modelStrip.ts` (tarnybose)   | Kiekvienam teikėjui pritaikytas laukų pašalinimas          |
+| Failas                        | Tikslas                                             |
+| ----------------------------- | --------------------------------------------------- |
+| `providerRegistry.ts`         | Pokalbių modelio registras per 541 teikėjų katalogą |
+| `providerModels.ts`           | Modelių slapyvardžiai, formatų atvaizdavimas        |
+| `constants.ts`                | Laikas, limitai, būsenos kodai                      |
+| `defaultThinkingSignature.ts` | Numatytasis Claude mąstymo parašas                  |
+| `modelStrip.ts` (paslaugose)  | Laukų pašalinimas pagal teikėją                     |
 
-### Teikėjų registro schema
+### Tiekėjo registro schema
 
 ```ts
 interface ProviderConfig {
@@ -506,7 +511,7 @@ interface ProviderConfig {
 }
 ```
 
-Zod patikra modulio įkėlimo metu užtikrina, kad visos teikėjų konfigūracijos būtų tinkamos.
+Zod patvirtinimas įkeliant modulį užtikrina, kad visos teikėjo konfigūracijos galioja.
 
 ---
 

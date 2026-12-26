@@ -3,7 +3,7 @@ import { z } from "zod";
 import { isRuntimeProviderRetirementError } from "@/shared/constants/providerRetirement";
 import { isCommonChatGptWebRetirementError } from "@/shared/constants/chatgptWebRetirement";
 import { enforceApiKeyPolicy } from "@/shared/utils/apiKeyPolicy";
-import { CORS_HEADERS, handleCorsOptions } from "@/shared/utils/cors";
+import { CORS_HEADERS, credentialRejectionHeaders, handleCorsOptions } from "@/shared/utils/cors";
 import {
   getExclusiveConnectionLeaseStatus,
   releaseExclusiveConnectionLease,
@@ -26,7 +26,7 @@ import {
 import { getModelInfo } from "@/sse/services/model";
 import { buildErrorBody } from "@omniroute/open-sse/utils/error.ts";
 
-const action = <T extends string>(name: T, shape: z.ZodRawShape) =>
+const action = <T extends string, S extends z.ZodRawShape>(name: T, shape: S) =>
   z.object({ action: z.literal(name), ...shape });
 const generation = z.number().int().positive().safe();
 const actionSchema = z.discriminatedUnion("action", [
@@ -40,14 +40,23 @@ const actionSchema = z.discriminatedUnion("action", [
   }),
 ]);
 
-const json = (status: number, body: unknown) =>
+const json = (status: number, body: unknown, corsHeaders: Record<string, string> = CORS_HEADERS) =>
   new Response(JSON.stringify(body), {
     status,
-    headers: { ...CORS_HEADERS, "Content-Type": "application/json" },
+    headers: { ...corsHeaders, "Content-Type": "application/json" },
   });
 
-function error(status: number, code: string, message: string): Response {
-  return json(status, buildErrorBody(status, message, null, { type: "lease_error", code }));
+function error(
+  status: number,
+  code: string,
+  message: string,
+  corsHeaders?: Record<string, string>
+): Response {
+  return json(
+    status,
+    buildErrorBody(status, message, null, { type: "lease_error", code }),
+    corsHeaders
+  );
 }
 
 const lifecycle = (lease: Record<string, unknown>) => {
@@ -60,14 +69,22 @@ export const OPTIONS = async (): Promise<Response> => handleCorsOptions();
 export async function POST(request: Request): Promise<Response> {
   const apiKey = extractApiKey(request);
   if (!apiKey) return error(401, "LEASE_AUTHENTICATION_REQUIRED", "Authentication required");
-  if (!(await isValidApiKey(apiKey))) return error(401, "LEASE_API_KEY_INVALID", "Invalid API key");
+  if (!(await isValidApiKey(apiKey))) {
+    return error(
+      401,
+      "LEASE_API_KEY_INVALID",
+      "Invalid API key",
+      credentialRejectionHeaders(request)
+    );
+  }
   const contentType = request.headers.get("content-type")?.toLowerCase().split(";", 1)[0].trim();
   if (contentType !== "application/json") {
     return error(415, "LEASE_CONTENT_TYPE_REQUIRED", "Content-Type must be application/json");
   }
 
   const parsed = actionSchema.safeParse(await request.json().catch(() => null));
-  if (!parsed.success) return error(400, "LEASE_ACTION_INVALID", "Invalid lease lifecycle action");
+  if (parsed.success === false)
+    return error(400, "LEASE_ACTION_INVALID", "Invalid lease lifecycle action");
 
   let acquisitionModelInfo: Awaited<ReturnType<typeof getModelInfo>> | null = null;
   if (parsed.data.action === "acquire") {
@@ -143,7 +160,19 @@ export async function POST(request: Request): Promise<Response> {
         "No eligible connection satisfies the managed key policy"
       );
     }
-    const failure = buildManagedLeaseSelectionErrorResponse(selection);
+    const failure = buildManagedLeaseSelectionErrorResponse({
+      ...("eligibleCount" in selection ? { eligibleCount: selection.eligibleCount } : {}),
+      ...("freeCount" in selection ? { freeCount: selection.freeCount } : {}),
+      ...("allRateLimited" in selection ? { allRateLimited: !!selection.allRateLimited } : {}),
+      ...("leaseConnectionMismatch" in selection
+        ? { leaseConnectionMismatch: !!selection.leaseConnectionMismatch }
+        : {}),
+      ...("leaseFenceStale" in selection ? { leaseFenceStale: !!selection.leaseFenceStale } : {}),
+      ...("leaseRequired" in selection ? { leaseRequired: !!selection.leaseRequired } : {}),
+      ...("waitingForCapacity" in selection
+        ? { waitingForCapacity: !!selection.waitingForCapacity, retryAfter: selection.retryAfter }
+        : {}),
+    });
     if (failure) {
       for (const [name, value] of Object.entries(CORS_HEADERS)) failure.headers.set(name, value);
       return failure;

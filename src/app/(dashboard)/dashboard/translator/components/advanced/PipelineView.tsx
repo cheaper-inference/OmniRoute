@@ -1,9 +1,13 @@
 "use client";
 
+import Icon from "@/shared/components/Icon";
+
 import { useState, useEffect, useCallback } from "react";
 import { useTranslations } from "next-intl";
 import { Card, Badge } from "@/shared/components";
 import Collapsible from "@/shared/components/Collapsible";
+// Direct module import: tests stub the barrel (Card/Badge) only.
+import StepButton from "@/shared/components/Button";
 import { FORMAT_META } from "../../exampleTemplates";
 import type { AdvancedAccordionProps, FormatId } from "../../types";
 
@@ -90,9 +94,9 @@ function statusNumberClass(status: PipelineStep["status"]): string {
     case "active":
       return "bg-primary/10 text-primary";
     case "done":
-      return "bg-emerald-500/10 text-emerald-500";
+      return "bg-success/10 text-success";
     case "error":
-      return "bg-red-500/10 text-red-500";
+      return "bg-error/10 text-error";
     default:
       return "bg-bg-subtle text-text-muted";
   }
@@ -168,11 +172,14 @@ export default function PipelineView({
 
   return (
     <Collapsible
-      title={tr("advancedPipelineTitle", "Pipeline OpenAI intermediário")}
-      subtitle={tr("advancedPipelineSubtitle", "Visualize cada passo da tradução (hub-and-spoke).")}
+      title={tr("advancedPipelineTitle", "Intermediate OpenAI pipeline")}
+      subtitle={tr(
+        "advancedPipelineSubtitle",
+        "Visualize each step of the translation (hub-and-spoke)."
+      )}
       icon="route"
       defaultOpen={defaultOpen || forceOpen}
-      className="border-black/5 dark:border-white/5"
+      className="border-border"
     >
       {/* D7 lazy-render container */}
       <div
@@ -190,13 +197,11 @@ export default function PipelineView({
             {/* Demo badge when showing placeholder data */}
             {!pipelineSteps && (
               <div className="flex items-center gap-2 text-xs text-text-muted px-1">
-                <span className="material-symbols-outlined text-[14px]" aria-hidden="true">
-                  info
-                </span>
+                <Icon name="info" size={14} />
                 <span>
                   {tr(
                     "pipelineVisualizationHint",
-                    "Envie um request pelo Chat Tester para ver o pipeline em tempo real. Abaixo: exemplo estático."
+                    "Send a message to see how your request flows through detection → translation → provider call."
                   )}
                 </span>
               </div>
@@ -228,7 +233,7 @@ export default function PipelineView({
                     <Card
                       className={
                         step.status === "error"
-                          ? "border-red-500/30"
+                          ? "border-error/30"
                           : isExpanded
                             ? "border-primary/30"
                             : step.status === "pending"
@@ -236,16 +241,16 @@ export default function PipelineView({
                               : ""
                       }
                     >
-                      <button
-                        type="button"
+                      <StepButton
+                        variant="ghost"
                         onClick={() => setExpandedStepId(isExpanded ? null : step.id)}
-                        className="w-full p-3 flex items-center gap-3 text-left"
+                        className="h-auto w-full justify-start gap-3 p-3 text-left"
                         aria-expanded={isExpanded}
                         aria-controls={`pipeline-step-content-${step.id}`}
                       >
                         {/* Step number circle */}
                         <div
-                          className={`flex items-center justify-center w-7 h-7 rounded-full text-xs font-bold shrink-0 ${statusNumberClass(step.status)}`}
+                          className={`flex items-center justify-center w-7 h-7 rounded-full text-xs font-semibold shrink-0 ${statusNumberClass(step.status)}`}
                           aria-hidden="true"
                         >
                           {step.status === "error" ? "!" : i + 1}
@@ -255,9 +260,7 @@ export default function PipelineView({
                         <div className="flex-1 min-w-0">
                           <p className="text-sm font-medium text-text-main">{step.name}</p>
                           {step.description && (
-                            <p className="text-[10px] text-text-muted truncate">
-                              {step.description}
-                            </p>
+                            <p className="text-xs text-text-muted truncate">{step.description}</p>
                           )}
                         </div>
 
@@ -275,13 +278,12 @@ export default function PipelineView({
                         </div>
 
                         {/* Expand chevron */}
-                        <span
-                          className="material-symbols-outlined text-[18px] text-text-muted shrink-0"
-                          aria-hidden="true"
-                        >
-                          {isExpanded ? "expand_less" : "expand_more"}
-                        </span>
-                      </button>
+                        <Icon
+                          name={isExpanded ? "expand_less" : "expand_more"}
+                          size={18}
+                          className="text-text-muted"
+                        />
+                      </StepButton>
 
                       {/* Expanded content — pre-formatted JSON/SSE */}
                       {isExpanded && (

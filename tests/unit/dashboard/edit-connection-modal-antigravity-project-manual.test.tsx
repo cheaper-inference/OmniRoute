@@ -12,7 +12,11 @@ import React, { act } from "react";
 import { createRoot, type Root } from "react-dom/client";
 import { describe, it, expect, vi, beforeEach, afterEach } from "vitest";
 
+// The shared Modal is a kit Dialog (Radix) since KEA-7886: its content is portaled to
+// document.body, so queries start there (the container is a child of body).
+
 vi.mock("next-intl", () => ({
+  useLocale: () => "en",
   useTranslations: () => (key: string) => key,
 }));
 
@@ -57,11 +61,11 @@ function renderModal(connection: Record<string, unknown>, onSave = vi.fn()) {
 }
 
 function findProjectIdInput(): HTMLInputElement | null {
-  return container.querySelector('input[placeholder="antigravityProjectIdPlaceholder"]');
+  return document.body.querySelector('input[placeholder="antigravityProjectIdPlaceholder"]');
 }
 
 function clickSave() {
-  const button = Array.from(container.querySelectorAll("button")).find(
+  const button = Array.from(document.body.querySelectorAll("button")).find(
     (b) => b.textContent === "save"
   );
   expect(button).toBeTruthy();
@@ -128,5 +132,25 @@ describe("EditConnectionModal — antigravity isProjectIdManual persistence (#10
       providerSpecificData: Record<string, unknown>;
     };
     expect(updates.providerSpecificData?.isProjectIdManual).toBe(false);
+  });
+});
+
+describe("EditConnectionModal — Antigravity model availability", () => {
+  it.each([
+    ["antigravity", undefined, true],
+    ["antigravity", "ide", true],
+    ["antigravity", "cli", false],
+    ["agy", "cli", false],
+    ["openai", undefined, false],
+  ] as const)("shows the IDE hint for %s / %s only when applicable", (provider, profile, hint) => {
+    renderModal({
+      id: "conn-model-availability",
+      provider,
+      authType: provider === "openai" ? "apikey" : "oauth",
+      name: "Test connection",
+      providerSpecificData: profile ? { clientProfile: profile } : {},
+    });
+
+    expect(document.body.textContent?.includes("antigravityIdeModelAvailabilityHint")).toBe(hint);
   });
 });

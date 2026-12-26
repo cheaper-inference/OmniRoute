@@ -32,93 +32,87 @@ Iarratas ón gCliant
 
 ## Móid Chomhbhrúite
 
-### Múchta
+### As
 
-Ní chuirtear aon chomhbhrú i bhfeidhm. Gabhann gach teachtaireacht tríd gan athrú.
+Ní chuirtear comhbhrú i bhfeidhm. Téann gach teachtaireacht tríd gan athrú.
 
-### Mód Éadrom (~15% de choigilteas, aga folaigh <1ms)
+### Mód Lite (~15% coigilteas, <1ms foighne)
 
-An mód is sábháilte — gan aon athrú séimeantach, glanadh formáidithe amháin:
+An mód is sábháilte — glanadh formáidithe. Tá teasctha thorthaí na n-uirlisí caillteach, mar sin ritheann an cosán réamhshocraithe
+(gan `allow-lossy`, `engine:lite` ná rogha sainráite de chumraíocht ainmnithe) lite le
+`compressToolResults: false`: sroicheann torthaí uirlisí níos luaithe an soláthraí gan athrú.
 
-| Teicníc                  | Cur Síos                                                |
-| ------------------------ | ------------------------------------------------------- |
-| `collapseWhitespace`     | Cumaisc línte bána comhleanúnacha agus spásanna deiridh |
-| `dedupSystemPrompt`      | Bain teachtaireachtaí córais dúblacha                   |
-| `compressToolResults`    | Comhbhrúigh aschuir fhoclacha uirlise/feidhme           |
-| `removeRedundantContent` | Bain treoracha athráite                                 |
-| `replaceImageUrls`       | Giorraigh URIanna sonraí íomhá base64                   |
+| Teicníc                  | Cur síos                                                                                                 |
+| ------------------------ | -------------------------------------------------------------------------------------------------------- |
+| `collapseWhitespace`     | Línte bána comhleanúnacha agus spásanna deiridh a chumasc                                                |
+| `dedupSystemPrompt`      | Teachtaireachtaí córais dúblacha a bhaint                                                                |
+| `compressToolResults`    | Torthaí uirlisí níos luaithe a theorannú go dtí teorainn lite (caillteach: le hiarraidh roghnach amháin) |
+| `removeRedundantContent` | Treoracha athchleachtacha a bhaint                                                                       |
+| `replaceImageUrls`       | URIanna sonraí íomhá base64 a ghiorrú                                                                    |
 
-**Is fearr le haghaidh:** Úsáid leanúnach, sreafaí oibre atá criticiúil ó thaobh sábháilteachta de.
+**Is fearr lena aghaidh:** Úsáid leanúnach, sreafaí oibre atá criticiúil ó thaobh sábháilteachta de.
 
-### Mód Caighdeánach (~30% de choigilteas)
+### Mód Caighdeánach (~30% coigilteas)
 
-Bunaithe ar [Caveman](https://github.com/JuliusBrussee/caveman) — baintear focail líonta agus friotal foclach agus an bhrí á caomhnú:
+Spreagtha ag [Caveman](https://github.com/JuliusBrussee/caveman) — baintear focail líonta agus friotal briathartha agus coinnítear an bhrí:
 
-- Baintear focail líonta ("le do thoil", "sílim", "go bunúsach", "i ndáiríre")
-- Dlúthaítear frásaí foclacha ("chun críche" → "chun", "mar thoradh ar" → "toisc")
-- Baintear maolú béasach ("Ar mhiste leat...", "Dá bhféadfá, b'fhéidir...")
-- Breis agus 30 riail slonn ionadaíochta tiúnáilte le haghaidh leideanna códaithe
+- Baintear focail líonta ("please", "I think", "basically", "actually")
+- Comhdhlúthaítear frásaí briathartha ("in order to" → "to", "as a result of" → "because")
+- Baintear maolú dea-bhéasach ("Would you mind...", "If you could possibly...")
+- 30+ riail regex tiúnáilte le haghaidh leideanna códúcháin
 
-**Is fearr le haghaidh:** Sreafaí oibre códaithe laethúla, foirne atá feasach ar chostais.
+**Is fearr lena aghaidh:** Sreafaí oibre códúcháin laethúla, foirne atá feasach ar chostais.
 
-### Mód Ionsaitheach (~50% de choigilteas)
+### Mód Ionsaitheach (~50% coigilteas)
 
-Bainistiú cliste staire le haghaidh seisiúin fhada:
+Bainistíocht chliste staire le haghaidh seisiúin fhada:
 
-- **Aosú Teachtaireachtaí** — déantar teachtaireachtaí níos sine a chomhbhrú de réir a chéile
-- **Comhbhrú Torthaí Uirlise** — gearrtar nó fágtar ar lár aschuir fhada uirlise (na chéad línte/na línte deiridh,
-  scagadh línte meaitseála, dlúthú eochracha JSON)
-- **Cosaintí Sláine Struchtúraí** — cinntítear go bhfanann péirí `tool_use` + `tool_result` comhsheasmhach
-- **Feasacht ar Fhuinneog an Chomhthéacs** — urramaítear teorainneacha comharthaí gach samhla
+- **Aosú Teachtaireachtaí** — comhbhrúitear teachtaireachtaí níos sine de réir a chéile
+- **Comhbhrú Thorthaí na nUirlisí** — teasctar nó fágtar ar lár aschuir fhada uirlisí (na chéad línte/deireanacha,
+  scagadh bunaithe ar línte meaitseála, comhdhlúthú eochracha JSON)
+- **Gardaí Sláine Struchtúraí** — cinntítear go bhfanann péirí `tool_use` + `tool_result` comhsheasmhach
+- **Feasacht ar Fhuinneog an Chomhthéacs** — urramaítear teorainneacha comharthaí de réir an mhúnla
 
-**Is fearr le haghaidh:** Seisiúin fhada dífhabhtaithe, bunachair mhóra cód.
+**Is fearr lena aghaidh:** Seisiúin fhada dífhabhtaithe, bunachair mhóra chóid.
 
-### Mód Fíorard (~75% de choigilteas)
+### Mód Ultra (~75% coigilteas)
 
-Comhbhrú uasta le haghaidh cásanna ina bhfuil comharthaí ríthábhachtach:
+An comhbhrú uasta do chásanna ina bhfuil comharthaí ríthábhachtach:
 
-- **Bearradh Heorastúil** — bearradh prós comhartha ar chomhartha bunaithe ar scór
-- **Caomhnú Struchtúir** — cuirtear bloic chód fhálaithe, cód inlíne, URLanna agus aitheantóirí
-  i leataobh agus fuaitear ar ais iad focal ar fhocal; ní bhearrtar riamh iad
-- **Sraith roghnach SLM** — is féidir le samhail bheag áitiúil an bearradh a bheachtú nuair a chumraítear í
-- Neamhspleách ar an mód Ionsaitheach: ní ritheann sé aosú teachtaireachtaí, comhbhrú torthaí uirlise
-  ná an t-achoimreoir cúltaca (ní féidir ach le teip sa tsraith SLM pas cúltaca a sheoladh tríd an
-  mód ionsaitheach)
+- **Bearradh Heoraíoch** — bearradh comharthaí téacs bunaithe ar scór
+- **Caomhnú Struchtúir** — cuirtear bloic chóid imfhálaithe, cód inlíne, URLanna agus aitheantóirí i dtaisce agus cuirtear le chéile arís iad focal ar fhocal, ní bhearrtar riamh iad
+- **Sraith SLM Roghnach** — is féidir le samhail bheag áitiúil an bearradh a bheachtú nuair a bhíonn sí cumraithe
+- Neamhspleách ó mhód Ionsaitheach: ní ritheann sé aosú teachtaireachtaí, comhbhrú thorthaí uirlisí ná an achoimreoir cúltaca (ní féidir ach le teip sraithe SLM pas cúltaca a chur trí ionsaitheach)
 
-**Is fearr le haghaidh:** Nuair a bhíonn teorainneacha comhthéacs á sárú agat arís agus arís eile.
+**Is fearr lena aghaidh:** Nuair a bhíonn teorainneacha comhthéacs á sárú agat arís agus arís eile.
 
-### Mód RTK (raon réamhtheachtach 60-90%)
+### Mód RTK (raon 60-90% in aghaidh an tsrutha)
 
-Tá mód RTK optamaithe le haghaidh aschuir fhoclacha uirlise a bhíonn le feiceáil i seisiúin gníomhairí códaithe:
+Tá mód RTK optamaithe le haghaidh aschuir fhada uirlisí a bhíonn le feiceáil i seisiúin ghníomhairí códúcháin:
 
-- Aimsítear aicmí ordaithe/aschuir amhail `git status`, `git diff`, `git log`, riteoirí tástála,
-  tiomsúcháin TypeScript/Vite/Webpack, ESLint/Biome/Prettier, iniúchtaí/suiteálacha npm, logaí Docker, aschur bonneagair
-  agus aschur ginearálta blaoisce
-- Cuirtear pacáistí scagairí JSON ó `open-sse/services/compression/engines/rtk/filters/` i bhfeidhm
-- Iompórtáiltear scagairí RTK TOML schema v1 ó chomhaid tionscadail nó dhomhanda `filters.toml`, le bailíochtú
-  tástálacha inlíne agus geatú iontaoibhe do chomhaid tionscadail
-- Soláthraítear 55 scagaire ionsuite le samplaí fíoraithe inlíne
-- Baintear seichimh rialaithe ANSI, barraí dul chun cinn, línte athráite agus torann nach féidir gníomhú ina leith
-- Caomhnaítear teipeanna, earráidí, rabhaidh, comhaid athraithe, achoimrí agus deireadh aschuir fhada
-- Tacaítear le scagairí tionscadail faoi gheata iontaoibhe, scagairí domhanda agus aisghabháil roghnach aschuir amh faoi cheilt
+- Aimsíonn sé aicmí orduithe/aschuir amhail `git status`, `git diff`, `git log`, reathaithe tástála,
+  foirgnimh TypeScript/Vite/Webpack, ESLint/Biome/Prettier, iniúchtaí suiteálaí npm, logaí Docker, aschur bonneagair,
+  agus aschur cineálach sliogáin
+- Cuireann sé pacáistí scagaire JSON i bhfeidhm ó `open-sse/services/compression/engines/rtk/filters/`
+- Iompórtálann sé scagairí scéime TOML v1 RTK ó chomhaid `filters.toml` tionscadail nó dhomhanda, le bailíochtú tástálacha inlíne agus geata muiníne do chomhaid tionscadail
+- Seoltar 56 scagaire ionsuite leis agus samplaí fíoraithe inlíne leo
+- Baintear seichimh rialaithe ANSI, barraí dul chun cinn, línte athchleachtacha agus torann nach bhfuil inghníomhaithe
+- Caomhnaítear teipeanna, earráidí, rabhaidh, comhaid athraithe, achoimrí agus deireadh an aschuir fhada
+- Tacaítear le scagairí tionscadail atá faoi gheata muiníne, scagairí domhanda agus aisghabháil roghnach aschuir amh atá athaitheanta
 
-**Is fearr le haghaidh:** Seisiúin ghníomhairí ina bhfuil tras-scríbhinní blaoisce, tiomsúcháin, tástála, git, grep agus aschuir comhad.
+**Is fearr lena aghaidh:** Seisiúin ghníomhairí le tras-scripteanna sliogáin, foirgnimh, tástálacha, git, grep agus comhaid-aschuir.
 
 ### Mód Cruachta (raon incháilithe 78-95%)
 
-Ritheann mód Cruachta innill chomhbhrúite iolracha in ord cinntitheach. Is í an phíblíne réamhshocraithe:
+Ritheann mód Cruachta innill chomhbhrúite iolracha in ord cinntitheach. Is é an píblíne réamhshocraithe:
 
 ```txt
 RTK -> Caveman
 ```
 
-Coinníonn an t-ord sin aschur teirminéil/uirlisí dlúth ar dtús, ansin cuireann sé dlúthú séimeantach Caveman i bhfeidhm ar
-an gcuid eile den leid teanga nádúrtha. Is féidir píblínte cruachta a chumrú go domhanda nó trí
-theaglamaí comhbhrúite a shanntar do theaglamaí ródúcháin.
+Coinníonn an t-ord sin aschur teirminéil/uirlisí dlúth ar dtús, agus cuireann sé comhdhlúthú séimeantach Caveman i bhfeidhm ansin ar an leid nádúrtha teanga atá fágtha. Is féidir píblínte cruachta a chumrú go domhanda nó trí chumraíochtaí comhbhrúite atá sannta do chumraíochtaí ródaithe.
 
-**Is fearr le haghaidh:** Comhthéacs measctha ina bhfuil logaí móra uirlise chomh maith le treoracha daonna nó achoimrí cúntóra.
-
----
+**Is fearr lena aghaidh:** Comhthéacs measctha le logaí móra uirlisí agus treoracha daonna nó achoimrí cúntóra.
 
 ## Matamaitic na gCoigilteas Réamhtheachtach
 
@@ -190,15 +184,15 @@ Le Stacked:            10K-2.5K comhartha seolta     (raon incháilithe RTK+Cave
 
 Téigh chuig `Dashboard → Context & Cache`:
 
-- **Caveman** — roghnú móid, pacáistí teanga, réamhamharc, agus réamhshocruithe domhanda
-- **RTK** — réamhamharc ar scagadh orduithe, socruithe sábháilteachta RTK, agus catalóg scagairí
-- **Teaglamaí Comhbhrúite** — píblínte innill ainmnithe a shanntar do theaglamaí ródaithe
-- **Tairseach Uathspreagtha** — cuir comhbhrú i ngníomh go huathoibríoch nuair a sháraíonn líon na dticeáil an tairseach
+- **Caveman** — roghnú mód, pacáistí teanga, réamhamharc agus réamhshocruithe domhanda
+- **RTK** — réamhamharc ar scagadh orduithe, socruithe sábháilteachta RTK agus catalóg scagairí
+- **Compression Combos** — píblínte innill ainmnithe sannta do theaglamaí ródaithe
+- **Auto-Trigger Threshold** — comhbhrú a ghníomhachtú go huathoibríoch nuair a sháraíonn líon na dtóicíní an tairseach
 
-### Sárú de réir Teaglama
+### Sárú in aghaidh an teaglaim
 
-In `Dashboard → Context & Cache → Compression Combos`, sann teaglama comhbhrúite do theaglama
-ródaithe:
+In `Dashboard → Context & Cache → Compression Combos`, sann teaglaim chomhbhrúite do
+theaglaim ródaithe:
 
 ```txt
 Combo: "free-tier-fallback"
@@ -209,62 +203,71 @@ Combo: "free-tier-fallback"
     2. if/qwen3.8-max-preview
 ```
 
-Ligeann sé seo duit comhbhrú cruachta a úsáid le soláthraithe saor in aisce/códúcháin agus mód éadrom
-a choinneáil ar shíntiúis íoctha.
+Ligeann sé seo duit comhbhrú cruachta a úsáid le soláthraithe saor in aisce/códaithe agus mód éadrom a
+choinneáil ar shíntiúis íoctha.
 
-Is rialtán ar leith é an sannadh "Sárú de réir Teaglama" seo ón sárú **mód comhbhrúite an teaglama
-ródaithe** (Default/Off/Lite/Standard/Aggressive/Ultra/Codex Responses — glacann scéimre an réimse
-le `rtk`, `stacked` agus `omniglyph` freisin) — ní roghnaíonn an sárú sin píblíne ainmnithe
-teaglama comhbhrúite; ní dhéanann sé ach an réimse `compressionMode` a shocrú, rud a úsáideann
-`resolveCompressionPlan`. Is féidir é a shocrú ar chárta an teaglama (`Dashboard → Combos`) nó, ó
-#6760 i leith, de réir teaglama ródaithe sa liosta "Assign to routing" ar
-`Dashboard → Context & Cache → Compression Combos`, díreach in aice leis an ticbhosca sanntha píblíne
-atá doiciméadaithe thuas. Déanann an dá chomhéadan na sonraí a bhuanú tríd an gcríochphointe céanna `PUT /api/combos/{id}`.
+Is rialú difriúil é an sannadh **Sárú in aghaidh an teaglaim** seo ón sárú ar an **mód comhbhrú
+teaglaim-ródaithe** (Default/Off/Lite/Standard/Aggressive/Ultra/Codex Responses — glacann scéim an
+réimse le `rtk`, `stacked` agus `omniglyph` freisin) — ní roghnaíonn an sárú sin píblíne
+comhbhrúite ainmnithe; ní shocraíonn sé ach an réimse `compressionMode` a úsáideann
+`resolveCompressionPlan`. Is féidir é a shocrú ar chárta an teaglaim (`Dashboard → Combos`) nó, ó
+#6760 i leith, in aghaidh an teaglaim ródaithe sa liosta "Assign to routing" ag
+`Dashboard → Context & Cache → Compression Combos`, díreach in aice leis an ticbhosca sannadh
+píblíne atá doiciméadaithe thuas. Coinníonn an dá chomhéadan na sonraí tríd an gcríochphointe céanna
+`PUT /api/combos/{id}`.
 
-### Sárú de réir iarratais
+### Sárú in aghaidh na hiarrata
 
-Seol ceanntásc iarratais `x-omniroute-compression` chun an plean comhbhrúite a shárú d'iarratas
-amháin. Tá an tosaíocht is airde aige — sáraíonn sé sárú an teaglama ródaithe, an phróifíl ghníomhach,
-an t-uathspreagadh, agus socrú Default an phainéil. Déantar neamhaird de luachanna anaithnide (ní dhiúltaítear
-don iarratas riamh) agus rialaíonn an máistirlasc domhanda gach rud fós: nuair atá comhbhrú múchta go
-domhanda, ní féidir leis an gceanntásc é a chasadh air. Luachanna:
+Seol ceanntásc na hiarrata `x-omniroute-compression` chun an plean comhbhrúite d’iarratas aonair a
+shárú. Tá an tosaíocht is airde aige — sáraíonn sé sárú an teaglaim-ródaithe, an phróifíl
+ghníomhach, an truicear uathoibríoch agus an Réamhshocrú sa phainéal. Déantar neamhaird de luachanna
+anaithnide (ní dhiúltaítear don iarratas riamh) agus rialaíonn an máistir-lasc domhanda gach rud fós:
+nuair a bhíonn comhbhrú múchta go domhanda, ní féidir leis an gceanntásc é a chur ar siúl. Luachanna:
 
-| Luach         | Éifeacht                                                                                                                    |
-| ------------- | --------------------------------------------------------------------------------------------------------------------------- |
-| `off`         | Gan aon chomhbhrú don iarratas seo.                                                                                         |
-| `default`     | Próifíl Default a dhíorthaítear ón bpainéal (déantar neamhaird den phróifíl ghníomhach). Fágtar innill chaillteacha múchta. |
-| `safe`        | Mar a bheadh an ceanntásc fágtha ar lár: dídhúbláil agus fillte bánspáis amháin.                                            |
-| `allow-lossy` | Coinnigh plean oibreora an iarratais seo, lena n-áirítear achoimrí, scagairí ábharthachta, agus athscríobh stíle.           |
-| `engine:<id>` | Inneall aonair nuair atá sé cumasaithe, e.g. `engine:rtk`. Seo é an rogha isteach de réir iarratais don inneall sin.        |
-| `<combo>`     | Teaglama ainmnithe, meaitseáilte de réir ainm (gan beann ar chás) ar dtús, agus ansin de réir aitheantais.                  |
+| Luach         | Éifeacht                                                                                                                                   |
+| ------------- | ------------------------------------------------------------------------------------------------------------------------------------------ |
+| `off`         | Gan aon chomhbhrú don iarratas seo.                                                                                                        |
+| `default`     | An phróifíl Réamhshocraithe a dhíorthaítear ón bpainéal (déanann sé neamhaird den phróifíl ghníomhach). Fágtar innill chaillteacha múchta. |
+| `safe`        | Mar an gcéanna le gan an ceanntásc a chur san áireamh.                                                                                     |
+| `allow-lossy` | Coinníonn sé plean oibreora an iarratais seo, lena n-áirítear achoimrí, scagairí ábharthachta agus athscríobh stíle.                       |
+| `engine:<id>` | Inneall aonair nuair atá sé cumasaithe, e.g. `engine:rtk`. Is é seo an rogha ghníomhachtaithe in aghaidh na hiarrata don inneall sin.      |
+| `<combo>`     | Teaglaim ainmnithe, a mheaitseáiltear de réir ainm (gan idirdhealú idir cásanna) ar dtús, agus ansin de réir aitheantóra.                  |
 
-Gan `allow-lossy`, `engine:<id>`, nó teaglama ainmnithe, ní chuirtear innill chaillteacha i bhfeidhm.
-Faigheann an t-iarratas dídhúbláil seisiúin agus fillte bánspáis fós nuair atá comhbhrú ar siúl.
+Gan `allow-lossy`, `engine:<id>` nó teaglaim ainmnithe, ní chuirtear innill chaillteacha i bhfeidhm.
+Nuair a dhéantar Réamhshocrú caillteach, truicear uathoibríoch nó sárú ródaithe a íosghrádú,
+coinníonn OmniRoute na céimeanna aitheanta gan chaillteanas ón bpíblíne chruachta chumraithe san
+ord cumraithe. Titeann sé siar ar `session-dedup → lite` ach amháin nuair nach maireann aon chéim
+chumraithe gan chaillteanas.
 
-Seoltar an plean a cuireadh i bhfeidhm ar ais i gceanntásc freagartha `X-OmniRoute-Compression: <mode>; source=<source>`,
-áit a bhfuil `<source>` ar cheann de `request-header`, `routing-override`, `active-profile`,
-`auto-trigger`, `default`, nó `off`.
+Taispeánann réamhamharc **Píblíne éifeachtach** phainéal na Socruithe an plean gnáth ag sos.
+Nuair is féidir le truicear uathoibríoch rith, taispeánann an réamhamharc céanna a phíblíne
+éifeachtach choinníollach freisin, ionas go bhfanfaidh réiteach an phainéil agus réiteach an
+runtime gan cheanntásc ailínithe.
+
+Cuirtear an plean feidhmithe ar ais sa cheanntásc freagartha
+`X-OmniRoute-Compression: <mode>; source=<source>`, áit a bhfuil `<source>` ar cheann de
+`request-header`, `routing-override`, `active-profile`, `auto-trigger`, `default` nó `off`.
 
 ### API
 
 ```bash
-# Faigh na socruithe comhbhrúite
+# Faigh socruithe comhbhrúite
 curl http://localhost:20128/api/settings/compression
 
-# Nuashonraigh na socruithe comhbhrúite
+# Nuashonraigh socruithe comhbhrúite
 curl -X PUT http://localhost:20128/api/settings/compression \
   -H "Content-Type: application/json" \
   -d '{"defaultMode":"stacked","autoTriggerMode":"stacked","autoTriggerTokens":32000}'
 
-# Réamhamharc ar phálasta sonrach RTK/cruachta
+# Réamhamharc ar phálasta sonrach RTK/stacked
 curl -X POST http://localhost:20128/api/compression/preview \
   -H "Content-Type: application/json" \
   -d '{"mode":"rtk","messages":[{"role":"tool","content":"npm test output here"}]}'
 
-# Liostaigh pacáistí scagairí RTK
+# Liostaigh pacáistí scagaire RTK
 curl http://localhost:20128/api/context/rtk/filters
 
-# Tástáil RTK go díreach le meiteashonraí roghnacha ordaithe
+# Tástáil RTK go díreach le meiteashonraí roghnacha orduithe
 curl -X POST http://localhost:20128/api/context/rtk/test \
   -H "Content-Type: application/json" \
   -d '{"command":"npm test","text":"FAIL tests/example.test.ts\nError: boom"}'
@@ -329,38 +332,26 @@ Tá mód RTK spreagtha ag **[RTK - Rust Token Killer](https://github.com/rtk-ai/
 
 ---
 
-## Ardchórais Chomhbhrúite
+## Ardchórais Chomhbhrú
 
-Taobh amuigh de na 7 mód a bhfuil cur síos orthu thuas (glacann an fhoinse leis na móid `codex-responses` agus
-`omniglyph` freisin, nach gclúdaítear sa treoir seo), clúdaíonn na rannáin thíos gnéithe
-a oibríonn laistigh de na móid sin nó in éineacht leo: is iad Comhbhrú Torthaí Uirlise agus Aosú Forchéimnitheach
-céimeanna 1 agus 2 den inneall ionsaitheach (mód Aggressive agus céim `aggressive` de
-phíblíne chruachta), is í an Phíblíne Chruachta an chaoi a ritheann mód Stacked, agus déanann Comhbhrú atá Feasach ar Thaisce
-`aggressive` agus `ultra` a íosghrádú go `standard` do sholáthraithe taisceála fad a bhíonn comhbhrú
-ar siúl, agus is treoracha roghnacha leid chórais iad Mód Aschuir Caveman agus Stíleanna Aschuir,
-a bhíonn múchta de réir réamhshocraithe, a mhúnlaíonn aschur na samhla in ionad an t-iarratas a chomhbhrú.
+Taobh amuigh de na modhanna 7 a thuairiscítear thuas (glacann an fhoinse freisin le modhanna `codex-responses` agus `omniglyph`, rud nach gclúdaíonn an treoir seo), clúdaíonn na hailt thíos gnéithe a oibríonn taobh istigh nó taobh leis na modhanna sin: Comhbhrú Toradh Uirlisí agus Aosú Forásach céimeanna 1 agus 2 den inneall ionsaitheach (Mód ionsaitheach agus céim `aggressive` de phíblíne cruachta), is é an Píblíne Cruachta Comhbhrúite agus Stack-A ritheann Compression Stacked, `ultra` `aggressive` `standard` do sholáthraithe taisceadh agus an comhbhrú ar siúl, agus is treoracha rogha an diúltaithe don chóras leid iad Caveman Mód Aschuir agus Stíleanna Aschuir, de réir réamhshocraithe, a mhúnlaíonn aschur an mhúnla seachas an t-iarratas a chomhbhrú.
 
-### Comhbhrú atá Feasach ar Thaisce
+### Comhbhrú Cache-Aware
 
-Tacaíonn roinnt soláthraithe (amhail Anthropic le taisceáil leid) le **taisceáil leid**,
-rud a ligeann dóibh codanna den leid a chur i dtaisce chun costais agus aga folaigh a laghdú. Nuair
-a bhíonn taisceáil cumasaithe, is féidir le comhbhrú ionsaitheach **dochar** a dhéanamh don fheidhmíocht
-toisc go n-athraíonn sé na comharthaí taiscthe, rud a neamhbhailíonn an taisce.
+Tacaíonn roinnt soláthraithe (cosúil le Anthropic le taisceadh pras).** taisceadh pras** , a ligeann dóibh codanna den phras a thaisceadh chun costais agus latency a laghdú. Nuair a bhíonn caching cumasaithe, is féidir le comhbhrú ionsaitheach i ndáiríre** gortaítear** feidhmíocht toisc go n-athraíonn sé na comharthaí i dtaisce, rud a fhágann go bhfuil an taisce neamhbhailí.
 
-Réitíonn an modúl `cachingAware.ts` é seo trí **chomhthéacs taisceála a bhrath** agus
-**an straitéis chomhbhrúite a choigeartú** dá réir.
+Réitíonn an modúl `cachingAware.ts` é seo trí** comhthéacs taisceadh a bhrath** agus** an straitéis comhbhrú a choigeartú** dá réir.
 
-#### An chaoi a n-oibríonn sé
+#### Conas a oibríonn sé
 
-1. **Braith comhthéacs taisceála** — Scanann sé corp an iarratais le haghaidh marcóirí `cache_control`
-2. **Sainaithin soláthraithe taisceála** — Seiceálann sé an dtacaíonn an spriocsholáthraí le taisceáil
-3. **Coigeartaigh an straitéis** — Íosghrádaíonn sé `aggressive`/`ultra` go `standard` do sholáthraithe taisceála
-4. **Scipeáil leid an chórais** — Is gnách go mbíonn leideanna córais i dtaisce, mar sin ná comhbhrúigh iad
+1. **Braith comhthéacs taisce** — Scanann an comhlacht iarratais le haghaidh marcóirí `cache_control`
+2. **Sainaithin soláthraithe taisce** — Seiceálann sé an dtacaíonn an soláthraí sprice le taisceadh
+3. **Coigeartaigh straitéis** — Íosghrádú `aggressive`/`ultra` go `standard` do sholáthraithe taisce
+4. **Léim an córas leid** — De ghnáth cuirtear leideanna córais i dtaisce, mar sin ná déan iad a chomhbhrú
 
-Tugann an cúntóir straitéise bratach `deterministicOnly` ar ais freisin, ach ní úsáideann tógálaí an phlean
-ach an straitéis — ní léann aon rud níos faide síos an sruth an bhratach faoi láthair.
+Tugann cúntóir na straitéise bratach `deterministicOnly` ar ais freisin, ach ní itheann an tógálaí plean ach an straitéis — ní léann aon rud le sruth an bhratach inniu.
 
-#### Sampla cóid
+#### Sampla cód
 
 ```ts
 import {
@@ -371,7 +362,7 @@ import {
 const body = {
   model: "anthropic/claude-sonnet-4.5",
   messages: [{ role: "user", content: "Hello" }],
-  cache_control: { type: "ephemeral" }, // ← Marcóir taisce
+  cache_control: { type: "ephemeral" }, // ← Cache marker
 };
 
 const ctx = detectCachingContext(body, { provider: "anthropic" });
@@ -381,30 +372,27 @@ const strategy = getCacheAwareStrategy("aggressive", ctx);
 // → { strategy: "standard", skipSystemPrompt: true, deterministicOnly: true }
 ```
 
-#### Cathain is ceart é a úsáid
+#### Cathain a úsáid
 
-Bíonn comhbhrú atá feasach ar thaisce **ar siúl i gcónaí** — ní gá aon chumraíocht. Cuirtear i ngníomh é aon uair
-a bhíonn comhbhrú ar siúl agus a thacaíonn an spriocsholáthraí le taisceáil leid (Anthropic, OpenAI,
-srl.); ní theastaíonn marcóirí sainráite `cache_control` — is leor soláthraí taisceála leis féin
-chun an t-íosghrádú a spreagadh, agus ní dhéanann marcóirí leo féin é riamh (cuireann brath marcóirí sonraí ar fáil do theiliméadracht taisce,
-ní don chinneadh straitéise).
+Tá comhbhrú Cache-eolas** i gcónaí ar** — níl aon chumraíocht ag teastáil. Tosaíonn sé isteach nuair a bhíonn an comhbhrú ar siúl agus tacaíonn an soláthraí sprice le taisceadh pras (Anthropic, OpenAI, etc .); níl gá le marcóirí sainráite `cache_control` — cuireann soláthraí taisce ina n-aonar an t-íosghrádú i bhfeidhm, agus ní dhéanann marcóirí leo féin riamh (cothaíonn braite marcóirí teiliméadracht taisce, ní cinneadh na straitéise).
 
-### Aosú Forchéimnitheach
+Ní áirítear OpenRouter mar sholáthraí taisce ach amháin le haghaidh samhlacha `anthropic/*` : coinníonn iarratais ar Chód Claude a gcuid brisphointí `cache_control` (4 ar a mhéad) agus cosnaíonn an garda an réimír, agus fanann gach teaghlach OpenRouter eile (`openai/`, `google/`, `qwen/`, ...) stripped agus unguarded.
 
-Cruinníonn comhráite fada go leor babhtaí teachtaireachtaí, ach éiríonn babhtaí níos sine níos lú
-ábhartha. **Díghrádaíonn an modúl `progressiveAging.ts` teachtaireachtaí de réir achar an bhabhta**
-(achar tomhaiste ó dheireadh an chomhrá). Leis na réamhshocruithe atá seolta
-(`verbatim: 2, light: 2, moderate: 3`):
+#### Cobhsaíocht réimír (briseadh rollta)
 
-- **An 2 sheal dheireanacha (fad ≤ 2)**: Coinnítear focal ar fhocal iad
-- **Fad 3**: Comhbhrú uaimheora (líontóirí a bhaint)
-- **Fad 4+**: Déantar achoimre ar theachtaireachtaí an chúntóra; laghdaítear teachtaireachtaí an úsáideora go dtí a gcéad
-  líne, le huasmhéid 120 carachtar; fágtar róil eile gan athrú. Coinnítear leideanna córais, teachtaireachtaí atá aosaithe
-  cheana agus an teachtaireacht úsáideora is déanaí focal ar fhocal i gcónaí, beag beann ar an bhfad.
-  Ní chaitear aon rud amach go hiomlán, agus ní féidir an banda `light`
-  a bhaint amach leis na réamhshocruithe a sheoltar (`light` cothrom le `verbatim`).
+Meaitseálann soláthraí réimír i dtaisce le hinneachar, ní de réir an áit a shuíonn an brisphointe — ach socraíonn an brisphointe cén réimír atá i dtaisce** ar chor ar bith** . Nuair a bhogann cliant a bhriseadh pointe gach cas (marcaíonn Claude Cód an teachtaireacht ón dara go dtí an ceann deireanach), cruthaíonn claochlú a iompraíonn go héagsúil ar bhloc marcáilte corp a athraíonn a luath-theachtaireachtaí de réir mar a théann an marcóir chun cinn. Ní mheaitseálann an soláthraí ansin ach suas go dtí an brisphointe deiridh a mheaitseálann — fós de ghnáth, an system prompt — agus ath-bhilleálann sé gach rud ina dhiaidh.
 
-#### Sampla cóid
+Mar sin ní mór don chomhbhrú fanacht a** feidhm íon an ábhair** : Is meiteashonraí `cache_control` a iompraítear trí gan teagmháil, gan chúis le bac a chur ar bhloc. Ceanglaíonn an riail sin na hinnill in aghaidh na teachtaireachta; `session-dedup` (ábhar seolta cheana féin sa seisiún seo), `read-lifecycle` (ach amháin tar éis baint ag read/write níos déanaí an cosán céanna) agus dul in aois forásach (achar cas) nach feidhmeanna na teachtaireachta amháin, agus sin an fáth go bhfuil na IDs lasmuigh den meamram cinntitheach whitelist (`open-sse/services/compression/resultMemo.ts:59`). Déanann `open-sse/services/compression/engines/rtk/index.ts` `tool_result` marcáilte a chomhbhrú díreach cosúil le ceann neamhmharcáilte ar an gcúis seo (aischéimniú: `tests/unit/compression/rtk-cache-control-preserve.test.ts`), agus forfheidhmíonn an crios beo (`liveZone.ts`) an riail chéanna leibhéal amháin suas trí réimír reoite, beart-cobhsaí a athúsáid agus gan ach marcóirí an iarratais reatha a fhorleagan.
+
+### Aosú Forásach
+
+Carnann comhráite fada go leor casadh teachtaireachtaí, ach ní bhíonn baint chomh hábhartha céanna ag casadh níos sine. An modúl `progressiveAging.ts`** díghrádaíonn teachtaireachtaí de réir achair sealaíochta** (an t-achar tomhaiste ó dheireadh an chomhrá). Leis na réamhshocruithe seolta (`verbatim: 2, light: 2, moderate: 3`):
+
+- **2 chasadh deiridh (fad ≤ 2)** : coinnithe focal ar fhocal
+- **Fad 3** : Comhbhrú Caveman (a bhaint filler)
+- **Fad 4 +** : Teachtaireachtaí cúnta achoimre; laghdaíodh teachtaireachtaí úsáideora go dtí an chéad líne, le 120 carachtar ar a mhéid; róil eile gan teagmháil. Coinnítear leideanna córais, teachtaireachtaí atá imithe in aois cheana féin agus an teachtaireacht úsáideora is déanaí focal ar fhocal i gcónaí beag beann ar achar. Ní scaoiltear aon rud amach go hiomlán, agus ní féidir teacht ar an mbanda `light` leis na mainneachtainí seolta ( is ionann `light` agus `verbatim`).
+
+#### Sampla cód
 
 ```ts
 import { applyAging } from "@omniroute/open-sse/services/compression/progressiveAging";
@@ -413,67 +401,47 @@ const messages = [
   { role: "system", content: "You are a helpful assistant" },
   { role: "user", content: "What is 2+2?" },
   { role: "assistant", content: "4" },
-  // ... 50 seal eile ...
+  // ... 50 more turns ...
 ];
 
 const { messages: aged, saved } = applyAging(messages, {
-  verbatim: 3, // na 3 sheal dheireanacha: focal ar fhocal
-  light: 8, // fad <= 8: comhbhrú éadrom
-  moderate: 20, // fad <= 20: comhbhrú uaimheora
-  fullSummary: 5, // éilíonn an cineál é, ach ní léann an cód bandála é
-  // fad > 20: achoimrithe (cúntóir) / coinnítear an chéad líne (úsáideoir)
+  verbatim: 3, // last 3 turns: verbatim
+  light: 8, // distance <= 8: lite compression
+  moderate: 20, // distance <= 20: caveman compression
+  fullSummary: 5, // required by the type, not read by the banding code
+  // distance > 20: summarized (assistant) / first line kept (user)
 });
 
-// saved = líon na dtóicean a sábháladh
+// saved = number of tokens saved
 ```
 
-#### Cathain ba cheart é a úsáid
+#### Cathain a úsáid
 
-Bíonn aosú forchéimnitheach **ar siúl i gcónaí** don mhód `aggressive` — is é céim 2 de
-`compressAggressive()` é. Ní ritheann an mód Ultra é. Tá sé thar a bheith éifeachtach do:
+Tá dul in aois forásach** i gcónaí ar** le haghaidh modh `aggressive` — is céim 2 de `compressAggressive()` é . Ní ritheann mód Ultra é. Tá sé éifeachtach go háirithe do:
 
-- Seisiúin fhada códúcháin
-- Comhráite a mhaireann roinnt laethanta
-- Sreafaí oibre gníomhairíocha ina mbíonn go leor glaonna uirlise
+- Seisiúin códaithe fadtréimhseacha
+- Comhráite il-lae
+- Sreafaí oibre gníomhaireach le go leor glaonna uirlisí
 
-### Mód Aschuir Uaimheora
+### Mód Aschuir Caveman
 
-Cuireann mód aschuir uaimheora **treoracha leid chórais** leis a iarrann ar an tsamhail féin
-aschur gonta a thabhairt — iarrann an leibhéal `lite` freagraí gonta a choinníonn abairtí iomlána, iarrann `full`
-uirthi “freagairt go gonta amhail uaimheoir cliste”, agus iarrann `ultra` aschur teileagrafach;
-ní dhéanann na treoracha ach iarraidh, ní féidir leo é a ráthú. Faigheann iarratais iad trí
-`applyOutputStyles()` (`open-sse/services/compression/outputStyles/apply.ts`):
-réitíonn `open-sse/handlers/chatCore.ts` an roghnú ar dtús leis an scim chomhoiriúnachta siarghabhálaí
-(`resolveOutputStyleSelection()` in
-`open-sse/services/compression/outputStyles/backCompat.ts`), a mhapálann, fad atá `outputStyles`
-folamh, `cavemanOutputMode` cumasaithe chuig an stíl aschuir `terse-prose` ag
-`cavemanOutputMode.intensity` (féach Comhoiriúnacht siar thíos); úsáidtear roghnú `outputStyles`
-nach bhfuil folamh mar atá, agus ní bhíonn aon éifeacht ansin ag `cavemanOutputMode.enabled` ná ag
-`intensity`, agus leantar dá lasc `autoClarity` a chur i bhfeidhm. Coinníonn `outputMode.ts`
-téacsanna na dtreoracha (`CAVEMAN_INSTRUCTION_BY_LANGUAGE`), an seachbhóthar inneachair agus an
-cúntóir socrúcháin a úsáideann an t-instealladh; níl aon ghlaoiteoir táirgeachta ag a insteallóir
-`applyCavemanOutputMode()` féin.
+Cuireann mód aschuir Caveman leis** treoracha leid córais** a iarrann an tsamhail féin le haghaidh aschur terse — iarrann an leibhéal `lite` freagraí gonta a choimeádann abairtí iomlána, iarrann `full` air "freagra terse cosúil le caveman cliste", agus iarrann `ultra` aschur teileagrafach; ní iarrann treoracha ach, ní féidir leo ráthaíocht a thabhairt dó. Faigheann iarratais iad trí `applyOutputStyles()` (`open-sse/services/compression/outputStyles/apply.ts`): réitíonn `open-sse/handlers/chatCore.ts` an roghnú ar dtús leis an shim cúl-chomhoiriúnach (`resolveOutputStyleSelection()` in `open-sse/services/compression/outputStyles/backCompat.ts`), a, cé go bhfuil `outputStyles` folamh, mapálann `cavemanOutputMode` cumasaithe chuig an stíl aschuir `terse-prose` ag `cavemanOutputMode.intensity` (féach Back-compat thíos); úsáidtear rogha `outputStyles` neamhfholamh mar atá, agus ansin níl aon éifeacht ag `cavemanOutputMode.enabled` agus `intensity`, cé go bhfuil feidhm ag a scorán `autoClarity` fós. Coinníonn `outputMode.ts` na téacsanna treoracha (`CAVEMAN_INSTRUCTION_BY_LANGUAGE`), seachbhóthar an ábhair agus an cúntóir socrúcháin a úsáideann an t-instealladh; níl aon ghlaoiteoir táirgeachta ag a injector `applyCavemanOutputMode()` féin.
 
 #### Conas a oibríonn sé
 
-Ní chomhbhrúnn an mód seo an t-ionchur. Cuireann sé bloc treoracha leis an leid chórais
-(féach Conas a oibríonn an t-instealladh thíos), agus ritheann aon mhód comhbhrú ionchuir a roghnaíodh don iarratas
-ina dhiaidh sin fós, ar an gcorp ina bhfuil an bloc anois. Roimh an gclásal comhroinnte
-teorainneacha a chríochnaíonn gach leibhéal, deir an leibhéal Béarla `full`:
+Ní dhéanann an mód seo an t-ionchur a chomhbhrú. Cuireann sé bloc treoracha leis an gcóras leid (féach Conas a oibríonn an t-instealladh thíos), agus ritheann aon mhodh comhbhrú ionchuir a roghnaíodh don iarratas ina dhiaidh sin, ar an gcorp a iompraíonn an bloc anois. Roimh chlásal na dteorainneacha comhroinnte a chríochnaíonn gach leibhéal, léann an leibhéal `full` Béarla:
 
-> “Freagair go gonta amhail uaimheoir cliste. Fág ailt (a/an/the), líontóirí (just/really/basically/actually/simply), cúirtéisí agus maolú cainte ar lár. Tá blúirí ceart go leor. Comhchiallaigh ghearra (big seachas extensive, fix seachas implement). Coinnigh gach substaint theicniúil, cód, earráid, URL agus aitheantóir díreach mar atá.”
+> msgstr "Freagair arís cosúil le caveman cliste. Buail ailt (a/an/the), filler (just/really/basically/actually/simply), pleasantries, fálaithe. Blúirí OK. Comhchiallaigh ghearr (mór gan a bheith fairsing, gan é a shocrú). Coinnigh gach substaint theicniúil, cód, earráidí, URLs, aitheantóirí cruinn."
 
-Oibríonn sé seo thar a bheith maith do:
+Oibríonn sé seo go háirithe go maith do:
 
-- Giniúint cóid (aschur níos gonta = níos lú tóicean)
-- Ceisteanna agus freagraí tapa (ní gá míniúcháin fhada)
-- Baiscphróiseáil (tréchur a uasmhéadú)
+- Giniúint cóid (aschur terser = níos lú comharthaí)
+- Ceisteanna agus Freagraí Tapa (níl gá le míniúcháin mhionsonraithe)
+- Próiseáil baisc (tríchur a uasmhéadú)
 
-#### Cathain ba cheart é a úsáid
+#### Cathain a úsáid
 
-Tá mód aschuir uaimheora **roghnach**. Agus comhbhrú ar siúl (`enabled: true`, an máistirlasc
-ar an leathanach Socruithe Comhbhrú), cuir ar siúl é le `cavemanOutputMode.enabled`; roghnaíonn `intensity`
-`lite`, `full` nó `ultra`:
+Tá modh aschuir Caveman** rogha an diúltaithe** . Agus comhbhrú ar siúl (`enabled: true`, an máistir scoránaigh ar an leathanach Socruithe Comhbhrúite), cuir ar siúl é le `cavemanOutputMode.enabled`; Roghnaíonn `intensity` `lite`, `full` nó `ultra`:
 
 ```json
 {
@@ -485,95 +453,46 @@ ar an leathanach Socruithe Comhbhrú), cuir ar siúl é le `cavemanOutputMode.en
 }
 ```
 
-Socraíonn lasc **Mód Aschuir** teaglama comhbhrú (`outputMode`, agus an leibhéal in `outputModeIntensity`)
-an lasc céanna do na hiarratais lena mbaineann an teaglama sin, agus scríobhann uirlis MCP
-`omniroute_set_compression_engine` é trína hargóint Boole `outputMode`.
-Bíonn tosaíocht ag roghnú `outputStyles` nach bhfuil folamh ar an lasc seo. Sa
-deais, insteallann cumasú na stíle aschuir **Prós gonta** an bloc céanna (féach Stíleanna
-Aschuir thíos).
+A teaglama comhbhrú** Mód Aschuir** socraíonn scoránaigh (`outputMode`, leibhéal i `outputModeIntensity`) an lasc céanna do na hiarratais a bhaineann le teaglama, agus scríobhann an uirlis `omniroute_set_compression_engine` MCP trína argóint boolean `outputMode` é. Bíonn tosaíocht ag rogha neamhfholamh `outputStyles` ar an lasc seo. Sa phainéal, ag cur ar chumas an** prós Terse** instealladh stíl aschuir an bloc céanna (féach Stíleanna Aschuir thíos).
 
 ### Stíleanna Aschuir (catalóg)
 
-Is é mód aschuir uaimheora thuas an **chonaire oidhreachta aon stíle**. Ghinearáltaigh Céim 4 é
-ina chatalóg de stíleanna aschuir inchumtha: `OUTPUT_STYLE_CATALOG` in
-`open-sse/services/compression/outputStyles/catalog.ts`. Is treoir leid chórais í gach stíl
-a iarrann ar an tsamhail féin aschur níos saoire a thabhairt; is féidir stíleanna a chumasú
-le chéile agus instealltar iad in ord na catalóige.
+Is é modh aschuir Caveman thuas an** cosán aon-stíl oidhreachta** . Rinne Céim 4 ginearálú isteach i gcatalóg de stíleanna aschuir in-chomhdhéanta: `OUTPUT_STYLE_CATALOG` in `open-sse/services/compression/outputStyles/catalog.ts`. Is treoir chóras-leid é gach stíl a iarrann aschur níos saoire ar an tsamhail féin; is féidir stíleanna a chumasú le chéile agus iad a instealladh in ord catalóige.
 
-| Stíl                                              | `id`          | Cad a dhéanann sé                                                                                                                                                                                                               | Teangacha treoracha                               |
-| ------------------------------------------------- | ------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------- |
-| Prós gonta                                        | `terse-prose` | Fág focail líonta/ailt/fálú ar lár; coinnigh an tsubstaint theicniúil beacht. An téacs céanna leis an seanmhód aschuir caveman (tagartha, gan é a athchlóscríobh).                                                              | en, pt-BR, es, de, fr, it, ru, zh, ja, id, vi     |
-| Níos lú cód                                       | `less-code`   | Dréimire YAGNI: an t-athrú oibre is lú, gan astarraingtí nár iarradh.                                                                                                                                                           | en, pt-BR, es, de, fr, it, ru, zh, ja, id, vi     |
-| Eireaball capaill (forbróir sinsearach leisciúil) | `ponytail`    | "Is é an cód is fearr an cód nár scríobhadh riamh": athúsáid > athscríobh, bunchúis > siomptóm, an difríocht oibre is giorra.                                                                                                   | en, pt-BR, es, de, fr, it, ru, zh, ja, id, vi     |
-| Tá ADHD orm (gníomh ar dtús)                      | `i-have-adhd` | Gníomh ar dtús (ordú/conair/blúire roimh phrós), céimeanna uimhrithe teoranta, AON chéad chéim nithiúil eile, gan bhrollach/achoimre/clabhsúr. Oiriúnaithe ó [ayghri/i-have-adhd](https://github.com/ayghri/i-have-adhd) (MIT). | en, pt-BR, es, de, fr, it, ru, zh, ja, id, vi     |
-| CJK gonta (文言)                                  | `terse-cjk`   | Freagra `full`/`ultra` i Sínis Chlasaiceach (文言); ní iarrann `lite` ach freagraí gairide gan focail fheidhme, cúirtéisí ná maisiú.                                                                                            | zh (teoranta de réir logchaighdeáin, féach thíos) |
+| Stíl                                | `id`            | Cad a dhéanann sé                                                                                                                                                                                                                                                                                 | Teangacha teagaisc                           |
+| ----------------------------------- | --------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | -------------------------------------------- |
+| prós Terse                          | `terse-prose`   | Buail filler/articles/hedging; coinnigh an tsubstaint theicniúil cruinn. Téacs céanna le modh aschuir an caveman oidhreachta (tagartha, ní athchlóscríofa).                                                                                                                                       | ga, pt-BR, es, de, fr, é, ru, zh, ja, id, vi |
+| Lúide cód                           | `less-code`     | dréimire YAGNI : an t-athrú oibre is lú, gan aon astarraingtí gan iarraidh.                                                                                                                                                                                                                       | ga, pt-BR, es, de, fr, é, ru, zh, ja, id, vi |
+| Ponytail (dev sinsearach leisciúil) | `ponytail`      | "Is é an cód is fearr an cód nár scríobhadh riamh": athúsáid > athscríobh, bunchúis > symptom, difr oibre is giorra.                                                                                                                                                                              | ga, pt-BR, es, de, fr, é, ru, zh, ja, id, vi |
+| Tá ADHD (gníomh ar dtús) agam       | `i-have-adhd`   | Gníomh ar dtús (command/path/snippet roimh an bprós), céimeanna teorann uimhrithe, an chéad chéim eile ONE nithiúla, gan preamble/recap/closers. Arna chur in oiriúint ó [ayghri/i-have-adhd](https://github.com/ayghri/i-have-adhd) (MIT).                                                       | ga, pt-BR, es, de, fr, é, ru, zh, ja, id, vi |
+| Scagaire antislop UI                | `antislop-ui`   | Caithfidh gach teicníocht amhairc pas a fháil i dtástáil chuspóra (ordlathas, féiniúlacht, inléiteacht); gan aon gradients/glass/glow réamhshocraithe , pailéad caipínithe, gan aon leagan amach teimpléid. Cuireann an dá stíl antislop teorainn gan aon mhairbh rialaithe / gan éileamh déanta. | ga, pt-BR, es, de, fr, é, ru, zh, ja, id, vi |
+| Cóip antislop agus scagaire daonna  | `antislop-copy` | Cóip shonrach (gan em dash, CTAs cineálach , buzzwords, dúntóirí chatbot, fíricí invented) móide rialacha daoine: codarsnacht WCAG AA, fócas infheicthe, sroicheann méarchláir, stáit empty/loading/error, reflow soghluaiste.                                                                    | ga, pt-BR, es, de, fr, é, ru, zh, ja, id, vi |
+| Terse CJK (文言)                    | `terse-cjk`     | freagra `full`/`ultra` i Sínis Chlasaiceach (文言); Ní iarrann `lite` ach freagraí gairide gan focail fheidhme, taitneamhacha nó maisiúcháin.                                                                                                                                                     | zh (le geata áitiúil, féach thíos)           |
 
-Tagann trí leibhéal déine le gach stíl — `lite`, `full`, `ultra` — agus críochnaíonn gach leibhéal
-leis an gclásal teorainneacha comhroinnte (`SHARED_BOUNDARIES` in `outputMode.ts`), a
-choinníonn bloic chóid, conairí comhaid, orduithe, earráidí agus URLanna beacht. Cuireann téacsanna leibhéil
-`terse-prose` agus `terse-cjk` aitheantóirí leis an liosta sin.
+Longa gach stíl trí leibhéal déine — `lite`, `full`, `ultra` — agus críochnaíonn gach leibhéal leis an gclásal teorainneacha roinnte (`SHARED_BOUNDARIES` i `outputMode.ts`), a choimeádann bloic cód, cosáin comhaid, orduithe, earráidí agus URLs cruinn. Cuireann na téacsanna leibhéal `terse-prose` agus `terse-cjk` aitheantóirí leis an liosta sin.
 
-Tá `terse-cjk` teoranta don logchaighdeán `zh` in dhá áit. Ní thaispeánann an leathanach Socruithe Comhbhrúite
-a ró ach amháin nuair is í an tSínis (`zh-CN` nó `zh-TW`) teanga chomhéadain úsáideora an deais, agus
-ní insteallann `applyOutputStyles()` é ach amháin nuair is é `zh` teanga réitithe na hiarrata (féach Roghnú
-teanga thíos). Ní ghlanann folú an ró rogha `terse-cjk` atá sábháilte:
-glacann API na socruithe le haon aitheantas stíle, agus coinnítear é nuair a shábháiltear stíleanna eile ar an leathanach. Ag
-am iarrata, is é seiceáil teanga `applyOutputStyles()` an t-aon gheata logchaighdeáin.
+Tá geata áitiúil ag `terse-cjk` chuig `zh` in dhá áit. Ní liostaíonn an leathanach Socruithe Comhbhrúite a ró ach amháin nuair is Sínis (`zh-CN` nó `zh-TW`) í an deais deais UI, agus ní instealladh `applyOutputStyles()` ach amháin nuair is `zh` teanga réitithe an iarratais (féach Roghnú teanga thíos). Má cheiltítear an tsraith, ní ghlanann sé rogha `terse-cjk` atá sábháilte: glacann API leis na socruithe le haon aitheantas stíle, agus coinníonn sábháil stíleanna eile ar an leathanach é. Ag am iarratais, is é an t-aon gheata locale an seiceáil teanga `applyOutputStyles()`.
 
-#### Conas a oibríonn an t-instealladh
+#### Conas a oibríonn instealladh
 
-Réitíonn `applyOutputStyles()` (`open-sse/services/compression/outputStyles/apply.ts`)
-an rogha in aghaidh na catalóige (fágtar aitheantais anaithnide agus stíleanna nach meaitseálann an logchaighdeán
-ar lár, agus ní earráid é sin riamh; má réitítear rogha go stíl ar bith, fágtar an corp
-gan athrú agus scipeáiltear é mar `no_styles`), comhcheanglaíonn sé na treoracha roghnaithe in ord na
-catalóige,
-iarcheanglaíonn sé an clásal teorainneacha **uair amháin** (mar aon leis an gclásal sábháilteachta, `SAFETY_BOUNDARIES` nó a
-aistriúchán, nuair a roghnaítear `less-code` nó `ponytail`), agus tosaíonn sé an bloc le
-haon mharcóir idéimpitéinseachta amháin (`[OmniRoute Output Styles]`), ionas nach ndéantar aon rud má chuirtear i bhfeidhm arís é. Nuair
-atá aistriúchán ag an teanga réitithe (féach Roghnú teanga thíos), instealltar an treoir
-logánaithe in ionad an Bhéarla.
+réitíonn `applyOutputStyles()` (`open-sse/services/compression/outputStyles/apply.ts`) an roghnú in aghaidh na catalóige (tugtar aitheantais anaithnid agus stíleanna mímheaitseála logánaithe, ní earráid choíche; fágann rogha a shocraíonn gan stíl ar bith an corp a athrú, scipeáladh mar `no_styles`), comhcheanglaíonn sé na treoracha roghnaithe in ord catalóige, cuireann sé an clásal teorainneacha i gceangal leis** uair amháin** (móide an clásal sábháilteachta, `SAFETY_BOUNDARIES` nó a aistriúchán, nuair a roghnaítear `less-code` nó `ponytail` ), agus cuireann sé marcóir díomhaoineachta aonair (`[OmniRoute Output Styles]`) ar bun leis an mbloc , mar sin ní haon op é an bloc a chur i bhfeidhm. Nuair a bhíonn aistriúchán ag an teanga réitithe (féach Roghnú teanga thíos), cuirtear an teagasc logánaithe isteach in ionad an Bhéarla.
 
-I gcorp ina bhfuil eagar `messages` neamhfholamh, ritear an tseiceáil idéimpitéinseachta roimh
-an seachbhóthar ábhair: nuair atá an marcóir `[OmniRoute Output Styles]` sa réimse barrleibhéil
-`system` cheana féin (teaghrán nó eagar bloc ábhair) nó i dteachtaireacht chórais a bhfuil
-ábhar teaghráin inti, fágtar an corp gan athrú mar `already_applied` agus ní ritear aon seiceáil eochairfhocal.
-Seachas sin, seiceálann seachbhóthar ábhair (`shouldBypassCavemanOutputMode()` in
-`open-sse/services/compression/outputMode.ts`) téacs na dtrí theachtaireacht
-dheireanacha, beag beann ar a ról, agus scipeálann sé na stíleanna don seal iomlán nuair a mheaitseálann an téacs sin
-a eochairfhocail slándála, gnímh dho-aisiompaithe nó soiléirithe, nó seicheamh
-atá íogair d'ord: `first`, `then`, `after that`, `before`, `rollback` nó
-`backup` agus `delete`, `drop`, `migrate`, `deploy` nó
-`release` ina dhiaidh laistigh de 240 carachtar. Ritheann an seachbhóthar fad is atá an scorán **Auto-Clarity Bypass**
-(`cavemanOutputMode.autoClarity`, ar siúl de réir réamhshocraithe) ar siúl; má mhúchtar an scorán, scipeáiltear an
-tseiceáil eochairfhocal.
+Ritheann an tseiceáil iempotency roimh sheachbhóthar an ábhair. Má tá an marcóir `[OmniRoute Output Styles]` le feiceáil cheana féin sa réimse barrleibhéil `system`, teachtaireacht chórais le hábhar teaghrán, nó an réimse Freagraí `instructions` don fhormáid iarratais chomhfhreagrach, fágtar an corp gan athrú mar `already_applied`. Tá an** Seachbhóthar Auto-Soiléireacht** seiceálann scoránaigh (`cavemanOutputMode.autoClarity`, ar aghaidh de réir réamhshocraithe) téacs úsáideora daonna le haghaidh eochairfhocail slándála, gníomhaíochta dochúlaithe, soiléirithe nó ord-íogair. Déanann sé scipeáil ar fhreagraí cúntóirí, aschur uirlisí, agus leas a bhaint as codanna `<system-reminder>` taobh istigh de théacs úsáideora. Sroicheann an téacs meabhrúcháin bunaidh an tsamhail fós. De réir réamhshocraithe déanann an téacs daonna is déanaí cinneadh ar gach cas. Le `cavemanOutputMode.cacheStableDecision` ar siúl (amach de réir réamhshocraithe; socraigh trí `PUT /api/settings/compression`) é, le hiarratas a bhfuil a sprioc ag tacú le taisceadh pras nó a iompraíonn marcóir taisce, ligeann sé don chéad leid daonna an rogha a shocrú don chomhrá. Coinníonn leideanna téacs níos déanaí an réimír córais chéanna agus teorainneacha sábháilteachta reatha na stíle. Má mhúchadh Auto-Soiléireacht ní scipeann an tseiceáil eochairfhocail. Ní féidir le hiarratais a iompraíonn na meáin instealladh stíle fós chun bunús ilmhódach a chaomhnú.
 
-Nuair a ligeann an seachbhóthar don seal dul ar aghaidh, cuireann `placeSystemInstruction()` (an comhad céanna), nach
-gcruthaíonn `messages[0]` nua riamh, an bloc sa chéad áit díobh seo a aimsíonn sé:
+Nuair a ligeann an seachbhóthar casadh le teachtaireachtaí tríd, úsáideann `placeSystemInstruction()` an chéad suíomh meaitseála:
 
-1. Teachtaireacht chórais tosaigh a bhfuil ábhar teaghráin inti: iarcheanglaítear an bloc i ndiaidh a téacs.
-2. An réimse barrleibhéil `system`: iarcheanglaítear an bloc i ndiaidh téacs teaghráin, nó
-   cuirtear leis mar bhloc téacs nua in eagar bloc ábhair é.
-3. An chéad teachtaireacht chórais níos déanaí a bhfuil ábhar teaghráin inti: iarcheanglaítear an bloc i ndiaidh a
-   téacs.
-4. Mura bhfuil aon cheann díobh thuas ann: cuirtear an bloc i dteachtaireacht chórais nua ag deireadh `messages`.
+1. Príomhtheachtaireacht chórais le hábhar teaghrán: cuirtear an bloc i gceangal i ndiaidh a théacs.
+2. An réimse barrleibhéil `system` : cuirtear an bloc i gceangal i ndiaidh téacs teaghrán, nó cuirtear é le sraith bloc inneachair mar bhloc nua téacs.
+3. An chéad teachtaireacht chórais níos déanaí le hábhar teaghrán: cuirtear an bloc i gceangal i ndiaidh a théacs.
+4. Iarratas Teachtaireachtaí Claude inchóire gan leid córais, le `cacheStableDecision` cumasaithe: coinníonn an réimse nua `system` barrleibhéil an bloc sa réimír.
+5. Iarratas ar Chríochnú Comhrá ar féidir a thaisce gan leid córais, le `cacheStableDecision` cumasaithe: coinníonn príomhtheachtaireacht chórais an bloc ag an suíomh céanna.
+6. Seachas sin cuir teachtaireacht chórais rianaithe i gceangal leis. Láimhseálann Claude translation é de réir bheartas córas cas an bhealaigh.
 
-I gcorp gan eagar `messages` (nó le ceann folamh), ní ritear aon seachbhóthar ábhair agus
-ní chuirtear réimse barrleibhéil `system` san áireamh. Iarcheanglaítear an bloc i ndiaidh théacs
-réimse teaghráin `instructions`, mura bhfuil an marcóir
-`[OmniRoute Output Styles]` sa réimse sin cheana féin, agus sa chás sin fágtar an corp gan athrú mar
-`already_applied`. Nuair nach bhfuil réimse teaghráin `instructions` sa chorp ach go bhfuil `input`
-(teaghrán nó eagar) ann, déantar `instructions` den bhloc, agus cuirtear é in ionad aon luach neamhtheaghráin
-a bhí sa réimse sin. Fágtar corp nach bhfuil réimse teaghráin `instructions` ná `input` teaghráin nó eagair
-ann gan athrú agus scipeáiltear é mar `no_messages`.
+Maidir le comhlacht Freagraí, seiceálann Auto-Soiléireacht an téad `input` nó casann an t-úsáideoir daonna in eagar `input`. Cuirtear an bloc i gceangal leis an téad `instructions`, nó éiríonn sé `instructions` má iompraíonn an corp `input` agus nach bhfuil sreangán `instructions` ann. Fágtar corp gan réimse `instructions` teaghrán ná sreang nó eagar `input` gan athrú agus ní mar `no_messages` é .
 
-#### Conas é a chumasú
+#### Conas a chumasú
 
-Sa deais: **Comhthéacs Comhbhrúite → Socruithe Comhbhrúite**
-(`/dashboard/context/settings`), sa rannán Stíleanna aschuir: ró amháin do gach stíl le
-lasc air/as agus roghnóir leibhéil. Instealltar stíleanna fad atá an comhbhrú féin ar siúl
-(máistirlasc an leathanaigh, `enabled`). Tá an lasc **Seachbhóthar Uathshoiléireachta** ar
-an leathanach **Caveman** (`/dashboard/context/caveman`), ina chárta **Mód Aschuir**.
-Go ríomhchláraitheach, coinníonn an chumraíocht chomhbhrúite an roghnúchán mar seo:
+Sa phainéal:** Comhthéacs Comhbhrú → Socruithe Comhbhrúite** (`/dashboard/context/settings`) , Roinn stíleanna aschuir: sraith amháin in aghaidh an stíl le scorán on/off agus roghnóir leibhéil. Instealladh stíleanna agus an comhbhrú féin ar siúl (scoránaigh máistir an leathanaigh, `enabled`). Tá an** Seachbhóthar Auto-Soiléireacht** Tá scoránaigh ar an** Fear Uaimh** leathanach (`/dashboard/context/caveman`), ina** Mód Aschuir** cárta. Go ríomhchláraithe, leanann an chumraíocht chomhbhrú leis an roghnú mar:
 
 ```json
 {
@@ -584,140 +503,50 @@ Go ríomhchláraitheach, coinníonn an chumraíocht chomhbhrúite an roghnúchá
 }
 ```
 
-Comhoiriúnacht siar: fad atá `outputStyles` folamh, mapálann an socrú oidhreachta
-`cavemanOutputMode.enabled` chuig `terse-prose` ag `cavemanOutputMode.intensity`.
-Tosaíonn an bloc ansin leis an marcóir `[OmniRoute Output Styles]`, san áit ar scríobh
-an t-insteallóir oidhreachta `applyCavemanOutputMode()` `[OmniRoute Caveman Output Mode]`.
-Faoin marcóir, meaitseálann an téacs an t-instealladh oidhreachta in en, pt-BR, es, de,
-fr, it, ru, id agus vi; in ja agus zh tá spás breise amháin ann roimh an gclásal teorann.
-Aistrítear `terse-prose` go pt-BR, es, de, fr, it, ru, zh, ja, id agus vi, mar sin faigheann
-iarratas arb é `hu` a theanga réitithe an téacs Béarla san áit ar úsáid an t-insteallóir
-oidhreachta a théacs Ungáirise.
+Back-compat: cé go bhfuil `outputStyles` folamh, leagann an oidhreacht `cavemanOutputMode.enabled` léarscáileanna go `terse-prose` ag `cavemanOutputMode.intensity`. Tosaíonn an bloc ansin leis an marcóir `[OmniRoute Output Styles]`, áit ar scríobh an t-instealladh oidhreacht `applyCavemanOutputMode()` `[OmniRoute Caveman Output Mode]`. Thíos an marcóir, meaitseálann an téacs an t-instealladh oidhreachta in en, pt-BR, es, de, fr, it, ru, id agus vi; in ja agus zh iompraíonn sé spás breise amháin roimh chlásal na dteorainneacha. Aistrítear `terse-prose` go pt-BR, es, de, fr, it, ru, zh, ja, id agus vi, mar sin faigheann iarratas arb é `hu` an teanga réitithe aige an téacs Béarla nuair a d’úsáid an instealladh oidhreachta a cheann Ungáiris.
 
-Roghnú teanga na stíle aschuir (`resolveOutputStyleLanguage()` in
-`outputStyles/apply.ts`): agus `languageConfig.enabled` ar siúl, samplálann `autoDetect`
-an teachtaireacht úsáideora is déanaí in eagar `messages` an iarratais a bhfuil téacs
-inti (ábhar teaghráin, nó `text` a codanna ábhair) agus ritheann sé brathadóir inneall
-Caveman (`detectCompressionLanguage()`) uirthi. Tugann an brathadóir `zh` ar ais do théacs
-ina bhfuil carachtair Han agus gan aon kana; thairis sin, tugann sé ar ais cibé ceann de
-`it`, `pt-BR`, `es`, `de`, `fr`, `ru`, `ja`, `hu` agus `id` a bhfuil an líon is mó
-meaitseálacha leid aige, agus `en` nuair nach meaitseálann aon cheann — faigheann téacs
-nach féidir leis a aicmiú Béarla, ní `defaultLanguage` riamh, agus ní bhraitear `vi`
-riamh cé go seoltar téacs `vi` leis na stíleanna. Coinníonn corp Responses API a
-shealanna in `input`, rud nach sampláiltear, mar sin faigheann sé `defaultLanguage`,
-agus Béarla ina dhiaidh sin. Nuair nach mbíonn téacs in aon teachtaireacht úsáideora
-in `messages`, nó nuair atá `autoDetect` as, cuirtear `defaultLanguage` i bhfeidhm,
-agus Béarla ina dhiaidh sin. Agus `languageConfig.enabled` as, is é Béarla an teanga —
-mura gcuirtear teaglaim chomhbhrúite i bhfeidhm ar an iarratas (teaglaim a shanntar do
-theaglaim ródaithe an iarratais, nó an teaglaim chomhbhrúite réamhshocraithe a dtéann
-chatCore siar chuici don phíblíne chruachta ionsuite): nuair a chuirtear teaglaim i
-bhfeidhm, cuirtear `languageConfig.enabled` ar siúl don iarratas sin agus socraítear
-`defaultLanguage` ó phacáistí teanga na teaglaime (an luach sábháilte más ceann de
-phacáistí na teaglaime é, nó céad phacáiste na teaglaime murach sin, a bhfuil `en` mar
-réamhshocrú aige), agus tá feidhm fós ag an `autoDetect` sábháilte (atá ar siúl de réir
-réamhshocraithe). Roghnaíonn inneall ionchuir Caveman teanga a phacáiste rialacha ar
-bhealach eile — de réir gach coda téacs agus, nuair atá uathbhrath as, faoi réir
-`enabledPacks`.
+Roghnú teanga ar stíl aschuir (`resolveOutputStyleLanguage()` in `outputStyles/apply.ts`): le `languageConfig.enabled` ar, samplaí `autoDetect` téacs úsáideora daonna ó `messages` nó Responses `input` agus ritheann sé brathadóir teanga an innill Caveman (`detectCompressionLanguage()`). Léann sé an leid is déanaí le téacs-iompartha, nó an chéad cheann ar iarratas ar féidir a chur i dtaisce nuair a bhíonn `cavemanOutputMode.cacheStableDecision` ar siúl. Filleann an brathadóir `zh` le haghaidh téacs le carachtair Han agus gan kana; seachas sin filleann sé cibé ceann de `it`, `pt-BR`, `es`, `de`, `fr`, `ru`, `ja`, `hu` agus `id` ag a bhfuil na meaitseálacha is mó leid, agus `en` nuair nach meaitseálann aon cheann de théacs — nach féidir é a rangú faigheann sé Béarla , ní `defaultLanguage`, agus ní aimsítear `vi` cé go bhfuil na stíleanna long `vi` téacs . Nuair nach bhfuil aon téacs úsáideora daonna ag an iarratas, nó nuair a bhíonn `autoDetect` as, bíonn feidhm ag `defaultLanguage`, ansin Béarla. Le `languageConfig.enabled` as, is é an Béarla — an teanga mura bhfuil teaglama comhbhrú i bhfeidhm ar an iarratas (teaglaim a shanntar do teaglama ródaithe an iarratais, nó go dtiteann an teaglama réamhshocraithe comhbhrú chatCore ar ais chuige don phíblíne cruachta ionsuite): cuireann teaglama `languageConfig.enabled` ar aghaidh don iarratas sin agus socraíonn sé `defaultLanguage` ó phacáistí teanga an teaglama (na pacáistí teaglama ar shlí eile más é an chéad luach a shábháiltear é, más é an chéad phacáistí é réamhshocraithe go `en`), cé go bhfuil an `autoDetect` sábháilte (ar siúl de réir réamhshocraithe) fós i bhfeidhm. Roghnaíonn inneall ionchuir Caveman a theanga pacáiste rialacha go héagsúil — in aghaidh na coda téacs agus, le huathbhraite as, geataithe ar `enabledPacks`.
 
-Tá an mhaitrís stíle × teanga socraithe ag
-`tests/unit/compression/output-styles-i18n-matrix.test.ts`: teastaíonn iontráil i
-`BASELINE_LANGUAGES` na tástála ó gach stíl sa chatalóg; ní mór d’aistriúchán pt-BR a
-bheith ag stíl nach bhfuil srianta de réir logchaighdeáin (tá `terse-cjk`, atá srianta
-de réir logchaighdeáin, díolmhaithe ón riail seo) mura bhfuil sí liostaithe in
-`KNOWN_ENGLISH_ONLY`, nach féidir ach stíleanna nach bhfuil aon aistriúcháin acu ar chor
-ar bith a choinneáil — má bhíonn aistriúchán ar bith ag stíl liostaithe, teipeann uirthi
-sa tástáil; agus teipeann ar stíl sa tástáil nuair a chailleann sí teanga atá liostaithe
-ina hiontráil `BASELINE_LANGUAGES`. Chun stíl a chur leis, féach
-[EXTENDING_COMPRESSION.md](./EXTENDING_COMPRESSION.md#adding-an-output-style).
+Tá an maitrís teanga stíl × pinned ag `tests/unit/compression/output-styles-i18n-matrix.test.ts`: tá iontráil i `BASELINE_LANGUAGES` na tástála ag teastáil ó gach stíl catalóige ; ní mór do stíl nach bhfuil geata logánta aistriúchán pt-BR a sheoladh (tá an `terse-cjk` locale-gated díolmhaithe ón riail seo) ach amháin má tá sé liostaithe in `KNOWN_ENGLISH_ONLY`, a fhéadfaidh a bheith ann ach stíleanna gan aon aistriúcháin ar bith — ní theipeann ar stíl liostaithe a bhfuil aon aistriúchán aici sa triail; agus teipeann ar stíl an triail nuair a chailleann sé teanga a liostaíonn a hiontráil `BASELINE_LANGUAGES`. Chun stíl a chur leis, féach [EXTENDING_COMPRESSION.md](./EXTENDING_COMPRESSION.md#adding-an-output-style).
 
-### Comhbhrú Thorthaí Uirlisí
+### Comhbhrú Toradh Uirlis
 
-Comhbhrúnn `compressToolResult()` in
-`open-sse/services/compression/toolResultCompressor.ts` téacs torthaí uirlisí le
-**5 straitéis**. Baineann sé triail astu san ord seo, agus is í an chéad straitéis
-chumasaithe a meaitseálann a seiceáil leis an ábhar a chinneann an toradh:
+Déanann `compressToolResult()` in `open-sse/services/compression/toolResultCompressor.ts` téacs uirlis-toraidh a chomhbhrú le** 5 straitéis** . Déanann sé iad a thriail san ord seo, agus is í an chéad straitéis chumasaithe a mheaitseálann an t-ábhar a chinneann an toradh:
 
-1. **`fileContent`**: coinníonn ábhar de 3 líne nó níos mó, ina dtosaíonn líne amháin ar a laghad, agus
-   an eangú tosaigh á ligean thar ceal, le `import `, `export `, `function `, `class `,
-   `const `, `let `, `var ` nó `return ` (an eochairfhocal agus spás ina dhiaidh), nó le `if`,
-   `for` nó `while` agus `(` nó ` (` ina dhiaidh, a chéad 20 líne agus a 5 líne dheireanacha, agus
-   marcáiltear an chuid lárnach a fágadh ar lár.
-2. **`grepSearch`**: i gcás ábhair ina bhfuil líne amháin ar a laghad den fhoirm `<path>:<digits>:`,
-   agus gan aon spás bán sa téacs roimh an gcéad idirstad, ní choinnítear ach na línte sin, suas le
-   30 ar a mhéad, agus ina ndiaidh sin líon aon mheaitseálacha breise agus liosta na gcomhad meaitseáilte;
-   caitear gach líne eile amach. Is leor líne amháin den sórt sin chun an straitéis a ghníomhachtú, mar sin
-   áirítear freisin líne loga a thosaíonn le stampa ama amhail `12:30:45`.
-3. **`shellOutput`**: i gcás aschuir ina bhfuil seicheamh ANSI CSI (`ESC[` agus ansin digití nó
-   leathstadanna agus litir, mar atá i gcóid datha) nó `$` agus spás bán ina dhiaidh
-   áit ar bith sa téacs, baintear na seichimh sin (coinnítear éalúcháin eile, amhail `ESC[?25l` nó
-   seicheamh OSC do theideal fuinneoige) agus coinnítear na 50 líne dheireanacha, agus línte comhleanúnacha
-   athráite á gcomhcheangal. Toisc go ndéantar an tseiceáil seo roimh `json` agus `errorMessage`,
-   ní shroicheann aschur JSON ná aschur earráide ina bhfuil `$` den sórt sin na straitéisí sin fad atá
-   `shellOutput` ar siúl.
-4. **`json`**: déantar achoimre ar phálasta JSON atá níos mó ná 2,000 carachtar, a thosaíonn le `{` nó `[` (tar éis
-   spás bán roghnach) agus a pharsálann: coinníonn eagar de níos mó ná 7 mír
-   a chéad 5 mhír agus a 2 mhír dheireanacha chomh maith lena líon iomlán, agus coinníonn oibiacht a chéad 20
-   eochair, agus cuirtear sealbhóir áite `{…N keys}` in ionad gach luach oibiachta nó eagair neadaithe
-   (i gcás eagair, is é N a fhad) agus cuirtear marcóir `_remaining_<N>_keys` leis a chomhaireann na heochracha
-   a fágadh ar lár tar éis an chéad 20. Cóipeáiltear luachanna scálacha ina n-iomláine, mar sin ní dhéantar ar
-   oibiacht ina bhfuil 20 eochair nó níos lú agus gan aon luach neadaithe ach í a ath-eangú — faigheann
-   oibiacht íoslaghdaithe tuilleadh carachtar agus fanann sí gan athrú.
-5. **`errorMessage`**: coinníonn aschur ina bhfuil, áit ar bith agus i gcás ar bith litreacha, `error:`,
-   `error ` (an focal agus spás ina dhiaidh, mar atá in `no error found`), `[error]`,
-   `exception:`, `exception `, `[exception]` nó `traceback` a chéad líne, na chéad 10 líne eile agus na
-   3 líne dheireanacha, agus cuirtear marcóir `… [N frames elided] …` in ionad na línte eatarthu.
-   Ní bhíonn an marcóir le feiceáil ach amháin nuair a leanann níos mó ná 13 líne an chéad líne,
-   mar sin ní ghiorraítear aschur earráide de 14 líne nó níos lú (ag 12 nó 13 líne, déanann na
-   3 líne dheireanacha línte a coinníodh cheana féin a athrá).
+1. **`fileContent`** : ábhar de 3 líne nó níos mó ina dtosaíonn líne amháin ar a laghad, gan aird ar eangú tosaigh, le `import `, `export `, `function `, `class `, `const `, `let `, `var ` nó `return ` (an eochairfhocal móide spás), nó le `if`, `for` nó `while` agus `(` nó ` (`, coinníonn sé a chéad línte e5 marcáilte.
+2. **`grepSearch`** : ábhar le líne amháin ar a laghad den fhoirm `<path>:<digits>:`, nuair nach bhfuil spás bán sa téacs roimh an gcéad idirstad, ach na línte sin, ar a mhéad 30, agus ina dhiaidh sin comhaireamh aon mheaitseálacha breise agus liosta na gcomhad comhoiriúnaithe; tá gach líne eile báite. Is leor líne amháin den sórt sin chun an straitéis a spreagadh, agus mar sin tá líne logála ag tosú le stampa ama ar nós `12:30:45` san áireamh freisin.
+3. **`shellOutput`** : aschur ina bhfuil seicheamh ANSI CSI (`ESC[` ansin digití nó leathcholúin agus ansin litir, mar atá i gcód datha) nó `$` agus spás bán ina dhiaidh áit ar bith sa téacs cailleann na seichimh sin (coimeádtar éalaithe eile, mar shampla `ESC[?25l` nó seicheamh teideal fuinneoige OSC ) agus coinníonn sé a 50 líne dheireanacha, agus thit línte leanúnacha as a chéile. Toisc go ritheann an tseiceáil seo roimh `json` agus `errorMessage`, ní shroicheann JSON nó aschur earráide ina bhfuil a leithéid de `$` iad agus `shellOutput` ar siúl.
+4. **`json`**: a JSON payload over 2,000 characters that starts with `{` or `[` (after optional whitespace) and parses is summarized: an array of more than 7 items keeps its first 5 and last 2 items and its total count, and an object keeps its first 20 keys, with each nested object or array value replaced by a `{…N keys}` placeholder (for an array, N is its length) and a `_remaining_<N>_keys` marker counting the keys dropped past the first 20. Scalar values are copied whole, so an object of 20 keys or fewer with no nested values is only re-indented — a minified one gains characters and stays unchanged.
+5. **`errorMessage`** : aschur ina bhfuil, áit ar bith agus in aon chás litreach, `error:`, `error ` (an focal ina dhiaidh spás, mar atá i `no error found`), coinníonn `[error]`, `exception:`, `exception `, `[exception]` nó `traceback` a chéad líne, an chéad 10 líne eile agus an 3 deiridh, le marcóir `… [N frames elided] …` in ionad na línte eatarthu. Ní bhíonn an marcóir le feiceáil ach amháin nuair a leanann níos mó ná 13 líne an chéad líne, mar sin ní ghiorrú aschur earráide de 14 líne nó níos lú (ag 12 nó 13 líne coinníodh na 3 líne dheireanacha cheana féin).
 
-Tar éis do straitéis meaitseáil, fiú mura sábhálann sí rud ar bith, ní bhaintear triail as na straitéisí
-níos déanaí. Nuair nach sábhálann an straitéis mheaitseála aon chomhartha measta (fad ÷ 4, slánaithe suas) —
-mar shampla comhad cosúil le cód de 25 líne nó níos lú, nó eagar JSON os cionn 2,000
-carachtar ina bhfuil 7 mír nó níos lú — coinníonn an t-inneall ionsaitheach toradh bunaidh na huirlise:
-coinníonn an dá ghlaoiteoir (`compressAggressive()` agus `compressAnthropicToolResultBlock()`)
-an bunleagan nuair atá `saved` cothrom le 0 nó faoina bhun, cé go dtugann `compressToolResult()` féin
-aschur na straitéise sin ar ais fós. Ní hí céim thoradh na huirlise an focal deiridh: is féidir le
-hachoimreoir cúltaca an innill teachtaireacht `tool` nó `function` atá níos faide ná
-8,192 carachtar (`maxTokensPerMessage`, 2,048, méadaithe faoi 4) a ghiorrú fós.
+Tar éis straitéis a mheaitseáil, fiú ceann nach sábhálann aon rud, ní dhéantar iarracht na straitéisí níos déanaí. Nuair a shábhálann an straitéis meaitseála aon comharthaí measta (fad ÷ 4, cruinn suas) — mar shampla comhad cosúil le cód de 25 líne nó níos lú, nó sraith JSON níos mó ná 2,000 carachtar le 7 n-ítim nó níos lú — coinníonn an t-inneall ionsaitheach toradh na huirlise bunaidh: coinníonn an dá ghlaoiteoir (`compressAggressive()` agus `compressAnthropicToolResultBlock()`) an bunstraitéis nuair a bhíonn `saved` nó `compressToolResult()` fós ann nuair a bhíonn sé fós thíos aschur. Ní hé an chéim toradh-uirlis an focal deiridh: is féidir le hachoimreoir cúltaca an innill teachtaireacht `tool` nó `function` a ghiorrú níos faide ná 8,192 carachtar (`maxTokensPerMessage`, 2,048, amanna 4).
 
-#### Cathain ba cheart é a úsáid
+#### Cathain a úsáid
 
-Is é comhbhrú thorthaí uirlise céim 1 den inneall ionsaitheach (`compressAggressive()` in
-`open-sse/services/compression/aggressive.ts`), mar sin ritheann sé sa mhód Ionsaitheach agus i
-gcéim `aggressive` de phíblíne chruachta. Comhbhrúnn sé teachtaireachtaí `tool` agus `function`
-i gcruth OpenAI agus an téacs laistigh de bhloic `tool_result` Anthropic. Tá a
-lasc féin ag gach straitéis faoi `aggressive.toolStrategies`, agus iad uile ar siúl de réir réamhshocraithe.
-Sa deais, tá na lasca in amharc **Casta** leathanach Caveman fad atá comhbhrú ar siúl agus gurb é
-Ionsaitheach an mód réamhshocraithe.
+Is é comhbhrú toradh na huirlise ná céim 1 den inneall ionsaitheach (`compressAggressive()` in `open-sse/services/compression/aggressive.ts`), mar sin ritheann sé i mód Ionsaitheach agus i gcéim `aggressive` de phíblíne cruachta. Comhbhrúiteann sé teachtaireachtaí cruth OpenAI `tool` agus `function` agus an téacs taobh istigh de bhloic Anthropic `tool_result`. Tá a lasc féin ag gach straitéis faoi `aggressive.toolStrategies`, go léir ar siúl de réir réamhshocraithe. Sa deais, tá na lasca i leathanaigh Caveman** Casta** amharc agus comhbhrú ar siúl agus is é an modh réamhshocraithe Ionsaitheach.
 
-### Píblíne Chruachta
+### Píblíne Cruachta
 
-Ritheann an mód cruachta **innill iolracha i seicheamh** — RTK ar dtús de ghnáth
-(coigilteas 60-90% ar aschur uirlise), agus ansin Caveman ar an téacs atá fágtha (~46% de
-choigilteas ionchuir). Nuair a chuirtear le chéile iad, is é sin an **raon incháilithe 78-95%**
-(féach Matamaitic an Choigiltis Réamhtheachtaigh thuas): is é meán `1 - (1 - 0.60..0.90) × (1 - 0.46)` ná ≈89%.
+Ritheann an modh cruachta** innill iolracha in ord** — de ghnáth RTK ar dtús (coigilteas 60-90% ar aschur uirlisí), ansin Caveman ar an téacs atá fágtha (coigilteas ionchur ~ 46%). Comhdhéanta, is é sin an** 78-95% raon incháilithe** (féach Mata Coigiltis In aghaidh srutha thuas): meánmhéideanna `1 - (1 - 0.60..0.90) × (1 - 0.46)` ≈ 89%.
 
 #### Conas a oibríonn sé
 
 ```
-Ionchur (1000 comhartha)
-  → RTK (scagaire atá feasach ar orduithe) → 200 comhartha
-    → Caveman (ábhar líonta a bhaint) → 108 comhartha
-  → Aschur (108 comhartha, ~89% de choigilteas)
+Input (1000 tokens)
+  → RTK (command-aware filter) → 200 tokens
+    → Caveman (filler removal) → 108 tokens
+  → Output (108 tokens, ~89% savings)
 ```
 
-#### Cathain ba cheart é a úsáid
+#### Cathain a úsáid
 
-Úsáid an mód cruachta le haghaidh:
+Úsáid mód cruachta le haghaidh:
 
-- Sreafaí oibre a úsáideann go leor uirlisí (códú gníomhairíoch, taighde)
-- Próiseáil bhaisc atá íogair ó thaobh costais de
-- Nuair a theastaíonn an coigilteas comharthaí is mó uait
+- Sreafaí oibre trom uirlisí (códú gníomhaireach, taighde)
+- Próiseáil bhaisc íogair ó thaobh costais
+- Nuair is gá duit coigilteas chomhartha uasta
 
-Cumraítear píblínte cruachta tríd an socrú comhbhrúcháin domhanda `stackedPipeline`,
-nó trí theaglaim ainmnithe comhbhrúcháin a shanntar do theaglaim ródaithe (féach
-Sárú de réir Teaglaim thuas) — ní trí `modePack` de theaglaim uathoibríoch (ní dhéanann an réimse sin ach
-ualú roghnú samhlacha na dteaglamaí uathoibríocha a athrú, agus ní ainm bailí pacáiste é `stacked`).
+Déantar píblínte cruachta a chumrú tríd an socrú comhbhrú domhanda `stackedPipeline`, nó trí teaglama comhbhrú ainmnithe a shanntar do teaglama ródaithe (féach Per-Combo Override thuas) — ní trí `modePack` teaglama uathoibríoch (ní dhéanann an réimse sin ach roghnú múnla teaglama uathoibríoch a ath-mheáchan, agus ní ainm pacáiste bailí é `stacked` ).
 
 ---
 

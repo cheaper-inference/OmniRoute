@@ -1,5 +1,5 @@
 import { isCodexCompactionWebReplay } from "../executors/codex/compactionReplay.ts";
-import { isValidResponsesItemId } from "./responsesItemId.ts";
+import { isCodexVideoReadCallId, isValidResponsesItemId } from "./responsesItemId.ts";
 
 type JsonRecord = Record<string, unknown>;
 type SanitizeResponsesInputOptions = {
@@ -9,8 +9,11 @@ type SanitizeResponsesInputOptions = {
   // tasks/replies between a parent thread and a sub-agent. The real Codex/ChatGPT backend
   // understands this type; every other Responses-API upstream (e.g. Muse Spark 1.3 /
   // opencode-go) does not and rejects the request with `input[N] did not match any
-  // supported type` (#13698). Set true only for the native Codex/ChatGPT passthrough path.
+  // supported type` (#13698). Set true only for the native Codex/ChatGPT passthrough path, or
+  // for an openai-compatible Responses connection that opted in via
+  // `providerSpecificData.preserveAgentMessageItems` (an upstream known to accept the item).
   preserveAgentMessages?: boolean;
+  preserveCodexVideoReadIds?: boolean;
 };
 const INTERNAL_ASSISTANT_PHASES = new Set(["commentary"]);
 const SERVER_ITEM_ID_PREFIX_BY_TYPE: Record<string, string> = {
@@ -18,7 +21,7 @@ const SERVER_ITEM_ID_PREFIX_BY_TYPE: Record<string, string> = {
   message: "msg_",
   reasoning: "rs_",
 };
-const SERVER_ITEM_ID_PATTERN = /^(fc|msg|rs|resp)_/;
+const SERVER_ITEM_ID_PATTERN = /^(fc|msg|rs|resp|ws)_/;
 // Validated per input item of type function_call / function_call_output (the agentic
 // Responses path), so kept as a module constant instead of an inline literal.
 const FUNCTION_NAME_VALID_RE = /^[a-zA-Z0-9_-]{1,128}$/;
@@ -53,31 +56,47 @@ function sanitizeFunctionName(name: string): string {
   return name.replace(FUNCTION_NAME_SANITIZE_RE, "_").slice(0, 128);
 }
 
-function sanitizeInputItemId(record: JsonRecord): JsonRecord {
+const ITEM_ID_SANITIZE_RE = /[^a-zA-Z0-9_-]/gu;
+
+function sanitizeInputItemId(record: JsonRecord, preserveCodexVideoReadIds = false): JsonRecord {
   if (record.id === undefined) return record;
+  if (preserveCodexVideoReadIds && isCodexVideoReadCallId(record.type, record.id)) {
+    return record;
+  }
   if (!isValidResponsesItemId(record.id)) {
     const next = { ...record };
     delete next.id;
     return next;
   }
 
+  const id = record.id.replace(ITEM_ID_SANITIZE_RE, "_").slice(0, 64);
+  const next = id === record.id ? record : { ...record, id };
   const type = typeof record.type === "string" ? record.type : "";
-  const expectedPrefix = SERVER_ITEM_ID_PREFIX_BY_TYPE[type];
+  const expectedPrefix =
+    type === "video_read_call" && preserveCodexVideoReadIds
+      ? "vrc_"
+      : SERVER_ITEM_ID_PREFIX_BY_TYPE[type];
   const hasExpectedPrefix = expectedPrefix
-    ? record.id.startsWith(expectedPrefix)
-    : SERVER_ITEM_ID_PATTERN.test(record.id);
+    ? id.startsWith(expectedPrefix)
+    : SERVER_ITEM_ID_PATTERN.test(id);
 
-  if (hasExpectedPrefix) return record;
+  if (hasExpectedPrefix) return next;
 
-  const next = { ...record };
-  delete next.id;
-  return next;
+  const withoutId = { ...next };
+  delete withoutId.id;
+  return withoutId;
 }
 
 function imageUrlToText(value: unknown): string {
   if (typeof value === "string") return value;
   const record = toRecord(value);
   return typeof record?.url === "string" ? record.url : "";
+}
+
+// An inline data: URI would copy the whole base64 payload into the prompt text.
+function imagePlaceholderText(url: string): string {
+  if (!url || /^data:/i.test(url.trim())) return "[Image]";
+  return `[Image: ${url}]`;
 }
 
 function sanitizeContentPart(part: unknown, role: string): unknown {
@@ -91,17 +110,20 @@ function sanitizeContentPart(part: unknown, role: string): unknown {
     // must use `input_image` -- otherwise the Codex/Responses backend rejects
     // the replayed history with "Invalid value: 'output_text'" (#8089).
     if (role !== "assistant") {
-      const next: JsonRecord = { type: "input_image", image_url: url };
+      // Responses API requires ResponseInputImageParam.detail; a replay shape that omits
+      // it would otherwise fail upstream validation. Default to "auto" and keep any
+      // explicit value supplied by the client.
+      const next: JsonRecord = { type: "input_image", image_url: url, detail: "auto" };
       const image = toRecord(record.image_url);
       if (image?.detail !== undefined) next.detail = image.detail;
       return next;
     }
-    return { type: "output_text", text: url ? `[Image: ${url}]` : "[Image]" };
+    return { type: "output_text", text: imagePlaceholderText(url) };
   }
 
   if (role === "assistant" && record.type === "input_image") {
     const url = imageUrlToText(record.image_url);
-    return { type: "output_text", text: url ? `[Image: ${url}]` : "[Image]" };
+    return { type: "output_text", text: imagePlaceholderText(url) };
   }
 
   return part;
@@ -210,7 +232,10 @@ function sanitizeInputItem(item: unknown, options: SanitizeResponsesInputOptions
   }
 
   if (options.preserveWebSearchCalls && next.type === "web_search_call") return next;
-  next = sanitizeInputItemId(next);
+  next = sanitizeInputItemId(
+    next,
+    options?.preserveCodexVideoReadIds === true || options?.preserveAgentMessages === true
+  );
   if (isResponsesMessageItem(next)) {
     next = sanitizeMessageContent(next);
   }
@@ -267,6 +292,32 @@ function isGrokBuildReasoningItem(item: unknown): boolean {
   );
 }
 
+const CODEX_WEB_SEARCH_ACTIONS = new Set(["search", "open_page", "find_in_page"]);
+
+/**
+ * Drops the parts of a replayed `web_search_call` that the OpenAI Responses backend rejects:
+ * an unsupported `action`, or the `sources` of a supported one.
+ * @param item - Responses input item.
+ * @returns The item itself, or a copy without the rejected part.
+ */
+export function sanitizeCodexWebSearchAction(item: unknown): unknown {
+  const record = toRecord(item);
+  if (record?.type !== "web_search_call" || record.action === undefined) return item;
+  const action = toRecord(record.action);
+  if (typeof action?.type === "string" && CODEX_WEB_SEARCH_ACTIONS.has(action.type)) {
+    if (!Object.hasOwn(action, "sources")) return item;
+    // `sources` describes the answer: the API can refuse a request that sends it back.
+    const replayed = { ...action };
+    delete replayed.sources;
+    return { ...record, action: replayed };
+  }
+  // WebSearchCall.action is optional. Omit an unrecognized replay action rather
+  // than inventing a search or discarding the item's encrypted history.
+  const next = { ...record };
+  delete next.action;
+  return next;
+}
+
 // Codex-specific call site (#13698): the native Codex/ChatGPT passthrough path is the only
 // caller that needs both flags derived from one boolean, kept here (not in the frozen
 // open-sse/executors/codex.ts) so a per-property change never grows that file's line count.
@@ -277,10 +328,13 @@ export function sanitizeCodexResponsesInput(
   nativeCodexPassthrough: boolean
 ): void {
   if (!Array.isArray(body.input)) return;
-  const input = body.input.filter((item) => !isGrokBuildReasoningItem(item));
+  const input = body.input
+    .filter((item) => !isGrokBuildReasoningItem(item))
+    .map(sanitizeCodexWebSearchAction);
   body.input = sanitizeResponsesInputItems(input, false, {
     dropInternalAssistantMessages: !nativeCodexPassthrough,
     preserveAgentMessages: nativeCodexPassthrough,
     preserveWebSearchCalls: isCodexCompactionWebReplay(body),
+    preserveCodexVideoReadIds: true,
   });
 }

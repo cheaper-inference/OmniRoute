@@ -4,577 +4,629 @@
 
 ---
 
-> **すべてのディレクトリとルートファイルを1行で説明します。**
-> 最終更新日: 2026-06-28 — OmniRoute v3.8.40
+> **何がどこに存在するか: 追跡されたすべての最上位ディレクトリとルート ファイル。目的は 1 行です。**
 >
-> このマップを使用して、コードベース内をすばやく移動できます。詳細については、専用ドキュメントへのリンクを参照してください。
+> このマップを使用してコードベースを参照し、専用ドキュメントへのリンクをたどります。ファイル数は`git ls-files`から取得され、ほぼすべてのリリースで変更されます。それらを桁違いのものとして扱います。
 
-## トップレベルツリー
+## 最上位ツリー
 
 ```
 OmniRoute/
-├── src/                  # Next.js 16アプリケーション（UI + APIルート + ライブラリ + ドメイン + サーバー）
-├── open-sse/             # ストリーミングエンジンのワークスペース（ハンドラー、エグゼキューター、トランスレーター、MCPサーバー）
-├── electron/             # デスクトップラッパー（Electron 41 + electron-builder 26.10）
-├── bin/                  # CLIエントリーポイントとコマンドハンドラー
-├── scripts/              # ビルド、チェック、同期、単発実行用スクリプト
-├── docs/                 # 公開ドキュメント（現在地）
-├── tests/                # すべてのテストスイート（ユニット、統合、e2e、プロトコルクライアント）
-├── public/               # Next.js静的アセット、PWAマニフェスト、サービスワーカー、アイコン
-├── config/               # 静的設定 + 品質ゲートの状態（i18n、payloadRules、quality/）
-├── images/               # マーケティング用 / README用画像アセット
-├── @omniroute/           # 公開可能な関連パッケージ（opencode-plugin、opencode-provider）
-├── skills/               # CLI/エージェント用スキルパック（cli-* + omni-* + config-codex-cli）
-├── examples/             # サンプルプラグイン + omniroute-cmd-helloスターター
-├── contrib/              # コミュニティによるコントリビューション（podman/）
-├── .source/              # Fumadocsソース設定（source.config.mjs + サーバー/ブラウザー/動的処理）
-├── .github/              # GitHub Actionsワークフロー + Issueテンプレート + PRテンプレート
-├── .husky/               # Gitフック（pre-commit、pre-push）
-├── .claude/              # Claude Codeスラッシュコマンド（プロジェクトスコープ）
-├── .agents/              # Codex / 汎用エージェントのワークフロー + スキル（.claude/のミラー）
-├── .vscode/              # VS Codeワークスペース設定
-├── _ideia/               # 計画メモ（非公式、配布対象外）
-├── _mono_repo/           # 過去のサブプロジェクト（cloud、site、vscode-extension）
-├── _references/          # 関連OSSプロジェクトから取得した読み取り専用の参照クローン
-├── _tasks/               # リリースごとのタスク追跡ファイル（非公式）
-├── .build/ .worktrees/ dist/   # ローカルビルド / git-worktree / ビルド出力用の一時領域（gitignored）
-├── .issues/              # ローカルのIssueキャッシュ（gitignored）
-├── .playwright-mcp/      # Playwright MCPテスト成果物
-├── coverage/             # c8カバレッジ出力（gitignored）
-├── logs/                 # ランタイムログ（gitignored）
-├── node_modules/         # 依存関係（gitignored）
-├── package/              # npm pack用ステージング領域（ビルド成果物）
-├── .next/                # Next.jsビルド出力（gitignored）
-└── （ルートファイル — 以下を参照）
+├── src/              # Next.js 16 app: dashboard, /api and /v1 routes, server libs, domain, i18n
+├── open-sse/         # Streaming engine workspace (@omniroute/open-sse): handlers, executors, translator, services, MCP server
+├── packages/         # npm workspaces: ui-kit (vendored Keak CI UI Kit) and browser-pool
+├── @omniroute/       # Separately published npm packages (OpenCode plugins and provider)
+├── bin/              # Published `omniroute` CLI, MCP/bridge entry points, self-host ops scripts (*.sh)
+├── electron/         # Desktop app (Electron main/preload + helpers + icons)
+├── public/           # Static assets served by Next.js (provider logos, PWA icons, sw.js, openapi.yaml copy)
+├── skills/           # Agent Skills (SKILL.md) served by /api/agent-skills, MCP and A2A
+├── tests/            # All test suites: unit, integration, e2e, homolog, fixtures, snapshots
+├── scripts/          # Build, quality gates, i18n, release, ops, perf and one-off scripts (allow-listed subfolders)
+├── config/           # Versioned config: i18n, payload rules, CLI manifest, quality-gate baselines, release inventories
+├── changelog.d/      # Per-PR changelog fragments, aggregated into CHANGELOG.md at release time
+├── docs/             # Public documentation (served at /docs via Fumadocs) + translated mirrors in docs/i18n/
+├── examples/         # Example plugins and quickstart clients
+├── deploy/           # Kubernetes deployment: Helm chart + Kustomize base/overlays
+├── docker/           # Auxiliary container images (not the main image, which is the root Dockerfile)
+├── contrib/          # Community recipes: Podman quadlets, VPS compose, Windows launchers, session-sync note
+├── .github/          # GitHub Actions workflows, composite actions, issue/PR templates, CODEOWNERS, labels
+├── .husky/           # Tracked git hooks: commit-msg, pre-commit, pre-push
+├── .vale/            # Vale prose-lint vocabulary (styles/Vocab/OmniRoute/accept.txt)
+├── .vscode/          # Shared VS Code workspace settings (settings.json)
+└── (root files — see below)
+```
+
+ローカル、生成された、またはプライベート パス (すべて gitignored、決してコミットされず、詳細は説明しません):
+
+```
+node_modules/            # npm dependencies
+.build/                  # Next.js build output (default distDir .build/next, see next.config.mjs)
+dist/                    # npm staging directory assembled by scripts/build/prepublish.ts
+.source/                 # fumadocs-mdx output that feeds the /docs viewer
+.husky/_/                # Husky runtime generated on install (core.hooksPath target)
+coverage/ logs/ test-results/ playwright-report/   # coverage, runtime logs, Playwright output
+.env                     # local secrets generated from .env.example
+_*/                      # private local-only folders (anchored /_* ignore); never tracked
+.claude/ .agents/        # local AI-assistant state and skills; never tracked
 ```
 
 ---
 
 ## ルートファイル
 
-| ファイル                                    | 目的                                                                                            |
-| ------------------------------------------- | ----------------------------------------------------------------------------------------------- |
-| **README.md**                               | マーケティング用ランディングページ + クイックスタート + 機能マトリクス（`llm.txt` も参照）      |
-| **CHANGELOG.md**                            | リリースごとの変更履歴（`/version-bump-cc` スキルによって自動生成）                             |
-| **LICENSE**                                 | MIT ライセンステキスト                                                                          |
-| **CLAUDE.md**                               | Claude Code エージェント向けのプロジェクトルール（厳守ルール、規約、シナリオ）                  |
-| **AGENTS.md**                               | CLAUDE.md と同じ内容だが、Claude 以外の AI エージェント（Codex、Cursor など）向け               |
-| **GEMINI.md**                               | Gemini ベースのエージェント向け簡易ルール（CLAUDE.md のサブセット）                             |
-| **CONTRIBUTING.md**                         | コントリビューターガイド：セットアップ、Conventional Commits、テスト、PR フロー                 |
-| **SECURITY.md**                             | 脆弱性報告ポリシー、サポート対象バージョン、脅威モデル                                          |
-| **CODE_OF_CONDUCT.md**                      | Contributor Covenant — コミュニティで期待される行動                                             |
-| **llm.txt**                                 | LLM クローラー向けに最適化されたプレーンテキストのランディングページ（AI アシスタント向け SEO） |
-| **package.json**                            | npm マニフェスト、スクリプト、依存関係、エンジン、c8 カバレッジゲート                           |
-| **package-lock.json**                       | ロックされた依存関係ツリー                                                                      |
-| **tsconfig.json**                           | ルートの TypeScript 設定                                                                        |
-| **tsconfig.typecheck-core.json**            | `src/` コア向け型チェック設定                                                                   |
-| **tsconfig.typecheck-noimplicit-core.json** | 厳格な（`noImplicitAny`）型チェック                                                             |
-| **tsconfig.tsbuildinfo**                    | TS のインクリメンタルビルドキャッシュ（gitignore 対象）                                         |
-| **next.config.mjs**                         | Next.js 16 ビルド設定（スタンドアロン出力）                                                     |
-| **next-env.d.ts**                           | Next.js が自動生成する環境型定義                                                                |
-| **eslint.config.mjs**                       | ESLint フラット設定（プロジェクト領域ごとのルール）                                             |
-| **prettier.config.mjs**                     | Prettier フォーマットルール                                                                     |
-| **postcss.config.mjs**                      | Tailwind/CSS パイプライン用 PostCSS 設定                                                        |
-| **playwright.config.ts**                    | Playwright E2E テスト設定                                                                       |
-| **vitest.config.ts**                        | Vitest 設定（デフォルトスイート）                                                               |
-| **vitest.mcp.config.ts**                    | MCP サーバー / autoCombo / キャッシュスイート用 Vitest 設定                                     |
-| **sonar-project.properties**                | SonarQube/SonarCloud 設定（コード品質）                                                         |
-| **Dockerfile**                              | マルチステージ Docker ビルド（builder → runner-base → runner-cli）                              |
-| **docker-compose.yml**                      | 4 つのプロファイル（base、cli、host、cliproxyapi）と redis サイドカーを備えた開発用 Compose     |
-| **docker-compose.prod.yml**                 | 本番用 Compose（ポート 20130、redis、名前付きボリューム）                                       |
-| **.dockerignore**                           | Docker コンテキストから除外されるファイル                                                       |
-| **fly.toml**                                | Fly.io デプロイ設定（リージョン `sin`、ポート 20128、/data ボリューム）                         |
-| **.env.example**                            | 環境ファイルのテンプレート（初回インストール時に `.env` へ自動コピー）                          |
-| **.gitignore**                              | Git の無視パターン                                                                              |
-| **.npmignore**                              | npm 公開時の除外リスト                                                                          |
-| **.npmrc**                                  | npm 設定（レジストリ、ロックファイルポリシー）                                                  |
-| **.node-version**                           | Node バージョン固定（nvm 互換ツールで使用）                                                     |
-| **.nvmrc**                                  | nvm 用 Node バージョン固定                                                                      |
-| **eslint.complexity.config.mjs**            | 複雑度ラチェット用 ESLint 設定（`scripts/check/check-complexity.mjs --config`）                 |
-| **eslint.sonarjs.config.mjs**               | SonarJS ルール用 ESLint 設定（認知的複雑度 / 重複）                                             |
-| **source.config.ts**                        | Fumadocs の `defineDocs` ソース設定（`.source/` への入力）                                      |
-| **knip.json**                               | Knip 設定 — 未使用のファイル / エクスポート / 依存関係（デッドコードゲートへの入力）            |
-| **stryker.conf.json**                       | Stryker ミューテーションテスト設定                                                              |
-| **.size-limit.json**                        | size-limit のバンドル容量制限設定                                                               |
-| **promptfooconfig.yaml**                    | promptfoo の評価設定                                                                            |
-| **.gitleaks.toml**                          | gitleaks のシークレットスキャンルールセット                                                     |
-| **.zizmor.yml**                             | zizmor の GitHub Actions セキュリティリント設定                                                 |
-| **socket.yml**                              | Socket.dev のサプライチェーン設定                                                               |
-| **news.json**                               | ローカライズされた v2 お知らせフィード。Radar のリリース項目は無効な状態で同梱                  |
-| **flake.nix** / **flake.lock**              | Nix 開発シェルの定義とロック                                                                    |
-| **.env**                                    | ローカルシークレット（gitignore 対象 — `.env.example` から生成）                                |
+リポジトリ ルート (`git ls-files | grep -v /`) にあるすべての追跡ファイル。機能ごとにグループ化されています。
 
-> **v3.8.26 でルート外へ移動（整理）：**
->
-> - **→ `config/quality/`：** `quality-baseline.json`、`complexity-baseline.json`、`duplication-baseline.json`、`file-size-baseline.json`、`test-discovery-baseline.json`、`dependency-allowlist.json`、`.license-allowlist.json`、および生成される `quality-metrics.json`（gitignore 対象）。[`## config/`](#config--static-configs--quality-gate-state)を参照してください。
+### プロジェクトのドキュメント
+
+| ファイル                 | 目的                                                                              |
+| ------------------------ | --------------------------------------------------------------------------------- |
+| `README.md`              | ランディング ページ: 機能の概要、クイック スタート、インストール方法              |
+| `CHANGELOG.md`           | リリースごとの変更ログ ( `changelog.d/`のフラグメントがここに組み込まれています)  |
+| `ROADMAP.md`             | 公開ロードマップ                                                                  |
+| `LICENSE`                | MITライセンス                                                                     |
+| `THIRD_PARTY_NOTICES.md` | バンドルされたサードパーティ コード (wreq-js バインディングなど) に関する注意事項 |
+| `CONTRIBUTING.md`        | 寄稿者ガイド: セットアップ、従来のコミット、テスト マトリックス、 PRフロー        |
+| `SECURITY.md`            | 脆弱性報告ポリシー                                                                |
+| `CODE_OF_CONDUCT.md`     | コミュニティの行動に対する期待                                                    |
+| `llm.txt`                | LLMクローラーとアシスタントのプレーンテキストのプロジェクト概要                   |
+
+### AIアシスタントによる指示
+
+| ファイル    | 目的                                                                                 |
+| ----------- | ------------------------------------------------------------------------------------ |
+| `AGENTS.md` | すべてのAIアシスタントにとって唯一の信頼できる情報源: 規約、品質ゲート、厳格なルール |
+| `CLAUDE.md` | クロード コード – 固有のデルタ。 `AGENTS.md`をインポートします                       |
+| `GEMINI.md` | ジェミニ特有のデルタ。 `AGENTS.md`をポイントバックします                             |
+
+ネストされたガイドも、説明するコードの隣に存在します: `open-sse/services/AGENTS.md`および`src/lib/db/AGENTS.md`。
+
+### パッケージマニフェストとノードツールチェーン
+
+| ファイル                   | 目的                                                                                 |
+| -------------------------- | ------------------------------------------------------------------------------------ |
+| `package.json`             | npm マニフェスト: スクリプト、依存関係、 `engines`、 `workspaces`、公開された`files` |
+| `package-lock.json`        | ロックされた依存関係ツリー                                                           |
+| `pnpm-workspace.yaml`      | pnpm ワークスペース リスト (`packages/*`、 `open-sse`) とネイティブ ビルド許可リスト |
+| `.npmrc` / `.npmignore`    | npm 設定とパブリッシュの除外                                                         |
+| `.node-version` / `.nvmrc` | バージョンマネージャー用のノードバージョンピン                                       |
+| `flake.nix` / `flake.lock` | Nix 開発シェルとそのロック                                                           |
+| `Makefile`                 | npm スクリプトに委任する`make`ショートカット                                         |
+
+### TypeScript、 Next.jsおよびドキュメントのビルド
+
+| ファイル                                  | 目的                                                                               |
+| ----------------------------------------- | ---------------------------------------------------------------------------------- |
+| `tsconfig.json`                           | 基本TypeScript構成およびパス エイリアス (`@/*`、 `@omniroute/open-sse`)            |
+| `tsconfig.typecheck-core.json`            | `npm run typecheck:core`スライス                                                   |
+| `tsconfig.typecheck-noimplicit-core.json` | `npm run typecheck:noimplicit:core` (厳密な`noImplicitAny`) スライス               |
+| `tsconfig.typecheck-api.json`             | API ルートのタイプチェック スライス (`scripts/check/check-api-typecheck.mjs`)      |
+| `tsconfig.typecheck-dashboard.json`       | ダッシュボード タイプチェック スライス (`npm run check:dashboard-typecheck`)       |
+| `tsconfig.build.json`                     | プロダクションタイプチェック (`npm run typecheck:build`、 `check:build-typecheck`) |
+| `tsconfig.mitm.json`                      | `scripts/build/buildMitm.mjs`によって使用されるMITMビルド構成                      |
+| `next.config.mjs`                         | Next.js 16 config (スタンドアロン出力、ビルド プロファイル エイリアス)             |
+| `source.config.ts`                        | Fumadocs `defineDocs` config: どの`docs/`セクションが`/docs`にコンパイルされるか   |
+| `postcss.config.mjs`                      | PostCSS / Tailwindパイプライン                                                     |
+
+### lint とフォーマット
+
+| ファイル                                  | 目的                                                                                        |
+| ----------------------------------------- | ------------------------------------------------------------------------------------------- |
+| `eslint.config.mjs`                       | メインのESLintフラット構成 (`npm run lint`、 `config/quality/eslint-suppressions.json`あり) |
+| `eslint.complexity-ratchets.config.mjs`   | 1 つのESLintパスで複雑性および認知的複雑性のラチェットによって使用されるスタンドアロン構成  |
+| `eslint.complexity.config.mjs`            | コア`complexity` + `max-lines-per-function`のみを含むスタンドアロン構成 (テストで使用)      |
+| `prettier.config.mjs` / `.prettierignore` | Prettierルールと除外事項                                                                    |
+| `.editorconfig`                           | エディターのデフォルト (スペース 2 個のインデント)                                          |
+| `.markdownlint.json`                      | アドバイザリー マークダウン lint (`npm run lint:md`)                                        |
+| `.vale.ini`                               | アドバイザリー散文リント (`npm run lint:prose`)、 `.vale/`の語彙                            |
+
+### テスト、評価、適用範囲
+
+| ファイル                      | 目的                                                                                                |
+| ----------------------------- | --------------------------------------------------------------------------------------------------- |
+| `vitest.config.ts`            | jsdom Vitestスイート: `npm run test:vitest:ui` (ダッシュボード`.tsx`、フック、 memory/skillsテスト) |
+| `vitest.mcp.config.ts`        | ノードVitestスイート: `npm run test:vitest` (MCPサーバー、 autoCombo、コンボ、 API `.spec.ts`)      |
+| `vitest.quarantine.config.ts` | `config/quality/vitest-exclusions.json`にリストされている隔離されたファイルを実行します             |
+| `vitest.e2e-live.config.ts`   | ライブサーバーVitestスイート (`tests/e2e/ecosystem.test.ts`、 `tests/e2e/protocol-clients.test.ts`) |
+| `playwright.config.ts`        | Playwright E2E (`tests/e2e/**/*.spec.ts`, `npm run test:e2e`)                                       |
+| `stryker.conf.mjs`            | Stryker 突然変異テスト (`npm run test:mutation`; `mutate`から`tap.testFiles`を計算)                 |
+| `stryker.disablebail.mjs`     | テスト冗長性測定用のベイルなしのストライカー バリアント                                             |
+| `promptfooconfig.yaml`        | Promptfoo LLM セキュリティ スイート                                                                 |
+| `codecov.yml`                 | Codecov パッチ適用設定                                                                              |
+
+### Dockerと展開
+
+| ファイル                          | 目的                                                                                    |
+| --------------------------------- | --------------------------------------------------------------------------------------- |
+| `Dockerfile`                      | 多段画像 (`builder` → `runner-base` → `runner-web` / `runner-cli*`)                     |
+| `Dockerfile.bun`                  | Bunランタイム上の代替イメージ ( `docker-publish.yml`によって構築)                       |
+| `docker-compose.yml`              | プロファイルを使用したデフォルトの構成 (base、web、cli、host、memory、cliproxyapi など) |
+| `docker-compose.prod.yml`         | ポート 20130 上の別の実稼働スナップショット インスタンス                                |
+| `docker-compose.selfhost.yml`     | ワンコマンド ループバック セルフホスト ( `.env.selfhost.example`とペア)                 |
+| `docker-compose.ollama-local.yml` | Docker OmniRouteがホストネイティブOllamaと通信                                          |
+| `.dockerignore`                   | Dockerビルドコンテキストの除外                                                          |
+| `fly.toml`                        | Fly.io アプリ構成 (ポート 20128、 `/data`ボリューム)                                    |
+
+### セキュリティ、サプライチェーン、リポジトリボット
+
+| ファイル                                     | 目的                                                                            |
+| -------------------------------------------- | ------------------------------------------------------------------------------- |
+| `.gitleaks.toml`                             | gileaks シークレット スキャン ルールと許可リスト                                |
+| `.trivyignore`                               | コンテナイメージスキャンの許容リスク抑制                                        |
+| `.zizmor.yml`                                | zizmor GitHubアクションのセキュリティ監査設定                                   |
+| `socket.yml`                                 | Socket.dev アプリ構成 (パスは無視されますCIゲートではありません)                |
+| `sonar-project.properties`                   | SonarQube/SonarCloudプロジェクト構成                                            |
+| `knip.json`                                  | 未使用のfiles/exports/deps構成を切り取る ( `npm run check:dead-code`にフィード) |
+| `.size-limit.json`                           | バンドルサイズの予算                                                            |
+| `.mergify.yml`                               | Mergify マージキュー構成                                                        |
+| `.coderabbit.yaml`                           | CodeRabbitレビュー構成                                                          |
+| `.cbmignore`                                 | codebase-memory-mcp コード インデックスの無視リスト                             |
+| `.gitignore` / `.gitattributes` / `.mailmap` | ルール、スクリプトのLF行末、正規の作成者の ID を無視します。                    |
+
+### 環境テンプレート、状態、フィード
+
+| ファイル                    | 目的                                                                                  |
+| --------------------------- | ------------------------------------------------------------------------------------- |
+| `.env.example`              | テンプレートは最初のインストール時に`.env`にコピーされます。環境変数の参照リスト      |
+| `.env.selfhost.example`     | `docker-compose.selfhost.yml`のテンプレート                                           |
+| `.env.homolog.example`      | ホモロゲーション ランナー用のテンプレート (`npm run homolog`)                         |
+| `.env.devin-bridge.example` | Devinブリッジ設定の環境ファイルの例                                                   |
+| `.i18n-state.json`          | 増分翻訳状態 (ドキュメントおよびロケールごとのソース ハッシュ)                        |
+| `news.json`                 | ダッシュボードによって読み取られるローカライズされたアナウンス フィード (スキーマ v2) |
 
 ---
 
-## `src/` — Next.js アプリケーション
+## `src/` — Next.jsアプリケーション
+
+約 4,550 の追跡ファイル。パス エイリアス`@/*` → `src/*`。
 
 ```
 src/
-├── app/                 # App Router（ページ + API ルート + ステータスページ + ランディングページ）
-├── lib/                 # コアライブラリ / ドメインモジュール（80 個のサブディレクトリ + 約 70 個のトップレベルファイル）
-├── domain/              # 純粋なドメインロジック（ポリシーエンジン、フォールバック、コスト、ロックアウト、comboResolver、assessment）
-├── server/              # サーバー専用モジュール（認可パイプライン、CORS、認証ミドルウェア）— クライアントからはインポート不可
-├── shared/              # 安全な範囲でサーバーとクライアント間で共有（定数、型、バリデーション、コントラクト、ユーティリティ）
-├── i18n/                # next-intl 設定 + ロケールごとのメッセージ JSON（42 ロケール）
-├── middleware/          # Next.js ミドルウェア（リクエストの情報付加、ロケール検出）
-├── mitm/                # MITM プロキシコア：証明書の生成/インストール、ハンドラー、ターゲット、インスペクター、マスク、パススルー
-│   ├── handlers/        # MitmHandlerBase を拡張する 9 個の IDE エージェント用ハンドラークラス（antigravity、kiro、copilot、codex、cursor、zed、claudeCode、openCode、trae）
-│   └── inspector/       # トラフィックキャプチャ層：バッファ（インメモリリング）、sseMerger、conversationNormalizer、kindDetector、contextKey、httpProxyServer、systemProxyConfig
-├── models/              # モデルアダプター連携コード（レガシー互換シム）
-├── scripts/             # ツリー内メンテナンススクリプト（例：backfillAggregation）
-├── sse/                 # レガシー SSE ハンドラー/サービス（chat.ts、chatHelpers.ts、services/auth.ts）
-├── store/               # レガシーインメモリストア（src/lib/db へ段階的に移行中）
-├── types/               # 共有 TS 型ファイル
-├── instrumentation.ts   # Next.js テレメトリフック（ブラウザー + Edge）
-├── instrumentation-node.ts  # Node 専用インストルメンテーション
-└── proxy.ts             # HTTP プロキシのエントリーシム
+├── app/                  # App Router: pages, layouts and route handlers (file-convention loaded)
+│   ├── (dashboard)/      # Route group for the dashboard: dashboard/<section>/ pages + home widgets
+│   ├── api/              # HTTP routes: v1/ (OpenAI-compatible), v1beta/ (Gemini-style), management routes
+│   ├── docs/             # Embedded docs viewer (lib/openapi.generated.ts is generated)
+│   ├── a2a/ .well-known/ # A2A JSON-RPC entry point and Agent Card discovery
+│   ├── healthz/ livez/ readyz/ status/   # Health probes and status page
+│   ├── landing/ login/ auth/ authorize/ callback/ connect/   # Public, auth and OAuth pages
+│   ├── miniapp/          # Telegram Mini App page
+│   └── 400/ … 503/       # Static HTTP error pages
+├── lib/                  # Server-side libraries and domain modules (largest folder)
+├── shared/               # Code shared by server and client: components, constants, validation, utils
+├── sse/                  # Next.js side of the SSE pipeline: handlers/ (chat*), services/ (auth, leases, quotas)
+├── mitm/                 # MITM / TPROXY capture: cert/, dns/, handlers/, targets/, inspector/, tproxy/ (C addon)
+├── server/               # Server-only: authz/ (route guard pipeline), auth/, cors/, origin/, ws/
+├── domain/               # Policy engine, fallback, cost rules, lockout, quota cache, assessment/
+├── i18n/                 # next-intl: messages/ (67 locales), global-error-messages/ (generated), routeNamespaces.generated.json
+├── store/                # Zustand client stores (theme, notifications, …)
+├── hooks/                # Client hooks (live dashboard, compression preview, breaker health)
+├── types/                # Ambient and shared type declarations
+├── models/               # Compatibility barrel re-exporting db functions
+├── middleware/           # promptInjectionGuard.ts (facade over the guardrail system)
+├── scripts/              # backfillAggregation.ts (`npm run backfill-aggregation`)
+├── proxy.ts              # Next.js 16 proxy: headless gate + authz pipeline for dashboard, /api and /v1-style paths
+├── instrumentation.ts    # Next.js instrumentation hook (delegates Node-only work)
+└── instrumentation-node.ts   # Node-only startup work
 ```
 
-### `src/app/` — App Router（Next.js 16）
+### `src/app/` —アプリルーター
 
-| Path                                                                         | Purpose                                                                                                                                                                                                                                                                                                                        |
-| ---------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
-| `app/api/v1/`                                                                | 公開 OpenAI 互換 API（約25のサブルート：chat、completions、embeddings、files、batches、audio、images、videos、music、rerank、moderations、search、ws、agents、accounts、providers など）                                                                                                                                       |
-| `app/api/v1beta/`                                                            | Gemini 形式の API エンドポイント                                                                                                                                                                                                                                                                                               |
-| `app/api/playground/`                                                        | Playground Studio ルート：`improve-prompt/`（POST — LLM プロンプトリライター）、`presets/`（GET 一覧 / POST 作成）、`presets/[id]/`（GET / PUT / DELETE）— `docs/frameworks/PLAYGROUND_STUDIO.md` を参照                                                                                                                       |
-| `app/api/` (non-v1)                                                          | 管理者向けルート（約60のディレクトリ：providers、combos、settings、mcp、a2a、evals、memory、skills、webhooks、compliance、resilience、monitoring、tunnels、cli-tools など）                                                                                                                                                    |
-| `app/api/tools/agent-bridge/`                                                | AgentBridge REST API — 12ルート（サーバー制御、エージェントの状態/DNS/マッピング、バイパス、証明書、上流 CA）。LOCAL_ONLY + SPAWN_CAPABLE。`docs/frameworks/AGENTBRIDGE.md §7` を参照。                                                                                                                                        |
-| `app/api/tools/traffic-inspector/`                                           | Traffic Inspector REST + WS API — 16以上のルート（requests、sessions、hosts、capture-modes、export、ws）。LOCAL_ONLY + SPAWN_CAPABLE。`docs/frameworks/TRAFFIC_INSPECTOR.md §8` を参照。                                                                                                                                       |
-| `app/a2a/`                                                                   | A2A JSON-RPC 2.0 エントリーポイント（`POST /a2a`）                                                                                                                                                                                                                                                                             |
-| `app/.well-known/agent.json/`                                                | A2A Agent Card（ディスカバリー）                                                                                                                                                                                                                                                                                               |
-| `app/(dashboard)/dashboard/`                                                 | ダッシュボード UI ページ（50以上のセクション、約118個の page.tsx ファイル：providers、combos、settings、memory、skills、webhooks、evals、audit、batch、cache、costs、health、system、activity など）                                                                                                                           |
-| `app/(dashboard)/dashboard/search-tools/`                                    | Search Tools Studio UI（3つのタブ：Search/Scrape/Compare + SearchConceptCard + ProviderCatalog）— `docs/frameworks/SEARCH_TOOLS_STUDIO.md` を参照                                                                                                                                                                              |
-| `app/(dashboard)/dashboard/memory/`                                          | Memory Studio（プラン21）：`page.tsx`（3タブ構成のシェル）、`components/`（MemoryConceptCard、MemoryEngineStatus、EmbeddingSourceSelector、EditMemoryModal、RetrievePreview、QdrantConfigCard、RerankConfigCard）、`components/tabs/`（MemoriesTab、PlaygroundTab、EngineTab）、`hooks/`（useEngineStatus、useMemorySettings） |
-| `app/(dashboard)/dashboard/tools/agent-bridge/`                              | AgentBridge ダッシュボードページ — サーバーカード、9つのエージェントカード、セットアップウィザード、モデルマッピング、バイパスリスト。i18n PT-BR + EN。`docs/frameworks/AGENTBRIDGE.md` を参照。                                                                                                                               |
-| `app/(dashboard)/dashboard/tools/traffic-inspector/`                         | Traffic Inspector ダッシュボードページ — DevTools 分割表示、7つの詳細タブ、4つのキャプチャモード切り替え、セッションレコーダー、コンテキストの色分け。i18n PT-BR + EN。`docs/frameworks/TRAFFIC_INSPECTOR.md` を参照。                                                                                                         |
-| `app/(dashboard)/dashboard/activity/`                                        | アクティビティフィードページ（グループB）：`page.tsx`（サーバー）+ `ActivityFeedClient.tsx` + `components/{ActivityFeed,ActivityItem,DayHeader,EventTypeFilter}.tsx` — `docs/architecture/MONITORING_SECTIONS.md` を参照                                                                                                       |
-| `app/(dashboard)/dashboard/costs/quota-share/`                               | クォータ共有ページ（グループB）：`QuotaSharePageClient.tsx` + `components/{PoolCard,DimensionBar,AllocationTable,BurnRateChart,QuotaConceptCard,CreatePoolModal,EditAllocationsModal}.tsx` + `hooks/{usePools,usePoolUsage,useLocalStoragePoolMigration}.ts`                                                                   |
-| `app/(dashboard)/dashboard/costs/quota-share/plans/`                         | プロバイダープラン設定ページ（グループB）：`page.tsx` + `ProviderPlanConfigClient.tsx` — 接続ごとのクォータディメンションのオーバーライド                                                                                                                                                                                      |
-| `app/docs/`                                                                  | 埋め込みドキュメントビューアー（`docs/*.md` をレンダリング）                                                                                                                                                                                                                                                                   |
-| `app/landing/`                                                               | マーケティング用ランディングページ                                                                                                                                                                                                                                                                                             |
-| `app/login/`, `forgot-password/`, `forbidden/`                               | 認証関連ページ                                                                                                                                                                                                                                                                                                                 |
-| `app/{400,401,403,408,429,500,502,503}/`                                     | HTTPエラーページ                                                                                                                                                                                                                                                                                                               |
-| `app/maintenance/`, `offline/`, `status/`, `privacy/`, `terms/`, `callback/` | 静的／ステータスページ                                                                                                                                                                                                                                                                                                         |
-| `app/layout.tsx`, `page.tsx`, `manifest.ts`, `globals.css`                   | ルートレイアウト、ホーム、PWAマニフェスト、グローバルCSS                                                                                                                                                                                                                                                                       |
-| `app/error.tsx`, `global-error.tsx`, `not-found.tsx`, `loading.tsx`          | エラーバウンダリ                                                                                                                                                                                                                                                                                                               |
+| パス                                                                | 目的                                                                                                                                                                        |
+| ------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `app/api/v1/`                                                       | パブリック OpenAI 互換API: チャット、入力完了、応答、メッセージ、埋め込み、画像、オーディオ、ビデオ、音楽、再ランク、モデレーション、検索、ファイル、バッチ、WS、モデルなど |
+| `app/api/v1beta/`                                                   | Gemini スタイルのエンドポイント                                                                                                                                             |
+| `app/api/` (その他のフォルダー)                                     | 管理ルートと管理ルート: プロバイダー、コンボ、設定、キー、使用状況、ログ、mcp、a2a、acp、メモリ、スキル、eval、webhook、トンネル、プラグイン、レーダー、ツールなど。        |
+| `app/api/tools/agent-bridge/`                                       | AgentBridge REST API — [AGENTBRIDGE.md](../frameworks/AGENTBRIDGE.md)参照                                                                                                   |
+| `app/api/tools/traffic-inspector/`                                  | Traffic Inspector REST API — [TRAFFIC_INSPECTOR.md を参照](../frameworks/TRAFFIC_INSPECTOR.md)                                                                              |
+| `app/(dashboard)/dashboard/`                                        | ダッシュボード セクションごとに 1 つのフォルダー (プロバイダー、コンボ、ログ、使用状況、コスト、キャッシュ、圧縮、メモリ、プレイグラウンド、検索ツール、設定、ツールなど)   |
+| `app/(dashboard)/home/`                                             | ホーム画面とそのウィジェット                                                                                                                                                |
+| `app/docs/`                                                         | `source.config.ts`にリストされている Fumadocs セクションをレンダリングするドキュメント ビューアー                                                                           |
+| `app/layout.tsx`, `page.tsx`, `manifest.ts`, `globals.css`          | ルート レイアウト、ルート エントリ (リダイレクト)、 PWAマニフェスト、グローバルCSS                                                                                          |
+| `app/error.tsx`, `global-error.tsx`, `not-found.tsx`, `loading.tsx` | エラー境界とフォールバック                                                                                                                                                  |
 
-### `src/lib/` — コアライブラリ（約50モジュール）
+APIルートは`Route → CORS → Zod validation → optional auth → policy → handler`に続きます。 [ARCHITECTURE.md](ARCHITECTURE.md)および[API_REFERENCE.md](../reference/API_REFERENCE.md)を参照してください。
 
-| モジュール                               | 目的                                                                                                                                                                                                                                                                                                                              |
-| ---------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `a2a/`                                   | A2A プロトコルのタスクマネージャー、スキル（5 種類）、ストリーミング                                                                                                                                                                                                                                                              |
-| `acp/`                                   | CLI エージェントレジストリ（ローカル CLI の検出 — `docs/frameworks/AGENT_PROTOCOLS_GUIDE.md` を参照）                                                                                                                                                                                                                             |
-| `api/`                                   | 共通 API ヘルパー（`requireManagementAuth`、バリデーション）                                                                                                                                                                                                                                                                      |
-| `auth/`                                  | セッション、パスワードのハッシュ化、トークンの検証                                                                                                                                                                                                                                                                                |
-| `batches/`                               | OpenAI Batches API ハンドラー                                                                                                                                                                                                                                                                                                     |
-| `catalog/`                               | プロバイダーカタログの Zod バリデーション + 機能解決                                                                                                                                                                                                                                                                              |
-| `cloudAgent/`                            | クラウドエージェント（Codex Cloud、Devin、Jules）— `docs/frameworks/CLOUD_AGENT.md` を参照                                                                                                                                                                                                                                        |
-| `combos/`                                | コンボ解決 + 並べ替えヘルパー                                                                                                                                                                                                                                                                                                     |
-| `audit/`                                 | アクティビティフィードのヘルパー：`highLevelActions.ts`（許可リスト + `isHighLevelAction()`）、`activityIcons.ts`（アクション → アイコン／動詞のマップ）、`timeline.ts`（`groupByDay`／`relativeTime`）— `docs/architecture/MONITORING_SECTIONS.md` を参照                                                                        |
-| `compliance/`                            | 監査ログ + プロバイダー監査 — `docs/security/COMPLIANCE.md` を参照                                                                                                                                                                                                                                                                |
-| `compression/`                           | 圧縮エンジン連携（エンジンは `open-sse/services/compression/` に配置）                                                                                                                                                                                                                                                            |
-| `config/`                                | ランタイム設定ヘルパー                                                                                                                                                                                                                                                                                                            |
-| `db/`                                    | 120 以上のドメイン DB モジュール + 168 件のマイグレーション（SQLite では必ずここを経由）                                                                                                                                                                                                                                          |
-| `quota/`                                 | クォータ共有エンジン：`dimensions.ts`（型／Zod）、`types.ts`（QuotaStore インターフェース）、`sqliteQuotaStore.ts`、`redisQuotaStore.ts`、`storeFactory.ts`、`fairShare.ts`、`burnRate.ts`、`planResolver.ts`、`planRegistry.ts`、`saturationSignals.ts`、`enforce.ts`、`spendRecorder.ts` — `docs/routing/QUOTA_SHARE.md` を参照 |
-| `radar/`                                 | Radar無料モデルカタログクライアント: `feedSchema.ts`、`pinnedKeys.ts`、`verify.ts`、`sync.ts`、`applyFeed.ts`、`index.ts`（`getRadarCatalog()`）— `docs/frameworks/RADAR.md`を参照                                                                                                                                                |
-| `display/`                               | UI表示形式のヘルパー（コスト、レイテンシなど）                                                                                                                                                                                                                                                                                    |
-| `embeddings/`                            | Embeddingsサービスのヘルパー                                                                                                                                                                                                                                                                                                      |
-| `env/`                                   | 環境変数の解析および検証                                                                                                                                                                                                                                                                                                          |
-| `evals/`                                 | 評価フレームワーク（スイート、ランナー、ランタイム）— `docs/frameworks/EVALS.md`を参照                                                                                                                                                                                                                                            |
-| `guardrails/`                            | PIIマスカー、プロンプトインジェクション、ビジョンブリッジ — `docs/security/GUARDRAILS.md`を参照                                                                                                                                                                                                                                   |
-| `jobs/`                                  | バックグラウンドジョブ（cron形式）                                                                                                                                                                                                                                                                                                |
-| `memory/`                                | 会話メモリ（SQLite FTS5 + sqlite-vecハイブリッドRRF + Qdrant Tier 2）— `docs/frameworks/MEMORY.md`を参照                                                                                                                                                                                                                          |
-| `memory/embedding/`                      | マルチソース埋め込みレイヤー: `index.ts`（リゾルバー）、`remote.ts`、`staticPotion.ts`、`transformersLocal.ts`、`cache.ts`、`types.ts`（プラン21）                                                                                                                                                                                |
-| `memory/vectorStore.ts`                  | sqlite-vec v0.1.9ラッパー — KNN総当たり検索 + ハイブリッドRRF（FTS5 + ベクトル、k=60）。遅延初期化を行い、sqlite-vecが利用できない場合も適切に機能を縮退。（プラン21）                                                                                                                                                            |
-| `memory/reindex.ts`                      | `runReindexBatch()` — `needs_reindex=1`のメモリをバックグラウンドで処理。`POST /api/memory/reindex`および遅延バックフィル経路から呼び出される。（プラン21）                                                                                                                                                                       |
-| `monitoring/`                            | ヘルスチェック、メトリクス送信                                                                                                                                                                                                                                                                                                    |
-| `oauth/`                                 | 22のプロバイダーモジュール向けOAuth/インポートフロー（agy、antigravity、claude、cline、codebuddy-cn、codex、cursor、devin-desktop、ghe-copilot、github、gitlab-duo、grok-cli-oauth、grok-cli、kilocode、kimi-coding、kiro、openference、qoder、trae、xai-oauth、zed-hosted、zed）                                                 |
-| `plugins/`                               | プラグインレジストリ                                                                                                                                                                                                                                                                                                              |
-| `promptCache/`                           | Anthropic形式のプロンプトキャッシュブレークポイント                                                                                                                                                                                                                                                                               |
-| `skills/`                                | Skillsフレームワーク（組み込み + マーケットプレイス + SkillsSH）— `docs/frameworks/SKILLS.md`を参照                                                                                                                                                                                                                               |
-| `playground/`                            | Playground Studio の共有ヘルパー：`codeExport.ts`（curl/Python/TS ジェネレーター）、`promptImprover.ts`（メタプロンプトビルダー）、`streamMetrics.ts`（純粋な TTFT/TPS）、`types.ts`（料金表）— `docs/frameworks/PLAYGROUND_STUDIO.md` を参照                                                                                     |
-| `webhookDispatcher.ts`                   | HMAC Webhook 配信 — `docs/frameworks/WEBHOOKS.md` を参照                                                                                                                                                                                                                                                                          |
-| `cloudflaredTunnel.ts`, `ngrokTunnel.ts` | トンネルマネージャー — `docs/ops/TUNNELS_GUIDE.md` を参照                                                                                                                                                                                                                                                                         |
-| `cloudSync.ts`, `initCloudSync.ts`       | オプションの状態クラウド同期                                                                                                                                                                                                                                                                                                      |
-| `localDb.ts`                             | db モジュールの再エクスポート用バレル（ロジックなし — 再エクスポートのみ）                                                                                                                                                                                                                                                        |
-| `cacheLayer.ts`, `idempotencyLayer.ts`   | リクエストキャッシュ + 冪等性                                                                                                                                                                                                                                                                                                     |
-| （ほか約30個のトップレベルファイル）     | 特殊用途のヘルパー（logEnv、modelsDevSync、piiSanitizer など）                                                                                                                                                                                                                                                                    |
+レーダー画面はデフォルトで表示されます。フィードの同期は、レーダーまたは無料利用枠画面からの同意後に開始されます。 [「レーダーの起動」を](../frameworks/RADAR.md#flag-radar_enabled-default-off)参照してください。
 
-### `src/lib/db/` — データベース（137モジュール + 193マイグレーション）
+### `src/lib/` —サーバー ライブラリ
 
-| サブディレクトリ          | 目的                                                                                                                                                                                |
-| ------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `db/core.ts`              | WAL ジャーナリングを使用する `getDbInstance()` シングルトン                                                                                                                         |
-| `db/migrations/`          | バージョン管理された SQL ファイル（冪等かつトランザクショナル）。`073_memory_vec.sql` は `memory_vec_meta` + `needs_reindex` カラムを追加（計画21）。                               |
-| `db/playgroundPresets.ts` | Playground Studio プリセット用 CRUD モジュール（`listPlaygroundPresets`、`getPlaygroundPreset`、`createPlaygroundPreset`、`updatePlaygroundPreset`、`deletePlaygroundPreset`）      |
-| `db/memoryVec.ts`         | `memory_vec_meta`（active_dim、embedding_signature、last_reset_at、vec_loaded）の CRUD + `markMemoryNeedsReindex`、`getMemoryReindexQueue` など（計画21）                           |
-| `db/<domain>.ts`          | ドメインごとに1つのモジュール：providers、combos、apiKeys、users、sessions、usage、audit*log、webhooks、skills、memory_entries、cloud_agent_tasks、evals*\*、reasoning_cache など。 |
+約 90 個のサブフォルダーと約 90 個のトップレベル モジュール。主要グループ:
 
-### `src/domain/`
+| エリア                     | フォルダー/ファイル                                                                                                 | 詳細な説明                                                                                                                                         |
+| -------------------------- | ------------------------------------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------- |
+| データベース               | `db/` —ドメイン モジュール、 `migrations/`、 `adapters/`、 `repositories/`、 `migrationRunner/`                     | [`src/lib/db/AGENTS.md`](../../src/lib/db/AGENTS.md) 、 [DATABASE_GUIDE.md](../ops/DATABASE_GUIDE.md)                                              |
+| 使用量、割り当て、支出     | `usage/`, `quota/`, `spend/`                                                                                        | [QUOTA_SHARE.md](../routing/QUOTA_SHARE.md) 、 [COST_TRACKING.md](../guides/COST_TRACKING.md)                                                      |
+| プロバイダーとモデル       | `providers/`, `providerModels/`, `modelValidation/`, `catalog/`, `radar/`, `freeProxyProviders/`                    | [RADAR.md](../frameworks/RADAR.md), [MODEL-VALIDATION.md](../guides/MODEL-VALIDATION.md)                                                           |
+| OAuthと資格情報            | `oauth/` (プロバイダー/、サービス/、ユーティリティ/)、 `zed-oauth/`、 `copilot/`、 `cursor/`、 `credentialHealth/`  | `resolvePublicCred()` (オペレータドキュメント、公開されていません)                                                                                 |
+| 安全性とガバナンス         | `guardrails/`, `compliance/`, `pii/`, `security/`                                                                   | [GUARDRAILS.md](../security/GUARDRAILS.md), [COMPLIANCE.md](../security/COMPLIANCE.md)                                                             |
+| エージェントの機能         | `a2a/`, `acp/`, `cloudAgent/`, `memory/`, `skills/`, `agentSkills/`                                                 | [AGENT_PROTOCOLS_GUIDE.md](../frameworks/AGENT_PROTOCOLS_GUIDE.md) 、 [MEMORY.md](../frameworks/MEMORY.md) 、 [SKILLS.md](../frameworks/SKILLS.md) |
+| プラグインとサービス       | `plugins/`、 `services/` (組み込みサービス インストーラーおよびスーパーバイザー)                                    | [PLUGINS.md](../frameworks/PLUGINS.md), [EMBEDDED-SERVICES.md](../frameworks/EMBEDDED-SERVICES.md)                                                 |
+| ルーティングと復元力       | `combos/`, `routing/`, `resilience/`, `reasoningRouting/`, `promptCache/`                                           | [RESILIENCE_GUIDE](RESILIENCE_GUIDE.md)                                                                                                            |
+| プロキシとネットワーキング | `proxyHealth/`、 `proxySubscription/`、 `proxyRelay/`、 `proxyEvents/`、トンネル モジュール                         | [PROXY_GUIDE.md](../ops/PROXY_GUIDE.md) 、 [TUNNELS_GUIDE.md](../ops/TUNNELS_GUIDE.md)                                                             |
+| ジョブとスケジュール設定   | `jobs/`, `jobRegistry/`, `warmupScheduler/`                                                                         |                                                                                                                                                    |
+| 可観測性とエクスポート     | `monitoring/`, `logExport/`, `webhooks/`, `audit/`, `events/`                                                       | [LOG-EXPORT.md](../frameworks/LOG-EXPORT.md), [WEBHOOKS.md](../frameworks/WEBHOOKS.md)                                                             |
+| CLIとIDE統合               | `cliTools/`, `cli-helper/`, `vscode/`, `inspector/`, `versionManager/`                                              | [CLI-TOOLS.md](../reference/CLI-TOOLS.md), [VSCODE-COPILOT.md](../guides/VSCODE-COPILOT.md)                                                        |
+| コンテキストソース         | `localCorpus/`, `notion/`, `obsidian/`                                                                              | [LOCAL_CORPUS_CONTEXT](../frameworks/LOCAL_CORPUS_CONTEXT.md)                                                                                      |
+| その他の機能               | `evals/`, `playground/`, `gamification/`, `telegram/`, `conductor/`, `batches/`, `deploy/`, `transfer/`, `sync/`, … | [EVALS.md](../frameworks/EVALS.md) 、 [PLAYGROUND_STUDIO.md](../frameworks/PLAYGROUND_STUDIO.md)                                                   |
 
-| モジュール             | 目的                                          |
-| ---------------------- | --------------------------------------------- |
-| `policy.ts`            | ポリシーエンジン                              |
-| `fallbackPolicy.ts`    | フォールバック決定木                          |
-| `costRules.ts`         | コスト計算ルール                              |
-| `lockoutPolicy.ts`     | モデル/接続のロックアウトポリシー             |
-| `tagRouter.ts`         | タグベースのルーティング                      |
-| `comboResolver.ts`     | コンボ解決（コンボエンジンで使用）            |
-| `modelAvailability.ts` | モデルごとの可用性チェック                    |
-| `assessment/`          | モデル評価（RFC-AUTO-ASSESSMENT のフェーズ1） |
+知っておく価値のあるトップレベルのモジュール:
 
-### `src/server/`
+| ファイル                                                       | 目的                                                                                |
+| -------------------------------------------------------------- | ----------------------------------------------------------------------------------- |
+| `cacheLayer.ts`, `idempotencyLayer.ts`, `semanticCache.ts`     | 応答のキャッシュと冪等性                                                            |
+| `webhookDispatcher.ts`                                         | HMAC 署名付き Webhook 配信                                                          |
+| `cloudflaredTunnel.ts`, `ngrokTunnel.ts`, `tailscaleTunnel.ts` | トンネル管理者                                                                      |
+| `tokenHealthCheck*.ts`, `tokenRefreshCircuit.ts`               | バックグラウンドでの認証情報のヘルスチェックとリフレッシュ回路                      |
+| `streamingPiiTransform.ts`, `streamingCredentialTransform.ts`  | ストリーミング応答サニタイザー                                                      |
+| `gracefulShutdown.ts`, `serverLifecycle.ts`                    | プロセスのライフサイクル                                                            |
+| `*.stub.ts`                                                    | `next.config.mjs`のエイリアスによってビルド プロファイル スタブがスワップインされる |
 
-| モジュール | 目的                                                                                              |
-| ---------- | ------------------------------------------------------------------------------------------------- |
-| `authz/`   | 認可パイプライン：`classify` → `policies` → `enforce` — `docs/architecture/AUTHZ_GUIDE.md` を参照 |
-| `cors/`    | CORS 設定                                                                                         |
-| `auth/`    | セッションミドルウェア                                                                            |
+### `src/lib/db/` —データベース
 
-### `src/shared/`
+| パス                  | 目的                                                                                                              |
+| --------------------- | ----------------------------------------------------------------------------------------------------------------- |
+| `db/core.ts`          | `getDbInstance()`シングルトン (WALジャーナリング)                                                                 |
+| `db/migrations/`      | 番号付きのべき等な`.sql`移行 (執筆時点で 236 ファイル、 `check-migration-numbering.mjs`番号付けをガードします)    |
+| `db/migrationRunner/` | 移行ランナー                                                                                                      |
+| `db/adapters/`        | SQLiteドライバー アダプター (better-sqlite3、node:sqlite、bun:sqlite、 sql.js)                                    |
+| `db/repositories/`    | SQLiteリポジトリの実装 (コンボ、プレイグラウンド プリセット、ルーティング設定)                                    |
+| `db/<domain>.ts`      | 約 175 のドメイン モジュール (プロバイダー、コンボ、 apiKeys、設定、使用法など) —常にこれらを直接インポートします |
 
-| モジュール                       | 目的                                                                                 |
-| -------------------------------- | ------------------------------------------------------------------------------------ |
-| `constants/providers.ts`         | Zod 検証を備えた **355 のプロバイダー**（信頼できる唯一の情報源）                    |
-| `constants/cliTools.ts`          | 外部 CLI ツールのレジストリ                                                          |
-| `constants/routingStrategies.ts` | 優先順位を備えた **19 のルーティング戦略**                                           |
-| `constants/publicApiRoutes.ts`   | （管理認証ではなく）Bearer 認証を必要とするルート                                    |
-| `constants/upstreamHeaders.ts`   | アップストリームリクエスト用ヘッダーの拒否リスト                                     |
-| `validation/schemas.ts`          | 約 80 個の Zod スキーマ（API コントラクトの信頼できる唯一の情報源）                  |
-| `validation/helpers.ts`          | Zod 検証ヘルパー（`validateBody` など）                                              |
-| `types/`                         | 共有 TS 型                                                                           |
-| `contracts/`                     | 公開 API コントラクト（`package.json` の `files:` で使用）                           |
-| `utils/circuitBreaker.ts`        | プロバイダーのサーキットブレーカー（`docs/architecture/RESILIENCE_GUIDE.md` を参照） |
-| `utils/apiAuth.ts`               | API キーの検証、スコープの確認                                                       |
-| `utils/fetchTimeout.ts`          | アップストリーム fetch 用のタイムアウト／中止ラッパー                                |
-| `utils/releaseNotes.ts`          | 終了した v2／レガシー告知のパーサー、ローカライズ、および ID による非表示            |
+### `src/domain/`, `src/server/`, `src/shared/`
+
+| パス                                                           | 目的                                                                                                                                                   |
+| -------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| `domain/policyEngine.ts`                                       | ポリシーエンジン                                                                                                                                       |
+| `domain/fallbackPolicy.ts`, `lockoutPolicy.ts`, `costRules.ts` | フォールバックの決定、ロックアウト ポリシー、コスト ルール                                                                                             |
+| `domain/quotaCache*.ts`, `quotaSnapshot*.ts`                   | クォータキャッシュとスナップショットの永続性                                                                                                           |
+| `domain/assessment/`                                           | モデルの評価 (アセッサー、カテゴライザー、セルフヒーラー)                                                                                              |
+| `server/authz/`                                                | 認可パイプラインとルート ガード (`routeGuard.ts`) — [AUTHZ_GUIDE.md](AUTHZ_GUIDE.md) 、 [ROUTE_GUARD_TIERS.md](../security/ROUTE_GUARD_TIERS.md)を参照 |
+| `server/origin/`, `server/cors/`                               | Public/MCP/WS原点解像度とCORS — [CORS.md](../security/CORS.md)を参照                                                                                   |
+| `server/ws/`                                                   | ライブダッシュボードWebSocketサーバー                                                                                                                  |
+| `shared/components/`                                           | `packages/ui-kit` —上のダッシュボード コンポーネントとアダプターについては、 [DESIGN_SYSTEM.md](DESIGN_SYSTEM.md)を参照してください。                  |
+| `shared/constants/`                                            | プロバイダー カタログ (`providers.ts`)、ルーティング戦略、 CLIツール、アイコン マップ、アップストリーム ヘッダー拒否リストなど                         |
+| `shared/validation/`                                           | Zodスキーマと検証ヘルパー                                                                                                                              |
+| `shared/utils/`                                                | サーキット ブレーカー、API キー認証、フェッチ タイムアウト、機能フラグなど                                                                             |
+| `shared/middleware/`, `network/`, `services/`, `hooks/`        | チャット アドミッション ミドルウェア、ネットワーク ヘルパー、クライアント サービス、 Reactフック                                                       |
 
 ---
 
-## `open-sse/` — ストリーミングエンジンワークスペース
+## `open-sse/` —ストリーミング エンジン ワークスペース
 
-独立した npm ワークスペース（`@omniroute/open-sse`）。リクエスト処理とプロバイダー実行を担当します。
+npm ワークスペース`@omniroute/open-sse` (約 2,390 の追跡ファイル)。リクエストの処理とプロバイダーの実行を行います。概要: [OPEN_SSE_ARCHITECTURE.md](../frameworks/OPEN_SSE_ARCHITECTURE.md) 。
 
 ```
 open-sse/
-├── handlers/            # 16ファイル（12個のハンドラー + 4個のヘルパー）：chatCore、responsesHandler、embeddings、audio、image、video、music、rerank、moderations、searchなど
-├── executors/           # プロバイダー固有の executor 67個（BaseExecutorを拡張）
-├── translator/          # フォーマットコンバーター（リクエスト用9個、レスポンス用9個、ヘルパー9個）
-├── transformer/         # Responses API ↔ Chat Completions（TransformStream）
-├── services/            # 約80以上のサービスモジュール（combo、accountFallback、autoCombo、reasoningCache、claude code/chatgpt stealth、modelDeprecation、taskAwareRouter、workflowFSMなど）
-├── mcp-server/          # MCPサーバー（110個のツール、3個のトランスポート、33個のスコープ）
-├── config/              # プロバイダー／モデルレジストリ、ヘッダー設定、モデルエイリアス
-├── utils/               # TLSクライアント、プロキシfetch／dispatcher、ネットワークヘルパー
-├── index.ts             # ワークスペースのエントリーポイント
-├── package.json         # ワークスペースマニフェスト
-├── tsconfig.json        # ワークスペースのTS設定
-└── types.d.ts           # ワークスペースの型宣言
+├── handlers/       # Request handlers: chatCore.ts + chatCore/, responses, embeddings, audio, imageGeneration/,
+│                   #   videoGeneration/, search/, fal/, mediaGeneration/, sseParser/, responseSanitizer/, …
+├── executors/      # Provider-specific HTTP dispatch, registered in executors/registry.ts; base/ holds shared recovery helpers
+├── translator/     # Format conversion: request/, response/, helpers/, image/, registry.ts, bootstrap.ts
+├── transformer/    # responsesTransformer.ts (Responses API ↔ Chat Completions TransformStream)
+├── services/       # Combo routing, rate limits, fallback, caching, usage, token refresh, compression (see below)
+├── config/         # Provider registry (config/providers/registry/<id>/), constants, model/media registries
+├── mcp-server/     # MCP server: tools/, schemas/, toolSearch/, transports, audit, scopes, __tests__/
+├── utils/          # Stream, error, TLS, proxy-fetch and logging utilities
+├── vendor/         # codex-chatgpt-web/ — vendored adapter (provenance in vendor.json)
+├── lib/            # DeepSeek proof-of-work worker and hash
+├── shared/         # zedAuth.ts
+├── index.ts        # Workspace entry
+└── package.json · tsconfig.json · types.d.ts
 ```
+
+### `open-sse/services/`
+
+| パス                                                                                           | 目的                                                                                                                                                          |
+| ---------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `combo.ts` + `combo/`                                                                          | コンボ ルーティング戦略— [AUTO-COMBO.md](../routing/AUTO-COMBO.md)を参照                                                                                      |
+| `autoCombo/`                                                                                   | オートコンボスコアリングとモードパック                                                                                                                        |
+| `accountFallback.ts` + `accountFallback/`                                                      | 接続クールダウンとモデル ロックアウト— [RESILIENCE_GUIDE.md](RESILIENCE_GUIDE.md)を参照                                                                       |
+| `rateLimitManager.ts` + `rateLimitManager/`                                                    | レート制限の追跡とヘッダー解析                                                                                                                                |
+| `compression/`                                                                                 | 圧縮エンジン (`engines/`)、ルール パック (`rules/`)、 `eval/`、 `harness/`、 `riskGate/` — [COMPRESSION_GUIDE.md を](../compression/COMPRESSION_GUIDE.md)参照 |
+| `tokenRefresh/`, `usage/`, `cache/`, `admission/`, `sessionPool/`, `codexAccount/`, `routing/` | トークンの更新、使用状況のアカウンティング、キャッシュ、アドミッション レーン、セッション プール、 Codexアカウント、ルーティング ヘルパー                     |
+| `__tests__/`                                                                                   | 同じ場所に配置されたVitestスイート ( Vitest構成によって収集)                                                                                                  |
+| `AGENTS.md`                                                                                    | このフォルダーのエージェント ガイド                                                                                                                           |
+
+パターン: フォルダー`X/`の隣にある大きなモジュール`X.ts`モジュールが小さなファイル (`handlers/chatCore.ts` + `handlers/chatCore/`、 `services/combo.ts` + `services/combo/`) に分割されたことを意味します。
 
 ### `open-sse/mcp-server/`
 
-| パス                        | 目的                                                                     |
-| --------------------------- | ------------------------------------------------------------------------ |
-| `server.ts`                 | MCPサーバーのライフサイクル（stdio + HTTPトランスポート）                |
-| `httpTransport.ts`          | HTTP Streamable + SSEトランスポート（`/api/mcp/sse`、`/api/mcp/stream`） |
-| `audit.ts`                  | `mcp_tool_audit`テーブルへの監査ログ記録                                 |
-| `scopeEnforcement.ts`       | ツールごとのスコープ検証                                                 |
-| `runtimeHeartbeat.ts`       | `DATA_DIR/runtime/mcp-heartbeat.json`へのヘルスハートビート              |
-| `descriptionCompressor.ts`  | コンテキストを節約するためにツール説明メタデータを圧縮                   |
-| `schemas/tools.ts`          | 36個の基本ツール定義 + スコープ                                          |
-| `tools/advancedTools.ts`    | 高度なツールの実装                                                       |
-| `tools/memoryTools.ts`      | 3個のメモリツール（検索／追加／クリア）                                  |
-| `tools/skillTools.ts`       | 4個のスキルツール（一覧／有効化／実行／実行履歴）                        |
-| `tools/compressionTools.ts` | 5個の圧縮ツール                                                          |
-| `README.md`                 | 内部MCPサーバーREADME（`docs/frameworks/MCP-SERVER.md`から相互リンク）   |
+| パス                  | 目的                                                                                                   |
+| --------------------- | ------------------------------------------------------------------------------------------------------ |
+| `server.ts`           | MCPサーバーのライフサイクル                                                                            |
+| `httpTransport.ts`    | ストリーミング可能なHTTPおよびSSEトランスポート                                                        |
+| `scopeEnforcement.ts` | ツールごとのスコープチェック                                                                           |
+| `audit.ts`            | ツール呼び出し監査ログ                                                                                 |
+| `schemas/`            | ツールの定義と範囲                                                                                     |
+| `tools/`              | ツールの実装 (メモリ、スキル、圧縮など)                                                                |
+| `toolSearch/`         | ツール検索                                                                                             |
+| `README.md`           | 内部アーキテクチャに関するメモ。完全なカタログは[MCP-SERVER.md](../frameworks/MCP-SERVER.md)にあります |
 
 ---
 
-## `electron/` — デスクトップラッパー
+## `packages/` — npm ワークスペース
 
-| ファイル         | 目的                                                                               |
-| ---------------- | ---------------------------------------------------------------------------------- |
-| `main.js`        | Electronメインプロセス（BrowserWindow、組み込みNext.jsサーバー、トレイ、自動更新） |
-| `preload.js`     | IPCブリッジ（contextBridge → `window.omniroute`）                                  |
-| `package.json`   | electron-builder設定 + Electron 41 + electron-builder 26.10の依存関係              |
-| `assets/`        | アプリアイコン（Windows .ico、macOS .icns、Linux .png）                            |
-| `dist-electron/` | ビルド出力（gitignore対象）                                                        |
-| `types.d.ts`     | レンダラーブリッジの型宣言                                                         |
-| `README.md`      | 内部Electron README（`docs/guides/ELECTRON_GUIDE.md`も参照）                       |
+| パス                     | 目的                                                                                                                                                                                                                                                                                                                                                                     |
+| ------------------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| `packages/ui-kit/`       | `@omniroute/ui-kit`: Keak CI UIキットのベンダー提供のスナップショット。ソースとして使用されます。 `UPSTREAM.md`アップストリーム コミットを固定し、 `PATCHES.md`ローカル パッチをリストします。 `src/`は`scripts/dev/sync-ui-kit.sh`によってのみ同期され、 `npm run check:ui-kit-snapshot`によって保護されます。 [DESIGN_SYSTEM.md](DESIGN_SYSTEM.md)を参照してください。 |
+| `packages/browser-pool/` | `@omniroute/browser-pool`: ブラウザー プール インターフェイスと実装 (`packages/browser-pool/src/index.ts`、 `packages/browser-pool/src/interfaces.ts`)。 `workspaces`にリストされています。ゲートウェイによって使用されるランタイム ブラウザ プールは`open-sse/services/`にあります                                                                                      |
 
----
+## `@omniroute/` —個別に公開されたパッケージ
 
-## `bin/` — CLI
+これらは npm ワークスペースではありません。それぞれに独自の`package.json`とロックファイルがあります。このフォルダーは`omniroute` tarball (`files: ["@omniroute/"]`) に同梱されています。
 
-| ファイル                                                                                                    | 目的                                                                                                                           |
-| ----------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------ |
-| `omniroute.mjs`                                                                                             | メイン CLI エントリ — `omniroute serve`、`omniroute setup`、`omniroute doctor`、`omniroute providers`、`omniroute combos` など |
-| `reset-password.mjs`                                                                                        | スタンドアロンのパスワードリセット CLI                                                                                         |
-| `cli/commands/setup.mjs`                                                                                    | 対話型および非対話型のセットアップウィザード                                                                                   |
-| `cli/commands/doctor.mjs`                                                                                   | システム正常性診断（8 項目以上のチェック）                                                                                     |
-| `cli/commands/providers.mjs`                                                                                | プロバイダーの一覧表示・テスト・検証                                                                                           |
-| `cli/{args,data-dir,encryption,io,provider-catalog,provider-store,provider-test,settings-store,sqlite}.mjs` | CLI ヘルパーモジュール                                                                                                         |
-| `cli/tray/tray.ts`                                                                                          | システムトレイ統合（クロスプラットフォーム：Windows では NotifyIcon、macOS/Linux では systray2）                               |
-| `cli/tray/tray.ps1`                                                                                         | PowerShell NotifyIcon バックエンド（Windows、新規バイナリ不要）                                                                |
-| `cli/tray/autostart.ts`                                                                                     | クロスプラットフォームの自動起動（LaunchAgent / .desktop / レジストリ）                                                        |
-| `cli/runtime/sqliteRuntime.mjs`                                                                             | 5 段階の SQLite ドライバー解決チェーン（バンドル済み → ランタイム → 遅延インストール → node:sqlite → sql.js）                  |
-| `cli/runtime/magicBytes.mjs`                                                                                | バイナリのマジックバイト検証（ELF / Mach-O / Mach-O fat / PE）                                                                 |
-| `cli/runtime/index.mjs`                                                                                     | `warmUpRuntimes()` — postinstall 時または初回起動時にドライバーを事前解決                                                      |
-| `nodeRuntimeSupport.mjs`                                                                                    | インストール時にサポート対象の Node.js バージョンを検証                                                                        |
+| パス                             | 目的                                                                                                                                           |
+| -------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------- |
+| `@omniroute/opencode-plugin/`    | OpenCodeプラグイン (モデル検出、 `/connect`認証); `omniroute setup-opencode`によって使用されます— [OPENCODE.md](../frameworks/OPENCODE.md)参照 |
+| `@omniroute/opencode-plugin-v2/` | v2 Promise のOpenCodeプラグインAPI — [OPENCODE-V2-PLUGIN.md](../guides/OPENCODE-V2-PLUGIN.md)参照                                              |
+| `@omniroute/opencode-provider/`  | 静的構成ジェネレーター。 `opencode-plugin`を優先して、独自の`package.json`で非推奨としてマークされています                                     |
 
 ---
 
-## `skills/` — 公開エージェントスキル
+## `bin/` — CLIおよび ops スクリプト
 
-| ファイル                     | 目的                                                                                       |
-| ---------------------------- | ------------------------------------------------------------------------------------------ |
-| `skills/omniroute*/SKILL.md` | 外部AIエージェント（Claude Desktop、ChatGPT、Cursor、Cline）向けの10個のスキルマニフェスト |
+| パス                                                                        | 目的                                                                                                    |
+| --------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------- |
+| `omniroute.mjs`                                                             | CLIのメイン エントリ (`omniroute serve`、 `setup`、 `doctor`、 `providers`、 `combo`、…)                |
+| `reset-password.mjs`                                                        | `omniroute-reset-password`バイナリ                                                                      |
+| `mcp-server.mjs`                                                            | MCP stdio エントリ ポイント                                                                             |
+| `antigravity-bridge.mjs`, `chatgpt-web-codex-mcp.mjs`                       | 補助ブリッジ/ MCPエントリ ポイント                                                                      |
+| `aliasResolver.mjs`, `aliasResolverHook.mjs`                                | グローバル インストールの tsconfig パス エイリアスをマップするESM解決フック                             |
+| `nodeRuntimeSupport.mjs`                                                    | サポートされているNode.jsバージョンチェック                                                             |
+| `snapshot-data.sh`, `restore-data.sh`, `restore-policies.sh`, `rollback.sh` | セルフホストのインシデント回復スクリプト ( `_ops-common.sh`を共有)                                      |
+| `cold-start-bench.sh`                                                       | コールドスタート ベンチマーク— [PERF_BASELINE.md](../ops/PERF_BASELINE.md)を参照                        |
+| `cli/commands/`                                                             | CLIコマンドごとに 1 つのモジュール ( `setup-*`統合を含む約 100)                                         |
+| `cli/api-commands/`                                                         | `docs/openapi.yaml`から`npm run build:cli-api`によって生成—は編集しないでください                       |
+| `cli/locales/`                                                              | CLIメッセージ カタログ (67 ロケール)                                                                    |
+| `cli/tui/`, `cli/tui-components/`                                           | ターミナルUI                                                                                            |
+| `cli/tray/`                                                                 | システム トレイと自動起動 (Windows PowerShellバックエンド、 macOS/Linuxの systray)                      |
+| `cli/runtime/`                                                              | ネイティブランタイム解決 (`sqliteRuntime.mjs`、 `magicBytes.mjs`)、プロセススーパーバイザー             |
+| `cli/*.mjs`                                                                 | 共有ヘルパー (引数、 APIクライアント、データ ディレクトリ、暗号化、プロバイダー ストア、設定ストアなど) |
+| `cli/README.md`, `cli/CONVENTIONS.md`                                       | CLI内部と規約                                                                                           |
 
----
+[CLI-TOOLS.md](../reference/CLI-TOOLS.md)および[CLI-COMPANION.md](../guides/CLI-COMPANION.md)を参照してください。
 
-## `scripts/` — ビルドおよびチェックスクリプト
+## `electron/` —デスクトップ アプリ
 
-| スクリプト                          | 目的                                                                               |
-| ----------------------------------- | ---------------------------------------------------------------------------------- |
-| `run-next.mjs`                      | 環境変数の読み込みを行う開発／起動ランナー                                         |
-| `build-next-isolated.mjs`           | スタンドアロンビルド（Next.js 16スタンドアロン）                                   |
-| `prepublish.ts`                     | `npm pack` 前のパッケージ準備                                                      |
-| `postinstall.mjs`                   | 初回インストール時に `.env.example` から `.env` を自動作成                         |
-| `sync-env.mjs`                      | `.env` のキーを `.env.example` と再同期                                            |
-| `check-cycles.mjs`                  | 循環依存関係を検出                                                                 |
-| `check-route-validation.mjs`        | すべてのAPIルートにZodバリデーションがあることを検証                               |
-| `check-t11-any-budget.mjs`          | ファイルごとに明示的な `any` の許容数を適用                                        |
-| `check-docs-sync.mjs`               | ドキュメントのバージョン同期を検証（既存のpre-commit）                             |
-| **`check-env-doc-sync.mjs`**        | 新規：コード内の環境変数と `.env.example` および `ENVIRONMENT.md` を相互照合       |
-| **`check-docs-counts-sync.mjs`**    | 新規：実行エンジン、戦略、OAuth、A2Aスキルの件数がドキュメントと一致することを検証 |
-| **`check-deprecated-versions.mjs`** | 新規：ドキュメント内の古いバージョン／日付を検出                                   |
-| `check-supported-node-runtime.ts`   | 現在のNodeバージョンがサポート対象であることを検証                                 |
-| `check-pr-test-policy.mjs`          | 本番コードの変更に対する「テスト必須」ルールを適用                                 |
-| **`gen-provider-reference.ts`**     | 新規：カタログから `docs/reference/PROVIDER_REFERENCE.md` を自動生成               |
-| `i18n/generate-multilang.mjs`       | Google Translateを使用してUI文字列とドキュメントを翻訳                             |
-| `i18n_autotranslate.py`             | LLMベースのドキュメント翻訳パイプライン                                            |
-| `validate_translation.py`           | ロケールごとの翻訳検証                                                             |
-| `check_translations.py`             | コード側のi18nキーをチェック                                                       |
-| `run-playwright-tests.mjs`          | Playwright E2Eランナー                                                             |
-| `run-protocol-clients-tests.mjs`    | MCP/A2A E2Eランナー                                                                |
-| `run-ecosystem-tests.mjs`           | エコシステム（プロバイダー統合）テスト                                             |
-| `test-report-summary.mjs`           | カバレッジ概要のMarkdownを生成                                                     |
-| `smoke-electron-packaged.mjs`       | パッケージ化されたElectronビルドのスモークテスト                                   |
-| `native-binary-compat.mjs`          | ネイティブ依存関係（`better-sqlite3`）がElectronのNodeと一致することを検証         |
-| `validate-pack-artifact.ts`         | npm packの出力を検証                                                               |
-| `responses-ws-proxy.mjs`            | Codex Responses API用のWebSocketブリッジ                                           |
-| `v1-ws-bridge.mjs`                  | `/api/v1/ws` エンドポイント用のWebSocketブリッジ                                   |
-| `standalone-server-ws.mjs`          | スタンドアロンWSサーバーランナー                                                   |
-| `system-info.mjs`                   | サポート用のシステム／ランタイム情報を出力                                         |
-| `healthcheck.mjs`                   | 1回限りのヘルスチェック（Docker HEALTHCHECKで使用）                                |
-| `uninstall.mjs`                     | クリーンアンインストールスクリプト                                                 |
+| パス                                                       | 目的                                                                                           |
+| ---------------------------------------------------------- | ---------------------------------------------------------------------------------------------- |
+| `main.js`                                                  | Electronメインプロセス (ウィンドウ、組み込みサーバー、トレイ、アップデート)                    |
+| `preload.js`                                               | IPCブリッジがレンダラーに公開される                                                            |
+| `lib/`                                                     | ウィンドウのライフサイクル、サーバーの準備状況、ヘルス ウォッチドッグ、リモート サーバーの設定 |
+| `remoteServerPrompt*.js`, `assets/remoteServerPrompt.html` | リモートサーバープロンプトウィンドウ                                                           |
+| `processTree.js`, `sqlite-inspection.js`                   | 子プロセスのクリーンアップとSQLite検査ヘルパー                                                 |
+| `package.json` / `package-lock.json`                       | Electron-Builder の設定とElectron依存関係                                                      |
+| `assets/`                                                  | アプリとトレイのアイコン (`.ico`、 `.icns`、 `.png`)                                           |
+| `README.md`                                                | 内部メモ— [ELECTRON_GUIDE.md](../guides/ELECTRON_GUIDE.md)を参照                               |
 
----
+## `public/` —静的アセット
 
-## `docs/` — 公開ドキュメント（ルートファイル7件 + サブディレクトリ17件）
+| パス                                        | 目的                                                                                                                             |
+| ------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------- |
+| `providers/`                                | プロバイダーのロゴは ID (`/providers/<id>.svg`) によってロードされます。 `config/quality/provider-assets-provenance.jsonl`の由来 |
+| `favicon.*`, `apple-touch-icon.*`, `icon-*` | ブラウザとPWAアイコン                                                                                                            |
+| `sw.js`                                     | サービスワーカー— [PWA_GUIDE.md](../guides/PWA_GUIDE.md)を参照                                                                   |
+| `openapi.yaml`                              | `npm run gen:public-openapi`によって生成された`docs/openapi.yaml`のコピー                                                        |
+| `images/`, `sponsors/`, `deyin.svg`         | 階層フロー図、スポンサー バナー、 READMEアートワーク                                                                             |
 
-### トップレベルガイド
+## `skills/` —エージェント スキル
 
-| ドキュメント                | 目的                                                                              |
-| --------------------------- | --------------------------------------------------------------------------------- |
-| `ARCHITECTURE.md`           | 高レベルのアーキテクチャ、サブシステムマップ、ダッシュボード画面                  |
-| `CODEBASE_DOCUMENTATION.md` | エンジニアリングリファレンス：ディレクトリ、モジュール、規約                      |
-| `FEATURES.md`               | v3.8のハイライトを含む機能マトリックス                                            |
-| `USER_GUIDE.md`             | エンドユーザーマニュアル（セットアップ、モデル、コンボ、CLI、音声など）           |
-| `API_REFERENCE.md`          | 認証モデルを含むAPIエンドポイントリファレンス                                     |
-| `openapi.yaml`              | OpenAPI 3.0仕様（121パス）                                                        |
-| `SETUP_GUIDE.md`            | インストール方法（npm、npx、Docker、Electron、Termux、ソース）                    |
-| `ENVIRONMENT.md`            | すべての環境変数（約800件を文書化、`.env.example`は約3,050行）                    |
-| `TROUBLESHOOTING.md`        | 一般的なエラー + v3.8.0の既知の問題                                               |
-| `RELEASE_CHECKLIST.md`      | 完全なリリースフロー（スキル、husky、Conventional Commits、デプロイ）             |
-| `COVERAGE_PLAN.md`          | カバレッジ目標と現在の状況                                                        |
-| `FREE_TIERS.md`             | 厳選された無料枠プロバイダー（48以上の無料枠 + 11のOAuth）                        |
-| `CLI-TOOLS.md`              | 外部CLI統合 + 内部OmniRoute CLI                                                   |
-| `I18N.md`                   | i18nアーキテクチャ、言語の追加方法、42ロケール                                    |
-| `UNINSTALL.md`              | クリーンアンインストールの手順                                                    |
-| `PROVIDER_REFERENCE.md`     | 355プロバイダーの**自動生成**カタログ（再生成：`npm run gen:provider-reference`） |
-
-### サブシステムの詳細解説
-
-| ドキュメント                                | 目的                                                                              |
-| ------------------------------------------- | --------------------------------------------------------------------------------- |
-| `MCP-SERVER.md`                             | MCPサーバー：110ツール、3トランスポート、33スコープ、RESTエンドポイント           |
-| `A2A-SERVER.md`                             | A2A v0.3：JSON-RPC、6スキル、RESTヘルパー、エージェントカード                     |
-| `AGENT_PROTOCOLS_GUIDE.md`                  | 統合ガイド：A2A、ACP、Cloud Agentsの比較                                          |
-| `CLOUD_AGENT.md`                            | Codex Cloud / Devin / Julesのオーケストレーション                                 |
-| `SKILLS.md`                                 | スキルフレームワーク（組み込み + マーケットプレイス + SkillsSH + サンドボックス） |
-| `RADAR.md`                                  | Radarの無料モデルカタログオーバーレイ（`RADAR_ENABLED`、デフォルトでは無効）      |
-| `MEMORY.md`                                 | メモリシステム（SQLite FTS5 + Qdrant）                                            |
-| `EVALS.md`                                  | 評価フレームワーク（スイート、実行、ルーブリック）                                |
-| `GUARDRAILS.md`                             | PIIマスカー、プロンプトインジェクション、ビジョンブリッジ                         |
-| `COMPLIANCE.md`                             | 監査ログ、保持、noLogによるオプトアウト                                           |
-| `WEBHOOKS.md`                               | HMAC署名付きWebhook配信                                                           |
-| `REASONING_REPLAY.md`                       | `reasoning_content`用のハイブリッドメモリ/SQLiteキャッシュ                        |
-| `AUTHZ_GUIDE.md`                            | 認可パイプライン（`classify` → `policies` → `enforce`）                           |
-| `RESILIENCE_GUIDE.md`                       | サーキットブレーカー + クールダウン + モデルロックアウト                          |
-| `docs/security/STEALTH_GUIDE.md`（gitのみ） | TLSフィンガープリンティング（JA3/JA4）、Claude Code CCH、MITM証明書               |
-| `AUTO-COMBO.md`                             | Auto Comboエンジン（16要素スコアリング、6モードパック、仮想ファクトリー）         |
-
-### 圧縮
-
-| ドキュメント                    | 目的                                          |
-| ------------------------------- | --------------------------------------------- |
-| `COMPRESSION_GUIDE.md`          | 圧縮モードの概要 + ロードマップ               |
-| `COMPRESSION_ENGINES.md`        | Caveman + RTKエンジン、レジストリコントラクト |
-| `COMPRESSION_RULES_FORMAT.md`   | CavemanルールパックのJSONスキーマ             |
-| `COMPRESSION_LANGUAGE_PACKS.md` | 言語別ルールパック一覧                        |
-| `RTK_COMPRESSION.md`            | RTK宣言型パイプライン（49フィルター）         |
-
-### デプロイ
-
-| ドキュメント                 | 目的                                                                     |
-| ---------------------------- | ------------------------------------------------------------------------ |
-| `DOCKER_GUIDE.md`            | Dockerビルド、プロファイル（base/cli/host/cliproxyapi）、Redisサイドカー |
-| `VM_DEPLOYMENT_GUIDE.md`     | 汎用VM/VPSデプロイ（Ubuntu/Debian + nginx + systemd）                    |
-| `FLY_IO_DEPLOYMENT_GUIDE.md` | Fly.ioデプロイ（現在は中国語版のみ）                                     |
-| `TERMUX_GUIDE.md`            | Termuxを使用したAndroidヘッドレス運用                                    |
-| `PWA_GUIDE.md`               | プログレッシブWebアプリのインストール + Service Worker                   |
-| `ELECTRON_GUIDE.md`          | デスクトップアプリのビルド + 署名 + 配布                                 |
-| `TUNNELS_GUIDE.md`           | Cloudflared + ngrok + Tailscale Funnel                                   |
-| `PROXY_GUIDE.md`             | 4段階のアウトバウンドプロキシ + 1proxyマーケットプレイス                 |
-
-### サブディレクトリ
-
-| サブディレクトリ      | 用途                                                                                                                                                                                                                                  |
-| --------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `docs/i18n/`          | ローカライズされたドキュメント翻訳（41ロケール）                                                                                                                                                                                      |
-| `docs/screenshots/`   | ガイド用の画像アセット                                                                                                                                                                                                                |
-| `_tasks/superpowers/` | superpowers（`writing-plans`/`brainstorming`）による計画・仕様および調査資料 — 分離され、個別にバージョン管理されるリポジトリで、メインツリーでは gitignore の対象です。CLAUDE.md →「計画・調査アーティファクト」を参照してください。 |
+46 のスキル。それぞれ`SKILL.md` (`cli-*`、 `omni-*`、 `config-codex-cli`、 `ponytail`) と`skills/README.md`を含む 1 つのフォルダー。 `src/lib/agentSkills/catalog.ts`実行時にそれらを読み取り、 `/api/agent-skills`、 MCPおよびA2Aを通じて公開します。ほとんどのマニフェストは`src/lib/agentSkills/generator.ts`によって生成されます (`scripts/skills/generate-agent-skills.mjs`; `npm run check:agent-skills-sync`ドリフトをチェックします)。 [AGENT-SKILLS.md](../frameworks/AGENT-SKILLS.md)を参照してください。
 
 ---
 
-## `tests/` — テストスイート
+## `scripts/` —ビルド、ゲート、ツール
 
-| サブディレクトリ                     | 種別                                         | ランナー                                      |
-| ------------------------------------ | -------------------------------------------- | --------------------------------------------- |
-| `tests/unit/`                        | ユニットテスト（約4,800ファイル、最速）      | Node ネイティブテストランナー                 |
-| `tests/integration/`                 | 複数モジュール + DB 統合テスト               | Node ネイティブテストランナー（並行実行数 1） |
-| `tests/e2e/`                         | UI + ワークフロー E2E                        | Playwright                                    |
-| `tests/e2e/protocol-clients.test.ts` | MCP + A2A 実クライアント E2E                 | カスタムプロトコルクライアント                |
-| `tests/e2e/ecosystem.test.ts`        | プロバイダー統合（ネットワークアクセスあり） | Node ネイティブテストランナー                 |
+約 435 個の追跡ファイル。新しいスクリプトは、 `AGENTS.md`で許可されているサブフォルダーの 1 つに入れられます。一回限りのコードは`scripts/ad-hoc/`に入ります。
+
+```
+scripts/
+├── check-permissions.sh   # Container ENTRYPOINT (copied to /app by the Dockerfile)
+├── postinstall.mjs        # Native-runtime warm-up run after scripts/build/postinstall.mjs
+├── start-ws-server.mjs    # Starts the live-dashboard WebSocket server as a separate process
+├── build/                 # Build, standalone assembly, npm pack/publish, postinstall, MITM, Electron prep
+├── check/                 # Quality gates behind most `npm run check:*` scripts; lib/ holds shared helpers
+├── quality/               # Ratchets, gate manifest, impact map, mutation tooling, release acceptance
+├── ci/                    # Steps invoked only by workflows (Docker publish, Release-Green, scanners)
+├── dev/                   # Dev runners (run-next, Playwright/protocol/ecosystem runners) and runtime helpers shipped in the package
+├── docs/                  # README SVG/diagram generators, OpenAPI module, provider reference, wiki sync
+├── i18n/                  # UI and docs translation pipeline, coverage checks, glossary/, lib/
+├── release/               # Changelog aggregation, contributors, merge train, LTS cut, publish verification
+├── ops/                   # Canary deploy, OpenCode free relay, runner janitor, allowlist sync
+├── perf/                  # Benchmarks and one-off performance A/B scripts
+├── cli/                   # CLI tooling (API-command generator, SSO, CLI smoke tests, media MCP)
+├── homolog/               # Homologation against a running instance + promptfoo config generation
+├── features/              # Feature-triage engine and its lib/
+├── router-eval/           # Offline router evaluation (`npm run eval:router*`)
+├── compression/           # Compression benchmark (`npm run bench:compression`, runs on Bun)
+├── compression-eval/      # Compression quality evaluation (`npm run eval:compression`)
+├── devin-bridge/          # Shell entry points for the Devin bridge (build, launch, tests)
+├── docker/                # Base-path patching for the standalone server inside containers
+├── integrations/          # MarkItDown MCP launchers — see docs/integrations/MARKITDOWN_MCP.md
+├── launchers/             # Double-click launchers and desktop-shortcut creators (Windows/macOS/Linux)
+├── packs/                 # Optional-pack manifest and installer (shipped in the npm package)
+├── test/                  # Live smoke scripts (combo-live, OpenCode/ChatGPT Web)
+├── sre/                   # On-call rotation, log redaction, TCP close analyzer
+├── vps/                   # Start/stop the release runner
+├── skills/                # Agent Skills generator CLI
+├── research/              # Free-tier budget card SVG generator
+└── ad-hoc/                # One-shot diagnostics and migrations
+```
+
+よく使用されるエントリ ポイント:
+
+| スクリプト                                                          | 目的                                                                                                             |
+| ------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------- |
+| `dev/run-next.mjs`                                                  | `npm run dev` / `npm start`ランナー                                                                              |
+| `build/build-next-isolated.mjs`                                     | `npm run build`および`npm run build:fast`でのネイティブ依存関係チェックの後にNext.jsビルドします。               |
+| `build/colocate-standalone.mjs`                                     | Next.js `npm run build`で成功した後、スタンドアロン ワーカーをバンドルします                                     |
+| `build/prepublish.ts`                                               | `npm run build:cli`: npm `dist/`をアセンブルします                                                               |
+| `build/postinstall.mjs`                                             | npm `postinstall`フック                                                                                          |
+| `build/publicOpenApi.mjs`                                           | `npm run gen:public-openapi`                                                                                     |
+| `docs/gen-provider-reference.ts`                                    | `npm run gen:provider-reference` ( PROVIDER_REFERENCE.md を再生成)                                               |
+| `docs/gen-openapi-module.mjs`                                       | `npm run build:docs` ( `src/app/docs/lib/openapi.generated.ts`を生成)                                            |
+| `i18n/run-translation.mjs`                                          | `npm run i18n:run` (ドキュメントミラー)                                                                          |
+| `i18n/generate-route-namespaces.mjs`                                | `npm run gen:i18n-routes`                                                                                        |
+| `release/aggregate-changelog.mjs`                                   | `changelog.d/`フラグメントを`CHANGELOG.md`に折りたたむ                                                           |
+| `check/check-fabricated-docs.mjs`                                   | `npm run check:fabricated-docs` (ドキュメント精度ゲート)                                                         |
+| `check/check-tracked-artifacts.mjs`                                 | `npm run check:tracked-artifacts` (追跡されたルート`_*`パスをブロック)                                           |
+| `quality/check-quality-ratchet.mjs`                                 | `npm run quality:ratchet` ( `config/quality/`に対するメートルラチェット)                                         |
+| `dev/run-playwright-tests.mjs`                                      | `npm run test:e2e`                                                                                               |
+| `dev/run-protocol-clients-tests.mjs`, `dev/run-ecosystem-tests.mjs` | `npm run test:protocols:e2e`, `npm run test:ecosystem`                                                           |
+| `dev/new-worktree.sh`                                               | 分離された開発ワークツリー—を作成します[WORKTREE_ISOLATION.md](../ops/WORKTREE_ISOLATION.md)を参照してください。 |
+| `dev/sync-ui-kit.sh`                                                | `packages/ui-kit/src`固定アップストリームコミットに同期します                                                    |
+
+ゲートインベントリとポリシー: [QUALITY_GATES.md](QUALITY_GATES.md) 。
+
+## `config/` —バージョン管理された構成とゲート状態
+
+| パス                                     | 目的                                                                                                    |
+| ---------------------------------------- | ------------------------------------------------------------------------------------------------------- |
+| `i18n.json` / `i18n-schema.json`         | サポートされているロケール (ロケール カウントのソース) とそのスキーマ                                   |
+| `payloadRules.json`                      | アップストリーム ペイロード ルール (`open-sse/services/payloadRules.ts`)                                |
+| `cli-tools-manifest.json`                | 統合可能なCLIツール (`bin/cli/cli-manifest.mjs`) のマニフェスト                                         |
+| `alibaba-free-tier-allowlist.json`       | Alibaba無料層モデル許可リスト                                                                           |
+| `ci/toolchain.json`                      | CIツールチェーンのバージョン                                                                            |
+| `quality/quality-baseline.json`          | マルチメトリックラチェットベースライン (カバレッジ、警告、重複など)                                     |
+| `quality/*-baseline.json`                | 個々のゲートの凍結ベースライン (複雑さ、重複、ファイル サイズ、タイプチェック スライス、テスト検出など) |
+| `quality/*-allowlist.json`               | ゲート許可リスト (依存関係、ライセンス、 AI帰属、忘れられた兄弟テストなど)                              |
+| `quality/eslint-suppressions.json`       | `npm run lint`によって適用される凍結されたESLint抑制                                                    |
+| `quality/gate-manifest.json`             | `scripts/quality/gate-manifest.mjs`によってゲートマニフェストがチェックされました                       |
+| `quality/vitest-exclusions.json`         | `vitest.quarantine.config.ts`の隔離インベントリ                                                         |
+| `quality/release-acceptance.schema.json` | リリース受諾証拠スキーマ— [QUALITY_EVIDENCE_CONTRACT.md](QUALITY_EVIDENCE_CONTRACT.md)を参照            |
+| `release/`                               | 変更ログの調整と wreq-js ネイティブ マニフェスト、ライセンス インベントリ、および通知                   |
+
+## `changelog.d/` —変更ログのフラグメント
+
+PR 、 `CHANGELOG.md`編集する代わりに、 `<PR-number>-<slug>.md`という名前の 1 つのフラグメント ( `features/`、 `fixes/`または`maintenance/`) を追加します。リリース時に、 `scripts/release/aggregate-changelog.mjs`それらを`CHANGELOG.md`に折りたたんで削除します。 `npm run check:changelog-integrity`それらを検証します。詳細は`changelog.d/README.md`で。
 
 ---
 
-## `public/` — 静的アセット
+## `docs/` —公開ドキュメント
 
-| パス                | 用途                                                                         |
-| ------------------- | ---------------------------------------------------------------------------- |
-| `public/`（ルート） | ファビコン、robots.txt、マニフェスト、サービスワーカー、マーケティング用画像 |
-| `public/providers/` | プロバイダーのロゴ PNG/SVG（ダッシュボードで使用）                           |
+`source.config.ts`にリストされているセクションは、 `/docs`サイトにコンパイルされます (いくつかのオペレーター専用セキュリティ ページは除外されます)。 `docs/meta.json`サイドバーの順序を設定します。 [README.md](../README.md)から開始します。
+
+| パス                 | コンテンツ                                                                                                                                                                      |
+| -------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `getting-started/`   | クイック スタート、セルフホスト、プロバイダー、無料利用枠、自動コンボ、Web Cookie ガイド                                                                                        |
+| `guides/`            | オペレーターおよび開発者ガイド: セットアップ、 Docker、 Electron、 PWA、 Termux、 CLIs、 i18n、トラブルシューティング、ユーザー ガイド                                          |
+| `architecture/`      | アーキテクチャ、コードベースリファレンス、修正レシピ、認証、回復力、品質ゲート、デザインシステム、このマップ                                                                    |
+| `reference/`         | APIリファレンス、環境変数、機能フラグ、 CLIツール、無料利用枠、生成されたプロバイダー リファレンス、削除されたプロバイダー                                                      |
+| `frameworks/`        | MCP、 A2A、 ACP、スキル、メモリ、プラグイン、クラウド エージェント、Webhook、eval、ログ エクスポート、レーダー、プレイグラウンドなど                                            |
+| `routing/`           | 自動コンボ、推論replay/routing、クォータ シェア、サブスクリプション ラダー、厳密なゼロコストなど                                                                                |
+| `security/`          | ガードレール、エラーサニタイズ、 CORS、 SSO、出口ポリシー、ルートガード層、サプライチェーンなど                                                                                 |
+| `compression/`       | 圧縮ガイド、エンジン、 RTK、ルール形式、言語パック、コンテキスト編集                                                                                                            |
+| `ops/`               | リリース フロー、分岐、マージ トレイン、デプロイメント (VM、Fly.io、Kubernetes)、データベース、プロキシ、ワークツリー、ハード ルールの詳細                                      |
+| `providers/`         | プロバイダーごとのガイド (Claude Code、 ChatGPT Web、 Cursor、 GitHub Copilotなど)                                                                                              |
+| `comparison/`        | OmniRouteと代替品の比較                                                                                                                                                         |
+| `integrations/`      | 統合メモ (fal.ai ネイティブ、 MarkItDown MCP)。 `/docs`にコンパイルされていない                                                                                                 |
+| `openapi.yaml`       | OpenAPIソース;フィード`src/app/docs/lib/openapi.generated.ts`、 `public/openapi.yaml`および`bin/cli/api-commands/`                                                              |
+| `diagrams/`          | マーメイド ソース (`.mmd`)、 `scripts/docs/gen-readme-*`からレンダリングされたSVGs (`exported/`) およびREADME SVGs                                                              |
+| `assets/`            | 言語フラグSVGsおよびその他のREADMEアセット                                                                                                                                      |
+| `screenshots/`       | READMEとガイドで使用されるスクリーンショット                                                                                                                                    |
+| `i18n/`              | 翻訳済みミラー: ルート ドキュメントと`docs/`サブセットを含むロケールごとに 1 つのフォルダー (66)。 `npm run i18n:run`によって作成されました— [I18N.md](../guides/I18N.md)を参照 |
+| トップレベルの`*.md` | `README.md` (ドキュメントインデックス)、 `DEVELOPER-ENVIRONMENT.md`およびいくつかのスタンドアロンノート                                                                         |
+
+主要なエントリ ポイント: [ARCHITECTURE.md](ARCHITECTURE.md) 、 [CODEBASE_DOCUMENTATION.md](CODEBASE_DOCUMENTATION.md) 、 [MODIFICATION_SCENARIOS.md](MODIFICATION_SCENARIOS.md) 、 [ENVIRONMENT.md](../reference/ENVIRONMENT.md) 、 [PROVIDER_REFERENCE.md](../reference/PROVIDER_REFERENCE.md) ( `npm run gen:provider-reference`によって生成)。
+
+---
+
+## `tests/` —テスト スイート
+
+約9,670の追跡ファイル。テスト ファイルはプロジェクト ルートではなく、ここに属します。例外: Vitest構成が収集する、 `src/`および`open-sse/`内に同じ場所にある`__tests__/`フォルダー。
+
+| パス                                                   | コンテンツ                                                                                                                                                                           | ランナー                                                                                |
+| ------------------------------------------------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ | --------------------------------------------------------------------------------------- |
+| `tests/unit/`                                          | 単体テスト (9,000 ファイル以上): 最上位レベルの多くとドメイン フォルダー (`ui/`、 `compression/`、 `build/`、 `guardrails/`、 `db/`、 `cli/`、 `api/`、 `dashboard/`、 `combo/`など) | ノード テスト ランナー (`npm run test:unit`)。 `test:vitest:ui`経由の`*.tsx`            |
+| `tests/unit/serial/`                                   | CPU に依存するテストは同時実行 1 で実行されます                                                                                                                                      | `npm run test:unit:serial`                                                              |
+| `tests/unit/autoCombo/`, `tests/unit/api/**/*.spec.ts` | ユニットツリー内のVitestスイート                                                                                                                                                     | `npm run test:vitest`                                                                   |
+| `tests/integration/`                                   | マルチモジュールおよびDB統合テスト。 `combo-matrix/`、 `combo-live/`、 `services/`                                                                                                   | `npm run test:integration`, `test:combo:matrix`, `test:combo:live`, `test:services:int` |
+| `tests/e2e/`                                           | Playwright `*.spec.ts` +ライブ スイート`ecosystem.test.ts`、 `protocol-clients.test.ts`                                                                                              | `npm run test:e2e`, `test:ecosystem`, `test:protocols:e2e`                              |
+| `tests/boundary/`                                      | 実行中のインスタンスに対する`*.live.test.ts`                                                                                                                                         | `npm run test:boundary:live`                                                            |
+| `tests/homolog/`                                       | 認証スイート (独自のPlaywright構成を備えた`api/`、 `ui/` )                                                                                                                           | `npm run homolog` — [HOMOLOGATION.md](../ops/HOMOLOGATION.md)参照                       |
+| `tests/load/`                                          | スクリプトのロードとソーク (k6)                                                                                                                                                      | 夜間の復元ワークフロー                                                                  |
+| `tests/_setup/`                                        | `--import` / セットアップ ファイル (分離されたデータ ディレクトリ、出口ガード、 Vitest 、 UIポリフィル)                                                                              | ランナーによって積み込まれた                                                            |
+| `tests/_helpers/`, `tests/helpers/`                    | 共有テスト ヘルパー (ゴールデン スナップショット、管理セッションなど)                                                                                                                | テストによってインポートされました                                                      |
+| `tests/fixtures/`                                      | フィクスチャ データと子プロセス フィクスチャ                                                                                                                                         | テストによってインポートされました                                                      |
+| `tests/snapshots/`                                     | `tests/helpers/goldenSnapshot.ts`のゴールデン ファイル                                                                                                                               | テストによってインポートされました                                                      |
+| `tests/manual/`                                        | 手動REST呼び出し用の`.http`ファイル                                                                                                                                                  | マニュアル                                                                              |
+| `tests/security/`                                      | セキュリティシェルスクリプト                                                                                                                                                         | 手動/単体テストのフィクスチャ                                                           |
+| `tests/types/`                                         | タイプレベルのコントラクトフィクスチャ                                                                                                                                               | —                                                                                       |
+
+完全なマトリックス: `CONTRIBUTING.md` → "Running Tests" および[COVERAGE_PLAN.md](../ops/COVERAGE_PLAN.md) 。
 
 ---
 
-## `config/` — 静的設定 + 品質ゲートの状態
+## `deploy/` — Kubernetes
 
-配布用の設定テンプレートと、コミット済みの品質ゲートベースライン
-（ルートを簡潔に保つため、v3.8.26 でリポジトリルートからここへ移動）。
+| パス                                               | 目的                                                                                                                              |
+| -------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------- |
+| `deploy/helm/omniroute/`                           | Helm チャート (`Chart.yaml`、 `values.yaml`、デプロイメント用のテンプレート、サービス、イングレス、 PVC、シークレット、configmap) |
+| `deploy/kubernetes/base/`                          | ベースのカスタマイズ (名前空間、デプロイ、サービス、 PVC、 configmap、 `secret.example.yaml`)                                     |
+| `deploy/kubernetes/overlays/k3s/`, `overlays/k8s/` | クラスター固有のオーバーレイ (イングレス、ストレージ クラス、リソース、プローブ)                                                  |
 
-| パス                                          | 用途                                                                                  |
-| --------------------------------------------- | ------------------------------------------------------------------------------------- |
-| `config/i18n.json`                            | ロケール一覧 + メタデータ（42ロケールという数の正規ソース）                           |
-| `config/i18n-schema.json`                     | `i18n.json` を検証する JSON スキーマ                                                  |
-| `config/payloadRules.json`                    | アップストリームペイロードのサニタイズルール                                          |
-| `config/quality/quality-baseline.json`        | 複数メトリクスのラチェットベースライン（`scripts/quality/check-quality-ratchet.mjs`） |
-| `config/quality/complexity-baseline.json`     | 固定された ESLint 複雑度ベースライン（`check-complexity.mjs`）                        |
-| `config/quality/duplication-baseline.json`    | 固定された jscpd 重複ベースライン（`check-duplication.mjs`）                          |
-| `config/quality/file-size-baseline.json`      | 固定されたファイル単位のサイズベースライン（`check-file-size.mjs`）                   |
-| `config/quality/test-discovery-baseline.json` | 固定された孤立テストのベースライン（`check-test-discovery.mjs`）                      |
-| `config/quality/dependency-allowlist.json`    | 承認済み依存関係の許可リスト（`check-deps.mjs`）                                      |
-| `config/quality/.license-allowlist.json`      | SPDX ライセンス許可リスト（`check-licenses.mjs`）                                     |
-| `config/quality/quality-metrics.json`         | 一時的に収集されるメトリクス（`collect-metrics.mjs` により生成、**gitignored**）      |
+[KUBERNETES_DEPLOYMENT_GUIDE.md](../ops/KUBERNETES_DEPLOYMENT_GUIDE.md)を参照してください。
+
+## `docker/` —補助画像
+
+| パス                                | 目的                                                                                                                        |
+| ----------------------------------- | --------------------------------------------------------------------------------------------------------------------------- |
+| `docker/chatgpt-web-codex-browser/` | ChatGPT Web executor のCDPプロキシを備えたヘッドレス ブラウザ イメージ— [CHATGPT_WEB.md](../providers/CHATGPT_WEB.md)を参照 |
+| `docker/devin-bridge/`              | Devinブリッジ イメージ、構成ファイル、モック、およびネットワーク ガード                                                     |
+| `docker/vnc-browser/`               | インタラクティブなブラウザセッション用のVNCを備えた Chromium                                                                |
+
+メインイメージはルート`Dockerfile`です。 [DOCKER_GUIDE.md](../guides/DOCKER_GUIDE.md)を参照してください。
+
+## `contrib/` —コミュニティ レシピ (正式にはサポートされていません)
+
+| パス                    | 目的                                                                                                                            |
+| ----------------------- | ------------------------------------------------------------------------------------------------------------------------------- |
+| `contrib/podman/`       | Podman クワドレット (コンテナ、ボリューム、ネットワーク、 Redis)                                                                |
+| `contrib/vps/`          | VPS `compose.yaml` + `.env.example`                                                                                             |
+| `contrib/windows/`      | Windowsチェックアウトから実行するための`.bat`ランチャー                                                                         |
+| `contrib/session-sync/` | サードパーティのセッション同期ブラウザ拡張機能のREADME — [SESSION-SYNC-EXTENSION.md](../guides/SESSION-SYNC-EXTENSION.md)を参照 |
+
+## `examples/`
+
+| パス                            | 目的                                                                      |
+| ------------------------------- | ------------------------------------------------------------------------- |
+| `examples/omniroute-cmd-hello/` | 最小限のコマンド プラグイン— [PLUGINS.md](../frameworks/PLUGINS.md)を参照 |
+| `examples/plugins/`             | プラグインの例: langfuse、request-logger、theme-manager、welcome-banner   |
+| `examples/quickstart/`          | クライアント スニペット:curl、 Node.js (axios)、 PHP、Python              |
 
 ---
 
-## `.github/` — GitHub 連携
+## `.github/` — GitHub統合
 
-| パス                               | 用途                                                                       |
-| ---------------------------------- | -------------------------------------------------------------------------- |
-| `.github/workflows/`               | GitHub Actions の CI/CD ワークフロー（lint、テスト、カバレッジ、リリース） |
-| `.github/ISSUE_TEMPLATE/`          | バグ／機能リクエスト用 Issue テンプレート                                  |
-| `.github/pull_request_template.md` | PR テンプレート                                                            |
-| `.github/dependabot.yml`           | 依存関係更新の設定                                                         |
+| パス                                                         | 目的                                                                                                                                                                                                                                                                                                  |
+| ------------------------------------------------------------ | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `.github/workflows/`                                         | CI (`ci.yml`、 `quality.yml`、 `build.yml`)、セキュリティ スキャン (`codeql.yml`、 `semgrep.yml`、 `scorecard.yml`、 `dast-smoke.yml`)、スケジュールされた`nightly-*.yml`スイート、公開 (`npm-publish.yml`、 `docker-publish.yml`、 `electron-release.yml`)、リリースおよびメンテナンスのワークフロー |
+| `.github/actions/npm-ci-retry/`                              | 複合アクション: キャッシュと再試行を伴う`npm ci`                                                                                                                                                                                                                                                      |
+| `.github/actions/prepare-unit-storage/`                      | 複合アクション: ランナーのディスク領域を解放し、依存関係をインストールします。                                                                                                                                                                                                                        |
+| `.github/ISSUE_TEMPLATE/`                                    | バグ、機能、テストカバレッジの問題フォーム                                                                                                                                                                                                                                                            |
+| `.github/pull_request_template.md`, `PULL_REQUEST_TEMPLATE/` | デフォルトのPRテンプレートとbugfix/featureバリアント                                                                                                                                                                                                                                                  |
+| `.github/CODEOWNERS`, `FUNDING.yml`, `dependabot.yml`        | コード所有者、スポンサーリンク、依存関係の更新                                                                                                                                                                                                                                                        |
+| `.github/labels.yml`                                         | `npm run labels:sync`によって適用されるラベル定義                                                                                                                                                                                                                                                     |
+| `.github/copilot-instructions.md`                            | GitHub Copilot命令 (エージェント命令サーフェス)                                                                                                                                                                                                                                                       |
 
----
+CIジョブ マップ: [QUALITY_GATES.md](QUALITY_GATES.md) 。
 
 ## `.husky/` — Git フック
 
-| ファイル     | 用途                                                                             |
-| ------------ | -------------------------------------------------------------------------------- |
-| `pre-commit` | `lint-staged + check-docs-sync + check:any-budget:t11` を実行                    |
-| `pre-push`   | 現在は無効（コメントアウト済み）。`npm run test:unit` を手動で実行してください。 |
-| `_/`         | Husky の内部ファイル                                                             |
+| ファイル     | 役割                                                                                                                                                                         |
+| ------------ | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `pre-commit` | Git のユーザー情報チェック、lint-staged、ゲートのマニフェスト、ドキュメントの同期、any-budget、type-scale のラチェット、tracked-artifacts、ui-kit のスナップショットチェック |
+| `commit-msg` | `scripts/check/check-ai-attribution.mjs` でコミットメッセージを検査                                                                                                          |
+| `pre-push`   | PATH と npm の基本チェックだけを行い、終了コード 0 を返す                                                                                                                    |
 
----
-
-## `.claude/` — Claude Code スラッシュコマンド
-
-| ファイル                                            | 用途                                                    |
-| --------------------------------------------------- | ------------------------------------------------------- |
-| `commands/version-bump-cc.md`                       | `/version-bump-cc` — バージョン更新＋変更履歴の自動生成 |
-| `commands/generate-release-cc.md`                   | `/generate-release-cc` — 完全なリリースワークフロー     |
-| `commands/deploy-vps-{local,akamai,both}-cc.md`     | VPS へデプロイ                                          |
-| `commands/capture-release-evidences-cc.md`          | 新機能をブラウザーで記録し、WebP として保存             |
-| `commands/review-{prs,discussions}-cc.md`           | GitHub の PR／ディスカッションをトリアージ              |
-| `commands/{review-issues,implement-features}-cc.md` | Issue ワークフロー                                      |
-| `settings.local.json`                               | プロジェクトごとの Claude Code 設定                     |
-
----
-
-## `.agents/` — 汎用エージェントワークフロー（Codex / Cursor / その他）
-
-| パス                     | 用途                                                    |
-| ------------------------ | ------------------------------------------------------- |
-| `workflows/*-ag.md`      | 11 個のワークフロー定義（`.claude/commands/` のミラー） |
-| `skills/<name>/SKILL.md` | Codex Execution Notes を含む 9 個のスキル定義           |
-
-> **注:** 現在、ワークフローとコマンドはバイト単位で同一です。`.agents/` が別のエージェントランタイム（Codex）を対象としている場合、それぞれのバリアントには意味のある相違が必要です。
-
----
-
-## `_ideia/`、`_mono_repo/`、`_references/`、`_tasks/` — ツリー外
-
-これらのアンダースコアで始まるディレクトリには、配布対象外のコンテンツが格納されています。
-
-- **`_ideia/`** — 設計メモ（defer / notfit / viable カテゴリ）
-- **`_mono_repo/`** — 過去のサブプロジェクト（omnirouteCloud、omnirouteSite、vscode-extension）
-- **`_references/`** — 開発時の相互参照用に用意された、関連 OSS プロジェクト（LiteLLM、9router、ClawRouter、CLIProxyAPI、modelrelay、new-api など）の読み取り専用クローン
-- **`_tasks/`** — リリースごとのタスク追跡ファイル（非公式）
-
-`npm pack` の出力には含まれません。`.npmignore` を参照してください。
-
----
-
-## 生成物 / Git 管理対象外
-
-| パス                   | 用途                            |
-| ---------------------- | ------------------------------- |
-| `node_modules/`        | npm の依存関係                  |
-| `.next/`               | Next.js のビルド出力            |
-| `coverage/`            | c8 のカバレッジレポート         |
-| `logs/`                | ランタイムログ                  |
-| `package/`             | npm pack のステージング領域     |
-| `.playwright-mcp/`     | Playwright MCP のテスト成果物   |
-| `.issues/`             | ローカルの Issue キャッシュ     |
-| `tsconfig.tsbuildinfo` | TS のインクリメンタルキャッシュ |
+`.husky/_/` のフック実行環境はインストール時に生成され、Git の追跡対象には含まれません。
 
 ---
 
 ## ナビゲーションのヒント
 
-- **初めてコントリビュートする場合** `CONTRIBUTING.md` → `CLAUDE.md` → `docs/architecture/ARCHITECTURE.md` → `docs/architecture/CODEBASE_DOCUMENTATION.md` の順に読んでください。
-- **プロバイダーを追加する場合** `docs/architecture/ARCHITECTURE.md § 新しいプロバイダーの追加` に従い、`docs/reference/PROVIDER_REFERENCE.md` と照合してください。
-- **ルートを追加する場合** `docs/architecture/ARCHITECTURE.md § 新しい API ルートの追加` と `src/shared/validation/schemas.ts` を参照してください。
-- **MCP ツールを追加する場合** `docs/frameworks/MCP-SERVER.md § ツールの追加` を参照してください。
-- **A2A スキルを追加する場合** `docs/frameworks/A2A-SERVER.md § 新しいスキルの追加` を参照してください。
-- **ローカルで実行する場合** `docs/guides/SETUP_GUIDE.md` を参照してください。
-- **デプロイする場合** `docs/guides/DOCKER_GUIDE.md` / `docs/ops/VM_DEPLOYMENT_GUIDE.md` / `docs/ops/FLY_IO_DEPLOYMENT_GUIDE.md` を参照してください。
-- **リリースする場合** `docs/ops/RELEASE_CHECKLIST.md`（および Claude Code スキル `/generate-release-cc`）を参照してください。
+- **新しい投稿者?** `CONTRIBUTING.md` → `AGENTS.md` → [ARCHITECTURE.md](ARCHITECTURE.md) → [CODEBASE_DOCUMENTATION.md](CODEBASE_DOCUMENTATION.md) 。
+- **ありふれたものを変える**(プロバイダー、ルート、 DBモジュール、 MCPツール、 A2Aスキル)? [MODIFICATION_SCENARIOS.md](MODIFICATION_SCENARIOS.md)に従ってください。
+- **プロバイダーを追加しますか?**最初に[REMOVED_PROVIDERS.md](../reference/REMOVED_PROVIDERS.md)をチェックし、次に[PROVIDER_REFERENCE.md](../reference/PROVIDER_REFERENCE.md)をクロスチェックします。
+- **ローカルで実行しますか?** [SETUP_GUIDE.md](../guides/SETUP_GUIDE.md) 。
+- **導入中?** [DOCKER_GUIDE.md](../guides/DOCKER_GUIDE.md) 、 [SELF_HOST_GUIDE.md](../getting-started/SELF_HOST_GUIDE.md) 、 [VM_DEPLOYMENT_GUIDE.md](../ops/VM_DEPLOYMENT_GUIDE.md) 、 [FLY_IO_DEPLOYMENT_GUIDE.md](../ops/FLY_IO_DEPLOYMENT_GUIDE.md) 、 [KUBERNETES_DEPLOYMENT_GUIDE.md](../ops/KUBERNETES_DEPLOYMENT_GUIDE.md) 。
+- **リリースしますか？** [RELEASE_CHECKLIST.md](../ops/RELEASE_CHECKLIST.md) 。
+- **品質ゲートが失敗しましたか?** [QUALITY_GATES.md](QUALITY_GATES.md)および[QUALITY_GATE_PLAYBOOK.md](../ops/QUALITY_GATE_PLAYBOOK.md) 。

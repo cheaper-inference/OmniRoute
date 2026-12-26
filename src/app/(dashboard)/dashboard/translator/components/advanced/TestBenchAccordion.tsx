@@ -1,10 +1,16 @@
 "use client";
 
+import Icon from "@/shared/components/Icon";
+import { Alert } from "@omniroute/ui-kit/alert";
+
 import { useState, useEffect, useMemo } from "react";
 import { useTranslations } from "next-intl";
+import { Progress } from "@omniroute/ui-kit/progress";
 import Collapsible from "@/shared/components/Collapsible";
 import { Card, Button, Select, Badge } from "@/shared/components";
+import Input from "@/shared/components/Input";
 import { getExampleTemplates, FORMAT_META, FORMAT_OPTIONS } from "../../exampleTemplates";
+import { exampleBodyForModel } from "../../exampleBody";
 import { useProviderOptions } from "../../hooks/useProviderOptions";
 import { useAvailableModels } from "../../hooks/useAvailableModels";
 import type { AdvancedAccordionProps } from "../../types";
@@ -122,7 +128,7 @@ function TestBenchContent() {
       }
 
       // Override model in template body with user-selected model
-      const bodyWithModel: Record<string, unknown> = { ...body, model };
+      const bodyWithModel = exampleBodyForModel(body, model);
       // For Gemini format that uses 'contents' instead of 'messages'
       if ((body as Record<string, unknown>).contents) bodyWithModel.model = model;
 
@@ -154,7 +160,7 @@ function TestBenchContent() {
       const sendRes = await fetch("/api/translator/send", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ provider, body: translateData.result }),
+        body: JSON.stringify({ provider, body: translateData.result, sourceFormat }),
       });
 
       const latency = Date.now() - start;
@@ -215,25 +221,21 @@ function TestBenchContent() {
   return (
     <div className="space-y-5 min-w-0">
       {/* Info Banner */}
-      <div className="flex items-start gap-3 px-4 py-3 rounded-lg bg-primary/5 border border-primary/10 text-sm text-text-muted">
-        <span className="material-symbols-outlined text-primary text-[20px] mt-0.5 shrink-0">
-          info
-        </span>
-        <div>
-          <p className="font-medium text-text-main mb-0.5">{t("compatibilityTester")}</p>
-          <p>{t("testBenchDescription")}</p>
-        </div>
-      </div>
+      <Alert
+        variant="info"
+        dismissible={false}
+        icon={<Icon name="info" size={18} />}
+        title={t("compatibilityTester")}
+        description={t("testBenchDescription")}
+      />
 
       {/* Controls */}
       <Card>
         <div className="p-4 flex flex-col gap-4">
           <div className="flex flex-col sm:flex-row items-end gap-4 min-w-0">
             <div className="flex-1 w-full">
-              <label className="block text-xs font-medium text-text-muted mb-1.5 uppercase tracking-wider">
-                {t("source")}
-              </label>
               <Select
+                label={t("source")}
                 value={sourceFormat}
                 onChange={(e) => {
                   setSourceFormat(e.target.value);
@@ -243,15 +245,11 @@ function TestBenchContent() {
               />
             </div>
             <div className="flex items-center justify-center px-2">
-              <span className="material-symbols-outlined text-[22px] text-text-muted">
-                arrow_forward
-              </span>
+              <Icon name="arrow_forward" size={22} className="text-text-muted" />
             </div>
             <div className="flex-1 w-full">
-              <label className="block text-xs font-medium text-text-muted mb-1.5 uppercase tracking-wider">
-                {t("targetProvider")}
-              </label>
               <Select
+                label={t("targetProvider")}
                 value={provider}
                 onChange={(e) => {
                   setProvider(e.target.value);
@@ -271,17 +269,14 @@ function TestBenchContent() {
             </Button>
           </div>
           <div>
-            <label className="block text-xs font-medium text-text-muted mb-1.5 uppercase tracking-wider">
-              {t("model")}
-            </label>
             <div className="relative">
-              <input
+              <Input
                 type="text"
+                label={t("model")}
                 value={model}
                 onChange={(e) => setModel(e.target.value)}
                 list="testbench-acc-model-suggestions"
                 placeholder={t("modelPlaceholder")}
-                className="w-full bg-bg-subtle border border-border rounded-lg px-3 py-2 text-sm text-text-main placeholder:text-text-muted focus:outline-none focus:border-primary transition-colors"
               />
               <datalist id="testbench-acc-model-suggestions">
                 {availableModels.map((m) => (
@@ -299,7 +294,9 @@ function TestBenchContent() {
           <div className="p-4">
             <div className="flex items-center justify-between mb-3">
               <div className="flex items-center gap-3">
-                <h3 className="text-sm font-semibold text-text-main">{t("compatibilityReport")}</h3>
+                <h3 className="ci-heading" data-size="sm">
+                  {t("compatibilityReport")}
+                </h3>
                 <Badge
                   variant={
                     compatibility >= 80 ? "success" : compatibility >= 50 ? "warning" : "error"
@@ -311,20 +308,20 @@ function TestBenchContent() {
               </div>
               <div className="flex items-center gap-3 text-xs text-text-muted">
                 <span className="flex items-center gap-1">
-                  <span className="size-2 rounded-full bg-green-500" /> {passCount} {t("passed")}
+                  <span className="size-2 rounded-full bg-success" /> {passCount} {t("passed")}
                 </span>
                 <span className="flex items-center gap-1">
-                  <span className="size-2 rounded-full bg-red-500" /> {failCount} {t("failed")}
+                  <span className="size-2 rounded-full bg-error" /> {failCount} {t("failed")}
                 </span>
               </div>
             </div>
-            {/* Progress bar */}
-            <div className="w-full h-2 bg-bg-subtle rounded-full overflow-hidden">
-              <div
-                className="h-full bg-gradient-to-r from-green-500 to-emerald-400 rounded-full transition-all duration-500"
-                style={{ width: `${compatibility}%` }}
-              />
-            </div>
+            <Progress
+              aria-label={t("compatibilityReport")}
+              aria-valuetext={`${compatibility}%`}
+              value={compatibility}
+              tone="success"
+              animate={false}
+            />
           </div>
         </Card>
       )}
@@ -340,9 +337,9 @@ function TestBenchContent() {
               key={scenario.id}
               className={`transition-all ${
                 result?.status === "pass"
-                  ? "border-green-500/30"
+                  ? "border-success/30"
                   : result?.status === "error"
-                    ? "border-red-500/30"
+                    ? "border-error/30"
                     : ""
               }`}
             >
@@ -352,27 +349,30 @@ function TestBenchContent() {
                     <div
                       className={`flex items-center justify-center w-9 h-9 rounded-lg ${
                         result?.status === "pass"
-                          ? "bg-green-500/10 text-green-500"
+                          ? "bg-success/10 text-success"
                           : result?.status === "error"
-                            ? "bg-red-500/10 text-red-500"
+                            ? "bg-error/10 text-error"
                             : "bg-bg-subtle text-text-muted"
                       }`}
                     >
-                      <span className="material-symbols-outlined text-[20px]">
-                        {isRunning
-                          ? "progress_activity"
-                          : result?.status === "pass"
-                            ? "check_circle"
-                            : result?.status === "error"
-                              ? "error"
-                              : scenario.icon}
-                      </span>
+                      <Icon
+                        name={
+                          isRunning
+                            ? "progress_activity"
+                            : result?.status === "pass"
+                              ? "check_circle"
+                              : result?.status === "error"
+                                ? "error"
+                                : scenario.icon
+                        }
+                        size={20}
+                      />
                     </div>
                     <div>
                       <p className="text-sm font-medium text-text-main">
                         {scenarioLabels[scenario.id] || scenario.id}
                       </p>
-                      <p className="text-[10px] text-text-muted uppercase">
+                      <p className="ci-eyebrow" data-size="3xs">
                         {srcMeta.label} →{" "}
                         {providerOptions.find((o) => o.value === provider)?.label || provider}
                       </p>
@@ -385,8 +385,8 @@ function TestBenchContent() {
                   <div
                     className={`rounded-lg p-2 text-xs ${
                       result.status === "pass"
-                        ? "bg-green-500/5 text-green-600 dark:text-green-400"
-                        : "bg-red-500/5 text-red-600 dark:text-red-400"
+                        ? "bg-success/5 text-success"
+                        : "bg-error/5 text-error"
                     }`}
                   >
                     {result.status === "pass" ? (

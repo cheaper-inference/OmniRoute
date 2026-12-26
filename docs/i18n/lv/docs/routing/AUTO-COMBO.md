@@ -8,150 +8,155 @@
 
 > Pašpārvaldošas modeļu ķēdes ar adaptīvu vērtēšanu + automātisku maršrutēšanu bez konfigurācijas
 
-## Automātiskā maršrutēšana bez konfigurācijas (`auto/` prefikss)
+## Zero-Config Auto-Routing (`auto/` prefikss)
 
-> **JAUNUMS:** Kombinācija nav jāveido. Izmantojiet `auto/` prefiksu tieši jebkurā klientā.
+Kombinācijas izveide nav nepieciešama. Izmantojiet `auto` vai `auto/` variantu tieši savā klientā.
 
-### Īsi piemēri
+### Ātri piemēri
 
-| Modeļa ID      | Variants | Darbība                                                                             |
-| -------------- | -------- | ----------------------------------------------------------------------------------- |
-| `auto`         | default  | Visi pievienotie nodrošinātāji, LKGP stratēģija, līdzsvaroti svari                  |
-| `auto/coding`  | coding   | Uz kvalitāti orientēti svari, piemēroti koda ģenerēšanai                            |
-| `auto/fast`    | fast     | Svērta atlase ar zemu latentumu                                                     |
-| `auto/cheap`   | cheap    | Izmaksu ziņā optimizēta maršrutēšana (vispirms zemākās izmaksas)                    |
-| `auto/offline` | offline  | Dod priekšroku nodrošinātājiem ar vislielāko pieejamo kvotu                         |
-| `auto/smart`   | smart    | Prioritāte kvalitātei + lielāks izpētes koeficients (10%) labākai modeļu atklāšanai |
-| `auto/lkgp`    | lkgp     | Nepārprotams LKGP (tas pats, kas noklusējuma `auto`)                                |
-| `auto/chaos`   | chaos    | Paralēla izsūtīšana, viens modelis katram nodrošinātājam (nevis kļūmju injicēšana)  |
+| Modelis ID          | Uzvedība                                                                                                                                                                                 |
+| ------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `auto`              | Piemēroti pakalpojumu sniedzēju modeļi, LKGP stratēģija un līdzsvaroti svari                                                                                                             |
+| `auto/coding`       | Kvalitāte pirmajā vietā kodēšanas uzdevumiem                                                                                                                                             |
+| `auto/fast`         | Atbalsta mazāku latentumu un veselīgus pakalpojumu sniedzējus                                                                                                                            |
+| `auto/cheap`        | Izmaksu taupīšanas svari: dod priekšroku zemākām kataloga cenām; saglabā LKGP lipīgumu, nevis stingru lētāko vispirms šķirošanu                                                          |
+| `auto/subscription` | Tikai plānā iekļauta kvota, pārbaudīta tiešraidē; tukšs baseins atgriež HTTP 503, nekad nav jāmaksā atkāpšanās                                                                           |
+| `auto/thrifty`      | abonements → bezatslēgas → bezmaksas → lēts → premium, pa vienam pakāpienam; var rēķinu                                                                                                  |
+| `auto/offline`      | Atbalsta kvotu pieejamību un pakalpojumu sniedzēja veselību (`offline-friendly` pack); nav bezsaistes secinājums, — pieprasījumi joprojām tiek nosūtīti attāliem pakalpojumu sniedzējiem |
+| `auto/smart`        | Kvalitāte pirmajā vietā ar 10% izpētes ātrumu                                                                                                                                            |
+| `auto/lkgp`         | Skaidrs LKGP, ar tādu pašu svaru kā noklusējuma `auto`                                                                                                                                   |
+| `auto/chaos`        | Paralēls panelis ar vienu modeli katram pakalpojumu sniedzējam, pēc noklusējuma līdz pieciem, atgriežot vienu atbildi                                                                    |
 
-### Kategorijas × līmeņa kompozīcija (`auto/<category>:<tier>`)
+Svara varianti saglabā LKGP lipīgumu, tāpēc `fast` un `cheap` izsaka vēlmes, nevis garantē zemāko latentumu vai cenu katram pieprasījumam. `auto/chaos` veic vairākus augšupējos zvanus. `auto/thrifty` var izmantot maksas ietilpību; atgriešanās pie plāna kvotas ir atkarīga no atjaunotās piemērotības un savienojuma atdzišanas, nevis tikai no atiestatīšanas laika. Skatiet [sadaļu Maršrutēšana pēc abonementa](./SUBSCRIPTION_LADDER.md).
 
-OpenRouter stila sufiksi nodala **maršruta veidu** (kategoriju) no **tā optimizācijas veida** (līmeņa), tāpēc tos var brīvi kombinēt (#4235 Phase B, `open-sse/services/autoCombo/suffixComposition.ts`):
+### Kategorija × līmeņa sastāvs (`auto/<category>:<tier>`)
 
-- **Kategorijas** (filtrē kandidātu kopu pēc iespējām): `coding` · `reasoning` · `vision` · `chat` · `multimodal`. `vision`/`multimodal` saglabā modeļus ar attēlu apstrādes iespējām; `reasoning` saglabā spriešanas/domāšanas modeļus.
-- **Līmeņi** (izvēlas vērtēšanas svarus / kopas filtru): `fast` (ātra piegāde) · `cheap` (aizstājvārds `floor`, izmaksu taupīšana) · `reliable` (ķēdes pārtraucēja stāvoklis + latentuma stabilitāte) · `free` / `pro` (filtrē kopu pēc modeļa līmeņa, izmantojot `classifyTier` — bezmaksas līmenis pret premium līmeni).
+OpenRouter stila sufiksi ir atdalīti** kāds maršruts** (kategorija) no** kā to optimizēt** (līmenis), lai jūs varētu tos brīvi sacerēt (#4235 B fāze, `open-sse/services/autoCombo/suffixComposition.ts`):
 
-| Piemērs                | Tiek atrisināts kā                                                              |
-| ---------------------- | ------------------------------------------------------------------------------- |
-| `auto/coding:fast`     | programmēšanas kopa, zema latentuma svari                                       |
-| `auto/coding:cheap`    | programmēšanas kopa, optimizēta pēc izmaksām (aizstājvārds `auto/coding:floor`) |
-| `auto/reasoning:pro`   | tikai spriešanas/domāšanas modeļi, premium līmenis                              |
-| `auto/vision`          | modeļi ar attēlu apstrādes iespējām (bez līmeņa → līdzsvaroti svari)            |
-| `auto/multimodal:free` | modeļi ar multimodālām iespējām, tikai bezmaksas līmenis                        |
+- **Kategorijas** : `coding` · `reasoning` · `vision` · `chat` · `multimodal`. `vision`/`multimodal` saglabāt modeļus ar redzi; `reasoning` saglabā reasoning/thinking modeļus. `coding` un `chat` nepievieno iespēju filtru. Kategorijas, kas nav saistītas ar tērzēšanu, pirms līmeņu ignorēšanas atlasa kvalitātes prioritātes.
+- **Līmeņi** (izvēlieties vērtēšanas svaru / baseina filtru): `fast` (ātrs kuģī) · `cheap` (alias `floor`, izmaksu ietaupījums) · `reliable` (automātiskās slēdža veselības + latentuma stabilitāte) · `free` / `pro` (filtrējiet baseinu pēc modeļa līmeņa, izmantojot `classifyTier` — free-tier). `subscription` un `thrifty` izmanto uz savienojumu balstītas [abonēšanas kāpnes](./SUBSCRIPTION_LADDER.md).
 
-Jebkurš derīgs `auto/<category>[:<tier>]` tiek atrisināts pēc pieprasījuma; rūpīgi atlasīta apakškopa tiek piedāvāta `/v1/models` un informācijas panelī (`AUTO_SUFFIX_VARIANTS` failā `open-sse/services/autoCombo/builtinCatalog.ts`). Filtrēšana ir **kļūmju gadījumā atvērta** — ja nevienam pievienotajam modelim ierobežojums neatbilst, tiek izmantota pilnā kopa, lai maršrutēšana nekad nepārtrūktu. Pamatvērtētājs (`combo.ts`) nav mainīts; kategorijas/līmeņa filtrs tiek lietots funkcijā `buildAutoCandidates`.
+| Piemērs                | Atrisina, lai                                                           |
+| ---------------------- | ----------------------------------------------------------------------- |
+| `auto/coding:fast`     | piemērots baseins, zema latentuma svari                                 |
+| `auto/coding:cheap`    | piemērots baseins, izmaksu taupīšanas svari (alias `auto/coding:floor`) |
+| `auto/reasoning:pro`   | Tikai reasoning/thinking modeļi, premium līmenis                        |
+| `auto/vision`          | redzami modeļi ar kvalitatīviem svariem                                 |
+| `auto/multimodal:free` | modeļi ar multimodālu spēju, tikai bezmaksas līmenis                    |
 
-> **Aktuāla modeļu informācija:** automātiskās maršrutēšanas piemērotības novērtēšanai tiek izmantoti aktuālie **Arena ELO** reitingi un **models.dev** līmeņu dati, ja ir ieslēgts karogs `ARENA_ELO_SYNC_ENABLED` (pretējā gadījumā tiek izmantota statiskā piemērotības karte).
+Jebkurš derīgs `auto/<category>[:<tier>]` tiek atrisināts pēc pieprasījuma; atlasīta apakškopa tiek reklamēta `/v1/models` un informācijas panelī (`AUTO_SUFFIX_VARIANTS` in `open-sse/services/autoCombo/builtinCatalog.ts`). Category/tier filtrēšana ir** pēc noklusējuma ir aizvērts** : ja neatbilst neviens piemērots modelis, virtuālajai kombinācijai ir tukšs baseins un tērzēšanas atrisinātājs atgriež HTTP 503 (`src/sse/handlers/chatHelpers.ts`). Filtrs ir `narrowPoolByCategoryTier` in `open-sse/services/autoCombo/virtualFactory.ts`.
 
-**Lietošana:**
+`OMNIROUTE_AUTO_FREE_FALLBACK_TO_FULL_POOL=true` atjauno mantoto category/tier atkāpšanos uz pilnu pūlu, ja filtrs neko neatbilst; tas var atmest pieprasīto līmeņu vai iespēju ierobežojumu. Modeļu saimes filtri nekad neizmanto šo atkāpšanos, un tikai abonēšanas maršrutēšanai joprojām ir nepieciešama pārbaudīta plānā iekļautā jauda.
+
+> **Dzīvā modeļa inteliģence:** automātiskās maršrutēšanas fitness tiek informēts tiešraidē** Arēna ELO** klasifikāciju +** modeļi.dev** līmeņa dati, kad ir ieslēgts `ARENA_ELO_SYNC_ENABLED` karodziņš (pretējā gadījumā tas atgriežas statiskajā fitnesa kartē).
+
+**Kā lietot:**
 
 ```bash
-# Jebkura IDE vai CLI utilīta, kas atbalsta OpenAI formātu
+# Any IDE or CLI tool that supports OpenAI format
 Base URL: http://localhost:20128/v1
-API Key:  <jūsu-galapunkta-atslēga>
+API Key:  <your-endpoint-key>
 
-# Savā kodā/konfigurācijā iestatiet modeli:
-model: "auto"                 # līdzsvarots noklusējums
-model: "auto/coding"          # vispiemērotākais programmēšanas uzdevumiem
-model: "auto/fast"            # ātrākais pieejamais
-model: "auto/cheap"           # lētākais uz marķieri
+# In your code/config, set model to:
+model: "auto"                 # balanced default
+model: "auto/coding"          # favor coding task fit
+model: "auto/fast"            # favor lower latency
+model: "auto/cheap"           # favor lower catalog cost
 ```
 
 **Kas notiek:**
 
-1. OmniRoute nosaka `auto/` prefiksu failā `src/sse/handlers/chat.ts`
-2. No datubāzes izgūst visus **aktīvos nodrošinātāju savienojumus**
-3. Atlasa savienojumus ar derīgiem akreditācijas datiem (API atslēgu vai OAuth pilnvaru)
-4. Nosaka katra savienojuma modeli (`connection.defaultModel` vai nodrošinātāja pirmo modeli)
-5. Atmiņā izveido **virtuālu kombināciju** (tā netiek glabāta DB)
-6. Maršrutē, izmantojot izvēlētā varianta svaru profilu un LKGP stratēģiju
+1. OmniRoute nosaka `auto/` prefiksu `src/sse/handlers/chat.ts`
+2. Vaicā visi** aktīvie pakalpojumu sniedzēja savienojumi** no datu bāzes
+3. Tiek lietoti akreditācijas datu, modeļa redzamības un piemērotības filtri
+4. No pieejamajiem modeļiem izveido loģiskus provider/model kandidātus, saglabājot piemēroto kontu atļauju sarakstus nosūtīšanai
+5. Būvē a** virtuālā kombinācija** atmiņā (nav saglabāts DB)
+6. Maršruti, izmantojot izvēlētā varianta svara profilu + LKGP stratēģiju
 
 **Galvenās īpašības:**
 
-- ✅ **Vienmēr ieslēgts:** Nav nepieciešams slēdzis, kombinācijas izveide vai konfigurācija
-- ✅ **Dinamisks:** Automātiski atspoguļo pašlaik pievienotos nodrošinātājus
-- ✅ **Sesijas piesaiste:** LKGP nodrošina, ka prioritāte tiek piešķirta pēdējam veiksmīgajam nodrošinātājam
-- ✅ **Vairāku kontu atbalsts:** Katrs nodrošinātāja savienojums kļūst par atsevišķu kandidātu
-- ✅ **Nav DB ierakstu:** Virtuālā kombinācija pastāv tikai pieprasījuma laikā, neradot nekādas pastāvīgas glabāšanas papildu izmaksas
+- ✅** Vienmēr ieslēgts:** Nav pārslēgšanas, nav kombinācijas izveides, nav nepieciešama konfigurācija
+- ✅** Dinamisks:** Automātiski atspoguļo pašreizējos savienotos pakalpojumu sniedzējus
+- ✅** Sesijas lipīgums:** LKGP nodrošina, ka prioritāte tiek piešķirta pēdējam veiksmīgajam pakalpojumu sniedzējam
+- ✅** Vairāku kontu apzināšanās:** Loģiski provider/model kandidāti saglabā piemērotos kontu atļaušanas sarakstus
+- ✅** Nav nepieciešama saglabāta kombinācija:** Virtuālā konfigurācija paliek atmiņā; joprojām var saglabāties parasta maršrutēšanas metrika un izpildlaika stāvoklis
 
-### Kandidātu pārvaldība katrai atslēgai (#7819, Level 1+2)
+### Kandidātu vadīkla katrai atslēgai (#7819, 1. līmenis + 2)
 
-`GET /v1/auto-combo/{channel}/candidates` (`{channel}` = sufikss pēc `auto/` vai
-literālā vērtība `auto` pamata kanālam) ir **tikai lasāms** galapunkts, kas uzskaita
-`auto/*` kanāla pašreizējo kandidātu kopu, papildinātu ar aktuālo sasniedzamības
-informāciju un atkārtoti izmantojot esošos noturības nolasījumus (nekad neapstrādāto
-pārtraucēja `state`):
+`GET /v1/auto-combo/{channel}/candidates` (`{channel}` = sufikss aiz `auto/` vai burtisks `auto` bāzes kanālam) ir** tikai lasāms** beigu punkts, kurā ir norādīts `auto/*` kanāla pašreizējais kandidātu kopums, kas ir dekorēts ar tiešraides sasniedzamību, atkārtoti izmantojot esošos elastīguma nolasījumus (nekad neapstrādātu lauzēju `state`):
 
 - nodrošinātāja ķēdes pārtraucējs — `getCircuitBreaker(provider).getStatus()` / `.canExecute()`
-- savienojuma gaidīšanas periods — `rateLimitedUntil` / `testStatus` atrisinātajā
-  `provider_connections` rindā
-- modeļa bloķēšana — `isModelLocked(provider, connectionId, model)`
+- savienojuma dzesēšana — `rateLimitedUntil` / `testStatus` atrisinātajā `provider_connections` rindā
+- modeļa lockout — `isModelLocked(provider, connectionId, model)`
 
-Katram kandidātam ir arī šīs API atslēgas karogs `excluded`. Izņēmumi tiek glabāti
-katrai API atslēgai atsevišķi (`auto_candidate_overrides` tabula, migrācija `128`) — OmniRoute ir
-viena nomnieka sistēma bez `users` tabulas, tāpēc `apiKeyId` ir tuvākā reālā identitāte
-katram izsaucējam — un tie tiek piemēroti kandidātu kopas kontroles punktā
-`open-sse/services/autoCombo/virtualFactory.ts`, izmantojot tīro, ar vienībtestiem pārbaudīto
-`filterExcludedCandidates()` (`open-sse/services/autoCombo/candidateOverrides.ts`).
-Filtrs ir **kļūmju gadījumā atvērts**: neiestatīts apiKeyId/kanāls vai DB uzmeklēšanas kļūme
-abos gadījumos atstāj kopu nefiltrētu, tāpēc operators bez konfigurētiem izņēmumiem saņem
-maršrutēšanu, kas baitu līmenī ir identiska darbībai pirms šīs funkcijas ieviešanas.
+Katrs kandidāts nēsā arī šīs API atslēgas `excluded` karogu. Izslēgšana tiek glabāta katrai API atslēgai (`auto_candidate_overrides` tabula, migrācijas `128`) — OmniRoute ir viens nomnieks bez `users` tabulas, tāpēc `apiKeyId` ir tuvākā reālā katra zvanītāja identitāte — un tiek īstenota kandidātu kopas aizslēgpunktā `open-sse/services/autoCombo/virtualFactory.ts`, izmantojot tīro, vienībā pārbaudīto `filterExcludedCandidates()` `open-sse/services/autoCombo/candidateOverrides.ts`. Filtrs ir** neveiksmīgs** : gan atiestatīta apiKeyId/channel, gan DB uzmeklēšanas kļūme atstāj pūlu nefiltrētu, tāpēc operators, kuram nav konfigurēta ignorēšana, redz maršrutēšanas baitu, kas ir identisks šim līdzeklim.
 
-**Atlikts uz vēlāku papildu uzdevumu:** katra kandidāta svari + skaidri noteikta secība (3. līmenis
-— izmanto esošos svērto/prioritāro stratēģiju ceļus), kā arī konkrētas
-`combo.ts` stratēģijas piesaiste katram `auto/*` kanālam (4. līmenis). Skatiet #7819 plānu par neatrisināto
-jautājumu, vai viena nomnieka modeļa dēļ ignorēšanas iestatījumiem būtu jāpaliek katrai API atslēgai atsevišķi vai jākļūst globāliem.
+**Atlikts uz turpmāku problēmu:** Katra kandidāta svari + skaidra secība (3. līmenis — tiek ievadīts esošajos weighted/priority stratēģijas ceļos) un konkrētas `combo.ts` stratēģijas piespraušana katram `auto/*` kanālam (4. līmenis). Skatiet #7819 plānu atklātajam jautājumam par to, vai ignorēšanas gadījumiem ir jāpaliek katrai API atslēgai vai jākļūst globāliem, ņemot vērā viena nomnieka modeli.
 
 **Aizkulisēs:**
 
 ```txt
-Pieprasījums: { model: "auto/coding" }
+Request: { model: "auto/coding" }
    ↓
-src/sse/handlers/chat.ts nosaka prefiksu
+src/sse/handlers/chat.ts detects prefix
    ↓
-createVirtualAutoCombo('coding') → candidatePool no aktīvajiem savienojumiem
+createVirtualAutoCombo('coding') → candidatePool from active connections
    ↓
-handleComboChat (tas pats dzinis, kas pastāvīgajām kombinācijām)
+handleComboChat (same engine as persisted combos)
    ↓
-Automātiskā vērtēšana katram pieprasījumam atlasa labāko nodrošinātāju/modeli
+Auto-scoring selects best provider/model per request
 ```
 
-**Implementācijas faili:**
+**Ieviešanas faili:**
 
-| Fails                                                     | Nolūks                                                   |
-| --------------------------------------------------------- | -------------------------------------------------------- |
-| `open-sse/services/autoCombo/autoPrefix.ts`               | Prefiksa parsētājs (`parseAutoPrefix`)                   |
-| `open-sse/services/autoCombo/virtualFactory.ts`           | Izveido virtuālus `AutoComboConfig` objektus             |
-| `open-sse/services/autoCombo/providerRegistryAccessor.ts` | Testēšanas āķis nodrošinātāju reģistra imitēšanai        |
-| `src/sse/handlers/chat.ts`                                | Integrācija: automātiskā prefiksa priekšlaicīga apstrāde |
-| `src/shared/constants/providers.ts`                       | `SYSTEM_PROVIDERS.auto` sistēmas ieraksts                |
+| Fails                                                     | Mērķis                                                      |
+| --------------------------------------------------------- | ----------------------------------------------------------- |
+| `open-sse/services/autoCombo/autoPrefix.ts`               | Prefiksu parsētājs (`parseAutoPrefix`)                      |
+| `open-sse/services/autoCombo/virtualFactory.ts`           | Izveido virtuālos `AutoComboConfig` objektus                |
+| `open-sse/services/autoCombo/providerRegistryAccessor.ts` | Pārbaudes āķis, lai izsmietu pakalpojumu sniedzēju reģistru |
+| `src/sse/handlers/chat.ts`                                | Integrācija: automātiskā prefiksa īssavienojums             |
+| `src/shared/constants/providers.ts`                       | `SYSTEM_PROVIDERS.auto` sistēmas ievade                     |
 
-## Kombināciju nosaukumi, kas atbilst reāliem modeļa identifikatoriem
+## Konta preferences saglabātajām automātiskajām kombinācijām
 
-Kombinācija, kuras `name` ir identisks vienkāršam modeļa identifikatoram (piemēram, kombinācija ar nosaukumu `gpt-5.5`), ir **apzināts un atbalstīts modelis**, nevis kļūda: tas ir mehānisms katra modeļa identifikatora pakalpojumu sniedzēja rezerves risinājumam, kas aprakstīts [sadaļā #6940](https://github.com/diegosouzapw/OmniRoute/issues/6940). Tā kā kombinācijas risināšana tiek pārbaudīta pirms vienkārša modeļa identifikatora risināšanas (`getComboForModel()` failā `src/sse/services/model.ts`), pieprasījums vienkāršajam identifikatoram `gpt-5.5` tiek novirzīts caur kombinācijas mērķiem (piemēram, `acme-responses/gpt-5.5`, `backup-responses/gpt-5.5`), nevis tieši uz vienu pakalpojumu sniedzēju — tas atkārto kombinācijas-pirms-pārrakstīšanas prioritāti, kas izveidota [sadaļā #3227/#3233](https://github.com/diegosouzapw/OmniRoute/issues/3227), un to pārbauda regresijas testi `tests/unit/responses-combo-resolution-3227.test.ts` un `tests/unit/combo-name-codex-responses-rewrite.test.ts`.
+Intelligent Auto redaktors piedāvā izvēles iespēju** Konta preferences** sadaļā. Katrs savienojums var būt Vēlamais, Normāls (noklusējums), Rezervēts vai Izslēgts. Vairāki savienojumi var koplietot vienu līmeni. Automātiski atlasa pirmajā piemērotajā līmenī, saglabājot savu scoring/router darbību; neveiksmīgie mēģinājumi attiecas uz atlikušajiem konkrētajiem kontiem, priekšroka tiek dota pirms parastā pirms rezerves. Šī kombinācija nekad neizmanto izslēgtos savienojumus.
 
-Kombinācijas izveidošana vai pārdēvēšana uz nosaukumu, kas pārklājas ar reālu modeļa identifikatoru, **nekad netiek noraidīta** — tā rīcība pārtrauktu šo dokumentēto darboplastu. Tā vietā (#8530) `POST /api/combos` un `PUT /api/combos/[id]` pievieno atbildei bloķējošu `warning` lauku, kad (jaunais) nosaukums pārklājas ar reālu modeļa identifikatoru:
+Iestatījums tiek saglabāts kā `config.accountPreferences`, ko ievada savienojums ID:
 
 ```json
 {
-  "warning": {
-    "code": "COMBO_NAME_SHADOWS_MODEL",
-    "modelId": "gpt-5.5",
-    "providerId": "openai"
+  "accountPreferences": {
+    "connection-a": "preferred",
+    "connection-b": "preferred",
+    "connection-c": "reserve",
+    "connection-d": "excluded"
   }
 }
 ```
 
-Palaižot sistēmu, `scanComboModelNameCollisionsAtBoot()` (failā `src/instrumentation-node.ts`) arī reģistrē vienrindiņas `[STARTUP]` brīdinājumu, uzskaitot katru esošo kombināciju, kas pārklājas ar modeļa identifikatoru, lai operatori, kas to nejauši sastop (nevis apzinīgi, kā #6940 norāda), saņemtu signālu. Noteikšanas palīdzības rīks atrodas failā `src/lib/combos/modelNameCollision.ts`.
+Izlaista vai tukša karte saglabā esošo maršrutēšanu. Preferences neiespējo atspējotus savienojumus, nepiešķir API atslēgas piekļuvi, neatjauno kvotas bloķētos kandidātus vai apiet budžeta pārbaudes. Katrs mēģinājums ir ierobežots ar konkrētu savienojumu, tāpēc konta atkāpšanās nevar pāriet līmeņos aiz kombinētā maršrutētāja. Esošās sesijas intereses var paturēt piemērotu kontu; izslēdzot kontu, kas saistīts ar vietējo pagriezienu, pieturas, kas griežas, nevis klusi maina kontus.
 
-## Pielāgotas kombinācijas izsaukšana no klienta
+Konfigurētajās preferencēs tiek izmantots kontam atbilstošs automātiskais ceļš: nesaistītā konteksta kešatmiņa, viedais cauruļvads, haosa un ēnu īsceļi netiek nosūtīti. Spekulatīvā riska ierobežošana šiem pieprasījumiem ir atspējota, tāpēc rezerves konti nevar rast vēlamos kontus. Citas kombinētās stratēģijas neinterpretē šo iestatījumu. Kombinācijas maiņa no Automātiskā režīma saglabā saglabātās preferences, lai vēlāk varētu pārslēgties atpakaļ.
 
-Saglabātās kombinācijas (Iestatījumi → Kombinācijas) tiek izmantotas tikai tad, kad klients komandas laukā `model` nosūta kombinācijas **precīzo nosaukumu** — kombinācijas nosaukumam nav nepilnīgas vai daļējas atbilstības, un netiek izmantots prefikss `auto/`. Risināšanas secība (`getComboForModel()` failā `src/sse/services/model.ts`):
+## Kombinētie nosaukumi, kas atbilst reālam modeļa ID
 
-1. precīza kombinācijas nosaukuma atbilstība (`model: "my-combo"`),
-2. `combo/<nosaukums>` prefikss (`model: "combo/my-combo"`),
-3. modeļa→kombinācijas glob kartēšanas (`/api/model-combo-mappings`).
+Kombinācija, kuras `name` ir identisks tukšam modeļa ID (piemēram, kombinācija ar nosaukumu `gpt-5.5`), ir** tīšs, atbalstīts modelis** , nevis kļūda: tas ir katra modeļa ID nodrošinātāja atkāpšanās mehānisms, kas dokumentēts [#6940](https://github.com/cheaper-inference/OmniRoute/issues/6940). Tā kā kombinētā izšķirtspēja tiek pārbaudīta pirms tukšā modeļa ID izšķirtspējas (`getComboForModel()` in `src/sse/services/model.ts`), tukšā id `gpt-5.5` pieprasījums tiek novirzīts caur kombinācijas mērķiem (piemēram, `acme-responses/gpt-5.5`, `backup-responses/gpt-5.5`), nevis tieši uz vienu nodrošinātāju — tas atkārtoti izmanto kombināciju pirms pārrakstīšanas prioritātes un [/#3233 ir izveidota ar /#3227](https://github.com/cheaper-inference/OmniRoute/issues/3227) `tests/unit/responses-combo-resolution-3227.test.ts` `tests/unit/combo-name-codex-responses-rewrite.test.ts`.
+
+Kombinācijas izveide vai pārdēvēšana uz nosaukumu, kas aizēno reālu modeļa ID** nekad nav noraidīts** — šādi izjauktu šo dokumentēto darbplūsmu. Tā vietā (#8530), `POST /api/combos` un `PUT /api/combos/[id]` atbildei pievieno nebloķējošu `warning` lauku, kad (jaunais) nosaukums saduras ar reālu modeļa ID:
+
+```json
+{ "warning": { "code": "COMBO_NAME_SHADOWS_MODEL", "modelId": "gpt-5.5", "providerId": "openai" } }
+```
+
+Sāknēšanas laikā `scanComboModelNameCollisionsAtBoot()` (`src/instrumentation-node.ts`) arī reģistrē vienas rindiņas `[STARTUP]` brīdinājumu, kurā uzskaitītas visas esošās kombinācijas, kas aizēno modeļa ID, tāpēc operatoriem, kas to trāpījuši nejauši (nevis apzināti, katrā #6940), ir signāls. Atklāšanas palīgs dzīvo `src/lib/combos/modelNameCollision.ts`.
+
+## Pielāgotas kombinācijas zvanīšana no klienta
+
+Pastāvīgās kombinācijas (Settings → Combos) tiek izmantotas tikai tad, ja klients nosūta kombinācijas** precīzs nosaukums** `model` laukā — nav izplūdušas vai daļējas kombinācijas nosaukuma atbilstības, kā arī nav iesaistīts `auto/` prefikss. Izšķirtspējas secība (`getComboForModel()` in `src/sse/services/model.ts`):
+
+1. precīza kombinētā nosaukuma atbilstība (`model: "my-combo"`),
+2. `combo/<name>` prefikss (`model: "combo/my-combo"`),
+3. modelis → combo glob kartējumi (`/api/model-combo-mappings`).
 
 ```bash
 curl -X POST http://localhost:20128/v1/chat/completions \
@@ -160,91 +165,93 @@ curl -X POST http://localhost:20128/v1/chat/completions \
   -d '{"model":"my-combo","messages":[{"role":"user","content":"Hello"}]}'
 ```
 
-Divas biežās kļūdas:
+Divas izplatītas nepilnības:
 
-- **`auto` neizmanto jūsu kombinācijas.** `auto`/`auto/*` veido savu bezkonfigurācijas kandidātu kopu un konsultējas ar saglabātajām kombinācijām tikai tad, ja kombinācijas nosaukums ir burtiski `auto` (nav ieteicams). Lai novirzītu caur kombināciju, nosūtiet tās precīzo nosaukumu — ne `auto`.
-- **`openrouter/auto` ir reāls apmaksāts OpenRouter produkts** ("Auto Best Available"), nevis OmniRoute aizstājvārds. Tas ir OpenReģistra (`open-sse/config/providers/registry/openrouter/index.ts`) vienīgais statiskais modeļa ieraksts, un par to tiek atsevišķi iekasēta maksa. Lai izslēgtu to no `auto` kopām, izmantojiet Iestatījumi → Maršrutēšana → Slēgt apmaksātus modeļus.
+- **`auto` neizmanto jūsu kombinācijas.** `auto`/`auto/*` izveido savu nulles konfigurācijas kandidātu kopu un apskata pastāvīgās kombinācijas tikai tad, ja kombinācija ir burtiski nosaukta par `auto` (nav ieteicams). Lai maršrutētu kombināciju, nosūtiet tās precīzu nosaukumu — nevis `auto`.
+- **`openrouter/auto` ir īsts apmaksāts OpenRouter produkts** (“Automātiski labākais pieejamais”), nevis OmniRoute aizstājvārds. Tas ir viens statiskā modeļa ieraksts OpenRouter reģistrā (`open-sse/config/providers/registry/openrouter/index.ts`), un par to tiek iekasēta atsevišķa maksa. Izmantojiet Iestatījumi → Maršrutēšana → Paslēpt maksas modeļus, lai izslēgtu to no `auto` pūliem.
 
-Skatīt [sadaļu #7992](https://github.com/diegosouzapw/OmniRoute/issues/7992) un [sadaļu #7111](https://github.com/diegosouzapw/OmniRoute/issues/7111) par sākotnējo pārpratumu, ko šis dokuments apraksta.
+Skatiet [#7992](https://github.com/cheaper-inference/OmniRoute/issues/7992) un [#7111](https://github.com/cheaper-inference/OmniRoute/issues/7111) sākotnējo neskaidrību šajos dokumentos.
 
-## Kā tas darbojas (saglabātās automātiskās kombinācijas)
+## Kā tas darbojas (noturīgas automātiskās kombinācijas)
 
-Automātisko kombināciju dzinis katram pieprasījumam dinamiski atlasa labāko pakalpojumu sniedzēju/modeli, izmantojot **16 faktoru vērtēšanas funkciju** (definēta `open-sse/services/autoCombo/scoring.ts` → `DEFAULT_WEIGHTS`). Noklusējuma svaru summa ir `1.0`; pielāgotie svari tiek atkārtoti normalizēti ar `normalizeScoringWeights()`. Diviem no sešpadsmit faktoriem — `cacheAffinity` un `resetWindowAffinity` — noklusējuma svars ir `0`; faktoram `reliability` vērtība ir `0` struktūrā `DEFAULT_WEIGHTS`, bet `0.03` vispārīgajās pakotnēs un `0.04` pakotnē `reliability-first`, savukārt faktoram `quality` pakotnēs vērtība ir `0.02` (`0.03` pakotnē `quality-first`): tie joprojām tiek aprēķināti katram kandidātam, un `cacheAffinity` ārpus vērtējuma kontrolē uzvednes kešatmiņas dublikātu novēršanu, tādēļ faktori ar nulles noklusējuma svaru pēc noklusējuma neietekmē rezultātu, bet pakotnēs tie to dara.
+Auto-Combo Engine dinamiski novērtē provider/model kandidātus, izmantojot** 16 deklarētie faktori** (definēts `open-sse/services/autoCombo/scoring.ts` → `DEFAULT_WEIGHTS`). Noklusējuma svaru summa ir `1.0`; pielāgotie svari tiek renormalizēti ar `normalizeScoringWeights()`. Trīs faktoriem pēc noklusējuma ir nulle: `cacheAffinity`, `resetWindowAffinity` un `reliability`. Režīmu pakotnes dod `reliability` svaru `0.03` vai `0.04` `reliability-first`; `quality` satur `0.03` pēc noklusējuma un `quality-first`, un `0.02` pārējās pakotnēs. `cacheAffinity` nodrošina arī uzvednes kešatmiņas dedublikāciju ārpus svērtā rezultāta.
 
-![Automātisko kombināciju 16 faktoru vērtēšana](../diagrams/exported/auto-combo-scoring.svg)
+![Auto-Combo 16-factor scoring](../diagrams/exported/auto-combo-scoring.svg)
 
-> Avots: [diagrams/auto-combo-scoring.mmd](../diagrams/auto-combo-scoring.mmd) (atkārtoti ģenerējiet, izmantojot `npm run docs:render-diagrams`). Faila nosaukums ir vēsturisks; avotā un atveidotajā diagrammā ir parādīti visi 16 faktori, kas deklarēti struktūrā `DEFAULT_WEIGHTS`.
+> Avots: [diagrams/auto-combo-scoring.mmd](../diagrams/auto-combo-scoring.mmd) (atjaunot, izmantojot `npm run docs:render-diagrams`). Faila nosaukums ir vēsturisks; avots un atveidotā diagramma parāda visus 16 faktorus, kas deklarēti `DEFAULT_WEIGHTS`.
 
-| Faktors               | Noklusējuma svars | Apraksts                                                                                                                                                                                                                            |
-| :-------------------- | :---------------- | :---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `quota`               | 0.1429            | Atlikusī kvota / ātruma ierobežojuma rezerve [0..1]                                                                                                                                                                                 |
-| `health`              | 0.1605            | Veselības novērtējums no ķēdes pārtraucēja (CLOSED=1.0, HALF_OPEN=0.5, OPEN=0.0)                                                                                                                                                    |
-| `costInv`             | 0.1429            | Apgrieztās **kombinētās** izmaksas (60% ievades + 40% izvades marķieru cenas, normalizētas) — lētāks = augstāks vērtējums                                                                                                           |
-| `latencyInv`          | 0.1143            | Apgrieztais p95 latentums, kas normalizēts attiecībā pret kopu — ātrāks = augstāks vērtējums                                                                                                                                        |
-| `taskFit`             | 0.0762            | Piemērotība uzdevuma veidam (kodēšana, pārskatīšana, plānošana, analīze, atkļūdošana, dokumentācija)                                                                                                                                |
-| `stability`           | 0.0476            | Uz dispersiju balstīta stabilitāte, kas iegūta no latentuma standartnovirzes — kandidāts, kura atbildes laiks svārstās, saņem zemāku vērtējumu                                                                                      |
-| `tierPriority`        | 0.0476            | Konta līmeņa prioritāte — Ultra=1.0, Pro=0.67, Standard=0.33, Free=0.0                                                                                                                                                              |
-| `tierAffinity`        | 0.0476            | Atbilstība starp kandidāta līmeni un manifesta ieteikto līmeni                                                                                                                                                                      |
-| `specificityMatch`    | 0.0476            | Atbilstība starp pieprasījuma specifiskumu (manifesta norādi) un modeļa līmeni                                                                                                                                                      |
-| `contextAffinity`     | 0.0476            | Atbilstība starp pieprasījumam nepieciešamo konteksta logu un modeļa konteksta logu                                                                                                                                                 |
-| `sessionAvailability` | 0.0476            | Kandidāta savienojuma OAuth sesijas pieejamība šai sesijai (`getOAuthSessionAvailability()`; savienojumi bez OAuth saņem vērtējumu 1.0)                                                                                             |
-| `connectionDensity`   | 0.0476            | Sadala slodzi starp viena pakalpojumu sniedzēja savienojumiem (pret koncentrāciju)                                                                                                                                                  |
-| `cacheAffinity`       | 0.00              | Rendezvous jaukšanas atbilstība savienojumam, kurā, visticamāk, jau atrodas šī pieprasījuma uzvednes kešatmiņas prefikss (`open-sse/services/combo/promptCacheAffinity.ts`); pēc noklusējuma atspējots (#8008)                      |
-| `resetWindowAffinity` | 0.00              | Dod priekšroku savienojumiem ar labvēlīgu kvotas atiestatīšanas logu (pēc noklusējuma atspējots)                                                                                                                                    |
-| `quality`             | 0.03              | Uz atsauksmēm balstīts izvades kvalitātes signāls no maršrutēšanas notikumu kvalitātes izsekotāja; kandidāti bez novērojumiem saņem neitrālu vērtējumu 0.5                                                                          |
-| `reliability`         | 0.00              | Novērotais sekmīgo izpildžu īpatsvars, `1 - failureRate`, no 24 stundu lietojuma vēstures ar vismaz desmit paraugiem (pretējā gadījumā — reāllaika metrika); kandidātiem bez novērojumiem vērtība ir 1.0. Pēc noklusējuma atspējots |
+| Faktors               | Noklusējuma svars | Apraksts                                                                                                                                                                                                |
+| :-------------------- | :---------------- | :------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| `quota`               | 0.1429            | Atlikusī kvota / likmes ierobežojums [0..1]                                                                                                                                                             |
+| `health`              | 0.1605            | Veselības rādītājs no ķēdes pārtraucēja (CLOSED= 1,0, HALF_OPEN= 0,5, OPEN= 0,0)                                                                                                                        |
+| `costInv`             | 0.1429            | Apgriezti** sajaukts** izmaksas (60% ievades + 40% izvades marķiera cena, normalizēta) — lētāk = augstāks rezultāts                                                                                     |
+| `latencyInv`          | 0.1143            | Apgrieztais p95 latentums normalizēts, lai apkopotu — ātrāku = augstāku rezultātu                                                                                                                       |
+| `taskFit`             | 0.0762            | Uzdevuma tipa piemērotība (kodēšana, pārskatīšana, plānošana, analīze, atkļūdošana, dokumenti)                                                                                                          |
+| `stability`           | 0.0476            | Uz dispersiju balstīta stabilitāte no latentuma standarta novirzes — kandidātam, kura reakcijas laiks svārstās, ir zemāks vērtējums                                                                     |
+| `tierPriority`        | 0.0476            | Konta līmeņa prioritāte — Ultra = 1.0, Pro = 0.67, Standarta = 0.33, Free = 0.0                                                                                                                         |
+| `tierAffinity`        | 0.0476            | Saistība starp kandidāta līmeni un manifestā ieteikto līmeni                                                                                                                                            |
+| `specificityMatch`    | 0.0476            | Pieprasījuma specifikas (manifesta mājiena) un modeļa līmeņa atbilstība                                                                                                                                 |
+| `contextAffinity`     | 0.0476            | Saistība starp pieprasījuma konteksta loga nepieciešamību un modeļa konteksta logu                                                                                                                      |
+| `sessionAvailability` | 0.0476            | OAuth sesijas pieejamība kandidāta savienojumam šai sesijai (`getOAuthSessionAvailability()`; savienojumu, kas nav OAuth, vērtējums 1,0)                                                                |
+| `connectionDensity`   | 0.0476            | Izkliedē slodzi pa viena un tā paša pakalpojumu sniedzēja savienojumiem (pret koncentrāciju)                                                                                                            |
+| `cacheAffinity`       | 0.00              | Rendezvous-hash afinitāte pret savienojumu, kurā, visticamāk, jau ir šī pieprasījuma uzvednes kešatmiņas prefikss (`open-sse/services/combo/promptCacheAffinity.ts`); pēc noklusējuma atspējots (#8008) |
+| `resetWindowAffinity` | 0.00              | Novirze uz savienojumiem, kuru kvotas atiestatīšanas logs ir labvēlīgs (pēc noklusējuma atspējots)                                                                                                      |
+| `quality`             | 0.03              | Ar atsauksmēm balstīts izvades kvalitātes signāls no maršrutēšanas notikumu kvalitātes izsekotāja; kandidāti bez novērojumiem saņem neitrālu 0,5                                                        |
+| `reliability`         | 0.00              | Novērotā veiksmes daļa, `1 - failureRate`, no 24 h lietošanas vēstures aiz desmit parauga līmeņa (citādi reāllaika metrika); kandidāti bez novērojumiem tiek lasīti kā 1.0. Atspējots pēc noklusējuma   |
 
-**Summa:** `0.1429 + 0.1605 + 0.1429 + 0.1143 + 0.0762 + (7 × 0.0476) + 0.00 + 0.00 + 0.03 + 0.00 = 1.0`, kā deklarēts struktūrā `DEFAULT_WEIGHTS`; lietotāja konfigurētie svari pirms vērtēšanas tiek atkārtoti normalizēti sadalījumā ar `normalizeScoringWeights()`.
+Atmiņā esošais `quality` izsekotājs (`open-sse/services/routing/quality.ts`) pēc aukstās restartēšanas ir tukšs, tāpēc katrs kandidāts iegūst neitrālu `0.5` līdz tiek sasniegti pirmie novērojumi.
+
+> **Nelasāma kvota (#15347).** Ja pakalpojumu sniedzējam ir kvotu ienese, bet tas neatgriež neko lasāmu (neizdevās ienese, trūkst akreditācijas datu, lietojums tikai ziņojumam vai nepareizi veidots momentuzņēmums bez parsējama `windows` un ierobežota `percentUsed`, tostarp `percentUsed: null`), kandidāts iegūst `0` uz `quota` ass un tā galarezultāts ir `UNREADABLE_QUOTA_SOFT_DEPRIORITIZE_FACTOR` 5, qplied0 ar `autoStrategy.ts`. tas pats mīkstā soda modelis kā savienojuma statusa sods. Neveiksmīgs lietojuma nolasījums ir pierādījums par telemetriju, nevis pakalpojumu sniedzēju, tāpēc tas ir stingri zemāks par jebkuru reālu rādījumu, tostarp apstiprinātu 100%-used, taču tas nekad netiek stingri bloķēts vai izlikts. Pakalpojumu sniedzējs bez ierobežojuma ziņo par `unlimited: true` un novērtē kā pilnu kvotu; pakalpojumu sniedzējam, kuram nav reģistrēta kvotu ienesēja, vispār nav telemetrijas avota, un tas saglabā noklusējuma vērtību `100`.
+
+**Summa:** `0.1429 + 0.1605 + 0.1429 + 0.1143 + 0.0762 + (7 × 0.0476) + 0.00 + 0.00 + 0.03 + 0.00 = 1.0`, kā norādīts `DEFAULT_WEIGHTS`; lietotāja konfigurētie svari pirms vērtēšanas tiek pārnormalizēti sadalījumā pēc `normalizeScoringWeights()`.
 
 ## Režīmu pakotnes
 
-6 iepriekš definēti svaru profili failā `open-sse/services/autoCombo/modePacks.ts`. Katra pakotne pilnībā aizstāj noklusējuma svarus, lai atlasi novirzītu uz vienu mērķi. Katras pakotnes summa jau ir `1.0` (`0.9999`, attēlojot ar četrām zīmēm aiz komata), tāpēc `normalizeScoringWeights()` nav nekā būtiska, ko koriģēt, kad pakotne ir aktīva — tālāk norādītās vērtības, ņemot vērā noapaļošanu, ir tās, ko vērtētājs izmanto.
+6 iepriekš noteikti svara profili `open-sse/services/autoCombo/modePacks.ts` formātā. Katrs iepakojums tieši aizstāj noklusējuma svarus, lai novirzītu atlasi uz vienu mērķi. Katra pakotne jau ir `1.0` (`0.9999` kas drukāta ar četriem cipariem aiz komata), tāpēc `normalizeScoringWeights()` nav nekā jēgpilna labojama, kad pakotne ir aktīva — tālāk norādītās vērtības, noapaļojot, ir tās, kuras piemēro vērtētājs.
 
-| Faktors               | ship-fast  | cost-saver | quality-first | offline-friendly | reliability-first | chaos-mode |
-| :-------------------- | :--------- | :--------- | :------------ | :--------------- | :---------------- | :--------- |
-| `quota`               | 0.1133     | 0.1133     | 0.0752        | **0.3324**       | 0.1133            | 0.0376     |
-| `health`              | 0.2667     | 0.1810     | 0.1714        | 0.2667           | **0.3524**        | **0.4000** |
-| `costInv`             | 0.0276     | **0.3324** | 0.0276        | 0.0752           | 0.0181            | 0.0140     |
-| `latencyInv`          | **0.3048** | 0.0476     | 0.0476        | 0.0476           | 0.0476            | 0.0186     |
-| `taskFit`             | 0.0952     | 0.0952     | **0.3524**    | 0.0000           | 0.0952            | 0.1905     |
-| `stability`           | 0.0000     | 0.0476     | 0.1429        | 0.0952           | 0.1905            | 0.1714     |
-| `tierPriority`        | 0.0376     | 0.0376     | 0.0276        | 0.0376           | 0.0276            | 0.0040     |
-| `tierAffinity`        | 0.0000     | 0.0000     | 0.0000        | 0.0000           | 0.0000            | 0.0000     |
-| `specificityMatch`    | 0.0000     | 0.0000     | 0.0000        | 0.0000           | 0.0000            | 0.0000     |
-| `contextAffinity`     | 0.0095     | 0.0000     | 0.0000        | 0.0000           | 0.0000            | 0.0186     |
-| `sessionAvailability` | 0.0476     | 0.0476     | 0.0476        | 0.0476           | 0.0476            | 0.0476     |
-| `resetWindowAffinity` | 0.0000     | 0.0000     | 0.0000        | 0.0000           | 0.0000            | 0.0000     |
-| `connectionDensity`   | 0.0476     | 0.0476     | 0.0476        | 0.0476           | 0.0476            | 0.0476     |
-| `quality`             | 0.02       | 0.02       | **0.03**      | 0.02             | 0.02              | 0.02       |
-| `reliability`         | 0.03       | 0.03       | 0.03          | 0.03             | **0.04**          | 0.03       |
+| Faktors               | kuģis ātri | izmaksu ietaupījums | kvalitāte pirmajā vietā | bezsaistē draudzīgs | uzticamība - pirmkārt | haosa režīms |
+| :-------------------- | :--------- | :------------------ | :---------------------- | :------------------ | :-------------------- | :----------- |
+| `quota`               | 0.1133     | 0.1133              | 0.0752                  | **0.3324**          | 0.1133                | 0.0376       |
+| `health`              | 0.2667     | 0.1810              | 0.1714                  | 0.2667              | **0.3524**            | **0.4000**   |
+| `costInv`             | 0.0276     | **0.3324**          | 0.0276                  | 0.0752              | 0.0181                | 0.0140       |
+| `latencyInv`          | **0.3048** | 0.0476              | 0.0476                  | 0.0476              | 0.0476                | 0.0186       |
+| `taskFit`             | 0.0952     | 0.0952              | **0.3524**              | 0.0000              | 0.0952                | 0.1905       |
+| `stability`           | 0.0000     | 0.0476              | 0.1429                  | 0.0952              | 0.1905                | 0.1714       |
+| `tierPriority`        | 0.0376     | 0.0376              | 0.0276                  | 0.0376              | 0.0276                | 0.0040       |
+| `tierAffinity`        | 0.0000     | 0.0000              | 0.0000                  | 0.0000              | 0.0000                | 0.0000       |
+| `specificityMatch`    | 0.0000     | 0.0000              | 0.0000                  | 0.0000              | 0.0000                | 0.0000       |
+| `contextAffinity`     | 0.0095     | 0.0000              | 0.0000                  | 0.0000              | 0.0000                | 0.0186       |
+| `sessionAvailability` | 0.0476     | 0.0476              | 0.0476                  | 0.0476              | 0.0476                | 0.0476       |
+| `resetWindowAffinity` | 0.0000     | 0.0000              | 0.0000                  | 0.0000              | 0.0000                | 0.0000       |
+| `connectionDensity`   | 0.0476     | 0.0476              | 0.0476                  | 0.0476              | 0.0476                | 0.0476       |
+| `quality`             | 0.02       | 0.02                | **0.03**                | 0.02                | 0.02                  | 0.02         |
+| `reliability`         | 0.03       | 0.03                | 0.03                    | 0.03                | **0.04**              | 0.03         |
 
 Piezīmes:
 
-- **Pakotnes ietver `quality` un `reliability`** (`quality 0.02`, `quality-first 0.03`; `reliability 0.03`, `reliability-first 0.04`) un pilnībā aizstāj svaru karti (`weights = pack`, nevis apvienošana). `DEFAULT_WEIGHTS` ietver `quality 0.03 / reliability 0`; izvēloties `balanced`/`default`, šīs noklusējuma vērtības tiek saglabātas, savukārt, izvēloties pakotni, tiek izmantotas iepriekš norādītās pakotnes vērtības. Aukstā pūlā (vēl nav novērojumu, tāpēc `quality 0.5` un `reliability 1`) šie divi faktori pievieno `+0.04` ar vispārīgu pakotni (`0.03 + 0.01`), `+0.045` ar `quality-first` un `+0.05` ar `reliability-first`.
-- `tierAffinity`, `specificityMatch` un `resetWindowAffinity` katrā pakotnē ir nepārprotami iestatīti uz `0`.
-- Īss katras pakotnes uzsvara pārskats:
-  - **ship-fast** → latencyInv 0.3048 + health 0.2667 (zema latentuma, veselīgi savienojumi)
-  - **cost-saver** → costInv 0.3324 (uzvar lētākie marķieri)
-  - **quality-first** → taskFit 0.3524 + stability 0.1429 + quality 0.03, augstākā vērtība starp visām pakotnēm (labākais modelis uzdevumam, konsekvents)
-  - **offline-friendly** → quota 0.3324 + health 0.2667 (maksimāla rezerve neatkarīgi no ātruma/izmaksām)
-  - **reliability-first** → health 0.3524 + stability 0.1905 + reliability 0.04, augstākā vērtība starp visām pakotnēm (vismazāk pārsteigumu)
-  - **chaos-mode** → health 0.4000 + taskFit 0.1905 (svaru pakotne, ko `auto/chaos` piešķir sava paneļa dalībniekiem; paralēlā izvēršana šos svarus nelasa, un šis nav kļūmju ievades profils; skatiet [CHAOS-MODE.md](../guides/CHAOS-MODE.md#autochaos-parallel-fan-out))
+- **Paciņās ir `quality` un `reliability`** (`quality 0.02`, `quality-first 0.03`; `reliability 0.03`, `reliability-first 0.04`) un nomainiet svara kartes vairumtirdzniecību (`weights = pack`, nevis sapludināšana). `DEFAULT_WEIGHTS` nes `quality 0.03 / reliability 0`; atlasot `balanced`/`default`, šie noklusējuma iestatījumi tiek saglabāti, atlasot pakotni, tiek izmantotas iepriekš norādītās pakotnes vērtības. Aukstā baseinā (pagaidām nav novērojumu, tāpēc `quality 0.5` un `reliability 1`) šie divi faktori pievieno `+0.04` zem vispārīgās pakotnes (`0.03 + 0.01`), `+0.045` zem `quality-first` un `+0.05` zem `reliability-first`.
+- `tierAffinity`, `specificityMatch` un `resetWindowAffinity` katrā iepakojumā ir skaidri norādīti `0`.
+- Katra iepakojuma uzsvars īsumā:
+  - **kuģis ātri** → latencyInv 0,3048 + health 0,2667 (mazs latentums, veselīgi savienojumi)
+  - **izmaksu ietaupījums** → costInv 0,3324 (uzvar lētākie žetoni)
+  - **kvalitāte pirmajā vietā** → taskFit 0,3524 + stabilitāte 0,1429 + kvalitāte 0,03, augstākā no visām pakotnēm (uzdevumam labākais modelis, konsekvents)
+  - **bezsaistē draudzīgs** → kvota 0,3324 + veselība 0,2667 (maksimālais augstums neatkarīgi no speed/cost)
+  - **uzticamība - pirmkārt** → veselība 0,3524 + stabilitāte 0,1905 + uzticamība 0,04, augstākais no visiem iepakojumiem (mazāk pārsteigumu)
+  - **haosa režīms** → health 0,4000 + taskFit 0,1905 (svara pakotne `auto/chaos` piešķir saviem paneļa elementiem; paralēlais ventilators nenolasa šos svarus, un tas nav kļūdas iesmidzināšanas profils, skatiet [CHAOS-MODE.md](../guides/CHAOS-MODE.md#autochaos-parallel-fan-out) )
 
-### Vadība katram pieprasījumam (galvenes) — #6023 / #6024 / #6025 / #3470
+### Vadīklas pēc pieprasījuma (galvenes) — #6023 / #6024 / #6025 / #3470
 
-`auto` kombināciju var vadīt **katram pieprasījumam atsevišķi**, izmantojot trīs galvenes un nemainot
-kombinācijas saglabāto konfigurāciju. Tās attiecas tikai uz `auto` stratēģiju un tikai uz pieprasījumu,
-kurā tās ir iekļautas; ja galvenes nav, tiek izmantotas kombinācijas saglabātās `modePack`/`budgetCap`/`budgetFallback` vērtības.
+`auto` kombināciju var vadīt** pēc pieprasījuma** izmantojot trīs galvenes, nepārveidojot kombinācijas saglabāto konfigurāciju. Tie attiecas tikai uz `auto` stratēģiju un tikai uz pieprasījumu, kas tos nes; kombinācijas saglabātie `modePack`/`budgetCap`/`budgetFallback` tiek izmantoti, ja galvenes nav.
 
-| Galvene                       | Pieņem                                                                                                                                                                                                                  | Ietekme                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                          |
-| :---------------------------- | :---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | :----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `X-OmniRoute-Mode`            | iepriekšdefinētu aizstājvārdu (`fast`, `balanced`, `quality`, `cheap`, `reliable`, `offline`) vai neapstrādātu pakotnes nosaukumu (`ship-fast`, `cost-saver`, `quality-first`, `offline-friendly`, `reliability-first`) | Pārraksta šī pieprasījuma vērtēšanas svarus. `balanced`/`default` uzspiež noklusējuma svarus (bez pakotnes). Nezināmas vērtības tiek ignorētas (konfigurācija tiek saglabāta).                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                   |
-| `X-OmniRoute-Budget`          | pozitīvu skaitli (maksimālā summa USD vienam pieprasījumam)                                                                                                                                                             | Stingrs izmaksu ierobežojums: kandidāti, kuru aplēstās izmaksas to pārsniedz, pirms atlases tiek izfiltrēti. Rīcību gadījumā, ja to pārsniedz **visi** kandidāti, nosaka tālāk aprakstītais `X-OmniRoute-Budget-Fallback`.                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                       |
-| `X-OmniRoute-Budget-Fallback` | `cheapest` (noklusējums, aizstājvārdi: `cheapest-viable`, `soft`) vai `strict` (aizstājvārdi: `block`, `hard`)                                                                                                          | `cheapest`: atkāpjas uz kopumā lētāko kandidātu, pat ja tas joprojām pārsniedz ierobežojumu (mantotā darbība). `strict`: atsakās veikt atlasi — pieprasījums nekavējoties beidzas ar `HTTP 402`, nevis nepamanīti pārtērē budžetu. Nezināmas vērtības tiek ignorētas.                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                            |
-| `X-OmniRoute-Effort`          | `auto` (citas vērtības ir rezervētas)                                                                                                                                                                                   | Adaptīvs domāšanas budžets: ja pieprasījumā nav **neviena** spriešanas lauka jebkādā formā (`reasoning_effort`, `reasoning`, `thinking`), vārteja nosaka `auto` kā `low`/`medium`/`high`, izmantojot deterministiskus pieprasījuma struktūras signālus (pēdējā lietotāja ziņojuma garumu, konteksta apjomu līdz pēdējam lietotāja ziņojumam, iepriekšējo rīku rezultātus, rīku cikla dziļumu). Signāli attiecas tikai uz pašreizējo gājienu — viss pēc pēdējā lietotāja ziņojuma tiek ignorēts —, tāpēc katram pieprasījumam rīku ciklā tiek noteikts vienāds līmenis (bezstāvokļa fiksācija katram gājienam, bez sesijas stāvokļa un bez līmeņa paaugstināšanas cikla vidū, kas izjauktu augšupstraumes uzvedņu kešatmiņas prefiksus). Klienta skaidri norādītam spriešanas laukam vienmēr ir prioritāte. Attiecas uz pieprasījumiem, kuru augšupstraumes nosūtīšana tiek atrisināta OpenAI Chat Completions formā (`targetFormat === FORMATS.OPENAI`) — `reasoning_effort` ir OpenAI formas lauks, tāpēc galvenei nav ietekmes uz pieprasījumu, kas adresēts Claude vai Gemini (skatiet `open-sse/handlers/chatCore/adaptiveEffortWiring.ts`). |
+| Virsraksts                    | Pieņem                                                                                                                                                                                                                    | Efekts                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                          |
+| :---------------------------- | :------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ | :---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `X-OmniRoute-Mode`            | iepriekš iestatīts aizstājvārds (`fast`, `balanced`, `quality`, `cheap`, `reliable`, `offline`) vai neapstrādāts pakotnes nosaukums (`ship-fast`, `cost-saver`, `quality-first`, `offline-friendly`, `reliability-first`) | Ignorē šī pieprasījuma vērtēšanas svarus. `balanced`/`default` piespiež noklusējuma svarus (bez iepakojuma). Nezināmas vērtības tiek ignorētas (konfigurācija saglabāta).                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                       |
+| `X-OmniRoute-Budget`          | pozitīvs skaitlis (maks. USD vienam pieprasījumam)                                                                                                                                                                        | Cietie izmaksu griesti: kandidāti, kuru paredzamās izmaksas pārsniedz to, tiek filtrēti pirms atlases. Kas notiek, kad** katru** kandidāts pārsniedz to kontrolē `X-OmniRoute-Budget-Fallback` zemāk.                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                           |
+| `X-OmniRoute-Budget-Fallback` | `cheapest` (noklusējums, aizstājvārdi: `cheapest-viable`, `soft`) vai `strict` (pseidonīmi: `block`, `hard`)                                                                                                              | `cheapest`: atgriežas pie globāli lētākā kandidāta, lai gan tas joprojām pārsniedz ierobežojumu (mantotā uzvedība). `strict`: atsakās atlasīt — pieprasījums ātri neizdodas, izmantojot `HTTP 402` nevis klusi pārtērēt. Nezināmas vērtības tiek ignorētas.                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                     |
+| `X-OmniRoute-Effort`          | `auto` (citas vērtības rezervētas)                                                                                                                                                                                        | OpenAI tērzēšanas pabeigšanas mērķiem vārteja atrisina `auto` līdz `low`, `medium` vai `high` no pēdējā lietotāja ziņojuma, konteksta garuma un rīka rezultātiem pirms pašreizējā pagrieziena. Tas ignorē notikumus pēc pēdējā lietotāja ziņojuma, lai saglabātu piepūles stabilitāti rīka cilpā. Priekšroka tiek dota skaidrām klienta vadīklām. `reasoning` objekts, kurā ir tikai Būla `exclude` kontrolē redzamību, tāpēc katrs kombinētais mērķis joprojām var pielietot savus centienus. Vārteja saglabā `exclude` un pievieno `reasoning.effort` mērķiem, kas pieņem šo objektu. Galvenei nav ietekmes uz Claude vai Gemini mērķiem (skatiet `open-sse/handlers/chatCore/adaptiveEffortWiring.ts`). Piemēram, ar `reasoning: {"exclude": true}` `-medium` primārais un `-xhigh` atkāpšanās veids pieprasa slēptu pamatojumu, bet izmanto dažādus piepūles līmeņus. Nosūtot `reasoning: {"exclude": true, "effort": "low"}` `low` tiek saglabāts abos mēģinājumos. Redzamības karodziņš vien nekad neizvēlas pieprasījumu par adaptāciju. |
 
 ```bash
-# Piespiedu kārtā izmantot ātrāko profilu, ierobežot šī pieprasījuma izmaksas līdz $0.05 un stingri bloķēt, nevis pārsniegt budžetu
+# Force the fastest profile, cap this request at $0.05, and hard-block instead of overspending
 curl -sS http://localhost:20128/v1/chat/completions \
   -H "Content-Type: application/json" \
   -H "X-OmniRoute-Mode: fast" \
@@ -253,67 +260,101 @@ curl -sS http://localhost:20128/v1/chat/completions \
   -d '{"model":"auto","messages":[{"role":"user","content":"hi"}]}'
 ```
 
-Noteikšana ir tīra funkcija (`open-sse/services/autoCombo/requestControls.ts`); noteiktās
-vērtības tiek padotas dzinēja esošajām `config.modePack` / `config.budgetCap` /
-`config.budgetFallback` ievadēm. Kombinācijas saglabātā `config.budgetFallback` ("strict" |
-"cheapest") nosaka pastāvīgo politiku; galvene to pārraksta vienam pieprasījumam.
+Izšķirtspēja ir tīra funkcija (`open-sse/services/autoCombo/requestControls.ts`); atrisinātās vērtības nodrošina dzinēja esošās `config.modePack` / `config.budgetCap` / `config.budgetFallback` ievades. Kombinācijas saglabātais `config.budgetFallback` ("stingrs" | "lētākais") iestata pastāvīgo politiku; galvene to ignorē vienam pieprasījumam.
+
+Nelielam budžetam, sākotnējai izvēlei un atkārtotajiem mēģinājumiem tiek izmantots tas pats piemēroto modeļu kopums neatkarīgi no maršrutētāja stratēģijas. Ja ir piemērots vismaz viens modelis, neveiksmīgs mēģinājums neatbilst modeļiem, kuru paredzamās izmaksas pārsniedz griestus. Ja neviens no sākotnējiem kandidātiem neatbilst, sākotnējā atkārtotā mēģinājuma secībā paliek tikai zemākā novērtējuma modelis(-i). Citādi piemērotai vienas ģimenes atkopšanai joprojām var izmantot brāli un māsu, kas nav norādīts kombinācijā, bet tikai ar zināmu aprēķinu, kas nepārsniedz maksimālo apjomu (vai ne augstāku par zemāko aprēķinu, ja tiek piemērots mīkstais atkāpšanās režīms). Ar stingru budžetu atgūšanai ir jābūt zināmai tāmei griestu robežās.
 
 ## Visas maršrutēšanas stratēģijas
 
-OmniRoute kombināciju dzinis atbalsta **19 maršrutēšanas stratēģijas** (deklarētas `src/shared/constants/routingStrategies.ts` → `ROUTING_STRATEGY_VALUES`). Pats automātisko kombināciju dzinis ir pieejams ar stratēģiju `auto`; pārējās stratēģijas ir pieejamas saglabātajām kombinācijām.
+OmniRoute kombinēto dzinēju atbalsta** 22 maršrutēšanas stratēģijas** (deklarēts `src/shared/constants/routingStrategies.ts` → `ROUTING_STRATEGY_VALUES`). Pats Auto Combo dzinējs ir pakļauts `auto` stratēģijai; pārējie ir pieejami pastāvīgām kombinācijām.
 
-| Stratēģija          | Apraksts                                                                                                                                                                                                          |
-| :------------------ | :---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `priority`          | Sakārtots saraksts ar pirmo mērķi un skaidri norādītu prioritāti                                                                                                                                                  |
-| `weighted`          | Svērta nejauša izvēle pēc katram mērķim piešķirtā svara                                                                                                                                                           |
-| `round-robin`       | Mērķu secīga cikliska izmantošana (paketēs; skatiet tālāk)                                                                                                                                                        |
-| `context-relay`     | Konteksta nodošana starp mērķiem (garām sarunām)                                                                                                                                                                  |
-| `fill-first`        | Vispirms izsmelt katra mērķa kvotu, pirms pāriet pie nākamā                                                                                                                                                       |
-| `p2c`               | Nejauša slodzes līdzsvarošana, izmantojot divu izvēļu principu                                                                                                                                                    |
-| `random`            | Vienmērīgi nejauša izvēle                                                                                                                                                                                         |
-| `least-used`        | Izvēlēties mērķi ar pašlaik vismazāko slodzi                                                                                                                                                                      |
-| `cost-optimized`    | Minimizēt izmaksas par pieprasījumu, ņemot vērā kataloga cenas                                                                                                                                                    |
-| `reset-aware` ⭐    | Noteikt prioritāti pēc kvotas atiestatīšanas laika — īsāki atiestatīšanas intervāli tiek ierindoti augstāk                                                                                                        |
-| `reset-window`      | Dot priekšroku mērķiem, kuru kvotas periods tiks atiestatīts visdrīzāk                                                                                                                                            |
-| `headroom`          | Izvēlēties mērķi ar vislielāko atlikušo kvotas rezervi                                                                                                                                                            |
-| `strict-random`     | Nejauša izvēle bez atkārtojumu novēršanas                                                                                                                                                                         |
-| `auto`              | Izmantot automātisko kombināciju novērtēšanu (16 faktori) — **ieteicams**                                                                                                                                         |
-| `lkgp`              | Pēdējais zināmais derīgais ceļš (piesaista pēdējam veiksmīgajam nodrošinātājam un pēc tam atkāpjas uz noteikumiem)                                                                                                |
-| `context-optimized` | Izvēlēties mērķi, kas vislabāk atbilst pašreizējam konteksta lielumam                                                                                                                                             |
-| `cache-optimized`   | Pārkārtot mērķus pēc uzvednes kešatmiņas atbilstības — vispirms tiek izmēģināts savienojums, kurā, visticamāk, jau ir šī pieprasījuma kešotais prefikss (`open-sse/services/combo/promptCacheAffinity.ts`, #8008) |
-| `fusion` 🧬         | Paralēli nosūtīt pieprasījumu modeļu kopai un pēc tam ar vērtētāja palīdzību sintezēt vienu atbildi (skatiet tālāk)                                                                                               |
-| `pipeline`          | Secīgi izpildīt mērķus, katra soļa izvadi nododot kā nākamā soļa ievadi; tiek atgriezta tikai galīgā atbilde (#6396)                                                                                              |
+| stratēģija          | Apraksts                                                                                                                                                                                                                                                                                                                                                                                                         |
+| :------------------ | :--------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `priority`          | Pirmā mērķa sakārtotais saraksts ar skaidru prioritāti                                                                                                                                                                                                                                                                                                                                                           |
+| `weighted`          | Proporcionāla nejauša izloze katram pieprasījumam pēc mērķa svara; pārējie mērķi kļūst par atkāpšanos (skatiet tālāk)                                                                                                                                                                                                                                                                                            |
+| `round-robin`       | Pārvietojiet mērķus secībā, nemainīgās partijās (pēc noklusējuma 3 veiksmes vienam mērķim; skatiet tālāk)                                                                                                                                                                                                                                                                                                        |
+| `context-relay`     | Prioritātes secība un nodošanas kopsavilkums, kad saruna tiek pārvietota uz citu kontu                                                                                                                                                                                                                                                                                                                           |
+| `fill-first`        | Pirms pāriet uz nākamo, aizpildiet katra mērķa kvotu                                                                                                                                                                                                                                                                                                                                                             |
+| `p2c`               | Izmēģiniet divus mērķus un dodiet priekšroku veselīgākam, ātrākam                                                                                                                                                                                                                                                                                                                                                |
+| `random`            | Fresh Fisher-Yates shuffle pēc pieprasījuma; secīgi pieprasījumi var sākties ar vienu un to pašu mērķi                                                                                                                                                                                                                                                                                                           |
+| `least-used`        | Izvēlieties mērķi ar vismazāk reģistrēto pieprasījumu šajā kombinācijā (katram modelim + kontam)                                                                                                                                                                                                                                                                                                                 |
+| `cost-optimized`    | Vispirms izmēģiniet zemāko kataloga ievades marķiera cenu; nezināmas cenas ir pēdējās (nevis galīgās pieprasījuma izmaksas)                                                                                                                                                                                                                                                                                      |
+| `reset-aware` ⭐    | Iegūstiet atlikušo sesiju un nedēļas kvotu, kā arī atiestatiet steidzamību; tuvās saites rotē                                                                                                                                                                                                                                                                                                                    |
+| `reset-window`      | Dodiet priekšroku mērķiem, kuru kvotas logs tiek atiestatīts ātrāk                                                                                                                                                                                                                                                                                                                                               |
+| `expiry-first`      | Iztērējiet kontu, kura kvota citādi beigtos neizmantotā —                                                                                                                                                                                                                                                                                                                                                        |
+| `headroom`          | Izvēlieties mērķi ar lielāko atlikušo kvotu                                                                                                                                                                                                                                                                                                                                                                      |
+| `quota-weighted`    | Sadaliet pieprasījumus pēc kvotu pieejamības un slodzes lidojuma laikā; saglabāt sesijas afinitāti                                                                                                                                                                                                                                                                                                               |
+| `strict-random`     | Sajaukts klājs katrā kombinācijā: katrs mērķis tiek izmantots vienu reizi pirms pārkārtošanas; viena cikla pēdējais nekad nesākas nākamo                                                                                                                                                                                                                                                                         |
+| `auto`              | Izmantojiet automātisko kombināciju (16 faktoru) —** ieteicams**                                                                                                                                                                                                                                                                                                                                                 |
+| `lkgp`              | Pēdējais zināmais pareizais ceļš (piesprauž pēdējo veiksmīgo pakalpojumu sniedzēju, pēc tam atgriežas pie noteikumiem)                                                                                                                                                                                                                                                                                           |
+| `context-optimized` | Vispirms izmēģiniet lielāko zināmo konteksta logu (atrisinātie modeļa iespēju ierobežojumi)                                                                                                                                                                                                                                                                                                                      |
+| `cache-optimized`   | Dodiet priekšroku piemērotajam savienojumam, kuram kešatmiņā varētu būt uzvednes prefikss (`open-sse/services/combo/promptCacheAffinity.ts`, #8008)                                                                                                                                                                                                                                                              |
+| `fusion` 🧬         | Paralēli virzieties uz modeļu paneli, pēc tam sintezējiet vienu atbildi ar tiesneša starpniecību (skatiet tālāk)                                                                                                                                                                                                                                                                                                 |
+| `pipeline`          | Palaidiet mērķus secīgi, katra soļa izvadi ievietojot nākamās darbības ievadē; tiek atgriezta tikai galīgā atbilde (#6396)                                                                                                                                                                                                                                                                                       |
+| `jev`               | Lietotāja ranžēts preferenču saraksts; TypeSafe Jev atzīst, kuri ieraksti atbilst šim pieprasījumam. Uzvarētājs pirmais, citi uzņemtie mērķi saglabā jūsu pasūtījumu. Pieteikšanās un apmaksāta: izsauc tikai tad, kad `COMBO_JEV_STRATEGY_ENABLED` ir ieslēgts (noklusējums izslēgts); katrs zvans nosūta ierobežotu fragmentu uz api.typesafe.ai. Atgriežas pie jūsu pasūtījuma, kad tas nav pieejams (#15276) |
 
-⭐ = Jauns versijā v3.8.0 · 🧬 = Jauns versijā v3.8.36
+⭐ = Jaunums versijā v3.8.0 · 🧬 = Jaunums v3.8.36
+
+`jev` stratēģija nodrošina maksas TypeSafe zvanus tikai tad, ja ir iespējots `COMBO_JEV_STRATEGY_ENABLED`. Tikai saglabāta TypeSafe atslēga to neiespējo. Ja karodziņš ir izslēgts, kombinācija saglabā operatora rīkojumu, neveicot šo zvanu (`open-sse/services/combo/jevAsk.ts`).
+
+### Prioritātes secība un pieprasījumu saderība
+
+`priority` sākas ar secību, kas saglabāta kombinācijā. Tas ir sākumstāvoklis, nevis solījums, ka katram pieprasījumam tiks mēģināts izmantot pirmo konfigurēto mērķi.
+
+Piemēram, īss pieprasījums var saglabāt saglabāto pasūtījumu, savukārt garš pieprasījums var vispirms izmēģināt zemāka ranga modeli. Ja tiek lēsts, ka pieprasījums pārsniedz mērķa zināmo konteksta ierobežojumu un paliek vairāki kandidāti, saderības filtrs var reklamēt mērķus, kas šķiet piemēroti. Tāmē var iekļaut gan ievades, gan pieprasīto izvades budžetu. Paaugstinātie mērķi saglabā savu saglabāto secību, un mērķi ar mazizmēra vai nezināmu konteksta logu seko tiem, arī saglabātā secībā. Nepietiekami liels vai nezināms konteksta logs pats par sevi nav stingrs izņēmums. Vienā gadījumā joprojām tiek pārkārtoti pielāgošanas mērķi: ja aprēķins pārsniedz manuālo konteksta ignorēšanu, bet ne vairāk kā piecas reizes, vispirms tiek izmantoti pielāgošanas mērķi ar saglabāto ignorēšanu, pēc tam manuālās ignorēšanas mērķi un pēc tam pielāgošanas mērķi, kuru ierobežojums ir tikai no kataloga. Saglabātā ignorēšana var rasties no automātiskās modeļa noteikšanas, kā arī operatora rediģēšanas.
+
+Kombinētā opcija `demoteZeroOutputHeadroom`, kas pēc noklusējuma ir izslēgta, ļauj arī pieprasītajai izvadei mainīt secību. Kad tas ir ieslēgts, kad pieprasījumā tiek prasīts pamatojums un argumentācijas mērķa zināmie izvades griesti ir vienādi ar `max_tokens`, vēlākie mērķi ar zināmiem lielākiem griestiem tiek izmēģināti pirms tā, jo argumentācija var izmantot visu budžetu pirms atbildes sākuma. Ieslēdziet to kombinācijas papildu iestatījumos (“Vispirms izmēģiniet modeļus ar lielāku izvades telpu”) vai iestatiet to kombinācijas `config`. Globālās kombinācijas noklusējuma iestatījumi, un pakalpojumu sniedzējs to atsakās.
+
+Opcija maina tikai pasūtījumu. Tas nekad nepaaugstina klienta `max_tokens`, tāpēc pats par sevi nosūta to pašu vērtību mērķim ar lielākiem griestiem (`open-sse/services/reasoningTokenBuffer.ts`). Lielākus griestus izmanto divos gadījumos:
+
+- OpenAI formāta pieprasījums tiek nosūtīts uz Claude formāta mērķi ar skaitliskās domāšanas budžetu. Tulkotājs pievieno šo budžetu `max_tokens` līdz mērķa griestiem (`open-sse/translator/request/openai-to-claude/thinkingBudget.ts`).
+- `OMNIROUTE_REASONING_MIN_BUDGET` ir iestatīts virs pieprasītās vērtības. OmniRoute tad paceļ `max_tokens` uz šo stāvu, līdz mērķa griestiem.
+
+Izmaiņas ierobežo četras lietas:
+
+- Mērķis, kas iestatīts uz priekšu tikai pēc kvotas izsmelšanas, saglabā savu vietu, un neviens vēlākais mērķis to neapsteidz.
+- Kombinācijā `weighted` mērķis, kura solim ir `0` svars, nekad nepārvietojas uz priekšu. Tā paliek atkāpšanās.
+- Mērķis ar nezināmu konteksta logu nekad netiek garām tam, par kuru ir zināms, ka tas ir piemērots.
+- `outputLimitAdvisory: true` saglabā saglabāto kārtību.
+
+Opcijai nav ietekmes kombinācijās `round-robin`, `jev`, `fusion` un `pipeline`. Tas arī nepārkārto kombinācijas ierakstus, kas izpilda ligzdotu kombināciju ar `nestedComboMode: "execute"`; ligzdotā kombinācija atbilst savam iestatījumam. Stratēģijās, piemēram, `cost-optimized`, `least-used` un `random`, uzvednes kešatmiņas afinitāte tiek izpildīta vēlāk un var atkārtoti sakārtot mērķus.
+
+Atsevišķi, ja `evalRouting` ir iespējots, piemērotie nesenie novērtējuma rezultāti var pārkārtot mērķus pirms saderības filtra palaišanas.
+
+Izmeklējot izmaiņas secībā, salīdziniet faktiskā pieprasījuma mēģinātos mērķus ar saglabāto sarakstu. Pārbaudiet eval vadītu maršrutēšanu, kā arī mērķu konteksta logus un ignorēšanu. `Trying model N/M` žurnāls norāda pozīciju pieprasījuma mēģinājuma secībā, nevis konfigurēto slotu. MCP rīks `omniroute_simulate_route` ziņo par atkāpšanās koku no konfigurētā saraksta. Izmaksu aprēķināšanai tiek pieņemts marķiera aprēķins, nevis pieprasījuma pamatteksts, un netiek palaists tiešraides pieprasījuma saderības filtrs. Tāpēc īsa zonde vai simulācija var parādīt citu secību nekā garais pieprasījums.
 
 ### `weighted` semantika
 
-`weighted` ir **proporcionāla nejauša izloze katram pieprasījumam**
-(`open-sse/services/combo/targetSorters.ts` → `selectWeightedTarget`), nevis izlīdzinātājs:
+`weighted` ir a** proporcionāla izlases veida izloze katram pieprasījumam** (`open-sse/services/combo/targetSorters.ts` → `selectWeightedTarget`), nevis ekvalaizers:
 
-- Katram pieprasījumam tiek izlozēts **viens** solis ar varbūtību `weight / totalWeight`; atlikušie soļi
-  tiek sakārtoti dilstošā svara secībā kā šā pieprasījuma atkāpšanās ķēde.
-- Solis, kura svars ir `0` (vai nav norādīts), **nekad netiek izlozēts**, kamēr kādam citam solim
-  svars ir > 0 — tas var kalpot tikai kā atkāpšanās variants pēc izlozētā soļa kļūmes. Tikai tad, ja **visi**
-  svari ir 0, izvēle kļūst vienmērīgi nejauša.
-- Soļi, kuru visi mērķi nav pieejami — nodrošinātāja ķēdes pārtraucējs ir `OPEN`, savienojumam
-  ir nogaidīšanas periods vai modelis ir bloķēts — pirms izlozes tiek no tās izņemti
-  (`open-sse/services/combo/targetResolution.ts`), tāpēc viens darbspējīgs solis īslaicīgi var
-  tikt izvēlēts katram pieprasījumam.
-- `stickyWeightedLimit` (kombinācijas konfigurācija, noklusējuma vērtība `1` = izslēgts) piesaista izlozēto soli uz attiecīgo
-  secīgo veiksmju skaitu, pirms tiek veikta jauna izloze.
+- Katrs pieprasījums izlozē** viens** solis ar varbūtību `weight / totalWeight`; pārējās darbības ir sakārtotas pēc dilstošā svara kā šī pieprasījuma atkāpšanās ķēde.
+- Solis, kura svars ir `0` (vai trūkst), ir** nekad nav zīmēts** lai gan jebkura cita soļa svars ir > 0 — tas var kalpot tikai kā atkāpšanās līdzeklis pēc tam, kad novilktais solis nedarbojas. Tikai tad, kad** visi** svari ir 0 vai atlase kļūst vienota.
+- Darbības, kuru mērķi nav pieejami, — nodrošinātāja ķēdes pārtraucējs `OPEN`, savienojuma atdzišana, modeļa bloķēšana — tiek noņemti no izlozes, pirms tas notiek (`open-sse/services/combo/targetResolution.ts`), tāpēc viens veselīgs solis var īslaicīgi uzvarēt katru pieprasījumu.
+- `stickyWeightedLimit` (kombinētā konfigurācija, noklusējuma `1` = izslēgts) pirms atkārtotas zīmēšanas piesprauž zīmēto soli tik daudziem secīgiem panākumiem.
 
-Stingrai rotācijai izmantojiet `round-robin`; vienādi svari stratēģijā `weighted` nodrošina statistisku, nevis
-stingru līdzsvaru.
+Stingrai rotācijai izmantojiet `round-robin`; vienādi svari uz `weighted` sniedz statistisko — nevis stingru — līdzsvaru.
 
-### Aģentiskais konveijera režīms
+### Aģenta konveijera režīms
 
-Divu soļu `pipeline` kombinācijā var iespējot plānotāja/izpildītāja maršrutēšanu ar
-`config.agenticOrchestration.enabled`. Pirmais mērķis atbild par plānošanu un gala atbildēm;
-otrais mērķis ģenerē klientam raksturīgus rīku izsaukumus. OmniRoute nosaka rīku rezultātu
-turpinājumus no pieprasījuma protokola, jautā plānotājam, vai nepieciešama vēl viena rīku
-izpildes kārta, un dinamiski izvēlas izpildītāju vai plānotāju kā pēdējo, klientam redzamo
-soli.
+`pipeline` kombinācija ar vismaz diviem modeļiem var izvēlēties planner/executor maršrutēšanu ar `config.agenticOrchestration.enabled`. Pirmajam mērķim pieder plānošana un galīgās atbildes; otrais mērķis izstaro klienta vietējo rīku zvanus. OmniRoute nosaka rīka rezultāta turpinājumus no pieprasījuma protokola, jautā plānotājam, vai ir nepieciešama vēl viena rīka kārta, un dinamiski padara izpildītāju vai plānotāju par pēdējo soli, kas vērsts uz klientu.
+
+Izvēles `config.agenticOrchestration.contextCompaction` piemēro atsevišķu kravnesības budžetu pirms katra plānotāja vai izpildītāja nosūtīšanas. Iespējojiet to tieši:
+
+```json
+{
+  "enabled": true,
+  "defaultMaxChars": 400000,
+  "targetRatio": 0.72,
+  "toolResultMaxChars": 24000,
+  "modelMaxChars": { "provider/planner": 175000, "provider/executor": 300000 }
+}
+```
+
+Tie ir serializēti JSON rakstzīmju budžeti, ko atlasījis operators, nevis marķiera konteksta logi vai garantēti augšējie ierobežojumi. Precīzs modelis IDs ignorē noklusējuma iestatījumu. Virs sliekšņa, sablīvēšana noņem identiskas rīku definīcijas, apgriež pārāk lielus rīku pierādījumus ar īssavilkumu un noņem vecās pilnīgas vēstures grupas, lai sasniegtu mērķa attiecību. Tas saglabā system/developer instrukcijas, jaunāko lietotāja pieprasījumu, pēdējo rīka kārtu, tostarp paralēlo calls/results, un Gemini vadošo maršrutēšanas instrukciju. Tiek saglabātas augstākā līmeņa instrukcijas un rīku iestatījumi. Izlaiduma marķieris reģistrē noņemto vēsturi; šī ir deterministiska apgriešana, nevis semantisks kopsavilkums. Ja piespraustais konteksts joprojām pārsniedz budžetu, pieprasījums atgriež 413 pirms sazināšanās ar modeli. Ja blīvēšana ir atspējota vai zem sliekšņa, pieprasījums tiek nosūtīts nemainīgs.
+
+Rīka rezultāta turpinājumā OmniRoute aptur izpildi arī tad, ja divas secīgas pabeigtas kārtas atkārto vienu un to pašu rīka izsaukumu ar nemainīgiem rezultātiem vai ja katrs skaidri atzīmētais rezultāts divās secīgās kārtās ir neveiksmīgs. Mainīti rezultāti ļauj veikt atkārtotus zvanus (piemēram, aptauju). Aizsargs tiek atiestatīts pēc jauna lietotāja pieprasījuma, grupē paralēlos zvanus vienā kārtā un atbalsta Anthropic, tērzēšanas pabeigšanas, atbildes un Gemini vēstures. Plānotājs saņem iemeslu un viņam pieder galīgā atbilde, pat ja tas pieprasa citu rīku kārtu.
+
+Papildu modeļiem pēc otrā mērķa tiek pasūtītas izpildītāja dublējumkopijas. Neveiksmīga HTTP atbilde vai transportēšanas izņēmums tiek pārsūtīts uz nākamo izpildītāju, kam ir tāds pats plānotāja lēmums un vietējie rīki, bet paša izpildītāja darbības uzvedne un atrisināts savienojums. Pirmā veiksmīgā atbilde tiek atgriezta nemainīga, ieskaitot SSE straumēšanu; kļūmes pēc veiksmīgas straumes sākuma šeit nevar mēģināt atkārtoti. Ja visi izpildītāji neizdodas, tiek atgriezta pēdējā kļūme. Klients pārtrauc sūtīšanas apturēšanu.
 
 ```json
 {
@@ -325,89 +366,88 @@ soli.
 }
 ```
 
-Izpildītājs vienā atbildē var ģenerēt vairākus neatkarīgus izsaukumus. Atkarīgie izsaukumi
-tiek apstrādāti nākamajās klienta rīku rezultātu kārtās, plānotājam pārskatot katru
-rezultātu. `maxToolRounds` noklusējuma vērtība ir `8`, un tas pieņem vērtības no `1` līdz
-`32`; sasniedzot šo robežu, plānotājam jāsniedz labākā pieejamā gala atbilde. Plānotāja
-iekšējie lēmumi tiek buferēti, savukārt izvēlētajā, klientam redzamajā atbildē tiek
-saglabāta sākotnējā straumēšanas preference.
+Izpildītājs vienā atbildē var izdot vairākus neatkarīgus zvanus. Atkarīgie zvani tiek apstrādāti vēlākos klienta rīku-rezultātu pagriezienos, plānotājam pārskatot katru rezultātu. `maxToolRounds` noklusējuma vērtība ir `8` un pieņem `1`–`32`; Kad tas ir sasniegts, plānotājam ir jāsniedz labākā pieejamā galīgā atbilde. Iekšējie plānotāja lēmumi tiek buferizēti, savukārt atlasītā klienta atbilde saglabā sākotnējo straumēšanas preferenci.
 
-### `round-robin` piesaistītā pakešu apstrāde un kontu izvēršana
+### `round-robin` lipīga partija un konta paplašināšana
 
-Round-robin apstrāde notiek paketēs, nevis pa vienam pieprasījumam katrā solī:
+Apļa pārbaude tiek veikta pa daļām, nevis viens pieprasījums katrā solī:
 
-- `stickyRoundRobinLimit` (kombinācijas konfigurācija, pēc tam
-  `comboStickyRoundRobinLimit`, tad `settings.stickyRoundRobinLimit`; noklusējums **3**)
-  saglabā to pašu mērķi norādītajam secīgo veiksmīgo izpildes reižu skaitam un tikai pēc
-  tam pāriet pie nākamā. Lai rotācija notiktu pēc katra pieprasījuma, kombinācijas
-  pārrakstīšanas vērtību iestatiet uz `1`. Kombināciju redaktors parāda faktisko vērtību
-  un slāni, no kura tā iegūta.
-- `connectionAwareExpansion` (kombinācijas konfigurācija, pēc tam iestatījumi;
-  noklusējums **false**) pirms rotācijas izvērš katru nodrošinātāja līmeņa soli atsevišķos
-  katra konta mērķos. B grupas stratēģijas (priority, weighted, round-robin, random, p2c,
-  least-used, cost-optimized, lkgp, fill-first, strict-random, context-optimized,
-  cache-optimized, context-relay, fusion, pipeline) saglabā nodrošinātāja līmeņa skatu,
-  līdz šī opcija tiek ieslēgta. Kombināciju redaktorā ir pieejamas opcijas
-  mantot / ieslēgt / izslēgt; mantošana izmanto globālo noklusējuma vērtību (izslēgts).
-- Uzvedņu kešatmiņas lokalitātes maršrutēšana (`promptCacheAffinityEnabled`;
-  noklusējums **true**) pārkārto piesaistītos savienojumus, lai atbilstošās kešatmiņas
-  atslēgas paliktu vienā kontā. Tai ir prioritāte pār round-robin un weighted rotāciju
-  starp piesaistītiem katra konta soļiem. Ja nepieciešama stingra rotācija, izslēdziet to
-  sadaļā Settings → Combo defaults. Katrai kombinācijai atsevišķa pārrakstīšanas opcija
-  nav pieejama.
+- `stickyRoundRobinLimit` (kombinētā konfigurācija, pēc tam `comboStickyRoundRobinLimit`, pēc tam `settings.stickyRoundRobinLimit`, noklusējuma** 3** ) saglabā to pašu mērķi tik daudziem secīgiem panākumiem pirms rotācijas. Iestatiet kombinēto ignorēšanu uz `1` viena pieprasījuma rotācijai. Kombinētais redaktors parāda efektīvo vērtību un to, no kura slāņa tā iegūta.
+- `connectionAwareExpansion` (kombinētā konfigurācija, pēc tam iestatījumi, noklusējuma** viltus** ) izvērš katru pakalpojumu sniedzēja līmeņa soli, iekļaujot tā mērķus katram kontam pirms rotācijas. B grupas stratēģijas (prioritārās, svērtās, apaļās, nejaušās, p2c, vismazāk izmantotās, optimizētās izmaksas, lkgp, aizpildīšana vispirms, strikti nejauša, konteksta optimizēta, optimizēta kešatmiņai, konteksta pārraide, sapludināšana, konveijera, jev) saglabā nodrošinātāja līmeņa skatu, līdz tas ir ieslēgts. Kombinētais redaktors atklāj inherit / on / off; inherit izmanto globālo noklusējumu (izslēgts).
+- Uzvednes kešatmiņas atrašanās vietas maršrutēšana (`promptCacheAffinityEnabled`, noklusējuma** taisnība** ) pārkārto piespraustos savienojumus, lai atbilstošās kešatmiņas atslēgas paliktu vienā kontā. Tai ir prioritāte pār apļveida un svērto rotāciju pa piespraustiem konta soļiem. Izslēdziet to sadaļā Iestatījumi → Combo noklusējuma iestatījumi, ja nepieciešama stingra rotācija. Nav atsevišķas kombinācijas ignorēšanas.
 
-Vairāku kontu rotācijai vienā modelī ieteicams izmantot **vienu dinamiskā konta soli**
-(tukšs `connectionId`, viss pūls) ar piesaistes ierobežojumu `1`, nevis trīs piesaistītus
-`connectionId`. Piesaistītie soļi kopā ar afinitāti koncentrējas vienā un tajā pašā kontā
-pat tad, kad RR skaitītājs turpina palielināties.
+Vairāku kontu rotācijai vienā modelī dodiet priekšroku** viens dinamiskā konta solis** (tukšs `connectionId`, viss baseins) ar lipīguma ierobežojumu `1`, nevis trīs piesprausti `connectionId` s. Piespraustie soļi un radniecība tiek sakļauti tajā pašā kontā, pat ja RR skaitītājs virzās uz priekšu.
 
-## Fusijas stratēģija
+### Pamatojuma aizturēšana (izvēlēšanās)
 
-`fusion` ir vienīgā stratēģija, kas **neizvēlas vienu mērķi**. Tā vienlaikus izplata pieprasījumu
-**visām paneļa modeļiem paralēli**, pēc tam konfigurējams **tiesnesis模型is** sintezē
-vienīgo galīgo atbildi no visām paneļa atbildēm. Portēts no augšējā līmeņa `decolua/9router`
-(OpenRouter Fusijas dizains); implementācija `open-sse/services/fusion.ts`.
+Pēc noklusējuma kombinācija veic straumēšanas mērķi brīdī, kad tās pirmais notikums satur argumentāciju. Mērķis, kas kādu laiku prāto un pēc tam tiek nogriezts, jau ir straumējis, tāpēc kombinācija nevar pilnībā izgāzties. Aizturēšana novērš šo atstarpi kombinācijām, kas to pieprasa:
+
+- Tam nepieciešams funkcijas karogs `COMBO_REASONING_HOLDBACK_ENABLED` (noklusējums** izslēgts** ) un `retainReasoningBeforeAnswer: true` kombinācijā** pašu** konfigurācija. Iestatījumi → Combo noklusējuma iestatījumi to nekad nepiešķir.
+- Darbības joma: straumēšanas, vienas izvēles tērzēšanas pabeigšanas pieprasījums ar vienkārša teksta vēsturi (bez rīkiem, rīka rezultātiem vai multivides), bez piesaistītas sesijas vai piesprausta modeļa un secīgu nosūtīšanu (bez riska ierobežošanas, bez aizsargāta prioritātes mērķa). Viss pārējais saglabā mūsdienu uzvedību. Tas darbojas katra mērķa pirmās izvades vārtos, tāpēc tai ir nepieciešams arī katra mērķa taimauts virs `0`: ja taimauts ir atspējots, aizturēšana netiek piemērota (spriedums tiek straumēts kā parasti), un skrējējs reģistrē brīdinājumu, kurā tiek nosaukts mērķis.
+- Kamēr mērķis sūta tikai argumentāciju, lomu notikumus vai komentārus, straume tiek aizturēta. Pirmās atbildes marķieris, instrumenta izsaukums, atteikums, beigu iemesls vai neatpazīts kadrs to apņem, un katrs turētais baits vienreiz pēc kārtas sasniedz klientu. Maksimālais** 64 KiB** tiek aizturēts, un joprojām tiek piemērots mērķa atlikušais pirmā izlaiduma budžets.
+- Ja spriešanas laikā mērķis tiek nogriezts, noildzis vai pārsniedz ierobežojumu, kombinācija pāriet uz nākamo mērķi. Tas pats notiek, kad gājiens aizveras uz izvades limitu (`finish_reason` `length` vai neapstrādāts `max_tokens`) tikai pēc argumentācijas: nekas no šī mērķa nesasniedz klientu, un, ja neviens vēlāks mērķis neatbild, kombinācija atgriež savu apkopoto `502` kļūdu. Tikai griezums vai taimauts atstāj melnrakstu; pārpilde un izvades ierobežojums nekad nepārsūta vienu. Melnraksts tiek pārsūtīts tikai uz mērķi, kura nodrošinātājs ir norādīts kombinācijas `reasoningCheckpointProviders`, kas norādīts kā neuzticami JSON dati vadošajā sistēmas ziņojumā ar rediģētām akreditācijas datu virknēm. Mērķis, kas nav norādīts sarakstā, vai pieprasījums, kas varētu izsaukt rīkus, iegūst sākotnējo pamattekstu. Parakstīts, šifrēts vai slēpts pamatojums nekad nav melnraksta daļa.
+- Melnraksts paliek atmiņā tikai pieprasījumam. Tas nekad netiek reģistrēts, un nosūtīšana, kas to pārsūta, tiek apstrādāta kā bezreģistrēšanas pieprasījums: bez zvanu žurnāla, konveijera uztveršanas vai saglabātā pieprasījuma lietderīgās slodzes saglabā pamattekstu, kas to nes (lietojuma skaitītāji un rezultāti joprojām tiek reģistrēti).
+
+```json
+{
+  "name": "careful-reasoner",
+  "strategy": "priority",
+  "models": [{ "model": "provider-a/reasoner" }, { "model": "provider-b/answerer" }],
+  "config": {
+    "retainReasoningBeforeAnswer": true,
+    "reasoningCheckpointProviders": ["provider-b"]
+  }
+}
+```
+
+### Pārtrauktas straumes atsākšana (izvēlēties)
+
+Iepriekš redzamā aizturēšana apstrādā griezumu spriešanas laikā. Izgriezums pēc tam, kad daļa atbildes ir sasniegusi klientu, ir cits gadījums: kombinācija var atsākt to pie nākamā mērķa.
+
+- Tam ir nepieciešams funkcijas karodziņš `COMBO_STREAM_CHECKPOINT_ENABLED` (noklusējums** izslēgts** ), `resumeStreamFromCheckpoint: true` kombinācijā** pašu** config un `reasoningCheckpointProviders`, kas nav tukšs; tikai vēlāks sarakstā iekļauta pakalpojumu sniedzēja mērķis var pārņemt. Tam nav nepieciešams `retainReasoningBeforeAnswer`.
+- Darbības joma ir tāda pati kā aizturēšanai (straumēšana, vienas izvēles tērzēšanas pabeigšanas, vienkārša teksta vēsture, bez piesaistītas sesijas vai piesprausta modeļa, secīga nosūtīšana).
+- Viena nomaiņa katrā griezumā, ko pieļauj parastie vārti, izmantojot vienu `maxGlobalAttempts` slotu. Tam ir jāatsaucas precīzs enkurs no piegādātā teksta; tad klients saņem tikai sekojošo. Bez atbilstoša enkura vai jebkuras kļūmes gadījumā klients saglabā savu prefiksu un saņem sākotnējo kļūmi.
+
+Sīkāka informācija, ierobežojumi un prioritāte pār tā paša mērķa turpinājumu: [`REASONING_REPLAY.md`](REASONING_REPLAY.md#resuming-a-cut-stream-at-the-next-target-opt-in).
+
+```json
+{
+  "name": "resumable-answer",
+  "strategy": "priority",
+  "models": [{ "model": "provider-a/answerer" }, { "model": "provider-b/answerer" }],
+  "config": {
+    "resumeStreamFromCheckpoint": true,
+    "reasoningCheckpointProviders": ["provider-b"]
+  }
+}
+```
+
+## Kodolsintēzes stratēģija
+
+`fusion` ir viena stratēģija, kas to dara** nē** izvēlieties vienu mērķi. Tā fani uzvedni uz** katrs paneļa modelis paralēli** , tad konfigurējams** tiesneša modelis** sintezē vienu galīgo atbildi no visām paneļa atbildēm. Pārnests no augšpus `decolua/9router` (OpenRouter Fusion dizains); ieviešana `open-sse/services/fusion.ts`.
 
 Kā tas darbojas:
 
-0. **Rīku nesēju apietšana** — pieprasījums, kas satur nepukstošu `tools` masīvu ar
-   `tool_choice`, kas nav skaidri norādīts `"none"`, pilnībā izlaiž paneli: tas tieši novirzās uz
-   vienu modeli (konfigurēto tiesnesi vai `panel[0]`) ar `tools`/`tool_choice`
-   nemainīti nodotiem. Paneļa dalībniekiem nav piekļuves rīkiem, un tiesnesa sintēzes
-   direktīja attur no rīku izsaukumu ģenerēšanas, tāpēc aģentu/rīku izsaukumu klienti
-   saņem īstu rīku izsaukuma lēmumu, nevis sintezētu prozu (#6771).
-1. **Izplatīšana** (tikai pieprasījumiem bez rīkiem) — pieprasījums tiek nosūtīts uz katru paneļa
-   modeli uzreiz, ar piespiedu nestreamingu un izņemtiem rīkiem (tiesnesim vajag pilnu
-   prozu sintēzei).
-2. **Kvorumā žēlastības savākšana** — tiklīdz ir saņemtas `minPanel` atbildes, sākas
-   īsa žēlastības taimerīša gaidīšana novēlošanām, pēc tam fusija turpinās ar visu, kas savākts.
-   Tas ierobežo lēnākā modeļa sodu par faktisko laiku, ar cieto taimautu kā robežu.
-3. **Tiesnesa sintēze** — paneļa atbildes tiek anonimizētas (`Avots 1`, `Avots 2`, … — lai
-   tiesnesis vērtētu saturu, nevis modeļa zīmolu) un nodotas tiesnesim, kas analizē
-   vienprātības / pretrunas / daļēju pārklājumu / unikālās atziņas / neredzamās vietas, pēc tam
-   uzraksta **vienīgo** autoritatīvo atbildi. Tiesnesa izsaukums saglabā klienta sākotnējo
-   `stream` karogu + rīkus, tāpēc straumēšana un lejupējā rīku izmantošana joprojām darbojas.
-4. **Vienmērīga degradācija** — 0 paneļa atbildes → `503`; tieši 1 izdzīvotājs → tā atbilde
-   tiek atgriezta tieši (nav nekā ko sintezēt); viena modeļa panelis atbild tieši.
+0. **Instrumentu gultņu apvedceļš** — pieprasījums, kurā ir netukšs `tools` masīvs ar `tool_choice`, kas nav skaidri norādīts `"none"` pilnībā izlaiž paneli: tas novirza tieši uz vienu modeli (konfigurētu tiesnesi vai `panel[0]`) ar `tools`/`tool_choice` kas ir nodots nemodificēts. Grupas locekļiem nav piekļuves rīkiem, un tiesneša sintēzes direktīva attur no instrumenta izsaukuma emisijas, tāpēc agentic/tool-calling klienti saņem reālu rīku izsaukuma lēmumu, nevis sintezētu prozu (#6771).
+1. **Fan-out** (tikai ar rīku nesaistītiem pieprasījumiem) — uzvedne tiek nosūtīta katram paneļa modelim uzreiz, piespiedu nestraumēšana ar noņemtiem rīkiem (tiesnesim ir nepieciešama pilnīga proza, lai sintezētu).
+2. **Kvoruma žēlastības kolekcija** — tiklīdz tiek saņemtas `minPanel` atbildes, ieslēdzas īss žēlastības taimeris, kas paredzēts nomaldījušajiem, pēc tam notiek saplūšana ar visu savākto. Tas ierobežo lēnākā modeļa sodu sienas laikā, ko ierobežo grūts taimauts.
+3. **Tiesneša sintēze** — paneļa atbildes tiek anonimizētas (`Source 1`, `Source 2`, … —, lai tiesnesis sver vielu, nevis modeļa zīmolu) un tiek nodotas tiesnesim, kurš analizē vienprātību / pretrunas / daļēju pārklājumu / unikālus ieskatus / aklās zonas, un pēc tam raksta** viens** autoritatīvu atbildi. Tiesneša izsaukums saglabā klienta sākotnējos `stream` karoga + rīkus, tāpēc straumēšana un pakārtotā rīku izmantošana joprojām darbojas.
+4. **Gracioza degradācija** — 0 paneļa atbildes → `503`; tieši 1 izdzīvojušais → ka atbilde tiek atgriezta tieši (nav ko drošināt); viena modeļa panelis atbild tieši.
 
-Paneļa dalībnieks var būt arī `combo-ref` solis (`{kind: "combo-ref", comboName: "..."}`), kas atsaucas
-uz citu kombināciju — tas tiek atrisināts kā **viens melnā kastes paneļa balss** (pilna rekursīva nosūtīšana uz
-atsaukto kombināciju, nevis šīs kombinācijas pašu mērķu izplatīšana), ar vienādu dziļuma/cikla aizsardzību,
-kādu izmanto jebkura cita stratēģija, kas patērē combo-ref (#6764).
+Paneļa dalībnieks var būt arī `combo-ref` solis (`{kind: "combo-ref", comboName: "..."}`) , kas norāda uz citu kombinēto — ko tas atrisina kā** viena melnās kastes paneļa balss** (pilnīga rekursīva nosūtīšana uz atsauces kombināciju, nevis šīs kombinācijas mērķu izjaukšana), ar tādu pašu depth/cycle aizsardzību, ko jau izmanto visas citas kombinācijas-ref patērējošas stratēģijas (#6764).
 
 ### Konfigurācija
 
-Konfigurēts kombinācijas `config` blobā (nav shēmas migrācijas — tas atkārtoti izmanto esošo
-`combos` tabulu):
+Konfigurēts kombinācijas `config` blobā (nav shēmas migrācijas — tā atkārtoti izmanto esošo `combos` tabulu):
 
-| Lauks                                    | Tips     | Noklusējums            | Mērķis                                                                                                    |
-| :--------------------------------------- | :------- | :--------------------- | :-------------------------------------------------------------------------------------------------------- |
-| `config.judgeModel`                      | `string` | pirmais paneļa modelis | Modelis, kas sintezē galīgo atbildi                                                                       |
-| `config.fusionTuning.minPanel`           | `number` | `2`                    | Veiksmīgas atbildes, kas nepieciešamas pirms žēlastības taimera sākuma (ierobežots līdz `[2, panelSize]`) |
-| `config.fusionTuning.stragglerGraceMs`   | `number` | `8000`                 | Cik ilgi gaidīt novēloties, kad ir sasniegts kvorums                                                      |
-| `config.fusionTuning.panelHardTimeoutMs` | `number` | `90000`                | Absolūtais ierobežojums, lai viens aizsūcīgs modelis nevarētu aizkavēt pieprasījumu                       |
+| Lauks                                    | Tips     | Noklusējums            | Mērķis                                                                                                     |
+| :--------------------------------------- | :------- | :--------------------- | :--------------------------------------------------------------------------------------------------------- |
+| `config.judgeModel`                      | `string` | pirmais paneļa modelis | Modelis, kas sintezē galīgo atbildi                                                                        |
+| `config.fusionTuning.minPanel`           | `number` | `2`                    | Veiksmīgas atbildes ir nepieciešamas, pirms sākas labvēlības taimeris (piestiprināts pie `[2, panelSize]`) |
+| `config.fusionTuning.stragglerGraceMs`   | `number` | `8000`                 | Cik ilgi jāgaida atpalicēji, kad ir sasniegts kvorums                                                      |
+| `config.fusionTuning.panelHardTimeoutMs` | `number` | `90000`                | Absolūtais vāciņš, lai viens piekārts modelis nevarētu apturēt pieprasījumu                                |
 
-Noklusējumi atrodas `FUSION_DEFAULTS` (`open-sse/services/fusion.ts`).
+Noklusējumi dzīvo `FUSION_DEFAULTS` (`open-sse/services/fusion.ts`).
 
 ### Piemērs
 
@@ -430,21 +470,23 @@ curl -X POST http://localhost:20128/api/combos \
   }'
 ```
 
-Tad izsauciet to kā jebkuru kombināciju: `{"model":"fusion-panel","messages":[...]}`.
+Pēc tam nosauciet to kā jebkuru kombināciju: `{"model":"fusion-panel","messages":[...]}`.
 
-## Virtuālā Auto-Kombināciju Fabrika
+## Virtuālā Auto-Combo rūpnīca
 
-Auto Kombināciju dzinējam nav nepieciešamas iepriekš definētas kombinācijas. Tā vietā `open-sse/services/autoCombo/virtualFactory.ts` veido kandidātus dinamiski:
+Auto Combo dzinējam nav nepieciešamas iepriekš noteiktas kombinācijas. Tā vietā `open-sse/services/autoCombo/virtualFactory.ts` veido kandidātus lidojumā:
 
-1. Iegūst `getProviderConnections({ isActive: true })` (visas aktivētās savienojumus)
-2. Filtrē pēc derīgiem akreditācijas datiem (API atslēga vai nebeidzis OAuth tokens, izmantojot `hasUsableOAuthToken()`)
-3. Krustodzēš ar `getProviderRegistry()`, lai iegūtu modeļu pieejamību + cenu noteikšanu
-4. Katram kopa `(provider, model, connection)` izveido `VirtualAutoComboCandidate`
-5. Izvēlas `connection.defaultModel` (vai reģistra pirmo modeli) kā izsūtīšanas mērķi
-6. Vērtē katru kandidātu, izmantojot 16 faktoru `scorePool()` un varianta svaru pakotni
-7. Atgriež rezultātā iegūto atmiņā esošo `AutoComboConfig` priekš `handleComboChat()` — nekad netiek saglabāts datubāzē
+1. Velk `getProviderConnections({ isActive: true })` (visi iespējotie savienojumi)
+2. Filtri tiem, kuriem ir derīgi akreditācijas dati (API atslēga vai OAuth pilnvara, kurai nav beidzies derīguma termiņš, izmantojot `hasUsableOAuthToken()`)
+3. Savstarpējās atsauces ar `getProviderRegistry()` modeļa pieejamības + cenām
+4. Katrai kortei `(provider, model, connection)` izveido `VirtualAutoComboCandidate`
+5. Izvēlas `connection.defaultModel` (vai reģistra pirmo modeli) kā nosūtīšanas mērķi
+6. Novērtē katru kandidātu, izmantojot 16 faktoru `scorePool()` un varianta svara pakotni
+7. Atgriež iegūto atmiņā esošo `AutoComboConfig` par `handleComboChat()` — never persisted uz DB
 
-Tas nozīmē, ka **jauna pakalpojumu sniedzēja pievienošana ar `auto/*` iespējotu automātiski paplašina kandidātu kopienu** — nav nepieciešama manuāla kombināciju rediģēšana. Virtuālā kombinācija tiek pārbūvēta katram pieprasījumam, tāpēc jaunpievienotie vai jaunā veselības stāvokļa savienojumi tiek iekļauti uzreiz.
+Tas nozīmē** pievienojot jaunu pakalpojumu sniedzēju ar iespējotu `auto/*` tiek automātiski paplašināts kandidātu kopums** — nav nepieciešama manuāla kombinētā rediģēšana. Virtuālā kombinācija tiek pārbūvēta pēc pieprasījuma, tāpēc tikko pievienotie vai jaunizveidotie savienojumi tiek uztverti nekavējoties.
+
+Veidotāja kandidāts atkārtoti izmanto dekodētās sinhronizētās un pielāgotās kataloga rindas tikai tad, ja pašreizējā SQLite vērtība nav mainīta. Tas nesaglabā kandidātu pūlu kešatmiņā, tāpēc kataloga labojumi un noņemšana tiek atspoguļoti nākamajā būvniecībā.
 
 ## Pašdziedināšanās
 
@@ -459,45 +501,47 @@ Tas nozīmē, ka **jauna pakalpojumu sniedzēja pievienošana ar `auto/*` iespē
 
 ## API
 
-**Nav īpaša `POST /api/combos/auto` galapunkta** — Auto Kombinācijas tiek patērētas divos veidos:
+Ir** nav īpaša `POST /api/combos/auto` galapunkta** — Auto-Combo tiek patērēts divos veidos:
 
-1. **Nulles konfigurācija (ieteicams):** Nosūtiet jebkuru tērzēšanas pabeigšanas pieprasījumu ar `model: "auto"` vai `model: "auto/<variant>"`. Virtuālā fabrika veido kombināciju katram pieprasījumam — nav saglabāšanas, nav nepieciešamas API izsaukumus.
+1. **Nulles konfigurācija (ieteicams):** Nosūtiet jebkuru tērzēšanas pabeigšanas pieprasījumu, izmantojot `model: "auto"` vai `model: "auto/<variant>"`. Virtuālā rūpnīca izveido kombināciju katram pieprasījumam — bez noturības, nav nepieciešami API zvani.
 
-2. **Saglabāta kombinācija ar `strategy: "auto"`:** Izveido regulāru kombināciju ar `POST /api/combos` un iestatiet `strategy: "auto"` kopā ar `config.auto.weights` / `config.auto.candidatePool`. Tiek izmantots tas pats vērtēšanas dzinējs; kombinācija tiek glabāta `combos` un ir atkārtoti izmantojama pēc ID.
+2. **Pastāvīga kombinācija ar `strategy: "auto"`:** Izveidojiet parastu kombināciju, izmantojot `POST /api/combos`, un iestatiet `strategy: "auto"` plus `config.auto.weights` / `config.auto.candidatePool`. Tiek izmantots tas pats vērtēšanas dzinējs; Kombinācija tiek glabāta `combos` un atkārtoti lietojama ar ID.
 
-Lai atklātu, `GET /api/combos/auto` uzskaita katru variantu ar tā atrisināto kandidātu kopienu plus `context_length` / `max_output_tokens` — MAX kandidātu kopas logu vidū. Klienti (piem., opencode spraudnis) šīs vērtības jāreklamē tā vietā, lai izmantotu `0`: nulles konteksts pilnībā atspējo opencode automātisko saspiešanu, ļaujot sesijām augt, līdz vāteņa vēstures izraidīšana iznīcina kontekstu. MAX ir droša vērtība, ko reklamēt, jo auto-kombināciju konteksta priekšfiltrs novirza pārmērīgus pieprasījumus uz lielu logu kandidātiem.
+Atklāšanai `GET /api/combos/auto` uzskaita visus variantus ar tā atrisināto kandidātu kopu un `context_length` / `max_output_tokens` — MAX pāri kandidātu kopas logiem. Klientiem (piemēram, atvērtā koda spraudnim) ir jāreklamē šīs vērtības `0` vietā: nulles konteksts pilnībā atspējo Opencode automātisko sablīvēšanos, ļaujot sesijām augt, līdz vārtejas vēstures tīrīšana iznīcina kontekstu. MAX ir droši reklamēt, jo automātiskais kombinētais konteksta priekšfiltrs novirza liela izmēra pieprasījumus liela loga kandidātiem.
 
 ```bash
-# Nulles konfigurācijas lietošana (bez kombinācijas izveides)
+# Zero-config usage (no combo creation)
 curl -X POST http://localhost:20128/v1/chat/completions \
   -H "Authorization: Bearer <key>" \
   -H "Content-Type: application/json" \
   -d '{"model":"auto/coding","messages":[{"role":"user","content":"Hello"}]}'
 
-# Saglabāta auto kombinācija caur regulāro kombināciju galapunktu
+# Persisted auto combo via the regular combos endpoint
 curl -X POST http://localhost:20128/api/combos \
   -H "Content-Type: application/json" \
   -d '{"id":"my-auto","name":"Auto Coder","strategy":"auto","config":{"auto":{"candidatePool":["anthropic","google","openai"],"weights":{"quota":0.15,"health":0.3,"costInv":0.05,"latencyInv":0.35,"taskFit":0.1,"stability":0,"tierPriority":0.05}}}}'
 ```
 
-### Auto maršrutētāja stratēģijas
+### Automātiskā maršrutētāja stratēģijas
 
-Saglabātās `strategy: "auto"` kombinācijas var iestatīt `config.routerStrategy` (vai veco `config.auto.routerStrategy`) uz kādu no:
+Pastāvīgās `strategy: "auto"` kombinācijas var iestatīt `config.routerStrategy` (vai mantoto `config.auto.routerStrategy`) uz vienu no:
 
-- `rules` — noklusējuma svērtā vērtēšana
-- `score` — izvēlas augstāko konfigurēto svērto vērtējumu. Precīza līdzsvēršana saglabā konfigurēto kandidātu secību; esošais `explorationRate` izlases no pilnā rangētā kopuma.
+- `rules` — noklusējuma svērtais punktu skaits
+- `score` — atlasa augstāko konfigurēto svērto punktu skaitu. Precīzās saites saglabā konfigurēto kandidātu secību; esošie `explorationRate` paraugi no pilna ranga kopas.
 - `cost` / `eco` — lētākais veselīgais pakalpojumu sniedzējs
 - `latency` / `fast` — zemākais p95 latentums ar uzticamības sodu
-- `sla-aware` / `sla` — dod priekšroku kandidātiem, kas apmierina p95 latentuma, kļūdu līmeņa un izvēles SLO izmaksas
-- `lkgp` — pēdējais zināmais labs pakalpojumu sniedzējs vispirms
+- `sla-aware` / `sla` — dod priekšroku kandidātiem, kas atbilst p95 latentumam, kļūdu līmenim un izvēles maksai SLOs
+- `lkgp` — pēdējais zināmais labs pakalpojumu sniedzējs pirmais
+- `nadir` — jautāt [Nadira](https://getnadir.com) lēmumu API kurš modelis baseinā ir nepieciešams; opt-in, fail-open uz `rules`
+- `decision` — jautājiet konfigurētam noteicējam (TypeSafe System One, jūsu pašu lēmums URL vai kāds no paša kombinētajiem modeļiem), kurš modelis pūlā atbilst pieprasījumam; aiz noklusējuma izslēgtā `COMBO_DECISION_ROUTER_ENABLED` karoga, atteices atvērts uz `rules`
 
-### Maršrutētāja stratēģijas sīkāk
+### Detalizēti maršrutētāja stratēģijas
 
-Auto-kombināciju dzinējs atklāj 6 aizstājamas **RouterStrategy** implementācijas, kuras variet aizstāt ar `config.routerStrategy` (vai veco `config.auto.routerStrategy`). Katra stratēģija izvēlas vienu pakalpojumu sniedzēju no kandidātu kopas, ņemot vērā `RoutingContext` (uzdevuma tips, rīku/redzes norādes, tokena aprēķins, izvēles SLA politika, izvēles pēdējais-zināmais labs pakalpojumu sniedzējs).
+Automātiski kombinētais dzinējs atklāj 7 pievienojamus**RouterStrategy** implementācijas, kuras varat apmainīt, izmantojot `config.routerStrategy` (vai mantoto `config.auto.routerStrategy`). Katra stratēģija izvēlas vienu nodrošinātāju no kandidātu kopas, ņemot vērā `RoutingContext` (uzdevuma veids, tool/vision padomi, marķiera aprēķins, izvēles SLA politika, izvēles pēdējais zināmais-labais nodrošinātājs).
 
-#### 1. `rules` (noklusējums) — 16 faktoru svērtā vērtēšana
+#### 1. `rules` (noklusējuma) — 16 faktoru svērtā vērtēšana
 
-Ietilpina esošo vērtēšanas dzinēju. Filtrē ārā `OPEN` apļa pārtraucēja kandidātus, pēc tam veic `scorePool()` ar pašreizējo uzdevuma tipu un `getTaskFitness()`, izvēloties kandidātu ar augstāko vērtējumu.
+Iesaiņo esošo vērtēšanas dzinēju. Izfiltrē `OPEN` ķēdes pārtraucēju kandidātus, pēc tam izpilda `scorePool()` ar pašreizējo uzdevuma veidu un `getTaskFitness()`, izvēloties labāko nodrošinātāju.
 
 ```ts
 class RulesStrategyImpl implements RouterStrategy {
@@ -517,15 +561,15 @@ class RulesStrategyImpl implements RouterStrategy {
 }
 ```
 
-**Kad izmantot**: Noklusējums. Izmantojiet, kad vēlaties līdzsvarotu kompromisu starp visiem signāliem.
+**Kad lietot** : Noklusējums. Izmantojiet, ja vēlaties līdzsvarotu kompromisu starp visiem signāliem.
 
-**Aizstājvārds**: `rules` (nav aizstājvārda)
+**Alias** : `rules` (bez aizstājvārda)
 
 ---
 
 #### 2. `cost` / `eco` — lētākais veselīgais pakalpojumu sniedzējs
 
-Sakārto kandidātu kopu pēc `costPer1MTokens` (augošā secībā) un izvēlas lētāko. Vispirms filtrē ārā `OPEN` kandidātus.
+Sakārto kandidātu kopu pēc `costPer1MTokens` (augošā secībā) un izvēlas lētāko. Vispirms filtrē `OPEN` kandidātus.
 
 ```ts
 class CostStrategyImpl implements RouterStrategy {
@@ -540,15 +584,15 @@ class CostStrategyImpl implements RouterStrategy {
 }
 ```
 
-**Kad izmantot**: Izdevīgiem slodzēm, masu apstrādei vai fona darbiem.
+**Kad lietot** : izmaksu ziņā jutīgas darba slodzes, pakešu apstrāde vai fona darbi.
 
-**Aizstājvārdi**: `cost`, `eco`
+**Pseidonīmi** : `cost`, `eco`
 
 ---
 
 #### 3. `latency` / `fast` — zemākais p95 latentums ar uzticamības sodu
 
-Sakārto pēc `p95LatencyMs + (errorRate * 1000)`. Kļūdu līmeņa sods nodrošina, ka neuzticami pakalpojumu sniedzēji tiek rangēti zemāk pat tad, ja to nominālais latentums ir zems.
+Kārtot pēc `p95LatencyMs + (errorRate * 1000)`. Kļūdu līmeņa sods nodrošina, ka neuzticami pakalpojumu sniedzēji tiek novērtēti zemāk, pat ja to nominālais latentums ir zems.
 
 ```ts
 class LatencyStrategyImpl implements RouterStrategy {
@@ -565,25 +609,25 @@ class LatencyStrategyImpl implements RouterStrategy {
 }
 ```
 
-**Kad izmantot**: Latentuma jūtīgas slodzes, piemēram, reāllaika tērzēšana, automātiskā pabeigšana vai interaktīvi kodošanas palīgi.
+**Kad lietot** : latentuma jutīgas darba slodzes, piemēram, reāllaika tērzēšana, automātiskā pabeigšana vai interaktīvie kodēšanas palīgi.
 
-**Aizstājvārdi**: `latency`, `fast`
+**Pseidonīmi** : `latency`, `fast`
 
 ---
 
-#### 4. `sla-aware` / `sla` — latentuma/kļūdu/izmaksu SLO atbilstība
+#### 4. `sla-aware` / `sla` — latency/error/cost SLO atbilstība
 
-Vērtē katru kandidātu pēc tā, cik labi tas apmierina konfigurēto SLO politiku:
+Vērtē katru kandidātu pēc tā, cik labi tas atbilst konfigurētajai SLO politikai:
 
-| Faktors                | Svars | Formula                                                  |
-| ---------------------- | ----- | -------------------------------------------------------- |
-| Latentuma vērtējums    | 35%   | `threshold / max(value, ε)`                              |
-| Kļūdu vērtējums        | 35%   | `threshold / max(value, ε)`                              |
-| Veselības vērtējums    | 15%   | `1.0` (AIZVĒRTS) / `0.5` (PUSAIZVĒRTS) / `0.0` (ATVĒRTS) |
-| Izmaksu vērtējums      | 10%   | `threshold / max(value, ε)` vai apgrieztā normalizācija  |
-| Stabilitātes vērtējums | 5%    | apgrieztā normalizēta latentuma novirze                  |
+| Faktors               | Svars | Formula                                               |
+| --------------------- | ----- | ----------------------------------------------------- |
+| Latenta rādītājs      | 35%   | `threshold / max(value, ε)`                           |
+| Kļūdu rezultāts       | 35%   | `threshold / max(value, ε)`                           |
+| Veselības rādītājs    | 15%   | `1.0` (CLOSED) / `0.5` (HALF_OPEN) / `0.0` (OPEN)     |
+| Izmaksu rādītājs      | 10%   | `threshold / max(value, ε)` vai apgriezti normalizēts |
+| Stabilitātes rādītājs | 5%    | apgrieztā normalizētā latentuma stddev                |
 
-Ja `hardConstraints: true`, kandidāti tiek sakārtoti galvenokārt pēc **pārkāpuma vērtējuma** (cik tālu tie pārsniedz jebkuru SLO), tad pēc kombinētā vērtējuma. Citādi tiek izmantots tikai kombinētais vērtējums.
+Kad `hardConstraints: true`, kandidāti tiek kārtoti galvenokārt pēc** pārkāpumu rezultāts** (cik tālu tie pārsniedz jebkuru SLO), pēc tam pēc saliktā rezultāta. Pretējā gadījumā tas ir tikai salikts rezultāts.
 
 ```ts
 class SLAStrategyImpl implements RouterStrategy {
@@ -592,12 +636,12 @@ class SLAStrategyImpl implements RouterStrategy {
     "Selects the provider most likely to satisfy latency, error-rate, and cost SLOs";
 
   select(pool, context) {
-    // ... vērtē katru kandidātu pret politiku: { targetP95Ms, maxErrorRate, maxCostPer1MTokens, hardConstraints }
+    // ... scores each candidate against policy: { targetP95Ms, maxErrorRate, maxCostPer1MTokens, hardConstraints }
   }
 }
 ```
 
-**SLA lauki** (iestatīti kombinācijas konfigurācijā):
+**SLA lauki** (iestatīts kombinētajā konfigurācijā):
 
 ```json
 {
@@ -612,15 +656,15 @@ class SLAStrategyImpl implements RouterStrategy {
 }
 ```
 
-**Kad izmantot**: Ražošanas slodzes ar stingrām latentuma, kļūdu līmeņa vai izmaksu budžetiem.
+**Kad lietot** : ražošanas darba slodze ar stingriem latentuma, kļūdu līmeņa vai izmaksu budžetiem.
 
-**Aizstājvārdi**: `sla-aware`, `sla`
+**Pseidonīmi** : `sla-aware`, `sla`
 
 ---
 
-#### 5. `lkgp` — pēdējais zināmais labs pakalpojumu sniedzējs vispirms
+#### 5. `lkgp` — pēdējais zināmais labs pakalpojumu sniedzējs pirmais
 
-Vispirms mēģina **pēdējo zināmo labo pakalpojumu sniedzēju** (ja iestatīts), pēc tam atgriežas pie `rules` stratēģijas. Noderīga sesijas noturībai — tas pats pakalpojumu sniedzējs apstrādā turpmākos pieprasījumus sarunā.
+Izmēģina** pēdējais zināmais labs pakalpojumu sniedzējs** (ja iestatīts) vispirms, tad atgriežas pie `rules` stratēģijas. Noderīga sesijas nelokāmība — viens un tas pats pakalpojumu sniedzējs apstrādā pēcpārbaudes pieprasījumus sarunā.
 
 ```ts
 class LKGPStrategyImpl implements RouterStrategy {
@@ -641,21 +685,105 @@ class LKGPStrategyImpl implements RouterStrategy {
       }
     }
 
-    // Atgriežas pie rules stratēģijas
+    // Fallback to rules strategy
     return getStrategy("rules").select(pool, context);
   }
 }
 ```
 
-**Kad izmantot**: Vairāku gājienu sarunas, kur vēlaties, lai tas pats pakalpojumu sniedzējs apstrādātu turpmākos pieprasījumus (piem., kešošanai, konteksta nepārtrauktībai vai cenu konsekvencei).
+**Kad lietot** : vairākas kārtas sarunas, kurās vēlaties, lai viens un tas pats pakalpojumu sniedzējs apstrādātu papildu pieprasījumus (piemēram, kešatmiņas saglabāšanai, konteksta nepārtrauktībai vai cenu konsekvencei).
 
-**Aizstājvārds**: `lkgp` (nav aizstājvārda)
+**Alias** : `lkgp` (bez aizstājvārda)
+
+---
+
+#### 6. `nadir` — tūlītēja modeļa izvēle, izmantojot Nadir
+
+Katra iepriekšminētā stratēģija sarindo kandidātus pēc viņu pašu telemetrijas; neviens no viņiem pieprasījumu neizlasa. `nadir` nosūta pēdējo lietotāja gājienu un kopas modeļa ID uz [Nadira](https://getnadir.com) lēmumu API (`POST /v1/bucket`) un maršruti uz modeli, kuru Nadirs izvēlas no šīs izvēlnes (`simple` → lētākais spējīgais modelis, `complex` → robežšķirtne). Savienojumu, kas apkalpo šo modeli, joprojām izvēlas `rules`, tāpēc kvota, veselība un izmaksas joprojām nosaka, kurš konts.
+
+```json
+{
+  "strategy": "auto",
+  "config": {
+    "routerStrategy": "nadir",
+    "nadir": {
+      "apiKey": "ndr_...",
+      "baseUrl": "https://api.getnadir.com",
+      "timeoutMs": 2000
+    }
+  }
+}
+```
+
+`OMNIROUTE_NADIR_API_KEY` un `OMNIROUTE_NADIR_BASE_URL` ir abu virkņu env atkāpšanās varianti. `baseUrl` ir nepieciešams tikai pašviesinātam Nadiram (tiek pieļauta beigu `/v1` ). Bezatslēgas zvani nonāk Nadiras anonīmajā līmenī, kura ātrums ir ierobežots par IP. Izmantojot atslēgu ( [izveidot vienu](https://app.getnadir.com/dashboard/api-keys) ), katrs lēmums tiek reģistrēts jūsu Nadir informācijas panelī un tiek uzskatīts par Nadir pieprasījumu: pirmie 50 mēnesī ir bez maksas, pēc tam katrs iekasē maksu par pieprasījumu no priekšapmaksas atlikuma ( [pašreizējā cena](https://getnadir.com/pricing) ). Uz tukšas bilances Nadirs atbild HTTP 402, žurnāla līnija nes savu `balance_empty` iemeslu, un kombinētie maršruti ar `rules`, līdz jūs papildināsit. Pilna iestatīšana un pārbaude: [getnadir.com/docs/gateway-omniroute](https://getnadir.com/docs/gateway-omniroute/).
+
+Kas atstāj lodziņu: pēdējā lietotāja ziņojuma teksts (pirmie 16 000 rakstzīmju), kandidāta modeļa ID un `source: "omniroute"` kanāla atzīme. Nav sistēmas uzvednes, vēstures, rīku vai galvenes.
+
+Kļūmes darbība ir atvērta kļūmei: taimauts (noklusējuma 2000 ms), non-2xx, nesasniedzams saimniekdators, nepareizi veidota atbilde vai atlase ārpus kopas nosaka `rules` lēmumu, un iemesls ir prefikss `NadirStrategy: fallback (…)`. Pēc neveiksmīga zvana stratēģija izlaiž tīklu 30 s, tāpēc pārtraukums maksā vienu taimautu 30 s, nevis vienu pieprasījumu; pēc 401, 402 vai 403 (slikta atslēga vai tukšs atlikums) tas gaida 5 minūtes. Maršrutēšanas notikumi ziņo `strategy: "nadir"` tikai tad, kad Nadirs faktiski izdarījis izvēli.
+
+**Kad lietot** : jauktas grūtības pakāpes satiksme baseinā, kas aptver modeļu līmeņus (mazs, vidējs un robežmodelis), kur vienmēr robeža ir izmaksas, kuras vēlaties samazināt.
+
+**Alias** : `nadir` (bez aizstājvārda)
+
+---
+
+#### 7. `decision` — pluggable Decisioners izvēlas modeli
+
+`decision` jautā a** lēmējs** kurš modelis pūlā atbilst pieprasījumam, pēc tam sašaurina kopu līdz šim modelim un ļauj `rules` izvēlēties savienojumu (kvota, veselība un izmaksas joprojām izvēlas kontu). Izlēmējs tiek iestatīts kombinācijas lēmumu blokā — `config.decision`, kad maršrutētāja pogas atrodas `config` augšdaļā (ko raksta informācijas panelis) vai `config.auto.decision` blakus `config.auto.routerStrategy`:
+
+| `decider`     | Kurš atbild                                                                                                                | Vajadzības                                     |
+| ------------- | -------------------------------------------------------------------------------------------------------------------------- | ---------------------------------------------- |
+| `systemone`   | TypeSafe System One (`POST https://api.typesafe.ai/v1/systemone`), noklusējuma modelis `jev-latest`                        | `typesafe` savienojums vai env atslēga         |
+| `http`        | pats izlemjat vietnē `baseUrl`: `wire: "systemone"` (`{baseUrl}/v1/systemone`) vai `"openai-chat"` (tērzēšanas pabeigšana) | `baseUrl` + `model`; atslēga nav obligāta      |
+| `combo-model` | viens no jūsu nodrošinātāja modeļiem, kas tiek izsaukts procesā, piemēram, kodolsintēzes tiesnesis                         | `model` kā `provider/model` (bez kombinācijas) |
+
+```json
+{
+  "strategy": "auto",
+  "config": {
+    "routerStrategy": "decision",
+    "decision": {
+      "decider": "http",
+      "baseUrl": "https://decider.example.com",
+      "wire": "openai-chat",
+      "model": "qwen-small",
+      "connectionId": "<stored connection id>",
+      "timeoutMs": 2000,
+      "minConfidence": 0.6,
+      "descriptions": { "gpt-4o-mini": "Quick drafts and short answers" }
+    }
+  }
+}
+```
+
+Lauki (apstiprināti ar stingru shēmu, saglabājot un vēlreiz pēc pieprasījuma):
+
+- `decider` — `systemone`, `http` vai `combo-model`.
+- `model` — TypeSafe modelis, lēmuma modelis jūsu URL vai kombinētā modeļa izsaukuma `provider/model` (līdz 200 rakstzīmēm).
+- `baseUrl` — tikai `http` : `http(s)` URL līdz 500 rakstzīmēm, bez akreditācijas datiem, vaicājuma vai fragmenta. URL kas norāda uz šo OmniRoute (cilpas + `PORT`), tiek noraidīts.
+- `wire` — tikai `http` : `systemone` (noklusējums) vai `openai-chat`.
+- `connectionId` — saglabātais savienojums, kura atslēga tiek izmantota (tikai izsaucošā API atslēgas atļautajos savienojumos). Bez tā `systemone` nolasa `typesafe` savienojumu, un katrs tīkla noteicējs atgriežas pie `OMNIROUTE_DECISION_API_KEY`. Nav `apiKey` lauka: atslēga nekad netiek saglabāta kombinācijā.
+- `timeoutMs` — skaitlis, 100–5000, noklusējuma 2000.
+- `minConfidence` — 0–1; zemākas ticamības atbilde tiek atgriezta uz `rules` (lēmējs, kurš ziņo par neuzticību, tiek uzskatīts par 0).
+- `descriptions` — līdz 50 ierakstiem (atslēga līdz 300, teksts līdz 1000 rakstzīmēm), kas ievadīti pēc modeļa id vai `provider/model`; atiestatītie ieraksti saņem ģenerētu izmaksu ranga aprakstu.
+
+**Karogs.** `COMBO_DECISION_ROUTER_ENABLED` (noklusējuma `false`) vārti katru lēmēju. Kamēr tas ir izslēgts, `decision` kombinācija nenolasa akreditācijas datus, neveic zvanu un maršrutē ar `rules`; žurnālā rakstīts `fallback (disabled)`. Tikai saglabāta atslēga to nekad neieslēdz. Kombinācijas bez lēmuma bloka netiek ietekmētas vispār.
+
+**Kas atstāj kastīti.** Tikai pēdējā lietotāja ziņojuma teksts (līdz 8000 rakstzīmēm; chat/Claude `messages` vai Responses `input`) un modeļu ID izvēlne ar to aprakstiem. Nekad netiek rādīta sistēmas uzvedne, atbildes `instructions`, rīki, vēsture, galvenes vai konta dati. Tīkla zvani notiek caur pakalpojumu sniedzēja izejošo aizsargu bez atkārtojumiem, bez novirzīšanas un 64 KB atbildes ierobežojuma. `combo-model` izsaukums nav straumēts, bez rīkiem, `temperature: 0`, ar 256 marķieru budžetu; lēmums, kas sākts lēmuma aicinājuma ietvaros, tiek noraidīts.
+
+**Neveiksmes uzvedība** ir atvērta kļūmei: jebkura kļūme tiek atrisināta ar `rules` lēmumu, un iemesls ir `decision(<decider>): fallback (<reason>)` `recursion` bet `<reason>` ir viens no `disabled`, `not_configured`, `missing_credential`, `timeout`, `http_error`, `invalid_response`, `out_of_menu`, `refused`, `cooldown`, `network_error`, `low_confidence` `single_option` `no_user_text`. . Pēc taimauta, HTTP kļūdas vai tīkla kļūdas beigu punkts tiek izlaists 30 s. Veiksmīga izvēle skan `decision(<decider>): selected <model> from <n>; confidence <c> (<rules reason>)`. Neviens URL, taustiņš, uzvedne vai augšējais korpuss nesasniedz žurnālu.
+
+Kombinācijas veidotājs parāda šos laukus, ja maršrutētāja stratēģija ir `decision`, ar ģenerētajiem aprakstiem kā vietturi un** Pārbaudes lēmums** poga, kas vienreiz izsauc `POST /api/combos/decision-preview` ar nesaglabātajiem iestatījumiem (tas pats karodziņš).
+
+**Kad lietot** : jauktas sarežģītības datplūsma, kur vēlaties, lai līmenis tiktu izvēlēts katram pieprasījumam, izmantojot jūsu izvēlēto klasifikatoru, nevis tieši Nadiru.
+
+**Alias** : `decision` (bez aizstājvārda)
 
 ---
 
 ### Pielāgotas maršrutētāja stratēģijas
 
-Varat reģistrēt savu `RouterStrategy` implementāciju, izmantojot publisko API:
+Jūs varat reģistrēt savu `RouterStrategy` ieviešanu, izmantojot publisko API:
 
 ```ts
 import {
@@ -668,7 +796,7 @@ class MyCustomStrategy implements RouterStrategy {
   readonly description = "My custom routing strategy";
 
   select(pool, context) {
-    // Jūsu maršrutēšanas loģika šeit
+    // Your routing logic here
     return {
       provider: pool[0].provider,
       model: pool[0].model,
@@ -698,15 +826,17 @@ Pēc tam izmantojiet to:
 
 ### Maršrutētāja stratēģijas izvēles ceļvedis
 
-| Lietojuma gadījums        | Stratēģija  | Iemesls                                       |
-| ------------------------- | ----------- | --------------------------------------------- |
-| Līdzsvarota slodze        | `rules`     | Noklusējums — ņem vērā visus faktorus         |
-| Minimizēt izmaksas        | `cost`      | Vienmēr izvēlas lētāko                        |
-| Minimizēt latentumu       | `latency`   | Izvēlas ātrāko uzticamo pakalpojumu sniedzēju |
-| Stingri SLO               | `sla-aware` | Filtrē pēc p95/kļūdu/izmaksu sliekšņiem       |
-| Vairāku gājienu tērzēšana | `lkgp`      | Sesijas noturība                              |
+| Lietošanas gadījums           | stratēģija  | Iemesls                                       |
+| ----------------------------- | ----------- | --------------------------------------------- |
+| Sabalansēta darba slodze      | `rules`     | Noklusējuma — ņem vērā visus faktorus         |
+| Samaziniet izmaksas           | `cost`      | Vienmēr izvēlas lētāko                        |
+| Samaziniet latentumu          | `latency`   | Izvēlas ātrāko uzticamo pakalpojumu sniedzēju |
+| Stingra SLOs                  | `sla-aware` | Filtri pēc p95/error/cost sliekšņiem          |
+| Vairāku apgriezienu tērzēšana | `lkgp`      | Sesijas lipīgums                              |
+| Jauktas grūtības pakāpes      | `nadir`     | Katrai uzvednei izvēlas modeļa līmeni         |
+| Savs klasifikators            | `decision`  | Jūsu lēmējs izvēlas modeli                    |
 
-SLA-aware lauki:
+SLA zināmie lauki:
 
 ```json
 {
@@ -725,13 +855,13 @@ SLA-aware lauki:
 
 30+ modeļi vērtēti 6 uzdevumu tipos (`coding`, `review`, `planning`, `analysis`, `debugging`, `documentation`). Atbalsta aizstājējzīmju rakstus (piemēram, `*-coder` → augsts koda izstrādes vērtējums).
 
-## Auto varianta atkārtojums
+## Auto variantu kopsavilkums
 
-Ieskaitot tukšo `auto` (noklusējuma) un 6 `AutoVariant` vērtības, kas deklarētas `autoPrefix.ts`, kopā ir **7 izsaucamu modeļu ID**:
+`AutoVariant` in `autoPrefix.ts` deklarē** 7 vērtības** (`coding`, `fast`, `cheap`, `offline`, `smart`, `lkgp`, `chaos`). Together ar tukšu `auto` (ko `parseAutoPrefix()` apstrādā kā `variant: undefined`) un diviem plakanu līmeņu pārklājumiem `auto/subscription` un `auto/thrifty` (`FLAT_TIER_OVERLAY_IDS` in `builtinCatalog.ts`), ir** 10 plakans modelis IDs** :
 
-`auto`, `auto/coding`, `auto/fast`, `auto/cheap`, `auto/offline`, `auto/smart`, `auto/lkgp`
+`auto`, `auto/coding`, `auto/fast`, `auto/cheap`, `auto/offline`, `auto/smart`, `auto/lkgp`, `auto/chaos`, `auto/subscription`, `auto/thrifty`
 
-(`AutoVariant` pats uzskaita 6 vērtības; 7. iespēja ir "nav varianta" — tukšais `auto` — ko apstrādā `parseAutoPrefix()` kā `variant: undefined`.)
+Papildus tiem tiek atrisinātas arī `auto/<category>[:<tier>]` kompozīcijas, modeļu saime IDs (piemēram `auto/claude-opus`) un `auto/best-*` / `auto/pro-*` aizstājvārdi `builtinCatalog.ts`.
 
 ## Kā līmeņi iekļaujas Auto-Combo
 
@@ -758,45 +888,39 @@ Līmeņu definīcijas un nodrošinātāju klasifikāciju skatiet failā [`docs/g
 
 ## Testēšana un pārklājums
 
-### Deterministisks maršrutēšanas lēmumu matrica (`npm run test:combo:matrix`)
+### Deterministiskā maršrutēšanas-lēmuma matrica (`npm run test:combo:matrix`)
 
-`tests/integration/combo-matrix/*.test.ts` pierāda visu 19
-publisko stratēģiju maršrutēšanas **lēmumu** end-to-end caur reālo kombinācijas konveijeru ar
-ģenerētu augšējo līmeni. Pārklājums ietver:
+`tests/integration/combo-matrix/*.test.ts` pierāda maršrutēšanu** lēmumu** no publiskajām stratēģijām tas aptver no gala līdz galam, izmantojot īstu kombinēto cauruļvadu ar izsmietu augšteci. Pārklājums ietver:
 
-- Visas 19 `ROUTING_STRATEGY_VALUES` stratēģijas (sakārtotas, svarītas, izmaksas, konteksts, saplūšana, …).
-- `quota-share` (iekšējs) end-to-end: DRR taisnīgums + piesātinājuma degradēšana caur
-  reālo `selectQuotaShareTarget` šuvi (`registerQuotaFetcher` / `setLKGP` /
-  `__setHeadroomSaturationFetcherForTests`).
-- `context-relay` universālā pārneses pārklājums visos mērķa skaitļos.
+- 18 no 22 publiskajām `ROUTING_STRATEGY_VALUES` stratēģijām (sakārtota, svērta, izmaksas, konteksts, saplūšana utt.); `quota-weighted`, `cache-optimized`, `pipeline` un `jev` matrica neizmanto, un tie paļaujas uz saviem vienību testiem.
+- `quota-share` (iekšējais) no gala līdz galam: DRR godīgums + piesātinājuma deprioritizācija, izmantojot reālo `selectQuotaShareTarget` šuvi (`registerQuotaFetcher` / `setLKGP` / `__setHeadroomSaturationFetcherForTests`).
+- `context-relay` universāls nodošanas pārklājums katrā mērķa skaitā.
 
-Šī testa komplekta tiek palaists CI (`test:integration` darbs) ar `--test-concurrency=1` un
-`--test-force-exit`, lai tas būtu deterministisks un neprasītu dzīvos akreditīvus.
+Šis komplekts darbojas CI (`test:integration` job) ar `--test-concurrency=1` un `--test-force-exit`, tāpēc tas ir deterministisks un tam nav nepieciešami reāllaika akreditācijas dati.
 
-### Vārtots dzīvais dūmu tests (NAV CI — reāli sniedzēji)
+### Slēgti dzīvu dūmi (NOT in CI — reālie pakalpojumu sniedzēji)
 
-| Komanda                                | Ko tā dara                                                                            |
-| :------------------------------------- | :------------------------------------------------------------------------------------ |
-| `npm run test:combo:live`              | Procesā reāla maršrutēšana ar `RUN_COMBO_LIVE=1`; saglabā dzīvo OmniRoute DB snapšotu |
-| `npm run test:combo:live:vps`          | HTTP pieprasījumi pret dzīvu OmniRoute serveri (iestatiet `COMBO_LIVE_BASE_URL`)      |
-| `npm run test:combo:live:vps:failover` | Tas pats, ar tīšiem failover scenārijiem                                              |
+| Pavēli                                 | Ko tas dara                                                                             |
+| :------------------------------------- | :-------------------------------------------------------------------------------------- |
+| `npm run test:combo:live`              | Procesa reālā maršrutēšana ar `RUN_COMBO_LIVE=1`; momentuzņēmumi tiešraidē OmniRoute DB |
+| `npm run test:combo:live:vps`          | HTTP zvani pret dzīvu OmniRoute serveri (iestatīt `COMBO_LIVE_BASE_URL`)                |
+| `npm run test:combo:live:vps:failover` | Tas pats, ar apzinātiem kļūmjpārlēces scenārijiem                                       |
 
-Šie dūmu testi izmanto reālo tīkla ceļu (kombinācija → sniedzējs → pabeigšana). Tie ir
-apzināti izslēgti no CI, jo tiem nepieciešami dzīvie akreditīvi un VPS piekļuve.
+Šie dūmu testi izmanto reālo vadu ceļu (kombinētā → nodrošinātāja → pabeigšana). Tie ir apzināti izslēgti no CI jo tiem ir nepieciešami reāllaika akreditācijas dati un VPS piekļuve.
 
 ---
 
 ## Faili
 
-| Faila nosaukums                                           | Mērķis                                                                                                  |
-| :-------------------------------------------------------- | :------------------------------------------------------------------------------------------------------ |
-| `open-sse/services/autoCombo/scoring.ts`                  | 16 faktoru vērtēšanas funkcija, `DEFAULT_WEIGHTS`, baseinu normalizācija                                |
-| `open-sse/services/autoCombo/taskFitness.ts`              | Modeļa × uzdevuma piemērotības meklēšana                                                                |
-| `open-sse/services/autoCombo/engine.ts`                   | Atlases loģika, bandīts, budžeta ierobežojums                                                           |
-| `open-sse/services/autoCombo/selfHealing.ts`              | Izslēgšana, zondes, incidenta režīms                                                                    |
-| `open-sse/services/autoCombo/modePacks.ts`                | 6 svara profili (ship-fast, cost-saver, quality-first, offline-friendly, reliability-first, chaos-mode) |
-| `open-sse/services/autoCombo/autoPrefix.ts`               | `auto/` prefiksa parsētājs + 6 varianti                                                                 |
-| `open-sse/services/autoCombo/virtualFactory.ts`           | Veido atmiņā esošu `AutoComboConfig` no dzīviem savienojumiem                                           |
-| `open-sse/services/autoCombo/providerRegistryAccessor.ts` | Testa āķis pakalpojumu reģistra mokiem                                                                  |
-| `src/shared/constants/routingStrategies.ts`               | `ROUTING_STRATEGY_VALUES` (19 stratēģijas)                                                              |
-| `src/sse/handlers/chat.ts`                                | Integrācija: auto-prefiksa īssavienojums                                                                |
+| Fails                                                     | Mērķis                                                                                                                        |
+| :-------------------------------------------------------- | :---------------------------------------------------------------------------------------------------------------------------- |
+| `open-sse/services/autoCombo/scoring.ts`                  | 16 faktoru vērtēšanas funkcija, `DEFAULT_WEIGHTS`, baseina norma                                                              |
+| `open-sse/services/autoCombo/taskFitness.ts`              | Modeļa × uzdevuma fitnesa uzmeklēšana                                                                                         |
+| `open-sse/services/autoCombo/engine.ts`                   | Atlases loģika, bandīts, budžeta griesti                                                                                      |
+| `open-sse/services/autoCombo/selfHealing.ts`              | Izslēgšana, zondes, incidentu režīms                                                                                          |
+| `open-sse/services/autoCombo/modePacks.ts`                | 6 svara profili (ātra piegāde, izmaksu taupīšana, kvalitāte vispirms, bezsaistē draudzīga, uzticamība vispirms, haosa režīms) |
+| `open-sse/services/autoCombo/autoPrefix.ts`               | `auto/` prefiksa parsētājs + 6 varianti                                                                                       |
+| `open-sse/services/autoCombo/virtualFactory.ts`           | Veido atmiņā esošo `AutoComboConfig` no tiešajiem savienojumiem                                                               |
+| `open-sse/services/autoCombo/providerRegistryAccessor.ts` | Pārbaudes āķis, lai izsmietu pakalpojumu sniedzēju reģistru                                                                   |
+| `src/shared/constants/routingStrategies.ts`               | `ROUTING_STRATEGY_VALUES` (22 stratēģijas)                                                                                    |
+| `src/sse/handlers/chat.ts`                                | Integrācija: automātiskā prefiksa īssavienojums                                                                               |

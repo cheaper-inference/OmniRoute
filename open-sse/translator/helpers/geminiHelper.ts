@@ -1,6 +1,12 @@
 // Gemini helper functions for translator
 
 import { safeParseJSON } from "./jsonUtil.ts";
+import { inferMediaMimeTypeFromUrl } from "./mediaMime.ts";
+import { videoPartToGemini } from "./mediaContentParts.ts";
+import { coerceSchemaValueShapes } from "./schemaValueShapes.ts";
+import { assertSchemaNestingDepth, createSchemaBudget, createSchemaMeter } from "./schemaBudget.ts";
+import type { SchemaBudget, SchemaMeter } from "./schemaBudget.ts";
+import { mergeLiteralUnions } from "./schemaLiteralUnions.ts";
 
 type JsonRecord = Record<string, unknown>;
 
@@ -27,6 +33,21 @@ export const GEMINI_UNSUPPORTED_SCHEMA_KEYS = new Set([
   // function_declarations schema doesn't recognize it and 400s the same way
   // ("Unknown name \"encrypted\" ... Cannot find field").
   "encrypted",
+  // decolua/9router#4283: ajv-errors `errorMessage` keyword emitted by some tool
+  // generators — "Unknown name \"errorMessage\" ... Cannot find field".
+  "errorMessage",
+  // Same class: the plural ajv-errors spelling, editor hints (`doNotSuggest`,
+  // `suggestSortText`) and OpenAPI-only annotations that a Pydantic/OpenAPI
+  // generator emits next to `oneOf` (`discriminator`, `xml`, `externalDocs`).
+  "errorMessages",
+  "doNotSuggest",
+  "suggestSortText",
+  "discriminator",
+  "xml",
+  "externalDocs",
+  // decolua/9router#4169: Anthropic prompt-caching annotation leaking into tool
+  // schemas — "Unknown name \"cache_control\" ... Cannot find field".
+  "cache_control",
   // NOTE: `pattern` is intentionally NOT in this set. Antigravity (Gemini-derived
   // surface) accepts `pattern` on string constraints, and glob/grep/file-search
   // tools depend on it to express their argument regex. Removing it produced
@@ -119,6 +140,9 @@ export const GEMINI_UNSUPPORTED_SCHEMA_KEYS = new Set([
 
 export const UNSUPPORTED_SCHEMA_CONSTRAINTS = [...GEMINI_UNSUPPORTED_SCHEMA_KEYS];
 
+// Numeric bounds Phase 4 keeps (the length and count bounds are stripped there).
+const NUMERIC_BOUND_KEYS = ["minimum", "maximum", "minProperties", "maxProperties"] as const;
+
 // Default safety settings for the standard Gemini API surface.
 //
 // HARM_CATEGORY_CIVIC_INTEGRITY is intentionally NOT included here (#8231): the
@@ -164,6 +188,21 @@ export function buildGeminiThinkingConfig(
   return { thinkingBudget, includeThoughts };
 }
 
+// Gemini models without thinking support reject ANY thinkingConfig — even
+// `{ includeThoughts: false }` or `thinkingBudget: 0` — with 400 INVALID_ARGUMENT
+// ("Thinking is not enabled for this model" / "Thinking level is not supported
+// for this model"). Their upstream listings carry no `thinking: true` flag
+// (#16928): the TTS models (`*-tts`, `*-tts-preview`), the transcription
+// models (`*-transcribe`) and gemini-2.5-flash-image. The 3.x image models DO
+// support thinking, so this is deliberately not a blanket "-image" rule.
+const GEMINI_NO_THINKING_PATTERN = /(?:-tts(?:$|-)|-transcribe$|^gemini-2\.5-flash-image$)/;
+
+export function geminiModelRejectsThinkingConfig(model: unknown): boolean {
+  if (typeof model !== "string" || model === "") return false;
+  const id = model.slice(model.lastIndexOf("/") + 1).toLowerCase();
+  return GEMINI_NO_THINKING_PATTERN.test(id);
+}
+
 function normalizeAudioMimeType(format: unknown): string {
   const normalized =
     typeof format === "string" && format.trim() ? format.trim().toLowerCase() : "wav";
@@ -173,17 +212,45 @@ function normalizeAudioMimeType(format: unknown): string {
   return `audio/${normalized}`;
 }
 
+const GEMINI_MEDIA_RESOLUTIONS = new Set([
+  "MEDIA_RESOLUTION_UNSPECIFIED",
+  "MEDIA_RESOLUTION_LOW",
+  "MEDIA_RESOLUTION_MEDIUM",
+  "MEDIA_RESOLUTION_HIGH",
+  "MEDIA_RESOLUTION_ULTRA_HIGH",
+]);
+
+function normalizeGeminiMediaResolution(...values: unknown[]): JsonRecord | undefined {
+  for (const value of values) {
+    if (typeof value !== "string" || !value.trim()) continue;
+    let normalized = value
+      .trim()
+      .toUpperCase()
+      .replace(/[\s-]+/g, "_");
+    if (!normalized.startsWith("MEDIA_RESOLUTION_")) {
+      normalized = `MEDIA_RESOLUTION_${normalized}`;
+    }
+    if (GEMINI_MEDIA_RESOLUTIONS.has(normalized)) return { level: normalized };
+  }
+  return undefined;
+}
+
 // Convert OpenAI content to Gemini parts
+/** Translate OpenAI content to Gemini parts while retaining typed media carriers. */
 export function convertOpenAIContentToParts(content: unknown): JsonRecord[] {
   const parts: JsonRecord[] = [];
 
+  // Gemini rejects a part with an empty or missing `text`.
   if (typeof content === "string") {
-    parts.push({ text: content });
+    if (content) parts.push({ text: content });
   } else if (Array.isArray(content)) {
     for (const item of content) {
       const rec = toRecord(item);
       if (rec.type === "text") {
-        parts.push({ text: rec.text });
+        if (typeof rec.text === "string" && rec.text) parts.push({ text: rec.text });
+      } else if (rec.type === "video_url" || rec.type === "input_video") {
+        const video = videoPartToGemini(rec);
+        if (video) parts.push(video);
       } else if (rec.type === "input_audio" || rec.type === "audio") {
         const audio = toRecord(rec.input_audio || rec.audio);
         if (typeof audio.data === "string" && audio.data) {
@@ -290,6 +357,18 @@ export function convertOpenAIContentToParts(content: unknown): JsonRecord[] {
           fileUrl?.url ||
           fileObj?.url ||
           docObj?.url;
+        // Gemini 3 supports per-media-part resolution up to ULTRA_HIGH. OpenAI
+        // Chat Completions has no standard equivalent, so OmniRoute accepts the
+        // provider extension on either the content part or nested image_url.
+        // This is deliberately separate from OpenAI's `detail` field: mapping
+        // detail=high implicitly would change tokenization for every existing
+        // Gemini request, while media_resolution is explicit opt-in.
+        const mediaResolution = normalizeGeminiMediaResolution(
+          rec.media_resolution,
+          rec.mediaResolution,
+          imageUrl?.media_resolution,
+          imageUrl?.mediaResolution
+        );
         if (typeof fileData === "string" && fileData.startsWith("data:")) {
           const commaIndex = fileData.indexOf(",");
           if (commaIndex !== -1) {
@@ -299,6 +378,7 @@ export function convertOpenAIContentToParts(content: unknown): JsonRecord[] {
 
             parts.push({
               inlineData: { mimeType, data },
+              ...(mediaResolution ? { mediaResolution } : {}),
             });
           }
         } else if (typeof fileData === "string" && /^https?:\/\//i.test(fileData)) {
@@ -306,10 +386,12 @@ export function convertOpenAIContentToParts(content: unknown): JsonRecord[] {
           // but Gemini's Part schema natively accepts `fileData: { fileUri }` for
           // HTTP/HTTPS sources — the model fetches the asset itself. Pass the URL
           // through instead of dropping it (#2807; ported from upstream PR #344).
-          // The MIME type is intentionally `image/*` because we do not block on
-          // a HEAD request to sniff it; Gemini infers the concrete type on fetch.
+          // `fileData.mimeType` is an IANA media type, so infer a concrete one from
+          // the URL path (no HEAD request: this helper is synchronous). A literal
+          // `image/*` is rejected upstream with "Unsupported mime type" (#22148).
           parts.push({
-            fileData: { fileUri: fileData, mimeType: "image/*" },
+            fileData: { fileUri: fileData, mimeType: inferMediaMimeTypeFromUrl(fileData) },
+            ...(mediaResolution ? { mediaResolution } : {}),
           });
         }
       }
@@ -449,36 +531,62 @@ function promoteBooleanRequired(record: JsonRecord): void {
   }
 }
 
+// decolua/9router#4169: some MCP/client schemas use shorthand property entries
+// (`properties: { metadata: "object" }`). Gemini's proto requires every entry to
+// be a schema object ("Expected '{'"), so expand a bare type string to `{ type }`.
+// Unknown spellings are fixed later by sanitizeProtobufTypes (Phase 2b).
+function expandShorthandProperties(record: JsonRecord): void {
+  const properties = record.properties;
+  if (!properties || typeof properties !== "object" || Array.isArray(properties)) return;
+  const map = properties as JsonRecord;
+  for (const [name, value] of Object.entries(map)) {
+    if (typeof value === "string") map[name] = { type: value };
+  }
+}
+
+// A bare property map (no schema keywords at all) becomes `{ type: "object", properties: map }`.
+function wrapBarePropertyMap(record: JsonRecord): void {
+  if (!isBarePropertyMap(record)) return;
+  const props = { ...record };
+  for (const key of Object.keys(record)) {
+    delete record[key];
+  }
+  record.type = "object";
+  record.properties = props;
+}
+
 // Pre-pass for Cloud Code (#12269): boolean `required` on a property and nested
 // bare property maps both survive the later phases and 400 Gemini's proto.
 // Mirrors CLIProxyAPI normalizeMalformedSchemaObjects.
-function normalizeMalformedSchemaObjects(obj: unknown, parentKey?: string): void {
+function normalizeMalformedSchemaObjects(
+  obj: unknown,
+  parentKey?: string,
+  isNameMap = false
+): void {
   if (!obj || typeof obj !== "object") return;
 
   if (Array.isArray(obj)) {
     for (const item of obj) {
-      normalizeMalformedSchemaObjects(item, parentKey);
+      normalizeMalformedSchemaObjects(item, parentKey, isNameMap);
     }
     return;
   }
 
   const record = obj as JsonRecord;
   if (parentKey === undefined || !SCHEMA_MAP_KEYS.has(parentKey)) {
-    if (isBarePropertyMap(record)) {
-      const props = { ...record };
-      for (const key of Object.keys(record)) {
-        delete record[key];
-      }
-      record.type = "object";
-      record.properties = props;
-    }
+    wrapBarePropertyMap(record);
+    // Only on schema nodes: a schema map's own `properties` key is a property name.
+    expandShorthandProperties(record);
   }
 
-  promoteBooleanRequired(record);
+  // Inside a name map (`properties`, `$defs`, …) every key is a property name: a parameter named
+  // `required` is not the schema keyword, and promoteBooleanRequired would delete it. Track the
+  // map context explicitly: a property that is itself named `properties` is a schema, not a map.
+  if (!isNameMap) promoteBooleanRequired(record);
 
   for (const [key, value] of Object.entries(record)) {
     if (value && typeof value === "object") {
-      normalizeMalformedSchemaObjects(value, key);
+      normalizeMalformedSchemaObjects(value, key, !isNameMap && SCHEMA_MAP_KEYS.has(key));
     }
   }
 }
@@ -499,6 +607,13 @@ function forEachSubschema(record: JsonRecord, visitor: (sub: unknown) => void): 
       visitor(value);
     }
   }
+}
+
+// Helper: an object `items` schema with no `type` that is not a union/enum Gemini can type itself.
+function isTypelessItemsSchema(items: unknown): boolean {
+  if (!items || typeof items !== "object" || Array.isArray(items)) return false;
+  const record = items as JsonRecord;
+  return !record.type && record.anyOf === undefined && record.enum === undefined;
 }
 
 function resolveLocalReference(root: unknown, ref: unknown): unknown | null {
@@ -522,13 +637,20 @@ function resolveLocalReference(root: unknown, ref: unknown): unknown | null {
   return current;
 }
 
+// Only values produced by reference expansion (activeRefs non-empty) are metered,
+// so a schema without `$ref` is never charged against the budget.
 function inlineLocalSchemaRefs(
   node: unknown,
   root: unknown,
-  activeRefs: Set<string> = new Set<string>()
+  activeRefs: Set<string> = new Set<string>(),
+  meter?: SchemaMeter,
+  depth = 0,
+  isNameMap = false
 ): unknown {
+  const charged = meter && activeRefs.size > 0 ? meter : undefined;
+  charged?.value(node, depth);
   if (Array.isArray(node)) {
-    return node.map((item) => inlineLocalSchemaRefs(item, root, activeRefs));
+    return node.map((item) => inlineLocalSchemaRefs(item, root, activeRefs, meter, depth + 1));
   }
 
   if (!node || typeof node !== "object") {
@@ -542,28 +664,38 @@ function inlineLocalSchemaRefs(
     delete rest.$ref;
 
     if (activeRefs.has(ref)) {
-      return inlineLocalSchemaRefs(rest, root, activeRefs);
+      return inlineLocalSchemaRefs(rest, root, activeRefs, meter, depth);
     }
 
     const resolved = resolveLocalReference(root, ref);
     if (!resolved || typeof resolved !== "object") {
-      return inlineLocalSchemaRefs(rest, root, activeRefs);
+      return inlineLocalSchemaRefs(rest, root, activeRefs, meter, depth);
     }
 
     activeRefs.add(ref);
-    const merged = {
-      ...toRecord(inlineLocalSchemaRefs(cloneSchemaValue(resolved), root, activeRefs)),
-      ...rest,
-    };
+    const inlined = toRecord(
+      inlineLocalSchemaRefs(cloneSchemaValue(resolved), root, activeRefs, meter, depth)
+    );
     activeRefs.delete(ref);
-    return inlineLocalSchemaRefs(merged, root, activeRefs);
+    // The resolved part is fully inlined already; only the `$ref` siblings still
+    // need a pass. Re-walking the merged result would re-traverse (and re-charge)
+    // the whole expansion at every nesting level.
+    return { ...inlined, ...toRecord(inlineLocalSchemaRefs(rest, root, activeRefs, meter, depth)) };
   }
 
   return Object.fromEntries(
-    Object.entries(record).map(([key, value]) => [
-      key,
-      inlineLocalSchemaRefs(value, root, activeRefs),
-    ])
+    Object.entries(record).map(([key, value]) => {
+      // Definition tables are only read through `root` and are stripped in Phase 4;
+      // expanding them too would spend the budget (and CPU) twice. Inside a name
+      // map (`properties`, …) the same spelling is a property name (#13057).
+      if (!isNameMap && (key === "$defs" || key === "definitions")) return [key, value];
+      charged?.key(key);
+      const childIsNameMap = !isNameMap && SCHEMA_MAP_KEYS.has(key);
+      return [
+        key,
+        inlineLocalSchemaRefs(value, root, activeRefs, meter, depth + 1, childIsNameMap),
+      ];
+    })
   );
 }
 
@@ -653,11 +785,32 @@ function convertEnumValuesToStrings(obj: unknown): void {
 
   const record = obj as JsonRecord;
   if (record.enum && Array.isArray(record.enum)) {
-    // Gemini only supports enum for string types, not integer
-    if (record.type === "integer" || record.type === "number") {
+    // Gemini only supports enum for string types, not integer. A type array is flattened later
+    // to its first non-null type (pickUnionType), so decide on that type here.
+    const typeNames = Array.isArray(record.type) ? record.type : [record.type];
+    const enumType = typeNames.find((t) => t !== "null");
+    if (enumType === "integer" || enumType === "number") {
+      // Keep the enum's range as the tightest constraint Gemini accepts on numbers.
+      const numbers = record.enum.filter((v): v is number => typeof v === "number");
+      if (numbers.length > 0 && record.minimum === undefined && record.maximum === undefined) {
+        record.minimum = Math.min(...numbers);
+        record.maximum = Math.max(...numbers);
+      }
       delete record.enum;
     } else {
-      record.enum = record.enum.map((v: unknown) => String(v));
+      // Gemini rejects an empty string inside `enum` ("enum[N]: cannot be empty"). Some MCP servers
+      // declare optional choices as ["a", "b", ""]; drop the empty value, and the whole enum when
+      // that was its only value, instead of failing every request that carries the tool.
+      // A JSON null in the enum marks a nullable value, not the string "null".
+      const values = record.enum
+        .filter((v: unknown) => v !== null)
+        .map((v: unknown) => String(v))
+        .filter((v) => v !== "");
+      if (values.length > 0) {
+        record.enum = values;
+      } else {
+        delete record.enum;
+      }
       if (!record.type) {
         record.type = "string";
       }
@@ -758,7 +911,7 @@ function flattenAnyOfOneOf(obj: unknown): void {
       const bestIdx = selectBest(nonNullSchemas);
       const selected = nonNullSchemas[bestIdx];
       delete record.anyOf;
-      Object.assign(record, toRecord(selected));
+      mergeBranchIntoRecord(record, selected);
     }
   }
 
@@ -768,11 +921,42 @@ function flattenAnyOfOneOf(obj: unknown): void {
       const bestIdx = selectBest(nonNullSchemas);
       const selected = nonNullSchemas[bestIdx];
       delete record.oneOf;
-      Object.assign(record, toRecord(selected));
+      mergeBranchIntoRecord(record, selected);
     }
   }
 
   forEachSubschema(record, flattenAnyOfOneOf);
+}
+
+// A branch may carry its own `properties`/`required` ("at least one of" constraint
+// branches, oneOf variants that add fields); Object.assign would clobber the
+// parent's, silently dropping mandatory parameters, so merge those two keys and
+// assign the rest as before.
+function mergeBranchIntoRecord(record: JsonRecord, selected: unknown): void {
+  const branch = toRecord(selected);
+  const parentProperties = record.properties;
+  const parentRequired = record.required;
+  for (const key of Object.keys(branch)) {
+    if (key === "properties" && parentProperties) {
+      record.properties = { ...toRecord(parentProperties), ...toRecord(branch.properties) };
+    } else if (key === "required" && Array.isArray(parentRequired)) {
+      record.required = Array.from(
+        new Set([...parentRequired, ...(Array.isArray(branch.required) ? branch.required : [])])
+      );
+    } else {
+      record[key] = branch[key];
+    }
+  }
+}
+
+// Gemini only accepts `items` on an ARRAY node and `properties` on an OBJECT node
+// ("items: field predicate failed: $type == Type.ARRAY", 9router #5000),
+// so a union that keeps those keywords must collapse to the member they belong to.
+function pickUnionType(types: unknown[], record: JsonRecord): unknown {
+  const nonNullTypes = types.filter((t) => t !== "null");
+  if (record.items !== undefined && nonNullTypes.includes("array")) return "array";
+  if (record.properties !== undefined && nonNullTypes.includes("object")) return "object";
+  return nonNullTypes.length > 0 ? nonNullTypes[0] : "string";
 }
 
 // Flatten type arrays
@@ -788,8 +972,7 @@ function flattenTypeArrays(obj: unknown): void {
 
   const record = obj as JsonRecord;
   if (record.type && Array.isArray(record.type)) {
-    const nonNullTypes = record.type.filter((t) => t !== "null");
-    record.type = nonNullTypes.length > 0 ? nonNullTypes[0] : "string";
+    record.type = pickUnionType(record.type, record);
   }
 
   forEachSubschema(record, flattenTypeArrays);
@@ -887,20 +1070,75 @@ function preserveNullable(obj: unknown): void {
   }
 }
 
+/** True when `type` is absent or allows null; an explicit type without null rules null out. */
+function typeAllowsNull(type: unknown): boolean {
+  if (type === undefined) return true;
+  return Array.isArray(type) ? type.includes("null") : type === "null";
+}
+
+/**
+ * Response schemas only: a JSON null inside `enum` (`["a", null]`) is the same "nothing is a
+ * legal answer" signal as a null union branch. Record it as `nullable: true` before
+ * convertEnumValuesToStrings drops the null, unless an explicit `type` excludes null: then the
+ * client schema did not allow it.
+ */
+function markNullableEnums(obj: unknown): void {
+  if (!obj || typeof obj !== "object") return;
+  const record = obj as JsonRecord;
+  if (Array.isArray(record.enum) && record.enum.includes(null) && typeAllowsNull(record.type)) {
+    record.nullable = true;
+  }
+  for (const value of Object.values(record)) {
+    if (value && typeof value === "object") markNullableEnums(value);
+  }
+}
+
+/** Property Phase 6 adds to an empty object schema (stripped again by geminiPlaceholderArgs.ts). */
+export const GEMINI_PLACEHOLDER_KEY = "reason";
+export const GEMINI_PLACEHOLDER_SCHEMA = Object.freeze({
+  type: "string",
+  description: "Brief explanation of why you are calling this tool",
+});
+
 export function cleanJSONSchemaForAntigravity(
   schema: unknown,
-  options: { preserveNullable?: boolean } = {}
+  options: {
+    preserveNullable?: boolean;
+    /** Request-wide `$ref` expansion budget, shared by tool and response schemas. */
+    budget?: SchemaBudget;
+    /** Internal field label used in schema errors (never caller-supplied text). */
+    location?: string;
+  } = {}
 ): unknown {
   if (!schema || typeof schema !== "object") return schema;
 
+  const location = options.location ?? "schema";
+  // Depth first: cloneSchemaValue() below recurses per nesting level, and the `$ref`
+  // meter never charges a plain nested schema, so an unbounded deep body used to reach
+  // V8's stack limit and surface as a 500 instead of this 400.
+  assertSchemaNestingDepth(schema, location);
+  const meter = createSchemaMeter(options.budget ?? createSchemaBudget(), location);
   const root = cloneSchemaValue(schema);
-  let cleaned = inlineLocalSchemaRefs(root, root);
+  let cleaned = inlineLocalSchemaRefs(root, root, new Set<string>(), meter);
+
+  // Phase 0a: schema positions holding a non-object (array-shaped `properties`,
+  // primitive property values, shorthand string / tuple `items`, strings inside
+  // anyOf) — Gemini's proto rejects every one of them. Unknown type names are kept
+  // so Phase 2b can map protobuf spellings; boolean schemas have no proto form.
+  cleaned = coerceSchemaValueShapes(cleaned, {
+    allowBooleanSchemas: false,
+    keepUnknownTypeNames: true,
+    derivePrefixItems: true,
+  });
 
   // Phase 0: #12269 malformed skill/tool schemas (boolean required, bare maps).
   normalizeMalformedSchemaObjects(cleaned);
 
-  // Phase 1: Convert and prepare
+  // Phase 1: Convert and prepare. All-literal unions merge into one typed schema
+  // first — flattenAnyOfOneOf would otherwise keep only the first literal.
+  mergeLiteralUnions(cleaned, { nullable: options.preserveNullable === true, location });
   convertConstToEnum(cleaned);
+  if (options.preserveNullable) markNullableEnums(cleaned);
   convertEnumValuesToStrings(cleaned);
 
   // Phase 1b: response schemas only — record nullability while the union
@@ -921,6 +1159,32 @@ export function cleanJSONSchemaForAntigravity(
 
   // Phase 4: Remove all unsupported keywords at ALL levels (including inside arrays).
   removeUnsupportedKeywords(cleaned, GEMINI_UNSUPPORTED_SCHEMA_KEYS);
+
+  // Phase 4b: string-encoded bounds ("5") that survive Phase 4 become numbers. Only the
+  // Gemini request path ran the shared tool-schema coercion; the Antigravity envelope did not.
+  // Not imported from schemaCoercion.ts: that module pulls in the DB layer.
+  function coerceNumericBounds(obj: unknown): void {
+    if (!obj || typeof obj !== "object") return;
+
+    if (Array.isArray(obj)) {
+      for (const item of obj) {
+        coerceNumericBounds(item);
+      }
+      return;
+    }
+
+    const record = obj as JsonRecord;
+    for (const key of NUMERIC_BOUND_KEYS) {
+      const value = record[key];
+      if (typeof value === "string" && value.trim() !== "" && Number.isFinite(Number(value))) {
+        record[key] = Number(value);
+      }
+    }
+
+    forEachSubschema(record, coerceNumericBounds);
+  }
+
+  coerceNumericBounds(cleaned);
 
   // Phase 5: Cleanup required fields recursively.
   function cleanupRequired(obj: unknown): void {
@@ -957,7 +1221,10 @@ export function cleanJSONSchemaForAntigravity(
 
   cleanupRequired(cleaned);
 
-  // Phase 6: Add placeholder for empty object schemas (Antigravity requirement).
+  // Phase 6: Add placeholder for empty object schemas. It stays on the request:
+  // Gemini rejects an OBJECT with empty `properties` ("should be non-empty for OBJECT
+  // type") and Claude on Antigravity (VALIDATED mode) needs one required property.
+  // The model fills it, so geminiPlaceholderArgs.ts drops it from the tool-call args.
   function addPlaceholders(obj: unknown): void {
     if (!obj || typeof obj !== "object") return;
 
@@ -971,13 +1238,8 @@ export function cleanJSONSchemaForAntigravity(
     const record = obj as JsonRecord;
     if (record.type === "object") {
       if (!record.properties || Object.keys(toRecord(record.properties)).length === 0) {
-        record.properties = {
-          reason: {
-            type: "string",
-            description: "Brief explanation of why you are calling this tool",
-          },
-        };
-        record.required = ["reason"];
+        record.properties = { [GEMINI_PLACEHOLDER_KEY]: { ...GEMINI_PLACEHOLDER_SCHEMA } };
+        record.required = [GEMINI_PLACEHOLDER_KEY];
       }
     }
 
@@ -1004,6 +1266,9 @@ export function cleanJSONSchemaForAntigravity(
     const record = obj as JsonRecord;
     if (!record.type && (record.properties !== undefined || record.required !== undefined)) {
       record.type = "object";
+    } else if (!record.type && record.items !== undefined) {
+      // Gemini rejects `items` on an untyped node (9router #5000).
+      record.type = "array";
     }
 
     forEachSubschema(record, injectObjectType);
@@ -1027,12 +1292,42 @@ export function cleanJSONSchemaForAntigravity(
     const record = obj as JsonRecord;
     if (record.type === "array" && !record.items) {
       record.items = { type: "string" };
+    } else if (record.type === "array" && isTypelessItemsSchema(record.items)) {
+      // `items: {}` (or one emptied by Phase 4 keyword stripping) is still typeless —
+      // Gemini rejects it. Phase 7 already typed object/array-shaped nodes.
+      (record.items as JsonRecord).type = "string";
     }
 
     forEachSubschema(record, ensureArrayItems);
   }
 
   ensureArrayItems(cleaned);
+
+  // Phase 9: Gemini rejects `items` outside ARRAY and `properties`/`required` outside OBJECT.
+  // MCP schemas mix them with other types. Runs last so earlier phases cannot re-add them.
+  function pruneKeywordsByType(obj: unknown): void {
+    if (!obj || typeof obj !== "object") return;
+
+    if (Array.isArray(obj)) {
+      for (const item of obj) {
+        pruneKeywordsByType(item);
+      }
+      return;
+    }
+
+    const record = obj as JsonRecord;
+    if (typeof record.type === "string") {
+      if (record.type !== "array") delete record.items;
+      if (record.type !== "object") {
+        delete record.properties;
+        delete record.required;
+      }
+    }
+
+    forEachSubschema(record, pruneKeywordsByType);
+  }
+
+  pruneKeywordsByType(cleaned);
 
   return cleaned;
 }

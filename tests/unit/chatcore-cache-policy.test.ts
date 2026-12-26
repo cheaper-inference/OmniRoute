@@ -12,6 +12,7 @@ const core = await import("../../src/lib/db/core.ts");
 const { updateDatabaseSettings } = await import("../../src/lib/db/databaseSettings.ts");
 const { clearCache, getCachedResponse, generateSignature } =
   await import("../../src/lib/semanticCache.ts");
+const { resolveSemanticCacheConfig } = await import("../../open-sse/config/semanticCacheConfig.ts");
 const { SemanticCacheManager, resetSemanticCacheManager } =
   await import("../../open-sse/services/cache/semanticCacheManager.ts");
 const { handleChatCore } = await import("../../open-sse/handlers/chatCore.ts");
@@ -122,6 +123,9 @@ for (const stream of [false, true]) {
               "UPDATE key_value SET value = ? WHERE namespace = 'databaseSettings' AND key = 'semanticCacheEnabled'"
             )
             .run(JSON.stringify(enabled));
+          // A raw edit bypasses updateDatabaseSettings(), so the cached flag only sees it
+          // after its 5 s window or a DB reset. Drop the cached flag the way a DB swap does.
+          core.resetDbInstance();
         }
       };
       const invoke = () =>
@@ -138,7 +142,12 @@ for (const stream of [false, true]) {
         assert.equal(bypassed.result.success, true);
         await bypassed.result.response.text();
         await flushAsyncSideEffects();
-        const signature = generateSignature(body.model, body.messages, 0, 1, apiKeyInfo.id);
+        // #22632: the legacy write is provider-scoped like the manager's direct
+        // hash; chatCore writes under the routed provider, here "openai".
+        const signature = generateSignature(body.model, body.messages, 0, 1, apiKeyInfo.id, null, {
+          provider: "openai",
+          cacheByProvider: resolveSemanticCacheConfig().cacheByProvider,
+        });
         assert.equal(
           getCachedResponse(signature),
           null,

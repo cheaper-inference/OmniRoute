@@ -4,32 +4,32 @@
 
 ---
 
-> **በአጭሩ**: ይጫኑ → ነፃ አቅራቢን ያገናኙ → IDEዎን ወደ OmniRoute ያመልክቱ። ተጠናቋል።
+> **በአጭሩ**: ይጫኑ → ብቁ የሆነ አቅራቢን ያገናኙ → IDEዎን ወደ OmniRoute ያመልክቱ። ተጠናቋል።
 
 ---
 
-## ደረጃ 1፦ OmniRouteን ይጫኑ
+## ደረጃ 1 OmniRoute ን ጫን
 
-የሚመርጡትን ዘዴ ይምረጡ፦
+የእርስዎን ተመራጭ ዘዴ ይምረጡ፡-
 
-### አማራጭ A፦ npm (የሚመከር)
+### አማራጭ ሀ፡ npm (የሚመከር)
 
 ```bash
 npm install -g omniroute
 ```
 
-### አማራጭ B፦ Docker
+### አማራጭ B Docker
 
 ```bash
-docker run -d --name omniroute -p 20128:20128 diegosouzapw/omniroute:latest
+docker run -d --name omniroute -p 20128:20128 cheaperinference/omniroute:latest
 ```
 
-`:latest` ከታተሙት የተረጋጉ SemVer ስሪቶች ከፍተኛው ነው። git `main`ን **አይከታተልም**። ለGitOps `diegosouzapw/omniroute:X.Y.Z`ን ይወስኑ። [የምስል መለያዎች / የልቀት ቻናሎች](../guides/DOCKER_GUIDE.md#release-channels)ን ይመልከቱ።
+`:latest` ከፍተኛው ነው።** የታተመ** የተረጋጋ SemVer. ያደርጋል** አይደለም** ትራክ git `main`. ፒን `cheaperinference/omniroute:X.Y.Z` ለ GitOps. [የምስል መለያዎችን ይመልከቱ / የሚለቀቁ ቻናሎችን](../guides/DOCKER_GUIDE.md#release-channels) ይመልከቱ።
 
-### አማራጭ C፦ ከምንጭ ኮድ
+### አማራጭ ሐ፡ ከምንጩ
 
 ```bash
-git clone https://github.com/diegosouzapw/OmniRoute.git
+git clone https://github.com/cheaper-inference/OmniRoute.git
 cd OmniRoute
 npm install
 npm run dev
@@ -47,33 +47,11 @@ OmniRoute በ`http://localhost:20128` ይጀምራል። ዳሽቦርዱ በራ�
 
 ---
 
-## ደረጃ 3፦ ነፃ አቅራቢን ያገናኙ
+## ደረጃ 3፦ ብቁ አቅራቢን ያገናኙ
 
-ነፃ አቅራቢን በማገናኘት OmniRouteን **ምንም ክፍያ ሳይከፍሉ** መጠቀም ይችላሉ።
+የአጠቃቀም ውሎቹ እና ኮታው ከፍላጎትዎ ጋር የሚጣጣሙ አቅራቢን ይምረጡ። በ**Dashboard → Providers** ውስጥ የራስዎን መለያ ወይም API ቁልፍ ያገናኙ፣ ከዚያም ግንኙነቱን ይፈትሹ። ነፃ መዳረሻ እና ያለ ቁልፍ መጠቀም መቻል ዋስትና የላቸውም።
 
-### አማራጭ A፦ Kiro (ነፃ Claude — የክሬዲት ካርድ አያስፈልግም)
-
-1. በ`http://localhost:20128` ያለውን ዳሽቦርድ ይክፈቱ
-2. ወደ **አቅራቢዎች** → **አቅራቢ አክል** ይሂዱ
-3. **Kiro AI**ን ይምረጡ
-4. **አገናኝ**ን ጠቅ ያድርጉ (የAPI ቁልፍ አያስፈልግም!)
-5. ተጠናቋል! አሁን የClaude ሞዴሎችን በነፃ መጠቀም ይችላሉ።
-
-### አማራጭ B፦ OpenCode Free (ማረጋገጫ አያስፈልግም)
-
-1. በ`http://localhost:20128` ያለውን ዳሽቦርድ ይክፈቱ
-2. ወደ **አቅራቢዎች** → **አቅራቢ አክል** ይሂዱ
-3. **OpenCode Free**ን ይምረጡ
-4. **አገናኝ**ን ጠቅ ያድርጉ (የAPI ቁልፍ አያስፈልግም!)
-5. ተጠናቋል! አሁን በርካታ ሞዴሎችን በነፃ መጠቀም ይችላሉ።
-
-### አማራጭ C፦ Pollinations (ቁልፍ አያስፈልግም)
-
-1. በ`http://localhost:20128` ያለውን ዳሽቦርድ ይክፈቱ
-2. ወደ **አቅራቢዎች** → **አቅራቢ አክል** ይሂዱ
-3. **Pollinations**ን ይምረጡ
-4. **አገናኝ**ን ጠቅ ያድርጉ (የAPI ቁልፍ አያስፈልግም!)
-5. ተጠናቋል! አሁን GPT-5፣ Claude፣ Gemini እና ሌሎችንም በነፃ መጠቀም ይችላሉ።
+`auto` በነባሪነት Kiroን ጨምሮ `tos: avoid` ተብለው ምልክት የተደረገባቸውን አቅራቢዎች አያካትትም። መለያ ማገናኘት ይህን መመሪያ አይቀይረውም። በ**Dashboard → Combos** ውስጥ ያለው የመርጦ መግባት አማራጭ በሁሉም የauto ጥምረቶች ላይ ተግባራዊ ይሆናል። አቅራቢ ከመምረጥዎ በፊት [የነፃ ደረጃዎች መመሪያን](./FREE-TIERS-GUIDE.md) ይመልከቱ።
 
 ---
 
@@ -89,22 +67,22 @@ curl http://localhost:20128/v1/models -H "Authorization: Bearer YOUR_KEY"
 
 ---
 
-## ደረጃ 5፦ IDEዎን ወይም CLIዎን ወደ OmniRoute ያመልክቱ
+## ደረጃ 5፡ የእርስዎን IDE ወይም CLI ወደ OmniRoute ያመልክቱ
 
-በIDEዎ ወይም በCLI መሣሪያዎ ውስጥ የሚከተሉትን ያዋቅሩ፦
+በእርስዎ IDE ወይም CLI መሣሪያ ውስጥ፣ ያቀናብሩ፡-
 
 ```
 Base URL: http://localhost:20128/v1
-API Key:  [copy from Dashboard → Endpoints]
+API Key:  [the key you created in Step 4 (Dashboard → API Keys)]
 Model:    auto
 ```
 
-ይኸው ነው! አሁን IDEዎ በራስ-ሰር የአቅራቢ ምርጫ ከሚያደርገው OmniRoute ጋር ይሠራል።
+ያ ነው! የእርስዎ IDE አሁን በራስ ሰር አቅራቢ ምርጫ OmniRoute ይጠቀማል።
 
-### የIDE ምሳሌ፦ VSCode/Continue.dev
+### IDE ምሳሌ VSCode/Continue.dev
 
-1. በVSCode ውስጥ የ[Continue.dev](https://marketplace.visualstudio.com/items?itemName=Continue.continue) ቅጥያን ይጫኑ።
-2. የሚከተሉትን መስመሮች ለማከል `~/.continue/config.yaml`ዎን ያዘምኑ፦
+1. በ VSCode ውስጥ የ [Continue.dev](https://marketplace.visualstudio.com/items?itemName=Continue.continue) ቅጥያውን ይጫኑ።
+2. የሚከተሉትን መስመሮች ለመጨመር `~/.continue/config.yaml` ዎን ያዘምኑ
 
 ```
   - name: OmniRoute - Auto
@@ -114,48 +92,47 @@ Model:    auto
     apiKey: <YOUR_KEY>
 ```
 
-3. በContinue.dev የውይይት ፓነል ውስጥ `OmniRoute - Auto`ን ይምረጡ፤ ከዚያም ጥያቄዎችን ወደ OmniRoute ይልካሉ።
-4. (አማራጭ) ለአንባቢው ልምምድ — IDEዎ በቅድሚያ በተገነቡት ሌሎች ውቅሮች በሙሉ `config.yaml`ን እንዲያዘምን ያድርጉ 😊
+3. በ Continue.dev የውይይት መቃን ውስጥ `OmniRoute - Auto` ይምረጡ እና ለ OmniRoute ጥያቄዎችን ያቀርባሉ።
+4. (አማራጭ) ለአንባቢ የአካል ብቃት እንቅስቃሴ ያድርጉ - IDE ከሌሎች ቀድሞ የተገነቡ ውቅሮች `config.yaml` ያዘምኑት 😊
 
-### የCLI ምሳሌ፦ Codex CLI
+### CLI ምሳሌ Codex CLI
 
-1. በክወና ስርዓትዎ ውስጥ የአካባቢ ተለዋዋጩን ቋሚ አድርገው ያዋቅሩ።
-   ለmacOS/Linux (ወደ `~/.bashrc` ወይም `~/.zshrc`ዎ ያክሉ)፦
+1. በስርዓተ ክወናዎ ውስጥ የአካባቢን ተለዋዋጭ በቋሚነት ያዘጋጁ። ለ macOS/Linux (ወደ `~/.bashrc` ወይም `~/.zshrc` ያክሉ)፡-
 
 ```bash
 export OMNIROUTE_API_KEY="<YOUR_KEY>"
 ```
 
-ለWindows (Command Prompt)፦
+ለ Windows (የትእዛዝ ጥያቄ)፡-
 
 ```
 setx OMNIROUTE_API_KEY <YOUR_KEY>
 ```
 
-2. አሁን Codexን ለOmniRoute በተዋቀረ መልኩ እናስጀምር። ይህን ያስኪዱ፦
+2. አሁን Codex ን እናስጀምር፣ ግን ለ OmniRoute ተዋቅሯል። አሂድ፡
 
 ```
 omniroute launch-codex --model auto
 ```
 
-endpointን እና api keyን ለመወሰን `codex`ን እና የትዕዛዝ መስመር መለኪያዎችን በመጠቀም ይህንን በእጅ ማድረግ ይችላሉ፤ ነገር ግን ከላይ ባለው ትዕዛዝ OmniRoute ሁሉንም ነገር ያከናውንልዎታል።
+የመጨረሻውን ነጥብ እና አፒ ቁልፍን ለመለየት በ `codex` እና በትእዛዝ መስመር መለኪያዎች አማካኝነት ይህንን እራስዎ ማድረግ ይችላሉ ፣ ግን ከላይ ባለው ትዕዛዝ OmniRoute ለእርስዎ ሁሉንም ነገር ይንከባከባል ።
 
-ተመሳሳዩ የአንድ-ትዕዛዝ ማስጀመሪያ በአጠቃላይ ማስጀመሪያው በኩል ለሌሎች CLIዎችም ይሠራል — `omniroute run <target>`፣ `claude`፣ `codex`፣ `aider`፣ `goose`፣ `opencode`፣ `qwen` እና `gemini`ን ይደግፋል ([የCLI ውህደቶች](../guides/CLI-INTEGRATIONS.md)ን ይመልከቱ)።
+ተመሳሳዩ አንድ-ትእዛዝ ማስጀመሪያ ለሌሎች CLIs በአጠቃላይ ማስጀመሪያ — `omniroute run <target>` `claude` `codex`፣ `aider`፣ `goose`፣ `opencode`፣ `qwen` እና `gemini` ይደግፋል ( [CLI ውህደቶችን](../guides/CLI-INTEGRATIONS.md) ይመልከቱ)።
 
-3. አሁን CLIው ጥያቄዎችን ወደ OmniRoute መላክ አለበት።
+3. CLI አሁን ወደ OmniRoute ጥያቄዎችን እየላከ መሆን አለበት።
 
-### መሣሪያዎ ወደ OmniRoute እያስተላለፈ መሆኑን ያረጋግጡ
+### መሳሪያዎ ወደ OmniRoute እየሄደ መሆኑን ያረጋግጡ
 
-ከግራ የጎን አሞሌው [ክትትል/ምዝግብ ማስታወሻዎች](http://localhost:20128/dashboard/logs)ን ጠቅ በማድረግ የጥያቄውን ዝርዝር ማየት ይችላሉ። ወደ ውስጥ ጠቅ በማድረግ ተጨማሪ ዝርዝሮችን ያያሉ። በተጨማሪም ከሚወዱት harness ምን መረጃ እንደሚላክ ማየት ይችላሉ። ይህ ከትምህርት እና ከስህተት ማረም አንጻር ጠቃሚ ነው።
+ከግራ የጎን አሞሌ ላይ [Monitoring/Logs](http://localhost:20128/dashboard/logs) ጠቅ በማድረግ የጥያቄውን ዝርዝር ማየት ይችላሉ። ጠቅ ማድረግ ተጨማሪ ዝርዝሮችን ያሳያል። እንደ ማስታወሻ፣ ከምትወደው ታጥቆ ምን መረጃ እንደሚላክ ማየት ትችላለህ። ይህ ከትምህርታዊ እና ማረም አንፃር አጋዥ ነው።
 
 ---
 
-## ቀጥሎ ምን አለ?
+## ቀጣዩ ምንድን ነው?
 
-- **[የAuto-Combo መመሪያ](./AUTO-COMBO-GUIDE.md)** — OmniRoute ምርጡን AI እንዲመርጥልዎ ያድርጉ
+- **[የAuto-Combo መመሪያ](./AUTO-COMBO-GUIDE.md)** — OmniRoute ለእርስዎ ምርጡን AI እንዲመርጥ ያድርጉ
 - **[የአቅራቢዎች መመሪያ](./PROVIDERS-GUIDE.md)** — ተጨማሪ አቅራቢዎችን (ነፃ እና የሚከፈልባቸውን) ያገናኙ
-- **[የነፃ ደረጃዎች መመሪያ](./FREE-TIERS-GUIDE.md)** — የክሬዲት ካርድ ሳያስፈልግ ነፃ AI ያግኙ
-- **[መላ ፍለጋ](../guides/TROUBLESHOOTING.md)** — የተለመዱ ችግሮችን ይፍቱ
+- **[የነፃ ዕቅዶች መመሪያ](./FREE-TIERS-GUIDE.md)** — የአቅራቢዎችን ውሎች እና የነፃ ዕቅድ ገደቦችን ይገምግሙ
+- **[ችግር መፍቻ](../guides/TROUBLESHOOTING.md)** — የተለመዱ ችግሮችን ያስተካክሉ
 
 ---
 
@@ -163,28 +140,28 @@ endpointን እና api keyን ለመወሰን `codex`ን እና የትዕዛዝ 
 
 ### "የAPI ቁልፍ ያስፈልገኛል?"
 
-**አይ!** ነፃ አቅራቢዎችን (Kiro፣ OpenCode Free፣ Pollinations) ያለምንም የAPI ቁልፍ መጠቀም ይችላሉ። በዳሽቦርዱ ውስጥ ብቻ ያገናኟቸው።
+የOmniRoute API ቁልፍ መሣሪያዎችዎን ያረጋግጣል። የላይኛው አቅራቢ ማረጋገጫዎች በአቅራቢው ላይ ይመሰረታሉ፦ አንዳንዶቹ የAPI ቁልፍ ወይም የመለያ መግቢያ ይፈልጋሉ። ነፃ መዳረሻ የተረጋገጠ አይደለም።
 
 ### "`auto` ምንድን ነው?"
 
-`auto`፣ OmniRoute ለእያንዳንዱ ጥያቄ ምርጡን አቅራቢ በራስ-ሰር እንዲመርጥ ያዛል። ፍጥነትን፣ ወጪን፣ ጥራትን እና ተገኝነትን ከግምት ያስገባል። ለዝርዝሮች [የAuto-Combo መመሪያ](./AUTO-COMBO-GUIDE.md)ን ይመልከቱ።
+`auto` ለእያንዳንዱ ጥያቄ ምርጡን አቅራቢ በራስ-ሰር እንዲመርጥ OmniRouteን ያዛል። ፍጥነትን፣ ወጪን፣ ጥራትን እና ተገኝነትን ከግምት ውስጥ ያስገባል። ለዝርዝሮች [የAuto-Combo መመሪያ](./AUTO-COMBO-GUIDE.md)ን ይመልከቱ።
 
-### "ምን ያህል ያስከፍላል?"
+### "ዋጋው ስንት ነው?"
 
 OmniRoute ራሱ **ነፃ እና ክፍት ምንጭ** ነው። የሚከፍሉት ለሚጠቀሙባቸው አቅራቢዎች ብቻ ነው። ብዙ አቅራቢዎች ነፃ ደረጃዎች አሏቸው — [የነፃ ደረጃዎች መመሪያ](./FREE-TIERS-GUIDE.md)ን ይመልከቱ።
 
 ### "ከClaude Code / Cursor / Copilot ጋር መጠቀም እችላለሁ?"
 
-**አዎ!** OmniRoute የOpenAI ቅርጸትን ከሚደግፍ ከማንኛውም መሣሪያ ጋር ይሠራል። base URLን ወደ `http://localhost:20128/v1` ብቻ ያዋቅሩ። ለተወሰኑ የማዋቀር መመሪያዎች [የCLI መሣሪያዎች መመሪያ](../reference/CLI-TOOLS.md)ን ይመልከቱ።
+**አዎ!** OmniRoute የOpenAI ቅርጸትን ከሚደግፍ ከማንኛውም መሣሪያ ጋር ይሰራል። የመሠረት URLን ወደ `http://localhost:20128/v1` ብቻ ያዘጋጁ። ለተወሰኑ የማዋቀር መመሪያዎች [የCLI መሣሪያዎች መመሪያ](../reference/CLI-TOOLS.md)ን ይመልከቱ።
 
-### "አንድ አቅራቢ ቢቋረጥስ?"
+### "አንድ አቅራቢ ከስራ ውጭ ቢሆንስ?"
 
-OmniRoute ያልተሳኩ አቅራቢዎችን በራስ-ሰር ይዘላል እና ቀጣዩን ይሞክራል። ምንም ነገር ማድረግ አያስፈልግዎትም። ለዝርዝሮች [የAuto-Combo መመሪያ](./AUTO-COMBO-GUIDE.md)ን ይመልከቱ።
+OmniRoute ያልተሳኩ አቅራቢዎችን በራስ-ሰር ይዘላቸዋል እና ቀጣዩን ይሞክራል። ምንም ነገር ማድረግ አያስፈልግዎትም። ለዝርዝሮች [የAuto-Combo መመሪያ](./AUTO-COMBO-GUIDE.md)ን ይመልከቱ።
 
 ---
 
-## እገዛ ይፈልጋሉ?
+## እርዳታ ይፈልጋሉ?
 
-- **[መላ ፍለጋ](../guides/TROUBLESHOOTING.md)** — የተለመዱ ችግሮች እና መፍትሔዎች
-- **[Discord](https://discord.gg/U47eFqAXCn)** — የማኅበረሰብ ድጋፍ
-- **[GitHub Issues](https://github.com/diegosouzapw/OmniRoute/issues)** — ስህተቶችን ሪፖርት ያድርጉ
+- **[መላ መፈለግ](../guides/TROUBLESHOOTING.md)** — የተለመዱ ጉዳዮች እና ጥገናዎች
+- **[Discord](https://discord.gg/U47eFqAXCn)** — የማህበረሰብ ድጋፍ
+- **[GitHub ጉዳዮች](https://github.com/cheaper-inference/OmniRoute/issues)** — ሳንካዎችን ሪፖርት አድርግ

@@ -3,6 +3,20 @@
  * Pure data literal; re-exported by the providers.ts barrel. No behavior change.
  */
 export const NOAUTH_PROVIDERS = {
+  rosebud: {
+    id: "rosebud",
+    alias: "rosebud",
+    name: "Rosebud AI",
+    icon: "image",
+    color: "#EB4899",
+    textIcon: "RB",
+    website: "https://rosebud.ai",
+    noAuth: false,
+    hasFree: false,
+    serviceKinds: ["image", "video", "music", "tts"],
+    authHint:
+      "Authorize the official Rosebud CLI on this server. Each connection has isolated credentials.",
+  },
   "devin-cli-agentic": {
     id: "devin-cli-agentic",
     alias: "dva",
@@ -21,25 +35,6 @@ export const NOAUTH_PROVIDERS = {
       text: "This provider accepts only the official Devin CLI over local ACP stdio and never falls back to another provider.",
     },
   },
-  opencode: {
-    id: "opencode",
-    alias: "oc",
-    name: "OpenCode Free",
-    icon: "terminal",
-    color: "#E87040",
-    textIcon: "OC",
-    website: "https://opencode.ai",
-    noAuth: true,
-    hasFree: true,
-    serviceKinds: ["llm"],
-    authHint:
-      "No API key required — OpenCode's free tier can only be used from within OpenCode (client-contract requests).",
-    freeNote:
-      "No API key required — public OpenCode endpoint with Kimi, GLM, Qwen, MiMo, MiniMax models. Free tier only works from within OpenCode.",
-    notice: {
-      text: "OpenCode Free uses the public OpenCode endpoint (https://opencode.ai/zen/v1). No signup or API key needed. Rate limits apply. OpenCode's free tier can only be used from within OpenCode — requests that do not match the OpenCode client contract are refused with 403 FreeTierError.",
-    },
-  },
   "duckduckgo-web": {
     id: "duckduckgo-web",
     alias: "ddgw",
@@ -48,6 +43,8 @@ export const NOAUTH_PROVIDERS = {
     color: "#DE5833",
     textIcon: "DDG",
     website: "https://duckduckgo.com/duckchat",
+    subscriptionRisk: true,
+    riskNoticeVariant: "unofficial-service",
     noAuth: true,
     hasFree: true,
     serviceKinds: ["llm"],
@@ -55,6 +52,10 @@ export const NOAUTH_PROVIDERS = {
     authHint: "No credentials required — DuckDuckGo AI Chat is anonymous and free.",
     // #7286: tools[] is prompt-emulated via webTools.ts (parseToolCallsFromText).
     toolCalling: "emulated",
+    // Transport gate (read by emulatedNoAuthAllowlist.ts): with the browser pool
+    // enabled (OMNIROUTE_BROWSER_POOL / WEB_COOKIE_USE_BROWSER) a request runs
+    // through a local Playwright/Cloakbrowser page instead of the HTTP path.
+    browserBacked: true,
   },
   "cloudflare-playground": {
     id: "cloudflare-playground",
@@ -67,6 +68,10 @@ export const NOAUTH_PROVIDERS = {
     noAuth: true,
     hasFree: true,
     serviceKinds: ["llm"],
+    toolCalling: "emulated",
+    // Transport gate (read by emulatedNoAuthAllowlist.ts): every request opens
+    // the cf_agent WebSocket inside a local Playwright/Chromium page.
+    browserBacked: true,
     freeNote:
       "Free — Cloudflare's AI Playground: GLM 5.2, Kimi K2.7 Code, DeepSeek V4 Pro, gpt-oss-120B and 16 more. No account, no API key.",
     authHint:
@@ -88,6 +93,9 @@ export const NOAUTH_PROVIDERS = {
     serviceKinds: ["video"],
     freeNote: "Free video generation — VEO 3.1, Seedance. 6 requests/hour.",
     authHint: "No auth required. Rate limited to 6 requests/hour per IP.",
+    notice: {
+      text: "The default mode needs no credentials, but veoaifree.com may ask you to log in. If generation returns an authentication error, add or refresh your wordpress_logged_in cookie as an optional connection on this provider's page.",
+    },
   },
   auggie: {
     id: "auggie",
@@ -127,6 +135,24 @@ export const NOAUTH_PROVIDERS = {
       text: "ZCode runs locally through its native app-server. OmniRoute never receives or stores the Z.ai credential.",
     },
   },
+  "minimax-code": {
+    id: "minimax-code",
+    alias: "mmcode",
+    name: "MiniMax Code",
+    icon: "terminal",
+    color: "#F97316",
+    textIcon: "MC",
+    website: "https://www.minimax.io",
+    noAuth: true,
+    hasFree: false,
+    serviceKinds: ["llm"],
+    toolCalling: "native",
+    authHint:
+      "No API key stored by OmniRoute. The provider reads the local MiniMax Code profile to authenticate a run. You can also sign in to your MiniMax account from this page (device code) \u2014 the credential is written into that same local profile.",
+    notice: {
+      text: "MiniMax Code talks to the managed MiniMax subscription gateway. The credential lives in your local MiniMax Code profile: OmniRoute reads it to authenticate a run, writes a rotated credential back to it, and the dashboard sign-in writes the account credential into it too. The dashboard connection is the account entry \u2014 the credential a run uses is the one in your local profile.",
+    },
+  },
   "codex-app-server": {
     id: "codex-app-server",
     alias: "cxa",
@@ -151,25 +177,6 @@ export const NOAUTH_PROVIDERS = {
       text: "OpenAI Codex (App-Server) drives the Codex CLI's local app-server (JSON-RPC over WebSocket). The CLI self-manages its OpenAI OAuth, so OmniRoute never sees or replays your token. Requires the codex CLI reachable at the configured app-server URL; sign in via the CLI or the dashboard \u201cSign in with ChatGPT\u201d action.",
     },
   },
-  uncloseai: {
-    id: "uncloseai",
-    alias: "unc",
-    name: "UncloseAI",
-    icon: "auto_awesome",
-    color: "#8B5CF6",
-    textIcon: "UN",
-    website: "https://uncloseai.com",
-    noAuth: true,
-    hasFree: true,
-    passthroughModels: true,
-    serviceKinds: ["llm"],
-    authHint:
-      "No auth required. API accepts any non-empty string as key for identification. If older built-in models return 404, use Available Models → Import from /models or Auto-Sync; verified live model: Lorbus/Qwen3.6-27B-int4-AutoRound.",
-    freeNote: "Free forever — no signup, no credit card. OpenAI-compatible endpoints.",
-    notice: {
-      text: "UncloseAI needs no API key. API accepts any non-empty string as key for identification. If older built-in models return 404, use Available Models → Import from /models or Auto-Sync.",
-    },
-  },
   aihorde: {
     id: "aihorde",
     alias: "horde",
@@ -190,13 +197,29 @@ export const NOAUTH_PROVIDERS = {
       text: "AI Horde routes to volunteer-run workers, so chat and image jobs can take minutes and tool calling is unavailable. Chat models come from the live oai.aihorde.net catalog. Image models are listed only while Horde reports at least one worker. An optional aihorde.net API key raises queue priority (kudos).",
     },
   },
+  "bilibili-index-translate": {
+    id: "bilibili-index-translate",
+    alias: "bilibili-index-translate",
+    name: "Bilibili Index-Translate",
+    icon: "translate",
+    color: "#0B76A6",
+    textIcon: "BI",
+    website: "https://index-translate.bilibili.com",
+    noAuth: true,
+    hasFree: true,
+    serviceKinds: ["llm"],
+    passthroughModels: true,
+    freeNote:
+      "Bilibili documents a free public translation API that needs no API key. No usage cap or API terms are published (checked 2026-12-07).",
+    authHint: "No API key is required for the public translation API.",
+  },
 };
 
 // Provider-level proxy controls are exposed only for transports whose complete
 // upstream path runs through OmniRoute's proxy-aware global fetch. Providers
 // with browser, WebSocket, direct dispatcher, media, or local CLI paths stay
 // hidden until those paths can guarantee the configured provider proxy.
-export const NOAUTH_PROVIDER_PROXY_SUPPORTED = new Set(["opencode"]);
+export const NOAUTH_PROVIDER_PROXY_SUPPORTED = new Set<string>();
 
 export function supportsNoAuthProviderProxy(providerId: string): boolean {
   return NOAUTH_PROVIDER_PROXY_SUPPORTED.has(providerId);

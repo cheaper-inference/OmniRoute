@@ -49,51 +49,61 @@ Obaja poskytovatelia používajú **rovnaký backend Google** — identického k
 
 ## 2. Google One AI Pro: Systém kvót
 
-> Oficiálne podrobnosti o kvótach nájdete v dokumentácii [Antigravity Docs: Plans](https://antigravity.google/docs/plans) a najnovšie informácie o cenách v článku [Changes to Antigravity Plans](https://antigravity.google/blog/changes-to-antigravity-plans).
+> Pozrite si [Antigravity Dokumenty: Plány](https://antigravity.google/docs/plans), kde nájdete oficiálne podrobnosti o kvótach a [Zmeny v plánoch Antigravity,](https://antigravity.google/blog/changes-to-antigravity-plans) kde nájdete najnovšie aktualizácie cien.
 
-Google Antigravity používa **dvojúrovňovú kvótu** založenú na „vykonanej práci“ (výpočtovej náročnosti), nie na počte správ.
+Google Antigravity používa a** dvojvrstvová kvóta** založené na "Work Done" (výpočtová váha), nie na počte správ.
 
-### Dve úrovne
+### Google One AI Credits
 
-| Úroveň                | Čo predstavuje                    | Cyklus obnovenia                                                                                      |
-| --------------------- | --------------------------------- | ----------------------------------------------------------------------------------------------------- |
-| **5-hodinový šprint** | Okamžitá zásoba „vykonanej práce“ | Obnoví sa 5 hodín po prvej požiadavke v rámci relácie                                                 |
-| **7-dňový základ**    | Pevný týždenný limit              | Po dosiahnutí má prednosť pred 5-hodinovým obnovením; zablokuje prístup do ďalšieho 7-dňového obdobia |
+In** Dashboard → Settings → Smerovanie → Antigravity Google One AI Credits** , vyberte, kedy OmniRoute používa kredity pre Antigravity a Antigravity CLI:
 
-**Ako sa počíta „vykonaná práca“**: Úlohy náročné na prácu agenta (napr. „Refaktoruj celý tento repozitár“) vyčerpávajú kvótu oveľa rýchlejšie než jednoduché úlohy (napr. „Oprav túto funkciu“). Neexistuje žiadny panel zobrazujúci spotrebu v reálnom čase.
+- **Zakázané (predvolené)** (`off`): nepoužívajte Google One AI kredity.
+- **Opätovný pokus o vyčerpanie kvóty** (`retry`): najprv vyskúšajte normálnu kvótu a potom to skúste znova s kreditmi až po vyčerpaní oprávnenej kvóty HTTP 429.
+- **Vždy (najprv kredity)** (`always`): vyžiadanie kreditov pri prvej žiadosti. To môže okamžite spotrebovať zaplatené kredity, a to aj počas kontrol kreditného zostatku. Pred povolením použitia kreditu si prečítajte podmienky Google a riziko presadzovania účtu.
 
-### Úrovne programov
+Uložená voľba, vrátane** Zakázané** , platí bez reštartu a prepíše `ANTIGRAVITY_CREDITS`. Pred uložením voľby sa na dashboarde zobrazí efektívna hodnota zdedená z danej premennej prostredia, resp** Zakázané** ak premenná chýba alebo je neplatná.
 
-| Program      | Cena       | Kvóta                                        | Týždenný limit                                           |
-| ------------ | ---------- | -------------------------------------------- | -------------------------------------------------------- |
-| Free         | $0         | Významná kvóta obnovovaná týždenne           | Áno                                                      |
-| AI Pro       | $19.99/mo  | Vysoká kvóta, priebežné 5-hodinové obnovenie | Áno (po dosiahnutí má prednosť pred 5-hodinovým limitom) |
-| AI Ultra 5x  | $99.99/mo  | 5-násobok kvóty Pro                          | Bez týždenného limitu                                    |
-| AI Ultra 20x | $199.99/mo | 20-násobok kvóty Pro                         | Bez týždenného limitu                                    |
+### Dve vrstvy
 
-### Modely Gemini a ostatné modely
+| Vrstva                     | Čo to je                          | Obnovovací cyklus                                                             |
+| -------------------------- | --------------------------------- | ----------------------------------------------------------------------------- |
+| **5-hodinový šprint**      | Okamžitá zásoba „vykonanej práce“ | Resetuje sa 5 hodín po prvej požiadavke v relácii                             |
+| **7-dňová základná línia** | Týždenná pevná čiapka             | V prípade zásahu prepíše 5-hodinové obnovenie; uzamkne do nasledujúcich 7 dní |
 
-- **Modely Gemini** (Flash + Pro): Zdieľajú jeden rýchlostný limit, ktorý sa čerpá podľa cien API. Ak je Flash 8-krát lacnejší než Pro, získate 8-krát viac tokenov Flash.
-- **Modely iné než Gemini** (Claude, GPT-OSS): Majú **samostatné** rýchlostné limity. Môžu zostať dostupné aj vtedy, keď je prístup k Gemini zablokovaný.
+**Ako sa vypočítava „Práca hotová“.** : Úlohy náročné na agenta (napr. „Refaktorovať celý tento repozitár“) vyčerpávajú kvótu oveľa rýchlejšie ako jednoduché úlohy (napr. „Opraviť túto funkciu“). Neexistuje žiadny prístrojový panel zobrazujúci spotrebu v reálnom čase.
 
-### Kredity AI (prekročenie kvóty)
+### Úrovne plánov
 
-> Informácie o fungovaní kreditov nájdete na stránke [Google One AI credits](https://support.google.com/googleone/answer/14534406).
+| Plán         | Cena       | Kvóta                                        | Týždenný limit                         |
+| ------------ | ---------- | -------------------------------------------- | -------------------------------------- |
+| Zadarmo      | $0         | Zmysluplná kvóta, obnovovaná týždenne        | áno                                    |
+| AI Pro       | $19.99/mo  | Vysoká kvóta, 5-hodinové priebežné obnovenie | Áno (v prípade zásahu prepíše 5 hodín) |
+| AI Ultra 5x  | $99.99/mo  | 5x Pro kvóta                                 | Bez týždenného limitu                  |
+| AI Ultra 20x | $199.99/mo | 20x Pro kvóta                                | Bez týždenného limitu                  |
 
-Keď sa základná kvóta vyčerpá:
+### Gemini vs modelky bez blížencov
 
-- **Nikdy**: Čaká sa na obnovenie kvóty; zobrazí sa „Dosiahnutá základná kvóta modelu“
-- **Vždy**: Automaticky sa použijú kredity AI; po obnovení základnej kvóty sa systém prepne späť na ňu
+- **modely Gemini** (Flash + Pro): Zdieľajte limit jednej sadzby, ktorý sa čerpá podľa cien API. Ak je Flash 8x lacnejší ako Pro, získate 8x viac Flash tokenov.
+- **Modely, ktoré nie sú Gemini** (Claude, GPT-OSS): Mať** oddelené** sadzby. Môže zostať k dispozícii, aj keď je Gemini zablokovaný.
 
-Kredity sa kupujú samostatne a odpočítavajú sa podľa štandardných cien API.
+### AI kredity (nadmerné)
+
+> Pozrite si [kredity Google One AI,](https://support.google.com/googleone/answer/14534406) kde nájdete informácie o tom, ako kredity fungujú.
+
+Keď je základná kvóta vyčerpaná:
+
+- **Nikdy** : Počkajte na obnovenie kvóty; zobrazuje „Dosiahnutá kvóta základného modelu“
+- **Vždy** : Automatické použitie kreditov AI ; prepne späť na základnú čiaru, keď sa obnoví
+
+Kredity sa kupujú samostatne a odpočítavajú sa pri štandardnej cene API.
 
 ### Kľúčové podrobnosti
 
-- Kvóta je **zdieľaná na úrovni účtu** — ten istý účet Google v Antigravity IDE, CLI a OmniRoute zdieľa jednu zásobu kvóty
-- Každý účet Google má vlastnú nezávislú kvótu — viacero účtov = viacero zásob kvót
-- Používatelia AI Pro hlásili **7-dňové zablokovanie** namiesto 5-hodinového obnovenia po dosiahnutí týždenného základného limitu (Google potvrdil, že pri vysokom dopyte ide o zámerné správanie)
+- Kvóta je** zdieľané na úrovni účtu** — rovnaký účet Google v Antigravity IDE, CLI a OmniRoute zdieľa jednu kvótu
+- Každý účet Google má svoju vlastnú nezávislú kvótu — viacero účtov = viacero fondov kvót
+- Používatelia AI Pro hlásili** 7-dňové výluky** namiesto 5-hodinových resetov pri dosiahnutí týždennej základnej línie (Google potvrdil, že je to zámerné pre vysoký dopyt)
 
-**Keď je kvóta vášho účtu vyčerpaná**: OmniRoute automaticky zopakuje požiadavku s ďalším dostupným účtom v kombinovanej trase. Nie je potrebný žiadny manuálny zásah.
+**Keď je váš účet vyčerpaný** : OmniRoute sa automaticky pokúsi s ďalším dostupným účtom v kombinovanej trase. Nie je potrebný žiadny manuálny zásah.
 
 ---
 
@@ -261,16 +271,12 @@ OmniRoute pri väčšine účtov automaticky zabezpečuje zisťovanie projectId 
 
 ---
 
-## Stručný prehľad
+## Rýchla referencia
 
-| Úloha                   | Príkaz / URL                                                                                  |
-| ----------------------- | --------------------------------------------------------------------------------------------- |
-| Zmena regiónu účtu      | [Formulár Google na priradenie krajiny](https://policies.google.com/country-association-form) |
-| Prihlásenie cez agy CLI | `agy login`                                                                                   |
-| Kontrola projectId v DB | `SELECT email,project_id FROM provider_connections WHERE provider='agy'`                      |
-| Kontrola protokolov     | `podman logs omniroute 2>&1 \| grep projectId`                                                |
-| Obnovenie tokenu        | Ovládací panel → Poskytovatelia → agy → Kliknite na ikonu obnovenia                           |
-
----
-
-_Naposledy aktualizované: 2026-07-31. Založené na OmniRoute v3.8.50._
+| Úloha                       | Príkaz / URL                                                                              |
+| --------------------------- | ----------------------------------------------------------------------------------------- |
+| Zmeňte región účtu          | [Formulár združenia krajiny Google](https://policies.google.com/country-association-form) |
+| agy CLI prihlásenie         | `agy login`                                                                               |
+| Skontrolujte projectId v DB | `SELECT email,project_id FROM provider_connections WHERE provider='agy'`                  |
+| Skontrolujte denníky        | `podman logs omniroute 2>&1 \| grep projectId`                                            |
+| Obnoviť token               | Dashboard → Providers → agy → Kliknite na ikonu obnovenia                                 |

@@ -9,6 +9,8 @@
 import type { PlaygroundParams } from "./ParamSliders";
 import type { ReasoningControlSpec } from "./reasoningControlUtils";
 import { useTranslations } from "next-intl";
+import Select from "@/shared/components/Select";
+import Toggle from "@/shared/components/Toggle";
 
 interface ReasoningControlsProps {
   spec: ReasoningControlSpec;
@@ -23,55 +25,79 @@ function effortLabel(value: string): string {
 
 export default function ReasoningControls({ spec, params, setParams }: ReasoningControlsProps) {
   const t = useTranslations("playground");
-  if (!spec.show) return null;
+  if (!spec.show && !spec.persistentUnavailableReason) return null;
 
   function update<K extends keyof PlaygroundParams>(key: K, value: PlaygroundParams[K]) {
     setParams({ ...params, [key]: value });
   }
 
+  const persistentActive = Boolean(params.persistent && spec.supportsPersistent);
+
+  function togglePersistent() {
+    const nextPersistent = !params.persistent;
+    setParams({
+      ...params,
+      persistent: nextPersistent,
+      effort: nextPersistent ? "" : params.effort,
+    });
+  }
+
   return (
     <div className="flex flex-col gap-3">
-      <span className="text-xs font-medium text-text-muted uppercase tracking-wider">
+      <span className="ci-eyebrow" data-weight="medium">
         {t("reasoningLabel")}
       </span>
 
-      {/* Thinking toggle */}
-      <div className="flex items-center justify-between">
-        <label className="text-xs text-text-muted font-medium">{t("thinking")}</label>
-        <button
-          type="button"
-          role="switch"
-          aria-checked={params.thinking}
-          aria-label={t("thinking")}
-          onClick={() => update("thinking", !params.thinking)}
-          className={`relative inline-flex h-5 w-9 items-center rounded-full transition-colors focus:outline-none focus:ring-2 focus:ring-primary/30 ${
-            params.thinking ? "bg-primary" : "bg-neutral-300 dark:bg-neutral-600"
-          }`}
-        >
-          <span
-            className={`inline-block h-3.5 w-3.5 transform rounded-full bg-white shadow transition-transform ${
-              params.thinking ? "translate-x-4" : "translate-x-0.5"
-            }`}
-          />
-        </button>
-      </div>
+      {spec.show && (
+        <>
+          {/* Thinking toggle */}
+          <div className="flex items-center justify-between">
+            <span className="text-xs text-text-muted font-medium">{t("thinking")}</span>
+            <Toggle
+              size="sm"
+              checked={params.thinking}
+              ariaLabel={t("thinking")}
+              onChange={() => update("thinking", !params.thinking)}
+            />
+          </div>
 
-      {/* Effort selector */}
-      <div className="flex flex-col gap-1">
-        <label className="text-xs text-text-muted font-medium">{t("effort")}</label>
-        <select
-          value={params.effort}
-          onChange={(e) => update("effort", e.target.value)}
-          className="w-full text-xs bg-surface border border-border rounded px-2 py-1.5 focus:outline-none focus:ring-1 focus:ring-primary text-text-main"
-        >
-          <option value="">{t("effortDefault")}</option>
-          {spec.effortOptions.map((opt) => (
-            <option key={opt} value={opt}>
-              {effortLabel(opt)}
-            </option>
-          ))}
-        </select>
-      </div>
+          {/* Effort selector (native kit select: disabled when opt-in Persistent mode is active) */}
+          <Select
+            label={t("effort")}
+            value={persistentActive ? "" : params.effort}
+            onChange={(e) => setParams({ ...params, effort: e.target.value, persistent: false })}
+            nativeSize="xs"
+            disabled={persistentActive}
+          >
+            <option value="">{t("effortDefault")}</option>
+            {spec.effortOptions.map((opt) => (
+              <option key={opt} value={opt}>
+                {effortLabel(opt)}
+              </option>
+            ))}
+          </Select>
+        </>
+      )}
+
+      {/* Opt-in Persistent mode (24h): exposed ONLY when positive capability is verified */}
+      {spec.supportsPersistent && (
+        <div className="flex flex-col gap-1 pt-1 border-t border-border/60">
+          <div className="flex items-center justify-between">
+            <span className="text-xs text-text-muted font-medium">{t("persistentMode")}</span>
+            <Toggle
+              size="sm"
+              checked={Boolean(params.persistent)}
+              ariaLabel={t("persistentMode")}
+              onChange={togglePersistent}
+            />
+          </div>
+          <p className="text-xs leading-snug text-text-muted">{t("persistentModeHint")}</p>
+        </div>
+      )}
+
+      {!spec.supportsPersistent && spec.persistentUnavailableReason && (
+        <p className="text-xs leading-snug text-text-muted">{spec.persistentUnavailableReason}</p>
+      )}
     </div>
   );
 }

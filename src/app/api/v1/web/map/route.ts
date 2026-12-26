@@ -1,13 +1,17 @@
 import { z } from "zod";
 import { handleFirecrawlMap } from "@omniroute/open-sse/handlers/firecrawlMap.ts";
 import { errorResponse } from "@omniroute/open-sse/utils/error.ts";
-import {
-  extractApiKey,
-  getProviderCredentialsWithQuotaPreflight,
-  isValidApiKey,
-} from "@/sse/services/auth";
+import { getProviderCredentialsWithQuotaPreflight } from "@/sse/services/auth";
+import { enforceClientApiRouteAuth } from "@/shared/utils/clientApiRouteAuth";
 import { enforceApiKeyPolicy } from "@/shared/utils/apiKeyPolicy";
-import { isRequireApiKeyEnabled } from "@/shared/utils/featureFlags";
+import { recordUnpricedSpecialtyRequest } from "@/lib/usage/specialtyRequestAccounting";
+import { toCallLogApiKeyContext } from "@/lib/usage/callLogApiKeyContext";
+import {
+  isKeyScopeBlockedCredentials,
+  keyScopeBlockedResponse,
+  resolveKeyConnectionScope,
+  withoutKeyScopeBlocked,
+} from "@/sse/services/keyConnectionScope";
 import {
   validateBody,
   isValidationFailure,
@@ -18,10 +22,12 @@ import {
   rateLimitedProviderResponse,
 } from "@/app/api/v1/_shared/rateLimit";
 import { parseAndValidatePublicUrl } from "@/shared/network/outboundUrlGuard";
+import { WEB_FETCH_URL_MAX_LENGTH } from "@/shared/constants/formLimits";
 
 const mapSchema = z.object({
   url: z
     .string()
+    .max(WEB_FETCH_URL_MAX_LENGTH, `url must be at most ${WEB_FETCH_URL_MAX_LENGTH} characters`)
     .url()
     .refine((value) => {
       try {
@@ -49,6 +55,7 @@ export async function OPTIONS() {
 }
 
 export async function POST(request: Request) {
+  const startTime = Date.now();
   let rawBody: unknown;
   try {
     rawBody = await request.json();
@@ -60,24 +67,29 @@ export async function POST(request: Request) {
   if (isValidationFailure(validation))
     return errorResponse(400, formatValidationMessage(validation.error));
 
-  const apiKey = extractApiKey(request);
-  if (isRequireApiKeyEnabled() && !apiKey) return errorResponse(401, "Authentication required");
-  if (isRequireApiKeyEnabled() && apiKey && !(await isValidApiKey(apiKey))) {
-    return errorResponse(401, "Invalid API key");
-  }
+  // A valid key or a signed-in dashboard session passes (KEA-9515).
+  const authError = await enforceClientApiRouteAuth(request);
+  if (authError) return authError;
 
   const policy = await enforceApiKeyPolicy(request, "web-fetch");
   if (policy.rejection) return policy.rejection;
+  // GHSA-3w2r: Firecrawl connections stay inside the key's connection scope.
+  const scope = await resolveKeyConnectionScope(policy.apiKeyInfo);
+  if (scope.rejection) return scope.rejection;
 
   const excludedConnectionIds: string[] = [];
   for (let attempt = 0; attempt < 20; attempt++) {
-    const credentials = await getProviderCredentialsWithQuotaPreflight(
+    const selection = await getProviderCredentialsWithQuotaPreflight(
       "firecrawl",
       null,
+      scope.allowedConnections,
       null,
-      null,
-      { excludeConnectionIds: excludedConnectionIds }
+      { serviceKind: "webFetch", excludeConnectionIds: excludedConnectionIds }
     );
+    if (isKeyScopeBlockedCredentials(selection) && excludedConnectionIds.length === 0) {
+      return keyScopeBlockedResponse("firecrawl", selection);
+    }
+    const credentials = withoutKeyScopeBlocked(selection);
     if (isAllRateLimitedCredentials(credentials)) {
       return rateLimitedProviderResponse("firecrawl", credentials);
     }
@@ -112,6 +124,13 @@ export async function POST(request: Request) {
     if (payload?.success !== true || !Array.isArray(payload.links)) {
       return errorResponse(502, "Firecrawl Map returned an invalid response");
     }
+    await recordUnpricedSpecialtyRequest({
+      endpoint: "/v1/web/map",
+      provider: "firecrawl",
+      model: "map",
+      ...toCallLogApiKeyContext(policy.apiKeyInfo, credentials),
+      startTime,
+    });
     return Response.json(payload, { headers: CORS_HEADERS });
   }
   return errorResponse(

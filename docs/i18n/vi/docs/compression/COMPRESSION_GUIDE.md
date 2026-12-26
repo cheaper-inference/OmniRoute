@@ -30,95 +30,92 @@ Yêu cầu từ máy khách
 
 ---
 
-## Các chế độ nén
+## Chế độ nén
 
 ### Tắt
 
-Không áp dụng nén. Tất cả thông điệp được chuyển tiếp mà không thay đổi.
+Không áp dụng nén. Tất cả tin nhắn được truyền qua mà không thay đổi.
 
-### Chế độ nhẹ (tiết kiệm ~15%, độ trễ <1ms)
+### Chế độ Lite (~tiết kiệm 15%, độ trễ <1ms)
 
-Chế độ an toàn nhất — không thay đổi ngữ nghĩa, chỉ dọn dẹp định dạng:
+Chế độ an toàn nhất — dọn dẹp định dạng. Việc cắt ngắn kết quả công cụ của chế độ này gây mất dữ liệu, vì vậy đường dẫn mặc định (không có `allow-lossy`, `engine:lite` hoặc tùy chọn tham gia named-combo) chạy lite với
+`compressToolResults: false`: các kết quả công cụ trước đó được chuyển đến nhà cung cấp mà không thay đổi.
 
-| Kỹ thuật                 | Mô tả                                                  |
-| ------------------------ | ------------------------------------------------------ |
-| `collapseWhitespace`     | Gộp các dòng trống liên tiếp và khoảng trắng cuối dòng |
-| `dedupSystemPrompt`      | Loại bỏ các thông điệp hệ thống trùng lặp              |
-| `compressToolResults`    | Nén đầu ra dài dòng của công cụ/hàm                    |
-| `removeRedundantContent` | Loại bỏ các chỉ dẫn lặp lại                            |
-| `replaceImageUrls`       | Rút gọn URI dữ liệu hình ảnh base64                    |
+| Kỹ thuật                 | Mô tả                                                                                                             |
+| ------------------------ | ----------------------------------------------------------------------------------------------------------------- |
+| `collapseWhitespace`     | Gộp các dòng trống liên tiếp và khoảng trắng ở cuối                                                               |
+| `dedupSystemPrompt`      | Xóa các tin nhắn hệ thống trùng lặp                                                                               |
+| `compressToolResults`    | Cắt ngắn các kết quả công cụ trước đó theo giới hạn lite (gây mất dữ liệu: chỉ thực hiện khi có yêu cầu cho phép) |
+| `removeRedundantContent` | Loại bỏ các hướng dẫn lặp lại                                                                                     |
+| `replaceImageUrls`       | Rút ngắn URI dữ liệu hình ảnh base64                                                                              |
 
-**Phù hợp nhất cho:** Sử dụng thường xuyên, các quy trình làm việc yêu cầu độ an toàn cao.
+**Phù hợp nhất cho:** Sử dụng luôn bật, các quy trình quan trọng về an toàn.
 
-### Chế độ tiêu chuẩn (tiết kiệm ~30%)
+### Chế độ Standard (~tiết kiệm 30%)
 
-Lấy cảm hứng từ [Caveman](https://github.com/JuliusBrussee/caveman) — loại bỏ các từ đệm và cách diễn đạt dài dòng trong khi vẫn giữ nguyên ý nghĩa:
+Lấy cảm hứng từ [Caveman](https://github.com/JuliusBrussee/caveman) — loại bỏ các từ thừa và cách diễn đạt dài dòng trong khi vẫn giữ nguyên ý nghĩa:
 
-- Loại bỏ các từ đệm ("vui lòng", "tôi nghĩ", "về cơ bản", "thực ra")
-- Rút gọn các cụm từ dài dòng ("để nhằm mục đích" → "để", "do kết quả của" → "vì")
-- Loại bỏ cách diễn đạt rào đón lịch sự ("Bạn có phiền...", "Nếu bạn có thể...")
-- Hơn 30 quy tắc regex được tinh chỉnh cho prompt lập trình
+- Loại bỏ các từ thừa ("please", "I think", "basically", "actually")
+- Cô đọng các cụm từ dài dòng ("in order to" → "to", "as a result of" → "because")
+- Loại bỏ cách diễn đạt dè dặt mang tính lịch sự ("Would you mind...", "If you could possibly...")
+- Hơn 30 quy tắc regex được tinh chỉnh cho các prompt lập trình
 
-**Phù hợp nhất cho:** Quy trình lập trình hằng ngày, các nhóm chú trọng chi phí.
+**Phù hợp nhất cho:** Quy trình lập trình hằng ngày, các nhóm quan tâm đến chi phí.
 
-### Chế độ mạnh (tiết kiệm ~50%)
+### Chế độ Aggressive (~tiết kiệm 50%)
 
 Quản lý lịch sử thông minh cho các phiên làm việc dài:
 
-- **Giảm chi tiết thông điệp theo thời gian** — các thông điệp cũ hơn được nén dần
-- **Nén kết quả công cụ** — đầu ra dài của công cụ được cắt ngắn hoặc lược bỏ (các dòng đầu/cuối,
-  lọc dòng khớp, thu gọn khóa JSON)
-- **Cơ chế bảo vệ tính toàn vẹn cấu trúc** — đảm bảo các cặp `tool_use` + `tool_result` luôn nhất quán
-- **Nhận biết cửa sổ ngữ cảnh** — tuân thủ giới hạn token của từng mô hình
+- **Làm cũ tin nhắn** — các tin nhắn cũ hơn được nén dần
+- **Nén kết quả công cụ** — đầu ra công cụ dài bị cắt ngắn hoặc lược bỏ (các dòng đầu/cuối,
+  lọc theo dòng khớp, rút gọn khóa JSON)
+- **Bộ bảo vệ tính toàn vẹn cấu trúc** — đảm bảo các cặp `tool_use` + `tool_result` vẫn nhất quán
+- **Nhận biết cửa sổ ngữ cảnh** — tuân thủ giới hạn token theo từng mô hình
 
-**Phù hợp nhất cho:** Các phiên gỡ lỗi kéo dài, cơ sở mã lớn.
+**Phù hợp nhất cho:** Các phiên gỡ lỗi kéo dài, các cơ sở mã lớn.
 
-### Chế độ cực đại (tiết kiệm ~75%)
+### Chế độ Ultra (~tiết kiệm 75%)
 
-Mức nén tối đa cho các tình huống token mang tính quyết định:
+Nén tối đa cho các tình huống bị giới hạn token:
 
-- **Lược bỏ theo heuristic** — lược bỏ token trong văn bản dựa trên điểm số
-- **Bảo toàn cấu trúc** — các khối mã có hàng rào, mã nội tuyến, URL và định danh được
-  thay bằng dấu giữ chỗ rồi khôi phục nguyên văn, không bao giờ bị lược bỏ
-- **Tầng SLM tùy chọn** — một mô hình cục bộ nhỏ có thể tinh chỉnh quá trình lược bỏ khi được cấu hình
-- Độc lập với chế độ mạnh: không chạy quá trình giảm chi tiết thông điệp theo thời gian, nén kết quả công cụ
-  hoặc trình tóm tắt dự phòng (chỉ khi tầng SLM gặp lỗi thì lượt xử lý dự phòng mới có thể được chuyển qua
-  chế độ mạnh)
+- **Cắt tỉa theo heuristic** — cắt tỉa token trong phần văn bản dựa trên điểm số
+- **Bảo toàn cấu trúc** — các khối mã có rào, mã nội tuyến, URL và mã định danh được đánh dấu và ghép lại nguyên văn, không bao giờ bị cắt tỉa
+- **Tầng SLM tùy chọn** — một mô hình cục bộ nhỏ có thể tinh chỉnh việc cắt tỉa khi được cấu hình
+- Hoạt động độc lập với chế độ Aggressive: không thực hiện làm cũ tin nhắn, nén kết quả công cụ
+  hoặc bộ tóm tắt dự phòng (chỉ khi tầng SLM gặp lỗi mới có thể chuyển một lượt dự phòng qua
+  aggressive)
 
-**Phù hợp nhất cho:** Khi bạn liên tục chạm giới hạn ngữ cảnh.
+**Phù hợp nhất cho:** Khi bạn liên tục gặp giới hạn ngữ cảnh.
 
-### Chế độ RTK (phạm vi thượng nguồn 60-90%)
+### Chế độ RTK (phạm vi upstream 60-90%)
 
-Chế độ RTK được tối ưu hóa cho đầu ra dài dòng của công cụ xuất hiện trong các phiên tác nhân lập trình:
+Chế độ RTK được tối ưu hóa cho các đầu ra công cụ dài thường xuất hiện trong các phiên coding-agent:
 
 - Phát hiện các lớp lệnh/đầu ra như `git status`, `git diff`, `git log`, trình chạy kiểm thử,
-  bản dựng TypeScript/Vite/Webpack, ESLint/Biome/Prettier, hoạt động kiểm tra/cài đặt npm, nhật ký Docker, đầu ra hạ tầng
+  các bản build TypeScript/Vite/Webpack, ESLint/Biome/Prettier, npm audit/cài đặt, nhật ký Docker, đầu ra hạ tầng
   và đầu ra shell chung
-- Áp dụng các bộ lọc JSON từ `open-sse/services/compression/engines/rtk/filters/`
-- Nhập các bộ lọc theo schema RTK TOML v1 từ tệp `filters.toml` của dự án hoặc toàn cục, kèm quy trình xác thực
-  kiểm thử nội tuyến và kiểm soát theo mức độ tin cậy đối với tệp dự án
-- Đi kèm 55 bộ lọc tích hợp sẵn với các mẫu xác minh nội tuyến
-- Loại bỏ chuỗi điều khiển ANSI, thanh tiến trình, dòng lặp lại và nội dung nhiễu không hỗ trợ hành động
-- Giữ lại lỗi nghiêm trọng, lỗi, cảnh báo, tệp đã thay đổi, bản tóm tắt và phần cuối của đầu ra dài
-- Hỗ trợ bộ lọc dự án có kiểm soát theo mức độ tin cậy, bộ lọc toàn cục và khả năng khôi phục tùy chọn đầu ra thô đã được biên tập
+- Áp dụng các gói bộ lọc JSON từ `open-sse/services/compression/engines/rtk/filters/`
+- Nhập các bộ lọc lược đồ TOML RTK v1 từ các tệp `filters.toml` của dự án hoặc toàn cục, kèm xác thực
+  kiểm thử nội tuyến và kiểm soát độ tin cậy đối với các tệp dự án
+- Cung cấp 56 bộ lọc tích hợp sẵn cùng các mẫu xác minh nội tuyến
+- Loại bỏ chuỗi điều khiển ANSI, thanh tiến trình, các dòng lặp lại và nhiễu không thể hành động
+- Giữ lại các lỗi thất bại, lỗi, cảnh báo, tệp đã thay đổi, bản tóm tắt và phần cuối của đầu ra dài
+- Hỗ trợ các bộ lọc dự án được kiểm soát độ tin cậy, bộ lọc toàn cục và tùy chọn khôi phục đầu ra thô đã biên tập
 
-**Phù hợp nhất cho:** Các phiên tác nhân có bản ghi shell, bản dựng, kiểm thử, git, grep và đầu ra tệp.
+**Phù hợp nhất cho:** Các phiên agent có bản ghi shell, build, kiểm thử, git, grep và đầu ra tệp.
 
-### Chế độ xếp chồng (phạm vi đủ điều kiện 78-95%)
+### Chế độ Stacked (phạm vi đủ điều kiện 78-95%)
 
-Chế độ xếp chồng chạy nhiều công cụ nén theo một thứ tự xác định. Quy trình mặc định là:
+Chế độ Stacked chạy nhiều công cụ nén theo một thứ tự xác định. Quy trình mặc định là:
 
 ```txt
 RTK -> Caveman
 ```
 
-Thứ tự đó trước tiên thu gọn đầu ra terminal/công cụ, sau đó áp dụng phép cô đọng ngữ nghĩa Caveman cho
-phần prompt ngôn ngữ tự nhiên còn lại. Có thể cấu hình các quy trình xếp chồng trên toàn cục hoặc thông qua
-các combo nén được gán cho combo định tuyến.
+Thứ tự này trước tiên giữ cho đầu ra terminal/công cụ ở dạng cô đọng, sau đó áp dụng phép cô đọng ngữ nghĩa của Caveman
+cho prompt ngôn ngữ tự nhiên còn lại. Các quy trình Stacked có thể được cấu hình toàn cục hoặc thông qua các tổ hợp nén được gán cho các tổ hợp định tuyến.
 
-**Phù hợp nhất cho:** Ngữ cảnh hỗn hợp có nhật ký công cụ lớn cùng với chỉ dẫn của con người hoặc bản tóm tắt của trợ lý.
-
----
+**Phù hợp nhất cho:** Ngữ cảnh hỗn hợp với nhật ký công cụ lớn cùng hướng dẫn của con người hoặc bản tóm tắt của assistant.
 
 ## Phép tính mức tiết kiệm từ nguồn thượng nguồn
 
@@ -190,14 +187,15 @@ Với Stacked:            10K-2.5K token được gửi     (phạm vi RTK+Cavem
 
 Đi tới `Dashboard → Context & Cache`:
 
-- **Caveman** — lựa chọn chế độ, gói ngôn ngữ, xem trước và các giá trị mặc định toàn cục
-- **RTK** — xem trước bộ lọc lệnh, cài đặt an toàn RTK và danh mục bộ lọc
-- **Compression Combos** — các pipeline engine có tên được gán cho các combo định tuyến
-- **Auto-Trigger Threshold** — tự động kích hoạt tính năng nén khi số lượng token vượt quá ngưỡng
+- **Caveman** — lựa chọn chế độ, gói ngôn ngữ, bản xem trước và các mặc định toàn cục
+- **RTK** — bản xem trước bộ lọc lệnh, cài đặt an toàn RTK và danh mục bộ lọc
+- **Compression Combos** — các pipeline engine được đặt tên và gán cho các combo định tuyến
+- **Auto-Trigger Threshold** — tự động bật tính năng nén khi số lượng token vượt quá ngưỡng
 
-### Ghi đè theo từng combo
+### Ghi đè theo combo
 
-Trong `Dashboard → Context & Cache → Compression Combos`, hãy gán một combo nén cho một combo định tuyến:
+Trong `Dashboard → Context & Cache → Compression Combos`, hãy gán một combo nén cho một
+combo định tuyến:
 
 ```txt
 Combo: "free-tier-fallback"
@@ -208,31 +206,54 @@ Combo: "free-tier-fallback"
     2. if/qwen3.8-max-preview
 ```
 
-Điều này cho phép bạn sử dụng cơ chế nén xếp chồng trên các nhà cung cấp miễn phí/lập trình, trong khi vẫn duy trì chế độ lite trên các gói đăng ký trả phí.
+Điều này cho phép bạn sử dụng tính năng nén theo tầng với các nhà cung cấp gói miễn phí/lập trình,
+đồng thời giữ chế độ lite trên các gói thuê bao trả phí.
 
-Việc gán "Ghi đè theo từng combo" này là một tùy chọn điều khiển khác với tùy chọn ghi đè **chế độ nén của combo định tuyến** (Default/Off/Lite/Standard/Aggressive/Ultra/Codex Responses — schema của trường này cũng chấp nhận `rtk`, `stacked` và `omniglyph`) — tùy chọn ghi đè đó không chọn một pipeline combo nén có tên; nó chỉ thiết lập trường `compressionMode` được `resolveCompressionPlan` sử dụng. Có thể thiết lập tùy chọn này trên thẻ combo (`Dashboard → Combos`) hoặc, kể từ #6760, cho từng combo định tuyến trong danh sách "Assign to routing" tại `Dashboard → Context & Cache → Compression Combos`, ngay bên cạnh hộp kiểm gán pipeline được mô tả ở trên. Cả hai giao diện đều lưu thông qua cùng một endpoint `PUT /api/combos/{id}`.
+Việc gán **Per-Combo Override** này là một điều khiển khác với phần ghi đè **routing-combo compression
+mode** (Default/Off/Lite/Standard/Aggressive/Ultra/Codex Responses — schema của trường này cũng chấp
+nhận `rtk`, `stacked` và `omniglyph`) — phần ghi đè đó không chọn một pipeline compression-combo có tên;
+nó chỉ đặt trường `compressionMode` được `resolveCompressionPlan` tham chiếu. Có thể đặt phần này
+trên thẻ combo (`Dashboard → Combos`) hoặc, kể từ #6760, cho từng combo định tuyến trong danh sách
+"Assign to routing" trên `Dashboard → Context & Cache → Compression Combos`, ngay cạnh checkbox gán
+pipeline được mô tả ở trên. Cả hai giao diện đều lưu thông qua cùng một endpoint
+`PUT /api/combos/{id}`.
 
-### Ghi đè theo từng yêu cầu
+### Ghi đè theo yêu cầu
 
-Gửi header yêu cầu `x-omniroute-compression` để ghi đè kế hoạch nén cho một yêu cầu riêng lẻ. Header này có mức ưu tiên cao nhất — nó được ưu tiên hơn tùy chọn ghi đè của combo định tuyến, hồ sơ đang hoạt động, cơ chế tự động kích hoạt và giá trị Default trên bảng điều khiển. Các giá trị không xác định sẽ bị bỏ qua (yêu cầu không bao giờ bị từ chối), và công tắc chính toàn cục vẫn kiểm soát mọi thứ: khi tính năng nén bị tắt trên toàn cục, header không thể bật tính năng này. Các giá trị:
+Gửi header yêu cầu `x-omniroute-compression` để ghi đè kế hoạch nén cho một yêu cầu duy nhất. Header
+này có mức ưu tiên cao nhất — nó được ưu tiên hơn phần ghi đè combo định tuyến, profile đang hoạt động,
+tính năng tự động kích hoạt và giá trị Default trong panel. Các giá trị không xác định sẽ bị bỏ qua
+(yêu cầu không bao giờ bị từ chối), đồng thời công tắc chính toàn cục vẫn kiểm soát tất cả: khi tính
+năng nén bị tắt trên toàn cục, header không thể bật tính năng này. Các giá trị:
 
-| Giá trị       | Hiệu ứng                                                                                                                            |
-| ------------- | ----------------------------------------------------------------------------------------------------------------------------------- |
-| `off`         | Không nén yêu cầu này.                                                                                                              |
-| `default`     | Hồ sơ Default được xác định từ bảng điều khiển (bỏ qua hồ sơ đang hoạt động). Các engine gây mất dữ liệu sẽ bị tắt.                 |
-| `safe`        | Tương tự như khi bỏ qua header: chỉ khử trùng lặp và thu gọn khoảng trắng.                                                          |
-| `allow-lossy` | Giữ nguyên kế hoạch của người vận hành cho yêu cầu này, bao gồm bản tóm tắt, bộ lọc mức độ liên quan và các thao tác viết lại kiểu. |
-| `engine:<id>` | Một engine duy nhất khi được bật, ví dụ: `engine:rtk`. Đây là tùy chọn bật riêng engine đó cho từng yêu cầu.                        |
-| `<combo>`     | Một combo có tên, trước tiên được đối chiếu theo tên (không phân biệt chữ hoa chữ thường), sau đó theo id.                          |
+| Giá trị       | Hiệu ứng                                                                                                               |
+| ------------- | ---------------------------------------------------------------------------------------------------------------------- |
+| `off`         | Không nén cho yêu cầu này.                                                                                             |
+| `default`     | Profile Default được suy ra từ panel (bỏ qua profile đang hoạt động). Các engine gây mất dữ liệu vẫn bị tắt.           |
+| `safe`        | Giống như khi không cung cấp header.                                                                                   |
+| `allow-lossy` | Giữ lại kế hoạch operator của yêu cầu này, bao gồm các bản tóm tắt, bộ lọc mức độ liên quan và các phép viết lại kiểu. |
+| `engine:<id>` | Một engine duy nhất khi được bật, ví dụ `engine:rtk`. Đây là cách opt-in theo yêu cầu cho engine đó.                   |
+| `<combo>`     | Một combo có tên, được khớp trước theo tên (không phân biệt chữ hoa chữ thường), sau đó theo id.                       |
 
-Nếu không có `allow-lossy`, `engine:<id>` hoặc một combo có tên, các engine gây mất dữ liệu sẽ không được áp dụng. Yêu cầu vẫn được khử trùng lặp theo phiên và thu gọn khoảng trắng khi tính năng nén được bật.
+Nếu không có `allow-lossy`, `engine:<id>` hoặc combo có tên, các engine gây mất dữ liệu sẽ không được
+áp dụng. Khi Default gây mất dữ liệu, tính năng tự động kích hoạt hoặc phần ghi đè định tuyến bị hạ
+cấp, OmniRoute vẫn giữ lại các bước không gây mất dữ liệu đã được nhận diện từ pipeline theo tầng
+được cấu hình, theo đúng thứ tự đã cấu hình. Hệ thống chỉ chuyển về
+`session-dedup → lite` khi không còn bước không gây mất dữ liệu nào đã cấu hình.
 
-Kế hoạch đã áp dụng được phản hồi lại trong header phản hồi `X-OmniRoute-Compression: <mode>; source=<source>`, trong đó `<source>` là một trong các giá trị `request-header`, `routing-override`, `active-profile`, `auto-trigger`, `default` hoặc `off`.
+Bản xem trước **Effective pipeline** của panel Settings hiển thị kế hoạch thông thường được lưu
+tại thời điểm hiện tại. Khi tính năng tự động kích hoạt có thể chạy, bản xem trước tương tự cũng
+hiển thị pipeline hiệu lực có điều kiện của tính năng này để việc phân giải trong panel và runtime
+không có header luôn nhất quán.
+
+Kế hoạch được áp dụng sẽ được phản hồi trong header `X-OmniRoute-Compression: <mode>; source=<source>`,
+trong đó `<source>` là một trong các giá trị `request-header`, `routing-override`, `active-profile`,
+`auto-trigger`, `default` hoặc `off`.
 
 ### API
 
 ```bash
-# Lấy cài đặt nén
+# Nhận cài đặt nén
 curl http://localhost:20128/api/settings/compression
 
 # Cập nhật cài đặt nén
@@ -243,12 +264,12 @@ curl -X PUT http://localhost:20128/api/settings/compression \
 # Xem trước một payload RTK/stacked cụ thể
 curl -X POST http://localhost:20128/api/compression/preview \
   -H "Content-Type: application/json" \
-  -d '{"mode":"rtk","messages":[{"role":"tool","content":"npm test output here"}]}'
+  -d '{"mode":"rtk","messages":[{"role":"tool","content":"đầu ra npm test tại đây"}]}'
 
 # Liệt kê các gói bộ lọc RTK
 curl http://localhost:20128/api/context/rtk/filters
 
-# Kiểm thử RTK trực tiếp với metadata lệnh tùy chọn
+# Kiểm thử trực tiếp RTK với siêu dữ liệu lệnh tùy chọn
 curl -X POST http://localhost:20128/api/context/rtk/test \
   -H "Content-Type: application/json" \
   -d '{"command":"npm test","text":"FAIL tests/example.test.ts\nError: boom"}'
@@ -275,7 +296,7 @@ mật khẩu, token và thông tin bí mật trước khi bất kỳ thứ gì �
 
 ## Thống kê nén
 
-Mỗi yêu cầu được nén đều bao gồm số liệu thống kê trong nhật ký máy chủ:
+Mọi yêu cầu nén đều bao gồm số liệu thống kê trong nhật ký máy chủ:
 
 ```json
 {
@@ -313,38 +334,26 @@ Chế độ RTK được lấy cảm hứng từ **[RTK - Rust Token Killer](htt
 
 ---
 
-## Các hệ thống nén nâng cao
+## Hệ thống nén tiên tiến
 
-Ngoài 7 chế độ được mô tả ở trên (mã nguồn cũng chấp nhận các chế độ `codex-responses` và
-`omniglyph`, nhưng hướng dẫn này không đề cập đến chúng), các phần dưới đây trình bày những tính năng
-hoạt động bên trong hoặc song song với các chế độ đó: Nén kết quả công cụ và Lão hóa lũy tiến
-là bước 1 và 2 của công cụ nén mạnh (chế độ Mạnh và một bước `aggressive` trong
-pipeline xếp chồng), Pipeline xếp chồng là cách chế độ Xếp chồng vận hành, Nén nhận biết bộ nhớ đệm
-hạ cấp `aggressive` và `ultra` xuống `standard` đối với các nhà cung cấp có hỗ trợ bộ nhớ đệm khi tính năng nén
-được bật, còn Chế độ đầu ra Caveman và Kiểu đầu ra là các chỉ dẫn lời nhắc hệ thống tùy chọn tham gia,
-mặc định bị tắt, dùng để định hình đầu ra của mô hình thay vì nén yêu cầu.
+Ngoài 7 chế độ được mô tả ở trên (nguồn cũng chấp nhận các chế độ `codex-responses` và `omniglyph` mà hướng dẫn này không đề cập đến), các phần bên dưới bao gồm các tính năng hoạt động bên trong hoặc bên cạnh các chế độ đó: Nén kết quả công cụ và Lão hóa lũy tiến là bước 1 và 2 của công cụ tích cực (Chế độ linh hoạt và bước `aggressive` của đường ống xếp chồng), Đường ống xếp chồng là cách chạy chế độ Xếp chồng, Nén nhận biết bộ đệm hạ cấp `aggressive` và `ultra` xuống `standard` đối với các nhà cung cấp bộ nhớ đệm trong khi nén bật, Chế độ đầu ra Caveman và Kiểu đầu ra là các hướng dẫn chọn tham gia của lời nhắc hệ thống, tắt theo mặc định, định hình đầu ra của mô hình thay vì nén yêu cầu.
 
-### Nén nhận biết bộ nhớ đệm
+### Nén nhận biết bộ đệm
 
-Một số nhà cung cấp (như Anthropic với tính năng lưu lời nhắc vào bộ nhớ đệm) hỗ trợ **lưu lời nhắc vào bộ nhớ đệm**,
-cho phép họ lưu các phần của lời nhắc vào bộ nhớ đệm để giảm chi phí và độ trễ. Khi
-tính năng lưu vào bộ nhớ đệm được bật, việc nén mạnh thực sự có thể **làm giảm** hiệu năng
-vì nó thay đổi các token đã lưu trong bộ nhớ đệm, khiến bộ nhớ đệm mất hiệu lực.
+Một số nhà cung cấp (như Anthropic với bộ nhớ đệm nhanh chóng) hỗ trợ** bộ nhớ đệm nhanh chóng** , cho phép họ lưu vào bộ nhớ đệm các phần của lời nhắc để giảm chi phí và độ trễ. Khi bộ nhớ đệm được bật, tính năng nén mạnh mẽ thực sự có thể** đau** hiệu suất vì nó thay đổi mã thông báo được lưu trong bộ đệm, làm mất hiệu lực bộ đệm.
 
-Mô-đun `cachingAware.ts` giải quyết vấn đề này bằng cách **phát hiện ngữ cảnh lưu vào bộ nhớ đệm** và
-**điều chỉnh chiến lược nén** cho phù hợp.
+Mô-đun `cachingAware.ts` giải quyết vấn đề này bằng cách** phát hiện bối cảnh bộ nhớ đệm** Và** điều chỉnh chiến lược nén** tương ứng.
 
-#### Cách hoạt động
+#### Nó hoạt động như thế nào
 
-1. **Phát hiện ngữ cảnh lưu vào bộ nhớ đệm** — Quét phần thân yêu cầu để tìm các dấu hiệu `cache_control`
-2. **Xác định nhà cung cấp có hỗ trợ bộ nhớ đệm** — Kiểm tra xem nhà cung cấp mục tiêu có hỗ trợ lưu vào bộ nhớ đệm hay không
-3. **Điều chỉnh chiến lược** — Hạ cấp `aggressive`/`ultra` xuống `standard` đối với các nhà cung cấp có hỗ trợ bộ nhớ đệm
-4. **Bỏ qua lời nhắc hệ thống** — Lời nhắc hệ thống thường được lưu vào bộ nhớ đệm, vì vậy không nén chúng
+1. **Phát hiện bối cảnh bộ nhớ đệm** — Quét phần thân yêu cầu để tìm các điểm đánh dấu `cache_control`
+2. **Xác định nhà cung cấp bộ nhớ đệm** — Kiểm tra xem nhà cung cấp mục tiêu có hỗ trợ bộ đệm không
+3. **Điều chỉnh chiến lược** — Hạ cấp `aggressive`/`ultra` xuống `standard` dành cho nhà cung cấp bộ nhớ đệm
+4. **Bỏ qua lời nhắc hệ thống** — Lời nhắc hệ thống thường được lưu vào bộ nhớ đệm, vì vậy đừng nén chúng
 
-Trình trợ giúp chiến lược cũng trả về cờ `deterministicOnly`, nhưng trình tạo kế hoạch chỉ sử dụng
-chiến lược — hiện tại không có thành phần hạ nguồn nào đọc cờ này.
+Trình trợ giúp chiến lược cũng trả về cờ `deterministicOnly`, nhưng trình xây dựng kế hoạch chỉ sử dụng chiến lược — không có gì ở phía dưới đọc cờ ngày hôm nay.
 
-#### Ví dụ mã
+#### Ví dụ về mã
 
 ```ts
 import {
@@ -355,7 +364,7 @@ import {
 const body = {
   model: "anthropic/claude-sonnet-4.5",
   messages: [{ role: "user", content: "Hello" }],
-  cache_control: { type: "ephemeral" }, // ← Dấu hiệu bộ nhớ đệm
+  cache_control: { type: "ephemeral" }, // ← Cache marker
 };
 
 const ctx = detectCachingContext(body, { provider: "anthropic" });
@@ -367,28 +376,25 @@ const strategy = getCacheAwareStrategy("aggressive", ctx);
 
 #### Khi nào nên sử dụng
 
-Tính năng nén nhận biết bộ nhớ đệm **luôn được bật** — không cần cấu hình. Tính năng này được kích hoạt bất cứ khi nào
-tính năng nén được bật và nhà cung cấp mục tiêu hỗ trợ lưu lời nhắc vào bộ nhớ đệm (Anthropic, OpenAI,
-v.v.); các dấu hiệu `cache_control` tường minh không bắt buộc — chỉ riêng việc sử dụng một nhà cung cấp có hỗ trợ bộ nhớ đệm
-đã kích hoạt việc hạ cấp, còn chỉ riêng các dấu hiệu thì không bao giờ kích hoạt (tính năng phát hiện dấu hiệu cung cấp dữ liệu cho phép đo từ xa về bộ nhớ đệm,
-không phải cho quyết định chiến lược).
+Nén nhận biết bộ đệm là** luôn bật** — không cần cấu hình. Nó khởi động bất cứ khi nào quá trình nén được bật và nhà cung cấp mục tiêu hỗ trợ bộ nhớ đệm nhanh chóng (Anthropic, OpenAI, v.v.); Không bắt buộc phải có các điểm đánh dấu `cache_control` rõ ràng — một mình nhà cung cấp bộ nhớ đệm kích hoạt việc hạ cấp và chỉ riêng các điểm đánh dấu thì không bao giờ làm được (việc phát hiện điểm đánh dấu cung cấp dữ liệu đo từ xa về bộ nhớ đệm chứ không phải quyết định chiến lược).
 
-### Lão hóa lũy tiến
+OpenRouter được tính là nhà cung cấp bộ nhớ đệm chỉ dành cho các mô hình `anthropic/*` : Yêu cầu mã Claude giữ các điểm dừng `cache_control` của chúng (tối đa là 4) và bộ bảo vệ bảo vệ tiền tố, trong khi mọi họ OpenRouter khác (`openai/`, `google/`, `qwen/`, …) vẫn bị loại bỏ và không được bảo vệ.
 
-Các cuộc hội thoại dài tích lũy nhiều lượt tin nhắn, nhưng các lượt cũ trở nên ít
-liên quan hơn. Mô-đun `progressiveAging.ts` **làm suy giảm tin nhắn theo khoảng cách lượt**
-(khoảng cách được đo từ cuối cuộc hội thoại). Với các giá trị mặc định được phát hành
-(`verbatim: 2, light: 2, moderate: 3`):
+#### Tính ổn định của tiền tố (điểm dừng cuộn)
 
-- **2 lượt gần nhất (khoảng cách ≤ 2)**: Được giữ nguyên văn
-- **Khoảng cách 3**: Nén kiểu người tiền sử (loại bỏ từ thừa)
-- **Khoảng cách 4+**: Tin nhắn của trợ lý được tóm tắt; tin nhắn của người dùng được rút gọn còn dòng
-  đầu tiên, giới hạn ở 120 ký tự; các vai trò khác được giữ nguyên. Prompt hệ thống, các tin nhắn đã
-  được xử lý theo tuổi và tin nhắn mới nhất của người dùng luôn được giữ nguyên văn bất kể khoảng cách.
-  Không có nội dung nào bị loại bỏ hoàn toàn, và dải `light`
-  không thể đạt tới với các giá trị mặc định được phân phối (`light` bằng `verbatim`).
+Nhà cung cấp khớp tiền tố được lưu trong bộ nhớ đệm theo nội dung, không phải theo vị trí của điểm dừng — mà điểm dừng quyết định tiền tố nào được lưu vào bộ nhớ đệm** tất cả** . Khi khách hàng di chuyển điểm dừng của nó mỗi lượt ( Mã Claude đánh dấu thông báo từ thứ hai đến cuối cùng), một biến đổi hoạt động khác nhau trên khối được đánh dấu sẽ tạo ra phần nội dung có các thông báo ban đầu thay đổi khi điểm đánh dấu tiến lên. Sau đó, nhà cung cấp chỉ khớp với điểm dừng cuối cùng vẫn khớp với — thường là lời nhắc của hệ thống — và lập hóa đơn lại mọi thứ sau đó.
 
-#### Ví dụ mã
+Compression therefore has to stay a **pure function of the content**: `cache_control` is metadata that is carried through untouched, never a reason to skip a block. That rule binds the per-message engines; `session-dedup` (content already sent this session), `read-lifecycle` (only after a later read/write touches the same path) and progressive aging (turn distance) are not functions of the message alone, which is why those ids are outside the deterministic memo whitelist (`open-sse/services/compression/resultMemo.ts:59`). `open-sse/services/compression/engines/rtk/index.ts` compresses a marked `tool_result` exactly like an unmarked one for this reason (regression: `tests/unit/compression/rtk-cache-control-preserve.test.ts`), and the live zone (`liveZone.ts`) enforces the same rule one level up by reusing a frozen, byte-stable prefix and overlaying only the current request's markers.
+
+### Lão hóa tiến bộ
+
+Những cuộc trò chuyện dài sẽ tích lũy nhiều lượt nhắn tin, nhưng những lượt cũ hơn sẽ trở nên ít liên quan hơn. mô-đun `progressiveAging.ts`** làm suy giảm tin nhắn theo khoảng cách lần lượt** (khoảng cách được đo từ khi kết thúc cuộc trò chuyện). Với các giá trị mặc định được vận chuyển (`verbatim: 2, light: 2, moderate: 3`):
+
+- **2 lượt cuối (khoảng cách ≤ 2)** : Được giữ nguyên văn
+- **Khoảng cách 3** : Nén Caveman (loại bỏ phụ)
+- **Khoảng cách 4 +** : Tóm tắt tin nhắn trợ lý; tin nhắn của người dùng giảm xuống dòng đầu tiên, giới hạn ở 120 ký tự; các vai trò khác không bị ảnh hưởng. Lời nhắc của hệ thống, tin nhắn cũ và tin nhắn mới nhất của người dùng luôn được giữ nguyên nguyên văn bất kể khoảng cách. Không có gì bị loại bỏ hoàn toàn và không thể truy cập được dải `light` với các giá trị mặc định được vận chuyển (`light` bằng `verbatim`).
+
+#### Ví dụ về mã
 
 ```ts
 import { applyAging } from "@omniroute/open-sse/services/compression/progressiveAging";
@@ -397,67 +403,47 @@ const messages = [
   { role: "system", content: "You are a helpful assistant" },
   { role: "user", content: "What is 2+2?" },
   { role: "assistant", content: "4" },
-  // ... thêm 50 lượt nữa ...
+  // ... 50 more turns ...
 ];
 
 const { messages: aged, saved } = applyAging(messages, {
-  verbatim: 3, // 3 lượt gần nhất: giữ nguyên văn
-  light: 8, // khoảng cách <= 8: nén nhẹ
-  moderate: 20, // khoảng cách <= 20: nén kiểu người tiền sử
-  fullSummary: 5, // kiểu dữ liệu yêu cầu, nhưng mã phân dải không đọc giá trị này
-  // khoảng cách > 20: được tóm tắt (trợ lý) / giữ lại dòng đầu tiên (người dùng)
+  verbatim: 3, // last 3 turns: verbatim
+  light: 8, // distance <= 8: lite compression
+  moderate: 20, // distance <= 20: caveman compression
+  fullSummary: 5, // required by the type, not read by the banding code
+  // distance > 20: summarized (assistant) / first line kept (user)
 });
 
-// saved = số token đã tiết kiệm
+// saved = number of tokens saved
 ```
 
-#### Khi nào nên dùng
+#### Khi nào nên sử dụng
 
-Tiến trình lão hóa **luôn được bật** cho chế độ `aggressive` — đây là bước 2 của
-`compressAggressive()`. Chế độ Ultra không chạy tiến trình này. Nó đặc biệt hiệu quả cho:
+Lão hóa tiến triển là** luôn bật** đối với chế độ `aggressive` — đây là bước 2 của `compressAggressive()`. Chế độ Ultra không chạy nó. Nó đặc biệt hiệu quả đối với:
 
-- Các phiên lập trình kéo dài
-- Các cuộc trò chuyện diễn ra trong nhiều ngày
-- Quy trình tác tử với nhiều lần gọi công cụ
+- Phiên mã hóa chạy dài
+- Cuộc trò chuyện nhiều ngày
+- Quy trình công việc đại lý với nhiều lệnh gọi công cụ
 
-### Chế độ đầu ra kiểu người tiền sử
+### Chế độ đầu ra Caveman
 
-Chế độ đầu ra kiểu người tiền sử thêm **chỉ dẫn vào prompt hệ thống** để yêu cầu chính mô hình
-tạo đầu ra ngắn gọn — mức `lite` yêu cầu câu trả lời súc tích nhưng vẫn giữ câu hoàn chỉnh, `full`
-yêu cầu mô hình "trả lời ngắn gọn như người tiền sử thông minh", còn `ultra` yêu cầu đầu ra kiểu điện tín;
-các chỉ dẫn chỉ mang tính yêu cầu, không thể đảm bảo kết quả. Các yêu cầu nhận được chúng thông qua
-`applyOutputStyles()` (`open-sse/services/compression/outputStyles/apply.ts`):
-trước tiên, `open-sse/handlers/chatCore.ts` phân giải lựa chọn bằng lớp tương thích ngược
-(`resolveOutputStyleSelection()` trong
-`open-sse/services/compression/outputStyles/backCompat.ts`); khi `outputStyles`
-trống, lớp này ánh xạ `cavemanOutputMode` đang bật sang kiểu đầu ra `terse-prose` ở
-mức `cavemanOutputMode.intensity` (xem phần Tương thích ngược bên dưới); lựa chọn `outputStyles`
-không trống được sử dụng nguyên trạng, khi đó `cavemanOutputMode.enabled` và `intensity` không còn
-tác dụng, trong khi nút bật/tắt `autoClarity` của nó vẫn được áp dụng. `outputMode.ts` chứa
-các văn bản chỉ dẫn (`CAVEMAN_INSTRUCTION_BY_LANGUAGE`), cơ chế bỏ qua theo nội dung và
-hàm hỗ trợ vị trí mà quá trình chèn sử dụng; trình chèn `applyCavemanOutputMode()` của chính nó không có
-thành phần gọi nào trong môi trường production.
+Chế độ đầu ra Caveman bổ sung** hướng dẫn nhắc nhở hệ thống** yêu cầu chính mô hình cung cấp đầu ra ngắn gọn — cấp độ `lite` yêu cầu các câu trả lời ngắn gọn giữ nguyên các câu đầy đủ, `full` yêu cầu mô hình "trả lời ngắn gọn như người tiền sử thông minh" và `ultra` yêu cầu đầu ra bằng điện báo; hướng dẫn chỉ yêu cầu, họ không thể đảm bảo điều đó. Các yêu cầu nhận chúng thông qua `applyOutputStyles()` (`open-sse/services/compression/outputStyles/apply.ts`): `open-sse/handlers/chatCore.ts` trước tiên giải quyết lựa chọn bằng shim tương thích ngược (`resolveOutputStyleSelection()` trong `open-sse/services/compression/outputStyles/backCompat.ts`), trong khi `outputStyles` trống, ánh xạ `cavemanOutputMode` đã bật sang kiểu đầu ra `terse-prose` tại `cavemanOutputMode.intensity` (xem Back-compat bên dưới); một lựa chọn `outputStyles` không trống được sử dụng nguyên trạng và `cavemanOutputMode.enabled` và `intensity` khi đó không có hiệu lực, trong khi chuyển đổi `autoClarity` của nó vẫn được áp dụng. `outputMode.ts` chứa các văn bản hướng dẫn (`CAVEMAN_INSTRUCTION_BY_LANGUAGE`), bỏ qua nội dung và trình trợ giúp vị trí mà tính năng tiêm sử dụng; kim phun `applyCavemanOutputMode()` của riêng nó không có lệnh gọi sản xuất.
 
-#### Cách hoạt động
+#### Nó hoạt động như thế nào
 
-Chế độ này không nén đầu vào. Nó thêm một khối chỉ dẫn vào prompt hệ thống
-(xem phần Cách hoạt động của việc chèn bên dưới), và mọi chế độ nén đầu vào được chọn cho yêu cầu
-vẫn chạy sau đó trên phần nội dung hiện đã chứa khối này. Trước mệnh đề giới hạn dùng chung
-ở cuối mỗi mức, mức `full` bằng tiếng Anh có nội dung:
+Chế độ này không nén đầu vào. Nó thêm một khối lệnh vào dấu nhắc hệ thống (xem Cách hoạt động của tính năng chèn bên dưới) và mọi chế độ nén đầu vào được chọn cho yêu cầu vẫn chạy sau đó, trên phần thân hiện mang khối đó. Trước mệnh đề ranh giới chung mà mọi cấp độ đều kết thúc, cấp độ `full` tiếng Anh có nội dung:
 
-> "Trả lời ngắn gọn như người tiền sử thông minh. Bỏ mạo từ (a/an/the), từ thừa (just/really/basically/actually/simply), lời xã giao, cách diễn đạt dè dặt. Có thể dùng câu không hoàn chỉnh. Dùng từ đồng nghĩa ngắn (big thay vì extensive, fix thay vì implement). Giữ nguyên toàn bộ nội dung kỹ thuật, mã, lỗi, URL và định danh."
+> "Trả lời ngắn gọn như người thượng cổ thông minh. Bỏ bài viết (a/an/the), phụ (just/really/basically/actually/simply), lời nói vui, phòng ngừa rủi ro. Đoạn OK. Từ đồng nghĩa ngắn (lớn không mở rộng, sửa lỗi không triển khai). Giữ tất cả nội dung kỹ thuật, mã, lỗi, URLs, số nhận dạng chính xác."
 
-Chế độ này đặc biệt phù hợp với:
+Điều này đặc biệt hiệu quả đối với:
 
-- Sinh mã (đầu ra súc tích hơn = ít token hơn)
-- Hỏi đáp nhanh (không cần giải thích dài dòng)
+- Tạo mã (đầu ra terser = ít mã thông báo hơn)
+- Hỏi đáp nhanh (không cần giải thích phức tạp)
 - Xử lý hàng loạt (tối đa hóa thông lượng)
 
-#### Khi nào nên dùng
+#### Khi nào nên sử dụng
 
-Chế độ đầu ra kiểu người tiền sử là **tùy chọn chủ động bật**. Khi tính năng nén đang bật (`enabled: true`, nút bật/tắt chính
-trên trang Compression Settings), hãy bật chế độ này bằng `cavemanOutputMode.enabled`; `intensity`
-chọn `lite`, `full` hoặc `ultra`:
+Chế độ đầu ra Caveman là** chọn tham gia** . Khi bật tính năng nén (`enabled: true`, nút bật tắt chính trên trang Cài đặt nén), hãy bật tính năng này bằng `cavemanOutputMode.enabled`; `intensity` chọn `lite`, `full` hoặc `ultra`:
 
 ```json
 {
@@ -469,94 +455,46 @@ chọn `lite`, `full` hoặc `ultra`:
 }
 ```
 
-Nút bật/tắt **Output Mode** của một tổ hợp nén (`outputMode`, với mức trong `outputModeIntensity`)
-thiết lập cùng một công tắc cho các yêu cầu mà tổ hợp đó áp dụng, và công cụ MCP
-`omniroute_set_compression_engine` ghi giá trị này thông qua đối số boolean `outputMode`
-của nó. Một lựa chọn `outputStyles` không trống được ưu tiên hơn công tắc này. Trên
-dashboard, việc bật kiểu đầu ra **Terse prose** sẽ chèn cùng một khối (xem phần Output
-Styles bên dưới).
+Một tổ hợp nén** Chế độ đầu ra** chuyển đổi (`outputMode`, cấp độ trong `outputModeIntensity`) đặt cùng một công tắc cho các yêu cầu mà kết hợp áp dụng và công cụ `omniroute_set_compression_engine` MCP ghi nó thông qua đối số `outputMode` boolean của nó. Lựa chọn `outputStyles` không trống sẽ được ưu tiên hơn công tắc này. Trong bảng điều khiển, việc bật** văn xuôi ngắn gọn** kiểu đầu ra chèn cùng một khối (xem Kiểu đầu ra bên dưới).
 
 ### Kiểu đầu ra (danh mục)
 
-Chế độ đầu ra kiểu người tiền sử ở trên là **luồng kiểu đơn kế thừa**. Giai đoạn 4 đã tổng quát hóa nó
-thành một danh mục các kiểu đầu ra có thể kết hợp: `OUTPUT_STYLE_CATALOG` trong
-`open-sse/services/compression/outputStyles/catalog.ts`. Mỗi kiểu là một chỉ dẫn trong prompt hệ thống
-yêu cầu chính mô hình tạo đầu ra ít tốn kém hơn; có thể bật nhiều kiểu
-cùng lúc và chúng được chèn theo thứ tự trong danh mục.
+Chế độ đầu ra Caveman ở trên là** con đường kiểu đơn kế thừa** . Giai đoạn 4 đã khái quát nó thành một danh mục gồm các kiểu đầu ra có thể kết hợp: `OUTPUT_STYLE_CATALOG` in `open-sse/services/compression/outputStyles/catalog.ts`. Mỗi kiểu là một hướng dẫn do hệ thống nhắc nhở, yêu cầu chính mô hình đó để có đầu ra rẻ hơn; các kiểu có thể được kích hoạt cùng nhau và được đưa vào theo thứ tự danh mục.
 
-| Phong cách                                        | `id`          | Tác dụng                                                                                                                                                                                                                                           | Ngôn ngữ chỉ dẫn                              |
-| ------------------------------------------------- | ------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | --------------------------------------------- |
-| Văn phong súc tích                                | `terse-prose` | Loại bỏ từ đệm/mạo từ/cách diễn đạt dè dặt; giữ nguyên độ chính xác của nội dung kỹ thuật. Cùng văn bản với chế độ đầu ra caveman cũ (được tham chiếu, không nhập lại).                                                                            | en, pt-BR, es, de, fr, it, ru, zh, ja, id, vi |
-| Ít mã hơn                                         | `less-code`   | Thang YAGNI: thay đổi hoạt động được nhỏ nhất, không tạo phần trừu tượng hóa khi chưa được yêu cầu.                                                                                                                                                | en, pt-BR, es, de, fr, it, ru, zh, ja, id, vi |
-| Tóc đuôi ngựa (lập trình viên cấp cao lười biếng) | `ponytail`    | "Mã tốt nhất là mã không bao giờ được viết": tái sử dụng > viết lại, nguyên nhân gốc > triệu chứng, diff hoạt động được ngắn nhất.                                                                                                                 | en, pt-BR, es, de, fr, it, ru, zh, ja, id, vi |
-| Tôi bị ADHD (hành động trước)                     | `i-have-adhd` | Hành động trước (lệnh/đường dẫn/đoạn mã trước phần diễn giải), các bước được đánh số và có giới hạn, MỘT bước tiếp theo cụ thể, không có lời mở đầu/tóm tắt/kết lời. Phỏng theo [ayghri/i-have-adhd](https://github.com/ayghri/i-have-adhd) (MIT). | en, pt-BR, es, de, fr, it, ru, zh, ja, id, vi |
-| CJK súc tích (文言)                               | `terse-cjk`   | Câu trả lời `full`/`ultra` bằng Văn ngôn (文言); `lite` chỉ yêu cầu câu trả lời ngắn gọn, không có từ chức năng, lời xã giao hoặc phần tô điểm.                                                                                                    | zh (giới hạn theo locale, xem bên dưới)       |
+| Phong cách                                        | `id`            | Nó làm gì                                                                                                                                                                                                                                                                                            | Ngôn ngữ hướng dẫn                                     |
+| ------------------------------------------------- | --------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------ |
+| văn xuôi ngắn gọn                                 | `terse-prose`   | Thả filler/articles/hedging; giữ chính xác nội dung kỹ thuật. Văn bản giống với chế độ đầu ra nguyên thủy (được tham chiếu, không được gõ lại).                                                                                                                                                      | en, pt-BR, es, de, fr, it, ru, zh, ja, id, vi          |
+| Ít mã hơn                                         | `less-code`     | thang YAGNI : thay đổi hoạt động nhỏ nhất, không có sự trừu tượng không được yêu cầu.                                                                                                                                                                                                                | en, pt-BR, es, de, fr, it, ru, zh, ja, id, vi          |
+| Tóc đuôi ngựa (nhà phát triển cao cấp lười biếng) | `ponytail`      | "Mã tốt nhất là mã không bao giờ được viết": tái sử dụng > viết lại, nguyên nhân gốc rễ của triệu chứng >, cách làm việc khác biệt ngắn nhất.                                                                                                                                                        | en, pt-BR, es, de, fr, it, ru, zh, ja, id, vi          |
+| Tôi có ADHD (hành động trước tiên)                | `i-have-adhd`   | Hành động trước (command/path/snippet trước văn xuôi), các bước giới hạn được đánh số, ONE bước tiếp theo cụ thể, không preamble/recap/closers. Chuyển thể từ [ayghri/i-have-adhd](https://github.com/ayghri/i-have-adhd) (MIT).                                                                     | en, pt-BR, es, de, fr, it, ru, zh, ja, id, vi          |
+| Bộ lọc UI chống trượt                             | `antislop-ui`   | Mọi kỹ thuật hình ảnh đều phải vượt qua bài kiểm tra mục đích (thứ bậc, nhận dạng, khả năng đọc); không có gradients/glass/glow mặc định, bảng màu giới hạn, không có bố cục mẫu. Cả hai kiểu chống trượt đều bổ sung thêm ranh giới xác nhận quyền sở hữu không kiểm soát/không bịa đặt.            | en, pt-BR, es, de, fr, it, ru, zh, ja, id, vi          |
+| Bản sao chống trượt và bộ lọc con người           | `antislop-copy` | Bản sao cụ thể (không có dấu gạch ngang, CTAs chung, từ thông dụng, công cụ kết thúc chatbot, sự kiện được phát minh) cộng với các quy tắc về con người: độ tương phản WCAG AA, tiêu điểm hiển thị, phạm vi tiếp cận bàn phím, trạng thái empty/loading/error, chỉnh lại dòng trên thiết bị di động. | en, pt-BR, es, de, fr, it, ru, zh, ja, id, vi          |
+| Terse CJK (文言)                                  | `terse-cjk`     | câu trả lời `full`/`ultra` bằng tiếng Trung cổ (文言); `lite` chỉ yêu cầu những câu trả lời ngắn gọn mà không có từ chức năng, lời nói vui vẻ hay tô điểm.                                                                                                                                           | zh (được kiểm soát theo miền địa phương, xem bên dưới) |
 
-Mỗi phong cách có ba mức cường độ — `lite`, `full`, `ultra` — và mọi mức đều
-kết thúc bằng điều khoản ranh giới dùng chung (`SHARED_BOUNDARIES` trong `outputMode.ts`), giúp
-giữ nguyên chính xác các khối mã, đường dẫn tệp, lệnh, lỗi và URL. Văn bản của các mức
-`terse-prose` và `terse-cjk` bổ sung các định danh vào danh sách đó.
+Mỗi kiểu đều có ba mức cường độ — `lite`, `full`, `ultra` — và mọi cấp độ đều kết thúc bằng mệnh đề ranh giới chung (`SHARED_BOUNDARIES` trong `outputMode.ts`), giữ cho các khối mã, đường dẫn tệp, lệnh, lỗi và URLs luôn chính xác. Văn bản cấp độ `terse-prose` và `terse-cjk` thêm số nhận dạng vào danh sách đó.
 
-`terse-cjk` được giới hạn theo locale `zh` ở hai nơi. Trang Cài đặt nén chỉ liệt kê
-hàng của phong cách này khi ngôn ngữ giao diện bảng điều khiển là tiếng Trung (`zh-CN` hoặc `zh-TW`), và
-`applyOutputStyles()` chỉ chèn phong cách này khi ngôn ngữ đã phân giải của yêu cầu (xem phần Lựa chọn
-ngôn ngữ bên dưới) là `zh`. Việc ẩn hàng không xóa lựa chọn `terse-cjk` đã lưu:
-API cài đặt chấp nhận bất kỳ id phong cách nào, và việc lưu các phong cách khác trên trang vẫn giữ nguyên lựa chọn này. Tại
-thời điểm yêu cầu, kiểm tra ngôn ngữ của `applyOutputStyles()` là cổng locale duy nhất.
+`terse-cjk` được định vị địa phương cho `zh` ở hai nơi. Trang Cài đặt nén chỉ liệt kê hàng của nó khi ngôn ngữ UI của trang tổng quan là tiếng Trung Quốc (`zh-CN` hoặc `zh-TW`) và `applyOutputStyles()` chỉ chèn nó khi ngôn ngữ được giải quyết của yêu cầu (xem Lựa chọn ngôn ngữ bên dưới) là `zh`. Việc ẩn hàng không xóa lựa chọn `terse-cjk` đã lưu: cài đặt API chấp nhận bất kỳ id kiểu nào và việc lưu các kiểu khác trên trang sẽ giữ nguyên nó. Tại thời điểm yêu cầu, kiểm tra ngôn ngữ `applyOutputStyles()` là cổng ngôn ngữ duy nhất.
 
-#### Cách hoạt động của việc chèn
+#### Cách thức hoạt động của tiêm
 
-`applyOutputStyles()` (`open-sse/services/compression/outputStyles/apply.ts`) phân giải
-lựa chọn dựa trên danh mục (các id không xác định và phong cách không khớp locale sẽ bị
-loại bỏ, không bao giờ gây lỗi; lựa chọn không phân giải thành phong cách nào sẽ giữ nguyên phần thân,
-được bỏ qua với trạng thái `no_styles`), nối các chỉ dẫn đã chọn theo thứ tự trong danh mục,
-thêm điều khoản ranh giới **một lần** (cộng thêm điều khoản an toàn, `SAFETY_BOUNDARIES` hoặc bản
-dịch của nó, khi `less-code` hoặc `ponytail` được chọn), và bắt đầu khối bằng một
-dấu idempotency duy nhất (`[OmniRoute Output Styles]`), vì vậy việc áp dụng lại không có tác dụng. Khi
-ngôn ngữ đã phân giải (xem phần Lựa chọn ngôn ngữ bên dưới) có bản dịch, chỉ dẫn đã bản địa hóa
-được chèn thay cho tiếng Anh.
+`applyOutputStyles()` (`open-sse/services/compression/outputStyles/apply.ts`) giải quyết lựa chọn dựa trên danh mục (id không xác định và kiểu không khớp với miền địa phương bị loại bỏ, không bao giờ có lỗi; lựa chọn giải quyết không có kiểu nào khiến phần nội dung không thay đổi, bị bỏ qua dưới dạng `no_styles`), nối các hướng dẫn đã chọn theo thứ tự danh mục, nối thêm mệnh đề ranh giới** một lần** (cộng với mệnh đề an toàn, `SAFETY_BOUNDARIES` hoặc bản dịch của nó, khi `less-code` hoặc `ponytail` được chọn) và bắt đầu khối bằng một dấu hiệu bình thường duy nhất (`[OmniRoute Output Styles]`), vì vậy việc áp dụng lại là không thể thực hiện được. Khi ngôn ngữ đã giải quyết (xem phần Lựa chọn ngôn ngữ bên dưới) có bản dịch, hướng dẫn bản địa hóa sẽ được đưa vào thay vì tiếng Anh.
 
-Trên phần thân có mảng `messages` không rỗng, kiểm tra idempotency chạy trước bước
-bỏ qua theo nội dung: khi dấu `[OmniRoute Output Styles]` đã có trong trường `system` cấp cao nhất
-(một chuỗi hoặc một mảng khối nội dung) hoặc trong một thông điệp hệ thống có nội dung dạng chuỗi,
-phần thân được giữ nguyên với trạng thái `already_applied` và không có kiểm tra từ khóa nào chạy.
-Nếu không, bước bỏ qua theo nội dung (`shouldBypassCavemanOutputMode()` trong
-`open-sse/services/compression/outputMode.ts`) kiểm tra văn bản của ba
-thông điệp cuối cùng, bất kể vai trò của chúng, và bỏ qua các phong cách cho toàn bộ lượt khi văn bản đó
-khớp với các từ khóa về bảo mật, hành động không thể đảo ngược hoặc yêu cầu làm rõ, hay một
-chuỗi phụ thuộc thứ tự: `first`, `then`, `after that`, `before`, `rollback` hoặc
-`backup`, theo sau trong phạm vi 240 ký tự bởi `delete`, `drop`, `migrate`, `deploy` hoặc
-`release`. Bước bỏ qua chạy khi nút chuyển **Auto-Clarity Bypass**
-(`cavemanOutputMode.autoClarity`, bật theo mặc định) đang bật; tắt nút chuyển này sẽ bỏ qua
-việc kiểm tra từ khóa.
+Kiểm tra idempotency chạy trước khi bỏ qua nội dung. Nếu điểm đánh dấu `[OmniRoute Output Styles]` đã xuất hiện trong trường `system` cấp cao nhất, thông báo hệ thống có nội dung chuỗi hoặc trường `instructions` Phản hồi cho định dạng yêu cầu tương ứng, thì nội dung sẽ không thay đổi dưới dạng `already_applied`. các** Tự động bỏ qua rõ ràng** chuyển đổi (`cavemanOutputMode.autoClarity`, bật theo mặc định) kiểm tra văn bản của người dùng để tìm các từ khóa bảo mật, hành động không thể đảo ngược, làm rõ hoặc nhạy cảm với thứ tự. Nó bỏ qua các câu trả lời của trợ lý, đầu ra của công cụ và khai thác các phân đoạn `<system-reminder>` bên trong văn bản của người dùng. Văn bản nhắc nhở ban đầu vẫn đến được mô hình. Theo mặc định, văn bản mới nhất của con người sẽ quyết định ở mỗi lượt. Khi bật `cavemanOutputMode.cacheStableDecision` (tắt theo mặc định; đặt thông qua `PUT /api/settings/compression`), một yêu cầu có mục tiêu hỗ trợ bộ nhớ đệm nhắc nhở hoặc mang dấu nhắc bộ nhớ đệm cho phép lời nhắc đầu tiên của con người đặt lựa chọn cho cuộc trò chuyện. Sau đó, các lời nhắc văn bản sẽ giữ nguyên tiền tố hệ thống và các ranh giới an toàn hiện có của kiểu. Tắt Tự động làm rõ sẽ bỏ qua việc kiểm tra từ khóa. Các yêu cầu mang phương tiện truyền thông vẫn bỏ qua việc chèn kiểu để duy trì nền tảng đa phương thức.
 
-Khi bước bỏ qua cho phép lượt tiếp tục, `placeSystemInstruction()` (cùng tệp), vốn
-không bao giờ tạo `messages[0]` mới, đặt khối vào vị trí đầu tiên tìm thấy trong các vị trí sau:
+Khi đường vòng cho phép rẽ với các tin nhắn đi qua, `placeSystemInstruction()` sử dụng vị trí khớp đầu tiên:
 
-1. Một thông điệp hệ thống ở đầu có nội dung dạng chuỗi: khối được thêm sau văn bản của thông điệp.
-2. Trường `system` cấp cao nhất: khối được thêm sau văn bản của một chuỗi hoặc
-   được thêm dưới dạng khối văn bản mới vào một mảng khối nội dung.
-3. Thông điệp hệ thống đầu tiên xuất hiện sau đó có nội dung dạng chuỗi: khối được thêm sau
-   văn bản của thông điệp.
-4. Không có trường hợp nào ở trên: khối được đưa vào một thông điệp hệ thống mới ở cuối `messages`.
+1. Thông báo hệ thống hàng đầu có nội dung chuỗi: khối được thêm vào sau văn bản của nó.
+2. Trường `system` cấp cao nhất: khối được thêm vào sau văn bản của chuỗi hoặc được thêm dưới dạng khối văn bản mới vào mảng khối nội dung.
+3. Thông báo hệ thống đầu tiên sau này có nội dung chuỗi: khối được thêm vào sau văn bản của nó.
+4. Yêu cầu Tin nhắn Claude có thể lưu trong bộ nhớ đệm mà không cần lời nhắc hệ thống, với `cacheStableDecision` được bật: trường `system` cấp cao nhất mới giữ khối ở tiền tố.
+5. Yêu cầu Hoàn thành trò chuyện có thể lưu trong bộ nhớ đệm mà không cần lời nhắc hệ thống, đã bật `cacheStableDecision` : thông báo hệ thống hàng đầu sẽ giữ khối ở cùng một vị trí.
+6. Nếu không thì hãy thêm một thông báo hệ thống theo sau. Bản dịch Claude xử lý nó theo chính sách chuyển hệ thống của tuyến đường.
 
-Trên phần thân không có mảng `messages` (hoặc có mảng rỗng), bước bỏ qua theo nội dung không chạy và
-trường `system` cấp cao nhất không được xét đến. Khối được thêm sau văn bản của
-trường `instructions` dạng chuỗi, trừ khi trường đó đã chứa dấu
-`[OmniRoute Output Styles]`; trong trường hợp đó, phần thân được giữ nguyên với trạng thái
-`already_applied`. Khi phần thân không có trường `instructions` dạng chuỗi nhưng chứa `input`
-(một chuỗi hoặc một mảng), khối trở thành `instructions`, thay thế mọi giá trị không phải chuỗi
-mà trường đó đang chứa. Phần thân không có cả trường `instructions` dạng chuỗi lẫn `input`
-dạng chuỗi hoặc mảng sẽ được giữ nguyên và bị bỏ qua với trạng thái `no_messages`.
+Đối với nội dung Phản hồi, tính năng Tự động làm rõ sẽ kiểm tra chuỗi `input` hoặc người dùng chuyển sang mảng `input`. Khối được nối vào chuỗi `instructions` hoặc trở thành `instructions` nếu phần thân mang `input` và không có chuỗi `instructions`. Phần nội dung không có trường `instructions` chuỗi cũng như không có chuỗi hoặc mảng `input` được giữ nguyên và bị bỏ qua dưới dạng `no_messages`.
 
-#### Cách bật
+#### Cách kích hoạt
 
-Trong bảng điều khiển: **Ngữ cảnh nén → Cài đặt nén**
-(`/dashboard/context/settings`), phần Kiểu đầu ra: mỗi kiểu có một hàng với nút bật/tắt
-và bộ chọn cấp độ. Các kiểu được chèn khi tính năng nén đang bật (nút bật/tắt chính
-`enabled` của trang). Nút bật/tắt **Tự động bỏ qua chế độ rõ ràng** nằm trên trang
-**Caveman** (`/dashboard/context/caveman`), trong thẻ **Chế độ đầu ra**. Về mặt lập trình,
-cấu hình nén lưu lựa chọn dưới dạng:
+Trong bảng điều khiển:** Bối cảnh nén Cài đặt nén →** (`/dashboard/context/settings`), Phần kiểu đầu ra: một hàng cho mỗi kiểu với chuyển đổi on/off và bộ chọn cấp độ. Kiểu được chèn trong khi tính năng nén được bật (chuyển đổi chính của trang, `enabled`). các** Tự động bỏ qua rõ ràng** chuyển đổi đang ở trên** người thượng cổ** trang (`/dashboard/context/caveman`), trong đó** Chế độ đầu ra** thẻ. Theo lập trình, cấu hình nén vẫn duy trì lựa chọn dưới dạng:
 
 ```json
 {
@@ -567,139 +505,50 @@ cấu hình nén lưu lựa chọn dưới dạng:
 }
 ```
 
-Khả năng tương thích ngược: khi `outputStyles` trống, cài đặt cũ
-`cavemanOutputMode.enabled` ánh xạ tới `terse-prose` ở mức
-`cavemanOutputMode.intensity`. Sau đó, khối bắt đầu bằng dấu mốc
-`[OmniRoute Output Styles]`, trong khi bộ chèn `applyCavemanOutputMode()` cũ ghi
-`[OmniRoute Caveman Output Mode]`. Bên dưới dấu mốc, văn bản khớp với nội dung chèn cũ
-trong en, pt-BR, es, de, fr, it, ru, id và vi; trong ja và zh có thêm một dấu cách trước
-mệnh đề về ranh giới. `terse-prose` được dịch sang pt-BR, es, de, fr, it, ru, zh, ja, id
-và vi, vì vậy một yêu cầu có ngôn ngữ được phân giải là `hu` sẽ nhận văn bản tiếng Anh,
-trong khi bộ chèn cũ sử dụng văn bản tiếng Hungary.
+Tương thích ngược: trong khi `outputStyles` trống, cài đặt `cavemanOutputMode.enabled` kế thừa sẽ ánh xạ tới `terse-prose` tại `cavemanOutputMode.intensity`. Sau đó, khối bắt đầu bằng điểm đánh dấu `[OmniRoute Output Styles]`, trong đó bộ tiêm `applyCavemanOutputMode()` kế thừa đã viết `[OmniRoute Caveman Output Mode]`. Bên dưới điểm đánh dấu, văn bản khớp với nội dung kế thừa trong en, pt-BR, es, de, fr, it, ru, id và vi; trong ja và zh nó có thêm một khoảng trắng trước mệnh đề ranh giới. `terse-prose` dịch sang pt-BR, es, de, fr, it, ru, zh, ja, id và vi, do đó, một yêu cầu có ngôn ngữ được giải quyết là `hu` sẽ nhận được văn bản tiếng Anh trong đó trình tiêm kế thừa đã sử dụng văn bản tiếng Hungary của nó.
 
-Lựa chọn ngôn ngữ cho kiểu đầu ra (`resolveOutputStyleLanguage()` trong
-`outputStyles/apply.ts`): khi `languageConfig.enabled` được bật, `autoDetect` lấy mẫu
-tin nhắn người dùng mới nhất có văn bản trong mảng `messages` của yêu cầu (nội dung
-chuỗi hoặc `text` trong các phần nội dung) và chạy bộ phát hiện của công cụ Caveman
-(`detectCompressionLanguage()`) trên văn bản đó. Bộ phát hiện trả về `zh` cho văn bản
-có ký tự Hán và không có kana; nếu không, nó trả về ngôn ngữ có nhiều gợi ý khớp nhất
-trong số `it`, `pt-BR`, `es`, `de`, `fr`, `ru`, `ja`, `hu` và `id`, đồng thời trả về
-`en` khi không có gợi ý nào khớp — văn bản mà nó không thể phân loại sẽ nhận tiếng Anh,
-không bao giờ nhận `defaultLanguage`, và `vi` không bao giờ được phát hiện mặc dù các
-kiểu có cung cấp văn bản `vi`. Phần thân của Responses API lưu các lượt hội thoại trong
-`input`, vốn không được lấy mẫu, nên nó nhận `defaultLanguage`, rồi đến tiếng Anh. Khi
-không có tin nhắn người dùng nào trong `messages` chứa văn bản, hoặc khi `autoDetect`
-tắt, `defaultLanguage` được áp dụng, rồi đến tiếng Anh. Khi `languageConfig.enabled`
-tắt, ngôn ngữ là tiếng Anh — trừ khi một tổ hợp nén áp dụng cho yêu cầu (một tổ hợp được
-gán cho tổ hợp định tuyến của yêu cầu hoặc tổ hợp nén mặc định mà chatCore dùng làm
-phương án dự phòng cho quy trình xếp chồng tích hợp sẵn): việc áp dụng một tổ hợp sẽ bật
-`languageConfig.enabled` cho yêu cầu đó và đặt `defaultLanguage` từ các gói ngôn ngữ
-của tổ hợp (giá trị đã lưu nếu nó thuộc một trong các gói của tổ hợp, nếu không thì là
-gói đầu tiên của tổ hợp, mặc định là `en`), trong khi cài đặt `autoDetect` đã lưu (mặc
-định bật) vẫn được áp dụng. Công cụ đầu vào Caveman chọn ngôn ngữ của gói quy tắc theo
-cách khác — theo từng phần văn bản và, khi tự động phát hiện tắt, bị giới hạn dựa trên
-`enabledPacks`.
+Lựa chọn ngôn ngữ kiểu đầu ra (`resolveOutputStyleLanguage()` trong `outputStyles/apply.ts`): khi bật `languageConfig.enabled`, `autoDetect` lấy mẫu văn bản người dùng từ `messages` hoặc Phản hồi `input` và chạy trình phát hiện ngôn ngữ của công cụ Caveman (`detectCompressionLanguage()`). Nó đọc lời nhắc người dùng chứa văn bản mới nhất hoặc lời nhắc đầu tiên trong yêu cầu có thể lưu vào bộ nhớ đệm khi `cavemanOutputMode.cacheStableDecision` được bật. Trình phát hiện trả về `zh` cho văn bản có ký tự Hán và không có kana; nếu không nó sẽ trả về bất kỳ cái nào trong số `it`, `pt-BR`, `es`, `de`, `fr`, `ru`, `ja`, `hu` và `id` có nhiều gợi ý trùng khớp nhất và `en` khi không có văn bản — nào khớp thì nó không thể phân loại thành tiếng Anh, không bao giờ `defaultLanguage` và `vi` không bao giờ được phát hiện mặc dù các kiểu gửi văn bản `vi`. Khi yêu cầu không có văn bản của người dùng hoặc khi tắt `autoDetect`, `defaultLanguage` sẽ được áp dụng, sau đó là tiếng Anh. Khi tắt `languageConfig.enabled`, ngôn ngữ là — tiếng Anh trừ khi tổ hợp nén áp dụng cho yêu cầu (tổ hợp được gán cho tổ hợp định tuyến của yêu cầu hoặc tổ hợp nén mặc định chatCore chuyển sang cho đường ống xếp chồng tích hợp): áp dụng tổ hợp sẽ bật `languageConfig.enabled` cho yêu cầu đó và đặt `defaultLanguage` từ gói ngôn ngữ của tổ hợp (giá trị đã lưu nếu đó là một trong các gói của tổ hợp, nếu không thì gói đầu tiên của tổ hợp, mặc định là `en`), trong khi `autoDetect` đã lưu (bật theo mặc định) vẫn được áp dụng. Công cụ đầu vào Caveman chọn ngôn ngữ gói quy tắc — khác nhau cho mỗi phần văn bản và khi tắt tính năng tự động phát hiện, hãy kiểm soát `enabledPacks`.
 
-Ma trận kiểu × ngôn ngữ được cố định bởi
-`tests/unit/compression/output-styles-i18n-matrix.test.ts`: mọi kiểu trong danh mục phải
-có một mục trong `BASELINE_LANGUAGES` của bài kiểm thử; một kiểu không bị giới hạn theo
-ngôn ngữ phải có bản dịch pt-BR (kiểu `terse-cjk` bị giới hạn theo ngôn ngữ được miễn
-quy tắc này), trừ khi kiểu đó được liệt kê trong `KNOWN_ENGLISH_ONLY`, nơi chỉ được phép
-chứa các kiểu hoàn toàn không có bản dịch — một kiểu được liệt kê nhưng có bất kỳ bản
-dịch nào sẽ khiến bài kiểm thử thất bại; và một kiểu sẽ khiến bài kiểm thử thất bại khi
-mất một ngôn ngữ được liệt kê trong mục `BASELINE_LANGUAGES` tương ứng. Để thêm một
-kiểu, hãy xem
-[EXTENDING_COMPRESSION.md](./EXTENDING_COMPRESSION.md#adding-an-output-style).
+Ma trận ngôn ngữ kiểu × được ghim bởi `tests/unit/compression/output-styles-i18n-matrix.test.ts`: mọi kiểu danh mục đều cần một mục nhập trong `BASELINE_LANGUAGES` của bài kiểm tra; một kiểu không được kiểm soát ngôn ngữ phải gửi một bản dịch pt-BR ( `terse-cjk` được kiểm soát theo ngôn ngữ được miễn quy tắc này) trừ khi nó được liệt kê trong `KNOWN_ENGLISH_ONLY`, kiểu này chỉ có thể chứa các kiểu không có bản dịch nào — một kiểu được liệt kê có bất kỳ bản dịch nào không vượt qua bài kiểm tra; và một kiểu không vượt qua bài kiểm tra khi nó mất ngôn ngữ mà mục nhập `BASELINE_LANGUAGES` của nó liệt kê. Để thêm kiểu, hãy xem [EXTENDING_COMPRESSION.md](./EXTENDING_COMPRESSION.md#adding-an-output-style).
 
-### Nén kết quả công cụ
+### Công cụ nén kết quả
 
-`compressToolResult()` trong `open-sse/services/compression/toolResultCompressor.ts`
-nén văn bản kết quả công cụ bằng **5 chiến lược**. Hàm thử các chiến lược theo thứ tự
-này, và chiến lược được bật đầu tiên có phép kiểm tra khớp với nội dung sẽ quyết định
-kết quả:
+`compressToolResult()` trong `open-sse/services/compression/toolResultCompressor.ts` nén văn bản kết quả công cụ bằng** 5 chiến lược** . Nó thử chúng theo thứ tự này và chiến lược được kích hoạt đầu tiên có kiểm tra khớp với nội dung sẽ quyết định kết quả:
 
-1. **`fileContent`**: nội dung từ 3 dòng trở lên, trong đó có ít nhất một dòng, khi bỏ qua
-   phần thụt đầu dòng, bắt đầu bằng `import `, `export `, `function `, `class `,
-   `const `, `let `, `var ` hoặc `return ` (từ khóa kèm theo một dấu cách), hoặc bằng `if`,
-   `for` hay `while` theo sau bởi `(` hoặc ` (`, sẽ giữ lại 20 dòng đầu và 5 dòng cuối, với
-   phần giữa bị lược bỏ được đánh dấu.
-2. **`grepSearch`**: nội dung có ít nhất một dòng ở dạng `<path>:<digits>:`,
-   trong đó phần văn bản trước dấu hai chấm đầu tiên không có khoảng trắng, sẽ chỉ giữ lại
-   các dòng đó, tối đa 30 dòng, theo sau là số lượng kết quả khớp còn lại và danh sách các
-   tệp khớp; mọi dòng khác đều bị loại bỏ. Chỉ cần một dòng như vậy là đủ để kích hoạt chiến
-   lược, vì vậy một dòng nhật ký bắt đầu bằng dấu thời gian như `12:30:45` cũng được tính.
-3. **`shellOutput`**: đầu ra có chứa chuỗi ANSI CSI (`ESC[` rồi đến các chữ số hoặc
-   dấu chấm phẩy, sau đó là một chữ cái, như trong mã màu) hoặc một ký tự `$` theo sau bởi
-   khoảng trắng ở bất kỳ đâu trong văn bản sẽ bị loại bỏ các chuỗi đó (các chuỗi thoát khác,
-   như `ESC[?25l` hoặc chuỗi tiêu đề cửa sổ OSC, vẫn được giữ lại) và giữ 50 dòng cuối,
-   đồng thời thu gọn các dòng lặp lại liên tiếp. Vì bước kiểm tra này chạy trước `json` và
-   `errorMessage`, đầu ra JSON hoặc đầu ra lỗi có chứa ký tự `$` như vậy sẽ không bao giờ
-   đến được các chiến lược đó khi `shellOutput` đang bật.
-4. **`json`**: một tải trọng JSON dài hơn 2.000 ký tự, bắt đầu bằng `{` hoặc `[` (sau
-   khoảng trắng tùy chọn) và phân tích cú pháp thành công, sẽ được tóm tắt: một mảng có hơn
-   7 phần tử sẽ giữ 5 phần tử đầu, 2 phần tử cuối và tổng số phần tử; một đối tượng sẽ giữ
-   20 khóa đầu tiên, trong đó mỗi giá trị là đối tượng hoặc mảng lồng nhau được thay bằng
-   phần giữ chỗ `{…N keys}` (đối với mảng, N là độ dài của mảng) và một dấu
-   `_remaining_<N>_keys` đếm số khóa bị loại bỏ sau 20 khóa đầu tiên. Các giá trị vô hướng
-   được sao chép nguyên vẹn, vì vậy một đối tượng có 20 khóa trở xuống và không có giá trị
-   lồng nhau chỉ được định dạng lại thụt lề — một đối tượng được thu gọn sẽ tăng số ký tự
-   và vẫn không thay đổi.
-5. **`errorMessage`**: đầu ra có chứa, ở bất kỳ vị trí nào và không phân biệt chữ hoa chữ
-   thường, `error:`, `error ` (từ đó theo sau bởi một dấu cách, như trong `no error found`),
-   `[error]`, `exception:`, `exception `, `[exception]` hoặc `traceback` sẽ giữ dòng đầu tiên,
-   10 dòng tiếp theo và 3 dòng cuối, với dấu `… [N frames elided] …` thay thế cho các dòng
-   ở giữa. Dấu này chỉ xuất hiện khi có hơn 13 dòng theo sau dòng đầu tiên, vì vậy đầu ra lỗi
-   có 14 dòng trở xuống sẽ không bị rút ngắn (với 12 hoặc 13 dòng, 3 dòng cuối sẽ lặp lại
-   các dòng đã được giữ).
+1. **`fileContent`** : nội dung từ 3 dòng trở lên trong đó có ít nhất một dòng, bỏ qua thụt đầu dòng, bắt đầu bằng `import `, `export `, `function `, `class `, `const `, `let `, `var ` hoặc `return ` (từ khóa cộng với khoảng trắng) hoặc với `if`, `for` hoặc `while` theo sau là `(` hoặc ` (`, giữ nguyên 20 dòng đầu tiên và 5 dòng cuối cùng, với phần giữa được đánh dấu.
+2. **`grepSearch`** : nội dung có ít nhất một dòng có dạng `<path>:<digits>:`, trong đó văn bản trước dấu hai chấm đầu tiên không có khoảng trắng, chỉ giữ lại những dòng đó, tối đa là 30, theo sau là số lượng bất kỳ kết quả trùng khớp nào khác và danh sách các tệp phù hợp; mọi dòng khác đều bị loại bỏ. Một dòng như vậy là đủ để kích hoạt chiến lược, do đó, một dòng nhật ký bắt đầu bằng dấu thời gian chẳng hạn như `12:30:45` cũng được tính.
+3. **`shellOutput`** : đầu ra chứa một chuỗi ANSI CSI (`ESC[` rồi đến các chữ số hoặc dấu chấm phẩy rồi đến một chữ cái, như trong mã màu) hoặc một `$` theo sau là khoảng trắng ở bất kỳ vị trí nào trong văn bản sẽ làm mất các chuỗi đó (các ký tự thoát khác, chẳng hạn như `ESC[?25l` hoặc chuỗi tiêu đề cửa sổ OSC, được giữ lại) và giữ lại 50 dòng cuối cùng, với các dòng lặp lại liên tiếp được thu gọn. Bởi vì kiểm tra này chạy trước `json` và `errorMessage`, JSON hoặc đầu ra lỗi có chứa `$` như vậy không bao giờ đạt được chúng khi `shellOutput` được bật.
+4. **`json`** : tải trọng JSON trên 2.000 ký tự bắt đầu bằng `{` hoặc `[` (sau khoảng trắng tùy chọn) và các phân tích cú pháp được tóm tắt: một mảng gồm hơn 7 mục giữ 5 mục đầu tiên và 2 mục cuối cùng cùng tổng số lượng của nó, đồng thời một đối tượng giữ 20 khóa đầu tiên, với mỗi đối tượng lồng nhau hoặc giá trị mảng được thay thế bằng phần giữ chỗ `{…N keys}` (đối với một mảng, N là độ dài của nó) và điểm đánh dấu `_remaining_<N>_keys` đếm các khóa bị bỏ qua 20 khóa đầu tiên. được sao chép toàn bộ, do đó, một đối tượng có 20 khóa trở xuống không có giá trị lồng nhau chỉ được thụt lề lại — một đối tượng được rút gọn sẽ nhận được các ký tự và không thay đổi.
+5. **`errorMessage`** : đầu ra chứa, ở bất kỳ đâu và trong bất kỳ trường hợp chữ cái nào, `error:`, `error ` (từ theo sau là khoảng trắng, như trong `no error found`), `[error]`, `exception:`, `exception `, `[exception]` hoặc `traceback` giữ dòng đầu tiên, 10 dòng tiếp theo và 3 dòng cuối cùng, với điểm đánh dấu `… [N frames elided] …` thay cho các dòng giữa chúng. Điểm đánh dấu chỉ xuất hiện khi có hơn 13 dòng theo sau dòng đầu tiên, do đó lỗi đầu ra từ 14 dòng trở xuống không được rút ngắn (ở mức 12 hoặc 13 dòng, 3 dòng lặp lại cuối cùng đã được giữ lại).
 
-Sau khi một chiến lược khớp, kể cả chiến lược không tiết kiệm được gì, các chiến lược sau
-đó sẽ không được thử. Khi chiến lược khớp không tiết kiệm được token ước tính nào (độ dài ÷
-4, làm tròn lên) — ví dụ một tệp giống mã nguồn có 25 dòng trở xuống, hoặc một mảng JSON dài
-hơn 2.000 ký tự nhưng có 7 phần tử trở xuống — engine aggressive sẽ giữ nguyên kết quả công
-cụ ban đầu: cả hai bên gọi (`compressAggressive()` và `compressAnthropicToolResultBlock()`)
-đều giữ nguyên bản gốc khi `saved` bằng 0 hoặc thấp hơn, trong khi bản thân
-`compressToolResult()` vẫn trả về đầu ra của chiến lược đó. Bước xử lý kết quả công cụ chưa
-phải là quyết định cuối cùng: trình tóm tắt dự phòng của engine vẫn có thể rút ngắn một thông
-điệp `tool` hoặc `function` dài hơn 8.192 ký tự (`maxTokensPerMessage`, 2.048, nhân với 4).
+Sau khi một chiến lược phù hợp, ngay cả một chiến lược không tiết kiệm được gì, các chiến lược sau đó sẽ không được thử. Khi chiến lược so khớp không lưu mã thông báo ước tính (độ dài ÷ 4, làm tròn), — chẳng hạn như tệp giống mã có 25 dòng trở xuống hoặc mảng JSON trên 2.000 ký tự với 7 mục trở xuống — công cụ tích cực sẽ giữ kết quả công cụ ban đầu: cả hai người gọi (`compressAggressive()` và `compressAnthropicToolResultBlock()`) giữ nguyên bản gốc khi `saved` bằng 0 hoặc thấp hơn, trong khi bản thân `compressToolResult()` vẫn trả về kết quả đầu ra của chiến lược đó. Bước kết quả công cụ không phải là từ cuối cùng: trình tóm tắt dự phòng của công cụ vẫn có thể rút ngắn tin nhắn `tool` hoặc `function` dài hơn 8.192 ký tự (`maxTokensPerMessage`, 2.048, lần 4).
 
 #### Khi nào nên sử dụng
 
-Nén kết quả công cụ là bước 1 của engine aggressive (`compressAggressive()` trong
-`open-sse/services/compression/aggressive.ts`), vì vậy nó chạy trong chế độ Aggressive và
-trong một bước `aggressive` của pipeline xếp chồng. Nó nén các thông điệp `tool` và `function`
-theo cấu trúc OpenAI cũng như văn bản bên trong các khối `tool_result` của Anthropic. Mỗi
-chiến lược có công tắc riêng trong `aggressive.toolStrategies`, tất cả đều được bật theo mặc
-định. Trên bảng điều khiển, các công tắc nằm trong chế độ xem **Advanced** của trang Caveman
-khi tính năng nén được bật và chế độ mặc định là Aggressive.
+Nén kết quả công cụ là bước 1 của công cụ tích cực (`compressAggressive()` trong `open-sse/services/compression/aggressive.ts`), do đó, nó chạy ở chế độ Linh hoạt và ở bước `aggressive` của một đường ống xếp chồng lên nhau. Nó nén các tin nhắn `tool` và `function` có hình dạng OpenAI cũng như văn bản bên trong các khối Anthropic `tool_result`. Mỗi chiến lược đều có công tắc riêng theo `aggressive.toolStrategies`, tất cả đều được bật theo mặc định. Trong bảng điều khiển, các công tắc nằm trong trang Caveman** Trình độ cao** xem trong khi tính năng nén được bật và chế độ mặc định là Linh hoạt.
 
-### Pipeline xếp chồng
+### Đường ống xếp chồng lên nhau
 
-Chế độ xếp chồng chạy **nhiều engine theo trình tự** — thường là RTK trước
-(tiết kiệm 60-90% trên đầu ra công cụ), sau đó là Caveman trên phần văn bản còn lại (tiết
-kiệm khoảng 46% đầu vào). Khi kết hợp, đó là **phạm vi đủ điều kiện 78-95%** (xem Phép tính
-tiết kiệm ngược dòng ở trên): `1 - (1 - 0.60..0.90) × (1 - 0.46)` trung bình ≈89%.
+Chế độ xếp chồng chạy** nhiều động cơ theo trình tự** — thường là RTK trước tiên (tiết kiệm 60-90% đầu ra công cụ), sau đó là Caveman trên văn bản còn lại ( tiết kiệm đầu vào ~ 46%). Sáng tác, đó là** Phạm vi đủ điều kiện 78-95%** (xem Toán tiết kiệm ngược dòng ở trên): `1 - (1 - 0.60..0.90) × (1 - 0.46)` trung bình ≈ 89%.
 
-#### Cách hoạt động
+#### Nó hoạt động như thế nào
 
 ```
-Đầu vào (1000 token)
-  → RTK (bộ lọc nhận biết lệnh) → 200 token
-    → Caveman (loại bỏ nội dung thừa) → 108 token
-  → Đầu ra (108 token, tiết kiệm ~89%)
+Input (1000 tokens)
+  → RTK (command-aware filter) → 200 tokens
+    → Caveman (filler removal) → 108 tokens
+  → Output (108 tokens, ~89% savings)
 ```
 
 #### Khi nào nên sử dụng
 
 Sử dụng chế độ xếp chồng cho:
 
-- Quy trình làm việc sử dụng nhiều công cụ (lập trình tác tử, nghiên cứu)
-- Xử lý hàng loạt nhạy cảm về chi phí
+- Quy trình làm việc nặng về công cụ (mã hóa tác nhân, nghiên cứu)
+- Xử lý hàng loạt nhạy cảm với chi phí
 - Khi bạn cần tiết kiệm token tối đa
 
-Các pipeline xếp chồng được cấu hình thông qua thiết lập nén `stackedPipeline` toàn cục,
-hoặc thông qua một tổ hợp nén có tên được gán cho một tổ hợp định tuyến (xem Ghi đè theo tổ
-hợp ở trên) — không phải thông qua `modePack` của một tổ hợp tự động (trường đó chỉ điều chỉnh
-lại trọng số lựa chọn mô hình của tổ hợp tự động và `stacked` không phải là tên gói hợp lệ).
+Các đường ống xếp chồng được định cấu hình thông qua cài đặt nén `stackedPipeline` chung hoặc thông qua tổ hợp nén có tên được gán cho tổ hợp định tuyến (xem Ghi đè mỗi tổ hợp ở trên) — không thông qua `modePack` tự động kết hợp (trường đó chỉ tính lại lựa chọn mô hình kết hợp tự động và `stacked` không phải là tên gói hợp lệ).
 
 ---
 

@@ -1,21 +1,29 @@
 "use client";
 
 import { useCallback, useEffect, useState } from "react";
+import { useTranslations } from "next-intl";
 import { Badge, Button, Card } from "@/shared/components";
+import { LocalOnlyNotice } from "@/shared/components/LocalOnlyNotice";
+import { useLocalOnlyBlocked } from "@/shared/hooks/useLocalOnlyAccess";
+import { detectLocalOnlyRejection } from "@/shared/utils/localOnlyAccess";
 import type {
   CliproxyAccountHealth,
   CliproxyAccountHealthResult,
 } from "@/lib/services/cliproxyAccountHealth";
 
-const STATE_LABELS: Record<CliproxyAccountHealthResult["state"], string> = {
-  ready: "Account health",
-  disabled: "CLIProxyAPI is not installed",
-  missing_key: "Management key is not configured",
-  unreachable: "Management API is unreachable",
-  unauthorized: "Management key was rejected",
-  unsupported: "This CLIProxyAPI version does not expose account health",
-  invalid_response: "Management API returned an unsupported response",
-};
+function stateLabels(
+  t: ReturnType<typeof useTranslations>
+): Record<CliproxyAccountHealthResult["state"], string> {
+  return {
+    ready: t("stateReady"),
+    disabled: t("stateDisabled"),
+    missing_key: t("stateMissingKey"),
+    unreachable: t("stateUnreachable"),
+    unauthorized: t("stateUnauthorized"),
+    unsupported: t("stateUnsupported"),
+    invalid_response: t("stateInvalidResponse"),
+  };
+}
 
 function AccountRow({ account }: { account: CliproxyAccountHealth }) {
   const state = account.disabled
@@ -48,11 +56,16 @@ function AccountRow({ account }: { account: CliproxyAccountHealth }) {
   );
 }
 
+const ACCOUNTS_API_PATH = "/api/services/cliproxy/accounts";
+
 // Network + parse concerns live outside the component so the load callback only
 // sets state after the await (no synchronous setState reachable from the effect).
-async function fetchAccountHealth(): Promise<CliproxyAccountHealthResult> {
+// `null` means the route guard refused the request as local-only (KEA-9385): the rejection is
+// recorded, so `useLocalOnlyBlocked` flips and the card shows the local-only notice instead.
+async function fetchAccountHealth(): Promise<CliproxyAccountHealthResult | null> {
   try {
-    const response = await fetch("/api/services/cliproxy/accounts", { cache: "no-store" });
+    const response = await fetch(ACCOUNTS_API_PATH, { cache: "no-store" });
+    if (await detectLocalOnlyRejection(response, ACCOUNTS_API_PATH)) return null;
     if (!response.ok) throw new Error(`HTTP ${response.status}`);
     return await response.json();
   } catch {
@@ -61,6 +74,12 @@ async function fetchAccountHealth(): Promise<CliproxyAccountHealthResult> {
 }
 
 export function CliproxyAccountHealthCard() {
+  const localOnly = useLocalOnlyBlocked(ACCOUNTS_API_PATH);
+  return localOnly ? <LocalOnlyNotice /> : <CliproxyAccountHealthPoller />;
+}
+
+function CliproxyAccountHealthPoller() {
+  const t = useTranslations("cliproxyHealth");
   const [result, setResult] = useState<CliproxyAccountHealthResult | null>(null);
   const [loading, setLoading] = useState(true);
 
@@ -88,29 +107,27 @@ export function CliproxyAccountHealthCard() {
 
   return (
     <Card
-      title="CLIProxyAPI accounts"
-      subtitle="Read-only status from the authenticated management API"
+      title={t("cardTitle")}
+      subtitle={t("cardSubtitle")}
       action={
         <Button variant="secondary" size="sm" onClick={handleRefresh} loading={loading}>
-          Refresh
+          {t("btnRefresh")}
         </Button>
       }
     >
       {result?.state === "ready" ? (
         result.accounts.length > 0 ? (
-          <ul aria-label="CLIProxyAPI account health">
+          <ul aria-label={t("listAria")}>
             {result.accounts.map((account) => (
               <AccountRow key={account.authIndex} account={account} />
             ))}
           </ul>
         ) : (
-          <p className="text-sm text-text-muted">No CLIProxyAPI accounts found.</p>
+          <p className="text-sm text-text-muted">{t("noAccounts")}</p>
         )
       ) : (
         <p className="text-sm text-text-muted">
-          {loading && !result
-            ? "Loading account health…"
-            : STATE_LABELS[result?.state ?? "unreachable"]}
+          {loading && !result ? t("loading") : stateLabels(t)[result?.state ?? "unreachable"]}
         </p>
       )}
     </Card>

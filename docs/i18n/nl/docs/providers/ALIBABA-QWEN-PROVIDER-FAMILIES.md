@@ -4,9 +4,7 @@
 
 ---
 
-Dit document legt de implementatiebeslissing vast voor
-[Issue #7854](https://github.com/diegosouzapw/OmniRoute/issues/7854). De openbare producten worden
-weergegeven als vier providerfamilies. De regio bestaat uit verbindingsgegevens en is geen afzonderlijk product.
+In dit document is het uitvoeringsbesluit voor [Issue #7854](https://github.com/cheaper-inference/OmniRoute/issues/7854) vastgelegd. De publieke producten worden weergegeven als vier aanbiedersfamilies. Regio zijn verbindingsgegevens, geen afzonderlijk product.
 
 ## Beslissing
 
@@ -26,17 +24,16 @@ runtimehosts, maar blijven afzonderlijke provideridentiteiten omdat gebruikers s
 accounts beheren via verschillende productinterfaces. De Alibaba- en Qwen Cloud Token Plan-producten gebruiken
 verschillende endpointfamilies, waardoor alle vier de producten afzonderlijke provider-ID's behouden.
 
-## Endpointmatrix
+## Eindpuntmatrix
 
-| Providerfamilie         | `global-sg`                                                              | `china-beijing`                                                      | Draadformaat |
-| ----------------------- | ------------------------------------------------------------------------ | -------------------------------------------------------------------- | ------------ |
-| `alibaba`               | `https://dashscope-intl.aliyuncs.com/compatible-mode/v1`                 | `https://dashscope.aliyuncs.com/compatible-mode/v1`                  | OpenAI       |
-| `bailian-coding-plan`   | `https://token-plan.ap-southeast-1.maas.aliyuncs.com/apps/anthropic/v1`  | `https://token-plan.cn-beijing.maas.aliyuncs.com/apps/anthropic/v1`  | Anthropic    |
-| `qwen-cloud`            | `https://dashscope-intl.aliyuncs.com/compatible-mode/v1`                 | `https://dashscope.aliyuncs.com/compatible-mode/v1`                  | OpenAI       |
-| `qwen-cloud-token-plan` | `https://token-plan.ap-southeast-1.maas.aliyuncs.com/compatible-mode/v1` | `https://token-plan.cn-beijing.maas.aliyuncs.com/compatible-mode/v1` | OpenAI       |
+| Familie van de leverancier | `global-sg`                                                              | `china-beijing`                                                      | Draadformaat |
+| -------------------------- | ------------------------------------------------------------------------ | -------------------------------------------------------------------- | ------------ |
+| `alibaba`                  | `https://dashscope-intl.aliyuncs.com/compatible-mode/v1`                 | `https://dashscope.aliyuncs.com/compatible-mode/v1`                  | OpenAI       |
+| `bailian-coding-plan`      | `https://token-plan.ap-southeast-1.maas.aliyuncs.com/apps/anthropic/v1`  | `https://token-plan.cn-beijing.maas.aliyuncs.com/apps/anthropic/v1`  | Anthropic    |
+| `qwen-cloud`               | `https://dashscope-intl.aliyuncs.com/compatible-mode/v1`                 | `https://dashscope.aliyuncs.com/compatible-mode/v1`                  | OpenAI       |
+| `qwen-cloud-token-plan`    | `https://token-plan.ap-southeast-1.maas.aliyuncs.com/compatible-mode/v1` | `https://token-plan.cn-beijing.maas.aliyuncs.com/compatible-mode/v1` | OpenAI       |
 
-De API-sleutel en het endpoint moeten bij hetzelfde product en dezelfde regio horen. Als een regio wordt geselecteerd,
-wijzigt het vooraf ingestelde endpoint dat wordt gebruikt voor validatie en normale verzoeken.
+De API sleutel en het eindpunt moeten tot hetzelfde product en dezelfde regio behoren. Als u een regio selecteert, wordt het vooraf ingestelde eindpunt gewijzigd dat wordt gebruikt door validatie en normale verzoeken.
 
 ## Verbindingscontract
 

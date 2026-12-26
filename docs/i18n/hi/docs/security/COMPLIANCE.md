@@ -4,62 +4,81 @@
 
 ---
 
-> **प्रामाणिक स्रोत:** `src/lib/compliance/`, `src/app/api/compliance/`
-> **अंतिम अपडेट:** 2026-06-28 — v3.8.40
+> **सत्य का स्रोत:** `src/lib/compliance/`, `src/app/api/compliance/`
 
-OmniRoute प्रशासनिक कार्रवाइयों, प्रमाणीकरण घटनाओं, प्रदाता क्रेडेंशियल जीवनचक्र परिवर्तनों और MCP टूल आह्वानों को SQLite-समर्थित ऑडिट तालिकाओं में दर्ज करता है। यह पृष्ठ बताता है कि क्या लॉग किया जाता है, वह कहाँ रहता है, उसे कितने समय तक बनाए रखा जाता है, API कुंजियाँ इससे बाहर रहने का विकल्प कैसे चुन सकती हैं और डेटा को कैसे क्वेरी किया जा सकता है।
+OmniRoute प्रशासनिक कार्रवाइयों, प्रमाणीकरण घटनाओं, प्रदाता क्रेडेंशियल जीवनचक्र परिवर्तनों और MCP टूल इनवोकेशन को SQLite-समर्थित ऑडिट तालिकाओं में रिकॉर्ड करता है। यह पृष्ठ कवर करता है कि क्या लॉग किया जाता है, यह कहाँ रहता है, इसे कितने समय तक रखा जाता है, API कुंजियाँ कैसे ऑप्ट आउट कर सकती हैं, और डेटा को कैसे क्वेरी करें।
 
-कार्यान्वयन `src/lib/compliance/index.ts` (T-43 — "अनुपालन नियंत्रण") और `src/lib/compliance/providerAudit.ts` में मौजूद है। ऑडिट लेखन कभी अपवाद नहीं फेंकता: किसी भी विफलता पर कॉल को बिना किसी सूचना के रोक दिया जाता है, ताकि ऑडिट लॉगिंग मुख्य अनुरोध प्रवाह को बाधित न कर सके।
+कार्यान्वयन `src/lib/compliance/index.ts` (T-43 — "अनुपालन नियंत्रण") और `src/lib/compliance/providerAudit.ts` में रहता है। ऑडिट लिखता है कि कभी भी थ्रो न करें: किसी भी विफलता पर कॉल को चुपचाप निगल लिया जाता है ताकि ऑडिट लॉगिंग मुख्य अनुरोध प्रवाह को तोड़ न सके।
 
 ## क्या लॉग किया जाता है
 
-### प्रशासनिक ऑडिट घटनाएँ (`audit_log`)
+### प्रशासनिक ऑडिट इवेंट (`audit_log`)
 
-`logAuditEvent({ action, actor, target, details, ... })` की प्रत्येक कॉल एक पंक्ति बनाती है। कार्रवाई स्ट्रिंग `domain.verb` (या `domain.verb.outcome`) पैटर्न का पालन करती हैं। स्रोत-वृक्ष में पुष्टि किए गए कार्रवाई प्रकारों में ये शामिल हैं:
+`logAuditEvent({ action, actor, target, details, ... })` का प्रत्येक कॉल
+एक पंक्ति उत्पन्न करता है। एक्शन स्ट्रिंग `domain.verb` (या
+`domain.verb.outcome`) पैटर्न का पालन करती हैं। ट्री में पुष्ट एक्शन प्रकारों
+में शामिल हैं:
 
-| कार्रवाई                             | स्रोत                                   |
-| ------------------------------------ | --------------------------------------- |
-| `auth.login.success`                 | `src/app/api/auth/login/route.ts`       |
-| `auth.login.failed`                  | `src/app/api/auth/login/route.ts`       |
-| `auth.login.locked`                  | `src/app/api/auth/login/route.ts`       |
-| `auth.login.error`                   | `src/app/api/auth/login/route.ts`       |
-| `auth.login.misconfigured`           | `src/app/api/auth/login/route.ts`       |
-| `auth.login.setup_required`          | `src/app/api/auth/login/route.ts`       |
-| `auth.logout.success`                | `src/app/api/auth/logout/route.ts`      |
-| `provider.credentials.created`       | `src/app/api/providers/route.ts`        |
-| `provider.credentials.updated`       | `src/app/api/providers/[id]/route.ts`   |
-| `provider.credentials.revoked`       | `src/app/api/providers/[id]/route.ts`   |
-| `provider.credentials.batch_revoked` | `src/app/api/providers/route.ts`        |
-| `sync.token.created`                 | `src/app/api/sync/tokens/route.ts`      |
-| `sync.token.revoked`                 | `src/app/api/sync/tokens/[id]/route.ts` |
-| `compliance.cleanup`                 | `src/lib/compliance/index.ts`           |
+| एक्शन                                | स्रोत                                    |
+| ------------------------------------ | ---------------------------------------- |
+| `auth.login.success`                 | `src/app/api/auth/login/route.ts`        |
+| `auth.login.failed`                  | `src/app/api/auth/login/route.ts`        |
+| `auth.login.locked`                  | `src/app/api/auth/login/route.ts`        |
+| `auth.login.error`                   | `src/app/api/auth/login/route.ts`        |
+| `auth.login.misconfigured`           | `src/app/api/auth/login/route.ts`        |
+| `auth.login.setup_required`          | `src/app/api/auth/login/route.ts`        |
+| `auth.logout.success`                | `src/app/api/auth/logout/route.ts`       |
+| `provider.credentials.created`       | `src/app/api/providers/route.ts`         |
+| `provider.credentials.updated`       | `src/app/api/providers/[id]/route.ts`    |
+| `provider.credentials.revoked`       | `src/app/api/providers/[id]/route.ts`    |
+| `provider.credentials.batch_revoked` | `src/app/api/providers/route.ts`         |
+| `sync.token.created`                 | `src/app/api/sync/tokens/route.ts`       |
+| `sync.token.revoked`                 | `src/app/api/sync/tokens/[id]/route.ts`  |
+| `compliance.cleanup`                 | `src/lib/compliance/index.ts`            |
+| `api_key.auth.touch`                 | `src/server/authz/policies/clientApi.ts` |
 
-प्रत्येक प्रविष्टि `action`, `actor` (डिफ़ॉल्ट रूप से `"system"`), `target`, `details`/`metadata` (JSON), `ip_address`, `resource_type`, `status`, `request_id` और `timestamp` को दर्ज करती है। संवेदनशील कुंजियों (`apiKey`, `accessToken`, `refreshToken`, `password`, `*token`/`*secret`/`*apikey` से मेल खाने वाली कोई भी कुंजी आदि) को पंक्ति लिखे जाने से पहले पुनरावर्ती रूप से संशोधित करके `"[redacted]"` कर दिया जाता है।
+प्रत्येक प्रविष्टि में `action`, `actor` (डिफ़ॉल्ट रूप से `"system"`),
+`target`, `details`/`metadata` (JSON), `ip_address`, `resource_type`, `status`,
+`request_id` और `timestamp` शामिल होते हैं। संवेदनशील कुंजियों
+(`apiKey`, `accessToken`, `refreshToken`, `password`, `*token`/`*secret`/`*apikey`
+से मेल खाने वाली कोई भी कुंजी आदि) को पंक्ति लिखे जाने से पहले पुनरावर्ती रूप
+से `"[redacted]"` में बदल दिया जाता है।
+
+`api_key.auth.touch` पंक्तियाँ सफल API-कुंजी मेटाडेटा और डिस्कवरी रीड
+(GET/HEAD) को रिकॉर्ड करती हैं, जो कभी अनुरोध लॉग तक नहीं पहुँचते: कौन-सी कुंजी,
+कब, और सामान्यीकृत पथ। इन्हें एकत्रित किया जाता है और अधिकतम 1,000 पंक्तियों तक
+सीमित रखा जाता है। `noLog` वाली कुंजियों और पर्यावरण कुंजी को छोड़ दिया जाता है।
+कॉलर का IP पता और यूज़र-एजेंट तभी जोड़े जाते हैं जब
+`API_KEY_AUDIT_CLIENT_DETAILS_ENABLED` फीचर फ़्लैग चालू हो (डिफ़ॉल्ट रूप से
+बंद)।
 
 ### MCP टूल कॉल (`mcp_tool_audit`)
 
-प्रत्येक MCP टूल आह्वान `open-sse/mcp-server/audit.ts` के माध्यम से एक पंक्ति लिखता है। स्कीमा (`src/lib/db/migrations/002_mcp_a2a_tables.sql` से):
+प्रत्येक MCP टूल इनवोकेशन
+`open-sse/mcp-server/audit.ts` के माध्यम से एक पंक्ति लिखता है। स्कीमा
+`src/lib/db/migrations/002_mcp_a2a_tables.sql` से है:
 
-| स्तंभ            | टिप्पणियाँ                                |
-| ---------------- | ----------------------------------------- |
-| `id`             | स्वतः-वृद्धि                              |
-| `tool_name`      | MCP टूल पहचानकर्ता                        |
-| `input_hash`     | इनपुट का sha256 (कोई पेलोड संग्रहीत नहीं) |
-| `output_summary` | संक्षिप्त, काटा गया सारांश                |
-| `duration_ms`    | बीता हुआ वास्तविक समय                     |
-| `api_key_id`     | कॉलकर्ता (नल हो सकता है)                  |
-| `success`        | `1` / `0`                                 |
-| `error_code`     | विफलता पर अंतिम त्रुटि कोड                |
-| `created_at`     | ISO टाइमस्टैम्प                           |
+| कॉलम             | विवरण                                 |
+| ---------------- | ------------------------------------- |
+| `id`             | ऑटोइन्क्रीमेंट                        |
+| `tool_name`      | MCP टूल आइडेंटिफ़ायर                  |
+| `input_hash`     | इनपुट का sha256 (पेलोड संग्रहीत नहीं) |
+| `output_summary` | संक्षिप्त, छोटा किया गया सारांश       |
+| `duration_ms`    | वॉल समय                               |
+| `api_key_id`     | कॉलर (नल योग्य)                       |
+| `success`        | `1` / `0`                             |
+| `error_code`     | विफलता पर टर्मिनल एरर कोड             |
+| `created_at`     | ISO टाइमस्टैम्प                       |
 
 ### अनुरोध / उपयोग लॉग
 
-ये परिचालन टेलीमेट्री हैं (कड़ाई से प्रशासनिक ऑडिट नहीं), लेकिन समान अवधारण पाइपलाइन साझा करते हैं:
+ये ऑपरेशनल टेलीमेट्री हैं (सख्ती से प्रशासनिक ऑडिट नहीं), लेकिन समान
+रिटेंशन पाइपलाइन साझा करते हैं:
 
-- `usage_history` — प्रति-अनुरोध उपयोग समेकन
-- `call_logs` — पूर्ण प्रति-अनुरोध लॉग (पंक्ति-सीमा के अधीन, नीचे देखें)
+- `usage_history` — प्रति-अनुरोध उपयोग का रोल-अप
+- `call_logs` — प्रत्येक अनुरोध का पूर्ण लॉग (नीचे दिए गए पंक्ति-सीमा के अधीन)
 - `proxy_logs` — प्रॉक्सी ट्रैफ़िक लॉग (पंक्ति-सीमा के अधीन)
-- `request_detail_logs` — पुराना विस्तृत अनुरोध लॉग (मौजूद होने पर अभी भी हटाया जाता है)
+- `request_detail_logs` — पुराना विस्तृत अनुरोध लॉग (मौजूद होने पर अभी भी प्रून किया जाता है)
 
 ## स्टोरेज स्कीमा
 
@@ -85,57 +104,50 @@ CREATE TABLE IF NOT EXISTS audit_log (
 `status`, और `request_id` पर बनाए जाते हैं। लेगेसी DBs में अनुपलब्ध कॉलम
 आवश्यकतानुसार `ALTER TABLE` के माध्यम से जोड़े जाते हैं।
 
-## प्रतिधारण और क्लीनअप
+## प्रतिधारण एवं सफ़ाई
 
-दो अलग-अलग प्रतिधारण अवधियों का पालन किया जाता है:
+दो अलग-अलग प्रतिधारण विंडो सम्मानित की गई हैं:
 
-| पर्यावरण चर                 | डिफ़ॉल्ट | इन पर लागू होता है                                                |
-| --------------------------- | -------- | ----------------------------------------------------------------- |
-| `APP_LOG_RETENTION_DAYS`    | `7`      | `audit_log`, `mcp_tool_audit`                                     |
-| `CALL_LOG_RETENTION_DAYS`   | `7`      | `usage_history`, `call_logs`, `proxy_logs`, `request_detail_logs` |
-| `CALL_LOGS_TABLE_MAX_ROWS`  | `100000` | `call_logs` के लिए पंक्ति-सीमा ट्रिमिंग                           |
-| `PROXY_LOGS_TABLE_MAX_ROWS` | `100000` | `proxy_logs` के लिए पंक्ति-सीमा ट्रिमिंग                          |
+| पर्यावरण संस्करण            | गलती करना | पर लागू होता है                                                   |
+| --------------------------- | --------- | ----------------------------------------------------------------- |
+| `APP_LOG_RETENTION_DAYS`    | `7`       | `audit_log`, `mcp_tool_audit`                                     |
+| `CALL_LOG_RETENTION_DAYS`   | `7`       | `usage_history`, `call_logs`, `proxy_logs`, `request_detail_logs` |
+| `CALL_LOGS_TABLE_MAX_ROWS`  | `100000`  | `call_logs` के लिए रो-कैप ट्रिम                                   |
+| `PROXY_LOGS_TABLE_MAX_ROWS` | `100000`  | `proxy_logs` के लिए रो-कैप ट्रिम                                  |
 
-`cleanupExpiredLogs()` प्रतिधारण प्रक्रिया चलाता है। इसे सर्वर शुरू होने पर
-`src/instrumentation-node.ts` से लागू किया जाता है। प्रत्येक रन में प्रति-टेबल
-हटाई गई पंक्तियों की संख्या के साथ एक `compliance.cleanup` ऑडिट ईवेंट लॉग किया
-जाता है। लंबे राइट लॉक से बचने के लिए प्रॉक्सी/कॉल लॉग ट्रिमिंग बैचों में
-(`BATCH_SIZE = 5000`) की जाती है।
+`cleanupExpiredLogs()` रिटेंशन पास चलाता है। इसे बिना प्रतीक्षा किए `src/instrumentation-node.ts` से सर्वर स्टार्टअप के बाद शेड्यूल किया जाता है, इसलिए स्टार्टअप एक बड़े समय सीमा समाप्त `usage_history` बैकलॉग को रोल अप करने और हटाए जाने की प्रतीक्षा नहीं करता है। पास पृष्ठभूमि में प्रति कथन एक UTC दिन चलता है और दिनों के बीच उत्पन्न होता है (प्रत्येक दिन का रोलअप और डिलीट अभी भी SQLite पर समकालिक रूप से निष्पादित होता है), और निर्धारित प्रतिधारण पास ओवरलैपिंग के बजाय इसके पीछे क्रमबद्ध होता है। प्रत्येक रन प्रति-टेबल डिलीट काउंट के साथ एक `compliance.cleanup` ऑडिट इवेंट लॉग करता है, और उपयोग-इतिहास पास प्रति हटाए गए दिन एक प्रगति लाइन लॉग करता है। लंबे राइट लॉक से बचने के लिए प्रॉक्सी लॉग ट्रिमिंग को बैच (`BATCH_SIZE = 5000`) किया जाता है। समाप्त हो चुकी `call_logs` पंक्तियाँ और `call_logs` कैप के ऊपर की पंक्तियाँ एक बार में 500 हटा दी जाती हैं। इनमें से प्रत्येक बैच के बाद पास इवेंट लूप में आ जाता है, इसलिए अनुरोधों को बीच में परोसा जाता है।
 
-मैन्युअल अनुरोध-इतिहास क्लीनअप प्रतिधारण से अलग है। Request Logs
-पृष्ठ `POST /api/settings/purge-request-history` को कॉल करता है, जो `call_logs`,
-लेगेसी `request_detail_logs`, और `${DATA_DIR}/call_logs/` के अंतर्गत स्थानीय
-अनुरोध आर्टिफ़ैक्ट हटाता है।
+मैन्युअल अनुरोध-इतिहास सफ़ाई अवधारण से अलग है। अनुरोध लॉग पृष्ठ `POST /api/settings/purge-request-history` कॉल करता है, जो `${DATA_DIR}/call_logs/` के अंतर्गत `call_logs`, लीगेसी `request_detail_logs` और स्थानीय अनुरोध कलाकृतियों को हटा देता है।
 
-डिफ़ॉल्ट मान `src/lib/logEnv.ts` में परिभाषित हैं
-(`DEFAULT_APP_LOG_RETENTION_DAYS = 7`, `DEFAULT_CALL_LOG_RETENTION_DAYS = 7`)।
+डिफ़ॉल्ट को `src/lib/logEnv.ts` (`DEFAULT_APP_LOG_RETENTION_DAYS = 7`, `DEFAULT_CALL_LOG_RETENTION_DAYS = 7`) में परिभाषित किया गया है।
 
 ## `noLog` ऑप्ट-आउट (प्रति API कुंजी)
 
-API कुंजियों को फ़्लैग किया जा सकता है, ताकि उनका डाउनस्ट्रीम कॉल ट्रैफ़िक लॉग
-न किया जाए। यह फ़्लैग `api_keys` टेबल (`no_log INTEGER DEFAULT 0`) में रहता है
-और हॉट-पाथ लुकअप के लिए इन-मेमोरी सेट में प्रतिबिंबित किया जाता है।
+API कुंजियों को फ़्लैग किया जा सकता है ताकि उनका डाउनस्ट्रीम कॉल ट्रैफ़िक लॉग न हो। ध्वज `api_keys` तालिका (`no_log INTEGER DEFAULT 0`) पर रहता है और हॉट-पाथ लुकअप के लिए इन-मेमोरी सेट में प्रतिबिंबित होता है।
 
 ```bash
-# no-log कुंजी बनाएँ (प्रबंधन प्रमाणीकरण आवश्यक है)
+# Create a no-log key (management auth required)
 curl -X POST http://localhost:20128/api/keys \
   -H "Cookie: auth_token=..." \
   -H "Content-Type: application/json" \
   -d '{"name": "Privacy key", "noLog": true}'
 ```
 
-सहायक फ़ंक्शन (`src/lib/compliance/index.ts`):
+सहायक (`src/lib/compliance/index.ts`):
 
-- `setNoLog(apiKeyId, true|false)` — इन-मेमोरी प्रविष्टि को टॉगल करता है
-- `isNoLog(apiKeyId)` — अनुरोध पथ पर जाँचा जाता है; अन्यथा `api_keys.no_log`
-  से 30 सेकंड की कैश की गई रीड का उपयोग करता है
-- `NO_LOG_API_KEY_IDS` (पर्यावरण चर, कॉमा से अलग किए गए) — बूट के समय
-  इन-मेमोरी सेट में पहले से लोड किए जाते हैं; तब उपयोगी है जब आप कॉलम को
-  सीधे टॉगल नहीं कर सकते
+- `setNoLog(apiKeyId, true|false)` — इन-मेमोरी प्रविष्टि को टॉगल करें
+- अनुरोध पथ पर `isNoLog(apiKeyId)` — की जाँच की गई; `api_keys.no_log` से 30 s कैश्ड रीड पर वापस आ जाता है
+- `NO_LOG_API_KEY_IDS` (env, अल्पविराम से अलग) — बूट पर इन-मेमोरी सेट में पहले से लोड किया गया है; तब उपयोगी जब आप कॉलम को सीधे टॉगल नहीं कर सकते
 
-प्रशासनिक ऑडिट ईवेंट (लॉगिन, प्रदाता परिवर्तन, MCP टूल कॉल आदि)
-`noLog` से **प्रभावित नहीं** होते हैं — केवल प्रति-अनुरोध ट्रैफ़िक लॉगिंग से
-ऑप्ट-आउट किया जाता है।
+प्रशासनिक ऑडिट इवेंट (लॉगिन, प्रदाता परिवर्तन, MCP टूल कॉल, आदि) हैं** नहीं** `noLog` — से प्रभावित केवल प्रति-अनुरोध ट्रैफ़िक लॉगिंग को ऑप्ट आउट किया गया है।
+
+### प्रति-अनुरोध ऑप्ट-आउट (`x-omniroute-no-log`)
+
+एक ग्राहक एक समर्पित कुंजी बनाए बिना पेलोड दृढ़ता से एकल अनुमान अनुरोध का विकल्प चुन सकता है। अनुरोध पर `x-omniroute-no-log: true` भेजें (`1` और `yes` भी स्वीकार किए जाते हैं, केस-असंवेदनशील)। यह चैट हैंडलर के माध्यम से चलने वाले प्रत्येक चैट-फ़ैमिली रूट पर लागू होता है: चैट पूर्णताएं, प्रतिक्रियाएं, संदेश, पूर्णताएं और मिथुन-संगत पथ। कॉल-लॉग पंक्ति अभी भी इसके टाइमस्टैम्प, मॉडल, प्रदाता, स्थिति, अवधि और टोकन गणना के साथ लिखी गई है, लेकिन `request_body`, `response_body`, अनुरोध सारांश और पाइपलाइन कलाकृतियों को छोड़ दिया गया है।
+
+हेडर कुंजी ध्वज के साथ ORed है: हेडर की परवाह किए बिना नो-लॉग कुंजी नो-लॉग रहती है, और हेडर नो-लॉग कुंजी के लिए लॉगिंग को फिर से सक्षम नहीं कर सकता है। अनुरोध को अपस्ट्रीम में अग्रेषित करने से पहले हेडर हटा दिया जाता है।
+
+यह हेडर करता है** नहीं** मेमोरी एक्सट्रैक्शन या सिमेंटिक कैश को अक्षम करें। जब अनुरोध उन सबसिस्टमों में सामग्री को जारी नहीं रखना चाहिए तो इसके साथ `x-omniroute-no-memory: true` और `x-omniroute-no-cache: true` भेजें।
 
 ## REST API
 

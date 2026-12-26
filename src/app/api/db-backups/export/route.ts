@@ -2,23 +2,37 @@ import { NextResponse } from "next/server";
 import path from "path";
 import fs from "fs";
 import os from "os";
+import {
+  scrubSystemApiKeySecretsInCopy,
+  tryAcquireExportCopySlot,
+} from "@/lib/db/exportCopyRunner";
 import { getDbInstance, SQLITE_FILE } from "@/lib/db/core";
-import { isAuthRequired, isAuthenticated } from "@/shared/utils/apiAuth";
+import {
+  CREDENTIAL_EXPORT_FORBIDDEN_MESSAGE,
+  requireOperatorCredential,
+} from "@/lib/api/operatorCredential";
 import { sanitizeErrorMessage } from "@omniroute/open-sse/utils/error";
 
 /**
  * GET /api/db-backups/export — Download the current database as a .sqlite file.
  *
  * Uses SQLite's native backup API to create a consistent snapshot,
- * then streams it as a downloadable attachment.
+ * removes system API key secrets and prefixes, then streams the attachment.
  *
- * 🔒 Auth-guarded: requires JWT cookie or Bearer API key (finding #258-2).
+ * 🔒 Operator-only: dashboard session, local CLI, or login disabled. API keys (any scope)
+ *    and `oma_` access tokens get 403. The file carries all other stored credentials.
  */
 export async function GET(request: Request) {
-  if (await isAuthRequired(request)) {
-    if (!(await isAuthenticated(request))) {
-      return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
-    }
+  const operatorVerdict = await requireOperatorCredential(request, {
+    forbiddenMessage: CREDENTIAL_EXPORT_FORBIDDEN_MESSAGE,
+  });
+  if (operatorVerdict.ok === false) return operatorVerdict.response;
+  const releaseExportSlot = tryAcquireExportCopySlot();
+  if (!releaseExportSlot) {
+    return NextResponse.json(
+      { error: "Another database export is already running" },
+      { status: 429, headers: { "Retry-After": "60" } }
+    );
   }
   try {
     if (!SQLITE_FILE || !fs.existsSync(SQLITE_FILE)) {
@@ -33,10 +47,9 @@ export async function GET(request: Request) {
     const tmpDir = fs.mkdtempSync(path.join(os.tmpdir(), "omniroute-backup-"));
     const tmpPath = path.join(tmpDir, "backup.sqlite");
 
-    // Use native SQLite backup API for a consistent snapshot
-    const db = getDbInstance();
     try {
-      await db.backup(tmpPath);
+      await getDbInstance().backup(tmpPath);
+      await scrubSystemApiKeySecretsInCopy(tmpPath, request.signal);
     } catch (backupError) {
       fs.rmSync(tmpDir, { recursive: true, force: true });
       throw backupError;
@@ -81,5 +94,7 @@ export async function GET(request: Request) {
   } catch (error) {
     console.error("[API] Error exporting database:", error);
     return NextResponse.json({ error: sanitizeErrorMessage(error) }, { status: 500 });
+  } finally {
+    releaseExportSlot();
   }
 }

@@ -1,7 +1,8 @@
 import { getComboForecastUsageRows, type ComboForecastUsageRow } from "@/lib/db/comboForecast";
 import { getCombos, getComboById } from "@/lib/db/combos";
 import { getPricingForModel } from "@/lib/db/settings";
-import { getQuotaSnapshots } from "@/lib/db/quotaSnapshots";
+import { getQuotaSnapshots, isUnreportedQuotaSnapshot } from "@/lib/db/quotaSnapshots";
+import { isCreditMeteredProvider } from "@/lib/usage/creditMeteredProviders";
 import { computeCostFromPricing, normalizeModelName } from "@/lib/usage/costCalculator";
 import { resolveNestedComboTargets } from "@omniroute/open-sse/services/combo.ts";
 import type {
@@ -109,7 +110,14 @@ async function attachCosts(rows: ComboForecastUsageRow[]): Promise<CostedUsageRo
       },
       { provider: row.provider, model: row.model, serviceTier: "standard" }
     );
-    costed.push({ ...row, costUsd, pricingCovered: Boolean(pricing) });
+    // A credit-metered provider is billed by the credits the upstream reports, and
+    // `call_logs` does not carry them: there is no token tariff to forecast from. The
+    // row counts as unpriced, so coverage reports the gap instead of a misleading $0.
+    costed.push({
+      ...row,
+      costUsd,
+      pricingCovered: Boolean(pricing) && !isCreditMeteredProvider(row.provider),
+    });
   }
   return costed;
 }
@@ -124,10 +132,12 @@ function snapshotTime(snapshot: QuotaSnapshotRow): string {
 }
 
 function buildQuotaForecast(
-  snapshots: QuotaSnapshotRow[],
+  allSnapshots: QuotaSnapshotRow[],
   rangeDays: number,
   horizonDays: number
 ): ComboForecastTarget["quota"] {
+  // #10095: a window the upstream did not report is a 0% placeholder, not a reading.
+  const snapshots = allSnapshots.filter((snapshot) => !isUnreportedQuotaSnapshot(snapshot));
   if (snapshots.length === 0) {
     return {
       scope: "none",
@@ -265,7 +275,20 @@ async function buildComboForecast(
   const comboName = typeof combo.name === "string" ? combo.name : "";
   if (!comboId || !comboName) return null;
 
-  const targets = resolveNestedComboTargets(combo, allCombos) as ResolvedComboTargetView[];
+  const targets = resolveNestedComboTargets(
+    {
+      ...combo,
+      name: comboName,
+      models: combo.models ?? [],
+      config: toRecord(combo.config),
+      autoConfig: toRecord(combo.autoConfig),
+    },
+    allCombos.map((item) => ({
+      ...item,
+      name: typeof item.name === "string" ? item.name : "",
+      models: item.models ?? [],
+    }))
+  ) as ResolvedComboTargetView[];
   const rowsByTarget = groupRowsByExecutionKey(rows);
   const totalRequests = rows.reduce((sum, row) => sum + row.requests, 0);
   const totalCostUsd = rows.reduce((sum, row) => sum + row.costUsd, 0);

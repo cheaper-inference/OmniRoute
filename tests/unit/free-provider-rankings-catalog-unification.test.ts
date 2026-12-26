@@ -20,6 +20,7 @@ const core = await import("../../src/lib/db/core.ts");
 const intelligenceDb = await import("../../src/lib/db/modelIntelligence.ts");
 const rankings = await import("../../src/lib/freeProviderRankings.ts");
 const { REGISTRY } = await import("../../open-sse/config/providerRegistry.ts");
+const { getProviderById } = await import("../../src/shared/constants/providers.ts");
 const { providerHasFreeModels } = await import("../../src/shared/utils/freeModels.ts");
 
 function registryModelIds(providerId: string): string[] {
@@ -49,7 +50,7 @@ test.after(() => {
 });
 
 test("ranking excludes providers with a raw free flag but no documented free model", async () => {
-  const outside = ["sarvam", "modal", "openference"];
+  const outside = ["sarvam", "modal", "openference", "ovhcloud"];
   for (const id of outside) {
     assert.equal(providerHasFreeModels(id), false, `${id} must be outside the free catalog`);
   }
@@ -65,19 +66,17 @@ test("ranking excludes providers with a raw free flag but no documented free mod
 });
 
 test("ranking keeps catalog providers whose static free flag is off", async () => {
-  const cataloged = ["predibase", "publicai"];
-  for (const id of cataloged) {
-    assert.equal(providerHasFreeModels(id), true, `${id} must be in the free catalog`);
-  }
-  for (const id of cataloged) {
-    seedScores(registryModelIds(id));
-  }
-
+  const id = "publicai";
+  const models = registryModelIds(id);
+  assert.ok(models.length > 0, `${id} needs registry models to rank`);
+  assert.equal(getProviderById(id)?.hasFree, false);
+  assert.equal(providerHasFreeModels(id), true, `${id} must be in the free catalog`);
+  seedScores(models);
   const ranking = await rankings.computeFreeProviderRankings(undefined, 200, {});
-  const ids = new Set(ranking.map((r) => r.id));
-  for (const id of cataloged) {
-    assert.ok(ids.has(id), `${id} must appear in the free ranking`);
-  }
+  assert.ok(
+    ranking.some((r) => r.id === id),
+    `${id} must appear in the free ranking`
+  );
 });
 
 test("ranking still lists always-free providers from the free catalog", async () => {

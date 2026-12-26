@@ -14,6 +14,7 @@ const combosDb = await import("../../src/lib/db/combos.ts");
 const compressionDb = await import("../../src/lib/db/compression.ts");
 const compressionCombosDb = await import("../../src/lib/db/compressionCombos.ts");
 const compressionAnalyticsDb = await import("../../src/lib/db/compressionAnalytics.ts");
+const { getContextTokenBreakdown } = await import("../../src/lib/db/contextTokenAnalytics.ts");
 const { handleChatCore } = await import("../../open-sse/handlers/chatCore.ts");
 const { estimateTokens, getTokenLimit } = await import("../../open-sse/services/contextManager.ts");
 const { resetAllCircuitBreakers } = await import("../../src/shared/utils/circuitBreaker.ts");
@@ -102,15 +103,18 @@ async function coreStyleReachesUpstream(options: {
   });
   assert.ok(result.success, "the core request succeeds");
   assert.equal(upstreamBodies.length, 1, "exactly one upstream request");
-  assert.ok(upstreamBodies[0].messages, "the upstream request has messages");
-  assert.equal(upstreamBodies[0].messages[0]?.role, "user");
-  assert.equal(upstreamBodies[0].messages[0]?.content, userContent);
+  const messages = upstreamBodies[0].messages;
+  assert.ok(messages, "the upstream request has messages");
+  const trailing = messages.at(-1);
+  const styleApplied =
+    trailing?.role === "system" && (trailing.content ?? "").includes(OUTPUT_STYLE_MARKER);
+  assert.deepEqual(styleApplied ? messages.slice(0, -1) : messages, [
+    { role: "user", content: userContent },
+  ]);
   const response = result.response as Response;
   assert.equal(response.status, 200);
   assert.equal((await response.json()).choices[0].message.content, "ok");
-  return upstreamBodies[0].messages.some(
-    (message) => message.role === "system" && (message.content ?? "").includes(OUTPUT_STYLE_MARKER)
-  );
+  return styleApplied;
 }
 
 test("chatCore direct: Auto-Clarity off keeps legacy styles on a security turn", async () => {
@@ -146,6 +150,11 @@ test("chatCore direct: global compression disable suppresses styles with Auto-Cl
     await coreStyleReachesUpstream({ enabled: false, autoClarity: false, panel: false }),
     false
   );
+  assert.ok(await waitForCallLogSaves(30_000));
+  const breakdown = getContextTokenBreakdown("day");
+  assert.equal(breakdown.requests, 1);
+  assert.ok(breakdown.totals.messages > 0);
+  assert.equal(breakdown.totals.output, 5);
 });
 
 test("chatCore integration: compressContext called proactively when context exceeds 85% threshold", async () => {
@@ -794,7 +803,6 @@ test("chatCore integration: assigned compression combo applies language packs an
 
     assert.ok(result.success, "Request should succeed");
     assert.ok(capturedBody, "Fetch should receive the request body");
-    // #13383: injection must preserve the initial user turn for Anthropic compatibility.
     assert.equal(capturedBody.messages?.[0]?.role, "user");
     const styleMessage = capturedBody.messages?.at(-1);
     assert.equal(styleMessage?.role, "system");
@@ -985,6 +993,7 @@ test("chatCore integration: modular compression records analytics row best-effor
 
     assert.equal(summary.totalRequests, 1);
     assert.ok(summary.totalTokensSaved > 0, "Analytics should record token savings");
+    // Lite executes as a safe stacked pipeline, but analytics reports the configured mode.
     assert.equal(summary.byMode.lite.count, 1);
     assert.equal(summary.byProvider.openai.count, 1);
     assert.equal(summary.realUsage.requestsWithReceipts, 1);
@@ -1054,8 +1063,86 @@ test("chatCore integration: caveman output mode injected when both compression a
 
     assert.ok(result.success, "Request should succeed");
     assert.equal(capturedBody.messages[0].role, "user");
-    assert.equal(capturedBody.messages.at(-1).role, "system");
-    assert.match(capturedBody.messages.at(-1).content ?? "", /Output Styles/);
+    const styleMessage = capturedBody.messages.at(-1);
+    assert.equal(styleMessage?.role, "system");
+    assert.match(styleMessage?.content ?? "", /Output Styles/);
+  } finally {
+    globalThis.fetch = originalFetch;
+  }
+});
+
+// The active profile (activeComboId) resolves only its PIPELINE through
+// buildNamedComboLookup(); its outputMode/outputStyles were dropped, so an operator who
+// selected a combo with styles and left the global toggles off got no injection at all.
+test("chatCore integration: active profile combo injects its own outputStyles", async () => {
+  const provider = "openai";
+  const model = "gpt-4";
+
+  await compressionDb.updateCompressionSettings({
+    enabled: true,
+    defaultMode: "off",
+    autoTriggerTokens: 0,
+    outputStyles: [],
+    cavemanOutputMode: { enabled: false, intensity: "full", autoClarity: true },
+  });
+  const combo = compressionCombosDb.createCompressionCombo({
+    name: "active-profile-styles",
+    pipeline: [{ engine: "session-dedup", intensity: "standard" }],
+    languagePacks: ["en"],
+    outputMode: false,
+    outputStyles: [{ id: "terse-prose", level: "full" }],
+  });
+  await compressionDb.updateCompressionSettings({ activeComboId: combo.id });
+
+  const connection = await providersDb.createProviderConnection({
+    provider,
+    apiKey: "test-key",
+    isActive: true,
+  });
+
+  let capturedBody: { messages?: Array<{ role?: string; content?: string }> } | null = null;
+  globalThis.fetch = async (_url: string | URL | Request, init?: RequestInit) => {
+    if (init?.body) {
+      capturedBody = JSON.parse(init.body as string) as typeof capturedBody;
+    }
+    return new Response(
+      JSON.stringify({
+        choices: [{ message: { role: "assistant", content: "ok" } }],
+        usage: { prompt_tokens: 20, completion_tokens: 4, total_tokens: 24 },
+      }),
+      { status: 200, headers: { "content-type": "application/json" } }
+    );
+  };
+
+  try {
+    const result = await handleChatCore({
+      body: {
+        model,
+        stream: false,
+        messages: [{ role: "user", content: "Summarize this implementation." }],
+      },
+      modelInfo: { provider, model },
+      credentials: { apiKey: "test-key" },
+      log: { debug: () => {}, info: () => {}, warn: () => {}, error: () => {} },
+      clientRawRequest: { endpoint: "/v1/chat/completions", headers: new Map() },
+      connectionId: connection.id,
+      onCredentialsRefreshed: () => {},
+      onRequestSuccess: () => {},
+      onStreamFailure: () => {},
+      onDisconnect: () => {},
+      userAgent: "test-agent",
+      comboName: null,
+    });
+
+    assert.ok(result.success, "Request should succeed");
+    assert.equal(capturedBody?.messages?.[0]?.role, "user");
+    const styleMessage = capturedBody?.messages?.at(-1);
+    assert.equal(styleMessage?.role, "system");
+    assert.match(
+      styleMessage?.content ?? "",
+      /Output Styles/,
+      "the active profile's output styles must reach the upstream request"
+    );
   } finally {
     globalThis.fetch = originalFetch;
   }

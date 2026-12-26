@@ -21,19 +21,26 @@
  */
 
 import { isRecord } from "./comboData.ts";
+import { logger } from "../../utils/logger.ts";
+import { sanitizeErrorMessage } from "../../utils/error.ts";
 import type {
   AutoProviderCandidate,
   ComboLike,
   HistoricalLatencyStatsEntry,
   ResolvedComboTarget,
 } from "./types.ts";
-import { extractSessionAffinityKey } from "@/sse/services/auth";
+import { extractSessionAffinityKey, getProviderCredentials } from "@/sse/services/auth";
+// Re-exported for the jev strategy's System One ask (jevAsk.ts): the strategy-ordering modules
+// share this file's existing auth import instead of each adding an open-sse → src edge
+// (boundary ratchet, quality-baseline.json).
+export { getProviderCredentials };
 import { isMicrosoftDesignerWebRetiredProviderId } from "@/shared/constants/designerWebRetirement";
 import { isRuntimeRetiredProviderId } from "@/shared/constants/providerRetirement";
 import { isCommonChatGptWebRetiredProviderId } from "@/shared/constants/chatgptWebRetirement";
 import { filterChatSelectableModels } from "../modelEndpointPolicy.ts";
 import { DEFAULT_INTENT_CONFIG, type IntentClassifierConfig } from "../intentClassifier.ts";
 import { getTaskFitness } from "../autoCombo/taskFitness.ts";
+import { stripHarnessWrappers } from "../specificityRules.ts";
 import {
   calculateFactors,
   calculateScore,
@@ -45,16 +52,34 @@ import {
 import type { RoutingHint } from "../manifestAdapter";
 import { getCachedProviderPoolConnections } from "../providerConnectionPool.ts";
 import {
-  getSyncedAvailableModels,
+  getNativeAutoComboCandidates,
+  admitSyncedModelsByConnection,
+  getActiveConnectionAdmissionRefs,
   getCustomModels,
   getHiddenModelsByProvider,
+  getSyncedAvailableModelsByConnection,
+  unionAdmittedModels,
 } from "../../../src/lib/db/models";
 import { getProviderModels } from "../../config/providerModels.ts";
+import {
+  canonicalAutoComboModelId,
+  canonicalAutoComboProviderId,
+  getRegistryEntry,
+  hasNativeAutoComboInventory,
+} from "../../config/providerRegistry.ts";
 import {
   getConnectionRoutingTags,
   matchesRoutingTags,
   resolveRequestRoutingTags,
 } from "../../../src/domain/tagRouter.ts";
+import {
+  type ActiveConnectionRecord,
+  expandTargetsWithinConnectionScope,
+  groupConnectionsByProvider,
+  normalizeAutoConnectionScope,
+  permittedActiveConnections,
+  targetProvider,
+} from "./autoConnectionScope.ts";
 
 // Quota Share soft-policy deprioritization factor (B17).
 // When a candidate has quotaSoftPenalty === true, its auto-combo score is
@@ -165,9 +190,9 @@ export function extractPromptForIntent(body: Record<string, unknown> | null | un
   const fromMessages = Array.isArray(body.messages)
     ? [...body.messages].reverse().find((m) => isRecord(m) && m.role === "user")
     : null;
-  if (isRecord(fromMessages)) return toTextContent(fromMessages.content);
+  if (isRecord(fromMessages)) return stripHarnessWrappers(toTextContent(fromMessages.content));
 
-  if (typeof body.input === "string") return body.input;
+  if (typeof body.input === "string") return stripHarnessWrappers(body.input);
   if (Array.isArray(body.input)) {
     const text = body.input
       .map((item) => {
@@ -178,10 +203,10 @@ export function extractPromptForIntent(body: Record<string, unknown> | null | un
       })
       .filter(Boolean)
       .join("\n");
-    if (text) return text;
+    if (text) return stripHarnessWrappers(text);
   }
 
-  if (typeof body.prompt === "string") return body.prompt;
+  if (typeof body.prompt === "string") return stripHarnessWrappers(body.prompt);
   return "";
 }
 
@@ -457,6 +482,74 @@ function sanitizeAutoCustomModels(rawModels: unknown): AutoCustomModel[] {
   return Array.isArray(rawModels) ? rawModels.filter(isValidAutoCustomModel) : [];
 }
 
+async function expandNativeAutoComboPool(
+  providerId: string,
+  eligibleTargets: ResolvedComboTarget[],
+  seenModelStrs: Set<string>,
+  allConnections: ActiveConnectionRecord[]
+): Promise<void> {
+  try {
+    const connections = allConnections.filter(
+      (connection) =>
+        typeof connection.provider === "string" &&
+        typeof connection.id === "string" &&
+        canonicalAutoComboProviderId(connection.provider) === providerId
+    );
+    for (const candidate of await getNativeAutoComboCandidates(
+      providerId,
+      connections,
+      getProviderModels(providerId)
+    )) {
+      const modelStr = providerId + "/" + candidate.modelId;
+      if (seenModelStrs.has(modelStr)) continue;
+      seenModelStrs.add(modelStr);
+      eligibleTargets.push({
+        kind: "model",
+        stepId: modelStr,
+        executionKey: modelStr,
+        provider: providerId,
+        providerId,
+        modelStr,
+        weight: 1,
+        connectionId: null,
+        allowedConnectionIds: candidate.allowedConnectionIds,
+        label: null,
+      });
+    }
+  } catch {
+    // Preserve explicit targets and continue other providers when native inventory is unreadable.
+  }
+}
+
+async function providerAutoModelIds(
+  providerId: string,
+  hiddenModels: Set<string> | undefined
+): Promise<string[]> {
+  const [admitted, rawCustomModels] = await Promise.all([
+    loadAdmittedSyncedModels(providerId),
+    getCustomModels(providerId),
+  ]);
+  const syncedModelsRaw = admitted.models;
+  const customModels = sanitizeAutoCustomModels(rawCustomModels);
+  const syncedModels = filterChatSelectableModels(providerId, syncedModelsRaw);
+  // Custom rows include speech / transcription / image models imported from a
+  // media provider's local catalog or added by hand; they are not chat targets.
+  const chatCustomModels = filterChatSelectableModels(providerId, customModels);
+  const userVisibleIds = new Set<string>();
+  for (const m of syncedModels) if (m.id && !hiddenModels?.has(m.id)) userVisibleIds.add(m.id);
+  for (const m of chatCustomModels) if (m.id && !hiddenModels?.has(m.id)) userVisibleIds.add(m.id);
+  // A provider whose custom rows are all non-chat still has user models, so it
+  // must not fall back to its static chat catalog.
+  const hasUserModels =
+    admitted.freeOnlyExhausted ||
+    userVisibleIds.size > 0 ||
+    customModels.some((m: { id?: string }) => m.id && !hiddenModels?.has(m.id));
+  const expandIds = hasUserModels
+    ? Array.from(userVisibleIds)
+    : getProviderModels(providerId).map((m) => m.id);
+  return expandIds;
+}
+
 /**
  * For an auto-combo WITHOUT an explicit `candidatePool`, broaden the eligible
  * targets to every model of every active provider connection so the router has
@@ -468,8 +561,14 @@ function sanitizeAutoCustomModels(rawModels: unknown): AutoCustomModel[] {
  */
 export async function expandAutoComboCandidatePool(
   eligibleTargets: ResolvedComboTarget[],
-  combo: { autoConfig?: unknown; config?: unknown } | null | undefined
+  combo: { autoConfig?: unknown; config?: unknown } | null | undefined,
+  apiKeyAllowedConnectionIds: string[] | null = null
 ): Promise<ResolvedComboTarget[]> {
+  const connectionScope = normalizeAutoConnectionScope(apiKeyAllowedConnectionIds);
+  if (connectionScope) {
+    return expandRestrictedAutoComboCandidatePool(eligibleTargets, combo, connectionScope);
+  }
+
   for (let index = eligibleTargets.length - 1; index >= 0; index -= 1) {
     const target = eligibleTargets[index];
     if (isCommonChatGptWebRetiredProviderId(target.providerId || target.provider)) {
@@ -477,36 +576,17 @@ export async function expandAutoComboCandidatePool(
     }
   }
 
-  const localAutoConfig =
-    (combo?.autoConfig as Record<string, unknown> | undefined) ||
-    (isRecord((combo?.config as Record<string, unknown>)?.auto)
-      ? ((combo?.config as Record<string, unknown>).auto as Record<string, unknown>)
-      : null) ||
-    (combo?.config as Record<string, unknown> | undefined) ||
-    {};
-
-  if (Array.isArray(localAutoConfig?.candidatePool) && localAutoConfig.candidatePool.length > 0)
-    return eligibleTargets;
-
-  // #15546: `auto/subscription` promises plan-included capacity only. An empty
-  // pool must stay empty (fail closed) rather than widen to the paid catalog.
-  if (localAutoConfig?.failClosedWhenEmpty === true) return eligibleTargets;
-
-  // #COMBO-REF: if the combo references other combos via kind:"combo-ref" entries,
-  // the resolved eligibleTargets already represent the operator's intended pool.
-  // Expanding to ALL providers would defeat the purpose of the combo-ref constraint
-  // (e.g. an "auto" combo delegating to a "priority" sub-combo should not pull in
-  // every model from every active provider).
-  // When the operator has populated the combo's models[] (the common
-  // case for combos created through the dashboard multi-model editor
-  // with strategy=auto), the explicit list IS the candidate pool.
-  // Expansion to every active provider's catalog would silently
-  // override the operator's intent and inject models the operator
-  // never approved. Only fall through to the full-catalog expansion
-  // when the operator has not pre-populated a models[] (pure-auto
-  // combos that want to score every model).
-  const explicitModels = (combo as Record<string, unknown> | null | undefined)?.models;
-  if (Array.isArray(explicitModels) && explicitModels.length > 0) return eligibleTargets;
+  // An operator-defined pool is final; never widen it with the active catalog:
+  //  - explicit `candidatePool`;
+  //  - #15546: `auto/subscription` promises plan-included capacity only. An empty
+  //    pool must stay empty (fail closed) rather than widen to the paid catalog;
+  //  - #COMBO-REF / populated `models[]`: the resolved eligibleTargets already
+  //    represent the operator's intended pool (combo-ref entries, or the dashboard
+  //    multi-model editor with strategy=auto). Expansion to every active provider's
+  //    catalog would silently inject models the operator never approved. Only
+  //    pure-auto combos (no pre-populated models[]) fall through to the
+  //    full-catalog expansion so they can score every model.
+  if (hasOperatorDefinedAutoPool(resolveLocalAutoConfig(combo), combo)) return eligibleTargets;
 
   try {
     const allConnections = await getCachedProviderPoolConnections({ isActive: true });
@@ -518,18 +598,29 @@ export async function expandAutoComboCandidatePool(
             (p): p is string =>
               typeof p === "string" &&
               p.length > 0 &&
-              !isMicrosoftDesignerWebRetiredProviderId(p) &&
-              !isRuntimeRetiredProviderId(p) &&
-              !isCommonChatGptWebRetiredProviderId(p)
+              !isRetiredAutoProviderId(p) &&
+              !getRegistryEntry(p)?.manualRoutingOnly
           )
+          .map(canonicalAutoComboProviderId)
       ),
     ];
     // Pre-build a Set of already-present modelStr values so candidate-pool
     // expansion doesn't turn into O(n^2) per provider. See #OOM incident
     // (zero-config auto combo expanding to 1000s of provider/model targets).
-    const seenModelStrs = new Set(eligibleTargets.map((t) => t.modelStr));
+    const seenModelStrs = new Set(
+      eligibleTargets.map((t) => canonicalAutoComboModelId(targetProvider(t), t.modelStr))
+    );
     const hiddenModelsMap = getHiddenModelsByProvider();
     for (const providerId of providerIds) {
+      if (hasNativeAutoComboInventory(providerId)) {
+        await expandNativeAutoComboPool(
+          providerId,
+          eligibleTargets,
+          seenModelStrs,
+          allConnections as ActiveConnectionRecord[]
+        );
+        continue;
+      }
       // #auto-pool-visible-only: when the operator has synced/custom models for
       // this provider, expand ONLY those (minus hidden); fall back to the static
       // catalog only when the user has none. This keeps catalog-only models
@@ -537,28 +628,9 @@ export async function expandAutoComboCandidatePool(
       // synced a subset (e.g. OpenRouter with importFreeModelsOnly).
       // #11088 (option 1): the synced store now persists non-chat models too —
       // chat combo pools must keep filtering them out at read time.
-      const [syncedModelsRaw, rawCustomModels] = await Promise.all([
-        getSyncedAvailableModels(providerId),
-        getCustomModels(providerId),
-      ]);
-      const customModels = sanitizeAutoCustomModels(rawCustomModels);
-      const syncedModels = filterChatSelectableModels(providerId, syncedModelsRaw);
-      // Custom rows include speech / transcription / image models imported from a
-      // media provider's local catalog or added by hand; they are not chat targets.
-      const chatCustomModels = filterChatSelectableModels(providerId, customModels);
-      const hiddenModels = hiddenModelsMap.get(providerId);
-      const userVisibleIds = new Set<string>();
-      for (const m of syncedModels) if (m.id && !hiddenModels?.has(m.id)) userVisibleIds.add(m.id);
-      for (const m of chatCustomModels)
-        if (m.id && !hiddenModels?.has(m.id)) userVisibleIds.add(m.id);
-      // A provider whose custom rows are all non-chat still has user models, so it
-      // must not fall back to its static chat catalog.
-      const hasUserModels =
-        userVisibleIds.size > 0 ||
-        customModels.some((m: { id?: string }) => m.id && !hiddenModels?.has(m.id));
-      const expandIds = hasUserModels
-        ? Array.from(userVisibleIds)
-        : getProviderModels(providerId).map((m) => m.id);
+      // A free-only connection contributes only its free rows; a provider whose
+      // free-only connections list no free model has nothing to expand.
+      const expandIds = await providerAutoModelIds(providerId, hiddenModelsMap.get(providerId));
       for (const modelId of expandIds) {
         const modelStr = `${providerId}/${modelId}`;
         if (!seenModelStrs.has(modelStr)) {
@@ -585,6 +657,219 @@ export async function expandAutoComboCandidatePool(
   }
 
   return eligibleTargets;
+}
+
+const autoPoolLog = logger("COMBO_AUTO");
+
+type AutoComboLike = { autoConfig?: unknown; config?: unknown } | null | undefined;
+
+function resolveLocalAutoConfig(combo: AutoComboLike): Record<string, unknown> {
+  return (
+    (combo?.autoConfig as Record<string, unknown> | undefined) ||
+    (isRecord((combo?.config as Record<string, unknown>)?.auto)
+      ? ((combo?.config as Record<string, unknown>).auto as Record<string, unknown>)
+      : null) ||
+    (combo?.config as Record<string, unknown> | undefined) ||
+    {}
+  );
+}
+
+function isRetiredAutoProviderId(providerId: unknown): boolean {
+  return (
+    isMicrosoftDesignerWebRetiredProviderId(providerId) ||
+    isRuntimeRetiredProviderId(providerId) ||
+    isCommonChatGptWebRetiredProviderId(providerId)
+  );
+}
+
+/**
+ * Resolve the active connections an API key may use, grouped by provider.
+ * Returns `null` when the lookup fails: authorization scope is not a
+ * best-effort optimization, so the caller must return no candidates instead of
+ * falling back to an unscoped catalog target. The failure is logged (message
+ * sanitized) so an empty pool is diagnosable rather than silent.
+ */
+async function loadPermittedConnectionsByProvider(
+  connectionScope: ReadonlySet<string>
+): Promise<Map<string, ActiveConnectionRecord[]> | null> {
+  try {
+    const allConnections = (await getCachedProviderPoolConnections({
+      isActive: true,
+    })) as Array<Record<string, unknown>>;
+    const permitted = permittedActiveConnections(allConnections, connectionScope).filter(
+      (connection) => !isRetiredAutoProviderId(connection.provider)
+    );
+    return groupConnectionsByProvider(permitted);
+  } catch (error) {
+    autoPoolLog.warn(
+      "Restricted auto pool: active connection lookup failed; returning no candidates",
+      {
+        scopeSize: connectionScope.size,
+        error: sanitizeErrorMessage(error instanceof Error ? error.message : String(error)),
+      }
+    );
+    return null;
+  }
+}
+
+/**
+ * A provider's synced models as the pools may use them: a free-only connection
+ * contributes only its free rows, and `freeOnlyExhausted` says the provider's
+ * free-only connections list no free model (so a pool must not fall back to
+ * the static catalog).
+ */
+async function loadAdmittedSyncedModels(providerId: string) {
+  const [syncedByConnection, admissionRefs] = await Promise.all([
+    getSyncedAvailableModelsByConnection(providerId),
+    getActiveConnectionAdmissionRefs(providerId),
+  ]);
+  const admitted = admitSyncedModelsByConnection(providerId, syncedByConnection, admissionRefs);
+  return { models: unionAdmittedModels(admitted), freeOnlyExhausted: admitted.freeOnlyExhausted };
+}
+
+/** Chat-selectable, non-hidden model ids a restricted provider contributes to the pool. */
+async function resolveRestrictedProviderModelIds(
+  providerId: string,
+  hiddenModels: ReadonlySet<string> | undefined
+): Promise<string[]> {
+  const [admitted, customModelsRaw] = await Promise.all([
+    loadAdmittedSyncedModels(providerId),
+    getCustomModels(providerId),
+  ]);
+  const syncedModels = filterChatSelectableModels(providerId, admitted.models);
+  const customModels = filterChatSelectableModels(
+    providerId,
+    Array.isArray(customModelsRaw)
+      ? customModelsRaw.filter(
+          (model): model is { id: string; supportedEndpoints?: string[] } =>
+            isRecord(model) && typeof model.id === "string" && model.id.length > 0
+        )
+      : []
+  );
+  const userVisibleIds = new Set<string>();
+  for (const model of [...syncedModels, ...customModels]) {
+    if (model.id && !hiddenModels?.has(model.id)) userVisibleIds.add(model.id);
+  }
+  if (userVisibleIds.size > 0 || admitted.freeOnlyExhausted) return Array.from(userVisibleIds);
+  return filterChatSelectableModels(providerId, getProviderModels(providerId))
+    .map((model) => model.id)
+    .filter((modelId) => !hiddenModels?.has(modelId));
+}
+
+function pushConnectionBoundTargets(
+  scopedTargets: ResolvedComboTarget[],
+  seenTargets: Set<string>,
+  providerId: string,
+  modelIds: readonly string[],
+  providerConnections: readonly ActiveConnectionRecord[]
+): void {
+  for (const modelId of modelIds) {
+    const modelStr = `${providerId}/${modelId}`;
+    for (const connection of providerConnections) {
+      const identity = `${modelStr}\0${connection.id}`;
+      if (seenTargets.has(identity)) continue;
+      seenTargets.add(identity);
+      scopedTargets.push({
+        kind: "model",
+        stepId: modelStr,
+        executionKey: `${modelStr}@${connection.id}`,
+        provider: providerId,
+        providerId,
+        modelStr,
+        weight: 1,
+        connectionId: connection.id,
+        allowedConnectionIds: [connection.id],
+        authType: typeof connection.authType === "string" ? connection.authType : null,
+        label: null,
+      });
+    }
+  }
+}
+
+/**
+ * True when the combo's own configuration already defines the candidate pool,
+ * so the full active-provider catalog must NOT be appended: an explicit
+ * `candidatePool`, a `failClosedWhenEmpty` pool (#15546: `auto/subscription`
+ * promises plan-included capacity only and fails closed when empty), or a
+ * populated `models[]`.
+ */
+function hasOperatorDefinedAutoPool(
+  localAutoConfig: Record<string, unknown>,
+  combo: AutoComboLike
+): boolean {
+  if (Array.isArray(localAutoConfig.candidatePool) && localAutoConfig.candidatePool.length > 0) {
+    return true;
+  }
+  if (localAutoConfig.failClosedWhenEmpty === true) return true;
+  const explicitModels = (combo as Record<string, unknown> | null | undefined)?.models;
+  return Array.isArray(explicitModels) && explicitModels.length > 0;
+}
+
+async function expandRestrictedAutoComboCandidatePool(
+  eligibleTargets: ResolvedComboTarget[],
+  combo: AutoComboLike,
+  connectionScope: ReadonlySet<string>
+): Promise<ResolvedComboTarget[]> {
+  const connectionsByProvider = await loadPermittedConnectionsByProvider(connectionScope);
+  if (!connectionsByProvider) return [];
+
+  const nonRetiredTargets = eligibleTargets.filter(
+    (target) => !isRetiredAutoProviderId(target.providerId || target.provider)
+  );
+  const scopedTargets = expandTargetsWithinConnectionScope(
+    nonRetiredTargets,
+    connectionsByProvider,
+    connectionScope
+  );
+  if (hasOperatorDefinedAutoPool(resolveLocalAutoConfig(combo), combo)) return scopedTargets;
+
+  const seenTargets = new Set(
+    scopedTargets.map(
+      (target) =>
+        canonicalAutoComboModelId(targetProvider(target), target.modelStr) +
+        "\0" +
+        (target.connectionId ?? "")
+    )
+  );
+  const hiddenModelsMap = getHiddenModelsByProvider();
+  for (const [providerId, providerConnections] of connectionsByProvider) {
+    if (getRegistryEntry(providerId)?.manualRoutingOnly) continue;
+    try {
+      if (hasNativeAutoComboInventory(providerId)) {
+        for (const candidate of await getNativeAutoComboCandidates(
+          providerId,
+          providerConnections,
+          getProviderModels(providerId)
+        )) {
+          const allowed = new Set(candidate.allowedConnectionIds);
+          pushConnectionBoundTargets(
+            scopedTargets,
+            seenTargets,
+            providerId,
+            [candidate.modelId],
+            providerConnections.filter((connection) => allowed.has(connection.id))
+          );
+        }
+        continue;
+      }
+      const modelIds = await resolveRestrictedProviderModelIds(
+        providerId,
+        hiddenModelsMap.get(providerId)
+      );
+      pushConnectionBoundTargets(
+        scopedTargets,
+        seenTargets,
+        providerId,
+        modelIds,
+        providerConnections
+      );
+    } catch {
+      // One provider's model inventory is best-effort. The already-scoped
+      // explicit targets and every other permitted provider remain available.
+      continue;
+    }
+  }
+  return scopedTargets;
 }
 
 /**

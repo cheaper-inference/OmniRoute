@@ -4,10 +4,33 @@
 
 ---
 
-Awarie są klasyfikowane przed podjęciem decyzji o ponowieniu próby.
+Awarie są klasyfikowane przed podjęciem decyzji o ponownej próbie.
 
-Awarie przejściowe, takie jak przekroczenie limitu czasu, błędy sieciowe, limity żądań i odpowiedzi dostawcy 5xx, mogą skutkować przełączeniem awaryjnym. Błędy uwierzytelniania, błędy uprawnień, nieprawidłowe żądania, niedostępne modele i nieznane awarie nie są ponawiane bezwarunkowo.
+Przejściowe awarie, takie jak przekroczenia limitu czasu, błędy sieci, ograniczenia szybkości i odpowiedzi dostawcy 5xx, mogą spowodować przełączenie awaryjne. Wyczerpany limit lub kredyt (limit 429 lub 402 Wymagana płatność) nigdy nie jest ponawiany u tego samego dostawcy, ale następuje przełączenie awaryjne do innego, którego limit jest oddzielny. Błędy uwierzytelniania, błędy uprawnień, nieprawidłowe żądania, niedostępne modele i nieznane awarie nie są ponawiane na ślepo.
 
-Domyślna polityka obejmująca wielu dostawców zezwala na maksymalnie trzy próby u dostawców, ponawia próby w przypadku limitów żądań i przekroczenia limitu czasu oraz oddziela wyłączenie administracyjne od tymczasowego stanu obwodu.
+Domyślne zasady dotyczące różnych dostawców dopuszczają maksymalnie trzy próby dostawcy, limity ponownych prób i przekroczenia limitu czasu, przełączanie awaryjne w przypadku wyczerpania przydziału i oddzielają wyłączenie administracyjne od tymczasowego stanu obwodu.
 
-Stany obwodu to `closed`, `open` i `half_open`. Okres karencji planuje ograniczoną próbę testową; udana próba zamyka obwód, a nieudana otwiera go ponownie.
+## Gdzie to ma zastosowanie
+
+- **Kombinacje** przełączanie awaryjne między celami zgodnie ze strategią i ustawieniami kombinacji.
+- **Goły identyfikator modelu** (bez prefiksu `provider/` ), który obsługuje kilku aktywnych dostawców, bez kombinacji o tej dokładnej nazwie, jest najpierw wysyłany do wybranych wnioskowań dostawcy. Jeśli ta próba zakończy się niepowodzeniem w sposób, w jaki zasada przełączy się awaryjnie, to samo żądanie zostanie wysłane do następnego aktywnego dostawcy obsługującego dany identyfikator. Odpowiedź zawiera `x-omniroute-fallback-attempts` z liczbą dostawców wypróbowanych przed tym, który odpowiedział.
+  - Każdy zastępca jest autoryzowany dokładnie tak, jakby wybrał go na podstawie wniosku. Cel, który klucz API blokuje lub do którego nie dopuszcza, jest pomijany bez wywołania upstream, a klient otrzymuje prawdziwy błąd upstream, a nie odrzucenie polityki dla celu, którego nigdy nie nazwał.
+  - Tylko nieudana odpowiedź jest kontynuowana: po pierwszym przesyłanym strumieniowo bajcie nic nie zostaje przełączone w tryb awaryjny.
+  - Awaryjna zamiana modelu awaryjnego ma zastosowanie dopiero w przypadku niepowodzenia każdego dostawcy żądanego modelu.
+  - Żądanie przypięte do połączenia (`x-omniroute-connection`) pozostaje na nim.
+  - Identyfikator z prefiksem (`provider/model`) nigdy nie jest przekierowywany do innego dostawcy.
+
+## Jak identyfikator samego modelu wybiera dostawcę
+
+Identyfikator modelu bez przedrostka `provider/` trafia do dostawcy modelu, którego OmniRoute może rozpoznać. Zasady żyją w `resolveModelByProviderInference` (`open-sse/services/model.ts`) i nazywają tylko Codex, OpenAI, OpenCode Zen, Claude Code, Anthropic i Gemini. Żadna reguła nie określa dostawcy sponsora; `tests/unit/services/neutrality/bare-claude-maker-preference.test.ts` zawiedzie, jeśli tak się stanie.
+
+- Identyfikator w katalogu OpenAI, taki jak `gpt-5.5`, trafia do OpenAI nawet jeśli nie masz połączenia OpenAI. Wyjątkiem jest Codex. Gdy połączenie Codex jest aktywne, domyślne modele Codex CLI, takie jak `gpt-5.5`, przechodzą do Codex nawet jeśli OpenAI jest również połączone, a inne identyfikatory współdzielone przez oba katalogi przechodzą do Codex gdy OpenAI nie jest podłączony.
+- Kod Claude otrzymuje nagie identyfikatory `claude-*` tylko po włączeniu** Domyślny kod Claude** przełącz na stronie dostawcy kodu Claude. Domyślnie jest wyłączone.
+- Dzielone identyfikatory kodu Claude, takie jak `claude-sonnet-4-6`, również pasują do formy z kropkami używanej w innych katalogach (`claude-sonnet-4.6`). Jeśli jeden aktywny dostawca obsłuży formularz z kropkami, otrzyma żądanie. Jeśli kilku to zrobi i Anthropic jest jednym z nich, Anthropic to dostanie. W przeciwnym razie dostawca, z którym się łączysz, otrzyma to jako pierwszy, a pozostali staną się celami przełączania awaryjnego. Połączenia tworzone w ciągu tej samej milisekundy zachowują katalogowy porządek. Gdy żadna nie jest aktywna, identyfikator jest niejednoznaczny i wymaga prefiksu.
+- Jeśli żadna reguła nie ma zastosowania, pierwszy aktywny dostawca w kolejności katalogu podaje identyfikator: kolejność wbudowanego katalogu modeli OmniRoute, a następnie dostawców, których lista zsynchronizowanych modeli ma ten identyfikator. Inni aktywni dostawcy, którzy go obsługują, stają się celami przełączania awaryjnego (patrz wyżej). W przypadku kilku kandydatów i żadnego aktywnego, prośba nie jest jednoznaczna.
+- Dostawcy, którzy podają identyfikator tylko na liście zsynchronizowanych lub niestandardowych modeli, są uporządkowani według najstarszego aktywnego połączenia z każdym z nich, więc dostawca, z którym połączyłeś się jako pierwszy, prowadzi.
+- Przedrostek `provider/model` zawsze wygrywa.
+
+Stany obwodu to `closed`, `open` i `half_open`. Czas odnowienia planuje ograniczoną sondę; pomyślna sonda zamyka obwód, a nieudana sonda ponownie go otwiera.
+
+Przełączanie awaryjne dostawcy działa wewnątrz bramy. Zobacz [Kiedy sama OmniRoute jest nieosiągalna](architecture/RESILIENCE_GUIDE.md#when-omniroute-itself-is-unreachable), aby poznać zachowanie klienta podczas awarii bramy.

@@ -2,10 +2,12 @@
 
 // Phase 1t.2 extraction — Issue #3501
 import { useRouter } from "next/navigation";
-import { Card, Button } from "@/shared/components";
+import { Card, Button, Notice } from "@/shared/components";
 import ProviderIcon from "@/shared/components/ProviderIcon";
 import { getApiLabel, getApiPath } from "../providerPageHelpers";
 import type { ProviderMessageTranslator } from "../providerPageHelpers";
+import { useConfirmDialog } from "@/shared/hooks/useConfirmDialog";
+import { SYSTEM_ONE_NODE_TYPE } from "@/shared/constants/systemOneProvider";
 
 interface ProviderNode {
   baseUrl?: string;
@@ -29,6 +31,25 @@ interface CompatibleNodeCardProps {
   t: ProviderMessageTranslator;
 }
 
+function getProtocolLabels(
+  t: ProviderMessageTranslator,
+  isSystemOne: boolean,
+  isCc: boolean,
+  isAnthropic: boolean
+) {
+  if (isSystemOne) {
+    const name = t("systemOneCompatibleName");
+    return { name, title: name, icon: "SO" };
+  }
+  if (isCc) {
+    return { name: t("ccCompatibleLabel"), title: t("ccCompatibleDetailsTitle"), icon: "CC" };
+  }
+  if (isAnthropic) {
+    return { name: t("anthropic"), title: t("anthropicCompatibleDetails"), icon: "AC" };
+  }
+  return { name: t("openai"), title: t("openaiCompatibleDetails"), icon: "OC" };
+}
+
 export default function CompatibleNodeCard({
   providerId,
   providerNode,
@@ -40,7 +61,10 @@ export default function CompatibleNodeCard({
   onOpenEditNodeModal,
   t,
 }: CompatibleNodeCardProps) {
+  const { requestConfirm, confirmDialog } = useConfirmDialog();
   const router = useRouter();
+  const isSystemOne = providerNode.type === SYSTEM_ONE_NODE_TYPE;
+  const protocol = getProtocolLabels(t, isSystemOne, isCcCompatible, isAnthropicCompatible);
 
   return (
     <Card>
@@ -52,39 +76,34 @@ export default function CompatibleNodeCard({
               src={providerNode.iconUrl}
               size={32}
               className="shrink-0 rounded-lg"
-              fallbackText={isCcCompatible ? "CC" : isAnthropicCompatible ? "AC" : "OC"}
+              fallbackText={protocol.icon}
             />
           )}
           <div>
-            <h2 className="text-lg font-semibold">
-              {isCcCompatible
-                ? t("ccCompatibleDetailsTitle")
-                : isAnthropicCompatible
-                  ? t("anthropicCompatibleDetails")
-                  : t("openaiCompatibleDetails")}
-            </h2>
-            <p className="text-sm text-text-muted">
-              {getApiLabel(t, isAnthropicProtocolCompatible, providerNode?.apiType)} ·{" "}
-              {(providerNode.baseUrl || "").replace(/\/$/, "")}/
-              {getApiPath(
-                isCcCompatible,
-                isAnthropicCompatible,
-                providerNode?.apiType,
-                providerNode?.chatPath
-              )}
-            </p>
+            <h2 className="text-lg">{protocol.title}</h2>
+            {isSystemOne ? (
+              <p className="text-sm text-text-muted">
+                {providerNode.baseUrl} · <code>{providerNode.prefix}/&lt;model&gt;</code>
+              </p>
+            ) : (
+              <p className="text-sm text-text-muted">
+                {getApiLabel(t, isAnthropicProtocolCompatible, providerNode?.apiType)} ·{" "}
+                {(providerNode.baseUrl || "").replace(/\/$/, "")}/
+                {getApiPath(
+                  isCcCompatible,
+                  isAnthropicCompatible,
+                  providerNode?.apiType,
+                  providerNode?.chatPath
+                )}
+              </p>
+            )}
           </div>
         </div>
         <div className="flex flex-wrap items-center gap-2">
           <Button size="sm" icon="add" onClick={() => gateConnectionFlow(openApiKeyAddFlow)}>
             {t("add")}
           </Button>
-          <Button
-            size="sm"
-            variant="secondary"
-            icon="edit"
-            onClick={onOpenEditNodeModal}
-          >
+          <Button size="sm" variant="secondary" icon="edit" onClick={onOpenEditNodeModal}>
             {t("edit")}
           </Button>
           <Button
@@ -93,15 +112,11 @@ export default function CompatibleNodeCard({
             icon="delete"
             onClick={async () => {
               if (
-                !confirm(
+                !(await requestConfirm(
                   t("deleteCompatibleNodeConfirm", {
-                    type: isCcCompatible
-                      ? t("ccCompatibleLabel")
-                      : isAnthropicCompatible
-                        ? t("anthropic")
-                        : t("openai"),
+                    type: protocol.name,
                   })
-                )
+                ))
               )
                 return;
               try {
@@ -122,15 +137,11 @@ export default function CompatibleNodeCard({
         </div>
       </div>
       {isCcCompatible && (
-        <div className="mb-4 rounded-lg border border-amber-500/25 bg-amber-500/10 px-3 py-2 text-sm text-text-muted">
-          <div className="flex items-start gap-2">
-            <span className="material-symbols-outlined mt-0.5 text-[18px] text-amber-500">
-              warning
-            </span>
-            <p>{t("ccCompatibleValidationHint")}</p>
-          </div>
-        </div>
+        <Notice variant="warning" icon="warning" className="mb-4">
+          {t("ccCompatibleValidationHint")}
+        </Notice>
       )}
+      {confirmDialog}
     </Card>
   );
 }

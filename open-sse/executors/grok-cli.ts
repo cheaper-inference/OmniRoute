@@ -16,12 +16,14 @@ import {
   GROK_BUILD_TOKEN_URL,
 } from "../config/grokBuild.ts";
 import { resolvePublicCred } from "../utils/publicCreds.ts";
+import { stableSessionUuid } from "../utils/stableSessionUuid.ts";
 import {
   BaseExecutor,
   type ExecuteInput,
   type ExecutorLog,
   type ProviderCredentials,
 } from "./base.ts";
+import type { KeyHealth } from "../services/apiKeyRotator.ts";
 import { hoistGrokBuildAdditionalTools } from "./grokCliAdditionalTools.ts";
 import {
   convertGrokBuildCustomTools,
@@ -32,6 +34,7 @@ import {
   restoreGrokBuildNamespaceToolCalls,
 } from "./grokCliNamespaceTools.ts";
 import { stripForeignGrokBuildReasoning } from "./grokCliReasoningReplay.ts";
+import { capGrokBuildTools } from "./grokCliToolCap.ts";
 import { normalizeGrokBuildToolSchemas } from "./grokCliToolSchema.ts";
 
 const GROK_BUILD_MAX_TOOLS = 200;
@@ -48,6 +51,9 @@ const GROK_BUILD_UNSUPPORTED_PARAMS = [
   "frequency_penalty",
   "top_logprobs",
   "reasoning_effort",
+  // The camel-case alias must go too: the base sanitizer runs after transformRequest and
+  // folds a surviving `reasoningEffort` into `reasoning_effort`, which Grok Build rejects.
+  "reasoningEffort",
 ];
 // OpenAI-only `web_search` tool arguments that Grok Build rejects with
 // `400 Argument not supported: <name>`. Codex CLI sends `external_web_access` on every turn.
@@ -243,6 +249,22 @@ async function refreshGrokBuildCredentialsOnce(
   }
 }
 
+/**
+ * xAI sends a request to the server that holds the conversation's cached prefix when it carries
+ * `x-grok-conv-id` (header) or `prompt_cache_key` (body); the Grok Build client sends its session
+ * id as both. One id per conversation and connection, from the client's session id or the
+ * conversation fingerprint; null when the request has no conversation identity.
+ */
+function grokConversationKey(
+  credentials: ProviderCredentials | null | undefined,
+  body: unknown,
+  clientHeaders: Record<string, string> | null | undefined
+): string | null {
+  return stableSessionUuid(`grok-cli:${credentials?.connectionId ?? ""}`, body, clientHeaders, {
+    leaveToolsOut: true,
+  });
+}
+
 export class GrokCliExecutor extends BaseExecutor {
   constructor() {
     super("grok-cli", PROVIDERS["grok-cli"]);
@@ -265,7 +287,13 @@ export class GrokCliExecutor extends BaseExecutor {
     // a replayed namespaced custom_tool_call to its wire name. Restore runs in reverse.
     const converted = convertGrokBuildCustomTools(hoistGrokBuildAdditionalTools(input.body));
     const { customTools } = converted;
-    const { body, identityMap } = flattenGrokBuildNamespaceTools(converted.body);
+    const flattened = flattenGrokBuildNamespaceTools(converted.body);
+    const { identityMap } = flattened;
+    let body = flattened.body;
+    const requestBody = asRequestRecord(body);
+    const convKey = grokConversationKey(input.credentials, body, input.clientHeaders);
+    if (convKey && !requestBody.prompt_cache_key)
+      body = { ...requestBody, prompt_cache_key: convKey };
     const tools = (body as { tools?: unknown } | null)?.tools;
     if (identityMap && Array.isArray(tools) && tools.length > GROK_BUILD_MAX_TOOLS) {
       input.log?.warn?.(
@@ -330,9 +358,11 @@ export class GrokCliExecutor extends BaseExecutor {
     credentials: ProviderCredentials,
     stream = true,
     clientHeaders?: Record<string, string> | null,
-    model?: string
+    model?: string,
+    health?: Record<string, KeyHealth>,
+    body?: unknown
   ) {
-    const headers = super.buildHeaders(credentials, stream, clientHeaders, model);
+    const headers = super.buildHeaders(credentials, stream, clientHeaders, model, health, body);
     const providerData = credentials.providerSpecificData || {};
     const principalType = nonEmptyString(providerData.principalType);
     const sessionHeaders = getGrokBuildSessionHeaders({
@@ -348,7 +378,8 @@ export class GrokCliExecutor extends BaseExecutor {
       delete sessionHeaders["User-Agent"];
     }
 
-    return { ...headers, ...sessionHeaders };
+    const convId = grokConversationKey(credentials, body, clientHeaders);
+    return { ...headers, ...sessionHeaders, ...(convId ? { "x-grok-conv-id": convId } : {}) };
   }
 
   transformRequest(
@@ -360,7 +391,7 @@ export class GrokCliExecutor extends BaseExecutor {
     const base = super.transformRequest(model, body, stream, _credentials);
     const transformed = asRequestRecord(base);
     if (!transformed.model) {
-      transformed.model = model || "grok-composer-2.5-fast";
+      transformed.model = model || "grok-4.7";
     }
     transformed.stream = !!stream;
 
@@ -386,9 +417,26 @@ export class GrokCliExecutor extends BaseExecutor {
       transformed.tools = stripUnsupportedGrokBuildWebSearchArgs(transformed.tools);
     }
 
-    // xAI's cli-chat-proxy rejects requests containing more than 200 tools.
-    if (Array.isArray(transformed.tools) && transformed.tools.length > GROK_BUILD_MAX_TOOLS) {
-      transformed.tools = transformed.tools.slice(0, GROK_BUILD_MAX_TOOLS);
+    // Grok Build rejects the Responses named native-tool choice (ModelToolChoice).
+    // "required" is equivalent only when every offered tool is native web search;
+    // with mixed tools it could force an unrelated function instead.
+    if (
+      asRequestRecord(transformed.tool_choice).type === "web_search" &&
+      Array.isArray(transformed.tools) &&
+      transformed.tools.length > 0 &&
+      transformed.tools.every((tool) => asRequestRecord(tool).type === "web_search")
+    ) {
+      transformed.tool_choice = "required";
+    }
+
+    // xAI's cli-chat-proxy rejects requests containing more than 200 tools. The cap keeps
+    // hosted web_search/x_search tools and the function tool_choice forces.
+    if (Array.isArray(transformed.tools)) {
+      transformed.tools = capGrokBuildTools(
+        transformed.tools,
+        transformed.tool_choice,
+        GROK_BUILD_MAX_TOOLS
+      );
     }
     // Grok Build refuses a root anyOf/oneOf with a `$ref` or non-object branch
     // (`invalid_client_tool_schema`), e.g. Codex desktop's `automation_update`.

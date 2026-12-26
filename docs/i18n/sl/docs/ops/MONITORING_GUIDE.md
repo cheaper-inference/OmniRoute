@@ -99,37 +99,37 @@ Za vsako kombinacijo:
 
 ---
 
-## API za preverjanje zdravja
+## Pregled zdravja API
 
-OmniRoute ponuja **dve** površini HTTP za preverjanje zdravja. Za orkestratorje nista medsebojno zamenljivi.
+OmniRoute razkriva** dva** HTTP zdravstvene površine. Niso zamenljivi za orkestratorje.
 
-| Pot                          | Namen                                                                                 | Obremenitev                               | Uporaba                                                                                    |
-| ---------------------------- | ------------------------------------------------------------------------------------- | ----------------------------------------- | ------------------------------------------------------------------------------------------ |
-| `GET /healthz`               | Živost/pripravljenost življenjskega cikla (`ok` / `starting` / `stopping`)            | Zanemarljiva (samo zastavica faze)        | Kubernetes **readiness**; nezahteven **liveness**, če morate uporabiti HTTP                |
-| `GET /api/monitoring/health` | Poglobljen povzetek sistema in ponudnikov (DB, kopica, število elementov kataloga, …) | Visoka (sinhrono delo z DB/nadzorovanjem) | Nadzorne plošče, poglobljena preverjanja blackbox, Dockerjevo vgrajeno preverjanje zdravja |
+| Pot                          | Namen                                                                   | Teža                                         | Uporabite za                                                                    |
+| ---------------------------- | ----------------------------------------------------------------------- | -------------------------------------------- | ------------------------------------------------------------------------------- |
+| `GET /healthz`               | Življenjski cikel liveness/readiness (`ok` / `starting` / `stopping`)   | Trivialno (samo fazna zastavica)             | Kubernetes** pripravljenost** ; mehko** živahnost** če morate uporabiti HTTP    |
+| `GET /api/monitoring/health` | Povzetek ponudnika globokega sistema + (DB, heap, kataloško število, …) | Težko (sinhronizacija DB / spremljanje dela) | Nadzorne plošče, globoka preverjanja črne škatle, vgrajen pregled stanja Docker |
 
-> **Opomba:** Matrike zdravja ponudnikov, težave avtopilota, nadzorniki kvot, zdravje žetonov in podrobnosti o zakasnitvah, ki presegajo `/api/monitoring/health`, so na voljo prek **orodja MCP** `observability_snapshot` ali strani **nadzorne plošče** — zanje ni namenskih poti REST.
+> **Opomba:** Zdravstvene matrike ponudnika, težave z avtopilotom, nadzorniki kvot, stanje žetona in podrobnosti o zakasnitvi zunaj `/api/monitoring/health` so na voljo prek** orodje MCP** `observability_snapshot` ali** armaturna plošča** strani — zanje ni namenskih poti REST.
 
-Obe poti se izvajata v **isti Nodeovi dogodkovni zanki** kot obdelava zahtev. CPE-intenzivna pot (obsežna obdelava kataloga `GET /v1/models`, stiskanje dolgega konteksta/štetje žetonov) lahko zakasni **vse** obdelovalnike HTTP, vključno z `/healthz`. Zasedena dogodkovna zanka ≠ mrtev proces. Prednostno odpravite vzrok obremenitve; prilagajanje preverjanj zgolj zmanjša število neupravičenih prekinitev.
+Obe trasi potekata po** ista zanka dogodkov Node** kot obravnava zahtevkov. Pot, vezana na CPE (veliko delo kataloga `GET /v1/models`, stiskanje dolgega konteksta/štetje žetonov), lahko povzroči zamudo** vse** HTTP, vključno z `/healthz`. Zaseden proces ≠ z zanko dogodkov je mrtev. Raje popravi prašiča; uravnavanje sonde samo zmanjša lažne uboje.
 
-### Lahko preverjanje za orkestrator
+### Lahka orkestrska sonda
 
 ```bash
 GET /healthz
-# ali HEAD /healthz
+# or HEAD /healthz
 ```
 
-- **200** + telo `ok`, ko je faza življenjskega cikla strežnika pripravljena
-- **503** + `starting` / `stopping` med zagonom ali zaustavljanjem
-- Implementacija: `src/app/healthz/route.ts` (brez preverjanja dosegljivosti DB)
+- **200** + body `ok`, ko bo faza življenjskega cikla strežnika pripravljena
+- **503** + `starting` / `stopping` med zagonom ali zaustavitvijo
+- Izvedba: `src/app/healthz/route.ts` (brez DB pinga)
 
-### Zdravje sistema (poglobljeno)
+### Zdravje sistema (globoko)
 
 ```bash
 GET /api/monitoring/health
 ```
 
-Odgovor:
+odgovor:
 
 ```json
 {
@@ -153,35 +153,35 @@ Odgovor:
 }
 ```
 
-#### `credentialHealth`: predpomnilnik preverjanj v primerjavi s SQLite `test_status`
+#### `credentialHealth`: probe-cache proti SQLite `test_status`
 
-`GET /api/monitoring/health` → `credentialHealth` je **merilnik predpomnilnika preverjanj v pomnilniku**, ne sprotni izpis `provider_connections.test_status`. Po #12532 pot zahteve bere samo `getCachedCredentialHealthSummary()`; preverjanja v ozadju osvežujejo predpomnilnik zunaj dogodkovne zanke.
+`GET /api/monitoring/health` → `credentialHealth` je** merilnik predpomnilnika sonde v pomnilniku** , ne izpis `provider_connections.test_status` v živo. Za #12532 se pot zahteve bere samo `getCachedCredentialHealthSummary()` ; sonde v ozadju osvežijo predpomnilnik iz zanke dogodkov.
 
-| Plast                              | Kje                                                                   | Kaj pomeni                                                                                                                                                                                                                |
-| ---------------------------------- | --------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Merilnik predpomnilnika preverjanj | `credentialHealth.total` / `healthy` / `failed` / `unknown` / `stale` | Rezultati zadnjih preverjanj zdravja poverilnic, ki so še vedno shranjeni v pomnilniku procesa. `source` je vedno `probe-cache`.                                                                                          |
-| Podrobnosti neuspele povezave      | `credentialHealth.failedConnections`                                  | Prisotno **samo, ko je `failed > 0`**. Omejen seznam vrstic predpomnilnika s `status=error` (`connectionId`, `status`, prečiščena `lastError` / `lastErrorType`). `failedOmitted` je nastavljen, ko je bil seznam omejen. |
-| Lepljivo stanje SQLite             | `credentialHealth.staleDbNonOkCount`                                  | Število vrstic **aktivnih** (`is_active=1`) povezav, katerih trajno shranjeni `test_status` je znano stanje, ki ni v redu (`error`, `expired`, `credits_exhausted`, `banned`, `deactivated`, `unavailable`).              |
+| Plast                           | kje                                                                   | Kaj to pomeni                                                                                                                                                                                                          |
+| ------------------------------- | --------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Probe-cache merilnik            | `credentialHealth.total` / `healthy` / `failed` / `unknown` / `stale` | Zadnji rezultati preverjanja stanja poverilnice so še vedno v pomnilniku procesa. `source` je vedno `probe-cache`.                                                                                                     |
+| Podrobnosti o neuspeli povezavi | `credentialHealth.failedConnections`                                  | Prisoten** samo ko `failed > 0`** . Omejen seznam vrstic predpomnilnika z `status=error` (`connectionId`, `status`, prečiščeno `lastError` / `lastErrorType`). `failedOmitted` je nastavljen, ko je bil seznam omejen. |
+| lepljivo stanje SQLite          | `credentialHealth.staleDbNonOkCount`                                  | štetje** aktivna** (`is_active=1`) povezovalne vrstice, katerih vztrajni `test_status` je znano, da ni v redu (`error`, `expired`, `credits_exhausted`, `banned`, `deactivated`, `unavailable`).                       |
 
-Plasti se lahko namenoma ne ujemata:
+Obe plasti se lahko namenoma ne strinjata:
 
-- Merilnik `failed=0`, medtem ko je `staleDbNonOkCount>0` — SQLite še vedno vsebuje lepljivi `test_status` (na primer `expired` ali `credits_exhausted`), ki ga najnovejši posnetek predpomnilnika preverjanj ne šteje kot `status=error`.
-- Merilnik `failed>0`, medtem ko je SQLite videti zdrav — nedavno preverjanje je spodletelo in je shranjeno v predpomnilniku; vrstica DB še ni bila posodobljena ali pa je bila pozneje počiščena.
+- Izmerite `failed=0` medtem ko ima `staleDbNonOkCount>0` — SQLite še vedno lepljiv `test_status` (na primer `expired` ali `credits_exhausted`), da najnovejši posnetek predpomnilnika sonde ne šteje kot `status=error`.
+- Merilnik `failed>0` medtem ko je SQLite videti zdrav — nedavna sonda ni uspela in je predpomnjena; vrstica DB ni bila posodobljena ali pa je bila pozneje izbrisana.
 
-Pri pridobivanju podatkov s te končne točke ne sprožajte opozoril samo na podlagi `provider_connections.test_status`. Za trenutne neuspehe preverjanj uporabite `failed` + `failedConnections`, za število trajno shranjenih lepljivih stanj pa `staleDbNonOkCount`.
+Pri strganju te končne točke ne opozarjajte samo na `provider_connections.test_status`. Uporabite `failed` + `failedConnections` za napake sonde v živo in `staleDbNonOkCount`, ko potrebujete stalno štetje lepljivega stanja.
 
-### Priporočila za preverjanja Kubernetes
+### Priporočila sonde Kubernetes
 
-OmniRoute je **en sam proces Node** (ena dogodkovna zanka). Privzeti Dockerjev `HEALTHCHECK` uporablja lahko pot `/healthz`. `/api/monitoring/health` je za intervale preverjanja živosti kubelet **preveč obremenjujoč**.
+OmniRoute je a** postopek z enim vozliščem** (ena zanka dogodkov). Stock Docker `HEALTHCHECK` cilja na lahek `/healthz`. `/api/monitoring/health` je** pretežka** za intervale kubelet liveness.
 
-| Preverjanje             | Priporočeni cilj                                                                    | Opombe                                                                                                                                                                                                                                                                                                                                                                                    |
-| ----------------------- | ----------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| **Zagon**               | HTTP `GET /healthz` z dolgim `failureThreshold` (ali velikim `startPeriod`)         | Hladen zagon in selitev SQLite lahko trajata več kot nekaj sekund                                                                                                                                                                                                                                                                                                                         |
-| **Pripravljenost**      | HTTP `GET /healthz`                                                                 | Stanja življenjskega cikla `ok` / `starting` / `stopping` (200 proti 503). Še vedno niha, če je zanka blokirana zaradi CPE. **Odziv 200, ki traja več sekund, ni zdrav** (#10303) — pomeni, da je bila dogodkovna zanka izstradana, preden se je izvedel 3-bajtni obdelovalnik                                                                                                            |
-| **Živost**              | HTTP `GET /livez` **ali TCP** na glavnih vratih storitve (`PORT`, privzeto `20128`) | `/livez` preverja samo, ali je proces živ (vedno vrne 200, če se obdelovalnik izvede). Še vedno si deli dogodkovno zanko — zasedeno ≠ mrtvo in stradanja dogodkovne zanke (#10303) ne zazna nič bolje kot TCP. Če preverjanja HTTP potečejo pod obremenitvijo kataloga/stiskanja, raje uporabite **TCP**; v nobenem primeru pa ne prekinite poda zaradi kratkih zastojev dogodkovne zanke |
-| **Poglobljeno zdravje** | `GET /api/monitoring/health` iz zunanjega preverjevalnika                           | Ni namenjeno za kubelet `livenessProbe` ali strogo `readinessProbe`                                                                                                                                                                                                                                                                                                                       |
+| Sonda               | Priporočen cilj                                                                       | Opombe                                                                                                                                                                                                                                                                                                                                           |
+| ------------------- | ------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| **Zagon**           | HTTP `GET /healthz` z dolgim `failureThreshold` (ali velikim `startPeriod`)           | Migracija + SQLite pri hladnem zagonu lahko traja več kot nekaj sekund                                                                                                                                                                                                                                                                           |
+| **Pripravljenost**  | HTTP `GET /healthz`                                                                   | Življenjski cikel `ok` / `starting` / `stopping` (200 proti 503). Še vedno zaviha, če je zanka blokirana s strani procesorja. A** 200 v več sekundah ni zdravo** (#10303) — pomeni, da je bila zanka dogodkov izčrpana, preden se je zagnal 3-bajtni upravljalnik                                                                                |
+| **Živahnost**       | HTTP `GET /livez`,** ali TCP** na glavnih servisnih vratih (`PORT`, privzeto `20128`) | `/livez` je samo procesno živ (vedno 200, če se izvaja upravljavec). Še vedno si deli zanko dogodkov — busy ≠ dead in ne zaznava stradanja zanke dogodkov (#10303) nič bolje kot TCP. Raje**TCP** če sonde HTTP pretečejo pod obremenitvijo catalog/compression ; narediti** ne** tako ali tako ubijte pod na kratkih stojnicah z zanko dogodkov |
+| **Globoko zdravje** | `GET /api/monitoring/health` iz zunanjega preverjalnika                               | Ni za kubelet `livenessProbe` / tight `readinessProbe`                                                                                                                                                                                                                                                                                           |
 
-Primer strukture (pragove prilagodite obremenitvi pri hladnem zagonu in stiskanju):
+Primer oblike (prilagodite pragove svojemu hladnemu zagonu in obremenitvi stiskanja):
 
 ```yaml
 ports:
@@ -207,27 +207,58 @@ livenessProbe:
   periodSeconds: 10
   timeoutSeconds: 3
   failureThreshold: 6
-  # Med zastojem dogodkovne zanke lahko tudi zahteva HTTP /livez poteče. TCP je
-  # konservativna alternativa:
+  # Under event-loop stall HTTP /livez can still time out. TCP is the
+  # conservative alternative:
   # tcpSocket:
   #   port: http
 ```
 
-**Ne** usmerjajte kubeletovega preverjanja **živosti** na `/api/monitoring/health`. Ta pot dejansko izvaja opravila zbirke podatkov in spremljanja ter bo pod obremenitvijo vrnila lažno pozitiven rezultat.
+**ne** točka kubelet** živahnost** pri `/api/monitoring/health`. Ta pot dejansko deluje DB/monitoring in bo pod obremenitvijo lažno pozitivna.
 
-Povezano: [#10052](https://github.com/diegosouzapw/OmniRoute/issues/10052) (preverjanja, ko je dogodkovna zanka zasedena), [#9685](https://github.com/diegosouzapw/OmniRoute/issues/9685) / [#10055](https://github.com/diegosouzapw/OmniRoute/pull/10055) (obremenitev zaradi določanja cen kataloga), [#10117](https://github.com/diegosouzapw/OmniRoute/issues/10117) (obremenitev zaradi štetja žetonov pri stiskanju).
+Povezano: [#10052](https://github.com/cheaper-inference/OmniRoute/issues/10052) (sondiranje, medtem ko je zanka dogodkov zasedena), [#9685](https://github.com/cheaper-inference/OmniRoute/issues/9685) / [#10055](https://github.com/cheaper-inference/OmniRoute/pull/10055) (povečanje cen kataloga), [#10117](https://github.com/cheaper-inference/OmniRoute/issues/10117) (vprašanje števila žetonov stiskanja).
 
-### Izbirna opravila na poti zahteve (pomnilnik, veščine, osveževanje žetonov)
+### nadzorni pes systemd (zamrznjena zanka dogodkov)
 
-Pridobivanje pomnilnika, vstavljanje veščin in osveževanje žetonov OAuth si delijo **glavno dogodkovno zanko Node** z `/healthz`. To so funkcije, ki jih je mogoče preklopiti na nadzorni plošči (`memoryEnabled`, `skillsEnabled`), in ne področna skupina delavcev. Glejte [Okolje — strošek dogodkovne zanke](../reference/ENVIRONMENT.md#event-loop-cost-of-memory-skills-and-token-refresh-10349).
+Na gostitelju systemd OmniRoute sporoči upravitelju storitev, ko je pripravljen, in ga še naprej pinga, tako da se strežnik, katerega zanka dogodkov se je zataknila, uniči in znova zažene, namesto da bi ostal pokonci in tiho. Pingi prihajajo iz lastne zanke dogodkov strežnika: ko blokirajo, se ustavijo in systemd znova zažene storitev, ko `WatchdogSec` mine brez enega.
+
+[`omniroute autostart enable`](../../bin/cli/tray/autostart.mjs) s tem že piše uporabniško enoto. Enota, ki jo napišete sami (privzeti `Type=simple`), ne dobi nadzornika, zato dodajte te vrstice v njen razdelek `[Service]` :
+
+```ini
+[Service]
+Type=notify
+NotifyAccess=all
+WatchdogSec=180
+TimeoutStartSec=300
+```
+
+Ustvarjena enota nastavi `Restart=on-failure`, zato dodajte tudi to vrstico — brez nje čuvaj samo ubije zataknjeno storitev, namesto da bi jo znova zagnal.
+
+- `Type=notify`: storitev se "zažene", ko strežnik pošlje `READY=1`, ne ko se proces razcepi. `TimeoutStartSec` omejuje počasen začetek.
+- `NotifyAccess=all`: pinge pošilja strežniški proces, ki je podrejeni nadzorniku `omniroute serve`.
+- `WatchdogSec`: pingi gredo vsakih 60 sekund, zato uporabite** 120 ali več** . Manjše vrednosti bi znova zagnale zdrav strežnik.
+- Zaženite `omniroute serve` v ospredju. `--daemon` loči strežnik od cgroup enote in rokovanje obveščanja se nikoli ne zaključi.
+
+Preverite, ali je aktiven po ponovnem zagonu:
+
+```bash
+systemctl --user show omniroute -p WatchdogUSec -p WatchdogTimestamp
+```
+
+`WatchdogUSec` prikazuje konfigurirano zakasnitev in `WatchdogTimestamp` se premakne naprej vsako minuto. Ponovni zagon, ki ga povzroči pes čuvaj, se zabeleži kot `Result=watchdog`. Če želite izklopiti pinge in ohraniti enoto takšno, kot je, nastavite `OMNIROUTE_DISABLE_SD_NOTIFY=1`; brez `NOTIFY_SOCKET` (terminal, Docker, Electron, Windows) se ne pošlje nič.
+
+Watchdog samo preverja, ali se zanka dogodkov še naprej izvaja. Strežnik, ki je počasen, a še vedno deluje, se ne zažene znova.
+
+### Izbirno delo na poti zahtev (spomin, veščine, osvežitev žetona)
+
+Izvleček pomnilnika, vnos veščin in osvežitev žetona OAuth delijo** zanka dogodkov glavnega vozlišča** z `/healthz`. To so funkcije za preklop nadzorne plošče (`memoryEnabled`, `skillsEnabled`), ne skupina delavcev. Glejte [Okolje — event-loop cost](../reference/ENVIRONMENT.md#event-loop-cost-of-memory-skills-and-token-refresh-10349).
 
 ### Zdravje ponudnika
 
-> **Ni končne točke REST.** Podatki o zdravju ponudnika so na voljo prek orodja MCP `observability_snapshot` ali strani nadzorne plošče `/dashboard/providers`.
+> **Ni končne točke REST.** Zdravstveni podatki ponudnika so na voljo prek orodja MCP `observability_snapshot` ali strani nadzorne plošče `/dashboard/providers`.
 
-### Podrobnosti ponudnika
+### Podatki o ponudniku
 
-> **Ni končne točke REST.** Podrobnosti posameznega ponudnika so na voljo na strani nadzorne plošče `/dashboard/providers`.
+> **Ni končne točke REST.** Podrobnosti po ponudnikih so na voljo na strani `/dashboard/providers` na nadzorni plošči.
 
 ---
 

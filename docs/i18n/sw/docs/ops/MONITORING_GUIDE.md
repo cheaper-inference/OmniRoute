@@ -99,31 +99,31 @@ Kwa kila mchanganyiko:
 
 ---
 
-## API ya Ukaguzi wa Afya
+## Angalia Afya API
 
-OmniRoute hutoa sehemu **mbili** za afya kupitia HTTP. Haziwezi kutumika kwa kubadilishana katika viratibu.
+OmniRoute inafichua** mbili** HTTP afya nyuso. Hazibadilishwi kwa waimbaji.
 
-| Njia                         | Madhumuni                                                                  | Uzito                                                   | Tumia kwa                                                                           |
-| ---------------------------- | -------------------------------------------------------------------------- | ------------------------------------------------------- | ----------------------------------------------------------------------------------- |
-| `GET /healthz`               | Uhai/utayari wa mzunguko wa maisha (`ok` / `starting` / `stopping`)        | Mwepesi sana (alama ya awamu pekee)                     | **Utayari** wa Kubernetes; **uhai** usio mkali ikiwa ni lazima utumie HTTP          |
-| `GET /api/monitoring/health` | Muhtasari wa kina wa mfumo + watoa huduma (DB, heap, idadi za katalogi, …) | Mzito (kazi ya DB / ufuatiliaji inayosubiri kukamilika) | Dashibodi, ukaguzi wa kina wa blackbox, ukaguzi wa afya uliojengewa ndani wa Docker |
+| Njia                         | Kusudi                                                                 | Uzito                                      | Tumia kwa                                                                                  |
+| ---------------------------- | ---------------------------------------------------------------------- | ------------------------------------------ | ------------------------------------------------------------------------------------------ |
+| `GET /healthz`               | Mzunguko wa maisha liveness/readiness (`ok` / `starting` / `stopping`) | Kidogo (bendera ya awamu pekee)            | Kubernetes** utayari** ; laini** uhai** ikiwa ni lazima kutumia HTTP                       |
+| `GET /api/monitoring/health` | Muhtasari wa kina wa mtoaji + (DB, lundo, hesabu za katalogi, ...)     | Nzito (sawazisha DB / kazi ya ufuatiliaji) | Dashibodi, ukaguzi wa kina wa kisanduku cheusi, ukaguzi wa afya uliojengwa ndani wa Docker |
 
-> **Kumbuka:** Majedwali ya afya ya watoa huduma, matatizo ya autopilot, vifuatiliaji vya kikomo cha matumizi, afya ya tokeni, na maelezo ya muda wa kusubiri yanayozidi `/api/monitoring/health` yanapatikana kupitia **zana ya MCP** `observability_snapshot` au kurasa za **dashibodi** — hakuna njia mahususi za REST kwa hayo.
+> **Kumbuka:** Matrices ya afya ya watoa huduma, masuala ya otomatiki, vidhibiti kiasi, afya ya ishara, na maelezo ya muda wa kusubiri zaidi ya `/api/monitoring/health` yanapatikana kupitia**MCP** `observability_snapshot` au** dashibodi** kurasa — hakuna njia maalum REST kwa hizo.
 
-Njia zote mbili hutekelezwa kwenye **event loop ileile ya Node** inayoshughulikia maombi. Njia inayotumia CPU kwa kiwango kikubwa (kazi ya katalogi kubwa ya `GET /v1/models`, ufinyaji wa muktadha mrefu / kuhesabu tokeni) inaweza kuchelewesha vishughulikiaji **vyote** vya HTTP, ikiwemo `/healthz`. Event loop kuwa na shughuli nyingi ≠ mchakato kufa. Pendelea kurekebisha kinachosababisha mzigo; kurekebisha mipangilio ya probe hupunguza tu kusitishwa kimakosa.
+Njia zote mbili zinaendesha kwenye** kitanzi sawa cha tukio la Node** kama kushughulikia ombi. Njia inayofungamana na CPU (kazi kubwa ya katalogi `GET /v1/models`, mgandamizo wa muktadha mrefu / kuhesabu tokeni) inaweza kuchelewa.** zote** washughulikiaji wa HTTP, pamoja na `/healthz`. Mchakato wa ≠ wenye shughuli nyingi wa kitanzi cha tukio umekufa. Pendelea kurekebisha nguruwe; urekebishaji wa uchunguzi hupunguza mauaji ya uwongo tu.
 
-### Probe nyepesi ya kiratibu
+### Uchunguzi mwepesi wa orchestrator
 
 ```bash
 GET /healthz
-# au HEAD /healthz
+# or HEAD /healthz
 ```
 
-- **200** + mwili `ok` wakati awamu ya mzunguko wa maisha wa seva iko tayari
+- **200** + body `ok` wakati awamu ya mzunguko wa maisha ya seva iko tayari
 - **503** + `starting` / `stopping` wakati wa kuwasha au kuzima
-- Utekelezaji: `src/app/healthz/route.ts` (hakuna ping ya DB)
+- Utekelezaji: `src/app/healthz/route.ts` (hakuna ping DB )
 
-### Afya ya Mfumo (ya kina)
+### Afya ya Mfumo (kina)
 
 ```bash
 GET /api/monitoring/health
@@ -153,43 +153,35 @@ Jibu:
 }
 ```
 
-#### `credentialHealth`: akiba ya probe dhidi ya `test_status` ya SQLite
+#### `credentialHealth`: probe-cache vs SQLite `test_status`
 
-`GET /api/monitoring/health` → `credentialHealth` ni **kipimo cha akiba ya probe kilicho
-kwenye kumbukumbu**, si nakala ya moja kwa moja ya `provider_connections.test_status`. Baada ya #12532,
-njia ya ombi husoma `getCachedCredentialHealthSummary()` pekee; probe za usuli
-husasisha akiba nje ya event loop.
+`GET /api/monitoring/health` → `credentialHealth` ndio** katika-kumbukumbu probe-cache kupima** , si dampo moja kwa moja la `provider_connections.test_status`. Baada ya #12532 njia ya ombi inasoma `getCachedCredentialHealthSummary()` pekee; uchunguzi wa mandharinyuma huonyesha upya akiba kwenye kitanzi cha tukio.
 
-| Tabaka                             | Mahali                                                                | Maana yake                                                                                                                                                                                                                    |
-| ---------------------------------- | --------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Kipimo cha akiba ya probe          | `credentialHealth.total` / `healthy` / `failed` / `unknown` / `stale` | Matokeo ya mwisho ya probe ya afya ya kitambulisho ambayo bado yamehifadhiwa kwenye kumbukumbu ya mchakato. `source` daima ni `probe-cache`.                                                                                  |
-| Maelezo ya muunganisho ulioshindwa | `credentialHealth.failedConnections`                                  | Huwepo **tu wakati `failed > 0`**. Orodha yenye kikomo ya safu za akiba zenye `status=error` (`connectionId`, `status`, `lastError` / `lastErrorType` zilizosafishwa). `failedOmitted` huwekwa wakati orodha imefikia kikomo. |
-| Hali ya kudumu ya SQLite           | `credentialHealth.staleDbNonOkCount`                                  | Idadi ya safu za miunganisho **inayotumika** (`is_active=1`) ambazo `test_status` yake iliyohifadhiwa ni hali inayojulikana kuwa si sawa (`error`, `expired`, `credits_exhausted`, `banned`, `deactivated`, `unavailable`).   |
+| Tabaka                             | Wapi                                                                  | Nini maana yake                                                                                                                                                                                                                    |
+| ---------------------------------- | --------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Probe-cache kupima                 | `credentialHealth.total` / `healthy` / `failed` / `unknown` / `stale` | Matokeo ya mwisho ya uchunguzi wa kitambulisho-afya bado yanahifadhiwa katika kumbukumbu ya mchakato. `source` daima ni `probe-cache`.                                                                                             |
+| Maelezo ya muunganisho yameshindwa | `credentialHealth.failedConnections`                                  | Wasilisha** tu wakati `failed > 0`** . Orodha iliyo na mipaka ya safu mlalo za kache na `status=error` (`connectionId`, `status`, `lastError` / `lastErrorType` iliyosafishwa ). `failedOmitted` imewekwa wakati orodha ilifungwa. |
+| SQLite hali ya kunata              | `credentialHealth.staleDbNonOkCount`                                  | Hesabu ya** hai** (`is_active=1`) safu za uunganisho ambazo `test_status` inayodumu ni kitu kinachojulikana kisicho sawa (`error`, `expired`, `credits_exhausted`, `banned`, `deactivated`, `unavailable`).                        |
 
-Tabaka hizi mbili zinaweza kutofautiana kwa makusudi:
+Tabaka mbili zinaweza kutokubaliana kwa makusudi:
 
-- Kipimo `failed=0` huku `staleDbNonOkCount>0` — SQLite bado ina
-  `test_status` ya kudumu (kwa mfano `expired` au `credits_exhausted`) ambayo snapshot ya hivi karibuni
-  ya akiba ya probe haihesabu kama `status=error`.
-- Kipimo `failed>0` huku SQLite ikionekana kuwa na afya — probe ya hivi karibuni ilishindwa na
-  imehifadhiwa kwenye akiba; safu ya DB haijasasishwa, au ilisafishwa baadaye.
+- Pima `failed=0` ilhali `staleDbNonOkCount>0` — SQLite bado ina `test_status` nata (kwa mfano `expired` au `credits_exhausted`) ambayo picha ya hivi punde ya probe-cache haihesabiki kama `status=error`.
+- Pima `failed>0` ilhali SQLite inaonekana kuwa na afya — uchunguzi wa hivi majuzi umeshindwa na umehifadhiwa; safu mlalo DB haijasasishwa, au ilifutwa baadaye.
 
-Usitoe tahadhari kwa kutegemea tu `provider_connections.test_status` unapochota data kutoka
-endpoint hii. Tumia `failed` + `failedConnections` kwa hitilafu za moja kwa moja za probe, na
-`staleDbNonOkCount` unapohitaji idadi ya hali za kudumu zilizohifadhiwa.
+Usikae macho kwenye `provider_connections.test_status` pekee wakati unafuta sehemu hii ya mwisho. Tumia `failed` + `failedConnections` kwa hitilafu za uchunguzi wa moja kwa moja, na `staleDbNonOkCount` unapohitaji hesabu ya hali ya kunata.
 
-### Mapendekezo ya probe za Kubernetes
+### Mapendekezo ya uchunguzi wa Kubernetes
 
-OmniRoute ni **mchakato mmoja wa Node** (event loop moja). `HEALTHCHECK` ya kawaida ya Docker hulenga `/healthz` iliyo nyepesi. `/api/monitoring/health` ni **nzito mno** kwa vipindi vya ukaguzi wa uhai vya kubelet.
+OmniRoute ni** Mchakato wa Node moja** (kitanzi kimoja cha tukio). Hisa Docker `HEALTHCHECK` inalenga `/healthz` nyepesi. `/api/monitoring/health` ni** nzito mno** kwa vipindi vya kubelet liveness.
 
-| Uchunguzi        | Lengo linalopendekezwa                                                                  | Vidokezo                                                                                                                                                                                                                                                                                                                                                                                                                                            |
-| ---------------- | --------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| **Uanzishaji**   | HTTP `GET /healthz` yenye `failureThreshold` ndefu (au `startPeriod` kubwa)             | Uanzishaji wa kwanza + uhamishaji wa SQLite unaweza kuzidi sekunde chache                                                                                                                                                                                                                                                                                                                                                                           |
-| **Utayari**      | HTTP `GET /healthz`                                                                     | Hali za mzunguko wa maisha `ok` / `starting` / `stopping` (200 dhidi ya 503). Bado hubadilika-badilika ikiwa kitanzi kimezuiwa na CPU. **Jibu la 200 linalochukua sekunde kadhaa si dalili ya afya nzuri** (#10303) — linamaanisha kitanzi cha matukio kilikosa muda wa kuchakata kabla ya kishughulikiaji cha baiti 3 kutekelezwa                                                                                                                  |
-| **Uhai**         | HTTP `GET /livez`, **au TCP** kwenye port kuu ya huduma (`PORT`, chaguo-msingi `20128`) | `/livez` huonyesha tu kuwa mchakato uko hai (daima 200 ikiwa kishughulikiaji kinatekelezwa). Bado hutumia kitanzi kilekile cha matukio — kuwa na shughuli nyingi ≠ kufa, na haitambui kunyimwa muda kwa kitanzi cha matukio (#10303) vizuri zaidi kuliko TCP. Pendelea **TCP** ikiwa uchunguzi wa HTTP unaisha muda chini ya mzigo wa katalogi/mbano; **usiue** pod kwa sababu ya kusimama kwa muda mfupi kwa kitanzi cha matukio kwa vyovyote vile |
-| **Afya ya kina** | `GET /api/monitoring/health` kutoka kwa kikaguzi cha nje                                | Si ya `livenessProbe` ya kubelet / `readinessProbe` yenye vipindi vifupi                                                                                                                                                                                                                                                                                                                                                                            |
+| Chunguza         | Lengo linalopendekezwa                                                                     | Vidokezo                                                                                                                                                                                                                                                                                                                                                                       |
+| ---------------- | ------------------------------------------------------------------------------------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| **Kuanzisha**    | HTTP `GET /healthz` yenye `failureThreshold` ndefu (au `startPeriod` kubwa)                | Uhamiaji wa kuanza kwa baridi + SQLite unaweza kuzidi sekunde chache                                                                                                                                                                                                                                                                                                           |
+| **Utayari**      | HTTP `GET /healthz`                                                                        | Mzunguko wa maisha `ok` / `starting` / `stopping` (200 vs 503). Bado hupiga kama kitanzi kimezuiwa na CPU. A** 200 kwa sekunde nyingi sio afya** (#10303) — inamaanisha kitanzi cha tukio kilikufa njaa kabla ya kidhibiti cha baiti 3 kukimbia                                                                                                                                |
+| **Uhai**         | HTTP `GET /livez`,** au TCP** kwenye bandari kuu ya huduma (`PORT`, chaguo-msingi `20128`) | `/livez` ni mchakato-hai tu (daima 200 ikiwa kidhibiti kinaendesha). Bado inashiriki kitanzi cha tukio — busy ≠ dead, na haitambui njaa ya kitanzi cha tukio (#10303) bora kuliko TCP inavyofanya. Pendelea**TCP** ikiwa HTTP inachunguza wakati chini ya mzigo catalog/compression ; fanya** sivyo** ua ganda kwenye vibanda vifupi vya kitanzi cha tukio kwa njia yoyote ile |
+| **Afya ya kina** | `GET /api/monitoring/health` kutoka kwa ukaguzi wa nje                                     | Sio kwa kubelet `livenessProbe` / tight `readinessProbe`                                                                                                                                                                                                                                                                                                                       |
 
-Mfano wa muundo (rekebisha viwango kulingana na mzigo wako wa uanzishaji wa kwanza na mbano):
+Umbo la mfano (rekebisha vizingiti kwa kuanza kwa baridi na mzigo wa mgandamizo):
 
 ```yaml
 ports:
@@ -215,27 +207,58 @@ livenessProbe:
   periodSeconds: 10
   timeoutSeconds: 3
   failureThreshold: 6
-  # Kitanzi cha matukio kikisimama, HTTP /livez bado inaweza kuisha muda. TCP ndiyo
-  # njia mbadala ya tahadhari zaidi:
+  # Under event-loop stall HTTP /livez can still time out. TCP is the
+  # conservative alternative:
   # tcpSocket:
   #   port: http
 ```
 
-**Usielekeze** **liveness** ya kubelet kwenye `/api/monitoring/health`. Njia hiyo hufanya kazi halisi ya DB/ufuatiliaji na itatoa matokeo chanya ya uongo chini ya mzigo.
+**Usifanye** point kubelet** uhai** kwa `/api/monitoring/health`. Njia hiyo inafanya kazi DB/monitoring halisi na itakuwa chanya chini ya mzigo.
 
-Yanayohusiana: [#10052](https://github.com/diegosouzapw/OmniRoute/issues/10052) (uchunguzi wakati kitanzi cha matukio kina shughuli nyingi), [#9685](https://github.com/diegosouzapw/OmniRoute/issues/9685) / [#10055](https://github.com/diegosouzapw/OmniRoute/pull/10055) (bei za katalogi zinazotumia rasilimali nyingi), [#10117](https://github.com/diegosouzapw/OmniRoute/issues/10117) (uhesabuji wa tokeni za mbano unaotumia rasilimali nyingi).
+Kuhusiana: [#10052](https://github.com/cheaper-inference/OmniRoute/issues/10052) (huchunguza wakati kitanzi cha tukio kina shughuli nyingi), [#9685](https://github.com/cheaper-inference/OmniRoute/issues/9685) / [#10055](https://github.com/cheaper-inference/OmniRoute/pull/10055) (nguruwe wa bei ya katalogi), [#10117](https://github.com/cheaper-inference/OmniRoute/issues/10117) (nguruwe wa kuhesabu tokeni ya mgandamizo).
 
-### Kazi ya hiari ya njia ya ombi (kumbukumbu, ujuzi, kuonyesha upya tokeni)
+### systemd watchdog (kitanzi cha tukio kilichogandishwa)
 
-Uchimbaji wa kumbukumbu, uingizaji wa ujuzi, na kuonyesha upya tokeni ya OAuth hutumia **kitanzi kikuu cha matukio cha Node** pamoja na `/healthz`. Hivi ni vipengele vinavyowashwa au kuzimwa kwenye dashibodi (`memoryEnabled`, `skillsEnabled`), si kundi la michakato ya kazi. Tazama [Mazingira — gharama ya kitanzi cha matukio](../reference/ENVIRONMENT.md#event-loop-cost-of-memory-skills-and-token-refresh-10349).
+Kwenye seva pangishi ya systemd, OmniRoute humwambia msimamizi wa huduma wakati iko tayari na anaendelea kuiweka, kwa hivyo seva ambayo kitanzi cha tukio kimekwama huuawa na kuanzishwa tena badala ya kukaa kimya. Pings hutoka kwa kitanzi cha tukio la seva yenyewe: inapozuia, huacha, na systemd huanza tena huduma mara `WatchdogSec` inapopita bila moja.
 
-### Afya ya Mtoa Huduma
+[`omniroute autostart enable`](../../bin/cli/tray/autostart.mjs) tayari anaandika kitengo cha mtumiaji na hii. Sehemu unayoandika mwenyewe (chaguo-msingi `Type=simple`) haipati mwangalizi, kwa hivyo ongeza mistari hii kwenye sehemu yake `[Service]` :
 
-> **Hakuna endpoint ya REST.** Data ya afya ya mtoa huduma inapatikana kupitia zana ya MCP `observability_snapshot` au ukurasa wa dashibodi `/dashboard/providers`.
+```ini
+[Service]
+Type=notify
+NotifyAccess=all
+WatchdogSec=180
+TimeoutStartSec=300
+```
 
-### Maelezo ya Mtoa Huduma
+Sehemu inayozalishwa huweka `Restart=on-failure`, kwa hivyo ongeza laini hiyo vile vile — bila hiyo mlinzi anaua tu huduma iliyokwama badala ya kuianzisha tena.
 
-> **Hakuna endpoint ya REST.** Maelezo ya kila mtoa huduma yanapatikana kupitia ukurasa wa dashibodi `/dashboard/providers`.
+- `Type=notify`: huduma "imeanza" wakati seva inatuma `READY=1`, sio wakati mchakato unachanganya. `TimeoutStartSec` inafunga mwanzo wa polepole.
+- `NotifyAccess=all`: pings hutumwa na mchakato wa seva, ambayo ni mtoto wa msimamizi wa `omniroute serve`.
+- `WatchdogSec`: pings hutoka kila sekunde 60, kwa hivyo tumia** 120 au zaidi** . Thamani ndogo zinaweza kuanzisha upya seva yenye afya.
+- Endesha `omniroute serve` mbele. `--daemon` hutenganisha seva kutoka kwa kikundi cha kitengo na kupeana mkono arifa hakumaliziki.
+
+Angalia kuwa inatumika baada ya kuanza upya:
+
+```bash
+systemctl --user show omniroute -p WatchdogUSec -p WatchdogTimestamp
+```
+
+`WatchdogUSec` inaonyesha ucheleweshaji uliosanidiwa na `WatchdogTimestamp` inasonga mbele kila dakika. Kuanzisha upya kunakosababishwa na walinzi kunarekodiwa kama `Result=watchdog`. Ili kuzima pings huku ukiweka kitengo jinsi kilivyo, weka `OMNIROUTE_DISABLE_SD_NOTIFY=1`; bila `NOTIFY_SOCKET` (terminal, Docker, Electron, Windows) hakuna kitu kinachotumwa.
+
+Mlinzi hukagua tu ikiwa kitanzi cha tukio kinaendelea kufanya kazi. Seva ambayo ni polepole lakini bado inageuka haijawashwa upya.
+
+### Kazi ya hiari ya njia ya ombi (kumbukumbu, ujuzi, kuonyesha upya ishara)
+
+Uchimbaji wa kumbukumbu, sindano ya ujuzi, na kuonyesha upya tokeni OAuth shiriki** kitanzi kikuu cha tukio la Node** pamoja na `/healthz`. Ni vipengele vya kugeuza dashibodi (`memoryEnabled`, `skillsEnabled`), si bwawa la wafanyakazi. Angalia [Mazingira — event-loop cost](../reference/ENVIRONMENT.md#event-loop-cost-of-memory-skills-and-token-refresh-10349).
+
+### Afya ya Mtoa huduma
+
+> **Hakuna mwisho wa REST.** Data ya afya ya mtoa huduma inapatikana kupitia zana ya MCP `observability_snapshot` au ukurasa wa dashibodi `/dashboard/providers`.
+
+### Maelezo ya Mtoa huduma
+
+> **Hakuna mwisho wa REST.** Maelezo ya kila mtoa huduma yanapatikana kupitia ukurasa wa dashibodi `/dashboard/providers`.
 
 ---
 

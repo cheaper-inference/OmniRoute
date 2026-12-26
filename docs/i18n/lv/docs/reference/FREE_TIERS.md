@@ -4,377 +4,514 @@
 
 ---
 
-> **Lietotājiem**: Vai meklējat vienkāršu ceļvedi? Skatiet [bezmaksas līmeņu ceļvedi](../getting-started/FREE-TIERS-GUIDE.md), lai saņemtu secīgus norādījumus par bezmaksas MI izmantošanu.
+> **Lietotājiem** : Vai meklējat vienkāršu ceļvedi? Skatiet [bezmaksas līmeņu rokasgrāmatu](../getting-started/FREE-TIERS-GUIDE.md), lai iegūtu detalizētus norādījumus par bezmaksas AI iegūšanu.
 
-> **Pēdējā izpēte:** 2026-06-17 — katra pakalpojumu sniedzēja tīmekļa izpēte (oficiālā dokumentācija + pēdējo 7 dienu ziņas, 50 aģentu pārbaude ar pretargumentu verifikāciju), atjauninot katru bezmaksas līmeņa kvotu un lietošanas noteikumus. **Daļēja atkārtota revīzija 2026-09-02** (`gemini`, `ollama-cloud`, `groq`, `nara`, `mistral` — skatiet zemāk piezīmi ar datumu).
-> **Patiesības avots (katalogs):** `open-sse/config/freeModelCatalog.ts` (katram MODELIM noteikti budžeti, koplietojamo fondu dublikāti novērsti). Tālāk norādītie tokenu budžeta skaitļi iegūti no aktuālas tīmekļa izpētes un ir **aptuveni** — skatiet [Metodoloģiju un atrunas](#methodology--caveats).
+> **Pēdējo reizi pārbaudīts:** 2026-11-23. Katra rinda ar kvotu, katrs anulētais piedāvājums un katra karšu vārti tajā dienā tika atkārtoti atvērti pakalpojumu sniedzēja lapā (`config/quality/free-catalog-evidence.json`). Iepriekšējās caurlaides: 2026. gada 17. gada 17. gada pakalpojumu sniedzēja izpēte un 2026. 09.02. daļēja atkārtota revīzija.** Patiesības avots (katalogs):** `open-sse/config/freeModelCatalog.ts` (budžeti katram MODElim, kopfonda atkāpe). Tālāk norādītie marķiera budžeta skaitļi nāk no tiešsaistes tiešsaistes izpētes un ir** tuvināšana** — skatiet [metodoloģiju un brīdinājumus](#methodology--caveats).
 
-## Īsumā — cik daudz bezmaksas inferenču OmniRoute faktiski apkopo?
+## TL;DR — cik daudz brīvu secinājumu OmniRoute faktiski apkopo?
 
-| Metrika                                                      | Tokeni mēnesī        | Nozīme                                                                                                                                                                                                                                                                                                                                                                 |
-| ------------------------------------------------------------ | -------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| **Dokumentētais periodiskais piešķīrums (stabilais)**        | **~1.62B**           | Bezmaksas līmeņa **fondi** (katra modeļa katalogā), katrs koplietojamais fonds ieskaitīts **vienu reizi**. Aktuālais avots, ko izmanto `/api/free-tier/summary` un informācijas paneļa lapa „Bezmaksas līmeņa budžets”. **Izmantojiet šo skaitli.**                                                                                                                    |
-| **+ pirmais mēnesis ar reģistrācijas kredītiem**             | **~2.22B**           | Stabilais apjoms + vienreizējie reģistrācijas kredīti (Z.AI 20M, DeepSeek 5M, …), noņemot dublikātus katram kontam. **Tikai pirmajā mēnesī** — neatkārtojas.                                                                                                                                                                                                           |
-| **+ pastāvīgi bez maksas, bez publicēta ierobežojuma**       | _nav kvantificējams_ | `siliconflow`, `glm-cn` (GLM-4-Flash), `tencent`, `baidu`, `kilo-gateway`, `opencode-zen`, `gemini`, `ollama-cloud` — reāla periodiska piekļuve, ko ierobežo pieprasījumu biežums/paralēlā izpilde, bet **nav saskaitāma tokenu ierobežojuma**. Tie tiek uzskaitīti, bet nekad summēti (to aprēķināšana kā `RPM×24/7` radītu mākslīgu palielinājumu, ko mēs noraidām). |
-| **+ iemaksas atbloķēts palielinājums**                       | **+~24M**            | Vienreizēja **$10** OpenRouter konta papildināšana palielina tā bezmaksas fondu no 50 → 1000 pieprasījumiem dienā. Norādīts atsevišķi, lai tas nekad mākslīgi nepalielinātu stabilo apjomu.                                                                                                                                                                            |
-| **+ pieejams pēc reģionālās identitātes pārbaudes**          | **+~6M**             | `modelscope` (Alibaba Cloud piesaiste + kontinentālās Ķīnas reālā vārda pārbaude). Reāla periodiska kvota, kas pieejama kā `gatedRecurringTokens` / `gatedProviders` un informācijas panelī. Nekad netiek pieskaitīta galvenajam skaitlim: +~6M pēc reģionālās identitātes pārbaudes.                                                                                  |
-| Teorētiskā maksimālā robeža (visi ātruma ierobežojumi, 24/7) | ~10B                 | Visu pakalpojumu sniedzēju ātruma ierobežojumu summa, ekstrapolējot nepārtrauktai izmantošanai. **Tā nav garantija** — neizmantojiet to kā galveno skaitli.                                                                                                                                                                                                            |
+Šie skaitļi apraksta atsevišķus trešo pušu kontus un piemērotības nosacījumus visā katalogā. OmniRoute nepiešķir šo budžetu: jums ir jāiegūst nepieciešamie konti vai akreditācijas dati, jāsavieno piemērotie pakalpojumu sniedzēji un jāievēro to ierobežojumi. Faktiskā izmantojamā jauda var būt mazāka, ieskaitot nulli jaunā instalācijā bez piemērota maršruta. Pakalpojumu sniedzēji, kas atzīmēti ar `tos: avoid` pēc noklusējuma ir izslēgti no automātiskās maršrutēšanas.
 
-**Godīgs kopsavilkums:** _OmniRoute apkopo **~1.62B dokumentētu bezmaksas tokenu mēnesī** (līdz ~2.22B pirmajā mēnesī ar reģistrācijas kredītiem) 35 bezmaksas līmeņa fondos — kā arī daudzus pastāvīgi bezmaksas pakalpojumu sniedzējus bez noteikta ierobežojuma — un RTK + Caveman saspiešana (15–95% tokenu ietaupījums) ļauj šo apjomu izmantot vēl efektīvāk._
+**Pārbaudīts 2026-10-08:** [Cerebras](https://www.cerebras.ai/pricing) piedāvā vienreizēju reklāmas kredītu 5 ASV dolāru apmērā, kuram ir nepieciešams maksājuma veids un kura derīguma termiņš beidzas pēc 30 dienām. [Gemini](https://ai.google.dev/gemini-api/docs/rate-limits) publicē project/model/tier ātruma ierobežojumus; tas paliek ārpus kvantitatīvā mēneša virsraksta.
 
-> **Kāpēc šis skaitlis samazinājās no iepriekšējiem ~1.94B.** 2026-06-17 atjauninājums ir godīguma labojums, nevis zaudējums: `gemini` tagad tiek deduplicēts kopfonda līmenī (iepriekš skaitlis bija mākslīgi palielināts, katru Flash variantu uzskaitot atsevišķi, 462M → 60M), `cloudflare-ai` labots atbilstoši tā faktiskajiem 10k neironu dienā (122M → 30M), `doubao` pārklasificēts par vienreizēju reģistrācijas kredītu (nevis periodisku), un slēgtie līmeņi noņemti (`chutes`/`phind`/`kluster` darbība pārtraukta). To daļēji kompensē `llm7` (pareizi: 5M dienā → 150M) un jauni bezmaksas pakalpojumu sniedzēji (Kilo, OpenCode Zen, Z.AI GLM-Flash).
+| Metrika                                          | Žetoni / mēnesī | Nozīme                                                                                                                                                                                                                                                                                        |
+| ------------------------------------------------ | --------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| **Dokumentēta periodiska dotācija (pastāvīga)**  | **~ 135M**      | Brīvais līmenis** baseini** (katram modeļu katalogam), tiek skaitīts katrs koplietotais kopums** vienreiz** . Tiešsaistes avots aiz `/api/free-tier/summary` un informācijas paneļa bezmaksas budžeta lapas.** Izmantojiet šo numuru.**                                                       |
+| **+ pirmais mēnesis ar reģistrēšanās kredītiem** | **~ 266M**      | Pastāvīgi + vienreizējas reģistrēšanās kredīti, atskaitīti par katru kontu.** Tikai pirmajā mēnesī** — neatkārtojas.** Šodien tas ir vienāds ar stabilu skaitli:** nevienam reģistrēšanās kredītam katalogā nav publiska marķiera summa, tāpēc neviens netiek pievienots.                     |
+| **+ pastāvīgi bez maksas, nav publicēts vāciņš** | _neizmērāms_    | `glm-cn` (GLM-4-Flash), `tencent`, `baidu`, `kilo-gateway`, `opencode-zen`, `gemini` — reāla periodiska piekļuve, rate/concurrency-limited,** nav žetonu vāciņa, ko skaitīt** . Uzskaitīti, nekad nav summēti (to skaitīšana pie `RPM×24/7` ir inflācija, ko mēs noraidām).                   |
+| **+ depozīta-atbloķēšanas palielinājums**        | **+~ 24M**      | Vienreizējs** 10 $** OpenRouter papildināšana palielina savu brīvo kopu no 50 → 1000 req/day. Tiek ziņots atsevišķi, tāpēc tas nekad nepalielina nemainīgo skaitli.                                                                                                                           |
+| **+ aiz reģionālās identitātes pārbaudes**       | **+~ 12M**      | `modelscope` (Alibaba Cloud saistošs + kontinentālās Ķīnas reālā vārda pārbaude). Reāla periodiska kvota, kas tiek rādīta kā `gatedRecurringTokens` / `gatedProviders` un informācijas panelī. Nekad nav apkopots virsrakstā: +~ 12 miljoni atpaliek no reģionālās identitātes verifikācijas. |
+
+**Godīgs virsraksts:** _OmniRoute katalogi**~ 135M bezmaksas žetoni** mēnesis, ko jūs faktiski varat izmantot, no 34 pūliem ar publicētu kvotu, kā arī garu pastāvīgi bezmaksas pakalpojumu sniedzēju bez ierobežojuma. RTK + Caveman saspiešana (15–95% marķiera ietaupījums) paplašina to vēl vairāk._
+
+> _Vēstures piezīmes. Zemāk esošie skaitļi raksturo tā laika katalogu; tie nav šodienas skaitļi._
 >
-> **Versijā v3.8.42 papildus izlabots uz ~1.37B:** pēc bezmaksas priekšskatījuma beigām `longcat` tika pārklasificēts no periodiska 150M/mēn. piešķīruma uz vienreizēju 10M reģistrācijas kredītu. Tas pats godīguma princips — neviens pakalpojumu sniedzējs netika izņemts kļūdas dēļ.
+> **Kāpēc tas samazinājās no iepriekšējiem 1,94 miljardiem.** 2026. 06.17. atsvaidzināšana ir godīguma labojums, nevis zaudējums: `gemini` tagad ir noņemts no kopas (tika palielināts, skaitot katru Flash variantu atsevišķi, 462 M → 60 M), `cloudflare-ai` ir labots uz tā reālo 10k-Neurons/day (122 M → 30 M), `doubao` atkārtota reģistrācija, aqf atkārtota reģistrācija. izslēgšanas līmeņi ir noņemti (`chutes`/`phind`/`kluster` pārtraukta). Daļēji kompensē `llm7` (pareizais 5M/day → 150M) un jauni bezmaksas pakalpojumu sniedzēji (Kilo, OpenCode Zen, Z.AI GLM-Flash).
 >
-> **Atjaunināts 2026-08-26 pēc Felo Web darbības izbeigšanas:** Felo Web nav iekļauts, kamēr tā no GPL atvasinātās izcelsmes/licencēšanas statuss paliek AIZTURĒTS; tobrīd avots ziņoja par 38 kopfonda atslēgām. Kopfondu skaits tiek iegūts tiešsaistē un pārbaudīts CI (`check:docs-counts` aptur būvējumu, ja iepriekš norādītie skaitļi novirzās no `computeFreeModelTotals()`).
+> **Vēl vairāk labots uz 1,37 miljardiem versijā 3.8.42:** Pēc bezmaksas priekšskatījuma beigām `longcat` tika pārklasificēts no 150M/mo periodiskas dotācijas uz vienreizēju 10 miljonu reģistrācijas kredītu. Tas pats godīguma noteikums — neviens pakalpojumu sniedzējs netika atmests kļūdas dēļ.
 >
-> **2026-09-02 atkārtoti auditēts, salīdzinot ar pašu pakalpojumu sniedzēju lapām** (avoti: `// evidence:` komentāri pie katra atkārtoti auditētā ieraksta failā `open-sse/config/freeModelCatalog.data.ts`): `gemini` un `ollama-cloud` vairs nepublicē marķieru skaitu (Google 2025-12-23 noņēma katra modeļa bezmaksas līmeņa tabulu; Ollama bezmaksas plāns ir „sākuma lietojuma kredīti”) un tagad ir norādīti kā **bez ierobežojuma**, nekad netiekot pieskaitīti (−80M); `groq` ir pieci **katram modelim atsevišķi** noteikti 200K TPD ierobežojumi (katrs 6M, +15M), un trīs vairs neizmantotie ID ir noņemti; `nara` ir viens 7M/dienā kopfonds (+60M, 210M). `mistral` 1B ir redzams tikai konta konsolē — skatiet sadaļu _Pierādījumu klases_ pie Metodoloģijas.
+> **Atjaunināts 2026-08-26 pēc Felo Web aiziešanas pensijā:** Felo Web tiek izslēgts, kamēr tā GPL atvasinātais provenance/licensing paliek HOLD; avots ziņoja par 38 baseina atslēgām tajā laikā.
 >
-> **Labots 2026-09-03 (#11773):** `cerebras` tika pārklasificēts no periodiska 30M/mēn. piešķīruma (iepriekšējais izmēģinājums bez kartes ar 1M marķieru dienā) uz vienreizēju $5 reģistrācijas kredītu, kam nepieciešams maksāšanas līdzeklis. Tas pats godīguma princips kā LongCat gadījumā.
+> **Atkārtoti pārbaudīts 2026-09-02, salīdzinot ar pakalpojumu sniedzēju lapām** (avoti: `// evidence:` komentāri blakus katram atkārtoti pārbaudītajam ierakstam `open-sse/config/freeModelCatalog.data.ts`): `gemini` un `ollama-cloud` vairs nepublicē marķiera skaitli (Google noņēma katra modeļa bezmaksas tabulu 2025. gada 23. gada decembrī; Ollama bezmaksas plāns ir "sākuma lietošanas kredīti"), un tagad tie ir norādīti kā** bez vāciņa** , nekad nav summēts (− 80M); `groq` ir pieci** katram modelim** 200 K-TPD vāciņi (katrs 6 miljoni, + 15 miljoni) ar trim atlaistajiem IDs samazinājumiem; `nara` ir viens 7M/day spainis (+ 60M, 210M). `mistral`'s 1B ir redzams tikai konta konsolē, — skatiet _Pierādījumu klases_ sadaļā Metodoloģija.
 >
-> **Pievienots xKiro (2026-09-03):** jaunais `xkiro-free` kopfonds (150M/mēn.) pievieno 35. periodiskā kopfonda atslēgu. Felo Web joprojām nav iekļauts, kamēr tā no GPL atvasinātās izcelsmes/licencēšanas statuss paliek AIZTURĒTS. Avots tagad ziņo par **35 periodisko kopfondu atslēgām** un **~1.62B pastāvīgi pieejamu apjomu** — tas ir tiešsaistē iegūts, CI pārbaudīts skaitlis (`check:docs-counts` aptur būvējumu, ja tas novirzās no `computeFreeModelTotals()`).
+> **Atjaunināts 2026-11-09 (#19334):** `ollama-cloud` tika noņemts no bezmaksas kataloga pēc tam, kad Ollama beidza savu bezmaksas līmeni un visus mākoņa modeļus pārcēla uz maksāšanas līdzdalību.
+>
+> **Labots 2026-09-03 (#11773):** `cerebras` tika pārklasificēts no 30M/mo periodiskas dotācijas (vecā bezkartes 1 miljons tokens/day izmēģinājuma versija) uz vienreizēju reģistrēšanās kredītu 5 ASV dolāru apmērā, kuram ir nepieciešams maksājuma veids. Tāds pats godīguma noteikums kā LongCat.
+>
+> **Plus xKiro (2026-09-03):** jaunais `xkiro-free` pūls (150M/mo) pievieno 35. atkārtotu baseina atslēgu. Felo Web tiek izslēgts, kamēr tā GPL atvasinātais provenance/licensing paliek uz HOLD. Tobrīd avots ziņoja par 34 pūla atslēgām un 1,62 miljardiem marķieru mēnesī (nemainīgi).
 
-Lielākie **dokumentētie** devumi: `mistral` 1.00B, `nara` 210M, `llm7` 150M, `xkiro` 150M, `groq` 30M (pieci katram modelim atsevišķi ierobežojumi), `cloudflare-ai` 30M, `api-airforce` 24M. (`longcat` nav iekļauts — tā 10M LongCat-2.0 piešķīrums ir vienreizējs, ar KYC ierobežots reģistrācijas kredīts, nevis periodisks mēneša budžets.)
+Lielākais** dokumentēts** šodienas reālā skaitļa veicinātāji: `groq` 24M (4 katram modelim vāciņi), `cloudflare-ai` 23M, `xkiro` 15M, `plugsky` 7.5M. `api-airforce` vairs netiek ņemts vērā: tā uzskaitītie bezmaksas modeļi tika izņemti no kataloga. Arī `longcat` vairs netiek ņemts vērā: tā LongCat-2.0 piedāvājums ir atzīmēts kā pārtraukts.
 
-> ⚠️ Teorētisko maksimumu (~10B) mākslīgi palielina pakalpojumu sniedzēji, kuriem ir tikai ātruma ierobežojumi un **nav publicēta marķieru ierobežojuma** (`tencent`, `siliconflow`, `nvidia`, `baidu`, `glm-cn`, `sparkdesk`), un kuru skaitļi būtu `RPM/TPM × 24/7 × 30d` — teorētisks maksimums, ko neviens atsevišķs konts nespēs ilgstoši sasniegt. Tie **nav iekļauti** pamatotajā skaitlī (tā vietā tie norādīti rindā „pastāvīgi bez maksas, bez ierobežojuma”). Tas ir tas pats mākslīgais palielinājums, kas konkurentu apgalvojumus par vairākiem miljardiem padara neuzticamus.
+## Labojums, 2026. gada novembris
+
+Līdz šim izlaišanai šajā lapā un README bija norādīti 1,62 miljardi bezmaksas marķieru mēnesī. Tas bija nepareizi. Četros baseinos bija 93% no tā, un visi četri bija mainījušies pie pakalpojumu sniedzēja, kamēr mūsu katalogs palika nemainīgs. Patiesais skaitlis šodien ir ~ 135 miljoni bezmaksas žetonu mēnesī. Tabulā ir norādīts, kas mainījās katrā pakalpojumu sniedzējā, blakus tam, ko mēs kļūdījāmies.
+
+| Kas mainījies pie pakalpojumu sniedzēja (datums, avots)                                                                                          | Kas mums kļūdījās (kas, kopš kura laika)                                                                    |
+| ------------------------------------------------------------------------------------------------------------------------------------------------ | ----------------------------------------------------------------------------------------------------------- |
+| Mistral: bezmaksas režīms vairs neietver API piekļuvi (docs.mistral.ai, lasiet 2026-11-18)                                                       | Mēs turpinājām skaitīt 1 miljardu marķieru mēnesī no konsoles rādījuma 2026-09-02 un nekad to nepārbaudījām |
+| Nara: Bezmaksas plānā nav norādīts neviens modelis (pakalpojumu sniedzēja `router.bynara.id/api/plans`, lasīt 2026.11.18.)                       | Mēs saskaitījām 210 miljonus žetonu mēnesī                                                                  |
+| xKiro: 500 000 marķieru dienā vienā kontā (xkiro.com, lasīt 2026.11.18.)                                                                         | Katalogā palika 30 modeļi IDs, kas vairs neeksistē                                                          |
+| LLM7: ierobežojumu lapa ir pazudusi, un neviena oficiāla lapa nepublicē bezmaksas kvotu (2026-11-23)                                             | Mēs saskaitījām 150 miljonus žetonu mēnesī bez datētiem pierādījumiem                                       |
+| Groq: viens modelis no bezmaksas baseina tika izbeigts (2026-09-14)                                                                              | Baseins saglabāja savu veco izmēru                                                                          |
+| AgentRouter: pakalpojumu sniedzējs katru dienu norāda 25 $ reģistrēšanās kredītu un vēl 50 $, lai reģistrētos uzaicinājumam (lasīt 2026. 11.23.) | Mēs uzskaitījām reģistrēšanās kredītu 200 $                                                                 |
+| Predibase: produkts beidzās                                                                                                                      | Mēs joprojām skaitījām tā reģistrācijas kredītu pirmajā mēnesī                                              |
+| (nav)                                                                                                                                            | 16 pakalpojumu sniedzēji saglabāja bezmaksas piedāvājuma karogu pēc piedāvājuma beigām                      |
+| (nav)                                                                                                                                            | README solīja atkārtotu auditu ik pēc divām nedēļām. Pēdējais pirms tam bija 2026-09-02                     |
+| (nav)                                                                                                                                            | Dokumentu pārbaude pieļāva 0,05 B novirzi un nevarēja nolasīt skaitļus miljonos                             |
+
+Summējot vienu kvotu katrā rindā, tiek palielināts jebkurš katalogs, ieskaitot mūsu. README apzīmē rindas summēto skaitli ar zvaigznīti un izskaidro abus skaitļus zemsvītras piezīmē.
+
+## Kas skaitās
+
+Rinda tiek ieskaitīta brīvajos skaitļos, ja tas viss atbilst:
+
+- Kvota atkārtojas un tiek publicēta paša nodrošinātāja lapā, blakus kataloga rindai ar datētu pierādījumu.
+- Viens konts katram pakalpojumu sniedzējam. Nekas, kam nepieciešams maksājums, karte, depozīts vai identitātes pārbaude (KYC). Kvota, kurai ir nepieciešams tālruņa numurs, Telegram vai Discord lai reģistrētos, ir norādīta atsevišķi kā “ar sociālo reģistrāciju”, nekad netiek rādīta reālajā skaitļā.
+- Neviens pakalpojumu sniedzējs nav atzīmējis `tos: "avoid"`, un tikai pakalpojumu sniedzēja oficiālais API.
+- Vienreizējās reģistrēšanās kredīti tiek ieskaitīti tikai pirmā mēneša rādītājā un tikai tad, ja karte netiek prasīta. Vienreizējs depozīts, kas palielina kvotu, ir atsevišķs stimuls. Paaugstinājumi nekad netiek ņemti vērā reālajā skaitā.
+- Meklēšanas, balss un multivides pakalpojumu sniedzēji netiek ņemti vērā pēc piekļuves veida un katra marķiera. Viņi saņem savu skaitu savās vienībās (rezultāti, rakstzīmes, attēli) šajā lapā, kad pārskaitīšana tos pievieno; tie nekad netiek pievienoti viens otram vai pārvērsti par žetoniem.
+
+Ko nozīmē katrs publiskais skaits:
+
+- **Pakalpojumu sniedzēji ar bezmaksas piekļuvi** (78 šodien: 75 ar API atslēgu, 1 bez atslēgas, 2, izmantojot rīka kontu): pakalpojumu sniedzēji ar vismaz vienu kataloga rindu, kas nodrošina bezmaksas piekļuvi atkarībā no tā, kā jūs to sasniedzat.
+- **Kataloga rindas ar brīvu piekļuvi** (šodien 214): viena rinda katram pakalpojumu sniedzējam un modelim.
+- **Baseini ar publicētu kvotu** (šodien 12): dalītās kvotas aiz reālā skaitļa, katra tiek skaitīta vienreiz.
+- **Atšķirīgi bezmaksas modeļi** (šodien 185): rindas, kas sagrupētas pēc modeļa ID.
+- **Atzīmēts ar bezmaksas piedāvājumu** (šodien 140 + ): katrs pakalpojumu sniedzējs, kura reģistra ierakstā ir `hasFree`, tostarp meklēšanas, balss un multivides pakalpojumu sniedzēji, izmēģinājumi un reģistrēšanās kredīti.
+
+Katrs skaits tiek kataloģizēts, nevis pārbaudīts katram zvanam: tajā ir norādīts katalogā norādītais, nevis tas, ka katrs maršruts atbild tieši tagad.
+
+## Kā mēs skaitām
+
+Trīs skaitļi nāk no tā paša kataloga, kas pārbaudīts 2026.11.23.:
+
+- **Reāls skaitlis, ~ 135 miljoni bezmaksas žetonu mēnesī.** Katra dalītā kvota tiek skaitīta vienreiz, tāpēc pieci modeļi aiz vienas dienas naudas ir viena pabalsts. Tas ir tas, ko faktiski var izmantot viens konts pie katra pakalpojumu sniedzēja. Reģistrācijas kredīti šodien tam neko nepievieno.
+- **Lielais skaitlis, ~ 11.8B, summēts rindu pēc rindas** , iekļauti beigušies piedāvājumi. Tas ir veids, kā tiek skaitīti citi katalogi. Gandrīz viss ir vēsture: 94,2% no piedāvājumiem, kas vairs nepastāv. README apzīmē šo skaitli ar zvaigznīti. Tās zemsvītras piezīmē ir norādīta rindas summas etiķete, reālais skaitlis un saite uz šo sadaļu.
+- **Tiešraides katalogs, ~ 680M, summēts katrā tiešajā rindā** : viena un tā pati rinda pēc rindas summa bez beigu piedāvājumiem.
+
+Metode pēc rindas (`row-sum-v1`) atbilst četriem noteikumiem:
+
+1. Katra uzskaitītā rinda tiek pievienota tāda, kāda tā ir, neapvienojot rindas, kas koplieto vienu pūlu.
+2. Tiek pievienotas tikai marķieros publicētās kvotas. Pieprasījumos, kredītos vai neironos publicētā kvota tiek skaitīta kā nulle (`FREE_QUOTA_UNIT` in `open-sse/config/freeModelCatalog.ts`).
+3. Reģistrācijas kredīti, depozīta palielinājumi un izslēgtās rindas (`enabled: false`) ir izlaistas.
+4. Lielais skaitlis katras uzskaitītās rindas pēdējā kvotā pievieno pabeigto piedāvājumu virsgrāmatu (`open-sse/config/freeModelCatalog.retired.data.ts`). Tajā tiek ievadītas tikai tās rindas, kas ir pārtrauktas kopš `RETIRED_LEDGER_SINCE`, un katra rinda tiek izslēgta 12 mēnešus pēc tās beigām.
+
+Ja skaitīšanas veids pa rindiņām vairs nav izplatīts vai uzturētājs tā nolemj, lielais skaitlis atstāj katru lapu un paliek tikai īstais skaitlis.
+
+## Noņemts/nav brīva līmeņa
+
+Pakalpojumu sniedzēji, kuru bezmaksas piedāvājums beidzās vai kurus nevarēja apstiprināt. Tie paliek reģistrā ar `hasFree: false` (vai ir izņemti no bezmaksas kataloga) un nekad netiek ieskaitīti nevienā bezmaksas skaitļā. Šis nav pakalpojumu sniedzēju saraksts, kas pēc pieprasījuma noņemti no OmniRoute (`docs/reference/REMOVED_PROVIDERS.md`).
+
+| Pakalpojumu sniedzējs    | Kopš       | Kāpēc                                                                                      | Avots                                       |
+| ------------------------ | ---------- | ------------------------------------------------------------------------------------------ | ------------------------------------------- |
+| `logfare`                | 2026-12-17 | Uzņēmums slēgts (vieta un API tumšs); pakalpojumu sniedzējs ir pilnībā noņemts             | logfare.ai                                  |
+| `mistral`                | 2026-11-23 | Bezmaksas režīms vairs neietver API piekļuvi                                               | docs.mistral.ai (lietošanas ierobežojumi)   |
+| `nara`                   | 2026-11-23 | Bezmaksas plānā nav norādīts neviens modelis                                               | `router.bynara.id/api/plans`                |
+| `llm7`                   | 2026-11-23 | Nevienā oficiālajā lapā netiek publicēta bezmaksas kvota                                   | pakalpojumu sniedzēja vietne                |
+| `navy`                   | 2026-11-23 | Oficiālajās lapās nevarēja apstiprināt nevienu bezmaksas kvotu                             | api.navy                                    |
+| `bluesminds`             | 2026-11-23 | Lietošanai nepieciešams kredīts, kas iegādāts no pakalpojumu sniedzēja                     | `api.bluesminds.com/api/status`             |
+| `arcee-ai`               | 2026-11-23 | Tikai apmaksātas cenas                                                                     | docs.arcee.ai (cenas)                       |
+| `huggingface`            | 2026-11-23 | Bezmaksas kontos ir jāiegādājas kredīti vai jājaunina uz PRO                               | huggingface.co (secinājumu sniedzēju cenas) |
+| `huggingchat`            | 2026-11-23 | Hugging Face secinājumam ir nepieciešami iegādāti kredīti vai PRO                          | huggingface.co (secinājumu sniedzēju cenas) |
+| `ainative`               | 2026-11-23 | Hobbyist plāns tiek apmaksāts pēc 3 dienu izmēģinājuma perioda                             | pakalpojumu sniedzēja cenu lapa             |
+| `stepfun`                | 2026-11-23 | Tikai maksas par lietošanu                                                                 | pakalpojumu sniedzēja cenu lapa             |
+| `predibase`              | 2026-11-23 | Produkta ražošana pārtraukta                                                               | predibase.com                               |
+| `poolside`               | 2026-10-31 | Tiešais secinājums izslēgts                                                                | platform.poolside.ai                        |
+| `amazon-q`               | 2026-05-15 | Nav jaunu bezmaksas reģistrēšanās gadījumu                                                 | pakalpojumu sniedzēja lapa                  |
+| `chat-oripe`             | 2026-11-23 | API saimniekdators atbild uz HTTP 530                                                      | API saimnieks                               |
+| `naga-ai`                | 2026-11-23 | Naga.ac nodrošinātāja dublikāts                                                            | api.naga.ac                                 |
+| `dxnt`                   | 2026-11-23 | Reģistrācijas bonuss pastāv, taču neviens modelis to nepieņem                              | dxnt.com                                    |
+| `ollama-cloud`           | 2026-11-09 | Mākoņu modeļi ir apmaksāti par marķieri vai uz tiem attiecas maksas plāni                  | ollama.com (#19334)                         |
+| `chutes`                 | 2026-03    | Bezmaksas līmenis beidzies                                                                 | pakalpojumu sniedzēja lapa                  |
+| `phind`                  | 2026-01    | Uzņēmums slēgts                                                                            | pakalpojumu sniedzēja lapa                  |
+| `kluster`                | 2026-06-09 | Saulriets (pārcelts uz MITO)                                                               | pakalpojumu sniedzēja lapa                  |
+| `gitlawb`, `gitlawb-gmi` | 2026-05-24 | MiMo bezmaksas atsaukts; Nemotron akcija beidzās 2026-06 (atkārtoti pārbaudīta 2026-06-18) | pakalpojumu sniedzēja lapa                  |
+| `aimlapi`                | 2026-06-18 | Bezmaksas līmenis ir apturēts                                                              | pakalpojumu sniedzēja lapa                  |
+| `yi`                     | 2026-06-18 | Yi-Light aizgāja pensijā, maksā līdzi                                                      | pakalpojumu sniedzēja lapa                  |
+| `featherless-ai`         | 2026-06    | Pašreizējā bezmaksas līmeņa nav                                                            | pakalpojumu sniedzēja lapa                  |
+| `chipotle`               | 2026-09-15 | Tērzēšanas logrīks, kas atrodas aiz tā, atbild uz 404 katrā maršrutā (#13131, #4037)       | amelia.chipotle.com                         |
+
+`iflytek` / `sparkdesk` saglabājiet sarakstu ar pakalpojumu sniegšanas noteikumu piezīmi: Spark Lite ir bezmaksas, taču ToS ierobežo starpniekservera un releja izmantošanu.
 
 ---
 
-## 2026-06-17 atjauninājums — kas mainījies kopš 2026-06-05
+## 2026-06-17 atsvaidzināt —, kas mainījies kopš 2026-06-05
 
-Visa kataloga atjaunināšanai tika veikta tīmekļa izpēte ar 50 aģentiem (oficiālā dokumentācija + pēdējo 7 dienu ziņas, adversāri pārbaudītas). Būtiskākais:
+50 aģentu tīmekļa izpētes caurlaide (oficiālās docs + last-7-days ziņas, pārbaudītas pretrunīgi) atsvaidzināja visu katalogu. Svarīgākie:
 
-- **Noņemti / nav bezmaksas līmeņa (2026):** `chutes` (bezmaksas līmenis beidzās 2026-03), `phind` (uzņēmums pārtrauca darbību 2026-01), `kluster` (slēgts 2026-06-09 → MITO), `gitlawb` + `gitlawb-gmi` (MiMo bezmaksas piekļuve atsaukta 2026-05-24, Nemotron akcija beidzās 2026-06 — atkārtoti pārbaudīts 2026-06-18), `aimlapi` (bezmaksas līmenis apturēts — atkārtoti pārbaudīts 2026-06-18), `yi` (Yi-Light darbība pārtraukta, maksa atbilstoši lietojumam — atkārtoti pārbaudīts 2026-06-18), `featherless-ai` (pašlaik nav bezmaksas līmeņa), `chipotle` (Chipotle „Pepper AI” — reversās inženierijas ceļā izpētītais `amelia.chipotle.com` Amelia tērzēšanas logrīks, ar kuru sazinājās nodrošinātājs, tagad visos maršrutos, tostarp saknes maršrutā, atgriež 404; aizmugursistēma deaktivizēta/pārvietota, apstiprināts 2026-09-15 — pilnībā izņemts no kataloga, #13131/#4037). `iflytek` / `sparkdesk` paliek sarakstā, taču tiem pievienota piezīme par pakalpojuma noteikumiem (Spark Lite ir bezmaksas; pakalpojuma noteikumi ierobežo starpniekservera/releja izmantošanu).
-- **Gemini** — `2.0 Flash` / `2.0 Flash-Lite` darbība pārtraukta 2026-06-01, un `2.5 Pro` vairs nav iekļauts bezmaksas līmenī (2026-04); bezmaksas līmenī tagad ir **tikai Flash saime** (2.5/3/3.1/3.5 Flash + Gemma). Katalogā Flash saime tagad ir **apvienota vienā kopējā kvotā** (iepriekš apjoms bija mākslīgi palielināts, katru variantu skaitot atsevišķi: 462M → 60M).
-- **Laboti skaitļi:** `cloudflare-ai` 122M → **30M** (faktiski 10k Neurons dienā), `doubao` pārklasificēts par vienreizēju reģistrācijas kredītu (nevis periodisku), `llm7` 4M → **150M** (dokumentēti 5M tokenu dienā), `together` „-Free” galapunktu darbība pārtraukta → noņemts arī $25 reģistrācijas kredīts (nepieciešams minimālais pirkums $5 apmērā, bez bezmaksas izmēģinājuma), `longcat` Preview beidzies + Flash modeļu darbība pārtraukta → tikai **LongCat-2.0**, pārklasificēts par vienreizēju **10M** tokenu reģistrācijas kredītu (nepieciešama KYC pārbaude, nav periodisks).
-- **Atklāti jauni bezmaksas nodrošinātāji:** ⭐ **Kilo Code** (`kilo-gateway` — rotējoša „Auto Free” kopa: NVIDIA Nemotron 3 saime, StepFun, Poolside, Nex-N2-Pro), ⭐ **OpenCode Zen** (`opencode-zen` — 6 rotējoši bezmaksas programmēšanas modeļi), ⭐ **Z.AI / Zhipu** (`glm-cn` — GLM-4-Flash / 4.5-Flash / 4.7-Flash pastāvīgi bez maksas + 20M reģistrācijas bonuss) un `arcee-ai` Trinity Large Preview.
-- **Jauni godīgi līmeņi** (skatiet metodoloģiju): _pastāvīgi bezmaksas, bet bez noteikta limita_ kategorija (reāla periodiska piekļuve bez saskaitāma tokenu ierobežojuma) un _palielinājums, ko atbloķē depozīts_ (OpenRouter $10 → +24M/mēn.), abi norādīti **atsevišķi**, lai tie nekad mākslīgi nepalielinātu galveno rādītāju.
+- **Noņemts/bez brīva līmeņa:** pārcēlās uz [savu sadaļu](#removed--no-free-tier).
+- **Gemini** — `2.0 Flash` / `2.0 Flash-Lite` tika slēgts 2026-06-01 un `2.5 Pro` atstāja brīvo līmeni (2026-04); tagad ir bezmaksas līmenis** Tikai zibatmiņas ģimenei** (2.5/3/3.1/3.5 Flash + Gemma). Katalogs tagad** baseini** Flash saime (tika palielināta, skaitot katru variantu atsevišķi: 462M → 60M).
+- **Laboti skaitļi:** `cloudflare-ai` 122M →** 30 miljoni** (īsts 10k-Neurons/day), `doubao` pārklasificēts kā vienreizējs reģistrēšanās kredīts (nav atkārtots), `llm7` 4M →** 150 miljoni** (dokumentēti 5 M tokens/day), `together` "-Bezmaksas" galapunkti pārtraukti → 25 $ reģistrēšanās kredīts arī noņemts (nepieciešams minimālais pirkums 5 ASV dolāru apmērā, bez bezmaksas izmēģinājuma versijas), `longcat` Priekšskatījums beidzās + Flash modeļi, →**LongCat-2.0** tikai, pārklasificēts par vienreizēju** 10 miljoni**-token pierakstīšanās kredīts (ar KYC nodrošināts, neatkārtojas).
+- **Baseina tiešā secinājuma beigas (pārbaudīts 2026-10-20):** [oficiālā platforma](https://platform.poolside.ai/) paziņo par izslēgšanu** 2026-10-31** un liek lietotājiem lejupielādēt savus modeļus no Hugging Face pašmitināšanai. Tiešais `poolside` nodrošinātājs sniedz šo brīdinājumu. Ar rokām veidotajā bezmaksas katalogā nav tiešu ierakstu pie baseina; tā Poolside ieraksti pieder `kilo-gateway`. Šis paziņojums nenosaka Kilo, Cline, NVIDIA vai citu vārteju apkalpoto modeļu pieejamību, tāpēc šie ieraksti netiek atsaukti, pamatojoties uz to.
+- **Atklāti jauni bezmaksas pakalpojumu sniedzēji:** ⭐** Kilo kods** (`kilo-gateway` — rotējošs "Auto Free" komplekts: NVIDIA Nemotron 3 ģimene, StepFun, Poolside, Nex-N2-Pro), ⭐**OpenCode Zen** (`opencode-zen` — 10 rotējoši bezmaksas kodēšanas modeļi, atsvaidzināts 2026.10.20.), ⭐** Z.AI / Žipu** (`glm-cn` — GLM-4-Flash / 4.5-Flash / 4.7-Flash pastāvīgi bezmaksas + 20M reģistrēšanās bonuss) un `arcee-ai` Trinity Large priekšskatījums.
+- **Jauni godīgi līmeņi** (skatiet metodiku): _pastāvīgi bezmaksas, bet bez ierobežojumiem_ kategorija (reāla periodiska piekļuve, bez pilnvaru skaita ierobežojuma, kas jāskaita) un _depozīta atbloķēšanas pastiprinājums_ (OpenRouter $ 10 → +24M/mo), abas ir parādītas** atsevišķi** tāpēc viņi nekad neuzpūš virsrakstu.
 
-> Tālāk esošā detalizētā tabula par katru nodrošinātāju ir **2026-06-05 momentuzņēmums**; iepriekš norādītās izmaiņas to aizstāj. Aktuālais kanoniskais avots ir modeļu katalogs `open-sse/config/freeModelCatalog.ts`.
+> Tālāk ir sniegta detalizēta tabula katram pakalpojumu sniedzējam** 2026-06-05 momentuzņēmums** ; iepriekš esošās deltas to aizstāj. Tiešais, kanoniskais avots ir katra modeļa katalogs `open-sse/config/freeModelCatalog.ts`.
 
 ---
 
-## Divi režīmi — uzskaite un lēmumu pieņemšana
+## 2026-10-18 SiliconFlow bezmaksas modeļu labojums (#17028)
 
-OmniRoute uz jautājumu „vai tas ir bez maksas?” atbild, izmantojot divus režīmus, kas apzināti nolasa
-atšķirīgus avotus:
+Desmit SiliconFlow vadošie modeļi ar publicētām pozitīvām cenām par marķieri tika kļūdaini
+izplatīti kā `recurring-uncapped` bezmaksas piekļuve. Šīs desmit rindas ir **noņemtas** no
+statiskā kataloga, kurā tagad ir **467 ieraksti**. SiliconFlow vairs nepievieno
+beznosacījumu bezmaksas modeļa rindu vai pastāvīgi bezmaksas nodrošinātāju statiskajiem kopsavilkumiem.
 
-| Režīms                    | Patiesības avots                                                                                                                                                                    | Izmantošanas vietas                                                                                                                      |
-| ------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------- |
-| **Uzskaite / attēlošana** | Atrisinātais katalogs — piegādātā bāzes versija, kam pārklāta Radar plūsma (`getRadarCatalog`)                                                                                      | Bezmaksas līmeņa kopsummas, budžeta kartīte, informācijas paneļi                                                                         |
-| **Lēmumu pieņemšana**     | Tikai piegādātais katalogs (`FREE_MODEL_BUDGETS` failā `open-sse/config/freeModelCatalog.data.ts`) kopā ar lokālajām heiristikām (`:free` sufikss, nulles cena, `grantsFreeAccess`) | Visi `src/shared/utils/freeModels.ts` patērētāji: modeļu importēšana, `auto/*` maršrutēšana, `GET /v1/models` un pārlūka priekšskatījumi |
+Tas **nenozīmē**, ka SiliconFlow nav bezmaksas modeļu. Tikai bezmaksas modeļu importēšanai un Free emblēmai
+tagad ir nepieciešami **pozitīvi pierādījumi par katru modeli no nodrošinātāja aktuālajiem modeļu datiem**, piemēram,
+skaidri norādīts Būla tipa bezmaksas marķieris vai abu marķieru cenu vērtība nulle. Skaidri norādītam maksas statusam vai jebkurai
+pozitīvai skaitliskai cenai ir priekšroka pār optimistisku bezmaksas marķieri. Modelis, par kuru
+nav pieejami aktuāli pierādījumi, **netiek** uzskatīts par bezmaksas; vienreizējais jaunā konta kredīts nevar
+apliecināt periodisku bezmaksas piešķīrumu. Ja pašreizējā nodrošinātāja API nevar sniegt uzticamu
+cenu informāciju modeļu līmenī, pirms maršrutēšanas pārbaudiet to nodrošinātāja konsolē. Šī konservatīvā
+izvēle novērš negaidītas izmaksas, importējot tikai bezmaksas modeļus un veidojot automātiskas kombinācijas.
 
-Uzskaite var uzlaboties ikreiz, kad ir pieejama plūsma. Lēmumu pieņemšana joprojām balstās uz
-laidiena artefaktu, tāpēc atbilde pārlūkā un serverī ir identiska,
-reproducējama bezsaistē un testējama bez datubāzes. Ja pārlūka
-priekšskatījums nolasītu vienu avotu, bet servera importēšana — citu, rastos
-priekšskatījums, kas neatbilstu darbībai pēc klikšķa, tādēļ šis nodalījums tiek uzturēts
+Tālāk sniegtā vēsturiskā nodrošinātāju tabula nav aktuālās pieejamības solījums. Tās agrākais
+SiliconFlow neierobežotais/10 modeļu ieraksts ir apzināti izlaists, jo tas vairs
+neatspoguļo pierādītu periodisku bezmaksas piešķīrumu.
+
+---
+
+## 2026-10-15 Bytez un Nous labojums
+
+[Bytez norēķini](https://docs.bytez.com/model-api/docs/billing) tā bezmaksas plānā ierobežo
+atvērtos modeļus līdz 7B parametriem. 70B un 72B ierakstiem ir nepieciešama
+atbloķēšana ar iegādātiem kredītiem, tāpēc tie ir noņemti. Mistral-7B joprojām ir
+`recurring-credit`: kredīti tiek atjaunoti ik pēc četrām nedēļām, taču maksa tiek
+aprēķināta par katru inferēšanas sekundi un tokenu kvota nav publicēta. Tā tokenu
+skaitītāju vērtība ir nulle, lai apzīmētu nezināmu daudzumu, aizstājot nepamatoto
+1M tokenu aplēsi; tas nenozīmē, ka bezmaksas kredītu nav. Nous izmaiņas ir
+detalizēti aprakstītas tālāk esošajā pakalpojumu sniedzēja piezīmē.
+
+## Divi režīmi — skaitīšana un lēmumu pieņemšana
+
+OmniRoute uz jautājumu „vai tas ir bez maksas?” atbild, izmantojot divus režīmus,
+kas apzināti nolasa dažādus avotus:
+
+| Režīms                      | Patiesības avots                                                                                                                                                                    | Lietojuma vietas                                                                                                                           |
+| --------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------ |
+| **Skaitīšana / attēlošana** | Atrisinātais katalogs — piegādātā bāzes versija, kas pārklāta ar Radar plūsmu (`getRadarCatalog`)                                                                                   | Bezmaksas līmeņa kopsummas, budžeta kartīte, informācijas paneļi                                                                           |
+| **Lēmumu pieņemšana**       | Tikai piegādātais katalogs (`FREE_MODEL_BUDGETS` failā `open-sse/config/freeModelCatalog.data.ts`) kopā ar lokālajām heiristikām (`:free` sufikss, nulles cena, `grantsFreeAccess`) | Katrs `src/shared/utils/freeModels.ts` izmantotājs: modeļu importēšana, `auto/*` maršrutēšana, `GET /v1/models` un pārlūka priekšskatījumi |
+
+Skaitīšana var uzlaboties ikreiz, kad ir pieejama plūsma. Lēmumu pieņemšana
+paliek piesaistīta laidiena artefaktam, tādēļ atbilde pārlūkā un serverī ir
+identiska, reproducējama bezsaistē un testējama bez datubāzes. Ja pārlūka
+priekšskatījums lasītu vienu avotu, bet servera importēšana — citu, priekšskatījums
+neatbilstu tam, kas notiek pēc klikšķa, tādēļ šis dalījums tiek saglabāts
 apzināti.
 
-## Metodoloģija un atrunas
+## Metodoloģija un brīdinājumi
 
-- Skaitļi ir **augšējās robežas aplēses**, kas iegūtas tīmekļa izpētē no katra pakalpojumu sniedzēja dokumentētajiem bezmaksas līmeņa ierobežojumiem **2026-06-17**. Bezmaksas līmeņi pastāvīgi mainās — pirms paļaujaties uz kādu skaitli, pārbaudiet to vēlreiz.
-- **Ko ieraksts faktiski apliecina.** Nevienam ierakstam nav atsevišķa ticamības vērtējuma, un API tādu nenodrošina — uzskatiet katru iepriekš minēto skaitli par vienādas, nenorādītas kvalitātes aplēsi. Divu veidu fakti atšķiras, jo tie tiek apkopoti manuāli, nevis izsecināti: 44 ierakstiem ir neatkarīgi dokumentēta stingra apturēšana (39 no tiem ir xKiro rindas, kurām visām ir viens kopīgs dienas limits), un 13 ierakstiem ir norāde par uzvedņu izmantošanu apmācībai. `hardStopGuaranteed` tiek iestatīts tikai tad, ja paša pakalpojumu sniedzēja noteikumos ir teikts, ka, pārsniedzot bezmaksas limitu, pieprasījums tiek noraidīts, nevis bez brīdinājuma sākta maksas piemērošana, un avots ir norādīts komentārā blakus ierakstam; tā noklusējuma vērtība nekad nav `true`, un nepārbaudītam ierakstam tā paliek neiestatīta. Tādēļ trūkstošs stingras apturēšanas karodziņš nozīmē „nav apstiprināts”, nevis „ir zināms, ka tiks piemērota maksa”. **STRICT režīms** (brīvprātīgi iespējojamais `freeAccessPolicy=strict` maršrutēšanas aizsargmehānisms) uzticas tikai ierakstiem ar šo karodziņu; visi pārējie bezmaksas līmeņi tiek izslēgti kā `no-hard-stop` (skatiet `open-sse/services/autoCombo/strictZeroCostFilter.ts`). Kad aizsargmehānisms filtrē kopu, operatoram redzamajā žurnālā tiek norādīts gan izslēgto ierakstu skaits, gan to `no-hard-stop` īpatsvars.
-- `estMonthlyFreeTokens` = tikai regulāri ik mēnesi pieejamie tokeni. **Vienreizējie reģistrācijas kredīti neatkārtojas**, tāpēc tie tiek uzskaitīti kā 0. Arī pārtrauktie līmeņi tiek uzskaitīti kā 0.
-- Dienas tokenu limits → `monthly = daily × 30`. Ja dokumentēts tikai RPD → `RPD × ~800 izvades tokeni × 30`. Ja ir tikai RPM/TPM (bez dienas limita) → **bez ierobežojuma** (skatiet tālāk).
-- **Pastāvīgi bez maksas, bet bez publicēta tokenu limita** (`siliconflow`, `glm-cn`, `tencent`, `baidu`, `kilo-gateway`, `opencode-zen`, `gemini`, `ollama-cloud`): tā ir reāla, regulāra bezmaksas piekļuve ar ātruma/vienlaicīguma ierobežojumiem. Mēs tos klasificējam kā `recurring-uncapped` un **nekad nesummējam** — reizinot `RPM × 24/7 × 30d`, tiktu iegūta nereālistiska augšējā robeža (šādu skaitļu mākslīgu palielināšanu mēs noraidām). Tie ir uzskaitīti, lai jūs zinātu, ka tie pastāv.
-- **Papildināšanas atbloķēts palielinājums:** neliela vienreizēja konta papildināšana, kas neatgriezeniski palielina bezmaksas kvotu (OpenRouter: $10 → 1000 pieprasījumu dienā ≈ +24M mēnesī). Tas tiek norādīts kā atsevišķs skaitlis un netiek iekļauts stabilajā pamatrādītājā.
-- **Atbilstības nosacījumiem pakļautas kvotas** (`eligibilityGate: "regional-identity"`): reāla, regulāra kvota, kas kļūst pieejama tikai pēc konkrētam reģionam piesaistītas identitātes pārbaudes (pašlaik — Ķīnas kontinentālās daļas reālā vārda verifikācijas). Tā tiek uzskaitīta atsevišķā skaitlī (`gatedRecurringTokens`), piemērojot to pašu kopu dublikātu novēršanas noteikumu, un nekad netiek iekļauta stabilajā pamatrādītājā. Režīms (`freeType`) netiek mainīts, tāpēc nemainās arī maršrutēšana.
-- **Pierādījumu klases.** Noteikums: kataloga skaitlim blakus ierakstam ir jānorāda avots `// evidence:` komentārā — `public-page` (pakalpojumu sniedzēja lapa, kuru var lasīt ikviens), `api-public` (pakalpojumu sniedzēja galapunkts, kam nav nepieciešama autentifikācija, piemēram, NaraRouter publiskais plānu galapunkts vietnē router.bynara.id) vai `console-verified <date> por <who>` (skaitlis ir redzams tikai konta konsolē; komentārā ir norādīts, kurš un kad to redzēja, kā arī publiskā lapa, kurā teikts, ka limits pastāv). Pašreizējais stāvoklis: pieciem blokiem, kas atkārtoti auditēti 2026-09-02, šāds komentārs ir (`gemini`, `groq`, `mistral`, `ollama-cloud`, `nara`); ieraksti, kas izveidoti pirms 2026-09-02 atkārtotā audita, saglabā iepriekšējās izpētes rezultātus, līdz tie tiek mainīti; jebkurš **jauns vai mainīts** skaitlis bez pierādījumu komentāra ir kļūda. Pašlaik tikai `mistral` ir pārbaudīts konsolē.
-
----
-
-## Kāpēc mūsu skaitlis ir mazāks nekā citiem apkopotājiem
-
-Lielākā daļa šajā jomā norādīto „bezmaksas marķieru mēnesī” skaitļu ir katram modelim piešķirto apjomu summa. Mūsu skaitlis tāds nav — apzināti:
-
-- **Katrs koplietotais kopums tiek ieskaitīts vienu reizi.** Mistral bezmaksas plāns paredz vienu 1B/mēnesī apjomu katrai organizācijai; tā norādīšana pie pieciem modeļiem nepadara to par 5B. Saskaitot katram modelim atsevišķi, mūsu pašu katalogā būtu **~7.4B** (pārrēķināts 2026-09-03; šis skaitlis netiek kontrolēts ar CI — pārmēriet to ikreiz, kad mainās katalogs), taču virsrakstā norādīts **~1.47B**, jo tieši tik viens katra pakalpojumu sniedzēja konts faktiski var izmantot.
-- **Dienas ierobežojumi tiek pārrēķināti, bet ātruma ierobežojumi — ne.** Dokumentēts marķieru skaita ierobežojums dienā tiek pārrēķināts kā `× 30`; dokumentēts pieprasījumu skaita ierobežojums dienā — kā `RPD × ~800 marķieri × 30`; pakalpojumu sniedzējam, kas publicē tikai pieprasījumu skaitu minūtē, mēneša rādītāja **nav**, un tas tiek norādīts kā _neierobežots_, nekad netiekot pieskaitīts summai. Ātruma ierobežojuma reizināšana ar 24/7 ir skaitļa mākslīga palielināšana, ko mēs nepieļaujam.
-- **Kvotas, kurām nepieciešama reģionāla identitātes pārbaude, tiek norādītas atsevišķi** (`+~6M pēc reģionālās identitātes verifikācijas`), jo lielākā daļa lasītāju tās nevar izmantot.
-- **Reģistrēšanās kredīti attiecas tikai uz pirmo mēnesi** un tiek norādīti kā atsevišķs otrais skaitlis, tos nekad neiekļaujot pastāvīgajā apjomā.
-- **Skaitli kontrolē CI.** `npm run check:docs-counts` pārrēķina kopsummas no kataloga un aptur būvējumu, ja šis fails, README vai budžeta kartīte vairs neatbilst šīm kopsummām.
+- Skaitļi ir** augšējās robežas aplēses** no katra pakalpojumu sniedzēja dokumentētajiem brīvā līmeņa ierobežojumiem, pēdējoreiz pārbaudīts** 2026-11-23** katrai rindai ar kvotu. Bezmaksas līmeņi pastāvīgi mainās, pirms paļaušanās uz figūru — pārbaudiet.
+- **Par ko patiesībā garantē ieraksts.** Nevienam ierakstam nav norādīts katras rindas ticamības novērtējums, un API nesniedz nevienu — uzskata katru iepriekš minēto skaitli kā tādas pašas, nenoteiktas kvalitātes aprēķinu. Divi fakti atšķiras, jo tie ir atlasīti manuāli, nevis secināti: 89 ieraksti ietver neatkarīgi dokumentētu stingru apturēšanu (39 no tiem ir xKiro rindas, kurām visām ir viena dienas nauda), un 67 ieraksti ietver tūlītēju apmācību atklāšanu. `hardStopGuaranteed` tiek iestatīts tikai tad, ja paša pakalpojumu sniedzēja noteikumos ir teikts, ka, pārsniedzot bezmaksas kvotu, pieprasījums tiek noraidīts, nevis klusībā sāk izrakstīt jums rēķinu, norādot avotu komentārā blakus ierakstam; tas nekad nav iestatīts uz noklusējuma vērtību `true`, un ieraksts, kuru neviens nav pārbaudījis, paliek neiestatīts. Tātad trūkstošais cietā apturēšanas karodziņš nozīmē "nav izveidots", nevis "zināms, ka jums jāmaksā".**STRICT režīms** (izvēles `freeAccessPolicy=strict` maršrutēšanas aizsargs) uzticas tikai tiem ierakstiem, kuriem ir karodziņš; katrs otrais brīvais līmenis tiek izslēgts kā `no-hard-stop` (sk. `open-sse/services/autoCombo/strictZeroCostFilter.ts`). Kad aizsargs filtrē kopu, operatora redzamais žurnāls ziņo gan par izslēgšanas skaitu, gan tā `no-hard-stop` daļu.
+- `estMonthlyFreeTokens` = tikai periodiski ikmēneša marķieri.** Vienreizējie pierakstīšanās kredīti netiek atkārtoti** un skaitīt kā 0. Pārtrauktie līmeņi arī ir 0.
+- Ikdienas marķiera vāciņš → `monthly = daily × 30`. Tikai RPD dokumentēts → `RPD × ~800 output tokens × 30`. Tikai RPM/TPM (bez dienas ierobežojuma) →** bez vāciņa** (skatīt zemāk).
+- **Bezmaksas piekļuve, taču nav publicēta pilnvaru ierobežojuma** (`glm-cn`, `tencent`, `baidu`, `kilo-gateway`, `opencode-zen`, `gemini`, `nvidia`): tie ir rate/concurrency-limited. Mēs tos klasificējam `recurring-uncapped` un** nekad tos neapkopojiet** — reizināšana `RPM × 24/7 × 30d` radītu fantāzijas griestus (inflāciju, kuru mēs noraidām). NVIDIAAPI ir paredzēts tikai izmēģinājuma lietošanai; skatīt tās ToS brīdinājumu zemāk.
+- **Depozīta atbloķēšanas palielinājums:** vienreizējs neliels papildinājums, kas neatgriezeniski palielina bezmaksas kvotu (OpenRouter: $10 → 1000 req/day ≈ +24M/mo). Tiek ziņots kā atsevišķs skaitlis, kas netiek rādīts vienmērīgā virsrakstā.
+- **Atbilstības noteiktas kvotas** (`eligibilityGate: "regional-identity"`): reāla atkārtota kvota, kas tiek atvērta tikai pēc reģionam piesaistītas identitātes pārbaudes (šodien kontinentālās Ķīnas reālā vārda pārbaude). Ieskaitīts ar vienu un to pašu pūles dedupe kārtulu atsevišķā attēlā (`gatedRecurringTokens`), nekad neieskaitīts vienmērīgā virsrakstā. Režīms (`freeType`) ir nemainīgs, tāpēc maršrutēšana nav mainīta.
+- **Pierādījumu nodarbības.** Noteikums: skaitlis katalogā norāda tā avotu `// evidence:` komentārā blakus ierakstam — `public-page` (nodrošinātāja lapa, ko var lasīt ikviens), `api-public` (neautentificēts nodrošinātāja galapunkts, piemēram, NaraRouter publisko plānu galapunkts vietnē router.bynara.id) vai `console-verified <date> por <who>` (skaitlis ir redzams tikai tad, kad publiskajā lapā ir norādīts, kurš ieraksta un komentāra iekšpusē ir konti un vāciņš). pastāv). Stāvoklis šodien: pieci bloki, kas atkārtoti auditēti 2026-09-02, to nes (`gemini`, `groq`, `mistral`, `ollama-cloud`, `nara`); ieraksti, kas veikti pirms 2026-09-02 atkārtotās revīzijas, pārmanto agrākos pētījumus, līdz tie tiek aizskarti; jebkura** jauns vai mainīts** numurs bez pierādījumu komentāra ir kļūda. Mūsdienās tikai `mistral` ir konsoles verificēts.
 
 ---
 
-## ToS apsvērumu tabula
+## Kāpēc mūsu skaits ir mazāks nekā citiem apkopotājiem
 
-> **ToS atzīme ir informatīva, nevis maršrutēšanas bloķētājs.** Pakalpojumu sniedzēji ar atzīmi `tos` pēc noklusējuma joprojām tiek iekļauti maršrutēšanā un kombinētajā/rezerves maršrutēšanā; atzīme tiek parādīta tikai `/dashboard/free-tiers` un `/api/free-tier/summary`. Vaicājuma parametrs `excludeTosAvoid` ietekmē tikai kopsavilkuma skatu, nevis globālo maršrutēšanu. Vērtējums atrodas `open-sse/config/freeTierCatalog.ts` (informatīvs; maršrutēšanas dzinēji to nelasa).
+Lielākā daļa skaitļu "bezmaksas marķieri mēnesī" šajā vietā ir katra modeļa etiķešu summas. Mūsējais ar nolūku nav:
 
-> Īss pārskats par katra pakalpojumu sniedzēja noteikumiem attiecībā uz pašmitinātu, viena lietotāja personisko starpniekserveri. `caution` = personiskās lietošanas vai starpniekserveru klauzula, kuru vērts pārbaudīt; `ambiguous` = neskaidrs; `ok` = skaidri atļauts. Informatīvs saturs, nevis juridiska konsultācija — lēmumu pieņemat jūs.
-
-### ⚠️ Piesardzība — personiskās lietošanas / starpniekserveru klauzulas, kuras vērts pārbaudīt (16)
-
-> To bezmaksas piekļuve ir reāla, un OmniRoute var uz tiem maršrutēt; tālāk minētās klauzulas vienkārši ir vērts zināt. OAuth/bezatslēgas varianti nav izsakāmi marķieru skaitā, tāpēc tie nav iekļauti virsraksta skaitlī (nevis tāpēc, ka tie nebūtu lietojami).
-
-| Pakalpojumu sniedzējs | Piezīme                                                                                                                                                                                             |
-| --------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `agy`                 | Google Antigravity ToS nepārprotami aizliedz izmantot trešo pušu programmatūru, rīkus vai pakalpojumus (tostarp starpniekserverus), lai piekļūtu pakalpojumam, izmantojot OAuth; šādi…              |
-| `ai21`                | ToS §4.2/§8.2 aizliedz apakšlicencēt vai izplatīt API piekļuvi trešajām pusēm; §3.3 ierobežo izmēģinājuma/novērtēšanas produktu izmantošanu līdz „iekšējai novērtēšanai…                            |
-| `amazon-q`            | Produkts vairs nav pieejams jaunām reģistrācijām; uz esošajiem lietotājiem attiecas AWS Customer Agreement, kas regulē pārvaldīto pakalpojumu izmantošanu — pašmitināts pro…                        |
-| `blackbox`            | ToS nepārprotami aizliedz apakšlicencēšanu, tālākpārdošanu, pakalpojuma nodrošināšanu trešajām pusēm un atvasinātu pakalpojumu veidošanu — pašmitināts per…                                         |
-| `coze`                | Coze ToS nepārprotami ierobežo izmantošanu līdz „personiskai un nekomerciālai lietošanai” un aizliedz pakalpojuma iznomāšanu, izplatīšanu, apakšlicencēšanu vai tālākpārdošanu; a…                  |
-| `duckduckgo-web`      | Duck.ai ToS (duckduckgo.com/duckai/privacy-terms) nepārprotami aizliedz „automatizētu vaicājumu veikšanu un MI pakalpojumu izstrādi vai piedāvāšanu”, kā arī apiešanu…                              |
-| `featherless-ai`      | Individuālie plāni ir nepārprotami paredzēti tikai „pircēja interaktīvai lietošanai vai prototipu izveidei un eksperimentiem” — inferenču tālākpārdošanai un starpniekservera lietošanai nepiecieš… |
-| `fireworks`           | ToS nepārprotami aizliedz starpniekserveru/starpnieku izmantošanu, API atslēgu nodošanu un apakšlicencēšanu (2.1. un 2.2(i)(j) sadaļa); pašmitināti personiskie starpniekserveri nav…               |
-| `friendliai`          | ToS 8(e) un 8(f) sadaļa nepārprotami aizliedz izmantot FriendliAI kā starpniekserveri vai nodrošināt trešo pušu piekļuvi kā atsevišķu pakalpojumu, kā arī aizliedz tālākpārdošanu/…                 |
-| `iflytek`             | iFlytek Spark LLM Service Agreement 2.4(3) sadaļa nepārprotami aizliedz „izmantot jebkādas automatizētas vai programmētas metodes, lai iegūtu datus vai izvadi…                                     |
-| `kiro`                | Kiro FAQ nepārprotami aizliedz izmantošanu ar „OpenClaw un līdzīgiem rīkiem, kas izmanto trešo pušu ietvarus” — pašmitināts MI starpniekserveris (piemēram, OmniRoute), kas marš…                   |
-| `modal`               | ToS 1.3 sadaļa nepārprotami aizliedz „iznomāt, tālākpārdot vai citādi ļaut jebkurai trešajai pusei tieši piekļūt Pakalpojumam vai to izmantot” — pašmitināta…                                       |
-| `muse-spark-web`      | Meta ToS nepārprotami aizliedz automatizētu piekļuvi bez iepriekšējas atļaujas, reverso inženieriju bez rakstiskas atļaujas un tehnoloģisku līdzekļu apiešanu…                                      |
-| `nlpcloud`            | ToS nepārprotami aizliedz „izveidot starpniekserveri vai citu ierīci, kas ļauj citiem caur to piekļūt Pakalpojumam”, un piešķir tikai nenododamu,…                                                  |
-| `opencode`            | ToS (Anomaly Innovations, Inc.) nepārprotami ierobežo izmantošanu līdz „jūsu pašu iekšējai lietošanai, nevis jebkuras trešās puses vārdā vai labā” — ope…                                           |
-| `t3-web`              | ToS nepārprotami ierobežo kontus tikai personiskai lietošanai, aizliedz piekļuves datu kopīgošanu ar trešajām pusēm un automatizētu/robotu/datu izgūšanas piekļuvi — a s…                           |
-
-### ✅ Kopumā atļaujoši — piesardzība / neskaidrs / atļauts (pārējie)
-
-| Pakalpojumu sniedzējs | Lietošanas noteikumi | Piezīme                                                                                                                                                                                                      |
-| --------------------- | -------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
-| `aimlapi`             | neskaidri            | Lietošanas noteikumi piešķir neekskluzīvas lietošanas licenci, taču skaidri neatļauj un neaizliedz pašmitinātu starpniekserveri vai tālākpārdošanu; nav "pers…                                               |
-| `baichuan`            | neskaidri            | Publiski pieejamajā dokumentācijā nav atrasts skaidrs aizliegums izmantot pašmitinātus personiskos starpniekserverus; tomēr M3 Plus bezmaksas pl…                                                            |
-| `bluesminds`          | neskaidri            | Nav atrasti skaidri lietošanas noteikumu punkti par pašmitinātu starpniekserveru izmantošanu vai tālākpārdošanu; cenu lapa galvenokārt pievēršas funkciju/ātruma ierobežojumiem…                             |
-| `bytez`               | neskaidri            | Skaidra lietošanas noteikumu lapa nebija pieejama (404); dokumentācijā nav atrasti publiski nosacījumi tikai izvērtēšanai vai starpniekserveru aizliegšanai, taču platform…                                  |
-| `doubao`              | neskaidri            | Publiski indeksētajā dokumentācijā nav atrasts skaidrs starpniekserveru/tālākpārdošanas aizliegums; Volcengine ir izstrādātājiem paredzēts mākoņ…                                                            |
-| `gitlawb-gmi`         | neskaidri            | Nav atrasts skaidrs lietošanas noteikumu punkts, kas aizliegtu pašmitināta personiskā starpniekservera izmantošanu; bezmaksas Nemotron modelim ir NVIDIA atrun…                                              |
-| `monsterapi`          | neskaidri            | Izpētes laikā MonsterAPI lietošanas noteikumu lapa (monsterapi.ai/terms-of-service) nebija sasniedzama; netika atrasti konkrēti starpniekserveru/tālākpārdošanas/person…                                     |
-| `nous-research`       | neskaidri            | Nous Portal pats ir agregatora/starpniekservera pakalpojums; tā izmantošana par cita pašmitināta starpniekservera aizmugursistēmu rada starpniekservera-…                                                    |
-| `ollama-cloud`        | neskaidri            | Lietošanas noteikumi aizliedz izmantot pakalpojumu, „lai izstrādātu konkurējošus produktus”, taču tajos nav skaidra aizlieguma pašmitinātiem personiskajiem starpniekserveriem…                              |
-| `stepfun`             | neskaidri            | Skaidrs aizliegums pašmitinātam personiskajam starpniekserverim nav atrasts, taču Step Plan lietošanas noteikumi attiecas uz izstrādātājiem, kuri izmanto konkrētus ko…                                      |
-| `api-airforce`        | piesardzīgi          | Lietošanas noteikumi skaidri aizliedz „konkurējošu pakalpojumu izveidi bez atļaujas” un „akreditācijas datu kopīgošanu” — pašmitināts pers…                                                                  |
-| `arcee-ai`            | piesardzīgi          | Bezmaksas piekļuve tiek nodrošināta, izmantojot OpenRouter maršrutēšanas slāni :free (nevis Arcee tiešās API noteikumus); OpenRouter lietošanas noteikumi atļauj personisku izstrād…                         |
-| `baidu`               | piesardzīgi          | Lietošanas noteikumi nav īpaši pārbaudīti attiecībā uz punktiem par starpniekserveriem/tālākpārdošanu, taču platforma pieprasa autentifikāciju ar īsto vārdu (parasti Ķīnas ID…                              |
-| `baseten`             | piesardzīgi          | Lietošanas noteikumi ierobežo izmantošanu līdz „Klienta iekšējiem uzņēmējdarbības mērķiem” un skaidri aizliedz apakšlicencēšanu, tālākpārdošanu vai atļau…                                                   |
-| `bazaarlink`          | piesardzīgi          | Lietošanas noteikumi skaidri aizliedz API atslēgu tālākpārdošanu vai apakšlicencēšanu trešajām personām; pašmitināts personiskais starpniekserveris personiskai…                                             |
-| `brave-search`        | piesardzīgi          | Lietošanas noteikumi aizliedz meklēšanas rezultātu tālāku izplatīšanu, tālākpārdošanu un apakšlicencēšanu; API izmantošana, lai „atdarinātu vai mēģinātu atd…                                                |
-| `byteplus`            | piesardzīgi          | Marķieri nav nododami un ir paredzēti tikai vienam kontam; nav skaidra starpniekserveru aizlieguma, taču BytePlus patur tiesības…                                                                            |
-| `cerebras`            | piesardzīgi          | Lietošanas noteikumi piešķir neekskluzīvas, nenododamas un neapakšlicencējamas tiesības personiskai vai uzņēmējdarbības lietošanai; aizliedz tālākpārdošanu, s…                                              |
-| `cloudflare-ai`       | piesardzīgi          | Cloudflare pašapkalpošanās lietošanas noteikumu §2.2.1(j) aizliedz izmantot Pakalpojumus, lai „nodrošinātu virtuālo privāto tīklu vai citu līdzīgu starp…                                                    |
-| `cohere`              | piesardzīgi          | Cohere skaidri aizliedz izmantot izmēģinājuma atslēgas „ražošanas vai komerciāliem mērķiem”; pašmitināts personiskais starpniekserveris, kas maršrutē piep…                                                  |
-| `deepinfra`           | piesardzīgi          | Lietošanas noteikumi kopumā atļauj likumīgu komerciālu izmantošanu, taču aizliedz izmantošanu, kas „tieši vai netieši konkurē ar jebkuru uzņē…                                                               |
-| `deepseek`            | piesardzīgi          | Open Platform lietošanas noteikumi (spēkā no 2026-04-29) atļauj plašu izmantošanu, tostarp „atvasinātu produktu izstrādi” un personisku/kom…                                                                 |
-| `dify`                | piesardzīgi          | Pašmitināts viena lietotāja personiskais starpniekserveris ir atļauts saskaņā ar modificēto Apache 2.0 licenci; tomēr vairāku nomnieku izvietoš…                                                             |
-| `exa-search`          | piesardzīgi          | Nav atrasti skaidri noteikumi par „starpniekserveru aizliegumu” vai „tikai izvērtēšanai”; Exa aktīvi piedāvā tālākpārdevēju partnerprogrammu, kas ļauj API…                                                  |
-| `firecrawl`           | piesardzīgi          | Mākoņa API lietošanas noteikumos nav atrasts skaidrs personisko starpniekserveru aizliegums, taču atvērtā pirmkoda pašmitinātajai versijai ir AGPL-3.0 licence (re…                                          |
-| `gemini`              | piesardzīgi          | Lietošanas noteikumos skaidri norādīts, ka bezmaksas līmenis ir paredzēts „izstrādātājiem, kuri veido risinājumus ar Google AI modeļiem profesionāliem vai uzņēmējdarbības mērķ…                             |
-| `groq`                | piesardzīgi          | Pakalpojumu līguma §6.3 aizliedz API piekļuves tālākpārdošanu, apakšlicencēšanu vai izplatīšanu; §3.2 aizliedz tālākpārdot/iznomāt kont…                                                                     |
-| `huggingchat`         | piesardzīgi          | Hugging Face lietošanas noteikumi skaidri neaizliedz personiskus pašmitinātus starpniekserverus, taču papildnoteikumi (uz kuriem ir atsauce, bet kuri nav pilnībā…                                           |
-| `huggingface`         | piesardzīgi          | Lietošanas noteikumi piešķir ierobežotu licenci piekļūt pakalpojumam un to izmantot; dokuments skaidri neatļauj un neaizliedz viena lietotāja…                                                               |
-| `hyperbolic`          | piesardzīgi          | Lietošanas noteikumi piešķir API piekļuvi „tikai jūsu personiskajiem vai iekšējiem uzņēmējdarbības mērķiem” un skaidri aizliedz licencēšanu, …                                                               |
-| `inference-net`       | piesardzīgi          | Lietošanas noteikumi skaidri aizliedz „apakšlicencēt, tālākpārdot, izplatīt” un nodot API atslēgas bez rakstiskas piekrišanas; viena lietotāja…                                                              |
-| `jina-ai`             | piesardzīgi          | Bezmaksas 10M marķieri ir paredzēti tikai nekomerciālai izmantošanai (modeļa licence CC-BY-NC 4.0); viena lietotāja personiskais starpniekserveris personiskai L…                                            |
-| `jina-reader`         | piesardzīgi          | Lietošanas noteikumi aizliedz izmantot izvaddatus konkurējošu pakalpojumu izveidei un aizliedz „automatizētas metodes informācijas izgūšanai, izmantojot tīmekļa datu ievākšanu…                             |
-| `llm7`                | piesardzīgi          | Lietošanas noteikumos pakalpojums tiek pozicionēts kā paredzēts „eksperimentēšanai, izstrādei un pētniecībai”; nav skaidra aizlieguma pašmitinātiem personiskajiem…                                          |
-| `longcat`             | piesardzīgi          | API platformas pakalpojumu līgums (longcat.chat/platform/private/) atļauj komerciālu integrāciju un pašmitinātas lietotnes…                                                                                  |
-| `mistral`             | piesardzīgi          | Patērētāju lietošanas noteikumos skaidri norādīts, ka API drīkst izmantot tikai „personiskām vajadzībām”, un ir aizliegts API atslēgas darīt pieejamas tr…                                                   |
-| `morph`               | piesardzība          | Pakalpojuma noteikumi kopumā atļauj komerciālu izmantošanu; pašmitināta starpniekservera izvietošanai nepieciešama nepārprotama vienošanās ar pārdošanas nodaļu. 18. sadaļa.…                                |
-| `nebius`              | piesardzība          | Pakalpojuma noteikumi (5.f sadaļa) nepārprotami aizliedz tālākpārdošanu, tālāku izplatīšanu vai pakalpojuma piedāvāšanu „kā atsevišķu pakalpojumu” — paš…                                                    |
-| `nomic`               | piesardzība          | Pakalpojuma noteikumi piešķir neekskluzīvu, nenododamu API licenci; 6.b sadaļa aizliedz veidot konkurējošu pakalpojumu. Izmantojot t…                                                                        |
-| `novita`              | piesardzība          | Pakalpojuma noteikumi aizliedz tālākpārdošanu un konkurējošus pakalpojumus, bet tieši neattiecas uz personīgiem pašmitinātiem starpniekserveriem; personīga lietošana …                                      |
-| `nscale`              | piesardzība          | Pieņemamas lietošanas politika aizliedz „kopēt, modificēt, dublēt... ietvert ietvarā, spoguļot, pārpublicēt... izplatīt visu Nscale Platform vai jebkuru tās daļu…                                           |
-| `nvidia`              | piesardzība          | Bezmaksas līmenis nepārprotami paredzēts tikai prototipēšanai/izstrādei/pētniecībai/novērtēšanai — lietošanai produkcijā (reālu galalietotāju apkalpošanai) nepieciešams…                                    |
-| `openrouter`          | piesardzība          | Pakalpojuma noteikumi nepārprotami aizliedz tālākpārdot API piekļuvi vai izstrādāt konkurējošu pakalpojumu; viena lietotāja pašmitināts personīgais starpniekserveris…                                       |
-| `pollinations`        | piesardzība          | API dokumentācijā norādītā MIT License liecina par brīvu atkārtotu izmantošanu; netika atrasts nepārprotams aizliegums izmantot pašmitinātu starpniekserveri. Tomēr u…                                       |
-| `predibase`           | piesardzība          | Predibase tiek pozicionēta kā uzņēmumiem paredzēta precīzās pielāgošanas/apkalpošanas platforma; bezmaksas izmēģinājums ir nepārprotami paredzēts izpētei un…                                                |
-| `publicai`            | piesardzība          | Pakalpojuma noteikumi (publicai.co/tc) nosaka, ka pakalpojumi „galvenokārt paredzēti pētniecībai un izglītībai”; nav nepārprotamu noteikumu par starpniekserveriem vai tālākpārdošanu…                       |
-| `qoder`               | piesardzība          | Pakalpojuma noteikumu lapa neatgrieza lasāmu saturu; Qoder ir programmēšanas IDE klients (nevis publisks API), un trešo pušu starpniekserveru ietvari …                                                      |
-| `reka`                | piesardzība          | Uzņēmējdarbības noteikumi aizliedz apakšlicencēšanu vai piekļuves izplatīšanu trešajām pusēm; personīgs viena lietotāja starpniekserveris, visticamāk, ir pie…                                               |
-| `sambanova`           | piesardzība          | Pakalpojuma noteikumu 1.5(c) sadaļa nepārprotami aizliedz pakalpojuma tālākpārdošanu, apakšlicencēšanu vai padarīšanu pieejamu trešajām pusēm; pa…                                                           |
-| `sensenova`           | piesardzība          | Pārskatītajos pakalpojuma noteikumos netika atrasts nepārprotams starpniekserveru vai tālākpārdošanas aizliegums, taču bezmaksas līmenis ir reklāmas beta versija bez SLA, Sen…                              |
-| `serper-search`       | piesardzība          | Pakalpojuma noteikumi nepārprotami aizliedz „materiālu spoguļošanu citā serverī tādu, kādi tie ir, bez pievienotās vērtības” — vienkāršs caurlaides st…                                                      |
-| `siliconflow`         | piesardzība          | Pakalpojuma noteikumi (3.4(e)(f)(p) punkts) nepārprotami aizliedz padarīt pakalpojumu pieejamu jebkurai trešajai pusei, to tālākpārdot/apakšlicencēt,…                                                       |
-| `sparkdesk`           | piesardzība          | SparkDesk lietotāja līgums piešķir tikai personīgas, nekomerciālas lietošanas tiesības; API saskarnes politika aizliedz automatizētu datu…                                                                   |
-| `tavily-search`       | piesardzība          | Pakalpojuma noteikumi nepārprotami norāda, ka API „nedrīkst nodot, piešķirt, kopīgot vai citādi padarīt pieejamu jebkurai trešajai pusei…                                                                    |
-| `tencent`             | piesardzība          | Tencent Cloud pakalpojuma noteikumi nepārprotami aizliedz apakšlicencēt vai tālākpārdot API piekļuvi; pašmitināts personīgais starpniekserveris personīgai …                                                 |
-| `together`            | piesardzība          | Pakalpojuma noteikumu 4.3(d) sadaļa nepārprotami aizliedz Pakalpojumu nodošanu, izplatīšanu, tālākpārdošanu, iznomāšanu vai piedāvāšanu kā a…                                                                |
-| `uncloseai`           | piesardzība          | Personīga starpniekservera izmantošana ir iespējama, taču nav nepārprotami atļauta; pakalpojuma noteikumi aizliedz veidot „konkurējošus mašīnmācīšanās pakalpojumus a…                                       |
-| `veoaifree-web`       | piesardzība          | Pakalpojuma noteikumi nepārprotami aizliedz automatizētus botus vai skriptus, kas darbojas „necilvēcīgā ātrumā”, un aizliedz kopēt platformu, lai izveidotu …                                                |
-| `vertex`              | piesardzība          | Google Cloud pakalpojuma noteikumi ierobežo tālākpārdošanu, atļaujot to tikai pilnvarotiem tālākpārdevējiem (14. sadaļā pieprasīts tālākpārdevēja līgums); pa…                                               |
-| `voyage-ai`           | piesardzība          | Pakalpojuma noteikumi vietnes saturam piešķir „personīgas, nekomerciālas lietošanas” tiesības un aizliedz kopīgot akreditācijas datus/kontu ar trešajām pusēm;…                                              |
-| `xkiro`               | piesardzība          | Pakalpojuma noteikumi (2026-07-30) aizliedz pakalpojuma tālākpārdošanu/tālāku izplatīšanu un augšupējo pakalpojumu sniedzēju noteikumu pārkāpšanu; personīgs st…                                             |
-| `360ai`               | nav zināms           | Izstrādātāju API pakalpojuma noteikumi nav publiski pieejami bez reģistrācijas; piekļuvei nepieciešams pieteikuma apstiprinājums, kas norāda …                                                               |
-| `chutes`              | nav zināms           | Pakalpojuma noteikumu lapa atrodas vietnē chutes.ai/terms, taču tās saturs nebija pieejams, izmantojot WebFetch; netika atrasti nepārprotami noteikumi par starpniekserveriem/tālākpārdošanu …               |
-| `freemodel-dev`       | nav zināms           | Pakalpojuma noteikumu lapa (freemodel.dev/terms), izmantojot WebFetch, atgrieza tikai galveni bez lasāma satura; nav noteikumu…                                                                              |
-| `gitlawb`             | nav zināms           | Pakalpojuma noteikumi vai pieņemamas lietošanas politika netika atrasta; starpniekserveru/tālākpārdošanas ierobežojumi nav zināmi — pašmitināta starpniekservera lietošanas gadījumā ievērojiet piesardzību. |
-| `liquid`              | nav zināms           | Nav mitināta API, ko varētu izmantot ar starpniekserveri; atvērtā pirmkoda modeļa komerciāla izmantošana ir bezmaksas organizācijām ar gada ieņēmumiem zem $10M. Nav pašmitin…                               |
-| `yi`                  | nav zināms           | Pakalpojuma noteikumi nav publiski pieejami bez pieteikšanās; noteikumus par starpniekserveriem/tālākpārdošanu nevarēja pārskatīt. Pašmitināta personīgā starpniekservera lietošana jop…                     |
-| `comfyui`             | kārtībā              | GPL-3.0 atvērtā pirmkoda licence nepārprotami atļauj pašmitināta personīgā starpniekservera izmantošanu; Comfy Org pakalpojuma noteikumi apstiprina komerciālu izmantošanu…                                  |
-| `scaleway`            | kārtībā              | Scaleway vispārīgie pakalpojumu sniegšanas noteikumi ir standarta komerciāls mākoņpakalpojumu līgums bez nepārprotama aizlieguma pašmitin…                                                                   |
-| `sdwebui`             | kārtībā              | AGPL-3.0 licence: var brīvi pašmitināt personīgai lietošanai bez lietošanas apjoma ierobežojumiem; personīgs starpniekserveris, kas izmanto šo …                                                             |
-| `searxng-search`      | kārtībā              | AGPL-3.0 atvērtā pirmkoda licence nepārprotami atļauj pašmitināta personīgā starpniekservera izmantošanu bez lietošanas veida vai tālākpārdošanas ierobežojumiem…                                            |
+- **Katrs koplietošanas baseins tiek ieskaitīts vienu reizi.** Pieci modeļi aiz viena pabalsta ir viens pabalsts, nevis pieci. Viena un tā paša kataloga rindu pa rindai un kāpēc mēs to drukājam, ir norādīts sadaļā [Kā mēs rēķinām](#how-we-count).
+- **Dienas limiti tiek konvertēti, likmes netiek konvertētas.** Dokumentēts tokens/day vāciņš kļūst `× 30`; dokumentēts requests/day vāciņš kļūst `RPD × ~800 tokens × 30`; pakalpojumu sniedzējs, kas publicē tikai pieprasījumus minūtē** nē** ikmēneša skaitlis un ir norādīts kā _bez ierobežojuma_, nekad nav summēts. Likmes limita reizināšana ar 24/7 ir inflācija, no kuras mēs atsakāmies.
+- **Kvotas aiz reģionālās identitātes pārbaudes ir parādītas atsevišķi** (+~ 12M aiz reģionālās identitātes verifikācijas), jo lielākā daļa lasītāju tos nevar izmantot.
+- **Reģistrācijas kredīti ir tikai pirmajā mēnesī** un uzrādīts kā otrs skaitlis, kas nekad nav sajaukts ar nemainīgu skaitli.
+- **Ko dara dokumentu pārbaude.** `npm run check:docs-counts` (izlaides režīms) pārrēķina reālo skaitli, pirmā mēneša skaitli un divu rindu summas no kataloga, un neizdodas, ja README, šī lapa vai bezmaksas līmeņu ceļvedis izdrukā citu vērtību vai izdrukā lielo skaitli bez etiķetes un reālo. Budžeta karte tiek pārzīmēta no tiem pašiem faktiem izlaišanas brīdī.
 
 ---
 
-## Bezmaksas līmenis katram pakalpojumu sniedzējam (atkārtoti auditētajām rindām atjaunināts 2026-09-02; pārējām — 2026-06-17)
+## ToS uzmanības tabula
 
-> Atkārtoti ģenerēts no modeļu kataloga (`open-sse/config/freeModelCatalog.ts`), noņemot dublikātus kopā. Kārtots pēc regulāri pieejamo marķieru skaita mēnesī. `uncapped*` = pastāvīgi bez maksas, taču bez publicēta marķieru ierobežojuma (ierobežots pēc pieprasījumu biežuma/vienlaicīguma) — reāla piekļuve, kas **nav** iekļauta galvenajā kopsummā. `—` = tikai kredīti / bez atslēgas / nav izsakāms marķieru skaitā.
+> **ToS karogs ir ieteicošs, nevis maršrutēšanas vārti.** Pakalpojumu sniedzēji, kas atzīmēti ar `tos` joprojām ir iekļauti maršrutēšanā un combo/fallback pēc noklusējuma; karogs ir redzams tikai uz `/dashboard/free-tiers` un `/api/free-tier/summary`. `excludeTosAvoid` vaicājuma parametrs ietekmē tikai kopsavilkuma skatu, nevis globālo maršrutēšanu. Spriedums ir `open-sse/config/freeTierCatalog.ts` (informatīvs, to nelasa maršrutēšanas dzinēji).
 
-| Pakalpojumu sniedzējs | Bezmaksas veids       | Regulārie žetoni/mēn. | Pirmā mēneša kredīts | Lietošanas noteikumi | Modeļi |
-| --------------------- | --------------------- | --------------------- | -------------------- | -------------------- | ------ |
-| `mistral`             | periodisks            | ~1.00B                | —                    | piesardzība          | 5      |
-| `nara`                | periodisks            | ~210M                 | —                    | piesardzība          | 8      |
-| `llm7`                | periodisks            | ~150M                 | —                    | piesardzība          | 4      |
-| `xkiro`               | periodisks            | ~150M                 | —                    | piesardzība          | 39     |
-| `longcat`             | vienreizējs           | —                     | 10M                  | piesardzība          | 1      |
-| `cerebras`            | vienreizējs           | —                     | $5 kredīts           | piesardzība          | 2      |
-| `cloudflare-ai`       | periodisks            | ~30M                  | —                    | piesardzība          | 9      |
-| `groq`                | periodisks            | ~30M                  | —                    | piesardzība          | 5      |
-| `api-airforce`        | periodisks            | ~24M                  | —                    | piesardzība          | 7      |
-| `bluesminds`          | periodisks            | ~7M                   | —                    | neskaidri            | 22     |
-| `sambanova`           | periodisks            | ~6M                   | —                    | piesardzība          | 5      |
-| `arcee-ai`            | periodisks            | ~5M                   | —                    | piesardzība          | 1      |
-| `bazaarlink`          | periodisks            | ~4M                   | —                    | piesardzība          | 32     |
-| `openrouter`          | periodisks            | ~1M                   | —                    | piesardzība          | 1      |
-| `cohere`              | periodisks            | ~800K                 | —                    | piesardzība          | 6      |
-| `huggingchat`         | periodisks            | ~500K                 | —                    | piesardzība          | 4      |
-| `morph`               | periodisks            | ~400K                 | —                    | atbilstoši           | 2      |
-| `huggingface`         | periodisks            | ~200K                 | —                    | piesardzība          | 6      |
-| `kiro`                | periodisks            | ~25K                  | —                    | izvairīties          | 12     |
-| `glm-cn`              | bez ierobežojuma      | bez ierobežojuma\*    | ~20M                 | atbilstoši           | 4      |
-| `baidu`               | bez ierobežojuma      | bez ierobežojuma\*    | —                    | piesardzība          | 1      |
-| `gemini`              | bez ierobežojuma      | bez ierobežojuma\*    | —                    | piesardzība          | 4      |
-| `kilo-gateway`        | bez ierobežojuma      | bez ierobežojuma\*    | —                    | piesardzība          | 7      |
-| `ollama-cloud`        | bez ierobežojuma      | bez ierobežojuma\*    | —                    | neskaidri            | 8      |
-| `opencode-zen`        | bez ierobežojuma      | bez ierobežojuma\*    | —                    | piesardzība          | 6      |
-| `siliconflow`         | bez ierobežojuma      | bez ierobežojuma\*    | —                    | piesardzība          | 10     |
-| `tencent`             | bez ierobežojuma      | bez ierobežojuma\*    | —                    | piesardzība          | 1      |
-| `vertex`              | reģistrācijas kredīts | —                     | ~300M                | piesardzība          | 10     |
-| `agentrouter`         | reģistrācijas kredīts | —                     | ~200M                | piesardzība          | 4      |
-| `predibase`           | reģistrācijas kredīts | —                     | ~25M                 | piesardzība          | 1      |
-| `doubao`              | reģistrācijas kredīts | —                     | ~15M                 | neskaidri            | 1      |
-| `ai21`                | reģistrācijas kredīts | —                     | ~10M                 | izvairīties          | 2      |
-| `deepseek`            | reģistrācijas kredīts | —                     | ~5M                  | atbilstoši           | 2      |
-| `hyperbolic`          | reģistrācijas kredīts | —                     | ~5M                  | atbilstoši           | 8      |
-| `nscale`              | reģistrācijas kredīts | —                     | ~5M                  | piesardzība          | 6      |
-| `bytez`               | reģistrācijas kredīts | —                     | ~1M                  | neskaidri            | 3      |
-| `deepinfra`           | reģistrācijas kredīts | —                     | ~1M                  | piesardzība          | 22     |
-| `fireworks`           | reģistrācijas kredīts | —                     | ~1M                  | izvairīties          | 10     |
-| `nebius`              | reģistrācijas kredīts | —                     | ~1M                  | piesardzība          | 1      |
-| `qoder`               | reģistrācijas kredīts | —                     | ~1M                  | piesardzība          | 14     |
-| `scaleway`            | reģistrācijas kredīts | —                     | ~1M                  | atbilstoši           | 6      |
-| `novita`              | reģistrācijas kredīts | —                     | ~500K                | piesardzība          | 1      |
-| `agy`                 | bez atslēgas          | —                     | —                    | izvairīties          | 16     |
-| `baichuan`            | bez atslēgas          | —                     | —                    | neskaidri            | 1      |
-| `blackbox`            | bez atslēgas          | —                     | —                    | izvairīties          | 6      |
-| `coze`                | bez atslēgas          | —                     | —                    | izvairīties          | 1      |
-| `duckduckgo-web`      | bez atslēgas          | —                     | —                    | izvairīties          | 6      |
-| `freemodel-dev`       | bez atslēgas          | —                     | —                    | nav zināms           | 4      |
-| `friendliai`          | bez atslēgas          | —                     | —                    | izvairīties          | 2      |
-| `iflytek`             | bez atslēgas          | —                     | —                    | izvairīties          | 1      |
-| `inference-net`       | bez atslēgas          | —                     | —                    | piesardzība          | 3      |
-| `liquid`              | bez atslēgas          | —                     | —                    | nav zināms           | 1      |
-| `monsterapi`          | bez atslēgas          | —                     | —                    | neskaidri            | 1      |
-| `muse-spark-web`      | bez atslēgas          | —                     | —                    | izvairīties          | 3      |
-| `nlpcloud`            | bez atslēgas          | —                     | —                    | izvairīties          | 1      |
-| `nous-research`       | bez atslēgas          | —                     | —                    | neskaidri            | 2      |
-| `nvidia`              | bez atslēgas          | —                     | —                    | piesardzība          | 13     |
-| `opencode`            | bez atslēgas          | —                     | —                    | izvairīties          | 7      |
-| `pollinations`        | bez atslēgas          | —                     | —                    | piesardzība          | 31     |
-| `publicai`            | `keyless`             | —                     | —                    | piesardzība          | 3      |
-| `reka`                | `keyless`             | —                     | —                    | piesardzība          | 2      |
-| `sensenova`           | `keyless`             | —                     | —                    | piesardzība          | 1      |
-| `sparkdesk`           | `keyless`             | —                     | —                    | piesardzība          | 1      |
-| `stepfun`             | `keyless`             | —                     | —                    | labi                 | 1      |
-| `t3-web`              | `keyless`             | —                     | —                    | izvairīties          | 23     |
-| `uncloseai`           | `keyless`             | —                     | —                    | piesardzība          | 3      |
+> Īsa informācija par katra pakalpojumu sniedzēja noteikumiem pašam mitinātam viena lietotāja personiskajam starpniekserveram. `caution` = personīgai lietošanai vai starpniekservera klauzula, kuru ir vērts pārbaudīt; `ambiguous` = neskaidrs; `ok` = ir skaidri atļauts. Informatīvs, nevis juridisks padoms — jūs izlemjat.
+
+### ⚠️ Uzmanību, — personīgās lietošanas / starpniekservera klauzulas ir vērts pārbaudīt (16)
+
+> Viņu brīvā piekļuve ir reāla, un OmniRoute var nokļūt pie viņiem; zemāk esošās klauzulas ir tikai vērts zināt. OAuth/keyless nav nosakāmi ar marķieri, tāpēc tie nav iekļauti virsraksta numurā (ne tāpēc, ka tie būtu nelietojami).
+
+| Pakalpojumu sniedzējs | Piezīme                                                                                                                                                                                  |
+| --------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `agy`                 | Google Antigravity ToS nepārprotami aizliedz izmantot trešās puses programmatūru, rīkus vai pakalpojumus (tostarp starpniekserverus), lai piekļūtu pakalpojumam, izmantojot OAuth; dara… |
+| `ai21`                | ToS §4.2/§8.2 aizliedz piešķirt apakšlicenci vai izplatīt API piekļuvi trešajām pusēm; 3.3. paragrāfs nosaka, ka trial/evaluation produkti tiek ierobežoti ar “iekšējo novērtēšanu…      |
+| `amazon-q`            | Produkta ražošana tiek pārtraukta jaunu reģistrāciju dēļ; uz esošajiem lietotājiem attiecas AWS klienta līgums, kas regulē pārvaldīto pakalpojumu izmantošanu — self-hosted pro…         |
+| `blackbox`            | ToS nepārprotami aizliedz apakšlicencēšanu, tālākpārdošanu, pakalpojuma padarīšanu pieejamu trešajām pusēm un atvasinātu pakalpojumu —                                                   |
+| `coze`                | Coze ToS nepārprotami ierobežo izmantošanu līdz "personiskai un nekomerciālai lietošanai" un aizliedz pakalpojuma nomu, izplatīšanu, apakšlicencēšanu vai tālākpārdošanu; a…             |
+| `duckduckgo-web`      | Duck.ai ToS (duckduckgo.com/duckai/privacy-terms) nepārprotami aizliedz "automātisku vaicājumu veikšanu un AI pakalpojumu izstrādi vai piedāvāšanu" un apiešanu...                       |
+| `featherless-ai`      | Individuālie plāni ir skaidri ierobežoti ar "interaktīvu izmantošanu vai prototipēšanu un pircēja eksperimentiem" — secina tālākpārdošanu un starpniekservera izmantošanu, prasība…      |
+| `fireworks`           | ToS nepārprotami aizliedz proxy/intermediary izmantošanu, API atslēgu pārsūtīšanu un apakšlicencēšanu (2.1. sadaļa un 2.2. (i)(j)) pašmitinātie personiskie starpniekserveri ir n…       |
+| `friendliai`          | ToS 8. e) un 8(f) sadaļā ir nepārprotami aizliegts izmantot FriendliAI kā starpniekserveri vai atļaut trešo pušu piekļuvi atsevišķi, kā arī aizliegta tālākpārdošana/…                   |
+| `iflytek`             | iFlytek Spark LLM pakalpojumu līguma 2.4. sadaļas 3. punkts skaidri aizliedz "izmantot jebkādas automatizētas vai programmatiskas metodes, lai iegūtu datus vai izvadi…                  |
+| `kiro`                | Kiro FAQ nepārprotami aizliedz lietot kopā ar "OpenClaw un līdzīgiem rīkiem, kas izmanto trešās puses instalācijas" — pašmitinātu AI starpniekserveri (piemēram OmniRoute) rou…          |
+| `modal`               | ToS 1.3. sadaļa nepārprotami aizliedz "īrēt, tālākpārdot vai kā citādi atļaut jebkurai trešajai pusei tiešu piekļuvi Pakalpojumam vai izmantot to" — būvēt pašmāju...                    |
+| `muse-spark-web`      | Meta ToS nepārprotami aizliedz automatizētu piekļuvi bez iepriekšējas atļaujas, reverso inženieriju bez rakstiskas atļaujas un tehnoloģiju apiešanu…                                     |
+| `nlpcloud`            | ToS nepārprotami aizliedz "iestatīt starpniekserveri vai citu ierīci, kas ļauj citiem piekļūt Pakalpojumam, izmantojot to" un piešķir tikai nenododamu,…                                 |
+| `t3-web`              | ToS nepārprotami ierobežo kontus tikai personiskai lietošanai, aizliedz akreditācijas datu koplietošanu ar trešajām pusēm un aizliedz automated/bot/scraping piekļuvi — kā…              |
+
+### ✅ Vispārīgi pieļaujams — piesardzība / neskaidrs / ok (pārējais)
+
+| Pakalpojumu sniedzējs | ToS            | Piezīme                                                                                                                                                                             |
+| --------------------- | -------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `aimlapi`             | neviennozīmīgi | ToS piešķir neekskluzīvu lietošanas licenci, taču nepārprotami neatļauj vai neaizliedz pašmitināta starpniekservera vai tālākpārdošanu; nav "personas...                            |
+| `baichuan`            | neviennozīmīgi | Nav tiešu aizliegumu izmantot pašmitinātos personiskos starpniekserverus, kas atrodami publiski pieejamos dokumentos; tomēr M3 Plus bezmaksas pl…                                   |
+| `bluesminds`          | neviennozīmīgi | Nav atrasta neviena skaidra ToS klauzula par pašmitināto starpniekserveri vai tālākpārdošanu; cenu lapa koncentrējas uz feature/rate ierobežojumiem…                                |
+| `bytez`               | neviennozīmīgi | Neviena skaidra ToS lapa nebija pieejama (404); dokumentos nav atrastas klauzulas par tikai publisku novērtēšanu vai bez starpniekservera, taču platforma…                          |
+| `doubao`              | neviennozīmīgi | Publiski indeksētajā dokumentācijā nav atrasts skaidrs proxy/resale aizliegums; Volcengine ir uz izstrādātājiem orientēts mākonis…                                                  |
+| `gitlawb-gmi`         | neviennozīmīgi | Nav atrasta neviena skaidra ToS klauzula, kas aizliedz pašmitināta personiskā starpniekservera izmantošanu; bezmaksas Nemotron modelim ir NVIDIA disks…                             |
+| `monsterapi`          | neviennozīmīgi | MonsterAPIToS lapa (monsterapi.ai/terms-of-service) izpētes laikā nebija sasniedzama; nav konkrēta proxy/resale/person…                                                             |
+| `nous-research`       | neviennozīmīgi | Pats Nous portāls ir aggregator/proxy pakalpojums; izmantojot to kā aizmugursistēmu citam pašmitinātam starpniekserveram, tiek izveidots starpniekserveris…                         |
+| `stepfun`             | neviennozīmīgi | Netika atrasts neviens nepārprotams aizliegums izmantot pašmitinātu personīgo starpniekserveri, taču Step Plan ToS ir paredzēts izstrādātājiem, kuri izmanto īpašus sadarbības...   |
+| `api-airforce`        | piesardzību    | ToS nepārprotami aizliedz "būvēt konkurējošus pakalpojumus bez atļaujas" un "akreditācijas datu koplietošanu" — pašam mitinātai personai…                                           |
+| `arcee-ai`            | piesardzību    | Bezmaksas piekļuve tiek nodrošināta, izmantojot OpenRouter:free maršrutēšanas slāni (nevis Arcee tiešos API terminus); OpenRouter ToS atļauj personīgo izstrādātāju…                |
+| `baidu`               | piesardzību    | ToS nav nepārprotami pārskatīts attiecībā uz proxy/resale klauzulām, taču platformai ir nepieciešama reālā vārda autentifikācija (ķīniešu ID typica…                                |
+| `baseten`             | piesardzību    | ToS ierobežo izmantošanu tikai "Klienta iekšējiem uzņēmējdarbības mērķiem" un nepārprotami aizliedz apakšlicencēšanu, tālākpārdošanu vai atļaut…                                    |
+| `bazaarlink`          | piesardzību    | ToS nepārprotami aizliedz tālākpārdot vai apakšlicencēt API atslēgas trešajām personām; pašam mitināts personīgais starpniekserveris personiskajai…                                 |
+| `brave-search`        | piesardzību    | ToS aizliedz meklēšanas rezultātu tālākizplatīšanu, tālākpārdošanu un apakšlicencēšanu; izmantojot API, lai "replicētu vai mēģinātu atkārtot...                                     |
+| `byteplus`            | piesardzību    | Tokeni nav nododami citiem un ir paredzēti tikai vienam kontam; nav skaidra pilnvaru aizlieguma, taču BytePlus patur tiesības…                                                      |
+| `cerebras`            | piesardzību    | ToS piešķir neekskluzīvas, nenododamas, apakšlicencējamas tiesības personiskai vai biznesa lietošanai; aizliedz tālākpārdošanu, s…                                                  |
+| `cloudflare-ai`       | piesardzību    | Cloudflare Self-Serve ToS §2.2.1(j) aizliedz izmantot Pakalpojumus, lai "nodrošinātu virtuālo privāto tīklu vai citu līdzīgu pakalpojumu...                                         |
+| `cohere`              | piesardzību    | Cohere nepārprotami aizliedz izmēģinājuma atslēgas "ražošanas vai komerciāliem nolūkiem"; pašmitināta personīgā starpniekservera maršrutēšana re…                                   |
+| `deepinfra`           | piesardzību    | ToS pieļauj legālu komerciālu izmantošanu plaši, bet aizliedz izmantošanu "tieši vai netieši konkurēt ar jebkuru uzņēmējdarbību...                                                  |
+| `deepseek`            | piesardzību    | Atvērtā platforma ToS (spēkā 2026-04-29) ļauj plaši izmantot, tostarp "atvasinātu produktu izstrādi" un personal/comm…                                                              |
+| `dify`                | piesardzību    | Pašmitināts viena lietotāja personīgais starpniekserveris ir atļauts saskaņā ar modificēto Apache 2.0 licenci; tomēr vairāku nomnieku izvietošana…                                  |
+| `exa-search`          | piesardzību    | Nav atrasta neviena skaidra klauzula "nav starpniekservera" vai "tikai novērtēšana"; Exa aktīvi piedāvā tālākpārdevēju partneru programmu, kas ļauj API …                           |
+| `firecrawl`           | piesardzību    | Cloud API ToS nav atrasts precīzs personiskā starpniekservera aizliegums, taču atvērtā koda pašmitinātā versija ir AGPL-3.0 (atkārtoti…                                             |
+| `gemini`              | piesardzību    | ToS skaidri norāda, ka bezmaksas līmenis ir paredzēts "izstrādātājiem, kuri veido Google AI modeļus profesionālai vai biznesa vajadzībām…                                           |
+| `groq`                | piesardzību    | Pakalpojumu līguma 6.3. punkts aizliedz tālākpārdošanu, apakšlicencēšanu vai API piekļuves izplatīšanu; §3,2 bar reselling/leasing acco…                                            |
+| `huggingchat`         | piesardzību    | Hugging Face ToS nepārprotami neaizliedz personiskos pašmitinātos starpniekserverus, bet gan papildu terminus (norādīti, bet ne pilnībā…                                            |
+| `huggingface`         | piesardzību    | ToS piešķir ierobežotu licenci pakalpojumam access/use ; dokuments nepārprotami neatļauj vai neaizliedz vienam lietotājam…                                                          |
+| `hyperbolic`          | piesardzību    | ToS piešķir API piekļuvi "tikai jūsu personīgajiem vai iekšējiem uzņēmējdarbības mērķiem" un nepārprotami aizliedz licencēšanu,…                                                    |
+| `inference-net`       | piesardzību    | ToS nepārprotami aizliedz "apakšlicencēt, tālākpārdot, izplatīt" un nodot API atslēgas bez rakstiskas piekrišanas; viens-u…                                                         |
+| `jina-ai`             | piesardzību    | Bezmaksas 10 M marķieri ir nepārprotami nekomerciāli (CC-BY-NC 4.0 modeļa licence); viena lietotāja personīgais starpniekserveris personīgajai L…                                   |
+| `jina-reader`         | piesardzību    | ToS aizliedz izmantot rezultātus, lai izveidotu konkurējošus pakalpojumus, un aizliedz "automatizētas metodes informācijas iegūšanai, izmantojot nokasīšanu…                        |
+| `llm7`                | piesardzību    | ToS pozicionē pakalpojumu kā "eksperimentu, izstrādi un pētniecību"; nav tieša aizlieguma pašapkalpošanās personīgajiem…                                                            |
+| `longcat`             | piesardzību    | API platformas pakalpojumu līgums (longcat.chat/platform/private/) atļauj komerciālu integrāciju un pašmitinātas lietotnes…                                                         |
+| `mistral`             | piesardzību    | Patērētājs ToS skaidri norāda, ka APIs var izmantot tikai "personiskām vajadzībām" un aizliedz padarīt API atslēgas pieejamas...                                                    |
+| `morph`               | piesardzību    | ToS parasti pieļauj komerciālu izmantošanu; pašmitinātai starpniekservera izvietošanai ir nepieciešama skaidra vienošanās ar pārdošanu. 18. sadaļa…                                 |
+| `nebius`              | piesardzību    | ToS (5.f sadaļa) nepārprotami aizliedz tālākpārdošanu, tālākizplatīšanu vai pakalpojuma piedāvāšanu “atsevišķi” — pašpārdošanā…                                                     |
+| `nomic`               | piesardzību    | ToS piešķir neekskluzīvu, nenododamu API licenci; 6.b sadaļa aizliedz veidot konkurētspējīgu pakalpojumu. Izmantojot t…                                                             |
+| `novita`              | piesardzību    | ToS aizliedz tālākpārdošanu un konkurējošus pakalpojumus, bet nepārprotami neattiecas uz personīgajiem pašmitinātajiem starpniekserveriem; personīgai lietošanai…                   |
+| `nscale`              | piesardzību    | AUP aizliedz "kopēt, modificēt, dublēt... ierāmēt, spoguļot, atkārtoti publicēt... izplatīt visu vai jebkuru Nscale platformas daļu...                                              |
+| `nvidia`              | piesardzību    | Bezmaksas līmenis ir paredzēts tikai prototyping/dev/research/evaluation, lai — ražošanā izmantotu (apkalpojot īstus galalietotājus), ir nepieciešams…                              |
+| `openrouter`          | piesardzību    | ToS nepārprotami aizliedz tālākpārdot API piekļuvi vai izstrādāt konkurējošus pakalpojumus; viena lietotāja paša mitināts personīgais starpniekserveris…                            |
+| `pollinations`        | piesardzību    | MIT Licence, kas citēta API dokumentos, liecina par liberālu atkārtotu izmantošanu; nav atrasts nepārprotams aizliegums izmantot pašmitinātu starpniekserveri. Tomēr jūs…           |
+| `predibase`           | piesardzību    | Predibase ir pozicionēta kā uzņēmuma fine-tuning/serving platforma; bezmaksas izmēģinājuma versija ir paredzēta izpētei un…                                                         |
+| `publicai`            | piesardzību    | ToS (publicai.co/tc) apzīmē pakalpojumus kā "galvenokārt pētniecības un izglītības vajadzībām"; nav skaidra starpniekservera vai tālākpārdošanas p…                                 |
+| `qoder`               | piesardzību    | ToS lapa neatgrieza lasāmu saturu; Qoder ir kodēšanas IDE klients (nevis publisks API) un trešās puses starpniekservera iesaiņotāji…                                                |
+| `reka`                | piesardzību    | Uzņēmējdarbības noteikumi aizliedz apakšlicencēšanu vai piekļuves izplatīšanu trešajām pusēm; personīgais viena lietotāja starpniekserveris, visticamāk, ir piemērots…              |
+| `sambanova`           | piesardzību    | ToS 1.5. sadaļas c) punkts nepārprotami aizliedz tālākpārdošanu, apakšlicencēšanu vai pakalpojuma pieejamību trešajām pusēm; a se…                                                  |
+| `sensenova`           | piesardzību    | Pārskatītajā ToS nav atrasts neviens precīzs starpniekservera vai tālākpārdošanas aizliegums, taču bezmaksas līmenis ir reklāmas beta versija bez SLA, Sen…                         |
+| `serper-search`       | piesardzību    | ToS nepārprotami aizliedz "spoguļot materiālus jebkurā citā serverī tādu, kāds tas ir bez pievienotās vērtības" — vienkāršu caurlaides pr…                                          |
+| `siliconflow`         | piesardzību    | ToS (3.4. (e)(f)(p) punkts) skaidri aizliedz padarīt pakalpojumu pieejamu jebkurai trešajai pusei, reselling/sublicensing,…                                                         |
+| `sparkdesk`           | piesardzību    | SparkDesk lietotāja līgums piešķir tikai personiskas, nekomerciālas lietošanas tiesības; API interfeisa politika aizliedz automatizētus datus…                                      |
+| `tavily-search`       | piesardzību    | ToS skaidri norāda, ka API "nedrīkst nodot, piešķirt, koplietot vai citādi darīt pieejamu nevienai trešajai pusei…                                                                  |
+| `tencent`             | piesardzību    | Tencent Cloud ToS nepārprotami aizliedz API piekļuves apakšlicencēšanu vai tālākpārdošanu; pašam mitināts personiskais starpniekserveris personiskajai…                             |
+| `together`            | piesardzību    | ToS 4.3. d) sadaļa skaidri aizliedz nodot, izplatīt, pārdot tālāk, iznomāt vai piedāvāt Pakalpojumus kā…                                                                            |
+| `uncloseai`           | piesardzību    | Personiskā starpniekservera izmantošana ir ticama, bet nav nepārprotami atļauta; ToS aizliedz veidot "konkurējošus mašīnmācīšanās pakalpojumus, izmantojot…                         |
+| `veoaifree-web`       | piesardzību    | ToS nepārprotami aizliedz automatizētus robotprogrammatūras vai skriptus, kas darbojas "necilvēcīgā ātrumā", un aizliedz kopēt platformu, lai izveidotu…                            |
+| `vertex`              | piesardzību    | Google Cloud Service noteikumi ierobežo tālākpārdošanu tikai pilnvarotiem tālākpārdevējiem (14. sadaļā ir nepieciešams tālākpārdevēja līgums); kā…                                  |
+| `voyage-ai`           | piesardzību    | ToS nodrošina vietnes satura "personisku, nekomerciālu izmantošanu" un aizliedz credential/account kopīgošanu ar trešajām pusēm;…                                                   |
+| `xkiro`               | piesardzību    | ToS (2026-07-30) aizliedz reselling/redistributing pakalpojumu un pārkāpj augšupējo pakalpojumu sniedzēju noteikumus; personīgais profesionālis…                                    |
+| `360ai`               | nezināms       | ToS izstrādātājam API nav publiski pieejams bez reģistrācijas; piekļuvei ir nepieciešams lietojumprogrammas apstiprinājums, kas nozīmē…                                             |
+| `chutes`              | nezināms       | ToS lapa pastāv vietnē chutes.ai/terms, bet saturs nebija pieejams, izmantojot ienesi; proxy/resale klauzulas nav atrastas ...                                                      |
+| `freemodel-dev`       | nezināms       | Pakalpojuma noteikumu lapa (freemodel.dev/terms) atgrieza tikai galveni bez lasāma satura, izmantojot WebFetch; nav klauzulas…                                                      |
+| `gitlawb`             | nezināms       | Nav atrasta ToS vai pieņemamas lietošanas politika; proxy/resale ierobežojumi nav zināmi — ievēro piesardzību, izmantojot pašviesināto starpniekserveri.                            |
+| `liquid`              | nezināms       | Starpniekserveram nav mitināta API ; atvērtā pirmkoda modeļa komerciāla izmantošana organizācijām, kuru gada ieņēmumi nepārsniedz 10 miljonus USD, ir bez maksas. Nav pašpārvaldes… |
+| `yi`                  | nezināms       | ToS nav publiski pieejams bez pieteikšanās; nevienu proxy/resale klauzulu nevarēja pārskatīt. Pašmitināta personīgā starpniekservera izmantošana st…                                |
+| `comfyui`             | labi           | GPL-3.0 atvērtā pirmkoda licence nepārprotami atļauj personīgo starpniekserveru izmantošanu; Comfy Org ToS apstiprina komerciālu izmantošanu…                                       |
+| `scaleway`            | labi           | Scaleway vispārīgie pakalpojumu sniegšanas noteikumi ir standarta komerciāls mākoņdatošanas līgums bez skaidra aizlieguma veikt pašpārvaldi…                                        |
+| `sdwebui`             | labi           | AGPL-3.0 licence: bez maksas pašam mitināt personiskai lietošanai bez ierobežojumiem attiecībā uz lietošanas apjomu; personīgais starpniekserveris, izmantojot šo…                  |
+| `searxng-search`      | labi           | AGPL-3.0 atvērtā pirmkoda licence nepārprotami atļauj pašam mitināta personiskā starpniekservera izmantošanu bez lietošanas veida ierobežojumiem, tālākpārdošanas…                  |
 
 ---
 
-## OpenCode Free: klienta līguma ierobežojums (#14313)
+## Katra nodrošinātāja bezmaksas līmenis (katalogs pārbaudīts 2026.12.16.)
 
-Bezatslēgas `opencode` nodrošinātājs (publiskais `https://opencode.ai/zen/v1`) noraida jebkuru pieprasījumu,
-kas neatbilst OpenCode klienta līgumam, ar **403 `FreeTierError`** un teikumu
-_"OpenCode bezmaksas līmeni var izmantot tikai no OpenCode"_. Šis ir
-konkrētam pieprasījumam piemērots atteikums (vienāds rezultāts katrā kontā pie vienādas pieprasījuma struktūras), nevis
-modeļa bloķēšana vai savienojuma uzgaidīšanas periods — OmniRoute to klasificē kā `project_route_error`, izlaiž
-modeļa bloķēšanu / uzgaidīšanas periodu un (sintētiskajā `noauth` ceļā) uz īsu TTL aptur
-automātiskās kombinācijas atkārtotu atlasi. Nosūtiet pieprasījumus, kuros ir netukšs rīku saraksts, `stream: true` un
-OpenCode sesijas/UA galvenes (`opencodeFreeTierContract.ts`), vai arī sagaidiet 403.
+> Ģenerēts no katra modeļa kataloga (`open-sse/config/freeModelCatalog.data.ts`), izmantojot atvasināto atsvaidzināšanu. Lai mainītu rindu, mainiet katalogu; labojumi šeit tiek pārrakstīti. Rindas ar publisku ikmēneša pilnvaru kopsummu ir pirmajā vietā, pirmajā vietā ir lielākā kopsumma. Pēc tam nāk bez ierobežojumiem piedāvājumi ar visaugstāko pirmā mēneša kredītu, atkārtoti piedāvājumi bez publiskās mēneša kopsummas, ko sniedz pakalpojumu sniedzējs ID, atkārtoti kredītu piedāvājumi, ko sniedz pakalpojumu sniedzējs ID, reģistrēšanās kredīti ar augstāko pirmā mēneša kredītu un pakalpojumu sniedzēja ID bezatslēgas piedāvājumi. Vienādas summas pasūta pakalpojumu sniedzējs ID, trūkstošie kredīti ir pēdējie. `uncapped*` nozīmē atkārtotu bezmaksas piekļuvi bez publicēta marķiera ierobežojuma un neiemaksā ikmēneša marķierus publiskajā kopskaitā. `not counted` nozīmē, ka atkārtotam piedāvājumam katalogā nav pozitīvas publiskas mēneša kvotas. `not counted` kam seko (`avoid`) atzīmē atkārtotās kvotas, kas izslēgtas ar viņu ToS spriedumu. `behind a … check` nozīmē, ka katrs nodrošinātāja bezmaksas ieraksts ir ierobežots, un tiek parādīts pirmais attiecīgais vārti. `—` nozīmē, ka katalogā šai šūnai nav publiska marķiera apjoma. Pakalpojumu sniedzēji, kuru piedāvājums beidzās, atrodas [līmenī Noņemts/bez maksas](#removed--no-free-tier).
 
-## Kas ir mainījies kopš piegādātā kataloga (`freeNote`)
+| Pakalpojumu sniedzējs | Brīvais tips          | Īsts tokens/mo                       | Kredīts pirmajā mēnesī | ToS            | Modeļi |
+| --------------------- | --------------------- | ------------------------------------ | ---------------------- | -------------- | ------ |
+| `groq`                | atkārtojas            | ~ 24M (4 vāciņi katram modelim)      | —                      | piesardzību    | 4      |
+| `cloudflare-ai`       | atkārtojas            | ~ 23M                                | —                      | piesardzību    | 6      |
+| `dreamprompting`      | atkārtojas            | ~ 15M                                | —                      | piesardzību    | 1      |
+| `xkiro`               | atkārtojas            | ~ 15M                                | —                      | piesardzību    | 38     |
+| `plugsky`             | atkārtojas            | ~ 7.5M                               | —                      | piesardzību    | 2      |
+| `zylo-api`            | atkārtojas            | ~ 6M                                 | —                      | piesardzību    | 10     |
+| `requesty`            | atkārtojas            | ~ 4.8M                               | —                      | piesardzību    | 5      |
+| `routeway`            | atkārtojas            | ~ 4.8M                               | —                      | piesardzību    | 7      |
+| `gitlawb`             | atkārtojas            | ~ 3.6M                               | —                      | labi           | 1      |
+| `onomeo`              | atkārtojas            | ~ 3.5M                               | —                      | piesardzību    | 6      |
+| `jamaibase`           | atkārtojas            | ~ 3M                                 | —                      | neviennozīmīgi | 1      |
+| `meldport`            | atkārtojas            | ~ 3M                                 | —                      | piesardzību    | 6      |
+| `dgrid`               | atkārtojas            | ~ 2.4M                               | —                      | piesardzību    | 1      |
+| `naga-ac`             | atkārtojas            | ~ 2.4M                               | —                      | piesardzību    | 13     |
+| `bee-heossi`          | atkārtojas            | ~ 2M                                 | —                      | piesardzību    | 1      |
+| `lucidity`            | atkārtojas            | ~ 1,9 M                              | —                      | piesardzību    | 8      |
+| `synap`               | atkārtojas            | ~ 1.5M                               | —                      | piesardzību    | 1      |
+| `bazaarlink`          | atkārtojas            | ~ 1.4M                               | —                      | piesardzību    | 1      |
+| `hanzo`               | atkārtojas            | ~ 1.2M                               | —                      | piesardzību    | 1      |
+| `inferbase`           | atkārtojas            | ~ 1.2M                               | —                      | piesardzību    | 1      |
+| `kenari`              | atkārtojas            | ~ 1.2M                               | —                      | piesardzību    | 15     |
+| `kiosapi`             | atkārtojas            | ~ 1.2M                               | —                      | piesardzību    | 3      |
+| `meganova-ai`         | atkārtojas            | ~ 1.2M                               | —                      | piesardzību    | 8      |
+| `openrouter`          | atkārtojas            | ~ 1.2M                               | —                      | piesardzību    | 10     |
+| `septor`              | atkārtojas            | ~ 1.2M                               | —                      | piesardzību    | 47     |
+| `cohere`              | atkārtojas            | ~ 800K                               | —                      | piesardzību    | 6      |
+| `free-ai`             | atkārtojas            | ~ 800K                               | —                      | labi           | 10     |
+| `sambanova`           | atkārtojas            | ~ 480K                               | —                      | piesardzību    | 2      |
+| `morph`               | atkārtojas            | ~ 160K                               | —                      | labi           | 2      |
+| `rewind`              | atkārtojas            | ~ 150K                               | —                      | piesardzību    | 1      |
+| `miapi`               | atkārtojas            | ~ 80K                                | —                      | piesardzību    | 1      |
+| `agy`                 | bez vāciņa            | bez vāciņa\*                         | —                      | izvairīties    | 4      |
+| `aihubmix`            | bez vāciņa            | bez vāciņa\*                         | —                      | piesardzību    | 1      |
+| `anyapi`              | bez vāciņa            | bez vāciņa\*                         | —                      | piesardzību    | 3      |
+| `bigmodel`            | bez vāciņa            | aiz telefona pārbaudes               | —                      | piesardzību    | 6      |
+| `empiriolabs`         | bez vāciņa            | bez vāciņa\*                         | —                      | piesardzību    | 3      |
+| `gemini`              | bez vāciņa            | bez vāciņa\*                         | —                      | piesardzību    | 7      |
+| `gizmo`               | bez vāciņa            | aiz reģiona pārbaudes                | —                      | piesardzību    | 6      |
+| `iflytek`             | bez vāciņa            | bez vāciņa\*                         | —                      | izvairīties    | 1      |
+| `infron`              | bez vāciņa            | bez vāciņa\*                         | —                      | piesardzību    | 1      |
+| `kilo-gateway`        | bez vāciņa            | bez vāciņa\*                         | —                      | piesardzību    | 4      |
+| `kilocode`            | bez vāciņa            | bez vāciņa\*                         | —                      | piesardzību    | 12     |
+| `llm-kiwi`            | bez vāciņa            | bez vāciņa\*                         | —                      | piesardzību    | 1      |
+| `merkium`             | bez vāciņa            | bez vāciņa\*                         | —                      | labi           | 7      |
+| `mixlayer`            | bez vāciņa            | bez vāciņa\*                         | —                      | labi           | 1      |
+| `nlpcloud`            | bez vāciņa            | bez vāciņa\*                         | —                      | izvairīties    | 1      |
+| `nvidia`              | bez vāciņa            | bez vāciņa\*                         | —                      | piesardzību    | 7      |
+| `opper`               | bez vāciņa            | bez vāciņa\*                         | —                      | labi           | 4      |
+| `sealion`             | bez vāciņa            | bez vāciņa\*                         | —                      | labi           | 5      |
+| `siliconflow-cn`      | bez vāciņa            | aiz KYC čeka                         | —                      | piesardzību    | 2      |
+| `sparkdesk`           | bez vāciņa            | bez vāciņa\*                         | —                      | piesardzību    | 1      |
+| `tokenharbor`         | bez vāciņa            | bez vāciņa\*                         | —                      | piesardzību    | 2      |
+| `typhoon`             | bez vāciņa            | bez vāciņa\*                         | —                      | piesardzību    | 1      |
+| `zai`                 | bez vāciņa            | bez vāciņa\*                         | —                      | piesardzību    | 3      |
+| `zro`                 | bez vāciņa            | bez vāciņa\*                         | —                      | labi           | 1      |
+| `aion`                | atkārtojas            | aiz kartes pārbaudes                 | —                      | labi           | 6      |
+| `gigachat`            | atkārtojas            | aiz telefona pārbaudes               | —                      | piesardzību    | 2      |
+| `gonka-broker`        | atkārtojas            | aiz telefona pārbaudes               | —                      | labi           | 3      |
+| `kiro`                | atkārtojas            | nav skaitīts (`avoid`)               | —                      | izvairīties    | 7      |
+| `modelscope`          | atkārtojas            | aiz reģionālās identitātes pārbaudes | —                      | piesardzību    | 2      |
+| `nabh-cloud`          | atkārtojas            | nav ieskaitīts                       | —                      | piesardzību    | 1      |
+| `nara`                | atkārtojas            | aiz Telegram čeka                    | —                      | piesardzību    | 1      |
+| `navy`                | atkārtojas            | aiz Discord čeka                     | —                      | piesardzību    | 5      |
+| `t3-web`              | atkārtojas            | nav skaitīts (`avoid`)               | —                      | izvairīties    | 23     |
+| `bytez`               | kredīts (rek.)        | —                                    | —                      | neviennozīmīgi | 1      |
+| `dahl`                | reģistrācijas kredīts | —                                    | 100 miljoni            | piesardzību    | 3      |
+| `regolo`              | reģistrācijas kredīts | —                                    | 30 miljoni             | labi           | 1      |
+| `gonkarouter`         | reģistrācijas kredīts | —                                    | 1 miljons              | piesardzību    | 3      |
+| `agentrouter`         | reģistrācijas kredīts | —                                    | —                      | piesardzību    | 1      |
+| `ai21`                | reģistrācijas kredīts | —                                    | —                      | izvairīties    | 2      |
+| `alibaba`             | reģistrācijas kredīts | —                                    | —                      | piesardzību    | 2      |
+| `alibaba-cn`          | reģistrācijas kredīts | —                                    | —                      | piesardzību    | 3      |
+| `byteplus`            | reģistrācijas kredīts | —                                    | —                      | piesardzību    | 14     |
+| `cerebras`            | reģistrācijas kredīts | —                                    | —                      | piesardzību    | 1      |
+| `crazyrouter`         | reģistrācijas kredīts | —                                    | —                      | piesardzību    | 1      |
+| `doubao`              | reģistrācijas kredīts | —                                    | —                      | neviennozīmīgi | 3      |
+| `freemodel-dev`       | reģistrācijas kredīts | —                                    | —                      | nezināms       | 4      |
+| `monsterapi`          | reģistrācijas kredīts | —                                    | —                      | neviennozīmīgi | 1      |
+| `publicai`            | reģistrācijas kredīts | —                                    | —                      | piesardzību    | 2      |
+| `qoder`               | reģistrācijas kredīts | —                                    | —                      | piesardzību    | 1      |
+| `scaleway`            | reģistrācijas kredīts | —                                    | —                      | labi           | 3      |
+| `sensenova`           | reģistrācijas kredīts | —                                    | —                      | piesardzību    | 1      |
+| `vertex`              | reģistrācijas kredīts | —                                    | —                      | piesardzību    | 5      |
+| `aihorde`             | bez atslēgas          | —                                    | —                      | labi           | 2      |
+| `duckduckgo-web`      | bez atslēgas          | —                                    | —                      | izvairīties    | 6      |
+| `muse-spark-web`      | bez atslēgas          | —                                    | —                      | izvairīties    | 3      |
 
-> v3.8.0 laikmeta `freeNote` virknes ir novecojušas. Šajā izpētē atrastie labojumi (tie nosaka kataloga atjauninājumu failā `_tasks/features-v3.8.12`):
+---
 
-- **`360ai`** — Piegādātā freeNote piezīme "Bezmaksas 360 AI Brain modeļi" šķiet novecojusi. Pašlaik piekļuvei nepieciešams pieteikums, un tā ir maksas. Iespējams, par pamatu kalpoja 2023. gada palaišanas perioda reklāmas žetoni (vienreizēji 100M–250M)…
-- **`agentrouter`** — Mūsu piegādātajā freeNote norādīts "$200 bezmaksas kredītos pēc reģistrēšanās." Pašlaik standarta reģistrācijas gadījumā (bez ieteikuma) tiek piešķirti tikai $100; reģistrējoties ar ieteikumu, var saņemt $200, taču kopienas komentārs no 2026. gada aprīļa…
-- **`agy`** — Mūsu piegādātajā freeNote norādīts "(nav)", liekot domāt, ka bezmaksas līmeņa nav, taču Antigravity ir bezmaksas līmenis, kam nepieciešama OAuth autentifikācija. Tomēr pakalpojuma noteikumi skaidri aizliedz izmantot šo bezmaksas līmeni ar tāda starpniekservera kā OmniRoute palīdzību …
-- **`ai21`** — Nosacījumi kļuvuši stingrāki: izmēģinājuma periods ir saīsināts no "3 mēnešiem" līdz 7 dienām. Kredīta summa joprojām ir $10, taču derīguma termiņš ir krasi samazinājies no aptuveni 90 dienām līdz 7 dienām.
-- **`aimlapi`** — Būtiski mainīts. Piegādātajā freeNote tika reklamēti "$0.025 dienā bezmaksas kredītos — vairāk nekā 200 modeļu", taču bezmaksas līmenis pašlaik ir apturēts/pārtraukts. $0.025 dienā kredītu piešķīrums (50 000 kredītu dienā, 10 piepr./d…
-- **`amazon-q`** — Mūsu piegādātajā freeNote norādīts "(nav)" — realitāte ir vēl sliktāka: produkts vairs nav pieejams jaunām reģistrācijām (2026. gada 15. maijs). Iepriekš bezmaksas līmenī tika piedāvāti 50 aģentiski pieprasījumi mēnesī un neierobežoti iekļautie…
-- **`api-airforce`** — Katalogā piegādātajā freeNote norādīts "(nav)", taču pastāv dokumentēts bezmaksas līmenis: regulāri 1 RPM / 1 000 RPD, nepieciešama konta reģistrācija, pieejami tikai pamata modeļi.
-- **`arcee-ai`** — Piegādātā freeNote ("Bezmaksas Trinity Large Thinking modelis (262K konteksts)") ir daļēji precīza — Trinity Large Thinking patiešām ir pieejams bez maksas, izmantojot OpenRouter, ar 262K kontekstu — taču piezīmē nav norādīts, ka šis…
-- **`baichuan`** — Mūsu piegādātajā freeNote norādīts "Bezmaksas Baichuan modeļi", kas liek domāt par pastāvīgu bezmaksas piekļuvi, taču pašlaik jaunajiem lietotājiem tiek piešķirts tikai vienreizējs 80 CNY izmēģinājuma kredīts (derīgs 3 mēnešus). Nav neviena pastāvīgi…
-- **`baidu`** — Katalogā norādīts "Bezmaksas ERNIE Speed/Lite modeļi", kas kopumā ir precīzi, taču pieejamības apjoms ir norādīts nepilnīgi: arī ERNIE-Tiny un vairāki konteksta loga varianti (8K un 128K) ir bezmaksas. Šķiet, ka bezmaksas līmenis…
-- **`bazaarlink`** — Kopumā atbilst — piegādātajā freeNote precīzi aprakstīta auto:free maršrutēšana bezmaksas izsecināšanai. Tomēr pašlaik pastāv skaidri pieprasījumu ātruma ierobežojumi (10–20 RPM, aptuveni 150 RPD), kas nav minēti…
-- **`blackbox`** — Mūsu piegādātajā freeNote apgalvots "neierobežota pamata tērzēšana un Minimax-M2.5." Patiesībā neierobežoti Minimax-M2.5 aģenta pieprasījumi ir maksas plāna funkcija (Pro+), nevis bezmaksas līmeņa daļa. Bezmaksas līmenim ir ier…
-- **`bluesminds`** — Mūsu piegādātajā freeNote bija norādīts "(nav)" — taču BluesMinds ir dokumentēts bezmaksas līmenis: 500 pi kredītu, 20 RPM, 300 RPD, pastāvīgs bezmaksas plāns. Katalogā piedāvājums ir būtiski novērtēts par zemu.
-- **`brave-search`** — Katalogā norādīts "(nav)", liekot domāt, ka bezmaksas līmenis netika uzskaitīts, taču patiesībā līdz 2026. gada 12. februārim bija pieejams bezmaksas līmenis ar 5 000 vaicājumiem mēnesī (bez kartes), kas kopš tā laika ir aizstāts ar $5 mēnesī…
-- **`byteplus`** — Mūsu katalogā tika piegādāts "(nav)", taču BytePlus ModelArk ir bezmaksas līmenis: jaunajiem kontiem vienreizējs izmēģinājuma kredīts 500k žetonu apmērā katram LLM modelim. Katalogā tas ir norādīts nepilnīgi.
-- **`cerebras`** — Bez kartes pieejamais 1M žetonu dienā izmēģinājums vairs nepastāv. Vietnē cerebras.ai/pricing pieejamā informācija (2026-09-03) norāda uz vienreizēju $5 reģistrācijas kredītu, nepieciešamu maksājuma metodi un 30 dienu derīguma termiņu. Pārklasificēts kā `one-time-initial` (LongCat veida); noņemts no `LEGACY_FREE_PROVIDERS` un periodiskā budžeta.
-- **`chutes`** — Piegādātajā freeNote norādīts "Pieejams bezmaksas līmenis", taču kopš 2026. gada 15. marta bezmaksas līmeņa darbība ir oficiāli pārtraukta. Kataloga piezīme ir novecojusi, un tā jāatjaunina, lai atspoguļotu, ka nav per…
-- **`coze`** — Piegādātā piezīme "Bezmaksas ByteDance aģentu platforma" kopumā ir pareiza, taču tajā nav norādīts, ka bezmaksas līmenim tagad ir stingrs kredītu ierobežojums (10 kredīti dienā ≈ 5–100 ziņojumu atkarībā no modeļa), kas ir ierobežojums…
-- **`deepinfra`** — Mūsu piegādātajā freeNote norādīts "Bezmaksas reģistrācijas kredīti API testēšanai" — šķiet, ka tas ir novecojis. Oficiālajā cenu lapā tagad tiek prasīta karte/priekšapmaksa, un nav dokumentēts vispārējs bezmaksas reģistrācijas kredīts. Bezmaksas lī…
-- **`deepseek`** — Mūsu piegādātajā piezīmē norādīts "5M bezmaksas žetonu pēc reģistrēšanās — kredītkarte nav nepieciešama" — tas joprojām precīzi raksturo vienreizējo piešķīrumu, taču būtiski, ka kredītu derīguma termiņš beidzas pēc 30 dienām (piegādātajā piezīmē tas nav minēts…
-- **`dify`** — Piegādātā freeNote ("Bezmaksas atvērtā pirmkoda MI lietotņu veidotājs + RAG") kopumā ir pareiza, taču nepilnīga. Mākoņpakalpojuma bezmaksas līmenis ir ierobežotāks, nekā norādīts: šķiet, ka 200 ziņojumu kredīti ir vienre…
-- **`doubao`** — Piegādātā freeNote "Bezmaksas Doubao modeļi (ByteDance)" kopumā ir pareiza, taču nav pietiekami konkrēta. Pašreizējais piedāvājums ir strukturētāks: pastāv skaitliski noteikts periodisks dienas bezmaksas līmenis (2M žetonu dienā v…
-- **`duckduckgo-web`** — Galvenais apraksts "bezmaksas anonīma piekļuve" joprojām ir spēkā, taču pakalpojums ir būtiski attīstījies: tagad tam ir skaidri noteikti maksas līmeņi (Plus/Pro) ar augstākiem ierobežojumiem, kas liecina, ka bezmaksas līmenim ir pieprasījumu ātruma ierobež…
-- **`exa-search`** — Katalogā piegādātajā freeNote norādīts "(nav)", taču Exa ir dokumentēts periodisks bezmaksas līmenis ar 1 000 pieprasījumiem mēnesī. Tas ir būtisks iztrūkums — bezmaksas līmenis pastāv un ir pastāvīgs.
-- **`featherless-ai`** — Mūsu piegādātajā freeNote norādīts "Pieejams bezmaksas līmenis", taču vispārēja bezmaksas līmeņa nav. Vienīgā bezmaksas piekļuve tiek nodrošināta ar Builder Series programmu, kurai nepieciešams uzaicinājums/pieteikums un kura nav standarta bezmaksas…
-- **`firecrawl`** — Mūsu katalogā piegādātajā freeNote bija norādīts "(nav)", liekot domāt, ka bezmaksas līmeņa nav. Patiesībā Firecrawl ir dokumentēts periodisks bezmaksas plāns ar 1 000 kredītiem mēnesī — kataloga ieraksts ir nepareizs.
-- **`freemodel-dev`** — Mūsu piegādātajā freeNote ir norādīts "(nav)" — tas, visticamāk, bija vietturis, kas nozīmēja, ka pakalpojumu sniedzējs vēl nebija iekļauts katalogā. Patiesībā pakalpojumu sniedzējam ir $300 vienreizēja izmēģinājuma kredīta piedāvājums. Tomēr tas ir vie…
-- **`friendliai`** — Piegādātais freeNote ("Bezmaksas līmenis bezserveru inferenču veikšanai") ir daļēji precīzs, taču maldinošs. Bezmaksas piekļuve ir pieejama, izmantojot Tier 0 un modeļus, kas atzīmēti kā bezmaksas, taču ātruma ierobežojumi nav definēti un ada…
-- **`gemini`** — Piegādātajā freeNote ir teikts: "1500 pieprasījumu dienā modelim Gemini 2.5 Flash" — tas bija precīzi līdz 2025. gada decembrim. 2025. gada decembrī Google samazināja bezmaksas līmeņa limitus par 50–80%, samazinot Gemini 2.5 Flash limitu no 1500 R…
-- **`gitlawb`** — Piegādātais freeNote "Pieejams bezmaksas līmenis" faktiski ir novecojis. Sākotnējā bezmaksas piekļuve MiMo tika noņemta 2026. gada maijā; vienīgā atlikusī "bezmaksas" iespēja ir pagaidu akcijas modelis (Nemotron 3 U…
-- **`gitlawb-gmi`** — Daļēji joprojām precīzs — bezmaksas līmenis pastāv, taču pēc MiMo bezmaksas piekļuves atsaukšanas 2026. gada maija beigās tas tagad ir ierobežots līdz vienam modelim (Nemotron 3 Ultra). Piegādātā piezīme "Pieejams bezmaksas līmenis" nepietiekami…
-- **`groq`** — Piegādātais freeNote "30 RPM / 14,4K RPD" ir precīzs tikai modelim llama-3.1-8b-instant. Lielākajai daļai citu modeļu (tostarp llama-3.3-70b-versatile) ir daudz zemāks 1K RPD ierobežojums. Piezīmē nav norādīti konkrētiem modeļiem piemērojamie … **Atrisināts 2026-09-02:** tagad `freeNote` teksts ir "Bezmaksas plāns: katram modelim atsevišķi ierobežojumi (200K marķieru dienā katram tērzēšanas modelim; RPM/RPD skatiet vietnē console.groq.com/docs/rate-limits) — nav reģistrēta maksājuma veida.", un katalogā ir pieci katram modelim noteikti 6M ierobežojumi (llama-3.3-70b-versatile tika izņemts no bezmaksas līmeņa 2026-08-16) — skatiet [2026-09-02 atkārtotās revīzijas piezīmi](#tldr--how-much-free-inference-does-omniroute-actually-aggregate).
-- **`huggingchat`** — Piegādātais freeNote ("Bezmaksas LLM tērzēšana — abonements nav nepieciešams. Tiek piemēroti ātruma ierobežojumi.") ir daļēji precīzs, taču būtiski mazina ierobežojumu nozīmi. Bezmaksas līmenim tagad ir stingrs $0.10/…
-- **`huggingface`** — Būtiski ierobežots. Piegādātais freeNote ("Bezmaksas inferenču API tūkstošiem modeļu") radīja iespaidu par neierobežotu/dāsnu bezmaksas piekļuvi, taču kopš 2025. gada vidus bezmaksas līmenis ir ierobežots līdz $0.10 mēnesī atkārtotos…
-- **`hyperbolic`** — Mūsu piegādātajā freeNote ir teikts "$1–5 izmēģinājuma kredīti pēc reģistrācijas" — daļa par $1 izmēģinājuma kredītu ir precīza, taču skaitlis "$5" attiecas uz minimālo depozītu, kas nepieciešams GPU nomas atbloķēšanai (nevis uz bezmaksas kredītiem g…
-- **`iflytek`** — Katalogā ir norādīts "Bezmaksas Spark Lite modeļi" — kopumā tas ir precīzi. Tomēr pašreizējā situācija ir niansētāka: bezmaksas ir tikai Spark Lite (Max 100M marķieru piedāvājums bija vienreizēja akcija, nevis periodisks piedāvājums); …
-- **`inference-net`** — Piegādātajā freeNote ir norādīts "$25 bezmaksas kredīti pēc reģistrācijas, kā arī pētniecības dotācijas". Pašreizējā cenu lapā norādīti tikai $1 periodiski ikmēneša kredīti, nepieminot ne $25 reģistrācijas bonusu, ne pētniecības dotācijas…
-- **`jina-reader`** — Mūsu piegādātais freeNote bija "(nav)", kas nav pareizi. Jina Reader kopš palaišanas ir bijis publiski dokumentēts bezmaksas līmenis: piekļuve bez atslēgas ar 20 RPM, kā arī vienreizējs 10M marķieru piešķīrums ar bezmaksas API atslēgu. …
-- **`kiro`** — Katalogā piegādātais freeNote bija "(nav)", taču Kiro ir dokumentēts, pastāvīgs bezmaksas līmenis ar 50 kredītiem mēnesī. Bezmaksas līmenis pastāv kopš Kiro publiskās palaišanas (cenas formalizētas aptuveni 2025. gada oktobrī). Tas ir …
-- **`llm7`** — Ātruma ierobežojumi ir palielināti salīdzinājumā ar piegādātajā freeNote norādīto (20 RPM / 100 pieprasījumu stundā → 40 RPM / 200 pieprasījumu stundā). Apgalvojums "reģistrācija nav nepieciešama" tagad ir novecojis — tagad ir nepieciešams bezmaksas marķieris no token.llm7.io (lai gan…
-- **`longcat`** — Publiskā priekšskatījuma/beta versija ir beigusies, un Flash modeļi ir izņemti; palicis tikai vispārpieejamais `LongCat-2.0`. Bezmaksas līmenis ir **vienreizējs 10M marķieru piešķīrums**, kas tiek atbloķēts pēc konta reģistrācijas un **KYC verifikācijas** — tas **netiek** atjaunots ne katru dienu, ne katru mēnesi. Pēc piešķīruma izlietošanas tiek piemērota maksa atbilstoši lietojumam.
-- **`mistral`** — Piegādātais freeNote ("Bezmaksas Experiment līmenis: piekļuve visiem modeļiem ar ātruma ierobežojumiem") kopumā ir pareizs, taču nepietiekami detalizēts. Pašreizējā situācija ietver konkrētus dokumentētus ierobežojumus: 2 RPM, 500K TPM, 1B marķieru/…
-- **`monsterapi`** — Piegādātajā freeNote ir teikts "Bezmaksas kredīti decentralizētai GPU inferenču veikšanai", kas ir daļēji precīzi — pēc reģistrācijas tiek piešķirti vienreizēji izmēģinājuma kredīti. Tomēr periodiskajā bezmaksas līmenī ir 0 kredītu mēnesī…
-- **`morph`** — Piegādātajā freeNote ir minēti "250K kredīti mēnesī", kas atbilst pašreizējam kredītu piešķīrumam; tomēr būtiskākais ierobežojums ir 200 pieprasījumu mēnesī, kas sākotnējā c…
-- **`muse-spark-web`** — Piegādātais freeNote ("Bezmaksas ar pieteikšanos — Meta AI platforma ar Llama modeļiem") kopumā ir precīzs attiecībā uz pieteikšanās prasību un piekļuvi Llama modeļiem. Bezmaksas līmeņa ierobežošana netika konstatēta; tas r…
-- **`nlpcloud`** — Piegādātajā freeNote ir teikts "Izmēģinājuma kredīti jauniem kontiem", kas norāda uz vienreizēju izmēģinājumu. Patiesībā NLP Cloud bezmaksas līmenis ir periodisks bezmaksas mēneša plāns (10 000 pieprasījumu mēnesī), nevis izmēģinājuma kredī…
-- **`nomic`** — Mūsu piegādātajā freeNote bez jebkādiem precizējumiem ir teikts "Bezmaksas Nomic Embed API", radot iespaidu par pastāvīgu bezmaksas piekļuvi. Patiesībā tiek piešķirts tikai vienreizējs 1M marķieru izmēģinājuma kredīts — pēc šī marķieru apjoma izlietošanas ir nepieciešams maksas abon…
-- **`nous-research`** — Piegādātais freeNote ("Bezmaksas līmenis: 50 RPM, 500 000 TPM") neatbilst pašreizējam Nous Portal produktam. Portāls tika palaists 2026. gada 27. aprīlī, un tā bezmaksas līmenis ir strukturēts kā $0.10 periodiski ikmēneša kre…
-- **`nvidia`** — Ātruma ierobežojuma elements "40 RPM, vairāk nekā 70 modeļu" atbilst katalogam, taču freeNote formulējums par vienkāršu izstrādātāju piekļuves līmeni nepietiekami atspoguļo to, ka vecais vienreizējo kredītu kopums ir noņemts — tagad piekļuve patiešām ir…
-- **`ollama-cloud`** — Mūsu piegādātais freeNote ir "(nav)" — tas ir novecojis. Ollama Cloud palaida mākoņa inferenču produktu ar īstu bezmaksas līmeni, kas nodrošina nelielu iknedēļas piekļuvi mitinātiem atvērtajiem modeļiem, pamatojoties uz GPU izmantošanas laiku.
-- **`openrouter`** — RPD nulles kredītu kontiem samazināts no 200 līdz 50 (RPM palika nemainīgs — 20). Kataloga piezīme par RPM bija precīza, taču bāzes līmenim bez kredītiem RPD bija norādīts 4 reizes lielāks. **Izpildlaika izsekošana (#6842)**: tā vairs nav tikai statiska piezīme — `open-sse/services/openrouterQuotaFetcher.ts` periodiski aptaujā `/api/v1/key` un `/api/v1/credits`, lai katrai atslēgai iegūtu kredītu limitu, atlikumu un atiestatīšanas laiku, kā arī dienas/nedēļas/mēneša izdevumus USD, savukārt `open-sse/services/openrouterFreeWindow.ts` lokāli izseko iepriekš aprakstītos `:free` modeļu 50 vai 1000 pieprasījumu dienā un 20 RPM logus (koriģējot tos pēc `X-RateLimit-*` atbildes galvenēm 429 atbildēs); šī informācija ir redzama sadaļā Dashboard → Provider Quota.
-- **`phind`** — Phind pārtrauca darbību 2026. gada 16. janvārī. Pakalpojumu sniedzējs tagad ir **pilnībā noņemts** no kataloga (reģistra, izpildītāja, kā arī tīmekļa sīkdatņu un API atslēgas kataloga ierakstiem), ievērojot nederīgu pakalpojumu noņemšanas precedentu (#5246 Gemini CLI).
-- **`pollinations`** — Daļēji atbilst — apgalvojums „API atslēga nav nepieciešama” joprojām ir patiess anonīmai piekļuvei, taču kataloga freeNote nav minēts, ka: (1) ātruma ierobežojumi tomēr tiek piemēroti (anonīmiem …
-- **`predibase`** — Piegādātā freeNote (bezmaksas izmēģinājuma kredīti $25 vērtībā ar 30 dienu derīguma termiņu) joprojām atbilst pašreizējai dokumentācijai. Tomēr katalogā nav minēts vienlaikus spēkā esošais bezservera 20 000 tokenu dienas ātruma ierobežojums, kas tiek piemērots …
-- **`publicai`** — Piegādātā freeNote („Bezmaksas kopienas secinājumu līmenis”) kopumā ir precīza, taču nav pietiekami konkrēta: tagad ir dokumentēts 20 RPM ātruma ierobežojums. Būtiska ierobežojumu pastiprināšana nav konstatēta; pakalpojums joprojām ir bezm…
-- **`puter`** — Pēc Puter īpašnieka (Nariman Jelveh) pieprasījuma **pilnībā noņemts** no kataloga (reģistra, izpildītāja, bezmaksas modeļu kataloga un API atslēgas ieraksta); skatiet iepriekš minēto nederīgu pakalpojumu noņemšanas precedentu (`phind`).
-- **`qoder`** — Mūsu katalogā freeNote ir „(nav)”, taču Qoder ir bezmaksas līmenis: Community Edition ar neierobežotu pamatmodeļu pabeigšanu (ar nenorādītu dienas ierobežojumu), kā arī vienreizējs 14 dienu/300 kredītu Pr…
-- **`sambanova`** — Mūsu piegādātajā piezīmē bija aprakstīts tikai vienreizējais $5 kredīts (ar 30 dienu derīguma termiņu). Pašlaik ir pieejams arī pastāvīgs, periodiski atjaunojams bezmaksas līmenis ar dokumentētiem ātruma ierobežojumiem (20 RPM, 20 RPD, 200k TPD), kas sagl…
-- **`sensenova`** — Mūsu piegādātajā freeNote ir teikts „Bezmaksas SenseTime modeļi”; tas ir neskaidri, taču kopumā pareizi — bezmaksas piekļuve pastāv. Tomēr faktiskā situācija ir niansētāka: bezmaksas piekļuve ir publiska beta versija ar ierobežotu darbības laiku (Token…
-- **`serper-search`** — Piegādātajā freeNote ir teikts „(nav)”, kas ir daļēji precīzi — nav periodiski atjaunojama bezmaksas plāna —, taču Serper pēc reģistrācijas piedāvā 2500 vienreizējus izmēģinājuma kredītus. Kataloga piezīme varētu būt precīzā…
-- **`siliconflow`** — Daļēji atbilst, taču situācija ir niansētāka: $1 bezmaksas kredīts ir vienreizējs izmēģinājuma piedāvājums (nevis periodiski atjaunojams), savukārt komponents „pastāvīgi bezmaksas modeļi” joprojām ir spēkā — joprojām ir pieejami bezmaksas $0 modeļi (Qwen3-8B, D…
-- **`sparkdesk`** — Daļēji atbilst — piegādātā freeNote „Bezmaksas iFlytek Spark modeļi” ir precīza tādā ziņā, ka Spark Lite ir pastāvīgi bezmaksas, taču tajā nav pietiekami uzsvērts ierobežojums (2 QPS katram App ID) un darbības joma ir norādīta pārāk plaši (tikai S…
-- **`stepfun`** — Piegādātā freeNote „Bezmaksas Step-2 modeļi” ir novecojusi. Step-2 LLM bezmaksas piekļuve vairs netiek piedāvāta; platforma ir pārgājusi uz Step 3.x modeļiem ar samaksu par tokeniem un bez bezmaksas LLM līmeņa. Tikai…
-- **`t3-web`** — Piegādātā freeNote kopumā ir precīza (ierobežota piekļuve modeļiem, Pro par $8 mēnesī atbloķē vairāk nekā 50 modeļu), taču tajā nav minēti divi svarīgi atjauninājumi: (1) bezmaksas līmenis tagad tiek atiestatīts katru dienu, nevis katru mēnesi (mainīts aptuveni…
-- **`tavily-search`** — Katalogā freeNote ir „(nav)”, kas norāda, ka bezmaksas līmeņa nav, taču Tavily faktiski piedāvā dokumentētu, periodiski atjaunojamu bezmaksas līmeni ar 1000 kredītiem mēnesī, un kredītkarte nav nepieciešama. Tā ir būtiska neatb…
-- **`tencent`** — Lielākoties atbilst — piegādātā freeNote („Bezmaksas Hunyuan Lite modeļi”) ir precīza. Hunyuan-lite kopš 2024. gada maija ir pastāvīgi bezmaksas un tāds joprojām ir arī 2026. gadā. Kataloga piezīmē detaļas ir norādītas nepil…
-- **`together`** — Piegādātajā piezīmē teikts „$25 reģistrācijas kredīti + 3 pastāvīgi bezmaksas modeļi”, taču Together tagad pieprasa iegādāties kredītus vismaz $5 vērtībā un nepiedāvā bezmaksas izmēģinājumu. $25 reģistrācijas kredīts tika izņemts no kataloga (#12526). Pakalpojumu sniedzējs joprojām uztur aptuveni 80 pastāvīgi bezmaksas modeļu, taču lietošanas noteikumu 4.3(d) sadaļa skaidri aizliedz Pakalpojumu nodošanu, izplatīšanu, tālākpārdošanu vai piedāvāšanu.
-- **`uncloseai`** — Lielākoties atbilst — joprojām bez maksas uz visiem laikiem un bez reģistrācijas. Tomēr lietošanas noteikumos (terms-of-use.html) ir precizēts, ka pārmērīgas lietošanas gadījumā pastāv uz IP balstīta ierobežošana un ir aizliegts veidot konkurējošus ML pakalpojumus bez…
-- **`veoaifree-web`** — Piegādātajā freeNote ir norādīts „6 pieprasījumi stundā”, taču pašlaik šāds skaidri noteikts ierobežojums vietnē veoaifree.com nekur nav dokumentēts. Vietne apgalvo, ka piedāvā neierobežotu bezmaksas ģenerēšanu bez pieteikšanās. Norādītie modeļi …
-- **`voyage-ai`** — Piegādātā freeNote „200M bezmaksas tokenu iegulumiem un pārkārtošanai” tokenu skaita ziņā kopumā ir pareiza, taču maldinoša — tajā nav minēts, ka tas ir vienreizējs piešķīrums katram kontam, nevis periodiski atjaun…
-- **`yi`** — Piegādātajā freeNote „Bezmaksas Yi-Light modeļi” ir atsauce uz modeļa nosaukumu („Yi-Light”), kas nav atrodams nevienā pašreizējā 01.AI dokumentācijā vai modeļu katalogā — platform.01.ai šāds modelis nav norādīts, …
+## Kas mainījies kopš kataloga nosūtīšanas (`freeNote`)
+
+> V3.8.0 laikmeta `freeNote` virknes ir novecojušas. Šajā pētījumā konstatētie labojumi (tie veicina kataloga atjaunināšanu `_tasks/features-v3.8.12`):
+
+- **`360ai`** — Piegādātais freeNote "Free 360 AI Brain modeļi" šķiet novecojis. Pašreizējā piekļuve ir saistīta ar lietojumprogrammām un tiek apmaksāta. 2023. gada palaišanas laikmeta reklāmas žetoni (100–250 miljoni vienreizēji), iespējams, bija pamats…
+- **`agentrouter`** — Mūsu nosūtītajā freeNote ir rakstīts "200 ASV dolāru bezmaksas kredīti, reģistrējoties." Pašreizējo realitātes šovu standarta (bez novirzīšanas) reģistrēšanās saņem tikai 100 USD; Ieteikuma reģistrēšanās var saņemt USD 200, taču kopienas komentārs no 2026. gada aprīļa…
+- **`agy`** — Mūsu nosūtītajā freeNote ir rakstīts “(nav)”, kas nozīmē, ka nav brīva līmeņa, taču Antigravity ir bezmaksas OAuth varēts līmenis. Tomēr ToS skaidri aizliedz izmantot šo bezmaksas līmeni, izmantojot starpniekserveri, piemēram OmniRoute …
+- **`ai21`** — Pievilkts: izmēģinājuma periods saruka no "3 mēnešiem" līdz 7 dienām. Kredīta summa 10 ASV dolāru apmērā paliek nemainīga, taču derīguma termiņš strauji samazinājās no ~ 90 dienām līdz 7 dienām.
+- **`aimlapi`** — Būtiski mainījies. Nosūtītā freeNote reklamēja "$0.025/day bezmaksas kredīti — 200 + modeļi", bet bezmaksas līmenis tagad ir paused/discontinued. $0.025/day kredīta piešķiršana (50 000 credits/day, 10 req/d…
+- **`amazon-q`** — Mūsu nosūtītajā freeNote ir rakstīts "(nav)". — realitāte ir sliktāka: produkta ražošana tagad ir pārtraukta, lai reģistrētos jaunām personām (2026. gada 15. maijā). Iepriekš bezmaksas līmenis piedāvāja 50 aģentu requests/month + neierobežotu inlin…
+- **`api-airforce`** — Katalogā tiek piegādāts freeNote "(nav)", taču pastāv dokumentēts bezmaksas līmenis: 1 RPM / 1000 RPD periodiski, nepieciešama konta reģistrācija, tikai pamata modeļiem.
+- **`arcee-ai`** — Nosūtītais freeNote ("Free Trinity Large Thinking Model (262K konteksts)") ir daļēji precīzs — Trinity Large Thinking patiešām ir bezmaksas, izmantojot OpenRouter ar 262K kontekstu — taču piezīmē nav norādīts, ka šis…
+- **`baichuan`** — Mūsu nosūtītajā freeNote ir rakstīts “Bezmaksas Baichuan modeļi”, kas nozīmē nepārtrauktu bezmaksas piekļuvi, taču pašreizējā realitāte ir tikai vienreizējs 80 CNY izmēģinājuma kredīts jauniem lietotājiem (derīgs 3 mēnešus). Pastāvīgi nav…
+- **`baidu`** — Katalogā ir rakstīts "Bezmaksas ERNIE Speed/Lite modeļi", kas kopumā ir precīzi, taču nepietiekami novērtēts tvērums: ERNIE-Tiny un vairāki konteksta logu varianti (8K un 128K) arī ir bez maksas. Parādās bezmaksas līmenis…
+- **`bazaarlink`** — Vispārīgi atbilst — piegādātais freeNote precīzi apraksta automātisko: bezmaksas maršrutēšanu, lai izdarītu secinājumus par nulles izmaksām. Tomēr pašreizējā realitātē ir skaidri noteikti ātruma ierobežojumi (10-20 RPM, ~ 150 RPD), kas nav minēti…
+- **`blackbox`** — Mūsu piegādātais freeNote apgalvo, ka "neierobežots pamata tērzēšana plus Minimax-M2.5." Patiesībā neierobežoti Minimax-M2.5 aģentu pieprasījumi ir maksas plāna līdzeklis (Pro +), nevis bezmaksas līmeņa daļa. Bezmaksas līmenī ir li…
+- **`bluesminds`** — Mūsu nosūtītā freeNote bija "(nav)" — taču BluesMinds ir dokumentēts bezmaksas līmenis: 500 pi kredīti, 20 RPM, 300 RPD, pastāvīgs bezmaksas plāns. Katalogs ievērojami zemu novērtē piedāvājumu.
+- **`brave-search`** — Katalogā ir atzīme "(nav)", kas liecina, ka netika izsekots neviens bezmaksas līmenis, taču patiesībā līdz 2026. gada 12. februārim bija bezmaksas 5000 queries/month līmenis (bez kartes), kas kopš tā laika ir aizstāts ar $5/month…
+- **`byteplus`** — Mūsu katalogs tika nosūtīts "(nav)", taču BytePlus ModelArk ir bezmaksas līmenis: vienreizējs izmēģinājuma kredīts 500 000 marķieru katram LLM modelim jauniem kontiem. Katalogs par to ziņo par zemu.
+- **`cerebras`** — No-card 1M tokens/day izmēģinājums ir pagājis. Live cerebras.ai/pricing (2026-09-03) ir vienreizējs 5 $ reģistrēšanās kredīts, nepieciešams maksājuma veids, derīguma termiņš 30 dienas. Pārklasificēts kā `one-time-initial` (LongCat formas); samazinājies no `LEGACY_FREE_PROVIDERS` un periodiskā budžeta.
+- **`chutes`** — Uz piegādātā freeNote ir rakstīts “Pieejams bezmaksas līmenis”, taču no 2026. gada 15. marta bezmaksas līmenis ir oficiāli pārtraukts. Kataloga piezīme ir novecojusi, un tā ir jāatjaunina, lai atspoguļotu, ka nav r…
+- **`coze`** — Nosūtītā piezīme "Bezmaksas ByteDance aģenta platforma" ir precīza virzienā, taču tajā nav norādīts, ka bezmaksas līmenim tagad ir stingri ierobežots kredīts (10 credits/day ≈ 5–100 ziņojumi atkarībā no modeļa), kas ir ierobežojums…
+- **`deepinfra`** — Mūsu nosūtītajā freeNote ir rakstīts "Bezmaksas reģistrēšanās kredīti API testēšanai" — tas šķiet novecojis. Oficiālajā cenu lapā tagad ir nepieciešams card/prepayment bez dokumentēta vispārēja bezmaksas reģistrācijas kredīta. Bezmaksas ti…
+- **`deepseek`** — Mūsu nosūtītajā piezīmē ir rakstīts "5 miljoni bezmaksas žetonu, reģistrējoties — nav nepieciešama kredītkarte" — tas joprojām ir precīzs vienreizējai dotācijai, taču, kas ir svarīgi, kredīti beidzas pēc 30 dienām (nav minēts kuģī…
+- **`dify`** — Nosūtītais freeNote ("bezmaksas atvērtā AI lietotņu veidotājs + RAG") ir virziena precīzs, taču nepilnīgs. Mākoņa bezmaksas līmenis ir vairāk ierobežots, nekā netieši norādīts: šķiet, ka 200 īsziņu kredīti ir viens t…
+- **`doubao`** — Nosūtītais freeNote "Free Doubao modeļi (ByteDance)" ir norādīts pareizi, taču nav norādīts. Pašreizējā realitāte ir vairāk strukturēta: pastāv kvantitatīvi atkārtots ikdienas bezmaksas līmenis (2 M tokens/day v…
+- **`duckduckgo-web`** — Pamata "bezmaksas anonīmās piekļuves" apraksts joprojām ir spēkā, taču pakalpojums ir ievērojami nobriedis: tagad tam ir skaidri apmaksāti līmeņi (Plus/Pro) ar augstākiem ierobežojumiem, kas nozīmē, ka bezmaksas līmenis ir rate-constr…
+- **`exa-search`** — Katalogs piegādā freeNote "(nav)", bet Exa ir dokumentēts atkārtots bezmaksas līmenis 1000 requests/month. Tā ir ievērojama atšķirība — pastāv brīvais līmenis un tas ir pastāvīgs.
+- **`featherless-ai`** — Mūsu nosūtītajā freeNote ir rakstīts "Pieejams bezmaksas līmenis", taču nav vispārēja bezmaksas līmeņa. Vienīgā bezmaksas piekļuve ir caur invitation/application-based Builder Series programmu, kas nav standarta bezmaksas…
+- **`firecrawl`** — Mūsu katalogā tika nosūtīts freeNote "(nav)", kas nozīmē, ka nav bezmaksas līmeņa. Patiesībā Firecrawl ir dokumentēts atkārtots bezmaksas plāns ar 1000 credits/month — kataloga ieraksts ir nepareizs.
+- **`freemodel-dev`** — Mūsu nosūtītais freeNote ir "(nav)". — tas, iespējams, bija vietturis, kas nozīmēja, ka pakalpojumu sniedzējs vēl nebija kataloģizēts. Patiesībā pakalpojumu sniedzējam ir vienreizējs izmēģinājuma kredīta piedāvājums USD 300 apmērā. Tomēr tas ir ao…
+- **`friendliai`** — Nosūtītais freeNote ("bezmaksas līmenis bezservera secinājumiem") ir daļēji precīzs, taču maldinošs. Ir pieejama bezmaksas piekļuve, izmantojot 0. līmeni un brīvi noteiktos modeļus, taču tarifu ierobežojumi nav noteikti, un…
+- **`gemini`** — Piegādātajā freeNote ir rakstīts "1500 req/day Gemini 2.5 Flash" — tas bija precīzi pirms 2025. gada decembra. Google 2025. gada decembrī samazināja brīvā līmeņa ierobežojumus par 50–80%, samazinot Gemini 2,5 Flash no 1500 R…
+- **`gitlawb`** — Nosūtītais freeNote “Pieejams bezmaksas līmenis” ir faktiski novecojis. Sākotnējā bezmaksas MiMo piekļuve tika noņemta 2026. gada maijā; vienīgā atlikušā "bezmaksas" iespēja ir pagaidu reklāmas modelis (Nemotron 3 U…
+- **`gitlawb-gmi`** — Daļēji joprojām precīzs — bezmaksas līmenis pastāv, taču tagad tas ir sašaurināts līdz vienam modelim (Nemotron 3 Ultra) pēc tam, kad MiMo bezmaksas piekļuve tika atsaukta 2026. gada maija beigās. Nosūtītā piezīme “Pieejams bezmaksas līmenis” zem…
+- **`groq`** — Nosūtītais freeNote "30 RPM / 14.4K RPD" ir precīzs tikai llama-3.1-8b-instant. Lielākajai daļai citu modeļu (tostarp llama-3.3-70b-versatile) ir daudz zemāks 1K RPD vāciņš. Piezīmē nav norādīts konkrētam modelim…** Atrisināts 2026-09-02:** `freeNote` tagad ir rakstīts "Bezmaksas plāns: katra modeļa ierobežojumi (200 000 tokens/day vienam tērzēšanas modelim; skatiet console.groq.com/docs/rate-limits par RPM/RPD) — nav norādīts maksājuma veids." un katalogā ir iekļauti pieci 6M modeļi katram modelim (llama-3.3-70b — universāls, kas izņemts no bezmaksas līmeņa 2026. 08.16.) — skatiet [2026. 09.02. atkārtotās revīzijas piezīmi](#tldr--how-much-free-inference-does-omniroute-actually-aggregate).
+- **`huggingchat`** — Nosūtītais freeNote ("Bezmaksas LLM tērzēšana — nav nepieciešams abonements. Ir spēkā tarifu ierobežojumi.") ir daļēji precīzs, taču tajā ir ievērojami zemi norādīti ierobežojumi. Bezmaksas līmenis tagad darbojas ar 0,10 USD/…
+- **`huggingface`** — Ievērojami pievilkts. Nosūtītais freeNote ("Bezmaksas secinājums API tūkstošiem modeļu") nozīmēja unlimited/generous brīvu piekļuvi, taču no mid-2025 bezmaksas līmeņa maksimālais ierobežojums ir 0.10/month USD atkārtoti…
+- **`hyperbolic`** — Mūsu nosūtītajā freeNote ir rakstīts “1–5 ASV dolāru izmēģinājuma kredīti, reģistrējoties” — izmēģinājuma kredīta daļa 1 dolāra apmērā ir precīza, bet skaitlis “5 ASV dolāri” attiecas uz minimālo depozītu, kas nepieciešams, lai atbloķētu GPU nomu (nevis bezmaksas kredītus g…
+- **`iflytek`** — Katalogā ir rakstīts "Free Spark Lite modeļi" — tas kopumā ir precīzs. Tomēr pašreizējā realitāte ir daudz niansētāka: tikai Spark Lite ir bezmaksas (Max 100M marķiera piedāvājums bija vienreizējs piedāvājums, nevis atkārtots); …
+- **`inference-net`** — Nosūtītajā freeNote ir rakstīts "25 ASV dolāru bezmaksas kredīti, reģistrējoties, kā arī pētniecības dotācijas." Pašreizējā cenu lapā ir parādīti tikai 1 dolāra ikmēneša kredīti, bez pieminēšanas par 25 ASV dolāru reģistrēšanās bonusu vai pētniecības dotāciju…
+- **`jina-reader`** — Mūsu nosūtītais freeNote bija "(nav)", kas nav pareizi. Kopš izlaišanas Jina Reader ir publiski dokumentēts bezmaksas līmenis: bezatslēgas piekļuve ar ātrumu 20 RPM, kā arī 10 M vienreizēja marķiera piešķīruma ar bezmaksas API atslēgu. …
+- **`kiro`** — Katalogs nosūtīts freeNote "(nav)" —, bet Kiro ir dokumentēts, pastāvīgs bezmaksas līmenis 50 credits/month. Bezmaksas līmenis pastāv kopš Kiro publiskās izlaišanas (cenas tika formalizētas ~ 2025. gada oktobrī). Šis ir…
+- **`llm7`** — Likmes ierobežojumi ir palielinājušies, salīdzinot ar nosūtīto freeNote (20 RPM / 100 req/hr → 40 RPM / 200 req/hr). Pretenzija "nav nepieciešama reģistrācija" tagad ir novecojusi — Tagad ir nepieciešama bezmaksas marķieris no token.llm7.io (tho…
+- **`logfare`** — Logfare tika slēgts 2026. gada 17. decembrī: tās mājaslapā ir norādīts “Logfare ir slēgts” un ka “2026. gada 17. decembrī vietne un API aptumšojās”, un `GET /v1/models` tagad atgriež vienu `logfare/shut-down` kapakmens modeli. Pakalpojumu sniedzējs ir bijis** pilnībā noņemts** no kataloga (reģistrs, API atslēgas ieraksts, atklāšanas komplekts un bezmaksas modeļa katalogs); tā prefikss paliek `RUNTIME_RETIRED_PROVIDER_IDS` kā kapa piemineklis, lai novecojušas tapas neizdodas aizvērtas, nevis atgrieztos kombinācijā ar sufiksu vai rezerves pielāgoto mezglu — kas atbilst mirušā pakalpojuma noņemšanas precedentam (`phind`). Šī nav operatora noņemšana, tāpēc nav `REMOVED_PROVIDERS.md` ieraksta.
+- **`longcat`** — Publiskais preview/beta beidzās, un Flash modeļi tika pārtraukti; paliek tikai GA `LongCat-2.0`. Bezmaksas līmenis ir a** vienreizēja 10 miljonu marķiera dotācija** atbloķēts pēc konta reģistrēšanās +**KYC pārbaude** — tā dara** nē** atiestatīt katru dienu vai mēnesi. Papildus dotācijai ir jāmaksā pēc iespējas ātrāk.
+- **`mistral`** — Nosūtītais freeNote ("Bezmaksas eksperimenta līmenis: ierobežota piekļuve visiem modeļiem") ir virziena pareizs, taču nepietiekami novērtēts. Pašreizējā realitāte pievieno īpašus dokumentētus ierobežojumus: 2 RPM, 500K TPM, 1B marķieri/…
+- **`monsterapi`** — Piegādātajā freeNote ir rakstīts "Bezmaksas kredīti decentralizētam GPU secinājumam", kas ir daļēji precīzs. — ir vienreizējie izmēģinājuma kredīti, reģistrējoties. Tomēr atkārtotajam bezmaksas līmenim ir 0 credits/month…
+- **`morph`** — Nosūtītajā freeNote ir minēts "250K credits/month", kas atbilst pašreizējam kredīta sadalījumam; tomēr nozīmīgākais ierobežojums ir 200 requests/month, kas netika fiksēts oriģinālajā c…
+- **`muse-spark-web`** — Piegādātā freeNote ("Bezmaksas ar pieteikšanos — Meta AI platforma ar Llama modeļiem") kopumā ir precīza attiecībā uz pieteikšanās prasībām un Llama modeļa piekļuvi. Brīvā līmeņa savilkšana netika konstatēta; tas r…
+- **`nlpcloud`** — Nosūtītajā freeNote ir rakstīts “Izmēģinājuma kredīti jauniem kontiem”, kas nozīmē vienreizēju izmēģinājuma versiju. Patiesībā NLP Cloud bezmaksas līmenis ir periodisks ikmēneša bezmaksas plāns (10 000 requests/month), nevis izmēģinājuma kredīts…
+- **`nomic`** — Mūsu nosūtītajā freeNote ir rakstīts "Free Nomic Embed API" bez kvalifikācijas, kas nozīmē nepārtrauktu bezmaksas piekļuvi. Realitāte ir vienreizējs 1 miljona marķiera izmēģinājuma kredīts — pēc tam, kad šis marķiera budžets ir iztērēts, apmaksātas abonementus…
+- **`nous-research`** — Atkārtoti pārbaudīts 2026.10.15.: [Nous Portal Free plāns](https://portal.nousresearch.com/) piedāvā bezmaksas modeļus ar 0 $ ikmēneša kredītiem, taču nenodrošina bezmaksas piekļuvi Hermes-4-405B vai Hermes-4-70B. Abi nepārbaudītie ieraksti ir izslēgti no piegādātā bezmaksas kataloga. Tas nenorāda, ka Nousam nav bezmaksas modeļu. Tā kā #19562 tikai bezmaksas importēšana nolasa Nous reāllaika modeļu sarakstu tāpat kā SiliconFlow(#17028): modelis, kura reāllaika ID beidzas ar `:free`, tiek importēts kā bezmaksas, un skaidri apmaksāts karogs vai pozitīva cena tajā pašā ierakstā uzliek veto. Hermes-4 ir bezmaksas tikai tad, ja paša Nousa modeļu sarakstā tā ir atzīmēta.
+- **`nvidia`** — Abi aktīvie bezmaksas kataloga galapunkti (Gemma 4 31B un Nemotron 3.5 Super VL) ir klasificēti kā `recurring-uncapped`: [NVIDIA's FAQ](https://docs.api.nvidia.com/nim/docs/product) nodrošina izstrādātāju programmas dalībniekiem bezmaksas API piekļuvi prototipu veidošanai, un viņu modeļu lapās tiek reklamēti bezmaksas galapunkti. Nepieciešams konts un API atslēga. [Kataloga likmes ierobežojuma paziņojums](https://build.nvidia.com/search) publicē līdz 40 RPM un 10 000 requests/day, ņemot vērā modeļa un satiksmes ierobežojumus; tas nepublicē ciparu marķiera pielaidi. Nulles token/credit summas nozīmē neskaitāmu piekļuvi, nevis neierobežotu caurlaidspēju vai norēķinu garantiju. Izmēģinājuma lietošanas ierobežojumi paliek (`tos: caution`); izmēģinājuma noteikumi var atļaut kredītus. Atbrīvotā `openai/gpt-oss-120b` mantotā rinda tiek apstrādāta atsevišķi programmā [#18443](https://github.com/cheaper-inference/OmniRoute/pull/18443), un tā ir izslēgta no diviem iepriekš minētajiem aktīvajiem modeļiem.
+- **`ollama-cloud`** — Atkārtoti pārbaudīts 2026-11-09 (#19334): Ollama beidza savu bezmaksas līmeni un pārcēla visus mākoņa modeļus uz maksāšanas līdzdalības marķieri (https://ollama.com/pricing). Noņemts no brīvā līmeņa kataloga.
+- **`openrouter`** — RPD samazināts no 200 uz 50 nulles kredīta kontiem (RPM nemainīgs 20). Kataloga piezīme bija precīza attiecībā uz RPM, bet RPD tika pārspīlēta par 4 reizēm bāzes līmenim bez kredītiem.** Izpildlaika izsekošana (#6842)** : šī vairs nav tikai statiska piezīme — `open-sse/services/openrouterQuotaFetcher.ts` aptaujas `/api/v1/key` + `/api/v1/credits` par katras atslēgas kredīta cap/remaining/reset un daily/weekly/monthly USD tēriņiem, un `open-sse/services/openrouterFreeWindow.ts` lokāli izseko `:free` -model 50 vai 1000 dienā + 20 RPM atbildes logiem, kas `X-RateLimit-*` iepriekš 429s), parādījās Dashboard → Provider Quota.
+- **`phind`** — Phind tika slēgts 2026. gada 16. janvārī. Pakalpojumu sniedzējs tagad ir bijis** pilnībā noņemts** no kataloga (reģistrs, izpildītājs un gan tīmekļa sīkfailu, gan API atslēgas kataloga ieraksti) — kas atbilst mirušā pakalpojuma noņemšanas precedentam (#5246 Gemini CLI).
+- **`pollinations`** — daļēji atbilst — apgalvojums "nav nepieciešama API atslēga" joprojām ir patiesa anonīmai piekļuvei, taču katalogā freeNote nav norādīts, ka: (1) tiek piemēroti ātruma ierobežojumi (intervāla droseļvārsts ~ 1 req/6-15s anonīmai piekļuvei…
+- **`predibase`** — Nosūtītais freeNote ($ 25 bezmaksas izmēģinājuma kredīti, 30 dienu derīguma termiņš) joprojām atbilst pašreizējai dokumentācijai. Tomēr katalogā nav iekļauts vienlaicīgs 20 000 tokens/day bez servera ātruma ierobežojums, kas tiek piemērots visu laiku…
+- **`publicai`** — Nosūtītais freeNote ("Bezmaksas kopienas secinājumu līmenis") ir kopumā precīzs, taču tas nenovērtē specifiku: tagad ir dokumentēts 20 RPM ātruma ierobežojums. Netika atrasts būtisks savilkums; pakalpojums joprojām ir bezmaksas…
+- **`puter`** —** Pilnībā noņemts** no kataloga (reģistrs, izpildītājs, bezmaksas modeļa katalogs un API atslēgas ieraksts) pēc Putera īpašnieka (Nariman Jelveh) lūguma — skatiet iepriekš minēto mirušā pakalpojuma noņemšanas precedentu (`phind`).
+- **`qoder`** — Mūsu katalogā tiek piegādāts freeNote "(nav)", taču Qoder ir bezmaksas līmenis: kopienas izdevums ar neierobežotu pamata modeļa pabeigšanu (ikdienas ierobežojums, nenoteikts ierobežojums) un vienreizēju 14-day/300-credit Pr…
+- **`sambanova`** — Mūsu nosūtītajā piezīmē tika aprakstīts tikai vienreizējs 5 ASV dolāru kredīts (30 dienu derīguma termiņš). Pašreizējā realitāte ietver pastāvīgu periodisku bezmaksas līmeni ar dokumentētiem ātruma ierobežojumiem (20 RPM, 20 RPD, 200 TPD), kas pers…
+- **`sensenova`** — Mūsu nosūtītajā freeNote ir rakstīts "Bezmaksas SenseTime modeļi", kas ir neskaidrs, taču pareiza — bezmaksas piekļuve pastāv. Tomēr realitāte ir daudz niansētāka: bezmaksas piekļuve ir publiska beta versija ar ierobežotu laiku (Token…
+- **`serper-search`** — Nosūtītajā freeNote ir rakstīts "(nav)", kas ir daļēji precīzs. — nav atkārtota bezmaksas plāna — taču Serper piedāvā 2500 vienreizēju izmēģinājuma kredītu, reģistrējoties. Kataloga piezīme varētu būt precīzāka…
+- **`siliconflow`** — Atjaunināts 2026-10-18 (#17028): reģistrēšanās kredīts ir vienreizējs izmēģinājums, nevis atkārtots bezmaksas plāns. No statiskā bezmaksas kataloga ir noņemti desmit apmaksājami vadošie ID. Daži modeļi joprojām var būt atzīmēti kā bezmaksas SiliconFlow tiešsaistes modeļu katalogā; importa un bezmaksas emblēmai ir nepieciešami šie pierādījumi (jebkura pozitīva cena uzliek veto). Statiska neierobežota bezmaksas kvota netiek pieprasīta.
+- **`sparkdesk`** — Daļēji atbilst — piegādātajam freeNote "Free iFlytek Spark modeļi" ir precīzs, jo Spark Lite ir pastāvīgi bezmaksas, taču ir nepietiekami novērtēts ierobežojums (2 QPS katrai lietotnei ID) un pārspīlēts tvērums (tikai S…
+- **`stepfun`** — Nosūtītie freeNote "Free Step-2 modeļi" ir novecojuši. Step-2 LLM bezmaksas piekļuve vairs netiek piedāvāta; platforma ir pārgājusi uz Step 3.x modeļiem, pamatojoties uz maksas par marķieri bez bezmaksas LLM līmeņa. Tikai…
+- **`t3-web`** — Nosūtītais freeNote ir kopumā precīzs (ierobežota piekļuve modelim, Pro atbloķē 50 + modeļus par USD 8/month), taču tam trūkst divu galveno atjauninājumu: (1) bezmaksas līmenis tagad tiek atiestatīts katru dienu, nevis reizi mēnesī (mainīts aptuveni…
+- **`tavily-search`** — Katalogs piegādā freeNote "(nav)", kas nozīmē, ka nav bezmaksas līmeņa, taču Tavily piedāvā dokumentētu atkārtotu bezmaksas līmeni 1000 credits/month bez kredītkartes. Tas ir nozīmīgs diskrē…
+- **`tencent`** — Lielā mērā atbilst — piegādātais freeNote ("bezmaksas Hunyuan Lite modeļi") ir precīzs. Hunyuan-lite ir pastāvīgi bez maksas kopš 2024. gada maija, un tas ir pieejams arī no 2026. gada. Kataloga piezīmē ir zemāka informācija par…
+- **`together`** — Nosūtītajā piezīmē ir rakstīts "25 $ reģistrēšanās kredīti + 3 pastāvīgi bezmaksas modeļiem", taču Together tagad pieprasa vismaz 5 ASV dolāru kredīta iegādi un nepiedāvā bezmaksas izmēģinājuma versiju. Reģistrācijas kredīts $25 apmērā tika noņemts no kataloga (#12526). Pakalpojumu sniedzējs joprojām mitina ~ 80 pastāvīgi bezmaksas modeļus, taču ToS (4.3. sadaļas d) punkts) skaidri aizliedz Pakalpojumu pārsūtīšanu, izplatīšanu, tālākpārdošanu vai piedāvāšanu.
+- **`uncloseai`** — Lielā mērā atbilst — joprojām bez maksas bez reģistrācijas. Tomēr ToS (terms-of-use.html) precizē, ka pārmērīgas lietošanas gadījumā pastāv uz IP balstīta drosele, un aizliedz veidot konkurējošus ML pakalpojumus bez…
+- **`veoaifree-web`** — Nosūtītajā freeNote ir norādīts "6 requests/hour", taču pašlaik nekur vietnē veoaifree.com nav dokumentēts šāds skaidrs ierobežojums. Vietne pieprasa neierobežotu bezmaksas ģenerēšanu bez pieteikšanās. Norādītie modeļi…
+- **`voyage-ai`** — Nosūtītais freeNote “200 miljoni bezmaksas marķieru iegulšanai un pārkārtošanai” ir pareizs attiecībā uz marķieru skaitu, taču maldinošajā — nav norādīts, ka šī ir vienreizēja piešķiršana vienam kontam, nevis atkārtošanās…
+- **`yi`** — Nosūtītie freeNote "Free Yi-Light modeļi" atsaucas uz modeļa nosaukumu ("Yi-Light"), kas neparādās nevienā pašreizējā 01.AI dokumentācijā vai modeļu katalogā — neviens šāds modelis nav norādīts platformā.01.ai, …
 
 ---
 
 ## Glosārijs
 
-| Termins                  | Nozīme                                                                                        |
-| ------------------------ | --------------------------------------------------------------------------------------------- |
-| **RPM / RPD / RPH**      | Pieprasījumi minūtē / dienā / stundā                                                          |
-| **TPM / TPD**            | Tokeni minūtē / dienā                                                                         |
-| **Dokumentētais limits** | Pakalpojuma sniedzējs publicē skaidri noteiktu dienas/mēneša tokenu limitu (pamatots budžets) |
-| **Teorētiskie griesti**  | `rate-limit × 24/7 × 30d` — maksimums, nevis piešķirts budžets                                |
-| **Neirons**              | Cloudflare skaitļošanas vienība (~1 izvades tokens)                                           |
+| Termiņš                  | Nozīme                                                                                           |
+| ------------------------ | ------------------------------------------------------------------------------------------------ |
+| **RPM / RPD / RPH**      | Pieprasījumi minūtē / dienā / stundā                                                             |
+| **TPM / TPD**            | Žetoni minūtē / dienā                                                                            |
+| **Dokumentēta dotācija** | Pakalpojumu sniedzējs publicē skaidru daily/monthly marķiera ierobežojumu (aizsargājams budžets) |
+| **Teorētiskie griesti**  | `rate-limit × 24/7 × 30d` — maksimums, nevis piešķirts budžets                                   |
+| **Neirons**              | Cloudflare skaitļošanas vienība (~ 1 izvades marķieris)                                          |
 
-> Ģenerēts, pamatojoties uz katra pakalpojuma sniedzēja izpēti 2026-06-05. Atkārtoti palaidiet izpētes darbplūsmu (skatiet `_tasks/features-v3.8.12`), lai atjauninātu.
+> Ģenerēts no katra pakalpojumu sniedzēja pētījuma 2026. gada 6. jūnijā. Atkārtoti palaidiet izpētes darbplūsmu (skatiet `_tasks/features-v3.8.12`), lai atsvaidzinātu.

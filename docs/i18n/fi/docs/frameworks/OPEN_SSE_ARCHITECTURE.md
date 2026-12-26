@@ -34,25 +34,25 @@ open-sse/
 ├── types.d.ts            # Julkiset tyyppiviennit
 ├── package.json          # @omniroute/open-sse
 ├── config/               # Palveluntarjoajien määritykset, vakiot ja rekisterit
-├── executors/            # Palveluntarjoajakohtaiset HTTP-suorittimet (67 + base.ts/index.ts)
-├── handlers/             # Pyyntökäsittelijät (chatCore, responses jne.)
+├── executors/            # Palveluntarjoajakohtaiset HTTP-suorittimet (150 moduulia + base.ts/index.ts)
+├── handlers/             # Pyyntöjen käsittelijät (chatCore, responses jne.)
 ├── lib/                  # Sisäiset apuohjelmat
 ├── mcp-server/           # Model Context Protocol -palvelin
-├── services/             # Noin 298 palvelumoduulia
+├── services/             # ~298 palvelumoduulia
 ├── transformer/          # Responses API -muodon muunnin
-├── translator/           # Muotojen välinen käännös (OpenAI ↔ Claude ↔ Gemini)
+├── translator/           # Muotomuunnokset (OpenAI ↔ Claude ↔ Gemini)
 └── utils/                # Jaetut apuohjelmat (lokitus, virheet, suoratoisto jne.)
 ```
 
-### Moduulien lukumäärät
+### Moduulien määrät
 
 | Hakemisto | Tiedostot | Tarkoitus |
 | `executors/` | 167 | Palveluntarjoajakohtaiset HTTP-suorittimet (yhtenäistetty DefaultExecutor-tehtaan avulla) |
 | `handlers/` | 157 | Pyyntöjen aloituspisteet (chatCore, responses, embeddings) |
-| `services/` | ~536 | Reititys, välimuisti, nopeusrajoitus, päivitys jne. |
-| `translator/` | 56 | Muotojen muuntaminen (OpenAI ↔ Claude ↔ Gemini) |
+| `services/` | ~536 | Reititys, välimuisti, nopeusrajoitukset, päivitys jne. |
+| `translator/` | 56 | Muotomuunnokset (OpenAI ↔ Claude ↔ Gemini) |
 | `mcp-server/` | 44 | MCP-työkalut ja siirtomekanismit |
-| `utils/` | ~108 | Moduulien yhteiset apuohjelmat (lokitus, virheet, suoratoisto) |
+| `utils/` | ~108 | Poikkileikkaavat apuohjelmat (lokitus, virheet, suoratoisto) |
 | `config/` | ~339 | Palveluntarjoajien määritykset, vakiot ja rekisterit |
 
 ---
@@ -165,30 +165,30 @@ Kutsulokien artefaktit (jos käytössä) kirjoitetaan hakemistoon `${DATA_DIR}/c
 
 ---
 
-## Keskeisten tiedostojen syväanalyysi
+## Key Files Deep-Dive
 
 ### chatCore.ts (5977 riviä)
 
-**Pääasiallinen pyyntökäsittelijä**. Koostaan huolimatta sillä on selkeä rakenne:
+The** pääpyynnön käsittelijä** . Kokostaan huolimatta sillä on selkeä rakenne:
 
 ```ts
-// chatCore.ts-tiedoston pseudorakenne
+// Pseudo-structure of chatCore.ts
 export async function handleChat(request: NextRequest) {
-  // 1. Todennus + CORS
+  // 1. Auth + CORS
   await authenticateRequest(request);
   applyCorsHeaders(response);
 
-  // 2. Pyynnön rungon validointi
+  // 2. Body validation
   const body = await parseRequestBody(request);
 
-  // 3. Muodon tunnistus + muunnos
+  // 3. Format detection + translation
   const sourceFormat = detectFormat(request);
   const targetFormat = getTargetFormat(providerId);
   if (needsTranslation(sourceFormat, targetFormat)) {
     body = translateRequest(body, sourceFormat, targetFormat);
   }
 
-  // 4. Yhdistelmäreititys
+  // 4. Combo routing
   const targets = await resolveComboTargets(comboId, body);
   for (const target of targets) {
     try {
@@ -196,20 +196,20 @@ export async function handleChat(request: NextRequest) {
       await recordUsage(result);
       return result;
     } catch (err) {
-      // Jatka seuraavaan kohteeseen
+      // Continue to next target
     }
   }
 
-  // 5. Hätävararatkaisu
+  // 5. Emergency fallback
   return await emergencyFallback(body);
 }
 ```
 
-Vaikka kyseessä on yksi valtava funktio, se on järjestetty **kommentoituihin osioihin**, jotka vastaavat viisivaiheista käsittelyputkea.
+Huolimatta siitä, että se on yksi jättiläinen toiminto, se on järjestetty** kommentoineet osiot** että kartta 5-vaiheiseen putkilinjaan.
 
-### combo.ts (4456 koodiriviä)
+### combo.ts (4456 LOC)
 
-**Reititysmoottori**, joka muuntaa yhdistelmän järjestetyksi kohdeluetteloksi.
+The** reititysmoottori** joka ratkaisee yhdistelmän järjestetyille kohteille.
 
 ```ts
 // services/combo.ts
@@ -219,53 +219,58 @@ export async function handleComboChat(body, comboId): Promise<ChatResult> {
     try {
       return await handleSingleModel(target, body);
     } catch (err) {
-      log.warn("kohde epäonnistui, yritetään seuraavaa", { target, err });
+      log.warn("target failed, trying next", { target, err });
     }
   }
-  throw new ComboExhaustedError("Kaikki kohteet epäonnistuivat");
+  throw new ComboExhaustedError("All targets failed");
 }
 ```
 
-Tukee **19 reititysstrategiaa** (katso `src/shared/constants/routingStrategies.ts`):
+Tukee** 22 reititysstrategiaa** (katso `src/shared/constants/routingStrategies.ts`):
 
-| Strategia           | Toiminta                                                                                            |
-| ------------------- | --------------------------------------------------------------------------------------------------- |
-| `priority`          | Ensimmäisen kohteen asettava järjestetty luettelo                                                   |
-| `weighted`          | Todennäköisyyspohjainen valinta kohdekohtaisten painojen perusteella                                |
-| `round-robin`       | Kohteiden läpikäynti järjestyksessä vuorotellen                                                     |
-| `context-relay`     | Kontekstin siirtäminen kohteiden välillä                                                            |
-| `fill-first`        | Kiintiön täyttäminen ennen seuraavaan siirtymistä                                                   |
-| `p2c`               | Kahden vaihtoehdon menetelmä                                                                        |
-| `random`            | Tasainen satunnaisvalinta                                                                           |
-| `least-used`        | Valitsee kohteen, jota on käytetty viime aikoina vähiten                                            |
-| `cost-optimized`    | Halvin toimintakuntoinen kohde ensin                                                                |
-| `reset-aware`       | Huomioi palveluntarjoajan nollausjaksot                                                             |
-| `reset-window`      | Nollausjaksoihin perustuva reititys                                                                 |
-| `headroom`          | Eniten jäljellä olevaa kiintiövaraa ensin                                                           |
-| `strict-random`     | Aidosti tasainen satunnaisvalinta (ei laatupainotusta)                                              |
-| `auto`              | Käyttää 16 tekijän pisteytystä (`autoCombo/`)                                                       |
-| `lkgp`              | Viimeisin tunnetusti toimiva palveluntarjoaja ensin                                                 |
-| `context-optimized` | Sopii parhaiten pitkän kontekstin pyynnöille                                                        |
-| `fusion`            | Lähettää pyynnön rinnakkain paneelille ja yhdistää sitten vastaukset arvioijan avulla (`fusion.ts`) |
+| strategia           | Käyttäytyminen                                                                                                         |
+| ------------------- | ---------------------------------------------------------------------------------------------------------------------- |
+| `priority`          | Ensimmäinen kohde, tilattu luettelo                                                                                    |
+| `weighted`          | Todennäköisyys tavoitepainon mukaan                                                                                    |
+| `round-robin`       | Kierrä kohteiden läpi järjestyksessä                                                                                   |
+| `context-relay`     | Siirrä konteksti eri kohteiden välillä                                                                                 |
+| `fill-first`        | Täytä kiintiö ennen kuin siirryt seuraavaan                                                                            |
+| `p2c`               | Kahden valinnan voima                                                                                                  |
+| `random`            | Tuore sekoitus pyynnöstä                                                                                               |
+| `least-used`        | Valitse se, jolla on vähiten tallennettuja pyyntöjä                                                                    |
+| `cost-optimized`    | Alhaisin luettelon syöttöhinta ensin                                                                                   |
+| `reset-aware`       | Jäljellä oleva kiintiö + nollaa kiireellisyys                                                                          |
+| `reset-window`      | Kiintiöikkuna, joka nollautuu ensin                                                                                    |
+| `expiry-first`      | Käytä tili, jonka kiintiö vanhentuisi käyttämättä ensin                                                                |
+| `headroom`          | Suurin osa jäljellä olevasta kiintiötilasta ensin                                                                      |
+| `quota-weighted`    | Ohita loppuun käytetyt tilit ja nosta sitten jäljellä oleva kiintiö ÷ lennon aikana                                    |
+| `strict-random`     | Sekoitettu kansi: jokainen kohde kerran ennen toistoja                                                                 |
+| `auto`              | Käytä 16-tekijän pisteytystä (`autoCombo/`)                                                                            |
+| `lkgp`              | Viimeinen tunnettu hyvä palveluntarjoaja ensin                                                                         |
+| `context-optimized` | Suurin tunnettu konteksti-ikkuna ensin                                                                                 |
+| `cache-optimized`   | Valitse tili, joka todennäköisesti sisältää kehotteen etuliitettä välimuistissa                                        |
+| `fusion`            | Tuuleta paneeliin rinnakkain ja syntetisoi sitten tuomarin kautta (`fusion.ts`)                                        |
+| `pipeline`          | Ketjun askeleet — kunkin kohteen tulos syöttää seuraavan                                                               |
+| `jev`               | Osallistuminen: TypeSafe Jev myöntää, mitkä paremmuusjärjestykseen sijoitetut merkinnät suoritetaan; muuten tilauksesi |
 
-### base.ts (1170 koodiriviä)
+### base.ts (1170 LOC)
 
-**Abstrakti suorittaja**, jonka kaikki 107 suorittajaa laajentavat. Se sisältää seuraavat:
+The** abstrakti toimeenpanija** että jokainen suorittajaluokka ulottuu (suoraan tai `DefaultExecutor` ja muiden alaluokkien kautta). Se sisältää:
 
-- `buildUrl()` — URL-osoitteen oletusmuodostus (aliluokat korvaavat mukautettua toimintaa varten)
-- `buildHeaders()` — oletusotsakkeet (todennus, sisältötyyppi)
-- `transformRequest()` — oletusarvoisesti välittää pyynnön muuttamattomana
-- `execute()` — HTTP-pääsilmukka uudelleenyrityksineen, viiveen kasvatuksineen ja katkaisijoineen
+- `buildUrl()` — oletus URL -rakenne (alaluokat ohittavat mukautetun)
+- `buildHeaders()` — oletusotsikot (todennus, sisältötyyppi)
+- `transformRequest()` — -läpivienti oletuksena
+- `execute()` — HTTP :n pääsilmukka retry/backoff/breaker kanssa
 
 ```ts
 // open-sse/executors/default.ts
 export class DefaultExecutor extends BaseExecutor {
-  // Käsittelee kaikki OpenAI/Anthropic-yhteensopivat palveluntarjoajat
-  // Palveluntarjoajat rekisteröivät määritykset (URL, todennus, otsakkeet), mutta jakavat suorittajan logiikan
+  // Handles all OpenAI/Anthropic-compatible providers
+  // Providers register configurations (URL, auth, headers) but share executor logic
 }
 ```
 
-Palveluntarjoajakohtainen toiminta (todennusotsakkeet, perus-URL-osoite, versio-otsakkeet) määritetään palveluntarjoajarekisterin kautta erillisten suorittajaluokkien sijaan.
+Palveluntarjoajakohtainen toiminta (todennusotsikot, perus- URL, versiootsikot) määritetään toimittajarekisterin kautta, ei erillisten suoritusluokkien kautta.
 
 ````
 
@@ -273,88 +278,88 @@ Palveluntarjoajakohtainen toiminta (todennusotsakkeet, perus-URL-osoite, versio-
 
 ## Palvelut (117 moduulia)
 
-Palvelut ovat **kohdennettuja, yhden tarkoituksen moduuleja**, joita käsittelijät yhdistelevät. Pääkategoriat:
+Palvelut ovat** kohdennettuja, yksikäyttöisiä moduuleja** joita käsittelijät säveltävät. Suuret kategoriat:
 
-### Reititys ja yhdistelmät
+### Reititys ja yhdistelmä
 
-- `combo.ts` — yhdistelmäreititettyjen pyyntöjen aloituspiste
-- `services/autoCombo/` — 16 tekijän pisteytys, 8 automaattista reititysstrategiaa
-- `wildcardRouter.ts` — vastaa jokerimerkkireitteihin (`gpt-*`)
-- `modelFamilyFallback.ts` — T5:n malliperheen sisäinen varajärjestely
+- `combo.ts` — sisääntulopiste yhdistelmäreititetyille pyynnöille
+- `services/autoCombo/` — 16-kerroininen pisteytys, 8 automaattista reititysstrategiaa
+- `wildcardRouter.ts` — vastaa yleismerkkejä reittejä (`gpt-*`)
+- `modelFamilyFallback.ts` — T5 perheen sisäinen varavaihtoehto
 
-### Nopeusrajoitukset ja kiintiöt
+### Hintarajoitus ja kiintiö
 
-- `rateLimitManager.ts` — avain- ja palveluntarjoajakohtainen token bucket
-- `usage.ts` — käytön kirjaaminen
-- `quotaCache.ts` — muistissa olevat kiintiövedokset
+- `rateLimitManager.ts` — -merkkisäilö + avaimen tarjoajaa kohti
+- `usage.ts` — :n käytön tallennus
+- `quotaCache.ts` — muistikiintiön tilannekuvia
 
-### Tilit ja tunnukset
+### Tili ja tunnus
 
-- `tokenRefresh.ts` — OAuth-tunnuksen uusiminen 401-vastauksen yhteydessä
-- `accountFallback.ts` — vaihtaminen vaihtoehtoiseen tiliin
-- `sessionManager.ts` — monivaiheisen istunnon tila
+- `tokenRefresh.ts` — OAuth päivitä 401:ssä
+- `accountFallback.ts` — vaihtaa vaihtoehtoiselle tilille
+- `sessionManager.ts` — usean kierroksen istunnon tila
 
 ### Älykkyys
 
-- `intentClassifier.ts` — pyynnön tarkoituksen luokittelu
-- `taskAwareRouter.ts` — reititys tehtävätyypin mukaan
-- `thinkingBudget.ts` — päättelytokenien allokointi
-- `contextManager.ts` — reitityskontekstin lisääminen
+- `intentClassifier.ts` — luokittele pyyntötarkoitus
+- `taskAwareRouter.ts` — -reitti tehtävätyypin mukaan
+- `thinkingBudget.ts` — jakaa ajattelumerkkejä
+- `contextManager.ts` — lisää reitityskonteksti
 
-### Vikasietoisuus
+### Joustavuus
 
-- `resilience.ts` — uudelleenyritysten, viiveiden ja katkaisijoiden orkestrointi
-- `emergencyFallback.ts` — viimeisen keinon varajärjestely
-- `modelDeprecation.ts` — automaattinen reititys seuraajamalleihin
+- `resilience.ts` — uudelleenyritys, backoff, katkaisijaorkesteri
+- `emergencyFallback.ts` — viimeinen vaihtoehto
+- `modelDeprecation.ts` — automaattinen reitti seuraaviin malleihin
 
-### Tila
+### Osavaltio
 
-- `signatureCache.ts` — duplikaattien poisto pyynnön allekirjoituksen perusteella
-- `volumeDetector.ts` — kuorman vähentäminen
+- `signatureCache.ts` — dedup pyynnön allekirjoituksella
+- `volumeDetector.ts` — kuormanpoisto
 - `contextHandoff.ts` — istunnon serialisointi
 
-### Pakkaus
+### Puristus
 
 - `compression/` (alihakemisto) — täydellinen pakkausputki
-- 39 tiedostoa, jotka kattavat moottorit, sääntöpaketit ja sovittimet
+- 39 tiedostoa, jotka kattavat moottorit, sääntöpaketit, sovittimet
 
 ### Taidot
 
-- (käsitellään tiedostossa [SKILLS.md](./SKILLS.md))
+- (peitetty [SKILLS.md](./SKILLS.md) :lla)
 
 ### Muisti
 
-- (käsitellään tiedostossa [MEMORY.md](./MEMORY.md))
+- (peitetty [MEMORY.md](./MEMORY.md) :lla)
 
 ---
 
-## Suorittimet (yli 75 tiedostoa)
+## Toteuttajat (150 moduulia)
 
-Yksi tiedosto palveluntarjoajaa kohden. Ne kaikki laajentavat `BaseExecutor`-luokkaa ja korvaavat toisistaan poikkeavat osat.
+Useimmiten yksi tiedosto palveluntarjoajaa kohden. Kaikki toimeenpanijaluokat laajentavat `BaseExecutor` ja ohittavat sen, mikä eroaa; muut moduulit ovat palveluntarjoajakohtaisia avustajia (työkaluskeemat, fetch/TTS -sovittimet, quirk-käsittelijät).
 
 ### Yleiset mallit
 
-Palveluntarjoajat ratkaistaan `getExecutor(providerId)`-funktion avulla, joka palauttaa määritetyn suorittimen. OpenAI-/Anthropic-yhteensopivat palveluntarjoajat käyttävät `DefaultExecutor`-suoritinta (`executors/default.ts`). Palveluntarjoajakohtainen toiminta (perus-URL, todennusotsakkeet ja API-versio) määritetään hakemistossa `open-sse/config/providers/`, kun taas pyyntörungon muunnokset käsitellään hakemistossa `open-sse/translator/`.
+Palveluntarjoajat ratkaistaan `getExecutor(providerId)` kautta, joka palauttaa määritetyn suorittajan. OpenAI/Anthropic-compatible palveluntarjoajat käyttävät `DefaultExecutor` (`executors/default.ts`). Palveluntarjoajakohtainen toiminta (perus URL, todennusotsikot, API versio) määritetään `open-sse/config/providers/` ssä, kun taas pyyntöjen runkomuunnokset käsitellään `open-sse/translator/` ssa.
 
-**Mukautettu URL-osoite** asetetaan palveluntarjoajan määritysten kautta:
+**Mukautettu URL** asetetaan palveluntarjoajan määrityksillä:
 
 ```ts
-// Palveluntarjoajan määritys hakemistossa open-sse/config/providers/
+// Provider config in open-sse/config/providers/
 export default {
   id: "together",
   baseURL: "https://api.together.xyz/v1/chat/completions",
 }
 ````
 
-**Mukautettu todennus** käsitellään palveluntarjoajarekisterin todennusmääritysten kautta (API-avain, OAuth, otsakeprofiilit).
+**Muokattu todennus** käsitellään palveluntarjoajan rekisterin todennusmääritysten kautta (API -avain, OAuth, otsikkoprofiilit).
 
-**Mukautetut pyyntörungon** muunnokset (esimerkiksi Anthropicin tapa erottaa `system` kentästä `messages`) rekisteröidään palveluntarjoajakohtaisesti hakemistossa `open-sse/translator/`.
+**Mukautetun pyynnön runko** muunnokset (esim. Anthropic joka erottaa `system` n `messages` stä) rekisteröidään palveluntarjoajakohtaisesti `open-sse/translator/` ssä.
 
 ````
 
-### Suoritintehdas
+### The Executor Factory
 
-`executors/index.ts` vie `getExecutor(providerId)`-funktion:
+`executors/index.ts` exports `getExecutor(providerId)`:
 
 ```ts
 import { getExecutor } from "@omniroute/open-sse/executors";
@@ -366,7 +371,7 @@ const result = await executor.execute({
 });
 ````
 
-Ratkaisu kulkee `ExecutorRegistry`-rekisterin (`executors/registry.ts`) kautta: jokainen erikoistunut suoritin ilmoitetaan tiedoston `executors/index.ts` sisäänrakennetussa taulukossa ja rekisteröidään moduulin latauksen yhteydessä kutsulla `registerExecutor(alias, instance)`; `getExecutor()` tarkistaa rekisterin ja käyttää varavaihtoehtona muistiin tallennettua `DefaultExecutor`-suoritinta kaikille palveluntarjoajille, joilla ei ole erikoistunutta merkintää. Täydellinen alias → suoritin -vastaavuus määritellään golden-testissä `tests/unit/executor-map-golden.test.ts`.
+Resoluutio kulkee `ExecutorRegistry` (`executors/registry.ts`) kautta: jokainen erikoistunut suorittaja ilmoitetaan `executors/index.ts` :n sisäänrakennetussa taulukossa ja rekisteröidään `registerExecutor(alias, instance)` kautta moduulin kuormituksen yhteydessä; `getExecutor()` tarkistaa rekisterin ja palaa muistiin tallennettuun `DefaultExecutor` ään mille tahansa palveluntarjoajalle, jolla ei ole erityistä merkintää. Täydelle aliaksen → suorituskyvylle on tunnusomaista kultainen testi `tests/unit/executor-map-golden.test.ts`.
 
 ---
 
@@ -479,19 +484,19 @@ Se käsittelee seuraavat:
 
 ---
 
-## Määritykset
+## Kokoonpano
 
 `open-sse/config/` sisältää määrityskerroksen:
 
-| Tiedosto                      | Tarkoitus                                                       |
-| ----------------------------- | --------------------------------------------------------------- |
-| `providerRegistry.ts`         | Keskustelumallirekisteri 352 palveluntarjoajan luettelon päällä |
-| `providerModels.ts`           | Mallien aliakset ja muotojen vastaavuudet                       |
-| `constants.ts`                | Aikakatkaisut, rajat ja tilakoodit                              |
-| `defaultThinkingSignature.ts` | Clauden oletusarvoinen päättelyallekirjoitus                    |
-| `modelStrip.ts` (palveluissa) | Palveluntarjoajakohtainen kenttien poistaminen                  |
+| Tiedosto                      | Tarkoitus                                             |
+| ----------------------------- | ----------------------------------------------------- |
+| `providerRegistry.ts`         | Chat-mallirekisteri 541-palveluntarjoajan luettelossa |
+| `providerModels.ts`           | Mallialiakset, muotojen kartoitus                     |
+| `constants.ts`                | Aikakatkaisut, rajat, tilakoodit                      |
+| `defaultThinkingSignature.ts` | Oletusarvoinen Claude ajatteleva allekirjoitus        |
+| `modelStrip.ts` (palveluissa) | Palveluntarjoajakohtainen kentän kuorinta             |
 
-### Palveluntarjoajarekisterin skeema
+### Palveluntarjoajan rekisterikaavio
 
 ```ts
 interface ProviderConfig {
@@ -506,7 +511,7 @@ interface ProviderConfig {
 }
 ```
 
-Moduulin latauksen yhteydessä suoritettava Zod-validointi varmistaa, että kaikki palveluntarjoajien määritykset ovat kelvollisia.
+Zod tarkistus moduulin latauksen yhteydessä varmistaa, että kaikki palveluntarjoajan asetukset ovat kelvollisia.
 
 ---
 

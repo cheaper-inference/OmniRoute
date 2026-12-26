@@ -99,37 +99,37 @@ Pour chaque combo :
 
 ---
 
-## API de contrôle d’état
+## Bilan de santé API
 
-OmniRoute expose **deux** surfaces HTTP de contrôle d’état. Elles ne sont pas interchangeables pour les orchestrateurs.
+OmniRoute expose** deux** surfaces de santé HTTP. Ils ne sont pas interchangeables pour les orchestrateurs.
 
-| Chemin                       | Objectif                                                                              | Coût                                          | Utilisation                                                                                 |
-| ---------------------------- | ------------------------------------------------------------------------------------- | --------------------------------------------- | ------------------------------------------------------------------------------------------- |
-| `GET /healthz`               | Vivacité/disponibilité du cycle de vie (`ok` / `starting` / `stopping`)               | Négligeable (indicateur de phase uniquement)  | **Disponibilité** Kubernetes ; **vivacité** souple si HTTP est indispensable                |
-| `GET /api/monitoring/health` | Résumé approfondi du système et des fournisseurs (BDD, tas, décompte du catalogue, …) | Élevé (travail synchrone de BDD/surveillance) | Tableaux de bord, contrôles approfondis de type blackbox, contrôle d’état intégré de Docker |
+| Chemin                       | But                                                                              | Poids                                                | Utiliser pour                                                                                       |
+| ---------------------------- | -------------------------------------------------------------------------------- | ---------------------------------------------------- | --------------------------------------------------------------------------------------------------- |
+| `GET /healthz`               | Cycle de vie liveness/readiness (`ok` / `starting` / `stopping`)                 | Trivial (indicateur de phase uniquement)             | Kubernetes** préparation** ; doux** vivacité** si vous devez utiliser HTTP                          |
+| `GET /api/monitoring/health` | Résumé du fournisseur + du système approfondi (DB, tas, nombre de catalogues, …) | Lourd (synchronisation DB / travail de surveillance) | Tableaux de bord, vérifications approfondies de la boîte noire, contrôle de santé intégré de Docker |
 
-> **Remarque :** Les matrices d’état des fournisseurs, les problèmes de pilote automatique, les moniteurs de quotas, l’état des jetons et les détails de latence au-delà de `/api/monitoring/health` sont disponibles via l’**outil MCP** `observability_snapshot` ou les pages du **tableau de bord** — il n’existe aucune route REST dédiée pour ces éléments.
+> **Note:** Les matrices de santé des fournisseurs, les problèmes de pilote automatique, les moniteurs de quotas, la santé des jetons et les détails de latence au-delà `/api/monitoring/health` sont disponibles via le** outil MCP** `observability_snapshot` ou le** tableau de bord** pages — il n'y a pas de routes REST dédiées pour celles-ci.
 
-Les deux routes s’exécutent dans la **même boucle d’événements Node** que le traitement des requêtes. Un chemin limité par le processeur (traitement d’un catalogue volumineux par `GET /v1/models`, compression de contexte long/comptage des jetons) peut retarder **tous** les gestionnaires HTTP, y compris `/healthz`. Une boucle d’événements occupée ≠ un processus mort. Il est préférable de corriger la tâche qui monopolise les ressources ; le réglage des sondes ne fait que réduire les arrêts intempestifs.
+Les deux itinéraires circulent sur le** même boucle d'événements de nœud** comme traitement des demandes. Un chemin lié au processeur (travail de catalogue `GET /v1/models` volumineux, compression de contexte long/comptage de jetons) peut retarder** tous** gestionnaires HTTP, y compris `/healthz`. Processus ≠ occupé en boucle d'événements mort. Préférez réparer le porc; Le réglage de la sonde ne fait que réduire les fausses victimes.
 
-### Sonde légère pour orchestrateur
+### Sonde orchestrateur légère
 
 ```bash
 GET /healthz
-# ou HEAD /healthz
+# or HEAD /healthz
 ```
 
-- **200** + corps `ok` lorsque la phase du cycle de vie du serveur est prête
-- **503** + `starting` / `stopping` pendant le démarrage ou l’arrêt
-- Implémentation : `src/app/healthz/route.ts` (aucune interrogation de la BDD)
+- **200** + body `ok` lorsque la phase du cycle de vie du serveur est prête
+- **503** + `starting` / `stopping` pendant le démarrage ou l'arrêt
+- Implémentation : `src/app/healthz/route.ts` (pas de ping DB )
 
-### État du système (approfondi)
+### Santé du système (profonde)
 
 ```bash
 GET /api/monitoring/health
 ```
 
-Réponse :
+Réponse:
 
 ```json
 {
@@ -153,39 +153,35 @@ Réponse :
 }
 ```
 
-#### `credentialHealth` : cache des sondes ou `test_status` SQLite
+#### `credentialHealth`: cache-sonde vs SQLite `test_status`
 
-`GET /api/monitoring/health` → `credentialHealth` correspond à la **jauge en mémoire du cache des sondes**, et non à une extraction en direct de `provider_connections.test_status`. Après #12532, le chemin de requête lit uniquement `getCachedCredentialHealthSummary()` ; des sondes en arrière-plan actualisent le cache hors de la boucle d’événements.
+`GET /api/monitoring/health` → `credentialHealth` est le** jauge de cache de sonde en mémoire** , pas un live dump de `provider_connections.test_status`. Après #12532 le chemin de la requête lit uniquement `getCachedCredentialHealthSummary()` ; les sondes en arrière-plan actualisent le cache de la boucle d'événements.
 
-| Couche                          | Emplacement                                                           | Signification                                                                                                                                                                                                                     |
+| Couche                          | Où                                                                    | Ce que cela signifie                                                                                                                                                                                                              |
 | ------------------------------- | --------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Jauge du cache des sondes       | `credentialHealth.total` / `healthy` / `failed` / `unknown` / `stale` | Derniers résultats des sondes d’état des identifiants encore conservés dans la mémoire du processus. `source` vaut toujours `probe-cache`.                                                                                        |
-| Détails des connexions en échec | `credentialHealth.failedConnections`                                  | Présent **uniquement lorsque `failed > 0`**. Liste limitée de lignes du cache avec `status=error` (`connectionId`, `status`, `lastError` / `lastErrorType` assainis). `failedOmitted` est défini lorsque la liste a été tronquée. |
-| État persistant SQLite          | `credentialHealth.staleDbNonOkCount`                                  | Nombre de lignes de connexion **actives** (`is_active=1`) dont le `test_status` persistant est une valeur non valide connue (`error`, `expired`, `credits_exhausted`, `banned`, `deactivated`, `unavailable`).                    |
+| Jauge de cache de sonde         | `credentialHealth.total` / `healthy` / `failed` / `unknown` / `stale` | Les derniers résultats de la sonde d’intégrité des informations d’identification sont toujours conservés dans la mémoire du processus. `source` est toujours `probe-cache`.                                                       |
+| Détails de la connexion échouée | `credentialHealth.failedConnections`                                  | Présent** seulement quand `failed > 0`** . Liste limitée de lignes de cache avec `status=error` (`connectionId`, `status`, sanitized `lastError` / `lastErrorType`). `failedOmitted` est défini lorsque la liste a été plafonnée. |
+| statut collant SQLite           | `credentialHealth.staleDbNonOkCount`                                  | Nombre de** actif** (`is_active=1`) lignes de connexion dont `test_status` persistant est un non-ok connu (`error`, `expired`, `credits_exhausted`, `banned`, `deactivated`, `unavailable`).                                      |
 
-Les deux couches peuvent volontairement diverger :
+Les deux couches peuvent volontairement être en désaccord :
 
-- Jauge `failed=0` alors que `staleDbNonOkCount>0` — SQLite contient encore un
-  `test_status` persistant (par exemple `expired` ou `credits_exhausted`) que le
-  dernier instantané du cache des sondes ne comptabilise pas comme `status=error`.
-- Jauge `failed>0` alors que SQLite semble sain — une sonde récente a échoué et
-  son résultat est mis en cache ; la ligne de BDD n’a pas été mise à jour ou a
-  été effacée ultérieurement.
+- Jaugez `failed=0` tandis que `staleDbNonOkCount>0` — SQLite a toujours un `test_status` collant (par exemple `expired` ou `credits_exhausted`) que le dernier instantané du cache de sonde ne compte pas comme `status=error`.
+- Jaugez `failed>0` pendant que SQLite semble sain. — une sonde récente a échoué et est mise en cache ; la ligne DB n'a pas été mise à jour ou a été effacée ultérieurement.
 
-Ne déclenchez pas d’alerte uniquement à partir de `provider_connections.test_status` lors de la collecte de ce point de terminaison. Utilisez `failed` + `failedConnections` pour les échecs de sondes en direct, et `staleDbNonOkCount` lorsque vous avez besoin du nombre d’états persistants.
+N'alertez pas uniquement sur `provider_connections.test_status` lors de la suppression de ce point de terminaison. Utilisez `failed` + `failedConnections` pour les échecs de sonde en direct et `staleDbNonOkCount` lorsque vous avez besoin du nombre de statuts persistants.
 
-### Recommandations pour les sondes Kubernetes
+### Recommandations de la sonde Kubernetes
 
-OmniRoute est un **processus Node unique** (une seule boucle d’événements). Le `HEALTHCHECK` Docker standard cible la route légère `/healthz`. `/api/monitoring/health` est **trop coûteuse** pour les intervalles de contrôle de vivacité de kubelet.
+OmniRoute est un** processus à nœud unique** (une boucle d'événement). Le stock Docker `HEALTHCHECK` cible `/healthz` léger. `/api/monitoring/health` est** trop lourd** pour les intervalles de vivacité de kubelet.
 
-| Sonde               | Cible recommandée                                                                                    | Remarques                                                                                                                                                                                                                                                                                                                                                                                                                                                               |
-| ------------------- | ---------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| **Démarrage**       | HTTP `GET /healthz` avec un `failureThreshold` élevé (ou un `startPeriod` long)                      | Le démarrage à froid et la migration SQLite peuvent prendre plus de quelques secondes                                                                                                                                                                                                                                                                                                                                                                                   |
-| **Disponibilité**   | HTTP `GET /healthz`                                                                                  | Cycle de vie `ok` / `starting` / `stopping` (200 ou 503). La sonde reste instable si la boucle est bloquée par le CPU. Un **code 200 obtenu après plusieurs secondes n'indique pas un état sain** (#10303) — cela signifie que la boucle d'événements a été privée de ressources avant l'exécution du gestionnaire de 3 octets                                                                                                                                          |
-| **Activité**        | HTTP `GET /livez`, **ou TCP** sur le port principal du service (`PORT`, valeur par défaut : `20128`) | `/livez` indique uniquement que le processus est actif (toujours 200 si le gestionnaire s'exécute). Il partage néanmoins la boucle d'événements — occupé ≠ mort, et il ne détecte pas mieux qu'une sonde TCP la privation de ressources de la boucle d'événements (#10303). Préférez **TCP** si les sondes HTTP expirent sous la charge du catalogue ou de la compression ; dans les deux cas, ne tuez **pas** le pod lors de courts blocages de la boucle d'événements |
-| **État approfondi** | `GET /api/monitoring/health` depuis un outil de vérification externe                                 | Ne convient pas à la `livenessProbe` du kubelet ni à une `readinessProbe` exécutée à intervalles rapprochés                                                                                                                                                                                                                                                                                                                                                             |
+| Sonde              | Cible recommandée                                                                            | Remarques                                                                                                                                                                                                                                                                                                                                                                                                               |
+| ------------------ | -------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| **Démarrer**       | HTTP `GET /healthz` avec un long `failureThreshold` (ou grand `startPeriod`)                 | La migration + SQLite au démarrage à froid peut dépasser quelques secondes                                                                                                                                                                                                                                                                                                                                              |
+| **Préparation**    | HTTP `GET /healthz`                                                                          | Cycle de vie `ok` / `starting` / `stopping` (200 contre 503). Batte toujours si la boucle est bloquée par le processeur. UN** 200 en plusieurs secondes n'est pas sain** (#10303) — cela signifie que la boucle d'événements a été affamée avant l'exécution du gestionnaire de 3 octets                                                                                                                                |
+| **Vivacité**       | HTTP `GET /livez`,** ou TCP** sur le port de service principal (`PORT`, `20128` par défaut ) | `/livez` est uniquement actif sur le processus (toujours 200 si le gestionnaire s'exécute). Il partage toujours la boucle d'événements — occupé ≠ mort, et il ne détecte pas mieux la famine de la boucle d'événements (#10303) que TCP. Préférer**TCP** si les sondes HTTP expirent sous la charge catalog/compression ; faire** pas** tuez le pod lors de courts décrochages en boucle d'événements dans les deux cas |
+| **Santé profonde** | `GET /api/monitoring/health` à partir d'un vérificateur externe                              | Pas pour kubelet `livenessProbe` / serré `readinessProbe`                                                                                                                                                                                                                                                                                                                                                               |
 
-Exemple de configuration (ajustez les seuils en fonction de votre démarrage à froid et de la charge de compression) :
+Exemple de forme (ajustez les seuils à votre charge de démarrage à froid et de compression) :
 
 ```yaml
 ports:
@@ -211,27 +207,58 @@ livenessProbe:
   periodSeconds: 10
   timeoutSeconds: 3
   failureThreshold: 6
-  # Lors d'un blocage de la boucle d'événements, la requête HTTP vers /livez
-  # peut tout de même expirer. TCP constitue l'alternative prudente :
+  # Under event-loop stall HTTP /livez can still time out. TCP is the
+  # conservative alternative:
   # tcpSocket:
   #   port: http
 ```
 
-Ne configurez **pas** la sonde d'**activité** du kubelet pour qu'elle pointe vers `/api/monitoring/health`. Ce chemin effectue de véritables opérations de base de données et de surveillance, et générera des faux positifs sous charge.
+**Ne pas** point de Kubelet** vivacité** chez `/api/monitoring/health`. Ce chemin fait un vrai travail DB/monitoring et donnera des faux positifs sous charge.
 
-Voir aussi : [#10052](https://github.com/diegosouzapw/OmniRoute/issues/10052) (sondes lorsque la boucle d'événements est occupée), [#9685](https://github.com/diegosouzapw/OmniRoute/issues/9685) / [#10055](https://github.com/diegosouzapw/OmniRoute/pull/10055) (tarification du catalogue monopolisant les ressources), [#10117](https://github.com/diegosouzapw/OmniRoute/issues/10117) (comptage des jetons de compression monopolisant les ressources).
+Connexes : [#10052](https://github.com/cheaper-inference/OmniRoute/issues/10052) (sonde pendant que la boucle d'événements est occupée), [#9685](https://github.com/cheaper-inference/OmniRoute/issues/9685) / [#10055](https://github.com/cheaper-inference/OmniRoute/pull/10055) (porc de tarification du catalogue), [#10117](https://github.com/cheaper-inference/OmniRoute/issues/10117) (porc du nombre de jetons de compression).
 
-### Traitement facultatif du chemin de requête (mémoire, compétences, actualisation des jetons)
+### systemd watchdog (boucle d'événements gelée)
 
-L'extraction de la mémoire, l'injection des compétences et l'actualisation des jetons OAuth partagent la **boucle d'événements Node principale** avec `/healthz`. Ce sont des fonctionnalités activables depuis le tableau de bord (`memoryEnabled`, `skillsEnabled`), et non un pool de workers. Consultez [Environnement — coût pour la boucle d'événements](../reference/ENVIRONMENT.md#event-loop-cost-of-memory-skills-and-token-refresh-10349).
+Sur un hôte systemd, OmniRoute indique au gestionnaire de services quand il est prêt et continue de lui envoyer une requête ping, de sorte qu'un serveur dont la boucle d'événements est bloquée est tué et redémarré au lieu de rester actif et silencieux. Les pings proviennent de la propre boucle d'événements du serveur : lorsqu'il se bloque, ils s'arrêtent et systemd redémarre le service une fois que `WatchdogSec` s'est écoulé sans aucun.
 
-### État des fournisseurs
+[`omniroute autostart enable`](../../bin/cli/tray/autostart.mjs) écrit déjà une unité utilisateur avec cela. Une unité que vous écrivez vous-même (la valeur par défaut `Type=simple`) n'a pas de chien de garde, alors ajoutez ces lignes à sa section `[Service]` :
 
-> **Aucun point de terminaison REST.** Les données sur l'état des fournisseurs sont disponibles via l'outil MCP `observability_snapshot` ou la page `/dashboard/providers` du tableau de bord.
+```ini
+[Service]
+Type=notify
+NotifyAccess=all
+WatchdogSec=180
+TimeoutStartSec=300
+```
+
+L'unité générée définit `Restart=on-failure`, donc ajoutez également cette ligne — sans cela, le chien de garde tue uniquement le service bloqué au lieu de le redémarrer.
+
+- `Type=notify`: le service est "démarré" lorsque le serveur envoie `READY=1`, pas lorsque le processus se termine. `TimeoutStartSec` limite un démarrage lent.
+- `NotifyAccess=all`: les pings sont envoyés par le processus serveur, qui est un enfant du superviseur `omniroute serve`.
+- `WatchdogSec`: les pings sont émis toutes les 60 secondes, alors utilisez** 120 ou plus** . Des valeurs plus petites redémarreraient un serveur sain.
+- Exécutez `omniroute serve` au premier plan. `--daemon` détache le serveur du groupe de contrôle de l'unité et la prise de contact de notification ne se termine jamais.
+
+Vérifiez qu'il est actif après un redémarrage :
+
+```bash
+systemctl --user show omniroute -p WatchdogUSec -p WatchdogTimestamp
+```
+
+`WatchdogUSec` affiche le délai configuré et `WatchdogTimestamp` avance toutes les minutes. Un redémarrage provoqué par le chien de garde est enregistré sous la forme `Result=watchdog`. Pour désactiver les pings tout en gardant l'unité telle quelle, définissez `OMNIROUTE_DISABLE_SD_NOTIFY=1`; sans `NOTIFY_SOCKET` (terminal, Docker, Electron, Windows) rien n'est envoyé.
+
+Le chien de garde vérifie uniquement que la boucle d'événements continue de fonctionner. Un serveur lent mais qui tourne toujours n'est pas redémarré.
+
+### Travail facultatif sur le chemin de requête (mémoire, compétences, actualisation des jetons)
+
+L'extraction de mémoire, l'injection de compétences et l'actualisation du jeton OAuth partagent le** boucle d'événement du nœud principal** avec `/healthz`. Il s'agit de fonctionnalités permettant de basculer sur le tableau de bord (`memoryEnabled`, `skillsEnabled`), et non d'un pool de tâches. Voir [Coût de la boucle d'événement de l'environnement —](../reference/ENVIRONMENT.md#event-loop-cost-of-memory-skills-and-token-refresh-10349).
+
+### Santé du prestataire
+
+> **Aucun point de terminaison REST.** Les données sur la santé du fournisseur sont disponibles via l'outil MCP `observability_snapshot` ou la page `/dashboard/providers` du tableau de bord.
 
 ### Détails du fournisseur
 
-> **Aucun point de terminaison REST.** Les détails de chaque fournisseur sont disponibles via la page `/dashboard/providers` du tableau de bord.
+> **Aucun point de terminaison REST.** Les détails par fournisseur sont disponibles via la page `/dashboard/providers` du tableau de bord.
 
 ---
 

@@ -1,5 +1,13 @@
 "use client";
 import { useTranslations } from "next-intl";
+import {
+  Table,
+  TableBody,
+  TableCell,
+  TableHead,
+  TableHeader,
+  TableRow,
+} from "@omniroute/ui-kit/table";
 import type { EncoderComparison } from "./compressionFlowModel";
 
 const fmt = (n: number) => n.toLocaleString("en-US");
@@ -18,42 +26,48 @@ export function EncoderComparisonTable({ comparison }: { comparison: EncoderComp
   ].sort((a, b) => (a.size?.tokens ?? Infinity) - (b.size?.tokens ?? Infinity));
 
   return (
-    <section data-testid="encoder-comparison" className="rounded border p-2 text-xs">
+    <section data-testid="encoder-comparison" className="rounded border border-border p-2 text-xs">
       <header className="mb-1 font-semibold">
         {t("encoderComparison", { count: comparison.arraysCompared })}{" "}
         <span data-testid="encoder-winner" className="font-mono">
           {t("encoderWinner", { winner: comparison.winner })}
         </span>
       </header>
-      <table className="w-full font-mono">
-        <thead>
-          <tr className="text-left text-muted-foreground">
-            <th>{t("encoder")}</th>
-            <th>{t("bytes")}</th>
-            <th>{t("tokensCl100k")}</th>
-          </tr>
-        </thead>
-        <tbody>
+      <Table
+        persistentScrollbars={false}
+        scrollLabel={t("encoderComparison", { count: comparison.arraysCompared })}
+        variant="plain"
+        density="compact"
+        className="min-w-0"
+      >
+        <TableHeader>
+          <TableRow>
+            <TableHead>{t("encoder")}</TableHead>
+            <TableHead>{t("bytes")}</TableHead>
+            <TableHead>{t("tokensCl100k")}</TableHead>
+          </TableRow>
+        </TableHeader>
+        <TableBody>
           {rows.map((r) => (
-            <tr key={r.key} className={r.key === comparison.winner ? "font-bold" : ""}>
-              <td>
+            <TableRow key={r.key} className={r.key === comparison.winner ? "font-semibold" : ""}>
+              <TableCell>
                 {r.label}
                 {r.key === comparison.winner ? " ✓" : ""}
-              </td>
+              </TableCell>
               {r.size ? (
                 <>
-                  <td>{fmt(r.size.bytes)}</td>
-                  <td>{fmt(r.size.tokens)}</td>
+                  <TableCell>{fmt(r.size.bytes)}</TableCell>
+                  <TableCell>{fmt(r.size.tokens)}</TableCell>
                 </>
               ) : (
-                <td colSpan={2} data-testid="encoder-toon-na">
+                <TableCell colSpan={2} data-testid="encoder-toon-na">
                   n/a
-                </td>
+                </TableCell>
               )}
-            </tr>
+            </TableRow>
           ))}
-        </tbody>
-      </table>
+        </TableBody>
+      </Table>
     </section>
   );
 }

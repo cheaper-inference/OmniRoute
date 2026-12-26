@@ -43,37 +43,37 @@ omniroute configure codex                # ← रिमोट कॅटलॉ�
 
 ---
 
-## कनेक्ट करणे
+## जोडत आहे
 
 ### व्यवस्थापन पासवर्डसह (बूटस्ट्रॅप)
 
 ```bash
 omniroute connect 192.168.0.15
-# http://192.168.0.15:20128 साठी व्यवस्थापन पासवर्ड: ********
-# ✔ http://192.168.0.15:20128 शी कनेक्ट झाले — संदर्भ '192.168.0.15' (व्याप्ती: admin)
+# Management password for http://192.168.0.15:20128: ********
+# ✔ Connected to http://192.168.0.15:20128 — context '192.168.0.15' (scope: admin)
 ```
 
-पासवर्ड प्रवाह डीफॉल्टनुसार **admin** टोकन जारी करतो (तुमच्याकडे पासवर्ड असल्याने
-तुमच्याकडे आधीपासूनच पूर्ण नियंत्रण असते). `--scope` वापरून व्याप्ती कमी करा:
+पासवर्ड फ्लो mints an** प्रशासक** डीफॉल्टनुसार टोकन (तुम्ही पासवर्ड धरून ठेवता, त्यामुळे तुमच्याकडे आधीच पूर्ण नियंत्रण आहे). `--scope` सह डाउनस्कोप:
 
 ```bash
 omniroute connect 192.168.0.15 --scope write
 ```
 
-पर्याय: `--port <p>` (होस्टमध्ये पोर्ट नसताना), `--name <ctx>` (संदर्भाचे नाव),
-`--scope read|write|admin`. संपूर्ण URL जसेच्या तसे वापरले जाते:
-`omniroute connect https://omni.example.com`.
+पर्याय: `--port <p>` (जेव्हा होस्टकडे काहीही नसते), `--name <ctx>` (संदर्भ नाव), `--scope read|write|admin`. पूर्ण URL असा सन्मानित केला जातो: `omniroute connect https://omni.example.com`.
 
-### पूर्वनिर्मित टोकनसह
+जेव्हा सर्व्हरने डॅशबोर्ड द्वि-घटक प्रमाणीकरण सक्षम केले असते (सेटिंग्ज → सुरक्षा), तेव्हा एकटा पासवर्ड नाकारला जातो: CLI नंतर ऑथेंटिकेटर ॲप (किंवा पुनर्प्राप्ती कोड) कडून कोड विचारतो. गैर-परस्परसंवादी वापरासाठी `--totp <code>` सह समोरून पास करा.
 
-डॅशबोर्डमध्ये (किंवा `omniroute tokens create` वापरून) व्याप्ती-नियंत्रित टोकन तयार करा आणि
-ते पेस्ट करा — पासवर्डची आवश्यकता नाही:
+पासवर्डचा प्रवाह डॅशबोर्डच्या साइन-इन धोरणाचे अनुसरण करतो. जेव्हा OIDC हा एकमेव साइन-इन मार्ग असतो, किंवा फक्त-पासकी लॉगिन चालू असतो, तेव्हा `omniroute connect` ला `403` सह डॅशबोर्ड पासवर्ड लॉगिनप्रमाणेच नकार दिला जातो; पासकी-ओन्ली मोडमध्ये ते अजूनही होस्टमधूनच कार्य करते. त्याऐवजी पूर्व-व्युत्पन्न टोकन वापरा (पुढील विभाग).
+
+### पूर्व-व्युत्पन्न टोकनसह
+
+डॅशबोर्डमध्ये (किंवा `omniroute tokens create` सह) एक स्कोप केलेले टोकन व्युत्पन्न करा आणि ते पेस्ट करा — पासवर्डची आवश्यकता नाही:
 
 ```bash
 omniroute connect 192.168.0.15 --key oma_live_xxxxxxxx
 ```
 
-CLI `GET /api/cli/whoami` द्वारे ते प्रमाणित करते आणि सक्रिय संदर्भ म्हणून जतन करते.
+CLI ते `GET /api/cli/whoami` द्वारे प्रमाणित करते आणि सक्रिय संदर्भ म्हणून जतन करते.
 
 ---
 
@@ -193,49 +193,36 @@ ssh -L 20128:127.0.0.1:20128 user@your-vps
 
 ---
 
-## रिमोट इंस्टॉलवर Codex / Grok कनेक्ट करणे (स्थिर-लूपबॅक प्रोव्हायडर्स)
+## रिमोट इन्स्टॉलवर Codex / Grok कनेक्ट करत आहे (फिक्स्ड-लूपबॅक प्रदाते)
 
-Codex, xAI (`xai-oauth`) आणि Grok CLI (`grok-cli`) त्यांच्या अपस्ट्रीम OAuth अॅपमध्ये एक **स्थिर** लूपबॅक
-`redirect_uri` नोंदवतात. OmniRoute ते बदलू शकत नाही — प्रोव्हायडर नेहमी ब्राउझरला त्याच हार्डकोड केलेल्या पत्त्यावर परत पाठवतो:
+Codex, xAI (`xai-oauth`) आणि Grok CLI (`grok-cli`) नोंदणी करा** निश्चित** त्यांच्या अपस्ट्रीम OAuth ॲपसह लूपबॅक `redirect_uri`. OmniRoute ते बदलू शकत नाही — प्रदाता नेहमी ब्राउझरला त्याच हार्डकोड पत्त्यावर परत पाठवतो:
 
-| प्रोव्हायडर | प्रोव्हायडर ज्या स्थिर कॉलबॅककडे रीडायरेक्ट करतो |
-| ----------- | ------------------------------------------------ |
-| `codex`     | `http://localhost:1455/auth/callback`            |
-| `xai-oauth` | `http://127.0.0.1:56121/callback`                |
-| `grok-cli`  | `http://127.0.0.1:56122/callback`                |
+| प्रदाता     | प्रदाता पुनर्निर्देशित करतो निश्चित कॉलबॅक |
+| ----------- | ------------------------------------------ |
+| `codex`     | `http://localhost:1455/auth/callback`      |
+| `xai-oauth` | `http://127.0.0.1:56121/callback`          |
+| `grok-cli`  | `http://127.0.0.1:56122/callback`          |
 
-येथील `localhost` म्हणजे **ब्राउझर चालवणारे मशीन**, तर OmniRoute चा PKCE
-कॉलबॅक सर्व्हर **सर्व्हरच्या** लूपबॅकवर ऐकतो. `http://192.168.0.15:20128` सारख्या LAN
-पत्त्यावर डॅशबोर्ड उघडल्यास हे दोन्ही कधीही एकमेकांशी जोडले जात नाहीत: अधिकृतता
-कोड तुमच्या स्वतःच्या लॅपटॉपवरील `localhost:1455` कडे पाठवला जातो, जिथे काहीही ऐकत नसते,
-आणि कोणतीही त्रुटी न दाखवता प्रोव्हायडरचे साइन-इन अयशस्वी होते.
+`localhost` तेथे म्हणजे** ब्राउझर चालवणारी मशीन** , तर OmniRoute चा PKCE कॉलबॅक सर्व्हर वर ऐकतो** सर्व्हरचे** लूपबॅक `http://192.168.0.15:20128` सारख्या LAN पत्त्यावर डॅशबोर्ड उघडा आणि दोघे कधीच भेटत नाहीत: अधिकृतता कोड तुमच्या स्वत:च्या लॅपटॉपच्या `localhost:1455` वर वितरित केला जातो, जिथे काहीही ऐकत नाही आणि प्रदाता त्रुटी दाखवल्याशिवाय साइन-इन अयशस्वी करतो.
 
-पॉपअप उघडण्यापूर्वी डॅशबोर्ड ही परिस्थिती ओळखतो आणि लॉगिनला कोणतीही सूचना न देता अयशस्वी होऊ देण्याऐवजी
-टनेल कमांड दाखवतो (#8046).
+पॉपअप उघडण्यापूर्वी डॅशबोर्ड हे ओळखतो आणि लॉगिन शांतपणे अयशस्वी होऊ देण्याऐवजी टनल कमांड दाखवतो (#8046).
 
-### उपाय — **दोन्ही** पोर्ट फॉरवर्ड करा
+### पुढे — निश्चित करा** दोन्ही** बंदरे
 
 ```bash
-# BROWSER चालवणाऱ्या मशीनवर:
+# On the machine running the BROWSER:
 ssh -L 20128:127.0.0.1:20128 -L 1455:127.0.0.1:1455 <user>@192.168.0.15
-# त्यानंतर http://localhost:20128 उघडा आणि तेथून Codex कनेक्ट करा
+# then browse to http://localhost:20128 and connect Codex from there
 ```
 
-दोन फॉरवर्ड आवश्यक आहेत; फक्त एक फॉरवर्ड केल्यास प्रक्रिया तरीही अयशस्वी होते:
+दोन फॉरवर्ड करणे आवश्यक आहे आणि फक्त एक फॉरवर्ड करणे अद्याप अयशस्वी आहे:
 
-- **`20128`** (डॅशबोर्ड पोर्ट) ओरिजिनला खरा-लोकलहोस्ट बनवतो, ज्यामुळेच
-  OmniRoute PKCE कॉलबॅक सर्व्हर सुरू करतो — LAN ओरिजिन कधीही
-  त्या शाखेपर्यंत पोहोचत नाही.
-- **`1455`** (प्रोव्हायडरचा स्थिर कॉलबॅक पोर्ट) हा ब्राउझरला परत पाठवले जाणारे ठिकाण आहे;
-  तेथून कनेक्शन टनेलद्वारे सर्व्हरच्या लूपबॅकपर्यंत पोहोचणे आवश्यक आहे.
+- **`20128`** (डॅशबोर्ड पोर्ट) मूळचे खरे-लोकलहोस्ट बनवते, जे OmniRoute ला PKCE कॉलबॅक सर्व्हर सुरू करते — LAN मूळ कधीही त्या शाखेत पोहोचत नाही.
+- **`1455`** (प्रदात्याचा निश्चित कॉलबॅक पोर्ट) जेथे ब्राउझर परत पाठविला जातो; त्याला सर्व्हरच्या लूपबॅकमध्ये जावे लागते.
 
-xAI किंवा Grok CLI कनेक्ट करताना `1455` ऐवजी `56121`/`56122` वापरा आणि `20128` ऐवजी
-तुमचा प्रत्यक्ष डॅशबोर्ड पोर्ट वापरा. कनेक्शन सक्रिय म्हणून दिसेपर्यंत टनेल उघडे ठेवा.
+xAI किंवा Grok CLI कनेक्ट करताना `56121`/`56122` साठी `1455` स्वॅप करा आणि तुमच्या वास्तविक डॅशबोर्ड पोर्टसाठी `20128`. जोपर्यंत कनेक्शन सक्रिय दिसत नाही तोपर्यंत बोगदा उघडा ठेवा.
 
-> **SSH प्रवेश नाही?** Codex आणि Grok CLI पेस्ट केलेले टोकनदेखील स्वीकारतात — कनेक्ट संवादातील **Paste API
-> Key** / **Import auth.json** टॅब वापरा. या मार्गात लूपबॅक
-> कॉलबॅक नसल्यामुळे तो कोणत्याही ओरिजिनवरून कार्य करतो. Codex याशिवाय केवळ अॅक्सेस
-> टोकन किंवा `~/.codex/auth.json` सेशन ब्लॉबदेखील स्वीकारतो.
+> **SSH प्रवेश नाही?** Codex आणि Grok CLI देखील पेस्ट केलेले टोकन स्वीकारतात — the** API की पेस्ट करा** /** auth.json आयात करा** कनेक्ट डायलॉग वर टॅब. त्या पाथमध्ये लूपबॅक कॉलबॅक नाही, त्यामुळे तो कोणत्याही मूळपासून कार्य करतो. Codex याव्यतिरिक्त बेअर ऍक्सेस टोकन किंवा `~/.codex/auth.json` सेशन ब्लॉब स्वीकारतो. एक अपारदर्शक Codex वैयक्तिक प्रवेश टोकन (`at-...`) मध्ये जातो** प्रवेश टोकन** टॅब टोकन सेव्ह करण्यापूर्वी खाते तपासले जाते. टोकनला मर्यादित आयुष्य असते आणि जारीकर्त्याने कालबाह्यता ऑफर केली नसतानाही ती फिरवली पाहिजे. स्थानिक कनेक्शन हटवल्याने अपस्ट्रीम टोकन रद्द होत नाही. ते https://chatgpt.com/admin/access-tokens. वर रद्द करा ही विश्वासार्ह खाजगी उपयोजनासाठी अधिकृत क्रेडेन्शियलची सुसंगतता आहे, समर्थन नाही. समर्पित प्रवेश-टोकन पृष्ठ सध्या व्यवसाय आणि एंटरप्राइझ वर्कस्पेसेसचे वर्णन करते; जेनेरिक Codex प्रमाणीकरण दस्तऐवज अद्याप Enterprise चे वर्णन करतात.
 
 ---
 
@@ -243,50 +230,44 @@ xAI किंवा Grok CLI कनेक्ट करताना `1455` ऐव
 
 ```bash
 omniroute tokens create --name "laptop" --scope write [--expires 30]
-#   ↳ गुपित फक्त एकदाच दाखवते — ते आत्ताच कॉपी करा
-omniroute tokens list                 # मास्क केलेले: id, नाव, स्कोप, प्रीफिक्स, स्थिती, कालबाह्यता
-omniroute tokens revoke <id|prefix>   # त्वरित रद्द करा
-omniroute tokens scopes               # तीन स्कोपचे स्पष्टीकरण द्या
+#   ↳ गुप्त की फक्त एकदाच दाखवली जाते — आत्ताच कॉपी करा
+omniroute tokens list                 # मास्क्ड: id, name, scope, prefix, status, expiry
+omniroute tokens revoke <id|prefix>   # ताबडतोब रद्द करा
+omniroute tokens scopes               # तीन स्कोप स्पष्ट करा
 ```
 
-`tokens` कमांडसाठी **admin** क्रेडेन्शियल आवश्यक आहे. तुम्ही डॅशबोर्डमधील
-**Settings → Access Tokens** अंतर्गतही टोकन व्यवस्थापित करू शकता (तयार करणे, रद्द करणे, एकदाच कॉपी करणे).
+`tokens` कमांड्सना **admin** क्रेडेंशियल लागते. तुम्ही डॅशबोर्डमध्ये **Settings → Access Tokens** अंतर्गत देखील टोकन व्यवस्थापित करू शकता (तयार करा, रद्द करा, एकदाच-कॉपी).
+
+टोकन त्याच्या निर्मात्याकडे असलेल्या विशेषाधिकारापेक्षा जास्त विशेषाधिकारासह कधीही तयार करता येत नाही. `admin` टोकन फक्त ऑपरेटर तयार करू शकतो — डॅशबोर्ड सत्र, सर्व्हरवरील स्थानिक CLI, किंवा पासवर्डसह `omniroute connect`. मशीन क्रेडेंशियल्स (`admin` एक्सेस टोकन, किंवा `manage`/`admin` स्कोप असलेली API की) फक्त `write` आणि `read` टोकन तयार करू शकतात; त्यांनी `--scope admin` मागितल्यास `403` मिळते. लॉगिन अक्षम केल्याने टोकन तयार करणे उघडत नाही: कोणत्याही स्कोपचे एक्सेस टोकन हे असे क्रेडेंशियल आहे जे नेहमी-प्रमाणित राउट्स स्वीकारतात, त्यामुळे अनामिक कॉलला कोणत्याही स्कोपवर `401` मिळते.
 
 ---
 
 ## रिमोट कॅटलॉगमधून कोडिंग CLI कॉन्फिगर करणे
 
-`omniroute configure` **सक्रिय सर्व्हरचा** लाइव्ह मॉडेल कॅटलॉग वाचते आणि
-**तुमच्या** मशीनवर कॉन्फिग लिहिते.
+`omniroute configure` **सक्रिय सर्व्हरचा** लाइव्ह मॉडेल कॅटलॉग वाचतो आणि **तुमच्या** मशीनवर कॉन्फिग लिहितो.
 
 ```bash
 omniroute configure codex
-#   प्रोव्हायडर्स: glm, kmc, ollamacloud, opencode-go, …
-#   प्रोव्हायडर: glm
+#   प्रदाते: glm, kmc, ollamacloud, opencode-go, …
+#   प्रदाता: glm
 #   मॉडेल id: glm/glm-5.2
-#   ✔ ~/.codex/glm52.config.toml लिहिले
-#   असे वापरा:  codex --profile glm52
+#   ✔ लिहिले ~/.codex/glm52.config.toml
+#   वापरा:  codex --profile glm52
 
 # नॉन-इंटरॅक्टिव्ह
 omniroute configure codex --provider glm --model glm/glm-5.2 --name glm52
 
-# वारंवार वापरले जाणारे मॉडेल इंटरॅक्टिव्ह पिकरच्या शीर्षस्थानी ठेवा
+# वारंवार वापरला जाणारा मॉडेल इंटरॅक्टिव्ह पिकरच्या वरच्या भागात ठेवा
 omniroute configure codex --provider glm --model glm/glm-5.2 --favorite --yes
 ```
 
-पिकर स्थानिक `model-preferences.json` फाइलमध्ये केवळ मॉडेल ID ठेवतो (URL किंवा क्रेडेन्शियल कधीही नाहीत),
-आणि ते संदर्भ व CLI लक्ष्याच्या व्याप्तीनुसार ठेवले जातात. अलीकडील निवडींपूर्वी
-आवडी दाखवल्या जातात; त्या संदर्भ/लक्ष्य सूचीमधून निवडलेले मॉडेल काढण्यासाठी `--unfavorite` वापरा.
+पिकर स्थानिक `model-preferences.json` फाइलमध्ये फक्त मॉडेल ID ठेवतो (कधीही URL किंवा क्रेडेंशियल नाही), जी संदर्भ आणि CLI लक्ष्यानुसार मर्यादित असते. आवडते मॉडेल अलीकडील निवडींच्या आधी दाखवले जातात; निवडलेला मॉडेल त्या संदर्भ/लक्ष्य यादीतून काढण्यासाठी `--unfavorite` वापरा.
 
-लिहिलेले प्रोफाइल env var द्वारे इन्फरन्स कीचा संदर्भ देते
-(`OMNIROUTE_API_KEY`) — गुपित कधीही डिस्कवर लिहिले जात नाही. एकदाच करावयाच्या
-मूलभूत Codex सेटअपसाठी (`[model_providers.omniroute]` ब्लॉक),
-[CODEX-CLI-CONFIGURATION.md](./CODEX-CLI-CONFIGURATION.md) पहा.
+लिहिलेली प्रोफाइल inference की env var (`OMNIROUTE_API_KEY`) द्वारे संदर्भित करते — गुप्त की कधीही डिस्कवर लिहिली जात नाही. एकदाच करायच्या बेस Codex सेटअपसाठी (`[model_providers.omniroute]` ब्लॉक) पहा [CODEX-CLI-CONFIGURATION.md](./CODEX-CLI-CONFIGURATION.md).
 
-### रिमोटसाठी CLI लाँच करणे (कॉन्फिग न लिहिता)
+### रिमोटविरुद्ध CLI लाँच करणे (कोणतीही कॉन्फिग लिहिली जात नाही)
 
-`omniroute run <target>` सक्रिय संदर्भाचादेखील वापर करते: रिमोट बेस URL
-आणि संदर्भ क्रेडेन्शियल केवळ सुरू केलेल्या प्रक्रियेमध्ये इंजेक्ट केले जातात.
+`omniroute run <target>` देखील सक्रिय संदर्भाचा मान ठेवतो: रिमोट बेस URL आणि संदर्भ क्रेडेंशियल फक्त स्पॉन केलेल्या प्रक्रियेत इंजेक्ट केले जातात.
 
 ```bash
 omniroute connect 192.168.0.15
@@ -294,51 +275,48 @@ omniroute run claude   --model openai/gpt-5.4          # Claude Code → रि�
 omniroute run gemini   --model glm/glm-5.2 -- --skip-trust -p "hello"
 omniroute run opencode --model glm/glm-5.2 -- run "reply OK"
 
-# नेमके काय सुरू केले जाईल याचे पूर्वावलोकन करा (फक्त env KEY NAMES, मूल्ये कधीही नाहीत):
+# काय स्पॉन होईल ते नेमकेपणे पहा (फक्त env की नावे, मूल्ये कधीही नाही):
 omniroute run codex --dry-run --json
 ```
 
 लक्ष्ये: `claude`, `codex`, `aider`, `goose`, `opencode`, `qwen`, `gemini`
-(एकमेव स्रोत: `bin/cli/cli-manifest.mjs`). Qwen आणि Gemini तात्पुरत्या,
-विलग होमसह चालतात, जे बाहेर पडताना काढून टाकले जाते; त्यामुळे लाँच तुमच्या वैयक्तिक
-टूल कॉन्फिगरेशनला कधीही स्पर्श करत नाही — किंवा त्यामध्ये काहीही लीक करत नाही.
+(एकच स्रोत: `bin/cli/cli-manifest.mjs`). Qwen आणि Gemini तात्पुरत्या, वेगळ्या होम डिरेक्टरीत चालतात जी बाहेर पडताना काढली जाते, त्यामुळे लाँच तुमच्या वैयक्तिक टूल कॉन्फिगरेशनला कधीही स्पर्श करत नाही किंवा त्यात गळत नाही.
 
-### प्रत्येक CLI साठी सेटअप कमांड
+### प्रति-CLI सेटअप कमांड्स
 
-प्रत्येक समर्थित CLI मध्ये रिमोट-जागरूक सेटअप कमांड आहे (सर्व कमांड सक्रिय
-संदर्भाचा किंवा `--remote <url> --api-key <key>` चा वापर करतात):
+प्रत्येक समर्थित CLI ला रिमोट-जागरूक सेटअप कमांड आहे (सर्व सक्रिय संदर्भाचा मान ठेवतात, किंवा `--remote <url> --api-key <key>`):
 
-| CLI         | कमांड                      | काय लिहिले जाते                                                                                                                                                           |
-| ----------- | -------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Codex       | `omniroute setup-codex`    | `~/.codex/<name>.config.toml` प्रोफाइल्स (प्रत्येक मॉडेलसाठी)                                                                                                             |
-| Claude Code | `omniroute setup-claude`   | `~/.claude/profiles/<name>/settings.json` (प्रत्येक मॉडेलसाठी)                                                                                                            |
-| OpenCode    | `omniroute setup-opencode` | प्रत्येक कॅटलॉग मॉडेलसह `omniroute` हा openai-सुसंगत प्रोव्हायडर असलेली `~/.config/opencode/opencode.json` फाइल (`opencode -m omniroute/<model>` चालवा)                   |
-| Cline       | `omniroute setup-cline`    | `~/.cline/data/{globalState,secrets}.json` (CLI मोड) + पेस्ट करण्यासाठी VS Code एक्स्टेंशन सेटिंग्ज प्रिंट करते (OpenAI-सुसंगत, `/v1` **शिवाय** Base URL)                 |
-| Kilo Code   | `omniroute setup-kilo`     | `~/.local/share/kilo/auth.json` (CLI) + VS Code `kilocode.*` सेटिंग्ज — OpenAI-सुसंगत, `/v1` **सह** Base URL                                                              |
-| Continue    | `omniroute setup-continue` | `~/.continue/config.yaml` (VS Code/JetBrains + `cn` CLI) — `provider: openai`, `/v1` **सह** `apiBase`, `${{ secrets.OMNIROUTE_API_KEY }}` द्वारे की                       |
-| Cursor      | `omniroute setup-cursor`   | ॲपमधील पायऱ्या प्रिंट करते (Settings → Models → `/v1` **सह** Override OpenAI Base URL + की + मॉडेल). Cursor कॉन्फिगरेशन अपारदर्शक SQLite आहे — केवळ चॅट पॅनेल             |
-| Roo Code    | `omniroute setup-roo`      | Roo इम्पोर्ट JSON (`~/.omniroute/roo-settings.json`) लिहिते + `roo-cline.autoImportSettingsPath` सेट करते + UI पायऱ्या प्रिंट करते (OpenAI-सुसंगत, `/v1` **सह** Base URL) |
-| Crush       | `omniroute setup-crush`    | `~/.config/crush/crush.json` — `openai-compat` प्रोव्हायडर, `/v1` **सह** `base_url`, `$OMNIROUTE_API_KEY` द्वारे की                                                       |
-| Goose       | `omniroute setup-goose`    | `~/.config/goose/config.yaml` (`GOOSE_PROVIDER=openai` + `/v1` **शिवाय** `OPENAI_HOST` + `GOOSE_MODEL`) + एन्व्हायर्नमेंट कृतीक्रम                                        |
-| Aider       | `omniroute setup-aider`    | `~/.aider.conf.yml` (`/v1` **शिवाय** `openai-api-base` + `model: openai/<id>`) + एन्व्हायर्नमेंट कृतीक्रम (`aider --message --yes`)                                       |
-| Qwen Code   | `omniroute setup-qwen`     | `~/.qwen/settings.json` मधील V4 `modelProviders.openai` नोंद + `~/.qwen/.env` मध्ये `OMNIROUTE_API_KEY`                                                                   |
+| CLI         | कमांड                      | काय लिहितो                                                                                                                                                                    |
+| ----------- | -------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Codex       | `omniroute setup-codex`    | `~/.codex/<name>.config.toml` प्रोफाइल्स (प्रति मॉडेल)                                                                                                                        |
+| Claude Code | `omniroute setup-claude`   | `~/.claude/profiles/<name>/settings.json` (प्रति मॉडेल)                                                                                                                       |
+| OpenCode    | `omniroute setup-opencode` | `~/.config/opencode/opencode.json` — प्रत्येक कॅटलॉग मॉडेलसह `omniroute` openai-compatible प्रदाता (चालवा `opencode -m omniroute/<model>`)                                    |
+| Cline       | `omniroute setup-cline`    | `~/.cline/data/{globalState,secrets}.json` (CLI मोड) + चिकटवण्यासाठी VS Code एक्सटेन्शन सेटिंग्ज प्रिंट करतो (OpenAI-compatible, Base URL **शिवाय** `/v1`)                    |
+| Kilo Code   | `omniroute setup-kilo`     | `~/.local/share/kilo/auth.json` (CLI) + VS Code `kilocode.*` सेटिंग्ज — OpenAI-compatible, Base URL **`/v1` सह**                                                              |
+| Continue    | `omniroute setup-continue` | `~/.continue/config.yaml` (VS Code/JetBrains + `cn` CLI) — `provider: openai`, `apiBase` **`/v1` सह**, की `${{ secrets.OMNIROUTE_API_KEY }}` द्वारे                           |
+| Cursor      | `omniroute setup-cursor`   | ॲपमधील पायऱ्या प्रिंट करतो (Settings → Models → Override OpenAI Base URL **`/v1` सह** + की + मॉडेल). Cursor ची कॉन्फिग अपारदर्शक SQLite आहे — फक्त चॅट पॅनल                   |
+| Roo Code    | `omniroute setup-roo`      | Roo इम्पोर्ट JSON लिहितो (`~/.omniroute/roo-settings.json`) + `roo-cline.autoImportSettingsPath` सेट करतो + UI पायऱ्या प्रिंट करतो (OpenAI-compatible, Base URL **`/v1` सह**) |
+| Crush       | `omniroute setup-crush`    | `~/.config/crush/crush.json` — `openai-compat` प्रदाता, `base_url` **`/v1` सह**, की `$OMNIROUTE_API_KEY` द्वारे                                                               |
+| Zed         | `omniroute setup-zed`      | `~/.config/zed/settings.json` — `language_models.openai_compatible.omniroute`, `api_url` **`/v1` सह**, की Zed `$OMNIROUTE_API_KEY` मधून वाचतो (कधीही लिहिली जात नाही)         |
+| Goose       | `omniroute setup-goose`    | `~/.config/goose/config.yaml` (`GOOSE_PROVIDER=openai` + `OPENAI_HOST` **शिवाय** `/v1` + `GOOSE_MODEL`) + env रेसिपी                                                          |
+| Aider       | `omniroute setup-aider`    | `~/.aider.conf.yml` (`openai-api-base` **शिवाय** `/v1` + `model: openai/<id>`) + env रेसिपी (`aider --message --yes`)                                                         |
+| Qwen Code   | `omniroute setup-qwen`     | `~/.qwen/settings.json` V4 `modelProviders.openai` नोंद + `~/.qwen/.env` मध्ये `OMNIROUTE_API_KEY`                                                                            |
 
 ```bash
-# OpenCode (openai-सुसंगत प्रोव्हायडर, सर्व कॅटलॉग मॉडेल्स, रिमोट VPS)
+# OpenCode (openai-compatible प्रदाता, सर्व कॅटलॉग मॉडेल, रिमोट VPS)
 omniroute setup-opencode --remote http://192.168.0.15:20128 --api-key oma_live_xxx
-omniroute setup-opencode --only glm,kimi        # केवळ जुळणारी मॉडेल्स ठेवा
-opencode -m omniroute/glm/glm-5.2 "..."          # प्रथम OMNIROUTE_API_KEY एक्सपोर्ट करा
+omniroute setup-opencode --only glm,kimi        # फक्त जुळणारे मॉडेल ठेवा
+opencode -m omniroute/glm/glm-5.2 "..."          # आधी OMNIROUTE_API_KEY export करा
 ```
 
-> OpenCode मध्ये अधिक वैशिष्ट्यपूर्ण **plugin** इंटिग्रेशनदेखील आहे: `omniroute setup opencode`
-> (आता `--remote` द्वारे रिमोट-सजग) हे `@omniroute/opencode-plugin` इन्स्टॉल करते.
-> `setup-opencode` हा हलका openai-सुसंगत पर्याय आहे. API कीचा संदर्भ
-> `{env:OMNIROUTE_API_KEY}` द्वारे दिला जातो — ती कधीही डिस्कवर लिहिली जात नाही.
+> OpenCode चे अधिक समृद्ध **plugin** इंटिग्रेशनही आहे: `omniroute setup opencode`
+> (आता `--remote` द्वारे रिमोट-जागरूक) `@omniroute/opencode-plugin` इन्स्टॉल करतो.
+> `setup-opencode` हा हलका openai-compatible पर्याय आहे. API की `{env:OMNIROUTE_API_KEY}` द्वारे
+> संदर्भित केली जाते — ती कधीही डिस्कवर लिहिली जात नाही.
 >
-> OpenCode v2 वर त्याऐवजी `@omniroute/opencode-plugin-v2` वापरा: समान कॅटलॉग,
-> परंतु वेगळा लोडर करार. इंटिग्रेशन कनेक्ट केलेले असताना ते OpenCode च्या स्वतःच्या क्रेडेन्शियल
-> स्टोअरमधून की वाचते, त्यामुळे रिमोट गेटवेसाठी `opencode.json` मध्ये
-> कोणत्याही कीची आवश्यकता नसते.
+> OpenCode v2 वर त्याऐवजी `@omniroute/opencode-plugin-v2` वापरा: तोच कॅटलॉग, वेगळा loader contract.
+> इंटिग्रेशन कनेक्ट असताना ती की OpenCode च्या स्वतःच्या क्रेडेंशियल स्टोअरमधून वाचते, त्यामुळे रिमोट गेटवेला
+> `opencode.json` मध्ये कोणतीही की लागत नाही.
 
 ---
 
@@ -446,12 +424,12 @@ omniroute contexts remove 192-168-0-15 --yes   # स्थानिक संद
 
 ## API एंडपॉइंट्स (संदर्भ)
 
-| पद्धत  | रूट                   | प्रमाणीकरण         | व्याप्ती                        |
-| ------ | --------------------- | ------------------ | ------------------------------- |
-| POST   | `/api/cli/connect`    | व्यवस्थापन पासवर्ड | — (सार्वजनिक, पासवर्ड-संरक्षित) |
-| GET    | `/api/cli/whoami`     | ॲक्सेस टोकन        | वाचन                            |
-| GET    | `/api/cli/tokens`     | ॲक्सेस टोकन        | प्रशासक                         |
-| POST   | `/api/cli/tokens`     | ॲक्सेस टोकन        | प्रशासक                         |
-| DELETE | `/api/cli/tokens/:id` | ॲक्सेस टोकन        | प्रशासक                         |
+| पद्धत  | मार्ग                 | प्रमाणीकरण                | व्याप्ती                        |
+| ------ | --------------------- | ------------------------- | ------------------------------- |
+| POST   | `/api/cli/connect`    | पासवर्ड; सुरू असल्यास 2FA | — (सार्वजनिक, पासवर्ड-संरक्षित) |
+| GET    | `/api/cli/whoami`     | प्रवेश टोकन               | वाचन                            |
+| GET    | `/api/cli/tokens`     | प्रवेश टोकन               | प्रशासक                         |
+| POST   | `/api/cli/tokens`     | प्रवेश टोकन               | प्रशासक                         |
+| DELETE | `/api/cli/tokens/:id` | प्रवेश टोकन               | प्रशासक                         |
 
 संपूर्ण स्कीमांसाठी [openapi.yaml](../openapi.yaml) पहा.

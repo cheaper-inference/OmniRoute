@@ -120,7 +120,7 @@ Nweta site na: WhatsApp, Telegram, Slack, Discord, iMessage, Signal...
 
 ## 📖 Nhazi Onye Na-enye Ọrụ
 
-Iji tinye ọtụtụ njikọ igodo API n'otu oge site na faịlụ CSV ma ọ bụ JSON, jiri **Dashboard → Providers → Import from file**. Ọnọdụ kọlụm ndị ahụ bụ nke a kapịrị ọnụ (`provider,name,apiKey,baseUrl,priority`); `provider` ga-adịrịrị dị ka onye na-enye ọrụ a na-achịkwa ma ọ bụ node dakọtara. Lee [Mbubata ndị na-enye ọrụ site na faịlụ CSV ma ọ bụ JSON](../providers/CSV-IMPORT.md).
+Iji nnukwu tinye njikọ API-key site na faịlụ CSV ma ọ bụ JSON, jiri **Dashboard → Providers → Bubata site na faịlụ**. Ogidi ndị ahụ na-agbaso ọnọdụ (`provider,name,apiKey,baseUrl,priority`); `provider` ga-abụrịrị onye na-enye ọrụ a na-achịkwa nke dịbu adị ma ọ bụ node dakọtara. Hụ [Bubata ndị na-enye ọrụ site na faịlụ CSV ma ọ bụ JSON](../providers/CSV-IMPORT.md).
 
 ### 🔐 Ndị Na-enye Ọrụ Ndebanye Aha
 
@@ -128,8 +128,8 @@ Iji tinye ọtụtụ njikọ igodo API n'otu oge site na faịlụ CSV ma ọ b
 
 ```bash
 Dashboard → Providers → Jikọọ Claude Code
-→ Nbanye OAuth → Imelite token na-akpaghị aka
-→ Nsochi oke awa 5 + nke izu ụka
+→ Nbanye OAuth → Mmegharị token na-akpaghị aka
+→ Nsochi oke ojiji awa 5 + kwa izu
 
 Ụdị:
   cc/claude-opus-4-7
@@ -137,18 +137,20 @@ Dashboard → Providers → Jikọọ Claude Code
   cc/claude-haiku-4-5-20251001
 ```
 
-**Ndụmọdụ Ọkachamara:** Jiri Opus maka ọrụ ndị dị mgbagwoju anya, jiri Sonnet maka ọsọ. OmniRoute na-esochi oke maka ụdị ọ bụla!
+**Ndụmọdụ Dị Mkpa:** Jiri Opus maka ọrụ mgbagwoju anya, Sonnet maka ọsọ. OmniRoute na-eso oke ojiji nke ụdị ọ bụla!
 
-Ọ dịghị ihe nchọgharị na host OmniRoute? Gbaa `claude setup-token` n'ebe ọ bụla e banyere na Claude Code, ma mado token otu afọ ahụ na taabụ **Setup Token**. Lee [Claude Code nwere setup token](../providers/CLAUDE_CODE_SETUP_TOKEN.md).
+Ọ bụrụ na enweghị browser na host OmniRoute, gbaa `claude setup-token` n’ebe ọ bụla Claude Code banyere ma mado token nke otu afọ n’ime taabụ **Setup Token**. Hụ [Claude Code na token nhazi](../providers/CLAUDE_CODE_SETUP_TOKEN.md).
 
-Ụzọ Claude na ndị dakọtara na Claude Code na-edobe ike iche echiche `max` maka ụdị Opus na Sonnet. Ụdị Haiku anaghị anabata ọkwa ike `max`, ya mere OmniRoute na-ewedata arịrịọ ahụ gaa na mmefu iche echiche dị elu tupu o zipụ ya n'elu usoro.
+Ụzọ Claude na ndị dakọtara na Claude Code na-echekwa mbọ iche echiche `max` maka ụdị
+Opus na Sonnet. Ụdị Haiku anaghị anabata ọkwa mbọ `max`, ya mere OmniRoute na-eweda arịrịọ ahụ
+gaa na mmefu ego iche echiche dị elu tupu o zigara ya n’elu.
 
 #### OpenAI Codex (Plus/Pro)
 
 ```bash
 Dashboard → Providers → Jikọọ Codex
 → Nbanye OAuth (ọdụ ụgbọ mmiri 1455)
-→ Ntọgharị awa 5 + nke izu ụka
+→ Ndogharị awa 5 + kwa izu
 
 Ụdị:
   cx/gpt-5.5
@@ -162,7 +164,7 @@ Dashboard → Providers → Jikọọ Codex
 ```bash
 Dashboard → Providers → Jikọọ GitHub
 → OAuth site na GitHub
-→ Ntọgharị kwa ọnwa (ụbọchị mbụ nke ọnwa)
+→ Ndogharị kwa ọnwa (ụbọchị mbụ nke ọnwa)
 
 Ụdị:
   gh/gpt-5.5
@@ -172,88 +174,110 @@ Dashboard → Providers → Jikọọ GitHub
   gh/gemini-3.1-pro-preview
 ```
 
+**Ebe E Si Ana-akwụ Ụgwọ AI (ịkwụ ụgwọ dabere na token).** Mgbe GitHub kọrọ `credits_used` maka
+akaụntụ ahụ, kaadị Oke Onye Na-enye Ọrụ na-egosi ahịrị **AI Credits** nke nwere kredit
+ejiri mee ihe n’oge ịgba ụgwọ dị ugbu a, gụnyere na atụmatụ nzukọ na-enweghị oke.
+
+**Oke Ebe Ọdịnala Maka AI Credits.** Dezie njikọ GitHub ma tọọ **AI Credits limit per
+billing period** (`providerSpecificData.githubCreditLimit`). Ịhapụ ya oghere na-ewepụ oke ahụ; `0`
+na-eme ka a na-awapụ njikọ ahụ mgbe niile. Mgbe ọgụgụ ojiji ikpeazụ dị na ma ọ bụ karịa oke ahụ,
+nhọrọ akaụntụ na-awapụ njikọ ahụ, ntụgharị arịrịọ agafee na njikọ ndị ọzọ gị, otu ahụ oke amụma
+quọta si eme. Nlele a na-agụ ojiji nke mmeghari quọta oge niile na-anakọbata — ọ naghị akpọ GitHub
+n’ụzọ arịrịọ — ma ọ na-emepe n’enweghị mgbochi: ọgụgụ na-efu ma ọ bụ nke ochie (karịa nkeji 15, ma ọ bụ
+sitere n’oge ịgba ụgwọ nke nwegharịrịla) anaghị egbochi njikọ ahụ. Nke a bụ nchekwa dị n’obodo,
+**ọ bụghị oke mmefu a na-ekwe nkwa**: igbu oge na mkpesa GitHub, etiti oge mmeghari, arịrịọ ndị ka na-aga
+na ojiji dị na mpụga OmniRoute nwere ike ime ka a gafee ya. Jiri njikwa mmefu nke GitHub n’onwe ya maka oke siri ike.
+
 ### 💰 Ndị Na-enye Ọrụ Dị Ọnụ Ala
 
-#### GLM-4.7 (Ntọgharị kwa ụbọchị, $0.6/1M)
+#### GLM-4.7 (Ndogharị kwa ụbọchị, $0.6/1M)
 
 1. Debanye aha: [Zhipu AI](https://open.bigmodel.cn)
-2. Nweta igodo API site na Coding Plan
-3. Dashboard → Tinye Igodo API: Onye na-enye ọrụ: `glm`, Igodo API: `your-key`
+2. Nweta API key site na Coding Plan
+3. Dashboard → Tinye API Key: Provider: `glm`, API Key: `your-key`
 
-**Jiri:** `glm/glm-4.7` — **Ndụmọdụ Ọkachamara:** Coding Plan na-enye oke 3× n'ọnụahịa bụ 1/7! Ọ na-atọgharị kwa ụbọchị n'elekere 10:00 nke ụtụtụ.
+**Jiri:** `glm/glm-4.7` — **Ndụmọdụ Dị Mkpa:** Coding Plan na-enye okpukpu 3 nke quọta n’ọnụ ahịa 1/7! A na-emegharị ya kwa ụbọchị n’elekere 10:00 nke ụtụtụ.
 
-#### MiniMax M2.1 (Ntọgharị awa 5, $0.20/1M)
+#### MiniMax M2.1 (Ndogharị awa 5, $0.20/1M)
 
 1. Debanye aha: [MiniMax](https://www.minimax.io)
-2. Nweta igodo API → Dashboard → Tinye Igodo API
+2. Nweta API key → Dashboard → Tinye API Key
 
-**Jiri:** `minimax/MiniMax-M2.1` — **Ndụmọdụ Ọkachamara:** Nhọrọ kacha ọnụ ala maka context ogologo (token 1M)!
+**Jiri:** `minimax/MiniMax-M2.1` — **Ndụmọdụ Dị Mkpa:** Nhọrọ kacha ọnụ ala maka context dị ogologo (token 1M)!
 
-#### Kimi K2 ($9/ọnwa n'enweghị mgbanwe)
+#### Kimi K2 ($9/ọnwa n’enweghị mgbanwe)
 
 1. Debanye aha: [Moonshot AI](https://platform.kimi.ai?aff=omniroute)
-2. Nweta igodo API → Dashboard → Tinye Igodo API
+2. Nweta API key → Dashboard → Tinye API Key
 
-**Jiri:** `kimi/kimi-k2.5` — **Ndụmọdụ Ọkachamara:** $9/ọnwa a kapịrị ọnụ maka token 10M = ọnụahịa dị irè nke $0.90/1M!
+**Jiri:** `kimi/kimi-k2.5` — **Ndụmọdụ Dị Mkpa:** $9/ọnwa kwụ ọtọ maka token 10M = ọnụ ahịa dị irè $0.90/1M!
 
 #### Baidu Qianfan / ERNIE
 
 1. Debanye aha: [Baidu AI Cloud Qianfan](https://cloud.baidu.com/product/wenxinworkshop)
-2. Mepụta igodo API Qianfan → Dashboard → Tinye Igodo API: Onye na-enye ọrụ: `qianfan`
+2. Mepụta Qianfan API key → Dashboard → Tinye API Key: Provider: `qianfan`
 
-**Jiri:** `qianfan/ernie-5.1`, `qianfan/ernie-x1.1`, ma ọ bụ ID ụdị Qianfan ọzọ dakọtara na OpenAI.
+**Jiri:** `qianfan/ernie-5.1`, `qianfan/ernie-x1.1`, ma ọ bụ ID ụdị Qianfan OpenAI-compatible ọzọ.
 
-### 🆓 Ndị Na-enye Ọrụ N'EFU
+### 🆓 Ndị Na-enye Ọrụ N’efu
 
-Ndị na-enye ọrụ efu ndị anaghị achọ nkwenye nwere mgba ọkụ n'akụkụ **Achọghị nkwenye** na peeji onye na-enye ọrụ ha.
-Ịgbanyụ ya na-eme ka onye na-enye ọrụ ahụ kwụsị ịrụ ọrụ, na-ewepụ ya na nlele ndị na-enye ọrụ ahaziri/nkenke, ma
-na-ewepụkwa ụdị ya na `/v1/models`.
+Ndị na-enye ọrụ n’efu na-achọghị nyocha nwere mgba ọkụ n’akụkụ **No authentication required** na ibe onye na-enye ọrụ ha.
+Ịgbanyụ ya na-ewepụ onye na-enye ọrụ ahụ, wepụ ya na nlele Providers configured/compact,
+ma wepụ ụdị ya na `/v1/models`.
 
-#### Qoder (ụdị 9 N'EFU)
+#### Qoder (Ụdị 9 N’efu)
 
 ```bash
-Dashboard → Jikọọ Qoder → Nbanye OAuth → Nnweta dabere n'oke ndị onye na-enye ọrụ nwere ugbu a
+Dashboard → Jikọọ Qoder → Nbanye OAuth → Ịnweta ya dabere na oke onye na-enye ọrụ dị ugbu a
 
 Ụdị: if/qwen3.8-max-preview, if/qwen3.7-max, if/qwen3.7-plus, if/kimi-k3, if/kimi-k2.7-code, if/glm-5.2, if/deepseek-v4-pro, if/deepseek-v4-flash, if/minimax-m3
 ```
 
-#### Kiro (Claude N'EFU)
+#### Kiro (Claude N’efu)
 
 ```bash
-Dashboard → Jikọọ Kiro → AWS Builder ID ma ọ bụ Google/GitHub → ~kredit 50/ọnwa
+Dashboard → Jikọọ Kiro → AWS Builder ID ma ọ bụ Google/GitHub → kredit ihe dị ka 50/ọnwa
 
 Ụdị: kr/claude-sonnet-4.5, kr/claude-haiku-4.5
 ```
 
 ---
 
-## 🎨 Ngwakọta
+## 🎨 Combos
 
-Ị nwere ike ịhazigharị kaadị ngwakọta ozugbo na **Dashboard → Combos** site n’ịdọrọ aka njide dị na kaadị ọ bụla. A na-echekwa usoro ahụ na SQLite ma weghachite ya mgbe ebughachiri ibe ahụ ọzọ.
+Ị nwere ike ịtụgharị kaadị combo ozugbo na** Dashboard → Combos** site na ịdọrọ aka na kaadị ọ bụla. A na-echekwa usoro a na SQLite wee weghachi ya na ibugharị ya.
 
-### Ọmụmaatụ 1: Mee Ka Ndebanye Aha Ruo Oke → Nkwado Ndabere Dị Ọnụ Ala
+### Chọta onye na-eweta, ihe nlereanya, ma ọ bụ akaụntụ
 
-```
-Dashboard → Combos → Mepụta Nke Ọhụrụ
+Na Mepụta ma ọ bụ dezie ngwakọta, onye na-enye nzọụkwụ site na nzọụkwụ, Model, Account, na combo-reference pickers gụnyere mpaghara ọchụchọ mpaghara. Chọọ site na aha egosipụtara, njirimara, utu aha onye na-eweta, ma ọ bụ isi iyi ụdị, wee pịa nsonaazụ ma ọ bụ jiri igodo akụ na Tinye. Ọtụtụ okwu ọchụchọ ga-adakọrịrị. Ikpochapụ ọchụchọ ma ọ bụ ịpị mgbapụ na-ahapụ uru ahọpụtara agbanweghị.
 
-Aha: premium-coding
-Ụdị:
-  1. cc/claude-opus-4-7 (Ndebanye aha bụ isi)
-  2. glm/glm-4.7 (Nkwado ndabere dị ọnụ ala, $0.6/1M)
-  3. minimax/MiniMax-M2.7 (Nhọrọ ikpeazụ kacha dị ọnụ ala, $0.3/1M)
+Nhọrọ akaụntụ akpaka ka na-ahụ anya mgbe ị na-achọ. Ndepụta mmachi akaụntụ nhọrọ ya nwere nzacha dị iche: Akaụntụ ahọpụtara na-abụghị nsonaazụ a na-ahụ anya ka ahọpụtara, ọnụ ọgụgụ ahụ gụnyere ha. A naghị achọ mpekere email ezoro ezo mgbe nzuzo email dị. Tinye nzọụkwụ ma chekwaa combo dị ka ọ dị na mbụ; ịpị ajụjụ anaghị echekwa ma ọ bụ nwalee ihe ọ bụla.
 
-Jiri na CLI: premium-coding
-```
+Otu ọchụchọ mpaghara dị maka ụdị nnwale njikọ, omenala CLI ndabara na utu aha, yana nhọrọ proxy echekwara. Nchekwa dị adị, tinye, na omume nwale ka dị iche.
 
-### Ọmụmaatụ 2: Naanị Nke Efughị Ego (Ọnụ Ahịa Efughị Ihe)
+### Ọmụmatụ 1: → ka ndenye aha dị oke ọnụ ahịa ndabere
 
 ```
-Aha: free-combo
-Ụdị:
-  1. if/kimi-k2.7-code (edepụtara na enwere ike iji ya n’efu; oke onye na-eweta ọrụ nwere ike ịdị)
-  2. kr/qwen3-coder-next (Nhọrọ ndabere Kiro n’efu)
+Dashboard → Combos → Create New
 
-Ọnụ ahịa: edepụtara ugbu a dị ka $0; usoro na nnweta nwere ike ịgbanwe
+Name: premium-coding
+Models:
+  1. cc/claude-opus-4-7 (Subscription primary)
+  2. glm/glm-4.7 (Cheap backup, $0.6/1M)
+  3. minimax/MiniMax-M2.7 (Cheapest fallback, $0.3/1M)
+
+Use in CLI: premium-coding
+```
+
+### Ọmụmaatụ 2: Naanị efu (ọnụahịa efu)
+
+```
+Name: free-combo
+Models:
+  1. if/kimi-k2.7-code (listed free access; provider limits may apply)
+  2. kr/qwen3-coder-next (Kiro free fallback)
+
+Cost: currently listed as $0; terms and availability may change
 ```
 
 ---
@@ -335,85 +359,85 @@ API Key: [si na dashboard]
 
 ---
 
-## 🚀 Mbugharị
+## 🚀 ọrụ
 
-### Nwụnye npm zuru ụwa ọnụ (A tụrụ aro)
+### Nwụnye npm zuru ụwa ọnụ (A kwadoro)
 
 ```bash
 npm install -g omniroute
 
-# Mepụta ndekọ nhazi
+# Create config directory
 mkdir -p ~/.omniroute
 
-# Mepụta faịlụ .env (lee .env.example)
+# Create .env file (see .env.example)
 cp .env.example ~/.omniroute/.env
 
-# Bido sava
+# Start server
 omniroute
-# Ma ọ bụ jiri ọdụ ụgbọ mmiri nke gị:
+# Or with custom port:
 omniroute --port 3000
 ```
 
-CLI na-ebunye `.env` na-akpaghị aka site na `~/.omniroute/.env` ma ọ bụ `./.env`.
+CLI na-ebunye `.env` na-akpaghị aka site na `~/.omniroute/.env` ma ọ bụ `./.env`. A `./.env` na ndekọ na-arụ ọrụ nwere ike ịtọ naanị obere ndepụta ikike nke igodo (`REQUIRE_API_KEY`, mpaghara, mpaghara oge na ntọala agba, ọ bụghị ọdụ ụgbọ mmiri); tinye ihe ọ bụla ọzọ na `~/.omniroute/.env`. Lee [nkwekọrịta mmalite CLI](CLI-LAUNCH-CONTRACTS.md#working-directory-env).
 
-### Ọnọdụ tray
+### Ụdị tray
 
-Bido OmniRoute na tray sistemụ:
+Malite OmniRoute na tray sistemu:
 
 ```bash
 omniroute serve --tray
 ```
 
-Iwu ahụ ga-akwụsị mgbe sava na tray dị njikere.
+Iwu a na-alọghachi mgbe ihe nkesa na traị dị njikere.
 
-Sava ahụ na-aga n’ihu na-enweghị terminal.
+Ihe nkesa na-aga n'ihu na-enweghị ọnụ.
 
-Ọnọdụ tray na-akwado macOS, Windows, na nnọkọ Linux nwere eserese. Ọnọdụ tray anaghị emepe dashboard na-akpaghị aka.
+Ụdị tray na-akwado macOS, Windows, na eserese Linux sessions. Ụdị tray anaghị emeghe dashboard na-akpaghị aka.
 
 Jiri menu tray maka omume ndị a:
 
 - Mepee dashboard.
 - Mepee `/dashboard/logs`.
-- Gbanwee mbido akpaka.
+- Gbanwee mmalite akpaaka.
 - Kwụsị OmniRoute.
 
-Ejikọla `--tray` na nhọrọ ndị a:
+Ejikọtala `--tray` na nhọrọ ndị a:
 
 - `--daemon`
 - `--log`
 - `--no-recovery`
 
-Ọnọdụ ndị a chọrọ njikwa usoro dị iche iche.
+Ụdịdị ndị a chọrọ nwe usoro dị iche iche.
 
-Kwado ka ọ malite n'oge nbanye kọmputa na-esote:
+Kwado mmalite na nbanye igwe na-esote:
 
 ```bash
 omniroute autostart enable
 ```
 
-Mbido akpaka na-eji ọnọdụ tray na macOS, Windows, na nnọkọ Linux nwere eserese. Linux na-enweghị interface eserese na-eji ọrụ onye ọrụ systemd dịbu adị.
+Mmalite akpaaka na-eji ọnọdụ tray na macOS, Windows, na eserese Linux sessions. Linux enweghị isi na-eji ọrụ onye ọrụ sistemụ dị adị.
 
-Gbanyụọ mbido n'oge nbanye:
+Gbanyụọ mmalite na nbanye:
 
 ```bash
 omniroute autostart disable
 ```
 
-### Iwepụ Nwụnye
+### Na-ewepụ
 
-Mgbe ị chọghịzi OmniRoute, anyị na-enye script abụọ ngwa ngwa maka iwepụ ya nke ọma:
+Mgbe ị na-achọkwaghị OmniRoute, anyị na-enye script abụọ ngwa ngwa maka mwepụ dị ọcha:
 
-| Iwu                      | Omume                                                                                    |
-| ------------------------ | ---------------------------------------------------------------------------------------- |
-| `npm run uninstall`      | Na-ewepụ ngwa sistemụ ahụ mana **na-edobe DB na nhazi gị** na `~/.omniroute`.            |
-| `npm run uninstall:full` | Na-ewepụ ngwa ahụ MA na-adịgide adịgide **na-ehichapụ nhazi, igodo, na database niile**. |
+| Iwu                      | Omume                                                                       |
+| ------------------------ | --------------------------------------------------------------------------- |
+| `npm run uninstall`      | Na-ewepụ ngwa sistemụ mana** na-edobe DB na nhazi gị** na `~/.omniroute`.   |
+| `npm run uninstall:full` | Na-ewepu ngwa AND kpamkpam** na-ehichapụ nhazi, igodo na ọdụ data niile** . |
 
-> Rịba ama: Iji mee iwu ndị a, gaa na folda ọrụ OmniRoute (ọ bụrụ na i mere clone ya) wee mee ha. N’ụzọ ọzọ, ọ bụrụ na arụnyere ya n’ụwa niile, ị nwere ike naanị ime `npm uninstall -g omniroute`.
+> Mara: Iji mee iwu ndị a, gaa na nchekwa OmniRoute project (ọ bụrụ na i mechiri ya) wee mee ha. N'aka nke ọzọ, ọ bụrụ na arụnyere na ụwa niile, ị nwere ike ịgba ọsọ `npm uninstall -g omniroute`.
 
-### Mbugharị VPS
+### VPS ọrụ
 
 ```bash
-git clone https://github.com/diegosouzapw/OmniRoute.git
+git clone https://github.com/cheaper-inference/OmniRoute.git
 cd OmniRoute && npm install && npm run build
 
 export JWT_SECRET="your-secure-secret-change-this"
@@ -426,21 +450,21 @@ export NEXT_PUBLIC_BASE_URL="http://localhost:20128"
 export API_KEY_SECRET="endpoint-proxy-api-key-secret"
 
 npm run start
-# Ma ọ bụ: pm2 start npm --name omniroute -- start
+# Or: pm2 start npm --name omniroute -- start
 ```
 
-### Mbugharị PM2 (Nchekwa Dị Ala)
+### PM2 n'ọrụ (Ebe nchekwa dị ala)
 
-Maka sava nwere RAM pere mpe, jiri nhọrọ oke nchekwa:
+Maka sava nwere oke RAM, jiri nhọrọ oke ebe nchekwa:
 
 ```bash
-# Jiri oke 512MB (ndabara)
+# With 512MB limit (default)
 pm2 start npm --name omniroute -- start
 
-# Ma ọ bụ jiri oke nchekwa nke gị
+# Or with custom memory limit
 OMNIROUTE_MEMORY_MB=512 pm2 start npm --name omniroute -- start
 
-# Ma ọ bụ jiri ecosystem.config.js
+# Or using ecosystem.config.js
 pm2 start ecosystem.config.js
 ```
 
@@ -469,34 +493,34 @@ module.exports = {
 ### Docker
 
 ```bash
-# Wuo image (ndabara = runner-cli nke etinyerela codex/claude/droid)
+# Build image (default = runner-cli with codex/claude/droid preinstalled)
 docker build -t omniroute:cli .
 
-# Ọnọdụ enwere ike ibugharị (a tụrụ aro)
+# Portable mode (recommended)
 docker run -d --name omniroute -p 20128:20128 --env-file ./.env -v omniroute-data:/app/data omniroute:cli
 ```
 
-Maka ọnọdụ ejikọtara na host nke nwere binary CLI, lee ngalaba Docker na akwụkwọ ndu ndị bụ isi.
+Maka ụdị agbakwunyere ndị ọbịa nwere ọnụọgụ abụọ CLI, lee ngalaba Docker na docs isi.
 
-### Void Linux (xbps-src)
+### Ihe efu Linux (xbps-src)
 
-Ndị ọrụ Void Linux nwere ike ịkwakọba ma wụnye OmniRoute n'ụzọ sistemụ site n’iji usoro cross-compilation `xbps-src`. Nke a na-eme ka owuwu standalone nke Node.js yana native bindings `better-sqlite3` ndị achọrọ rụọ ọrụ na-akpaghị aka.
+Ndị ọrụ Linux na-abaghị uru nwere ike wụnye OmniRoute site na iji usoro mkpokọta `xbps-src`. Nke a na-eme ka ụlọ Node.js kwụ ọtọ yana njide `better-sqlite3` achọrọ.
 
 <details>
-<summary><b>Lee template xbps-src</b></summary>
+<summary><b>Lelee ndebiri xbps-src</b></summary>
 
 ```bash
-# Faịlụ template maka 'omniroute'
+# Template file for 'omniroute'
 pkgname=omniroute
 version=3.8.0
 revision=1
 hostmakedepends="nodejs python3 make"
 depends="openssl"
-short_desc="Ọnụ ụzọ AI zuru ụwa ọnụ nwere routing nwere ọgụgụ isi maka ọtụtụ ndị na-enye LLM"
+short_desc="Universal AI gateway with smart routing for multiple LLM providers"
 maintainer="zenobit <zenobit@disroot.org>"
 license="MIT"
-homepage="https://github.com/diegosouzapw/OmniRoute"
-distfiles="https://github.com/diegosouzapw/OmniRoute/archive/refs/tags/v${version}.tar.gz"
+homepage="https://github.com/cheaper-inference/OmniRoute"
+distfiles="https://github.com/cheaper-inference/OmniRoute/archive/refs/tags/v${version}.tar.gz"
 checksum=009400afee90a9f32599d8fe734145cfd84098140b7287990183dde45ae2245b
 system_accounts="_omniroute"
 omniroute_homedir="/var/lib/omniroute"
@@ -507,7 +531,7 @@ export npm_config_fund=false
 export npm_config_audit=false
 
 do_build() {
-	# Chọpụta ụkpụrụ ụlọ CPU ezubere maka node-gyp
+	# Determine target CPU arch for node-gyp
 	local _gyp_arch
 	case "$XBPS_TARGET_MACHINE" in
 		aarch64*) _gyp_arch=arm64 ;;
@@ -516,29 +540,29 @@ do_build() {
 		*) _gyp_arch=x64 ;;
 	esac
 
-	# 1) Wụnye dependencies niile – mafere scripts
+	# 1) Install all deps – skip scripts
 	NODE_ENV=development npm ci --ignore-scripts
 
-	# 2) Wuo standalone bundle nke Next.js
+	# 2) Build the Next.js standalone bundle
 	npm run build
 
-	# 3) Detuo static assets n'ime standalone
+	# 3) Copy static assets into standalone
 	cp -r .next/static .next/standalone/.next/static
 	[ -d public ] && cp -r public .next/standalone/public || true
 
-	# 4) Kpọkọta native binding nke better-sqlite3
+	# 4) Compile better-sqlite3 native binding
 	local _node_gyp=/usr/lib/node_modules/npm/node_modules/node-gyp/bin/node-gyp.js
 	(cd node_modules/better-sqlite3 && node "$_node_gyp" rebuild --arch="$_gyp_arch")
 
-	# 5) Tinye binding a kpọkọtara n'ime standalone bundle
+	# 5) Place the compiled binding into the standalone bundle
 	local _bs3_release=.next/standalone/node_modules/better-sqlite3/build/Release
 	mkdir -p "$_bs3_release"
 	cp node_modules/better-sqlite3/build/Release/better_sqlite3.node "$_bs3_release/"
 
-	# 6) Wepụ sharp bundles ndị akọwapụtara maka ụkpụrụ ụlọ
+	# 6) Remove arch-specific sharp bundles
 	rm -rf .next/standalone/node_modules/@img
 
-	# 7) Detuo runtime dependencies nke pino nke static analysis nke Next.js hapụrụ:
+	# 7) Copy pino runtime deps omitted by Next.js static analysis:
 	for _mod in pino-abstract-transport split2 process-warning; do
 		cp -r "node_modules/$_mod" .next/standalone/node_modules/
 	done
@@ -552,7 +576,7 @@ do_install() {
 	vmkdir usr/lib/omniroute/.next
 	vcopy .next/standalone/. usr/lib/omniroute/.next/standalone
 
-	# Gbochie post-install hook ihichapụ directories Next.js app router ndị tọgbọ chakoo
+	# Prevent removal of empty Next.js app router dirs by the post-install hook
 	for _d in \
 		.next/standalone/.next/server/app/dashboard \
 		.next/standalone/.next/server/app/dashboard/settings \
@@ -578,160 +602,191 @@ post_install() {
 
 </details>
 
-### Environment Variables
+### Ngbanwe gburugburu
 
-| Mgbanwe                                 | Ndabara                              | Nkọwa                                                                                                       |
-| --------------------------------------- | ------------------------------------ | ----------------------------------------------------------------------------------------------------------- |
-| `JWT_SECRET`                            | `omniroute-default-secret-change-me` | Ihe nzuzo e ji abịanye aka na JWT (**gbanwee ya na production**)                                            |
-| `INITIAL_PASSWORD`                      | `CHANGEME`                           | Okwuntughe nbanye mbụ                                                                                       |
-| `DATA_DIR`                              | `~/.omniroute`                       | Ndekọ data (db, ojiji, ndekọ ihe omume)                                                                     |
-| `PORT`                                  | ndabara framework                    | Port ọrụ (`20128` n'ihe atụ)                                                                                |
-| `HOSTNAME`                              | ndabara framework                    | Host a ga-ejikọta na ya (ndabara Docker bụ `0.0.0.0`)                                                       |
-| `NODE_ENV`                              | ndabara runtime                      | Tọọ `production` maka mbugote                                                                               |
-| `NEXT_PUBLIC_BASE_URL`                  | `http://localhost:20128`             | URL ntọala ọha egosiri na dashboard ma mee ka sava nweta ya (na-anọchi `BASE_URL` ochie)                    |
-| `NEXT_PUBLIC_CLOUD_URL`                 | `https://omniroute.dev`              | URL ntọala endpoint maka mmekọrịta cloud (na-anọchi `CLOUD_URL` ochie)                                      |
-| `API_KEY_SECRET`                        | `endpoint-proxy-api-key-secret`      | Ihe nzuzo HMAC maka igodo API ndị emepụtara                                                                 |
-| `REQUIRE_API_KEY`                       | `false`                              | Manye igodo API Bearer na `/v1/*`                                                                           |
-| `ALLOW_API_KEY_REVEAL`                  | `false`                              | Kwe ka ndị ọrụ dashboard akwadoro kpughee ụkpụrụ igodo API zuru ezu echekwara mgbe ha chọrọ                 |
-| `PROVIDER_LIMITS_SYNC_INTERVAL_MINUTES` | `70`                                 | Ugboro sava na-eme ka data Provider Limits echekwara ọhụrụ; bọtịnụ imegharị UI ka na-akpalite mmekọrịta aka |
-| `DISABLE_SQLITE_AUTO_BACKUP`            | `false`                              | Gbanyụọ snapshot SQLite akpaka tupu ide/mbubata/mweghachi; backup aka ka na-arụ ọrụ                         |
-| `APP_LOG_TO_FILE`                       | `true`                               | Na-eme ka mmepụta ndekọ ngwa na ndekọ nyocha gaa na diski                                                   |
-| `AUTH_COOKIE_SECURE`                    | `false`                              | Manye cookie nkwenye `Secure` (n'azụ HTTPS reverse proxy)                                                   |
-| `CLOUDFLARED_BIN`                       | edoghị ya                            | Jiri binary `cloudflared` dị adị kama nbudata a na-achịkwa                                                  |
-| `CLOUDFLARED_PROTOCOL`                  | `http2`                              | Ụzọ mbufe maka Quick Tunnels a na-achịkwa (`http2`, `quic`, ma ọ bụ `auto`)                                 |
-| `OMNIROUTE_MEMORY_MB`                   | `512`                                | Oke heap Node.js na MB                                                                                      |
-| `PROMPT_CACHE_MAX_SIZE`                 | `50`                                 | Ọnụọgụ ndenye kachasị na cache prompt                                                                       |
-| `SEMANTIC_CACHE_MAX_SIZE`               | `100`                                | Ọnụọgụ ndenye kachasị na cache semantic                                                                     |
+| Na-agbanwe agbanwe                             | Ọdabara                                             | Nkọwa                                                                                                                                      |
+| ---------------------------------------------- | --------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------ |
+| `JWT_SECRET`                                   | _(Emepụtara akpaaka)_                               | JWT mbinye aka na nzuzo — akpaaka emepụtara na ọsọ mbụ wee nọgide na `server.env`; tọọ ya n'ụzọ doro anya mgbe ndekọ data bụ nke ephemeral |
+| `INITIAL_PASSWORD`                             | _(Edobeghi)_                                        | Paswọdu nbanye mbụ. Oghere na `.env.example`, yabụ nrụnye npm/source na-amalite na-enweghị otu ma ọkachamara n'ime ụgbọ ala na-arịọ ya.    |
+| `DATA_DIR`                                     | `~/.omniroute`                                      | Akwụkwọ ndekọ data (db, ojiji, ndekọ)                                                                                                      |
+| `PORT`                                         | ndabara ndabara                                     | Ọdụ ụgbọ mmiri (`20128` na atụ)                                                                                                            |
+| `HOSTNAME`                                     | ndabara ndabara                                     | Jikọọ onye ọbịa (Docker ndabara na `0.0.0.0`)                                                                                              |
+| `NODE_ENV`                                     | ndabara oge ojiri gaa                               | Tọọ `production` maka ibuga                                                                                                                |
+| `NEXT_PUBLIC_BASE_URL`                         | `http://localhost:20128`                            | URL ọha gbagoro na dashboard wee kpughee na sava (dochie `BASE_URL` nketa)                                                                 |
+| `NEXT_PUBLIC_CLOUD_URL`                        | `https://omniroute.dev`                             | Cloud sync endpoint base URL (dochie `CLOUD_URL` nketa)                                                                                    |
+| `API_KEY_SECRET`                               | _(Emepụtara akpaaka)_                               | HMAC nzuzo maka igodo API emepụtara — akpaaka na agba nke mbụ wee nọgide na `server.env`                                                   |
+| `REQUIRE_API_KEY`                              | `false`                                             | Manye igodo Bearer API na `/v1/*`                                                                                                          |
+| `ALLOW_API_KEY_REVEAL`                         | `false`                                             | Kwe ka ndị ọrụ dashboard enwetara kpughee ụkpụrụ igodo API echekwara n'ụzọ zuru ezu mgbe achọrọ ya                                         |
+| `PROVIDER_LIMITS_SYNC_INTERVAL_MINUTES`        | `70`                                                | Nweghachi ume ọhụrụ n'akụkụ nkesa maka data oke ndị na-enye ihe echekwara; bọtịnụ ume ọhụrụ UI ka na-ebute mmekọrịta akwụkwọ ntuziaka      |
+| `PROVIDER_LIMITS_APIKEY_SYNC_INTERVAL_MINUTES` | _( na-eso `PROVIDER_LIMITS_SYNC_INTERVAL_MINUTES`)_ | Nweghachi ume ọhụrụ n'akụkụ nkesa maka data onye na-enye ohere echekwara na njikọ API-ọ (abụghị OAuth); mweghachi na-esote nkeji oge OAuth |
+| `DISABLE_SQLITE_AUTO_BACKUP`                   | `false`                                             | Gbanyụọ ọnyà SQLite akpaka tupu writes/import/restore; nkwado ndabere akwụkwọ ntuziaka ka na-arụ ọrụ                                       |
+| `APP_LOG_TO_FILE`                              | `true`                                              | Na-akwado ntinye ngwa na nyocha ndekọ na diski                                                                                             |
+| `AUTH_COOKIE_SECURE`                           | `false`                                             | Kwado kuki `Secure` auth (n'azụ HTTPS proxy reverse)                                                                                       |
+| `CLOUDFLARED_BIN`                              | ịtọhapụ                                             | Jiri ọnụọgụ abụọ `cloudflared` dị kama nbudata jikwaa                                                                                      |
+| `CLOUDFLARED_PROTOCOL`                         | `http2`                                             | Ụgbọ njem maka ọwara ngwa ngwa a na-achịkwa (`http2`, `quic`, ma ọ bụ `auto`)                                                              |
+| `OMNIROUTE_MEMORY_MB`                          | `512`                                               | Node.js ikpo okwu MB                                                                                                                       |
+| `PROMPT_CACHE_MAX_SIZE`                        | `50`                                                | Ntinye cache kacha ngwa ngwa                                                                                                               |
+| `SEMANTIC_CACHE_MAX_SIZE`                      | `100`                                               | Ntinye cache semantic kacha                                                                                                                |
 
-Maka ntụaka zuru ezu gbasara mgbanwe gburugburu, lee [README](../README.md).
+Maka nrụtụ aka mgbanwe gburugburu ebe obibi zuru oke, lee [README](../README.md).
 
 ---
 
-## 📊 Ụdịdịdị Dịnụ
+## 📊 Ụdị dị
 
 <details>
-<summary><b>Lelee ụdịdịdị niile dịnụ</b></summary>
+<summary><b>Lelee ụdị niile dị</b></summary>
 
-> A họpụtara ndepụta dị n'okpuru site na `open-sse/config/providerRegistry.ts` maka v3.8.0. A na-emekọrịta katalọgụ igwe ojii (Gemini, OpenRouter, wdg.) n'ụzọ akpaaka — iji hụ katalọgụ zuru ezu dị ugbu a, mepee **Dashboard → Providers → [provider] → Available Models** ma ọ bụ kpọọ `GET /api/models/catalog`.
+> Edepụtara ndepụta dị n'okpuru site na `open-sse/config/providerRegistry.ts` maka v3.8.0. A na-emekọrịta katalọgụ igwe ojii (Gemini, OpenRouter, wdg) — nke ọma maka oghere katalọgụ dị ndụ zuru oke.** Dashboard → Ndị na-enye → [onye na-eweta] → Ụdị dị** ma ọ bụ kpọọ `GET /api/models/catalog`.
 >
-> Ọ bụrụ na ndepụta etinyere n'ime nke onye na-eweta ọrụ agbanweela, jiri **Import from /models** na peeji ahụ (ma ọ bụ gbanye **Auto-Sync**) iji dọpụta katalọgụ dị ugbu a site na isi mmalite. E kwadoro nke a na v3.8.50 maka LLM7.io (`gemini-3.1-flash-lite`) na UncloseAI (`solidrust/Hermes-3-Llama-3.1-8B-AWQ`); ohere Pollinations na-enweghị njirimara ka nọgidere bụrụ nke isi mmalite machibidoro n'oge otu ule ahụ.
+> Ọ bụrụ na ndepụta arụnyere n'ime onye na-eweta agafela, jiri** Bubata site na/ụdị** na ibe ahụ (ma ọ bụ gbanye** Mmekọrịta akpaaka** ) iji dọpụta katalọgụ dị n'elu. A kwadoro nke a na v3.8.50 maka LLM7.io (`gemini-3.1-flash-lite`) na UncloseAI (`solidrust/Hermes-3-Llama-3.1-8B-AWQ`); Nnweta mgbasa ozi na-amaghị aha ka nwere oke oke n'oge ngafe ule ahụ.
 
-**Claude Code (`cc/`)** — Pro/Max OAuth: `cc/claude-opus-4-8`, `cc/claude-opus-4-7`, `cc/claude-opus-4-6`, `cc/claude-opus-4-5-20251101`, `cc/claude-sonnet-4-6`, `cc/claude-sonnet-4-5-20250929`, `cc/claude-haiku-4-5-20251001`
+**Koodu Claude (`cc/`)** — Pro/Max OAuth: `cc/claude-opus-4-8`, `cc/claude-opus-4-7`, `cc/claude-opus-4-6`, `cc/claude-opus-4-5-20251101`, `cc/claude-sonnet-4-6`, `cc/claude-sonnet-4-5-20250929`, `cc/claude-haiku-4-5-20251001`
 
-**Codex (`cx/`)** — Plus/Pro OAuth: `cx/gpt-5.5` (+ ọkwa mgbalị: `gpt-5.5-xhigh`, `gpt-5.5-high`, `gpt-5.5-medium`, `gpt-5.5-low`), `cx/gpt-5.4`, `cx/gpt-5.4-mini`, `cx/gpt-5.3-codex`, `cx/gpt-5.3-codex-spark`
+**Codex (`cx/`)** — Plus/Pro OAuth: `cx/gpt-5.5` (+ mgbalị tiers: `gpt-5.5-xhigh`, `gpt-5.5-high`, `gpt-5.5-medium`, `gpt-5.5-low`), `cx/gpt-5.4`, `cx/gpt-5.4-mini`, `cx/gpt-5.3-codex`, `cx/gpt-5.3-codex-spark`
 
 **GitHub Copilot (`gh/`)** — OAuth: `gh/gpt-5.5`, `gh/gpt-5.4`, `gh/gpt-5.4-mini`, `gh/gpt-5-mini`, `gh/gpt-5.3-codex`, `gh/claude-opus-4.7`, `gh/claude-opus-4.6`, `gh/claude-opus-4-5-20251101`, `gh/claude-sonnet-4.6`, `gh/claude-sonnet-4.5`, `gh/claude-haiku-4.5`, `gh/gemini-3.1-pro-preview`, `gh/gemini-3-flash-preview`, `gh/oswe-vscode-prime`
 
-**Kiro (`kr/`)** — OAuth N'EFU: jiri katalọgụ dị ugbu a nke egosiri n'okpuru **Dashboard → Providers → Kiro → Available Models**. Ịdịnụ ya dabere na akaụntụ na atụmatụ.
+**Kiro (`kr/`)** — FREE OAuth: jiri ndụ katalọgụ egosiri n'okpuru** Dashboard → Ndị na-enye → Kiro → Ụdị dị** . Nnweta dabere na akaụntụ na atụmatụ.
 
-**Qoder (`if/`)** — OAuth N'EFU: `if/qwen3.8-max-preview`, `if/qwen3.7-max`, `if/qwen3.7-plus`, `if/kimi-k3`, `if/kimi-k2.7-code`, `if/glm-5.2`, `if/deepseek-v4-pro`, `if/deepseek-v4-flash`, `if/minimax-m3`
+**Qoder (`if/`)** — FREE OAuth: `if/qwen3.8-max-preview`, `if/qwen3.7-max`, `if/qwen3.7-plus`, `if/kimi-k3`, `if/kimi-k2.7-code`, `if/glm-5.2`, `if/deepseek-v4-pro`, `if/deepseek-v4-flash`, `if/minimax-m3`
 
 **GLM (`glm/`, `glm-cn/`, `zai/`, `glmt/`)** — $0.2–0.6/1M: `glm/glm-5.1`, `glm/glm-5`, `glm/glm-5-turbo`, `glm/glm-4.7`, `glm/glm-4.7-flash`, `glm/glm-4.6`, `glm/glm-4.6v`, `glm/glm-4.5`, `glm/glm-4.5v`, `glm/glm-4.5-air`
 
 **MiniMax (`minimax/`, `minimax-cn/`)** — $0.2/1M: `minimax/MiniMax-M2.7`, `minimax/MiniMax-M2.7-highspeed`, `minimax/MiniMax-M2.5`, `minimax/MiniMax-M2.5-highspeed`
 
-**Kimi (`kimi/`, `kimi-coding/`, `kimi-coding-apikey/`)** — $9/ọnwa otu ọnụahịa ma ọ bụ ụgwọ dabere n'ojiji: `kimi/kimi-k2.6`, `kimi/kimi-k2.5`
+**Kimi (`kimi/`, `kimi-coding/`, `kimi-coding-apikey/`)** — $9/mo flat ma ọ bụ kwa-eji: `kimi/kimi-k2.6`, `kimi/kimi-k2.5`
 
-**DeepSeek (`ds/`)** — Igodo API: `ds/deepseek-v4-pro`, `ds/deepseek-v4-flash`
+**DeepSeek (`ds/`)** API — : `ds/deepseek-v4-pro`, `ds/deepseek-v4-flash`
 
-**Groq (`groq/`)** — Ọsọ dị ukwuu: `groq/llama-3.3-70b-versatile`, `groq/meta-llama/llama-4-maverick-17b-128e-instruct`, `groq/qwen/qwen3-32b`, `groq/openai/gpt-oss-120b`
+**Groq (`groq/`)** — Ultra-ngwa ngwa: `groq/llama-3.3-70b-versatile`, `groq/meta-llama/llama-4-maverick-17b-128e-instruct`, `groq/qwen/qwen3-32b`, `groq/openai/gpt-oss-120b`
 
-**xAI (`xai/`)** — Grok nke mbụ: `xai/grok-4.3`, `xai/grok-4.20-multi-agent-0309`, `xai/grok-4.20-0309-reasoning`, `xai/grok-4.20-0309-non-reasoning`
+**xAI (`xai/`)** — Grok nwa afọ: `xai/grok-4.3`, `xai/grok-4.20-multi-agent-0309`, `xai/grok-4.20-0309-reasoning`, `xai/grok-4.20-0309-non-reasoning`
 
-**Mistral (`mistral/`)** — A na-akwado ya na EU: `mistral/mistral-large-latest`, `mistral/mistral-medium-3-5`, `mistral/mistral-small-latest`, `mistral/devstral-latest`, `mistral/codestral-latest`
+**Mistral (`mistral/`)** — EU kwadoro: `mistral/mistral-large-latest`, `mistral/mistral-medium-3-5` ( lara ezumike nká 2027-04-30; jiri `mistral/mistral-large-4`), `mistral/mistral-small-latest`, `mistral/codestral-latest` (Mistral retires Codestral na 2026-12-31; OmniRoute jụrụ ya na 410 site na ụbọchị ahụ)
 
-**Perplexity (`pplx/`)** — Nchọ na-agbakwụnye ike: `pplx/sonar-deep-research`, `pplx/sonar-reasoning-pro`, `pplx/sonar-pro`, `pplx/sonar`
+**Ihe mgbagwoju anya (`pplx/`)** — Achọ-augmented: `pplx/sonar-deep-research`, `pplx/sonar-reasoning-pro`, `pplx/sonar-pro`, `pplx/sonar`
 
-**Together AI (`together/`)** — Isi mmalite mepere emepe: `together/meta-llama/Llama-3.3-70B-Instruct-Turbo-Free` (n'efu), `together/meta-llama/Llama-Vision-Free`, `together/deepseek-ai/DeepSeek-R1-Distill-Llama-70B-Free`, `together/deepseek-ai/DeepSeek-R1`, `together/Qwen/Qwen3-235B-A22B`, `together/meta-llama/Llama-4-Maverick-17B-128E-Instruct-FP8`
+**Together AI (`together/`)** — mepere emepe: `together/meta-llama/Llama-3.3-70B-Instruct-Turbo-Free` (n'efu), `together/meta-llama/Llama-Vision-Free`, `together/deepseek-ai/DeepSeek-R1-Distill-Llama-70B-Free`, `together/deepseek-ai/DeepSeek-R1`, `together/Qwen/Qwen3-235B-A22B`, `together/meta-llama/Llama-4-Maverick-17B-128E-Instruct-FP8`
 
-**Fireworks AI (`fireworks/`)** — Ntụpụta ngwa ngwa: `fireworks/accounts/fireworks/models/kimi-k2p6`, `fireworks/accounts/fireworks/models/minimax-m2p7`, `fireworks/accounts/fireworks/models/qwen3p6-plus`, `fireworks/accounts/fireworks/models/glm-5p1`, `fireworks/accounts/fireworks/models/deepseek-v4-pro`
+**Fireworks AI (`fireworks/`)** — ngwa ngwa: `fireworks/accounts/fireworks/models/kimi-k2p6`, `fireworks/accounts/fireworks/models/minimax-m2p7`, `fireworks/accounts/fireworks/models/qwen3p6-plus`, `fireworks/accounts/fireworks/models/glm-5p1`, `fireworks/accounts/fireworks/models/deepseek-v4-pro`
 
-**Cerebras (`cerebras/`)** — N'ogo wafer: `cerebras/zai-glm-4.7`, `cerebras/gpt-oss-120b`
+**Cerebras (`cerebras/`)** — Wafer-ọnụọgụ: `cerebras/zai-glm-4.7`, `cerebras/gpt-oss-120b`
 
-**Cohere (`cohere/`)** — Lekwasịrị anya na RAG: `cohere/command-a-reasoning-08-2025`, `cohere/command-a-vision-07-2025`, `cohere/command-a-03-2025`, `cohere/command-r-08-2024`
+**Cohere (`cohere/`)** — RAG lekwasịrị anya: `cohere/command-a-reasoning-08-2025`, `cohere/command-a-vision-07-2025`, `cohere/command-a-03-2025`, `cohere/command-r-08-2024`
 
-**NVIDIA NIM (`nvidia/`)** — Maka ụlọ ọrụ: `nvidia/z-ai/glm-5.1`, `nvidia/minimaxai/minimax-m2.7`, `nvidia/google/gemma-4-31b-it`, `nvidia/mistralai/mistral-small-4-119b-2603`, `nvidia/mistralai/mistral-large-3-675b-instruct-2512`, `nvidia/qwen/qwen3.5-397b-a17b`, `nvidia/deepseek-ai/deepseek-v4-pro`, `nvidia/openai/gpt-oss-120b`, `nvidia/nvidia/nemotron-3-super-120b-a12b`
+**NVIDIA NIM (`nvidia/`)** — Enterprise: `nvidia/google/gemma-4-31b-it`, `nvidia/nvidia/nemotron-3.5-super-vl-120b-a12b`, `nvidia/nvidia/nemotron-3-ultra-550b-a55b`, `nvidia/nvidia/nemotron-3.5-lightning-30b-a3b`
 
 **Baidu Qianfan (`qianfan/`)** — ERNIE: `qianfan/ernie-5.1`, `qianfan/ernie-5.0-thinking-latest`, `qianfan/ernie-x1.1`
 
-**Ollama Cloud (`ollama-cloud/`)**: `ollama-cloud/deepseek-v4-pro`, `ollama-cloud/deepseek-v4-flash`, `ollama-cloud/kimi-k2.6`, `ollama-cloud/glm-5.1`, `ollama-cloud/minimax-m2.7`, `ollama-cloud/gemma4:31b`, `ollama-cloud/qwen3.5:397b`
+**Ollama Cloud (`ollama-cloud/`)** : `ollama-cloud/deepseek-v4-pro`, `ollama-cloud/deepseek-v4-flash`, `ollama-cloud/kimi-k2.6`, `ollama-cloud/glm-5.1`, `ollama-cloud/minimax-m2.7`, `ollama-cloud/gemma4:31b`, `ollama-cloud/qwen3.5:397b`
 
-**Gemini (Google Cloud `gemini/`)**: A na-emekọrịta ya ozugbo site na Google dịka igodo API si dị — enweghị ndepụta na-adịgide adịgide. Jikọọ igodo na **Dashboard → Providers**, wee jiri **Available Models** bubata katalọgụ dị ugbu a (dịka `gemini/gemini-3-pro`, `gemini/gemini-3-flash`).
+**Gemini (Google Cloud `gemini/`)** : synced ndụ kwa igodo API sitere na Google — enweghị ndepụta kwụ ọtọ. Jikọọ igodo banye** Dashboard → ndị na-enye** wee jiri** Ụdị dị** ibubata katalọgụ dị ugbu a (dịka `gemini/gemini-3-pro`, `gemini/gemini-3-flash`).
 
-**Ndị ọzọ na-eweta ọrụ dakọtara** (ndị ahọpụtara): `cohere`, `databricks`, `snowflake`, `together`, `vertex`, `alibaba`, `alibaba-cn`, `bedrock` (site na `aws-bedrock`), `azure-ai`, `openrouter` (katalọgụ a na-ebufe ozugbo), `siliconflow`, `hyperbolic`, `huggingface`, `featherless-ai`, `cloudflare-ai`, `scaleway`, `deepinfra`, `vercel-ai-gateway`, `bazaarlink`, `friendliai`, `nous-research`, `reka`, `volcengine`, `ai21`, `gigachat`. Onye ọ bụla na-edobe ndepụta ụdịdị nke ya na `providerRegistry.ts`, a pụkwara ịmekọrịta ya n'ụzọ akpaaka mgbe onye na-eweta ọrụ gosipụtara njedebe `/models`.
+#### Vertex AI nwere nzere ngwa
 
-**Nkọwa gbasara ID ụdịdị:** OmniRoute na-eji ID ndị sitere n'aka onye na-eweta ọrụ (`claude-opus-4-8`, `gpt-5.5`, `glm-5.1`, `MiniMax-M2.7`, `kimi-k2.5`, `grok-4.20-0309-reasoning`). Ụfọdụ ID nwere ụdị mbipụta nwere ntụpọ n'ihi na ọ bụ otu API nke isi mmalite si atụ anya ha. Ọ bụrụ na edepụtaghị otu ụdịdị n'elu, gbaa `omniroute models --search <term>` ma ọ bụ kpọọ `GET /api/models/catalog` iji kwado na ọ dịnụ.
+ADC agbanyụrụ na ndabara. Tọọ `OMNIROUTE_VERTEX_ADC=true` na sava ahụ na mbụ: ọ na-ahapụ njikọ Vertex na-enweghị igodo jiri njirimara Google Cloud nke onye ọbịa OmniRoute.
+
+Maka sava OmniRoute mpaghara, mee iwu ndị a dị ka onye ọrụ na-agba sava ahụ:
+
+```bash
+gcloud auth application-default login
+export GOOGLE_CLOUD_PROJECT=my-vertex-project
+```
+
+Jiri gburugburu ahụ malite OmniRoute. N'ime** Dashboard → ndị na-enye** , tinye a** Vertex AI** ma ọ bụ** Vertex AI Partners** njikọ. Hapụ oghere nzere ahụ, tinye Google Cloud project ID ma ọ bụrụ na ịchọrọ iwepụ ọrụ nkesa, wee họrọ mpaghara. Mpaghara ndabara bụ `us-central1`. Jiri** Lelee** iji gosi na ihe nkesa nwere ike nweta akara tupu ịchekwa.
+
+Igodo API ewepụtara ma ọ bụ nzere akaụntụ ọrụ na-ebute ụzọ. Mgbe ogige ahụ tọgbọrọ chakoo, OmniRoute na-enyocha `GOOGLE_APPLICATION_CREDENTIALS` maka akaụntụ ọrụ ma ọ bụ faịlụ JSON onye ọrụ ikike, wee faịlụ ADC mpaghara nke gcloud mepụtara, wee akaụntụ ọrụ agbakwunyere na Google Cloud. Gbaa gcloud ebe usoro OmniRoute nwere ike ịgụ faịlụ ADC ya. Maka sava ma ọ bụ akpa dịpụrụ adịpụ, nye nzere na gburugburu ebe ahụ.
+
+Ọrụ njikọ ahụ na-ebute ụzọ karịa `GOOGLE_CLOUD_PROJECT` na `GCLOUD_PROJECT`. Ọ bụrụ na edoghị nke ọ bụla, faịlụ akaụntụ ọrụ ma ọ bụ oge Google Cloud nwere ike ịnye ọrụ ya. Faịlụ ADC onye ọrụ gcloud nwere ike ịtọ ngo oke iche na ọrụ akụrụngwa Vertex. Hụ [ntuziaka ADC Google Cloud](https://docs.cloud.google.com/docs/authentication/provide-credentials-adc) na [REST oke ọrụ chọrọ](https://docs.cloud.google.com/docs/authentication/rest).
+
+**Ndị na-eweta ndị ọzọ dakọtara** (họrọ): `cohere`, `databricks`, `snowflake`, `together`, `vertex`, `alibaba`, `alibaba-cn`, `bedrock` (via `aws-bedrock`), `azure-ai`, `openrouter` (passthrough katalọgụ), `siliconflow`, `hyperbolic`, `huggingface`, `featherless-ai`, `cloudflare-ai`, `scaleway`, `deepinfra`, `vercel-ai-gateway`, `friendliai` `bazaarlink`, `nous-research` `volcengine` `reka`, `ai21` `gigachat` Onye ọ bụla na-edobe ndepụta ụdị nke ya na `providerRegistry.ts` ma nwee ike ịmekọrịta ya na-akpaghị aka mgbe onye na-eweta ekpughere njedebe `/models`.
+
+**Rịba ama na ụdị IDs:** OmniRoute na-eji onye na-eweta-nwaafọ IDs (`claude-opus-4-8`, `gpt-5.5`, `glm-5.1`, `MiniMax-M2.7`, `kimi-k2.5`, `grok-4.20-0309-reasoning`). Ụfọdụ IDs gụnyere nsụgharị nwere ntụpọ n'ihi na ọ bụ otú ahụ ka API nke elu na-atụ anya ha. Ọ bụrụ na edepụtaghị ihe nlereanya n'elu, gbaa `omniroute models --search <term>` ma ọ bụ kụọ `GET /api/models/catalog` iji gosi na ọ dị.
 
 </details>
 
 ---
 
-## 🧩 Njirimara Ndị Dị Elu
+## 🧩 Advanced Atụmatụ
 
-### Ụdị Model Ahaziri Ahazi
+### Ụdị omenala
 
-Tinye ID model ọ bụla na onye na-eweta ọrụ ọ bụla n’echeghị mmelite ngwa:
+Tinye ID ụdị ọ bụla na onye na-eweta ọ bụla na-echeghị mmelite ngwa:
 
 ```bash
-# Site na API
+# Via API
 curl -X POST http://localhost:20128/api/provider-models \
   -H "Content-Type: application/json" \
   -d '{"provider": "openai", "modelId": "gpt-5.2", "modelName": "GPT-5.2"}'
 
-# Depụta: curl http://localhost:20128/api/provider-models?provider=openai
-# Wepụ: curl -X DELETE "http://localhost:20128/api/provider-models?provider=openai&model=gpt-5.2"
+# List: curl http://localhost:20128/api/provider-models?provider=openai
+# Remove: curl -X DELETE "http://localhost:20128/api/provider-models?provider=openai&model=gpt-5.2"
 ```
 
-Ma ọ bụ jiri Dasbọọdụ: **Ndị Na-eweta Ọrụ → [Onye Na-eweta Ọrụ] → Ụdị Model Ahaziri Ahazi**.
+Ma ọ bụ jiri Dashboard:** Ndị na-enye → [Onye na-eweta] → Ụdị Omenala** .
 
-Ndetu:
+ndetu:
 
-- A na-ejikwa OpenRouter na ndị na-eweta ọrụ kwekọrọ na OpenAI/Anthropic naanị site na **Ụdị Model Dị**. Ntinye aka, mbubata, na mmekọrịta akpaka niile na-abanye n’otu ndepụta ụdị model dị, ya mere enweghị ngalaba Ụdị Model Ahaziri Ahazi pụrụ iche maka ndị na-eweta ọrụ ndị ahụ.
-- Ezubere ngalaba **Ụdị Model Ahaziri Ahazi** maka ndị na-eweta ọrụ na-adịghị enye mbubata ụdị model dị nke a na-ejikwa.
+- OpenRouter na ndị na-eweta OpenAI/Anthropic-compatible na-ejikwa site na** Ụdị dị** naanị. Tinye, bubata, na mekọrịta akpaaka ala niile n'otu ndepụta ụdị dị, yabụ enweghị ngalaba Model Model dị iche maka ndị na-eweta ya.
+- Nke** Ụdị omenala** Ezubere ngalaba maka ndị na-enye ndị na-anaghị ekpughe mbubata ụdị ejiziri.
 
-### Ndị Na-eweta Ọrụ Ahaziri Ahazi Kwekọrọ na OpenAI
+### Zqa arụnyere n'ime Anthropic nwere njedebe njedebe Ozi omenala
 
-Enwere ike itinye gateway ọ bụla na-asụ API OpenAI (proxy nke ị na-elekọta n’onwe gị, vLLM, ma ọ bụ aggregator nke ndị ọzọ)
-dị ka node onye na-eweta ọrụ nke ya:
+Iji zipu ihe arụnyere n'ime ya**Anthropic** Njikọ igodo API site na ọnụ ụzọ ámá, dezie njikọ ahụ, họrọ** Nke di elu: mebie isi URL** , ma tinye ebe njedebe ozi zuru oke nke ọnụ ụzọ ámá, dịka ọmụmaatụ `https://gateway.example/v1/messages?deployment=blue`. OmniRoute na-eji URL ahụ maka arịrịọ yana maka nlele njikọ. Ọ na-agbakwunye `beta=true` naanị mgbe ajụjụ enweghị oke `beta` wee hapụ ajụjụ ndị ọzọ ka edere ya, yabụ URL bịanyere aka na ya na-arụ ọrụ. URL nke na-adịghị atụgharị, ma ọ bụ nke na-abụghị `http` ma ọ bụ `https`, daa arịrịọ ahụ kama ịlaghachi azụ na `api.anthropic.com`.
 
-1. **Ndị Na-eweta Ọrụ → Tinye Nke Kwekọrọ na OpenAI**.
-2. **Aha**: aha ngosipụta maka node ahụ.
-3. **Prefix**: aha ntụgharị ụzọ. Ndị ahịa na-akpọ ụdị model dịka `<prefix>/<model>`, ya mere node nwere
-   prefix `mygw` na-enye `mygw/gpt-4o-mini`. Ọ dị mkpa; enweghị mmachi mkpụrụedemede.
-4. **Ụdị API**: ezinụlọ endpoint nke gateway ahụ na-enye (Chat Completions, Responses,
-   Embeddings, ọdịyo, onyonyo).
-5. **Base URL**: mgbọrọgwụ API, ruo ma gụnye `/v1` (dịka ọmụmaatụ
-   `https://gateway.example.com/v1`), ọ bụghị ụzọ `/chat/completions` zuru ezu. Gateway nwere
-   ụzọ na-abụghị ọkọlọtọ na-ahazi ha n’okpuru **Ntọala Dị Elu** (ụzọ nkata, ụzọ ụdị model).
-6. Oghere **API Key (maka Nnwale)** na-anwale naanị njikọ ahụ. Mgbe ịmepụtara node ahụ,
-   mepee ya ma jiri **Tinye Njikọ** chekwaa key nke arịrịọ ga-eji.
+Ebe njedebe na-emetụta naanị igodo API. Ihe akara Claude OAuth `sk-ant-oat…`) na njikọ a na-edobe njedebe nke Anthropic. Ntọlite ntọala dị na onye na-eweta koodu Claude, lee [koodu Claude nwere akara `claude setup-token`](../providers/CLAUDE_CODE_SETUP_TOKEN.md).
 
-Node ahụ na-enweta id ime nke nwere usoro `openai-compatible-<apiType>-<uuid>`; ọ dịghị mgbe
-ị ga-achọ ide ya, prefix ahụ bụ aha ọha.
+### Ndị na-eweta OpenAI dakọtara omenala
 
-#### Prefix ndị echekwara
+Ọnụ ụzọ ámá ọ bụla na-asụ OpenAI API (onye nnọchiteanya nke onwe ya, vLLM, onye nchịkọta nke atọ) nwere ike ịgbakwunye dị ka ọnụ onye na-eweta ya:
 
-Prefix enweghị ike ịbụ id ma ọ bụ alias nke onye na-eweta ọrụ arụnyere n’ime sistemụ (dịka ọmụmaatụ `openai`, `cf`), ma ọ bụ
-id nke onye na-eweta ọrụ kwụsịrị ịrụ ọrụ. Onye na-ekpebi ụdị model na-enyocha id na alias arụnyere n’ime sistemụ tupu
-node ahaziri ahazi, ya mere node ji otu n’ime prefix ndị ahụ agaghị enweta okporo ụzọ:
-`<prefix>/model` ga-aga kama na onye na-eweta ọrụ arụnyere n’ime sistemụ, ma ọ bụ daa n’enweghị ohere ma ọ bụrụ na onye na-eweta ọrụ ahụ
-akwụsịla ịrụ ọrụ. A ga-ajụ imepụta ma ọ bụ idezi node nwere prefix dị otú ahụ site na ozi a:
+1. **Ndị na-enye → Tinye OpenAI dakọtara** .
+2. **Aha** : akara ngosi maka ọnụ.
+3. **Prefix** : aha uzo. Ndị ahịa na-akpọ ụdị dị ka `<prefix>/<model>`, yabụ ọnụ nwere prefix `mygw` na-eje ozi `mygw/gpt-4o-mini`. Achọrọ; enweghị mmachi agwa.
+4. **API Ụdị** : ezinụlọ njedebe ọnụ ụzọ ámá na-eje ozi (Mmecha nkata, nzaghachi, ntinye, ọdịyo, onyonyo).
+5. **Base URL** : mgbọrọgwụ API, ruo na gụnyere `/v1` (dịka ọmụmaatụ `https://gateway.example.com/v1`), ọ bụghị ụzọ `/chat/completions` zuru ezu. Ọnụ ụzọ ámá ndị nwere ụzọ na-abụghị ọkọlọtọ edobere ha n'okpuru** Ntọala dị elu** (ụzọ nkata, ụzọ ụdị).
+6. Nke** igodo API (maka nlele)** ubi na-anwale njikọ ahụ naanị. Mgbe ịmepụtara ọnụ, mepee ya ma jiri ya** Tinye Njikọ** iji chekwaa igodo nke arịrịọ ga-eji.
+
+Ọnụ ọnụ na-enweta id n'ime ụdị `openai-compatible-<apiType>-<uuid>`; ọ dịghị mkpa ka ị pịnye ya, prefix bụ aha ọha.
+
+#### prefixes echekwara
+
+Nganiihu enweghị ike ịbụ id ma ọ bụ utu aha nke onye na-eweta arụrụ arụ (dịka ọmụmaatụ `openai`, `cf`), ma ọ bụ id nke onye na-eweta ezumike nka. Onye na-edozi ihe nlereanya na-enyocha ids arụnyere na aha aha n'ihu ọnụ ụzọ omenala, yabụ ọnụ na-eji otu n'ime prefixes ndị ahụ agaghị enweta okporo ụzọ: `<prefix>/model` ga-agakwuru onye na-eweta arụnyere, ma ọ bụ mechiri emechi ma ọ bụrụ na onye na-eweta ahụ lara ezumike nká. Ajụrụ imepụta ma ọ bụ dezie ọnụ ọnụ nwere ụdị prefix dị otú ahụ:
 
 ```text
-prefix: "<prefix>" bụ prefix onye na-eweta ọrụ echekwara — họrọ prefix ọzọ (enweghị ike iji id/alias echekwara maka node ahaziri ahazi n’ihi na arịrịọ dịka <prefix>/model na-aga na onye na-eweta ọrụ arụnyere n’ime sistemụ ma ọ bụ daa n’enweghị ohere mgbe ọ kwụsịrị ịrụ ọrụ)
+prefix: "<prefix>" is a reserved provider prefix — choose a different prefix (reserved ids/aliases cannot be used for custom nodes because requests like <prefix>/model route to a built-in provider or fail closed when retired)
 ```
 
-Họrọ prefix pụrụ iche (`mygw`, `acme-proxy`). Ọ bụrụ na arịrịọ a na-ezigara node ahaziri ahazi ada site na
-njehie na-akpọ aha onye na-eweta ọrụ arụnyere n’ime sistemụ ma ọ bụ nzere ya, lelee ma prefix node ahụ
-echekwara: node ndị echekwara tupu iwu a adị ka dị na nchekwa, mana prefix ha na-eduga na
-onye na-eweta ọrụ arụnyere n’ime sistemụ. Dezie node ahụ ma nye ya prefix ọhụrụ.
+Họrọ prefix dị iche (`mygw`, `acme-proxy`). Ọ bụrụ na arịrịọ maka ọnụ ọnụ omenala daa site na njehie nke na-akpọ onye na-eweta arụnyere arụnyere ma ọ bụ nzere ya, lelee ma edobere prefix node: nodes echekwara tupu iwu a adị, mana ụzọ prefix ha na-aga n'ime onye na-eweta ya. Dezie ọnụ ma nye ya prefix ọhụrụ.
 
-### Ijikọta Ndị Mmekọ OmniRoute n’Ụdọ
+#### Nhọrọ ọnụ ụzọ njikọ ọ bụla
 
-Enwere ike itinye gateway OmniRoute ọzọ dịka onye na-eweta ọrụ **Ahaziri Ahazi Kwekọrọ na OpenAI**. Jiri
-base URL `/v1` nke onye mmekọ ahụ na API key raara onwe ya nye, nke nwere ikike kacha nta, nke onye mmekọ ahụ nyere.
+Igodo ndị a na-aga na `providerSpecificData` njikọ (dịka ọmụmaatụ site na `PUT /api/providers/{id}`):
 
-Maka ụdọ na-alaghachi azụ ma ọ bụ nke nwere ọtụtụ nzọụkwụ, gbanye ihe nchebe loop a na-ahọrọ iji na gateway ọ bụla:
+- `toolNameMaxLength` (integer, 1–1024) — maka njikọ dakọtara na nkata nkata OpenAI nke ọnụ ụzọ ajụọ ogologo aha ngwa ọrụ. A na-eziga aha ndị toro ogologo dị ka aha mkpirisi ma weghachite na nzaghachi. OpenAI, Azure OpenAI, Azure AI Foundry, Mistral, NVIDIA, OpenCode Zen/Go na Muse Code ugbua utu aha karịrị mkpụrụedemede 64 na enweghị ntọala. Uru njikọ na-anọchi Azure OpenAI / Azure AI ntọala ntọala (njikọ Azure n'azụ ọnụ ụzọ siri ike) ma debe oke maka ọnụ ọnụ omenala dakọtara; OpenAI, Mistral, NVIDIA, OpenCode Zen/Go na Muse Code dobe oke ndekọ ha ma leghara ya anya.
+- `quotaEndpoint` — njedebe quota/credits nke ọnụ ụzọ ámá, gụọ maka eriri dashboard quota strip na ntinye aka-aware. Na-arụ ọrụ na njikọ OpenAI- na Anthropic dakọtara; A na-edepụta ọdịdị zuru oke na `open-sse/services/usage/openaiCompatible.ts`.
+- `cache.cacheControlPassthrough`: tọọ ya na `"openai-format"` ka idowe akara `cache_control` onye ahịa na arịrịọ usoro OpenAI, maka oke iyi na-anabata ha dịka LiteLLM ma ọ bụ proxies dakọtara na Anthropic. Agbanyụrụ ya na ndabara. Njikọ OpenAI dakọtara nwekwara ya na dashboard, dịka** ngafe njikwa cache** na Tinye na dezie njikọ dialog. Nhọrọ ahụ ezughị n'onwe ya. Ya na** Njikwa cache ndị ahịa** na akpaka (nke ndabara), a na-edobe akara naanị maka arịrịọ koodu Claude, yana naanị mgbe njikọ ahụ na-etinyekwa `cache.supportsPromptCaching` na `true`, dị ka ọ dị na ọmụmaatụ n'okpuru. Iji dowe ha maka onye ahịa ọ bụla, họrọ** Na-echekwa mgbe niile** kama. `PUT` na-edochi ihe `cache` dum, yabụ zipu igodo abụọ ahụ.
+
+```json
+{
+  "toolNameMaxLength": 64,
+  "cache": { "supportsPromptCaching": true, "cacheControlPassthrough": "openai-format" },
+  "quotaEndpoint": {
+    "url": "https://gateway.example.com/key/info",
+    "auth": "bearer",
+    "quotas": {
+      "budget": { "used": "$.info.spend", "total": "$.info.max_budget", "currency": "USD" }
+    }
+  }
+}
+```
+
+### Chaining OmniRoute Ndị ọgbọ
+
+Enwere ike ịgbakwunye ọnụ ụzọ OmniRoute ọzọ dị ka a** Omenala OpenAI dakọtara** onye na-eweta. Jiri `/v1` base URL nke ọgbọ yana igodo API raara onwe ya nye, obere ihe ùgwù nke ndị ọgbọ ahụ nyere.
+
+Maka ụdọ nkwụghachi azụ ma ọ bụ ọtụtụ hop, mee ka nche nhọrọ ntinye aka n'ọnụ ụzọ ọ bụla:
 
 ```bash
 # gateway-a
@@ -747,18 +802,13 @@ OMNIROUTE_PEER_URLS=http://gateway-a:20128/v1
 OMNIROUTE_PEER_MAX_HOPS=4
 ```
 
-Naanị arịrịọ ezigara na URL onye mmekọ agbakwunyere kpọmkwem na ndepụta ndị ekwere ka a na-enye
-header `X-OmniRoute-Peer-Trace`. Gateway na-ajụ ID instance e megharịrị ma ọ bụ oke hop
-gwụrụ site na HTTP `508 Loop Detected`; ndị na-eweta ọrụ upstream nkịtị anaghị enweta metadata onye mmekọ.
+Naanị arịrịọ ezigara na URL ndị ọgbọ anabatara nke ọma na-anata nkụnye eji isi `X-OmniRoute-Peer-Trace`. Ọnụ ụzọ ajụ ID ugboro ugboro ma ọ bụ mmefu ego hop ike gwụrụ na HTTP `508 Loop Detected`; ndị na-eweta elu elu nkịtị anaghị enweta metadata ndị ọgbọ.
 
-Ijikọta ndị mmekọ abụghị mmepụtagharị database ma ọ bụ failover host. Gateway ọ bụla na-edobe
-ọnọdụ SQLite, cache, counter ọnụego, na session nke ya. Jiri reverse proxy nwere nyocha ahụike ma ọ bụ
-failover nke onye ahịa maka nnweta active/passive ma ọ bụ active/active, ma etinyekwala otu database SQLite
-n’ime ọtụtụ instance OmniRoute na-agba ọsọ.
+Ịnịkọ ndị ọgbọ abụghị mmegharị nchekwa data ma ọ bụ ọdịda nnabata. Ọnụ ụzọ ámá ọ bụla na-edobe steeti SQLite nọọrọ onwe ya, cache, ọnụ ahịa ọnụ ọgụgụ na nnọkọ. Jiri proxy reverse ma ọ bụ ọdịda onye ahịa nyochara ahụike maka nnweta active/passive ma ọ bụ active/active, na ebulikwala otu nchekwa data SQLite n'ime ọtụtụ OmniRoute na-agba ọsọ.
 
-### Ụzọ Ndị Na-eweta Ọrụ Raara Onwe Ha Nye
+### Ụzọ ndị na-enye ihe raara onwe ya nye
 
-Duga arịrịọ ozugbo na otu onye na-eweta ọrụ akọwapụtara, tinyere nkwado ụdị model:
+Arịrịọ ụzọ ozugbo gaa na ndị na-eweta ihe nwere nkwado ụdị:
 
 ```bash
 POST http://localhost:20128/v1/providers/openai/chat/completions
@@ -766,137 +816,137 @@ POST http://localhost:20128/v1/providers/openai/embeddings
 POST http://localhost:20128/v1/providers/fireworks/images/generations
 ```
 
-A na-agbakwunye prefix onye na-eweta ọrụ na-akpaghị aka ma ọ bụrụ na ọ na-efu. Ụdị model na-adabaghị na-eweghachi `400`.
+A na-agbakwunye prefix nke ndị na-eweta ya ma ọ bụrụ na ọ na-efu. Ụdị adabaghị adaba na-alaghachi `400`.
 
-### Nhazi Proxy Netwọkụ
+### Nhazi proxy netwọk
 
 ```bash
-# Tọọ proxy zuru ụwa ọnụ
+# Set global proxy
 curl -X PUT http://localhost:20128/api/settings/proxy \
   -d '{"global": {"type":"http","host":"proxy.example.com","port":"8080"}}'
 
-# Proxy maka onye na-eweta ọrụ ọ bụla
+# Per-provider proxy
 curl -X PUT http://localhost:20128/api/settings/proxy \
   -d '{"providers": {"openai": {"type":"socks5","host":"proxy.example.com","port":"1080"}}}'
 
-# Nwalee proxy
+# Test proxy
 curl -X POST http://localhost:20128/api/settings/proxy/test \
   -d '{"proxy":{"type":"socks5","host":"proxy.example.com","port":"1080"}}'
 ```
 
-**Usoro ibu ụzọ:** Nke akọwapụtara maka key → Nke akọwapụtara maka combo → Nke akọwapụtara maka onye na-eweta ọrụ → Nke zuru ụwa ọnụ → Environment.
+**ụzọ:** Kpọmkwem → Ngwakọta-kpọmkwem → Onye na-eweta kpọmkwem → Gburugburu → gburugburu.
 
-### API Katalọgụ Ụdị Model
+### Model katalọgụ API
 
 ```bash
 curl http://localhost:20128/api/models/catalog
 ```
 
-Na-eweghachi ụdị model e kewara dịka onye na-eweta ọrụ, tinyere ụdị ha (`chat`, `embedding`, `image`).
+Na-eweghachi ụdị nke ndị na-eweta chịkọbara nwere ụdị (`chat`, `embedding`, `image`).
 
-### Mmekọrịta Cloud
+### Mmekọrịta igwe ojii
 
-- Mekọrịta ndị na-eweta ọrụ, combo, na ntọala n’etiti ngwaọrụ
-- Mmekọrịta ndabere akpaka nwere timeout + fail-fast
-- Nye `NEXT_PUBLIC_BASE_URL`/`NEXT_PUBLIC_CLOUD_URL` nke dị n’akụkụ server mkpa karịa na production
+- Mekọrịta ndị na-eweta, combos na ntọala n'ofe ngwaọrụ
+- Mmekọrịta ndabere akpaaka na oge nkwụsị + dara ngwa ngwa
+- Masịrị nkesa-akụkụ `NEXT_PUBLIC_BASE_URL`/`NEXT_PUBLIC_CLOUD_URL` na mmepụta
 
-### Ọwara Cloudflare Ngwa Ngwa
+### Cloudflare ngwa ngwa
 
-- Dị na **Dashboard → Endpoints** maka Docker na nrụnye ndị ọzọ a na-akwado n'onwe gị
-- Na-emepụta URL `https://*.trycloudflare.com` nwa oge nke na-ebuga arịrịọ gaa na endpoint `/v1` gị ugbu a nke dakọtara na OpenAI
-- Mgbe agbanyere ya na nke mbụ, ọ na-etinye `cloudflared` naanị mgbe ọ dị mkpa; mmalite ọzọ na-eji otu binary ahụ a na-achịkwa
-- A naghị eweghachi Quick Tunnels na-akpaghị aka mgbe OmniRoute ma ọ bụ container malitegharịrị; gbanye ha ọzọ site na dashboard mgbe ọ dị mkpa
-- URL tunnel bụ nke nwa oge ma na-agbanwe oge ọ bụla ị kwụsịrị/maliteghachiri tunnel
-- Quick Tunnels ndị a na-achịkwa na-eji transport HTTP/2 na ndabara iji zere ịdọ aka ná ntị na-eme mkpọtụ gbasara buffer QUIC UDP n'ime container nwere oke akụrụngwa
-- Tọọ `CLOUDFLARED_PROTOCOL=quic` ma ọ bụ `auto` ma ọ bụrụ na ịchọrọ ịgbanwe nhọrọ transport a na-achịkwa
-- Tọọ `CLOUDFLARED_BIN` ma ọ bụrụ na ịchọrọ iji binary `cloudflared` etinyegoro kama nbudata a na-achịkwa
-- Enwere ike igosi ma ọ bụ zoo panel Cloudflare Quick Tunnel, Tailscale Funnel, na ngrok Tunnel na **Settings → Appearance**. Izo panel anaghị akwụsị tunnel na-arụ ọrụ.
+- Dị na** Dashboard → Endpoints** maka Docker na ihe ndị ọzọ ejiri aka ha rụọ ọrụ
+- Na-emepụta `https://*.trycloudflare.com` URL nwa oge ga-aga na njedebe `/v1` OpenAI dakọtara ugbu a
+- Mbụ mee ka installs `cloudflared` naanị mgbe achọrọ; emechaa malitegharịa jiri otu ọnụọgụ abụọ jisiri ike
+- A naghị eweghachite ọwara ngwa ngwa mgbe OmniRoute ma ọ bụ akpa malitegharịa; nyegharịa ha site na dashboard mgbe achọrọ
+- Ọwara URLs bụ ihe na-agbanwe agbanwe mgbe ọ bụla ị stop/start ọwara ahụ
+- Ọwara ọwara ngwa ngwa jikwaa na mbugharị HTTP/2 iji zere ịdọ aka ná ntị QUIC UDP na-eme mkpọtụ n'ime akpa amachibidoro.
+- Tọọ `CLOUDFLARED_PROTOCOL=quic` ma ọ bụ `auto` ma ọ bụrụ na ịchọrọ ịkagbu nhọrọ njem ejisiri ike
+- Tọọ `CLOUDFLARED_BIN` ma ọ bụrụ na-amasị gị iji ọnụọgụ abụọ `cloudflared` etinyegoro kama nbudata ejirila
+- Cloudflare Ọwara ọsọ ọsọ, Tailscale Funnel, na oghere ọwara ngrok nwere ike igosi ma ọ bụ zoo n'ime ya** Ntọala → Ọdịdị** . Izochi otu panel anaghị akwụsị ọwara na-agba ọsọ.
 
-### Nghọta LLM Gateway (Phase 9)
+### LLM isi nke ọnụ ụzọ ámá (Nkeji 9)
 
-- **Semantic Cache** — Na-echekwa nzaghachi ndị na-abụghị streaming, temperature=0 na cache na-akpaghị aka (jiri `X-OmniRoute-No-Cache: true` gafee ya)
-- **Request Idempotency** — Na-ewepụ arịrịọ ndị megharịrị onwe ha n'ime 5s site na header `Idempotency-Key` ma ọ bụ `X-Request-Id`
-- **Progress Tracking** — Event SSE `event: progress` a na-ahọrọ isonye na ya site na header `X-OmniRoute-Progress: true`
-
----
-
-### Ebe Nnwale Translator
-
-Nweta ya site na **Dashboard → Translator**. Chọpụta nsogbu ma jiri anya hụ otu OmniRoute si atụgharị arịrịọ API n'etiti ndị na-eweta ọrụ.
-
-| Ọnọdụ            | Ebumnuche                                                                             |
-| ---------------- | ------------------------------------------------------------------------------------- |
-| **Playground**   | Họrọ format isi mmalite/ebumnuche, mado arịrịọ, ma hụ output a tụgharịrị ozugbo       |
-| **Chat Tester**  | Zipụ ozi nkata dị ndụ site na proxy ma nyochaa okirikiri arịrịọ/nzaghachi niile       |
-| **Test Bench**   | Gbaa nnwale batch gafee ngwakọta format dị iche iche iji chọpụta izi ezi nke ntụgharị |
-| **Live Monitor** | Lelee ntụgharị ozugbo ka arịrịọ na-agafe na proxy                                     |
-
-**Ọnọdụ ojiji:**
-
-- Chọpụta ihe kpatara otu ngwakọta client/provider ji ada
-- Nyochaa na a tụgharịrị thinking tags, tool calls, na system prompts nke ọma
-- Tụnyere ọdịiche format dị n'etiti format OpenAI, Claude, Gemini, na Responses API
+- **Cache Semantic** — Auto-caches na-abụghị nkwanye, okpomọkụ = 0 nzaghachi (gafere na `X-OmniRoute-No-Cache: true`)
+- **Rịọ enweghị ike** — na-ewepụ arịrịọ n'ime 5s site na isi `Idempotency-Key` ma ọ bụ `X-Request-Id`
+- **Ọganihu nsochi** — Wepụ mmemme SSE `event: progress` site na nkụnye eji isi mee `X-OmniRoute-Progress: true`
 
 ---
 
-### Usoro Routing
+### Ebe egwuregwu ndị ntụgharị
 
-Hazie site na **Dashboard → Settings → Routing**. Dashboard na-egosi usoro isii a kacha eji; combos na auto-router na-akwado usoro ndị ọzọ karịa n'ime sistemụ.
+Nweta site na** Dashboard → Ntụgharị** . Mebie ma chepụta ka OmniRoute si atụgharịa arịrịọ API n'etiti ndị na-eweta ya.
 
-**Usoro ndị a na-ahụ na dashboard (routing n'ọkwa account):**
+| Ụdị                   | Ebumnuche                                                                      |
+| --------------------- | ------------------------------------------------------------------------------ |
+| **Ebe egwuregwu**     | Họrọ usoro source/target, mado arịrịọ, wee hụ mmepụta atụgharịrị ozugbo        |
+| **Onye nyocha nkata** | Ziga ozi nkata ndụ site na proxy wee lelee okirikiri request/response zuru ezu |
+| **Nwalee oche**       | Gbaa ule n'ofe n'ọtụtụ ụdị nchikota iji chọpụta izi ezi ntụgharị asụsụ         |
+| **Nyochaa Live**      | Lelee ntụgharị asụsụ ozugbo ka arịrịọ na-aga na proxy                          |
 
-| Usoro                          | Nkọwa                                                                                                              |
-| ------------------------------ | ------------------------------------------------------------------------------------------------------------------ |
-| **Fill First**                 | Na-eji accounts dịka usoro mkpa ha si dị — account bụ isi na-ahụ maka arịrịọ niile ruo mgbe ọ kwụsịrị ịdị          |
-| **Round Robin**                | Na-agbagharị n'etiti accounts niile site na sticky limit enwere ike ịhazi (ndabara: calls 3 kwa account)           |
-| **P2C (Power of Two Choices)** | Na-ahọrọ accounts 2 na-enweghị usoro ma na-ebuga arịrịọ na nke ka mma — na-eme ka load guzozie site n'ịtụle ahụike |
-| **Random**                     | Na-ahọrọ account na-enweghị usoro maka arịrịọ ọ bụla site na iji Fisher-Yates shuffle                              |
-| **Least Used**                 | Na-ebuga arịrịọ na account nwere timestamp `lastUsedAt` kacha ochie, na-ekesa traffic n'ụzọ hà nhata               |
-| **Cost Optimized**             | Na-ebuga arịrịọ na account nwere uru priority kacha ala, na-eme optimization maka providers dị ọnụ ala             |
+**Jiri ikpe:**
 
-**Combo dị elu na usoro auto** (enwere ike ịhazi ya maka combo ọ bụla ma ọ bụ site na prefixes `auto/*` — lee [AUTO-COMBO.md](../routing/AUTO-COMBO.md)):
+- Wepu ihe kpatara nchikota client/provider kpọmkwem ada ada
+- Nyochaa mkpado echiche, oku ngwaọrụ, na usoro mkpali na-atụgharị nke ọma
+- Tulee ọdịiche dị n'ụdị n'etiti OpenAI, Claude, Gemini, na nzaghachi API usoro
 
-- `priority` — usoro siri ike, anaghị eme round-robin ma ọlị
-- `weighted` — nkewa traffic n'ụzọ hà nhata dịka weights nke model ọ bụla si dị
-- `fill-first` — na-eji model mbụ ruo mgbe ọ ruru limits
+---
+
+### Atụmatụ ụzọ ụzọ
+
+Hazie site na** Dashboard → Settings → Routing** . Dashboard ahụ na-ekpughe atụmatụ isii kachasị eji; combos na akpaaka-router n'ime na-akwado usoro sara mbara.
+
+**Atụmatụ dashboard a na-ahụ anya (ntụgharị ọkwa ọkwa akaụntụ):**
+
+| Atụmatụ                      | Nkọwa                                                                                          |
+| ---------------------------- | ---------------------------------------------------------------------------------------------- |
+| **Jupụta Mbụ**               | Na-eji akaụntụ n'usoro — isi akaụntụ na-ejikwa arịrịọ niile ruo mgbe adịghị                    |
+| **Gburugburu Robin**         | Na-agafe na akaụntụ niile nwere oke nnyapade nwere ike ịhazi ya (ndabara: oku 3 n'otu akaụntụ) |
+| **P2C (Ike nke nhọrọ abụọ)** | Họrọ akaụntụ 2 enweghị usoro na ụzọ ga-akawanye mma nke — na-edozi ibu na mmata ahụike         |
+| **Random**                   | Na-ahọrọ akaụntụ maka arịrịọ ọ bụla na-akpaghị aka site na iji Fisher-Yates shuffle            |
+| **Eji Ochachaghi Eji**       | Ụzọ gaa na akaụntụ ahụ nwere stampụ oge `lastUsedAt` kacha ochie, na-ekesa okporo ụzọ nke ọma  |
+| **Ebuliri ọnụ ahịa**         | Ụzọ gaa na akaụntụ ahụ nwere uru kacha dị ala, na-eme ka ndị na-eweta ọnụ ahịa dị ọnụ ala      |
+
+**Ngwakọta dị elu na atụmatụ akpaaka** (nke a na-ahazi kwa ngwakọta ma ọ bụ site na `auto/*` prefixes — lee [AUTO-COMBO.md](../routing/AUTO-COMBO.md) ):
+
+- `priority` — usoro siri ike, ọ dịghị mgbe ọ bụla na-agba gburugburu
+- okporo ụzọ nha nha `weighted` — kewara site na nha ụdị ọ bụla
+- `fill-first` — igbapu ihe nlereanya mbụ ruo mgbe oke kụrụ
 - `round-robin` / `strict-random` / `random`
-- `p2c` (Power of Two Choices)
+- `p2c` (Ike nke nhọrọ abụọ)
 - `least-used` na `cost-optimized`
-- `auto` — dabere na score gafee candidates niile
-- `lkgp` (Last Known Good Provider) — na-ejikọta na provider ikpeazụ gara nke ọma, wee laghachi na rules ma ọ bụrụ na ọ dị mkpa
-- `context-optimized` — na-ahọrọ model nwere context window efu kacha ukwuu
-- `context-relay` — na-ejikọta models nwere ogologo context maka turns ndị na-esote
+- `auto` — akara-chụpụrụ n'ofe ndị niile na-eme ntuli aka
+- `lkgp` (Onye na-enye nke ọma mara ikpeazụ) — pinnyere onye na-eweta ihe ịga nke ọma ikpeazụ, wee daa azụ na iwu.
+- `context-optimized` — na-anwale ihe nlere ahụ na windo ihe gbara ya gburugburu kacha ama ama
+- `context-relay` — ịtụ mkpa gbakwunyere nchịkọta aka mgbe mkparịta ụka ga-aga na akaụntụ ọzọ
 
-#### Header External Sticky Session
+#### Isi Okwu Nnyapade Mpụga
 
-Maka njikọta session mpụga (dịka ọmụmaatụ, agents Claude Code/Codex nọ n'azụ reverse proxies), zipụ:
+Maka mmekọ nnọkọ mpụga (dịka ọmụmaatụ, Claude Code/Codex agents n'azụ proxies), zipu:
 
 ```http
 X-Session-Id: your-session-key
 ```
 
-OmniRoute na-anabatakwa `x_session_id` ma na-eweghachi session key a na-eji na `X-OmniRoute-Session-Id`.
+OmniRoute na-anabatakwa `x_session_id` wee weghachi igodo nnọkọ dị irè na `X-OmniRoute-Session-Id`.
 
-Ọ bụrụ na ị na-eji Nginx ma na-ezipụ headers nwere underscore, gbanye:
+Ọ bụrụ na ị na-eji Nginx wee zipu nkụnye eji isi mee ihe, mee:
 
 ```nginx
 underscores_in_headers on;
 ```
 
-#### Wildcard Model Aliases
+#### Utu aha Kaadị Wild
 
-Mepụta patterns wildcard iji gbanwee aha model:
+Mepụta ụkpụrụ kaadị ọhịa iji chegharịa aha ụdị:
 
 ```
 Pattern: claude-sonnet-*     →  Target: cc/claude-sonnet-4-6
 Pattern: gpt-*               →  Target: gh/gpt-5.3-codex
 ```
 
-Wildcards na-akwado `*` (mkpụrụedemede ọ bụla) na `?` (otu mkpụrụedemede).
+Kaadị ọhịa na-akwado `*` (ederede ọ bụla) na `?` (otu agwa).
 
-#### Fallback Chains
+#### Chains Fallback
 
-Kọwaa fallback chains zuru ụwa ọnụ ndị metụtara arịrịọ niile:
+Kọwaa ụdọ azụ azụ zuru ụwa ọnụ nke na-emetụta arịrịọ niile:
 
 ```
 Chain: production-fallback
@@ -907,153 +957,210 @@ Chain: production-fallback
 
 ---
 
-### Nkwụsi Ike & Circuit Breakers
+### Ngwakọta ndị na-enye ndị na-enyekarị & ụkpụrụ ụzọ
 
-Hazie site na **Dashboard → Settings → Resilience**.
+Nke a bụ usoro ihe atụ maka ijikọta ọtụtụ ndị na-eweta na ụzọ n'etiti ha na OmniRoute:
 
-OmniRoute na-emejuputa nkwụsi ike n'ọkwa provider site na components ise:
+#### 1. Combo Agent Combo: Ntụgharị uche dị elu na Cost/Speed Fallback
 
-1. **Request Queue & Pacing** — Nhazi arịrịọ n'ọkwa sistemụ:
-   - **Requests Per Minute (RPM)** — Ọnụọgụ arịrịọ kacha elu kwa nkeji maka account ọ bụla
-   - **Min Time Between Requests** — Oghere kacha nta na milliseconds n'etiti arịrịọ
-   - **Max Concurrent Requests** — Ọnụọgụ arịrịọ kacha elu nwere ike ịrụ ọrụ n'otu oge maka account ọ bụla
-2. **Oge Ntụrụndụ Njikọ** — Nhazi dabere n'ụdị njirimara maka otu njikọ mgbe ọdịda ndị enwere ike ịnwale ọzọ mere:
-   - **Oge Ntụrụndụ Ndabere** — Ohere oge ntụrụndụ ndabara maka ọdịda upstream ndị enwere ike ịnwale ọzọ
-   - **Jiri Ndụmọdụ Nnwale Ọzọ nke Upstream** — Na-agbaso `Retry-After` nwere ikike ma ọ bụ ndụmọdụ nrụpụta ọzọ mgbe enyere ha
-   - **Oke Nzọụkwụ Backoff** — Ọkwa exponential backoff kachasị elu maka ọdịda ndị na-eme ugboro ugboro
+Kwesịrị ekwesị maka ndị nnọchi anya koodu (OpenCode, koodu Claude, Cursor, Cline). Ụzọ mbụ gaa n'ụdị echiche oke, na-adaghachi na ụdị ntinye ngwa ngwa na oke oke ma ọ bụ mperi.
 
-3. **Ihe Nkwụsị Sekit nke Provider** — Na-enyocha ọdịda provider site na mmalite ruo na njedebe, na-akara provider dị ka nke dara ogbenye mgbe o ruru oke ịdọ aka ná ntị ahaziri, ma mepee ihe nkwụsị ahụ mgbe o ruru oke ọdịda ahaziri:
-   - **Oke Mmebi Ọrụ** — Ọdịda provider na-aga n'ihu tupu ịbanye na `DEGRADED`
-   - **Oke Ọdịda** — Ọdịda provider na-aga n'ihu tupu ịbanye na `OPEN`
-   - **Oge Nchere Tupu Nrụpụta Ọzọ** — Ohere oge tupu a nwalee provider ọzọ
-   - **CLOSED** (Dị Mma) — Arịrịọ na-aga dịka o kwesịrị
-   - **DEGRADED** — Arịrịọ ka na-aga ebe a na-enyocha ọdịda ndị mụbara
-   - **OPEN** — A na-egbochi provider nwa oge mgbe ọdịda mere ugboro ugboro
-   - **HALF_OPEN** — Na-anwale ma provider alaghachila n'ọnọdụ dị mma
+- **Dashboard** Combos → New Combo → Aha: `agent-coding` → Strategy: `Priority`
+- **Ụdị** :
+  1. `claude/claude-sonnet-4-6` (onye na-edepụta koodu mbụ)
+  2. `openai/gpt-4o` (ndaghachi azụ nke ikike dị elu nke abụọ)
+  3. `deepseek/deepseek-v4-flash` (Ike dị elu, ọdịda na-efu ọnụ)
 
-   Oke ọnụego `429` ndị metụtara njikọ na-anọgide na **Oge Ntụrụndụ Njikọ** ma anaghị agụnye ha n'ihe nkwụsị provider.
+```bash
+# Example via API
+curl -X POST http://localhost:20128/api/combos \
+  -H "Authorization: Bearer $OMNIROUTE_MANAGE_KEY" \
+  -H "Content-Type: application/json" \
+  -d '{
+    "name": "agent-coding",
+    "strategy": "priority",
+    "models": [
+      { "model": "claude/claude-sonnet-4-6" },
+      { "model": "openai/gpt-4o" },
+      { "model": "deepseek/deepseek-v4-flash" }
+    ]
+  }'
+```
 
-   A na-egosi ọnọdụ runtime nke ihe nkwụsị provider naanị na **Dashboard → Health**.
+#### 2. Free-Tier Auto Failover Combo
 
-4. **Chere Ka Oge Ntụrụndụ Gafee** — Ọ bụrụ na njikọ niile enwere ike ịhọrọ anọlarị n'oge ntụrụndụ, OmniRoute nwere ike ichere ruo mgbe oge ntụrụndụ kacha nso gafere wee nwalee otu arịrịọ client ahụ ọzọ na-akpaghị aka.
+Na-ejikọta ọtụtụ ndị na-eweta ọkwa efu na enweghị igodo iji bulie oge na-enweghị ụgwọ API.
 
-5. **Nchọpụta Oke Ọnụego na-akpaghị aka** — Mgbe upstream providers weghachiri ohere oge nchere doro anya, ndụmọdụ ndị ahụ ga-anọchi oge ntụrụndụ njikọ mpaghara mgbe agbanyere ntọala ahụ.
+- **Atụmatụ** `Least Used` ma ọ bụ `Round Robin` (na-ekesa ibu n'ofe oke)
+- **Ụdị** :
+  1. `groq/llama-3.3-70b-versatile`
+  2. `gemini/gemini-2.5-flash`
+  3. `cerebras/gpt-oss-120b`
 
-**Ndụmọdụ Ọkachamara:** Jiri ibe **Health** nyochaa ma tọgharịa ihe nkwụsị provider ndị na-arụ ọrụ mgbe nkwụsị ọrụ gasịrị. Ibe Resilience na-agbanwe naanị nhazi.
+```bash
+# Example via CLI
+omniroute combo create free-stack \
+  --models "groq/llama-3.3-70b-versatile,gemini/gemini-2.5-flash,cerebras/gpt-oss-120b" \
+  --strategy round-robin
+```
+
+#### 3. Multimodal / Vision & Pipeline ederede
+
+Ijikọta ụdị ọhụụ pụrụ iche nwere ọgbọ ederede dị elu maka usoro ọrụ metụtara nghọta onyonyo na ọgbọ koodu.
+
+- **Ụkpụrụ** : Ngwakọta `Priority` nke na-edepụta ụdị ndị nwere ike ịhụ ụzọ na mbụ na ụdị text/code dị elu nke ikpeazụ.
+- **Ụdị** :
+  1. `gemini/gemini-2.5-pro` (nghọta image/multimodal siri ike)
+  2. `openai/gpt-4o` (ọhụụ ziri ezi na ojiji ngwaọrụ)
+  3. `deepseek/deepseek-v4-flash` (ọgbọ Text/code )
 
 ---
 
-### Mbupụ / Mbubata Database
+### Resilience & Ndị na-emebi sekit
 
-Jikwaa nkwado ndabere database na **Dashboard → Settings → System & Storage**.
+Hazie site na** Dashboard → Ntọala → Resilience** .
 
-| Omume                        | Nkọwa                                                                                                                                                     |
-| ---------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| **Bupụ Database**            | Na-ebudata database SQLite dị ugbu a dịka faịlụ `.sqlite`                                                                                                 |
-| **Bupụ Ihe Niile (.tar.gz)** | Na-ebudata archive nkwado ndabere zuru ezu gụnyere: database, ntọala, combos, njikọ provider (enweghị credentials), metadata nke API key                  |
-| **Bubata Database**          | Bulite faịlụ `.sqlite` iji dochie database dị ugbu a. A na-emepụta nkwado ndabere tupu mbubata na-akpaghị aka belụsọ ma `DISABLE_SQLITE_AUTO_BACKUP=true` |
+OmniRoute na-eji akụkụ ise arụ ọrụ nkwụsi ike nke ọkwa-eweta:
+
+1. **Rịọ kwụ n'ahịrị & pacing** — nhazi arịrịọ ọkwa sistemụ:
+   - **Arịrịọ kwa nkeji (RPM)** — Kachasị arịrịọ kwa nkeji kwa akaụntụ
+   - **Obere oge n'etiti arịrịọ** — Opekempe kacha nta na millisecond n'etiti arịrịọ
+   - **Arịrịọ dị n'otu oge** — Kachasị arịrịọ n'otu oge kwa akaụntụ
+
+2. **Jikọọ Jikọọ** — Per-auth-ụdị nhazi maka otu njikọ mgbe ọdịda enwere ike ịnwale:
+   - **Isi Cooldown** — mpio ntu oyi nke an-kpọ maka ọdịda mgbago elu enwere ike ịnwale
+   - **Jiri Ngosipụta Nleba anya n'elu iyi** — Na-asọpụrụ `Retry-After` ikike ma ọ bụ tọgharịa ntụnye aka mgbe enyere ya
+   - **Nzọụkwụ azụ azụ Max** — Ọkwa nkwụghachi azụ kacha elu maka ọdịda ugboro ugboro
+3. **Onye na-agbaji sekit** — Sochie ọdịda nke ndị na-eweta njedebe na njedebe, na-akanye onye na-eweta ewedari n'ọnụ ụzọ ịdọ aka ná ntị ahaziri, wee mepee onye na-emebi ihe mgbe eruru oke ọdịda ahaziri:
+   - **Oke mbibi** — ọdịda ndị na-eweta ihe na-eso ụzọ tupu abanye `DEGRADED`
+   - **Oke ọdịda** — ọdịda ndị na-eweta ihe na-eso ụzọ tupu abanye `OPEN`
+   - **Tọgharịa oge agwụla** — Window oge tupu a nwalee onye na-eweta ya ọzọ
+   - **CLOSED** Arịrịọ — (ahụ ike) na-aga nke ọma
+   - **DEGRADED** Arịrịọ — ka na-aga ebe a na-enyocha ọdịda dị elu
+   - **OPEN** A na-egbochi onye na-eweta — nwa oge ka ọdịda ugboro ugboro
+   - **HALF_OPEN** Nnwale — ma ọ bụrụ na onye na-eweta agbakeela
+
+   Oke ọnụego `429` nwere njikọ na-anọ** Jikọọ Jikọọ** ma agụkwala ya na onye na-emebi ihe.
+
+   Egosiri steeti oge ojiri nke onye na-eweta ihe** Dashboard → Health** naanị.
+
+4. **Chere maka jụụ** — Ọ bụrụ na njikọ onye ọ bụla na-achọ ajụjụ adịlarị jụụ, OmniRoute nwere ike ichere oyi mbụ wee nwaa otu arịrịọ onye ahịa na-akpaghị aka.
+
+5. **Nchọpụta akpaaka oke ọnụego** Mgbe ndị na — eweta elu weghachi windo echere doro anya, ihe ngosi ndị ahụ na-ewepụ oyi njikọ mpaghara mgbe agbanyere ntọala ahụ.
+
+**Ndụmọdụ Pro:** Jiri ya** Ahụike** ibe iji nyochaa ma tọgharịa ndị na-eweta ndị na-eweta ndụ mgbe ọ kwụsịrị. Ibe Resilience na-agbanwe naanị nhazi.
+
+---
+
+### Mbupu / Bubata database
+
+Jikwaa ndabere nchekwa data n'ime** Dashboard → Ntọala → Sistemu & Nchekwa** .
+
+| Omume                        | Nkọwa                                                                                                                                                           |
+| ---------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| **Mbupụ ọdụ data**           | Na-ebudata nchekwa data SQLite dị ugbu a dịka faịlụ `.sqlite`                                                                                                   |
+| **Mbupu Ha niile (.tar.gz)** | Na-ebudata ebe nchekwa nchekwa zuru oke gụnyere: nchekwa data, ntọala, combos, njikọ ndị na-eweta (enweghị nzere), metadata igodo API                           |
+| **Bubata ọdụ data**          | Bulite faịlụ `.sqlite` iji dochie nchekwa data dị ugbu a. A na-emepụta nkwado ndabere nke mbubata na-akpaghị aka ma ọ bụrụ na `DISABLE_SQLITE_AUTO_BACKUP=true` |
 
 ```bash
-# API: Bupụ database
+# API: Export database
 curl -o backup.sqlite http://localhost:20128/api/db-backups/export
 
-# API: Bupụ ihe niile (archive zuru ezu)
+# API: Export all (full archive)
 curl -o backup.tar.gz http://localhost:20128/api/db-backups/exportAll
 
-# API: Bubata database
+# API: Import database
 curl -X POST http://localhost:20128/api/db-backups/import \
   -F "file=@backup.sqlite"
 ```
 
-**Nnyocha Mbubata:** A na-enyocha faịlụ ebubatara maka izu oke (nnyocha pragma SQLite), tebụl ndị achọrọ (`provider_connections`, `provider_nodes`, `combos`, `api_keys`), na nha (kachasị 100MB).
+**Nkwado mbubata:** A kwadoro faịlụ ahụ ebubatara maka iguzosi ike n'ezi ihe (SQLite pragma check), tebụl achọrọ (`provider_connections`, `provider_nodes`, `combos`, `api_keys`), na nha (max 100MB).
 
-**Ụzọ Ojiji:**
+**Igodo API sistemụ:** nbudata abụọ ahụ na-ahapụ nzuzo nke igodo API nke sistemu nwere (igodo nke njirimara sava na-emepụta ma na-eji naanị n'ime ihe nkesa). Faịlụ `.sqlite` na ebe nchekwa ahụ na-ejide akara na-abụghị nke nzuzo kama, yabụ mgbe ebubata faịlụ ebudatara enweghị ike iji igodo ndị ahụ ọzọ (`required_api_key_unavailable`) na njirimara nke nwere ha ga-ejikọ igodo ọhụrụ. Iweghachi nkwado ndabere nke ihe nkesa site na id (`POST /api/db-backups`) na-edobe ha. A na-ebupụ igodo API nkịtị ka ọ dị na mbụ.
 
-- Bugharịa OmniRoute n'etiti kọmputa
-- Mepụta nkwado ndabere mpụga maka mgbake mgbe ọdachi gasịrị
-- Kekọrịta nhazi n'etiti ndị otu (bupụ ihe niile → kesaa archive)
+**Jiri Okwu:**
 
----
-
-### Dashboard Ntọala
-
-A haziri ibe ntọala n'ime **taabụ 7** ka ịnyagharịa dị mfe:
-
-| Taabụ          | Ihe Ndị Dị n'Ime                                                                                                                                                    |
-| -------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| **General**    | Ngwaọrụ nchekwa sistemụ, omume ndabara, ọhụhụ tunnel nke Endpoint                                                                                                   |
-| **Appearance** | Njikwa theme (ọkụ/ọchịchịrị/sistemụ), ọhụhụ sidebar, mgba ọkụ panel maka kaadị tunnel Cloudflare/Tailscale/ngrok                                                    |
-| **AI**         | Thinking budget (passthrough / auto-strip / custom / adaptive — lee [THINKING_BUDGET.md](./THINKING_BUDGET.md)), system prompt zuru ụwa ọnụ, ọnụ ọgụgụ prompt cache |
-| **Security**   | Ntọala Nbanye/Password, Njikwa Nnweta IP, auth API maka `/models`, Mgbochi Provider, ihe nchebe megide prompt-injection                                             |
-| **Routing**    | Atụmatụ routing zuru ụwa ọnụ (Fill First / Round Robin / P2C / Random / Least Used / Cost Optimized), aha nnọchi model wildcard, usoro fallback, ndabara combo      |
-| **Resilience** | Ahịrị nchere arịrịọ, oge ntụrụndụ njikọ, nhazi ihe nkwụsị provider, na omume ichere ka oge ntụrụndụ gafee                                                           |
-| **Advanced**   | Nhazi proxy zuru ụwa ọnụ (HTTP/SOCKS5), mgbanwe proxy maka provider ọ bụla                                                                                          |
-
-General anaghịzi emegharị ndetu logging na cache ndị a na-agụ naanị. A na-echekwa ntọala njide database na
-nkwalite arụmọrụ site na `/api/settings/database`; iji aka hichapụ cache na-eji
-`DELETE /api/cache`. A na-achịkwa oke ahịrị nke ndekọ arịrịọ na proxy site na
-`CALL_LOGS_TABLE_MAX_ROWS` na `PROXY_LOGS_TABLE_MAX_ROWS`.
+- Bugharịa OmniRoute n'etiti igwe
+- Mepụta nkwado ndabere na mpaghara maka mgbake ọdachi
+- Kekọrịta nhazi n'etiti ndị otu otu (bupụ ebe nchekwa → niile)
 
 ---
 
-### Njikwa Ọnụ Ahịa & Mmefu Ego
+### Dashboard ntọala
 
-Nweta ya site na **Dashboard → Costs**.
+A haziri ibe ntọala n'ime** 7 tab** maka mfe igodo:
 
-| Taabụ       | Ebumnuche                                                                                                 |
-| ----------- | --------------------------------------------------------------------------------------------------------- |
-| **Budget**  | Tọọ oke mmefu maka API key ọ bụla site na mmefu ego kwa ụbọchị/izu/ọnwa na nsuso ozugbo                   |
-| **Pricing** | Lelee ma dezie ntinye ọnụ ahịa model — ọnụ ahịa maka token ntinye/mmepụta 1K ọ bụla n'aka provider ọ bụla |
+| Tab            | ọdịnaya                                                                                                                                                                 |
+| -------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| **Izugbe**     | Ngwa nchekwa sistemụ, omume ndabara, ọhụhụ ọwara Endpoint                                                                                                               |
+| **Ọdịdị**      | Njikwa isiokwu (light/dark/system), visibiliti sidebar, panel toggles maka kaadị ọwara Cloudflare/Tailscale/ngrok                                                       |
+| **AI**         | Atụmatụ mmefu ego (passthrough / auto-strip / custom / adaptive — see [THINKING_BUDGET.md](./THINKING_BUDGET.md) ), usoro zuru ụwa ọnụ ngwa ngwa, ngwa ngwa cache stats |
+| **Nchekwa**    | ntọala Login/Password, njikwa nnweta IP, API auth maka `/models`, igbochi onye na-enye ihe, onye nche ịgbanye ngwa ngwa.                                                |
+| **Ntugharị**   | Atụmatụ ntụgharị zuru ụwa ọnụ (Mejupụta Mbụ / Gburugburu Robin / P2C / Random / Kachasịghị Eji ya / A na-akwụ ụgwọ), aha aha ụdị kaadị ọhịa, ụdọ ọdịda, ndabara combo   |
+| **Nkwenye**    | Rịọ kwụ n'ahịrị, njikọ jụrụ oyi, nhazi onye na-eweta ihe na-eweta, yana omume echere maka oyi                                                                           |
+| **Nke dị elu** | Nhazi proxy zuru ụwa ọnụ (HTTP/SOCKS5), proxy onye na-eweta onye ọ bụla na-ewepụ                                                                                        |
+
+General anaghịzi emepụtagharị naanị ndekọ ndekọ na cache. A na-anọgide na-ejigide nchekwa data na ntọala kachasị site na `/api/settings/database`; mkpochapụ cache akwụkwọ ntuziaka na-eji `DELETE /api/cache`. `CALL_LOGS_TABLE_MAX_ROWS` na `PROXY_LOGS_TABLE_MAX_ROWS` na-achịkwa okpu ahịrị arịrịọ na proxy log.
+
+---
+
+### Ọnụ ego & njikwa mmefu ego
+
+Nweta site na** Dashboard → akwụ ụgwọ** .
+
+| Tab               | Ebumnuche                                                                                |
+| ----------------- | ---------------------------------------------------------------------------------------- |
+| **mmefu ego**     | Tọọ oke mmefu ego kwa igodo API na mmefu ego daily/weekly/monthly yana nsochi oge        |
+| **Ịnye ọnụ ahịa** | Lelee ma dezie ndenye ọnụahịa — ọnụ ahịa kwa 1K input/output token maka onye na-eweta ya |
 
 ```bash
-# API: Tọọ mmefu ego
+# API: Set a budget
 curl -X POST http://localhost:20128/api/usage/budget \
   -H "Content-Type: application/json" \
   -d '{"keyId": "key-123", "limit": 50.00, "period": "monthly"}'
 
-# API: Nweta ọnọdụ mmefu ego dị ugbu a
+# API: Get current budget status
 curl http://localhost:20128/api/usage/budget
 ```
 
-**Nsochi Ọnụ Ahịa:** Arịrịọ ọ bụla na-edekọ ojiji token ma na-agbakọ ọnụ ahịa site na iji tebụl ọnụahịa. Lelee nkọwa ndị ahụ na **Dashboard → Usage** dịka onye na-eweta ọrụ, model, na API key si dị.
+**Ndepụta ọnụ ahịa:** Arịrịọ ọ bụla na-edekọ ojiji token wee gbakọọ ọnụ ahịa site na iji tebụl ọnụahịa. Lelee ndakpọ na** Dashboard → ojiji** site na onye na-eweta, ihe nlereanya, na igodo API.
 
 ---
 
-### Ntụgharị Ọdịyo Ka Ọ Bụrụ Ederede
+### Ederede ọdịyo
 
-OmniRoute na-akwado ntụgharị ọdịyo ka ọ bụrụ ederede site na endpoint dakọtara na OpenAI:
+OmniRoute na-akwado ndegharị ọdịyo site na njedebe njedebe dakọtara na OpenAI:
 
 ```bash
 POST /v1/audio/transcriptions
 Authorization: Bearer your-api-key
 Content-Type: multipart/form-data
 
-# Ọmụmaatụ site na iji curl
+# Example with curl
 curl -X POST http://localhost:20128/v1/audio/transcriptions \
   -H "Authorization: Bearer your-api-key" \
   -F "file=@audio.mp3" \
   -F "model=openai/whisper-1"
 ```
 
-`deepgram/nova-3` bụ ụzọ Deepgram nke izizi ma chọọ Deepgram API key.
-Ọ bụrụ na ahaziri naanị OpenRouter, jiri `openrouter/deepgram/nova-3`.
+`deepgram/nova-3` bụ ụzọ Deepgram nke ala ma chọọ igodo Deepgram API. Ọ bụrụ naanị OpenRouter ka ahaziri, jiri `openrouter/deepgram/nova-3`.
 
-Ndị na-eweta ọrụ **Okwu-gaa-Ederede (ntụgharị)**:
+**Okwu-gaa-ederede (ndegharị)** ndị na-eweta:
 
-- `openai/` (dakọtara na whisper)
+- `openai/` (ntụgharị dakọtara)
 - `groq/` (Groq Whisper Turbo)
 - `deepgram/` (ezinụlọ Nova)
 - `assemblyai/`
 - `nvidia/` (Parakeet, Canary)
-- `huggingface/` (ụdị whisper dị iche iche)
+- `huggingface/` (dị iche iche ntanye)
 - `qwen/`
 
-Ndị na-eweta ọrụ **Ederede-gaa-Okwu (`POST /v1/audio/speech`)**:
+**Ederede-gaa-na-okwu (`POST /v1/audio/speech`)** ndị na-eweta:
 
-- `openai/` (tts-1, tts-1-hd)
+- `openai/` (OpenAI mechiri ụdị okwu ya na 2027-01-06)
 - `hyperbolic/`
 - `deepgram/` (Aura)
-- `nvidia/` (Magpie TTS)
+- `nvidia/` ( Magpie TTS)
 - `elevenlabs/`
 - `huggingface/`
 - `inworld/`
@@ -1065,72 +1172,61 @@ Ndị na-eweta ọrụ **Ederede-gaa-Okwu (`POST /v1/audio/speech`)**:
 - `coqui/`, `tortoise/`
 - `qwen/`
 
-Ụdị ọdịyo akwadoro maka ntụgharị: `mp3`, `wav`, `m4a`, `flac`, `ogg`, `webm`. Ụdị mmepụta TTS dabere na onye na-eweta ọrụ (mp3, wav, opus, pcm, mulaw).
+Ụdị ọdịyo akwadoro maka ndegharị: `mp3`, `wav`, `m4a`, `flac`, `ogg`, `webm`. Ụdị mmepụta TTS dabere na onye na-eweta ya (mp3, wav, opus, PCm, mulaw).
 
 ---
 
-### Atụmatụ Ịhazigharị Combo
+### Atụmatụ nhazi ngwakọta
 
-Hazie nhazigharị nke combo ọ bụla na **Dashboard → Combos → Create/Edit → Strategy**.
+Hazie nhazi n'otu n'otu n'ime** Dashboard → Combos → Create/Edit → Strategy** .
 
-| Atụmatụ            | Nkọwa                                                                   |
-| ------------------ | ----------------------------------------------------------------------- |
-| **Round-Robin**    | Na-agbanwe model n'otu n'otu n'usoro                                    |
-| **Priority**       | Na-anwale model mbụ mgbe niile; ọ na-eji nke ọzọ naanị mgbe njehie mere |
-| **Random**         | Na-ahọrọ model na-enweghị usoro site na combo maka arịrịọ ọ bụla        |
-| **Weighted**       | Na-ekesa ụzọ n'oke kwekọrọ na arọ e kenyere model ọ bụla                |
-| **Least-Used**     | Na-eziga na model nwere arịrịọ ọhụrụ kacha nta (na-eji metric combo)    |
-| **Cost-Optimized** | Na-eziga na model dị ọnụ ala kacha ukwuu nke dị (na-eji tebụl ọnụahịa)  |
+| Atụmatụ               | Nkọwa                                                                       |
+| --------------------- | --------------------------------------------------------------------------- |
+| **Gburugburu-Robin**  | Na-atụgharị site na ụdị n'usoro                                             |
+| **Ibu ụzọ**           | Na-agbalị mgbe niile mbụ nlereanya; daa azụ naanị na njehie                 |
+| **Random**            | Na-ahọrọ ụdị enweghị usoro site na ngwakọta maka arịrịọ ọ bụla              |
+| **Ibu arọ**           | Ụzọ n'otu n'otu dabere na ịdị arọ ekenyere otu ụdị                          |
+| **Eji Opekempe**      | Ụzọ na-aga ihe nlereanya nwere arịrịọ kacha nso nso a (na-eji metrik combo) |
+| **Ekwadoro ọnụ ahịa** | Ụzọ gaa ụdịdị kacha dị ọnụ ala (na-eji tebụl ọnụahịa)                       |
 
-Enwere ike ịtọ ndabara combo zuru ụwa ọnụ na **Dashboard → Settings → Routing → Combo Defaults**.
-N'ọnọdụ ndabara, oge ngwụcha nke ebumnuche combo na-eketa oge ngwụcha nke arịrịọ dị ugbu a. Jiri **Target timeout
-(seconds)** na ndabara combo ma ọ bụ na otu combo naanị mgbe oke oge dị mkpụmkpụ maka ebumnuche ọ bụla kwesịrị
-ịkpalite iji ụzọ ọzọ ngwa ngwa.
+Enwere ike idobe ndabara combo zuru ụwa ọnụ** Dashboard → Settings → Routing → Combo Defaults** . Nkwụsịtụ ebumnuche Combo na-eketa oge nkwụsị nke arịrịọ dị ugbu a site na ndabara. Jiri** Oge ngwụcha nke ebumnuche (sekọnd)** na ndabara ndabara ma ọ bụ otu nchikota naanị mgbe mkpirisi n'otu n'otu kwesịrị ịkpalite ọdịda ngwa ngwa.
 
-A ga-ahọrọrịrị njikarịcha combo enweghị latency tupu e jiri ya. Hapụ **Zero-latency optimizations** ka ọ bụrụ nke agbanyụrụ iji
-gbochie njirimara latency ndị a ịsọ mpi na ebumnuche ndị ọzọ, ịwụfe ebumnuche dabere na akụkọ TTFT,
-ma ọ bụ ịpịkọta arịrịọ ndị ọzọ; ịgbanye ya na-enye ohere ka hedging ahaziri, ịwụfe TTFT e buru n'amụma,
-na mpịkọta ụzọ ọzọ a na-eme tupu oge eruo jiri izi ezi nke routing/arịrịọ gbanwere maka latency ọdụ
-dị ala.
+Nkwalite mkpokọta efu abanyela. Hapụ** Nkwalite n'efu-latency** nwere nkwarụ iji gbochie njirimara latency ndị a site n'ọsọ mgbagha azụ azụ, ịwụpụ ebumnobi dabere na akụkọ TTFT, ma ọ bụ mkpakọ arịrịọ ọdịda azụ; na-eme ka ọ na-enye ohere ahazi ahaziri, TTFT skips na-ebu amụma, yana mkpakọ ọdịda azụ azụ iji routing/request ikwesị ntụkwasị obi maka nkwụsị ọdụ dị ala.
 
-Gbanyụọ **Reasoning token buffer** mgbe ndị na-eweta ọrụ upstream chọrọ oke
-`max_tokens` / `maxOutputTokens` siri ike. Mgbe agbanyere ya, routing combo na-agbakwụnye naanị ohere token
-maka model reasoning ndị nwere oke mmepụta amaara, ma hapụ oke token nke client ka ọ ghara ịgbanwe mgbe
-uru echekwara nke nwere buffer ga-agafe oke ahụ. Ọ bụrụ na oke client agafela oke amaara,
-OmniRoute na-ewedata ya ruo n'oke ahụ tupu iziga arịrịọ upstream.
+Gbanyụọ** Reasoning token buffer** mgbe ndị na-eweta elu chọrọ oke `max_tokens` / `maxOutputTokens` siri ike. Mgbe agbanyere ya, ịnyagharị combo na-agbakwunye naanị ọnụ ụlọ echiche-ụdị maka ụdị nwere okpu mmepụta amaara wee hapụ oke akara ndị ahịa agbanweghị mgbe uru echekwara ga-akarị okpu ahụ. Ọ bụrụ na oke ndị ahịa adịlarị n'elu okpu amaara, OmniRoute jigide ya ruo okpu ahụ tupu izipu arịrịọ elu.
 
 ---
 
-### Dashboard Ahụike
+### Dashboard ahụike
 
-Nweta ya site na **Dashboard → Health**. Nchịkọta ahụike sistemụ ozugbo nwere kaadị 6:
+Nweta site na** Dashboard → Health** . Nyochaa ahụike sistemu oge nwere kaadị 6:
 
-| Kaadị                 | Ihe Ọ Na-egosi                                                |
-| --------------------- | ------------------------------------------------------------- |
-| **System Status**     | Oge ọrụ, version, ojiji memory, data directory                |
-| **Provider Health**   | Ọnọdụ runtime nke circuit breaker zuru ụwa ọnụ nke provider   |
-| **Rate Limits**       | Oge nkwụsị njikọ na-arụ ọrụ maka account ọ bụla na oge fọdụrụ |
-| **Active Lockouts**   | Mkpọchi dabere na model ndị na-arụ ọrụ na mwepu nwa oge       |
-| **Signature Cache**   | Ọnụọgụ cache deduplication (key na-arụ ọrụ, hit rate)         |
-| **Latency Telemetry** | Nchịkọta latency p50/p95/p99 maka provider ọ bụla             |
+| Kaadị                   | Ihe Ọ Na-egosi                                       |
+| ----------------------- | ---------------------------------------------------- |
+| **Ọnọdụ Sistemu**       | Oge njedebe, ụdị, ojiji ebe nchekwa, ndekọ data      |
+| **Ahụike Onye na-enye** | Oge ọhụhụ nke onye na-eweta sekit nke ụwa            |
+| **Oke oke**             | Njikọ na-arụ ọrụ cooldowns kwa akaụntụ na oge fọdụrụ |
+| **Mkpọchi na-arụ ọrụ**  | Mkpọchi ihe nlereanya na-arụ ọrụ yana mwepu nwa oge  |
+| **Cache mbinye aka**    | stats cache mwepu (igodo na-arụ ọrụ, ọnụego kụrụ)    |
+| **Latency Telemetry**   | p50/p95/p99 latency kwa onye na-eweta ya             |
 
-**Ndụmọdụ Ọkachamara:** Peeji Health na-emelite onwe ya na sekọnd 10 ọ bụla. Jiri kaadị circuit breaker mata ndị provider na-enwe nsogbu.
+**Ndụmọdụ Pro:** Ibe ahụike na-eme ka ọ dị ọhụrụ nkeji iri ọ bụla. Jiri kaadị mgbawa sekit ka ịmata ndị na-eweta nsogbu.
 
 ---
 
-## 🤖 Auto-Routing (Nhazi ụzọ akpaaka na-enweghị nhazi ọ bụla)
+## 🤖 Auto-Routing (Zero-config)
 
-OmniRoute nwere **auto-router nke akara na-achịkwa** nke na-ahọrọ model kacha mma maka arịrịọ ọ bụla n'ofe provider niile ejikọrọ — enweghị combo ị ga na-elekọta. Naanị jiri otu n'ime prefix `auto/*` zipụ arịrịọ ahụ, OmniRoute ga-emepụta virtual combo ozugbo, na-enye ndị a na-atụle akara dabere na latency, ọnụahịa, ọnụego ihe ịga nke ọma, ndakọrịta context, ịdị mma model maka ọrụ ahụ, ọdịda ndị mere na nso nso a, quota, na ọnọdụ circuit-breaker.
+OmniRoute ụgbọ mmiri na a** akara akpaaka rawụta** nke na-ahọrọ ihe nlereanya kachasị mma maka arịrịọ ọ bụla n'ofe ọ bụla na-eweta njikọ — enweghị ngwakọta iji nọgide na-enwe. Naanị zipu arịrịọ ahụ na otu n'ime prefixes `auto/*` na OmniRoute ga-achịkọta ngwakọta mebere na ofufe, na-enye ndị mmeri akara na latency, ọnụ ahịa, ọnụego ịga nke ọma, ọnọdụ dabara adaba, ụdị mma maka ọrụ ahụ, ọdịda na-adịbeghị anya, oke, na steeti na-emebi sekit.
 
-| Prefix         | Ihe ọ na-ebuli ka mma                                                                                         |
-| -------------- | ------------------------------------------------------------------------------------------------------------- |
-| `auto`         | Nhazi ndabara ziri ezi (latency × ọnụahịa × ọnụego ihe ịga nke ọma)                                           |
-| `auto/coding`  | Ọrụ coding: na-ahọrọkarị Claude, GPT-5, GLM, Kimi, Qwen Coder, ndị coder DeepSeek                             |
-| `auto/cheap`   | $/token kacha ala, na-anabata latency dị elu                                                                  |
-| `auto/fast`    | Latency kacha ala, na-eleghara ọnụahịa anya                                                                   |
-| `auto/offline` | Naanị provider mpaghara (Ollama, vLLM, llama.cpp) — bara uru maka nhazi air-gapped                            |
-| `auto/smart`   | Ogo reasoning bụ ihe mbụ (Opus, GPT-5 xhigh, R1, GLM 5.1 reasoning)                                           |
-| `auto/lkgp`    | "Provider Ikpeazụ Amaara na Ọ Dị Mma" — na-arapara na provider ikpeazụ gara nke ọma, ma mesịa laghachi na iwu |
+| Prefix         | Na-ebuli maka                                                                                                                        |
+| -------------- | ------------------------------------------------------------------------------------------------------------------------------------ |
+| `auto`         | Ndabara ziri ezi (latency × na-efu × ọnụego ịga nke ọma)                                                                             |
+| `auto/coding`  | Ọrụ ntinye akwụkwọ: masịrị Claude, GPT-5, GLM, Kimi, Qwen Coder, DeepSeek coders                                                     |
+| `auto/cheap`   | Ihe kacha nta $/token, na-anabata latency dị elu                                                                                     |
+| `auto/fast`    | Oge nkwụsị kacha ala, na-eleghara ọnụ ahịa anya                                                                                      |
+| `auto/offline` | Na-akwado oke na ọnụ ụlọ oke ọnụ (ngwungwu `offline-friendly` ). Ọ bụghị naanị mpaghara: arịrịọ ka na-aga na ndị na-eweta gị ejikọrọ |
+| `auto/smart`   | Ntụle echiche mbụ (Opus, GPT-5 xhigh, R1, GLM 5.1 echiche)                                                                           |
+| `auto/lkgp`    | "Onye na-enye nke ọma mara ikpeazụ" — tụbara onye na-eweta ihe ịga nke ọma ikpeazụ, wee daa azụ na iwu                               |
 
 Ọmụmaatụ:
 
@@ -1145,7 +1241,7 @@ curl -X POST http://localhost:20128/v1/chat/completions \
   }'
 ```
 
-A kọwara auto-router n'ụzọ zuru ezu na [AUTO-COMBO.md](../routing/AUTO-COMBO.md) — gụnyere otu esi edozi ibu akara, tinye provider na blacklist, ma nyochaa mkpebi nhazi ụzọ na **Dashboard → Auto Combo**.
+A kọwapụtara onye na-anya ụgbọ ala nke ọma na [AUTO-COMBO.md](../routing/AUTO-COMBO.md) — gụnyere otu esi emegharị ọnụ ọgụgụ isi, ndị na-enye ndenye aha ojii, na nyochaa mkpebi ntụgharị na.** Dashboard → Auto Combo** .
 
 ---
 
@@ -1267,34 +1363,36 @@ Lee [API_REFERENCE.md](../reference/API_REFERENCE.md) maka katalọgụ endpoint
 
 ---
 
-## 💻 CLI Dị N'ime
+## 💻 CLI
 
-OmniRoute na-abịa na CLI dị n'ime (`omniroute …`) maka nhazi, nchọpụta nsogbu, na njikwa oge ọ na-arụ ọrụ. Nke a **dị iche na ibe "CLI Tools" dị na dashboard**, nke na-ahazi CLI nke ndị ọzọ (Claude Code, Cursor, Codex, Cline, …) ka ha nwee ike ịkparịta ụka na OmniRoute.
+OmniRoute na-ebugharị CLI dị n'ime (`omniroute …`) maka nhazi, nchọpụta nchọpụta, na njikwa oge. Nke a bụ** iche na ibe "CLI Tools" na dashboard** , nke na-ahazi CLIs nke atọ ( Koodu Claude, Cursor, Codex, Cline, …) ka ha nwee ike ịgwa OmniRoute okwu.
 
 ```bash
-omniroute setup                    # Ọkachamara nhazi mmekọrịta (paswọọdụ, ndị na-eweta ọrụ, ngwakọta)
-omniroute setup --non-interactive  # Kwesịrị ekwesị maka CI
-omniroute doctor                   # Nchọpụta ọnọdụ ọrụ (ebe data dị, DB, ndị na-eweta ọrụ, ọdụ ụgbọ)
-omniroute providers available      # Depụta ndị na-eweta ọrụ a na-akwado
-omniroute providers list           # Depụta njikọ ndị ahaziri
-omniroute providers test <id>      # Nwalee njikọ onye na-eweta ọrụ ozugbo
-omniroute combos list              # Depụta ngwakọta
-omniroute combos switch <name>     # Tọọ ngwakọta ndabara
-omniroute models                   # Depụta ụdịdị dị (--json, --search)
-omniroute keys add | list | remove # Jikwaa igodo API site na terminal
-omniroute backup                   # Mepụta snapshot nke nhazi + DB
-omniroute restore [<timestamp>]    # Weghachite site na snapshot
-omniroute health                   # Ọnọdụ ọrụ zuru ezu (ndị nkwụsị, cache, ebe nchekwa)
-omniroute quota                    # Ojiji oke onye na-eweta ọrụ
-omniroute mcp status               # Ọnọdụ sava MCP
-omniroute a2a status               # Ọnọdụ sava A2A
-omniroute tunnel list|create|stop  # Ọwara Cloudflare/Tailscale/ngrok
-omniroute reset-password           # Tọgharịa paswọọdụ onye nchịkwa
-omniroute --mcp                    # Malite sava MCP site na stdio
-omniroute --port 3000              # Malite sava na ọdụ ụgbọ ahaziri iche
+omniroute setup                    # Interactive wizard (password, providers, combos)
+omniroute setup --non-interactive  # CI-friendly
+omniroute doctor                   # Local diagnostics (config, DB, ports, Node runtime, native deps)
+omniroute chat "<prompt>"          # One-shot chat prompt (also --file / --stdin)
+omniroute repl                     # Interactive terminal chat (/model, /combo, /skill, /memory)
+omniroute providers available      # List supported providers
+omniroute providers list           # List configured connections
+omniroute providers test <id>      # Live test a provider connection
+omniroute combos list              # List combos
+omniroute combos switch <name>     # Set default combo
+omniroute models                   # List available models (--json, --search)
+omniroute keys add | list | remove # Manage API keys from the terminal
+omniroute backup                   # Snapshot config + DB
+omniroute restore [<timestamp>]    # Restore from a snapshot
+omniroute health                   # Detailed health (breakers, cache, memory)
+omniroute quota                    # Provider quota usage
+omniroute mcp status               # MCP server status
+omniroute a2a status               # A2A server status
+omniroute tunnel list|create|stop  # Cloudflare/Tailscale/ngrok tunnels
+omniroute reset-password           # Reset the admin password
+omniroute --mcp                    # Start MCP server over stdio
+omniroute --port 3000              # Start the server on a custom port
 ```
 
-Ndụmọdụ: jikọta `omniroute doctor --json` na ngwa nlekota gị iji nye ọkwa mgbe njikọ onye na-eweta ọrụ adịghị mma.
+Ndụmọdụ: jikọta `omniroute doctor --json` na ngwa nleba anya gị ka ị mara na nrụnye mpaghara mebiri emebi. `doctor` anaghị anwale njikọ ndị na-eweta; jiri `omniroute providers test <id>` maka nke ahụ.
 
 ---
 

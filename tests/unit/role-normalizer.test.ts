@@ -3,6 +3,8 @@ import assert from "node:assert/strict";
 
 const { normalizeDeveloperRole, normalizeModelRole, normalizeSystemRole, normalizeRoles } =
   await import("../../open-sse/services/roleNormalizer.ts");
+const { sanitizeResponsesInputItems } =
+  await import("../../open-sse/services/responsesInputSanitizer.ts");
 
 test("normalizeDeveloperRole preserves developer for official openai provider by default", () => {
   const messages = [{ role: "developer", content: "internal policy" }];
@@ -22,7 +24,18 @@ test("#2281 normalizeDeveloperRole maps developer to system for non-openai provi
   // Without explicit preserveDeveloperRole, OpenAI-compatible providers that
   // reject `developer` (DeepSeek, MiniMax, Mimo, GLM, etc.) should default
   // to converting it to `system`.
-  for (const provider of ["deepseek", "minimax", "xiaomi-mimo", "glm", "fireworks", "together"]) {
+  // `github` (Copilot) is unverified for `developer` and custom `openai-compatible-*`
+  // nodes front arbitrary gateways — both default to `system` (opt in via compat toggle).
+  for (const provider of [
+    "deepseek",
+    "minimax",
+    "xiaomi-mimo",
+    "glm",
+    "fireworks",
+    "together",
+    "github",
+    "openai-compatible-minimax",
+  ]) {
     const result = normalizeDeveloperRole(messages, "openai", undefined, provider);
     assert.deepEqual(
       result,
@@ -34,7 +47,7 @@ test("#2281 normalizeDeveloperRole maps developer to system for non-openai provi
 
 test("#2281 normalizeDeveloperRole preserves developer for openai-family providers", () => {
   const messages = [{ role: "developer", content: "internal policy" }];
-  for (const provider of ["openai", "azure-openai", "azure", "github", "azure-openai-gov"]) {
+  for (const provider of ["openai", "azure-openai", "azure", "azure-openai-gov"]) {
     const result = normalizeDeveloperRole(messages, "openai", undefined, provider);
     assert.deepEqual(result, messages, `expected developer preserved for provider ${provider}`);
   }
@@ -130,9 +143,152 @@ test("normalizeSystemRole inserts a user message when no user exists and drops e
   const result = normalizeSystemRole(messages, "openai", "ernie-4.0");
 
   assert.deepEqual(result, [
-    { role: "user", content: "[System Instructions]\nplain developer text" },
+    { role: "user", content: "[System Instructions]\n[Image: ignored]\n\nplain developer text" },
     { role: "assistant", content: "ready" },
   ]);
+});
+
+test("system image part becomes a text placeholder when folding roles", () => {
+  const messages = [
+    {
+      role: "system",
+      content: [
+        { type: "text", text: "Describe this image" },
+        { type: "image_url", image_url: { url: "https://example.test/diagram.png" } },
+      ],
+    },
+    { role: "user", content: [{ type: "text", text: "What does it show?" }] },
+  ];
+
+  const result = normalizeSystemRole(messages, "glm", "glm-4.6v");
+
+  assert.deepEqual(result, [
+    {
+      role: "user",
+      content:
+        "[System Instructions]\nDescribe this image\n[Image: https://example.test/diagram.png]\n\n[User Message]\nWhat does it show?",
+    },
+  ]);
+});
+
+test("input_image with a string URL uses the same image placeholder", () => {
+  const messages = [
+    {
+      role: "system",
+      content: [
+        { type: "text", text: "Context" },
+        { type: "input_image", image_url: "https://example.test/photo.jpg" },
+      ],
+    },
+    { role: "user", content: [{ type: "text", text: "Describe it" }] },
+  ];
+
+  const result = normalizeSystemRole(messages, "glm", "glm-4.6v") as Array<{
+    role: string;
+    content: string;
+  }>;
+
+  assert.ok(result[0].content.includes("[Image: https://example.test/photo.jpg]"));
+});
+
+test("image part without a URL yields the bare image placeholder", () => {
+  const messages = [
+    {
+      role: "system",
+      content: [
+        { type: "text", text: "Context" },
+        { type: "image_url", image_url: { detail: "high" } },
+      ],
+    },
+    { role: "user", content: [{ type: "text", text: "Describe it" }] },
+  ];
+
+  const result = normalizeSystemRole(messages, "glm", "glm-4.6v") as Array<{
+    role: string;
+    content: string;
+  }>;
+
+  assert.ok(result[0].content.includes("[Image]"), "bare placeholder is present");
+  assert.ok(!result[0].content.includes("undefined"), "no undefined leaks into the text");
+});
+
+test("system image placeholder matches the Responses input sanitizer format", () => {
+  const url = "https://example.test/diagram.png";
+  const messages = [
+    {
+      role: "system",
+      content: [
+        { type: "text", text: "Describe this image" },
+        { type: "image_url", image_url: { url } },
+      ],
+    },
+    { role: "user", content: [{ type: "text", text: "What does it show?" }] },
+  ];
+
+  const folded = normalizeSystemRole(messages, "glm", "glm-4.6v") as Array<{
+    role: string;
+    content: string;
+  }>;
+  const placeholder = `[Image: ${url}]`;
+  assert.ok(folded[0].content.includes(placeholder));
+
+  const sanitized = sanitizeResponsesInputItems([
+    { role: "assistant", content: [{ type: "image_url", image_url: { url } }] },
+  ]) as Array<{ content: Array<{ type: string; text: string }> }>;
+  assert.equal(sanitized[0].content[0].text, placeholder);
+});
+
+test("inline data-URI system image folds as the bare placeholder without the base64", () => {
+  const base64 = "A".repeat(200_000);
+  const dataUri = `data:image/png;base64,${base64}`;
+  const messages = [
+    {
+      role: "system",
+      content: [
+        { type: "text", text: "Describe this image" },
+        { type: "image_url", image_url: { url: dataUri } },
+        { type: "input_image", image_url: dataUri },
+      ],
+    },
+    { role: "user", content: [{ type: "text", text: "What does it show?" }] },
+  ];
+
+  for (const [provider, model] of [
+    ["glm", "glm-4.6v"],
+    ["openai", "ernie-4.0"],
+  ]) {
+    const result = normalizeSystemRole(messages, provider, model) as Array<{
+      role: string;
+      content: string;
+    }>;
+
+    assert.equal(
+      result[0].content,
+      "[System Instructions]\nDescribe this image\n[Image]\n[Image]\n\n[User Message]\nWhat does it show?"
+    );
+    assert.ok(!result[0].content.includes("base64"), `${model}: no data URI in the folded text`);
+    assert.ok(JSON.stringify(result).length < 1_000, `${model}: folded payload stays small`);
+  }
+});
+
+test("non-image non-text system part becomes a type placeholder", () => {
+  const messages = [
+    {
+      role: "system",
+      content: [
+        { type: "text", text: "ctx" },
+        { type: "audio", audio: { data: "sample" } },
+      ],
+    },
+    { role: "user", content: [{ type: "text", text: "go" }] },
+  ];
+
+  const result = normalizeSystemRole(messages, "glm", "glm-4.6v") as Array<{
+    role: string;
+    content: string;
+  }>;
+
+  assert.ok(result[0].content.includes("[audio]"));
 });
 
 test("normalizeSystemRole treats ZenMux z-ai/glm models as GLM even with vendor prefix", () => {

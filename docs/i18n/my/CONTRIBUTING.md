@@ -13,116 +13,108 @@ UI/UX၊ i18n၊ CLI၊ database နှင့် build/deploy ပြောင်
 
 ---
 
-## ဖွံ့ဖြိုးတိုးတက်ရေး ပတ်ဝန်းကျင်ပြင်ဆင်ခြင်း
+## ဖွံ့ဖြိုးတိုးတက်မှု စနစ်ထည့်သွင်းခြင်း။
 
-### ကြိုတင်လိုအပ်ချက်များ
+### လိုအပ်ချက်များ
 
-- **Node.js** `>=22.22.3 <23` သို့မဟုတ် `>=24.0.0 <27` (အကြံပြုချက်- 24 LTS)
-- **npm** 10+
+- **Node.js** `>=22.22.2 <23` သို့မဟုတ် `>=24.0.0 <27` (အကြံပြုထားသည်- 24 LTS)
+- **npm** 10 +
 
-> **npm v11+ အသုံးပြုသူများ (Node 24+):** `npm install` ပြုလုပ်ပြီးနောက် native module များ ထည့်သွင်းပြီးဖြစ်ကြောင်း စစ်ဆေးပါ-
-> `node -e "require('better-sqlite3')"`။ `MODULE_NOT_FOUND` ဖြင့် မအောင်မြင်ပါက
-> `npm approve-scripts better-sqlite3 && npm install` ကို လုပ်ဆောင်ပါ။ အသေးစိတ်ကို
-> [ပြဿနာဖြေရှင်းခြင်း](docs/guides/TROUBLESHOOTING.md#npm-v11-better-sqlite3-not-installed-cannot-find-module) တွင် ကြည့်ပါ။
+> **Node 24 ဖြင့်Windows** လက်ရှိ 24 LTS patch ထွက်ရှိမှု (အနည်းဆုံး 24.20.0) ကို အသုံးပြုပါ။ `--test-force-exit` လုပ်ငန်းစဉ်ကို ပိတ်သောအခါတွင် အောင်မြင်သော စမ်းသပ်မှုများပြီးနောက် အစောပိုင်းထုတ်ဝေမှုများသည် ပျက်သွားနိုင်သည်။ Node ၏ [Windows libuv fix သည်](https://github.com/nodejs/node/pull/61999) ဤ runtime ပျက်စီးမှုကို ဖြေရှင်းပေးသည်။ စာမေးပွဲဖြေဆိုချက်များနှင့် အပြေးသမား ထွက်ပေါက်စစ်ဆေးမှုများကို ဖွင့်ထားပါ။
 
 - **Git**
 
-### Clone ပြုလုပ်ခြင်းနှင့် ထည့်သွင်းခြင်း
+### Clone & Install လုပ်ပါ။
 
 ```bash
-git clone https://github.com/diegosouzapw/OmniRoute.git
+git clone https://github.com/cheaper-inference/OmniRoute.git
 cd OmniRoute
-npm install
+npm ci --ignore-scripts
+npm run setup:dev
 ```
 
-### ပတ်ဝန်းကျင် Variable များ
+တပ်ဆင်မှုအတွက် ၎င်း၏ကိုယ်ပိုင်မှီခိုမှုသစ်ပင်နှင့်အတူ ငွေရှင်းခြင်းကို အသုံးပြုပါ။ CI၏ npm ဗားရှင်းနှင့် ကိုက်ညီရန် [config/ci/toolchain.json](../../../config/ci/toolchain.json) တွင် ပင်ကို အသုံးပြုပါ။
+
+`setup:dev` သော့ခတ်ထားသော Bun ကို ပြင်ဆင်သည်၊ ထည့်သွင်းထားသော မူရင်း runtimes ကို စစ်ဆေးသည်၊ `.env` ထပ်တူပြုကာ Husky ချိတ်များကို ထည့်သွင်းသည်။ ပေါင်းစည်းမှုအစုံအလင်ကို စက်တွင်းတွင် မလည်ပတ်မီ OpenCode လည်ပတ်နိုင်သော လုပ်ဆောင်ချက်ကို ပြင်ဆင်ပါ။
 
 ```bash
-# template မှ သင်၏ .env ကို ဖန်တီးပါ
-cp .env.example .env
-
-# လိုအပ်သော secret များကို ထုတ်လုပ်ပါ
-echo "JWT_SECRET=$(openssl rand -base64 48)" >> .env
-echo "API_KEY_SECRET=$(openssl rand -hex 32)" >> .env
+node scripts/ci/prepare-install-scripts.mjs --profile opencode-integration
+npm run test:integration
 ```
 
-ဖွံ့ဖြိုးတိုးတက်ရေးအတွက် အဓိက variable များ-
+### ပတ်ဝန်းကျင် အပြောင်းအလဲများ
 
-| Variable               | ဖွံ့ဖြိုးတိုးတက်ရေး မူလတန်ဖိုး | ဖော်ပြချက်                |
-| ---------------------- | ------------------------------ | ------------------------- |
-| `PORT`                 | `20128`                        | Server port               |
-| `NEXT_PUBLIC_BASE_URL` | `http://localhost:20128`       | Frontend အတွက် အခြေခံ URL |
-| `JWT_SECRET`           | (အထက်တွင် ထုတ်လုပ်ပါ)          | JWT လက်မှတ်ထိုး secret    |
-| `INITIAL_PASSWORD`     | `CHANGEME`                     | ပထမဆုံး login password    |
-| `APP_LOG_LEVEL`        | `info`                         | Log အသေးစိတ်အဆင့်         |
+ပုံစံပလိတ်မှ `.env` ဖန်တီးရန် `npm run env:sync` ဖွင့်ပါ သို့မဟုတ် ပျောက်ဆုံးနေသော ထည့်သွင်းမှုများကို ထည့်ပါ။ ၎င်းသည် ပတ်ဝန်းကျင်အသစ်အတွက် စက် ID ဆားကို ထုတ်ပေးပြီး လက်ရှိတန်ဖိုးများကို ထိန်းသိမ်းထားသည်။ ဆာဗာသည် ပထမအစတွင် JWT နှင့် API သော့လျှို့ဝှက်ချက်များကို ပံ့ပိုးပေးသည်။
 
-### Dashboard ဆက်တင်များ
+ဖွံ့ဖြိုးတိုးတက်မှုအတွက် အဓိကပြောင်းလဲမှုများ-
 
-Dashboard တွင် ပတ်ဝန်းကျင် variable များမှတစ်ဆင့်လည်း သတ်မှတ်နိုင်သော feature များအတွက် UI toggle များ ပါဝင်သည်-
+| ပြောင်းလဲနိုင်သော      | ဖွံ့ဖြိုးတိုးတက်မှု ပုံသေ  | ဖော်ပြချက်                                                                                                                        |
+| ---------------------- | -------------------------- | --------------------------------------------------------------------------------------------------------------------------------- |
+| `PORT`                 | `20128`                    | ဆာဗာဆိပ်ကမ်း                                                                                                                      |
+| `NEXT_PUBLIC_BASE_URL` | `http://localhost:20128`   | ရှေ့တန်းအတွက် URL အခြေခံ                                                                                                          |
+| `JWT_SECRET`           | (စတင်ချိန်တွင် ထုတ်ပေးသည်) | JWT လျှို့ဝှက်လက်မှတ်ရေးထိုးခြင်း။                                                                                                |
+| `INITIAL_PASSWORD`     | _(မသတ်မှတ်ရသေး)_           | ရွေးချယ်နိုင်သော ပထမဦးစွာဖွင့် စကားဝှက်၊ onboarding wizard အတွက် မသတ်မှတ်ထားပါ ( log off-loopback တွင် တစ်ကြိမ် bootstrap token ) |
+| `APP_LOG_LEVEL`        | `info`                     | စကားလုံးကြမ်းကြမ်းအဆင့်                                                                                                           |
 
-| ဆက်တင်တည်နေရာ       | Toggle             | ဖော်ပြချက်                              |
-| ------------------- | ------------------ | --------------------------------------- |
-| Settings → Advanced | Debug Mode         | Debug request log များကို ဖွင့်ရန် (UI) |
-| Settings → General  | Sidebar Visibility | Sidebar အပိုင်းများကို ပြရန်/ဖျောက်ရန်  |
+### ဒက်ရှ်ဘုတ် ဆက်တင်များ
 
-ဤဆက်တင်များကို database တွင် သိမ်းဆည်းထားပြီး restart ပြုလုပ်ပြီးနောက်တွင်လည်း ဆက်လက်တည်ရှိကာ သတ်မှတ်ထားပါက env var မူလတန်ဖိုးများကို အစားထိုးအသုံးပြုသည်။
+ဒက်ရှ်ဘုတ်သည် ပတ်ဝန်းကျင် ကိန်းရှင်များမှတစ်ဆင့်လည်း configure လုပ်နိုင်သော အင်္ဂါရပ်များအတွက် UI toggles များကို ပံ့ပိုးပေးသည်-
 
-### Local တွင် လုပ်ဆောင်ခြင်း
+| တည်နေရာသတ်မှတ်ခြင်း။ | ပြောင်းရန်         | ဖော်ပြချက်                                                  |
+| -------------------- | ------------------ | ----------------------------------------------------------- |
+| ဆက်တင်များ အဆင့် →   | အမှားရှာမုဒ်       | အမှားရှာပြင်ခြင်း တောင်းဆိုချက်မှတ်တမ်းများ (UI) ကိုဖွင့်ပါ |
+| ဆက်တင်များ →         | ဘေးဘားမြင်နိုင်မှု | Show/hide sidebar အပိုင်းများ                               |
+
+ဤဆက်တင်များကို ဒေတာဘေ့စ်တွင် သိမ်းဆည်းထားပြီး ပြန်လည်စတင်မှုများတွင် ဆက်လက်တည်ရှိနေကာ သတ်မှတ်ထားသောအခါတွင် env var ပုံသေများကို လွှမ်းမိုးထားသည်။
+
+### ဒေသအလိုက် လုပ်ဆောင်ခြင်း။
 
 ```bash
-# ဖွံ့ဖြိုးတိုးတက်ရေး mode (အလိုအလျောက် ပြန်လည်တင်ခြင်း)
+# Development mode (hot reload)
 npm run dev
 
 # Production build
-npm run build    # next build → .build/next/ ထို့နောက် assembleStandalone → dist/
+npm run build    # next build → .build/next/ then assembleStandalone → dist/
 npm run start
 
-# ပါဝင်ကူညီသူ၏ ပြောင်းလဲမှုများအတွက် လျင်မြန်သော backend/API-only compile
+# Fast backend/API-only compile for contributor changes
 npm run build:contributor
 
-# Release build (ရှင်းလင်း၍ ပြန်လည် build လုပ်ခြင်း + HEAD sentinel — deploy အတွက် လိုအပ်သည်)
-npm run build:release   # rm -rf .build dist && build + dist/BUILD_SHA ကို ရေးသားသည်
+# Release build (clean rebuild + HEAD sentinel — required for deploy)
+npm run build:release   # rm -rf .build dist && build + writes dist/BUILD_SHA
 
-# အသုံးများသော port သတ်မှတ်ချက်
+# Common port configuration
 PORT=20128 NEXT_PUBLIC_BASE_URL=http://localhost:20128 npm run dev
 ```
 
-Contributor build သည် compile-only စစ်ဆေးမှုကို လုပ်ဆောင်သည်- standalone
-ဖြန့်ချိမှုကို စုစည်းခြင်း သို့မဟုတ် ရွေးချယ်နိုင်သော native packaging asset များကို build လုပ်ခြင်း မပြုပါ။ ဖြန့်ချိနိုင်သော bundle ကို
-စစ်ဆေးရန် လိုအပ်သည့်အခါ ပုံမှန် production build ကို အသုံးပြုပါ။
+ပံ့ပိုးပေးသူ တည်ဆောက်မှုသည် စုစည်း-သီးသန့် တရားဝင်မှုကို လုပ်ဆောင်သည်- ၎င်းသည် သီးခြားခွဲဝေမှုကို စုစည်းထားခြင်း သို့မဟုတ် စိတ်ကြိုက်ရွေးချယ်နိုင်သော မူရင်းထုပ်ပိုးမှုဆိုင်ရာ ပိုင်ဆိုင်မှုများကို မတည်ဆောက်ပါ။ သင်္ဘောတင်နိုင်သောအစုအဝေးကို အတည်ပြုရန်လိုအပ်သောအခါတွင် ပုံမှန်ထုတ်လုပ်မှုတည်ဆောက်မှုကို အသုံးပြုပါ။
 
-### Build Output ဖွဲ့စည်းပုံ
+### Output Layout ကိုတည်ဆောက်ပါ။
 
-| Directory | ပါဝင်သောအရာများ                                                                | ခြေရာခံထားမှု |
-| --------- | ------------------------------------------------------------------------------ | ------------- |
-| `src/`    | Application source (TypeScript / TSX)                                          | ဟုတ်သည်       |
-| `.build/` | ကြားခံဖိုင်များ — `next build` output (gitignored၊ `distDir = .build/next`)    | မဟုတ်ပါ       |
-| `dist/`   | ဖြန့်ချိနိုင်သော bundle — `assembleStandalone` ဖြင့် စုစည်းထားသည် (gitignored) | မဟုတ်ပါ       |
+| အဘိဓာန်   | မာတိကာ                                                                  | ခြေရာခံသည်။ |
+| --------- | ----------------------------------------------------------------------- | ----------- |
+| `src/`    | လျှောက်လွှာအရင်းအမြစ် (TypeScript / TSX)                                | ဟုတ်ကဲ့     |
+| `.build/` | အလယ်အလတ်များ — `next build` အထွက် (gitignored၊ `distDir = .build/next`) | မရှိ        |
+| `dist/`   | `assembleStandalone` (gitignored) ဖြင့် စုစည်းထားသော — အစုအဝေး          | မရှိ        |
 
-Build pipeline သည် တစ်ကြိမ်တည်းဖြင့် လုပ်ဆောင်သည်-
+ပိုက်လိုင်းတည်ဆောက်မှုသည် တစ်ခုတည်းသော ဖြတ်သန်းခွင့်ဖြစ်သည်-
 
 ```
 npm run build
   └─ next build → .build/next/standalone  (Next.js output)
-  └─ assembleStandalone()                 (standalone + static + public + native asset များကို ကူးယူသည်)
+  └─ assembleStandalone()                 (copies standalone + static + public + native assets)
        └─ output: dist/                   (server.js, .next/static/, public/, node_modules/)
 ```
 
-`npm run build:release` သည် ထို့အပြင် directory နှစ်ခုလုံးကို ဦးစွာရှင်းလင်းပြီး
-deploy အပြည့်အစုံမှန်ကန်ကြောင်း စစ်ဆေးသည့် sentinel အဖြစ် `dist/BUILD_SHA` (= `git rev-parse --short HEAD`) ကို ရေးသားသည်။
+`npm run build:release` လမ်းညွှန်နှစ်ခုလုံးကို ဦးစွာရှင်းလင်းပြီး `dist/BUILD_SHA` (= `git rev-parse --short HEAD`) ကို သမာဓိစောင့်ထိန်းအဖြစ် ဖြန့်ကျက်ရေးသားသည်။
 
-`npm run build:contributor` သည် backend-only build profile ကို အသုံးပြုသည်။ Build လုပ်နေစဉ်
-dashboard UI ဖိုင်များကို ယာယီ stub လုပ်ပြီး API route handler များကို ဆက်လက်ထားရှိကာ build ပြီးနောက် မူရင်းဖိုင်များကို
-ပြန်လည်ထားရှိသည်။ Dashboard UI ကို သက်ရောက်သော ပြောင်းလဲမှုများ သို့မဟုတ် release အပြည့်အစုံ
-စစ်ဆေးမှုအတွက် `npm run build` ကို အသုံးပြုပါ။ Contributor profile သည် release build ကို အစားထိုးခြင်းမဟုတ်ပါ။
+`npm run build:contributor` backend-only build profile ကိုအသုံးပြုသည်။ ၎င်းသည် တည်ဆောက်နေချိန်တွင် ဒက်ရှ်ဘုတ် UI ဖိုင်များကို ယာယီ တားမြစ်ခြင်း၊ API လမ်းကြောင်း ကိုင်တွယ်သူများကို ထိန်းသိမ်းကာ တည်ဆောက်ပြီးနောက် မူရင်းဖိုင်များကို ပြန်လည်ရယူသည်။ ဒက်ရှ်ဘုတ် UI ကို သက်ရောက်မှုရှိသော အပြောင်းအလဲများအတွက် `npm run build` အသုံးပြုပါ သို့မဟုတ် အပြည့်အဝ တရားဝင်ကြောင်း အတည်ပြုရန်အတွက်၊ ပံ့ပိုးသူပရိုဖိုင်သည် ထုတ်ဝေမှုတည်ဆောက်မှုအတွက် အစားထိုးခြင်းမဟုတ်ပါ။
 
-> **VPS deploy မှတ်ချက်:** remote image directory `/usr/lib/node_modules/omniroute/app/`
-> သည် မပြောင်းလဲပါ။ Deploy skill များသည် `dist/` ၏ အကြောင်းအရာများကို ၎င်းထဲသို့ rsync လုပ်သည်။
-> Repository အတွင်းရှိ build output path သာ ပြောင်းသွားသည် (`app/` → `dist/`)။
+> **VPS deploy note-** အဝေးထိန်းရုပ်ပုံလမ်းညွှန် `/usr/lib/node_modules/omniroute/app/` သည် ပြောင်းလဲခြင်းမရှိပါ။ ကျွမ်းကျင်မှုများကို အသုံးချခြင်းသည် `dist/` ၏ အကြောင်းအရာများကို ၎င်းတွင် ပေါင်းစပ်သည်။ in-repo build output လမ်းကြောင်းကိုသာ ရွှေ့ထားသည် (`app/` → `dist/`)။
 
-မူလ URL များ-
+မူရင်း URLs:
 
-- **Dashboard**: `http://localhost:20128/dashboard`
+- **ဒိုင်ခွက်** : `http://localhost:20128/dashboard`
 - **API**: `http://localhost:20128/v1`
 
 ---
@@ -172,88 +164,88 @@ Scope များ (v3.8): `db`, `sse`, `oauth`, `dashboard`, `api`, `cli`, `doc
 
 ---
 
-## Test များ လုပ်ဆောင်ခြင်း
+## စမ်းသပ်မှုများ လုပ်ဆောင်ခြင်း။
 
 ```bash
-# Test အားလုံး (unit + vitest + ecosystem + e2e)
+# All tests (unit + vitest + ecosystem + e2e)
 npm run test:all
 
-# Test file တစ်ခုတည်း (Node.js ၏ မူရင်း test runner — test အများစုက ၎င်းကို အသုံးပြုသည်)
+# Single test file (Node.js native test runner — most tests use this)
 node --import tsx/esm --test tests/unit/your-file.test.ts
 
-# သင်၏ပြောင်းလဲမှုကြောင့် သက်ရောက်မှုရှိသော unit test များသာ (CI gate၊ #8084 နှင့် တူညီသော TIA selector)
-npm run test:scoped            # နောက်ဆုံး commit (သို့မဟုတ် working tree) ရှိ ပြောင်းလဲမှုများ
-npm run test:scoped:staged     # staged လုပ်ထားသော ပြောင်းလဲမှုများသာ — pre-commit run နှင့် ကောင်းမွန်စွာ တွဲဖက်အသုံးပြုနိုင်သည်
-npm run test:scoped:full       # import-graph map ကို ဦးစွာ ပြန်လည်တည်ဆောက်ပါ (file များ ထည့်သွင်း/ရွှေ့ပြောင်းပြီးနောက်)
-# Exit 1 + "run the full suite" ဆိုသည်မှာ hub file (tsconfig, package.json, …) သို့မဟုတ်
-# mapping မရှိသော source ပြောင်းလဲသွားခြင်းကို ဆိုလိုသည် — selector သည် ဘေးကင်းစွာ fail ဖြစ်ပြီး မည်သည့်အရာကိုမျှ တိတ်တဆိတ် မကျော်သွားပါ။
+# Only the unit tests impacted by your change (same TIA selector as the CI gate, #8084)
+npm run test:scoped            # changes in the last commit (or the working tree)
+npm run test:scoped:staged     # staged changes only — pairs well with a pre-commit run
+npm run test:scoped:full       # rebuild the import-graph map first (after adding/moving files)
+# Exit 1 + "run the full suite" means a hub file (tsconfig, package.json, …) or an
+# unmapped source changed — the selector fails safe, it never silently skips.
 
-# Vitest (MCP server၊ autoCombo၊ cache)
+# Vitest (MCP server, autoCombo, cache)
 npm run test:vitest
 
-# E2E test များ (Playwright လိုအပ်သည်)
+# E2E tests (requires Playwright)
 npm run test:e2e
 
-# Protocol client E2E (MCP transport များ၊ A2A)
+# Protocol clients E2E (MCP transports, A2A)
 npm run test:protocols:e2e
 
-# Ecosystem လိုက်ဖက်ညီမှု test များ
+# Ecosystem compatibility tests
 npm run test:ecosystem
 
-# Coverage gate: statement/line/function/branch များ၏ 60%
+# Full-suite coverage with the 60% floor (the blocking bar is the CI ratchet, see "Coverage notes")
 npm run test:coverage
 npm run coverage:report
 
-# Lint + format စစ်ဆေးခြင်း
+# Lint + format check
 npm run lint
 npm run check
 
-# Gate ဖြင့် ကန့်သတ်ထားသော အမှန်တကယ် upstream combo smoke test (VPS အသုံးပြုခွင့် + provider credit အစစ်များ လိုအပ်သည်)
-# အမှန်တကယ် provider များကို ခေါ်ယူသည် — အနည်းငယ် ကုန်ကျမည်။ CI တွင် လုံးဝ မလုပ်ဆောင်ပါ။ Gate မရှိပါက ပြဿနာမဖြစ်စေဘဲ ကျော်သွားမည်။
-# လိုအပ်ချက်: ssh root@192.168.0.15 အသုံးပြုခွင့် (VPS မှ read-only DB snapshot ကို source လုပ်သည်)။
+# Gated real-upstream combo smoke (requires VPS access + real provider credits)
+# Hits REAL providers — costs a little. NEVER runs in CI. Skips cleanly without the gate.
+# Needs: ssh root@192.168.0.15 access (sources a read-only DB snapshot from the VPS).
 RUN_COMBO_LIVE=1 npm run test:combo:live
 
-# Phase-3 VPS live smoke — ရိုးရိုး Node ESM script များဖြစ်ပြီး live .15 server ကို တိုက်ရိုက်ခေါ်ယူသည်။
-# လိုအပ်ချက်: ssh root@192.168.0.15 အသုံးပြုခွင့် (combo များကို SSH sqlite မှတစ်ဆင့် ဖန်တီး/ဖျက်သိမ်းသည်)။
-# အမှန်တကယ် provider များကို ခေါ်ယူသည် (ကုန်ကျစရိတ် အနည်းငယ်ရှိသည်)။ __live_test__* combo များကိုသာ ဖန်တီး/ဖျက်ပစ်သည်။ CI တွင် လုံးဝ မလုပ်ဆောင်ပါ။
-# .15 တွင် REQUIRE_API_KEY=false ဖြစ်သဖြင့် API key မလိုအပ်သော်လည်း သတ်မှတ်ထားပါက COMBO_LIVE_BASE_URL / COMBO_LIVE_API_KEY ကို လိုက်နာအသုံးပြုသည်။
-npm run test:combo:live:vps              # HTTP scenario 7 ခု (priority/round-robin/weighted/cost/fusion/auto + health)
-npm run test:combo:live:vps:failover     # အမှန်တကယ် cross-provider failover scenario တစ်ခု ထပ်ထည့်သည် (စုစုပေါင်း 8 ခု)
+# Phase-3 VPS live smoke — plain Node ESM scripts, hit the live .15 server directly.
+# Requires: ssh root@192.168.0.15 access (combos created/torn down via SSH sqlite).
+# Hits REAL providers (small cost). Creates/deletes only __live_test__* combos. NEVER runs in CI.
+# REQUIRE_API_KEY=false on .15 so no API key needed, but honors COMBO_LIVE_BASE_URL / COMBO_LIVE_API_KEY if set.
+npm run test:combo:live:vps              # 7 HTTP scenarios (priority/round-robin/weighted/cost/fusion/auto + health)
+npm run test:combo:live:vps:failover     # adds a real cross-provider failover scenario (8 total)
 ```
 
-Coverage မှတ်ချက်များ-
+လွှမ်းခြုံမှတ်စုများ-
 
-- `npm run test:coverage` သည် အဓိက unit test suite အတွက် source coverage ကို တိုင်းတာပြီး `tests/**` ကို ချန်လှပ်ကာ `open-sse/**` ကို ထည့်သွင်းသည်
-- Pull request များသည် statement/line/function/branch များအတွက် coverage gate ကို **60%+** တွင် ထိန်းထားရမည်
-- PR တစ်ခုက `src/`, `open-sse/`, `electron/` သို့မဟုတ် `bin/` ရှိ production code ကို ပြောင်းလဲပါက တူညီသော PR ထဲတွင် automated test များကို ထည့်သွင်းရန် သို့မဟုတ် အပ်ဒိတ်လုပ်ရန် လိုအပ်သည်
-- `npm run coverage:report` သည် နောက်ဆုံး coverage run မှ file တစ်ခုချင်းစီအလိုက် အသေးစိတ် report ကို ဖော်ပြသည်
-- `npm run test:coverage:legacy` သည် ယခင်အခြေအနေနှင့် နှိုင်းယှဉ်နိုင်ရန် အဟောင်း metric ကို ထိန်းသိမ်းထားသည်
-- အဆင့်လိုက် coverage မြှင့်တင်ရေး လမ်းပြအစီအစဉ်အတွက် `docs/ops/COVERAGE_PLAN.md` ကို ကြည့်ပါ
+- `npm run test:coverage` `c8` မလည်ပတ်မီ `coverage/` ရှင်းလင်းသည်။ ၎င်းသည် ပင်မယူနစ်စမ်းသပ်မှုအစုံအတွက် ရင်းမြစ်လွှမ်းခြုံမှုကို တိုင်းတာသည်၊ `tests/**` မပါဝင်ဘဲ `open-sse/**` ပါဝင်သည်။
+- ၎င်း၏ `--check-coverage` အလံများသည် 60% statements/lines/functions/branches. ကို ပြဋ္ဌာန်းထားသည်၊ ၎င်းသည် [`AGENTS.md`](../../../AGENTS.md) ရှိ Hard Rule 9 ၏ ပကတိအထပ်ဖြစ်သည်၊ ဆွဲတင်ရန်တောင်းဆိုမှုကို ဆုံးဖြတ်သည့်ဘားမဟုတ်ပါ။
+- blocking bar သည် coverage ratchet ဖြစ်သည်- [`config/quality/quality-baseline.json`](../../../config/quality/quality-baseline.json) ရှိ `coverage.*` မက်ထရစ်များ၊ CI ဖြင့် ဆုံးဖြတ်သည်** လွှမ်းခြုံ** စစ်ဆေးပါ။ doc မှမဟုတ်ဘဲ ထိုဖိုင်မှ လက်ရှိတန်ဖိုးများကို ဖတ်ပါ- ထုတ်ဝေမှုသည် `npm run quality:ratchet -- --update` ဖြင့် ၎င်းတို့ကို တင်းကျပ်စေသည်။ 60% ကြမ်းပြင်ကိုကျော်သွားသောပြေးခြင်းသည် ratchet ကိုပျက်ကွက်နိုင်သည်။
+- ပုံမှန်ဖွံ့ဖြိုးတိုးတက်ရေးစက်တစ်ခုတွင် monolithic `npm run test:coverage` မပြီးဆုံးနိုင်ပါ။ အကြမ်းထည် V8 လွှမ်းခြုံမှု၏ ဆယ်ဂစ်ဂစ်ဂါဗိုက်ကို ရေးပြီး `c8` ပြေးသည့်အဆုံးတွင် ၎င်းအားလုံးကို ခေါက်ထားသည်။ CI ထိုနည်းအတိုင်း မလုပ်ဆောင်ပါ။ ယူနစ် shard တစ်ခုစီသည် ၎င်း၏ကိုယ်ပိုင် လွှမ်းခြုံမှုကို ခေါက်ထားပြီး လွှမ်းခြုံမှုအလုပ်သည် shard ရလဒ်များကို အစီရင်ခံစာတစ်ခုအဖြစ် ပေါင်းစပ်ထားသည် ( [`docs/architecture/QUALITY_GATES.md`](docs/architecture/QUALITY_GATES.md) ၊ ကဏ္ဍများ "ယူနစ်လွှမ်းခြုံမှု- shard တစ်ခုချင်း ပေါင်းစည်းခြင်း" နှင့် "အကျုံးဝင်သည့် ratchet သည် `test-coverage`")။
+- ဆွဲတင်တောင်းဆိုမှုကို ဆုံးဖြတ်သည့်ရလဒ်ကို ဖတ်ရန် ၎င်း၏ကိုဖွင့်ပါ။** လွှမ်းခြုံ** စစ်ဆေးပါ။ အလုပ်အကျဉ်းချုပ်တွင် အကျုံးဝင်သော အစီရင်ခံစာနှင့် ratchet ရလဒ်ကို သယ်ဆောင်ထားပြီး `coverage-report` လက်ရာသည် `coverage-summary.json` နှင့် `coverage-report.md` ရရှိထားသည်။ ယူနစ်တိုင်း ကြမ်းတမ်းစွာ ပြေးပြီး ကျော်သွားမှသာ အလုပ်သည် လည်ပတ်သည်။ အကြမ်းဆွဲတောင်းဆိုမှုတစ်ခုတွင်၊ ဆွဲတင်တောင်းဆိုမှုတစ်ခုတွင် CI သည် ကုဒ်ပြောင်းလဲမှုမရှိခြင်း သို့မဟုတ် အနီရောင် shard ပြီးနောက်၊** လွှမ်းခြုံ** အနှစ်ချုပ် သို့မဟုတ် အတုအယောင်မရှိသော ကျော်သွားသည့်အတိုင်း ပြသည်။ ကုဒ်ကိုပြောင်းလဲပြီး ဤသိမ်းဆည်းမှု၏ ဌာနခွဲတစ်ခုမှ ဖွင့်ထားသည့် မူကြမ်းမဟုတ်သော ဆွဲယူမှုတစ်ခုတွင်၊**PR လွှမ်းခြုံမှတ်ချက်** အလုပ်က အစီရင်ခံစာကို မှတ်ချက်တစ်ခုအနေနဲ့ တင်တယ်။ လွှမ်းခြုံမှု မလုပ်ဆောင်သည့်အခါ၊ လွှမ်းခြုံမှုဆိုင်ရာ ပစ္စည်းများ မရနိုင်ဟု မှတ်ချက်ပေးသည်။
+- PR `src/`, `open-sse/`, `electron/`, or `bin/` တွင် ထုတ်လုပ်မှုကုဒ်ကို ပြောင်းပါက၊ ၎င်းသည် တူညီသော PR တွင် အလိုအလျောက်စမ်းသပ်မှုများကို ထည့်ရန် သို့မဟုတ် အပ်ဒိတ်လုပ်ရမည်
+- `npm run coverage:report` နောက်ဆုံးထွက်လွှမ်းခြုံမှုအစီအစဥ်မှ အသေးစိတ်ဖိုင်တစ်ဖိုင်စီအစီရင်ခံစာကို ပရင့်ထုတ်သည်။
+- `npm run test:coverage:legacy` သမိုင်းဆိုင်ရာ နှိုင်းယှဉ်မှုအတွက် အဟောင်းများကို ထိန်းသိမ်းသည်။
+- အဆင့်လိုက် လွှမ်းခြုံတိုးတက်မှု လမ်းပြမြေပုံအတွက် `docs/ops/COVERAGE_PLAN.md` ကြည့်ပါ။
 
-### Pull Request လိုအပ်ချက်များ
+### တောင်းဆိုချက်လိုအပ်ချက်များကို ဆွဲထုတ်ပါ။
 
-PR တစ်ခု မဖွင့်မီ သင်ပြောင်းလဲထားသည့်အရာအတွက် သီးသန့်အာရုံစိုက်ထားသော လုပ်ငန်းစဉ်ကို လုပ်ဆောင်ရန်
-[Contribution Golden Path](docs/ops/CONTRIBUTION_GOLDEN_PATH.md) ကို အသုံးပြုပါ။
-Unit suite အပြည့်အစုံ (CI shard 4 ခု)၊ Vitest၊ **60%+** coverage gate နှင့်
-production build တို့သည် CI ၏ တာဝန်ဖြစ်သည် — ၎င်းတို့ကို local တွင် လုပ်ဆောင်ခြင်းသည် PR
-စစ်ဆေးမှုများက မပေးနိုင်သေးသော နောက်ထပ်အချက်အလက် မပေးနိုင်သည့်အပြင် စွမ်းဆောင်ရည်နိမ့်သော စက်များတွင် host ကို အပြည့်အဝ အသုံးပြုမိစေနိုင်သည် (#8084)-
+PR မဖွင့်မီ သင်ပြောင်းလဲခဲ့သည့်အရာအတွက် အာရုံစူးစိုက်ထားသည့်ကွင်းဆက်ကို လုပ်ဆောင်ရန် [ပံ့ပိုးကူညီမှုရွှေလမ်းကြောင်းကို](docs/ops/CONTRIBUTION_GOLDEN_PATH.md) အသုံးပြုပါ။ ယူနစ်အစုံအလင် ( CI ဖြင့် ခွဲထားသည်၊ [`docs/architecture/QUALITY_GATES.md`](docs/architecture/QUALITY_GATES.md) ကြည့်ပါ)၊ Vitest၊ အကျုံးဝင်သည့်ကြမ်းခင်းနှင့် ratchet (အထက် "လွှမ်းခြုံမှတ်စုများ" ကိုကြည့်ပါ) နှင့် ထုတ်လုပ်ရေးတည်ဆောက်မှုသည် CI၏တာဝန်ဖြစ်ပြီး ၎င်းတို့ကို စက်တွင်းတွင် လုပ်ဆောင်နေသည့် — မည်သည့်အချက်ကိုမျှ ထပ်မပေးပါက PR စစ်ဆေးမှုများသည် သင့်အား ပေးမည်မဟုတ်ပါ၊ နှင့် အသေးစားစက်များတွင် ၎င်းသည် အိမ်ရှင် (#8084) ကို ပြည့်ဝစေပါသည်။
 
-- သင်၏ပြောင်းလဲမှုကို လွှမ်းခြုံသော test file များကို လုပ်ဆောင်ပါ- `node --import tsx/esm --test tests/unit/<file>.test.ts`
-- `npm run lint` ကို လုပ်ဆောင်ပါ
-- Production code ပြောင်းလဲသည့်အခါတိုင်း တူညီသော PR ထဲတွင် automated test များကို ထည့်သွင်းပါ သို့မဟုတ် အပ်ဒိတ်လုပ်ပါ
-- Production code ပြောင်းလဲသည့်အခါ ပြောင်းလဲထားသော သို့မဟုတ် အသစ်ထည့်ထားသော test file များကို PR ဖော်ပြချက်ထဲတွင် ထည့်သွင်းပါ
-- Project secret များကို CI တွင် configure လုပ်ထားပါက PR ပေါ်ရှိ SonarQube ရလဒ်ကို စစ်ဆေးပါ
+- သင်၏ပြောင်းလဲမှုကို အကျုံးဝင်သော စမ်းသပ်ဖိုင်များကို ဖွင့်ပါ- `node --import tsx/esm --test tests/unit/<file>.test.ts`
+- `npm run lint` run
+- ထုတ်လုပ်မှုကုဒ် ပြောင်းလဲသည့်အခါတိုင်း တူညီသော PR တွင် အလိုအလျောက်စမ်းသပ်မှုများကို ထည့်သွင်းပါ သို့မဟုတ် အပ်ဒိတ်လုပ်ပါ။
+- `node:test` ဖိုင်များတွင် ထိပ်တန်းအဆင့် `await` (ဥပမာ `await import(...)`) တိုင်းကို ပထမဆုံး `test()` / `describe()`: `--test-force-exit` အောက်တွင်၊ ၎င်းသည် တိတ်တဆိတ်မလည်ပတ်နိုင်ပြီးနောက် မှတ်ပုံတင်ထားသော စမ်းသပ်မှုများ (#18045; `npm run check:test-tla-order` ဖြင့် ပြဋ္ဌာန်းထားသည် )
+- ထုတ်လုပ်မှုကုဒ်ပြောင်းသောအခါ ပြောင်းလဲထားသော သို့မဟုတ် ထပ်ထည့်ထားသော စမ်းသပ်ဖိုင်များကို PR ဖော်ပြချက်တွင် ထည့်သွင်းပါ။
+- ပရောဂျက်လျှို့ဝှက်ချက်များကို CI တွင် ပြင်ဆင်သတ်မှတ်သည့်အခါ PR ရှိ SonarQube ရလဒ်ကို စစ်ဆေးပါ။
 
-လက်ရှိ test အခြေအနေ- အောက်ပါတို့ကို လွှမ်းခြုံထားသည့် **unit test file 122 ခု**-
+လက်ရှိ စမ်းသပ်မှု အခြေအနေ** 122 ယူနစ်စမ်းသပ်ဖိုင်များ** အဖုံး
 
-- Provider translator များနှင့် format ပြောင်းလဲခြင်း
-- Rate limiting၊ circuit breaker နှင့် resilience
-- Semantic cache၊ idempotency နှင့် progress tracking
-- Database operation များနှင့် schema (DB module 21 ခု)
-- OAuth flow များနှင့် authentication
-- API endpoint validation (Zod v4)
-- MCP server tool များနှင့် scope enforcement
-- Memory နှင့် Skills system များ
+- ပံ့ပိုးပေးသူ ဘာသာပြန်များနှင့် ဖော်မတ်ပြောင်းခြင်း။
+- အဆင့်ကန့်သတ်ချက်၊ ဆားကစ်ဖြတ်ပိုင်းနှင့် ခံနိုင်ရည်အား
+- Semantic cache၊ ချို့တဲ့မှု၊ တိုးတက်မှု ခြေရာခံခြင်း။
+- ဒေတာဘေ့စ လုပ်ဆောင်ချက်များနှင့် အစီအစဉ်များ (21 DB modules)
+- OAuth စီးဆင်းမှုနှင့် အထောက်အထားစိစစ်ခြင်း
+- API အဆုံးမှတ်အတည်ပြုခြင်း (Zod v4)
+- MCP ဆာဗာကိရိယာများနှင့် နယ်ပယ်စိုးမိုးမှု
+- Memory and Skills စနစ်များ
 
 ---
 
@@ -294,72 +286,72 @@ production build တို့သည် CI ၏ တာဝန်ဖြစ်သည�
 
 ---
 
-## ပရောဂျက်ဖွဲ့စည်းပုံ
+## စီမံကိန်းဖွဲ့စည်းပုံ
 
 ```
 src/                        # TypeScript (.ts / .tsx)
 ├── app/                    # Next.js 16 App Router
-│   ├── (dashboard)/        # Dashboard စာမျက်နှာများ (ကဏ္ဍ 23 ခု)
-│   ├── api/                # API route များ (directory 51 ခု)
-│   └── login/              # အထောက်အထားစိစစ်ခြင်း စာမျက်နှာများ (.tsx)
-├── domain/                 # Policy engine (policyEngine, comboResolver, costRules စသည်)
-├── lib/                    # အဓိက business logic (.ts)
+│   ├── (dashboard)/        # Dashboard pages (23 sections)
+│   ├── api/                # API routes (51 directories)
+│   └── login/              # Auth pages (.tsx)
+├── domain/                 # Policy engine (policyEngine, comboResolver, costRules, etc.)
+├── lib/                    # Core business logic (.ts)
 │   ├── a2a/                # Agent-to-Agent v0.3 protocol server
 │   ├── acp/                # Agent Communication Protocol registry
 │   ├── compliance/         # Compliance policy engine
-│   ├── db/                 # SQLite domain module များ + migration 130 ခု
-│   ├── memory/             # ရေရှည်သိမ်းဆည်းထားသော စကားဝိုင်းမှတ်ဉာဏ်
-│   ├── oauth/              # OAuth provider များ၊ service များနှင့် utility များ
-│   ├── skills/             # တိုးချဲ့နိုင်သော skill framework
-│   ├── usage/              # အသုံးပြုမှု ခြေရာခံခြင်းနှင့် ကုန်ကျစရိတ်တွက်ချက်ခြင်း
-│   └── localDb.ts          # ပြန်လည် export လုပ်သည့် layer သီးသန့် — ဤနေရာတွင် logic ကို မည်သည့်အခါမျှ မထည့်ပါနှင့်
+│   ├── db/                 # SQLite domain modules + 130 migrations
+│   ├── memory/             # Persistent conversational memory
+│   ├── oauth/              # OAuth providers, services, and utilities
+│   ├── skills/             # Extensible skill framework
+│   ├── usage/              # Usage tracking and cost calculation
+│   └── localDb.ts          # Re-export layer only — never add logic here
 ├── middleware/              # Request middleware (promptInjectionGuard)
-├── mitm/                   # MITM proxy (certificate၊ DNS၊ ပစ်မှတ် routing)
+├── mitm/                   # MITM proxy (cert, DNS, target routing)
 ├── shared/
-│   ├── components/         # React component များ (.tsx)
-│   ├── constants/          # Provider သတ်မှတ်ချက်များ (329)၊ MCP scope များ၊ routing strategy 19 ခု
-│   ├── utils/              # Circuit breaker၊ sanitizer၊ auth helper များ
-│   └── validation/         # Zod v4 schema များ
+│   ├── components/         # React components (.tsx)
+│   ├── constants/          # Provider definitions (329), MCP scopes, 22 routing strategies
+│   ├── utils/              # Circuit breaker, sanitizer, auth helpers
+│   └── validation/         # Zod v4 schemas
 └── sse/                    # SSE proxy pipeline
 
 open-sse/                   # @omniroute/open-sse workspace
-├── executors/              # Executor implementation module 89 ခု
-├── handlers/               # Request handler 11 ခု (chat၊ responses၊ embeddings၊ images စသည်)
-├── mcp-server/             # MCP server (သီးခြား tool 110 ခု၊ transport 3 ခု၊ scope 33 ခု)
-├── services/               # ထိပ်တန်းအဆင့် service 178 ခု (combo၊ autoCombo၊ rateLimitManager စသည်)
-├── translator/             # Format translator များ (OpenAI ↔ Claude ↔ Gemini ↔ Responses ↔ Ollama)
+├── executors/              # 150 executor modules (executor classes + per-provider helpers)
+├── handlers/               # 11 request handlers (chat, responses, embeddings, images, etc.)
+├── mcp-server/             # MCP server (110 unique tools, 3 transports, 33 scopes)
+├── services/               # 178 top-level services (combo, autoCombo, rateLimitManager, etc.)
+├── translator/             # Format translators (OpenAI ↔ Claude ↔ Gemini ↔ Responses ↔ Ollama)
 ├── transformer/            # Responses API transformer
-└── utils/                  # Utility module 22 ခု (stream၊ TLS၊ proxy၊ logging)
+└── utils/                  # 22 utility modules (stream, TLS, proxy, logging)
 
-electron/                   # Electron desktop app (platform အမျိုးမျိုးတွင် အသုံးပြုနိုင်သော)
+electron/                   # Electron desktop app (cross-platform)
 
 tests/
-├── unit/                   # Node.js test runner (test ဖိုင် 1,574 ခု)
-├── integration/            # Integration test များ
-├── e2e/                    # Playwright test များ
-├── security/               # လုံခြုံရေး test များ
-├── translator/             # Translator သီးသန့် test များ
-└── load/                   # Load test များ
+├── unit/                   # Node.js test runner (1,574 test files)
+├── integration/            # Integration tests
+├── e2e/                    # Playwright tests
+├── security/               # Security tests
+├── translator/             # Translator-specific tests
+└── load/                   # Load tests
 
 docs/
-├── adr/                     # Architecture Decision Record များ
-├── architecture/            # စနစ် architecture နှင့် resilience
-├── comparison/              # OmniRoute နှင့် အခြားရွေးချယ်စရာများကို နှိုင်းယှဉ်ခြင်း
-├── compression/             # Compression လမ်းညွှန်များနှင့် စည်းမျဉ်းများ
-├── dev/                     # ဖွံ့ဖြိုးတိုးတက်ရေး လမ်းညွှန်များ
-├── diagrams/                # Architecture diagram များ
-├── frameworks/              # MCP၊ A2A၊ OpenCode၊ Memory၊ Skills
-├── guides/                  # အသုံးပြုသူလမ်းညွှန်၊ Docker၊ စနစ်တပ်ဆင်ခြင်း၊ ပြဿနာဖြေရှင်းခြင်း
-├── i18n/                    # ဘာသာစကားမျိုးစုံဖြင့် ပြန်ဆိုထားသော README များ
-├── marketing/               # စျေးကွက်မြှင့်တင်ရေး ပစ္စည်းများ
-├── ops/                     # Deployment၊ proxy၊ coverage၊ release များ
-├── providers/               # Provider သီးသန့် documentation
-├── reference/               # API reference၊ env var များ၊ CLI tool များ၊ အခမဲ့အဆင့်များ
-├── releases/                # Release note များ
-├── routing/                 # Auto-combo engine၊ reasoning replay
-├── screenshots/             # Dashboard screenshot များ
-├── security/                # Guardrail များ၊ compliance၊ stealth၊ token များ
-└── specs/                   # ဒီဇိုင်းသတ်မှတ်ချက်များ
+├── adr/                     # Architecture Decision Records
+├── architecture/            # System architecture & resilience
+├── comparison/              # OmniRoute vs alternatives
+├── compression/             # Compression guides & rules
+├── dev/                     # Development guides
+├── diagrams/                # Architecture diagrams
+├── frameworks/              # MCP, A2A, OpenCode, Memory, Skills
+├── guides/                  # User guide, Docker, setup, troubleshooting
+├── i18n/                    # Internationalized README translations
+├── marketing/               # Marketing materials
+├── ops/                     # Deployment, proxy, coverage, releases
+├── providers/               # Provider-specific docs
+├── reference/               # API reference, env vars, CLI tools, free tiers
+├── releases/                # Release notes
+├── routing/                 # Auto-combo engine, reasoning replay
+├── screenshots/             # Dashboard screenshots
+├── security/                # Guardrails, compliance, stealth, tokens
+└── specs/                   # Design specs
 ```
 
 ---
@@ -400,6 +392,32 @@ Model definition များကို `open-sse/config/providerRegistry.ts` တ
 
 ---
 
+## 10 မိနစ်အတွင်း အခမဲ့အစီအစဉ်ကို ပြင်ဆင်ပါ။
+
+1. ဝန်ဆောင်မှုပေးသူ၏တရားဝင်စာမျက်နှာကိုဖွင့်ပါ။ ပြောင်းလဲမှုကိုပြသသော ဝါကျ သို့မဟုတ် JSON အကွက်ကို ကူးယူပါ။
+2. `open-sse/config/freeModelCatalog.data.ts` တွင်အတန်းကိုရှာပါ။ `monthlyTokens`၊ `freeType` သို့မဟုတ် IDs ကို လိုအပ်သလို အပ်ဒိတ်လုပ်ပါ။ `// evidence:` မှတ်ချက်ကို URL၊ ရက်စွဲနှင့် ကိုးကားချက်ဖြင့် အပ်ဒိတ်လုပ်ပါ။ အရင်းအမြစ်ကို သင်စစ်ဆေးသည့်နေ့စွဲအဖြစ် `FREE_CATALOG_CURATED_AT` သတ်မှတ်ပါ။
+3. အခမဲ့ဝင်ရောက်ခွင့်ကို ပေးနေဆဲအတန်းတစ်ခုအတွက်၊ မွမ်းမံထားသော ပံ့ပိုးသူနှင့် မော်ဒယ် IDs နှင့် တရားဝင်အရင်းအမြစ် URL ဖြင့် အကူအညီပေးသူကို ဖွင့်ပါ။
+
+   ```bash
+   npm run quality:evidence-stub -- --provider '<id>' --model '<id>' --url '<url>' --source-type public-page
+   ```
+
+   `config/quality/free-catalog-evidence.json` ရှိ `evidence` array တွင် JSON ထည့်ပါ၊ ထိုအတန်းအတွက် မည်သည့် entry ကိုမဆို အစားထိုးပါ။ တောင်းဆိုလာပါက အရင်းအမြစ်ကောက်နုတ်ချက်၊ အကျဉ်းချုပ်၊ ကန့်သတ်ချက်များနှင့် သင့်အမည် သို့မဟုတ် GitHub လက်ကိုင်ကို `TODO` တိုင်းတွင် ဖြည့်ပါ။ ရှိနေပါက အတန်း၏ကီးဟောင်းကို `debt` မှ ဖယ်ရှားပါ။ ဖယ်ရှားခြင်း၊ အမည်ပြောင်းခြင်း သို့မဟုတ် `discontinued` အမှတ်အသားပြုထားသော မော်ဒယ် IDs အတွက် ဟောင်းနွမ်းနေသော မှတ်တမ်းများကို ဖယ်ရှားပါ။
+
+4. တူညီသော PR တွင်၊ ဝန်ဆောင်မှုပေးသူ၏စုံစမ်းစစ်ဆေးမှုကို `scripts/quality/catalog-drift/manifest.json` တွင် အပ်ဒိတ်လုပ်ပါ။ မျှော်မှန်းထားသော စကားစု သို့မဟုတ် JSON အခိုင်အမာပြောဆိုချက်၊ `excerpt.sha256_16` နှင့် `backs` တို့ကို အသုံးပြုနိုင်သလို အပ်ဒိတ်လုပ်ပါ။ ဝန်ဆောင်မှုပေးသူမရှိလျှင် စုံစမ်းစစ်ဆေးမှုတစ်ခု ထည့်ပါ။ ဝန်ဆောင်မှုပေးသူ၏ကိုယ်ပိုင်ဒိုမိန်းရှိ စာမျက်နှာ သို့မဟုတ် API သို့ အများသူငှာ GET အသုံးပြုပါ။ ယနေ့အရင်းအမြစ်သည် ကတ်တလောက်နှင့်ဆန့်ကျင်ဘက်ဖြစ်ပြီး ပြုပြင်မှုစောင့်ဆိုင်းရပါက ၎င်းကိုဝှက်ထားရန် `backs` မပြောင်းပါနှင့်။ ပြဿနာနှင့် PR ဖော်ပြချက်တွင် ထိုသို့ပြောပါ။ ပြဿနာတစ်ရပ်ကို ပြီးမြောက်အောင်ပိတ်ပြီးနောက် တူညီသောပြောင်းလဲမှုကို စုံစမ်းစစ်ဆေးမှုမှ တွေ့ရှိရပါက၊ စုံစမ်းစစ်ဆေးသူသည် အခြေခံစာကြောင်းဟောင်းကို မြင်နေရဆဲဖြစ်ကြောင်း ထောက်လှမ်းမှုမှ မှတ်ချက်ပေးသည်။
+5. စစ်ဆေးမှုနှစ်ခုလုံးကို လုပ်ဆောင်ပါ။
+
+   ```bash
+   npm run check:free-catalog-evidence
+   node --import tsx/esm --test tests/unit/catalog-drift-live-manifest.test.ts
+   ```
+
+6. PR ကိုဖွင့်ပြီး ၎င်း၏ဖော်ပြချက်သို့ `Closes #<issue>` ထည့်ပါ။
+
+[အခမဲ့အစီအစဉ်တစ်ခုသို့ ပြောင်းလဲမှုကို သတင်းပို့ပါ](https://github.com/cheaper-inference/OmniRoute/issues/new?template=free_tier_change.yml) ။ စာစောင်ရေးသားခြင်းကို ဖွင့်ထားသောအခါတွင်၊ မည်သူမဆို ကောက်ယူနိုင်သည့် `catalog-drift` ပြဿနာများကို နေ့စဉ်ရှာဖွေပေးပါသည်။
+
+---
+
 ## Pull Request စစ်ဆေးရန်စာရင်း
 
 - [ ] စမ်းသပ်မှုများ အောင်မြင်သည် (`npm test`)
@@ -411,7 +429,7 @@ Model definition များကို `open-sse/config/providerRegistry.ts` တ
 - [ ] Error response များကို `buildErrorBody()` / `sanitizeErrorMessage()` မှတစ်ဆင့် ဖြတ်သန်းစေထားပြီး response body များတွင် မူရင်း stack trace များ မပါဝင်ပါ ([`docs/security/ERROR_SANITIZATION.md`](./docs/security/ERROR_SANITIZATION.md) ကို ကြည့်ပါ)
 - [ ] Shell command များ (`exec` / `spawn`) သည် runtime value များကို string interpolation မှတစ်ဆင့် မဟုတ်ဘဲ `env` မှတစ်ဆင့် ပေးပို့သည်
 - [ ] Input အားလုံးကို Zod schema များဖြင့် စစ်ဆေးအတည်ပြုထားသည်
-- [ ] အသုံးပြုသူအပေါ် သက်ရောက်သည့် ပြောင်းလဲမှုများအတွက် Changelog **fragment** ကို `changelog.d/{features|fixes|maintenance}/<PR>-<slug>.md` အောက်တွင် ထည့်သွင်းထားသည် ([`changelog.d/README.md`](./changelog.d/README.md) ကို ကြည့်ပါ) — `CHANGELOG.md` ကို တိုက်ရိုက် **မပြင်ဆင်ပါနှင့်**၊ fragment များကို release ပြုလုပ်ချိန်တွင် စုစည်းပြီး PR များအကြား conflict မဖြစ်စေပါ
+- [ ] အသုံးပြုသူအပေါ် သက်ရောက်သည့် ပြောင်းလဲမှုများအတွက် Changelog **fragment** ကို `changelog.d/{features|fixes|maintenance}/<PR>-<slug>.md` အောက်တွင် ထည့်သွင်းထားသည် ([`changelog.d/README.md`](../../../changelog.d/README.md) ကို ကြည့်ပါ) — `CHANGELOG.md` ကို တိုက်ရိုက် **မပြင်ဆင်ပါနှင့်**၊ fragment များကို release ပြုလုပ်ချိန်တွင် စုစည်းပြီး PR များအကြား conflict မဖြစ်စေပါ
 - [ ] Documentation ကို လိုအပ်ပါက အပ်ဒိတ်လုပ်ထားသည်
 - [ ] CodeQL / Secret-Scanning alert အသစ်များ မပေါ်လာပါ၊ သို့မဟုတ် alert တစ်ခုချင်းစီကို သက်ဆိုင်ရာ `docs/security/` doc အား ကိုးကားထားသည့် နည်းပညာဆိုင်ရာ အကြောင်းပြချက်ဖြင့် ပယ်ချထားသည်
 - [ ] Child process များကို စတင်သည့် route များ (`/api/mcp/`, `/api/cli-tools/runtime/`) ကို `src/server/authz/routeGuard.ts` ရှိ `isLocalOnlyPath()` အဖြစ် သတ်မှတ်ထားသည် — [Hard Rule #15](docs/security/ROUTE_GUARD_TIERS.md) ကို ကြည့်ပါ
@@ -428,10 +446,10 @@ VPS deploy များအတွက် `npm run build` အစား `npm run bui
 
 ---
 
-## အကူအညီရယူခြင်း
+## အကူအညီရယူခြင်း။
 
-- **ဗိသုကာဖွဲ့စည်းပုံ**: [`docs/architecture/ARCHITECTURE.md`](docs/architecture/ARCHITECTURE.md) ကို ကြည့်ပါ
-- **API ကိုးကားချက်**: [`docs/reference/API_REFERENCE.md`](docs/reference/API_REFERENCE.md) ကို ကြည့်ပါ
-- **လုံခြုံရေးဆိုင်ရာ စာရွက်စာတမ်းများ**: [`docs/security/CLI_TOKEN.md`](docs/security/CLI_TOKEN.md), [`docs/security/ROUTE_GUARD_TIERS.md`](docs/security/ROUTE_GUARD_TIERS.md), [`docs/security/ERROR_SANITIZATION.md`](docs/security/ERROR_SANITIZATION.md), [`docs/security/PUBLIC_CREDS.md`](docs/security/PUBLIC_CREDS.md)
-- **လုပ်ငန်းလည်ပတ်မှုဆိုင်ရာ စာရွက်စာတမ်းများ**: [`docs/ops/SQLITE_RUNTIME.md`](docs/ops/SQLITE_RUNTIME.md)
-- **ပြဿနာများ**: [github.com/diegosouzapw/OmniRoute/issues](https://github.com/diegosouzapw/OmniRoute/issues)
+- **ဗိသုကာပညာ** : [`docs/architecture/ARCHITECTURE.md`](docs/architecture/ARCHITECTURE.md) ကြည့်ပါ။
+- **API အကား** : [`docs/reference/API_REFERENCE.md`](docs/reference/API_REFERENCE.md) ကြည့်ပါ။
+- **လုံခြုံရေးစာရွက်စာတမ်းများ** : [`docs/security/CLI_TOKEN.md`](docs/security/CLI_TOKEN.md), [`docs/security/ROUTE_GUARD_TIERS.md`](docs/security/ROUTE_GUARD_TIERS.md), [`docs/security/ERROR_SANITIZATION.md`](docs/security/ERROR_SANITIZATION.md), [`docs/security/PUBLIC_CREDS.md`](docs/security/PUBLIC_CREDS.md)
+- **Ops docs** : [`docs/ops/SQLITE_RUNTIME.md`](docs/ops/SQLITE_RUNTIME.md)
+- **ကိစ္စများ** : [github.com/cheaper-inference/OmniRoute/issues](https://github.com/cheaper-inference/OmniRoute/issues)

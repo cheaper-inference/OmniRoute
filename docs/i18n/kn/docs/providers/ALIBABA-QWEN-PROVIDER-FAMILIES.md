@@ -4,8 +4,7 @@
 
 ---
 
-ಈ ಡಾಕ್ಯುಮೆಂಟ್
-[Issue #7854](https://github.com/diegosouzapw/OmniRoute/issues/7854) ಗಾಗಿ ಅನುಷ್ಠಾನ ನಿರ್ಧಾರವನ್ನು ದಾಖಲಿಸುತ್ತದೆ. ಸಾರ್ವಜನಿಕ ಉತ್ಪನ್ನಗಳನ್ನು ನಾಲ್ಕು ಪೂರೈಕೆದಾರ ಕುಟುಂಬಗಳಾಗಿ ಪ್ರತಿನಿಧಿಸಲಾಗಿದೆ. ಪ್ರದೇಶವು ಸಂಪರ್ಕ ಡೇಟಾ ಆಗಿದ್ದು, ಪ್ರತ್ಯೇಕ ಉತ್ಪನ್ನವಲ್ಲ.
+ಈ ಡಾಕ್ಯುಮೆಂಟ್ [#7854 ಸಂಚಿಕೆಗಾಗಿ](https://github.com/cheaper-inference/OmniRoute/issues/7854) ಅನುಷ್ಠಾನದ ನಿರ್ಧಾರವನ್ನು ದಾಖಲಿಸುತ್ತದೆ. ಸಾರ್ವಜನಿಕ ಉತ್ಪನ್ನಗಳನ್ನು ನಾಲ್ಕು ಪೂರೈಕೆದಾರ ಕುಟುಂಬಗಳಾಗಿ ಪ್ರತಿನಿಧಿಸಲಾಗುತ್ತದೆ. ಪ್ರದೇಶವು ಸಂಪರ್ಕ ಡೇಟಾ, ಪ್ರತ್ಯೇಕ ಉತ್ಪನ್ನವಲ್ಲ.
 
 ## ನಿರ್ಧಾರ
 
@@ -22,14 +21,14 @@ Qwen Cloud ಬಳಕೆಯಂತೆ ಪಾವತಿ ಮತ್ತು Alibaba Clou
 
 ## ಎಂಡ್ಪಾಯಿಂಟ್ ಮ್ಯಾಟ್ರಿಕ್ಸ್
 
-| ಪೂರೈಕೆದಾರ ಕುಟುಂಬ        | `global-sg`                                                              | `china-beijing`                                                      | ವೈರ್ ಸ್ವರೂಪ |
-| ----------------------- | ------------------------------------------------------------------------ | -------------------------------------------------------------------- | ----------- |
-| `alibaba`               | `https://dashscope-intl.aliyuncs.com/compatible-mode/v1`                 | `https://dashscope.aliyuncs.com/compatible-mode/v1`                  | OpenAI      |
-| `bailian-coding-plan`   | `https://token-plan.ap-southeast-1.maas.aliyuncs.com/apps/anthropic/v1`  | `https://token-plan.cn-beijing.maas.aliyuncs.com/apps/anthropic/v1`  | Anthropic   |
-| `qwen-cloud`            | `https://dashscope-intl.aliyuncs.com/compatible-mode/v1`                 | `https://dashscope.aliyuncs.com/compatible-mode/v1`                  | OpenAI      |
-| `qwen-cloud-token-plan` | `https://token-plan.ap-southeast-1.maas.aliyuncs.com/compatible-mode/v1` | `https://token-plan.cn-beijing.maas.aliyuncs.com/compatible-mode/v1` | OpenAI      |
+| ಒದಗಿಸುವ ಕುಟುಂಬ          | `global-sg`                                                              | `china-beijing`                                                      | ವೈರ್ ಫಾರ್ಮ್ಯಾಟ್ |
+| ----------------------- | ------------------------------------------------------------------------ | -------------------------------------------------------------------- | --------------- |
+| `alibaba`               | `https://dashscope-intl.aliyuncs.com/compatible-mode/v1`                 | `https://dashscope.aliyuncs.com/compatible-mode/v1`                  | OpenAI          |
+| `bailian-coding-plan`   | `https://token-plan.ap-southeast-1.maas.aliyuncs.com/apps/anthropic/v1`  | `https://token-plan.cn-beijing.maas.aliyuncs.com/apps/anthropic/v1`  | Anthropic       |
+| `qwen-cloud`            | `https://dashscope-intl.aliyuncs.com/compatible-mode/v1`                 | `https://dashscope.aliyuncs.com/compatible-mode/v1`                  | OpenAI          |
+| `qwen-cloud-token-plan` | `https://token-plan.ap-southeast-1.maas.aliyuncs.com/compatible-mode/v1` | `https://token-plan.cn-beijing.maas.aliyuncs.com/compatible-mode/v1` | OpenAI          |
 
-API ಕೀ ಮತ್ತು ಎಂಡ್ಪಾಯಿಂಟ್ ಒಂದೇ ಉತ್ಪನ್ನ ಮತ್ತು ಪ್ರದೇಶಕ್ಕೆ ಸೇರಿರಬೇಕು. ಪ್ರದೇಶವನ್ನು ಆಯ್ಕೆ ಮಾಡುವುದರಿಂದ ಮೌಲ್ಯೀಕರಣ ಮತ್ತು ಸಾಮಾನ್ಯ ವಿನಂತಿಗಳು ಬಳಸುವ ಪೂರ್ವನಿಗದಿತ ಎಂಡ್ಪಾಯಿಂಟ್ ಬದಲಾಗುತ್ತದೆ.
+API ಕೀ ಮತ್ತು ಅಂತಿಮ ಬಿಂದು ಒಂದೇ ಉತ್ಪನ್ನ ಮತ್ತು ಪ್ರದೇಶಕ್ಕೆ ಸೇರಿರಬೇಕು. ಪ್ರದೇಶವನ್ನು ಆಯ್ಕೆ ಮಾಡುವುದರಿಂದ ಊರ್ಜಿತಗೊಳಿಸುವಿಕೆ ಮತ್ತು ಸಾಮಾನ್ಯ ವಿನಂತಿಗಳ ಮೂಲಕ ಬಳಸಲಾಗುವ ಪೂರ್ವನಿರ್ಧರಿತ ಅಂತಿಮ ಬಿಂದುವನ್ನು ಬದಲಾಯಿಸುತ್ತದೆ.
 
 ## ಸಂಪರ್ಕ ಒಪ್ಪಂದ
 

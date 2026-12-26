@@ -4,68 +4,63 @@
 
 ---
 
-Nuo v3.8.49 (kokybės / spartos plano WS3.2/WS3.4) numatytasis peržiūrėtų
-PR sujungimo į `release/vX.Y.Z` būdas yra **„Mergify“ sujungimo eilė** (`.mergify.yml`);
-toliau aprašytas **rankinis sujungimo konvejeris** yra ATSARGINIS būdas, naudojamas incidentų,
-leidimo įšaldymo metu arba jei kada nors pasikeistų „Mergify“ atvirojo kodo planas.
+## Nusileidimas ant išleidimo šakos
 
-## Numatytasis būdas: „Mergify“ eilė
+Visa eilė reguliuoja nusileidimus į `release/vX.Y.Z`. Perskaitykite aukščiausio lygio `mode` `config/merge-queue/config.json` numatytojoje šakoje prieš nusileisdami PR. Žr. [Omni-Queue](OMNI_QUEUE.md).
 
-1. PR peržiūrimas, kampanijos patvirtina jo sėkmingą būseną, o savininkas patvirtina jį savo prieš sujungimą taikomoje ⭐
-   patikroje (ataskaita ir kiekvieno elemento sprendimas — žr. `/merge-prs` 0.75 veiksmą).
-2. Savininkas (arba pagal savininko sprendimą veikianti sesija) priskiria **`queue`**
-   žymą. Žyma YRA sujungimo patvirtinimas; „Mergify“ tik jį įvykdo.
-3. „Mergify“ sugrupuoja iki 10 eilėje esančių PR, patikrina grupę pagal sparčiąsias patikras
-   ir sujungia (suglaudindama). Nesėkminga grupė **automatiškai dalijama pusiau** — problemą sukėlęs PR
-   izoliuojamas per maždaug log2(N) pakartotinių patikrų ir pašalinamas iš eilės; likusieji tęsiami.
-4. Po sujungimo nuolatinė leidimo sėkmingos būsenos darbo eiga patikrina naują šakos viršūnę po išsiuntimo
-   ir, jei derinys sukėlė regresiją, sukuria priskyrimo problemą (niekada automatiškai neatšaukia pakeitimų).
+- **`shadow`** vykdo patvirtinimą ir palieka nukreipimą į rankinį sujungimą. Užtepkite `omni-queue` ant patvirtinto PR jo galutinėje galvutėje. Patikrinkite tinkamumą naudodami `npm run queue -- why <PR>`. Palaukite nuosprendžio už tą galvą `npm run queue -- history --base <branch>`. Tęskite `would-land`. `culprit-found` arba `would-dequeue` palaikykite sujungimą ir pašalinkite priežastį.
+- **Šešėlių išimtys.** Traukinys su žaliu pilnu CI prieš dabartinį bazinį galiuką gali važiuoti be atskiro eilės verdikto. Ta pati išimtis taikoma, kai PR galvutėje jau yra dabartinis pagrindo antgalis.
+- **`live`** naudoja `omni-queue` etiketę, kad suaktyvintų nusileidimą. Vien tik eilė patenka į PR. Palikite sujungimo komandas ir nukreipkite stūmimus į eilę.
 
-Apsaugos priemonės (atitinka `CLAUDE.md` griežtąsias taisykles Nr. 21/Nr. 22):
+Kiekvienam iškrovimui reikalingas savininko leidimas ir atitinkami privalomi patikrinimai. Taikyti `omni-queue` tik po to, kai savininkas leidžia nusileisti. Eilėje esantiems PRs liečiantiems apsaugotus kelius, taip pat reikalingas savininko `protected-approved` sprendimas dėl to PR.
 
-- **Aktyvus leidimo įšaldymas** → NEPRISKIRKITE žymų PR, nukreiptiems į įšaldytą šaką; pirmiausia pakeiskite jų tikslą į
-  aktyvią `release/vX+1`.
-- **Kitos sesijos vykdomas PR** → niekada nepriskirkite jam žymos; tik savininko sesija įtraukia
-  savo darbą į eilę.
-- Tik testų pakeitimai ir `hotfix` žyma pažymėti PR jau vykdo sumažintą CI apimtį (žr.
-  `RELEASE_CHECKLIST.md` → sparčiąją kritinių pataisų juostą); eilės sąlygos priima bet kokį
-  faktiškai vykdytą patikrų rinkinį (`#check-failure=0` + `#check-pending=0`).
+Taisyklių rinkinys „Reikalauti žalių vartų aktyviam išleidimui“ reikalauja žalių `Gate / CI` ir `Gate / Quality` ant galvos. Niekada nenaudokite `--admin` kad apeitumėte raudonus vartus. Atleidžiami užšalimo blokai susilieja į užšaldytą šaką. Žr. [21 griežtą taisyklę](HARD_RULES_DETAIL.md). Niekada nežymėkite, nesujunkite ir nespauskite ištraukimo užklausos, kad veikia kita sesija. Žr. [22 griežtą taisyklę](HARD_RULES_DETAIL.md).
 
-## Atsarginis būdas: rankinis sujungimo konvejeris
+## Traukinio traukimo prašymas
 
-Naudojamas, kai eilė nepasiekiama. Taip formalizuojama praktika, per v3.8.47 ciklą
-leidusi per vieną dieną apdoroti 33 PR:
+1. Pradėkite traukinio atšaką nuo dabartinio atleidimo pagrindo galo. Integruokite tikslius patvirtintus narių vadovus naudodami sujungimo įsipareigojimus. Išsaugokite jų įsipareigojimų istoriją, vengdami skvošo ir pažeminimo.
+2. Atidarykite vieną traukinio atšakos traukimo užklausą. Patvirtinkite tą PR naudodami visą CI dabartiniame pagrindiniame antgalyje. Prieš nusileisdami dar kartą patikrinkite pagrindo antgalį ir patvirtintas elementų galvutes. Atnaujinkite traukinį ir jo CI kai pasikeičia patvirtintas kandidatas.
+3. Nustatyti traukinį PR su sujungimo įsipareigojimu pagal taikomą eilės režimą. Tiesioginiame režime eilės `merge-ff` nusileidimo metodas išsaugo sujungimo įsipareigojimus. Pradinės narių galvutės tampa pasiekiamos iš išleidimo šakos. GitHub pažymi narį PRs kaip sujungtą, o įsipareigojimai išlaiko savo autorius.
 
-1. **Sudarykite grupę** (apie 10–30 peržiūrėtų ir patvirtintų PR). Patikrinkite `linked:` sutapimus
-   (tie patys `tap.testFiles`, tos pačios CHANGELOG ištraukos) ir tokius PR apdorokite nuosekliai.
-2. **Patikrinkite VIENĄ KARTĄ**: izoliuotame darbiniame medyje, sukurtame nuo leidimo šakos viršūnės, lokaliai sujunkite visas grupės
-   viršūnes, tada paleiskite leidimui lygiavertį rinkinį
-   (`npm run check:release-green`, prieš leidimą pridėkite `--with-build`).
-   `scripts/release/merge-train.sh <base> <PR#>…` automatizuoja 1–2 veiksmus (nesuderinami
-   PR pašalinami, o konvejeris tęsia darbą). Visas režimas vykdo `npm run test:unit` — konkrečiam
-   kompiuteriui optimizuotą vykdyklę (`--test-concurrency=20`), **o ne** dvi nuoseklias 4 branduolių CI
-   dalis, dėl kurių pagrindinė fazė išnaudodavo tik apie 25 % 16 branduolių kompiuterio pajėgumo (ištaisyta
-   2026-07-18). `--fast` (tos pačios dienos didžiuliams konvejerio ištuštinimams, savininko patvirtinta 2026-07-18)
-   išlaiko visas statines patikras ir vitest, tačiau vykdo tik į konvejerį įtrauktų PR pakeistus
-   node:test failus; VISAS rinkinys vis tiek turi būti vykdomas bent kartą per dieną
-   sukauptoje šakos viršūnėje (vienas konvejeris be `--fast`).
-3. **Sėkminga būsena** → sujunkite PR nuosekliai (prieš kiekvieną iš naujo patikrindami `state,headRefOid` —
-   PR, kurio viršūnė pasikeitė, grąžinamas peržiūrėti). Įsitikinkite, kad kiekvieno sujungimo galutinis skirtumas yra tik
-   to PR pakeitimas (jokių automatinio konfliktų sprendimo sukeltų atšaukimų: patikrinkite `git diff --stat`, ar nėra
-   su užduoties apimtimi nesusijusių pašalinimų).
-4. **Nesėkminga būsena** → dalykite grupę pusiau (tikrinkite kiekvieną pusę), užuot pakartotinai tikrinę
-   po vieną; problemą sukėlusį PR su įrodymais grąžinkite į peržiūros eilę.
-5. **Niekada**: įšaldymo metu nejunkite į įšaldytą šaką; niekur nenaudokite `git stash`;
-   aklai neperleiskite CI tikėdamiesi, kad nesėkminga būsena išnyks (taisyklė: nesėkminga būsena yra informacija).
+Viešas pavyzdys yra [PR #21071](https://github.com/cheaper-inference/OmniRoute/pull/21071). Jis sujungė 18 narių PRs ir susijungė 2026-11-24.
 
-## Lygiai (kodėl eilė yra saugi naudojant tik sparčiąsias patikras)
+Sinchronizavimas iš `main` į kitą leidimo šaką taip pat vyksta per sujungimo įsipareigojimą. Norint vėliau sinchronizuoti, būtina išsaugoti `main` kilmę. Žr. [Darbo medžio izoliacija](WORKTREE_ISOLATION.md#sync-back-landings-are-merge-commits-never-squash).
 
-- **Kiekvienam PR** (quality.yml sparčiosios patikros): TIA paveikti testai + visas 4 dalių vienetinių testų rinkinys +
-  vitest + lint rinkinys + tipų patikra + dokumentacijos / pakeitimų žurnalo vientisumas.
-- **Kiekvienai grupei / viršūnei** (nuolatinė leidimo sėkmingos būsenos patikra): `--quick` PRIVALOMOS patikros po kiekvieno išsiuntimo į
-  leidimo šaką; visi `--with-build --full-ci` patikrinimai 3 kartus per dieną.
-- **Kiekvienam leidimui** (ci.yml leidimo PR): visa matrica, įskaitant E2E ×9,
-  paketo artefaktą + tar archyvo paleidimo bazinį testą, aprėptį / slenksčių griežtinimą.
+## Vietinis sujungimo-traukinio tikrintuvas
 
-Niekas nėra tikrinama mažiau nei anksčiau — didelės apimties patikros tiesiog vykdomos kiekvienai grupei / viršūnei,
-o ne kiekvienam PR, todėl pašalinami O(N) pirmyn ir atgal ciklai.
+```bash
+scripts/release/merge-train.sh [--plan] [--fast] <base-branch> <PR#> [<PR#>...]
+```
+
+Validatorius paima pagrindą ir PR galvutes ir sujungia jas į vienkartinį darbo medį. Jis vieną kartą paleidžia savo pariteto rinkinį gautame medyje. Nesėkmingas galvos gavimo arba sujungimo konfliktas išstumia tą PR, o scenarijus tęsiamas su likusiu PRs.
+
+- **`--plan`** atspausdina pasirinkto režimo žingsnius ir išeina nesukūrę darbo medžio arba nesusisiekę su nuotolinio valdymo pultu. Sujunkite jį su `--fast`, kad patikrintumėte greitąjį planą.
+- **`--fast`** paleidžia bendrus statinius vartus, pasirinktus pakeistus `node:test` failus, esančius `tests/unit/` ir `npm run test:vitest`. Kai naudojate greitąjį režimą, bent kartą per dieną atlikite visą sukaupto patarimo vietinį patvirtinimą.
+- **Pilnas režimas** prideda tik visiškai statinius vartus ir paleidžia `npm run test:unit` ir `npm run test:vitest`.
+
+Sugedę statiniai vartai pakartotinai paleidžiami ant nepaliesto pagrindo, jei yra bazinis zondas. Scenarijus praneša apie paveldėtus gedimus ir tęsiasi, kai bazėje taip pat pasirodo kiekviena atpažinto pažeidimo eilutė, o bendras skaičius nepadidėjo.
+
+| Išeiti | Reikšmė                                                                                                                                               |
+| ------ | ----------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `0`    | Išspausdino planą arba užbaigė komplektą. Rinkinio santraukoje pateikiami visi paveldėti statiniai gedimai ir išmestas PRs.                           |
+| `1`    | Netinkami argumentai, nėra „Git“ patikros, nepavyko išankstinis patikrinimas arba PR neįtraukta.                                                      |
+| `2`    | Rinkinio patikrinimas nepavyko ir nebuvo laikomas paveldėtu. Operatorius gali padalinti paketą į pusę, išstumti pažeidžiantį PR ir paleisti iš naujo. |
+
+Vietinis leidimas suteikia diagnostikos įrodymus tik savininko dokumentacijai. Kiekvienam nusileidimui vis tiek reikalingas savininko leidimas, reikiamos patikros ir šešėlinės eilės sprendimas, kai taikoma.
+
+## Pakopų nustatymas
+
+- **Pagal PR.** CI ir kokybės pasirinkimas tikrina pagal pakeistus kelius. Kodas PRs vykdo greitus kokybės vartus ir paveiktus bandymus su atskiru įrenginiu ir Vitest užduotimis CI.
+- **Už kandidatą į eilę.** CI ir Quality paleidžia visą sudaryto kandidato profilį jo eilėje nuorod.
+- **Pagal išleidimo patarimą.** „Release-Green“ paleidžia greitus tvirtus vartus, kai stūmimai atitinka jo kelio filtrus. Trys suplanuoti paleidimai per dieną naudoja visą išleidimo šakos nuvalymą.
+- **Pagal leidimą.** Visą CI matricą sudaro E2E skeveldros, paketo patvirtinimas, tarball įkrovos dūmai ir aprėpties patikros. Žr. [išleidimo kontrolinį sąrašą](RELEASE_CHECKLIST.md).
+
+## Būtinos `merge-train.sh` atsiskaitymo sąlygos
+
+Išankstinis patikrinimas vyksta prieš sukuriant darbo medžius. Įdiekite priklausomybes su `npm ci`. Patvirtinkite, kad `node_modules/.bin/tsc` yra vykdomas ir kad `node_modules/node_modules` nėra. Patikrinkite, ar `node_modules/.bin/bun --version` pavyko.
+
+Jei Bun postinstall buvo praleistas, paleiskite `(cd node_modules/bun && node install.js)`. Teikėjo nuoseklumo ir žinomų simbolių patikros naudoja Bun. Valdymo priemonė paleidžia `npm run check:cycles:ratchet` kaip blokavimo vartus. Atskira `npm run check:cycles` komanda yra patariamoji.
+
+## Istorija
+
+2026-11-19 sujungimo eilė buvo pašalinta.

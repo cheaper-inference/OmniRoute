@@ -44,37 +44,37 @@ omniroute configure codex                # ← ରିମୋଟ୍ କ୍ୟା�
 
 ---
 
-## ସଂଯୋଗ କରିବା
+## ସଂଯୋଗ କରୁଛି।
 
-### ପରିଚାଳନା ପାସୱାର୍ଡ ସହିତ (ବୁଟ୍ଷ୍ଟ୍ରାପ୍)
+### ପରିଚାଳନା ପାସୱାର୍ଡ ସହିତ (ବୁଟଷ୍ଟ୍ରାପ)
 
 ```bash
 omniroute connect 192.168.0.15
-# http://192.168.0.15:20128 ପାଇଁ ପରିଚାଳନା ପାସୱାର୍ଡ: ********
-# ✔ http://192.168.0.15:20128 ସହିତ ସଂଯୁକ୍ତ — କନଟେକ୍ସ୍ଟ '192.168.0.15' (ସ୍କୋପ୍: admin)
+# Management password for http://192.168.0.15:20128: ********
+# ✔ Connected to http://192.168.0.15:20128 — context '192.168.0.15' (scope: admin)
 ```
 
-ପାସୱାର୍ଡ ପ୍ରବାହ ଡିଫଲ୍ଟ ଭାବେ ଏକ **admin** ଟୋକନ୍ ଜାରି କରେ (ଆପଣଙ୍କ ପାଖରେ ପାସୱାର୍ଡ ଅଛି, ତେଣୁ
-ଆପଣଙ୍କ ପାଖରେ ପୂର୍ବରୁ ସମ୍ପୂର୍ଣ୍ଣ ନିୟନ୍ତ୍ରଣ ଅଛି)। `--scope` ସହିତ ସ୍କୋପ୍ କମାନ୍ତୁ:
+ପାସୱାର୍ଡ ପ୍ରବାହ ଏକ** ପ୍ରଶାସକ** ଡିଫଲ୍ଟ ଭାବରେ ଟୋକେନ୍ (ଆପଣ ପାସୱାର୍ଡ ଧରିଛନ୍ତି, ତେଣୁ ଆପଣଙ୍କର ପୂର୍ଣ୍ଣ ନିୟନ୍ତ୍ରଣ ଅଛି)। `--scope` ସହିତ ଡାଉନ୍ସ୍କୋପ୍:
 
 ```bash
 omniroute connect 192.168.0.15 --scope write
 ```
 
-ବିକଳ୍ପଗୁଡ଼ିକ: `--port <p>` (ହୋଷ୍ଟରେ ପୋର୍ଟ ନଥିଲେ), `--name <ctx>` (କନଟେକ୍ସ୍ଟ ନାମ),
-`--scope read|write|admin`। ଏକ ସମ୍ପୂର୍ଣ୍ଣ URLକୁ ଯଥାରୂପେ ଗ୍ରହଣ କରାଯାଏ:
-`omniroute connect https://omni.example.com`।
+ବିକଳ୍ପଗୁଡ଼ିକ: `--port <p>` (ଯେତେବେଳେ ହୋଷ୍ଟ ପାଖରେ କିଛି ନାହିଁ), `--name <ctx>` (ପ୍ରସଙ୍ଗ ନାମ), `--scope read|write|admin`। ଏକ ପୂର୍ଣ୍ଣ URL ସମ୍ମାନିତ କରାଯାଇଛି: `omniroute connect https://omni.example.com`।
 
-### ପୂର୍ବରୁ ସୃଷ୍ଟି ହୋଇଥିବା ଟୋକନ୍ ସହିତ
+ଯେତେବେଳେ ସର୍ଭରରେ ଡ୍ୟାସବୋର୍ଡ ଦୁଇ-ଫ୍ୟାକ୍ଟର୍ ପ୍ରାମାଣିକିକରଣ ସକ୍ଷମ ହୋଇଛି (ସେଟିଂସମୂହ → ସୁରକ୍ଷା), କେବଳ ପାସୱାର୍ଡ ମନା କରାଯାଇଥାଏ: CLI ତା’ପରେ ପ୍ରାମାଣିକିକରଣ ଆପ୍ (କିମ୍ବା ପୁନରୁଦ୍ଧାର କୋଡ୍) ରୁ କୋଡ୍ ମାଗେ। ଅଣ-ଇଣ୍ଟରାକ୍ଟିଭ୍ ବ୍ୟବହାର ପାଇଁ ଏହାକୁ `--totp <code>` ସହିତ ଆଗକୁ ପଠାନ୍ତୁ।
 
-ଡ୍ୟାସବୋର୍ଡରେ (କିମ୍ବା `omniroute tokens create` ସହିତ) ଏକ ସ୍କୋପ୍ଯୁକ୍ତ ଟୋକନ୍ ସୃଷ୍ଟି କରନ୍ତୁ ଏବଂ
-ତାହାକୁ ପେଷ୍ଟ କରନ୍ତୁ — କୌଣସି ପାସୱାର୍ଡ ଆବଶ୍ୟକ ନାହିଁ:
+ପାସୱାର୍ଡ ପ୍ରବାହ ଡ୍ୟାସବୋର୍ଡର ସାଇନ୍-ଇନ୍ ପଲିସି ଅନୁସରଣ କରେ। ଯେତେବେଳେ OIDC ହେଉଛି ଏକମାତ୍ର ସାଇନ-ଇନ୍ ପଥ, କିମ୍ବା କେବଳ ପାସ୍କି-ଲଗଇନ୍ ଅନ୍ ଅଛି, ଏକ ଡ୍ୟାସବୋର୍ଡ ପାସୱାର୍ଡ ଲଗଇନ୍ ଭଳି `omniroute connect` `403` ସହିତ ପ୍ରତ୍ୟାଖ୍ୟାନ କରାଯାଇଛି। କେବଳ ପାସ୍କି ମୋଡ୍ ରେ ଏହା ହୋଷ୍ଟରୁ ନିଜେ କାମ କରେ। ଏହା ପରିବର୍ତ୍ତେ ଏକ ପୂର୍ବ-ଉତ୍ପାଦିତ ଟୋକନ୍ ବ୍ୟବହାର କରନ୍ତୁ (ପରବର୍ତ୍ତୀ ବିଭାଗ)।
+
+### ଏକ ପୂର୍ବ-ଉତ୍ପାଦିତ ଟୋକନ୍ ସହିତ।
+
+ଡ୍ୟାସବୋର୍ଡରେ ଏକ ସ୍କୋପିଡ୍ ଟୋକନ୍ ସୃଷ୍ଟି କରନ୍ତୁ (କିମ୍ବା `omniroute tokens create` ସହିତ) ଏବଂ ଏହାକୁ — ଲେପନ କରନ୍ତୁ କ no ଣସି ପାସୱାର୍ଡ ଆବଶ୍ୟକ ନାହିଁ:
 
 ```bash
 omniroute connect 192.168.0.15 --key oma_live_xxxxxxxx
 ```
 
-CLI ଏହାକୁ `GET /api/cli/whoami` ମାଧ୍ୟମରେ ବୈଧତା ଯାଞ୍ଚ କରେ ଏବଂ ସକ୍ରିୟ କନଟେକ୍ସ୍ଟ ଭାବେ ସଂରକ୍ଷଣ କରେ।
+CLI ଏହାକୁ `GET /api/cli/whoami` ମାଧ୍ୟମରେ ବ valid ଧ କରେ ଏବଂ ଏହାକୁ ସକ୍ରିୟ ପ୍ରସଙ୍ଗ ଭାବରେ ସେଭ୍ କରେ।
 
 ---
 
@@ -199,154 +199,125 @@ Antigravity callbackଟି dashboard port ମାଧ୍ୟମରେ ହିଁ ଯ
 
 ---
 
-## ରିମୋଟ୍ ଇନ୍ଷ୍ଟଲେସନ୍ରେ Codex / Grok ସଂଯୋଗ କରିବା (ସ୍ଥିର-ଲୁପ୍ବ୍ୟାକ୍ ପ୍ରଦାନକାରୀ)
+## ଏକ ସୁଦୂର ସଂସ୍ଥାପନରେ Codex / Grok କୁ ସଂଯୋଗ କରିବା (ସ୍ଥିର-ଲୁପବ୍ୟାକ୍ ପ୍ରଦାନକାରୀ)
 
-Codex, xAI (`xai-oauth`) ଏବଂ Grok CLI (`grok-cli`) ସେମାନଙ୍କ ଅପ୍ଷ୍ଟ୍ରିମ୍ OAuth ଆପ୍ ସହିତ ଏକ **ସ୍ଥିର** ଲୁପ୍ବ୍ୟାକ୍
-`redirect_uri` ପଞ୍ଜୀକୃତ କରନ୍ତି। OmniRoute ଏହାକୁ ପରିବର୍ତ୍ତନ କରିପାରେ ନାହିଁ — ପ୍ରଦାନକାରୀ
-ସର୍ବଦା ବ୍ରାଉଜର୍କୁ ସେହି ଏକା ହାର୍ଡକୋଡ୍ କରାଯାଇଥିବା ଠିକଣାକୁ ଫେରାଇ ପଠାଏ:
+Codex, xAI (`xai-oauth`) ଏବଂ Grok CLI (`grok-cli`) ପଞ୍ଜିକରଣ a** ସ୍ଥିର ହୋଇଛି।** ସେମାନଙ୍କର ଅପଷ୍ଟ୍ରିମ୍ OAuth ଆପ୍ ସହିତ ଲୁପବ୍ୟାକ୍ `redirect_uri`। OmniRoute ଏହାକୁ ପରିବର୍ତ୍ତନ କରିପାରିବ ନାହିଁ — ପ୍ରଦାନକାରୀ ସର୍ବଦା ବ୍ରାଉଜରକୁ ସମାନ ହାର୍ଡକୋଡେଡ୍ ଠିକଣାକୁ ପଠାଇଥାଏ:
 
-| ପ୍ରଦାନକାରୀ  | ପ୍ରଦାନକାରୀ ରିଡାଇରେକ୍ଟ କରୁଥିବା ସ୍ଥିର କଲ୍ବ୍ୟାକ୍ |
-| ----------- | --------------------------------------------- |
-| `codex`     | `http://localhost:1455/auth/callback`         |
-| `xai-oauth` | `http://127.0.0.1:56121/callback`             |
-| `grok-cli`  | `http://127.0.0.1:56122/callback`             |
+| ପ୍ରଦାନକାରୀ। | ଫିକ୍ସଡ୍ କଲବ୍ୟାକ୍ ପ୍ରଦାନକାରୀ ପୁନ ir ନିର୍ଦ୍ଦେଶ କରେ। |
+| ----------- | ------------------------------------------------- |
+| `codex`     | `http://localhost:1455/auth/callback`             |
+| `xai-oauth` | `http://127.0.0.1:56121/callback`                 |
+| `grok-cli`  | `http://127.0.0.1:56122/callback`                 |
 
-ଏଠାରେ `localhost`ର ଅର୍ଥ ହେଉଛି **ବ୍ରାଉଜର୍ ଚାଲୁଥିବା ମେସିନ୍**, ଯେତେବେଳେ OmniRouteର PKCE
-କଲ୍ବ୍ୟାକ୍ ସର୍ଭର୍ **ସର୍ଭର୍ର** ଲୁପ୍ବ୍ୟାକ୍ରେ ଲିସେନ୍ କରେ। `http://192.168.0.15:20128` ପରି ଏକ LAN
-ଠିକଣାରେ ଡ୍ୟାସ୍ବୋର୍ଡ ଖୋଲିଲେ ଦୁଇଟି କେବେ ମଧ୍ୟ ପରସ୍ପର ସହିତ ଯୋଡ଼ି ହୁଅନ୍ତି ନାହିଁ: ଅଥରାଇଜେସନ୍
-କୋଡ୍ ଆପଣଙ୍କ ନିଜ ଲାପ୍ଟପ୍ର `localhost:1455`କୁ ପହଞ୍ଚାଯାଏ, ଯେଉଁଠାରେ କିଛି ଲିସେନ୍ କରୁନାହିଁ,
-ଏବଂ ପ୍ରଦାନକାରୀ କୌଣସି ତ୍ରୁଟି ଦୃଶ୍ୟମାନ ନ କରି ସାଇନ୍-ଇନ୍ ବିଫଳ କରେ।
+`localhost` ଏହାର ଅର୍ଥ।** ବ୍ରାଉଜର୍ ଚଳାଉଥିବା ମେସିନ୍।** , ଯେତେବେଳେ OmniRoute ର PKCE କଲବ୍ୟାକ୍ ସର୍ଭର ଶୁଣେ।** ସର୍ଭରର।** ଲୁପ୍ ବ୍ୟାକ୍ `http://192.168.0.15:20128` ପରି LAN ଠିକଣାରେ ଡ୍ୟାସବୋର୍ଡ ଖୋଲନ୍ତୁ ଏବଂ ଦୁଇଜଣ କେବେହେଲେ ସାକ୍ଷାତ କରନ୍ତି ନାହିଁ: ପ୍ରାଧିକରଣ କୋଡ୍ ଆପଣଙ୍କ ନିଜ ଲାପଟପ୍ ର `localhost:1455` କୁ ବିତରଣ କରାଯାଇଥାଏ, ଯେଉଁଠାରେ କିଛି ଶୁଣନ୍ତି ନାହିଁ, ଏବଂ ପ୍ରଦାନକାରୀ ଏକ ତ୍ରୁଟି ନପାଇ ସାଇନ୍-ଇନ୍ ବିଫଳ କରନ୍ତି।
 
-ପପ୍ଅପ୍ ଖୋଲିବା ପୂର୍ବରୁ ଡ୍ୟାସ୍ବୋର୍ଡ ଏହାକୁ ଚିହ୍ନଟ କରେ ଏବଂ ଲଗ୍ଇନ୍କୁ ନିରବରେ ବିଫଳ ହେବାକୁ
-ଦେବା ପରିବର୍ତ୍ତେ ଟନେଲ୍ କମାଣ୍ଡ ଦେଖାଏ (#8046)।
+ଡ୍ୟାସବୋର୍ଡ ପପ୍-ଅପ୍ ଖୋଲିବା ପୂର୍ବରୁ ଏହାକୁ ଚିହ୍ନଟ କରେ ଏବଂ ଲଗଇନ୍ ଚୁପଚାପ୍ (#8046) ବିଫଳ ହେବା ପରିବର୍ତ୍ତେ ଟନେଲ୍ କମାଣ୍ଡ୍ ଦେଖାଏ।
 
-### ସମାଧାନ — **ଉଭୟ** ପୋର୍ଟ ଫରୱାର୍ଡ କରନ୍ତୁ
+### — ଆଗକୁ ଠିକ କରନ୍ତୁ।** ଉଭୟ** ପୋର୍ଟଗୁଡିକ
 
 ```bash
-# ବ୍ରାଉଜର୍ ଚାଲୁଥିବା ମେସିନ୍ରେ:
+# On the machine running the BROWSER:
 ssh -L 20128:127.0.0.1:20128 -L 1455:127.0.0.1:1455 <user>@192.168.0.15
-# ତା'ପରେ http://localhost:20128କୁ ବ୍ରାଉଜ୍ କରନ୍ତୁ ଏବଂ ସେଠାରୁ Codex ସଂଯୋଗ କରନ୍ତୁ
+# then browse to http://localhost:20128 and connect Codex from there
 ```
 
-ଦୁଇଟି ଫରୱାର୍ଡ ଆବଶ୍ୟକ, ଏବଂ କେବଳ ଗୋଟିଏ ଫରୱାର୍ଡ କଲେ ମଧ୍ୟ ଏହା ବିଫଳ ହୁଏ:
+ଦୁଇଟି ଅଗ୍ରଗାମୀ ଆବଶ୍ୟକ, ଏବଂ କେବଳ ଗୋଟିଏ ଅଗ୍ରଗାମୀ ବିଫଳ ହୁଏ:
 
-- **`20128`** (ଡ୍ୟାସ୍ବୋର୍ଡ ପୋର୍ଟ) ଅରିଜିନ୍କୁ ପ୍ରକୃତ-ଲୋକାଲ୍ହୋଷ୍ଟ କରେ, ଯାହା ଫଳରେ
-  OmniRoute ଆଦୌ PKCE କଲ୍ବ୍ୟାକ୍ ସର୍ଭର୍ ଆରମ୍ଭ କରେ — ଏକ LAN ଅରିଜିନ୍ କେବେ ମଧ୍ୟ
-  ସେହି ବ୍ରାଞ୍ଚ୍କୁ ପହଞ୍ଚେ ନାହିଁ।
-- **`1455`** (ପ୍ରଦାନକାରୀଙ୍କ ସ୍ଥିର କଲ୍ବ୍ୟାକ୍ ପୋର୍ଟ) ହେଉଛି ବ୍ରାଉଜର୍କୁ ଫେରାଇ
-  ପଠାଯାଉଥିବା ସ୍ଥାନ; ଏହାକୁ ଟନେଲ୍ ମାଧ୍ୟମରେ ସର୍ଭର୍ର ଲୁପ୍ବ୍ୟାକ୍ ପର୍ଯ୍ୟନ୍ତ ପହଞ୍ଚିବାକୁ ପଡ଼ିବ।
+- **`20128`** OmniRoute PKCE — LAN
+- **`1455`** (ପ୍ରଦାନକାରୀଙ୍କ ଫିକ୍ସଡ୍ କଲବ୍ୟାକ୍ ପୋର୍ଟ) ଯେଉଁଠାରେ ବ୍ରାଉଜର୍ କୁ ପଠାଯାଏ। ଏହାକୁ ସର୍ଭରର ଲୁପ୍ ବ୍ୟାକ୍ ପର୍ଯ୍ୟନ୍ତ ଟନେଲ୍ କରିବାକୁ ପଡିବ।
 
-xAI କିମ୍ବା Grok CLI ସଂଯୋଗ କରିବାବେଳେ `1455`କୁ `56121`/`56122` ସହିତ, ଏବଂ `20128`କୁ
-ଆପଣଙ୍କ ପ୍ରକୃତ ଡ୍ୟାସ୍ବୋର୍ଡ ପୋର୍ଟ ସହିତ ବଦଳାନ୍ତୁ। ସଂଯୋଗଟି ସକ୍ରିୟ ଭାବେ ଦେଖାଯିବା ପର୍ଯ୍ୟନ୍ତ
-ଟନେଲ୍କୁ ଖୋଲା ରଖନ୍ତୁ।
+xAI କିମ୍ବା Grok CLI ସଂଯୋଗ କରିବା ସମୟରେ `56121`/`56122` ପାଇଁ `1455` ସ୍ୱାପ୍ କରନ୍ତୁ, ଏବଂ ଆପଣଙ୍କର ପ୍ରକୃତ ଡ୍ୟାସବୋର୍ଡ ପୋର୍ଟ ପାଇଁ `20128`। ସଂଯୋଗ ସକ୍ରିୟ ନହେବା ପର୍ଯ୍ୟନ୍ତ ଟନେଲ୍ ଖୋଲା ରଖନ୍ତୁ।
 
-> **SSH ଆକ୍ସେସ୍ ନାହିଁ?** Codex ଏବଂ Grok CLI ପେଷ୍ଟ କରାଯାଇଥିବା ଟୋକନ୍କୁ ମଧ୍ୟ ଗ୍ରହଣ କରନ୍ତି — ସଂଯୋଗ ଡାଏଲଗ୍ରେ ଥିବା **Paste API
-> Key** / **Import auth.json** ଟ୍ୟାବ୍। ସେହି ପଥରେ କୌଣସି ଲୁପ୍ବ୍ୟାକ୍
-> କଲ୍ବ୍ୟାକ୍ ନାହିଁ, ତେଣୁ ଏହା ଯେକୌଣସି ଅରିଜିନ୍ରୁ କାମ କରେ। Codex ଅତିରିକ୍ତ ଭାବେ ଏକ ସ୍ୱତନ୍ତ୍ର ଆକ୍ସେସ୍
-> ଟୋକନ୍ କିମ୍ବା ଏକ `~/.codex/auth.json` ସେସନ୍ ବ୍ଲବ୍କୁ ଗ୍ରହଣ କରେ।
+> **SSH ପ୍ରବେଶ ନାହିଁ?** Codex ଏବଂ Grok CLI ମଧ୍ୟ ଏକ ପେଷ୍ଟ ଟୋକେନ୍ — ଗ୍ରହଣ କରେ।** API କି ଲେପନ କରନ୍ତୁ।** /** auth.json ଆମଦାନି କରନ୍ତୁ।** ସଂଯୋଗ ସଂଳାପରେ ଟ୍ୟାବ୍। ସେହି ପଥରେ କ loop ଣସି ଲୁପ୍ ବ୍ୟାକ୍ କଲବ୍ୟାକ୍ ନାହିଁ, ତେଣୁ ଏହା କ any ଣସି ମୂଳରୁ କାମ କରେ। Codex ଅତିରିକ୍ତ ଭାବରେ ଏକ ଖାଲି ପ୍ରବେଶ ଟୋକେନ୍ କିମ୍ବା `~/.codex/auth.json` ଅଧିବେଶନ ବ୍ଲବ୍ ଗ୍ରହଣ କରେ। ଏକ ଅସ୍ପଷ୍ଟ Codex ବ୍ୟକ୍ତିଗତ ପ୍ରବେଶ ଟୋକେନ୍ (`at-...`) କୁ ଯାଏ।** ଆକ୍ସେସ୍ ଟୋକନ୍।** ଟ୍ୟାବ୍। ଟୋକନ୍ ସେଭ୍ ହେବା ପୂର୍ବରୁ ଆକାଉଣ୍ଟ୍ ଯାଞ୍ଚ କରାଯାଏ। ଟୋକେନ୍ ର ଏକ ସୀମିତ ଜୀବନକାଳ ଅଛି ଏବଂ ଘୂର୍ଣ୍ଣନ କରାଯିବା ଉଚିତ, ଯେତେବେଳେ ବି ପ୍ରଦାନକାରୀ କ exp ଣସି ସମାପ୍ତି ପ୍ରଦାନ କରନ୍ତି ନାହିଁ। ସ୍ଥାନୀୟ ସଂଯୋଗ ବିଲୋପ କରିବା ଅପଷ୍ଟ୍ରିମ ଟୋକେନ୍ ପ୍ରତ୍ୟାହାର କରେ ନାହିଁ। https://chatgpt.com/admin/access-tokens. ରେ ଏହାକୁ ପ୍ରତ୍ୟାହାର କରନ୍ତୁ ଏହା ଏକ ବିଶ୍ୱସ୍ତ ବ୍ୟକ୍ତିଗତ ନିୟୋଜନ ପାଇଁ ଏକ ସରକାରୀ ପ୍ରମାଣପତ୍ର ସହିତ ସୁସଙ୍ଗତତା, ଏକ ଅନୁମୋଦନ ନୁହେଁ। ଉତ୍ସର୍ଗୀକୃତ ଆକ୍ସେସ୍-ଟୋକନ୍ ପୃଷ୍ଠା ବର୍ତ୍ତମାନ ବ୍ୟବସାୟ ଏବଂ ଏଣ୍ଟରପ୍ରାଇଜ୍ କାର୍ଯ୍ୟକ୍ଷେତ୍ରକୁ ବର୍ଣ୍ଣନା କରେ; ଜେନେରିକ୍ Codex ପ୍ରାମାଣିକିକରଣ ଡକସ୍ ଏଣ୍ଟରପ୍ରାଇଜ୍ କୁ ବର୍ଣ୍ଣନା କରେ।
 
 ---
 
-## ଟୋକନ୍ ପରିଚାଳନା
+## ଟୋକେନ୍ ପରିଚାଳନା
 
 ```bash
 omniroute tokens create --name "laptop" --scope write [--expires 30]
-#   ↳ ସିକ୍ରେଟ୍କୁ କେବଳ ଥରେ ମୁଦ୍ରଣ କରେ — ଏବେ ଏହାକୁ କପି କରନ୍ତୁ
-omniroute tokens list                 # ମାସ୍କ କରାଯାଇଛି: id, name, scope, prefix, status, expiry
-omniroute tokens revoke <id|prefix>   # ତୁରନ୍ତ ରଦ୍ଦ କରନ୍ତୁ
-omniroute tokens scopes               # ତିନୋଟି ସ୍କୋପ୍କୁ ବ୍ୟାଖ୍ୟା କରେ
+#   ↳ ଗୁପ୍ତ କୀ ଏକ ଥର ଦେଖାଏ — ବର୍ତ୍ତମାନ ନକଲ କରନ୍ତୁ
+omniroute tokens list                 # ମାସ୍କ ହୋଇଛି: id, name, scope, prefix, status, expiry
+omniroute tokens revoke <id|prefix>   # ତୁରନ୍ତ ପ୍ରତ୍ୟାହାର କରନ୍ତୁ
+omniroute tokens scopes               # ତିନୋଟି ସ୍କୋପ୍ ବ୍ୟାଖ୍ୟା କରନ୍ତୁ
 ```
 
-`tokens` କମାଣ୍ଡଗୁଡ଼ିକ ପାଇଁ ଏକ **admin** କ୍ରେଡେନ୍ସିଆଲ୍ ଆବଶ୍ୟକ। ଆପଣ ଡ୍ୟାସ୍ବୋର୍ଡର
-**Settings → Access Tokens** ଅଧୀନରେ ମଧ୍ୟ ଟୋକନ୍ ପରିଚାଳନା କରିପାରିବେ (ସୃଷ୍ଟି, ରଦ୍ଦ, ଥରେ-ମାତ୍ର କପି)।
+`tokens` କମାଣ୍ଡ୍ **admin** କ୍ରେଡେନସିଆଲ୍ ଆବଶ୍ୟକ କରେ। ଆପଣ **ସେଟିଂସ୍ → ଆକ୍ସେସ୍ ଟୋକେନ୍** ଅଧୀନରେ ଡ୍ୟାସବୋର୍ଡରେ ମଧ୍ୟ ଟୋକେନ୍ ପରିଚାଳନା କରିପାରିବେ (ସୃଷ୍ଟି, ପ୍ରତ୍ୟାହାର, ଏକ ଥର-କପି)।
+
+ଏକ ଟୋକେନ୍ ଏହାର ସୃଷ୍ଟିକର୍ତ୍ତାର ଧାରଣ କରୁଥିବା ସୁବିଧାଠାରୁ ଅଧିକ ସୁବିଧା ସହ କଦାପି ଜାରି ହୋଇପାରିବ ନାହିଁ। `admin` ଟୋକେନ୍ କେବଳ ଅପରେଟର୍ ଦ୍ୱାରା ସୃଷ୍ଟି ହୋଇପାରିବ — ଡ୍ୟାସବୋର୍ଡ ସେସନ୍, ସର୍ଭର ନିଜେ ଥିବା ସ୍ଥାନୀୟ CLI, କିମ୍ବା ପାସୱାର୍ଡ ସହ `omniroute connect`। ମେସିନ୍ କ୍ରେଡେନସିଆଲ୍ (`admin` ଆକ୍ସେସ୍ ଟୋକେନ୍, କିମ୍ବା `manage`/`admin` ସ୍କୋପ୍ ସହ API କୀ) କେବଳ `write` ଏବଂ `read` ଟୋକେନ୍ ଜାରି କରିପାରିବେ; ସେମାନଙ୍କୁ `--scope admin` ମାଗିଲେ `403` ଫେରେ। ଲଗଇନ୍ ଅକ୍ଷମ କରିବା ଜାରି ଖୋଲେ ନାହିଁ: ଯେକୌଣସି ସ୍କୋପ୍‌ର ଆକ୍ସେସ୍ ଟୋକେନ୍ ସର୍ବଦା-ପ୍ରାମାଣିକ ରାଉଟ୍ ଗ୍ରହଣ କରୁଥିବା କ୍ରେଡେନସିଆଲ୍, ତେଣୁ ଅଜ୍ଞାତ କଲ୍ ଯେକୌଣସି ସ୍କୋପ୍‌ରେ `401` ପାଏ।
 
 ---
 
-## ରିମୋଟ୍ କ୍ୟାଟାଲଗ୍ରୁ ଏକ କୋଡିଂ CLI ବିନ୍ୟାସ କରିବା
+## Remote କ୍ୟାଟାଲଗ୍‌ରୁ coding CLI ବିନ୍ୟାସ କରିବା
 
-`omniroute configure` **ସକ୍ରିୟ ସର୍ଭର୍ର** ଲାଇଭ୍ ମଡେଲ୍ କ୍ୟାଟାଲଗ୍ ପଢ଼େ ଏବଂ
-**ଆପଣଙ୍କ** ମେସିନ୍ରେ ଏକ କନ୍ଫିଗ୍ ଲେଖେ।
+`omniroute configure` **ସକ୍ରିୟ ସର୍ଭରର** ଲାଇଭ୍ ମଡେଲ୍ କ୍ୟାଟାଲଗ୍ ପଢ଼େ ଏବଂ **ଆପଣଙ୍କ** ମେସିନରେ ଏକ ବିନ୍ୟାସ ଲେଖେ।
 
 ```bash
 omniroute configure codex
-#   ପ୍ରଦାନକାରୀ: glm, kmc, ollamacloud, opencode-go, …
-#   ପ୍ରଦାନକାରୀ: glm
+#   ପ୍ରଦାତାମାନେ: glm, kmc, ollamacloud, opencode-go, …
+#   ପ୍ରଦାତା: glm
 #   ମଡେଲ୍ id: glm/glm-5.2
 #   ✔ ~/.codex/glm52.config.toml ଲେଖାଗଲା
-#   ଏହାକୁ ବ୍ୟବହାର କରନ୍ତୁ:  codex --profile glm52
+#   ବ୍ୟବହାର କରନ୍ତୁ:  codex --profile glm52
 
-# ଅଣ-ଇଣ୍ଟରାକ୍ଟିଭ୍
+# ଅନ୍ତର୍କ୍ରିୟାହୀନ
 omniroute configure codex --provider glm --model glm/glm-5.2 --name glm52
 
-# ବାରମ୍ବାର ବ୍ୟବହୃତ ମଡେଲ୍କୁ ଇଣ୍ଟରାକ୍ଟିଭ୍ ପିକର୍ର ଶୀର୍ଷରେ ରଖନ୍ତୁ
+# ପ୍ରାୟ ବ୍ୟବହୃତ ମଡେଲ୍ ଇଣ୍ଟରାକ୍ଟିଭ୍ ବାଛନିର ଶୀର୍ଷରେ ରଖନ୍ତୁ
 omniroute configure codex --provider glm --model glm/glm-5.2 --favorite --yes
 ```
 
-ପିକର୍ ସ୍ଥାନୀୟ `model-preferences.json` ଫାଇଲ୍ରେ କେବଳ ମଡେଲ୍ IDଗୁଡ଼ିକୁ ରଖେ (କେବେ ମଧ୍ୟ URL କିମ୍ବା କ୍ରେଡେନ୍ସିଆଲ୍ ନୁହେଁ),
-ଯାହା କଣ୍ଟେକ୍ସ୍ଟ ଏବଂ CLI ଟାର୍ଗେଟ୍ ଅନୁସାରେ ସ୍କୋପ୍ ହୋଇଥାଏ। ସାମ୍ପ୍ରତିକ ଚୟନଗୁଡ଼ିକ ପୂର୍ବରୁ
-ପସନ୍ଦଗୁଡ଼ିକ ଦେଖାଯାଏ; ସେହି କଣ୍ଟେକ୍ସ୍ଟ/ଟାର୍ଗେଟ୍ ତାଲିକାରୁ ଏକ ଚୟନିତ ମଡେଲ୍କୁ ହଟାଇବା ପାଇଁ `--unfavorite`
-ବ୍ୟବହାର କରନ୍ତୁ।
+ବାଛନି କେବଳ ମଡେଲ୍ ID ସ୍ଥାନୀୟ `model-preferences.json` ଫାଇଲରେ ରଖେ (କେବେ ବି URL କିମ୍ବା କ୍ରେଡେନସିଆଲ୍ ନୁହେଁ), ସନ୍ଦର୍ଭ ଏବଂ CLI ଲକ୍ଷ୍ୟ ଅନୁଯାୟୀ ସୀମିତ। ପ୍ରିୟ ମଡେଲ୍‌ଗୁଡ଼ିକ ସାମ୍ପ୍ରତିକ ଚୟନ ପୂର୍ବରୁ ଦେଖାଯାଏ; ସେହି ସନ୍ଦର୍ଭ/ଲକ୍ଷ୍ୟ ତାଲିକାରୁ ଚୟନିତ ମଡେଲ୍ ହଟାଇବାକୁ `--unfavorite` ବ୍ୟବହାର କରନ୍ତୁ।
 
-ଲେଖାଯାଇଥିବା ପ୍ରୋଫାଇଲ୍ env var ଦ୍ୱାରା ଇନ୍ଫରେନ୍ସ କୀକୁ ସନ୍ଦର୍ଭ କରେ
-(`OMNIROUTE_API_KEY`) — ସିକ୍ରେଟ୍କୁ କେବେ ମଧ୍ୟ ଡିସ୍କରେ ଲେଖାଯାଏ ନାହିଁ। ଏକକାଳୀନ
-ମୂଳ Codex ସେଟ୍ଅପ୍ (`[model_providers.omniroute]` ବ୍ଲକ୍) ପାଇଁ,
-[CODEX-CLI-CONFIGURATION.md](./CODEX-CLI-CONFIGURATION.md) ଦେଖନ୍ତୁ।
+ଲେଖାଯାଇଥିବା ପ୍ରୋଫାଇଲ୍ ଇନଫରେନ୍ସ କୀକୁ ପରିବେଶ ଭେରିଏବଲ୍ (`OMNIROUTE_API_KEY`) ଦ୍ୱାରା ସୂଚାଏ — ଗୁପ୍ତ କଥା କେବେ ବି ଡିସ୍କରେ ଲେଖାଯାଏ ନାହିଁ। ଏକ-ଥର ମୂଳ Codex ସେଟଅପ୍ (`[model_providers.omniroute]` ବ୍ଲକ୍) ପାଇଁ, [CODEX-CLI-CONFIGURATION.md](./CODEX-CLI-CONFIGURATION.md) ଦେଖନ୍ତୁ।
 
-### ରିମୋଟ୍ ବିପକ୍ଷରେ ଏକ CLI ଲଞ୍ଚ୍ କରିବା (କୌଣସି କନ୍ଫିଗ୍ ଲେଖାଯାଏ ନାହିଁ)
+### Remote ରେ CLI ଲଞ୍ଚ କରିବା (କୌଣସି ବିନ୍ୟାସ ଲେଖାଯାଏ ନାହିଁ)
 
-`omniroute run <target>` ମଧ୍ୟ ସକ୍ରିୟ କଣ୍ଟେକ୍ସ୍ଟକୁ ସମ୍ମାନ କରେ: ରିମୋଟ୍ ବେସ୍ URL
-ଏବଂ କଣ୍ଟେକ୍ସ୍ଟ କ୍ରେଡେନ୍ସିଆଲ୍କୁ କେବଳ ସ୍ପନ୍ କରାଯାଇଥିବା ପ୍ରୋସେସ୍ରେ ଇଞ୍ଜେକ୍ଟ କରାଯାଏ।
+`omniroute run <target>` ମଧ୍ୟ ସକ୍ରିୟ ପ୍ରସଙ୍ଗକୁ ସମ୍ମାନ ଦିଏ: remote ବେସ୍ URL ଏବଂ ପ୍ରସଙ୍ଗ କ୍ରେଡେନସିଆଲ୍ କେବଳ ସ୍ପନ୍ ହୋଇଥିବା ପ୍ରକ୍ରିୟାରେ ଇଞ୍ଜେକ୍ଟ କରାଯାଏ।
 
 ```bash
 omniroute connect 192.168.0.15
-omniroute run claude   --model openai/gpt-5.4          # Claude Code → ରିମୋଟ୍
+omniroute run claude   --model openai/gpt-5.4          # Claude Code → ଦୂରସ୍ଥ
 omniroute run gemini   --model glm/glm-5.2 -- --skip-trust -p "hello"
 omniroute run opencode --model glm/glm-5.2 -- run "reply OK"
 
-# ଠିକ୍ କ'ଣ ସ୍ପନ୍ କରାଯିବ ତାହାର ପୂର୍ବାବଲୋକନ କରନ୍ତୁ (କେବଳ env KEY ନାମ, କେବେ ମଧ୍ୟ ମୂଲ୍ୟ ନୁହେଁ):
+# ସ୍ପନ୍ ହେବାକୁ ଥିବା ସବୁ ଠିକ୍ ପୂର୍ବାବଲୋକନ କରନ୍ତୁ (କେବଳ env କୀ ନାମ, କେବେ ମଧ୍ୟ ମୂଲ୍ୟ ନୁହେଁ):
 omniroute run codex --dry-run --json
 ```
 
-ଟାର୍ଗେଟ୍ଗୁଡ଼ିକ: `claude`, `codex`, `aider`, `goose`, `opencode`, `qwen`, `gemini`
-(ଏକକ ଉତ୍ସ: `bin/cli/cli-manifest.mjs`)। Qwen ଏବଂ Gemini ଏକ
-ଅସ୍ଥାୟୀ ପୃଥକ୍ ହୋମ୍ ସହିତ ଚାଲନ୍ତି, ଯାହା ପ୍ରସ୍ଥାନ ସମୟରେ ହଟାଯାଏ, ତେଣୁ ଲଞ୍ଚ୍ କେବେ ମଧ୍ୟ ଆପଣଙ୍କ ବ୍ୟକ୍ତିଗତ
-ଟୁଲ୍ କନ୍ଫିଗରେସନ୍କୁ ସ୍ପର୍ଶ କରେ ନାହିଁ — କିମ୍ବା ସେଥିରେ ଲିକ୍ ହୁଏ ନାହିଁ।
+ଲକ୍ଷ୍ୟ: `claude`, `codex`, `aider`, `goose`, `opencode`, `qwen`, `gemini` (ଏକମାତ୍ର ଉତ୍ସ: `bin/cli/cli-manifest.mjs`)। Qwen ଏବଂ Gemini ଏକ ଅସ୍ଥାୟୀ ଆଇସୋଲେଟେଡ୍ ହୋମ୍ ସହ ଚାଲନ୍ତି, ଯାହା ବାହାରିବା ସମୟରେ ଅପସାରିତ ହୁଏ, ତେଣୁ ଲଞ୍ଚ କେବେ ବି ଆପଣଙ୍କ ବ୍ୟକ୍ତିଗତ ଟୁଲ୍ ବିନ୍ୟାସକୁ ସ୍ପର୍ଶ କରେ ନାହିଁ କିମ୍ବା ଏଥିରେ ଲିକ୍ ହୁଏ ନାହିଁ।
 
-### ପ୍ରତି-CLI ସେଟ୍ଅପ୍ କମାଣ୍ଡଗୁଡ଼ିକ
+### ପ୍ରତ୍ୟେକ CLI ପାଇଁ ସେଟଅପ୍ କମାଣ୍ଡ୍
 
-ପ୍ରତ୍ୟେକ ସମର୍ଥିତ CLIର ଏକ ରିମୋଟ୍-ସଚେତନ ସେଟ୍ଅପ୍ କମାଣ୍ଡ ଅଛି (ସମସ୍ତେ ସକ୍ରିୟ
-କଣ୍ଟେକ୍ସ୍ଟ, କିମ୍ବା `--remote <url> --api-key <key>`କୁ ସମ୍ମାନ କରନ୍ତି):
+ପ୍ରତ୍ୟେକ ସମର୍ଥିତ CLI ର ଏକ remote-ସଚେତନ ସେଟଅପ୍ କମାଣ୍ଡ୍ ଅଛି (ସମସ୍ତେ ସକ୍ରିୟ ପ୍ରସଙ୍ଗକୁ ସମ୍ମାନ ଦିଅନ୍ତି, କିମ୍ବା `--remote <url> --api-key <key>`):
 
-| CLI         | କମାଣ୍ଡ                     | ଏହା କ’ଣ ଲେଖେ                                                                                                                                                                        |
-| ----------- | -------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Codex       | `omniroute setup-codex`    | `~/.codex/<name>.config.toml` ପ୍ରୋଫାଇଲ୍ଗୁଡ଼ିକ (ପ୍ରତି ମଡେଲ୍ ପାଇଁ)                                                                                                                    |
-| Claude Code | `omniroute setup-claude`   | `~/.claude/profiles/<name>/settings.json` (ପ୍ରତି ମଡେଲ୍ ପାଇଁ)                                                                                                                        |
-| OpenCode    | `omniroute setup-opencode` | `~/.config/opencode/opencode.json` — ସମସ୍ତ କ୍ୟାଟାଲଗ୍ ମଡେଲ୍ ସହିତ `omniroute` openai-ସୁସଙ୍ଗତ ପ୍ରଦାନକାରୀ (`opencode -m omniroute/<model>` ଚଲାନ୍ତୁ)                                     |
-| Cline       | `omniroute setup-cline`    | `~/.cline/data/{globalState,secrets}.json` (CLI ମୋଡ୍) + ପେଷ୍ଟ କରିବା ପାଇଁ VS Code ଏକ୍ସଟେନ୍ସନ୍ ସେଟିଂସ୍ ପ୍ରିଣ୍ଟ କରେ (OpenAI-ସୁସଙ୍ଗତ, `/v1` **ବିନା** Base URL)                          |
-| Kilo Code   | `omniroute setup-kilo`     | `~/.local/share/kilo/auth.json` (CLI) + VS Code `kilocode.*` ସେଟିଂସ୍ — OpenAI-ସୁସଙ୍ଗତ, `/v1` **ସହିତ** Base URL                                                                      |
-| Continue    | `omniroute setup-continue` | `~/.continue/config.yaml` (VS Code/JetBrains + `cn` CLI) — `provider: openai`, `/v1` **ସହିତ** `apiBase`, `${{ secrets.OMNIROUTE_API_KEY }}` ମାଧ୍ୟମରେ କୀ                             |
-| Cursor      | `omniroute setup-cursor`   | ଆପ୍ ଭିତରର ପଦକ୍ଷେପଗୁଡ଼ିକ ପ୍ରିଣ୍ଟ କରେ (Settings → Models → `/v1` **ସହିତ** Override OpenAI Base URL + କୀ + ମଡେଲ୍)। Cursor କନଫିଗ୍ ହେଉଛି ଅସ୍ପଷ୍ଟ SQLite — କେବଳ ଚାଟ୍ ପ୍ୟାନେଲ୍             |
-| Roo Code    | `omniroute setup-roo`      | ଏକ Roo ଇମ୍ପୋର୍ଟ JSON (`~/.omniroute/roo-settings.json`) ଲେଖେ + `roo-cline.autoImportSettingsPath` ସେଟ୍ କରେ + UI ପଦକ୍ଷେପଗୁଡ଼ିକ ପ୍ରିଣ୍ଟ କରେ (OpenAI-ସୁସଙ୍ଗତ, `/v1` **ସହିତ** Base URL) |
-| Crush       | `omniroute setup-crush`    | `~/.config/crush/crush.json` — `openai-compat` ପ୍ରଦାନକାରୀ, `/v1` **ସହିତ** `base_url`, `$OMNIROUTE_API_KEY` ମାଧ୍ୟମରେ କୀ                                                              |
-| Goose       | `omniroute setup-goose`    | `~/.config/goose/config.yaml` (`GOOSE_PROVIDER=openai` + `/v1` **ବିନା** `OPENAI_HOST` + `GOOSE_MODEL`) + ପରିବେଶ ରେସିପି                                                              |
-| Aider       | `omniroute setup-aider`    | `~/.aider.conf.yml` (`/v1` **ବିନା** `openai-api-base` + `model: openai/<id>`) + ପରିବେଶ ରେସିପି (`aider --message --yes`)                                                             |
-| Qwen Code   | `omniroute setup-qwen`     | `~/.qwen/settings.json` V4 `modelProviders.openai` ଏଣ୍ଟ୍ରି + `~/.qwen/.env`ରେ `OMNIROUTE_API_KEY`                                                                                   |
+| CLI         | କମାଣ୍ଡ୍                    | ଏହା ଯାହା ଲେଖେ                                                                                                                                                             |
+| ----------- | -------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Codex       | `omniroute setup-codex`    | `~/.codex/<name>.config.toml` ପ୍ରୋଫାଇଲ୍ (ପ୍ରତି ମଡେଲ୍)                                                                                                                     |
+| Claude Code | `omniroute setup-claude`   | `~/.claude/profiles/<name>/settings.json` (ପ୍ରତି ମଡେଲ୍)                                                                                                                   |
+| OpenCode    | `omniroute setup-opencode` | `~/.config/opencode/opencode.json` — ସମସ୍ତ କ୍ୟାଟାଲଗ୍ ମଡେଲ୍ ସହ `omniroute` openai-compatible ପ୍ରଦାତା (`opencode -m omniroute/<model>` ଚଲାନ୍ତୁ)                             |
+| Cline       | `omniroute setup-cline`    | `~/.cline/data/{globalState,secrets}.json` (CLI ମୋଡ୍) + ପେଷ୍ଟ କରିବାକୁ VS Code ଏକ୍ସଟେନସନ୍ ସେଟିଂସ୍ ପ୍ରିଣ୍ଟ କରେ (OpenAI-compatible, Base URL **ବିନା** `/v1`)                 |
+| Kilo Code   | `omniroute setup-kilo`     | `~/.local/share/kilo/auth.json` (CLI) + VS Code `kilocode.*` ସେଟିଂସ୍ — OpenAI-compatible, Base URL **ସହ** `/v1`                                                           |
+| Continue    | `omniroute setup-continue` | `~/.continue/config.yaml` (VS Code/JetBrains + `cn` CLI) — `provider: openai`, `apiBase` **ସହ** `/v1`, କୀ `${{ secrets.OMNIROUTE_API_KEY }}` ମାଧ୍ୟମରେ                     |
+| Cursor      | `omniroute setup-cursor`   | ଆପ୍‌ରେ ପଦକ୍ଷେପ ପ୍ରିଣ୍ଟ କରେ (Settings → Models → Override OpenAI Base URL **ସହ** `/v1` + କୀ + ମଡେଲ୍)। Cursor ବିନ୍ୟାସ ଅସ୍ପଷ୍ଟ SQLite — କେବଳ chat panel                      |
+| Roo Code    | `omniroute setup-roo`      | Roo ଆମଦାନୀ JSON (`~/.omniroute/roo-settings.json`) ଲେଖେ + `roo-cline.autoImportSettingsPath` ସେଟ୍ କରେ + UI ପଦକ୍ଷେପ ପ୍ରିଣ୍ଟ କରେ (OpenAI-compatible, Base URL **ସହ** `/v1`) |
+| Crush       | `omniroute setup-crush`    | `~/.config/crush/crush.json` — `openai-compat` ପ୍ରଦାତା, `base_url` **ସହ** `/v1`, କୀ `$OMNIROUTE_API_KEY` ମାଧ୍ୟମରେ                                                         |
+| Zed         | `omniroute setup-zed`      | `~/.config/zed/settings.json` — `language_models.openai_compatible.omniroute`, `api_url` **ସହ** `/v1`, କୀ Zed ଦ୍ୱାରା `$OMNIROUTE_API_KEY` ରୁ ପଢ଼ାଯାଏ (କେବେ ଲେଖାଯାଏ ନାହିଁ) |
+| Goose       | `omniroute setup-goose`    | `~/.config/goose/config.yaml` (`GOOSE_PROVIDER=openai` + `OPENAI_HOST` **ବିନା** `/v1` + `GOOSE_MODEL`) + env recipe                                                       |
+| Aider       | `omniroute setup-aider`    | `~/.aider.conf.yml` (`openai-api-base` **ବିନା** `/v1` + `model: openai/<id>`) + env recipe (`aider --message --yes`)                                                      |
+| Qwen Code   | `omniroute setup-qwen`     | `~/.qwen/settings.json` V4 `modelProviders.openai` ଏଣ୍ଟ୍ରି + `~/.qwen/.env` ରେ `OMNIROUTE_API_KEY`                                                                        |
 
 ```bash
-# OpenCode (openai-ସୁସଙ୍ଗତ ପ୍ରଦାନକାରୀ, ସମସ୍ତ କ୍ୟାଟାଲଗ୍ ମଡେଲ୍, ରିମୋଟ୍ VPS)
+# OpenCode (openai-compatible ପ୍ରଦାତା, ସମସ୍ତ କ୍ୟାଟାଲଗ୍ ମଡେଲ୍, remote VPS)
 omniroute setup-opencode --remote http://192.168.0.15:20128 --api-key oma_live_xxx
-omniroute setup-opencode --only glm,kimi        # କେବଳ ମେଳ ଖାଉଥିବା ମଡେଲ୍ଗୁଡ଼ିକ ରଖନ୍ତୁ
-opencode -m omniroute/glm/glm-5.2 "..."          # ପ୍ରଥମେ OMNIROUTE_API_KEY ଏକ୍ସପୋର୍ଟ କରନ୍ତୁ
+omniroute setup-opencode --only glm,kimi        # କେବଳ ମେଳ ଖାଉଥିବା ମଡେଲ୍ ରଖନ୍ତୁ
+opencode -m omniroute/glm/glm-5.2 "..."          # ପ୍ରଥମେ OMNIROUTE_API_KEY ରପ୍ତାନି କରନ୍ତୁ
 ```
 
-> OpenCodeର ଏକ ଅଧିକ ସମୃଦ୍ଧ **ପ୍ଲଗଇନ୍** ଇଣ୍ଟିଗ୍ରେସନ୍ ମଧ୍ୟ ଅଛି: `omniroute setup opencode`
-> (ଏବେ `--remote` ମାଧ୍ୟମରେ ରିମୋଟ୍-ସଚେତନ) `@omniroute/opencode-plugin` ଇନ୍ଷ୍ଟଲ୍ କରେ।
-> `setup-opencode` ହେଉଛି ହାଲୁକା openai-ସୁସଙ୍ଗତ ବିକଳ୍ପ। API କୀକୁ
-> `{env:OMNIROUTE_API_KEY}` ମାଧ୍ୟମରେ ସନ୍ଦର୍ଭିତ କରାଯାଏ — ଏହା କେବେବି ଡିସ୍କରେ ଲେଖାଯାଏ ନାହିଁ।
+> OpenCode ପାଇଁ ଏକ ଅଧିକ ସମୃଦ୍ଧ **plugin** ଏକୀକରଣ ମଧ୍ୟ ଅଛି: `omniroute setup opencode` (ବର୍ତ୍ତମାନ `--remote` ମାଧ୍ୟମରେ remote-ସଚେତନ) `@omniroute/opencode-plugin` ସ୍ଥାପନ କରେ।
+> `setup-opencode` ଏକ ହାଲୁକା openai-compatible ବିକଳ୍ପ। API କୀକୁ `{env:OMNIROUTE_API_KEY}` ମାଧ୍ୟମରେ ସୂଚାଯାଏ — କେବେ ବି ଡିସ୍କରେ ଲେଖାଯାଏ ନାହିଁ।
 >
-> OpenCode v2ରେ, ଏହା ପରିବର୍ତ୍ତେ `@omniroute/opencode-plugin-v2` ବ୍ୟବହାର କରନ୍ତୁ: ସମାନ କ୍ୟାଟାଲଗ୍,
-> ଭିନ୍ନ ଲୋଡର୍ କଣ୍ଟ୍ରାକ୍ଟ। ଇଣ୍ଟିଗ୍ରେସନ୍ ସଂଯୁକ୍ତ ଥିବାବେଳେ ଏହା OpenCodeର ନିଜସ୍ୱ କ୍ରେଡେନ୍ସିଆଲ୍
-> ଷ୍ଟୋର୍ରୁ କୀ ପଢ଼େ, ତେଣୁ ଏକ ରିମୋଟ୍ ଗେଟୱେ ପାଇଁ `opencode.json`ରେ ଆଦୌ କୌଣସି କୀ ଆବଶ୍ୟକ ହୁଏ ନାହିଁ।
+> OpenCode v2 ରେ, ପରିବର୍ତ୍ତେ `@omniroute/opencode-plugin-v2` ବ୍ୟବହାର କରନ୍ତୁ: ସମାନ କ୍ୟାଟାଲଗ୍, ଭିନ୍ନ loader ଚୁକ୍ତି। ଏହା ଏକୀକରଣ ସଂଯୁକ୍ତ ଥିଲେ OpenCode ର ନିଜସ୍ୱ କ୍ରେଡେନସିଆଲ୍ ଷ୍ଟୋର୍‌ରୁ କୀ ପଢ଼େ, ତେଣୁ ଏକ remote gateway ର `opencode.json` ରେ କୌଣସି କୀ ଆବଶ୍ୟକ ନାହିଁ।
 
 ---
 
@@ -454,12 +425,12 @@ omniroute contexts remove 192-168-0-15 --yes   # ସ୍ଥାନୀୟ କଣ୍
 
 ## API ଏଣ୍ଡପଏଣ୍ଟଗୁଡ଼ିକ (ସନ୍ଦର୍ଭ)
 
-| ପଦ୍ଧତି | ରୁଟ୍                  | ପ୍ରାମାଣିକରଣ        | ପରିସର                               |
-| ------ | --------------------- | ------------------ | ----------------------------------- |
-| POST   | `/api/cli/connect`    | ପରିଚାଳନା ପାସ୍ୱାର୍ଡ | — (ସାର୍ବଜନୀନ, ପାସ୍ୱାର୍ଡ-ନିୟନ୍ତ୍ରିତ) |
-| GET    | `/api/cli/whoami`     | ଆକ୍ସେସ୍ ଟୋକନ୍      | ପଠନ                                 |
-| GET    | `/api/cli/tokens`     | ଆକ୍ସେସ୍ ଟୋକନ୍      | ଆଡ୍ମିନ୍                             |
-| POST   | `/api/cli/tokens`     | ଆକ୍ସେସ୍ ଟୋକନ୍      | ଆଡ୍ମିନ୍                             |
-| DELETE | `/api/cli/tokens/:id` | ଆକ୍ସେସ୍ ଟୋକନ୍      | ଆଡ୍ମିନ୍                             |
+| ପଦ୍ଧତି | ରୁଟ୍                  | ପ୍ରମାଣୀକରଣ              | ସ୍କୋପ୍                             |
+| ------ | --------------------- | ----------------------- | ---------------------------------- |
+| POST   | `/api/cli/connect`    | ପାସୱାର୍ଡ; ଚାଲୁ ଥିଲେ 2FA | — (ସାର୍ବଜନୀନ, ପାସୱାର୍ଡ-ନିୟନ୍ତ୍ରିତ) |
+| GET    | `/api/cli/whoami`     | ଆକ୍ସେସ୍ ଟୋକେନ୍          | read                               |
+| GET    | `/api/cli/tokens`     | ଆକ୍ସେସ୍ ଟୋକେନ୍          | admin                              |
+| POST   | `/api/cli/tokens`     | ଆକ୍ସେସ୍ ଟୋକେନ୍          | admin                              |
+| DELETE | `/api/cli/tokens/:id` | ଆକ୍ସେସ୍ ଟୋକେନ୍          | admin                              |
 
-ସମ୍ପୂର୍ଣ୍ଣ ସ୍କିମାଗୁଡ଼ିକ ପାଇଁ [openapi.yaml](../openapi.yaml) ଦେଖନ୍ତୁ।
+ସମ୍ପୂର୍ଣ୍ଣ ସ୍କିମା ପାଇଁ [openapi.yaml](../openapi.yaml) ଦେଖନ୍ତୁ।

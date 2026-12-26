@@ -4,800 +4,551 @@
 
 ---
 
-> **Isi mmalite nke eziokwu:** `src/lib/radar/`, `src/lib/db/radar.ts`, `src/app/api/radar/`
-> **Emelitere ikpeazụ:** 2026-09-01 — v3.8.51
-> **Oke ihe akaebe nke ọrụ a na-akwado n'ịntanetị:** enyochara iwu dị n'akụkụ sava ndị akọwara ebe a na
-> 2026-09-01 megide sava Radar e kpachapụrụ anya debe na nzuzo na ụdị mgbanwe kpọmkwem
-> `main@dce70f004364912f3f144cdb69f4cbcde16093ed`. Anaghị ekesa mmejuputa ahụ n'ime
-> ebe nchekwa OSS a; ịdị adị ya n'ọrụ a na-akwado n'ịntanetị ka bụ ọnọdụ ọrụ dị iche.
+> **Isi mmalite nke eziokwu:** `src/lib/radar/`, `src/lib/db/radar.ts`, `src/app/api/radar/`** Oke akaebe ọrụ anabatara:** akwadoro iwu akụkụ nkesa nke akọwara ebe a na 2026-12-18 megide sava radar nke kpachaara anya na ngbanwe `main@13c768c1649439566a4979a67dc0b388df09d224`. A naghị ekesa mmejuputa a na ebe nchekwa OSS ; akwadoro nnweta na-anọgide na-arụ ọrụ dị iche iche.
+>
+> **Ibe ọha:** [radar.omniroute.online](https://radar.omniroute.online/) na-egosi katalọgụ dị ndụ na Bekee, yana tebụl zuru oke na [radar.omniroute.online/catalogo](https://radar.omniroute.online/catalogo). Ibe Portuguese bụ [radar.omniroute.online/pt-br/](https://radar.omniroute.online/pt-br/).
 
-Radar bụ **mgbakwunye nhọrọ** nke na-edobe katalọgụ model efu e bịanyere aka na ya ma hazie ya n'oge na-adịbeghị anya
-n'elu ntọala mbipụta (`FREE_MODEL_BUDGETS` dị na
-`open-sse/config/freeModelCatalog.data.ts`). Ihe mere o ji dị bụ na ọnọdụ ọkwa efu na-agbanwe
-ngwa ngwa karịa usoro mbipụta — ndị na-eweta ọrụ na-agbakwunye, na-ebelata, ma ọ bụ na-akwụsị oke ojiji efu n'etiti
-mbipụta, ebe enwere ike imelite katalọgụ ntọala naanị mgbe e zipụrụ ụdị ọhụrụ.
+Radar bụ otu** mgbakwunye nhọrọ** nke na-ekpuchi katalọgụ ihe nlere n'efu nke etinyere aka na nke ọhụrụ n'elu ntọala ntọhapụ (`FREE_MODEL_BUDGETS` na `open-sse/config/freeModelCatalog.data.ts`). Ọ dị n'ihi na mpaghara n'efu na-aga ngwa ngwa karịa ịhapụ cadence — ndị na-enye gbakwunye, mebie, ma ọ bụ kwụsịtụ oke n'efu n'etiti mwepụta, na katalọgụ ntọala nwere ike nweta ume ọhụrụ mgbe ụdị ọhụrụ na-ebufe.
 
-**Ọ dịghị ihe bụ efu taa ga-akwụsị ịbụ efu n'ihi feed dị n'ime ime.** Radar anaghị
-etinye ihe ntọala n'azụ paywall; naanị ihe ọ na-eme bụ imelite mpaghara oke/ọnọdụ mgbe a na-agụ ha, ma nwee ike
-ịgbakwunye model efu ndị achọpụtara ọhụrụ n'etiti mbipụta. Onye na-ahụ maka sistemụ ka nwere ike izochi
-model n'ime mpaghara ya, ma nwee ike iweghachi ya site n'otu dashboard ahụ. A naghị agbanwe katalọgụ ntọala
-n'onwe ya na diski — lee
-[Iwu njikọta overlay n'oge ọgụgụ](#read-time-overlay-merge-rules) n'okpuru.
+Katalọgụ ntọhapụ dị na-enweghị kpakpando GitHub. Rada na-eweghachi oke na ọkwa n'oge a na-agụ ma nwee ike itinye ụdị achọpụtara ọhụrụ n'etiti mwepụta. Ndị na-arụ ọrụ nwere ike zoo ma weghachite ụdị na mpaghara. Hụ [iwu nchikota oge ọgụgụ oge](#read-time-overlay-merge-rules).
 
 ---
 
-## Ọnọdụ nnyefe na v3.8.51
+## Ọnọdụ nnyefe
 
-Ọnọdụ ndị a na-ekewa ihe mbipụta OSS a na-emejuputa na usoro ọrụ Radar
-ndị mechara. Ọ bụ ọnọdụ dị n'ọkwa koodu, ọ bụghị nkwa na otu deployment a na-akwado
-n'ịntanetị ma ọ bụ njikọta mpụga dị ugbu a.
-
-| Mpaghara                         | Ọnọdụ na mbipụta a                                                                                                                                                                                                                                                          |
-| -------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Klayentị katalọgụ e bịanyere aka | Emejuputala ya n'azụ `RADAR_ENABLED`, yana nkwenye isonye dị iche, nkwenye Ed25519, ntọala/cache ezoro ezo n'ime mpaghara, mgbanwe ngosi/ịrụ ọrụ na-adịgide adịgide, tombstone ndị a pụrụ iweghachi, scheduler, na dashboard.                                               |
-| Nkwalite onye nyere aka          | Dashboard ahụ na-ejikọ na usoro ịrịọ ikike GitHub nke sava na-akwado ma na-anabata igodo `omr_…` dị adị. Ọrụ nzuzo ahụ na-ekpebi ntozu onye nyere aka; klayentị OSS enweghị token GitHub ma ọ bụ usoro inye ikike.                                                          |
-| Nkwalite igodo onye nkwado       | Emejuputala ya. A na-enyocha igodo raw, ezoro ya ezo mgbe echekwara ya, kpuchie ya mgbe a na-agụ ya, ma ziga ya naanị site na sync dị n'akụkụ sava. Ịgbanwe ma ọ bụ ihichapụ igodo ahụ na-eme ka cache feed anọ niile metụtara ikike ghara ịdị irè.                         |
-| Njikọ referral                   | Emejuputala ya dịka feed e bịanyere aka na ya iche nke a na-emelite kwa elekere. Njikọ ndị na-adịgide adịgide dị ozugbo nye ọkwa obodo; mkpọsa nwere oke ka bụ data ọkwa live.                                                                                              |
-| Onyinye ndị nkwado               | Emejuputala ya dịka feed dị iche, e bịanyere aka na ya, nke bụ naanị live, tinyere ibe dashboard. Klayentị ahụ na-enyocha ọzọ schema uru mechiri emechi, na-echekwa cache ikpeazụ dị mma, na-enyochapụ ndenye kubiri ume, ma na-akpọ onyinye ndị mmekọ aha n'ụzọ doro anya. |
-| Intel na nnabata ndị nkwado      | Emejuputala ya dịka feed live-only siri ike e bịanyere aka na ya, nke nwere ELO nke Radar na-achịkwa, eziokwu gbasara ịdị ọhụrụ/usoro mgbanwe katalọgụ, baajị onye nkwado mpaghara e mere nkwenye, ibe dashboard, na iwu status/sync CLI nke bụ naanị mpaghara.             |
-| Ịkwụ ụgwọ na email azụmahịa      | Emejuputabeghị ya na klayentị OSS. Ịzụta, onyinye ego, nyocha receipt, mgbake, na nnyefe ozi bụ ọrụ nke ọrụ nzuzo ahụ; ịdị adị ya n'ọrụ a na-akwado n'ịntanetị ka dabere na deployment ya a na-elekọta na nhazi onye na-eweta ọrụ.                                          |
-| Usoro ọrụ research-agent         | Ọ bụghị akụkụ nke mbipụta klayentị a. Ọdịnaya feed a haziri ahazi ka bụ data dị n'akụkụ sava; ọ dịghị autonomous research agent na-arụ ọrụ n'ime nrụnye OmniRoute.                                                                                                          |
+| Mpaghara              | Omume onye ahịa                                                                                                                                       |
+| --------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Katalọgụ bịanyere aka | `RADAR_ENABLED` na-eme ka Radar pụta. Ịhọrọ ya na-amalite nbudata n'akụkụ sava site na nkwenye Ed25519, nchekwa mpaghara, na mgbanwe ụdịdị n'oge agụ. |
+| Njikọ ntụnye          | Fịdị bịanyere aka iche na-enye njikọ ndị edoziri na mkpọsa n'usoro mmeghari nke ya.                                                                   |
+| Mgbasa ozi            | Fịdị bịanyere aka na-enye ibe Mgbasa ozi. Kaadị na-egosi ego ahụ, ọnọdụ, ụbọchị, na ọnọdụ nkwenye.                                                    |
+| Intel                 | Fịdị bịanyere aka iche na-enye ọkwa, ịdị ọhụrụ katalọgụ, na mmegharị katalọgụ. Ibe Radar na-ejikọta na Intel mgbe cache dị.                           |
+| CLI                   | Iwu `omniroute radar status` na `omniroute radar sync` na-eji API mpaghara.                                                                           |
 
 ---
 
-## Ọgụgụ ọkwa ọhaneze
+## Onye na-agụ ọkwa ọha
 
-Ọgụgụ ọkwa izugbe dị iche na akara njirimara Radar. Dashboard Home na
-ihe nlele Changelog na-eweta `news.json` ọhaneze nke repository site na `GET` nkịtị gaa na
-`NEWS_JSON_URL` (`src/shared/utils/releaseNotes.ts`). Ha anaghị eziga ntọala Radar, prompt, nhazi provider,
-ndekọ ojiji, ma ọ bụ ọnọdụ mkpochapụ mpaghara.
+Onye na-agụ ọkwa izugbe dị iche na ọkọlọtọ njirimara Radar. Dashboard Home na onye na-ekiri
+Changelog na-enweta `news.json` ọha nke repository site na `GET` nkịtị gaa na
+`NEWS_JSON_URL` (`src/shared/utils/releaseNotes.ts`). Ha anaghị ezipu ntọala Radar, arịrịọ, nhazi
+provider, ndekọ ojiji, ma ọ bụ steeti ịchụpụ nke mpaghara.
 
-`news.json` na-eji schema v2 mechiri emechi nke `parseNewsPayload()` mepụtara:
+`news.json` na-eji schema v2 mechiri emechi nke `parseNewsPayload()` mebere:
 
-- `schemaVersion: 2` na nchịkọta `items[]` nwere oke;
-- ụkpụrụ `id` ọkwa ndị kwụsiri ike ma bụrụ ndị pụrụ iche;
-- field `active` na ISO `publishedAt` ndị akọwapụtara nke ọma;
-- ederede Bekee dị mkpa yana ederede asụsụ mpaghara nke bụ nhọrọ;
-- njikọ HTTPS na-achọghị credential na icon sitere na allowlist, ha abụọ bụ nhọrọ;
-- nhọpụta nke kachasị ọhụrụ ma na-arụ ọrụ mbụ, ịlaghachi na Bekee ma ọ bụrụ na locale adịghị, na mkpochapụ mpaghara maka ID ọ bụla.
+- `schemaVersion: 2` na mkpokọta `items[]` nwere oke;
+- ụkpụrụ `id` ọkwa ndị kwụsiri ike ma pụrụ iche;
+- mpaghara `active` na `publishedAt` ISO akọwapụtara nke ọma;
+- ederede Bekee achọrọ, tinyere ederede asụsụ mpaghara ma ọ bụrụ na ọ dị;
+- njikọ HTTPS nhọrọ na-enweghị nzere nbanye yana akara ngosi nọ na ndepụta kwadoro;
+- ịhọrọ nke kacha ọhụrụ ma na-arụ ọrụ na mbụ, iji Bekee mgbe asụsụ mpaghara adịghị, yana ịchụpụ nke mpaghara kwa `id`.
 
-Parser ahụ na-anabata nwa oge ụdị otu ihe ochie `{ active, title, message, ... }` ka
-fork ochie nwee ike ịkwaga na-enweghị imebi nlele Changelog. Feed na-ezighi ezi anaghị eme ihe ọ bụla. Ntinye mwepụta Radar
-na-abịa na `active: false`; ịgbanwe ya ka ọ bụrụ `true` bụ ihe omume mwepụta dị iche a na-eme mgbe merge na deploy gachara,
-ọ naghị agbanwe `RADAR_ENABLED` ma ọ bụ opt-in feed-sync nke nọọrọ onwe ya.
+Onye na-enyocha data na-anabata nwa oge ụdị `{ active, title, message, ... }` ochie nke nwere otu
+ihe, ka forks ochie nwee ike ịkwaga n’enweghị Changelog view mebiri. Feeds na-adịghị mma anaghị arụ ọrụ.
+Ntinye mwepụta Radar na-abịa na `active: false`; ịgbanwe ya ka ọ bụrụ `true` bụ omume mwepụta ọzọ
+mgbe merge na deploy gasịrị, ọ naghị agbanwe `RADAR_ENABLED` ma ọ bụ opt-in mmekọrịta feed nke nọọrọ
+onwe ya.
+
+### Ogo na ngafe oge (v3, opt-in)
+
+Mgbe ọkọlọtọ njirimara `ANNOUNCEMENT_SEVERITY_ENABLED` dị na (ndabara bụ gbanyụọ), onye na-agụ na-aghọtakwa
+nnọchiteanya v3 nke otu ọwa ahụ, nke a na-ebipụta na `public/announcements/v3.json`
+(`NEWS_V3_JSON_URL` na `src/shared/utils/releaseNotes.ts`). Mgbe ọkọlọtọ ahụ gbanyụrụ, dashboard na-agụ
+naanị `news.json`, kpọmkwem dịka nke dị n’elu, ọ dịghịkwa arịọ faịlụ v3.
+
+`parseSeverityNewsPayload()` na-enyocha schema v3 mechiri emechi:
+
+- `schemaVersion: 3`, otu mpaghara ihe ahụ dị na v2, tinyere `severity` achọrọ nke bụ `info`, `warning`
+  ma ọ bụ `critical`, yana `expiresAt` nhọrọ (ụbọchị-oge ISO, mgbe `publishedAt` gasịrị);
+- Ntinye `critical` ga-enwerịrị `expiresAt`; modal na-egbochi adịghị, kama ntinye critical bụ ọkọlọtọ
+  pụtara ìhè nke a pụrụ ịchụpụ;
+- otu oke ndị v2: ids pụrụ iche, njikọ HTTPS na-enweghị nzere nbanye, akara ngosi nọ na ndepụta kwadoro,
+  yana ederede Bekee achọrọ.
+
+Iwu ọgụgụ (`fetchNewsPayload()`, `listVisibleNews()`, `selectVisibleNews()`):
+
+- arịrịọ v3 bụ `GET` na-enweghị nzere nbanye, nwere oke bytes (64 KiB) na oke oge (5 s);
+- feed v3 ziri ezi bụ isi iyi nwere ikike, gụnyere nke tọgbọ chakoo, ya mere ndọrọ aha e bipụtara na v3
+  anaghị eme ka ntinye v2 laghachi; faịlụ v3 na-adịghị, buru oke, ma ọ bụ na-adịghị mma na-alaghachi na
+  `news.json`;
+- v2 na ụdị otu ihe ochie na-edobe omume ha ma a na-agụ ha dị ka `info`;
+- ntinye na-ahụ anya mgbe `publishedAt <= now < expiresAt`; dashboard na-enyocha ọzọ n’oge mbipụta ma ọ bụ
+  ngafe oge na-esote (`nextNewsTransitionMs()`), ya mere ọkwa nwere oke oge na-apụ na peeji mepere emepe
+  n’enweghị reload ma ọ bụ arịrịọ ọhụrụ;
+- Home na-egosi otu ọkwa, na-ahazi ya site n’ogo wee site n’ụbọchị, na-amapụ ids ndị a chụpụrụ
+  (ịchụpụ na-anọgide kwa id); taabụ akụkọ Changelog na-edobe usoro oge ma na-akpọ aha ogo ntinye ọ bụla.
+
+Faịlụ v3 ga-edobe otu ids na steeti ịgbalite dị ka `news.json` (ntinye Radar na-anọgide
+`active: false`); `tests/unit/news-feed-contract.test.ts` na-akwado nke a.
 
 ---
 
-## Akara: `RADAR_ENABLED` (agbanyụrụ na ndabara)
+<a id="flag-radar_enabled-default-off"></a>
 
-A na-egbochi Radar site na mmalite ruo na njedebe site na akara njirimara `RADAR_ENABLED`
-(`src/shared/constants/featureFlagDefinitions.ts`, category `policies`,
-`defaultValue: "false"`).
+## Ọkọlọtọ: `RADAR_ENABLED` (ihuenyo na-arụ ọrụ na ndabara; mmekọrịta bụ nhọrọ nkwenye)
 
-**Mgbe agbanyụrụ akara ahụ, akụkụ a adịghị:**
+Ọkọlọtọ atụmatụ `RADAR_ENABLED` na-egosi ihuenyo Radar na ndabara
+(`src/shared/constants/featureFlags/RADAR_ENABLED.ts`, ụdị `policies`,
+`defaultValue: "true"`). Nbudata feed chọrọ nkwenye dị iche.
 
-- Endpoint `/api/radar/*` niile, gụnyere ịgụ na ide ọnọdụ model mpaghara,
-  na-eweghachi `404` tupu ha emetụ module Radar ọ bụla aka.
-- Ihuenyo dashboard (`/dashboard/radar`, `/dashboard/radar/setup`,
-  `/dashboard/radar/combos`, `/dashboard/radar/offers`, `/dashboard/radar/intel`) na-render
-  `notFound()`.
-- `getRadarCatalog()` (`src/lib/radar/index.ts`) na-eweghachi baseline ahụ dịka ọ dị —
-  otu ọnụọgụ ntinye ahụ, otu ụkpụrụ ndị ahụ, ntinye ọ bụla nwere akara `origin: "baseline"` — ọ dịghịkwa mgbe ọ
-  na-agụ cache feed.
-- A naghị akpọ netwọkụ Radar ma ọlị; module sync ọ bụla na-eweghachi `{ status: "disabled" }`
-  tupu o metụ `fetch` aka.
+**Mgbe agbanyụrụ ọkọlọtọ ahụ n'ụzọ doro anya:**
 
-Nke a bụ ọnụ ụzọ superset siri ike: ịgbanye akara ahụ na-emeghe naanị _ihuenyo_,
-ọ dịghị ihe ọzọ. Ọ naghị ebugo data, ọ naghị amalite sync n'azụ, ọ naghịkwa agbanwe
-routing ma ọ bụ nhọpụta model — lee opt-in dị iche n'okpuru.
+- Ọgụgụ na ide Radar API na-alaghachi `404` tupu nyocha njirimara, tinyere
+  endpoints ọnọdụ model mpaghara.
+- Katalọgụ Radar, combos, onyinye, na peeji Intel na-ewepụta `notFound()`.
+  Nhazi eduzi na-egosi ozi na ọkọlọtọ agbanyụọla mgbe ọ na-agbalị ibunye onye na-eweta ọrụ.
+- `getRadarCatalog()` (`src/lib/radar/index.ts`) na-eweghachi baseline a na-emetụbeghị aka —
+  otu ọnụ ọgụgụ ntinye ahụ, otu ụkpụrụ ahụ, ma kpado ntinye ọ bụla `origin: "baseline"` — ọ dịghịkwa agụ cache feed.
+- Modul mmekọrịta ọ bụla na-eweghachi `{ status: "disabled" }` tupu ya akpọtụrụ ọrụ feed.
 
 ---
 
-## Sync data bụ opt-in DỊ ICHE — nkwa nzuzo
+## Mmekọrịta data bụ nhọrọ ịbanye NKE DỊ ICHE — nkwa nzuzo
 
-Ịgbanye `RADAR_ENABLED` na-emeghe naanị UI. Ime sync feed chọrọ opt-in nke abụọ,
-nke nọọrọ onwe ya ma echekwara na `radar_settings.opt_in` (`src/lib/db/radar.ts`,
-migration `136_radar_cache_settings.sql`). `syncRadar()` na-enyocha akara ahụ _yana_ opt-in
-tupu o mee oku netwọkụ ọ bụla:
+A na-echekwa nhọrọ ịbanye na mmekọrịta n'ime `radar_settings.opt_in` (`src/lib/db/radar.ts`,
+mbugharị `136_radar_cache_settings.sql`). `syncRadar()` na-enyocha ọkọlọtọ na nkwenye tupu ọ kpọtụrụ ọrụ feed:
 
 ```
-Agbanyụrụ akara → { status: "disabled" }   — enweghị oku netwọkụ
-Opt-in bụ false → { status: "opt_out" }    — enweghị oku netwọkụ
+Flag off      → { status: "disabled" }   — no network call
+Opt-in false  → { status: "opt_out" }    — no network call
 ```
 
-Mgbe ha abụọ dị na on, ụzọ sync bụ:
+Tupu ịbanye, scheduler na-anọ n'ọrụghị, katalọgụ na-enye ntọala mbipụta, ndị na-agụ feed na-egbochikwa data na metadata echekwara.
 
-1. `GET <feed base URL>/v1/catalog/latest` nwere `x-omniroute-radar-schema: 2` na header
-   `Authorization: Bearer <supporter key>` nke bụ nhọrọ (lee n'okpuru). Server na-eji artifact mgbanwe v1
-   a bịanyere aka na ya iche dịka ndabara mgbe schema header adịghị, ka client ochie arụnyere wee nọgide
-   na-anata mmelite.
-2. Nke a bụ usoro ngwa nke na-ebudata naanị, mana ọ ka bụ request HTTPS. Akụrụngwa
-   e hostere na-anata metadata njikọ nkịtị dịka IP isi mmalite. Mgbe ahaziri supporter
-   key, sync na-ezigakwa key ahụ na header Bearer ka service ahụ nwee ike ịchọpụta
-   entitlement. N'otu revision private-server ahụ kpọmkwem nke akọwapụtara n'ókè ihe akaebe dị n'elu,
-   ndekọ request feed na-eji hash key, ojiji agbakọtara, na HMAC e bepụrụ mkpụmkpụ nke IP
-   nke na-agbanwe kwa ụbọchị maka nyocha mmegbu a na-eji aka eme; table ndị ahụ anaghị echekwa key ma ọ bụ IP n'ụdị raw.
-   Log nnweta akụrụngwa na outbox nnyefe ezoro ezo bụ ókè ọrụ
-   dị iche iche.
-3. OmniRoute anaghị eziga prompt, response, mkparịta ụka, credential provider, traffic model,
-   uptime, latency, ma ọ bụ nhazi provider mpaghara gaa na service Radar.
-4. A na-enyocha, validate, ma cache response ahụ na mpaghara (lee
-   [Ụdị nchekwa](#security-model)). Radar nwere kpọmkwem ụzọ netwọkụ server-side anọ:
-   `syncRadar()` maka catalog, `syncRadarReferrals()` maka referral, na
-   `syncRadarOffers()` / `syncRadarIntel()` maka offer na Intel ndị naanị supporter nwere ike inweta.
+Mgbe ọkọlọtọ na nhọrọ ịbanye nọ n'ọrụ, mmekọrịta n'akụkụ sava na-ebudata Radar feeds ndị e bipụtara site na HTTPS. Arịrịọ katalọgụ na-eji `x-omniroute-radar-schema: 2`. Ndị na-akwado onwe ha nwere ike ibipụta artifact v1 nke edebanyere aka iche maka ndị ahịa na-ewepụ schema header.
 
-**Supporter key** bụ token Bearer nke bụ nhọrọ (`radar_settings.supporter_key`)
-nke na-enye service feed ohere ikpebi tier ọ ga-enye (lee
-[Tier](#tiers-community-and-live)). A na-eme ihe ndị a na ya:
+Ọrụ feed na-ahụ source IP. Ọ bụrụ na ị nye ikike [imeghe kpakpando](#star-unlock), OmniRoute na-eziga GitHub token na Radar naanị iji nyochaa kpakpando ahụ. Ọ na-eziga pass echekwara, nke nwere GitHub user ID na login gị, na mmekọrịta katalọgụ, promotions, offers, ma ọ bụ Intel ọ bụla. Arịrịọ ahụike na referrals anaghị ebu pass.
 
-- A na-echekwa ya **n'ụdị ezoro ezo mgbe echekwara ya** site n'otu helper AES-256-GCM `encrypt()`/`decrypt()`
-  (`src/lib/db/encryption.ts`) ndị a na-eji maka credential provider.
-- A na-edobe ya site na `POST /api/radar/settings` (`{ supporterKey: "omr_" + 40 hex chars }`) ma
-  **anaghị eweghachi ya ma ọlị** — response na-eweghachi ụdị kpuchiri ekpuchi (`omr_****abcd`).
-- Ịgbanwe ma ọ bụ ihichapụ ya na-eme ka cache catalog, referral, offer, na Intel ghara ịdị irè n'otu oge. Sync/ịgụ
-  na-esote ga-achọpụta entitlement ọhụrụ na server-side; ichekwa key anaghị eme
-  request netwọkụ n'onwe ya ma ọ bụ jiri activation key otu-ojiji.
-- A na-eziga ya na service feed dịka token Bearer na sync GET — ọ dịghị ihe ọzọ gbasara
-  key ahụ na-apụ na client.
+Mmekọrịta Radar anaghị eziga prompts, responses, conversations, provider credentials, model traffic, uptime, latency, ma ọ bụ nhazi provider nke mpaghara. OmniRoute na-enyocha nzaghachi feed ọ bụla tupu o chekwaa payload ya. Hụ [ụdị nchekwa](#security-model).
+
+Scheduler na-enyocha katalọgụ, offers ochie, na Intel ihe dị ka otu ugboro kwa ụbọchị. Maka feeds ndị a, ụdị kwekọrọ nwere ike ime ka `fetchedAt` dị ọhụrụ n'enweghị dochie payload echekwara. Referrals na promotions nwere windo ịdị ọhụrụ nke awa isii. Referrals nwekwara ike imegharị mgbe a na-agụ ha. Ịgbanyụ mmekọrịta na-ekpochapụ feed caches ndị edebanyere aka, star pass, na GitHub token. A na-echekwa mgbanwe model nke mpaghara.
 
 ---
 
-## Iwu nnweta na nchekwa ndị egosiri tupu nkwenye
+## Iwu ohere na nchekwa egosiri tupu ịnakwere
 
-Dashboard na-adịghị arụ ọrụ na-egosipụta iwu ndị a sitere na
-`src/app/(dashboard)/dashboard/radar/RadarAccessExplainer.tsx` **tupu** emee nke ọ bụla n’ime omume ịgbalite ya.
-Ọkwa nnweta izizi bụ:
-
-| Ọkwa                    | Ndị tozuru oke                                                                                            | Nnweta                                                  | Iwu mmegharị/ngwụcha oge                                                |
-| ----------------------- | --------------------------------------------------------------------------------------------------------- | ------------------------------------------------------- | ----------------------------------------------------------------------- |
-| Obodo                   | Onye ọ bụla; igodo adịghị mkpa                                                                            | Katalọgụ zuru ezu nke e ji ihe dị ka ụbọchị 30 gbuo oge | Ọ na-adị mgbe niile; enweghị inye ikike                                 |
-| Kpakpando + iso         | GitHub OAuth na-enyocha ma ị nyere ebe nchekwa ahụ kpakpando ma ị na-eso onye nwe ya                      | Otu ọgụgụ katalọgụ ozugbo, emesịa laghachi na Obodo     | Otu inye ikike n’otu nbanye; anaghị enye ya ọzọ                         |
-| Onye ntinye aka Top 10  | Ọnọdụ 1–10 na nhazi ọkwa izu kachasị ọhụrụ e mechara nke ọma                                              | Ụbọchị 365 nke nnweta ozugbo                            | A na-azọrọ ya mgbe achọrọ; ịpụ na nhazi ọkwa anaghị ebelata oge e nyere |
-| Onye ntinye aka Top 100 | Ọnọdụ 11–100 na nhazi ọkwa ahụ                                                                            | Ụbọchị 90 nke nnweta ozugbo                             | Otu iwu nzọrọ mgbe achọrọ/nke na-enye otu nsonaazụ                      |
-| Nzụta onye nkwado       | Nzụta otu ugboro maka ọnwa 6, otu afọ, ma ọ bụ ndụ niile                                                  | Katalọgụ ozugbo, onyinye ozugbo e binyere aka, na Intel | Enweghị mmegharị akpaka                                                 |
-| Onyinye ego/ikike aka   | Onyinye ego onye nwe ya nyochara ma ọ bụ ikike onye nwe ya nyere maka ọnụọgụ ụbọchị akọwapụtara/ndụ niile | Otu ikike nnweta ozugbo ahụ maka oge e nyere            | Ikike e nyochara, nke na-enye otu nsonaazụ                              |
-
-PR ndị e jikọtara, commit, na ahịrị ndị a gbanwere bụ **naanị ihe ntinye maka nhazi ọkwa**. Onye batara
-ma ọ nọghị na Top 100 agaghị enweta ikike onye ntinye aka n’agbanyeghị ọnụọgụ PR. Nzụta nwere oge
-ngwụcha, onyinye ego, oge onye ntinye aka, na ikike aka na-agbakọta site na ụbọchị ngwụcha dị ugbu a;
-ikike ndụ niile na-achịkwa nke ndị ọzọ. Mgbanwe nhazi ọkwa anaghị ewepụ ma ọ bụ belata oge e nyerela
-n’oge gara aga.
-
-Akwụkwọ ikike nke ọrụ a na-akwado bụ nke onye ahụ n’onwe ya, iwu a na-egosikwa onye ọrụ bụ otu
-nrụnye na-arụ ọrụ n’otu oge. Mbipụta a **anaghị** ekwu na o nwere mkpọchi ngwaike: mmekọrịta OSS
-anaghị amata akara pụrụ iche nke ngwaike ma ọ bụ jikwaa mgbazinye ngwaọrụ nke e ji kriptografi chebe.
-Na ntughari private-server e nyochara nke dị n’elu, mmanye e mejuputara bụ nkwado ikike yana akara
-maka nyocha aka mgbe a hụrụ otu igodo na-arụ ọrụ site na adreesị IP nke anọ dị iche n’ime awa 24.
-Akara ahụ anaghị egbochi ma ọ bụ kagbuo igodo na-akpaghị aka. Mweghachi na-akagbu ma dochie igodo
-furu efu ma na-echekwa ụbọchị ngwụcha dị ugbu a; ọ naghị ebido oge a zụtara ma ọ bụ e nyere ọzọ.
-
-A na-eji aka ahọpụta onyinye ndị dị ozugbo, ha nwekwara ike ịgbanwe ma ọ bụ gwụchaa. Ihuenyo
-nkwenye ahụ na-akọwakwa oke nzuzo kpọmkwem: a na-ebudata metadata katalọgụ/ntụnye aka e binyere
-aka; igodo ziri ezi na-emepekwa onyinye e binyere aka na Intel; igodo Bearer na metadata njikọ
-nkịtị na-erute ọrụ a na-akwado; prompts, responses, conversations, provider credentials, model
-traffic, uptime, latency, na local provider configuration anaghị eru ya.
+Dashboard na-adịghị arụ ọrụ na-egosi iwu ohere mmekọrịta na nzuzo tupu
+bọtịnụ ịnakwere. Lee [Mmeghe kpakpando](#star-unlock) maka iwu ohere nke sava feed.
+Nkwalite ndị nwere ụbọchị ngwụcha na-agwụ n'oge e depụtara na feed.
 
 ---
 
-## Otu esi enweta igodo onye nkwado
+## Ịgbalite site na mmalite ruo na njedebe na nhazi a na-eduzi
 
-Ihu ihuenyo mmalite (`/dashboard/radar`) nwere njikọ gaa n'usoro abụọ maka **inweta**
-igodo onye nkwado. Ebe nchekwa OSS n'onwe ya anaghị enye igodo, anaghị eme koodu ịkwụ ụgwọ,
-ma **ọ naghị ekwupụta ọnụahịa ma ọlị** — a na-ekpebi ma gosipụta ọnụahịa kpamkpam na
-ibe njedebe, ọ bụghị n'ebe nchekwa a (mkpebi nkọwa D14).
+1. Mepee `/dashboard/radar` wee họrọ **Debe katalọgụ ahụ ka ọ na-emelite**, ma ọ bụ nabata
+   mmelite ozugbo na `/dashboard/free-tiers`. Omume abụọ a na-echekwa nkwenye site na
+   `POST /api/radar/settings` na `{ optIn: true }`.
+2. Kwe ka ibe ahụ mekọrịta katalọgụ ahụ ma ọ bụ họrọ **Meekọrịta ugbu a**, wee gosi
+   ụdị a gosipụtara na oge nbudata. `GET /api/radar/status` nke chọrọ nkwenye na-egosi
+   nnabata isonye na ọnọdụ cache maka feed ọ bụla. `POST /api/radar/sync-all` nwere ike imegharị feed niile.
+3. Mepee `/dashboard/radar/setup?provider=<provider>` wee soro ntuziaka nhazi nke onye na-enye ọrụ ahụ. Chekwaa njikọ gị site na dashboard Providers, laghachi na Radar, wee họrọ **Nwalee njikọ**.
+4. Mepee `/dashboard/radar/combos` ozugbo njikọ ndị na-enye ọrụ dakọtara na-arụ ọrụ.
+   Nyochaa ezinụlọ a tụrụ aro ma mepụta combo.
+5. Bugharịa Radar na ibe nhazi ahụ ọzọ iji gosi na nnabata isonye, katalọgụ echekwara na cache, na njikọ onye na-enye ọrụ ahụ ka dị.
 
-- **"Abụ m onye nyere aka"** — na-emepe `RADAR_CONTRIBUTOR_CLAIM_URL` (ndabara
-  `https://radar.omniroute.online/auth/github`), usoro nkwupụta GitHub OAuth nke a na-akwado na
-  sava Radar nkeonwe. Ọ na-enyocha ọkwa izu zuru ezu kachasị ọhụrụ: Ndị Top 10 na-enweta ụbọchị 365
-  ebe ọnọdụ 11–100 na-enweta ụbọchị 90. N'èzí Top 100, ọnụọgụ PR anaghị enye ohere; kama nke ahụ,
-  usoro ahụ na-enyocha ọkwa dị iche nke star + follow a na-eji naanị otu ugboro.
-- **"Kwado ọrụ a"** — na-emepe `RADAR_SUPPORTER_PLANS_URL` (ndabara
-  `https://radar.omniroute.online/planos`), ibe a na-akwado maka nhọrọ otu ugboro nke ọnwa 6, afọ 1,
-  na nke ndụ niile. Ibe OSS ahụ ka anaghị egosi uru ego ọ bụla.
+## Njikọ panel nchịkwa nkeonwe
 
-A na-ekpebi URL abụọ ahụ n'akụkụ sava (`src/lib/radar/links.ts`, otu usoro env-override
-dị ka `RADAR_FEED_URL`) ma ziga ha na dashboard site na nzaghachi
-`GET /api/radar/settings` dị ugbu a (`contributorClaimUrl`, `supporterPlansUrl`) — kọmpọnentị
-ahịa anaghị agụ `process.env` n'onwe ya.
+`RADAR_ADMIN_URL` na-agbakwunye **Radar Admin ↗** n’ụzọ nhọrọ ozugbo n’azụ ihe Radar onye ọrụ na-ahụ
+na ngalaba sidebar Ọnụ ahịa. O nweghị uru ndabara kpachapụrụ anya: mgbe agbanwebeghị variable ahụ ma ọ bụ na ọ bụghị nke ziri ezi, sidebar static, palette iwu, na ihuenyo nhazi sidebar enweghị ihe nchịkwa ma ọ bụ URL nkeonwe.
 
-| Var                           | Ebumnuche                                                                                     |
-| ----------------------------- | --------------------------------------------------------------------------------------------- |
-| `RADAR_CONTRIBUTOR_CLAIM_URL` | Na-edochi URL nkwupụta onye nyere aka (ndabara `https://radar.omniroute.online/auth/github`). |
-| `RADAR_SUPPORTER_PLANS_URL`   | Na-edochi URL atụmatụ onye nkwado (ndabara `https://radar.omniroute.online/planos`).          |
+A na-edozi uru ahụ n’akụkụ sava ma zigara ya site na nzaghachi
+`GET /api/settings` nke ejiri njirimara njikwa nweta, naanị nye nnọkọ dashboard a kwadoro, ma ọ bụ nye onye nwe loopback a tụkwasịrị obi n’oge bootstrap mpaghara na-enweghị nbanye. Nyocha CLI, ọrụ ime, na API key nwere njirimara manage-scope anaghị enweta ya. Ihe nchọgharị ahụ na-enyochakwa nzaghachi ahụ ọzọ tupu o mepụta njikọ mpụga, nke na-eji `noopener noreferrer` mepee.
 
-### Iweghachite igodo onye nkwado furu efu
-
-Ebe mbata mgbake nke ọrụ a na-akwado bụ `https://radar.omniroute.online/recover`; e nwekwara
-njikọ ya na ibe atụmatụ. Mgbake ka na-adị kpamkpam n'èzí ahịa OSS n'ihi na nrụnye mpaghara
-anaghị enweta e-mail onye zụrụ ihe/onye nyere aka, ọ pụghịkwa iji ntọala ezoro ezo wughachi igodo
-raw.
-
-1. Nyefee e-mail ejikọtara na igodo ahụ. Ọrụ ahụ na-eweghachi otu ibe nnabata ahụ ma ikike a pụrụ
-   iweghachite ọ̀ dị ma ọ bụ na ọ dịghị, ka fọm ahụ ghara ịdepụta akaụntụ.
-2. Ọ bụrụ na o tozuru, worker nnyefe ahụ na-eziga njikọ dị mkpụmkpụ ndụ nke a na-eji otu ugboro. Imepe ya
-   na-ebuga token ahụ ozugbo n'ime kuki `HttpOnly`/`Secure` ezoro ezo nwa oge ma bugharịa gaa na URL
-   `/recover` dị ọcha; ibe ahụ enweghị token, e-mail, igodo ochie, ma ọ bụ igodo nnọchi.
-3. Kwenye na nkagbu ahụ. Ọrụ nkeonwe ahụ na-akagbu igodo gara aga, mepụta nnọchi nwere
-   otu atụmatụ/oge ngwụcha, ma tinye ya n'ahịrị maka e-mail n'ime otu transaction. A naghị
-   eweghachite nnọchi ahụ na ihe nchọgharị.
-4. Tapawa nnọchi ahụ n'ime `/dashboard/radar`. Igodo ochie ahụ ga-agbadarịrị bụrụ `community`; nnọchi
-   ahụ ga-emepụta mmekọrịta `live` ekwenyesiri ike. Imepe otu njikọ mgbake ahụ ọzọ ga-adarịrị
-   site na nzaghachi izugbe nke na-ekwu na ọ baghị uru/agwụla oge.
-
-Ụzọ mgbake a na-akwado na worker ozi nwere ike ịdị na koodu ma ka ghara ịdị na otu
-deployment. Akpọla usoro ahụ nke dị njikere maka production ruo mgbe etinyere sava ahụ, hazie
-onye na-enye nnyefe ya na onye nnata a na-achịkwa, ma nwalee njikọ otu-ojiji ahụ n'uju.
-
-Ozugbo onye ọbịa nwere igodo (`omr_` + mkpụrụedemede hex 40), ihuenyo mmalite
-(`src/app/(dashboard)/dashboard/radar/page.tsx`) nwere oghere ntinye tapawa-igodo dị ka ụzọ
-bụ isi: ịtapawa igodo na izipu ya na-eziga `POST /api/radar/settings`
-(`{ optIn: true, supporterKey }`) n'otu oku — ịtapawa igodo na-edobe ya ma na-ahọrọ isonye,
-na-emepe ihuenyo ahụ. A na-ebu ụzọ enyocha usoro ahụ (`omr_` + mkpụrụedemede hex 40) n'akụkụ ahịa
-site na enyemaka `isValidSupporterKeyFormat()` a na-ekekọrịta (`src/lib/radar/supporterKey.ts`)
-dị ka ihe na-eme ka UX dị mma; schema Zod nke sava ahụ bụ nyocha nwere ikike n'ụzọ ọ bụla. Ozugbo
-edobere igodo, ihuenyo mmalite na-egosi ụdị ezoro akụkụ ya (`supporterKeyMasked` sitere na
-`GET /api/radar/settings`) kama oghere ntinye efu, yana njikwa "gbanwee igodo" iji
-tapawa nke ọhụrụ — a naghị egosipụta igodo raw ahụ ọzọ. Bọtịnụ nkwupụta/atụmatụ abụọ dị n'elu
-ka bụ ụzọ isi _nweta_ igodo na mbụ; oghere ntinye a bụ ebe onye njikwa
-nwere otu ugbua na-eme ka ọ rụọ ọrụ.
-
-### Mmalite site na nsọtụ ruo na nsọtụ na nhazi a na-eduzi
-
-Ọrụ feed nkeonwe na ahịa OSS a nwere ókè e mere ka ọ dị warara: ọrụ ahụ
-na-enye ma na-akwado igodo onye nkwado, ebe nrụnye OmniRoute mpaghara na-ezobe igodo ahụ,
-na-emekọrịta artifacts ndị e binyere aka n'akụkụ sava, ma na-eduzi nhazi provider. Usoro nkwado enyere aka bụ:
-
-1. Nweta igodo e nyere ọhụrụ ma ọ bụ nke eweghachiri site na nkwupụta onye nyere aka, plans/checkout, usoro
-   mgbake, ma ọ bụ n'aka onye ọrụ sava nkeonwe nwere ikike. Etinyela igodo ahụ n'onwe ya n'ime ndekọ,
-   nseta ihuenyo, nkwupụta nsogbu, ma ọ bụ arụmụka ahịrị-iwu.
-2. Gbanyụọ ọkọlọtọ njirimara `RADAR_ENABLED` na nrụnye OmniRoute dị n'ime mpaghara. Nke a na-eme ka UI
-   pụta, mana ọ gaghị arụ ọrụ na netwọkụ ruo mgbe echekwara nkwenye ịbanye dị iche.
-3. Mepee `/dashboard/radar`, mado igodo ahụ, wee mee ka ọ rụọ ọrụ. Ihe nchọgharị ahụ na-eziga otu
-   `POST /api/radar/settings` mpaghara nwere `{ optIn: true, supporterKey }`; a na-ezochi igodo ahụ na mpaghara,
-   nzaghachi ahụ nwekwara naanị `omr_****<last4>`.
-4. Hapụ ihuenyo mbido ọrụ ka ọ mee mmekọrịta katalọgụ ya, ma ọ bụ họrọ **Mekọrịta ugbu a**. Kwenye na ibe ahụ
-   na-egosi `live`, ụdị ndepụta ozi, na oge nnweta. Maka nyocha mpaghara nwere nkwenye njirimara,
-   `GET /api/radar/status` na-akọ nkwenye ịbanye/ọnụnọ igodo na ọnọdụ nchekwa nwa oge anọ ahụ n'eweghachighị
-   igodo ahụ. `POST /api/radar/sync-all` nwere ike imelite katalọgụ, ntụnye, onyinye, na Intel n'ụzọ doro anya.
-5. Mepee `/dashboard/radar/setup?provider=<provider>`. Soro URL nzere nke onye na-enye ọrụ nwe,
-   họrọ **Tinye igodo API**, chekwaa site na fọm onye na-enye ọrụ n'ezie, laghachi na ntuziaka ahụ, wee mee
-   **Nwalee njikọ**. Ntuziaka ahụ na-eji ụzọ `/api/providers` na
-   `/api/providers/<connection-id>/test` ndị nkịtị; ọ naghị emepụta nzere Radar ọzọ yiri ya.
-6. Mepee `/dashboard/radar/combos` mgbe opekata mpe njikọ ndị na-enye ọrụ abụọ dakọtara nọ n'ọrụ.
-   Nyochaa ezinụlọ a tụrụ aro ma mepụta ngwakọta ahụ site na API ngwakọta dị adị. Onyinye na
-   Intel ka bụ nchekwa nwa oge bịanyere aka, nke `live` naanị, a pụkwara ịlele ha n'ibe Radar pụrụ iche nke ha.
-7. Bugharịa `/dashboard/radar` na ibe ntọlite ọzọ. Nkwenye ịbanye, ọnọdụ igodo ezoro akụkụ ya, nchekwa nwa oge a kwadoro, njikọ
-   onye na-enye ọrụ echekwara, na omume nnwale ga-anọgide mgbe e bugharịchara ibe ahụ. Dekọọ ihe akaebe naanị mgbe
-   igodo ahụ n'onwe ya na nzere onye na-enye ọrụ anaghịzi apụta.
-
-Ichekwa igodo abụghị n'onwe ya ihe akaebe nke ikike `live`. Ihe akaebe ahụ bụ njikọta nke nsonaazụ
-`GET /v1/license/check` nke ọrụ nkeonwe, ọkwa `live` nke katalọgụ OSS na-enye, nchekwa nwa oge bịanyere aka
-nke a kwadoro, na usoro njikọ/nnwale onye na-enye ọrụ n'ezie. Igodo na-adịghị irè, kubie ume, ma ọ bụ nke a kagburu
-na-eme ka katalọgụ laghachi na `community` n'enweghị nsogbu; a gaghị akọ ya dịka nkwado igodo `live` gara nke ọma.
-
-### Njikọ panel nchịkwa nkeonwe
-
-`RADAR_ADMIN_URL` nwere ike ịgbakwunye **Nchịkwa Radar ↗** ozugbo n'azụ ihe Radar nke onye ọrụ na-ahụ
-n'akụkụ Costs nke ogwe akụkụ. E kpachaara anya ghara inye ya uru ndabara: mgbe edoghị mgbanwe ahụ
-ma ọ bụ mgbe ọ na-adịghị irè, ogwe akụkụ kwụ otu ebe, palet iwu, na ihuenyo nhazi ogwe akụkụ enweghị
-ihe nchịkwa ma ọ bụ URL nkeonwe ọ bụla.
-
-A na-ekpebi uru ahụ n'akụkụ sava ma zipụ ya site na nzaghachi `GET /api/settings`
-nke njikwa kwadoro njirimara, naanị gaa na nnọkọ dashboard akwadoro njirimara, ma ọ bụ nye onye nwe
-loopback a tụkwasịrị obi n'oge mbido mpaghara na-enweghị nbanye. Nkwado njirimara CLI, ọrụ-ime, na igodo API
-nwere oke manage anaghị enweta ya. Ihe nchọgharị ahụ na-enyocha nzaghachi ahụ ọzọ tupu o mepụta
-njikọ mpụga ahụ, nke na-eji `noopener noreferrer` emeghe.
-
-Jiri URL ọwara HTTPS/tailnet na-enweghị nzere. A na-anabata HTTP nkịtị naanị maka ntụgharị SSH loopback
-dịka `http://127.0.0.1:9351`; usoro ndị ọzọ, nzere agbakwunyere, URL ndị ezighi ezi, na
-ebe HTTP dị anya na-emechi n'enweghị nsogbu ma mee ka ngagharị ghara ịrụ ọrụ.
+Jiri URL HTTPS nke tunnel/tailnet na-enweghị nzere nbanye. A na-anabata HTTP nkịtị naanị maka SSH forward nke loopback dị ka `http://127.0.0.1:9351`; atụmatụ ndị ọzọ, nzere nbanye etinyere n’ime URL, URL ndị mebiri emebi, na ebe HTTP dịpụrụ adịpụ na-ada n’ụzọ echekwara, na-ahapụ igodo igodo na-enweghị ọrụ.
 
 ---
 
 ## Ụdị nchekwa
 
-### Mbinye aka Ed25519 n'elu baitị ndị ahụ kpọmkwem
+### Ed25519 mbinye aka karịrị bytes kpọmkwem
 
-E ji Ed25519 binye aka na payload nke feed ahụ. `verifyFeedBytes()`
-(`src/lib/radar/verify.ts`) na-enyocha mbinye aka ahụ n'elu **baitị nzaghachi ndị ahụ kpọmkwem**
-a natara site na netwọkụ — a naghị emegharị payload ahụ ka ọ bụrụ usoro ọzọ tupu nyocha, ya mere
-ịtụgharị koodu ya n'otu baitị n'otu baitị agaghị enwe ike ime ka nyocha mbinye aka ghara ịdị ire ma ọ bụ gafee ya
-na nzuzo. Ọdịda nyocha (`invalid_signature`) na-akwụsị sync tupu e nwee ike
-ịtụgharị payload ahụ ma ọ bụ chekwaa ya na cache.
+Eji Ed25519 bịanyere aka n'ịkwụ ụgwọ nri. `verifyFeedBytes()` (`src/lib/radar/verify.ts`) na-enyocha mbinye aka n'elu** kpọmkwem nzaghachi bytes** enwetara n'elu waya — ụgwọ a na-akwụghị emegharị ọzọ tupu nkwenye, ya mere ntinye ntinye byte-for-byte enweghị ike imebi ma ọ bụ gafere nlele mbinye aka. Ọdịda nkwenye (`invalid_signature`) na-ewepụ mmekọrịta tupu atụgharị ma ọ bụ chekwaa ụgwọ ọrụ.
 
-### Igodo ọha akwadoro + ntụgharị igodo
+### Ntugharị igodo ọha +
 
-A kwadoro igodo ọha e ji enyocha ihe na `src/lib/radar/pinnedKeys.ts`
-(`PINNED_FEED_PUBLIC_KEYS`), nke bụ array ka e nwee ike ịgbakwunye igodo ọhụrụ n'ihu tupu
-ntụgharị igodo, ebe feed ochie dị na cache nke e ji igodo gara aga binye aka ka na-adị ire ruo mgbe
-emegharịrị sync.
+Akọnyere igodo ọha na-egosi na `src/lib/radar/pinnedKeys.ts` (`PINNED_FEED_PUBLIC_KEYS`). Igodo nke na-abịanye aka taa na-abịa na mbụ, yana igodo nchekwa na-anọghị n'ịntanetị ka etinyerela ya, ya mere ntụgharị anaghị echere mwepụta onye ahịa. Nri na-achọpụta mgbe igodo ọ bụla etinyere na-anabata mbinye aka ya. Na ntụgharị, igodo mbinye aka ọhụrụ na-aga n'ihu, nke ochie na-anọkwa ruo mgbe edebanyela aha faịlụ ọ bụla echekwara. `RADAR_FEED_PUBKEY` na-edochi usoro niile, yabụ ndụdụ anaghị eketa igodo idobere.
 
-### Ndochi env ndị dị mma maka fork
+### Fork-friendly env na-emebi
 
-Env vars abụọ na-enye fork na ndị na-akwado sistemụ n'onwe ha ohere iduzi client gaa na feed nke ha kama
-ọrụ OmniRoute ndabara — lee
-[Otu esi akwado feed n'onwe gị](#how-to-self-host-a-feed) n'okpuru:
+Abụọ env vars ka ndụdụ na ndị na-akwado onwe ha tụọ onye ahịa aka na nri nke ha kama ị na-eme OmniRoute ọrụ — na-adịghị mma, lee [Otu esi enweta nri](#how-to-self-host-a-feed) n'okpuru:
 
-| Var                 | Ebumnuche                                                                                                       |
-| ------------------- | --------------------------------------------------------------------------------------------------------------- |
-| `RADAR_FEED_URL`    | Na-edochi URL ntọala nke feed (ndabara `https://radar.omniroute.online`).                                       |
-| `RADAR_FEED_PUBKEY` | Na-edochi igodo ọha akwadoro (base64-DER SPKI ma ọ bụ PEM), ma jiri otu igodo a dochie array arụnyere n'ime ya. |
+| Var                 | Ebumnuche                                                                                                 |
+| ------------------- | --------------------------------------------------------------------------------------------------------- |
+| `RADAR_FEED_URL`    | Na-ekpochapụ ntọala ndepụta URL ( `https://radar.omniroute.online` ndabara).                              |
+| `RADAR_FEED_PUBKEY` | Na-ewepụ igodo ọha etinyere (base64-DER SPKI ma ọ bụ PEM), jiri otu igodo dochie usoro arụnyere n'ime ya. |
 
-### Oke ụdị kacha ala
+### Ala ụdị
 
-`syncRadar()` na-ajụ feed ebudatara ma ọ bụrụ na `version` ya abụghị nke ọhụrụ karịa
-ụdị dị ugbu a na cache (`compareVersions()`, ntụnyere `YYYY.MM.DD.n` nwere ntụpọ) —
-`{ status: "stale" }`. Nke a na-egbochi endpoint feed e mebiri ma ọ bụ ahaziri n'ụzọ na-ezighi ezi
-ịweghachi client na payload ochie nke e ji mbinye aka dị iche binye.
+`syncRadar()` tụnyere `version` bịanyere aka na ya nke katalọgụ ebudatara na ụdị nke echekwara. `compareVersions()` na-agụ `YYYY.MM.DD.n` otu akụrụngwa n'otu oge. Ụdị dị elu na-anọchi cache. Ụdị nke ochie ma ọ bụ nha nha na-eweghachi `{ status: "stale" }` na ugwo echekwara na-anọ. Nke ahụ na-eme ka njedebe ndepụta nri mebiri emebi ma ọ bụ ahaziri ezighi ezi ka ọ ghara ibugharị onye ahịa azụ na ibu ọrụ ochie. Ụdị nhata nke nwere otu ọkwa ka na-emelite `fetchedAt`.
 
-### Ụbọchị abụọ, na ihe mere e ji echekwa ha abụọ
+Okwu ndakọrịta abụọ na-edochi cache na ma ọ bụ n'okpuru ala:
 
-Feed dị na cache nwere ụbọchị abụọ dị iche iche, na igbochi mgbagwoju anya n'etiti ha bụ isi ihe mere e ji
-echekwa ha abụọ:
+- Otu katalọgụ rụrụ dị ka `community` na-edochi katalọgụ `live` echekwara, ọbụlagodi mgbe ụdị ya toro.
+- Katalọgụ schema v2 na-eji otu ụdị ahụ dochie katalọgụ schema schema v1 echekwara ma rụọ ọrụ ọkwa.
 
-| Field         | Ebe o si abịa               | Ihe ọ na-aza                  |
-| ------------- | --------------------------- | ----------------------------- |
-| `generatedAt` | body nke feed e binyere aka | afọ ole **data** ahụ dị       |
-| `fetchedAt`   | elekere nke nrụnye a        | mgbe nrụnye a **budatara** ya |
+### Ụbọchị abụọ, na ihe kpatara edobere ha abụọ
 
-Feed e budatara nkeji ole na ole gara aga nwere ike ịnwe ọnụ ọgụgụ ndị dị izu ole na ole, ya mere naanị `fetchedAt` enweghị ike
-ịgwa onye na-ahụ maka ya ma overlay ahụ ọ dị ọhụrụ karịa baseline ọ dị n'elu ya. A na-
-echekwa ha abụọ na `radar_feed_cache`, `getRadarCatalog().meta` na-eweghachi ha, ma
-`GET /api/radar/status` na-akọ ha iche iche. Row e tinyere na cache tupu column `generated_at`
-adị (migration 163) na-alọghachi dị ka `null` — ihe a na-amaghị na-anọgide bụrụ ihe a na-amaghị kama
-iji oge e budatara ya dochie ya. `radar_referrals_cache` echekwala `generated_at` nke ya kemgbe
-migration 142.
+Ndepụta nke echekwara na-ebu ụbọchị abụọ dị iche iche, na mgbagwoju anya ha bụ isi ihe na-edobe ha abụọ:
 
-Oke ụdị kacha ala dị n'elu na-atụnyere `version`, ọ bụghị ụbọchị nke ọ bụla n'ime ha.
+| Ubi           | Site na         | Azịza ya                           |
+| ------------- | --------------- | ---------------------------------- |
+| `generatedAt` | ahụ nri aka aka | afọ ole na** data** bụ             |
+| `fetchedAt`   | elekere wụnye a | mgbe wụnye a ikpeazụ kwadoro cache |
 
-Oghere abụọ ka dị, ma ha abụọ bụ nke e kpachapụrụ anya hapụ: dashboard ahụ ka na-egosi naanị `Last fetched`, ya mere ịgụ
-ụbọchị build n'ebe ahụ chọrọ label ọhụrụ (yana ndenye locale 41 ya); cache nke offers na intel
-anaghị echekwa ụbọchị build ma ọlị, n'agbanyeghị na schema feed ha nwere otu — ya mere `GET
-/api/radar/status` anaghị etinye field ahụ maka ha abụọ kama ịkọ `null`
-nke a ga-agụ dị ka "amaghị".
+Nri ewepụtara nkeji ole na ole gara aga nwere ike iburu ọnụọgụ izu ole na ole, yabụ `fetchedAt` naanị enweghị ike ịgwa onye ọrụ ma mkpuchi ahụ ọ dị ọhụrụ karịa ntọala ọ na-anọdụ na ya. Ha abụọ nọgidere na `radar_feed_cache`, nke `getRadarCatalog().meta` weghachiri , ma `GET /api/radar/status` kọwapụta ya iche. Ahịrị echekwara tupu kọlụm `generated_at` adị (mbugharị 163) na-agụ azụ ka `null` — amaghị ama na-anọ na-amaghị kama ịgbazinye oge mbubata. `radar_referrals_cache` edebewo `generated_at` nke ya kemgbe mbughari 142.
 
-### Nnyocha schema
+Ala ụdị n'elu na-atụnyere `version`, ọ bụghị ụbọchị ọ bụla.
 
-A na-atụgharị ma na-enyocha baitị ndị ebudatara megide `RadarFeedSchema`
-(`src/lib/radar/feedSchema.ts`, schema Zod) **mgbe** enyochachara mbinye aka. Ekwekọghị
-schema na-eweghachi `{ status: "invalid_schema" }`, a hapụkwa cache ahụ
-n'emetụghị ya aka. A na-akpachapụ anya enyocha payload dị na cache ọzọ kwa oge a na-agụ ya
-(`getRadarCatalog()`) — row cache mebiri emebi ma ọ bụ nke e ji aka dezie na-alaghachi na
-baseline kama inye ya.
+Dashboard na-egosi `Last fetched`. Onyinye na cache Intel na-echekwa naanị `fetchedAt`, yabụ ntinye ha na `GET /api/radar/status` hapụ `generatedAt`.
 
-### Oke nha nzaghachi (10 MB)
+### Nkwado atụmatụ
 
-`syncRadar()` na-etinye **oke siri ike nke 10 MB** n'ahụ nzaghachi feed — feed e binyere
-aka bụ akwụkwọ JSON nke nha ya dị na KB, ya mere ihe ọ bụla gafere nke a na-egosi `RADAR_FEED_URL`
-a haziri n'ụzọ na-ezighi ezi ma ọ bụ nke nwere ebumnuche ọjọọ (ma ọ bụ upstream na-enye ihe mkpofu), ọ bụghị catalog ziri ezi.
-A na-eme mmanye a n'ọkwa abụọ:
+A na-atụgharị bytes ebudatara ma kwado ya megide `RadarFeedSchema` (`src/lib/radar/feedSchema.ts`, a Zod schema)** emechaa** nkwenye mbinye aka. Esemokwu na-adaghị adaba na-alaghachi `{ status: "invalid_schema" }` wee hapụ cache ahụ emetụghị ya. A na-emeghachikwa ụgwọ ịkwụ ụgwọ echekwara ọzọ na agụmakwụkwọ ọ bụla (`getRadarCatalog()`) — ahiri cache mebiri emebi ma ọ bụ aka dezie na-adaghachi na ntọala ntọala kama ịbụ ozi.
 
-1. Nnyocha preflight nke `Content-Length` na-awụpụ ịgụ body ahụ kpamkpam mgbe
-   header ekwuola uru karịrị oke ahụ.
-2. Nnyocha ngụkọta na-aga n'ihu mgbe a na-agụ body ahụ na-amanye oke ahụ ọbụna mgbe
-   `Content-Length` adịghị ma ọ bụ na-ekwu nha dị ala karịa nke bụ eziokwu — anaghị atụkwasị
-   naanị header obi. Ijikọta chunk ndị a chịkọbara na-echekwa baitị ndị ahụ kpọmkwem
-   achọrọ maka nyocha mbinye aka Ed25519 e mesịrị.
+### Nha nzaghachi (10 MB)
 
-Ịgafe oke ahụ na-eweghachi `{ status: "too_large" }` ma hapụ cache ahụ n'emetụghị ya aka,
-na-agbaso otu usoro anaghị emebi ihe dịka ọdịda sync ndị ọzọ niile
-(`invalid_signature`, `invalid_schema`, `stale`).
+`syncRadar()` na-amanye a** 10 MB okpu siri ike** na usoro nzaghachi — ndepụta a bịanyere aka na ya bụ akwụkwọ JSON nke KB, yabụ ihe ọ bụla gafere isi ihe a na `RADAR_FEED_URL` na-ezighi ezi ma ọ bụ nke na-emegide (ma ọ bụ ihe mgbago na-enye ihe mkpofu), ọ bụghị katalọgụ ziri ezi. Mmanye bụ akụkụ abụọ:
+
+1. Nlele nlele mbụ `Content-Length` na-amali agụ ahụ kpamkpam mgbe nkụnye eji isi mee ekwuputala uru karịa okpu.
+2. Nlele na-agba ọsọ-ngụkọta mgbe ị na-agụ ahụ na-amanye okpu ọbụlagodi mgbe `Content-Length` na-anọghị ma ọ bụ na-eleda n'ezie nha — onye nkụnye eji isi mee enweghị ntụkwasị obi n'onwe ya. Ịmekọ ọnụ ahịa chịkọbara na-echekwa kpọmkwem bytes chọrọ maka nlele mbinye aka Ed25519 ma emesịa.
+
+Ịgafe okpu ahụ na-alaghachi `{ status: "too_large" }` wee hapụ cache ahụ emetụghị ya, na-agbaso otu ụkpụrụ na-adịghị emebi emebi dị ka ọdịda mmekọrịta ọ bụla (`invalid_signature`, `invalid_schema`, `stale`).
+
+---
+
+## Nkwekọrịta nnabata na ndepụta
+
+Onye nnabata Radar gọọmentị bụ saịtị kwụ ọtọ. Ọ na-ebipụta faịlụ JSON bịanyere aka n'akwụkwọ ọ nweghị mkpebi ọ bụla gbasara ọdịnaya ha. OmniRoute na-enyocha mbinye aka Ed25519 n'elu baiti nzaghachi ziri ezi tupu ya atụgharị ma ọ bụ chekwaa ndepụta. Hụ [ụdị nchekwa](#security-model).
+
+Onye nnabata na-aza arịrịọ ndị a. Naanị katalọgụ ka achọrọ.
+
+| Arịrịọ                      | Ihe OmniRoute na-agụ                                                 |
+| --------------------------- | -------------------------------------------------------------------- |
+| `GET /v1/catalog/latest`    | Katalọgụ ihe nlere efu bịanyere aka na ya.                           |
+| `GET /v1/referrals/latest`  | Ntụgharị aka ntinye aka na-eri nri.                                  |
+| `GET /v1/promotions/latest` | Ntinye nkwalite mbinye aka.                                          |
+| `GET /v1/offers/latest`     | Ihe nketa mbinye aka na-enye nri.                                    |
+| `GET /v1/intel/latest`      | Nri Intel bịanyere aka na ya.                                        |
+| `GET /health`               | Ọnọdụ ọnụ ụzọ kpakpando na `starGate`. Ebinyeghi aka na nzaghachi a. |
+
+Nkwekọrịta ahụ na-eji nkụnye eji isi mee atọ.
+
+| nkụnye eji isi mee           | Ntuziaka        | Nkwekọrịta                                                                                  |
+| ---------------------------- | --------------- | ------------------------------------------------------------------------------------------- |
+| `x-omniroute-feed-signature` | Nzaghachi       | Base64 Ed25519 mbinye aka nke kpọmkwem bytes ahụ, na ndepụta ọ bụla bịanyere aka na ya.     |
+| `x-omniroute-feed-tier`      | Nzaghachi       | Akara ndakọrịta. Hụ [Tiers](#tiers-community-and-live).                                     |
+| `x-omniroute-radar-schema`   | Arịrịọ katalọgụ | OmniRoute na-eziga `2`. Onye ọrụ gọọmentị na-arụ otu faịlụ schema v2 ma ọ bụ na-enweghị ya. |
+
+### Ụdị na mbipụta akwụkwọ
+
+Onye mbipụta akwụkwọ gọọmentị na-enweta katalọgụ `version` site na nkeji UTC nke mbipụta. Usoro a bụ `YYYY.MM.DD.n`, ebe `n` bụ 100 gbakwunyere nkeji gafere kemgbe etiti abalị UTC. Nkeji na-esote na-enye ụdị dị elu, yabụ mbipụta ọ bụla na-agafe [n'ala mbipute](#version-floor) ọbụlagodi mgbe data katalọgụ agbanwebeghị. Onye nnabata gọọmentị na-ebipụta opekata mpe otu ugboro n'ụbọchị.
+
+Mgbe ịbanyechara, OmniRoute na-enyocha afọ nke cache ya kwa elekere. Ọ na-ebudata katalọgụ, ihe nketa na Intel ọzọ mgbe awa 24 gachara. Ntuziaka na nkwalite nwere windo elekere isii.
+
+### Oghere katalọgụ mgbakwunye
+
+`totals.rowSum`, `totals.socialGatedTokensPerMonth` na `priceReference` bụ mgbakwunye nhọrọ na katalọgụ. Ọ bụrụ na otu n'ime ha adaghị nkwado, onye ahịa na-ewere ya dị ka anọghị ya ma ka na-anabata ndepụta. `priceReference` bụ ihe nwere ọnụọgụ abụọ dị mma, `yearlyUsd` na `lifetimeUsd`, yana ụbọchị `checkedAt` n'ụdị `YYYY-MM-DD`.
+
+### Ahịrị nwere ọnụ ụzọ ámá
+
+Onye mbipụta akwụkwọ gọọmentị na-enye ahịrị katalọgụ nke depụtara `gates` a `budget.kind` nke `rate_only`, nke na-enweghị oke oke kwa ọnwa. Mgbe amaara oke oghere, ahịrị ahụ na-ebu ya iche na `gatedTokensPerMonth`, yana nhọrọ `gatedPoolId`. OmniRoute na-eji ego ahụ naanị mgbe ahịrị nwere ọnụ ụzọ na-abụghị `new-accounts-only`.
 
 ---
 
 ## Ọkwa: `community` na `live`
 
-Schema feed ahụ nwere field `tier: "community" | "live"`, nke ọrụ feed na-ekpebi **n'akụkụ sava**
-dabere na arịrịọ ahụ (ma supporter key dị nakwa ma ọ bụ nke ziri ezi)
-— client anaghị ekpebi ọkwa nke ya mgbe ọ bụla.
+Onye nnabata ahụ kwụ ọtọ na-ebipụta otu faịlụ bịanyere aka n'akwụkwọ ọ bụla. Onye ahịa ọ bụla nwere ike iweta ndepụta na-enweta otu ọdịnaya. Ọkwa ahụ bụ akara ndakọrịta. Onye ọbịa na-eziga `community` na katalọgụ na ntinye aka, yana `live` nwere nkwalite, ihe nketa na Intel. Atụmatụ katalọgụ ka na-anabata ụkpụrụ abụọ a.
 
-- **`community`** — katalọgụ efu nke na-anọ ihe dịka ụbọchị 30 n'azụ data
-  kachasị ọhụrụ. Nke a bụ ihe arịrịọ na-enweghị nyocha njirimara ma ọ bụ nke nwere key na-ezighi ezi na-enweta.
-- **`live`** — katalọgụ kachasị ọhụrụ, nke a na-enye arịrịọ ndị nwere supporter
-  key ziri ezi.
+Site na mmanye mmanye kpakpando na-arụsi ọrụ ike, arịrịọ maka ndepụta nke kpakpando ga-achọ ngafe ziri ezi. Ọ bụrụ na ọrụ a jụrụ arịrịọ maka enweghị ngafe ziri ezi, mmekọrịta nwere ike weghachi `star_required` ma debe cache dị ugbu a.
 
-**Supporter key na-ezighi ezi ma ọ bụ nke kubiela na-adaghachi na `community` — ọ naghị abụ
-njehie mgbe ọ bụla.** Ụzọ sync ahụ na-ekewa naanị ọdịda signature/schema/version (ha niile
-nwere ike idozi, ha niile anaghị ebute mmebi na state echekwara) na `{ status:
-"updated", version, tier }` gara nke ọma. Enweghị ụzọ njehie pụrụ iche maka ọkwa nke client kwesịrị
-ijikwa.
+### Kedu ka OmniRoute si agụ ọkwa ozi
 
-### Ọkwa e nyere na-abịa site na response header, ọ bụghị signed body
+Ọkwa ozi sitere na isi nzaghachi `x-omniroute-feed-tier`. Na onye ọrụ gọọmentị, òtù katalọgụ bịanyere aka na ya kwuru `live` na nkụnye eji isi mee na-ekwu `community`. OmniRoute tụkwasịrị obi nkụnye eji isi mee.
 
-Field `tier` nke **body** feed e tinyere mbinye aka na ya na-abụ `"live"` mgbe niile — ọrụ feed na-ezipụ
-**artifact abụọ e tinyere mbinye aka na ha maka version ọ bụla**: live gụnyere campaign ndị dị ugbu a ebe community
-na-ewepụ ha. A na-etinye mbinye aka na artifact ọ bụla dabere kpọmkwem na bytes nke ya. Body ahụ ka
-anaghị arụ ọrụ dịka mkpebi ikike; ọkwa ahọpụtara n'ezie maka arịrịọ dị
-na **response header `x-omniroute-feed-tier`**, nke a na-ekpebi n'akụkụ sava site na
-key `Authorization` nke arịrịọ ahụ.
+Maka katalọgụ na ntụnye aka, `parseServedTierHeader()` na-anabata `community` ma ọ bụ `live`. Ọ bụrụ na nkụnye eji isi mee na-efu ma ọ bụ na-abaghị uru, onye na-agụ katalọgụ na-eji mpaghara `tier` ahụ mbinye aka na onye na-agụ akwụkwọ na-eji `community`. OmniRoute na-echekwa uru edoziziri wee gosi ya na dashboard.
 
-`syncRadar()` (`src/lib/radar/sync.ts::parseServedTierHeader()`) bụ naanị ebe
-a na-ekpebi ọkwa client kwesịrị ịtụkwasị obi:
-
-1. Jiri `RadarTierSchema` (Zod) mee parse nke `x-omniroute-feed-tier` — header na-adịghị, ma ọ bụ
-   uru na-abụghị kpọmkwem `"community"` ma ọ bụ `"live"`, ka a na-ewere dịka ihe **na-adịghị
-   adị** (a naghị atụkwasị ya obi ma tinye ya na cache/UI dịka ọ dị; nke a gụnyekwara sava feed
-   ochie ndị dị tupu e nwee header ahụ).
-2. Laghachi na field `tier` nke signed body (nke na-abụ `"live"` mgbe niile) naanị mgbe nzọụkwụ 1
-   enyeghị ihe ọ bụla.
-3. Ọkwa e kpebiri bụ nke a na-echekwa na cache ma weghachite dịka `{ status: "updated",
-version, tier }` — nke a bụ uru dashboard na-egosi, ọ bụghị field raw nke body
-   ahụ.
+Nkwalite chọrọ `live` na nkụnye eji isi mee wee weghachi `wrong_tier` maka uru ọ bụla ọzọ. Ihe nketa na-enye na Intel anaghị agụ nkụnye eji isi mee. Ha na-echekwa `live` ozugbo ha nabata nri mbinye aka.
 
 ---
 
-## Iwu njikọta overlay n'oge ọgụgụ
+## Kpakpando imeghe
 
-`applyFeed()` (`src/lib/radar/applyFeed.ts`) na-ejikọta feed dị na cache **n'elu**
-baseline static n'**oge ọgụgụ**, n'ime `getRadarCatalog()`. A naghị agbanwe array baseline
-(`FREE_MODEL_BUDGETS`) mgbe ọ bụla — a na-agbakọ `MergedEntry[]` ọhụrụ na call ọ bụla.
+`GET /health` nke nri na-akọ `starGate` na `mode` (`off` ma ọ bụ `enforce`) na `enforceAfter` (a timestamp ma ọ bụ `null`). Ịnweta na-agbanwe naanị mgbe ihe nkesa na-edozi `mode` ka ọ bụrụ `enforce` ma erutela `enforceAfter` timestamp ọ bụla. Na `enforceAfter` atọrọ na `null`, mmanye na-amalite ozugbo.
 
-Iwu anọ, dịka usoro mkpa ha si dị:
+Ozugbo mmanye malitere, mmelite katalọgụ dị ndụ, nkwalite, onyinye na Intel chọrọ kpakpando na [ebe nchekwa OmniRoute GitHub](https://github.com/cheaper-inference/OmniRoute). Ibe ọha, mkpokọta katalọgụ na usoro, ntụnye aka na ahụike nri na-emeghe na-enweghị kpakpando. Katalọgụ ntọhapụ ka dịkwa. Ntugharị, `/v1/models`, na `auto` na-eji katalọgụ ntọhapụ.
 
-1. **Feed anaghị edochi local override mgbe ọ bụla.** Maka field ọ bụla: ọ bụrụ na operator
-   ahaziela field dị na entry (`localOverrides` map, nke key ya bụ `provider:modelId`),
-   a na-amafere uru feed maka field ahụ kpọmkwem — uru operator na-emeri.
-2. **`enabled: false` na-eme ka entry ghara ịrụ ọrụ, ma na-edekọ ebe o si pụta.** Feed entry nke na-agbanyụ
-   entry na-etinye `enabled: false` na `disabledBy: "radar"` na nsonaazụ e jikọtara,
-   ka UI nwee ike ịkọwa _ihe kpatara_ entry ji si na nke dị adị ghọọ nke agbanyụrụ.
-3. **Entry onye ọrụ gbakwunyere nke na-adịghị na feed na-adịgide n'enweghị mgbanwe.** Entry ndị
-   dị naanị na baseline (ma ọ bụ ndị agbakwunyere n'ime local) ma na-enweghị feed
-   entry kwekọrọ na ha na-agafe n'enweghị mgbanwe.
-4. **A naghị eweghachi entry e tinyere tombstone mgbe ọ bụla.** Ọ bụrụ na operator hichapụla
-   entry n'ụzọ doro anya (`tombstones` set), feed ịgbakwunye `provider:modelId` ahụ ọzọ na
-   version e mesịrị anaghị eweghachi ya.
+### Nye ikike wee nyochaa
 
-A na-edobe field ndị a pụrụ idezi na tombstone n'ime
-`radar_local_model_state` (migration `153_radar_local_model_state.sql`). Adapter DB ọha
-(`src/lib/db/radar.ts`) na-atụgharị row ndị ahụ ka ha bụrụ `localOverrides` map na
-`tombstones` set nke `applyFeed()` na-eji; `getRadarCatalog()` nke production na-eburu state ahụ
-mgbe gate nke flag, cache, na schema gafesịrị. Naanị `displayName` na `enabled` ka
-operator nwere ike idezi. A pụghị ide provider/model identity, ebe feed si pụta, quota, capabilities, ToS,
-na data setup site na surface a.
+1. Họrọ** Jiri GitHub meghee** na dashboard Radar ma ọ bụ Free Tiers mgbe kaadị mkpọghe pụtara. N'ọnụ ọnụ, gbaa `omniroute radar star`.
+2. Tinye koodu egosiri na [github.com/login/device](https://github.com/login/device) wee nye ngwaọrụ ahụ ikike. Ngwa mgbaba ngwaọrụ GitHub achọghị scopes OAuth.
+3. OmniRoute na-eziga token na ihe nkesa ndepụta Radar. Rada na-enyocha kpakpando gị wee weghachi akwụkwọ ikike mbinye aka. Dashboard ahụ na-emegharị mmekọrịta mgbe nlele ahụ ga-aga nke ọma wee kwado mmekọrịta. Ọ bụrụ na Rada enweghị ike ịhụ kpakpando, kpatụ ebe nchekwa wee họrọ** Lelee ọzọ** ma ọ bụ jiri `--recheck` ka ijikwa akara ngosi echekwara.
 
-Dashboard na-enye action local anọ:
+OmniRoute na-akpọ `POST https://github.com/login/device/code` ka ọ rịọ koodu na `POST https://github.com/login/oauth/access_token` ka ọ mee ntuli aka maka akara ngosi. Rada na-ejikwa nlele-kpakpando nchekwa na sava ndepụta ya. N'oge mmekọrịta, OmniRoute na-anwa imeghari ngafe dị nso na njedebe ma ọ bụ ka ndepụta akụkọ kwuchara na ọ kubiela.
 
-- **Dezie** na-agbanwe display name local na enabled state.
-- **Tọgharịa mgbanwe local** na-ekpochapụ field abụọ ahụ a pụrụ idezi n'agbanweghị tombstone.
-- **Zoo** na-emepụta tombstone, ka mmelite feed ndị ga-abịa ghara ịmepụta row ahụ ọzọ.
-- **Weghachite** na-ewepụ tombstone; override ọ bụla e debere iche na-anọgide na-arụ ọrụ.
+### Nchekwa na mwepụ
 
-Feed `enabled: false` ka bụ safety exception: ọ na-emeri local
-`enabled: true` ochie, na-eme ka entry e jikọtara nọgide bụrụ nke agbanyụrụ, ma dekọọ `disabledBy: "radar"`.
+OmniRoute na-echekwa ngafe, akara GitHub, nbanye, na ngafe ngafe na tebụl SQLite `radar_settings`. Ọ na-ezochi ngafe na token na izu ike mgbe ahaziri `STORAGE_ENCRYPTION_KEY`. Enweghị igodo ahụ, ọ na-echekwa ha dị ka ederede doro anya. Ihe nkesa ndepụta anaghị adịgide akara ma ọ bụ gafere.
 
-Mbipụta katalọgụ na-eji `schemaVersion: 2`. `contextWindow` na nke ọ bụla n'ime `tools`, `vision`, na
-`thinking` bụ `number | null` / `boolean | null` n'onwe ha: `null` pụtara na amaghị, ebe
-`false` pụtara na isi mmalite provider gọọmentị nke D16 kwadoro kwuru n'ụzọ doro anya na capability ahụ adịghị.
-A naghị ebuli flag registry/model-spec dị n'ime OmniRoute ozugbo ka ha bụrụ eziokwu feed. Client
-ka na-anabata snapshot v1; n'ihi na builder ochie ji `false` dịka placeholder maka enweghị ihe, a na-eme ka v1 `false`
-bụrụ nke amaghị ebe v1 `true` na-anọgide bụrụ eziokwu. Schema version ndị a na-amaghị na-ajụ n'ụzọ nchekwa, ebe
-cache ikpeazụ ziri ezi ka na-adị. Model v2 ọ bụla nwere context/capability na-abụghị null ga-enwerịrị
-`metadataEvidenceUrls[]` HTTPS na-achọghị credential; ma ọ bụghị ya, validation schema ga-ada, a gaghịkwa
-edochi cache. Tebụl katalọgụ na-egosi state atọ ahụ dịka `✓`, `✕`, na `?`.
+Iji wepu ikike, mee `omniroute radar star --forget`, ma ọ bụ zipu `DELETE /api/radar/star` akwadoro na dashboard. Ha abụọ na-ekpochapụ ngafe na akara ngosi, yana nbanye na ngafe ngafe. Ịgbanyụ mmekọrịta radar na-ekpochapụkwa ha.
 
-### Combo a na-eduzi na ohere MCP
+### CLI nhọrọ
 
-Uru `familyId` ndị akwadoro na-adịgide mgbe overlay oge ọgụgụ gasịrị ma na-achịkwa module pure
-`buildRadarComboSuggestions()` (`src/lib/radar/comboSuggestions.ts`). A na-atụ aro family
-naanị mgbe ọ dịkarịa ala provider abụọ dị iche iche nwere connection na-arụ ọrụ ma na-enye model
-ID curated ahụ kpọmkwem. Model agbanyụrụ, provider anaghị arụ ọrụ, model ID na-adịghị, family nwere naanị otu,
-na alias/prefix match na-edoghị anya na-ajụ n'ụzọ nchekwa. Atụmatụ na-eji strategy `priority` dị ugbu a, na-ahazi
-budget kwa ọnwa na-emegharị emegharị kachasị ukwuu ka ọ buru ụzọ; UI na-emepụta ha naanị site na `POST /api/combos`.
+| Nhọrọ       | Omume                                                      |
+| ----------- | ---------------------------------------------------------- |
+| `--status`  | Gosi ọkwa mkpọghe dị ugbu a.                               |
+| `--forget`  | Kpochapụ ikike mpaghara.                                   |
+| `--recheck` | Jiri akara echekwara nyochaa kpakpando ahụ ọzọ.            |
+| `--json`    | Dee nsonaazụ dị ka JSON. Zipu ngwa ngwa ngwaọrụ na stderr. |
 
-UI a na-eduzi dị na `/dashboard/radar/combos`. Ọ na-agụ naanị endpoint mpaghara
-`GET /api/radar/catalog` na `GET /api/combos/builder/options`. Ọ dịghị mgbe ọ na-ebute mmekọrịta Radar,
-agụ ozi nzere nke ndị na-eweta ọrụ, ma ọ bụ dee ozugbo na nchekwa data combo.
+Jiri otu n'ime `--status`, `--forget`, ma ọ bụ `--recheck` kwa oku. Enwere ike ijikọ `--json` na nke ọ bụla n'ime ha.
 
-Ndị ahịa MCP nwere ike iji `omniroute_radar_catalog` (`read:radar`) gụọ otu ntule mpaghara ahụ. A na-enyocha
-nzacha `provider`, `familyId`, na `enabledOnly` ndị a na-ahọrọ iji mee ihe mgbe otu
-ọgụgụ `GET /api/radar/catalog` mpaghara gasịrị. Mmepụta ya e mechiri emechi gụnyere metadata katalọgụ yana onye na-eweta ọrụ/model,
-aha ngosipụta, `familyId`, oke ojiji, ikike, ọnọdụ agbanyere, mmalite, na `disabledBy`; URL nhazi,
-usoro, njikọ, adreesị ozi-e, igodo, na data ntụnye anaghị alaghachi ma ọlị. Ngwaọrụ a bụ
-naanị maka ịgụ ihe, ọ dịghịkwa mgbe ọ na-akpọ `/api/radar/sync`.
+### Ụzọ dashboard mpaghara
 
-### Ihe nrịbama mmalite
+Ụzọ ndị a chọrọ nyocha yana ọkọlọtọ `RADAR_ENABLED` enyere aka.
 
-Ndenye ọ bụla e jikọtara nwere mpaghara `origin` nke UI na-egosipụta dịka baajị:
-
-- `"baseline"` — agbanweghị ya site na katalọgụ mwepụta statik.
-- `"radar"` — feed ahụ emelitela otu mpaghara ma ọ bụ karịa.
-- `"local"` — onye nchịkwa nwere opekata mpe otu mgbanwe mpaghara na ndenye a (mgbanwe
-  mpaghara na-emeri feed mgbe niile dịka iwu 1 si dị, n'agbanyeghị ihe feed kwuru).
+| Usoro    | Ụzọ                       | Omume                                              |
+| -------- | ------------------------- | -------------------------------------------------- |
+| `POST`   | `/api/radar/star/start`   | Malite ikike ngwaọrụ wee weghachi koodu njirimara. |
+| `POST`   | `/api/radar/star/poll`    | Ntuli aka maka ikike wee nyochaa kpakpando.        |
+| `POST`   | `/api/radar/star/recheck` | Nyochaa kpakpando ahụ site na iji akara echekwara. |
+| `DELETE` | `/api/radar/star`         | Hichapụ ikike echekwara.                           |
 
 ---
 
-## Ebe ndị dị na mpaghara — ọ bụghị proxy feed ma ọlị
+## Iwu njikọta overlay n’oge ịgụ
 
-Ezinaụlọ route Radar ndị dị na mpaghara n'okpuru na-akwado UI dị n'okpuru `src/app/api/radar/`:
+`applyFeed()` (`src/lib/radar/applyFeed.ts`) na-ejikọta feed echekwara **n’elu**
+baseline static n’oge ịgụ, n’ime `getRadarCatalog()`. A naghị agbanwe baseline array
+(`FREE_MODEL_BUDGETS`) — a na-agbakọta `MergedEntry[]` ọhụrụ na oku ọ bụla.
 
-| Route                          | Method | Ebumnuche                                                                                                                                               |
-| ------------------------------ | ------ | ------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `/api/radar/catalog`           | GET    | Na-eweghachi catalog ejikọtara ọnụ (`getRadarCatalog()`) site na cache dị na mpaghara.                                                                  |
-| `/api/radar/sync`              | POST   | Na-akpalite `syncRadar()` n'akụkụ sava; na-eweghachi status si na ya pụta.                                                                              |
-| `/api/radar/settings`          | GET    | Na-eweghachi `{ optIn, hasSupporterKey, supporterKeyMasked }` — ọ dịghị mgbe ọ na-eweghachi key ahụ n'onwe ya.                                          |
-| `/api/radar/settings`          | POST   | Na-ahazi opt-in na/ma ọ bụ supporter key ahụ (e zoro ezo).                                                                                              |
-| `/api/radar/referrals`         | GET    | Na-eweghachi `{ fixed, campaigns, tier }` site na cache dị na mpaghara — lee [Njikọ referral](#referral-links-free-credits) n'okpuru.                   |
-| `/api/radar/offers`            | GET    | Na-eweghachi offers ndị na-arụ ọrụ site na live cache dị na mpaghara nke a kwadoro; ọ dịghị mgbe ọ na-eweghachi supporter key.                          |
-| `/api/radar/offers/sync`       | POST   | Na-akpalite pipeline `syncRadarOffers()` nke dị n'akụkụ sava ma na-eji naanị live key.                                                                  |
-| `/api/radar/intel`             | GET    | Na-eweghachi live Intel dị na mpaghara nke a kwadoro tinyere boolean nke na-egosi nnabata supporter; ọ dịghị mgbe ọ na-eweghachi njirimara ma ọ bụ key. |
-| `/api/radar/intel/sync`        | POST   | Na-akpalite pipeline `syncRadarIntel()` nke dị n'akụkụ sava ma na-eji naanị live key.                                                                   |
-| `/api/radar/status`            | GET    | Na-eweghachi status settings/cache mpaghara nke bụ naanị maka ọgụgụ maka catalog, referrals, offers, na Intel, na-enweghị ihe nzuzo.                    |
-| `/api/radar/sync-all`          | POST   | Na-agba modul sync anọ ahụ niile n'akụkụ sava ma na-eweghachi status dị iche maka feed nke ọ bụla.                                                      |
-| `/api/radar/local-model-state` | GET    | Na-edepụta overrides na tombstones echekwara maka njikwa edit/restore.                                                                                  |
-| `/api/radar/local-model-state` | PATCH  | Na-ahazi ma ọ bụ na-ehichapụ field override `displayName`/`enabled` ndị a kwadoro.                                                                      |
-| `/api/radar/local-model-state` | PUT    | Na-emepụta ma ọ bụ na-ewepụ tombstone site na `{ provider, modelId, tombstoned }`.                                                                      |
-| `/api/radar/local-model-state` | DELETE | Na-ehichapụ field override ndị enwere ike idezi ma na-echekwa tombstone ọ bụla.                                                                         |
+Iwu anọ, n’usoro ikike:
 
-**Iwu siri ike: route ndị a anaghị eme proxy maka ọrụ feed ma ọlị.** Browser na-ekwurịta okwu naanị
-na sava OmniRoute dị na mpaghara. Modul anọ na-emetụ ọrụ Radar aka bụ
-`src/lib/radar/sync.ts` (catalog), `src/lib/radar/referralsSync.ts` (referrals), na
-`src/lib/radar/offersSync.ts` (offers) tinyere `src/lib/radar/intelSync.ts` (Intel); ha niile na-agba
-n'akụkụ sava, ọ bụghị n'akụkụ client ma ọlị. Nke a na-eme ka
-URL feed na supporter key ọ bụla ghara ịpụta kpamkpam na network traffic chere ihu client.
+1. **Feed anaghị edegharị local override.** N’otu field n’otu oge: ọ bụrụ na onye na-ahụ maka sistemụ haziela field n’ime entry (`localOverrides` map, nke igodo ya bụ `provider:modelId`), a na-amapụ uru feed maka field ahụ kpọmkwem — uru onye ọrụ na-emeri.
+2. **`enabled: false` na-ewepụ entry ahụ, tinyere provenance.** Entry feed nke na-eme ka entry kwụsị na-edowe `enabled: false` na `disabledBy: "radar"` n’ime nsonaazụ merged, ka UI nwee ike ịkọwa _ihe kpatara_ entry ji si n’ịdị adị gaa n’ọnọdụ disabled.
+3. **Entry onye ọrụ tinyere nke na-adịghị na feed na-adịgide n’enweghị mgbanwe.** Entries ndị dị naanị na baseline (ma ọ bụ ndị e tinyere n’obodo) ma na-enweghị entry feed kwekọrọ na ha na-agafe n’enweghị mgbanwe.
+4. **A naghị akpọlite entry tombstoned ọzọ.** Ọ bụrụ na onye na-ahụ maka sistemụ kpochapụrụ entry n’ụzọ doro anya (`tombstones` set), feed ịtinye `provider:modelId` ahụ ọzọ na ụdị mechara anaghị eweghachi ya.
 
-Endpoint Radar niile na-eweghachi `404` mgbe agbanyụrụ `RADAR_ENABLED` (lee
-[Flag](#flag-radar_enabled-default-off) n'elu), ma na-eziga nzaghachi njehie site na
-`buildErrorBody()`/`sanitizeErrorMessage()` dịka iwu nhicha njehie nke repo niile si dị
-(`docs/security/ERROR_SANITIZATION.md`).
+A na-echekwa fields ndị a pụrụ idezi na tombstones n’ime
+`radar_local_model_state` (migration `153_radar_local_model_state.sql`). Public DB
+adapter (`src/lib/db/radar.ts`) na-agbanwe ahịrị ndị ahụ ka ha bụrụ `localOverrides` map na
+`tombstones` set nke `applyFeed()` na-eji; production `getRadarCatalog()` na-ebunye state ahụ
+mgbe flag, cache, na schema gates gafere. Naanị `displayName` na `enabled` ka onye na-ahụ maka sistemụ nwere ike idezi. Identity provider/model, feed provenance, quota, capabilities, ToS, na setup data enweghị ike ide site n’elu ụzọ a.
 
-### Nyocha njirimara
+Dashboard na-enye omume obodo anọ:
 
-Endpoint Radar niile chọrọ nyocha njirimara site na `isAuthenticated()`
-(`src/shared/utils/apiAuth.ts`) — cookie session dashboard ma ọ bụ API key nwere
-ikike management, otu ụzọ nchedo ahụ na-echekwa akụkụ ndị ọzọ nke `/api/settings/*`. Nyocha
-`404` mgbe flag gbanyụrụ na-agba **tupu** nyocha auth mgbe niile, ya mere install nwere `RADAR_ENABLED`
-agbanyụrụ na-anọgide byte-identical (enweghị auth prompt naanị iji chọpụta na ebe ahụ adịghị);
-ozugbo agbanyere flag ahụ, request a na-enyochaghị njirimara ya na-enweta `401` tupu ọgụgụ ma ọ bụ
-odide DB ọ bụla. `GET /api/radar/settings` anaghị eweghachi supporter key ahụ n'onwe ya n'agbanyeghị
-ọnọdụ auth — ọ na-eweghachi naanị ụdị e kpuchiri ekpuchi na boolean `hasSupporterKey`.
+- **Dezie** na-agbanwe aha ngosi obodo na ọnọdụ enabled.
+- **Tọgharịa mgbanwe obodo** na-ekpochapụ fields abụọ a na-edezi n’enweghị ịgbanwe tombstone.
+- **Zoo** na-emepụta tombstone, ya mere mmelite feed ndị mechara enweghị ike ịmepụta ahịrị ahụ ọzọ.
+- **Weghachite** na-ewepụ tombstone; override ọ bụla echekwara iche na-aga n’ihu n’ọrụ.
 
----
+Feed `enabled: false` ka bụ ihe pụrụ iche maka nchekwa: ọ na-emeri `enabled: true` obodo ochie,
+na-edobe entry merged ka ọ bụrụ disabled, ma na-edekọ `disabledBy: "radar"`.
 
-## Onyinye ndị nkwado
+Catalog publications na-eji `schemaVersion: 2`. `contextWindow` na nke ọ bụla n’ime `tools`, `vision`, na
+`thinking` bụ n’onwe ya `number | null` / `boolean | null`: `null` pụtara amaghị, ebe
+`false` pụtara na isi iyi provider official nke D16 kwadoro kwuru n’ụzọ doro anya na capability ahụ adịghị.
+A naghị ebuli flags registry/model-spec nke OmniRoute dị n’ime ozugbo ka ha bụrụ eziokwu feed. Client ka na-anabata v1 snapshots; n’ihi na builder ochie na-eji `false` dịka placeholder nke enweghị, a na-ahazi v1 `false` ka ọ bụrụ amaghị ebe v1 `true` na-anọgide bụrụ eziokwu. Ụdị schema a na-amaghị na-emechi n’enweghị ihe ize ndụ, cache ikpeazụ ziri ezi ka dịkwa. Model v2 ọ bụla nwere context/capability na-abụghị null ga-enwerịrị `metadataEvidenceUrls[]` HTTPS na-enweghị credential; ma ọ bụghị ya, schema validation na-ada, a naghị edochikwa cache. Tebụl catalog na-egosi ọnọdụ atọ niile dịka `✓`, `✕`, na `?`.
 
-Onyinye na-eji artifact nke aka ha e binyere aka, `GET /v1/offers/latest`, ma ha anaghị ekekọrịta cache katalọgụ ma ọ bụ nke referral.
-Endpoint sava ahụ chọrọ igodo Bearer nke onye nkwado dị irè ma na-arụ ọrụ; enweghị fallback nke obodo.
-N’ihi ya, `syncRadarOffers()` na-akwụsị tupu ọ banye na netwọk mgbe feature flag ahụ
-gbanyụrụ, onye na-ahụ maka sistemụ ekwenyeghị isonye, ma ọ bụ mgbe ahazighị igodo onye nkwado.
+### Ngwakọta eduzi na ohere MCP
 
-Mgbe GET gara nke ọma, client ahụ na-enyocha mbinye aka Ed25519 n’elu bytes nzaghachi ndị ahụ kpọmkwem,
-na-eme nkwado `RadarOffersFeedSchema`, na-achọ ka ma body e binyere aka ma
-header `x-omniroute-feed-tier` kwuo `live`, na-amanye dotted version nke ọhụrụ karịa nke dịbu, ma ọ bụ naanị mgbe ahụ ka ọ
-na-eji usoro atomic dochie `radar_offers_cache` (migration `144_radar_offers_cache.sql`). Oke 10 MB
-nke gụnyere header na stream, nke feeds ndị ọzọ na-eji, metụtakwara nke a. Ọdịda mbinye aka, schema, tier, replay, nha, HTTP,
-na netwọk niile na-echekwa cache ikpeazụ e nyochara.
+`familyId` ndị akwadoro na-adịgide n’ime overlay n’oge ịgụ ma na-eduzi module dị ọcha
+`buildRadarComboSuggestions()` (`src/lib/radar/comboSuggestions.ts`). A na-atụ aro family naanị mgbe ọ dịkarịa ala providers abụọ dị iche iche nwere njikọ na-arụ ọrụ ma na-ekpughe model ID curated ahụ kpọmkwem. Models disabled, providers na-adịghị arụ ọrụ, model IDs na-efu, families nwere naanị otu, na matches alias/prefix na-edoghị anya na-emechi n’enweghị ihe ize ndụ. Suggestions na-eji atụmatụ `priority` dị adị, na-ahazi budget kwa ọnwa na-emegharịkarị nke kachasị ukwuu ụzọ; UI na-emepụta ha naanị site na `POST /api/combos`.
 
-Ụdị onyinye mechiri emechi ahụ na-akwado ụdị uru atọ a pụrụ iji tụnyere: pasent n’ime basis points, kredit
-n’ime nkeji ego kacha nta, ma ọ bụ ụbọchị trial. Onyinye onye mmekọ ga-agụnye public baseline nke otu ụdị ahụ, uru ya
-ga-abụrịrị nke karịrị ya; onyinye gọọmentị enweghị partner baseline. URL ga-abụ HTTPS na-enweghị
-credential. `getRadarOffers()` na-eji nchedo nyochagharịa payload dị na cache ma na-ewepụ
-ndekọ ndị kubiela na ọgụgụ local ọ bụla; `/dashboard/radar/offers` na-enyochakwa expiry ọzọ tupu rendering,
-na-eji ederede Portuguese mgbe ọ dị, jiri English dị ka fallback, ma na-akpọ onyinye ndị mmekọ aha n'ụzọ doro anya.
+UI eduzi dị na `/dashboard/radar/combos`. Ọ na-agụ naanị endpoints obodo
+`GET /api/radar/catalog` na `GET /api/combos/builder/options`. Ọ dịghị mgbe ọ na-ebute Radar sync,
+na-agụ provider credentials, ma ọ bụ na-ede ozugbo n’ime combo database.
 
-Browser na-akpọ naanị routes local: ọ na-agụ snapshot settings ezoro akụkụ ya, na-arịọ
-`POST /api/radar/offers/sync` ka o mee refresh n’akụkụ sava, wee gụọ `GET /api/radar/offers`. Mgbe igodo adịghị,
-ọ na-egosi links enyemaka/onye nyere aka ndị dịbu kama ịnwa iziga arịrịọ feed. Links onyinye ndị dị na mpụga
-na-emepe na taabụ ọhụrụ nwere `noopener noreferrer`. E kpugheghị tool MCP `radar_offers` na
-release a.
+MCP clients nwere ike ịgụ projection obodo ahụ site na `omniroute_radar_catalog` (`read:radar`). A na-enyocha filters nhọrọ `provider`, `familyId`, na `enabledOnly` mgbe otu ịgụ obodo `GET /api/radar/catalog` gachara. Nsonaazụ ya mechiri emechi gụnyere catalog metadata tinyere provider/model,
+display name, `familyId`, quota, capabilities, enabled state, origin, na `disabledBy`; setup URLs,
+steps, connections, adreesị e-mail, keys, na referral data anaghị alaghachi. Ngwá ọrụ a bụ
+read-only, ọ dịghịkwa mgbe ọ na-akpọ `/api/radar/sync`.
+Mgbe feed echekwara dị tupu catalog arụnyere, `meta.olderThanRelease` bụ `true` ma
+ngwá ọrụ ahụ na-eweghachite models sitere na catalog arụnyere tinyere local overrides na tombstones etinyere.
+
+### Ihe nrịbama Provenance
+
+Entry merged ọ bụla nwere field `origin` nke UI na-egosi dịka badge:
+
+- `"baseline"` — emetụghị ya aka site na static release catalog.
+- `"radar"` — feed emelitela otu field ma ọ bụ karịa.
+- `"local"` — onye na-ahụ maka sistemụ nwere opekata mpe otu local override na entry a (local
+  overrides na-emeri feed mgbe niile dịka iwu 1 si dị, n’agbanyeghị ihe feed kwuru).
 
 ---
 
-## Radar Intel, baajị onye nkwado, na CLI
+## Mpaghara na-ebupụta — agaghị abụ onye nnọchiteanya nri
 
-Intel bụ artifact e binyere aka dị na `GET /v1/intel/latest`. `RadarIntelFeedSchema` mechiri emechi na-anabata
-naanị ọkwa ELO nke Radar nwepụtara, nke private curator wepụtara site na ntụnyere ndị akwadoro na mgbanwe eziokwu
-nke afọ/ọnụọgụ katalọgụ sitere na snapshots katalọgụ e binyere aka. E debere methodology ahụ ka ọ bụrụ rating mbụ
-1000 na K=32. Ọkwa efu dị irè mgbe a na-akwadobeghị ntụnyere ọ bụla; client anaghị
-emepụta nke adịgboroja.
+Ezinaụlọ ụzọ Rada mpaghara dị n'okpuru azụ UI n'okpuru `src/app/api/radar/`:
 
-`syncRadarIntel()` na-etinye otu Bearer dị n’akụkụ sava, timeout nke sekọnd 30, oke stream nke 10 MiB,
-nyocha Ed25519 nke bytes kpọmkwem, schema siri ike, ihe achọrọ ka body/header bụrụ `live`, version floor, na
-nchekwa cache ikpeazụ dị mma dịka onyinye. Mgbe echekwara snapshot live e nyochara, client ahụ
-na-ewepụta `radar:<sha256(supporter key)>`, na-echekwa naanị identity otu ụzọ ahụ, ma na-ewepụta event nnabata pụrụ iche
-`radar_supporter`. Baajị `radar-supporter` ya bụ idempotent ma na-enye XP efu;
-ọ naghị emelite leaderboards ma ọ bụ jiri `token_share` ọzọ. `/dashboard/radar/intel` na-egosipụta baajị ahụ
-naanị site na metadata cache local e nyochara.
+| Ụzọ                                   | Usoro  | Ebumnuche                                                                                                                                |
+| ------------------------------------- | ------ | ---------------------------------------------------------------------------------------------------------------------------------------- |
+| `/api/radar/catalog`                  | GET    | Na-eweghachite katalọgụ ejikọtara (`getRadarCatalog()`) site na cache mpaghara.                                                          |
+| `/api/radar/sync`                     | POST   | Na-akpali `syncRadar()` nkesa-akụkụ; na-eweghachi ọkwa arụpụtara.                                                                        |
+| `/api/radar/settings`                 | GET    | na-eweghachi `{ optIn }`.                                                                                                                |
+| `/api/radar/settings`                 | POST   | Na-ahazi nbanye site na `{ optIn: boolean }`.                                                                                            |
+| `/api/radar/referrals`                | GET    | Na-eweghachi `{ fixed, campaigns, tier }` site na cache mpaghara — hụ [njikọ ntugharị](#referral-links-free-credits) n'okpuru.           |
+| `/api/radar/promotions`               | GET    | weghachi `{ promotions, meta }` na cache nkwalite mpaghara.                                                                              |
+| `/api/radar/promotions/sync`          | POST   | Na-agba ọsọ `syncRadarPromotions()` -n'akụkụ nkesa mgbe ị banyere.                                                                       |
+| `/api/radar/promotions/{id}/feedback` | POST   | Nyefee `works` ma ọ bụ `ended` votu na-amaghị aha mgbe ị banyere na mmekọrịta Rada.                                                      |
+| `/api/radar/offers`                   | GET    | Na-eweghachite ndenye nọ n'ọrụ sitere na ihe nketa na-enye cache.                                                                        |
+| `/api/radar/offers/sync`              | POST   | Na-agba ọsọ `syncRadarOffers()` -n'akụkụ nkesa mgbe ị banyere.                                                                           |
+| `/api/radar/intel`                    | GET    | weghachite Intel nke mpaghara ekwenyesiri ike na metadata cache ya.                                                                      |
+| `/api/radar/intel/sync`               | POST   | Na-akpalite akụkụ nkesa `syncRadarIntel()` mgbe ị banyere.                                                                               |
+| `/api/radar/status`                   | GET    | Weghachite ọkwa settings/cache mpaghara ọgụgụ naanị maka katalọgụ, ntinye aka, onyinye na Intel, na-enweghị nzuzo.                       |
+| `/api/radar/sync-all`                 | POST   | Na-eme mmekọrịta n'akụkụ ihe nkesa maka katalọgụ, ntinye aka, onyinye ihe nketa, nkwalite na Intel. Weghachite ọkwa maka ndepụta ọ bụla. |
+| `/api/radar/local-model-state`        | GET    | Ndepụta nọgidere na-echigharị na nkume ili maka njikwa edit/restore.                                                                     |
+| `/api/radar/local-model-state`        | PATCH  | Na-edozi ma ọ bụ kpochapụ mpaghara `displayName`/`enabled` akwadoro.                                                                     |
+| `/api/radar/local-model-state`        | PUT    | Jiri `{ provider, modelId, tombstoned }` mepụta ma ọ bụ wepụ okwute ili .                                                                |
+| `/api/radar/local-model-state`        | DELETE | Na-ekpochapụ ubi mwepu nwere ike imezi ka ọ na-echekwa okwute ili ọ bụla.                                                                |
 
-CLI na-enye `omniroute radar status` na `omniroute radar sync`. Ha abụọ na-ekwurịta naanị na
-API OmniRoute local. `status` na-eme `GET /api/radar/status` nke bụ naanị ọgụgụ; `sync` na-eziga otu
-`POST /api/radar/sync-all` ma bipụta nsonaazụ maka feed ọ bụla. Iwu abụọ ahụ anaghị agụ, anabata, ma ọ bụ bipụta
-igodo onye nkwado, ọ dịghịkwa nke na-akpọtụrụ ọrụ Radar ozugbo.
+Ihe nchọgharị ahụ na-agwa sava OmniRoute mpaghara okwu. Nbudata ndepụta na-agba ọsọ n'akụkụ nkesa na `src/lib/radar/sync.ts`, `referralsSync.ts`, `offersSync.ts`, `promotionsSync.ts`, na `intelSync.ts`.
+
+Ebe njedebe Radar niile na-eweghachi `404` mgbe `RADAR_ENABLED` kwụsịrị (lee [ọkọlọtọ](#flag-radar_enabled-default-off) n'elu), yana nzaghachi njehie ụzọ site na `buildErrorBody()`/`sanitizeErrorMessage()` kwa iwu repo-wide error-sanitization (`docs/security/ERROR_SANITIZATION.md`).
+
+### Nyocha
+
+Ihe njedebe Radar niile chọrọ nyocha site na `isAuthenticated()` (`src/shared/utils/apiAuth.ts`) — kuki nnọkọ dashboard ma ọ bụ igodo API nke njikwa, otu ọnụ ụzọ ámá nke na-echebe ndị ọzọ `/api/settings/*`. Ihe nlele `404` na-apụ apụ na-agba ọsọ mgbe niile** mbụ** nlele auth, yabụ nwụnye na `RADAR_ENABLED` kwụsịrị na-anọ byte-otu (enweghị auth ozugbo ka ịmata elu adịghị adị); ozugbo ọkọlọtọ agbanyere, arịrịọ akwadoghị na-enweta `401` tupu DB ọ bụla agụ ma ọ bụ dee.
+
+`GET /api/free-tier/summary` na-eje ozi katalọgụ efu nke dashboard na-eji. Ihe mkpuchi radar dị ugbu a dị maka onye ọ bụla na-akpọ oku. Katalọgụ ntọhapụ na-arụ ọrụ dị ka ọdịda mgbe ihe mkpuchi dị ugbu a adịghị. Ngụkọta ndị dị adị na `perModel` sọpụrụ `?excludeTosAvoid=1`. Ojiji ihe atụ na akara ndị fọdụrụ dị naanị site na nyocha.
+
+- `source` na-enye `kind` katalọgụ (`release` ma ọ bụ `radar`), `version`, `generatedAt`, na `servedAt` na UTC. Maka ntọhapụ, `version` bụ `null` na `generatedAt` bụ ụbọchị ntọhapụ katalọgụ.
+- `realTokens` na-agụta akara ntozu tozuru oke na oke nkekọrịta ọ bụla agụọ otu ugboro, ewezuga ndenye ToS-`avoid`. `socialGatedTokens` na-akọ mkpokọta dị iche iche n'azụ ọnụ ụzọ ọha. Ha abụọ na-eji katalọgụ ozi ma tinye iwu isi okwu ọha n'agbanyeghị nzacha ajụjụ.
+- `rowSum` nwere usoro `row-sum-v1`, `liveTokens`, `retiredTokens`, `totalTokens`, na `retiredShare`. Ọ na-agbakwunye oke n'ahịrị n'ahịrị n'usoro, gụnyere onyinye agwụchara. `rowSumSource` na-achọpụta mkpokọta ndepụta ma ọ bụ ntọhapụ. Usoro ndepụta na-efu ma ọ bụ akwadoghị na-eji ngụkọ ntọhapụ. Ndị ahịa kwesịrị igosipụta nchikota ahịrị n'akụkụ `realTokens` naanị mgbe `rowSumSource` dakọtara `source.kind`.
+- `priceReference` bụ `{ yearlyUsd, lifetimeUsd, checkedAt }` mgbe nri Rada a na-eje ozi gụnyere ntụnye aka dị mma. Ọ bụ `null` ọzọ. `checkedAt` na-eji `YYYY-MM-DD`.
+- Ahịrị `perModel` nke ọ bụla gụnyere `inRelease` maka ịbụ otu na katalọgụ ihe nlere efu na `routable` maka otu onye na-eweta ọrụ na ndekọ mpaghara.
+- `activePromotions` na-akọ `{ tokens, count, nextExpiry, asOf }` site na cache nkwalite mpaghara. Ọ bụ `null` mgbe Rada nwere nkwarụ ma ọ bụ cache adịghị. Edepụtara iwu ntozu n'okpuru [nkwalite](#promotions).
+
+### Otu esi ezipu ụzọ nkwalite
+
+Jiri [mpempe akwụkwọ nkwalite Radar na GitHub](https://github.com/cheaper-inference/OmniRoute/issues/new?template=promotion_lead.yml) gwa anyị gbasara onyinye ndị na-eweta. Tinye aha onye na-eweta, njikọ onyinye na saịtị nke ya, yana ihe onyinye ahụ gụnyere. Ọ bụrụ na onye na-eweta ya enweghị ibe onyinye, jikọọ na ibe ya wee kọwaa ebe ị hụrụ onyinye na nkọwapụta.
+
+Tinye ụbọchị njedebe ma ọ bụrụ na ị maara ya, ebe ị hụrụ onyinye ahụ, yana njikọ njikọ dị iche ma ọ bụrụ na ị nwere otu. Mezue nkwenye abụọ a. Igbe nrịbama ụgwọ ọrụ bụ nhọrọ. Njikọ ntụaka na ngalaba usoro mmemme bụ nhọrọ ma ọhaneze.
+
+Mmadụ na-enyocha ụzọ ọ bụla tupu ebipụta ihe ọ bụla.
+
+### Na-enye amụma klọb
+
+1. A post bụ ụzọ, ọ bụghị ihe akaebe. Anyị na-elele onyinye ọ bụla tupu ọ banye na listi ahụ. Ọ bụrụ na anyị ahụ ya na saịtị nke onye na-eweta ya, ọ na-enweta akara ngosi "Verified" yana ụbọchị anyị lere. Ọ bụrụ na anyị enweghị ike ịhụ ya n'ebe ahụ, ọ ka nwere ike ịbanye na listi ahụ, akara ka ekwenyebeghị.
+2. Ihe na-abanye: kredit ndebanye aha, kredit ugboro ugboro, nkwalite oge nwere oke, ụdị na-akwụghị ụgwọ maka obere oge, ego sitere na mmemme ntinye aka nke onye na-eweta, yana azụmahịa anyị kparịtara onwe anyị.
+3. Ihe na-adịghị abanye: Koodu ndị ọzọ, igodo nkekọrịta, njikọ dị mkpụmkpụ, njikọ na-abụghị ngalaba nke onye na-eweta ya, aghụghọ ọtụtụ akaụntụ, oghere ịgba ụgwọ, onyinye "jikọọ obere akpa gị" na ihe ọ bụla chọrọ ngwanrọ ndị ọzọ. Ezigbo enye naanị. Enweghị aghụghọ.
+4. Ụfọdụ njikọ bụ njikọ ntụnye aka. Ọtụtụ bụ nke anyị. Ọ bụrụ na ị na-atụ aro onyinye anyị kwadoro ma zipụ njikọ ntinye aka gị na ya, anyị na-egosi njikọ gị na onyinye ahụ maka ụbọchị 7, ọ bụrụhaala na usoro mmemme na-enye ohere ka ọhaneze biputere. Mgbe nke ahụ gasịrị, onyinye ahụ na-alaghachi na njikọ anyị ma ọ bụ na ibe gọọmentị. Njikọ ntinye aka ọ bụla na-ekwu "njikọ ntụaka" na-esote bọtịnụ, yana njikọ gọọmentị n'akụkụ ya. Anyị na-edepụta naanị mmemme ntinye aka nke usoro ha na-enye ohere ikesa ọha.
+5. Nkwalite anaghị agbanwe nọmba akara ngosi efu anyị. Ọ bụ ezie na nkwalite na-arụsi ọrụ ike, ọ na-egosi dị ka mgbakwunye aha n'elu ọnụ ọgụgụ gọọmentị, ọ na-apụkwa mgbe nkwalite ahụ kwụsịrị. Naanị nkwalite ndị na-eweta na-ekwu na token ga-adabere na mgbakwunye ahụ. Ebe kredit dollar na-anọ na dollar.
+6. Bots na-achọta naanị onyinye. Mmadụ na-anabata nke ọ bụla, otu n'otu oge. A bot na-ewedata naanị mgbe ọ kubie ume ma ọ bụ mgbe ibe anyị nyochara gbadara ugboro abụọ n'usoro.
+7. Site na ndabara anyị anaghị edebe aha, aka ma ọ bụ ederede onye ọ bụla zitere ụzọ. Chọrọ ụgwọ ọrụ? Tinye akara n'igbe ahụ n'ụdị ụzọ, tinye njikọ ntinye aka gị, ma ọ bụ ha abụọ. Onye mbụ zitere onyinye nke ga-adị irè na-enweta ụgwọ ọrụ ozugbo ihe a na-enye ga-adị ndụ. Njikọ ntinye aka ị na-eziga na-anọ na onyinye maka ụbọchị 7 (lee ebe 4), na ihe ọ bụla mmemme na-akwụ maka ndebanye aha site na ya na-agara gị. Mpaghara ntinye aka abụọ bụ ọha, dịka okwu ndị ọzọ.
+8. Onye ọ bụla nwere ike akara onyinye "Ọrụ" ma ọ bụ "Ekwụsịrị". Ọnụọgụ a pụtara na kaadị ahụ wee tọgharịa mgbe onyinye gbanwere ma ọ bụ onye otu otu kwadoro ya ọzọ. votes atọ ma ọ bụ karịa "Egwụsịrị" karịa "Ọrụ", bugharịa onyinye ahụ n'ihu akwụkwọ ndenye ego anyị wee tinye ndetu "Anyị na-enyocha". Ntụle anaghị eweda onyinye. Anyị anaghị echekwa onye mere ntuli aka. Ntuli aka na-edobe naanị ID scrambled, na njedebe mgbochi mmetọ ahụ na-ejide ụdị adreesi IP gị maka nkeji iri.
 
 ---
 
-## Njikọ ntụnye aka (kredit efu)
+## Nkwalite
 
-A na-enye njikọ ntụnye aka site na iyi data **nọọrọ onwe ya, nke na-adị ọhụrụ mgbe niile** —
-`GET /v1/referrals/latest` — nke dị iche na iyi data katalọgụ. E mere nke a ụma: iyi data
-katalọgụ nke ọkwa community bụ snapshot nke nwere ike ịbụ nke ruru ụbọchị 30 gara aga, ya mere
-njikọ ntụnye aka e wepụtara na ya na-anọbu n'azụ ndepụta njikọ dị adị nke sava ahụ ruo otu
-ogologo oge ahụ (ntụnye aka ọhụrụ e tinyere agaghị erute onye ọrụ free/community ruo ihe ruru otu ọnwa).
-Iyi data ntụnye aka na-ewepụ igbu oge ahụ site n'ime mmekọrịta data n'onwe ya, n'usoro oge dị nnọọ mkpụmkpụ.
+Mepee** Nkwalite** na Rada ịhụ onyinye sitere na ndepụta `GET /v1/promotions/latest` bịanyere aka na ya. Ibe dashboard bụ `/dashboard/radar/offers`. Ọ na-ezochi ndenye n'oge ngwụcha ha wee gosi ụbọchị mmalite na njedebe mgbe nri na-enye ha.
+
+Kaadị ọ bụla na-edepụta ọnọdụ, gụnyere ọnụ ụzọ ámá dị ka kaadị achọrọ ma ọ bụ nọmba ekwentị. Enyemaka dị naanị n'ime ngwa ndị na-eweta ihe na-ebu** Naanị n'ime ngwá ọrụ** baajị. Ihe ngosi kaadị** Ekwenyere na ibe onye nrụpụta** ma ọ bụ** Ekwetaghị ya** dabere na `verified`. Ụbọchị nlele na-egosi iche iche ma emechaa** Lelee na ibe onye na-eweta na** ma ọ bụ** Eji aka wee lelee ya** , dabere na usoro nlele. A na-egosipụta kredit ekwuru na dollar na dollar. Mgbe kaadị nwere njikọ ntụnye aka,** Njikọ ntụaka** na-egosi n'akụkụ** debanye aha** . Nke** Ibe akwụkwọ ozi (enweghị ntụnye aka)** njikọ na-anọdụ n'akụkụ ya.
+
+Ihe nchọgharị ahụ na-agụ `GET /api/radar/promotions` iji buo cache mpaghara. Ọ nwere ike ịrịọ ume ọhụrụ site na `POST /api/radar/promotions/sync`. `syncRadarPromotions()` na-ebudata ndepụta nri mgbe ịbata wee nyochaa mbinye aka tupu ịkọwapụta na ịchekwa ibu ọrụ. Onye nhazi oge elekere na-eme ka cache nkwalite dị ọhụrụ ozugbo ọ dịkarịa ala awa isii. Ụdị ndepụta nha nha na-emelite oge iweta. Ntugharị dara ada hapụrụ cache dị.
+
+`GET /api/free-tier/summary` na-agụta nkwalite nọ n'ọrụ iche na `activePromotions`. Onyinye tozuru oke ma ọ bụrụ na ọ malitela, nwere ụbọchị ngwụcha n'ọdịnihu, na-enye akara API, na enweghị ọnụ ụzọ. Nchikota a na-anabata ego ndenye kwa ụbọchị, kwa ọnwa na otu oge. Ọnụ ego kwa ụbọchị na-eji ụbọchị 30. Maka onye ọ bụla na-eweta ya, nchikota na-ewe oke ego ruru eru. Steeti nkwenye abụọ a nwere ike iru eru. A na-agbakọ ọnụ ọgụgụ na-emegharị ugboro ugboro, `rowSum`, na `socialGatedTokens` site na katalọgụ n'efu.
+
+Enyemaka na-eji ihe mbinye aka nke aka ha, `GET /v1/offers/latest` na cache dị iche. `syncRadarOffers()` na-ebudata ndepụta ahụ mgbe agbanyere ọkọlọtọ njirimara ma onye ọrụ abanyela. Mgbe ebipụchara, ndepụta ahụ chọkwara ngafe Radar ziri ezi.
+
+---
+
+## Radar Intel, baajị nkwado, na CLI
+
+Intel bụ ihe mbinye aka na `GET /v1/intel/latest`. `RadarIntelFeedSchema` mechiri emechi na-anabata naanị ọkwa ELO nke Radar nwetara site na onye nlekọta onwe ya site na ntụnyere ekwenyesiri ike na katalọgụ eziokwu age/count deltas ewepụtara site na snapshots katalọgụ mbinye aka. A na-edozi usoro ahụ na ọkwa mbụ 1000 na K = 32. Ọkwa efu dị irè ma ọ bụrụ na akwadoghị ntụnyere; onye ahịa mgbe synthesizes otu.
+
+`syncRadarIntel()` na-ebudata ndepụta a ka ịbanye na ya wee jiri Ed25519 nyochaa nzacha nzacha nke ọma tupu schema. Mgbe ebipụchara, nri ahụ chọkwara ngafe Radar dị mma. Ụdị ọhụrụ na-anọchi anya foto mpaghara, na ụdị nhata na-emelite naanị oge iwepụta ya. `404` dị elu na-alaghachi `{ status: "unpublished" }` wee kpochapụ cache Intel. Njehie HTTP ndị ọzọ na-echekwa cache. Ibe Rada bụ isi na-egosi njikọ Intel mgbe ọkwa mpaghara na-akọ na ọ dị cache. Imepe `/dashboard/radar/intel` na-egosi ozugbo ọnọdụ efu mgbe enweghị foto ọ bụla dị.
+
+Ihe akara `radar-supporter` na-amata ndị na-akwado Radar n'oge. A na-edekọ ihe nrite dị adị. Mmekọrịta radar anaghịzi enye baajị ahụ.
+
+CLI na-ekpughe `omniroute radar status` na `omniroute radar sync`. Ha abụọ na-ekwurịta okwu na OmniRoute API mpaghara. `status` gụrụ `GET /api/radar/status`. `sync` na-eziga otu `POST /api/radar/sync-all` wee bipụta nsonaazụ maka ndepụta ọ bụla.
+
+---
+
+## Njikọ ntinye aka (kredit efu)
+
+Radar na-emekọrịta njikọ ntụnye aka site na nri `GET /v1/referrals/latest` kwụ ọtọ na nhazi nke ya. Ihe oriri na-emeghe na-enweghị kpakpando GitHub.
 
 ```ts
-// Ahụ nzaghachi GET /v1/referrals/latest (Ed25519 bịanyere aka na ya, otu pinned key ahụ dị ka
-// iyi data katalọgụ):
+// GET /v1/referrals/latest response body (Ed25519-signed, same pinned key as
+// the catalog feed):
 {
   feed: "omniroute-radar-referrals",
   schemaVersion: 1,
-  generatedAt: string,           // ISO — deterministic: max(updatedAt) gafee ntụnye aka
-                                  // niile, ka arịrịọ abụọ yiri onwe ha wee mepụta kpọmkwem
-                                  // otu bytes/mbinye aka ahụ
+  generatedAt: string,           // ISO — the time of the publication that wrote this file
   referrals: {
-    fixed: RadarReferral[],      // dị na ọkwa NIILE, gụnyere no-auth/community
-    campaigns: RadarReferral[],  // a na-ejupụta naanị maka Bearer key dị irè ma ka na-arụ ọrụ (supporter);
-                                  // arịrịọ no-auth/expired-key na-enweta []
+    fixed: RadarReferralWithDisclosure[],
+    campaigns: RadarReferralWithDisclosure[],
   },
 }
-// RadarReferral = { provider, url, kind: "fixo" | "campanha", validUntil,
-//                    requiredAction, isDefault }
+// RadarReferralWithDisclosure extends RadarReferral with optional disclosure fields.
 ```
 
-N'adịghị ka iyi data katalọgụ, ahụ a enweghị field `tier` ma ọlị — sava ahụ na-ekpebi
-ihe a ga-etinye n'arịrịọ ọ bụla dabere na key `Authorization`, ya mere header nzaghachi
-`x-omniroute-feed-tier` bụ NANỊ isi mmalite maka ọkwa e nyere
-(`referralsSync.ts::syncRadarReferrals`); header na-adịghị ma ọ bụ nke a na-amataghị na-adaba na
-`"community"`, nke bụ echiche nwere ikike kacha nta. `RadarReferralsFeedSchema`
-(`src/lib/radar/referralsFeedSchema.ts`) na-enyocha ahụ dum, na-eji otu
-`RadarReferralSchema` ahụ e zipụtara site na `feedSchema.ts` maka ntụnye aka nke ọ bụla, ka iyi data abụọ ahụ wee
-na-enyocha ntụnye aka n'otu ụzọ. `RadarReferral.url` ọ bụla ga-abụrịrị `https://` —
-url `http://` agaghị agafe nyocha schema.
+Ahụ anaghị ebu ubi `tier`. Isi nzaghachi `x-omniroute-feed-tier` bụ isi mmalite maka ọkwa ọrụ (`referralsSync.ts::syncRadarReferrals`); ihe nkụnye eji isi mee absent/unrecognized na-eweda `"community"`, echiche kacha nta nwere oke. `RadarReferralsFeedSchema` (`src/lib/radar/referralsFeedSchema.ts`) na-akwado ahụ dum. Ndepụta abụọ a na-eji `RadarReferralWithDisclosureSchema`, nke na-agbatị `RadarReferralSchema` na nhọrọ `officialUrl`, `userBenefit`, `projectBenefit`, na `termsUrl` ubi. Ihe nzacha ahụ na-eleghara oghere nhọrọ adịghị mma ma debe ntinye ndị ọzọ. URL nke ọ bụla ga-eji HTTPS.
 
-A ka na-edobe field `referrals` OCHIE nke etinyere n'ime katalọgụ na `RadarFeedSchema` (`feedSchema.ts`)
-maka ndakọrịta azụ na iyi data katalọgụ ndị echekwara na cache, mana `getRadarReferrals()`
-anaghịzi agụ ya — lee [Accessor](#accessor) n'okpuru.
+A na-edobe oghere OLD katalọgụ agbakwunyere `referrals` na `RadarFeedSchema` (`feedSchema.ts`) maka azụ-dakọtara na ndepụta katalọgụ echekwara echekwabara, mana `getRadarReferrals()` agụkwaghị ya — hụ [Accessor](#accessor) n'okpuru.
 
-### Mmekọrịta data
+### Mmekọrịta
 
-`syncRadarReferrals()` (`src/lib/radar/referralsSync.ts`) bụ NANỊ modulu
-na-eji netwọkụ maka ntụnye aka, na-eṅomi nkwekọrịta `syncRadar()` kpọmkwem: flag gbanyụrụ
-→ `disabled`; opt-in bụ false → `opt_out`; ọ na-ebudata `${RADAR_FEED_URL}/v1/referrals/latest`
-(otu fork overrides `RADAR_FEED_URL`/`RADAR_FEED_PUBKEY` ahụ dị ka katalọgụ), na-enyocha
-mbinye aka Ed25519 n'elu bytes nzaghachi ahụ kpọmkwem (`verifyFeedBytes`), na-enyocha ya site na
-`RadarReferralsFeedSchema`, ma na-echekwa ya na cache n'ime tebụl `radar_referrals_cache`
-(migration `142_radar_referrals_cache.sql`) — tebụl dị nnọọ iche na
-`radar_feed_cache` nke katalọgụ. Oke nzaghachi 10 MB na ala `generatedAt` na-ajụ
-iyi data na-abata ma ọ bụrụ na ọ tọrọ nke dị na cache, na-echebe megide imegharị artifact ochie
-e binyere aka na ya. A na-anabata timestamp hà nhata: sava ahụ na-ama ụma enye ụdị ntụnye aka
-community na live otu `generatedAt` deterministic ahụ, ka payload e binyere aka na ya
-na ọkwa e nyere nwee ike ịgbanwe mgbe supporter-key gbanwere n'agbanyeghị na setị njikọ dị n'okpuru
-agbanwebeghị. Ọ naghị atụba exception mgbe ọ bụla — ọ na-eweghachi status object mgbe niile; errors anaghị ebu stack trace
-na `reason`.
+`syncRadarReferrals()` (`src/lib/radar/referralsSync.ts`) na-ejikwa arịrịọ netwọk maka ntinye aka. Ọ na-eweghachi `disabled` mgbe ọkọlọtọ kwụsịrị yana `opt_out` mgbe mmekọrịta kwụsịrị. Ọ na-ebudata `${RADAR_FEED_URL}/v1/referrals/latest` na iji otu `RADAR_FEED_URL` yana ndụdụ `RADAR_FEED_PUBKEY` na-agafe dị ka katalọgụ. Nri ntinye aka ka na-emeghe na-enweghị ngafe radar. Onye ahịa ahụ na-enyocha mbinye aka Ed25519 n'elu bytes nzaghachi ziri ezi (`verifyFeedBytes`), kwadoro ndepụta ahụ megide `RadarReferralsFeedSchema`, ma chekwaa ya na tebụl `radar_referrals_cache` (mbugharị `142_radar_referrals_cache.sql`), dị iche na `radar_feed_cache`. Okpu nzaghachi MB 10 na ala `generatedAt` jụrụ nri na-abata karịa nke echekwara, na-eche nche megide ịmegharị ihe ochie bịanyere aka na ya. A na-anabata stampụ oge nhata: onye ọrụ gọọmentị na-ebipụta otu faịlụ ntinye aka n'akwụkwọ ọ bụla, jere ozi na ọkwa `community` wee were `generatedAt` mbipụta ahụ tee ya akara, yabụ iweta otu mbipụta ahụ na-eweghachite otu timestamp ahụ ọzọ. Ọ dịghị mgbe ọ na-atụfu — mgbe ọ bụla ọ na-alaghachi ihe ọnọdụ; mperi anaghị ebu akara n'ime `reason`.
 
-Triggers abụọ na-eme ka cache ntụnye aka nọgide na-ekpo ọkụ, ha abụọ anaghị adabere na usoro
-24h nke katalọgụ:
+Ihe abụọ na-akpalite na-eme ka cache ndị na-ezo aka na-ekpo ọkụ, ma na-adabereghị na katalọgụ nke 24h nke aka ya:
 
-- **Mmekọrịta data mgbe a na-agụ** — `GET /api/radar/referrals` n'onwe ya na-akpọ `syncRadarReferrals()`
-  inline mgbe ọ bụla cache na-adịghị ma ọ bụ mgbe ọ karịrị `REFERRALS_STALE_MS` (1h,
-  `shouldSyncReferralsOnRead()`), tupu o nye nzaghachi. Nke a bụ ihe na-eme ka njikọ fixed
-  bụrụ "nke na-adị ọhụrụ mgbe niile" maka mbido dashboard na-esote ozugbo, na-echeghị
-  background timer ọ bụla.
-- **Mmekọrịta data n'akụkụ scheduler** — `radarSchedulerTick()` (`scheduler.ts`) na-enyocha
-  n'onwe ya ma ntụnye aka ọ bụrụ stale n'otu tick kwa elekere ahụ a na-eji maka katalọgụ, na-akpọ
-  `syncRadarReferrals()` mgbe oge ruru. Nke a na-arụ ọrụ n'agbanyeghị ma oge katalọgụ n'onwe ya
-  ruru na tick ahụ, ọ dịghịkwa agbanwe shape nke `RadarTickResult` (naanị side
-  effect nke best-effort, a na-eloda error).
+- **Mmekọrịta-na-agụ** — mgbe abanyechara, `GET /api/radar/referrals` na-akpọ `syncRadarReferrals()` n'ịntanetị mgbe ọ bụla cache na-efu ma ọ bụ opekata mpe `REFERRALS_STALE_MS` ochie (6h, `shouldSyncReferralsOnRead()`), tupu iziga nzaghachi. Nke a bụ ihe na-eme ka njikọ kwụ ọtọ "na-adị ugbu a" maka ibu dashboard na-esote, na-echeghị n'oge ndabere ọ bụla.
+- **Akụkụ-mmekọrịta nhazi** — `radarSchedulerTick()` (`scheduler.ts`) n'onwe ya na-enyocha nkwụsịtụ nrụtụ aka n'otu akara elekere elekere ejiri maka katalọgụ ahụ, na-akpọ `syncRadarReferrals()` mgbe oge ruru. Nke a na-agba ọsọ n'agbanyeghị ma katalọgụ n'onwe ya bụ n'ihi akara ahụ, ọ dịghịkwa emetụta ọdịdị `RadarTickResult`(mmetụta kachasị mma naanị, loro na njehie).
 
-### Accessor
+### Ngwa ngwa
 
-`src/lib/radar/index.ts` na-ebupụta accessors read-only abụọ, ha abụọ anaghị atụba exception
-(otu nkwekọrịta nchedo ahụ dị ka `getRadarCatalog()` — flag gbanyụrụ, enweghị cache, ma ọ bụ payload
-dị na cache mebiri emebi, ha niile na-ebute shape efu kama error):
+`src/lib/radar/index.ts` na-ebupụ ngwa-ngwa abụọ na-agụ naanị. Ha na-eweghachi rịzọlt efu mgbe ọkọlọtọ kwụsịrị, mmekọrịta enweghị nkwenye, ma ọ bụ cache na-efu ma ọ bụ na-abaghị uru.
 
-- `getRadarReferrals()` → `{ fixed: RadarReferral[], campaigns: RadarReferral[] }`,
-  na-agụ site na `radar_referrals_cache` (site na `getRadarReferralsCache()`) ma na-enyocha
-  site na `RadarReferralsFeedSchema` — **ọ bụghị** cache katalọgụ.
-- `getDefaultReferralFor(provider)` → ntụnye aka `fixed` nwere `isDefault: true` maka
-  provider ahụ, ma ọ bụ `null`. Ọ na-ele naanị `fixed` — anaghị eji campaign eme njikọ
-  "default" nke provider.
+- `getRadarReferrals()` na-agụ njikọ ndị a kapịrị ọnụ na mkpọsa sitere na `radar_referrals_cache` wee jiri `RadarReferralsFeedSchema` kwado ha. `filterLiveCampaigns()` na-edobe mkpọsa na-enweghị ụbọchị njedebe yana ndị `validUntil` ha nọ n'ọdịnihu. Mgbasa ozi na-adaba na nzaghachi na oge njedebe ya.
+- `getDefaultReferralFor(provider)` → ntụnye aka `fixed` nwere `isDefault: true` maka onye na-eweta ya, ma ọ bụ `null`. Naanị lelee `fixed` — mkpọsa anaghị eji ya eme ihe dị ka njikọ "ndabara" nke onye na-eweta.
 
-Iwu kpọmkwem nke "ntụnye aka nke bụ default maka provider" dị na
-`findDefaultReferral()` (`src/lib/radar/referrals.ts`), pure function pere mpe nke **enweghị
-DB import** — ọ dị nchebe ibubata ya n'ime component `"use client"`. `getRadarReferrals`/
-`getDefaultReferralFor` (n'ime `index.ts`) na-adọta `@/lib/db/radar`, ya mere ha na-anọgide
-naanị na sava; dashboard providers na-ebubata `referrals.ts` ozugbo kama
-`index.ts` (lee n'okpuru) iji zere itinye `better-sqlite3` n'ime bundle browser.
+N'ezie "nke ntinye aka bụ ndabara maka onye na-eweta ya" na-ebi na `findDefaultReferral()` (`src/lib/radar/referrals.ts`), obere ọrụ dị ọcha nwere.** enweghị DB mbubata** — ọ dị mma ibubata na mpaghara `"use client"`. `getRadarReferrals`/ `getDefaultReferralFor` (na `index.ts`) dọba na `@/lib/db/radar` wee nọrọ naanị nkesa; dashboard ndị na-enye ndị na-ebubata `referrals.ts` ozugbo kama `index.ts` (lee n'okpuru) iji zere ijikọ `better-sqlite3` n'ime ihe nchọgharị ahụ.
 
 ### `GET /api/radar/referrals`
 
-Na-agbaso kpọmkwem otu usoro gate ahụ ụzọ Radar ndị ọzọ niile na-agbaso: `RADAR_ENABLED` gbanyụrụ →
-`404` (a na-enyocha nke a mbụ, na-enweghị mgbanwe ọbụla na byte); onye na-enweghị authentication → `401`; ma ọ bụghị ya,
-ọ na-akpalite sync-on-read (lee n’elu) mgbe data kara nka, wee zaghachi `200` yana
-`{ fixed, campaigns, tier }` — `tier` na-esite ozugbo na row cache ahụ (nke enwere ike ime ka ọ dị ọhụrụ ugbu a)
-ma bụrụ naanị maka inye ozi (ọ na-achịkwa ederede soft upsell nke UI dị n’okpuru). Ọ dịghị mgbe ọ
-na-eme proxy nke feed server ozugbo — source nke route ahụ enweghị oku `fetch(` ọbụla;
-netwọkụ na-eme naanị n’ime `syncRadarReferrals()`, dịka ụkpụrụ local-cache-only
-nke `/api/radar/catalog`.
+Na-agbaso otu usoro ọnụ ụzọ ámá dị ka ụzọ Radar ọ bụla ọzọ: `RADAR_ENABLED` off → `404` (nke a na-enyocha nke mbụ, byte-otu inertia); ezighi ezi → `401`; ma ọ bụghị ya na-akpalite mmekọrịta-na-agụ (lee n'elu) mgbe ọ dị ogologo, mgbe ahụ `200` na `{ fixed, campaigns, tier }` — `tier` na-abịa ozugbo site na ahịrị cache (ikekwe dị nnọọ ume ọhụrụ) ma bụrụkwa ihe ọmụma. Ọ dịghị mgbe proxies nke ihe nkesa ndepụta — kpọmkwem isi iyi nke ụzọ ahụ enweghị oku `fetch(` ; netwọkụ ahụ na-eme naanị n'ime `syncRadarReferrals()`, otu ụkpụrụ-cache-naanị mpaghara dịka `/api/radar/catalog`.
 
-### UI Dashboard — taabụ "Free credits" na `/dashboard/radar`
+### Dashboard UI — taabụ "kredit efu" na `/dashboard/radar`
 
-Ọ na-eji peeji Radar dị ugbu a (`src/app/(dashboard)/dashboard/radar/page.tsx`) dịka
-taabụ nke abụọ kama route ọhụrụ — nke a na-ebelata routing/i18n surface maka atụmatụ bụ
-mgbanwe nke data peeji ahụ na-eweburị. Ozugbo onye ọrụ sonyeere, ogwe taabụ na-enye
-**Catalog** (tebụl dị ugbu a) na **Free credits**:
+Na-ejigharị ibe Rada dị ugbu a (`src/app/(dashboard)/dashboard/radar/page.tsx`) dị ka taabụ nke abụọ kama ụzọ ọhụrụ — obere routing/i18n elu maka njirimara nke bụ mgbanwe na data ibe ahụ na-ebubatalarị. Ozugbo ịbanye, mmanya taabụ na-enye** Katalọgụ** (okpokoro dị adị) na** Ebe kredit efu** :
 
-- A na-achịkọta fixed links dịka provider si dị, nke ọ bụla na-egosi `requiredAction` (mgbe ọ dị)
-  yana bọtịnụ `target="_blank" rel="noopener noreferrer"` nke na-eduga na referral URL ahụ.
-- Campaigns na-egosi otu ihe ahụ, tinyere `validUntil` mgbe ọ dị.
-- Mgbe `campaigns` tọgbọ chakoo **ma** tier e nyere bụ `community`, UI na-egosi
-  obere ozi upsell ("limited-time campaigns are a supporter extra") — nke a **adịghị mgbe**
-  ezobe ma ọ bụ gbochie ndepụta fixed links, nke na-anọgide juputara maka tier niile. Ozi
-  upsell ahụ bụ naanị ozi dị nro, ọ bụghị ihe mgbochi ma ọlị.
+- Kaadị ndị `requiredAction` malitere na ihe ngosi `Referral link · Prefer no referral?`** Njikọ ntụaka** n'akụkụ** debanye aha** , ya na** Ibe akwụkwọ ozi (enweghị ntụnye aka)** n'akụkụ ya. Njikọ gọọmentị bụ isi mgbe `userBenefit` na-anọghị ma ọ bụ `null`. Usoro mmemme nwere njikọ nke ha mgbe ọ dị.
+- Kaadị ndị omume ha malitere na `No referral ·` na-egosi naanị njikọ gọọmentị. Kaadị akata na-egosi ntuziaka ha dị na a** Kredit akwụ ụgwọ** njikọ.
+- Mgbasa ozi na-egosi ụbọchị ngwụcha mgbe ọ dị. Njikọ mepere na taabụ ọhụrụ nwere `noopener noreferrer`.
 
-### Referral link n’aha provider (dashboard ndị provider)
+### nkụnye eji isi mee
 
-`ProviderPageHeader` (`src/app/(dashboard)/dashboard/providers/[id]/components/`)
-ejikọtalarị aha provider na `providerInfo.website` mgbe ọ dị, ma nwee otu
-ihe atụ gara aga nke link a na-enweta ego na ya: ndetu partner-link nke Kimi (Moonshot AI)
-(i18n key `providers.kimiPartnerLinkNote`). D28 na-eji otu discreet-note pattern ahụ
-kpọmkwem maka default referrals nke Radar kama iweta key ọhụrụ.
+Aha onye na-eweta ya jikọtara na webụsaịtị gọọmentị. Mgbe ntinye aka dị, `ReferralDisclosure` na-egosi** Njikọ ntụaka** n'akụkụ** debanye aha** . Ibe gọọmentị bụ mmemme izizi. Usoro mmemme nwere njikọ nke ha mgbe ọ dị.
 
-Loose coupling, dịka e siri hazie ya:
+`ProviderDetailPageClient` na-agụ ndepụta a kapịrị ọnụ site na `GET /api/radar/referrals`. Ntinye radar na-enye njikọ nkụnye eji isi mee mgbe ụdị ya bụ `fixo`, `isDefault` bụ eziokwu, `referralDisclosureOf(requiredAction)` na-alaghachi `"referral"`, ma `officialUrl` dị. URL gọọmentị ya na ntụnye aka na-ebute ụzọ karịa njikọ katalọgụ.
 
-- `resolveProviderHeaderLink()` (`src/app/(dashboard)/dashboard/providers/providerPageUtils.ts`)
-  bụ function **pure** — `(staticWebsite, referralUrl) => { website, isReferralLink }`
-  — na-enweghị dependency na `@/lib/radar` ma ọ bụ `@/lib/db/*`. `providerPageUtils.ts` n’ozuzu ya
-  ka na-enweghị imports ndị ahụ (dịka
-  `tests/unit/provider-header-referral-link.test.ts` na-akwado).
-- `ProviderDetailPageClient.tsx` (component `"use client"`) bụ naanị ebe enyere ikike
-  iwepụta data Radar — site na `fetch("/api/radar/referrals")`, otu local-route
-  pattern ahụ peeji dashboard Radar n’onwe ya na-eji — ma ọ na-eji
-  `findDefaultReferral()` sitere na `src/lib/radar/referrals.ts` nke na-enweghị DB gbakọọ default referral
-  n’akụkụ client.
-- Mgbe `RADAR_ENABLED` gbanyụrụ, fetch ahụ na-ewepụta 404, `referralUrl` na-anọ `null`, ma
-  `resolveProviderHeaderLink()` na-eweghachi static catalog `website` n’enweghị mgbanwe — peeji
-  provider ahụ na-adị otu byte dịka ọ dị tupu atụmatụ a adị. Otu ihe ahụ na-eme mgbe
-  cache adịghị ma ọ bụ mgbe default referral adịghị maka provider ahụ kpọmkwem.
-- Mgbe default referral dabara, `ProviderPageHeader` na-enweta `isReferralLink`
-  ma na-egosi otu ndetu/tooltip ahụ dị nro dịka Kimi partner link (na-ejigharị
-  key `providers.kimiPartnerLinkNote`) — ọ dịghị mgbe ọ na-eweta ọdịdị ọhụrụ dị iche.
+Ọ bụrụ na enweghị ntinye radar tozuru oke, `resolveProviderHeaderLinks()` na-eji katalọgụ `website` na nhọrọ `referral`. Nke a na-ekpuchi radar nwere nkwarụ, mmekọrịta na-enweghị nkwenye, cache efu yana onye na-eweta na-enweghị ntụnye aka ndabara. Njikọ ndị na-akwado ihe nketa na-eji katalọgụ URL.
+
+`ProviderSchema` na-akwado mpaghara `referral` nhọrọ na nrụnye ndị na-eweta:
+
+- `url` bụ HTTPS ntụnye aka URL.
+- `userBenefitKey` bụ igodo dị na ozi UI bekee ma ọ bụ `null`.
+- `termsUrl` bụ URL HTTPS achọrọ maka usoro mmemme.
 
 ---
 
-## Otu esi akwado feed n'onwe gị
+## Otu esi enweta nri n'onwe ya
 
-Fork ma ọ bụ onye na-akwado sistemụ n'onwe ya nke chọrọ ịchịkwa katalọgụ ahụ n'ụzọ zuru ezu nwere ike ịgba ọrụ feed nke ya
-na-emetụghị koodu client aka:
+Onye ndụdụ ma ọ bụ onye nnabata nke chọrọ njikwa zuru oke na katalọgụ nwere ike ibipụta ndepụta nke ha na-emetụghị koodu ndị ahịa aka. Onye ọbịa ọ bụla kwụ ọtọ nke na-edobe nkụnye eji isi mee nzaghachi n'ụzọ ọ bụla nwere ike ijere ya ozi.
 
-1. Nye endpoint `GET /v1/catalog/latest` nke na-eweghachi body JSON nke na-emezu
-   `RadarFeedSchema` (`src/lib/radar/feedSchema.ts`) — `feed:
-"omniroute-radar"` nke dị n'ọkwa kachasị elu, `schemaVersion: 2`, `version`, `tier`, `providers`, `models`,
-   `quirks`, na `totals`. Soro `x-omniroute-radar-schema: 2`; server kwekọrọ na mgbanwe
-   kwesịrị ime ka arịrịọ ndị na-enweghị ya jiri artifact v1 e binyere aka iche.
-2. Jiri key pair Ed25519 binye bytes nzaghachi ahụ kpọmkwem aka ma weghachite signature base64
-   n'ime response header `x-omniroute-feed-signature`.
-3. Tọọ `RADAR_FEED_URL` ka ọ bụrụ base URL ọhụrụ ahụ na `RADAR_FEED_PUBKEY` ka ọ bụrụ
-   public key kwekọrọ na ya (base64-DER SPKI ma ọ bụ PEM) — lee
-   [ntụaka env var](../reference/ENVIRONMENT.md#27-radar-feed-self-hosting).
-4. Kwado `RADAR_ENABLED` ma họrọ isonye site na `POST /api/radar/settings`
-   (`{ optIn: true }`).
+1. Mee katalọgụ JSON nke na-eju `RadarFeedSchema` (`src/lib/radar/feedSchema.ts`) na `schemaVersion: 2`. Nye foto ọhụrụ ọ bụla `version` dị elu karịa nke mbụ. Lee [ala ụdịdị](#version-floor).
+2. Jiri otu ụzọ igodo Ed25519 banye kpọmkwem faịlụ bytes. Jee faịlụ na `GET /v1/catalog/latest` jiri mbinye aka base64 dị na isi nzaghachi `x-omniroute-feed-signature`. Bipụta faịlụ na mbinye aka ya ọnụ, n'ihi na OmniRoute na-ajụ ahụ na-adabaghị na mbinye aka ya. Tọọ `x-omniroute-feed-tier` ka ọ bụrụ `community` kwa. Enweghị nkụnye eji isi mee, OmniRoute na-eji mpaghara `tier` nke ahụ mbinye aka. OmniRoute na-eziga `x-omniroute-radar-schema: 2` na arịrịọ katalọgụ, na onye ọbịa nwere ike ileghara ya anya.
+3. Tọọ `RADAR_FEED_URL` na ntọala ọhụrụ URL yana `RADAR_FEED_PUBKEY` na igodo ọha dabara adaba (base64-DER SPKI ma ọ bụ PEM) — hụ [ntụnye aka env var](../reference/ENVIRONMENT.md#27-radar-feed-self-hosting).
+4. Site na agbanyere ihuenyo Radar, họrọ site na `POST /api/radar/settings` (`{ optIn: true }`).
 
-Achọghị mgbanwe koodu ọ bụla ọzọ — `verifyFeedBytes()` na-eji override ahụ
-na-akpaghị aka (`getFeedPublicKeys()` dị na `src/lib/radar/pinnedKeys.ts`), ma ntụnyere
-version, nkwado schema, na iwu merge na-emetụta feed a kwadoro n'onwe ya n'otu ụzọ ahụ.
+Ọnweghị mgbanwe koodu ọzọ achọrọ — `verifyFeedBytes()` na-ebuli ihe nfegharị ahụ na-akpaghị aka (`getFeedPublicKeys()` na `src/lib/radar/pinnedKeys.ts`), yana ntụnyere ụdị, nkwado schema, yana iwu njikota na-emetụta n'otu aka ahụ na ndepụta nke ejiri aka ya kwado.
 
-Njikọ referral (lee [Njikọ referral (kredit efu)](#referral-links-free-credits)
-n'elu) bụ artifact ọzọ nke nhọrọ: fork nke na-enye naanị `/v1/catalog/latest`
-ka na-arụ ọrụ n'ụzọ zuru ezu — `syncRadarReferrals()` na-alaghachi na `{ status: "error" }` mgbe ọ natara `404`
-site na `/v1/referrals/latest`, cache ahụ na-anọgidekwa efu, ya mere
-`GET /api/radar/referrals` na-aga n'ihu na-eweghachi `{ fixed: [], campaigns: [], tier: null }`
-kama ime ka akụkụ ndị ọzọ nke peeji ahụ daa. Iji nyekwa njikọ referral, nye
-`GET /v1/referrals/latest` nke na-emezu `RadarReferralsFeedSchema`
-(`src/lib/radar/referralsFeedSchema.ts`) ma jiri otu key pair Ed25519 ahụ e ji binye
-feed katalọgụ ahụ binye ya aka.
+Njikọ ntụaka (lee [njikọ ntụaka (kredit efu)](#referral-links-free-credits) n'elu) bụ ihe dị iche iche, nhọrọ nhọrọ: ndụdụ nke na-eje ozi `/v1/catalog/latest` ka na-arụ ọrụ zuru oke — `syncRadarReferrals()` na-eweda `{ status: "error" }` na `404` site na `/v1/referrals/latest` na cache na-anọ naanị ihe efu, yabụ `GET /api/radar/referrals` na-aga n'ihu na-alaghachi `{ fixed: [], campaigns: [], tier: null }` kama ịdaba na ibe ndị ọzọ. Iji nyekwa njikọ ntụnye aka, jee ozi `GET /v1/referrals/latest` na-eju afọ `RadarReferralsFeedSchema` (`src/lib/radar/referralsFeedSchema.ts`) wee jiri otu igodo Ed25519 bịanye aka na ya dị ka ndepụta katalọgụ.
 
-Onyinye ndị nkwado bụkwa artifact ọzọ nke nhọrọ. Iji nye ha, mejuputa
-`GET /v1/offers/latest` site na `RadarOffersFeedSchema` mechiri emechi
-(`src/lib/radar/offersFeedSchema.ts`), chọọ ikike live entitlement, weghachite
-`x-omniroute-feed-tier: live`, ma jiri otu key ahụ binye bytes ahụ kpọmkwem aka. Fork nke na-enweghị
-endpoint a na-ahapụ omume katalọgụ/referral ka ọ dị; imegharị onyinye na-ada n'emebighị ihe ọ bụla,
-cache onyinye mpaghara ikpeazụ e nyochara na-anọgidekwa dị.
+Nkwalite na-eji nhọrọ `GET /v1/promotions/latest` artifact. Jere udi nke `parseRadarPromotionsFeed()` nabatara na `src/lib/radar/promotionsSchema.ts`. Tọọ nkụnye eji isi mee `x-omniroute-feed-tier` ka ọ bụrụ `live` wee jiri otu igodo banye kpọmkwem bytes.
 
-Intel bụkwa nke nhọrọ n'otu ụzọ ahụ. Onye na-akwado sistemụ n'onwe ya nwere ike inye `GET /v1/intel/latest` site na
-`RadarIntelFeedSchema` (`src/lib/radar/intelFeedSchema.ts`), chọọ ikike live entitlement, weghachite
-`x-omniroute-feed-tier: live`, ma jiri key Ed25519 a na-ekekọrịta binye bytes ahụ kpọmkwem aka. Ịhapụ
-endpoint ahụ anaghị agbanwe katalọgụ, referral, na onyinye; imegharị Intel na-echekwa snapshot mpaghara
-ikpeazụ e nyochara, ma ọ bụrụ na ọ dị.
+Intel bụ nhọrọ n'otu ụzọ ahụ. Onye na-elekọta onwe ya nwere ike iji `RadarIntelFeedSchema` (`src/lib/radar/intelFeedSchema.ts`) jee ozi `GET /v1/intel/latest` wee jiri igodo Ed25519 banye kpọmkwem bytes. A `404` site na njedebe a na-ehichapụ cache Intel dị na mpaghara.
 
 ---
 

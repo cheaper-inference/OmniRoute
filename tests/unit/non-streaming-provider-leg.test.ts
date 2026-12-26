@@ -429,6 +429,7 @@ test("setRequestWireState receives updated body on fallback", async () => {
   const wireStates: Array<{ translatedBody: Record<string, unknown>; effectiveModel: string }> = [];
   let executorCallCount = 0;
   const input = baseInput({
+    clientHeaders: { "x-omniroute-allow-cross-version-fallback": "true" },
     allowModelFallback: true,
     provider: "gemini",
     model: "gemini-3-pro",
@@ -582,6 +583,7 @@ test("empty content initial with fallback enabled -> retries with next model", a
   let executorCallCount = 0;
   const executedModels: string[] = [];
   const input = baseInput({
+    clientHeaders: { "x-omniroute-allow-cross-version-fallback": "true" },
     allowModelFallback: true,
     provider: "gemini",
     model: "gemini-3-pro",
@@ -707,6 +709,42 @@ test("Retry-After header is parsed from upstream response into retryAfterMs", as
   }
 });
 
+test("provider ceiling bounds the internal wait while the client Retry-After stays as upstream sent it", async () => {
+  const run = async (retryAfter: string, retryAfterHeaderMaxMs?: number) => {
+    const result = await runNonStreamingProviderLeg(
+      baseInput({
+        retryAfterHeaderMaxMs,
+        executeProviderRequest: async () =>
+          makeExecutorResult(
+            { error: { message: "Rate limited", type: "rate_limit_error" } },
+            429,
+            {
+              "Retry-After": retryAfter,
+            }
+          ),
+      })
+    );
+    assert.equal(result.kind, "error");
+    if (result.kind !== "error") throw new Error("unreachable");
+    return result.result;
+  };
+  const capped = await run("3600", 60_000);
+  assert.equal(capped.retryAfterMs, 3_600_000, "client-facing wait is untouched");
+  assert.equal(capped.response.headers.get("retry-after"), "3600");
+  assert.equal(capped.internalRetryAfterMs, 60_000, "internal wait is capped");
+
+  const small = await run("30", 1_800_000);
+  assert.equal(small.retryAfterMs, 30_000);
+  assert.equal(small.internalRetryAfterMs, 30_000);
+
+  const plain = await run("7200");
+  assert.equal(plain.retryAfterMs, 7_200_000);
+  assert.equal(plain.internalRetryAfterMs, 7_200_000, "no ceiling keeps the legacy wait");
+
+  const junk = await run("60junk", 1_800_000);
+  assert.equal(junk.internalRetryAfterMs, null, "invalid header is discarded internally");
+});
+
 test("upstream error type is preserved in ChatCoreErrorResult", async () => {
   const input = baseInput({
     executeProviderRequest: async () =>
@@ -743,6 +781,7 @@ test("upstream error type is preserved in ChatCoreErrorResult", async () => {
 test("connection mismatch before fallback -> 409, no fallback executor call", async () => {
   let executorCallCount = 0;
   const input = baseInput({
+    clientHeaders: { "x-omniroute-allow-cross-version-fallback": "true" },
     allowModelFallback: true,
     provider: "gemini",
     model: "gemini-3-pro",
@@ -774,6 +813,7 @@ test("connection mismatch before fallback -> 409, no fallback executor call", as
 test("connection mismatch after fallback -> 409, fallback result discarded", async () => {
   let executorCallCount = 0;
   const input = baseInput({
+    clientHeaders: { "x-omniroute-allow-cross-version-fallback": "true" },
     allowModelFallback: true,
     provider: "gemini",
     model: "gemini-3-pro",
@@ -855,6 +895,7 @@ test("dynamic connection: ID changes between initial and retry -> 409 on retry p
 test("model-unavailable fallback returns real parsed response, usage, headers, winning connection/model", async () => {
   let executorCallCount = 0;
   const input = baseInput({
+    clientHeaders: { "x-omniroute-allow-cross-version-fallback": "true" },
     allowModelFallback: true,
     provider: "gemini",
     model: "gemini-3-pro",
@@ -900,6 +941,7 @@ test("model-unavailable fallback returns real parsed response, usage, headers, w
 test("empty content fallback returns real parsed response, usage, headers", async () => {
   let executorCallCount = 0;
   const input = baseInput({
+    clientHeaders: { "x-omniroute-allow-cross-version-fallback": "true" },
     allowModelFallback: true,
     provider: "gemini",
     model: "gemini-3-pro",
@@ -939,6 +981,7 @@ test("setRequestWireState is called before initial, retry, and fallback executor
   const wireStates: string[] = [];
   let executorCallCount = 0;
   const input = baseInput({
+    clientHeaders: { "x-omniroute-allow-cross-version-fallback": "true" },
     allowModelFallback: true,
     provider: "gemini",
     model: "gemini-3-pro",
@@ -970,7 +1013,7 @@ test("setRequestWireState is called before initial, retry, and fallback executor
 });
 
 test("invalid SSE payload returns errorCode invalid_sse_payload, not upstream_error", async () => {
-  const sseBody = 'data: {"error":{"message":"Devin CLI not found"}}\n\n';
+  const sseBody = "data: not-json-at-all\n\n";
   const input = baseInput({
     executeProviderRequest: async () => ({
       response: {
@@ -1021,9 +1064,10 @@ test("invalid JSON payload returns errorCode invalid_json_payload, not upstream_
 });
 
 test("empty-content fallback with invalid SSE body is 502, not 200 empty", async () => {
-  const sseBody = 'data: {"error":{"message":"Devin CLI not found"}}\n\n';
+  const sseBody = "data: not-json-at-all\n\n";
   let executorCallCount = 0;
   const input = baseInput({
+    clientHeaders: { "x-omniroute-allow-cross-version-fallback": "true" },
     allowModelFallback: true,
     provider: "gemini",
     model: "gemini-3-pro",

@@ -46,35 +46,35 @@ vaše prijenosno računalo                 udaljeni OmniRoute (VPS)
 
 ## Povezivanje
 
-### Pomoću upravljačke lozinke (početno postavljanje)
+### S lozinkom za upravljanje (bootstrap)
 
 ```bash
 omniroute connect 192.168.0.15
-# Upravljačka lozinka za http://192.168.0.15:20128: ********
-# ✔ Povezano s http://192.168.0.15:20128 — kontekst '192.168.0.15' (opseg: admin)
+# Management password for http://192.168.0.15:20128: ********
+# ✔ Connected to http://192.168.0.15:20128 — context '192.168.0.15' (scope: admin)
 ```
 
-Tok s lozinkom prema zadanim postavkama izdaje token opsega **admin** (budući da imate lozinku,
-već imate potpunu kontrolu). Smanjite opseg pomoću `--scope`:
+Tijek lozinki mints an** admin** token prema zadanim postavkama (vi imate lozinku, tako da već imate punu kontrolu). Downscope sa `--scope`:
 
 ```bash
 omniroute connect 192.168.0.15 --scope write
 ```
 
-Opcije: `--port <p>` (kada glavno računalo nema naveden port), `--name <ctx>` (naziv konteksta),
-`--scope read|write|admin`. Potpuni URL upotrebljava se bez izmjena:
-`omniroute connect https://omni.example.com`.
+Opcije: `--port <p>` (kada ih host nema), `--name <ctx>` (naziv konteksta), `--scope read|write|admin`. Puni URL poštuje se takav kakav jest: `omniroute connect https://omni.example.com`.
 
-### Pomoću unaprijed generiranog tokena
+Kada poslužitelj ima omogućenu dvofaktorsku autentifikaciju na nadzornoj ploči (Postavke → Sigurnost), sama lozinka se odbija: CLI tada traži kod iz aplikacije autentifikatora (ili kod za oporavak). Proslijedite naprijed sa `--totp <code>` za neinteraktivnu upotrebu.
 
-Generirajte token ograničenog opsega na nadzornoj ploči (ili pomoću `omniroute tokens create`) i
-zalijepite ga — lozinka nije potrebna:
+Tijek lozinki slijedi pravila prijave nadzorne ploče. Kada je OIDC jedini put za prijavu ili je uključena prijava samo putem lozinke, `omniroute connect` se odbija sa `403` na isti način kao i prijava lozinkom nadzorne ploče; u načinu samo zaporke i dalje radi sa samog hosta. Umjesto toga upotrijebite unaprijed generirani token (sljedeći odjeljak).
+
+### S unaprijed generiranim tokenom
+
+Generirajte označeni token na nadzornoj ploči (ili pomoću `omniroute tokens create`) i zalijepite ga — nije potrebna lozinka:
 
 ```bash
 omniroute connect 192.168.0.15 --key oma_live_xxxxxxxx
 ```
 
-CLI ga provjerava putem `GET /api/cli/whoami` i sprema kao aktivni kontekst.
+CLI ga potvrđuje putem `GET /api/cli/whoami` i sprema ga kao aktivni kontekst.
 
 ---
 
@@ -192,53 +192,36 @@ porta specifičnog za davatelja koji bi trebalo tunelirati.
 
 ---
 
-## Povezivanje Codexa / Groka na udaljenoj instalaciji (pružatelji s fiksnom povratnom adresom sučelja petlje)
+## Povezivanje Codex / Grok na udaljenoj instalaciji (pružatelji fiksne petlje)
 
-Codex, xAI (`xai-oauth`) i Grok CLI (`grok-cli`) registriraju **fiksni** `redirect_uri`
-sučelja petlje u svojoj vanjskoj OAuth aplikaciji. OmniRoute ga ne može promijeniti —
-pružatelj uvijek preusmjerava preglednik natrag na istu, unaprijed zadanu adresu:
+Codex, xAI (`xai-oauth`) i Grok CLI (`grok-cli`) registriraju a** fiksni** loopback `redirect_uri` s njihovom upstream OAuth aplikacijom. OmniRoute ga ne može promijeniti — pružatelj uvijek šalje preglednik natrag na istu tvrdo kodiranu adresu:
 
-| Pružatelj   | Fiksna povratna adresa na koju pružatelj preusmjerava |
+| Davatelj    | Fiksni povratni poziv na kojeg pružatelj preusmjerava |
 | ----------- | ----------------------------------------------------- |
 | `codex`     | `http://localhost:1455/auth/callback`                 |
 | `xai-oauth` | `http://127.0.0.1:56121/callback`                     |
 | `grok-cli`  | `http://127.0.0.1:56122/callback`                     |
 
-`localhost` ovdje znači **računalo na kojem je pokrenut preglednik**, dok OmniRouteov
-PKCE poslužitelj za povratni poziv sluša na sučelju petlje **poslužitelja**. Ako otvorite
-nadzornu ploču na LAN adresi poput `http://192.168.0.15:20128`, te se dvije strane
-nikada neće povezati: autorizacijski kôd isporučuje se na `localhost:1455` vašeg
-prijenosnog računala, gdje ništa ne sluša, pa pružatelj ne uspijeva dovršiti prijavu
-bez prikazivanja pogreške.
+`localhost` tamo znači** stroj koji pokreće preglednik** , dok OmniRoute-ov PKCE poslužitelj povratnog poziva sluša na** poslužitelja** povratna petlja. Otvorite kontrolnu ploču na LAN adresi kao što je `http://192.168.0.15:20128` i njih dvoje se nikad ne susreću: autorizacijski kod se isporučuje na `localhost:1455` vašeg prijenosnog računala, gdje ništa ne sluša, a pružatelj ne uspijeva prijaviti se bez pojavljivanja pogreške.
 
-Nadzorna ploča to otkriva prije otvaranja skočnog prozora i prikazuje naredbu za
-tunel umjesto da dopusti tihi neuspjeh prijave (#8046).
+Nadzorna ploča to otkriva prije otvaranja skočnog prozora i prikazuje naredbu tunela umjesto da dopusti da prijava tiho ne uspije (#8046).
 
-### Rješenje — proslijedite **oba** priključka
+### Popravi — naprijed** oba** luke
 
 ```bash
-# Na računalu na kojem je pokrenut PREGLEDNIK:
+# On the machine running the BROWSER:
 ssh -L 20128:127.0.0.1:20128 -L 1455:127.0.0.1:1455 <user>@192.168.0.15
-# zatim otvorite http://localhost:20128 i odande povežite Codex
+# then browse to http://localhost:20128 and connect Codex from there
 ```
 
 Potrebna su dva prosljeđivanja, a prosljeđivanje samo jednog i dalje ne uspijeva:
 
-- **`20128`** (priključak nadzorne ploče) čini ishodište stvarnim lokalnim hostom,
-  zbog čega OmniRoute uopće pokreće PKCE poslužitelj za povratni poziv — LAN
-  ishodište nikada ne dolazi do te grane.
-- **`1455`** (fiksni priključak pružatelja za povratni poziv) mjesto je na koje se
-  preglednik vraća; mora se tunelirati do sučelja petlje poslužitelja.
+- **`20128`** (priključak na kontrolnoj ploči) čini izvor pravim lokalnim hostom, što je ono zbog čega OmniRoute uopće pokreće PKCE poslužitelj povratnog poziva — izvor LAN nikada ne doseže tu granu.
+- **`1455`** (provajderov fiksni port za povratni poziv) mjesto je na koje se preglednik šalje natrag; mora se tunelirati do povratne petlje poslužitelja.
 
-Zamijenite `1455` s `56121`/`56122` pri povezivanju s xAI-jem ili Grok CLI-jem,
-a `20128` svojim stvarnim priključkom nadzorne ploče. Držite tunel otvorenim dok se
-veza ne prikaže kao aktivna.
+Zamijenite `1455` za `56121`/`56122` kada povezujete xAI ili Grok CLI, i `20128` za vaš stvarni priključak na nadzornoj ploči. Držite tunel otvorenim dok se veza ne prikaže kao aktivna.
 
-> **Nemate SSH pristup?** Codex i Grok CLI prihvaćaju i zalijepljeni token — kartica
-> **Zalijepi API ključ** / **Uvezi auth.json** u dijaloškom okviru za povezivanje.
-> Taj postupak nema povratni poziv prema sučelju petlje, pa radi s bilo kojeg
-> ishodišta. Codex dodatno prihvaća samostalni pristupni token ili podatke sesije iz
-> `~/.codex/auth.json`.
+> **Nemate SSH pristup?** Codex i Grok CLI također prihvaćaju zalijepljeni token —** Zalijepi API ključ** /** Uvezi auth.json** karticu u dijaloškom okviru za povezivanje. Taj put nema povratnu petlju, tako da radi iz bilo kojeg izvora. Codex dodatno prihvaća token golog pristupa ili `~/.codex/auth.json` blob sesije. Neprozirni Codex osobni pristupni token (`at-...`) ulazi u** Pristupni token** tab. Račun se provjerava prije spremanja tokena. Token ima ograničen vijek trajanja i treba ga rotirati, čak i kada izdavatelj ne nudi istek. Brisanje lokalne veze ne opoziva uzvodni token. Opozovite ga na https://chatgpt.com/admin/access-tokens. Ovo je kompatibilnost sa službenom vjerodajnicom za pouzdanu privatnu implementaciju, a ne potvrda. Namjenska stranica s pristupnim tokenom trenutno opisuje poslovne i poslovne prostore; generički Codex autentifikacijski dokumenti još uvijek opisuju Enterprise.
 
 ---
 
@@ -246,22 +229,19 @@ veza ne prikaže kao aktivna.
 
 ```bash
 omniroute tokens create --name "laptop" --scope write [--expires 30]
-#   ↳ ispisuje tajnu SAMO JEDNOM — kopirajte je odmah
-omniroute tokens list                 # maskirano: ID, naziv, opseg, prefiks, status, istek
-omniroute tokens revoke <id|prefix>   # odmah opozovite
+#   ↳ ispisuje tajnu SAMO JEDNOM — odmah je kopirajte
+omniroute tokens list                 # maskirano: id, naziv, opseg, prefiks, status, istek
+omniroute tokens revoke <id|prefix>   # trenutačni opoziv
 omniroute tokens scopes               # objašnjava tri opsega
 ```
 
-Naredbe `tokens` zahtijevaju vjerodajnicu **administratora**. Tokenima možete
-upravljati i na nadzornoj ploči u odjeljku **Postavke → Pristupni tokeni**
-(stvaranje, opozivanje, jednokratno kopiranje).
+Naredbe `tokens` zahtijevaju vjerodajnicu **admin**. Tokenima možete upravljati i na nadzornoj ploči pod **Settings → Access Tokens** (stvaranje, opoziv, kopiranje jednom). Token se nikada ne može izdati s većim privilegijama od onih koje ima njegov tvorac. Token `admin` može izdati samo operater — sesija nadzorne ploče, lokalni CLI na samom poslužitelju ili `omniroute connect` s lozinkom. Strojne vjerodajnice (pristupni token `admin` ili API ključ s opsegom `manage`/`admin`) mogu izdavati samo tokene `write` i `read`; traženje `--scope admin` od njih vraća `403`. Isključivanje prijave ne otvara izdavanje: pristupni token bilo kojeg opsega vjerodajnica je koju prihvaćaju rute koje uvijek zahtijevaju autentifikaciju, pa anonimni poziv dobiva `401` pri bilo kojem opsegu.
 
 ---
 
-## Konfiguriranje CLI-ja za programiranje iz udaljenog kataloga
+## Konfiguriranje CLI-ja za kodiranje iz udaljenog kataloga
 
-`omniroute configure` čita aktualni katalog modela **aktivnog poslužitelja** i
-zapisuje konfiguraciju na **vaše** računalo.
+`omniroute configure` čita živi katalog modela **aktivnog poslužitelja** i zapisuje konfiguraciju na **vaše** računalo.
 
 ```bash
 omniroute configure codex
@@ -269,82 +249,66 @@ omniroute configure codex
 #   Pružatelj: glm
 #   ID modela: glm/glm-5.2
 #   ✔ Zapisano ~/.codex/glm52.config.toml
-#   Upotrijebite:  codex --profile glm52
+#   Upotreba:  codex --profile glm52
 
 # neinteraktivno
 omniroute configure codex --provider glm --model glm/glm-5.2 --name glm52
 
-# zadržite često korišten model na vrhu interaktivnog birača
+# zadržite često korišteni model na vrhu interaktivnog izbornika
 omniroute configure codex --provider glm --model glm/glm-5.2 --favorite --yes
 ```
 
-Birač u lokalnoj datoteci `model-preferences.json` čuva samo ID-ove modela
-(nikada URL-ove ili vjerodajnice), razvrstane prema kontekstu i ciljnom CLI-ju.
-Favoriti se prikazuju prije nedavnih odabira; upotrijebite `--unfavorite` kako
-biste uklonili odabrani model s popisa za taj kontekst/cilj.
+Birač u lokalnoj datoteci `model-preferences.json` pohranjuje samo ID-jeve modela (nikada URL-ove ili vjerodajnice), unutar konteksta i cilja CLI-ja. Favoriti se prikazuju prije nedavnih odabira; pomoću `--unfavorite` uklonite odabrani model s popisa tog konteksta/cilja.
 
-Zapisani profil referencira ključ za izvođenje zaključivanja putem varijable
-okruženja (`OMNIROUTE_API_KEY`) — tajna se nikada ne zapisuje na disk. Za
-jednokratno osnovno postavljanje Codexa (blok `[model_providers.omniroute]`)
-pogledajte [CODEX-CLI-CONFIGURATION.md](./CODEX-CLI-CONFIGURATION.md).
+Zapisani profil se na ključ za inferenciju poziva preko okolinske varijable (`OMNIROUTE_API_KEY`) — tajna se nikada ne zapisuje na disk. Za jednokratno osnovno postavljanje Codexa (blok `[model_providers.omniroute]`) pogledajte [CODEX-CLI-CONFIGURATION.md](./CODEX-CLI-CONFIGURATION.md).
 
-### Pokretanje CLI-ja prema udaljenom poslužitelju (bez zapisivanja konfiguracije)
+### Pokretanje CLI-ja protiv udaljenog poslužitelja (bez zapisivanja konfiguracije)
 
-`omniroute run <target>` također poštuje aktivni kontekst: udaljeni osnovni URL
-i vjerodajnica konteksta umeću se samo u pokrenuti proces.
+`omniroute run <target>` također poštuje aktivni kontekst: udaljeni bazni URL i vjerodajnica konteksta ubacuju se samo u pokrenuti proces.
 
 ```bash
 omniroute connect 192.168.0.15
-omniroute run claude   --model openai/gpt-5.4          # Claude Code → udaljeni poslužitelj
+omniroute run claude   --model openai/gpt-5.4          # Claude Code → udaljeno
 omniroute run gemini   --model glm/glm-5.2 -- --skip-trust -p "hello"
 omniroute run opencode --model glm/glm-5.2 -- run "reply OK"
 
-# Pregledajte točno što bi se pokrenulo (samo NAZIVI KLJUČEVA varijabli okruženja, nikada vrijednosti):
+# Pregled točno onoga što će se pokrenuti (samo NAZIVI env varijabli, nikada vrijednosti):
 omniroute run codex --dry-run --json
 ```
 
-Ciljevi: `claude`, `codex`, `aider`, `goose`, `opencode`, `qwen`, `gemini`
-(jedinstveni izvor: `bin/cli/cli-manifest.mjs`). Qwen i Gemini pokreću se s
-privremenim izoliranim matičnim direktorijem koji se uklanja pri izlasku, pa
-pokretanje nikada ne mijenja vašu osobnu konfiguraciju alata — niti u nju
-propušta podatke.
+Ciljevi: `claude`, `codex`, `aider`, `goose`, `opencode`, `qwen`, `gemini` (jedinstveni izvor: `bin/cli/cli-manifest.mjs`). Qwen i Gemini rade u privremenom izoliranom kućnom direktoriju koji se uklanja pri izlasku, pa pokretanje nikada ne dira niti curi u vašu osobnu konfiguraciju alata.
 
-### Naredbe za postavljanje pojedinačnih CLI-jeva
+### Naredbe za postavljanje pojedinog CLI-ja
 
-Svaki podržani CLI ima naredbu za postavljanje prilagođenu udaljenom poslužitelju
-(sve poštuju aktivni kontekst ili `--remote <url> --api-key <key>`):
+Svaki podržani CLI ima naredbu za postavljanje koja je svjesna udaljenog poslužitelja (sve poštuju aktivni kontekst ili `--remote <url> --api-key <key>`):
 
-| CLI         | Naredba                    | Što zapisuje                                                                                                                                                                                             |
-| ----------- | -------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Codex       | `omniroute setup-codex`    | profile `~/.codex/<name>.config.toml` (po modelu)                                                                                                                                                        |
-| Claude Code | `omniroute setup-claude`   | `~/.claude/profiles/<name>/settings.json` (po modelu)                                                                                                                                                    |
-| OpenCode    | `omniroute setup-opencode` | `~/.config/opencode/opencode.json` — pružatelj `omniroute` kompatibilan s OpenAI-jem sa svim modelima iz kataloga (pokrenite `opencode -m omniroute/<model>`)                                            |
-| Cline       | `omniroute setup-cline`    | `~/.cline/data/{globalState,secrets}.json` (CLI način rada) + ispisuje postavke proširenja za VS Code koje treba zalijepiti (kompatibilno s OpenAI-jem, osnovni URL **bez** `/v1`)                       |
-| Kilo Code   | `omniroute setup-kilo`     | `~/.local/share/kilo/auth.json` (CLI) + postavke `kilocode.*` za VS Code — kompatibilno s OpenAI-jem, osnovni URL **s** `/v1`                                                                            |
-| Continue    | `omniroute setup-continue` | `~/.continue/config.yaml` (VS Code/JetBrains + `cn` CLI) — `provider: openai`, `apiBase` **s** `/v1`, ključ putem `${{ secrets.OMNIROUTE_API_KEY }}`                                                     |
-| Cursor      | `omniroute setup-cursor`   | ispisuje korake unutar aplikacije (Postavke → Modeli → nadjačajte osnovni URL za OpenAI **s** `/v1` + ključ + model). Cursorova konfiguracija neprozirna je SQLite baza — samo ploča za razgovor         |
-| Roo Code    | `omniroute setup-roo`      | zapisuje Roo JSON za uvoz (`~/.omniroute/roo-settings.json`) + postavlja `roo-cline.autoImportSettingsPath` + ispisuje korake u korisničkom sučelju (kompatibilno s OpenAI-jem, osnovni URL **s** `/v1`) |
-| Crush       | `omniroute setup-crush`    | `~/.config/crush/crush.json` — pružatelj `openai-compat`, `base_url` **s** `/v1`, ključ putem `$OMNIROUTE_API_KEY`                                                                                       |
-| Goose       | `omniroute setup-goose`    | `~/.config/goose/config.yaml` (`GOOSE_PROVIDER=openai` + `OPENAI_HOST` **bez** `/v1` + `GOOSE_MODEL`) + upute za varijable okruženja                                                                     |
-| Aider       | `omniroute setup-aider`    | `~/.aider.conf.yml` (`openai-api-base` **bez** `/v1` + `model: openai/<id>`) + upute za varijable okruženja (`aider --message --yes`)                                                                    |
-| Qwen Code   | `omniroute setup-qwen`     | unos V4 `modelProviders.openai` u `~/.qwen/settings.json` + `OMNIROUTE_API_KEY` u `~/.qwen/.env`                                                                                                         |
+| CLI         | Naredba                    | Što zapisuje                                                                                                                                                                         |
+| ----------- | -------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| Codex       | `omniroute setup-codex`    | profili `~/.codex/<name>.config.toml` (po modelu)                                                                                                                                    |
+| Claude Code | `omniroute setup-claude`   | `~/.claude/profiles/<name>/settings.json` (po modelu)                                                                                                                                |
+| OpenCode    | `omniroute setup-opencode` | `~/.config/opencode/opencode.json` — pružatelj `omniroute` kompatibilan s openai sa svim modelima iz kataloga (pokrenite `opencode -m omniroute/<model>`)                            |
+| Cline       | `omniroute setup-cline`    | `~/.cline/data/{globalState,secrets}.json` (CLI način) + ispisuje postavke proširenja VS Code za lijepljenje (kompatibilno s OpenAI, Base URL **bez** `/v1`)                         |
+| Kilo Code   | `omniroute setup-kilo`     | `~/.local/share/kilo/auth.json` (CLI) + postavke VS Code `kilocode.*` — kompatibilno s OpenAI, Base URL **s** `/v1`                                                                  |
+| Continue    | `omniroute setup-continue` | `~/.continue/config.yaml` (VS Code/JetBrains + CLI `cn`) — `provider: openai`, `apiBase` **s** `/v1`, ključ preko `${{ secrets.OMNIROUTE_API_KEY }}`                                 |
+| Cursor      | `omniroute setup-cursor`   | ispisuje korake u aplikaciji (Settings → Models → Override OpenAI Base URL **s** `/v1` + ključ + model). Konfiguracija Cursora je neprozirna SQLite — samo panel chata               |
+| Roo Code    | `omniroute setup-roo`      | zapisuje uvozni JSON za Roo (`~/.omniroute/roo-settings.json`), postavlja `roo-cline.autoImportSettingsPath` i ispisuje korake u UI-ju (kompatibilno s OpenAI, Base URL **s** `/v1`) |
+| Crush       | `omniroute setup-crush`    | `~/.config/crush/crush.json` — pružatelj `openai-compat`, `base_url` **s** `/v1`, ključ preko `$OMNIROUTE_API_KEY`                                                                   |
+| Zed         | `omniroute setup-zed`      | `~/.config/zed/settings.json` — `language_models.openai_compatible.omniroute`, `api_url` **s** `/v1`, ključ Zed čita iz `$OMNIROUTE_API_KEY` (nikada se ne zapisuje)                 |
+| Goose       | `omniroute setup-goose`    | `~/.config/goose/config.yaml` (`GOOSE_PROVIDER=openai` + `OPENAI_HOST` **bez** `/v1` + `GOOSE_MODEL`) + env recept                                                                   |
+| Aider       | `omniroute setup-aider`    | `~/.aider.conf.yml` (`openai-api-base` **bez** `/v1` + `model: openai/<id>`) + env recept (`aider --message --yes`)                                                                  |
+| Qwen Code   | `omniroute setup-qwen`     | `~/.qwen/settings.json` V4 unos `modelProviders.openai` + `OMNIROUTE_API_KEY` u `~/.qwen/.env`                                                                                       |
 
 ```bash
-# OpenCode (pružatelj kompatibilan s OpenAI-jem, svi modeli iz kataloga, udaljeni VPS)
+# OpenCode (pružatelj kompatibilan s openai, svi modeli iz kataloga, udaljeni VPS)
 omniroute setup-opencode --remote http://192.168.0.15:20128 --api-key oma_live_xxx
-omniroute setup-opencode --only glm,kimi        # zadrži samo modele koji se podudaraju
-opencode -m omniroute/glm/glm-5.2 "..."          # najprije izvezi OMNIROUTE_API_KEY
+omniroute setup-opencode --only glm,kimi        # zadrži samo odgovarajuće modele
+opencode -m omniroute/glm/glm-5.2 "..."          # prvo izvezite OMNIROUTE_API_KEY
 ```
 
-> OpenCode također ima bogatiju integraciju putem **dodatka**: `omniroute setup opencode`
-> (sada podržava udaljene sustave putem `--remote`) instalira `@omniroute/opencode-plugin`.
-> `setup-opencode` je lagana alternativa kompatibilna s OpenAI-jem. Na API ključ
-> upućuje se putem `{env:OMNIROUTE_API_KEY}` — nikada se ne zapisuje na disk.
+> OpenCode ima i bogatiju integraciju u obliku **dodatka**: `omniroute setup opencode` (sada svjestan udaljenog poslužitelja putem `--remote`) instalira `@omniroute/opencode-plugin`.
+> `setup-opencode` je laganija alternativa kompatibilna s openai. Ključ API referencira se putem `{env:OMNIROUTE_API_KEY}` — nikada se ne zapisuje na disk.
 >
-> Na OpenCodeu v2 umjesto toga upotrijebite `@omniroute/opencode-plugin-v2`: isti katalog,
-> drukčiji ugovor učitavača. Ključ čita iz OpenCodeova vlastitog spremišta vjerodajnica
-> kada je integracija povezana, pa udaljeni pristupnik uopće ne treba ključ u
-> `opencode.json`.
+> Na OpenCode v2 umjesto toga koristite `@omniroute/opencode-plugin-v2`: isti katalog, drugačiji ugovor učitavača. Kad je integracija povezana, čita ključ iz vlastitog spremišta vjerodajnica OpenCodea, pa udaljenom pristupniku ključ u `opencode.json` uopće nije potreban.
 
 ---
 
@@ -454,14 +418,14 @@ omniroute contexts remove 192-168-0-15 --yes   # uklanja lokalni kontekst (čak 
 
 ---
 
-## Krajnje točke API-ja (referenca)
+## API krajnje točke (referenca)
 
-| Metoda | Ruta                  | Autentifikacija        | Opseg                         |
-| ------ | --------------------- | ---------------------- | ----------------------------- |
-| POST   | `/api/cli/connect`    | lozinka za upravljanje | — (javno, zaštićeno lozinkom) |
-| GET    | `/api/cli/whoami`     | pristupni token        | čitanje                       |
-| GET    | `/api/cli/tokens`     | pristupni token        | administracija                |
-| POST   | `/api/cli/tokens`     | pristupni token        | administracija                |
-| DELETE | `/api/cli/tokens/:id` | pristupni token        | administracija                |
+| Metoda | Ruta                  | Autentikacija                 | Opseg                         |
+| ------ | --------------------- | ----------------------------- | ----------------------------- |
+| POST   | `/api/cli/connect`    | lozinka; 2FA ako je uključena | — (javno, zaštićeno lozinkom) |
+| GET    | `/api/cli/whoami`     | pristupni token               | read                          |
+| GET    | `/api/cli/tokens`     | pristupni token               | admin                         |
+| POST   | `/api/cli/tokens`     | pristupni token               | admin                         |
+| DELETE | `/api/cli/tokens/:id` | pristupni token               | admin                         |
 
-Potpune sheme potražite u datoteci [openapi.yaml](../openapi.yaml).
+Pogledajte [openapi.yaml](../openapi.yaml) za potpune sheme.

@@ -41,8 +41,9 @@ behavior you changed.
 - Provider definition in `src/shared/constants/providers/` and its composition in
   `src/shared/constants/providers.ts`.
 - Models and capabilities in `open-sse/config/providerRegistry.ts` or its extracted registry files.
-- Executor/translator selection, OAuth or API-key configuration, dashboard assets, and generated
-  provider reference when applicable.
+- Executor/translator selection, OAuth or API-key configuration and dashboard assets. Do not
+  commit the regenerated `docs/reference/PROVIDER_REFERENCE.md` or README diagrams: the release
+  refresh rewrites them (`check:pr-derived-paths` fails a feature PR that carries them).
 - Public credentials must use `resolvePublicCred()`; error responses must use the shared sanitized
   error helpers. See `docs/security/PUBLIC_CREDS.md` (git; not compiled into `/docs`) and
   [Error Sanitization](../security/ERROR_SANITIZATION.md).
@@ -54,7 +55,7 @@ npm run check:provider-consistency
 npm run check:provider-assets
 node --import tsx/esm --test tests/unit/provider-translate-path-golden.test.ts
 node --import tsx/esm --test tests/unit/<provider-or-executor>.test.ts
-npm run gen:provider-reference   # when the catalog changes; commit the generated diff
+npm run gen:provider-reference   # preview the generated reference; do not commit it
 npm run lint
 ```
 
@@ -116,16 +117,25 @@ or documented manual check appropriate to the change.
   protected terms such as `OmniRoute`, `OAuth`, `MCP`, and `A2A`. The current source list is
   `scripts/i18n/glossary/protected-terms.json`.
 
+A feature PR edits only `src/i18n/messages/en.json` (CLI: `bin/cli/locales/en.json`); the other
+locales are completed once per release by the release refresh or a translation wave
+(`docs/guides/I18N.md` → "Feature PRs touch `en.json` only"). `npm run check:pr-derived-paths`
+fails a feature PR that edits another locale catalog.
+
 **Focused loop**
 
 ```bash
-npm run i18n:sync-ui:dry
 npm run i18n:check-ui-coverage
-npm run i18n:check-value-drift
+npm run check:ui-icu
+node scripts/i18n/check-key-completeness.mjs --mode=pr      # what CI runs on your PR
+node scripts/i18n/check-ui-value-drift.mjs --mode=pr
+node scripts/check/check-cli-i18n.mjs --mode=pr              # when CLI strings change
 npm run i18n:check-glossary
-npm run check:cli-i18n          # when CLI strings/catalogs change
 npm run lint
 ```
+
+Without `--mode=pr` these gates run in release mode locally and report every key the cycle added
+or rewrote in `en.json`; that is the release refresh's work, not your PR's.
 
 This is guidance for the existing system, not an invitation to expand its tooling or key model.
 Keep i18n patches surgical while the replacement system is being designed. Do not run translation
@@ -138,14 +148,16 @@ you have reviewed the resulting diff.
 
 - Public commands and flags in `bin/cli/`, generated API commands, exit codes, stdout/stderr and
   JSON output shapes, config/environment behavior, and packaged files.
-- CLI user-facing strings must use the CLI i18n layer and keep `en`/`pt-BR` catalogs aligned.
+- CLI user-facing strings must use the CLI i18n layer (`t()` keys that exist in
+  `bin/cli/locales/en.json`). A feature PR edits only `en.json`; `pt-BR` and the other locales
+  are completed at release.
 - Preserve Node as the supported runtime and the published binary contract.
 
 **Focused loop**
 
 ```bash
 node --import tsx/esm --test tests/unit/cli/<command>.test.ts
-npm run check:cli-i18n
+node scripts/check/check-cli-i18n.mjs --mode=pr
 npm run build:cli             # generated/bundled CLI changes
 npm run check:pack-policy     # package-surface changes
 npm run lint
@@ -200,6 +212,29 @@ Use `npm run build` locally only when the change affects compilation, standalone
 or runtime bundling. Use `npm run build:release` only for release/deploy validation. CI's build is
 the final cross-platform signal; platform-specific Electron changes need the matching focused build
 or smoke evidence.
+
+## Developer scripts for a shared machine
+
+Two `scripts/dev/` helpers encode the local loop on a devbox where other sessions are active:
+
+```bash
+scripts/dev/typecheck-touched.sh --base release/vX.Y.Z   # files from merge-base(HEAD, base)..HEAD
+scripts/dev/typecheck-touched.sh src/a.ts tests/unit/b.test.ts   # exactly these files
+scripts/dev/new-worktree.sh fix/1234-slug release/vX.Y.Z  # isolated worktree, safe in parallel
+```
+
+- `typecheck-touched.sh` typechecks only the touched `.ts/.tsx` files through a temporary
+  `tsconfig.touched.tmp.json` (`extends ./tsconfig.json`, `types: ["node"]`, `noEmit`,
+  `incremental: false`) under a 6 GB heap, so it replaces the project-wide `tsc -p tsconfig.json`
+  that OOMs a loaded machine. It prints the errors in touched files plus one summary line and exits
+  `1` for errors in touched files, `2` when the only errors are in imported files or tsc died
+  without diagnostics (read the log it names under `_artifacts/typecheck-touched/`), `0` when
+  clean. The temp tsconfig is always removed; never commit one.
+- `new-worktree.sh` serialises concurrent runs on `<git-common-dir>/omniroute-new-worktree.lock`
+  (waits up to 600 s by default, with a visible message; the script header documents the
+  override) and rolls
+  back the branch it created when `git worktree add` fails before the worktree exists, so a retry
+  needs no manual `git branch -D`. The hard-linked `node_modules` and `.husky/_` copy are unchanged.
 
 ## Local candidate loop
 

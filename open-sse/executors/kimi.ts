@@ -3,15 +3,22 @@ import {
   getKimiCodeCliUserAgent,
   KIMI_CODING_ANTHROPIC_URL,
   KIMI_CODING_OPENAI_URL,
+  KIMI_CODING_RESPONSES_URL,
 } from "../config/providers/registry/kimi/coding/runtime.ts";
-import { flattenOpenAIToolRootAnyOf } from "../services/toolSchemaSanitizer.ts";
+import { appendAnthropicBetaHeader } from "../config/anthropicHeaders.ts";
+import {
+  flattenOpenAIToolRootAnyOf,
+  normalizeKimiToolSchemas,
+} from "../services/toolSchemaSanitizer.ts";
 import { FORMATS } from "../translator/formats.ts";
+import { isKimiK31Model, mapK31EffortAlias } from "../utils/kimiK31.ts";
 import { DefaultExecutor } from "./default.ts";
-import type { ProviderCredentials } from "./base.ts";
+import { withKimiAccountSlot } from "./kimiAccountDispatch.ts";
+import type { ExecuteInput, ProviderCredentials } from "./base.ts";
 import { ensureToolMessageNames } from "./kimiToolNames.ts";
 
 type JsonRecord = Record<string, unknown>;
-type KimiProtocol = "openai" | "claude";
+type KimiProtocol = "openai" | "claude" | "responses";
 
 const KIMI_CONTEXT_MANAGEMENT_BETA = "context-management-2025-06-27";
 
@@ -33,6 +40,7 @@ function resolveKimiProtocol(
   const targetFormat = credentials?.providerSpecificData?._omnirouteKimiTargetFormat;
   if (targetFormat === FORMATS.OPENAI) return "openai";
   if (targetFormat === FORMATS.CLAUDE) return "claude";
+  if (targetFormat === FORMATS.OPENAI_RESPONSES) return "responses";
 
   const record = asRecord(body);
   if (
@@ -59,13 +67,45 @@ function normalizeEffort(value: unknown): string | null {
   return effort;
 }
 
-function resolveRequestedEffort(body: JsonRecord): string | null {
+function firstDefinedEffortValue(...values: unknown[]): unknown {
+  for (const value of values) {
+    if (value !== undefined) return value;
+  }
+  return undefined;
+}
+
+function normalizeK31Effort(value: unknown): unknown {
+  if (typeof value !== "string") return value;
+  const effort = value.trim().toLowerCase();
+  if (!effort) return value;
+  return effort === "none" ? "off" : effort;
+}
+
+/** K3.1 keeps the first explicit effort literally; only disabled flags imply "off". */
+function resolveK31RequestedEffort(
+  body: JsonRecord,
+  reasoning: JsonRecord | null,
+  thinking: JsonRecord | null
+): unknown {
+  const requested = firstDefinedEffortValue(
+    body.reasoning_effort,
+    reasoning?.effort,
+    thinking?.effort
+  );
+  if (requested !== undefined) return normalizeK31Effort(requested);
+  if (body.enable_thinking === false || thinking?.type === "disabled") return "off";
+  return undefined;
+}
+
+function resolveRequestedEffort(body: JsonRecord, modelId: string): unknown {
+  const reasoning = asRecord(body.reasoning);
+  const thinking = asRecord(body.thinking);
+  if (isKimiK31Model(modelId)) return resolveK31RequestedEffort(body, reasoning, thinking);
+
   const direct = normalizeEffort(body.reasoning_effort);
   if (direct) return direct;
-  const reasoning = asRecord(body.reasoning);
   const nested = normalizeEffort(reasoning?.effort);
   if (nested) return nested;
-  const thinking = asRecord(body.thinking);
   if (thinking?.type === "disabled") return "off";
   if (thinking?.type === "enabled" || thinking?.type === "adaptive") {
     return normalizeEffort(thinking.effort) || "on";
@@ -73,7 +113,12 @@ function resolveRequestedEffort(body: JsonRecord): string | null {
   return null;
 }
 
-function constrainEffort(effort: string, policy: KimiThinkingPolicy): string {
+function constrainEffort(effort: unknown, policy: KimiThinkingPolicy, modelId: string): unknown {
+  if (typeof effort !== "string") return effort;
+  if (isKimiK31Model(modelId)) {
+    if (effort === "off") return effort;
+    return mapK31EffortAlias(effort);
+  }
   if (effort === "off" || effort === "on") return effort;
   const supported = policy.supportedThinkingEfforts;
   if (!Array.isArray(supported)) return effort;
@@ -84,31 +129,37 @@ function constrainEffort(effort: string, policy: KimiThinkingPolicy): string {
 }
 
 function applyThinkingPolicyDefaults(
-  requestedEffort: string | null,
-  policy: KimiThinkingPolicy
-): string | null {
+  requestedEffort: unknown,
+  policy: KimiThinkingPolicy,
+  modelId: string
+): unknown {
+  if (isKimiK31Model(modelId)) {
+    if (requestedEffort === "off") return "off";
+    return requestedEffort === undefined ? policy.defaultThinkingEffort || "max" : requestedEffort;
+  }
   let effort = requestedEffort;
   if (!effort && policy.defaultThinkingEffort) effort = policy.defaultThinkingEffort;
   if (policy.alwaysThinking && effort === "off") {
     effort = policy.defaultThinkingEffort || "on";
   }
   if (policy.alwaysThinking && !effort) effort = policy.defaultThinkingEffort || "on";
-  return effort;
+  return effort ?? undefined;
 }
 
 function buildOpenAIThinking(
-  effort: string,
+  effort: unknown,
   currentThinking: unknown,
-  policy: KimiThinkingPolicy
+  policy: KimiThinkingPolicy,
+  modelId: string
 ): JsonRecord {
-  const constrained = constrainEffort(effort, policy);
+  const constrained = constrainEffort(effort, policy, modelId);
   const previousKeep = asRecord(currentThinking)?.keep;
   if (constrained === "off") {
     return { type: "disabled", ...(previousKeep !== undefined ? { keep: previousKeep } : {}) };
   }
   return {
     type: "enabled",
-    ...(constrained !== "on" ? { effort: constrained } : {}),
+    ...(constrained !== "on" || isKimiK31Model(modelId) ? { effort: constrained } : {}),
     keep: previousKeep ?? "all",
   };
 }
@@ -124,8 +175,8 @@ function normalizeExistingOpenAIThinking(value: unknown): JsonRecord | null {
   };
 }
 
-function applyOpenAIThinking(body: JsonRecord, policy: KimiThinkingPolicy): void {
-  const requestedEffort = resolveRequestedEffort(body);
+function applyOpenAIThinking(body: JsonRecord, policy: KimiThinkingPolicy, modelId: string): void {
+  const requestedEffort = resolveRequestedEffort(body, modelId);
   delete body.reasoning_effort;
   delete body.reasoning;
 
@@ -134,9 +185,9 @@ function applyOpenAIThinking(body: JsonRecord, policy: KimiThinkingPolicy): void
     return;
   }
 
-  const effort = applyThinkingPolicyDefaults(requestedEffort, policy);
-  if (effort) {
-    body.thinking = buildOpenAIThinking(effort, body.thinking, policy);
+  const effort = applyThinkingPolicyDefaults(requestedEffort, policy, modelId);
+  if (effort !== undefined) {
+    body.thinking = buildOpenAIThinking(effort, body.thinking, policy, modelId);
     return;
   }
 
@@ -174,7 +225,8 @@ function backfillKimiReasoningContent(body: JsonRecord): JsonRecord {
 function normalizeOpenAIRequest(
   body: JsonRecord,
   stream: boolean,
-  policy: KimiThinkingPolicy
+  policy: KimiThinkingPolicy,
+  modelId: string
 ): JsonRecord {
   let next: JsonRecord = { ...body };
   if (next.max_completion_tokens === undefined && next.max_tokens !== undefined) {
@@ -182,8 +234,10 @@ function normalizeOpenAIRequest(
   }
   delete next.max_tokens;
 
-  applyOpenAIThinking(next, policy);
-  if (Array.isArray(next.tools)) next.tools = flattenOpenAIToolRootAnyOf(next.tools);
+  applyOpenAIThinking(next, policy, modelId);
+  if (Array.isArray(next.tools)) {
+    next.tools = normalizeKimiToolSchemas(flattenOpenAIToolRootAnyOf(next.tools));
+  }
 
   if (stream) {
     next.stream_options = {
@@ -192,6 +246,23 @@ function normalizeOpenAIRequest(
     };
   }
   next = backfillKimiReasoningContent(next);
+  return next;
+}
+
+/** Responses bodies keep their own shape; only reasoning.effort goes through the Kimi effort policy. */
+function normalizeResponsesRequest(
+  body: JsonRecord,
+  policy: KimiThinkingPolicy,
+  modelId: string
+): JsonRecord {
+  const next: JsonRecord = { ...body };
+  const reasoning = asRecord(next.reasoning);
+  if (reasoning?.effort !== undefined) {
+    const effort = isKimiK31Model(modelId)
+      ? normalizeK31Effort(reasoning.effort)
+      : normalizeEffort(reasoning.effort);
+    next.reasoning = { ...reasoning, effort: constrainEffort(effort, policy, modelId) };
+  }
   return next;
 }
 
@@ -267,13 +338,42 @@ function firstNormalizedEffort(...values: unknown[]): string | null {
   return null;
 }
 
+/** K3.1 Anthropic-shape effort: explicit value first, then disabled flags, then budget. */
+function resolveK31AnthropicEffort(
+  body: JsonRecord,
+  reasoning: JsonRecord | null,
+  existingThinking: JsonRecord | null,
+  outputConfig: JsonRecord | null
+): unknown {
+  const effort = normalizeK31Effort(
+    firstDefinedEffortValue(
+      body.reasoning_effort,
+      reasoning?.effort,
+      outputConfig?.effort,
+      existingThinking?.effort
+    )
+  );
+  if (effort !== undefined) return effort;
+  if (body.enable_thinking === false || existingThinking?.type === "disabled") return "off";
+  return budgetToEffort(existingThinking?.budget_tokens) ?? undefined;
+}
+
 function resolveAnthropicEffort(
   body: JsonRecord,
   existingThinking: JsonRecord | null,
   outputConfig: JsonRecord | null,
-  policy: KimiThinkingPolicy
-): string | null {
+  policy: KimiThinkingPolicy,
+  modelId: string
+): unknown {
   const reasoning = asRecord(body.reasoning);
+  if (isKimiK31Model(modelId)) {
+    return applyThinkingPolicyDefaults(
+      resolveK31AnthropicEffort(body, reasoning, existingThinking, outputConfig),
+      policy,
+      modelId
+    );
+  }
+
   let effort = firstNormalizedEffort(
     body.reasoning_effort,
     reasoning?.effort,
@@ -285,18 +385,19 @@ function resolveAnthropicEffort(
   if (!effort && (existingThinking?.type === "enabled" || existingThinking?.type === "adaptive")) {
     effort = "on";
   }
-  return applyThinkingPolicyDefaults(effort, policy);
+  return applyThinkingPolicyDefaults(effort, policy, modelId);
 }
 
 function applyAnthropicEffort(
   body: JsonRecord,
-  effort: string | null,
+  effort: unknown,
   outputConfig: JsonRecord | null,
-  policy: KimiThinkingPolicy
+  policy: KimiThinkingPolicy,
+  modelId: string
 ): boolean {
-  if (!effort) return false;
+  if (effort === undefined) return false;
 
-  const constrained = constrainEffort(effort, policy);
+  const constrained = constrainEffort(effort, policy, modelId);
   if (constrained === "off") {
     body.thinking = { type: "disabled" };
     delete body.output_config;
@@ -305,7 +406,7 @@ function applyAnthropicEffort(
   }
 
   body.thinking = { type: "enabled" };
-  if (constrained === "on") {
+  if (constrained === "on" && !isKimiK31Model(modelId)) {
     delete body.output_config;
   } else {
     body.output_config = { ...(outputConfig || {}), effort: constrained };
@@ -332,11 +433,16 @@ function normalizeExistingAnthropicThinking(
   }
 }
 
-function normalizeAnthropicRequest(body: JsonRecord, policy: KimiThinkingPolicy): JsonRecord {
+function normalizeAnthropicRequest(
+  body: JsonRecord,
+  policy: KimiThinkingPolicy,
+  modelId: string
+): JsonRecord {
   const next: JsonRecord = { ...body };
+  if (Array.isArray(next.tools)) next.tools = normalizeKimiToolSchemas(next.tools);
   const existingThinking = asRecord(next.thinking);
   const outputConfig = asRecord(next.output_config);
-  const effort = resolveAnthropicEffort(next, existingThinking, outputConfig, policy);
+  const effort = resolveAnthropicEffort(next, existingThinking, outputConfig, policy, modelId);
   delete next.reasoning_effort;
   delete next.reasoning;
 
@@ -347,9 +453,34 @@ function normalizeAnthropicRequest(body: JsonRecord, policy: KimiThinkingPolicy)
     return next;
   }
 
-  if (applyAnthropicEffort(next, effort, outputConfig, policy)) return next;
+  if (applyAnthropicEffort(next, effort, outputConfig, policy, modelId)) return next;
   normalizeExistingAnthropicThinking(next, existingThinking);
   return next;
+}
+
+function normalizeKimiCodingTemperature(body: JsonRecord, policy: KimiThinkingPolicy): void {
+  if (body.temperature === undefined) return;
+  if (policy.supportsThinking === false) return;
+  if (asRecord(body.thinking)?.type === "disabled") return;
+  if (body.temperature !== 1) {
+    body.temperature = 1;
+  }
+}
+
+/** Whether transformRequest will add the context-management beta to this body (it sets `betas`). */
+function sendsContextManagementBeta(
+  body: unknown,
+  credentials: ProviderCredentials,
+  modelId: string | null | undefined
+): boolean {
+  const record = asRecord(body);
+  if (!record) return false;
+  const { betas } = normalizeAnthropicRequest(
+    record,
+    getThinkingPolicy(credentials),
+    modelId || ""
+  );
+  return Array.isArray(betas) && betas.includes(KIMI_CONTEXT_MANAGEMENT_BETA);
 }
 
 function deleteHeaders(headers: Record<string, string>, names: string[]): void {
@@ -360,6 +491,15 @@ function deleteHeaders(headers: Record<string, string>, names: string[]): void {
 }
 
 export class KimiExecutor extends DefaultExecutor {
+  /**
+   * @executorRecovery native
+   * @executorRecoveryReason Wire-slot admission wrapper only: every attempt, payload, and retry delegates unchanged to BaseExecutor.execute via super.execute(input).
+   * @executorRecoveryTest tests/unit/kimi-account-queue.test.ts
+   */
+  async execute(input: ExecuteInput) {
+    return withKimiAccountSlot(input, () => super.execute(input), this.provider);
+  }
+
   constructor(provider = "kimi-coding") {
     super(provider);
   }
@@ -373,15 +513,18 @@ export class KimiExecutor extends DefaultExecutor {
     void model;
     void stream;
     void urlIndex;
-    return resolveKimiProtocol(credentials) === "claude"
-      ? KIMI_CODING_ANTHROPIC_URL
-      : KIMI_CODING_OPENAI_URL;
+    const protocol = resolveKimiProtocol(credentials);
+    if (protocol === "responses") return KIMI_CODING_RESPONSES_URL;
+    return protocol === "claude" ? KIMI_CODING_ANTHROPIC_URL : KIMI_CODING_OPENAI_URL;
   }
 
   buildHeaders(
     credentials: ProviderCredentials,
     stream = true,
-    clientHeaders?: Record<string, string> | null
+    clientHeaders?: Record<string, string> | null,
+    model?: string | null,
+    _health?: unknown,
+    body?: unknown
   ): Record<string, string> {
     const headers = super.buildHeaders(credentials, stream, clientHeaders);
     const protocol = resolveKimiProtocol(credentials);
@@ -391,6 +534,10 @@ export class KimiExecutor extends DefaultExecutor {
       deleteHeaders(headers, ["authorization"]);
       headers["x-api-key"] = token;
       headers["Anthropic-Version"] = "2023-06-01";
+      // The Kimi Code client sends this beta as a header; body.betas alone is not that header.
+      if (sendsContextManagementBeta(body, credentials, model)) {
+        appendAnthropicBetaHeader(headers, KIMI_CONTEXT_MANAGEMENT_BETA);
+      }
     } else {
       deleteHeaders(headers, ["x-api-key", "anthropic-version", "anthropic-beta"]);
       headers.Authorization = `Bearer ${token}`;
@@ -420,10 +567,17 @@ export class KimiExecutor extends DefaultExecutor {
     const withNames = ensureToolMessageNames(record);
 
     const policy = getThinkingPolicy(credentials);
+    const protocol = resolveKimiProtocol(credentials, withNames);
+    if (protocol === "responses") {
+      const responses = normalizeResponsesRequest(withNames, policy, model);
+      return stream ? { ...responses, stream: true } : responses;
+    }
     const normalized =
-      resolveKimiProtocol(credentials, withNames) === "claude"
-        ? normalizeAnthropicRequest(withNames, policy)
-        : normalizeOpenAIRequest(withNames, stream, policy);
+      protocol === "claude"
+        ? normalizeAnthropicRequest(withNames, policy, model)
+        : normalizeOpenAIRequest(withNames, stream, policy, model);
+    if (isKimiK31Model(model)) delete normalized.enable_thinking;
+    normalizeKimiCodingTemperature(normalized, policy);
     return stream ? { ...normalized, stream: true } : normalized;
   }
 }

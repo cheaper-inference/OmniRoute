@@ -27,109 +27,171 @@ omniroute launch --profile glm52  # Claude Code používající glm/glm-5.2 pře
 
 ## Jak se Claude Code připojuje k bráně
 
-Claude Code komunikuje prostřednictvím **Anthropic Messages API** a na vlastní
-koncový bod se směruje pomocí proměnných prostředí (nemá příznak `--base-url`):
+Claude Code mluví**Anthropic Zprávy API** a ukazuje na vlastní koncový bod s proměnnými prostředí (nemá žádný příznak `--base-url` ):
 
-| Proměnná                                     | Účel                                                                                                   |
-| -------------------------------------------- | ------------------------------------------------------------------------------------------------------ |
-| `ANTHROPIC_BASE_URL`                         | Kořenová URL brány (Claude Code připojí `/v1/messages`). **Bez přípony `/v1`.**                        |
-| `ANTHROPIC_AUTH_TOKEN`                       | Odesílá se jako `Authorization: Bearer …` — použijte svůj přístupový token / API klíč OmniRoute        |
-| `ANTHROPIC_API_KEY`                          | Alternativa: odesílá se jako `x-api-key`. Pokud jsou nastaveny obě, má přednost `ANTHROPIC_AUTH_TOKEN` |
-| `ANTHROPIC_MODEL`                            | Vynutí konkrétní model (přepíše výchozí volbu nástroje `/model`)                                       |
-| `CLAUDE_CODE_ENABLE_GATEWAY_MODEL_DISCOVERY` | `1` → nativní nástroj `/model` zobrazí modely `claude*`/`anthropic*` z `/v1/models`                    |
-| `CLAUDE_CODE_MAX_OUTPUT_TOKENS`              | Omezí počet výstupních tokenů na odpověď (např. `65536`)                                               |
-| `CLAUDE_CODE_AUTO_COMPACT_WINDOW`            | Prahová hodnota tokenů pro automatickou kompakci                                                       |
+| Variabilní                                   | Účel                                                                                              |
+| -------------------------------------------- | ------------------------------------------------------------------------------------------------- |
+| `ANTHROPIC_BASE_URL`                         | Kořen brány URL ( ke kódu Claude se připojuje `/v1/messages`).** Žádná přípona `/v1`.**           |
+| `ANTHROPIC_AUTH_TOKEN`                       | Odesláno jako `Authorization: Bearer …` — pomocí vašeho přístupového tokenu OmniRoute / klíče API |
+| `ANTHROPIC_API_KEY`                          | Alternativa: odesláno jako `x-api-key`. Pokud jsou oba nastaveny, `ANTHROPIC_AUTH_TOKEN` vyhrává  |
+| `ANTHROPIC_MODEL`                            | Vynutit konkrétní model (přepíše výchozí nastavení výběru `/model` )                              |
+| `CLAUDE_CODE_ENABLE_GATEWAY_MODEL_DISCOVERY` | `1` → nativní výběr `/model` uvádí modely `claude*`/`anthropic*` od `/v1/models`                  |
+| `CLAUDE_CODE_MAX_OUTPUT_TOKENS`              | Omezení výstupních tokenů na odpověď (např. `65536`)                                              |
+| `CLAUDE_CODE_AUTO_COMPACT_WINDOW`            | Práh tokenu pro automatické zhutňování                                                            |
 
-> Proměnné prostředí se načítají **pouze jednou při spuštění** — po jejich změně Claude Code restartujte.
+> Env vars jsou načteny** jednou při spuštění** — restartujte kód Claude po jejich změně.
 
-`omniroute launch` nastaví všechny tyto proměnné za vás: zjistí základní URL a token
-z aktivního kontextu (takže po `omniroute connect <vps>` stačí spustit
-`omniroute launch`), zkontroluje stav serveru a spustí `claude`.
+Pro pověření, které se otáčí místo pevného řetězce, nastavte `apiKeyHelper` v `~/.claude/settings.json` na příkaz, který vytiskne aktuální pověření na stdout. Claude Code standardně ukládá svůj výstup do mezipaměti po dobu pěti minut (`CLAUDE_CODE_API_KEY_HELPER_TTL_MS` to přepíše) a odešle hodnotu v `Authorization: Bearer` i `x-api-key`. Skript musí vytisknout pověření a nic jiného — banner vedle něj selže pomocník na v2.1.227 +.
+
+Takto funguje Entra ID SSO : `scripts/cli/omniroute-sso.mjs token` vytiskne krátkodobý přístupový token Entra, který OmniRoute ověří namísto klíče API. Viz [`docs/security/ENTRA_SSO.md`](../security/ENTRA_SSO.md).
+
+`omniroute launch` nastaví toto vše za vás: vyhodnotí základní token URL + z aktivního kontextu (takže `omniroute connect <vps>` a pak `omniroute launch` prostě funguje), zkontroluje stav serveru a spustí `claude`.
 
 ---
 
-## Aliasy pro zjišťování modelů — zobrazení modelů jiných než Claude v nástroji `/model`
+## Atribuce použití: relace a projekty
 
-Zjišťování modelů brány v Claude Code zobrazuje pouze ID začínající na `claude`
-nebo `anthropic`, takže při nastavení `CLAUDE_CODE_ENABLE_GATEWAY_MODEL_DISCOVERY=1`
-nativní nástroj `/model` běžně zobrazuje **pouze** modely Claude/Anthropic z OmniRoute —
-`kimi/kimi-k2.6` ani `glm/glm-5.2` se nikdy nezobrazí, přestože směrování funguje správně.
+OmniRoute seskupuje požadavky každého klíče API do** agentské relace** a záznamy které** projekt** každá relace pracovala (tabulka `agent_sessions` ), takže využití a náklady mohou být hlášeny na člena týmu, na projekt a na relaci.
 
-OmniRoute může zrcadlit libovolný povolený model (i kombinaci) pod ID `claude/…`,
-aby prošel tímto filtrem a zobrazil se ve výběru:
+Co se zaznamenává bez nastavení klienta:
+
+| Pole     | Zdroj                                                                                                                                             |
+| -------- | ------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Zasedání | hlavička `x-claude-code-session-id` (stejná hodnota jako `metadata.user_id.session_id`), stabilní na relaci                                       |
+| Projekt  | Řádek `Primary working directory:` Claude kód odešle ve svém prostředí zprávu; složky worktree pod `.claude/worktrees/` přeloží na název úložiště |
+| Větev    | `Current branch:` ze stavu git Claude Kód odešle s první zprávou                                                                                  |
+| Klient   | `user-agent` (`claude-cli/<version>`)                                                                                                             |
+
+Codex (`<environment_context><cwd>`) a OpenCode (`x-opencode-session`) jsou rozpoznány stejným způsobem. Klíče s** no-log** povoleno ponechat pouze id relace a pole projektu dodaná záhlavím; nic přečteného z výzvy (cesta, větev) se neukládá.
+
+### Explicitní pojmenování projektu (doporučeno)
+
+Pracovní adresář se mezi počítači liší, takže stejné úložiště se může zobrazovat pod různými cestami. Místo toho pošlete projekt explicitně: Claude Code přidá všechna záhlaví uvedená v `ANTHROPIC_CUSTOM_HEADERS` ke každému požadavku modelu a OmniRoute přečte dvě z nich:
+
+| Záhlaví                    | Hodnota                                                                       |
+| -------------------------- | ----------------------------------------------------------------------------- |
+| `x-omniroute-project`      | Název projektu, např. `omniroute`                                             |
+| `x-omniroute-project-repo` | Normalizované dálkové ovládání, např `github.com/cheaper-inference/OmniRoute` |
+
+Oba jsou pouze čteny za účelem přiřazení; nikdy nejsou předány poskytovateli upstream.
+
+`ANTHROPIC_CUSTOM_HEADERS` se čte jednou při spuštění a soubory nastavení ukládají doslovné hodnoty, takže je vypočítejte při spuštění kódu Claude. Přidejte to do `~/.zshrc` nebo `~/.bashrc` a pokračujte ve spouštění `claude` ze složky projektu:
+
+```bash
+claude() {
+  local common name repo
+  if common=$(git rev-parse --path-format=absolute --git-common-dir 2>/dev/null); then
+    case $common in
+      */.git) name=$(basename "$(dirname "$common")") ;;  # repository name, also in worktrees
+      *) name=$(basename "$common" .git) ;;                # bare repository (/srv/foo.git)
+    esac
+    repo=$(git remote get-url origin 2>/dev/null \
+      | sed -E 's#^[a-zA-Z][a-zA-Z0-9+.-]*://([^@/]*@)?##; s#^[^@/]+@([^:]+):#\1/#; s|[?#].*$||; s#\.git$##')
+  else
+    name=$(basename "$PWD")                                # not a git repository: folder name
+  fi
+  ANTHROPIC_CUSTOM_HEADERS="${ANTHROPIC_CUSTOM_HEADERS:+${ANTHROPIC_CUSTOM_HEADERS}
+}x-omniroute-project: ${name}${repo:+
+x-omniroute-project-repo: ${repo}}" command claude "$@"
+}
+```
+
+Výraz `sed` odstraní všechna pověření, řetězec dotazu a fragment vložené do vzdáleného URL a hlavičky již v `ANTHROPIC_CUSTOM_HEADERS` zůstanou zachovány. Rozšíření IDE spouští Claude Code bez vašeho shellu, takže jejich relace spadají zpět do pracovního adresáře.
+
+---
+
+## Aliasy pro detekci — zobrazení modelů mimo Claude ve výběru `/model`
+
+Detekce modelů brány v Claude Code vypisuje pouze ID začínající na `claude`
+nebo `anthropic`, takže s `CLAUDE_CODE_ENABLE_GATEWAY_MODEL_DISCOVERY=1` nativní
+výběr `/model` obvykle zobrazuje **pouze** Claude/Anthropic modely OmniRoute —
+`kimi/kimi-k2.6` nebo `glm/glm-5.2` se nikdy neobjeví, přestože směrování funguje.
+
+OmniRoute může libovolný povolený model (a kombinaci) zrcadlit pod ID `claude/…`,
+takže projde tímto filtrem a zobrazí se ve výběru:
 
 ```
 kimi/kimi-k2.6            →  claude/kimi/kimi-k2.6      "Kimi K2.6 (OmniRoute)"
 glm/glm-5.2              →  claude/glm/glm-5.2         "GLM 5.2 (OmniRoute)"
-<kombinace "custo-otimizado"> →  claude/combo/custo-otimizado
+<combo "custo-otimizado"> →  claude/combo/custo-otimizado
 ```
 
-Když v Claude Code vyberete některý z těchto modelů, OmniRoute před směrováním
-odebere obal `claude/` a obnoví skutečné ID — pravé ID `claude/<real-claude-model>`
-(skutečného poskytovatele Claude OAuth) vždy ponechá beze změny.
+Když v Claude Code jeden z těchto aliasů vyberete, OmniRoute před směrováním
+odstraní obal `claude/` a vrátí skutečné ID — opravdové ID `claude/<real-claude-model>`
+(skutečný poskytovatel Claude OAuth) zůstane vždy nedotčeno.
 
-**Ve výchozím nastavení je tato funkce vypnutá** a řídí ji tříúrovňové nastavení
-(nejkonkrétnější úroveň má přednost), takže běžný OmniRoute nezdvojuje svůj katalog
-pro klienty, kteří Claude Code nepoužívají:
+Ve výchozím nastavení se zrcadlí pouze základní ID. S opt-in příznakem funkce
+`CATALOG_MIRROR_REFINEMENTS_ENABLED` se varianty úrovně uvažování (reasoning effort),
+které katalog již obsahuje (např. `codex/gpt-6-sol-high`), zrcadlí jako jakékoli jiné
+ID, takže Claude Code může vybrat explicitní úroveň úsilí, a vestavěná ID `auto/*`,
+která cesta zpracování požadavku nedokáže materializovat, se nezrcadlí. Zda se
+varianty úsilí vůbec vypisují, stále řídí `OMNIROUTE_DISABLE_THINKING_LEVEL_VARIANTS` —
+zrcadlení nikdy nepřidá variantu, kterou základní katalog nemá.
 
-| Úroveň       | Kde                                                                                                  |
-| ------------ | ---------------------------------------------------------------------------------------------------- |
-| Model        | Stránka podrobností poskytovatele → přepínač „Zobrazit v Claude Code“ pro každý model                |
-| Poskytovatel | Stránka podrobností poskytovatele → přepínač na úrovni poskytovatele (platí pro všechny jeho modely) |
-| Globální     | Nastavení → Příznaky funkcí → `EXPOSE_CC_DISCOVERY_ALIASES` (ve výchozím nastavení vypnuto)          |
+**Tato funkce je ve výchozím nastavení vypnutá** a řídí se tříúrovňovou bránou
+(vítězí nejkonkrétnější), takže obyčejná instance OmniRoute nikdy nezdvojuje svůj
+katalog pro klienty, kteří nepoužívají Claude Code:
+
+| Úroveň       | Kde                                                                                            |
+| ------------ | ---------------------------------------------------------------------------------------------- |
+| Model        | Stránka detailu poskytovatele → přepínač „Zveřejnit v Claude Code“ u jednotlivých modelů       |
+| Poskytovatel | Stránka detailu poskytovatele → přepínač na úrovni poskytovatele (pokrývá všechny jeho modely) |
+| Globální     | Nastavení → Příznaky funkcí → `EXPOSE_CC_DISCOVERY_ALIASES` (ve výchozím nastavení vypnuto)    |
 
 Proměnná prostředí `EXPOSE_CC_DISCOVERY_ALIASES` vynutí zapnutí globální úrovně
-a má přednost před nastavením v ovládacím panelu (obrazovka Příznaky funkcí zobrazí
-poznámku „aktivní prostřednictvím proměnné prostředí“, pokud je takto aktivována).
-Přepínače pro jednotlivé poskytovatele a modely toto nastavení dále upřesňují —
-například globálně vypnuto + zapnutý poskytovatel Kimi zobrazí pouze modely Kimi.
+a má přednost před přepsáním z dashboardu (obrazovka Příznaky funkcí v takovém
+případě zobrazuje poznámku „aktivní prostřednictvím proměnné prostředí“). Přepínače
+pro jednotlivé poskytovatele a modely nastavení dále zpřesňují — např. globálně
+vypnuto + poskytovatel Kimi zapnut zveřejní pouze modely Kimi.
 
-> ⚠️ **Neshoda velikosti okna u modelů jiných než Claude.** Claude Code předpokládá
-> kontextové okno o velikosti 200K pro každé ID, které nerozpozná (skutečnou velikost
-> okna nedokáže z `/v1/models` načíst). Pro model s větším oknem (např. 256K u Kimi K2)
-> nastavte `CLAUDE_CODE_AUTO_COMPACT_WINDOW` na hodnotu nižší, než je skutečná velikost
-> okna modelu, aby se automatická kompakce nespouštěla předčasně. Výše uvedené
-> vygenerované profily toto již nastavují pro každý model.
+> ⚠️ **Nesoulad kontextového okna u modelů mimo Claude.** Claude Code předpokládá
+> kontextové okno 200K pro jakékoli ID, které nepozná (skutečné okno nemůže přečíst
+> z `/v1/models`). U modelu s větším oknem (např. 256K u Kimi K2) nastavte
+> `CLAUDE_CODE_AUTO_COMPACT_WINDOW` na hodnotu pod skutečným oknem modelu, aby se
+> automatická kompaktace nespustila předčasně. Výše vygenerované profily to již
+> provádějí pro každý model zvlášť.
 
 ---
 
-## Úvodní blok na řídicím panelu
+## Vstupní blok na palubní desce
 
-Karta nástroje Claude (**Řídicí panel → CLI Code**) zobrazuje přesný fragment `settings.json`
-pro tuto instanci vedle informačního tlačítka aliasu pro zjišťování modelů a obsahuje tlačítko pro kopírování:
+Karta nástroje Claude (** Dashboard → CLI Code** ) vykreslí přesný fragment `settings.json` pro tuto instanci vedle tlačítka s informacemi o aliasu discovery s tlačítkem pro kopírování:
 
 ```jsonc
 {
   "env": {
-    "ANTHROPIC_BASE_URL": "http://<váš OmniRoute>:20128",
-    "ANTHROPIC_AUTH_TOKEN": "<váš API klíč OmniRoute>",
+    "ANTHROPIC_BASE_URL": "http://<your OmniRoute>:20128",
+    "ANTHROPIC_AUTH_TOKEN": "<your OmniRoute API key>",
     "CLAUDE_CODE_ENABLE_GATEWAY_MODEL_DISCOVERY": "1",
   },
 }
 ```
 
-Základní URL je adresa, kterou karta vyhodnotila (včetně vlastního přepsání, které jste zadali), a je již
-normalizovaná — bez přípony `/v1` a bez koncového lomítka. **Klíč se nikdy nezobrazuje**: blok obsahuje
-zástupný text, takže jej nelze vyzradit snímkem obrazovky ani vloženým úryvkem. Nahraďte jej svým klíčem.
+Základní URL je ta, kterou řeší karta (včetně vlastního přepsání, které jste zadali), již normalizované — bez přípony `/v1`, bez koncového lomítka.** Klíč není nikdy vykreslen** : blok dodává zástupný symbol, takže snímek obrazovky nebo vložený úryvek nemůže uniknout. Nalepte na něj klíč.
 
-Pro každý model, jehož skutečné kontextové okno nemá velikost 200K, přidejte do stejného bloku `env`
-proměnnou `CLAUDE_CODE_AUTO_COMPACT_WINDOW` — Claude Code předpokládá velikost 200K u každého ID,
-které nerozpozná, takže automatická kompakce by se jinak spustila v nesprávný okamžik (viz upozornění
-v předchozí části). Generátor úryvku tuto hodnotu rovněž přijímá, takže ji volající, který zná velikost
-kontextového okna cílového modelu, může přímo vygenerovat.
+Přidejte `CLAUDE_CODE_AUTO_COMPACT_WINDOW` pod stejný blok `env` pro jakýkoli model, jehož skutečné kontextové okno není 200 kB — Claude Kód předpokládá 200 kB pro každé id, které nerozpozná, takže automatické zhutnění se jinak spustí ve špatném bodě (viz varování v předchozí části). Chcete-li, aby to blok napsal za vás, vyplňte** Okno automatického zhutnění (tokeny, volitelné)** s celým číslem nad 0; zkopírovaný fragment pak obsahuje proměnnou. Pole začíná prázdné a obsahuje pouze číslice; 0 je označena a vynechána z úryvku.
 
-Zdroj: `src/shared/services/claudeCliConfig.ts::buildClaudeDiscoverySettingsSnippet` (čistý
-generátor pokrytý jednotkovými testy), vykreslovaný komponentou `ClaudeGatewayOnboardingBlock`.
+Zdroj: `src/shared/services/claudeCliConfig.ts::buildClaudeDiscoverySettingsSnippet` (čistý stavitel, testováno na jednotce) poskytnutý `ClaudeGatewayOnboardingBlock`.
+
+### Připnout jeden účet (volitelné)
+
+Chcete-li odeslat každý požadavek kódu Claude prostřednictvím jednoho konkrétního účtu poskytovatele, přidejte záhlaví `x-omniroute-connection` prostřednictvím `ANTHROPIC_CUSTOM_HEADERS` do stejného bloku `env` :
+
+```jsonc
+"ANTHROPIC_CUSTOM_HEADERS": "x-omniroute-connection: <connection id>"
+```
+
+Zkopírujte id z čipu `xxxxxxxx…` na řádku připojení na stránce poskytovatele. Pin se vztahuje pouze na ID jednoho modelu (`provider/model`), nikoli na komba. Přesné záložní chování naleznete [v části Připnutí účtu na žádost](../reference/API_REFERENCE.md#account-pinning-per-request).
 
 ---
 
 ## Profily (`CLAUDE_CONFIG_DIR`)
 
-Claude Code **nemá nativní soubory profilů** (na rozdíl od souboru `~/.codex/<name>.config.toml`
-nástroje Codex). Standardním mechanismem je `CLAUDE_CONFIG_DIR` — samostatný konfigurační adresář
-pro každý profil, přičemž každý má vlastní soubor `settings.json`, přihlašovací údaje, historii a mezipaměť.
+Claude Code nemá **žádné nativní soubory profilů** (na rozdíl od `~/.codex/<name>.config.toml` v Codexu).
+Obvyklým mechanismem je `CLAUDE_CONFIG_DIR` — samostatný konfigurační adresář pro každý
+profil, přičemž každý má vlastní `settings.json`, přihlašovací údaje, historii a mezipaměť.
 
-Příkaz `omniroute setup-claude` načte aktuální katalog `/v1/models` a zapíše jeden
+`omniroute setup-claude` načte aktuální katalog `/v1/models` a zapíše jeden
 profil pro každý model do `~/.claude/profiles/<name>/settings.json`, přičemž znovu použije
 **stejné názvy jako `setup-codex`** (`glm52`, `kimi-k27`, `deepseek-pro`, …):
 
@@ -148,19 +210,18 @@ profil pro každý model do `~/.claude/profiles/<name>/settings.json`, přičem�
 }
 ```
 
-> **Ověřovací token se do profilu nikdy nezapisuje.** Spusťte profil pomocí
-> `omniroute launch --profile <name>` (příkaz vloží `ANTHROPIC_AUTH_TOKEN` z aktivního
-> kontextu), nebo sami exportujte `ANTHROPIC_AUTH_TOKEN` a spusťte
+> **Ověřovací token se do profilu nikdy nezapisuje.** Spusťte jej pomocí
+> `omniroute launch --profile <name>` (tento příkaz vloží `ANTHROPIC_AUTH_TOKEN` z
+> aktivního kontextu), nebo sami exportujte `ANTHROPIC_AUTH_TOKEN` a spusťte
 > `CLAUDE_CONFIG_DIR=~/.claude/profiles/<name> claude`.
 
-**Automatická synchronizace po zjištění modelů (volitelná).** OmniRoute může stejné soubory
-`~/.claude/profiles/<name>/settings.json` automaticky znovu vygenerovat pokaždé, když synchronizace
-modelů poskytovatele změní aktuální katalog — nové nebo přejmenované modely tak získají profily bez
-nutnosti znovu spouštět příkaz. Ve výchozím nastavení je tato funkce **vypnutá**: zapněte ji na
-**řídicím panelu CLI Code** („Automatická synchronizace profilů CLI“ → Claude Code) nebo nastavte
-`OMNIROUTE_AUTO_SYNC_CLAUDE_PROFILES=true` (respektuje také `CLI_ALLOW_CONFIG_WRITES`, které je ve
-výchozím nastavení zapnuté). Je-li funkce povolena, zapisuje pouze soubory profilů; nikdy nemění vaši
-aktivní/výchozí konfiguraci Claude, ověřování ani soubor `~/.claude/settings.json`.
+**Automatická synchronizace po zjištění modelů (volitelná).** OmniRoute může automaticky znovu vygenerovat stejné
+soubory `~/.claude/profiles/<name>/settings.json`, kdykoli synchronizace modelů poskytovatele
+změní aktuální katalog — nové či přejmenované modely tak získají profily bez opětovného spuštění
+příkazu. Ve výchozím nastavení je tato funkce **vypnutá**: zapněte ji na **ovládacím panelu CLI Code** („Automatická
+synchronizace profilů CLI“ → Claude Code) nebo nastavte `OMNIROUTE_AUTO_SYNC_CLAUDE_PROFILES=true` (respektuje také
+`CLI_ALLOW_CONFIG_WRITES`, které je ve výchozím nastavení zapnuté). Je-li tato funkce povolená, zapisuje pouze soubory profilů; nikdy
+nemění aktivní ani výchozí konfiguraci Claude, ověřování ani `~/.claude/settings.json`.
 
 ### Generování a používání profilů
 
@@ -173,6 +234,10 @@ omniroute setup-claude --remote http://192.168.0.15:20128 --api-key oma_live_xxx
 
 # Pouze někteří poskytovatelé
 omniroute setup-claude --only glm,kimi
+
+# Zapsat také profily pro poskytovatele s místním CLI (zcode, auggie, devin-cli-agentic,
+# codex-app-server), kteří nebyli na tomto hostiteli zjištěni (pro místní cíl jsou ve výchozím nastavení přeskočeni)
+omniroute setup-claude --include-local
 
 # Náhled bez zápisu
 omniroute setup-claude --dry-run
@@ -207,30 +272,28 @@ potřeba žádné další příznaky. Pro jednotlivá spuštění lze toto nasta
 
 ---
 
-## Řešení problémů
+## Odstraňování problémů
 
-**Claude Code ignoruje bránu** — ověřte, že `ANTHROPIC_BASE_URL` **neobsahuje
-`/v1`**, a restartujte `claude` (proměnné prostředí se načítají pouze jednou při spuštění). Příkaz `omniroute launch`
-se o to postará za vás.
+### Odložené definice nástrojů zamítnuty Anthropic
 
-**Výběr `/model` je prázdný / chybí modely brány** — je vyžadován Claude Code
-v2.1.219+ a `CLAUDE_CODE_ENABLE_GATEWAY_MODEL_DISCOVERY=1`. Ve výběru se zobrazují pouze ID modelů `claude*` /
-`anthropic*`; jakýkoli jiný model vynuťte pomocí
-`ANTHROPIC_MODEL=<id>` (právě to dělají profily).
+`tool_addition` uprostřed konverzace, která nese úplnou definici nástroje, vyžaduje beta verzi Anthropic `inline-tools-2026-09-15` Když OmniRoute odešle tento blok do oficiálního koncového bodu Anthropic Messages, zachová požadovanou beta verzi na poslední žádost, i když operátor nakonfiguruje jiné tokeny beta. To platí také pro kompatibilní připojení, která směřují přímo na oficiální koncový bod Anthropic. Odkaz na nástroj již deklarovaný v požadavku může místo toho zachovat klientem vyjednanou beta verzi `mid-conversation-tool-changes-2026-07-01`, která OmniRoute předává pouze oficiálnímu koncovému bodu Anthropic Messages.
 
-**`400 Ambiguous model 'claude-…'`** — Claude Code vždy odesílá **ID modelů bez předpony**
-(např. `claude-opus-4-8`), takže pokud jsou připojeni jak poskytovatel Claude Code (`cc/…`), tak
-Claude (`claude/…`), odpovídá samotné ID dvěma trasám a
-OmniRoute odmítne hádat. Opravit to lze dvěma způsoby: nastavte ID s předponou pomocí
-`ANTHROPIC_MODEL=cc/claude-opus-4-8`, nebo povolte možnost **Upřednostňovat Claude Code pro
-modely Claude bez předpony** — přepínačem na stránce poskytovatele Claude nebo pomocí
-`OMNIROUTE_PREFER_CLAUDE_CODE_FOR_UNPREFIXED_CLAUDE_MODELS=true` (ve výchozím nastavení vypnuto;
-viz [Prostředí](../reference/ENVIRONMENT.md)) — čímž se ID `claude-*` bez předpony
-nasměrují do Claude Code. Explicitní předpony poskytovatelů mají vždy přednost.
+U koncových bodů třetích stran kompatibilních s Anthropic OmniRoute předává podporované klientem vyjednané beta verze kromě `mid-conversation-tool-changes-2026-07-01` a z požadavku neodvozuje podporu inline-tools. [Informace o dostupnosti a podporovaných formátech naleznete v průvodci změnami nástroje uprostřed konverzace Anthropic](https://platform.claude.com/docs/en/build-with-claude/mid-conversation-system-messages).
 
-**Chyby ověřování** — profil neobsahuje žádný token. Použijte `omniroute launch --profile`
-(token vloží) nebo exportujte `ANTHROPIC_AUTH_TOKEN`.
+**Claude kód ignoruje bránu** — potvrdit `ANTHROPIC_BASE_URL` má** žádné `/v1`** a restartujte `claude` (env se načte jednou při spuštění). `omniroute launch` to vyřeší za vás.
 
-**Profily nejsou izolované** — každý profil představuje samostatný adresář `CLAUDE_CONFIG_DIR`;
-ověřte, že `echo $CLAUDE_CONFIG_DIR` uvnitř relace odkazuje na
-`~/.claude/profiles/<name>`.
+**`/model` picker je prázdný / chybí modely brány** — potřebuje kód Claude v2.1.219 + a `CLAUDE_CODE_ENABLE_GATEWAY_MODEL_DISCOVERY=1`. Ve výběru se objeví pouze model `claude*` / `anthropic*` IDs ; vynutit jakýkoli jiný model pomocí `ANTHROPIC_MODEL=<id>` (toto dělají profily).
+
+**`400 Ambiguous model 'claude-…'`** — Claude Kód se vždy odešle** bez předpony** model IDs (např. `claude-opus-4-8`), takže když jsou oba poskytovatelé Claude Code (`cc/…`) a Claude (`claude/…`) připojeni, holé id odpovídá dvěma trasám a OmniRoute odmítá uhodnout. Opravte to oběma způsoby: připněte id s předponou pomocí `ANTHROPIC_MODEL=cc/claude-opus-4-8` nebo zapněte** Výchozí kód Claude** — přepínač na stránce poskytovatele kódu Claude nebo `OMNIROUTE_PREFER_CLAUDE_CODE_FOR_UNPREFIXED_CLAUDE_MODELS=true` (výchozí vypnuto; viz [Prostředí](../reference/ENVIRONMENT.md) ) — které místo toho směruje holý `claude-*` IDs do kódu Claude. Explicitní předpony poskytovatelů vždy vyhrávají. Pokud není připojen ani jeden, id s pomlčkou, jako je `claude-sonnet-4-6` také odpovídá tečkovanému tvaru seznamu ostatních poskytovatelů (`claude-sonnet-4.6`): požadavek obdrží jeden aktivní poskytovatel, který jej obsluhuje. Když to udělá několik, Anthropic to dostane, pokud je jedním z nich, a jinak to dostane poskytovatel, kterého jste se připojili jako první, s ostatními jako cíle převzetí služeb při selhání ( [jak si svého poskytovatele vybere holé ID modelu](../OMNIROUTE_PROVIDER_FAILOVER.md#how-a-bare-model-id-picks-its-provider) ). Připojení vytvořená ve stejné milisekundě zachovávají pořadí katalogu.
+
+**"automatický režim … tato relace není způsobilá" (požadavky klasifikátoru účtovány)** — v automatickém režimu Claude Code žádá server, aby zkontroloval akce v rámci svých vlastních požadavků na model ( [Anthropic docs](https://code.claude.com/docs/en/auto-mode-classifier-billing) ). To potřebuje hodnotu `anthropic-beta` `dangerous-tool-use-2026-09-03` a pole těla `safeguards` k dosažení Anthropic jako páru a `safeguard_results` plus nástroj IDs proti proudu, aby se vrátil beze změny. OmniRoute to dělá, když je požadavek směrován do nativního poskytovatele `claude` nebo do uzlu `anthropic-compatible-*`, streamovaný nebo ne (ochrana regrese: `tests/integration/claude-auto-mode-classifier-e2e.test.ts`). Jiné cíle nemohou vrátit recenzi, takže Claude Code se vrátí ke svým vlastním požadavkům klasifikátoru a zobrazí upozornění:
+
+- model na neantropickém poskytovateli nebo kombo, které přistane na jednom;
+- přenosový uzel kompatibilní s Claude-Code (`anthropic-compatible-cc-*`), který znovu sestaví tělo požadavku a nenese `safeguards`;
+- starší OmniRoute, který je starší než beta verze na seznamu povolených, nebo verze kódu Claude pod tou, kterou stránka Anthropic uvádí pro relace brány.
+
+Spusťte `/status` v kódu Claude : the** Server v automatickém režimu** řádek čte `Enabled` zatímco kontrola serveru je aktivní. O tom, zda jsou tyto požadavky účtovány, rozhoduje Anthropic, nikoli OmniRoute.
+
+**Chyby ověření** — profil neobsahuje žádný token. Použijte `omniroute launch --profile` (vloží jej) nebo exportujte `ANTHROPIC_AUTH_TOKEN`.
+
+**Profily neizolují** — každý profil je odlišný `CLAUDE_CONFIG_DIR`; ověřte `echo $CLAUDE_CONFIG_DIR` uvnitř bodů relace na `~/.claude/profiles/<name>`.

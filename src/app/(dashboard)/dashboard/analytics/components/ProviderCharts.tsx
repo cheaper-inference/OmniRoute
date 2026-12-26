@@ -1,17 +1,12 @@
 "use client";
 
-import {
-  CartesianGrid,
-  Legend,
-  Line,
-  LineChart,
-  ResponsiveContainer,
-  Tooltip,
-  XAxis,
-  YAxis,
-} from "recharts";
+import { useMemo } from "react";
+import { LineChart } from "@omniroute/ui-kit/reporting-charts";
+import Card from "@/shared/components/Card";
 
 interface ProviderChartsProps {
+  /** Accessible name of the chart. */
+  ariaLabel: string;
   chartData: Array<Record<string, unknown>>;
   providers: string[];
   providerColors: Map<string, string>;
@@ -23,7 +18,42 @@ interface ProviderChartsProps {
   formatTooltipTimestamp: (value: string, _range: string) => string;
 }
 
+// The kit keys its point scale by label, not id. Duplicate dates (or the same
+// clock time a day apart) otherwise leave both the X axis and lines blank.
+function axisLabels(
+  rows: ProviderChartsProps["chartData"],
+  range: string,
+  format: ProviderChartsProps["formatTimestamp"]
+) {
+  const timestamps = rows.map((row) => String(row.timestamp ?? ""));
+  const labels = timestamps.map((stamp) => format(stamp, range));
+  if (new Set(labels).size === labels.length) return labels;
+
+  const detailed = new Intl.DateTimeFormat(undefined, {
+    month: "short",
+    day: "numeric",
+    hour: "2-digit",
+    minute: "2-digit",
+  });
+  const seen = new Set<string>();
+  return timestamps.map((stamp) => {
+    const date = new Date(stamp);
+    if (Number.isNaN(date.getTime())) return stamp;
+    const label = detailed.format(date);
+    // A local time may still repeat when daylight saving ends.
+    if (seen.has(label)) return stamp;
+    seen.add(label);
+    return label;
+  });
+}
+
+/**
+ * Remaining quota per provider over time: the kit LineChart on a fixed 0–100 % axis. A provider
+ * with no sample at a point has no measurement there; the line is drawn across the gap and the
+ * tooltip still reads it as unavailable.
+ */
 export default function ProviderCharts({
+  ariaLabel,
   chartData,
   providers,
   providerColors,
@@ -34,58 +64,44 @@ export default function ProviderCharts({
   formatPercent,
   formatTooltipTimestamp,
 }: ProviderChartsProps) {
+  const data = useMemo(() => {
+    const labels = axisLabels(chartData, range, formatTimestamp);
+    return chartData.map((row, index) => {
+      const timestamp = String(row.timestamp ?? "");
+      return {
+        id: `${timestamp}#${index}`,
+        label: labels[index],
+        tooltipLabel: formatTooltipTimestamp(timestamp, range),
+        values: Object.fromEntries(
+          providers.map((provider) => {
+            const value = row[provider];
+            return [provider, typeof value === "number" ? value : null];
+          })
+        ),
+      };
+    });
+  }, [chartData, providers, range, formatTimestamp, formatTooltipTimestamp]);
+  const series = useMemo(
+    () =>
+      providers.map((provider) => ({
+        key: provider,
+        label: resolveProviderName(provider, nodeMap),
+        color: providerColors.get(provider),
+      })),
+    [providers, providerColors, resolveProviderName, nodeMap]
+  );
+
   return (
-    <div className="h-80 w-full rounded-xl border border-black/5 bg-black/[0.02] px-3 py-4 dark:border-white/5 dark:bg-white/[0.02]">
-      <ResponsiveContainer width="100%" height="100%">
-        <LineChart data={chartData} margin={{ top: 8, right: 16, bottom: 0, left: 0 }}>
-          <CartesianGrid stroke="var(--color-border)" strokeDasharray="3 3" vertical={false} />
-          <XAxis
-            dataKey="timestamp"
-            tickFormatter={(value) => formatTimestamp(String(value), range)}
-            tick={{ fill: "var(--color-text-muted)", fontSize: 12 }}
-            axisLine={{ stroke: "var(--color-border)" }}
-            tickLine={{ stroke: "var(--color-border)" }}
-            minTickGap={24}
-          />
-          <YAxis
-            domain={[0, 100]}
-            tickFormatter={formatPercent}
-            tick={{ fill: "var(--color-text-muted)", fontSize: 12 }}
-            axisLine={{ stroke: "var(--color-border)" }}
-            tickLine={{ stroke: "var(--color-border)" }}
-            width={44}
-          />
-          <Legend />
-          <Tooltip
-            wrapperStyle={{ zIndex: 1000, pointerEvents: "none" }}
-            labelFormatter={(value) => formatTooltipTimestamp(String(value), range)}
-            formatter={(value: number, name: string) => [formatPercent(value), name]}
-            contentStyle={{
-              backgroundColor: "var(--color-surface)",
-              borderColor: "var(--color-border)",
-              borderRadius: 12,
-              color: "var(--color-text-main)",
-              boxShadow: "var(--shadow-elevated)",
-              opacity: 1,
-            }}
-            itemStyle={{ color: "var(--color-text-main)" }}
-            labelStyle={{ color: "var(--color-text-main)", fontWeight: 600 }}
-          />
-          {providers.map((provider) => (
-            <Line
-              key={provider}
-              type="monotone"
-              dataKey={provider}
-              name={resolveProviderName(provider, nodeMap)}
-              stroke={providerColors.get(provider) ?? "var(--color-primary)"}
-              strokeWidth={2.5}
-              dot={false}
-              activeDot={{ r: 4, strokeWidth: 0 }}
-              connectNulls
-            />
-          ))}
-        </LineChart>
-      </ResponsiveContainer>
-    </div>
+    <Card.Section>
+      <LineChart
+        ariaLabel={ariaLabel}
+        data={data}
+        series={series}
+        yDomain={[0, 100]}
+        connectNulls
+        valueFormatter={formatPercent}
+        height={264}
+      />
+    </Card.Section>
   );
 }

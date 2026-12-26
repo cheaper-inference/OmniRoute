@@ -176,6 +176,22 @@ Models:
   gh/gemini-3.1-pro-preview
 ```
 
+**AI Credits (token-based billing).** When GitHub reports `credits_used` for the
+account, the Provider Limits card shows an **AI Credits** row with the credits
+consumed in the current billing period, including on unlimited organization plans.
+
+**Local AI Credits limit.** Edit a GitHub connection and set **AI Credits limit per
+billing period** (`providerSpecificData.githubCreditLimit`). Blank disables it; `0`
+always skips the connection. When the last usage reading is at or above the limit,
+account selection skips that connection and routing falls back to your other
+connections, the same way a quota-policy cutoff does. The check reads the usage that
+the periodic quota refresh already collects — it never calls GitHub on the request
+path — and it fails open: a missing or stale reading (older than 15 minutes, or from
+a billing period that already reset) does not block the connection. This is a local
+safeguard, **not a guaranteed spending ceiling**: GitHub reporting delays, the refresh
+interval, in-flight requests and usage outside OmniRoute can exceed it. Use GitHub's
+own spending controls for a hard cap.
+
 ### 💰 Cheap Providers
 
 #### GLM-4.7 (Daily reset, $0.6/1M)
@@ -234,6 +250,21 @@ Models: kr/claude-sonnet-4.5, kr/claude-haiku-4.5
 ## 🎨 Combos
 
 You can reorder combo cards directly in **Dashboard → Combos** by dragging the handle on each card. The order is stored in SQLite and restored on reload.
+
+### Find a provider, model, or account
+
+In Create or Edit Combo, the step-by-step Provider, Model, Account, and combo-reference
+pickers include a local search field. Search by a displayed name, identifier, provider alias,
+or model source, then click a result or use the arrow keys and Enter. Multiple search terms
+must all match. Clearing the search or pressing Escape leaves the selected value unchanged.
+
+The automatic account choice stays visible while searching. Its optional account restriction
+list has a separate filter: selected accounts outside the visible results stay selected, and
+the count includes them. Hidden email fragments are not searchable while email privacy is on.
+Add the step and save the combo as usual; typing a query does not save or test anything.
+
+The same local search is available for connection-test models, Custom CLI default and alias
+models, and saved-proxy choices. Existing save, apply, and test actions remain separate.
 
 ### Example 1: Maximize Subscription → Cheap Backup
 
@@ -358,7 +389,10 @@ omniroute
 omniroute --port 3000
 ```
 
-The CLI automatically loads `.env` from `~/.omniroute/.env` or `./.env`.
+The CLI automatically loads `.env` from `~/.omniroute/.env` or `./.env`. A `./.env` in the
+working directory may set only a short allowlist of keys (`REQUIRE_API_KEY`, locale, time zone
+and color settings, not the ports); put everything else in `~/.omniroute/.env`. See
+[CLI launch contracts](CLI-LAUNCH-CONTRACTS.md#working-directory-env).
 
 ### Tray mode
 
@@ -417,7 +451,7 @@ When you no longer need OmniRoute, we provide two quick scripts for a clean remo
 ### VPS Deployment
 
 ```bash
-git clone https://github.com/diegosouzapw/OmniRoute.git
+git clone https://github.com/cheaper-inference/OmniRoute.git
 cd OmniRoute && npm install && npm run build
 
 export JWT_SECRET="your-secure-secret-change-this"
@@ -499,8 +533,8 @@ depends="openssl"
 short_desc="Universal AI gateway with smart routing for multiple LLM providers"
 maintainer="zenobit <zenobit@disroot.org>"
 license="MIT"
-homepage="https://github.com/diegosouzapw/OmniRoute"
-distfiles="https://github.com/diegosouzapw/OmniRoute/archive/refs/tags/v${version}.tar.gz"
+homepage="https://github.com/cheaper-inference/OmniRoute"
+distfiles="https://github.com/cheaper-inference/OmniRoute/archive/refs/tags/v${version}.tar.gz"
 checksum=009400afee90a9f32599d8fe734145cfd84098140b7287990183dde45ae2245b
 system_accounts="_omniroute"
 omniroute_homedir="/var/lib/omniroute"
@@ -584,28 +618,29 @@ post_install() {
 
 ### Environment Variables
 
-| Variable                                | Default                  | Description                                                                                                                            |
-| --------------------------------------- | ------------------------ | -------------------------------------------------------------------------------------------------------------------------------------- |
-| `JWT_SECRET`                            | _(auto-generated)_       | JWT signing secret — auto-generated on first run and persisted to `server.env`; set it explicitly when the data directory is ephemeral |
-| `INITIAL_PASSWORD`                      | _(unset)_                | First login password. npm/source installs start with `CHANGEME`: replace it. Unset: onboarding wizard                                  |
-| `DATA_DIR`                              | `~/.omniroute`           | Data directory (db, usage, logs)                                                                                                       |
-| `PORT`                                  | framework default        | Service port (`20128` in examples)                                                                                                     |
-| `HOSTNAME`                              | framework default        | Bind host (Docker defaults to `0.0.0.0`)                                                                                               |
-| `NODE_ENV`                              | runtime default          | Set `production` for deploy                                                                                                            |
-| `NEXT_PUBLIC_BASE_URL`                  | `http://localhost:20128` | Public base URL surfaced to the dashboard and exposed to the server (replaces legacy `BASE_URL`)                                       |
-| `NEXT_PUBLIC_CLOUD_URL`                 | `https://omniroute.dev`  | Cloud sync endpoint base URL (replaces legacy `CLOUD_URL`)                                                                             |
-| `API_KEY_SECRET`                        | _(auto-generated)_       | HMAC secret for generated API keys — auto-generated on first run and persisted to `server.env`                                         |
-| `REQUIRE_API_KEY`                       | `false`                  | Enforce Bearer API key on `/v1/*`                                                                                                      |
-| `ALLOW_API_KEY_REVEAL`                  | `false`                  | Allow authenticated dashboard users to reveal full stored API key values on demand                                                     |
-| `PROVIDER_LIMITS_SYNC_INTERVAL_MINUTES` | `70`                     | Server-side refresh cadence for cached Provider Limits data; UI refresh buttons still trigger manual sync                              |
-| `DISABLE_SQLITE_AUTO_BACKUP`            | `false`                  | Disable automatic SQLite snapshots before writes/import/restore; manual backups still work                                             |
-| `APP_LOG_TO_FILE`                       | `true`                   | Enables application and audit log output to disk                                                                                       |
-| `AUTH_COOKIE_SECURE`                    | `false`                  | Force `Secure` auth cookie (behind HTTPS reverse proxy)                                                                                |
-| `CLOUDFLARED_BIN`                       | unset                    | Use an existing `cloudflared` binary instead of managed download                                                                       |
-| `CLOUDFLARED_PROTOCOL`                  | `http2`                  | Transport for managed Quick Tunnels (`http2`, `quic`, or `auto`)                                                                       |
-| `OMNIROUTE_MEMORY_MB`                   | `512`                    | Node.js heap limit in MB                                                                                                               |
-| `PROMPT_CACHE_MAX_SIZE`                 | `50`                     | Max prompt cache entries                                                                                                               |
-| `SEMANTIC_CACHE_MAX_SIZE`               | `100`                    | Max semantic cache entries                                                                                                             |
+| Variable                                       | Default                                             | Description                                                                                                                            |
+| ---------------------------------------------- | --------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------- |
+| `JWT_SECRET`                                   | _(auto-generated)_                                  | JWT signing secret — auto-generated on first run and persisted to `server.env`; set it explicitly when the data directory is ephemeral |
+| `INITIAL_PASSWORD`                             | _(unset)_                                           | First login password. Empty in `.env.example`, so npm/source installs start without one and the onboarding wizard asks for it          |
+| `DATA_DIR`                                     | `~/.omniroute`                                      | Data directory (db, usage, logs)                                                                                                       |
+| `PORT`                                         | framework default                                   | Service port (`20128` in examples)                                                                                                     |
+| `HOSTNAME`                                     | framework default                                   | Bind host (Docker defaults to `0.0.0.0`)                                                                                               |
+| `NODE_ENV`                                     | runtime default                                     | Set `production` for deploy                                                                                                            |
+| `NEXT_PUBLIC_BASE_URL`                         | `http://localhost:20128`                            | Public base URL surfaced to the dashboard and exposed to the server (replaces legacy `BASE_URL`)                                       |
+| `NEXT_PUBLIC_CLOUD_URL`                        | `https://omniroute.dev`                             | Cloud sync endpoint base URL (replaces legacy `CLOUD_URL`)                                                                             |
+| `API_KEY_SECRET`                               | _(auto-generated)_                                  | HMAC secret for generated API keys — auto-generated on first run and persisted to `server.env`                                         |
+| `REQUIRE_API_KEY`                              | `false`                                             | Enforce Bearer API key on `/v1/*`                                                                                                      |
+| `ALLOW_API_KEY_REVEAL`                         | `false`                                             | Allow authenticated dashboard users to reveal full stored API key values on demand                                                     |
+| `PROVIDER_LIMITS_SYNC_INTERVAL_MINUTES`        | `70`                                                | Server-side refresh cadence for cached Provider Limits data; UI refresh buttons still trigger manual sync                              |
+| `PROVIDER_LIMITS_APIKEY_SYNC_INTERVAL_MINUTES` | _(follows `PROVIDER_LIMITS_SYNC_INTERVAL_MINUTES`)_ | Server-side refresh cadence for cached Provider Limits data on API-key (non-OAuth) connections; unset follows the OAuth interval       |
+| `DISABLE_SQLITE_AUTO_BACKUP`                   | `false`                                             | Disable automatic SQLite snapshots before writes/import/restore; manual backups still work                                             |
+| `APP_LOG_TO_FILE`                              | `true`                                              | Enables application and audit log output to disk                                                                                       |
+| `AUTH_COOKIE_SECURE`                           | `false`                                             | Force `Secure` auth cookie (behind HTTPS reverse proxy)                                                                                |
+| `CLOUDFLARED_BIN`                              | unset                                               | Use an existing `cloudflared` binary instead of managed download                                                                       |
+| `CLOUDFLARED_PROTOCOL`                         | `http2`                                             | Transport for managed Quick Tunnels (`http2`, `quic`, or `auto`)                                                                       |
+| `OMNIROUTE_MEMORY_MB`                          | `512`                                               | Node.js heap limit in MB                                                                                                               |
+| `PROMPT_CACHE_MAX_SIZE`                        | `50`                                                | Max prompt cache entries                                                                                                               |
+| `SEMANTIC_CACHE_MAX_SIZE`                      | `100`                                               | Max semantic cache entries                                                                                                             |
 
 For the full environment variable reference, see the [README](../README.md).
 
@@ -642,7 +677,7 @@ For the full environment variable reference, see the [README](../README.md).
 
 **xAI (`xai/`)** — Grok native: `xai/grok-4.3`, `xai/grok-4.20-multi-agent-0309`, `xai/grok-4.20-0309-reasoning`, `xai/grok-4.20-0309-non-reasoning`
 
-**Mistral (`mistral/`)** — EU-hosted: `mistral/mistral-large-latest`, `mistral/mistral-medium-3-5`, `mistral/mistral-small-latest`, `mistral/devstral-latest`, `mistral/codestral-latest`
+**Mistral (`mistral/`)** — EU-hosted: `mistral/mistral-large-latest`, `mistral/mistral-medium-3-5` (retires 2027-04-30; use `mistral/mistral-large-4`), `mistral/mistral-small-latest`, `mistral/codestral-latest` (Mistral retires Codestral on 2026-12-31; OmniRoute rejects it with 410 from that date)
 
 **Perplexity (`pplx/`)** — Search-augmented: `pplx/sonar-deep-research`, `pplx/sonar-reasoning-pro`, `pplx/sonar-pro`, `pplx/sonar`
 
@@ -654,13 +689,42 @@ For the full environment variable reference, see the [README](../README.md).
 
 **Cohere (`cohere/`)** — RAG-focused: `cohere/command-a-reasoning-08-2025`, `cohere/command-a-vision-07-2025`, `cohere/command-a-03-2025`, `cohere/command-r-08-2024`
 
-**NVIDIA NIM (`nvidia/`)** — Enterprise: `nvidia/z-ai/glm-5.1`, `nvidia/minimaxai/minimax-m2.7`, `nvidia/google/gemma-4-31b-it`, `nvidia/mistralai/mistral-small-4-119b-2603`, `nvidia/mistralai/mistral-large-3-675b-instruct-2512`, `nvidia/qwen/qwen3.5-397b-a17b`, `nvidia/deepseek-ai/deepseek-v4-pro`, `nvidia/openai/gpt-oss-120b`, `nvidia/nvidia/nemotron-3-super-120b-a12b`
+**NVIDIA NIM (`nvidia/`)** — Enterprise: `nvidia/google/gemma-4-31b-it`, `nvidia/nvidia/nemotron-3.5-super-vl-120b-a12b`, `nvidia/nvidia/nemotron-3-ultra-550b-a55b`, `nvidia/nvidia/nemotron-3.5-lightning-30b-a3b`
 
 **Baidu Qianfan (`qianfan/`)** — ERNIE: `qianfan/ernie-5.1`, `qianfan/ernie-5.0-thinking-latest`, `qianfan/ernie-x1.1`
 
 **Ollama Cloud (`ollama-cloud/`)**: `ollama-cloud/deepseek-v4-pro`, `ollama-cloud/deepseek-v4-flash`, `ollama-cloud/kimi-k2.6`, `ollama-cloud/glm-5.1`, `ollama-cloud/minimax-m2.7`, `ollama-cloud/gemma4:31b`, `ollama-cloud/qwen3.5:397b`
 
 **Gemini (Google Cloud `gemini/`)**: Synced live per API key from Google — no static list. Connect a key in **Dashboard → Providers** then use **Available Models** to import the current catalog (e.g. `gemini/gemini-3-pro`, `gemini/gemini-3-flash`).
+
+#### Vertex AI with Application Default Credentials
+
+ADC is off by default. Set `OMNIROUTE_VERTEX_ADC=true` on the server first: it lets a keyless Vertex
+connection use the OmniRoute host's own Google Cloud identity.
+
+For a local OmniRoute server, run these commands as the user who runs the server:
+
+```bash
+gcloud auth application-default login
+export GOOGLE_CLOUD_PROJECT=my-vertex-project
+```
+
+Start OmniRoute with that environment. In **Dashboard → Providers**, add a **Vertex AI** or
+**Vertex AI Partners** connection. Leave the credential field blank, enter a Google Cloud project ID
+if you want to override the server's project, and choose a region. The default region is
+`us-central1`. Use **Check** to confirm the server can obtain a token before saving.
+
+A supplied API key or service account credential takes precedence. When the field is blank,
+OmniRoute checks `GOOGLE_APPLICATION_CREDENTIALS` for a service account or authorized user JSON
+file, then the local ADC file created by gcloud, then the attached service account on Google Cloud.
+Run gcloud where the OmniRoute process can read its ADC file. For a remote server or container,
+provide credentials in that environment.
+
+The connection project takes precedence over `GOOGLE_CLOUD_PROJECT` and `GCLOUD_PROJECT`. If
+none is set, a service account file or the Google Cloud runtime can supply its project. A gcloud
+user ADC file can set a quota project separately from the Vertex resource project. See
+[Google Cloud's ADC setup guide](https://docs.cloud.google.com/docs/authentication/provide-credentials-adc)
+and [REST quota project requirements](https://docs.cloud.google.com/docs/authentication/rest).
 
 **Other compatible providers** (selected): `cohere`, `databricks`, `snowflake`, `together`, `vertex`, `alibaba`, `alibaba-cn`, `bedrock` (via `aws-bedrock`), `azure-ai`, `openrouter` (passthrough catalog), `siliconflow`, `hyperbolic`, `huggingface`, `featherless-ai`, `cloudflare-ai`, `scaleway`, `deepinfra`, `vercel-ai-gateway`, `bazaarlink`, `friendliai`, `nous-research`, `reka`, `volcengine`, `ai21`, `gigachat`. Each maintains its own model list in `providerRegistry.ts` and can be auto-synced when the provider exposes a `/models` endpoint.
 
@@ -692,6 +756,19 @@ Notes:
 
 - OpenRouter and OpenAI/Anthropic-compatible providers are managed from **Available Models** only. Manual add, import, and auto-sync all land in the same available-model list, so there is no separate Custom Models section for those providers.
 - The **Custom Models** section is intended for providers that do not expose managed available-model imports.
+
+### Built-in Anthropic with a custom Messages endpoint
+
+To send a built-in **Anthropic** API-key connection through a gateway, edit the connection,
+choose **Advanced: override base URL**, and enter the gateway's complete Messages endpoint, for
+example `https://gateway.example/v1/messages?deployment=blue`. OmniRoute uses that URL for requests
+and for the connection check. It adds `beta=true` only when the query has no `beta` parameter and
+leaves the rest of the query as written, so a signed URL keeps working. A URL that does not parse,
+or that is not `http` or `https`, fails the request instead of falling back to `api.anthropic.com`.
+
+The endpoint applies to API keys only. A Claude OAuth token (`sk-ant-oat…`) on this connection
+keeps Anthropic's own endpoint. Setup tokens belong on the Claude Code provider, see
+[Claude Code with a `claude setup-token` token](../providers/CLAUDE_CODE_SETUP_TOKEN.md).
 
 ### Custom OpenAI-Compatible Providers
 
@@ -729,6 +806,44 @@ Pick a distinct prefix (`mygw`, `acme-proxy`). If requests to a custom node fail
 error that names a built-in provider or its credentials, check whether the node's prefix is
 reserved: nodes saved before this rule existed are still stored, but their prefix routes to
 the built-in provider. Edit the node and give it a new prefix.
+
+#### Per-connection gateway options
+
+These keys go in a connection's `providerSpecificData` (for example via
+`PUT /api/providers/{id}`):
+
+- `toolNameMaxLength` (integer, 1–1024) — for OpenAI chat-format compatible connections whose
+  gateway rejects long tool names. Longer names are sent as short aliases and restored in the
+  response. OpenAI, Azure OpenAI, Azure AI Foundry, Mistral, NVIDIA, OpenCode Zen/Go and Muse
+  Code already alias names over 64 characters with no setting. A connection value replaces the
+  Azure OpenAI / Azure AI Foundry default (an Azure connection behind a stricter gateway) and
+  sets the limit for a custom compatible node; OpenAI, Mistral, NVIDIA, OpenCode Zen/Go and Muse
+  Code keep their registry limit and ignore it.
+- `quotaEndpoint` — the gateway's quota/credits endpoint, read for the dashboard quota strip and
+  quota-aware routing. Works on both OpenAI- and Anthropic-compatible connections; the full shape
+  is documented in `open-sse/services/usage/openaiCompatible.ts`.
+- `cache.cacheControlPassthrough`: set it to `"openai-format"` to keep client `cache_control`
+  markers in OpenAI-format requests, for upstreams that accept them such as LiteLLM or
+  Anthropic-compatible proxies. It is off by default. OpenAI-compatible connections also have it in
+  the dashboard, as **Cache control passthrough** in the Add and Edit connection dialogs. That
+  option is not enough on its own. With **Client Cache Control** on automatic (the default), markers
+  are kept only for Claude Code requests, and only when the connection also sets
+  `cache.supportsPromptCaching` to `true`, as in the example below. To keep them for every client,
+  choose **Always Preserve** instead. `PUT` replaces the whole `cache` object, so send both keys.
+
+```json
+{
+  "toolNameMaxLength": 64,
+  "cache": { "supportsPromptCaching": true, "cacheControlPassthrough": "openai-format" },
+  "quotaEndpoint": {
+    "url": "https://gateway.example.com/key/info",
+    "auth": "bearer",
+    "quotas": {
+      "budget": { "used": "$.info.spend", "total": "$.info.max_budget", "currency": "USD" }
+    }
+  }
+}
+```
 
 ### Chaining OmniRoute Peers
 
@@ -868,8 +983,8 @@ Configure via **Dashboard → Settings → Routing**. The dashboard exposes the 
 - `least-used` and `cost-optimized`
 - `auto` — score-driven across all candidates
 - `lkgp` (Last Known Good Provider) — pins to the last successful provider, then falls back to rules
-- `context-optimized` — picks the model with the largest free context window
-- `context-relay` — chains long-context models for follow-up turns
+- `context-optimized` — tries the model with the largest known context window first
+- `context-relay` — priority order plus a handoff summary when the conversation moves to another account
 
 #### External Sticky Session Header
 
@@ -1031,6 +1146,12 @@ curl -X POST http://localhost:20128/api/db-backups/import \
 
 **Import Validation:** The imported file is validated for integrity (SQLite pragma check), required tables (`provider_connections`, `provider_nodes`, `combos`, `api_keys`), and size (max 100MB).
 
+**System API keys:** both downloads leave out the secret of system-owned API keys (keys that a
+server feature creates and uses only inside the server). The `.sqlite` file and the archive hold a
+non-secret marker instead, so after importing a downloaded file those keys can no longer be used
+(`required_api_key_unavailable`) and the feature that owns them has to bind a new key. Restoring a
+server backup by id (`POST /api/db-backups`) keeps them. Ordinary API keys are exported as before.
+
 **Use Cases:**
 
 - Migrate OmniRoute between machines
@@ -1114,7 +1235,7 @@ If only OpenRouter is configured, use `openrouter/deepgram/nova-3`.
 
 **Text-to-Speech (`POST /v1/audio/speech`)** providers:
 
-- `openai/` (tts-1, tts-1-hd)
+- `openai/` (OpenAI shuts down its speech models on 2027-01-06)
 - `hyperbolic/`
 - `deepgram/` (Aura)
 - `nvidia/` (Magpie TTS)
@@ -1186,15 +1307,15 @@ Access via **Dashboard → Health**. Real-time system health overview with 6 car
 
 OmniRoute ships with a **score-driven auto-router** that picks the best model for each request across every connected provider — no combo to maintain. Just send the request with one of the `auto/*` prefixes and OmniRoute will assemble a virtual combo on the fly, scoring candidates on latency, cost, success rate, context fit, model fitness for the task, recent failures, quota, and circuit-breaker state.
 
-| Prefix         | Optimizes for                                                                               |
-| -------------- | ------------------------------------------------------------------------------------------- |
-| `auto`         | Balanced default (latency × cost × success rate)                                            |
-| `auto/coding`  | Coding tasks: prefers Claude, GPT-5, GLM, Kimi, Qwen Coder, DeepSeek coders                 |
-| `auto/cheap`   | Lowest $/token, accepts higher latency                                                      |
-| `auto/fast`    | Lowest latency, ignores cost                                                                |
-| `auto/offline` | Local-only providers (Ollama, vLLM, llama.cpp) — useful for air-gapped setups               |
-| `auto/smart`   | Reasoning quality first (Opus, GPT-5 xhigh, R1, GLM 5.1 reasoning)                          |
-| `auto/lkgp`    | "Last Known Good Provider" — pins to the last successful provider, then falls back to rules |
+| Prefix         | Optimizes for                                                                                                                 |
+| -------------- | ----------------------------------------------------------------------------------------------------------------------------- |
+| `auto`         | Balanced default (latency × cost × success rate)                                                                              |
+| `auto/coding`  | Coding tasks: prefers Claude, GPT-5, GLM, Kimi, Qwen Coder, DeepSeek coders                                                   |
+| `auto/cheap`   | Lowest $/token, accepts higher latency                                                                                        |
+| `auto/fast`    | Lowest latency, ignores cost                                                                                                  |
+| `auto/offline` | Favors quota and rate-limit headroom (`offline-friendly` pack). Not local-only: requests still go to your connected providers |
+| `auto/smart`   | Reasoning quality first (Opus, GPT-5 xhigh, R1, GLM 5.1 reasoning)                                                            |
+| `auto/lkgp`    | "Last Known Good Provider" — pins to the last successful provider, then falls back to rules                                   |
 
 Example:
 
@@ -1338,7 +1459,9 @@ OmniRoute ships an internal CLI (`omniroute …`) for setup, diagnostics, and ru
 ```bash
 omniroute setup                    # Interactive wizard (password, providers, combos)
 omniroute setup --non-interactive  # CI-friendly
-omniroute doctor                   # Health diagnostics (data dir, DB, providers, ports)
+omniroute doctor                   # Local diagnostics (config, DB, ports, Node runtime, native deps)
+omniroute chat "<prompt>"          # One-shot chat prompt (also --file / --stdin)
+omniroute repl                     # Interactive terminal chat (/model, /combo, /skill, /memory)
 omniroute providers available      # List supported providers
 omniroute providers list           # List configured connections
 omniroute providers test <id>      # Live test a provider connection
@@ -1358,7 +1481,7 @@ omniroute --mcp                    # Start MCP server over stdio
 omniroute --port 3000              # Start the server on a custom port
 ```
 
-Tip: pair `omniroute doctor --json` with your monitoring tool to alert on unhealthy provider connections.
+Tip: pair `omniroute doctor --json` with your monitoring tool to alert on a broken local install. `doctor` does not test provider connections; use `omniroute providers test <id>` for that.
 
 ---
 

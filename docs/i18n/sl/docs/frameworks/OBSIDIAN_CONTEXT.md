@@ -32,23 +32,23 @@ Odjemalec (`src/lib/obsidian/api.ts`) ovije Local REST API z naslednjimi zmožno
 
 ## Nastavitev
 
-Za žeton Obsidian ali osnovni URL **ni okoljske spremenljivke** — oba sta shranjena
-v tabeli SQLite `key_value` (imenski prostor `obsidian`) prek
-`src/lib/db/obsidian.ts`. Žeton je **šifriran v mirovanju** (AES-256-GCM, z rezervno
-združljivostjo za nešifrirano besedilo). Nastavite ga na zavihku **Viri konteksta** na
-nadzorni plošči končne točke (`ObsidianSourceCard`) ali prek nastavitev REST API-ja.
+Za žeton Obsidian ali osnovni URL **ni okoljske spremenljivke** — oba sta
+shranjena v tabeli SQLite `key_value` (imenski prostor `obsidian`) prek
+`src/lib/db/obsidian.ts`. Žeton je **šifriran v mirovanju** (AES-256-GCM z
+nadomestno podporo za združljivost z nešifriranim besedilom). Nastavite ga na zavihku **Viri konteksta** na
+nadzorni plošči Endpoint (`ObsidianSourceCard`) ali prek REST API-ja za nastavitve.
 
 > [!IMPORTANT]
 > Vtičnik **Obsidian Local REST API** mora biti nameščen in zagnan. Njegov vmesnik REST
-> posluša na **HTTP `127.0.0.1:27123`** (privzeti osnovni URL). Vrata `27124`
-> predstavljajo _ločeno_ končno točko MCP/HTTPS in jih pot za nastavitve izrecno zavrne.
+> posluša na naslovu **HTTP `127.0.0.1:27123`** (privzeti osnovni URL). Vrata `27124`
+> so _ločena_ končna točka MCP/HTTPS, ki jo pot nastavitev izrecno zavrne.
 > Če se povezujete iz druge naprave, uporabite `http://<tailscale-ip>:27123`.
 
 ### Konfiguracijski ključi (SQLite `key_value`, imenski prostor `obsidian`)
 
 | Ključ             | Namen                                                       | Šifrirano |
 | ----------------- | ----------------------------------------------------------- | --------- |
-| `api_key`         | Nosilni žeton Local REST API-ja                             | da        |
+| `api_key`         | Nosilni žeton za Local REST API                             | da        |
 | `base_url`        | Osnovni URL REST (privzeto `http://127.0.0.1:27123`)        | ne        |
 | `vault_path`      | Absolutna pot do imenika trezorja (za sinhronizacijo)       | ne        |
 | `webdav_username` | Ustvarjeno uporabniško ime WebDAV (sinhronizacija trezorja) | ne        |
@@ -58,7 +58,7 @@ nadzorni plošči končne točke (`ObsidianSourceCard`) ali prek nastavitev REST
 ### Nastavitev prek REST-a
 
 ```bash
-# Shrani in preveri žeton Local REST API-ja (POST ga preveri s preverjanjem stanja)
+# Shrani in preveri žeton za Local REST API (POST ga preveri s preverjanjem stanja)
 curl -X POST http://localhost:20128/api/settings/obsidian \
   -H "Content-Type: application/json" \
   -d '{"token":"<obsidian-rest-api-key>","baseUrl":"http://127.0.0.1:27123"}'
@@ -70,14 +70,14 @@ curl http://localhost:20128/api/settings/obsidian
 curl -X DELETE http://localhost:20128/api/settings/obsidian
 ```
 
-Vsi načini zahtevajo avtentikacijo nadzorne plošče. `POST` zavrne vsak URL na vratih `27124`
+Vse metode zahtevajo preverjanje pristnosti za nadzorno ploščo. `POST` zavrne vsak URL na vratih `27124`
 in pred shranjevanjem preveri žeton s klicem končne točke stanja Local REST API-ja.
 
 ### Sinhronizacija trezorja prek WebDAV
 
 `src/app/api/settings/obsidian/webdav/route.ts` upravlja izbirno sinhronizacijo
-trezorja prek WebDAV (poganja jo `src/lib/obsidianSync.ts`). Ko jo omogočite, OmniRoute
-usmeri na imenik lokalnega trezorja ter ustvari naključen par uporabniškega imena in gesla WebDAV:
+trezorja prek WebDAV (ki jo poganja `src/lib/obsidianSync.ts`). Ko jo omogočite, OmniRoute usmeri na
+lokalni imenik trezorja in ustvari naključen par uporabniškega imena in gesla za WebDAV:
 
 ```bash
 # Omogoči sinhronizacijo WebDAV za imenik trezorja (ustvari uporabniško ime/geslo)
@@ -85,73 +85,75 @@ curl -X POST http://localhost:20128/api/settings/obsidian/webdav \
   -H "Content-Type: application/json" \
   -d '{"vaultPath":"/home/me/MyVault"}'
 
-# Pridobi stanje sinhronizacije WebDAV (poverilnice se vrnejo le, ko je omogočena)
+# Pridobi stanje sinhronizacije WebDAV (poverilnice se vrnejo samo, ko je omogočena)
 curl http://localhost:20128/api/settings/obsidian/webdav
 
 # Onemogoči sinhronizacijo WebDAV (izbriše poverilnice in upravljano datoteko .stignore)
 curl -X DELETE http://localhost:20128/api/settings/obsidian/webdav
 ```
 
-### Vir konteksta za posamezen ključ API (izbirno)
+### Varnost in transport
 
-Konfiguracijo Obsidian je mogoče omejiti **na posamezen ključ API** prek tabele
-`api_key_context_sources` (`src/lib/db/apiKeyContextSources.ts`). Ko klic MCP vsebuje
-ID avtenticiranega ključa API, `getObsidianConfigForApiKey()` prednostno uporabi
-žeton/osnovni URL/pot trezorja tega ključa (`source: "api_key"`), sicer pa uporabi
-globalno konfiguracijo (`source: "global"`).
+Avtentikacija WebDAV uveljavlja sledenje napakam na IP in zaklepanje (10 neuspelih poskusov v 60-sekundnem oknu sproži 5-minutno zaklepanje z `429 Too Many Requests` in `Retry-After`). Ker WebDAV prenaša osnovne poverilnice za preverjanje pristnosti, je prekinitev TLS (ali usmerjanje po varnem tunelu, kot je Tailscale ali Cloudflare Tunnel) močno priporočljiva pri dostopu do končne točke WebDAV zunaj povratne zanke.
 
-## Orodja MCP (22)
+### Vir konteksta za posamezni ključ API (izbirno)
 
-Opredeljena so v `open-sse/mcp-server/tools/obsidianTools.ts`. Žeton/osnovni URL se razrešita
-pri vsakem klicu (najprej za posamezni ključ API, nato globalno). Orodja, ki dostopajo do **sinhronizacijskega strežnika**
-OmniRoute (štiri orodja `obsidian_sync_*`), dodatno zahtevajo žeton za preverjanje pristnosti pri sinhronizaciji, konfiguriran
-v nastavitvah OmniRoute.
+Konfiguracijo Obsidian je mogoče omejiti **na posamezni ključ API** prek tabele `api_key_context_sources`
+(`src/lib/db/apiKeyContextSources.ts`). Ko klic MCP vsebuje ID preverjenega ključa API,
+`getObsidianConfigForApiKey()` prednostno uporabi žeton/osnovni URL/pot do trezorja tega ključa
+(`source: "api_key"`), sicer pa uporabi globalno konfiguracijo (`source: "global"`).
+
+Orodja MCP, ki niso namenjena sinhronizaciji, pred branjem te konfiguracije zahtevajo razrešeno identiteto klicatelja.
+Klicatelj brez identitete prejme `Obsidian API token not configured`, zahteva za trezor
+pa ni poslana. Klicatelji HTTP se razrešijo prek poverilnic svoje zahteve; klicatelji
+stdio se lahko razrešijo prek `OMNIROUTE_API_KEY` ali `ROUTER_API_KEY`. Nerazrešen klicatelj HTTP
+ne more podedovati identitete okolja strežnika. Sami nadomestni ID-ji ne dovoljujejo
+dostopa; veljavna okoljska poverilnica, ki se razreši v `env-key`, ostaja podprta.
+Preverjeni ključi brez konfiguracije Obsidian za posamezni ključ ohranijo globalno nadomestno konfiguracijo.
+Štiri orodja `obsidian_sync_*` ohranijo ločeno vedenje žetonov za sinhronizacijo.
+
+## orodja MCP (22)
+
+Definirano v `open-sse/mcp-server/tools/obsidianTools.ts`. token/base-URL se razrešijo na klic (najprej na ključ API, nato globalno). Orodja, ki zadenejo OmniRoute** sinhronizacijski strežnik** (štiri orodja `obsidian_sync_*` ) dodatno zahtevajo žeton za avtificiranje sinhronizacije, konfiguriran v nastavitvah OmniRoute.
 
 ### Orodja za branje (`read:obsidian`)
 
-| Orodje                       | Opis                                                                                                                   |
-| ---------------------------- | ---------------------------------------------------------------------------------------------------------------------- |
-| `obsidian_check_status`      | Preveri, ali je lokalni REST API dosegljiv in ali je preverjanje pristnosti uspešno.                                   |
-| `obsidian_search_simple`     | Iskanje po celotnem besedilu vsebine zapiskov; vrne odlomke s potmi do datotek.                                        |
-| `obsidian_search_structured` | Iskanje z izrazom JSON Logic (filtri and/or/regex/path).                                                               |
-| `obsidian_read_note`         | Prebere zapisek glede na pot, relativno na trezor; po želji določen naslov/blok/frontmatter.                           |
-| `obsidian_list_vault`        | Navede datoteke in imenike v trezorju (drevo vnosov).                                                                  |
-| `obsidian_get_document_map`  | Pridobi strukturo naslovov zapiska kot preslikavo naslovov → številke vrstic.                                          |
-| `obsidian_get_note_metadata` | Pridobi frontmatter, oznake, povezave ter število znakov/besed brez celotne vsebine.                                   |
-| `obsidian_get_active_file`   | Pridobi pot in vsebino trenutno aktivne datoteke v Obsidianu.                                                          |
-| `obsidian_get_periodic_note` | Pridobi dnevni/tedenski/mesečni periodični zapisek za datum (če je izpuščen, za danes).                                |
-| `obsidian_get_tags`          | Navede vse oznake v trezorju in pogostost njihove uporabe.                                                             |
-| `obsidian_list_commands`     | Navede razpoložljive ID-je ukazov Obsidian (za uporabo z `obsidian_execute_command`).                                  |
-| `obsidian_sync_status`       | Stanje sinhronizacijskega strežnika OmniRoute: delovanje, ime trezorja, vrata, čas delovanja in zadnja sinhronizacija. |
-| `obsidian_sync_conflicts`    | Navede nerešena sinhronizacijska navzkrižja (pot, pot navzkrižja, čas zaznave).                                        |
+| Orodje                       | Opis                                                                                                              |
+| ---------------------------- | ----------------------------------------------------------------------------------------------------------------- |
+| `obsidian_check_status`      | Preverite, ali je lokalni REST API dosegljiv in preverjen.                                                        |
+| `obsidian_search_simple`     | Iskanje po celotnem besedilu vsebine zapiska; vrne izrezke s potmi do datotek.                                    |
+| `obsidian_search_structured` | Iskanje z uporabo logičnega izraza JSON (filtri and/or/regex/path ).                                              |
+| `obsidian_read_note`         | Preberite opombo po relativni poti trezorja; po želji določen heading/block/frontmatter.                          |
+| `obsidian_list_vault`        | Seznam datotek in imenikov v trezorju (drevo vnosov).                                                             |
+| `obsidian_get_document_map`  | Pridobite strukturo naslovov zapiska kot zemljevid naslovov → številk vrstic.                                     |
+| `obsidian_get_note_metadata` | Pridobite frontmatter, oznake, povezave, število char/word brez celotne vsebine.                                  |
+| `obsidian_get_active_file`   | Pridobite vsebino poti + trenutno aktivne datoteke v Obsidian.                                                    |
+| `obsidian_get_periodic_note` | Pridobite periodično beležko daily/weekly/monthly za datum (danes, če je izpuščen).                               |
+| `obsidian_get_tags`          | Seznam vseh oznak trezorja z njihovimi frekvencami.                                                               |
+| `obsidian_list_commands`     | Seznam razpoložljivih ukazov Obsidian IDs (uporabite z `obsidian_execute_command`).                               |
+| `obsidian_sync_status`       | stanje strežnika za sinhronizacijo OmniRoute : deluje, ime trezorja, vrata, čas delovanja, zadnja sinhronizacija. |
+| `obsidian_sync_conflicts`    | Seznam nerazrešenih sinhronizacijskih sporov (pot, pot spora, zaznano pri).                                       |
 
 ### Orodja za pisanje (`write:obsidian`)
 
 | Orodje                           | Opis                                                                                               |
 | -------------------------------- | -------------------------------------------------------------------------------------------------- |
-| `obsidian_write_note`            | Ustvari ali prepiše zapisek z dano vsebino Markdown.                                               |
-| `obsidian_append_note`           | Doda vsebino zapisku; po želji pod določen naslov/blok.                                            |
-| `obsidian_patch_note`            | Natančno doda pred/za ali zamenja vsebino pri naslovu, bloku ali polju frontmatter.                |
-| `obsidian_delete_note`           | Trajno izbriše zapisek iz trezorja.                                                                |
-| `obsidian_move_note`             | Premakne ali preimenuje zapisek znotraj trezorja.                                                  |
-| `obsidian_execute_command`       | Izvede ukaz Obsidian glede na njegov ID ukaza.                                                     |
-| `obsidian_open_file`             | Odpre datoteko v Obsidianu (ustvari jo, če ne obstaja).                                            |
-| `obsidian_sync_trigger`          | Sproži takojšnjo dvosmerno sinhronizacijo trezorja med namizno in mobilno napravo.                 |
-| `obsidian_sync_resolve_conflict` | Razreši sinhronizacijsko navzkrižje: ohrani `local` (mobilno), `remote` (namizno) ali `keep-both`. |
+| `obsidian_write_note`            | Ustvarite ali prepišite zapisek z dano vsebino Markdown.                                           |
+| `obsidian_append_note`           | Dodajanje vsebine zapisku; neobvezno na določeno heading/block.                                    |
+| `obsidian_patch_note`            | Kirurško append/prepend/replace na naslovnem, blokovnem ali sprednjem polju.                       |
+| `obsidian_delete_note`           | Trajno izbrišite opombo iz trezorja.                                                               |
+| `obsidian_move_note`             | Premaknite ali preimenujte zapisek znotraj trezorja.                                               |
+| `obsidian_execute_command`       | Izvedite ukaz Obsidian z njegovim ukazom ID.                                                       |
+| `obsidian_open_file`             | Odpri datoteko v Obsidian (ustvari jo, če ne obstaja).                                             |
+| `obsidian_sync_trigger`          | Sprožite takojšnjo dvosmerno namizno sinhronizacijo mobilnega trezorja ↔.                          |
+| `obsidian_sync_resolve_conflict` | Razrešite spor pri sinhronizaciji: obdržite `local` (mobilno), `remote` (namizno) ali `keep-both`. |
 
 > [!NOTE]
-> Cilji za `obsidian_patch_note` sprejemajo `targetType` z vrednostjo `heading | block | frontmatter`
-> in `operation` z vrednostjo `append | prepend | replace` ter neobvezni
-> `createTargetIfMissing`. Štiri orodja `obsidian_sync_*` komunicirajo z lokalnim sinhronizacijskim
-> strežnikom (privzeto `http://127.0.0.1:27781`) in zahtevajo sinhronizacijski žeton.
+> cilji `obsidian_patch_note` sprejemajo `targetType` od `heading | block | frontmatter` in `operation` od `append | prepend | replace`, z neobveznim `createTargetIfMissing`. Štiri orodja `obsidian_sync_*` komunicirajo z lokalnim sinhronizacijskim strežnikom (`http://127.0.0.1:27781` privzeto) in zahtevajo sinhronizacijski žeton.
 
-### Obsegi
+### Območja
 
-Orodja za branje zahtevajo `read:obsidian`; orodja za pisanje zahtevajo `write:obsidian`. Uveljavljanje
-je enako kot pri Notionu — obravnava ga `withScopeEnforcement()` v
-`open-sse/mcp-server/server.ts`, pogojeno z `OMNIROUTE_MCP_ENFORCE_SCOPES=true`, pri čemer
-dovoljeni obsegi izvirajo iz `OMNIROUTE_MCP_SCOPES` ali konteksta obsegov ključa API. Glejte
-[MCP-SERVER.md](./MCP-SERVER.md).
+Orodja za branje zahtevajo `read:obsidian`; orodja za pisanje zahtevajo `write:obsidian`. Uveljavljanje je enako kot Notion — ki ga obravnava `withScopeEnforcement()` v `open-sse/mcp-server/server.ts`, zaporno na `OMNIROUTE_MCP_ENFORCE_SCOPES=true` in vsiljeno za klicatelje HTTP/SSE, katerih ključ API nima `manage`/`admin`, z dovoljenimi obsegi, pridobljenimi iz `OMNIROUTE_MCP_SCOPES` ali konteksta obsega ključa API. Glej [MCP-SERVER.md](./MCP-SERVER.md).
 
 ## Končne točke
 

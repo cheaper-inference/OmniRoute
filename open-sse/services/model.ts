@@ -1,13 +1,23 @@
 import { hasUnsafeModelIdSyntax } from "../utils/modelIdSafety.ts";
 import { PROVIDER_ID_TO_ALIAS, PROVIDER_MODELS } from "../config/providerModels.ts";
+import { getRegistryEntry } from "../config/providerRegistry.ts";
+import { GPT_6_2_MODEL_IDS, splitCodexGptReasoningSelector } from "../config/gpt62Models.ts";
 import { ALIAS_TO_PROVIDER_ID, resolveProviderAlias } from "./providerAlias.ts";
 import { resolveWildcardAlias } from "./wildcardRouter.ts";
 import { getRegisteredProviderEffortBaseModelId } from "../utils/registeredEffortVariants.ts";
 import { hasProviderModelAlias, resolveProviderModelAlias } from "./modelCanonicalization.ts";
 import { resolveActivePrefixedProviderModel } from "./prefixedProviderModel.ts";
+import { logger } from "../utils/logger.ts";
+import { boundedMap } from "../../src/lib/quota/boundedMap.ts";
 
 export { resolveProviderAlias };
 export { resolveCanonicalProviderModel } from "./modelCanonicalization.ts";
+
+// Tagged, level-gated logger (honors APP_LOG_LEVEL, default "info"). Routing the
+// former console.debug calls through this skips the synchronous stdout write when
+// the level is above debug — console.* blocks the event loop per line, and
+// parseModel() sits on the per-request hot path (combo scoring, chatCore).
+const log = logger("MODEL");
 
 type ModelAliasValue = string | { provider?: string; model?: string };
 type ModelAliasMap = Record<string, ModelAliasValue>;
@@ -39,7 +49,7 @@ const CROSS_PROXY_MODEL_ALIASES: Record<string, string> = {
   "deepseek-v3-2": "deepseek-v3.2",
   "qwen3-coder:480b": "Qwen/Qwen3-Coder-480B-A35B-Instruct",
   "claude-opus-4.5": "claude-opus-4-5-20251101",
-  "anthropic/claude-opus-4.5": "claude-opus-4-5-20251101",
+  "anthropic/claude-opus-4.5": "anthropic/claude-opus-4-5",
 };
 
 const CROSS_PROXY_MODEL_ALIASES_LOWER = Object.fromEntries(
@@ -51,19 +61,52 @@ const CROSS_PROXY_MODEL_ALIASES_LOWER = Object.fromEntries(
 
 // Reverse index: modelId -> providerIds that expose this model
 const MODEL_TO_PROVIDERS = new Map<string, string[]>();
+// modelId -> providerIds whose static catalog declares it `requiresProviderPrefix`. A bare id
+// never infers these providers, even when their synced live catalog lists the same id.
+const PREFIX_ONLY_MODEL_PROVIDERS = new Map<string, Set<string>>();
 for (const [aliasOrId, models] of Object.entries(PROVIDER_MODELS)) {
   const providerId = ALIAS_TO_PROVIDER_ID[aliasOrId] || aliasOrId;
   for (const modelEntry of models || []) {
-    const modelId = modelEntry?.id;
-    if (!modelId) continue;
-    const providers = MODEL_TO_PROVIDERS.get(modelId) || [];
-    if (!providers.includes(providerId)) {
-      providers.push(providerId);
-      MODEL_TO_PROVIDERS.set(modelId, providers);
+    if (modelEntry?.requiresProviderPrefix) {
+      for (const modelId of [modelEntry.id, ...(modelEntry.aliases || [])]) {
+        if (!modelId) continue;
+        const providers = PREFIX_ONLY_MODEL_PROVIDERS.get(modelId) || new Set<string>();
+        providers.add(providerId);
+        PREFIX_ONLY_MODEL_PROVIDERS.set(modelId, providers);
+      }
+      continue;
+    }
+    // Registry aliases are routable ids too: a client pinned to a legacy id must
+    // still infer the provider that declares it, even when the catalog dropped
+    // the standalone row (e.g. opencode-zen's deepseek-v4-flash-free alias).
+    for (const modelId of [modelEntry?.id, ...(modelEntry?.aliases || [])]) {
+      if (!modelId) continue;
+      const providers = MODEL_TO_PROVIDERS.get(modelId) || [];
+      if (!providers.includes(providerId)) {
+        providers.push(providerId);
+        MODEL_TO_PROVIDERS.set(modelId, providers);
+      }
     }
   }
 }
 const KNOWN_MODEL_IDS = new Set(MODEL_TO_PROVIDERS.keys());
+
+/**
+ * The ids among `modelIds` that `providerId` serves only as `<provider>/<id>`
+ * (`requiresProviderPrefix` in its static catalog).
+ */
+export function selectPrefixOnlyModelIds(providerId: string, modelIds: readonly string[]) {
+  return modelIds.filter((id) => PREFIX_ONLY_MODEL_PROVIDERS.get(id)?.has(providerId));
+}
+
+/**
+ * True when `modelId` is a model id some static provider catalog exposes verbatim
+ * (including slash-bearing ids such as `meta-llama/...`). Used by the combo resolver
+ * so a catalogued model id is never re-read as `<client-namespace>/<combo>`.
+ */
+export function isKnownCatalogModelId(modelId: string | null | undefined): boolean {
+  return typeof modelId === "string" && KNOWN_MODEL_IDS.has(modelId);
+}
 // Bare Codex CLI defaults must always route to the `codex` provider (chatgpt.com
 // OAuth) even when other providers that also catalog the model id (e.g.
 // `agentrouter`, `openai`) are active. The Codex cookie quota on the user's
@@ -75,6 +118,7 @@ const KNOWN_MODEL_IDS = new Set(MODEL_TO_PROVIDERS.keys());
 // `openai/gpt-5.6-sol`) — the prefix path always wins.
 export const CODEX_NATIVE_UNPREFIXED_MODELS = new Set([
   "codex-auto-review",
+  ...GPT_6_2_MODEL_IDS,
   "gpt-6-astra",
   "gpt-6-astra-ultra",
   "gpt-6-astra-max",
@@ -89,6 +133,13 @@ export const CODEX_NATIVE_UNPREFIXED_MODELS = new Set([
   "gpt-6.1-sol-high",
   "gpt-6.1-sol-medium",
   "gpt-6.1-sol-low",
+  "gpt-6.1-terra",
+  "gpt-6.1-terra-ultra",
+  "gpt-6.1-terra-max",
+  "gpt-6.1-terra-xhigh",
+  "gpt-6.1-terra-high",
+  "gpt-6.1-terra-medium",
+  "gpt-6.1-terra-low",
   "gpt-5.6-sol",
   "gpt-5.6-sol-ultra",
   "gpt-5.6-sol-max",
@@ -121,6 +172,13 @@ interface ProviderConnectionLike {
   provider?: unknown;
   isActive?: unknown;
   is_active?: unknown;
+  createdAt?: unknown;
+}
+
+export function isConnectionDefaultPlaceholder(
+  model: string | null | undefined
+): model is null | undefined | "" | "auto" {
+  return model == null || model === "" || model === "auto";
 }
 
 /**
@@ -131,6 +189,15 @@ interface ProviderConnectionLike {
  * upstream provider must receive that concrete model ID instead of the
  * placeholder. A "/"-qualified model name is an explicit provider/model choice
  * and is always returned untouched.
+ *
+ * Only a placeholder is replaced: the resolved model must be empty, null or
+ * "auto". A concrete bare model name (e.g. a catalog short name such as
+ * "claude-haiku-4-5") is an explicit choice too; replacing it with the
+ * connection's `defaultModel` silently served a different model (a Gemini
+ * default answering a Claude request) with no error anywhere.
+ *
+ * Set `BARE_MODEL_DEFAULT_OVERRIDE_LEGACY=true` to restore the previous
+ * behaviour (any bare name is replaced); it logs one warning per pair.
  *
  * Pure function — `requestedModelStr` is the raw client-facing model string
  * (used only to decide whether the name is "bare"); `resolvedModel` is the
@@ -145,10 +212,33 @@ export function resolveBareModelToConnectionDefault(
   if (typeof requestedModelStr !== "string" || requestedModelStr.includes("/")) {
     return fallback;
   }
-  if (typeof connectionDefaultModel === "string" && connectionDefaultModel.length > 0) {
+  if (typeof connectionDefaultModel !== "string" || connectionDefaultModel.length === 0) {
+    return fallback;
+  }
+  if (isConnectionDefaultPlaceholder(fallback)) {
+    return connectionDefaultModel;
+  }
+  if (fallback === connectionDefaultModel) return fallback;
+  if (isBareModelDefaultOverrideLegacy()) {
+    warnLegacyBareModelOverride(fallback, connectionDefaultModel);
     return connectionDefaultModel;
   }
   return fallback;
+}
+
+function isBareModelDefaultOverrideLegacy() {
+  return isTruthyEnv(process.env.BARE_MODEL_DEFAULT_OVERRIDE_LEGACY);
+}
+
+const legacyBareModelOverrideWarned = new Set<string>();
+
+function warnLegacyBareModelOverride(model: string, connectionDefaultModel: string) {
+  const key = `${model}|${connectionDefaultModel}`;
+  if (legacyBareModelOverrideWarned.has(key)) return;
+  legacyBareModelOverrideWarned.add(key);
+  log.warn(
+    `BARE_MODEL_DEFAULT_OVERRIDE_LEGACY: '${model}' replaced by the connection defaultModel '${connectionDefaultModel}'`
+  );
 }
 
 function isCrossProxyModelCompatEnabled() {
@@ -176,7 +266,7 @@ export function normalizeCrossProxyModelId(modelId: unknown): {
     return { modelId, applied: false, original: null };
   }
 
-  console.debug(`[MODEL] Cross-proxy alias applied: "${modelId}" → "${normalized}"`);
+  log.debug(`Cross-proxy alias applied: "${modelId}" → "${normalized}"`);
   return { modelId: normalized, applied: true, original: modelId };
 }
 
@@ -214,8 +304,85 @@ function resolveInferredProviderModel(provider: string, modelId: string) {
   return resolveProviderModelAlias(provider, modelId);
 }
 
-function getInferredProvidersForModel(modelId: string, dynamicProviders: string[] = []) {
-  return Array.from(new Set([...(MODEL_TO_PROVIDERS.get(modelId) || []), ...dynamicProviders]));
+function normalizeProviderScopedModelId(provider: string | null, modelId: string | null) {
+  // Compatibility dialects must not rewrite an ID this provider already serves.
+  if (hasKnownProviderModel(provider, modelId)) return modelId;
+  return normalizeCrossProxyModelId(modelId).modelId;
+}
+
+function getInferredProvidersForModel(modelId: string, syncedProviders: string[] = []) {
+  const prefixOnly = PREFIX_ONLY_MODEL_PROVIDERS.get(modelId);
+  const dynamicProviders = prefixOnly
+    ? syncedProviders.filter((provider) => !prefixOnly.has(provider))
+    : syncedProviders;
+  return Array.from(
+    new Set([...(MODEL_TO_PROVIDERS.get(modelId) || []), ...dynamicProviders])
+  ).filter((provider) => !getRegistryEntry(provider)?.manualRoutingOnly);
+}
+
+/** Claude Code's hyphenated version (claude-opus-5-5) in the dotted form other catalogs use (claude-opus-5.5). */
+function dottedClaudeVersionId(modelId: string): string | null {
+  const match = /^(claude-[a-z]+-\d+)-(\d+)$/i.exec(modelId);
+  return match ? `${match[1]}.${match[2]}` : null;
+}
+
+/** The provider of the company that makes the Claude models. */
+const CLAUDE_MAKER_PROVIDER = "anthropic";
+
+/**
+ * KEA-9951: a bare hyphenated Claude id with no active static candidate resolves to the
+ * active connection that serves the same model under its dotted id. A provider whose fresh live
+ * catalog leaves the dotted id out does not count, and one with no live catalog keeps its static
+ * entry. When several active connections serve it, the model maker's own provider keeps it.
+ * Without the maker, the provider connected first keeps it and the others become failover
+ * targets (KEA-6305), so the outcome follows the order the user connected providers, never their
+ * ids. Either way, connecting another provider does not take a request away from the one that
+ * served it. With no active server, return null, so the caller keeps the "ambiguous" answer.
+ */
+async function resolveSingleActiveDottedClaudeModel(
+  modelId: string,
+  activeProviders: Set<string> | null
+): Promise<{ provider: string; model: string; failoverTargets?: string[] } | null> {
+  const dotted = dottedClaudeVersionId(modelId);
+  if (!dotted || !activeProviders || activeProviders.size === 0) return null;
+  const { providers: servable } = await reconcileInferredProvidersWithActiveCatalog(
+    getInferredProvidersForModel(dotted, await getActiveSyncedProvidersForModel(dotted)),
+    dotted
+  );
+  const active = new Set(
+    servable
+      .map((p) => resolveProviderAlias(p))
+      .filter((p): p is string => typeof p === "string" && activeProviders.has(p))
+  );
+  if (active.size === 1) return { provider: [...active][0], model: dotted };
+  if (active.has(CLAUDE_MAKER_PROVIDER)) return { provider: CLAUDE_MAKER_PROVIDER, model: dotted };
+  if (active.size === 0) return null;
+  const [provider, ...others] = await orderByFirstActiveConnection([...active]);
+  return { provider, model: dotted, failoverTargets: others.map((p) => `${p}/${dotted}`) };
+}
+
+/**
+ * Orders providers by their oldest active connection, so the provider the user connected first
+ * comes first. Connections created in the same millisecond keep the catalog order given here, and
+ * a provider without a readable creation time goes after the dated ones.
+ */
+async function orderByFirstActiveConnection(providers: string[]): Promise<string[]> {
+  const firstConnectedAt = new Map<string, string>();
+  try {
+    const { getCachedProviderConnections } = await import("@/lib/db/readCache");
+    for (const connection of (await getCachedProviderConnections()) as ProviderConnectionLike[]) {
+      const provider = getProviderIdFromConnection(connection);
+      if (!provider || typeof connection.createdAt !== "string") continue;
+      const known = firstConnectedAt.get(provider);
+      if (known === undefined || connection.createdAt < known) {
+        firstConnectedAt.set(provider, connection.createdAt);
+      }
+    }
+  } catch {
+    return providers;
+  }
+  const rank = (provider: string) => firstConnectedAt.get(provider) ?? "\uffff";
+  return [...providers].sort((a, b) => (rank(a) < rank(b) ? -1 : rank(a) > rank(b) ? 1 : 0));
 }
 
 function isProviderConnectionActive(connection: ProviderConnectionLike) {
@@ -249,13 +416,35 @@ async function getActiveProviderSet() {
   }
 }
 
+// The lookup scans every connection's model catalog with json_each, so a repeat of the same
+// bare id must not reach the database. Entries are valid for one model-catalog version: every
+// connection or catalog write bumps it. Model ids come from clients, so the map is bounded.
+const SYNCED_PROVIDERS_CACHE_MAX = 1000;
+let syncedProvidersCacheVersion = -1;
+const syncedProvidersCache = new Map<string, string[]>();
+
 async function getActiveSyncedProvidersForModel(modelId: string) {
   try {
+    const { getModelCatalogCacheVersion } = await import("@/lib/db/readCache");
+    const version = getModelCatalogCacheVersion();
+    if (version !== syncedProvidersCacheVersion) {
+      syncedProvidersCache.clear();
+      syncedProvidersCacheVersion = version;
+    }
+    const cached = syncedProvidersCache.get(modelId);
+    if (cached) return cached;
+
     const { getActiveProvidersWithSyncedModel } = await import("@/lib/db/models");
-    const providers = await getActiveProvidersWithSyncedModel(modelId);
-    return providers
+    const providers = (await getActiveProvidersWithSyncedModel(modelId))
       .map(resolveProviderAlias)
       .filter((provider): provider is string => typeof provider === "string");
+    // A write can land while this lookup awaits the query; a concurrent lookup may then already
+    // have moved the map to the new version. Only cache a result read under the current version.
+    if (getModelCatalogCacheVersion() === version) {
+      if (syncedProvidersCache.size >= SYNCED_PROVIDERS_CACHE_MAX) syncedProvidersCache.clear();
+      syncedProvidersCache.set(modelId, providers);
+    }
+    return providers;
   } catch {
     return [];
   }
@@ -347,6 +536,23 @@ function shouldTreatAsExactModelId(modelStr: string | null) {
   return !hasKnownProviderModel(providerOrAlias, providerScopedModel);
 }
 
+// parseModel is deterministic for a given string except MODEL_ALIAS_COMPAT_ENABLED,
+// which normalizeCrossProxyModelId reads on every call. The flag is part of the key
+// so an env toggle cannot return a stale parse. Callers receive a copy: the cache
+// must not alias a mutated result into the next request.
+export const PARSE_MODEL_CACHE_LIMIT = 2048;
+export const parseModelCache = boundedMap<ParsedModel>(
+  "parse-model-cache",
+  PARSE_MODEL_CACHE_LIMIT,
+  "lru"
+);
+
+function parseModelCacheKey(modelStr: string): string {
+  const raw = process.env.MODEL_ALIAS_COMPAT_ENABLED;
+  const compat = raw === "false" || raw === "0" ? "0" : "1";
+  return `${compat}\0${modelStr}`;
+}
+
 /**
  * Resolve a provider/model pair into canonical provider ID + provider-scoped model ID.
  * Keeps provider-specific legacy aliases out of downstream capability and budget lookups.
@@ -356,6 +562,16 @@ function shouldTreatAsExactModelId(modelStr: string | null) {
  * Supports [1m] suffix for extended 1M context window (e.g. "claude-sonnet-4-6[1m]")
  */
 export function parseModel(modelStr: string | null | undefined): ParsedModel {
+  if (typeof modelStr !== "string") return parseModelUncached(modelStr);
+  const key = parseModelCacheKey(modelStr);
+  const cached = parseModelCache.get(key);
+  if (cached) return { ...cached };
+  const parsed = parseModelUncached(modelStr);
+  parseModelCache.set(key, parsed);
+  return { ...parsed };
+}
+
+function parseModelUncached(modelStr: string | null | undefined): ParsedModel {
   // Guard truthy non-strings (object/number/array), not just falsy values — a
   // malformed combo `modelStr` or providerSpecificData saved as an object would
   // otherwise reach `cleanStr.endsWith("[1m]")` and crash with
@@ -377,7 +593,7 @@ export function parseModel(modelStr: string | null | undefined): ParsedModel {
     /[\x00-\x1f]/.test(modelStr) ||
     hasUnsafeModelIdSyntax(modelStr)
   ) {
-    console.log(`[MODEL] Warning: rejected malformed model string: "${modelStr.substring(0, 50)}"`);
+    log.warn(`Rejected malformed model string: "${modelStr.substring(0, 50)}"`);
     return {
       provider: null,
       model: null,
@@ -403,7 +619,7 @@ export function parseModel(modelStr: string | null | undefined): ParsedModel {
   }
 
   if (shouldTreatAsExactModelId(cleanStr)) {
-    console.debug(`[MODEL] Treating "${cleanStr}" as an exact model id`);
+    log.debug(`Treating "${cleanStr}" as an exact model id`);
     return { provider: null, model: cleanStr, isAlias: true, providerAlias: null, extendedContext };
   }
 
@@ -489,7 +705,7 @@ function resolveModelAliasTarget(
 
     return {
       provider: resolveProviderAlias(resolved.provider),
-      model: normalizeCrossProxyModelId(resolved.model).modelId || resolved.model,
+      model: normalizeProviderScopedModelId(resolved.provider, resolved.model) || resolved.model,
     };
   }
 
@@ -516,6 +732,7 @@ function parseAliasTarget(target: string): ResolvedModelTarget | null {
 }
 
 async function resolveModelByProviderInference(modelId: string, extendedContext: boolean) {
+  const inferenceModelId = splitCodexGptReasoningSelector(modelId)?.baseModel ?? modelId;
   const [activeProviders, activeSyncedProviders, preferClaudeCodeForUnprefixedClaudeModels] =
     await Promise.all([
       getActiveProviderSet(),
@@ -534,10 +751,9 @@ async function resolveModelByProviderInference(modelId: string, extendedContext:
   // connection at all — there is no alternative to preempt, and "no codex credentials"
   // is the honest error. With codex active the preference still beats OpenAI, and an
   // explicit `openai/…` prefix remains the per-request override either way.
-  if (CODEX_NATIVE_UNPREFIXED_MODELS.has(modelId)) {
-    const codexNativeAlternatives = (MODEL_TO_PROVIDERS.get(modelId) || []).filter(
-      (p) => p !== "codex"
-    );
+  const candidateProviders = getInferredProvidersForModel(inferenceModelId, activeSyncedProviders);
+  if (CODEX_NATIVE_UNPREFIXED_MODELS.has(inferenceModelId)) {
+    const codexNativeAlternatives = candidateProviders.filter((p) => p !== "codex");
     if (codexNativeAlternatives.length === 0 || activeProviders?.has("codex")) {
       return {
         provider: "codex",
@@ -547,31 +763,22 @@ async function resolveModelByProviderInference(modelId: string, extendedContext:
     }
   }
 
-  // Opencode free-tier models always route to opencode when active — prevents
-  // prefix inference from misrouting -free names to other providers when the
-  // live catalog is temporarily unreachable.
-  //
-  // A literal `activeProviders?.has("opencode")` check is unreachable in
-  // practice: `getActiveProviderSet()` canonicalizes every connection's
-  // provider id through `resolveProviderAlias()`, and the manual override
-  // above (`ALIAS_TO_PROVIDER_ID["opencode"] = "opencode-zen"`) rewrites any
-  // "opencode" id to "opencode-zen" before it ever reaches the active set —
-  // so an active no-auth opencode connection never appears as "opencode".
-  // Check both opencode-family canonical ids that catalog this model id.
+  // OpenCode Zen catalog ids (`big-pickle`, `*-free`) route to opencode-zen
+  // when it is active — prevents prefix inference from misrouting -free names
+  // to other providers when the live catalog is temporarily unreachable.
   if (modelId === "big-pickle" || modelId.endsWith("-free")) {
     const candidates = MODEL_TO_PROVIDERS.get(modelId) || [];
     const activeOpencodeCandidate = candidates.find(
-      (p) => (p === "opencode" || p === "opencode-zen") && activeProviders?.has(p)
+      (p) => p === "opencode-zen" && activeProviders?.has(p)
     );
     if (activeOpencodeCandidate) {
       return { provider: activeOpencodeCandidate, model: modelId, extendedContext };
     }
   }
 
-  const candidateProviders = getInferredProvidersForModel(modelId, activeSyncedProviders);
   const { providers, excludedProviders } = await reconcileInferredProvidersWithActiveCatalog(
     candidateProviders,
-    modelId
+    inferenceModelId
   );
 
   if (providers.length === 0 && excludedProviders.length > 0) {
@@ -680,6 +887,9 @@ async function resolveModelByProviderInference(modelId: string, extendedContext:
 
   // Auto-pick:
   // 1. If active providers match, pick from active candidates (first active provider).
+  //    The other active candidates serve the same id; they are returned as
+  //    `failoverTargets` so the chat handler can fail over to them instead of
+  //    failing the request on the first provider's quota or outage.
   // 2. If no active providers filter applied, but canonical candidates deduplicate to 1 provider, pick it.
   const effectiveCandidates = activeCandidates.length > 0 ? activeCandidates : canonicalCandidates;
 
@@ -687,15 +897,25 @@ async function resolveModelByProviderInference(modelId: string, extendedContext:
     if (activeCandidates.length > 0 || effectiveCandidates.length === 1) {
       const provider = effectiveCandidates[0];
       const canonicalModel = resolveInferredProviderModel(provider, modelId);
-      return { provider, model: canonicalModel, extendedContext };
+      const failoverTargets = activeCandidates
+        .slice(1)
+        .map((p) => `${p}/${resolveInferredProviderModel(p, modelId)}`);
+      return {
+        provider,
+        model: canonicalModel,
+        extendedContext,
+        ...(failoverTargets.length > 0 ? { failoverTargets } : {}),
+      };
     }
   }
 
   if (candidatesToUse.length > 1) {
+    const dottedMatch = await resolveSingleActiveDottedClaudeModel(modelId, activeProviders);
+    if (dottedMatch) return { ...dottedMatch, extendedContext };
     const aliasesForHint = candidatesToUse.map((p) => PROVIDER_ID_TO_ALIAS[p] || p);
     const hints = aliasesForHint.slice(0, 2).map((alias) => `${alias}/${modelId}`);
     const message = `Ambiguous model '${modelId}'. Use provider/model prefix (ex: ${hints.join(" or ")}).`;
-    console.warn(`[MODEL] ${message} Candidates: ${aliasesForHint.join(", ")}`);
+    log.warn(`${message} Candidates: ${aliasesForHint.join(", ")}`);
     return {
       provider: null,
       model: modelId,
@@ -758,7 +978,7 @@ export async function getModelInfoCore(
   const { extendedContext } = parsed;
 
   if (!parsed.isAlias) {
-    const normalizedModel = normalizeCrossProxyModelId(parsed.model).modelId;
+    const normalizedModel = normalizeProviderScopedModelId(parsed.provider, parsed.model);
     const canonicalModel = resolveProviderModelAlias(parsed.provider, normalizedModel);
     return {
       provider: parsed.provider,

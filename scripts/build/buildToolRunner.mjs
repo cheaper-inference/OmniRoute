@@ -7,9 +7,9 @@
  *
  *   Error: spawnSync C:\…\node_modules\.bin\esbuild ENOENT
  *
- * and — because the `postbuild` hook runs after a SUCCESSFUL `next build` — the
- * operator sees "✓ Compiled successfully" immediately followed by a failed
- * `npm run build`, with a complete `.build/next/standalone` tree on disk.
+ * `npm run build` runs `colocate-standalone.mjs` after `next build` succeeds.
+ * A spawn failure during colocation can therefore leave a complete
+ * `.build/next/standalone` tree on disk even though `npm run build` fails.
  *
  * Switching to `<tool>.cmd` alone is not enough: since the CVE-2024-27980
  * hardening, Node >= 20 refuses to spawn a `.cmd`/`.bat` without a shell
@@ -22,9 +22,9 @@
  * local dependency tree.
  *
  * These helpers were private to `scripts/build/prepublish.ts`, where the same
- * Windows failure was already fixed; they live here so plain-`node` build
- * scripts (`postbuild` → colocate-standalone.mjs) can share one implementation
- * instead of re-learning the same lesson. `planBuildToolSpawn()` takes the
+ * Windows failure was already fixed. They live here so build scripts that run
+ * under plain Node, such as `colocate-standalone.mjs`, can share the same
+ * implementation. `planBuildToolSpawn()` takes the
  * platform as a parameter — like `resolveNextBuildEnv()` in
  * build-next-isolated.mjs — so the Windows behaviour is unit-testable from CI's
  * Linux runners.
@@ -148,7 +148,9 @@ export function planBuildToolSpawn({
  * @param {string} binName Key in that package's `bin` map, e.g. `"esbuild"`.
  * @param {readonly string[]} args Arguments for the tool.
  * @param {import("node:child_process").ExecFileSyncOptions} [options] Passed to `execFileSync`.
- * @returns {void}
+ * @returns {string | Buffer} Whatever `execFileSync` returns (stdout; a string when
+ *   `options.encoding` is set). On a non-zero exit it throws like `execFileSync`,
+ *   with the captured `stdout` on the error.
  */
 export function runBuildTool(packageName, binName, args, options = {}) {
   const entryPath = resolveLocalBinEntry(packageName, binName);
@@ -158,5 +160,5 @@ export function runBuildTool(packageName, binName, args, options = {}) {
     entryPath,
     entryIsNative: entryPath ? isNativeExecutable(entryPath) : false,
   });
-  execFileSync(plan.file, plan.args, plan.shell ? { ...options, shell: true } : options);
+  return execFileSync(plan.file, plan.args, plan.shell ? { ...options, shell: true } : options);
 }

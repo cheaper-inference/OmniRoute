@@ -11,13 +11,28 @@ import {
   getCliRuntimeStatus,
 } from "@/shared/services/cliRuntime";
 import { createBackup } from "@/shared/services/backupService";
+import { writeOwnerOnlyFile } from "@/lib/cli-helper/writeOwnerOnlyFile";
 import { saveCliToolLastConfigured, deleteCliToolLastConfigured } from "@/lib/db/cliToolState";
-import { cliModelConfigSchema } from "@/shared/validation/schemas";
+import { cliMultiModelConfigSchema } from "@/shared/validation/schemas";
 import { isValidationFailure, validateBody } from "@/shared/validation/helpers";
 import { resolveApiKey } from "@/shared/services/apiKeyResolver";
+import { getResolvedModelCapabilities } from "@/lib/modelCapabilities";
 import { sanitizeErrorMessage } from "@omniroute/open-sse/utils/error.ts";
+import { readExistingConfig } from "../_lib/readExistingConfig";
+import { maskCliConfigText } from "../_lib/maskCliConfig";
 
 const TOOL_ID = "jcode";
+
+const jcodeConfigSchema = cliMultiModelConfigSchema
+  .extend({ model: cliMultiModelConfigSchema.shape.model.optional() })
+  .refine(({ model, models }) => Boolean(model || models?.length), {
+    path: ["model"],
+    message: "At least one model is required",
+  })
+  .transform(({ model, models, ...settings }) => ({
+    ...settings,
+    models: [...new Set(models?.length ? models : [model])],
+  }));
 
 /**
  * jcode reads named provider profiles from `[providers.<name>]` tables in
@@ -41,9 +56,9 @@ const tomlString = (value: string): string => JSON.stringify(String(value));
 /**
  * Render the managed `[providers.omniroute]` block. The API key is stored
  * inline via jcode's `api_key` field; `requires_api_key = false` keeps a
- * keyless local gateway working.
+ * keyless local gateway working. jcode uses the models array in its /model picker.
  */
-function renderManagedBlock(baseUrl: string, apiKey: string, model: string): string {
+function renderManagedBlock(baseUrl: string, apiKey: string, models: string[]): string {
   const normalizedBaseUrl = baseUrl.endsWith("/v1") ? baseUrl : `${baseUrl}/v1`;
   const lines = [
     MANAGED_BEGIN,
@@ -52,7 +67,14 @@ function renderManagedBlock(baseUrl: string, apiKey: string, model: string): str
     `base_url = ${tomlString(normalizedBaseUrl)}`,
   ];
   if (apiKey) lines.push(`api_key = ${tomlString(apiKey)}`);
-  lines.push(`default_model = ${tomlString(model)}`, "requires_api_key = false", MANAGED_END);
+  lines.push(`default_model = ${tomlString(models[0])}`, "requires_api_key = false");
+  for (const model of models) {
+    lines.push("", "[[providers.omniroute.models]]", `id = ${tomlString(model)}`);
+    // The catalog window keeps jcode from compacting at its default budget; unknown models stay id-only.
+    const contextWindow = getResolvedModelCapabilities(model).contextWindow;
+    if (contextWindow) lines.push(`context_window = ${contextWindow}`);
+  }
+  lines.push(MANAGED_END);
   return lines.join("\n");
 }
 
@@ -113,7 +135,7 @@ export async function GET(request: Request) {
       commandPath: runtime.commandPath,
       runtimeMode: runtime.runtimeMode,
       reason: runtime.reason,
-      config,
+      config: maskCliConfigText(config),
       hasOmniRoute: hasOmniRouteConfig(config),
       configPath: getJcodeConfigPath(),
     });
@@ -143,11 +165,11 @@ export async function POST(request: Request) {
     // Extract keyId BEFORE Zod validation — Zod strips unknown fields
     const keyId = typeof rawBody?.keyId === "string" ? rawBody.keyId.trim() : null;
 
-    const validation = validateBody(cliModelConfigSchema, rawBody);
+    const validation = validateBody(jcodeConfigSchema, rawBody);
     if (isValidationFailure(validation)) {
       return NextResponse.json({ error: validation.error }, { status: 400 });
     }
-    const { baseUrl, model } = validation.data;
+    const { baseUrl, models } = validation.data;
     const apiKey = await resolveApiKey(keyId, validation.data.apiKey);
 
     const configPath = getJcodeConfigPath();
@@ -159,13 +181,10 @@ export async function POST(request: Request) {
     // Backup current config before modifying
     await createBackup(TOOL_ID, configPath);
 
-    // Read existing config (TOML text) or start fresh
-    let existing = "";
-    try {
-      existing = await fs.readFile(configPath, "utf-8");
-    } catch {
-      /* No existing config */
-    }
+    // Read existing config (TOML text) or start fresh. Only ENOENT is "absent":
+    // an unreadable file (EACCES, EISDIR, ...) must not be treated as empty and
+    // overwritten with just the managed block.
+    const existing = (await readExistingConfig(configPath, (raw) => raw)) ?? "";
 
     // Refuse to double-define the table if the user hand-wrote a
     // [providers.omniroute] profile outside our managed block — duplicate
@@ -199,10 +218,10 @@ export async function POST(request: Request) {
     }
 
     const base = unmanaged.trimEnd();
-    const block = renderManagedBlock(baseUrl, apiKey ?? "", model);
+    const block = renderManagedBlock(baseUrl, apiKey, models);
     const updated = base ? `${base}\n\n${block}\n` : `${block}\n`;
 
-    await fs.writeFile(configPath, updated, "utf-8");
+    await writeOwnerOnlyFile(configPath, updated);
 
     // Persist last-configured timestamp
     try {
@@ -214,7 +233,7 @@ export async function POST(request: Request) {
     return NextResponse.json({
       success: true,
       message:
-        "jcode settings applied! Start jcode with `jcode --provider-profile omniroute` or pick the profile with /model.",
+        "jcode settings applied! Start jcode with `jcode --provider-profile omniroute` and switch models with /model.",
       configPath,
     });
   } catch (err) {
@@ -253,7 +272,7 @@ export async function DELETE(request: Request) {
     if (!remaining.trim()) {
       await fs.rm(configPath, { force: true });
     } else {
-      await fs.writeFile(configPath, remaining, "utf-8");
+      await writeOwnerOnlyFile(configPath, remaining);
     }
 
     // Clear last-configured timestamp

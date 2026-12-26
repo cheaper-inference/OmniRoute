@@ -31,20 +31,20 @@
 ```
 open-sse/
 ├── index.ts              # Ponto de entrada público
-├── types.d.ts            # Exportações de tipos públicos
+├── types.d.ts            # Exportações públicas de tipos
 ├── package.json          # @omniroute/open-sse
 ├── config/               # Configurações de fornecedores, constantes, registos
-├── executors/            # Executores HTTP por fornecedor (67 + base.ts/index.ts)
+├── executors/            # Executores HTTP por fornecedor (150 módulos + base.ts/index.ts)
 ├── handlers/             # Processadores de pedidos (chatCore, responses, etc.)
 ├── lib/                  # Utilitários internos
-├── mcp-server/           # Servidor Model Context Protocol
+├── mcp-server/           # Servidor do Model Context Protocol
 ├── services/             # ~298 módulos de serviço
-├── transformer/          # Transformador de formato da Responses API
+├── transformer/          # Transformador do formato da Responses API
 ├── translator/           # Tradução de formatos (OpenAI ↔ Claude ↔ Gemini)
-└── utils/                # Utilitários partilhados (registo, erros, streaming, etc.)
+└── utils/                # Utilitários partilhados (registo, erros, fluxos, etc.)
 ```
 
-### Número de Módulos
+### Contagem de Módulos
 
 | Diretório | Ficheiros | Finalidade |
 | `executors/` | 167 | Executores HTTP por fornecedor (unificados através da fábrica DefaultExecutor) |
@@ -52,7 +52,7 @@ open-sse/
 | `services/` | ~536 | Encaminhamento, colocação em cache, limitação de taxa, atualização, etc. |
 | `translator/` | 56 | Conversão de formatos (OpenAI ↔ Claude ↔ Gemini) |
 | `mcp-server/` | 44 | Ferramentas e transportes MCP |
-| `utils/` | ~108 | Utilitários transversais (registo, erros, streaming) |
+| `utils/` | ~108 | Utilitários transversais (registo, erros, fluxos) |
 | `config/` | ~339 | Configurações de fornecedores, constantes, registos |
 
 ---
@@ -165,30 +165,30 @@ Os artefactos de registo de chamadas (se ativados) são escritos em `${DATA_DIR}
 
 ---
 
-## Análise Detalhada dos Ficheiros Principais
+## Aprofundamento dos ficheiros principais
 
 ### chatCore.ts (5977 linhas)
 
-O **processador principal de pedidos**. Apesar da sua dimensão, tem uma estrutura clara:
+O** manipulador de pedido principal** . Apesar do tamanho, tem uma estrutura clara:
 
 ```ts
-// Pseudoestrutura de chatCore.ts
+// Pseudo-structure of chatCore.ts
 export async function handleChat(request: NextRequest) {
-  // 1. Autenticação + CORS
+  // 1. Auth + CORS
   await authenticateRequest(request);
   applyCorsHeaders(response);
 
-  // 2. Validação do corpo
+  // 2. Body validation
   const body = await parseRequestBody(request);
 
-  // 3. Deteção de formato + tradução
+  // 3. Format detection + translation
   const sourceFormat = detectFormat(request);
   const targetFormat = getTargetFormat(providerId);
   if (needsTranslation(sourceFormat, targetFormat)) {
     body = translateRequest(body, sourceFormat, targetFormat);
   }
 
-  // 4. Encaminhamento do combo
+  // 4. Combo routing
   const targets = await resolveComboTargets(comboId, body);
   for (const target of targets) {
     try {
@@ -196,20 +196,20 @@ export async function handleChat(request: NextRequest) {
       await recordUsage(result);
       return result;
     } catch (err) {
-      // Continuar para o alvo seguinte
+      // Continue to next target
     }
   }
 
-  // 5. Alternativa de emergência
+  // 5. Emergency fallback
   return await emergencyFallback(body);
 }
 ```
 
-Apesar de ser uma única função gigante, está organizada em **secções comentadas** que correspondem ao pipeline de 5 etapas.
+Apesar de ser uma função gigante, está organizada em** secções comentadas** este mapa para o pipeline de 5 estágios.
 
 ### combo.ts (4456 LOC)
 
-O **motor de encaminhamento** que resolve um combo numa sequência ordenada de alvos.
+O** mecanismo de encaminhamento** que resolve um combo para alvos ordenados.
 
 ```ts
 // services/combo.ts
@@ -226,46 +226,51 @@ export async function handleComboChat(body, comboId): Promise<ChatResult> {
 }
 ```
 
-Suporta **19 estratégias de encaminhamento** (consulte `src/shared/constants/routingStrategies.ts`):
+Suporta** 22 estratégias de encaminhamento** (ver `src/shared/constants/routingStrategies.ts`):
 
-| Estratégia          | Comportamento                                                                    |
-| ------------------- | -------------------------------------------------------------------------------- |
-| `priority`          | Lista ordenada com o primeiro alvo em primeiro lugar                             |
-| `weighted`          | Probabilístico, de acordo com o peso de cada alvo                                |
-| `round-robin`       | Percorre os alvos sequencialmente                                                |
-| `context-relay`     | Transfere o contexto entre alvos                                                 |
-| `fill-first`        | Preenche a quota antes de avançar para o alvo seguinte                           |
-| `p2c`               | Potência de duas escolhas                                                        |
-| `random`            | Aleatório uniforme                                                               |
-| `least-used`        | Seleciona aquele com menos utilizações recentes                                  |
-| `cost-optimized`    | Alvo saudável mais barato em primeiro lugar                                      |
-| `reset-aware`       | Tem em conta as janelas de reposição do fornecedor                               |
-| `reset-window`      | Encaminhamento baseado na janela de reposição                                    |
-| `headroom`          | Maior margem de quota restante em primeiro lugar                                 |
-| `strict-random`     | Verdadeiramente uniforme (sem ponderação de qualidade)                           |
-| `auto`              | Utiliza uma pontuação de 16 fatores (`autoCombo/`)                               |
-| `lkgp`              | Último fornecedor conhecido como funcional em primeiro lugar                     |
-| `context-optimized` | Mais adequado para pedidos com contexto longo                                    |
-| `fusion`            | Distribui em paralelo por um painel e sintetiza através de um juiz (`fusion.ts`) |
+| Estratégia          | Comportamento                                                                                           |
+| ------------------- | ------------------------------------------------------------------------------------------------------- |
+| `priority`          | Lista ordenada do primeiro alvo                                                                         |
+| `weighted`          | Probabilístico por peso por alvo                                                                        |
+| `round-robin`       | Percorrer os alvos por ordem                                                                            |
+| `context-relay`     | Distribua o contexto pelos alvos                                                                        |
+| `fill-first`        | Preencha a quota antes de passar para a próxima                                                         |
+| `p2c`               | Poder de duas escolhas                                                                                  |
+| `random`            | Novo embaralhamento por solicitação                                                                     |
+| `least-used`        | Escolha aquele com menos pedidos registados                                                             |
+| `cost-optimized`    | Preço de entrada mais baixo do catálogo primeiro                                                        |
+| `reset-aware`       | Urgência de redefinição de quota restante +                                                             |
+| `reset-window`      | Janela de cota que é redefinida primeiro                                                                |
+| `expiry-first`      | Gastar a conta cuja quota expiraria sem ser utilizada primeiro                                          |
+| `headroom`          | A maior margem de quota restante primeiro                                                               |
+| `quota-weighted`    | Ignorar as contas esgotadas e, em seguida, levantar pela quota restante ÷ carga em trânsito             |
+| `strict-random`     | Baralho embaralhado: cada alvo uma vez antes de se repetir                                              |
+| `auto`              | Utilizar pontuação de 16 fatores (`autoCombo/`)                                                         |
+| `lkgp`              | Primeiro o último bom fornecedor conhecido                                                              |
+| `context-optimized` | A maior janela de contexto conhecida primeiro                                                           |
+| `cache-optimized`   | Prefira a conta que provavelmente conterá o prefixo do prompt na cache                                  |
+| `fusion`            | Distribua-se num painel em paralelo e depois sintetize através de um juiz (`fusion.ts`)                 |
+| `pipeline`          | Passos da cadeia — a saída de cada alvo alimenta o próximo                                              |
+| `jev`               | Aceitação: TypeSafe Jev admite quais as inscrições classificadas que são executadas; senão o seu pedido |
 
 ### base.ts (1170 LOC)
 
-O **executor abstrato** que serve de base aos 107 executores. Contém:
+O** executor abstrato** que toda a classe executora se estende (directamente ou através `DefaultExecutor` e outras subclasses). Ele contém:
 
-- `buildUrl()` — construção predefinida do URL (as subclasses substituem-na para comportamentos personalizados)
-- `buildHeaders()` — cabeçalhos predefinidos (autenticação, tipo de conteúdo)
-- `transformRequest()` — passagem direta por predefinição
-- `execute()` — o ciclo HTTP principal com novas tentativas/recuo/disjuntor
+- `buildUrl()` — construção URL padrão (substituição de subclasses para personalização)
+- Cabeçalhos padrão `buildHeaders()` — (autenticação, tipo de conteúdo)
+- passagem `transformRequest()` — por defeito
+- `execute()` — o loop HTTP principal com retry/backoff/breaker
 
 ```ts
 // open-sse/executors/default.ts
 export class DefaultExecutor extends BaseExecutor {
-  // Processa todos os fornecedores compatíveis com OpenAI/Anthropic
-  // Os fornecedores registam configurações (URL, autenticação, cabeçalhos), mas partilham a lógica do executor
+  // Handles all OpenAI/Anthropic-compatible providers
+  // Providers register configurations (URL, auth, headers) but share executor logic
 }
 ```
 
-O comportamento específico de cada fornecedor (cabeçalhos de autenticação, URL base, cabeçalhos de versão) é configurado através do registo de fornecedores, e não de classes de executor separadas.
+O comportamento específico do fornecedor (cabeçalhos de autenticação, base URL, cabeçalhos de versão) é configurado através do registo do fornecedor, e não por classes de executores separadas.
 
 ````
 
@@ -273,88 +278,88 @@ O comportamento específico de cada fornecedor (cabeçalhos de autenticação, U
 
 ## Serviços (117 módulos)
 
-Os serviços são **módulos focados e de finalidade única** que os handlers combinam. As principais categorias:
+Os serviços são** módulos focados e de propósito único** que os manipuladores compõem. As grandes categorias:
 
-### Encaminhamento e Combo
+### Encaminhamento e combinação
 
-- `combo.ts` — ponto de entrada para pedidos encaminhados por combo
-- `services/autoCombo/` — pontuação baseada em 16 fatores, 8 estratégias de encaminhamento automático
-- `wildcardRouter.ts` — corresponde a rotas com caracteres universais (`gpt-*`)
-- `modelFamilyFallback.ts` — fallback T5 dentro da mesma família
+- ponto de entrada `combo.ts` — para pedidos encaminhados combo
+- Pontuação de 16 fatores `services/autoCombo/` —, 8 estratégias de encaminhamento automático
+- `wildcardRouter.ts` — corresponde a rotas wildcard (`gpt-*`)
+- reserva intrafamiliar `modelFamilyFallback.ts` — T5
 
-### Limitação de Taxa e Quota
+### Limitação de taxa e quota
 
-- `rateLimitManager.ts` — token bucket por chave+fornecedor
-- `usage.ts` — registo de utilização
-- `quotaCache.ts` — instantâneos de quota em memória
+- bucket de token `rateLimitManager.ts` — por chave + provider
+- gravação de utilização `usage.ts` —
+- Instantâneos de cota na memória `quotaCache.ts` —
 
-### Conta e Token
+### Conta e token
 
-- `tokenRefresh.ts` — atualização OAuth em caso de 401
-- `accountFallback.ts` — muda para uma conta alternativa
-- `sessionManager.ts` — estado da sessão com vários turnos
+- `tokenRefresh.ts` — OAuth update em 401
+- `accountFallback.ts` — mudar para conta alternativa
+- estado da sessão multivoltas `sessionManager.ts` —
 
 ### Inteligência
 
-- `intentClassifier.ts` — classifica a intenção do pedido
-- `taskAwareRouter.ts` — encaminha por tipo de tarefa
-- `thinkingBudget.ts` — atribui tokens de raciocínio
+- `intentClassifier.ts` — classificar intenção de solicitação
+- rota `taskAwareRouter.ts` — por tipo de tarefa
+- `thinkingBudget.ts` — alocar tokens de pensamento
 - `contextManager.ts` — injeta contexto de encaminhamento
 
 ### Resiliência
 
-- `resilience.ts` — orquestração de novas tentativas, backoff e circuit breaker
-- `emergencyFallback.ts` — fallback de último recurso
+- `resilience.ts` — nova tentativa, espera, orquestração do disjuntor
+- substituto de último recurso `emergencyFallback.ts` —
 - `modelDeprecation.ts` — encaminhamento automático para modelos sucessores
 
 ### Estado
 
-- `signatureCache.ts` — desduplicação pela assinatura do pedido
-- `volumeDetector.ts` — redução de carga
-- `contextHandoff.ts` — serialização da sessão
+- `signatureCache.ts` — desduplicação por assinatura de pedido
+- redução de carga `volumeDetector.ts` —
+- serialização de sessões `contextHandoff.ts` —
 
 ### Compressão
 
-- `compression/` (subdiretório) — pipeline completo de compressão
-- 39 ficheiros que abrangem motores, conjuntos de regras e adaptadores
+- `compression/` (subdiretório) pipeline de compressão completa —
+- 39 ficheiros que cobrem motores, pacotes de regras, adaptadores
 
 ### Competências
 
-- (abordadas em [SKILLS.md](./SKILLS.md))
+- (coberto em [SKILLS.md](./SKILLS.md) )
 
 ### Memória
 
-- (abordada em [MEMORY.md](./MEMORY.md))
+- (coberto em [MEMORY.md](./MEMORY.md) )
 
 ---
 
-## Executores (mais de 75 ficheiros)
+## Executores (150 módulos)
 
-Um ficheiro por fornecedor. Todos estendem `BaseExecutor` e substituem o que difere.
+Principalmente um ficheiro por fornecedor. Todas as classes executoras estendem `BaseExecutor` e substituem o que é diferente; os outros módulos são auxiliares por fornecedor (esquemas de ferramentas, adaptadores fetch/TTS, manipuladores de peculiaridades).
 
 ### Padrões Comuns
 
-Os fornecedores são resolvidos através de `getExecutor(providerId)`, que devolve o executor configurado. Os fornecedores compatíveis com OpenAI/Anthropic utilizam `DefaultExecutor` (`executors/default.ts`). O comportamento específico de cada fornecedor (URL base, cabeçalhos de autenticação, versão da API) é configurado em `open-sse/config/providers/`, enquanto as transformações do corpo do pedido são tratadas em `open-sse/translator/`.
+Os fornecedores são resolvidos através do `getExecutor(providerId)`, que retorna o executor configurado. Os fornecedores OpenAI/Anthropic-compatible usam `DefaultExecutor` (`executors/default.ts`). O comportamento específico do fornecedor (base URL, cabeçalhos de autenticação, versão API ) é configurado em `open-sse/config/providers/`, enquanto as transformações do corpo do pedido são tratadas em `open-sse/translator/`.
 
-O **URL personalizado** é definido através da configuração do fornecedor:
+**URL personalizado** é definido através da configuração do fornecedor:
 
 ```ts
-// Configuração do fornecedor em open-sse/config/providers/
+// Provider config in open-sse/config/providers/
 export default {
   id: "together",
   baseURL: "https://api.together.xyz/v1/chat/completions",
 }
 ````
 
-A **autenticação personalizada** é tratada através da configuração de autenticação do registo de fornecedores (chave de API, OAuth, perfis de cabeçalhos).
+**Autenticação personalizada** é tratado através da configuração de autenticação do registo do fornecedor (API key, OAuth, header profiles).
 
-As transformações personalizadas do **corpo do pedido** (por exemplo, a separação de `system` de `messages` pela Anthropic) são registadas por fornecedor em `open-sse/translator/`.
+**Corpo de solicitação personalizado** transformações (por exemplo, Anthropic separando `system` de `messages`) são registadas por fornecedor em `open-sse/translator/`.
 
 ````
 
-### A Fábrica de Executores
+### The Executor Factory
 
-`executors/index.ts` exporta `getExecutor(providerId)`:
+`executors/index.ts` exports `getExecutor(providerId)`:
 
 ```ts
 import { getExecutor } from "@omniroute/open-sse/executors";
@@ -366,7 +371,7 @@ const result = await executor.execute({
 });
 ````
 
-A resolução é efetuada através de `ExecutorRegistry` (`executors/registry.ts`): cada executor especializado é declarado na tabela incorporada de `executors/index.ts` e registado através de `registerExecutor(alias, instance)` durante o carregamento do módulo; `getExecutor()` consulta o registo e recorre a um `DefaultExecutor` memoizado para qualquer fornecedor sem uma entrada especializada. O mapeamento completo entre alias → executor é caracterizado pelo teste golden `tests/unit/executor-map-golden.test.ts`.
+A resolução passa pelo `ExecutorRegistry` (`executors/registry.ts`): todo o executor especializado é declarado na tabela interna do `executors/index.ts` e registado via `registerExecutor(alias, instance)` no carregamento do módulo; `getExecutor()` consulta o registo e recorre a um `DefaultExecutor` memorizado para qualquer fornecedor sem uma entrada especializada. O mapeamento completo do executor do alias → é caracterizado pelo teste dourado `tests/unit/executor-map-golden.test.ts`.
 
 ---
 
@@ -483,15 +488,15 @@ Este processa:
 
 `open-sse/config/` contém a camada de configuração:
 
-| Ficheiro                       | Finalidade                                                      |
-| ------------------------------ | --------------------------------------------------------------- |
-| `providerRegistry.ts`          | Registo de modelos de chat sobre o catálogo de 352 fornecedores |
-| `providerModels.ts`            | Aliases de modelos, mapeamento de formatos                      |
-| `constants.ts`                 | Tempos limite, limites, códigos de estado                       |
-| `defaultThinkingSignature.ts`  | Assinatura de raciocínio predefinida do Claude                  |
-| `modelStrip.ts` (nos serviços) | Remoção de campos por fornecedor                                |
+| Ficheiro                      | Finalidade                                                |
+| ----------------------------- | --------------------------------------------------------- |
+| `providerRegistry.ts`         | Registo de modelo de chat no catálogo de fornecedores 541 |
+| `providerModels.ts`           | Aliases de modelo, mapeamento de formato                  |
+| `constants.ts`                | Tempos limite, limites, códigos de estado                 |
+| `defaultThinkingSignature.ts` | Assinatura de pensamento Claude padrão                    |
+| `modelStrip.ts` (em serviços) | Remoção de campo por prestador                            |
 
-### Esquema do registo de fornecedores
+### Esquema de registo de prestador
 
 ```ts
 interface ProviderConfig {
@@ -506,7 +511,7 @@ interface ProviderConfig {
 }
 ```
 
-A validação Zod durante o carregamento do módulo garante que todas as configurações de fornecedores são válidas.
+A validação Zod no carregamento do módulo garante que todas as configurações do fornecedor são válidas.
 
 ---
 

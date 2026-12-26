@@ -33,128 +33,127 @@ Klients (`src/lib/obsidian/api.ts`) ietver Local REST API ar:
 ## Iestatīšana
 
 Obsidian pilnvarai vai bāzes URL **nav vides mainīgā** — abi tiek
-glabāti SQLite tabulā `key_value` (nosaukumtelpā `obsidian`), izmantojot
-`src/lib/db/obsidian.ts`. Pilnvara ir **šifrēta glabāšanas laikā** (AES-256-GCM ar
-atpakaļsaderības atkāpšanās mehānismu nešifrētam tekstam). Konfigurējiet to galapunkta
-informācijas paneļa cilnē **Konteksta avoti** (`ObsidianSourceCard`) vai izmantojot
-iestatījumu REST API.
+glabāti SQLite tabulā `key_value` (nosaukumvietā `obsidian`), izmantojot
+`src/lib/db/obsidian.ts`. Pilnvara glabāšanas laikā ir **šifrēta** (AES-256-GCM ar
+atpakaļsaderības atkāpšanos uz vienkāršu tekstu). Konfigurējiet Endpoint informācijas paneļa
+cilnē **Konteksta avoti** (`ObsidianSourceCard`) vai izmantojot iestatījumu REST API.
 
 > [!IMPORTANT]
 > Spraudnim **Obsidian Local REST API** jābūt instalētam un palaistam. Tā REST
 > saskarne klausās adresē **HTTP `127.0.0.1:27123`** (noklusējuma bāzes URL). Ports `27124`
 > ir _atsevišķs_ MCP/HTTPS galapunkts, un iestatījumu maršruts to nepārprotami noraida.
-> Veidojot savienojumu no citas ierīces, izmantojiet `http://<tailscale-ip>:27123`.
+> Ja veidojat savienojumu no citas ierīces, izmantojiet `http://<tailscale-ip>:27123`.
 
-### Konfigurācijas atslēgas (SQLite `key_value`, nosaukumtelpa `obsidian`)
+### Konfigurācijas atslēgas (SQLite `key_value`, nosaukumvieta `obsidian`)
 
-| Atslēga           | Nolūks                                                    | Šifrēts |
-| ----------------- | --------------------------------------------------------- | ------- |
-| `api_key`         | Local REST API nesējpilnvara                              | jā      |
-| `base_url`        | REST bāzes URL (noklusējums `http://127.0.0.1:27123`)     | nē      |
-| `vault_path`      | Absolūtais ceļš uz krātuves direktoriju (sinhronizācijai) | nē      |
-| `webdav_username` | Ģenerētais WebDAV lietotājvārds (krātuves sinhronizācija) | nē      |
-| `webdav_password` | Ģenerētā WebDAV parole (krātuves sinhronizācija)          | jā      |
-| `webdav_enabled`  | Vai WebDAV krātuves sinhronizācija ir iespējota           | nē      |
+| Atslēga           | Nolūks                                                       | Šifrēts |
+| ----------------- | ------------------------------------------------------------ | ------- |
+| `api_key`         | Local REST API nesēja pilnvara                               | jā      |
+| `base_url`        | REST bāzes URL (noklusējums `http://127.0.0.1:27123`)        | nē      |
+| `vault_path`      | Absolūtais ceļš uz glabātuves direktoriju (sinhronizācijai)  | nē      |
+| `webdav_username` | Ģenerētais WebDAV lietotājvārds (glabātuves sinhronizācijai) | nē      |
+| `webdav_password` | Ģenerētā WebDAV parole (glabātuves sinhronizācijai)          | jā      |
+| `webdav_enabled`  | Vai WebDAV glabātuves sinhronizācija ir iespējota            | nē      |
 
 ### Konfigurēšana, izmantojot REST
 
 ```bash
-# Saglabāt un validēt Local REST API pilnvaru (POST veic validāciju ar statusa pārbaudi)
+# Saglabā un validē Local REST API pilnvaru (POST validē, veicot statusa pārbaudi)
 curl -X POST http://localhost:20128/api/settings/obsidian \
   -H "Content-Type: application/json" \
   -d '{"token":"<obsidian-rest-api-key>","baseUrl":"http://127.0.0.1:27123"}'
 
-# Pārbaudīt savienojuma statusu (atgriež connected, hasToken, baseUrl, vaultPath)
+# Pārbauda savienojuma statusu (atgriež connected, hasToken, baseUrl, vaultPath)
 curl http://localhost:20128/api/settings/obsidian
 
-# Atvienot (notīra saglabāto pilnvaru)
+# Atvieno (notīra saglabāto pilnvaru)
 curl -X DELETE http://localhost:20128/api/settings/obsidian
 ```
 
-Visām metodēm ir nepieciešama informācijas paneļa autentifikācija. `POST` noraida jebkuru
-URL ar portu `27124` un pirms saglabāšanas validē pilnvaru, izsaucot Local REST API
-statusa galapunktu.
+Visām metodēm nepieciešama informācijas paneļa autentifikācija. `POST` noraida jebkuru URL ar portu `27124`
+un pirms saglabāšanas validē pilnvaru, izsaucot Local REST API statusa galapunktu.
 
-### WebDAV krātuves sinhronizācija
+### WebDAV glabātuves sinhronizācija
 
-`src/app/api/settings/obsidian/webdav/route.ts` pārvalda izvēles WebDAV nodrošinātu
-krātuves sinhronizāciju (ko darbina `src/lib/obsidianSync.ts`). Tās iespējošana norāda
-OmniRoute lokālas krātuves direktoriju un izveido nejaušu WebDAV lietotājvārda/paroles
-pāri:
+`src/app/api/settings/obsidian/webdav/route.ts` pārvalda neobligātu, uz WebDAV balstītu
+glabātuves sinhronizāciju (ko darbina `src/lib/obsidianSync.ts`). To iespējojot, OmniRoute tiek norādīts
+lokāls glabātuves direktorijs un tiek ģenerēts nejaušs WebDAV lietotājvārda/paroles pāris:
 
 ```bash
-# Iespējot WebDAV sinhronizāciju krātuves direktorijam (izveido lietotājvārdu/paroli)
+# Iespējo WebDAV sinhronizāciju glabātuves direktorijam (ģenerē lietotājvārdu/paroli)
 curl -X POST http://localhost:20128/api/settings/obsidian/webdav \
   -H "Content-Type: application/json" \
   -d '{"vaultPath":"/home/me/MyVault"}'
 
-# Iegūt WebDAV sinhronizācijas statusu (akreditācijas dati tiek atgriezti tikai tad, kad tā ir iespējota)
+# Iegūst WebDAV sinhronizācijas statusu (akreditācijas dati tiek atgriezti tikai tad, kad tā ir iespējota)
 curl http://localhost:20128/api/settings/obsidian/webdav
 
-# Atspējot WebDAV sinhronizāciju (notīra akreditācijas datus un pārvaldīto .stignore)
+# Atspējo WebDAV sinhronizāciju (notīra akreditācijas datus un pārvaldīto .stignore)
 curl -X DELETE http://localhost:20128/api/settings/obsidian/webdav
 ```
 
+### Drošība un transports
+
+WebDAV autentifikācija nodrošina katra IP kļūmju izsekošanu un bloķēšanu (10 neveiksmīgi mēģinājumi 60 sekunžu logā aktivizē 5 minūšu bloķēšanu ar `429 Too Many Requests` un `Retry-After`). Tā kā WebDAV pārsūta pamata autentifikācijas akreditācijas datus, ir ļoti ieteicams pārtraukt TLS (vai maršrutēšanu pa drošu tuneli, piemēram, Tailscale vai Cloudflare Tunnel), piekļūstot WebDAV galapunktam ārpus atpakaļcilpas.
+
 ### Katras API atslēgas konteksta avots (neobligāts)
 
-Obsidian konfigurāciju var ierobežot **katrai API atslēgai atsevišķi**, izmantojot tabulu
-`api_key_context_sources` (`src/lib/db/apiKeyContextSources.ts`). Ja MCP izsaukumā ir
-autentificēts API atslēgas ID, `getObsidianConfigForApiKey()` dod priekšroku šīs atslēgas
-pilnvarai/bāzes URL/krātuves ceļam (`source: "api_key"`), bet pretējā gadījumā izmanto
-globālo konfigurāciju (`source: "global"`).
+Obsidian konfigurācijas tvērumu var noteikt **katrai API atslēgai** atsevišķi, izmantojot tabulu `api_key_context_sources`
+(`src/lib/db/apiKeyContextSources.ts`). Kad MCP izsaukums ietver autentificētu API
+atslēgas ID, `getObsidianConfigForApiKey()` dod priekšroku šīs atslēgas pilnvarai/bāzes URL/glabātuves ceļam
+(`source: "api_key"`), bet pretējā gadījumā izmanto globālo konfigurāciju (`source: "global"`).
 
-## MCP rīki (22)
+MCP rīkiem, kas nav paredzēti sinhronizācijai, pirms šīs konfigurācijas nolasīšanas ir nepieciešama noskaidrota izsaucēja identitāte.
+Izsaucējs bez identitātes saņem `Obsidian API token not configured`, un neviens glabātuves
+pieprasījums netiek nosūtīts. HTTP izsaucēju identitāte tiek noskaidrota, izmantojot to pieprasījuma akreditācijas datus; stdio izsaucēju
+identitāti var noskaidrot, izmantojot `OMNIROUTE_API_KEY` vai `ROUTER_API_KEY`. Neatpazīts HTTP izsaucējs
+nevar mantot servera vides identitāti. Ar viettura ID vien nepietiek, lai autorizētu
+piekļuvi; joprojām tiek atbalstīti derīgi vides akreditācijas dati, kas tiek sasaistīti ar `env-key`.
+Autentificētām atslēgām bez katrai atslēgai specifiskas Obsidian konfigurācijas tiek saglabāta atkāpšanās uz globālo konfigurāciju.
+Četri `obsidian_sync_*` rīki saglabā savu atsevišķo sinhronizācijas pilnvaru darbību.
 
-Definēti failā `open-sse/mcp-server/tools/obsidianTools.ts`. Pilnvara/pamata URL tiek noteikti
-katram izsaukumam (vispirms katrai API atslēgai, pēc tam globāli). Rīkiem, kas piekļūst OmniRoute **sinhronizācijas serverim**
-(četriem `obsidian_sync_*` rīkiem), papildus ir nepieciešama OmniRoute iestatījumos konfigurētā
-sinhronizācijas autentifikācijas pilnvara.
+## MCP instrumenti (22)
+
+Definēts `open-sse/mcp-server/tools/obsidianTools.ts`. token/base-URL tiek atrisināti katram zvanam (vispirms katrai API atslēgai, pēc tam globālajai). Rīki, kas sasniedz OmniRoute** sinhronizācijas serveris** (četriem `obsidian_sync_*` rīkiem) papildus ir nepieciešama sinhronizācijas autentifikācijas pilnvara, kas konfigurēta OmniRoute iestatījumos.
 
 ### Lasīšanas rīki (`read:obsidian`)
 
-| Rīks                         | Apraksts                                                                                                                 |
-| ---------------------------- | ------------------------------------------------------------------------------------------------------------------------ |
-| `obsidian_check_status`      | Pārbaudīt, vai lokālā REST API ir sasniedzama un autentificēta.                                                          |
-| `obsidian_search_simple`     | Pilnteksta meklēšana piezīmju saturā; atgriež fragmentus ar failu ceļiem.                                                |
-| `obsidian_search_structured` | Meklēšana, izmantojot JSON Logic izteiksmi (and/or/regex/path filtrus).                                                  |
-| `obsidian_read_note`         | Lasīt piezīmi pēc ceļa attiecībā pret glabātuvi; pēc izvēles — konkrētu virsrakstu/bloku/priekšmetadatus.                |
-| `obsidian_list_vault`        | Uzskaitīt glabātuvē esošos failus un direktorijus (ierakstu koku).                                                       |
-| `obsidian_get_document_map`  | Iegūt piezīmes virsrakstu struktūru kā virsrakstu → rindu numuru karti.                                                  |
-| `obsidian_get_note_metadata` | Iegūt priekšmetadatus, tagus, saites un rakstzīmju/vārdu skaitu bez pilna satura.                                        |
-| `obsidian_get_active_file`   | Iegūt Obsidian pašlaik aktīvā faila ceļu un saturu.                                                                      |
-| `obsidian_get_periodic_note` | Iegūt dienas/nedēļas/mēneša periodisko piezīmi konkrētam datumam (ja nav norādīts — šodienai).                           |
-| `obsidian_get_tags`          | Uzskaitīt visus glabātuves tagus un to biežumu.                                                                          |
-| `obsidian_list_commands`     | Uzskaitīt pieejamos Obsidian komandu ID (izmantošanai ar `obsidian_execute_command`).                                    |
-| `obsidian_sync_status`       | OmniRoute sinhronizācijas servera statuss: darbība, glabātuves nosaukums, ports, darbības ilgums, pēdējā sinhronizācija. |
-| `obsidian_sync_conflicts`    | Uzskaitīt neatrisinātos sinhronizācijas konfliktus (ceļš, konflikta ceļš, noteikšanas laiks).                            |
+| Rīks                         | Apraksts                                                                                                                   |
+| ---------------------------- | -------------------------------------------------------------------------------------------------------------------------- |
+| `obsidian_check_status`      | Pārbaudiet, vai vietējais REST API ir sasniedzams un autentificēts.                                                        |
+| `obsidian_search_simple`     | Piezīmju satura pilna teksta meklēšana; atgriež fragmentus ar faila ceļiem.                                                |
+| `obsidian_search_structured` | Meklējiet, izmantojot JSON Logic izteiksmi (and/or/regex/path filtri).                                                     |
+| `obsidian_read_note`         | Izlasiet piezīmi pēc velves relatīvā ceļa; pēc izvēles konkrētu heading/block/frontmatter.                                 |
+| `obsidian_list_vault`        | Saraksta failus un direktorijus glabātavā (ierakstu koks).                                                                 |
+| `obsidian_get_document_map`  | Iegūstiet piezīmes virsrakstu struktūru kā virsrakstu → līniju numuru karti.                                               |
+| `obsidian_get_note_metadata` | Saņemiet frontmatter, atzīmes, saites, char/word skaitu bez visa satura.                                                   |
+| `obsidian_get_active_file`   | Iegūstiet pašlaik aktīvā faila ceļu + saturu programmā Obsidian.                                                           |
+| `obsidian_get_periodic_note` | Saņemiet daily/weekly/monthly periodisko piezīmi datumam (šodien, ja tas ir izlaists).                                     |
+| `obsidian_get_tags`          | Uzskaitiet visus glabātuves tagus ar to frekvencēm.                                                                        |
+| `obsidian_list_commands`     | Norādiet pieejamo Obsidian komandu IDs (izmantojiet kopā ar `obsidian_execute_command`).                                   |
+| `obsidian_sync_status`       | OmniRoute sinhronizācijas servera statuss: darbojas, glabātuves nosaukums, ports, darbspējas laiks, pēdējā sinhronizācija. |
+| `obsidian_sync_conflicts`    | Norādiet neatrisinātos sinhronizācijas konfliktus (ceļš, konflikta ceļš, konstatēts-at).                                   |
 
 ### Rakstīšanas rīki (`write:obsidian`)
 
-| Rīks                             | Apraksts                                                                                                     |
-| -------------------------------- | ------------------------------------------------------------------------------------------------------------ |
-| `obsidian_write_note`            | Izveidot vai pārrakstīt piezīmi ar norādīto Markdown saturu.                                                 |
-| `obsidian_append_note`           | Pievienot saturu piezīmei; pēc izvēles — konkrētam virsrakstam/blokam.                                       |
-| `obsidian_patch_note`            | Precīzi pievienot beigās/sākumā vai aizstāt saturu pie virsraksta, bloka vai priekšmetadatu lauka.           |
-| `obsidian_delete_note`           | Neatgriezeniski dzēst piezīmi no glabātuves.                                                                 |
-| `obsidian_move_note`             | Pārvietot vai pārdēvēt piezīmi glabātuvē.                                                                    |
-| `obsidian_execute_command`       | Izpildīt Obsidian komandu pēc tās komandas ID.                                                               |
-| `obsidian_open_file`             | Atvērt failu Obsidian (izveido to, ja tas nepastāv).                                                         |
-| `obsidian_sync_trigger`          | Aktivizēt tūlītēju divvirzienu darbvirsmas↔mobilās ierīces glabātuves sinhronizāciju.                        |
-| `obsidian_sync_resolve_conflict` | Atrisināt sinhronizācijas konfliktu: paturēt `local` (mobilā ierīce), `remote` (darbvirsma) vai `keep-both`. |
+| Rīks                             | Apraksts                                                                                                            |
+| -------------------------------- | ------------------------------------------------------------------------------------------------------------------- |
+| `obsidian_write_note`            | Izveidojiet vai pārrakstiet piezīmi ar norādīto Markdown saturu.                                                    |
+| `obsidian_append_note`           | Pievienot piezīmei saturu; pēc izvēles uz konkrētu heading/block.                                                   |
+| `obsidian_patch_note`            | Ķirurģiski append/prepend/replace virziena, bloka vai frontmatter laukā.                                            |
+| `obsidian_delete_note`           | Neatgriezeniski dzēst piezīmi no glabātuves.                                                                        |
+| `obsidian_move_note`             | Pārvietojiet vai pārdēvējiet piezīmi glabātuvē.                                                                     |
+| `obsidian_execute_command`       | Izpildiet Obsidian komandu ar tās komandu ID.                                                                       |
+| `obsidian_open_file`             | Atveriet failu programmā Obsidian (to izveido, ja tas neeksistē).                                                   |
+| `obsidian_sync_trigger`          | Aktivizējiet tūlītēju divvirzienu darbvirsmas ↔ mobilās glabātuves sinhronizāciju.                                  |
+| `obsidian_sync_resolve_conflict` | Atrisiniet sinhronizācijas konfliktu: saglabājiet `local` (mobilajā ierīcē), `remote` (galddatorā) vai `keep-both`. |
 
 > [!NOTE]
-> `obsidian_patch_note` mērķi pieņem `targetType` vērtību `heading | block | frontmatter`
-> un `operation` vērtību `append | prepend | replace` ar neobligātu
-> `createTargetIfMissing`. Četri `obsidian_sync_*` rīki sazinās ar lokālo sinhronizācijas
-> serveri (pēc noklusējuma `http://127.0.0.1:27781`), un tiem ir nepieciešama sinhronizācijas pilnvara.
+> `obsidian_patch_note` mērķi pieņem `targetType` no `heading | block | frontmatter` un `operation` no `append | prepend | replace` ar izvēles `createTargetIfMissing`. Četri `obsidian_sync_*` rīki sazinās ar vietējo sinhronizācijas serveri (pēc noklusējuma `http://127.0.0.1:27781` ) un pieprasa sinhronizācijas pilnvaru.
 
-### Tvērumi
+### Darbības jomas
 
-Lasīšanas rīkiem ir nepieciešams `read:obsidian`; rakstīšanas rīkiem ir nepieciešams `write:obsidian`. Piemērošana
-ir identiska Notion — to apstrādā `withScopeEnforcement()` failā
-`open-sse/mcp-server/server.ts`, un tā tiek aktivizēta ar `OMNIROUTE_MCP_ENFORCE_SCOPES=true`; atļautie
-tvērumi tiek iegūti no `OMNIROUTE_MCP_SCOPES` vai API atslēgas tvēruma konteksta. Skatiet
-[MCP-SERVER.md](./MCP-SERVER.md).
+Lasīšanas rīkiem nepieciešams `read:obsidian`; rakstīšanas rīkiem ir nepieciešams `write:obsidian`. Izpilde ir identiska Notion — ko apstrādā `withScopeEnforcement()` `open-sse/mcp-server/server.ts`, ar `OMNIROUTE_MCP_ENFORCE_SCOPES=true` vārtiem un piespiedu kārtā HTTP/SSE zvanītājiem, kuru API atslēgai nav `manage`/`admin`, ar atļautajiem tvērumiem, kas iegūti no `OMNIROUTE_MCP_SCOPES` vai API atslēgas tvēruma konteksta. Skatiet [MCP-SERVER.md](./MCP-SERVER.md).
 
 ## Galapunkti
 

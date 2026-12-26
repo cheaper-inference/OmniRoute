@@ -4,310 +4,298 @@
 
 ---
 
-> **Utolsó frissítés:** 2026-08-28 — v3.8.51
-> Egyszerűsített kiadási folyamat, amely Claude Code-képességeket használ az automatizáláshoz.
+> Áramvonalas kiadási folyamat, amely kihasználja Claude Code készségeit az automatizáláshoz.
 >
-> **Tartsd zölden a várólistát/ágat a kiadások között:** lásd: [RELEASE_GREEN.md](./RELEASE_GREEN.md)
-> (`/green-prs` család + `npm run check:release-green` + `/babysit` + éjszakai futtatás). Ennek rendszeres futtatása
-> — különösen **ezen ellenőrzőlista előtt** — biztosítja, hogy a kiadási PR zöld állapotból induljon.
+> **A queue/branch zöld legyen a kiadások között:** lásd: [RELEASE_GREEN.md](./RELEASE_GREEN.md) (`/green-prs` család + `npm run check:release-green` + `/babysit` + nightly). Futás ezt időszakosan — és különösen** előtt** ez a — ellenőrzőlista zöldre váltja a PR kiadást.
 
 ## Röviden
 
 ```bash
-# 1. Verzió növelése + CHANGELOG előállítása (képesség)
+# 1. Verzió növelése + CHANGELOG generálása (készség)
 /version-bump-cc patch    # vagy minor/major
 
-# 2. Minőségi ellenőrzés helyi futtatása
+# 2. Minőségi ellenőrzések helyi futtatása
 npm run check              # lintelés + tesztek
-npm run test:coverage      # teljes lefedettségi küszöb (60/60/60/60)
+npm run test:coverage      # teljes lefedettségi ellenőrzés (60/60/60/60)
 
-# 3. Build és füstteszt
+# 3. Build és smoke teszt
 npm run build
 npm run test:e2e           # opcionális, de ajánlott
 
-# 4. Kiadás előállítása (képesség)
+# 4. Kiadás generálása (készség)
 /generate-release-cc
 
-# 5. Telepítés (képesség)
+# 5. Telepítés (készség)
 /deploy-vps-both-cc        # vagy akamai-cc / local-cc
 
-# 6. Kiadási bizonyítékok rögzítése (képesség)
+# 6. Kiadási bizonyítékok rögzítése (készség)
 /capture-release-evidences-cc
 ```
 
-## npm Trusted Publishing (v3.8.51 óta alapértelmezett) — kérésre előkészített, tartalékként közvetlen
+## npm Trusted Publishing (alapértelmezett a 3.8.51-es verzió óta) — kérésre, közvetlenül tartalékként
 
-Az `npm-publish.yml` alapértelmezés szerint az **npm Trusted Publishing (OIDC)** használatával tesz közzé: a
-`stage-npm` feladat (GitHub által üzemeltetett környezetben) a GitHub id-tokenjét egy rövid élettartamú npm
-hitelesítő adatra cseréli az adott futtatáshoz — nincs hosszú élettartamú npm-token a tároló titkos adatai között, nincs 2FA-kérés, és származási igazolás is csatolva van.
-Ez az npm által engedélyezett megkerülési mód most, hogy a 2FA-t kihagyó tokeneket fokozatosan kivezetik;
-visszaállítja a projekt v3.8.48-ig használt teljesen automatikus folyamatát, miközben megtartja a
-WS1.3 garanciáját (egy kiszivárgott token önmagában nem tud közzétenni — mivel nincs token).
+`npm-publish.yml` keresztül publikálja** npm Trusted Publishing (OIDC)** alapértelmezés szerint: a `stage-npm` job (github-hosted) kicseréli GitHub id-tokenjét egy rövid élettartamú npm hitelesítő adatra az adott futáshoz. — nincs hosszú életű npm token a lerakattitkokban, nincs 2FA prompt, származás csatolva. Ez a bypass npm szankció most, amikor a 2FA-t kihagyó tokeneket visszavonják; visszaállítja a projekt teljesen automatikus folyamatát a v3.8.48-ig, miközben megtartja a WS1.3 garanciát (a kiszivárgott token nem tud egyedül közzétenni — nincs token).
 
-**Egyszeri beállítás (tulajdonos):** npmjs.com → `omniroute` csomag → Settings → _Trusted
-Publisher_ → GitHub: tulajdonos `diegosouzapw`, tároló `OmniRoute`, munkafolyamat `npm-publish.yml`
-(környezet: nincs). Amíg ez nincs beállítva, az automatikus lépés `ENEEDAUTH` hibával meghiúsul:
-indítsd újra `publish_mode=staged` (lásd alább) vagy `direct` értékkel.
+**Egyszeri beállítás (tulajdonos):** npmjs.com → csomag `omniroute` → Beállítások → _Trusted Publisher_ → GitHub: tulajdonos `diegosouzapw`, repo `OmniRoute`, munkafolyamat `npm-publish.yml` (környezet: nincs). Amíg ez nem létezik, az automatikus lépés meghiúsul `ENEEDAUTH`: re-dispatch `publish_mode=staged` (lent) vagy `direct` segítségével.
 
-### Előkészített közzététel (kérésre — `publish_mode=staged`)
+Küldje el `npm-publish.yml` a jelölt ref-re `dry_run=true` vel, hogy érvényesítse a tarballját, és telepítse a mátrixot közzététel nélkül. A futtatás összegzése rögzíti a SHA-256.
 
-Az npm-publish munkafolyamat többé nem tesz közzé közvetlenül: elindítja a csomagolt tarballt
-(`check:pack-boot`), majd futtatja az `npm stage publish` parancsot — a pontos bájtok a
-regisztrációs adatbázisban várakoznak, és **nem telepíthetők**, amíg a tulajdonos jóvá nem hagyja őket. Az emberi 2FA-ellenőrzési pont
-a bizonyítás UTÁNRA került, nem elé.
+### Szakaszos közzététel (kérésre — `publish_mode=staged`)
 
-**Tulajdonosi folyamat, miután a munkafolyamat zöldre vált:**
+Az npm-publish munkafolyamat már nem tesz közzé közvetlenül: elindítja a csomagolt tarballt (`check:pack-boot`), majd futtatja `npm stage publish` — parancsot, a pontos bájtok a rendszerleíró adatbázisban vannak parkolva,** nem telepíthető** amíg a tulajdonos jóváhagyja. Az emberi 2FA-kapu a bizonyíték AFTER jára mozdult, nem előtte.
 
-1. `npm stage list omniroute` — keresd meg az előkészítés azonosítóját (a munkafolyamat összefoglalója is megjeleníti).
-2. Ellenőrizd az előkészített bájtokat (ajánlott): `npm stage download <id>`, majd telepítsd a
-   letöltött tarballt egy ideiglenes előtag alá, és indítsd el (az `npm run check:pack-boot` ugyanezt a
-   csomagolás→telepítés→indítás ellenőrzést automatizálja a CI-ben).
-3. `npm stage approve <id>` — a 2FA-kérés MAGA a közzététel. Az `npm stage reject <id>` elveti az előkészítést.
-4. Közzététel utáni védőháló: a közzététel utáni ellenőrző (a v3.8.49 terv WS1.4 része) tiszta
-   konténerben telepíti a közzétett verziót a nyilvános regisztrációs adatbázisból, majd elindítja.
+**A tulajdonosi folyamat a munkafolyamat után zöldre vált:**
 
-**Vészhelyzeti tartalékmegoldás:** a `workflow_dispatch` `publish_mode=direct` beállítással visszaállítja a
-korábbi, azonnali `npm publish` működést (csak akkor használd, ha maga az előkészítés hibásan működik; dokumentáld az okát).
+1. `npm stage list omniroute` — keresse meg a szakaszazonosítót (a munkafolyamat-összefoglalóban is kinyomtatva).
+2. Ellenőrizze a szakaszos bájtokat (ajánlott): `npm stage download <id>`, majd telepítse a letöltött tarballt egy ideiglenes előtagba, és indítsa el (`npm run check:pack-boot` automatizálja ugyanazt a csomagot → install → boot verdict CI ben).
+3. `npm stage approve <id>` — a 2FA prompt IS a közzététel. `npm stage reject <id>` eldobja.
+4. Közzététel utáni hálózat: a közzététel utáni ellenőrző (a v3.8.49-es terv WS1.4-je) telepíti a közzétett verziót a nyilvános nyilvántartásból egy tiszta tárolóba, és elindítja azt.
 
-**Egyszeri megerősítés (tulajdonos, npmjs.com):** állítsd be az `omniroute` Trusted Publisherét
-csak előkészítési módra, hogy egy kiszivárgott, hosszú élettartamú token sehonnan se futtathasson közvetlenül `npm publish`
-parancsot — a CI csak előkészíthet; kizárólag a tulajdonos 2FA-ja engedheti ki a kiadást.
+**Vészhelyzeti tartalék:** `workflow_dispatch` `publish_mode=direct` vel visszaállítja az örökölt azonnali `npm publish` (csak akkor használja, ha maga a staging rosszul működik; jegyezze fel, miért).
 
-**Hibás műtermék esetén követendő eljárás (változatlan):** alapértelmezett első lépésként
-`npm deprecate omniroute@<bad> "<reason> — use <fixed>"` (percek alatt végrehajtható, visszafordítható);
-az `npm unpublish` csak a 72 órás/nincs-függő-csomag időablakon belül használható, és soha nem lehet az első lépés.
-Docker: soha ne írj felül verziócímkét — a visszaállítás a `latest` átirányítása az utolsó megfelelő digestre.
+**Egyszeri keményítés (tulajdonos, npmjs.com):** állítsa be a Trusted Publishert `omniroute` hoz csak szakaszos módban, így a kiszivárgott, hosszú élettartamú token nem `npm publish` közvetlenül bárhonnan, — CI csak színpadképes; csak a tulajdonos 2FA kiadásai.
 
-**Docker Hub `latest` (minden stabil SemVer-közzétételnél kötelező):** a
-`docker-publish` munkafolyamatnak **mind** az `X.Y.Z`, **mind pedig — ha a
-`should-promote-latest.sh` szerint ez a legmagasabb stabil SemVer — a `:latest`
-címkét ugyanahhoz a **digesthez** kell rendelnie. A feladat után: a Hub `latest` digestje megegyezik az új
-SemVer digestjével, és a `last_updated` értéke frissült. Ne hagyd a `:latest` címkét egy régebbi
-builden, miközben a kiadási megjegyzések olyan javításokról szólnak, amelyek csak a gitben találhatók meg. A Compose
-gyorsindítások a `:latest` címkét használják; a GitOps-konfigurációknak továbbra is az `X.Y.Z` verziót kell rögzíteniük. Lásd:
-[Docker kiadási csatornák](../guides/DOCKER_GUIDE.md#release-channels) és #10317.
+**Törött műtárgy-játékkönyv (változatlan):** `npm deprecate omniroute@<bad> "<reason> — use <fixed>"` mint alapértelmezett reflex (perc, megfordítható); `npm unpublish` csak a 72h/no-dependents ablakon belül, és soha nem az első lépésként. Docker: soha ne írjon át verziócímkét. — rollback `latest` az utolsó jó kivonathoz irányítja.
 
-## Gyorsított hotfix-sáv (`hotfix` címke)
+**Docker Hub `latest` (minden stabil SemVer közzétételhez szükséges):** a `docker-publish` munkafolyamatnak címkéznie kell** mindkét** `X.Y.Z` és ha `should-promote-latest.sh` egyetért, ez a legmagasabb stabil SemVer, `:latest` a** ugyanaz az emésztés** . A feladat elvégzése után: A Hub `latest` kivonat megegyezik az új SemVer kivonattal, és `last_updated` áthelyezve. Ne hagyja `:latest` egy régebbi builden, miközben a kiadási megjegyzések csak a git-en létező javításokról beszélnek. Gyorsindítások összeállítása használja `:latest`; GitOps folyamatosan rögzítenie kell `X.Y.Z`. Lásd [Docker kiadási csatornák](../guides/DOCKER_GUIDE.md#release-channels) és #10317.
 
-A `hotfix` címkével ellátott PR kihagyja a nagy CI-mátrixot (9 részre osztott E2E, lefedettségi ratchet,
+**Docker Hub szervezeti adattár (`cheaperinference/omniroute`):** Docker Hub nem tud áthelyezni egy adattárat a névterek között, ezért `diegosouzapw/omniroute` megőrzi lehívási előzményeit és minden kiadást, a `docker-publish` `mirror-org-dockerhub` feladata pedig minden egyes kiadott verziót (és előléptetéskor `:latest` ) átmásolja a `ghcr.io/cheaper-inference/omniroute` ból a szervezeti lerakatba. Szüksége van a `DOCKERHUB_ORG_USERNAME` / `DOCKERHUB_ORG_TOKEN` titkaira; nélkülük a feladat zöld marad, a "Docker Hub org mirror kihagyva" figyelmeztetéssel, és a többi registry normálisan publikál. A kiadott verzió későbbi közzétételéhez futtassa** Műveletek → Docker kép tükrözése a Docker Hub org-hoz → Munkafolyamat futtatása** `version=X.Y.Z` vel (és `promote_latest` a legmagasabb stabil verziónál): a meglévő képeket másolja, nincs újraépítés. Ennek a tárháznak Docker hub áttekintése kézzel van beállítva: az azt szerkesztõ API elutasítja a szervezeti hozzáférési tokeneket. Illessze be a `deploy/dockerhub/README.md` tartalmát, ugyanazt a fájlt, amelyet a közzétételi munkafolyamat küld a `diegosouzapw/omniroute` nek.
+
+Ugyanez a munkafolyamat minden kiadást a `ghcr.io/diegosouzapw/omniroute` örökölt GHCR csomagba másol 2027-06-30-ig, így a még mindig hozzá rögzített telepítések folyamatosan frissülnek; indexe "mozgatott `ghcr.io/cheaper-inference/omniroute`" leírást tartalmaz. Szüksége van a `GHCR_LEGACY_TOKEN` secret-re (a `diegosouzapw` klasszikus személyes hozzáférési tokenje a `write:packages`); enélkül a feladat kihagyja a "Régi GHCR tükör kihagyva" figyelmeztetéssel.
+
+### Jelölt kép egy fagyasztott kiadáshoz
+
+`docker-publish` átugorja a leküldéseket egy kiadási ágra, ha az már nem lesz az alapértelmezett ág. A címkézés előtt futtassa manuálisan**Docker jelölt kép** `ref` vel a fagyasztott kiadási ágra vagy a teljes véglegesítés SHA re állítva. A munkafolyamat összeállítja a képet, ellenőrzi a bejelentkezést és a jelszót, és alapértelmezés szerint 3 napos futtatású melléktermékként tartja meg a képet anélkül, hogy közzé tenné.
+
+### DigitalOcean Marketplace kép
+
+Amint a munkafolyamat eléri az alapértelmezett ágat, a [DigitalOcean Marketplace képfájl munkafolyamata](../../.github/workflows/digitalocean-marketplace.yml) sikeres lesz** Közzététel a Docker Hub-on** fuss egy stabil címkére. A `DO_MARKETPLACE_AUTO` lerakatváltozó alapértelmezés szerint csak kézi elküldést végez, ha nincs beállítva vagy `off`. Használja `build` a pillanatfelvételhez és HTTPS -füstteszthez, vagy `submit` a tesztelt pillanatkép elküldéséhez felülvizsgálatra. Az automatikus futtatás kihagyja a meglévő pillanatképekkel rendelkező verziókat.
+
+Kézzel küldje el a kiadási verzióval az újraépítéshez. Az alapértelmezett `submit=false` épít és füstöl; `submit=true` is benyújtja. Mindkét aktiválási szabályhoz egyező kivonatok szükségesek a kiadási címkéhez és `cheaperinference/omniroute:latest`. Tekintse meg a [képkészletet](../../deploy/digitalocean/README.md) a hitelesítő adatokért és a lista ellenőrzéséért.
+
+## Gyorsított hotfix-folyamat (`hotfix` címke)
+
+A `hotfix` címkével ellátott PR kihagyja a nagy CI-mátrixot (9 részre osztott E2E, lefedettségi küszöbkövetés,
 quality-gate, quality-extended), és megtartja a gyors, nagy jelértékű ellenőrzéseket: build,
-egységteszt-részek, integrációs tesztek, vitest, lint/typecheck, docs-sync, `check:pack-artifact`,
-valamint a tarball indulási füsttesztje (`check:pack-boot`). Cél: zöld állapot ≤15 perc alatt a ~33 perc helyett.
+egységteszt-részek, integrációs tesztek, vitest, lint/típusellenőrzés, docs-sync, `check:pack-artifact`,
+valamint a tarball indulási füsttesztje (`check:pack-boot`). Cél: zöld eredmény ≤15 perc alatt a ~33 perc helyett.
 
-**Belépési szabályzat — mind a négy feltétel kötelező (a Chromium/VS Code/Node vészhelyzeti sávjai alapján):**
+**Belépési szabályzat — mind a négy feltétel kötelező (a Chromium/VS Code/Node vészhelyzeti folyamatai alapján):**
 
-1. **Súlyosság**: a produkciós rendszer működésképtelen — egy közzétett artifact induláskor összeomlik / biztonsági javítás szükséges / a kiadás minden felhasználója érintett. A „fontos” nem egyenlő a „működésképtelennel”.
-2. **Jogosultság**: kizárólag a repository tulajdonosa alkalmazhatja a `hotfix` címkét. A címke MAGA a jóváhagyás — kampány-PR-en soha nem alkalmazható saját kezdeményezésre.
-3. **Bizonyíték**: a PR törzse hivatkozik az előző, teljesen zöld nagy futtatásra (arra a tesztcsomagra, amelyet a kihagyott jobok újra ellenőriznének), valamint a javítás saját, előbb sikertelen, majd sikeres tesztjére.
-4. **Hatókör**: kizárólag cherry-pick — csak a minimális javítás, refaktorálás és kapcsolódó extra módosítások nélkül.
+1. **Súlyosság**: a produkciós rendszer nem működik — egy közzétett artefaktum induláskor összeomlik / egy
+   biztonsági javításról van szó / a kiadás minden felhasználója érintett. A „fontos” nem jelenti azt, hogy „nem működik”.
+2. **Jogosultság**: kizárólag a repository tulajdonosa alkalmazhatja a `hotfix` címkét. A címke MAGA
+   a jóváhagyás — kampány-PR esetén soha nem alkalmazható saját hatáskörben.
+3. **Bizonyíték**: a PR törzse hivatkozik az előző, teljesen zöld nagy futtatásra (arra a tesztcsomagra, amelyet
+   a kihagyott feladatok újra ellenőriznének), valamint a javítás saját, előbb sikertelen, majd sikeres tesztjére.
+4. **Hatókör**: kizárólag cherry-pick — a minimális javítás, refaktorálás és kapcsolódó mellékes módosítások nélkül.
 
-A kihagyott lefedettségi/ratchet felületet a release ágon következő teljes futtatás újra ellenőrzi (folyamatosan zöld release) — a sáv csak a VÁRAKOZÁST hagyja ki, az ellenőrzést soha.
-A kizárólag teszteket érintő diffek (minden fájl a `tests/` alatt, egyik sem a `tests/e2e/` alatt) automatikusan kihagyják az E2E-mátrixot, címke nélkül is.
+A kihagyott lefedettségi/küszöbkövetési felületet a release ágon következő teljes futtatás
+újra ellenőrzi (folyamatosan zöld release) — a folyamat csak a VÁRAKOZÁST hagyja ki, az ellenőrzést soha.
+A csak teszteket érintő módosítások (minden fájl a `tests/` alatt, egy sem a `tests/e2e/` alatt)
+automatikusan, címke nélkül is kihagyják az E2E-mátrixot.
 
 ## Részletes ellenőrzőlista
 
-### Kiadás előtt
+### Megjelenés előtt
 
-- [ ] A kiadáshoz szánt összes PR be van olvasztva a `release/vX.Y.0` ágba
-- [ ] Az ehhez a verzióhoz tartozó összes nyitott Linear-/issue-elem le van zárva, vagy át van helyezve a következő mérföldkőhöz
-- [ ] A CI zöld a `release/vX.Y.0` ágon
+- [ ] Az erre a kiadásra megcélzott összes PRs egyesül a `release/vX.Y.0`-vel
+- [ ] Ennél a verziónál az összes nyitott Linear/issue elem be van zárva, vagy a következő mérföldkőhöz került
+- [ ] CI zöld a `release/vX.Y.0` ágon
 - [ ] Nincsenek `TODO(release)` jelölők a kódban: `grep -r "TODO(release)" src/ open-sse/`
-- [ ] A Docker alap-image naprakész (jelenleg `node:24.15.0-trixie-slim`)
+- [ ] Docker `runtime-os` alapkép naprakész (jelenleg `cgr.dev/chainguard/wolfi-base:latest@sha256:cc7d4006ee760d035bbfb8475cabbed324d2ee400bfce8972742a318608d31fd`)
 
 ### Verzió és változásnapló
 
-- [ ] Futtasd a `/version-bump-cc <patch|minor|major>` parancsot (Claude Code skill)
-  - Frissíti a verziót a `package.json` és az `electron/package.json` fájlban
-  - Újragenerálja a `CHANGELOG.md` fájlt az utolsó címke óta létrejött git commitokból
-  - Frissíti a README.md jelvényeit
-- [ ] Manuálisan ellenőrizd a CHANGELOG.md fájlt, és szükség esetén tisztázd a commitüzeneteket
-- [ ] Győződj meg arról, hogy a `CHANGELOG.md` legújabb semver-szakasza megegyezik a `package.json` verziójával
-- [ ] A `## [Unreleased]` maradjon a változásnapló első szakasza a közelgő munkák számára
-- [ ] Frissítsd a `docs/openapi.yaml` fájlt → az `info.version` értékének meg kell egyeznie a `package.json` verziójával
+- [ ] `/version-bump-cc <patch|minor|major>` futtatása (Claude kód készség)
+  - Dudorok `package.json`, `electron/package.json`
+  - Újragenerálja `CHANGELOG.md` az utolsó címke óta végrehajtott git-commitokból
+  - Frissíti README.md jelvényeket
+- [ ] Manuálisan tekintse át CHANGELOG.md, és szükség esetén tisztítsa meg a véglegesítési üzeneteket
+- [ ] Győződjön meg arról, hogy a `CHANGELOG.md` legújabb semver része megegyezik `package.json` verzióval
+- [ ] `## [Unreleased]` legyen az első változásnapló-szakasz a következő munkákhoz
+- [ ] `docs/openapi.yaml` → frissítése `info.version` meg kell egyeznie `package.json` verzióval
 
-### Kódminőség
+### Kód minősége
 
-- [ ] `npm run lint` — 0 hiba (a figyelmeztetések már korábban is léteztek)
-- [ ] `npm run typecheck:core` — hibamentes
-- [ ] `npm run typecheck:noimplicit:core` — hibamentes (szigorú)
-- [ ] `npm run check:cycles` — nincs körkörös függőség
-- [ ] `npm run check:any-budget:t11` — a kereten belül
-- [ ] `npm run check:route-validation:t06` — hibamentes
-- [ ] `npm run check:node-runtime` — a támogatott futtatókörnyezet alsó korlátja teljesül (`>=22.22.2 <23`, `>=24.0.0 <27`, a `src/shared/utils/nodeRuntimeSupport.ts` fájlban lévő `SUPPORTED_NODE_RANGE` szerint; összhangban a `package.json` `engines` mezőjével)
+- [ ] `npm run lint` — 0 hiba (a figyelmeztetések már léteznek)
+- [ ] `npm run typecheck:core` — tiszta
+- [ ] `npm run typecheck:noimplicit:core` — tiszta (szigorú)
+- [ ] `npm run check:cycles:ratchet` — a fagyott `metrics.cycles` mennyezeten belül (a csupasz `check:cycles` minden ciklusban 1-es kilép, #15281)
+- [ ] `npm run check:any-budget:t11` — a költségvetésen belül
+- [ ] `npm run check:route-validation:t06` — tiszta
+- [ ] `npm run check:node-runtime` — támogatott futásidejű padlószint met (`>=22.22.2 <23`, `>=24.0.0 <27`, `SUPPORTED_NODE_RANGE` enként `src/shared/utils/nodeRuntimeSupport.ts` ben ; `package.json` `engines` hoz igazítva )
 
 ### Tesztelés
 
-- [ ] `npm run test:unit` — sikeres
-- [ ] `npm run test:vitest` — sikeres (MCP-szerver, autoCombo, cache)
-- [ ] `npm run test:coverage` — a 60/60/60/60 küszöb teljesül (utasítások/sorok/függvények/elágazások)
-- [ ] `npm run test:integration` — sikeres (ha a módosítások érintik a DB-t / handlereket)
-- [ ] `npm run test:combo:matrix` — sikeres (kombinációs stratégiák mátrixa: determinisztikusan igazolja mind a 19 nyilvános útválasztási stratégia kiválasztási döntéseit; a kombinációs útválasztás, a stratégiafeloldás vagy a tartaléklogika módosításakor futtatandó)
-- [ ] `RUN_COMBO_LIVE=1 npm run test:combo:live` — **opcionális/manuális** (kapuval védett, valódi upstreamet használó füstteszt; csak olvasható DB-pillanatképet tölt be a `root@192.168.0.15` VPS-ről; valódi szolgáltatókat hív meg, krediteket használ; CI-ben soha nem fut; a kapu nélkül szabályosan kimarad)
-- [ ] `npm run test:combo:live:vps` — **opcionális/manuális** (3. fázisú élő VPS-füstteszt: 7 HTTP-forgatókönyv az élő `.15` szerver ellen, közvetlen Node ESM használatával; `ssh root@192.168.0.15` szükséges; kizárólag `__live_test__*` kombinációkat hoz létre és töröl; valódi szolgáltatókat hív meg; CI-ben soha nem fut)
-- [ ] `npm run test:e2e` — sikeres (UI-módosítások)
-- [ ] `npm run test:protocols:e2e` — sikeres (MCP-/A2A-módosítások)
-- [ ] `npm run test:ecosystem` — sikeres
+- [ ] `npm run test:unit` — pass
+- [ ] `npm run test:vitest` — pass (MCP szerver, autoCombo, gyorsítótár)
+- [ ] `npm run test:coverage` — kapu 60/60/60/60 elégedett (statements/lines/functions/branches)
+- [ ] `npm run test:integration` — pass (ha változik, érintse meg DB / kezelőket)
+- [ ] `npm run test:combo:matrix` — pass (kombinált stratégiai mátrix: determinisztikusan bizonyítja mind a 22 nyilvános útválasztási stratégia kiválasztási döntését; fut, ha megérinti a kombinált útválasztást, a stratégiafeloldást vagy a tartalék logikát)
+- [ ] `RUN_COMBO_LIVE=1 npm run test:combo:live` —**optional/manual** (kapuzott valós felfelé irányuló füst; csak olvasható DB pillanatképet készít VPS `root@192.168.0.15` ről; valódi szolgáltatókat talál, krediteket fizet; soha nem fut CI-ben; tisztán kihagyja a kaput)
+- [ ] `npm run test:combo:live:vps` —**optional/manual** (Phase-3 VPS live smoke: 7 HTTP forgatókönyv az élő `.15` szerver ellen sima Node ESM keresztül; `ssh root@192.168.0.15` szükséges; creates/deletes csak `__live_test__*` kombók; valódi szolgáltatókat talál; soha nem fut CI-ben)
+- [ ] `npm run test:e2e` — pass (UI változások)
+- [ ] `npm run test:protocols:e2e` — pass (MCP/A2A változások)
+- [ ] `npm run test:ecosystem` — pass
 
-### Hookok (Husky által ellenőrizve)
+### Horgok (Husky hitelesített)
 
-A Husky hookok a `.husky/` könyvtárban találhatók, és automatikusan lefutnak a git műveletek során.
+A Husky hookok `.husky/` -ban élnek, és automatikusan futnak a git műveleteken.
 
-- **pre-commit:** `npx lint-staged + node scripts/check/check-docs-sync.mjs + npm run check:any-budget:t11`
-- **pre-push:** gyors, determinisztikus ellenőrzések — `npm run check:any-budget:t11 && npm run check:tracked-artifacts` (aktiválva: 2026-06-13). Szándékosan nem tartalmazza a `test:unit` tesztet (lassú; a CI `test-unit` jobja lefedi).
-  - A release ágak pusholása előtt manuálisan futtasd az `npm run test:unit` parancsot.
+- **előzetes lekötés:** `npx lint-staged + node scripts/check/check-docs-sync.mjs + npm run check:any-budget:t11`
+- **előnyomás:** gyors determinisztikus kapuk — `npm run check:any-budget:t11 && npm run check:tracked-artifacts` (aktiválva 2026-06-13). Szándékosan kizárja `test:unit` (lassú; lefedi a CI `test-unit` feladat).
+  - Futtassa manuálisan `npm run test:unit` mielőtt megnyomná a kioldóágakat.
 
-Ha egy hook sikertelen: javítsd a kiváltó problémát, és ne kerüld meg a `--no-verify` használatával.
+Ha egy horog meghibásodik: javítsa ki a mögöttes problémát, ne hagyja ki `--no-verify`-val.
 
-### Conventional Commits
+### Hagyományos kötelezettségek
 
-Minden kiadásba kerülő commitnak a `type(scope): subject` formátumot kell követnie.
+Minden kiadáshoz kötött véglegesítésnek `type(scope): subject` formátumot kell követnie.
 
 **Érvényes típusok:** `feat`, `fix`, `refactor`, `docs`, `test`, `chore`, `perf`, `style`, `ci`
 
-**Érvényes hatókörök:** `db`, `sse`, `oauth`, `dashboard`, `api`, `cli`, `docker`, `ci`, `mcp`, `a2a`, `memory`, `skills`, `cloud-agent`, `guardrails`, `compression`, `auto-combo`, `resilience`, `providers`, `executors`, `translator`, `domain`, `authz`
+**Érvényes körök:** `db`, `sse`, `oauth`, `dashboard`, `api`, `cli`, `docker` `authz` `ci`, `mcp`, `a2a`, `memory`, `cloud-agent`, `guardrails`, `compression`, `auto-combo`, `resilience`, `providers` `executors`, `translator` `skills` `domain`
 
-Visszamenőleg nem kompatibilis módosítások: adj hozzá `BREAKING CHANGE:` láblécet vagy `!` jelet a hatókör után (például `feat(api)!: drop /v0`).
+Törőmódosítások: a hatókör után adjon hozzá `BREAKING CHANGE:` láblécet vagy `!` (pl. `feat(api)!: drop /v0`).
 
 ### Dokumentáció
 
-- [ ] Az `npm run check:docs-sync` sikeresen lefut (a pre-commit automatikusan futtatja)
-- [ ] Az `npm run check:docs-all` sikeresen lefut (összesített ellenőrzés: docs-sync + docs-counts + env-doc-sync + deprecated-versions + doc-links)
-- [ ] Az `npm run check:env-doc-sync` 0-s kilépési kóddal fejeződik be — a kód ↔ `.env.example` ↔ `docs/reference/ENVIRONMENT.md` környezeti szerződés konzisztens
-- [ ] Az `npm run check:doc-links` 0-s kilépési kóddal fejeződik be — az átszervezés után nincsenek hibás belső Markdown-hivatkozások
-- [ ] A `docs/architecture/ARCHITECTURE.md` áttekintve a tárolási és futtatókörnyezeti eltérések szempontjából
-- [ ] A `docs/guides/TROUBLESHOOTING.md` áttekintve a környezeti változókat és az üzemeltetést érintő eltérések szempontjából
-- [ ] Ha a `.env.example` megváltozott: a `docs/reference/ENVIRONMENT.md` frissítve
-- [ ] Ha az új funkció felhasználói felülettel rendelkezik: a `docs/guides/USER_GUIDE.md` megemlíti
-- [ ] Ha az új funkció API-val rendelkezik: a `docs/reference/API_REFERENCE.md` és a `docs/openapi.yaml` frissítve
-- [ ] Ha az új funkció egy modul: létezik hozzá külön `docs/<MODULE>.md`
-- [ ] Ha visszafelé nem kompatibilis változás történt: a `docs/guides/TROUBLESHOOTING.md` tartalmaz migrációs megjegyzést
+- [ ] `npm run check:docs-sync` megfelel (automatikus futás előzetes véglegesítéssel)
+- [ ] `npm run check:docs-all` passzol. Tanácsadó `check:deprecated-versions` -je megjelöli a kifejezetten OmniRoute (3.6.x és korábbi) tulajdonított verziókat, és figyelmen kívül hagyja a dátumokat.
+- [ ] `npm run check:env-doc-sync` kilép 0 — kód ↔ `.env.example` ↔ `docs/reference/ENVIRONMENT.md` env szerződés sértetlen
+- [ ] `npm run check:doc-links` kilép 0 — nincs törött belső leárazási hivatkozás a szerkezetátalakítás után
+- [ ] `docs/architecture/ARCHITECTURE.md` értékelte a következőt: storage/runtime drift
+- [ ] `docs/guides/TROUBLESHOOTING.md` felülvizsgálva az env var és a működési drift szempontjából
+- [ ] Ha `.env.example` megváltozott: `docs/reference/ENVIRONMENT.md` frissítve
+- [ ] Ha az új funkciónak van UI: `docs/guides/USER_GUIDE.md` megemlíti
+- [ ] Ha az új funkcióban van API: `docs/reference/API_REFERENCE.md` + `docs/openapi.yaml` frissítve
+- [ ] Ha az új funkció egy modul: létezik dedikált `docs/<MODULE>.md`
+- [ ] Ha megtörik a változást: `docs/guides/TROUBLESHOOTING.md` rendelkezik migrációs megjegyzéssel
 
 ### i18n
 
-- [ ] Az `npm run i18n:check` 0-s kilépési kóddal fejeződik be — a fordítási állapot (`.i18n-state.json`) szinkronban van a forrásdokumentációval (szigorú módban nincsenek eltérő források; az utolsó pillanatban végzett dokumentációs módosítások esetén a figyelmeztetési mód jelzése elfogadható, de címkézés előtt az eredménynek 0-nak kell lennie)
-- [ ] Az `npm run i18n:check-ui-coverage` 0-s kilépési kóddal fejeződik be — minden felhasználóifelület-lokalizáció eléri vagy meghaladja a 80%-os lefedettségi küszöböt
-- [ ] Az `npm run i18n:sync-ui:dry` mind a 42 lokalizációban 0 hiányzó kulcsot jelent
-- [ ] Ha az angol nyelvű forrásdokumentáció megváltozott, címkézés előtt futtasd az `npm run i18n:run` parancsot (ehhez az `.env` fájlban szükséges az `OMNIROUTE_TRANSLATION_API_KEY`)
-- [ ] A fordítási hozzájárulások kisebb változások esetén elhalaszthatók a következő kiadásra (kövesd nyomon a CHANGELOG-ban)
+- [ ] `npm run i18n:check` kilép a 0 — fordítási állapotból (`.i18n-state.json`) a forrásdokumentumokkal szinkronban (szigorú módban nincsenek elsodort források; a figyelmeztetési módra vonatkozó figyelmeztetés elfogadható az utolsó pillanatban végzett dokumentum-javítások esetén, de 0-nak kell lennie a címkézés előtt)
+- [ ] `npm run i18n:check-ui-coverage` 0 — kilép minden UI területről a 80%-os lefedettségi szintnél vagy afölött
+- [ ] `npm run i18n:sync-ui:dry` 0 hiányzó kulcsot jelent mind a 66 célterületen (a `en` forrás kivételével minden területi beállításon)
+- [ ] Ha a forrás angol dokumentumok megváltoztak, futtassa `npm run i18n:run` ( `.env`-ben `OMNIROUTE_TRANSLATION_API_KEY` szükséges) a címkézés előtt
+- [ ] A fordítási hozzájárulások elhalaszthatók a következő kiadásra, ha kisebbek ( CHANGELOG nyelvű szám)
 
 ### Adatbázis-migrációk
 
-- [ ] Ha a `src/lib/db/migrations/` új fájlokat tartalmaz:
+- [ ] Ha `src/lib/db/migrations/` új fájlokat tartalmaz:
   - [ ] Minden migráció idempotens (`CREATE TABLE IF NOT EXISTS` stb.)
-  - [ ] A migrációk tranzakciókba vannak csomagolva
-  - [ ] A számozás helyes (nincsenek hiányok a sorrendben)
-- [ ] Tesztelés friss telepítésen: töröld a `~/.omniroute/omniroute.db` fájlt, majd futtasd az `npm run dev` parancsot
-- [ ] Tesztelés meglévő telepítésen: készíts biztonsági másolatot az adatbázisról, futtasd a migrációt, majd ellenőrizd a sémát
-- [ ] A WAL-fájlok (`-wal`, `-shm`) megfelelően kezelve vannak, ha a migráció újraírja a táblákat
+  - [ ] A tranzakciókba burkolt migrációk
+  - [ ] Helyesen számozott (nincs hézag a sorrendben)
+- [ ] Teszt friss telepítésen: töröld `~/.omniroute/omniroute.db` és futtasd `npm run dev`
+- [ ] Teszt a meglévő telepítésen: DB biztonsági mentése, áttelepítés futtatása, séma ellenőrzése
+- [ ] WAL fájlok (`-wal`, `-shm`) megfelelően kezelhetők , ha a migráció átírja a táblákat
 
-### Szolgáltatókatalógus (Zod által validált)
+### Szolgáltatói katalógus (Zod-validated)
 
-- [ ] A `src/shared/constants/providers.ts` Zod-sémája betöltéskor érvényes
-  - [ ] Minden szolgáltató rendelkezik a kötelező mezőkkel (`id`, `label`, `kind` stb.)
-  - [ ] Az új ingyenes szolgáltatókhoz meg van adva a `freeNote`
-  - [ ] Az OAuth-szolgáltatók `oauthConfig` konfigurációja regisztrálva van a `src/lib/oauth/constants/oauth.ts` fájlban
-- [ ] Ha új szolgáltató lett hozzáadva: a megfelelő végrehajtó megtalálható az `open-sse/executors/` könyvtárban
-- [ ] Ha a formátum nem OpenAI-formátumú: a fordító megtalálható az `open-sse/translator/` könyvtárban
-- [ ] A modellek regisztrálva vannak az `open-sse/config/providerRegistry.ts` fájlban
-- [ ] A `tests/unit/` egységtesztjei lefedik a szolgáltatók osztályozását és az útválasztást
+- [ ] `src/shared/constants/providers.ts` Zod séma a betöltéskor érvényes
+  - [ ] Minden szolgáltató rendelkezik kötelező mezőkkel (`id`, `label`, `kind` stb.)
+  - [ ] `freeNote` biztosított új ingyenes szolgáltatók számára
+  - [ ] OAuth -szolgáltatók `oauthConfig` regisztráltak a `src/lib/oauth/constants/oauth.ts`
+- [ ] Új szolgáltató hozzáadása esetén: a megfelelő végrehajtó `open-sse/executors/`
+- [ ] Ha nem OpenAI formátum: fordító `open-sse/translator/`-ban
+- [ ] A `open-sse/config/providerRegistry.ts` ban regisztrált modellek
+- [ ] `tests/unit/` egységtesztjei kiterjednek a szolgáltatók osztályozására és útválasztására
 
-### Asztali alkalmazás (Electron)
+### Asztali (Electron)
 
-Ha az `electron/` megváltozott:
+Ha `electron/` megváltozott:
 
-- [ ] Az `npm run electron:smoke:packaged` sikeresen lefut
-- [ ] A buildek tesztelve vannak legalább az alábbiak egyikére: `:win`, `:mac`, `:linux`
-- [ ] A kódaláírási tanúsítványok nem jártak le (ha van aláírás)
-- [ ] Az `electron/package.json` verziója megegyezik a gyökérszintű `package.json` verziójával
-- [ ] Automatikus frissítési csatorna mutatója frissítve, ha a kiadás a `stable` csatornára történik
+- [ ] `npm run electron:smoke:packaged` passzol
+- [ ] `:win`, `:mac`, `:linux` legalább egyikére tesztelt buildek
+- [ ] A kód aláíró tanúsítványok nem jártak le (aláírás esetén)
+- [ ] `electron/package.json` verzió megegyezik a gyökér `package.json`
+- [ ] Az automatikus frissítési csatornamutató frissítve, ha `stable`-ra engedi el
 
-### Buildelési elrendezés
+### Építési elrendezés
 
-A repository három különálló kimeneti könyvtárat használ — soha ne keverd össze őket:
+A repository három különálló kimeneti könyvtárat használ — soha ne keverje össze őket:
 
-| Könyvtár  | Rendeltetés                                                     | Verziókövetett?  |
-| --------- | --------------------------------------------------------------- | ---------------- |
-| `src/`    | Alkalmazás forráskódja (TypeScript / TSX)                       | Igen             |
-| `.build/` | Build köztes fájljai — a `next build` kimenete (`distDir`)      | Nem (gitignored) |
-| `dist/`   | Terjeszthető npm-csomag — az `assembleStandalone` állítja össze | Nem (gitignored) |
+| Címtár    | Cél                                                                  | Lánctalpas?        |
+| --------- | -------------------------------------------------------------------- | ------------------ |
+| `src/`    | Alkalmazás forrása (TypeScript / TSX)                                | Igen               |
+| `.build/` | Köztes — `next build` kimenet létrehozása (`distDir`)                | Nem (gitignorálva) |
+| `dist/`   | Szállítható npm — köteg, amelyet `assembleStandalone` állított össze | Nem (gitignorálva) |
 
-> **Üzemeltetői megjegyzés:** a távoli VPS lemezképkönyvtára továbbra is `/usr/lib/node_modules/omniroute/app/`.
-> Csak a repositoryn **belüli** buildkimenet került át (`app/` → `dist/`). A telepítési készségek rsync használatával
-> másolják a `dist/` tartalmát a távoli `app/` könyvtárba — nincs szükség a VPS elérési útjainak módosítására.
+> **Kezelői megjegyzés:** a távoli VPS képkönyvtár `/usr/lib/node_modules/omniroute/app/` marad. Csak a** in-repo** build kimenet áthelyezve (`app/` → `dist/`). A készségek telepítése rsync `dist/` tartalmat a távoli `app/` dir — nem igényel VPS elérési utat.
 
-**Egyszeri buildelési folyamat:**
+**Egyépületes áramlás:**
 
 ```
 npm run build:release
-  └─ rm -rf .build dist          (tisztítás)
-  └─ next build → .build/next/   (köztes fájlok)
-  └─ assembleStandalone          (az önálló csomagot, a statikus és nyilvános fájlokat, valamint a natív komponenseket a dist/ könyvtárba másolja)
-  └─ writes dist/BUILD_SHA       (HEAD őrérték)
+  └─ rm -rf .build dist          (clean)
+  └─ next build → .build/next/   (intermediates)
+  └─ assembleStandalone          (copies standalone + static + public + natives → dist/)
+  └─ writes dist/BUILD_SHA       (HEAD sentinel)
 ```
 
-Telepítéshez NE futtasd az `npm run build`, majd külön az `npm run build:cli` parancsot — használd
-az `npm run build:release` parancsot, amely egyetlen parancsban végez tiszta újrabuildelést és hozza létre az őrértéket.
+NOT futtassa `npm run build` majd egy külön `npm run build:cli` — telepítéséhez használja `npm run build:release` amely egy paranccsal tiszta + sentinel újraépítést végez.
 
-### Műtermék validálása
+### Műtermékek érvényesítése
 
-- [ ] Az `npm run build:release` sikeresen lefut, és a `dist/BUILD_SHA` == `git rev-parse --short HEAD`
-- [ ] Az `npm run check:pack-artifact` tiszta eredményt ad — nincs `app.__qa_backup`, `scripts/scratch`, `package-lock.json` vagy más helyi maradvány
-- [ ] A build után létezik a `dist/server.js`
+- [ ] `npm run build:release` sikerül és `dist/BUILD_SHA` == `git rev-parse --short HEAD`
+- [ ] `npm run check:pack-artifact` tiszta — nincs `app.__qa_backup`, `scripts/scratch`, `package-lock.json` vagy más helyi maradék
+- [ ] `dist/server.js` a build után létezik
+- [ ] Opcionális helyi csomagolt futásidejű füst: `npm run dev:candidate -- validate` után a `npm run dev:candidate -- build` elindítja a csomagolt tarballt egy izolált `DATA_DIR`, és ellenőrzi `/api/health` + `/v1/models` (lásd [a Golden Path közreműködését](CONTRIBUTION_GOLDEN_PATH.md#local-candidate-loop) )
 
 ### Címkézés és kiadás
 
-- [ ] Futtasd a `/generate-release-cc` parancsot (Claude Code-készség):
+- [ ] Futtassa `/generate-release-cc` (Claude kód készség):
   - Létrehozza a `vX.Y.Z` címkét
-  - Feltölti a címkét és az ágat
-  - Létrehozza a GitHub-kiadást a változásnapló tartalmával
-  - Csatolja az Electron-telepítőket (ha elkészültek)
+  - Megnyomja a címkét és az ágat
+  - Megnyitja GitHub kiadást változásnapló törzsével
+  - Rögzíti Electron telepítőket (ha beépítették)
 - [ ] Vagy manuálisan:
   ```bash
-  git tag -a vX.Y.Z -m "Kiadás vX.Y.Z"
+  git tag -a vX.Y.Z -m "Release vX.Y.Z"
   git push origin vX.Y.Z
   gh release create vX.Y.Z --notes-from-tag
   ```
 
 ### Telepítés
 
-A telepítési készségek az egyszerűsített rsync-folyamatot használják — nincs `npm pack`, nincs `npm i -g`:
+A készségek telepítése a könnyű rsync flow használatával — no `npm pack`, no `npm i -g`:
 
-- [ ] Használd a célkörnyezetnek megfelelő telepítési készséget:
+- [ ] Használja a célnak megfelelő telepítési készségeket:
   - `/deploy-vps-local-cc` — helyi VPS (192.168.0.15)
   - `/deploy-vps-akamai-cc` — Akamai VPS (69.164.221.35)
   - `/deploy-vps-both-cc` — mindkettő
-- [ ] Telepítés előtt ellenőrizd, hogy a `dist/BUILD_SHA` == `git rev-parse --short HEAD`
-- [ ] A buildet olyan helyen kell futtatni, ahol a `node_modules` valódi (fő munkapéldány vagy `npm ci` használatával előkészített worktree — NEM szimbolikus hivatkozással csatolt worktree)
-- [ ] A telepített példány gyors ellenőrzése:
-  - Nyisd meg a `/dashboard/health` útvonalat → ellenőrizd, hogy a verziószöveg megegyezik a kiadással
-  - Küldj egy `/v1/chat/completions` kérést egy ismert szolgáltatónak
-  - Ellenőrizd, hogy az `/api/monitoring/health` `CLOSED` állapotú megszakítókat ad vissza
-  - Győződj meg róla, hogy az MCP-átvitelek válaszolnak (`/mcp` HTTP, `/mcp-sse` SSE)
+- [ ] Üzembe helyezés előtt erősítse meg `dist/BUILD_SHA` == `git rev-parse --short HEAD`
+- [ ] A buildnek ott kell futnia, ahol `node_modules` valódi (fő pénztár vagy `npm ci`'d munkafa — NOT szimbolizált munkafa)
+- [ ] Füstvizsgálat telepített példánya:
+  - Nyissa meg a `/dashboard/health` →
+  - Futtasson egy `/v1/chat/completions` kérést egy ismert szolgáltatóval szemben
+  - Ellenőrizze, hogy `/api/monitoring/health` visszaadja-e `CLOSED` megszakítókat
+  - MCP transports válaszának megerősítése (`/mcp` HTTP, `/mcp-sse` SSE)
 
-### Kiadás után
+### Megjelenés után
 
-- [ ] Futtassa a `/capture-release-evidences-cc` parancsot (Claude Code-képesség)
-  - WebP-képernyőképeket/-felvételeket készít az új funkciókról
-  - Csatolja őket a kiadási megjegyzésekhez / blogbejegyzéshez
-- [ ] Frissítse a GitHub Discussions / Discord felületeket a kiadási bejelentéssel
-- [ ] Nyisson mérföldkövet a következő verzióhoz
-- [ ] Kritikus esetben: rögzítse a beszélgetést, vagy tegye közzé a `news.json` fájlban az alkalmazáson belüli szalagcímhez
+- [ ] `/capture-release-evidences-cc` futtatása (Claude kód készség)
+  - WebP screenshots/recordings új funkciókat rögzít
+  - Kiadási megjegyzésekhez/blogbejegyzéshez csatolva
+- [ ] GitHub Discussions / Discord frissítése kiadási bejelentéssel
+- [ ] Nyissa meg a mérföldkövet a következő verzióhoz
+- [ ] Ha kritikus: rögzítse a beszélgetést vagy bejegyzést `news.json` nyelven az alkalmazáson belüli szalaghirdetéshez
 
-### A Radar nyilvános bevezetési ellenőrzőkapuja
+### Radar nyilvános indító kapu
 
-A Radar bejelentése szándékosan `active: false` beállítással lett véglegesítve. Az aktiválás külön
-módosítás, amelyre csak az alábbi elemek mindegyikének igazolása után kerülhet sor:
+A Radar bejelentését szándékosan követték el `active: false`. Az aktiválás egy külön változás, miután minden alábbi tétel igazolt:
 
-- [ ] Az összes egymásra épülő Radar PR egyesítve van, és a release-tip CI sikeresen lefutott
-- [ ] Telepítse és végezzen gyors működési tesztet az OSS Radar-útvonalakon úgy, hogy a `RADAR_ENABLED` alapértelmezés szerint továbbra is ki legyen kapcsolva
-- [ ] Végezzen gyors működési tesztet a `GET /planos`, `/termos`, `/privacidade` és `/reembolso` útvonalakon a megnevezett Radar-gazdagépen
-- [ ] Rögzítse az üzemeltető személyazonosságát/kapcsolattartási adatait/címét, valamint a tulajdonos által jóváhagyott jogi felülvizsgálatot a privát szolgáltatásban
-- [ ] Kizárólag tesztmódban próbálja ki a Stripe Checkout folyamatot és az aláírt webhookot
-- [ ] Próbáljon ki egy titkosított tranzakciós e-mail-kézbesítést a jóváhagyott feladóval/domainnel
-- [ ] Igazolja a biztonsági mentés visszaállítását és egy felügyelt, költségkerettel korlátozott kutatási futtatást
-- [ ] Hagyja jóvá a BRL/PIX felülvizsgálati szabályzatot, mielőtt adományigazolásokat fogadna el
-- [ ] Csak az előző ellenőrzőkapuk teljesítése után engedélyezze a nyilvános Checkout folyamatot, majd aktiválja az új `news.json`-azonosítót
-- [ ] Ellenőrizze, hogy a kezdőlapi szalagcím lokalizált szöveget használ-e, és hogy egy új azonosító ismét megjelenik-e egy régebbi azonosító bezárása után
+- [ ] Az összes egymásra helyezett Radar PRs össze van vonva, és a kioldócsúcs CI zöld színű
+- [ ] Telepítse és ellenőrizze, hogy a radarképernyők alapértelmezés szerint láthatók-e, és a hírcsatorna szinkronizálása tétlen marad a feliratkozásig
+- [ ] Füstölje el `GET /planos`, `/termos`, `/privacidade` és `/reembolso` elnevezést a Radar gazdagépen
+- [ ] Lemezkezelő identity/contact/address és tulajdonos által jóváhagyott jogi felülvizsgálat a magánszolgáltatásban
+- [ ] A Stripe Checkout gyakorlat és az aláírt webhook csak teszt módban használható
+- [ ] Gyakoroljon egy titkosított tranzakciós e-mail kézbesítést a jóváhagyott sender/domain val
+- [ ] Bizonyítsa be a biztonsági mentés visszaállítását és egy felügyelt, költségvetéssel korlátozott kutatási futtatást
+- [ ] Az adományozási bizonyítékok elfogadása előtt hagyja jóvá a BRL/PIX felülvizsgálati szabályzatát
+- [ ] A nyilvános Checkout engedélyezése csak az előző kapuk után, majd az új `news.json` ID aktiválása
+- [ ] Ellenőrizze, hogy a Kezdőlap szalaghirdetés lokalizált másolatot használ-e, és egy új ID újra megjelenik egy régebbi ID elvetése után
 
 ## Beágyazott szolgáltatások füsttesztje (v3.8.4+)
 
@@ -316,22 +304,22 @@ A beágyazott szolgáltatásokat érintő módosításokat tartalmazó kiadások
 ### Indítás friss adatbázissal (észleli a migrációs ütközéseket — a v3.8.4 gyorsjavítása után hozzáadva)
 
 - [ ] `DATA_DIR=$(mktemp -d) npm start &` — várjon 10 másodpercet az indulásra
-- [ ] A `curl -s http://127.0.0.1:20128/api/services/9router/status | jq '.tool'` eredménye `"9router"` (NEM 404, NEM 500). Ez megerősíti, hogy a `071_services.sql` migráció lefutott, és a sor létrejött.
+- [ ] A `curl -s http://127.0.0.1:20128/api/services/9router/status | jq '.tool'` eredménye `"9router"` (NEM 404, NEM 500). Megerősíti, hogy a `071_services.sql` migráció alkalmazva lett, és a sor létrejött.
 - [ ] A `sqlite3 $DATA_DIR/storage.sqlite "PRAGMA table_info(version_manager);" | grep -E "provider_expose|logs_buffer_path|last_sync_at"` 3 sort ad vissza.
 - [ ] A `sqlite3 $DATA_DIR/storage.sqlite "PRAGMA table_info(webhooks);" | grep -E "kind|metadata_encrypted"` 2 sort ad vissza (ellenőrzi, hogy a `070_webhooks_kind_metadata.sql` alkalmazva lett).
 - [ ] A `node --import tsx/esm --test tests/unit/db/no-migration-collisions.test.ts` sikeresen lefut — védelmet nyújt a jövőbeli ütközésekkel szemben.
 
 ### 9Router
 
-- [ ] A `POST /api/services/9router/install` 2 percen belül 200-as választ ad vissza, benne az `installedVersion` értékkel
+- [ ] A `POST /api/services/9router/install` 2 percen belül 200-as választ ad vissza, benne az `installedVersion` mezővel
 - [ ] A `POST /api/services/9router/start` 30 másodpercen belül 200-as választ és `state: "running"` állapotot ad vissza
 - [ ] A `GET /api/services/9router/status` `health: "healthy"` állapotot jelez
-- [ ] A `POST /v1/chat/completions` kérés `"model": "9router/auto/..."` értékkel 200-as választ ad vissza (végpontok közötti útválasztás a 9Routeren keresztül)
+- [ ] A `POST /v1/chat/completions` kérés `"model": "9router/auto/..."` értékkel 200-as választ ad vissza (teljes körű útválasztás a 9Routeren keresztül)
 - [ ] A `GET /dashboard/providers/services/9router/embed/dashboard` megjeleníti a 9Router natív felhasználói felületét a proxyn belül (nem közvetlen `127.0.0.1:port` iframe-ben)
-- [ ] A `POST /api/services/9router/rotate-key` `{ keyRotated: true }` értéket ad vissza, és a szolgáltatás problémamentesen újraindul
+- [ ] A `POST /api/services/9router/rotate-key` `{ keyRotated: true }` választ ad vissza, és a szolgáltatás problémamentesen újraindul
 - [ ] A `POST /api/services/9router/stop` 200-as választ és `state: "stopped"` állapotot ad vissza
-- [ ] A `GET /api/services/9router/logs?tail=50` SSE-adatfolyamot ad vissza, benne egy friss sorokat tartalmazó `snapshot` eseménnyel
-- [ ] A `npm` nélküli PATH környezetben végzett telepítés 500-as választ ad vissza közérthető, veremkövetést nem tartalmazó hibaüzenettel
+- [ ] A `GET /api/services/9router/logs?tail=50` SSE-adatfolyamot ad vissza, amely egy friss sorokat tartalmazó `snapshot` eseményt tartalmaz
+- [ ] A `npm` nélküli PATH környezetben végzett telepítés 500-as választ ad vissza egy felhasználóbarát (veremkiírást nem tartalmazó) hibaüzenettel
 
 ### CLIProxyAPI
 
@@ -345,36 +333,103 @@ A beágyazott szolgáltatásokat érintő módosításokat tartalmazó kiadások
 
 - [ ] A `curl -H "X-Forwarded-For: 1.2.3.4" http://localhost:20128/api/services/9router/start` `403 LOCAL_ONLY` választ ad vissza
 - [ ] A `curl -H "X-Forwarded-For: 1.2.3.4" http://localhost:20128/api/services/cliproxy/start` `403 LOCAL_ONLY` választ ad vissza
-- [ ] Az `/api/services/*` hibaválaszai nem tartalmaznak `err.stack` értéket vagy abszolút fájlútvonalakat
+- [ ] Az `/api/services/*` hibaválaszai nem tartalmaznak `err.stack` értéket vagy abszolút fájlelérési utakat
 
 ## v3.8.0+ ellenőrzések
 
 Bármely v3.8.x kiadás közzététele előtt ellenőrizze ezeket a további elemeket:
 
 - [ ] Az `omniroute --tray` elindul macOS rendszeren (a systray2 telepítve van a `~/.omniroute/runtime/` könyvtárba)
-- [ ] Az `omniroute --tray` elindul Linux rendszeren (DISPLAY szükséges; kulturált hibaüzenet, ha nincs beállítva)
+- [ ] Az `omniroute --tray` elindul Linux rendszeren (DISPLAY szükséges; kulturált hibaüzenet jelenik meg, ha nincs beállítva)
 - [ ] Az `omniroute --tray` elindul Windows rendszeren (PowerShell NotifyIcon, további binárisok nélkül)
-- [ ] Az `omniroute config tray enable` létrehoz egy automatikus indítási bejegyzést; a letiltás eltávolítja azt
-- [ ] Az `npm install -g omniroute@<this-version>` végzetes kilépés nélkül futtatja a postinstall lépést
-- [ ] A frissítési folyamat megtartja az opcionális függőségeket: az `omniroute update --apply` és az automatikus frissítő
-      az `npm install -g … --include=optional` parancsot futtatja, így az `optionalDependencies` függőségei (better-sqlite3,
-      keytar, tls-client, valamint a llmlingua SLM-verem: `@atjsh/llmlingua-2@2.0.5`,
-      `js-tiktoken`) megmaradnak egy frissítés után. Az ultra `modelPath` SLM-szintnek szüksége van továbbá a
-      tinybert modellre, amely az első használatkor automatikusan letöltődik a `${DATA_DIR}/models/llmlingua` könyvtárba. A postinstall
-      (`scripts/build/colocateOptionals.mjs`) ezután az SLM opcionális függőségi lezárását a
-      `dist/node_modules` könyvtárba helyezi, így a worker EGYETLEN `@huggingface/transformers` ^4.2.0
-      példányt old fel — az önálló nyomkövetési csomag csak a transformers csomagot tartalmazza, a dinamikusan importált
-      opcionális függőségeket nem, ezért enélkül a worker a gyökérszintű transformers csomaggal töltené be a llmlingua-2 csomagot,
-      és az SLM-szint észrevétlenül nyitott működésre váltana.
-- [ ] Az `omniroute status` `.env` nélkül is működik (CLI-tokenútvonal, csak visszacsatolási interfészen)
+- [ ] Az `omniroute config tray enable` létrehozza az automatikus indítási bejegyzést; a letiltás eltávolítja azt
+- [ ] Az `npm install -g omniroute@<this-version>` végzetes kilépés nélkül futtatja a telepítés utáni lépést
+- [ ] A frissítési folyamat megőrzi az opcionális függőségeket: az `omniroute update --apply` és az automatikus frissítő
+      az `npm install -g … --include=optional` parancsot futtatja, így az `optionalDependencies` (better-sqlite3,
+      keytar, tls-client és az llmlingua SLM-verem: `@atjsh/llmlingua-2@2.0.5`,
+      `js-tiktoken`) megmarad a frissítés után. Az ultra `modelPath` SLM-szinthez szükség van továbbá a
+      tinybert modellre, amely az első használatkor automatikusan letöltődik a `${DATA_DIR}/models/llmlingua` könyvtárba. A telepítés utáni lépés
+      (`scripts/build/colocateOptionals.mjs`) ezután az SLM opcionális függőségi láncát a
+      `dist/node_modules` könyvtárba helyezi, hogy a feldolgozó EGYETLEN `@huggingface/transformers` ^4.2.0
+      példányt oldjon fel — az önálló nyomkövetési csomag csak a transformers csomagot tartalmazza, a dinamikusan importált
+      opcionális függőségeket nem, ezért enélkül a feldolgozó a gyökér transformers példányával töltené be a llmlingua-2 csomagot,
+      az SLM-szint pedig észrevétlenül tartalék működésre váltana.
+- [ ] Az `omniroute status` `.env` nélkül is működik (CLI-token útvonala, csak loopback)
 - [ ] A `curl http://localhost:20128/api/shutdown` 401-es választ ad vissza (mindig védett útvonal)
-- [ ] A `curl -H "host: evil.com" http://localhost:20128/api/mcp/sse` 401-es választ ad vissza (visszacsatolási védelem)
-- [ ] Az SQLite futtatókörnyezete az első futtatáskor `bundled` értékre oldódik fel (a csomagolt bináris érvényes az adott platformon)
-- [ ] Az SQLite futtatókörnyezete `runtime` értékre vált vissza, ha a `node_modules/better-sqlite3` törölve van
-- [ ] Az intelligens MCP-szűrő tömöríti a `playwright-mcp browser_snapshot` valós kimenetét (≥50%-os csökkentés)
-- [ ] Mind a 10 `skills/omniroute*/SKILL.md` fájl nyilvánosan lekérhető nyers GitHub URL-en keresztül
-- [ ] A bevezető varázsló friss telepítéskor megjeleníti a „Hogyan működik” szintbemutató lépést
-- [ ] A kezdőoldali irányítópult szintlefedettségi widgetje megjeleníti a konfigurált és aktív elemek számát
+- [ ] A `curl -H "host: evil.com" http://localhost:20128/api/mcp/sse` 401-es választ ad vissza (loopback-védelem)
+- [ ] Az SQLite-futtatókörnyezet az első futtatáskor `bundled` értékre oldódik fel (a mellékelt bináris érvényes az adott platformon)
+- [ ] Az SQLite-futtatókörnyezet `runtime` értékre vált vissza, amikor a `node_modules/better-sqlite3` törölve van
+- [ ] Az intelligens MCP-szűrő tömöríti a valódi `playwright-mcp browser_snapshot` kimenetet (≥50%-os csökkentés)
+- [ ] Mind a 10 `skills/omniroute*/SKILL.md` fájl nyilvánosan elérhető nyers GitHub URL-en keresztül
+- [ ] Az első beállításkor a bevezető varázsló megjeleníti a „Hogyan működik” szintbemutató lépést
+- [ ] A kezdőoldali irányítópult szintlefedettségi vezérlője megjeleníti a konfigurált/aktív darabszámokat
+
+---
+
+## 3.9.0 LTS vágás (3.8.58-ban gyakorolva)
+
+A v3.8.59 után a következő verzió a 3.9.0, és a csúcsa két hosszú életű ágból áll: `stable/v3` (a v3 LTS vonal, npm `latest`) és `develop` (v4, 4.0.0-ra, npm `nightly`). A branch/channel modell, az előremenő port és a címkék [RELEASE_STRATEGY.md](./RELEASE_STRATEGY.md) formátumban vannak; a terv a [ROADMAP](../../ROADMAP.md) ban van (3. fázis). A vágás egyszer fut; A 3.8.58 végétől a végéig elpróbálja egy villán, a 3.8.59 pedig a [GO/NO-GO ellenőrzőlistával](./LTS_GO_NO_GO.md) zárja le.
+
+### Száraz futás (csak olvasható, bármikor biztonságos)
+
+```bash
+npm run release:dry-run-lts-cut                       # the real cut: 3.9.0 from HEAD, previous tag v3.8.59
+npm run release:dry-run-lts-cut -- --from <3.9.0-tip> # pin the source commit
+```
+
+`scripts/release/dry-run-lts-cut.mjs` nem hajt végre semmit: beolvassa a git-et és `gh`, és kiírja a teljes szekvenciát — előfeltételek (forrás feloldja, a forrástár teljes előzményekkel rendelkezik — sekély klón nem tudja lenyomni `stable/v3`, a fogadó oldal elutasítja a csomagot az első beoltott szülőnél, így a teljes klónból kivágva a teljes — vagy a `git fetch --unshallow origin` verzió létezik először `package.json` probléma nyitott, nincs `Release branch not green` `release-freeze` egy meglévő kiadási ágon — egy nem létező ág jelent `?` ismeretlen, soha nem zöld — omni-queue a PRs kiadáshoz érkezik (G11: `config/merge-queue/config.json` érvényes, `bases` kezeli a kiadási ágat, `mode` `live`, címkéje létezik), a `release/*` -pusz és törlés továbbra is blokkolja a `stable/v3`, és a törlést `develop` még nem létezik), a két elágazási lépés, amelyek alvó munkafolyamat-indítók és `if:` feltételek igazra váltanak (és amelyek egy lerakatváltozó által zárva maradnak, vagy a kanonikus lerakathoz vannak rögzítve), a várt dist-tag (`latest` → 3.9.0, `next` és `nightly` üres) és a rollback. Kilépés a következőből: `0` = `RESULT: READY`, `1` = a blokkolási előfeltétel nem sikerült (`✗`), `2` = használati hiba. `--advisory <id,...>` leminősíti a csekket figyelmeztetéssé (`!`) anélkül, hogy elrejtené.
+
+Futtassa az igazi vágást a szárazon, amíg a 3.9.0 kioldó fagyasztás még nyitva van — az ágak a címke után jönnek létre, mielőtt a 12c fázis feloldja a fagyasztást.
+
+### 3.8.58 próba (csak villánál)
+
+```bash
+# 1. Dry-run on the current tip with rehearsal parameters
+npm run release:dry-run-lts-cut -- --target-version 3.8.58 --previous-tag v3.8.57 \
+  --advisory freeze,base-green
+
+# 2. Execute against a FORK remote (origin, or any remote whose URL is the canonical
+#    repository, is refused; every step asks for confirmation on the terminal)
+git remote add rehearsal https://github.com/<you>/OmniRoute.git
+node scripts/release/dry-run-lts-cut.mjs --execute --remote rehearsal \
+  --target-version 3.8.58 --previous-tag v3.8.57 --advisory freeze,base-green
+
+# 3. Exercise the dormant workflows in the fork (workflow_dispatch where the dry-run
+#    reports a canonical-repository pin), then roll back
+node scripts/release/dry-run-lts-cut.mjs --execute --rollback --remote rehearsal \
+  --target-version 3.8.58 --previous-tag v3.8.57 --advisory freeze,base-green
+```
+
+A fejlesztési bump commit git plumbing segítségével épül fel (nem érinti a működő fát), és ugyanazt az öt fájlt bumpolja ciklusnyitott véglegesítésként: `package.json`, `open-sse/package.json`, `electron/package.json`, `package-lock.json` és `docs/openapi.yaml`. A `[4.0.0]` CHANGELOG szakasz és i18n tükrei `develop` utólag, az első PR előtt nyílnak meg. A szkript — nem változik.
+
+### PR előnézeti műtermék (egyszer építeni, ugyanazokat a bájtokat hirdetni)
+
+`.github/workflows/preview-artifact.yml` egy termelési tarballt épít egy PR fejből, és érvényesíti azt a pontos összeállítást (#8084 szelet (a)). Csak azonos adattár PRs ; semmit sem publikálnak.
+
+```bash
+gh workflow run preview-artifact.yml -f pr_number=<N>   # or add the `preview-artifact` label
+gh run download <run-id> --name preview-artifact-pr<N>-<sha7> --dir preview
+cd preview && sha256sum -c SHA256SUMS
+gh attestation verify omniroute-*.tgz --repo cheaper-inference/OmniRoute
+npm install -g ./omniroute-*.tgz                          # preview install
+```
+
+A futás végrehajtja `npm ci`, `npm run build:release`, `npm run check:pack-artifact`, becsomagolja a tarballt, lefuttatja `npm run check:pack-boot` (hamis titkok, efemer adatkönyvtár), újracsomagolja és meghiúsul, hacsak nem azonos a kivonat, majd rögzíti `artifact-identity.json` (head SHA, base SHA, lockfile build, no policy, de platform ABI, — `scripts/release/artifact-identity.mjs`), és külön munkakörben tanúsítja a tarballt. Az előnézet népszerűsítése a tarball telepítését jelenti: soha ne építsd újra forrásból.
+
+### A vágás (3.9.0, GO után)
+
+1. GO rögzítve a [LTS_GO_NO_GO.md fájlban](./LTS_GO_NO_GO.md).
+2. `npm run release:dry-run-lts-cut -- --from v3.9.0` nyomtat `RESULT: READY`.
+3. Kézzel hozza létre az ágakat `origin` szárazon futtatott — parancsokkal, a szkript nem hajlandó leküldeni a `origin`. Egy áttekintett fejlesztési commit újrafelhasználásához először futtassa le a `--execute` próbát a 3.9.0-s csúcson a villájával szemben; kiírja mind SHAs, és ugyanazokat a véglegesítéseket lehet tolni:
+
+   ```bash
+   git push origin <stable-sha>:refs/heads/stable/v3 <develop-sha>:refs/heads/develop
+   ```
+
+4. Védje meg `stable/v3` és `develop` (a szabálykészletek + összevonási sorát), mielőtt az első PR megérkezne.
+5. Az alvó munkafolyamatok az ágak létezésétől függően kapcsolnak be: `forward-port.yml` (push to `stable/v3`), `validate-stable-pr.yml` (PRs to `stable/v3`) és `nightly-v4-build.yml` (építi `develop`). Élőbe lépés előtt állítsa be a `secrets.FORWARD_PORT_TOKEN` adattár titkát (így CI PRs előremenő porton fut); az éjszakai közzététel mindaddig kikapcsolva marad, amíg a tulajdonos a `vars.NIGHTLY_PUBLISH` adattárváltozót `true` értékre nem állítja, és az npm Trusted Publishing elfogadja `nightly-v4-build.yml`. A csatorna felbontása `scripts/release/dist-tag.mjs`, ugyanazt a feloldót használja `npm-publish.yml`.
+6. Ellenőrizze a csatornákat: `npm view omniroute dist-tags --json` `latest` = 3.9.0-t mutatja, és nem `next` / `nightly` a v4 közzétételéig.
+7. Visszaállítás, ha szükséges: `git push origin --delete refs/heads/stable/v3 refs/heads/develop` és `npm dist-tag add omniroute@3.8.59 latest`.
 
 ---
 
@@ -382,26 +437,26 @@ Bármely v3.8.x kiadás közzététele előtt ellenőrizze ezeket a további ele
 
 Ha a kiadás kritikus hibát tartalmaz:
 
-1. `gh release edit vX.Y.Z --prerelease` (nem legfrissebbként jelöli meg)
-2. `git tag -d vX.Y.Z && git push --delete origin vX.Y.Z` (csak akkor, ha a felhasználók még nem kezdték használni)
-3. Vagy: gyorsjavítás a `release/vX.Y.0` ágon → javító kiadás `vX.Y.(Z+1)`
-4. Azonnal tájékoztass a GitHub Discussions felületén és a Discordon
+1. `gh release edit vX.Y.Z --prerelease` (megjelöli, hogy nem ez a legfrissebb)
+2. `git tag -d vX.Y.Z && git push --delete origin vX.Y.Z` (csak akkor, ha a felhasználók még nem kezdték el használni)
+3. Vagy: gyorsjavítás a `release/vX.Y.0` ágon → javító kiadás: `vX.Y.(Z+1)`
+4. Azonnal tájékoztass mindenkit a GitHub Discussions és a Discord felületén
 
 ## Szigorú szabályok
 
-- Soha ne véglegesíts közvetlenül a `main` ágra
-- Soha ne használd a `git push --force` parancsot a `main` vagy `release/*` ágakon
-- Soha ne hagyd ki a Husky-hookokat (`--no-verify`)
-- Soha ne véglegesíts titkos adatokat, hitelesítő adatokat vagy `.env`-fájlokat
+- Soha ne véglegesíts közvetlenül a `main` ágon
+- Soha ne használd a `git push --force` parancsot a `main` vagy a `release/*` ágakon
+- Soha ne hagyd ki a Husky hookokat (`--no-verify`)
+- Soha ne véglegesíts titkos adatokat, hitelesítő adatokat vagy `.env` fájlokat
 - A lefedettségnek ≥60/60/60/60 szinten kell maradnia (utasítások/sorok/függvények/elágazások)
 - Mindig adj hozzá vagy frissíts teszteket, amikor a `src/`, `open-sse/`, `electron/` vagy `bin/` könyvtárban lévő éles kódot módosítod
 
 ## Automatizált szinkronizálási ellenőrzés
 
-PR megnyitása előtt futtasd helyileg a dokumentáció szinkronizálási ellenőrzését:
+PR megnyitása előtt futtasd helyben a dokumentáció szinkronizálási ellenőrzését:
 
 ```bash
 npm run check:docs-sync
 ```
 
-A CI szintén futtatja ezt az ellenőrzést a `.github/workflows/ci.yml` fájlban (lintelési feladat).
+A CI ezt az ellenőrzést a `.github/workflows/ci.yml` fájlban is futtatja (lintelési feladat).

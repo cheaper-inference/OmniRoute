@@ -99,31 +99,31 @@ Har bir kombinatsiya uchun:
 
 ---
 
-## Health tekshiruvi APIʼsi
+## Salomatlik tekshiruvi API
 
-OmniRoute **ikkita** HTTP health interfeysini taqdim etadi. Orkestratorlar uchun ular bir-birining o‘rnini bosa olmaydi.
+OmniRoute fosh qiladi** ikki** HTTP salomatlik yuzalari. Ular orkestrlar uchun almashtirilmaydi.
 
-| Yo‘l                         | Maqsad                                                                   | Yuklama                              | Qo‘llanishi                                                                                  |
-| ---------------------------- | ------------------------------------------------------------------------ | ------------------------------------ | -------------------------------------------------------------------------------------------- |
-| `GET /healthz`               | Hayot siklining faolligi/tayyorligi (`ok` / `starting` / `stopping`)     | Juda yengil (faqat bosqich bayrog‘i) | Kubernetes **readiness**; HTTP ishlatish shart bo‘lsa, yumshoq **liveness**                  |
-| `GET /api/monitoring/health` | Tizim va provayderlarning chuqur xulosasi (DB, heap, katalog sonlari, …) | Og‘ir (sinxron DB / monitoring ishi) | Boshqaruv panellari, blackbox chuqur tekshiruvlari, Dockerʼning ichki healthcheck tekshiruvi |
+| Yo'l                         | Maqsad                                                                              | Og'irligi                                | uchun foydalaning                                                                           |
+| ---------------------------- | ----------------------------------------------------------------------------------- | ---------------------------------------- | ------------------------------------------------------------------------------------------- |
+| `GET /healthz`               | Hayot davri liveness/readiness (`ok` / `starting` / `stopping`)                     | Arzimas (faqat faza belgisi)             | Kubernetes** tayyorlik** ; yumshoq** tiriklik** agar siz HTTP foydalanishingiz kerak bo'lsa |
+| `GET /api/monitoring/health` | Chuqur tizim + provayderi haqida qisqacha ma'lumot (DB, to'p, kataloglar soni, ...) | Og'ir (sinxronlash DB / monitoring ishi) | Boshqaruv panellari, qora quti chuqur tekshiruvlari, Docker o'rnatilgan sog'liq tekshiruvi  |
 
-> **Eslatma:** Provayder health matritsalari, autopilot muammolari, kvota monitorlari, token health holati va `/api/monitoring/health` doirasidan tashqaridagi kechikish tafsilotlari **MCP vositasi** `observability_snapshot` yoki **boshqaruv paneli** sahifalari orqali mavjud — ular uchun alohida REST marshrutlari yo‘q.
+> **Eslatma:** Provayderning sog'lig'i matritsalari, avtopilot muammolari, kvota monitorlari, token salomatligi va `/api/monitoring/health` tashqari kechikish tafsilotlari**MCP vositasi** `observability_snapshot` yoki** asboblar paneli** — sahifalarida ular uchun maxsus REST marshrutlari mavjud emas.
 
-Har ikkala marshrut ham so‘rovlarni qayta ishlash bilan **bir xil Node hodisalar siklida** ishlaydi. CPUʼni band qiluvchi yo‘l (katta `GET /v1/models` katalogini qayta ishlash, uzun kontekstni siqish / tokenlarni sanash) **barcha** HTTP ishlovchilarini, jumladan `/healthz`ni ham kechiktirishi mumkin. Hodisalar sikli bandligi ≠ jarayon ishlamayapti. Resursni egallab turgan jarayonni tuzatishni afzal ko‘ring; probe sozlamalari faqat noto‘g‘ri to‘xtatishlar sonini kamaytiradi.
+Ikkala marshrut ham bo'ylab harakatlanadi** bir xil tugun hodisasi davri** so'rovni qayta ishlash sifatida. CPU bilan bog'langan yo'l (katta `GET /v1/models` katalogi ishi, uzoq kontekstli siqish / tokenlarni hisoblash) kechiktirishi mumkin** hammasi** HTTP ishlov beruvchilari, shu jumladan `/healthz`. Voqealar-loop band ≠ jarayoni tugadi. Cho'chqani mahkamlashni afzal ko'ring; probni sozlash faqat yolg'on o'ldirishni kamaytiradi.
 
-### Orkestrator uchun yengil probe
+### Yengil vaznli orkestr probi
 
 ```bash
 GET /healthz
-# yoki HEAD /healthz
+# or HEAD /healthz
 ```
 
-- Server hayot sikli bosqichi tayyor bo‘lganda **200** + `ok` javob tanasi
-- Ishga tushish yoki o‘chish vaqtida **503** + `starting` / `stopping`
-- Amalga oshirish: `src/app/healthz/route.ts` (DB ping yo‘q)
+- **200** + body `ok` serverning hayot aylanish bosqichi tayyor bo'lganda
+- **503** yuklash yoki o'chirish paytida + `starting` / `stopping`
+- Amalga oshirish: `src/app/healthz/route.ts` ( DB ping yo'q)
 
-### Tizim holati (chuqur)
+### Tizim salomatligi (chuqur)
 
 ```bash
 GET /api/monitoring/health
@@ -153,43 +153,35 @@ Javob:
 }
 ```
 
-#### `credentialHealth`: probe keshi va SQLite `test_status`
+#### `credentialHealth`: prob-kesh va SQLite `test_status`
 
-`GET /api/monitoring/health` → `credentialHealth` — bu `provider_connections.test_status`ning jonli nusxasi emas, balki **xotiradagi probe-kesh
-ko‘rsatkichi**. #12532 dan keyin so‘rov yo‘li faqat
-`getCachedCredentialHealthSummary()`ni o‘qiydi; fon probelari keshni hodisalar
-siklidan tashqarida yangilaydi.
+`GET /api/monitoring/health` → `credentialHealth` the** xotiradagi prob-kesh o'lchagich** , `provider_connections.test_status` ning jonli borini emas. #12532 dan keyin so'rov yo'li faqat `getCachedCredentialHealthSummary()` o'qiydi; fon problari voqea tsiklidan keshni yangilaydi.
 
-| Qatlam                               | Qayerda                                                               | Ma’nosi                                                                                                                                                                                                                             |
-| ------------------------------------ | --------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Probe-kesh ko‘rsatkichi              | `credentialHealth.total` / `healthy` / `failed` / `unknown` / `stale` | Jarayon xotirasida saqlanib turgan hisob ma’lumotlari holatini tekshirish bo‘yicha so‘nggi probe natijalari. `source` har doim `probe-cache` bo‘ladi.                                                                               |
-| Muvaffaqiyatsiz ulanish tafsilotlari | `credentialHealth.failedConnections`                                  | **Faqat `failed > 0` bo‘lganda** mavjud. `status=error` holatidagi kesh satrlarining cheklangan ro‘yxati (`connectionId`, `status`, tozalangan `lastError` / `lastErrorType`). Ro‘yxat chegaralanganda `failedOmitted` o‘rnatiladi. |
-| SQLiteʼdagi saqlanib qoluvchi holat  | `credentialHealth.staleDbNonOkCount`                                  | Saqlangan `test_status` qiymati ma’lum bir nosoz holat (`error`, `expired`, `credits_exhausted`, `banned`, `deactivated`, `unavailable`) bo‘lgan **faol** (`is_active=1`) ulanish satrlari soni.                                    |
+| Qatlam                            | Qayerda                                                               | Bu nimani anglatadi                                                                                                                                                                                                                  |
+| --------------------------------- | --------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| Prob-kesh o'lchagich              | `credentialHealth.total` / `healthy` / `failed` / `unknown` / `stale` | So‘nggi hisob ma’lumotlarini tekshirish natijalari hali ham jarayon xotirasida saqlanadi. `source` har doim `probe-cache`.                                                                                                           |
+| Muvaffaqiyatsiz ulanish tafsiloti | `credentialHealth.failedConnections`                                  | Hozirgi** faqat `failed > 0` bo'lganda** . `status=error` (`connectionId`, `status`, tozalangan `lastError` / `lastErrorType`) bilan kesh qatorlarining chegaralangan roʻyxati. `failedOmitted` ro'yxat chegaralanganda o'rnatiladi. |
+| SQLite yopishqoq holati           | `credentialHealth.staleDbNonOkCount`                                  | soni** faol** (`is_active=1`) davomli `test_status` maʼlum boʻlmagan ok (`error`, `expired`, `credits_exhausted`, `banned`, `deactivated`, `unavailable`) boʻlgan bogʻlanish qatorlari.                                              |
 
-Ikki qatlam ataylab bir-biridan farq qilishi mumkin:
+Ikki qatlam maqsadga muvofiq kelmasligi mumkin:
 
-- Ko‘rsatkich `failed=0`, ammo `staleDbNonOkCount>0` — SQLiteʼda hanuzgacha saqlanib
-  qoluvchi `test_status` mavjud (masalan, `expired` yoki `credits_exhausted`), uni
-  so‘nggi probe-kesh surati `status=error` sifatida hisoblamaydi.
-- Ko‘rsatkich `failed>0`, ammo SQLite sog‘lom ko‘rinadi — yaqindagi probe muvaffaqiyatsiz
-  bo‘lgan va keshlangan; DB satri hali yangilanmagan yoki keyinchalik tozalangan.
+- `staleDbNonOkCount>0` — SQLite hali ham yopishqoq `test_status` (masalan `expired` yoki `credits_exhausted`) mavjud bo‘lganda, `failed=0` o‘lchagichining so‘nggi prob-kesh snapshoti `status=error` sifatida hisoblanmaydi.
+- SQLite ko'rinishida `failed>0` o'lchagichi sog'lom — yaqindagi tekshiruv muvaffaqiyatsiz tugadi va keshlangan; DB qatori yangilanmagan yoki keyinroq tozalangan.
 
-Bu endpointdan ma’lumot yig‘ishda faqat `provider_connections.test_status` asosida
-ogohlantirish bermang. Jonli probe xatolari uchun `failed` + `failedConnections`dan,
-saqlanib qoluvchi holatlar soni kerak bo‘lganda esa `staleDbNonOkCount`dan foydalaning.
+Ushbu oxirgi nuqtani qirib tashlashda faqat `provider_connections.test_status` haqida ogohlantirmang. Jonli zond nosozliklari uchun `failed` + `failedConnections` foydalaning va doimiy yopishqoq holat soni kerak bo'lganda `staleDbNonOkCount` foydalaning.
 
-### Kubernetes probe tavsiyalari
+### Kubernetes tadqiqot tavsiyalari
 
-OmniRoute — **bitta Node jarayoni** (bitta hodisalar sikli). Dockerʼning standart `HEALTHCHECK` tekshiruvi yengil `/healthz`ga yo‘naltirilgan. `/api/monitoring/health` kubelet liveness intervallari uchun **haddan tashqari og‘ir**.
+OmniRoute - a** yagona tugun jarayoni** (bitta hodisa tsikli). Qimmatli Docker `HEALTHCHECK` engil vaznli `/healthz` ni maqsad qiladi. `/api/monitoring/health` hisoblanadi** juda og'ir** kubelet jonlilik intervallari uchun.
 
-| Tekshiruv            | Tavsiya etilgan nishon                                                          | Izohlar                                                                                                                                                                                                                                                                                                                                                                                                                                        |
-| -------------------- | ------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| **Ishga tushish**    | Uzoq `failureThreshold` (yoki katta `startPeriod`) bilan HTTP `GET /healthz`    | Sovuq ishga tushish + SQLite migratsiyasi bir necha soniyadan oshishi mumkin                                                                                                                                                                                                                                                                                                                                                                   |
-| **Tayyorlik**        | HTTP `GET /healthz`                                                             | Hayot sikli `ok` / `starting` / `stopping` (200 yoki 503). Sikl CPU tomonidan bloklansa, holat baribir beqaror almashinadi. **Bir necha soniyadan keyingi 200 sogʻlom holat emas** (#10303) — bu 3 baytli ishlov beruvchi ishga tushishidan oldin hodisalar sikli resurslardan mahrum qolganini anglatadi                                                                                                                                      |
-| **Faollik**          | HTTP `GET /livez` **yoki asosiy xizmat portida TCP** (`PORT`, standart `20128`) | `/livez` faqat jarayon ishlayotganini tekshiradi (ishlov beruvchi ishga tushsa, doim 200). U ham hodisalar siklidan foydalanadi — band ≠ oʻlik va u hodisalar siklining resurslardan mahrum qolishini (#10303) TCPdan yaxshiroq aniqlamaydi. Katalog/siqish yuklamasi ostida HTTP tekshiruvlari vaqt chegarasidan oshsa, **TCP**ni afzal koʻring; har qanday holatda ham hodisalar siklining qisqa toʻxtalishlari sababli podni **oʻchirmang** |
-| **Chuqur tekshiruv** | Tashqi tekshiruvchi orqali `GET /api/monitoring/health`                         | Kubelet `livenessProbe` / qisqa oraliqli `readinessProbe` uchun emas                                                                                                                                                                                                                                                                                                                                                                           |
+| Prob                  | Tavsiya etilgan maqsad                                                           | Eslatmalar                                                                                                                                                                                                                                                                                                                                                                      |
+| --------------------- | -------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| **Ish boshlash**      | HTTP `GET /healthz` uzun `failureThreshold` (yoki katta `startPeriod`) bilan     | Sovuq start + SQLite migratsiyasi bir necha soniyadan oshib ketishi mumkin                                                                                                                                                                                                                                                                                                      |
+| **Tayyorlik**         | HTTP `GET /healthz`                                                              | Hayot davri `ok` / `starting` / `stopping` (200 va 503). Agar pastadir protsessor tomonidan bloklangan bo'lsa, hali ham yopiladi. A** Bir necha soniya ichida 200 sog'lom emas** (#10303) — bu 3 baytlik ishlov beruvchi ishga tushgunga qadar voqea sikli och qolganligini bildiradi.                                                                                          |
+| **Jonlilik**          | HTTP `GET /livez`,** yoki TCP** asosiy xizmat portida (`PORT`, standart `20128`) | `/livez` faqat jarayonda ishlaydi (agar ishlov beruvchi ishlayotgan bo'lsa, har doim 200). U hali ham — busy ≠ dead hodisasini baham ko‘radi va u hodisa tsikli ochligini (#10303) TCP dan yaxshiroq aniqlamaydi. Afzal**TCP** agar HTTP problari catalog/compression yuki ostida vaqt tugasa; qilmoq** emas** har qanday yo'l bilan qisqa voqea-loop do'konlarda pod o'ldirish |
+| **Chuqur salomatlik** | tashqi tekshirgichdan `GET /api/monitoring/health`                               | Kubelet `livenessProbe` / qattiq `readinessProbe` uchun emas                                                                                                                                                                                                                                                                                                                    |
 
-Namuna tuzilishi (chegaralarni sovuq ishga tushish va siqish yuklamangizga moslang):
+Misol shakli (bo'sagilarni sovuq ishga tushirish va siqish yukiga moslang):
 
 ```yaml
 ports:
@@ -215,27 +207,58 @@ livenessProbe:
   periodSeconds: 10
   timeoutSeconds: 3
   failureThreshold: 6
-  # Hodisalar sikli toʻxtab qolganda HTTP /livez ham vaqt chegarasidan oshishi mumkin. TCP —
-  # ehtiyotkorroq muqobil:
+  # Under event-loop stall HTTP /livez can still time out. TCP is the
+  # conservative alternative:
   # tcpSocket:
   #   port: http
 ```
 
-Kubelet **liveness** tekshiruvini `/api/monitoring/health`ga **yoʻnaltirmang**. Bu yoʻl haqiqiy maʼlumotlar bazasi/monitoring ishlarini bajaradi va yuklama ostida yolgʻon ijobiy natija beradi.
+**Bunday qilma** nuqta kubelet** tiriklik** `/api/monitoring/health`. Bu yo'l haqiqiy DB/monitoring ishlaydi va yuk ostida noto'g'ri ijobiy bo'ladi.
 
-Tegishli: [#10052](https://github.com/diegosouzapw/OmniRoute/issues/10052) (hodisalar sikli band boʻlgandagi tekshiruvlar), [#9685](https://github.com/diegosouzapw/OmniRoute/issues/9685) / [#10055](https://github.com/diegosouzapw/OmniRoute/pull/10055) (katalog narxlarini hisoblashning resurslarni egallashi), [#10117](https://github.com/diegosouzapw/OmniRoute/issues/10117) (siqish tokenlari sonini hisoblashning resurslarni egallashi).
+Aloqador: [#10052](https://github.com/cheaper-inference/OmniRoute/issues/10052) (hodisalar tsikli band bo'lganda tekshirishlar), [#9685](https://github.com/cheaper-inference/OmniRoute/issues/9685) / [#10055](https://github.com/cheaper-inference/OmniRoute/pull/10055) (katalog narxlari cho'chqasi), [#10117](https://github.com/cheaper-inference/OmniRoute/issues/10117) (siqish tokenini hisoblash cho'chqasi).
 
-### Soʻrov yoʻlidagi ixtiyoriy ishlar (xotira, koʻnikmalar, tokenni yangilash)
+### systemd watchdog (muzlatilgan hodisalar davri)
 
-Xotirani ajratib olish, koʻnikmalarni kiritish va OAuth tokenini yangilash `/healthz` bilan bir xil **asosiy Node hodisalar sikli**dan foydalanadi. Ular ishchilar puli emas, balki boshqaruv panelidan yoqib-oʻchiriladigan funksiyalardir (`memoryEnabled`, `skillsEnabled`). [Muhit — hodisalar sikli xarajati](../reference/ENVIRONMENT.md#event-loop-cost-of-memory-skills-and-token-refresh-10349)ga qarang.
+Tizimli xostda OmniRoute xizmat menejeriga u tayyor bo'lganda xabar beradi va uni pinglashni davom ettiradi, shuning uchun voqea tsikli tiqilib qolgan server o'chib qoladi va jim turish o'rniga qayta ishga tushadi. Pinglar serverning o'z voqealar tsiklidan kelib chiqadi: bloklanganda ular to'xtaydi va `WatchdogSec` tugashi bilan systemd xizmatni qayta ishga tushiradi.
 
-### Provayder holati
+[`omniroute autostart enable`](../../bin/cli/tray/autostart.mjs) allaqachon bu bilan foydalanuvchi birligini yozadi. O'zingiz yozgan birlik (standart `Type=simple`) hech qanday kuzatuvchiga ega emas, shuning uchun uning `[Service]` bo'limiga quyidagi qatorlarni qo'shing:
 
-> **REST yakuniy nuqtasi mavjud emas.** Provayder holati maʼlumotlari MCP vositasi `observability_snapshot` yoki boshqaruv panelidagi `/dashboard/providers` sahifasi orqali mavjud.
+```ini
+[Service]
+Type=notify
+NotifyAccess=all
+WatchdogSec=180
+TimeoutStartSec=300
+```
+
+Yaratilgan birlik `Restart=on-failure` o'rnatadi, shuning uchun u holda — qatorini qo'shing, kuzatuvchi kuch uni qayta ishga tushirish o'rniga faqat tiqilib qolgan xizmatni o'ldiradi.
+
+- `Type=notify`: xizmat server `READY=1` yuborganida "boshlanadi", jarayon vilkalar bo'lganda emas. `TimeoutStartSec` sekin boshlashni chegaralaydi.
+- `NotifyAccess=all`: pinglar `omniroute serve` supervayzerining bolasi bo'lgan server jarayoni tomonidan yuboriladi.
+- `WatchdogSec`: pinglar har 60 soniyada o'chadi, shuning uchun foydalaning** 120 yoki undan ko'p** . Kichikroq qiymatlar sog'lom serverni qayta ishga tushiradi.
+- Oldindan `omniroute serve` ishga tushiring. `--daemon` serverni birlik guruhidan ajratadi va bildirishnoma bilan qo'l siqish hech qachon tugamaydi.
+
+Qayta ishga tushirilgandan so'ng uning faolligini tekshiring:
+
+```bash
+systemctl --user show omniroute -p WatchdogUSec -p WatchdogTimestamp
+```
+
+`WatchdogUSec` sozlangan kechikishni ko'rsatadi va `WatchdogTimestamp` har daqiqa oldinga siljiydi. Qo'riqchi tomonidan qayta ishga tushirish `Result=watchdog` sifatida qayd etiladi. Jihozni avvalgidek ushlab turganda pinglarni o'chirish uchun `OMNIROUTE_DISABLE_SD_NOTIFY=1` o'rnating; `NOTIFY_SOCKET` holda (terminal, Docker, Electron, Windows) hech narsa yuborilmaydi.
+
+Qo'riqchi faqat voqea tsiklining ishlashini tekshiradi. Sekin, lekin hali ham aylanayotgan server qayta ishga tushmaydi.
+
+### Ixtiyoriy so'rov yo'li bilan ishlash (xotira, ko'nikmalar, tokenni yangilash)
+
+Xotirani olish, ko'nikmalarni kiritish va OAuth tokenini yangilash** asosiy tugun hodisa tsikli** `/healthz` bilan. Ular asboblar panelini almashtirish funksiyalari (`memoryEnabled`, `skillsEnabled`), ishchilar puli emas. [Atrof-muhit — voqea-loop narxiga](../reference/ENVIRONMENT.md#event-loop-cost-of-memory-skills-and-token-refresh-10349) qarang.
+
+### Provayder salomatligi
+
+> **REST oxirgi nuqtasi yo'q.** Provayderning sog'lig'i haqidagi ma'lumotlar MCP vositasi `observability_snapshot` yoki asboblar paneli `/dashboard/providers` sahifasi orqali mavjud.
 
 ### Provayder tafsilotlari
 
-> **REST yakuniy nuqtasi mavjud emas.** Har bir provayder tafsilotlari boshqaruv panelidagi `/dashboard/providers` sahifasi orqali mavjud.
+> **REST oxirgi nuqtasi yo'q.** Har bir provayder haqida ma'lumot asboblar panelidagi `/dashboard/providers` sahifasi orqali mavjud.
 
 ---
 

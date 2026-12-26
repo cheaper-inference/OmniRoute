@@ -28,18 +28,22 @@ test.after(() => {
 test("fresh auto pool excludes provider-wide ToS-avoid models missing from the budget catalog", async () => {
   const prepared = await prepareVirtualAutoComboInputs();
   assert.equal(
-    prepared.regularCandidates.some((row) => row.provider === "opencode"),
+    prepared.regularCandidates.some((row) => row.provider === "duckduckgo-web"),
     false
   );
 });
 
 test("provider ToS verdict covers a newly discovered model absent from the budget catalog", () => {
-  const pool = [{ provider: "opencode", model: "new-uncataloged-model", connectionId: "noauth" }];
+  const pool = [
+    { provider: "duckduckgo-web", model: "new-uncataloged-model", connectionId: "noauth" },
+  ];
   assert.deepEqual(filterTosAvoidCandidates(pool, true, []), []);
 });
 
 test("explicit ToS filter opt-out preserves the original candidate", () => {
-  const pool = [{ provider: "opencode", model: "new-uncataloged-model", connectionId: "noauth" }];
+  const pool = [
+    { provider: "duckduckgo-web", model: "new-uncataloged-model", connectionId: "noauth" },
+  ];
   assert.equal(filterTosAvoidCandidates(pool, false, []), pool);
 });
 
@@ -70,8 +74,8 @@ test("Moonshot live catalog hides phantom static Kimi K3 after a successful sync
   const body: { data: { id: string }[] } = await response.json();
   assert.equal(response.status, 200, JSON.stringify(body));
   const ids = new Set(body.data.map((model) => model.id));
-  assert.ok(ids.has("moonshot/kimi-k2.7-code"));
-  assert.ok(ids.has("moonshot/kimi-k2.6"));
-  assert.equal(ids.has("moonshot/kimi-k3"), false);
-  assert.equal(ids.has("moonshot/kimi-k3-256k"), false);
+  assert.ok(ids.has("kimi/kimi-k2.7-code"));
+  assert.ok(ids.has("kimi/kimi-k2.6"));
+  assert.equal(ids.has("kimi/kimi-k3"), false);
+  assert.equal(ids.has("kimi/kimi-k3-256k"), false);
 });

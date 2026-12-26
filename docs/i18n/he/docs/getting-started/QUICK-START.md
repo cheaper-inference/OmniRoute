@@ -4,32 +4,32 @@
 
 ---
 
-> **בקיצור**: התקינו → חברו ספק חינמי → הגדירו את סביבת הפיתוח שלכם לשימוש ב-OmniRoute. זה הכול.
+> **בקצרה**: התקינו ← חברו ספק נתמך ← הפנו את ה-IDE שלכם אל OmniRoute. זה הכול.
 
 ---
 
-## שלב 1: התקנת OmniRoute
+## שלב 1: התקן OmniRoute
 
-בחרו את השיטה המועדפת עליכם:
+בחר את השיטה המועדפת עליך:
 
-### אפשרות א׳: npm (מומלץ)
+### אפשרות א': npm (מומלץ)
 
 ```bash
 npm install -g omniroute
 ```
 
-### אפשרות ב׳: Docker
+### אפשרות ב': Docker
 
 ```bash
-docker run -d --name omniroute -p 20128:20128 diegosouzapw/omniroute:latest
+docker run -d --name omniroute -p 20128:20128 cheaperinference/omniroute:latest
 ```
 
-`:latest` היא גרסת ה-SemVer היציבה **שפורסמה** והגבוהה ביותר. היא **אינה** עוקבת אחר `main` של git. עבור GitOps, קבעו גרסה באמצעות `diegosouzapw/omniroute:X.Y.Z`. ראו [תגיות Image / ערוצי הפצה](../guides/DOCKER_GUIDE.md#release-channels).
+`:latest` הוא הגבוה ביותר** פורסם** יציב SemVer. זה כן** לֹא** עקוב אחר git `main`. Pin `cheaperinference/omniroute:X.Y.Z` עבור GitOps. ראה [תגיות תמונה / ערוצי שחרור](../guides/DOCKER_GUIDE.md#release-channels).
 
-### אפשרות ג׳: מקוד המקור
+### אפשרות ג': ממקור
 
 ```bash
-git clone https://github.com/diegosouzapw/OmniRoute.git
+git clone https://github.com/cheaper-inference/OmniRoute.git
 cd OmniRoute
 npm install
 npm run dev
@@ -47,33 +47,11 @@ OmniRoute מופעל בכתובת `http://localhost:20128`. לוח הבקרה נ
 
 ---
 
-## שלב 3: חיבור ספק חינמי
+## שלב 3: חיבור ספק מתאים
 
-אפשר להשתמש ב-OmniRoute **מבלי לשלם דבר** באמצעות חיבור ספק חינמי.
+בחרו ספק שהתנאים והמכסה שלו מתאימים לצרכים שלכם. ב-**Dashboard → Providers**, חברו חשבון משלכם או מפתח API, ולאחר מכן בדקו את החיבור. גישה חינמית וזמינות ללא מפתח אינן מובטחות.
 
-### אפשרות א׳: Kiro (גישה חינמית ל-Claude — ללא כרטיס אשראי)
-
-1. פתחו את לוח הבקרה בכתובת `http://localhost:20128`
-2. עברו אל **ספקים** → **הוספת ספק**
-3. בחרו **Kiro AI**
-4. לחצו על **התחברות** (אין צורך במפתח API!)
-5. זה הכול! כעת יש לכם גישה חינמית למודלים של Claude.
-
-### אפשרות ב׳: OpenCode Free (ללא אימות)
-
-1. פתחו את לוח הבקרה בכתובת `http://localhost:20128`
-2. עברו אל **ספקים** → **הוספת ספק**
-3. בחרו **OpenCode Free**
-4. לחצו על **התחברות** (אין צורך במפתח API!)
-5. זה הכול! כעת יש לכם גישה חינמית למספר מודלים.
-
-### אפשרות ג׳: Pollinations (ללא צורך במפתח)
-
-1. פתחו את לוח הבקרה בכתובת `http://localhost:20128`
-2. עברו אל **ספקים** → **הוספת ספק**
-3. בחרו **Pollinations**
-4. לחצו על **התחברות** (אין צורך במפתח API!)
-5. זה הכול! כעת יש לכם גישה חינמית ל-GPT-5, ל-Claude, ל-Gemini ולמודלים נוספים.
+כברירת מחדל, `auto` אינו כולל ספקים המסומנים כ-`tos: avoid`, כולל Kiro. חיבור חשבון אינו משנה מדיניות זו. ההצטרפות ב-**Dashboard → Combos** חלה על כל צירופי ה-auto. עיינו ב-[מדריך למסלולים החינמיים](./FREE-TIERS-GUIDE.md) לפני בחירת ספק.
 
 ---
 
@@ -89,22 +67,22 @@ curl http://localhost:20128/v1/models -H "Authorization: Bearer YOUR_KEY"
 
 ---
 
-## שלב 5: הגדרת סביבת הפיתוח או כלי שורת הפקודה לשימוש ב-OmniRoute
+## שלב 5: כוון IDE או CLI שלך ל- OmniRoute
 
-בסביבת הפיתוח או בכלי שורת הפקודה שלכם, הגדירו:
+בכלי IDE או CLI שלך, הגדר:
 
 ```
 Base URL: http://localhost:20128/v1
-API Key:  [copy from Dashboard → Endpoints]
+API Key:  [the key you created in Step 4 (Dashboard → API Keys)]
 Model:    auto
 ```
 
-זה הכול! סביבת הפיתוח שלכם משתמשת כעת ב-OmniRoute עם בחירת ספק אוטומטית.
+זהו! IDE שלך משתמש כעת OmniRoute עם בחירת ספק אוטומטית.
 
-### דוגמה לסביבת פיתוח: VSCode/Continue.dev
+### IDE דוגמה: VSCode/Continue.dev
 
-1. ב-VSCode, התקינו את ההרחבה [Continue.dev](https://marketplace.visualstudio.com/items?itemName=Continue.continue).
-2. עדכנו את `~/.continue/config.yaml` והוסיפו את השורות הבאות:
+1. ב- VSCode, התקן את התוסף [Continue.dev](https://marketplace.visualstudio.com/items?itemName=Continue.continue).
+2. עדכן `~/.continue/config.yaml` שלך כדי להוסיף את השורות הבאות:
 
 ```
   - name: OmniRoute - Auto
@@ -114,77 +92,76 @@ Model:    auto
     apiKey: <YOUR_KEY>
 ```
 
-3. בחלונית הצ׳אט של Continue.dev, בחרו `OmniRoute - Auto` וכך תוכלו לשלוח בקשות אל OmniRoute.
-4. (אופציונלי) תרגיל לקוראים — בקשו מסביבת הפיתוח שלכם לעדכן את `config.yaml` עם כל שאר התצורות המוכנות מראש 😊
+3. בחלונית הצ'אט Continue.dev, בחר `OmniRoute - Auto` ותשלח בקשות ל- OmniRoute.
+4. (אופציונלי) תרגיל עבור הקורא - בקש IDE שלך לעדכן את ה- `config.yaml` עם כל שאר התצורות המובנות מראש 😊
 
-### דוגמה לכלי שורת פקודה: Codex CLI
+### CLI דוגמה: Codex CLI
 
-1. הגדירו במערכת ההפעלה שלכם את משתנה הסביבה באופן קבוע.
-   ב-macOS/Linux (הוסיפו אל `~/.bashrc` או `~/.zshrc`):
+1. במערכת ההפעלה שלך, הגדר את משתנה הסביבה באופן קבוע. עבור macOS/Linux (הוסף ל- `~/.bashrc` או `~/.zshrc` שלך):
 
 ```bash
 export OMNIROUTE_API_KEY="<YOUR_KEY>"
 ```
 
-ב-Windows (שורת הפקודה):
+עבור Windows (שורת פקודה):
 
 ```
 setx OMNIROUTE_API_KEY <YOUR_KEY>
 ```
 
-2. כעת נפעיל את Codex כשהוא מוגדר לשימוש ב-OmniRoute. הריצו:
+2. עכשיו בואו נשיק Codex, אך מוגדר עבור OmniRoute. לָרוּץ:
 
 ```
 omniroute launch-codex --model auto
 ```
 
-אפשר לעשות זאת ידנית באמצעות `codex` ופרמטרים בשורת הפקודה לציון נקודת הקצה ומפתח ה-API, אך באמצעות הפקודה שלעיל, OmniRoute מטפל עבורכם בהכול.
+אתה יכול לעשות זאת באופן ידני באמצעות פרמטרים של `codex` ושורת הפקודה כדי לציין את נקודת הקצה ומפתח ה-API, אך עם הפקודה לעיל, OmniRoute דואגת להכל עבורך.
 
-אותה הפעלה בפקודה אחת פועלת גם עבור כלי CLI אחרים באמצעות המפעיל הכללי — `omniroute run <target>` תומך ב-`claude`, ב-`codex`, ב-`aider`, ב-`goose`, ב-`opencode`, ב-`qwen` וב-`gemini` (ראו [שילובי CLI](../guides/CLI-INTEGRATIONS.md)).
+אותה השקה בפקודה אחת פועלת עבור CLIs אחרים דרך המשגר הגנרי — `omniroute run <target>` תומך ב- `claude`, `codex`, `aider`, `goose`, `opencode`, `qwen` ו- `gemini` (ראה [שילובי CLI](../guides/CLI-INTEGRATIONS.md) ).
 
-3. כלי ה-CLI אמור כעת לשלוח בקשות אל OmniRoute.
+3. ה- CLI אמור לשלוח בקשות ל- OmniRoute עכשיו.
 
-### ודאו שהכלי שלכם מנתב אל OmniRoute
+### ודא שהכלי שלך מנתב ל- OmniRoute
 
-תוכלו לראות את פרטי הבקשה באמצעות לחיצה על [ניטור/יומנים](http://localhost:20128/dashboard/logs) בסרגל הצד השמאלי. לחיצה פנימה תציג פרטים נוספים. כהערת אגב, תוכלו לראות איזה מידע נשלח מסביבת ההרצה המועדפת עליכם. הדבר שימושי לצורכי למידה וניפוי שגיאות.
+תוכל לראות את פרטי הבקשה על ידי לחיצה על [Monitoring/Logs](http://localhost:20128/dashboard/logs) בסרגל הצד השמאלי. לחיצה על מראה לך פרטים נוספים. כהערה צדדית, אתה יכול לראות איזה מידע נשלח מהרתמה האהובה עליך. זה מועיל מנקודת מבט חינוכית וניפוי באגים.
 
 ---
 
 ## מה הלאה?
 
-- **[מדריך Auto-Combo](./AUTO-COMBO-GUIDE.md)** — אפשרו ל-OmniRoute לבחור עבורכם את ה-AI הטוב ביותר
-- **[מדריך הספקים](./PROVIDERS-GUIDE.md)** — חברו ספקים נוספים (חינמיים ובתשלום)
-- **[מדריך המסלולים החינמיים](./FREE-TIERS-GUIDE.md)** — קבלו AI בחינם וללא כרטיס אשראי
+- **[מדריך Auto-Combo](./AUTO-COMBO-GUIDE.md)** — תנו ל-OmniRoute לבחור עבורכם את ה-AI הטוב ביותר
+- **[מדריך ספקים](./PROVIDERS-GUIDE.md)** — חברו ספקים נוספים (בחינם ובתשלום)
+- **[מדריך המסלולים החינמיים](./FREE-TIERS-GUIDE.md)** — עיינו בתנאי הספקים ובמגבלות המסלולים החינמיים
 - **[פתרון בעיות](../guides/TROUBLESHOOTING.md)** — פתרו בעיות נפוצות
 
 ---
 
 ## שאלות נפוצות
 
-### "האם אני זקוק למפתח API?"
+### "האם אני צריך מפתח API?"
 
-**לא!** אפשר להשתמש בספקים חינמיים (Kiro, OpenCode Free, Pollinations) ללא מפתח API. פשוט חברו אותם בלוח הבקרה.
+מפתח ה-API של OmniRoute מאמת את הכלים שלך. פרטי ההזדהות מול ספקים חיצוניים תלויים בספק: חלקם דורשים מפתח API או התחברות לחשבון. גישה חינמית אינה מובטחת.
 
 ### "מהו `auto`?"
 
-`auto` מורה ל-OmniRoute לבחור אוטומטית את הספק הטוב ביותר עבור כל בקשה. הוא מביא בחשבון מהירות, עלות, איכות וזמינות. לפרטים, ראו את [מדריך Auto-Combo](./AUTO-COMBO-GUIDE.md).
+`auto` מורה ל-OmniRoute לבחור אוטומטית את הספק הטוב ביותר עבור כל בקשה. הוא מביא בחשבון מהירות, עלות, איכות וזמינות. לפרטים, עיינו ב[מדריך Auto-Combo](./AUTO-COMBO-GUIDE.md).
 
 ### "כמה זה עולה?"
 
-OmniRoute עצמו הוא **חינמי ובקוד פתוח**. אתם משלמים רק עבור הספקים שבהם אתם משתמשים. ספקים רבים מציעים מסלולים חינמיים — ראו את [מדריך המסלולים החינמיים](./FREE-TIERS-GUIDE.md).
+OmniRoute עצמו הוא **חינמי ובקוד פתוח**. משלמים רק עבור הספקים שבהם משתמשים. ספקים רבים מציעים מסלולים חינמיים — עיינו ב[מדריך למסלולים חינמיים](./FREE-TIERS-GUIDE.md).
 
 ### "האם אפשר להשתמש בו עם Claude Code / Cursor / Copilot?"
 
-**כן!** OmniRoute פועל עם כל כלי שתומך בפורמט של OpenAI. פשוט הגדירו את כתובת הבסיס כ-`http://localhost:20128/v1`. להוראות הגדרה ספציפיות, ראו את [המדריך לכלי CLI](../reference/CLI-TOOLS.md).
+**כן!** OmniRoute עובד עם כל כלי שתומך בפורמט OpenAI. פשוט הגדירו את כתובת הבסיס כ-`http://localhost:20128/v1`. להוראות הגדרה ספציפיות, עיינו ב[מדריך לכלי CLI](../reference/CLI-TOOLS.md).
 
 ### "מה קורה אם ספק מפסיק לפעול?"
 
-OmniRoute מדלג אוטומטית על ספקים שנכשלו ומנסה את הספק הבא. אינכם צריכים לעשות דבר. לפרטים, ראו את [מדריך Auto-Combo](./AUTO-COMBO-GUIDE.md).
+OmniRoute מדלג אוטומטית על ספקים שכשלו ומנסה את הספק הבא. אין צורך לעשות דבר. לפרטים, עיינו ב[מדריך Auto-Combo](./AUTO-COMBO-GUIDE.md).
 
 ---
 
-## זקוקים לעזרה?
+## צריך עזרה?
 
-- **[פתרון בעיות](../guides/TROUBLESHOOTING.md)** — בעיות נפוצות ופתרונות
-- **[Discord](https://discord.gg/U47eFqAXCn)** — תמיכה מהקהילה
-- **[דיווחי תקלות ב-GitHub](https://github.com/diegosouzapw/OmniRoute/issues)** — דווחו על באגים
+- **[פתרון בעיות](../guides/TROUBLESHOOTING.md)** — בעיות ותיקונים נפוצים
+- **[Discord](https://discord.gg/U47eFqAXCn)** תמיכה בקהילה —
+- **[בעיות GitHub](https://github.com/cheaper-inference/OmniRoute/issues)** — דווח על באגים

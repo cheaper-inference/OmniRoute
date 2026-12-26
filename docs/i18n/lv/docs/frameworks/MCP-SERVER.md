@@ -4,63 +4,64 @@
 
 ---
 
-> Model Context Protocol serveris ar 110 rīkiem maršrutēšanas, kešatmiņas, saspiešanas, atmiņas, prasmju, starpniekservera, pūla, Radar un konteksta avotu operācijām.
+> Model Context Protocol serveris ar 129 rīkiem maršrutēšanas, kešatmiņas, saspiešanas, atmiņas, prasmju, starpniekservera, pūla, Radar un konteksta avotu operācijām.
 >
-> Patiesības avots: `open-sse/mcp-server/server.ts` aprēķina **110 unikālus rīkus**, izmantojot `countUniqueMcpTools()`: 45 kanoniskās definīcijas (tostarp sešus CCR dzīves cikla rīkus, aģenta prasmju trio, `omniroute_radar_catalog` un `omniroute_x_search`), kā arī atmiņas (3), prasmju (4), GitHub prasmju (3), pūla (6), spēļošanas (8), spraudņu (8), Notion (6), Obsidian (22), lokālā korpusa (3) un divus tikai RTK paredzētus saspiešanas rīkus.
+> Patiesības avots: `open-sse/mcp-server/server.ts` saskaita atšķirīgus rīku nosaukumus ar `countUniqueMcpTools()`. Tas apvieno `schemas/tools.ts` kanoniskās definīcijas ar atmiņas, prasmēm, aģentu prasmēm, GitHub prasmēm, pūliņu, spēļu veidošanu, spraudni, Notion, Obsidian, lokālo korpusu, saspiešanu un Rosebud moduļiem. Rīks, kas definēts vairākos moduļos, tiek skaitīts vienu reizi. Pašreizējam numuram palaidiet `npm run facts -- --key=code.mcpTools` no avota kases.
 
-## Instalēšana
+## Uzstādīšana
 
-OmniRoute MCP ir iebūvēts. Palaidiet to ar:
+OmniRoute MCP ir iebūvēts. Sāciet to ar:
 
 ```bash
 omniroute --mcp
 ```
 
-Vai izmantojot open-sse transportu:
+Vai ar atvērto transportu:
 
 ```bash
-# HTTP straumējamais transports (ports 20130)
-omniroute --dev  # MCP tiek automātiski palaists galapunktā /mcp
+# Streamable HTTP transport (default port 20128, in-process on the dashboard server)
+omniroute                                          # start the dashboard server
+omniroute mcp enable --transport streamable-http   # from another shell; HTTP is off by default
+# Client endpoint: http://localhost:20128/api/mcp/stream
+# stdio: omniroute --mcp
 ```
 
-HTTP transporti (`sse` / `streamable-http`, kurus tajā pašā procesā apkalpo informācijas paneļa serveris) pēc noklusējuma ir
-izslēgti, un iepriekš tos varēja pārslēgt tikai lapā `/dashboard/mcp`. Sākot ar v3.8.51,
-CLI nodrošina līdzvērtīgu funkcionalitāti:
+HTTP transportēšana (`sse` / `streamable-http`, kuru procesā apkalpo informācijas paneļa serveris) pēc noklusējuma ir izslēgta, un iepriekš tos varēja pārslēgt tikai no `/dashboard/mcp` lapas. No v3.8.51 CLI ir paritāte:
 
 ```bash
-omniroute mcp status                                  # iespējots/tiešsaistē, transports, rīku skaits
+omniroute mcp status                                  # enabled/online, transport, tool count
 omniroute mcp enable [--transport stdio|sse|streamable-http]
 omniroute mcp disable
-omniroute mcp restart                                 # atiestata aktīvās sse/streamable-http sesijas
+omniroute mcp restart                                 # resets active sse/streamable-http sessions
 ```
 
-`mcp enable`/`mcp disable` ar PATCH pieprasījumu maina to pašu `mcpEnabled` (un pēc izvēles `mcpTransport`) iestatījumu,
-kuru informācijas panelis pārslēdz, izmantojot `/api/settings`. `mcp restart` izsauc `POST /api/mcp/restart`: tas pārtrauc
-aktīvās `sse`/`streamable-http` sesijas, lai nākamais pieprasījums tās atkārtoti inicializētu tīrā stāvoklī, atgriež
-`409`, ja MCP ir atspējots, un `501` transportam `stdio` (stdio klienti pārvalda savus
-apakšprocesus — nav procesā iebūvēta deskriptora, ko restartēt).
+`mcp enable`/`mcp disable` PATCH tas pats `mcpEnabled` (un pēc izvēles `mcpTransport`), iestatot informācijas paneli, pārslēdzas, izmantojot `/api/settings`. `mcp restart` izsauc `POST /api/mcp/restart`: tas nojauc aktīvās `sse`/`streamable-http` sesijas, tāpēc nākamais pieprasījums tiek tīri inicializēts, atgriež `409`, ja MCP ir atspējots, un `501` `stdio` transportēšanai (stdio klientiem pieder savs apakšprocess — nav procesa roktura, ko restartēt).
 
 ## Transporti
 
-MCP serveris nodrošina trīs transportus, kas visi izmanto vienu un to pašu `createMcpServer()` rūpnīcu:
+MCP serveris atklāj trīs transporta veidus, kurus nodrošina viena un tā pati `createMcpServer()` rūpnīca:
 
-| Transports        | Atrašanās vieta                             | Kad izmantot                                                           |
-| :---------------- | :------------------------------------------ | :--------------------------------------------------------------------- |
-| `stdio`           | `open-sse/mcp-server/server.ts`             | IDE integrācijām (Claude Desktop, Cursor u. c.)                        |
-| `sse`             | `POST/GET /api/mcp/sse` via `httpTransport` | Pārlūkprogrammu/aģentu klientiem, kuriem nepieciešama notikumu straume |
-| `streamable-http` | `POST/GET/DELETE /api/mcp/stream`           | HTTP klientiem ar vairākām sesijām (`mcp-session-id` galvene)          |
+| Transports        | Kur                                                | Kad lietot                                                    |
+| :---------------- | :------------------------------------------------- | :------------------------------------------------------------ |
+| `stdio`           | `open-sse/mcp-server/server.ts`                    | IDE integrācijas (Claude Desktop, Cursor utt.)                |
+| `sse`             | `POST/GET /api/mcp/sse` izmantojot `httpTransport` | Browser/agent klientiem, kuriem nepieciešama notikumu straume |
+| `streamable-http` | `POST/GET/DELETE /api/mcp/stream`                  | Vairāku sesiju HTTP klienti (`mcp-session-id` galvene)        |
 
-Aktīvo HTTP transportu (`sse` vai `streamable-http`) izvēlas `mcpTransport` iestatījums. Pārslēdzot transportu, esošās sesijas otrā transportā tiek aizvērtas.
+Aktīvā HTTP transportēšana (`sse` vai `streamable-http`) tiek atlasīta ar `mcpTransport` iestatījumu. Pārslēdzot transportu, tiek aizvērtas esošās sesijas citā transportā.
 
-### Attālā piekļuve (manage tvēruma apiešana)
+### Attālā piekļuve (pārvaldīt tvēruma apiešanu)
 
-`/api/mcp/*` atrodas LOCAL_ONLY līmenī (`src/server/authz/routeGuard.ts`) — pēc noklusējuma tam var piekļūt tikai cilpas resursdatori (`localhost`, `127.0.0.1`, `::1`). Sākot ar v3.8.2, klienti, kas nav cilpas resursdatori, var izveidot savienojumu, ja tie nosūta `Authorization: Bearer <api-key>`, kura atslēgai ir `manage` tvērums. Tas ir vienīgais veids, kā piekļūt attālajam MCP serverim, izmantojot tuneli, reverso starpniekserveri vai publisku resursdatora nosaukumu.
+[Rosebud īpašumam un spēļu rīkiem](../providers/ROSEBUD.md) ir nepieciešami pārvaldības akreditācijas dati un vietējais vai LAN zvanītājs. Ir spēkā arī API atslēgas savienojuma ierobežojumi.
+
+`/api/mcp/*` atrodas LOCAL_ONLY līmenī (`src/server/authz/routeGuard.ts`). Maršruta aizsargs atpazīst atpakaļcilpas un uzticamus privātā LAN līdziniekus. Citi klienti var sasniegt transportēšanu, kad ir iespējots konfigurētais `/api/mcp/` apvedceļš un viņi uzrāda `Authorization: Bearer <api-key>` ar `mcp:connect`, `manage` vai `admin`. Šo apiešanu var apmierināt arī autentificēta informācijas paneļa sesija.
+
+Attālinātam tikai MCP klientam piešķiriet `mcp:connect` plus nepieciešamo rīku apjomu; piemēram, `mcp:connect` un `read:health` ļauj izveidot savienojumu un izsaukt `omniroute_get_health`. Savienojuma darbības joma vien neļauj izmantot instrumenta darbības. Rīka darbības jomas pārbaudes ir obligātas HTTP/SSE taustiņiem bez `manage` vai `admin` neatkarīgi no `OMNIROUTE_MCP_ENFORCE_SCOPES`.
 
 ```bash
-# Piešķiriet manage tvērumu: atveriet informācijas paneļa API Keys lapu un pārslēdziet
-# "Management Access" uz atslēgas, vai izveides laikā nosūtiet POST scopes:["manage"].
+# Create an OmniRoute key with mcp:connect and the required tool scopes.
+# A key with manage or admin also passes the remote route gate.
 
-# Pēc tam izveidojiet savienojumu no attāla MCP klienta:
+# Then connect from a remote MCP client:
 curl -i \
   -H "Host: your-public-host.example" \
   -H "Authorization: Bearer sk-…" \
@@ -70,7 +71,17 @@ curl -i \
   https://your-public-host.example/api/mcp/stream
 ```
 
-Atslēga bez manage tvēruma (vai bez Bearer) atgriež `403 LOCAL_ONLY`. Blakus prefiksu `/api/cli-tools/runtime/*` apiet nav iespējams — skatiet [Maršrutu aizsardzības līmeņi — manage tvēruma izņēmums](../security/ROUTE_GUARD_TIERS.md#manage-scope-carve-out).
+Ārējais klients, kas nevar apmierināt iespējoto apiešanu, atgriež `403 LOCAL_ONLY`. Atspējojot `localOnlyManageScopeBypassEnabled` vai noņemot `/api/mcp/` prefiksu, tiek atspējota šī ārējā maršruta piekļuve pat pārvaldības atslēgai. Māsas un māsas prefikss `/api/cli-tools/runtime/*` ar nolūku nav apiets. — skatiet [Maršruta apsardzes līmeņus — Pārvaldīt darbības jomu](../security/ROUTE_GUARD_TIERS.md#manage-scope-carve-out).
+
+### Izcelsmes apstiprināšana
+
+Pēc autentifikācijas katram pieprasījumam `/api/mcp/*` — transportēšanu un pārvaldības maršrutus, piemēram, `status`, `tools`, `audit` un `restart` — tiek pārbaudīta `Origin` galvene neatkarīgi no zvanītāja (API taustiņš, CLI marķieris, informācijas paneļa sesija vai anonīma atgriezeniskā cilpa ar atspējotu pieteikšanos). Šī ir DNS atkārtotas saistīšanas aizsardzība, kas nepieciešama MCP Streamable HTTP specifikācijai.
+
+- **Nav `Origin` galvenes** → atļauts. OmniRoute CLI, SDK un IDE klienti to nesūta.
+- **Atļauts `Origin`** → `localhost`, `127.0.0.1` vai `[::1]` jebkurā portā, vai paša OmniRoute publiskajā izcelsmē: `OMNIROUTE_PUBLIC_BASE_URL` / `NEXT_PUBLIC_BASE_URL` / `NEXT_PUBLIC_APP_URL`, uzticama reversā starpniekservera pārsūtītā izcelsme (`OMNIROUTE_TRUST_PROXY`, tikai tad, ja nav iestatīta pamata URL ) vai tiešs loopback/LAN IP resursdators. Tikai `Host` galvene nekad nepadara uzticamu izcelsmi.
+- **Jebkurš cits `Origin`, ieskaitot `null`** → `403` ar JSON-RPC kļūdas pamattekstu: `id: null`, `error.code: -32000`, `error.data.code: "INVALID_ORIGIN"`. Informācijas paneļa sesija, kas uzrāda derīgu CSRF marķieri, joprojām tiek pieņemta, tāpat kā citi informācijas paneļa raksti.
+
+Pārlūka MCP klientam, kas tiek apkalpots aiz reversā starpniekservera, ir nepieciešams `OMNIROUTE_PUBLIC_BASE_URL`; nav atļauto sarakstu citām izcelsmēm. CORS preflight (`OPTIONS`) nav pārbaudīta izcelsme; sekojošais pieprasījums ir.
 
 ## IDE konfigurācija
 
@@ -123,54 +134,40 @@ Cursor, Cline un saderīgu MCP klientu iestatīšanu.
 
 ## Saspiešanas rīki (13)
 
-| Rīks                                | Tvērumi             | Apraksts                                                                                                                                   |
-| :---------------------------------- | :------------------ | :----------------------------------------------------------------------------------------------------------------------------------------- |
-| `omniroute_compression_status`      | `read:compression`  | Saspiešanas iestatījumi, analītikas kopsavilkums un kešatmiņu apzinoša statistika (ietver `analytics.mcpDescriptionCompression` metadatus) |
-| `omniroute_compression_configure`   | `write:compression` | Konfigurēt saspiešanas režīmu, slieksni, mērķa attiecību, sistēmas uzvednes saglabāšanu un MCP aprakstu saspiešanas pārslēgu               |
-| `omniroute_set_compression_engine`  | `write:compression` | Izvēlēties aktīvo dzini (off/caveman/rtk/stacked) un Caveman/RTK intensitāti                                                               |
-| `omniroute_list_compression_combos` | `read:compression`  | Uzskaitīt nosauktās saspiešanas kombinācijas un to dzinēju cauruļvadus                                                                     |
-| `omniroute_compression_combo_stats` | `read:compression`  | Analītika, grupēta pēc saspiešanas kombinācijas un dzinēja                                                                                 |
-| `omniroute_ccr_store`               | `write:compression` | Saglabāt izsaucēja izolētu saturu ierobežotā atmiņas CCR krātuvē un atgriezt marķieri ar `ccr://` atsauci                                  |
-| `omniroute_ccr_retrieve`            | `read:compression`  | Iegūt CCR saturu pilnībā vai režīmos head, tail, lines, grep un stats                                                                      |
-| `omniroute_ccr_inspect`             | `read:compression`  | Pārbaudīt izsaucējam piederošus CCR metadatus, neatgriežot saturu                                                                          |
-| `omniroute_ccr_list`                | `read:compression`  | Uzskaitīt lapotos metadatus izsaucējam piederošajiem CCR blokiem                                                                           |
-| `omniroute_ccr_delete`              | `write:compression` | Dzēst izsaucējam piederošu CCR bloku                                                                                                       |
-| `omniroute_ccr_stats`               | `read:compression`  | Ziņot par izsaucēja tvērumam piesaistīto atmiņas lietojumu, dzīves cikla skaitītājiem un krātuves ierobežojumiem                           |
-| `omniroute_rtk_discover`            | `read:compression`  | Atklāt atkārtotu troksni izvēles RTK izvades paraugos                                                                                      |
-| `omniroute_rtk_learn`               | `read:compression`  | Ģenerēt pārskatāmu RTK filtra melnrakstu no izvēles paraugiem                                                                              |
+| Rīks                                | Darbības jomas      | Apraksts                                                                                                                         |
+| :---------------------------------- | :------------------ | :------------------------------------------------------------------------------------------------------------------------------- |
+| `omniroute_compression_status`      | `read:compression`  | Kompresijas iestatījumi, analīzes kopsavilkums un kešatmiņas statistika (ietver `analytics.mcpDescriptionCompression` metadatus) |
+| `omniroute_compression_configure`   | `write:compression` | Konfigurēt saspiešanas režīmu, slieksni, mērķa attiecību, sistēmas uzvednes saglabāšanu, MCP apraksta saspiešanas slēdzi         |
+| `omniroute_set_compression_engine`  | `write:compression` | Izvēlieties aktīvo dzinēju (off/caveman/rtk/stacked) un Caveman/RTK intensitāti                                                  |
+| `omniroute_list_compression_combos` | `read:compression`  | Nosauciet kompresijas kombinācijas un to dzinēju cauruļvadus                                                                     |
+| `omniroute_compression_combo_stats` | `read:compression`  | Analīzes sagrupētas pēc saspiešanas kombinācijas un programmas                                                                   |
+| `omniroute_ccr_store`               | `write:compression` | Saglabājiet zvanītāja izolētu saturu ierobežotajā atmiņā esošajā CCR veikalā un atgrieziet marķieri un `ccr://` atsauci          |
+| `omniroute_ccr_retrieve`            | `read:compression`  | Izgūt CCR saturu pilnībā vai ar galvas, astes, līniju, grep un statistikas režīmiem                                              |
+| `omniroute_ccr_inspect`             | `read:compression`  | Pārbaudiet zvanītājam piederošos CCR metadatus, neatgriežot saturu                                                               |
+| `omniroute_ccr_list`                | `read:compression`  | Norādiet lappušu metadatus zvanītājam piederošajiem CCR blokiem                                                                  |
+| `omniroute_ccr_delete`              | `write:compression` | Zvanītājam piederoša CCR bloka dzēšana                                                                                           |
+| `omniroute_ccr_stats`               | `read:compression`  | Ziņojiet par zvanītāja darbības jomas atmiņas lietojumu, dzīves cikla skaitītājiem un veikalu ierobežojumiem                     |
+| `omniroute_rtk_discover`            | `read:compression`  | Atklājiet atkārtotus trokšņus opt-in RTK izvades paraugos                                                                        |
+| `omniroute_rtk_learn`               | `read:compression`  | Izveidojiet pārskatāmu RTK filtra melnrakstu no izvēlētajiem paraugiem                                                           |
 
-CCR ieraksti pastāv tikai atmiņā un pazūd pēc restartēšanas. Katra bloka lielums ir ierobežots līdz
-2 MiB, katra principāla — līdz 16 MiB, bet globālās krātuves — līdz 64 MiB. Ierakstu noklusējuma
-TTL ir 24 stundas (maksimums — septiņas dienas). Pilna MCP izgūšana ir ierobežota līdz 256 KiB;
-lielāki bloki paliek pieejami, izmantojot diapazona un grep režīmus. Glabāšana, izgūšana, uzskaitīšana,
-pārbaude, dzēšana un statistika ir izolēta pēc autentificētās API atslēgas principāla. Audita ieraksti
-satur jaucējvērtības un lieluma metadatus, bet nekad — saturu.
+CCR ierakstos tiek izmantots divu līmeņu krātuve: karsts atmiņas līmenis, kas tiek nodrošināts lokālajos, ne mākoņainās izpildlaikos, ar izturīgu SQLite līmeni (`ccr_blocks`, pēc noklusējuma ieslēgts), lai bloks izturētu izlikšanu vai restartēšanu `COMPRESSION_CCR_DURABLE_STORE=false` līdz tā TTL beidzas —, izņemot blokus, kas pārsniedz 512 atmiņas izpildlaika KB. Noturīga rakstīšana ir labākais mēģinājums: tā tiek pārtraukta, kamēr 1000 rakstīšanas jau ir neapstiprinātas, un neveiksmīga SQLite rakstīšana tiek reģistrēta, nevis mēģināta atkārtoti, tāpēc bloks tiek zaudēts, restartējot. Katrs bloks ir ierobežots līdz 2 MiB, katrs galvenais ir 16 MiB, un globālais veikals līdz 64 MiB. Ieraksti pēc noklusējuma ir 24 stundu TTL (maksimums septiņas dienas). Pilna MCP izguve ir ierobežota līdz 256 KiB; lielāki bloki paliek pieejami, izmantojot diapazona un grep režīmus. Glabāšana, izguve, ierakstīšana sarakstā, pārbaude, dzēšana un statistika tiek izolēta ar autentificēto API atslēgas principu. Audita ierakstos ir ietverti jaukšanas un lieluma metadati, nevis saturs. Operatoram paredzētā informācija (divi marķieri, klienta priekšnosacījumi, `codemode:false`, katra rīka tvērumi, lappušu izkārtojums un diagnostikas matrica) ir pieejama sadaļā [Compression Engines → Priekšnosacījumi / operatora rokasgrāmata](../compression/COMPRESSION_ENGINES.md#prerequisites--operator-guide-ccr--session-dedup).
 
-`omniroute_compression_status` atsevišķi ziņo par MCP aprakstu saspiešanu sadaļā
-`analytics.mcpDescriptionCompression`. Šīs vērtības ir MCP uzskaitāmo aprakstu
-(`tools`, `prompts`, `resources` un `resourceTemplates`) metadatu lieluma aprēķini; tās nav
-nodrošinātāja lietojuma uzskaites dati, un tās ir marķētas ar `source: "mcp_metadata_estimate"`.
+`omniroute_compression_status` ziņo par MCP apraksta saspiešanu atsevišķi zem `analytics.mcpDescriptionCompression`. Šīs vērtības ir metadatu lieluma aprēķini MCP sarakstu aprakstiem (`tools`, `prompts`, `resources` un `resourceTemplates`); tie nav pakalpojumu sniedzēja lietošanas kvītis un ir apzīmēti ar `source: "mcp_metadata_estimate"`.
 
 ### MCP pieejamības koka filtrs (v3.8.0)
 
-Atsevišķi no iepriekš minētajiem saspiešanas rīkiem OmniRoute ietver pēciekses filtru, kas saspiež
-MCP pārlūkprogrammas/pieejamības rīku **rīku rezultātus**, pirms tie tiek atgriezti aģentam. Šis
-filtrs pats par sevi nav rīks — tas darbojas caurspīdīgi ar jebkuru rīka rezultātu, kas satur
-detalizētu pieejamības koka vai pārlūkprogrammas momentuzņēmuma tekstu (≥2000 rakstzīmju).
+Atsevišķi no iepriekš minētajiem saspiešanas rīkiem OmniRoute ietver pēcizpildes filtru, kas saspiež** rīku rezultāti** MCP browser/accessibility rīkus, pirms tie tiek atgriezti aģentam. Šis filtrs pats par sevi nav rīks — tas darbojas pārskatāmi uz jebkura rīka rezultāta, kas satur detalizētu pieejamības koku vai pārlūkprogrammas momentuzņēmuma tekstu (≥ 2000 rakstzīmes).
 
-Galvenā darbība:
+Galvenās darbības:
 
-- Sakļauj ≥30 secīgas atkārtotas blakus mezglu rindas galvenes + beigu kopsavilkumā
-- Saglabā `[ref=eXX]` enkurus, kas nepieciešami Playwright/datora lietošanai
-- Stingri saīsina pārāk lielu tekstu (>50,000 rakstzīmju), pievienojot navigācijas norādi
-- Paredzamais ietaupījums: **60–80%** pārlūkprogrammas momentuzņēmumu lietderīgajā slodzē
+- Sakļauj ≥ 30 secīgas atkārtotas brāļu rindas galvas + astes kopsavilkumā
+- Saglabā `[ref=eXX]` enkurus, kas nepieciešami Playwright/computer-use
+- Grūti saīsina pārāk lielu tekstu (> 50 000 rakstzīmes) ar navigācijas mājienu
+- Paredzamie ietaupījumi:** 60–80%** pārlūkprogrammas momentuzņēmumu lietderīgās slodzes
 
-Konfigurācija: `compression.mcpAccessibility` globālajos iestatījumos (migrācija 056).
-Implementācija: `open-sse/services/compression/engines/mcpAccessibility/`.
-Pilna dokumentācija: [Saspiešanas dzinēji — MCP pieejamības koka filtrs](../compression/COMPRESSION_ENGINES.md#mcp-accessibility-tree-filter).
+Konfigurācija: `compression.mcpAccessibility` globālajos iestatījumos (migrācija 056). Īstenošana: `open-sse/services/compression/engines/mcpAccessibility/`. Pilni dokumenti: [Kompresijas dzinēji — MCP pieejamības koka filtrs](../compression/COMPRESSION_ENGINES.md#mcp-accessibility-tree-filter).
 
-Skatiet [Saspiešanas dzinēji](../compression/COMPRESSION_ENGINES.md) un [RTK saspiešana](../compression/RTK_COMPRESSION.md),
-lai uzzinātu par šo rīku pamatā esošo izpildes laika saspiešanas modeli.
+Skatiet [saspiešanas dzinējus](../compression/COMPRESSION_ENGINES.md) un [RTK kompresiju,](../compression/RTK_COMPRESSION.md) lai uzzinātu par šo rīku izpildlaika saspiešanas modeli.
 
 ## 1Proxy rīki (3)
 
@@ -243,7 +240,7 @@ Pilnu katalogu un informāciju par to, kā ārējie aģenti to izmanto, skatiet 
 
 ## Saistītie ietvari (v3.8.0)
 
-Iepriekš minētais MCP rīku inventārs (110 unikāli rīki, aprēķināts ar `countUniqueMcpTools()`) ir apzināti ierobežots līdz izpildlaika maršrutēšanas/kešatmiņas/saspiešanas/atmiņas/prasmju/starpniekservera/konteksta avota darbībām. Divi blakus ietvari tiek piegādāti kopā ar MCP serveri v3.8.0 versijā un ir dokumentēti atsevišķi:
+Iepriekš minētais MCP rīku krājums (ko uzskaita ar `countUniqueMcpTools()`) ir apzināti tvērums izpildlaika routing/cache/compression/memory/skills/proxy/context-source operācijām. Divas blakus esošās sistēmas tiek piegādātas kopā ar MCP serveri v3.8.0 un tiek dokumentētas atsevišķi:
 
 ### Mākoņa aģenti
 
@@ -283,192 +280,135 @@ Gan SSE, gan straumējamais HTTP transports ir bloķēts, līdz MCP serveris tie
 
 ## Autentifikācija un darbības jomas
 
-MCP rīks izsauc nolasīšanas darbības jomas virknes no izsaucēja. Šī pārbaude ir viena no trim
-neatkarīgām nosaukumvietām. Atļauja no viena pārbaudītāja nav atļauja no citiem.
-Noteikumi ir [Trīs darbības jomu nosaukumvietas](#three-scope-namespaces).
-Rīku katalogs ir [MCP rīku darbības jomas](#mcp-tool-scopes).
+MCP rīka izsaukumi nolasa tvēruma virknes no zvanītāja. Šī pārbaude ir viena no trim neatkarīgām nosaukumvietām. Piespēle no viena pārbaudītāja nav piespēle no pārējām. Noteikumi ir [trīs tvēruma nosaukumvietas](#three-scope-namespaces). Instrumentu katalogs ir [MCP instrumentu tvērumi](#mcp-tool-scopes).
 
-### Trīs darbības jomu nosaukumvietas
+### Trīs tvēruma nosaukumvietas
 
-`manage` uz API atslēgas, `read:compression` uz MCP rīka un `read` uz
-`oma_live_…` piekļuves pilnvaras ir trīs dažādas atļaujas. Izsaucēji, kas sūta `read`
-piekļuves pilnvaru mutējošam pārvaldības maršrutam, saņem HTTP 403
-`Access token scope 'read' is insufficient; 'write' required.`
-Šis rangs ir `scopeSatisfies`. Tas neņem vērā MCP tabulu, un MCP
-saskaņotājs to neņem vērā.
+`manage` uz API atslēgas, `read:compression` uz MCP rīka un `read` uz `oma_live_…` piekļuves pilnvaras ir trīs dažādas atļaujas. Zvanītāji, kuri nosūta `read` piekļuves marķieri mutācijas pārvaldības maršrutam, saņem HTTP 403 `Access token scope 'read' is insufficient; 'write' required.` Šis rangs ir `scopeSatisfies`. Tas neaplūko MCP tabulu, un MCP atbilstības meklētājs to neapskata.
 
-| Nosaukumvieta              | Akreditācijas dati                                                 | Pārbaudītājs            | Atļauja ļauj                                             |
-| :------------------------- | :----------------------------------------------------------------- | :---------------------- | :------------------------------------------------------- |
-| API atslēgas pārvaldība    | `api_keys.scopes`                                                  | `hasManageScope`        | Pārvaldības REST šai Bearer atslēgai                     |
-| API atslēgas papildinājums | tas pats masīvs, viena precīza virkne                              | zemāk nosauktais palīgs | Tikai šī viena iespēja                                   |
-| MCP rīku darbības jomas    | tas pats masīvs, citādi MCP `_meta`, citādi `OMNIROUTE_MCP_SCOPES` | `scopeMatches`          | Šis rīks, tiklīdz izpilde ir ieslēgta                    |
-| Piekļuves pilnvara         | `oma_live_…`                                                       | `scopeSatisfies`        | Pārvaldības maršruts, kura metode un ceļš prasa šo rangu |
+| Vārdtelpa               | Akreditācijas dati                                                               | Pārbaudītājs            | Pielaide atļauj                                          |
+| :---------------------- | :------------------------------------------------------------------------------- | :---------------------- | :------------------------------------------------------- |
+| API atslēgas pārvaldība | `api_keys.scopes`                                                                | `hasManageScope`        | Pārvaldības REST šai Nesēja atslēgai                     |
+| API atslēgas piedeva    | tas pats masīvs, viena precīza virkne                                            | tālāk nosauktais palīgs | Tikai šī viena spēja                                     |
+| MCP instrumentu tēmekļi | tas pats masīvs, cits MCP `_meta` (tikai HTTP/SSE ), cits `OMNIROUTE_MCP_SCOPES` | `scopeMatches`          | Šis rīks, tiklīdz ir ieslēgta izpilde                    |
+| Piekļuves pilnvara      | `oma_live_…`                                                                     | `scopeSatisfies`        | Pārvaldības maršruts, kura metode un ceļš prasa šo rangu |
 
-Katru akreditācijas datu izveide ir aplūkota
-[Pārvaldības autentifikācija](../guides/MANAGEMENT-AUTH.md).
+Katra akreditācijas datu kalšana ir ietverta sadaļā [Pārvaldības autentifikācija](../guides/MANAGEMENT-AUTH.md).
 
-#### API atslēgas darbības jomas
+#### API atslēgas tvērumi
 
-Viens `api_keys.scopes` masīvs nodrošina divus uzdevumus. Tie izmanto dažādas funkcijas.
+Viens `api_keys.scopes` masīvs nodrošina divus darbus. Viņi izmanto dažādas funkcijas.
 
-**Pārvaldības REST.** `manage` un `admin` ir `MANAGEMENT_API_KEY_SCOPES` dalībnieki
-(`src/shared/constants/managementScopes.ts`).
-`hasManageScope` ir tas, kas autorizē pārvaldības maršrutus šai atslēgai. `admin` ir
-spējīgs veikt pārvaldību šajos maršrutos. Vārds `admin` šeit nav
-piekļuves pilnvaras rangs un tas nepaplašinās MCP rīku darbības jomās.
+**Vadība REST.** `manage` un `admin` ir `MANAGEMENT_API_KEY_SCOPES` (`src/shared/constants/managementScopes.ts`) dalībnieki. `hasManageScope` ir tas, kas pilnvaro šīs atslēgas pārvaldības maršrutus. `admin` šajos maršrutos ir spējīgs pārvaldīt. Vārds `admin` šeit nav piekļuves marķiera rangs, un tas netiek izvērsts MCP rīku tvērumos.
 
-**Papildinošās virknes.** Katra no tām ir precīza dalības pārbaude, un katra no tām paliek
-ārpus `MANAGEMENT_API_KEY_SCOPES`.
+**Piedevu stīgas.** Katrs no tiem ir precīzs dalības tests, un katrs paliek ārpus `MANAGEMENT_API_KEY_SCOPES`.
 
-| Darbības joma                  | Atļauja ļauj                                                                                                                                                                   |
-| :----------------------------- | :----------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `mcp:connect`                  | Tikai ne-loopback `/api/mcp/` LOCAL_ONLY izņēmums (`hasMcpConnectOrManageScope`). Atslēga ar `manage` vai `admin` joprojām iziet šo izņēmumu.                                  |
-| `self:usage`                   | `GET /api/v1/me/status` šai atslēgai (`src/app/api/v1/me/status/route.ts`). `POST /api/keys` pievieno šo darbības jomu izveides laikā (`normalizeSelfServiceScopesForCreate`). |
-| `self:account-quota`           | Augšupējās konta kvotas šajā statusa datu blokā (`src/lib/usage/apiKeySelfService.ts`). Statusa maršruts joprojām prasa `self:usage`.                                          |
-| `policy:bypass-provider-quota` | Šīs atslēgas secinājumu izsaukumi apiet pakalpojumu sniedzēja kvotu politiku (`hasProviderQuotaBypassScope` `src/sse/handlers/chat.ts`).                                       |
+| Darbības joma                  | Pielaide atļauj                                                                                                                                                    |
+| :----------------------------- | :----------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `mcp:connect`                  | Tikai bezcilpas `/api/mcp/` LOCAL_ONLY carve-out (`hasMcpConnectOrManageScope`). Atslēga ar `manage` vai `admin` joprojām iztur šo izgriezumu.                     |
+| `self:usage`                   | `GET /api/v1/me/status` šai atslēgai (`src/app/api/v1/me/status/route.ts`). `POST /api/keys` pievieno šo tvērumu izveidei (`normalizeSelfServiceScopesForCreate`). |
+| `self:account-quota`           | Augšupējo kontu kvotas šajā statusa kravnesībā (`src/lib/usage/apiKeySelfService.ts`). Statusa maršrutam joprojām ir nepieciešams `self:usage`.                    |
+| `policy:bypass-provider-quota` | Šīs atslēgas secinājumu izsaukumi izlaiž pakalpojumu sniedzēja kvotas politiku (`hasProviderQuotaBypassScope` in `src/sse/handlers/chat.ts`).                      |
 
-#### Saskaņošana
+#### Atbilstība
 
-Katalogs ir tabula sadaļā [MCP rīku darbības jomas](#mcp-tool-scopes). Neuzskatiet
-`MCP_SCOPE_LIST` failā `src/shared/constants/mcpScopes.ts` par šo katalogu:
-tā ir sākotnējā tipizētā apakškopa. Vēlākie rīki deklarē papildu darbības jomas blakus tai
-(`read:notion`, `read:skills`, `read:local-corpus` un pārējā tabula).
+Katalogs ir tabula zem [MCP instrumentu tvērumiem](#mcp-tool-scopes). Neuzskatiet `MCP_SCOPE_LIST` `src/shared/constants/mcpScopes.ts` kā šo katalogu: tā ir oriģinālā drukātā apakškopa. Vēlāki rīki blakus tam deklarē papildu darbības jomas (`read:notion`, `read:skills`, `read:local-corpus` un pārējā tabula).
 
-`evaluateToolScopes` failā `open-sse/mcp-server/scopeEnforcement.ts` atļauj izsaukumu,
-ja katra nepieciešamā darbības joma atbilst kādai piešķirtajai darbības jomai:
+`evaluateToolScopes` programmā `open-sse/mcp-server/scopeEnforcement.ts` ļauj veikt zvanu, ja katrs nepieciešamais tvērums atbilst kādam piešķirtajam tvērumam:
 
-- `*` atbilst katrai nepieciešamajai darbības jomai.
-- Piešķirtā darbības joma, kas beidzas ar `*`, atbilst nepieciešamajai darbības jomai, kas sākas ar
-  prefiksu pirms zvaigznītes. `read:*` atbilst `read:compression`.
-- Katra cita piešķirtā darbības joma atbilst tikai identiskajai nepieciešamajai virknei.
+- `*` atbilst katram nepieciešamajam tvērumam.
+- Piešķirtais tvērums, kas beidzas ar `*` atbilst nepieciešamajam tvērumam, kas sākas ar prefiksu pirms zvaigznes. `read:*` atbilst `read:compression`.
+- Katrs cits piešķirtais tvērums atbilst tikai identiskajai obligātajai virknei.
 
-Atslēga, kuras darbības jomas ir `["manage"]`, neiztur `scopeMatches` pārbaudi attiecībā uz `read:compression`.
-Tas pats izsaukums neizdodas attiecībā uz `admin`, `mcp:connect`, `read` un `write`, ja tās
-ir vienīgās piešķirtās virknes. Starp MCP rīku darbības jomām nav hierarhijas
-ārpus beigu `*`.
+Atslēga, kuras darbības joma ir `["manage"]` neizdodas `scopeMatches` `read:compression`. Tas pats izsaukums neizdodas `admin`, `mcp:connect`, `read` un `write`, ja tās ir vienīgās piešķirtās virknes. Starp MCP rīku tvērumiem nav hierarhijas ārpus `*` beigām.
 
-Izpilde ir izslēgta, ja vien `OMNIROUTE_MCP_ENFORCE_SCOPES=true` (noklusējums
-`false`). Kamēr tā ir izslēgta, `evaluateToolScopes` atļauj izsaukumu un izlaiž
-katalogu. Kamēr tā ir ieslēgta, HTTP izmanto Bearer atslēgas `api_keys.scopes` kā
-`authInfo` (skatīt [HTTP darbības jomas piesaiste katrai atslēgai](#per-key-http-scope-binding-7895)).
-Ja neviena atslēgas darbības joma netiek atrisināta, piešķirtais kopums nonāk līdz MCP `_meta`,
-pēc tam `OMNIROUTE_MCP_SCOPES`.
+`OMNIROUTE_MCP_ENFORCE_SCOPES=true` nodrošina izpildi globāli (noklusējuma `false`). Izpilde ir obligāta arī ikreiz, kad HTTP/SSE atrisina atslēgas tvērumus no `authInfo` un atslēgai trūkst `manage` vai `admin`, ieskaitot pieprasījumus, kas veikti, izmantojot cilpu. Pārējās plūsmās globālais karodziņš nosaka, vai `evaluateToolScopes` pārbauda katalogu. HTTP/SSE saista nesēja atslēgas `api_keys.scopes` ar `authInfo` neatkarīgi no šī karoga (skatiet [sadaļu Katrai atslēgai HTTP tvēruma saistīšana](#per-key-http-scope-binding-7895) ). Ja atslēgas tvērumi netiek atrisināti, piešķirtā kopa ir MCP `_meta` (tiek ievērota tikai HTTP/SSE zvanītājiem HTTP autentifikācijas kontekstā; stdio zvanītāja `_meta` tiek ignorēts, jo klients to kontrolē un tajā nav katra zvanītāja identitātes), tad `OMNIROUTE_MCP_SCOPES`.
 
-#### Piekļuves pilnvaras darbības jomas
+#### Piekļuves pilnvaru tvērumi
 
-`oma_live_…` pilnvaras (`src/lib/accessTokens/scopes.ts`) satur `read`, `write`
-vai `admin`. `scopeSatisfies` ir rangs: `admin` aptver `write` un `read`, un
-`write` aptver `read`. Nezināmas darbības jomas neko neaptver.
+`oma_live_…` marķieri (`src/lib/accessTokens/scopes.ts`) satur `read`, `write` vai `admin`. `scopeSatisfies` ir rangs: `admin` aptver `write` un `read`, un `write` aptver `read`. Nezināmie tvērumi neko neaptver.
 
-`evaluateAccessTokenAuth` (`src/server/authz/accessTokenAuth.ts`) salīdzina šo
-rangu ar `inferRequiredScope` (`src/server/authz/accessScopes.ts`):
+`evaluateAccessTokenAuth` (`src/server/authz/accessTokenAuth.ts`) salīdzina šo rangu ar `inferRequiredScope` (`src/server/authz/accessScopes.ts`):
 
 - `GET`, `HEAD` un `OPTIONS` prasa `read`.
-- Katra cita metode prasa `write`.
-- Ceļi `ADMIN_SCOPE_PREFIXES` prasa `admin` katrai metodei. `/api/mcp`
-  ir šajā sarakstā, tāpēc `write` piekļuves pilnvara joprojām nevar izsaukt MCP HTTP
-  virsmu.
-- Ceļi `ADMIN_MUTATION_PREFIXES` prasa `admin` tikai mutācijām.
+- Visām citām metodēm ir nepieciešama `write`.
+- `ADMIN_SCOPE_PREFIXES` ceļiem katrai metodei ir nepieciešams `admin`. `/api/mcp` ir šajā sarakstā, tāpēc `write` piekļuves pilnvara joprojām nevar izsaukt MCP HTTP virsmu.
+- `ADMIN_MUTATION_PREFIXES` ceļiem ir nepieciešams `admin` tikai mutācijām.
+- Ceļiem `ADMIN_MUTATION_EXACT_PATHS` (`/api/settings`, `/api/settings/require-login`) ir nepieciešams `admin` tikai mutācijām, un tikai šajā precīzajā ceļā — citi `/api/settings/*` apakšmaršruti saglabā `write`.
 
-`PATCH /api/keys/{id}` ir mutācija un nav iekļauta šajos administratora sarakstos, tāpēc
-`read` pilnvarai tiek saņemts 403
-`Piekļuves pilnvaras tvērums 'read' nav pietiekams; nepieciešams 'write'.`
-`write` vai `admin` piekļuves pilnvara atbilst šim maršrutam. Paneļa JWT,
-loopback CLI mašīnas ID pilnvara un API atslēga ar `manage` vai `admin`
-izvēlas citas atzarus un netiek sašaurinātas ar šo rangu.
+`PATCH /api/keys/{id}` ir mutācija un nav šajos administratoru sarakstos, tāpēc `read` marķieris saņem 403 `Access token scope 'read' is insufficient; 'write' required.` `write` vai `admin` piekļuves marķieris atbilst šim maršrutam. Informācijas panelis JWT, cilpas CLI mašīnas ID pilnvara un API atslēga ar `manage` vai `admin` aizņem citus atzarus, un šis rangs tos nesašaurina.
 
-Piekļuves pilnvara, kas iztur `scopeSatisfies` priekš `/api/mcp`, ir izgājusi
-tikai pārvaldības vārtus. Rīku izsaukumi joprojām izpilda `scopeMatches` pret
-API atslēgas tvērumiem. Piekļuves pilnvaras rangs nav ievade `scopeMatches`.
+Piekļuves marķieris, kas nodod `scopeSatisfies` `/api/mcp` ir attīrījis tikai pārvaldības vārtus. Rīku izsaukumi joprojām darbojas `scopeMatches` pret API atslēgas tvērumiem. Piekļuves pilnvaras rangs nav `scopeMatches` ievade.
 
-### MCP rīku tvērumi
+### MCP instrumentu tēmekļi
 
-Tvēruma izpilde ir centralizēta `open-sse/mcp-server/scopeEnforcement.ts`.
-Katram rīkam ir nepieciešami specifiski tvērumi:
+Darbības jomas izpilde ir centralizēta `open-sse/mcp-server/scopeEnforcement.ts`. Katram rīkam ir nepieciešamas noteiktas darbības jomas:
 
-| Darbības joma         | Rīki                                                                                                                                                                             |
-| :-------------------- | :------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `read:health`         | `get_health`, `get_provider_metrics`, `simulate_route`, `explain_route`, `best_combo_for_task`, `db_health_check`                                                                |
-| `read:combos`         | `list_combos`, `get_combo_metrics`, `simulate_route`, `best_combo_for_task`, `test_combo`                                                                                        |
-| `write:combos`        | `switch_combo`, `set_routing_strategy`                                                                                                                                           |
-| `read:quota`          | `check_quota`                                                                                                                                                                    |
-| `read:usage`          | `cost_report`, `get_session_snapshot`, `explain_route`                                                                                                                           |
-| `read:models`         | `list_models_catalog`                                                                                                                                                            |
-| `execute:completions` | `route_request`, `test_combo`                                                                                                                                                    |
-| `execute:search`      | `web_search`, `x_search`, `web_fetch`                                                                                                                                            |
-| `write:budget`        | `set_budget_guard`                                                                                                                                                               |
-| `write:resilience`    | `set_resilience_profile`, `db_health_check`                                                                                                                                      |
-| `pricing:write`       | `sync_pricing`                                                                                                                                                                   |
-| `read:cache`          | `cache_stats`                                                                                                                                                                    |
-| `write:cache`         | `cache_flush`                                                                                                                                                                    |
-| `read:compression`    | `compression_status`, `list_compression_combos`, `compression_combo_stats`                                                                                                       |
-| `write:compression`   | `compression_configure`, `set_compression_engine`                                                                                                                                |
-| `read:proxies`        | `oneproxy_fetch`, `oneproxy_rotate`, `oneproxy_stats`                                                                                                                            |
-| `read:notion`         | `notion_search`, `notion_get_page`, `notion_list_block_children`, `notion_query_database`, `notion_get_database`                                                                 |
-| `write:notion`        | `notion_append_blocks`                                                                                                                                                           |
-| `read:memory`         | `memory_search`                                                                                                                                                                  |
-| `write:memory`        | `memory_add`, `memory_clear`                                                                                                                                                     |
-| `read:skills`         | `skills_list`, `skills_executions`                                                                                                                                               |
-| `write:skills`        | `skills_enable`                                                                                                                                                                  |
-| `execute:skills`      | `skills_execute`                                                                                                                                                                 |
-| `read:catalog`        | `agent_skills_list`, `agent_skills_get`, `agent_skills_coverage`                                                                                                                 |
-| `read:tools`          | `omniroute_tool_search`                                                                                                                                                          |
-| `read:radar`          | `omniroute_radar_catalog`                                                                                                                                                        |
-| `read:gamification`   | `gamification_profile`, `gamification_rank`, `gamification_leaderboard`, `gamification_badges`, `gamification_servers`, `gamification_anomalies`                                 |
-| `write:gamification`  | `gamification_invite`, `gamification_transfer`                                                                                                                                   |
-| `read:plugins`        | `plugin_list`, `plugin_executions`                                                                                                                                               |
-| `write:plugins`       | `plugin_scan`, `plugin_install`, `plugin_uninstall`, `plugin_activate`, `plugin_deactivate`, `plugin_configure`                                                                  |
-| `read:obsidian`       | 13 lasīšanas rīki — `obsidian_list_vault`, `obsidian_read_note`, `obsidian_search_simple`, `obsidian_search_structured`, `obsidian_get_periodic_note`, `obsidian_sync_status`, … |
-| `write:obsidian`      | 9 rakstīšanas rīki — `obsidian_write_note`, `obsidian_append_note`, `obsidian_patch_note`, `obsidian_move_note`, `obsidian_delete_note`, `obsidian_sync_trigger`, …              |
-| `read:local-corpus`   | `local_corpus_search`, `local_corpus_read`, `local_corpus_status`                                                                                                                |
+| Darbības joma         | Rīki                                                                                                                                                                            |
+| :-------------------- | :------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| `read:health`         | `get_health`, `get_provider_metrics`, `simulate_route`, `explain_route`, `best_combo_for_task`, `db_health_check`                                                               |
+| `read:combos`         | `list_combos`, `get_combo_metrics`, `simulate_route`, `best_combo_for_task`, `test_combo`                                                                                       |
+| `write:combos`        | `switch_combo`, `set_routing_strategy`                                                                                                                                          |
+| `read:quota`          | `check_quota`                                                                                                                                                                   |
+| `read:usage`          | `cost_report`, `get_session_snapshot`, `explain_route`                                                                                                                          |
+| `read:models`         | `list_models_catalog`                                                                                                                                                           |
+| `execute:completions` | `route_request`, `test_combo`                                                                                                                                                   |
+| `execute:search`      | `web_search`, `x_search`, `web_fetch`                                                                                                                                           |
+| `write:budget`        | `set_budget_guard`                                                                                                                                                              |
+| `write:resilience`    | `set_resilience_profile`, `db_health_check`                                                                                                                                     |
+| `pricing:write`       | `sync_pricing`                                                                                                                                                                  |
+| `read:cache`          | `cache_stats`                                                                                                                                                                   |
+| `write:cache`         | `cache_flush`                                                                                                                                                                   |
+| `read:compression`    | `compression_status`, `list_compression_combos`, `compression_combo_stats`                                                                                                      |
+| `write:compression`   | `compression_configure`, `set_compression_engine`                                                                                                                               |
+| `read:proxies`        | `oneproxy_fetch`, `oneproxy_rotate`, `oneproxy_stats`                                                                                                                           |
+| `read:notion`         | `notion_search`, `notion_get_page`, `notion_list_block_children`, `notion_query_database`, `notion_get_database`                                                                |
+| `write:notion`        | `notion_append_blocks`                                                                                                                                                          |
+| `read:memory`         | `memory_search`                                                                                                                                                                 |
+| `write:memory`        | `memory_add`, `memory_clear`                                                                                                                                                    |
+| `read:skills`         | `skills_list`, `skills_executions`                                                                                                                                              |
+| `write:skills`        | `skills_enable`                                                                                                                                                                 |
+| `execute:skills`      | `skills_execute`                                                                                                                                                                |
+| `read:catalog`        | `agent_skills_list`, `agent_skills_get`, `agent_skills_coverage`                                                                                                                |
+| `read:tools`          | `omniroute_tool_search`                                                                                                                                                         |
+| `read:radar`          | `omniroute_radar_catalog`                                                                                                                                                       |
+| `read:gamification`   | `gamification_profile`, `gamification_rank`, `gamification_leaderboard`, `gamification_badges`, `gamification_servers`, `gamification_anomalies`                                |
+| `write:gamification`  | `gamification_invite`, `gamification_transfer`                                                                                                                                  |
+| `read:plugins`        | `plugin_list`, `plugin_executions`                                                                                                                                              |
+| `write:plugins`       | `plugin_scan`, `plugin_install`, `plugin_uninstall`, `plugin_activate`, `plugin_deactivate`, `plugin_configure`                                                                 |
+| `read:obsidian`       | 13 lasīšanas rīki — `obsidian_list_vault`, `obsidian_read_note`, `obsidian_search_simple`, `obsidian_search_structured`, `obsidian_get_periodic_note`, `obsidian_sync_status`,… |
+| `write:obsidian`      | 9 rakstīšanas rīki — `obsidian_write_note`, `obsidian_append_note`, `obsidian_patch_note`, `obsidian_move_note`, `obsidian_delete_note`, `obsidian_sync_trigger`,…              |
+| `read:local-corpus`   | `local_corpus_search`, `local_corpus_read`, `local_corpus_status`                                                                                                               |
 
-Tiek atbalstītas aizstājējzīmju tvērumi: `read:*` piešķir visus lasīšanas tvērumus, `*` piešķir pilnu piekļuvi.
+Tiek atbalstīti aizstājējzīmju tvērumi: `read:*` piešķir visus lasīšanas tvērumus, `*` nodrošina pilnu piekļuvi.
 
 ### `mcp:connect` — šaura maršruta iespēja (#7895)
 
-Lai sasniegtu HTTP/SSE MCP transportu (`/api/mcp/*`) no ārpus cilpas, ir nepieciešams
-`/api/mcp/` LOCAL_ONLY izņēmums (skatīt `docs/security/ROUTE_GUARD_TIERS.md`). Vēsturiski
-šis izņēmums pieņēma tikai pilnu `manage`/`admin` tvēruma API atslēgu — pārāk plašu zvanītājam,
-kuram nepieciešams tikai sazināties ar MCP. `src/shared/constants/managementScopes.ts` tagad
-eksportē `MCP_CONNECT_SCOPE = "mcp:connect"`: papildinošs, šaurs tvērums (tāds pats precedents kā
-`SELF_USAGE_SCOPE`), kas autorizē TIKAI `/api/mcp/` apvedceļu
-`src/server/authz/policies/management.ts` — tas nepiešķir nekādu citu pārvaldības maršruta piekļuvi
-un apzināti tiek turēts ĀRPUS `MANAGEMENT_API_KEY_SCOPES`. Atslēga, kas satur `manage`/`admin`,
-joprojām iziet izņēmumu nemainīgi; `mcp:connect` ir zemākas privilēģijas alternatīva
-attāliem tikai MCP zvanītājiem, kas tiek pārbaudīta, izmantojot `hasMcpConnectOrManageScope()`.
+Lai sasniegtu HTTP/SSE MCP transportu (`/api/mcp/*`) no ārējās cilpas vai uzticamā LAN ir nepieciešama `/api/mcp/` LOCAL_ONLY carve-out (skatiet `docs/security/ROUTE_GUARD_TIERS.md`). Vēsturiski šajā izšķirtspējā tika pieņemts tikai pilns `manage`/`admin` -scope API taustiņš — pārāk plašs zvanītājam, kuram jārunā tikai MCP. `src/shared/constants/managementScopes.ts` tagad eksportē `MCP_CONNECT_SCOPE = "mcp:connect"`: papildu, šaura tvēruma (tāds pats precedents kā `SELF_USAGE_SCOPE`), kas atļauj ONLY `/api/mcp/` apvedceļam `src/server/authz/policies/management.ts` — tas nepiešķir citu pārvaldības maršruta piekļuvi un tiek apzināti saglabāts OUT no `MANAGEMENT_API_KEY_SCOPES`. Atslēga, kas tur `manage`/`admin` joprojām izlaiž izgriezumu bez izmaiņām; `mcp:connect` ir zemāku privilēģiju alternatīva tikai attāliem MCP zvanītājiem, kas tiek pārbaudīti, izmantojot `hasMcpConnectOrManageScope()`.
 
-### Katras atslēgas HTTP tvēruma saistīšana (#7895)
+### HTTP tvēruma saistīšana ar katru taustiņu (#7895)
 
-Izmantojot HTTP/SSE, `open-sse/mcp-server/httpTransport.ts` tagad atrisina zvanītāja reālās
-`api_keys.scopes`, izmantojot `resolveMcpCallerAuthInfo()` (`open-sse/mcp-server/httpAuthContext.ts`),
-un nodod to MCP SDK `transport.handleRequest(req, { authInfo })`, lai
-`extra.authInfo.scopes`, kas sasniedz katru rīka izsaukumu, atspoguļotu Bearer atslēgas tvērumus.
-`scopeEnforcement.ts` `resolveCallerScopeContext()` jau prioritizēja `authInfo` pār
-`_meta` un `OMNIROUTE_MCP_SCOPES` vides atgriezenisko saiti — tas tikai aizpilda šo pirmo,
-augstākās prioritātes avotu, kas iepriekš netika nodrošināts, izmantojot HTTP. Ja API atslēga netiek atrisināta
-(nav galvenes, nederīga atslēga), `authInfo` paliek `undefined`, un atrisināšana notiek caur
-esošo `meta`/vides ķēdi nemainīgi. Tas NEmaina `OMNIROUTE_MCP_ENFORCE_SCOPES`
-noklusējuma vērtību — izpilde joprojām ir jāiespējo skaidri; šīs izmaiņas tikai padara
-katras atslēgas ceļu prioritāru, kad tas ir iespējots. Stdio nav identitātes katram zvanītājam (skatīt
-`mcpCallerIdentity.ts`) un tas netiek ietekmēts — tas paliek `_meta`/vides atgriezeniskās saites ķēdē.
+Pārsniedzot HTTP/SSE, `open-sse/mcp-server/httpTransport.ts` tagad atrisina zvanītāja reālo `api_keys.scopes` izmantojot `resolveMcpCallerAuthInfo()` (`open-sse/mcp-server/httpAuthContext.ts`), un nodod to MCP SDK `transport.handleRequest(req, { authInfo })`, tāpēc `extra.authInfo.scopes` kas sasniedz katru rīka izsaukumu, atspoguļo nesēja atslēgas tvērumus. `scopeEnforcement.ts`'s `resolveCallerScopeContext()` jau piešķīra prioritāti `authInfo` pār `_meta` un `OMNIROUTE_MCP_SCOPES` env atkāpšanās — tas tikai aizpilda pirmo augstākās prioritātes avotu, kas iepriekš nebija padots salīdzinājumā ar HTTP. Ja netiek atrisināta neviena API atslēga (nav galvenes, nederīga atslēga), `authInfo` paliek `undefined` un izšķirtspēja tiek mainīta līdz esošajai `meta`/env ķēdei. stdio nav katra zvanītāja identitātes (skatiet `mcpCallerIdentity.ts`), un to neietekmē katras atslēgas saistīšana — tas izlaiž `_meta` darbību (`_meta` tiek ievērots tikai HTTP autentifikācijas kontekstā, #15159) un atrisina tikai no `OMNIROUTE_MCP_SCOPES` env atslēgas.
+
+**Izpilde ir piespiedu kārtā ieslēgta šauras darbības jomas HTTP/SSE zvanītājiem neatkarīgi no `OMNIROUTE_MCP_ENFORCE_SCOPES`.** `open-sse/mcp-server/server.ts::withScopeEnforcement()` beznosacījumu ieslēdz katra rīka tvēruma izpildi (`shouldForceScopeEnforcement()` in `scopeEnforcement.ts`) ikreiz, kad `resolveCallerScopeContext()` atrisina `source === "authInfo"` (ti, īstu katras atslēgas HTTP autorizācijas galveni, HTTP/SSE-only) AND šai atslēgai nav pilns `manage`/`admin` tvērums. Tas novērš atstarpi, kur atslēga satur ONLY šauro `mcp:connect` apiešanas tvērumu — kas iepriekš dokumentēts kā atļaujošs tikai `/api/mcp/` LOCAL_ONLY izgriešanas — citādi varētu izsaukt katru MCP rīku, tiklīdz operators ir iespējojis remote/non-loopback MCP piekļuvi, jo `OMNIROUTE_MCP_ENFORCE_SCOPES` pēc noklusējuma piegādā `false`. Taustiņš `manage`/`admin` pār HTTP, stdio zvanītāji un HTTP plūsmas bez katras atslēgas `authInfo` saglabā globālā karoga darbību. Localhost neatbrīvo HTTP zvanītāju ar šauru taustiņu darbības jomu no obligātās pārbaudes.
 
 ---
 
 ## Vides mainīgie
 
-| Mainīgais                               | Noklusējums                         | Nolūks                                                                                                                                                  |
-| :-------------------------------------- | :---------------------------------- | :------------------------------------------------------------------------------------------------------------------------------------------------------ |
-| `OMNIROUTE_BASE_URL`                    | `http://localhost:20128`            | Bāzes URL, ko MCP serveris izmanto, izsaucot OmniRoute iekšējās API                                                                                     |
-| `OMNIROUTE_API_KEY`                     | (tukšs)                             | API atslēga, kas iekšējo API izsaukumiem tiek pārsūtīta kā `Authorization: Bearer`                                                                      |
-| `OMNIROUTE_MCP_ENFORCE_SCOPES`          | `false` (to iespējo tikai `"true"`) | Kad iespējots, trūkstoši tvērumi liedz izsaukt rīkus un audita žurnālā ieraksta `scope_denied:<reason>`                                                 |
-| `OMNIROUTE_MCP_SCOPES`                  | (tukšs)                             | Ar komatiem atdalīts atļauto tvērumu saraksts, kas pēc noklusējuma tiek uzskatīts par “pieejamu” (tiek izmantots, ja izsaucējs nenorāda savus tvērumus) |
-| `OMNIROUTE_MCP_COMPRESS_DESCRIPTIONS`   | (nav iestatīts = ieslēgts)          | Ja iestatīts uz `0/false/off/no`, reģistrēšanas laikā atspējo MCP aprakstu saspiešanu                                                                   |
-| `OMNIROUTE_MCP_DESCRIPTION_COMPRESSION` | (nav iestatīts = ieslēgts)          | Alternatīvs aizstājvārds iepriekš aprakstītajam pārslēdzim                                                                                              |
-| `OMNIROUTE_MCP_FETCH_TIMEOUT_MS`        | `10000`                             | Pārtraukšanas laika budžets iekšējiem pārvaldības lasījumiem (veselības stāvoklis, noturība, kombinācijas, kvota, lietojums)                            |
-| `OMNIROUTE_MCP_UPSTREAM_TIMEOUT_MS`     | `60000`                             | Pārtraukšanas laika budžets lēcieniem, kas gaida pakalpojumu sniedzēja atbildi (`route_request`, `web_search`, `web_fetch`)                             |
-| `MCP_TOOL_DENY`                         | (nav iestatīts = bez filtra)        | Ar komatiem atdalīti rīku nosaukumi, kas jāizslēdz no `tools/list` (rīku skaita samazināšana — skatiet tālāk)                                           |
-| `MCP_TOOL_ALLOW`                        | (nav iestatīts = bez filtra)        | Ar komatiem atdalīti rīku nosaukumi, kurus atstāt (atļaušanas saraksta režīms — skatiet tālāk)                                                          |
-| `DATA_DIR`                              | `~/.omniroute`                      | Sirdsdarbības fails tiek ierakstīts vietnē `${DATA_DIR}/runtime/mcp-heartbeat.json`                                                                     |
+| Mainīgs                                 | Noklusējums                          | Mērķis                                                                                                                                                                                                                                                                      |
+| :-------------------------------------- | :----------------------------------- | :-------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `OMNIROUTE_BASE_URL`                    | `http://localhost:20128`             | Pamata URL ko MCP serveris izmanto, izsaucot OmniRoute iekšējo APIs                                                                                                                                                                                                         |
+| `OMNIROUTE_API_KEY`                     | (tukšs)                              | API atslēga tiek pārsūtīta kā `Authorization: Bearer` uz iekšējiem API zvaniem                                                                                                                                                                                              |
+| `OMNIROUTE_MCP_ENFORCE_SCOPES`          | `false` (to iespējo tikai `"true"` ) | Iespējo globālās rīku darbības jomas pārbaudes; noliegumi log `scope_denied:<reason>`. Pārbaudes vienmēr tiek veiktas HTTP/SSE zvanītājiem, kuriem katrai atslēgai `authInfo` trūkst `manage`/`admin`, pat izmantojot atgriezenisko cilpu. Citas plūsmas izmanto šo karogu. |
+| `OMNIROUTE_MCP_SCOPES`                  | (tukšs)                              | Ar komatu atdalīts atļaušanas saraksts ar tvērumiem, kas pēc noklusējuma tiek uzskatīti par “pieejamiem” (izmanto, ja zvanītājs nenorāda savus tvērumus)                                                                                                                    |
+| `OMNIROUTE_MCP_COMPRESS_DESCRIPTIONS`   | (atiestatīt = ieslēgtu)              | Ja iestatīts uz `0/false/off/no`, reģistrācijas laikā tiek atspējota MCP apraksta saspiešana                                                                                                                                                                                |
+| `OMNIROUTE_MCP_DESCRIPTION_COMPRESSION` | (atiestatīt = ieslēgtu)              | Alternatīvs aizstājvārds tam pašam pārslēgšanas slēdzim, kas norādīts iepriekš                                                                                                                                                                                              |
+| `OMNIROUTE_MCP_FETCH_TIMEOUT_MS`        | `10000`                              | Pārtraukt budžetu iekšējai pārvaldībai (veselība, noturība, kombinācijas, kvota, lietojums)                                                                                                                                                                                 |
+| `OMNIROUTE_MCP_UPSTREAM_TIMEOUT_MS`     | `60000`                              | Pārtraukt budžetu apiņiem , kas gaida pakalpojumu sniedzēju (`route_request`, `web_search`, `web_fetch`)                                                                                                                                                                    |
+| `MCP_TOOL_DENY`                         | (atiestatīt = bez filtra)            | Ar komatu atdalīti rīku nosaukumi, kas jāatceļ no `tools/list` (rīka kardinalitātes samazināšana — skatiet tālāk)                                                                                                                                                           |
+| `MCP_TOOL_ALLOW`                        | (atiestatīt = bez filtra)            | Komatatdalīti rīku nosaukumi, kas jāpatur tikai (atļautā saraksta režīms — skatīt zemāk)                                                                                                                                                                                    |
+| `DATA_DIR`                              | `~/.omniroute`                       | Sirdsdarbības fails tiek rakstīts uz `${DATA_DIR}/runtime/mcp-heartbeat.json`                                                                                                                                                                                               |
 
 ---
 
@@ -487,7 +427,7 @@ MCP rīku, uzvedņu un resursu reģistri reģistrēšanas/saraksta izveides laik
 
 Apraksta saspiešana samazina katra rīka metadatus; **rīku kardinalitātes samazināšana** iet vēl vienu soli tālāk, samazinot _kopējo paziņoto rīku skaitu_. Mazāka rīku skaita reklamēšana `tools/list` manifestā samazina katra pieprasījuma marķieru izmaksas, ko klienta modelis maksā par rīku katalogu (“5. slāņa” saspiešana). Implementācija ir tīrs, bezstāvokļa filtrs failā `open-sse/mcp-server/toolCardinality.ts` (`reduceToolManifest`), kas pievienots reģistrācijas ciklam funkcijā `createMcpServer()` (`open-sse/mcp-server/server.ts`).
 
-**Pēc izvēles, pēc noklusējuma izslēgts.** Filtrs darbojas tikai tad, ja ir iestatīts vismaz viens no diviem vides mainīgajiem; ja neviens nav iestatīts, visi 110 rīki tiek paziņoti bez izmaiņām.
+**Pēc izvēles, pēc noklusējuma izslēgts.** Filtrs darbojas tikai tad, ja ir iestatīts vismaz viens no diviem vides mainīgajiem; ja neviens nav iestatīts, visi 129 rīki tiek paziņoti bez izmaiņām.
 
 | Mainīgais        | Režīms                                                                                                       |
 | :--------------- | :----------------------------------------------------------------------------------------------------------- |

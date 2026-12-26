@@ -5,18 +5,12 @@
 ---
 
 > **Totuuden lähde:** `src/lib/cloudAgent/` ja `src/app/api/v1/agents/tasks/`
-> **Päivitetty viimeksi:** 2026-06-28 — v3.8.40 (frontmatter-tietojen päivitys; 4 agenttia, mukaan lukien cursor-cloud)
 
-OmniRoute orkestroi kolmansien osapuolten pilvipalveluissa toimivia koodausagentteja (Codex Cloud, Cursor,
-Devin, Jules) pitkäkestoisina tehtävinä. Jokainen agentti on kääritty yhtenäisen rajapinnan taakse, jotta
-asiakkaat voivat lähettää kehotteen + repositorion URL-osoitteen ja vastaanottaa tulokset ilman
-palveluntarjoajakohtaisten API-rajapintojen käsittelyä.
+OmniRoute järjestää kolmannen osapuolen pilvipalvelussa isännöimät koodausagentit (Codex Cloud, Cursor, Devin, Jules) pitkäkestoisiksi tehtäviksi. Jokainen agentti on kääritty yhtenäisen käyttöliittymän taakse, jotta asiakkaat voivat lähettää nopean + repo URL ja saada tuloksia käsittelemättä palveluntarjoajakohtaista APIs.
 
-Cloud Agent -tehtävä **ei** ole tavallinen keskustelun täydennyspyyntö. Se on pysyvä, monivaiheinen
-työyksikkö, jonka suorittaminen voi kestää minuuteista tunteihin, joka voi tuottaa Pull Requestin
-artefaktinaan ja joka tukee jatkoviestejä sekä (joillakin palveluntarjoajilla) suunnitelman hyväksyntävaiheita.
+Cloud Agent -tehtävä on** ei** säännöllinen chatin loppuun saattaminen. Se on kestävä, monivaiheinen työyksikkö, joka voi kestää minuutista tunteihin, voi tuottaa artefaktina Pull Request -pyynnön ja tukee seurantaviestejä ja (joissakin palveluntarjoajissa) suunnitelmien hyväksymisportteja.
 
-![Cloud Agent -tehtävän elinkaari](../diagrams/exported/cloud-agent-flow.svg)
+![Cloud Agent task lifecycle](../diagrams/exported/cloud-agent-flow.svg)
 
 > Lähde: [diagrams/cloud-agent-flow.mmd](../diagrams/cloud-agent-flow.mmd)
 
@@ -66,7 +60,7 @@ Synkronointi on **laiskaa**: tila päivitetään ylävirrasta jokaisella `GET /t
 Taustalla toimivaa kyselymekanismia ei ole. Ajantasaista tilaa tarvitsevien hallintapaneelien tulee kutsua GET-
 päätepistettä sopivin väliajoin.
 
-## `CloudAgentBase`-rajapinta
+## `CloudAgentBase` käyttöliittymä
 
 Lähde: `src/lib/cloudAgent/baseAgent.ts`
 
@@ -110,15 +104,15 @@ export abstract class CloudAgentBase {
     c: AgentCredentials
   ): Promise<{ name: string; url: string; branch?: string }[]>;
 
-  protected mapStatus(raw: string): CloudAgentStatus; // heuristinen ylävirran merkkijono → enumeraatio
+  protected mapStatus(raw: string): CloudAgentStatus; // heuristic upstream-string → enum
   protected generateTaskId(): string; // `task_<ts>_<rand>`
   protected generateActivityId(): string; // `act_<ts>_<rand>`
 }
 ```
 
-`CodexCloudAgent.approvePlan` aiheuttaa tarkoituksella poikkeuksen — Codex Cloud suunnittelee automaattisesti eikä siinä ole hyväksyntävaihetta. `CodexCloudAgent.listSources` palauttaa arvon `[]`.
+`CodexCloudAgent.approvePlan` heittää tarkoituksella — Codex -pilvisuunnittelun, eikä sillä ole hyväksyntäporttia. `CodexCloudAgent.listSources` palauttaa `[]`.
 
-`CursorCloudAgent` ohjaa Cursorin Background / Cloud Agents -agentteja sen virallisen REST-rajapinnan (`api.cursor.com/v0`) kautta käyttäen **käyttäjän tai palvelutilin API-avainta** — tämä on turvallisempi, Cursorin oma vaihtoehto Cursor IDE:n OAuth-istunnon uudelleenkäytölle (palveluntarjoaja `cursor`, johon liittyy varoitus käyttökiellon riskistä). Se on tavallinen REST-sovitin (ei natiivia `@cursor/sdk`-riippuvuutta). `approvePlan` aiheuttaa poikkeuksen (Cursor-agentit toimivat itsenäisesti); `listSources` luettelee avaimella käytettävissä olevat tietovarastot. Cursor palauttaa suuraakkosin kirjoitetut tilaluettelot (`CREATING`/`RUNNING`/`FINISHED`/`ERROR`), jotka muunnetaan eksplisiittisesti yhteiseen `CloudAgentStatus`-tyyppiin. `baseUrl` voidaan ohittaa tunnistetietokohtaisesti, joten API-versio tai -polku voidaan korjata ilman koodimuutosta.
+`CursorCloudAgent` ohjaa Cursor:n tausta-/pilviagentteja virallisen REST API (`api.cursor.com/v0`) kautta** käyttäjä- tai palvelutilin API avain** — turvallisempi, ensimmäisen osapuolen vaihtoehto Cursor IDE:n OAuth istunnon uudelleenkäytölle (palveluntarjoaja `cursor`, joka sisältää varoituksen kieltoriskistä). Se on tavallinen REST sovitin (ei `@cursor/sdk` natiivista riippuvuutta). `approvePlan` -heitot (Cursor agentit juoksevat itsenäisesti); `listSources` luettelee avaimella saavutettavat arkistot. Cursor palauttaa UPPERCASE -tilanumerot (`CREATING`/`RUNNING`/`FINISHED`/`ERROR`), jotka on kuvattu eksplisiittisesti jaettuun `CloudAgentStatus` hen. `baseUrl` on ohitettavissa tunnistekohtaisesti, joten API version/path voidaan korjata ilman koodin muutosta.
 
 ## Toimialatyypit
 

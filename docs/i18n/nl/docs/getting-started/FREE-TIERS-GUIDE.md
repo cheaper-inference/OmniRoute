@@ -4,129 +4,123 @@
 
 ---
 
-> **Kort samengevat**: OmniRoute registreert 357 provider-ID's, met **152 providercatalogusvermeldingen die als `hasFree` zijn gemarkeerd**. De strenger gecontroleerde catalogus van gratis modellen omvat **35 terugkerende poolsleutels / 482 vermeldingen** (475 actief + 7 stopgezet). Koppel meerdere geschikte providers voor een bredere terugvalcapaciteit; alle quota, goedkeuringsregels, privacybeleidsregels en voorwaarden voor betaald meerverbruik blijven van toepassing.
+> **Kort gezegd**: Neem je eigen geschikte provideraccounts mee. OmniRoute combineert de verbindingen die je configureert; het verstrekt niet zelf het geadverteerde totale tokenbudget. Voor gratis toegang kunnen registratie, een API-sleutel, goedkeuring of een betaalmethode vereist zijn. De limieten, privacybeleidsregels en voorwaarden van providers blijven van toepassing.
 
 ---
 
 ## Wat zijn gratis niveaus?
 
 Veel AI-providers bieden een vorm van **gratis toegang**. Afhankelijk van de provider kan dat
-een eindpunt zonder authenticatie, een terugkerend quotum, onbeperkte toegang met snelheidslimieten, een registratietegoed,
-handmatige goedkeuring of een tijdelijke aanbieding zijn. Voor sommige opties zijn een account, API-sleutel,
+een endpoint zonder authenticatie, een periodiek vernieuwd quotum, onbeperkte toegang met snelheidslimiet, een tegoed bij registratie,
+handmatige goedkeuring of een tijdelijke actie betekenen. Voor sommige opties zijn een account, API-sleutel,
 creditcard, KYC of acceptatie van providerspecifieke voorwaarden vereist.
 
-OmniRoute **bundelt** deze gratis niveaus in één eindpunt. In plaats van je bij 10 verschillende diensten te registreren, koppel je ze allemaal aan OmniRoute en gebruik je `model: "auto"` om voor elk verzoek automatisch de beste gratis optie te kiezen.
+OmniRoute **voegt** geconfigureerde verbindingen samen in één endpoint. Je moet je nog steeds afzonderlijk registreren bij elke provider waarvoor een account vereist is. Koppel die accounts en gebruik `model: "auto"` om verzoeken naar geschikte doelen te routeren. Een nieuwe installatie heeft mogelijk geen geschikt doelsysteem zonder sleutel; alleen OmniRoute installeren garandeert geen succesvol chatantwoord.
 
 ---
 
-## Representatieve providers met gratis toegang
+## Representatieve aanbieders van gratis toegang
 
 ### Terugkerende, sleutelloze of onbeperkte toegang
 
-Deze providers hebben in de gecontroleerde catalogus een terugkerende, sleutelloze of onbeperkte route voor gratis toegang. „Onbeperkt” betekent dat er geen gepubliceerde tokenlimiet is; limieten voor snelheid, gelijktijdigheid, accounts en regio's, evenals beleidsbeperkingen, kunnen nog steeds van toepassing zijn:
+Deze providers hebben een terugkerend, sleutelloos of onbeperkt vrij toegangspad in de gecontroleerde catalogus. “Uncapped” betekent geen gepubliceerde tokenlimiet; snelheids-, gelijktijdigheids-, account-, regionale en beleidslimieten kunnen nog steeds van toepassing zijn:
 
-| Provider          | Modellen                                                                                                     | Quotum                                                                                                                                 | Koppelen                                                                                               |
-| ----------------- | ------------------------------------------------------------------------------------------------------------ | -------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------ |
-| **Kiro AI**       | Claude Sonnet 4.5, Haiku 4.5, DeepSeek V3.2 en andere                                                        | De gecontroleerde catalogus schat een gedeelde maandelijkse pool van 25K tokens                                                        | OAuth-/accountproces; ToS in de catalogus gemarkeerd als `avoid`                                       |
-| **OpenCode Free** | Huidige verzameling `*-free`-modellen in het providerregister                                                | Sleutelloos; geen gepubliceerde tokenlimiet                                                                                            | Geen providerreferenties vereist; ToS gemarkeerd als `avoid`                                           |
-| **Pollinations**  | Huidige verzameling sleutelloze modellen; sommige voormalige modellen zijn beëindigd of vereisen een sleutel | Sleutelloos; geen gepubliceerde tokenlimiet                                                                                            | Geen providerreferenties vereist voor de sleutelloze modellen                                          |
-| **Logfare**       | kimi-k3, deepseek-v4-pro, glm-5.2, gpt-5.6-luna, minimax-m3 en meer                                          | Gratis API-sleutel (geen snelheidslimieten, geen kaart); **elk verzoek wordt gelogd** voor onderzoek (afmelden via logfare.ai/consent) | Direct een sleutel via logfare.ai/register; ToS/privacybeleid via logfare.ai/tos en logfare.ai/privacy |
-| **Cloudflare AI** | Workers AI-catalogus                                                                                         | De gecontroleerde pool schat op basis van gepubliceerde gebruikseenheden circa 30M tokens/maand                                        | Cloudflare-account en API-referenties                                                                  |
-| **Gemini**        | Gemini Flash-familie                                                                                         | De gecontroleerde pool schat circa 60M tokens/maand                                                                                    | Google AI Studio API-sleutel; snelheidslimieten zijn van toepassing                                    |
-| **Groq**          | Llama-, GPT-OSS- en Qwen-modellen                                                                            | De gecontroleerde pool schat circa 15M tokens/maand                                                                                    | Groq API-sleutel; snelheidslimieten zijn van toepassing                                                |
-| **Cerebras**      | GLM 4.7 en GPT-OSS 120B                                                                                      | De gecontroleerde pool schat circa 30M tokens/maand                                                                                    | Cerebras API-sleutel; snelheidslimieten zijn van toepassing                                            |
+| Aanbieder         | Modellen                                                                                                       | Quotum                                                                                                                                | Hoe verbinding te maken                                                      |
+| ----------------- | -------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------- |
+| **Kiro AI**       | Claude Sonnet 4.5, Haiku 4.5, DeepSeek V3.2 en anderen                                                         | De gecontroleerde catalogus schat een gedeelde maandelijkse pool van 25.000 tokens                                                    | OAuth/account -stroom; ToS markeerde `avoid` in de catalogus                 |
+| **Bestuivingen**  | Huidige sleutelloze modellenset; sommige eerdere modellen zijn niet meer leverbaar of hebben een sleutel nodig | Sleutelloos; geen gepubliceerde tokenlimiet                                                                                           | Geen providerreferentie voor de sleutelloze modellen                         |
+| **Cloudflare AI** | Arbeiders AI catalogus                                                                                         | Geauditeerde pool schat ~ 23 miljoen tokens/month op basis van gepubliceerde gebruikseenheden (catalogus gecontroleerd op 23-11-2026) | Cloudflare account en API inloggegevens                                      |
+| **Gemini**        | Gemini Flash-familie                                                                                           | Variabele project/model -tarieflimieten; er is geen vaste maandelijkse tokentoekenning opgenomen in de kop                            | Google AI Studio API sleutel; controleer de actieve limieten van het project |
+| **Groq**          | Llama, GPT-OSS- en Qwen modellen                                                                               | Gecontroleerde poolschattingen ~ 24 miljoen tokens/month (4 limieten per model, catalogus gecontroleerd op 23-11-2026)                | Groq API sleutel; tarieflimieten zijn van toepassing                         |
 
-### Registratietegoeden en providerspecifieke tegoeden
+### Aanmeldingssubsidies en providerspecifieke tegoeden
 
-Deze providers geven je **gratis tegoed** wanneer je je registreert:
+Deze aanbieders bieden aanmeldingssubsidies of promotietegoeden, afhankelijk van hun deelnameregels. Zoals geverifieerd op 08-10-2026, vereist [de prijsstelling Cerebras](https://www.cerebras.ai/pricing) een betaalmethode voor een eenmalig tegoed van $ 5 dat na 30 dagen vervalt; het is geen terugkerend tokenquotum. [Gemini -tarieflimieten](https://ai.google.dev/gemini-api/docs/rate-limits) variëren per project, model en niveau, dus ze worden niet omgezet in een gegarandeerde maandelijkse tokentoekenning.
 
-| Provider      | Gratis tegoed                                                                | Modellen                   | Hoe je het krijgt                                                              |
-| ------------- | ---------------------------------------------------------------------------- | -------------------------- | ------------------------------------------------------------------------------ |
-| **DeepSeek**  | 5M gratis tokens                                                             | DeepSeek V4                | Registreer je via platform.deepseek.com                                        |
-| **LongCat**   | Eenmalig tegoed van 10M tokens                                               | LongCat 2.0                | API-sleutel + KYC; betalen naar gebruik nadat het tegoed is verbruikt          |
-| **Vertex AI** | $300 registratietegoed, in het budgetmodel weergegeven als circa 300M tokens | Gemini- en partnermodellen | Google Cloud-account; facturerings- en geschiktheidsregels zijn van toepassing |
+| Aanbieder       | Gratis tegoeden                                                            | Modellen                         | Hoe te verkrijgen                                                         |
+| --------------- | -------------------------------------------------------------------------- | -------------------------------- | ------------------------------------------------------------------------- |
+| **Cerebras**    | Eenmalig promotietegoed van $ 5; vervalt na 30 dagen                       | Huidige gevolgtrekkingscatalogus | Account en geldige betaalmethode                                          |
+| **DeepSeek**    | 5 miljoen gratis tokens                                                    | DeepSeek V4                      | Meld u aan op platform.deepseek.com                                       |
+| **LongCat**     | Eenmalige subsidie van 10 miljoen tokens                                   | LongCat 2.0                      | API -sleutel + KYC; pay-as-you-go na de subsidie                          |
+| **Hoekpunt AI** | $300 aanmeldtegoed weergegeven als ~ 300 miljoen tokens in het budgetmodel | Gemini en partnermodellen        | Google Cloud-account; Facturerings- en deelnameregels zijn van toepassing |
 
 ### Andere beperkte toegang
 
-Deze providers hebben **gratis niveaus** met specifieke limieten:
+Deze aanbieders hebben** gratis niveaus** met specifieke limieten:
 
-| Aanbieder                  | Gratis limiet                                                                                              | Modellen                                    | Meest geschikt voor |
-| -------------------------- | ---------------------------------------------------------------------------------------------------------- | ------------------------------------------- | ------------------- |
-| **GitHub Models**          | Geschatte gecontroleerde gedeelde pool van ~18M tokens/maand                                               | Brede modelevaluatie                        |
-| **Hugging Face**           | Kleine, maandelijks terugkerende pool                                                                      | Experimenten en modelvariatie               |
-| **OpenRouter free models** | Gedeelde pool met een aanvraaglimiet; een optionele eenmalige opwaardering verhoogt de terugkerende limiet | Brede catalogus met alternatieven           |
-| **AI Horde**               | Sleutelloze communitycapaciteit; beschikbaarheid varieert                                                  | Opportunistische gedistribueerde inferentie |
+| Aanbieder                      | Gratis limiet                                                                                        | Modellen                                        | Beste voor |
+| ------------------------------ | ---------------------------------------------------------------------------------------------------- | ----------------------------------------------- | ---------- |
+| **GitHub modellen**            | Geauditeerde gedeelde pool schat ~ 18 miljoen tokens/month                                           | Brede modelevaluatie                            |
+| **Knuffelend gezicht**         | Kleine terugkerende maandelijkse pool                                                                | Experimenten en modelvariëteit                  |
+| **OpenRouter gratis modellen** | Gedeeld, op verzoek beperkt zwembad; Optionele eenmalige opwaardering verhoogt het periodieke bedrag | Brede reservecatalogus                          |
+| **AI Horde**                   | Sleutelloze gemeenschapscapaciteit; beschikbaarheid varieert                                         | Opportunistische gedistribueerde gevolgtrekking |
 
 ---
 
 ## Gratis niveaus stapelen
 
-De kracht van OmniRoute zit in het **stapelen van gratis niveaus**. In plaats van afhankelijk te zijn van één provider, verbind je meerdere gratis providers en laat je OmniRoute automatisch de beste voor elke aanvraag kiezen.
+De kracht van OmniRoute is het **stapelen van gratis niveaus**. In plaats van afhankelijk te zijn van één provider, verbind je meerdere gratis providers en laat je OmniRoute automatisch voor elk verzoek de beste kiezen.
 
 ### Voorbeeld: bredere dekking met gratis niveaus
 
-Verbind meerdere providers om de afhankelijkheid van één enkel quotum te verminderen:
+Verbind meerdere providers om de afhankelijkheid van één afzonderlijk quotum te verminderen:
 
 1. **Gemini** — terugkerend API-sleutelquotum
 2. **Groq** — terugkerend API-sleutelquotum
-3. **Pollinations** — sleutelloze toegang met snelheidslimiet
+3. **Pollinations** — toegang zonder sleutel, met snelheidslimiet
 4. **LongCat** — eenmalig tegoed bij registratie (vereist KYC)
 
-Gebruik vervolgens `model: "auto"`, waarna OmniRoute:
+Gebruik vervolgens `model: "auto"` en OmniRoute zal:
 
-- Eerst de hoogst gerangschikte geschikte verbinding probeert
-- De volgende geconfigureerde provider probeert als het quotum is verbruikt of de statuscontrole mislukt
-- De resterende doelen afgaat als de sleutelloze provider niet beschikbaar is
-- LongCat als back-up gebruikt als alle andere opties mislukken
+- Eerst de hoogst gerangschikte geschikte verbinding proberen
+- Als het quotum of de statuscontrole mislukt → de volgende geconfigureerde provider proberen
+- Als de provider zonder sleutel niet beschikbaar is → doorgaan met de resterende doelen
+- Als geen enkele geschikte verbinding slaagt → een fout retourneren; registratietegoeden zijn alleen bruikbaar zolang ze geldig en beschikbaar zijn
 
-**Resultaat**: bredere dekking met gratis niveaus en automatische uitwijkmogelijkheden — geen garantie op onbeperkte capaciteit.
+**Resultaat**: bredere dekking met gratis niveaus en automatische terugval — geen garantie op onbeperkte capaciteit.
 
 ---
 
-## Gratis providers verbinden
+## Hoe u gratis providers kunt aansluiten
 
 ### Stap 1: Open het dashboard
 
-Ga in je browser naar `http://localhost:20128`.
+Ga naar `http://localhost:20128` in uw browser.
 
 ### Stap 2: Ga naar Providers
 
-Klik in de zijbalk op **Providers**.
+Klik** Aanbieders** in de zijbalk.
 
-### Stap 3: Klik op Add Provider
+### Stap 3: Klik op Provider toevoegen
 
-Klik op de knop **+ Add Provider**.
+Klik op de**+ Provider toevoegen** knop.
 
-### Stap 4: Selecteer een gratis provider
+### Stap 4: Selecteer een gratis aanbieder
 
-Blader door de catalogus en bekijk voor elke provider de actuele metadata voor `hasFree`, authenticatie, quota, privacy
-en gebruiksvoorwaarden. De providerkaart en het
-[Overzicht van gratis niveaus](../reference/FREE_TIERS.md) maken onderscheid tussen terugkerende tegoedpools,
-ongelimiteerde/sleutelloze toegang, registratietegoeden, stopgezette vermeldingen en bronnen met een hoger risico.
+Blader door de catalogus en inspecteer de huidige `hasFree`, auth-, quota-, privacy- en ToS metagegevens van elke provider. De providerkaart en de [Free Tiers Reference](../reference/FREE_TIERS.md) maken onderscheid tussen terugkerende pools, uncapped/keyless toegang, aanmeldingskredieten, stopgezette deelnames en bronnen met een hoger risico.
 
-### Stap 5: Klik op Connect
+### Stap 5: Klik op Verbinden
 
-Voor een `NOAUTH`-provider zijn geen inloggegevens vereist. Providers met OAuth of API-sleutels moeten
-worden verbonden via hun gedocumenteerde accountprocedure.
+Voor een `NOAUTH` aanbieder vraagt OmniRoute geen upstream-legitimatie. Dit garandeert niet dat de upstream klanten van derden accepteert of over beschikbare capaciteit beschikt. OAuth en API-sleutelproviders moeten verbonden zijn via hun gedocumenteerde accountstroom. Uw client gebruikt nog steeds een OmniRoute API -sleutel die is gemaakt in** Dashboard → API -sleutels** (slechts één keer weergegeven, bij het maken) wanneer routerauthenticatie is ingeschakeld.
 
 ### Stap 6: Herhaal
 
-Verbind meerdere providers waarvan de voorwaarden en het privacymodel bij jouw toepassing passen.
+Verbind verschillende providers waarvan de voorwaarden en het privacymodel bij uw gebruiksscenario passen.
 
 ---
 
 ## De catalogus correct interpreteren
 
-- `NOAUTH` betekent dat OmniRoute je niet om inloggegevens voor de provider vraagt; dit biedt geen
-  garantie op beschikbaarheid, privacy of onbeperkte capaciteit.
-- `hasFree` is metadata voor vindbaarheid. Dit kan staan voor een terugkerend quotum, sleutelloze toegang,
-  registratietegoed, een goedkeuringsprogramma of een aanbieding.
-- `recurring-uncapped` betekent dat er geen gepubliceerde tokenlimiet beschikbaar was; snelheids- en
-  gelijktijdigheidslimieten zijn nog steeds van toepassing.
-- `one-time-initial` wordt niet vernieuwd nadat het registratietegoed is verbruikt.
-- `tos: avoid` is een waarschuwing om vóór gebruik de voorwaarden van de provider en de risico's voor je account te beoordelen.
-- Vermeldingen met de markering `discontinued` blijven behouden als historisch bewijs en mogen niet worden voorgesteld als
-  momenteel gratis.
+- `NOAUTH` betekent dat OmniRoute u niet om inloggegevens van een provider vraagt; dit
+  garandeert geen uptime, privacy of onbeperkte capaciteit.
+- `hasFree` is metadata voor vindbaarheid. Dit kan staan voor een terugkerend quotum, toegang zonder sleutel,
+  registratietegoed, een goedkeuringsprogramma of een promotie.
+- `recurring-uncapped` betekent dat er geen gepubliceerde tokenlimiet beschikbaar was; beperkingen voor de aanvraagsnelheid en
+  gelijktijdigheid zijn nog steeds van toepassing.
+- `one-time-initial` wordt niet herhaald nadat het registratietegoed is verbruikt.
+- Providers met `tos: avoid` worden standaard uitgesloten van automatische routering (`excludeTosAvoid`). Het koppelen van een account omzeilt dit filter niet. Elke handmatige uitzondering door een beheerder moet plaatsvinden na beoordeling van de providervoorwaarden en het accountrisico.
+- Vermeldingen met de markering `discontinued` blijven als historisch bewijs behouden en mogen niet als
+  momenteel gratis worden gepresenteerd.
 
 ---
 
@@ -158,21 +152,16 @@ quotum- of toegangsbeleid van een provider te omzeilen.
 
 ---
 
-## Berekening van gratis niveaus
+## Gratis niveauwiskunde
 
-De actuele, op pools gededupliceerde catalogus rapporteert momenteel:
+De live, uit de pool gededupliceerde catalogus rapporteert momenteel:
 
-| Metriek                                                                       |                         Huidige gecontroleerde waarde | Interpretatie                                                                                                                                              |
-| ----------------------------------------------------------------------------- | ----------------------------------------------------: | ---------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Terugkerende gekwantificeerde toekenning                                      |                               **~1.62B tokens/maand** | Gedeelde pools worden één keer geteld; providers zonder limiet zijn uitgesloten van de som                                                                 |
-| Eerste maand met registratietegoeden                                          |                                     **~2.22B tokens** | Terugkerend totaal plus eenmalige en terugkerende tegoeden                                                                                                 |
-| Gecontroleerde inventaris van gratis modellen                                 | **35 terugkerende poolsleutels / 482 catalogusitems** | 475 actief + 7 beëindigd; te onderscheiden van de catalogus met 357 providers                                                                              |
-| Vertegenwoordigde terugkerende/sleutelloze providers die blijvend gratis zijn |                                                **53** | Unieke providers voor terugkerende dagelijkse/maandelijkse tegoeden, onbeperkte en sleutelloze catalogustypen; rijen met toelatingsvoorwaarden uitgesloten |
-| Providercatalogusitems gemarkeerd met `hasFree`                               |                                         **152 / 357** | Bredere providermetadata; niet alle hebben een kwantificeerbaar terugkerend quotum                                                                         |
+| Metrisch                               |  Huidige gecontroleerde waarde | Interpretatie                                                                           |
+| -------------------------------------- | -----------------------------: | --------------------------------------------------------------------------------------- |
+| Terugkerende gekwantificeerde subsidie | **~ 135M gratis tokens/month** | Gedeelde zwembaden zijn één keer geteld; sluit onbeperkte aanbieders uit van het bedrag |
+| Eerste maand met aanmeldingssubsidies  |  **~ 266M in uw eerste maand** | Terugkerend totaal plus eenmalige en terugkerende tegoeden                              |
 
-Deze waarden worden berekend op basis van `open-sse/config/freeModelCatalog.ts`; zie de
-[Referentie voor gratis niveaus](../reference/FREE_TIERS.md) voor pooldeduplicatie, ToS-markeringen,
-beëindigde items en de methodologie voor registratietegoeden.
+Dit zijn catalogusbrede schattingen voor afzonderlijke in aanmerking komende accounts, en geen vergoeding geleverd door OmniRoute of een voorspelling voor een nieuwe installatie. Uw bruikbare capaciteit is afhankelijk van de aanbieders die u aansluit en hun actuele voorwaarden. De waarden worden berekend uit `open-sse/config/freeModelCatalog.ts`; zie de [Free Tiers Reference](../reference/FREE_TIERS.md) voor poolontdubbeling, ToS vlaggen, stopgezette inschrijvingen en aanmeldingskredietmethodologie.
 
 ---
 

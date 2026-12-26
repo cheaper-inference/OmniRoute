@@ -4,129 +4,116 @@
 
 ---
 
-> **Īsumā**: OmniRoute reģistrē 357 pakalpojumu sniedzēju ID, un **152 pakalpojumu sniedzēju kataloga ieraksti ir atzīmēti ar `hasFree`**. Stingrākais auditētais bezmaksas modeļu katalogs aptver **35 periodiski pieejamu resursu kopu atslēgas / 482 ierakstus** (475 aktīvus + 7 pārtrauktus). Savienojiet vairākus piemērotus pakalpojumu sniedzējus, lai nodrošinātu plašākas rezerves iespējas; joprojām ir spēkā visas kvotas, apstiprināšanas noteikumi, privātuma politikas un maksas pārtēriņa nosacījumi.
+> **Īsumā**: Izmantojiet savus atbilstošos pakalpojumu sniedzēju kontus. OmniRoute apvieno jūsu konfigurētos savienojumus; tas nepiešķir reklamēto kopējo marķieru budžetu. Bezmaksas piekļuvei var būt nepieciešama reģistrācija, API atslēga, apstiprinājums vai maksājuma veids. Joprojām ir spēkā pakalpojumu sniedzēju ierobežojumi, privātuma politikas un noteikumi.
 
 ---
 
 ## Kas ir bezmaksas līmeņi?
 
-Daudzi AI pakalpojumu sniedzēji piedāvā kāda veida **bezmaksas piekļuvi**. Atkarībā no pakalpojumu sniedzēja tā var
-būt galapunkta izmantošana bez autentifikācijas, periodiski atjaunojama kvota, neierobežota piekļuve ar pieprasījumu biežuma ierobežojumu, reģistrācijas bonuss,
-manuāla apstiprināšana vai pagaidu akcija. Dažām iespējām ir nepieciešams konts, API atslēga,
-kredītkarte, KYC pārbaude vai piekrišana konkrētā pakalpojumu sniedzēja noteikumiem.
+Daudzi AI pakalpojumu sniedzēji piedāvā kādu **bezmaksas piekļuves** veidu. Atkarībā no pakalpojumu sniedzēja tas var nozīmēt galapunktu bez autentifikācijas, periodiski atjaunojamu kvotu, ātruma ierobežotu piekļuvi bez kopējā apjoma ierobežojuma, reģistrācijas bonusu, manuālu apstiprināšanu vai īslaicīgu akciju. Dažām iespējām ir nepieciešams konts, API atslēga, kredītkarte, KYC vai piekrišana pakalpojumu sniedzēja īpašajiem noteikumiem.
 
-OmniRoute **apkopo** šos bezmaksas līmeņus vienā galapunktā. Tā vietā, lai reģistrētos 10 dažādos pakalpojumos, jūs tos visus savienojat ar OmniRoute un izmantojat `model: "auto"`, lai katram pieprasījumam automātiski izvēlētos labāko bezmaksas iespēju.
+OmniRoute **apkopo** konfigurētos savienojumus vienā galapunktā. Jums joprojām ir atsevišķi jāreģistrējas pie katra pakalpojumu sniedzēja, kas pieprasa kontu. Savienojiet šos kontus un izmantojiet `model: "auto"`, lai maršrutētu pieprasījumus starp atbilstošajiem mērķiem. Svaigā instalācijā var nebūt neviena atbilstoša mērķa, kam nav nepieciešama atslēga; tikai OmniRoute instalēšana negarantē veiksmīgas tērzēšanas atbildes saņemšanu.
 
 ---
 
-## Raksturīgākie bezmaksas piekļuves pakalpojumu sniedzēji
+## Pārstāvošie brīvpiekļuves nodrošinātāji
 
-### Periodiski atjaunojama, bezatslēgas vai neierobežota piekļuve
+### Atkārtota, bezatslēgas vai neierobežota piekļuve
 
-Šiem pakalpojumu sniedzējiem auditētajā katalogā ir periodiski atjaunojams, bezatslēgas vai neierobežots bezmaksas piekļuves veids. “Neierobežots” nozīmē, ka nav publicēta tokenu ierobežojuma; joprojām var būt spēkā pieprasījumu biežuma, vienlaicīgu pieprasījumu, konta, reģionālie un politiku ierobežojumi:
+Šiem pakalpojumu sniedzējiem ir atkārtots, bezatslēgas vai neierobežots brīvas piekļuves ceļš pārbaudītajā katalogā. “Neierobežots” nozīmē, ka nav publicēts marķiera ierobežojums; Joprojām var tikt piemēroti likmes, vienlaicības, konta, reģionālie un politikas ierobežojumi:
 
-| Pakalpojumu sniedzējs | Modeļi                                                                                                     | Kvota                                                                                                                                                                                     | Kā izveidot savienojumu                                                                                          |
-| --------------------- | ---------------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------- |
-| **Kiro AI**           | Claude Sonnet 4.5, Haiku 4.5, DeepSeek V3.2 un citi                                                        | Auditētajā katalogā aplēsta koplietojama ikmēneša kopa ar 25K tokenu                                                                                                                      | OAuth/konta plūsma; katalogā ToS atzīmēti ar `avoid`                                                             |
-| **OpenCode Free**     | Pašreizējais `*-free` modeļu komplekts pakalpojumu sniedzēju reģistrā                                      | Bez atslēgas; nav publicēta tokenu ierobežojuma                                                                                                                                           | Pakalpojumu sniedzēja akreditācijas dati nav nepieciešami; ToS atzīmēti ar `avoid`                               |
-| **Pollinations**      | Pašreizējais bezatslēgas modeļu komplekts; daži agrākie modeļi ir pārtraukti vai tiem nepieciešama atslēga | Bez atslēgas; nav publicēta tokenu ierobežojuma                                                                                                                                           | Bezatslēgas modeļiem pakalpojumu sniedzēja akreditācijas dati nav nepieciešami                                   |
-| **Logfare**           | kimi-k3, deepseek-v4-pro, glm-5.2, gpt-5.6-luna, minimax-m3 un citi                                        | Bezmaksas API atslēga (bez pieprasījumu biežuma ierobežojumiem, nav vajadzīga karte); **katrs pieprasījums tiek reģistrēts** pētniecības nolūkiem (atteikšanās vietnē logfare.ai/consent) | Tūlītēja atslēga vietnē logfare.ai/register; ToS/privātuma politika vietnēs logfare.ai/tos un logfare.ai/privacy |
-| **Cloudflare AI**     | Workers AI katalogs                                                                                        | Auditētajā kopā no publicētajām lietojuma vienībām aplēsti ~30M tokenu mēnesī                                                                                                             | Cloudflare konts un API akreditācijas dati                                                                       |
-| **Gemini**            | Gemini Flash saime                                                                                         | Auditētajā kopā aplēsti ~60M tokenu mēnesī                                                                                                                                                | Google AI Studio API atslēga; spēkā ir pieprasījumu biežuma ierobežojumi                                         |
-| **Groq**              | Llama, GPT-OSS un Qwen modeļi                                                                              | Auditētajā kopā aplēsti ~15M tokenu mēnesī                                                                                                                                                | Groq API atslēga; spēkā ir pieprasījumu biežuma ierobežojumi                                                     |
-| **Cerebras**          | GLM 4.7 un GPT-OSS 120B                                                                                    | Auditētajā kopā aplēsti ~30M tokenu mēnesī                                                                                                                                                | Cerebras API atslēga; spēkā ir pieprasījumu biežuma ierobežojumi                                                 |
+| Pakalpojumu sniedzējs | Modeļi                                                                                                          | Kvota                                                                                                         | Kā izveidot savienojumu                                                 |
+| --------------------- | --------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------- |
+| **Kiro AI**           | Claude Sonnet 4.5, Haiku 4.5, DeepSeek V3.2 un citi                                                             | Revidētajā katalogā tiek lēsts, ka ikmēneša koplietošanas fonds ir 25 000 marķieru                            | OAuth/account plūsma; ToS katalogā atzīmēja `avoid`                     |
+| **Apputeksnēšana**    | Pašreizējais bezatslēgas modeļa komplekts; daži bijušie modeļi tiek pārtraukti vai tiem ir nepieciešama atslēga | Bez atslēgas; nav publicēta marķiera vāciņa                                                                   | Bezatslēgas modeļiem nav nodrošinātāja akreditācijas datu               |
+| **Cloudflare AI**     | Strādnieku AI katalogs                                                                                          | Revidētais kopas aprēķins ~ 23M tokens/month no publicētajām lietojuma vienībām (kataloga audits 2026.11.23.) | Cloudflare konts un API akreditācijas dati                              |
+| **Gemini**            | Gemini Flash ģimene                                                                                             | Mainīgas project/model likmes robežas; virsrakstā nav iekļauta fiksēta ikmēneša žetonu dotācija               | Google AI Studio API atslēga; pārbaudiet projekta aktīvos ierobežojumus |
+| **Groq**              | Llama, GPT-OSS un Qwen modeļiem                                                                                 | Revidētais kopas aprēķins ~ 24M tokens/month (4 katram modelim vāciņi, kataloga audits 2026.11.23.)           | Groq API atslēga; tiek piemēroti tarifu ierobežojumi                    |
 
-### Reģistrācijas bonusi un pakalpojumu sniedzēju īpašie kredīti
+### Reģistrācijas dotācijas un pakalpojumu sniedzējam noteiktie kredīti
 
-Šie pakalpojumu sniedzēji pēc reģistrēšanās piešķir **bezmaksas kredītus**:
+Šie pakalpojumu sniedzēji piedāvā reģistrēšanās dotācijas vai reklāmas kredītus atbilstoši viņu piemērotības noteikumiem. Kā apstiprināts 2026-10-08, [Cerebras cenu noteikšanai](https://www.cerebras.ai/pricing) ir nepieciešams maksājuma veids vienreizējam 5 ASV dolāru kredītam, kura derīguma termiņš beidzas pēc 30 dienām; tā nav atkārtota marķiera kvota. [Gemini likmes ierobežojumi](https://ai.google.dev/gemini-api/docs/rate-limits) atšķiras atkarībā no projekta, modeļa un līmeņa, tāpēc tie netiek pārvērsti garantētā ikmēneša marķiera dotācijā.
 
-| Pakalpojumu sniedzējs | Bezmaksas kredīti                                                       | Modeļi                    | Kā tos saņemt                                                            |
-| --------------------- | ----------------------------------------------------------------------- | ------------------------- | ------------------------------------------------------------------------ |
-| **DeepSeek**          | 5M bezmaksas tokenu                                                     | DeepSeek V4               | Reģistrējieties vietnē platform.deepseek.com                             |
-| **LongCat**           | Vienreizējs 10M tokenu bonuss                                           | LongCat 2.0               | API atslēga + KYC; pēc bonusa izmantošanas — maksa atbilstoši lietojumam |
-| **Vertex AI**         | $300 reģistrācijas kredīts, kas budžeta modelī attēlots kā ~300M tokenu | Gemini un partneru modeļi | Google Cloud konts; spēkā ir norēķinu un atbilstības noteikumi           |
+| Pakalpojumu sniedzējs | Bezmaksas kredīti                                                            | Modeļi                           | Kā iegūt                                                             |
+| --------------------- | ---------------------------------------------------------------------------- | -------------------------------- | -------------------------------------------------------------------- |
+| **Cerebras**          | Vienreizējs 5 ASV dolāru reklāmas kredīts; beidzas pēc 30 dienām             | Pašreizējais secinājumu katalogs | Konts un derīgs maksājuma veids                                      |
+| **DeepSeek**          | 5 miljoni bezmaksas žetonu                                                   | DeepSeek V4                      | Reģistrējieties vietnē platform.deepseek.com                         |
+| **LongCat**           | 10 miljonu marķiera vienreizēja dotācija                                     | LongCat 2.0                      | API taustiņš + KYC; pēc dotācijas saņemšanas                         |
+| **Virsotne AI**       | 300 $ reģistrēšanās kredīts budžeta modelī tika attēlots kā ~ 300 M marķieri | Gemini un partneru modeļi        | Google Cloud konts; tiek piemēroti norēķinu un atbilstības noteikumi |
 
 ### Cita ierobežota piekļuve
 
-Šiem pakalpojumu sniedzējiem ir **bezmaksas līmeņi** ar konkrētiem ierobežojumiem:
+Šiem pakalpojumu sniedzējiem ir** bezmaksas līmeņi** ar īpašiem ierobežojumiem:
 
-| Nodrošinātājs                   | Bezmaksas limits                                                                                                | Modeļi                              | Vispiemērotākais |
-| ------------------------------- | --------------------------------------------------------------------------------------------------------------- | ----------------------------------- | ---------------- |
-| **GitHub Models**               | Auditēta koplietojamā fonda aptuvenais apjoms: ~18 milj. marķieru mēnesī                                        | Plaša modeļu izvērtēšana            |
-| **Hugging Face**                | Neliels, regulāri atjaunots ikmēneša fonds                                                                      | Eksperimenti un modeļu daudzveidība |
-| **OpenRouter bezmaksas modeļi** | Koplietojams fonds ar pieprasījumu ierobežojumu; vienreizēja papildu iemaksa palielina regulāri pieejamo apjomu | Plašs rezerves modeļu katalogs      |
-| **AI Horde**                    | Kopienas nodrošināta jauda bez atslēgas; pieejamība var atšķirties                                              | Oportūnistiska sadalītā inferēšana  |
+| Pakalpojumu sniedzējs           | Bezmaksas limits                                                                                            | Modeļi                             | Labākais priekš |
+| ------------------------------- | ----------------------------------------------------------------------------------------------------------- | ---------------------------------- | --------------- |
+| **GitHub modeļi**               | Revidētais kopfonda aprēķins ~ 18M tokens/month                                                             | Plašs modeļa novērtējums           |
+| **Apskāva seja**                | Neliels periodisks ikmēneša baseins                                                                         | Eksperimenti un modeļu dažādība    |
+| **OpenRouter bezmaksas modeļi** | Kopīgs pieprasījums ierobežots baseins; pēc izvēles vienreizēja papildināšana palielina periodisko pabalstu | Plašs rezerves katalogs            |
+| **AI orda**                     | Bezatslēgas kopienas jauda; pieejamība atšķiras                                                             | Oportūnistiski sadalīti secinājumi |
 
 ---
 
 ## Kā apvienot bezmaksas līmeņus
 
-OmniRoute priekšrocība ir **bezmaksas līmeņu apvienošana**. Tā vietā, lai paļautos uz vienu pakalpojumu sniedzēju, jūs savienojat vairākus bezmaksas pakalpojumu sniedzējus un ļaujat OmniRoute automātiski izvēlēties labāko katram pieprasījumam.
+OmniRoute galvenā priekšrocība ir **bezmaksas līmeņu apvienošana**. Tā vietā, lai paļautos uz vienu pakalpojumu sniedzēju, jūs pievienojat vairākus bezmaksas pakalpojumu sniedzējus un ļaujat OmniRoute automātiski izvēlēties katram pieprasījumam piemērotāko.
 
 ### Piemērs: plašāks bezmaksas līmeņu pārklājums
 
-Savienojiet vairākus pakalpojumu sniedzējus, lai mazinātu atkarību no vienas konkrētas kvotas:
+Pievienojiet vairākus pakalpojumu sniedzējus, lai mazinātu atkarību no vienas kvotas:
 
 1. **Gemini** — periodiski atjaunojama API atslēgas kvota
 2. **Groq** — periodiski atjaunojama API atslēgas kvota
 3. **Pollinations** — piekļuve bez atslēgas ar pieprasījumu biežuma ierobežojumu
-4. **LongCat** — vienreizējs reģistrācijas piešķīrums (nepieciešama KYC pārbaude)
+4. **LongCat** — vienreizējs reģistrācijas kredīts (nepieciešama KYC)
 
 Pēc tam izmantojiet `model: "auto"`, un OmniRoute:
 
-- Vispirms izmēģinās visaugstāk novērtēto piemēroto savienojumu
-- Ja tā kvota ir izsmelta vai darbspējas pārbaude neizdodas → izmēģinās nākamo konfigurēto pakalpojumu sniedzēju
-- Ja pakalpojumu sniedzējs bez atslēgas nav pieejams → turpinās pārbaudīt pārējos mērķus
-- Ja visi mēģinājumi neizdodas → izmantos LongCat kā rezerves risinājumu
+- Vispirms mēģinās izmantot visaugstāk novērtēto atbilstošo savienojumu
+- Ja tā kvota ir izsmelta vai darbspējas pārbaude neizdodas → mēģinās izmantot nākamo konfigurēto pakalpojumu sniedzēju
+- Ja pakalpojumu sniedzējs bez atslēgas nav pieejams → turpinās izmēģināt pārējos mērķus
+- Ja neviens atbilstošais savienojums nedarbojas → atgriezīs kļūdu; reģistrācijas kredītus var izmantot tikai tik ilgi, kamēr tie ir derīgi un pieejami
 
-**Rezultāts**: plašāks bezmaksas līmeņu pārklājums ar automātisku pārslēgšanos — nevis neierobežotas jaudas garantija.
+**Rezultāts**: plašāks bezmaksas līmeņu pārklājums ar automātisku pārslēgšanos uz rezerves risinājumu — nevis neierobežotas jaudas garantija.
 
 ---
 
 ## Kā savienot bezmaksas pakalpojumu sniedzējus
 
-### 1. darbība: atveriet informācijas paneli
+### 1. darbība. Atveriet informācijas paneli
 
-Pārlūkprogrammā atveriet `http://localhost:20128`.
+Pārlūkprogrammā atveriet vietni `http://localhost:20128`.
 
-### 2. darbība: atveriet pakalpojumu sniedzēju sadaļu
+### 2. darbība. Dodieties uz sadaļu Providers
 
-Sānjoslā noklikšķiniet uz **Pakalpojumu sniedzēji**.
+Noklikšķiniet** Pakalpojumu sniedzēji** sānjoslā.
 
-### 3. darbība: noklikšķiniet uz Pievienot pakalpojumu sniedzēju
+### 3. darbība: noklikšķiniet uz Pievienot nodrošinātāju
 
-Noklikšķiniet uz pogas **+ Pievienot pakalpojumu sniedzēju**.
+Noklikšķiniet uz**+ Pievienot nodrošinātāju** pogu.
 
-### 4. darbība: atlasiet bezmaksas pakalpojumu sniedzēju
+### 4. darbība: atlasiet bezmaksas pakalpojumu sniedzēju
 
-Pārlūkojiet katalogu un pārbaudiet katra pakalpojumu sniedzēja pašreizējos `hasFree`, autentifikācijas, kvotas, privātuma
-un pakalpojumu sniegšanas noteikumu metadatus. Pakalpojumu sniedzēja kartīte un
-[Bezmaksas līmeņu uzziņu materiāls](../reference/FREE_TIERS.md) nošķir periodiski atjaunojamos resursu kopumus,
-neierobežotu piekļuvi vai piekļuvi bez atslēgas, reģistrācijas kredītus, pārtrauktus piedāvājumus un augstāka riska avotus.
+Pārlūkojiet katalogu un pārbaudiet katra pakalpojumu sniedzēja pašreizējos `hasFree`, autentifikācijas, kvotas, konfidencialitātes un ToS metadatus. Pakalpojumu sniedzēja karte un [bezmaksas līmeņu atsauce](../reference/FREE_TIERS.md) atšķir periodiskus kopumus, uncapped/keyless piekļuvi, reģistrēšanās kredītus, pārtrauktos ierakstus un augstāka riska avotus.
 
-### 5. darbība: noklikšķiniet uz Savienot
+### 5. darbība. Noklikšķiniet uz Savienot
 
-`NOAUTH` pakalpojumu sniedzējam nav nepieciešami akreditācijas dati. OAuth un API atslēgas pakalpojumu sniedzēji ir
-jāsavieno, izmantojot to dokumentēto konta savienošanas procesu.
+`NOAUTH` nodrošinātājam OmniRoute nepieprasa augšpuses akreditācijas datus. Tas negarantē, ka augšpuse pieņem trešo pušu klientus vai tai ir pieejama jauda. OAuth un API atslēgas nodrošinātājiem ir jābūt savienotiem, izmantojot to dokumentēto konta plūsmu. Jūsu klients joprojām izmanto OmniRoute API atslēgu, kas izveidota** Informācijas paneļa → API taustiņi** (tiek rādīts tikai vienu reizi, izveidojot), ja ir iespējota maršrutētāja autentifikācija.
 
 ### 6. darbība: atkārtojiet
 
-Savienojiet vairākus pakalpojumu sniedzējus, kuru noteikumi un privātuma modelis atbilst jūsu lietošanas gadījumam.
+Savienojiet vairākus pakalpojumu sniedzējus, kuru noteikumi un konfidencialitātes modelis atbilst jūsu lietošanas gadījumam.
 
 ---
 
-## Kā pareizi lasīt katalogu
+## Pareiza kataloga interpretēšana
 
-- `NOAUTH` nozīmē, ka OmniRoute neprasa pakalpojumu sniedzēja akreditācijas datus; tas
-  negarantē darbības nepārtrauktību, privātumu vai neierobežotu jaudu.
-- `hasFree` ir atklāšanas metadati. Tas var apzīmēt periodiski atjaunojamu kvotu, piekļuvi bez atslēgas,
-  reģistrācijas kredītu, apstiprināšanas programmu vai akciju.
-- `recurring-uncapped` nozīmē, ka nebija pieejams publicēts marķieru limits; pieprasījumu biežuma un
-  vienlaicīguma ierobežojumi joprojām ir spēkā.
-- `one-time-initial` netiek atjaunots pēc reģistrācijas piešķīruma izlietošanas.
-- `tos: avoid` ir brīdinājums pirms lietošanas pārskatīt pakalpojumu sniedzēja noteikumus un ar kontu saistītos riskus.
-- Ieraksti ar atzīmi `discontinued` tiek saglabāti kā vēsturiskas liecības, un tos nedrīkst norādīt kā
-  pašlaik bezmaksas piedāvājumus.
+- `NOAUTH` nozīmē, ka OmniRoute nepieprasa pakalpojumu sniedzēja piekļuves datus; tas negarantē darbības nepārtrauktību, privātumu vai neierobežotu jaudu.
+- `hasFree` ir atklāšanas metadati. Tas var apzīmēt periodiski atjaunojamu kvotu, piekļuvi bez atslēgas, reģistrācijas kredītu, apstiprināšanas programmu vai akciju.
+- `recurring-uncapped` nozīmē, ka nebija pieejama publicēta tokenu augšējā robeža; joprojām ir spēkā pieprasījumu biežuma un paralēlas izpildes ierobežojumi.
+- `one-time-initial` neatjaunojas pēc reģistrācijas piešķīruma izlietošanas.
+- Pakalpojumu sniedzēji ar atzīmi `tos: avoid` pēc noklusējuma tiek izslēgti no automātiskās maršrutēšanas (`excludeTosAvoid`). Konta pievienošana neapiet šo filtru. Operatoram, veicot izņēmumu, vispirms jāpārskata pakalpojumu sniedzēja noteikumi un ar kontu saistītie riski.
+- Ieraksti ar atzīmi `discontinued` tiek saglabāti kā vēsturiskas liecības, un tos nedrīkst uzrādīt kā pašlaik bezmaksas piedāvājumus.
 
 ---
 
@@ -158,20 +145,16 @@ pakalpojumu sniedzēja kvotas vai piekļuves politiku.
 
 ---
 
-## Bezmaksas līmeņa aprēķini
+## Bezmaksas līmeņa matemātika
 
-Aktuālais katalogs, kurā dublikāti koplietotajos resursu fondos ir novērsti, pašlaik uzrāda:
+Tiešraides katalogā, kurā ir noņemts dublikāts, pašlaik tiek ziņots:
 
-| Metrika                                                                 |                                    Pašreizējā auditētā vērtība | Interpretācija                                                                                                                                               |
-| ----------------------------------------------------------------------- | -------------------------------------------------------------: | ------------------------------------------------------------------------------------------------------------------------------------------------------------ |
-| Regulāri piešķirtais kvantificētais apjoms                              |                                       **~1.62B tokenu mēnesī** | Koplietotie resursu fondi uzskaitīti vienreiz; summā nav iekļauti pakalpojumu sniedzēji bez ierobežojumiem                                                   |
-| Pirmais mēnesis ar reģistrācijas piešķīrumiem                           |                                              **~2.22B tokenu** | Regulārā kopsumma plus vienreizējie un regulārie kredīti                                                                                                     |
-| Auditētais bezmaksas modeļu klāsts                                      | **35 regulāro resursu fondu atslēgas / 482 kataloga ieraksti** | 475 aktīvi + 7 pārtraukti; atšķiras no 357 pakalpojumu sniedzēju kataloga                                                                                    |
-| Pārstāvētie regulārie/bezatslēgas mūžam bezmaksas pakalpojumu sniedzēji |                                                         **53** | Unikāli pakalpojumu sniedzēji regulārajos dienas/mēneša/kredītu/neierobežotajos un bezatslēgas kataloga veidos; rindas ar atbilstības prasībām nav iekļautas |
-| Pakalpojumu sniedzēju kataloga ieraksti, kas atzīmēti ar `hasFree`      |                                                  **152 / 357** | Plašāki pakalpojumu sniedzēju metadati; ne visiem ir kvantificējama regulārā kvota                                                                           |
+| Metrika                                    |       Pašreizējā auditētā vērtība | Interpretācija                                                                                    |
+| ------------------------------------------ | --------------------------------: | ------------------------------------------------------------------------------------------------- |
+| Atkārtota kvantitatīvā dotācija            | **~ 135M bezmaksas tokens/month** | Kopīgie baseini tiek skaitīti vienreiz; neietilpst neierobežotos pakalpojumu sniedzējus no summas |
+| Pirmais mēnesis ar reģistrācijas dotācijām |    **~ 266M jūsu pirmajā mēnesī** | Periodiski kopā plus vienreizējie un atkārtotie kredīti                                           |
 
-Šīs vērtības ir aprēķinātas no `open-sse/config/freeModelCatalog.ts`; informāciju par resursu fondu dublikātu novēršanu, pakalpojumu sniegšanas noteikumu karodziņiem, pārtrauktajiem ierakstiem un reģistrācijas kredītu metodoloģiju skatiet
-[Bezmaksas līmeņu uzziņā](../reference/FREE_TIERS.md).
+Tie ir kataloga mēroga aprēķini atsevišķos piemērotos kontos, nevis OmniRoute nodrošinātā kvota vai jaunas instalācijas prognozes. Jūsu izmantojamā jauda ir atkarīga no pakalpojumu sniedzējiem, ar kuriem izveidojat savienojumu, un to pašreizējiem nosacījumiem. Vērtības tiek aprēķinātas no `open-sse/config/freeModelCatalog.ts`; skatiet [bezmaksas līmeņu atsauci,](../reference/FREE_TIERS.md) lai uzzinātu par pūla dedublikāciju, ToS karodziņiem, pārtrauktajiem ierakstiem un reģistrēšanās kredīta metodiku.
 
 ---
 

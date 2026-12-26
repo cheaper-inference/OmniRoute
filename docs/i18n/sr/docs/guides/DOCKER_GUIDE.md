@@ -4,34 +4,33 @@
 
 ---
 
-> Комплетна референца за примену помоћу Docker-а. За брзи почетак погледајте [одељак о Docker-у у README документу](../README.md#-docker).
+> Комплетна референца за примену помоћу Docker-а. За брзи почетак погледајте [Docker одељак у README-у](../README.md#-docker).
 
 ## Садржај
 
-- [Брзо покретање](#quick-run)
-- [Коришћење датотеке са променљивама окружења](#with-environment-file)
-- [Docker Compose](#docker-compose)
+- [Куицк Рун](#quick-run)
+- [Са датотеком окружења](#with-environment-file)
+- [Docker Цомпосе](#docker-compose)
 - [Доступни профили](#available-profiles)
-- [Подешавање CLI алата на хосту када OmniRoute ради у Docker-у](#configuring-host-cli-tools-when-omniroute-runs-in-docker)
-- [Redis пратећи контејнер](#redis-sidecar)
-- [Compose за продукционо окружење](#production-compose)
-- [Фазе Dockerfile-а](#dockerfile-stages)
-- [Критичне променљиве окружења](#critical-environment-variables)
-- [Docker Compose са Caddy-јем (HTTPS)](#docker-compose-with-caddy-https-auto-tls)
+- [Очвршћавање контејнера](#container-hardening)
+- [Конфигурисање хост CLI алата када OmniRoute ради у Docker](#configuring-host-cli-tools-when-omniroute-runs-in-docker)
+- [Redis Сидецар](#redis-sidecar)
+- [Продуцтион Цомпосе](#production-compose)
+- [Доцкерфиле Стагес](#dockerfile-stages)
+- [Критичне варијабле окружења](#critical-environment-variables)
+- [Docker Цомпосе витх Цадди (HTTPS)](#docker-compose-with-caddy-https-auto-tls)
 - [Cloudflare брзи тунел](#cloudflare-quick-tunnel)
-- [Ознаке слика](#image-tags)
-- [Доступност: подразумевани SQLite подржава само једну реплику](#availability-default-sqlite-is-single-replica)
+- [Имаге Тагс](#image-tags)
+- [Ажурирања контролне табле у Docker](#dashboard-updates-in-docker)
+- [Доступност: подразумевана SQLite је једна реплика](#availability-default-sqlite-is-single-replica)
+- [Gemini регионалне грешке унутар Docker](#gemini-regional-errors-inside-docker)
 - [Важне напомене](#important-notes)
 
 ---
 
-## Брзо покретање
+## Куицк Рун
 
-> **Самостално хостовање једном командом?** Погледајте
-> [Водич за самостално хостовање](../getting-started/SELF_HOST_GUIDE.md) —
-> `docker compose -f docker-compose.selfhost.yml up -d` (објављена слика +
-> Redis, само повратна петља, без избора профила). Брзо покретање у наставку
-> представља пут са једним контејнером за кориснике који већ покрећу Redis на другом месту.
+> **Селф-хост у једној команди?** Погледајте [Водич за само-хост](../getting-started/SELF_HOST_GUIDE.md) — `docker compose -f docker-compose.selfhost.yml up -d` (објављена слика + Redis, само повратна петља, без избора профила). Брзи рад испод је пут са једним контејнером за кориснике који већ покрећу Redis негде другде.
 
 ```bash
 docker run -d \
@@ -40,13 +39,13 @@ docker run -d \
   --stop-timeout 40 \
   -p 20128:20128 \
   -v omniroute-data:/app/data \
-  diegosouzapw/omniroute:latest
+  cheaperinference/omniroute:latest
 ```
 
-## Коришћење датотеке са променљивама окружења
+## Са датотеком окружења
 
 ```bash
-# Прво копирајте и уредите .env
+# Copy and edit .env first
 cp .env.example .env
 
 docker run -d \
@@ -56,7 +55,7 @@ docker run -d \
   --env-file .env \
   -p 20128:20128 \
   -v omniroute-data:/app/data \
-  diegosouzapw/omniroute:latest
+  cheaperinference/omniroute:latest
 ```
 
 ## Docker Compose
@@ -68,42 +67,66 @@ docker compose --profile base up -d
 # CLI профил (уграђени Claude Code, Codex, OpenClaw)
 docker compose --profile cli up -d
 
-# Профил домаћина (првенствено за Linux; монтира CLI бинарне датотеке домаћина само за читање)
+# Профил хоста (првенствено за Linux; монтира CLI извршне датотеке хоста само за читање)
 docker compose --profile host up -d
 
-# Веб-профил (Chromium/Playwright за добављаче веб-сесија)
+# Веб-профил (Chromium/Playwright за добављаче засноване на веб-сесијама)
 docker compose --profile web up -d
 
-# Комбиновање CLI профила и CLIProxyAPI пратећег контејнера
+# Комбинујте CLI + CLIProxyAPI помоћни контејнер
 docker compose --profile cli --profile cliproxyapi up -d
 ```
 
 ## Доступни профили
 
-OmniRoute долази са Compose профилима за главне облике постављања. Изаберите онај који одговара вашем окружењу.
+OmniRoute испоручује Compose профиле за главне начине примене. Изаберите онај који одговара вашем окружењу.
 
-| Профил                 | Сервис           | Када користити                                                                                                                                                    | Команда                                      |
-| ---------------------- | ---------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------- | -------------------------------------------- |
-| `base` (подразумевано) | `omniroute-base` | Сервер без графичког интерфејса / минимално окружење за извршавање, без укључених CLI алата добављача                                                             | `docker compose --profile base up -d`        |
-| `cli`                  | `omniroute-cli`  | Агентски токови рада који позивају `omniroute providers/setup/doctor` и укључене CLI алате (Codex, Claude Code, Droid, OpenClaw)                                  | `docker compose --profile cli up -d`         |
-| `host`                 | `omniroute-host` | Linux хостови којима је потребан приступ CLI алатима хоста сличан `network_mode` приступу, монтирањем `~/.local/bin`, `~/.codex`, `~/.claude` итд. само за читање | `docker compose --profile host up -d`        |
-| `cliproxyapi`          | `cliproxyapi`    | Покретање [CLIProxyAPI](https://github.com/router-for-me/CLIProxyAPI) помоћног контејнера на порту `8317` ради проксирања ка спољним CLI сервисима                | `docker compose --profile cliproxyapi up -d` |
-| `web`                  | `omniroute-web`  | Добављачи веб-сесија којима је потребан прегледач: `gemini-web`, `claude-web`, `claude-turnstile` (гради `runner-web`, Chromium је укључен)                       | `docker compose --profile web up -d`         |
+| Профил                 | Услуга           | Када се користи                                                                                                                                            | Команда                                      |
+| ---------------------- | ---------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------- | -------------------------------------------- |
+| `base` (подразумевано) | `omniroute-base` | Сервер без графичког интерфејса / минимално окружење за извршавање, без укључених CLI алата добављача                                                      | `docker compose --profile base up -d`        |
+| `cli`                  | `omniroute-cli`  | Агентски токови рада који позивају `omniroute providers/setup/doctor` и укључене CLI алате (Codex, Claude Code, Droid, OpenClaw)                           | `docker compose --profile cli up -d`         |
+| `host`                 | `omniroute-host` | Linux хостови којима је потребан приступ CLI алатима хоста налик на `network_mode`, монтирањем `~/.local/bin`, `~/.codex`, `~/.claude` итд. само за читање | `docker compose --profile host up -d`        |
+| `cliproxyapi`          | `cliproxyapi`    | Покреће [CLIProxyAPI](https://github.com/router-for-me/CLIProxyAPI) помоћни контејнер на порту `8317` за проксирање узводних CLI алата                     | `docker compose --profile cliproxyapi up -d` |
+| `web`                  | `omniroute-web`  | Добављачи засновани на веб-сесијама којима је потребан прегледач: `gemini-web`, `claude-web`, `claude-turnstile` (гради `runner-web`, Chromium је укључен) | `docker compose --profile web up -d`         |
 
 > Више профила се може комбиновати: `docker compose --profile cli --profile cliproxyapi up -d`.
 
-## Конфигурисање CLI алата на хосту када OmniRoute ради у Docker-у
+## Очвршћавање контејнера
+
+Услуге апликације `base`, `web`, `cli` и `host` у `docker-compose.yml` користе `cap_drop: [ALL]` и `no-new-privileges:true` безбедносну опцију. Слика ради као `node` корисник без роот права и слуша на високим портовима, тако да јој нису потребне Linux могућности. Сигурносна опција спречава процесе да стекну привилегије преко сетуид бинарних датотека.
+
+Само `cli` профил монтира Docker утичницу за аутоматско ажурирање. Погледајте [Есцапе хатцх: конфигуришите сопствени CLIs контејнера](#escape-hatch-configure-the-containers-own-clis-use-sparingly) за безбедносне импликације.
+
+Основни систем датотека подразумевано остаје за писање. `cli` профил уписује CLI конфигурацију и кешује у кућни директоријум контејнера, `web` профил чува стање Цхромиум сесије, а Next.js рунтиме може да уписује кешове изван `/app/data`.
+
+Да бисте испробали основни систем датотека само за читање са `base` профилом, сачувајте ово као `docker-compose.override.yml` поред `docker-compose.yml`. Цомпосе аутоматски чита замена.
+
+```yaml
+services:
+  omniroute-base:
+    read_only: true
+    tmpfs:
+      - /tmp
+```
+
+```bash
+docker compose --profile base up -d
+```
+
+Постојећи `/app/data` носач остаје уписан. Тестирајте своје радно оптерећење пре него што употребите ово замењивање у производњи, јер ће можда морати да пише на друге путање.
+
+## Конфигурисање CLI алата на хосту када се OmniRoute покреће у Docker-у
 
 `omniroute setup-codex`, `setup-claude`, `config set <tool>` и дугме
-**Сачувај конфигурацију** на контролној табли уписују датотеке попут `~/.codex/*.config.toml`. Те путање
-имају значење само на рачунару на ком се CLI заиста извршава. Ако их покренете унутар
-контејнера, упис ће завршити у сопственом почетном директоријуму контејнера (`/home/node` —
-слика се покреће као `USER node`), одакле их ниједан CLI на хосту никада неће прочитати и где ће бити
-одбачене чим се контејнер поново направи.
+**Сачувај конфигурацију** на контролној табли уписују датотеке као што су `~/.codex/*.config.toml`. Те путање
+имају значење само на машини на којој се CLI заиста покреће. Ако их покренете унутар
+контејнера, упис се врши у сопствени матични директоријум контејнера (`/home/node` —
+слика се покреће као `USER node`), одакле их ниједан CLI на хосту никада неће читати и где се
+одбацују чим се контејнер поново креира.
 
-OmniRoute то открива и одбија упис уз приказ упутстава, уместо да
+OmniRoute то открива и одбија упис, уз приказ упутстава, уместо да
 пријави успех који не можете да искористите: CLI се завршава кодом `2`, а API одговара кодом `422`
-и пољем `containerEphemeralTarget: true`.
+са `containerEphemeralTarget: true`.
 
 ### Препоручено: покрените CLI на хосту, а OmniRoute у Docker-у
 
@@ -113,17 +136,17 @@ OmniRoute то открива и одбија упис уз приказ упу�
 docker compose --profile base up -d
 
 npm install -g omniroute
-omniroute connect http://localhost:20128   # усмерите CLI ка контејнеру
+omniroute connect http://localhost:20128   # усмерите CLI на контејнер
 omniroute setup-codex                      # уписује стварни ~/.codex на вашем хосту
 ```
 
 Ово је прави избор када се Codex, Claude Code, Cursor или слични алати покрећу на вашем
 лаптопу — што је уобичајено подешавање.
 
-### Алтернатива: повежите директоријуме конфигурације са хоста (`host` профил)
+### Алтернатива: монтирајте конфигурационе директоријуме хоста помоћу bind mount-а (`host` профил)
 
-Ако желите да сам контејнер уписује конфигурацију на хосту, монтирајте
-директоријуме и усмерите `CLI_CONFIG_HOME` на корен монтиране путање. Профил `host`
+Ако желите да сам контејнер уписује вашу конфигурацију на хосту, монтирајте
+директоријуме у њега и усмерите `CLI_CONFIG_HOME` на корен монтирања. Профил `host`
 то већ ради:
 
 ```yaml
@@ -135,24 +158,24 @@ volumes:
   - ~/.claude:/host-home/.claude:rw
 ```
 
-Повезано монтирање чини путању поузданом: OmniRoute чита
+Bind mount чини путању поузданом: OmniRoute чита
 `/proc/self/mountinfo` и дозвољава упис у монтиране путање (као и у директоријуме
-чији су поддиректоријуми тачке монтирања, што је управо структура `/host-home` приказана изнад), док
+чији су поддиректоријуми монтирани, што тачно одговара горњој структури `/host-home`), док
 и даље одбија упис у немонтиране путање.
 
-### Излаз у нужди: конфигуришите CLI алате самог контејнера (користите опрезно)
+### Излаз у крајњој нужди: конфигуришите CLI алате самог контејнера (користите умерено)
 
 Када се CLI алати заиста налазе унутар контејнера (профил `cli`), упис
 је намеран. Проследите `--allow-container-write` било којој команди `setup-*` или подесите
 `OMNIROUTE_ALLOW_CONTAINER_CONFIG_WRITE=true` за сервер. Упис ће бити извршен
-уз упозорење да неће опстати након уклањања контејнера.
+уз упозорење да неће преживети поновно креирање контејнера.
 
 > **Безбедносно упозорење — профил `cli` + монтирање `docker.sock`.**
-> Профил `cli` повезано монтира `/var/run/docker.sock` како би аутоматски програм за ажурирање
-> унутар контејнера могао поново да направи стек преко демона на хосту
+> Профил `cli` монтира `/var/run/docker.sock` помоћу bind mount-а како би аутоматски
+> програм за ажурирање унутар контејнера могао поново да креира стек преко демона на хосту
 > (`src/lib/system/autoUpdate.ts` проверава присуство тог сокета и прескаче
 > Docker путању када он није присутан). Тај сокет је **граница поверења са root приступом
-> хосту**: све што може да му приступи управља Docker демоном на хосту као
+> хосту**: све што може да му приступи управља Docker демоном хоста као
 > root — може да креира, прегледа, зауставља и уклања било који контејнер на хосту.
 > Последице:
 >
@@ -160,93 +183,93 @@ volumes:
 >    га на `127.0.0.1` (`ports: "127.0.0.1:${DASHBOARD_PORT:-20128}:..."`)
 >    — профил `cli` доступан преко LAN-а претвара свако даљинско извршавање кода на нивоу контролне табле у
 >    потпуну компромитацију хоста.
-> 2. **Не повезујте додатне директоријуме са хоста у профил `cli`.**
+> 2. **Не монтирајте никакве додатне директоријуме хоста у профил `cli`.**
 >    Docker сокет заједно са било којим додатним монтирањем даје контејнеру потпун
->    приступ за читање и упис у ваш систем датотека и конфигурацију хоста. Ако је потребно да алат
+>    приступ за читање и писање у ваш систем датотека и конфигурацију хоста. Ако је потребно да алат
 >    види пројекат, покрените га локално помоћу CLI бинарне датотеке — немојте га монтирати
 >    у `cli` контејнер.
 >
-> Ако вам аутоматско ажурирање унутар контејнера није потребно, немојте укључивати профил `cli`
+> Ако вам није потребно аутоматско ажурирање унутар контејнера, немојте укључивати профил `cli`
 > (`COMPOSE_PROFILES=core,redis` или краће). Остали профили не
 > монтирају Docker сокет.
 >
-> Погледајте `docs/security/MITM-TPROXY-DECRYPT.md` (git; није компајлирано у `/docs`) за повезани модел претњи
-> у вези са MITM-ом и `docs/security/SUPPLY_CHAIN.md` за
-> ланац порекла бинарних датотека `codex`/`claude-code`/`droid`/`openclaw`.
+> Погледајте `docs/security/MITM-TPROXY-DECRYPT.md` (git; није компајлиран у `/docs`) за повезани модел претњи
+> у вези са MITM-ом и `docs/security/SUPPLY_CHAIN.md` за ланац порекла бинарних датотека
+> `codex`/`claude-code`/`droid`/`openclaw`.
 
-## Redis Sidecar
+## Redis пратећи контејнер
 
-OmniRoute koristi Redis kao podršku za distribuirani ograničivač brzine i deljeni keš. Servis `redis` je **uvek definisan** u datoteci `docker-compose.yml` (nije uslovljen profilom) i pokreće se zajedno sa bilo kojim drugim profilom.
+OmniRoute се ослања на Redis као подршку за дистрибуирани ограничавач брзине и дељени кеш. Услуга `redis` је **увек дефинисана** у датотеци `docker-compose.yml` (није ограничена профилом) и покреће се заједно са било којим другим профилом.
 
-| Detalj                | Vrednost                                      |
-| --------------------- | --------------------------------------------- |
-| Slika                 | `redis:7-alpine`                              |
-| Naziv kontejnera      | `omniroute-redis`                             |
-| Interni port          | `6379`                                        |
-| Port hosta (izmena)   | `REDIS_PORT` (podrazumevano `6379`)           |
-| Adresa hosta (izmena) | `REDIS_BIND_HOST` (podrazumevano `127.0.0.1`) |
-| Volumen               | `omniroute-redis-data` → `/data`              |
-| Provera ispravnosti   | `redis-cli ping` (interval od 10 s)           |
+| Детаљ                    | Вредност                                      |
+| ------------------------ | --------------------------------------------- |
+| Слика                    | `redis:7-alpine`                              |
+| Назив контејнера         | `omniroute-redis`                             |
+| Интерни порт             | `6379`                                        |
+| Порт домаћина (замена)   | `REDIS_PORT` (подразумевано `6379`)           |
+| Адреса домаћина (замена) | `REDIS_BIND_HOST` (подразумевано `127.0.0.1`) |
+| Волумен                  | `omniroute-redis-data` → `/data`              |
+| Провера исправности      | `redis-cli ping` (интервал од 10s)            |
 
-Povezane promenljive okruženja:
+Повезане променљиве окружења:
 
-- `REDIS_URL` — niska veze koja se prosleđuje aplikaciji (podrazumevano `redis://redis:6379`).
-- `REDIS_PORT` — mapiranje porta na strani hosta za Redis kontejner.
-- `REDIS_BIND_HOST` — mrežni interfejs hosta na kojem se port objavljuje. Podrazumevana vrednost je `127.0.0.1`.
+- `REDIS_URL` — ниска за повезивање која се прослеђује апликацији (подразумевано `redis://redis:6379`).
+- `REDIS_PORT` — мапирање порта на страни домаћина за Redis контејнер.
+- `REDIS_BIND_HOST` — интерфејс домаћина на којем се порт објављује. Подразумевана вредност је `127.0.0.1`.
 
-> **Zašto je podrazumevano povratna petlja:** sidecar se izvršava bez opcije `requirepass`, a kontejneri
-> aplikacije pristupaju mu preko compose mreže (`redis:6379`) — objavljeni port postoji
-> samo za alate koji se izvršavaju na hostu (`redis-cli`, lokalni `npm run dev`). Objavljivanje na
-> `0.0.0.0` izložilo bi Redis bez autentifikacije svakom hostu na vašoj lokalnoj mreži. Ako postavite
-> `REDIS_BIND_HOST=0.0.0.0`, dodajte i `--requirepass` u `command:` servisa.
+> **Зашто се подразумевано користи повратна петља:** пратећи контејнер ради без `requirepass`, а контејнери
+> апликације му приступају преко compose мреже (`redis:6379`) — објављени порт постоји
+> само за алате на страни домаћина (`redis-cli`, локални `npm run dev`). Објављивање на
+> `0.0.0.0` изложило би Redis без аутентификације сваком домаћину у вашој LAN мрежи. Ако подесите
+> `REDIS_BIND_HOST=0.0.0.0`, додајте и `--requirepass` у `command:` услуге.
 
-**Onemogućavanje Redis-a** se ne preporučuje (ograničivač brzine će preći na rezervno rešenje u memoriji). Ako ipak morate, uklonite ili zakomentarišite blok servisa `redis:` u datoteci `docker-compose.yml` ili ga skalirajte na nulu:
+**Онемогућавање Redis-а** се не препоручује (ограничавач брзине ће прећи на резервно решење у меморији). Ако то ипак морате да урадите, уклоните/коментаришите блок услуге `redis:` у датотеци `docker-compose.yml` или смањите број њених инстанци на нулу:
 
 ```bash
 docker compose up -d --scale redis=0
 ```
 
-## Produkcioni Compose
+## Продуцтион Цомпосе
 
-Za izolovani produkcioni snimak koji se izvršava paralelno sa razvojnim okruženjem koristite `docker-compose.prod.yml`.
+За изоловани производни снимак који ради заједно са дев, користите `docker-compose.prod.yml`.
 
-| Detalj                             | Vrednost                                                                                 |
-| ---------------------------------- | ---------------------------------------------------------------------------------------- |
-| Datoteka                           | `docker-compose.prod.yml`                                                                |
-| Podrazumevani port kontrolne table | `PROD_DASHBOARD_PORT=20130` (mapiran na interni `${DASHBOARD_PORT:-20128}`)              |
-| Podrazumevani API port             | `PROD_API_PORT=20131`                                                                    |
-| Slika                              | `omniroute:prod` (napravljena iz cilja `runner-cli`)                                     |
-| Redis kontejner                    | `omniroute-redis-prod` (`redis:8.6.2`, namenski volumen `redis-prod-data`)               |
-| Volumen podataka                   | `omniroute-prod-data` (imenovan, trajno sačuvan između ponovnih izgradnji)               |
-| Provere ispravnosti                | `node healthcheck.mjs` + `redis-cli ping`, uz `depends_on` uslovljen ispravnošću Redis-a |
+| Детаљ                                 | Валуе                                                                             |
+| ------------------------------------- | --------------------------------------------------------------------------------- |
+| Филе                                  | `docker-compose.prod.yml`                                                         |
+| Подразумевани порт за контролну таблу | `PROD_DASHBOARD_PORT=20130` (мапирано на интерни `${DASHBOARD_PORT:-20128}`)      |
+| Подразумевани API порт                | `PROD_API_PORT=20131`                                                             |
+| Слика                                 | `omniroute:prod` (изграђен од `runner-cli` мете)                                  |
+| Redis контејнер                       | `omniroute-redis-prod` (`redis:8.8.5`, наменски `redis-prod-data` волумен)        |
+| Обим података                         | `omniroute-prod-data` (именован, опстао током реконструкције)                     |
+| Здравствени прегледи                  | `node healthcheck.mjs` + `redis-cli ping`, са `depends_on` гатед на Redis здравље |
 
-Način korišćenja:
+Како користити:
 
 ```bash
-# Izgradite i pokrenite produkcioni stek
+# Build & start the production stack
 docker compose -f docker-compose.prod.yml up -d --build
 
-# Pratite evidenciju u realnom vremenu
+# Stream logs
 docker compose -f docker-compose.prod.yml logs -f
 
-# Zaustavite i uklonite stek (zadržite volumene)
+# Tear down (keep volumes)
 docker compose -f docker-compose.prod.yml down
 ```
 
-Produkcioni stek radi paralelno sa razvojnim compose okruženjem (različiti nazivi kontejnera, portovi i volumeni), tako da možete nastaviti lokalni razvoj dok produkciono okruženje ostaje aktivno.
+Продукцијски стек ради паралелно са дев цомпосе-ом (различити називи контејнера, портови и волумени), тако да можете наставити да понављате локално док производња траје.
 
-## Фазе Dockerfile-а
+## Доцкерфиле Стагес
 
-Репозиторијум садржи вишефазни Dockerfile (`Dockerfile`). Доступне су четири фазе; изаберите одговарајући `target` за свој случај употребе.
+Репозиторијум шаље вишестепени Доцкерфиле (`Dockerfile`). Изложене су четири фазе; изаберите прави `target` за ваш случај употребе.
 
-| Фаза          | Основна слика         | Намена                                                                                                                                                                                                                                                                                 |
-| ------------- | --------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `builder`     | `node:26-trixie-slim` | Инсталира зависности (`npm ci --legacy-peer-deps`) и покреће `npm run build` (подразумевано користи Turbopack — погледајте Ресурси током изградње у наставку)                                                                                                                          |
-| `runner-base` | `node:26-trixie-slim` | Продукционо окружење за извршавање са самосталним Next.js излазом. **Не садржи CLI алате добављача.**                                                                                                                                                                                  |
-| `runner-cli`  | `runner-base`         | Додаје `git`, `docker.io`, `docker-compose` и глобалне CLI алате: `@openai/codex`, `@anthropic-ai/claude-code`, `droid`, `openclaw`. **Изаберите ово за агентске токове рада.**                                                                                                        |
-| `runner-web`  | `runner-base`         | Додаје Playwright и Chromium прегледач (`--with-deps`) за добављаче веб-сесија: `gemini-web`, `claude-web`, `claude-turnstile`. **Изаберите ово када користите те добављаче** — обична слика без тога отказује приликом захтева (погледајте напомену о `-web` у одељку Канали издања). |
+| Стаге         | Основна слика         | Сврха                                                                                                                                                                                                                                                                          |
+| ------------- | --------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| `builder`     | `node:26-trixie-slim` | Инсталира депс (`npm ci --legacy-peer-deps`) и покреће `npm run build` (Turbopack подразумевано — види ресурсе за време изградње испод)                                                                                                                                        |
+| `runner-base` | `node:26-trixie-slim` | Време извођења производње са самосталним излазом Next.js.** Нема провајдера CLIs у пакету.**                                                                                                                                                                                   |
+| `runner-cli`  | `runner-base`         | Додаје `git`, `docker.io`, `docker-compose` и глобални CLIs: `@openai/codex`, `@anthropic-ai/claude-code`, `droid`, `openclaw`.** Изаберите ово за агентске токове посла.**                                                                                                    |
+| `runner-web`  | `runner-base`         | Додаје Playwright + Цхромиум прегледач (`--with-deps`) за добављаче веб сесија: `gemini-web`, `claude-web`, `claude-turnstile`.** Изаберите ово када користите те провајдере** — обична слика не успева у време захтева без ње (погледајте `-web` напомену под Канали издања). |
 
-Ручно изградите одређени циљ:
+Ручно направите одређени циљ:
 
 ```bash
 docker build --target runner-base -t omniroute:base .
@@ -254,46 +277,19 @@ docker build --target runner-cli  -t omniroute:cli  .
 docker build --target runner-web  -t omniroute:web  .
 ```
 
-### Ресурси током изградње
+### Ресурси за време изградње
 
-Три аргумента изградње контролишу захтевност фазе `builder`. Они важе само током изградње —
-`OMNIROUTE_MEMORY_MB` (испод) је засебно подешавање за време извршавања.
+Три аргумента за изградњу контролишу колико кошта `builder` фаза. Они су само за време изградње. — `OMNIROUTE_MEMORY_MB` (испод) је засебно дугме за време извођења.
 
-| Аргумент изградње           | Подразумевано | Ефекат                                                                                                    |
-| --------------------------- | ------------- | --------------------------------------------------------------------------------------------------------- |
-| `OMNIROUTE_USE_TURBOPACK`   | `0`           | `0` изграђује помоћу webpack-а: мања вршна потрошња меморије, али спорије. `1` укључује Turbopack.        |
-| `OMNIROUTE_BUILD_MEMORY_MB` | `6144`        | Горња граница V8 хипа (`--max-old-space-size`) за покренути `next build`.                                 |
-| `OMNIROUTE_BUILD_WORKERS`   | `2`           | Прослеђује вредност у `CIRCLE_NODE_TOTAL`; Next изводи `workers = N - 1` за прикупљање података страница. |
+| Буилд арг                   | Подразумевано | Ефекат                                                                                           |
+| --------------------------- | ------------- | ------------------------------------------------------------------------------------------------ |
+| `OMNIROUTE_USE_TURBOPACK`   | `0`           | `0` гради са веб пакетом: нижа вршна меморија, спорија. `1` се одлучује за Turbopack.            |
+| `OMNIROUTE_BUILD_MEMORY_MB` | `6144`        | В8 горња граница (`--max-old-space-size`) за настали `next build`.                               |
+| `OMNIROUTE_BUILD_WORKERS`   | `2`           | Феедс `CIRCLE_NODE_TOTAL`; Следеће изводи `workers = N - 1` за прикупљање података о страницама. |
 
-`OMNIROUTE_BUILD_WORKERS` треба повећати на моћном систему за изградњу, а на њега
-треба посумњати када изградња са ограниченим ресурсима откаже **након** поруке
-`✓ Compiled successfully`. Сваки процес за обраду података страница је засебан
-процес, као и сам надређени процес `next build`; репродукција на активном VPS-у
-(проблем #7518) измерила је вршни RSS сваког процеса на ~4.5 GB, независно од
-опције хипа `NODE_OPTIONS` (Turbopack компајлира у изворној/Rust меморији ван V8
-хипа). Подразумевана вредност `2` (→ 1 радни процес, укупно 2 процеса)
-прилагођена је GitHub-hosted извршиоцима са 16 GB / 4 vCPU које користи процес
-објављивања. Са вредношћу `8` (→ 7 радних процеса), том извршиоцу је понестало
-меморије и buildkit је прекинуо корак грешком
-`ResourceExhausted: ... cannot allocate memory`; вредност `3` (→ 2 радна
-процеса) и даље није могла да се уклопи након што је RSS по процесу директно
-измерен уместо да буде процењен. `tests/unit/docker-build-memory-budget.test.ts`
-обавља прорачун на основу измерене вредности и не пролази ако било које
-подешавање премаши капацитет извршиоца.
+`OMNIROUTE_BUILD_WORKERS` је онај који треба да подигне на великог градитеља и онај за кога се сумња када ограничена грађа умре** после** `✓ Compiled successfully`. Сваки радник са подацима о страници је сопствени процес, као и сам родитељ `next build` ; жива VPS репродукција (проблем #7518) мерила је врх RSS сваког процеса на ~ 4,5 GB независно од `NODE_OPTIONS` хеап заставице (Turbopack се компилира у native/Rust меморији изван В8 гомиле). Подразумевана величина `2` (→ 1 радник, укупно 2 процеса) је величине за 16 GB / 4 vCPU покретача хостованих на ГитХуб-у које користи цевовод за објављивање. На `8` (→ 7 радника) том покретачу је понестало меморије и буилдкит није успео у кораку са `ResourceExhausted: ... cannot allocate memory`; `3` (→ 2 радника) и даље се није уклапао када је RSS по процесу измерен директно уместо да се закључи. `tests/unit/docker-build-memory-budget.test.ts` врши аритметику у односу на измерену цифру и не успева ако било које дугме прерасте тркач.
 
-Turbopack компајлира у изворној Rust меморији која се налази **ван** V8 хипа,
-тако да је `OMNIROUTE_BUILD_MEMORY_MB` не ограничава. На систему са ограничењем
-меморије, OOM механизам тада прекида изградњу сигналом SIGKILL без икаквог текста
-грешке — она се једноставно зауставља усред поруке
-`Creating an optimized production build`, што више личи на блокирање него на
-недостатак меморије. Зато `Dockerfile` подразумевано користи webpack
-(`OMNIROUTE_USE_TURBOPACK=0`), за разлику од `npm run dev` / `npm run build`, где
-је Turbopack подразумевани избор у коду: основна команда `docker build .` без
-аргумената изградње (какву покрећу Railway и други хостинзи са инсталацијом
-једним кликом) не сме тихо да откаже на систему за изградњу са ограниченом
-меморијом. Објављене слике већ експлицитно прослеђују
-`OMNIROUTE_USE_TURBOPACK=0` у `docker-publish.yml`. На систему за изградњу са
-довољно RAM-а укључите Turbopack ради брже изградње:
+Turbopack компилира у изворну Руст меморију која живи** споља** В8 гомилу, тако да га `OMNIROUTE_BUILD_MEMORY_MB` не везује. На хосту са плафоном меморије, буилд се тада SIGKILLed од стране OOM убице без икаквог текста грешке — једноставно се зауставља у средини `Creating an optimized production build`, што се чита као ханг, а не као недостатак меморије. Зато је `Dockerfile` подразумевано постављен на вебпацк (`OMNIROUTE_USE_TURBOPACK=0`), за разлику од `npm run dev` / `npm run build`, где је Turbopack подразумевани код: голи `docker build .` без аргова за изградњу (оно што железница и други хостови једним кликом покрећу) не сме тихо да умре на градилишту ограниченом меморијом. Објављене слике већ експлицитно пролазе `OMNIROUTE_USE_TURBOPACK=0` у `docker-publish.yml`. На буилдеру са доста RAM, изаберите Turbopack за бржу градњу:
 
 ```bash
 docker build --target runner-base \
@@ -301,88 +297,76 @@ docker build --target runner-base \
   -t omniroute:base .
 ```
 
-`webpackBuildWorker` је омогућен, па `next build` покреће надређени **и** радни
-процес, а сваки од њих засебно поштује `OMNIROUTE_BUILD_MEMORY_MB`. Подесите
-ограничење контејнера на вредност већу од приближно двоструке наведене
-вредности, а не само једноструке.
+`webpackBuildWorker` је омогућен, тако да `next build` покреће родитељ** и** раднички процес и сваки посебно поштује `OMNIROUTE_BUILD_MEMORY_MB`. Димензионирајте плафон контејнера изнад отприлике двоструко веће вредности, а не једном.
 
 Измерено на овом стаблу (`--target runner-base`, `OMNIROUTE_BUILD_MEMORY_MB=6144`):
 
-| Пакер     | Ограничење контејнера | Резултат                                        |
-| --------- | --------------------- | ----------------------------------------------- |
-| Turbopack | 8 GiB / 16 GiB        | OOM прекид на обе вредности, без поруке         |
-| webpack   | 8 GiB                 | радни процес изградње прекинут сигналом SIGKILL |
-| webpack   | 12 GiB                | успешно, вршна потрошња 11.1 GiB                |
+| Бундлер   | Плафон контејнера | Резултат                               |
+| --------- | ----------------- | -------------------------------------- |
+| Turbopack | 8 GiB / 16 GiB    | ООМ-убио на оба, тихо                  |
+| вебпацк   | 8 GiB             | градити радник SIGKILLed               |
+| вебпацк   | 12 GiB            | успео, достигао је врхунац на 11,1 GiB |
 
-### Подразумеване вредности током извршавања
+### Рунтиме дефаултс
 
 Подразумеване вредности које извози `runner-base`: `PORT=20128`, `HOSTNAME=0.0.0.0`, `OMNIROUTE_MEMORY_MB=1024`, `NODE_OPTIONS=--max-old-space-size=1024`, `DATA_DIR=/app/data`, `OMNIROUTE_MIGRATIONS_DIR=/app/migrations`.
 
-Понашање меморије у Docker-у:
+Понашање меморије у Docker:
 
-- Имиџ поставља `OMNIROUTE_MEMORY_MB=1024` и из њега изводи `NODE_OPTIONS=--max-old-space-size=1024`.
-- Стварни серверски процес покреће самостални покретач, који чита `OMNIROUTE_MEMORY_MB` и додаје `--max-old-space-size=<OMNIROUTE_MEMORY_MB>`.
-- Node користи последњу поновљену вредност `--max-old-space-size`, тако да постављање променљиве `OMNIROUTE_MEMORY_MB` контролише ефективно ограничење хип меморије у Docker-у.
-- Пошто је имиџ увек поставља, резервна вредност покретача, калибрисана према количини RAM-а, никада се не примењује под Docker-ом. Изричито је повећајте у складу са радним оптерећењем (табела испод). `2048` је и даље премало за `/v1/responses` агента за програмирање.
+- Слика поставља `OMNIROUTE_MEMORY_MB=1024` и из ње изводи `NODE_OPTIONS=--max-old-space-size=1024`.
+- Стварни процес сервера покреће самостални покретач, који чита `OMNIROUTE_MEMORY_MB` и додаје `--max-old-space-size=<OMNIROUTE_MEMORY_MB>`.
+- Чвор користи последњу поновљену `--max-old-space-size` вредност, тако да подешавање `OMNIROUTE_MEMORY_MB` контролише ефективно Docker ограничење гомиле.
+- Пошто га слика увек поставља, резервни лансер калибрисан у РАМ-у никада се не примењује под Docker. Експлицитно га повећајте за радно оптерећење (табела испод). `2048` је и даље премали за агента за кодирање `/v1/responses`.
 
-### RAM током извршавања за агенте за програмирање
+### Рунтиме RAM за агенте за кодирање
 
-Подразумеваних 1 GiB за Docker представља минимум за контролну таблу и једноставно ћаскање, а не величину за продукционо окружење. Дуга тела захтева `POST /v1/responses` (стотине порука, десетине алата) задржавају више графова у меморији током компресије. Два преклапајућа захтева од по ~3 MiB / ~750k токена прекинула су V8 при old-space хипу од **12 GiB** (`FATAL ERROR: Reached heap limit`), а такође су изазвала OOM cgroup-е од 16 GiB. Погледајте [#7849](https://github.com/diegosouzapw/OmniRoute/issues/7849).
+Подразумевана вредност 1 GiB Docker је dashboard/light-chat спрат, а не величина производње. Дуга `POST /v1/responses` тела (стотине порука, десетине алата) задржавају више графова у меморији током компресије. Два преклапајућа захтева за ~ 3 MiB / ~ 750к токена прекинула су В8 у** 12 GiB** олд-спаце (`FATAL ERROR: Reached heap limit`) и такође погодио 16 GiB цгроуп OOM. Види [#7849](https://github.com/cheaper-inference/OmniRoute/issues/7849).
 
-Подесите **cgroup `--memory` изнад величине хипа** — изворни бафери, SQLite и међурезултати компресије налазе се изван V8.
+Величина** цгроуп `--memory` изнад гомиле** — изворни бафери, SQLite и међупродукти компресије налазе се изван В8.
 
-| Радно оптерећење                                | `OMNIROUTE_MEMORY_MB`          | Контејнер / cgroup          | Напомене                                                                                                           |
-| ----------------------------------------------- | ------------------------------ | --------------------------- | ------------------------------------------------------------------------------------------------------------------ |
-| Контролна табла, једно једноставно ћаскање      | `1024` (подразумевано у имиџу) | ≥2 GiB                      |                                                                                                                    |
-| Један агент за програмирање (Claude/Codex/Grok) | `8192`                         | ≥10 GiB                     | Типична појединачна сесија `/v1/responses`                                                                         |
-| Два истовремена дуга `/v1/responses` захтева    | `10240`–`12288`                | ≥12–16 GiB                  | Измерен прекид V8 при хипу од ~12 GiB                                                                              |
-| Три или више истовремених дугих контекста       | не покретати у једном процесу  | серијализовати / више RAM-а | Подразумевано је дозвољен 1 активан захтев великог оптерећења; повећавање без додатног RAM-а поново изазива прекид |
+| Оптерећење посла                            | `OMNIROUTE_MEMORY_MB`        | Контејнер / цгроуп   | Напомене                                                                                   |
+| ------------------------------------------- | ---------------------------- | -------------------- | ------------------------------------------------------------------------------------------ |
+| Контролна табла, једно светло ћаскање       | `1024` (подразумевана слика) | ≥2 GiB               |                                                                                            |
+| Један агент за кодирање (Claude/Codex/Grok) | `8192`                       | ≥10 GiB              | Типична `/v1/responses` за једну сесију                                                    |
+| Два истовремена дуга `/v1/responses`        | `10240`–`12288`              | ≥12–16 GiB           | Измерено прекидање В8 на ~ 12 GiB хрпи                                                     |
+| Три + истовремена дуга контекста            | не на једном процесу         | сериализе / море RAM | Подразумевани пријем у тешкој категорији је 1 у лету; подизање без RAM поново уводи прекид |
 
-`omniroute serve` на физичком систему калибрише око 35% RAM-а (ограничено на `[512, 4096]`) када `OMNIROUTE_MEMORY_MB` **није постављен**. Docker увек поставља `1024`, тако да се та калибрација никада не извршава у званичном имиџу.
+`omniroute serve` на голом металу калибрише ~ 35% RAM (затегнуто `[512, 4096]`) када је `OMNIROUTE_MEMORY_MB`** унсет** . Docker увек поставља `1024`, тако да се калибрација никада не изводи у званичној слици.
 
 ```bash
 docker run -d --name omniroute --restart unless-stopped --stop-timeout 40 \
   -e OMNIROUTE_MEMORY_MB=8192 --memory=10g \
-  -p 127.0.0.1:20128:20128 -v omniroute-data:/app/data diegosouzapw/omniroute:latest
+  -p 127.0.0.1:20128:20128 -v omniroute-data:/app/data cheaperinference/omniroute:latest
 ```
 
 ## Критичне променљиве окружења
 
-Поред подразумеваних вредности документованих у [ENVIRONMENT.md](../reference/ENVIRONMENT.md), следеће променљиве су најважније при покретању под Docker-ом:
+Поред подразумеваних вредности документованих у [ENVIRONMENT.md](../reference/ENVIRONMENT.md), следеће променљиве су најважније при покретању у Docker окружењу:
 
-| Променљива                    | Намена                                                                                                                                                                                                                                                                                              | Подразумевана вредност        |
-| ----------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ----------------------------- |
-| `OMNIROUTE_WS_BRIDGE_SECRET`  | Дељена тајна за WebSocket мост. **Обавезна у продукцији** — подесите је на снажан насумични нис знакова.                                                                                                                                                                                            | није подешена (мора се унети) |
-| `REDIS_URL`                   | Нис за повезивање са позадинским системом за ограничавање брзине / кеширање                                                                                                                                                                                                                         | `redis://redis:6379`          |
-| `REDIS_PORT`                  | Порт на хосту за приложени Redis контејнер                                                                                                                                                                                                                                                          | `6379`                        |
-| `REDIS_BIND_HOST`             | Мрежни интерфејс хоста на којем се објављује приложени Redis порт (loopback, осим ако не додате AUTH)                                                                                                                                                                                               | `127.0.0.1`                   |
-| `AUTO_UPDATE_HOST_REPO_DIR`   | Путања на хосту која се монтира у `cli` профил на `/workspace/omniroute` за токове рада самосталног ажурирања                                                                                                                                                                                       | `.` (тренутни директоријум)   |
-| `OMNIROUTE_MEMORY_MB`         | Горња граница Node heap меморије током извршавања за Docker самостални сервер; замењује горенаведену подразумевану вредност слике. Агенти за програмирање: `8192`+ (погледајте [RAM током извршавања](#runtime-ram-for-coding-agents)).                                                             | `1024`                        |
-| `DASHBOARD_PORT` / `API_PORT` | Замена изложених портова за контролну таблу (20128) и API (20129)                                                                                                                                                                                                                                   | `20128` / `20129`             |
-| `APP_BIND_HOST`               | Мрежни интерфејс хоста на којем docker-compose објављује портове контролне табле/API-ја/live-WS-а. Са `REQUIRE_API_KEY=false` (подразумевано), `0.0.0.0` излаже анонимни `/v1` прокси локалној мрежи — проширите приступ само уз `REQUIRE_API_KEY=true` или ако је испред постављен обрнути прокси. | `127.0.0.1`                   |
-| `CLIPROXY_BIND_HOST`          | Мрежни интерфејс хоста на којем docker-compose објављује `cliproxyapi` sidecar — његов волумен података садржи акредитиве добављача.                                                                                                                                                                | `127.0.0.1`                   |
-| `OMNIROUTE_PLUGINS_DIR`       | Директоријум који скенер додатака током извршавања чита и у који инсталира додатке. Подесите га када су додаци bind-монтирани: подразумевана вредност прати `HOME`, који слика не мора да извози.                                                                                                   | `~/.omniroute/plugins`        |
-| `OMNIROUTE_BASE_PATH`         | URL потпутања када је апликација објављена иза обрнутог проксија (нпр. `/omniroute`)                                                                                                                                                                                                                | _(празно = корен)_            |
-| `NEXT_PUBLIC_BASE_URL`        | Јавно порекло за прегледач, укључујући потпутању (нпр. `https://host/omniroute`)                                                                                                                                                                                                                    | није подешена                 |
-| `PROD_DASHBOARD_PORT`         | Порт контролне табле на хосту за `docker-compose.prod.yml`                                                                                                                                                                                                                                          | `20130`                       |
-| `CLIPROXYAPI_PORT`            | Порт на хосту за `cliproxyapi` sidecar                                                                                                                                                                                                                                                              | `8317`                        |
+| Променљива                    | Намена                                                                                                                                                                                                                                                                             | Подразумевано                  |
+| ----------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------ |
+| `OMNIROUTE_WS_BRIDGE_SECRET`  | Дељена тајна за WebSocket мост. **Обавезна у продукцији** — подесите јак насумични стринг.                                                                                                                                                                                         | није подешено (мора се задати) |
+| `REDIS_URL`                   | Стринг за повезивање са позадинским системом за ограничавање брзине / кеширање                                                                                                                                                                                                     | `redis://redis:6379`           |
+| `REDIS_PORT`                  | Порт на страни хоста за приложени Redis контејнер                                                                                                                                                                                                                                  | `6379`                         |
+| `REDIS_BIND_HOST`             | Мрежни интерфејс хоста на ком је објављен приложени Redis порт (повратна петља, осим ако не додате AUTH)                                                                                                                                                                           | `127.0.0.1`                    |
+| `AUTO_UPDATE_HOST_REPO_DIR`   | Путања на хосту која се монтира у `cli` профил на `/workspace/omniroute` за токове рада самосталног ажурирања                                                                                                                                                                      | `.` (тренутни директоријум)    |
+| `OMNIROUTE_MEMORY_MB`         | Горња граница Node heap меморије током извршавања за Docker самостални сервер; замењује горњу подразумевану вредност слике. Агенти за програмирање: `8192`+ (погледајте [RAM током извршавања](#runtime-ram-for-coding-agents)).                                                   | `1024`                         |
+| `DASHBOARD_PORT` / `API_PORT` | Замењује изложене портове за контролну таблу (20128) и API (20129)                                                                                                                                                                                                                 | `20128` / `20129`              |
+| `APP_BIND_HOST`               | Мрежни интерфејс хоста на ком docker-compose објављује портове контролне табле/API-ја/live-WS-а. Када је `REQUIRE_API_KEY=false` (подразумевано), `0.0.0.0` излаже анонимни `/v1` прокси LAN-у — проширите приступ само уз `REQUIRE_API_KEY=true` или реверзни прокси испред њега. | `127.0.0.1`                    |
+| `CLIPROXY_BIND_HOST`          | Мрежни интерфејс хоста на ком docker-compose објављује `cliproxyapi` пратећи контејнер — његов простор података садржи акредитиве добављача.                                                                                                                                       | `127.0.0.1`                    |
+| `OMNIROUTE_PLUGINS_DIR`       | Директоријум који скенер додатака током извршавања чита и у који инсталира додатке. Подесите га када се додаци монтирају помоћу bind mount-а: подразумевана вредност прати `HOME`, који слика не мора да извезе.                                                                   | `~/.omniroute/plugins`         |
+| `OMNIROUTE_BASE_PATH`         | URL потпутања када се апликација објављује иза реверзног проксија (нпр. `/omniroute`)                                                                                                                                                                                              | _(празно = корен)_             |
+| `NEXT_PUBLIC_BASE_URL`        | Јавно порекло у прегледачу, укључујући потпутању (нпр. `https://host/omniroute`)                                                                                                                                                                                                   | није подешено                  |
+| `PROD_DASHBOARD_PORT`         | Порт контролне табле на страни хоста за `docker-compose.prod.yml`                                                                                                                                                                                                                  | `20130`                        |
+| `CLIPROXYAPI_PORT`            | Порт на страни хоста за `cliproxyapi` пратећи контејнер                                                                                                                                                                                                                            | `8317`                         |
 
-## Реверзни прокси на потпутањи (Traefik / nginx)
+## Обрнути прокси на подпутању (Траефик / нгинк)
 
-Next.js `basePath` се компајлира у самостални пакет. OmniRoute бележи уграђену
-вредност у контролној датотеци у корену апликације (уписује се током `npm run build`; чита је
-`scripts/docker/ensure-docker-base-path.mjs`) и пореди је са
-`OMNIROUTE_BASE_PATH` приликом покретања контејнера. Када се разликују, а слика је
-направљена за корен домена, улазна тачка преправља самосталне манифесте,
-уграђене литерале `basePath`/`assetPrefix` (Next 16 генерише URL-ове SSR ресурса само
-из `assetPrefix` — алатка за измену пресликава потпутању и у њега), уграђене
-URL-ове ресурса `/_next/static` (манифесте клијентских референци, увозе медија, унапред генерисане
-странице грешака) и клијентски `process.env` посредник пре него што се
-`node dev/run-standalone.mjs` покрене.
+Next.js `basePath` се компајлира у самостални пакет. OmniRoute бележи печену вредност у датотеци стражара у корену апликације (написано током `npm run build`; чита `scripts/docker/ensure-docker-base-path.mjs`) и упоређује је са `OMNIROUTE_BASE_PATH` када се контејнер покрене. Када се разликују и слика је направљена за корен домена, улазна тачка преписује самосталне манифесте, уграђене `basePath`/`assetPrefix` литерале (Следећих 16 приказује SSR средство URLs само од `assetPrefix` — пачер одражава подпуту у њега), печену `/_next/static` ассет-референтну страницу грешку у вези са увезивањем URLs (претходно манифестује грешку зкм ассет-а зкнц) а клијент `process.env` схим пре него што се `node dev/run-standalone.mjs` покрене.
 
-### Compose изградња (препоручено)
+### Цомпосе буилд (препоручено)
 
-Подесите обе променљиве у `.env`, а затим поново направите слику како би се подешавања слике и окружења за извршавање подударала:
+Поставите обе променљиве у `.env`, а затим поново направите тако да се слика и време извршавања слажу:
 
 ```bash
 # .env
@@ -394,69 +378,52 @@ NEXT_PUBLIC_BASE_URL=https://myhostname.example.com/omniroute
 docker compose --profile base up -d --build
 ```
 
-`docker-compose.yml` прослеђује `OMNIROUTE_BASE_PATH` као Docker аргумент изградње и као
-променљиву окружења за време извршавања.
+`docker-compose.yml` прослеђује `OMNIROUTE_BASE_PATH` као Docker буилд-арг и као променљиву окружења за извршавање.
 
-### Унапред направљена коренска слика + потпутања током извршавања
+### Унапред изграђена основна слика + рунтиме субпатх
 
-Објављене слике `diegosouzapw/omniroute:*` направљене су за корен домена. И даље можете
-да подесите `OMNIROUTE_BASE_PATH` током извршавања; контејнер једном закрпи пакет при покретању.
-Упарите га са одговарајућим јавним извориштем:
+Објављене `cheaperinference/omniroute:*` слике су направљене за корен домена. Још увек можете подесити `OMNIROUTE_BASE_PATH` у току рада; контејнер закрпи пакет једном приликом покретања. Упарите га са одговарајућим јавним пореклом:
 
 ```yaml
 services:
   omniroute:
-    image: diegosouzapw/omniroute:latest
+    image: cheaperinference/omniroute:latest
     environment:
       OMNIROUTE_BASE_PATH: /omniroute
       NEXT_PUBLIC_BASE_URL: https://myhostname.example.com/omniroute
 ```
 
-Подесите реверзни прокси тако да прослеђује **целу** спољну путању (немојте уклањати
-префикс). Traefik треба да усмерава `PathPrefix(`/omniroute`)` ка контејнеру без
-`StripPrefix`, како би Next.js примио `/omniroute/...` и сервирао ресурсе са
-`/omniroute/_next/...`.
+Конфигуришите обрнути прокси да прослеђује** пуна** спољни пут (не уклањајте префикс). Траефик треба да усмери `PathPrefix(`/омнироуте `)` до контејнера без `StripPrefix`, тако да Next.js прима `/omniroute/...` и опслужује средства од `/omniroute/_next/...`.
 
-Docker провера исправности испитује једноставну крајњу тачку животног циклуса `/healthz`, са префиксом
-активне вредности `OMNIROUTE_BASE_PATH`. `/api/monitoring/health` остаје доступна за
-дијагностику намењену корисницима и контролним таблама; да бисте контејнерски HEALTHCHECK поново усмерили на њу (на пример,
-ради детаљне провере исправности), подесите `OMNIROUTE_HEALTHCHECK_PATH=/api/monitoring/health`.
-Та путања представља **детаљну** проверу (база података + сажетак надгледања) — погодну за Docker-ов
-редак `HEALTHCHECK` ако се одлучите да га поново укључите, али **не** и за интервале Kubernetes
-`livenessProbe`.
+Docker Хеалтхцхецк испитује лагану крајњу тачку животног циклуса `/healthz` са префиксом активног `OMNIROUTE_BASE_PATH`. `/api/monitoring/health` остаје доступан за human/dashboard дијагностику; да бисте контејнер HEALTHCHECK усмерили назад на њега (на пример за дубоко спровођење здравствене заштите), поставите `OMNIROUTE_HEALTHCHECK_PATH=/api/monitoring/health`. Тај пут је а** дубоко** провери ( резиме праћења DB + ) — прикладно за Docker-ов ретки `HEALTHCHECK` ако се поново укључиш, али** не** за Кубернетес `livenessProbe` интервале.
 
-За оркестраторе (Kubernetes, Nomad итд.):
+За оркестраторе (Кубернетес, Номад, итд.):
 
-| Провера          | Препоручено                                                                | Избегавати                                                                     |
-| ---------------- | -------------------------------------------------------------------------- | ------------------------------------------------------------------------------ |
-| Активност        | HTTP `GET /livez` или TCP на главном порту (`PORT`, подразумевано `20128`) | `/api/monitoring/health` као проверу активности                                |
-| Спремност        | HTTP `GET /healthz`                                                        | Кратка временска ограничења која заузету петљу догађаја тумаче као прекид рада |
-| Детаљна / спољна | `/api/monitoring/health`                                                   | —                                                                              |
+| Сонда                | Префер                                                                      | Избегавајте                                                       |
+| -------------------- | --------------------------------------------------------------------------- | ----------------------------------------------------------------- |
+| Живост               | HTTP `GET /livez`, или TCP на главном порту (`PORT`, подразумевани `20128`) | `/api/monitoring/health` као живост                               |
+| Спремност            | HTTP `GET /healthz`                                                         | Кратки тајмаути који третирају заузетост петље догађаја као мртву |
+| Дубоко / црна кутија | `/api/monitoring/health`                                                    | —                                                                 |
 
-`/healthz` извештава о животном циклусу процеса (`ok` / `starting` / `stopping`). `/livez`
-проверава само да ли је процес активан (враћа 200 кад год руковалац може да се изврши; не чека
-спремност). Обе се и даље извршавају у истој Node петљи догађаја као и обрада захтева, па
-процесорски захтевна обрада каталога или компресије може да их одложи — заузето ≠ заустављено. Дајте предност TCP
-провери активности ако HTTP провере прекорачују временско ограничење. Комплетне смернице за провере:
-[Водич за надгледање — препоруке за Kubernetes провере](../ops/MONITORING_GUIDE.md#kubernetes-probe-recommendations).
+`/healthz` извештава о животном циклусу процеса (`ok` / `starting` / `stopping`). `/livez` је само процес који је активан (200 кад год руковалац може да се покрене; не чека на спремност). Оба и даље раде у истој петљи догађаја чвора као и руковање захтевима, тако да рад на каталогу или компресији везан за процесор може да их одложи — заузетим ≠ мртвим. Радије TCP живост ако HTTP сонде истекне. Пуно навођење сонде: [Водич за надгледање — Препоруке за Кубернетес сонду](../ops/MONITORING_GUIDE.md#kubernetes-probe-recommendations).
 
-## Docker Compose са Caddy-јем (аутоматски TLS за HTTPS)
+## Docker Цомпосе витх Цадди (HTTPS Ауто-ТЛС)
 
-OmniRoute се може безбедно изложити помоћу Caddy-јевог аутоматског обезбеђивања SSL сертификата. Уверите се да DNS A запис вашег домена показује на IP адресу вашег сервера.
+OmniRoute може бити безбедно изложен коришћењем Цадди-јевог аутоматског обезбеђивања SSL. Уверите се DNS А запис вашег домена указује на IP вашег сервера.
 
 ```yaml
 services:
   omniroute:
-    image: diegosouzapw/omniroute:latest
+    image: cheaperinference/omniroute:latest
     container_name: omniroute
     restart: unless-stopped
     volumes:
       - omniroute-data:/app/data
     environment:
       - PORT=20128
-      # Адреса видљива прегледачу за OAuth повратне позиве, везе контролне табле и генерисане јавне URL адресе.
+      # Browser-facing origin for OAuth callbacks, dashboard links, and generated public URLs.
       - NEXT_PUBLIC_BASE_URL=https://your-domain.com
-      # Интерна URL адреса између сервера за заказане задатке / захтеве ка самом сервису.
+      # Internal server-to-server URL for scheduled jobs / self-fetches.
       - BASE_URL=http://omniroute:20128
       - AUTH_COOKIE_SECURE=true
 
@@ -473,71 +440,68 @@ volumes:
   omniroute-data:
 ```
 
-Caddy поставља стандардна заглавља за прослеђивање ка узводном контејнеру. OmniRoute користи
-`NEXT_PUBLIC_BASE_URL` као канонско јавно порекло за OAuth повратне позиве и генерисане јавне
-везе; аутентификовани уписи са контролне табле користе захтеве истог порекла уз CSRF
-заштиту везану за сесију. Омогућите `OMNIROUTE_TRUST_PROXY` само за напредне примене у којима намерно
-желите да OmniRoute изведе јавно порекло из поузданих прослеђених заглавља уместо из експлицитне
-конфигурације.
+Цадди поставља стандардна заглавља за прослеђивање за горњи контејнер. OmniRoute користи `NEXT_PUBLIC_BASE_URL` као канонско јавно порекло за OAuth повратне позиве и генерисане јавне везе; аутентификовани записи на контролној табли користе захтеве истог порекла плус CSRF заштиту везану за сесију. Омогућите `OMNIROUTE_TRUST_PROXY` само за напредне примене где намерно желите да OmniRoute изведе јавно порекло из поузданих прослеђених заглавља уместо експлицитне конфигурације.
 
-## Cloudflare брзи тунел
+## Cloudflare Quick Tunnel
 
-Подршка контролне табле за Docker примене укључује **Cloudflare брзи тунел** који се покреће једним кликом на `Контролна табла → Крајње тачке`. При првом омогућавању, `cloudflared` се преузима само када је потребан, покреће се привремени тунел до ваше тренутне `/v1` крајње тачке, а генерисана `https://*.trycloudflare.com/v1` URL адреса приказује се непосредно испод ваше уобичајене јавне URL адресе.
+Подршка контролне табле за Docker постављања укључује **Cloudflare Quick Tunnel** који се покреће једним кликом на `Dashboard → Endpoints`. При првом омогућавању преузима се `cloudflared` само када је потребан, покреће се привремени тунел до ваше тренутне `/v1` крајње тачке и приказује генерисана `https://*.trycloudflare.com/v1` URL адреса непосредно испод ваше уобичајене јавне URL адресе.
 
-Панели тунела крајњих тачака (Cloudflare, Tailscale, ngrok) могу се приказати или сакрити преко `Подешавања → Изглед` без промене стања активног тунела.
+Панели тунела крајњих тачака (Cloudflare, Tailscale, ngrok) могу се приказати или сакрити преко `Settings → Appearance` без промене стања активног тунела.
 
-### Напомене о тунелу
+### Напомене о тунелима
 
-- URL адресе брзих тунела су привремене и мењају се након сваког поновног покретања.
-- Брзи тунели се не обнављају аутоматски након поновног покретања OmniRoute-а или контејнера. По потреби их поново омогућите преко контролне табле.
-- Управљана инсталација тренутно подржава Linux, macOS и Windows на `x64` / `arm64`.
-- Управљани брзи тунели подразумевано користе HTTP/2 транспорт како би се избегла учестала QUIC упозорења о UDP баферу у ограниченим контејнерским окружењима. Подесите `CLOUDFLARED_PROTOCOL=quic` или `auto` ако желите другачији транспорт.
-- Docker слике садрже системске корене CA сертификата и прослеђују их управљаном процесу `cloudflared`, чиме се избегавају грешке TLS поверења када се тунел иницијализује унутар контејнера.
-- Подесите `CLOUDFLARED_BIN=/absolute/path/to/cloudflared` ако желите да OmniRoute користи постојећу бинарну датотеку уместо да је преузима.
+- URL адресе Quick Tunnel-а су привремене и мењају се након сваког поновног покретања.
+- Quick Tunnel-и се не обнављају аутоматски након поновног покретања OmniRoute-а или контејнера. По потреби их поново омогућите са контролне табле.
+- Управљана инсталација тренутно подржава Linux, macOS и Windows на архитектурама `x64` / `arm64`.
+- Управљани Quick Tunnel-и подразумевано користе HTTP/2 транспорт како би се избегла бучна QUIC упозорења о UDP баферу у ограниченим контејнерским окружењима. Подесите `CLOUDFLARED_PROTOCOL=quic` или `auto` ако желите другачији транспорт.
+- Docker слике садрже системске корене CA сертификата и прослеђују их управљаном `cloudflared`-у, чиме се избегавају грешке TLS поверења када се тунел покреће унутар контејнера.
+- Подесите `CLOUDFLARED_BIN=/absolute/path/to/cloudflared` ако желите да OmniRoute користи постојећу бинарну датотеку уместо да је преузме.
 
-## Ознаке слика
+## Имаге Тагс
 
-| Слика                    | Ознака   | Величина | Опис                                                          |
-| ------------------------ | -------- | -------- | ------------------------------------------------------------- |
-| `diegosouzapw/omniroute` | `latest` | ~250MB   | Највиша **објављена** стабилна SemVer верзија (не git `main`) |
-| `diegosouzapw/omniroute` | `3.8.0`  | ~250MB   | Фиксирајте ову класу ознаке за GitOps                         |
+| Слика                        | Таг      | Величина             | Опис                                                  |
+| ---------------------------- | -------- | -------------------- | ----------------------------------------------------- |
+| `cheaperinference/omniroute` | `latest` | ~ 530 MB компресован | Највиша** објављено** стабилан SemVer (не гит `main`) |
+| `cheaperinference/omniroute` | `3.8.54` | ~ 530 MB компресован | Закачите ову класу ознаке за GitOps                   |
 
-Манифест за више платформи: изворни `linux/amd64` + `linux/arm64` (Apple Silicon, AWS Graviton, Raspberry Pi). Docker аутоматски бира одговарајућу архитектуру; проследите `--platform linux/amd64` ако морате да наметнете AMD64 емулацију на ARM хостовима.
+Исте слике се објављују у три спремишта, са истим прегледима по архитектури: `cheaperinference/omniroute` (Docker Хуб, Цхеапер Инференце организација, од 3.8.53 надаље), `ghcr.io/cheaper-inference/omniroute` и застарели `diegosouzapw/omniroute`, који чува своју историју повлачења и још увек прима свако издање. Постојећа `diegosouzapw/omniroute` имплементација се стално ажурира; промена имена слике је опциона. `:next` / `:next-web` канал пре издања испод је објављен само за `diegosouzapw/omniroute` и GHCR.
 
-### Канали издања
+Манифест на више платформи: изворни `linux/amd64` + `linux/arm64` (Аппле Силицон, AWS Гравитон, Распберри Пи). Docker аутоматски бира одговарајућу архитектуру; пренесите `--platform linux/amd64` ако треба да форсирате AMD64 емулацију на ARM хостовима.
 
-OmniRoute објављује засебне Docker канале за стабилна издања, тестирање активне гране издања и развојне верзије.
+### Релеасе Цханнелс
 
-| Канал                           | Извор                                         | Променљивост                     | Препоручена употреба                                                                                                          |
-| ------------------------------- | --------------------------------------------- | -------------------------------- | ----------------------------------------------------------------------------------------------------------------------------- |
-| `:<version>` / `:<version>-web` | Потписано/верзионисано издање                 | Непроменљиво                     | Продукциона постављања која фиксирају тачно одређено издање                                                                   |
-| `:latest` / `:latest-web`       | Највиша **објављена** стабилна SemVer верзија | Променљиви стабилни показивач    | Прати стабилна издања **након** SemVer задатка објављивања — **не** прати `main` нити необјављене комитове гране `release/v*` |
-| `:next` / `:next-web`           | Тренутна подразумевана грана `release/v*`     | Променљиви предиздајни показивач | Тестирање исправки које су доспеле у активну грану издања, али још нису део стабилног издања                                  |
-| `:main` / `:main-web`           | Грана `main`                                  | Променљиви развојни показивач    | Само за развојно и интеграционо тестирање                                                                                     |
+OmniRoute објављује засебне Docker канале за стабилна издања, активно тестирање гране издања и развојне верзије.
 
-#### Добављачи веб-сесија: `-web` слике
+| Канал                           | Извор                                     | Променљивост                    | Препоручена употреба                                                                                                       |
+| ------------------------------- | ----------------------------------------- | ------------------------------- | -------------------------------------------------------------------------------------------------------------------------- |
+| `:<version>` / `:<version>-web` | Signed/versioned релеасе                  | Непроменљиво                    | Продукцијска имплементација која закачи тачно издање                                                                       |
+| `:latest` / `:latest-web`       | Највиша** објављено** стабилна SemVer     | Променљив стабилан показивач    | Прати стабилна издања** после** посао SemVer публисх — обавља** не** пратити `main` или необјављена `release/v*` урезивања |
+| `:next` / `:next-web`           | Тренутна подразумевана `release/v*` грана | Променљиви показивач пре издања | Тестирање поправки које су стигле на грану активног издања, али још увек нису у стабилном издању                           |
+| `:main` / `:main-web`           | `main` бранцх                             | Променљиви показивач развоја    | Само тестирање развоја и интеграције                                                                                       |
 
-Сваки од наведених канала доступан је и као `-web` ознака (`:latest-web`, `:<version>-web`, `:next-web`, `:main-web`), направљена из фазе `runner-web` — иста слика уз додате Playwright и Chromium прегледач. Основна слика се испоручује **без** Chromium-а; `gemini-web`, `claude-web` и `claude-turnstile` га захтевају.
+#### Провајдери веб сесија: `-web` слике
 
-До грешке не долази при покретању, већ накнадно: ови добављачи приказују своје моделе и у контролној табли изгледају као повезани, а тек први захтев не успева уз поруку
+Сваки канал изнад се удвостручује као `-web` ознака (`:latest-web`, `:<version>-web`, `:next-web`, `:main-web`), направљена од `runner-web` фазе — исте слике плус Playwright и Цхромиум претраживач. Обична слика се шаље** без** Цхромиум; `gemini-web`, `claude-web` и `claude-turnstile` треба.
+
+Грешка је одложена, а не време покретања: ти добављачи наводе своје моделе и приказују их као повезане на контролној табли, а само први захтев не успе са
 
 ```
 [500]: Failed to load external module playwright: Error: Cannot find module
 '/app/node_modules/playwright/node_modules/playwright-core/browsers.json'
 ```
 
-Ако користите ове добављаче, преузмите `-web` ознаку канала који већ користите — ништа друго се не мења. Код npm/CLI инсталације (без Docker слике), еквивалентни део који недостаје јесте бинарна датотека прегледача: покрените `npx playwright install chromium` на хосту.
+Ако користите те провајдере, повуците `-web` ознаку канала на којем се већ налазите — ништа друго се не мења. На npm/CLI инсталацији (без Docker слике), еквивалентни део који недостаје је бинарни претраживач: покрените `npx playwright install chromium` на хосту.
 
-#### Коришћење предиздајног канала
+#### Коришћење канала пре издања
 
-Канал `next` се поново изграђује при сваком прослеђивању на тренутну подразумевану грану `release/v*` и објављује се и за AMD64 и за ARM64. Старије гране за одржавање не могу да га замене. Канал пружа слику која се може преузети и која садржи исправке спојене у активну грану издања пре него што буде направљена следећа стабилна ознака.
+`next` канал се поново гради при сваком гурању на тренутну подразумевану `release/v*` грану и објављује се и за AMD64 и ARM64. Старије огранке за одржавање не могу да га замене. Канал пружа слику која се може повући за поправке које су се спојиле у грану активног ослобађања пре него што се исече следећа стабилна ознака.
 
 ```bash
 docker pull diegosouzapw/omniroute:next
 docker pull diegosouzapw/omniroute:next-web
 ```
 
-За Docker Compose замените ознаку слике коју користи изабрани профил, а затим преузмите слику и поново направите сервис:
+За Docker Цомпосе, замените ознаку слике коју користи изабрани профил, а затим повуците и поново креирајте услугу:
 
 ```yaml
 services:
@@ -550,54 +514,127 @@ docker compose pull
 docker compose up -d
 ```
 
-#### Безбедност и враћање на претходну верзију
+#### Сигурност и враћање уназад
 
-`next` је променљиви предиздајни канал. Може се променити при сваком прослеђивању на активну грану издања и **није подржан за употребу у продукцији**. Фиксирајте сажетак слике док процењујете одређену верзију:
+`next` је плутајући канал пре издања. Може се променити при било ком гурању на грану активног издања и јесте** није подржано за употребу у производњи** . Закачите сажетак слике док процењујете одређену верзију:
 
 ```bash
 docker pull diegosouzapw/omniroute:next
 docker image inspect diegosouzapw/omniroute:next --format '{{index .RepoDigests 0}}'
 ```
 
-Пре тестирања направите резервну копију OmniRoute складишног волумена или монтираног директоријума са подацима. Да бисте се вратили на претходну верзију, вратите претходно коришћену стабилну верзију или сажетак и поново направите контејнер:
+Пре тестирања, направите резервну копију волумена података OmniRoute или директоријума података монтираног на везу. Да бисте вратили назад, вратите претходно коришћену стабилну верзију или прегледајте и поново креирајте контејнер:
 
 ```bash
-docker pull diegosouzapw/omniroute:<stable-version>
+docker pull cheaperinference/omniroute:<stable-version>
 docker compose up -d
 ```
 
-Верзија направљена из гране издања никада не може да помери `latest`; само одговарајућа стабилна семантичка верзија може да унапреди стабилни показивач. Слике канала `next` задржавају проверу слике издања и блокирајућу контролу КРИТИЧНИХ рањивости.
+Грана издања никада не може да помери `latest`; само одговарајућа стабилна семантичка верзија може промовисати стабилни показивач. `next` слике задржавају инспекцију слике ослобађања и блокирају капију КРИТИЧНЕ рањивости.
 
-**`latest` није гаранција актуелности у односу на git.** Спојене исправке на грани `main` или активној грани `release/v*` **нису** део `:latest` све док стабилна SemVer слика не буде објављена и задатак објављивања не унапреди `:latest` (исти сажетак као та SemVer верзија). Ако `latest` делује замрзнуто иако GitHub већ приказује исправку, преузмите `:next` да бисте тестирали грану издања или сачекајте SemVer ознаку.
+**`latest` није валутна гаранција за гит.** Спојене поправке на `main` или на активној `release/v*` грани су** не** у `:latest` док се не објави стабилна SemVer слика и посао објављивања промовише `:latest` (исти сажетак као и SemVer). Ако `latest` изгледа замрзнуто док GitHub већ показује исправку, повуците `:next` да бисте тестирали грану за ослобађање или сачекајте SemVer ознаку.
 
-| Шта желите                                                                            | Користите                               |
-| ------------------------------------------------------------------------------------- | --------------------------------------- |
-| GitOps / продукцију која не сме неочекивано да се мења                                | Фиксирајте `:X.Y.Z` (или сажетак слике) |
-| Да пратите објављене стабилне верзије и прихватате поновно прављење при сваком издању | `:latest`                               |
-| Да тестирате необјављене комитове гране `release/v*`                                  | `:next` (није за продукцију)            |
-| Да тестирате `main`                                                                   | `:main` (није за продукцију)            |
+| Ви желите                                                              | Користите                             |
+| ---------------------------------------------------------------------- | ------------------------------------- |
+| GitOps / производња која не сме да дрифта                              | Закачите `:X.Y.Z` (или сажетак слике) |
+| Пратите објављене штале и прихватите поновно креирање на сваком издању | `:latest`                             |
+| Тестирајте необјављена `release/v*` урезивања                          | `:next` (није производња)             |
+| Тест `main`                                                            | `:main` (није производња)             |
 
-## Доступност: подразумевани SQLite има једну реплику
+## Ажурирања контролне табле у Docker-у
 
-Стандардни Docker / Kubernetes OmniRoute је **један Node процес + један SQLite процес за упис**. Висока доступност **није подржана** у тој топологији.
+Контејнер покренут из објављене слике не може сам себе да замени. Када OmniRoute открије да се извршава унутар
+контејнера (нема `.git` радног стабла и није npm инсталација), банер за ажурирање на почетној контролној табли приказује
+команду коју треба покренути на хосту уместо npm/git упутстава, уз дугме за копирање:
 
-| Ограничење                                                  | Последица                                                                                                                                                                                                                                                                                                                                   |
-| ----------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Један процес за упис                                        | **Немојте** покретати више реплика над истом SQLite датотеком. То оштећује базу података.                                                                                                                                                                                                                                                   |
-| Поновно креирање / рестартовање / прекид због HEALTHCHECK-а | **Потпуни прекид рада** активних SSE токова, сесија контролне табле и стања у меморији. Сваки повезани клијент губи везу. Нови захтеви током периода без доступних крајњих тачака добијају од реверзног проксија **`502 Bad Gateway: Unknown error`**, а не OmniRoute JSON — клијенти то не могу да разликују од отказа добављача (#11015). |
-| Иста петља догађаја као `/healthz`                          | Захтевна обрада каталога или циклус компресије могу одложити провере; кратко временско ограничење затим поново покреће **једину** реплику.                                                                                                                                                                                                  |
+```bash
+docker compose pull omniroute && docker compose up -d --force-recreate omniroute
+```
 
-**Матрица провера** (погледајте и [препоруке за Kubernetes провере](../ops/MONITORING_GUIDE.md#kubernetes-probe-recommendations)):
+Назив сервиса потиче из `AUTO_UPDATE_SERVICE` (подразумевано је `omniroute`, сервис у
+`docker-compose.selfhost.yml`). `pull` помера само плутајућу ознаку (`latest`, `next`); ако користите фиксирану
+ознаку `:X.Y.Z`, прво измените ознаку.
 
-| Провера         | Циљ                                                             | Немојте користити                                                       |
-| --------------- | --------------------------------------------------------------- | ----------------------------------------------------------------------- |
-| Живост          | TCP на `PORT` (подразумевано `20128`) или благи HTTP `/healthz` | `/api/monitoring/health`                                                |
-| Спремност       | HTTP `GET /healthz`                                             | Кратка временска ограничења која заузету петљу догађаја сматрају мртвом |
-| Детаљна / ручна | `/api/monitoring/health`                                        | Аутоматизовану kubelet проверу живости                                  |
+### Ажурирања једним кликом помоћу датотеке окидача на хосту
 
-**Надоградње:** очекујте да ће свака сесија бити прекинута. Преусмерите клијенте ако можете; за подразумевани SQLite не постоји постепено ажурирање. Compose `restart: unless-stopped` у комбинацији са Docker `HEALTHCHECK` такође ће заменити једини процес када контејнер постане нездрав — са истим обимом последица.
+Да би **Ажурирај одмах** наставило да ради без монтирања `/var/run/docker.sock` (што контејнеру
+даје root приступ хосту — погледајте упозорење за профил `cli` изнад), подесите `DOCKER_UPDATE_TRIGGER_FILE` у
+OmniRoute сервису и покрените надзорни процес на хосту:
 
-Kubernetes исечак за **једну реплику** (Recreate је обавезан; немојте повећавати `replicas` за једну SQLite датотеку):
+```yaml
+services:
+  omniroute:
+    environment:
+      DOCKER_UPDATE_TRIGGER_FILE: /app/data/update/docker-update.request
+    volumes:
+      - ./data:/app/data
+```
+
+Путања мора бити унутар `DATA_DIR` (релативне вредности се разрешавају у односу на њега); све остало се
+одбија. **Ажурирај одмах** затим уписује `{ "requestedAt": "...", "targetVersion": "X.Y.Z" }` у ту
+датотеку, одговара статусом `202`, а контролна табла периодично проверава `/api/system/version` док нова верзија не постане активна,
+након чега се поново учитава. OmniRoute у овом режиму никада не покреће shell или Docker команду. Као и код сваке радње
+ажурирања, захтев се прихвата само од loopback/LAN клијената.
+
+Директоријум података монтиран помоћу bind mount-а обезбеђује хосту стабилну путању за надзор. Примери `systemd` јединица
+(прилагодите `/srv/omniroute` директоријуму који садржи вашу compose датотеку и `data/`):
+
+```ini
+# /etc/systemd/system/omniroute-update.path
+[Unit]
+Description=Надгледање OmniRoute захтева за ажурирање са контролне табле
+
+[Path]
+PathExists=/srv/omniroute/data/update/docker-update.request
+
+[Install]
+WantedBy=multi-user.target
+```
+
+```ini
+# /etc/systemd/system/omniroute-update.service
+[Unit]
+Description=Преузимање и поновно креирање OmniRoute контејнера
+
+[Service]
+Type=oneshot
+WorkingDirectory=/srv/omniroute
+ExecStartPre=/usr/bin/rm -f /srv/omniroute/data/update/docker-update.request
+ExecStart=/bin/sh -c 'docker compose pull omniroute || (sleep 15 && docker compose pull omniroute)'
+ExecStart=/usr/bin/docker compose up -d --force-recreate omniroute
+```
+
+```bash
+sudo systemctl daemon-reload
+sudo systemctl enable --now omniroute-update.path
+```
+
+Сервис уклања захтев пре преузимања како неуспешно покретање не би направило петљу. Без
+`DOCKER_UPDATE_TRIGGER_FILE` контролна табла задржава ручни ток извршавања команде.
+
+## Доступност: подразумевана SQLite је једна реплика
+
+Стоцк Docker / Кубернетес OmniRoute је** један Чвор процес + један SQLite писац** . Висока доступност је** није подржано** на тој топологији.
+
+| Ограничење                            | Последица                                                                                                                                                                                                                                                                                             |
+| ------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Сингле вритер                         | Уради** не** покрените више реплика на исту SQLite датотеку. То квари DB.                                                                                                                                                                                                                             |
+| Рецреате / рестарт / HEALTHCHECK килл | **Пун прекид** SSE-а у лету, сесија контролне табле и стања у меморији. Сваки повезани клијент пада. Нови захтеви током прозора празне крајње тачке добијају обрнути прокси**`502 Bad Gateway: Unknown error`** , не OmniRoute JSON — клијенти не могу разликовати ово од грешке провајдера (#11015). |
+| Иста петља догађаја као `/healthz`    | Заузет каталог или компресија може да одложи сонде; кратко време, а затим поново покреће** само** реплика.                                                                                                                                                                                            |
+
+**Матрица сонде** (погледајте и [препоруке Кубернетес сонде](../ops/MONITORING_GUIDE.md#kubernetes-probe-recommendations) ):
+
+| Сонда         | Таргет                                                          | Немојте користити                                                 |
+| ------------- | --------------------------------------------------------------- | ----------------------------------------------------------------- |
+| Живост        | TCP на `PORT` (подразумевано `20128`), или меки HTTP `/healthz` | `/api/monitoring/health`                                          |
+| Спремност     | HTTP `GET /healthz`                                             | Кратки тајмаути који третирају заузетост петље догађаја као мртву |
+| Дубоко / људи | `/api/monitoring/health`                                        | Аутоматизована живост кубелета                                    |
+
+**Надоградње:** очекујте да свака сесија падне. Испразните клијенте ако можете; нема текућег ажурирања за подразумевани SQLite. Цомпосе `restart: unless-stopped` плус Docker `HEALTHCHECK` ће такође заменити једини процес када је контејнер Нездраво — исти радијус експлозије.
+
+Готови манифести и Хелм графикон уживо у `deploy/kubernetes/` и `deploy/helm/omniroute/` — погледајте [водич за примену Кубернетеса](../ops/KUBERNETES_DEPLOYMENT_GUIDE.md).
+
+Кубернетес исечак за а** појединачна реплика** (Поновно креирање је потребно; немојте подизати `replicas` у односу на једну SQLite датотеку):
 
 ```yaml
 spec:
@@ -624,31 +661,39 @@ spec:
             periodSeconds: 20
 ```
 
-Паузирање у `preStop` омогућава kube-у да уклони крајње тачке Service-а пре SIGTERM-а, тако да **нови** саобраћај престане да стиже до процеса који се гаси. Активни `/v1/responses` SSE токови довршавају се најдуже до `SHUTDOWN_TIMEOUT_MS` (подразумевано 30s) преко наменских закупа за прихват захтева (#11015). Нови захтеви који ипак стигну до процеса добијају `503` + `Retry-After: 5`. Период без доступних крајњих тачака током Recreate-а, све док замена не буде спремна, и даље представља потпуни прекид рада — то је последица SQLite топологије, а не погрешне конфигурације провере.
+`preStop` слееп омогућава кубе-у да испусти крајње тачке услуге пре SIGTERM а** ново** саобраћај престаје да погађа процес умирања. У току лета `/v1/responses` SSE се исцрпљује до `SHUTDOWN_TIMEOUT_MS` (подразумевано 30с) преко закупа тешке категорије (#11015). Нови захтеви који још увек стигну до процеса добијају `503` + `Retry-After: 5`. Поново креирај празнину крајње тачке док замена не буде спремна остаје тежак прекид — што је SQLite топологија, а не погрешна конфигурација сонде.
 
-Спољни Postgres / HA са више процеса за упис **није** документована стандардна путања. Ако вам је потребан HA, задржите једну реплику или користите топологију коју је пројекат засебно тестирао и документовао. Рад на Postgres/MySQL подршци прати се у [#8075](https://github.com/diegosouzapw/OmniRoute/issues/8075). Док то не буде објављено, једини подржани начин за повећање капацитета **великих** `/v1/responses` захтева јесте N независних процеса (следећи одељак), а не `replicas > 1` на једном волумену.
+Екстерни Postgres / мулти-вритер HA је** не** документовани пут залиха. Ако вам је потребан HA, задржите једну реплику или покрените топологију коју је пројекат тестирао и посебно документовао. Postgres/MySQL рад живи у [#8075](https://github.com/cheaper-inference/OmniRoute/issues/8075). Док се то не испоручи, једини подржани начин множења** велики** `/v1/responses` капацитет је Н независних процеса (следећи одељак), а не `replicas > 1` на једном волумену.
 
-## Хоризонтално скалирање: N независних процеса
+## Сцале-оут: Н независних процеса
 
-Један Node процес је **један V8 heap**. Два преклапајућа захтева агента за кодирање `POST /v1/responses` (RTK + Caveman), од по ~3 MiB / ~750k токена, обарају тај heap на око 12 Gi (`FATAL ERROR: Reached heap limit`) и могу да изазову OOM у cgroup-у од 16 Gi. Погледајте [#7849](https://github.com/diegosouzapw/OmniRoute/issues/7849). То мерење је упозорење о **меморијском буџету**, а не чврсто ограничење производа на два истовремена дуготрајна `/v1/responses` захтева. Пријем захтевних chat захтева ограничен је аутоматски изведеним буџетом улазних бајтова (`OMNIROUTE_CHAT_MAX_INFLIGHT_BYTES`, `src/shared/middleware/admissionBudget.ts`), одређеним на основу истог V8/cgroup ограничења — његово повећавање ручним подешавањем (или постављање застарелог ограничења броја захтева `OMNIROUTE_CHAT_MAX_HEAVY_IN_FLIGHT`) у процесу који је већ димензионисан поново доводи до обарања. Мали chat захтеви, `/healthz`, `/v1/models` и MCP **нису** обухваћени тим ограничењем.
+### власништво ротације Codex токена
 
-### Један процес: више од два дуготрајна `/v1/responses` захтева
+Копије једног Codex налога не смеју самостално да троше његов токен за једнократну употребу. На инстанцама које користе само синхронизоване акредитиве, поставите `OMNIROUTE_TOKEN_REFRESH_PASSIVE_PROVIDERS=codex` (алиас `cx`). Оставите га неподешеним на власнику једне ротације. Сваки процес и даље треба свој `DATA_DIR`; ова опција не дели SQLite нити обезбеђује синхронизацију токена или дистрибуирано закључавање.
 
-**Здрав** процес (heap испод `OMNIROUTE_CHAT_ADMISSION_HEAP_SHED_RATIO`, подразумевано `0.75`) **може** да извршава више од два истовремена дуготрајна `POST /v1/responses` захтева када у буџету бајтова активних захтева на нивоу процеса (`OMNIROUTE_CHAT_MAX_INFLIGHT_BYTES` / #10110) још увек има простора. Тела величине једнаке или веће од `OMNIROUTE_CHAT_LARGE_BODY_BYTES` (подразумевано 256 KiB) заузимају исти ресурс за захтевна оптерећења као и структурно сложени захтеви и користе исти [#10437](https://github.com/diegosouzapw/OmniRoute/pull/10437) `tryAcquireHealthyHeadroom` механизам за изузетке (`OMNIROUTE_CHAT_ADMISSION_HEALTHY_HEADROOM`). Десетине истовремених дуготрајних SSE клијената (оператерима је често потребно 40–50) представљају питање **меморијског буџета** — димензионишите heap + примарне/резервне слотове + `OMNIROUTE_CHAT_MAX_INFLIGHT_BYTES` — а не чврсто ограничење производа „највише 2“. Heap под притиском и даље одбацује захтеве уз поновљиви `503`, како се #7849 не би поновио.
+Пасивна инстанца поново чита везу када је потребно освежавање и усваја само другачији, токен приступа који није истекао. У супротном, освежавање је онемогућено без истека или деактивације везе или рачунања грешке прекидача освежавања. Прави кварови узводне аутентификације и даље користе нормално обрачунавање грешака, експоненцијално хлађење и нормалну грешку клијента; деактивација налога остаје трајно. Синхронизујте власникове ротиране токене пре истека токена приступа (подразумевано проактивно освежавање је пет минута) или поново увезите Codex аутх датотеку. Пасивни увози чувају испоручене токене без њихове валидације на крајњој тачки токена. Ручно освежавање dashboard/API враћа `409 refresh_disabled`; нове OAuth пријаве су непромењене. Погледајте [референцу за окружење](../reference/ENVIRONMENT.md#passive-codex-token-refresh).
 
-Да бисте **умножили heap-ове** (независни V8 old-space простори) **данас**:
+Процес једног чвора је** једна В8 гомила** . Два преклапања агента за кодирање ~ 3 MiB / ~ 750к токена `POST /v1/responses` (RTK + Цавеман) прекидају ту хрпу на ~ 12 Ги (`FATAL ERROR: Reached heap limit`) и могу OOM цгрупу од 16 Ги. Види [#7849](https://github.com/cheaper-inference/OmniRoute/issues/7849). То мерење је а** меморија-буџет** упозорење, није производ хард-мак два истовремена дуга `/v1/responses`. Претежак пријем ћаскања је ограничен аутоматски изведеним буџетом за унос бајтова (`OMNIROUTE_CHAT_MAX_INFLIGHT_BYTES`, `src/shared/middleware/admissionBudget.ts`) величине тог истог V8/cgroup горње границе — који га надјачава (или поставља застарело `OMNIROUTE_CHAT_MAX_HEAVY_IN_FLIGHT` ограничење броја захтева) на процесу већ величине поново уводи прекид. Мала ћаскања, `/healthz`, `/v1/models` и MCP су** не** у тој капи.
 
-| Радите                                                                                                                                                                               | Немојте                                                                |
-| ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ | ---------------------------------------------------------------------- |
-| Покрените **N контејнера/pod-ова**, сваки са **сопственим** `DATA_DIR` / волуменом                                                                                                   | Постављати `replicas > 1` над једном SQLite датотеком                  |
-| Димензионишите захтевне активне захтеве + здраву резерву према heap-у / буџету активних бајтова; 1–2 је конзервативна подразумевана вредност из #7849, а не чврст максимум производа | Додељивати једном процесу 8× RAM-а и неограничено бројчано ограничење  |
-| Опционо: `QUOTA_STORE_DRIVER=redis` + `QUOTA_STORE_REDIS_URL` за **дељене бројаче квота**                                                                                            | Третирати Redis као дељени SQLite — он то није                         |
-| Дуплирајте тајне добављача у свакој инстанци (или прихватите раздвојене контролне табле)                                                                                             | Очекивати једну контролну таблу / један дневник позива за све инстанце |
-| Поставите било који балансер оптерећења испред њих; лепљивост по API кључу или сесији је довољна                                                                                     | Захтевати middleware специфичан за добављача и свестан величине        |
+### Један процес: више од два дуга `/v1/responses`
 
-Хардвер: број истовремених дуготрајних `/v1/responses` захтева по инстанци представља питање **меморијског буџета** (heap + активни бајтови / #10110). `N` независних `DATA_DIR` директоријума и даље умножава heap-ове: RAM хоста мора да покрије `N × cgroup`, а не „један pod од 16 Gi са N=8“. Никада немојте користити `replicas > 1` над једном SQLite датотеком.
+А** здраво** процес (гомила испод `OMNIROUTE_CHAT_ADMISSION_HEAP_SHED_RATIO`, подразумевани `0.75`)** маја** покрените више од два истовремена дуга `POST /v1/responses` када буџет у бајтовима за читав процес (`OMNIROUTE_CHAT_MAX_INFLIGHT_BYTES` / #10110) још увек има места. Тела на или изнад `OMNIROUTE_CHAT_LARGE_BODY_BYTES` (подразумевано 256 KiB) узимају исти закуп тешке категорије као захтеви са тешким структуром и користе исти [#10437](https://github.com/cheaper-inference/OmniRoute/pull/10437) `tryAcquireHealthyHeadroom` есцапе (`OMNIROUTE_CHAT_ADMISSION_HEALTHY_HEADROOM`). Десетине истовремених дугих SSE клијената (оператерима је често потребно 40–50) је а** меморија-буџет** питање — величина гомиле + primary/headroom слотова + `OMNIROUTE_CHAT_MAX_INFLIGHT_BYTES` — није тврдо ограничење производа „мак 2“. Притиснута гомила се и даље распршује са `503` који се може поновити тако да се #7849 не враћа.
 
-Пример Compose конфигурације (два heap-а, два волумена — не `deploy.replicas: 2`):
+То** умножити гомиле** (независни В8 стари размаци)** данас** :
+
+| Уради                                                                                                                                                       | немој                                                                                    |
+| ----------------------------------------------------------------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------- |
+| Трчи** Н containers/pods** , сваки са својим** сопствени** `DATA_DIR` / волумен                                                                             | Поставите `replicas > 1` на једну SQLite датотеку                                        |
+| Величина тешка у лету + Хеалтх-Хеадроом из гомиле / инфлигхт-бите буџета; 1–2 је конзервативна #7849 подразумевана вредност, а не максимални тврди производ | Дајте једном процесу 8 × RAM и неограничено ограничење бројања                           |
+| Опционо: `QUOTA_STORE_DRIVER=redis` + `QUOTA_STORE_REDIS_URL` фор** заједничких бројача квота**                                                             | Третирајте Redis као заједнички SQLite — то није                                         |
+| Дуплирајте тајне добављача у сваку инстанцу (или прихватите партициониране контролне табле)                                                                 | Очекујте једну контролну таблу / једну евиденцију позива на свим инстанцама              |
+| Предња са било којим балансом оптерећења; довољно је стицки би API кеи или сессион                                                                          | Захтевајте међуверски програм који је специфичан за произвођача који је свестан величине |
+
+Афинитет између сесије и налога се такође може делити преко Redis: поставите `OMNIROUTE_SESSION_AFFINITY_STORE=redis` и `REDIS_URL` за сваки процес, са истим `REDIS_KEY_PREFIX` и позитивним `sessionAffinityTtlMs` поставком. Пинови решавају хеширане идентитете налога за коришћење у одговарајућу локалну везу сваког процеса, тако да OAuth налози са одговарајућим метаподацима идентитета не морају да имају одговарајућу везу IDs. Познати идентитети налога имају предност над контрадикторним локалним IDs у резолуцији пинова и заштићеном избацивању; записи без идентитета (или позиваоци за деложацију без идентитета) задржавају стари ID чувар. Налози без стабилног идентитета коришћења и даље захтевају подударање IDs. Redis грешке или позиви дужи од 100 мс враћају се на локални SQLite. Свака Redis продавница афинитета ограничава неизвршене операције на 8, заобилази Redis одмах када је пуна и ослобађа места само када се основни посао слегне, а не у крајњем року позиваоца. Током Redis нестанка нема заједничке истине: свака инстанца се враћа на свој локални афинитет, сесије се могу поново закачити једном по инстанци, а инстанце се могу разликовати. Лепљивост се поново конвергира кроз Redis када се опорави. Временско ограничење ограничава чекање, а не послани EVAL, који може слетети после резервног. Уписи о рутирању упоређују тачну вредност која је примећена одлуком о рутирању, а не читање свежег времена мутације; уочени промашај или SQLite резервно посматрање упоређује се као одсутан Redis кључ. Застарели пинови се замењују у једном CAS, тако да касна команда не може заменити или избрисати новији, другачији пин. Redis чита атомски враћа вредност и преостали сервер TTL; позитиван PTTL (или без истека) одређује животност, а не JSON временска ознака писца или сат читаоца. Локални снимци мапирају преостали TTL у локални рок; постојећи JSON кључеви остају читљиви и њихови необрађени бајтови се задржавају за CAS. Redis је једини извор истине док одговара. Потврђени дељени додаци, додири и брисања уклањају локални унос, никада га не инсталирајте или освежите. SQLite на Redis путањи садржи само резервне одлуке ове инстанце од Redis грешака, тајм-аута или засићења пријема, ТТЛ-ограничено као и раније. Локални пин који недостаје у каснијем прекиду кошта један нови избор (један промашај промпт-кеша), а не погрешан или избачен налог. Одбијени упсерти враћају заједничког победника и његов преостали TTL атомски: обична селекција поново проверава мапирани локални рок и користи још живог квалификованог победника, додирујући коришћење и евидентирање за тај налог без другог заједничког писања. Ако је недоступан, избор задржава локалног кандидата, оставља дељени пин непромењен и емитује једну поруку за отклањање грешака. Одбијен CAS не пише SQLite; Redis грешке, временска ограничења или засићење пријема уместо њих примењују постојећу локалну операцију. Ако одговор послате мутације стигне након истека (прихваћено, одбијено или грешка), синхроно тачно упоређивање и брисање серијализованих вредности уклања само резервни ред за временско ограничење идентичан бајту. Између тог поређења и брисања нема чекања; сачуван је новији запис о прекиду. Заштићено избацивање уклања сопствени локални пин неуспелог налога чак и када је Redis искључен, и поново га чисти након потврђеног заједничког избацивања. Ранији заједнички одговори на чекању не могу да врате избачени локални пин јер заједнички успеси никада не пишу SQLite. Каснији резервни испад може поново да врати налог; касније прихваћено заједничко уписивање постоји само у Redis. Redis пропусти не консултују локално резервно стање. Са искљученим драјвером, новоизабрани пинови задржавају застарели облик SQLite JSON са четири поља; само Redis рутирање додаје хеширани идентитет налога. Унапријед ухваћене чиоде се поново провјеравају на граници истека. Redis избор без закупа поново чита продавницу, али синхроно планирање закупа и даље може да користи пин који је избачен између претходног преузимања и планирања (прихваћени прозор најбољег труда). Обавеза закупа не може да промени налог након трајног потраживања: по одбијеном захтеву задржава кандидата на који се полаже само за тај захтев и оставља заједничког победника нетакнутим, тако да је споразум између инстанци ограничен на том путу. Остатак табеле и даље важи: ово не дели лепљивост комбиноване сесије, изворне Codex игле за окретање, семафоре налога, блокаде, ограничења потрошње, конфигурацију или евиденцију позива.
+
+Хардвер: по инстанци истовремени дуги `/v1/responses` је а** меморија-буџет** питање (гомила + инфлигхт-бите / #10110). `N` независни `DATA_DIR` и даље множе хрпе: хост RAM мора покрити `N × cgroup`, а не „један 16 Ги под са Н = 8.“ Никада `replicas > 1` на једној SQLite датотеци.
+
+Саставите скицу (две гомиле, два тома — не `deploy.replicas: 2`):
 
 ```yaml
 services:
@@ -675,14 +720,53 @@ volumes:
   omniroute-b-data:
 ```
 
-Густина унутар процеса (компресија изван HTTP isolate-а) прати се у [#11023](https://github.com/diegosouzapw/OmniRoute/issues/11023). Један логички кластер на дељеном трајном стању прати се у [#8075](https://github.com/diegosouzapw/OmniRoute/issues/8075).
+Густина у процесу (компресија са HTTP изолата) је [#11023](https://github.com/cheaper-inference/OmniRoute/issues/11023). Један логички кластер у дељеном трајном стању је [#8075](https://github.com/cheaper-inference/OmniRoute/issues/8075).
+
+## Gemini регионалне грешке унутар Docker
+
+Google AI Студио / Gemini API може да врати HTTP 400 са FAILED_PRECONDITION и `User location is not supported for the API use.` Успешан захтев на хосту не доказује да контејнер користи исту излазну руту. DNS наручивање, IPv4/IPv6 повезаност, VPN рутирање и конфигурисани прокси сервери могу се разликовати. Проверите [Google подржане регионе](https://ai.google.dev/gemini-api/docs/available-regions) као и стварну руту везе; сама ова грешка не идентификује лош API кључ.
+
+### Преферирајте проки специфичан за везу
+
+Користите OmniRoute[-ову прокси конфигурацију по конекцији](../ops/PROXY_GUIDE.md#4-level-proxy-system) за погођену Gemini везу, а затим поновите** Тест Цоннецтион** и мали захтев са истим моделом. Ово задржава промену рутирања у опсегу до те везе. Проверите да ли је прокси доступан из контејнера и да ли га веза заиста бира. Промена руте не гарантује узводно регионалну подобност.
+
+### Упоредите мреже хоста и контејнера
+
+Нека кључ, модел и захтев буду идентични када упоређујете потврђене резултате; никада не лепите акредитиве, прокси лозинке или комплетна заглавља ауторизације у проблем. Прво проверите које породице адреса нуди OS разрешивач, користећи исту команду на хосту и унутар контејнера:
+
+```bash
+node -e 'require("node:dns").lookup("generativelanguage.googleapis.com", {all: true}, (error, addresses) => { if (error) { console.error(error.code); process.exitCode = 1; return; } console.log(addresses.map(({family}) => family)); })'
+docker compose exec omniroute node -e 'require("node:dns").lookup("generativelanguage.googleapis.com", {all: true}, (error, addresses) => { if (error) { console.error(error.code); process.exitCode = 1; return; } console.log(addresses.map(({family}) => family)); })'
+```
+
+Замените `omniroute` услугом коју покрећете (на пример, `omniroute-web`). Ове команде штампају породице адреса без акредитива или IP адреса. Враћени `6` показује само IPv6 DNS резултат: има** не** доказати употребљиву IPv6 руту или API приступ. Где је `curl` инсталиран, упоредите `curl -4 -I https://generativelanguage.googleapis.com` са `curl -6 -I https://generativelanguage.googleapis.com` у оба окружења. HTTP одговор доказује повезаност за ту сонду, чак и ако је грешка која није потврђена; само проверени захтев за моделом тестира Gemini подобност.
+
+### Алтернатива на нивоу домаћина: радна политика IPv6 и резолвера
+
+Репортер [#12762](https://github.com/cheaper-inference/OmniRoute/issues/12762) је обновио приступ свом окружењу тако што је омогућио контејнер IPv6 и променио избор глибц адресе. Третирајте ово као алтернативу специфичну за окружење. Потврдите правила радног хоста IPv6, контејнера egress/routing и заштитног зида пре прилагођавања преференција резолвера. Приватна ULA адреса сама по себи не успоставља јавну IPv6 конекцију.
+
+За услуге које су већ повезане са Цомпосе-овом подразумеваном мрежом, овај фрагмент омогућава IPv6 на тој мрежи; задржати остатак своје услуге, портове, волумене и конфигурацију:
+
+```yaml
+networks:
+  default:
+    enable_ipv6: true
+```
+
+За именовану мрежу, омогућите је на мрежи којој се услуга заправо придружује. Docker може доделити ULA подмрежу; изаберите експлицитну подмрежу која се не преклапа само када то ваша мрежа захтева. Погледајте [опције](https://docs.docker.com/reference/compose-file/networks/#enable_ipv6) [Docker IPv6 умрежавање](https://docs.docker.com/engine/daemon/ipv6/) и Састављање мреже.
+
+На а** слика заснована на глибц-у** , `/etc/gai.conf` може променити избор адресе. Тренутни Доцкерфиле спремишта користи Дебиан; прилагођене слике засноване на мусл-у не деле овај механизам. Пријављено подешавање мења ULA ознаку из `label fc00::/7 6` у `label fc00::/7 1`. Почните од комплетне табеле смерница слике и сачувајте њене остале уносе: додавање `label` или `precedence` уноса замењује ту подразумевану табелу, тако да датотека која садржи само промењену линију није довољна. [Референца за конфигурацију глибц](https://github.com/bminor/glibc/blob/master/posix/gai.conf) документује ту семантику. Повежите прегледану датотеку само за читање на `/etc/gai.conf` и поново креирајте услугу да бисте је применили.
+
+Ово мења избор OS адресе за** сав одлазни саобраћај у том контејнеру** . Не приморава сваку апликацију да изабере IPv6: DNS редослед чвора и избор везе су такође важни. Конкретно, `--dns-result-order=ipv4first` преферира IPv4 и није лек за IPv4-only неуспех. Погледајте [Редослед чворова DNS](https://nodejs.org/api/dns.html#dnssetdefaultresultorderorder).
+
+Поново тестирајте Gemini и ваше друге провајдере након било какве промене на нивоу хоста. Да бисте се вратили, уклоните прилагођени `gai.conf` носач, вратите претходну мрежну конфигурацију и поново креирајте погођени service/network током периода одржавања. Поновно креирање мреже може прекинути друге контејнере који су јој повезани; немојте брисати трајни волумен података.
 
 ## Важне напомене
 
-- **SQLite WAL режим:** Треба омогућити да се `docker stop` заврши како би OmniRoute могао да упише најновије измене из контролне тачке назад у `storage.sqlite`. Приложене Compose датотеке већ постављају грејс-период за заустављање од 40 секунди. Ако директно покрећете слику, задржите `--stop-timeout 40`.
-- **`DISABLE_SQLITE_AUTO_BACKUP`:** Поставите на `true` ако се рутинским резервним копијама и резервним копијама пре уписа управља споља. Миграције постојеће базе података и даље захтевају сопствени трајни безбедносни снимак и заштиту за масовну миграцију.
+- **SQLite WAL режим:** Треба омогућити да се `docker stop` заврши како би OmniRoute могао да упише најновије измене из контролне тачке назад у `storage.sqlite`. Приложене Compose датотеке већ постављају период мировања од 40 секунди за заустављање. Ако директно покрећете слику, задржите `--stop-timeout 40`.
+- **`DISABLE_SQLITE_AUTO_BACKUP`:** Поставите на `true` ако се рутинским резервним копијама и резервним копијама пре уписивања управља споља. Миграције постојеће базе података и даље захтевају сопствени трајни безбедносни снимак и заштиту од масовне миграције.
 - **Трајност података:** Увек монтирајте волумен на `/app/data` како бисте сачували базу података, кључеве и конфигурације након поновних покретања контејнера.
-- **Конфигурација порта:** Промените вредност променљиве окружења `PORT` да бисте променили подразумевани порт `20128`.
+- **Конфигурација порта:** Замените вредност променљиве окружења `PORT` да бисте променили подразумевани порт `20128`.
 
 ## Погледајте и
 

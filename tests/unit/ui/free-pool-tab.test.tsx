@@ -8,6 +8,7 @@ import deMessages from "../../../src/i18n/messages/de.json";
 
 vi.mock("next-intl", () => ({
   useTranslations: () => Object.assign((key: string) => key, { has: () => false }),
+  useLocale: () => "en",
 }));
 
 // Stub localStorage before importing the component
@@ -126,67 +127,75 @@ describe("FreePoolTab source toggles", () => {
     }
   });
 
-  it("renders a toggle group with exactly 4 buttons", async () => {
+  // The source toggles are a kit CheckboxGroup (KEA-7886): each source is a checkbox whose
+  // `checked` state is what `aria-pressed` used to carry.
+  it("renders a toggle group with exactly 4 source checkboxes", async () => {
     const el = renderTab();
     await waitForCondition(() => el.querySelector("[role='group']") !== null);
     const bar = el.querySelector("[role='group']")!;
     expect(bar).toBeTruthy();
-    const buttons = bar.querySelectorAll("button");
+    const buttons = bar.querySelectorAll<HTMLInputElement>("input[type=checkbox]");
     expect(buttons.length).toBe(4);
   });
 
-  it("all toggles start enabled (aria-pressed=true)", async () => {
+  it("all toggles start enabled (checked)", async () => {
     const el = renderTab();
     await waitForCondition(() => el.querySelector("[role='group']") !== null);
-    const buttons = Array.from(el.querySelector("[role='group']")!.querySelectorAll("button"));
-    buttons.forEach((btn) => expect(btn.getAttribute("aria-pressed")).toBe("true"));
+    const buttons = Array.from(
+      el.querySelector("[role='group']")!.querySelectorAll<HTMLInputElement>("input[type=checkbox]")
+    );
+    buttons.forEach((btn) => expect(btn.checked).toBe(true));
   });
 
-  it("clicking a toggle disables it (aria-pressed=false)", async () => {
+  it("clicking a toggle disables it (unchecked)", async () => {
     const el = renderTab();
     await waitForCondition(() => el.querySelector("[role='group']") !== null);
     const bar = el.querySelector("[role='group']")!;
-    const first = bar.querySelectorAll("button")[0];
+    const first = bar.querySelectorAll<HTMLInputElement>("input[type=checkbox]")[0];
     act(() => {
       first.dispatchEvent(new MouseEvent("click", { bubbles: true }));
     });
-    expect(first.getAttribute("aria-pressed")).toBe("false");
+    expect(first.checked).toBe(false);
   });
 
   it("clicking a disabled toggle re-enables it", async () => {
     const el = renderTab();
     await waitForCondition(() => el.querySelector("[role='group']") !== null);
     const bar = el.querySelector("[role='group']")!;
-    const first = bar.querySelectorAll("button")[0];
+    const first = bar.querySelectorAll<HTMLInputElement>("input[type=checkbox]")[0];
     act(() => {
       first.dispatchEvent(new MouseEvent("click", { bubbles: true }));
     });
-    expect(first.getAttribute("aria-pressed")).toBe("false");
+    expect(first.checked).toBe(false);
     act(() => {
       first.dispatchEvent(new MouseEvent("click", { bubbles: true }));
     });
-    expect(first.getAttribute("aria-pressed")).toBe("true");
+    expect(first.checked).toBe(true);
   });
 
   it("multiple sources can be disabled independently", async () => {
     const el = renderTab();
     await waitForCondition(() => el.querySelector("[role='group']") !== null);
-    const buttons = el.querySelector("[role='group']")!.querySelectorAll("button");
+    const buttons = el
+      .querySelector("[role='group']")!
+      .querySelectorAll<HTMLInputElement>("input[type=checkbox]");
     act(() => {
       buttons[0].dispatchEvent(new MouseEvent("click", { bubbles: true }));
     });
     act(() => {
       buttons[2].dispatchEvent(new MouseEvent("click", { bubbles: true }));
     });
-    expect(buttons[0].getAttribute("aria-pressed")).toBe("false");
-    expect(buttons[1].getAttribute("aria-pressed")).toBe("true"); // second still enabled
-    expect(buttons[2].getAttribute("aria-pressed")).toBe("false");
+    expect(buttons[0].checked).toBe(false);
+    expect(buttons[1].checked).toBe(true); // second still enabled
+    expect(buttons[2].checked).toBe(false);
   });
 
   it("disabled source is persisted in localStorage", async () => {
     const el = renderTab();
     await waitForCondition(() => el.querySelector("[role='group']") !== null);
-    const first = el.querySelector("[role='group']")!.querySelectorAll("button")[0];
+    const first = el
+      .querySelector("[role='group']")!
+      .querySelectorAll<HTMLInputElement>("input[type=checkbox]")[0];
     act(() => {
       first.dispatchEvent(new MouseEvent("click", { bubbles: true }));
     });
@@ -195,12 +204,13 @@ describe("FreePoolTab source toggles", () => {
     expect(stored).toContain("1proxy");
   });
 
-  it("button labels are 1proxy, Proxifly, IPLocate, Webshare", async () => {
+  it("toggle labels are 1proxy, Proxifly, IPLocate, Webshare", async () => {
     const el = renderTab();
     await waitForCondition(() => el.querySelector("[role='group']") !== null);
-    const texts = Array.from(el.querySelector("[role='group']")!.querySelectorAll("button")).map(
-      (b) => b.textContent?.trim()
-    );
+    // Each checkbox is named by its wrapping kit <label>.
+    const texts = Array.from(
+      el.querySelector("[role='group']")!.querySelectorAll<HTMLInputElement>("input[type=checkbox]")
+    ).map((b) => b.closest("label")?.textContent?.trim());
     expect(texts).toContain("1proxy");
     expect(texts).toContain("Proxifly");
     expect(texts).toContain("IPLocate");
@@ -236,7 +246,10 @@ describe("FreePoolTab data loading", () => {
   it("disabling a source re-fetches with sources= filter", async () => {
     const mockFetch = vi.fn((url: string) => {
       if (String(url).includes("/stats")) return okJson({ stats: defaultStats });
-      return okJson({ success: true, data: { proxies: [], total: 0, hasMore: false, stats: defaultStats, syncErrors: {} } });
+      return okJson({
+        success: true,
+        data: { proxies: [], total: 0, hasMore: false, stats: defaultStats, syncErrors: {} },
+      });
     });
     vi.stubGlobal("fetch", mockFetch);
 
@@ -249,7 +262,7 @@ describe("FreePoolTab data loading", () => {
     const initialCallCount = mockFetch.mock.calls.length;
 
     const bar = el.querySelector("[role='group']")!;
-    const first = bar.querySelectorAll("button")[0]; // disable 1proxy
+    const first = bar.querySelectorAll<HTMLInputElement>("input[type=checkbox]")[0]; // disable 1proxy
     act(() => {
       first.dispatchEvent(new MouseEvent("click", { bubbles: true }));
     });
@@ -289,7 +302,10 @@ describe("FreePoolTab sync error surfacing (#5595)", () => {
         });
       }
       if (String(url).includes("/stats")) return okJson({ stats: defaultStats });
-      return okJson({ success: true, data: { proxies: [], total: 0, hasMore: false, stats: defaultStats, syncErrors: {} } });
+      return okJson({
+        success: true,
+        data: { proxies: [], total: 0, hasMore: false, stats: defaultStats, syncErrors: {} },
+      });
     });
     vi.stubGlobal("fetch", mockFetch);
 
@@ -314,4 +330,62 @@ describe("FreePoolTab sync error surfacing (#5595)", () => {
     // A source with no errors must not be listed.
     expect(errBox.textContent).not.toContain("1proxy");
   });
+});
+
+it("refreshes the free list and totals after a successful single add", async () => {
+  let inPool = false;
+  const fetcher = vi.fn((url: string) => {
+    if (url.endsWith("/add-to-pool")) {
+      inPool = true;
+      return okJson({ success: true, poolProxyId: "entry" });
+    }
+    if (url.endsWith("/stats"))
+      return okJson({ stats: { ...defaultStats, total: 1, inPool: Number(inPool) } });
+    return okJson({
+      data: {
+        total: 1,
+        proxies: [
+          {
+            id: "example",
+            host: "free.example",
+            port: 8080,
+            type: "http",
+            source: "fixture",
+            inPool,
+          },
+        ],
+      },
+    });
+  });
+  vi.stubGlobal("fetch", fetcher);
+  const el = renderTab();
+  const selector = '[aria-label="proxyFreePoolAddProxy"]';
+  await waitForCondition(() => !!el.querySelector(selector));
+  const statsReads = () => fetcher.mock.calls.filter(([url]) => url.endsWith("/stats")).length;
+  const beforeAdd = statsReads();
+  await act(async () => el.querySelector<HTMLButtonElement>(selector)!.click());
+  expect(el.querySelector(selector)).toBeNull();
+  expect(el.textContent).toContain("proxyFreePoolInPool");
+  expect(el.textContent).toContain("In pool: 1");
+  expect(statsReads()).toBe(beforeAdd + 1);
+});
+
+it("leaves a rejected free proxy available for another attempt", async () => {
+  const fetcher = setupFetch([
+    {
+      id: "retry",
+      host: "retry.example",
+      port: 8080,
+      type: "http",
+      source: "fixture",
+      inPool: false,
+    },
+  ]);
+  const el = renderTab();
+  const add = () => el.querySelector<HTMLButtonElement>('[aria-label="proxyFreePoolAddProxy"]');
+  await waitForCondition(() => !!add());
+  fetcher.mockImplementationOnce(() => okJson({ success: false }));
+  await act(async () => add()!.click());
+  expect(add()?.disabled).toBe(false);
+  expect(el.textContent).not.toContain("proxyFreePoolInPool");
 });

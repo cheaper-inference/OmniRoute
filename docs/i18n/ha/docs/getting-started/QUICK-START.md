@@ -4,32 +4,32 @@
 
 ---
 
-> **A taƙaice**: Shigar → Haɗa mai samarwa na kyauta → Nuna wa IDE ɗinka OmniRoute. An gama.
+> **A taƙaice**: Shigar → Haɗa mai samar da sabis da ya cancanta → Saita IDE ɗinka zuwa OmniRoute. An gama.
 
 ---
 
-## Mataki na 1: Shigar da OmniRoute
+## Mataki 1: Sanya OmniRoute
 
-Zaɓi hanyar da ka fi so:
+Zaɓi hanyar da kuka fi so:
 
-### Zaɓi na A: npm (An Shawarta)
+### Zaɓin A: npm (An shawarta)
 
 ```bash
 npm install -g omniroute
 ```
 
-### Zaɓi na B: Docker
+### Zabin B: Docker
 
 ```bash
-docker run -d --name omniroute -p 20128:20128 diegosouzapw/omniroute:latest
+docker run -d --name omniroute -p 20128:20128 cheaperinference/omniroute:latest
 ```
 
-`:latest` shi ne ingantaccen SemVer mafi girma da aka **wallafa**. Ba ya bin git `main`. Ƙayyade `diegosouzapw/omniroute:X.Y.Z` don GitOps. Duba [Alamomin Image / Tashoshin Fitarwa](../guides/DOCKER_GUIDE.md#release-channels).
+`:latest` shine mafi girma** aka buga** tsayayye SemVer. Yana yi** ba** track git `main`. Pin `cheaperinference/omniroute:X.Y.Z` don GitOps. Duba [Tags Hoto / Tashoshi na Saki](../guides/DOCKER_GUIDE.md#release-channels).
 
-### Zaɓi na C: Daga Source
+### Zabin C: Daga Tushen
 
 ```bash
-git clone https://github.com/diegosouzapw/OmniRoute.git
+git clone https://github.com/cheaper-inference/OmniRoute.git
 cd OmniRoute
 npm install
 npm run dev
@@ -47,33 +47,11 @@ OmniRoute yana farawa a `http://localhost:20128`. Dashboard zai buɗe ta atomati
 
 ---
 
-## Mataki na 3: Haɗa Mai Samarwa na Kyauta
+## Mataki na 3: Haɗa Mai Bayar da Sabis da ya Cancanta
 
-Za ka iya amfani da OmniRoute **ba tare da biyan komai ba** ta hanyar haɗa mai samarwa na kyauta.
+Zaɓi mai bayar da sabis wanda sharuɗɗansa da ƙayyadadden amfaninsa suka dace da buƙatunka. A cikin **Dashboard → Providers**, haɗa asusunka ko maɓallin API naka, sannan ka gwada haɗin. Ba a tabbatar da samun damar kyauta ko samuwa ba tare da maɓalli ba.
 
-### Zaɓi na A: Kiro (Claude na Kyauta — Ba a Buƙatar Katin Kuɗi)
-
-1. Buɗe dashboard a `http://localhost:20128`
-2. Je zuwa **Masu Samarwa** → **Ƙara Mai Samarwa**
-3. Zaɓi **Kiro AI**
-4. Danna **Haɗa** (ba a buƙatar API key!)
-5. An gama! Yanzu kana da damar amfani da models na Claude kyauta.
-
-### Zaɓi na B: OpenCode Free (Ba a Buƙatar Tantancewa)
-
-1. Buɗe dashboard a `http://localhost:20128`
-2. Je zuwa **Masu Samarwa** → **Ƙara Mai Samarwa**
-3. Zaɓi **OpenCode Free**
-4. Danna **Haɗa** (ba a buƙatar API key!)
-5. An gama! Yanzu kana da damar amfani da models da yawa kyauta.
-
-### Zaɓi na C: Pollinations (Ba a Buƙatar Key)
-
-1. Buɗe dashboard a `http://localhost:20128`
-2. Je zuwa **Masu Samarwa** → **Ƙara Mai Samarwa**
-3. Zaɓi **Pollinations**
-4. Danna **Haɗa** (ba a buƙatar API key!)
-5. An gama! Yanzu kana da damar amfani da GPT-5, Claude, Gemini, da sauransu kyauta.
+A tsohuwa, `auto` yana ware masu bayar da sabis da aka yi wa alamar `tos: avoid`, ciki har da Kiro. Haɗa asusu ba ya canza wannan manufar. Zaɓin shiga da ke cikin **Dashboard → Combos** yana aiki ga dukkan haɗaɗɗun auto. Duba [Jagorar Matakan Kyauta](./FREE-TIERS-GUIDE.md) kafin zaɓar mai bayar da sabis.
 
 ---
 
@@ -89,22 +67,22 @@ Ya kamata ka ga jerin models ɗin da ka haɗa.
 
 ---
 
-## Mataki na 5: Nuna wa IDE ko CLI ɗinka OmniRoute
+## Mataki na 5: Nuna IDE ko CLI zuwa OmniRoute
 
-A cikin IDE ko kayan aikin CLI ɗinka, saita:
+A cikin kayan aikin IDE ko CLI, saita:
 
 ```
 Base URL: http://localhost:20128/v1
-API Key:  [kwafa daga Dashboard → Endpoints]
+API Key:  [the key you created in Step 4 (Dashboard → API Keys)]
 Model:    auto
 ```
 
-Shi ke nan! Yanzu IDE ɗinka yana amfani da OmniRoute tare da zaɓen mai samarwa ta atomatik.
+Shi ke nan! IDE ɗinku yanzu yana amfani da OmniRoute tare da zaɓin mai badawa ta atomatik.
 
-### Misalin IDE: VSCode/Continue.dev
+### IDE Misali: VSCode/Continue.dev
 
-1. A cikin VSCode, shigar da extension na [Continue.dev](https://marketplace.visualstudio.com/items?itemName=Continue.continue).
-2. Sabunta `~/.continue/config.yaml` ɗinka don ƙara layuka masu zuwa:
+1. A cikin VSCode, shigar da [ci gaba.dev](https://marketplace.visualstudio.com/items?itemName=Continue.continue) tsawo.
+2. Sabunta `~/.continue/config.yaml` ɗinku don ƙara layukan masu zuwa:
 
 ```
   - name: OmniRoute - Auto
@@ -114,77 +92,76 @@ Shi ke nan! Yanzu IDE ɗinka yana amfani da OmniRoute tare da zaɓen mai samarwa
     apiKey: <YOUR_KEY>
 ```
 
-3. A cikin sashen hira na Continue.dev, zaɓi `OmniRoute - Auto` kuma za ka aika buƙatu zuwa OmniRoute.
-4. (Na zaɓi) Aikin gwaji ga mai karatu — sa IDE ɗinka ya sabunta `config.yaml` da duk sauran tsarukan da aka riga aka gina 😊
+3. A cikin ci gaban taɗi na Continue.dev, zaɓi `OmniRoute - Auto` kuma za ku yi buƙatun zuwa OmniRoute.
+4. (Na zaɓi) Motsa jiki don mai karatu - sa IDE ta sabunta `config.yaml` tare da duk sauran saitunan da aka riga aka gina 😊
 
-### Misalin CLI: Codex CLI
+### CLI Misali: Codex CLI
 
-1. A cikin operating system ɗinka, saita environment variable ɗin dindindin.
-   Don macOS/Linux (ƙara shi zuwa `~/.bashrc` ko `~/.zshrc` ɗinka):
+1. A cikin tsarin aikin ku, saita canjin yanayi har abada. Don macOS/Linux (ƙara zuwa `~/.bashrc` ko `~/.zshrc`):
 
 ```bash
 export OMNIROUTE_API_KEY="<YOUR_KEY>"
 ```
 
-Don Windows (Command Prompt):
+Domin Windows (Sakamakon Umurni):
 
 ```
 setx OMNIROUTE_API_KEY <YOUR_KEY>
 ```
 
-2. Yanzu mu ƙaddamar da Codex, amma an tsara shi don OmniRoute. Gudanar da:
+2. Yanzu bari mu ƙaddamar da Codex, amma an saita shi don OmniRoute. Gudu:
 
 ```
 omniroute launch-codex --model auto
 ```
 
-Za ka iya yin wannan da hannu ta hanyar `codex` da command line parameters don ƙayyade endpoint da api key, amma da umarnin da ke sama, OmniRoute zai kula da komai a madadinka.
+Kuna iya yin wannan da hannu ta hanyar `codex` da sigogin layin umarni don ƙayyade ƙarshen ƙarshen da maɓallin api, amma tare da umarnin da ke sama, OmniRoute yana kula da ku komai.
 
-Irin wannan ƙaddamarwa da umarni guda ɗaya yana aiki ga sauran CLIs ta hanyar generic launcher — `omniroute run <target>` yana goyon bayan `claude`, `codex`, `aider`, `goose`, `opencode`, `qwen`, da `gemini` (duba [Haɗin CLI](../guides/CLI-INTEGRATIONS.md)).
+Ƙaddamar da umarni ɗaya ɗaya yana aiki ga sauran CLIs ta hanyar ƙaddamar da jigon — `omniroute run <target>` yana tallafawa `claude`, `codex`, `aider`, `goose`, `opencode`, `qwen`, da `gemini` (duba [CLI Haɗin kai](../guides/CLI-INTEGRATIONS.md) ).
 
-3. Ya kamata CLI ya fara aika buƙatu zuwa OmniRoute yanzu.
+3. Ya kamata CLI ta kasance tana aika buƙatun zuwa OmniRoute yanzu.
 
-### Tabbatar cewa kayan aikinka yana tura buƙatu zuwa OmniRoute
+### Tabbatar cewa kayan aikinku na tafiya zuwa OmniRoute
 
-Za ka iya ganin bayanan buƙatar ta hanyar danna [Sa-ido/Logs](http://localhost:20128/dashboard/logs) daga sidebar na hagu. Danna cikinsa zai nuna maka ƙarin bayani. A matsayin ƙarin bayani, za ka iya ganin irin bayanan da harness ɗin da ka fi so yake aikawa. Wannan yana da amfani ta fuskar koyo da gyaran matsaloli.
+Kuna iya ganin cikakkun bayanai game da buƙatar ta danna [Monitoring/Logs](http://localhost:20128/dashboard/logs) daga mashigin hagu. Dannawa yana nuna muku ƙarin cikakkun bayanai. A matsayin bayanin kula, zaku iya ganin bayanin da aka aiko daga kayan aikin da kuka fi so. Wannan yana taimakawa ta fuskar ilmantarwa da gyara kuskure.
 
 ---
 
 ## Me ke Gaba?
 
-- **[Jagorar Auto-Combo](./AUTO-COMBO-GUIDE.md)** — Bari OmniRoute ya zaɓa maka AI mafi kyau
-- **[Jagorar Masu Samarwa](./PROVIDERS-GUIDE.md)** — Haɗa ƙarin masu samarwa (na kyauta da na biya)
-- **[Jagorar Matakan Kyauta](./FREE-TIERS-GUIDE.md)** — Samu AI kyauta ba tare da katin kuɗi ba
-- **[Gyaran Matsaloli](../guides/TROUBLESHOOTING.md)** — Gyara matsalolin da aka saba fuskanta
+- **[Jagorar Auto-Combo](./AUTO-COMBO-GUIDE.md)** — Bari OmniRoute ya zaɓa maka AI mafi dacewa
+- **[Jagorar Masu Bayar da Sabis](./PROVIDERS-GUIDE.md)** — Haɗa ƙarin masu bayar da sabis (na kyauta da na biya)
+- **[Jagorar Matakan Kyauta](./FREE-TIERS-GUIDE.md)** — Duba sharuɗɗan masu bayar da sabis da iyakokin matakan kyauta
+- **[Warware Matsaloli](../guides/TROUBLESHOOTING.md)** — Gyara matsalolin da aka saba fuskanta
 
 ---
 
-## Tambayoyin da Aka Saba Yi
+## Tambayoyin da Aka Fi Yawan Yi
 
-### "Ina buƙatar API key?"
+### "Ina buƙatar maɓallin API?"
 
-**A'a!** Za ka iya amfani da masu samarwa na kyauta (Kiro, OpenCode Free, Pollinations) ba tare da wani API key ba. Kawai haɗa su a cikin dashboard.
+Maɓallin API na OmniRoute yana tabbatar da sahihancin kayan aikinka. Bayanan shiga na sabis na sama sun dogara da mai samarwa: wasu suna buƙatar maɓallin API ko shiga asusu. Ba a tabbatar da samun dama kyauta ba.
 
 ### "Mene ne `auto`?"
 
-`auto` yana gaya wa OmniRoute ya zaɓi mafi kyawun mai samarwa ga kowace buƙata ta atomatik. Yana la'akari da sauri, farashi, inganci, da samuwa. Duba [Jagorar Auto-Combo](./AUTO-COMBO-GUIDE.md) don cikakken bayani.
+`auto` yana umartar OmniRoute ya zaɓi mafi kyawun mai samarwa ta atomatik ga kowace buƙata. Yana la'akari da sauri, farashi, inganci, da samuwa. Duba [Jagorar Auto-Combo](./AUTO-COMBO-GUIDE.md) don ƙarin bayani.
 
-### "Nawa ne kuɗinsa?"
+### "Nawa ne farashinsa?"
 
-OmniRoute kansa **kyauta ne kuma open-source ne**. Kana biyan kuɗin masu samarwar da kake amfani da su ne kawai. Masu samarwa da yawa suna da matakan kyauta — duba [Jagorar Matakan Kyauta](./FREE-TIERS-GUIDE.md).
+OmniRoute kansa **kyauta ne kuma buɗaɗɗen tushe ne**. Kana biyan kuɗin masu samarwar da kake amfani da su ne kawai. Masu samarwa da yawa suna da matakan amfani kyauta — duba [Jagorar Matakan Amfani Kyauta](./FREE-TIERS-GUIDE.md).
 
 ### "Zan iya amfani da shi tare da Claude Code / Cursor / Copilot?"
 
-**E!** OmniRoute yana aiki da duk wani kayan aiki da ke goyon bayan tsarin OpenAI. Kawai saita base URL zuwa `http://localhost:20128/v1`. Duba [Jagorar Kayan Aikin CLI](../reference/CLI-TOOLS.md) don takamaiman umarnin saitawa.
+**I, za ka iya!** OmniRoute yana aiki da duk wani kayan aiki da ke goyon bayan tsarin OpenAI. Kawai saita URL na tushe zuwa `http://localhost:20128/v1`. Duba [Jagorar Kayan Aikin CLI](../reference/CLI-TOOLS.md) don takamaiman umarnin saitawa.
 
-### "Me zai faru idan wani mai samarwa ya daina aiki?"
+### "Me zai faru idan sabis na wani mai samarwa ya daina aiki?"
 
-OmniRoute yana tsallake masu samarwar da suka gaza ta atomatik sannan ya gwada na gaba. Ba ka buƙatar yin komai. Duba [Jagorar Auto-Combo](./AUTO-COMBO-GUIDE.md) don cikakken bayani.
+OmniRoute yana tsallake masu samarwar da suka gaza ta atomatik sannan ya gwada na gaba. Ba ka buƙatar yin komai. Duba [Jagorar Auto-Combo](./AUTO-COMBO-GUIDE.md) don ƙarin bayani.
 
 ---
 
-## Kana Buƙatar Taimako?
+## Bukatar Taimako?
 
-- **[Gyaran Matsaloli](../guides/TROUBLESHOOTING.md)** — Matsalolin da aka saba fuskanta da hanyoyin gyara su
-- **[Discord](https://discord.gg/U47eFqAXCn)** — Tallafin al'umma
-- **[GitHub Issues](https://github.com/diegosouzapw/OmniRoute/issues)** — Ba da rahoton bugs
+- **[Shirya matsala](../guides/TROUBLESHOOTING.md)** — Matsalolin gama gari da gyare-gyare
+- **[Discord](https://discord.gg/U47eFqAXCn)** — goyon bayan al'umma
+- **[GitHub Matsaloli](https://github.com/cheaper-inference/OmniRoute/issues)** — Rahoton kwari

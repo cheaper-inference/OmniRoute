@@ -3,10 +3,11 @@ import assert from "node:assert/strict";
 import fs from "node:fs";
 import os from "node:os";
 import path from "node:path";
-import { fileURLToPath } from "node:url";
+import { fileURLToPath, pathToFileURL } from "node:url";
 import {
   assembleStandalone,
   patchTurbopackChunks,
+  pruneStandaloneTraceManifests,
   syncStandaloneNativeAssets,
   syncStandaloneExtraModules,
 } from "../../../scripts/build/assembleStandalone.mjs";
@@ -100,6 +101,67 @@ test("assembleStandalone copies standalone + static + public + sidecars into out
     "static is NOT placed under a literal .next (would 404 against distDir server)"
   );
   assert.ok(fs.existsSync(path.join(outDir, "public/logo.svg")), "public copied");
+  fs.rmSync(tmp, { recursive: true, force: true, maxRetries: 5, retryDelay: 100 });
+});
+
+test("assembleStandalone prunes Next trace manifests but preserves runtime JSON", () => {
+  const tmp = fs.mkdtempSync(path.join(os.tmpdir(), "assemble-trace-prune-"));
+  const distDir = path.join(tmp, ".build/next");
+  const standaloneDir = path.join(distDir, "standalone");
+  const outDir = path.join(tmp, "dist");
+  fs.mkdirSync(path.join(standaloneDir, ".build/next/server/app/api/health"), {
+    recursive: true,
+  });
+  fs.writeFileSync(path.join(standaloneDir, "server.js"), "// server");
+  fs.writeFileSync(
+    path.join(standaloneDir, ".build/next/server/app/api/health/route.js.nft.json"),
+    JSON.stringify({ version: 1, files: ["runtime.js"] })
+  );
+  fs.writeFileSync(
+    path.join(standaloneDir, ".build/next/server/app/api/health/runtime.json"),
+    JSON.stringify({ required: true })
+  );
+
+  assembleStandalone({
+    distDir,
+    outDir,
+    projectRoot: tmp,
+    sanitizePaths: false,
+    copyNatives: false,
+  });
+
+  assert.equal(
+    fs.existsSync(path.join(outDir, ".build/next/server/app/api/health/route.js.nft.json")),
+    false,
+    "trace manifest is packaging metadata and must not ship"
+  );
+  assert.equal(
+    fs.existsSync(path.join(outDir, ".build/next/server/app/api/health/runtime.json")),
+    true,
+    "ordinary runtime JSON must remain"
+  );
+  fs.rmSync(tmp, { recursive: true, force: true, maxRetries: 5, retryDelay: 100 });
+});
+
+test("trace pruning does not follow directory symlinks outside the standalone root", () => {
+  const tmp = fs.mkdtempSync(path.join(os.tmpdir(), "assemble-trace-symlink-"));
+  const root = path.join(tmp, "standalone");
+  const outside = path.join(tmp, "outside");
+  fs.mkdirSync(root, { recursive: true });
+  fs.mkdirSync(outside, { recursive: true });
+  const outsideTrace = path.join(outside, "keep.js.nft.json");
+  fs.writeFileSync(outsideTrace, "{}");
+  const linkedDir = path.join(root, "linked");
+
+  try {
+    fs.symlinkSync(outside, linkedDir, process.platform === "win32" ? "junction" : "dir");
+  } catch {
+    fs.rmSync(tmp, { recursive: true, force: true, maxRetries: 5, retryDelay: 100 });
+    return;
+  }
+
+  assert.equal(pruneStandaloneTraceManifests(root), 0);
+  assert.equal(fs.existsSync(outsideTrace), true, "pruning must stay inside the artifact root");
   fs.rmSync(tmp, { recursive: true, force: true, maxRetries: 5, retryDelay: 100 });
 });
 
@@ -305,4 +367,32 @@ test("copy passes tolerate a dest that already resolves to src, or a stale-typed
   );
 
   fs.rmSync(tmp, { recursive: true, force: true, maxRetries: 5, retryDelay: 100 });
+});
+
+test("standard assembly ships the prebuilt Responses PII bundle", async (t) => {
+  const tmp = fs.mkdtempSync(path.join(os.tmpdir(), "assemble-responses-pii-"));
+  t.after(() => fs.rmSync(tmp, { recursive: true, force: true }));
+  const distDir = path.join(tmp, ".next");
+  const outDir = path.join(tmp, "dist");
+  fs.mkdirSync(path.join(distDir, "standalone"), { recursive: true });
+  fs.writeFileSync(path.join(distDir, "standalone", "server.js"), "// fixture");
+  const entry = path.join(tmp, "src/lib/ws/responsesPii.ts");
+  fs.mkdirSync(path.dirname(entry), { recursive: true });
+  fs.writeFileSync(entry, "export const fixture: string = 'bundled';");
+  const { RESPONSES_PII_BUNDLE, buildResponsesPii } =
+    await import("../../../scripts/dev/responses-pii.mjs");
+
+  assembleStandalone({ distDir, outDir, projectRoot: tmp, sanitizePaths: false });
+
+  const bundlePath = path.join(outDir, RESPONSES_PII_BUNDLE);
+  const expected = Buffer.from(buildResponsesPii(tmp).bytes);
+  assert.deepEqual(fs.readFileSync(bundlePath), expected);
+  const outAsync = path.join(tmp, "dist-async");
+  fs.mkdirSync(outAsync);
+  await syncStandaloneExtraModules(tmp, fs.promises, console, outAsync);
+  assert.deepEqual(fs.readFileSync(path.join(outAsync, RESPONSES_PII_BUNDLE)), expected);
+  const stagedLoader = path.join(outDir, "responses-pii.mjs");
+  fs.copyFileSync(new URL("../../../scripts/dev/responses-pii.mjs", import.meta.url), stagedLoader);
+  const { loadResponsesPii } = await import(pathToFileURL(stagedLoader).href);
+  assert.equal((await loadResponsesPii()).fixture, "bundled");
 });

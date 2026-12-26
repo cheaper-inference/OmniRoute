@@ -9,17 +9,21 @@
 import fs from "node:fs";
 import path from "node:path";
 import { getDbInstance } from "../db/core";
+import { expirePendingCallLogDetails } from "../db/callLogDetails";
 import {
   findReferencedArtifacts,
   selectCallLogIdsBefore,
   selectOverflowArtifactPaths,
 } from "./callLogsBoundedQueries";
 import {
-  CALL_LOGS_DIR,
+  getCallLogsDir,
   deleteCallArtifact,
+  resolveInsideBase,
   type CallLogDetailState,
 } from "./callLogArtifacts";
-import { getCallLogMaxEntries, getCallLogRetentionDays, getCallLogsTableMaxRows } from "../logEnv";
+import { cleanupCallLogArtifactsOverByteBudget } from "./callLogByteBudget";
+import { getCallLogMaxEntries, getCallLogMaxTotalBytes, getCallLogsTableMaxRows } from "../logEnv";
+import { resolveCallLogRetentionDays } from "./callLogRetention";
 import { isSqlitePagerCorruptError, notePagerCorruption } from "../db/healthCheck";
 
 const CALL_LOG_ROTATE_THROTTLE_MS = 60_000;
@@ -53,6 +57,19 @@ export function clearArtifactReference(relativePath: string, nextState: CallLogD
 // ids in one `IN (...)` → "too many SQL variables" aborted trimming. Chunk well
 // under the limit so each DELETE/SELECT stays valid.
 const DELETE_ID_CHUNK_SIZE = 500;
+
+function takeOverflowArtifactSlot(relativePath: string, baseDir: string): boolean {
+  if (deleteCallArtifact(relativePath, baseDir)) {
+    clearArtifactReference(relativePath, "missing");
+    return true;
+  }
+  const absPath = relativePath ? resolveInsideBase(baseDir, relativePath) : null;
+  if (absPath && fs.existsSync(absPath)) return false;
+  // Reference without a file: free it like a detail read does,
+  // so later passes select new rows instead of stalling.
+  clearArtifactReference(relativePath, "missing");
+  return true;
+}
 
 function deleteCallLogRowsByIds(ids: string[]): DeleteResult {
   if (ids.length === 0) {
@@ -101,7 +118,13 @@ type OrphanScanBatch = {
 
 let orphanScanCursor: OrphanScanCursor | null = null;
 
-function closeOrphanScanCursor(): void {
+/**
+ * Close the resumable orphan scan. A bounded pass that stops inside the scan keeps the cursor,
+ * so up to two directory handles (the base directory and the current day directory) stay open
+ * until the next pass resumes or the scan is exhausted. Shutdown calls this so those handles do
+ * not outlive the process cleanup.
+ */
+export function closeOrphanScanCursor(): void {
   try {
     orphanScanCursor?.day?.closeSync();
   } catch {}
@@ -178,7 +201,7 @@ function readOrphanCandidates(
 }
 
 export function cleanupOrphanCallLogFiles(
-  baseDir = CALL_LOGS_DIR,
+  baseDir: string | null = getCallLogsDir(),
   options: { maxCandidates?: number; maxScanEntries?: number; minAgeMs?: number } = {}
 ) {
   if (!baseDir || !fs.existsSync(baseDir)) return 0;
@@ -223,7 +246,7 @@ export function cleanupOrphanCallLogFiles(
 }
 
 export function cleanupOverflowCallLogFiles(
-  baseDir = CALL_LOGS_DIR,
+  baseDir: string | null = getCallLogsDir(),
   maxEntries?: number,
   maxDeletes = Number.POSITIVE_INFINITY
 ) {
@@ -242,12 +265,9 @@ export function cleanupOverflowCallLogFiles(
       if (paths.length === 0) break;
       let progress = 0;
       for (const relativePath of paths) {
-        if (deleteCallArtifact(relativePath, baseDir)) {
-          clearArtifactReference(relativePath, "missing");
-          deleted++;
-          progress++;
-        }
+        if (takeOverflowArtifactSlot(relativePath, baseDir)) progress++;
       }
+      deleted += progress;
       if (progress === 0) break;
     }
     return deleted;
@@ -277,6 +297,19 @@ export function deleteCallLogsBefore(
   return { deletedRows, deletedArtifacts };
 }
 
+/** Delete the oldest call_logs rows over `maxRows`, at most `limit` of them. */
+function trimOldestCallLogs(maxRows: number, limit: number): DeleteResult {
+  const db = getDbInstance();
+  const { cnt } = db.prepare("SELECT COUNT(*) AS cnt FROM call_logs").get() as { cnt: number };
+  if (cnt <= maxRows) return { deletedRows: 0, deletedArtifacts: 0 };
+
+  const ids = db
+    .prepare("SELECT id FROM call_logs ORDER BY timestamp ASC LIMIT ?")
+    .all(Math.min(cnt - maxRows, limit))
+    .map((row) => String((row as { id: string }).id));
+  return deleteCallLogRowsByIds(ids);
+}
+
 export function trimCallLogsToMaxRows(
   maxRows = getCallLogsTableMaxRows(),
   maxDeletes = Number.POSITIVE_INFINITY
@@ -285,28 +318,36 @@ export function trimCallLogsToMaxRows(
     return { deletedRows: 0, deletedArtifacts: 0 };
   }
 
-  const db = getDbInstance();
   let deletedRows = 0;
   let deletedArtifacts = 0;
 
   while (deletedRows < maxDeletes) {
-    const currentCount = db.prepare("SELECT COUNT(*) AS cnt FROM call_logs").get() as {
-      cnt: number;
-    };
-    if (currentCount.cnt <= maxRows) break;
-
-    const toDelete = Math.min(currentCount.cnt - maxRows, 5000, maxDeletes - deletedRows);
-    const ids = db
-      .prepare("SELECT id FROM call_logs ORDER BY timestamp ASC LIMIT ?")
-      .all(toDelete)
-      .map((row) => String((row as { id: string }).id));
-    const result = deleteCallLogRowsByIds(ids);
+    const result = trimOldestCallLogs(maxRows, Math.min(5000, maxDeletes - deletedRows));
     deletedRows += result.deletedRows;
     deletedArtifacts += result.deletedArtifacts;
     if (result.deletedRows === 0) break;
   }
 
   return { deletedRows, deletedArtifacts };
+}
+
+/**
+ * Remove the same rows as trimCallLogsToMaxRows(), one small batch per event-loop turn. The
+ * boot retention pass uses this one: it runs while the server is answering requests.
+ */
+export async function trimCallLogsToMaxRowsInBatches(
+  maxRows = getCallLogsTableMaxRows()
+): Promise<DeleteResult> {
+  const total: DeleteResult = { deletedRows: 0, deletedArtifacts: 0 };
+  if (!Number.isInteger(maxRows) || maxRows < 1) return total;
+
+  while (true) {
+    const batch = trimOldestCallLogs(maxRows, DELETE_ID_CHUNK_SIZE);
+    if (batch.deletedRows === 0) return total;
+    total.deletedRows += batch.deletedRows;
+    total.deletedArtifacts += batch.deletedArtifacts;
+    await new Promise<void>((resolve) => setImmediate(resolve));
+  }
 }
 
 let callLogRotatePaused = false;
@@ -333,15 +374,24 @@ export function handleCallLogRotateError(error: unknown): void {
 export function rotateCallLogs() {
   if (callLogRotatePaused) return;
   try {
-    if (!CALL_LOGS_DIR || !fs.existsSync(CALL_LOGS_DIR)) return;
+    const logsDir = getCallLogsDir();
+    if (!logsDir || !fs.existsSync(logsDir)) return;
 
-    const retentionMs = getCallLogRetentionDays() * 24 * 60 * 60 * 1000;
+    const retentionMs = resolveCallLogRetentionDays() * 24 * 60 * 60 * 1000;
     const cutoff = new Date(Date.now() - retentionMs).toISOString();
 
+    // A process that died mid-write leaves its row 'pending'; once the insert-time
+    // deadline passes, the write can no longer publish, so make it terminal 'missing'.
+    expirePendingCallLogDetails(getDbInstance());
     deleteCallLogsBefore(cutoff, CALL_LOG_ROTATE_BATCH_SIZE);
     trimCallLogsToMaxRows(getCallLogsTableMaxRows(), CALL_LOG_ROTATE_BATCH_SIZE);
-    cleanupOverflowCallLogFiles(CALL_LOGS_DIR, getCallLogMaxEntries(), CALL_LOG_ROTATE_BATCH_SIZE);
-    cleanupOrphanCallLogFiles(CALL_LOGS_DIR, {
+    cleanupOverflowCallLogFiles(logsDir, getCallLogMaxEntries(), CALL_LOG_ROTATE_BATCH_SIZE);
+    cleanupCallLogArtifactsOverByteBudget(
+      logsDir,
+      getCallLogMaxTotalBytes(),
+      CALL_LOG_ROTATE_BATCH_SIZE
+    );
+    cleanupOrphanCallLogFiles(logsDir, {
       maxCandidates: CALL_LOG_ROTATE_BATCH_SIZE,
       maxScanEntries: CALL_LOG_ROTATE_BATCH_SIZE,
       minAgeMs: CALL_LOG_ORPHAN_MIN_AGE_MS,
@@ -366,7 +416,7 @@ function runScheduledCallLogRotation() {
 }
 
 export function scheduleCallLogRotation() {
-  if (!CALL_LOGS_DIR) return;
+  if (!getCallLogsDir()) return;
   const elapsed = Date.now() - lastCallLogRotationScheduledAt;
   if (elapsed >= CALL_LOG_ROTATE_THROTTLE_MS) {
     lastCallLogRotationScheduledAt = Date.now();

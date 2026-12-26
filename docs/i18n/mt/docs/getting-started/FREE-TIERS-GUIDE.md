@@ -4,64 +4,62 @@
 
 ---
 
-> **Fil-qosor**: OmniRoute jirreġistra 357 ID ta’ fornituri, b’**152 entrata fil-katalgu tal-fornituri mmarkati `hasFree`**. Il-katalgu awditjat u aktar strett tal-mudelli bla ħlas ikopri **35 ċavetta rikorrenti ta’ pools / 482 entrata** (475 attivi + 7 li twaqqfu). Qabbad diversi fornituri xierqa biex ikollok kapaċità usa’ ta’ riżerva; xorta jibqgħu japplikaw kull kwota, regola ta’ approvazzjoni, politika tal-privatezza u kundizzjoni ta’ użu żejjed bi ħlas.
+> **Fil-qosor**: Uża l-kontijiet tiegħek stess ma’ fornituri eliġibbli. OmniRoute jgħaqqad il-konnessjonijiet li tikkonfigura; ma jipprovdix il-baġit aggregat ta’ tokens reklamat. L-aċċess bla ħlas jista’ jirrikjedi reġistrazzjoni, API key, approvazzjoni, jew metodu ta’ ħlas. Il-limiti, il-politiki tal-privatezza, u t-termini tal-fornituri jibqgħu japplikaw.
 
 ---
 
-## X’inhuma l-Livelli Bla Ħlas?
+## X’Inhuma l-Livelli Bla Ħlas?
 
 Ħafna fornituri tal-IA joffru xi forma ta’ **aċċess bla ħlas**. Skont il-fornitur, dan jista’
-jfisser endpoint mingħajr awtentikazzjoni, kwota rikorrenti, aċċess mingħajr limitu massimu iżda b’limitu fuq ir-rata, għotja mar-reġistrazzjoni,
-approvazzjoni manwali, jew promozzjoni temporanja. Xi għażliet jeħtieġu kont, ċavetta tal-API,
+jfisser endpoint mingħajr awtentikazzjoni, kwota rikorrenti, aċċess bla limitu iżda b’limitu fuq ir-rata, għotja mar-reġistrazzjoni,
+approvazzjoni manwali, jew promozzjoni temporanja. Xi għażliet jeħtieġu kont, API key,
 karta ta’ kreditu, KYC, jew aċċettazzjoni ta’ termini speċifiċi għall-fornitur.
 
-OmniRoute **jaggrega** dawn il-livelli bla ħlas f’endpoint wieħed. Minflok tirreġistra ma’ 10 servizzi differenti, tqabbadhom kollha ma’ OmniRoute u tuża `model: "auto"` biex tintgħażel awtomatikament l-aħjar għażla bla ħlas għal kull talba.
+OmniRoute **jiġbor flimkien** il-konnessjonijiet ikkonfigurati f’endpoint wieħed. Xorta trid tirreġistra separatament ma’ kull fornitur li jeħtieġ kont. Qabbad dawk il-kontijiet u uża `model: "auto"` biex tidderieġi t-talbiet fost id-destinazzjonijiet eliġibbli. Installazzjoni ġdida tista’ ma jkollha ebda destinazzjoni eliġibbli li ma teħtieġx ċavetta; l-installazzjoni ta’ OmniRoute waħedha ma tiggarantix tweġiba ta’ chat b’suċċess.
 
 ---
 
-## Fornituri Rappreżentattivi ta’ Aċċess Bla Ħlas
+## Fornituri Rappreżentanti ta' Aċċess Ħieles
 
-### Aċċess Rikorrenti, Mingħajr Ċavetta, jew Mingħajr Limitu Massimu
+### Aċċess Rikorrenti, Mingħajr Ċavetta, jew Mhux Limitat
 
-Dawn il-fornituri għandhom mod ta’ aċċess bla ħlas rikorrenti, mingħajr ċavetta, jew mingħajr limitu massimu fil-katalgu awditjat. “Mingħajr limitu massimu” jfisser li m’hemm ebda limitu ppubblikat fuq it-tokens; xorta jistgħu japplikaw limiti fuq ir-rata, il-konkorrenza, il-kont, ir-reġjun u l-politiki:
+Dawn il-fornituri għandhom mogħdija ta' aċċess ħieles rikorrenti, mingħajr ċavetta jew bla limitu fil-katalgu awditjat. “Mhux limitu” tfisser l-ebda token cap ippubblikat; limiti tar-rata, tal-konkorrenza, tal-kont, reġjonali u tal-politika xorta jistgħu japplikaw:
 
-| Fornitur          | Mudelli                                                                                          | Kwota                                                                                                                                                    | Kif Tikkonnettja                                                                                 |
-| ----------------- | ------------------------------------------------------------------------------------------------ | -------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------ |
-| **Kiro AI**       | Claude Sonnet 4.5, Haiku 4.5, DeepSeek V3.2, u oħrajn                                            | Il-katalgu awditjat jistma pool kondiviż ta’ 25K token fix-xahar                                                                                         | Fluss OAuth/tal-kont; it-ToS huma mmarkati `avoid` fil-katalgu                                   |
-| **OpenCode Free** | Is-sett attwali ta’ mudelli `*-free` fir-reġistru tal-fornitur                                   | Mingħajr ċavetta; ebda limitu ppubblikat fuq it-tokens                                                                                                   | Ebda kredenzjali tal-fornitur; it-ToS huma mmarkati `avoid`                                      |
-| **Pollinations**  | Is-sett attwali ta’ mudelli mingħajr ċavetta; xi mudelli preċedenti twaqqfu jew jeħtieġu ċavetta | Mingħajr ċavetta; ebda limitu ppubblikat fuq it-tokens                                                                                                   | Ebda kredenzjali tal-fornitur għall-mudelli mingħajr ċavetta                                     |
-| **Logfare**       | kimi-k3, deepseek-v4-pro, glm-5.2, gpt-5.6-luna, minimax-m3, u aktar                             | Ċavetta tal-API bla ħlas (ebda limitu fuq ir-rata, ebda karta); **kull talba tiġi rreġistrata** għar-riċerka (tista’ tirrifjuta minn logfare.ai/consent) | Ċavetta immedjata minn logfare.ai/register; ToS/privatezza f’logfare.ai/tos u logfare.ai/privacy |
-| **Cloudflare AI** | Katalgu ta’ Workers AI                                                                           | Il-pool awditjat jistma ~30M token fix-xahar mill-unitajiet ta’ użu ppubblikati                                                                          | Kont ta’ Cloudflare u kredenzjali tal-API                                                        |
-| **Gemini**        | Familja Gemini Flash                                                                             | Il-pool awditjat jistma ~60M token fix-xahar                                                                                                             | Ċavetta tal-API ta’ Google AI Studio; japplikaw limiti fuq ir-rata                               |
-| **Groq**          | Mudelli Llama, GPT-OSS, u Qwen                                                                   | Il-pool awditjat jistma ~15M token fix-xahar                                                                                                             | Ċavetta tal-API ta’ Groq; japplikaw limiti fuq ir-rata                                           |
-| **Cerebras**      | GLM 4.7 u GPT-OSS 120B                                                                           | Il-pool awditjat jistma ~30M token fix-xahar                                                                                                             | Ċavetta tal-API ta’ Cerebras; japplikaw limiti fuq ir-rata                                       |
+| Fornitur              | Mudelli                                                                                              | Kwota                                                                                                        | Kif Tqabbad                                                    |
+| --------------------- | ---------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------ | -------------------------------------------------------------- |
+| **Kiro AI**           | Claude Sonnet 4.5, Haiku 4.5, DeepSeek V3.2, u oħrajn                                                | Il-katalgu awditjat jistma ġabra ta' kull xahar kondiviża ta' 25K token                                      | OAuth/account flow; ToS immarka `avoid` fil-katalgu            |
+| **Pollinazzjonijiet** | Sett kurrenti tal-mudell bla ċavetta; xi mudelli preċedenti ma jitkomplewx jew huma meħtieġa ċavetta | Bla ċavetta; ebda token cap ippubblikat                                                                      | L-ebda kredenzjali tal-fornitur għall-mudelli bla ċavetta      |
+| **Cloudflare AI**     | Ħaddiema AI katalgu                                                                                  | Stimi tal-grupp awditjat ~ 23M tokens/month minn unitajiet tal-użu ppubblikati (katalgu awditjat 2026-11-23) | kont Cloudflare u kredenzjali API                              |
+| **Gemini**            | Gemini Familja Flash                                                                                 | Limiti tar-rata project/model varjabbli; l-ebda għotja fissa fix-xahar ta' token ma hija inkluża fit-titlu   | Google AI Studio API key; iċċekkja l-limiti attivi tal-proġett |
+| **Groq**              | Llama, GPT-OSS, u Qwen                                                                               | Stimi tal-grupp awditjat ~ 24M tokens/month (4 limiti għal kull mudell, katalogu awditjat 2026-11-23)        | Groq API key; limiti tar-rata japplikaw                        |
 
-### Għotjiet mar-Reġistrazzjoni u Krediti Speċifiċi għall-Fornitur
+### Għotjiet ta' Signup u Krediti Speċifiċi għall-Fornitur
 
-Dawn il-fornituri jagħtuk **krediti bla ħlas** meta tirreġistra:
+Dawn il-fornituri joffru għotjiet ta' reġistrazzjoni jew krediti promozzjonali, soġġetti għar-regoli ta' eliġibilità tagħhom. Kif ivverifikat fl-2026-10-08, [l-ipprezzar Cerebras](https://www.cerebras.ai/pricing) jeħtieġ metodu ta' ħlas għal kreditu ta' $5 ta' darba li jiskadi wara 30 jum; mhijiex kwota token rikorrenti. [Il-limiti tar-rata Gemini](https://ai.google.dev/gemini-api/docs/rate-limits) ivarjaw skont il-proġett, il-mudell u l-livell, u għalhekk ma jiġux konvertiti f’għotja ta’ token garantita ta’ kull xahar.
 
-| Fornitur      | Krediti Bla Ħlas                                                                         | Mudelli                   | Kif Takkwistahom                                                        |
-| ------------- | ---------------------------------------------------------------------------------------- | ------------------------- | ----------------------------------------------------------------------- |
-| **DeepSeek**  | 5M tokens bla ħlas                                                                       | DeepSeek V4               | Irreġistra fuq platform.deepseek.com                                    |
-| **LongCat**   | Għotja ta’ darba ta’ 10M token                                                           | LongCat 2.0               | Ċavetta tal-API + KYC; ħlas skont l-użu wara l-għotja                   |
-| **Vertex AI** | Kreditu ta’ $300 mar-reġistrazzjoni, rappreżentat bħala ~300M token fil-mudell tal-baġit | Gemini u mudelli ta’ sħab | Kont ta’ Google Cloud; japplikaw regoli ta’ fatturazzjoni u eliġibbiltà |
+| Fornitur      | Krediti Ħieles                                                                            | Mudelli                    | Kif tikseb                                                                |
+| ------------- | ----------------------------------------------------------------------------------------- | -------------------------- | ------------------------------------------------------------------------- |
+| **Cerebras**  | Kreditu promozzjonali ta' $5 ta' darba; jiskadi wara 30 jum                               | Katalgu inferenza kurrenti | Kont u metodu ta' ħlas validu                                             |
+| **DeepSeek**  | 5M tokens b'xejn                                                                          | DeepSeek V4                | Irreġistra fuq platform.deepseek.com                                      |
+| **LongCat**   | Għotja ta' darba ta' 10M token                                                            | LongCat 2.0                | API key + KYC; pay-as-you-go wara l-għotja                                |
+| **Vertex AI** | Kreditu ta 'reġistrazzjoni ta' $300 rappreżentat bħala tokens ~ 300M fil-mudell tal-baġit | Gemini u mudelli msieħba   | Google Cloud account; japplikaw ir-regoli tal-kontijiet u tal-eliġibilità |
 
-### Aċċess Limitat Ieħor
+### Aċċess Limitat ieħor
 
-Dawn il-fornituri għandhom **livelli bla ħlas** b’limiti speċifiċi:
+Dawn il-fornituri għandhom** saffi ħielsa** b'limiti speċifiċi:
 
-| Fornitur                   | Limitu Bla Ħlas                                                                                            | Mudelli                                     | L-Aħjar Għal |
-| -------------------------- | ---------------------------------------------------------------------------------------------------------- | ------------------------------------------- | ------------ |
-| **GitHub Models**          | Il-pula kondiviża awditjata hija stmata għal ~18M token fix-xahar                                          | Evalwazzjoni ta’ firxa wiesgħa ta’ mudelli  |
-| **Hugging Face**           | Pula żgħira rikorrenti kull xahar                                                                          | Esperimenti u varjetà ta’ mudelli           |
-| **OpenRouter free models** | Pula kondiviża b’limitu fuq it-talbiet; żieda mhux obbligatorja ta’ darba żżid l-ammont rikorrenti permess | Katalgu wiesa’ ta’ alternattivi             |
-| **AI Horde**               | Kapaċità tal-komunità mingħajr ċavetta; id-disponibbiltà tvarja                                            | Inferenza distribwita meta tkun disponibbli |
+| Fornitur                      | Limitu Ħieles                                                                                  | Mudelli                          | Aħjar Għal |
+| ----------------------------- | ---------------------------------------------------------------------------------------------- | -------------------------------- | ---------- |
+| **GitHub Mudelli**            | Awditjat shared pool estimi ~ 18M tokens/month                                                 | Evalwazzjoni wiesgħa tal-mudell  |
+| **Wiċċ tgħanniq**             | Grupp żgħir ta' kull xahar rikorrenti                                                          | Esperimenti u varjetà ta 'mudell |
+| **OpenRouter mudelli b'xejn** | Pool limitat għal talba kondiviża; it-top-up fakultattiv ta' darba jżid l-allowance rikorrenti | Katalgu ta' riżerva wiesa'       |
+| **AI Horde**                  | Kapaċità tal-komunità mingħajr ċavetta; disponibbiltà tvarja                                   | Inferenza mqassma opportunistika |
 
 ---
 
 ## Kif Tgħaqqad il-Livelli Bla Ħlas
 
-Il-vantaġġ ewlieni ta’ OmniRoute huwa li **jgħaqqad il-livelli bla ħlas**. Minflok ma tiddependi fuq fornitur wieħed, tqabbad diversi fornituri bla ħlas u tħalli lil OmniRoute jagħżel awtomatikament l-aħjar wieħed għal kull talba.
+Il-vantaġġ ta’ OmniRoute huwa li **jgħaqqad diversi livelli bla ħlas**. Minflok tiddependi fuq fornitur wieħed, tqabbad diversi fornituri bla ħlas u tħalli lil OmniRoute jagħżel awtomatikament l-aħjar wieħed għal kull talba.
 
 ### Eżempju: Kopertura Usa’ tal-Livelli Bla Ħlas
 
@@ -70,61 +68,57 @@ Qabbad diversi fornituri biex tnaqqas id-dipendenza fuq kwota waħda:
 1. **Gemini** — kwota rikorrenti permezz taċ-ċavetta tal-API
 2. **Groq** — kwota rikorrenti permezz taċ-ċavetta tal-API
 3. **Pollinations** — aċċess mingħajr ċavetta, b’limitu fuq ir-rata
-4. **LongCat** — allokazzjoni ta’ darba mar-reġistrazzjoni (teħtieġ KYC)
+4. **LongCat** — għotja ta’ darba mar-reġistrazzjoni (teħtieġ KYC)
 
-Imbagħad uża `model: "auto"` u OmniRoute se:
+Imbagħad uża `model: "auto"` u OmniRoute:
 
 - L-ewwel jipprova l-konnessjoni eliġibbli bl-ogħla klassifikazzjoni
-- Jekk il-kwota jew il-kontroll tal-istat tagħha jfallu → jipprova l-fornitur ikkonfigurat li jmiss
-- Jekk il-fornitur mingħajr ċavetta ma jkunx disponibbli → ikompli jipprova l-miri li jifdal
-- Jekk kollha jfallu → juża lil LongCat bħala alternattiva
+- Jekk il-kwota jew il-kontroll tas-saħħa tagħha jfallu → jipprova l-fornitur ikkonfigurat li jmiss
+- Jekk il-fornitur mingħajr ċavetta ma jkunx disponibbli → ikompli bil-miri li jifdal
+- Jekk l-ebda konnessjoni eliġibbli ma tirnexxi → jirritorna żball; il-krediti tar-reġistrazzjoni jistgħu jintużaw biss sakemm ikunu validi u disponibbli
 
 **Riżultat**: kopertura usa’ tal-livelli bla ħlas b’alternattiva awtomatika — mhux garanzija ta’ kapaċità bla limitu.
 
 ---
 
-## Kif Tqabbad Fornituri Bla Ħlas
+## Kif Tqabbad Fornituri Ħieles
 
 ### Pass 1: Iftaħ id-Dashboard
 
-Mur fuq `http://localhost:20128` fil-browser tiegħek.
+Mur `http://localhost:20128` fil-browser tiegħek.
 
-### Pass 2: Mur fil-Fornituri
+### Pass 2: Mur għand Fornituri
 
-Ikklikkja **Fornituri** fil-bar tal-ġenb.
+Ikklikkja** Fornituri** fil-sidebar.
 
 ### Pass 3: Ikklikkja Żid Fornitur
 
-Ikklikkja l-buttuna **+ Żid Fornitur**.
+Ikklikkja l-**+ Żid Provider** buttuna.
 
-### Pass 4: Agħżel Fornitur Bla Ħlas
+### Pass 4: Agħżel Fornitur Ħieles
 
-Fittex fil-katalgu u eżamina l-metadata attwali ta’ kull fornitur dwar `hasFree`, l-awtentikazzjoni, il-kwota, il-privatezza,
-u t-ToS. Il-kard tal-fornitur u r-
-[Referenza tal-Livelli Bla Ħlas](../reference/FREE_TIERS.md) jiddistingwu bejn riżorsi rikorrenti,
-aċċess mingħajr limitu massimu/mingħajr ċavetta, krediti mar-reġistrazzjoni, entrati li twaqqfu, u sorsi b’riskju ogħla.
+Ibbrawżja l-katalgu u spezzjona `hasFree`, l-awth, il-kwota, il-privatezza u l-metadata ToS attwali ta' kull fornitur. Il-karta tal-fornitur u r- [Referenza tal-Livelli Ħieles](../reference/FREE_TIERS.md) jiddistingwu pools rikorrenti, aċċess uncapped/keyless, krediti ta’ reġistrazzjoni, entrati li ma tkomplewx, u sorsi ta’ riskju ogħla.
 
-### Pass 5: Ikklikkja Qabbad
+### Pass 5: Ikklikkja Connect
 
-Għal fornitur `NOAUTH`, ma hija meħtieġa l-ebda kredenzjali. Il-fornituri li jużaw OAuth u ċavetta tal-API jridu
-jiġu konnessi permezz tal-proċess dokumentat tal-kont tagħhom.
+Għal fornitur `NOAUTH`, OmniRoute ma jitlobx kredenzjali upstream. Dan ma jiggarantixxix li l-upstream jaċċetta klijenti ta 'partijiet terzi jew ikollu kapaċità disponibbli. Il-fornituri OAuth u API-key għandhom ikunu konnessi permezz tal-fluss tal-kont dokumentat tagħhom. Il-klijent tiegħek għadu juża ċavetta OmniRoute API maħluqa fi** Dashboard → API Keys** (jintwera darba biss, fil-ħolqien) meta l-awtentikazzjoni tar-router tkun attivata.
 
 ### Pass 6: Irrepeti
 
-Qabbad diversi fornituri li t-termini u l-mudell ta’ privatezza tagħhom ikunu adattati għall-każ tal-użu tiegħek.
+Qabbad diversi fornituri li t-termini u l-mudell tal-privatezza tagħhom jaqblu mal-każ tal-użu tiegħek.
 
 ---
 
-## Kif Taqra l-Katalgu B’mod Korrett
+## Kif Taqra l-Katalgu B'mod Korrett
 
-- `NOAUTH` tfisser li OmniRoute ma jitolbokx kredenzjali tal-fornitur; dan ma
-  jiggarantixxix id-disponibbiltà, il-privatezza, jew kapaċità bla limitu.
-- `hasFree` hija metadata għall-iskoperta. Tista’ tirrappreżenta kwota rikorrenti, aċċess mingħajr ċavetta,
-  kreditu mar-reġistrazzjoni, programm ta’ approvazzjoni, jew promozzjoni.
-- `recurring-uncapped` tfisser li ma kien disponibbli l-ebda limitu ppubblikat għat-tokens; il-limiti tar-rata u
-  tal-konkorrenza xorta japplikaw.
-- `one-time-initial` ma tiġġeddidx wara li tintuża l-allokazzjoni tar-reġistrazzjoni.
-- `tos: avoid` hija twissija biex tirrevedi t-termini tal-fornitur u r-riskju għall-kont qabel l-użu.
+- `NOAUTH` tfisser li OmniRoute ma titolbokx kredenzjali ta' fornitur; ma
+  tiggarantixxix disponibbiltà kontinwa, privatezza, jew kapaċità bla limitu.
+- `hasFree` hija metadata għall-iskoperta. Tista' tirrappreżenta kwota rikorrenti, aċċess mingħajr ċavetta,
+  kreditu mar-reġistrazzjoni, programm ta' approvazzjoni, jew promozzjoni.
+- `recurring-uncapped` tfisser li ma kien disponibbli l-ebda limitu ppubblikat ta' tokens; xorta japplikaw il-limiti tar-rata u
+  tal-konkorrenza.
+- `one-time-initial` ma terġax tiġġedded wara li tintuża l-għotja tar-reġistrazzjoni.
+- Il-fornituri b'`tos: avoid` huma esklużi mir-routing awtomatiku b'mod awtomatiku (`excludeTosAvoid`). Il-konnessjoni ta' kont ma taqbiżx dan il-filtru. Kwalunkwe eċċezzjoni minn operatur għandha ssir wara rieżami tat-termini tal-fornitur u tar-riskju tal-kont.
 - L-entrati mmarkati `discontinued` jibqgħu bħala evidenza storika u ma għandhomx jiġu ppreżentati bħala
   attwalment bla ħlas.
 
@@ -158,21 +152,16 @@ l-kwota jew il-politika tal-aċċess ta’ fornitur.
 
 ---
 
-## Kalkoli tal-Livell Bla Ħlas
+## Matematika tal-Livell Ħieles
 
-Il-katalgu attiv, bid-duplikati tal-pools eliminati, bħalissa jirrapporta:
+Il-katalgu ħaj, deduplikat mill-pool bħalissa jirrapporta:
 
-| Metrika                                                                      |                                       Valur awditjat attwali | Interpretazzjoni                                                                                                                                                             |
-| ---------------------------------------------------------------------------- | -----------------------------------------------------------: | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Għotja rikorrenti kkwantifikata                                              |                                      **~1.62B tokens/xahar** | Il-pools kondiviżi jingħaddu darba biss; il-fornituri mingħajr limitu huma esklużi mis-somma                                                                                 |
-| L-ewwel xahar bl-għotjiet tar-reġistrazzjoni                                 |                                            **~2.22B tokens** | It-total rikorrenti flimkien mal-krediti ta’ darba u dawk rikorrenti                                                                                                         |
-| Inventarju awditjat tal-mudelli bla ħlas                                     | **35 ċavetta ta’ pool rikorrenti / 482 entrata fil-katalgu** | 475 attivi + 7 li twaqqfu; distint mill-katalgu ta’ 357 fornitur                                                                                                             |
-| Fornituri rikorrenti/mingħajr ċavetta, bla ħlas għal dejjem, irrappreżentati |                                                       **53** | Fornituri uniċi fit-tipi tal-katalgu rikorrenti ta’ kuljum/kull xahar/ta’ kreditu/mingħajr limitu u mingħajr ċavetta; ir-ringieli ristretti skont l-eliġibbiltà huma esklużi |
-| Entrati fil-katalgu tal-fornituri mmarkati `hasFree`                         |                                                **152 / 357** | Metadata usa’ dwar il-fornituri; mhux kollha għandhom kwota rikorrenti li tista’ tiġi kkwantifikata                                                                          |
+| Metriku                                     |            Valur attwali awditjat | Interpretazzjoni                                                         |
+| ------------------------------------------- | --------------------------------: | ------------------------------------------------------------------------ |
+| Għotja kwantifikata rikorrenti              |    **~ 135M b'xejn tokens/month** | Pools maqsuma magħduda darba; jeskludi fornituri mhux limitati mis-somma |
+| L-ewwel xahar b'għotjiet ta' reġistrazzjoni | **~ 266M fl-ewwel xahar tieghek** | Total rikorrenti flimkien ma' krediti ta' darba u rikorrenti             |
 
-Dawn il-valuri huma kkalkolati minn `open-sse/config/freeModelCatalog.ts`; ara r-
-[Referenza tal-Livelli Bla Ħlas](../reference/FREE_TIERS.md) għad-dedupplikazzjoni tal-pools, il-markaturi tat-ToS,
-l-entrati li twaqqfu, u l-metodoloġija tal-krediti tar-reġistrazzjoni.
+Dawn huma stimi mal-katalgu kollu fuq kontijiet eliġibbli separati, mhux allowance fornuta minn OmniRoute jew tbassir għal installazzjoni ġdida. Il-kapaċità użabbli tiegħek tiddependi fuq il-fornituri li tikkonnettja u l-kundizzjonijiet attwali tagħhom. Il-valuri huma kkalkulati minn `open-sse/config/freeModelCatalog.ts`; ara r [-Referenza tal-Livelli Ħieles](../reference/FREE_TIERS.md) għad-deduplikazzjoni tal-pool, bnadar ToS, entrati li ma tkomplewx, u metodoloġija ta' reġistrazzjoni ta' kreditu.
 
 ---
 

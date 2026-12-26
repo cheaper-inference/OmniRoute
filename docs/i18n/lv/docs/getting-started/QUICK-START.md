@@ -4,15 +4,15 @@
 
 ---
 
-> **Īsumā**: Instalējiet → Pievienojiet bezmaksas pakalpojumu sniedzēju → Norādiet savai IDE izmantot OmniRoute. Gatavs.
+> **Īsumā**: Instalējiet → Pievienojiet piemērotu pakalpojumu sniedzēju → Norādiet IDE izmantot OmniRoute. Gatavs.
 
 ---
 
-## 1. darbība: instalējiet OmniRoute
+## 1. darbība: instalējiet OmniRoute
 
-Izvēlieties vēlamo metodi:
+Izvēlieties sev vēlamo metodi:
 
-### A variants: npm (ieteicams)
+### A iespēja: npm (ieteicams)
 
 ```bash
 npm install -g omniroute
@@ -21,15 +21,15 @@ npm install -g omniroute
 ### B variants: Docker
 
 ```bash
-docker run -d --name omniroute -p 20128:20128 diegosouzapw/omniroute:latest
+docker run -d --name omniroute -p 20128:20128 cheaperinference/omniroute:latest
 ```
 
-`:latest` ir jaunākā **publicētā** stabilā SemVer versija. Tā **neseko** git `main` zaram. GitOps vajadzībām piesaistiet konkrētu `diegosouzapw/omniroute:X.Y.Z` versiju. Skatiet sadaļu [Attēlu tagi / laidienu kanāli](../guides/DOCKER_GUIDE.md#release-channels).
+`:latest` ir visaugstākais** publicēts** stabils SemVer. Tā dara** nē** izsekot git `main`. Piespraust `cheaperinference/omniroute:X.Y.Z` GitOps. Skatiet [sadaļu Attēlu atzīmes/izlaiduma kanāli](../guides/DOCKER_GUIDE.md#release-channels).
 
-### C variants: no pirmkoda
+### C iespēja: no avota
 
 ```bash
-git clone https://github.com/diegosouzapw/OmniRoute.git
+git clone https://github.com/cheaper-inference/OmniRoute.git
 cd OmniRoute
 npm install
 npm run dev
@@ -47,33 +47,11 @@ OmniRoute tiek palaists adresē `http://localhost:20128`. Informācijas panelis 
 
 ---
 
-## 3. darbība: pievienojiet bezmaksas pakalpojumu sniedzēju
+## 3. darbība: Pievienojiet piemērotu pakalpojumu sniedzēju
 
-Varat izmantot OmniRoute, **neko nemaksājot**, ja pievienojat bezmaksas pakalpojumu sniedzēju.
+Izvēlieties pakalpojumu sniedzēju, kura noteikumi un kvota atbilst jūsu vajadzībām. Sadaļā **Informācijas panelis → Pakalpojumu sniedzēji** pievienojiet savu kontu vai API atslēgu un pēc tam pārbaudiet savienojumu. Bezmaksas piekļuve un pieejamība bez atslēgas netiek garantēta.
 
-### A variants: Kiro (bezmaksas Claude — nav nepieciešama kredītkarte)
-
-1. Atveriet informācijas paneli adresē `http://localhost:20128`
-2. Dodieties uz **Pakalpojumu sniedzēji** → **Pievienot pakalpojumu sniedzēju**
-3. Atlasiet **Kiro AI**
-4. Noklikšķiniet uz **Savienot** (API atslēga nav nepieciešama!)
-5. Gatavs! Tagad jums ir bezmaksas piekļuve Claude modeļiem.
-
-### B variants: OpenCode Free (bez autentifikācijas)
-
-1. Atveriet informācijas paneli adresē `http://localhost:20128`
-2. Dodieties uz **Pakalpojumu sniedzēji** → **Pievienot pakalpojumu sniedzēju**
-3. Atlasiet **OpenCode Free**
-4. Noklikšķiniet uz **Savienot** (API atslēga nav nepieciešama!)
-5. Gatavs! Tagad jums ir bezmaksas piekļuve vairākiem modeļiem.
-
-### C variants: Pollinations (atslēga nav nepieciešama)
-
-1. Atveriet informācijas paneli adresē `http://localhost:20128`
-2. Dodieties uz **Pakalpojumu sniedzēji** → **Pievienot pakalpojumu sniedzēju**
-3. Atlasiet **Pollinations**
-4. Noklikšķiniet uz **Savienot** (API atslēga nav nepieciešama!)
-5. Gatavs! Tagad jums ir bezmaksas piekļuve GPT-5, Claude, Gemini un citiem modeļiem.
+`auto` pēc noklusējuma izslēdz pakalpojumu sniedzējus, kas atzīmēti ar `tos: avoid`, tostarp Kiro. Konta pievienošana nemaina šo politiku. Piekrišana sadaļā **Informācijas panelis → Kombinācijas** attiecas uz visām automātiskajām kombinācijām. Pirms pakalpojumu sniedzēja izvēles izlasiet [Bezmaksas līmeņu ceļvedi](./FREE-TIERS-GUIDE.md).
 
 ---
 
@@ -89,102 +67,101 @@ Jums vajadzētu redzēt pievienoto modeļu sarakstu.
 
 ---
 
-## 5. darbība: norādiet savai IDE vai CLI izmantot OmniRoute
+## 5. darbība. Norādiet savu IDE vai CLI uz OmniRoute
 
 Savā IDE vai CLI rīkā iestatiet:
 
 ```
-Bāzes URL: http://localhost:20128/v1
-API atslēga:  [kopējiet no Informācijas panelis → Galapunkti]
-Modelis:    auto
+Base URL: http://localhost:20128/v1
+API Key:  [the key you created in Step 4 (Dashboard → API Keys)]
+Model:    auto
 ```
 
-Tas arī viss! Tagad jūsu IDE izmanto OmniRoute ar automātisku pakalpojumu sniedzēja atlasi.
+Tas arī viss! Jūsu IDE tagad izmanto OmniRoute ar automātisku pakalpojumu sniedzēja atlasi.
 
-### IDE piemērs: VSCode/Continue.dev
+### IDE Piemērs: VSCode/Continue.dev
 
 1. Programmā VSCode instalējiet paplašinājumu [Continue.dev](https://marketplace.visualstudio.com/items?itemName=Continue.continue).
-2. Atjauniniet `~/.continue/config.yaml`, pievienojot tālāk norādītās rindas:
+2. Atjauniniet savu `~/.continue/config.yaml`, lai pievienotu šādas rindas:
 
 ```
-  - name: OmniRoute - Automātiski
+  - name: OmniRoute - Auto
     provider: openai
     model: auto
     apiBase: http://localhost:20128/v1
     apiKey: <YOUR_KEY>
 ```
 
-3. Continue.dev tērzēšanas rūtī atlasiet `OmniRoute - Automātiski`, un pieprasījumi tiks nosūtīti uz OmniRoute.
-4. (Neobligāti) Uzdevums lasītājam — lieciet savai IDE atjaunināt `config.yaml` ar visām pārējām iepriekš sagatavotajām konfigurācijām 😊
+3. Tērzēšanas rūtī Continue.dev atlasiet `OmniRoute - Auto`, un jūs veiksit pieprasījumus OmniRoute.
+4. (Pēc izvēles) Vingrinājums lasītājam — lieciet savam IDE atjaunināt `config.yaml` ar visām pārējām iepriekš iebūvētajām konfigurācijām 😊
 
-### CLI piemērs: Codex CLI
+### CLI Piemērs: Codex CLI
 
-1. Savā operētājsistēmā iestatiet vides mainīgo pastāvīgai lietošanai.
-   Operētājsistēmā macOS/Linux (pievienojiet failam `~/.bashrc` vai `~/.zshrc`):
+1. Operētājsistēmā pastāvīgi iestatiet vides mainīgo. macOS/Linux (pievienojiet savam `~/.bashrc` vai `~/.zshrc`):
 
 ```bash
 export OMNIROUTE_API_KEY="<YOUR_KEY>"
 ```
 
-Operētājsistēmā Windows (komandu uzvednē):
+Windows (komandrinda):
 
 ```
 setx OMNIROUTE_API_KEY <YOUR_KEY>
 ```
 
-2. Tagad palaidīsim Codex, konfigurējot to darbam ar OmniRoute. Izpildiet:
+2. Tagad palaidīsim Codex, bet konfigurēts OmniRoute. Palaist:
 
 ```
 omniroute launch-codex --model auto
 ```
 
-Varat to paveikt manuāli, izmantojot `codex` un komandrindas parametrus, lai norādītu galapunktu un API atslēgu, taču ar iepriekš norādīto komandu OmniRoute par visu parūpējas jūsu vietā.
+To var izdarīt manuāli, izmantojot `codex` un komandrindas parametrus, lai norādītu beigu punktu un api atslēgu, taču ar iepriekš minēto komandu OmniRoute parūpēsies par visu jūsu vietā.
 
-Tāda pati palaišana ar vienu komandu darbojas arī citiem CLI, izmantojot universālo palaidēju — `omniroute run <target>` atbalsta `claude`, `codex`, `aider`, `goose`, `opencode`, `qwen` un `gemini` (skatiet [CLI integrācijas](../guides/CLI-INTEGRATIONS.md)).
+Tā pati vienas komandas palaišana darbojas arī citiem CLIs, izmantojot vispārējo palaidēju — `omniroute run <target>` atbalsta `claude`, `codex`, `aider`, `goose`, `opencode`, `qwen` un `gemini` (skatiet [CLI Integrācijas](../guides/CLI-INTEGRATIONS.md) ).
 
-3. Tagad CLI vajadzētu sūtīt pieprasījumus uz OmniRoute.
+3. CLI tagad vajadzētu sūtīt pieprasījumus uz OmniRoute.
 
-### Pārliecinieties, ka jūsu rīks maršrutē pieprasījumus uz OmniRoute
+### Apstipriniet, ka jūsu rīks tiek maršrutēts uz OmniRoute
 
-Pieprasījuma informāciju varat apskatīt, kreisajā sānjoslā noklikšķinot uz [Uzraudzība/žurnāli](http://localhost:20128/dashboard/logs). Atverot ierakstus, varat skatīt detalizētāku informāciju. Turklāt varat redzēt, kādu informāciju nosūta jūsu iecienītais rīks. Tas ir noderīgi mācību un atkļūdošanas nolūkos.
+Detalizētu informāciju par pieprasījumu varat skatīt, kreisajā sānjoslā noklikšķinot [Monitoring/Logs](http://localhost:20128/dashboard/logs). Noklikšķinot, tiek parādīta sīkāka informācija. Kā sānu piezīmi, varat redzēt, kāda informācija tiek nosūtīta no jūsu iecienītākās siksnas. Tas ir noderīgi no izglītības un atkļūdošanas viedokļa.
 
 ---
 
-## Ko darīt tālāk?
+## Kas tālāk?
 
-- **[Auto-Combo ceļvedis](./AUTO-COMBO-GUIDE.md)** — Ļaujiet OmniRoute izvēlēties jums piemērotāko MI
-- **[Pakalpojumu sniedzēju ceļvedis](./PROVIDERS-GUIDE.md)** — Pievienojiet vairāk pakalpojumu sniedzēju (bezmaksas un maksas)
-- **[Bezmaksas līmeņu ceļvedis](./FREE-TIERS-GUIDE.md)** — Iegūstiet bezmaksas MI bez kredītkartes
+- **[Automātiskās kombinēšanas ceļvedis](./AUTO-COMBO-GUIDE.md)** — Ļaujiet OmniRoute izvēlēties jums piemērotāko MI
+- **[Pakalpojumu sniedzēju ceļvedis](./PROVIDERS-GUIDE.md)** — Pievienojiet citus pakalpojumu sniedzējus (bezmaksas un maksas)
+- **[Bezmaksas līmeņu ceļvedis](./FREE-TIERS-GUIDE.md)** — Pārskatiet pakalpojumu sniedzēju noteikumus un bezmaksas līmeņu ierobežojumus
 - **[Problēmu novēršana](../guides/TROUBLESHOOTING.md)** — Novērsiet bieži sastopamas problēmas
 
 ---
 
-## Bieži uzdotie jautājumi
+## Biežāk uzdotie jautājumi
 
-### „Vai man ir nepieciešama API atslēga?”
+### "Vai man ir nepieciešama API atslēga?"
 
-**Nē!** Varat izmantot bezmaksas pakalpojumu sniedzējus (Kiro, OpenCode Free, Pollinations) bez API atslēgas. Vienkārši pievienojiet tos informācijas panelī.
+OmniRoute API atslēga autentificē jūsu rīkus. Ārējo pakalpojumu piekļuves dati ir atkarīgi no pakalpojumu sniedzēja: daži pieprasa API atslēgu vai pieteikšanos kontā. Bezmaksas piekļuve netiek garantēta.
 
-### „Kas ir `auto`?”
+### "Kas ir `auto`?"
 
-`auto` norāda OmniRoute automātiski izvēlēties piemērotāko pakalpojumu sniedzēju katram pieprasījumam. Tas ņem vērā ātrumu, izmaksas, kvalitāti un pieejamību. Plašāku informāciju skatiet [Auto-Combo ceļvedī](./AUTO-COMBO-GUIDE.md).
+`auto` norāda OmniRoute automātiski izvēlēties labāko pakalpojumu sniedzēju katram pieprasījumam. Tas ņem vērā ātrumu, izmaksas, kvalitāti un pieejamību. Plašāku informāciju skatiet [automātiskās kombinēšanas ceļvedī](./AUTO-COMBO-GUIDE.md).
 
-### „Cik tas maksā?”
+### "Cik tas maksā?"
 
-Pats OmniRoute ir **bezmaksas un atvērtā pirmkoda** risinājums. Jūs maksājat tikai par izmantotajiem pakalpojumu sniedzējiem. Daudziem pakalpojumu sniedzējiem ir bezmaksas līmeņi — skatiet [Bezmaksas līmeņu ceļvedi](./FREE-TIERS-GUIDE.md).
+Pats OmniRoute ir **bezmaksas un atvērtā pirmkoda** risinājums. Jūs maksājat tikai par izmantotajiem pakalpojumu sniedzējiem. Daudzi pakalpojumu sniedzēji piedāvā bezmaksas līmeņus — skatiet [bezmaksas līmeņu ceļvedi](./FREE-TIERS-GUIDE.md).
 
-### „Vai varu to izmantot ar Claude Code / Cursor / Copilot?”
+### "Vai varu to izmantot ar Claude Code / Cursor / Copilot?"
 
-**Jā!** OmniRoute darbojas ar jebkuru rīku, kas atbalsta OpenAI formātu. Vienkārši iestatiet bāzes URL uz `http://localhost:20128/v1`. Konkrētas iestatīšanas instrukcijas skatiet [CLI rīku ceļvedī](../reference/CLI-TOOLS.md).
+**Jā!** OmniRoute darbojas ar jebkuru rīku, kas atbalsta OpenAI formātu. Vienkārši iestatiet pamata URL uz `http://localhost:20128/v1`. Konkrētas iestatīšanas instrukcijas skatiet [CLI rīku ceļvedī](../reference/CLI-TOOLS.md).
 
-### „Kas notiek, ja pakalpojumu sniedzējs pārtrauc darboties?”
+### "Kas notiek, ja pakalpojumu sniedzējs pārtrauc darboties?"
 
-OmniRoute automātiski izlaiž nestrādājošos pakalpojumu sniedzējus un izmēģina nākamo. Jums nekas nav jādara. Plašāku informāciju skatiet [Auto-Combo ceļvedī](./AUTO-COMBO-GUIDE.md).
+OmniRoute automātiski izlaiž pakalpojumu sniedzējus, kuru darbība neizdodas, un mēģina nākamo. Jums nekas nav jādara. Plašāku informāciju skatiet [automātiskās kombinēšanas ceļvedī](./AUTO-COMBO-GUIDE.md).
 
 ---
 
 ## Vai nepieciešama palīdzība?
 
-- **[Problēmu novēršana](../guides/TROUBLESHOOTING.md)** — Bieži sastopamas problēmas un to risinājumi
+- **[Problēmu novēršana](../guides/TROUBLESHOOTING.md)** — Biežākās problēmas un to labojumi
 - **[Discord](https://discord.gg/U47eFqAXCn)** — Kopienas atbalsts
-- **[GitHub Issues](https://github.com/diegosouzapw/OmniRoute/issues)** — Ziņojiet par kļūdām
+- **[GitHub problēmas](https://github.com/cheaper-inference/OmniRoute/issues)** — Ziņot par kļūdām

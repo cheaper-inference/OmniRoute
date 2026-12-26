@@ -8,8 +8,9 @@
  */
 import dns from "node:dns";
 import { isIP } from "node:net";
-import { BaseExecutor, type ExecuteInput } from "./base.ts";
+import { BaseExecutor, type ExecuteInput, type ProviderCredentials } from "./base.ts";
 import { sanitizeErrorMessage } from "../utils/error.ts";
+import { findWordPressLoggedInEntry } from "../utils/wordpressSessionKey.ts";
 import {
   OutboundUrlGuardError,
   isPrivateHost,
@@ -19,6 +20,8 @@ import {
 const BASE_URL = "https://veoaifree.com";
 const AJAX_URL = `${BASE_URL}/wp-admin/admin-ajax.php`;
 const TTS_URL = `${BASE_URL}/video/googletts.php`;
+const VEO_LOGIN_HINT =
+  "Add or refresh your veoaifree.com wordpress_logged_in cookie as an optional connection on the veoaifree-web provider page.";
 const USER_AGENT =
   "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/149.0.0.0 Safari/537.36";
 const POLL_INTERVAL_MS = 20_000;
@@ -52,6 +55,92 @@ class VeoArtifactError extends Error {
     this.status = status;
     this.retryable = options?.retryable === true;
   }
+}
+
+function isVeoAiFreeLoginRequired(text: string): boolean {
+  if (!text) return false;
+  const lower = text.toLowerCase();
+  return (
+    lower.includes("login to create") ||
+    lower.includes("log in to create") ||
+    lower.includes("please login") ||
+    lower.includes("please log in")
+  );
+}
+
+function normalizeVeoSessionCookie(rawValue: string, defaultName: string): string {
+  const trimmed = (rawValue || "")
+    .trim()
+    .replace(/^bearer\s+/i, "")
+    .replace(/^cookie:/i, "")
+    .trim();
+  if (!trimmed) return "";
+
+  if (trimmed.startsWith("[") && trimmed.endsWith("]")) {
+    try {
+      const parsed = JSON.parse(trimmed);
+      if (Array.isArray(parsed) && parsed.length > 0) {
+        return parsed
+          .filter(
+            (e): e is { name: string; value: string } =>
+              Boolean(e) &&
+              typeof e === "object" &&
+              typeof (e as { name?: unknown }).name === "string" &&
+              typeof (e as { value?: unknown }).value === "string"
+          )
+          .map((e) => `${e.name}=${e.value}`)
+          .join("; ");
+      }
+    } catch {
+      // Fall through to plain string handling
+    }
+  }
+
+  if (trimmed.includes("=")) return trimmed;
+  return `${defaultName}=${trimmed}`;
+}
+
+function extractWordPressCookie(record: Record<string, unknown>): string | null {
+  if (typeof record.cookie === "string" && record.cookie.trim()) {
+    return normalizeVeoSessionCookie(record.cookie.trim(), "wordpress_logged_in");
+  }
+  const entry = findWordPressLoggedInEntry(record);
+  return entry ? normalizeVeoSessionCookie(entry.value, entry.key) : null;
+}
+
+function parseJsonCookieRecord(raw: string): Record<string, unknown> | null {
+  if (!raw.startsWith("{") || !raw.endsWith("}")) return null;
+  try {
+    const parsed = JSON.parse(raw);
+    return parsed && typeof parsed === "object" ? (parsed as Record<string, unknown>) : null;
+  } catch {
+    return null;
+  }
+}
+
+function extractCookieFromApiKey(rawKey?: string): string {
+  if (!rawKey || typeof rawKey !== "string") return "";
+  const trimmed = rawKey.trim();
+  if (!trimmed) return "";
+
+  const record = parseJsonCookieRecord(trimmed);
+  if (record) {
+    const fromJson = extractWordPressCookie(record);
+    if (fromJson) return fromJson;
+  }
+  return normalizeVeoSessionCookie(trimmed, "wordpress_logged_in");
+}
+
+function resolveVeoAiFreeCookie(credentials?: ProviderCredentials): string {
+  if (!credentials) return "";
+
+  const psd = credentials.providerSpecificData;
+  if (psd && typeof psd === "object") {
+    const fromPsd = extractWordPressCookie(psd as Record<string, unknown>);
+    if (fromPsd) return fromPsd;
+  }
+
+  return extractCookieFromApiKey(credentials.apiKey);
 }
 
 // ————————————————————————— Helpers —————————————————————————
@@ -212,23 +301,49 @@ async function fetchSession(
   return response;
 }
 
+/**
+ * Fetch and read the whole text body under one timeout and the caller's abort signal.
+ * fetchWithTimeout stops guarding once the headers arrive, so a body that stalls after
+ * that would hang on res.text() with nothing left to abort it.
+ */
+async function fetchSessionText(
+  context: VeoSessionContext,
+  url: string,
+  init: RequestInit = {}
+): Promise<{ status: number; ok: boolean; text: string }> {
+  throwIfAborted(context.signal);
+  const timeout = withTimeout(context.signal);
+  try {
+    const res = await fetch(url, { ...init, signal: timeout.signal });
+    updateSessionCookies(context, res);
+    return { status: res.status, ok: res.ok, text: await res.text() };
+  } finally {
+    timeout.cleanup();
+  }
+}
+
 async function fetchNonce(context: VeoSessionContext): Promise<string> {
-  const res = await fetchSession(context, BASE_URL, {
-    headers: buildRequestHeaders(context, { includeCookie: false }),
+  const { text: html } = await fetchSessionText(context, BASE_URL, {
+    headers: buildRequestHeaders(context),
   });
-  const html = await res.text();
   const match = html.match(/nonce":"([a-f0-9]+)"/);
   if (!match) throw new Error("Failed to extract CSRF nonce from veoaifree.com");
   return match[1];
 }
 
+type AjaxResponse = {
+  status: number;
+  ok: boolean;
+  text: string;
+};
+
 async function postAjax(
   context: VeoSessionContext,
   nonce: string,
   params: Record<string, string>
-): Promise<string> {
+): Promise<AjaxResponse> {
   const body = new URLSearchParams({ action: "veo_video_generator", nonce, ...params });
-  const res = await fetchSession(context, AJAX_URL, {
+  return fetchSessionText(context, AJAX_URL, {
     method: "POST",
     headers: buildRequestHeaders(context, {
       contentType: "application/x-www-form-urlencoded",
@@ -236,12 +351,30 @@ async function postAjax(
     }),
     body: body.toString(),
   });
-  return res.text();
 }
 
-function buildSessionContext(signal?: AbortSignal): VeoSessionContext {
+function classifyAjaxFailure(ajax: AjaxResponse, actionLabel: string): Response | null {
+  const trimmed = ajax.text.trim();
+  if (ajax.status === 401 || ajax.status === 403 || trimmed === "-1") {
+    return errResp(
+      `Authentication or CSRF nonce rejected by veoaifree.com while trying to ${actionLabel}`,
+      401,
+      "authentication_required"
+    );
+  }
+  if (!ajax.ok) {
+    return errResp(
+      `veoaifree.com returned HTTP ${ajax.status} while trying to ${actionLabel}`,
+      ajax.status === 429 ? 429 : 502,
+      ajax.status === 429 ? "rate_limit_exceeded" : "upstream_error"
+    );
+  }
+  return null;
+}
+
+function buildSessionContext(signal?: AbortSignal, cookieHeader = ""): VeoSessionContext {
   return {
-    cookieHeader: "",
+    cookieHeader,
     userAgent: USER_AGENT,
     origin: BASE_URL,
     referer: `${BASE_URL}/`,
@@ -269,13 +402,22 @@ async function handleImage(
   prompt: string,
   aspectRatio: string
 ): Promise<Response> {
-  const result = await postAjax(context, nonce, {
+  const ajax = await postAjax(context, nonce, {
     promptIMG: prompt,
     totalVariationsIMG: "1",
     aspectRatioIMG: aspectRatio,
     actionType: "banan-image-generator",
   });
-  const trimmed = result.trim();
+  const ajaxErr = classifyAjaxFailure(ajax, "generate images");
+  if (ajaxErr) return ajaxErr;
+  const trimmed = ajax.text.trim();
+  if (isVeoAiFreeLoginRequired(trimmed)) {
+    return errResp(
+      `Authentication required: login to veoaifree.com to generate images. ${VEO_LOGIN_HINT}`,
+      401,
+      "authentication_required"
+    );
+  }
   if (!trimmed || trimmed === "0" || trimmed.toLowerCase().includes("error")) {
     return errResp("Image generation failed");
   }
@@ -358,11 +500,20 @@ async function handleEnhance(
   nonce: string,
   prompt: string
 ): Promise<Response> {
-  const result = await postAjax(context, nonce, {
+  const ajax = await postAjax(context, nonce, {
     prompt,
     actionType: "main-prompt-generation",
   });
-  const trimmed = result.trim();
+  const ajaxErr = classifyAjaxFailure(ajax, "enhance prompts");
+  if (ajaxErr) return ajaxErr;
+  const trimmed = ajax.text.trim();
+  if (isVeoAiFreeLoginRequired(trimmed)) {
+    return errResp(
+      `Authentication required: login to veoaifree.com to enhance prompts. ${VEO_LOGIN_HINT}`,
+      401,
+      "authentication_required"
+    );
+  }
   if (!trimmed || trimmed === "0") {
     return errResp("Prompt enhancement failed");
   }
@@ -632,58 +783,118 @@ function extractCandidateUrls(value: string): string[] {
     .filter((part) => /^https?:\/\//i.test(part));
 }
 
+export function validateSceneDataResponse(sceneData: string): Response | null {
+  const trimmed = sceneData.trim();
+  if (trimmed === "-1") {
+    return errResp(
+      "Authentication or CSRF nonce rejected by veoaifree.com while trying to generate videos",
+      401,
+      "authentication_required"
+    );
+  }
+  if (isVeoAiFreeLoginRequired(trimmed)) {
+    return errResp(
+      `Authentication required: login to veoaifree.com to generate videos. ${VEO_LOGIN_HINT}`,
+      401,
+      "authentication_required"
+    );
+  }
+  if (
+    trimmed.toLowerCase().includes("rate-limit-exceed") ||
+    trimmed.toLowerCase().includes("rate limit")
+  ) {
+    return errResp("Veo AI Free rate limit exceeded", 429, "rate_limit_exceeded");
+  }
+  if (
+    !trimmed ||
+    trimmed === "0" ||
+    trimmed.toLowerCase().includes("error") ||
+    trimmed.startsWith("<") ||
+    trimmed.includes("</")
+  ) {
+    return errResp("Video generation failed");
+  }
+  return null;
+}
+
+async function processCandidateArtifact(
+  context: VeoSessionContext,
+  candidateUrl: string
+): Promise<Response> {
+  let artifactBuffer: Buffer | null = null;
+  try {
+    artifactBuffer = await downloadArtifactWithAvailabilityWindow(context, candidateUrl);
+    const b64 = artifactBuffer.toString("base64");
+    return jsonResp({
+      created: Math.floor(Date.now() / 1000),
+      data: [{ b64_json: b64, format: "mp4" }],
+    });
+  } catch (error) {
+    if (artifactBuffer) artifactBuffer.fill(0);
+    if (error instanceof VeoArtifactError) {
+      return errResp(error.message, error.status, error.code);
+    }
+    throw error;
+  } finally {
+    if (artifactBuffer) artifactBuffer.fill(0);
+  }
+}
+
+async function pollFinalVideoResults(
+  context: VeoSessionContext,
+  nonce: string,
+  sceneData: string
+): Promise<Response | null> {
+  const ajax = await postAjax(context, nonce, {
+    sceneData,
+    actionType: "final-video-results",
+  });
+  const ajaxErr = classifyAjaxFailure(ajax, "poll video status");
+  if (ajaxErr) return ajaxErr;
+  const trimmed = ajax.text.trim();
+  if (isVeoAiFreeLoginRequired(trimmed)) {
+    return errResp(
+      `Authentication required: login to veoaifree.com to generate videos. ${VEO_LOGIN_HINT}`,
+      401,
+      "authentication_required"
+    );
+  }
+  if (!trimmed || trimmed === "0" || trimmed.toLowerCase().includes("error")) {
+    return null;
+  }
+
+  const urls = extractCandidateUrls(trimmed);
+  if (urls.length === 0) {
+    return null;
+  }
+
+  return processCandidateArtifact(context, urls[0]);
+}
+
 async function handleVideo(
   context: VeoSessionContext,
   nonce: string,
   prompt: string,
   aspectRatio: string
 ): Promise<Response> {
-  const genResult = await postAjax(context, nonce, {
+  const genAjax = await postAjax(context, nonce, {
     prompt,
     totalVariations: "1",
     aspectRatio,
     actionType: "full-video-generate",
   });
-  const sceneData = genResult.trim();
-  if (!sceneData || sceneData === "0" || sceneData.toLowerCase().includes("error")) {
-    return errResp("Video generation failed");
-  }
+  const ajaxErr = classifyAjaxFailure(genAjax, "generate videos");
+  if (ajaxErr) return ajaxErr;
+  const sceneData = genAjax.text.trim();
+  const earlyErr = validateSceneDataResponse(sceneData);
+  if (earlyErr) return earlyErr;
 
   for (let i = 0; i < MAX_POLLS; i++) {
     await waitForPoll(context.signal);
     throwIfAborted(context.signal);
     try {
-      const pollResult = await postAjax(context, nonce, {
-        sceneData,
-        actionType: "final-video-results",
-      });
-      const trimmed = pollResult.trim();
-      if (!trimmed || trimmed === "0" || trimmed.toLowerCase().includes("error")) {
-        continue;
-      }
-
-      const urls = extractCandidateUrls(trimmed);
-      if (urls.length === 0) {
-        continue;
-      }
-
-      let artifactBuffer: Buffer | null = null;
-      try {
-        artifactBuffer = await downloadArtifactWithAvailabilityWindow(context, urls[0]);
-        const b64 = artifactBuffer.toString("base64");
-        return jsonResp({
-          created: Math.floor(Date.now() / 1000),
-          data: [{ b64_json: b64, format: "mp4" }],
-        });
-      } catch (error) {
-        if (artifactBuffer) artifactBuffer.fill(0);
-        if (error instanceof VeoArtifactError) {
-          return errResp(error.message, error.status, error.code);
-        }
-        throw error;
-      } finally {
-        if (artifactBuffer) artifactBuffer.fill(0);
-      }
+      const outcome = await pollFinalVideoResults(context, nonce, sceneData);
+      if (outcome) return outcome;
     } catch (error) {
       if (error instanceof VeoArtifactError) {
         return errResp(error.message, error.status, error.code);
@@ -737,7 +948,8 @@ export class VeoAIFreeWebExecutor extends BaseExecutor {
       return { response: resp, url: TTS_URL, headers: {}, transformedBody: { intent, model } };
     }
 
-    const context = buildSessionContext(input.signal || undefined);
+    const cookieHeader = resolveVeoAiFreeCookie(input.credentials);
+    const context = buildSessionContext(input.signal || undefined, cookieHeader);
 
     let nonce: string;
     try {

@@ -9,8 +9,13 @@ import React, { act } from "react";
 import { createRoot } from "react-dom/client";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
+// The shared Modal is a kit Dialog (Radix) since KEA-7886: its content is portaled to
+// document.body, so queries start there (the container is a child of body).
+
 vi.mock("next-intl", () => ({
   useTranslations: () => (key: string) => key,
+  // The NumberInput adapter reads the app locale for its decimal separator.
+  useLocale: () => "en",
 }));
 
 const { default: QuotaCutoffModal } =
@@ -65,7 +70,7 @@ describe("QuotaCutoffModal draft lifetime (#7889)", () => {
       root.render(<QuotaCutoffModal {...props("connection-a", 2)} />);
     });
 
-    const input = container.querySelector<HTMLInputElement>('input[type="number"]')!;
+    const input = document.body.querySelector<HTMLInputElement>('[role="dialog"] input')!;
     expect(input.value).toBe("2");
     setInputValue(input, "10");
     expect(input.value).toBe("10");

@@ -1,3 +1,4 @@
+import { parseBase64DataUrl, stripBase64Whitespace } from "@omniroute/open-sse/utils/dataUrl";
 import { detectMediaParts, type MediaPart } from "@omniroute/open-sse/utils/mediaParts";
 
 import { fetchRemoteMedia, type RemoteMediaFetchResult } from "@/shared/network/remoteImageFetch";
@@ -103,6 +104,7 @@ export interface VideoPart {
   audioTranscript?: unknown;
   contactSheet?: boolean;
   audioTranscription?: boolean;
+  drilldown?: boolean;
 }
 
 /**
@@ -171,6 +173,7 @@ export function extractVideoParts(body: VideoRequestBody): VideoPart[] {
         (object) => object.contactSheet !== undefined
       )?.contactSheet;
       const audioTranscription = objects.some((object) => object.audioTranscription === true);
+      const drilldown = objects.some((object) => object.drilldown === true);
       return {
         container,
         ...(startSeconds === undefined && endSeconds === undefined
@@ -184,6 +187,7 @@ export function extractVideoParts(body: VideoRequestBody): VideoPart[] {
         ...(audioTranscript === undefined ? {} : { audioTranscript }),
         ...(contactSheet === undefined ? {} : { contactSheet: contactSheet === true }),
         ...(audioTranscription ? { audioTranscription: true } : {}),
+        ...(drilldown ? { drilldown: true } : {}),
       };
     });
 }
@@ -264,6 +268,7 @@ export interface DescribedVideo {
   transcriptCues?: VideoTranscriptCue[];
   contactSheetUsed?: boolean;
   fusion?: VideoFusionTelemetry;
+  drilldown?: { handle: string; expiresAt: number };
 }
 
 export interface VideoCaptionFrame {
@@ -291,15 +296,20 @@ export const VIDEO_DEDUP_MAX_CANDIDATE_FRAMES = 16;
  * Expand a final caption budget into the bounded pool evaluated by visual deduplication.
  *
  * @param frameCount - Requested number of frames that may reach captioning.
- * @returns One candidate for a one-frame budget, otherwise twice the budget capped at 16.
+ * Structural sampling allocates the final budget across scene intervals itself; doubling
+ * that allocation and uniformly thinning it later can discard the short events it selected.
+ * @returns The final budget for segment-aware sampling, otherwise a bounded doubled pool.
  */
-export function resolveVideoDedupCandidateFrameCount(frameCount: number): number {
+export function resolveVideoDedupCandidateFrameCount(
+  frameCount: number,
+  samplingPolicy: VideoSamplingPolicy = "uniform"
+): number {
   const normalizedFrameCount = Number.isFinite(frameCount) ? Math.floor(frameCount) : 1;
   const finalFrameCount = Math.max(
     1,
     Math.min(VIDEO_DEDUP_MAX_CANDIDATE_FRAMES, normalizedFrameCount)
   );
-  if (finalFrameCount === 1) return 1;
+  if (finalFrameCount === 1 || samplingPolicy === "segment_aware") return finalFrameCount;
   return Math.min(VIDEO_DEDUP_MAX_CANDIDATE_FRAMES, finalFrameCount * 2);
 }
 
@@ -399,13 +409,60 @@ export async function deduplicateVideoFrames(
   return { dropped, frames: capped };
 }
 
+function isBase64AlphabetChar(code: number): boolean {
+  return (
+    (code >= 0x41 && code <= 0x5a) || // A-Z
+    (code >= 0x61 && code <= 0x7a) || // a-z
+    (code >= 0x30 && code <= 0x39) || // 0-9
+    code === 0x2b || // +
+    code === 0x2f // /
+  );
+}
+
+function isWhitespaceChar(str: string, index: number, code: number): boolean {
+  return (
+    code === 0x20 ||
+    (code >= 0x09 && code <= 0x0d) ||
+    code === 0xa0 ||
+    code === 0xfeff ||
+    (code > 0x7f && /\s/.test(str[index]))
+  );
+}
+
+function isBase64PayloadCharset(payload: string): boolean {
+  if (payload.length === 0) return false;
+  for (let i = 0; i < payload.length; i++) {
+    const code = payload.charCodeAt(i);
+    if (
+      !isBase64AlphabetChar(code) &&
+      code !== 0x3d && // =
+      !isWhitespaceChar(payload, i, code)
+    ) {
+      return false;
+    }
+  }
+  return true;
+}
+
+function isValidPaddedBase64(normalized: string): boolean {
+  const len = normalized.length;
+  if (len === 0 || len % 4 !== 0) return false;
+  let bodyEnd = len;
+  if (normalized.charCodeAt(bodyEnd - 1) === 0x3d) {
+    bodyEnd--;
+    if (bodyEnd > 0 && normalized.charCodeAt(bodyEnd - 1) === 0x3d) {
+      bodyEnd--;
+    }
+  }
+  for (let i = 0; i < bodyEnd; i++) {
+    if (!isBase64AlphabetChar(normalized.charCodeAt(i))) return false;
+  }
+  return true;
+}
+
 function normalizeBase64(base64: string): string {
-  const normalized = base64.replace(/\s/g, "");
-  if (
-    normalized.length === 0 ||
-    normalized.length % 4 !== 0 ||
-    !/^[A-Za-z0-9+/]*={0,2}$/.test(normalized)
-  ) {
+  const normalized = stripBase64Whitespace(base64);
+  if (!isValidPaddedBase64(normalized)) {
     throw new Error("Video data URI contains invalid base64");
   }
   return normalized;
@@ -425,9 +482,10 @@ export function decodeVideoDataUri(
   maxBytes = VIDEO_BRIDGE_INLINE_MAX_BYTES,
   decode: (base64: string) => Buffer = (base64) => Buffer.from(base64, "base64")
 ): Buffer | null {
-  const match = /^data:video\/[A-Za-z0-9.+-]+;base64,([A-Za-z0-9+/=\s]+)$/i.exec(ref);
-  if (!match) return null;
-  const normalized = normalizeBase64(match[1]);
+  const parsed = parseBase64DataUrl(ref, { caseInsensitive: true });
+  if (!parsed || !/^video\/[A-Za-z0-9.+-]+$/i.test(parsed.mediaType)) return null;
+  if (!isBase64PayloadCharset(parsed.data)) return null;
+  const normalized = normalizeBase64(parsed.data);
   const estimatedBytes = estimateNormalizedBase64Bytes(normalized);
   if (estimatedBytes > maxBytes) {
     throw new Error("Inline video exceeds the maximum size");
@@ -508,7 +566,10 @@ export function composeVideoFramePrompt(
 // bypass it.
 export const VIDEO_TRANSCRIPT_REDACTION_PLACEHOLDER = "[redacted-video-transcript]";
 
-function formatTranscriptCue(cue: VideoTranscriptCue, options?: { redact?: boolean }): string {
+export function formatTranscriptCue(
+  cue: VideoTranscriptCue,
+  options?: { redact?: boolean }
+): string {
   const text = options?.redact ? VIDEO_TRANSCRIPT_REDACTION_PLACEHOLDER : cue.text;
   return `transcript[source=${cue.source};confidence=${cue.confidence.toFixed(2)};interval=${formatVideoTimestamp(cue.startSeconds)}-${formatVideoTimestamp(cue.endSeconds)}] ${text}`;
 }
@@ -539,7 +600,10 @@ export async function describeVideoPart(
     if (signal.aborted) throw new Error("Video Bridge processing timed out or was aborted");
     if (bytes.byteLength > maxBytes) throw new Error("Video exceeds the maximum size");
     const extractFrames = deps.extractFrames ?? extractVideoFramesViaBroker;
-    const candidateFrameCount = resolveVideoDedupCandidateFrameCount(options.frameCount);
+    const candidateFrameCount = resolveVideoDedupCandidateFrameCount(
+      options.frameCount,
+      options.samplingPolicy
+    );
     const extracted = await extractFrames(bytes, {
       focusWindow: options.focusWindow,
       frameCount: candidateFrameCount,
@@ -642,13 +706,12 @@ export async function describeVideoPart(
           normalizedFusionTranscriptCues = normalizeVideoTranscript(
             deps.serverAudioTranscript ?? part.audioTranscript,
             extracted.durationSeconds,
-            // Structural trust seam: whatever the caller supplies in the
-            // dedicated audioTranscript field is always labeled "audio-bridge"
-            // by this fusion channel, regardless of any per-cue `source` the
-            // caller declared. This is not an authenticity claim about the
-            // caller's own transcription — only that it arrived through the
-            // audio-bridge fusion field rather than the generic transcript.
-            { trustedSource: "audio-bridge", focusWindow }
+            // A request-body field cannot establish server provenance. Only
+            // the code-owned STT dependency may mint the audio-bridge label.
+            {
+              trustedSource: deps.serverAudioTranscript !== undefined ? "audio-bridge" : "client",
+              focusWindow,
+            }
           );
           return {
             observations: normalizedFusionTranscriptCues.map((cue) => ({

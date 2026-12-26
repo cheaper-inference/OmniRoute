@@ -12,6 +12,13 @@ import { HTTP_STATUS } from "@omniroute/open-sse/config/constants.ts";
 import * as log from "@/sse/utils/logger";
 import { toJsonErrorPayload } from "@/shared/utils/upstreamError";
 import { enforceApiKeyPolicy } from "@/shared/utils/apiKeyPolicy";
+import { runWithCallLogApiKeyContext } from "@/lib/usage/callLogApiKeyContext";
+import { recordSpecialtyRequestUsage } from "@/lib/usage/specialtyRequestAccounting";
+import {
+  keyAdmitsKeylessProviders,
+  resolveKeyConnectionScope,
+  withoutKeyScopeBlocked,
+} from "@/sse/services/keyConnectionScope";
 import {
   formatValidationMessage,
   isValidationFailure,
@@ -88,7 +95,8 @@ function buildDomainFilter(domains?: string[]): string[] | undefined {
  * adapter only needs "cheapest available, else free no-key fallback".
  */
 async function resolveAlphaSearchProvider(
-  blockedProviders: string[]
+  blockedProviders: string[],
+  allowedConnections: string[] | null
 ): Promise<{ providerConfig: SearchProviderConfig; credentials: Record<string, any> } | null> {
   let providerConfig = selectProvider(undefined, "web");
   if (providerConfig && isProviderBlockedByIdOrAlias(providerConfig.id, blockedProviders)) {
@@ -96,8 +104,16 @@ async function resolveAlphaSearchProvider(
   }
 
   if (providerConfig) {
-    const credentials = await getProviderCredentialsWithQuotaPreflight(providerConfig.id).catch(
-      () => null
+    // GHSA-3w2r: bounded by the caller key's connection scope; a provider whose
+    // connections are all outside it counts as unconfigured.
+    const credentials = withoutKeyScopeBlocked(
+      await getProviderCredentialsWithQuotaPreflight(
+        providerConfig.id,
+        null,
+        allowedConnections,
+        null,
+        { serviceKind: "webSearch" }
+      ).catch(() => null)
     );
     if (credentials && !isAllRateLimitedCredentials(credentials)) {
       return { providerConfig, credentials };
@@ -106,8 +122,14 @@ async function resolveAlphaSearchProvider(
 
   // Last resort: free, no-key DuckDuckGo search — same free fallback /v1/search
   // promotes when no credentialed provider is configured.
+  // GHSA-3w2r: the keyless fallback sends the query to a party the key's
+  // connection allowlist did not approve — only when it names `noauth`.
   const fallback = getSearchProvider("duckduckgo-free");
-  if (fallback && !isProviderBlockedByIdOrAlias(fallback.id, blockedProviders)) {
+  if (
+    fallback &&
+    keyAdmitsKeylessProviders(allowedConnections) &&
+    !isProviderBlockedByIdOrAlias(fallback.id, blockedProviders)
+  ) {
     return { providerConfig: fallback, credentials: {} };
   }
 
@@ -153,6 +175,8 @@ async function postHandler(request: Request) {
 
   const policy = await enforceApiKeyPolicy(request, "search");
   if (policy.rejection) return policy.rejection;
+  const scope = await resolveKeyConnectionScope(policy.apiKeyInfo);
+  if (scope.rejection) return scope.rejection;
 
   const commands = body.commands || {};
   for (const key of UNSUPPORTED_COMMAND_KEYS) {
@@ -176,7 +200,7 @@ async function postHandler(request: Request) {
   const settings = await getSettings().catch(() => ({}) as any);
   const blockedProviders = settings?.blockedProviders || [];
 
-  const target = await resolveAlphaSearchProvider(blockedProviders);
+  const target = await resolveAlphaSearchProvider(blockedProviders, scope.allowedConnections);
   if (!target) {
     return jsonError(
       HTTP_STATUS.BAD_REQUEST,
@@ -184,6 +208,11 @@ async function postHandler(request: Request) {
     );
   }
   const { providerConfig, credentials } = target;
+  const identity = {
+    apiKeyId: policy.apiKeyInfo?.id ?? null,
+    apiKeyName: policy.apiKeyInfo?.name ?? null,
+    connectionId: credentials.connectionId,
+  };
 
   const maxResults = Math.min(
     RESPONSE_LENGTH_MAX_RESULTS[body.response_length || "medium"],
@@ -196,17 +225,20 @@ async function postHandler(request: Request) {
     let searchCostUsd = 0;
 
     for (const item of searchQueries) {
-      const result = await handleSearch({
-        query: item.q,
-        provider: providerConfig.id,
-        maxResults,
-        searchType: "web",
-        timeRange: recencyToTimeRange(item.recency),
-        domainFilter: buildDomainFilter(item.domains),
-        credentials,
-        log,
-        apiKeyId: policy.apiKeyInfo?.id || undefined,
-      });
+      const startTime = Date.now();
+      const result = await runWithCallLogApiKeyContext(identity, () =>
+        handleSearch({
+          query: item.q,
+          provider: providerConfig.id,
+          maxResults,
+          searchType: "web",
+          timeRange: recencyToTimeRange(item.recency),
+          domainFilter: buildDomainFilter(item.domains),
+          credentials,
+          log,
+          apiKeyId: identity.apiKeyId ?? undefined,
+        })
+      );
 
       if (!result.success) {
         throw new AlphaSearchError(result.error || "Search failed", result.status || 502);
@@ -225,6 +257,16 @@ async function postHandler(request: Request) {
           `Cost recording failed: ${e instanceof Error ? e.message : String(e)}`
         );
       }
+      await recordSpecialtyRequestUsage({
+        ...identity,
+        endpoint: "/v1/alpha/search",
+        provider: data.provider,
+        model: data.provider,
+        startTime,
+        calculatedCostUsd: data.usage?.search_cost_usd ?? null,
+        billingUnit: "query",
+        billingQuantity: data.usage?.queries_used,
+      });
       for (const r of data.results) {
         allResults.push({ title: r.title, url: r.url, snippet: r.snippet });
       }

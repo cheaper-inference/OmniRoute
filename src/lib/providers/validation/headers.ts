@@ -1,6 +1,7 @@
 // Request-header builders + custom-UA handling + a direct (proxy-bypassing) HTTPS helper, extracted
 // from validation.ts (god-file decomposition). Pure header construction except directHttpsRequest,
 // which delegates to safeOutboundFetch with bypassProxyPatch. Behavior is byte-identical.
+import { isForbiddenCustomHeaderName } from "@/shared/constants/upstreamHeaders";
 import { safeOutboundFetch } from "@/shared/network/safeOutboundFetch";
 import { getProviderValidationGuard } from "@/shared/network/outboundUrlGuardPolicy";
 
@@ -48,10 +49,11 @@ export function withCustomUserAgent(init: RequestInit, providerSpecificData: any
  * (local-first default = "block-metadata": allow LAN/localhost providers but
  * reject 169.254.169.254 / link-local IMDS; power users can opt fully out via
  * `OMNIROUTE_ALLOW_PRIVATE_PROVIDER_URLS`). `applyUrlGuard` only checks the
- * INITIAL url, so `allowRedirect: false` is required too — otherwise a provider
- * could 3xx-redirect the probe to metadata past the guard. Validation targets
- * are concrete API endpoints (/models, /chat/completions, /v1/messages) that
- * return direct JSON, so blocking redirects loses no legitimate provider.
+ * INITIAL url, so `allowRedirect: false` and `pinDns: true` are required too —
+ * otherwise a provider could 3xx-redirect or DNS-rebind the probe to metadata
+ * past the guard. Validation targets are concrete API endpoints (/models,
+ * /chat/completions, /v1/messages) that return direct JSON, so blocking
+ * redirects and pinning DNS loses no legitimate provider.
  */
 export function directHttpsRequest(
   url: string,
@@ -66,6 +68,7 @@ export function directHttpsRequest(
     bypassProxyPatch: true,
     allowRedirect: false,
     guard: getProviderValidationGuard(),
+    pinDns: true,
     retry: false,
   }).then(async (response) => ({
     status: response.status,
@@ -131,4 +134,32 @@ export function buildTokenHeaders(apiKey: string, providerSpecificData: any = {}
   }
 
   return applyCustomUserAgent(headers, providerSpecificData);
+}
+
+/**
+ * Add the connection's `providerSpecificData.customHeaders` the way the chat path does
+ * (open-sse/handlers/chatCore/upstreamExecuteHeaders.ts): auth and hop-by-hop names are
+ * skipped, CR/LF/NUL is dropped, and a header already set is never replaced.
+ */
+export function mergeConnectionCustomHeaders(
+  headers: Record<string, string>,
+  providerSpecificData: unknown
+): Record<string, string> {
+  const customHeaders =
+    providerSpecificData && typeof providerSpecificData === "object"
+      ? (providerSpecificData as { customHeaders?: unknown }).customHeaders
+      : undefined;
+  if (!customHeaders || typeof customHeaders !== "object" || Array.isArray(customHeaders)) {
+    return headers;
+  }
+  for (const [name, value] of Object.entries(customHeaders as Record<string, unknown>)) {
+    const trimmed = name.trim();
+    if (!trimmed || typeof value !== "string") continue;
+    if (isForbiddenCustomHeaderName(trimmed)) continue;
+    if (/[\r\n\0]/.test(trimmed) || /[\r\n\0]/.test(value)) continue;
+    const lower = trimmed.toLowerCase();
+    if (Object.keys(headers).some((existing) => existing.toLowerCase() === lower)) continue;
+    headers[trimmed] = value;
+  }
+  return headers;
 }

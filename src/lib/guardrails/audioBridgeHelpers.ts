@@ -1,6 +1,7 @@
 import { randomUUID } from "node:crypto";
 
 import { AUDIO_TRANSCRIPTION_PROVIDERS } from "@omniroute/open-sse/config/audioRegistry.ts";
+import { parseBase64DataUrl } from "@omniroute/open-sse/utils/dataUrl";
 import { detectMediaParts } from "@omniroute/open-sse/utils/mediaParts";
 
 import { getRuntimePorts } from "@/lib/runtime/ports";
@@ -8,6 +9,8 @@ import { fetchRemoteImage } from "@/shared/network/remoteImageFetch";
 import { resolveSelfLoopBearer } from "@/shared/middleware/chatBodyAdmission";
 
 import { hasUsableCredentialsForModel } from "./visionBridgeCredentials";
+import { SELF_LOOP_KEY_ID_HEADER } from "./visionBridgeHelpers";
+import type { VisionBridgeKeyScope } from "./visionBridgeKeyScope";
 
 export type AudioCredentialCheck = (model: string) => Promise<boolean | null>;
 
@@ -23,6 +26,11 @@ export interface AudioTranscriptionConfig {
   model: string;
   signal?: AbortSignal;
   timeoutMs: number;
+  /**
+   * Caller API-key scope. The transcription self-loop carries the key id so the
+   * receiving route applies that key's connection/model policy (GHSA-3w2r).
+   */
+  keyScope?: Pick<VisionBridgeKeyScope, "apiKeyId">;
 }
 
 export interface AudioTranscriptionSegment {
@@ -154,6 +162,7 @@ export function replaceAudioParts<TBody extends { messages?: AudioMessage[] }>(
 function listTranscriptionModels(): string[] {
   const models: string[] = [];
   for (const [providerId, provider] of Object.entries(AUDIO_TRANSCRIPTION_PROVIDERS)) {
+    if (provider.autoSelect === false) continue;
     for (const model of provider.models) {
       models.push(model.id.startsWith(`${providerId}/`) ? model.id : `${providerId}/${model.id}`);
     }
@@ -184,9 +193,9 @@ async function resolveAudioBytes(
   deps: AudioTranscriptionDependencies,
   signal: AbortSignal
 ): Promise<{ bytes: Buffer; mime?: string }> {
-  const dataUri = /^data:([^;,]+);base64,(.+)$/is.exec(part.ref);
+  const dataUri = parseBase64DataUrl(part.ref, { caseInsensitive: true });
   if (dataUri) {
-    return { bytes: Buffer.from(dataUri[2], "base64"), mime: dataUri[1].toLowerCase() };
+    return { bytes: Buffer.from(dataUri.data, "base64"), mime: dataUri.mediaType.toLowerCase() };
   }
   if (/^https?:\/\//i.test(part.ref)) {
     const fetchRemote =
@@ -287,18 +296,17 @@ async function sendAudioTranscriptionRequest(
 
     const port = (deps.getPort ?? (() => getRuntimePorts().port))();
     const bearer = (deps.getBearer ?? resolveSelfLoopBearer)();
+    const headers: Record<string, string> = {
+      Accept: "application/json",
+      Authorization: `Bearer ${bearer}`,
+      "Content-Type": `multipart/form-data; boundary=${boundary}`,
+    };
+    // Scope the sub-request to the caller's key: honored only alongside the
+    // self-loop bearer, so it can only narrow access (see enforceApiKeyPolicy).
+    if (config.keyScope) headers[SELF_LOOP_KEY_ID_HEADER] = config.keyScope.apiKeyId;
     const response = await (deps.fetchImpl ?? fetch)(
       `http://localhost:${port}/v1/audio/transcriptions`,
-      {
-        method: "POST",
-        signal,
-        headers: {
-          Accept: "application/json",
-          Authorization: `Bearer ${bearer}`,
-          "Content-Type": `multipart/form-data; boundary=${boundary}`,
-        },
-        body: multipartBody,
-      }
+      { method: "POST", signal, headers, body: multipartBody }
     );
     if (!response.ok) {
       throw new Error(`Audio transcription failed (${response.status})`);

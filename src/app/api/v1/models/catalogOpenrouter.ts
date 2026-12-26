@@ -16,6 +16,8 @@ export function normalizeOpenRouterModalities(value: unknown): string[] {
 }
 
 export function getOpenRouterModelType(inputModalities: string[], outputModalities: string[]) {
+  // System One decisions models (served by /v1/systemone, not chat).
+  if (outputModalities.includes("decisions")) return "decisions";
   if (outputModalities.includes("image")) return "image";
   if (outputModalities.includes("audio")) return "audio";
   if (outputModalities.includes("video")) return "video";
@@ -45,7 +47,9 @@ export function getOpenRouterDisplayName(model: {
   pricing?: { prompt?: string; completion?: string };
 }) {
   const name = model.name || model.id || "OpenRouter model";
-  return isOpenRouterFreeModel(model) && !/\bgr[aá]tis\b/i.test(name) ? `${name} (Grátis)` : name;
+  return isOpenRouterFreeModel(model) && !/\b(?:gr[aá]tis|free)\b/i.test(name)
+    ? `${name} (Free)`
+    : name;
 }
 
 export function openRouterCapabilityEntry(
@@ -65,8 +69,9 @@ export function openRouterCapabilityEntry(
     attachment: null,
     structured_output: capabilities.structured_output === true,
     temperature: null,
-    modalities_input: JSON.stringify(inputModalities),
-    modalities_output: JSON.stringify(outputModalities),
+    // Modalities are sets: order and duplicates must not invalidate stored capabilities.
+    modalities_input: JSON.stringify([...new Set(inputModalities)].sort()),
+    modalities_output: JSON.stringify([...new Set(outputModalities)].sort()),
     knowledge_cutoff: null,
     release_date: null,
     last_updated: null,

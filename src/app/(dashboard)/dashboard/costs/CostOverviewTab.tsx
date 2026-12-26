@@ -3,8 +3,30 @@
 import { useEffect, useMemo, useState } from "react";
 import { useSearchParams } from "next/navigation";
 import { useLocale, useTranslations } from "next-intl";
+import { useDisplayTimeZone } from "@/shared/hooks/useDisplayTimeZone";
+import { dateKeyInTimeZone } from "@/shared/utils/displayTimeZone";
 import { useProviderNodeMap, resolveProviderName } from "@/lib/display/useProviderNodeMap";
-import { Card, EmptyState, SegmentedControl, CardSkeleton } from "@/shared/components";
+import { SortableTableHead } from "@omniroute/ui-kit/data-table-shell";
+import { MetricCard } from "@omniroute/ui-kit/metric-card";
+import { PageHeader } from "@omniroute/ui-kit/page-header";
+import { Progress } from "@omniroute/ui-kit/progress";
+import type { StatProps } from "@omniroute/ui-kit/stat";
+
+import {
+  Table,
+  TableBody,
+  TableCell,
+  TableHead,
+  TableHeader,
+  TableRow,
+} from "@omniroute/ui-kit/table";
+import { EmptyState, SegmentedControl, CardSkeleton } from "@/shared/components";
+import Card from "@/shared/components/Card";
+import Badge from "@/shared/components/Badge";
+import Button from "@/shared/components/Button";
+import Input from "@/shared/components/Input";
+import Icon from "@/shared/components/Icon";
+import { ActivityCalendar } from "@/shared/components/analytics/ActivityCalendar";
 import {
   getServiceTierDisplayLabel,
   type TranslationFn as CostTranslationFn,
@@ -39,7 +61,6 @@ import {
   type CostRange,
 } from "./costExplorerParams";
 import { ApiKeyUsageLimitCard } from "./components/ApiKeyUsageLimitCard";
-import { MetricCard } from "./components/MetricCard";
 import { TopListCard } from "./components/TopListCard";
 import { useApiKeyUsageLimits } from "./useApiKeyUsageLimits";
 
@@ -113,6 +134,7 @@ interface UsageAnalyticsServiceTierRow {
 
 interface UsageAnalyticsPayload {
   summary: UsageAnalyticsSummary;
+  hasUtcRollups?: boolean;
   byProvider: UsageAnalyticsProviderRow[];
   byModel: UsageAnalyticsModelRow[];
   byApiKey: UsageAnalyticsApiKeyRow[];
@@ -148,17 +170,6 @@ const EXPLORER_GROUP_OPTIONS: Array<{
   { value: "serviceTier", labelKey: "groupServiceTier" },
 ];
 
-const CHART_COLORS = [
-  "#10b981",
-  "#06b6d4",
-  "#f59e0b",
-  "#8b5cf6",
-  "#ef4444",
-  "#14b8a6",
-  "#6366f1",
-  "#ec4899",
-];
-
 const SHORT_WEEKDAY_INDEX: Record<string, number> = {
   Sun: 0,
   Mon: 1,
@@ -186,29 +197,60 @@ export function createCurrencyFormatter(locale: string) {
   });
 }
 
-function formatCurrencyCost(locale: string, value: number): string {
+/** USD with 6 / 4 / 2 fraction digits below $0.01 / $1 / above; 0 and non-finite are $0.00. */
+function currencyCostFormatOptions(value: number): Intl.NumberFormatOptions {
   const numericValue = Number(value || 0);
-  if (!Number.isFinite(numericValue) || numericValue === 0) {
-    return new Intl.NumberFormat(locale, {
-      style: "currency",
-      currency: "USD",
-      minimumFractionDigits: 2,
-      maximumFractionDigits: 2,
-    }).format(0);
-  }
-
-  const absValue = Math.abs(numericValue);
-  const fractionDigits = absValue < 0.01 ? 6 : absValue < 1 ? 4 : 2;
-  return new Intl.NumberFormat(locale, {
+  const absValue = Number.isFinite(numericValue) ? Math.abs(numericValue) : 0;
+  const fractionDigits = absValue === 0 ? 2 : absValue < 0.01 ? 6 : absValue < 1 ? 4 : 2;
+  return {
     style: "currency",
     currency: "USD",
     minimumFractionDigits: fractionDigits,
     maximumFractionDigits: fractionDigits,
-  }).format(numericValue);
+  };
 }
 
+function formatCurrencyCost(locale: string, value: number): string {
+  const numericValue = Number(value || 0);
+  return new Intl.NumberFormat(locale, currencyCostFormatOptions(numericValue)).format(
+    Number.isFinite(numericValue) ? numericValue : 0
+  );
+}
+
+/**
+ * Kit `Stat` for a spend headline: the kit formats the number with the same precision rules as
+ * `formatCurrencyCost`, and the value keeps its chart colour through the token's text-safe ink.
+ */
+function spendStat(
+  locale: string,
+  label: string,
+  value: number,
+  inkClass: string,
+  hint?: string
+): StatProps {
+  const numericValue = Number(value || 0);
+  const safeValue = Number.isFinite(numericValue) ? numericValue : 0;
+  return {
+    label,
+    labelVariant: "eyebrow",
+    value: safeValue,
+    format: "currency",
+    currency: "USD",
+    locale,
+    numberFormatOptions: currencyCostFormatOptions(safeValue),
+    hint,
+    className: inkClass,
+  };
+}
+
+// A text cell that starts with = + - @ (after any spaces) or with a tab or carriage return runs as a
+// formula in a spreadsheet. Model and key names come from clients, so a leading quote makes them text.
+// Values passed as numbers are never changed.
+const CSV_FORMULA_START = /^(?:[\t\r]|\s*[=+\-@])/;
+
 function csvCell(value: string | number): string {
-  const text = String(value);
+  let text = String(value);
+  if (typeof value === "string" && CSV_FORMULA_START.test(text)) text = `'${text}`;
   return /[",\n]/.test(text) ? `"${text.replace(/"/g, '""')}"` : text;
 }
 
@@ -322,7 +364,9 @@ function downloadFile(content: string, filename: string, mimeType: string) {
 
 export default function CostOverviewTab() {
   const t = useTranslations("costs");
+  const tc = useTranslations("common");
   const locale = useLocale();
+  const timeZone = useDisplayTimeZone();
   const nodeMap = useProviderNodeMap();
   const searchParams = useSearchParams();
   const apiKeyIdsParam = searchParams.get("apiKeyIds");
@@ -362,6 +406,7 @@ export default function CostOverviewTab() {
         setSummaryLoading(true);
         const params = new URLSearchParams({
           range,
+          timeZone,
           presets: "1d,7d,30d",
           includeFlatRateEstimates: "true",
         });
@@ -397,7 +442,7 @@ export default function CostOverviewTab() {
     return () => {
       active = false;
     };
-  }, [apiKeyFilter, range, t]);
+  }, [apiKeyFilter, range, t, timeZone]);
 
   const selectedRangeLabel = t(
     RANGE_OPTIONS.find((option) => option.value === range)?.labelKey || "range30d"
@@ -455,9 +500,10 @@ export default function CostOverviewTab() {
     recentDays.length > 0
       ? recentDays.reduce((sum, day) => sum + (day.cost || 0), 0) / recentDays.length
       : 0;
-  const today = new Date();
+  const today = new Date(`${dateKeyInTimeZone(new Date(), timeZone)}T00:00:00Z`);
   const daysRemainingInMonth =
-    new Date(today.getFullYear(), today.getMonth() + 1, 0).getDate() - today.getDate();
+    new Date(Date.UTC(today.getUTCFullYear(), today.getUTCMonth() + 1, 0)).getUTCDate() -
+    today.getUTCDate();
   const projectedMonthEnd =
     (presetCosts["30d"] || summary.totalCost) + avgDailyCost * daysRemainingInMonth;
   const trendLength = dailyTrend.length;
@@ -509,37 +555,38 @@ export default function CostOverviewTab() {
 
   return (
     <div className="flex flex-col gap-6">
-      <Card className="p-6">
-        <div className="flex flex-col gap-4 lg:flex-row lg:items-end lg:justify-between">
-          <div>
-            <h2 className="text-xl font-bold text-text-main">{t("overviewTitle")}</h2>
-            <p className="text-sm text-text-muted mt-1">{t("overviewDescription")}</p>
-          </div>
+      <PageHeader
+        compact
+        title={t("overviewTitle")}
+        description={t("overviewDescription")}
+        actions={
           <div className="flex flex-wrap items-center gap-3">
             {summary.streak > 0 && (
-              <div className="flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-amber-500/10 border border-amber-500/20">
-                <span className="material-symbols-outlined text-amber-400 text-sm">
-                  local_fire_department
-                </span>
-                <span className="text-sm font-semibold text-amber-400">{summary.streak}</span>
-                <span className="text-xs text-amber-400/70">{t("dayStreak")}</span>
-              </div>
+              <Badge variant="warning" icon={<Icon name="local_fire_department" size={14} />}>
+                <span className="font-semibold">{summary.streak}</span>
+                <span className="opacity-80">{t("dayStreak")}</span>
+              </Badge>
             )}
             {analytics && summary.totalCost > 0 && (
               <div className="flex items-center gap-1">
-                <button
+                <Button
+                  variant="outline"
+                  size="sm"
+                  icon="download"
                   onClick={() => {
                     const csv = generateCSV(analytics, locale);
                     const dateStr = new Date().toISOString().slice(0, 10);
                     downloadFile(csv, `omniroute-costs-${range}-${dateStr}.csv`, "text/csv");
                   }}
-                  className="flex items-center gap-1 px-2.5 py-1.5 text-xs text-text-muted hover:text-text-main hover:bg-surface/50 rounded-lg border border-border/30 transition-colors"
                   title={t("exportCSV")}
+                  aria-label={t("exportCSV")}
                 >
-                  <span className="material-symbols-outlined text-sm">download</span>
                   CSV
-                </button>
-                <button
+                </Button>
+                <Button
+                  variant="outline"
+                  size="sm"
+                  icon="download"
                   onClick={() => {
                     const json = generateJSON(analytics);
                     const dateStr = new Date().toISOString().slice(0, 10);
@@ -549,15 +596,16 @@ export default function CostOverviewTab() {
                       "application/json"
                     );
                   }}
-                  className="flex items-center gap-1 px-2.5 py-1.5 text-xs text-text-muted hover:text-text-main hover:bg-surface/50 rounded-lg border border-border/30 transition-colors"
                   title={t("exportJSON")}
+                  aria-label={t("exportJSON")}
                 >
-                  <span className="material-symbols-outlined text-sm">download</span>
                   JSON
-                </button>
+                </Button>
               </div>
             )}
             <SegmentedControl
+              semantics="radio"
+              aria-label={tc("timeRange")}
               options={RANGE_OPTIONS.map((option) => ({
                 value: option.value,
                 label: t(option.labelKey),
@@ -566,40 +614,55 @@ export default function CostOverviewTab() {
               onChange={(value) => setRange(value as CostRange)}
             />
           </div>
-        </div>
-      </Card>
+        }
+      />
 
       <div className="grid grid-cols-2 lg:grid-cols-4 gap-3">
         <MetricCard
-          label={t("spendToday")}
-          value={formatCurrencyCost(locale, presetCosts["1d"] || 0)}
-          loading={summaryLoading}
-          color="text-emerald-400"
+          stat={spendStat(
+            locale,
+            t("spendToday"),
+            presetCosts["1d"],
+            "[&_.ci-stat__value]:text-chart-4-ink"
+          )}
+          state={summaryLoading ? "loading" : "ready"}
+          loadingLabel={tc("loading")}
         />
         <MetricCard
-          label={t("spend7d")}
-          value={formatCurrencyCost(locale, presetCosts["7d"] || 0)}
-          loading={summaryLoading}
-          color="text-sky-400"
+          stat={spendStat(
+            locale,
+            t("spend7d"),
+            presetCosts["7d"],
+            "[&_.ci-stat__value]:text-chart-2-ink"
+          )}
+          state={summaryLoading ? "loading" : "ready"}
+          loadingLabel={tc("loading")}
         />
         <MetricCard
-          label={t("spend30d")}
-          value={formatCurrencyCost(locale, presetCosts["30d"] || 0)}
-          loading={summaryLoading}
-          color="text-violet-400"
+          stat={spendStat(
+            locale,
+            t("spend30d"),
+            presetCosts["30d"],
+            "[&_.ci-stat__value]:text-chart-3-ink"
+          )}
+          state={summaryLoading ? "loading" : "ready"}
+          loadingLabel={tc("loading")}
         />
         <MetricCard
-          label={t("selectedWindow")}
-          value={formatCurrencyCost(locale, summary.totalCost || 0)}
-          subValue={selectedRangeLabel}
-          color="text-amber-400"
+          stat={spendStat(
+            locale,
+            t("selectedWindow"),
+            summary.totalCost,
+            "[&_.ci-stat__value]:text-chart-5-ink",
+            selectedRangeLabel
+          )}
         />
       </div>
 
       {includesFlatRateEstimates && (
-        <div className="flex items-start gap-2 rounded-lg border border-amber-500/20 bg-amber-500/5 px-4 py-3">
-          <span className="material-symbols-outlined text-amber-400 text-base leading-5">info</span>
-          <p className="text-xs text-amber-300/90">{t("flatRateEstimateNotice")}</p>
+        <div className="flex items-start gap-2 rounded-lg border border-warning/20 bg-warning-bg px-4 py-3">
+          <Icon name="info" size={16} className="mt-0.5 text-warning" />
+          <p className="text-xs text-warning">{t("flatRateEstimateNotice")}</p>
         </div>
       )}
 
@@ -652,7 +715,7 @@ export default function CostOverviewTab() {
       />
 
       <Card className="p-5">
-        <h3 className="text-sm font-semibold text-text-muted uppercase tracking-wide mb-4">
+        <h3 className="ci-eyebrow mb-4" data-weight="medium">
           {t("tokenUsage")}
         </h3>
         <div className="grid grid-cols-2 xl:grid-cols-4 gap-4">
@@ -687,12 +750,12 @@ export default function CostOverviewTab() {
 
       {summary.totalRequests > 0 && (
         <Card className="p-5">
-          <h3 className="text-sm font-semibold text-text-muted uppercase tracking-wide mb-4">
+          <h3 className="ci-eyebrow mb-4" data-weight="medium">
             {t("routingEfficiency")}
           </h3>
           <div className="grid grid-cols-2 xl:grid-cols-3 gap-4">
-            <div className="rounded-lg border border-border/20 bg-surface/20 px-4 py-3">
-              <p className="text-xs uppercase tracking-wide text-text-muted font-semibold">
+            <Card.Section>
+              <p className="ci-eyebrow" data-weight="medium">
                 {t("fallbackCount")}
               </p>
               <p className="text-lg font-semibold text-text-main mt-1">
@@ -703,47 +766,45 @@ export default function CostOverviewTab() {
                   total: new Intl.NumberFormat(locale).format(summary.totalRequests),
                 })}
               </p>
-            </div>
-            <div className="rounded-lg border border-border/20 bg-surface/20 px-4 py-3">
-              <p className="text-xs uppercase tracking-wide text-text-muted font-semibold">
+            </Card.Section>
+            <Card.Section>
+              <p className="ci-eyebrow" data-weight="medium">
                 {t("fallbackRate")}
               </p>
               <div className="flex items-center gap-2 mt-1">
                 <p
                   className={`text-lg font-semibold ${
                     (summary.fallbackRatePct || 0) > 10
-                      ? "text-red-400"
+                      ? "text-error"
                       : (summary.fallbackRatePct || 0) > 5
-                        ? "text-amber-400"
-                        : "text-emerald-400"
+                        ? "text-warning"
+                        : "text-success"
                   }`}
                 >
                   {(summary.fallbackRatePct || 0).toFixed(1)}%
                 </p>
-                <span
-                  className="material-symbols-outlined text-sm"
-                  style={{
-                    color:
-                      (summary.fallbackRatePct || 0) > 10
-                        ? "#f87171"
-                        : (summary.fallbackRatePct || 0) > 5
-                          ? "#fbbf24"
-                          : "#34d399",
-                  }}
-                >
-                  {(summary.fallbackRatePct || 0) > 5 ? "warning" : "check_circle"}
-                </span>
+                <Icon
+                  name={(summary.fallbackRatePct || 0) > 5 ? "warning" : "check_circle"}
+                  size={16}
+                  className={
+                    (summary.fallbackRatePct || 0) > 10
+                      ? "text-error"
+                      : (summary.fallbackRatePct || 0) > 5
+                        ? "text-warning"
+                        : "text-success"
+                  }
+                />
               </div>
-            </div>
-            <div className="rounded-lg border border-border/20 bg-surface/20 px-4 py-3">
-              <p className="text-xs uppercase tracking-wide text-text-muted font-semibold">
+            </Card.Section>
+            <Card.Section>
+              <p className="ci-eyebrow" data-weight="medium">
                 {t("modelCoverage")}
               </p>
               <p className="text-lg font-semibold text-text-main mt-1">
                 {(summary.requestedModelCoveragePct || 0).toFixed(1)}%
               </p>
               <p className="text-xs text-text-muted mt-1">{t("modelCoverageDesc")}</p>
-            </div>
+            </Card.Section>
           </div>
         </Card>
       )}
@@ -752,13 +813,13 @@ export default function CostOverviewTab() {
         <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
           <Card className="p-5">
             <div className="flex items-center gap-2 mb-3">
-              <span className="material-symbols-outlined text-sky-400 text-lg">trending_up</span>
-              <h3 className="text-sm font-semibold text-text-muted uppercase tracking-wide">
+              <Icon name="trending_up" size={18} className="text-info" />
+              <h3 className="ci-eyebrow" data-weight="medium">
                 {t("monthlyForecast")}
               </h3>
             </div>
             <div className="flex items-end gap-3">
-              <p className="text-3xl font-bold text-sky-400">
+              <p className="text-3xl font-semibold text-info">
                 {currencyFormatter.format(projectedMonthEnd)}
               </p>
               <p className="text-xs text-text-muted pb-1">
@@ -772,47 +833,47 @@ export default function CostOverviewTab() {
               <span>{t("daysRemaining", { days: daysRemainingInMonth })}</span>
             </div>
             {includesFlatRateEstimates && (
-              <p className="mt-2 text-xs text-amber-300/90">{t("flatRateEstimateForecast")}</p>
+              <p className="mt-2 text-xs text-warning">{t("flatRateEstimateForecast")}</p>
             )}
           </Card>
 
           <Card className="p-5">
             <div className="flex items-center gap-2 mb-3">
-              <span className="material-symbols-outlined text-violet-400 text-lg">
-                compare_arrows
-              </span>
-              <h3 className="text-sm font-semibold text-text-muted uppercase tracking-wide">
+              <Icon name="compare_arrows" size={18} className="text-chart-3" />
+              <h3 className="ci-eyebrow" data-weight="medium">
                 {t("periodComparison")}
               </h3>
             </div>
             <div className="flex items-end gap-3">
               <p
-                className={`text-3xl font-bold ${
+                className={`text-3xl font-semibold ${
                   costChangePct > 0
-                    ? "text-red-400"
+                    ? "text-error"
                     : costChangePct < 0
-                      ? "text-emerald-400"
+                      ? "text-success"
                       : "text-text-main"
                 }`}
               >
                 {costChangePct > 0 ? "+" : ""}
                 {costChangePct.toFixed(1)}%
               </p>
-              <span
-                className={`material-symbols-outlined text-lg pb-1 ${
+              <Icon
+                name={
                   costChangePct > 0
-                    ? "text-red-400"
+                    ? "arrow_upward"
                     : costChangePct < 0
-                      ? "text-emerald-400"
+                      ? "arrow_downward"
+                      : "remove"
+                }
+                size={18}
+                className={`mb-1 ${
+                  costChangePct > 0
+                    ? "text-error"
+                    : costChangePct < 0
+                      ? "text-success"
                       : "text-text-muted"
                 }`}
-              >
-                {costChangePct > 0
-                  ? "arrow_upward"
-                  : costChangePct < 0
-                    ? "arrow_downward"
-                    : "remove"}
-              </span>
+              />
             </div>
             <div className="mt-3 grid grid-cols-2 gap-3 text-xs">
               <div className="text-text-muted">
@@ -842,6 +903,9 @@ export default function CostOverviewTab() {
         </Card>
       ) : (
         <>
+          {analytics?.hasUtcRollups && (
+            <p className="text-xs text-text-muted">{tc("usageEvidence.utcRollupDates")}</p>
+          )}
           {hasCostData && (
             <div className="grid grid-cols-1 xl:grid-cols-[1.4fr_1fr] gap-4">
               <CostTrendCard
@@ -872,6 +936,7 @@ export default function CostOverviewTab() {
             <TopListCard
               title={t("topModels")}
               nameKey="model"
+              qualifierKey="provider"
               valueKey="cost"
               secondaryKey="totalTokens"
               secondaryLabel={t("tokens")}
@@ -1005,11 +1070,6 @@ function CostExplorerCard({
     [t]
   );
 
-  function renderSortIcon(columnKey: CostExplorerSortKey) {
-    if (sortKey !== columnKey) return "unfold_more";
-    return sortDirection === "asc" ? "arrow_upward" : "arrow_downward";
-  }
-
   function formatCost(value: number): string {
     if (!hasCostData && value <= 0) return t("legacyOrFree");
     return formatCurrencyCost(locale, value);
@@ -1030,116 +1090,111 @@ function CostExplorerCard({
       <div className="flex flex-col gap-4 lg:flex-row lg:items-start lg:justify-between mb-5">
         <div>
           <div className="flex items-center gap-2">
-            <span className="material-symbols-outlined text-emerald-400 text-xl">
-              travel_explore
-            </span>
-            <h3 className="text-lg font-bold text-text-main">{t("costExplorerTitle")}</h3>
+            <Icon name="travel_explore" size={20} className="text-success" />
+            <h3 className="ci-heading" data-size="lg">
+              {t("costExplorerTitle")}
+            </h3>
           </div>
           <p className="text-sm text-text-muted mt-1">{t("costExplorerDescription")}</p>
         </div>
         <div className="flex flex-col gap-3 sm:flex-row sm:items-center">
           <SegmentedControl
+            semantics="radio"
+            aria-label={t("costExplorerTitle")}
             options={groupOptions}
             value={groupBy}
             onChange={(value) => onGroupByChange(value as CostExplorerGroupBy)}
           />
-          <label className="relative block min-w-55">
-            <span className="material-symbols-outlined pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-sm text-text-muted">
-              search
-            </span>
-            <input
+          <div>
+            <Input
+              icon="search"
               value={searchQuery}
               onChange={(event) => onSearchChange(event.target.value)}
               placeholder={t("filterRows")}
-              className="w-full rounded-lg border border-border/40 bg-surface/40 py-2 pl-9 pr-3 text-sm text-text-main placeholder:text-text-muted focus:border-primary focus:outline-none"
               aria-label={t("filterCostExplorerRows")}
+              className="min-w-55"
             />
-          </label>
+          </div>
         </div>
       </div>
 
       {rows.length === 0 ? (
-        <div className="rounded-xl border border-border/30 bg-surface/20 p-6">
-          <EmptyState
-            icon="manage_search"
-            title={t("noMatchingCostRows")}
-            description={t("noMatchingCostRowsDescription")}
-          />
-        </div>
+        <EmptyState
+          icon="manage_search"
+          title={t("noMatchingCostRows")}
+          description={t("noMatchingCostRowsDescription")}
+        />
       ) : (
         <>
-          <div className="overflow-x-auto">
-            <table className="w-full min-w-205 text-sm">
-              <thead>
-                <tr className="border-b border-border/30 text-[11px] uppercase text-text-muted">
-                  {columns.map((column) => (
-                    <th
-                      key={column.key}
-                      className={`pb-2 font-semibold ${
-                        column.align === "right" ? "text-right" : "text-left"
-                      }`}
-                    >
-                      <button
-                        type="button"
-                        onClick={() => onSort(column.key)}
-                        className={`inline-flex items-center gap-1 hover:text-text-main ${
-                          column.align === "right" ? "justify-end" : "justify-start"
-                        }`}
-                      >
-                        <span>{column.label}</span>
-                        <span className="material-symbols-outlined text-sm">
-                          {renderSortIcon(column.key)}
-                        </span>
-                      </button>
-                    </th>
-                  ))}
-                </tr>
-              </thead>
-              <tbody className="divide-y divide-border/20">
-                {rows.map((row) => (
-                  <tr key={row.id} className="hover:bg-surface/20">
-                    <td className="py-3 pr-4">
-                      <div className="flex flex-col">
-                        <span className="font-medium text-text-main">{row.name}</span>
-                        {row.detail ? (
-                          <span className="text-xs text-text-muted truncate max-w-[320px]">
-                            {row.detail}
-                          </span>
-                        ) : null}
-                      </div>
-                    </td>
-                    <td className="py-3 text-right font-mono text-text-muted">
-                      {formatCost(row.cost)}
-                    </td>
-                    <td className="py-3 text-right font-mono text-text-muted">
-                      {numberFormatter.format(row.requests)}
-                    </td>
-                    <td className="py-3 text-right font-mono text-text-muted">
-                      {compactFormatter.format(row.totalTokens)}
-                    </td>
-                    <td className="py-3 text-right font-mono text-text-muted">
-                      {row.avgCostPerRequest > 0
-                        ? currencyFormatter.format(row.avgCostPerRequest)
-                        : "—"}
-                    </td>
-                    <td className="py-3 text-right">
-                      <div className="flex items-center justify-end gap-2">
-                        <div className="h-1.5 w-16 overflow-hidden rounded-full bg-surface/60">
-                          <div
-                            className="h-full rounded-full bg-emerald-400"
-                            style={{ width: `${Math.min(Math.max(row.sharePct, 0), 100)}%` }}
-                          />
-                        </div>
-                        <span className="w-12 font-mono text-text-muted">
-                          {row.sharePct.toFixed(1)}%
-                        </span>
-                      </div>
-                    </td>
-                  </tr>
+          <Table
+            scrollbarLabel={t("costExplorerTitle")}
+            scrollLabel={t("costExplorerTitle")}
+            className="min-w-205"
+            variant="plain"
+          >
+            <TableHeader>
+              <TableRow>
+                {columns.map((column) => (
+                  <SortableTableHead
+                    key={column.key}
+                    align={column.align}
+                    direction={sortKey === column.key ? sortDirection : undefined}
+                    defaultDirection={column.key === "name" ? "asc" : "desc"}
+                    // handleExplorerSort owns the flip rule; the kit renders the control.
+                    onDirectionChange={() => onSort(column.key)}
+                  >
+                    {column.label}
+                  </SortableTableHead>
                 ))}
-              </tbody>
-            </table>
-          </div>
+              </TableRow>
+            </TableHeader>
+            <TableBody>
+              {rows.map((row) => (
+                <TableRow key={row.id}>
+                  <TableCell>
+                    <div className="flex flex-col">
+                      <span className="font-medium text-text-main">{row.name}</span>
+                      {row.detail ? (
+                        <span className="max-w-[320px] truncate text-xs text-text-muted">
+                          {row.detail}
+                        </span>
+                      ) : null}
+                    </div>
+                  </TableCell>
+                  <TableCell numeric className="text-text-muted">
+                    {formatCost(row.cost)}
+                  </TableCell>
+                  <TableCell numeric className="text-text-muted">
+                    {numberFormatter.format(row.requests)}
+                  </TableCell>
+                  <TableCell numeric className="text-text-muted">
+                    {compactFormatter.format(row.totalTokens)}
+                  </TableCell>
+                  <TableCell numeric className="text-text-muted">
+                    {row.avgCostPerRequest > 0
+                      ? currencyFormatter.format(row.avgCostPerRequest)
+                      : "—"}
+                  </TableCell>
+                  <TableCell numeric>
+                    <div className="flex items-center justify-end gap-2">
+                      <Progress
+                        value={row.sharePct}
+                        size="sm"
+                        tone="success"
+                        animate={false}
+                        aria-label={row.name}
+                        aria-valuetext={`${row.sharePct.toFixed(1)}%`}
+                        className="w-16"
+                      />
+                      <span className="w-12 font-mono text-text-muted">
+                        {row.sharePct.toFixed(1)}%
+                      </span>
+                    </div>
+                  </TableCell>
+                </TableRow>
+              ))}
+            </TableBody>
+          </Table>
           <p className="mt-3 text-xs text-text-muted">{formatRowCount()}</p>
         </>
       )}
@@ -1149,10 +1204,12 @@ function CostExplorerCard({
 
 function CompactMetric({ label, value }: { label: string; value: string }) {
   return (
-    <div className="rounded-lg border border-border/20 bg-surface/20 px-4 py-3">
-      <p className="text-xs uppercase tracking-wide text-text-muted font-semibold">{label}</p>
+    <Card.Section>
+      <p className="ci-eyebrow" data-weight="medium">
+        {label}
+      </p>
       <p className="text-lg font-semibold text-text-main mt-1">{value}</p>
-    </div>
+    </Card.Section>
   );
 }
 
@@ -1171,67 +1228,19 @@ function ActivityHeatmap({
   tokensLabel: string;
   locale: string;
 }) {
-  const days: Array<{ date: string; value: number }> = [];
-  const today = new Date();
-  for (let index = 364; index >= 0; index--) {
-    const date = new Date(today);
-    date.setDate(date.getDate() - index);
-    const key = `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, "0")}-${String(
-      date.getDate()
-    ).padStart(2, "0")}`;
-    days.push({ date: key, value: activityMap[key] || 0 });
-  }
-
-  const maxValue = Math.max(...days.map((day) => day.value), 1);
-  const getIntensity = (value: number): string => {
-    if (value === 0) return "bg-surface/30";
-    const ratio = value / maxValue;
-    if (ratio < 0.25) return "bg-emerald-900/50";
-    if (ratio < 0.5) return "bg-emerald-700/60";
-    if (ratio < 0.75) return "bg-emerald-500/70";
-    return "bg-emerald-400";
-  };
-
-  const weeks: Array<Array<{ date: string; value: number }>> = [];
-  for (let index = 0; index < days.length; index += 7) {
-    weeks.push(days.slice(index, index + 7));
-  }
-
   return (
     <Card className="p-5">
-      <h3 className="text-sm font-semibold text-text-muted uppercase tracking-wide mb-4">
+      <h3 className="ci-eyebrow mb-4" data-weight="medium">
         {title}
       </h3>
-      <div className="overflow-x-auto">
-        <div className="flex gap-0.75">
-          {weeks.map((week) => (
-            <div key={week[0]?.date} className="flex flex-col gap-0.75">
-              {week.map((day) => (
-                <div
-                  key={day.date}
-                  className={`w-2.75 h-2.75 rounded-xs ${getIntensity(day.value)}`}
-                  title={`${day.date}: ${
-                    day.value > 0
-                      ? `${new Intl.NumberFormat(locale).format(day.value)} ${tokensLabel}`
-                      : "No activity"
-                  }`}
-                />
-              ))}
-            </div>
-          ))}
-        </div>
-      </div>
-      <div className="flex items-center gap-2 mt-3 text-[10px] text-text-muted">
-        <span>{lessLabel}</span>
-        <div className="flex gap-0.5">
-          <div className="w-2.5 h-2.5 rounded-xs bg-surface/30" />
-          <div className="w-2.5 h-2.5 rounded-xs bg-emerald-900/50" />
-          <div className="w-2.5 h-2.5 rounded-xs bg-emerald-700/60" />
-          <div className="w-2.5 h-2.5 rounded-xs bg-emerald-500/70" />
-          <div className="w-2.5 h-2.5 rounded-xs bg-emerald-400" />
-        </div>
-        <span>{moreLabel}</span>
-      </div>
+      <ActivityCalendar
+        ariaLabel={title}
+        activityMap={activityMap}
+        lessLabel={lessLabel}
+        moreLabel={moreLabel}
+        locale={locale}
+        valueFormatter={(value) => `${new Intl.NumberFormat(locale).format(value)} ${tokensLabel}`}
+      />
     </Card>
   );
 }
@@ -1274,45 +1283,39 @@ function CostBreakdownTable({
 
   return (
     <Card className="p-5">
-      <h3 className="text-sm font-semibold text-text-muted uppercase tracking-wide mb-4">
+      <h3 className="ci-eyebrow mb-4" data-weight="medium">
         {title}
       </h3>
-      <div className="overflow-x-auto">
-        <table className="w-full text-sm">
-          <thead>
-            <tr className="text-[11px] text-text-muted uppercase border-b border-border/30">
-              {columns.map((column) => (
-                <th
-                  key={column.key}
-                  className={`pb-2 font-semibold ${
-                    column.align === "right" ? "text-right" : "text-left"
-                  }`}
-                >
-                  {column.label}
-                </th>
-              ))}
-            </tr>
-          </thead>
-          <tbody className="divide-y divide-border/20">
-            {rows.map((row) => (
-              <tr key={String(row[columns[0].key])} className="hover:bg-surface/20">
-                {columns.map((column) => (
-                  <td
-                    key={column.key}
-                    className={`py-2 ${
-                      column.align === "right"
-                        ? "text-right font-mono text-text-muted"
-                        : "text-left text-text-main truncate max-w-50"
-                    }`}
-                  >
-                    {formatValue(row[column.key], column.format)}
-                  </td>
-                ))}
-              </tr>
+      <Table scrollbarLabel={title} scrollLabel={title} variant="plain">
+        <TableHeader>
+          <TableRow>
+            {columns.map((column) => (
+              <TableHead key={column.key} numeric={column.align === "right"}>
+                {column.label}
+              </TableHead>
             ))}
-          </tbody>
-        </table>
-      </div>
+          </TableRow>
+        </TableHeader>
+        <TableBody>
+          {rows.map((row) => (
+            <TableRow key={String(row[columns[0].key])}>
+              {columns.map((column) => (
+                <TableCell
+                  key={column.key}
+                  numeric={column.align === "right"}
+                  className={
+                    column.align === "right"
+                      ? "text-text-muted"
+                      : "max-w-50 truncate text-text-main"
+                  }
+                >
+                  {formatValue(row[column.key], column.format)}
+                </TableCell>
+              ))}
+            </TableRow>
+          ))}
+        </TableBody>
+      </Table>
     </Card>
   );
 }

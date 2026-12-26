@@ -13,12 +13,16 @@
  */
 
 import type { ClaudeQuotaMetadata } from "@omniroute/open-sse/services/usage/quota.ts";
+import type { QuotaBurnMetrics } from "./quotaBurnMetrics.ts";
+import { bumpAvailabilityCacheVersion } from "../lib/db/stateReset";
 
 // ─── Types ──────────────────────────────────────────────────────────────────
 
 export interface QuotaInfo {
   remainingPercentage: number;
   resetAt: string | null;
+  // Codex observations are dated per window: refreshing a sibling scope must not renew this one.
+  observedAt?: number;
   // #10095 — upstream explicitly told us it did NOT report this window's
   // fraction (e.g. a fresh Antigravity account or a newly-launched
   // -tiered model id Google hasn't wired quota telemetry for yet).
@@ -29,6 +33,8 @@ export interface QuotaInfo {
   displayName?: string;
   windowSeconds?: number | null;
   claudeQuota?: ClaudeQuotaMetadata;
+  /** GitHub Copilot AI Credits consumed (telemetry for the local credit cutoff). */
+  creditsUsed?: number;
 }
 
 export interface QuotaCacheEntry {
@@ -40,10 +46,21 @@ export interface QuotaCacheEntry {
   exhausted: boolean;
   nextResetAt: string | null;
   windowDurationMs?: number | null; // T08: optional rolling window duration
+  burnMetrics?: QuotaBurnMetrics;
+  codexOwnerEpoch?: string; // opaque durable identity, never credential material
+  /** When the latest attested-complete reading was recorded (see isCompleteUsageReading). */
+  completeAt?: number;
 }
 
 // #14359 — a park is trusted at most EXHAUSTED_MAX_PARK_MS past its observation; a far weekly-window reset must not block for days.
 export const EXHAUSTED_MAX_PARK_MS = 30 * 60 * 1000;
+
+export const ACTIVE_TTL_MS = 5 * 60 * 1000; // 5 minutes for active accounts
+
+export function parseDate(value: string): number | null {
+  const ms = new Date(value).getTime();
+  return Number.isNaN(ms) ? null : ms;
+}
 
 // ─── State ──────────────────────────────────────────────────────────────────
 //
@@ -88,15 +105,33 @@ export function getQuotaCacheState(): QuotaCacheState {
 // #14359 — arm the healthy override for one park window (chat success hook).
 export function markQuotaHealthy(connectionId: string): void {
   getQuotaCacheState().healthyUntil.set(connectionId, Date.now() + EXHAUSTED_MAX_PARK_MS);
+  bumpAvailabilityCacheVersion();
 }
 
 // #14359 — clear the healthy override (a genuine 429 re-parks immediately).
 export function unmarkQuotaHealthy(connectionId: string): void {
   getQuotaCacheState().healthyUntil.delete(connectionId);
+  bumpAvailabilityCacheVersion();
 }
 
 // #14359 — true while the healthy override for this connection is armed.
 export function isQuotaHealthy(connectionId: string): boolean {
   const until = getQuotaCacheState().healthyUntil.get(connectionId);
   return until !== undefined && until > Date.now();
+}
+
+export function isStaleCodexReading(
+  provider: string,
+  prior: QuotaCacheEntry | null,
+  observedAt?: number
+): boolean {
+  return (
+    provider === "codex" &&
+    observedAt !== undefined &&
+    prior !== null &&
+    // fetchedAt covers entries with no windows, such as a 429 exhaustion mark.
+    (prior.fetchedAt > observedAt ||
+      (prior.completeAt ?? 0) > observedAt ||
+      Object.values(prior.quotas).some((quota) => (quota.observedAt ?? 0) > observedAt))
+  );
 }

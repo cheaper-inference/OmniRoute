@@ -4,62 +4,81 @@
 
 ---
 
-> **Fuente de verdad:** `src/lib/compliance/`, `src/app/api/compliance/`
-> **Última actualización:** 2026-06-28 — v3.8.40
+> **Fuente de la verdad:** `src/lib/compliance/`, `src/app/api/compliance/`
 
-OmniRoute registra las acciones administrativas, los eventos de autenticación, los cambios en el ciclo de vida de las credenciales de proveedores y las invocaciones de herramientas MCP en tablas de auditoría respaldadas por SQLite. Esta página explica qué se registra, dónde se almacena, cuánto tiempo se conserva, cómo pueden excluirse las claves de API y cómo consultar los datos.
+OmniRoute registra acciones administrativas, eventos de autenticación, cambios en el ciclo de vida de las credenciales del proveedor e invocaciones de herramientas MCP en tablas de auditoría respaldadas por SQLite. Esta página cubre lo que se registra, dónde reside, cuánto tiempo se conserva, cómo las claves API pueden cancelar su suscripción y cómo consultar los datos.
 
-La implementación se encuentra en `src/lib/compliance/index.ts` (T-43 — «Controles de cumplimiento») y `src/lib/compliance/providerAudit.ts`. Las escrituras de auditoría nunca generan excepciones: ante cualquier fallo, la llamada se descarta silenciosamente para que el registro de auditoría no pueda interrumpir el flujo principal de la solicitud.
+La implementación se encuentra en `src/lib/compliance/index.ts` (T-43 — "Controles de cumplimiento") y `src/lib/compliance/providerAudit.ts`. Las escrituras de auditoría nunca se generan: ante cualquier falla, la llamada se procesa silenciosamente para que el registro de auditoría no pueda interrumpir el flujo de solicitudes principal.
 
 ## Qué se registra
 
 ### Eventos de auditoría administrativa (`audit_log`)
 
-Cada llamada a `logAuditEvent({ action, actor, target, details, ... })` genera una fila. Las cadenas de acciones siguen el patrón `domain.verb` (o `domain.verb.outcome`). Los tipos de acciones confirmados en el código fuente incluyen:
+Cada llamada a `logAuditEvent({ action, actor, target, details, ... })` produce
+una fila. Las cadenas de acción siguen un patrón
+`domain.verb` (o `domain.verb.outcome`). Los tipos de acción confirmados en el
+árbol de código incluyen:
 
-| Acción                               | Fuente                                  |
-| ------------------------------------ | --------------------------------------- |
-| `auth.login.success`                 | `src/app/api/auth/login/route.ts`       |
-| `auth.login.failed`                  | `src/app/api/auth/login/route.ts`       |
-| `auth.login.locked`                  | `src/app/api/auth/login/route.ts`       |
-| `auth.login.error`                   | `src/app/api/auth/login/route.ts`       |
-| `auth.login.misconfigured`           | `src/app/api/auth/login/route.ts`       |
-| `auth.login.setup_required`          | `src/app/api/auth/login/route.ts`       |
-| `auth.logout.success`                | `src/app/api/auth/logout/route.ts`      |
-| `provider.credentials.created`       | `src/app/api/providers/route.ts`        |
-| `provider.credentials.updated`       | `src/app/api/providers/[id]/route.ts`   |
-| `provider.credentials.revoked`       | `src/app/api/providers/[id]/route.ts`   |
-| `provider.credentials.batch_revoked` | `src/app/api/providers/route.ts`        |
-| `sync.token.created`                 | `src/app/api/sync/tokens/route.ts`      |
-| `sync.token.revoked`                 | `src/app/api/sync/tokens/[id]/route.ts` |
-| `compliance.cleanup`                 | `src/lib/compliance/index.ts`           |
+| Acción                               | Origen                                   |
+| ------------------------------------ | ---------------------------------------- |
+| `auth.login.success`                 | `src/app/api/auth/login/route.ts`        |
+| `auth.login.failed`                  | `src/app/api/auth/login/route.ts`        |
+| `auth.login.locked`                  | `src/app/api/auth/login/route.ts`        |
+| `auth.login.error`                   | `src/app/api/auth/login/route.ts`        |
+| `auth.login.misconfigured`           | `src/app/api/auth/login/route.ts`        |
+| `auth.login.setup_required`          | `src/app/api/auth/login/route.ts`        |
+| `auth.logout.success`                | `src/app/api/auth/logout/route.ts`       |
+| `provider.credentials.created`       | `src/app/api/providers/route.ts`         |
+| `provider.credentials.updated`       | `src/app/api/providers/[id]/route.ts`    |
+| `provider.credentials.revoked`       | `src/app/api/providers/[id]/route.ts`    |
+| `provider.credentials.batch_revoked` | `src/app/api/providers/route.ts`         |
+| `sync.token.created`                 | `src/app/api/sync/tokens/route.ts`       |
+| `sync.token.revoked`                 | `src/app/api/sync/tokens/[id]/route.ts`  |
+| `compliance.cleanup`                 | `src/lib/compliance/index.ts`            |
+| `api_key.auth.touch`                 | `src/server/authz/policies/clientApi.ts` |
 
-Cada entrada captura `action`, `actor` (de forma predeterminada, `"system"`), `target`, `details`/`metadata` (JSON), `ip_address`, `resource_type`, `status`, `request_id` y `timestamp`. Las claves confidenciales (`apiKey`, `accessToken`, `refreshToken`, `password`, cualquier elemento que coincida con `*token`/`*secret`/`*apikey`, etc.) se censuran recursivamente como `"[redacted]"` antes de escribir la fila.
+Cada entrada captura `action`, `actor` (por defecto, `"system"`), `target`,
+`details`/`metadata` (JSON), `ip_address`, `resource_type`, `status`,
+`request_id` y `timestamp`. Las claves sensibles (`apiKey`, `accessToken`,
+`refreshToken`, `password`, cualquier elemento que coincida con
+`*token`/`*secret`/`*apikey`, etc.) se redactan recursivamente como
+`"[redacted]"` antes de escribir la fila.
+
+Las filas `api_key.auth.touch` registran lecturas correctas de metadatos de
+claves API y de descubrimiento (GET/HEAD) que nunca llegan al registro de
+solicitudes: qué clave, cuándo y la ruta normalizada, agrupadas y limitadas a
+1.000 filas. Las claves con `noLog` y la clave del entorno se omiten. La
+dirección IP y el agente de usuario del cliente se añaden únicamente cuando la
+bandera de funcionalidad `API_KEY_AUDIT_CLIENT_DETAILS_ENABLED` está activada
+(desactivada de forma predeterminada).
 
 ### Llamadas a herramientas MCP (`mcp_tool_audit`)
 
-Cada invocación de una herramienta MCP escribe una fila mediante `open-sse/mcp-server/audit.ts`. Esquema (de `src/lib/db/migrations/002_mcp_a2a_tables.sql`):
+Cada invocación de una herramienta MCP escribe una fila mediante
+`open-sse/mcp-server/audit.ts`. Esquema (de
+`src/lib/db/migrations/002_mcp_a2a_tables.sql`):
 
 | Columna          | Notas                                               |
 | ---------------- | --------------------------------------------------- |
-| `id`             | incremento automático                               |
+| `id`             | autoincremento                                      |
 | `tool_name`      | identificador de la herramienta MCP                 |
 | `input_hash`     | sha256 de la entrada (no se almacena la carga útil) |
 | `output_summary` | resumen breve y truncado                            |
-| `duration_ms`    | tiempo transcurrido                                 |
-| `api_key_id`     | llamante (puede ser nulo)                           |
+| `duration_ms`    | tiempo de reloj                                     |
+| `api_key_id`     | autor de la llamada (puede ser nulo)                |
 | `success`        | `1` / `0`                                           |
-| `error_code`     | código de error final en caso de fallo              |
+| `error_code`     | código de error terminal en caso de fallo           |
 | `created_at`     | marca de tiempo ISO                                 |
 
-### Registros de solicitudes/uso
+### Registros de solicitudes / uso
 
-Estos constituyen telemetría operativa (no son estrictamente auditorías administrativas), pero comparten el mismo proceso de retención:
+Estos son datos operativos de telemetría (no son estrictamente auditoría
+administrativa), pero comparten la misma canalización de retención:
 
-- `usage_history` — resumen de uso por solicitud
-- `call_logs` — registro completo por solicitud (sujeto al límite de filas; véase más abajo)
+- `usage_history` — resumen acumulado del uso por solicitud
+- `call_logs` — registro completo por solicitud (sujeto al límite de filas, véase más abajo)
 - `proxy_logs` — registro del tráfico del proxy (sujeto al límite de filas)
-- `request_detail_logs` — registro detallado heredado de solicitudes (también se depura si está presente)
+- `request_detail_logs` — registro detallado de solicitudes heredado (se sigue depurando si está presente)
 
 ## Esquema de almacenamiento
 
@@ -87,53 +106,48 @@ Se crean índices para `timestamp`, `action`, `actor`, `resource_type`,
 
 ## Retención y limpieza
 
-Se respetan dos períodos de retención independientes:
+Se respetan dos ventanas de retención separadas:
 
-| Variable de entorno         | Valor predeterminado | Se aplica a                                                       |
-| --------------------------- | -------------------- | ----------------------------------------------------------------- |
-| `APP_LOG_RETENTION_DAYS`    | `7`                  | `audit_log`, `mcp_tool_audit`                                     |
-| `CALL_LOG_RETENTION_DAYS`   | `7`                  | `usage_history`, `call_logs`, `proxy_logs`, `request_detail_logs` |
-| `CALL_LOGS_TABLE_MAX_ROWS`  | `100000`             | Recorte por límite de filas para `call_logs`                      |
-| `PROXY_LOGS_TABLE_MAX_ROWS` | `100000`             | Recorte por límite de filas para `proxy_logs`                     |
+| var.env                     | Por defecto | Se aplica a                                                       |
+| --------------------------- | ----------- | ----------------------------------------------------------------- |
+| `APP_LOG_RETENTION_DAYS`    | `7`         | `audit_log`, `mcp_tool_audit`                                     |
+| `CALL_LOG_RETENTION_DAYS`   | `7`         | `usage_history`, `call_logs`, `proxy_logs`, `request_detail_logs` |
+| `CALL_LOGS_TABLE_MAX_ROWS`  | `100000`    | Adorno de tapa de fila para `call_logs`                           |
+| `PROXY_LOGS_TABLE_MAX_ROWS` | `100000`    | Adorno de tapa de fila para `proxy_logs`                          |
 
-`cleanupExpiredLogs()` ejecuta el proceso de retención. Se invoca al iniciar el servidor
-desde `src/instrumentation-node.ts`. Cada ejecución registra un evento de auditoría
-`compliance.cleanup` con los recuentos de eliminaciones por tabla. El recorte de los registros
-de proxy y llamadas se realiza por lotes (`BATCH_SIZE = 5000`) para evitar bloqueos de escritura prolongados.
+`cleanupExpiredLogs()` ejecuta el pase de retención. Se programa después del inicio del servidor desde `src/instrumentation-node.ts` sin esperarlo, por lo que el inicio no espera a que se recupere y elimine un gran trabajo pendiente `usage_history` vencido. El pase se ejecuta en segundo plano un UTC día por declaración y produce rendimientos entre días (el resumen y la eliminación de cada día aún se ejecutan sincrónicamente en SQLite), y el pase de retención programado se serializa detrás de él en lugar de superponerse. Cada ejecución registra un evento de auditoría `compliance.cleanup` con los recuentos de eliminación por tabla, y el pase del historial de uso registra una línea de progreso por día eliminado. El recorte del registro de proxy se realiza por lotes (`BATCH_SIZE = 5000`) para evitar bloqueos de escritura prolongados. Las filas `call_logs` caducadas y las filas por encima del límite `call_logs` se eliminan 500 a la vez. El pase cede al bucle de eventos después de cada uno de estos lotes, por lo que las solicitudes se atienden en el medio.
 
-La limpieza manual del historial de solicitudes es independiente de la retención. La página Request Logs
-llama a `POST /api/settings/purge-request-history`, que elimina `call_logs`,
-el elemento heredado `request_detail_logs` y los artefactos de solicitudes locales ubicados en
-`${DATA_DIR}/call_logs/`.
+La limpieza manual del historial de solicitudes es independiente de la retención. La página Registros de solicitudes llama `POST /api/settings/purge-request-history`, que elimina `call_logs`, `request_detail_logs` heredado y artefactos de solicitud locales en `${DATA_DIR}/call_logs/`.
 
-Los valores predeterminados se definen en `src/lib/logEnv.ts`
-(`DEFAULT_APP_LOG_RETENTION_DAYS = 7`, `DEFAULT_CALL_LOG_RETENTION_DAYS = 7`).
+Los valores predeterminados se definen en `src/lib/logEnv.ts` (`DEFAULT_APP_LOG_RETENTION_DAYS = 7`, `DEFAULT_CALL_LOG_RETENTION_DAYS = 7`).
 
-## Exclusión voluntaria mediante `noLog` (por clave de API)
+## Exclusión voluntaria `noLog` (por clave API )
 
-Las claves de API pueden marcarse para que no se registre el tráfico de sus llamadas posteriores. La
-marca se almacena en la tabla `api_keys` (`no_log INTEGER DEFAULT 0`) y se replica
-en un conjunto en memoria para realizar consultas en rutas críticas.
+Las claves API se pueden marcar para que no se registre su tráfico de llamadas descendentes. La bandera reside en la tabla `api_keys` (`no_log INTEGER DEFAULT 0`) y se refleja en un conjunto en memoria para búsquedas de rutas activas.
 
 ```bash
-# Crear una clave sin registro (se requiere autenticación de administración)
+# Create a no-log key (management auth required)
 curl -X POST http://localhost:20128/api/keys \
   -H "Cookie: auth_token=..." \
   -H "Content-Type: application/json" \
   -d '{"name": "Privacy key", "noLog": true}'
 ```
 
-Funciones auxiliares (`src/lib/compliance/index.ts`):
+Ayudantes (`src/lib/compliance/index.ts`):
 
-- `setNoLog(apiKeyId, true|false)` — activa o desactiva la entrada en memoria
-- `isNoLog(apiKeyId)` — se comprueba en la ruta de la solicitud; recurre a una lectura almacenada
-  en caché durante 30 s de `api_keys.no_log`
-- `NO_LOG_API_KEY_IDS` (variable de entorno, separada por comas) — se carga previamente en el conjunto
-  en memoria durante el arranque; resulta útil cuando no se puede modificar la columna directamente
+- `setNoLog(apiKeyId, true|false)` — alternar la entrada en memoria
+- `isNoLog(apiKeyId)` — verificado en la ruta de solicitud; recurre a una lectura en caché de 30 s desde `api_keys.no_log`
+- `NO_LOG_API_KEY_IDS` (env, separado por comas) — precargado en la memoria configurada al arrancar; útil cuando no se puede alternar la columna directamente
 
-Los eventos de auditoría administrativos (inicio de sesión, cambios de proveedor, llamadas a herramientas MCP, etc.)
-**no** se ven afectados por `noLog`; únicamente se excluye del registro el tráfico
-por solicitud.
+Los eventos de auditoría administrativa (inicio de sesión, cambios de proveedor, llamadas a herramientas MCP, etc.) son** no** afectado por `noLog` — solo se excluye el registro de tráfico por solicitud.
+
+### Exclusión voluntaria por solicitud (`x-omniroute-no-log`)
+
+Un cliente puede optar por una única solicitud de inferencia fuera de la persistencia de la carga útil sin crear una clave dedicada. Envíe `x-omniroute-no-log: true` en la solicitud (`1` y `yes` también se aceptan, no distinguen entre mayúsculas y minúsculas). Se aplica a todas las rutas de la familia de chat que pasan por el controlador de chat: Finalizaciones de chat, Respuestas, Mensajes, Finalizaciones y la ruta compatible con Gemini. La fila del registro de llamadas todavía se escribe con su marca de tiempo, modelo, proveedor, estado, duración y recuento de tokens, pero se omiten `request_body`, `response_body`, resúmenes de solicitudes y artefactos de canalización.
+
+El encabezado es ORed con el indicador de clave: una clave sin registro permanece sin registro independientemente del encabezado, y el encabezado no puede volver a habilitar el registro para una clave sin registro. El encabezado se elimina antes de que la solicitud se reenvíe en sentido ascendente.
+
+Este encabezado hace** no** deshabilite la extracción de memoria o el caché semántico. Envíe `x-omniroute-no-memory: true` y `x-omniroute-no-cache: true` junto con él cuando la solicitud tampoco deba conservar el contenido en esos subsistemas.
 
 ## API REST
 

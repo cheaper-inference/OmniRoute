@@ -44,37 +44,37 @@ dein Laptop                               entfernter OmniRoute-Server (VPS)
 
 ---
 
-## Verbindung herstellen
+## Verbinden
 
-### Mit dem Verwaltungspasswort (Bootstrap)
+### Mit dem Management-Passwort (Bootstrap)
 
 ```bash
 omniroute connect 192.168.0.15
-# Verwaltungspasswort für http://192.168.0.15:20128: ********
-# ✔ Verbunden mit http://192.168.0.15:20128 — Kontext '192.168.0.15' (Berechtigungsbereich: admin)
+# Management password for http://192.168.0.15:20128: ********
+# ✔ Connected to http://192.168.0.15:20128 — context '192.168.0.15' (scope: admin)
 ```
 
-Der Passwortablauf stellt standardmäßig ein **admin**-Token aus (da du das Passwort
-besitzt, hast du bereits vollständige Kontrolle). Schränke den Berechtigungsbereich mit `--scope` ein:
+Der Passwortfluss prägt ein** Administrator** Token standardmäßig (Sie besitzen das Passwort, sodass Sie bereits die volle Kontrolle haben). Downscope mit `--scope`:
 
 ```bash
 omniroute connect 192.168.0.15 --scope write
 ```
 
-Optionen: `--port <p>` (wenn der Host keinen Port enthält), `--name <ctx>` (Kontextname),
-`--scope read|write|admin`. Eine vollständige URL wird unverändert übernommen:
-`omniroute connect https://omni.example.com`.
+Optionen: `--port <p>` (wenn der Host keinen hat), `--name <ctx>` (Kontextname), `--scope read|write|admin`. Ein vollständiger URL wird unverändert berücksichtigt: `omniroute connect https://omni.example.com`.
 
-### Mit einem zuvor generierten Token
+Wenn auf dem Server die Zwei-Faktor-Authentifizierung im Dashboard aktiviert ist (Einstellungen → Sicherheit), wird nur das Passwort abgelehnt: Der CLI fragt dann nach dem Code von der Authentifizierungs-App (oder einem Wiederherstellungscode). Geben Sie es im Voraus mit `--totp <code>` weiter, damit es nicht interaktiv genutzt werden kann.
 
-Generiere im Dashboard (oder mit `omniroute tokens create`) ein bereichsbeschränktes Token und
-füge es ein — kein Passwort erforderlich:
+Der Passwortfluss folgt der Anmelderichtlinie des Dashboards. Wenn OIDC der einzige Anmeldepfad ist oder die Nur-Passwort-Anmeldung aktiviert ist, wird `omniroute connect` mit `403` auf die gleiche Weise abgelehnt wie eine Dashboard-Passwort-Anmeldung; Im Nur-Passkey-Modus funktioniert es immer noch vom Host selbst aus. Verwenden Sie stattdessen ein vorgeneriertes Token (nächster Abschnitt).
+
+### Mit einem vorgenerierten Token
+
+Generieren Sie im Dashboard (oder mit `omniroute tokens create`) ein bereichsbezogenes Token und fügen Sie es — ein, kein Passwort erforderlich:
 
 ```bash
 omniroute connect 192.168.0.15 --key oma_live_xxxxxxxx
 ```
 
-Die CLI validiert es über `GET /api/cli/whoami` und speichert es als aktiven Kontext.
+Der CLI validiert es über `GET /api/cli/whoami` und speichert es als aktiven Kontext.
 
 ---
 
@@ -203,37 +203,36 @@ werden muss.
 
 ---
 
-## Codex / Grok mit einer Remote-Installation verbinden (Anbieter mit festem Loopback)
+## Verbinden von Codex / Grok bei einer Remote-Installation (Anbieter mit festem Loopback)
 
-Codex, xAI (`xai-oauth`) und Grok CLI (`grok-cli`) registrieren bei ihrer vorgelagerten OAuth-App eine **feste** Loopback-`redirect_uri`. OmniRoute kann sie nicht ändern — der Anbieter leitet den Browser immer an dieselbe fest codierte Adresse zurück:
+Codex, xAI (`xai-oauth`) und Grok CLI (`grok-cli`) registrieren a** behoben** Loopback `redirect_uri` mit ihrer Upstream- OAuth App. OmniRoute kann es nicht ändern. — Der Anbieter sendet den Browser immer an dieselbe fest codierte Adresse zurück:
 
-| Anbieter    | Fester Callback, an den der Anbieter weiterleitet |
-| ----------- | ------------------------------------------------- |
-| `codex`     | `http://localhost:1455/auth/callback`             |
-| `xai-oauth` | `http://127.0.0.1:56121/callback`                 |
-| `grok-cli`  | `http://127.0.0.1:56122/callback`                 |
+| Anbieter    | Der Rückruf, zu dem der Anbieter weiterleitet, wurde behoben |
+| ----------- | ------------------------------------------------------------ |
+| `codex`     | `http://localhost:1455/auth/callback`                        |
+| `xai-oauth` | `http://127.0.0.1:56121/callback`                            |
+| `grok-cli`  | `http://127.0.0.1:56122/callback`                            |
 
-`localhost` bezeichnet hier **den Rechner, auf dem der Browser ausgeführt wird**, während der PKCE-Callback-Server von OmniRoute auf der Loopback-Schnittstelle des **Servers** lauscht. Wenn Sie das Dashboard über eine LAN-Adresse wie `http://192.168.0.15:20128` öffnen, treffen die beiden nie aufeinander: Der Autorisierungscode wird an `localhost:1455` Ihres eigenen Laptops übermittelt, wo nichts lauscht, und der Anbieter bricht die Anmeldung ab, ohne einen Fehler anzuzeigen.
+`localhost` es bedeutet** der Computer, auf dem der Browser läuft** , während der PKCE -Callback-Server von OmniRoute auf dem Server lauscht** Server** Loopback. Öffnen Sie das Dashboard unter einer LAN -Adresse wie `http://192.168.0.15:20128` und die beiden treffen nie aufeinander: Der Autorisierungscode wird an `localhost:1455` Ihres eigenen Laptops übermittelt, wo nichts zuhört, und der Anbieter schlägt die Anmeldung fehl, ohne dass ein Fehler auftritt.
 
-Das Dashboard erkennt dies, bevor das Pop-up geöffnet wird, und zeigt den Tunnelbefehl an, statt die Anmeldung ohne sichtbare Fehlermeldung scheitern zu lassen (#8046).
+Das Dashboard erkennt dies, bevor das Popup geöffnet wird, und zeigt den Tunnelbefehl an, anstatt die Anmeldung stillschweigend fehlschlagen zu lassen (#8046).
 
-### Lösung — **beide** Ports weiterleiten
+### Fix — vorwärts** beide** Häfen
 
 ```bash
-# Auf dem Rechner, auf dem der BROWSER ausgeführt wird:
+# On the machine running the BROWSER:
 ssh -L 20128:127.0.0.1:20128 -L 1455:127.0.0.1:1455 <user>@192.168.0.15
-# Öffnen Sie anschließend http://localhost:20128 und verbinden Sie Codex von dort aus
+# then browse to http://localhost:20128 and connect Codex from there
 ```
 
-Es sind zwei Weiterleitungen erforderlich; auch die Weiterleitung nur eines Ports schlägt weiterhin fehl:
+Es sind zwei Weiterleitungen erforderlich, und die Weiterleitung nur einer schlägt immer noch fehl:
 
-- **`20128`** (der Dashboard-Port) sorgt dafür, dass der Ursprung tatsächlich localhost ist, wodurch OmniRoute den PKCE-Callback-Server überhaupt erst startet — bei einem LAN-Ursprung wird dieser Zweig nie erreicht.
-- **`1455`** (der feste Callback-Port des Anbieters) ist das Ziel, an das der Browser zurückgeleitet wird; dieser Port muss per Tunnel zur Loopback-Schnittstelle des Servers weitergeleitet werden.
+- **`20128`** (der Dashboard-Port) macht den Ursprung zu einem echten lokalen Host, was dazu führt, dass OmniRoute überhaupt den PKCE Rückrufserver startet. — erreicht ein LAN Ursprung diesen Zweig nie.
+- **`1455`** (der feste Rückruf-Port des Anbieters) ist der Ort, an den der Browser zurückgesendet wird; Es muss einen Tunnel zum Loopback des Servers herstellen.
 
-Ersetzen Sie beim Verbinden mit xAI oder Grok CLI `1455` durch `56121`/`56122` und `20128` durch den tatsächlichen Port Ihres Dashboards. Lassen Sie den Tunnel geöffnet, bis die Verbindung als aktiv angezeigt wird.
+Tauschen Sie `1455` gegen `56121`/`56122` aus, wenn Sie xAI oder Grok CLI anschließen, und `20128` gegen Ihren tatsächlichen Dashboard-Port. Halten Sie den Tunnel geöffnet, bis die Verbindung als aktiv angezeigt wird.
 
-> **Kein SSH-Zugriff?** Codex und Grok CLI akzeptieren auch ein eingefügtes Token — über den Reiter **Paste API
-> Key** / **Import auth.json** im Verbindungsdialog. Dieser Weg verwendet keinen Loopback-Callback und funktioniert daher unabhängig vom Ursprung. Codex akzeptiert zusätzlich ein reines Zugriffstoken oder einen `~/.codex/auth.json`-Sitzungsblock.
+> **Kein SSH Zugriff?** Codex und Grok CLI akzeptieren auch ein eingefügtes Token —** API -Schlüssel einfügen** /** auth.json importieren** Registerkarte im Verbindungsdialog. Dieser Pfad hat keinen Loopback-Callback und funktioniert daher von jedem Ursprung aus. Codex akzeptiert zusätzlich ein Bare-Access-Token oder einen `~/.codex/auth.json` Sitzungs-Blob. Ein undurchsichtiger persönlicher Codex -Zugriffstoken (`at-...`) wird in die Datei eingefügt** Zugriffstoken** Tab. Vor der Speicherung des Tokens wird das Konto überprüft. Der Token hat eine begrenzte Lebensdauer und sollte rotiert werden, auch wenn der Emittent kein Ablaufdatum anbietet. Durch das Löschen der lokalen Verbindung wird das Upstream-Token nicht widerrufen. Widerrufen Sie es bei https://chatgpt.com/admin/access-tokens. Dies ist eine Kompatibilität mit einem offiziellen Berechtigungsnachweis für eine vertrauenswürdige private Bereitstellung, keine Empfehlung. Die dedizierte Zugriffstoken-Seite beschreibt derzeit Business- und Enterprise-Arbeitsbereiche; Die generischen Codex Authentifizierungsdokumente beschreiben immer noch Enterprise.
 
 ---
 
@@ -241,24 +240,26 @@ Ersetzen Sie beim Verbinden mit xAI oder Grok CLI `1455` durch `56121`/`56122` u
 
 ```bash
 omniroute tokens create --name "laptop" --scope write [--expires 30]
-#   ↳ gibt das Geheimnis EINMAL aus — kopieren Sie es jetzt
-omniroute tokens list                 # maskiert: ID, Name, Geltungsbereich, Präfix, Status, Ablaufdatum
+#   ↳ gibt das Geheimnis genau EINMAL aus, jetzt kopieren
+omniroute tokens list                 # maskiert: ID, Name, Scope, Präfix, Status, Ablauf
 omniroute tokens revoke <id|prefix>   # sofort widerrufen
-omniroute tokens scopes               # die drei Geltungsbereiche erläutern
+omniroute tokens scopes               # erklärt die drei Scopes
 ```
 
-`tokens`-Befehle erfordern Admin-Anmeldedaten. Sie können Tokens auch im Dashboard unter **Settings → Access Tokens** verwalten (erstellen, widerrufen, einmalig kopieren).
+Die Befehle von `tokens` erfordern eine Berechtigung vom Typ **admin**. Tokens können außerdem im Dashboard unter **Einstellungen → Access-Tokens** verwaltet werden (erstellen, widerrufen, einmal kopieren).
+
+Ein Token kann niemals mit mehr Berechtigung ausgestellt werden, als sein Ersteller besitzt. Ein `admin`-Token kann nur vom Operator erstellt werden: über die Dashboard-Sitzung, die lokale CLI auf dem Server selbst oder `omniroute connect` mit dem Passwort. Maschinen-Credentials (ein `admin`-Access-Token oder ein API-Schlüssel mit Scope `manage`/`admin`) können nur `write`- und `read`-Tokens erstellen. Wer sie um `--scope admin` bittet, erhält `403`. Das Deaktivieren der Anmeldung öffnet die Ausstellung nicht: Ein Access-Token mit beliebigem Scope ist ein Credential, das die immer authentifizierten Routen akzeptieren. Ein anonymer Aufruf erhält daher bei jedem Scope `401`.
 
 ---
 
-## Eine Coding-CLI aus dem Remote-Katalog konfigurieren
+## Konfiguration eines Coding-CLI aus dem Remote-Katalog
 
-`omniroute configure` liest den aktuellen Modellkatalog des **aktiven Servers** und schreibt eine Konfiguration auf **Ihrem** Rechner.
+`omniroute configure` liest den Live-Modellkatalog des **aktiven Servers** und schreibt eine Konfiguration auf **Ihrem** Rechner.
 
 ```bash
 omniroute configure codex
-#   Anbieter: glm, kmc, ollamacloud, opencode-go, …
-#   Anbieter: glm
+#   Provider: glm, kmc, ollamacloud, opencode-go, …
+#   Provider: glm
 #   Modell-ID: glm/glm-5.2
 #   ✔ ~/.codex/glm52.config.toml geschrieben
 #   Verwendung:  codex --profile glm52
@@ -266,65 +267,67 @@ omniroute configure codex
 # nicht interaktiv
 omniroute configure codex --provider glm --model glm/glm-5.2 --name glm52
 
-# ein häufig verwendetes Modell am Anfang der interaktiven Auswahl beibehalten
+# ein häufig genutztes Modell oben in der interaktiven Auswahl halten
 omniroute configure codex --provider glm --model glm/glm-5.2 --favorite --yes
 ```
 
-Die Auswahl speichert ausschließlich Modell-IDs (niemals URLs oder Anmeldedaten) in der lokalen Datei `model-preferences.json`, getrennt nach Kontext und CLI-Ziel. Favoriten werden vor den zuletzt ausgewählten Einträgen angezeigt; verwenden Sie `--unfavorite`, um ein ausgewähltes Modell aus der Liste für diesen Kontext und dieses Ziel zu entfernen.
+Die Auswahl speichert nur Modell-IDs (niemals URLs oder Credentials) in der lokalen Datei `model-preferences.json`, gegliedert nach Kontext und CLI-Ziel. Favoriten werden vor den zuletzt verwendeten Auswahlen angezeigt. Mit `--unfavorite` entfernen Sie ein ausgewähltes Modell wieder aus der Liste dieses Kontexts bzw. Ziels.
 
-Das erstellte Profil verweist über eine Umgebungsvariable (`OMNIROUTE_API_KEY`) auf den Inferenzschlüssel — das Geheimnis wird niemals auf den Datenträger geschrieben. Informationen zur einmaligen Codex-Basiskonfiguration (dem Block `[model_providers.omniroute]`) finden Sie unter [CODEX-CLI-CONFIGURATION.md](./CODEX-CLI-CONFIGURATION.md).
+Das geschriebene Profil verweist auf den Inferenz-Schlüssel über die Umgebungsvariable (`OMNIROUTE_API_KEY`). Das Geheimnis wird niemals auf die Festplatte geschrieben. Für das einmalige Basis-Setup von Codex (den Block `[model_providers.omniroute]`) siehe [CODEX-CLI-CONFIGURATION.md](./CODEX-CLI-CONFIGURATION.md).
 
-### Eine CLI für die Remote-Instanz starten (ohne Konfiguration zu schreiben)
+### CLI gegen den Remote-Server starten (ohne Konfiguration zu schreiben)
 
-`omniroute run <target>` berücksichtigt ebenfalls den aktiven Kontext: Die Remote-Basis-URL und die Anmeldedaten des Kontexts werden ausschließlich in den gestarteten Prozess injiziert.
+`omniroute run <target>` berücksichtigt ebenfalls den aktiven Kontext: Die Remote-Basis-URL und das Kontext-Credential werden nur in den gestarteten Prozess eingespeist.
 
 ```bash
 omniroute connect 192.168.0.15
-omniroute run claude   --model openai/gpt-5.4          # Claude Code → Remote-Instanz
+omniroute run claude   --model openai/gpt-5.4          # Claude Code → Remote
 omniroute run gemini   --model glm/glm-5.2 -- --skip-trust -p "hello"
 omniroute run opencode --model glm/glm-5.2 -- run "reply OK"
 
-# Exakte Vorschau dessen, was gestartet würde (nur NAMEN der Umgebungsvariablen, niemals Werte):
+# Genau anzeigen, was gestartet würde (nur Namen der Umgebungsvariablen, niemals Werte):
 omniroute run codex --dry-run --json
 ```
 
-Ziele: `claude`, `codex`, `aider`, `goose`, `opencode`, `qwen`, `gemini` (zentrale Quelle: `bin/cli/cli-manifest.mjs`). Qwen und Gemini werden mit einem temporären, isolierten Home-Verzeichnis ausgeführt, das beim Beenden entfernt wird. Dadurch greift der Start niemals auf Ihre persönliche Tool-Konfiguration zu und hinterlässt dort auch keine Daten.
+Ziele: `claude`, `codex`, `aider`, `goose`, `opencode`, `qwen`, `gemini`
+(einzige Quelle: `bin/cli/cli-manifest.mjs`). Qwen und Gemini laufen in einem temporären, isolierten Home-Verzeichnis, das beim Beenden entfernt wird. Der Start berührt Ihre persönliche Tool-Konfiguration daher nie und lässt keine Daten in sie einsickern.
 
-### CLI-spezifische Einrichtungsbefehle
+### Setup-Befehle pro CLI
 
-Jede unterstützte CLI verfügt über einen Remote-fähigen Einrichtungsbefehl (alle berücksichtigen den aktiven Kontext oder `--remote <url> --api-key <key>`):
+Jedes unterstützte CLI hat einen remote-fähigen Setup-Befehl (alle berücksichtigen den aktiven Kontext oder `--remote <url> --api-key <key>`):
 
-| CLI         | Befehl                     | Was geschrieben wird                                                                                                                                                                                                 |
-| ----------- | -------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Codex       | `omniroute setup-codex`    | `~/.codex/<name>.config.toml`-Profile (pro Modell)                                                                                                                                                                   |
-| Claude Code | `omniroute setup-claude`   | `~/.claude/profiles/<name>/settings.json` (pro Modell)                                                                                                                                                               |
-| OpenCode    | `omniroute setup-opencode` | `~/.config/opencode/opencode.json` — der OpenAI-kompatible `omniroute`-Provider mit allen Katalogmodellen (Ausführung mit `opencode -m omniroute/<model>`)                                                           |
-| Cline       | `omniroute setup-cline`    | `~/.cline/data/{globalState,secrets}.json` (CLI-Modus) + gibt die einzufügenden VS-Code-Erweiterungseinstellungen aus (OpenAI-kompatibel, Basis-URL **ohne** `/v1`)                                                  |
-| Kilo Code   | `omniroute setup-kilo`     | `~/.local/share/kilo/auth.json` (CLI) + VS-Code-Einstellungen `kilocode.*` — OpenAI-kompatibel, Basis-URL **mit** `/v1`                                                                                              |
-| Continue    | `omniroute setup-continue` | `~/.continue/config.yaml` (VS Code/JetBrains + `cn`-CLI) — `provider: openai`, `apiBase` **mit** `/v1`, Schlüssel über `${{ secrets.OMNIROUTE_API_KEY }}`                                                            |
-| Cursor      | `omniroute setup-cursor`   | gibt die Schritte in der App aus (Einstellungen → Modelle → OpenAI-Basis-URL überschreiben **mit** `/v1` + Schlüssel + Modell). Die Cursor-Konfiguration ist eine undurchsichtige SQLite-Datenbank — nur Chatbereich |
-| Roo Code    | `omniroute setup-roo`      | schreibt eine Roo-Import-JSON-Datei (`~/.omniroute/roo-settings.json`) + setzt `roo-cline.autoImportSettingsPath` + gibt UI-Schritte aus (OpenAI-kompatibel, Basis-URL **mit** `/v1`)                                |
-| Crush       | `omniroute setup-crush`    | `~/.config/crush/crush.json` — `openai-compat`-Provider, `base_url` **mit** `/v1`, Schlüssel über `$OMNIROUTE_API_KEY`                                                                                               |
-| Goose       | `omniroute setup-goose`    | `~/.config/goose/config.yaml` (`GOOSE_PROVIDER=openai` + `OPENAI_HOST` **ohne** `/v1` + `GOOSE_MODEL`) + Umgebungsvariablen-Anleitung                                                                                |
-| Aider       | `omniroute setup-aider`    | `~/.aider.conf.yml` (`openai-api-base` **ohne** `/v1` + `model: openai/<id>`) + Umgebungsvariablen-Anleitung (`aider --message --yes`)                                                                               |
-| Qwen Code   | `omniroute setup-qwen`     | V4-Eintrag `modelProviders.openai` in `~/.qwen/settings.json` + `OMNIROUTE_API_KEY` in `~/.qwen/.env`                                                                                                                |
+| CLI         | Befehl                     | Was geschrieben wird                                                                                                                                                                                                   |
+| ----------- | -------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Codex       | `omniroute setup-codex`    | `~/.codex/<name>.config.toml`-Profile (pro Modell)                                                                                                                                                                     |
+| Claude Code | `omniroute setup-claude`   | `~/.claude/profiles/<name>/settings.json` (pro Modell)                                                                                                                                                                 |
+| OpenCode    | `omniroute setup-opencode` | `~/.config/opencode/opencode.json`: der Provider `omniroute` (OpenAI-kompatibel) mit jedem Katalogmodell (aufrufen mit `opencode -m omniroute/<model>`)                                                                |
+| Cline       | `omniroute setup-cline`    | `~/.cline/data/{globalState,secrets}.json` (CLI-Modus) + gibt die einzufügenden Einstellungen der VS-Code-Erweiterung aus (OpenAI-kompatibel, Basis-URL **ohne** `/v1`)                                                |
+| Kilo Code   | `omniroute setup-kilo`     | `~/.local/share/kilo/auth.json` (CLI) + VS-Code-Einstellungen `kilocode.*`: OpenAI-kompatibel, Basis-URL **mit** `/v1`                                                                                                 |
+| Continue    | `omniroute setup-continue` | `~/.continue/config.yaml` (VS Code/JetBrains + `cn`-CLI): `provider: openai`, `apiBase` **mit** `/v1`, Schlüssel über `${{ secrets.OMNIROUTE_API_KEY }}`                                                               |
+| Cursor      | `omniroute setup-cursor`   | gibt die Schritte in der App aus (Einstellungen → Modelle → Override OpenAI Base URL **mit** `/v1` + Schlüssel + Modell). Die Cursor-Konfiguration ist eine undurchsichtige SQLite-Datenbank, daher nur das Chat-Panel |
+| Roo Code    | `omniroute setup-roo`      | schreibt eine Roo-Import-JSON (`~/.omniroute/roo-settings.json`), setzt `roo-cline.autoImportSettingsPath` und gibt die UI-Schritte aus (OpenAI-kompatibel, Basis-URL **mit** `/v1`)                                   |
+| Crush       | `omniroute setup-crush`    | `~/.config/crush/crush.json`: Provider `openai-compat`, `base_url` **mit** `/v1`, Schlüssel über `$OMNIROUTE_API_KEY`                                                                                                  |
+| Zed         | `omniroute setup-zed`      | `~/.config/zed/settings.json`: `language_models.openai_compatible.omniroute`, `api_url` **mit** `/v1`, Schlüssel wird von Zed aus `$OMNIROUTE_API_KEY` gelesen (wird nie geschrieben)                                  |
+| Goose       | `omniroute setup-goose`    | `~/.config/goose/config.yaml` (`GOOSE_PROVIDER=openai` + `OPENAI_HOST` **ohne** `/v1` + `GOOSE_MODEL`) + Env-Rezept                                                                                                    |
+| Aider       | `omniroute setup-aider`    | `~/.aider.conf.yml` (`openai-api-base` **ohne** `/v1` + `model: openai/<id>`) + Env-Rezept (`aider --message --yes`)                                                                                                   |
+| Qwen Code   | `omniroute setup-qwen`     | Eintrag `modelProviders.openai` (V4) in `~/.qwen/settings.json` + `OMNIROUTE_API_KEY` in `~/.qwen/.env`                                                                                                                |
 
 ```bash
-# OpenCode (OpenAI-kompatibler Provider, alle Katalogmodelle, entfernter VPS)
+# OpenCode (OpenAI-kompatibler Provider, alle Katalogmodelle, Remote-VPS)
 omniroute setup-opencode --remote http://192.168.0.15:20128 --api-key oma_live_xxx
-omniroute setup-opencode --only glm,kimi        # nur übereinstimmende Modelle behalten
-opencode -m omniroute/glm/glm-5.2 "..."          # zuerst OMNIROUTE_API_KEY exportieren
+omniroute setup-opencode --only glm,kimi        # nur passende Modelle behalten
+opencode -m omniroute/glm/glm-5.2 "..."          # zuvor OMNIROUTE_API_KEY exportieren
 ```
 
 > OpenCode bietet außerdem eine umfangreichere **Plugin**-Integration: `omniroute setup opencode`
-> (jetzt über `--remote` für entfernte Systeme geeignet) installiert `@omniroute/opencode-plugin`.
-> `setup-opencode` ist die schlanke OpenAI-kompatible Alternative. Auf den API-Schlüssel
-> wird über `{env:OMNIROUTE_API_KEY}` verwiesen — er wird niemals auf die Festplatte geschrieben.
+> (jetzt remote-fähig über `--remote`) installiert `@omniroute/opencode-plugin`.
+> `setup-opencode` ist die schlanke, OpenAI-kompatible Alternative. Der API-Schlüssel wird über
+> `{env:OMNIROUTE_API_KEY}` referenziert und niemals auf die Festplatte geschrieben.
 >
-> Verwende unter OpenCode v2 stattdessen `@omniroute/opencode-plugin-v2`: gleicher Katalog,
-> aber ein anderer Loader-Vertrag. Es liest den Schlüssel aus OpenCodes eigenem Anmeldedaten-
-> speicher, wenn die Integration verbunden ist, sodass ein entferntes Gateway überhaupt keinen
-> Schlüssel in `opencode.json` benötigt.
+> Bei OpenCode v2 verwenden Sie stattdessen `@omniroute/opencode-plugin-v2`: derselbe Katalog,
+> aber ein anderer Loader-Vertrag. Das Plugin liest den Schlüssel aus dem eigenen
+> Credential-Speicher von OpenCode, wenn die Integration verbunden ist. Ein Remote-Gateway
+> braucht daher überhaupt keinen Schlüssel in `opencode.json`.
 
 ---
 
@@ -447,12 +450,12 @@ omniroute contexts remove 192-168-0-15 --yes   # lokalen Kontext löschen (selbs
 
 ## API-Endpunkte (Referenz)
 
-| Methode | Route                 | Authentifizierung   | Berechtigungsumfang               |
-| ------- | --------------------- | ------------------- | --------------------------------- |
-| POST    | `/api/cli/connect`    | Verwaltungspasswort | — (öffentlich, passwortgeschützt) |
-| GET     | `/api/cli/whoami`     | Zugriffstoken       | Lesen                             |
-| GET     | `/api/cli/tokens`     | Zugriffstoken       | Administration                    |
-| POST    | `/api/cli/tokens`     | Zugriffstoken       | Administration                    |
-| DELETE  | `/api/cli/tokens/:id` | Zugriffstoken       | Administration                    |
+| Methode | Route                 | Authentifizierung              | Berechtigungsumfang               |
+| ------- | --------------------- | ------------------------------ | --------------------------------- |
+| POST    | `/api/cli/connect`    | Passwort; 2FA, falls aktiviert | — (öffentlich, passwortgeschützt) |
+| GET     | `/api/cli/whoami`     | Zugriffstoken                  | Lesen                             |
+| GET     | `/api/cli/tokens`     | Zugriffstoken                  | Administration                    |
+| POST    | `/api/cli/tokens`     | Zugriffstoken                  | Administration                    |
+| DELETE  | `/api/cli/tokens/:id` | Zugriffstoken                  | Administration                    |
 
-Die vollständigen Schemas finden Sie in [openapi.yaml](../openapi.yaml).
+Vollständige Schemas finden Sie unter [openapi.yaml](../openapi.yaml).

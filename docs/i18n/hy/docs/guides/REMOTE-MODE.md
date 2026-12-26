@@ -46,35 +46,35 @@ omniroute configure codex                # ← հեռավար կատալոգից
 
 ## Միացում
 
-### Կառավարման գաղտնաբառով (սկզբնական կարգավորում)
+### Կառավարման գաղտնաբառով (bootstrap)
 
 ```bash
 omniroute connect 192.168.0.15
-# Կառավարման գաղտնաբառը http://192.168.0.15:20128-ի համար՝ ********
-# ✔ Միացված է http://192.168.0.15:20128-ին — համատեքստ՝ '192.168.0.15' (գործողության տիրույթ՝ admin)
+# Management password for http://192.168.0.15:20128: ********
+# ✔ Connected to http://192.168.0.15:20128 — context '192.168.0.15' (scope: admin)
 ```
 
-Գաղտնաբառով հոսքը լռելյայն ստեղծում է **admin** տոկեն (քանի որ ունեք գաղտնաբառը,
-արդեն իսկ ունեք լիարժեք վերահսկողություն)։ Սահմանափակեք գործողության տիրույթը `--scope`-ով՝
+Գաղտնաբառը հոսում է** ադմին** լռելյայն թոքեն (դուք պահում եք գաղտնաբառը, այնպես որ դուք արդեն լիովին վերահսկում եք): Downscope `--scope` ով.
 
 ```bash
 omniroute connect 192.168.0.15 --scope write
 ```
 
-Ընտրանքներ՝ `--port <p>` (երբ հոսթում պորտ նշված չէ), `--name <ctx>` (համատեքստի անուն),
-`--scope read|write|admin`։ Ամբողջական URL-ն օգտագործվում է անփոփոխ՝
-`omniroute connect https://omni.example.com`։
+Ընտրանքներ՝ `--port <p>` (երբ հաղորդավարը չունի), `--name <ctx>` (համատեքստի անուն), `--scope read|write|admin`: Լրիվ URL պատվում է ինչպես կա՝ `omniroute connect https://omni.example.com`.
 
-### Նախապես ստեղծված տոկենով
+Երբ սերվերի վրա միացված է վահանակի երկգործոն նույնականացումը (Settings → Security), միայն գաղտնաբառը մերժվում է. CLI ն այնուհետև խնդրում է կոդը վավերացնող հավելվածից (կամ վերականգնման կոդը): Անցեք այն առջևից `--totp <code>` ով ոչ ինտերակտիվ օգտագործման համար:
 
-Կառավարման վահանակում (կամ `omniroute tokens create`-ով) ստեղծեք գործողության սահմանափակ տիրույթով տոկեն և
-տեղադրեք այն՝ առանց գաղտնաբառի անհրաժեշտության․
+Գաղտնաբառի հոսքը հետևում է վահանակի մուտքի քաղաքականությանը: Երբ OIDC մուտքի միակ ուղին է, կամ միայն մուտքի բանալին միացված է, `omniroute connect` մերժվում է `403` հետ այնպես, ինչպես վահանակի գաղտնաբառի մուտքն է: միայն գաղտնաբառի ռեժիմում այն դեռ աշխատում է հենց հոսթից: Փոխարենը օգտագործեք նախապես ստեղծված նշան (հաջորդ բաժին):
+
+### Նախապես ստեղծված նշանով
+
+Ստեղծեք շրջանակային նշան վահանակում (կամ `omniroute tokens create` ով) և տեղադրեք այն — առանց գաղտնաբառի:
 
 ```bash
 omniroute connect 192.168.0.15 --key oma_live_xxxxxxxx
 ```
 
-CLI-ն վավերացնում է այն `GET /api/cli/whoami`-ի միջոցով և պահպանում որպես ակտիվ համատեքստ։
+CLI այն վավերացնում է `GET /api/cli/whoami` միջոցով և պահպանում այն որպես ակտիվ համատեքստ:
 
 ---
 
@@ -196,153 +196,129 @@ blob անհրաժեշտ չէ։ Թունելը բաց պահեք, մինչև մի
 
 ---
 
-## Codex / Grok-ի միացումը հեռակա տեղադրմանը (ֆիքսված loopback-ով մատակարարներ)
+## Codex / Grok ի միացում հեռավոր տեղադրման վրա (ֆիքսված հանգույցի մատակարարներ)
 
-Codex-ը, xAI-ը (`xai-oauth`) և Grok CLI-ը (`grok-cli`) իրենց վերին մակարդակի OAuth հավելվածում գրանցում են **ֆիքսված** loopback
-`redirect_uri`։ OmniRoute-ը չի կարող փոխել այն․ մատակարարը զննարկիչը միշտ վերահղում է նույն՝ կոդում ամրագրված հասցեին.
+Codex, xAI (`xai-oauth`) եւ Grok CLI (`grok-cli`) ռեգիստր ա** ամրագրված** loopback `redirect_uri` իրենց վերին հոսանքով OAuth հավելվածով: OmniRoute չի կարող փոխել այն — մատակարարը միշտ հետ է ուղարկում զննարկիչը նույն կոշտ կոդավորված հասցեով.
 
-| Մատակարար   | Ֆիքսված callback-ը, որին վերահղում է մատակարարը |
-| ----------- | ----------------------------------------------- |
-| `codex`     | `http://localhost:1455/auth/callback`           |
-| `xai-oauth` | `http://127.0.0.1:56121/callback`               |
-| `grok-cli`  | `http://127.0.0.1:56122/callback`               |
+| Մատակարար   | Հաստատվել է հետ կանչը, որին մատակարարը վերահղում է |
+| ----------- | -------------------------------------------------- |
+| `codex`     | `http://localhost:1455/auth/callback`              |
+| `xai-oauth` | `http://127.0.0.1:56121/callback`                  |
+| `grok-cli`  | `http://127.0.0.1:56122/callback`                  |
 
-Այստեղ `localhost`-ը նշանակում է **այն մեքենան, որի վրա աշխատում է զննարկիչը**, մինչդեռ OmniRoute-ի PKCE
-callback սերվերը լսում է **սերվերի** loopback ինտերֆեյսում։ Բացեք կառավարման վահանակը LAN
-հասցեով, օրինակ՝ `http://192.168.0.15:20128`, և դրանք երբեք չեն կապվի․ նույնականացման
-կոդը փոխանցվում է ձեր նոթբուքի սեփական `localhost:1455` հասցեին, որտեղ ոչինչ չի լսում,
-և մատակարարի մուտքի գործընթացը ձախողվում է՝ առանց սխալ ցուցադրելու։
+`localhost` այնտեղ նշանակում է** զննարկիչով աշխատող մեքենա** , մինչդեռ OmniRoute ի PKCE հետադարձ զանգի սերվերը լսում է** սերվերի** loopback. Բացեք վահանակը LAN հասցեով, ինչպիսին `http://192.168.0.15:20128` է, և այդ երկուսը երբեք չեն հանդիպում. թույլտվության կոդը փոխանցվում է ձեր սեփական նոութբուքի `localhost:1455`, որտեղ ոչինչ չի լսվում, և մատակարարը ձախողում է մուտքը առանց սխալի:
 
-Կառավարման վահանակը սա հայտնաբերում է մինչև բացվող պատուհանը բացելը և, մուտքի գործընթացին
-աննկատ ձախողվելու հնարավորություն տալու փոխարեն, ցուցադրում է թունելի հրամանը (#8046)։
+Վահանակը հայտնաբերում է դա նախքան բացվող պատուհանը և ցույց է տալիս թունել հրամանը՝ թույլ տալու, որ մուտքը անաղմուկ ձախողվի (#8046):
 
-### Ուղղում — վերահասցեավորեք **երկու** պորտերն էլ
+### Ուղղեք — առաջ** երկուսն էլ** նավահանգիստները
 
 ```bash
-# ԶՆՆԱՐԿԻՉՆ աշխատեցնող մեքենայի վրա.
+# On the machine running the BROWSER:
 ssh -L 20128:127.0.0.1:20128 -L 1455:127.0.0.1:1455 <user>@192.168.0.15
-# այնուհետև բացեք http://localhost:20128 հասցեն և այնտեղից միացրեք Codex-ը
+# then browse to http://localhost:20128 and connect Codex from there
 ```
 
-Անհրաժեշտ է երկու վերահասցեավորում, և միայն մեկի վերահասցեավորումը նույնպես ձախողվում է.
+Պահանջվում է երկու ուղղորդում, և միայն մեկի փոխանցումը դեռևս ձախողվում է.
 
-- **`20128`**-ը (կառավարման վահանակի պորտը) origin-ը դարձնում է իսկապես տեղային localhost, ինչի շնորհիվ
-  OmniRoute-ն ընդհանրապես գործարկում է PKCE callback սերվերը․ LAN origin-ը երբեք
-  չի հասնում այդ ճյուղին։
-- **`1455`**-ը (մատակարարի ֆիքսված callback պորտը) այն հասցեն է, ուր զննարկիչը հետ է
-  վերահղվում․ այն պետք է թունելի միջոցով հասնի սերվերի loopback-ին։
+- **`20128`** (վահանակի պորտը) սկզբնաղբյուրը դարձնում է true-localhost, ինչն էլ ստիպում է OmniRoute սկսել PKCE հետադարձ կապի սերվերը — a LAN ծագումը երբեք չի հասնում այդ ճյուղին:
+- **`1455`** (մատակարարի ֆիքսված հետադարձ կապի պորտը) այն վայրն է, որտեղ զննարկիչը հետ է ուղարկվում. այն պետք է անցնի դեպի սերվերի հանգույց:
 
-xAI-ը կամ Grok CLI-ը միացնելիս `1455`-ը փոխարինեք `56121`/`56122`-ով, իսկ `20128`-ը՝
-ձեր կառավարման վահանակի իրական պորտով։ Թունելը բաց պահեք, մինչև կապը ցուցադրվի որպես
-ակտիվ։
+Փոխարինեք `1455` `56121`/`56122` հետ xAI կամ Grok CLI միացնելիս, իսկ `20128` ձեր իրական վահանակի միացքի համար: Թունելը բաց պահեք, մինչև կապը հայտնվի որպես ակտիվ:
 
-> **SSH հասանելիություն չունե՞ք։** Codex-ը և Grok CLI-ը նաև ընդունում են տեղադրված token՝ միացման երկխոսության պատուհանի **Paste API
-> Key** / **Import auth.json** ներդիրի միջոցով։ Այդ ուղին loopback
-> callback չունի, ուստի աշխատում է ցանկացած origin-ից։ Codex-ը նաև ընդունում է պարզապես access
-> token կամ `~/.codex/auth.json` սեսիայի blob։
+> **SSH մուտք չկա՞** Codex եւ Grok CLI ընդունում են նաեւ կպցրած նշան — the** Կպցնել API բանալի** /** Ներմուծեք auth.json** ներդիր միացման երկխոսության վրա: Այդ ճանապարհը չունի հետադարձ զանգ, ուստի այն աշխատում է ցանկացած ծագումից: Codex լրացուցիչ ընդունում է մերկ մուտքի նշան կամ `~/.codex/auth.json` նիստի բլբեր: Անթափանց Codex անձնական մուտքի նշանը (`at-...`) մտնում է** Մուտքի նշան** ներդիր. Հաշիվը ստուգվում է նախքան նշանի պահպանումը: Նշանն ունի սահմանափակ ժամկետ և պետք է պտտվի, նույնիսկ երբ թողարկողը չի առաջարկում ժամկետի ավարտ: Տեղական կապը ջնջելը չի չեղյալ համարում վերին հոսքի նշանը: Չեղարկել այն https://chatgpt.com/admin/access-tokens. ում Սա համատեղելիություն է վստահելի մասնավոր տեղակայման պաշտոնական հավատարմագրի հետ, այլ ոչ թե հաստատում: Հատուկ մուտքի նշան էջը ներկայումս նկարագրում է Բիզնեսի և Ձեռնարկությունների աշխատանքային տարածքները. ընդհանուր Codex վավերացման փաստաթղթերը դեռ նկարագրում են Enterprise-ը:
 
 ---
 
-## Token-ների կառավարում
+## Թոքենների կառավարում
 
 ```bash
 omniroute tokens create --name "laptop" --scope write [--expires 30]
-#   ↳ գաղտնիքը ցուցադրվում է ՄԻԱՅՆ ՄԵԿ ԱՆԳԱՄ․ պատճենեք այն հիմա
-omniroute tokens list                 # քողարկված՝ id, անուն, scope, prefix, կարգավիճակ, ժամկետ
-omniroute tokens revoke <id|prefix>   # անմիջապես հետ կանչել
-omniroute tokens scopes               # բացատրել երեք scope-երը
+#   ↳ արտածում է գաղտնիքը ՄԵԿ անգամ — պատճենեք այն հիմա
+omniroute tokens list                 # մասկավորված՝ id, name, scope, prefix, status, expiry
+omniroute tokens revoke <id|prefix>   # անմիջապես չեղարկել
+omniroute tokens scopes               # բացատրել երեք scope-ները
 ```
 
-`tokens` հրամանները պահանջում են **admin** հավատարմագիր։ Token-ները կարող եք նաև կառավարել
-կառավարման վահանակի **Settings → Access Tokens** բաժնում (ստեղծել, հետ կանչել, պատճենել մեկ անգամ)։
+`tokens` հրամանները պահանջում են **admin** հավատարմագիր։ Թոքենները կարող եք կառավարել նաև վահանակում՝ **Settings → Access Tokens**-ում (ստեղծել, չեղարկել, պատճենել մեկ անգամ)։
+
+Token-ը երբեք չի կարող թողարկվել ավելի մեծ արտոնություններով, քան ունի դրա ստեղծողը։ `admin` token-ը կարող է ստեղծվել միայն օպերատորի կողմից՝ վահանակի սեսիայով, սերվերի վրա գտնվող տեղական CLI-ով կամ `omniroute connect`-ով՝ գաղտնաբառով։ Մեքենայական հավատարմագրերը (`admin` access token, կամ `manage`/`admin` scope ունեցող API բանալի) կարող են թողարկել միայն `write` և `read` token-ներ. եթե դրանք խնդրեն `--scope admin`, վերադարձվում է `403`։ Մուտքի անջատումը չի բացում թոքենների թողարկումը. ցանկացած scope-ի access token-ը այն հավատարմագիրն է, որ ընդունում են միշտ նույնականացվող երթուղիները, ուստի անանուն կանչը ստանում է `401` ցանկացած scope-ով։
 
 ---
 
-## Ծրագրավորման CLI-ի կարգավորում հեռակա կատալոգից
+## CLI-ի կարգավորում հեռավոր կատալոգից
 
-`omniroute configure`-ը կարդում է **ակտիվ սերվերի** ընթացիկ մոդելների կատալոգը և
-կարգավորում է գրում **ձեր** մեքենայի վրա։
+`omniroute configure`-ը կարդում է **ակտիվ սերվերի** կենդանի մոդելների կատալոգը և գրում կարգավորում **ձեր** մեքենայի վրա։
 
 ```bash
 omniroute configure codex
-#   Մատակարարներ՝ glm, kmc, ollamacloud, opencode-go, …
-#   Մատակարար՝ glm
-#   Մոդելի id՝ glm/glm-5.2
-#   ✔ Գրվեց ~/.codex/glm52.config.toml
-#   Օգտագործեք՝  codex --profile glm52
+#   Providers: glm, kmc, ollamacloud, opencode-go, …
+#   Provider: glm
+#   Model id: glm/glm-5.2
+#   ✔ Wrote ~/.codex/glm52.config.toml
+#   Use it:  codex --profile glm52
 
 # ոչ ինտերակտիվ
 omniroute configure codex --provider glm --model glm/glm-5.2 --name glm52
 
-# հաճախ օգտագործվող մոդելը պահել ինտերակտիվ ընտրացանկի վերևում
+# պահել հաճախ օգտագործվող մոդելը ինտերակտիվ ընտրիչի վերևում
 omniroute configure codex --provider glm --model glm/glm-5.2 --favorite --yes
 ```
 
-Ընտրացանկը տեղային `model-preferences.json` ֆայլում պահում է միայն մոդելների ID-ները
-(երբեք՝ URL-ներ կամ հավատարմագրեր)՝ ըստ համատեքստի և CLI թիրախի։ Նախ ցուցադրվում են
-ընտրյալները, ապա՝ վերջին ընտրությունները․ ընտրված մոդելը տվյալ համատեքստի/թիրախի
-ցանկից հեռացնելու համար օգտագործեք `--unfavorite`։
+Ընտրիչը տեղական `model-preferences.json` ֆայլում պահում է միայն մոդելների ID-ներ (երբեք URL-ներ կամ հավատարմագրեր), որոնք սահմանափակված են ըստ context-ի և CLI թիրախի։ Նախընտրելիները ցուցադրվում են մինչև վերջին ընտրությունները. օգտագործեք `--unfavorite`՝ ընտրված մոդելը այդ context/թիրախի ցանկից հեռացնելու համար։
 
-Գրված պրոֆիլը inference բանալուն հղվում է env var-ի միջոցով
-(`OMNIROUTE_API_KEY`)․ գաղտնիքը երբեք չի գրվում սկավառակի վրա։ Codex-ի մեկանգամյա
-հիմնական կարգավորման (`[model_providers.omniroute]` բլոկի) համար տե՛ս
-[CODEX-CLI-CONFIGURATION.md](./CODEX-CLI-CONFIGURATION.md)։
+Գրված պրոֆիլը inference բանալին հղում է անում միջավայրի փոփոխականով (`OMNIROUTE_API_KEY`), ուստի գաղտնիքը երբեք չի գրվում սկավառակի վրա։ Codex-ի միանգամյա հիմնական կարգավորման համար (`[model_providers.omniroute]` բլոկը) տե՛ս [CODEX-CLI-CONFIGURATION.md](./CODEX-CLI-CONFIGURATION.md)։
 
-### CLI-ի գործարկումը հեռակա սերվերի հետ (առանց կարգավորում գրելու)
+### CLI-ի գործարկում հեռավորի դեմ (առանց կարգավորման ֆայլի գրման)
 
-`omniroute run <target>`-ը նույնպես հաշվի է առնում ակտիվ համատեքստը․ հեռակա բազային URL-ը
-և համատեքստի հավատարմագիրը ներարկվում են միայն գործարկված պրոցեսի մեջ։
+`omniroute run <target>`-ը նույնպես հաշվի է առնում ակտիվ context-ը. հեռավոր բազային URL-ը և context-ի հավատարմագիրը ներարկվում են միայն գործարկված պրոցեսի մեջ։
 
 ```bash
 omniroute connect 192.168.0.15
-omniroute run claude   --model openai/gpt-5.4          # Claude Code → հեռակա սերվեր
+omniroute run claude   --model openai/gpt-5.4          # Claude Code → հեռավոր
 omniroute run gemini   --model glm/glm-5.2 -- --skip-trust -p "hello"
 omniroute run opencode --model glm/glm-5.2 -- run "reply OK"
 
-# Ճշգրտորեն նախադիտել, թե ինչ կգործարկվի (միայն env ԲԱՆԱԼԻՆԵՐԻ ԱՆՈՒՆՆԵՐԸ, երբեք՝ արժեքները).
+# Նախադիտել, թե ճշգրիտ ինչ կգործարկվի (միայն env ԱՆՈՒՆՆԵՐԸ, երբեք արժեքները)՝
 omniroute run codex --dry-run --json
 ```
 
-Թիրախներ՝ `claude`, `codex`, `aider`, `goose`, `opencode`, `qwen`, `gemini`
-(միակ աղբյուրը՝ `bin/cli/cli-manifest.mjs`)։ Qwen-ը և Gemini-ն աշխատում են
-ժամանակավոր մեկուսացված home-ով, որը հեռացվում է աշխատանքն ավարտելիս, ուստի գործարկումը երբեք չի փոփոխում —
-կամ տվյալներ չի արտահոսեցնում դեպի — ձեր անձնական գործիքի կարգավորումները։
+Թիրախներ՝ `claude`, `codex`, `aider`, `goose`, `opencode`, `qwen`, `gemini` (մեկ աղբյուր՝ `bin/cli/cli-manifest.mjs`)։ Qwen-ը և Gemini-ն աշխատում են ժամանակավոր, մեկուսացված home-ով, որը հեռացվում է ելքի ժամանակ, որպեսզի գործարկումը երբեք չդիպչի ձեր անձնական գործիքների կարգավորմանը և չթափանցի դրա մեջ։
 
-### Յուրաքանչյուր CLI-ի համար առանձին կարգավորման հրամաններ
+### Յուրաքանչյուր CLI-ի կարգավորման հրամաններ
 
-Յուրաքանչյուր աջակցվող CLI ունի հեռակա սերվերը հաշվի առնող կարգավորման հրաման (բոլորը հաշվի են առնում ակտիվ
-համատեքստը կամ `--remote <url> --api-key <key>` պարամետրերը).
+Յուրաքանչյուր աջակցվող CLI ունի remote-ին տեղյակ կարգավորման հրաման (բոլորը հաշվի են առնում ակտիվ context-ը կամ `--remote <url> --api-key <key>`)․
 
-| CLI         | Հրաման                     | Ինչ է գրում                                                                                                                                                                                         |
-| ----------- | -------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Codex       | `omniroute setup-codex`    | `~/.codex/<name>.config.toml` պրոֆիլներ (յուրաքանչյուր մոդելի համար)                                                                                                                                |
-| Claude Code | `omniroute setup-claude`   | `~/.claude/profiles/<name>/settings.json` (յուրաքանչյուր մոդելի համար)                                                                                                                              |
-| OpenCode    | `omniroute setup-opencode` | `~/.config/opencode/opencode.json` — `omniroute` openai-compatible մատակարարը՝ կատալոգի բոլոր մոդելներով (գործարկեք `opencode -m omniroute/<model>`)                                                |
-| Cline       | `omniroute setup-cline`    | `~/.cline/data/{globalState,secrets}.json` (CLI ռեժիմ) + արտածում է տեղադրման համար նախատեսված VS Code ընդլայնման կարգավորումները (OpenAI-compatible, Base URL՝ **առանց** `/v1`-ի)                  |
-| Kilo Code   | `omniroute setup-kilo`     | `~/.local/share/kilo/auth.json` (CLI) + VS Code-ի `kilocode.*` կարգավորումներ — OpenAI-compatible, Base URL՝ **ներառյալ** `/v1`-ը                                                                   |
-| Continue    | `omniroute setup-continue` | `~/.continue/config.yaml` (VS Code/JetBrains + `cn` CLI) — `provider: openai`, `apiBase`՝ **ներառյալ** `/v1`-ը, բանալին՝ `${{ secrets.OMNIROUTE_API_KEY }}`-ի միջոցով                               |
-| Cursor      | `omniroute setup-cursor`   | արտածում է հավելվածում կատարվող քայլերը (Settings → Models → Override OpenAI Base URL՝ **ներառյալ** `/v1`-ը + բանալի + մոդել)։ Cursor-ի կազմաձևը ոչ թափանցիկ SQLite է՝ միայն զրույցի վահանակի համար |
-| Roo Code    | `omniroute setup-roo`      | գրում է Roo-ի ներմուծման JSON (`~/.omniroute/roo-settings.json`) + սահմանում է `roo-cline.autoImportSettingsPath`-ը + արտածում է UI-ի քայլերը (OpenAI-compatible, Base URL՝ **ներառյալ** `/v1`-ը)   |
-| Crush       | `omniroute setup-crush`    | `~/.config/crush/crush.json` — `openai-compat` մատակարար, `base_url`՝ **ներառյալ** `/v1`-ը, բանալին՝ `$OMNIROUTE_API_KEY`-ի միջոցով                                                                 |
-| Goose       | `omniroute setup-goose`    | `~/.config/goose/config.yaml` (`GOOSE_PROVIDER=openai` + `OPENAI_HOST`՝ **առանց** `/v1`-ի + `GOOSE_MODEL`) + միջավայրի կարգավորման հրահանգներ                                                       |
-| Aider       | `omniroute setup-aider`    | `~/.aider.conf.yml` (`openai-api-base`՝ **առանց** `/v1`-ի + `model: openai/<id>`) + միջավայրի կարգավորման հրահանգներ (`aider --message --yes`)                                                      |
-| Qwen Code   | `omniroute setup-qwen`     | `~/.qwen/settings.json` V4-ի `modelProviders.openai` գրառում + `OMNIROUTE_API_KEY`՝ `~/.qwen/.env`-ում                                                                                              |
+| CLI         | Հրաման                     | Ինչ է գրում                                                                                                                                                                     |
+| ----------- | -------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Codex       | `omniroute setup-codex`    | `~/.codex/<name>.config.toml` պրոֆիլներ (յուրաքանչյուր մոդելի համար)                                                                                                            |
+| Claude Code | `omniroute setup-claude`   | `~/.claude/profiles/<name>/settings.json` (յուրաքանչյուր մոդելի համար)                                                                                                          |
+| OpenCode    | `omniroute setup-opencode` | `~/.config/opencode/opencode.json` — `omniroute` provider-ը openai-համատեղելի, կատալոգի բոլոր մոդելներով (գործարկեք `opencode -m omniroute/<model>`)                            |
+| Cline       | `omniroute setup-cline`    | `~/.cline/data/{globalState,secrets}.json` (CLI ռեժիմ) + տպում է VS Code ընդլայնման կարգավորումները՝ տեղադրելու համար (OpenAI-compatible, Base URL **առանց** `/v1`)             |
+| Kilo Code   | `omniroute setup-kilo`     | `~/.local/share/kilo/auth.json` (CLI) + VS Code `kilocode.*` կարգավորումներ — OpenAI-compatible, Base URL **`/v1`-ով**                                                          |
+| Continue    | `omniroute setup-continue` | `~/.continue/config.yaml` (VS Code/JetBrains + `cn` CLI) — `provider: openai`, `apiBase` **`/v1`-ով**, բանալին `${{ secrets.OMNIROUTE_API_KEY }}`-ով                            |
+| Cursor      | `omniroute setup-cursor`   | տպում է քայլերը հավելվածում (Settings → Models → Override OpenAI Base URL **`/v1`-ով** + բանալի + մոդել)։ Cursor-ի կարգավորումը անթափանց SQLite է — միայն chat պանելի համար     |
+| Roo Code    | `omniroute setup-roo`      | գրում է Roo ներմուծման JSON (`~/.omniroute/roo-settings.json`) + սահմանում է `roo-cline.autoImportSettingsPath` + տպում է UI քայլերը (OpenAI-compatible, Base URL **`/v1`-ով**) |
+| Crush       | `omniroute setup-crush`    | `~/.config/crush/crush.json` — `openai-compat` provider, `base_url` **`/v1`-ով**, բանալին `$OMNIROUTE_API_KEY`-ի միջոցով                                                        |
+| Zed         | `omniroute setup-zed`      | `~/.config/zed/settings.json` — `language_models.openai_compatible.omniroute`, `api_url` **`/v1`-ով**, բանալին Zed-ը կարդում է `$OMNIROUTE_API_KEY`-ից (երբեք չի գրվում)        |
+| Goose       | `omniroute setup-goose`    | `~/.config/goose/config.yaml` (`GOOSE_PROVIDER=openai` + `OPENAI_HOST` **առանց** `/v1`-ի + `GOOSE_MODEL`) + env recipe                                                          |
+| Aider       | `omniroute setup-aider`    | `~/.aider.conf.yml` (`openai-api-base` **առանց** `/v1`-ի + `model: openai/<id>`) + env recipe (`aider --message --yes`)                                                         |
+| Qwen Code   | `omniroute setup-qwen`     | `~/.qwen/settings.json` V4 `modelProviders.openai` գրառում + `OMNIROUTE_API_KEY` `~/.qwen/.env`-ում                                                                             |
 
 ```bash
-# OpenCode (openai-compatible մատակարար, կատալոգի բոլոր մոդելները, հեռակա VPS)
+# OpenCode (openai-համատեղելի provider, կատալոգի բոլոր մոդելները, հեռավոր VPS)
 omniroute setup-opencode --remote http://192.168.0.15:20128 --api-key oma_live_xxx
-omniroute setup-opencode --only glm,kimi        # պահել միայն համապատասխանող մոդելները
-opencode -m omniroute/glm/glm-5.2 "..."          # նախ արտահանել OMNIROUTE_API_KEY-ը
+omniroute setup-opencode --only glm,kimi        # պահել միայն համապատասխան մոդելները
+opencode -m omniroute/glm/glm-5.2 "..."          # նախ արտահանել OMNIROUTE_API_KEY
 ```
 
-> OpenCode-ն ունի նաև ավելի հարուստ **plugin** ինտեգրում՝ `omniroute setup opencode`
-> (`--remote`-ի շնորհիվ այժմ նաև հեռակա միջավայրերի աջակցությամբ), որը տեղադրում է `@omniroute/opencode-plugin`-ը։
-> `setup-opencode`-ը թեթև openai-compatible այլընտրանքն է։ API բանալուն
-> հղում է արվում `{env:OMNIROUTE_API_KEY}`-ի միջոցով. այն երբեք չի գրվում սկավառակի վրա։
+> OpenCode-ն ունի նաև ավելի հարուստ **plugin** ինտեգրում. `omniroute setup opencode`-ը
+> (արդեն remote-ին տեղյակ՝ `--remote`-ի միջոցով) տեղադրում է `@omniroute/opencode-plugin`-ը։
+> `setup-opencode`-ը openai-համատեղելի թեթև այլընտրանքն է։ API բանալին հղում է արվում
+> `{env:OMNIROUTE_API_KEY}`-ով — երբեք չի գրվում սկավառակի վրա։
 >
-> OpenCode v2-ում դրա փոխարեն օգտագործեք `@omniroute/opencode-plugin-v2`-ը՝ նույն կատալոգով,
-> բայց բեռնիչի այլ պայմանագրով։ Երբ ինտեգրումը միացված է, այն բանալին կարդում է OpenCode-ի սեփական հավատարմագրերի
-> պահոցից, ուստի հեռակա gateway-ի դեպքում `opencode.json`-ում որևէ բանալի ընդհանրապես անհրաժեշտ չէ։
+> OpenCode v2-ի դեպքում օգտագործեք `@omniroute/opencode-plugin-v2`-ը. նույն կատալոգը, այլ
+> loader պայմանագիր։ Այն բանալին կարդում է OpenCode-ի սեփական հավատարմագրերի պահոցից, երբ
+> ինտեգրումը միացված է, ուստի հեռավոր gateway-ին `opencode.json`-ում բանալի ընդհանրապես պետք չէ։
 
 ---
 
@@ -449,14 +425,14 @@ omniroute contexts remove 192-168-0-15 --yes   # հեռացնել տեղային
 
 ---
 
-## API վերջնակետեր (տեղեկատու)
+## API endpoints (տեղեկանք)
 
-| Մեթոդ  | Երթուղի               | Նույնականացում       | Տիրույթ                              |
-| ------ | --------------------- | -------------------- | ------------------------------------ |
-| POST   | `/api/cli/connect`    | կառավարման գաղտնաբառ | — (հանրային, գաղտնաբառով պաշտպանված) |
-| GET    | `/api/cli/whoami`     | հասանելիության թոքեն | read                                 |
-| GET    | `/api/cli/tokens`     | հասանելիության թոքեն | admin                                |
-| POST   | `/api/cli/tokens`     | հասանելիության թոքեն | admin                                |
-| DELETE | `/api/cli/tokens/:id` | հասանելիության թոքեն | admin                                |
+| Method | Route                 | Auth                          | Scope                                |
+| ------ | --------------------- | ----------------------------- | ------------------------------------ |
+| POST   | `/api/cli/connect`    | գաղտնաբառ; 2FA, եթե միացված է | — (հանրային, պաշտպանված գաղտնաբառով) |
+| GET    | `/api/cli/whoami`     | մուտքի տոկեն                  | read                                 |
+| GET    | `/api/cli/tokens`     | մուտքի տոկեն                  | admin                                |
+| POST   | `/api/cli/tokens`     | մուտքի տոկեն                  | admin                                |
+| DELETE | `/api/cli/tokens/:id` | մուտքի տոկեն                  | admin                                |
 
 Ամբողջական սխեմաների համար տե՛ս [openapi.yaml](../openapi.yaml)։

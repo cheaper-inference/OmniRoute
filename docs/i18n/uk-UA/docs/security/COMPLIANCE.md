@@ -4,62 +4,79 @@
 
 ---
 
-> **Джерело істини:** `src/lib/compliance/`, `src/app/api/compliance/`
-> **Останнє оновлення:** 2026-06-28 — v3.8.40
+> **Джерело правди:** `src/lib/compliance/`, `src/app/api/compliance/`
 
-OmniRoute записує адміністративні дії, події автентифікації, зміни життєвого циклу облікових даних провайдерів і виклики інструментів MCP до таблиць аудиту на базі SQLite. На цій сторінці описано, що журналюється, де зберігаються дані, як довго вони зберігаються, як API-ключі можуть відмовитися від журналювання та як виконувати запити до цих даних.
+OmniRoute записує адміністративні дії, події автентифікації, зміни життєвого циклу облікових даних постачальника та виклики інструменту MCP до таблиць аудиту, що підтримуються SQLite. На цій сторінці описано, що реєструється, де живе, як довго зберігається, як можна відмовитися від ключів API і як запитувати дані.
 
-Реалізація міститься в `src/lib/compliance/index.ts` (T-43 — «Засоби контролю відповідності») і `src/lib/compliance/providerAudit.ts`. Операції запису аудиту ніколи не генерують винятків: у разі будь-якої помилки виклик мовчки ігнорується, щоб журналювання аудиту не могло порушити основний потік обробки запиту.
+Реалізація існує в `src/lib/compliance/index.ts` (T-43 — "Контроль відповідності") і `src/lib/compliance/providerAudit.ts`. Записи аудиту ніколи не викидаються: у разі будь-якої помилки виклик мовчки проковтується, тому журнал аудиту не може порушити основний потік запитів.
 
-## Що журналюється
+## Що реєструється
 
 ### Події адміністративного аудиту (`audit_log`)
 
-Кожен виклик `logAuditEvent({ action, actor, target, details, ... })` створює один рядок. Рядки дій відповідають шаблону `domain.verb` (або `domain.verb.outcome`). Підтверджені типи дій у кодовій базі:
+Кожен виклик `logAuditEvent({ action, actor, target, details, ... })` створює
+один рядок. Рядки дій відповідають шаблону `domain.verb` (або
+`domain.verb.outcome`). Підтверджені типи дій у кодовій базі:
 
-| Дія                                  | Джерело                                 |
-| ------------------------------------ | --------------------------------------- |
-| `auth.login.success`                 | `src/app/api/auth/login/route.ts`       |
-| `auth.login.failed`                  | `src/app/api/auth/login/route.ts`       |
-| `auth.login.locked`                  | `src/app/api/auth/login/route.ts`       |
-| `auth.login.error`                   | `src/app/api/auth/login/route.ts`       |
-| `auth.login.misconfigured`           | `src/app/api/auth/login/route.ts`       |
-| `auth.login.setup_required`          | `src/app/api/auth/login/route.ts`       |
-| `auth.logout.success`                | `src/app/api/auth/logout/route.ts`      |
-| `provider.credentials.created`       | `src/app/api/providers/route.ts`        |
-| `provider.credentials.updated`       | `src/app/api/providers/[id]/route.ts`   |
-| `provider.credentials.revoked`       | `src/app/api/providers/[id]/route.ts`   |
-| `provider.credentials.batch_revoked` | `src/app/api/providers/route.ts`        |
-| `sync.token.created`                 | `src/app/api/sync/tokens/route.ts`      |
-| `sync.token.revoked`                 | `src/app/api/sync/tokens/[id]/route.ts` |
-| `compliance.cleanup`                 | `src/lib/compliance/index.ts`           |
+| Дія                                  | Джерело                                  |
+| ------------------------------------ | ---------------------------------------- |
+| `auth.login.success`                 | `src/app/api/auth/login/route.ts`        |
+| `auth.login.failed`                  | `src/app/api/auth/login/route.ts`        |
+| `auth.login.locked`                  | `src/app/api/auth/login/route.ts`        |
+| `auth.login.error`                   | `src/app/api/auth/login/route.ts`        |
+| `auth.login.misconfigured`           | `src/app/api/auth/login/route.ts`        |
+| `auth.login.setup_required`          | `src/app/api/auth/login/route.ts`        |
+| `auth.logout.success`                | `src/app/api/auth/logout/route.ts`       |
+| `provider.credentials.created`       | `src/app/api/providers/route.ts`         |
+| `provider.credentials.updated`       | `src/app/api/providers/[id]/route.ts`    |
+| `provider.credentials.revoked`       | `src/app/api/providers/[id]/route.ts`    |
+| `provider.credentials.batch_revoked` | `src/app/api/providers/route.ts`         |
+| `sync.token.created`                 | `src/app/api/sync/tokens/route.ts`       |
+| `sync.token.revoked`                 | `src/app/api/sync/tokens/[id]/route.ts`  |
+| `compliance.cleanup`                 | `src/lib/compliance/index.ts`            |
+| `api_key.auth.touch`                 | `src/server/authz/policies/clientApi.ts` |
 
-Кожен запис містить `action`, `actor` (типове значення — `"system"`), `target`, `details`/`metadata` (JSON), `ip_address`, `resource_type`, `status`, `request_id` і `timestamp`. Конфіденційні ключі (`apiKey`, `accessToken`, `refreshToken`, `password`, усе, що відповідає шаблонам `*token`/`*secret`/`*apikey` тощо) перед записом рядка рекурсивно редагуються до `"[redacted]"`.
+Кожен запис містить `action`, `actor` (типове значення — `"system"`),
+`target`, `details`/`metadata` (JSON), `ip_address`, `resource_type`, `status`,
+`request_id` і `timestamp`. Конфіденційні ключі (`apiKey`, `accessToken`,
+`refreshToken`, `password`, усі ключі, що відповідають шаблонам
+`*token`/`*secret`/`*apikey` тощо) рекурсивно замінюються на `"[redacted]"`
+перед записом рядка.
+
+Рядки `api_key.auth.touch` фіксують успішні операції з метаданими API-ключів
+і читання під час виявлення (GET/HEAD), які ніколи не потрапляють до журналу
+запитів: який ключ, коли саме та нормалізований шлях; записи об’єднуються й
+обмежуються 1 000 рядками. Ключі з `noLog` і ключ середовища пропускаються.
+IP-адреса та user-agent виклику додаються лише тоді, коли ввімкнено прапорець
+функції `API_KEY_AUDIT_CLIENT_DETAILS_ENABLED` (типово вимкнено).
 
 ### Виклики інструментів MCP (`mcp_tool_audit`)
 
-Кожен виклик інструмента MCP записує рядок через `open-sse/mcp-server/audit.ts`. Схема (із `src/lib/db/migrations/002_mcp_a2a_tables.sql`):
+Кожен виклик інструмента MCP записує рядок через
+`open-sse/mcp-server/audit.ts`. Схема (з
+`src/lib/db/migrations/002_mcp_a2a_tables.sql`):
 
 | Стовпець         | Примітки                                                    |
 | ---------------- | ----------------------------------------------------------- |
-| `id`             | автоматичне збільшення                                      |
+| `id`             | автозбільшення                                              |
 | `tool_name`      | ідентифікатор інструмента MCP                               |
 | `input_hash`     | sha256 вхідних даних (корисне навантаження не зберігається) |
-| `output_summary` | короткий, усічений підсумок                                 |
+| `output_summary` | короткий скорочений підсумок                                |
 | `duration_ms`    | фактичний час виконання                                     |
-| `api_key_id`     | сторона, що викликала інструмент (може бути null)           |
+| `api_key_id`     | викликач (може мати значення null)                          |
 | `success`        | `1` / `0`                                                   |
-| `error_code`     | кінцевий код помилки в разі невдачі                         |
-| `created_at`     | часова позначка ISO                                         |
+| `error_code`     | кінцевий код помилки в разі збою                            |
+| `created_at`     | часовий штамп у форматі ISO                                 |
 
 ### Журнали запитів / використання
 
-Це операційна телеметрія (не суто адміністративний аудит), але для неї використовується той самий конвеєр зберігання:
+Це операційна телеметрія (не суто адміністративний аудит), але для неї
+використовується той самий конвеєр зберігання:
 
-- `usage_history` — агреговані дані про використання для кожного запиту
+- `usage_history` — зведені дані про використання для кожного запиту
 - `call_logs` — повний журнал кожного запиту (з обмеженням кількості рядків, див. нижче)
 - `proxy_logs` — журнал проксі-трафіку (з обмеженням кількості рядків)
-- `request_detail_logs` — застарілий докладний журнал запитів (також очищається, якщо існує)
+- `request_detail_logs` — застарілий детальний журнал запитів (якщо присутній, його все одно очищено)
 
 ## Схема зберігання
 
@@ -87,52 +104,48 @@ CREATE TABLE IF NOT EXISTS audit_log (
 
 ## Зберігання та очищення
 
-Підтримуються два окремі періоди зберігання:
+Два окремих вікна утримання вшановуються:
 
-| Змінна середовища           | Значення за замовчуванням | Застосовується до                                                 |
-| --------------------------- | ------------------------- | ----------------------------------------------------------------- |
-| `APP_LOG_RETENTION_DAYS`    | `7`                       | `audit_log`, `mcp_tool_audit`                                     |
-| `CALL_LOG_RETENTION_DAYS`   | `7`                       | `usage_history`, `call_logs`, `proxy_logs`, `request_detail_logs` |
-| `CALL_LOGS_TABLE_MAX_ROWS`  | `100000`                  | Обрізання `call_logs` за максимальною кількістю рядків            |
-| `PROXY_LOGS_TABLE_MAX_ROWS` | `100000`                  | Обрізання `proxy_logs` за максимальною кількістю рядків           |
+| Env вар                     | За замовчуванням | Застосовується до                                                 |
+| --------------------------- | ---------------- | ----------------------------------------------------------------- |
+| `APP_LOG_RETENTION_DAYS`    | `7`              | `audit_log`, `mcp_tool_audit`                                     |
+| `CALL_LOG_RETENTION_DAYS`   | `7`              | `usage_history`, `call_logs`, `proxy_logs`, `request_detail_logs` |
+| `CALL_LOGS_TABLE_MAX_ROWS`  | `100000`         | Оздоблення кришки рядка для `call_logs`                           |
+| `PROXY_LOGS_TABLE_MAX_ROWS` | `100000`         | Оздоблення кришки рядка для `proxy_logs`                          |
 
-`cleanupExpiredLogs()` запускає процес очищення відповідно до періодів зберігання. Вона викликається під час запуску сервера
-з `src/instrumentation-node.ts`. Кожен запуск реєструє подію аудиту
-`compliance.cleanup` із кількістю видалених записів для кожної таблиці. Обрізання журналів проксі та викликів
-виконується пакетами (`BATCH_SIZE = 5000`), щоб уникнути тривалих блокувань запису.
+`cleanupExpiredLogs()` запускає проход утримання. Він запланований після запуску сервера з `src/instrumentation-node.ts` без очікування, тому запуск не чекає, поки великий застарілий резерв `usage_history` буде згорнутий і видалений. Прохід виконується у фоновому режимі один день UTC на оператор і дає вихід між днями (кожне денне зведення та видалення все ще виконуються синхронно на SQLite), а запланований пропуск збереження серіалізується за ним, а не накладається. Кожен запуск реєструє подію аудиту `compliance.cleanup` із підрахунками видалень для кожної таблиці, а проход історії використання реєструє один рядок прогресу за видалений день. Обрізка журналу проксі виконується пакетно (`BATCH_SIZE = 5000`), щоб уникнути довгих блокувань запису. Рядки `call_logs` термін дії яких минув, і рядки, що перевищують межу `call_logs` видаляються по 500 за раз. Передача поступається циклу подій після кожного з цих пакетів, тому запити обслуговуються між ними.
 
-Ручне очищення історії запитів виконується окремо від очищення за періодом зберігання. Сторінка журналів запитів
-викликає `POST /api/settings/purge-request-history`, який видаляє `call_logs`,
-застарілі `request_detail_logs` і локальні артефакти запитів у
-`${DATA_DIR}/call_logs/`.
+Очищення історії запитів вручну не зберігається. Сторінка журналів запитів викликає `POST /api/settings/purge-request-history`, який видаляє `call_logs`, застарілий `request_detail_logs` і локальні артефакти запитів у `${DATA_DIR}/call_logs/`.
 
-Значення за замовчуванням визначені в `src/lib/logEnv.ts`
-(`DEFAULT_APP_LOG_RETENTION_DAYS = 7`, `DEFAULT_CALL_LOG_RETENTION_DAYS = 7`).
+Типові значення визначено в `src/lib/logEnv.ts` (`DEFAULT_APP_LOG_RETENTION_DAYS = 7`, `DEFAULT_CALL_LOG_RETENTION_DAYS = 7`).
 
-## Відмова від журналювання через `noLog` (для окремого API-ключа)
+## Відмова від `noLog` (за ключ API )
 
-API-ключі можна позначити так, щоб трафік їхніх подальших викликів не журналювався. Цей
-прапорець зберігається в таблиці `api_keys` (`no_log INTEGER DEFAULT 0`) і дублюється
-в наборі в пам’яті для швидкого пошуку.
+Ключі API можуть бути позначені прапорцями, щоб їхній трафік вихідних викликів не реєструвався. Прапор живе в таблиці `api_keys` (`no_log INTEGER DEFAULT 0`) і відображається в наборі в пам’яті для пошуку гарячих шляхів.
 
 ```bash
-# Створити ключ без журналювання (потрібна авторизація керування)
+# Create a no-log key (management auth required)
 curl -X POST http://localhost:20128/api/keys \
   -H "Cookie: auth_token=..." \
   -H "Content-Type: application/json" \
   -d '{"name": "Privacy key", "noLog": true}'
 ```
 
-Допоміжні функції (`src/lib/compliance/index.ts`):
+Помічники (`src/lib/compliance/index.ts`):
 
-- `setNoLog(apiKeyId, true|false)` — перемикає запис у пам’яті
-- `isNoLog(apiKeyId)` — перевіряється під час обробки запиту; якщо запис відсутній, виконується
-  кешоване на 30 с читання з `api_keys.no_log`
-- `NO_LOG_API_KEY_IDS` (змінна середовища, значення розділені комами) — попередньо завантажується в набір у пам’яті
-  під час запуску; корисно, коли неможливо безпосередньо змінити стовпець
+- `setNoLog(apiKeyId, true|false)` — перемкнути запис у пам’яті
+- `isNoLog(apiKeyId)` — перевірено на шляху запиту; повертається до 30-секундного кешованого читання з `api_keys.no_log`
+- `NO_LOG_API_KEY_IDS` (env, розділені комами) — попередньо завантажений у набір у пам’яті під час завантаження; корисно, коли ви не можете безпосередньо перемикати стовпець
 
-Події адміністративного аудиту (вхід, зміни постачальників, виклики інструментів MCP тощо)
-**не** залежать від `noLog` — вимикається лише журналювання трафіку окремих запитів.
+Події адміністративного аудиту (вхід, зміни провайдера, виклики інструменту MCP тощо) є** ні** на який впливає `noLog` — лише журнал трафіку для кожного запиту вимкнено.
+
+### Відмова за запитом (`x-omniroute-no-log`)
+
+Клієнт може відмовитися від єдиного запиту на висновок із збереження корисного навантаження без створення спеціального ключа. Надішліть `x-omniroute-no-log: true` на запит (`1` і `yes` також приймаються, регістр не враховується). Це стосується кожного сімейного маршруту чату, який проходить через обробник чату: завершення чату, відповіді, повідомлення, завершення та шлях, сумісний із Gemini. Рядок журналу викликів все ще записується з міткою часу, моделлю, постачальником, статусом, тривалістю та кількістю токенів, але `request_body`, `response_body`, підсумки запитів і артефакти конвеєра опущені.
+
+Заголовок — це ORed з прапором ключа: ключ без реєстрації залишається нереєстрованим незалежно від заголовка, і заголовок не може повторно ввімкнути журналювання для ключа без реєстрації. Заголовок видаляється перед тим, як запит пересилається вгору.
+
+Цей заголовок робить** ні** вимкнути вилучення пам’яті або семантичний кеш. Надішліть `x-omniroute-no-memory: true` та `x-omniroute-no-cache: true` разом із ним, якщо запит також не повинен зберігати вміст у цих підсистемах.
 
 ## REST API
 
