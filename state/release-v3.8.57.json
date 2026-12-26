@@ -18,10 +18,11 @@
         "labeledAt": "2026-12-26T23:05:14Z"
       }
     ],
-    "stage": "testing",
+    "stage": "landing",
     "startedAt": "2026-12-26T23:06:17.060Z",
     "attempts": 0,
-    "bisect": null
+    "bisect": null,
+    "landAttempts": 1
   },
   "baseChecks": [
     {
@@ -108,42 +109,6 @@
     "culprits": 3
   },
   "history": [
-    {
-      "at": "2026-12-25T23:15:43.232Z",
-      "type": "batch-started",
-      "batchId": "b28",
-      "prs": [
-        24053,
-        23832,
-        24088,
-        24127,
-        24073,
-        24087,
-        24092,
-        24093,
-        24094,
-        24096,
-        24064
-      ],
-      "sha": "39ddbdf0870af51b0b9cff5ca09ee16621a8549f",
-      "detail": "11 PR(s) on 8f42a559f836; window 11; stacked on b27, compared with e46bd2c57b82",
-      "labeledAt": {
-        "23832": "2026-12-25T22:56:13Z",
-        "24053": "2026-12-25T22:47:24Z",
-        "24064": "2026-12-25T22:57:39Z",
-        "24073": "2026-12-25T22:56:41Z",
-        "24087": "2026-12-25T22:56:50Z",
-        "24088": "2026-12-25T22:56:24Z",
-        "24092": "2026-12-25T22:56:58Z",
-        "24093": "2026-12-25T22:57:08Z",
-        "24094": "2026-12-25T22:57:18Z",
-        "24096": "2026-12-25T22:57:29Z",
-        "24127": "2026-12-25T22:56:32Z"
-      },
-      "kind": "root",
-      "window": 11,
-      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/51862532862"
-    },
     {
       "at": "2026-12-25T23:42:28.290Z",
       "type": "checks-red",
@@ -3218,9 +3183,23 @@
       "kind": "root",
       "window": 11,
       "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/52022342359"
+    },
+    {
+      "at": "2026-12-26T23:33:41.808Z",
+      "type": "checks-green",
+      "batchId": "b77",
+      "prs": [
+        24245
+      ],
+      "sha": "829c52276182b284f6a95f33cc6140c9d2c1be9d",
+      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/52025523368"
     }
   ],
-  "updatedAt": "2026-12-26T23:28:36.030Z",
+  "updatedAt": "2026-12-26T23:33:56.922Z",
   "batchWindow": 11,
-  "lastFullReadAt": "2026-12-26T23:28:32.260Z"
+  "lastFullReadAt": "2026-12-26T23:28:32.260Z",
+  "landingsWithoutVerdict": {
+    "count": 1,
+    "since": "2026-12-26T23:33:56.922Z"
+  }
 }
