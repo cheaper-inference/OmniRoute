@@ -33,7 +33,7 @@ Mga pangunahing kakayahan:
 - Paglilinis ng response para sa mahigpit na compatibility sa OpenAI SDK
 - Normalisasyon ng role (developer→system, system→user) para sa compatibility sa iba’t ibang provider
 - Pag-convert ng structured output (json_schema → Gemini responseSchema)
-- Lokal na persistence para sa mga provider, key, alias, combo, setting, at pricing (122 DB module)
+- Lokal na persistence para sa mga provider, key, alias, combo, setting, at pricing (213 DB module)
 - Pagsubaybay sa paggamit/gastos at pagla-log ng request
 - Opsiyonal na cloud sync para sa pag-sync ng maraming device/state
 - IP allowlist/blocklist para sa access control ng API

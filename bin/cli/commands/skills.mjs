@@ -3,6 +3,7 @@ import { apiFetch } from "../api.mjs";
 import { mcpCallTool } from "../mcpClient.mjs";
 import { emit } from "../output.mjs";
 import { t } from "../i18n.mjs";
+import { parseTimeoutMs } from "../utils/positiveInteger.mjs";
 
 function fmtTs(v) {
   if (!v) return "-";
@@ -60,7 +61,6 @@ export async function runSkillsList(opts, cmd) {
   if (opts.type) params.set("type", opts.type);
   if (opts.enabled) params.set("enabled", "true");
   if (opts.disabled) params.set("enabled", "false");
-  if (opts.apiKey) params.set("apiKey", opts.apiKey);
   const res = await apiFetch(`/api/skills?${params}`);
   if (!res.ok) {
     process.stderr.write(`Error: ${res.status}\n`);
@@ -289,7 +289,7 @@ export async function runMarketplaceInstall(packageId, opts, cmd) {
   }
   const res = await apiFetch("/api/skills/marketplace/install", {
     method: "POST",
-    body: { packageId, version: opts.version ?? "latest", enable: !!opts.enable },
+    body: { packageId, version: opts.packageVersion ?? "latest", enable: !!opts.enable },
   });
   if (!res.ok) {
     process.stderr.write(`Error: ${res.status}\n`);
@@ -338,7 +338,7 @@ function registerSkillsMarketplace(skills) {
 
   mp.command("install <packageId>")
     .description(t("skills.mp.install.description"))
-    .option("--version <v>", t("skills.mp.install.version"), "latest")
+    .option("--package-version <v>", t("skills.mp.install.version"), "latest")
     .option("--enable", t("skills.mp.install.enable"))
     .option("--yes", t("skills.mp.install.yes"))
     .action(runMarketplaceInstall);
@@ -361,7 +361,6 @@ export function registerSkills(program) {
     .option("--type <type>", t("skills.list.type"))
     .option("--enabled", t("skills.list.enabled"))
     .option("--disabled", t("skills.list.disabled"))
-    .option("--api-key <key>", t("skills.list.api_key"))
     .action(runSkillsList);
 
   skills.command("get <id>").description(t("skills.get.description")).action(runSkillsGet);
@@ -394,7 +393,7 @@ export function registerSkills(program) {
     .description(t("skills.execute.description"))
     .option("--input <json>", t("skills.execute.input"))
     .option("--input-file <path>", t("skills.execute.input_file"))
-    .option("--timeout <ms>", t("skills.execute.timeout"), parseInt, 30000)
+    .option("--timeout <ms>", t("skills.execute.timeout"), parseTimeoutMs, 30000)
     .action(runSkillsExecute);
 
   skills

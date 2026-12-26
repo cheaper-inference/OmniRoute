@@ -265,7 +265,7 @@ API երթուղիները հետևում են `Route → CORS → Zod validatio
 | Ճանապարհ              | Նպատակը                                                                                                                                 |
 | --------------------- | --------------------------------------------------------------------------------------------------------------------------------------- |
 | `db/core.ts`          | `getDbInstance()` singleton (WAL journaling)                                                                                            |
-| `db/migrations/`      | Համարակալված, անզոր `.sql` միգրացիաներ (գրելու պահին 236 ֆայլ, `check-migration-numbering.mjs` պահակների համարակալում)                  |
+| `db/migrations/`      | Համարակալված, անզոր `.sql` միգրացիաներ (գրելու պահին 281 ֆայլ, `check-migration-numbering.mjs` պահակների համարակալում)                  |
 | `db/migrationRunner/` | Միգրացիոն վազորդ                                                                                                                        |
 | `db/adapters/`        | SQLite վարորդի ադապտերներ (better-sqlite3, node:sqlite, bun:sqlite, sql.js)                                                             |
 | `db/repositories/`    | SQLite պահեստի ներդրում (կոմբոներ, խաղահրապարակի նախադրյալներ, երթուղիների կազմաձևում)                                                  |

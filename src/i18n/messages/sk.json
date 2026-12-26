@@ -3838,7 +3838,7 @@
         "steps": {
           "1": {
             "title": "Nainštalujte OpenCode",
-            "desc": "Inštalácia cez npm: npm install -g @opencode/cli@najnovšie"
+            "desc": "Inštalácia cez npm: npm install -g @opencode/cli@latest"
           },
           "2": {
             "title": "Kľúč API"

@@ -265,7 +265,7 @@ Aukščiausio lygio moduliai, kuriuos verta žinoti:
 | Kelias                | Tikslas                                                                                                                    |
 | --------------------- | -------------------------------------------------------------------------------------------------------------------------- |
 | `db/core.ts`          | `getDbInstance()` singleton (WAL journaling)                                                                               |
-| `db/migrations/`      | Sunumeruotos, idempotentinės `.sql` migracijos (rašymo metu 236 failai; `check-migration-numbering.mjs` saugos numeracija) |
+| `db/migrations/`      | Sunumeruotos, idempotentinės `.sql` migracijos (rašymo metu 281 failai; `check-migration-numbering.mjs` saugos numeracija) |
 | `db/migrationRunner/` | Migracijos bėgikas                                                                                                         |
 | `db/adapters/`        | SQLite tvarkyklės adapteriai (better-sqlite3, mazgas:sqlite, bun:sqlite, sql.js)                                           |
 | `db/repositories/`    | SQLite saugyklos diegimas (kombinacijos, žaidimų aikštelės išankstiniai nustatymai, maršruto parinkimo konfigūracija)      |
