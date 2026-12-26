@@ -3,13 +3,62 @@
   "base": "release/v3.8.57",
   "paused": null,
   "inFlight": {
-    "batchId": "b52",
+    "batchId": "b53",
     "kind": "batch",
-    "candidateRef": "omni-queue/release-v3.8.57/b52-6d9bd9f45a39",
-    "candidateSha": "6d9bd9f45a399ed3ef13a70079ee052a1dbb2e8a",
-    "baseSha": "52a78ef01866ef10d1f48746e20d7e61c3f26dbe",
-    "treeSha": "191f1318bac74cb852185feddc5d92136a7f39f6",
+    "candidateRef": "omni-queue/release-v3.8.57/b53-873112e3e2ba",
+    "candidateSha": "873112e3e2ba71356a486ea9b7c47b454914aa67",
+    "baseSha": "6d9bd9f45a399ed3ef13a70079ee052a1dbb2e8a",
+    "treeSha": "c33f1fa0af4755c4c344193a05f06a3bba9323db",
     "prs": [
+      {
+        "n": 24176,
+        "head": "404bdcece70d0a9ecd86526852dbb38f6d6ff597",
+        "title": "fix(dashboard): show the refusal reason on eight more screens",
+        "author": "diegosouzapw",
+        "labeledAt": "2026-12-26T12:13:48Z"
+      },
+      {
+        "n": 24212,
+        "head": "14d48460d871cdbf3e8bd275472996d2a7eebf17",
+        "title": "fix(routing): deliver a finished combo video when a later write fails",
+        "author": "diegosouzapw",
+        "labeledAt": "2026-12-26T12:24:04Z"
+      }
+    ],
+    "stage": "testing",
+    "startedAt": "2026-12-26T12:25:15.194Z",
+    "attempts": 0,
+    "bisect": null,
+    "stackBase": "9954be33a7af7ca0b139fca4044253a8ab86e3a3",
+    "chainPrs": [
+      {
+        "n": 24131,
+        "head": "c4e6903b496987c3cad472959ee1ec5056e9e979",
+        "title": "test: keep fake upstream events in order and measure only the requested wait",
+        "author": "diegosouzapw",
+        "labeledAt": "2026-12-26T11:29:50Z"
+      },
+      {
+        "n": 24174,
+        "head": "cbe4e7f1ef868f5bbbc644945ab4d5eb9bc2f2f1",
+        "title": "fix(bifrost): use the normal request path for keys with limits",
+        "author": "diegosouzapw",
+        "labeledAt": "2026-12-26T11:31:14Z"
+      },
+      {
+        "n": 24186,
+        "head": "48fb0305a7ba3d3fe1a35c908e78cc061c420b55",
+        "title": "fix(docker): ship the password reset command in the published image",
+        "author": "diegosouzapw",
+        "labeledAt": "2026-12-26T11:35:06Z"
+      },
+      {
+        "n": 24189,
+        "head": "4fbd1f107bf48a0fac10c3ab94e6f597fcef2561",
+        "title": "fix(logging): redact the acl-token header in call-log artifacts like authorization",
+        "author": "jjxyxsjr",
+        "labeledAt": "2026-12-26T11:35:17Z"
+      },
       {
         "n": 24185,
         "head": "22619c9713fa4d95c3eed4e74fd1632e3ffd61a4",
@@ -45,45 +94,16 @@
         "author": "diegosouzapw",
         "labeledAt": "2026-12-26T11:53:08Z"
       }
-    ],
-    "stage": "landing",
-    "startedAt": "2026-12-26T11:59:35.732Z",
-    "attempts": 0,
-    "bisect": null,
-    "stackBase": "9954be33a7af7ca0b139fca4044253a8ab86e3a3",
-    "chainPrs": [
-      {
-        "n": 24131,
-        "head": "c4e6903b496987c3cad472959ee1ec5056e9e979",
-        "title": "test: keep fake upstream events in order and measure only the requested wait",
-        "author": "diegosouzapw",
-        "labeledAt": "2026-12-26T11:29:50Z"
-      },
-      {
-        "n": 24174,
-        "head": "cbe4e7f1ef868f5bbbc644945ab4d5eb9bc2f2f1",
-        "title": "fix(bifrost): use the normal request path for keys with limits",
-        "author": "diegosouzapw",
-        "labeledAt": "2026-12-26T11:31:14Z"
-      },
-      {
-        "n": 24186,
-        "head": "48fb0305a7ba3d3fe1a35c908e78cc061c420b55",
-        "title": "fix(docker): ship the password reset command in the published image",
-        "author": "diegosouzapw",
-        "labeledAt": "2026-12-26T11:35:06Z"
-      },
-      {
-        "n": 24189,
-        "head": "4fbd1f107bf48a0fac10c3ab94e6f597fcef2561",
-        "title": "fix(logging): redact the acl-token header in call-log artifacts like authorization",
-        "author": "jjxyxsjr",
-        "labeledAt": "2026-12-26T11:35:17Z"
-      }
-    ],
-    "landAttempts": 1
+    ]
   },
   "baseChecks": [
+    {
+      "baseSha": "6d9bd9f45a399ed3ef13a70079ee052a1dbb2e8a",
+      "ref": "omni-queue/release-v3.8.57/b52-6d9bd9f45a39",
+      "status": "green",
+      "startedAt": "2026-12-26T11:59:35.732Z",
+      "signatures": []
+    },
     {
       "baseSha": "52a78ef01866ef10d1f48746e20d7e61c3f26dbe",
       "ref": "omni-queue/release-v3.8.57/b51-52a78ef01866",
@@ -146,65 +166,21 @@
       "status": "green",
       "startedAt": "2026-12-26T03:56:56.431Z",
       "signatures": []
-    },
-    {
-      "baseSha": "8ff77c781312fa18d97eb6a57ee3556794bc0f92",
-      "ref": "omni-queue/release-v3.8.57/b42-8ff77c781312",
-      "status": "green",
-      "startedAt": "2026-12-26T03:44:14.941Z",
-      "signatures": []
     }
   ],
   "shadow": {
     "processed": {}
   },
   "counters": {
-    "batchSeq": 53,
-    "ciRuns": 53,
-    "landedPrs": 174,
-    "landedBatches": 45,
+    "batchSeq": 54,
+    "ciRuns": 54,
+    "landedPrs": 179,
+    "landedBatches": 46,
     "redBatches": 5,
     "bisections": 1,
     "culprits": 1
   },
   "history": [
-    {
-      "at": "2026-12-24T15:30:43.075Z",
-      "type": "land-blessed",
-      "batchId": "b2",
-      "prs": [
-        23988
-      ],
-      "sha": "7d6fe892e6f1c32d6245c36a489c35dcff5fcc88",
-      "detail": "omni-queue/land success on 1 commit(s)",
-      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/51615136702"
-    },
-    {
-      "at": "2026-12-24T15:30:47.375Z",
-      "type": "landed",
-      "batchId": "b2",
-      "prs": [
-        23988
-      ],
-      "sha": "7d6fe892e6f1c32d6245c36a489c35dcff5fcc88",
-      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/51615136702"
-    },
-    {
-      "at": "2026-12-24T16:07:54.555Z",
-      "type": "batch-started",
-      "batchId": "b3",
-      "prs": [
-        23997
-      ],
-      "sha": "c3d6c9417d741b0d2fedeb7c3a23ae3c4397c3ef",
-      "detail": "1 PR(s) on 7d6fe892e6f1; window 6",
-      "labeledAt": {
-        "23997": "2026-12-24T16:07:15Z"
-      },
-      "kind": "root",
-      "window": 6,
-      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/51621350541"
-    },
     {
       "at": "2026-12-24T16:15:18.080Z",
       "type": "batch-started",
@@ -3411,33 +3387,71 @@
       ],
       "sha": "6d9bd9f45a399ed3ef13a70079ee052a1dbb2e8a",
       "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/51947599305"
+    },
+    {
+      "at": "2026-12-26T12:28:07.495Z",
+      "type": "land-blessed",
+      "batchId": "b52",
+      "prs": [
+        24185,
+        19980,
+        24162,
+        24195,
+        24182
+      ],
+      "sha": "6d9bd9f45a399ed3ef13a70079ee052a1dbb2e8a",
+      "detail": "omni-queue/land success on 1 commit(s)",
+      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/51947599305"
+    },
+    {
+      "at": "2026-12-26T12:28:10.108Z",
+      "type": "landed",
+      "batchId": "b52",
+      "prs": [
+        24185,
+        19980,
+        24162,
+        24195,
+        24182
+      ],
+      "sha": "6d9bd9f45a399ed3ef13a70079ee052a1dbb2e8a",
+      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/51947599305"
+    },
+    {
+      "at": "2026-12-26T12:29:22.238Z",
+      "type": "batch-started",
+      "batchId": "b54",
+      "prs": [
+        24173
+      ],
+      "sha": "76190002badd2ed93dcfbe990313d0e85514a2d8",
+      "detail": "1 PR(s) on 873112e3e2ba; window 12; stacked on b53, compared with 9954be33a7af",
+      "labeledAt": {
+        "24173": "2026-12-26T12:25:42Z"
+      },
+      "kind": "root",
+      "window": 12,
+      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/51947599305"
     }
   ],
-  "updatedAt": "2026-12-26T12:28:05.350Z",
+  "updatedAt": "2026-12-26T12:29:23.687Z",
   "batchWindow": 12,
-  "lastFullReadAt": "2026-12-26T12:24:44.310Z",
+  "lastFullReadAt": "2026-12-26T12:28:27.721Z",
   "stack": [
     {
-      "batchId": "b53",
-      "candidateRef": "omni-queue/release-v3.8.57/b53-873112e3e2ba",
-      "candidateSha": "873112e3e2ba71356a486ea9b7c47b454914aa67",
-      "baseSha": "6d9bd9f45a399ed3ef13a70079ee052a1dbb2e8a",
+      "batchId": "b54",
+      "candidateRef": "omni-queue/release-v3.8.57/b54-76190002badd",
+      "candidateSha": "76190002badd2ed93dcfbe990313d0e85514a2d8",
+      "baseSha": "873112e3e2ba71356a486ea9b7c47b454914aa67",
       "compareSha": "9954be33a7af7ca0b139fca4044253a8ab86e3a3",
-      "treeSha": "c33f1fa0af4755c4c344193a05f06a3bba9323db",
+      "treeSha": "1a7142402c2496ca347be5f1e7350a75b4112565",
       "prs": [
         {
-          "n": 24176,
-          "head": "404bdcece70d0a9ecd86526852dbb38f6d6ff597",
-          "title": "fix(dashboard): show the refusal reason on eight more screens",
+          "n": 24173,
+          "head": "c8c31bfc5bd12035d86f5d35ca2b0a987fc2a33d",
+          "title": "fix(combo): keep a conversation in progress out of the auto combo draws",
           "author": "diegosouzapw",
-          "labeledAt": "2026-12-26T12:13:48Z"
-        },
-        {
-          "n": 24212,
-          "head": "14d48460d871cdbf3e8bd275472996d2a7eebf17",
-          "title": "fix(routing): deliver a finished combo video when a later write fails",
-          "author": "diegosouzapw",
-          "labeledAt": "2026-12-26T12:24:04Z"
+          "labeledAt": "2026-12-26T12:25:42Z"
         }
       ],
       "chainPrs": [
@@ -3503,14 +3517,24 @@
           "title": "fix(models): move defaults off the OpenAI models that retire in January",
           "author": "diegosouzapw",
           "labeledAt": "2026-12-26T11:53:08Z"
+        },
+        {
+          "n": 24176,
+          "head": "404bdcece70d0a9ecd86526852dbb38f6d6ff597",
+          "title": "fix(dashboard): show the refusal reason on eight more screens",
+          "author": "diegosouzapw",
+          "labeledAt": "2026-12-26T12:13:48Z"
+        },
+        {
+          "n": 24212,
+          "head": "14d48460d871cdbf3e8bd275472996d2a7eebf17",
+          "title": "fix(routing): deliver a finished combo video when a later write fails",
+          "author": "diegosouzapw",
+          "labeledAt": "2026-12-26T12:24:04Z"
         }
       ],
-      "startedAt": "2026-12-26T12:25:15.194Z",
+      "startedAt": "2026-12-26T12:29:18.570Z",
       "status": "testing"
     }
-  ],
-  "landingsWithoutVerdict": {
-    "count": 1,
-    "since": "2026-12-26T12:28:05.350Z"
-  }
+  ]
 }
