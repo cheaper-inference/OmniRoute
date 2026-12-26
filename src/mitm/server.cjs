@@ -5,6 +5,7 @@ const path = require("path");
 const dns = require("dns");
 const { promisify } = require("util");
 const os = require("os");
+const zlib = require("zlib");
 
 // Resolve data directory — mirrors src/lib/dataPaths.ts logic.
 // This file runs as a standalone CommonJS process and cannot import the ES module.
@@ -356,6 +357,19 @@ function collectBodyRaw(req) {
   });
 }
 
+const MAX_DECODED_BODY_BYTES = 256 * 1024 * 1024;
+
+// Codex compresses its requests with zstd when it is signed in with ChatGPT. Without this, the
+// proxy finds no model in them and no mapping applies.
+function decodeBody(req, body) {
+  if (req.headers["content-encoding"]?.trim().toLowerCase() !== "zstd") return body;
+  try {
+    return zlib.zstdDecompressSync(body, { maxOutputLength: MAX_DECODED_BODY_BYTES });
+  } catch {
+    return body;
+  }
+}
+
 /**
  * Extract the source model name from request body or URL.
  *
@@ -688,12 +702,14 @@ async function startMitmServer() {
     writeStats();
 
     // A client that aborts mid-body rejects here; the socket is already gone, so just stop.
-    let bodyBuffer;
+    let rawBody;
     try {
-      bodyBuffer = await collectBodyRaw(req);
+      rawBody = await collectBodyRaw(req);
     } catch {
       return;
     }
+    // The original provider still gets the body as the agent sent it.
+    const bodyBuffer = decodeBody(req, rawBody);
     const host = String(req.headers.host || "")
       .split(":")[0]
       .toLowerCase();
@@ -708,12 +724,12 @@ async function startMitmServer() {
 
     if (req.headers["x-omniroute-source"] === "omniroute") {
       vlog(1, `[MITM] → PASSTHROUGH (OmniRoute source loop)`);
-      return passthrough(req, res, bodyBuffer);
+      return passthrough(req, res, rawBody);
     }
 
     if (!TARGET_HOSTS.has(host)) {
       vlog(1, `[MITM] → PASSTHROUGH (host ${host} not in target list)`);
-      return passthrough(req, res, bodyBuffer);
+      return passthrough(req, res, rawBody);
     }
 
     const agentId = standaloneRoutingShim.agentForRequest(
@@ -754,14 +770,21 @@ async function startMitmServer() {
 
     if (!isChatRequest) {
       vlog(1, `[MITM] → PASSTHROUGH (URL ${req.url} does not match chat patterns)`);
-      return passthrough(req, res, bodyBuffer);
+      return passthrough(req, res, rawBody);
+    }
+
+    // The proxy carries no WebSocket. Codex tries one first, and 426 makes it use HTTP at once;
+    // forwarded, the connection got no answer and Codex waited for its timeout.
+    if (req.headers.upgrade?.toLowerCase() === "websocket") {
+      res.writeHead(426);
+      return res.end();
     }
 
     const mappedOverride = getMappedOverride(model, agentId);
 
     if (!mappedOverride) {
       vlog(1, `[MITM] → PASSTHROUGH (model "${model}" has no MITM alias mapping)`);
-      return passthrough(req, res, bodyBuffer);
+      return passthrough(req, res, rawBody);
     }
 
     stats.interceptedRequests++;

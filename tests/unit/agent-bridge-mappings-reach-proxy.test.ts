@@ -15,6 +15,7 @@ import https from "node:https";
 import net from "node:net";
 import os from "node:os";
 import path from "node:path";
+import zlib from "node:zlib";
 
 const ROOT = path.resolve(import.meta.dirname, "../..");
 const DATA_DIR = fs.mkdtempSync(path.join(os.tmpdir(), "agent-bridge-mappings-"));
@@ -77,18 +78,22 @@ type Seen = { server: "omniroute" | "provider"; url: string; model: string };
 let seen: Seen | null = null;
 let seenEffort: string | undefined;
 let seenAgent: unknown;
+let seenBody: Buffer;
 
 function fakeServer(server: Seen["server"]) {
   return http.createServer((req, res) => {
     const chunks: Buffer[] = [];
     req.on("data", (chunk) => chunks.push(chunk));
     req.on("end", () => {
-      const body = JSON.parse(Buffer.concat(chunks).toString() || "{}");
+      const raw = Buffer.concat(chunks);
+      const zstd = req.headers["content-encoding"] === "zstd";
+      const body = JSON.parse((zstd ? zlib.zstdDecompressSync(raw) : raw).toString() || "{}");
       // The proxy also posts each captured request to the Traffic Inspector.
       if (!req.url?.includes("/traffic-inspector/")) {
         seen = { server, url: String(req.url), model: body.model };
         seenEffort = body.reasoningEffortOverride;
         seenAgent = req.headers["x-omniroute-agent"];
+        seenBody = raw;
       }
       const type = body.stream ? "text/event-stream" : "application/json";
       res.writeHead(200, { "content-type": type });
@@ -107,13 +112,14 @@ const listen = (server: net.Server) =>
     server.listen(0, "127.0.0.1", () => resolve((server.address() as net.AddressInfo).port))
   );
 
-function send(host: string, url: string, body: object, userAgent?: string) {
+function send(host: string, url: string, body: object | Buffer, userAgent?: string) {
   seen = null;
   return new Promise<{ status?: number; type?: string; text: string }>((resolve, reject) => {
     const headers = {
       host,
       "content-type": "application/json",
       ...(userAgent && { "user-agent": userAgent }),
+      ...(Buffer.isBuffer(body) && { "content-encoding": "zstd" }),
     };
     const req = https.request(
       // Loopback only, to a throwaway self-signed certificate.
@@ -134,7 +140,7 @@ function send(host: string, url: string, body: object, userAgent?: string) {
       }
     );
     req.on("error", reject);
-    req.end(JSON.stringify(body));
+    req.end(Buffer.isBuffer(body) ? body : JSON.stringify(body));
   });
 }
 
@@ -251,6 +257,40 @@ test("a mapping saved before the update applies without being saved again", asyn
   assert.equal(seen?.model, "mapped/any");
 });
 
+// Codex compresses its requests with zstd when it is signed in with ChatGPT.
+test("a compressed Codex request gets its mapping, or goes on as it came", async () => {
+  const url = "/backend-api/codex/responses";
+  const compressed = zlib.zstdCompressSync(JSON.stringify(responses));
+  setMappings("codex", [{ source: SOURCE, target: "mapped/codex" }]);
+  await send("chatgpt.com", url, compressed);
+  assert.deepEqual(seen, { server: "omniroute", url: "/v1/responses", model: "mapped/codex" });
+
+  setMappings("codex", []);
+  await send("chatgpt.com", url, compressed);
+  assert.deepEqual(seen, { server: "provider", url, model: SOURCE });
+  assert.deepEqual(seenBody, compressed);
+});
+
+// Codex tries a WebSocket first. The proxy carries none, and 426 makes Codex use HTTP at once.
+test("a WebSocket request to a mapped path is refused with 426", async () => {
+  const headers = { host: "chatgpt.com", connection: "Upgrade", upgrade: "websocket" };
+  const status = await new Promise((resolve, reject) => {
+    https
+      .get(
+        `https://127.0.0.1:${proxyPort}/backend-api/codex/responses`,
+        { headers, rejectUnauthorized: false },
+        (res) => resolve(res.resume().statusCode)
+      )
+      .on("error", reject);
+  });
+  assert.equal(status, 426);
+});
+
+test("a model named like an object method has no mapping of its own", async () => {
+  await send("chatgpt.com", "/backend-api/codex/responses", { ...responses, model: "toString" });
+  assert.equal(seen?.server, "provider");
+});
+
 test("the mapping survives the antigravity model sync", async () => {
   const connection = await createProviderConnection({
     provider: "antigravity",
@@ -321,12 +361,15 @@ test("one mapping in the Claude Code card is enough to leave the Kiro card out",
   assert.deepEqual(seen, unchanged);
 });
 
-test("Claude Code keeps the Kiro mapping while its own card is empty", async () => {
-  await saveCard("claude-code", {});
-  await askClaude(CLAUDE_CODE);
-  assert.deepEqual(seen, mappedTo("mapped/kiro"));
-  assert.equal(seenAgent, "claude-code");
-});
+// The setup wizard saves the models it detects without a target.
+for (const [state, card] of Object.entries({ empty: {}, "without a target": { [SOURCE]: "" } })) {
+  test(`Claude Code keeps the Kiro mapping while its own card is ${state}`, async () => {
+    await saveCard("claude-code", card);
+    await askClaude(CLAUDE_CODE);
+    assert.deepEqual(seen, mappedTo("mapped/kiro"));
+    assert.equal(seenAgent, "claude-code");
+  });
+}
 
 test("a removed mapping stops applying", async () => {
   await saveCard("kiro", {});

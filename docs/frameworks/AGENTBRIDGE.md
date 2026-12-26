@@ -279,7 +279,8 @@ unchanged. Agents marked **Capture only** in §4 have no such path: their reques
 Traffic Inspector, but a mapping has no effect on them.
 
 For Antigravity, a mapping saved here takes precedence over the one that the CLI Code page or the
-model sync stores for the same model. The reasoning effort set on the CLI Code page still applies.
+model sync stores for the same model, and a `*` saved here over any of theirs. The reasoning effort
+set on the CLI Code page still applies, until the mappings of the Antigravity card are saved again.
 
 > **Tip — discover the agent's real model IDs.** An IDE may send model names that differ from
 > its UI labels and that change between major versions. For example **Antigravity 2** sends
@@ -381,12 +382,13 @@ the agents' own applications.
 
 1. Kiro and Claude Code share `api.anthropic.com`. A request whose `User-Agent` starts with
    `claude-cli/` or `claude-code/` belongs to Claude Code; any other request to that host belongs to
-   Kiro. While the Claude Code card has no mapping at all, Claude Code uses the mappings of the Kiro
-   card. Kiro's own
+   Kiro. While the Claude Code card has no mapping with a target, Claude Code uses the mappings of
+   the Kiro card, so stopping them for Claude Code takes clearing both cards. Kiro's own
    [firewall documentation](https://kiro.dev/docs/privacy-and-security/firewalls/) does not list
    `api.anthropic.com`; it lists `runtime.<region>.kiro.dev` and `q.<region>.amazonaws.com`, which
    AgentBridge does not intercept.
-2. HTTP requests only. A Codex WebSocket connection is not mapped.
+2. HTTP requests only. Codex tries a WebSocket first; the proxy refuses it with `426`, and Codex then
+   uses HTTP for the session (read in the source of Codex 0.180.0).
 3. The Cursor IDE talks to `api2.cursor.sh` over Connect/gRPC protobuf, which the proxy does not read.
 4. OmniRoute's own Zed provider calls `cloud.zed.dev`, which AgentBridge does not intercept.
 5. **Start DNS** does not add these hosts to `/etc/hosts`, because the agent has no fixed host. Add
@@ -455,6 +457,7 @@ When `AGENTBRIDGE_UPSTREAM_CA_CERT` is set, the file is read at startup. If the 
 - **Hardcoded OAuth tokens**: Some agents (Kiro, Antigravity) store OAuth refresh tokens locally. These are transparent to AgentBridge — it sees the Bearer token in each request, which is masked before logging.
 - **Electron frontends need `NODE_EXTRA_CA_CERTS`**: IDEs whose frontend runs on a bundled Node/Electron runtime ignore the OS/NSS trust store and must be launched from a shell with `NODE_EXTRA_CA_CERTS` set (see §3.2). Symptom when missing: the IDE backend authenticates (MITM shows `200`s) but the UI stays logged out.
 - **Antigravity 2.25.0 on macOS: the language server does not accept the bridge CA**: in a report on Antigravity 2.25.0 (#18016), the Go `language_server` fails with `x509: certificate signed by unknown authority` while `security verify-cert` and `curl` accept the bridge certificate on the same machine. The binary carries an embedded Google root list and has no flag for custom roots. Its strings name a `ca_cert_path` field, but nothing was found that sets it. No supported way to make that build accept the bridge CA is known, so AgentBridge cannot intercept it. Other Antigravity versions and other platforms were not checked.
+- **A mapping cannot target a provider that OmniRoute reaches at the agent's own host**: for example Codex mapped to a `codex/` model (`chatgpt.com`), when OmniRoute runs on the machine whose DNS is redirected. OmniRoute's own request then comes back to the proxy. It fails on the certificate, or repeats without end if OmniRoute was started with `NODE_EXTRA_CA_CERTS` pointing to the bridge CA. Map to a provider at another host.
 - **Multiple installs of the same IDE are independent**: a system install (e.g. `/usr/share/antigravity/antigravity`) and a user-local "Full" install (e.g. `~/AntigravityIDE_Full/antigravity-ide`) are separate processes with their own runtimes — each must be relaunched with the CA injected. Identify which one is running by its binary path before relaunching.
 - **Identity is set by the agent's system prompt, not the routed model**: when you remap an agent's model to a different provider, the reply still claims the agent's native identity (e.g. Antigravity answers "I am powered by Gemini") because the IDE injects that into the system prompt. Confirm the real backend in `call_logs` / `proxy_logs` (`provider`, `model`, `target_format`), not by asking the model who it is.
 

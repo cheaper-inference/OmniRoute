@@ -113,21 +113,24 @@ function resolveMappedOverride(model, agentId, deps) {
 
   const config = getAgentRouteConfig(agentId);
   const saved = savedMappings(config.aliasKey, deps.getSqliteDb);
-  const copy = readAliasMappings(config, deps);
+  const copy = new Map(Object.entries(readAliasMappings(config, deps)));
   // The Kiro card used to be the only one that worked for Claude Code. It still applies while the
   // Claude Code card has no mapping at all.
-  if (agentId === "claude-code" && !saved.size && !Object.keys(copy).length) {
+  if (agentId === "claude-code" && !saved.size && !copy.size) {
     return resolveMappedOverride(model, "kiro", deps);
   }
   const target = saved.get(model) || saved.get("*");
-  const alias = copy[model] || copy["*"] || null;
+  const alias = copy.get(model) || copy.get("*") || null;
   return target ? { ...alias, model: target } : alias;
 }
 
+// Without the rows that have no target yet: the setup wizard saves the models it detects that way.
 function savedMappings(agentId, getSqliteDb) {
   try {
     const rows = getSqliteDb()
-      ?.prepare("SELECT source_model, target_model FROM agent_bridge_mappings WHERE agent_id = ?")
+      ?.prepare(
+        "SELECT source_model, target_model FROM agent_bridge_mappings WHERE agent_id = ? AND trim(target_model) <> ''"
+      )
       .all(agentId);
     return new Map(rows?.map((row) => [row.source_model, row.target_model]));
   } catch {
