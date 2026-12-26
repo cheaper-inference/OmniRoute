@@ -2,39 +2,15 @@
   "version": 1,
   "base": "release/v3.8.57",
   "paused": null,
-  "inFlight": {
-    "batchId": "b58",
-    "kind": "batch",
-    "candidateRef": "omni-queue/release-v3.8.57/b58-e6471d5d364f",
-    "candidateSha": "e6471d5d364fd1bd804d94f193e7ee77696b9658",
-    "baseSha": "3f859122ba4e8e40ada4c0993b5c02e71d983a83",
-    "treeSha": "a0ad59ce63acca8c6a8f1f8204962018abc67c3e",
-    "prs": [
-      {
-        "n": 24214,
-        "head": "f8bfecda6f008d93699c670c0b7862d968d10a24",
-        "title": "docs: drop the stale database counts and let the refresh keep the rest",
-        "author": "diegosouzapw",
-        "labeledAt": "2026-12-26T15:06:56Z"
-      }
-    ],
-    "stage": "landing",
-    "startedAt": "2026-12-26T15:12:12.688Z",
-    "attempts": 0,
-    "bisect": null,
-    "stackBase": "59a0761df526b1a85e04c099fd363b0bc628e7a9",
-    "chainPrs": [
-      {
-        "n": 24191,
-        "head": "aac372975199f8011c61e1c85257c8173d0e3a3e",
-        "title": "fix(i18n): keep commands and config paths as typed in every locale",
-        "author": "diegosouzapw",
-        "labeledAt": "2026-12-26T14:56:31Z"
-      }
-    ],
-    "landAttempts": 1
-  },
+  "inFlight": null,
   "baseChecks": [
+    {
+      "baseSha": "e6471d5d364fd1bd804d94f193e7ee77696b9658",
+      "ref": "omni-queue/release-v3.8.57/b58-e6471d5d364f",
+      "status": "green",
+      "startedAt": "2026-12-26T15:12:12.688Z",
+      "signatures": []
+    },
     {
       "baseSha": "3f859122ba4e8e40ada4c0993b5c02e71d983a83",
       "ref": "omni-queue/release-v3.8.57/b57-3f859122ba4e",
@@ -97,13 +73,6 @@
       "status": "green",
       "startedAt": "2026-12-26T06:36:30.532Z",
       "signatures": []
-    },
-    {
-      "baseSha": "8ca84ced792c1d3dc9db83f3957c465ca79af084",
-      "ref": "omni-queue/release-v3.8.57/b48-8ca84ced792c",
-      "status": "green",
-      "startedAt": "2026-12-26T05:28:00.315Z",
-      "signatures": []
     }
   ],
   "shadow": {
@@ -112,34 +81,13 @@
   "counters": {
     "batchSeq": 58,
     "ciRuns": 58,
-    "landedPrs": 186,
-    "landedBatches": 51,
+    "landedPrs": 187,
+    "landedBatches": 52,
     "redBatches": 6,
     "bisections": 1,
     "culprits": 1
   },
   "history": [
-    {
-      "at": "2026-12-24T18:43:29.291Z",
-      "type": "land-blessed",
-      "batchId": "b8",
-      "prs": [
-        23950
-      ],
-      "sha": "fa54a80a7b96e56e2cbb8e359318f43e22050d3f",
-      "detail": "omni-queue/land success on 1 commit(s)",
-      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/51646124491"
-    },
-    {
-      "at": "2026-12-24T18:43:32.826Z",
-      "type": "landed",
-      "batchId": "b8",
-      "prs": [
-        23950
-      ],
-      "sha": "fa54a80a7b96e56e2cbb8e359318f43e22050d3f",
-      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/51646124491"
-    },
     {
       "at": "2026-12-24T18:44:16.391Z",
       "type": "batch-started",
@@ -3365,13 +3313,29 @@
       ],
       "sha": "e6471d5d364fd1bd804d94f193e7ee77696b9658",
       "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/51969463122"
+    },
+    {
+      "at": "2026-12-26T15:39:35.639Z",
+      "type": "land-blessed",
+      "batchId": "b58",
+      "prs": [
+        24214
+      ],
+      "sha": "e6471d5d364fd1bd804d94f193e7ee77696b9658",
+      "detail": "omni-queue/land success on 1 commit(s)",
+      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/51969463122"
+    },
+    {
+      "at": "2026-12-26T15:39:39.425Z",
+      "type": "landed",
+      "batchId": "b58",
+      "prs": [
+        24214
+      ],
+      "sha": "e6471d5d364fd1bd804d94f193e7ee77696b9658",
+      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/51969463122"
     }
   ],
-  "updatedAt": "2026-12-26T15:39:33.603Z",
-  "batchWindow": 12,
-  "lastFullReadAt": "2026-12-26T15:36:42.064Z",
-  "landingsWithoutVerdict": {
-    "count": 1,
-    "since": "2026-12-26T15:39:33.602Z"
-  }
+  "updatedAt": "2026-12-26T15:39:46.588Z",
+  "batchWindow": 12
 }
