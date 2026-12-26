@@ -97,3 +97,54 @@ test("#24129: isAliasTargetOrphaned only judges provider-shaped targets", async 
   assert.equal(isAliasTargetOrphaned("/model", live), false, "empty segment, no provider claim");
   assert.equal(isAliasTargetOrphaned("OC/model", live), false, "segment match is case-insensitive");
 });
+
+test("#24145: ALIAS_TO_PROVIDER_ID overrides and built-in auto routes are not orphaned", async () => {
+  await setModelAlias("auto-alias", "auto/claude-opus");
+  await setModelAlias("xiaomi-alias", "xiaomi/mimo-v2-flash");
+  await setModelAlias("azure-alias", "azure/gpt-4o");
+
+  const rows = await getRoutingAliasInventory();
+  for (const name of ["auto-alias", "xiaomi-alias", "azure-alias"]) {
+    const row = rows.find((entry) => entry.alias === name);
+    assert.ok(row, `${name} must appear in the routing inventory`);
+    assert.equal(row.orphaned, false, `${name} must not be flagged orphaned`);
+  }
+});
+
+test("#24145: deleting a node leaves shared-prefix and built-in-prefix aliases untouched", async () => {
+  const sharedPrefix = "shared-prefix-24145";
+  const nodeA = "openai-compatible-chat-24145-aaaa-4000-8000-000000000001";
+  const nodeB = "openai-compatible-chat-24145-bbbb-4000-8000-000000000002";
+
+  await nodesDb.createProviderNode({
+    id: nodeA,
+    type: "openai-compatible",
+    name: "Shared Prefix A",
+    prefix: sharedPrefix,
+    apiType: "chat",
+    baseUrl: "https://example-24145-a.test/v1",
+  });
+  await nodesDb.createProviderNode({
+    id: nodeB,
+    type: "openai-compatible",
+    name: "Shared Prefix B",
+    prefix: sharedPrefix,
+    apiType: "chat",
+    baseUrl: "https://example-24145-b.test/v1",
+  });
+
+  await setModelAlias("node-a-id-alias", `${nodeA}/m1`);
+  await setModelAlias("shared-prefix-alias", `${sharedPrefix}/m2`);
+  await setModelAlias("builtin-xiaomi-alias", "xiaomi/mimo-keep");
+
+  const removed = await deleteModelAliasesForProvider(nodeA, [sharedPrefix, "xiaomi"]);
+  assert.ok(removed.includes("node-a-id-alias"), "node A id alias must be removed");
+  assert.ok(!removed.includes("shared-prefix-alias"), "shared prefix alias must stay while node B exists");
+  assert.ok(!removed.includes("builtin-xiaomi-alias"), "built-in alias prefix must never be swept");
+
+  const aliases = await import("../../src/lib/db/models.ts");
+  const remaining = await aliases.getModelAliases();
+  assert.equal(remaining["node-a-id-alias"], undefined);
+  assert.equal(remaining["shared-prefix-alias"], `${sharedPrefix}/m2`);
+  assert.equal(remaining["builtin-xiaomi-alias"], "xiaomi/mimo-keep");
+});

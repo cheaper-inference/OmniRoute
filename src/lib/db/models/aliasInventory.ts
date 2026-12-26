@@ -15,11 +15,8 @@
  * dashboard can show and delete every active alias.
  */
 import { getDbInstance } from "../core";
-import { getModelAliases } from "./aliases";
+import { collectBuiltInProviderSegments, getModelAliases } from "./aliases";
 import { getSettings } from "../settings";
-// `@omniroute/open-sse/config/providerModels.ts` is the map's home; the shared
-// constants re-export is the sanctioned import surface for lib/db code.
-import { PROVIDER_ID_TO_ALIAS } from "@/shared/constants/models";
 
 export type RoutingAliasSource = "db" | "settings";
 
@@ -37,11 +34,7 @@ export interface RoutingAliasRow {
  * operator-defined prefixes of custom provider nodes.
  */
 export function collectLiveProviderSegments(): Set<string> {
-  const segments = new Set<string>();
-  for (const [id, alias] of Object.entries(PROVIDER_ID_TO_ALIAS)) {
-    segments.add(id.toLowerCase());
-    if (alias) segments.add(alias.toLowerCase());
-  }
+  const segments = collectBuiltInProviderSegments();
   try {
     const db = getDbInstance();
     const rows = db.prepare("SELECT id, prefix FROM provider_nodes").all() as Array<{

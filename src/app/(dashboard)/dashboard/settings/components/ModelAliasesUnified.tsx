@@ -131,8 +131,12 @@ export default function ModelAliasesUnified() {
       if (!res.ok) throw new Error("Failed to remove DB alias");
       showStatus("success", translateOrFallback(t, "saved", "Saved"));
       const aliasesRes = await fetch("/api/settings/model-aliases");
-      const aliasesData = aliasesRes.ok ? await aliasesRes.json() : {};
-      setDbAliases(Array.isArray(aliasesData.routing) ? aliasesData.routing : []);
+      if (aliasesRes.ok) {
+        const aliasesData = await aliasesRes.json();
+        if (Array.isArray(aliasesData.routing)) {
+          setDbAliases(aliasesData.routing);
+        }
+      }
     } catch (error) {
       console.error("Failed to remove DB alias:", error);
       showStatus("error", translateOrFallback(t, "errorOccurred", "An error occurred"));
