@@ -857,3 +857,25 @@ test("smart pipeline cannot discard a flattened Codex child's context path", asy
   assert.match(text, /context_length_exceeded/);
   assert.deepEqual(models, []);
 });
+
+test("local context overflow does not record a failed Codex connection attempt", async (t) => {
+  await harness.resetStorage();
+  const primary = await harness.seedConnection("codex");
+  const secondary = await harness.seedConnection("codex", { name: "secondary" });
+  process.env.CONTEXT_LENGTH_CODEX = "4000";
+  t.after(() => {
+    delete process.env.CONTEXT_LENGTH_CODEX;
+  });
+  const models = recordDispatches();
+  const response = await sendTurn("codex/gpt-6.2-astra", 32_000);
+  const text = await response.text();
+  assert.equal(response.status, 400, text.slice(0, 300));
+  assert.match(text, /context_length_exceeded/);
+  assert.deepEqual(models, []);
+  for (const connection of [primary, secondary]) {
+    const row = await getProviderConnectionById(String(connection.id));
+    assert.equal(row?.rateLimitedUntil ?? null, null);
+    assert.equal(row?.testStatus, "active");
+    assert.equal(getConnectionLatencyStats(String(connection.id)).samples, 0);
+  }
+});

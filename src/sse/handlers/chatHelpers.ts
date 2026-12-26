@@ -106,7 +106,7 @@ import type { AttemptJournalEntry } from "./proxyJournal";
 import { logTranslationEvent } from "../../lib/translatorEvents";
 import { getRuntimeProviderProfile } from "@omniroute/open-sse/services/accountFallback.ts";
 import { codexSelectorForRequest } from "../services/codexContextSelector.ts";
-import { isLocalContextPolicyFailure } from "@omniroute/open-sse/handlers/chatCore/nativeCodexCompaction.ts";
+import { isLocalContextRejection } from "@omniroute/open-sse/utils/noReplayResponse.ts";
 import { recordConnectionOutcome } from "@omniroute/open-sse/services/connectionLatencyTracker.ts";
 import { describeConnectionRestriction } from "../services/credentialSelectionDiagnostics.ts";
 
@@ -1399,7 +1399,7 @@ export async function safeLogEvents({
     // proxy selection feedback is best-effort; never break the request path
   }
   // Rolling per-connection TTFB/outcome for the opt-in p2c latency term (never throws).
-  if (!isLocalContextPolicyFailure(result)) {
+  if (!result?.response || !isLocalContextRejection(result.response)) {
     recordConnectionOutcome(
       credentials?.connectionId,
       model,
