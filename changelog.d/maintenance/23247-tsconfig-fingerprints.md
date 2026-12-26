@@ -1,0 +1,1 @@
+- **Type checks** use the TypeScript 7.1 configuration reader when installed and keep existing build and API fingerprints. ([#23247](https://github.com/cheaper-inference/OmniRoute/pull/23247)) — thanks @backryun
