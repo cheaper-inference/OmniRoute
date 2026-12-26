@@ -12,6 +12,8 @@ const h = await createChatPipelineHarness("routing-usage-details");
 const { routingUsageDetails } =
   await import("../../open-sse/handlers/chatCore/routingUsageDetails.ts");
 const { buildOtlpTracesPayload } = await import("../../open-sse/services/routing/otel.ts");
+const { buildOtlpPayload, otlpHttpConfigSchema } =
+  await import("../../src/lib/logExport/destinations/otlpHttp.ts");
 const { createRoutingEvent } = await import("../../open-sse/services/routing/events.ts");
 const { recentRoutingEvents } = await import("../../open-sse/services/routing/index.ts");
 const { stopSemanticCachePruneJob } = await import("../../src/lib/jobs/semanticCachePruneJob.ts");
@@ -31,13 +33,14 @@ test.after(async () => {
 
 const DETAIL_KEYS = [
   "gen_ai.usage.cache_read.input_tokens",
-  "gen_ai.usage.cache_write.input_tokens",
+  "gen_ai.usage.cache_creation.input_tokens",
   "gen_ai.usage.reasoning.output_tokens",
-  "omniroute.combo",
-  "omniroute.requested_model",
+  "gen_ai.request.model",
+  "gen_ai.response.model",
+  "omniroute.combo.name",
 ];
 
-function detailAttributes(event: ReturnType<typeof createRoutingEvent>) {
+function spanAttributes(event: ReturnType<typeof createRoutingEvent>) {
   const payload = buildOtlpTracesPayload([event], "test") as {
     resourceSpans: Array<{
       scopeSpans: Array<{
@@ -48,9 +51,16 @@ function detailAttributes(event: ReturnType<typeof createRoutingEvent>) {
     }>;
   };
   return Object.fromEntries(
-    payload.resourceSpans[0].scopeSpans[0].spans[0].attributes
-      .filter((attribute) => DETAIL_KEYS.includes(attribute.key))
-      .map(({ key, value }) => [key, value.stringValue ?? value.intValue])
+    payload.resourceSpans[0].scopeSpans[0].spans[0].attributes.map(({ key, value }) => [
+      key,
+      value.stringValue ?? value.intValue,
+    ])
+  );
+}
+
+function detailAttributes(event: ReturnType<typeof createRoutingEvent>) {
+  return Object.fromEntries(
+    Object.entries(spanAttributes(event)).filter(([key]) => DETAIL_KEYS.includes(key))
   );
 }
 
@@ -79,7 +89,60 @@ test("a span has no detail attributes when nothing was reported", () => {
     outcome: "success",
     ...routingUsageDetails({ prompt_tokens: 10, completion_tokens: 5 }),
   });
-  assert.deepEqual(detailAttributes(event), {});
+  assert.deepEqual(detailAttributes(event), {
+    "gen_ai.request.model": "gpt-4o-mini",
+    "gen_ai.response.model": "gpt-4o-mini",
+  });
+});
+
+test("a span names its details like the call-log OTLP exporter", () => {
+  const span = spanAttributes(
+    createRoutingEvent({
+      requestId: "attempt-2",
+      provider: "openai",
+      model: "gpt-4o-mini",
+      requestedModel: "smart",
+      comboName: "smart",
+      latencyMs: 1,
+      outcome: "success",
+      cacheReadTokens: 80,
+      cacheWriteTokens: 12,
+      reasoningTokens: 30,
+    })
+  );
+  const callLogSpan = buildOtlpPayload(
+    [
+      {
+        id: "log-1",
+        timestamp: "2026-01-01T00:00:00.000Z",
+        path: "/v1/chat/completions",
+        status: 200,
+        provider: "openai",
+        model: "gpt-4o-mini",
+        requestedModel: "smart",
+        comboName: "smart",
+        duration: 1,
+        tokensCacheRead: 80,
+        tokensCacheWrite: 12,
+        tokensReasoning: 30,
+      } as Parameters<typeof buildOtlpPayload>[0][number],
+    ],
+    otlpHttpConfigSchema.parse({ endpoint: "https://collector.example/v1/traces" })
+  ).resourceSpans[0].scopeSpans[0].spans[0];
+  const callLogAttributes = Object.fromEntries(
+    callLogSpan.attributes.map(({ key, value }) => [
+      key,
+      "stringValue" in value ? value.stringValue : "intValue" in value ? value.intValue : undefined,
+    ])
+  );
+
+  for (const key of DETAIL_KEYS) {
+    assert.ok(span[key], `the routing span carries ${key}`);
+    assert.equal(span[key], callLogAttributes[key], key);
+  }
+  assert.equal("gen_ai.usage.cache_write.input_tokens" in span, false);
+  assert.equal("omniroute.combo" in span, false);
+  assert.equal("omniroute.requested_model" in span, false);
 });
 
 const USAGE = {
@@ -136,8 +199,9 @@ for (const stream of [false, true]) {
     assert.deepEqual(detailAttributes(event), {
       "gen_ai.usage.cache_read.input_tokens": "80",
       "gen_ai.usage.reasoning.output_tokens": "30",
-      "omniroute.combo": combo,
-      "omniroute.requested_model": combo,
+      "gen_ai.request.model": combo,
+      "gen_ai.response.model": "gpt-4o-mini",
+      "omniroute.combo.name": combo,
     });
   });
 }
