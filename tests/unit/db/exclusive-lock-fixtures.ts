@@ -17,9 +17,9 @@ export type ChildResult = { code: number | null; stdout: string; stderr: string 
 export const CHILD_TIMEOUT_MS = 30_000;
 
 // tests/unit/db -> package root.
-export const PROJECT_ROOT = path.resolve(import.meta.dirname, "../../..");
+const PROJECT_ROOT = path.resolve(import.meta.dirname, "../../..");
 
-export function runChild(script: string, env: Record<string, string>): Promise<ChildResult> {
+function runChild(script: string, env: Record<string, string>): Promise<ChildResult> {
   return new Promise((resolve, reject) => {
     const child = spawn(
       process.execPath,
