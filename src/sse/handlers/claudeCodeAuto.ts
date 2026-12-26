@@ -24,10 +24,15 @@ function headerValue(headers: unknown, name: string): string | null {
  * on an obscure cheap model. For Claude Code, try the Claude Sonnet family first; null (use the
  * normal pool) for other clients, or when no Sonnet model is connected.
  */
-export async function resolveClaudeCodeAutoCombo(headers: unknown) {
+export async function resolveClaudeCodeAutoCombo(headers: unknown, apiKeyId?: string) {
   if (!isClaudeCodeClient(headerValue(headers, "user-agent"))) return null;
   try {
-    const combo = await createBuiltinAutoCombo(CLAUDE_CODE_AUTO_ROUTE, CLAUDE_CODE_AUTO_SUFFIX);
+    const combo = await createBuiltinAutoCombo(
+      CLAUDE_CODE_AUTO_ROUTE,
+      CLAUDE_CODE_AUTO_SUFFIX,
+      undefined,
+      { route: "auto", apiKeyId }
+    );
     return combo?.models?.length ? combo : null;
   } catch {
     return null;

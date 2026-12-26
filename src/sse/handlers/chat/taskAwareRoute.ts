@@ -2,9 +2,20 @@
  * Task-aware routing (T05): sends a request to the model configured for the task it asks for.
  * When that model is an `auto` route with nobody to serve it, the request keeps its own model.
  */
+import { resolveBuiltinAutoAlias } from "@omniroute/open-sse/services/autoCombo/builtinCatalog.ts";
 import { applyTaskAwareRouting } from "@omniroute/open-sse/services/taskAwareRouter.ts";
+import { isReservedComboName } from "@/lib/combos/autoNames";
+import { getComboForModel, getModelInfoOrRetirementResponse } from "../../services/model";
 import { canServeAutoRoute } from "../autoRouting";
 import * as log from "../../utils/logger";
+
+/** The built-in `auto` route behind an alias, or the model as it is. */
+async function withoutAlias(model: string): Promise<string> {
+  if (isReservedComboName(model) || (await getComboForModel(model))) return model;
+  const info = await getModelInfoOrRetirementResponse(model);
+  if ("error" in info || info.provider !== "auto") return model;
+  return resolveBuiltinAutoAlias(model, info.model || "")?.route ?? model;
+}
 
 export async function resolveTaskAwareRoute<B extends object>(
   modelStr: string,
@@ -18,7 +29,7 @@ export async function resolveTaskAwareRoute<B extends object>(
     }
     return { modelStr, body };
   }
-  if (model !== modelStr && !(await canServeAutoRoute(model, key))) {
+  if (model !== modelStr && !(await canServeAutoRoute(await withoutAlias(model), key))) {
     log.info(
       "T05",
       `Task-Aware: detected="${taskType}" → nobody serves ${model}, keeping ${modelStr}`

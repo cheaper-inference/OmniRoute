@@ -1241,7 +1241,7 @@ async function handleAdmittedChat(
     request,
     apiKeyInfo,
     autoRouting,
-    reasoningRouting,
+    { ...reasoningRouting, signal },
     reqId
   );
   if (comboRouting instanceof Response) return comboRouting;
@@ -1932,15 +1932,15 @@ async function handleSingleModelChat(
   const antigravityEffort = effortPlan?.kind === "route" ? effortPlan : null;
 
   // 1. Resolve model → provider/model
+  const asked = { body, signal: clientRawRequest?.signal };
   const resolved = await resolveModelOrError(
     antigravityEffort?.address ??
       (isCombo ? comboModelAddress(modelStr, runtimeOptions.providerId) : modelStr),
     body,
     clientRawRequest?.endpoint,
     clientRawRequest?.headers,
-    isCombo
-      ? null
-      : aliasedAutoRouteResolver(request, apiKeyInfo, modelStr, body, runtimeOptions.correlationId)
+    isCombo ? null : aliasedAutoRouteResolver(request, apiKeyInfo, modelStr, asked, runtimeOptions),
+    apiKeyInfo
   );
   if (resolved.error) return resolved.error;
   const codexRequestTrace = projectCodexRequestTraceMetadata(

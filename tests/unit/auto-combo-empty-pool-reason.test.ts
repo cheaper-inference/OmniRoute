@@ -130,6 +130,19 @@ const OBSTACLES: Array<[string, () => Partial<Facts>, string, number | null, str
     2 * HOUR,
   ],
   [
+    "quota spent, with another window that only the plan rule would refuse",
+    () => {
+      const windows = [
+        { percentLeft: 0, resetAt: at(2 * HOUR) },
+        { percentLeft: 8, resetAt: at(48 * HOUR) },
+      ];
+      storeReading("groq", "a", { ...EXHAUSTED, windows });
+      return { candidates: [groq("a")], settings: STRICT, planCutoffPercent: 10 };
+    },
+    "quota_spent",
+    2 * HOUR,
+  ],
+  [
     "quota under the minimum",
     () => {
       storeReading("groq", "a", { remainingFreeAllowance: 1 });

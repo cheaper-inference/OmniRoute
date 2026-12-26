@@ -24,9 +24,9 @@ import { getCachedProviderConnections } from "@/lib/db/readCache";
 import { providerHasFreeModels } from "@/shared/utils/freeModels";
 import { defaultLogger as log } from "@omniroute/open-sse/utils/logger";
 import { getRegisteredCredentialRefresher } from "@omniroute/open-sse/utils/registeredCredentialRefresher.ts";
-import type { FreeAccessOverage, FreeAccessState } from "./strictZeroCostFilter";
+import type { FreeAccessOverage, FreeAccessState, QuotaWindow } from "./strictZeroCostFilter";
 import { isOAuthTokenExpired } from "./oauthCredential";
-import { isStateStaleForReset } from "./subscriptionLadder";
+import { DEFAULT_EXIT_CUTOFF_PERCENT, isStateStaleForReset } from "./subscriptionLadder";
 import {
   CONNECTION_BILLING_CATALOG,
   type LiveOverageSwitch,
@@ -59,9 +59,6 @@ const SWEEP_EVERY_N_CALLS = 200;
 
 /** A token renewal that failed is left alone this long, however many requests ask for it. */
 const RENEWAL_RETRY_MS = 60_000;
-
-/** A quota window at or below this percentage counts as used up (the plan rule's own default). */
-const SPENT_PERCENT = 2;
 
 interface CacheEntry {
   state: FreeAccessState;
@@ -160,25 +157,45 @@ function toRecord(value: unknown): Record<string, unknown> | null {
     : null;
 }
 
-function isSpentWindow(window: Record<string, unknown> | null): window is Record<string, unknown> {
-  if (!window || window.unlimited === true || isDisplayOnlyQuota(window)) return false;
-  const left = percentLeft(window);
-  return left !== null && left <= SPENT_PERCENT;
+/** The windows that limit an account, or undefined when the provider names one date for all. */
+function extractWindows(usage: unknown): QuotaWindow[] | undefined {
+  const answer = toRecord(usage);
+  if (typeof answer?.resetAt === "string") return undefined;
+  return Object.values(toRecord(answer?.quotas) ?? {}).flatMap((raw) => {
+    const window = toRecord(raw);
+    if (!window || window.unlimited === true || isDisplayOnlyQuota(window)) return [];
+    const left = percentLeft(window);
+    const resetAt = typeof window.resetAt === "string" ? window.resetAt : null;
+    return left === null ? [] : [{ percentLeft: left, resetAt }];
+  });
 }
 
 /**
- * When a used-up account is back: the provider's own answer, or the last of its used-up windows
- * to reset. Null when one of them gives no date, or gives one that already passed.
+ * When the last window at or below the cutoff resets. Null when one of them gives no date, or
+ * gives one that already passed.
  */
-function extractResetAt(usage: unknown): string | null {
-  const answer = toRecord(usage);
-  if (typeof answer?.resetAt === "string") return answer.resetAt;
-  const resets = Object.values((answer?.quotas ?? {}) as Record<string, unknown>)
-    .map(toRecord)
-    .filter(isSpentWindow)
-    .map((window) => Date.parse(String(window.resetAt)));
+function lastReset(windows: readonly QuotaWindow[], cutoffPercent: number): string | null {
+  const resets = windows
+    .filter((window) => window.percentLeft <= cutoffPercent)
+    .map((window) => Date.parse(window.resetAt ?? ""));
   if (resets.length === 0 || !resets.every((time) => time > Date.now())) return null;
   return new Date(Math.max(...resets)).toISOString();
+}
+
+/** When a used-up account is back: the provider's own answer, or the last window to reset. */
+function extractResetAt(usage: unknown): string | null {
+  const windows = extractWindows(usage);
+  if (windows) return lastReset(windows, DEFAULT_EXIT_CUTOFF_PERCENT);
+  return toRecord(usage)?.resetAt as string;
+}
+
+/** When an account is back for a route that refuses what is at or below `cutoffPercent`. */
+export function quotaBackAt(
+  state: FreeAccessState | undefined,
+  cutoffPercent: number
+): string | null {
+  if (state?.windows) return lastReset(state.windows, cutoffPercent);
+  return state?.resetAt ?? null;
 }
 
 /**
@@ -298,6 +315,7 @@ async function readUsage(key: string, account: FreeAccessKey): Promise<void> {
       remainingFreeAllowance: remaining,
       overage: extractOverageState(provider, usage),
       resetAt: extractResetAt(usage),
+      windows: extractWindows(usage),
       checkedAt: new Date().toISOString(),
     };
     cache.set(key, { state, fetchedAtMs: Date.now() });
