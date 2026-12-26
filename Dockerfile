@@ -286,7 +286,16 @@ WORKDIR /app
 # apk.cgr.dev refused every package download for about two minutes on 2026-12-09 ("Permission
 # denied", an HTTP 403, with the index already loaded; Publish to Docker Hub run 48321531517), so
 # the upgrade and the install retry up to three times before the build fails.
+# APK_PROXY (optional, default off) routes those apk fetches through a proxy on hosts where
+# apk.cgr.dev is unreachable directly (apk-tools honours http_proxy/https_proxy). Deliberately
+# NOT named http_proxy: Docker's predeclared proxy build-args surface in every RUN — including
+# the Node-based npm install steps — where Node's fetch would pick the proxy up globally. With
+# a custom ARG, the proxy env is exported only inside the pure-apk RUNs that read it; left
+# unset, nothing changes. The same contract applies in runner-cli-core (which runner-cli
+# inherits).
+ARG APK_PROXY=
 RUN sed -i 's/[=<>~].*$//' /etc/apk/world \
+  && if [ -n "${APK_PROXY:-}" ]; then export http_proxy="$APK_PROXY" https_proxy="$APK_PROXY"; fi \
   && for attempt in 1 2 3; do \
        apk upgrade --no-cache \
          && apk add --no-cache nodejs-26 npm-12 libsecret libstdc++ ca-certificates-bundle tzdata \
@@ -479,7 +488,12 @@ COPY --from=builder /app/node_modules/playwright-core ./node_modules/playwright-
 COPY --from=builder /app/node_modules/playwright ./node_modules/playwright
 
 # Install system dependencies required by openclaw (git+ssh references).
-RUN apk add --no-cache git openssh-client \
+# Same APK_PROXY contract as runtime-os: exported only inside the pure-apk RUNs below
+# (this step and the runner-cli package-install step, which inherits the ARG) — the
+# npm-global install RUNs in this stage run Node and must never see a proxy env.
+ARG APK_PROXY=
+RUN if [ -n "${APK_PROXY:-}" ]; then export http_proxy="$APK_PROXY" https_proxy="$APK_PROXY"; fi \
+  && apk add --no-cache git openssh-client \
   && git config --system url."https://github.com/".insteadOf "ssh://git@github.com/"
 
 # Install CLI tools globally. Separate layer from apt for better cache reuse.
@@ -527,6 +541,8 @@ FROM runner-cli-core AS runner-cli
 
 USER root
 
-RUN apk add --no-cache docker-cli docker-compose
+# APK_PROXY export is step-scoped again (pure apk RUN, no Node); unset = direct.
+RUN if [ -n "${APK_PROXY:-}" ]; then export http_proxy="$APK_PROXY" https_proxy="$APK_PROXY"; fi \
+  && apk add --no-cache docker-cli docker-compose
 
 USER node
