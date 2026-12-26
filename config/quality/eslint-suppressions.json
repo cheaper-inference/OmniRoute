@@ -960,7 +960,7 @@
   },
   "src/app/login/page.tsx": {
     "@typescript-eslint/no-unused-vars": {
-      "count": 3
+      "count": 2
     }
   },
   "src/domain/assessment/assessor.ts": {

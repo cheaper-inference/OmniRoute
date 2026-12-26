@@ -1,0 +1,1 @@
+- **dashboard:** the login page waits for a server that is still starting. Before, it gave up after 5 seconds and asked a new install for a password that did not exist yet
