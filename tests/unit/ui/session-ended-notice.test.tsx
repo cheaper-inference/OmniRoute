@@ -77,7 +77,7 @@ beforeEach(async () => {
   answer = sessionEnded;
   readLoginState = loginState.GET;
   requested.length = 0;
-  await updateSettings({ requireLogin: true });
+  await updateSettings({ requireLogin: true, oidcEnabled: false });
   loginState.requireLoginRouteInternals.getCookieStore = (async () => ({
     get: () => (signedIn ? { value: token } : undefined),
   })) as unknown as typeof loginState.requireLoginRouteInternals.getCookieStore;
@@ -97,7 +97,10 @@ beforeEach(async () => {
   });
 });
 
-afterEach(() => window.history.replaceState(null, "", "/"));
+afterEach(() => {
+  window.history.replaceState(null, "", "/");
+  vi.unstubAllEnvs();
+});
 
 it("says once that the session ended and keeps what the person typed", async () => {
   openDashboard();
@@ -142,6 +145,24 @@ it("says nothing with the login turned off, where some routes still ask for one"
   expect(screen.queryByText(NOTICE)).toBeNull();
 });
 
+it("says nothing on a new install, which has no password and opens without a session", async () => {
+  vi.stubEnv("INITIAL_PASSWORD", "");
+  openDashboard();
+  await save("Authentication required");
+
+  expect(requested).toContain("/api/settings/require-login");
+  expect(screen.queryByText(NOTICE)).toBeNull();
+});
+
+it("says it where people sign in with OIDC and there is no password", async () => {
+  vi.stubEnv("INITIAL_PASSWORD", "");
+  await updateSettings({ oidcEnabled: true });
+  openDashboard();
+  await save("Authentication required");
+
+  screen.getByText(NOTICE);
+});
+
 it("says nothing when another server sent the same refusal and the session is valid", async () => {
   signedIn = true;
   answer = async () =>
@@ -156,7 +177,12 @@ it("says nothing when another server sent the same refusal and the session is va
 it("says nothing when the server could not read its settings and assumed the worst", async () => {
   signedIn = true;
   readLoginState = async () =>
-    Response.json({ authenticated: false, requireLogin: true, settingsUnavailable: true });
+    Response.json({
+      authenticated: false,
+      requireLogin: true,
+      hasPassword: true,
+      settingsUnavailable: true,
+    });
   openDashboard();
   await save("Authentication required");
 
