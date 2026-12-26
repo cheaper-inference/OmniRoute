@@ -1295,6 +1295,35 @@ async function loadPersistedLimits() {
 }
 
 /**
+ * Empty the limiter's reservoir until a body-stated retry is due. With upstream hints off, the
+ * local cooldown alone decides when to retry: draining the reservoir would hold that retry in
+ * the queue until the ignored hint expires.
+ */
+function pauseLimiterForBodyRetry(
+  provider: string,
+  connectionId: string,
+  model: string | null,
+  retryAfterMs: number,
+  reason: string
+) {
+  const category = getProviderCategory(provider);
+  if (!currentConnectionCooldownSettings[category].useUpstreamRetryHints) return;
+
+  const fresh = !limiters.has(getLimiterKey(provider, connectionId, model));
+  const pausedAt = Date.now(); // Bottleneck's refresh clock starts when the limiter is built
+  const limiter = getLimiter(provider, connectionId, model);
+  logRateLimit(
+    `🚫 [RATE-LIMIT] ${provider}:${connectionId.slice(0, 8)} — body-parsed retry: ${Math.ceil(retryAfterMs / 1000)}s (${reason})`
+  );
+  updateLimiterSettings(limiter, {
+    reservoir: 0,
+    reservoirRefreshAmount: 60,
+    reservoirRefreshInterval: retryAfterMs,
+  });
+  if (fresh) bodyRetryPause.rememberLimiterPause(limiter, pausedAt + retryAfterMs);
+}
+
+/**
  * Update rate limiter based on API response body (JSON error responses).
  * Providers embed retry info in JSON payloads in different formats.
  * Should be called alongside updateFromHeaders for 4xx/5xx responses.
@@ -1323,24 +1352,8 @@ export function updateFromResponseBody(
     const scopedModel = key === getLimiterKey(provider, connectionId) ? null : model;
     const budgetMs = resolveRequestQueueMaxWaitMs(provider, undefined, connectionId);
     const retry = { provider, connectionId, scopedModel, requestedModel, status, reason };
-    const locked = bodyRetryPause.lockModelForLongBodyRetry(retry, budgetMs, responseBody);
-    // With upstream hints off, the local cooldown alone decides when to retry; draining the
-    // reservoir here would hold that retry in the queue until the ignored hint expires.
-    const { useUpstreamRetryHints } =
-      currentConnectionCooldownSettings[getProviderCategory(provider)];
-    if (!locked && useUpstreamRetryHints) {
-      const fresh = !limiters.has(key);
-      const pausedAt = Date.now(); // Bottleneck's refresh clock starts when the limiter is built
-      const limiter = getLimiter(provider, connectionId, model);
-      logRateLimit(
-        `🚫 [RATE-LIMIT] ${provider}:${connectionId.slice(0, 8)} — body-parsed retry: ${Math.ceil(retryAfterMs / 1000)}s (${reason})`
-      );
-      updateLimiterSettings(limiter, {
-        reservoir: 0,
-        reservoirRefreshAmount: 60,
-        reservoirRefreshInterval: retryAfterMs,
-      });
-      if (fresh) bodyRetryPause.rememberLimiterPause(limiter, pausedAt + retryAfterMs);
+    if (!bodyRetryPause.lockModelForLongBodyRetry(retry, budgetMs, responseBody)) {
+      pauseLimiterForBodyRetry(provider, connectionId, model, retryAfterMs, reason);
     }
   }
 
