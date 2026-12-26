@@ -3,8 +3,10 @@ import { randomUUID } from "node:crypto";
 import { PROVIDERS } from "../config/constants.ts";
 import { redactSecret } from "../services/codexAccountHeaders.ts";
 import { errorResponse } from "../utils/error.ts";
+import { markNoSameConnectionReplayResponse } from "../utils/noReplayResponse.ts";
 import {
   PROXY_FETCH_NO_REPLAY,
+  isPreSendConnectionError,
   type FetchWithDispatcherOptions,
 } from "../utils/proxyFetchTransportSupport.ts";
 import { buildSynthesizedTextStream } from "../utils/synthesizedTextStream.ts";
@@ -61,7 +63,8 @@ export class IaskExecutor extends BaseExecutor {
       }
       const content = reply.response?.message;
       if (typeof content !== "string" || !content) {
-        return result(errorResponse(502, "iAsk returned no answer"));
+        const failure = errorResponse(502, "iAsk returned no answer");
+        return result(markNoSameConnectionReplayResponse(failure));
       }
 
       const id = `chatcmpl-iask-${randomUUID()}`;
@@ -72,15 +75,18 @@ export class IaskExecutor extends BaseExecutor {
       return result(Response.json({ id, object: "chat.completion", created, model, choices }));
     } catch (error) {
       if (signal?.aborted) throw error;
-      const timedOut =
-        error instanceof Error && ["TimeoutError", "AbortError"].includes(error.name);
-      return result(
-        timedOut
-          ? errorResponse(504, "iAsk request timed out")
-          : errorResponse(502, "iAsk request failed")
-      );
+      return result(failureResponse(error));
     }
   }
+}
+
+/** Once the question was sent it may be billed, so it is not asked again on the same account. */
+function failureResponse(error: unknown): Response {
+  const timedOut = error instanceof Error && ["TimeoutError", "AbortError"].includes(error.name);
+  const response = timedOut
+    ? errorResponse(504, "iAsk request timed out")
+    : errorResponse(502, "iAsk request failed");
+  return isPreSendConnectionError(error) ? response : markNoSameConnectionReplayResponse(response);
 }
 
 /** A body that is not JSON has nothing to read. */

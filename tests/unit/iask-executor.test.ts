@@ -4,9 +4,11 @@ import test, { type TestContext } from "node:test";
 import { getProviderModels } from "@omniroute/open-sse/config/providerModels.ts";
 import { getExecutor, hasSpecializedExecutor } from "@omniroute/open-sse/executors/index.ts";
 import { normalizeExecutorResult } from "@omniroute/open-sse/handlers/chatCore/upstreamTimeouts.ts";
+import { isNoSameConnectionReplayResponse } from "@omniroute/open-sse/utils/noReplayResponse.ts";
 import { resetDbInstance } from "@/lib/db/core.ts";
 import { validateProviderApiKey } from "@/lib/providers/validation.ts";
 
+import { chatWhileConnectionsDrop, networkFailure } from "./_helpers/droppedChat.ts";
 import { assertRegistryWave } from "./_helpers/freeProviderWave.ts";
 import {
   header,
@@ -47,7 +49,13 @@ async function ask(
     credentials: { apiKey: KEY },
   });
   const { response } = normalizeExecutorResult(result);
-  return { status: response.status, headers: response.headers, text: await response.text(), calls };
+  return {
+    status: response.status,
+    headers: response.headers,
+    text: await response.text(),
+    askedOnce: isNoSameConnectionReplayResponse(response),
+    calls,
+  };
 }
 
 test("iAsk is a chat provider with one model and its own executor", () => {
@@ -156,6 +164,31 @@ test("iAsk requests end at the time limit, also when the answer never finishes",
     t.mock.restoreAll();
     assert.deepEqual([status, JSON.parse(text).error.message], [504, "iAsk request timed out"]);
   }
+});
+
+test("a failure that may be billed is marked, and any other can be tried again", async (t) => {
+  for (const [reply, askedOnce] of [
+    [networkFailure("ECONNRESET"), true],
+    [unanswered, true],
+    [{ response: {} }, true],
+    [networkFailure("ECONNREFUSED"), false],
+    [Response.json({ error: { message: "try later" } }, { status: 503 }), false],
+    [ANSWER, false],
+  ] as [Reply, boolean][]) {
+    shortenTimeouts(t);
+    const answer = await ask(t, {}, reply);
+    t.mock.restoreAll();
+    assert.equal(answer.askedOnce, askedOnce, answer.text);
+  }
+});
+
+test("a question lost after it was sent is not asked again, not even by a combo", async (t) => {
+  assert.deepEqual(await chatWhileConnectionsDrop(t, "iask", "question"), {
+    "only-iask": [502, 1],
+    "only-iask streamed": [502, 1],
+    "iask/question": [502, 1],
+    "iask/question streamed": [502, 1],
+  });
 });
 
 test("a cancelled iAsk request is not reported as a provider failure", async (t) => {

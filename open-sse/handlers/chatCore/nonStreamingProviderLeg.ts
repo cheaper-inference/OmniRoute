@@ -63,6 +63,7 @@ import {
 import { isEmptyContentResponse } from "../../services/errorClassifier.ts";
 import { createRequestFamilyFallback } from "../../services/modelFamilyFallbackPolicy.ts";
 import { hasTrustedEmptyTurn } from "../../utils/emptyTurnPolicy.ts";
+import { inheritNoSameConnectionReplayResponse } from "../../utils/noReplayResponse.ts";
 import {
   hasGeminiTransientFinish,
   wantsGeminiTransientFinishRetry,
@@ -582,6 +583,7 @@ export async function runNonStreamingProviderLeg(
         if (outcome.result.response && sanitized.response) {
           inheritCodexResponseFence(outcome.result.response, sanitized.response);
           inheritApiKeyFailureFence(outcome.result.response, sanitized.response);
+          inheritNoSameConnectionReplayResponse(outcome.result.response, sanitized.response);
         }
         return {
           kind: "error",
