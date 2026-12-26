@@ -3733,18 +3733,18 @@
       "custom": "Use para implementações de ferramentas personalizadas ou definições genéricas compatíveis com OpenAI."
     },
     "toolDescriptions": {
-      "antigravity": "IDE antigravidade do Google com MITM",
-      "claude": "CLI do Código Claude Antrópico",
+      "antigravity": "IDE Google Antigravity com MITM",
+      "claude": "CLI do Anthropic Claude Code",
       "codex": "CLI do OpenAI Codex",
       "grok-build": "Agente de programação TUI xAI Grok Build com suporte para fornecedor personalizado",
-      "droid": "Assistente de IA Droid de fábrica",
-      "openclaw": "Assistente de IA de garra aberta",
+      "droid": "Assistente de IA Factory Droid",
+      "openclaw": "Assistente de IA Open Claw",
       "openclaude": "CLI do agente de programação OpenClaude com suporte para fornecedor compatível com OpenAI",
       "cline": "CLI do assistente de codificação Cline AI",
       "kilo": "CLI do assistente de IA do Kilo Code",
       "qwen": "Qwen Code CLI",
-      "cursor": "Editor de código do cursor AI",
-      "continue": "Continuar Assistente de IA",
+      "cursor": "Editor de código com IA Cursor",
+      "continue": "Assistente de IA Continue",
       "opencode": "Agente de programação OpenCode (Terminal)",
       "kiro": "Amazon Kiro — IDE com IA",
       "windsurf": "Editor de Código com IA Windsurf",
@@ -3780,7 +3780,7 @@
         "steps": {
           "1": {
             "title": "Cline CLI 3. x: defina o fornecedor com o seu próprio comando",
-            "desc": "Cline CLI 3. x mantém o seu fornecedor em data/settings/providers.json (em ~/. cline por defeito). No arranque, importa o globalState.json e secrets.json mais antigos apenas para fornecedores que providers.json ainda não tem, pelo que as definições acima não podem alterar o fornecedor que utiliza. Para definir o fornecedor no próprio ficheiro de Cline, execute este comando uma vez. Defina OMNIROUTE_API_KEY como a sua chave OmniRoute API e substitua MODEL_ID por um ID de modelo de OmniRoute."
+            "desc": "O Cline CLI 3.x mantém o seu fornecedor em data/settings/providers.json (em ~/.cline por predefinição). No arranque, importa os antigos globalState.json e secrets.json apenas para fornecedores que providers.json ainda não tem, pelo que as definições acima podem não alterar o fornecedor que utiliza. Para definir o fornecedor no ficheiro do próprio Cline, execute este comando uma vez. Defina OMNIROUTE_API_KEY como a sua chave de API do OmniRoute e substitua MODEL_ID por um ID de modelo do OmniRoute."
           }
         }
       },
@@ -11038,7 +11038,7 @@
       }
     },
     "enableTitle": "Ativar o motor",
-    "enableDescription": "Executa por último na pilha depois que os mecanismos de texto limpam o pedido, usando o fio do fornecedor nativo; os pedidos de bate-papo/respostas do OpenAI são compactados após a tradução para que sua forma seja preservada. Ele também é executado de forma independente através <code>do</code> modo omniglyph. Esta é uma visualização e permanece desativada por padrão até que a validação de ponta a ponta seja concluída.",
+    "enableDescription": "Executa por último na pilha depois que os mecanismos de texto limpam o pedido, usando o fio do fornecedor nativo; os pedidos de bate-papo/respostas do OpenAI são compactados após a tradução para que sua forma seja preservada. Ele também é executado de forma independente através do modo <code>omniglyph</code>. Esta é uma visualização e permanece desativada por padrão até que a validação de ponta a ponta seja concluída.",
     "profileTitle": "Perfil de compressão",
     "profileDescription": "O perfil é um teto, não um piso: um perfil mais rigoroso não pode ser reaberto por uma substituição por etapa. Medido nesta base de código: com código seguro ou balanceado, uma sessão que ainda não acumulou histórico não comprime nada, porque ambos aumentam o limite mínimo de caracteres e mantêm o prompt do sistema, os esquemas de ferramentas e os resultados da ferramenta nativos.",
     "profiles": {
@@ -12741,7 +12741,7 @@
     "privacySection7Title": "7. Seus direitos",
     "privacySection7TextStart": "Como todos os dados são armazenados localmente, tem controlo total. Pode eliminar os seus dados a qualquer momento, removendo o",
     "privacySection7TextEnd": "diretório ou usando os recursos de backup e restauração do banco de dados no painel.",
-    "privacyRadarStarForget": "Desligar o Radar ou executar <code>radar omniroute estrela --forget</code> elimina o nome de utilizador, a palavra-passe e a autorização GitHub da sua máquina. Para revogar também a autorização no GitHub, remova-a nas definições GitHub em Aplicações.",
+    "privacyRadarStarForget": "Desligar o Radar ou executar <code>omniroute radar star --forget</code> elimina o nome de utilizador, a palavra-passe e a autorização GitHub da sua máquina. Para revogar também a autorização no GitHub, remova-a nas definições GitHub em Aplicações.",
     "termsSection1Title": "1. Visão geral",
     "termsSection1Text": "OmniRoute é um encaminhador proxy API AI local que opera inteiramente em sua máquina. Ele roteia pedidos para vários fornecedores de IA com balanceamento de carga, failover e rastreamento de uso.",
     "termsSection2Title": "2. Responsabilidades do utilizador",
@@ -13187,7 +13187,7 @@
     "step1OpenUrl": "Etapa 1: abra este URL em seu navegador",
     "copy": "Copiar",
     "step2PasteCallback": "Etapa 2: cole o URL de retorno de chamada ou o código de autorização aqui",
-    "step2Hint": "Após a autorização, cole o URL de retorno de chamada completo. Para Claude Code e Cline, Tu também pode colar o código de autenticação diretamente, por exemplo. <code>código#estado</code>.",
+    "step2Hint": "Após a autorização, cole o URL de retorno de chamada completo. Para Claude Code e Cline, Tu também pode colar o código de autenticação diretamente, por exemplo. <code>code#state</code>.",
     "connect": "Conectar",
     "cancel": "Cancelar",
     "success": "Ligação bem-sucedida!",

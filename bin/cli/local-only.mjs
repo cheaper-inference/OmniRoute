@@ -22,6 +22,8 @@ const LOCAL_COMMANDS = {
   restore: null,
   update: null,
   uninstall: null,
+  doctor: null,
+  status: "health",
 };
 
 /**

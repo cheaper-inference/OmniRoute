@@ -3504,7 +3504,7 @@
     "ompRolesWillUpdate": "{count} szerepkör(ek) frissülnek",
     "ompNoModels": "Nincsenek aktív OmniRoute modellek. Először csatlakoztasson egy szolgáltatót.",
     "ompNotInstalled": "Az Oh My Pi konfiguráció nem található a {path}.",
-    "ompSaveDescription": "Beírja az omniroute szolgáltatót a ~/-ba.omp/agent/models.yml és csak az OmniRoute tulajdonában lévő modelRoles értékek ~/-ben.omp/agent/config.yml (az időbélyegzett biztonsági mentések megmaradnak; a nem értelmezhető fájl soha nem kerül felülírásra). A más szolgáltatókra mutató szerepek érintetlenül maradnak. A projekt saját .omp/config.yml továbbra is felülírja ezeket a projekten belül.",
+    "ompSaveDescription": "Beírja az omniroute szolgáltatót a ~/.omp/agent/models.yml fájlba, a ~/.omp/agent/config.yml fájlban pedig csak az OmniRoute tulajdonában lévő modelRoles értékeket írja (az időbélyegzett biztonsági mentések megmaradnak; a nem értelmezhető fájl soha nem kerül felülírásra). A más szolgáltatókra mutató szerepek érintetlenül maradnak. A projekt saját .omp/config.yml fájlja az adott projekten belül továbbra is felülírja ezeket.",
     "title": "CLI eszközök",
     "classifierCompatTitle": "Automatikus engedélyosztályozó kompatibilitás",
     "classifierCompatDescription": "Kerülje meg a Claude Code <code>--permission-mode auto</code> biztonsági osztályozóját egy szintetikus engedélyezési válasszal, hogy a tartalék útvonalak ne záródjanak be hiba esetén. Alapértelmezés szerint kikapcsolva.",
@@ -3734,17 +3734,17 @@
     },
     "toolDescriptions": {
       "antigravity": "Google Antigravity IDE MITM-mel",
-      "claude": "Antropikus Claude Code CLI",
+      "claude": "Anthropic Claude Code CLI",
       "codex": "OpenAI Codex CLI",
       "grok-build": "xAI Grok Build TUI kódoló ágens egyéni szolgáltató támogatásával",
-      "droid": "Gyári Droid AI-asszisztens",
-      "openclaw": "Nyissa meg a Claw AI Assistant alkalmazást",
+      "droid": "Factory Droid AI-asszisztens",
+      "openclaw": "Open Claw AI-asszisztens",
       "openclaude": "OpenClaude kódoló ágens CLI OpenAI-kompatibilis szolgáltató támogatással",
       "cline": "Cline AI Coding Assistant CLI",
       "kilo": "Kilo Code AI Assistant CLI",
       "qwen": "Qwen Code CLI",
-      "cursor": "Kurzor AI kódszerkesztő",
-      "continue": "Az AI-asszisztens folytatása",
+      "cursor": "Cursor AI kódszerkesztő",
+      "continue": "Continue AI-asszisztens",
       "opencode": "OpenCode AI kódolási ügynök (terminál)",
       "kiro": "Amazon Kiro — AI-alapú IDE",
       "windsurf": "Windsurf AI Code Editor",
@@ -3772,7 +3772,7 @@
       "agent-deck": "Agent Deck többágenses orkesztrátor",
       "5dive": "5dive — saját üzemeltetésű kódolóügynök-flotta; egyetlen auth profil mindet az OmniRoute-ra irányítja",
       "whycodes": "WhyCodes autonóm CLI ágens OpenAI-kompatibilis alap URL-lel",
-      "mistral-vibe": "Mistral Vibe CLI & vibe-acp kódoló ügynök — egyéni szolgáltató ~/ segítségével.vibe/config.toml",
+      "mistral-vibe": "Mistral Vibe CLI & vibe-acp kódoló ágens — egyéni szolgáltató a ~/.vibe/config.toml fájlon keresztül",
       "zed": "Zed kódszerkesztő — beépített ágens OpenAI-kompatibilis szolgáltatón keresztül"
     },
     "guides": {
@@ -3871,7 +3871,7 @@
           },
           "3": {
             "title": "Konfigurálja OmniRoute",
-            "desc": "Futtatás: omniroute setup-omp — beírja az omniroute szolgáltatót a ~/ fájlba.omp/agent/models.yml és modell szerepek ~/.omp/agent/config.yml."
+            "desc": "Futtatás: omniroute setup-omp — beírja az omniroute szolgáltatót a ~/.omp/agent/models.yml fájlba, a modellszerepeket pedig a ~/.omp/agent/config.yml fájlba."
           },
           "4": {
             "title": "Válassza a Model lehetőséget"
@@ -3885,7 +3885,7 @@
           }
         },
         "notes": {
-          "0": "Az Oh My Pi beolvassa ~/ egyedi OpenAI-kompatibilis szolgáltatóit.omp/agent/models.yml. OmniRoute hozzáadja magát szolgáltatóként az automatikus felfedezéssel. — modellek automatikusan megjelennek az omp /model menüjében.",
+          "0": "Az Oh My Pi a ~/.omp/agent/models.yml fájlból olvassa be az egyedi OpenAI-kompatibilis szolgáltatókat. Az OmniRoute automatikus felfedezéssel adja hozzá magát szolgáltatóként — a modellek automatikusan megjelennek az omp /model menüjében.",
           "1": "Konfigurációs útvonalak: ~/.omp/agent/models.yml (szolgáltatók) és ~/.omp/agent/config.yml (modell szerepek).",
           "2": "Az omp /model picker egyenként tükrözi OmniRoute/v1/models-ét (kombinált és image/free-tier katalógusokat tartalmaz). Szűkítse `omp models find PATTERN` vel, vagy rögzítse a szerepköröket `omniroute setup-omp --role ROLE=MODEL_ID` vel."
         }
@@ -3927,7 +3927,7 @@
           },
           "4": {
             "title": "Írd meg a szolgáltatót",
-            "desc": "Futtassa az omniroute setup-crush parancsot. Hozzáad egy omniroute nevű openai-compat szolgáltatót ~/-hoz.config/crush/crush.json, és megtartja a fájl többi részét. Ezután indítsa el a crush-t, és válasszon egy OmniRoute modellt."
+            "desc": "Futtassa az omniroute setup-crush parancsot. Hozzáad egy omniroute nevű openai-compat szolgáltatót a ~/.config/crush/crush.json fájlhoz, és megtartja a fájl többi részét. Ezután indítsa el a crush programot, és válasszon egy OmniRoute modellt."
           }
         },
         "notes": {
@@ -8020,7 +8020,7 @@
       "codex": "Csatlakoztasd az OpenAI Codex szolgáltatást a meglévő OAuth-folyamattal.",
       "qwen": "Csatlakoztasd a Qwen Code szolgáltatást a meglévő OAuth-folyamattal.",
       "github-models": "Hozzon létre egy GitHub PAT-ot 'models: read' hatókörrel a github.com/settings/tokens oldalon",
-      "mistral-vibe": "Csatlakoztassa Mistral Vibe CLI a böngésző PKCE bejelentkezésével, importálja a helyi ~/-t.vibe/.env kulcsot, vagy illesszen be egy Vibe API kulcsot.",
+      "mistral-vibe": "Csatlakoztassa a Mistral Vibe CLI-t a böngészős PKCE bejelentkezéssel, importálja a helyi ~/.vibe/.env kulcsát, vagy illesszen be egy Vibe API kulcsot.",
       "opencode-server": "Route requests through the opencode CLI local server, which uses your opencode account and free models."
     },
     "passthroughModelsDescription": "Az {provider} elfogadja a szolgáltató natív modellazonosítóit. Importáljon a /models-ból, vagy adjon hozzá egyéni azonosítókat az útválasztáshoz.",
@@ -12741,7 +12741,7 @@
     "privacySection7Title": "7. Az Ön jogai",
     "privacySection7TextStart": "Mivel az összes adatot helyben tárolják, az Ön teljes ellenőrzése alatt áll. Adatait bármikor törölheti, ha eltávolítja a",
     "privacySection7TextEnd": "könyvtárat vagy az irányítópult adatbázis biztonsági mentési és visszaállítási funkcióit használja.",
-    "privacyRadarStarForget": "A Radar kikapcsolása vagy <code>omniroute radarcsillag --forget</code> futtatása törli a felhasználónevet, a belépést és a GitHub jogosultságot a gépről. A GitHub engedélyének visszavonásához távolítsa el azt GitHub beállításai között az Alkalmazások alatt.",
+    "privacyRadarStarForget": "A Radar kikapcsolása vagy <code>omniroute radar star --forget</code> futtatása törli a felhasználónevet, a belépést és a GitHub jogosultságot a gépről. A GitHub engedélyének visszavonásához távolítsa el azt GitHub beállításai között az Alkalmazások alatt.",
     "termsSection1Title": "1. Áttekintés",
     "termsSection1Text": "Az OmniRoute egy helyileg első AI API-proxy router, amely teljes egészében az Ön gépén működik. A kéréseket több mesterségesintelligencia-szolgáltatóhoz irányítja terheléselosztással, feladatátvétellel és a használat nyomon követésével.",
     "termsSection2Title": "2. Felhasználó kötelezettségei",
@@ -14510,7 +14510,7 @@
     "onboardingTabClaudeCode": "Claude Code",
     "onboardingTabShell": "Héj",
     "onboardingTabDesktop": "Claude Desktop",
-    "onboardingSettingsHelp": "Adja hozzá ezt az env blokkot ~/-hez.claude/settings.json, majd indítsa újra a Claude Code-ot.",
+    "onboardingSettingsHelp": "Adja hozzá ezt az env blokkot a ~/.claude/settings.json fájlhoz, majd indítsa újra a Claude Code-ot.",
     "onboardingSettingsBlockLabel": "Claude Code beállítások",
     "onboardingShellHelp": "bash vagy zsh esetén. Futtassa ezeket a sorokat a Claude Code elindítása előtt, vagy mentse el őket egy fájlba, és töltse be a forráskóddal.",
     "onboardingProfilePublic": "Nyilvános megszólítás",

@@ -376,3 +376,58 @@ test("dashboard payload rejects an out-of-range threshold before it reaches the 
     { newSessionMaxConcurrent: 0 }
   );
 });
+
+test("an expanded step leads with the pinned account and keeps its siblings behind", async () => {
+  const { protectFirstTarget } = await import("../../open-sse/services/combo/targetResolution.ts");
+  const sibling = (connectionId: string, executionKey = `key@${connectionId}`) =>
+    ({ connectionId, executionKey, stickyPreferredConnectionId: null }) as never;
+  const parent = {
+    connectionId: null,
+    executionKey: "key",
+    stickyPreferredConnectionId: "conn-pinned",
+  } as never;
+
+  const expanded = [sibling("conn-affinity"), sibling("conn-pinned"), sibling("conn-other")];
+  const ordered = protectFirstTarget(expanded, parent);
+  assert.equal((ordered[0] as { connectionId: string }).connectionId, "conn-pinned");
+  assert.equal(ordered.length, 3, "the other accounts stay as failover");
+
+  // Two provider-level steps can share one provider: the pin must stay inside its own step,
+  // otherwise the session is fronted with another model's target on the same account.
+  const twoSteps = [
+    sibling("conn-pinned", "step-a@conn-pinned"),
+    sibling("conn-pinned", "step-b@conn-pinned"),
+  ];
+  const stepB = {
+    connectionId: null,
+    executionKey: "step-b",
+    stickyPreferredConnectionId: "conn-pinned",
+  } as never;
+  const stepOrdered = protectFirstTarget(twoSteps, stepB);
+  assert.equal((stepOrdered[0] as { executionKey: string }).executionKey, "step-b@conn-pinned");
+
+  // A declared step id may itself contain "@": "s@mini" is a different step, and its expanded
+  // key "s@mini@conn-pinned" also satisfies a `startsWith("s@")` test.
+  const ambiguous = [
+    sibling("conn-pinned", "s@mini@conn-pinned"),
+    sibling("conn-pinned", "s@conn-pinned"),
+  ];
+  const concretePin = {
+    connectionId: "conn-pinned",
+    executionKey: "s",
+    stickyPreferredConnectionId: null,
+  } as never;
+  const concreteOrdered = protectFirstTarget(ambiguous, concretePin);
+  assert.equal(
+    (concreteOrdered[0] as { executionKey: string }).executionKey,
+    "s@conn-pinned",
+    "a concrete pin must not be fronted with another step's sibling"
+  );
+
+  // A pin whose account is not in the expanded pool falls back to the affinity order.
+  const missing = protectFirstTarget(expanded, {
+    ...(parent as object),
+    stickyPreferredConnectionId: "conn-gone",
+  } as never);
+  assert.equal((missing[0] as { connectionId: string }).connectionId, "conn-affinity");
+});

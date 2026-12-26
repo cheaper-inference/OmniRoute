@@ -3504,7 +3504,7 @@
     "ompRolesWillUpdate": "{count} పాత్ర(లు) నవీకరించబడతాయి",
     "ompNoModels": "ఎంచుకోవడానికి క్రియాశీల OmniRoute మోడల్లు లేవు. ముందుగా ప్రొవైడర్ని కనెక్ట్ చేయండి.",
     "ompNotInstalled": "ఓహ్ మై పై కాన్ఫిగర్ {path} వద్ద కనుగొనబడలేదు.",
-    "ompSaveDescription": "ఓమ్నిరౌట్ ప్రొవైడర్ను ~/కి వ్రాస్తుంది.omp/agent/models.yml మరియు ~/లో OmniRoute యాజమాన్యంలోని modelRoles విలువలు మాత్రమే.omp/agent/config.yml (టైమ్స్టాంప్ చేయబడిన బ్యాకప్లు ఉంచబడతాయి; అన్పార్సబుల్ ఫైల్ ఎప్పుడూ ఓవర్రైట్ చేయబడదు). ఇతర ప్రొవైడర్లను సూచించే పాత్రలు తాకబడవు. ప్రాజెక్ట్ యొక్క స్వంత .omp/config.yml ఇప్పటికీ ఆ ప్రాజెక్ట్లో వీటిని భర్తీ చేస్తుంది.",
+    "ompSaveDescription": "omniroute ప్రొవైడర్‌ను ~/.omp/agent/models.yml లో, ~/.omp/agent/config.yml లో OmniRoute యాజమాన్యంలోని modelRoles విలువలను మాత్రమే వ్రాస్తుంది (టైమ్‌స్టాంప్ చేసిన బ్యాకప్‌లు ఉంచబడతాయి; పార్స్ చేయలేని ఫైల్ ఎప్పుడూ ఓవర్‌రైట్ చేయబడదు). ఇతర ప్రొవైడర్లను సూచించే పాత్రలను మార్చదు. ప్రాజెక్ట్ యొక్క స్వంత .omp/config.yml ఆ ప్రాజెక్ట్‌లో ఇప్పటికీ వీటిని ఓవర్‌రైడ్ చేస్తుంది.",
     "title": "CLI సాధనాలు",
     "classifierCompatTitle": "ఆటో-పర్మిషన్ క్లాసిఫైయర్ అనుకూలత",
     "classifierCompatDescription": "ఫాల్‌బ్యాక్ రూట్‌లు ఫెయిల్ క్లోజ్ కాకుండా ఉండేందుకు సింథటిక్ అలౌ రెస్పాన్స్‌తో Claude Code యొక్క <code>--permission-mode auto</code> సెక్యూరిటీ క్లాసిఫైయర్‌ను షార్ట్-సర్క్యూట్ చేయండి. డిఫాల్ట్‌గా ఆఫ్ చేయబడి ఉంటుంది.",
@@ -3772,7 +3772,7 @@
       "agent-deck": "Agent Deck మల్టీ-ఏజెంట్ ఆర్కెస్ట్రేటర్",
       "5dive": "5dive — స్వీయ-హోస్టెడ్ కోడింగ్ ఏజెంట్ల సముదాయం; ఒక auth ప్రొఫైల్ అన్నింటినీ OmniRoute వైపు మళ్లిస్తుంది",
       "whycodes": "OpenAI-అనుకూల base URL తో WhyCodes అటానమస్ CLI ఏజెంట్",
-      "mistral-vibe": "Mistral Vibe CLI & vibe-acp కోడింగ్ ఏజెంట్ — కస్టమ్ ప్రొవైడర్ ~/ ద్వారా.vibe/config.toml",
+      "mistral-vibe": "Mistral Vibe CLI & vibe-acp కోడింగ్ ఏజెంట్ — ~/.vibe/config.toml ద్వారా కస్టమ్ ప్రొవైడర్",
       "zed": "Zed కోడ్ ఎడిటర్ — OpenAI-అనుకూల ప్రొవైడర్ ద్వారా అంతర్నిర్మిత ఏజెంట్"
     },
     "guides": {
@@ -3838,7 +3838,7 @@
         "steps": {
           "1": {
             "title": "OpenCodeను ఇన్స్టాల్ చేయండి",
-            "desc": "npm ద్వారా ఇన్స్టాల్ చేయండి: npm ఇన్స్టాల్ -g @opencode/cli@latest"
+            "desc": "npm ద్వారా ఇన్స్టాల్ చేయండి: npm install -g @opencode/cli@latest"
           },
           "2": {
             "title": "API కీ"
@@ -3864,14 +3864,14 @@
         "steps": {
           "1": {
             "title": "ఓహ్ మై పైని ఇన్స్టాల్ చేయండి",
-            "desc": "కర్ల్ ద్వారా ఇన్స్టాల్ చేయండి: కర్ల్ -fsSL https://omp.sh/install | sh (లేదా బన్ ద్వారా: బన్ ఇన్స్టాల్ -g @oh-my-pi/pi-coding-agent)"
+            "desc": "కర్ల్ ద్వారా ఇన్స్టాల్ చేయండి: curl -fsSL https://omp.sh/install | sh (లేదా బన్ ద్వారా: bun install -g @oh-my-pi/pi-coding-agent)"
           },
           "2": {
             "title": "API కీ"
           },
           "3": {
             "title": "OmniRoute ని కాన్ఫిగర్ చేయండి",
-            "desc": "అమలు చేయండి: omniroute setup-omp — ఓమ్నిరౌట్ ప్రొవైడర్ను ~/కి వ్రాస్తుంది. ~/ లోకిomp/agent/models.yml మరియు మోడల్ పాత్రలు.omp/agent/config.yml."
+            "desc": "అమలు చేయండి: omniroute setup-omp — omniroute ప్రొవైడర్‌ను ~/.omp/agent/models.yml లోకి, మోడల్ పాత్రలను ~/.omp/agent/config.yml లోకి వ్రాస్తుంది."
           },
           "4": {
             "title": "మోడల్ని ఎంచుకోండి"
@@ -3885,7 +3885,7 @@
           }
         },
         "notes": {
-          "0": "ఓహ్ మై పై ~/ నుండి అనుకూల OpenAI-అనుకూల ప్రొవైడర్లను చదువుతుంది.omp/agent/models.yml. OmniRoute ఆటో-డిస్కవరీ — మోడల్లతో ప్రొవైడర్గా జోడించబడుతుంది, omp యొక్క / మోడల్ మెనులో స్వయంచాలకంగా కనిపిస్తుంది.",
+          "0": "Oh My Pi అనుకూల OpenAI-అనుకూల ప్రొవైడర్లను ~/.omp/agent/models.yml నుండి చదువుతుంది. OmniRoute ఆటో-డిస్కవరీతో తనను తాను ప్రొవైడర్‌గా జోడించుకుంటుంది — మోడల్‌లు omp యొక్క /model మెనులో స్వయంచాలకంగా కనిపిస్తాయి.",
           "1": "కాన్ఫిగర్ మార్గాలు: ~/.omp/agent/models.yml (ప్రొవైడర్లు) మరియు ~/.omp/agent/config.yml (నమూనా పాత్రలు).",
           "2": "omp's /model picker మిర్రర్స్ OmniRoute's /v1/models one-to-one (combos మరియు image/free-tier కేటలాగ్లు చేర్చబడ్డాయి). దీన్ని `omp models find PATTERN` తో కుదించండి లేదా `omniroute setup-omp --role ROLE=MODEL_ID` తో పాత్రలను పిన్ చేయండి."
         }
@@ -3915,7 +3915,7 @@
         "steps": {
           "1": {
             "title": "క్రష్ను ఇన్స్టాల్ చేయండి",
-            "desc": "బ్రూ ఇన్స్టాల్ charmbracelet/tap/crush, లేదా npm ఇన్స్టాల్ -g @charmland/crush"
+            "desc": "brew install charmbracelet/tap/crush, లేదా npm install -g @charmland/crush"
           },
           "2": {
             "title": "API కీ",
@@ -3927,7 +3927,7 @@
           },
           "4": {
             "title": "ప్రొవైడర్ను వ్రాయండి",
-            "desc": "omniroute సెటప్-క్రష్ని అమలు చేయండి. ఇది ~/కి omniroute అనే openai-compat ప్రొవైడర్ని జోడిస్తుంది.config/crush/crush.json మరియు మిగిలిన ఫైల్ను ఉంచుతుంది. ఆపై క్రష్ ప్రారంభించి, OmniRoute మోడల్ని ఎంచుకోండి."
+            "desc": "omniroute setup-crush ను అమలు చేయండి. ఇది ~/.config/crush/crush.json కి omniroute అనే openai-compat ప్రొవైడర్‌ను జోడిస్తుంది మరియు మిగిలిన ఫైల్‌ను అలాగే ఉంచుతుంది. ఆపై crush ను ప్రారంభించి, OmniRoute మోడల్‌ను ఎంచుకోండి."
           }
         },
         "notes": {
@@ -8020,7 +8020,7 @@
       "codex": "ప్రస్తుత OAuth flowతో OpenAI Codexని కనెక్ట్ చేయండి.",
       "qwen": "ప్రస్తుత OAuth flowతో Qwen Codeని కనెక్ట్ చేయండి.",
       "github-models": "github.com/settings/tokens వద్ద 'models: read' స్కోప్‌తో GitHub PATని సృష్టించండి",
-      "mistral-vibe": "బ్రౌజర్ PKCE సైన్-ఇన్ ద్వారా Mistral Vibe CLI కనెక్ట్ చేయండి, మీ స్థానిక ~/ని దిగుమతి చేయండి.vibe/.env కీ, లేదా Vibe API కీని అతికించండి.",
+      "mistral-vibe": "బ్రౌజర్ PKCE సైన్-ఇన్ ద్వారా Mistral Vibe CLI ను కనెక్ట్ చేయండి, మీ స్థానిక ~/.vibe/.env కీని దిగుమతి చేయండి, లేదా Vibe API కీని అతికించండి.",
       "opencode-server": "Route requests through the opencode CLI local server, which uses your opencode account and free models."
     },
     "passthroughModelsDescription": "{provider} ప్రొవైడర్-స్థానిక మోడల్ IDలను అంగీకరిస్తుంది. /మోడల్స్ నుండి దిగుమతి చేయండి లేదా రూటింగ్ కోసం అనుకూల IDలను జోడించండి.",
@@ -12741,7 +12741,7 @@
     "privacySection7Title": "7. మీ హక్కులు",
     "privacySection7TextStart": "డేటా అంతా స్థానికంగా నిల్వ చేయబడుతుంది కాబట్టి, దానిపై మీకు పూర్తి నియంత్రణ ఉంటుంది. మీరు ఏ సమయంలోనైనా",
     "privacySection7TextEnd": "డైరెక్టరీని తొలగించడం ద్వారా లేదా డ్యాష్బోర్డ్లోని డేటాబేస్ బ్యాకప్ మరియు పునరుద్ధరణ ఫీచర్లను ఉపయోగించడం ద్వారా మీ డేటాను తొలగించవచ్చు.",
-    "privacyRadarStarForget": "రాడార్ ఆఫ్ చేయడం లేదా <code>omniroute రాడార్ స్టార్ --forget</code> అమలు చేయడం వలన మీ మెషీన్ నుండి వినియోగదారు పేరు, పాస్ మరియు GitHub అధికారాన్ని తొలగిస్తుంది. GitHub పై అధికారాన్ని ఉపసంహరించుకోవడానికి, అప్లికేషన్ల క్రింద మీ GitHub సెట్టింగ్లలో దాన్ని తీసివేయండి.",
+    "privacyRadarStarForget": "రాడార్ ఆఫ్ చేయడం లేదా <code>omniroute radar star --forget</code> అమలు చేయడం వలన మీ మెషీన్ నుండి వినియోగదారు పేరు, పాస్ మరియు GitHub అధికారాన్ని తొలగిస్తుంది. GitHub పై అధికారాన్ని ఉపసంహరించుకోవడానికి, అప్లికేషన్ల క్రింద మీ GitHub సెట్టింగ్లలో దాన్ని తీసివేయండి.",
     "termsSection1Title": "1. అవలోకనం",
     "termsSection1Text": "OmniRoute అనేది పూర్తిగా మీ మెషీన్లో పనిచేసే లోకల్-ఫస్ట్ AI API ప్రాక్సీ రౌటర్. ఇది లోడ్ బ్యాలెన్సింగ్, ఫెయిల్ఓవర్ మరియు వినియోగ ట్రాకింగ్తో రిక్వెస్ట్లను అనేక AI ప్రొవైడర్లకు రూట్ చేస్తుంది.",
     "termsSection2Title": "2. వినియోగదారు బాధ్యతలు",
@@ -14510,7 +14510,7 @@
     "onboardingTabClaudeCode": "క్లాడ్ కోడ్",
     "onboardingTabShell": "షెల్",
     "onboardingTabDesktop": "క్లాడ్ డెస్క్టాప్",
-    "onboardingSettingsHelp": "ఈ env బ్లాక్ని ~/కి జోడించండి.claude/settings.json, ఆపై క్లాడ్ కోడ్ని పునఃప్రారంభించండి.",
+    "onboardingSettingsHelp": "ఈ env బ్లాక్‌ను ~/.claude/settings.json కి జోడించండి, ఆపై Claude Code ను పునఃప్రారంభించండి.",
     "onboardingSettingsBlockLabel": "క్లాడ్ కోడ్ సెట్టింగ్లు",
     "onboardingShellHelp": "బాష్ లేదా zsh కోసం. మీరు క్లాడ్ కోడ్ను ప్రారంభించే ముందు ఈ పంక్తులను అమలు చేయండి లేదా వాటిని ఫైల్లో సేవ్ చేసి, మూలంతో లోడ్ చేయండి.",
     "onboardingProfilePublic": "పబ్లిక్ చిరునామా",

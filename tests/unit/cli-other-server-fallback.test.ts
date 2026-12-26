@@ -90,7 +90,6 @@ const routesAnswer = (status: number) => (path: string) => (path === "/api/healt
 for (const [command, args] of Object.entries(COMMANDS)) {
   test(`${command}: another server that refuses, fails or is off leaves this machine alone`, async () => {
     for (const [how, aimAt] of Object.entries(TARGETS)) {
-      if (usesCombos(command) && how.startsWith("--")) continue; // They ignore these options.
       for (const status of [403, 404, 500, null]) {
         const message = `${how}, ${status ?? "off"}`;
         await seed();
@@ -281,6 +280,24 @@ test("keys add for a compatible node: needs its server, and says which one faile
   const { code, err } = await omniroute(...add);
   assert.equal(code, 1);
   assert.match(err, /server is offline/);
+});
+
+test("sync import: a context that does not exist sends the file to nobody", async () => {
+  const backup = path.join(dataDir, "backup.sqlite");
+  getDbInstance().prepare("VACUUM INTO ?").run(backup);
+  here.requests.length = there.requests.length = 0;
+  useContext(there.url);
+  const typed = await omniroute("sync", "import", backup, "--context", "nope");
+  process.env.OMNIROUTE_CONTEXT = "nope";
+  const inherited = await omniroute("sync", "import", backup);
+  delete process.env.OMNIROUTE_CONTEXT;
+  useContext(null);
+  fs.rmSync(backup);
+  for (const { code, err } of [typed, inherited]) {
+    assert.notEqual(code, 0);
+    assert.match(err, /No such context: nope/);
+  }
+  assert.deepEqual([...here.requests, ...there.requests], []);
 });
 
 test("sync import: replaces the target's database, never this machine's", async () => {

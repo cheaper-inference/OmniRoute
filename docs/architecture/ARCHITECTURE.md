@@ -35,7 +35,7 @@ Core capabilities:
 - Response sanitization for strict OpenAI SDK compatibility
 - Role normalization (developer→system, system→user) for cross-provider compatibility
 - Structured output conversion (json_schema → Gemini responseSchema)
-- Local persistence for providers, keys, aliases, combos, settings, pricing (122 DB modules)
+- Local persistence for providers, keys, aliases, combos, settings, pricing (213 DB modules)
 - Usage/cost tracking and request logging
 - Optional cloud sync for multi-device/state sync
 - IP allowlist/blocklist for API access control
@@ -492,6 +492,10 @@ For the full route classification rules, see
 A finite-state-machine driven router layered above combo selection to direct
 traffic based on the detected workflow stage (planning, execution,
 review) and background-task affinity.
+
+When the task-aware router picks an `auto` route that would be
+[refused](../routing/AUTO-COMBO.md#when-an-auto-route-is-refused-http-503), the request keeps
+the model it asked for (`src/sse/handlers/chat/taskAwareRoute.ts`).
 
 - Workflow FSM: `open-sse/services/workflowFSM.ts`
 - Task-aware router: `open-sse/services/taskAwareRouter.ts`

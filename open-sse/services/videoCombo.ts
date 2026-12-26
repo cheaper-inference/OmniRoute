@@ -86,6 +86,20 @@ async function loadScopedVideoComboTargets(comboName: string, keyScope?: ComboKe
   return { projected, targets: scoped.targets, allowedConnections: scoped.allowedConnections };
 }
 
+/**
+ * Clear the connection's old error after a success. The video is already paid
+ * for, so a failed write is only logged: throwing would discard the result and
+ * submit the request to the next target.
+ */
+async function clearOldConnectionError(credentials: unknown, log: typeof logger): Promise<void> {
+  try {
+    await clearRecoveredProviderState(credentials);
+  } catch (err) {
+    const reason = err instanceof Error ? err.message : String(err);
+    log.warn("VIDEO", `Could not clear the connection's old error: ${reason}`);
+  }
+}
+
 export async function executeVideoCombo(
   comboName: string,
   body: Record<string, unknown>,
@@ -271,7 +285,7 @@ export async function executeVideoCombo(
       });
 
       if (!isMediaGenerationFailure(result)) {
-        await clearRecoveredProviderState(credentials);
+        await clearOldConnectionError(credentials, log);
         // Attach the selected provider/model to a shared closure so the
         // success path after the loop can construct the response.
         selectedProvider = targetProvider;
@@ -297,15 +311,15 @@ export async function executeVideoCombo(
       }
       fallbackCount += 1;
     } catch (err) {
-      // Record a thrown failure so it can still surface if nothing else
-      // succeeds, and let the loop try the next target.
+      // A thrown failure counts as the last one, like a returned failure, and
+      // the loop tries the next target.
       const message =
         err instanceof Error
           ? err.message
           : typeof err === "string"
             ? err
             : "Video generation failed";
-      if (!lastError) lastError = { status: 502, error: `[video combo] ${message}` };
+      lastError = { status: 502, error: `[video combo] ${message}` };
       fallbackCount += 1;
     }
   };

@@ -172,6 +172,8 @@ Awọn ipalara ti o wọpọ meji:
 
 Wo [#7992](https://github.com/cheaper-inference/OmniRoute/issues/7992) ati [#7111](https://github.com/cheaper-inference/OmniRoute/issues/7111) fun iruju atilẹba awọn iwe aṣẹ yii.
 
+<a id="how-it-works-persisted-auto-combos"></a>
+
 ## Bii O Ṣe Nṣiṣẹ (Awọn Combos Aifọwọyi ti o tẹsiwaju)
 
 Enjini Konbo Aifọwọyi ṣe iṣiro awọn oludije provider/model ni lilo** 16 so ifosiwewe** (ti a ṣalaye ni `open-sse/services/autoCombo/scoring.ts` → `DEFAULT_WEIGHTS`). Awọn iwọn aiyipada apao si `1.0`; awọn iwuwo aṣa jẹ atunṣe nipasẹ `normalizeScoringWeights()`. Awọn ifosiwewe mẹta ni iwuwo odo nipasẹ aiyipada: `cacheAffinity`, `resetWindowAffinity` ati `reliability`. Awọn akopọ ipo fun `reliability` ni iwuwo `0.03`, tabi `0.04` ni `reliability-first`; `quality` gbe `0.03` lọ nipasẹ aiyipada ati ni `quality-first`, ati `0.02` ninu awọn akopọ miiran. `cacheAffinity` tun ṣe ẹnu-ọna yiyọkuro kaṣe kiakia ni ita Dimegilio iwuwo.
@@ -542,6 +544,8 @@ curl -X POST http://localhost:20128/api/combos \
   -H "Content-Type: application/json" \
   -d '{"id":"my-auto","name":"Auto Coder","strategy":"auto","config":{"auto":{"candidatePool":["anthropic","google","openai"],"weights":{"quota":0.15,"health":0.3,"costInv":0.05,"latencyInv":0.35,"taskFit":0.1,"stability":0,"tierPriority":0.05}}}}'
 ```
+
+<a id="auto-router-strategies"></a>
 
 ### Awọn ilana olulana laifọwọyi
 

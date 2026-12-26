@@ -32,7 +32,7 @@ OmniRoute एक स्थानीय AI रूटिंग गेटवे औ
 - सख्त OpenAI SDK संगतता के लिए प्रतिक्रिया स्वच्छता
 - क्रॉस-प्रदाता अनुकूलता के लिए भूमिका सामान्यीकरण (डेवलपर → सिस्टम, सिस्टम → उपयोगकर्ता)।
 - संरचित आउटपुट रूपांतरण (json_schema → Gemini responseSchema)
-- प्रदाताओं, कुंजियाँ, उपनाम, कॉम्बो, सेटिंग्स, मूल्य निर्धारण के लिए स्थानीय दृढ़ता (122 DB मॉड्यूल)
+- प्रदाताओं, कुंजियाँ, उपनाम, कॉम्बो, सेटिंग्स, मूल्य निर्धारण के लिए स्थानीय दृढ़ता (213 DB मॉड्यूल)
 - Usage/cost ट्रैकिंग और अनुरोध लॉगिंग
 - multi-device/state सिंक के लिए वैकल्पिक क्लाउड सिंक
 - API अभिगम नियंत्रण के लिए IP allowlist/blocklist
@@ -865,35 +865,35 @@ flowchart LR
 
 प्रत्येक प्रदाता के पास `BaseExecutor` ( `open-sse/executors/base.ts` में) का विस्तार करने वाला एक विशेष निष्पादक होता है, जो URL बिल्डिंग, हेडर निर्माण, घातीय बैकऑफ़ के साथ पुनः प्रयास, क्रेडेंशियल रिफ्रेश हुक और `execute()` ऑर्केस्ट्रेशन विधि प्रदान करता है।
 
-| निर्वाहक                  | प्रदाता                                                                                                                                                     | विशेष संभाल                                                                           |
-| ------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------- |
-| `DefaultExecutor`         | OpenAI, Claude, Gemini, Qwen, OpenRouter, GLM, Kimi, MiniMax, DeepSeek, Groq, xAI, Mistral, Perplexity, Together, Fireworks, Cerebras, Cohere, NVIDIA, etc. | प्रति प्रदाता गतिशील URL/header कॉन्फिगरेशन                                           |
-| `AntigravityExecutor`     | Google Antigravity                                                                                                                                          | कस्टम project/session IDs, पुनः प्रयास करें-विश्लेषण के बाद, 429 अस्पष्टता            |
-| `AzureOpenAIExecutor`     | Azure OpenAI                                                                                                                                                | परिनियोजन-आधारित रूटिंग, एपीआई-संस्करण क्वेरी प्रवर्तन                                |
-| `BlackboxWebExecutor`     | ब्लैकबॉक्स AI (वेब-मोड)                                                                                                                                     | TLS फ़िंगरप्रिंट अनुकरण के साथ वेब-सत्र रिवर्स                                        |
-| `ClaudeIdentityExecutor`  | Claude.ai (CCH पथ)                                                                                                                                          | बाधा + टूल-रीमैप पाइपलाइन, फिंगरप्रिंट आकार देना                                      |
-| `CliProxyApiExecutor`     | CLIProxyAPI-संगत प्रदाता                                                                                                                                    | कस्टम प्रमाणीकरण और प्रोटोकॉल हैंडलिंग                                                |
-| `CloudflareAiExecutor`    | Cloudflare कार्यकर्ता AI                                                                                                                                    | खाता ID इंजेक्शन, न्यूरॉन्स-आधारित उपयोग ट्रैकिंग                                     |
-| `CodexExecutor`           | OpenAI Codex                                                                                                                                                | सिस्टम निर्देश इंजेक्ट करता है, तर्क करने का प्रयास करता है                           |
-| `ChatGptWebCodexExecutor` | ChatGPT वेब (Codex)                                                                                                                                         | ब्राउज़र-सत्र प्रतिक्रियाएँ API ब्रिज thread/turn पिनिंग के साथ                       |
-| `CommandCodeExecutor`     | कमांड कोड                                                                                                                                                   | OAuth + प्रति-सत्र हेडर रोटेशन                                                        |
+| निर्वाहक                   | प्रदाता                                                                                                                                                      | विशेष संभाल                                                                 |
+| ------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------- |
+| `DefaultExecutor`         | OpenAI, Claude, Gemini, Qwen, OpenRouter, GLM, Kimi, MiniMax, DeepSeek, Groq, xAI, Mistral, Perplexity, Together, Fireworks, Cerebras, Cohere, NVIDIA, etc. | प्रति प्रदाता गतिशील URL/header कॉन्फिगरेशन                                   |
+| `AntigravityExecutor`     | Google Antigravity                                                                                                                                          | कस्टम project/session IDs, पुनः प्रयास करें-विश्लेषण के बाद, 429 अस्पष्टता          |
+| `AzureOpenAIExecutor`     | Azure OpenAI                                                                                                                                                | परिनियोजन-आधारित रूटिंग, एपीआई-संस्करण क्वेरी प्रवर्तन                            |
+| `BlackboxWebExecutor`     | ब्लैकबॉक्स AI (वेब-मोड)                                                                                                                                         | TLS फ़िंगरप्रिंट अनुकरण के साथ वेब-सत्र रिवर्स                                     |
+| `ClaudeIdentityExecutor`  | Claude.ai (CCH पथ)                                                                                                                                          | बाधा + टूल-रीमैप पाइपलाइन, फिंगरप्रिंट आकार देना                                |
+| `CliProxyApiExecutor`     | CLIProxyAPI-संगत प्रदाता                                                                                                                                      | कस्टम प्रमाणीकरण और प्रोटोकॉल हैंडलिंग                                          |
+| `CloudflareAiExecutor`    | Cloudflare कार्यकर्ता AI                                                                                                                                      | खाता ID इंजेक्शन, न्यूरॉन्स-आधारित उपयोग ट्रैकिंग                                  |
+| `CodexExecutor`           | OpenAI Codex                                                                                                                                                | सिस्टम निर्देश इंजेक्ट करता है, तर्क करने का प्रयास करता है                          |
+| `ChatGptWebCodexExecutor` | ChatGPT वेब (Codex)                                                                                                                                          | ब्राउज़र-सत्र प्रतिक्रियाएँ API ब्रिज thread/turn पिनिंग के साथ                    |
+| `CommandCodeExecutor`     | कमांड कोड                                                                                                                                                    | OAuth + प्रति-सत्र हेडर रोटेशन                                                |
 | `CursorExecutor`          | Cursor IDE                                                                                                                                                  | ConnectRPC प्रोटोकॉल, प्रोटोबफ एन्कोडिंग, चेकसम के माध्यम से हस्ताक्षर करने का अनुरोध |
-| `DevinCliExecutor`        | Devin CLI                                                                                                                                                   | क्लाउड एजेंट मॉड्यूल के माध्यम सेDevin कार्य जीवनचक्र को पाटना                        |
-| `GithubExecutor`          | GitHub Copilot                                                                                                                                              | Copilot टोकन रिफ्रेश, VSCode-नकल हेडर                                                 |
-| `GitlabExecutor`          | GitLab डुओ                                                                                                                                                  | GitLab OAuth + प्रोजेक्ट-स्कोप्ड रूटिंग                                               |
-| `GlmExecutor`             | Z.AI GLM ( `glmt` प्रीसेट सहित)                                                                                                                             | सोच-बजट जागरूक, GLMT पूर्व निर्धारित स्थिरांक                                         |
-| `GrokWebExecutor`         | xAI Grok वेब                                                                                                                                                | वेब-सत्र रिवर्स, मोड चयन (think/standard)                                             |
-| `KieExecutor`             | KIE                                                                                                                                                         | घूर्णन सत्र एंकर के साथ कस्टम टोकन जारी करना                                          |
-| `KiroExecutor`            | AWS CodeWhisperer/Kiro                                                                                                                                      | AWS EventStream बाइनरी प्रारूप → SSE रूपांतरण                                         |
-| `MuseSparkWebExecutor`    | म्यूज़ स्पार्क (वेब)                                                                                                                                        | छवि-संदेश ब्रिजिंग के साथ वेब-सत्र रिवर्स                                             |
-| `NlpCloudExecutor`        | NLP बादल                                                                                                                                                    | प्रदाता-विशिष्ट अनुरोध बॉडी आकार                                                      |
-| `OpenCodeExecutor`        | OpenCode                                                                                                                                                    | AI SDK संगत प्रदाता सेटअप                                                             |
-| `PerplexityWebExecutor`   | उलझन वेब                                                                                                                                                    | चैट जारी रखने के लिए वेब-सत्र रिवर्स                                                  |
-| `PetalsExecutor`          | पंखुड़ियाँ वितरित अनुमान                                                                                                                                    | विकेंद्रीकृत झुंड मार्ग                                                               |
-| `PollinationsExecutor`    | परागण AI                                                                                                                                                    | कोई API कुंजी आवश्यक नहीं, दर-सीमित अनुरोध                                            |
-| `QoderExecutor`           | Qoder AI                                                                                                                                                    | PAT और OAuth समर्थन, मल्टी-मॉडल फ्री टियर                                             |
-| `VertexExecutor`          | Google वर्टेक्स AI                                                                                                                                          | सेवा खाता प्रमाणीकरण, क्षेत्र-आधारित समापन बिंदु                                      |
-| `DevinDesktopExecutor`    | Devin डेस्कटॉप                                                                                                                                              | आयातित API कुंजी + कनेक्ट-प्रोटोबुफ़ चैट स्ट्रीमिंग                                   |
+| `DevinCliExecutor`        | Devin CLI                                                                                                                                                   | क्लाउड एजेंट मॉड्यूल के माध्यम सेDevin कार्य जीवनचक्र को पाटना                      |
+| `GithubExecutor`          | GitHub Copilot                                                                                                                                              | Copilot टोकन रिफ्रेश, VSCode-नकल हेडर                                        |
+| `GitlabExecutor`          | GitLab डुओ                                                                                                                                                   | GitLab OAuth + प्रोजेक्ट-स्कोप्ड रूटिंग                                          |
+| `GlmExecutor`             | Z.AI GLM ( `glmt` प्रीसेट सहित)                                                                                                                               | सोच-बजट जागरूक, GLMT पूर्व निर्धारित स्थिरांक                                   |
+| `GrokWebExecutor`         | xAI Grok वेब                                                                                                                                                 | वेब-सत्र रिवर्स, मोड चयन (think/standard)                                    |
+| `KieExecutor`             | KIE                                                                                                                                                         | घूर्णन सत्र एंकर के साथ कस्टम टोकन जारी करना                                    |
+| `KiroExecutor`            | AWS CodeWhisperer/Kiro                                                                                                                                      | AWS EventStream बाइनरी प्रारूप → SSE रूपांतरण                                 |
+| `MuseSparkWebExecutor`    | म्यूज़ स्पार्क (वेब)                                                                                                                                              | छवि-संदेश ब्रिजिंग के साथ वेब-सत्र रिवर्स                                         |
+| `NlpCloudExecutor`        | NLP बादल                                                                                                                                                    | प्रदाता-विशिष्ट अनुरोध बॉडी आकार                                             |
+| `OpenCodeExecutor`        | OpenCode                                                                                                                                                    | AI SDK संगत प्रदाता सेटअप                                                    |
+| `PerplexityWebExecutor`   | उलझन वेब                                                                                                                                                     | चैट जारी रखने के लिए वेब-सत्र रिवर्स                                            |
+| `PetalsExecutor`          | पंखुड़ियाँ वितरित अनुमान                                                                                                                                         | विकेंद्रीकृत झुंड मार्ग                                                          |
+| `PollinationsExecutor`    | परागण AI                                                                                                                                                    | कोई API कुंजी आवश्यक नहीं, दर-सीमित अनुरोध                                     |
+| `QoderExecutor`           | Qoder AI                                                                                                                                                    | PAT और OAuth समर्थन, मल्टी-मॉडल फ्री टियर                                    |
+| `VertexExecutor`          | Google वर्टेक्स AI                                                                                                                                             | सेवा खाता प्रमाणीकरण, क्षेत्र-आधारित समापन बिंदु                                 |
+| `DevinDesktopExecutor`    | Devin डेस्कटॉप                                                                                                                                                | आयातित API कुंजी + कनेक्ट-प्रोटोबुफ़ चैट स्ट्रीमिंग                                  |
 
 अन्य सभी प्रदाता (कस्टम संगत नोड्स सहित) `DefaultExecutor` उपयोग करते हैं।
 
@@ -910,64 +910,64 @@ flowchart LR
 > [`docs/reference/PROVIDER_REFERENCE.md`](../reference/PROVIDER_REFERENCE.md) (स्वतः-जनित) या
 > `src/shared/constants/providers.ts` में उपलब्ध आधिकारिक स्रोत देखें (लोड के समय Zod द्वारा सत्यापित)।
 
-| प्रदाता             | प्रारूप          | प्रमाणीकरण            | स्ट्रीम          | गैर-स्ट्रीम | टोकन रीफ़्रेश | उपयोग API         |
-| ------------------- | ---------------- | --------------------- | ---------------- | ----------- | ------------- | ----------------- |
-| Claude              | claude           | API कुंजी / OAuth     | ✅               | ✅          | ✅            | ⚠️ केवल एडमिन     |
-| Gemini              | gemini           | API कुंजी / OAuth     | ✅               | ✅          | ✅            | ⚠️ Cloud Console  |
-| Antigravity         | antigravity      | OAuth                 | ✅               | ✅          | ✅            | ✅ पूर्ण कोटा API |
-| OpenAI              | openai           | API कुंजी             | ✅               | ✅          | ❌            | ❌                |
-| Codex               | openai-responses | OAuth                 | ✅ अनिवार्य      | ❌          | ✅            | ✅ दर सीमाएँ      |
-| ChatGPT Web (Codex) | openai-responses | ब्राउज़र सत्र         | ✅ अनिवार्य      | ❌          | ❌            | ❌                |
-| GitHub Copilot      | openai           | OAuth + Copilot टोकन  | ✅               | ✅          | ✅            | ✅ कोटा स्नैपशॉट  |
-| Cursor              | cursor           | कस्टम चेकसम           | ✅               | ✅          | ❌            | ❌                |
-| Kiro                | kiro             | AWS SSO OIDC          | ✅ (EventStream) | ❌          | ✅            | ✅ उपयोग सीमाएँ   |
-| Qoder               | openai           | OAuth / PAT           | ✅               | ✅          | ✅            | ⚠️ प्रति अनुरोध   |
-| Kilo Code           | openai           | OAuth                 | ✅               | ✅          | ✅            | ❌                |
-| Cline               | openai           | OAuth                 | ✅               | ✅          | ✅            | ❌                |
-| Kimi Coding         | openai           | OAuth                 | ✅               | ✅          | ✅            | ❌                |
-| OpenRouter          | openai           | API कुंजी             | ✅               | ✅          | ❌            | ❌                |
-| GLM/Kimi/MiniMax    | claude           | API कुंजी             | ✅               | ✅          | ❌            | ❌                |
-| DeepSeek            | openai           | API कुंजी             | ✅               | ✅          | ❌            | ❌                |
-| Groq                | openai           | API कुंजी             | ✅               | ✅          | ❌            | ❌                |
-| xAI (Grok)          | openai           | API कुंजी             | ✅               | ✅          | ❌            | ❌                |
-| Mistral             | openai           | API कुंजी             | ✅               | ✅          | ❌            | ❌                |
-| Perplexity          | openai           | API कुंजी             | ✅               | ✅          | ❌            | ❌                |
-| Together AI         | openai           | API कुंजी             | ✅               | ✅          | ❌            | ❌                |
-| Fireworks AI        | openai           | API कुंजी             | ✅               | ✅          | ❌            | ❌                |
-| Cerebras            | openai           | API कुंजी             | ✅               | ✅          | ❌            | ❌                |
-| Cohere              | openai           | API कुंजी             | ✅               | ✅          | ❌            | ❌                |
-| NVIDIA NIM          | openai           | API कुंजी             | ✅               | ✅          | ❌            | ❌                |
-| Cloudflare AI       | openai           | API टोकन + खाता ID    | ✅               | ✅          | ❌            | ❌                |
-| Pollinations        | openai           | कोई नहीं (कुंजी नहीं) | ✅               | ✅          | ❌            | ❌                |
-| Scaleway AI         | openai           | API कुंजी             | ✅               | ✅          | ❌            | ❌                |
-| LongCat             | openai           | API कुंजी             | ✅               | ✅          | ❌            | ❌                |
-| Ollama Cloud        | openai           | API कुंजी (वैकल्पिक)  | ✅               | ✅          | ❌            | ❌                |
-| HuggingFace         | openai           | API कुंजी             | ✅               | ✅          | ❌            | ❌                |
-| Nebius              | openai           | API कुंजी             | ✅               | ✅          | ❌            | ❌                |
-| SiliconFlow         | openai           | API कुंजी             | ✅               | ✅          | ❌            | ❌                |
-| Hyperbolic          | openai           | API कुंजी             | ✅               | ✅          | ❌            | ❌                |
-| Vertex AI           | gemini           | सेवा खाता             | ✅               | ✅          | ✅            | ⚠️ Cloud Console  |
-| Command Code        | openai           | OAuth                 | ✅               | ✅          | ✅            | ⚠️ प्रति अनुरोध   |
-| Z.AI / GLM          | openai           | API कुंजी / OAuth     | ✅               | ✅          | ❌            | ❌                |
-| GLMT (प्रीसेट)      | claude           | API कुंजी             | ✅               | ✅          | ❌            | ⚠️ प्रति अनुरोध   |
-| Kimi Coding         | openai           | OAuth / API कुंजी     | ✅               | ✅          | ✅            | ❌                |
-| KIE                 | openai           | API कुंजी             | ✅               | ✅          | ❌            | ❌                |
-| Devin Desktop       | openai           | आयातित API कुंजी      | ✅ (Connect→SSE) | ✅          | ❌            | ⚠️ प्रति अनुरोध   |
-| GitLab Duo          | openai           | OAuth (GitLab)        | ✅               | ✅          | ✅            | ❌                |
-| Devin CLI           | openai           | स्थानीय CLI लॉगिन     | ✅               | ✅          | ❌            | ✅ कार्य API      |
-| Codex Cloud         | openai-responses | OAuth                 | ✅               | ❌          | ✅            | ✅ दर सीमाएँ      |
-| Jules               | openai           | OAuth                 | ✅               | ✅          | ✅            | ✅ कार्य API      |
-| AgentRouter         | openai           | API कुंजी             | ✅               | ✅          | ❌            | ❌                |
-| Grok-Web            | openai           | सत्र कुकी             | ✅               | ✅          | ❌            | ❌                |
-| Perplexity-Web      | openai           | सत्र कुकी             | ✅               | ✅          | ❌            | ❌                |
-| BlackBox-Web        | openai           | सत्र कुकी + TLS       | ✅               | ✅          | ❌            | ❌                |
-| Muse-Spark-Web      | openai           | सत्र कुकी             | ✅               | ✅          | ❌            | ❌                |
-| ModelScope          | openai           | API कुंजी             | ✅               | ✅          | ❌            | ⚠️ कोटा नीति      |
-| BazaarLink          | openai           | API कुंजी             | ✅               | ✅          | ❌            | ❌                |
-| Petals              | openai           | कोई नहीं              | ✅               | ✅          | ❌            | ❌                |
-| Qoder               | openai           | OAuth / PAT           | ✅               | ✅          | ✅            | ⚠️ प्रति अनुरोध   |
-| OpenCode (Go/Zen)   | openai           | OAuth                 | ✅               | ✅          | ✅            | ❌                |
-| CLIProxyAPI         | openai           | कस्टम                 | ✅               | ✅          | ❌            | ❌                |
+| प्रदाता              | प्रारूप            | प्रमाणीकरण            | स्ट्रीम            | गैर-स्ट्रीम | टोकन रीफ़्रेश | उपयोग API        |
+| ------------------- | ---------------- | -------------------- | ---------------- | -------- | ---------- | ---------------- |
+| Claude              | claude           | API कुंजी / OAuth      | ✅               | ✅       | ✅         | ⚠️ केवल एडमिन     |
+| Gemini              | gemini           | API कुंजी / OAuth      | ✅               | ✅       | ✅         | ⚠️ Cloud Console |
+| Antigravity         | antigravity      | OAuth                | ✅               | ✅       | ✅         | ✅ पूर्ण कोटा API  |
+| OpenAI              | openai           | API कुंजी              | ✅               | ✅       | ❌         | ❌               |
+| Codex               | openai-responses | OAuth                | ✅ अनिवार्य       | ❌       | ✅         | ✅ दर सीमाएँ      |
+| ChatGPT Web (Codex) | openai-responses | ब्राउज़र सत्र           | ✅ अनिवार्य       | ❌       | ❌         | ❌               |
+| GitHub Copilot      | openai           | OAuth + Copilot टोकन | ✅               | ✅       | ✅         | ✅ कोटा स्नैपशॉट   |
+| Cursor              | cursor           | कस्टम चेकसम            | ✅               | ✅       | ❌         | ❌               |
+| Kiro                | kiro             | AWS SSO OIDC         | ✅ (EventStream) | ❌       | ✅         | ✅ उपयोग सीमाएँ   |
+| Qoder               | openai           | OAuth / PAT          | ✅               | ✅       | ✅         | ⚠️ प्रति अनुरोध    |
+| Kilo Code           | openai           | OAuth                | ✅               | ✅       | ✅         | ❌               |
+| Cline               | openai           | OAuth                | ✅               | ✅       | ✅         | ❌               |
+| Kimi Coding         | openai           | OAuth                | ✅               | ✅       | ✅         | ❌               |
+| OpenRouter          | openai           | API कुंजी              | ✅               | ✅       | ❌         | ❌               |
+| GLM/Kimi/MiniMax    | claude           | API कुंजी              | ✅               | ✅       | ❌         | ❌               |
+| DeepSeek            | openai           | API कुंजी              | ✅               | ✅       | ❌         | ❌               |
+| Groq                | openai           | API कुंजी              | ✅               | ✅       | ❌         | ❌               |
+| xAI (Grok)          | openai           | API कुंजी              | ✅               | ✅       | ❌         | ❌               |
+| Mistral             | openai           | API कुंजी              | ✅               | ✅       | ❌         | ❌               |
+| Perplexity          | openai           | API कुंजी              | ✅               | ✅       | ❌         | ❌               |
+| Together AI         | openai           | API कुंजी              | ✅               | ✅       | ❌         | ❌               |
+| Fireworks AI        | openai           | API कुंजी              | ✅               | ✅       | ❌         | ❌               |
+| Cerebras            | openai           | API कुंजी              | ✅               | ✅       | ❌         | ❌               |
+| Cohere              | openai           | API कुंजी              | ✅               | ✅       | ❌         | ❌               |
+| NVIDIA NIM          | openai           | API कुंजी              | ✅               | ✅       | ❌         | ❌               |
+| Cloudflare AI       | openai           | API टोकन + खाता ID   | ✅               | ✅       | ❌         | ❌               |
+| Pollinations        | openai           | कोई नहीं (कुंजी नहीं)    | ✅               | ✅       | ❌         | ❌               |
+| Scaleway AI         | openai           | API कुंजी              | ✅               | ✅       | ❌         | ❌               |
+| LongCat             | openai           | API कुंजी              | ✅               | ✅       | ❌         | ❌               |
+| Ollama Cloud        | openai           | API कुंजी (वैकल्पिक)     | ✅               | ✅       | ❌         | ❌               |
+| HuggingFace         | openai           | API कुंजी              | ✅               | ✅       | ❌         | ❌               |
+| Nebius              | openai           | API कुंजी              | ✅               | ✅       | ❌         | ❌               |
+| SiliconFlow         | openai           | API कुंजी              | ✅               | ✅       | ❌         | ❌               |
+| Hyperbolic          | openai           | API कुंजी              | ✅               | ✅       | ❌         | ❌               |
+| Vertex AI           | gemini           | सेवा खाता             | ✅               | ✅       | ✅         | ⚠️ Cloud Console |
+| Command Code        | openai           | OAuth                | ✅               | ✅       | ✅         | ⚠️ प्रति अनुरोध    |
+| Z.AI / GLM          | openai           | API कुंजी / OAuth      | ✅               | ✅       | ❌         | ❌               |
+| GLMT (प्रीसेट)        | claude           | API कुंजी              | ✅               | ✅       | ❌         | ⚠️ प्रति अनुरोध    |
+| Kimi Coding         | openai           | OAuth / API कुंजी      | ✅               | ✅       | ✅         | ❌               |
+| KIE                 | openai           | API कुंजी              | ✅               | ✅       | ❌         | ❌               |
+| Devin Desktop       | openai           | आयातित API कुंजी       | ✅ (Connect→SSE) | ✅       | ❌         | ⚠️ प्रति अनुरोध    |
+| GitLab Duo          | openai           | OAuth (GitLab)       | ✅               | ✅       | ✅         | ❌               |
+| Devin CLI           | openai           | स्थानीय CLI लॉगिन     | ✅               | ✅       | ❌         | ✅ कार्य API      |
+| Codex Cloud         | openai-responses | OAuth                | ✅               | ❌       | ✅         | ✅ दर सीमाएँ      |
+| Jules               | openai           | OAuth                | ✅               | ✅       | ✅         | ✅ कार्य API      |
+| AgentRouter         | openai           | API कुंजी              | ✅               | ✅       | ❌         | ❌               |
+| Grok-Web            | openai           | सत्र कुकी              | ✅               | ✅       | ❌         | ❌               |
+| Perplexity-Web      | openai           | सत्र कुकी              | ✅               | ✅       | ❌         | ❌               |
+| BlackBox-Web        | openai           | सत्र कुकी + TLS        | ✅               | ✅       | ❌         | ❌               |
+| Muse-Spark-Web      | openai           | सत्र कुकी              | ✅               | ✅       | ❌         | ❌               |
+| ModelScope          | openai           | API कुंजी              | ✅               | ✅       | ❌         | ⚠️ कोटा नीति     |
+| BazaarLink          | openai           | API कुंजी              | ✅               | ✅       | ❌         | ❌               |
+| Petals              | openai           | कोई नहीं              | ✅               | ✅       | ❌         | ❌               |
+| Qoder               | openai           | OAuth / PAT          | ✅               | ✅       | ✅         | ⚠️ प्रति अनुरोध    |
+| OpenCode (Go/Zen)   | openai           | OAuth                | ✅               | ✅       | ✅         | ❌               |
+| CLIProxyAPI         | openai           | कस्टम                 | ✅               | ✅       | ❌         | ❌               |
 
 ## प्रारूप अनुवाद कवरेज
 
@@ -1003,25 +1003,25 @@ flowchart LR
 
 ## समर्थित API एंडपॉइंट
 
-| एंडपॉइंट                                           | प्रारूप              | हैंडलर                                                                     |
-| -------------------------------------------------- | -------------------- | -------------------------------------------------------------------------- |
-| `POST /v1/chat/completions`                        | OpenAI Chat          | `src/sse/handlers/chat.ts`                                                 |
-| `POST /v1/messages`                                | Claude Messages      | वही हैंडलर (स्वतः पहचाना गया)                                              |
-| `POST /v1/responses`                               | OpenAI Responses     | `open-sse/handlers/responsesHandler.ts`                                    |
-| `POST /v1/embeddings`                              | OpenAI Embeddings    | `open-sse/handlers/embeddings.ts`                                          |
-| `GET /v1/embeddings`                               | मॉडल सूचीकरण         | API रूट                                                                    |
-| `POST /v1/images/generations`                      | OpenAI Images        | `open-sse/handlers/imageGeneration.ts`                                     |
-| `GET /v1/images/generations`                       | मॉडल सूचीकरण         | API रूट                                                                    |
-| `POST /v1/providers/{provider}/chat/completions`   | OpenAI Chat          | मॉडल सत्यापन के साथ समर्पित प्रति-प्रदाता एंडपॉइंट                         |
-| `POST /v1/providers/{provider}/embeddings`         | OpenAI Embeddings    | मॉडल सत्यापन के साथ समर्पित प्रति-प्रदाता एंडपॉइंट                         |
-| `POST /v1/providers/{provider}/images/generations` | OpenAI Images        | मॉडल सत्यापन के साथ समर्पित प्रति-प्रदाता एंडपॉइंट                         |
-| `POST /v1/messages/count_tokens`                   | Claude Token Count   | API रूट                                                                    |
-| `GET /v1/models`                                   | OpenAI Models सूची   | API रूट (चैट + एम्बेडिंग + इमेज + कस्टम मॉडल)                              |
-| `GET /api/models/catalog`                          | कैटलॉग               | प्रदाता + प्रकार के अनुसार समूहबद्ध सभी मॉडल                               |
-| `POST /v1beta/models/*:streamGenerateContent`      | Gemini नेटिव         | API रूट                                                                    |
-| `GET/PUT/DELETE /api/settings/proxy`               | प्रॉक्सी कॉन्फ़िग    | नेटवर्क प्रॉक्सी कॉन्फ़िगरेशन                                              |
-| `POST /api/settings/proxy/test`                    | प्रॉक्सी कनेक्टिविटी | प्रॉक्सी स्वास्थ्य/कनेक्टिविटी परीक्षण एंडपॉइंट                            |
-| `GET/POST/DELETE /api/provider-models`             | प्रदाता मॉडल         | कस्टम और प्रबंधित उपलब्ध मॉडलों को समर्थित करने वाला प्रदाता मॉडल मेटाडेटा |
+| एंडपॉइंट                                             | प्रारूप              | हैंडलर                                                             |
+| -------------------------------------------------- | ------------------ | ---------------------------------------------------------------- |
+| `POST /v1/chat/completions`                        | OpenAI Chat        | `src/sse/handlers/chat.ts`                                       |
+| `POST /v1/messages`                                | Claude Messages    | वही हैंडलर (स्वतः पहचाना गया)                                       |
+| `POST /v1/responses`                               | OpenAI Responses   | `open-sse/handlers/responsesHandler.ts`                          |
+| `POST /v1/embeddings`                              | OpenAI Embeddings  | `open-sse/handlers/embeddings.ts`                                |
+| `GET /v1/embeddings`                               | मॉडल सूचीकरण        | API रूट                                                           |
+| `POST /v1/images/generations`                      | OpenAI Images      | `open-sse/handlers/imageGeneration.ts`                           |
+| `GET /v1/images/generations`                       | मॉडल सूचीकरण        | API रूट                                                           |
+| `POST /v1/providers/{provider}/chat/completions`   | OpenAI Chat        | मॉडल सत्यापन के साथ समर्पित प्रति-प्रदाता एंडपॉइंट                      |
+| `POST /v1/providers/{provider}/embeddings`         | OpenAI Embeddings  | मॉडल सत्यापन के साथ समर्पित प्रति-प्रदाता एंडपॉइंट                      |
+| `POST /v1/providers/{provider}/images/generations` | OpenAI Images      | मॉडल सत्यापन के साथ समर्पित प्रति-प्रदाता एंडपॉइंट                      |
+| `POST /v1/messages/count_tokens`                   | Claude Token Count | API रूट                                                           |
+| `GET /v1/models`                                   | OpenAI Models सूची  | API रूट (चैट + एम्बेडिंग + इमेज + कस्टम मॉडल)                           |
+| `GET /api/models/catalog`                          | कैटलॉग              | प्रदाता + प्रकार के अनुसार समूहबद्ध सभी मॉडल                           |
+| `POST /v1beta/models/*:streamGenerateContent`      | Gemini नेटिव        | API रूट                                                           |
+| `GET/PUT/DELETE /api/settings/proxy`               | प्रॉक्सी कॉन्फ़िग      | नेटवर्क प्रॉक्सी कॉन्फ़िगरेशन                                           |
+| `POST /api/settings/proxy/test`                    | प्रॉक्सी कनेक्टिविटी   | प्रॉक्सी स्वास्थ्य/कनेक्टिविटी परीक्षण एंडपॉइंट                            |
+| `GET/POST/DELETE /api/provider-models`             | प्रदाता मॉडल        | कस्टम और प्रबंधित उपलब्ध मॉडलों को समर्थित करने वाला प्रदाता मॉडल मेटाडेटा |
 
 ## बायपास हैंडलर
 

@@ -3733,18 +3733,18 @@
       "custom": "Gunakan untuk pelaksanaan alat tersuai atau konfigurasi serasi OpenAI generik."
     },
     "toolDescriptions": {
-      "antigravity": "IDE Antigraviti Google dengan MITM",
-      "claude": "Kod Claude Anthropic CLI",
+      "antigravity": "IDE Google Antigravity dengan MITM",
+      "claude": "CLI Anthropic Claude Code",
       "codex": "OpenAI Codex CLI",
       "grok-build": "Ejen pengekodan TUI xAI Grok Build dengan sokongan penyedia tersuai",
-      "droid": "Pembantu AI Droid Kilang",
-      "openclaw": "Buka Pembantu AI Claw",
+      "droid": "Pembantu AI Factory Droid",
+      "openclaw": "Pembantu AI Open Claw",
       "openclaude": "CLI ejen pengekodan OpenClaude dengan sokongan penyedia yang serasi dengan OpenAI",
       "cline": "Pembantu Pengekodan AI Cline CLI",
       "kilo": "CLI Pembantu AI Kilo Code",
       "qwen": "Qwen Code CLI",
-      "cursor": "Editor Kod AI Kursor",
-      "continue": "Teruskan AI Assistant",
+      "cursor": "Editor Kod AI Cursor",
+      "continue": "Pembantu AI Continue",
       "opencode": "Ejen pengekodan AI OpenCode (Terminal)",
       "kiro": "Amazon Kiro — IDE dikuasakan oleh AI",
       "windsurf": "Windsurf AI Code Editor",
@@ -3838,7 +3838,7 @@
         "steps": {
           "1": {
             "title": "Pasang OpenCode",
-            "desc": "Pasang melalui npm: npm pasang -g @opencode/cli@terkini"
+            "desc": "Pasang melalui npm: npm install -g @opencode/cli@latest"
           },
           "2": {
             "title": "Kunci API"
@@ -8020,7 +8020,7 @@
       "codex": "Sambungkan OpenAI Codex dengan aliran OAuth sedia ada.",
       "qwen": "Sambungkan Qwen Code dengan aliran OAuth sedia ada.",
       "github-models": "Cipta PAT GitHub dengan skop 'models: read' di github.com/settings/tokens",
-      "mistral-vibe": "Sambungkan Mistral Vibe CLI melalui log masuk PKCE penyemak imbas, import ~/ tempatan anda. kunci vibe/.env, atau tampal kunci API Vibe.",
+      "mistral-vibe": "Sambungkan Mistral Vibe CLI melalui log masuk PKCE penyemak imbas, import kunci ~/.vibe/.env tempatan anda, atau tampal kunci API Vibe.",
       "opencode-server": "Route requests through the opencode CLI local server, which uses your opencode account and free models."
     },
     "passthroughModelsDescription": "{provider} menerima ID model asli pembekal. Import daripada /models atau tambahkan ID tersuai untuk penghalaan.",
@@ -12543,7 +12543,7 @@
     "clientClaudeBullet1Suffix": "(Antigraviti) awalan.",
     "clientWindsurfTitle": "Luncur Angin",
     "clientWindsurfBullet1": "Gunakan OmniRoute sebagai URL asas yang serasi dengan OpenAI dan simpan awalan penyedia yang jelas untuk penghalaan yang menentukan.",
-    "clientWindsurfBullet2": "Halakan model kepada `/v1/chat/completions` untuk trafik umum dan kekalkan `/v1/respons` untuk aliran gaya Codex.",
+    "clientWindsurfBullet2": "Halakan model kepada `/v1/chat/completions` untuk trafik umum dan kekalkan `/v1/responses` untuk aliran gaya Codex.",
     "clientWindsurfBullet3": "Gunakan Papan Pemuka -> Alat CLI untuk panduan konfigurasi Windsurf sedia dibuat.",
     "clientClineTitle": "Cline",
     "clientClineBullet1": "Cline berfungsi paling baik dengan awalan pembekal/model yang jelas supaya penghala tidak perlu meneka bahagian belakang.",

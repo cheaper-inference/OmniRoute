@@ -9,7 +9,9 @@ const ORIGINAL_DATA_DIR = process.env.DATA_DIR;
 process.env.DATA_DIR = TEST_DATA_DIR;
 
 const { handleComboChat } = await import("../../open-sse/services/combo.ts");
-const { rrCounters, rrStickyTargets } = await import("../../open-sse/services/combo/rrState.ts");
+const rrStateModule = await import("../../open-sse/services/combo/rrState.ts");
+const { advanceRrCounter, recordStickyRoundRobinSuccess, rrCounters, rrStickyTargets } =
+  rrStateModule;
 const stick = await import("../../open-sse/services/combo/sessionStickiness.ts");
 const dbCore = await import("../../src/lib/db/core.ts");
 const { getSettings } = await import("../../src/lib/db/settings.ts");
@@ -246,4 +248,127 @@ test("getSettings falls back to databaseSettings namespace for promptCacheAffini
 
   // Clean up key_value rows
   db.prepare("DELETE FROM key_value WHERE key = 'promptCacheAffinityEnabled'").run();
+});
+
+test("a late fallback success never rewinds the shared counter past a sibling's work", () => {
+  // Two requests start at the same snapshot; the fallback finishes last. Its absolute index is
+  // behind the sibling's, so the pointer must keep the larger value (#20191).
+  rrCounters.set("combo-concurrent", 3);
+  advanceRrCounter("combo-concurrent", 1);
+  assert.equal(rrCounters.get("combo-concurrent"), 3, "a stale index cannot move the pointer back");
+
+  advanceRrCounter("combo-concurrent", 5);
+  assert.equal(rrCounters.get("combo-concurrent"), 5, "forward progress still applies");
+
+  rrCounters.delete("combo-concurrent");
+  advanceRrCounter("combo-concurrent", 2);
+  assert.equal(rrCounters.get("combo-concurrent"), 2, "the first writer seeds the pointer");
+});
+
+test("a sticky round-robin success advances the pointer and never rewinds it", () => {
+  const targets = [{ executionKey: "step-a" }, { executionKey: "step-b" }] as never[];
+  rrCounters.set("combo-sticky-counter", 4);
+
+  // The serving step maps back to index 1; the pointer is already at 4, so it must stay there.
+  recordStickyRoundRobinSuccess(
+    "combo-sticky-counter",
+    { executionKey: "step-b" } as never,
+    1,
+    targets
+  );
+  assert.ok((rrCounters.get("combo-sticky-counter") ?? 0) >= 4);
+
+  recordStickyRoundRobinSuccess(
+    "combo-sticky-counter",
+    { executionKey: "step-a" } as never,
+    1,
+    targets
+  );
+  assert.ok((rrCounters.get("combo-sticky-counter") ?? 0) >= 4, "still monotonic");
+  rrCounters.delete("combo-sticky-counter");
+});
+
+test("a sticky batch completion advances into the current cycle instead of stalling", () => {
+  // Three targets, sticky limit 2: A,A,B,B,C,C leaves the counter at 3. The next A batch must
+  // propose the position after A *in this cycle* (1 + cycleStart), not the raw index 1.
+  const targets = [{ executionKey: "a" }, { executionKey: "b" }, { executionKey: "c" }] as never[];
+  rrCounters.set("combo-cycle", 3);
+  const { recordStickyRoundRobinSuccess, advanceRrCounterToServed } = rrStateModule;
+  // Two successes complete the batch (sticky limit 2) and only then advance the pointer.
+  recordStickyRoundRobinSuccess("combo-cycle", { executionKey: "a" } as never, 2, targets);
+  recordStickyRoundRobinSuccess("combo-cycle", { executionKey: "a" } as never, 2, targets);
+  assert.equal(
+    rrCounters.get("combo-cycle"),
+    4,
+    "the pointer must move past the served position inside the current cycle"
+  );
+
+  // A fallback that served position 2 in a later cycle must land after that position.
+  rrCounters.set("combo-cycle", 7);
+  advanceRrCounterToServed("combo-cycle", 2, 3);
+  assert.equal(rrCounters.get("combo-cycle"), 9);
+  rrCounters.delete("combo-cycle");
+});
+
+test("a sticky batch wrapping from C to A advances to B, including the next cycle", () => {
+  const targets = [{ executionKey: "a" }, { executionKey: "b" }, { executionKey: "c" }] as never[];
+  const combo = "wrap-two-batches";
+  rrCounters.set(combo, 2);
+  const { getStickyRoundRobinStartIndex, advanceRrCounterToServed } = rrStateModule;
+  for (const cycle of [2, 5]) {
+    assert.equal(getStickyRoundRobinStartIndex(combo, targets, 3).startIndex, 2);
+    // C failed, A served the batch. The continuation stays on A until the batch completes.
+    for (let i = 0; i < 3; i++) {
+      recordStickyRoundRobinSuccess(combo, targets[0], 3, targets, cycle);
+      if (i < 2) assert.equal(getStickyRoundRobinStartIndex(combo, targets, 3).startIndex, 0);
+    }
+    assert.equal(rrCounters.get(combo), cycle + 2);
+    assert.equal(getStickyRoundRobinStartIndex(combo, targets, 3).startIndex, 1);
+    // B serves its entire batch; the next round starts at C again.
+    for (let i = 0; i < 3; i++)
+      recordStickyRoundRobinSuccess(combo, targets[1], 3, targets, cycle + 2);
+  }
+  const later = rrCounters.get(combo);
+  advanceRrCounterToServed(combo, 0, 3, 2);
+  recordStickyRoundRobinSuccess(combo, targets[0], 3, targets, 2);
+  assert.equal(rrCounters.get(combo), later, "late completion must not advance a new cycle");
+  assert.equal(rrStickyTargets.has(combo), false, "late completion must not re-pin an old batch");
+});
+
+test("native round-robin batch starts at B after failing at C and serving at A", async () => {
+  const combo = makeRRCombo("rr-native-wrap", 3);
+  rrCounters.set(combo.name, 2);
+  const attempts: string[] = [];
+  for (let turn = 0; turn < 10; turn++) {
+    const response = await handleComboChat({
+      body: { messages: [{ role: "user", content: `ordinary turn ${turn}` }], stream: false },
+      combo,
+      allCombos: [combo],
+      isModelAvailable: async () => true,
+      settings: { promptCacheAffinityEnabled: false },
+      log: makeLog(),
+      handleSingleModel: async (_body, modelStr, target) => {
+        attempts.push(target?.connectionId ?? "");
+        if (target?.connectionId === "conn-C") {
+          return Response.json({ error: { message: "temporarily unavailable" } }, { status: 503 });
+        }
+        return Response.json({ choices: [{ message: { role: "assistant", content: modelStr } }] });
+      },
+    });
+    assert.equal(response.status, 200);
+  }
+  assert.deepEqual(attempts, [
+    "conn-C",
+    "conn-A",
+    "conn-A",
+    "conn-A",
+    "conn-B",
+    "conn-B",
+    "conn-B",
+    "conn-C",
+    "conn-A",
+    "conn-A",
+    "conn-A",
+    "conn-B",
+  ]);
 });

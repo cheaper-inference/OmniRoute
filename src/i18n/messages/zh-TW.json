@@ -3504,7 +3504,7 @@
     "ompRolesWillUpdate": "{count}角色將會更新",
     "ompNoModels": "沒有可用的OmniRoute模型可供選擇。首先連接提供者。",
     "ompNotInstalled": "噢，我的 Pi 配置在{path}上找不到。",
-    "ompSaveDescription": "將全路由提供者寫入~/。omp/agent/models.yml和~/ 中僅 OmniRoute 擁有的modelRoles值。omp/agent/config.yml （保留帶有時間戳記的備份；不可解析的檔案永遠不會被覆蓋）。指向其他提供者的角色保持不變。專案本身的.omp/config.yml仍然會覆蓋該專案內的這些。",
+    "ompSaveDescription": "將 omniroute 提供者寫入 ~/.omp/agent/models.yml，並在 ~/.omp/agent/config.yml 中僅寫入 OmniRoute 擁有的 modelRoles 值（保留帶有時間戳記的備份；無法解析的檔案永遠不會被覆寫）。指向其他提供者的角色保持不變。專案本身的 .omp/config.yml 在該專案內仍會覆蓋這些設定。",
     "title": "CLI 工具",
     "classifierCompatTitle": "自動權限分類器相容性",
     "classifierCompatDescription": "以合成允許回應繞過 Claude Code 的 <code>--permission-mode auto</code> 安全分類器，使備援路由不會因關閉而失敗。預設為關閉。",
@@ -3744,7 +3744,7 @@
       "kilo": "Kilo Code AI 助手 CLI",
       "qwen": "阿里巴巴 Qwen Code CLI",
       "cursor": "Cursor AI 程式碼編輯器",
-      "continue": "繼續AI助手",
+      "continue": "Continue AI 助手",
       "opencode": "OpenCode AI 編碼智慧體（終端）",
       "kiro": "Amazon Kiro - AI 驅動 IDE",
       "windsurf": "Windsurf AI Code Editor",
@@ -3772,7 +3772,7 @@
       "agent-deck": "Agent Deck 多代理協調器",
       "5dive": "5dive — 自架的編碼代理機群；一個認證設定檔即可將全部指向 OmniRoute",
       "whycodes": "WhyCodes 自主 CLI 代理,使用相容 OpenAI 的 Base URL",
-      "mistral-vibe": "Mistral Vibe CLI和 vibe-acp 編碼代理—透過~/ 客製化提供者。vibe/config.toml",
+      "mistral-vibe": "Mistral Vibe CLI 和 vibe-acp 程式代理 — 透過 ~/.vibe/config.toml 使用自訂提供者",
       "zed": "Zed 程式碼編輯器 — 透過 OpenAI 相容提供者使用內建代理"
     },
     "guides": {
@@ -3871,7 +3871,7 @@
           },
           "3": {
             "title": "配置OmniRoute",
-            "desc": "執行：omniroute setup-omp —將omniroute 提供者寫入~/。omp/agent/models.yml和模型角色轉換為~/。omp/agent/config.yml."
+            "desc": "執行：omniroute setup-omp — 將 omniroute 提供者寫入 ~/.omp/agent/models.yml，並將模型角色寫入 ~/.omp/agent/config.yml。"
           },
           "4": {
             "title": "選擇型號"
@@ -3885,8 +3885,8 @@
           }
         },
         "notes": {
-          "0": "Oh My Pi 從~/ 讀取自訂 OpenAI 相容提供者。omp/agent/models.yml. OmniRoute將自己加入為具有自動發現功能的提供者—模型自動出現在 omp 的 /model 選單中。",
-          "1": "配置路徑： ~/.omp/agent/models.yml （提供者）和~/。omp/agent/config.yml （模型角色）。",
+          "0": "Oh My Pi 從 ~/.omp/agent/models.yml 讀取自訂的 OpenAI 相容提供者。OmniRoute 將自己加入為具有自動探索功能的提供者 — 模型會自動出現在 omp 的 /model 選單中。",
+          "1": "設定檔路徑：~/.omp/agent/models.yml（提供者）和 ~/.omp/agent/config.yml（模型角色）。",
           "2": "omp 的 /model 選擇器一對一地鏡像OmniRoute的 /v1/models （包括組合和image/free-tier目錄）。使用`omp models find PATTERN`縮小範圍或使用`omniroute setup-omp --role ROLE=MODEL_ID`固定角色。"
         }
       },
@@ -3927,7 +3927,7 @@
           },
           "4": {
             "title": "寫提供者",
-            "desc": "執行omniroute setup-crush。它將一個名為omniroute 的openai-compat 提供者新增至~/。config/crush/crush.json並保留文件的其餘部分。然後開始crush並選擇一個OmniRoute模型。"
+            "desc": "執行 omniroute setup-crush。它會將名為 omniroute 的 openai-compat 提供者新增至 ~/.config/crush/crush.json，並保留檔案的其餘部分。然後啟動 crush 並選擇一個 OmniRoute 模型。"
           }
         },
         "notes": {
@@ -8020,7 +8020,7 @@
       "codex": "使用現有的 OAuth 流程連線 OpenAI Codex。",
       "qwen": "使用現有的 OAuth 流程連線 Qwen Code。",
       "github-models": "在 github.com/settings/tokens 建立具有 'models: read' 範圍的 GitHub PAT",
-      "mistral-vibe": "透過瀏覽器PKCE登入連線Mistral Vibe CLI ，匯入你本地的~/。vibe/.env鍵，或貼上 Vibe API鍵。",
+      "mistral-vibe": "透過瀏覽器 PKCE 登入連線 Mistral Vibe CLI、匯入您本機的 ~/.vibe/.env 金鑰，或貼上 Vibe API 金鑰。",
       "opencode-server": "Route requests through the opencode CLI local server, which uses your opencode account and free models."
     },
     "passthroughModelsDescription": "{provider} 接受提供者本機模型 ID。從 /models 匯入或新增用於路由的自定義 ID。",
@@ -12741,7 +12741,7 @@
     "privacySection7Title": "7. 您的權利",
     "privacySection7TextStart": "由於所有資料都儲存在本地，因此您擁有完全的控制權。您可以隨時刪除您的資料，方法是刪除",
     "privacySection7TextEnd": "目錄或使用儀表板中的資料庫備份和恢復功能。",
-    "privacyRadarStarForget": "關閉 Radar 或執行<code>全向雷達星--forget</code>會從您的電腦中刪除使用者名稱、通行證和GitHub授權。若要同時撤銷對GitHub的授權，請在「應用程式」下的GitHub設定中將其刪除。",
+    "privacyRadarStarForget": "關閉 Radar 或執行<code>omniroute radar star --forget</code>會從您的電腦中刪除使用者名稱、通行證和GitHub授權。若要同時撤銷對GitHub的授權，請在「應用程式」下的GitHub設定中將其刪除。",
     "termsSection1Title": "1. 概述",
     "termsSection1Text": "OmniRoute 是一款本地優先的 AI API 代理路由器，完全執行在你的裝置上。它通過負載均衡、故障回退和用量跟蹤，將請求路由到多個 AI 提供者。",
     "termsSection2Title": "2. 使用者的責任",
@@ -14510,7 +14510,7 @@
     "onboardingTabClaudeCode": "克勞德·科德",
     "onboardingTabShell": "殼",
     "onboardingTabDesktop": "克勞德桌面",
-    "onboardingSettingsHelp": "將此環境塊添加到~/。claude/settings.json，然後重新啟動克勞德代碼。",
+    "onboardingSettingsHelp": "將此 env 區塊加入 ~/.claude/settings.json，然後重新啟動 Claude Code。",
     "onboardingSettingsBlockLabel": "克勞德·代碼設定",
     "onboardingShellHelp": "對於 bash 或 zsh。在啟動 Claude Code 之前運行這些行，或將它們保存在檔案中並使用原始程式碼載入它。",
     "onboardingProfilePublic": "公共廣播",

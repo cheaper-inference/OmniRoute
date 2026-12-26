@@ -219,7 +219,8 @@ describe("request log cache token metrics (#9620)", () => {
     const row = Array.from(container.querySelectorAll("tbody tr")).find((candidate) =>
       candidate.textContent?.includes("gpt-cache")
     );
-    expect(row?.textContent).toContain("TI: 1,000 (reported)");
+    expect(row?.textContent).toContain("TI: 1,000");
+    expect(row?.textContent).not.toContain("reported");
     expect(row?.textContent).toContain("TO: 250 (estimated: chars/4)");
     expect(row?.textContent).toContain("TO: 250");
     expect(row?.textContent).toContain("CR: N/A");

@@ -42,6 +42,8 @@ Deze cijfers beschrijven afzonderlijke accounts van derden en deelnamevoorwaarde
 
 Grootste** gedocumenteerd** bijdragen aan het werkelijke cijfer van vandaag: `groq` 24 miljoen (4 caps per model), `cloudflare-ai` 23 miljoen, `xkiro` 15 miljoen, `plugsky` 7,5 miljoen. `api-airforce` telt niet meer: de vermelde gratis modellen zijn uit de catalogus verwijderd. `longcat` telt ook niet meer: het LongCat-2.0-aanbod is gemarkeerd als stopgezet.
 
+<a id="correction-november-2026"></a>
+
 ## Correctie, november 2026
 
 Tot deze release zeiden deze pagina en de README 1,62 miljard gratis tokens per maand. Dat was verkeerd. Vier pools droegen 93% ervan, en alle vier waren bij de aanbieder veranderd terwijl onze catalogus hetzelfde bleef. Het echte cijfer van vandaag is ~ 135 miljoen gratis tokens per maand. In de tabel staat wat er bij elke aanbieder is veranderd, naast wat er fout is gegaan.
@@ -80,6 +82,8 @@ Wat elke publieke telling betekent:
 - **Gemarkeerd met een gratis aanbieding** (140 + vandaag): elke provider wiens registervermelding `hasFree` bevat, inclusief zoek-, spraak- en mediaproviders, proefversies en aanmeldingscredits.
 
 Elke telling wordt gecatalogiseerd, niet per oproep getest: er staat wat de catalogus vermeldt, niet dat elke route op dit moment antwoordt.
+
+<a id="how-we-count"></a>
 
 ## Hoe wij tellen
 

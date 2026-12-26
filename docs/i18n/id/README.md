@@ -72,7 +72,7 @@ OmniRoute menempatkan tier gratis dari lusinan penyedia AI di balik satu API `/v
 <div align="center">
   <b>🌐 Dalam 67 bahasa</b>
   <br/><br/>
-  <a href="README.md"><img src="../../assets/flags/us.svg" width="30" alt="Bahasa Inggris (en)" title="Bahasa Inggris (en)"></a>
+  <a href="../../../README.md"><img src="../../assets/flags/us.svg" width="30" alt="Bahasa Inggris (en)" title="Bahasa Inggris (en)"></a>
   <a href="../pt-BR/README.md"><img src="../../assets/flags/br.svg" width="30" alt="Bahasa Portugis — Brasil (pt-BR)" title="Bahasa Portugis — Brasil (pt-BR)"></a>
   <a href="../pt/README.md"><img src="../../assets/flags/pt.svg" width="30" alt="Bahasa Portugis (pt)" title="Bahasa Portugis (pt)"></a>
   <a href="../es/README.md"><img src="../../assets/flags/es.svg" width="30" alt="Bahasa Spanyol (es)" title="Bahasa Spanyol (es)"></a>
@@ -1484,7 +1484,7 @@ Teknologi yang digunakan untuk membangun OmniRoute, sebagaimana dideklarasikan d
   <tr><td nowrap><b>Runtime</b></td><td>Node.js <code>&gt;=22.22.2 &lt;23 || &gt;=24.0.0 &lt;27</code> (22.x mulai dari 22.22.2, dan 24.x hingga 26.x). Bun 1.4.5 dikunci versinya hanya untuk menjalankan beberapa skrip build dan jalur kompatibilitas dengan upaya terbaik; bukan runtime yang didukung</td></tr>
   <tr><td nowrap><b>Bahasa</b></td><td>TypeScript 6 untuk aplikasi dan mesin streaming (<code>src/</code> dan <code>open-sse/</code>); CLI <code>omniroute</code> di <code>bin/</code> adalah JavaScript modul ES</td></tr>
   <tr><td nowrap><b>Framework</b></td><td>Next.js 16 + React 19 + Tailwind CSS 4, dengan Keak CI UI Kit yang disertakan vendornya (<code>packages/ui-kit</code>)</td></tr>
-  <tr><td nowrap><b>Database</b></td><td>SQLite dengan journaling WAL melalui better-sqlite3, dengan rantai fallback driver — 178 modul di <code>src/lib/db/</code>, 281 migrasi</td></tr>
+  <tr><td nowrap><b>Database</b></td><td>SQLite dengan journaling WAL melalui better-sqlite3, dengan rantai fallback driver — 213 modul di <code>src/lib/db/</code>, 281 migrasi</td></tr>
   <tr><td nowrap><b>Memori</b></td><td>Pencarian teks lengkap SQLite FTS5 + embedding vektor terkuantisasi int8 dengan peluruhan bertipe; Qdrant opsional</td></tr>
   <tr><td nowrap><b>Skema</b></td><td>Zod 4 — kontrak API dan validasi input/output alat MCP</td></tr>
   <tr><td nowrap><b>Protokol</b></td><td>MCP (stdio / SSE / Streamable HTTP, 129 alat) + A2A v0.3 (JSON-RPC 2.0 + SSE) dengan kompatibilitas klien A2A v1.0</td></tr>
