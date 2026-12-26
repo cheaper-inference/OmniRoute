@@ -19,6 +19,12 @@ import { FileTrigger } from "@/shared/components/FileInput";
 import InfoTooltip from "@/shared/components/InfoTooltip";
 import Pager from "@/shared/components/Pager";
 import EditMemoryModal from "../EditMemoryModal";
+import {
+  isMemoryInjectable,
+  parseMemoryApiKeyOptions,
+  resolveImportApiKeyId,
+  type MemoryApiKeyOption,
+} from "../memoryApiKeys";
 
 interface Memory {
   id: string;
@@ -64,6 +70,7 @@ function getTypeColor(type: string): "info" | "success" | "warning" | "error" | 
 
 export default function MemoriesTab() {
   const t = useTranslations("memory");
+  const tCommon = useTranslations("common");
   const [memories, setMemories] = useState<Memory[]>([]);
   const [stats, setStats] = useState<MemoryStats>({
     totalEntries: 0,
@@ -94,6 +101,39 @@ export default function MemoriesTab() {
   const [summarizeDryRunLoading, setSummarizeDryRunLoading] = useState(false);
   const [summarizeRunLoading, setSummarizeRunLoading] = useState(false);
   const [importStatus, setImportStatus] = useState<string>("");
+  // Memories are injected per API key (#23114): `null` until the key list has loaded.
+  const [apiKeys, setApiKeys] = useState<MemoryApiKeyOption[] | null>(null);
+  const [apiKeysFailed, setApiKeysFailed] = useState(false);
+  const [apiKeysAttempt, setApiKeysAttempt] = useState(0);
+  const [importKeyId, setImportKeyId] = useState("");
+  const knownKeyIds = apiKeys ? new Set(apiKeys.map((k) => k.id)) : null;
+  const hasNoApiKeys = apiKeys?.length === 0;
+  const keyName = (id: string) => apiKeys?.find((k) => k.id === id)?.name ?? id;
+
+  useEffect(() => {
+    let cancelled = false;
+    fetch("/api/keys")
+      .then((res) => (res.ok ? res.json() : null))
+      .catch(() => null)
+      .then((data) => {
+        if (cancelled) return;
+        setApiKeysFailed(!data);
+        if (data) setApiKeys(parseMemoryApiKeyOptions(data));
+      });
+    return () => {
+      cancelled = true;
+    };
+  }, [apiKeysAttempt]);
+
+  // Save and Import both wait for a key, so a list that did not load has to say so in both places.
+  const apiKeysErrorNotice = apiKeysFailed && (
+    <Notice variant="critical" icon="error" data-testid="memory-api-keys-error">
+      {t("apiKeysLoadError")}{" "}
+      <Button size="2xs" variant="outline" onClick={() => setApiKeysAttempt((n) => n + 1)}>
+        {tCommon("retry")}
+      </Button>
+    </Notice>
+  );
 
   const fetchMemories = useCallback(async () => {
     try {
@@ -158,6 +198,7 @@ export default function MemoriesTab() {
   };
 
   const handleImportFile = async (file: File) => {
+    if (!importKeyId) return;
     setIsSubmitting(true);
     setImportStatus("");
     let skipped = 0;
@@ -188,10 +229,11 @@ export default function MemoriesTab() {
           m.metadata && typeof m.metadata === "object" && !Array.isArray(m.metadata)
             ? m.metadata
             : {};
+        const apiKeyId = resolveImportApiKeyId(m, knownKeyIds ?? new Set(), importKeyId);
         const res = await fetch("/api/memory", {
           method: "POST",
           headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({ type, key, content, metadata }),
+          body: JSON.stringify({ type, key, content, metadata, apiKeyId }),
         });
         if (res.ok) imported++;
         else skipped++;
@@ -206,7 +248,7 @@ export default function MemoriesTab() {
   };
 
   const handleAddMemory = async () => {
-    if (!newMemory.key || !newMemory.content) return;
+    if (!newMemory.key || !newMemory.content || !newMemory.apiKeyId) return;
     setIsSubmitting(true);
     try {
       const response = await fetch("/api/memory", {
@@ -216,7 +258,7 @@ export default function MemoriesTab() {
       });
       if (response.ok) {
         setAddDialogOpen(false);
-        setNewMemory({ type: "factual", key: "", content: "" });
+        setNewMemory((m) => ({ type: "factual", key: "", content: "", apiKeyId: m.apiKeyId }));
         fetchMemories();
       }
     } catch (error) {
@@ -341,8 +383,27 @@ export default function MemoriesTab() {
           </Button>
           {/* The pick imports at once: the kit FileTrigger opens the picker from the button, which
               also shows the import's loading state. */}
+          <Select
+            value={importKeyId}
+            aria-label={t("importApiKey")}
+            data-testid="memory-import-key"
+            onChange={(e) => setImportKeyId(e.target.value)}
+          >
+            <option value="">{t("importApiKey")}</option>
+            {(apiKeys ?? []).map((k) => (
+              <option key={k.id} value={k.id}>
+                {k.name}
+              </option>
+            ))}
+          </Select>
           <FileTrigger accept=".json" onFilesChange={(files) => void handleImportFile(files[0])}>
-            <Button variant="outline" size="sm" loading={isSubmitting}>
+            <Button
+              variant="outline"
+              size="sm"
+              loading={isSubmitting}
+              disabled={!importKeyId}
+              data-testid="memory-import"
+            >
               {t("import")}
             </Button>
           </FileTrigger>
@@ -360,6 +421,12 @@ export default function MemoriesTab() {
         </div>
       </div>
 
+      {apiKeysErrorNotice}
+      {hasNoApiKeys && (
+        <Notice variant="info" data-testid="memory-no-api-keys">
+          {t("noApiKeysHint")}
+        </Notice>
+      )}
       {importStatus && <Notice>{importStatus}</Notice>}
 
       {/* Stats cards */}
@@ -450,6 +517,7 @@ export default function MemoriesTab() {
                   <TableRow>
                     <TableHead>{t("type")}</TableHead>
                     <TableHead>{t("key")}</TableHead>
+                    <TableHead>{t("apiKey")}</TableHead>
                     <TableHead>{t("content")}</TableHead>
                     <TableHead>{t("created")}</TableHead>
                     <TableHead>{t("actions")}</TableHead>
@@ -469,6 +537,15 @@ export default function MemoriesTab() {
                         </Badge>
                       </TableCell>
                       <TableCell>{memory.key}</TableCell>
+                      <TableCell data-testid={`memory-api-key-${memory.id}`}>
+                        {isMemoryInjectable(memory.apiKeyId, knownKeyIds) ? (
+                          keyName(memory.apiKeyId)
+                        ) : (
+                          <Badge variant="warning" title={t("notInjectedHint")}>
+                            {t("notInjected")}
+                          </Badge>
+                        )}
+                      </TableCell>
                       <TableCell className="max-w-md truncate text-text-muted">
                         {memory.content}
                       </TableCell>
@@ -530,7 +607,7 @@ export default function MemoriesTab() {
             <Button
               onClick={handleAddMemory}
               loading={isSubmitting}
-              disabled={!newMemory.key || !newMemory.content}
+              disabled={!newMemory.key || !newMemory.content || !newMemory.apiKeyId}
             >
               {t("save")}
             </Button>
@@ -538,6 +615,22 @@ export default function MemoriesTab() {
         }
       >
         <div className="space-y-4">
+          {apiKeysErrorNotice}
+          <Select
+            label={t("apiKey")}
+            value={newMemory.apiKeyId ?? ""}
+            onChange={(e) => setNewMemory({ ...newMemory, apiKeyId: e.target.value })}
+            className="w-full"
+            hint={hasNoApiKeys ? t("noApiKeysHint") : undefined}
+            data-testid="memory-add-key"
+          >
+            <option value="">{t("selectApiKey")}</option>
+            {(apiKeys ?? []).map((k) => (
+              <option key={k.id} value={k.id}>
+                {k.name}
+              </option>
+            ))}
+          </Select>
           <Select
             label={t("type")}
             value={newMemory.type}

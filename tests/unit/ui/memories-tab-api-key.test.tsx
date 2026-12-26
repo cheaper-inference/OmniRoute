@@ -1,0 +1,417 @@
+// @vitest-environment jsdom
+// #23114: memories are injected per API key, so the Memory page must say which key owns one.
+import React from "react";
+import { act } from "react";
+import { createRoot } from "react-dom/client";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import MemoriesTab from "../../../src/app/(dashboard)/dashboard/memory/components/tabs/MemoriesTab";
+
+// The kit Table measures itself with ResizeObserver (persistent scrollbar); jsdom lacks it.
+globalThis.ResizeObserver ??= class {
+  observe() {}
+  unobserve() {}
+  disconnect() {}
+} as unknown as typeof ResizeObserver;
+
+vi.mock("next-intl", () => {
+  const translate = (key: string, values?: Record<string, unknown>) => {
+    if (values) return `${key}:${JSON.stringify(values)}`;
+    return key;
+  };
+  return { useTranslations: () => translate };
+});
+
+// Mock shared components
+vi.mock("@/shared/components", () => ({
+  Card: ({ children }: { children: React.ReactNode }) =>
+    React.createElement("div", { className: "card" }, children),
+  Badge: ({
+    children,
+    variant,
+    title,
+  }: {
+    children: React.ReactNode;
+    variant?: string;
+    title?: string;
+  }) => React.createElement("span", { "data-variant": variant, title }, children),
+  Button: ({
+    children,
+    onClick,
+    disabled,
+    loading,
+    variant,
+    "data-testid": testId,
+  }: {
+    children?: React.ReactNode;
+    onClick?: () => void;
+    disabled?: boolean;
+    loading?: boolean;
+    variant?: string;
+    size?: string;
+    "data-testid"?: string;
+  }) =>
+    React.createElement(
+      "button",
+      {
+        onClick,
+        disabled: disabled || loading,
+        "data-variant": variant,
+        "data-testid": testId,
+      },
+      children
+    ),
+  Input: ({
+    value,
+    onChange,
+    placeholder,
+    "data-testid": testId,
+    className,
+    onKeyDown,
+  }: {
+    value?: string;
+    onChange?: (e: React.ChangeEvent<HTMLInputElement>) => void;
+    placeholder?: string;
+    "data-testid"?: string;
+    className?: string;
+    onKeyDown?: (e: React.KeyboardEvent<HTMLInputElement>) => void;
+  }) =>
+    React.createElement("input", {
+      value,
+      onChange,
+      placeholder,
+      "data-testid": testId,
+      className,
+      onKeyDown,
+    }),
+  Select: ({
+    children,
+    value,
+    onChange,
+    "data-testid": testId,
+    disabled,
+    hint,
+  }: {
+    children: React.ReactNode;
+    value?: string;
+    onChange?: (e: React.ChangeEvent<HTMLSelectElement>) => void;
+    "data-testid"?: string;
+    disabled?: boolean;
+    hint?: React.ReactNode;
+  }) =>
+    React.createElement(
+      React.Fragment,
+      null,
+      React.createElement("select", { value, onChange, "data-testid": testId, disabled }, children),
+      hint
+    ),
+  Modal: ({
+    isOpen,
+    title,
+    children,
+    footer,
+    onClose,
+  }: {
+    isOpen?: boolean;
+    title?: string;
+    children?: React.ReactNode;
+    footer?: React.ReactNode;
+    onClose?: () => void;
+  }) =>
+    isOpen
+      ? React.createElement(
+          "div",
+          { "data-testid": "modal", "data-title": title },
+          React.createElement("button", { onClick: onClose, "data-testid": "modal-close" }, "X"),
+          children,
+          footer
+        )
+      : null,
+}));
+
+// The kit FileTrigger opens a native picker; here its child button hands over a fixed file.
+let nextImportFile: File | null = null;
+vi.mock("@/shared/components/FileInput", () => ({
+  FileTrigger: ({
+    children,
+    onFilesChange,
+  }: {
+    children: React.ReactElement<{ onClick?: () => void; disabled?: boolean }>;
+    onFilesChange: (files: File[]) => void;
+  }) =>
+    React.cloneElement(children, {
+      onClick: () => {
+        if (!children.props.disabled && nextImportFile) onFilesChange([nextImportFile]);
+      },
+    }),
+}));
+
+vi.mock("../../../src/app/(dashboard)/dashboard/memory/components/EditMemoryModal", () => ({
+  default: ({
+    isOpen,
+    onClose,
+  }: {
+    isOpen: boolean;
+    memory: unknown;
+    onClose: () => void;
+    onSaved: () => void;
+  }) =>
+    isOpen
+      ? React.createElement("div", { "data-testid": "edit-memory-modal" }, [
+          React.createElement("button", { key: "close", onClick: onClose }, "close"),
+        ])
+      : null,
+}));
+
+const KEYS = [
+  { id: "key-1", name: "Team A" },
+  { id: "key-2", name: "Team B" },
+];
+
+const MEMORIES = [
+  {
+    id: "mem-owned",
+    apiKeyId: "key-1",
+    sessionId: null,
+    type: "factual",
+    key: "user.name",
+    content: "Alice",
+    metadata: {},
+    createdAt: "2026-01-01T00:00:00Z",
+    updatedAt: "2026-01-01T00:00:00Z",
+    expiresAt: null,
+  },
+  {
+    id: "mem-orphan",
+    apiKeyId: "",
+    sessionId: null,
+    type: "factual",
+    key: "user.city",
+    content: "Lisbon",
+    metadata: {},
+    createdAt: "2026-01-02T00:00:00Z",
+    updatedAt: "2026-01-02T00:00:00Z",
+    expiresAt: null,
+  },
+  {
+    id: "mem-stale",
+    apiKeyId: "key-gone",
+    sessionId: null,
+    type: "factual",
+    key: "user.lang",
+    content: "pt",
+    metadata: {},
+    createdAt: "2026-01-03T00:00:00Z",
+    updatedAt: "2026-01-03T00:00:00Z",
+    expiresAt: null,
+  },
+];
+
+type FetchCall = [string, { method?: string; body?: string }?];
+let fetchMock: ReturnType<typeof vi.fn>;
+let keys: typeof KEYS;
+let keysRequest: "ok" | "http-error" | "network-error";
+const roots: Array<ReturnType<typeof createRoot>> = [];
+
+function postBodies(): Array<Record<string, unknown>> {
+  return (fetchMock.mock.calls as FetchCall[])
+    .filter(([url, init]) => url === "/api/memory" && init?.method === "POST")
+    .map(([, init]) => JSON.parse(init?.body ?? "{}"));
+}
+
+async function renderTab(): Promise<HTMLElement> {
+  const container = document.createElement("div");
+  document.body.appendChild(container);
+  const root = createRoot(container);
+  roots.push(root);
+  await act(async () => {
+    root.render(<MemoriesTab />);
+  });
+  await act(async () => {
+    await new Promise((r) => setTimeout(r, 350));
+  });
+  return container;
+}
+
+async function choose(select: HTMLSelectElement, value: string) {
+  await act(async () => {
+    const setter = Object.getOwnPropertyDescriptor(HTMLSelectElement.prototype, "value")?.set;
+    setter?.call(select, value);
+    select.dispatchEvent(new Event("change", { bubbles: true }));
+  });
+}
+
+async function type(input: HTMLInputElement, value: string) {
+  await act(async () => {
+    const setter = Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, "value")?.set;
+    setter?.call(input, value);
+    input.dispatchEvent(new Event("input", { bubbles: true }));
+  });
+}
+
+function button(container: HTMLElement, text: string): HTMLButtonElement {
+  const found = Array.from(container.querySelectorAll("button")).find(
+    (b) => b.textContent === text
+  );
+  if (!found) throw new Error(`no button ${text}`);
+  return found as HTMLButtonElement;
+}
+
+describe("MemoriesTab API key ownership (#23114)", () => {
+  beforeEach(() => {
+    (
+      globalThis as typeof globalThis & { IS_REACT_ACT_ENVIRONMENT?: boolean }
+    ).IS_REACT_ACT_ENVIRONMENT = true;
+    nextImportFile = null;
+    keys = KEYS;
+    keysRequest = "ok";
+    fetchMock = vi.fn((url: string) => {
+      if (url === "/api/keys") {
+        if (keysRequest === "network-error") return Promise.reject(new TypeError("fetch failed"));
+        if (keysRequest === "http-error") {
+          return Promise.resolve({ ok: false, status: 500, json: async () => ({}) });
+        }
+        return Promise.resolve({ ok: true, json: async () => ({ keys, total: keys.length }) });
+      }
+      if (url.startsWith("/api/memory?")) {
+        return Promise.resolve({
+          ok: true,
+          json: async () => ({
+            data: MEMORIES,
+            total: 3,
+            totalPages: 1,
+            stats: { total: 3, tokensUsed: 0, hitRate: 0, cacheStats: { hits: 0, misses: 0 } },
+          }),
+        });
+      }
+      return Promise.resolve({ ok: true, json: async () => ({}) });
+    });
+    globalThis.fetch = fetchMock as unknown as typeof fetch;
+  });
+
+  afterEach(async () => {
+    await act(async () => {
+      while (roots.length > 0) roots.pop()?.unmount();
+    });
+    document.body.innerHTML = "";
+    vi.clearAllMocks();
+  });
+
+  it("shows the owning key and flags memories no existing key owns", async () => {
+    const container = await renderTab();
+    expect(container.querySelector("[data-testid='memory-api-key-mem-owned']")?.textContent).toBe(
+      "Team A"
+    );
+    expect(container.querySelector("[data-testid='memory-api-key-mem-orphan']")?.textContent).toBe(
+      "notInjected"
+    );
+    // A key that was deleted can never send a request, so its memories are not injected either.
+    expect(container.querySelector("[data-testid='memory-api-key-mem-stale']")?.textContent).toBe(
+      "notInjected"
+    );
+  });
+
+  it("cannot add a memory without a key, and posts the chosen key", async () => {
+    const container = await renderTab();
+    await act(async () => {
+      button(container, "addMemory").click();
+    });
+    const modal = container.querySelector("[data-testid='modal']") as HTMLElement;
+    const [keyInput, contentInput] = Array.from(modal.querySelectorAll("input"));
+    await type(keyInput as HTMLInputElement, "user.team");
+    await type(contentInput as HTMLInputElement, "platform");
+    expect(button(modal, "save").disabled).toBe(true);
+
+    await choose(
+      modal.querySelector("[data-testid='memory-add-key']") as HTMLSelectElement,
+      "key-2"
+    );
+    expect(button(modal, "save").disabled).toBe(false);
+    await act(async () => {
+      button(modal, "save").click();
+    });
+
+    expect(postBodies()).toEqual([
+      expect.objectContaining({ key: "user.team", content: "platform", apiKeyId: "key-2" }),
+    ]);
+  });
+
+  it("says to create an API key when there is none, where Import and Save are blocked", async () => {
+    keys = [];
+    const container = await renderTab();
+    expect(container.querySelector("[data-testid='memory-no-api-keys']")?.textContent).toContain(
+      "noApiKeysHint"
+    );
+
+    await act(async () => {
+      button(container, "addMemory").click();
+    });
+    expect(container.querySelector("[data-testid='modal']")?.textContent).toContain(
+      "noApiKeysHint"
+    );
+  });
+
+  it("shows no such hint once a key exists", async () => {
+    const container = await renderTab();
+    await act(async () => {
+      button(container, "addMemory").click();
+    });
+    expect(container.textContent).not.toContain("noApiKeysHint");
+  });
+
+  it.each(["http-error", "network-error"] as const)(
+    "says the API keys did not load after a %s, and recovers on retry",
+    async (failure) => {
+      keysRequest = failure;
+      const container = await renderTab();
+      await act(async () => {
+        button(container, "addMemory").click();
+      });
+      const modal = container.querySelector("[data-testid='modal']") as HTMLElement;
+      expect(modal.textContent).toContain("apiKeysLoadError");
+      expect(container.querySelectorAll("[data-testid='memory-api-keys-error']")).toHaveLength(2);
+      // Not the same as having none: telling the user to create one would be wrong.
+      expect(container.textContent).not.toContain("noApiKeysHint");
+
+      keysRequest = "ok";
+      await act(async () => {
+        button(modal, "retry").click();
+      });
+      expect(container.textContent).not.toContain("apiKeysLoadError");
+      const select = modal.querySelector("[data-testid='memory-add-key']") as HTMLSelectElement;
+      expect(Array.from(select.options).map((o) => o.value)).toEqual(["", "key-1", "key-2"]);
+    }
+  );
+
+  it("imports every entry under the chosen key unless it names an existing one", async () => {
+    const container = await renderTab();
+    expect(
+      (container.querySelector("[data-testid='memory-import']") as HTMLButtonElement).disabled
+    ).toBe(true);
+
+    nextImportFile = new File(
+      [
+        JSON.stringify([
+          { key: "a", content: "no key" },
+          { key: "b", content: "own key", apiKeyId: "key-1" },
+          { key: "c", content: "deleted key", apiKeyId: "key-gone" },
+        ]),
+      ],
+      "memories.json",
+      { type: "application/json" }
+    );
+    await choose(
+      container.querySelector("[data-testid='memory-import-key']") as HTMLSelectElement,
+      "key-2"
+    );
+    await act(async () => {
+      (container.querySelector("[data-testid='memory-import']") as HTMLButtonElement).click();
+      await new Promise((r) => setTimeout(r, 50));
+    });
+
+    expect(postBodies().map((b) => [b.key, b.apiKeyId])).toEqual([
+      ["a", "key-2"],
+      ["b", "key-1"],
+      ["c", "key-2"],
+    ]);
+  });
+});

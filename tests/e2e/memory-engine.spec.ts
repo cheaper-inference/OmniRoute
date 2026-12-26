@@ -251,6 +251,11 @@ async function setupMemoryRoutes(
     await fulfillJson(route, { error: { message: "Method not allowed" } }, 405);
   });
 
+  // GET /api/keys — a new memory has to name the API key it belongs to (#23114)
+  await page.route(/\/api\/keys(\?.*)?$/, async (route) => {
+    await fulfillJson(route, { keys: [{ id: "key-e2e", name: "E2E key" }], total: 1 });
+  });
+
   // GET /api/memory/engine-status
   await page.route(/\/api\/memory\/engine-status$/, async (route) => {
     await fulfillJson(route, state.engineStatus);
@@ -439,9 +444,12 @@ test.describe("Memory Engine Studio — /dashboard/memory", () => {
     // Fill in the add-memory form fields — scoped to the modal (kit Dialog): the stats cards'
     // InfoTooltip triggers are also labelled ("…for this API key") and come first in the DOM.
     const addDialog = page.getByRole("dialog");
+    await addDialog.getByTestId("memory-add-key").selectOption("key-e2e");
+
+    // By exact label: "API Key" is a different field.
     const keyInput = addDialog
       .getByPlaceholder(/e\.g.*preferences/i)
-      .or(addDialog.getByLabel(/key/i))
+      .or(addDialog.getByLabel("Key", { exact: true }))
       .first();
     await expect(keyInput).toBeVisible({ timeout: 10_000 });
     await keyInput.fill("test.new.memory");
@@ -460,6 +468,7 @@ test.describe("Memory Engine Studio — /dashboard/memory", () => {
 
     // createCalls should increment
     await expect.poll(() => state.createCalls).toBeGreaterThanOrEqual(1);
+    expect(state.memories.at(-1)?.apiKeyId).toBe("key-e2e");
   });
 
   test("4. Edit memory — pencil → modal → save → change reflected", async ({ page }) => {
