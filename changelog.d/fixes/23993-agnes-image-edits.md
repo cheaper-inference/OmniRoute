@@ -1,0 +1,1 @@
+- **fix(images):** support native Agnes reference-image edits in direct requests and model combos, with quota-aware fallback and assigned proxy enforcement while preserving existing generation and other-provider routing ([#23993](https://github.com/cheaper-inference/OmniRoute/pull/23993)) — thanks @MehranMazhar

@@ -1,3 +1,7 @@
+import {
+  PROXY_FETCH_NO_REPLAY,
+  RequiredProxyNoProxyConflictError,
+} from "../../utils/proxyFetchTransportSupport.ts";
 import { normalizeImageOutput } from "./outputFormat.ts";
 import { HTTP_STATUS } from "../../config/constants.ts";
 import { parseUpstreamError, sanitizeErrorMessage } from "../../utils/error.ts";
@@ -16,6 +20,8 @@ type ImageFetchFailure = Extract<ImageEndpointResult, { success: false }>;
 export type ImageFetchOptions = {
   /** Deadline for the whole exchange — response headers AND body read. Always set by the caller. */
   timeoutMs: number;
+  /** Committed paid requests must not replay after an ambiguous transport failure. */
+  noReplay?: boolean;
   /**
    * Container the caller asked for explicitly via `output_format`. Only then is the response
    * labelled with the detected `mime_type`/`output_format`; otherwise it passes through as-is.
@@ -148,18 +154,37 @@ export async function fetchImageEndpoint(
     }, timeoutMs);
   }
   const fetchSignal = controller?.signal ?? signal ?? undefined;
+  let receivedHeaders = false;
 
   try {
     const response = await fetch(url, {
       method: "POST",
       headers,
       body,
+      ...(options.noReplay ? { [PROXY_FETCH_NO_REPLAY]: true } : {}),
       ...(fetchSignal ? { signal: fetchSignal } : {}),
     });
+    receivedHeaders = true;
     const result = await readImageResponse(response, provider, log, options.requestedOutputFormat);
     return signal?.aborted ? cancelledImageResult(provider, log) : result;
   } catch (error: unknown) {
     if (signal?.aborted) return cancelledImageResult(provider, log);
+    // Only the native Agnes edit opts into this no-replay path. A typed initial-route
+    // refusal proves no upload/submission started; response-body errors never do.
+    if (
+      provider === "agnes" &&
+      options.noReplay &&
+      !receivedHeaders &&
+      !timedOut &&
+      error instanceof RequiredProxyNoProxyConflictError
+    ) {
+      return {
+        success: false,
+        status: HTTP_STATUS.SERVICE_UNAVAILABLE,
+        error: error.message,
+        submissionState: "not-submitted",
+      };
+    }
     return imageFetchFailure(error, { url, provider, log, timedOut, timeoutMs });
   } finally {
     if (timeoutId !== undefined) globalThis.clearTimeout(timeoutId);

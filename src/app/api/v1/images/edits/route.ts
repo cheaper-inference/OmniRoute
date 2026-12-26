@@ -64,22 +64,35 @@ import { enforceApiKeyPolicy } from "@/shared/utils/apiKeyPolicy";
 import { enforceClientApiRouteAuth } from "@/shared/utils/clientApiRouteAuth";
 import {
   createComboTargetKeyGate,
+  isKeyScopeBlockedCredentials,
+  keyScopeBlockedResponse,
   resolveKeyConnectionScope,
 } from "@/sse/services/keyConnectionScope";
 import {
   resolveImageRouteModel,
   resolveImageModelPrefix,
+  validateCodexImageEditReference,
   validateCodexImageEditReferences,
+  MAX_CODEX_IMAGE_EDIT_TOTAL_BYTES,
   MAX_CODEX_IMAGE_EDIT_REFERENCES,
   MAX_CODEX_GPT_IMAGE_EDIT_REFERENCES,
 } from "@/lib/images/imageRouteModel";
 import { isMicrosoftDesignerWebProviderRetiredError } from "@/shared/constants/designerWebRetirement";
 import { resolveProxyForConnection } from "@/lib/db/settings";
 import { runWithProxyContext } from "@omniroute/open-sse/utils/proxyFetch.ts";
+import { resolveAndRunImageEditWithProxy } from "./editProxy.ts";
 import { isCodexFreePlan } from "@omniroute/open-sse/executors/codex/tools.ts";
 import { imageQuotaPreflightOptions } from "@/sse/services/imageQuotaSelectionPolicy";
 import { RequestBodyTooLargeError } from "@/shared/middleware/bodySizeGuard";
 import { readEditInput, type EditInput } from "./editInput.ts";
+import {
+  agnesComboReferenceRejection,
+  agnesEditValidationError,
+  dispatchAgnesEdit,
+  isAgnesEditTarget,
+  recoverAgnesEditState,
+  type AgnesEditInput,
+} from "./agnesEdit.ts";
 import {
   dispatchBuiltinOpenAIEdit,
   isBuiltinOpenAIEditModel,
@@ -129,6 +142,15 @@ function validateCodexReferencesForModel(
     ? MAX_CODEX_GPT_IMAGE_EDIT_REFERENCES
     : MAX_CODEX_IMAGE_EDIT_REFERENCES;
   return validateCodexImageEditReferences(images, maxReferences);
+}
+
+/** Provider-specific decoded-byte cap, not malformed references or unsupported MIME. */
+function isCodexEditSizeRejection(images: Array<{ bytes: Buffer; mime: string }>): boolean {
+  return (
+    images.reduce((total, image) => total + image.bytes.length, 0) >
+      MAX_CODEX_IMAGE_EDIT_TOTAL_BYTES &&
+    images.every((image) => !validateCodexImageEditReference(image, Number.POSITIVE_INFINITY))
+  );
 }
 
 function jsonResponse(data: unknown, status = 200): Response {
@@ -328,6 +350,7 @@ function isSupportedBuiltinEditFormat(
 ): boolean {
   if (
     DIRECT_EDIT_FORMATS.has(providerConfig.format) ||
+    isAgnesEditTarget(parsed, providerConfig) ||
     providerConfig.id === "openrouter" ||
     providerConfig.id === "lunaroute"
   ) {
@@ -372,6 +395,40 @@ function classifyImageEditTarget(
   return null;
 }
 
+async function runDirectAgnesEdit(
+  resolvedModel: string,
+  parsed: ReturnType<typeof parseImageModel>,
+  ctx: AgnesEditInput,
+  allowedConnections: string[] | null,
+  accounting: EditAccountingBase
+): Promise<Response> {
+  const validationError = agnesEditValidationError(ctx);
+  if (validationError) return errorResponse(HTTP_STATUS.BAD_REQUEST, validationError);
+  const preflight = await imageEditPreflight(parsed.provider, allowedConnections, resolvedModel);
+  if (preflight instanceof Response) return preflight;
+  if (isKeyScopeBlockedCredentials(preflight.credentials)) {
+    return keyScopeBlockedResponse(parsed.provider, preflight.credentials);
+  }
+  const result = await runImageRequestWithAccounting(
+    editAccounting(accounting, parsed.provider, parsed.model, preflight.credentials),
+    () =>
+      dispatchAgnesEdit(
+        resolvedModel,
+        preflight.credentials,
+        ctx,
+        accounting.apiKeyInfo?.id ?? undefined
+      )
+  );
+  if (result.success) {
+    await recoverAgnesEditState(preflight.credentials);
+    return editSuccessResponse(accounting, parsed.provider, parsed.model, result.data);
+  }
+  return jsonResponse(
+    toJsonErrorPayload(result.error, "Image edit provider error"),
+    result.status || 502
+  );
+}
+
 /**
  * Dispatch a single edit-capable target with already-resolved credentials, and
  * return a normalized {success,data,status,error}. Reuses the same provider
@@ -381,11 +438,29 @@ async function dispatchImageEditTarget(
   target: EditComboTarget,
   credentials: unknown,
   ctx: ImageEditContext,
+  comboId: string | null,
+  strictAgnesCombo: boolean,
+  quotaOnlyFallback: boolean,
   openAIMask?: Buffer
 ): Promise<ImageComboDispatchResult> {
   const { parsed, providerConfig, resolvedModel: modelStr } = target;
   const { prompt, size, responseFormat, images, imageBytes, imageMime, request } = ctx;
+  if (isAgnesEditTarget(parsed, providerConfig)) {
+    return dispatchAgnesEdit(
+      modelStr,
+      credentials,
+      ctx,
+      ctx.accounting.apiKeyInfo?.id ?? undefined,
+      comboId
+    );
+  }
 
+  const refRejection = agnesComboReferenceRejection(
+    quotaOnlyFallback,
+    images.length,
+    providerConfig
+  );
+  if (refRejection) return refRejection;
   // Built-in Codex — native Responses hosted tool for reference-image edits.
   if (providerConfig?.format === "codex-responses") {
     if (parsed.model === "gpt-6.1-sol" && ctx.hasMask) {
@@ -401,7 +476,13 @@ async function dispatchImageEditTarget(
     }
     const imageValidationError = validateCodexReferencesForModel(images, parsed.model);
     if (imageValidationError) {
-      return { success: false, status: HTTP_STATUS.BAD_REQUEST, error: imageValidationError };
+      return {
+        success: false,
+        status: HTTP_STATUS.BAD_REQUEST,
+        error: imageValidationError,
+        // A provider byte cap is local. Invalid MIME or signature stays terminal.
+        ...(isCodexEditSizeRejection(images) ? { submissionState: "not-submitted" as const } : {}),
+      };
     }
     const credentialDetails = credentials as {
       connectionId?: unknown;
@@ -412,18 +493,11 @@ async function dispatchImageEditTarget(
         success: false,
         status: HTTP_STATUS.BAD_REQUEST,
         error: "Codex image editing requires a paid ChatGPT/Codex plan",
+        submissionState: "not-submitted",
       };
     }
     const connectionId =
       typeof credentialDetails.connectionId === "string" ? credentialDetails.connectionId : null;
-    let proxyInfo = null;
-    if (connectionId) {
-      try {
-        proxyInfo = await resolveProxyForConnection(connectionId);
-      } catch {
-        log.debug("PROXY", `Failed to resolve proxy for image provider: ${parsed.provider}`);
-      }
-    }
     const editImage = () =>
       handleCodexImageEdit({
         controls: ctx.controls,
@@ -441,13 +515,10 @@ async function dispatchImageEditTarget(
         log,
         signal: request.signal,
       });
-    return (await (connectionId
-      ? runWithProxyContext(proxyInfo?.proxy || null, editImage).catch(() => ({
-          success: false as const,
-          status: HTTP_STATUS.SERVICE_UNAVAILABLE,
-          error: "Image edit proxy error",
-        }))
-      : editImage())) as ImageComboDispatchResult;
+    return resolveAndRunImageEditWithProxy(connectionId, editImage, {
+      apiKeyId: strictAgnesCombo ? (ctx.accounting.apiKeyInfo?.id ?? undefined) : undefined,
+      strictComboId: strictAgnesCombo ? comboId : undefined,
+    }) as Promise<ImageComboDispatchResult>;
   }
 
   const prepareFalInput = getFalCompatibilityPreparer();
@@ -549,6 +620,7 @@ async function dispatchImageEditTarget(
         success: false,
         status: HTTP_STATUS.BAD_REQUEST,
         error: "This image edit provider currently supports only one reference image",
+        submissionState: "not-submitted",
       };
     }
     return (await handleLeonardoImageGeneration({
@@ -620,7 +692,8 @@ async function dispatchImageEditTarget(
       credentials,
       ctx,
       ctx.accounting.apiKeyInfo?.id ?? undefined,
-      openAIMask
+      openAIMask,
+      strictAgnesCombo ? comboId : undefined
     );
   }
 
@@ -650,13 +723,6 @@ async function dispatchImageEditTarget(
   })) as ImageComboDispatchResult;
 }
 
-/**
- * #12547: run an image-edit request whose model is a bare combo/alias name over
- * the combo's edit-capable targets, mirroring how /v1/images/generations diverts
- * bare combos to executeImageCombo (#9239). A combo whose first target isn't
- * edit-capable (or lacks credentials) now falls through to a later edit-capable
- * target instead of flattening to the first target and hard-erroring.
- */
 /**
  * Build the edit-capable target list (prefix-resolved). Non-edit-capable and
  * retired targets are skipped here so the loop only iterates dispatchable ones.
@@ -751,29 +817,58 @@ function rejectComboEditRequest(
   return null;
 }
 
-async function executeImageEditCombo(comboName: string, ctx: ImageEditContext): Promise<Response> {
+function filterAgnesCompatibleEditTargets(
+  targets: EditComboTarget[],
+  ctx: ImageEditContext
+): EditComboTarget[] | Response {
+  const validationError = agnesEditValidationError(ctx);
+  if (!validationError) return targets;
+  const compatible = targets.filter(
+    ({ parsed, providerConfig }) => !isAgnesEditTarget(parsed, providerConfig)
+  );
+  return compatible.length > 0
+    ? compatible
+    : errorResponse(HTTP_STATUS.BAD_REQUEST, validationError);
+}
+
+async function resolveScopedEditCombo(comboName: string, ctx: ImageEditContext) {
   const combo = await getComboByName(comboName);
   if (!combo) {
-    return errorResponse(HTTP_STATUS.BAD_REQUEST, `Combo not found: ${comboName}`);
+    return { response: errorResponse(HTTP_STATUS.BAD_REQUEST, `Combo not found: ${comboName}`) };
   }
   const allCombos = await getCombos();
   const projected = projectComboForEndpoint(combo as never, allCombos as never, "image-edits");
   const targets = resolveComboTargets(projected.combo as never, projected.allCombos as never);
   if (!targets || targets.length === 0) {
-    return errorResponse(HTTP_STATUS.BAD_REQUEST, `Combo "${comboName}" has no usable targets`);
+    return {
+      response: errorResponse(
+        HTTP_STATUS.BAD_REQUEST,
+        `Combo "${comboName}" has no usable targets`
+      ),
+    };
   }
 
   const editTargets = await resolveEditComboTargets(targets);
   if (editTargets.length === 0) {
-    return errorResponse(
-      HTTP_STATUS.BAD_REQUEST,
-      `No image-edit-capable targets in combo "${comboName}"`
-    );
+    return {
+      response: errorResponse(
+        HTTP_STATUS.BAD_REQUEST,
+        `No image-edit-capable targets in combo "${comboName}"`
+      ),
+    };
   }
   const scoped = await scopeComboTargetsForKey(editTargets, ctx.keyScope, comboName);
-  if (scoped.rejection) return scoped.rejection;
+  if (scoped.rejection) return { response: scoped.rejection };
+  return { projected, editTargets, scoped };
+}
 
-  const maskFilteredTargets = maskHonoringEditTargets(scoped.targets, ctx.hasMask);
+async function executeImageEditCombo(comboName: string, ctx: ImageEditContext): Promise<Response> {
+  const resolved = await resolveScopedEditCombo(comboName, ctx);
+  if ("response" in resolved) return resolved.response;
+  const { projected, editTargets, scoped } = resolved;
+  const compatibleTargets = filterAgnesCompatibleEditTargets(scoped.targets, ctx);
+  if (compatibleTargets instanceof Response) return compatibleTargets;
+  const maskFilteredTargets = maskHonoringEditTargets(compatibleTargets, ctx.hasMask);
   const requestRejection = rejectComboEditRequest(ctx, editTargets, maskFilteredTargets);
   if (requestRejection) return requestRejection;
 
@@ -790,7 +885,10 @@ async function executeImageEditCombo(comboName: string, ctx: ImageEditContext): 
   const openAIMask = prepareOpenAIComboEdit(orderedTargets, ctx);
   if (openAIMask instanceof Response) return openAIMask;
 
+  const strictAgnesCombo = scoped.targets.some((target) => target.parsed.provider === "agnes");
+  const quotaOnlyFallback = orderedTargets.some((target) => target.parsed.provider === "agnes");
   const run = await runImageComboTargets(orderedTargets, {
+    quotaOnlyFallback,
     resolveProvider: (target) => ({ provider: target.credKey, model: target.parsed.model }),
     requestedImageCount: resolveRequestedImageCount(ctx.options?.n),
     resolveCredentials: (_provider, target) =>
@@ -811,10 +909,21 @@ async function executeImageEditCombo(comboName: string, ctx: ImageEditContext): 
           credentials,
           projected.combo.strategy || "priority"
         ),
-        () => dispatchImageEditTarget(target, credentials, ctx, openAIMask)
+        () =>
+          dispatchImageEditTarget(
+            target,
+            credentials,
+            ctx,
+            projected.combo.id ?? null,
+            strictAgnesCombo,
+            quotaOnlyFallback,
+            openAIMask
+          )
       ),
-    onSuccess: async (credentials) => {
-      await clearRecoveredProviderState(credentials as never);
+    onSuccess: async (credentials, target) => {
+      if (isAgnesEditTarget(target.parsed, target.providerConfig))
+        await recoverAgnesEditState(credentials);
+      else await clearRecoveredProviderState(credentials as never);
     },
     failureLabel: "Image edit failed",
   });
@@ -1001,6 +1110,15 @@ async function postHandler(request: Request, _context?: unknown) {
   const isGeminiImageEdit = isGeminiImageEditTarget(parsed, providerConfig);
   if (isGeminiImageEdit && hasMask) {
     return errorResponse(HTTP_STATUS.BAD_REQUEST, GEMINI_EDIT_MASK_UNSUPPORTED_ERROR);
+  }
+  if (isAgnesEditTarget(parsed, providerConfig)) {
+    return runDirectAgnesEdit(
+      resolvedModel,
+      parsed,
+      { ...input, request },
+      allowedConnections,
+      accounting
+    );
   }
   const maxRefsForProvider =
     providerConfig?.format === "adobe-firefly-image"

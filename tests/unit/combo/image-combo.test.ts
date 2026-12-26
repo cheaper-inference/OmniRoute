@@ -396,6 +396,163 @@ test("combo keeps cx/gpt-6.1-sol as an image target (#18687)", async () => {
   }
 });
 
+test("existing generation combo with an Agnes tail keeps distinct non-Agnes account recovery", async () => {
+  for (const provider of ["openai", "codex"]) {
+    await createProviderConnection({
+      provider,
+      authType: "apikey",
+      apiKey: `${provider}-test-token`,
+      name: `${provider}-generation-combo`,
+      isActive: true,
+      testStatus: "active",
+      providerSpecificData: {},
+    });
+  }
+  await createCombo({
+    name: "generation-recovery",
+    strategy: "priority",
+    models: ["openai/gpt-image-2", "codex/gpt-6.1-sol", "agnes/agnes-image-2.5-flash"],
+  });
+  const calls: string[] = [];
+  const originalFetch = globalThis.fetch;
+  globalThis.fetch = async (url) => {
+    const target = String(url);
+    if (target.includes("api.openai.com")) {
+      calls.push("openai");
+      return Response.json(
+        { error: { code: "invalid_api_key", message: "Invalid API key" } },
+        { status: 401 }
+      );
+    }
+    assert.match(target, /chatgpt\.com|chat\.openai\.com/);
+    calls.push("codex");
+    return new Response(
+      buildCodexSSE([
+        { type: "image_generation_call", id: "recovery", status: "completed", result: "c29s" },
+      ]),
+      { status: 200, headers: { "content-type": "text/event-stream" } }
+    );
+  };
+  try {
+    const response = await executeImageCombo(
+      "generation-recovery",
+      { model: "generation-recovery", prompt: "a red apple" },
+      createMockAuth(),
+      Date.now(),
+      createLog()
+    );
+    assert.equal(response.status, 200, await response.clone().text());
+    assert.deepEqual(calls, ["openai", "codex"]);
+    assert.equal((await response.json()).data[0].b64_json, "c29s");
+  } finally {
+    globalThis.fetch = originalFetch;
+  }
+});
+
 // ---------------------------------------------------------------------------
 // Parallel fan-out — a slow failing first target must not block a healthy one
 // ---------------------------------------------------------------------------
+
+for (const [label, options, expected, extraBody] of [
+  ["default", {}, undefined, undefined],
+  ["explicit false", { return_base64: false }, false, undefined],
+  ["explicit true", { return_base64: true }, true, undefined],
+  ["explicit string false", { return_base64: "false" }, "false", undefined],
+  ["explicit string true", { return_base64: "true" }, "true", undefined],
+  ["non-boolean string unchanged", { return_base64: "unknown" }, "unknown", undefined],
+  [
+    "explicit b64 overrides false",
+    { response_format: "b64_json", return_base64: false },
+    false,
+    { response_format: "b64_json" },
+  ],
+  [
+    "explicit URL overrides true",
+    { response_format: "url", return_base64: true },
+    true,
+    { response_format: "url" },
+  ],
+  ["explicit URL", { response_format: "url" }, undefined, { response_format: "url" }],
+  [
+    "nested URL",
+    { extra_body: { response_format: "url", workflow_hint: "preserve" } },
+    undefined,
+    { response_format: "url", workflow_hint: "preserve" },
+  ],
+  [
+    "nested b64",
+    { extra_body: { response_format: "b64_json" } },
+    undefined,
+    { response_format: "b64_json" },
+  ],
+  [
+    "nested false flag",
+    { extra_body: { return_base64: false } },
+    undefined,
+    { return_base64: false },
+  ],
+  [
+    "nested explicit null",
+    { extra_body: { response_format: null } },
+    undefined,
+    { response_format: null },
+  ],
+  [
+    "unrelated nested option retains default",
+    { extra_body: { workflow_hint: "preserve" } },
+    undefined,
+    { workflow_hint: "preserve" },
+  ],
+  [
+    "top format overrides nested format",
+    {
+      response_format: "b64_json",
+      extra_body: { response_format: "url", workflow_hint: "preserve" },
+    },
+    undefined,
+    { response_format: "b64_json", workflow_hint: "preserve" },
+  ],
+  [
+    "explicit top return flag and nested format",
+    { return_base64: false, extra_body: { response_format: "url" } },
+    false,
+    { response_format: "url" },
+  ],
+] as const) {
+  test(`Agnes generation combo preserves output choice: ${label}`, async () => {
+    await createProviderConnection({
+      provider: "agnes",
+      authType: "apikey",
+      apiKey: "agnes-test-key",
+      name: "agnes-combo-test",
+      isActive: true,
+      testStatus: "active",
+    });
+    await createCombo({
+      name: "agnes-gen-combo",
+      strategy: "priority",
+      models: ["agnes/agnes-image-2.5-flash"],
+    });
+    const calls: unknown[] = [];
+    const originalFetch = globalThis.fetch;
+    globalThis.fetch = async (url, init) => {
+      assert.match(String(url), /apihub\.agnes-ai\.com\/v1\/images\/generations$/);
+      const body = JSON.parse(String(init?.body));
+      calls.push({ return_base64: body.return_base64, extra_body: body.extra_body });
+      return Response.json({ created: 123, data: [{ b64_json: "test-image" }] });
+    };
+    try {
+      const response = await executeImageCombo(
+        "agnes-gen-combo",
+        { model: "agnes-gen-combo", prompt: "a cat", size: "1024x1024", ...options },
+        createMockAuth(),
+        Date.now(),
+        createLog()
+      );
+      assert.equal(response.status, 200, await response.text());
+      assert.deepEqual(calls, [{ return_base64: expected, extra_body: extraBody }]);
+    } finally {
+      globalThis.fetch = originalFetch;
+    }
+  });
+}

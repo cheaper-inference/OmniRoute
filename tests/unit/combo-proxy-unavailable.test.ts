@@ -82,6 +82,31 @@ test("the callers that know only the connection refuse too", async () => {
   await assert.rejects(resolveProxyForCredentials("openai", { connectionId: id }), UNAVAILABLE);
 });
 
+test("explicitly scoped image proxy resolution refuses another covering combo's dead proxy", async () => {
+  const id = await setup({});
+  const [unavailable] = (await combosDb.getCombos()) as Array<{ id: string }>;
+  const other = await combosDb.createCombo({
+    name: "other-image-combo",
+    strategy: "priority",
+    models: ["openai/gpt-4"],
+  });
+
+  // Provider-wide assignments carry requests inside and outside their defining combo.
+  await assert.rejects(settingsDb.resolveAssignedConnectionProxy(id), /proxy is unavailable/);
+  await assert.rejects(
+    settingsDb.resolveAssignedConnectionProxy(id, undefined, unavailable.id),
+    /proxy pool is unavailable/
+  );
+  await assert.rejects(
+    settingsDb.resolveAssignedConnectionProxy(id, undefined, String(other.id)),
+    /proxy (pool )?is unavailable/
+  );
+  await assert.rejects(
+    settingsDb.resolveAssignedConnectionProxy(id, undefined, null),
+    /proxy (pool )?is unavailable/
+  );
+});
+
 test("the rule covers every account of the provider, and combos that are turned off", async () => {
   for (const status of ["active", "inactive"]) {
     resetData();

@@ -2,6 +2,7 @@
 
 export interface MediaComboFallbackTarget {
   connectionId?: string | null;
+  allowedConnectionIds?: string[] | null;
 }
 
 export interface ResolvedMediaComboFallbackTarget {
@@ -60,21 +61,24 @@ export function hasDistinctMediaFallback({
   currentProvider,
   currentConnectionId,
   remaining,
+  allowExplicitConnectionSets = false,
 }: {
   currentProvider: string;
   currentConnectionId?: string | null;
   remaining: ResolvedMediaComboFallbackTarget[];
+  allowExplicitConnectionSets?: boolean;
 }): boolean {
   for (const candidate of remaining) {
     if (!candidate.provider) continue;
     if (candidate.provider !== currentProvider) return true;
 
     const candidateConnectionId = candidate.target.connectionId?.trim();
-    if (
-      currentConnectionId &&
-      candidateConnectionId &&
-      candidateConnectionId !== currentConnectionId
-    ) {
+    const candidateIds = allowExplicitConnectionSets
+      ? pinnedConnectionIds(candidate.target)
+      : candidateConnectionId
+        ? [candidateConnectionId]
+        : null;
+    if (currentConnectionId && candidateIds?.every((id) => id !== currentConnectionId)) {
       return true;
     }
   }
@@ -102,17 +106,24 @@ export function isTerminalMediaFailure({
   credentials,
   target,
   remaining,
+  allowExplicitConnectionSets = false,
 }: {
   status: number;
   provider: string;
   credentials: unknown;
   target: MediaComboFallbackTarget;
   remaining: ResolvedMediaComboFallbackTarget[];
+  /** Opt-in only for proven pre-dispatch failures; require the actual credential identity. */
+  allowExplicitConnectionSets?: boolean;
 }): boolean {
   if (!isTargetLocalMediaStatus(status)) return false;
   return !hasDistinctMediaFallback({
     currentProvider: provider,
-    currentConnectionId: credentialConnectionIdOf(credentials) || target.connectionId || null,
+    currentConnectionId:
+      credentialConnectionIdOf(credentials) ||
+      (allowExplicitConnectionSets ? null : target.connectionId) ||
+      null,
     remaining,
+    allowExplicitConnectionSets,
   });
 }

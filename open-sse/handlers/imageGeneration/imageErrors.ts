@@ -3,6 +3,7 @@
  * (imageGeneration.ts) and its extracted providers.
  */
 import { sanitizeErrorMessage, sanitizeUpstreamDetails } from "../../utils/error.ts";
+import { rememberImageFallbackClassification } from "./fallbackClassification.ts";
 
 function parseJsonOrNull(value: string): unknown | null {
   try {
@@ -15,9 +16,10 @@ function parseJsonOrNull(value: string): unknown | null {
 export function sanitizeImageProviderError(errorText: string): unknown {
   const parsed = parseJsonOrNull(errorText);
   if (parsed !== null) {
-    return sanitizeUpstreamDetails(parsed) || sanitizeErrorMessage(errorText);
+    const sanitized = sanitizeUpstreamDetails(parsed) || sanitizeErrorMessage(errorText);
+    return rememberImageFallbackClassification(parsed, sanitized);
   }
-  return sanitizeErrorMessage(errorText);
+  return rememberImageFallbackClassification(errorText, sanitizeErrorMessage(errorText));
 }
 
 // #8307 — some ChatGPT accounts can run Codex but lack entitlement for the specific
