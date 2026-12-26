@@ -227,12 +227,14 @@ import {
 } from "./reasoningRouting";
 import { resolveAutoRoutingState } from "./autoRouting";
 import {
+  aliasedAutoRouteResolver,
   getChatEndpointMismatch,
   getRedirectComboPolicy,
   getSpecialtyOnlyChatRejection,
   resolveChatCombo,
 } from "./chat/reservedAutoComboRouting.ts";
 import { dispatchWithProviderFailover } from "./chat/providerFailover.ts";
+import { resolveTaskAwareRoute } from "./chat/taskAwareRoute.ts";
 import { getComboFailureLogError } from "./comboFailureLogging";
 import {
   logAdmissionRejection,
@@ -275,10 +277,7 @@ import { rejectIfMeteredBudgetExceeded } from "@/lib/usage/meteredBudgetPolicy";
 import { hasProviderQuotaBypassScope } from "../../shared/constants/apiKeyPolicyScopes";
 import { cloneBoundedForLog } from "@omniroute/open-sse/utils/requestLogger.ts";
 import { handleInternalUsageCommand } from "@/lib/usage/internalUsageCommand";
-import {
-  applyTaskAwareRouting,
-  getTaskRoutingConfig,
-} from "@omniroute/open-sse/services/taskAwareRouter.ts";
+import { getTaskRoutingConfig } from "@omniroute/open-sse/services/taskAwareRouter.ts";
 import {
   hasNativeWebSearchTool,
   resolveWebSearchRouteOverride,
@@ -1190,21 +1189,10 @@ async function handleAdmittedChat(
   // T05 — Task-Aware Smart Routing
   // Detect the semantic task type and optionally route to the optimal model
   let resolvedModelStr = modelStr;
-  let taskRouteInfo: { taskType: string; wasRouted: boolean } | null = null;
   if (getTaskRoutingConfig().enabled) {
     telemetry.startPhase("task-route");
-    const tr = applyTaskAwareRouting(modelStr, body);
-    if (tr.wasRouted) {
-      resolvedModelStr = tr.model;
-      body = { ...body, model: tr.model };
-      log.info(
-        "T05",
-        `Task-Aware: detected="${tr.taskType}" → model override: ${modelStr} → ${tr.model}`
-      );
-    } else if (tr.taskType !== "chat") {
-      log.debug("T05", `Task-Aware: detected="${tr.taskType}" (no override configured)`);
-    }
-    taskRouteInfo = { taskType: tr.taskType, wasRouted: tr.wasRouted };
+    const taskRoute = await resolveTaskAwareRoute(modelStr, body, apiKeyInfo);
+    ({ modelStr: resolvedModelStr, body } = taskRoute);
     telemetry.endPhase();
   }
 
@@ -1249,7 +1237,13 @@ async function handleAdmittedChat(
 
   // Check if model is a combo (has multiple models with fallback)
   telemetry.startPhase("resolve");
-  const comboRouting = await resolveChatCombo(request, apiKeyInfo, autoRouting, reasoningRouting);
+  const comboRouting = await resolveChatCombo(
+    request,
+    apiKeyInfo,
+    autoRouting,
+    reasoningRouting,
+    reqId
+  );
   if (comboRouting instanceof Response) return comboRouting;
   let { combo } = comboRouting;
   if (combo) {
@@ -1943,7 +1937,10 @@ async function handleSingleModelChat(
       (isCombo ? comboModelAddress(modelStr, runtimeOptions.providerId) : modelStr),
     body,
     clientRawRequest?.endpoint,
-    clientRawRequest?.headers
+    clientRawRequest?.headers,
+    isCombo
+      ? null
+      : aliasedAutoRouteResolver(request, apiKeyInfo, modelStr, body, runtimeOptions.correlationId)
   );
   if (resolved.error) return resolved.error;
   const codexRequestTrace = projectCodexRequestTraceMetadata(

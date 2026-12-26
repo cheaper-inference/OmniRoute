@@ -3772,7 +3772,7 @@
       "agent-deck": "Trình điều phối đa tác nhân Agent Deck",
       "5dive": "5dive — hạm đội tác nhân lập trình tự lưu trữ; một hồ sơ xác thực trỏ tất cả về OmniRoute",
       "whycodes": "Tác nhân CLI tự trị WhyCodes với base URL tương thích OpenAI",
-      "mistral-vibe": "Mistral Vibe CLI & đại lý mã hóa Vibe-acp nhà cung cấp tùy chỉnh — thông qua ~/.vibe/config.toml",
+      "mistral-vibe": "Mistral Vibe CLI & tác tử lập trình vibe-acp — nhà cung cấp tùy chỉnh qua ~/.vibe/config.toml",
       "zed": "Trình soạn thảo mã Zed — tác nhân tích hợp sẵn qua nhà cung cấp tương thích OpenAI"
     },
     "guides": {

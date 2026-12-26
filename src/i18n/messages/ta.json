@@ -3772,7 +3772,7 @@
       "agent-deck": "Agent Deck பல-முகவர் ஒருங்கிணைப்பாளர்",
       "5dive": "5dive — சுய-ஹோஸ்ட் செய்யப்பட்ட குறியீட்டு முகவர்களின் கூட்டம்; ஒரு auth சுயவிவரம் அனைத்தையும் OmniRoute-க்கு திருப்புகிறது",
       "whycodes": "OpenAI-இணக்கமான base URL கொண்ட WhyCodes தன்னாட்சி CLI முகவர்",
-      "mistral-vibe": "Mistral Vibe CLI & vibe-acp குறியீட்டு முகவர் — தனிப்பயன் வழங்குநர் ~/ வழியாக.vibe/config.toml",
+      "mistral-vibe": "Mistral Vibe CLI & vibe-acp குறியீட்டு முகவர் — ~/.vibe/config.toml வழியாக தனிப்பயன் வழங்குநர்",
       "zed": "Zed குறியீட்டு எடிட்டர் — OpenAI-இணக்கமான வழங்குநர் மூலம் உள்ளமைந்த முகவர்"
     },
     "guides": {
