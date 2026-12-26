@@ -1149,7 +1149,7 @@ export async function checkConnection(conn: any) {
       const transientNow = new Date().toISOString();
       const updateData = buildTransientRefreshRetryUpdate(conn, transientNow);
       try {
-        await updateProviderConnection(conn.id, updateData);
+        await updateProviderConnection(conn.id, updateData, { keepRefusal: true });
       } catch (dbErr) {
         logWarn(
           `${LOG_PREFIX} ~ ${conn.provider}/${getConnectionLogLabel(conn)} DB write failed after transient error` +
@@ -1165,7 +1165,7 @@ export async function checkConnection(conn: any) {
       const failNow = new Date().toISOString();
       const updateData = buildRefreshFailureUpdate(conn, failNow);
       try {
-        await updateProviderConnection(conn.id, updateData);
+        await updateProviderConnection(conn.id, updateData, { keepRefusal: true });
       } catch (dbErr) {
         logWarn(
           `${LOG_PREFIX} ~ ${conn.provider}/${getConnectionLogLabel(conn)} DB write failed after permanent error` +
@@ -1230,7 +1230,7 @@ export async function checkConnection(conn: any) {
     const errorLabel = failure.code || failure.error;
     const psd = getPsd(conn);
 
-    await updateProviderConnection(conn.id, {
+    const expiredUpdate = {
       lastHealthCheckAt: now,
       testStatus: "expired",
       lastError: isRotatingProvider
@@ -1251,7 +1251,8 @@ export async function checkConnection(conn: any) {
       // artifact — nulling it caused #3679 (the connection reports "No valid refresh
       // token available" and can never recover even after re-activation). Preserve it.
       ...(shouldNullRefreshTokenAfterUnrecoverable(conn.provider) ? { refreshToken: null } : {}),
-    });
+    };
+    await updateProviderConnection(conn.id, expiredUpdate, { keepRefusal: true });
     logError(
       `${LOG_PREFIX} ✗ ${conn.provider}/${getConnectionLogLabel(conn)} — ` +
         `Refresh token is permanently invalid (${errorLabel}). ` +
@@ -1326,7 +1327,7 @@ export async function checkConnection(conn: any) {
     });
   } else {
     const updateData = buildRefreshFailureUpdate(conn, now);
-    await updateProviderConnection(conn.id, updateData);
+    await updateProviderConnection(conn.id, updateData, { keepRefusal: true });
     logWarn(
       `${LOG_PREFIX} ✗ ${conn.provider}/${getConnectionLogLabel(conn)} refresh failed` +
         (conn.testStatus === "expired"

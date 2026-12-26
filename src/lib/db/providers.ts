@@ -1113,7 +1113,7 @@ export type ProviderConnectionUpdateOpts = UpdateOpts & {
    * Connection edits leave this unset, so omitting a setting there still clears it.
    */
   relogin?: boolean;
-  /** Token renewals and late successes: never clear a stored Kimi Coding refusal. */
+  /** Token renewals, even failed ones, and late successes: keep a stored Kimi Coding refusal. */
   keepRefusal?: boolean;
   /**
    * Apply the write only while providerSpecificData still holds this exact

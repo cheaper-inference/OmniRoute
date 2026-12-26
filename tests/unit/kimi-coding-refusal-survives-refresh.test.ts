@@ -13,6 +13,8 @@ delete process.env.JWT_SECRET;
 const core = await import("../../src/lib/db/core.ts");
 const providersDb = await import("../../src/lib/db/providers.ts");
 const { updateProviderCredentials } = await import("../../src/sse/services/tokenRefresh.ts");
+const { getAccessToken, getConnectionRefreshMutexStatus } =
+  await import("../../open-sse/services/tokenRefresh.ts");
 const { clearAccountError } = await import("../../src/sse/services/auth.ts");
 const { checkConnection } = await import("../../src/lib/tokenHealthCheck.ts");
 const { persistOAuthConnection } = await import("../../src/lib/oauth/connectionPersistence.ts");
@@ -144,6 +146,77 @@ test("a refusal that lands during the background refresh stays", async () => {
   assert.equal(row.accessToken, "token-new");
   assertRefused(row);
 });
+
+test("a refusal that lands during a background refresh that fails stays", async () => {
+  const failures: Record<string, () => Response> = {
+    "token server error": () => new Response("unavailable", { status: 503 }),
+    "network failure": () => {
+      throw new TypeError("fetch failed");
+    },
+    "refresh token rejected": () => Response.json({ error: "invalid_grant" }, { status: 400 }),
+  };
+  for (const testStatus of ["active", "expired"]) {
+    for (const [name, fail] of Object.entries(failures)) {
+      const id = await login("kimi-coding", 30_000);
+      await providersDb.updateProviderConnection(id, { testStatus });
+      let renewals = 0;
+      globalThis.fetch = (async () => {
+        renewals += 1;
+        await providersDb.updateProviderConnection(id, REFUSAL);
+        return fail();
+      }) as typeof fetch;
+
+      await checkConnection(await read(id));
+      assert.ok(renewals > 0, `${testStatus}, ${name}: the renewal ran`);
+      const row = await read(id);
+      assert.ok(row.lastHealthCheckAt, `${testStatus}, ${name}: the failure was recorded`);
+      assertRefused(row);
+      await providersDb.deleteProviderConnection(id);
+    }
+  }
+});
+
+test(
+  "a background refresh that shares a renewal already in flight does not lift the refusal",
+  { timeout: 60_000 },
+  async () => {
+    const id = await login("kimi-coding", 30_000);
+    const before = await read(id);
+    let release = () => {};
+    const held = new Promise<void>((resolve) => {
+      release = resolve;
+    });
+    let renewals = 0;
+    globalThis.fetch = (async () => {
+      renewals += 1;
+      await held;
+      return Response.json({
+        access_token: "token-new",
+        refresh_token: "refresh-new",
+        expires_in: 3600,
+      });
+    }) as typeof fetch;
+
+    // The first caller does not save the token, so the write under test is the background one.
+    const first = getAccessToken(
+      "kimi-coding",
+      { connectionId: id, refreshToken: before.refreshToken, accessToken: before.accessToken },
+      null
+    );
+    const background = checkConnection(before);
+    while (!getConnectionRefreshMutexStatus()[id]?.waiters) {
+      await new Promise((resolve) => setImmediate(resolve));
+    }
+    await providersDb.updateProviderConnection(id, REFUSAL);
+    release();
+    await Promise.all([first, background]);
+
+    assert.equal(renewals, 1);
+    const row = await read(id);
+    assert.equal(row.accessToken, "token-new");
+    assertRefused(row);
+  }
+);
 
 test("a late success with an older error does not lift the refusal", async () => {
   const id = await login();
