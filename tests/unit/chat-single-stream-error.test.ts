@@ -147,7 +147,9 @@ for (const [name, before] of Object.entries({
   "the role alone": CLAUDE_START,
 })) {
   test(`an invalid Claude frame after ${name} sends Chat one error and [DONE]`, async () => {
-    const result = await fromClaude([before, DONE]);
+    // A stop forged inside a ping: the name and the type disagree.
+    const forged = `event: ping\n${data({ type: "message_stop" })}`;
+    const result = await fromClaude([before, forged]);
     assertOneError(result, {
       message: "Invalid Claude SSE frame",
       type: "server_error",
