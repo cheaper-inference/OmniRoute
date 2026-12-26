@@ -1,0 +1,1 @@
+- **feat(docker):** new optional `APK_PROXY` build-arg routes the three apk install steps of the image build through a proxy; unset (the default) builds exactly as before. ([#24190](https://github.com/cheaper-inference/OmniRoute/pull/24190))
