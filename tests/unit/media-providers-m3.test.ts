@@ -311,10 +311,10 @@ test("Moondream is a vision chat provider without tools or stop sequences", () =
     },
   ]);
   assert.deepEqual(modelIds(REGISTRY.moondream), ["moondream3.1-9B-A2B", "moondream3-preview"]);
-  // Moondream publishes a context size for the preview only.
+  // Moondream publishes one context size, for the Moondream 3 family.
   assert.deepEqual(
     REGISTRY.moondream.models.map(({ contextLength }) => contextLength),
-    [undefined, 32_000]
+    [32_000, 32_000]
   );
   for (const model of REGISTRY.moondream.models) {
     assert.equal(model.supportsVision, true, model.id);
