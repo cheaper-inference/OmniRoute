@@ -14,6 +14,7 @@ import type { ReasoningRuleDecision } from "@/lib/reasoningRouting/policy";
 import { validateResolvedAutoComboAccess, type ApiKeyMetadata } from "@/shared/utils/apiKeyPolicy";
 import { getComboForModel } from "../../services/model";
 import { logHandlerRejection } from "../admissionRejectionLog";
+import { preferSonnetForClaudeCode } from "../claudeCodeAuto";
 import {
   createVirtualAutoCombo,
   emptyAutoRouteResponse,
@@ -144,6 +145,7 @@ export async function resolveChatCombo(
   const signal = routing.signal ?? request.signal;
   const combo = await createVirtualAutoCombo(autoRouting, storedCombo, apiKeyInfo, signal);
   if (combo instanceof Response) return combo;
+  preferSonnetForClaudeCode(request.headers, autoRouting, combo);
   const rejection = rejectResolvedCombo(request, apiKeyInfo, combo, {
     modelStr,
     policyModel: modelStr,

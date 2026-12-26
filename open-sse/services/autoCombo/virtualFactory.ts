@@ -191,6 +191,8 @@ export type VirtualAutoCombo = AutoComboConfig & {
     routerStrategy: string;
     /** An empty pool stays empty: the active catalog must not fill it. */
     failClosedWhenEmpty?: true;
+    /** Its models get the first two tries; then comes the usual order. */
+    preferFamily?: ModelFamily;
   };
   config: {
     auto: {

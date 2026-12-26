@@ -60,7 +60,7 @@ import { isUpstreamTransportCutMessage } from "@omniroute/open-sse/utils/streamF
 import { isChatGPTSubscriptionSharingQuotaCode } from "@omniroute/open-sse/services/accountFallback/chatgptSubscriptionQuota.ts";
 import { markCredentialRefreshRejected } from "./chat/revokedCredentialFailover";
 import { isCodexNativeResponsesRequest } from "./requestShapeGuards";
-import { resolveClaudeCodeAutoCombo } from "./claudeCodeAuto";
+import { preferSonnetForClaudeCode } from "./claudeCodeAuto";
 import { HTTP_STATUS } from "@omniroute/open-sse/config/constants.ts";
 import { isDecisionsOnlyProvider } from "@omniroute/open-sse/config/decisionsProviders.ts";
 import { getRegistryEntry } from "@omniroute/open-sse/config/providerRegistry.ts";
@@ -182,16 +182,14 @@ export async function resolveModelOrError(
   }
   if (isReservedModel) modelStr = modelStr.toLowerCase();
   if (modelStr === "auto") {
-    const claudeCodeCombo = await resolveClaudeCodeAutoCombo(requestHeaders, key?.id);
-    if (claudeCodeCombo) {
-      return { combo: claudeCodeCombo, provider: "auto", model: "", isVirtualAutoCombo: true };
-    }
     const state = await resolveAutoRoutingState(modelStr);
     if (state.response) return { error: state.response };
     const combo = await createVirtualAutoCombo(state, null, key);
     if (combo instanceof Response) return { error: combo };
-    if (combo?.models?.length)
+    if (combo?.models?.length) {
+      preferSonnetForClaudeCode(requestHeaders, state, combo);
       return { combo, provider: "auto", model: "", isVirtualAutoCombo: true };
+    }
     return {
       error: combo
         ? emptyAutoRouteResponse(modelStr, combo)
