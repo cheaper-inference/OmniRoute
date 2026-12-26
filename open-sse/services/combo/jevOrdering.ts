@@ -17,6 +17,7 @@ import {
   type JevHoldReason,
   type JudgeJevResult,
 } from "./jevStrategy.ts";
+import { extractWebJevState } from "./jevWebCapabilities.ts";
 import { TYPESAFE_MAX_CHOICE_OPTIONS, TYPESAFE_MAX_STATE_CHARS } from "../typesafe/systemOne.ts";
 
 export type JevAskResult =
@@ -123,6 +124,8 @@ export function extractPromptForJevState(body: Record<string, unknown> | null | 
   const fromInput = latestResponsesUserInput(body.input);
   if (fromInput !== null) return fromInput;
   if (typeof body.prompt === "string") return body.prompt;
+  const fromWebEndpoint = extractWebJevState(body);
+  if (fromWebEndpoint !== null) return fromWebEndpoint;
   return "";
 }
 
@@ -149,10 +152,42 @@ function latestResponsesUserInput(input: unknown): string | null {
   return null;
 }
 
+function withRetainedDeclaredFallbacks(
+  candidates: readonly JevCandidate[],
+  judged: JudgeJevResult,
+  answer: JevChoiceAnswer | null
+): JudgeJevResult {
+  if (judged.fellOpen || judged.admitted.length === 0) return judged;
+  const winner = judged.admitted[0];
+  const rest = [...candidates]
+    .filter((candidate) => candidate.id !== winner.id)
+    .sort((a, b) => a.userRank - b.userRank)
+    .map((candidate) => {
+      const prob = answer?.probabilities?.[candidate.id];
+      return {
+        id: candidate.id,
+        userRank: candidate.userRank,
+        verdict: "admitted" as const,
+        probability: typeof prob === "number" && Number.isFinite(prob) ? prob : 0,
+      };
+    });
+  return {
+    admitted: [winner, ...rest],
+    held: [],
+    fellOpen: false,
+    fallbackReason: null,
+  };
+}
+
 export async function orderJevComboTargets<T extends JevOrderableTarget>(
   targets: readonly T[],
   state: string,
-  ports: { sessionPinned: boolean; ask: JevAsk }
+  ports: {
+    sessionPinned: boolean;
+    ask: JevAsk;
+    describeCandidate?: (target: T) => string;
+    retainDeclaredFallbacks?: boolean;
+  }
 ): Promise<JevOrderOutcome<T>> {
   if (ports.sessionPinned || targets.length <= 1) {
     return {
@@ -169,7 +204,7 @@ export async function orderJevComboTargets<T extends JevOrderableTarget>(
   const candidates = targets.map((target, index) => ({
     id: `jev-option-${index + 1}`,
     userRank: index,
-    label: target.label || target.modelStr,
+    label: ports.describeCandidate?.(target) || target.label || target.modelStr,
   }));
   // The excerpt is empty for a search, a page fetch, a rerank or an image with no text. A choice
   // made on it is a blind paid call, and it can hold the targets the operator listed as fallback.
@@ -184,14 +219,12 @@ export async function orderJevComboTargets<T extends JevOrderableTarget>(
     );
   }
   const { answer, missingApiKey } = await requestJevAnswer(candidates, state, ports.ask);
+  const rawJudged = judgeJev(candidates, answer);
+  const judged = ports.retainDeclaredFallbacks
+    ? withRetainedDeclaredFallbacks(candidates, rawJudged, answer)
+    : rawJudged;
 
-  return toOutcome(
-    targets,
-    candidates,
-    judgeJev(candidates, answer),
-    missingApiKey,
-    answer?.confidence ?? null
-  );
+  return toOutcome(targets, candidates, judged, missingApiKey, answer?.confidence ?? null);
 }
 
 function formatAdmittedDetail(

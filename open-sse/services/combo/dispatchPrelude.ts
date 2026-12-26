@@ -1173,6 +1173,7 @@ async function orderRuntimeUnitsForStrategy(
     callerScope: args.relayOptions?.apiKeyId ?? null,
     body,
     comboName: combo.name,
+    capabilityRoute: combo.capabilityRoute,
     config,
     instructions: combo.config?.jevInstructions,
     settings,
