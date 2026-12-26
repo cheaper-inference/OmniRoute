@@ -7,6 +7,7 @@ import { fetchRemoteImage } from "@/shared/network/remoteImageFetch";
 import { getGuardedDispatcher } from "@omniroute/open-sse/utils/connectGuardDispatcher";
 import { getResolvedModelCapabilities, supportsMaxTokens } from "@/lib/modelCapabilities";
 import { getRuntimePorts } from "@/lib/runtime/ports";
+import { getMaxEffortWhenThinkingDisabled } from "@/shared/constants/modelSpecs";
 import { resolveSelfLoopBearer } from "@/shared/middleware/chatBodyAdmission";
 import { ownListenerSelfHopToken, SELF_HOP_HEADER } from "@omniroute/open-sse/utils/selfHop";
 import { getBestVisionModel, getFallbackModels, recordLatency } from "./visionBridgeRouter";
@@ -128,6 +129,15 @@ function lacksDirectKey(model: string, apiKey: string): boolean {
   if (apiKey) return false;
   if (model.startsWith("anthropic/")) return !process.env.ANTHROPIC_API_URL;
   return resolveVisionBridgeBaseUrl(model) === OPENAI_BASE_URL;
+}
+
+/**
+ * True for an Anthropic model that reasons by default and accepts `thinking: disabled`. Reasoning
+ * counts toward `max_tokens` and can leave no room for the description.
+ */
+function canTurnThinkingOff(model: string): boolean {
+  const [provider, id] = model.split("/");
+  return provider === "anthropic" && getMaxEffortWhenThinkingDisabled(id) !== null;
 }
 
 /** True when `baseUrl` is this OmniRoute instance's own loopback listener. */
@@ -813,6 +823,7 @@ async function callVisionModelSingle(
             },
           ],
           max_tokens: 300,
+          ...(canTurnThinkingOff(config.model) ? { thinking: { type: "disabled" } } : {}),
         }),
       });
     } else {
@@ -888,7 +899,10 @@ async function callVisionModelSingle(
         ownListener || supportsMaxTokens(config.model) ? "max_tokens" : "max_completion_tokens";
       // Reasoning counts toward that limit and can leave no room for the description.
       const { supportedThinkingEfforts } = getResolvedModelCapabilities(config.model);
-      const canSkipReasoning = supportedThinkingEfforts?.includes("none");
+      const canSkipReasoning =
+        supportedThinkingEfforts?.includes("none") ||
+        // Our own listener sends `none` to Anthropic as `thinking: disabled`.
+        (ownListener && canTurnThinkingOff(config.model));
 
       response = await fetchImpl(`${baseUrl}/chat/completions`, {
         method: "POST",

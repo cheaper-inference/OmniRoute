@@ -142,6 +142,46 @@ test("with only Anthropic connected, Haiku describes the image", async () => {
   assert.equal(description, "a green square");
 });
 
+test("a Claude model that reasons by default is asked to describe without reasoning", async () => {
+  // Reasoning counts toward the 300 tokens of the answer. Haiku 5.5 could use all of them and
+  // return no text, and the bridge then paid Haiku 4.5, ten times the price, for a second call.
+  const bodyFor = async (model: string) => {
+    let body: Record<string, unknown> = {};
+    const fetchImpl = (async (url: string | URL | Request, init?: RequestInit) => {
+      body = JSON.parse(String(init?.body));
+      return String(url).endsWith("/v1/messages")
+        ? Response.json({ content: [{ type: "text", text: "a green square" }] })
+        : Response.json({ choices: [{ message: { content: "a green square" } }] });
+    }) as typeof fetch;
+    await callVisionModel(IMAGE, {
+      model,
+      prompt: "Describe this image",
+      timeoutMs: 5000,
+      maxImages: 1,
+      fetchImpl,
+    });
+    return { thinking: body.thinking, effort: body.reasoning_effort };
+  };
+  // Haiku 4.5 does not reason unless asked, and Opus 5.5 refuses to have its reasoning turned off.
+  const untouched = [OTHER_HAIKU, "anthropic/claude-opus-5-5"];
+
+  await seedConnections("anthropic");
+  assert.deepEqual(await bodyFor(HAIKU), { thinking: undefined, effort: "none" });
+  for (const model of untouched) {
+    assert.deepEqual(await bodyFor(model), { thinking: undefined, effort: undefined }, model);
+  }
+
+  process.env.ANTHROPIC_API_KEY = "stub-env-anthropic";
+  try {
+    assert.deepEqual(await bodyFor(HAIKU), { thinking: { type: "disabled" }, effort: undefined });
+    for (const model of untouched) {
+      assert.deepEqual(await bodyFor(model), { thinking: undefined, effort: undefined }, model);
+    }
+  } finally {
+    delete process.env.ANTHROPIC_API_KEY;
+  }
+});
+
 test("after gpt-6-luna fails, the other cheap OpenAI model is tried and it stops there", async () => {
   await seedConnections("openai", "gemini");
   const { called, description } = await describeWith(LUNA, () => true);
