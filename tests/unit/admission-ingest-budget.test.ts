@@ -6,6 +6,7 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import {
   computeIngestByteBudget,
+  resolveIngestByteBudget,
   MIN_INGEST_BUDGET_BYTES,
   MAX_INGEST_BUDGET_BYTES,
   INGEST_HEAP_FRACTION,
@@ -120,4 +121,10 @@ test("a non-finite heap limit input falls back to the floor input rather than th
   });
   assert.ok(Number.isFinite(budget.bytes));
   assert.equal(budget.bytes, MIN_INGEST_BUDGET_BYTES);
+});
+
+test("the process keeps its first resolved ingest budget across later overrides", () => {
+  const first = resolveIngestByteBudget(64 * MiB);
+  assert.equal(first.bytes, 64 * MiB);
+  assert.strictEqual(resolveIngestByteBudget(128 * MiB), first);
 });
