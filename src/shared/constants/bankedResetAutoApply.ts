@@ -52,8 +52,10 @@ export interface BankedResetAutoApplySettings {
   weeklyResetGuardHours: number;
   /** Skip a 5-hour reset when the weekly window has less than this % left. */
   weeklyFloorPercent: number;
-  /** A credit expiring within this many hours may be redeemed without a wall… */
+  /** A credit expiring within this many hours… */
   expiringCreditHours: number;
+  /** …plus this many minutes (whole-minute precision for the same expiring-credit window)… */
+  expiringCreditMinutes: number;
   /** …only when the account has used at least this % of its busiest known window. */
   expiringCreditMinUsedPercent: number;
   /** last-resort: another account "has headroom" with at least this % left in both windows. */
@@ -77,6 +79,7 @@ export function createBankedResetAutoApplyDefaults(): BankedResetAutoApplySettin
     weeklyResetGuardHours: 12,
     weeklyFloorPercent: 10,
     expiringCreditHours: 24,
+    expiringCreditMinutes: 0,
     expiringCreditMinUsedPercent: 50,
     poolHeadroomPercent: 10,
     maxPerAccountPerDay: 1,
