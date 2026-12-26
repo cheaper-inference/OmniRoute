@@ -2,6 +2,7 @@ import assert from "node:assert/strict";
 import test, { type TestContext } from "node:test";
 
 import { contextdevFetch } from "../../open-sse/executors/contextdev-fetch.ts";
+import { remainingWaitMs } from "../../open-sse/handlers/search/keylessBackoff.ts";
 import { handleWebFetch } from "../../open-sse/handlers/webFetch.ts";
 import {
   PROXY_FETCH_NO_REPLAY,
@@ -210,4 +211,42 @@ test("Context.dev maps timeouts to 504 and suppresses network error details", as
   const result = await contextdevFetch(options);
   assert.equal(result.status, 504);
   assert.ok(result.error && !result.error.includes(key));
+});
+
+test("keyless page reads stop for the time the daily limit states and keyed ones go on", async (t) => {
+  // A past day, so the wait this test leaves is over for any other test.
+  t.mock.timers.enable({ apis: ["Date"], now: Date.UTC(2026, 0, 1, 18) });
+  const limited = { error_code: "KEYLESS_LIMIT_REACHED", retry_after_seconds: 7200, detail: key };
+  const fetch = t.mock.method(globalThis, "fetch", async (_url: string, init: RequestInit) =>
+    new Headers(init.headers).has("authorization")
+      ? Response.json({ markdown: output("# Intro") })
+      : Response.json(limited, { status: 429 })
+  );
+  const first = await contextdevFetch(options);
+  assert.equal(first.status, 429);
+  assert.ok(first.error && !first.error.includes(key));
+  const held = await contextdevFetch(options);
+  assert.equal(held.status, 429);
+  assert.match(held.error ?? "", /retry in 7200 s/);
+  assert.equal(fetch.mock.callCount(), 1);
+  // The quota is the same one the search spends.
+  assert.equal(remainingWaitMs("contextdev-search"), 7_200_000);
+
+  assert.equal((await contextdevFetch({ ...options, credentials })).success, true);
+  assert.equal(fetch.mock.callCount(), 2);
+
+  t.mock.timers.setTime(Date.UTC(2026, 0, 1, 20));
+  await contextdevFetch(options);
+  assert.equal(fetch.mock.callCount(), 3);
+});
+
+test("a temporary keyless limit waits for Retry-After and a refused key starts no wait", async (t) => {
+  t.mock.timers.enable({ apis: ["Date"], now: Date.UTC(2026, 0, 3, 18) });
+  t.mock.method(globalThis, "fetch", async () =>
+    Response.json({ error_code: "RATE_LIMITED" }, { status: 429, headers: { "Retry-After": "30" } })
+  );
+  assert.equal((await contextdevFetch({ ...options, credentials })).status, 429);
+  assert.equal(remainingWaitMs("contextdev-search"), 0);
+  assert.equal((await contextdevFetch(options)).status, 429);
+  assert.equal(remainingWaitMs("contextdev-search"), 30_000);
 });

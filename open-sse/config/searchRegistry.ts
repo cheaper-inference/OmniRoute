@@ -59,8 +59,8 @@ export interface SearchProviderConfig {
   primaryWhenConfigured?: boolean;
   disabled?: boolean;
   /**
-   * After a 429 or 503, stop calling this provider until its `Retry-After` passes. For keyless
-   * providers, which have no connection to cool down (see handlers/search/keylessBackoff.ts).
+   * After a 429 or 503, stop calling this provider until its `Retry-After` passes. Only for calls
+   * without a key, which have no connection to cool down (see handlers/search/keylessBackoff.ts).
    */
   honorRetryAfter?: boolean;
   /**
@@ -562,8 +562,10 @@ export const SEARCH_PROVIDERS: Record<string, SearchProviderConfig> = {
     method: "POST",
     authType: "none",
     authHeader: "bearer",
+    // Free without a key. With one, contextdevSearch.ts prices the credits each answer reports.
     costPerQuery: 0,
     freeMonthlyQuota: 0,
+    checkedAt: "2026-12-26",
     searchTypes: ["web", "news"],
     defaultMaxResults: 5,
     maxMaxResults: 100,
@@ -571,6 +573,7 @@ export const SEARCH_PROVIDERS: Record<string, SearchProviderConfig> = {
     cacheTTLMs: 5 * 60 * 1000,
     explicitOnly: true,
     fixedBaseUrl: true,
+    honorRetryAfter: true,
   },
 
   // Keenable (https://keenable.ai): keyless by default through /v1/search/public

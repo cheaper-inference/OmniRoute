@@ -13,7 +13,7 @@ import { sanitizeErrorMessage } from "../../utils/error.ts";
 import { readResponseTextWithinCap } from "../../utils/responseBodyCap.ts";
 import { formatSearchProviderFailure } from "./providerFailure.ts";
 import { envelopeErrorStatus, SearchEnvelopeError } from "./envelopeError.ts";
-import { noteRateLimit, remainingWaitMs } from "./keylessBackoff.ts";
+import { noteKeylessRefusal, remainingWaitMs } from "./keylessBackoff.ts";
 import { requestedResults } from "./organicResults.ts";
 import { validSearchResultUrl } from "./resultFilters.ts";
 import { fetchWithCheckedRedirects, isRegistryEndpoint } from "./redirectGuard.ts";
@@ -281,12 +281,17 @@ const KEYLESS_WAIT_STATUSES: ReadonlySet<number> = new Set([
   HTTP_STATUS.SERVICE_UNAVAILABLE,
 ]);
 
+/** A request that carries a key neither starts nor obeys the provider's keyless wait. */
+function usesKeylessWait({ config, init }: ExecuteProviderFetchParams): boolean {
+  return config.honorRetryAfter === true && !new Headers(init.headers).has("authorization");
+}
+
 /** Runs one provider call, unless the provider asked to be left alone for a while. */
 export async function executeProviderFetch(
   params: ExecuteProviderFetchParams
 ): Promise<ProviderFetchResult> {
   const { config, timer } = params;
-  const waitMs = config.honorRetryAfter ? remainingWaitMs(config.id) : 0;
+  const waitMs = usesKeylessWait(params) ? remainingWaitMs(config.id) : 0;
   if (waitMs <= 0) return callProvider(params);
   clearTimeout(timer);
   return {
@@ -350,8 +355,8 @@ async function callProvider(p: ExecuteProviderFetchParams): Promise<ProviderFetc
       if (log) {
         log.error("SEARCH", `${config.id} error ${response.status}: ${errorText.slice(0, 200)}`);
       }
-      if (config.honorRetryAfter && KEYLESS_WAIT_STATUSES.has(response.status)) {
-        noteRateLimit(config.id, response.headers.get("Retry-After"));
+      if (usesKeylessWait(p) && KEYLESS_WAIT_STATUSES.has(response.status)) {
+        noteKeylessRefusal(config.id, response.headers.get("Retry-After"), errorText);
       }
       await coolDownSearchConnection(config.id, connectionId, response.status, errorText);
       if (costTrusted) {

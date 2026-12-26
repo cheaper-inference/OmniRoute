@@ -1,6 +1,7 @@
 import { parse, type DefaultTreeAdapterMap } from "parse5";
 import { z } from "zod";
 
+import { noteKeylessRefusal, remainingWaitMs } from "../handlers/search/keylessBackoff.ts";
 import type { WebFetchCredentials, WebFetchFormat, WebFetchResult } from "../handlers/webFetch.ts";
 import { buildErrorBody } from "../utils/error.ts";
 import {
@@ -10,6 +11,7 @@ import {
 import { parseAndValidatePublicUrl } from "../utils/remoteMediaFetch.ts";
 import { readResponseTextWithinCap } from "../utils/responseBodyCap.ts";
 
+const PROVIDER_ID = "contextdev-search";
 const ENDPOINT = "https://api.context.dev/v1/web/scrape";
 const MAX_BODY_BYTES = 4 * 1024 * 1024;
 const MAX_CHARACTERS = 100_000;
@@ -154,11 +156,34 @@ function validateFetch(
   return null;
 }
 
+// Without a key, searches and page reads spend one daily quota, so they share one wait.
+function keylessWait(): WebFetchResult | null {
+  const waitMs = remainingWaitMs(PROVIDER_ID);
+  if (waitMs <= 0) return null;
+  return fail(
+    429,
+    `Context.dev is rate limited without a key; retry in ${Math.ceil(waitMs / 1000)} s`
+  );
+}
+
+async function refusal(response: Response, key: string | undefined, signal: AbortSignal) {
+  if (!key && response.status === 429) {
+    const body = await readResponseTextWithinCap(response, MAX_BODY_BYTES, signal).catch(() => "");
+    noteKeylessRefusal(PROVIDER_ID, response.headers.get("Retry-After"), body);
+  } else {
+    void response.body?.cancel().catch(() => {});
+  }
+  return fail(
+    response.status >= 400 ? response.status : 502,
+    `Context.dev scrape returned HTTP ${response.status}`
+  );
+}
+
 export async function contextdevFetch(options: ContextdevFetchOptions): Promise<WebFetchResult> {
   const { url, format, credentials, waitForSelector } = options;
   const key = credentials.apiKey?.trim();
-  const invalid = validateFetch(options, key);
-  if (invalid) return invalid;
+  const refused = validateFetch(options, key) ?? (key ? null : keylessWait());
+  if (refused) return refused;
 
   const signal = AbortSignal.timeout(60_000);
   const init: FetchWithDispatcherOptions = {
@@ -178,13 +203,7 @@ export async function contextdevFetch(options: ContextdevFetchOptions): Promise<
   };
   try {
     const response = await fetch(ENDPOINT, init);
-    if (!response.ok) {
-      void response.body?.cancel().catch(() => {});
-      return fail(
-        response.status >= 400 ? response.status : 502,
-        `Context.dev scrape returned HTTP ${response.status}`
-      );
-    }
+    if (!response.ok) return await refusal(response, key, signal);
     const body = await readResponseTextWithinCap(response, MAX_BODY_BYTES, signal);
     return normalizeFetch(JSON.parse(body), options);
   } catch {

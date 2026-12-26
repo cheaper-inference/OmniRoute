@@ -46,8 +46,19 @@ function domainFilters(domainFilter: string[] = []) {
   return { includeDomains, excludeDomains };
 }
 
-function searchIndex({ searchType, country, language, timeRange, domainFilter }: Params) {
+/** News takes one of these filters, with up to 3 values. https://docs.context.dev/search/filters.md */
+function validateNewsFilters(includeDomains: string[], { country, language }: Params) {
+  const filters = [includeDomains.length > 0, Boolean(country), Boolean(language)];
+  if (filters.filter(Boolean).length > 1)
+    throw new Error("Context.dev news accepts only one of included domains, country or language");
+  if (includeDomains.length > 3)
+    throw new Error("Context.dev news accepts at most 3 included domains");
+}
+
+function searchIndex(params: Params) {
+  const { searchType, country, language, timeRange, domainFilter } = params;
   const { includeDomains, excludeDomains } = domainFilters(domainFilter);
+  if (searchType === "news") validateNewsFilters(includeDomains, params);
   const from =
     timeRange === "hour"
       ? new Date(Date.now() - 3_600_000).toISOString()
@@ -110,6 +121,19 @@ function parseResult(raw: unknown) {
   };
 }
 
+// https://www.context.dev/pricing: $2 per 1,000 credits, pay as you go. A monthly plan pays less.
+const CREDIT_USD = 0.002;
+const usageSchema = z.object({
+  key_metadata: z.object({ credits_consumed: z.number().min(0) }),
+});
+
+/** Cost of the credits the answer reports; undefined without a key, when nothing is billed. */
+function creditsCostUsd(data: unknown): number | undefined {
+  const usage = usageSchema.safeParse(data);
+  if (!usage.success) return undefined;
+  return Math.round(usage.data.key_metadata.credits_consumed * CREDIT_USD * 1e6) / 1e6;
+}
+
 export function normalizeContextdevSearchResponse(
   data: unknown,
   makeResult: MakeResult,
@@ -126,5 +150,5 @@ export function normalizeContextdevSearchResponse(
       results.push(makeResult("contextdev-search", item, results.length, now));
     }
   }
-  return { results, totalResults: null };
+  return { results, totalResults: null, reportedCostUsd: creditsCostUsd(data) };
 }

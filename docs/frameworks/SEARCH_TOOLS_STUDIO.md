@@ -134,12 +134,18 @@ the second example with its `url` and inspect `content` and `metadata`.
 To use a key, add a Context.dev connection under **Search Providers** in
 `/dashboard/providers`. [Get a key](https://www.context.dev/dashboard/api-keys)
 and keep it on the gateway. Validation runs a one-result search. Keyed requests can
-consume credits, including validation. The gateway's zero cost estimate does not
-track the upstream credit balance.
+consume credits, including validation. For a keyed search, the gateway records the
+credits Context.dev reports at the pay-as-you-go price of $2 per 1,000, an estimate
+for other plans. Page reads are recorded without a price.
+
+Without a key, searches and page reads share one daily quota, meant for trying the
+service. When it runs out, OmniRoute answers keyless requests with HTTP 429 and does not
+call Context.dev again until 00:00 UTC. Requests with a key are not held back.
 
 Search also accepts the alias `contextdev`. Use queries of up to 500 characters,
 `language`, `time_range`, and `filters.include_domains` or `filters.exclude_domains`.
-News supports `country` and filters excluded hosts locally. Numeric offsets are
+News accepts only one of up to 3 included domains, `country` or `language`, and
+answers HTTP 400 to a combination. It filters excluded hosts locally. Numeric offsets are
 unsupported. To read a whole page, use the fetch route with depth 0. It caps text
 at 100,000 characters and upstream responses at 4 MiB. The `links` format returns
 deduplicated URLs in `links`. A screenshot is a data URL in `screenshot_url`.

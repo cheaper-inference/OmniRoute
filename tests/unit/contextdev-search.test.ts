@@ -80,6 +80,34 @@ test("Context.dev rejects unsupported inputs before dispatch", () => {
     assert.throws(() => build(config, { ...base, ...extra }), /Context.dev/);
 });
 
+test("Context.dev news sends one filter and refuses the combinations the service rejects", () => {
+  const news = { ...base, searchType: "news", token: "example-key" };
+  const domains = ["a.example", "b.example", "c.example"];
+  const accepted: [object, object][] = [
+    [{ country: "BR" }, { countries: ["br"] }],
+    [{ language: "pt-BR" }, { languages: ["pt"] }],
+    [{ domainFilter: domains }, { includeDomains: domains }],
+    [{ country: "BR", domainFilter: ["-shop.example.org"] }, { countries: ["br"] }],
+  ];
+  for (const [filter, sent] of accepted) {
+    const { init } = build(config, { ...news, ...filter });
+    assert.deepEqual(JSON.parse(init.body).index, { id: "news", ...sent });
+  }
+  for (const filter of [
+    { country: "BR", language: "pt" },
+    { country: "BR", domainFilter: ["a.example"] },
+    { language: "pt", domainFilter: ["a.example"] },
+  ])
+    assert.throws(() => build(config, { ...news, ...filter }), /news accepts only one of/);
+  assert.throws(
+    () => build(config, { ...news, domainFilter: [...domains, "d.example"] }),
+    /news accepts at most 3 included domains/
+  );
+  // The web index takes the same filters together.
+  const web = build(config, { ...base, language: "pt", domainFilter: [...domains, "d.example"] });
+  assert.equal(JSON.parse(web.init.body).index.includeDomains.length, 4);
+});
+
 test("search key validator uses the native endpoint", () => {
   const { url, init } = SEARCH_VALIDATOR_CONFIGS[provider]("example-key");
   assert.equal(url, endpoint);
@@ -169,4 +197,61 @@ test("malformed responses are not successful empty searches", async (t) => {
   const result = await handleSearch({ ...base, provider, credentials: {}, log: null });
   assert.equal(result.success, false);
   assert.doesNotMatch(result.error ?? "", /upstream detail/);
+});
+
+test("a spent daily quota stops keyless searches until 00:00 UTC and never holds a key", async (t) => {
+  // A past day, so the wait this test leaves is over for any other test.
+  t.mock.timers.enable({ apis: ["Date"], now: Date.UTC(2026, 0, 1, 18) });
+  const limited = { error_code: "KEYLESS_LIMIT_REACHED", should_retry: false };
+  const stub = t.mock.method(globalThis, "fetch", async (_url: string, init: RequestInit) =>
+    new Headers(init.headers).has("authorization")
+      ? Response.json({ results: [] })
+      : Response.json(limited, { status: 429 })
+  );
+  const search = (credentials: { apiKey?: string } = {}) =>
+    handleSearch({ ...base, provider, credentials, log: null });
+
+  assert.equal((await search()).status, 429);
+  const held = await search();
+  assert.equal(held.status, 429);
+  assert.match(held.error ?? "", /retry in 21600 s/);
+  assert.equal(stub.mock.callCount(), 1);
+  assert.equal((await search({ apiKey: "example-key" })).success, true);
+  assert.equal(stub.mock.callCount(), 2);
+
+  t.mock.timers.setTime(Date.UTC(2026, 0, 2));
+  await search();
+  assert.equal(stub.mock.callCount(), 3);
+});
+
+test("a refused key does not hold keyless searches", async (t) => {
+  t.mock.timers.enable({ apis: ["Date"], now: Date.UTC(2026, 0, 3, 18) });
+  const stub = t.mock.method(globalThis, "fetch", async (_url: string, init: RequestInit) =>
+    new Headers(init.headers).has("authorization")
+      ? new Response("slow down", { status: 429, headers: { "Retry-After": "60" } })
+      : Response.json({ results: [] })
+  );
+  const search = (credentials: { apiKey?: string }) =>
+    handleSearch({ ...base, provider, credentials, log: null });
+  assert.equal((await search({ apiKey: "example-key" })).status, 429);
+  assert.equal((await search({})).success, true);
+  assert.equal(stub.mock.callCount(), 2);
+});
+
+test("a keyed search costs the credits the answer reports and a keyless one costs nothing", async (t) => {
+  const cost = async (answer: object, credentials: { apiKey?: string }) => {
+    const stub = t.mock.method(globalThis, "fetch", async () =>
+      Response.json({ results: [], ...answer })
+    );
+    const result = await handleSearch({ ...base, provider, credentials, log: null });
+    stub.mock.restore();
+    return result.data?.usage.search_cost_usd;
+  };
+  const key = { apiKey: "example-key" };
+  const credits = (credits_consumed: unknown) => ({ key_metadata: { credits_consumed } });
+  assert.equal(await cost(credits(3), key), 0.006);
+  assert.equal(await cost(credits(10), key), 0.02);
+  assert.equal(await cost(credits(0), key), 0);
+  assert.equal(await cost(credits("3"), key), 0);
+  assert.equal(await cost({}, {}), 0);
 });
