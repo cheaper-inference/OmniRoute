@@ -196,6 +196,10 @@ export const ALWAYS_PROTECTED_API_PATHS: ReadonlyArray<string> = [
   "/api/skills/marketplace/install",
   "/api/skills/skillssh/install",
   "/api/providers/health-autopilot/actions",
+  // Holding or releasing a whole origin disables every account behind that server, and
+  // under requireLogin=false the shared helper alone would leave it anonymous. Same tier
+  // as the single-connection autopilot action above.
+  "/api/providers/quarantine",
   // Enabling daily check-in authorizes background writes to connected provider accounts.
   "/api/settings/checkin",
   "/api/settings/database",

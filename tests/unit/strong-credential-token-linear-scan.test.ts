@@ -2,6 +2,7 @@ import { describe, it } from "node:test";
 import assert from "node:assert/strict";
 
 import {
+  containsStandaloneCredentialToken,
   containsStrongCredentialToken,
   redactSensitiveErrorText,
 } from "../../open-sse/utils/errorSanitization.ts";
@@ -23,6 +24,17 @@ describe("strong credential token scan", () => {
 
     assert.equal(found, false);
     assert.ok(ms < 500, `scan took ${ms.toFixed(1)}ms for a 200k alphanumeric run`);
+  });
+
+  it("containsStandaloneCredentialToken_SkipsTheGluedFormAndKeepsTheRest", () => {
+    // The glued form exists for free text; an identifier ending in "sk-" is a name.
+    assert.equal(containsStandaloneCredentialToken("projsk-AbCdEfGhIjKl"), false);
+    assert.equal(containsStandaloneCredentialToken("multitask-runner-2026"), false);
+    assert.equal(containsStandaloneCredentialToken("glpat-ABCDEFGHIJKLMNOPQRST"), true);
+    assert.equal(containsStandaloneCredentialToken("github_pat_0123456789abcdefghij"), true);
+    assert.equal(containsStandaloneCredentialToken("sk_live_0123456789abcdef"), true);
+    // The free-text recogniser keeps the glued behaviour unchanged.
+    assert.equal(containsStrongCredentialToken("projsk-AbCdEfGhIjKl"), true);
   });
 
   it("containsStrongCredentialToken_KeyGluedToAlphanumericPrefix_IsDetected", () => {

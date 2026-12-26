@@ -14,19 +14,40 @@ const MAX_SECURITY_ESCAPE_LAYERS = 3;
 // generateSystemApiKeySecret encodes 32 random bytes as 43 unpadded base64url characters.
 const SYSTEM_API_KEY_TOKEN_SOURCE = "(?<![A-Za-z0-9_])osk_[A-Za-z0-9_-]{43}(?![A-Za-z0-9_-])";
 const SYSTEM_API_KEY_TOKEN_GLOBAL = new RegExp(SYSTEM_API_KEY_TOKEN_SOURCE, "gi");
+// The glued form catches a prefixed key inside free text ("projsk-AbCd..."), and it
+// also matches ordinary names that happen to end in "sk-" ("multitask-runner-2026").
+// Free text can afford that trade; a caller inspecting a single identifier cannot,
+// so both lists are built from the same alternatives and differ only by that form.
+const STANDALONE_CREDENTIAL_ALTERNATIVES = [
+  SYSTEM_API_KEY_TOKEN_SOURCE,
+  "eyJ[A-Za-z0-9_-]{5,}\\.[A-Za-z0-9_-]{8,}\\.[A-Za-z0-9_-]{8,}",
+  "github_pat_[A-Za-z0-9_]{20,}",
+  "ghp_[A-Za-z0-9]{20,}",
+  "glpat-[A-Za-z0-9_-]{20,}",
+  "xox[a-z]-[A-Za-z0-9-]{10,}",
+  "(?:AKIA|ASIA)[A-Z0-9]{16}",
+  "(?<![A-Za-z0-9])oma_live_[A-Za-z0-9_-]{20,}",
+  "(?<![A-Za-z0-9])sk[-_][A-Za-z0-9._~+/=-]{8,}",
+];
+const GLUED_CREDENTIAL_TOKEN_SOURCE =
+  "(?<![A-Za-z0-9])[A-Za-z0-9]{3,}sk[-_][A-Za-z0-9._~+/=-]{8,}";
+const STANDALONE_CREDENTIAL_TOKEN_SOURCE = `(?:${STANDALONE_CREDENTIAL_ALTERNATIVES.join("|")})`;
 const STRONG_CREDENTIAL_TOKEN_SOURCE =
-  `(?:${SYSTEM_API_KEY_TOKEN_SOURCE}|` +
-  "eyJ[A-Za-z0-9_-]{5,}\\.[A-Za-z0-9_-]{8,}\\.[A-Za-z0-9_-]{8,}|" +
-  "github_pat_[A-Za-z0-9_]{20,}|ghp_[A-Za-z0-9]{20,}|glpat-[A-Za-z0-9_-]{20,}|" +
-  "xox[a-z]-[A-Za-z0-9-]{10,}|(?:AKIA|ASIA)[A-Z0-9]{16}|" +
-  "(?<![A-Za-z0-9])oma_live_[A-Za-z0-9_-]{20,}|" +
-  "(?<![A-Za-z0-9])sk[-_][A-Za-z0-9._~+/=-]{8,}|" +
-  "(?<![A-Za-z0-9])[A-Za-z0-9]{3,}sk[-_][A-Za-z0-9._~+/=-]{8,})";
+  `(?:${[...STANDALONE_CREDENTIAL_ALTERNATIVES, GLUED_CREDENTIAL_TOKEN_SOURCE].join("|")})`;
 const STRONG_CREDENTIAL_TOKEN = new RegExp(STRONG_CREDENTIAL_TOKEN_SOURCE, "i");
 const STRONG_CREDENTIAL_TOKEN_GLOBAL = new RegExp(STRONG_CREDENTIAL_TOKEN_SOURCE, "gi");
+const STANDALONE_CREDENTIAL_TOKEN = new RegExp(STANDALONE_CREDENTIAL_TOKEN_SOURCE, "i");
 
 export function containsStrongCredentialToken(value: string): boolean {
   return STRONG_CREDENTIAL_TOKEN.test(value);
+}
+
+/**
+ * Same recognizer without the glued key/value form. Use it on a single identifier:
+ * free text may contain "...sk-..." by accident, an id is not a key because of a suffix.
+ */
+export function containsStandaloneCredentialToken(value: string): boolean {
+  return STANDALONE_CREDENTIAL_TOKEN.test(value);
 }
 
 const CREDENTIAL_LABELS = [

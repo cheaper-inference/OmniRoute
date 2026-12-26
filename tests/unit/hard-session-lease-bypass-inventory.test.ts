@@ -360,7 +360,10 @@ const EXPECTED: Record<InventoryKind, Record<string, number>> = {
     // guard. Class B: FREE lease-capable connections remain usable; ACTIVE leases
     // block the fresh lookup and every physical dispatch (behavioral runner/service tests).
     "src/lib/modelValidation/runner.ts": 1,
-    "src/lib/monitoring/providerHealthAutopilot.ts": 1,
+    // The health autopilot re-reads one row by id when a write reports nothing, to tell
+    // a refused write from a deleted connection. State lookup after the caller named
+    // the connection; it neither selects nor dispatches (class C).
+    "src/lib/monitoring/providerHealthAutopilot.ts": 2,
     "src/lib/monitoring/providerHealthMatrix.ts": 1,
     "src/lib/oauth/connectionPersistence.ts": 1,
     "src/lib/oauth/services/persistCursorConnection.ts": 1,
