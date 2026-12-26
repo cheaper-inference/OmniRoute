@@ -140,6 +140,7 @@ import {
 import { isEmptyStreamSiblingRecoveryEnabled } from "../streamRecovery.ts";
 import { waitForCooldownAwareRetry } from "../../../src/sse/services/cooldownAwareRetry.ts";
 import { isVertexSharedCapacityResponse } from "../vertexSharedCapacity.ts";
+import { currentAttemptConfirmedOverload } from "../../utils/confirmedOverloadFallback.ts";
 
 /**
  * Executes an admitted target with configured retries and response validation. Returns a
@@ -866,6 +867,20 @@ export async function executeTargetAttempt(
       }
 
       return { ok: true, response: result };
+    }
+
+    // Let the opt-in caller decide whether to try its second target, without
+    // applying shared connection cooldowns or rewriting the 503 verdict.
+    if (result.status === 503 && currentAttemptConfirmedOverload()) {
+      recordComboRequest(deps.combo.name, modelStr, {
+        success: false,
+        latencyMs: Date.now() - deps.startTime,
+        fallbackCount: state.fallbackCount,
+        strategy: deps.strategy,
+        target: toRecordedTarget(target),
+      });
+      state.recordedAttempts++;
+      return { ok: false, response: result };
     }
 
     const failure = await readAttemptFailure(result, { log: deps.log, modelStr });
