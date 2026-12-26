@@ -3838,7 +3838,7 @@
         "steps": {
           "1": {
             "title": "Namestite OpenCode",
-            "desc": "Namestitev prek npm: npm install -g @opencode/cli@najnovejše"
+            "desc": "Namestitev prek npm: npm install -g @opencode/cli@latest"
           },
           "2": {
             "title": "Ključ API"
@@ -3915,7 +3915,7 @@
         "steps": {
           "1": {
             "title": "Namestite Crush",
-            "desc": "brew namestite charmbracelet/tap/crush ali npm namestite -g @charmland/crush"
+            "desc": "brew install charmbracelet/tap/crush ali npm install -g @charmland/crush"
           },
           "2": {
             "title": "ključ API",
@@ -3927,7 +3927,7 @@
           },
           "4": {
             "title": "Pišite ponudniku",
-            "desc": "Zaženite omniroute setup-crush. ~/ doda openai-compat ponudnika z imenom omniroute.config/crush/crush.json in obdrži preostanek datoteke. Nato začnite simpatijo in izberite model OmniRoute."
+            "desc": "Zaženite omniroute setup-crush. V ~/.config/crush/crush.json doda openai-compat ponudnika z imenom omniroute in obdrži preostanek datoteke. Nato zaženite crush in izberite model OmniRoute."
           }
         },
         "notes": {
@@ -8020,7 +8020,7 @@
       "codex": "Povežite OpenAI Codex z obstoječim postopkom OAuth.",
       "qwen": "Povežite Qwen Code z obstoječim postopkom OAuth.",
       "github-models": "Ustvarite GitHub PAT z obsegom »models: read« na github.com/settings/tokens",
-      "mistral-vibe": "Povežite Mistral Vibe CLI prek brskalnika PKCE prijava, uvozite svoj lokalni ~/. ključ vibe/.env ali prilepite ključ API Vibe.",
+      "mistral-vibe": "Povežite Mistral Vibe CLI s prijavo PKCE v brskalniku, uvozite svoj lokalni ključ ~/.vibe/.env ali prilepite ključ Vibe API.",
       "opencode-server": "Route requests through the opencode CLI local server, which uses your opencode account and free models."
     },
     "passthroughModelsDescription": "{provider} sprejema izvorne ID-je modelov ponudnika. Uvozite jih iz /models ali dodajte ID-je po meri za usmerjanje.",
@@ -12741,7 +12741,7 @@
     "privacySection7Title": "7. Vaše pravice",
     "privacySection7TextStart": "Ker so vsi podatki shranjeni lokalno, imate popoln nadzor. Svoje podatke lahko kadar koli izbrišete tako, da odstranite imenik",
     "privacySection7TextEnd": "ali uporabite funkcije za varnostno kopiranje in obnovitev zbirke podatkov na nadzorni plošči.",
-    "privacyRadarStarForget": "Izklop Radarja ali zagon <code>omniroute radar zvezda --forget</code> izbriše uporabniško ime, izkaznico in avtorizacijo GitHub iz vašega računalnika. Če želite preklicati avtorizacijo tudi na GitHub, jo odstranite v nastavitvah GitHub v razdelku Aplikacije.",
+    "privacyRadarStarForget": "Izklop Radarja ali zagon <code>omniroute radar star --forget</code> izbriše uporabniško ime, izkaznico in avtorizacijo GitHub iz vašega računalnika. Če želite preklicati avtorizacijo tudi na GitHub, jo odstranite v nastavitvah GitHub v razdelku Aplikacije.",
     "termsSection1Title": "1. Pregled",
     "termsSection1Text": "OmniRoute je lokalno usmerjen posredniški usmerjevalnik zahtev API za umetno inteligenco, ki v celoti deluje v vašem računalniku. Zahteve usmerja k več ponudnikom umetne inteligence ter omogoča uravnoteženje obremenitve, preklop ob napaki in spremljanje uporabe.",
     "termsSection2Title": "2. Odgovornosti uporabnika",

@@ -12741,7 +12741,7 @@
     "privacySection7Title": "7. I tuoi diritti",
     "privacySection7TextStart": "Poiché tutti i dati sono archiviati localmente, hai il pieno controllo. Puoi cancellare i tuoi dati in qualsiasi momento rimuovendo il",
     "privacySection7TextEnd": "directory o utilizzando le funzionalità di backup e ripristino del database nel dashboard.",
-    "privacyRadarStarForget": "Spegnendo Radar o eseguendo <code>stella radar omniroute --forget</code>, si elimina il nome utente, il pass e l'autorizzazione GitHub dal computer. Per revocare l'autorizzazione anche su GitHub, rimuovila nelle impostazioni GitHub in Applicazioni.",
+    "privacyRadarStarForget": "Spegnendo Radar o eseguendo <code>omniroute radar star --forget</code>, si elimina il nome utente, il pass e l'autorizzazione GitHub dal computer. Per revocare l'autorizzazione anche su GitHub, rimuovila nelle impostazioni GitHub in Applicazioni.",
     "termsSection1Title": "1. Panoramica",
     "termsSection1Text": "OmniRoute è un router proxy API AI locale che funziona interamente sul tuo computer. Indirizza le richieste a più fornitori di intelligenza artificiale con bilanciamento del carico, failover e monitoraggio dell'utilizzo.",
     "termsSection2Title": "2. Responsabilità dell'utente",

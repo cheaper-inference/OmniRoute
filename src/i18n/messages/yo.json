@@ -3838,7 +3838,7 @@
         "steps": {
           "1": {
             "title": "Fi OpenCode sori Ẹ̀rọ",
-            "desc": "Fi sori ẹrọ nipasẹ npm: npm fi sori ẹrọ -g @opencode/cli@tuntun"
+            "desc": "Fi sori ẹrọ nipasẹ npm: npm install -g @opencode/cli@latest"
           },
           "2": {
             "title": "Kọ́kọ́rọ́ API"
@@ -3864,7 +3864,7 @@
         "steps": {
           "1": {
             "title": "Fi Oh My Pi sori ẹrọ",
-            "desc": "Fi sori ẹrọ nipasẹ curl: curl -fsSL https://omp.sh/install | sh (tabi nipasẹ bun: bun fi sori ẹrọ -g @oh-my-pi/pi-coding-agent)"
+            "desc": "Fi sori ẹrọ nipasẹ curl: curl -fsSL https://omp.sh/install | sh (tabi nipasẹ bun: bun install -g @oh-my-pi/pi-coding-agent)"
           },
           "2": {
             "title": "API Key"
@@ -3915,7 +3915,7 @@
         "steps": {
           "1": {
             "title": "Fi Crush sori ẹrọ",
-            "desc": "pọnti fi charmbracelet/tap/crush sori ẹrọ, tabi npm fi -g @charmland/crush sori ẹrọ"
+            "desc": "brew install charmbracelet/tap/crush, tabi npm install -g @charmland/crush"
           },
           "2": {
             "title": "API Key",
@@ -3927,7 +3927,7 @@
           },
           "4": {
             "title": "Kọ olupese",
-            "desc": "Ṣiṣe omniroute setup-funfun. O ṣe afikun olupese openai-compat ti a npè ni omniroute si ~/.config/crush/crush.json ati ki o tọju iyokù faili naa. Lẹhinna bẹrẹ fifun pa ati mu awoṣe OmniRoute."
+            "desc": "Ṣiṣe omniroute setup-crush. O ṣe afikun olupese openai-compat ti a npè ni omniroute si ~/.config/crush/crush.json ati ki o tọju iyokù faili naa. Lẹhinna bẹrẹ fifun pa ati mu awoṣe OmniRoute."
           }
         },
         "notes": {
@@ -8020,7 +8020,7 @@
       "codex": "So OpenAI Codex pọ̀ pẹ̀lú ìṣàn OAuth tó wà tẹ́lẹ̀.",
       "qwen": "So Qwen Code pọ̀ pẹ̀lú ìṣàn OAuth tó wà tẹ́lẹ̀.",
       "github-models": "Ṣẹ̀dá GitHub PAT kan pẹ̀lú àyè 'models: read' ní github.com/settings/tokens",
-      "mistral-vibe": "So Mistral Vibe CLI pọ nipasẹ iwọle PKCE aṣawakiri, gbe ~/ agbegbe rẹ wọle. bọtini vibe/.env, tabi lẹẹmọ bọtini Vibe API kan.",
+      "mistral-vibe": "So Mistral Vibe CLI pọ̀ nípasẹ̀ ìwọlé PKCE lórí aṣàwákiri, gbé kọ́kọ́rọ́ ~/.vibe/.env ti ẹ̀rọ rẹ wọlé, tàbí kí o lẹ kọ́kọ́rọ́ Vibe API kan mọ́ ọn.",
       "opencode-server": "Route requests through the opencode CLI local server, which uses your opencode account and free models."
     },
     "passthroughModelsDescription": "{provider} ń gba àwọn ID model abinibi-provider. Gbé wọlé láti /models tàbí fi àwọn ID àdáni kún un fún ìdarí ipa-ọ̀nà.",
@@ -12741,7 +12741,7 @@
     "privacySection7Title": "7. Àwọn Ẹ̀tọ́ Rẹ",
     "privacySection7TextStart": "Nítorí pé gbogbo dátà ni a fi pamọ́ sí ẹ̀rọ agbègbè, o ní àṣẹ kíkún lórí rẹ̀. O lè pa dátà rẹ rẹ́ nígbàkigbà nípa yíyọ",
     "privacySection7TextEnd": "àpò fáìlì náà kúrò tàbí nípa lílo àwọn ẹ̀ya àfẹ́yìntì àti ìmúpadàbọ̀sípò ibi ìpamọ́ dátà lórí ojú-iṣẹ́ ìṣàkóso.",
-    "privacyRadarStarForget": "Pipa Radar, tabi nṣiṣẹ <code>omniroute Reda irawo --forget</code>, npa orukọ olumulo rẹ, iwe-iwọle ati aṣẹ GitHub lati ẹrọ rẹ. Lati fagilee aṣẹ lori GitHub pẹlu, yọ kuro ninu awọn eto GitHub rẹ labẹ Awọn ohun elo.",
+    "privacyRadarStarForget": "Pipa Radar, tabi nṣiṣẹ <code>omniroute radar star --forget</code>, npa orukọ olumulo rẹ, iwe-iwọle ati aṣẹ GitHub lati ẹrọ rẹ. Lati fagilee aṣẹ lori GitHub pẹlu, yọ kuro ninu awọn eto GitHub rẹ labẹ Awọn ohun elo.",
     "termsSection1Title": "1. Àkótán",
     "termsSection1Text": "OmniRoute jẹ́ olulana aṣojú API AI tó fi ibi agbègbè sí ipò àkọ́kọ́, tó sì ń ṣiṣẹ́ lórí ẹ̀rọ rẹ pátápátá. Ó ń darí àwọn ìbéèrè sí ọ̀pọ̀ olupèsè AI pẹ̀lú ìpín ẹrù, ìyípadà nígbà ìkùnà, àti ìtọ́pinpin lílo.",
     "termsSection2Title": "2. Àwọn Ojúṣe Olùlò",

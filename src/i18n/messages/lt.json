@@ -3838,7 +3838,7 @@
         "steps": {
           "1": {
             "title": "Įdiegti OpenCode",
-            "desc": "Įdiegti per npm: npm įdiegti -g @opencode/cli@latest"
+            "desc": "Įdiegti per npm: npm install -g @opencode/cli@latest"
           },
           "2": {
             "title": "API raktas"
@@ -3927,7 +3927,7 @@
           },
           "4": {
             "title": "Parašykite teikėją",
-            "desc": "Paleiskite omniroute setup-crush. Prie ~/ pridedamas „Openai-Compat“ teikėjas, pavadintas „omniroute“.config/crush/crush.json ir saugo likusią failo dalį. Tada pradėkite traiškyti ir pasirinkite OmniRoute modelį."
+            "desc": "Paleiskite omniroute setup-crush. Komanda prideda „openai-compat“ teikėją, pavadintą „omniroute“, į ~/.config/crush/crush.json ir palieka likusią failo dalį. Tada paleiskite crush ir pasirinkite OmniRoute modelį."
           }
         },
         "notes": {
@@ -12741,7 +12741,7 @@
     "privacySection7Title": "7. Jūsų teisės",
     "privacySection7TextStart": "Kadangi visi duomenys saugomi vietoje, jūs juos visiškai kontroliuojate. Savo duomenis galite bet kada ištrinti pašalindami",
     "privacySection7TextEnd": "katalogą arba naudodami valdymo skydelyje esančias duomenų bazės atsarginių kopijų kūrimo ir atkūrimo funkcijas.",
-    "privacyRadarStarForget": "Išjungus radarą arba paleidus <code>omniroute radaro žvaigždė --forget</code>, iš jūsų kompiuterio ištrinamas vartotojo vardas, leidimas ir GitHub leidimas. Jei norite atšaukti ir GitHub įgaliojimą, pašalinkite jį GitHub nustatymų skiltyje Programos.",
+    "privacyRadarStarForget": "Išjungus radarą arba paleidus <code>omniroute radar star --forget</code>, iš jūsų kompiuterio ištrinamas vartotojo vardas, leidimas ir GitHub leidimas. Jei norite atšaukti ir GitHub įgaliojimą, pašalinkite jį GitHub nustatymų skiltyje Programos.",
     "termsSection1Title": "1. Apžvalga",
     "termsSection1Text": "OmniRoute yra į vietinį naudojimą orientuotas AI API tarpinis maršruto parinktuvas, veikiantis tik jūsų įrenginyje. Jis nukreipia užklausas keliems AI paslaugų teikėjams, naudodamas apkrovos balansavimą, perjungimą gedimo atveju ir naudojimo stebėjimą.",
     "termsSection2Title": "2. Naudotojo atsakomybė",

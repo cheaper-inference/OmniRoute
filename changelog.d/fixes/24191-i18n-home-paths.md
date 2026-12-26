@@ -1,0 +1,1 @@
+- **fix(i18n):** config paths such as `~/.claude/settings.json` and `~/.omp/agent/models.yml` are in one piece again in 55 languages, so they can be copied from the dashboard. ([#24191](https://github.com/cheaper-inference/OmniRoute/pull/24191))

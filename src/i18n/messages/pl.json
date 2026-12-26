@@ -3927,7 +3927,7 @@
           },
           "4": {
             "title": "Napisz dostawcę",
-            "desc": "Uruchom konfigurację omniroute-crush. Dodaje dostawcę kompatybilnego z Openai o nazwie omniroute do ~/.config/crush/crush.json i zachowuje resztę pliku. Następnie rozpocznij Crush i wybierz model OmniRoute."
+            "desc": "Uruchom omniroute setup-crush. Dodaje dostawcę kompatybilnego z Openai o nazwie omniroute do ~/.config/crush/crush.json i zachowuje resztę pliku. Następnie rozpocznij Crush i wybierz model OmniRoute."
           }
         },
         "notes": {
@@ -12741,7 +12741,7 @@
     "privacySection7Title": "7. Prawa użytkownika",
     "privacySection7TextStart": "Ponieważ wszystkie dane są przechowywane lokalnie, użytkownik ma pełną kontrolę. Dane można usunąć w dowolnym momencie poprzez usunięcie",
     "privacySection7TextEnd": "katalogu lub korzystając z funkcji tworzenia kopii zapasowych i przywracania bazy danych w dashboard.",
-    "privacyRadarStarForget": "Wyłączenie Radara lub uruchomienie <code>gwiazda radaru omniroute --forget</code> usuwa nazwę użytkownika, przepustkę i autoryzację GitHub z twojego komputera. Aby cofnąć autoryzację również na GitHub, usuń ją w ustawieniach GitHub w obszarze Aplikacje.",
+    "privacyRadarStarForget": "Wyłączenie Radara lub uruchomienie <code>omniroute radar star --forget</code> usuwa nazwę użytkownika, przepustkę i autoryzację GitHub z twojego komputera. Aby cofnąć autoryzację również na GitHub, usuń ją w ustawieniach GitHub w obszarze Aplikacje.",
     "termsSection1Title": "1. Przegląd",
     "termsSection1Text": "OmniRoute to lokalny (local-first) router proxy AI API, który działa całkowicie na tym urządzeniu. Kieruje żądania do wielu providers AI przy użyciu równoważenia obciążenia (load balancing), failover oraz śledzenia użycia.",
     "termsSection2Title": "2. Odpowiedzialność użytkownika",

@@ -3838,7 +3838,7 @@
         "steps": {
           "1": {
             "title": "Instaliraj OpenCode",
-            "desc": "Instalirajte putem npm-a: npm install -g @opencode/cli@najnovije"
+            "desc": "Instalirajte putem npm-a: npm install -g @opencode/cli@latest"
           },
           "2": {
             "title": "API ključ"
@@ -7147,7 +7147,7 @@
     "mistralVibeAcpBinaryLabel": "ACP binarno nadjačavanje",
     "mistralVibeAcpBinaryPlaceholder": "vibe-acp (automatski otkriven)",
     "mistralVibeHomeLabel": "VIBE_HOME nadjačavanje",
-    "mistralVibeHomePlaceholder": "~/.vibra",
+    "mistralVibeHomePlaceholder": "~/.vibe",
     "mistralVibeCallSourceLabel": "Stamp metadata.call_source = vibe_code (opt-in)",
     "mistralVibeCallSourceHint": "Primjenjuje se samo u HTTP načinu rada kada je i MISTRAL_VIBE_HTTP_CALL_SOURCE_ENABLED uključen i whoami javlja plan_type = chat.",
     "mistralVibeCallSourceFlagOffNotice": "Oznaka globalne značajke MISTRAL_VIBE_HTTP_CALL_SOURCE_ENABLED trenutačno je onemogućena na ovoj instanci OmniRoute, tako da će označavanje HTTP call_source ostati isključeno.",
@@ -12741,7 +12741,7 @@
     "privacySection7Title": "7. Vaša prava",
     "privacySection7TextStart": "Budući da su svi podaci pohranjeni lokalno, imate potpunu kontrolu. Možete izbrisati svoje podatke u bilo kojem trenutku uklanjanjem",
     "privacySection7TextEnd": "direktorija ili korištenjem značajki sigurnosnog kopiranja i obnavljanja baze podataka na nadzornoj ploči.",
-    "privacyRadarStarForget": "Isključivanjem radara ili pokretanjem <code>omniroute radar zvijezda --forget</code> briše se korisničko ime, propusnica i GitHub autorizacija s vašeg računala. Da biste opozvali autorizaciju i na GitHub, uklonite je u postavkama GitHub pod aplikacijama.",
+    "privacyRadarStarForget": "Isključivanjem radara ili pokretanjem <code>omniroute radar star --forget</code> briše se korisničko ime, propusnica i GitHub autorizacija s vašeg računala. Da biste opozvali autorizaciju i na GitHub, uklonite je u postavkama GitHub pod aplikacijama.",
     "termsSection1Title": "1. Pregled",
     "termsSection1Text": "OmniRoute je AI API proxy usmjerivač s lokalnim prioritetom koji radi isključivo na vašem računalu. Usmjerava zahtjeve prema više AI pružatelja usluga s balansiranjem opterećenja, prelaskom na zamjenski sustav i praćenjem korištenja.",
     "termsSection2Title": "2. Odgovornosti korisnika",

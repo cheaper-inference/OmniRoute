@@ -3838,7 +3838,7 @@
         "steps": {
           "1": {
             "title": "Wụnye OpenCode",
-            "desc": "Wụnye site na npm: npm tinye -g @opencode/cli@latest"
+            "desc": "Wụnye site na npm: npm install -g @opencode/cli@latest"
           },
           "2": {
             "title": "Igodo API"
@@ -3864,7 +3864,7 @@
         "steps": {
           "1": {
             "title": "Wụnye Oh My Pi",
-            "desc": "Wụnye site na curl: curl -fsSL https://omp.sh/install | sh (ma ọ bụ site na bun: bun tinye -g @oh-my-pi/pi-coding-agent)"
+            "desc": "Wụnye site na curl: curl -fsSL https://omp.sh/install | sh (ma ọ bụ site na bun: bun install -g @oh-my-pi/pi-coding-agent)"
           },
           "2": {
             "title": "API Key"
@@ -3886,7 +3886,7 @@
         },
         "notes": {
           "0": "Oh My Pi na-agụ ndị na-eweta OpenAI dakọtara na ~/.omp/agent/models.yml. OmniRoute na-agbakwụnye onwe ya dị ka onye na-eweta ụdị — na-achọpụta akpaaka na-apụta na-akpaghị aka na omp's / model menu.",
-          "1": "Ụzọ nhazi: ~/ .omp/agent/models.yml (ndị na-enye) na ~/ .omp/agent/config.yml (ọrụ nlereanya).",
+          "1": "Ụzọ nhazi: ~/.omp/agent/models.yml (ndị na-enye) na ~/.omp/agent/config.yml (ọrụ nlereanya).",
           "2": "omp's /model picker mirrors OmniRoute's /v1/ụdị otu-na-otu (combos na image/free-tier katalọgụ gụnyere). Jiri `omp models find PATTERN` kpachie ya ma ọ bụ tinye ọrụ na `omniroute setup-omp --role ROLE=MODEL_ID`."
         }
       },
@@ -3915,7 +3915,7 @@
         "steps": {
           "1": {
             "title": "Wụnye Crush",
-            "desc": "brew tinye charmbracelet/tap/crush, ma ọ bụ npm tinye -g @charmland/crush"
+            "desc": "brew install charmbracelet/tap/crush, ma ọ bụ npm install -g @charmland/crush"
           },
           "2": {
             "title": "API Key",
@@ -3927,7 +3927,7 @@
           },
           "4": {
             "title": "Dee onye na-eweta ya",
-            "desc": "Gbaa ntọlite omniroute-crush. Ọ na-agbakwunye onye na-eweta openai-compat aha ya bụ omniroute na ~/.config/crush/crush.json ma debe faịlụ ndị ọzọ. Mgbe ahụ malite gwepịa ma họrọ ụdị OmniRoute."
+            "desc": "Gbaa omniroute setup-crush. Ọ na-agbakwunye onye na-eweta openai-compat aha ya bụ omniroute na ~/.config/crush/crush.json ma debe faịlụ ndị ọzọ. Mgbe ahụ malite gwepịa ma họrọ ụdị OmniRoute."
           }
         },
         "notes": {
@@ -8020,7 +8020,7 @@
       "codex": "Jikọọ OpenAI Codex site na usoro OAuth dị ugbu a.",
       "qwen": "Jikọọ Qwen Code site na usoro OAuth dị ugbu a.",
       "github-models": "Mepụta GitHub PAT nwere scope 'models: read' na github.com/settings/tokens",
-      "mistral-vibe": "Jikọọ Mistral Vibe CLI site na nbanye PKCE ihe nchọgharị, bubata ~/ mpaghara gị. igodo vibe/.env, ma ọ bụ mado igodo Vibe API.",
+      "mistral-vibe": "Jikọọ Mistral Vibe CLI site na nbanye PKCE nke ihe nchọgharị, bubata igodo ~/.vibe/.env dị na kọmputa gị, ma ọ bụ mado igodo Vibe API.",
       "opencode-server": "Route requests through the opencode CLI local server, which uses your opencode account and free models."
     },
     "passthroughModelsDescription": "{provider} na-anabata ID ụdị nke provider n’onwe ya. Bubata ha site na /models ma ọ bụ tinye ID ahaziri iche maka routing.",
@@ -12741,7 +12741,7 @@
     "privacySection7Title": "7. Ikike Gị",
     "privacySection7TextStart": "Ebe ọ bụ na a na-echekwa data niile na mpaghara, ị nwere njikwa zuru oke. Ị nwere ike ihichapụ data gị n'oge ọ bụla site n'iwepụ",
     "privacySection7TextEnd": "direktori ahụ ma ọ bụ site n'iji atụmatụ ndabere na mweghachi nchekwa data dị na dashboard.",
-    "privacyRadarStarForget": "Gbanyụọ radar, ma ọ bụ ịgba <code>omniroute radar kpakpando --forget</code>, na-ehichapụ aha njirimara, ngafe na ikike GitHub n'igwe gị. Ka ịkagbu ikike na GitHub kwa, wepụ ya na ntọala GitHub gị n'okpuru Ngwa.",
+    "privacyRadarStarForget": "Gbanyụọ radar, ma ọ bụ ịgba <code>omniroute radar star --forget</code>, na-ehichapụ aha njirimara, ngafe na ikike GitHub n'igwe gị. Ka ịkagbu ikike na GitHub kwa, wepụ ya na ntọala GitHub gị n'okpuru Ngwa.",
     "termsSection1Title": "1. Nchịkọta",
     "termsSection1Text": "OmniRoute bụ rawụta proxy AI API nke na-ebute ọrụ mpaghara ụzọ ma na-arụ ọrụ kpamkpam na kọmputa gị. Ọ na-ebugharị arịrịọ gaa na ọtụtụ ndị na-eweta AI site na nkesa ibu ọrụ, ịgafe na nke ọzọ mgbe otu dara, na nsuso ojiji.",
     "termsSection2Title": "2. Ọrụ Dịịrị Onye Ọrụ",
