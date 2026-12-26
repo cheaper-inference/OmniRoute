@@ -47,6 +47,14 @@ export function noticeOnce(line) {
   noticed = true;
 }
 
+/** Hands --timeout to a command that has its own, when it was typed after the command's name. */
+export function handBackTimeout(program, command) {
+  const option = program.options.find((candidate) => candidate.attributeName() === "timeout");
+  const { after } = typedAround(program, commandPath(command), option);
+  // The event runs the command's own parser, and shows its error.
+  if (after !== undefined) command.emit("option:timeout", after);
+}
+
 function declares(command, key) {
   return command.options.some((option) => option.attributeName() === key);
 }

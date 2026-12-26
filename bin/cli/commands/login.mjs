@@ -1,6 +1,7 @@
 import { createServer } from "node:http";
 import { randomUUID } from "node:crypto";
 import { getBaseUrl, isLocalServer } from "../api.mjs";
+import { parseTimeoutMs } from "../utils/positiveInteger.mjs";
 
 /**
  * `omniroute login antigravity` — local OAuth helper for remote installs.
@@ -265,7 +266,7 @@ export function registerLogin(program) {
     .description("Authorize Antigravity locally and print a credential blob to paste remotely")
     .option("--no-browser", "Do not auto-open the browser; print the URL instead")
     .option("--port <n>", "Fixed loopback port (default: OS-assigned)", (v) => parseInt(v, 10))
-    .option("--timeout <ms>", "How long to wait for the callback", (v) => parseInt(v, 10), 300000)
+    .option("--timeout <ms>", "How long to wait for the callback", parseTimeoutMs, 300000)
     .option(
       "--push",
       "Send the credential to the active context instead of printing it (default unless that context is this machine's server)"

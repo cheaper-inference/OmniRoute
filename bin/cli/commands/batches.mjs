@@ -5,7 +5,7 @@ import { apiFetch } from "../api.mjs";
 import { emit } from "../output.mjs";
 import { uploadFile } from "./files.mjs";
 import { t } from "../i18n.mjs";
-import { parsePositiveInt } from "../utils/positiveInteger.mjs";
+import { parsePositiveInt, parseTimeoutMs } from "../utils/positiveInteger.mjs";
 
 function fmtTs(v) {
   if (!v) return "-";
@@ -59,7 +59,7 @@ async function waitBatch(id, opts, timeout = 3600000) {
       emit(b, opts);
       return;
     }
-    await sleep(5000);
+    await sleep(Math.min(5000, Math.max(0, deadline - Date.now())));
   }
   process.stderr.write("Timeout\n");
   process.exit(124);
@@ -166,7 +166,7 @@ export function registerBatches(program) {
 
   batches
     .command("wait <batchId>")
-    .option("--timeout <ms>", t("batches.wait.timeout"), parseInt, 3600000)
+    .option("--timeout <ms>", t("batches.wait.timeout"), parseTimeoutMs, 3600000)
     .action(async (id, opts, cmd) => waitBatch(id, cmd.optsWithGlobals(), opts.timeout));
 
   batches

@@ -627,7 +627,7 @@ export function registerProviders(program) {
     .description("Show available providers in the OmniRoute catalog")
     .option("--json", "Print machine-readable JSON")
     .option("--search <query>", "Filter by id, name, alias, or category")
-    .option("-q, --q <query>", "Alias for --search")
+    .option("--q <query>", "Alias for --search")
     .option("--category <category>", "Filter by category (api-key, oauth, free)")
     .action(async (opts, cmd) => {
       const globalOpts = cmd.parent.optsWithGlobals();

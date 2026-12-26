@@ -3,6 +3,7 @@ import { apiFetch } from "../api.mjs";
 import { mcpCallTool } from "../mcpClient.mjs";
 import { emit } from "../output.mjs";
 import { t } from "../i18n.mjs";
+import { parseTimeoutMs } from "../utils/positiveInteger.mjs";
 
 function fmtTs(v) {
   if (!v) return "-";
@@ -288,7 +289,7 @@ export async function runMarketplaceInstall(packageId, opts, cmd) {
   }
   const res = await apiFetch("/api/skills/marketplace/install", {
     method: "POST",
-    body: { packageId, version: opts.version ?? "latest", enable: !!opts.enable },
+    body: { packageId, version: opts.packageVersion ?? "latest", enable: !!opts.enable },
   });
   if (!res.ok) {
     process.stderr.write(`Error: ${res.status}\n`);
@@ -337,7 +338,7 @@ function registerSkillsMarketplace(skills) {
 
   mp.command("install <packageId>")
     .description(t("skills.mp.install.description"))
-    .option("--version <v>", t("skills.mp.install.version"), "latest")
+    .option("--package-version <v>", t("skills.mp.install.version"), "latest")
     .option("--enable", t("skills.mp.install.enable"))
     .option("--yes", t("skills.mp.install.yes"))
     .action(runMarketplaceInstall);
@@ -392,7 +393,7 @@ export function registerSkills(program) {
     .description(t("skills.execute.description"))
     .option("--input <json>", t("skills.execute.input"))
     .option("--input-file <path>", t("skills.execute.input_file"))
-    .option("--timeout <ms>", t("skills.execute.timeout"), parseInt, 30000)
+    .option("--timeout <ms>", t("skills.execute.timeout"), parseTimeoutMs, 30000)
     .action(runSkillsExecute);
 
   skills

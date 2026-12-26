@@ -3,6 +3,7 @@ import { setTimeout as sleep } from "node:timers/promises";
 import { apiFetch, isServerUp } from "../api.mjs";
 import { emit } from "../output.mjs";
 import { t } from "../i18n.mjs";
+import { parseTimeoutMs } from "../utils/positiveInteger.mjs";
 
 const A2A_SKILLS = [
   { id: "smart-routing", name: "Smart Request Routing" },
@@ -84,7 +85,7 @@ export function registerA2a(program) {
     .option("--input <json>", t("a2a.invoke.input"))
     .option("--input-file <path>", t("a2a.invoke.input_file"))
     .option("--wait", t("a2a.invoke.wait"))
-    .option("--timeout <ms>", t("a2a.invoke.timeout"), parseInt, 60000)
+    .option("--timeout <ms>", t("a2a.invoke.timeout"), parseTimeoutMs, 60000)
     .action(async (skill, opts, cmd) => {
       const globalOpts = cmd.optsWithGlobals();
       const input = opts.input
