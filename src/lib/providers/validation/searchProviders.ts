@@ -21,6 +21,11 @@ import {
   DESEARCH_AUTH_HEADER,
   DESEARCH_SEARCH_PROVIDER_ID,
 } from "@omniroute/open-sse/config/desearch.ts";
+import {
+  UPAPI_AUTH_HEADER,
+  UPAPI_SEARCH_PROVIDER_ID,
+  UPAPI_SEARCH_URL,
+} from "@omniroute/open-sse/config/upapi.ts";
 
 // Providers whose HTTP 400 means "bad credentials", not a request-shape quirk. Google Custom
 // Search answers 400 for an invalid API key (API_KEY_INVALID) and for an unknown Search Engine ID
@@ -36,6 +41,8 @@ const STRICT_BAD_REQUEST_ERRORS: Record<string, string> = {
 // redirect already fails: the probe never follows one.) Fixed messages only.
 const STRICT_ENDPOINT_ERRORS: Record<string, string> = {
   "google-pse-search": "Google PSE validation failed. Check the base URL.",
+  // The upAPI address is fixed, so a 404 means the endpoint moved, not that the key works.
+  [UPAPI_SEARCH_PROVIDER_ID]: "upAPI validation failed. The search endpoint was not found.",
 };
 
 // Fixed message for a status the provider's strict policy rejects (400 bad request, 404 wrong
@@ -227,6 +234,21 @@ export const SEARCH_VALIDATOR_CONFIGS: Record<
     init: {
       method: "GET",
       headers: { Accept: "application/json", [DESEARCH_AUTH_HEADER]: apiKey },
+    },
+  }),
+  // A one-result search (1 upAPI unit): an invalid key answers 401, a valid one runs it.
+  // The key goes to the fixed upAPI host; validateSearchProvider never follows redirects.
+  [UPAPI_SEARCH_PROVIDER_ID]: (apiKey) => ({
+    url: UPAPI_SEARCH_URL,
+    init: {
+      method: "POST",
+      redirect: "error",
+      headers: {
+        "Content-Type": "application/json",
+        Accept: "application/json",
+        [UPAPI_AUTH_HEADER]: apiKey,
+      },
+      body: JSON.stringify({ query: "test", maxResults: 1 }),
     },
   }),
   "linkup-search": (apiKey) => ({

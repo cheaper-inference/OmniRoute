@@ -173,6 +173,20 @@ export const SEARCH_PROVIDERS = {
     authHint: "API key from desearch.ai",
     serviceKinds: ["webSearch"],
   },
+  "upapi-search": {
+    id: "upapi-search",
+    alias: "upapi",
+    name: "upAPI",
+    icon: "travel_explore",
+    color: "#2563EB",
+    textIcon: "UP",
+    website: "https://upapi.io",
+    hasFree: true,
+    authHint: "API key from app.upapi.io (sent as X-Api-Key)",
+    // https://upapi.io/pricing
+    freeNote: "The free plan includes 1,000 units a month. A web search costs 1 unit.",
+    serviceKinds: ["webSearch"],
+  },
   "keenable-search": {
     id: "keenable-search",
     alias: "keenable",

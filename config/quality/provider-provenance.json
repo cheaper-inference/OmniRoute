@@ -1908,6 +1908,14 @@
       "sourceUrl": "https://docs.lunaroute.com/api/",
       "checkedAt": "2026-12-16",
       "checkedExcerpt": "POST /v1/chat/completions — OpenAI Chat Completions"
+    },
+    {
+      "providerId": "upapi-search",
+      "addedOn": "2026-12-19",
+      "discoveredVia": "contributor-pr",
+      "sourceUrl": "https://upapi.io/apis/search/web-search",
+      "checkedAt": "2026-12-25",
+      "checkedExcerpt": "Search the web and get structured results (titles, URLs, snippets)."
     }
   ],
   "contributorPending": [

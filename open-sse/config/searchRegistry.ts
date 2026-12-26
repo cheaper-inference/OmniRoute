@@ -23,6 +23,7 @@ import {
   DESEARCH_AUTH_HEADER,
   DESEARCH_SEARCH_PROVIDER_ID,
 } from "./desearch.ts";
+import { UPAPI_AUTH_HEADER, UPAPI_SEARCH_PROVIDER_ID, UPAPI_SEARCH_URL } from "./upapi.ts";
 
 export interface SearchProviderConfig {
   id: string;
@@ -587,6 +588,26 @@ export const SEARCH_PROVIDERS: Record<string, SearchProviderConfig> = {
     fixedBaseUrl: true,
   },
 
+  // upAPI (https://upapi.io): POST /web-search.post with an X-Api-Key header. One unit per search;
+  // the free plan includes 1,000 units a month and Starter is $29 for 100,000 units
+  // (https://upapi.io/pricing), so $0.00029 a query beyond the free units.
+  [UPAPI_SEARCH_PROVIDER_ID]: {
+    id: UPAPI_SEARCH_PROVIDER_ID,
+    name: "upAPI",
+    baseUrl: UPAPI_SEARCH_URL,
+    method: "POST",
+    authType: "apikey",
+    authHeader: UPAPI_AUTH_HEADER,
+    costPerQuery: 0.00029,
+    freeMonthlyQuota: 1000,
+    searchTypes: ["web"],
+    defaultMaxResults: 5,
+    maxMaxResults: 50,
+    timeoutMs: 10_000,
+    cacheTTLMs: 5 * 60 * 1000,
+    fixedBaseUrl: true,
+  },
+
   [AIMLAPI_SEARCH_PROVIDER_ID]: {
     id: AIMLAPI_SEARCH_PROVIDER_ID,
     name: "AI/ML API Toolbox",
@@ -701,6 +722,7 @@ export const SEARCH_PROVIDER_ALIASES: Record<string, string> = {
   parallel: "parallel-search",
   keenable: "keenable-search",
   desearch: DESEARCH_SEARCH_PROVIDER_ID,
+  upapi: UPAPI_SEARCH_PROVIDER_ID,
   codex_search: "codex-search",
   aimlapi: AIMLAPI_SEARCH_PROVIDER_ID,
   aiml: AIMLAPI_SEARCH_PROVIDER_ID,

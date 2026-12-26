@@ -12,6 +12,7 @@ import { randomUUID } from "crypto";
  *   and anysearch-search (free public web search — fallback-only)
  *   and parallel-search (Parallel Search API — web only)
  *   and keenable-search (Keenable: keyless by default, optional key; fallback-only)
+ *   and upapi-search (upAPI web search, API key)
  *
  * Request format:
  * {
@@ -44,6 +45,8 @@ import * as deepseekSearch from "./search/deepseekSearch.ts";
 import * as keenableSearch from "./search/keenableSearch.ts";
 import * as desearchSearch from "./search/desearchSearch.ts";
 import { DESEARCH_SEARCH_PROVIDER_ID } from "../config/desearch.ts";
+import * as upapiSearch from "./search/upapiSearch.ts";
+import { UPAPI_SEARCH_PROVIDER_ID } from "../config/upapi.ts";
 import { AIMLAPI_SEARCH_PROVIDER_ID } from "../config/aimlapiToolbox.ts";
 import {
   buildAimlapiSearchRequest,
@@ -808,6 +811,7 @@ const requestBuilders: Record<string, SearchRequestBuilder> = {
   "deepseek-search": deepseekSearch.buildDeepSeekSearchRequest,
   "keenable-search": keenableSearch.buildKeenableSearchRequest,
   [DESEARCH_SEARCH_PROVIDER_ID]: desearchSearch.buildDesearchSearchRequest,
+  [UPAPI_SEARCH_PROVIDER_ID]: upapiSearch.buildUpapiSearchRequest,
   [AIMLAPI_SEARCH_PROVIDER_ID]: buildAimlapiSearchRequest,
 };
 
@@ -1452,6 +1456,8 @@ const responseNormalizers: Record<string, SearchResponseNormalizer> = {
     keenableSearch.normalizeKeenableSearchResponse(data, makeResult, domainFilter),
   [DESEARCH_SEARCH_PROVIDER_ID]: (data, _query, _searchType, domainFilter) =>
     desearchSearch.normalizeDesearchSearchResponse(data, makeResult, domainFilter),
+  [UPAPI_SEARCH_PROVIDER_ID]: (data, _query, _searchType, domainFilter) =>
+    upapiSearch.normalizeUpapiSearchResponse(data, makeResult, domainFilter),
   [AIMLAPI_SEARCH_PROVIDER_ID]: (data) => normalizeAimlapiSearchResponse(data, makeResult),
 };
 
