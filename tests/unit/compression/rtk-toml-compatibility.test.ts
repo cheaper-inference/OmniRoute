@@ -299,6 +299,25 @@ filter_stderr = true
     assert.equal(applyLineFilter("stderr: error", result.filters[0]).text, "stderr: error");
   });
 
+  it("reports invalid replacement and output rules at the nested TOML field", () => {
+    for (const [rule, field] of [
+      ['replace = [{ pattern = "", replacement = "text" }]', "replace.0.pattern"],
+      ['replace = [{ pattern = "ok", replacement = "", extra = true }]', "replace.0"],
+      ['match_output = [{ pattern = "ok", message = "ok", unless = "" }]', "match_output.0.unless"],
+    ]) {
+      const toml = `schema_version = 1
+[filters.sample]
+match_command = "^sample"
+${rule}`;
+      assert.throws(
+        () => parseRtkTomlV1(toml),
+        (error: unknown) =>
+          error instanceof RtkTomlCompatibilityError &&
+          error.publicMessage.includes(`filters.sample.${field}:`)
+      );
+    }
+  });
+
   it("rejects non-schema fields in inline tests", () => {
     assert.throws(() =>
       parseRtkTomlV1(`schema_version = 1
