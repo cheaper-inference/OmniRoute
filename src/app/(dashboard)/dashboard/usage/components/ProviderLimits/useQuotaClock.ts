@@ -6,10 +6,10 @@ import { useCallback, useEffect, useState } from "react";
 export const QUOTA_CLOCK_INTERVAL_MS = 30_000;
 
 /**
- * Wall-clock epoch ms that advances on a coarse interval. Call it ONCE per card/page and pass the
- * value down, so every "Resets in" text depends on an explicit `now` input. Reading Date.now()
- * inside render is invisible to the React Compiler, which would memoize the text on `resetAt`
- * alone and freeze it (#18772).
+ * Wall-clock epoch ms that advances on a coarse interval. Call it ONCE per page and pass the
+ * value down, so every "Resets in" text depends on an explicit `now` input and every manual
+ * refresh moves one clock for all cards. Reading Date.now() inside render is invisible to the
+ * React Compiler, which would memoize the text on `resetAt` alone and freeze it (#18772).
  */
 export interface QuotaClock {
   now: number;

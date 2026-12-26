@@ -184,9 +184,7 @@ export default function RawJsonPanel({
         const step1Data: { success: boolean; result?: Record<string, unknown>; error?: string } =
           await step1.json();
         if (!step1Data.success) {
-          setOutputContent(JSON.stringify({ error: step1Data.error }, null, 2));
-          setTranslating(false);
-          return;
+          throw new Error(extractApiErrorMessage(step1Data, "Translation failed"));
         }
         intermediate = step1Data.result ?? {};
         setIntermediateContent(JSON.stringify(intermediate, null, 2));

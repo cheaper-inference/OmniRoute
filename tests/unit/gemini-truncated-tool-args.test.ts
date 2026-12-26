@@ -47,19 +47,19 @@ test("stream: a complete call next to a cut-off call is kept, the cut-off call i
     delta([call(0, "c1", "read", '{"p":"a"}'), call(1, "c2", "write", '{"q":"b')]),
     finish("length"),
   ]);
-  assert.deepEqual(calls(out), [{ name: "read", args: { p: "a" } }]);
+  assert.deepEqual(calls(out), [{ name: "read", args: { p: "a" }, id: "c1" }]);
   assert.equal(out?.candidates[0].finishReason, "MALFORMED_FUNCTION_CALL");
 });
 
 test("stream: complete arguments still become a functionCall and a normal finish", () => {
   const out = run([delta([call(0, "c1", "read", '{"p":"a"}')]), finish("tool_calls")]);
-  assert.deepEqual(calls(out), [{ name: "read", args: { p: "a" } }]);
+  assert.deepEqual(calls(out), [{ name: "read", args: { p: "a" }, id: "c1" }]);
   assert.equal(out?.candidates[0].finishReason, "STOP");
 });
 
 test("stream: a call with no arguments at all keeps empty args", () => {
   const out = run([delta([call(0, "c1", "now", "")]), finish("tool_calls")]);
-  assert.deepEqual(calls(out), [{ name: "now", args: {} }]);
+  assert.deepEqual(calls(out), [{ name: "now", args: {}, id: "c1" }]);
   assert.equal(out?.candidates[0].finishReason, "STOP");
 });
 
@@ -85,6 +85,6 @@ test("non-stream: complete tool arguments still become a functionCall", async ()
     { role: "assistant", content: null, tool_calls: [call(0, "c1", "read", '{"p":"a"}')] },
     "tool_calls"
   );
-  assert.deepEqual(calls(body), [{ name: "read", args: { p: "a" } }]);
+  assert.deepEqual(calls(body), [{ name: "read", args: { p: "a" }, id: "c1" }]);
   assert.equal(body.candidates[0].finishReason, "STOP");
 });

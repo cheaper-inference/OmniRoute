@@ -1,13 +1,16 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import fs from "node:fs";
+import http from "node:http";
 import os from "node:os";
 import path from "node:path";
 
+import { isServerRunning } from "../../../bin/cli/api.mjs";
 import { upsertApiKeyProviderConnection } from "../../../bin/cli/provider-store.mjs";
 import {
   backupSqliteFile,
   normalizeBunSqliteParams,
+  normalizePragmaStatement,
   openOmniRouteDb,
 } from "../../../bin/cli/sqlite.mjs";
 
@@ -21,6 +24,36 @@ test("CLI Bun SQLite parameter normalization preserves binary values", () => {
 
 test("CLI Bun SQLite parameter normalization expands named object keys", () => {
   assert.deepEqual(normalizeBunSqliteParams([{ id: 7 }]), [{ "@id": 7, ":id": 7, $id: 7 }]);
+});
+
+test("CLI Bun SQLite rejects PRAGMA separators and non-literal arguments", () => {
+  for (const valid of [
+    "user_version",
+    "user_version = 1",
+    "cache_size = -20000",
+    "optimize = 0x10002",
+    "wal_checkpoint(TRUNCATE)",
+    "table_info(items)",
+    "table_info(items, type)",
+  ]) {
+    assert.equal(normalizePragmaStatement(` ${valid} `), valid);
+  }
+
+  for (const invalid of [
+    "user_version = 1; DROP TABLE items",
+    "table_info(items); DELETE FROM items",
+    "user_version = 1 -- comment",
+    "user_version = 1 /* comment */",
+    "journal_mode = 'WAL'",
+    "table_info((SELECT sql FROM sqlite_master))",
+    "user_version = 1 OR 1=1",
+  ]) {
+    assert.throws(
+      () => normalizePragmaStatement(invalid),
+      /Invalid PRAGMA/,
+      `must reject unsafe PRAGMA: ${invalid}`
+    );
+  }
 });
 
 test("CLI Bun SQLite backs up physical files without serializing them", async (t) => {
@@ -49,6 +82,19 @@ test("CLI Bun SQLite backs up physical files without serializing them", async (t
   const destination = new Database(destinationPath, { readonly: true });
   assert.equal(destination.query("SELECT value FROM items").get().value, "copied");
   destination.close();
+});
+
+// Bun and Node report a refused connection in different ways.
+test("CLI Bun SQLite takes over only when the server is off", async () => {
+  const server = http.createServer((_req, res) => res.end());
+  await new Promise((resolve) => server.listen(0, "127.0.0.1", resolve));
+  try {
+    const baseUrl = `http://127.0.0.1:${server.address().port}`;
+    assert.equal(await isServerRunning({ baseUrl }), true);
+    assert.equal(await isServerRunning({ baseUrl: "http://localhost:2" }), false);
+  } finally {
+    server.close();
+  }
 });
 
 test("CLI Bun SQLite creates a connection when the proxy default was never saved", async (t) => {

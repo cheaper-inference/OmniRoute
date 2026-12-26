@@ -21,6 +21,9 @@ import fs from "node:fs";
 import os from "node:os";
 import path from "node:path";
 import test from "node:test";
+import { settleConnectionFollowUpsAfterEachTest } from "../helpers/connectionFollowUps.ts";
+
+settleConnectionFollowUpsAfterEachTest();
 
 // ── DB / auth setup ─────────────────────────────────────────────────────────
 
@@ -40,15 +43,17 @@ const combosDb = await import("../../src/lib/db/combos.ts");
 // Import routes AFTER env vars are set
 const pluginConfigRoute = await import("../../src/app/api/plugins/[name]/config/route.ts");
 const modelComboRoute = await import("../../src/app/api/model-combo-mappings/route.ts");
+const mappingByIdRoute = await import("../../src/app/api/model-combo-mappings/[id]/route.ts");
+const providersRoute = await import("../../src/app/api/providers/route.ts");
 
 // ── Helpers ───────────────────────────────────────────────────────────────────
 
 /** Build a POST/PUT Request that CLAIMS to be JSON but carries a non-JSON body. */
-function malformedJsonRequest(url: string, method = "POST"): Request {
+function malformedJsonRequest(url: string, method = "POST", body = "not-json"): Request {
   return new Request(url, {
     method,
     headers: { "content-type": "application/json" },
-    body: "not-json",
+    body,
   });
 }
 
@@ -170,4 +175,88 @@ test("POST /api/model-combo-mappings — well-formed but invalid body still retu
     body.error?.details?.some((d) => d.field === "pattern"),
     "validation failure should name the offending field"
   );
+});
+
+// ═════════════════════════════════════════════════════════════════════════════
+// PUT /api/model-combo-mappings/[id]
+// ═════════════════════════════════════════════════════════════════════════════
+
+const BROKEN_BODIES = ["not-json", "", '{ "enabled": false'];
+
+function putMapping(id: string, req: Request): Promise<Response> {
+  return mappingByIdRoute.PUT(req, { params: Promise.resolve({ id }) });
+}
+
+test("PUT /api/model-combo-mappings/[id] — a body that is not JSON returns 400", async () => {
+  for (const text of BROKEN_BODIES) {
+    const url = "http://localhost/api/model-combo-mappings/any-id";
+    const res = await putMapping("any-id", malformedJsonRequest(url, "PUT", text));
+
+    assert.equal(res.status, 400, `the body ${JSON.stringify(text)} must yield 400, not 500`);
+    assert.deepEqual(await res.json(), {
+      error: {
+        message: "Invalid request",
+        details: [{ field: "body", message: "Invalid JSON body" }],
+      },
+    });
+  }
+});
+
+test("PUT /api/model-combo-mappings/[id] — well-formed bodies are still validated and saved", async () => {
+  await combosDb.createCombo({ id: "combo-for-put", name: "combo-for-put" });
+  const created = await modelComboRoute.POST(
+    jsonRequest("http://localhost/api/model-combo-mappings", {
+      pattern: "claude-*",
+      comboId: "combo-for-put",
+    })
+  );
+  const { mapping } = (await created.json()) as { mapping: { id: string } };
+  const url = `http://localhost/api/model-combo-mappings/${mapping.id}`;
+
+  const invalid = await putMapping(mapping.id, jsonRequest(url, { enabled: "yes" }, "PUT"));
+  assert.equal(invalid.status, 400);
+  const { error } = (await invalid.json()) as { error: { details: Array<{ field: string }> } };
+  assert.deepEqual(
+    error.details.map((detail) => detail.field),
+    ["enabled"]
+  );
+
+  const saved = await putMapping(mapping.id, jsonRequest(url, { enabled: false }, "PUT"));
+  assert.equal(saved.status, 200);
+  assert.equal(((await saved.json()) as { mapping: { enabled: boolean } }).mapping.enabled, false);
+
+  const missing = await putMapping("no-such-id", jsonRequest(url, { enabled: false }, "PUT"));
+  assert.equal(missing.status, 404);
+});
+
+// ═════════════════════════════════════════════════════════════════════════════
+// POST /api/providers
+// ═════════════════════════════════════════════════════════════════════════════
+
+test("POST /api/providers — a body that is not JSON returns 400, as PATCH and DELETE do", async () => {
+  const url = "http://localhost/api/providers";
+  for (const text of BROKEN_BODIES) {
+    for (const method of ["PATCH", "DELETE", "POST"] as const) {
+      const res = await providersRoute[method](malformedJsonRequest(url, method, text));
+
+      assert.equal(res.status, 400, `${method} with the body ${JSON.stringify(text)}`);
+      assert.deepEqual(await res.json(), { error: "Invalid JSON body" });
+    }
+  }
+});
+
+test("POST /api/providers — well-formed bodies still reach the validation", async () => {
+  const url = "http://localhost/api/providers";
+  const noName = await providersRoute.POST(jsonRequest(url, { provider: "openai", apiKey: "k" }));
+  assert.equal(noName.status, 400);
+  const { error } = (await noName.json()) as { error: { details: Array<{ field: string }> } };
+  assert.deepEqual(
+    error.details.map((detail) => detail.field),
+    ["name"]
+  );
+
+  const unknown = { provider: "no-such-provider", apiKey: "k", name: "main" };
+  const res = await providersRoute.POST(jsonRequest(url, unknown));
+  assert.equal(res.status, 400);
+  assert.deepEqual(await res.json(), { error: "Invalid provider" });
 });

@@ -107,7 +107,6 @@ test("Antigravity replaces the MITM controls with the Store notice in SSR", () =
   const props: ComponentProps<typeof AntigravityToolCard> = {
     tool: { id: "antigravity", name: "Antigravity" },
     isExpanded: true,
-    baseUrl: "http://localhost:20128",
     apiKeys: [],
     activeProviders: [],
     hasActiveProviders: true,

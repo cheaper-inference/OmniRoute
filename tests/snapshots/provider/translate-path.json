@@ -4596,8 +4596,8 @@
       }
     },
     "url": {
-      "nonStream": "https://inference.hetzner.com/api/v1/chat/completions",
-      "stream": "https://inference.hetzner.com/api/v1/chat/completions"
+      "nonStream": "https://inference.hetzner.com/v1/chat/completions",
+      "stream": "https://inference.hetzner.com/v1/chat/completions"
     }
   },
   "hooshyar": {

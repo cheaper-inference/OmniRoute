@@ -25,9 +25,16 @@ import {
   modelAvailabilityRevision,
   type ProviderConnectionRecord,
 } from "./providers/lazyConnectionView";
-import { invalidateDbCache, getCachedRawProviderConnections } from "./readCache";
-import { invalidateConnectionUpdate, type UpdateOpts } from "./readCache";
+import { getCachedRawProviderConnections } from "./readCache";
+import {
+  ensureDbReadCacheLoaders,
+  getDbReadCacheLoader,
+  invalidateDbCache,
+  registerDbReadCacheLoaders,
+} from "./cacheInvalidation";
+import { invalidateConnectionUpdate, type UpdateOpts } from "./cacheInvalidation";
 import { reorderConnections } from "./providers/deletion";
+import { getProviderNodes } from "./providers/nodes";
 import { findChatGptConnectionByRegistration } from "./chatgpt";
 import { sanitizeMergedConnectionOverrides } from "./providers/connectionUpdateSanitize";
 import {
@@ -51,7 +58,8 @@ import {
 import { applyAutomaticDisableMarker } from "@/lib/providers/operatorDisable";
 import { isRetestAutoDisabledEnabled } from "@/lib/credentialHealth/retestAutoDisabledFlag";
 import { ensureProviderSpecificDataSecretsEncrypted } from "./providers/migrations";
-import { bumpProxyConfigGeneration, getSettings } from "./settings";
+import { bumpProxyConfigGeneration } from "./settings/proxyResolutionState";
+
 import { readNewConnectionProxyDefault } from "./newConnectionProxy.mjs";
 import {
   getStoredManagementPassword,
@@ -135,7 +143,10 @@ async function assertApiKeyIsNotManagementPassword(apiKey: unknown): Promise<voi
   if (!trimmed) return;
 
   try {
-    const settings = (await getSettings()) as JsonRecord;
+    await ensureDbReadCacheLoaders();
+    const getSettingsLoader = getDbReadCacheLoader("getSettings");
+    if (!getSettingsLoader) throw new Error("DB read-cache loader not registered: getSettings");
+    const settings = (await getSettingsLoader()) as JsonRecord;
     const stored = getStoredManagementPassword(settings);
     // Only a stored bcrypt hash is comparable. A fresh install that has never
     // bootstrapped a password has nothing to collide with.
@@ -1414,6 +1425,7 @@ registerCoolingOptOutResolver(isConnectionCoolingDisabled);
 
 registerConnectionStore({
   getProviderConnectionById,
+  updateProviderConnection,
   mergeConnectionProviderSpecificData,
   mergeDispatchedApiKeyHealth,
   codexFences,
@@ -1565,3 +1577,12 @@ export {
   getRateLimitedConnections,
   clearConnectionErrorIfUnchanged,
 } from "./providers/rateLimit";
+
+// Cached-reader loaders for readCache (see ./cacheInvalidation): registered
+// here so readCache never dynamically imports this module (mega-SCC).
+registerDbReadCacheLoaders({
+  getProviderConnections: (filter) => getProviderConnections(filter ?? {}),
+  getRawProviderConnections: (filter) => getRawProviderConnections(filter ?? {}),
+  getProviderConnectionById: (id) => getProviderConnectionById(id),
+  getProviderNodes: (filter) => getProviderNodes(filter ?? {}),
+});

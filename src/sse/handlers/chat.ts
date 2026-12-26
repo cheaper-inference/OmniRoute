@@ -251,7 +251,7 @@ import * as agyLease from "../services/antigravityLeaseLifecycle";
 import { shouldIsolateProbeFailures } from "@/shared/utils/probeOrigin";
 import { getCircuitBreaker, isLocalStreamLifecycleError } from "../../shared/utils/circuitBreaker";
 import { maybeMarkChatAccountExhaustedFrom429 } from "../services/chatQuotaExhaustion";
-import { recordClaudeScopeHeaders } from "@omniroute/open-sse/services/claudeScopeHeaders.ts";
+import { noteFailedAnswer } from "./chat/failedAnswer.ts";
 import { markQuotaHealthy } from "../../domain/quotaCache";
 import { armCodexQuotaRecovery } from "../services/codexQuotaRecoveryRecheck";
 import {
@@ -2228,7 +2228,7 @@ async function handleSingleModelChat(
   // No restart is needed for newly dispatched chat requests.
   const preferredFailoverSettings =
     resolveResilienceSettings(cachedRuntimeSettings).preferredAccountFailover;
-  const retrySettings = disableCooldownAwareRetry(
+  let retrySettings = disableCooldownAwareRetry(
     baseRetrySettings,
     provider === "claude-web" ||
       isCombo ||
@@ -2918,8 +2918,8 @@ async function handleSingleModelChat(
         ("upstreamHeaders" in result ? result.upstreamHeaders : undefined);
       markCustomNodeResponsePolicies(provider, result, credentials?.providerSpecificData);
       if (!result.success) releaseOAuthSession();
-      // The combo only gets the sanitized response: carry the raw Claude scope headers on it.
-      if (!result.success) recordClaudeScopeHeaders(result.response, upstreamScopeHeaders);
+      if (!result.success)
+        retrySettings = noteFailedAnswer(retrySettings, result, upstreamScopeHeaders);
       if (result.success && agyLease.isStreamingAntigravityResponse(result.response))
         result.response = inheritProviderProbeResponse(
           result.response,
@@ -3386,7 +3386,7 @@ async function handleSingleModelChat(
         appliedProxy: appliedProxySink.proxy,
         quotaText: String(result.rawMessage ?? result.error ?? ""),
         attempt: egressRetries,
-        aborted: requestSignal?.aborted === true || singleUpstreamAttempt,
+        aborted: requestSignal?.aborted === true || singleUpstreamAttempt || retrySettings.refused,
         triedKeys: egressTriedKeys,
         resolveNext: () =>
           safeResolveProxy(credentials.connectionId, apiKeyInfo?.id, provider, comboName),

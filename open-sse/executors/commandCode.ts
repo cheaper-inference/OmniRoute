@@ -1035,7 +1035,7 @@ export class CommandCodeExecutor extends BaseExecutor {
     // per request, carried identically in the header and the envelope `threadId`.
     const sessionId = commandCodeSessionId({
       body: sanitizedBody,
-      params: builtCliBody.params as JsonRecord,
+      params: providerConversationParams(sanitizedBody),
       clientHeaders: input.clientHeaders,
       tenantKey: input.connectionId || apiKey,
     });

@@ -868,8 +868,8 @@ Kerätty 2026-12-23.
 | npm-lataukset viimeisten 30 päivän aikana          |   249,000+ | `omniroute`, keräyspäivää edeltävät 30 päivää                                                           |
 | Docker-pullaukset, molemmat näköistiedostot        | 2,688,000+ | `diegosouzapw/omniroute` ja `cheaperinference/omniroute`, helmikuusta 2026 lähtien                      |
 | Kaikki GitHub-julkaisuversion resurssien lataukset |   775,000+ | Asennusohjelmat sekä päivitysluettelot, lähdearkistot, SBOM-tiedostot ja valinnaiset paketit            |
-| Discord-jäsenet                                    |      2,572 | Projektin Discord-palvelimen jäsenet                                                                    |
-| Telegram-jäsenet                                   |      2,410 | Projektin Telegram-ryhmän jäsenet                                                                       |
+| Discord-jäsenet                                    |      2,578 | Projektin Discord-palvelimen jäsenet                                                                    |
+| Telegram-jäsenet                                   |      2,414 | Projektin Telegram-ryhmän jäsenet                                                                       |
 | WhatsApp-seuraajat                                 |        379 | Projektin WhatsApp-kanavan seuraajat                                                                    |
 | npm-lataukset ensimmäisestä julkaisusta lähtien    | 1,450,000+ | `omniroute`, 14. helmikuuta – 15. marraskuuta 2026                                                      |
 | Docker-pullaukset, historiallinen näköistiedosto   |  2,167,893 | `diegosouzapw/omniroute`, helmikuu – 29. marraskuuta 2026                                               |
@@ -1428,12 +1428,12 @@ Sisällöntuottajien otsikot ja kuvatekstit ovat heidän omiaan. Jotkin niistä 
 
 | <img width="2000" height="0" alt=""> Alusta |    Videot | Tunnetut katselukerrat |
 | ------------------------------------------- | --------: | ---------------------: |
-| YouTube                                     |     2,528 |             17,527,377 |
-| Instagram                                   |       675 |             18,210,203 |
-| TikTok                                      |       825 |             13,668,846 |
-| **Yhteensä**                                | **4,028** |         **49,406,426** |
+| YouTube                                     |     2,547 |             17,527,377 |
+| Instagram                                   |       680 |             18,210,203 |
+| TikTok                                      |       838 |             13,668,846 |
+| **Yhteensä**                                | **4,065** |         **49,406,426** |
 
-Tilannekuva 2026-12-23: **4,028 yksilöllistä videota** (YouTube 2,528 · TikTok 825 · Instagram 675), **49,406,426 tunnettua katselukertaa**, **2,481 kanavaa ja profiilia**. Kaksoiskappaleet yhdistetään kanonisen URL-osoitteen perusteella, ja suurin lukumäärä säilytetään; videoita, joiden katselukertamäärää ei vielä ole saatavilla, ei lasketa mukaan. Kokoamisajat vaihtelevat alustoittain.
+Tilannekuva 2026-12-23: **4,065 yksilöllistä videota** (YouTube 2,547 · TikTok 838 · Instagram 680), **49,406,426 tunnettua katselukertaa**, **2,505 kanavaa ja profiilia**. Kaksoiskappaleet yhdistetään kanonisen URL-osoitteen perusteella, ja suurin lukumäärä säilytetään; videoita, joiden katselukertamäärää ei vielä ole saatavilla, ei lasketa mukaan. Kokoamisajat vaihtelevat alustoittain.
 
 ### Jos teit videon
 

@@ -103,21 +103,27 @@ it("sending an empty request says that the body is empty", async () => {
   await expectReason(/^Failed: Invalid request: body: /);
 });
 
-it("the raw JSON translator says that the body is empty", async () => {
-  serve("POST", "/api/translator/translate", translate.POST);
-  const seed = {
-    input: "{}",
-    output: "",
-    intermediate: null,
-    sourceFormat: "claude",
-    targetFormat: "openai",
-    path: null,
-  } as const;
-  mount(<RawJsonPanel forceOpen seed={seed} />);
-  press("Translate");
+it.each([
+  ["OpenAI", "openai"],
+  ["Gemini", "gemini"],
+])(
+  "the raw JSON translator, from Claude to %s, says that the body is empty",
+  async (_to, target) => {
+    serve("POST", "/api/translator/translate", translate.POST);
+    const seed = {
+      input: "{}",
+      output: "",
+      intermediate: null,
+      sourceFormat: "claude",
+      targetFormat: target,
+      path: null,
+    } as const;
+    mount(<RawJsonPanel forceOpen seed={seed} />);
+    press("Translate");
 
-  await expectReason(/^Invalid request: body: /);
-});
+    await expectReason(/^Invalid request: body: /);
+  }
+);
 
 it("the stream transformer says that the pasted stream is too long", async () => {
   serve("POST", "/api/translator/transform-stream", transformStream.POST);
