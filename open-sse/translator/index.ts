@@ -496,7 +496,9 @@ export function translateRequest(
   if (
     sourceFormat === FORMATS.CLAUDE &&
     targetFormat !== FORMATS.CLAUDE &&
-    (targetFormat === FORMATS.OPENAI || !getRequestTranslator(sourceFormat, targetFormat)) &&
+    (targetFormat === FORMATS.OPENAI ||
+      targetFormat === FORMATS.ANTIGRAVITY ||
+      !getRequestTranslator(sourceFormat, targetFormat)) &&
     (result as { _omnirouteReasoningRule?: { effortMode?: string } })._omnirouteReasoningRule
       ?.effortMode !== "default"
   ) {
@@ -505,10 +507,8 @@ export function translateRequest(
 
   // Phase 2: Apply thinking budget control before normalization. Gemini targets receive
   // the model so a native thinkingLevel reaches the translator instead of a lossy budget.
-  // Claude -> Antigravity is excluded: claude-to-openai drops the level on the hub path.
   const readsNativeGeminiLevel =
-    targetFormat === FORMATS.GEMINI ||
-    (targetFormat === FORMATS.ANTIGRAVITY && sourceFormat !== FORMATS.CLAUDE);
+    targetFormat === FORMATS.GEMINI || targetFormat === FORMATS.ANTIGRAVITY;
   result = applyThinkingBudget(
     result,
     null,

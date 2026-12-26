@@ -16,8 +16,11 @@ import {
   isClaudeServerWebSearchTool,
   isSoleClaudeServerWebSearchTool,
 } from "../helpers/claudeServerWebSearch.ts";
-import { readClaudeOutputSchema } from "../helpers/claudeOutputFormat.ts";
-import { createSchemaBudget } from "../helpers/schemaBudget.ts";
+import {
+  buildClaudeJsonInstruction,
+  readClaudeOutputSchema,
+} from "../helpers/claudeOutputFormat.ts";
+import { assertSchemaNestingDepth, createSchemaBudget } from "../helpers/schemaBudget.ts";
 import {
   buildGeminiThoughtSignatureKey,
   resolveGeminiThoughtSignature,
@@ -186,7 +189,7 @@ function mergeTrailingTextIntoFunctionResponses(contents: GeminiContent[]) {
 const MAX_TOOL_RESULT_IMAGES = 5;
 const TOOL_RESULT_IMAGE_PLACEHOLDER = "[Earlier tool result image omitted to bound request size]";
 
-type ToolUseOccurrence = { name: string; signature: string | null };
+type ToolUseOccurrence = { name: string; signature: string | null; emittedNative: boolean };
 
 /**
  * A `tool_use.id` is only unique within one assistant turn: long agent sessions can reuse
@@ -235,6 +238,7 @@ export function claudeToGeminiRequest(
       toolNameMap,
     });
   const supportsSignatureBypass = options.supportsSignatureBypass === true;
+  const signaturelessToolCallMode = options.signaturelessToolCallMode ?? "context";
   // Vertex AI rejects the `id` field inside function_call / function_response parts
   // (#3440). The public Gemini API keeps it for Gemini 3+ signature matching, so this
   // is scoped to the routed vertex provider only (threaded via credentials._provider).
@@ -381,15 +385,27 @@ export function claudeToGeminiRequest(
 
             case "tool_use": {
               const signatureForToolCall = toolUseSignatures.get(block);
+              // Upstream Gemini only attaches thoughtSignature to the first functionCall
+              // in a parallel tool-call turn; subsequent siblings in the same turn stay
+              // native without a signature or bypass sentinel (#21395).
+              const inheritsPrecedingTurnSignature =
+                !signatureForToolCall &&
+                hasPrecedingSignedFunctionCall &&
+                signaturelessToolCallMode === "context";
+              const emitsNative =
+                Boolean(signatureForToolCall) ||
+                supportsSignatureBypass ||
+                inheritsPrecedingTurnSignature;
               if (block.id) {
                 toolUseOccurrences.push(block.id, {
                   name: block.name ? sanitizeToolName(block.name) : "unknown",
                   signature: signatureForToolCall ?? null,
+                  emittedNative: emitsNative,
                 });
               }
               // Signature-less historical tool_use → omit native functionCall
               // (context mode). Matching tool_result becomes context text below.
-              if (!signatureForToolCall && !supportsSignatureBypass) {
+              if (!emitsNative) {
                 break;
               }
               if (signatureForToolCall) {
@@ -472,14 +488,14 @@ export function claudeToGeminiRequest(
               const name = pairedToolUse
                 ? pairedToolUse.name
                 : toolUseNames[toolUseId] || "unknown";
-              const hasSignedToolUse = pairedToolUse
-                ? pairedToolUse.signature !== null
+              const hasNativeToolUse = pairedToolUse
+                ? pairedToolUse.emittedNative
                 : resolvedSignatures.has(toolUseId);
 
               // Signature-less history: represent as context text so Gemini 3+
               // does not reject a native functionResponse without a matching
               // signed functionCall (#8979 / #3688).
-              if (!hasSignedToolUse && !supportsSignatureBypass) {
+              if (!hasNativeToolUse && !supportsSignatureBypass) {
                 parts.push({
                   text: buildHistoricalToolResultContext(name, content, block.is_error === true),
                 });
@@ -571,16 +587,29 @@ export function claudeToGeminiRequest(
   }
 
   // On a Gemini 1.x/2.x model the function tools win and JSON mode is dropped, as Gemini would reject both.
+  const rejectsForcedToolChoice =
+    options.isCloudCode === true && modelRejectsForcedToolChoice(model);
   const outputSchema = jsonModeBlockedByFunctionTools(model, result.tools)
     ? undefined
     : readClaudeOutputSchema(body);
   if (outputSchema) {
-    result.generationConfig.responseMimeType = "application/json";
-    result.generationConfig.responseSchema = cleanJSONSchemaForAntigravity(outputSchema, {
-      preserveNullable: true,
-      budget: schemaBudget,
-      location: "output_config.format",
-    });
+    if (rejectsForcedToolChoice) {
+      // #23896: on Cloud Code models that reject forced tool choice (e.g. Claude 5.5),
+      // responseSchema triggers the same 400 — send the schema as a system instruction instead.
+      assertSchemaNestingDepth(outputSchema, "output_config.format");
+      const instruction = buildClaudeJsonInstruction("json_schema", outputSchema);
+      if (instruction) {
+        result.systemInstruction ??= { role: "system", parts: [] };
+        result.systemInstruction.parts.push({ text: instruction });
+      }
+    } else {
+      result.generationConfig.responseMimeType = "application/json";
+      result.generationConfig.responseSchema = cleanJSONSchemaForAntigravity(outputSchema, {
+        preserveNullable: true,
+        budget: schemaBudget,
+        location: "output_config.format",
+      });
+    }
   }
 
   // ── Tool choice ────────────────────────────────────────────────
@@ -603,6 +632,7 @@ export function claudeToGeminiRequest(
       delete result.tools;
     }
   } else if (
+    !rejectsForcedToolChoice &&
     declaredNames.length > 0 &&
     (choiceType === "any" || (choiceType === "tool" && !forcesServerTool))
   ) {
@@ -722,19 +752,24 @@ export function claudeToGeminiRequest(
   // (400 INVALID_ARGUMENT: "Request contains consecutive messages with the same role").
   // Normalize adjacent same-role messages by concatenating their parts.
   result.contents = mergeConsecutiveSameRoleContents(result.contents, model);
-  mergeTrailingTextIntoFunctionResponses(result.contents);
+  if (!options.isCloudCode) {
+    mergeTrailingTextIntoFunctionResponses(result.contents);
+  }
   // Gemini 4 and Vertex 3.8+ reject a user turn whose last part is not a
   // functionResponse. The upstream error is the misleading "Requests ending with a
   // model turn are not supported", even though the turn role is `user`. Tool-result
   // media (the Read tool on a PDF or a screenshot) is spliced after the
   // functionResponse above, so a turn such as [functionResponse, inlineData, inlineData]
   // trips it. Keep the responses last, exactly as the OpenAI→Gemini path builds them
-  // (`[...media, functionResponse]`); plain turns without a response are untouched.
-  result.contents = result.contents.map((content) =>
-    content.role === "user"
-      ? { ...content, parts: moveFunctionResponsesLast(content.parts) }
-      : content
-  );
+  // (`[...media, functionResponse]`); Claude models keep tool results before trailing
+  // user text on Cloud Code (#18411/#17256).
+  if (!options.isCloudCode || !model.toLowerCase().includes("claude")) {
+    result.contents = result.contents.map((content) =>
+      content.role === "user"
+        ? { ...content, parts: moveFunctionResponsesLast(content.parts) }
+        : content
+    );
+  }
   // Guard the one alternation violation the merge above cannot reach: history
   // that opens with a functionCall-bearing turn instead of a user turn.
   result.contents = ensureHistoryDoesNotOpenWithFunctionCall(result.contents);
