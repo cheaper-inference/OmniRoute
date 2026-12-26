@@ -311,3 +311,16 @@ test("defaultRaw through a wildcard parses the value and fills only missing fiel
     { type: "default-raw", path: "tools.*.meta", value: { source: "rule" } },
   ]);
 });
+
+test("filter removes a nested array element and reports only valid indices", () => {
+  const { payload, applied } = applyPayloadRules(
+    { model: "gpt-5.5", input: [{ tags: ["a", "b", "c"] }] },
+    "gpt-5.5",
+    "openai-responses",
+    rules({
+      filter: [{ models, params: ["input.0.tags.1", "input.0.tags.2", "input.0.tags.missing"] }],
+    })
+  );
+  assert.deepEqual(payload.input, [{ tags: ["a", "c"] }]);
+  assert.deepEqual(applied, [{ type: "filter", path: "input.0.tags.1" }]);
+});
