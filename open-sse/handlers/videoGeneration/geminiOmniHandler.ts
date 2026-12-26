@@ -104,15 +104,24 @@ function resolveResolution(body: Body): "360p" | "720p" | "1080p" | "4k" {
   return "720p";
 }
 
-function resolveDurationString(body: Body, isTwoFrameInterpolation: boolean): string {
+/**
+ * Duration to request. An edit has to keep the length of its source video, so without a duration
+ * from the caller nothing is sent for it (undefined); a new video defaults to 5 seconds.
+ */
+function resolveDurationString(
+  body: Body,
+  isTwoFrameInterpolation: boolean,
+  isEdit: boolean
+): string | undefined {
   const rawVal = body.duration ?? body.durationSeconds ?? body.seconds;
-  let parsed = 5;
+  let parsed = isEdit ? NaN : 5;
   if (typeof rawVal === "number" && Number.isFinite(rawVal)) {
     parsed = rawVal;
   } else if (typeof rawVal === "string") {
     const m = rawVal.trim().match(/^(\d+(?:\.\d+)?)s?$/i);
     if (m) parsed = Number(m[1]);
   }
+  if (Number.isNaN(parsed)) return undefined;
   const maxDur = isTwoFrameInterpolation ? 10 : 15;
   const clamped = Math.max(3, Math.min(maxDur, Math.round(parsed)));
   return `${clamped}s`;
@@ -580,6 +589,8 @@ function buildInteractionsPayload(
   input: Array<Record<string, unknown>>,
   isTwoFrameInterpolation: boolean
 ): Record<string, unknown> {
+  const prevId = nonEmptyString(body.previous_interaction_id);
+  const isEdit = Boolean(prevId) || input.some((item) => item.type === "video");
   const payload: Record<string, unknown> = {
     model,
     background: true,
@@ -588,11 +599,10 @@ function buildInteractionsPayload(
       type: "video",
       aspect_ratio: resolveAspectRatio(body),
       resolution: resolveResolution(body),
-      duration: resolveDurationString(body, isTwoFrameInterpolation),
+      duration: resolveDurationString(body, isTwoFrameInterpolation, isEdit),
       delivery: "inline",
     },
   };
-  const prevId = nonEmptyString(body.previous_interaction_id);
   if (prevId) payload.previous_interaction_id = prevId;
   return payload;
 }
@@ -628,7 +638,7 @@ async function runGeminiOmni({
     const rf = payload.response_format as Record<string, string>;
     log?.info?.(
       "VIDEO",
-      `gemini/${model} | submitting interactions (${rf.aspect_ratio}, ${rf.resolution}, ${rf.duration}, refs=${refCount})`
+      `gemini/${model} | submitting interactions (${rf.aspect_ratio}, ${rf.resolution}, ${rf.duration ?? "no duration"}, refs=${refCount})`
     );
     const submitted = await submitGeminiOmniInteraction({
       baseUrl,

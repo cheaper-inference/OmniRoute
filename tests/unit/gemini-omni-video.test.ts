@@ -529,10 +529,14 @@ async function runWithUpstream(
 ) {
   const origFetch = globalThis.fetch;
   const calls: string[] = [];
+  const submitted: OmniBody[] = [];
   const mock = (async (input: RequestInfo | URL, init?: RequestInit) => {
     const url = String(input);
     calls.push(`${init?.method ?? "GET"} ${url}`);
-    if (init?.method === "POST") return Response.json({ id: "v1_in", status: "in_progress" });
+    if (init?.method === "POST") {
+      submitted.push(JSON.parse(String(init.body)));
+      return Response.json({ id: "v1_in", status: "in_progress" });
+    }
     const routed = answer(url, init);
     if (routed) return routed;
     const video = { type: "video", data: FAKE_MP4.toString("base64") };
@@ -549,7 +553,7 @@ async function runWithUpstream(
       credentials: { apiKey: "gem-test" },
       log: null,
     });
-    return { res, calls };
+    return { res, calls, submitted };
   } finally {
     globalThis.fetch = origFetch;
     setPinnedFetchTestOverride(undefined);
@@ -594,6 +598,26 @@ test("reference images that would be dropped are refused with 400 before anythin
   // An empty list is not a reference: the start frame is still sent.
   const { res } = await runWithUpstream({ reference_images: [], image });
   assert.equal(res.success, true);
+});
+
+test("an edit without a duration sends none, so the source length is not replaced by 5 seconds", async () => {
+  const clip = { video: "data:video/mp4;base64,AQID" };
+  const previous = { previous_interaction_id: "v1_prev" };
+  const cases: Array<[OmniBody, string | undefined]> = [
+    [clip, undefined],
+    [previous, undefined],
+    [{ ...clip, duration: 8 }, "8s"],
+    [{ ...previous, seconds: "12s" }, "12s"],
+    [{}, "5s"],
+    [{ image: "data:image/jpeg;base64,AQID" }, "5s"],
+  ];
+  for (const [body, expected] of cases) {
+    const { res, submitted } = await runWithUpstream(body);
+    assert.equal(res.success, true, JSON.stringify(body));
+    const format = submitted[0].response_format as Record<string, unknown>;
+    assert.equal(format.duration, expected, JSON.stringify(body));
+    assert.equal("duration" in format, expected !== undefined, JSON.stringify(body));
+  }
 });
 
 test("a result download sends the API key to the Gemini API host only, not to other Google hosts", async (t) => {
