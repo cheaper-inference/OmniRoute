@@ -103,6 +103,52 @@ confirmed combo, retaining an unconfirmed request as `requestedCombo`.
 }
 ```
 
+#### Non-blocking mode — `configuration.returnImmediately`
+
+`message/send` waits for the skill by default. With `configuration.returnImmediately: true`
+(A2A 1.0 `SendMessageConfiguration`; the proto name `return_immediately` is accepted too), the
+reply comes back as soon as the task is created, while the skill keeps running. Follow the task
+with `tasks/get` until its state is `completed` (the artifacts are on the task), `failed` (a
+skill that fails leaves one `error` artifact carrying the message; a task that outlives its TTL
+has an empty `artifacts` array and its last `events` entry carries the message, `Task expired`
+or `TTL expired`) or `cancelled`. The skill's result `metadata` (for
+`smart-routing`: routing explanation, cost envelope, policy verdict) is not stored on the task:
+`tasks/get` returns the artifacts, and only the blocking reply or the stream carries that
+metadata.
+
+```bash
+curl -X POST http://localhost:20128/a2a \
+  -H "Content-Type: application/json" \
+  -H "Authorization: Bearer YOUR_KEY" \
+  -d '{
+    "jsonrpc": "2.0",
+    "id": "1",
+    "method": "message/send",
+    "params": {
+      "skill": "smart-routing",
+      "messages": [{"role": "user", "content": "Write a long report"}],
+      "configuration": {"returnImmediately": true}
+    }
+  }'
+```
+
+**Response:**
+
+```json
+{
+  "jsonrpc": "2.0",
+  "id": "1",
+  "result": { "task": { "id": "uuid", "state": "working" } }
+}
+```
+
+Called as `SendMessage`, the same request answers
+`{ "task": { "id": "uuid", "status": { "state": "TASK_STATE_WORKING" } } }`.
+
+A task lives 5 minutes: one still running when its TTL expires is marked `failed`. The
+`smart-routing` skill also bounds its upstream call, 30 s by default; set
+`OMNIROUTE_A2A_SMART_ROUTING_TIMEOUT_MS` for longer requests.
+
 ### `message/stream` — SSE Streaming
 
 Same as `message/send` but returns Server-Sent Events for real-time streaming.
