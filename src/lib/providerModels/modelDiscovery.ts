@@ -15,6 +15,7 @@ import { getEmbeddingProvider } from "@omniroute/open-sse/config/embeddingRegist
 import { isCompatibleFreeImportProvider } from "@/shared/utils/freeModels";
 import { hasPayloadFreeEvidence, hasPayloadPaidEvidence } from "@/shared/utils/payloadFreeEvidence";
 import { isOpenAICompatibleProvider } from "@/shared/constants/providers";
+import { filterForeignProviderNodePrefixModels } from "./modelIdNormalization";
 
 type JsonRecord = Record<string, unknown>;
 
@@ -907,7 +908,10 @@ export async function persistDiscoveredModels(
   models: unknown,
   baseUrl?: unknown
 ): Promise<SyncedAvailableModel[]> {
-  const normalized = prepareDiscoveredModels(providerId, models, baseUrl);
+  const normalized = await filterForeignProviderNodePrefixModels(
+    providerId,
+    prepareDiscoveredModels(providerId, models, baseUrl)
+  );
   await replaceSyncedAvailableModelsForConnection(providerId, connectionId, normalized);
   return normalized;
 }
@@ -923,7 +927,10 @@ export async function persistNonEmptyDiscoveredModels(
   models: unknown,
   baseUrl?: unknown
 ): Promise<SyncedAvailableModel[]> {
-  const normalized = prepareDiscoveredModels(providerId, models, baseUrl);
+  const normalized = await filterForeignProviderNodePrefixModels(
+    providerId,
+    prepareDiscoveredModels(providerId, models, baseUrl)
+  );
   if (normalized.length === 0) return normalized;
   await replaceSyncedAvailableModelsForConnection(providerId, connectionId, normalized);
   return normalized;

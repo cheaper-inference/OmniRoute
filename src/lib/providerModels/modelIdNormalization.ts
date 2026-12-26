@@ -1,6 +1,15 @@
 import { getCachedProviderNodes } from "@/lib/db/readCache";
+import {
+  isProviderNodePrefixReserved,
+  selectCompatibleNodeForPrefix,
+  type CompatibleNodeLike,
+} from "@/lib/providerNodePrefixes";
 import { getProviderAlias, resolveProviderId } from "@/shared/constants/providers";
-import { collapseProviderPrefix, resolveProviderNodePrefix } from "@/shared/utils/modelIdPrefix";
+import {
+  collapseProviderPrefix,
+  isForeignProviderNodePrefix,
+  resolveProviderNodePrefix,
+} from "@/shared/utils/modelIdPrefix";
 import { REGISTRY } from "@omniroute/open-sse/config/providerRegistry";
 
 /**
@@ -97,4 +106,50 @@ export async function resolveNormalizedIdMatcher(
 export async function normalizeNodeModelId(provider: string, modelId: string): Promise<string> {
   const normalize = await resolveNormalizedIdMatcher(provider);
   return normalize(modelId);
+}
+
+/**
+ * Drop rows that carry another compatible provider node's prefix from this
+ * provider's discovered catalog. One misconfigured chain-proxy node pointing at
+ * this gateway must not republish the whole prefixed catalog under a built-in
+ * provider (see #24104).
+ */
+export async function filterForeignProviderNodePrefixModels<T extends { id: string }>(
+  providerId: string,
+  models: readonly T[]
+): Promise<T[]> {
+  const providerNodeIdByPrefix: Record<string, string> = {};
+  const providerIdToPrefix: Record<string, string> = {};
+  let ownPrefix: string | null = null;
+  try {
+    const nodes = await getCachedProviderNodes();
+    for (const node of nodes) {
+      const prefix = resolveProviderNodePrefix(node);
+      if (!prefix || !node?.id) continue;
+      providerIdToPrefix[String(node.id)] = prefix;
+      if (String(node.id) === providerId) ownPrefix = prefix;
+    }
+    const compatibleNodes: CompatibleNodeLike[] = nodes.flatMap((node) => {
+      if (!node || typeof node.id !== "string" || typeof node.type !== "string") return [];
+      return [
+        {
+          id: node.id,
+          type: node.type,
+          prefix: typeof node.prefix === "string" ? node.prefix : null,
+        },
+      ];
+    });
+    for (const prefix of new Set(Object.values(providerIdToPrefix))) {
+      if (isProviderNodePrefixReserved(prefix)) continue;
+      const winner = selectCompatibleNodeForPrefix(compatibleNodes, prefix);
+      if (winner?.id) providerNodeIdByPrefix[prefix] = String(winner.id);
+    }
+  } catch {
+    // Fail-open on DB/node lookup errors; keep every discovered model.
+    return [...models];
+  }
+  if (Object.keys(providerNodeIdByPrefix).length === 0) return [...models];
+  return models.filter(
+    (model) => !isForeignProviderNodePrefix(model.id, providerId, providerNodeIdByPrefix, ownPrefix)
+  );
 }
