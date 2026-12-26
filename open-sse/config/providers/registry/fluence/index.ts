@@ -15,6 +15,9 @@ export const fluenceProvider: RegistryEntry = {
   format: "openai",
   executor: "default",
   baseUrl: "https://api.fluence.cloud/v1/chat/completions",
+  // The model list is public; this route needs a key and generates nothing.
+  // https://inference.fluence.cloud/docs#key-limits
+  testKeyModelsUrl: "https://api.fluence.cloud/v1/key",
   authType: "apikey",
   authHeader: "bearer",
   passthroughModels: true,

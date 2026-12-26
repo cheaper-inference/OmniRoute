@@ -3,6 +3,7 @@ import assert from "node:assert/strict";
 
 import { fluenceProvider } from "../../open-sse/config/providers/registry/fluence/index.ts";
 import { REGISTRY } from "../../open-sse/config/providers/index.ts";
+import { validateProviderApiKey } from "../../src/lib/providers/validation.ts";
 import { APIKEY_PROVIDERS } from "../../src/shared/constants/providers.ts";
 import { NAMED_OPENAI_STYLE_PROVIDERS } from "../../src/app/api/providers/[id]/models/discovery/providerSets.ts";
 
@@ -34,4 +35,26 @@ test("fluence is registered, shown as an API-key gateway and served from its liv
   assert.equal(gateway.name, "Fluence");
   assert.equal(gateway.website, "https://inference.fluence.cloud");
   assert.ok(NAMED_OPENAI_STYLE_PROVIDERS.has("fluence"));
+});
+
+test("fluence checks a key on its authenticated route, not on the public model list", async (t) => {
+  const keyRoute = "https://api.fluence.cloud/v1/key";
+  const calls: string[] = [];
+  t.mock.method(globalThis, "fetch", async (url: string, init?: RequestInit) => {
+    calls.push(String(url));
+    // The public list answers any key, so a check that reads it accepts a wrong one.
+    if (String(url) !== keyRoute) return Response.json({ data: [{ id: "public-model" }] });
+    const key = new Headers(init?.headers).get("authorization");
+    if (key === "Bearer good-key") return Response.json({ data: { plan: null } });
+    return Response.json({}, { status: key === "Bearer restricted-key" ? 403 : 401 });
+  });
+
+  const check = (apiKey: string) => validateProviderApiKey({ provider: "fluence", apiKey });
+  for (const apiKey of ["wrong-key", "restricted-key"]) {
+    const refused = await check(apiKey);
+    assert.equal(refused.valid, false);
+    assert.equal(refused.error, "Invalid API key");
+  }
+  assert.equal((await check("good-key")).valid, true);
+  assert.deepEqual(calls, [keyRoute, keyRoute, keyRoute]);
 });
