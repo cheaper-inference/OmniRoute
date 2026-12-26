@@ -391,7 +391,7 @@ export default function CostOverviewTab() {
   const analyticsParams = new URLSearchParams({
     range,
     timeZone,
-    presets: "1d,7d,30d",
+    presets: "1d,7d,30d,mtd",
     includeFlatRateEstimates: "true",
   });
   if (apiKeyFilter) analyticsParams.set("apiKeyIds", apiKeyFilter);
@@ -433,7 +433,7 @@ export default function CostOverviewTab() {
     setAttempt((count) => count + 1);
   }
 
-  const presetCost = (preset: "1d" | "7d" | "30d") =>
+  const presetCost = (preset: "1d" | "7d" | "30d" | "mtd") =>
     analytics?.presetSummaries?.[preset]?.totalCost || 0;
 
   const selectedRangeLabel = t(
@@ -489,8 +489,7 @@ export default function CostOverviewTab() {
   const dailyTrend = analytics?.dailyTrend || [];
   const todayKey = dateKeyInTimeZone(new Date(), timeZone);
   // The trend lists only days with use, so under a long period its last ones can be months old.
-  // The forecast averages only the days that fit whole in the 30-day total it starts from: that
-  // window opens 30 days ago at this time of day, so its first day is partial.
+  // The forecast averages only the last 30 dates.
   const forecastStart = shiftDateKey(todayKey, -29);
   const recentDays = dailyTrend.filter((day) => day.date >= forecastStart).slice(-7);
   const avgDailyCost =
@@ -501,9 +500,7 @@ export default function CostOverviewTab() {
   const daysRemainingInMonth =
     new Date(Date.UTC(today.getUTCFullYear(), today.getUTCMonth() + 1, 0)).getUTCDate() -
     today.getUTCDate();
-  const projectedMonthEnd =
-    (analytics?.presetSummaries?.["30d"]?.totalCost ?? summary.totalCost) +
-    avgDailyCost * daysRemainingInMonth;
+  const projectedMonthEnd = presetCost("mtd") + avgDailyCost * daysRemainingInMonth;
   const trendLength = dailyTrend.length;
   const halfLength = Math.floor(trendLength / 2);
   const firstHalf = dailyTrend.slice(0, halfLength);
