@@ -1970,6 +1970,7 @@ export async function getProviderCredentials(
       if (options.reportUnavailableModel && excludedConnectionIds.size === 0) {
         const clientVersionRefusal = await astraClientVersionRefusal(
           connections,
+          inventoryPoolConnections,
           requestedModel,
           options.codexClientVersion
         );
