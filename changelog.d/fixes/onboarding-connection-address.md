@@ -1,0 +1,1 @@
+- **fix(onboarding):** the custom address typed in the first-run setup is now saved with the connection. Until now it was ignored. The field appears for OpenAI, Anthropic, Groq and Mistral, with an example of the address each one expects.
