@@ -65,7 +65,7 @@ export async function POST(request: Request) {
       userTimezone,
     } = validation.data;
 
-    const connection: any = await createProviderConnection({
+    const connection = await createProviderConnection({
       provider: "trae",
       authType: "oauth",
       accessToken,
@@ -99,7 +99,7 @@ export async function POST(request: Request) {
       success: true,
       connection: { id: connection.id, provider: connection.provider },
     });
-  } catch (error: any) {
+  } catch (error: unknown) {
     console.error("Trae import token error:", error);
     return NextResponse.json({ error: "Internal server error" }, { status: 500 });
   }
