@@ -2,6 +2,7 @@ type MessageLike = {
   role?: unknown;
   content?: unknown;
   [COMPRESSION_INPUT_INDEX]?: number;
+  [ROLLOVER_REPLACEMENT]?: { start: number; count: number };
   [DEVELOPER_ROLE_NORMALIZED]?: boolean;
   [KIRO_TOOL_RESULT_PATH]?: KiroToolResultPath;
   [GEMINI_TOOL_RESULT_INDEX]?: number;
@@ -49,6 +50,12 @@ const RESPONSES_MESSAGE_TYPES = new Set([
   "apply_patch_call_output",
 ]);
 const COMPRESSION_INPUT_INDEX = Symbol("compressionInputIndex");
+// Internal metadata only. A rollover can replace one or more adjacent source
+// items with multiple sections. Other engines keep their normal restore policy.
+export const ROLLOVER_REPLACEMENT = Symbol("rolloverReplacement");
+export function responseInputIndex(message: MessageLike) {
+  return message[COMPRESSION_INPUT_INDEX];
+}
 // Set on a chat-shape message whose `developer` role was relabeled to `system` for the
 // engines, so `restore` can hand the original role back to the provider payload.
 const DEVELOPER_ROLE_NORMALIZED = Symbol("compressionDeveloperRoleNormalized");
@@ -482,11 +489,17 @@ export function adaptBodyForCompression(
     adapted: true,
     restore(compressedBody, options = {}) {
       const dropMissingMappedItems = options.dropMissingMappedItems === true;
+      const replacements = new Map<number, ResponsesItem[]>();
       const compressedMessagesByIndex = new Map<number, MessageLike>();
       const injectedMessages: MessageLike[] = [];
       if (Array.isArray(compressedBody.messages)) {
         for (const message of compressedBody.messages as MessageLike[]) {
-          if (typeof message[COMPRESSION_INPUT_INDEX] === "number") {
+          const span = message[ROLLOVER_REPLACEMENT];
+          if (span) {
+            for (let i = span.start; i < span.start + span.count; i++)
+              if (!replacements.has(i)) replacements.set(i, []);
+            replacements.get(span.start)!.push(injectedMessageToResponsesItem(message));
+          } else if (typeof message[COMPRESSION_INPUT_INDEX] === "number") {
             compressedMessagesByIndex.set(message[COMPRESSION_INPUT_INDEX], message);
           } else if (isRecord(message)) {
             injectedMessages.push(message);
@@ -495,6 +508,12 @@ export function adaptBodyForCompression(
       }
       // Messages an engine injected have no source item (CCR prepends its protocol instruction).
       const injectedItems = injectedMessages.map(injectedMessageToResponsesItem);
+
+      if (replacements.size) {
+        const { messages: _messages, ...rest } = compressedBody;
+        const items = inputItems.flatMap((item, index) => replacements.get(index) ?? [item]);
+        return finalizeResponsesInput(rest, body.input, items, injectedItems);
+      }
 
       if (!dropMissingMappedItems) {
         // Legacy restore: patch survivors in place; leave missing mapped items untouched

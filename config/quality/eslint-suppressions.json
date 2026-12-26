@@ -1063,11 +1063,6 @@
       "count": 1
     }
   },
-  "src/lib/db/compression.ts": {
-    "@typescript-eslint/no-unused-vars": {
-      "count": 1
-    }
-  },
   "src/lib/db/compressionCacheStats.ts": {
     "@typescript-eslint/no-unused-vars": {
       "count": 2
@@ -2728,11 +2723,6 @@
   },
   "tests/unit/combo-same-provider-cascade.test.ts": {
     "@typescript-eslint/no-explicit-any": {
-      "count": 1
-    }
-  },
-  "tests/unit/combo-session-stickiness.test.ts": {
-    "@typescript-eslint/no-unused-vars": {
       "count": 1
     }
   },
