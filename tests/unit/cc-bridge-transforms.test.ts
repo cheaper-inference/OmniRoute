@@ -281,6 +281,20 @@ test("inject_billing_header xxhash64-body uses 00000 placeholder", () => {
 
 // ── Algorithm primitives ───────────────────────────────────────────────────
 
+test("first user text skips media-only messages but accepts an empty text block", () => {
+  const mediaOnly = { role: "user", content: [{ type: "image", text: "caption" }] };
+  const later = { role: "user", content: "later" };
+  assert.equal(extractFirstUserMessageText([mediaOnly, later]), "later");
+  assert.equal(
+    extractFirstUserMessageText([
+      mediaOnly,
+      { role: "user", content: [{ type: "text" }, { type: "text", text: "" }] },
+      later,
+    ]),
+    ""
+  );
+});
+
 test("extractFirstUserMessageText handles string and block content", () => {
   assert.equal(extractFirstUserMessageText([{ role: "user", content: "hello" }] as any), "hello");
   assert.equal(
