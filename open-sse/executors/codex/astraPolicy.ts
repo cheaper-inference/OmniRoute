@@ -6,9 +6,11 @@ import {
 } from "../../config/gpt62Models.ts";
 import { compareDottedTriple, resolveCodexAdvertisedVersion } from "../../config/codexClient.ts";
 import { getThinkingBudgetConfig, ThinkingMode } from "../../services/thinkingBudget.ts";
+import { normalizeHeaders } from "../../utils/headers.ts";
 import { getForcedReasoningEffort } from "../../utils/reasoningRuleContext.ts";
 import type { ExecuteInput } from "../base.ts";
 import { applyCodexReasoningSelection } from "./reasoningPolicy.ts";
+import { getResponsesSubpath } from "./responsesSubpath.ts";
 
 function record(value: unknown): Record<string, unknown> {
   return value && typeof value === "object" ? (value as Record<string, unknown>) : {};
@@ -52,6 +54,34 @@ function checkServiceTier(
   return null;
 }
 
+// Codex resolves the local Persistent selection to "disabled" for ordinary inference
+// https://github.com/openai/codex/blob/rust-v0.180.0/codex-rs/protocol/src/openai_models/reasoning_effort.rs#L36-L37
+// This is distinct from an explicit Persistent API request, guarded in CodexExecutor.
+function isCliPersistentTurn(
+  input: ExecuteInput,
+  metadata: Record<string, unknown>,
+  levels: readonly string[]
+) {
+  const body = record(input.body);
+  const reasoning = record(body.reasoning);
+  const headers = normalizeHeaders(input.clientHeaders);
+  return (
+    input.model === GPT_6_3_ASTRA &&
+    levels.includes("persistent") &&
+    metadata.requestedThinkingEffort === "disabled" &&
+    getResponsesSubpath(input.credentials.requestEndpointPath) === "" &&
+    headers["x-openai-internal-codex-responses-lite"] === "true" &&
+    (headers.originator === "codex-tui" || headers.originator === "codex_exec") &&
+    input.stream &&
+    body.stream === true &&
+    Array.isArray(body.input) &&
+    reasoning.context === "all_turns" &&
+    reasoning.experimental == null &&
+    body.reasoning_effort == null &&
+    body.background !== true
+  );
+}
+
 function checkEffort(
   input: ExecuteInput,
   metadata: Record<string, unknown>,
@@ -71,6 +101,7 @@ function checkEffort(
     getForcedReasoningEffort(credentials)
   );
   const effort = record(preview.reasoning).effort;
+  if (effort === "disabled" && isCliPersistentTurn(input, metadata, levels)) return null;
   if (
     effort !== undefined &&
     !GPT_6_3_ASTRA_EFFORTS.some((value) => value === effort && levels.includes(value))

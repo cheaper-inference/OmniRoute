@@ -2,7 +2,7 @@ import assert from "node:assert/strict";
 import fs from "node:fs";
 import os from "node:os";
 import path from "node:path";
-import test from "node:test";
+import test, { type TestContext } from "node:test";
 import { CALL_LOG_SETTLE_TIMEOUT_MS } from "../helpers/callLogSettle.ts";
 
 const dataDir = fs.mkdtempSync(path.join(os.tmpdir(), "gpt63-"));
@@ -189,13 +189,12 @@ test("both pickers expose only supported fixed effort aliases and preserve the d
   assert.equal((await getModelInfo("cx/" + id)).model, id);
 });
 
-test("Claude, Chat and Responses preserve Astra's ID, omission, literal suffixes and max at dispatch", async (t) => {
-  await sync(first.id, row);
-  const messages = await import("../../src/app/api/v1/messages/route.ts");
-  const chat = await import("../../src/app/api/v1/chat/completions/route.ts");
-  const responses = await import("../../src/app/api/v1/responses/route.ts");
-  const captured: Array<{ model: string; service_tier?: string; reasoning?: { effort: string } }> =
-    [];
+function captureCodexRequests(t: TestContext) {
+  const captured: Array<{
+    model: string;
+    service_tier?: string;
+    reasoning?: { effort: string; context?: string };
+  }> = [];
   t.mock.method(globalThis, "fetch", async (url: unknown, init: RequestInit) => {
     assert.equal(String(url), "https://chatgpt.com/backend-api/codex/responses");
     captured.push(JSON.parse(String(init?.body)));
@@ -214,6 +213,15 @@ test("Claude, Chat and Responses preserve Astra's ID, omission, literal suffixes
       { headers: { "Content-Type": "text/event-stream" } }
     );
   });
+  return captured;
+}
+
+test("Claude, Chat and Responses preserve Astra's ID, omission, literal suffixes and max at dispatch", async (t) => {
+  await sync(first.id, row);
+  const messages = await import("../../src/app/api/v1/messages/route.ts");
+  const chat = await import("../../src/app/api/v1/chat/completions/route.ts");
+  const responses = await import("../../src/app/api/v1/responses/route.ts");
+  const captured = captureCodexRequests(t);
   const prompt = [{ role: "user", content: "2+3" }];
   const routes = [
     [
@@ -271,6 +279,119 @@ test("Claude, Chat and Responses preserve Astra's ID, omission, literal suffixes
   );
   assert.equal(response.status, 200, "literal ID " + (await response.text()));
   assert.equal(captured.at(-1)?.model, id + "-high");
+});
+
+const liteHeader = "x-openai-internal-codex-responses-lite";
+const liteReasoning = { effort: "disabled", context: "all_turns" };
+
+test("Codex CLI Persistent reaches Astra as disabled on the Responses Lite wire", async (t) => {
+  await sync(first.id, row);
+  const { POST } = await import("../../src/app/api/v1/responses/route.ts");
+  const captured = captureCodexRequests(t);
+  for (const originator of ["codex-tui", "codex_exec"]) {
+    const result = await POST(
+      new Request("http://localhost/api/v1/responses", {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json",
+          originator,
+          [liteHeader]: "true",
+          version: "0.180.0",
+        },
+        body: JSON.stringify({
+          model: id,
+          stream: true,
+          input: [{ role: "user", content: "2+3" }],
+          reasoning: liteReasoning,
+        }),
+      })
+    );
+    const stream = await result.text();
+    assert.equal(result.status, 200, stream);
+    assert.match(stream, /response\.completed/);
+    assert.doesNotMatch(stream, /response\.failed/);
+    assert.equal(captured.length, 1);
+    const wire = captured.shift();
+    assert.equal(wire?.model, id);
+    assert.equal(wire.reasoning?.effort, "disabled");
+    assert.equal(wire.reasoning.context, "all_turns");
+  }
+});
+
+function cliLiteRequest() {
+  const clientHeaders = { originator: "codex-tui", [liteHeader]: "true", version: "0.180.0" };
+  const astraCatalog = {
+    id,
+    status: "available",
+    fast: false,
+    efforts: levels,
+    minimalClientVersion: "0.177.0",
+  };
+  const credentials = {
+    accessToken: "fixture",
+    requestEndpointPath: "/v1/responses",
+    astraCatalog,
+    providerSpecificData: { _omnirouteCodexThinking: { requestedThinkingEffort: "disabled" } },
+  };
+  const body = { model: id, input: [], stream: true, reasoning: liteReasoning };
+  return { model: id, body, stream: true, clientHeaders, credentials };
+}
+
+test("Astra rejects disabled outside an eligible CLI Lite turn before fetch", async (t) => {
+  const { CodexExecutor } = await import("../../open-sse/executors/codex.ts");
+  const executor = new CodexExecutor();
+  const captured = captureCodexRequests(t);
+  const request = cliLiteRequest();
+  const { body, clientHeaders, credentials } = request;
+  const { astraCatalog } = credentials;
+  for (const change of [
+    { clientHeaders: { ...clientHeaders, originator: "other" } },
+    { clientHeaders: { originator: "codex-tui" } },
+    { clientHeaders: { ...clientHeaders, [liteHeader]: "false" } },
+    { clientHeaders: { ...clientHeaders, version: "0.176.0" } },
+    { credentials: { ...credentials, astraCatalog: { ...astraCatalog, efforts: fixed } } },
+    { credentials: { ...credentials, providerSpecificData: {} } },
+    { credentials: { ...credentials, requestEndpointPath: "/v1/responses/compact" } },
+    { stream: false },
+    { body: { ...body, stream: false } },
+    { body: { ...body, input: "plain text" } },
+    { body: { ...body, reasoning: { effort: "disabled" } } },
+    { body: { ...body, reasoning_effort: "low" } },
+    { body: { ...body, background: true } },
+    { body: { ...body, service_tier: "priority" } },
+    { body: { ...body, persistent_mode: true } },
+    { body: { ...body, reasoning: { ...liteReasoning, effort: "persistent" } } },
+    { body: { ...body, reasoning: { ...liteReasoning, experimental: {} } } },
+    {
+      body: {
+        ...body,
+        reasoning: { ...liteReasoning, experimental: { persistent: { deadline: "24h" } } },
+      },
+    },
+  ]) {
+    const result = await executor.execute({ ...request, ...change });
+    assert.ok("response" in result);
+    assert.equal(result.response.status, 400, JSON.stringify(change));
+  }
+  assert.equal(captured.length, 0);
+});
+
+test("a forced fixed effort still wins over the CLI Persistent selection", async (t) => {
+  const { CodexExecutor } = await import("../../open-sse/executors/codex.ts");
+  const { withReasoningRuleContext } = await import("../../open-sse/utils/reasoningRuleContext.ts");
+  const request = cliLiteRequest();
+  const captured = captureCodexRequests(t);
+  const credentials = withReasoningRuleContext(request.credentials, {
+    id: "fixture",
+    effortMode: "force",
+    targetEffort: "max",
+  });
+  const result = await new CodexExecutor().execute({ ...request, credentials });
+  assert.ok("response" in result);
+  await result.response.text();
+  assert.equal(result.response.status, 200);
+  assert.equal(captured.length, 1);
+  assert.equal(captured[0].reasoning?.effort, "max");
 });
 
 test("newly entitled and revoked accounts change eligibility without a restart", async () => {
