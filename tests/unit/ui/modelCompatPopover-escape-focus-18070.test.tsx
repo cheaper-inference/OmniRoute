@@ -1,6 +1,7 @@
 // @vitest-environment jsdom
 // #18070 — the compat popover closes on Escape and returns focus to its trigger, and the
 // trigger exposes the open state (aria-expanded) and the panel it controls.
+import { fireEvent, within } from "@testing-library/dom";
 import React, { act } from "react";
 import { createRoot, type Root } from "react-dom/client";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
@@ -78,6 +79,25 @@ describe("ModelCompatPopover — Escape and focus return (#18070)", () => {
     expect(dialog?.getAttribute("aria-label")).toBe("compatAdjustmentsTitle");
     expect(trigger().getAttribute("aria-expanded")).toBe("true");
     expect(trigger().getAttribute("aria-controls")).toBe(dialog?.id);
+  });
+
+  it("keeps the blocked and allowed parameter inputs independently labelled and editable", async () => {
+    await renderAndOpen();
+    const dialog = within(panel()!);
+    const block = dialog.getByLabelText("compatBlockedParamsPlaceholder");
+    const allow = dialog.getByLabelText("compatAllowedParamsPlaceholder");
+    act(() => {
+      fireEvent.input(block, { target: { value: "temperature" } });
+      fireEvent.input(allow, { target: { value: "seed" } });
+    });
+    await act(async () => {
+      fireEvent.focusOut(allow);
+    });
+    const put = vi.mocked(fetch).mock.calls.find(([, init]) => init?.method === "PUT");
+    expect(JSON.parse(String(put?.[1]?.body)).models["gpt-test"]).toEqual({
+      block: ["temperature"],
+      allow: ["seed"],
+    });
   });
 
   it("Escape from inside the panel closes it and focuses the trigger", async () => {
