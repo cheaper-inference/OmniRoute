@@ -110,6 +110,56 @@ test("#24129 handleChat logs synthesized 401 provider_not_configured to call_log
   assert.equal(keyRows[0].success, false);
 });
 
+test("#24129 handleChat honors x-omniroute-no-log on synthesized 401 without storing request body", async () => {
+  const createdKey = await apiKeys.createApiKey("cli-key-nolog-24129", "machine-nolog-24129");
+  await modelsDb.setModelAlias("claude-haiku-5-5", "oc/claude-haiku-5-5");
+
+  const req = new Request("http://localhost/v1/messages", {
+    method: "POST",
+    headers: {
+      "content-type": "application/json",
+      "anthropic-version": "2023-06-01",
+      "x-api-key": createdKey.key,
+      "x-omniroute-no-log": "true",
+    },
+    body: JSON.stringify({
+      model: "claude-haiku-5-5",
+      max_tokens: 16,
+      messages: [{ role: "user", content: "sensitive prompt that must not be logged" }],
+    }),
+  });
+
+  const response = await handleChat(req);
+  assert.equal(response.status, 401);
+
+  const rows = await waitForLogs("oc", 1);
+  assert.equal(rows.length, 1, "metadata call_logs row must still be written for no-log requests");
+  assert.equal(rows[0].status, 401);
+  assert.equal(rows[0].apiKeyId, createdKey.id);
+  assert.equal(
+    rows[0].hasRequestBody,
+    false,
+    "request body must be omitted when x-omniroute-no-log is set"
+  );
+  if (rows[0].id) {
+    const detail = (await callLogs.getCallLogById(rows[0].id)) as {
+      requestBody?: unknown;
+    } | null;
+    assert.equal(detail?.requestBody ?? null, null);
+  }
+
+  const history = (await usageHistory.getUsageDb()).data.history as Array<{
+    provider?: string;
+    apiKeyId?: string | null;
+    status?: string;
+    success?: boolean;
+  }>;
+  const keyRows = history.filter((r) => r.apiKeyId === createdKey.id && r.provider === "oc");
+  assert.equal(keyRows.length, 1, "usage_history must still count the 401 against the API key");
+  assert.equal(keyRows[0].status, "401");
+  assert.equal(keyRows[0].success, false);
+});
+
 test("#24129 recordNoCredentialsRejection logs synthesized 401 allExpired without consuming response body", async () => {
   const res = handleNoCredentials(
     { allExpired: true, expiredStatus: "expired", expiredCount: 2 },
@@ -153,27 +203,52 @@ test("#24129 recordNoCredentialsRejection logs synthesized 401 allExpired withou
 });
 
 test("#24129 does not double-log upstream 401s after an attempted connection or combo targets", async () => {
-  const upstream401 = handleNoCredentials(
+  // Isolate hadAttempt=true without lastError/lastStatus.
+  const hadAttemptOnly401 = handleNoCredentials(
+    null,
+    null,
+    "had-attempt-only-provider",
+    "claude-sonnet-5",
+    null,
+    null
+  );
+  assert.equal(hadAttemptOnly401.status, 401);
+
+  await recordNoCredentialsRejection(
+    {
+      credentials: null,
+      lastError: null,
+      lastStatus: null,
+      provider: "had-attempt-only-provider",
+      model: "claude-sonnet-5",
+      response: hadAttemptOnly401,
+    },
+    { apiKeyInfo: { id: "key-tried-attempt" }, isCombo: false },
+    true
+  );
+
+  // Isolate lastError && lastStatus without hadAttempt=true.
+  const lastErrorOnly401 = handleNoCredentials(
     null,
     "conn-already-tried",
-    "tried-provider",
+    "last-error-only-provider",
     "claude-sonnet-5",
     "Invalid API key",
     401
   );
-  assert.equal(upstream401.status, 401);
+  assert.equal(lastErrorOnly401.status, 401);
 
   await recordNoCredentialsRejection(
     {
       credentials: null,
       lastError: "Invalid API key",
       lastStatus: 401,
-      provider: "tried-provider",
+      provider: "last-error-only-provider",
       model: "claude-sonnet-5",
-      response: upstream401,
+      response: lastErrorOnly401,
     },
-    { apiKeyInfo: { id: "key-tried" }, isCombo: false },
-    true
+    { apiKeyInfo: { id: "key-tried-error" }, isCombo: false },
+    false
   );
 
   const comboRes = handleNoCredentials(
@@ -244,7 +319,8 @@ test("#24129 does not double-log upstream 401s after an attempted connection or 
   );
   await waitForLogs("sentinel-401-provider", 1);
 
-  assert.equal((await waitForLogs("tried-provider", 0)).length, 0);
+  assert.equal((await waitForLogs("had-attempt-only-provider", 0)).length, 0);
+  assert.equal((await waitForLogs("last-error-only-provider", 0)).length, 0);
   assert.equal((await waitForLogs("combo-target-provider", 0)).length, 0);
   assert.equal((await waitForLogs("blocked-provider", 0)).length, 0);
 });

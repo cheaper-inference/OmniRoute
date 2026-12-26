@@ -16,14 +16,19 @@
  */
 import * as log from "../utils/logger";
 import { HTTP_STATUS } from "@omniroute/open-sse/config/constants.ts";
+import { resolveNoLogEnabled } from "@omniroute/open-sse/handlers/chatCore/headers.ts";
 import type { RejectedRequestUsageInput } from "./rejectedRequestUsage";
 
 /** The request-scoped values of handleSingleModelChat that attribute a rejection. */
 export interface ChatRejectionScope {
   body?: { model?: string } | null;
   modelStr?: string | null;
-  clientRawRequest?: { endpoint?: string | null; body?: unknown } | null;
-  apiKeyInfo?: { id?: string | null; name?: string | null } | null;
+  clientRawRequest?: {
+    endpoint?: string | null;
+    body?: unknown;
+    headers?: Record<string, unknown> | Headers | null;
+  } | null;
+  apiKeyInfo?: { id?: string | null; name?: string | null; noLog?: unknown } | null;
   runtimeOptions?: {
     comboStepId?: string | null;
     comboExecutionKey?: string | null;
@@ -61,6 +66,7 @@ export function chatRejectionAttribution(scope: ChatRejectionScope) {
     correlationId: opts?.correlationId ?? null,
     sessionTag: opts?.conversationId ?? null,
     startTime: scope.telemetry?.startTime,
+    noLog: resolveNoLogEnabled(scope.apiKeyInfo, scope.clientRawRequest?.headers ?? null),
   };
 }
 
