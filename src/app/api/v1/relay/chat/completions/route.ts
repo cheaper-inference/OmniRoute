@@ -1,4 +1,3 @@
-import { canonicalKimiModel } from "@omniroute/open-sse/config/kimiProvider.ts";
 /**
  * POST /api/v1/relay/chat/completions
  *
@@ -39,6 +38,7 @@ import {
 import { getProviderPluginManifestEntryForModel } from "@omniroute/open-sse/config/providerPluginManifestRegistry.ts";
 import { getProviderPluginManifestHeader } from "@omniroute/open-sse/config/providerPluginManifestUrl.ts";
 import { finalizeReadableStream } from "./streamFinalizer";
+import { findUnlistedRelayModel } from "./relayModelList";
 import { stripStaleEncodingHeaders } from "@omniroute/open-sse/utils/upstreamResponseHeaders.ts";
 import {
   clearBifrostFailure,
@@ -323,33 +323,24 @@ async function postHandler(request: Request) {
             { status: 400, headers: JSON_CORS_HEADERS }
           );
         }
-
-        // Check allowed models
-        const allowedModels: string[] = JSON.parse(token.allowedModels);
-        if (allowedModels.length > 0 && !allowedModels.includes("*")) {
-          const model = (parsedBody as { model?: string }).model || "";
-          const canonicalModel = canonicalKimiModel(model);
-          const allowed = allowedModels
-            .map(canonicalKimiModel)
-            .some(
-              (p) =>
-                canonicalModel === p ||
-                (p.endsWith("*") && canonicalModel.startsWith(p.slice(0, -1)))
-            );
-          if (!allowed) {
-            // Echo the requested model string back through buildErrorBody so any
-            // accidental path/stack leakage in `model` is sanitized.
-            return new Response(
-              JSON.stringify(
-                buildErrorBody(403, `Model "${model}" not allowed by this relay token`)
-              ),
-              { status: 403, headers: JSON_CORS_HEADERS }
-            );
-          }
-        }
       }
     } catch {
       // Continue even if guard fails
+    }
+
+    // Outside the try above: an error here must not let the request through.
+    if (parsedBody) {
+      const unlisted = findUnlistedRelayModel(token.allowedModels, request, parsedBody);
+      if (unlisted !== null) {
+        // Echo the requested model string back through buildErrorBody so any
+        // accidental path/stack leakage in the name is sanitized.
+        return new Response(
+          JSON.stringify(
+            buildErrorBody(403, `Model "${unlisted}" not allowed by this relay token`)
+          ),
+          { status: 403, headers: JSON_CORS_HEADERS }
+        );
+      }
     }
 
     const backend = resolveRelayRoutingBackend();
