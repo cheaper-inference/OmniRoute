@@ -2514,7 +2514,7 @@
       "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/51883912512"
     }
   ],
-  "updatedAt": "2026-12-26T02:29:43.249Z",
+  "updatedAt": "2026-12-26T02:56:51.443Z",
   "batchWindow": 11,
   "stack": [
     {
@@ -2683,7 +2683,7 @@
         }
       ],
       "startedAt": "2026-12-26T02:29:37.138Z",
-      "status": "testing"
+      "status": "green"
     }
   ]
 }
