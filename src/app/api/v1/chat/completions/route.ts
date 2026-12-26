@@ -56,7 +56,7 @@ import {
   isCommonChatGptWebRetirementError,
 } from "@/shared/constants/chatgptWebRetirement";
 import { ensureSemanticCacheDbBridge } from "@/lib/cache/semanticCacheDbBridge";
-import { maybeQueueQuotaSessionRecovery } from "@/lib/quota/quotaSessionRecovery";
+import { maybeQueueQuotaSessionRecovery } from "@/lib/quota/quotaRecoveryEnqueue";
 import {
   getBifrostRoutingConfig,
   resolveRelayRoutingBackend,
