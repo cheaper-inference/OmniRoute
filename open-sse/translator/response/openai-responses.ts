@@ -57,7 +57,11 @@ import { plaintextCollaborationFields } from "./openai-responses/collaborationPl
 import { resolveLocalToolCallIndex } from "./openai-responses/toolCallLocalIndex.ts";
 import {
   extractTextualToolCalls,
+  finishTextualToolCalls,
+  holdReasoning,
+  holdsReasoning,
   planTextualToolCalls,
+  takeHeldReasoning,
   takeHeldTextualToolCallText,
 } from "./openai-responses/textualToolCalls.ts";
 import { isTerminalReasoningRecoveryEnabled } from "./terminalReasoningRecovery.ts";
@@ -374,8 +378,8 @@ export function openaiToOpenAIResponsesResponse(chunk, state) {
 
   const reasoning = getReadableReasoningValue(delta);
   if (reasoning && !isInternalReasoningPlaceholder(reasoning)) {
-    startReasoning(state, emit, idx);
-    emitReasoningDelta(state, emit, reasoning);
+    openReasoning(state, emit, idx);
+    emitOrHoldReasoning(state, emit, reasoning);
   }
   // Strip the internal reasoning placeholder if the model echoed it
   // through ordinary content (#8081). Only the text-content emission is
@@ -398,21 +402,21 @@ export function openaiToOpenAIResponsesResponse(chunk, state) {
         if (content.includes("<think>")) {
           state.inThinking = true;
           content = content.replaceAll("<think>", "");
-          startReasoning(state, emit, idx);
+          openReasoning(state, emit, idx);
         }
 
         if (content.includes("</think>")) {
           const parts = content.split("</think>");
           const thinkPart = parts[0];
           const textPart = parts.slice(1).join("</think>");
-          if (thinkPart) emitReasoningDelta(state, emit, thinkPart);
+          if (thinkPart) emitOrHoldReasoning(state, emit, thinkPart);
           closeReasoning(state, emit);
           state.inThinking = false;
           content = textPart;
         }
 
         if (state.inThinking && content) {
-          emitReasoningDelta(state, emit, content);
+          emitOrHoldReasoning(state, emit, content);
           // Keep processing this chunk: reasoning text can arrive in the same
           // delta as a tool call and/or finish_reason.
           content = "";
@@ -423,7 +427,9 @@ export function openaiToOpenAIResponsesResponse(chunk, state) {
       // Without declared tools, or with tool_choice "none", nothing can be promoted, so the
       // text passes through unchanged and an inline example keeps its place and its markup.
       if (content && mayPromoteTextualToolCalls(state)) {
-        content = extractTextualToolCalls(state, content);
+        content = extractTextualToolCalls(state, content, (name) =>
+          isDeclaredTextualToolName(state, name)
+        );
       }
       if (content) {
         const msgIdx = state.reasoningId ? state.reasoningIndex + 1 : idx;
@@ -433,11 +439,13 @@ export function openaiToOpenAIResponsesResponse(chunk, state) {
   }
 
   if (typeof delta.refusal === "string" && delta.refusal) {
+    releaseHeldReasoning(state, emit, idx);
     emitRefusalDelta(state, emit, idx, delta.refusal);
   }
 
   // Handle tool_calls
   if (delta.tool_calls?.length) {
+    releaseHeldReasoning(state, emit, idx);
     // Close reasoning first so tool calls do not collide with an open
     // reasoning item, then close the message at its real index.
     if (state.reasoningId && !state.reasoningDone) {
@@ -538,9 +546,30 @@ function startReasoning(state, emit, requestedIdx) {
   }
 }
 
-function emitReasoningDelta(state, emit, text) {
+// Reasoning after a textual tool call waits with the text before it (holdReasoning).
+function openReasoning(state, emit, idx) {
+  if (!holdsReasoning(state)) startReasoning(state, emit, idx);
+}
+
+function emitOrHoldReasoning(state, emit, text) {
+  if (!holdReasoning(state, text)) emitReasoningDelta(state, emit, text);
+}
+
+// Send held reasoning as its own item. It was charged to the retained budget when it was held.
+function emitHeldReasoning(state, emit, idx, text) {
+  startReasoning(state, emit, idx);
+  emitReasoningDelta(state, emit, text, true);
+  closeReasoning(state, emit);
+}
+
+// A structured call or a refusal is sent at once, so the reasoning before it cannot wait longer.
+function releaseHeldReasoning(state, emit, idx) {
+  for (const text of takeHeldReasoning(state)) emitHeldReasoning(state, emit, idx, text);
+}
+
+function emitReasoningDelta(state, emit, text, isCharged = false) {
   if (!text) return;
-  if (chargeRetained(state, text.length)) state.reasoningBuf += text;
+  if (isCharged || chargeRetained(state, text.length)) state.reasoningBuf += text;
   emit("response.reasoning_summary_text.delta", {
     type: "response.reasoning_summary_text.delta",
     item_id: state.reasoningId,
@@ -904,6 +933,13 @@ function repairDoubleEscapedTabs(state, tcIdx, rawArgs: string): string {
   return fixDoubleEscapedTabs(rawArgs, state.funcArgsTabState[tcIdx]);
 }
 
+/** The same repair for complete arguments; arguments that already had it stay as they are. */
+function repairCompleteTabs(state, rawArgs: string): string {
+  if (!DOUBLE_ESCAPED_TAB_MODEL.test(state.model || "")) return rawArgs;
+  const tabState: DoubleEscapedTabState = { inString: false, held: "" };
+  return fixDoubleEscapedTabs(rawArgs, tabState) + tabState.held;
+}
+
 // #6459: some upstreams send the arguments as a parsed object; the escape scanners read text.
 function toolArgsText(value: unknown): string {
   return typeof value === "string" ? value : JSON.stringify(value);
@@ -925,7 +961,7 @@ function mayPromoteTextualToolCalls(state): boolean {
 /**
  * Whether a tool name from textual markup may become a function_call: it is one of the
  * request's tools (after the same identity mapping and canonicalization emitted names get),
- * and the request's tool_choice permits it ("none" permits nothing, a forced function only
+ * and the request's tool_choice permits the tool it is published as ("none" permits nothing, a forced function only
  * that function, `allowed_tools` only the listed names). Without declared tools nothing is.
  *
  * @param state - The Responses translator stream state.
@@ -936,15 +972,68 @@ function isDeclaredTextualToolName(state, name: string): boolean {
   const declared = getDeclaredToolNames(state);
   const canonical = canonicalizeDeclaredToolName(name, declared).name;
   const choice: ReadonlySet<string> | null | undefined = state.toolChoiceToolNames;
-  if (choice && !choice.has(name) && !choice.has(canonical)) return false;
   // The request's own tools[] is the current turn's tool list (an allowed_tools choice from
   // a Responses client is already narrowed into it); the identity ledger also carries tools
   // that are not offered this turn, so it cannot admit a name on its own.
   const requestTools: ReadonlySet<string> | null | undefined = state.declaredToolNames;
-  if (requestTools && !requestTools.has(name) && !requestTools.has(canonical)) return false;
+  const tool = publishedTool(state, name);
+  for (const list of [choice, requestTools]) {
+    if (list && ![...list].some((entry) => namesPublishedTool(state, entry, name, tool)))
+      return false;
+  }
   if (resolveRequestToolIdentity(state.requestToolIdentityMap, name)) return true;
   if (!declared) return false;
   return declared.has(canonical);
+}
+
+type PublishedTool = ReturnType<ReturnType<typeof translatorToolCallLifecycle>["resolve"]>;
+
+/** The tool the client receives for a name: the same steps as for an emitted call. */
+function publishedTool(state, name: string): PublishedTool {
+  const isLedgerName = resolveRequestToolIdentity(state.requestToolIdentityMap, name) !== null;
+  const canonical = canonicalizeDeclaredToolName(name, getDeclaredToolNames(state)).name;
+  return translatorToolCallLifecycle(state).resolve(isLedgerName ? name : canonical);
+}
+
+/**
+ * Whether an entry of the request's tools or tool_choice stands for the tool that a call to
+ * `name` is published as. A flat `exec` does not stand for the `exec` of a namespace, even when a
+ * call spells that `ns.exec`. Only names the model writes get their prefix removed: the client's
+ * own `ns.exec` does not stand for a flat `exec`, unless the call spells it the same way.
+ */
+function namesPublishedTool(state, entry: string, name: string, tool: PublishedTool): boolean {
+  if (tool.wireName === entry) return true;
+  const isFlat = Boolean(state.flatToolNames?.has(entry));
+  if (isFlat && tool.wireName) return false;
+  if (entry === name) return true;
+  if (!entry.endsWith(tool.name)) return false;
+  const named = translatorToolCallLifecycle(state).resolve(entry);
+  if (named.name === tool.name && named.namespace === tool.namespace) return true;
+  // The bare name of a namespaced tool, when the request has no flat tool of that name.
+  return !isFlat && Boolean(tool.namespace) && tool.name === entry;
+}
+
+/** The raw input in the arguments of a custom tool call; null when they are not `{"input":"…"}`. */
+function customToolInput(args: string): string | null {
+  try {
+    const input = JSON.parse(args)?.input;
+    return typeof input === "string" ? input : null;
+  } catch {
+    return null;
+  }
+}
+
+/** What the client receives for a call: the tool, under one key for every spelling, and its arguments. */
+function publishedCall(state, name: string, rawArgs: string): { tool: string; args: string } {
+  const tool = publishedTool(state, name);
+  const schema = tool.custom ? undefined : findToolCallSchemaFor(tool, state.toolSchemas);
+  const args = repairToolCallJson(repairCompleteTabs(state, rawArgs), schema);
+  // The client of a custom tool gets only the input, not the fields next to it.
+  const input = tool.custom ? customToolInput(args) : null;
+  return {
+    tool: JSON.stringify([tool.namespace ?? "", tool.name]),
+    args: input === null ? args : JSON.stringify({ input }),
+  };
 }
 
 /**
@@ -959,16 +1048,29 @@ function isDeclaredTextualToolName(state, name: string): boolean {
  * @returns True when at least one textual tool call was emitted.
  */
 function flushTextualToolCalls(state, emit, idx, completed: boolean): boolean {
-  const msgIdx = state.reasoningId ? state.reasoningIndex + 1 : idx;
-  const plan = planTextualToolCalls(state, completed, (name) =>
-    isDeclaredTextualToolName(state, name)
+  const msgIdx = () => (state.reasoningId ? state.reasoningIndex + 1 : idx);
+  const sendText = (text: string) => {
+    if (!text) return;
+    // Held text is not a part of a refusal that was sent before it.
+    const openIdx = aliasedMessageIndex(state, msgIdx());
+    if (state.msgRefusal?.[openIdx]) closeMessage(state, emit, openIdx);
+    emitTextContent(state, emit, msgIdx(), text);
+  };
+  const isDeclared = (name: string) => isDeclaredTextualToolName(state, name);
+  const rest = completed ? finishTextualToolCalls(state, isDeclared) : "";
+  const plan = planTextualToolCalls(state, completed, isDeclared, (name, args) =>
+    publishedCall(state, name, args)
   );
-  const text = plan.releaseText + takeHeldTextualToolCallText(state);
-  if (text) emitTextContent(state, emit, msgIdx, text);
+  sendText(rest);
+  for (const { type, text } of plan.release) {
+    if (type === "text") sendText(text);
+    else emitHeldReasoning(state, emit, idx, text);
+  }
+  sendText(takeHeldTextualToolCallText(state));
   const calls = plan.promote;
   if (calls.length === 0) return false;
   if (state.reasoningId && !state.reasoningDone) closeReasoning(state, emit);
-  closeMessage(state, emit, aliasedMessageIndex(state, msgIdx));
+  closeMessage(state, emit, aliasedMessageIndex(state, msgIdx()));
   for (const tc of calls) emitToolCall(state, emit, tc);
   return true;
 }
@@ -985,6 +1087,10 @@ function emitToolCall(state, emit, tc) {
     // A new id at a reused upstream index is a second call, not an edit of the first:
     // keep the first in the final output and give the new call its own output_index.
     closeToolCall(state, emit, tcIdx);
+    (state._replacedToolCalls ??= []).push({
+      name: state.funcNames[tcIdx],
+      args: state.funcArgsBuf[tcIdx],
+    });
     delete state.funcOutputIndex?.[tcIdx];
     delete state.toolCallLocalIndex?.[tcIdx];
     delete state.funcCallIds[tcIdx];
@@ -1072,13 +1178,7 @@ function closeToolCall(state, emit, idx) {
     if (isCustomTool) {
       // The model produced JSON {"input":"..."} against the normalized custom-tool schema.
       // Unwrap it back to the raw patch string the Codex runtime expects. (#1007)
-      let rawInput = args;
-      try {
-        const parsed = JSON.parse(args);
-        if (parsed && typeof parsed.input === "string") rawInput = parsed.input;
-      } catch {
-        // Not JSON — fall back to the raw buffered arguments.
-      }
+      const rawInput = customToolInput(args) ?? args;
 
       emit("response.custom_tool_call_input.delta", {
         type: "response.custom_tool_call_input.delta",

@@ -1,0 +1,181 @@
+import test from "node:test";
+import assert from "node:assert/strict";
+import fs from "node:fs";
+import os from "node:os";
+import path from "node:path";
+
+// #23845: a request may offer a flat `exec` next to the `exec` of a namespace. A tool call
+// written as text must reach the client as the tool it spells, and only when the client's
+// tool_choice permits that tool. These tests take the request through its real translation.
+
+const TEST_DATA_DIR = fs.mkdtempSync(path.join(os.tmpdir(), "omniroute-23845-choice-"));
+process.env.DATA_DIR = TEST_DATA_DIR;
+const core = await import("../../src/lib/db/core.ts");
+
+const { createSSEStream } = await import("../../open-sse/utils/stream.ts");
+const { FORMATS } = await import("../../open-sse/translator/formats.ts");
+const { openaiResponsesToOpenAIRequest } =
+  await import("../../open-sse/translator/request/openai-responses.ts");
+const { extractRequestToolMetadata } =
+  await import("../../open-sse/handlers/chatCore/requestToolIdentity.ts");
+
+test.after(() => {
+  core.resetDbInstance();
+  fs.rmSync(TEST_DATA_DIR, { recursive: true, force: true, maxRetries: 5, retryDelay: 100 });
+});
+
+const encoder = new TextEncoder();
+const parameters = { type: "object", properties: { cmd: { type: "string" } } };
+const FLAT = { type: "function", name: "exec", parameters };
+const NAMESPACE = {
+  type: "namespace",
+  name: "ns",
+  tools: [{ type: "function", name: "exec", parameters }],
+};
+const FORCED_FLAT = { type: "function", name: "exec" };
+const FORCED_CHILD = { type: "function", name: "exec", namespace: "ns" };
+const OTHER_CHILD = {
+  type: "namespace",
+  name: "ns",
+  tools: [{ type: "function", name: "run", parameters }],
+};
+const allow = (tool: object) => ({ type: "allowed_tools", mode: "auto", tools: [tool] });
+
+const MARKUP: Record<string, (name: string) => string> = {
+  "<function=…>": (name) =>
+    `<tool_call><function=${name}><parameter=cmd>ls</parameter></function></tool_call>`,
+  JSON: (name) => `<tool_call>{"name":"${name}","arguments":{"cmd":"ls"}}</tool_call>`,
+};
+
+/**
+ * Translate a Responses request and stream a turn that writes one tool call as text.
+ *
+ * @param tools - The client's tools.
+ * @param toolChoice - The client's tool_choice.
+ * @param markup - The text the model writes.
+ * @returns The tool of the emitted call as `namespace.name` or `name`, or "text" when the client
+ *   got the call as text instead.
+ */
+async function publish(tools: object[], toolChoice: unknown, markup: string): Promise<string> {
+  const body = openaiResponsesToOpenAIRequest(
+    "m",
+    { model: "m", input: "hi", tools, tool_choice: toolChoice },
+    true,
+    {}
+  ) as Record<string, unknown>;
+  const { requestToolIdentityMap } = extractRequestToolMetadata(body);
+  const chunk = (delta: object, finish: string | null) =>
+    encoder.encode(
+      `data: ${JSON.stringify({
+        id: "c1",
+        object: "chat.completion.chunk",
+        model: "m",
+        choices: [{ index: 0, delta, finish_reason: finish }],
+      })}\n\n`
+    );
+  const source = new ReadableStream({
+    start(controller) {
+      controller.enqueue(chunk({ content: markup }, null));
+      controller.enqueue(chunk({}, "stop"));
+      controller.enqueue(encoder.encode("data: [DONE]\n\n"));
+      controller.close();
+    },
+  });
+  const stream = createSSEStream({
+    targetFormat: FORMATS.OPENAI,
+    sourceFormat: FORMATS.OPENAI_RESPONSES,
+    body,
+    clientToolChoice: toolChoice ?? null,
+    requestToolIdentityMap,
+  });
+  const raw = await new Response(source.pipeThrough(stream)).text();
+  const events = raw
+    .split("\n")
+    .filter((line) => line.startsWith("data: {"))
+    .map((line) => JSON.parse(line.slice(6)));
+  const text = events
+    .filter((e) => e.type === "response.output_text.delta")
+    .map((e) => e.delta)
+    .join("");
+  const calls = events
+    .filter((e) => e.type === "response.output_item.done" && e.item.type === "function_call")
+    .map((e) => (e.item.namespace ? `${e.item.namespace}.${e.item.name}` : e.item.name));
+  assert.ok(calls.length <= 1, "at most one call");
+  if (calls.length === 1) {
+    assert.equal(text, "", "a call that runs leaves no text");
+    return calls[0];
+  }
+  // A JSON call comes back as an <invoke> block, a <function=…> call as the model wrote it.
+  if (markup.includes("<function=")) assert.equal(text, markup);
+  else assert.match(text, new RegExp(`${JSON.parse(markup.slice(11, -12)).name}[^]*ls`));
+  return "text";
+}
+
+for (const [label, tools, toolChoice, expected] of [
+  [
+    "without a choice",
+    [FLAT, NAMESPACE],
+    undefined,
+    { exec: "exec", ns__exec: "ns.exec", "ns.exec": "ns.exec" },
+  ],
+  [
+    "when the flat tool is forced",
+    [FLAT, NAMESPACE],
+    FORCED_FLAT,
+    { exec: "exec", ns__exec: "text", "ns.exec": "text" },
+  ],
+  [
+    "when the namespaced tool is forced",
+    [FLAT, NAMESPACE],
+    FORCED_CHILD,
+    { exec: "text", ns__exec: "ns.exec", "ns.exec": "ns.exec" },
+  ],
+  [
+    "when only the flat tool is allowed",
+    [FLAT, NAMESPACE],
+    allow(FORCED_FLAT),
+    { exec: "exec", ns__exec: "text", "ns.exec": "text" },
+  ],
+  [
+    "when only the namespaced tool is allowed",
+    [FLAT, NAMESPACE],
+    allow(FORCED_CHILD),
+    { ns__exec: "ns.exec", "ns.exec": "ns.exec" },
+  ],
+  [
+    // The request forces no tool it offers, so only a call that spells that very name runs.
+    "when a dotted name that is not offered is forced",
+    [FLAT, OTHER_CHILD],
+    { type: "function", name: "ns.exec" },
+    { exec: "text", ns__run: "text", "ns.exec": "exec" },
+  ],
+  [
+    // The request translator forces the flat tool upstream when the namespace does not offer it.
+    "when the namespace does not offer the forced tool",
+    [FLAT, OTHER_CHILD],
+    FORCED_CHILD,
+    { exec: "exec", ns__run: "text", "ns.exec": "exec" },
+  ],
+  [
+    "when the forced tool is in the default namespace",
+    [FLAT],
+    { ...FORCED_CHILD, namespace: "functions" },
+    { exec: "exec", "functions.exec": "exec" },
+  ],
+  [
+    "when the request has no flat tool of that name",
+    [NAMESPACE],
+    FORCED_CHILD,
+    { exec: "ns.exec", ns__exec: "ns.exec", "ns.exec": "ns.exec" },
+  ],
+] as Array<[string, object[], unknown, Record<string, string>]>) {
+  for (const [form, markup] of Object.entries(MARKUP)) {
+    test(`a textual ${form} call reaches the tool it names ${label} (#23845)`, async () => {
+      const published: Record<string, string> = {};
+      for (const name of Object.keys(expected)) {
+        published[name] = await publish(tools, toolChoice, markup(name));
+      }
+      assert.deepEqual(published, expected);
+    });
+  }
+}

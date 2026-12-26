@@ -8,6 +8,11 @@
 // match the emitted name's dotted suffixes against the DECLARED names only —
 // never against a guessed alias table, never fuzzily.
 
+import {
+  collectFlatToolNames,
+  flattenNamespaceToolName,
+} from "../../request/openai-responses/namespaceFlatten.ts";
+
 type JsonRecord = Record<string, unknown>;
 
 const TOOL_NAME_PREFIX_SEPARATOR = ".";
@@ -52,20 +57,38 @@ function toolEntryName(record: JsonRecord): unknown {
   return asRecord(record.function)?.name ?? record.name;
 }
 
+/**
+ * Add the tool a choice names; a Responses `{name, namespace}` becomes `namespace.name`. When the
+ * request offers only a flat tool of that name, it is the one the request translator forces (see
+ * resolveNamespacedToolChoiceName), so it is the one the choice permits.
+ */
+function addChosenName(names: Set<string>, record: JsonRecord, offered: Set<string>): void {
+  const { namespace } = record;
+  const name = toolEntryName(record);
+  if (typeof name !== "string" || typeof namespace !== "string" || !namespace) {
+    addName(names, name);
+    return;
+  }
+  const leaf = name.trim();
+  const isOnlyFlat =
+    offered.has(leaf) && !offered.has(flattenNamespaceToolName(namespace, leaf, offered));
+  addName(names, isOnlyFlat ? leaf : `${namespace}.${leaf}`);
+}
+
 /** A forced choice's single name; null when the choice carries no usable name. */
-function forcedToolChoiceNames(record: JsonRecord): Set<string> | null {
+function forcedToolChoiceNames(record: JsonRecord, offered: Set<string>): Set<string> | null {
   const names = new Set<string>();
-  addName(names, toolEntryName(record));
+  addChosenName(names, record, offered);
   return names.size > 0 ? names : null;
 }
 
 /** The names listed by an `allowed_tools` choice (Chat nests them, Responses does not). */
-function allowedToolChoiceNames(record: JsonRecord): Set<string> {
+function allowedToolChoiceNames(record: JsonRecord, offered: Set<string>): Set<string> {
   const spec = asRecord(record.allowed_tools) ?? record;
   const names = new Set<string>();
   for (const entry of Array.isArray(spec.tools) ? spec.tools : []) {
     const item = asRecord(entry);
-    if (item) addName(names, toolEntryName(item));
+    if (item) addChosenName(names, item, offered);
   }
   return names;
 }
@@ -75,7 +98,7 @@ function allowedToolChoiceNames(record: JsonRecord): Set<string> {
  * model wrote as text may become function calls (#23658):
  * - `"none"` → an empty set (no tool may be called);
  * - a forced function (`{type:"function",function:{name}}`, `{type:"function",name}`, or
- *   Claude's `{type:"tool",name}`) → that one name;
+ *   Claude's `{type:"tool",name}`) → that one name, with its namespace (see addChosenName);
  * - `allowed_tools` (Chat `{type:"allowed_tools",allowed_tools:{tools}}` or Responses
  *   `{type:"allowed_tools",tools}`) → the listed names;
  * - Responses `{type:"local_shell"}` → `shell`, the function the request translator forces;
@@ -83,14 +106,18 @@ function allowedToolChoiceNames(record: JsonRecord): Set<string> {
  *   beyond the declared tools.
  */
 export function collectToolChoiceToolNames(body: unknown): Set<string> | null {
-  const choice = asRecord(body)?.tool_choice;
+  const request = asRecord(body);
+  const choice = request?.tool_choice;
   if (choice === "none") return new Set();
   const record = asRecord(choice);
   if (!record) return null;
   if (record.type === "none") return new Set();
-  if (FORCED_TOOL_CHOICE_TYPES.has(record.type as string)) return forcedToolChoiceNames(record);
+  const offered = collectFlatToolNames(Array.isArray(request?.tools) ? request.tools : []);
+  if (FORCED_TOOL_CHOICE_TYPES.has(record.type as string)) {
+    return forcedToolChoiceNames(record, offered);
+  }
   if (record.type === "local_shell") return new Set(["shell"]);
-  return record.type === "allowed_tools" ? allowedToolChoiceNames(record) : null;
+  return record.type === "allowed_tools" ? allowedToolChoiceNames(record, offered) : null;
 }
 
 /**
@@ -98,12 +125,29 @@ export function collectToolChoiceToolNames(body: unknown): Set<string> | null {
  * (null: the client sent none), else for `body.tool_choice`. A provider-shaped body may carry
  * a translated, rewritten or dropped choice, so the client's own choice wins (#23658).
  */
-export function collectClientToolChoiceToolNames(
+function collectClientToolChoiceToolNames(
   clientToolChoice: unknown,
   body: unknown
 ): Set<string> | null {
   if (clientToolChoice === undefined) return collectToolChoiceToolNames(body);
-  return collectToolChoiceToolNames({ tool_choice: clientToolChoice });
+  return collectToolChoiceToolNames({
+    tool_choice: clientToolChoice,
+    tools: asRecord(body)?.tools,
+  });
+}
+
+/**
+ * The tool names of a request that decide which tool calls written as text may run: the declared
+ * names, those that are tools of their own rather than namespaces or their children, and the names
+ * the client's `tool_choice` permits.
+ */
+export function collectRequestToolNames(clientToolChoice: unknown, body: unknown) {
+  const tools = asRecord(body)?.tools;
+  return {
+    declaredToolNames: collectDeclaredToolNames(body),
+    flatToolNames: collectFlatToolNames(Array.isArray(tools) ? tools : []),
+    toolChoiceToolNames: collectClientToolChoiceToolNames(clientToolChoice, body),
+  };
 }
 
 /**

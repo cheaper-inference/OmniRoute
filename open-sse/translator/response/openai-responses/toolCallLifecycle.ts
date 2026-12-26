@@ -92,10 +92,7 @@ export class ToolCallLifecycle {
     const published = this.get(index);
     if (published) return published;
     const declared = this.declaredName(name);
-    const nativePatch =
-      this.nativeApplyPatch &&
-      /^(apply_patch|applypatch)$/i.test(name) &&
-      !this.metadata.toolSchemas?.has(name);
+    const nativePatch = this.isNativePatch(name);
     // Even an exact name may still be a prefix of a longer declaration. Wait for
     // the terminal boundary rather than guess which declared call was intended.
     const isPrefix = [...this.wireSpellings].some(
@@ -107,6 +104,20 @@ export class ToolCallLifecycle {
     this.selected.set(String(index), selection);
     return selection;
   }
+
+  /** The tool a complete name is published as. Unlike `select`, it records nothing. */
+  resolve(name: string): SelectedTool {
+    return this.resolveSelection(name, this.declaredName(name), this.isNativePatch(name));
+  }
+
+  private isNativePatch(name: string): boolean {
+    return (
+      this.nativeApplyPatch &&
+      /^(apply_patch|applypatch)$/i.test(name) &&
+      !this.metadata.toolSchemas?.has(name)
+    );
+  }
+
   private resolveSelection(
     name: string,
     declared: string | null,

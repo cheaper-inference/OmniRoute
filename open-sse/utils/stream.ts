@@ -92,10 +92,7 @@ import { createPassthroughEof, mergeClaudePassthroughUsage } from "./streamPasst
 import { createReasoningStreamObserver } from "./responsesReasoningObservation.ts";
 import { recordToolLatency } from "../services/toolLatencyTracker.ts";
 import { extractToolSchemaMap } from "../translator/response/openai-responses/toolSchemas.ts";
-import {
-  collectClientToolChoiceToolNames,
-  collectDeclaredToolNames,
-} from "../translator/response/openai-responses/declaredToolName.ts";
+import { collectRequestToolNames } from "../translator/response/openai-responses/declaredToolName.ts";
 import { findDeclaredToolName } from "../services/declaredToolCasing.ts";
 import { appendToolCallNameDelta } from "./toolCallName.ts";
 import {
@@ -293,6 +290,7 @@ type TranslateState = ReturnType<typeof initState> & {
   declaredToolNames?: Set<string> | null;
   /** Tool names the request's `tool_choice` permits (empty for "none"); null when it does not restrict. */
   toolChoiceToolNames?: Set<string> | null;
+  flatToolNames?: Set<string>;
   /** The CLIENT request's `tools[]` — the authority on tool-name casing for Anthropic-format clients. */
   clientTools?: unknown;
   customToolNames?: ReadonlySet<string>;
@@ -1207,8 +1205,7 @@ export function createSSEStream(options: StreamOptions = {}) {
             responsesToolAliasMap,
             requestToolIdentityMap
           ),
-          declaredToolNames: collectDeclaredToolNames(body),
-          toolChoiceToolNames: collectClientToolChoiceToolNames(clientToolChoice, body),
+          ...collectRequestToolNames(clientToolChoice, body),
           clientTools,
           customToolNames,
           requestToolIdentityMap,
@@ -4075,6 +4072,7 @@ export function createSSEStream(options: StreamOptions = {}) {
                   );
                 }
                 const translated = translateResponse(targetFormat, sourceFormat, parsed, state);
+                if (isRetainedBudgetExceeded(state)) return; // aborted after the drain
                 for (const item of getOpenAIIntermediateChunks(translated)) {
                   const openaiOutput = formatSSE(item, FORMATS.OPENAI);
                   reqLogger?.appendOpenAIChunk?.(openaiOutput);
@@ -4162,6 +4160,7 @@ export function createSSEStream(options: StreamOptions = {}) {
                 );
               }
               const translated = translateResponse(targetFormat, sourceFormat, parsed, state);
+              if (isRetainedBudgetExceeded(state)) return abortRetainedBudget(controller);
               if (state?.cacheEvidence !== lastPropagatedCacheEvidence) {
                 usage = { ...usage, cache_evidence: state?.cacheEvidence };
                 lastPropagatedCacheEvidence = state?.cacheEvidence;
