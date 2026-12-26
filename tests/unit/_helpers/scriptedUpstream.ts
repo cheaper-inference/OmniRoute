@@ -78,3 +78,17 @@ export function skipLongWaits(t: TestContext): void {
     return 0;
   });
 }
+
+/** Every wait ends at once and moves the clock, 1 ms early as a real timer may be. */
+export function recordWaits(t: TestContext): number[] {
+  const waits: number[] = [];
+  let now = Date.now();
+  t.mock.method(Date, "now", () => now);
+  t.mock.method(globalThis, "setTimeout", (callback: () => void, ms = 0) => {
+    waits.push(ms);
+    now += Math.max(ms - 1, 1);
+    callback();
+    return 0;
+  });
+  return waits;
+}

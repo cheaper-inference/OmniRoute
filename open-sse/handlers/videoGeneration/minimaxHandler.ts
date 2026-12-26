@@ -289,9 +289,13 @@ export async function handleMinimaxVideoGeneration({
     let consecutiveRetries = 0;
     let nextDelay = pollIntervalMs;
     let fileId = "";
-    while (Date.now() < deadline) {
+    let isLastWait = false;
+    while (!isLastWait && Date.now() < deadline) {
       // The last wait ends at the deadline. The video may be ready by then, so it is checked again.
-      await sleep(Math.min(nextDelay, deadline - Date.now()), signal);
+      // A timer may end 1 ms early, so the clock cannot tell afterwards that this was the last one.
+      const timeLeft = deadline - Date.now();
+      isLastWait = nextDelay >= timeLeft;
+      await sleep(Math.min(nextDelay, timeLeft), signal);
       if (signal?.aborted) return abortedVideoResult();
       nextDelay = pollIntervalMs;
       const { res: pollRes, data: pollData } = await send(

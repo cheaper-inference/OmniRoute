@@ -17,6 +17,12 @@ import { scriptUpstream, type Reply } from "./scriptedUpstream.ts";
 export const networkFailure = (code: string) =>
   new TypeError("fetch failed", { cause: Object.assign(new Error(code), { code }) });
 
+/** The status of a failure. A stream that took over a second answered 200 before it failed. */
+function failureStatus({ status }: Response, text: string): number {
+  const late = status === 200 && text.match(/^data: (\{"error":.*)$/m);
+  return late ? JSON.parse(late[1]).error.status : status;
+}
+
 /** Makes one account of the provider the only one, and returns ways to chat with it. */
 export async function connectForChat(provider: string, timeoutMs?: number) {
   await deleteProviderConnectionsByProvider(provider);
@@ -67,9 +73,11 @@ export async function* chatWhileUpstreamFails(
       clearAllModelLockouts();
       const calls = scriptUpstream(t, reply);
       const response = await ask(name, stream);
-      const chat = `${name}${stream ? " streamed" : ""}: ${await response.text()}`;
+      const text = await response.text();
       t.mock.restoreAll();
-      yield { chat, status: response.status, sent: calls.length, ready: await isReady() };
+      const chat = `${name}${stream ? " streamed" : ""}: ${text}`;
+      const status = failureStatus(response, text);
+      yield { chat, status, sent: calls.length, ready: await isReady() };
     }
   }
 }

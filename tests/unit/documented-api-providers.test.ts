@@ -1,6 +1,5 @@
 import assert from "node:assert/strict";
 import test, { type TestContext } from "node:test";
-import { setTimeout as wait } from "node:timers/promises";
 
 import "../_helpers/offlineCatalogDiscovery.ts";
 
@@ -43,7 +42,7 @@ import {
   scriptUpstream,
   sentBody,
   shortenTimeouts,
-  skipLongWaits,
+  recordWaits,
   unanswered,
   unfinished,
   type Reply,
@@ -481,7 +480,7 @@ interface VideoResult {
 }
 
 async function makeVideo(t: TestContext, body: Record<string, unknown>, ...replies: Reply[]) {
-  skipLongWaits(t);
+  const waits = recordWaits(t);
   const calls = scriptUpstream(t, ...replies);
   const logged: string[] = [];
   const log = (_scope: string, message: string) => logged.push(message);
@@ -491,7 +490,7 @@ async function makeVideo(t: TestContext, body: Record<string, unknown>, ...repli
     log: { info: log, error: log },
   })) as VideoResult;
   t.mock.restoreAll();
-  return { result, calls, logged };
+  return { result, calls, logged, waits };
 }
 
 test("MiniMax China makes videos on its own host", async (t) => {
@@ -572,26 +571,35 @@ test("MiniMax China names the task in the log and in every later failure", async
     [refused.result.status, refused.result.error],
     [400, "MiniMax video failed (code 1027): sensitive content [task task-1]"]
   );
-
-  const started = Date.now();
-  const slow = await makeVideo(t, { timeout_ms: 300 }, CREATED, { ...DONE, status: "Processing" });
-  assert.deepEqual(
-    [slow.result.status, slow.result.error],
-    [504, "MiniMax video timed out (status: processing) [task task-1]"]
-  );
-  assert.equal(slow.calls.length, 2, "a limit shorter than the wait between checks gets one check");
-  assert.ok(Date.now() - started < 3_000, "the wait ends with the time limit");
 });
 
-/** Leaves less than one interval until the time limit. */
-const slowlyProcessing = async () => {
-  await wait(200);
-  return Response.json({ ...DONE, status: "Processing" });
-};
+const PROCESSING = { ...DONE, status: "Processing" };
+
+test("MiniMax China: only a wait that ends at the time limit is followed by one more check", async (t) => {
+  /** An answer that arrives after the time limit. */
+  const late = async () => {
+    const afterLimit = Date.now() + 60_000;
+    t.mock.method(Date, "now", () => afterLimit);
+    return Response.json(PROCESSING);
+  };
+  for (const [body, expectedWaits, check] of [
+    [{ timeout_ms: 300 }, [300], PROCESSING],
+    [{ timeout_ms: 1_100, poll_interval_ms: 1_000 }, [1_000, 101], PROCESSING],
+    [{ timeout_ms: 60_000 }, [5_000], late],
+  ] as [Record<string, number>, number[], Reply][]) {
+    const { result, calls, waits } = await makeVideo(t, body, CREATED, check);
+    assert.deepEqual(waits, expectedWaits);
+    assert.equal(calls.length, 1 + waits.length, "one check after each wait");
+    assert.deepEqual(
+      [result.status, result.error],
+      [504, "MiniMax video timed out (status: processing) [task task-1]"]
+    );
+  }
+});
 
 for (const [when, body, ...checks] of [
   ["before the first check", { timeout_ms: 300 }, DONE],
-  ["between two checks", { timeout_ms: 1_100, poll_interval_ms: 1_000 }, slowlyProcessing, DONE],
+  ["between two checks", { timeout_ms: 1_100, poll_interval_ms: 1_000 }, PROCESSING, DONE],
 ] as [string, Record<string, number>, ...Reply[]][]) {
   test(`MiniMax China: a video is still delivered if its time runs out ${when}`, async (t) => {
     const limits: number[] = [];
@@ -599,16 +607,12 @@ for (const [when, body, ...checks] of [
       limits.push(ms);
       return new AbortController().signal;
     });
-    const started = Date.now();
     const file = { download_url: "https://cdn.example.com/a.mp4" };
     const found = { file, base_resp: { status_code: 0 } };
     const { result, calls } = await makeVideo(t, body, CREATED, ...checks, found);
     assert.equal(result.success, true, JSON.stringify(result));
     assert.equal(calls.length, checks.length + 2);
-    assert.ok(Date.now() - started >= body.timeout_ms, "the last check follows the last wait");
-    const [lastCheck, fileLookup] = limits.slice(-2);
-    assert.ok(limits[0] <= body.timeout_ms, "the create request keeps the limit");
-    assert.deepEqual([lastCheck, fileLookup], [10_000, 30_000]);
+    assert.deepEqual(limits, [body.timeout_ms, ...checks.map(() => 10_000), 30_000]);
   });
 }
 
