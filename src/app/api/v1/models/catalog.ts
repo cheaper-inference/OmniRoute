@@ -1471,6 +1471,11 @@ async function prepareCatalogBuild(
   // Operator labels may decorate Gemini discovery rows, never create them.
   const advertisedGeminiRows = new Map<string, { name?: string }>();
   try {
+    const ownerModels = new Map<string, Set<string>>();
+    for (const owner of Object.values(providerNodeIdByPrefix)) {
+      const rows = syncedModelsByProvider[owner];
+      if (rows) ownerModels.set(owner, new Set(rows.map(({ id }) => id)));
+    }
     for (const [providerId, syncedModels] of Object.entries(syncedModelsByProvider)) {
       await maybeYieldCatalogBuild();
       if (providerUsesCuratedModelsOnly(providerId)) continue;
@@ -1532,9 +1537,21 @@ async function prepareCatalogBuild(
           canonicalProviderId,
         });
         if (
-          isForeignProviderNodePrefix(sm.id, providerId, providerNodeIdByPrefix, prefix) ||
+          isForeignProviderNodePrefix(
+            sm.id,
+            providerId,
+            providerNodeIdByPrefix,
+            ownerModels,
+            prefix
+          ) ||
           (bareModelId !== sm.id &&
-            isForeignProviderNodePrefix(bareModelId, providerId, providerNodeIdByPrefix, prefix))
+            isForeignProviderNodePrefix(
+              bareModelId,
+              providerId,
+              providerNodeIdByPrefix,
+              ownerModels,
+              prefix
+            ))
         ) {
           continue;
         }
@@ -2093,8 +2110,6 @@ async function prepareCatalogBuild(
         if (speechProvider && isCustomSpeechModel(model)) continue;
         const modelId = typeof model.id === "string" ? model.id : null;
         if (!modelId) continue;
-        if (isForeignProviderNodePrefix(modelId, providerId, providerNodeIdByPrefix, prefix))
-          continue;
         // A stored row can carry a stacked copy of this node's prefix or a
         // built-in provider's distinct public alias (written before the write
         // paths normalized ids); collapse it so the row emits `<alias>/<bare>`
@@ -2377,8 +2392,6 @@ async function prepareCatalogBuild(
         providerId: providerKey,
         canonicalProviderId,
       });
-      if (isForeignProviderNodePrefix(bareModelId, providerKey, providerNodeIdByPrefix, nodePrefix))
-        continue;
 
       if (
         isModelHiddenBulk(providerKey, modelId, canonicalProviderId) ||

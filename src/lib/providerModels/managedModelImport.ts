@@ -297,8 +297,11 @@ export async function importManagedModels({
     providerId,
     normalizedFetchedModels
   );
-  const foreignFilteredEmpty =
-    normalizedFetchedModels.length > 0 && normalizedDiscoveredModels.length === 0;
+  if (normalizedFetchedModels.length > 0 && normalizedDiscoveredModels.length === 0) {
+    throw new Error(
+      "Discovery returned only foreign provider models; keeping the previous catalog"
+    );
+  }
   // Gemini 3.5 Flash elimination (ddf1bb760, carried from #11259): antigravity/
   // agy discovery is restricted to each family's discoverable ids BEFORE any
   // chat-selection filtering.
@@ -433,12 +436,6 @@ export async function importManagedModels({
       connectionId,
       discoveredModels
     );
-  } else if (foreignFilteredEmpty) {
-    syncedAvailableModels = await replaceSyncedAvailableModelsForConnection(
-      providerId,
-      connectionId,
-      []
-    );
   }
 
   // Subscription account selection requires an account-specific catalog even
@@ -527,10 +524,7 @@ export async function importManagedModels({
   }
 
   let syncedAliases = 0;
-  if (
-    usesManagedAvailableModels(providerId) &&
-    (mode === "merge" || discoveredModels.length > 0 || foreignFilteredEmpty)
-  ) {
+  if (usesManagedAvailableModels(providerId) && (mode === "merge" || discoveredModels.length > 0)) {
     const aliasModelIds = mode === "sync" ? syncedAvailableModels : discoveredModels;
     // #3782: eye-hidden models now survive in `syncedAvailableModels` (so they stay
     // listed-but-hidden), but they must NOT be re-assigned a routable managed alias

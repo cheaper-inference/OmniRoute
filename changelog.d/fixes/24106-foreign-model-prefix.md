@@ -1,0 +1,1 @@
+- **fix(models):** Filter copied provider-node models only when the node lists the exact model, preserving upstream namespaces, manual entries and the last usable sync. ([#24106](https://github.com/cheaper-inference/OmniRoute/pull/24106))

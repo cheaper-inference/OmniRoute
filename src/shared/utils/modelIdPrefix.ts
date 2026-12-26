@@ -66,18 +66,12 @@ export function resolveProviderNodePrefix(
   return slug || null;
 }
 
-/**
- * True when `modelId` is qualified with another compatible provider node's
- * prefix (e.g. `ver/...` stored under a built-in provider). Such rows are a
- * copy of the other node's prefixed catalog, never an upstream id of this
- * provider. Legitimate slashed upstream ids (`hf.co/...`, `nvidia/...`) are
- * kept: reserved built-in prefixes never enter the map, and domain-shaped
- * leading segments are upstream namespaces even if a node configured one.
- */
+/** A namespace alone is ambiguous: require the owner's exact synced model id. */
 export function isForeignProviderNodePrefix(
   modelId: string,
   ownProviderId: string,
   providerNodeIdByPrefix: Readonly<Record<string, string>>,
+  ownerModels: ReadonlyMap<string, ReadonlySet<string>>,
   ownPrefix?: string | null
 ): boolean {
   const slash = modelId.indexOf("/");
@@ -88,5 +82,7 @@ export function isForeignProviderNodePrefix(
   if (lead.includes(".")) return false;
   if (!Object.hasOwn(providerNodeIdByPrefix, lead)) return false;
   const ownerId = providerNodeIdByPrefix[lead];
-  return Boolean(ownerId && ownerId !== ownProviderId);
+  return Boolean(
+    ownerId && ownerId !== ownProviderId && ownerModels.get(ownerId)?.has(modelId.slice(slash + 1))
+  );
 }

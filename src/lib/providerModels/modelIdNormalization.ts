@@ -1,9 +1,6 @@
+import { getSyncedAvailableModels } from "@/lib/db/models";
 import { getCachedProviderNodes } from "@/lib/db/readCache";
-import {
-  isProviderNodePrefixReserved,
-  selectCompatibleNodeForPrefix,
-  type CompatibleNodeLike,
-} from "@/lib/providerNodePrefixes";
+import { getProviderPrefixIndex } from "@/lib/providerNodePrefixes";
 import { getProviderAlias, resolveProviderId } from "@/shared/constants/providers";
 import {
   collapseProviderPrefix,
@@ -118,38 +115,31 @@ export async function filterForeignProviderNodePrefixModels<T extends { id: stri
   providerId: string,
   models: readonly T[]
 ): Promise<T[]> {
-  const providerNodeIdByPrefix: Record<string, string> = {};
-  const providerIdToPrefix: Record<string, string> = {};
-  let ownPrefix: string | null = null;
+  if (!models.some(({ id }) => id.includes("/"))) return [...models];
   try {
-    const nodes = await getCachedProviderNodes();
-    for (const node of nodes) {
-      const prefix = resolveProviderNodePrefix(node);
-      if (!prefix || !node?.id) continue;
-      providerIdToPrefix[String(node.id)] = prefix;
-      if (String(node.id) === providerId) ownPrefix = prefix;
+    const { prefixToNode, nodeToPrefix } = await getProviderPrefixIndex();
+    const ownerModels = new Map<string, Set<string>>();
+    for (const { id } of models) {
+      const slash = id.indexOf("/");
+      if (slash <= 0) continue;
+      const owner = prefixToNode.get(id.slice(0, slash));
+      if (!owner || owner === providerId || ownerModels.has(owner)) continue;
+      const rows = await getSyncedAvailableModels(owner);
+      ownerModels.set(owner, new Set(rows.map(({ id }) => id)));
     }
-    const compatibleNodes: CompatibleNodeLike[] = nodes.flatMap((node) => {
-      if (!node || typeof node.id !== "string" || typeof node.type !== "string") return [];
-      return [
-        {
-          id: node.id,
-          type: node.type,
-          prefix: typeof node.prefix === "string" ? node.prefix : null,
-        },
-      ];
-    });
-    for (const prefix of new Set(Object.values(providerIdToPrefix))) {
-      if (isProviderNodePrefixReserved(prefix)) continue;
-      const winner = selectCompatibleNodeForPrefix(compatibleNodes, prefix);
-      if (winner?.id) providerNodeIdByPrefix[prefix] = String(winner.id);
-    }
+    const providerNodeIdByPrefix = Object.fromEntries(prefixToNode);
+    return models.filter(
+      ({ id }) =>
+        !isForeignProviderNodePrefix(
+          id,
+          providerId,
+          providerNodeIdByPrefix,
+          ownerModels,
+          nodeToPrefix.get(providerId)
+        )
+    );
   } catch {
     // Fail-open on DB/node lookup errors; keep every discovered model.
     return [...models];
   }
-  if (Object.keys(providerNodeIdByPrefix).length === 0) return [...models];
-  return models.filter(
-    (model) => !isForeignProviderNodePrefix(model.id, providerId, providerNodeIdByPrefix, ownPrefix)
-  );
 }

@@ -908,10 +908,9 @@ export async function persistDiscoveredModels(
   models: unknown,
   baseUrl?: unknown
 ): Promise<SyncedAvailableModel[]> {
-  const normalized = await filterForeignProviderNodePrefixModels(
-    providerId,
-    prepareDiscoveredModels(providerId, models, baseUrl)
-  );
+  const prepared = prepareDiscoveredModels(providerId, models, baseUrl);
+  const normalized = await filterForeignProviderNodePrefixModels(providerId, prepared);
+  if (prepared.length > 0 && normalized.length === 0) return normalized;
   await replaceSyncedAvailableModelsForConnection(providerId, connectionId, normalized);
   return normalized;
 }
