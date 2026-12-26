@@ -93,14 +93,41 @@ export default function SearchForm({
     onSearch(data);
   };
 
-  const addDomain = (type: "include" | "exclude") => {
-    const input = type === "include" ? domainInput : excludeDomainInput;
-    const setter = type === "include" ? setIncludeDomains : setExcludeDomains;
-    const list = type === "include" ? includeDomains : excludeDomains;
-    if (input.trim() && !list.includes(input.trim())) {
-      setter([...list, input.trim()]);
-    }
-    type === "include" ? setDomainInput("") : setExcludeDomainInput("");
+  const renderDomainInput = (type: "include" | "exclude") => {
+    const include = type === "include";
+    const label = include ? t("includeDomains") : t("excludeDomains");
+    const addLabel = `${tc("add")}: ${label}`;
+    const input = include ? domainInput : excludeDomainInput;
+    const setInput = include ? setDomainInput : setExcludeDomainInput;
+    const domains = include ? includeDomains : excludeDomains;
+    const setDomains = include ? setIncludeDomains : setExcludeDomains;
+
+    const add = () => {
+      const domain = input.trim();
+      if (domain && !domains.includes(domain)) setDomains([...domains, domain]);
+      setInput("");
+    };
+
+    return (
+      <div className="flex items-end gap-1">
+        <Input
+          className="flex-1"
+          label={label}
+          value={input}
+          onChange={(e) => setInput(e.target.value)}
+          placeholder={t("domainPlaceholder")}
+          onKeyDown={(e) => e.key === "Enter" && add()}
+        />
+        <Button
+          variant="ghost"
+          size="icon"
+          icon="add"
+          aria-label={addLabel}
+          title={addLabel}
+          onClick={add}
+        />
+      </div>
+    );
   };
 
   const removeDomain = (domain: string, type: "include" | "exclude") => {
@@ -258,24 +285,7 @@ export default function SearchForm({
               />
             </div>
             <div>
-              <div className="flex items-end gap-1">
-                <Input
-                  className="flex-1"
-                  label={t("includeDomains")}
-                  value={domainInput}
-                  onChange={(e) => setDomainInput(e.target.value)}
-                  placeholder={t("domainPlaceholder")}
-                  onKeyDown={(e) => e.key === "Enter" && addDomain("include")}
-                />
-                <Button
-                  variant="ghost"
-                  size="icon"
-                  icon="add"
-                  aria-label={`${tc("add")}: ${t("includeDomains")}`}
-                  title={`${tc("add")}: ${t("includeDomains")}`}
-                  onClick={() => addDomain("include")}
-                />
-              </div>
+              {renderDomainInput("include")}
               {includeDomains.length > 0 && (
                 <div className="flex flex-wrap gap-1 mt-1">
                   {includeDomains.map((d) => (
@@ -292,24 +302,7 @@ export default function SearchForm({
               )}
             </div>
             <div>
-              <div className="flex items-end gap-1">
-                <Input
-                  className="flex-1"
-                  label={t("excludeDomains")}
-                  value={excludeDomainInput}
-                  onChange={(e) => setExcludeDomainInput(e.target.value)}
-                  placeholder={t("domainPlaceholder")}
-                  onKeyDown={(e) => e.key === "Enter" && addDomain("exclude")}
-                />
-                <Button
-                  variant="ghost"
-                  size="icon"
-                  icon="add"
-                  aria-label={`${tc("add")}: ${t("excludeDomains")}`}
-                  title={`${tc("add")}: ${t("excludeDomains")}`}
-                  onClick={() => addDomain("exclude")}
-                />
-              </div>
+              {renderDomainInput("exclude")}
               {excludeDomains.length > 0 && (
                 <div className="flex flex-wrap gap-1 mt-1">
                   {excludeDomains.map((d) => (
