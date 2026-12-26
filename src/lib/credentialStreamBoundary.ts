@@ -50,12 +50,16 @@ export function credentialSensitiveTailStart(text: string): number {
   );
 }
 
+/** Where the last run of characters without a token boundary starts. */
+export function lastTokenStart(text: string): number {
+  let start = text.length;
+  while (start > 0 && !TOKEN_BOUNDARY.test(text[start - 1])) start--;
+  return start;
+}
+
 /** Cut raw text before an unfinished lexical token or any complete sensitive span. */
 export function credentialSafeCut(text: string, desired: number): number {
-  let cut = desired;
-  let tailStart = text.length;
-  while (tailStart > 0 && !TOKEN_BOUNDARY.test(text[tailStart - 1])) tailStart--;
-  cut = Math.min(cut, tailStart, credentialSensitiveTailStart(text));
+  const cut = Math.min(desired, lastTokenStart(text), credentialSensitiveTailStart(text));
   return credentialMatchSafeCut(text, cut);
 }
 
@@ -66,17 +70,36 @@ export function credentialMatchSafeCut(text: string, desired: number): number {
   return cut;
 }
 
+// The start of the text, a separator, or an escape such as "\n" in a JSON string.
+const WORD_START = /(?:^|[^A-Za-z0-9]|\\[bfnrt])$/;
+// "s", "a" and "ap" end many words; from three letters on, a label can start inside one.
+const MIN_INNER_FRAGMENT = 3;
+
+/** Whether a word starts at `at`: "sk" in "is sk", "Key" in "apiKey", but not "s" in "answers". */
+export function startsWord(text: string, at: number): boolean {
+  if (WORD_START.test(text.slice(Math.max(0, at - 2), at))) return true;
+  return /[a-z]/.test(text[at - 1]) && /[A-Z]/.test(text[at]);
+}
+
+function openLabelStart(text: string): number {
+  const start = labelFragmentStart(text);
+  return text.length - start >= MIN_INNER_FRAGMENT || startsWord(text, start) ? start : text.length;
+}
+
 /**
- * Cut raw text before any complete or still-arriving sensitive span, but do NOT back off an
- * unfinished ordinary word. A channel drain runs when the lane it empties is about to be
- * followed by another lane, so a withheld word would otherwise be released only at flush -
- * after the answer has already streamed. Splitting a plain word across frames is harmless;
- * splitting a credential is not, and that case is still cut here.
+ * Where a label or a sensitive span that touches the end of the text starts, or the length of
+ * the text. An ordinary last word is not held back, unlike in `credentialSafeCut`: a channel
+ * that is about to be followed by another one has to leave whole, up to what may still be a key.
  */
-export function credentialPatternSafeCut(text: string, desired: number): number {
-  const auth = AUTH_TAIL.exec(text)?.index ?? text.length;
-  const labelled = LABELLED_SECRET_TAIL.exec(text)?.index ?? text.length;
-  return credentialMatchSafeCut(text, Math.min(desired, auth, labelled));
+export function openCredentialStart(text: string): number {
+  const last = text.length - 1;
+  const span = credentialMatchSafeCut(text, last);
+  return Math.min(
+    AUTH_TAIL.exec(text)?.index ?? text.length,
+    LABELLED_SECRET_TAIL.exec(text)?.index ?? text.length,
+    openLabelStart(text),
+    span < last ? span : text.length
+  );
 }
 
 /** A complete catalog match may be emitted atomically when it exceeds the window. */

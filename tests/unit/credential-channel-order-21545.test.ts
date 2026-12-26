@@ -178,7 +178,10 @@ test("a frame that carries both lanes still emits the held reasoning tail first 
   }
 
   assert.equal(runs[0]?.field, "reasoning_content", "reasoning speaks first");
-  assert.ok(runs[0].text.startsWith("old "), `the held tail leads: ${JSON.stringify(runs[0].text)}`);
+  assert.ok(
+    runs[0].text.startsWith("old "),
+    `the held tail leads: ${JSON.stringify(runs[0].text)}`
+  );
   const contentAt = runs.findIndex((run) => run.field === "content");
   assert.ok(contentAt > 0, "the answer arrives after the tail");
   assert.equal(
@@ -273,4 +276,362 @@ test("an unfinished last word of a drained lane is not deferred past the next la
 
   assert.equal(reasoning, "kept tight.", "the drained lane keeps every character, in order");
   assert.equal(content, "answer begins");
+});
+
+type Delta = Record<string, unknown>;
+const DONE = "data: [DONE]\n\n";
+
+/** One chat chunk; `extra` goes to the root of the chunk. */
+function chunk(delta: Delta, extra: Record<string, unknown> = {}): string {
+  const identity = { id: "chatcmpl-1", object: "chat.completion.chunk", created: 7, model: "m" };
+  return `data: ${JSON.stringify({ ...identity, choices: [{ index: 0, delta }], ...extra })}\n\n`;
+}
+
+async function send(chunks: string[], windowSize = 512): Promise<string> {
+  return (await runTransform(createCredentialSseTransform({ windowSize }), chunks)).join("");
+}
+
+type Payload = Record<string, unknown> & {
+  choices: Array<{ index: number; delta: Delta; finish_reason?: string | null }>;
+};
+
+function payloads(output: string): Payload[] {
+  return output
+    .split("\n")
+    .filter((line) => line.startsWith("data: {"))
+    .map((line) => JSON.parse(line.slice(6)));
+}
+
+/** Every piece of text the client receives, in order, as [field, text]. */
+function received(output: string): Array<[string, string]> {
+  return payloads(output).flatMap((payload) =>
+    Object.entries((payload.choices?.[0]?.delta ?? {}) as Delta).filter(
+      (entry): entry is [string, string] => typeof entry[1] === "string" && entry[1] !== ""
+    )
+  );
+}
+
+const textOf = (output: string, field: string): string =>
+  received(output)
+    .filter(([name]) => name === field)
+    .map(([, text]) => text)
+    .join("");
+
+/** The reasoning that reaches the client before the first piece of the answer. */
+function reasoningBeforeAnswer(output: string): string {
+  const pieces = received(output);
+  const answerAt = pieces.findIndex(([field]) => field === "content");
+  return pieces
+    .slice(0, answerAt < 0 ? pieces.length : answerAt)
+    .filter(([field]) => field.startsWith("reasoning"))
+    .map(([, text]) => text)
+    .join("");
+}
+
+const pieces = (text: string, size: number): string[] =>
+  Array.from({ length: Math.ceil(text.length / size) }, (_, at) =>
+    text.slice(at * size, (at + 1) * size)
+  );
+
+// Invented values, assembled here so that no source line holds a key shape.
+const FILLER = "Q7vN2kR9xW4mT8bZ1cL6pH3sD5fG0jYaEuIoKtXw";
+const HEX = "0123456789abcdef".repeat(2);
+const DASHES = "-".repeat(5);
+const SAMPLES: Record<string, string> = {
+  "project key": ["sk", "proj", FILLER].join("-"),
+  "generic key": ["sk", FILLER].join("-"),
+  "versioned key": ["sk", "ant", "api03", FILLER].join("-"),
+  "underscore key": ["gsk", FILLER].join("_"),
+  "house key": ["oma", "live", FILLER].join("_"),
+  "cloud key": "AI" + "za" + FILLER,
+  "repository key": ["ghp", FILLER.slice(0, 36)].join("_"),
+  "chat key": ["xoxb", FILLER].join("-"),
+  "payment key": ["sk", "live", FILLER].join("_"),
+  "access id": "AK" + "IA" + "QWERTYUIOPASDFGH",
+  "mail key": ["key", HEX].join("-"),
+  "bot token": ["MTIz" + FILLER.slice(0, 20), FILLER.slice(0, 6), FILLER.slice(0, 27)].join("."),
+  "signed token": ["ey" + "J" + FILLER.slice(0, 20), FILLER.slice(0, 20), FILLER.slice(5, 30)].join(
+    "."
+  ),
+  "connection string": "postgres" + "://reader:" + FILLER.slice(0, 12) + "@db.internal/app",
+  "header label": "x-api" + "-key: " + FILLER,
+  "bearer header": "Authorization: " + "Bearer " + FILLER,
+  "environment label": "CLIENT_" + "SECRET=" + FILLER,
+  "labelled key": "api" + "_key: " + ["sk", "proj", FILLER].join("-"),
+  "labelled value with a key prefix": "pass" + "word=" + "abcDEF9-" + "sk-" + FILLER.slice(0, 10),
+  "key after an escape": "line" + "\\n" + ["sk", "proj", FILLER].join("-"),
+  "camel case label": "client" + "Secret: " + FILLER,
+  "key block": [
+    DASHES + "BEGIN PRIVATE" + " KEY" + DASHES,
+    FILLER,
+    DASHES + "END PRIVATE" + " KEY" + DASHES,
+  ].join("\n"),
+};
+
+for (const [shape, before, after] of [
+  ["an empty answer field first", { content: "" }, {}],
+  ["an empty answer field last", {}, { content: "" }],
+  ["an empty tool call list", { tool_calls: [] }, {}],
+  ["an empty tool call", { tool_calls: [{ index: 0, function: { arguments: "" } }] }, {}],
+  ["the reasoning under its other name", {}, { reasoning: null }],
+] as Array<[string, Delta, Delta]>) {
+  test(`a chunk that also brings ${shape} does not change the channel (#21545)`, async () => {
+    for (const [name, value] of Object.entries(SAMPLES)) {
+      for (const size of [1, 3, 8, 24]) {
+        const text = `the value is ${value} and that is all.`;
+        const plain = pieces(text, size).map((part) => chunk({ reasoning_content: part }));
+        const mixed = pieces(text, size).map((part) =>
+          chunk({ ...before, reasoning_content: part, ...after })
+        );
+        const end = [chunk({ content: "ok" }), DONE];
+        const expected = textOf(await send([...plain, ...end]), "reasoning_content");
+        const output = await send([...mixed, ...end]);
+        assert.equal(textOf(output, "reasoning_content"), expected, `${name} in pieces of ${size}`);
+        assert.equal(reasoningBeforeAnswer(output), expected, "all of it before the answer");
+        const sent = received(await send([...plain, ...end])).length;
+        assert.equal(received(output).length, sent, "in as many chunks as without that field");
+      }
+    }
+  });
+}
+
+test("reasoning and reasoning_content are one channel (#21545)", async () => {
+  for (const [name, value] of Object.entries(SAMPLES)) {
+    for (const size of [1, 3, 8, 24]) {
+      const text = `the value is ${value} and that is all.`;
+      const one = await send([
+        ...pieces(text, size).map((part) => chunk({ reasoning: part })),
+        chunk({ content: "ok" }),
+        DONE,
+      ]);
+      const both = await send([
+        ...pieces(text, size).map((part) => chunk({ reasoning: part, reasoning_content: part })),
+        chunk({ content: "ok" }),
+        DONE,
+      ]);
+      for (const field of ["reasoning", "reasoning_content"])
+        assert.equal(textOf(both, field), textOf(one, "reasoning"), `${name} in ${field}, ${size}`);
+      assert.equal(reasoningBeforeAnswer(both).length, textOf(one, "reasoning").length * 2);
+    }
+  }
+});
+
+test("a channel that resumes gives the same text as one that was never interrupted (#21545)", async () => {
+  for (const [name, value] of Object.entries(SAMPLES)) {
+    const text = `the value (${value}) is all.`;
+    const whole = textOf(
+      await send([chunk({ reasoning_content: text }), DONE]),
+      "reasoning_content"
+    );
+    for (let at = 1; at < text.length; at++) {
+      const output = await send([
+        chunk({ reasoning_content: text.slice(0, at) }),
+        chunk({ content: "meanwhile " }),
+        chunk({ reasoning_content: text.slice(at) }),
+        chunk({ content: "done" }),
+        DONE,
+      ]);
+      assert.equal(
+        textOf(output, "reasoning_content"),
+        whole,
+        `${name}, interrupted after ${at} characters`
+      );
+      assert.equal(textOf(output, "content"), "meanwhile done");
+    }
+  }
+});
+
+test("an ordinary ending leaves before the next channel starts (#21545)", async () => {
+  for (const ending of [
+    "that settles the answers",
+    "the plan is risk-free",
+    "a task-oriented approach.",
+    "the result is 42",
+    "Now",
+    "it goes as follows:",
+    "see https://example.com/docs",
+    "done.\n",
+    "\u{1F680}",
+  ]) {
+    const output = await send([
+      chunk({ reasoning_content: ending }),
+      chunk({ content: "answer" }),
+      DONE,
+    ]);
+    assert.equal(reasoningBeforeAnswer(output), ending);
+    assert.equal(textOf(output, "content"), "answer");
+  }
+});
+
+test("the drained text goes out in a chunk with the stream identity and nothing else (#21545)", async () => {
+  const output = await send([
+    chunk({ reasoning_content: "thinking it over." }),
+    chunk(
+      { content: "answer" },
+      { vendor_note: "a note", system_fingerprint: "fp", usage: { total_tokens: 3 } }
+    ),
+    DONE,
+  ]);
+  const drained = payloads(output).find(
+    (payload) => payload.choices?.[0]?.delta?.reasoning_content === "thinking it over."
+  );
+  assert.deepEqual(drained, {
+    id: "chatcmpl-1",
+    object: "chat.completion.chunk",
+    created: 7,
+    model: "m",
+    choices: [{ index: 0, delta: { reasoning_content: "thinking it over." } }],
+  });
+  assert.equal(output.split("a note").length - 1, 1, "the note is not repeated");
+});
+
+test("a chunk keeps its own event line when another one is drained before it (#21545)", async () => {
+  const output = await send([
+    `event: thinking\n${chunk({ reasoning_content: "thinking it over." })}`,
+    `event: answer\n${chunk({ content: "answer" })}`,
+    DONE,
+  ]);
+  const events = output
+    .split("\n\n")
+    .filter((event) => event.includes("data: {"))
+    .map((event) => {
+      const lines = event.split("\n");
+      const delta = JSON.parse(lines.at(-1)!.slice(6)).choices[0].delta as Delta;
+      return [lines.length > 1 ? lines[0] : "", Object.keys(delta).join()];
+    });
+  assert.deepEqual(events.slice(0, 3), [
+    ["event: thinking", "reasoning_content"],
+    ["event: thinking", "reasoning_content"],
+    ["event: answer", "content"],
+  ]);
+});
+
+test("a character split between chunks is not cut in half by the drain (#21545)", async () => {
+  const [high, low] = ["\u{1F680}"[0], "\u{1F680}"[1]];
+  const output = await send([
+    chunk({ reasoning_content: `ready ${high}` }),
+    chunk({ content: "answer" }),
+    chunk({ reasoning_content: `${low} go` }),
+    DONE,
+  ]);
+  const reasoning = received(output).filter(([field]) => field === "reasoning_content");
+  assert.equal(reasoning.map(([, text]) => text).join(""), "ready \u{1F680} go");
+  for (const [, text] of reasoning) assert.ok(text.isWellFormed(), JSON.stringify(text));
+});
+
+test("a reasoning summary ends in its own record before the answer starts (#21545)", async () => {
+  const summary = { type: "reasoning.summary", index: 0, summary: "weighing both options." };
+  const output = await send([
+    chunk({ reasoning_details: [summary] }),
+    chunk({ content: "answer" }),
+    DONE,
+  ]);
+  const deltas = payloads(output).map((payload) => payload.choices[0].delta as Delta);
+  const text = (delta: Delta) =>
+    ((delta.reasoning_details ?? []) as Array<{ summary?: string }>)
+      .map((detail) => detail.summary ?? "")
+      .join("");
+  const answerAt = deltas.findIndex((delta) => delta.content);
+  assert.equal(deltas.slice(0, answerAt).map(text).join(""), summary.summary);
+  assert.equal(
+    received(output).some(([field]) => field.startsWith("reasoning")),
+    false
+  );
+});
+
+test("numbered records keep their order when the first one has to wait (#21545)", async () => {
+  type Part = { index: number; summary?: string; function?: { arguments: string } };
+  const shapes: Array<[string, (index: number, text: string) => Part]> = [
+    ["reasoning_details", (index, summary) => ({ type: "reasoning.summary", index, summary })],
+    ["tool_calls", (index, text) => ({ index, function: { arguments: text } })],
+  ];
+  const texts = ["the first ends in " + "sk-", "the second is complete."];
+  for (const [field, part] of shapes) {
+    const output = await send([
+      ...texts.map((text, index) => chunk({ [field]: [part(index, text)] })),
+      chunk({ content: "answer" }),
+      DONE,
+    ]);
+    const parts = payloads(output).flatMap(
+      (payload) => (payload.choices[0].delta[field] ?? []) as Part[]
+    );
+    const text = (record: Part) => record.summary ?? record.function?.arguments ?? "";
+    const order = parts.filter(text).map(({ index }) => index);
+    assert.deepEqual(order, [...order].sort(), field);
+    texts.forEach((expected, index) => {
+      const own = parts.filter((record) => record.index === index);
+      assert.equal(own.map(text).join(""), expected, `${field} ${index}`);
+    });
+  }
+});
+
+test("a channel that starts through a record or an older field drains the others (#21545)", async () => {
+  for (const [delta, field] of [
+    [{ reasoning_details: [{ type: "reasoning.text", text: "one more thought." }] }, "record"],
+    [{ function_call: { name: "search", arguments: "" } }, "older call"],
+  ] as Array<[Delta, string]>) {
+    const output = await send([chunk({ content: "let me look." }), chunk(delta)]);
+    const [first] = received(output);
+    assert.deepEqual(first, ["content", "let me look."], field);
+    const at = payloads(output).findIndex((payload) => payload.choices[0].delta.content);
+    const started = payloads(output).findIndex((payload) =>
+      Object.keys(delta).some((key) => key in payload.choices[0].delta)
+    );
+    assert.ok(at < started, `${field}: the answer leaves first`);
+  }
+});
+
+test("a tool call that starts drains the answer, and one choice does not drain another (#21545)", async () => {
+  const start = { index: 0, id: "call_1", function: { name: "search", arguments: "" } };
+  const two = (first: Delta, second: Delta) =>
+    chunk(
+      {},
+      {
+        choices: [
+          { index: 0, delta: first },
+          { index: 1, delta: second },
+        ],
+      }
+    );
+  const output = await send([
+    two({ content: "let me look." }, { reasoning_content: "still thinking" }),
+    two({ tool_calls: [start] }, { reasoning_content: " here" }),
+  ]);
+  const seen = payloads(output).flatMap((payload) =>
+    (payload.choices as Array<{ index: number; delta: Delta }>).flatMap(({ index, delta }) =>
+      Object.entries(delta)
+        .filter(([, value]) => value !== "")
+        .map(([field, value]) => (field === "tool_calls" ? "tool" : `${index}:${value}`))
+    )
+  );
+  assert.deepEqual(seen, ["0:let me look.", "tool", "1:still thinking here"]);
+});
+
+test("the drained text does not wait for a metadata value that is still arriving (#21545)", async () => {
+  const transform = createCredentialSseTransform({ windowSize: 512 });
+  const writer = transform.writable.getWriter();
+  const reader = transform.readable.getReader();
+  const frames = [
+    chunk(
+      { reasoning_content: "thinking it over." },
+      { usage_evidence: { note: "Authorization: ab" } }
+    ),
+    chunk({ content: "answer" }),
+  ];
+  const writing = (async () => {
+    for (const frame of frames) await writer.write(new TextEncoder().encode(frame));
+  })();
+  let output = "";
+  while (!output.includes("thinking it over.")) {
+    const next = await Promise.race([
+      reader.read(),
+      new Promise<null>((resolve) => setTimeout(() => resolve(null), 1000).unref()),
+    ]);
+    if (!next) break;
+    output += new TextDecoder().decode(next.value);
+  }
+  assert.ok(output.includes("thinking it over."), "it left while the stream was still open");
+  const cancelling = reader.cancel();
+  await writing.catch(() => undefined);
+  await cancelling;
 });

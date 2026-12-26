@@ -14,16 +14,20 @@ import {
   ensureResponsesTextDeltaIds,
   flushOpenAiTextBuffers,
   responsesTextTailDelta,
+  takeChoiceTails,
   type BufferedField,
+  type Choice,
   type TextBuffers,
 } from "./sseTextBuffers";
 import { CredentialOverflow } from "./credentialOverflow";
 import {
   TOKEN_BOUNDARY,
   credentialMatchSafeCut,
-  credentialPatternSafeCut,
   credentialSafeCut,
   credentialSensitiveTailStart,
+  lastTokenStart,
+  openCredentialStart,
+  startsWord,
 } from "./credentialStreamBoundary";
 import {
   addValue,
@@ -669,6 +673,58 @@ function markUnclosedBeginHead(text: string): string {
   return `${text.slice(0, at)}[REDACTED:private_key]`;
 }
 
+// How a connection string of the catalog opens; the other openings are the prefixes above.
+const OPENINGS = [
+  ...PARTIAL_PREFIXES.map(({ prefix }) => prefix),
+  ...["mongodb", "mongodb+srv", "postgres", "postgresql", "mysql", "redis", "amqp"].map(
+    (scheme) => `${scheme}://`
+  ),
+];
+const LONGEST_OPENING = Math.max(...OPENINGS.map((opening) => opening.length));
+// The catalog takes these only at the start of a word, so "risk-free" opens nothing.
+const WORD_OPENINGS = new Set(["sk-", "gsk_", "xai-", "oma_live_", "SK", "eyJ"]);
+// A bot token has no fixed prefix. It opens with a numeric id in base64: M or N, then D, T, j or z.
+const OPEN_BOT_TOKEN = /(?<![A-Za-z0-9_])[MN](?:[DTjz][A-Za-z0-9.]{0,57})?$/;
+const OPEN_KEY_HEADER = /-----BEGIN[A-Z ]{0,32}-{0,5}$/;
+
+/** Whether one of the openings, or the start of one that the text ends in, is at `at`. */
+function opensCredential(text: string, at: number): boolean {
+  const word = startsWord(text, at);
+  const rest = text.slice(at, at + LONGEST_OPENING);
+  return OPENINGS.some((opening) =>
+    rest.startsWith(opening)
+      ? word || !WORD_OPENINGS.has(opening)
+      : word && at + rest.length === text.length && opening.startsWith(rest)
+  );
+}
+
+function openPrefixStart(text: string): number {
+  let at = lastTokenStart(text);
+  while (at < text.length && !opensCredential(text, at)) at++;
+  return at;
+}
+
+/**
+ * How much of a channel leaves when another one starts: all of it, up to an end that can still
+ * become a credential or half of a character. That end stays for the text that may follow it.
+ */
+function channelDrainCut(raw: string): number {
+  const last = raw.charCodeAt(raw.length - 1);
+  const cut = Math.min(
+    last >= 0xd800 && last <= 0xdbff ? raw.length - 1 : raw.length,
+    openCredentialStart(raw),
+    openPrefixStart(raw),
+    OPEN_BOT_TOKEN.exec(raw)?.index ?? raw.length,
+    OPEN_KEY_HEADER.exec(raw)?.index ?? raw.length,
+    findUnclosedBeginIndex(raw) ?? raw.length
+  );
+  return backOffSurrogate(raw, credentialMatchSafeCut(raw, cut));
+}
+
+/** The channel a buffer belongs to: both names of the reasoning share one. */
+const channelOf = (field: BufferedField): FieldCategory =>
+  field === "reasoning_content" ? "reasoning" : field;
+
 function drainOverflow(state: DrainState, buffers: TextBuffers, field: BufferedField): string {
   const raw = buffers[field];
   const desired = Math.max(0, raw.length - Math.min(state.windowSize, state.maxBufferedBytes));
@@ -892,6 +948,31 @@ function createMetadataWindow(
   };
 }
 
+/** Takes out what the channels other than `active` can release, as a choice of its own. */
+function drainInactiveChannels(
+  state: DrainState,
+  store: ChoiceBufferStore,
+  choiceIndex: number,
+  active: FieldCategory
+): Choice | null {
+  const tails = createChoiceBufferStore(Infinity);
+  // Numbered records leave in their order: one that stays behind holds those after it.
+  const held = new Set<BufferedField>();
+  for (const [key, buffers] of store.takeAll()) {
+    if (!key.startsWith(`${choiceIndex}_`)) continue;
+    for (const field of Object.keys(buffers) as BufferedField[]) {
+      const raw = buffers[field];
+      if (!raw || held.has(field) || channelOf(field) === active) continue;
+      const cut = channelDrainCut(raw);
+      if (cut < raw.length) held.add(field);
+      if (cut === 0) continue;
+      state.replace(buffers, field, raw.slice(cut));
+      tails.get(key)[field] = redactOutsideDataUrls(raw.slice(0, cut));
+    }
+  }
+  return takeChoiceTails(tails, choiceIndex);
+}
+
 /**
  * Mask credentials across SSE fragments with bounded per-lane buffers and fail-closed limits,
  * retaining independent bounded tails for each streamed block. Snapshots are masked directly;
@@ -965,87 +1046,6 @@ export function createCredentialSseTransform(
     return appendAndDrain(state, store, field, index, text, isStopSignal);
   };
 
-  const drainInactiveChannels = (
-    choiceIndex: number,
-    activeField: string,
-    templateJson: any
-  ): Array<Record<string, unknown>> => {
-    const frames: Array<Record<string, unknown>> = [];
-    const prefix = `${choiceIndex}_`;
-
-    for (const [key, buffers] of store.takeAll()) {
-      if (!key.startsWith(prefix)) continue;
-      const toolIdx = parseInt(key.slice(prefix.length), 10) || 0;
-
-      for (const field of [
-        "reasoning",
-        "reasoning_content",
-        "content",
-        "toolArgs",
-        "partialJson",
-      ] as const) {
-        if (field === activeField) continue;
-        const raw = buffers[field];
-        if (!raw || raw.length === 0) continue;
-
-        // Never release bytes that could still begin or complete a credential match: the
-        // same cut the windowed drain applies, without the window floor. A labelled value or
-        // an Authorization header that is still arriving would otherwise leave in clear here
-        // and the remainder would have lost its anchor.
-        let emitLength = credentialPatternSafeCut(raw, raw.length);
-        const unclosedBegin = findUnclosedBeginIndex(raw);
-        if (unclosedBegin !== undefined && unclosedBegin < emitLength) {
-          emitLength = unclosedBegin;
-        }
-        const partial = findCredentialPartialTailIndex(raw);
-        if (partial !== undefined && partial < emitLength) {
-          emitLength = partial;
-        }
-        emitLength = backOffSurrogate(raw, emitLength);
-
-        let toEmit = "";
-        let rest = "";
-
-        if (emitLength >= raw.length) {
-          toEmit = markUnclosedBeginHead(redactOutsideDataUrls(raw));
-          rest = "";
-        } else {
-          toEmit = redactOutsideDataUrls(raw.slice(0, emitLength));
-          rest = raw.slice(emitLength);
-        }
-
-        state.replace(buffers, field, rest);
-
-        if (toEmit.length > 0) {
-          const frame = JSON.parse(JSON.stringify(templateJson));
-          delete frame.usage;
-          const delta: Record<string, unknown> = {};
-          if (field === "toolArgs") {
-            delta.tool_calls = [
-              {
-                index: toolIdx,
-                function: { arguments: toEmit },
-              },
-            ];
-          } else if (field === "partialJson") {
-            delta.partial_json = toEmit;
-          } else {
-            delta[field] = toEmit;
-          }
-          frame.choices = [
-            {
-              index: choiceIndex,
-              delta,
-            },
-          ];
-          frames.push(frame);
-        }
-      }
-    }
-
-    return frames;
-  };
-
   const metadataWindow = createMetadataWindow(metadataStore, {
     windowSize,
     maxBufferedBytes,
@@ -1059,7 +1059,7 @@ export function createCredentialSseTransform(
     // Only after a Responses lane is drained: dropping the buffer also drops its
     // WeakMap-backed overflow continuation state without recycling identities.
     releaseResponsesLane: (index) => store.buffers.delete(index),
-    drainInactiveChannels,
+    drainInactiveChannels: (choice, active) => drainInactiveChannels(state, store, choice, active),
     metadataWindow,
     maxDeferredBytes: resolveMaxDeferredBytes(options),
   });

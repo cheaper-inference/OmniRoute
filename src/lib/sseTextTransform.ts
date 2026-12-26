@@ -5,6 +5,7 @@ import { IN_PLACE_METADATA_KEYS, shouldSkipSseMetering } from "./sseMetadataKeys
 import { createMetadataHold, type MetadataHold, type MetadataWindow } from "./sseMetadataHold";
 import { escapePathSegment, type FieldCategory } from "./sseTextFields";
 import { createToolCallOrder } from "./sseToolCallOrder";
+import type { Choice } from "./sseTextBuffers";
 
 export { escapePathSegment };
 export type { FieldCategory };
@@ -606,6 +607,42 @@ function carriesRootMetadata(
   return !path.includes("/") && !mode.stop && !mode.snapshot && !isClaudeStreamEvent(json);
 }
 
+const hasText = (value: unknown): boolean => typeof value === "string" && value !== "";
+
+function startsToolCall(call: unknown): boolean {
+  const { id, function: fn } = (call ?? {}) as { id?: unknown; function?: unknown };
+  const { name, arguments: args } = (fn ?? {}) as { name?: unknown; arguments?: unknown };
+  return [id, name, args].some(hasText);
+}
+
+function carriesReasoning(detail: unknown): boolean {
+  const { text, summary, content } = (detail ?? {}) as Record<string, unknown>;
+  return [text, summary, content].some(hasText);
+}
+
+function channelOf(key: string, value: unknown): FieldCategory | null {
+  if (typeof value === "string") return value ? classifyField(key, "delta") : null;
+  if (key === "function_call") return startsToolCall({ function: value }) ? "toolArgs" : null;
+  if (!Array.isArray(value)) return null;
+  if (key === "tool_calls") return value.some(startsToolCall) ? "toolArgs" : null;
+  if (key === "reasoning_details") return value.some(carriesReasoning) ? "reasoning" : null;
+  return null;
+}
+
+/**
+ * The channel of the first field of a delta that brings text. Upstreams also send the other
+ * channels in the same delta with an empty value, which does not start them. Both names of the
+ * reasoning are one channel.
+ */
+function activeChannel(delta: unknown): FieldCategory | null {
+  if (!delta || typeof delta !== "object") return null;
+  for (const [key, value] of Object.entries(delta)) {
+    const channel = channelOf(key, value);
+    if (channel) return channel;
+  }
+  return null;
+}
+
 const CARRIER_IDENTITY_KEYS = ["id", "object", "created", "model"];
 
 /**
@@ -655,11 +692,11 @@ export function createSseTextTransform(
      * choice moves to the next index and drop empty argument deltas. Needs processToolArgs.
      */
     contiguousToolCalls?: boolean;
-    drainInactiveChannels?: (
-      choiceIndex: number,
-      activeField: string,
-      templateJson: any
-    ) => Array<Record<string, unknown>>;
+    /**
+     * Take what a choice still holds in every channel but the one that starts now, so it goes
+     * out before that channel's first text instead of at the end of the stream (#21545).
+     */
+    drainInactiveChannels?: (choiceIndex: number, active: FieldCategory) => Choice | null;
   }
 ): TransformStream {
   const deferChatFinish = opts?.deferChatFinishDrain === true;
@@ -764,6 +801,25 @@ export function createSseTextTransform(
     }
   };
 
+  // The drained text goes out in a chunk with the stream's identity and that choice only, under
+  // the event name of the frame it came in: the frame being read keeps its own event line.
+  const drainInactiveChannels = (
+    json: Record<string, unknown>,
+    controller: TransformStreamDefaultController
+  ): boolean => {
+    let drained = false;
+    for (const choice of Array.isArray(json.choices) ? json.choices : []) {
+      const active = activeChannel(choice?.delta);
+      const index = typeof choice?.index === "number" ? choice.index : 0;
+      const tails = active && opts?.drainInactiveChannels?.(index, active);
+      if (!tails) continue;
+      const chunk = { ...carrierChunk(json, {}), choices: [tails] };
+      emitFlushed(chunk, controller, lastEventLine, false);
+      drained = true;
+    }
+    return drained;
+  };
+
   const handleLine = (line: string, controller: TransformStreamDefaultController) => {
     const trimmed = line.trim();
     if (trimmed === "" || line.startsWith(":")) {
@@ -824,59 +880,6 @@ export function createSseTextTransform(
             responsesUsageSnapshot:
               json.type === "response.created" || json.type === "response.in_progress",
           };
-
-          // If inactive channel draining is supported, drain any held tails of other channels
-          // on the same choice before processing the active channel (#21545).
-          if (
-            opts?.drainInactiveChannels &&
-            Array.isArray(json.choices) &&
-            !isClaudeStreamEvent(json)
-          ) {
-            for (const choice of json.choices) {
-              const choiceIdx = typeof choice?.index === "number" ? choice.index : 0;
-              const delta = choice?.delta;
-              if (delta && typeof delta === "object") {
-                // The lane that speaks first in this delta keeps its held tail: the walker
-                // appends the incoming text after it, so it already lands in wire order.
-                // Every other lane holding a tail is drained before this frame, even when it
-                // also appears here. A frame that lists `content` then `reasoning_content`
-                // would otherwise put the answer ahead of the reasoning tail it continues.
-                let activeField: string | null = null;
-                for (const key of Object.keys(delta)) {
-                  const candidate =
-                    key === "reasoning_content" && typeof delta[key] === "string"
-                      ? "reasoning_content"
-                      : key === "reasoning" && typeof delta[key] === "string"
-                        ? "reasoning"
-                        : key === "content" && typeof delta[key] === "string"
-                          ? "content"
-                          : (key === "tool_calls" || key === "function_call") &&
-                              (Array.isArray(delta[key]) || !!delta[key])
-                            ? "toolArgs"
-                            : key === "partial_json" && typeof delta[key] === "string"
-                              ? "partialJson"
-                              : null;
-                  if (candidate) {
-                    activeField = candidate;
-                    break;
-                  }
-                }
-
-                if (activeField) {
-                  const drainedFrames = opts.drainInactiveChannels(choiceIdx, activeField, json);
-                  if (drainedFrames && drainedFrames.length > 0) {
-                    for (const frame of drainedFrames) {
-                      if (pendingEventLine) {
-                        write(controller, pendingEventLine + "\n");
-                        pendingEventLine = "";
-                      }
-                      write(controller, prefix + JSON.stringify(frame) + "\n\n");
-                    }
-                  }
-                }
-              }
-            }
-          }
 
           // Recursively sanitize string properties, skipping recognized system metadata
           // (`classifyField` returns null for METADATA_KEYS — `provider`,
@@ -1045,6 +1048,8 @@ export function createSseTextTransform(
           } else if (claudeEvent) {
             matched = sanitizeClaudeEvent();
           } else {
+            // A stop frame already drains every channel before it goes out.
+            if (!isStopSignal) answerText = drainInactiveChannels(json, controller);
             const drainPoints = toolCallOrder?.plan(json) ?? [];
             sanitizeObject(json, 0, 0);
             toolCallOrder?.apply(json, drainPoints, (lane) =>
