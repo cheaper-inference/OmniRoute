@@ -3,99 +3,53 @@
   "base": "release/v3.8.57",
   "paused": null,
   "inFlight": {
-    "batchId": "b65-r1",
+    "batchId": "b67",
     "kind": "batch",
-    "candidateRef": "omni-queue/release-v3.8.57/b65-r1-971385988af9",
-    "candidateSha": "971385988af961b950b81b69b9a7f358c6da4a93",
+    "candidateRef": "omni-queue/release-v3.8.57/b67-8445a09aef6e",
+    "candidateSha": "8445a09aef6eb94525c2ed7e56d070495967e971",
     "baseSha": "e004fe5326f57b9169226208bcd6dfbd97918ad1",
-    "treeSha": "ff21f670cf45fa002dc7a81ea51b2496abe4135b",
+    "treeSha": "962aa7391e3b9d81a2c770cb937a63a6e6e5f790",
     "prs": [
       {
-        "n": 24086,
-        "head": "0d509fa88bfc1d3d43c3b1a5fd9545cd684f9571",
-        "title": "fix(rerank): keep an explicit rerank provider_node baseUrl verbatim",
-        "author": "jjxyxsjr",
-        "labeledAt": "2026-12-26T17:49:41Z"
+        "n": 24236,
+        "head": "92291652d39e68dc0f9e8704d7101c5bd361e5f0",
+        "title": "fix(providers): check the key at the address saved in the connection",
+        "author": "diegosouzapw",
+        "labeledAt": "2026-12-26T18:07:09Z"
+      },
+      {
+        "n": 24145,
+        "head": "025e48d83ef3c701ea0b4fc1cf16efe172aa7153",
+        "title": "fix(dashboard): surface key_value model aliases and sweep node-prefix aliases on delete",
+        "author": "tadatrolai",
+        "labeledAt": "2026-12-26T18:43:45Z"
+      },
+      {
+        "n": 24225,
+        "head": "d103187f9ec19332753ff125463e2e9f11622052",
+        "title": "feat(providers): add BharatCode provider logo",
+        "author": "thenabbu",
+        "labeledAt": "2026-12-26T18:45:36Z"
+      },
+      {
+        "n": 24228,
+        "head": "417582d6c251abc57857f55ff69c97719f341d43",
+        "title": "fix(sse): strip rejected top-level maxRetries on 422 recovery",
+        "author": "kiqicc",
+        "labeledAt": "2026-12-26T18:56:21Z"
+      },
+      {
+        "n": 24168,
+        "head": "ad2532c6262f54c5a01b9fcc53912527387f3fb5",
+        "title": "chore(docs): refresh generated agent-instruction files on release/v3.8.57",
+        "author": "diegosouzapw",
+        "labeledAt": "2026-12-26T19:26:52Z"
       }
     ],
     "stage": "testing",
-    "startedAt": "2026-12-26T19:17:27.342Z",
-    "attempts": 1,
-    "bisect": null,
-    "stackBase": "f0c105c333fd63d816244042bc8586bc52de52c3",
-    "chainPrs": [
-      {
-        "n": 24211,
-        "head": "973cd9ab9545f9195086b329746d95639a96bb0c",
-        "title": "fix(cli): --timeout reaches the commands that have their own",
-        "author": "diegosouzapw",
-        "labeledAt": "2026-12-26T16:28:23Z"
-      },
-      {
-        "n": 24124,
-        "head": "1ff4b73f7c181aac922c278501ba6c9467a38827",
-        "title": "fix(providers): treat a one-slash model-list override as absolute in the Vibe plan guard",
-        "author": "HouMinXi",
-        "labeledAt": "2026-12-26T16:54:13Z"
-      },
-      {
-        "n": 24221,
-        "head": "3b4d198b6e9d5408fbb6afd177870af15ea3641a",
-        "title": "test(combo): keep a busy session pinned until its quota runs out",
-        "author": "HouMinXi",
-        "labeledAt": "2026-12-26T16:54:22Z"
-      },
-      {
-        "n": 24209,
-        "head": "d5cca4cbbdcab8e1cffaf061cef5fbb1174f5d04",
-        "title": "fix(tests): avoid eagerly loading db core during tempDataDir cleanup",
-        "author": "krishna-bairagi",
-        "labeledAt": "2026-12-26T16:54:31Z"
-      },
-      {
-        "n": 24217,
-        "head": "63aface5e7875160091e119b9a06aaabda80ad41",
-        "title": "fix(providers): replace FreeTheAI fallback models that new accounts cannot use",
-        "author": "vibheksoni",
-        "labeledAt": "2026-12-26T16:54:38Z"
-      },
-      {
-        "n": 22665,
-        "head": "f7436eb79c507f2ab76b205631052f1a43ad77b2",
-        "title": "fix(sse): drain inactive channel tails before channel transitions (#21545)",
-        "author": "ZanDev32",
-        "labeledAt": "2026-12-26T16:54:46Z"
-      },
-      {
-        "n": 24218,
-        "head": "ba295399ac96392c7d7622b06ea38834e6787724",
-        "title": "fix(onboarding): save the custom address typed in the first-run setup",
-        "author": "diegosouzapw",
-        "labeledAt": "2026-12-26T16:54:54Z"
-      },
-      {
-        "n": 24181,
-        "head": "64d60860479f36e5232cd5d954ad43b7ebbcddeb",
-        "title": "docs: drop stale MCP tool and scope counts",
-        "author": "diegosouzapw",
-        "labeledAt": "2026-12-26T16:59:15Z"
-      },
-      {
-        "n": 24232,
-        "head": "35bdcca26b84cba1e0b798bb90e027e2a6540f4a",
-        "title": "fix(routing): keep a background task off a cheaper model that its vendor shut down",
-        "author": "diegosouzapw",
-        "labeledAt": "2026-12-26T17:36:07Z"
-      },
-      {
-        "n": 24215,
-        "head": "81666626cf22efb5a87c19007400e0a74e23187b",
-        "title": "fix(auto-combo): follow the rules of an API key in every auto route",
-        "author": "diegosouzapw",
-        "labeledAt": "2026-12-26T17:39:50Z"
-      }
-    ],
-    "timedOutRuns": 1
+    "startedAt": "2026-12-26T19:34:59.563Z",
+    "attempts": 0,
+    "bisect": null
   },
   "baseChecks": [
     {
@@ -173,72 +127,15 @@
     "processed": {}
   },
   "counters": {
-    "batchSeq": 66,
-    "ciRuns": 67,
+    "batchSeq": 67,
+    "ciRuns": 68,
     "landedPrs": 198,
     "landedBatches": 58,
-    "redBatches": 9,
+    "redBatches": 10,
     "bisections": 1,
-    "culprits": 1
+    "culprits": 2
   },
   "history": [
-    {
-      "at": "2026-12-24T23:15:48.254Z",
-      "type": "checks-red",
-      "batchId": "b17",
-      "prs": [
-        23924,
-        23926,
-        24008
-      ],
-      "sha": "e00ac011a134956462632b44e2abe919ff9f4dc6",
-      "detail": "Gate / CI, Unit Tests (15/16)",
-      "failedChecks": [
-        {
-          "name": "Gate / CI",
-          "conclusion": "failure"
-        },
-        {
-          "name": "Unit Tests",
-          "conclusion": "failure"
-        }
-      ],
-      "rerun": "requested",
-      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/51684629434"
-    },
-    {
-      "at": "2026-12-24T23:15:48.254Z",
-      "type": "flaky-rerun",
-      "batchId": "b17",
-      "prs": [
-        23924,
-        23926,
-        24008
-      ],
-      "sha": "e00ac011a134956462632b44e2abe919ff9f4dc6",
-      "detail": "re-running the failed jobs of b17 once (Gate / CI, Unit Tests (15/16)) before bisecting",
-      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/51684629434"
-    },
-    {
-      "at": "2026-12-24T23:16:37.878Z",
-      "type": "batch-started",
-      "batchId": "b18",
-      "prs": [
-        24038,
-        24036,
-        24052
-      ],
-      "sha": "ef178ebfd8d2e9c270ac8de9149d0621aea2234c",
-      "detail": "3 PR(s) on e00ac011a134; window 8; stacked on b17, compared with bc48f521eb9f",
-      "labeledAt": {
-        "24036": "2026-12-24T22:11:33Z",
-        "24038": "2026-12-24T22:11:14Z",
-        "24052": "2026-12-24T23:09:27Z"
-      },
-      "kind": "root",
-      "window": 8,
-      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/51684629434"
-    },
     {
       "at": "2026-12-24T23:39:58.634Z",
       "type": "checks-green",
@@ -3449,130 +3346,70 @@
       "kind": "root",
       "window": 12,
       "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/51995777263"
+    },
+    {
+      "at": "2026-12-26T19:34:26.818Z",
+      "type": "checks-red",
+      "batchId": "b65-r1",
+      "prs": [
+        24086
+      ],
+      "sha": "971385988af961b950b81b69b9a7f358c6da4a93",
+      "detail": "Unit Tests (3/16)",
+      "failedChecks": [
+        {
+          "name": "Unit Tests",
+          "conclusion": "failure"
+        }
+      ],
+      "rerun": "none",
+      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/51997817327"
+    },
+    {
+      "at": "2026-12-26T19:34:29.577Z",
+      "type": "culprit-found",
+      "batchId": "b65-r1",
+      "prs": [
+        24086
+      ],
+      "sha": "971385988af961b950b81b69b9a7f358c6da4a93",
+      "detail": "Unit Tests (3/16)",
+      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/51997817327"
+    },
+    {
+      "at": "2026-12-26T19:35:03.486Z",
+      "type": "batch-started",
+      "batchId": "b67",
+      "prs": [
+        24236,
+        24145,
+        24225,
+        24228,
+        24168
+      ],
+      "sha": "8445a09aef6eb94525c2ed7e56d070495967e971",
+      "detail": "5 PR(s) on e004fe5326f5; window 11",
+      "labeledAt": {
+        "24145": "2026-12-26T18:43:45Z",
+        "24168": "2026-12-26T19:26:52Z",
+        "24225": "2026-12-26T18:45:36Z",
+        "24228": "2026-12-26T18:56:21Z",
+        "24236": "2026-12-26T18:07:09Z"
+      },
+      "kind": "root",
+      "window": 11,
+      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/51997817327"
     }
   ],
-  "updatedAt": "2026-12-26T19:18:18.225Z",
-  "batchWindow": 12,
-  "lastFullReadAt": "2026-12-26T19:17:47.565Z",
-  "stack": [
+  "updatedAt": "2026-12-26T19:35:06.089Z",
+  "batchWindow": 11,
+  "abandoned": [
     {
       "batchId": "b66",
       "candidateRef": "omni-queue/release-v3.8.57/b66-b746570cc79a",
       "candidateSha": "b746570cc79add02175bd5d8ce156feef456aa95",
-      "baseSha": "971385988af961b950b81b69b9a7f358c6da4a93",
-      "compareSha": "f0c105c333fd63d816244042bc8586bc52de52c3",
-      "treeSha": "0cb3e279897c0ca8c10932240c1602a6647250a7",
-      "prs": [
-        {
-          "n": 24236,
-          "head": "92291652d39e68dc0f9e8704d7101c5bd361e5f0",
-          "title": "fix(providers): check the key at the address saved in the connection",
-          "author": "diegosouzapw",
-          "labeledAt": "2026-12-26T18:07:09Z"
-        },
-        {
-          "n": 24145,
-          "head": "025e48d83ef3c701ea0b4fc1cf16efe172aa7153",
-          "title": "fix(dashboard): surface key_value model aliases and sweep node-prefix aliases on delete",
-          "author": "tadatrolai",
-          "labeledAt": "2026-12-26T18:43:45Z"
-        },
-        {
-          "n": 24225,
-          "head": "d103187f9ec19332753ff125463e2e9f11622052",
-          "title": "feat(providers): add BharatCode provider logo",
-          "author": "thenabbu",
-          "labeledAt": "2026-12-26T18:45:36Z"
-        },
-        {
-          "n": 24228,
-          "head": "417582d6c251abc57857f55ff69c97719f341d43",
-          "title": "fix(sse): strip rejected top-level maxRetries on 422 recovery",
-          "author": "kiqicc",
-          "labeledAt": "2026-12-26T18:56:21Z"
-        }
-      ],
-      "chainPrs": [
-        {
-          "n": 24211,
-          "head": "973cd9ab9545f9195086b329746d95639a96bb0c",
-          "title": "fix(cli): --timeout reaches the commands that have their own",
-          "author": "diegosouzapw",
-          "labeledAt": "2026-12-26T16:28:23Z"
-        },
-        {
-          "n": 24124,
-          "head": "1ff4b73f7c181aac922c278501ba6c9467a38827",
-          "title": "fix(providers): treat a one-slash model-list override as absolute in the Vibe plan guard",
-          "author": "HouMinXi",
-          "labeledAt": "2026-12-26T16:54:13Z"
-        },
-        {
-          "n": 24221,
-          "head": "3b4d198b6e9d5408fbb6afd177870af15ea3641a",
-          "title": "test(combo): keep a busy session pinned until its quota runs out",
-          "author": "HouMinXi",
-          "labeledAt": "2026-12-26T16:54:22Z"
-        },
-        {
-          "n": 24209,
-          "head": "d5cca4cbbdcab8e1cffaf061cef5fbb1174f5d04",
-          "title": "fix(tests): avoid eagerly loading db core during tempDataDir cleanup",
-          "author": "krishna-bairagi",
-          "labeledAt": "2026-12-26T16:54:31Z"
-        },
-        {
-          "n": 24217,
-          "head": "63aface5e7875160091e119b9a06aaabda80ad41",
-          "title": "fix(providers): replace FreeTheAI fallback models that new accounts cannot use",
-          "author": "vibheksoni",
-          "labeledAt": "2026-12-26T16:54:38Z"
-        },
-        {
-          "n": 22665,
-          "head": "f7436eb79c507f2ab76b205631052f1a43ad77b2",
-          "title": "fix(sse): drain inactive channel tails before channel transitions (#21545)",
-          "author": "ZanDev32",
-          "labeledAt": "2026-12-26T16:54:46Z"
-        },
-        {
-          "n": 24218,
-          "head": "ba295399ac96392c7d7622b06ea38834e6787724",
-          "title": "fix(onboarding): save the custom address typed in the first-run setup",
-          "author": "diegosouzapw",
-          "labeledAt": "2026-12-26T16:54:54Z"
-        },
-        {
-          "n": 24181,
-          "head": "64d60860479f36e5232cd5d954ad43b7ebbcddeb",
-          "title": "docs: drop stale MCP tool and scope counts",
-          "author": "diegosouzapw",
-          "labeledAt": "2026-12-26T16:59:15Z"
-        },
-        {
-          "n": 24232,
-          "head": "35bdcca26b84cba1e0b798bb90e027e2a6540f4a",
-          "title": "fix(routing): keep a background task off a cheaper model that its vendor shut down",
-          "author": "diegosouzapw",
-          "labeledAt": "2026-12-26T17:36:07Z"
-        },
-        {
-          "n": 24215,
-          "head": "81666626cf22efb5a87c19007400e0a74e23187b",
-          "title": "fix(auto-combo): follow the rules of an API key in every auto route",
-          "author": "diegosouzapw",
-          "labeledAt": "2026-12-26T17:39:50Z"
-        },
-        {
-          "n": 24086,
-          "head": "0d509fa88bfc1d3d43c3b1a5fd9545cd684f9571",
-          "title": "fix(rerank): keep an explicit rerank provider_node baseUrl verbatim",
-          "author": "jjxyxsjr",
-          "labeledAt": "2026-12-26T17:49:41Z"
-        }
-      ],
-      "startedAt": "2026-12-26T19:18:12.808Z",
-      "status": "testing"
+      "at": "2026-12-26T19:34:29.577Z",
+      "why": "the link below left without landing"
     }
   ]
 }
