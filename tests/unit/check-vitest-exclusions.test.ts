@@ -1,5 +1,6 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
+import { spawnSync } from "node:child_process";
 import fs from "node:fs";
 import path from "node:path";
 import { parseExclusions, findViolations } from "../../scripts/check/check-vitest-exclusions.mjs";
@@ -71,4 +72,19 @@ test("only named tooling exclusions are exempt, and a stale path is ignored", ()
 test("an arbitrary glob cannot hide tests outside the inventory", () => {
   const v = findViolations([{ pattern: "tests/unit/**/*.test.tsx", comment: "," }], () => true, []);
   assert.deepEqual(v.untracked, ["tests/unit/**/*.test.tsx"]);
+});
+
+test("the exclusion CLI reports a clean inventory in JSON and text modes", () => {
+  const script = path.join(ROOT, "scripts/check/check-vitest-exclusions.mjs");
+  const json = spawnSync(process.execPath, [script, "--json"], { encoding: "utf8" });
+  assert.equal(json.status, 0, json.stderr);
+  assert.deepEqual(JSON.parse(json.stdout), {
+    unreferenced: [],
+    untracked: [],
+    orphaned: [],
+    metadataErrors: [],
+  });
+  const text = spawnSync(process.execPath, [script], { encoding: "utf8" });
+  assert.equal(text.status, 0, text.stderr);
+  assert.match(text.stdout, /^\[vitest-exclusions\] OK /);
 });

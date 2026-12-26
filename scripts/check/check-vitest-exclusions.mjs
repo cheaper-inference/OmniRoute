@@ -126,14 +126,14 @@ function main() {
     inventory
   );
 
+  const report = { unreferenced, untracked, orphaned, metadataErrors };
+  const failed = unreferenced.length + untracked.length + orphaned.length + metadataErrors.length;
   if (json) {
-    console.log(JSON.stringify({ unreferenced, untracked, orphaned, metadataErrors }, null, 2));
-    process.exitCode =
-      unreferenced.length + untracked.length + orphaned.length + metadataErrors.length ? 1 : 0;
+    console.log(JSON.stringify(report, null, 2));
+    process.exitCode = failed ? 1 : 0;
     return;
   }
 
-  const failed = unreferenced.length + untracked.length + orphaned.length + metadataErrors.length;
   if (!failed) {
     console.log(
       `[vitest-exclusions] OK — ${inventory.length} excluded file(s), owned, tracked and unexpired; live issue state ${issueStates ? "verified" : "not checked (periodic workflow)"}.`
@@ -141,6 +141,11 @@ function main() {
     return;
   }
 
+  printViolations(report);
+  process.exit(1);
+}
+
+function printViolations({ unreferenced, untracked, orphaned, metadataErrors }) {
   if (unreferenced.length) {
     console.error(
       `\n[vitest-exclusions] FAIL — ${unreferenced.length} exclusion(s) carry no issue reference:`
@@ -165,7 +170,6 @@ function main() {
     console.error("  The test runs again — drop it from the inventory.");
   }
   for (const error of metadataErrors) console.error(`[vitest-exclusions] FAIL — ${error}`);
-  process.exit(1);
 }
 
 if (isMainModule(import.meta.url)) main();
