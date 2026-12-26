@@ -35,6 +35,15 @@ upstream calls. `auto/thrifty` may use paid capacity; returning to plan quota de
 renewed eligibility and the connection cooldown, not just the reset time. See
 [Subscription-first routing](./SUBSCRIPTION_LADDER.md).
 
+Claude Code has its own order on plain `auto`: Claude Sonnet gets up to two tries, the second on
+another account if there is one, and then the request goes on in the usual order, starting with
+another provider if one fits the request. A Sonnet model that is too small for the request, or not
+known to read its images, does not go first. A conversation keeps the same Sonnet model while it
+answers. Picking a **Default Auto Variant** other than "Last Known Good Provider" (Settings →
+Routing) turns this off, but that default applies to plain `auto` from every client. Other clients
+and the `auto/…` routes keep their order. When the Vision Bridge moves an image request to a vision
+model, that still comes first.
+
 ### Category × Tier Composition (`auto/<category>:<tier>`)
 
 OpenRouter-style suffixes separate **what kind of route** (category) from **how to optimize it** (tier), so you can compose them freely (#4235 Phase B, `open-sse/services/autoCombo/suffixComposition.ts`):
