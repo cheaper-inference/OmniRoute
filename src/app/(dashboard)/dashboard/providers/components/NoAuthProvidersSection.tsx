@@ -8,6 +8,7 @@ import type { ProviderEntry } from "../providerPageUtils";
 import ProviderCard from "./ProviderCard";
 import { CategoryDot } from "./CategoryDot";
 import ProviderCountBadge from "./ProviderCountBadge";
+import { saveBlockedProviders } from "../saveBlockedProviders";
 
 /** Provider shape consumed by {@link ProviderCard} for a no-auth entry. */
 interface NoAuthProvider {
@@ -71,16 +72,7 @@ export default function NoAuthProvidersSection({
     const next = computeNextBlockedProviders(previous, targetIds, enable);
     onBlockedChange(next);
     try {
-      const response = await fetch("/api/settings", {
-        method: "PATCH",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ blockedProviders: next }),
-      });
-      const data = await response.json().catch(() => ({}));
-      if (!response.ok) {
-        throw new Error(data?.error?.message || data?.error || "Failed to update provider");
-      }
-      onBlockedChange(Array.isArray(data.blockedProviders) ? data.blockedProviders : next);
+      onBlockedChange(await saveBlockedProviders(next, () => "Failed to update provider"));
     } catch (error) {
       onBlockedChange(previous);
       onError(error instanceof Error ? error.message : t("repairEnvFailed"));

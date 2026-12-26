@@ -6,6 +6,7 @@ import { Button, NoAuthAccountCard, NoAuthProviderCard } from "@/shared/componen
 import { getProviderAlias, supportsNoAuthProviderProxy } from "@/shared/constants/providers";
 import { useNotificationStore } from "@/store/notificationStore";
 import { providerText } from "../providerPageHelpers";
+import { saveBlockedProviders } from "../../saveBlockedProviders";
 
 const ACCOUNT_PROVIDER_NAMES: Record<string, string> = {
   dahl: "Dahl",
@@ -67,16 +68,9 @@ export default function NoAuthProviderControls({
       setBlockedProviders(next);
       setSavingEnabled(true);
       try {
-        const response = await fetch("/api/settings", {
-          method: "PATCH",
-          headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({ blockedProviders: next }),
-        });
-        const data = await response.json().catch(() => ({}));
-        if (!response.ok) {
-          throw new Error(data?.error?.message || data?.error || noAuthT("updateProviderFailed"));
-        }
-        setBlockedProviders(Array.isArray(data.blockedProviders) ? data.blockedProviders : next);
+        setBlockedProviders(
+          await saveBlockedProviders(next, () => noAuthT("updateProviderFailed"))
+        );
         notify.success(
           nextEnabled
             ? noAuthT("providerEnabled", { provider: providerName })
