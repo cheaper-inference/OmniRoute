@@ -1,7 +1,6 @@
 import { NextRequest, NextResponse } from "next/server";
 import { getSettings, updateSettings } from "@/lib/db/settings";
 import { isAuthenticated } from "@/shared/utils/apiAuth";
-import { isValidationFailure, validateBody } from "@/shared/validation/helpers";
 import { MemorySettingsExtendedSchema } from "@/shared/schemas/memory";
 import {
   invalidateMemorySettingsCache,
@@ -9,6 +8,7 @@ import {
   toMemorySettingsUpdates,
 } from "@/lib/memory/settings";
 import { sanitizeErrorMessage } from "@omniroute/open-sse/utils/error.ts";
+import { readMemorySettingsBody } from "@/app/api/settings/memorySettingsBody";
 
 export async function GET(request: NextRequest) {
   if (!(await isAuthenticated(request))) {
@@ -29,20 +29,8 @@ export async function PUT(request: NextRequest) {
     return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
   }
 
-  let rawBody: unknown;
-  try {
-    rawBody = await request.json();
-  } catch {
-    return NextResponse.json(
-      { error: { message: "Invalid JSON body", details: [] } },
-      { status: 400 }
-    );
-  }
-
-  const validation = validateBody(MemorySettingsExtendedSchema, rawBody);
-  if (isValidationFailure(validation)) {
-    return NextResponse.json(validation.error, { status: 400 });
-  }
+  const validation = await readMemorySettingsBody(request, MemorySettingsExtendedSchema);
+  if ("response" in validation) return validation.response;
 
   try {
     const updates = toMemorySettingsUpdates(validation.data);
