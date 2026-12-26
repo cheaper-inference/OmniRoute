@@ -80,7 +80,18 @@
         "author": "diegosouzapw",
         "labeledAt": "2026-12-26T04:57:18Z"
       }
-    ]
+    ],
+    "rerun": {
+      "ref": "omni-queue/release-v3.8.57/b47-d4b0bcd4b8f2",
+      "requestedAt": "2026-12-26T05:41:46.288Z",
+      "afterMs": 1798263681000,
+      "runIds": [
+        51901577593
+      ],
+      "jobs": [
+        "Gate / Quality"
+      ]
+    }
   },
   "baseChecks": [
     {
@@ -162,7 +173,7 @@
     "ciRuns": 48,
     "landedPrs": 164,
     "landedBatches": 40,
-    "redBatches": 4,
+    "redBatches": 5,
     "bisections": 1,
     "culprits": 1
   },
@@ -3165,9 +3176,42 @@
       "kind": "root",
       "window": 12,
       "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/51902806939"
+    },
+    {
+      "at": "2026-12-26T05:41:46.288Z",
+      "type": "checks-red",
+      "batchId": "b47",
+      "prs": [
+        24111,
+        24109,
+        24119
+      ],
+      "sha": "d4b0bcd4b8f2cb236bea754813a86f0a0dd7a356",
+      "detail": "Gate / Quality",
+      "failedChecks": [
+        {
+          "name": "Gate / Quality",
+          "conclusion": "cancelled"
+        }
+      ],
+      "rerun": "requested",
+      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/51904369507"
+    },
+    {
+      "at": "2026-12-26T05:41:46.288Z",
+      "type": "flaky-rerun",
+      "batchId": "b47",
+      "prs": [
+        24111,
+        24109,
+        24119
+      ],
+      "sha": "d4b0bcd4b8f2cb236bea754813a86f0a0dd7a356",
+      "detail": "re-running the failed jobs of b47 once (Gate / Quality) before bisecting",
+      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/51904369507"
     }
   ],
-  "updatedAt": "2026-12-26T05:28:06.887Z",
+  "updatedAt": "2026-12-26T05:41:57.718Z",
   "batchWindow": 12,
   "lastFullReadAt": "2026-12-26T05:27:17.689Z",
   "stack": [
