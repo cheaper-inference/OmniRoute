@@ -2,6 +2,7 @@
 import "./setupPolyfill.ts";
 import { AsyncLocalStorage } from "node:async_hooks";
 import { fetch as undiciFetch, Agent } from "undici";
+import { installPatchedFetch } from "./installPatchedFetch.ts";
 import {
   buildVercelRelayHeaders,
   createProxyDispatcher,
@@ -1282,8 +1283,7 @@ export async function proxyFetch(
 }
 
 if (!isCloud && !patchState.isPatched) {
-  globalThis.fetch = patchedFetch;
-  patchState.isPatched = true;
+  patchState.isPatched = installPatchedFetch(patchedFetch, originalFetch);
 }
 
 export type TlsTrackingIdentity = {

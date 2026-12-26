@@ -21,11 +21,13 @@ import {
 } from "./rateLimitManager/requestCap.ts";
 import { getAntigravityQuotaFamily } from "./antigravityQuotaFamily.ts";
 import { getCodexRateLimitKey } from "../executors/codex.ts";
+import { getProviderCategory } from "../config/providerRegistry.ts";
 import { awaitProviderDefaultSlot, setProviderQuotaOverrides } from "./providerDefaultRateLimit.ts";
 import {
   DEFAULT_RESILIENCE_SETTINGS,
   resolveResilienceSettings,
   type RequestQueueSettings,
+  type ResilienceSettings,
 } from "../../src/lib/resilience/settings";
 import {
   STANDARD_HEADERS,
@@ -122,6 +124,7 @@ const PERSIST_DEBOUNCE_MS = 60_000; // Debounce persistence to every 60s max
 let initialized = false;
 
 let currentRequestQueueSettings: RequestQueueSettings = DEFAULT_RESILIENCE_SETTINGS.requestQueue;
+let currentConnectionCooldownSettings = DEFAULT_RESILIENCE_SETTINGS.connectionCooldown;
 export const ZAI_WEB_REQUEST_QUEUE_MAX_WAIT_MS = 60_000;
 // MaxAI proxies reasoning models (deepseek-r1, gpt-5.6-thinking, grok-4.5,
 // gemini-3.1-pro-preview, grok-4-1-fast-reasoning) whose single upstream turn
@@ -436,6 +439,7 @@ export async function initializeRateLimits() {
     ]);
     const resilience = resolveResilienceSettings(settings);
     currentRequestQueueSettings = { ...resilience.requestQueue };
+    setRetryHintPolicy(resilience.connectionCooldown);
     // #6846 Phase 1: operator overrides for header-less providers' static RPM
     // budget + concurrency cap (nvidia today). No-op for every provider without
     // an entry in either providerQuotaOverrides or PROVIDER_DEFAULT_RATE_LIMITS.
@@ -463,6 +467,11 @@ export async function initializeRateLimits() {
   } catch (err) {
     errorRateLimit("[RATE-LIMIT] Failed to load settings:", err.message);
   }
+}
+
+/** Keep the limiter on the same `useUpstreamRetryHints` policy as the connection cooldown. */
+export function setRetryHintPolicy(settings: ResilienceSettings["connectionCooldown"]) {
+  currentConnectionCooldownSettings = settings;
 }
 
 export async function applyRequestQueueSettings(nextSettings: RequestQueueSettings) {
@@ -1131,6 +1140,7 @@ export async function __resetRateLimitManagerForTests() {
   limiters.clear();
   enabledConnections.clear();
   initialized = false;
+  setRetryHintPolicy(DEFAULT_RESILIENCE_SETTINGS.connectionCooldown);
   limiterLastUsed.clear();
   preservedReplacementSettings.clear();
   limiterFactory = defaultLimiterFactory;
@@ -1255,7 +1265,11 @@ export function updateFromResponseBody(provider, connectionId, responseBody, sta
 
   const { retryAfterMs, reason } = parseRetryAfterFromBody(responseBody);
 
-  if (retryAfterMs && retryAfterMs > 0) {
+  // With upstream hints off, the local cooldown alone decides when to retry; draining the
+  // reservoir here would hold that retry in the queue until the ignored hint expires.
+  const { useUpstreamRetryHints } =
+    currentConnectionCooldownSettings[getProviderCategory(provider)];
+  if (useUpstreamRetryHints && retryAfterMs && retryAfterMs > 0) {
     const limiter = getLimiter(provider, connectionId, model);
     logRateLimit(
       `🚫 [RATE-LIMIT] ${provider}:${connectionId.slice(0, 8)} — body-parsed retry: ${Math.ceil(retryAfterMs / 1000)}s (${reason})`

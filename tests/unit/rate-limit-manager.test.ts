@@ -857,6 +857,30 @@ test("rate limit manager parses retry hints from response bodies and locks model
   assert.equal(rateLimitManager.getRateLimitStatus("openai", "conn-body").active, true);
 });
 
+test("body retry hints only drain the reservoir while useUpstreamRetryHints is on", async () => {
+  const cooldown = resilienceSettings.DEFAULT_RESILIENCE_SETTINGS.connectionCooldown;
+  const body = { error: { message: "rate limited, retry after 30 seconds" } };
+  const reservoirAfterHint = async (connectionId: string, useUpstreamRetryHints: boolean) => {
+    rateLimitManager.enableRateLimitProtection(connectionId);
+    rateLimitManager.setRetryHintPolicy({
+      ...cooldown,
+      apikey: { ...cooldown.apikey, useUpstreamRetryHints },
+    });
+    // Materialize the limiter first so both cases start from the same full reservoir.
+    await rateLimitManager.withRateLimit("openai", connectionId, "gpt-4o", async () => "ok");
+    rateLimitManager.updateFromResponseBody("openai", connectionId, body, 429, "gpt-4o");
+    const state = await rateLimitManager.__getLimiterStateForTests(
+      "openai",
+      connectionId,
+      "gpt-4o"
+    );
+    return state?.reservoir;
+  };
+
+  assert.equal(await reservoirAfterHint("conn-hints-on", true), 0);
+  assert.notEqual(await reservoirAfterHint("conn-hints-off", false), 0);
+});
+
 test("RATE_LIMIT_AUTO_ENABLE env var overrides dashboard auto-enable setting", async () => {
   const conn = await providersDb.createProviderConnection({
     provider: "openai",

@@ -112,10 +112,12 @@ function normalizeLegacyPatch(body: JsonRecord): ResilienceSettingsPatch {
 }
 
 async function syncRuntimeSettings(resilienceSettings: ResilienceSettings) {
-  const [{ applyRequestQueueSettings }, { setProviderQuotaOverrides }] = await Promise.all([
-    import("@omniroute/open-sse/services/rateLimitManager"),
-    import("@omniroute/open-sse/services/providerDefaultRateLimit"),
-  ]);
+  const [{ applyRequestQueueSettings, setRetryHintPolicy }, { setProviderQuotaOverrides }] =
+    await Promise.all([
+      import("@omniroute/open-sse/services/rateLimitManager"),
+      import("@omniroute/open-sse/services/providerDefaultRateLimit"),
+    ]);
+  setRetryHintPolicy(resilienceSettings.connectionCooldown);
   await applyRequestQueueSettings(resilienceSettings.requestQueue);
   // #6846 Phase 2: re-apply per-provider RPM/concurrency overrides on the hot
   // path so a PATCH takes effect without a process restart. Mirrors the call in
