@@ -8,18 +8,13 @@ import Button from "@/shared/components/Button";
 import Modal from "@/shared/components/Modal";
 import { FileDropZone } from "@/shared/components/FileInput";
 import Card from "@/shared/components/Card";
+import { formatFileBytes } from "../../formatBytes";
 
 const MAX_BYTES = 512 * 1024 * 1024; // 512 MB
 
 interface Props {
   onClose: () => void;
   onUploaded: (fileId: string) => void;
-}
-
-function formatBytes(bytes: number): string {
-  if (bytes < 1024) return `${bytes} B`;
-  if (bytes < 1024 * 1024) return `${(bytes / 1024).toFixed(1)} KB`;
-  return `${(bytes / (1024 * 1024)).toFixed(2)} MB`;
 }
 
 export default function UploadFileModal({ onClose, onUploaded }: Props) {
@@ -138,7 +133,7 @@ export default function UploadFileModal({ onClose, onUploaded }: Props) {
             <span className="text-sm font-medium text-text-main truncate" title={file.name}>
               {file.name}
             </span>
-            <span className="text-xs text-text-muted">{formatBytes(file.size)}</span>
+            <span className="text-xs text-text-muted">{formatFileBytes(file.size)}</span>
           </div>
           <Button
             variant="outline"
