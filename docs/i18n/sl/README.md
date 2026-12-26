@@ -868,8 +868,8 @@ Zbrano 2026-12-23.
 | Prenosi npm v zadnjih 30 dneh              |   249,000+ | `omniroute`, 30 dni pred datumom zbiranja                                                                   |
 | Prenosi obeh slik Docker                   | 2,688,000+ | `diegosouzapw/omniroute` in `cheaperinference/omniroute`, od februarja 2026                                 |
 | Vsi prenosi sredstev izdaj GitHub          |   775,000+ | Namestitveni programi ter manifesti posodobitev, izvorni arhivi, SBOM-i in izbirni paketi                   |
-| Člani Discorda                             |      2,572 | Člani strežnika Discord tega projekta                                                                       |
-| Člani Telegrama                            |      2,410 | Člani skupine Telegram tega projekta                                                                        |
+| Člani Discorda                             |      2,578 | Člani strežnika Discord tega projekta                                                                       |
+| Člani Telegrama                            |      2,414 | Člani skupine Telegram tega projekta                                                                        |
 | Sledilci WhatsAppa                         |        379 | Sledilci kanala WhatsApp tega projekta                                                                      |
 | Prenosi npm od prve objave                 | 1,450,000+ | `omniroute`, 14. februar – 15. november 2026                                                                |
 | Zgodovinski prenosi slike Docker           |  2,167,893 | `diegosouzapw/omniroute`, februar – 29. november 2026                                                       |
@@ -1425,12 +1425,12 @@ Naslovi in opisi ustvarjalcev so njihovi. Nekateri obljubljajo več, kot zagotav
 
 | <img width="2000" height="0" alt=""> Platforma | Videoposnetki |   Znani ogledi |
 | ---------------------------------------------- | ------------: | -------------: |
-| YouTube                                        |         2,528 |     17,527,377 |
-| Instagram                                      |           675 |     18,210,203 |
-| TikTok                                         |           825 |     13,668,846 |
-| **Skupaj**                                     |     **4,028** | **49,406,426** |
+| YouTube                                        |         2,547 |     17,527,377 |
+| Instagram                                      |           680 |     18,210,203 |
+| TikTok                                         |           838 |     13,668,846 |
+| **Skupaj**                                     |     **4,065** | **49,406,426** |
 
-Posnetek stanja na dan 2026-12-23: **4,028 edinstvenih videoposnetkov** (YouTube 2,528 · TikTok 825 · Instagram 675), **49,406,426 znanih ogledov**, **2,481 kanalov in profilov**. Dvojniki so združeni glede na kanonični URL, pri čemer se ohrani najvišje število; videoposnetki, pri katerih število ogledov še ni znano, niso všteti. Časi zbiranja se med platformami razlikujejo.
+Posnetek stanja na dan 2026-12-23: **4,065 edinstvenih videoposnetkov** (YouTube 2,547 · TikTok 838 · Instagram 680), **49,406,426 znanih ogledov**, **2,505 kanalov in profilov**. Dvojniki so združeni glede na kanonični URL, pri čemer se ohrani najvišje število; videoposnetki, pri katerih število ogledov še ni znano, niso všteti. Časi zbiranja se med platformami razlikujejo.
 
 ### Če ste ustvarili videoposnetek
 

@@ -2116,6 +2116,21 @@
         "- **test(auto-combo):** load the combo factory outside the auto/glm test timeout ([#23964](https://github.com/cheaper-inference/OmniRoute/pull/23964))",
         "- **deps:** 1 Dependabot bumps — bump the development group across 1 directory with 28 updates ([#23133](https://github.com/cheaper-inference/OmniRoute/pull/23133))"
       ]
+    },
+    {
+      "id": "v3.8.56-notes-cleanup-2026-12-24",
+      "reason": "Clean up the released [3.8.56] section: remove two notes that repeat #21485 and #21191 with links to unrelated pull requests (#4 and #39), remove a note that already shipped in v3.8.54 (#19760), and correct the note of #23779.",
+      "baseChangelogSha256": "0698261472222409f564021c36e814c3ba16f3fe80d3a41652313972184711c5",
+      "resultChangelogSha256": "6cad32ed7d51466e1a66e9442478561d751f553f3907d0f88811b2273c48e4ec",
+      "removedBullets": [
+        "- **fix(api):** Chat admission now wakes queued heavy waiters when a `healthyHeadroom` lease is released, drains all free eligible slots on release, retries once at the wait deadline if heap pressure cleared, keeps the remaining queue window for byte-budget acquisition after a count-queue wait, reflects headroom turnover in `Retry-After`, and reports `activeHealthyHeadroom`/`healthyHeadroom` in shed events ([#23779](https://github.com/cheaper-inference/OmniRoute/pull/23779)) — thanks @insoln. Applies when `OMNIROUTE_CHAT_MAX_HEAVY_IN_FLIGHT` is explicitly set.",
+        "- **fix(combo):** fail fast on oversized input when no remaining target has larger context ([#4](https://github.com/cheaper-inference/OmniRoute/pull/4))",
+        "- **fix(sse):** stop RTK line stages deleting outcome lines and eliding multi-file reads whole ([#39](https://github.com/cheaper-inference/OmniRoute/pull/39))",
+        "- **chore(quality):** allowlist the bot co-author of the 0.0.106 kit sync ([#19760](https://github.com/cheaper-inference/OmniRoute/pull/19760))"
+      ],
+      "addedBullets": [
+        "- **fix(api):** When `OMNIROUTE_CHAT_MAX_HEAVY_IN_FLIGHT` is set, chat admission now wakes queued heavy waiters when a `healthyHeadroom` lease is released, drains all free eligible slots on release, retries once at the wait deadline if heap pressure cleared, and keeps the remaining queue window for byte-budget acquisition after a count-queue wait. In every setup, `Retry-After` reflects headroom turnover and shed events report `activeHealthyHeadroom`/`healthyHeadroom` ([#23779](https://github.com/cheaper-inference/OmniRoute/pull/23779)) — thanks @insoln"
+      ]
     }
   ]
 }

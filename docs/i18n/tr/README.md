@@ -868,8 +868,8 @@ Sağlayıcı sınırları ve uygunluk koşulları değişebilir; bir kotaya güv
 | npm indirmeleri, son 30 gün          |   249,000+ | `omniroute`, toplama tarihinden önceki 30 gün                                                           |
 | Docker çekmeleri, her iki imaj       | 2,688,000+ | `diegosouzapw/omniroute` ve `cheaperinference/omniroute`, Şubat 2026'dan beri                           |
 | Tüm GitHub sürüm varlığı indirmeleri |   775,000+ | Yükleyiciler ile güncelleme manifestoları, kaynak arşivleri, SBOM'ler ve isteğe bağlı paketler          |
-| Discord üyeleri                      |      2,572 | Projenin Discord sunucusunun üyeleri                                                                    |
-| Telegram üyeleri                     |      2,410 | Projenin Telegram grubunun üyeleri                                                                      |
+| Discord üyeleri                      |      2,578 | Projenin Discord sunucusunun üyeleri                                                                    |
+| Telegram üyeleri                     |      2,414 | Projenin Telegram grubunun üyeleri                                                                      |
 | WhatsApp takipçileri                 |        379 | Projenin WhatsApp kanalının takipçileri                                                                 |
 | İlk yayımdan bu yana npm indirmeleri | 1.450.000+ | `omniroute`, 14 Şubat – 15 Kasım 2026                                                                   |
 | Docker çekmeleri, geçmiş imaj        |  2.167.893 | `diegosouzapw/omniroute`, Şubat – 29 Kasım 2026                                                         |
@@ -1426,12 +1426,12 @@ Yakın tarihli kurulum anlatımları. Her bağlantı, 2026-11-16 tarihinde YouTu
 
 | <img width="2000" height="0" alt=""> Platform |  Videolar | Bilinen görüntülenme |
 | --------------------------------------------- | --------: | -------------------: |
-| YouTube                                       |     2,528 |           17,527,377 |
-| Instagram                                     |       675 |           18,210,203 |
-| TikTok                                        |       825 |           13,668,846 |
-| **Toplam**                                    | **4,028** |       **49,406,426** |
+| YouTube                                       |     2,547 |           17,527,377 |
+| Instagram                                     |       680 |           18,210,203 |
+| TikTok                                        |       838 |           13,668,846 |
+| **Toplam**                                    | **4,065** |       **49,406,426** |
 
-2026-12-23 tarihli anlık görüntü: **4,028 benzersiz video** (YouTube 2,528 · TikTok 825 · Instagram 675), **49,406,426 bilinen görüntülenme**, **2,481 kanal ve profil**. Yinelenenler kurallı URL'ye göre birleştirilir ve en yüksek sayı korunur; henüz görüntülenme sayısı olmayan videolar hesaba katılmaz. Derleme zamanları platforma göre değişir.
+2026-12-23 tarihli anlık görüntü: **4,065 benzersiz video** (YouTube 2,547 · TikTok 838 · Instagram 680), **49,406,426 bilinen görüntülenme**, **2,505 kanal ve profil**. Yinelenenler kurallı URL'ye göre birleştirilir ve en yüksek sayı korunur; henüz görüntülenme sayısı olmayan videolar hesaba katılmaz. Derleme zamanları platforma göre değişir.
 
 ### Bir video hazırladıysanız
 

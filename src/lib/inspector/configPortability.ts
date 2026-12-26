@@ -12,7 +12,11 @@ import { z } from "zod";
 import { getUserBypassPatterns, replaceUserBypassPatterns } from "@/lib/db/agentBridgeBypass";
 import { listCustomHosts, addCustomHost } from "@/lib/db/inspectorCustomHosts";
 import { HOSTNAME_PATTERN } from "@/shared/schemas/inspector";
-import { getMappingsForAgent, setMappings } from "@/lib/db/agentBridgeMappings";
+import {
+  getMappingsForAgent,
+  setMappings,
+  syncAgentBridgeMappingsToMitmAlias,
+} from "@/lib/db/agentBridgeMappings";
 import { ALL_TARGETS } from "@/mitm/targets/index";
 
 export const AgentBridgeConfigSchema = z.object({
@@ -25,10 +29,25 @@ export const AgentBridgeConfigSchema = z.object({
       label: z.string().nullable().optional(),
     })
   ),
-  agentMappings: z.record(
-    z.string(),
-    z.array(z.object({ source: z.string(), target: z.string() }))
-  ),
+  agentMappings: z
+    .record(z.string(), z.array(z.object({ source: z.string(), target: z.string() })))
+    // The table holds one row per agent and model: without this check a repeat only
+    // fails halfway through the import, with the agents before it already stored.
+    .superRefine((agents, ctx) => {
+      for (const [agentId, mappings] of Object.entries(agents)) {
+        const seen = new Set<string>();
+        for (const { source } of mappings) {
+          if (seen.has(source)) {
+            ctx.addIssue({
+              code: "custom",
+              path: [agentId],
+              message: `Model "${source}" is mapped more than once for agent "${agentId}"`,
+            });
+          }
+          seen.add(source);
+        }
+      }
+    }),
 });
 
 export type AgentBridgeConfig = z.infer<typeof AgentBridgeConfigSchema>;
@@ -77,6 +96,8 @@ export function importConfig(config: AgentBridgeConfig): ImportResult {
 
   for (const [agentId, mappings] of Object.entries(config.agentMappings)) {
     setMappings(agentId, mappings);
+    // The MITM proxy reads the mitmAlias copy, not agent_bridge_mappings (#8656).
+    syncAgentBridgeMappingsToMitmAlias(agentId);
   }
 
   return {

@@ -14,6 +14,8 @@ const { antigravityToOpenAIRequest } =
   await import("../../open-sse/translator/request/antigravity-to-openai.ts");
 const { convertGeminiToInternal } =
   await import("../../src/app/api/v1beta/models/[...path]/convertGeminiToInternal.ts");
+const { geminiCallReference } =
+  await import("../../open-sse/translator/helpers/geminiToolCallIds.ts");
 const { translateRequest } = await import("../../open-sse/translator/index.ts");
 const { FORMATS } = await import("../../open-sse/translator/formats.ts");
 
@@ -225,3 +227,48 @@ test("a response with an id keeps it, and an id-less one takes the remaining cal
     ["call_a", callIds[1]]
   );
 });
+
+/** A call part as a client returns it: with the reference it got, with or without the call id. */
+const returnedCall = (city: string, reference?: string, id?: string) => ({
+  functionCall: { name: "get_weather", args: { city }, ...(id ? { id } : {}) },
+  ...(reference ? { thoughtSignature: geminiCallReference(reference) } : {}),
+});
+const twoResults = {
+  role: "user",
+  parts: [reply("get_weather", "22C sunny"), reply("get_weather", "14C rain")],
+};
+const viaV1beta = (parts: unknown[]) =>
+  pairs(
+    convertGeminiToInternal(
+      { contents: [singleCall[0], { role: "model", parts }, twoResults] },
+      "openai/gpt-4o",
+      false
+    ).messages as Message[]
+  );
+
+for (const kept of [0, 1]) {
+  test(`results without ids stay in call order when only call ${kept + 1} kept its id`, () => {
+    const parts = ["call_a", "call_b"].map((id, i) =>
+      returnedCall(i === 0 ? "Tokyo" : "Paris", id, i === kept ? id : undefined)
+    );
+    const { callIds, results } = viaV1beta(parts);
+    assert.deepEqual(callIds, ["call_a", "call_b"]);
+    assert.deepEqual(results, [
+      { id: "call_a", content: '"22C sunny"' },
+      { id: "call_b", content: '"14C rain"' },
+    ]);
+  });
+}
+
+for (const order of ["before", "after"]) {
+  test(`a generated id differs from a referenced id that comes ${order} it`, () => {
+    const parts = [returnedCall("Tokyo", "call_gemini_0"), returnedCall("Paris")];
+    if (order === "after") parts.reverse();
+    const { callIds, results } = viaV1beta(parts);
+    assert.equal(new Set(callIds).size, 2);
+    assert.deepEqual(
+      results.map((r) => r.id),
+      callIds
+    );
+  });
+}

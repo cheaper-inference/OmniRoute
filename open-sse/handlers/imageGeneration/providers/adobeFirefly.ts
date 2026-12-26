@@ -11,7 +11,7 @@
 // See web_providers/adobe_atach_images.txt for live captures.
 
 import { sanitizeErrorMessage } from "../../../utils/error.ts";
-import { saveImageErrorResult, saveImageSuccessResult } from "../../imageGeneration.ts";
+import { saveImageErrorResult, saveImageSuccessResult } from "../../imageResult.ts";
 import {
   AdobeFireflyError,
   adobeFireflyGenerateImage,

@@ -868,8 +868,8 @@ Erfasst am 2026-12-23.
 | npm-Downloads, letzte 30 Tage                 |   249,000+ | `omniroute`, die 30 Tage vor dem Erhebungsdatum                                                               |
 | Docker-Pulls, beide Images                    | 2,688,000+ | `diegosouzapw/omniroute` und `cheaperinference/omniroute`, seit Februar 2026                                  |
 | Alle Downloads von GitHub-Release-Assets      |   775,000+ | Installationsprogramme sowie Update-Manifeste, Quellarchive, SBOMs und optionale Pakete                       |
-| Discord-Mitglieder                            |      2,572 | Mitglieder des Discord-Servers des Projekts                                                                   |
-| Telegram-Mitglieder                           |      2,410 | Mitglieder der Telegram-Gruppe des Projekts                                                                   |
+| Discord-Mitglieder                            |      2,578 | Mitglieder des Discord-Servers des Projekts                                                                   |
+| Telegram-Mitglieder                           |      2,414 | Mitglieder der Telegram-Gruppe des Projekts                                                                   |
 | WhatsApp-Follower                             |        379 | Follower des WhatsApp-Kanals des Projekts                                                                     |
 | npm-Downloads seit der Erstveröffentlichung   | 1,450,000+ | `omniroute`, 14. Februar – 15. November 2026                                                                  |
 | Docker-Pulls, historisches Image              |  2,167,893 | `diegosouzapw/omniroute`, Februar – 29. November 2026                                                         |
@@ -1428,12 +1428,12 @@ Die Titel und Bildunterschriften der Ersteller stammen von ihnen selbst. Einige 
 
 | <img width="2000" height="0" alt=""> Plattform |    Videos | Bekannte Aufrufe |
 | ---------------------------------------------- | --------: | ---------------: |
-| YouTube                                        |     2,528 |       17,527,377 |
-| Instagram                                      |       675 |       18,210,203 |
-| TikTok                                         |       825 |       13,668,846 |
-| **Gesamt**                                     | **4,028** |   **49,406,426** |
+| YouTube                                        |     2,547 |       17,527,377 |
+| Instagram                                      |       680 |       18,210,203 |
+| TikTok                                         |       838 |       13,668,846 |
+| **Gesamt**                                     | **4,065** |   **49,406,426** |
 
-Stand vom 2026-12-23: **4,028 eindeutige Videos** (YouTube 2,528 · TikTok 825 · Instagram 675), **49,406,426 bekannte Aufrufe**, **2,481 Kanäle und Profile**. Duplikate werden anhand der kanonischen URL zusammengeführt, wobei die höchste Anzahl beibehalten wird; Videos, für die noch keine Aufrufzahl vorliegt, werden nicht gezählt. Die Erfassungszeiten unterscheiden sich je nach Plattform.
+Stand vom 2026-12-23: **4,065 eindeutige Videos** (YouTube 2,547 · TikTok 838 · Instagram 680), **49,406,426 bekannte Aufrufe**, **2,505 Kanäle und Profile**. Duplikate werden anhand der kanonischen URL zusammengeführt, wobei die höchste Anzahl beibehalten wird; Videos, für die noch keine Aufrufzahl vorliegt, werden nicht gezählt. Die Erfassungszeiten unterscheiden sich je nach Plattform.
 
 ### Wenn du ein Video erstellt hast
 

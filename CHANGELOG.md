@@ -107,7 +107,7 @@ _Living section — reconciled 2026-12-24 from all cycle commits (`2d2ca257f9` �
 | 🚦 Pull requests landed by omni-queue | **1,309** |
 | 🔀 Pull requests landed by merge commit | **1** |
 | 🔀 Pull requests referenced | **1,314** |
-| 📋 Changelog entries | **1,427** |
+| 📋 Changelog entries | **1,424** |
 | 🙌 Contributors credited in entries | **211** |
 | 🤖 Automated dependency commits | 1 |
 
@@ -115,11 +115,11 @@ _Living section — reconciled 2026-12-24 from all cycle commits (`2d2ca257f9` �
 
 | Type | Count |
 | --- | ---: |
-| 🐛 Fixes | 1108 |
+| 🐛 Fixes | 1106 |
 | ✨ Features | 115 |
 | 📚 Docs | 60 |
 | 🧪 Tests | 51 |
-| 🧹 Chore | 35 |
+| 🧹 Chore | 34 |
 | ⚡ Performance | 26 |
 | ♻️ Refactor | 20 |
 | ⚙️ CI | 10 |
@@ -1011,7 +1011,7 @@ _By commits in `2d2ca257f9..253d534ead`, author identities consolidated via the 
 - **fix(api):** `/v1beta` requests keep a model turn's `thought: true` parts as `reasoning_content` instead of merging them into the assistant content. A turn that holds only thoughts is removed from the history when the request is translated to OpenAI format ([#23761](https://github.com/cheaper-inference/OmniRoute/pull/23761)) — thanks @SanderYaz
 - In passthrough streams, an OpenAI-compatible gateway that injects an upstream error as JSON lines without the `data:` prefix mid-stream no longer ends the reply with a truncated 200 and a synthetic `finish_reason: "stop"`: the stream now reports the upstream failure as one sanitized error event and records a failed outcome in the call log, including when the error JSON is the unterminated tail of the stream. A bare error that the gateway follows with more text, reasoning, a tool call or an image, or that shares its frame with the final chunk, is dropped as noise; a usage chunk, an empty final chunk or the closing events of a Claude or Responses stream do not clear it; a bare error after a held Claude `message_stop` still ends with `event: error`. An empty `finish_reason` no longer marks a turn finished, so chunks that all carry `finish_reason: ""` and end on an unparsable `data:` line now fail as 502 instead of completing with a synthetic stop. Once content has reached the client, the current request does not fail over to another combo target or account; the recorded failure counts for the next requests (#23768). ([#23772](https://github.com/cheaper-inference/OmniRoute/pull/23772)) — thanks @CavoruBot
 - **fix(combo):** custom OpenAI-compatible nodes (`openai-compatible-*`) now also fail over to the next key or combo target when the node answers 5xx with an empty body, or when the connection drops before any response arrives or while the node is sending an error other than 408/504. The request's sequential retry and failover paths (same-target retries, cooldown waits, handler cooldown restarts, nested combos, pinned-model fallthrough and empty-turn retries) skip the connection that dispatched such a failure; targets that run in parallel can still reach the same connection. A reply cut after a 2xx, 408 or 504, a body timeout or a reply over the size cap stays final, except that inside a combo a stream that already emitted an event but no usable content still moves to the next target as before. Empty streamed 522/524 gateway timeouts stay final like 408/504; a 522/524 with an error body or a non-streaming answer keeps normal failover. Because the node may still have run a request that dropped before answering or returned an empty 5xx, failing over can run that request, and bill it, twice. These failures record a short model cooldown (502/503) and count for the provider breaker inside a combo like other providers; with `stream:false`, an empty 5xx other than 504 keeps its normal retry ([#23774](https://github.com/cheaper-inference/OmniRoute/pull/23774), fixes [#23766](https://github.com/cheaper-inference/OmniRoute/issues/23766)) — thanks @CavoruBot
-- **fix(api):** Chat admission now wakes queued heavy waiters when a `healthyHeadroom` lease is released, drains all free eligible slots on release, retries once at the wait deadline if heap pressure cleared, keeps the remaining queue window for byte-budget acquisition after a count-queue wait, reflects headroom turnover in `Retry-After`, and reports `activeHealthyHeadroom`/`healthyHeadroom` in shed events ([#23779](https://github.com/cheaper-inference/OmniRoute/pull/23779)) — thanks @insoln. Applies when `OMNIROUTE_CHAT_MAX_HEAVY_IN_FLIGHT` is explicitly set.
+- **fix(api):** When `OMNIROUTE_CHAT_MAX_HEAVY_IN_FLIGHT` is set, chat admission now wakes queued heavy waiters when a `healthyHeadroom` lease is released, drains all free eligible slots on release, retries once at the wait deadline if heap pressure cleared, and keeps the remaining queue window for byte-budget acquisition after a count-queue wait. In every setup, `Retry-After` reflects headroom turnover and shed events report `activeHealthyHeadroom`/`healthyHeadroom` ([#23779](https://github.com/cheaper-inference/OmniRoute/pull/23779)) — thanks @insoln
 - **fix(api, dashboard):** Saving a numeric quota limit for a connection now turns its quota check back on, in the dashboard and through `PATCH`/`PUT /api/providers/[id]`. Before, an old `providerSpecificData.quotaPreflightEnabled: false` stayed and the limit had no effect. A request that also sends a boolean `quotaPreflightEnabled` keeps that value. Provider Limits marks the connections with the check turned off, and the Edit cutoffs dialog has a button to turn it back on ([#23781](https://github.com/cheaper-inference/OmniRoute/pull/23781)) — thanks @insoln
 - **fix(guardrails):** The input sanitizer now reads tool results sent in the Responses format, as it already does for Chat Completions and Claude requests. With `INJECTION_GUARD_MODE=block`, a Responses request whose tool result matches a high-severity rule now gets a 400, on every turn that still carries that result ([#23782](https://github.com/cheaper-inference/OmniRoute/pull/23782)).
 - **fix(dashboard):** IP access control writes each Block/Allow entry to its own list and shows load/save failures instead of silently clearing the input ([#23784](https://github.com/cheaper-inference/OmniRoute/pull/23784)). — thanks @CavoruBot
@@ -1171,8 +1171,6 @@ _By commits in `2d2ca257f9..253d534ead`, author identities consolidated via the 
 - **fix(vision):** Use the routed model’s vision capability for bare aliases, and keep unresolved bare models when only text-only rerouting is enabled. ([#23654](https://github.com/cheaper-inference/OmniRoute/pull/23654)) — thanks @fabioKoruja00
 - **fix(ws):** A failed `/v1/ws` upgrade now answers 500 with a fixed message and keeps the exception text in the server log. ([#23700](https://github.com/cheaper-inference/OmniRoute/pull/23700))
 - Reduce repeated catalog decoding when building virtual auto-combos. Candidate selection still sees current catalog rows and connection state on each build. ([#22119](https://github.com/cheaper-inference/OmniRoute/pull/22119)) — thanks @fabioKoruja00
-- **fix(combo):** fail fast on oversized input when no remaining target has larger context ([#4](https://github.com/cheaper-inference/OmniRoute/pull/4))
-- **fix(sse):** stop RTK line stages deleting outcome lines and eliding multi-file reads whole ([#39](https://github.com/cheaper-inference/OmniRoute/pull/39))
 - **fix(auth):** persist dashboard session revocation across refresh and concurrent logout ([#18054](https://github.com/cheaper-inference/OmniRoute/pull/18054)) — thanks @MiRHaDi
 - **fix(sse):** frame late Chat Completions errors ([#18562](https://github.com/cheaper-inference/OmniRoute/pull/18562)) — thanks @ahmedgo17390
 - **fix(thinking):** AUTO budget mode keeps explicit opt-outs; reasoning_effort none -> thinking disabled on Claude ([#19862](https://github.com/cheaper-inference/OmniRoute/pull/19862)) — thanks @patrykkopycinski
@@ -1488,7 +1486,6 @@ _By commits in `2d2ca257f9..253d534ead`, author identities consolidated via the 
 - **fix(deps):** Update the transitive `semver` copies to 7.8.6, 6.3.2 and 5.7.3 to fix the range-parsing ReDoS (GHSA-rfgr-cjwv-66j6). In the Electron tree, an override (`semver@~7.7.3` → `^7.8.6`) moves the two copies pinned by electron-builder off the unfixed 7.7 line. ([#22998](https://github.com/cheaper-inference/OmniRoute/pull/22998))
 - **fix(ci):** the release sync-back script pushes its side branch as `chore/derived-sync-back-main-<sha12>`, a name the derived-paths gate accepts for derived files and translation mirrors (it still recognises a branch published under the old name), and hard-links `node_modules` into its temporary worktree instead of symlinking it ([#22369](https://github.com/cheaper-inference/OmniRoute/pull/22369))
 - **fix(deps):** Update the development dependency `vite` to 8.3.8 to fix the network-exposed dev server remote code execution (GHSA-p4f5-76q4-ffq7). ([#23125](https://github.com/cheaper-inference/OmniRoute/pull/23125))
-- **chore(quality):** allowlist the bot co-author of the 0.0.106 kit sync ([#19760](https://github.com/cheaper-inference/OmniRoute/pull/19760))
 - Add video link and thumbnail to README ([#20390](https://github.com/cheaper-inference/OmniRoute/pull/20390)) — thanks @rafacpti23
 - **test(cli-runtime):** fix Windows-only failures in the 8036 and 7753 fixtures ([#20499](https://github.com/cheaper-inference/OmniRoute/pull/20499)) — thanks @chirag127
 - Fix/memory key injection orphan ([#20607](https://github.com/cheaper-inference/OmniRoute/pull/20607)) — thanks @mystyc

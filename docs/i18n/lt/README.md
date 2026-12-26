@@ -868,8 +868,8 @@ Surinkta 2026-12-23.
 | npm atsisiuntimai per pastarąsias 30 dienų   |   249,000+ | `omniroute`, 30 dienų iki surinkimo datos                                                                                   |
 | Docker ištraukimai, abu atvaizdai            | 2,688,000+ | `diegosouzapw/omniroute` ir `cheaperinference/omniroute`, nuo 2026 m. vasario                                               |
 | Visi „GitHub“ leidimų išteklių atsisiuntimai |   775,000+ | Diegimo programos ir naujinimo manifestai, šaltinio archyvai, SBOM bei pasirenkami paketai                                  |
-| „Discord“ nariai                             |      2,572 | Projekto „Discord“ serverio nariai                                                                                          |
-| „Telegram“ nariai                            |      2,410 | Projekto „Telegram“ grupės nariai                                                                                           |
+| „Discord“ nariai                             |      2,578 | Projekto „Discord“ serverio nariai                                                                                          |
+| „Telegram“ nariai                            |      2,414 | Projekto „Telegram“ grupės nariai                                                                                           |
 | „WhatsApp“ sekėjai                           |        379 | Projekto „WhatsApp“ kanalo sekėjai                                                                                          |
 | npm atsisiuntimai nuo pirmojo paskelbimo     | 1,450,000+ | `omniroute`, 2026 m. vasario 14 d. – lapkričio 15 d.                                                                        |
 | Docker ištraukimai, istorinis atvaizdas      |  2,167,893 | `diegosouzapw/omniroute`, 2026 m. vasaris – lapkričio 29 d.                                                                 |
@@ -1426,12 +1426,12 @@ Kūrėjų pavadinimai ir antraštės yra jų pačių. Kai kurie žada daugiau, n
 
 | <img width="2000" height="0" alt=""> Platforma | Vaizdo įrašai | Žinomos peržiūros |
 | ---------------------------------------------- | ------------: | ----------------: |
-| YouTube                                        |         2,528 |        17,527,377 |
-| Instagram                                      |           675 |        18,210,203 |
-| TikTok                                         |           825 |        13,668,846 |
-| **Iš viso**                                    |     **4,028** |    **49,406,426** |
+| YouTube                                        |         2,547 |        17,527,377 |
+| Instagram                                      |           680 |        18,210,203 |
+| TikTok                                         |           838 |        13,668,846 |
+| **Iš viso**                                    |     **4,065** |    **49,406,426** |
 
-2026-12-23 momentinė suvestinė: **4,028 unikalus vaizdo įrašas** (YouTube 2,528 · TikTok 825 · Instagram 675), **49,406,426 žinomos peržiūros**, **2,481 kanalai ir profiliai**. Dublikatai sujungiami pagal kanoninį URL, išlaikant didžiausią skaičių; vaizdo įrašai, kurių peržiūrų skaičius dar nežinomas, neįtraukiami. Surinkimo laikas skirtingose platformose gali skirtis.
+2026-12-23 momentinė suvestinė: **4,065 unikalus vaizdo įrašas** (YouTube 2,547 · TikTok 838 · Instagram 680), **49,406,426 žinomos peržiūros**, **2,505 kanalai ir profiliai**. Dublikatai sujungiami pagal kanoninį URL, išlaikant didžiausią skaičių; vaizdo įrašai, kurių peržiūrų skaičius dar nežinomas, neįtraukiami. Surinkimo laikas skirtingose platformose gali skirtis.
 
 ### Jei sukūrėte vaizdo įrašą
 

@@ -1,4 +1,16 @@
 import { setTimeout as sleep } from "node:timers/promises";
+import {
+  closeSync,
+  fchmodSync,
+  lstatSync,
+  openSync,
+  renameSync,
+  statSync,
+  unlinkSync,
+  writeFileSync,
+  writeSync,
+} from "node:fs";
+import { basename, dirname, extname } from "node:path";
 import { getCliToken, CLI_TOKEN_HEADER } from "./utils/cliToken.mjs";
 import {
   contextCredentialForRequest,
@@ -71,10 +83,19 @@ export function isLoopbackUrl(value) {
   }
 }
 
+function isJsonSerializableBody(body) {
+  if (body == null || typeof body === "string") return false;
+  if (body instanceof Buffer || body instanceof URLSearchParams) return false;
+  if (typeof FormData !== "undefined" && body instanceof FormData) return false;
+  if (typeof Blob !== "undefined" && body instanceof Blob) return false;
+  if (typeof body.pipe === "function") return false;
+  return true;
+}
+
 export async function buildHeaders(opts) {
   const headers = new Headers(opts.headers || {});
   if (!headers.has("accept")) headers.set("accept", "application/json");
-  if (opts.body && !headers.has("content-type") && typeof opts.body !== "string") {
+  if (opts.body != null && !headers.has("content-type") && isJsonSerializableBody(opts.body)) {
     headers.set("content-type", "application/json");
   }
   // Auth precedence: explicit key → active-context credential → ambient env key.
@@ -134,6 +155,8 @@ function serializeBody(body, headers) {
   if (typeof body === "string") return body;
   if (body instanceof Buffer) return body;
   if (body instanceof URLSearchParams) return body;
+  if (typeof FormData !== "undefined" && body instanceof FormData) return body;
+  if (typeof Blob !== "undefined" && body instanceof Blob) return body;
   if (typeof body.pipe === "function") return body; // stream
   if (headers.get("content-type")?.includes("application/json")) return JSON.stringify(body);
   return JSON.stringify(body);
@@ -305,6 +328,340 @@ function normalizeNetworkError(err) {
   const code = err?.code || (err?.name === "AbortError" ? "ETIMEDOUT" : undefined);
   const exitCode = code === "ETIMEDOUT" ? 124 : 1;
   return new ApiError(err?.message || "network error", { code, exitCode });
+}
+
+/** Parse a `--body` CLI arg: `@path` reads JSON from disk, else literal JSON. */
+export function parseJsonBodyArg(value, readFileSyncFn) {
+  if (!value) return undefined;
+  const raw = value.startsWith("@") ? readFileSyncFn(value.slice(1), "utf8") : value;
+  return JSON.parse(raw);
+}
+
+const UPLOAD_CONTENT_TYPES = {
+  ".mp3": "audio/mpeg",
+  ".wav": "audio/wav",
+  ".m4a": "audio/mp4",
+  ".mp4": "audio/mp4",
+  ".ogg": "audio/ogg",
+  ".webm": "audio/webm",
+  ".flac": "audio/flac",
+  ".zip": "application/zip",
+  ".json": "application/json",
+  ".png": "image/png",
+  ".jpg": "image/jpeg",
+  ".jpeg": "image/jpeg",
+  ".gif": "image/gif",
+  ".webp": "image/webp",
+  ".svg": "image/svg+xml",
+  ".pdf": "application/pdf",
+  ".txt": "text/plain",
+  ".csv": "text/csv",
+  ".md": "text/markdown",
+};
+
+/** Preserve the uploaded filename and derive a suitable multipart MIME type. */
+export function getUploadMeta(filePath) {
+  const filename = basename(String(filePath).replace(/\\/g, "/")) || "file";
+  const contentType =
+    UPLOAD_CONTENT_TYPES[extname(filename).toLowerCase()] || "application/octet-stream";
+  return { filename, contentType };
+}
+
+/** Only forward a global --timeout when the command line explicitly supplied one. */
+export function resolveRunApiTimeout(gOpts) {
+  if (gOpts.timeout === undefined || gOpts.timeout === null) return undefined;
+  const raw = String(gOpts.timeout).trim();
+  if (!raw) return undefined;
+  const parsed = Number.parseInt(raw, 10);
+  return Number.isFinite(parsed) && parsed >= 0 ? parsed : undefined;
+}
+
+function isJsonContentType(contentType) {
+  return contentType.includes("application/json") || contentType.includes("+json");
+}
+
+function isTextualContentType(contentType) {
+  if (!contentType) return true;
+  return (
+    contentType.startsWith("text/") ||
+    contentType === "application/xml" ||
+    contentType.includes("x-ndjson") ||
+    (contentType.endsWith("+xml") && !contentType.startsWith("image/"))
+  );
+}
+
+function isStreamingContentType(contentType) {
+  return contentType.startsWith("text/event-stream");
+}
+
+/** Create/truncate an output file readable only by its owner (0600). */
+function openPrivateOutFile(file) {
+  const fd = openSync(file, "w", 0o600);
+  try {
+    // Fail closed: creation mode only applies to new files, so a pre-existing
+    // file with broader permissions stays broader unless fd chmod succeeds.
+    fchmodSync(fd, 0o600);
+  } catch (error) {
+    closeSync(fd);
+    throw error;
+  }
+  return fd;
+}
+
+function tempOutFilePath(file) {
+  return `${file}.tmp-${process.pid}-${Math.random().toString(36).slice(2)}`;
+}
+
+/**
+ * Fail before any request is sent when `--out-file` cannot be replaced safely:
+ * the target already exists as a directory or a symbolic link (the
+ * temp-sibling rename would fail, or replace the link itself instead of its
+ * target, after the request has already run), or its parent directory does
+ * not exist for the temp sibling to be created in.
+ */
+function assertOutFileTarget(outFile) {
+  let targetStat = null;
+  try {
+    targetStat = lstatSync(outFile);
+  } catch (error) {
+    if (error?.code !== "ENOENT") throw error;
+  }
+  if (targetStat?.isDirectory()) {
+    throw new Error(`--out-file target is a directory: ${outFile}`);
+  }
+  if (targetStat?.isSymbolicLink()) {
+    throw new Error(`--out-file target is a symbolic link: ${outFile}`);
+  }
+  const parent = dirname(outFile);
+  let parentStat;
+  try {
+    parentStat = statSync(parent);
+  } catch (error) {
+    if (error?.code === "ENOENT") {
+      throw new Error(`--out-file parent directory does not exist: ${parent}`);
+    }
+    throw error;
+  }
+  if (!parentStat.isDirectory()) {
+    throw new Error(`--out-file parent is not a directory: ${parent}`);
+  }
+}
+
+/** Rename a completed temp sibling into place; never leak it on failure. */
+function renamePrivateTempFile(tmpFile, target) {
+  try {
+    renameSync(tmpFile, target);
+  } catch (error) {
+    try {
+      unlinkSync(tmpFile);
+    } catch {
+      // Best-effort cleanup; the rename error is what matters.
+    }
+    throw error;
+  }
+}
+
+/**
+ * Stream a response body into a private temp sibling of `outFile`, then rename
+ * it into place only after the stream completes. A mid-stream failure removes
+ * the temp file and leaves any previous output untouched.
+ */
+async function streamToPrivateOutFile(outFile, writeChunk) {
+  const tmpFile = tempOutFilePath(outFile);
+  const fd = openPrivateOutFile(tmpFile);
+  try {
+    await writeChunk(fd);
+  } catch (error) {
+    closeSync(fd);
+    try {
+      unlinkSync(tmpFile);
+    } catch {
+      // Best-effort cleanup; the original stream/write error is what matters.
+    }
+    throw error;
+  }
+  closeSync(fd);
+  renamePrivateTempFile(tmpFile, outFile);
+}
+
+function writeAllFd(fd, buffer) {
+  let offset = 0;
+  while (offset < buffer.length) {
+    const written = writeSync(fd, buffer, offset, buffer.length - offset);
+    if (written <= 0) throw new Error("Failed to write output file");
+    offset += written;
+  }
+}
+
+function writePrivateFile(file, data) {
+  const tmpFile = tempOutFilePath(file);
+  const fd = openPrivateOutFile(tmpFile);
+  try {
+    writeFileSync(fd, data);
+  } catch (error) {
+    closeSync(fd);
+    try {
+      unlinkSync(tmpFile);
+    } catch {
+      // Best-effort cleanup; the original write error is what matters.
+    }
+    throw error;
+  }
+  closeSync(fd);
+  renamePrivateTempFile(tmpFile, file);
+}
+
+/** Write to stdout and wait for drain when the pipe/terminal applies backpressure. */
+async function writeStdoutChunk(chunk) {
+  if (process.stdout.write(chunk)) return;
+  await new Promise((resolve, reject) => {
+    const cleanup = () => {
+      process.stdout.off("drain", onDrain);
+      process.stdout.off("error", onError);
+      process.stdout.off("close", onClose);
+    };
+    const onDrain = () => {
+      cleanup();
+      resolve();
+    };
+    const onError = (error) => {
+      cleanup();
+      reject(error);
+    };
+    const onClose = () => {
+      cleanup();
+      reject(new Error("stdout closed before output drained"));
+    };
+    process.stdout.once("drain", onDrain);
+    process.stdout.once("error", onError);
+    process.stdout.once("close", onClose);
+  });
+}
+
+async function emitBinaryResponse(res, contentType, outFile, emitFn, gOpts) {
+  let bytes = 0;
+  const writeBody = async (fd) => {
+    if (res.body && typeof res.body[Symbol.asyncIterator] === "function") {
+      for await (const chunk of res.body) {
+        const buffer = typeof chunk === "string" ? Buffer.from(chunk) : Buffer.from(chunk);
+        bytes += buffer.length;
+        if (fd !== null) writeAllFd(fd, buffer);
+        else await writeStdoutChunk(buffer);
+      }
+    } else {
+      const buffer = Buffer.from(await res.arrayBuffer());
+      bytes = buffer.length;
+      if (fd !== null) writeAllFd(fd, buffer);
+      else await writeStdoutChunk(buffer);
+    }
+  };
+  if (outFile) await streamToPrivateOutFile(outFile, writeBody);
+  else await writeBody(null);
+  if (outFile) {
+    emitFn({ ok: true, saved: outFile, bytes, contentType }, gOpts);
+  }
+}
+
+async function emitStreamedResponse(res, outFile, emitFn, gOpts) {
+  const writeBody = async (fd) => {
+    if (res.body) {
+      for await (const chunk of res.body) {
+        const buffer = typeof chunk === "string" ? Buffer.from(chunk) : Buffer.from(chunk);
+        if (fd === null) await writeStdoutChunk(buffer);
+        else writeAllFd(fd, buffer);
+      }
+    }
+  };
+  if (outFile) await streamToPrivateOutFile(outFile, writeBody);
+  else await writeBody(null);
+  if (outFile) {
+    emitFn({ ok: true, saved: outFile, contentType: res.headers.get("content-type") || "" }, gOpts);
+  }
+}
+
+/**
+ * Generated-command runner shared by bin/cli/api-commands/*: fetch, decode the
+ * success response (JSON, text, streamed SSE, binary, or empty 204), and emit
+ * via the caller's emitter (injected to avoid an api<->output import layering
+ * issue; the generator passes `emit` from output.mjs).
+ */
+export async function runApiCommand(url, opts, gOpts, emitFn) {
+  if (opts.outFile) assertOutFileTarget(opts.outFile);
+  const timeout = resolveRunApiTimeout(gOpts);
+  const res = await apiFetch(url, {
+    method: opts.method,
+    ...(opts.body !== undefined ? { body: opts.body } : {}),
+    ...(opts.headers !== undefined ? { headers: opts.headers } : {}),
+    ...(timeout !== undefined ? { timeout } : {}),
+    baseUrl: gOpts.baseUrl,
+    apiKey: gOpts.apiKey,
+  });
+  if (!res.ok) {
+    process.exitCode = res.exitCode || 1;
+    emitFn(await res.text(), gOpts);
+    return;
+  }
+  const contentType = res.headers.get("content-type") || "";
+  const contentLength = res.headers.get("content-length");
+  const outFile = opts.outFile;
+  if (res.status === 204 || res.status === 205 || contentLength === "0") {
+    if (outFile) {
+      const fd = openPrivateOutFile(outFile);
+      closeSync(fd);
+      emitFn({ ok: true, saved: outFile, bytes: 0, status: res.status, contentType }, gOpts);
+    } else {
+      emitFn({ ok: true, status: res.status }, gOpts);
+    }
+    return;
+  }
+  if (
+    opts.binary === true ||
+    !(isJsonContentType(contentType) || isTextualContentType(contentType))
+  ) {
+    await emitBinaryResponse(res, contentType, outFile, emitFn, gOpts);
+    return;
+  }
+  if (isStreamingContentType(contentType)) {
+    await emitStreamedResponse(res, outFile, emitFn, gOpts);
+    return;
+  }
+  const text = await res.text();
+  const isAttachment = /^\s*attachment(?:\s*;|$)/i.test(
+    res.headers.get("content-disposition") || ""
+  );
+  if (isAttachment) {
+    if (outFile) {
+      writePrivateFile(outFile, text);
+      emitFn({ ok: true, saved: outFile, bytes: Buffer.byteLength(text), contentType }, gOpts);
+    } else {
+      await writeStdoutChunk(text);
+    }
+    return;
+  }
+  if (text.length === 0) {
+    if (outFile) {
+      const fd = openPrivateOutFile(outFile);
+      closeSync(fd);
+      emitFn({ ok: true, saved: outFile, bytes: 0, status: res.status, contentType }, gOpts);
+    } else {
+      emitFn({ ok: true, status: res.status }, gOpts);
+    }
+    return;
+  }
+  if (outFile) {
+    writePrivateFile(outFile, text);
+    emitFn({ ok: true, saved: outFile, bytes: Buffer.byteLength(text), contentType }, gOpts);
+    return;
+  }
+  if (isJsonContentType(contentType) || !contentType) {
+    try {
+      emitFn(JSON.parse(text), gOpts);
+      return;
+    } catch {
+      // Some successful endpoints return plain text without a JSON content-type.
+    }
+  }
+  emitFn(text, gOpts);
 }
 
 export async function isServerUp(opts = {}) {

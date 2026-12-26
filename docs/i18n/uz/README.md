@@ -868,8 +868,8 @@ Provayder limitlari va foydalanish huquqi o‘zgarishi mumkin; kvotaga tayanishd
 | npm yuklamalari, so‘nggi 30 kun                |   249,000+ | `omniroute`, yig‘ish sanasidan oldingi 30 kun                                                                       |
 | Docker tortib olishlari, ikkala image          | 2,688,000+ | `diegosouzapw/omniroute` va `cheaperinference/omniroute`, 2026-yil fevralidan beri                                  |
 | GitHub’dagi barcha reliz assetlari yuklamalari |   775,000+ | Installerlar va yangilanish manifestlari, manba arxivlari, SBOM’lar hamda ixtiyoriy paketlar                        |
-| Discord a’zolari                               |      2,572 | Loyihaning Discord serveri a’zolari                                                                                 |
-| Telegram a’zolari                              |      2,410 | Loyihaning Telegram guruhi a’zolari                                                                                 |
+| Discord a’zolari                               |      2,578 | Loyihaning Discord serveri a’zolari                                                                                 |
+| Telegram a’zolari                              |      2,414 | Loyihaning Telegram guruhi a’zolari                                                                                 |
 | WhatsApp kuzatuvchilari                        |        379 | Loyihaning WhatsApp kanali kuzatuvchilari                                                                           |
 | Birinchi nashrdan beri npm yuklamalari         | 1,450,000+ | `omniroute`, 14-fevral – 15-noyabr 2026                                                                             |
 | Docker tortib olishlari, tarixiy image         |  2,167,893 | `diegosouzapw/omniroute`, fevral – 29-noyabr 2026                                                                   |
@@ -1425,12 +1425,12 @@ Yaratuvchi nomlari va sarlavhalari ularning o‘ziga tegishli. Ayrimlari OmniRou
 
 | <img width="2000" height="0" alt=""> Platforma |  Videolar | Maʼlum ko‘rishlar |
 | ---------------------------------------------- | --------: | ----------------: |
-| YouTube                                        |     2,528 |        17,527,377 |
-| Instagram                                      |       675 |        18,210,203 |
-| TikTok                                         |       825 |        13,668,846 |
-| **Jami**                                       | **4,028** |    **49,406,426** |
+| YouTube                                        |     2,547 |        17,527,377 |
+| Instagram                                      |       680 |        18,210,203 |
+| TikTok                                         |       838 |        13,668,846 |
+| **Jami**                                       | **4,065** |    **49,406,426** |
 
-2026-12-23 holatidagi surat: **4,028 ta noyob video** (YouTube 2,528 · TikTok 825 · Instagram 675), **49,406,426 ta maʼlum ko‘rish**, **2,481 ta kanal va profil**. Dublikatlar kanonik URL bo‘yicha birlashtirilib, eng yuqori hisob saqlanadi; hali ko‘rishlar soni mavjud bo‘lmagan videolar hisobga olinmaydi. To‘plash vaqtlari platformaga qarab farq qiladi.
+2026-12-23 holatidagi surat: **4,065 ta noyob video** (YouTube 2,547 · TikTok 838 · Instagram 680), **49,406,426 ta maʼlum ko‘rish**, **2,505 ta kanal va profil**. Dublikatlar kanonik URL bo‘yicha birlashtirilib, eng yuqori hisob saqlanadi; hali ko‘rishlar soni mavjud bo‘lmagan videolar hisobga olinmaydi. To‘plash vaqtlari platformaga qarab farq qiladi.
 
 ### Agar video yaratgan bo‘lsangiz
 

@@ -426,19 +426,26 @@ sends the same value to the target with the larger ceiling
 - `OMNIROUTE_REASONING_MIN_BUDGET` is set above the requested value. OmniRoute then raises
   `max_tokens` to that floor, up to the target's ceiling.
 
-Four things limit the change:
+Five things limit the change:
 
 - A target set to advance only on quota exhaustion keeps its place, and no later target
   moves ahead of it.
 - In a `weighted` combo, a target whose step has weight `0` never moves ahead. It stays a
   fallback.
 - A target with an unknown context window never passes one that is known to fit.
+- No target moves from one context group to another. When the request is estimated to exceed
+  a target's known context limit, the fitting targets with a stored context override form a
+  group that stays ahead of the catalog-only ones, even with no output room left. `priority`
+  and `auto` split the groups only when the estimate is above a manual context override but no
+  more than five times it (`open-sse/services/combo/comboStructure.ts`).
 - `outputLimitAdvisory: true` keeps the saved order.
 
 The option has no effect in `round-robin`, `jev`, `fusion` and `pipeline` combos. It also does
 not reorder the entries of a combo that runs a nested combo with `nestedComboMode: "execute"`;
 the nested combo follows its own setting. In strategies such as `cost-optimized`, `least-used`
-and `random`, prompt-cache affinity runs later and can reorder the targets again.
+and `random`, prompt-cache affinity runs later and can reorder the targets again. In
+`context-relay` that happens only when the client sends a `prompt_cache_key`, at the top level
+or in `metadata` (`open-sse/services/combo/targetResolution.ts`).
 
 Separately, if `evalRouting` is enabled, eligible recent evaluation results can reorder
 targets before the compatibility filter runs.
