@@ -219,6 +219,7 @@ async function runCombo(
     maxSetRetries?: number;
     targetB?: UpstreamReply;
     strategy?: string;
+    models?: unknown[];
   } = {}
 ) {
   const upstream = await startUpstream({
@@ -239,7 +240,7 @@ async function runCombo(
         retryDelayMs: 0,
         fallbackDelayMs: 0,
       },
-      models: [`custom-a/${MODEL}`, `custom-b/${MODEL}`],
+      models: comboConfig.models ?? [`custom-a/${MODEL}`, `custom-b/${MODEL}`],
     });
     const result = await chat("custom-node-combo", stream);
     return { ...result, posts: [...upstream.posts] };
@@ -597,6 +598,35 @@ test("combo: a failover-only empty 500 does not wait for a sibling cooldown and 
     `the cooldown wait must not restart the combo onto target A: ${result.posts}`
   );
   assert.ok(result.status >= 400, "the failed combo must not become success");
+});
+
+/** Answers each call with the next reply; the last one repeats. */
+function inTurn(...replies: UpstreamReply[]): UpstreamReply {
+  let calls = 0;
+  return (request, response) => replies[Math.min(calls++, replies.length - 1)](request, response);
+}
+
+test("combo: a failover-only failure in the extra round leaves the slower target its turn", async () => {
+  const rateLimited = json(
+    429,
+    { error: { message: "fixture rate limit" } },
+    { "retry-after": "1" }
+  );
+  const result = await runCombo(inTurn(rateLimited, emptyBody500), true, {
+    // A lock lasts at least 3 s. B refuses after A's ran out, so the combo tries A again first.
+    targetB: inTurn(
+      (request, response) => setTimeout(() => rateLimited(request, response), 3500),
+      ok
+    ),
+    // The shape the dashboard saves. The combo looks a lock up by the node's id, not its prefix.
+    models: ["a", "b"].map((name) => ({
+      model: `custom-${name}/${MODEL}`,
+      providerId: `openai-compatible-chat-target-${name}`,
+    })),
+  });
+  assert.equal(result.status, 200, `${result.text} ${result.posts}`);
+  // A is not dialed again after its empty 500: that request may already have been processed.
+  assert.deepEqual(result.posts, ["sk-target-a", "sk-target-b", "sk-target-a", "sk-target-b"]);
 });
 
 test("combo: a later key's ordinary failure does not re-dial an earlier failover-only key", async () => {

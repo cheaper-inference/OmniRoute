@@ -490,6 +490,7 @@ export async function dispatchWithCooldownRetry(opts: {
           );
           continue;
         }
+        if (state.failoverOnlyTargets?.has(state.orderedTargets[i].executionKey)) continue;
 
         const abortController = new AbortController();
         state.abortControllers.set(i, abortController);
@@ -807,6 +808,7 @@ export async function dispatchWithCooldownRetry(opts: {
             0,
             extra.comboCooldownBudgetLeftMs.current - circuitOpenWait.waitMs
           );
+          state.freedModelsTried = undefined;
           resetForFreshDispatch();
           continue;
         }
@@ -844,6 +846,7 @@ export async function dispatchWithCooldownRetry(opts: {
             0,
             extra.comboCooldownBudgetLeftMs.current - modelLockWait.waitMs
           );
+          state.freedModelsTried = undefined;
           resetForFreshDispatch();
           continue;
         }
@@ -1006,11 +1009,11 @@ export async function dispatchWithCooldownRetry(opts: {
       // only the ceiling — which does NOT cover a quota_exhausted lock carrying a
       // SHORT upstream retry-after. Model lockouts are recorded for all strategies,
       // so the real reason is always available.
-      // A failover-only failure ends the request even in an extra round: waiting for the other
-      // models would start a pass that dials that connection again (#23766).
+      // A failover-only failure ends the request (#23766), except in the extra round: the other
+      // models were still locked there, and the next round skips the target that failed.
       if (
         !state.cachedQuotaFallbackUsed &&
-        !state.failoverOnlyFailureSeen &&
+        (!state.failoverOnlyFailureSeen || state.freedModelsTried) &&
         extra.comboCooldownWaitEnabled &&
         // A failed extra round may bring no retry time: the other models still have their locks.
         (state.earliestRetryAfter || state.freedModelsTried)

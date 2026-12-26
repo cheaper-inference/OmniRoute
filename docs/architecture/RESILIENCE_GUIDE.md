@@ -635,9 +635,9 @@ on). Without a `max_concurrent` cap the behavior is unchanged.
 
 ### Combo cooldown-aware retry
 
-For combo strategies that share the attempt loop (when enabled), a request that would crystallize a 429
-for a SHORT transient cooldown waits it out and re-dispatches instead of
-returning the 429 — this covers Gemini-class TPM/RPM windows (~60s retry-after)
+For every combo strategy except round-robin, fusion and pipeline (when enabled), a
+request that would crystallize a 429 for a SHORT transient cooldown waits it out and
+re-dispatches instead of returning the 429 — this covers Gemini-class TPM/RPM windows (~60s retry-after)
 on multi-model combos, e.g. both targets of a 2-model combo hitting a per-model
 rate limit. Bounded by `comboCooldownWait` (`enabled`, `maxWaitMs`, `maxAttempts`,
 `budgetMs`) in **Settings → Resilience**. It never waits on `quota_exhausted`
@@ -647,12 +647,12 @@ answers at once with its terminal response instead of a `COMBO_TIMEOUT` 504.
 
 A target whose lock ran out while a slower target was still refusing is already free, so
 the combo starts an extra round at once instead of waiting for the slower one. The extra
-round does not count toward `maxAttempts`. If it fails, the next wait is for the targets
-that were still locked when it started, and that wait counts. There is no extra round when
-no wait is allowed, or when `comboTimeoutMs` leaves less time than the last round took.
+round does not count toward `maxAttempts`, but its calls count toward `maxGlobalAttempts`.
+If it fails, the next wait is for the targets that were still locked when it started, and
+that wait counts. There is no extra round when no wait is allowed, or when `comboTimeoutMs`
+leaves less time than the last round took.
 
-Round-robin has its own loop and does not use this wait, except for a native-Codex turn
-pinned to one connection. Fusion and pipeline do not use it either.
+Round-robin still uses this wait for a native-Codex turn pinned to one connection.
 
 A combo can opt out with `config.comboCooldownWaitEnabled: false`. Only literal
 `false` disables these shared combo waits (post-dispatch cooldown and pre-dispatch

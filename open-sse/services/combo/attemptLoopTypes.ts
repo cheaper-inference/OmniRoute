@@ -75,6 +75,8 @@ export type AttemptLoopState = {
   requestScopedFailureSeen: boolean;
   /** A custom node gave no usable answer: a second pass would re-dial its connection (#23766). */
   failoverOnlyFailureSeen?: boolean;
+  /** Execution keys of the targets that failed that way: no later round tries them. */
+  failoverOnlyTargets?: Set<string>;
   /** Normalized provider/model keys already refused request-scoped this dispatch. */
   requestScopedRejectedModelKeys?: Set<string>;
   observeFailure(quotaExhausted: boolean, targetExecutionKey?: string): void;
