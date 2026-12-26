@@ -32,7 +32,7 @@ Capacidades principales:
 - Desinfección de respuesta para una estricta compatibilidad con OpenAI SDK
 - Normalización de roles (desarrollador del sistema →, usuario del sistema →) para compatibilidad entre proveedores
 - Conversión de salida estructurada (json_schema → Gemini responseSchema)
-- Persistencia local para proveedores, claves, alias, combos, configuraciones, precios (122 módulos DB )
+- Persistencia local para proveedores, claves, alias, combos, configuraciones, precios (213 módulos DB )
 - seguimiento Usage/cost y registro de solicitudes
 - Sincronización en la nube opcional para sincronización multi-device/state
 - IP allowlist/blocklist para control de acceso API

@@ -1,1 +1,0 @@
-- **fix(logs):** Show bounded, value-free outbound request structure in the 422 call log detail when detailed capture is enabled, without changing retention or exports.

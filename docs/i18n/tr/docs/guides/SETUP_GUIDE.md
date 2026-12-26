@@ -18,6 +18,8 @@
 
 ---
 
+<a id="install-methods"></a>
+
 ## Yükleme Yöntemleri
 
 ### npm (önerilen)

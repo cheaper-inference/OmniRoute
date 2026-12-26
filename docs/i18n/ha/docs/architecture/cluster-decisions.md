@@ -21,43 +21,43 @@ Tsarin turawa na OmniRoute da ake da shi ya riga ya kasance mai sauƙi kuma tabb
 
 Profiles guda biyun nan **zaɓuɓɓukan faɗaɗa ma'auni ne ga tsarin turawa da ya kai iyakar SQLite** — ba migrations ba ne. Dukansu a kashe suke ta tsohuwa.
 
-## Profiles guda biyu
+## Bayanan martaba guda biyu
 
 ### `memory` — Qdrant Vector Memory Sidecar
 
 **Lokacin kunnawa:**
 
-- > Embeddings 1M a kowane tsarin turawa (sqlite-vec yana fara yin jinkiri a babban ma'auni).
-- Tsarin turawa mai replicas da yawa wanda yake buƙatar vector state ɗin da aka raba tsakanin `omniroute-1/2/3`.
-- Kun riga kuna da external Qdrant cluster (Qdrant Cloud, on-prem).
+- > 1M sakawa a kowane turawa (sqlite-vec ya fara rage gudu a sikelin).
+- Aiwatar da nau'i-nau'i masu yawa waɗanda ke buƙatar haɗin haɗin gwiwa a fadin `omniroute-1/2/3`.
+- Kun riga kuna da gungu Qdrant na waje (Qdrant Cloud, on-prem).
 
 **Abin da yake ƙarawa:**
 
-| Sabis    | Image                   | Ports       | Bayanan kula                                          |
-| -------- | ----------------------- | ----------- | ----------------------------------------------------- |
-| `qdrant` | `qdrant/qdrant:v1.12.4` | `6333` HTTP | HNSW index; persistent volume `omniroute_qdrant_data` |
+| Sabis    | Hoto                    | Tashoshi    | Bayanan kula                                |
+| -------- | ----------------------- | ----------- | ------------------------------------------- |
+| `qdrant` | `qdrant/qdrant:v1.17.1` | `6333` HTTP | HNSW index; m girma `omniroute_qdrant_data` |
 
-**Kunnawa:** sauya `qdrantEnabled = true` a cikin Settings UI **ko** saita env `QDRANT_HOST=qdrant`. Duba [`src/lib/memory/qdrant.ts:60`](../../src/lib/memory/qdrant.ts) don ƙa'idojin fifiko (settings table → env var → default).
+**Kunnawa:** juya `qdrantEnabled = true` a cikin Saitunan UI** ko** saita `QDRANT_HOST=qdrant` env. Duba [`src/lib/memory/qdrant.ts:60`](../../src/lib/memory/qdrant.ts) don ƙa'idodin fifiko (jerin saituna → env var → tsoho).
 
-**Env vars:** `QDRANT_HOST`, `QDRANT_PORT`, `QDRANT_API_KEY`, `QDRANT_COLLECTION`, `QDRANT_VECTOR_SIZE`, `QDRANT_HNSW_EF_CONSTRUCT` (duba layukan 1672-1683 na `.env.example`).
+**Envs:** `QDRANT_HOST`, `QDRANT_PORT`, `QDRANT_API_KEY`, `QDRANT_COLLECTION`, `QDRANT_VECTOR_SIZE`, `QDRANT_HNSW_EF_CONSTRUCT` (duba layin `.env.example` 1672-1683).
 
 ### `bifrost` — Bifrost Tier-1 Router Sidecar
 
 **Lokacin kunnawa:**
 
-- Kuna gudanar da replicas ≥3 na `omniroute` kuma kuna son a tattara juyawar providers a cikin Go process guda ɗaya.
-- Kuna son wuri guda na audit/logging don buƙatun upstream-provider a duk replicas.
-- Kuna son horizontal scaling na Tier-1 routing layer ba tare da dogaro da OmniRoute replicas ba.
+- Kuna gudanar da kwafin ≥ 3 `omniroute` kuma kuna son jujjuyawar mai badawa a cikin tsarin Go guda ɗaya.
+- Kuna son sararin audit/logging guda ɗaya don buƙatun masu bayarwa na sama a duk kwafi.
+- Kuna son ma'auni a kwance na layin hanyar Tier-1 mai zaman kansa ba tare da kwafin OmniRoute ba.
 
 **Abin da yake ƙarawa:**
 
-| Sabis     | Image                             | Ports  | Bayanan kula                                                         |
-| --------- | --------------------------------- | ------ | -------------------------------------------------------------------- |
-| `bifrost` | `ghcr.io/maximhq/bifrost:v1.6.11` | `8080` | Tier-1 router na Go; persistent logs volume `omniroute_bifrost_logs` |
+| Sabis     | Hoto                              | Tashoshi | Bayanan kula                                                                                                        |
+| --------- | --------------------------------- | -------- | ------------------------------------------------------------------------------------------------------------------- |
+| `bifrost` | `ghcr.io/maximhq/bifrost:v1.6.11` | `8080`   | Na'ura mai ba da hanya tsakanin hanyoyin sadarwa Tier-1 mai zuwa; juzu'in rajistan ayyukan `omniroute_bifrost_logs` |
 
-**Kunnawa:** saita `BIFROST_BASE_URL=http://bifrost:8080` a cikin `.env.example`. Hanyar sidecar proxy da ake da ita a [`src/app/api/v1/relay/chat/completions/bifrost/route.ts`](../../src/app/api/v1/relay/chat/completions/bifrost/route.ts) (wadda aka ƙara a PR #4381) za ta ɗauki wannan ta atomatik.
+**Kunnawa:** saita `BIFROST_BASE_URL=http://bifrost:8080` in `.env.example`. Hanyar wakili na gefen mota a [`src/app/api/v1/relay/chat/completions/bifrost/route.ts`](../../src/app/api/v1/relay/chat/completions/bifrost/route.ts) (an ƙara a PR #4381) zai ɗauki wannan ta atomatik.
 
-**Env vars:** `BIFROST_BASE_URL`, `BIFROST_API_KEY`, `BIFROST_STREAMING_ENABLED`, `BIFROST_TIMEOUT_MS` (duba layukan 1685-1695 na `.env.example`).
+**Envs:** `BIFROST_BASE_URL`, `BIFROST_API_KEY`, `BIFROST_STREAMING_ENABLED`, `BIFROST_TIMEOUT_MS` (duba layin `.env.example` 1685-1695).
 
 ## Abubuwan da wannan PR bai yi ba a sarari
 

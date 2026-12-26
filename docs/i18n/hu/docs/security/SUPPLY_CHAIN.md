@@ -10,7 +10,7 @@ OmniRoute npm + Docker műtermékeket tesz közzé. Ezek a kapuk származási, l
 | ------------------------ | -------------------------------------------------------------------------------------------- | ------------------------------------------------ | -------------------------------------- | --------------------------------------------------------- |
 | SLSA származás (npm)     | `npm --provenance` (OIDC)                                                                    | `npm-publish.yml`                                | csak akkor, ha a közzététel sikertelen | jelvény npmjs / `npm audit signatures`                    |
 | SBOM npm                 | `@cyclonedx/cyclonedx-npm`                                                                   | `npm-publish.yml`                                | csak ha a generálás sikertelen         | Adja ki a + műterméket                                    |
-| SBOM kép                 | `anchore/sbom-action` (syft)                                                                 | `docker-publish.yml` (egyesítés)                 | tanácsadó                              | CycloneDX műtárgy                                         |
+| SBOM kép                 | `anchore/sbom-action` (syft)                                                                 | `docker-publish.yml` (egyesítés)                 | tanácsadó                              | CycloneDX munkafolyamat futtatási melléktermék            |
 | SBOM kép tanúsítvány     | BuildKit `docker/build-push-action` keresztül (`sbom: generator=…`, rögzített syft szkenner) | `docker-publish.yml` (építés, mind a 4 változat) | csak akkor, ha a felépítés sikertelen  | SPDX SBOM csatolva a rendszerleíró adatbázis képindexéhez |
 | Származási kép igazolása | BuildKit `docker/build-push-action` keresztül (`provenance: mode=max`)                       | `docker-publish.yml` (építés, mind a 4 változat) | csak akkor, ha a felépítés sikertelen  | SLSA származás csatolva a képindexhez a nyilvántartásban  |
 | Trivy CVE (SARIF)        | `aquasecurity/trivy-action`                                                                  | `docker-publish.yml` (egyesítés)                 | tanácsadó                              | SARIF (HIGH+CRITICAL) → Biztonság lap                     |
@@ -24,7 +24,7 @@ A kép CVE racsnis használ** két lépés** `docker-publish.yml` ben: a SARIF l
 
 ## Képi tanúsítványok ellenőrzése
 
-A tanúsított SPDX SBOM lefedi a kép végső szakaszát, amely a BuildKit alapértelmezett. A `merge` job továbbra is `anchore/sbom-action` használja egy kiegészítő CycloneDX SBOM közzétételére munkafolyamat-futási melléktermékként `main` tól eltérő verziókhoz.
+A tanúsított SPDX SBOM lefedi a kép végső szakaszát, amely a BuildKit alapértelmezett. A `merge` job továbbra is `anchore/sbom-action` használja egy kiegészítő CycloneDX SBOM közzétételére munkafolyamat-futási melléktermékként `main` tól eltérő verziókhoz. Nincs csatolva a GitHub Release-hez: a jobnak csak `contents: read` van, így a művelet kiadási feltöltése ki van kapcsolva.
 
 Cserélje le `<version>` egy közzétett verzióra, amely tanúsítványokat tartalmaz, és futtassa ezeket a parancsokat.
 

@@ -104,27 +104,20 @@ käsuga `ALTER TABLE`.
 
 ## Säilitamine ja puhastamine
 
-Arvestatakse kahe eraldi säilitusperioodiga:
+Austatakse kahte eraldi säilitusakent:
 
-| Keskkonnamuutuja            | Vaikeväärtus | Rakendub järgmistele                                              |
-| --------------------------- | ------------ | ----------------------------------------------------------------- |
-| `APP_LOG_RETENTION_DAYS`    | `7`          | `audit_log`, `mcp_tool_audit`                                     |
-| `CALL_LOG_RETENTION_DAYS`   | `7`          | `usage_history`, `call_logs`, `proxy_logs`, `request_detail_logs` |
-| `CALL_LOGS_TABLE_MAX_ROWS`  | `100000`     | Tabeli `call_logs` kärpimine ridade ülempiirini                   |
-| `PROXY_LOGS_TABLE_MAX_ROWS` | `100000`     | Tabeli `proxy_logs` kärpimine ridade ülempiirini                  |
+| Env var                     | Vaikimisi | Kehtib                                                            |
+| --------------------------- | --------- | ----------------------------------------------------------------- |
+| `APP_LOG_RETENTION_DAYS`    | `7`       | `audit_log`, `mcp_tool_audit`                                     |
+| `CALL_LOG_RETENTION_DAYS`   | `7`       | `usage_history`, `call_logs`, `proxy_logs`, `request_detail_logs` |
+| `CALL_LOGS_TABLE_MAX_ROWS`  | `100000`  | Reakork `call_logs` jaoks                                         |
+| `PROXY_LOGS_TABLE_MAX_ROWS` | `100000`  | Reakork `proxy_logs` jaoks                                        |
 
-`cleanupExpiredLogs()` käivitab säilitusreeglite rakendamise. See kutsutakse serveri käivitamisel välja
-failist `src/instrumentation-node.ts`. Iga käivitus logib
-auditisündmuse `compliance.cleanup` koos iga tabeli kustutatud ridade arvuga. Puhverserveri- ja kõnelogide
-kärpimine toimub pakkidena (`BATCH_SIZE = 5000`), et vältida pikaajalisi kirjutuslukke.
+`cleanupExpiredLogs()` jookseb kinnipidamispassi. See on ajastatud pärast serveri käivitamist `src/instrumentation-node.ts` ilma ootamata, nii et käivitamine ei oota, kuni suur aegunud `usage_history` mahajäämus kogutakse kokku ja kustutatakse. Pääs jookseb taustal üks UTC päev avalduse kohta ja annab tulemusi päevade vahel (iga päeva kokkuvõte ja kustutamine käitatakse ikka SQLite sünkroonselt) ja ajastatud säilitamispääs seriaaliseerub kattumise asemel selle taga. Iga käitamine logib `compliance.cleanup` auditisündmuse tabelite kustutamiste arvuga ja kasutusajaloo pass logib iga kustutatud päeva kohta ühe edenemisrea. Puhverserveri logi kärpimine on pikkade kirjutuslukkude vältimiseks komplekteeritud (`BATCH_SIZE = 5000`). Aegunud `call_logs` ridu ja `call_logs` piiri kohal olevaid ridu kustutatakse korraga 500 kaupa. Pääs läheb sündmusetsüklile pärast igat sellist partiid, nii et taotlused esitatakse vahepeal.
 
-Päringuajaloo käsitsi puhastamine on säilitusreeglitest eraldiseisev. Päringulogide
-leht kutsub välja `POST /api/settings/purge-request-history`, mis kustutab tabelid `call_logs`,
-pärandtabeli `request_detail_logs` ja kohalikud päringuartefaktid asukohas
-`${DATA_DIR}/call_logs/`.
+Taotluste ajaloo käsitsi puhastamine on säilitamisest eraldiseisev. Taotluste logide leht kutsub esile `POST /api/settings/purge-request-history`, mis kustutab `call_logs`, pärand `request_detail_logs` ja kohaliku päringu artefaktid `${DATA_DIR}/call_logs/` alt .
 
-Vaikeväärtused on määratletud failis `src/lib/logEnv.ts`
-(`DEFAULT_APP_LOG_RETENTION_DAYS = 7`, `DEFAULT_CALL_LOG_RETENTION_DAYS = 7`).
+Vaikeväärtused on määratletud `src/lib/logEnv.ts` (`DEFAULT_APP_LOG_RETENTION_DAYS = 7`, `DEFAULT_CALL_LOG_RETENTION_DAYS = 7`).
 
 ## `noLog` loobumine ( API -klahvi kohta)
 

@@ -460,12 +460,12 @@ Unutar interaktivne sesije:
 
 ## Dugotrajni zadaci
 
-Dvije zadane postavke OmniRoute mogu tiho sabotirati višesatne Codex CLI sesije. Niti je Codex CLI postavka — oba živa na OmniRoute strani. Korisnici koji migriraju konfiguraciju sa upstream proxy servera koji prikaču naloge i onemogućuju prekide u mirovanju često pogađaju oba i zaključuju da OmniRoute "ne može izdržati dugu sesiju".
+Dvije OmniRoute zadane postavke mogu tiho sabotirati višesatne Codex CLI sesije. Niti Codex CLI postavka — oboje živi na OmniRoute strani. Korisnici koji migriraju konfiguraciju sa upstream proxy servera koji pin račune i onemogućavaju prekide u mirovanju često pogađaju oba i zaključuju da OmniRoute "ne može izdržati dugu sesiju."
 
 | Simptom                                                                              | Vjerovatni uzrok                                                     | Knob                     |
 | ------------------------------------------------------------------------------------ | -------------------------------------------------------------------- | ------------------------ |
 | Sesija nastavlja mijenjanje računa / kontinuitet prompt-cachea se gubi između okreta | Afinitet sesije TTL je `0` (onemogućeno)                             | `sessionAffinityTtlMs`   |
-| Veza umire usred rasuđivanja bez prompta okrenutog klijentu                          | Stream idle watchdog je pokrenut nakon 10 minuta bez uzvodnog dijela | `STREAM_IDLE_TIMEOUT_MS` |
+| Veza umire usred rasuđivanja bez prompta okrenutog klijentu                          | Stream idle watchdog je pokrenut nakon 10 minuta bez upstream dijela | `STREAM_IDLE_TIMEOUT_MS` |
 
 Povezane rasprave: [#7126](https://github.com/cheaper-inference/OmniRoute/discussions/7126) (dugi pad zadataka), [#5718](https://github.com/cheaper-inference/OmniRoute/discussions/5718) (zašto je afinitet isključen). Praćenje: [#7287](https://github.com/cheaper-inference/OmniRoute/issues/7287).
 
@@ -479,6 +479,8 @@ Povezane rasprave: [#7126](https://github.com/cheaper-inference/OmniRoute/discus
 - Ili PATCH postavke sa `sessionAffinityTtlMs` in** milisekundi** (Zod raspon `0`–`86_400_000`, tj. do 24 sata)
 
 > Preimenovano u #7274 iz `codexSessionAffinityTtlMs` samo za Codex. Naslijeđeni ključ je i dalje prihvaćen kao pseudonim samo za čitanje; nove konfiguracije bi trebale koristiti `sessionAffinityTtlMs`. Afinitet se sada odnosi na** bilo koji** provajder kada je TTL iznad `0`, ne samo Codex — vidi [`docs/architecture/RESILIENCE_GUIDE.md`](../architecture/RESILIENCE_GUIDE.md) → Afinitet sesije.
+
+> **Qoder i drugi provajderi.** Postavka je globalna i pin se čuva po provajderu, tako da TTL iznad `0` takođe zadržava jedan Qoder nalog za jednu sesiju. OmniRoute preuzima ključ sesije iz zaglavlja sesije (`x-session-id`, `x-codex-session-id`, `x-omniroute-session`, `x-claude-code-session-id`), iz tijela (`metadata.session_id`, `conversation_id`, `session_id`, `prompt_cache_key`), ili iz heša prve korisničke poruke. Sa TTL na `0` (podrazumevano), kombinacija može poslati svaki potez na drugi Qoder nalog, a okret koji se pomera na drugi nalog gubi keš prompta prvog. Na PAT transportu OmniRoute pokreće novi `qodercli` proces za svaki zahtjev, tako da afinitet zadržava račun, ali ne i Qoder klijentsku sesiju. Pogledajte [Qoder u Vodiču za dobavljače](../getting-started/PROVIDERS-GUIDE.md#qoder-choose-the-credential-transport).
 
 **Šta se pokvari kada ostane na 0**
 
@@ -496,9 +498,9 @@ Postavite TTL** iznad očekivane dužine zadatka na zidnom satu** (UI max je** 8
 
 Opt-in je namjeran: onemogućavanje afiniteta favorizira balansiranje opterećenja na svim računima; omogućavajući ga da favorizuje kontinuitet za jednu dugu sesiju agenta. Ovaj vodič radi** ne** promijenite zadane — operatore koji izvršavaju duge Codex zadatke moraju se uključiti.
 
-### 2. Stream idle timeout — ne ubija tihe rezonancije
+### 2. Stream idle timeout — ne ubija tiho razmišljanje okreta
 
-**Zadano:** `STREAM_IDLE_TIMEOUT_MS = 600000` (10 minuta). Nasljeđuje od `REQUEST_TIMEOUT_MS` kada nije postavljen; dijeljena osnovna linija je također 600000. Pogledajte [`docs/guides/SETUP_GUIDE.md`](SETUP_GUIDE.md) → Timeouts.
+**Zadano:** `STREAM_IDLE_TIMEOUT_MS = 600000` (10 minuta). Nasljeđuje od `REQUEST_TIMEOUT_MS` kada nije postavljeno; dijeljena osnovna linija je također 600000. Pogledajte [`docs/guides/SETUP_GUIDE.md`](SETUP_GUIDE.md) → Timeouts.
 
 **Šta se kvari po defaultu**
 

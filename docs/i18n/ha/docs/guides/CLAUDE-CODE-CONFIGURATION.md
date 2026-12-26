@@ -130,47 +130,35 @@ Mai canjin muhalli `EXPOSE_CC_DISCOVERY_ALIASES` yana tilasta kunna matakin duni
 
 ---
 
-## Sashen farawa a dashboard
+## Katange kan allo a kan dashboard
 
-Katin kayan aikin Claude (**Dashboard → CLI Code**) yana nuna ainihin ɓangaren `settings.json`
-na wannan instance, kusa da maɓallin bayani na discovery-alias, tare da maɓallin kwafi:
+Katin kayan aikin Claude (** Dashboard → CLI Code** ) yana fassara madaidaicin guntun `settings.json` don wannan misali, kusa da maɓallin bayanin gano-alaas, tare da maɓallin kwafi:
 
 ```jsonc
 {
   "env": {
-    "ANTHROPIC_BASE_URL": "http://<OmniRoute ɗinka>:20128",
-    "ANTHROPIC_AUTH_TOKEN": "<mabuɗin OmniRoute API ɗinka>",
+    "ANTHROPIC_BASE_URL": "http://<your OmniRoute>:20128",
+    "ANTHROPIC_AUTH_TOKEN": "<your OmniRoute API key>",
     "CLAUDE_CODE_ENABLE_GATEWAY_MODEL_DISCOVERY": "1",
   },
 }
 ```
 
-Base URL ɗin shi ne wanda katin ya tantance (har da custom override da ka shigar), kuma an riga
-an daidaita shi — babu ƙarin `/v1`, babu slash a ƙarshensa. **Ba a taɓa nuna mabuɗin ba**: sashen yana zuwa da
-placeholder, don haka screenshot ko snippet da aka manna ba zai iya fallasa shi ba. Manna mabuɗinka a madadinsa.
+Tushen URL shine wanda katin ya warware (ciki har da ƙetare al'ada da kuka buga), riga an daidaita — no `/v1` suffix, babu slash.** Ba a taɓa yin maɓalli ba** : toshe yana jigilar mai riƙewa, don haka hoton allo ko snippet ɗin da aka liƙa ba zai iya zubar da ɗaya ba. Manna makullin ku akansa.
 
-Ƙara `CLAUDE_CODE_AUTO_COMPACT_WINDOW` a ƙarƙashin wannan sashen `env` ga duk wani model wanda ainihin
-context window ɗinsa ba 200K ba ne — Claude Code yana ɗauka cewa kowane id da bai gane ba yana da 200K, don haka
-auto-compaction zai fara aiki a lokacin da bai dace ba idan ba a yi haka ba (duba gargaɗin da ke sashen da ya gabata).
-Snippet builder ɗin yana karɓar wannan ƙimar ma, don haka caller da ya san girman window na model ɗin da ake nufi
-zai iya fitar da ita kai tsaye.
+Ƙara `CLAUDE_CODE_AUTO_COMPACT_WINDOW` ƙarƙashin toshe `env` ɗaya don kowane samfurin wanda taga mahallinsa na ainihi ba 200K — Claude Code yana ɗaukar 200K ga kowane id ɗin da bai gane ba, don haka haɗawa ta atomatik in ba haka ba yana ƙonewa a wuri mara kyau (duba gargaɗin a sashin da ya gabata). Domin sa block ya rubuta muku shi, cika** Taga mai ƙarfi ta atomatik (alamu, na zaɓi)** tare da cikakken lamba sama da 0; snippet ɗin da aka kwafi sannan ya haɗa da m. Filin yana farawa fanko kuma yana ɗaukar lambobi kawai; 0 yana da alama kuma an bar shi daga gunki.
 
-Tushe: `src/shared/services/claudeCliConfig.ts::buildClaudeDiscoverySettingsSnippet` (pure
-builder, wanda aka yi wa unit test) wanda `ClaudeGatewayOnboardingBlock` ke nunawa.
+Tushen: `src/shared/services/claudeCliConfig.ts::buildClaudeDiscoverySettingsSnippet` (mai gini mai tsafta, an gwada raka'a) wanda `ClaudeGatewayOnboardingBlock` ya yi.
 
-### Ƙayyade account ɗaya (na zaɓi)
+### Sanya asusu ɗaya (na zaɓi)
 
-Don aika kowace buƙatar Claude Code ta takamaiman provider account guda ɗaya, ƙara
-header na `x-omniroute-connection` ta hanyar `ANTHROPIC_CUSTOM_HEADERS` a cikin wannan sashen `env`:
+Don aika kowane buƙatun lambar Claude ta takamaiman asusun mai bayarwa ɗaya, ƙara taken `x-omniroute-connection` ta hanyar `ANTHROPIC_CUSTOM_HEADERS` a cikin toshe `env` ɗaya:
 
 ```jsonc
 "ANTHROPIC_CUSTOM_HEADERS": "x-omniroute-connection: <connection id>"
 ```
 
-Kwafi id ɗin daga chip na `xxxxxxxx…` da ke kan layin connection a shafin provider. Ƙayyadewar tana
-aiki ne kawai ga single-model ids (`provider/model`), ba ga combos ba. Duba
-[Ƙayyade account ga kowace buƙata](../reference/API_REFERENCE.md#account-pinning-per-request) don sanin
-ainihin yadda fallback yake aiki.
+Kwafi id daga guntu `xxxxxxxx…` akan layin haɗin shafi na mai bayarwa. Fin ɗin yana aiki ne kawai ga ids ɗin ƙira ɗaya (`provider/model`), ba ga combos ba. Duba [liƙa asusu akan kowane buƙatun](../reference/API_REFERENCE.md#account-pinning-per-request) don ainihin halin koma baya.
 
 ---
 
@@ -263,19 +251,25 @@ buƙatar ƙarin flags. Sauya wannan ga kowane kira ta amfani da `--remote` / `--
 
 ## Shirya matsala
 
+### Anthropic ya ƙi ma'anar kayan aiki da aka jinkirta
+
+Matsakaicin tattaunawa `tool_addition` mai ɗaukar cikakken ma'anar kayan aiki yana buƙatar Anthropic's `inline-tools-2026-09-15` beta. Lokacin da OmniRoute ya aika wannan toshe zuwa ƙarshen saƙon Anthropic na hukuma, yana kiyaye beta ɗin da ake buƙata akan buƙata ta ƙarshe koda lokacin da ma'aikaci ya daidaita sauran alamun beta. Wannan kuma ya shafi haɗin kai masu jituwa waɗanda ke nunawa kai tsaye a wurin ƙarshe na Anthropic. Maganar kayan aiki da aka riga aka bayyana a cikin buƙatun na iya a madadin abokin ciniki-tattaunawar `mid-conversation-tool-changes-2026-07-01` beta, wanda OmniRoute ke turawa kawai zuwa ƙarshen saƙon Anthropic na hukuma.
+
+Don madaidaitan madaidaitan ma'auni na ɓangare na uku, OmniRoute yana ƙaddamar da goyan bayan shawarwarin abokin ciniki banda `mid-conversation-tool-changes-2026-07-01`, kuma baya ba da tallafin kayan aikin layi daga buƙatar. Dubi [jagorar canza kayan aikin tsakiyar tattaunawa na Anthropic](https://platform.claude.com/docs/en/build-with-claude/mid-conversation-system-messages) don samuwa da tsarin tallafi.
+
 **Claude Code yayi watsi da ƙofa** — tabbatar da `ANTHROPIC_BASE_URL` yana da** ba `/v1`** kuma sake kunna `claude` (ana karanta env sau ɗaya a farawa). `omniroute launch` yana sarrafa muku wannan.
 
 **`/model` picker fanko ne / rasa ƙirar ƙofa** — yana buƙatar Claude Code v2.1.219 + da `CLAUDE_CODE_ENABLE_GATEWAY_MODEL_DISCOVERY=1`. Samfurin `claude*` / `anthropic*` kawai IDs ya bayyana a cikin mai ɗauka; tilasta kowane samfurin tare da `ANTHROPIC_MODEL=<id>` (wannan shine abin da bayanan martaba suke yi).
 
-**`400 Ambiguous model 'claude-…'`** — Claude Code koyaushe yana aikawa** mara iyaka** samfurin IDs (misali `claude-opus-4-8`), don haka lokacin da aka haɗa duka masu samar da Claude Code (`cc/…`) da Claude (`claude/…`) id ɗin ya yi daidai da hanyoyi biyu kuma OmniRoute ya ƙi tsammani. Gyara shi ta kowace hanya: fiɗa id prefixed tare da `ANTHROPIC_MODEL=cc/claude-opus-4-8`, ko kunna** Fi son lambar Claude don ƙirar Claude mara fafifid** — toggle akan shafin mai bada Claude, ko `OMNIROUTE_PREFER_CLAUDE_CODE_FOR_UNPREFIXED_CLAUDE_MODELS=true` (default off; see [Environment](../reference/ENVIRONMENT.md) ) — wanda ke tafiyar da `claude-*` IDs zuwa lambar Claude maimakon. Bayyanar bayanan mai ba da labari koyaushe yana nasara.
+**`400 Ambiguous model 'claude-…'`** — Claude Code koyaushe yana aikawa** mara iyaka** samfurin IDs (misali `claude-opus-4-8`), don haka lokacin da aka haɗa duka masu samar da Claude Code (`cc/…`) da Claude (`claude/…`) id ɗin ya dace da hanyoyi guda biyu kuma OmniRoute ya ƙi tsammani. Gyara shi ta kowace hanya: fiɗa id prefixed tare da `ANTHROPIC_MODEL=cc/claude-opus-4-8`, ko kunna**Claude Code tsoho** — toggle akan shafin mai bada lambar Claude, ko `OMNIROUTE_PREFER_CLAUDE_CODE_FOR_UNPREFIXED_CLAUDE_MODELS=true` (default off; see [Environment](../reference/ENVIRONMENT.md) ) — wanda ke tafiyar da `claude-*` IDs zuwa lambar Claude maimakon. Bayyanar bayanan mai ba da labari koyaushe yana yin nasara. Ba tare da an haɗa shi ba, id ɗin da aka ɗaure kamar `claude-sonnet-4-6` shima yayi daidai da nau'in dige-dige na sauran jerin masu samarwa (`claude-sonnet-4.6`): ɗaya mai ba da sabis ɗin yana samun buƙatun. Lokacin da da yawa suka yi, Anthropic yana samun shi idan yana ɗaya daga cikinsu, kuma in ba haka ba mai ba da sabis ɗin da kuka haɗa ya fara samun shi, tare da sauran a matsayin makasudin gazawa ( [yadda id ɗin ƙirar ƙira ke ɗaukar mai ba da shi](../OMNIROUTE_PROVIDER_FAILOVER.md#how-a-bare-model-id-picks-its-provider) ). Haɗin da aka ƙirƙira a cikin millisecond ɗaya suna kiyaye odar kasida.
 
-**"Yanayin atomatik… wannan zaman bai cancanci ba" (an biya buƙatun ƙira)** — a yanayin atomatik lambar Claude tana tambayar uwar garken don duba ayyuka a cikin buƙatun samfurin sa ( [Anthropic docs](https://code.claude.com/docs/en/auto-mode-classifier-billing) ). Wannan yana buƙatar ƙimar `anthropic-beta` `dangerous-tool-use-2026-09-03` da filin jikin `safeguards` don isa Anthropic a matsayin biyu, da `safeguard_results` tare da kayan aiki na sama-amfani da IDs don dawowa baya canzawa. OmniRoute yana yin haka lokacin da aka tura buƙatar zuwa ga mai samar da `claude` na asali ko zuwa kumburin `anthropic-compatible-*`, mai gudana ko a'a (mai tsaron koma baya: `tests/integration/claude-auto-mode-classifier-e2e.test.ts`). Sauran makasudin ba za su iya mayar da bita ba, don haka lambar Claude ta koma ga buƙatun sa na ƙira kuma ta nuna sanarwar:
+**"Yanayin atomatik… wannan zaman bai cancanci ba" (an biya buƙatun ƙira)** — a yanayin atomatik lambar Claude tana tambayar uwar garken don duba ayyuka a cikin buƙatun samfurin sa ( [Anthropic docs](https://code.claude.com/docs/en/auto-mode-classifier-billing) ). Wannan yana buƙatar ƙimar `anthropic-beta` `dangerous-tool-use-2026-09-03` da filin jikin `safeguards` don isa Anthropic a matsayin biyu, da `safeguard_results` tare da kayan aiki na sama-amfani da IDs don dawowa baya canzawa. OmniRoute yana yin haka lokacin da aka tura buƙatar zuwa ga mai bada `claude` na asali ko zuwa kumburin `anthropic-compatible-*`, mai gudana ko a'a (Mai tsaro na koma baya: `tests/integration/claude-auto-mode-classifier-e2e.test.ts`). Sauran makasudin ba za su iya mayar da bita ba, don haka lambar Claude ta koma ga buƙatun sa na rarrabawa kuma ta nuna sanarwar:
 
 - samfuri akan mai ba da ɗan adam, ko haɗaɗɗen da ke kan ɗaya;
 - node mai dacewa da Claude-Code (`anthropic-compatible-cc-*`), wanda ke sake gina jikin buƙatun kuma baya ɗaukar `safeguards`;
 - tsohuwar OmniRoute wadda ta riga ta riga da jerin sunayen betas, ko sigar lambar Claude da ke ƙasa wadda shafin Anthropic ya jera don zaman ƙofar.
 
-Gudu `/status` a cikin Claude Code: da** Sabar yanayin atomatik** layi yana karanta `Enabled` yayin da bitar uwar garken ke aiki. Ko ana biyan waɗannan buƙatun ta Anthropic ne ke yanke hukunci, ba ta OmniRoute ba.
+Gudu `/status` a cikin Claude Code: da** Sabar yanayin atomatik** layi yana karanta `Enabled` yayin da bitar uwar garken ke aiki. Ko ana biyan waɗannan buƙatun ta Anthropic ne ke yanke shawarar, ba ta OmniRoute ba.
 
 **Kurakurai na gaskiya** — profile ba shi da alama. Yi amfani da `omniroute launch --profile` (allurar da shi) ko fitarwa `ANTHROPIC_AUTH_TOKEN`.
 

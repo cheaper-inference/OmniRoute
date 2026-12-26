@@ -247,14 +247,11 @@ OTel 싱크에서 GenAI/OmniRoute 스팬 속성으로 내보냅니다.
 
 ## 5. 설명 가능성
 
-- `GET /v1/explain/routing`은 최근 `RoutingEvent`(최신 항목부터 정렬된 실제
-  결정)와 공급자/모델별 품질 스냅샷을 반환합니다.
-- 인증은 `/v1/combos`와 동일합니다(Bearer API 키 또는 대시보드 세션 사용,
-  `REQUIRE_API_KEY=false`인 단일 사용자 로컬 배포에서는 익명 접근 허용).
-- 기존 `decisionTrace.ts`를 통해 조합 수준의 호출별 추적을 계속 사용할 수
-  있습니다(헤더 `X-OmniRoute-Combo-Trace`).
-- 안전성: 이벤트에는 라우팅 메타데이터만 포함되며 프롬프트/본문/자격 증명은
-  절대 포함되지 않습니다.
+- `GET /v1/explain/routing` 최근 `RoutingEvent`(실제 결정, 최신 항목 먼저) 및 per-provider/model 품질 스냅샷을 반환합니다.
+- 인증은 `/v1/combos` 미러링합니다(Bearer API 키 또는 대시보드 세션, `REQUIRE_API_KEY=false` 사용한 단일 사용자 로컬 배포에서는 익명).
+- 이벤트는 해당 요청의 API 키에 속합니다. 일반 키는 자체 이벤트만 읽습니다. `manage` -scope 키와 키가 없는 대시보드 세션은 모든 이벤트를 읽습니다. 알 수 없거나 취소된 키는 401을 얻습니다. `REQUIRE_API_KEY=false` 사용하면 익명 읽기가 모든 이벤트를 가져오므로 이 범위는 API 키가 필요한 경우에만 이벤트를 보호합니다.
+- 콤보 수준 호출별 추적은 기존 `decisionTrace.ts` (헤더 `X-OmniRoute-Combo-Trace`)를 통해 계속 사용할 수 있습니다.
+- 안전: 이벤트는 라우팅 메타데이터만 전달하며 prompts/bodies/credentials. 전달하지 않습니다.
 
 ## 6. 평가 플레인 통합(Future AGI 대비)
 
@@ -316,11 +313,13 @@ OmniRoute는 Future AGI(또는 모든 평가기)를 **의존성이 아닌 잠재
 
 ## 8. 구성 참조
 
-| 변수                          | 기본값        | 효과                                                                              |
-| ----------------------------- | ------------- | --------------------------------------------------------------------------------- |
-| `OMNIROUTE_OTEL_ENDPOINT`     | 설정되지 않음 | 설정하면 OTLP/HTTP 트레이스 익스포터를 활성화합니다(예: `http://collector:4318`). |
-| `OTEL_EXPORTER_OTLP_ENDPOINT` | 설정되지 않음 | OTLP 엔드포인트의 대체 별칭입니다.                                                |
-| `OTEL_SERVICE_NAME`           | `omniroute`   | `service.name` 리소스 속성입니다.                                                 |
+| 변하기 쉬운                         | 기본          | 효과                                                                                                                                             |
+| ----------------------------------- | ------------- | ------------------------------------------------------------------------------------------------------------------------------------------------ |
+| `OMNIROUTE_OTEL_ENDPOINT`           | 설정되지 않음 | 설정되면 OTLP/HTTP 추적 내보내기(예: `http://collector:4318`)가 활성화됩니다. 리디렉션은 따르지 않습니다.                                        |
+| `OTEL_EXPORTER_OTLP_ENDPOINT`       | 설정되지 않음 | OTLP 엔드포인트의 대체 별칭입니다.                                                                                                               |
+| `OTEL_EXPORTER_OTLP_TRACES_HEADERS` | 설정되지 않음 | 백분율로 인코딩된 값이 있는 `name=value` 쌍으로 된 추적 내보내기용 헤더입니다.                                                                   |
+| `OTEL_EXPORTER_OTLP_HEADERS`        | 설정되지 않음 | 추적 헤더에 대한 대체입니다. `OMNIROUTE_OTEL_ENDPOINT` 설정되면 `OTEL_EXPORTER_OTLP_ENDPOINT` 동일한 수집기의 이름을 지정한 경우에만 전송됩니다. |
+| `OTEL_SERVICE_NAME`                 | `omniroute`   | `service.name` 리소스 속성.                                                                                                                      |
 
 ## 9. 테스트
 

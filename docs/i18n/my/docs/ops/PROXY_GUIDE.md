@@ -131,34 +131,34 @@ OmniRoute က upstream provider တစ်ခုထံ request ပေးပို
 
 ---
 
-## Proxy Registry (CRUD)
+## ပရောက်စီမှတ်ပုံတင်ခြင်း (CRUD)
 
-Proxy registry သည် သင့် proxy အားလုံးကို သိမ်းဆည်းထားသည့် SQLite table (`proxy_registry`) တစ်ခုဖြစ်သည်။ Proxy တစ်ခုစီတွင် အောက်ပါအချက်များ ပါဝင်သည်-
+ပရောက်စီ မှတ်ပုံတင်ခြင်းသည် သင့်ပရောက်စီအားလုံးကို သိမ်းဆည်းသည့် SQLite ဇယား (`proxy_registry`) ဖြစ်သည်။ ပရောက်စီတစ်ခုစီတွင်-
 
-| Field      | Type    | ဖော်ပြချက်                                                 |
-| ---------- | ------- | ---------------------------------------------------------- |
-| `id`       | UUID    | တစ်ခုတည်းသာရှိသော သတ်မှတ်အမှတ်                             |
-| `name`     | String  | လူဖတ်ရှုနားလည်နိုင်သော အညွှန်း                             |
-| `type`     | String  | Protocol: `http`, `https`, `socks5`                        |
-| `host`     | String  | Proxy hostname သို့မဟုတ် IP                                |
-| `port`     | Integer | Port နံပါတ်                                                |
-| `username` | String  | အထောက်အထားစိစစ်ရေး username (သိမ်းဆည်းထားစဉ် စာဝှက်ထားသည်) |
-| `password` | String  | အထောက်အထားစိစစ်ရေး password (သိမ်းဆည်းထားစဉ် စာဝှက်ထားသည်) |
-| `region`   | String  | ပထဝီဝင်ဒေသ အညွှန်း                                         |
-| `notes`    | String  | လွတ်လပ်စွာရေးသားနိုင်သော မှတ်စုများ                        |
-| `status`   | String  | `active` သို့မဟုတ် `inactive`                              |
-| `source`   | String  | `manual` သို့မဟုတ် `oneproxy`                              |
+| လယ်ကွင်း   | ရိုက်ပါ။        | ဖော်ပြချက်                                                 |
+| ---------- | --------------- | ---------------------------------------------------------- |
+| `id`       | UUID            | ထူးခြားသော အမှတ်အသား                                       |
+| `name`     | ကြိုးတစ်ချောင်း | လူသားဖတ်နိုင်သော အညွှန်း                                   |
+| `type`     | ကြိုးတစ်ချောင်း | ပရိုတိုကော- `http`၊ `https`၊ `socks5`                      |
+| `host`     | ကြိုးတစ်ချောင်း | ပရောက်စီ hostname သို့မဟုတ် IP                             |
+| `port`     | ကိန်းပြည့်      | ဆိပ်ကမ်းနံပါတ်                                             |
+| `username` | ကြိုးတစ်ချောင်း | အသုံးပြုသူအမည် အစစ်အမှန် (ကျန်သည့်နေရာတွင် ကုဒ်ဝှက်ထားသည်) |
+| `password` | ကြိုးတစ်ချောင်း | Auth password (ကျန်သည့်နေရာတွင် ကုဒ်ဝှက်ထားသည်)            |
+| `region`   | ကြိုးတစ်ချောင်း | ပထဝီဝင်ဒေသ တံဆိပ်                                          |
+| `notes`    | ကြိုးတစ်ချောင်း | အခမဲ့စာသားမှတ်စုများ                                       |
+| `status`   | ကြိုးတစ်ချောင်း | `active` သို့မဟုတ် `inactive`                              |
+| `source`   | ကြိုးတစ်ချောင်း | `manual` သို့မဟုတ် `oneproxy`                              |
 
-### Proxy တစ်ခု ဖန်တီးခြင်း
+### Proxy ဖန်တီးခြင်း။
 
-**Dashboard မှတစ်ဆင့်-**
+**Dashboard မှတဆင့်-**
 
-1. **Settings → Proxy** သို့ သွားပါ
-2. **Add Proxy** ကို နှိပ်ပါ
-3. type၊ host၊ port နှင့် ရွေးချယ်ထည့်သွင်းနိုင်သော အထောက်အထားစိစစ်ရေး credentials များကို ဖြည့်ပါ
-4. သိမ်းဆည်းပါ
+1. သွားပါ။** ဆက်တင်များ → ပရောက်စီ**
+2. နှိပ်ပါ။** Proxy ထည့်ပါ။**
+3. အမျိုးအစား၊ အိမ်ရှင်၊ ဆိပ်ကမ်းနှင့် ရွေးချယ်နိုင်သော စစ်မှန်ကြောင်းအထောက်အထားများကို ဖြည့်ပါ။
+4. သိမ်းဆည်းပါ။
 
-**API မှတစ်ဆင့်-**
+**API မှတဆင့်**
 
 ```bash
 curl -X POST http://localhost:20128/api/v1/management/proxies \
@@ -174,7 +174,7 @@ curl -X POST http://localhost:20128/api/v1/management/proxies \
   }'
 ```
 
-### Proxy တစ်ခုကို အပ်ဒိတ်လုပ်ခြင်း
+### ပရောက်စီကို အပ်ဒိတ်လုပ်ခြင်း။
 
 ```bash
 curl -X PATCH http://localhost:20128/api/v1/management/proxies \
@@ -186,56 +186,60 @@ curl -X PATCH http://localhost:20128/api/v1/management/proxies \
   }'
 ```
 
-> **မှတ်ချက်-** တန်ဖိုးပါသော အစားထိုး credentials များကို သင်က အတိအလင်း မပေးပို့သရွေ့ လက်ရှိ credentials များကို ဆက်လက်ထိန်းသိမ်းထားပါသည်။ `username`/`password` အတွက် string အလွတ်များကို ပေးပို့ပါက သိမ်းဆည်းထားသော တန်ဖိုးများကို ဆက်လက်ထိန်းသိမ်းထားမည်ဖြစ်သည်။
+HTTP၊ HTTPS နှင့် SOCKS5 အတွက် သိမ်းဆည်းထားသော အထောက်အထားများကို ဆက်လက်ထားရှိရန် `username` နှင့် `password` ချန်လှပ်ပါ။ ပြတ်သားသော ဗလာစာကြောင်းက ထိုအကွက်ကို ရှင်းလင်းသည်။
 
-### Proxy တစ်ခုကို ဖျက်ခြင်း
+### relay ကို တည်းဖြတ်ခြင်း။
+
+Cloudflare၊ Vercel နှင့် Deno အတွက်၊ တူညီသော relay အတွက် ယုံကြည်စိတ်ချရသော အဆုံးမှတ်တစ်ခုသို့သာ host ကို ပြောင်းလဲပါ။ OmniRoute ထို relay ၏ အထောက်အထားကို configured host သို့ ပို့ပေးသည်။ ၎င်း၏ ကုဒ်ဝှက်ထားသော ကိုယ်စားပြုမှု အပါအဝင် သာမန်တည်းဖြတ်မှုများသည် ၎င်းကို ထိန်းသိမ်းထားသည်။ ဒက်ရှ်ဘုတ်သည် အော်ပရေတာမှတ်စုများကို သီးခြားတည်းဖြတ်သည်။ ဗလာ သို့မဟုတ် null မှတ်စုများသည် ထိုစာသားကိုသာ ရှင်းလင်းသည်။ စာလုံးရေ 1,000 ကန့်သတ်ချက်တွင် မည်သည့် သီးသန့် metadata မဆို ပါဝင်သည်။ နောက်ခံများပြောင်းရန် သီးခြားထည့်သွင်းမှုကို ဖန်တီးပါ။
+
+### Proxy ဖျက်ခြင်း။
 
 ```bash
-# Proxy ကို မည်သည့်နယ်ပယ်တွင်မဆို သတ်မှတ်ထားပါက မအောင်မြင်ပါ
+# Fails if proxy is assigned to any scope
 curl -X DELETE "http://localhost:20128/api/v1/management/proxies?id=proxy-uuid"
 
-# အတင်းအကျပ်ဖျက်ခြင်း (သတ်မှတ်ချိတ်ဆက်ထားမှုများကိုလည်း ဖယ်ရှားသည်)
+# Force delete (removes assignments too)
 curl -X DELETE "http://localhost:20128/api/v1/management/proxies?id=proxy-uuid&force=1"
 ```
 
-### Proxy များကို စာရင်းပြုစုခြင်း
+### Proxy စာရင်းသွင်းခြင်း။
 
 ```bash
 curl "http://localhost:20128/api/v1/management/proxies?limit=50&offset=0"
 ```
 
-### နယ်ပယ်များတွင် Proxy များ သတ်မှတ်ခြင်း
+### Proxies များကို Scopes များသို့ သတ်မှတ်ခြင်း။
 
 ```bash
-# Global နယ်ပယ်တွင် သတ်မှတ်ပါ
+# Assign to global scope
 curl -X PUT http://localhost:20128/api/settings/proxy \
   -H "Content-Type: application/json" \
   -d '{"level": "global", "proxy": {"type":"http","host":"proxy.example.com","port":8080}}'
 
-# သီးခြား provider တစ်ခုတွင် သတ်မှတ်ပါ
+# Assign to a specific provider
 curl -X PUT http://localhost:20128/api/settings/proxy \
   -H "Content-Type: application/json" \
   -d '{"level": "provider", "id": "openai", "proxy": {"type":"socks5","host":"socks.example.com","port":1080}}'
 
-# သီးခြား connection/key တစ်ခုတွင် သတ်မှတ်ပါ
+# Assign to a specific connection/key
 curl -X PUT http://localhost:20128/api/settings/proxy \
   -H "Content-Type: application/json" \
   -d '{"level": "key", "id": "connection-uuid", "proxy": {"type":"http","host":"key-proxy.com","port":3128}}'
 ```
 
-### ထိရောက်အသုံးပြုမည့် Proxy ကို ဖြေရှင်းရွေးချယ်ခြင်း
+### ထိရောက်သော Proxy ဖြေရှင်းခြင်း။
 
-သတ်မှတ်ထားသော ချိတ်ဆက်မှုတစ်ခုအတွက် မည်သည့် proxy ကို အသုံးပြုမည်ဖြစ်ကြောင်း စစ်ဆေးပါ-
+ပေးထားသည့်ချိတ်ဆက်မှုအတွက် မည်သည့်ပရောက်စီကို အသုံးပြုမည်ကို စစ်ဆေးပါ-
 
 ```bash
 curl "http://localhost:20128/api/settings/proxy?resolve=connection-uuid"
 ```
 
-ဖြေရှင်းရွေးချယ်ထားသော proxy ကို ၎င်း၏ အဆင့် (`account`, `provider`, သို့မဟုတ် `global`) နှင့် source တို့နှင့်အတူ ပြန်ပေးပါသည်။
+ဖြေရှင်းထားသော ပရောက်စီကို ၎င်း၏အဆင့် (`account`၊ `provider`၊ သို့မဟုတ် `global`) နှင့် အရင်းအမြစ်ဖြင့် ပြန်ပေးသည်။
 
-### အစုလိုက် သတ်မှတ်ခြင်း
+### အစုလိုက်တာဝန်
 
-Proxy တစ်ခုကို provider သို့မဟုတ် ချိတ်ဆက်မှု အများအပြားတွင် တစ်ပြိုင်နက် သတ်မှတ်ပါ-
+ဝန်ဆောင်မှုပေးသူအများအပြား သို့မဟုတ် ချိတ်ဆက်မှုများအတွက် ပရောက်စီတစ်ခုအား တစ်ပြိုင်နက် သတ်မှတ်ပါ-
 
 ```bash
 curl -X POST http://localhost:20128/api/v1/management/proxies/bulk-assign \
@@ -247,25 +251,25 @@ curl -X POST http://localhost:20128/api/v1/management/proxies/bulk-assign \
   }'
 ```
 
-### တင်သွင်းခြင်း/ထုတ်ယူခြင်း
+### Import/Export
 
-Proxy များကို **Backup/Restore** စနစ်တွင် ထည့်သွင်းထားပါသည်။ သင့် OmniRoute configuration ကို ထုတ်ယူသည့်အခါ-
+Proxy များ ပါဝင်ပါသည်။**Backup/Restore** စနစ်။ သင်၏ OmniRoute configuration ကို ထုတ်ယူသောအခါ-
 
-1. **Dashboard → Settings → Backup** သို့ သွားပါ
-2. **Export** ကို နှိပ်ပါ — proxy registry နှင့် သတ်မှတ်ချိတ်ဆက်ထားမှုများ ပါဝင်သည်
-3. ပြန်လည်ထည့်သွင်းရန် **Import** ကို နှိပ်ပြီး backup file ကို upload လုပ်ပါ
+1. သွားပါ။** ဒက်ရှ်ဘုတ် → ဆက်တင်များ → အရန်သိမ်းခြင်း။**
+2. နှိပ်ပါ။** တင်ပို့ခြင်း။** — proxy မှတ်ပုံတင်ခြင်းနှင့် တာဝန်များ ပါဝင်သည်။
+3. ပြန်လည်ရယူရန်၊ နှိပ်ပါ။** သွင်းကုန်** ပြီးလျှင် အရန်ဖိုင်ကို အပ်လုဒ်လုပ်ပါ။
 
-Proxy registry သည် **host+port ဖြင့် upsert လုပ်ခြင်း** ကိုလည်း ပံ့ပိုးပါသည် — ရှိပြီးသား proxy နှင့် host၊ port တူညီသော proxy တစ်ခုကို import လုပ်ပါက ထပ်တူတစ်ခုအသစ် ဖန်တီးမည့်အစား ရှိပြီးသား proxy ကို အပ်ဒိတ်လုပ်ပါသည်။
+ပရောက်စီ မှတ်ပုံတင်ခြင်းကိုလည်း ပံ့ပိုးပေးသည်။** host + port ဖြင့် upsert** — ရှိနှင့်ပြီးသား (အိမ်ရှင်နှင့် ဆိပ်ကမ်းတူ) ပရောက်စီကို သင်ထည့်သွင်းပါက မိတ္တူပွားခြင်းကို ဖန်တီးမည့်အစား ၎င်းသည် အပ်ဒိတ်လုပ်မည်ဖြစ်သည်။
 
-### အဟောင်းစနစ်မှ ပြောင်းရွှေ့ခြင်း
+### အမွေအနှစ် ရွှေ့ပြောင်းခြင်း။
 
-ဗားရှင်းအဟောင်း (registry မတိုင်မီ) တွင် proxy များကို သတ်မှတ်ပြင်ဆင်ထားခဲ့ပါက OmniRoute သည် ၎င်းတို့ကို အလိုအလျောက် ပြောင်းရွှေ့ပေးသည်-
+အကယ်၍ သင်သည် ပရောက်စီများကို ဗားရှင်းအဟောင်း (ကြိုတင်စာရင်းသွင်းခြင်း) တွင် configure လုပ်ထားလျှင် OmniRoute ၎င်းတို့ကို အလိုအလျောက် ရွှေ့ပြောင်းပေးသည်-
 
 ```
-အဟောင်း key_value သိုလှောင်မှု → proxy_registry + proxy_assignments
+Legacy key_value store → proxy_registry + proxy_assignments
 ```
 
-အဆင့်မြှင့်ပြီးနောက် ပထမဆုံး စတင်ချိန်တွင် ဤလုပ်ဆောင်ချက်သည် တစ်ကြိမ်သာ ဖြစ်ပေါ်သည်။ ထပ်မံလုပ်ဆောင်ရန် `migrateLegacyProxyConfigToRegistry({ force: true })` ကို အသုံးပြုပါ။
+အဆင့်မြှင့်ပြီးနောက် ပထမဆုံးစတင်ချိန်တွင် တစ်ကြိမ်ဖြစ်ပေါ်သည်။ ပြန်လည်လည်ပတ်ရန် `migrateLegacyProxyConfigToRegistry({ force: true })` သုံးပါ။
 
 ---
 

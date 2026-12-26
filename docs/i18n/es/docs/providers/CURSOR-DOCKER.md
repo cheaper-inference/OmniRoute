@@ -84,16 +84,9 @@ Las ventanas suelen incluir **Total**, **Auto + Composer** y **API**. Si
 los límites aparecen vacíos, vuelva a ejecutar **Iniciar sesión con Cursor** o importe de nuevo los tokens (la importación desde el IDE
 por sí sola ya no es necesaria).
 
-## Turnos vacíos / uso agotado
+## Giros vacíos/fuera de uso
 
-Cuando Cursor acepta una ejecución, pero no devuelve texto del asistente (algo habitual cuando se ha agotado
-el uso premium), OmniRoute muestra un error **429** procesable (indicios de cuota) o
-un **502** con indicaciones, no simplemente “El proveedor devolvió contenido vacío”. Los fallos
-de streaming como `not_found: AI Model Not Found` (ventana de uso agotada) se
-clasifican como **límite de velocidad / uso excedido de Cursor** y conservan ese mensaje
-a través de la canalización SSE (la protección compartida contra flujos vacíos no sobrescribe un
-error ya emitido). Compruebe Límites del proveedor, pruebe el modelo **`auto`** o aumente
-los límites del plan de Cursor.
+Cuando Cursor acepta una ejecución pero no devuelve ningún texto de asistente (común cuando se agota el uso premium o el plan no incluye el modelo), OmniRoute muestra una acción procesable.** 429** (señales de cuota) o un** 404** con orientación — no es un simple "El proveedor devolvió contenido vacío". El 404 está diseñado para esa conexión y modelo (un bloqueo de modelo corto), por lo que otros modelos Cursor siguen enrutando y el disyuntor del proveedor no se activa. Las fallas de transmisión como `not_found: AI Model Not Found` (ventana de uso agotada) se clasifican como** Límite de tasa de Cursor /uso excedido** y mantenga ese mensaje a través de la canalización SSE (la protección de flujo vacío compartida no sobrescribe un error ya emitido). Verifique los límites del proveedor, pruebe el modelo**`auto`** o aumentar los límites del plan Cursor.
 
 ## Versión del cliente (sin interfaz)
 

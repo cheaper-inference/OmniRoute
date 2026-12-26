@@ -1,1 +1,0 @@
-- **fix(combo):** A provider's 400 about a feature the model does not have, such as image input, tool calling or structured outputs, no longer marks the model as unavailable.

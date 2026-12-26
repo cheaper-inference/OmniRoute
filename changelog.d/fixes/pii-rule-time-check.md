@@ -1,1 +1,0 @@
-- **fix(pii):** a custom masking rule is only refused for time after three timed-out checks in a row. A rule skipped that way is logged by name and compiled again after 30 seconds, then after a delay that doubles up to one hour.

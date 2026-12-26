@@ -25,6 +25,7 @@ import {
 import {
   isComboNamedForKey,
   isExplicitlyAllowedComboForKey,
+  keyGroupsAllowComboTarget,
   oidcGroupAllowsComboTarget,
   type ComboTargetKeyPolicyInfo,
 } from "./comboTargetKeyPolicy.ts";
@@ -120,27 +121,34 @@ type ResolvedModelCheck = {
   comboTarget?: { apiKeyInfo: ComboTargetKeyPolicyInfo | null | undefined; modelStr: string };
 };
 
-/** What the combo preflight answers for an OIDC user's target; null for any other key. */
-async function oidcTargetPermission({ apiKey, scopedKeyId, comboTarget }: ResolvedModelCheck) {
+/** The refusal of the key's groups for a combo target, or null when they admit it. */
+async function keyGroupRefusal(
+  { apiKey, scopedKeyId, comboTarget }: ResolvedModelCheck,
+  resolvedModel: string
+) {
   if (!comboTarget) return null;
-  const allowed = await oidcGroupAllowsComboTarget({
+  const oidcAnswer = await oidcGroupAllowsComboTarget({
     apiKey,
     apiKeyInfo: comboTarget.apiKeyInfo,
     targetModelStr: comboTarget.modelStr,
     isModelAllowedForKey: (key, model, resolved) =>
       isModelAllowedForKey(key, model, resolved, scopedKeyId),
   });
-  if (allowed !== false) return null;
+  if (oidcAnswer ?? (await keyGroupsAllowComboTarget(comboTarget.apiKeyInfo, resolvedModel)))
+    return null;
   return apiKey ? "denied" : "unavailable";
 }
 
-/** A combo-granted target skips the allow-list; the gate passes the blockedModels that apply. */
+/**
+ * A combo-granted target skips the key's allow-list, never its groups; the gate passes the
+ * blockedModels that apply.
+ */
 async function grantedTargetPermission(
   opts: ResolvedModelCheck,
   resolvedModel: string
 ): Promise<"allowed" | "denied" | "unavailable"> {
   try {
-    const refusal = await oidcTargetPermission(opts);
+    const refusal = await keyGroupRefusal(opts, resolvedModel);
     if (refusal) return refusal;
     if (!opts.blockedModels?.length) return "allowed";
     for (const form of await blockedModelForms(resolvedModel)) {

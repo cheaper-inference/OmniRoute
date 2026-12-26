@@ -1,1 +1,0 @@
-- **fix(cli-tools):** The Cline settings page and `omniroute setup-cline` now also set `actModeOpenAiModelId`, so act mode (Cline's default mode) uses your model instead of Cline's default model. ([#23915](https://github.com/cheaper-inference/OmniRoute/pull/23915))

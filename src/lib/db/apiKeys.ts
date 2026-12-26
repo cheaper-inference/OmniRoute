@@ -13,7 +13,7 @@ import { getDbInstance } from "./core";
 import { backupDbFile } from "./backup";
 import { registerDbStateResetter } from "./stateReset";
 import { invalidateReasoningRoutingRuleCache } from "./reasoningRoutingRules";
-import { getKeyGroupsForApiKey, checkKeyModelAccess } from "./apiKeyGroups";
+import { getKeyGroupsForApiKey, checkKeyModelAccess, keyHasGroupModelRules } from "./apiKeyGroups";
 import { deleteOverridesForKey } from "./budgetRules";
 import { sqliteBudgetCounterStore } from "./budgetCounters";
 import { ensureApiKeyFallbackColumns } from "./apiKeyColumnFallbacks";
@@ -101,7 +101,7 @@ import {
   normalizeApiKeyPermissionsUpdate,
   type ApiKeyPermissionsUpdate,
 } from "./apiKeys/permissionsUpdate";
-import { getModelCatalogCacheVersion, invalidateModelCatalogCache } from "./readCache";
+import { getModelCatalogCacheVersion, invalidateModelCatalogCache } from "./cacheInvalidation";
 import { KeyTemplateError } from "./keyTemplates/errors.ts";
 import type { KeyTemplatePolicy } from "@/shared/types/keyTemplates";
 import type { AccessSchedule, RateLimitRule } from "./apiKeys/types";
@@ -116,6 +116,7 @@ import {
   isSystemApiKeySecret,
 } from "./apiKeys/systemKey";
 import { getRequiredApiKeyId } from "@/shared/utils/requiredApiKeyContext";
+import { registerRequiredApiKeyMetadataFn } from "@/shared/utils/requiredApiKeyBridge";
 
 // ──────────────── Performance Optimizations ────────────────
 
@@ -1997,6 +1998,31 @@ export async function isModelAllowedForKeyInfo(
 }
 
 /**
+ * Whether the key's groups admit a model, apart from the key's own lists. A key whose groups
+ * carry no model rule passes. Any evaluation failure denies.
+ */
+export async function isModelAllowedByKeyGroups(
+  keyId: string | null | undefined,
+  modelId: string | null | undefined,
+  resolvedModelId?: string | null
+): Promise<boolean> {
+  if (!keyId) return true;
+  const target = modelId ? stripNoThinkingAlias(modelId) : null;
+  if (!target) return false;
+  try {
+    if (!keyHasGroupModelRules(keyId)) return true;
+    const { allowed } = await evaluateModelAccess(
+      { id: keyId, modelAccessMode: "all" },
+      { modelId: target, resolvedModelId },
+      MODEL_ACCESS_LOOKUPS
+    );
+    return allowed;
+  } catch {
+    return false;
+  }
+}
+
+/**
  * Check if a model is allowed for a given API key
  * @param {string} key - The API key
  * @param {string} modelId - The model ID to check
@@ -2085,3 +2111,5 @@ export function resetApiKeyState() {
 }
 
 registerDbStateResetter(resetApiKeyState);
+
+registerRequiredApiKeyMetadataFn((apiKey, apiKeyId) => getRequiredApiKeyMetadata(apiKey, apiKeyId));

@@ -139,6 +139,8 @@ export default function ModalityBridgeVisionTab() {
     >
       <div className="space-y-4">
         <Toggle
+          side="right"
+          className="w-full"
           checked={settings.modalityBridgeVisionEnabled}
           onChange={(checked) => void update({ modalityBridgeVisionEnabled: checked })}
           label={t("visionBridgeEnabledLabel")}
@@ -146,6 +148,8 @@ export default function ModalityBridgeVisionTab() {
         />
 
         <Toggle
+          side="right"
+          className="w-full"
           checked={settings.visionBridgeRerouteTextOnly}
           onChange={(checked) => void update({ visionBridgeRerouteTextOnly: checked })}
           label={t("visionBridgeRerouteTextOnlyLabel")}
@@ -195,6 +199,8 @@ export default function ModalityBridgeVisionTab() {
         />
 
         <Toggle
+          side="right"
+          className="w-full"
           checked={settings.modalityBridgeVisionTaskAware}
           onChange={(checked) => void update({ modalityBridgeVisionTaskAware: checked })}
           label={t("modalityBridgeTaskAware")}
@@ -266,6 +272,8 @@ export default function ModalityBridgeVisionTab() {
             />
             <div className="md:col-span-2">
               <Toggle
+                side="right"
+                className="w-full"
                 checked={settings.modalityBridgeCacheEnabled}
                 onChange={(checked) => void update({ modalityBridgeCacheEnabled: checked })}
                 label={t("modalityBridgeCacheEnabled")}

@@ -1,1 +1,0 @@
-- **fix(mcp):** A new `GET /api/mcp/stream` subscription answers at once instead of after 15 seconds, so MCP clients that wait for the headers no longer stall on start.

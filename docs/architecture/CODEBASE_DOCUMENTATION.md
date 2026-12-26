@@ -350,12 +350,12 @@ Domain modules (each owns one or more tables): `apiKeys.ts`, `backup.ts`,
 `syncTokens.ts`, `tierConfig.ts`, `upstreamProxy.ts`, `versionManager.ts`,
 `webhooks.ts`.
 
-`migrations/` holds 168 versioned `.sql` files (idempotent, transactional) and is
+`migrations/` holds 281 versioned `.sql` files (idempotent, transactional) and is
 executed by `migrationRunner.ts` at boot.
 
-Tables created across the migrations (123 total):
+Some of the tables the migrations create:
 
-`a`, `account_key_limits`, `api_keys`, `batches`, `call_logs`,
+`account_key_limits`, `api_keys`, `batches`, `call_logs`,
 `combo_adaptation_state`, `combos`, `command_code_auth_sessions`,
 `compression_analytics`, `compression_cache_stats`,
 `compression_combo_assignments`, `compression_combos`, `context_handoffs`,
@@ -667,14 +667,14 @@ Two binaries are exposed in `package.json` → `bin`:
 
 Common commands:
 
-| Command                                                  | What it runs                                                     |
-| -------------------------------------------------------- | ---------------------------------------------------------------- |
-| `npm run test:unit`                                      | All `tests/unit/*.test.ts` via Node test runner (concurrency 10) |
-| `npm run test:vitest`                                    | Vitest suite (MCP, autoCombo, cache)                             |
-| `npm run test:e2e`                                       | Playwright UI suite                                              |
-| `npm run test:protocols:e2e`                             | MCP + A2A protocol e2e                                           |
-| `npm run test:coverage`                                  | Coverage gate (≥60% lines/statements/functions/branches)         |
-| `node --import tsx/esm --test tests/unit/<file>.test.ts` | Single file run                                                  |
+| Command                                                                                                                                       | What it runs                                                     |
+| --------------------------------------------------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------- |
+| `npm run test:unit`                                                                                                                           | All `tests/unit/*.test.ts` via Node test runner (concurrency 10) |
+| `npm run test:vitest`                                                                                                                         | Vitest suite (MCP, autoCombo, cache)                             |
+| `npm run test:e2e`                                                                                                                            | Playwright UI suite                                              |
+| `npm run test:protocols:e2e`                                                                                                                  | MCP + A2A protocol e2e                                           |
+| `npm run test:coverage`                                                                                                                       | Coverage gate (≥60% lines/statements/functions/branches)         |
+| `node --import tsx/esm --import ./open-sse/utils/setupPolyfill.ts --import ./tests/_setup/isolateDataDir.ts --test tests/unit/<file>.test.ts` | Single file run                                                  |
 
 ---
 

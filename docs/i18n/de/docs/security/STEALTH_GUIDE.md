@@ -123,9 +123,9 @@ Angewendet auf: `system` Blöcke, alle `messages[].content` und `tools[].descrip
 
 Für Anthropic Relays von Drittanbietern, die nur Datenverkehr mit „echtem Claude -Code“ akzeptieren:
 
-- `CLAUDE_CODE_COMPATIBLE_USER_AGENT = "claude-cli/2.1.280 (external, sdk-cli)"`
-- `CLAUDE_CODE_COMPATIBLE_STAINLESS_PACKAGE_VERSION = "0.112.1"`
-- `CLAUDE_CODE_COMPATIBLE_STAINLESS_RUNTIME_VERSION = "v26.3.0"`
+- `CLAUDE_CODE_COMPATIBLE_USER_AGENT = "claude-cli/2.1.347 (external, sdk-cli)"`
+- `CLAUDE_CODE_COMPATIBLE_STAINLESS_PACKAGE_VERSION = "0.128.0"`
+- `CLAUDE_CODE_COMPATIBLE_STAINLESS_RUNTIME_VERSION = "v26.12.1"`
 - standardmäßig `anthropic-beta = "claude-code-20250219,interleaved-thinking-2025-05-14,effort-2025-11-24"`
 - Der verbindungsspezifische Schalter „Redact-Thinking Beta aktivieren“ fügt `redact-thinking-2026-02-12` hinzu, wenn ein CC kompatibler Upstream speziell redigierte Thinking-Streams erfordert
 - Der verbindungsspezifische Schalter „Zusammengefasste Thinking-Anzeige aktivieren“ speichert `providerSpecificData.requestDefaults.summarizeThinking` und fügt `display: "summarized"` zu CC hinzu. Kompatible Thinking-Anfragen, die noch keinen Anzeigemodus festgelegt haben
@@ -150,7 +150,7 @@ Entfernt rostfreie SDK -Markierungen (`x-stainless-lang`, `x-stainless-package-v
 
 ### ⚠️ Risiko: `ANTIGRAVITY_CREDITS=always` (Kontosperr-Hotspot)
 
-`ANTIGRAVITY_CREDITS=always` -Routen (von `open-sse/executors/antigravity.ts` verbraucht).** jeder** Beantragen Sie über Antigravity AI Credit Overages (bezahlte Google Credits), anstatt die Dinge durch die Free-Tier-Quote von Google blockieren zu lassen. Dies ist als Funktion dokumentiert, aber es ist so** der am häufigsten gemeldete Verstoß gegen die Nutzungsbedingungen, den wir sehen** Mehrere — -Ultra-Konten Google wurden mit `403 / "service disabled for ToS violation" / insufficient_quota` gesperrt, nachdem sie einige Stunden lang mit `=always` ausgeführt wurden.
+`ANTIGRAVITY_CREDITS=always` -Routen (von `open-sse/executors/antigravity.ts` verbraucht).** jeder** Fordern Sie über Antigravity AI Credit Overages (bezahlte Google Credits) an, anstatt die Dinge durch die Free-Tier-Quote von Google blockieren zu lassen. Dies ist als Funktion dokumentiert, aber es ist so** der am häufigsten gemeldete Verstoß gegen die Nutzungsbedingungen, den wir sehen** Mehrere — -Ultra-Konten Google wurden mit `403 / "service disabled for ToS violation" / insufficient_quota` gesperrt, nachdem sie einige Stunden lang mit `=always` ausgeführt wurden.
 
 Die Upstream-Durchsetzung ist aktiviert**Google Seite** , nichts, was OmniRoute verhindern kann. Der Name der Env-Variable und die vorhandenen Dokumente lassen es wie einen sicheren Knopf zum Umdrehen klingen; das ist es nicht.
 
@@ -188,7 +188,7 @@ Beide Anbieter authentifizieren sich mit der Antigravity Produkt OAuth Sitzung, 
 | `gemini`    | Gemini (Google AI Studio) | Gemini API Schlüssel von Google AI Studio (kostenloses Kontingent verfügbar)       |
 | `vertex`    | Scheitelpunkt AI          | Dienstkonto JSON, OAuth -Zugriffstoken oder Vertex Express API -Schlüssel (Gemini) |
 
-Diese Anbieter verwenden für API Zugriff im Gegensatz zur Antigravity -Produktsitzung Anmeldeinformationen, die von Google ausgegeben werden. Sie sorgen nicht dafür, dass jede Nutzung konform ist, und beseitigen auch nicht das Risiko einer Durchsetzung: Für jede Anwendung gelten eigene Bedingungen, die der Betreiber bei der Bereitstellung überprüfen muss. Beispielsweise erlauben die [zusätzlichen Nutzungsbedingungen von Gemini API](https://ai.google.dev/gemini-api/terms) nur kostenpflichtige Dienste, wenn API Clients Benutzern im Europäischen Wirtschaftsraum, in der Schweiz oder im Vereinigten Königreich zur Verfügung gestellt werden, und an unbezahlte Dienste gesendete Inhalte können zur Verbesserung der Produkte von Google verwendet werden. Vertex AI fällt stattdessen unter die Google -Cloud-Bedingungen ( [dienstspezifische Bedingungen](https://cloud.google.com/terms/service-terms) ). Preise und Kontingente richten sich nach den API Bedingungen und nicht nach einem Antigravity Abonnement.
+Im Gegensatz zur Antigravity -Produktsitzung verwenden diese Anbieter für den API Zugriff Anmeldeinformationen, die Google ausgegeben werden. Sie sorgen nicht dafür, dass jede Nutzung konform ist, und beseitigen auch nicht das Risiko einer Durchsetzung: Für jede Anwendung gelten eigene Bedingungen, die der Betreiber bei der Bereitstellung überprüfen muss. Beispielsweise erlauben die [zusätzlichen Nutzungsbedingungen von Gemini API](https://ai.google.dev/gemini-api/terms) nur kostenpflichtige Dienste, wenn API Clients Benutzern im Europäischen Wirtschaftsraum, in der Schweiz oder im Vereinigten Königreich zur Verfügung gestellt werden, und an unbezahlte Dienste gesendete Inhalte können zur Verbesserung der Produkte von Google verwendet werden. Für Vertex AI gelten stattdessen die Google -Cloud-Bedingungen ( [dienstspezifische Bedingungen](https://cloud.google.com/terms/service-terms) ). Preise und Kontingente richten sich nach den API Bedingungen und nicht nach einem Antigravity Abonnement.
 
 Betreiber, die die oben beschriebenen Antigravity -Sperrungen vermeiden möchten, sollten Gemini Verkehr über einen dieser Anbieter statt über `antigravity` / `agy` leiten, nachdem sie überprüft haben, dass ihre Verwendung den Bedingungen des Anbieters entspricht.
 
@@ -197,6 +197,30 @@ Berührungspunkte:
 - `open-sse/executors/antigravity.ts` — liest `process.env.ANTIGRAVITY_CREDITS`
 - `src/lib/oauth/providers/antigravity.ts` — -Anmeldeinformationen Sanitär
 - Ursprünglicher Vorfallbericht: Diskussion [#1183](https://github.com/cheaper-inference/OmniRoute/discussions/1183)
+
+### Optionaler Go TLS Sidecar für das `cli` -Profil
+
+Das `ANTIGRAVITY_GO_TLS_TRANSPORT_ENABLED` Feature-Flag (Standard `false`) sendet die ausgehenden HTTP -Anfragen des `cli` Clientprofils der `antigravity` und `agy` Anbieter über einen kleinen Go-Helper, sodass der TLS Handshake und das HTTP/1.1 Framing aus der Standardbibliothek von Go stammen, wie dies auch für Antigravity CLI selbst der Fall ist. Andere Kundenprofile und andere Anbieter verwenden es nie. Es wurde in #21477 als Opt-in-Transport ausgeliefert (Support-Bewertung: #22565) und ändert nichts an den oben genannten Kontorisikohinweisen.
+
+**Unterstützte Umgebungen**
+
+- Der Helfer ist eine separate Binärdatei, die aus `open-sse/native/antigravity-go-tls/` mit Go 1.22 oder neuer erstellt wurde, für die Plattform des Build-Hosts, wenn es sich dabei um Linux, macOS oder Windows auf x64 oder arm64 handelt. `npm run build` erstellt es, wenn sich `go` auf dem PATH befindet, und kopiert es in das eigenständige Bundle. Ohne Go protokolliert der Build `Antigravity Go TLS sidecar skipped` und geht weiter. Bei einem Quell-Checkout baut `npm run build:native:antigravity-go-tls` es an Ort und Stelle auf.
+- Beim Start sucht OmniRoute im App-Stammverzeichnis nach `open-sse/native/antigravity-go-tls/build/antigravity-go-tls` (`antigravity-go-tls.exe` auf Windows): dem in `next.config.mjs` festgelegten Projektstammverzeichnis oder dem Verzeichnis von `server.js` im Standalone-Build.
+- Aus dem Repository `Dockerfile` erstellte Images enthalten das Hilfsprogramm nicht, da die Build-Phase über keine Go-Toolchain verfügt. Dort hat die Flagge keine Wirkung.
+
+**Bekannte Einschränkungen**
+
+- Der Helfer startet nur, wenn der Server startet, daher ist zum Aktivieren des Flags ein Neustart erforderlich.
+- Wenn die Binärdatei fehlt, sich nicht innerhalb von 5 Sekunden als bereit meldet oder später beendet wird, verwenden Anfragen den Standard `fetch` Pfad. OmniRoute startet den Helfer erst neu, wenn der Server neu gestartet wird.
+- Eine Anfrage verwendet auch den Standard `fetch` Pfad, wenn sie einen Relay-Proxy oder einen Proxy durchläuft, dessen Schema nicht `http`, `https`, `socks5` oder `socks5h` ist, wenn ihr Hauptteil ein Stream oder `FormData` ist oder wenn sie einen benutzerdefinierten Dispatcher oder DNS Pinning benötigt.
+- Eine Anfrage greift auf den Standard `fetch` Pfad zurück, wenn sie den Helfer nie erreicht hat oder wenn der Helfer einen Fehler meldet, der anzeigt, dass nichts upstream gesendet wurde: Verbindung abgelehnt, Host nicht gefunden, ein abgelehntes TLS Zertifikat, eine unbrauchbare Proxy-Einstellung oder Anforderungsmetadaten, die er nicht lesen kann. Eine Anfrage, die der Anrufer abgebrochen hat, ein Ziel, das vom Outbound Guard blockiert wurde, und eine Umleitung, die die Anfrage nicht zulässt, schlagen stattdessen fehl. Nach jedem anderen Fehler, einschließlich Zeitüberschreitungen, werden nur `GET`, `HEAD` und `OPTIONS` -Anfragen erneut versucht. Jede andere Anfrage, beispielsweise eine Chat- `POST` Anfrage, schlägt fehl und wird nicht zweimal gesendet.
+- Der Helfer überwacht nur `127.0.0.1`, einen Port, den OS zuweist, und akzeptiert nur Anfragen, die das Token enthalten, das OmniRoute ihm beim Start übergibt.
+
+Berührungspunkte:
+
+- `open-sse/utils/antigravityGoFetch.ts` — welche Anfragen den Helfer und die Fallback-Regeln verwenden
+- `open-sse/utils/antigravityGoTlsStartup.ts` — binäre Suche und Start
+- `scripts/build/build-antigravity-go-tls.mjs` — der optionale Build
 
 ---
 
@@ -269,14 +293,16 @@ Alle MITM-Endpunkte erfordern eine Verwaltungs-Authentifizierung (`requireCliToo
 
 | Variable            | Standard                                      |
 | ------------------- | --------------------------------------------- |
-| `CLAUDE_USER_AGENT` | `claude-cli/2.1.280 (external, cli)`          |
-| `CODEX_USER_AGENT`  | `codex-cli/0.155.0 (Windows 10.0.26200; x64)` |
-| `GITHUB_USER_AGENT` | `GitHubCopilotChat/0.54.0`                    |
-| `KIRO_USER_AGENT`   | `AWS-SDK-JS/3.0.0 kiro-ide/1.0.0`             |
+| `CLAUDE_USER_AGENT` | `claude-cli/2.1.347 (external, cli)`          |
+| `CODEX_USER_AGENT`  | `codex-cli/0.177.4 (Windows 10.0.26200; x64)` |
+| `GITHUB_USER_AGENT` | `GitHubCopilotChat/1.0.126`                   |
+| `KIRO_USER_AGENT`   | _(unscharf; siehe Hinweis unten)_             |
 | `QODER_USER_AGENT`  | `Qoder-Cli`                                   |
-| `CURSOR_USER_AGENT` | `Cursor/3.4`                                  |
+| `CURSOR_USER_AGENT` | `Cursor/3.34.23`                              |
 
 Wird von `open-sse/executors/base.ts::buildHeaders()` über eine dynamische Suche genutzt.** Erhöhen Sie diese, wenn Anbieter neue CLI Versionen veröffentlichen** Veraltete — UA -Strings werden zunehmend als veraltete Clients abgelehnt.
+
+Kiro erstellt seine Identität in `open-sse/shared/kiroIdentity.ts` (`KiroIDE-<version>-<machineId>`, der machineId ein Hash der Kontokennung) und wendet `KIRO_USER_AGENT` in `open-sse/executors/kiro.ts` nur an, wenn es eine Kiro IDE Version benennt, die neuer als der Pin ist. Um einem Kiro Versions-Bodenstoß zu folgen, setzen Sie stattdessen `KIRO_IDE_VERSION`.
 
 ## Umschalter für den CLI-Kompatibilitätsmodus (`.env.example` Abschnitt 13)
 

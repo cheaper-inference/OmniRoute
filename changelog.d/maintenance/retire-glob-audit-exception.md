@@ -1,1 +1,0 @@
-- **chore(quality):** retire the dev-only `glob-below-14-electron-packaging` audit exception: GHSA-c6wh-w8c3-cv3g now covers only glob 14.0.0 to 14.0.5, so the glob 7.2.3 copy in the Electron packaging tree is no longer affected ([#22142](https://github.com/cheaper-inference/OmniRoute/issues/22142))

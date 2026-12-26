@@ -21,43 +21,43 @@ OmniRoute యొక్క ప్రస్తుత డిప్లాయ్మ�
 
 ఇక్కడి రెండు ప్రొఫైల్లు **SQLite పరిమితిని చేరుకునే డిప్లాయ్మెంట్ల కోసం scale-out ఎంపికలు** — మైగ్రేషన్లు కావు. రెండూ డిఫాల్ట్గా నిలిపివేయబడి ఉంటాయి.
 
-## రెండు ప్రొఫైల్లు
+## రెండు ప్రొఫైల్స్
 
-### `memory` — Qdrant వెక్టర్ మెమరీ Sidecar
+### `memory` — Qdrant వెక్టర్ మెమరీ సైడ్కార్
 
-**ఎప్పుడు ప్రారంభించాలి:**
+**ఎప్పుడు తిప్పాలి:**
 
-- ఒక్కో డిప్లాయ్మెంట్కు > 1M embeddings ఉన్నప్పుడు (పెద్ద స్థాయిలో sqlite-vec నెమ్మదించడం ప్రారంభిస్తుంది).
-- `omniroute-1/2/3` అంతటా భాగస్వామ్య వెక్టర్ స్థితి అవసరమైన multi-replica డిప్లాయ్మెంట్.
-- మీకు ఇప్పటికే బాహ్య Qdrant క్లస్టర్ ఉంటే (Qdrant Cloud, on-prem).
+- ప్రతి విస్తరణకు> 1M ఎంబెడ్డింగ్లు (sqlite-vec స్కేల్లో నెమ్మదించడం ప్రారంభిస్తుంది).
+- `omniroute-1/2/3` అంతటా భాగస్వామ్య వెక్టర్ స్థితి అవసరమయ్యే బహుళ-ప్రతిరూప విస్తరణ.
+- మీరు ఇప్పటికే బాహ్య Qdrant క్లస్టర్ని కలిగి ఉన్నారు (Qdrant క్లౌడ్, ఆన్-ప్రేమ్).
 
-**ఇది జోడించేవి:**
+**ఇది ఏమి జోడిస్తుంది:**
 
-| సర్వీస్  | ఇమేజ్                   | పోర్ట్లు    | గమనికలు                                                |
-| -------- | ----------------------- | ----------- | ------------------------------------------------------ |
-| `qdrant` | `qdrant/qdrant:v1.12.4` | `6333` HTTP | HNSW ఇండెక్స్; నిరంతర వాల్యూమ్ `omniroute_qdrant_data` |
+| సేవ      | చిత్రం                  | ఓడరేవులు    | గమనికలు                                             |
+| -------- | ----------------------- | ----------- | --------------------------------------------------- |
+| `qdrant` | `qdrant/qdrant:v1.17.1` | `6333` HTTP | HNSW సూచిక; నిరంతర వాల్యూమ్ `omniroute_qdrant_data` |
 
-**యాక్టివేషన్:** Settings UIలో `qdrantEnabled = true`గా మార్చండి **లేదా** `QDRANT_HOST=qdrant` env సెట్ చేయండి. ప్రాధాన్యత నియమాల కోసం [`src/lib/memory/qdrant.ts:60`](../../src/lib/memory/qdrant.ts) చూడండి (settings పట్టిక → env var → డిఫాల్ట్).
+**యాక్టివేషన్:** సెట్టింగ్ల UI లో `qdrantEnabled = true` తిప్పండి** లేదా** సెట్ `QDRANT_HOST=qdrant` env. ప్రాధాన్యత నియమాల కోసం [`src/lib/memory/qdrant.ts:60`](../../src/lib/memory/qdrant.ts) చూడండి (సెట్టింగ్ల పట్టిక → env var → డిఫాల్ట్).
 
-**Env vars:** `QDRANT_HOST`, `QDRANT_PORT`, `QDRANT_API_KEY`, `QDRANT_COLLECTION`, `QDRANT_VECTOR_SIZE`, `QDRANT_HNSW_EF_CONSTRUCT` (`.env.example`లోని 1672-1683 పంక్తులను చూడండి).
+**ఎన్వి వర్స్:** `QDRANT_HOST`, `QDRANT_PORT`, `QDRANT_API_KEY`, `QDRANT_COLLECTION`, `QDRANT_VECTOR_SIZE`, `QDRANT_HNSW_EF_CONSTRUCT` ( `.env.example` లైన్లు 1672-1683 చూడండి).
 
-### `bifrost` — Bifrost Tier-1 Router Sidecar
+### `bifrost` — Bifrost Tier-1 రూటర్ సైడ్కార్
 
-**ఎప్పుడు ప్రారంభించాలి:**
+**ఎప్పుడు తిప్పాలి:**
 
-- మీరు ≥3 `omniroute` రెప్లికాలను నడుపుతూ, provider rotationను ఒకే Go ప్రాసెస్లో కేంద్రీకరించాలనుకున్నప్పుడు.
-- అన్ని రెప్లికాల నుంచి upstream-provider అభ్యర్థనల కోసం ఒకే audit/logging వేదిక కావాలనుకున్నప్పుడు.
-- OmniRoute రెప్లికాలతో సంబంధం లేకుండా Tier-1 routing లేయర్ను అడ్డంగా స్కేల్ చేయాలనుకున్నప్పుడు.
+- మీరు ≥ 3 `omniroute` ప్రతిరూపాలను అమలు చేస్తారు మరియు ఒకే గో ప్రాసెస్లో ప్రొవైడర్ రొటేషన్ కేంద్రీకృతం కావాలి.
+- మీరు అన్ని ప్రతిరూపాలలో అప్స్ట్రీమ్ ప్రొవైడర్ అభ్యర్థనల కోసం ఒకే audit/logging ఉపరితలం కావాలి.
+- మీరు OmniRoute ప్రతిరూపాల నుండి స్వతంత్రంగా Tier-1 రూటింగ్ లేయర్ యొక్క క్షితిజ సమాంతర స్కేలింగ్ కావాలి.
 
-**ఇది జోడించేవి:**
+**ఇది ఏమి జోడిస్తుంది:**
 
-| సర్వీస్   | ఇమేజ్                             | పోర్ట్లు | గమనికలు                                                                |
+| సేవ       | చిత్రం                            | ఓడరేవులు | గమనికలు                                                                |
 | --------- | --------------------------------- | -------- | ---------------------------------------------------------------------- |
-| `bifrost` | `ghcr.io/maximhq/bifrost:v1.6.11` | `8080`   | Go-ఆధారిత Tier-1 router; నిరంతర logs వాల్యూమ్ `omniroute_bifrost_logs` |
+| `bifrost` | `ghcr.io/maximhq/bifrost:v1.6.11` | `8080`   | గో-ఆధారిత Tier-1 రూటర్; నిరంతర లాగ్ల వాల్యూమ్ `omniroute_bifrost_logs` |
 
-**యాక్టివేషన్:** `.env.example`లో `BIFROST_BASE_URL=http://bifrost:8080`ని సెట్ చేయండి. [`src/app/api/v1/relay/chat/completions/bifrost/route.ts`](../../src/app/api/v1/relay/chat/completions/bifrost/route.ts)లోని ప్రస్తుత sidecar proxy route (PR #4381లో జోడించబడింది) దీన్ని స్వయంచాలకంగా ఉపయోగిస్తుంది.
+**యాక్టివేషన్:** `.env.example` లో `BIFROST_BASE_URL=http://bifrost:8080` సెట్ చేయండి. [`src/app/api/v1/relay/chat/completions/bifrost/route.ts`](../../src/app/api/v1/relay/chat/completions/bifrost/route.ts) వద్ద ఇప్పటికే ఉన్న సైడ్కార్ ప్రాక్సీ మార్గం ( PR #4381 లో జోడించబడింది) ఇది స్వయంచాలకంగా తీయబడుతుంది.
 
-**Env vars:** `BIFROST_BASE_URL`, `BIFROST_API_KEY`, `BIFROST_STREAMING_ENABLED`, `BIFROST_TIMEOUT_MS` (`.env.example`లోని 1685-1695 పంక్తులను చూడండి).
+**ఎన్వి వర్స్:** `BIFROST_BASE_URL`, `BIFROST_API_KEY`, `BIFROST_STREAMING_ENABLED`, `BIFROST_TIMEOUT_MS` ( `.env.example` లైన్లు 1685-1695 చూడండి).
 
 ## ఈ PR స్పష్టంగా చేయనివి
 

@@ -121,7 +121,13 @@ Setați `"geminiSanitization": false` pentru a dezactiva această funcționalita
 | Catalog `freeOnly` scurt sau gol                | Niciun simbol de gestionare sau un jeton refuzat — a citit linia rezumat de reîmprospătare (număr `unmatched-free` ) în jurnalul gazdei |
 | O sesiune fixată pe `opencode-<id>/...`         | Pluginul v1 a publicat `opencode-<id>`; v2 publică `<id>` bare, așa că reselectați modelul sub `<id>/...`                               |
 
-Variabilele de mediu trebuie să ajungă la procesul serverului opencode: atunci când gazda rulează ca un serviciu, shell-ul care rulează `opencode models` și mediul serverului sunt diferite, deci exportați cheia acolo unde o citește serverul.
+Variabilele de mediu trebuie să ajungă la procesul serverului opencode: atunci când gazda rulează ca serviciu, shell-ul care rulează `opencode models` și mediul serverului sunt diferite, deci exportați cheia acolo unde o citește serverul.
+
+### atașamente PDF pe modelele Codex OAuth
+
+OpenCode v2 utilizează modalitățile de introducere anunțate de gateway-ul dvs. OmniRoute. O conexiune directă OpenAI are propriul catalog, astfel încât același nume de model poate prezenta capacități diferite. Prefixul `cx/` selectează furnizorul OmniRouteCodex al OAuth, nu OpenAI API direct.
+
+Dacă o intrare `cx/` din `GET /v1/models` al gateway-ului dvs. listează numai `text` și `image` în `input_modalities`, pluginul nu face publicitate introducerii PDF pentru acea intrare. Un semnalizator de atașament de imagine nu implică suport PDF. Dacă gateway-ul listează deja `pdf`, dar OpenCode nu, permiteți pluginului să-și reîmprospăteze catalogul din cache și apoi reporniți OpenCode dacă selectorul este încă învechit. O modificare a modalităților de introducere poate actualiza catalogul stocat în cache fără a declanșa o reîncărcare în gazda care rulează. Dacă gateway-ul nu listează `pdf`, nici o reîmprospătare, nici o repornire nu îl vor adăuga. Utilizați o rută care face publicitate în mod explicit la intrarea PDF atunci când aveți nevoie de atașamente PDF.
 
 ## Consultați și
 

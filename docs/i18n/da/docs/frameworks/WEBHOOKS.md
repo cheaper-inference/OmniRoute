@@ -23,12 +23,36 @@ Afsenderen signerer hver levering med HMAC-SHA256, prøver igen på forbigående
 | `proxy.pool.exhausted`    | Hvert medlem af en proxy-pulje-omfang er afsat                                                                |
 | `provider.reset_redeemed` | Auto-anvend bankerede nulstillinger indløste en nulstillingskredit eller Claude ugentlige sessionsnulstilling |
 | `provider.exhausted`      | Hver konto hos en udbyder afkøles (højst én gang pr. udbyder hvert 10. minut)                                 |
+| `connection.auth_failed`  | En konto mislykkedes med godkendelse eller skal godkendes igen (kræver eksplicit abonnement)                  |
 | `token.refresh_failed`    | En OAuth token-opdatering mislykkes for en udbyderforbindelse (eksplicit abonnement påkrævet)                 |
 | `test.ping`               | Syntetisk hændelse brugt af testendepunktet                                                                   |
 
 Abonnementer accepterer `"*"` til standardbegivenheder. Tilføj `"token.refresh_failed"` eksplicit for at modtage OAuth -opdateringsadvarsler, herunder når du abonnerer med `"*"`. Opdateringsadvarsler bærer udbyderen, forbindelsen ID og fast `refresh_failed` klassifikation. Legitimationsoplysninger og upstream-fejldetaljer er udelukket.
 
 > Bemærk: afsenderen API er tilsluttet, men produktionsopkaldssteder for nogle af ikke-`test.ping` -begivenhederne lander stadig. Tjek `grep dispatchEvent` for at se, hvilke stier der i øjeblikket kalder afsenderen i din udgivelse.
+
+### `connection.auth_failed`
+
+Navngiver den ene konto (forbindelse) for en udbyderpulje, der mislykkedes med godkendelse, så en operatør lærer om et tilbagekaldt login, mens routeren bliver ved med at betjene klienter fra de andre konti. To kilder sender det:
+
+- `stage: "request"`: en live-anmodning fik en 401/403 -godkendelsesdom for denne konto, og routeren gik videre. Højst én gang pr. konto hvert 10. minut. En anmodning, hvis token blev opdateret i tide, og hvis genforsøg lykkedes, sender intet.
+- `needsReauth: true`: Kontoens status blev flyttet til `expired` (et afvist opdateringstoken, et manglende opdateringstoken, et tilbagekaldt login). Sendt én gang pr. episode, aldrig deduperet; `stage` er `"request"` når en direkte anmodning parkerede kontoen og `"refresh"` til baggrundsopdateringer og sundhedstjek. En pensioneret udbyder indberettes ikke.
+
+```json
+{
+  "provider": "codex",
+  "connectionId": "conn-a",
+  "account": "ali*******@*******com",
+  "stage": "refresh",
+  "status": null,
+  "code": "refresh_token_reused",
+  "needsReauth": true
+}
+```
+
+`account` er forbindelsens visningsnavn eller dens maskerede e-mail. `code` er en kort maskinkode (en opstrøms fejlkode eller OmniRoute's fejlklasse); fritekst udgår. Nyttelasten bærer aldrig tokens, opdateringstokens eller opstrøms responslegemer.
+
+Ligesom `token.refresh_failed` er denne begivenhed ikke dækket af et `*` abonnement: en webhook modtager den kun, når dens begivenhedsliste navngiver `connection.auth_failed`.
 
 ## Arkitektur
 
@@ -41,7 +65,7 @@ Caller (handler, service, monitor)
     -> schedule retry or record final result and update failure count
 ```
 
-Arbejderen starter med Node.js serveren og genoptager ventende leverancer efter genstart. Hver levering i kø bærer den samme `X-Webhook-Id` ved alle forsøg. En genstart, efter at modtageren har accepteret anmodningen, og før SQLite registrerer resultatet, kan forårsage en duplikat. Modtagere kan bruge ID til at deduplikere.
+Arbejderen starter med Node.js serveren og genoptager afventende leveringer efter genstart. Hver levering i kø bærer den samme `X-Webhook-Id` ved alle forsøg. En genstart, efter at modtageren har accepteret anmodningen, og før SQLite registrerer resultatet, kan forårsage en duplikat. Modtagere kan bruge ID til at deduplikere.
 
 ## HMAC-signering
 

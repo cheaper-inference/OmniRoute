@@ -125,57 +125,44 @@ Ovi brojevi su specifični za mašinu i relativni — nisu garancija za produkci
 Vrijednost v1 "~0.2 µs" bila je agregatna procjena; ova metodologija odvaja
 osnovu bodovanja od troška dispečiranja događaja.
 
-## 3. Signal kvaliteta (stanje provajdera vođeno povratnim informacijama)
+## 3. Kvalitetni signal (stanje dobavljača vođeno povratnim informacijama)
 
-Datoteke: `open-sse/services/routing/quality.ts`
+Fajlovi: `open-sse/services/routing/quality.ts`
 
-v2 razdvaja **operativni** od **semantičkog** kvaliteta:
+v2 se odvaja** operativni** od** semantički** kvaliteta:
 
-- **Operativni** — izveden iz hot path-a rutiranja (HTTP 4xx/5xx, prekidi veze,
-  429, malformisani odgovori, prekidi strimovanja, `finish_reason=length`,
-  uspjesi sa nultim izlazom, EWMA latencije/TTFT). 200 se NE tretira kao
-  semantički kvalitet.
-- **Semantički** — stvarna vrijednost generisanog izlaza. SAMO ga proizvodi
-  evaluator putem `setSemanticQuality()`. On je `null` dok ga neko ne obezbijedi
-  i nikada ne curi u operativni rezultat.
+- **Operativni** — izvedena iz vruće staze rutiranja (HTTP 4xx/5xx, neuspjesi veze, 429s, deformirani odgovori, prekidi toka, `finish_reason=length`, uspjesi bez izlaza, latency/TTFT EWMA). 200 je NOT tretiran kao semantička kvaliteta.
+- **Semantički** — stvarnu vrijednost generiranog izlaza. ONLY ikada proizveden od strane evaluatora preko `setSemanticQuality()`. To je `null` dok ga netko ne pruži i nikada ne procuri u operativni rezultat.
 
-Stanje po (provajderu, modelu) (EWMA + ograničeni brojači):
+Per-(pružatelj, model) stanje (EWMA + ograničeni brojači):
 
-- `successEwma` — EWMA (α=0.2) uspjeha ishoda.
-- `latencyEwma` / `ttftEwma` — EWMA latencije (α=0.1).
+- `successEwma` — EWMA (α = 0,2) uspjeha ishoda.
+- `latencyEwma` / `ttftEwma` — EWMA latencije (α = 0,1).
 - `samples`, `anomalies`, `rateLimited`, `semantic`, `semanticConfidence`.
-- `recencyMs` — koliko nedavno je model posljednji put primijećen.
+- `recencyMs` — koliko je nedavno model posljednji put promatran.
 
-### Povjerenje / svjesnost o uzorcima
+### Samopouzdanje/uzorak svijesti
 
-`confidence = clamp01(samples / 50)`, a rezultat koji se vraća bodovatelju se
-miješa prema neutralnoj sredini:
+`confidence = clamp01(samples / 50)`, a rezultat vraćen zapisničaru se miješa prema neutralnoj sredini:
 
 ```
 score = 0.5 + confidence * (operational - 0.5)
 ```
 
-Posljedice (potvrđene testovima):
+Posljedice (provjerene testovima):
 
-- Hladan provajder (0 uzoraka) dobija ocjenu **0.5** — nije nepravedno kažnjen,
-  ali nije u stanju da dominira nad provajderom sa hiljadama čvrstih zapažanja.
-- Provajder sa 7 sretnih uspjeha se povlači ka 0.5 (nikada ne dominira iz
-  optimistične inicijalizacije).
-- Provajder sa 50+ uzoraka konvergira ka svom pravom operativnom rezultatu.
-- Degradacija i oporavak su postepeni (EWMA), i jedan izolovani neuspjeh ne
-  uništava zdravog provajdera.
+- Hladni dobavljač (0 uzoraka) daje rezultate** 0.5** — nije nepravedno kažnjen, ali ne može da dominira nad provajderom sa hiljadama čvrstih zapažanja.
+- Provajder sa 7 srećnih uspeha se povlači prema 0,5 (nikada ne dominira od optimistične inicijalizacije).
+- Provajder sa 50 + uzoraka konvergira sa svojim pravim operativnim rezultatom.
+- Degradacija i oporavak su postepeni (EWMA), a jedan izolirani kvar ne uništava zdravog provajdera.
 
-`ProviderQuality` izlaže `{ operational, semantic, confidence, samples, anomalies,
-rateLimited, successEwma, latencyEwmaMs, ttftEwmaMs, recencyMs }`.
+`ProviderQuality` razotkriva `{ operational, semantic, confidence, samples, anomalies, rateLimited, successEwma, latencyEwmaMs, ttftEwmaMs, recencyMs }`.
 
-Ovo hrani auto-combo bodovatelja kao faktor bodovanja kvaliteta:
+Ovo hrani automatskog kombinovanog zapisivača kao `quality` faktor bodovanja:
 
-- `ScoringFactors.quality` / `ScoringWeights.quality` u
-  `open-sse/services/autoCombo/scoring.ts`.
-- `DEFAULT_WEIGHTS`: `health` 0.1905 → 0.1605, `quality` 0.03. Suma ostaje 1.0.
-- `buildAutoCandidates` popunjava `candidate.quality` iz trackera; kandidati bez
-  podataka podrazumijevano dobijaju neutralnih **0.5** (hladan kandidat nije ni
-  pojačan ni kažnjen).
+- `ScoringFactors.quality` / `ScoringWeights.quality` u `open-sse/services/autoCombo/scoring.ts`.
+- `DEFAULT_WEIGHTS`: `health` 0,1905 → 0,1605, `quality` 0,03. Zbir ostaje 1.0.
+- `buildAutoCandidates` popunjava `candidate.quality` iz tragača; kandidati bez podataka zadani su neutralni** 0.5** (hladni kandidat nije niti pojačan niti kažnjen).
 
 Zatvorena petlja:
 
@@ -185,13 +172,9 @@ RoutingEvent → QualityTracker → getQualityScore → auto-combo quality facto
       └────── request outcome (handleChatCore) ←────────────┘
 ```
 
-### Tvrda isključenost naspram meke kazne
+### Čvrsto isključenje protiv meke kazne
 
-Signal kvaliteta je samo **meka adaptivna preferencija**. Tvrda isključenost
-ostaje pri postojećem stack-u otpornosti: circuit breaker OTVOREN, kvota
-iscrpljena, greška autentifikacije, zaključavanje modela — ništa od ovoga nije
-pogođeno rezultatom kvaliteta. Provajder čiji rezultat kvaliteta privremeno
-padne biva manje preferiran, nikada tvrdo onemogućen.
+Signal kvaliteta je a** meka adaptivna preferencija** samo. Tvrdo isključenje ostaje s postojećim stekom otpornosti: prekidač OPEN, kvota je iscrpljena, neuspjeh autentifikacije, zaključavanje modela — ni na jedno od toga ne utječe ocjena kvalitete. Pružalac čiji rezultat kvaliteta privremeno opadne se ne preferira, nikada nije teško onemogućen.
 
 ## 3b. Kanonicko mjerenje vremena strima (TTFT / ITL)
 
@@ -218,10 +201,11 @@ Datoteke: `open-sse/services/routing/otel.ts`
 
 ## 5. Objašnjivost
 
-- `GET /v1/explain/routing` vraća nedavne `RoutingEvent`-e (stvarne odluke, najnovije prvo) i snimak kvaliteta po provajderu/modelu.
-- Autentifikacija preslikava `/v1/combos` (Bearer API ključ ili sesija kontrolne table; anonimno na lokalnim implementacijama za jednog korisnika sa `REQUIRE_API_KEY=false`).
-- Tragovi po pozivu na nivou kombinacije ostaju dostupni putem postojećeg `decisionTrace.ts` (zaglavlje `X-OmniRoute-Combo-Trace`).
-- Sigurnost: događaji nose samo metapodatke rutiranja, nikada promptove/tijela/akreditive.
+- `GET /v1/explain/routing` vraća nedavne `RoutingEvent` s (prave odluke, prvo najnovije) i snimak kvaliteta per-provider/model.
+- Auth preslikava `/v1/combos` (nosač API ključa ili sesije nadzorne ploče; anonimno na lokalnim implementacijama za jednog korisnika sa `REQUIRE_API_KEY=false`).
+- Događaj pripada API ključu njegovog zahtjeva. Običan ključ čita samo svoje događaje. Ključ `manage` -scope i sesija kontrolne ploče bez ključa čitaju sve događaje. Nepoznati ili opozvani ključ dobija 401. Sa `REQUIRE_API_KEY=false`, anonimno čitanje dobija sve događaje, tako da ovaj opseg štiti događaje samo kada su potrebni API ključevi.
+- Tragovi po pozivu na kombinovanom nivou ostaju dostupni preko postojećeg `decisionTrace.ts` (zaglavlje `X-OmniRoute-Combo-Trace`).
+- Sigurnost: događaji nose samo metapodatke rutiranja, nikada prompts/bodies/credentials.
 
 ## 6. Integracija ravni evaluacije (Spremnost za budući AGI)
 
@@ -254,11 +238,13 @@ Nijedna evaluacija se ne izvršava sinhrono na putanji zahtjeva, a gateway radi 
 
 ## 8. Referenca konfiguracije
 
-| Varijabla                     | Zadano      | Efekat                                                                                    |
-| ----------------------------- | ----------- | ----------------------------------------------------------------------------------------- |
-| `OMNIROUTE_OTEL_ENDPOINT`     | unset       | Kada je postavljeno, omogućava OTLP/HTTP izvoznik tragova (npr. `http://collector:4318`). |
-| `OTEL_EXPORTER_OTLP_ENDPOINT` | unset       | Rezervni alias za OTLP krajnju tačku (endpoint).                                          |
-| `OTEL_SERVICE_NAME`           | `omniroute` | Atribut resursa `service.name`.                                                           |
+| Varijabilna                         | Default     | Efekat                                                                                                                                             |
+| ----------------------------------- | ----------- | -------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `OMNIROUTE_OTEL_ENDPOINT`           | unset       | Kada je postavljeno, omogućava izvoznik OTLP/HTTP tragova (npr. `http://collector:4318`). Preusmjeravanja se ne prate.                             |
+| `OTEL_EXPORTER_OTLP_ENDPOINT`       | unset       | Zamjenski pseudonim za krajnju tačku OTLP.                                                                                                         |
+| `OTEL_EXPORTER_OTLP_TRACES_HEADERS` | unset       | Zaglavlja za izvoznik tragova, kao `name=value` parovi sa vrijednostima kodiranim u procentima.                                                    |
+| `OTEL_EXPORTER_OTLP_HEADERS`        | unset       | Zamjena za zaglavlja tragova. Kada je `OMNIROUTE_OTEL_ENDPOINT` postavljen, šalje se samo ako `OTEL_EXPORTER_OTLP_ENDPOINT` imenuje isti kolektor. |
+| `OTEL_SERVICE_NAME`                 | `omniroute` | `service.name` atribut resursa.                                                                                                                    |
 
 ## 9. Testovi
 

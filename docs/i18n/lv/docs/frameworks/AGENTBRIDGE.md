@@ -20,7 +20,7 @@ Kad IDE aģents (piemēram, GitHub Copilot, Cursor, Claude kods) veic API zvanu,
 
 Tas nozīmē, ka jūs varat:
 
-- **Pārorientējiet jebkuru aģentu uz jebkuru pakalpojumu sniedzēju** : Copilot runā ar OpenAI? Novirziet to uz Anthropic Claude, Gemini vai kādu no OmniRoute 541 nodrošinātājiem.
+- **Pārorientējiet jebkuru aģentu uz jebkuru pakalpojumu sniedzēju** : Copilot runā ar OpenAI? Novirziet to uz Anthropic Claude, Gemini vai kādu no OmniRoute 541 pakalpojumu sniedzējiem.
 - **Izmantojiet modeļu kartējumus** : `gemini-3-flash` → `claude-sonnet-4.7` caurspīdīgi apstrādātāja līmenī.
 - **Ievērojiet visu aģentu satiksmi** : katrs pārtvertais pieprasījums tiek publicēts [satiksmes inspektoram](./TRAFFIC_INSPECTOR.md).
 - **Pielietojiet OmniRoute elastību** : kombinētā maršrutēšana, automātiskie slēdži, atkāpšanās un izmaksu izsekošanas darbi arī IDE aģentu datplūsmai.
@@ -189,22 +189,22 @@ kopīgo hop-by-hop/kadrēšanas aizliegumu sarakstu (tostarp starpniekservera au
 
 ## §3 Iestatīšana
 
-### 3.1 MITM servera palaišana/apturēšana
+### 3.1 Start/stop MITM serverim
 
-Izmantojiet AgentBridge servera kartīti vietnē `/dashboard/tools/agent-bridge`:
+Izmantojiet AgentBridge servera karti vietnē `/dashboard/tools/agent-bridge`:
 
-| Darbība                      | Apraksts                                                                                                                                                                                                                                                                                                                                                                                                                                                    |
-| ---------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Palaist serveri              | Palaiž `src/mitm/server.cjs` portā 443. Izmantojot saknes CA modeli, pirmajā palaišanas reizē tiek izveidots `ca.crt`, un aktīvais sertifikāts tiek atzīts par uzticamu, ja ir pieejama sudo parole                                                                                                                                                                                                                                                         |
-| Apturēt serveri              | Korekti aptur pakārtoto procesu                                                                                                                                                                                                                                                                                                                                                                                                                             |
-| Restartēt serveri            | Aptur un palaiž no jauna (tiek lietotas mērķu izmaiņas un no jauna ģenerētais sertifikāts)                                                                                                                                                                                                                                                                                                                                                                  |
-| Uzticēties sertifikātam      | Instalē aktīvo sertifikātu operētājsistēmas uzticamo sertifikātu krātuvē: `DATA_DIR/mitm/ca.crt`, ja tiek izmantots saknes CA modelis, vai `DATA_DIR/mitm/server.crt`, ja tiek izmantota mantota gala sertifikāta instalācija                                                                                                                                                                                                                               |
-| Lejupielādēt sertifikātu     | Lejupielādē aktīvo sertifikātu manuālai instalēšanai (`omniroute-mitm-ca.crt` = `ca.crt` vai `omniroute-mitm.crt` = `server.crt`, ja tiek izmantota mantota gala sertifikāta instalācija)                                                                                                                                                                                                                                                                   |
-| Ģenerēt sertifikātu no jauna | Nekad nemaina sertifikāta modeli. Mantota gala sertifikāta instalācija: izveido jaunu `server.crt`/`server.key` (restartējiet serveri, lai tas sāktu to izmantot). Saknes CA modelis: nomaina `ca.crt`/`ca.key`; darbība tiek atteikta, kamēr serveris darbojas. Vispirms vecais uzticamais CA tiek noņemts no uzticamo saraksta (nepieciešama sudo parole), pretējā gadījumā nomaiņa tiek atcelta. Pēc tam klientiem jaunais CA atkal jāatzīmē kā uzticams |
+| Darbība                  | Apraksts                                                                                                                                                                                                                                                                                                                                                                               |
+| ------------------------ | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Startēt serveri          | Izveido `src/mitm/server.cjs` portā 443. Saskaņā ar root-CA modeli tas izveido `ca.crt` pirmajā palaišanas reizē un uzticas aktīvajam sertifikātam, kad ir pieejama sudo parole.                                                                                                                                                                                                       |
+| Apturēt serveri          | Graciozi izslēdz bērna procesu                                                                                                                                                                                                                                                                                                                                                         |
+| Restartējiet serveri     | Apturēt + start (saņem mērķa izmaiņas un atjaunotu sertifikātu)                                                                                                                                                                                                                                                                                                                        |
+| Uzticības sertifikāts    | Instalē aktīvo sertifikātu OS uzticamības veikalā: `DATA_DIR/mitm/ca.crt` zem saknes CA modeļa, `DATA_DIR/mitm/server.crt` mantotās lapas instalācijā                                                                                                                                                                                                                                  |
+| Lejupielādēt sertifikātu | Lejupielādē aktīvo sertifikātu manuālai instalēšanai (`omniroute-mitm-ca.crt` = `ca.crt` vai `omniroute-mitm.crt` = `server.crt` mantotās lapas instalācijā)                                                                                                                                                                                                                           |
+| Atjaunot sertifikātu     | Nekad nemainiet sertifikāta modeli. Mantotās lapas instalēšana: izveido jaunu `server.crt`/`server.key` (restartējiet serveri, lai to apkalpotu). Root-CA modelis: rotē `ca.crt`/`ca.key`, atteikts, kamēr serveris darbojas; uzticams vecais CA vispirms ir neuzticams (ir nepieciešama sudo parole), vai arī rotācija tiek pārtraukta. Pēc tam klientiem atkal jāuzticas jaunajam CA |
 
-### 3.2 Uzticēšanās sertifikātam
+### 3.2. Uzticieties sertifikātam
 
-Pirms IDE pieņems MITM savienojumu, operētājsistēmai ir jāuzticas AgentBridge CA sertifikātam.
+Lai IDEs pieņemtu MITM savienojumu, OS ir jāuzticas AgentBridge CA sertifikātam.
 
 **Linux (NSS — Chrome/Firefox):**
 
@@ -212,7 +212,7 @@ Pirms IDE pieņems MITM savienojumu, operētājsistēmai ir jāuzticas AgentBrid
 certutil -A -d sql:$HOME/.pki/nssdb -n "OmniRoute AgentBridge" -t CT,, -i ~/.omniroute/mitm/ca.crt
 ```
 
-**macOS (Keychain):**
+**macOS (atslēgu piekariņš):**
 
 ```bash
 sudo security add-trusted-cert -d -r trustRoot \
@@ -225,36 +225,25 @@ sudo security add-trusted-cert -d -r trustRoot \
 certutil -addstore -f Root $env:USERPROFILE\.omniroute\mitm\ca.crt
 ```
 
-Varat arī izmantot informācijas paneļa pogu "Uzticēties sertifikātam" (tā izpilda jūsu operētājsistēmai atbilstošo komandu un, ja nepieciešams, pieprasa sudo paroli).
+Vai arī informācijas panelī izmantojiet pogu Trust Cert (palaiž atbilstošo komandu jūsu OS, ar sudo uzvedni, ja nepieciešams).
 
-#### Uz Electron balstītas IDE ignorē operētājsistēmas uzticamo sertifikātu krātuvi (`NODE_EXTRA_CA_CERTS`)
+#### Uz elektroniem balstīts IDEs ignorē OS uzticības krātuvi (`NODE_EXTRA_CA_CERTS`)
 
-Dažas IDE — jo īpaši **Antigravity IDE**, kā arī citas no Electron / VS Code atvasinātas lietotnes — ietver
-savu Node.js izpildlaika vidi, kas izejošajiem `fetch`/HTTPS savienojumiem **neizmanto operētājsistēmas uzticamo sertifikātu krātuvi**.
-Uzticēšanās CA operētājsistēmas/NSS līmenī ir pietiekama IDE vietējam **aizmugursistēmas komponentam**
-(piemēram, Go valodas serverim, kas izmanto operētājsistēmas CA komplektu), taču **Electron priekšgals**
-joprojām nespēs izveidot TLS savienojumu — tas izpaužas kā _atteikšanās no lietotnes konta_ vai
-_"savienojuma kļūda"_, lai gan MITM žurnālā redzams, ka aizmugursistēmas inicializācijas izsaukumi atgriež `200`.
-Ir jāveic divas darbības, un svarīgas ir abas:
+Daži IDEs — īpaši**Antigravity IDE** , un citas Electron / VS koda atvasinātās lietotnes — apvieno savu Node.js izpildlaiku, kas** nekonsultējas ar OS trasta veikalu** izejošajiem `fetch`/HTTPS. IDE vietējam lietotājam pietiek ar uzticēšanos CA OS/NSS līmenī** aizmugure** (piemēram, Go valodas serveris, kas izmanto OS CA komplektu. Tika ziņots, ka Antigravity 2.25.0 versijā macOS esošais serveris noraida operētājsistēmai uzticamu CA, skatiet 5. §. Zināmie ierobežojumi), taču**Electron frontend** joprojām neizdosies TLS — tas parādās, kad lietotne tiek _atrakstīta_ vai tiek rādīta _"savienojuma kļūda"_, lai gan MITM žurnālā tiek rādīti aizmugursistēmas sāknēšanas izsaukumi, kas atgriež `200`. Ir nepieciešami divi soļi, un abi ir svarīgi:
 
-1. Skaidri norādiet izpildlaika videi CA:
+1. Norādiet izpildlaiku uz CA :
    ```bash
    export NODE_EXTRA_CA_CERTS=/path/to/omniroute-agentbridge-ca.crt
    ```
-2. **Palaidiet IDE no šīs čaulas.** Palaižot to no darbvirsmas ikonas / Dock / sākuma izvēlnes,
-   čaulas eksportētie mainīgie **netiek** mantoti, un `~/.config/environment.d/*.conf` stājas spēkā tikai pēc
-   jaunas pieteikšanās grafiskajā vidē. Vispirms pilnībā aizveriet IDE — Electron vienas instances bloķēšanas mehānisma dēļ otrā
-   palaišanas reize tikai pārslēdz fokusu uz esošo procesu, un jaunā vide tiek ignorēta.
+2. **Palaidiet IDE no šī apvalka.** To veic no darbvirsmas ikonas / Dock / Start menu** nē** manto čaulas eksportu, un `~/.config/environment.d/*.conf` tiek lietots tikai pēc jaunas grafiskās pieteikšanās. Pilnībā iziet no IDE pirmās — Electron vienvirziena bloķēšanas nozīmē, ka otrā palaišana tikai fokusē esošo procesu, un jaunā vide tiek ignorēta.
 
-Iepriekš aprakstītā uzticēšanās operētājsistēmas līmenī un NSS darbība joprojām ir nepieciešama (Chromium tīkla steks, ko izmanto dažas autentifikācijas
-plūsmas, lasa katra lietotāja NSS krātuvi, un tam ir savas statiskās piesaistes domēniem `*.googleapis.com`, kuras
-lokāli uzticams CA ignorē). Papildus tam `NODE_EXTRA_CA_CERTS` nodrošina Node `fetch` ceļa darbību.
+Iepriekš minētā operētājsistēmas uzticamības + NSS darbība joprojām ir nepieciešama (dažās autentifikācijas plūsmās izmantotā Chromium tīkla steks nolasa katra lietotāja NSS krātuvi, un tai ir savas statiskās tapas `*.googleapis.com`, ko lokāli uzticamais CA ignorē). `NODE_EXTRA_CA_CERTS` aptver mezgla `fetch` ceļu virs tā.
 
 ### 3.3 DNS maršrutēšana
 
-Katram aģentam, kura datplūsmu vēlaties pārtvert, tā API resursdatoram vai resursdatoriem ir jāatrisinās uz `127.0.0.1`. AgentBridge automātiski pārvalda `/etc/hosts` ierakstus, kad iestatīšanas vednī ieslēdzat vai izslēdzat DNS konkrētam aģentam.
+Katram aģentam, kuru vēlaties pārtvert, tā API saimniekdatoram(-iem) ir jāatrisina `127.0.0.1`. AgentBridge automātiski pārvalda `/etc/hosts` ierakstus, kad iestatīšanas vednī pārslēdzat aģentam DNS.
 
-GitHub Copilot `/etc/hosts` ierakstu piemērs:
+`/etc/hosts` ierakstu piemēri GitHub Copilot:
 
 ```
 127.0.0.1 api.githubcopilot.com
@@ -263,73 +252,59 @@ GitHub Copilot `/etc/hosts` ierakstu piemērs:
 
 ### 3.4 Modeļu kartēšana
 
-Izmantojiet modeļu kartēšanas tabulu katra aģenta kartītē, lai definētu avota → mērķa kartējumus:
+Izmantojiet modeļa kartēšanas tabulu katrā aģenta kartītē, lai definētu avota → mērķa kartējumus:
 
-| Avota modelis (aģenta vietējais) | Mērķa modelis (OmniRoute) |
+| Avota modelis (vietējais aģents) | Mērķa modelis (OmniRoute) |
 | -------------------------------- | ------------------------- |
 | `gpt-4o`                         | `claude-sonnet-4.7`       |
-| `*` (aizstājējzīme)              | `claude-haiku-4.7`        |
+| `*` (aizstājējs)                 | `claude-haiku-4.7`        |
 
-Aizstājējzīme `*` kartē jebkuru neatpazītu modeli uz norādīto mērķi. Kartējumi tiek saglabāti tabulā `agent_bridge_mappings`.
+Aizstājējzīme `*` kartē jebkuru neatpazītu modeli uz norādīto mērķi. Palika `agent_bridge_mappings` tabulā.
 
-> **Padoms — noskaidrojiet aģenta īstos modeļu ID.** IDE var sūtīt modeļu nosaukumus, kas atšķiras no
-> tās lietotāja saskarnē redzamajiem apzīmējumiem un mainās starp galvenajām versijām. Piemēram, **Antigravity 2** tīklā sūta
-> `gemini-3.1-pro-low`, `gemini-pro-agent` un `gemini-3.1-flash-lite`, nevis vecākā
-> dokumentācijā norādīto `gemini-2.5-pro`. Nosūtiet vienu tērzēšanas pieprasījumu, kam nav atbilstoša kartējuma: MITM
-> žurnālā reģistrēs precīzu ienākošo `model:` vērtību un pārsūtīs pieprasījumu tālāk. Kartējiet šo burtisko vērtību, un
-> nākamais pieprasījums tiks pārtverts un maršrutēts uz jūsu mērķi.
+> **Padoms — atklāj aģenta īsto modeli IDs.** IDE var nosūtīt modeļu nosaukumus, kas atšķiras no tā UI etiķetēm un mainās starp galvenajām versijām. Piemēram**Antigravity 2** sūta `gemini-3.1-pro-low`, `gemini-pro-agent` un `gemini-3.1-flash-lite` pa vadu — nevis `gemini-2.5-pro` kas parādīts vecākos dokumentos. Nosūtiet vienu tērzēšanu bez atbilstošas kartēšanas: MITM reģistrē precīzu ienākošo `model:` un nodod pieprasījumu. Kartē šo burtisko vērtību, pēc tam nākamais pieprasījums tiek pārtverts un novirzīts uz jūsu mērķi.
 
-### 3.5 Riska paziņojums
+### 3.5. Paziņojums par risku
 
-AgentBridge pārtver akreditācijas datus (OAuth pilnvaras, API atslēgas), ko IDE izmanto, lai autentificētos pie augšupējiem pakalpojumu sniedzējiem. Pirms reģistrēšanas žurnālā tie tiek **maskēti** (skatiet §2.7), taču ir redzami OmniRoute MITM slānim. Katra aģenta pirmās aktivizēšanas laikā tiek parādīts aizverams riska paziņojuma modālais logs.
+AgentBridge pārtver akreditācijas datus (OAuth marķieri, API atslēgas), ko IDE izmanto, lai autentificētos ar augšupējiem pakalpojumu sniedzējiem. Šīs ir** maskēts pirms mežizstrādes** (sk. §2.7), bet ir redzami OmniRouteMITM slānim. Katra aģenta pirmā aktivizēšana parāda noraidāmu riska paziņojuma modālu.
 
-### 3.6 Uzturēšana un diagnostika
+### 3.6. Apkope un diagnostika
 
-Informācijas panelī ir pieejama kartīte **Uzturēšana un diagnostika** (`AgentBridgeMaintenanceCard`, kas atrodas `src/app/(dashboard)/dashboard/tools/agent-bridge/components/`), kurā redzami operatīvie MITM maršruti, kuriem iepriekš nebija lietotāja saskarnes. Tās apakšvirsraksts: _"Veiciet tveršanas konveijera pašpārbaudi, atceliet atlikušo sistēmas stāvokli un pārvietojiet savu konfigurāciju starp datoriem."_ Kartītes klienta palīgfunkcijas atrodas `src/lib/inspector/agentBridgeMaintenanceApi.ts`.
+Informācijas panelī ir redzama a** Apkope un diagnostika** karte (`AgentBridgeMaintenanceCard`, in `src/app/(dashboard)/dashboard/tools/agent-bridge/components/`), kas parāda operatīvos MITM maršrutus, kuriem iepriekš nebija UI. Tās apakšvirsraksts: _"Pārbaudiet uztveršanas konveijera pašpārbaudi, atceliet atlikušo sistēmas stāvokli un pārvietojiet iestatījumus starp iekārtām."_ Kartes klientu palīgi dzīvo `src/lib/inspector/agentBridgeMaintenanceApi.ts`.
 
-| Poga                        | Maršruts                               | Darbība                                                                                                                                                                                                                |
-| --------------------------- | -------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| **Diagnosticēt**            | `GET /api/tools/agent-bridge/diagnose` | Palaiž tveršanas konveijera pašpārbaudi un parāda pārskatu par katru pārbaudi (✓/✗ un novēršanas ieteikums).                                                                                                           |
-| **Labot**                   | `POST /api/tools/agent-bridge/repair`  | Atceļ avārijas vai SIGKILL dēļ palikušo bāreņstāvokļa MITM sistēmas stāvokli (DNS viltošanas ierakstus, saknes CA, sistēmas starpniekserveri). Idempotenta darbība — ja stāvoklis ir tīrs, ziņo "Nav nekā labojama".   |
-| **Noņemt CA**               | `DELETE /api/tools/agent-bridge/cert`  | Atsauc uzticēšanos MITM saknes CA un noņem to no OS uzticamības krātuves (skaidri definēta, idempotenta darbība). Tiek rādīta tikai tad, ja CA pašlaik ir uzticams; nepieciešams iekļauts apstiprinājums "Noņemt CA?". |
-| **Eksportēt konfigurāciju** | `GET /api/tools/agent-bridge/config`   | Lejupielādē pārnesamo konfigurācijas JSON (skatiet §3.7).                                                                                                                                                              |
-| **Importēt konfigurāciju**  | `POST /api/tools/agent-bridge/config`  | Augšupielādē iepriekš eksportētu konfigurācijas JSON (skatiet §3.7).                                                                                                                                                   |
+| Poga                        | Maršruts                               | Ko tas dara                                                                                                                                                                                          |
+| --------------------------- | -------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| **Diagnoze**                | `GET /api/tools/agent-bridge/diagnose` | Palaiž uztveršanas cauruļvada pašpārbaudi un parāda katras pārbaudes atskaiti (✓/✗ + labošanas mājiens).                                                                                             |
+| **Remonts**                 | `POST /api/tools/agent-bridge/repair`  | Atsauc bāreņu MITM sistēmas stāvokli (DNS viltus ierakstus, saknes CA, sistēmas starpniekserveri), kas ir atstāts avārijas vai SIGKILL dēļ. Idempotent — ziņo "Nav ko labot", kad stāvoklis ir tīrs. |
+| **Noņemiet CA**             | `DELETE /api/tools/agent-bridge/cert`  | Neuzticas un no OS uzticamības krātuves noņem MITM saknes CA (skaidra, idempotenta). Tiek rādīts tikai tad, ja CA pašlaik ir uzticams; nepieciešams iekļauts "Noņemt CA?" apstiprinājums.            |
+| **Eksportēt konfigurāciju** | `GET /api/tools/agent-bridge/config`   | Lejupielādē portatīvo konfigurāciju JSON (sk. §3.7).                                                                                                                                                 |
+| **Importēt konfigurāciju**  | `POST /api/tools/agent-bridge/config`  | Augšupielādē iepriekš eksportētu JSON konfigurāciju (sk. §3.7).                                                                                                                                      |
 
-Katrai aģenta kartītei ir arī sava poga **Atjaunot noklusējumu** (`POST
-/api/tools/agent-bridge/agents/{id}/reset`) — viena klikšķa atsaukšanas darbība katram aģentam, kas atceļ viltošanu tikai šī
-aģenta resursdatoriem, notīra tā saglabātos modeļu kartējumus un atiestata tā `dns_enabled`/`setup_completed`
-stāvokli, lai pēc pilnīgas restartēšanas IDE atkal sazinātos ar īsto augšupējo pakalpojumu. Tā **neietekmē**
-koplietoto MITM serveri vai saknes CA (tie joprojām var būt nepieciešami citiem aģentiem) — tie paliek pieejami,
-izmantojot servera kartīti un iepriekš minēto darbību **Noņemt CA**. Operētājsistēmā Windows tā pēc iespējas palaiž arī
-`ipconfig /flushdns`, jo Windows DNS Client kešo hosts faila ierakstus un citādi neizmetīs
-tikko noņemto viltoto ierakstu.
+Katrai aģenta kartei ir arī sava** Atjaunot noklusējuma iestatījumus** poga (`POST /api/tools/agent-bridge/agents/{id}/reset`) — viena klikšķa atsaukšana katram aģentam, kas attīra tikai šī aģenta saimniekdatorus, notīra saglabātos modeļa kartējumus un atiestata `dns_enabled`/`setup_completed` stāvokli, lai IDE atkal sazinās ar reālo augšējo straumi pēc pilnīgas restartēšanas. Tā dara** nē** pieskarieties koplietotajam MITM serverim vai saknes CA (no tiem joprojām var būt atkarīgi citi aģenti) — tie paliek sasniedzami, izmantojot servera karti un** Noņemiet CA** darbība augstāk. Vietnē Windows tas arī vislabāk palaiž `ipconfig /flushdns`, jo Windows DNS klients kešatmiņā saglabā resursdatora failu ierakstus un pretējā gadījumā neizmet tikko noņemto viltojumu.
 
-**Diagnostikas pārbaudes** (`summarizeDiagnostics()` failā `src/mitm/inspector/diagnostics.ts`). Maršruts katrai pārbaudei izpilda zondi ar blakusefektiem un nodod Būla vērtības tīrajai kopsavilkuma funkcijai; tiek atgriezts viens `healthy` spriedums un ieteikums katrai kļūmei:
+**Diagnostikas pārbaudes** (`summarizeDiagnostics()` in `src/mitm/inspector/diagnostics.ts`). Maršruts veic efektīvu zondi katram un ievada Būla vērtības tīrā apkopotājā; tiek atgriezts viens `healthy` spriedums un mājiens par kļūdu:
 
-| Pārbaudes nosaukums | Ko tā pārbauda                                             | Ieteikums kļūmes gadījumā                                                                                                                                                |
-| ------------------- | ---------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
-| `server-running`    | MITM servera process ir aktīvs                             | "MITM serveris nedarbojas. Palaidiet to AgentBridge cilnē."                                                                                                              |
-| `server-reachable`  | MITM serveris pieņem savienojumus savā portā (TCP zonde)   | "MITM serveris nepieņem savienojumus savā portā. Pārbaudiet, vai ports ir brīvs un vai jums ir tiesības tam piesaistīties."                                              |
-| `cert-exists`       | MITM sertifikāts ir ģenerēts diskā                         | "MITM sertifikāts vēl nav ģenerēts. Ģenerējiet to AgentBridge cilnē."                                                                                                    |
-| `cert-trusted`      | MITM saknes CA atrodas OS uzticamības krātuvē              | "OS krātuve neuzticas MITM saknes CA, tāpēc TLS pārtveršana neizdosies. Piešķiriet sertifikātam uzticību AgentBridge cilnē."                                             |
-| `dns-configured`    | Mērķa resursdatoru nosaukumi ir viltoti failā `/etc/hosts` | "Mērķa resursdatoru nosaukumi nav viltoti failā /etc/hosts, tāpēc datplūsma nekad nesasniedz starpniekserveri. Iespējojiet DNS aģentiem, kuru datplūsmu vēlaties tvert." |
+| Pārbaudiet vārdu   | Ko tas pārbauda                                          | Padoms par neveiksmi                                                                                                                                                 |
+| ------------------ | -------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `server-running`   | MITM servera process ir aktīvs                           | " MITM serveris nedarbojas. Palaidiet to no AgentBridge cilnes."                                                                                                     |
+| `server-reachable` | MITM serveris pieņem savienojumus savā portā (TCP zonde) | " MITM serveris nepieņem savienojumus savā portā. Pārbaudiet, vai ports ir brīvs un vai jums ir tiesības to saistīt."                                                |
+| `cert-exists`      | MITM sertifikāts ir ģenerēts diskā                       | "Vēl nav ģenerēts neviens MITM sertifikāts. Ģenerējiet to no AgentBridge cilnes."                                                                                    |
+| `cert-trusted`     | MITM saknes CA atrodas OS uzticības veikalā              | " MITM saknes CA neuzticas OS veikalā, tāpēc TLS pārtveršana neizdosies. Uzticieties sertifikātam no AgentBridge cilnes."                                            |
+| `dns-configured`   | Mērķa saimniekdatora nosaukumi ir viltoti `/etc/hosts`   | "Mērķa saimniekdatora nosaukumi netiek viltoti mapē /etc/hosts, tāpēc satiksme nekad nesasniedz starpniekserveri. Iespējojiet DNS aģentam(-iem), ko vēlaties tvert." |
 
-**Bāreņstāvokļa reklāmjosla:** kad lapa konstatē avārijas dēļ palikušu stāvokli (DNS viltojumu / CA / sistēmas starpniekserveri), kartītē tiek parādīta dzintarkrāsas reklāmjosla — _"Iepriekšējā sesija atstāja sistēmā stāvokli (DNS viltojumu, CA vai sistēmas starpniekserveri). Lai to notīrītu, palaidiet labošanu."_ — un tiek izcelta poga **Labot**. `Repair` ir ProxyBridge karoga `--cleanup` lietojumslāņa analogs (tas deleģē izpildi `repairMitm()` funkcijai failā `src/mitm/manager.ts`).
+**Bāreņu valsts reklāmkarogs:** kad lapa konstatē avārijas izraisītu stāvokli (DNS spoof / CA / sistēmas starpniekserveris), kartītē tiek parādīts dzintarkrāsas reklāmkarogs — _"Iepriekšējā sesija atstāja sistēmas stāvokli (DNS spoof, CA vai sistēmas starpniekserveris). Palaidiet labošanu, lai to iztīrītu."_ — un izceļ** Remonts** pogu. `Repair` ir ProxyBridge `--cleanup` karoga lietojumprogrammas slāņa analogs (tas deleģē `repairMitm()` `src/mitm/manager.ts`).
 
-> MITM saknes CA paliek instalēts arī pēc apturēšanas/palaišanas, lai izvairītos no atkārtotiem sudo
-> pieprasījumiem (tāda pati darbība kā mitmproxy/Charles), tāpēc tā noņemšanai jāizmanto īpaša
-> darbība **Noņemt CA**, nevis tā tiek veikta automātiski apturēšanas laikā.
+> MITM saknes CA tiek saglabāta instalēta visā stop/start, lai izvairītos no atkārtotām sudo uzvednēm (tāda pati darbība kā mitmproxy/Charles), tāpēc tās noņemšana ir nepārprotama** Noņemiet CA** darbība, nevis kaut kas, kas notiek automātiski apstāšanās brīdī.
 
-### 3.7 Pārnesamas konfigurācijas importēšana/eksportēšana
+### 3.7 Pārnēsājama import/export konfigurācija
 
-AgentBridge var serializēt **operatora pielāgojamo** stāvokli versētā JSON objektā, lai iestatījumus varētu replicēt vairākās iekārtās. Serializētājs ir `src/lib/inspector/configPortability.ts` (`exportConfig()` / `importConfig()`), un to validē `AgentBridgeConfigSchema`.
+AgentBridge var serializēt** operators regulējams** stāvokli JSON blob versijā, lai iestatīšanu varētu replicēt dažādās iekārtās. Serializators ir `src/lib/inspector/configPortability.ts` (`exportConfig()` / `importConfig()`), ko apstiprinājis `AgentBridgeConfigSchema`.
 
-Eksportā ir iekļautas tieši trīs daļas (iebūvētās noklusējuma vērtības apzināti **NETIEK** eksportētas, tāpēc importēšana tās nekad nedublē un nerada ar tām konfliktus):
+Eksportēšana ietver tieši trīs gabalus (iebūvētie noklusējuma iestatījumi ir apzināti**NOT** eksportēti, tāpēc importēšana nekad nedublē un neapkaro tos):
 
 | Lauks            | Avots                                                                | Piezīmes                                                                 |
 | ---------------- | -------------------------------------------------------------------- | ------------------------------------------------------------------------ |
-| `bypassPatterns` | lietotāja definēti apiešanas modeļi (`agent_bridge_bypass`)          | noklusējuma bank/gov/okta modeļi nav iekļauti                            |
-| `customHosts`    | Traffic Inspector pielāgotie resursdatori (`inspector_custom_hosts`) | katrs: `{ host, kind: "llm"\|"app"\|"custom", label? }`                  |
+| `bypassPatterns` | lietotāja definēti apiešanas modeļi (`agent_bridge_bypass`)          | noklusējuma bank/gov/okta modeļi ir izslēgti                             |
+| `customHosts`    | Satiksmes inspektora pielāgotie saimnieki (`inspector_custom_hosts`) | katrs: `{ host, kind: "llm"\|"app"\|"custom", label? }`                  |
 | `agentMappings`  | katra aģenta modeļu kartējumi (`agent_bridge_mappings`)              | `{ [agentId]: [{ source, target }] }` katram aģentam, kuram ir kartējumi |
 
 ```jsonc
@@ -338,19 +313,17 @@ Eksportā ir iekļautas tieši trīs daļas (iebūvētās noklusējuma vērtība
   "version": 1,
   "bypassPatterns": ["*.internal.example.com"],
   "customHosts": [{ "host": "api.example.com", "kind": "llm", "label": null }],
-  "agentMappings": {
-    "copilot": [{ "source": "gpt-4o", "target": "claude-sonnet-4.7" }],
-  },
+  "agentMappings": { "copilot": [{ "source": "gpt-4o", "target": "claude-sonnet-4.7" }] },
 }
 ```
 
-**Importēšanas darbība** (`POST /api/tools/agent-bridge/config`): apiešanas modeļi un katra aģenta kartējumi tiek **pilnībā aizstāti**; pielāgotie resursdatori tiek pievienoti **idempotenti** (`INSERT OR IGNORE`). Atbildē tiek norādīts, cik katra veida ierakstu tika lietots:
+**Importēšanas uzvedība** (`POST /api/tools/agent-bridge/config`): apiešanas modeļi un katra aģenta kartējumi** aizstāt vairumtirdzniecību** ; tiek pievienoti pielāgoti saimniekdatori** idempotenciāli** (`INSERT OR IGNORE`). Atbildē tiek ziņots, cik no katra tika piemērota:
 
 ```jsonc
 { "ok": true, "bypassPatterns": 1, "customHosts": 1, "agents": 1 }
 ```
 
-Kas konfigurācijā **NAV** iekļauts: servera darbības stāvoklis, sertifikātu ceļi, katra aģenta DNS stāvoklis, augšupstraumes CA ceļš un TPROXY iestatījumi — tie ir resursdatora/izpildlaika stāvokļi, nevis pārnesamas preferences.
+Kas ir**NOT** konfigurācijā: servera darbības stāvoklis, sertifikātu ceļi, katra aģenta DNS stāvoklis, augšupējais CA ceļš un TPROXY iestatījumi, — tie ir host/runtime stāvoklis, nevis pārnēsājamās preferences.
 
 ---
 
@@ -391,96 +364,91 @@ Noteikšanai tiek izmantoti operētājsistēmai specifiski ceļi un bināro fail
 
 ## §5 Drošība
 
-### Piemērotie stingrie noteikumi
+### Piemēroti stingri noteikumi
 
-| Noteikums                         | Piemērojums                                                                                                                         |
-| --------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------- |
-| **#12** `sanitizeErrorMessage`    | Visas apstrādātāju kļūdas pirms atbildes nosūtīšanas vai ierakstīšanas buferī tiek attīrītas                                        |
-| **#13** Vides nodošana čaulai     | `/etc/hosts` rediģēšanai izmanto opciju `env` — ceļi netiek interpolēti virknēs                                                     |
-| **#15 + #17** `isLocalOnlyPath()` | `/api/tools/agent-bridge/` ir LOCAL_ONLY + SPAWN_CAPABLE — piekļuve no atgriezeniskās cilpas tiek pārbaudīta pirms autentifikācijas |
+| Noteikums                         | Pieteikums                                                                                                 |
+| --------------------------------- | ---------------------------------------------------------------------------------------------------------- |
+| **#12** `sanitizeErrorMessage`    | Pirms atbildes vai bufera ievadīšanas visas apstrādātāja kļūdas tiek dezinficētas                          |
+| **#13** Shell env-passing         | `/etc/hosts` labojumos tiek izmantota `env` opcija — bez ceļu virknes interpolācijas                       |
+| **#15 + #17** `isLocalOnlyPath()` | `/api/tools/agent-bridge/` ir LOCAL_ONLY + SPAWN_CAPABLE — atpakaļcilpa ir ieviesta pirms autentifikācijas |
 
-### Izņēmumu saraksts sensitīviem resursdatoriem
+### Sensitīvu saimniekdatoru apiešanas saraksts
 
-Izņēmumu saraksts nodrošina, ka finanšu iestāžu, OAuth/SSO nodrošinātāju un citu sensitīvu resursdatoru dati **nekad netiek atšifrēti**. To TLS datplūsma tiek pārsūtīta kā caurspīdīgs TCP tunelis — OmniRoute nekad neredz nešifrēto saturu.
+Apvedceļu saraksts nodrošina, ka finanšu iestādes, OAuth/SSO pakalpojumu sniedzēji un citi sensitīvi saimnieki ir tādi** nekad nav atšifrēts** . Viņu TLS satiksme iet cauri kā caurspīdīgs TCP tunelis — OmniRoute nekad neredz vienkāršu tekstu.
 
-Noklusējuma izņēmumu šabloni ietver:
+Noklusējuma apiešanas modeļi ietver:
 
-- `*.bank.*`, `*.gov.*` (finanšu iestādes/valsts iestādes)
-- `*.okta.com`, `*.auth0.com`, `*.microsoft.com` (SSO/identitāte)
+- `*.bank.*`, `*.gov.*` (financial/government)
+- `*.okta.com`, `*.auth0.com`, `*.microsoft.com` (SSO/identity)
 - `*.apple.com`, `*.icloud.com` (Apple sistēmas pakalpojumi)
 
-Lietotāja pievienotie izņēmumu šabloni tiek glabāti tabulā `agent_bridge_bypass`, un tiem ir prioritāte pār visu pārējo.
+Lietotāja pievienotie apiešanas modeļi tiek saglabāti `agent_bridge_bypass` tabulā, un tiem ir prioritāte pār visu.
 
-### Noslēpumu maskēšana
+### Slepenā maskēšana
 
-Tiek lietota funkcija `maskSecrets()` no `src/mitm/maskSecrets.ts`:
+`maskSecrets()` no `src/mitm/maskSecrets.ts` tiek lietots:
 
-- Katram pieprasījuma pamattekstam pirms `TrafficBuffer.push()`
-- Katrai galvenei pirms žurnalēšanas vai apraides
+- Pēc katra pieprasījuma iestāde pirms `TrafficBuffer.push()`
+- Katrā galvenē pirms reģistrēšanas vai apraides
 
-Šabloni: marķieri ar prefiksu `sk-`/`ak-`/`pk-`, `Bearer` marķieri un vispārīgi marķieri, kuru garums ir ≥40 rakstzīmes.
+Raksti: `sk-`/`ak-`/`pk-` prefiksu marķieri, `Bearer` marķieri un vispārīgie marķieri, ≥ 40 rakstzīmes.
 
-### Augšupstraumes CA sertifikāts
+### Augšup CA sert
 
-Ja ir iestatīts `AGENTBRIDGE_UPSTREAM_CA_CERT`, fails tiek nolasīts startēšanas laikā. Ja ceļš pastāv, bet failu nevar nolasīt, AgentBridge reģistrē skaidru kļūdu un atsakās startēt (tas novērš nemanāmas TLS kļūmes korporatīvajās vidēs).
+Kad `AGENTBRIDGE_UPSTREAM_CA_CERT` ir iestatīts, fails tiek nolasīts startēšanas laikā. Ja ceļš pastāv, bet fails nav nolasāms, AgentBridge reģistrē skaidru kļūdu un atsakās sākt (novērš klusas TLS kļūmes korporatīvajā vidē).
 
-### Zināmie ierobežojumi
+### Zināmi ierobežojumi
 
-- **Portam 443 ir nepieciešamas privilēģijas**: Linux sistēmā AgentBridge nepieciešams izpildīt `setcap 'cap_net_bind_service=+ep'` Node binārajam failam vai palaist, izmantojot `authbind`. Iestatīšanas vednis parāda operētājsistēmai specifiskas instrukcijas.
-- **Nepieciešama IDE restartēšana**: Pēc DNS novirzīšanas IDE ir jārestartē, lai jaunā resursdatora adreses noteikšana stātos spēkā.
-- **Kodā stingri ierakstīti OAuth marķieri**: Daži aģenti (Kiro, Antigravity) OAuth atsvaidzināšanas marķierus glabā lokāli. AgentBridge tos apstrādā caurspīdīgi — tas redz `Bearer` marķieri katrā pieprasījumā, un pirms žurnalēšanas šis marķieris tiek maskēts.
-- **Electron priekšgaliem nepieciešams `NODE_EXTRA_CA_CERTS`**: IDE, kuru priekšgals darbojas komplektā iekļautā Node/Electron izpildlaika vidē, ignorē operētājsistēmas/NSS uzticamības krātuvi, un tās ir jāpalaiž no čaulas ar iestatītu `NODE_EXTRA_CA_CERTS` (skatiet §3.2). Pazīme, ka tā trūkst: IDE aizmugursistēma autentificējas (MITM rāda `200` atbildes), bet lietotāja saskarnē joprojām nav veikta pieteikšanās.
-- **Vienas IDE vairākas instalācijas ir neatkarīgas**: sistēmas instalācija (piemēram, `/usr/share/antigravity/antigravity`) un lietotāja lokālā „Full” instalācija (piemēram, `~/AntigravityIDE_Full/antigravity-ide`) ir atsevišķi procesi ar savām izpildlaika vidēm — katra no tām ir jāpalaiž no jauna ar ievadītu CA. Pirms atkārtotas palaišanas pēc binārā faila ceļa nosakiet, kura no tām darbojas.
-- **Identitāti nosaka aģenta sistēmas uzvedne, nevis maršrutētais modelis**: pārkartējot aģenta modeli uz citu nodrošinātāju, atbilde joprojām norāda aģenta sākotnējo identitāti (piemēram, Antigravity atbild „Mani darbina Gemini”), jo IDE to ievieto sistēmas uzvednē. Faktisko aizmugursistēmu pārbaudiet `call_logs` / `proxy_logs` laukos (`provider`, `model`, `target_format`), nevis jautājot modelim, kas tas ir.
+- **Portam 443 ir nepieciešamas privilēģijas** : Uz LinuxAgentBridge ir nepieciešams `setcap 'cap_net_bind_service=+ep'` Node binārajā failā vai palaist, izmantojot `authbind`. Iestatīšanas vednis parāda OS specifiskus norādījumus.
+- **nepieciešama IDE restartēšana** : pēc DNS novirzīšanas IDE ir jārestartē, lai jaunā resursdatora izšķirtspēja stātos spēkā.
+- **Cietie kodēti OAuth žetoni** : daži aģenti (Kiro, Antigravity) uzglabā OAuth atsvaidzināšanas pilnvaras lokāli. Tie ir caurspīdīgi AgentBridge — tas katrā pieprasījumā redz nesēja marķieri, kas tiek maskēts pirms reģistrēšanas.
+- **Electron frontendām vajag `NODE_EXTRA_CA_CERTS`** : IDEs, kura priekšgals darbojas komplektētā Node/Electron izpildlaikā, ignorē OS/NSS uzticības krātuvi un ir jāpalaiž no čaulas ar `NODE_EXTRA_CA_CERTS` komplektu (sk. §3.2). Simptoms, ja trūkst: IDE aizmugurprogramma autentificējas (MITM parāda `200` s), bet UI paliek atrakstīts.
+- **Antigravity 2.25.0 uz macOS: valodas serveris nepieņem tiltu CA** : ziņojumā par Antigravity 2.25.0 (#18016) Go `language_server` neizdodas ar `x509: certificate signed by unknown authority`, kamēr `security verify-cert` un `curl` pieņem tilta sertifikātu tajā pašā mašīnā. Binārajam failam ir iegults Google sakņu saraksts, un tam nav pielāgotu sakņu karoga. Tās virknes nosauc `ca_cert_path` lauku, taču netika atrasts nekas, kas to iestatītu. Nav zināms neviens atbalstīts veids, kā likt šai konstrukcijai pieņemt tilta CA, tāpēc AgentBridge nevar to pārtvert. Citas Antigravity versijas un citas platformas netika pārbaudītas.
+- **Viena un tā paša IDE vairākas instalācijas ir neatkarīgas** : sistēmas instalēšana (piem., `/usr/share/antigravity/antigravity`) un lietotāja lokālā "Pilna" instalēšana (piem., `~/AntigravityIDE_Full/antigravity-ide`) ir atsevišķi procesi ar saviem izpildlaikiem — katrs no tiem ir jāpalaiž no jauna, ievadot CA. Pirms atkārtotas palaišanas nosakiet, kurš no tiem darbojas, izmantojot bināro ceļu.
+- **Identitāti nosaka aģenta sistēmas uzvedne, nevis maršrutētais modelis** : pārveidojot aģenta modeli citam nodrošinātājam, atbilde joprojām pieprasa aģenta sākotnējo identitāti (piemēram Antigravity atbild "Mani darbina Gemini"), jo IDE ievada to sistēmas uzvednē. Apstipriniet īsto aizmuguri `call_logs` / `proxy_logs` (`provider`, `model`, `target_format`), nevis jautājot modelim, kas tas ir.
 
 ---
 
-## §6 Problēmu novēršana
+## §6 Traucējummeklēšana
 
 ### Porta 443 konflikts
 
-Ja kāds cits process jau klausās portā 443 (tīmekļa serveris, VPN u.c.):
+Ja cits process jau klausās 443. portā (tīmekļa serveris, VPN utt.):
 
 ```bash
-lsof -i :443          # atrast procesu
-sudo fuser -k 443/tcp  # piespiedu kārtā apturēt (lietot piesardzīgi)
+lsof -i :443          # find the process
+sudo fuser -k 443/tcp  # force-kill (use with care)
 ```
 
-Alternatīvi AgentBridge iestatījumos konfigurējiet neprivilēģētu portu un iestatiet `iptables` / `pf` novirzīšanas kārtulas.
+Vai arī AgentBridge iestatījumos konfigurējiet nepriviliģētu portu un iestatiet `iptables` / `pf` novirzīšanas noteikumus.
 
 ### Sertifikāts nav uzticams
 
-Ja pēc AgentBridge palaišanas IDE rāda TLS kļūdas:
+Ja IDE parāda TLS kļūdas pēc AgentBridge palaišanas:
 
-1. Pārbaudiet, vai sertifikāts tika instalēts: `security find-certificate -c "OmniRoute AgentBridge"` (macOS) vai `certutil -L -d sql:$HOME/.pki/nssdb` (Linux/NSS)
-2. Dažas lietotnes uztur savu uzticamības krātuvi (Firefox, Chrome operētājsistēmā Linux). Vēlreiz palaidiet „Trust Cert” un pārbaudiet NSS/Firefox specifisko sertifikātu krātuvi.
-3. Pēc uzticamības piešķiršanas restartējiet IDE — aktīvās TLS sesijas izmanto iepriekšējo uzticamības stāvokli.
+1. Pārbaudiet, vai sertifikāts ir instalēts: `security find-certificate -c "OmniRoute AgentBridge"` (macOS) vai `certutil -L -d sql:$HOME/.pki/nssdb` (Linux/NSS)
+2. Dažām lietotnēm ir savs uzticamības veikals (Firefox, Chrome uz Linux). Vēlreiz palaidiet "Trust Cert" un pārbaudiet NSS/Firefox-specific sertifikātu veikalu.
+3. Restartējiet IDE pēc uzticamības — TLS sesijām lidojuma laikā, izmantojot veco uzticamības stāvokli.
 
-### IDE ir atteikusies / „savienojuma kļūda”, neraugoties uz uzticamu CA
+### IDE atteicās / "savienojuma kļūda", neskatoties uz uzticamu CA
 
-Pazīme: pēc DNS novirzīšanas un uzticamības piešķiršanas CA uz Electron balstīta IDE (piemēram, Antigravity)
-tiek atvērta **ar atteiktu lietotāju** vai rāda autentifikācijas/savienojuma kļūdu, lai gan MITM žurnāls rāda, ka
-sāknēšanas izsaukumi (`loadCodeAssist`, `fetchAvailableModels`, …) atgriež `200`.
+Simptoms: pēc DNS novirzīšanas un uzticēšanās CA tiek atvērts uz elektroniem balstīts IDE (piemēram, Antigravity).** atteicies** vai parāda authentication/connection kļūdu, tomēr MITM žurnālā tiek parādīti sāknēšanas izsaukumi (`loadCodeAssist`, `fetchAvailableModels`, …), kas atgriež `200`.
 
-Cēlonis: IDE **komplektācijā iekļautā Node/Electron izpildvide ignorē operētājsistēmas uzticamības krātuvi**. Iebūvētā
-aizmugursistēma (Go valodas serveris) uzticas operētājsistēmas CA un veic autentifikāciju, bet Electron priekšgals
-to nedara, tāpēc lietotāja saskarne uzskata, ka nav savienojuma.
+Iemesls: IDE's** komplektētais Node/Electron izpildlaiks ignorē OS uzticības veikalu** . Vietējā aizmugursistēma (Go valodas serveris) uzticas OS CA un autentificējas, bet Electron priekšgals neveic — tāpēc UI uzskata, ka tā ir bezsaistē.
 
-Risinājums (abas darbības): eksportējiet `NODE_EXTRA_CA_CERTS=<ca.crt>` **un atkārtoti palaidiet IDE no tās
-čaulas**, nevis no darbvirsmas ikonas. Vispirms pilnībā aizveriet IDE — Electron vienīgās instances bloķēšana nozīmē,
-ka otrā palaišana tikai aktivizē esošo procesu un jaunā vide tiek ignorēta. Skatiet §3.2.
-Tas atbilst atvērtam augšupstraumes ziņojumam, kurā savrups aģents darbojas caur MITM, bet IDE
-variants ar tādu pašu konfigurāciju nedarbojas.
+Ja valodas servera žurnālā (`~/Library/Logs/Antigravity/language_server.log` uz macOS) tiek rādīts `x509: certificate signed by unknown authority`, aizmugursistēma pati noraida CA un tālāk norādītais labojums neattiecas. Skatiet zināmos ierobežojumus sadaļā 5.
 
-### DNS izmaiņas nav izplatītas
+Labot (abas darbības): eksportēt `NODE_EXTRA_CA_CERTS=<ca.crt>`** un atkārtoti palaidiet IDE no šī apvalka** , nevis no darbvirsmas ikonas. Pilnībā iziet no IDE pirmās — Electron vienvirziena bloķēšanas nozīmē, ka otrā palaišana tikai fokusē esošo procesu, un jaunā vide tiek ignorēta. Skatīt §3.2. Tas atspoguļo atvērtu augšupvērstu ziņojumu, kurā savrupais aģents darbojas, izmantojot MITM, bet IDE variants neizdodas tajā pašā iestatījumā.
 
-Pārbaudiet, vai `/etc/hosts` tika atjaunināts:
+### DNS nav pavairots
+
+Pārbaudiet, vai `/etc/hosts` ir atjaunināts:
 
 ```bash
 grep "omniroute\|127.0.0.1.*github\|127.0.0.1.*cursor" /etc/hosts
 ```
 
-Notīriet DNS kešatmiņu:
+Iztukšot DNS kešatmiņu:
 
 ```bash
 # macOS
@@ -491,20 +459,20 @@ sudo systemctl restart systemd-resolved
 ipconfig /flushdns
 ```
 
-### IDE nav atrasta
+### IDE nav atklāts
 
-Automātiskā noteikšana izmanto izplatītākos instalēšanas ceļus. Ja noteikšana neizdodas, bet IDE ir instalēta:
+Automātiskā noteikšana izmanto parastos instalēšanas ceļus. Ja noteikšana neizdodas, bet IDE ir instalēts:
 
 - Pārbaudiet, vai IDE binārais fails atrodas nestandarta vietā
-- Iestatīšanas vednis joprojām darbojas — noteikšanas kļūme nozīmē tikai to, ka emblēmā netiks parādīts instalēšanas ceļš
+- Iestatīšanas vednis joprojām darbojas. — noteikšanas kļūme nozīmē, ka emblēma neparādīs instalēšanas ceļu
 
-### Apstrādātāja kļūdas (augšupstraumes izgūšana neizdodas)
+### Apdarinātāja kļūdas (augšupstraumes ielāde neizdodas)
 
-Ja AgentBridge pārtver pieprasījumus, bet tie visi neizdodas:
+Ja AgentBridge pārtver, bet visi pieprasījumi neizdodas:
 
-1. Pārbaudiet, vai ceļā `/dashboard/providers` ir savienots vismaz viens nodrošinātājs
-2. Pārbaudiet OmniRoute servera žurnālus: `APP_LOG_LEVEL=debug` failā `.env`
-3. Pārbaudiet, vai `OMNIROUTE_BASE_URL` norāda uz pareizo maršrutētāja galapunktu (noklusējums: `http://127.0.0.1:20128`)
+1. Pārbaudiet, vai vietnē `/dashboard/providers` ir izveidots savienojums ar vismaz vienu pakalpojumu sniedzēju
+2. Pārbaudiet OmniRoute servera žurnālus: `APP_LOG_LEVEL=debug` `.env`
+3. Pārbaudiet, vai `OMNIROUTE_BASE_URL` norāda pareizo maršrutētāja galapunktu (noklusējums: `http://127.0.0.1:20128`)
 
 ---
 

@@ -249,18 +249,25 @@ function hasStructuredToolInvocation(json: unknown): boolean {
   if (json.object === "response" && Array.isArray(json.output)) {
     if (json.status !== undefined && json.status !== "completed" && json.status !== "done")
       return false;
-    const calls = json.output.filter((item) => isRecord(item) && item.type === "function_call");
+    const calls = json.output.filter(
+      (item) =>
+        isRecord(item) &&
+        (item.type === "function_call" ||
+          item.type === "custom_tool_call" ||
+          item.type === "tool_search_call")
+    );
     return (
       calls.length > 0 &&
-      calls.every(
-        (call) =>
-          isRecord(call) &&
-          uniqueId(call.call_id) &&
-          (call.id === undefined || validToolId(call.id)) &&
-          validToolName(call.name) &&
-          validJsonArguments(call.arguments) &&
-          (call.status === undefined || call.status === "completed")
-      )
+      calls.every((call) => {
+        if (!isRecord(call) || !uniqueId(call.call_id)) return false;
+        if (call.id !== undefined && !validToolId(call.id)) return false;
+        if (call.status !== undefined && call.status !== "completed") return false;
+        if (call.type === "tool_search_call") return isRecord(call.arguments);
+        if (call.type === "custom_tool_call") {
+          return validToolName(call.name) && typeof call.input === "string";
+        }
+        return validToolName(call.name) && validJsonArguments(call.arguments);
+      })
     );
   }
 

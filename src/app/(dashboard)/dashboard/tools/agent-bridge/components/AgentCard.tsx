@@ -219,10 +219,7 @@ export function AgentCard({
               <Alert
                 variant="success"
                 icon={<Icon name="check_circle" size={16} />}
-                description={(
-                  t("resetDone") ||
-                  "Default DNS restored for {agent}. Fully quit the app (not just minimize) and reopen it for the change to take effect."
-                ).replace("{agent}", target.name)}
+                description={t("resetDone", { agent: target.name })}
                 dismissLabel={tc("close")}
                 onDismiss={() => setResetDone(false)}
               />

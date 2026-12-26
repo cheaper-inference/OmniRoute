@@ -1,1 +1,0 @@
-- **fix(translator):** Gemini `usageMetadata.totalTokenCount` uses the normalized upstream total or adds prompt and completion tokens when the total is missing, zero, or invalid. Numeric strings are converted to numbers, and invalid counts are ignored. ([#22211](https://github.com/cheaper-inference/OmniRoute/pull/22211))

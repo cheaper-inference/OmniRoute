@@ -84,7 +84,7 @@ SHA256(SALT + msg[4] + msg[7] + msg[20] + version)[:3]
 ```
 
 - `FINGERPRINT_SALT = "59cf53e54c78"` (হার্ডকোডেড; অফিসিয়াল ক্লায়েন্ট মেলে)
-- ইনপুট: প্রথম ব্যবহারকারী বার্তা পাঠ্য + সংস্করণ স্ট্রিংয়ের সূচী 4, 7, 20 এ অক্ষর
+- ইনপুট: প্রথম ব্যবহারকারী বার্তা পাঠ্য + সংস্করণ স্ট্রিং এর সূচী 4, 7, 20 এ অক্ষর
 - আউটপুট: 3-char হেক্স উপসর্গ
 
 ### `claudeCodeCCH.ts` (ক্লায়েন্ট সামগ্রী হ্যাশ)
@@ -94,7 +94,7 @@ SHA256(SALT + msg[4] + msg[7] + msg[20] + version)[:3]
 1. `cch=00000;` প্লেসহোল্ডার দিয়ে বডি সিরিয়ালাইজ করুন
 2. দুটি প্লেইন-টেক্সট প্রতিস্থাপনের সাথে হ্যাশ ভিউ তৈরি করুন, এই ক্রমে (`hashView()`):
    - `/"model":"[^"]*"/g` এর প্রতিটি ম্যাচ `"model":""` — হয়ে যায় ম্যাচটি প্রথম `"` এ থেমে যায়, তাই ক্লায়েন্টের মতো একটি এস্কেপড কোট (`"model":"a\"b"`) সহ একটি মান শুধুমাত্র সেই উদ্ধৃতি পর্যন্ত খালি করা হয়
-   - `/"max_tokens":\d+,|,?"max_tokens":\d+/g` এর প্রতিটি ম্যাচ — শুধুমাত্র সাংখ্যিক মান, যেকোনো গভীরতায় সরিয়ে ফেলা হয়
+   - `/"max_tokens":\d+,|,?"max_tokens":\d+/g` এর প্রতিটি ম্যাচ — শুধুমাত্র সাংখ্যিক মান, যেকোনো গভীরতায় সরানো হয়
 3. `xxhash64(view_bytes, seed) & 0xFFFFF`
 4. জিরো-প্যাডেড 5-অক্ষরের ছোট হাতের হেক্স
 5. গণনা করা টোকেন দিয়ে `cch=00000;` প্রতিস্থাপন করুন
@@ -113,15 +113,15 @@ opencode, open-code, cline, roo-cline, roo_cline, cursor, windsurf,
 aider, continue.dev, copilot, avante, codecompanion
 ```
 
-এতে প্রযোজ্য: `system` ব্লক, সমস্ত `messages[].content` এবং `tools[].description` / `tools[].function.description`। `setSensitiveWords()` এর মাধ্যমে অপারেটর-ওভাররিডেবল।
+এতে প্রযোজ্য: `system` ব্লক, সমস্ত `messages[].content`, এবং `tools[].description` / `tools[].function.description`। `setSensitiveWords()` এর মাধ্যমে অপারেটর-ওভাররিডেবল।
 
 ### `claudeCodeCompatible.ts` — `anthropic-compatible-cc-*` প্রদানকারী
 
 তৃতীয় পক্ষের Anthropic রিলেগুলির জন্য যা শুধুমাত্র "বাস্তব Claude কোড" ট্রাফিক গ্রহণ করে:
 
-- `CLAUDE_CODE_COMPATIBLE_USER_AGENT = "claude-cli/2.1.280 (external, sdk-cli)"`
-- `CLAUDE_CODE_COMPATIBLE_STAINLESS_PACKAGE_VERSION = "0.112.1"`
-- `CLAUDE_CODE_COMPATIBLE_STAINLESS_RUNTIME_VERSION = "v26.3.0"`
+- `CLAUDE_CODE_COMPATIBLE_USER_AGENT = "claude-cli/2.1.347 (external, sdk-cli)"`
+- `CLAUDE_CODE_COMPATIBLE_STAINLESS_PACKAGE_VERSION = "0.128.0"`
+- `CLAUDE_CODE_COMPATIBLE_STAINLESS_RUNTIME_VERSION = "v26.12.1"`
 - ডিফল্টরূপে`anthropic-beta = "claude-code-20250219,interleaved-thinking-2025-05-14,effort-2025-11-24"`
 - প্রতি-সংযোগ "রিডাক্ট-থিঙ্কিং বিটা সক্ষম করুন" টগলটি `redact-thinking-2026-02-12` যোগ করে যখন একটি CC সামঞ্জস্যপূর্ণ আপস্ট্রিমের জন্য বিশেষভাবে রিডাক্টেড চিন্তাধারার প্রয়োজন হয়
 - প্রতি-সংযোগ "সংক্ষিপ্ত চিন্তা প্রদর্শন সক্ষম করুন" টগল করে `providerSpecificData.requestDefaults.summarizeThinking` সঞ্চয় করে এবং CC এ `display: "summarized"` যোগ করে সামঞ্জস্যপূর্ণ চিন্তার অনুরোধ যা ইতিমধ্যে একটি প্রদর্শন মোড সেট করেনি
@@ -194,6 +194,30 @@ Please submit an appeal to continue using this product.
 - `src/lib/oauth/providers/antigravity.ts` — শংসাপত্রের প্লাম্বিং
 - মূল ঘটনা রিপোর্ট: আলোচনা [#1183](https://github.com/cheaper-inference/OmniRoute/discussions/1183)
 
+### `cli` প্রোফাইলের জন্য ঐচ্ছিক Go TLS সাইডকার
+
+`ANTIGRAVITY_GO_TLS_TRANSPORT_ENABLED` ফিচার ফ্ল্যাগ (ডিফল্ট `false`) `antigravity` এবং `agy` প্রদানকারীদের `cli` ক্লায়েন্ট প্রোফাইলের আউটবাউন্ড HTTP অনুরোধগুলি একটি ছোট Go সাহায্যকারীর মাধ্যমে পাঠায়, তাই TLS হ্যান্ডশেক এবং HTTP/1.1 ফ্রেমিং Go-এর স্ট্যান্ডার্ড লাইব্রেরি থেকে আসে, যেমনটি তারা নিজেই Antigravity CLI এর জন্য করে। অন্যান্য ক্লায়েন্ট প্রোফাইল এবং অন্যান্য প্রদানকারীরা এটি ব্যবহার করে না। এটি একটি অপ্ট-ইন ট্রান্সপোর্ট হিসাবে #21477 এ পাঠানো হয়েছে (সমর্থন পর্যালোচনা: #22565), এবং এটি উপরের অ্যাকাউন্ট-ঝুঁকির নোটগুলিকে পরিবর্তন করে না।
+
+**সমর্থিত পরিবেশ**
+
+- হেল্পার হল একটি আলাদা বাইনারি যা `open-sse/native/antigravity-go-tls/` থেকে Go 1.22 বা তার চেয়ে নতুন, বিল্ড হোস্টের প্ল্যাটফর্মের জন্য যখন এটি x64 বা arm64-এ Linux, macOS বা Windows হয়। `npm run build` এটি তৈরি করে যখন `go` PATH এ থাকে এবং এটি স্বতন্ত্র বান্ডিলে কপি করে; Go ছাড়া, বিল্ড `Antigravity Go TLS sidecar skipped` লগ করে এবং চলতে থাকে। একটি উৎস চেকআউটে, `npm run build:native:antigravity-go-tls` এটিকে জায়গায় তৈরি করে।
+- স্টার্টআপে, OmniRoute অ্যাপ রুটের অধীনে `open-sse/native/antigravity-go-tls/build/antigravity-go-tls` (`antigravity-go-tls.exe` on Windows) খোঁজে: `next.config.mjs` এ সেট করা প্রজেক্ট রুট, অথবা স্বতন্ত্র বিল্ডে `server.js` এর ডিরেক্টরি।
+- রিপোজিটরি `Dockerfile` থেকে নির্মিত ছবিগুলিতে হেল্পার থাকে না, কারণ বিল্ড স্টেজে কোন Go টুলচেন নেই। সেখানে পতাকার কোনো প্রভাব নেই।
+
+**পরিচিত সীমাবদ্ধতা**
+
+- সার্ভার বুট হলেই হেল্পার শুরু হয়, তাই পতাকা চালু করার জন্য একটি রিস্টার্ট প্রয়োজন।
+- যদি বাইনারি অনুপস্থিত থাকে, 5 সেকেন্ডের মধ্যে প্রস্তুত রিপোর্ট না করে, বা পরে প্রস্থান করে, অনুরোধগুলি স্ট্যান্ডার্ড `fetch` পাথ ব্যবহার করে। সার্ভার পুনরায় চালু না হওয়া পর্যন্ত OmniRoute সাহায্যকারীকে পুনরায় চালু করে না।
+- একটি রিলে প্রক্সি বা একটি প্রক্সি যার স্কিম `http`, `https`, `socks5` বা `socks5h` নয়, যখন এর বডি একটি স্ট্রীম বা `FormData` হয়, বা যখন এটি একটি কাস্টম ডিসপ্যাচার বা DNS পিনিংয়ের প্রয়োজন হয় তখন একটি অনুরোধ স্ট্যান্ডার্ড `fetch` পাথ ব্যবহার করে।
+- একটি অনুরোধ স্ট্যান্ডার্ড `fetch` পাথে ফিরে আসে যখন এটি কখনও সাহায্যকারীর কাছে পৌঁছায় না, বা যখন সাহায্যকারী একটি ত্রুটি রিপোর্ট করে যা দেখায় যে কিছুই পাঠানো হয়নি: সংযোগ প্রত্যাখ্যান করা হয়েছে, হোস্ট পাওয়া যায়নি, একটি প্রত্যাখ্যান করা TLS শংসাপত্র, একটি অব্যবহারযোগ্য প্রক্সি সেটিং, বা অনুরোধ মেটাডেটা পড়তে পারে না। কলকারী বাতিল করা একটি অনুরোধ, আউটবাউন্ড গার্ড দ্বারা অবরুদ্ধ একটি গন্তব্য, এবং একটি পুনঃনির্দেশ অনুরোধটি পরিবর্তে ব্যর্থ হওয়ার অনুমতি দেয় না। অন্য কোনো ত্রুটির পরে, টাইমআউট অন্তর্ভুক্ত, শুধুমাত্র `GET`, `HEAD` এবং `OPTIONS` অনুরোধগুলি পুনরায় চেষ্টা করা হয়; অন্য কোনো অনুরোধ, যেমন একটি চ্যাট `POST`, দুবার পাঠানোর পরিবর্তে ব্যর্থ হয়।
+- সাহায্যকারী শুধুমাত্র `127.0.0.1` তে শোনেন, OS দ্বারা নির্ধারিত পোর্টে, এবং শুধুমাত্র সেই অনুরোধগুলি গ্রহণ করে যা স্টার্টআপের সময় টোকেন OmniRoute পাস বহন করে।
+
+স্পর্শ পয়েন্ট:
+
+- `open-sse/utils/antigravityGoFetch.ts` — যা সাহায্যকারী ব্যবহার করার অনুরোধ করে এবং ফলব্যাক নিয়ম
+- `open-sse/utils/antigravityGoTlsStartup.ts` — বাইনারি লুকআপ এবং স্টার্টআপ
+- `scripts/build/build-antigravity-go-tls.mjs` — ঐচ্ছিক বিল্ড
+
 ---
 
 ## CLI ফিঙ্গারপ্রিন্ট রেজিস্ট্রি — `open-sse/config/cliFingerprints.ts`
@@ -265,14 +289,16 @@ interface CliFingerprint {
 
 | পরিবর্তনশীল         | ডিফল্ট                                        |
 | ------------------- | --------------------------------------------- |
-| `CLAUDE_USER_AGENT` | `claude-cli/2.1.280 (external, cli)`          |
-| `CODEX_USER_AGENT`  | `codex-cli/0.155.0 (Windows 10.0.26200; x64)` |
-| `GITHUB_USER_AGENT` | `GitHubCopilotChat/0.54.0`                    |
-| `KIRO_USER_AGENT`   | `AWS-SDK-JS/3.0.0 kiro-ide/1.0.0`             |
+| `CLAUDE_USER_AGENT` | `claude-cli/2.1.347 (external, cli)`          |
+| `CODEX_USER_AGENT`  | `codex-cli/0.177.4 (Windows 10.0.26200; x64)` |
+| `GITHUB_USER_AGENT` | `GitHubCopilotChat/1.0.126`                   |
+| `KIRO_USER_AGENT`   | _(আনসেট; নীচের নোট দেখুন)_                    |
 | `QODER_USER_AGENT`  | `Qoder-Cli`                                   |
-| `CURSOR_USER_AGENT` | `Cursor/3.4`                                  |
+| `CURSOR_USER_AGENT` | `Cursor/3.34.23`                              |
 
 ডাইনামিক লুকআপের মাধ্যমে `open-sse/executors/base.ts::buildHeaders()` দ্বারা গ্রাস করা হয়।** প্রদানকারীরা নতুন CLI সংস্করণ প্রকাশ করলে এগুলিকে বাম্প করুন৷** — বাসি UA স্ট্রিংগুলি পুরানো ক্লায়েন্ট হিসাবে প্রত্যাখ্যান করা শুরু করে।
+
+Kiro `open-sse/shared/kiroIdentity.ts` এ তার পরিচয় তৈরি করে (`KiroIDE-<version>-<machineId>`, অ্যাকাউন্ট শনাক্তকারীর machineId একটি হ্যাশ) এবং `open-sse/executors/kiro.ts` এ `KIRO_USER_AGENT` প্রয়োগ করে যখন এটি পিনের থেকে নতুন Kiro IDE সংস্করণের নাম দেয়। একটি Kiro সংস্করণ-ফ্লোর বাম্প অনুসরণ করতে, পরিবর্তে `KIRO_IDE_VERSION` সেট করুন।
 
 ## CLI সামঞ্জস্যতা মোডের টগল (`.env.example` অনুচ্ছেদ 13)
 

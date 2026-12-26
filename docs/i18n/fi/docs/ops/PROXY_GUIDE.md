@@ -134,32 +134,32 @@ Ensimmäinen osuma valitaan. Tämä tarkoittaa, että voit määrittää yleisen
 
 ## Välityspalvelinrekisteri (CRUD)
 
-Välityspalvelinrekisteri on SQLite-taulu (`proxy_registry`), johon kaikki välityspalvelimesi tallennetaan. Jokaisella välityspalvelimella on seuraavat kentät:
+Välityspalvelinrekisteri on SQLite taulukko (`proxy_registry`), joka tallentaa kaikki välityspalvelimesi. Jokaisella välityspalvelimella on:
 
-| Kenttä     | Tyyppi       | Kuvaus                                               |
-| ---------- | ------------ | ---------------------------------------------------- |
-| `id`       | UUID         | Yksilöllinen tunniste                                |
-| `name`     | Merkkijono   | Ihmisen luettavissa oleva nimi                       |
-| `type`     | Merkkijono   | Protokolla: `http`, `https`, `socks5`                |
-| `host`     | Merkkijono   | Välityspalvelimen isäntänimi tai IP-osoite           |
-| `port`     | Kokonaisluku | Portin numero                                        |
-| `username` | Merkkijono   | Todennuksen käyttäjänimi (salattuna tallennettaessa) |
-| `password` | Merkkijono   | Todennuksen salasana (salattuna tallennettaessa)     |
-| `region`   | Merkkijono   | Maantieteellisen alueen tunniste                     |
-| `notes`    | Merkkijono   | Vapaamuotoiset muistiinpanot                         |
-| `status`   | Merkkijono   | `active` tai `inactive`                              |
-| `source`   | Merkkijono   | `manual` tai `oneproxy`                              |
+| Ala        | Tyyppi       | Kuvaus                                  |
+| ---------- | ------------ | --------------------------------------- |
+| `id`       | UUID         | Ainutlaatuinen tunniste                 |
+| `name`     | merkkijono   | Ihmisen luettava etiketti               |
+| `type`     | merkkijono   | Protokolla: `http`, `https`, `socks5`   |
+| `host`     | merkkijono   | Välityspalvelimen isäntänimi tai IP     |
+| `port`     | Kokonaisluku | Portin numero                           |
+| `username` | merkkijono   | Todennus käyttäjänimi (salattu levossa) |
+| `password` | merkkijono   | Auth salasana (salattu levossa)         |
+| `region`   | merkkijono   | Maantieteellisen alueen tunniste        |
+| `notes`    | merkkijono   | Vapaatekstiset muistiinpanot            |
+| `status`   | merkkijono   | `active` tai `inactive`                 |
+| `source`   | merkkijono   | `manual` tai `oneproxy`                 |
 
 ### Välityspalvelimen luominen
 
-**Hallintapaneelin kautta:**
+**Kojelaudan kautta:**
 
-1. Siirry kohtaan **Settings → Proxy**
-2. Napsauta **Add Proxy**
-3. Anna tyyppi, isäntänimi, portti ja valinnaiset todennustiedot
-4. Tallenna
+1. Siirry osoitteeseen** Asetukset → Proxy**
+2. Napsauta** Lisää välityspalvelin**
+3. Täytä tyyppi, isäntä, portti ja valinnaiset todennustiedot
+4. Tallentaa
 
-**API:n kautta:**
+**API kautta:**
 
 ```bash
 curl -X POST http://localhost:20128/api/v1/management/proxies \
@@ -187,54 +187,58 @@ curl -X PATCH http://localhost:20128/api/v1/management/proxies \
   }'
 ```
 
-> **Huomautus:** Todennustiedot säilytetään, ellet nimenomaisesti lähetä niiden tilalle uusia arvoja, jotka eivät ole tyhjiä. Tyhjien merkkijonojen lähettäminen `username`-/`password`-kentissä säilyttää tallennetut arvot.
+Jätä HTTP, HTTPS ja SOCKS5 pois `username` ja `password` säilyttääksesi tallennetut tunnistetiedot. Tyhjä merkkijono tyhjentää kentän.
+
+### Releen muokkaaminen
+
+Cloudflare, Vercel ja Deno: vaihda isäntä vain luotettavaksi päätepisteeksi samalle releelle. OmniRoute lähettää kyseisen releen valtuustiedot määritettyyn isäntään. Tavalliset muokkaukset säilyttävät sen, mukaan lukien sen salatun esityksen. Kojelauta muokkaa operaattorin huomautuksia erikseen. Tyhjät tai tyhjät muistiinpanot poistavat vain kyseisen tekstin. 1 000 merkin rajoitus sisältää kaikki yksityiset metatiedot. Jos haluat vaihtaa taustajärjestelmää, luo erillinen merkintä.
 
 ### Välityspalvelimen poistaminen
 
 ```bash
-# Epäonnistuu, jos välityspalvelin on määritetty mille tahansa tasolle
+# Fails if proxy is assigned to any scope
 curl -X DELETE "http://localhost:20128/api/v1/management/proxies?id=proxy-uuid"
 
-# Pakotettu poisto (poistaa myös määritykset)
+# Force delete (removes assignments too)
 curl -X DELETE "http://localhost:20128/api/v1/management/proxies?id=proxy-uuid&force=1"
 ```
 
-### Välityspalvelinten luettelointi
+### Listauksen välityspalvelimet
 
 ```bash
 curl "http://localhost:20128/api/v1/management/proxies?limit=50&offset=0"
 ```
 
-### Välityspalvelinten määrittäminen eri tasoille
+### Välityspalvelinten määrittäminen laajuuksille
 
 ```bash
-# Määritä yleiselle tasolle
+# Assign to global scope
 curl -X PUT http://localhost:20128/api/settings/proxy \
   -H "Content-Type: application/json" \
   -d '{"level": "global", "proxy": {"type":"http","host":"proxy.example.com","port":8080}}'
 
-# Määritä tietylle palveluntarjoajalle
+# Assign to a specific provider
 curl -X PUT http://localhost:20128/api/settings/proxy \
   -H "Content-Type: application/json" \
   -d '{"level": "provider", "id": "openai", "proxy": {"type":"socks5","host":"socks.example.com","port":1080}}'
 
-# Määritä tietylle yhteydelle/avaimelle
+# Assign to a specific connection/key
 curl -X PUT http://localhost:20128/api/settings/proxy \
   -H "Content-Type: application/json" \
   -d '{"level": "key", "id": "connection-uuid", "proxy": {"type":"http","host":"key-proxy.com","port":3128}}'
 ```
 
-### Käytettävän välityspalvelimen ratkaiseminen
+### Tehokkaan välityspalvelimen ratkaiseminen
 
-Tarkista, mitä välityspalvelinta tietylle yhteydelle käytettäisiin:
+Tarkista, mitä välityspalvelinta käytettäisiin tietylle yhteydelle:
 
 ```bash
 curl "http://localhost:20128/api/settings/proxy?resolve=connection-uuid"
 ```
 
-Palauttaa ratkaistun välityspalvelimen sekä sen tason (`account`, `provider` tai `global`) ja lähteen.
+Palauttaa ratkaistun välityspalvelimen tason (`account`, `provider` tai `global`) ja lähteen kanssa.
 
-### Joukkomääritys
+### Joukkotehtävä
 
 Määritä yksi välityspalvelin useille palveluntarjoajille tai yhteyksille kerralla:
 
@@ -248,25 +252,25 @@ curl -X POST http://localhost:20128/api/v1/management/proxies/bulk-assign \
   }'
 ```
 
-### Tuonti/vienti
+### Import/Export
 
-Välityspalvelimet sisältyvät **varmuuskopiointi-/palautusjärjestelmään**. Kun viet OmniRoute-määrityksesi:
+Välityspalvelimet sisältyvät**Backup/Restore** järjestelmä. Kun viet OmniRoute kokoonpanosi:
 
-1. Siirry kohtaan **Dashboard → Settings → Backup**
-2. Napsauta **Export** — välityspalvelinrekisteri ja määritykset sisällytetään vientiin
-3. Palauta tiedot napsauttamalla **Import** ja lataamalla varmuuskopiotiedosto
+1. Siirry osoitteeseen** Kojelauta → Asetukset → Varmuuskopio**
+2. Napsauta** Viedä** — -välityspalvelinrekisteri ja tehtävät sisältyvät
+3. Palauta napsauttamalla** Tuoda** ja lataa varmuuskopiotiedosto
 
-Välityspalvelinrekisteri tukee myös **upsert-toimintoa isäntänimen ja portin perusteella** — jos tuot välityspalvelimen, joka on jo olemassa (sama isäntänimi ja portti), olemassa oleva tietue päivitetään kaksoiskappaleen luomisen sijaan.
+Välityspalvelinrekisteri tukee myös** isäntä + portti** — jos tuot välityspalvelimen, joka on jo olemassa (sama isäntä ja portti), se päivittyy kaksoiskappaleen luomisen sijaan.
 
-### Vanhojen määritysten siirto
+### Vanha siirto
 
-Jos määritit välityspalvelimia vanhemmassa versiossa (ennen rekisteriä), OmniRoute siirtää ne automaattisesti:
+Jos määritit välityspalvelimet vanhemmassa versiossa (esirekisteri), OmniRoute siirtää ne automaattisesti:
 
 ```
-Vanha key_value-tietovarasto → proxy_registry + proxy_assignments
+Legacy key_value store → proxy_registry + proxy_assignments
 ```
 
-Tämä tapahtuu kerran ensimmäisen päivityksen jälkeisen käynnistyksen yhteydessä. Suorita siirto uudelleen komennolla `migrateLegacyProxyConfigToRegistry({ force: true })`.
+Tämä tapahtuu kerran ensimmäisellä käynnistyksellä päivityksen jälkeen. Käytä `migrateLegacyProxyConfigToRegistry({ force: true })` suorittaaksesi uudelleen.
 
 ---
 

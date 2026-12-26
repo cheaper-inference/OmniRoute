@@ -1,1 +1,0 @@
-- **fix(sse):** a request for a model that the upstream retired now answers 404 `model_not_found` during the 24 hours that the model stays locked on the account, instead of 401 "No active credentials for provider" ([#23933](https://github.com/cheaper-inference/OmniRoute/pull/23933))

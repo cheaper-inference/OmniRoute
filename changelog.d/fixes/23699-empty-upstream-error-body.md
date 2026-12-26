@@ -1,1 +1,0 @@
-- **fix(sse):** an upstream error with an empty body is now recorded and classified as empty, instead of as the request that was sent ([#23699](https://github.com/cheaper-inference/OmniRoute/pull/23699))

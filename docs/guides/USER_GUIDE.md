@@ -829,7 +829,8 @@ These keys go in a connection's `providerSpecificData` (for example via
   option is not enough on its own. With **Client Cache Control** on automatic (the default), markers
   are kept only for Claude Code requests, and only when the connection also sets
   `cache.supportsPromptCaching` to `true`, as in the example below. To keep them for every client,
-  choose **Always Preserve** instead. `PUT` replaces the whole `cache` object, so send both keys.
+  leave the passthrough on and set **Client Cache Control** to **Always Preserve**. `PUT` replaces the
+  whole `cache` object, so send both keys.
 
 ```json
 {
@@ -1217,11 +1218,12 @@ Content-Type: multipart/form-data
 curl -X POST http://localhost:20128/v1/audio/transcriptions \
   -H "Authorization: Bearer your-api-key" \
   -F "file=@audio.mp3" \
-  -F "model=openai/whisper-1"
+  -F "model=openai/gpt-transcribe"
 ```
 
-`deepgram/nova-3` is the native Deepgram route and needs a Deepgram API key.
-If only OpenRouter is configured, use `openrouter/deepgram/nova-3`.
+The prefix picks the provider. When that provider has no key, the request goes to
+the first connected provider that lists the same model, so `deepgram/nova-3` goes
+through OpenRouter if only OpenRouter has a key.
 
 **Speech-to-Text (transcription)** providers:
 
@@ -1365,7 +1367,7 @@ Use the SSE URL `http://localhost:20128/api/mcp/sse` and a Bearer API key genera
 
 ### Scopes
 
-MCP currently defines 32 named scopes. Each Bearer key can be limited to specific scopes — see [MCP-SERVER.md](../frameworks/MCP-SERVER.md) for the authoritative scope and tool inventory and [A2A-SERVER.md](../frameworks/A2A-SERVER.md) for the JSON-RPC schema.
+MCP defines named scopes. Each Bearer key can be limited to specific scopes — see [MCP-SERVER.md](../frameworks/MCP-SERVER.md) for the authoritative scope and tool inventory and [A2A-SERVER.md](../frameworks/A2A-SERVER.md) for the JSON-RPC schema.
 
 ---
 

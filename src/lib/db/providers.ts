@@ -25,9 +25,16 @@ import {
   modelAvailabilityRevision,
   type ProviderConnectionRecord,
 } from "./providers/lazyConnectionView";
-import { invalidateDbCache, getCachedRawProviderConnections } from "./readCache";
-import { invalidateConnectionUpdate, type UpdateOpts } from "./readCache";
+import { getCachedRawProviderConnections } from "./readCache";
+import {
+  ensureDbReadCacheLoaders,
+  getDbReadCacheLoader,
+  invalidateDbCache,
+  registerDbReadCacheLoaders,
+} from "./cacheInvalidation";
+import { invalidateConnectionUpdate, type UpdateOpts } from "./cacheInvalidation";
 import { reorderConnections } from "./providers/deletion";
+import { getProviderNodes } from "./providers/nodes";
 import { findChatGptConnectionByRegistration } from "./chatgpt";
 import { sanitizeMergedConnectionOverrides } from "./providers/connectionUpdateSanitize";
 import {
@@ -51,7 +58,8 @@ import {
 import { applyAutomaticDisableMarker } from "@/lib/providers/operatorDisable";
 import { isRetestAutoDisabledEnabled } from "@/lib/credentialHealth/retestAutoDisabledFlag";
 import { ensureProviderSpecificDataSecretsEncrypted } from "./providers/migrations";
-import { bumpProxyConfigGeneration, getSettings } from "./settings";
+import { bumpProxyConfigGeneration } from "./settings/proxyResolutionState";
+
 import { readNewConnectionProxyDefault } from "./newConnectionProxy.mjs";
 import {
   getStoredManagementPassword,
@@ -72,6 +80,7 @@ import { isRuntimeRetiredProviderId } from "@/shared/constants/providerRetiremen
 import { applyCodexChildCooldownClearOnUpdate } from "./providers/codexAccountState";
 import { sameQwenworkEnterpriseIdentity } from "@/lib/providers/qwenworkIdentity";
 import { hasCoolingOptOut, stripTransientCoolingForOptOut } from "./providers/coolingOptOut";
+import { withoutRefusalReset } from "./providers/storedRefusal";
 import { invalidateCoolingOptOutCache, isConnectionCoolingDisabled } from "./providers/rateLimit";
 import { sameM365Account } from "@/lib/providers/m365Identity";
 import {
@@ -135,7 +144,10 @@ async function assertApiKeyIsNotManagementPassword(apiKey: unknown): Promise<voi
   if (!trimmed) return;
 
   try {
-    const settings = (await getSettings()) as JsonRecord;
+    await ensureDbReadCacheLoaders();
+    const getSettingsLoader = getDbReadCacheLoader("getSettings");
+    if (!getSettingsLoader) throw new Error("DB read-cache loader not registered: getSettings");
+    const settings = (await getSettingsLoader()) as JsonRecord;
     const stored = getStoredManagementPassword(settings);
     // Only a stored bcrypt hash is comparable. A fresh install that has never
     // bootstrapped a password has nothing to collide with.
@@ -1112,6 +1124,8 @@ export type ProviderConnectionUpdateOpts = UpdateOpts & {
    * Connection edits leave this unset, so omitting a setting there still clears it.
    */
   relogin?: boolean;
+  /** Token renewals, even failed ones, and late successes: keep a stored Kimi Coding refusal. */
+  keepRefusal?: boolean;
   /**
    * Apply the write only while providerSpecificData still holds this exact
    * (decrypted) value. The comparison runs inside the same transaction as the
@@ -1331,7 +1345,8 @@ export async function updateProviderConnection(
     if (key && !matchesApiKeyFailureFence(key, decryptConnectionFields(existingCamel))) return null;
     opts?.validateProbeState?.(existingCamel);
     if (storedRefreshTokenDiffers(id, existingCamel, opts)) return null;
-    const updateData = applyApiKeyMerge(data, existingCamel, opts?.mergeApiKey);
+    const kept = withoutRefusalReset(data, existingCamel, opts);
+    const updateData = applyApiKeyMerge(kept, existingCamel, opts?.mergeApiKey);
     const merged = buildMergedConnectionUpdate(updateData, existingCamel, opts);
     const existingRecord = toRecord(existing);
 
@@ -1414,6 +1429,7 @@ registerCoolingOptOutResolver(isConnectionCoolingDisabled);
 
 registerConnectionStore({
   getProviderConnectionById,
+  updateProviderConnection,
   mergeConnectionProviderSpecificData,
   mergeDispatchedApiKeyHealth,
   codexFences,
@@ -1565,3 +1581,12 @@ export {
   getRateLimitedConnections,
   clearConnectionErrorIfUnchanged,
 } from "./providers/rateLimit";
+
+// Cached-reader loaders for readCache (see ./cacheInvalidation): registered
+// here so readCache never dynamically imports this module (mega-SCC).
+registerDbReadCacheLoaders({
+  getProviderConnections: (filter) => getProviderConnections(filter ?? {}),
+  getRawProviderConnections: (filter) => getRawProviderConnections(filter ?? {}),
+  getProviderConnectionById: (id) => getProviderConnectionById(id),
+  getProviderNodes: (filter) => getProviderNodes(filter ?? {}),
+});

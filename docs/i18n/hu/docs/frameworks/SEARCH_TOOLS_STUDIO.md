@@ -100,13 +100,27 @@ Ugyanazt a query/URL futja át egészen** 4 szolgáltató párhuzamosan** (D22):
 
 ## Szolgáltatói katalógus
 
+### DeepSeek Search and Fetch
+
+A**DeepSeek Keresés** alá tartozik a kártya** Keresőszolgáltatók** `/dashboard/providers` oldalon, Keresés és lekérés funkcióval is. Az önálló DeepSeek eszközöket APIs használja, függetlenül a DeepSeek chat modelltől. Adjon hozzá egy DeepSeek API kulcsot `deepseek-search` hoz, vagy hagyja, hogy az útvonalak keresése és lekérése újra használjon egy aktív `deepseek` csevegési kapcsolatot. Az API-kulcs csatlakozási korlátozásai továbbra is érvényesek erre a tartalékra.
+
+`POST /v1/search` csak akkor használja DeepSeek Search-ot, ha a kérés megnevezi. A `provider` nélküli kérés továbbra is választ a többi keresési szolgáltató közül, még akkor is, ha a DeepSeek kapcsolat aktív.
+
+Használja `provider: "deepseek-search"` `POST /v1/search` vel vagy `POST /v1/web/fetch` (a meglévő MCP webeszközökön keresztül is elérhető). A Search emellett elfogadja a `deepseek` alias kérést. A Keresés támogatja a webes találatokat, az 1–50 találatot és a szűrőkkel együtt 1–128 Unicode karakterből álló lekérdezéseket. `domain_filter`, `language` és day/week/month/year `time_range` leképezés a lekérdező operátorokhoz. A meglévő lekérdezési operátorok megmaradnak. `provider_options` támogatja `need_content`, `ori_question` és IP-alapú `localization`; `content_options.full_page` `need_content` t is engedélyezi.
+
+Az ország, az oldalszámozás eltolása, az óránkénti tartomány és `content_options.max_characters` inkább elutasításra kerül, mintsem figyelmen kívül hagyva. A lekérés elfogadja HTTP(S) URLs beágyazott hitelesítő adatok nélkül, csak a Markdown-t adja vissza, a visszaadott tartalmat 100 000 karakternél maximalizálja, és nem támogatja a feltérképezési mélységet vagy a kiválasztókra való várakozást. Mindkét upstream végpont rögzített, és az átirányítások le vannak tiltva a API kulcs védelme érdekében.
+
+Minden sikeres, nem üres upstream kérés költsége** 0,00075 USD** , független az eredmények számától. Az üres keresési eredmények és a hibák nulla költséggel járnak; a gyorsítótárazott keresési válaszok nem indítanak újabb upstream hívást. Ez egy önálló API árképzés: a modell által DeepSeek szerveroldali eszközein keresztül futtatott keresések nem kérésenként kerülnek számlázásra (csak a modell tokenek). Tekintse meg a [hivatalos Search & Fetch útmutatót](https://api-docs.deepseek.com/guides/search/).
+
+### Katalógus válasz
+
 `ProviderCatalog.tsx` megjeleníti a `GET /api/search/providers` teljes szolgáltatói listáját (kibővítve az F4-ben, hogy tartalmazza a lekérési szolgáltatókat):
 
 | `kind` | `"search"` (24 szolgáltató) vagy `"fetch"` (firecrawl, jina-reader, tavily-search, tinyfish, fürge-search, anysearch-search, parallel-Search, Keenable-search) |
 
 Az állapot az** kéréskor származtatott** annak ellenőrzésével, hogy léteznek-e hitelesítő adatok, és hogy az összes kulcs lehűlés alatt van-e.
 
-`codex-search` (Codex Web Search) nincs saját kulcsa: újra használ egy csatlakoztatott Codex (ChatGPT) fiókot, így minden keresés ChatGPT előfizetési kvótát költ, és körülbelül 10–40 másodpercet vesz igénybe. Akkor fut le, amikor egy kérés megnevezi; az automatikus kiválasztáshoz a `CODEX_SEARCH_AUTO_FALLBACK_ENABLED` funkciójelző szükséges (alapértelmezés szerint ki).
+`codex-search` (Codex Web Search) nincs saját kulcsa: egy csatlakoztatott Codex (ChatGPT) fiókot használ újra, így minden keresés ChatGPT előfizetési kvótát költ, és körülbelül 10–40 másodpercet vesz igénybe. Akkor fut le, amikor egy kérés megnevezi; az automatikus kiválasztáshoz a `CODEX_SEARCH_AUTO_FALLBACK_ENABLED` funkciójelző szükséges (alapértelmezés szerint ki).
 
 ---
 

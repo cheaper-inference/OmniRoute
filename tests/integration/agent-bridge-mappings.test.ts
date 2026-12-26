@@ -20,6 +20,7 @@ process.env.DISABLE_SQLITE_AUTO_BACKUP = "true";
 const core = await import("../../src/lib/db/core.ts");
 const mappingsRoute =
   await import("../../src/app/api/tools/agent-bridge/agents/[id]/mappings/route.ts");
+const { getMappingsForAgent } = await import("../../src/lib/db/agentBridgeMappings.ts");
 
 function resetDb() {
   core.resetDbInstance();
@@ -143,6 +144,25 @@ test("PUT: empty mappings array clears all mappings", async () => {
   assert.equal(putRes.status, 200);
   const body = (await putRes.json()) as { mappings: unknown[] };
   assert.equal(body.mappings.length, 0);
+});
+
+// ── Unknown agent ──────────────────────────────────────────────────────────
+
+test("PUT: refuses an agent that does not exist and saves nothing", async () => {
+  const res = await mappingsRoute.PUT(
+    new Request("http://localhost/", {
+      method: "PUT",
+      headers: { "content-type": "application/json" },
+      body: JSON.stringify({ mappings: [{ source: "gpt-4o", target: "claude-sonnet-4-5" }] }),
+    }),
+    { params: Promise.resolve({ id: "not-a-real-agent" }) }
+  );
+  assert.deepEqual(
+    { status: res.status, saved: getMappingsForAgent("not-a-real-agent") },
+    { status: 404, saved: [] }
+  );
+  const body = (await res.json()) as { error: { message: string } };
+  assert.equal(body.error.message, "Agent not found: not-a-real-agent");
 });
 
 // ── Zod validation ─────────────────────────────────────────────────────────

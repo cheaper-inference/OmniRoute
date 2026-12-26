@@ -1,1 +1,0 @@
-- **tests:** The Antigravity version-override test checks the hub User-Agent prefix as plain text, including the exact fallback version and the space that follows it.

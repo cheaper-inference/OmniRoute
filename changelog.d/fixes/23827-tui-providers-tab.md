@@ -1,1 +1,0 @@
-- **fix(cli):** The Providers tab of the terminal UI now lists the configured providers with their status and number of accounts, where it always said "No data." ([#23827](https://github.com/cheaper-inference/OmniRoute/pull/23827))

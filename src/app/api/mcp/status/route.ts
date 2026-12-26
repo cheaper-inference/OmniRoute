@@ -10,6 +10,7 @@ import {
   getMcpHttpStatus,
   isMcpHttpTransportReady,
 } from "../../../../../open-sse/mcp-server/httpTransport";
+import { MCP_INVENTORY } from "../../../../../open-sse/mcp-server/server";
 import { getCachedSettings } from "@/lib/db/settings";
 import { isMcpScopeEnforcementEnabled } from "@/shared/utils/featureFlags";
 import { requireManagementAuth } from "@/lib/api/requireManagementAuth";
@@ -60,6 +61,7 @@ export async function GET(request: Request) {
       enabled: mcpEnabled,
       transport: mcpTransport,
       scopesEnforced,
+      inventory: MCP_INVENTORY,
       heartbeatPath: resolveMcpHeartbeatPath(),
       heartbeat: heartbeat
         ? {
