@@ -15,10 +15,7 @@
  */
 
 import { resolveFetchStartTimeout } from "../utils/fetchStartTimeoutPolicy.ts";
-import {
-  getOpencodeResponsesHeadersWaitMaxRotations,
-  getOpencodeResponsesHeadersWaitMs,
-} from "@/shared/utils/runtimeTimeouts";
+import { isStreamedResponses, readResponsesHeadersWait } from "./opencodeResponsesStall.ts";
 
 export const HEADERS_WAIT_TIMEOUT_NAME = "OpencodeHeadersWaitTimeout";
 export const HEADERS_WAIT_TIMEOUT_CODE = "OPENCODE_HEADERS_WAIT_TIMEOUT";
@@ -48,7 +45,7 @@ export type HeadersWaitWindowInput = {
  * effective fetch-start ceiling.
  */
 export function resolveHeadersWaitWindowMs(input: HeadersWaitWindowInput): number {
-  if (!input.stream || input.requestFormat !== "openai-responses") return 0;
+  if (!isStreamedResponses(input.stream, input.requestFormat)) return 0;
   if (!(input.windowMs > 0)) return 0;
   if (input.windowMs >= input.capTimeoutMs) return 0;
   return input.windowMs;
@@ -62,25 +59,19 @@ export function headersWaitState(
   fetchStartCapMs: number | undefined,
   env: Record<string, string | undefined> = process.env
 ): HeadersWaitRequestState {
-  const windowMs = getOpencodeResponsesHeadersWaitMs(env);
-  const maxRotations = getOpencodeResponsesHeadersWaitMaxRotations(env);
-  if (!input.stream || requestFormat !== "openai-responses" || windowMs <= 0) {
-    return { policy: { windowMs: 0, maxRotations }, spent: { attempts: 0 } };
-  }
+  const policy = readResponsesHeadersWait(input.stream, requestFormat, env);
+  if (policy.windowMs === 0) return { policy, spent: { attempts: 0 } };
   const cap = resolveFetchStartTimeout({
     baseTimeoutMs,
     stream: input.stream,
     capMs: fetchStartCapMs,
   }).timeoutMs;
-  const policy = {
-    windowMs: resolveHeadersWaitWindowMs({
-      stream: input.stream,
-      requestFormat,
-      windowMs,
-      capTimeoutMs: cap,
-    }),
-    maxRotations,
-  };
+  policy.windowMs = resolveHeadersWaitWindowMs({
+    stream: input.stream,
+    requestFormat,
+    windowMs: policy.windowMs,
+    capTimeoutMs: cap,
+  });
   return { policy, spent: { attempts: 0 } };
 }
 
