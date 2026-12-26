@@ -1,0 +1,1 @@
+- **feat(mcp):** expose existing `POST /v1/web/map` endpoint as `omniroute_web_map` MCP tool under the `execute:search` scope ([#pending](https://github.com/cheaper-inference/OmniRoute)) — thanks @lepkov

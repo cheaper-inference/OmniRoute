@@ -108,3 +108,38 @@ export async function handleWebFetch(args: {
     return { content: [{ type: "text" as const, text: `Error: ${msg}` }], isError: true };
   }
 }
+
+export async function handleWebMap(args: {
+  url: string;
+  limit?: number;
+  search?: string;
+  sitemap?: "skip" | "include" | "only";
+  includeSubdomains?: boolean;
+  ignoreQueryParameters?: boolean;
+  ignoreCache?: boolean;
+}) {
+  const start = Date.now();
+  try {
+    const body: Record<string, unknown> = {
+      url: args.url,
+    };
+    if (args.limit !== undefined) body.limit = args.limit;
+    if (args.search !== undefined) body.search = args.search;
+    if (args.sitemap !== undefined) body.sitemap = args.sitemap;
+    if (args.includeSubdomains !== undefined) body.includeSubdomains = args.includeSubdomains;
+    if (args.ignoreQueryParameters !== undefined) body.ignoreQueryParameters = args.ignoreQueryParameters;
+    if (args.ignoreCache !== undefined) body.ignoreCache = args.ignoreCache;
+
+    const result = await omniRouteFetch("/v1/web/map", {
+      method: "POST",
+      body: JSON.stringify(body),
+      signal: mcpFetchTimeoutSignal("upstream"),
+    });
+    await logToolCall("omniroute_web_map", args, result, Date.now() - start, true);
+    return { content: [{ type: "text" as const, text: JSON.stringify(result, null, 2) }] };
+  } catch (err) {
+    const msg = toSafeMcpErrorMessage(err);
+    await logToolCall("omniroute_web_map", args, null, Date.now() - start, false, msg);
+    return { content: [{ type: "text" as const, text: `Error: ${msg}` }], isError: true };
+  }
+}
