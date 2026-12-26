@@ -8,6 +8,10 @@ import {
 } from "@/shared/constants/openRouterPreset";
 import { isValidGitHubCreditLimit } from "@omniroute/open-sse/services/githubCreditLimit.ts";
 import {
+  QODER2API_MODE_FIELD,
+  QODER2API_MODE_VALUE,
+} from "@omniroute/open-sse/services/qoderCapabilities.ts";
+import {
   isFixedVibeAcpLocation,
   isMistralVibeTransportMode,
 } from "@omniroute/open-sse/config/mistralVibe.ts";
@@ -72,6 +76,16 @@ function validateBooleanField(value: unknown, key: string, ctx: z.RefinementCtx)
     code: z.ZodIssueCode.custom,
     message: `providerSpecificData.${key} must be a boolean`,
     path: [key],
+  });
+}
+
+/** Qoder connections may opt into the qoder2api gateway backend; "passthrough" is the only mode. */
+function validateQoder2apiMode(value: unknown, ctx: z.RefinementCtx): void {
+  if (value === undefined || value === null || value === QODER2API_MODE_VALUE) return;
+  ctx.addIssue({
+    code: z.ZodIssueCode.custom,
+    message: `providerSpecificData.${QODER2API_MODE_FIELD} must be "${QODER2API_MODE_VALUE}" when set`,
+    path: [QODER2API_MODE_FIELD],
   });
 }
 
@@ -271,6 +285,7 @@ export function validateProviderSpecificData(
   validateAzureDeployments(data.azureDeployments, ctx);
   validateQuotaEndpointField(data.quotaEndpoint, ctx);
   validateDisabledMediaKinds(data.disabledKinds, ctx);
+  validateQoder2apiMode(data[QODER2API_MODE_FIELD], ctx);
   if (!endpointModeSchema.safeParse(data.endpointMode).success) {
     ctx.addIssue({
       code: z.ZodIssueCode.custom,

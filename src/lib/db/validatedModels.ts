@@ -57,6 +57,7 @@ function assertConnectionAvailable(
     ? JSON.parse(connection.provider_specific_data)
     : {};
   if (data.cliproxyapiMode === "claude-native" || data.darioMode === "claude-native") unavailable();
+  if (connection.provider === "qoder" && data.qoder2apiMode === "passthrough") unavailable();
 }
 
 function readState(input: Pick<ValidationInput, "provider" | "connectionId" | "modelId">) {

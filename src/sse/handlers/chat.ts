@@ -2,7 +2,7 @@ import { runWithResponseFences } from "@omniroute/open-sse/handlers/chatCore/api
 import { normalizeChatPrompt } from "./chat/normalizeChatPrompt.ts";
 import { hasAccountQueue } from "@omniroute/open-sse/services/accountQueuePolicy.ts";
 import { comboModelAddress, getComboPreflightModelInfo } from "./chat/comboPreflightModelInfo.ts";
-import { requiresQoderHttpTransport } from "@omniroute/open-sse/services/qoderCapabilities";
+import { qoderSelectionRequirements } from "@omniroute/open-sse/services/qoderCapabilities";
 import { resolveCodexAdvertisedVersion } from "@omniroute/open-sse/config/codexClient.ts";
 import { isAstraSlug } from "@omniroute/open-sse/config/gpt62Models.ts";
 import * as agFailover from "./chat/antigravityAccountFailover.ts";
@@ -1384,7 +1384,7 @@ async function handleAdmittedChat(
         {
           ...availabilityForTarget(modelString),
           connectionRestrictionSources: restrictions.sources,
-          requireToolCalling: requiresQoderHttpTransport(body),
+          ...qoderSelectionRequirements(body),
           sessionKey: sessionAffinityKey,
           affinityReadOnly: true,
           preferredConnectionIds: apiKeyInfo?.preferredConnections ?? null,
@@ -2388,7 +2388,7 @@ async function handleSingleModelChat(
             ...availabilityOptions,
             ...astraCallerOptions(provider, model, clientRawRequest),
             connectionRestrictionSources: restrictions.sources,
-            requireToolCalling: requiresQoderHttpTransport(body),
+            ...qoderSelectionRequirements(body),
             sessionKey: museOwner ? null : occupancySessionKey,
             preferredConnectionIds: apiKeyInfo?.preferredConnections ?? null,
             reserveOAuthSession: true,

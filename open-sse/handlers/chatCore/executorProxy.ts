@@ -21,6 +21,7 @@ import { assertRuntimeProviderAvailable } from "@/shared/constants/providerRetir
 import { getExecutor } from "../../executors/index.ts";
 import { isCliproxyapiDeepModeEnabled } from "../../executors/cliproxyapi.ts";
 import { isDarioDeepModeEnabled } from "../../executors/dario.ts";
+import { isQoder2apiModeEnabled } from "../../services/qoderCapabilities.ts";
 import { getCachedSettings } from "@/lib/db/readCache";
 import { assertMicrosoftDesignerWebProviderAvailable } from "@/shared/constants/designerWebRetirement";
 import { assertCommonChatGptWebProviderAvailable } from "@/shared/constants/chatgptWebRetirement";
@@ -152,6 +153,13 @@ export async function resolveExecutorWithProxy(
       `${prov} routed through Dario (per-connection claude-native override)`
     );
     return getExecutor("dario");
+  }
+
+  // Qoder PAT connections can opt into a local qoder2api gateway
+  // (providerSpecificData.qoder2apiMode === "passthrough"); see executors/qoder2api.ts.
+  if (prov === "qoder" && isQoder2apiModeEnabled(providerSpecificData)) {
+    log?.info?.("UPSTREAM_PROXY", "qoder routed through qoder2api (per-connection override)");
+    return getExecutor("qoder2api");
   }
 
   const cfg = await getUpstreamProxyConfigCached(prov);
