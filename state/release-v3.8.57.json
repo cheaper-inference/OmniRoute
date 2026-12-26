@@ -3,9 +3,9 @@
   "base": "release/v3.8.57",
   "paused": null,
   "inFlight": {
-    "batchId": "b68",
+    "batchId": "b68-r1",
     "kind": "batch",
-    "candidateRef": "omni-queue/release-v3.8.57/b68-75b783057b19",
+    "candidateRef": "omni-queue/release-v3.8.57/b68-r1-75b783057b19",
     "candidateSha": "75b783057b191e34fcd7590524240e3f5e40f53b",
     "baseSha": "8445a09aef6eb94525c2ed7e56d070495967e971",
     "treeSha": "f4b9268e4a5f44010b2ae59dbca02ea125f0e4fc",
@@ -19,8 +19,8 @@
       }
     ],
     "stage": "testing",
-    "startedAt": "2026-12-26T19:51:45.903Z",
-    "attempts": 0,
+    "startedAt": "2026-12-26T20:11:28.292Z",
+    "attempts": 1,
     "bisect": null,
     "stackBase": "e004fe5326f57b9169226208bcd6dfbd97918ad1",
     "chainPrs": [
@@ -59,7 +59,8 @@
         "author": "diegosouzapw",
         "labeledAt": "2026-12-26T19:26:52Z"
       }
-    ]
+    ],
+    "timedOutRuns": 1
   },
   "baseChecks": [
     {
@@ -137,70 +138,15 @@
     "processed": {}
   },
   "counters": {
-    "batchSeq": 68,
-    "ciRuns": 69,
+    "batchSeq": 69,
+    "ciRuns": 71,
     "landedPrs": 203,
     "landedBatches": 59,
-    "redBatches": 10,
+    "redBatches": 11,
     "bisections": 1,
     "culprits": 2
   },
   "history": [
-    {
-      "at": "2026-12-24T23:44:52.165Z",
-      "type": "land-blessed",
-      "batchId": "b18",
-      "prs": [
-        24038,
-        24036,
-        24052
-      ],
-      "sha": "ef178ebfd8d2e9c270ac8de9149d0621aea2234c",
-      "detail": "omni-queue/land success on 1 commit(s)",
-      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/51688384961"
-    },
-    {
-      "at": "2026-12-24T23:44:54.578Z",
-      "type": "landed",
-      "batchId": "b18",
-      "prs": [
-        24038,
-        24036,
-        24052
-      ],
-      "sha": "ef178ebfd8d2e9c270ac8de9149d0621aea2234c",
-      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/51688384961"
-    },
-    {
-      "at": "2026-12-25T00:19:56.778Z",
-      "type": "batch-started",
-      "batchId": "b19",
-      "prs": [
-        24041,
-        24051,
-        24020,
-        24021,
-        24022,
-        24023,
-        24024,
-        24025
-      ],
-      "sha": "e24846c2526439d8403e8655215561f50d6232c6",
-      "detail": "8 PR(s) on ef178ebfd8d2; window 8",
-      "labeledAt": {
-        "24020": "2026-12-25T00:16:37Z",
-        "24021": "2026-12-25T00:16:58Z",
-        "24022": "2026-12-25T00:17:18Z",
-        "24023": "2026-12-25T00:17:36Z",
-        "24024": "2026-12-25T00:17:58Z",
-        "24025": "2026-12-25T00:18:16Z",
-        "24041": "2026-12-25T00:15:59Z",
-        "24051": "2026-12-25T00:16:17Z"
-      },
-      "kind": "root",
-      "window": 8,
-      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/51692575038"
-    },
     {
       "at": "2026-12-25T00:29:34.135Z",
       "type": "batch-started",
@@ -3413,9 +3359,119 @@
       ],
       "sha": "8445a09aef6eb94525c2ed7e56d070495967e971",
       "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/52001041423"
+    },
+    {
+      "at": "2026-12-26T20:11:28.133Z",
+      "type": "checks-red",
+      "batchId": "b68",
+      "prs": [
+        24125
+      ],
+      "sha": "75b783057b191e34fcd7590524240e3f5e40f53b",
+      "detail": "Integration Tests (2/2)",
+      "failedChecks": [
+        {
+          "name": "Integration Tests",
+          "conclusion": "cancelled"
+        }
+      ],
+      "rerun": "none",
+      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/52002169101"
+    },
+    {
+      "at": "2026-12-26T20:11:50.520Z",
+      "type": "infra-retry",
+      "batchId": "b68-r1",
+      "prs": [
+        24125
+      ],
+      "sha": "75b783057b191e34fcd7590524240e3f5e40f53b",
+      "detail": "retry 1/1: all 1 failure(s) are infrastructure",
+      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/52002169101"
+    },
+    {
+      "at": "2026-12-26T20:12:22.795Z",
+      "type": "batch-started",
+      "batchId": "b69",
+      "prs": [
+        24239
+      ],
+      "sha": "0e7e0f2e946d1cfe3381a8b7225862552a81d560",
+      "detail": "1 PR(s) on 75b783057b19; window 11; stacked on b68-r1, compared with e004fe5326f5",
+      "labeledAt": {
+        "24239": "2026-12-26T20:06:36Z"
+      },
+      "kind": "root",
+      "window": 11,
+      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/52002169101"
     }
   ],
-  "updatedAt": "2026-12-26T20:03:03.271Z",
+  "updatedAt": "2026-12-26T20:12:24.395Z",
   "batchWindow": 11,
-  "lastFullReadAt": "2026-12-26T20:02:58.862Z"
+  "lastFullReadAt": "2026-12-26T20:11:53.997Z",
+  "stack": [
+    {
+      "batchId": "b69",
+      "candidateRef": "omni-queue/release-v3.8.57/b69-0e7e0f2e946d",
+      "candidateSha": "0e7e0f2e946d1cfe3381a8b7225862552a81d560",
+      "baseSha": "75b783057b191e34fcd7590524240e3f5e40f53b",
+      "compareSha": "e004fe5326f57b9169226208bcd6dfbd97918ad1",
+      "treeSha": "21a25aea62f4be83704443111d36e47cba3cbf4e",
+      "prs": [
+        {
+          "n": 24239,
+          "head": "d150db1baffe8944b6d4a00d403fe9e3e3064e1c",
+          "title": "fix(cli): keep custom models in bounded Codex Desktop catalogs",
+          "author": "fabioKoruja00",
+          "labeledAt": "2026-12-26T20:06:36Z"
+        }
+      ],
+      "chainPrs": [
+        {
+          "n": 24236,
+          "head": "92291652d39e68dc0f9e8704d7101c5bd361e5f0",
+          "title": "fix(providers): check the key at the address saved in the connection",
+          "author": "diegosouzapw",
+          "labeledAt": "2026-12-26T18:07:09Z"
+        },
+        {
+          "n": 24145,
+          "head": "025e48d83ef3c701ea0b4fc1cf16efe172aa7153",
+          "title": "fix(dashboard): surface key_value model aliases and sweep node-prefix aliases on delete",
+          "author": "tadatrolai",
+          "labeledAt": "2026-12-26T18:43:45Z"
+        },
+        {
+          "n": 24225,
+          "head": "d103187f9ec19332753ff125463e2e9f11622052",
+          "title": "feat(providers): add BharatCode provider logo",
+          "author": "thenabbu",
+          "labeledAt": "2026-12-26T18:45:36Z"
+        },
+        {
+          "n": 24228,
+          "head": "417582d6c251abc57857f55ff69c97719f341d43",
+          "title": "fix(sse): strip rejected top-level maxRetries on 422 recovery",
+          "author": "kiqicc",
+          "labeledAt": "2026-12-26T18:56:21Z"
+        },
+        {
+          "n": 24168,
+          "head": "ad2532c6262f54c5a01b9fcc53912527387f3fb5",
+          "title": "chore(docs): refresh generated agent-instruction files on release/v3.8.57",
+          "author": "diegosouzapw",
+          "labeledAt": "2026-12-26T19:26:52Z"
+        },
+        {
+          "n": 24125,
+          "head": "05345100b5e64e4cbcf73bbd70f8657df0e3158f",
+          "title": "fix(translator): emit native tool_search_call for Chat-downgraded providers",
+          "author": "Gauravchaudhary76",
+          "labeledAt": "2026-12-26T19:45:02Z"
+        }
+      ],
+      "startedAt": "2026-12-26T20:12:19.674Z",
+      "status": "testing"
+    }
+  ]
 }
