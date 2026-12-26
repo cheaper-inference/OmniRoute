@@ -256,3 +256,31 @@ test("translateResponse OPENAI -> ANTIGRAVITY: usageMetadata from a trailing usa
   assert.equal(withUsage[0].response.usageMetadata.thoughtsTokenCount, 2);
   assert.equal(out[out.length - 1], withUsage[0]);
 });
+
+test("Antigravity emits text before ordered tool calls and clears them after finish", () => {
+  const state = {};
+  const result = openaiToAntigravityResponse(
+    {
+      choices: [
+        {
+          delta: {
+            content: "ready",
+            tool_calls: [
+              { index: 1, function: { name: "second", arguments: "{" } },
+              { index: 0, function: { name: "first", arguments: '{"id":7}' } },
+            ],
+          },
+          finish_reason: "tool_calls",
+        },
+      ],
+    },
+    state
+  );
+  assert.deepEqual(result.response.candidates[0].content.parts, [
+    { text: "ready" },
+    { functionCall: { name: "first", args: { id: 7 } } },
+    { functionCall: { name: "second", args: {} } },
+  ]);
+  const repeated = openaiToAntigravityResponse({ choices: [{ finish_reason: "stop" }] }, state);
+  assert.deepEqual(repeated.response.candidates[0].content.parts, [{ text: "" }]);
+});

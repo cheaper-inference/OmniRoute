@@ -21,3 +21,23 @@ test("prefers an exact map entry over dotted-alias fallback", () => {
 
   assert.deepEqual(resolveRequestToolIdentity(identityMap, "exec.exec_command"), exact);
 });
+
+test("object and Map ledgers resolve only unambiguous bare names", () => {
+  const identity = { namespace: "docs", name: "read" };
+  const entries = { docs__read: identity, incomplete: null };
+  for (const ledger of [entries, new Map(Object.entries(entries))]) {
+    assert.deepEqual(resolveRequestToolIdentity(ledger, "read"), identity);
+    assert.deepEqual(resolveRequestToolIdentity(ledger, "docs.read"), identity);
+    assert.equal(resolveRequestToolIdentity(ledger, "read", { explicitNames: ["read"] }), null);
+  }
+  assert.equal(
+    resolveRequestToolIdentity({ ...entries, other: { namespace: "files", name: "read" } }, "read"),
+    null
+  );
+});
+
+test("even an invalid ledger entry blocks the empty-ledger namespace fallback", () => {
+  const name = "mcp__docs__read";
+  assert.equal(resolveRequestToolIdentity({ invalid: null }, name), null);
+  assert.deepEqual(resolveRequestToolIdentity({}, name), { namespace: "mcp__docs", name: "read" });
+});
