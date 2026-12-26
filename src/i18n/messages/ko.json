@@ -3772,7 +3772,7 @@
       "agent-deck": "Agent Deck 다중 에이전트 오케스트레이터",
       "5dive": "5dive — 자체 호스팅 코딩 에이전트 플릿; 인증 프로필 하나로 전체를 OmniRoute로 연결",
       "whycodes": "OpenAI 호환 기본 URL을 사용하는 WhyCodes 자율 CLI 에이전트",
-      "mistral-vibe": "Mistral Vibe CLI 및 vibe-acp 코딩 에이전트 ~/를 통한 — 사용자 정의 공급자.vibe/config.toml",
+      "mistral-vibe": "Mistral Vibe CLI 및 vibe-acp 코딩 에이전트 — ~/.vibe/config.toml을 통한 사용자 정의 제공자",
       "zed": "Zed 코드 편집기 — OpenAI 호환 공급자를 통한 내장 에이전트"
     },
     "guides": {
