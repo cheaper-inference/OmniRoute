@@ -3,7 +3,6 @@ import { readFileSync } from "node:fs";
 import { z } from "zod";
 
 export const FETCH_FAILURE_THRESHOLD = 2;
-export const DRIFT_CONFIRMATION_RUNS = 2;
 
 const stateSchema = z.object({
   schemaVersion: z.literal(1),
