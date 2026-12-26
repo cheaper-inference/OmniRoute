@@ -1,7 +1,7 @@
 /**
- * The Bifrost sidecar has its own accounts and reports no usage back, so a key rule about
- * accounts, sessions, spend or tokens can only be applied by the native pipeline. The same
- * goes for the operator's hooks and plugins. These requests must stay on the native pipeline.
+ * Requests that the native pipeline serves even with the Bifrost sidecar configured: with an
+ * operator hook or plugin active, with logging off, or from a key with a rule on accounts,
+ * outbound proxy, sessions, spend or tokens.
  */
 import assert from "node:assert/strict";
 import { mkdtempSync, rmSync } from "node:fs";
@@ -30,12 +30,14 @@ const { createMiddlewareHook, deleteMiddlewareHook } =
   await import("../../../../src/lib/db/middleware.ts");
 const registry = await import("../../../../src/lib/middleware/registry.ts");
 const plugins = await import("../../../../src/lib/plugins/hooks.ts");
+const pluginDb = await import("../../../../src/lib/db/plugins.ts");
 const { setBudget } = await import("../../../../src/domain/costRules.ts");
 const chat = await import("../../../../src/app/api/v1/chat/completions/route.ts");
 const messages = await import("../../../../src/app/api/v1/messages/route.ts");
 
 type HookConfig = Parameters<typeof createMiddlewareHook>[0];
 type Permissions = Parameters<typeof keys.updateApiKeyPermissions>[1];
+type PluginStatus = Parameters<typeof pluginDb.insertPlugin>[0]["status"];
 
 const originalFetch = globalThis.fetch;
 const NATIVE = { status: null, allow: false };
@@ -59,15 +61,15 @@ async function createKey(permissions?: Permissions) {
   return created;
 }
 
-function chatRequest(key: string | null) {
+function chatRequest(key: string | null, headers: Record<string, string> = {}) {
   return new Request("http://localhost/v1/chat/completions", {
     method: "POST",
-    headers: key ? { authorization: `Bearer ${key}` } : {},
+    headers: key ? { ...headers, authorization: `Bearer ${key}` } : headers,
   });
 }
 
-async function gate(key: string | null) {
-  const result = await gateBifrostFastPath(chatRequest(key), {
+async function gate(key: string | null, headers?: Record<string, string>) {
+  const result = await gateBifrostFastPath(chatRequest(key, headers), {
     model: "openai/gpt-4o-mini",
     messages: [],
   });
@@ -98,6 +100,7 @@ const RULES_ON_THE_KEY: Record<string, Permissions> = {
   "exclusive account lease": { scopes: ["lease:exclusive"], allowedConnections: ["account-a"] },
   "outbound proxy of the key": { proxyId: "proxy-a" },
   "quota pools": { allowedQuotas: ["pool-a"] },
+  "no log": { noLog: true },
   "simultaneous sessions": { maxSessions: 1 },
   "dollar usage limit": { usageLimitEnabled: true, dailyUsageLimitUsd: 5 },
 };
@@ -218,16 +221,52 @@ test("a hook that would not run does not keep requests off the sidecar", async (
   assert.deepEqual(await gate(null), SIDECAR_SERVES);
 });
 
-for (const event of ["onRequest", "onResponse", "onError", "onStreamComplete"]) {
-  test(`a plugin that handles ${event} keeps requests on the native pipeline`, async () => {
-    plugins.registerHook(event, "operator-plugin", () => {});
-    assert.deepEqual(await gate(null), NATIVE);
+/** Runs `check` with a plugin saved in the database and not loaded, as after a restart. */
+async function withSavedPlugin(status: PluginStatus, check: () => Promise<void>) {
+  const [id, version, main] = ["operator-plugin", "1.0.0", "index.js"];
+  pluginDb.insertPlugin({
+    id,
+    name: id,
+    version,
+    main,
+    status,
+    manifest: {},
+    pluginDir: directory,
   });
+  try {
+    await check();
+  } finally {
+    pluginDb.deletePlugin(id);
+  }
 }
 
-test("a plugin with only install events does not keep requests off the sidecar", async () => {
-  plugins.registerHook("onInstall", "operator-plugin", () => {});
-  assert.deepEqual(await gate(null), SIDECAR_SERVES);
+test("an active plugin keeps every request on the native pipeline, before it is loaded", () =>
+  withSavedPlugin("active", async () => {
+    assert.deepEqual(plugins.getActiveEvents(), []);
+    assert.deepEqual(await gate(null), NATIVE, "without a key");
+    assert.deepEqual(await gate((await createKey()).key), NATIVE, "with a key");
+  }));
+
+for (const status of ["installed", "inactive", "error"] as const) {
+  test(`a plugin whose status is ${status} does not keep requests off the sidecar`, () =>
+    withSavedPlugin(status, async () => {
+      assert.deepEqual(await gate(null), SIDECAR_SERVES);
+    }));
+}
+
+test("a loaded plugin keeps requests on the native pipeline", async () => {
+  plugins.registerHook("onResponse", "operator-plugin", () => {});
+  assert.deepEqual(await gate(null), NATIVE);
+});
+
+// ── Logging ──────────────────────────────────────────────────────────────────
+
+test("a request that asks for no log stays on the native pipeline", async () => {
+  const { key } = await createKey();
+  for (const caller of [null, key]) {
+    assert.deepEqual(await gate(caller, { "x-omniroute-no-log": "true" }), NATIVE);
+    assert.deepEqual(await gate(caller, { "x-omniroute-no-log": "false" }), SIDECAR_SERVES);
+  }
 });
 
 // ── Routes ───────────────────────────────────────────────────────────────────

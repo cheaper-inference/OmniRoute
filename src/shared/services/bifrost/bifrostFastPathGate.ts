@@ -39,9 +39,9 @@ export interface BifrostFastPathGate {
  * With a redaction switch on, the request stays on the native pipeline as well: the
  * redaction guardrails run inside `handleChat()`, on the request and on the response.
  *
- * An active operator hook or plugin, or a key rule the sidecar cannot apply (accounts,
- * sessions, spend, tokens), keeps the request on the native pipeline too. That check runs
- * before the policy, so the native pipeline is the only one to count the request.
+ * An active operator hook or plugin, a request with logging off, or a key rule that needs the
+ * account or the records of OmniRoute keeps the request on the native pipeline too. That check
+ * runs before the policy, so the native pipeline is the only one to count the request.
  */
 export async function gateBifrostFastPath(
   request: Request,

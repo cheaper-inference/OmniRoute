@@ -2,22 +2,24 @@ import { getBudgetRulesMode } from "@/lib/budget/enforce";
 import { resolveBudgetPlan } from "@/lib/budget/resolver";
 import { getApiKeyMetadata } from "@/lib/db/apiKeys";
 import { getKeyQuotaLimits } from "@/lib/db/keyQuota";
+import { listPlugins } from "@/lib/db/plugins";
 import { getActiveBillingTeamForApiKey } from "@/lib/db/teams";
 import { listTokenLimits } from "@/lib/db/tokenLimits";
 import { hasActiveGlobalHook, initPreRequestRegistry } from "@/lib/middleware/registry";
-import { getHooks } from "@/lib/plugins/hooks";
+import { getActiveEvents } from "@/lib/plugins/hooks";
 import { getBudget } from "@/domain/costRules";
 import * as log from "@/sse/utils/logger";
+import { isNoLogRequested } from "@omniroute/open-sse/handlers/chatCore/headers.ts";
 import { type ApiKeyMetadata, resolveEnforcedPolicyKey } from "@/shared/utils/apiKeyPolicy";
 
 type KeyRules = ApiKeyMetadata & { proxyId?: string | null };
 
-/** The plugin events the chat pipeline raises for a request. */
-const REQUEST_PLUGIN_EVENTS = ["onRequest", "onResponse", "onError", "onStreamComplete"];
+/** The database lists the active plugins that the first native request still has to load. */
+const hasPlugin = () => getActiveEvents().length > 0 || listPlugins("active").length > 0;
 
 function hasOperatorHook(): boolean {
   initPreRequestRegistry();
-  return hasActiveGlobalHook() || REQUEST_PLUGIN_EVENTS.some((event) => getHooks(event).length > 0);
+  return hasActiveGlobalHook() || hasPlugin();
 }
 
 function hasBudget(id: string): boolean {
@@ -45,14 +47,16 @@ function hasKeyQuota(id: string): boolean {
 }
 
 /**
- * Key rules that need the account OmniRoute picks, its session table or the usage it records.
- * An exclusive account lease always comes with `allowedConnections`.
+ * Key rules that need the account OmniRoute picks, its session table or the records it keeps.
+ * An exclusive account lease always comes with `allowedConnections`. The Codex service mode of
+ * a key is a choice of speed, not a limit, so it is not here.
  */
 const NATIVE_ONLY_KEY_RULES: ReadonlyArray<(key: KeyRules) => boolean> = [
   (key) => !!key.allowedConnections?.length,
   (key) => !!key.preferredConnections?.length,
   (key) => !!key.allowedQuotas?.length,
   (key) => !!key.proxyId,
+  (key) => key.noLog === true,
   (key) => (key.maxSessions ?? 0) > 0,
   (key) => key.usageLimitEnabled === true,
   (key) => hasBudget(key.id),
@@ -64,8 +68,8 @@ const NATIVE_ONLY_KEY_RULES: ReadonlyArray<(key: KeyRules) => boolean> = [
 
 /**
  * Whether only the native pipeline can serve this request in full: an operator hook or plugin
- * is active, or the key has a rule on accounts, outbound proxy, sessions, spend or tokens.
- * The sidecar picks its own account and reports no usage back.
+ * is active, the request or its key asks for no log, or the key has a rule on accounts,
+ * outbound proxy, sessions, spend or tokens.
  *
  * Rules the policy settles before the dispatch (models, endpoints, schedule, requests per
  * minute and per day) are not listed: they hold on both paths. A rejected or unknown key
@@ -73,7 +77,7 @@ const NATIVE_ONLY_KEY_RULES: ReadonlyArray<(key: KeyRules) => boolean> = [
  */
 export async function needsNativePipeline(request: Request): Promise<boolean> {
   try {
-    if (hasOperatorHook()) return true;
+    if (hasOperatorHook() || isNoLogRequested(request.headers)) return true;
     const { apiKey, apiKeyInfo, rejection } = await resolveEnforcedPolicyKey(request);
     if (rejection || !apiKey) return false;
     const key: KeyRules | null = apiKeyInfo ?? (await getApiKeyMetadata(apiKey));
