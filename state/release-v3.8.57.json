@@ -3,93 +3,37 @@
   "base": "release/v3.8.57",
   "paused": null,
   "inFlight": {
-    "batchId": "b38",
+    "batchId": "b39",
     "kind": "batch",
-    "candidateRef": "omni-queue/release-v3.8.57/b38-eff170428d78",
-    "candidateSha": "eff170428d78d7151a821777c0866581d9dd1c13",
-    "baseSha": "d176f9e289c55784c2803944d3304a201e3fea55",
-    "treeSha": "7f15df31a7d862d7babf58c652ce409ad0db84ca",
+    "candidateRef": "omni-queue/release-v3.8.57/b39-3e5da2c0d1b1",
+    "candidateSha": "3e5da2c0d1b14916ea6fb2cd98bbb8d5bd48fd7f",
+    "baseSha": "eff170428d78d7151a821777c0866581d9dd1c13",
+    "treeSha": "57e7de119e6b2a75d9d436e9e0e7b6723c2f3e76",
     "prs": [
       {
-        "n": 24146,
-        "head": "9ebd4e7191e1268acabcf8a6f6ef4bcf5ba10ff8",
-        "title": "fix(sse): keep a Kimi Coding login when the 403 is a plan notice",
+        "n": 24138,
+        "head": "71891b048e8cfc057095f8ddb50527a6443a6240",
+        "title": "feat(search): add seven web search providers",
         "author": "diegosouzapw",
-        "labeledAt": "2026-12-26T00:13:25Z"
+        "labeledAt": "2026-12-26T02:17:24Z"
       },
       {
-        "n": 24137,
-        "head": "d58de21c5122c17e17d137b2cdd9e4eb758d3b02",
-        "title": "fix(dashboard): show the refusal reason on fifteen more screens",
+        "n": 24141,
+        "head": "3331bdbf62c748af9da5adeb7accc195706bfb82",
+        "title": "fix(models): record the OpenAI shutdown dates announced through June 2027",
         "author": "diegosouzapw",
-        "labeledAt": "2026-12-26T00:13:32Z"
+        "labeledAt": "2026-12-26T02:39:12Z"
       },
       {
-        "n": 23947,
-        "head": "362728d7bd446b9c5f61d0e8d4ecac3f079c38a1",
-        "title": "fix(providers): recognize current Gemini Web model menu labels",
-        "author": "CavoruBot",
-        "labeledAt": "2026-12-26T00:13:41Z"
-      },
-      {
-        "n": 24140,
-        "head": "a7934d48bb7af047b60f00b11d4a226b362f0f03",
-        "title": "fix(combo): keep a jev combo's order when there is no user text",
+        "n": 24144,
+        "head": "491bc3e312b35d834aa26819cf1453640dfea77f",
+        "title": "fix(api): wait for a cold /v1/models build when there is no list to serve",
         "author": "diegosouzapw",
-        "labeledAt": "2026-12-26T00:13:55Z"
-      },
-      {
-        "n": 24115,
-        "head": "739ae82eef8e37b8c0e28d1b5346a95b6aa93dad",
-        "title": "fix(auth): let the local CLI use the routes behind isAuthenticated",
-        "author": "adityabrabb",
-        "labeledAt": "2026-12-26T00:17:39Z"
-      },
-      {
-        "n": 24107,
-        "head": "95ee36fa7271ae0211d22bb6691f1e4468d3447e",
-        "title": "fix(cli): list commands print their entries as table and csv instead of one empty row",
-        "author": "diegosouzapw",
-        "labeledAt": "2026-12-26T00:44:14Z"
-      },
-      {
-        "n": 24105,
-        "head": "bb354a5ce0c64ba2673f1d0b566419217f232921",
-        "title": "fix(ci): re-home a PR only when GitHub will rebuild its test merge",
-        "author": "diegosouzapw",
-        "labeledAt": "2026-12-26T00:44:29Z"
-      },
-      {
-        "n": 24164,
-        "head": "5e1100b9e2ecb5617bdc05c735ebde24d6e22075",
-        "title": "fix(cli): show the tokens, the eval suites and the export count that the server answers",
-        "author": "diegosouzapw",
-        "labeledAt": "2026-12-26T01:26:42Z"
-      },
-      {
-        "n": 24151,
-        "head": "0bd27d6b390a7779dd4283d9b6d186e871d53b76",
-        "title": "fix(cli): commands for another server no longer change this machine",
-        "author": "diegosouzapw",
-        "labeledAt": "2026-12-26T01:40:45Z"
-      },
-      {
-        "n": 24157,
-        "head": "0d55bb26147fe41fedf3d6460051dd0532cce35e",
-        "title": "docs: point to dashboard pages that exist and to the current self-host files",
-        "author": "diegosouzapw",
-        "labeledAt": "2026-12-26T01:52:21Z"
-      },
-      {
-        "n": 24161,
-        "head": "0c8d5249a5616455322ba1fb4c35c935cea51b95",
-        "title": "fix(providers): list the models Hetzner currently serves",
-        "author": "diegosouzapw",
-        "labeledAt": "2026-12-26T01:52:31Z"
+        "labeledAt": "2026-12-26T02:39:21Z"
       }
     ],
-    "stage": "landing",
-    "startedAt": "2026-12-26T02:29:37.138Z",
+    "stage": "testing",
+    "startedAt": "2026-12-26T03:00:04.497Z",
     "attempts": 0,
     "bisect": null,
     "stackBase": "8420ff4fa6d12549b0130eaefdab09636f84bd29",
@@ -170,11 +114,94 @@
         "title": "fix(dashboard): show the refusal reason on five more screens",
         "author": "diegosouzapw",
         "labeledAt": "2026-12-26T00:13:14Z"
+      },
+      {
+        "n": 24146,
+        "head": "9ebd4e7191e1268acabcf8a6f6ef4bcf5ba10ff8",
+        "title": "fix(sse): keep a Kimi Coding login when the 403 is a plan notice",
+        "author": "diegosouzapw",
+        "labeledAt": "2026-12-26T00:13:25Z"
+      },
+      {
+        "n": 24137,
+        "head": "d58de21c5122c17e17d137b2cdd9e4eb758d3b02",
+        "title": "fix(dashboard): show the refusal reason on fifteen more screens",
+        "author": "diegosouzapw",
+        "labeledAt": "2026-12-26T00:13:32Z"
+      },
+      {
+        "n": 23947,
+        "head": "362728d7bd446b9c5f61d0e8d4ecac3f079c38a1",
+        "title": "fix(providers): recognize current Gemini Web model menu labels",
+        "author": "CavoruBot",
+        "labeledAt": "2026-12-26T00:13:41Z"
+      },
+      {
+        "n": 24140,
+        "head": "a7934d48bb7af047b60f00b11d4a226b362f0f03",
+        "title": "fix(combo): keep a jev combo's order when there is no user text",
+        "author": "diegosouzapw",
+        "labeledAt": "2026-12-26T00:13:55Z"
+      },
+      {
+        "n": 24115,
+        "head": "739ae82eef8e37b8c0e28d1b5346a95b6aa93dad",
+        "title": "fix(auth): let the local CLI use the routes behind isAuthenticated",
+        "author": "adityabrabb",
+        "labeledAt": "2026-12-26T00:17:39Z"
+      },
+      {
+        "n": 24107,
+        "head": "95ee36fa7271ae0211d22bb6691f1e4468d3447e",
+        "title": "fix(cli): list commands print their entries as table and csv instead of one empty row",
+        "author": "diegosouzapw",
+        "labeledAt": "2026-12-26T00:44:14Z"
+      },
+      {
+        "n": 24105,
+        "head": "bb354a5ce0c64ba2673f1d0b566419217f232921",
+        "title": "fix(ci): re-home a PR only when GitHub will rebuild its test merge",
+        "author": "diegosouzapw",
+        "labeledAt": "2026-12-26T00:44:29Z"
+      },
+      {
+        "n": 24164,
+        "head": "5e1100b9e2ecb5617bdc05c735ebde24d6e22075",
+        "title": "fix(cli): show the tokens, the eval suites and the export count that the server answers",
+        "author": "diegosouzapw",
+        "labeledAt": "2026-12-26T01:26:42Z"
+      },
+      {
+        "n": 24151,
+        "head": "0bd27d6b390a7779dd4283d9b6d186e871d53b76",
+        "title": "fix(cli): commands for another server no longer change this machine",
+        "author": "diegosouzapw",
+        "labeledAt": "2026-12-26T01:40:45Z"
+      },
+      {
+        "n": 24157,
+        "head": "0d55bb26147fe41fedf3d6460051dd0532cce35e",
+        "title": "docs: point to dashboard pages that exist and to the current self-host files",
+        "author": "diegosouzapw",
+        "labeledAt": "2026-12-26T01:52:21Z"
+      },
+      {
+        "n": 24161,
+        "head": "0c8d5249a5616455322ba1fb4c35c935cea51b95",
+        "title": "fix(providers): list the models Hetzner currently serves",
+        "author": "diegosouzapw",
+        "labeledAt": "2026-12-26T01:52:31Z"
       }
-    ],
-    "landAttempts": 1
+    ]
   },
   "baseChecks": [
+    {
+      "baseSha": "eff170428d78d7151a821777c0866581d9dd1c13",
+      "ref": "omni-queue/release-v3.8.57/b38-eff170428d78",
+      "status": "green",
+      "startedAt": "2026-12-26T02:29:37.138Z",
+      "signatures": []
+    },
     {
       "baseSha": "d176f9e289c55784c2803944d3304a201e3fea55",
       "ref": "omni-queue/release-v3.8.57/b37-d176f9e289c5",
@@ -237,23 +264,16 @@
       "status": "green",
       "startedAt": "2026-12-25T22:15:31.452Z",
       "signatures": []
-    },
-    {
-      "baseSha": "e46bd2c57b82f51453ffe31d9a48d13c32a608d1",
-      "ref": "omni-queue/release-v3.8.57/b22-e46bd2c57b82",
-      "status": "green",
-      "startedAt": "2026-12-25T02:00:52.700Z",
-      "signatures": []
     }
   ],
   "shadow": {
     "processed": {}
   },
   "counters": {
-    "batchSeq": 39,
-    "ciRuns": 39,
-    "landedPrs": 121,
-    "landedBatches": 31,
+    "batchSeq": 40,
+    "ciRuns": 40,
+    "landedPrs": 132,
+    "landedBatches": 32,
     "redBatches": 4,
     "bisections": 1,
     "culprits": 1
@@ -2694,40 +2714,83 @@
       ],
       "sha": "eff170428d78d7151a821777c0866581d9dd1c13",
       "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/51887289691"
+    },
+    {
+      "at": "2026-12-26T03:01:20.820Z",
+      "type": "land-blessed",
+      "batchId": "b38",
+      "prs": [
+        24146,
+        24137,
+        23947,
+        24140,
+        24115,
+        24107,
+        24105,
+        24164,
+        24151,
+        24157,
+        24161
+      ],
+      "sha": "eff170428d78d7151a821777c0866581d9dd1c13",
+      "detail": "omni-queue/land success on 1 commit(s)",
+      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/51887289691"
+    },
+    {
+      "at": "2026-12-26T03:01:24.173Z",
+      "type": "landed",
+      "batchId": "b38",
+      "prs": [
+        24146,
+        24137,
+        23947,
+        24140,
+        24115,
+        24107,
+        24105,
+        24164,
+        24151,
+        24157,
+        24161
+      ],
+      "sha": "eff170428d78d7151a821777c0866581d9dd1c13",
+      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/51887289691"
+    },
+    {
+      "at": "2026-12-26T03:02:40.763Z",
+      "type": "batch-started",
+      "batchId": "b40",
+      "prs": [
+        24080
+      ],
+      "sha": "c63504615c612bb868085da8739d1bac99bc1af0",
+      "detail": "1 PR(s) on 3e5da2c0d1b1; window 12; stacked on b39, compared with 8420ff4fa6d1",
+      "labeledAt": {
+        "24080": "2026-12-26T02:59:11Z"
+      },
+      "kind": "root",
+      "window": 12,
+      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/51887289691"
     }
   ],
-  "updatedAt": "2026-12-26T03:01:18.843Z",
+  "updatedAt": "2026-12-26T03:02:42.165Z",
   "batchWindow": 12,
-  "lastFullReadAt": "2026-12-26T02:59:13.581Z",
+  "lastFullReadAt": "2026-12-26T03:01:52.415Z",
   "stack": [
     {
-      "batchId": "b39",
-      "candidateRef": "omni-queue/release-v3.8.57/b39-3e5da2c0d1b1",
-      "candidateSha": "3e5da2c0d1b14916ea6fb2cd98bbb8d5bd48fd7f",
-      "baseSha": "eff170428d78d7151a821777c0866581d9dd1c13",
+      "batchId": "b40",
+      "candidateRef": "omni-queue/release-v3.8.57/b40-c63504615c61",
+      "candidateSha": "c63504615c612bb868085da8739d1bac99bc1af0",
+      "baseSha": "3e5da2c0d1b14916ea6fb2cd98bbb8d5bd48fd7f",
       "compareSha": "8420ff4fa6d12549b0130eaefdab09636f84bd29",
-      "treeSha": "57e7de119e6b2a75d9d436e9e0e7b6723c2f3e76",
+      "treeSha": "61e4d5c81900d8d8be8377fc55ae9365ee11691b",
       "prs": [
         {
-          "n": 24138,
-          "head": "71891b048e8cfc057095f8ddb50527a6443a6240",
-          "title": "feat(search): add seven web search providers",
-          "author": "diegosouzapw",
-          "labeledAt": "2026-12-26T02:17:24Z"
-        },
-        {
-          "n": 24141,
-          "head": "3331bdbf62c748af9da5adeb7accc195706bfb82",
-          "title": "fix(models): record the OpenAI shutdown dates announced through June 2027",
-          "author": "diegosouzapw",
-          "labeledAt": "2026-12-26T02:39:12Z"
-        },
-        {
-          "n": 24144,
-          "head": "491bc3e312b35d834aa26819cf1453640dfea77f",
-          "title": "fix(api): wait for a cold /v1/models build when there is no list to serve",
-          "author": "diegosouzapw",
-          "labeledAt": "2026-12-26T02:39:21Z"
+          "n": 24080,
+          "head": "ee51bb428e72f2a85c6e043d16214a00bd78c8bb",
+          "title": "fix(sse): defer unknown tool name fallback so late SSE fragments backfill",
+          "author": "zhengqiuyang",
+          "labeledAt": "2026-12-26T02:59:11Z"
         }
       ],
       "chainPrs": [
@@ -2884,14 +2947,31 @@
           "title": "fix(providers): list the models Hetzner currently serves",
           "author": "diegosouzapw",
           "labeledAt": "2026-12-26T01:52:31Z"
+        },
+        {
+          "n": 24138,
+          "head": "71891b048e8cfc057095f8ddb50527a6443a6240",
+          "title": "feat(search): add seven web search providers",
+          "author": "diegosouzapw",
+          "labeledAt": "2026-12-26T02:17:24Z"
+        },
+        {
+          "n": 24141,
+          "head": "3331bdbf62c748af9da5adeb7accc195706bfb82",
+          "title": "fix(models): record the OpenAI shutdown dates announced through June 2027",
+          "author": "diegosouzapw",
+          "labeledAt": "2026-12-26T02:39:12Z"
+        },
+        {
+          "n": 24144,
+          "head": "491bc3e312b35d834aa26819cf1453640dfea77f",
+          "title": "fix(api): wait for a cold /v1/models build when there is no list to serve",
+          "author": "diegosouzapw",
+          "labeledAt": "2026-12-26T02:39:21Z"
         }
       ],
-      "startedAt": "2026-12-26T03:00:04.497Z",
+      "startedAt": "2026-12-26T03:02:36.172Z",
       "status": "testing"
     }
-  ],
-  "landingsWithoutVerdict": {
-    "count": 1,
-    "since": "2026-12-26T03:01:18.843Z"
-  }
+  ]
 }
