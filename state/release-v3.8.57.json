@@ -130,8 +130,8 @@
     "processed": {}
   },
   "counters": {
-    "batchSeq": 74,
-    "ciRuns": 76,
+    "batchSeq": 75,
+    "ciRuns": 77,
     "landedPrs": 207,
     "landedBatches": 63,
     "redBatches": 12,
@@ -139,40 +139,6 @@
     "culprits": 3
   },
   "history": [
-    {
-      "at": "2026-12-25T22:43:29.045Z",
-      "type": "batch-started",
-      "batchId": "b25",
-      "prs": [
-        24054,
-        24069,
-        23949,
-        23971,
-        23684,
-        23925,
-        24056,
-        24057,
-        24059,
-        24065
-      ],
-      "sha": "b30777c66e49adb7e47e457d24be9c9031cf1dc9",
-      "detail": "10 PR(s) on 7a72a81dceec; window 10; stacked on b24, compared with e46bd2c57b82",
-      "labeledAt": {
-        "23684": "2026-12-25T22:19:03Z",
-        "23925": "2026-12-25T22:19:17Z",
-        "23949": "2026-12-25T22:18:37Z",
-        "23971": "2026-12-25T22:18:51Z",
-        "24054": "2026-12-25T22:15:13Z",
-        "24056": "2026-12-25T22:19:32Z",
-        "24057": "2026-12-25T22:19:48Z",
-        "24059": "2026-12-25T22:20:01Z",
-        "24065": "2026-12-25T22:20:17Z",
-        "24069": "2026-12-25T22:18:22Z"
-      },
-      "kind": "root",
-      "window": 10,
-      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/51858958505"
-    },
     {
       "at": "2026-12-25T22:43:55.399Z",
       "type": "checks-green",
@@ -3319,9 +3285,83 @@
       ],
       "sha": "95d38e65a7bfc93b332e06b19b7df79afa14304c",
       "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/52012542493"
+    },
+    {
+      "at": "2026-12-26T21:48:34.675Z",
+      "type": "batch-started",
+      "batchId": "b75",
+      "prs": [
+        24125
+      ],
+      "sha": "cc2439271460604a642d446bdf0e609d0d5380fc",
+      "detail": "1 PR(s) on 6b0c41717edc; window 11; stacked on b74, compared with 8445a09aef6e",
+      "labeledAt": {
+        "24125": "2026-12-26T21:41:25Z"
+      },
+      "kind": "root",
+      "window": 11,
+      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/52013446671"
     }
   ],
-  "updatedAt": "2026-12-26T21:41:13.323Z",
+  "updatedAt": "2026-12-26T21:48:36.071Z",
   "batchWindow": 11,
-  "lastFullReadAt": "2026-12-26T21:41:08.956Z"
+  "lastFullReadAt": "2026-12-26T21:47:45.969Z",
+  "stack": [
+    {
+      "batchId": "b75",
+      "candidateRef": "omni-queue/release-v3.8.57/b75-cc2439271460",
+      "candidateSha": "cc2439271460604a642d446bdf0e609d0d5380fc",
+      "baseSha": "6b0c41717edc5e6040707ee7d581e74298c3fefb",
+      "compareSha": "8445a09aef6eb94525c2ed7e56d070495967e971",
+      "treeSha": "c6b84389318232ac70e7af2f15831386179ff289",
+      "prs": [
+        {
+          "n": 24125,
+          "head": "05345100b5e64e4cbcf73bbd70f8657df0e3158f",
+          "title": "fix(translator): emit native tool_search_call for Chat-downgraded providers",
+          "author": "Gauravchaudhary76",
+          "labeledAt": "2026-12-26T21:41:25Z"
+        }
+      ],
+      "chainPrs": [
+        {
+          "n": 24239,
+          "head": "d150db1baffe8944b6d4a00d403fe9e3e3064e1c",
+          "title": "fix(cli): keep custom models in bounded Codex Desktop catalogs",
+          "author": "fabioKoruja00",
+          "labeledAt": "2026-12-26T20:06:36Z"
+        },
+        {
+          "n": 24242,
+          "head": "b170b478ec202007bbcf92c8495199f13581e64c",
+          "title": "chore(check): translate the dead-code and CodeQL gates into English",
+          "author": "drdixit",
+          "labeledAt": "2026-12-26T20:31:39Z"
+        },
+        {
+          "n": 24248,
+          "head": "6529f10bb545f939e849ba702161e2ae91a7f849",
+          "title": "ci: raise Integration Tests and Lint job timeouts to 20 min",
+          "author": "diegosouzapw",
+          "labeledAt": "2026-12-26T20:36:35Z"
+        },
+        {
+          "n": 23993,
+          "head": "db278e78bb707d1c86fb5bb3563f095bb7ce8a89",
+          "title": "fix(images): native Agnes Image 2.5 reference edits and safe quota fallback",
+          "author": "MehranMazhar",
+          "labeledAt": "2026-12-26T21:11:01Z"
+        },
+        {
+          "n": 24241,
+          "head": "5c01613f6ceba0725743b090a0162fa50c639cd1",
+          "title": "fix(combo): exclude tool-call-only models from auto routing",
+          "author": "fabioKoruja00",
+          "labeledAt": "2026-12-26T21:14:26Z"
+        }
+      ],
+      "startedAt": "2026-12-26T21:48:30.162Z",
+      "status": "testing"
+    }
+  ]
 }
