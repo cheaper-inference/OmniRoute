@@ -587,6 +587,61 @@ export const webFetchTool: McpToolDefinition<typeof webFetchInput, typeof webFet
   sourceEndpoints: ["/v1/web/fetch"],
 };
 
+// --- Tool 11: omniroute_web_map ---
+export const webMapInput = z.object({
+  url: z
+    .string({ error: "URL is required" })
+    .min(1, "URL is required")
+    .describe("The base public http(s) URL to map"),
+  limit: z
+    .number()
+    .int()
+    .min(1)
+    .max(100_000)
+    .optional()
+    .default(5000)
+    .describe("Maximum number of discovered URLs to return"),
+  search: z
+    .string()
+    .max(500)
+    .optional()
+    .describe("Optional search query to filter and rank discovered URLs"),
+  sitemap: z
+    .enum(["skip", "include", "only"])
+    .optional()
+    .describe("Sitemap handling mode"),
+  includeSubdomains: z
+    .boolean()
+    .optional()
+    .describe("Include subdomains when discovering URLs"),
+  ignoreQueryParameters: z
+    .boolean()
+    .optional()
+    .describe("Ignore query parameters when deduplicating URLs"),
+  ignoreCache: z
+    .boolean()
+    .optional()
+    .describe("Bypass cached sitemap/crawl discovery results"),
+});
+
+export const webMapOutput = z.object({
+  success: z.boolean(),
+  id: z.string().optional(),
+  links: z.array(z.union([z.string(), z.record(z.string(), z.unknown())])),
+});
+
+export const webMapTool: McpToolDefinition<typeof webMapInput, typeof webMapOutput> = {
+  name: "omniroute_web_map",
+  description:
+    "Discovers and maps URLs on a website using OmniRoute's Firecrawl map gateway (/v1/web/map). Returns matching links from sitemaps and page discovery.",
+  inputSchema: webMapInput,
+  outputSchema: webMapOutput,
+  scopes: ["execute:search"],
+  auditLevel: "basic",
+  phase: 1,
+  sourceEndpoints: ["/v1/web/map"],
+};
+
 // ============ Phase 2: Advanced Tools (8) ============
 
 // --- Tool 9: omniroute_simulate_route ---
@@ -1548,6 +1603,7 @@ export const MCP_TOOLS = [
   webSearchTool,
   xSearchTool,
   webFetchTool,
+  webMapTool,
   simulateRouteTool,
   setBudgetGuardTool,
   setRoutingStrategyTool,

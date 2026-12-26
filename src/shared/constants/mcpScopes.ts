@@ -47,6 +47,7 @@ export const MCP_TOOL_SCOPES: Record<string, readonly McpScope[]> = {
   omniroute_web_search: ["execute:search"],
   omniroute_x_search: ["execute:search"],
   omniroute_web_fetch: ["execute:search"],
+  omniroute_web_map: ["execute:search"],
   omniroute_cost_report: ["read:usage"],
   omniroute_list_models_catalog: ["read:models"],
   omniroute_radar_catalog: ["read:radar"],
