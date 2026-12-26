@@ -1,0 +1,1 @@
+- **fix(routing):** a video combo no longer loses a finished video when the database write that follows it fails. The combo used to move on to the next target, which generated and charged for the video again. When every target fails and the last one throws an error, that error is now reported instead of an earlier one. A 400, 401 or 403 is still reported first.

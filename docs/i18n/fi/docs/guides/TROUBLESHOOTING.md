@@ -75,6 +75,8 @@ Jos haluat nostaa rajaa, tallenna suurempi arvo kohtaan `/dashboard/settings/adv
 
 ---
 
+<a id="npm-install-warnings-eresolve--peer--deprecated"></a>
+
 ## npm install -varoitukset (ERESOLVE / vertaisriippuvuudet / vanhentuneet paketit)
 
 Kun suoritat komennon `npm install -g omniroute`, saatat nähdä suuren määrän varoituksia, kuten `npm warn ERESOLVE`, vertaisriippuvuuksia koskevia ilmoituksia ja `deprecated`-viestejä. **Nämä ovat odotettuja ja vaarattomia.** Asennus onnistui, jos tulosteessa näkyy `added <N> packages`.
@@ -141,6 +143,8 @@ npm run setup:dev
 Kassa estää oletusarvoisesti elinkaaren koukut. `setup:dev` valmistelee tarkistetut kehitystyökalut, vahvistaa alkuperäiset riippuvuudet, synkronoi `.env` n `.env.example`:stä ja asentaa Git-koukut.
 
 ---
+
+<a id="gemini-web-and-playwright-chromium"></a>
 
 ## Gemini Web ja Playwright Chromium
 

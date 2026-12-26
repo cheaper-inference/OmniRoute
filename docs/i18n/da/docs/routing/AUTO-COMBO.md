@@ -172,6 +172,8 @@ To almindelige faldgruber:
 
 Se [#7992](https://github.com/cheaper-inference/OmniRoute/issues/7992) og [#7111](https://github.com/cheaper-inference/OmniRoute/issues/7111) for den originale forvirring, som dette dokumenterer.
 
+<a id="how-it-works-persisted-auto-combos"></a>
+
 ## Sådan fungerer det (vedvarende autokombinationer)
 
 Auto-Combo Engine scorer dynamisk provider/model kandidater ved hjælp af** 16 erklærede faktorer** (defineret i `open-sse/services/autoCombo/scoring.ts` → `DEFAULT_WEIGHTS`). Standardvægtene summer til `1.0`; brugerdefinerede vægte renormaliseres af `normalizeScoringWeights()`. Tre faktorer har som standard nul vægt: `cacheAffinity`, `resetWindowAffinity` og `reliability`. Mode-pakker giver `reliability` en vægt på `0.03` eller `0.04` i `reliability-first`; `quality` bærer `0.03` som standard og i `quality-first`, og `0.02` i de andre pakker. `cacheAffinity` porter også prompt-cache deduplikering uden for den vægtede score.
@@ -521,6 +523,8 @@ curl -X POST http://localhost:20128/api/combos \
   -H "Content-Type: application/json" \
   -d '{"id":"my-auto","name":"Auto Coder","strategy":"auto","config":{"auto":{"candidatePool":["anthropic","google","openai"],"weights":{"quota":0.15,"health":0.3,"costInv":0.05,"latencyInv":0.35,"taskFit":0.1,"stability":0,"tierPriority":0.05}}}}'
 ```
+
+<a id="auto-router-strategies"></a>
 
 ### Auto router strategier
 

@@ -37,7 +37,6 @@ const {
   applySessionStickiness,
   recordStickyBinding,
   clearAllStickyBindings,
-  __setStickinessHeadroomFetcherForTests,
   __setStickinessConnectionFetcherForTests,
   __setStickinessQuotaCheckerForTests,
 } = await import("../../../open-sse/services/combo/sessionStickiness.ts");
@@ -60,7 +59,6 @@ afterEach(() => {
   resetAllCircuitBreakers();
   _clearInflightForTest();
   clearAllStickyBindings();
-  __setStickinessHeadroomFetcherForTests(null);
   __setStickinessConnectionFetcherForTests(null);
   __setStickinessQuotaCheckerForTests(null);
 });
@@ -712,7 +710,6 @@ function pinComboModels(provider, model, connectionIds) {
 }
 
 function healthyStickiness() {
-  __setStickinessHeadroomFetcherForTests(async () => ({ util5h: 0.1, util7d: 0.1 }));
   __setStickinessConnectionFetcherForTests(async () => undefined);
   __setStickinessQuotaCheckerForTests(() => false);
 }
@@ -870,9 +867,9 @@ for (const transfer of [false, true]) {
       );
       assert.ok(probe.messageHash);
       recordStickyBinding(probe.messageHash, pinned, comboName);
-      __setStickinessHeadroomFetcherForTests(async () => {
+      __setStickinessConnectionFetcherForTests(async () => {
         drawnLoads.push(getInflight(drawn));
-        return { util5h: 0.1, util7d: 0.1 };
+        return undefined;
       });
     }
 
@@ -910,10 +907,16 @@ for (const transfer of [false, true]) {
     now += DEFAULT_LEASE_MS / 2;
     const second = await resolve();
     assert.ok(!("earlyResponse" in second));
+    assert.equal(second.sticky.stuck, transfer, "the pin still applies on the second resolve");
     assert.equal(second.orderedTargets[0]?.connectionId, dispatched);
     assert.ok(second.quotaShareRelease);
     assert.equal(getInflight(dispatched), 2);
-    assert.deepEqual(drawnLoads, transfer ? [1, 1] : []);
+    assert.deepEqual(
+      drawnLoads,
+      transfer ? [1, 1] : [],
+      "the draw stays reserved during pin health evaluation"
+    );
+    // The draw's in-flight reservation must not leak onto the account the pin moved away from.
     assert.equal(getInflight(transfer ? drawn : pinned), 0);
 
     now += DEFAULT_LEASE_MS / 2;

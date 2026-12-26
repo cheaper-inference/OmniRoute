@@ -318,6 +318,8 @@ docker build --target runner-base \
 - Ο κόμβος χρησιμοποιεί την τελευταία επαναλαμβανόμενη τιμή `--max-old-space-size`, επομένως η ρύθμιση `OMNIROUTE_MEMORY_MB` ελέγχει το ενεργό όριο σωρού Docker.
 - Επειδή η εικόνα την ορίζει πάντα, η εναλλακτική βαθμονομημένη μνήμη RAM του εκτοξευτή δεν εφαρμόζεται ποτέ στο Docker. Αυξήστε το ρητά για τον φόρτο εργασίας (πίνακας παρακάτω). `2048` είναι ακόμα πολύ μικρό για τον παράγοντα κωδικοποίησης `/v1/responses`.
 
+<a id="runtime-ram-for-coding-agents"></a>
+
 ### Runtime RAM για πράκτορες κωδικοποίησης
 
 Η προεπιλογή 1 GiB Docker είναι ένας όροφος dashboard/light-chat, όχι ένα μέγεθος παραγωγής. Τα μεγάλα σώματα `POST /v1/responses` (εκατοντάδες μηνύματα, δεκάδες εργαλεία) διατηρούν πολλαπλά γραφήματα στη μνήμη κατά τη συμπίεση. Δύο επικαλυπτόμενα αιτήματα ~ 3 MiB / ~ 750k-token έχουν ματαιώσει το V8 σε** 12 GiB** old-space (`FATAL ERROR: Reached heap limit`) και επίσης χτύπησε ένα cgroup 16 GiB OOM. Δείτε [#7849](https://github.com/cheaper-inference/OmniRoute/issues/7849).
@@ -467,6 +469,8 @@ volumes:
 Οι ίδιες εικόνες δημοσιεύονται σε τρία αποθετήρια, με τις ίδιες αναλύσεις ανά αρχιτεκτονική: `cheaperinference/omniroute` (Docker Hub, ο οργανισμός Cheaper Inference, από 3.8.53 και μετά), `ghcr.io/cheaper-inference/omniroute` και το legacy `diegosouzapw/omniroute`, το οποίο διατηρεί το ιστορικό έλξης του και εξακολουθεί να λαμβάνει κάθε κυκλοφορία. Οι υπάρχουσες αναπτύξεις `diegosouzapw/omniroute` συνεχίζουν να ενημερώνονται. η εναλλαγή του ονόματος της εικόνας είναι προαιρετική. Το παρακάτω κανάλι προέκδοσης `:next` / `:next-web` δημοσιεύεται μόνο σε `diegosouzapw/omniroute` και GHCR.
 
 Μανιφέστο πολλαπλών πλατφορμών: `linux/amd64` + `linux/arm64` native (Apple Silicon, AWS Graviton, Raspberry Pi). Docker επιλέγει αυτόματα την αντίστοιχη αρχιτεκτονική. περάστε `--platform linux/amd64` εάν χρειάζεται να εξαναγκάσετε την εξομοίωση AMD64 σε κεντρικούς υπολογιστές ARM.
+
+<a id="release-channels"></a>
 
 ### Κανάλια κυκλοφορίας
 

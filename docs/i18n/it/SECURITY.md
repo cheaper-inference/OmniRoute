@@ -29,6 +29,8 @@ Se scopri una vulnerabilità di sicurezza in OmniRoute, segnalala in modo respon
 | 3.7.x    | ✅ Sicurezza                                         |
 | < 3.7.0  | ❌ Non supportato                                    |
 
+<a id="lts-support-window-v39x"></a>
+
 ## Finestra di supporto LTS (v3.9.x)
 
 Dopo la 3.8.59 la versione successiva è** 3.9.0** , che apre la linea di supporto a lungo termine sul ramo `stable/v3` (vedi [`ROADMAP.md`](../../../ROADMAP.md) → "Fase 3 — v3.9.0 LTS").

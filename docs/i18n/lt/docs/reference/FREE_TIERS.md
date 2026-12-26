@@ -42,6 +42,8 @@
 
 Didžiausias** dokumentuota** prisideda prie tikrosios šiandienos figūros: `groq` 24M (4 kiekvieno modelio dangteliai), `cloudflare-ai` 23M, `xkiro` 15M, `plugsky` 7,5M. `api-airforce` nebeskaičiuojamas: jo išvardyti nemokami modeliai buvo pašalinti iš katalogo. `longcat` taip pat nebeskaičiuojamas: jo LongCat-2.0 pasiūlymas pažymėtas kaip nutrauktas.
 
+<a id="correction-november-2026"></a>
+
 ## Pataisa, 2026 m. lapkričio mėn
 
 Iki šio išleidimo šiame puslapyje ir README buvo nurodyta 1,62 milijardo nemokamų žetonų per mėnesį. Tai buvo neteisinga. Keturiuose telkiniuose buvo 93% jo, o visi keturi buvo pakeisti pas tiekėją, o mūsų katalogas liko toks pat. Tikrasis skaičius šiandien yra ~ 135M nemokamų žetonų per mėnesį. Lentelėje pateikiama tai, kas pasikeitė kiekviename paslaugų teikėje, šalia to, ką suklydome.
@@ -80,6 +82,8 @@ Ką reiškia kiekvienas viešas skaičius:
 - **Pažymėtas nemokamu pasiūlymu** (šiandien 140 + ): kiekvienas paslaugų teikėjas, kurio registro įrašas turi `hasFree`, įskaitant paieškos, balso ir medijos teikėjus, bandomąsias versijas ir registracijos kreditus.
 
 Kiekvienas skaičius yra kataloguojamas, o ne tikrinamas vieno skambučio metu: nurodoma, kas nurodyta kataloge, o ne tai, kad kiekvienas maršrutas atsako dabar.
+
+<a id="how-we-count"></a>
 
 ## Kaip mes skaičiuojame
 

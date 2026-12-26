@@ -4382,7 +4382,7 @@ paths:
                   type: string
       responses:
         "200":
-          description: Matches and a redacted preview
+          description: Matches, a redacted preview and `masksInStream`, which says whether a streamed reply would mask the sample too
         "400":
           description: Invalid body, oversized sample or unsafe pattern
 

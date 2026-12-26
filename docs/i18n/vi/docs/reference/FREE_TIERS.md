@@ -42,6 +42,8 @@ Những số liệu này mô tả các tài khoản bên thứ ba riêng biệt 
 
 lớn nhất** tài liệu** những người đóng góp vào con số thực hiện nay: `groq` 24M (4 mũ cho mỗi mẫu), `cloudflare-ai` 23M, `xkiro` 15M, `plugsky` 7,5M. `api-airforce` không còn được tính nữa: các mẫu miễn phí được liệt kê của nó đã bị loại bỏ khỏi danh mục. `longcat` cũng không còn được tính nữa: ưu đãi LongCat-2.0 của nó được đánh dấu là đã ngừng cung cấp.
 
+<a id="correction-november-2026"></a>
+
 ## Sửa chữa, tháng 11 năm 2026
 
 Cho đến khi phát hành, trang này và README cho biết có 1,62 tỷ token miễn phí mỗi tháng. Điều đó đã sai. Bốn nhóm chứa 93% trong số đó và cả bốn nhóm đã thay đổi tại nhà cung cấp trong khi danh mục của chúng tôi vẫn giữ nguyên. Con số thực tế ngày hôm nay là 135 ~ token miễn phí mỗi tháng. Bảng này đặt những gì đã thay đổi ở mỗi nhà cung cấp bên cạnh những gì chúng tôi đã sai.
@@ -80,6 +82,8 @@ Một hàng được tính vào số liệu miễn phí khi tất cả những �
 - **Được gắn cờ với ưu đãi miễn phí** (140 + hôm nay): mọi nhà cung cấp có mục đăng ký mang `hasFree`, bao gồm các nhà cung cấp dịch vụ tìm kiếm, thoại và truyền thông, tín dụng dùng thử và đăng ký.
 
 Mọi số lượng đều được lập danh mục, không được kiểm tra trên mỗi cuộc gọi: nó cho biết danh sách danh mục chứ không phải mỗi tuyến đường sẽ trả lời ngay bây giờ.
+
+<a id="how-we-count"></a>
 
 ## Cách chúng tôi đếm
 

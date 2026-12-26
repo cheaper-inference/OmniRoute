@@ -780,6 +780,8 @@ Da odspojite klijenta sa OmniRoute, slijedite [Vrati konfiguraciju klijenta](../
 
 Usmjeravanje preskače potvrđene ciljeve i još uvijek može odabrati drugu vezu ili kombinirani cilj. Ako nijedan cilj ne ispunjava uslove zbog potvrđenog odsustva, direktni chat vraća `404 model_not_found`. Istek nikada ne isporučuje `Retry-After` okrenut klijentu. Vidljivost kataloga i uobičajena vremena hlađenja se upravljaju odvojeno.
 
+<a id="runtime-state--agent-quick-reference"></a>
+
 ## Brza referenca o stanju izvođenja — agenta
 
 > Doslovno premješteno iz `AGENTS.md` → "Resilience Runtime State" (PR #12743) tako da vodič za agente ostaje ispod budžeta konteksta od 40k. To je sažeti, agentski pogled na gornje sekcije; numerisani delovi ostaju puna referenca.
