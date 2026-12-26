@@ -79,6 +79,23 @@ function truncateCell(str, max) {
   return result + "…";
 }
 
+const oneLine = (s) => stripAnsi(s).replace(/\p{Cc}+/gu, " ");
+
+/** A table cell of a schema: one line, without the colors or control characters of the data. */
+function tableCell(v, col) {
+  if (typeof v === "string") return formatCell(oneLine(v), col);
+  const cell = formatCell(v, col);
+  // The text inside an object reaches the cell through the formatter.
+  return typeof v === "object" ? oneLine(cell) : cell;
+}
+
+/** A csv cell of a schema: no colors and no control characters, except tab and line breaks. */
+function csvCell(v, col) {
+  const cell = formatCell(v, col);
+  if (typeof cell !== "string") return cell;
+  return stripAnsi(cell).replace(/[^\P{Cc}\t\r\n]/gu, "");
+}
+
 /** Pad a string to exactly `width` visible chars (left-aligned).
  *  ANSI escape codes are excluded from the padding calculation. */
 function padCell(str, width) {
@@ -92,14 +109,16 @@ function renderTable(rows, schema, opts = {}) {
     return;
   }
   const cols = schema || inferSchema(rows[0]);
+  // Without a schema the answer prints as it came: its text may have colors and several lines.
+  const cellText = schema ? tableCell : formatCell;
   const quiet = opts.quiet === true;
 
   // Compute column widths: max(header.length, max visible cell length), capped by explicit c.width.
   const colWidths = cols.map((c) => {
     const headerLen = c.header.length;
     const maxData = rows.reduce(
-      (m, row) => Math.max(m, stripAnsi(formatCell(row[c.key], c)).length),
-      0,
+      (m, row) => Math.max(m, stripAnsi(cellText(row[c.key], c)).length),
+      0
     );
     const natural = Math.max(headerLen, maxData);
     return c.width ? Math.max(c.width, 1) : natural;
@@ -120,12 +139,22 @@ function renderTable(rows, schema, opts = {}) {
 
   if (!quiet) {
     lines.push(separator);
-    lines.push(renderRow(cols.map((c) => c.header), true));
+    lines.push(
+      renderRow(
+        cols.map((c) => c.header),
+        true
+      )
+    );
   }
   lines.push(separator);
 
   for (const row of rows) {
-    lines.push(renderRow(cols.map((c) => formatCell(row[c.key], c)), false));
+    lines.push(
+      renderRow(
+        cols.map((c) => cellText(row[c.key], c)),
+        false
+      )
+    );
   }
   lines.push(separator);
 
@@ -138,8 +167,9 @@ function renderCsv(rows, schema) {
     return;
   }
   const cols = schema || inferSchema(rows[0]);
+  const cellText = schema ? csvCell : formatCell;
   const headers = cols.map((c) => c.header);
-  const records = rows.map((r) => cols.map((c) => formatCell(r[c.key], c)));
+  const records = rows.map((r) => cols.map((c) => cellText(r[c.key], c)));
   process.stdout.write(csvStringify([headers, ...records]));
 }
 
@@ -152,23 +182,23 @@ function renderJsonl(rows) {
  * @param {unknown} data - Array of objects or single object
  * @param {object} opts - Options: { output, json, quiet }
  * @param {Array|null} schema - Column definitions: [{ key, header, width?, formatter? }]
+ * @param {unknown} rows - What table and csv show, when it is inside `data`: a list or one item
  */
-export function emit(data, opts = {}, schema = null) {
+export function emit(data, opts = {}, schema = null, rows = data) {
   const format = pickFormat(opts);
-  const rows = toRows(data);
 
   switch (format) {
     case "json":
       process.stdout.write(JSON.stringify(data, null, 2) + "\n");
       break;
     case "jsonl":
-      renderJsonl(rows);
+      renderJsonl(toRows(data));
       break;
     case "csv":
-      renderCsv(rows, schema);
+      renderCsv(toRows(rows), schema);
       break;
     default:
-      renderTable(rows, schema, opts);
+      renderTable(toRows(rows), schema, opts);
   }
 }
 
