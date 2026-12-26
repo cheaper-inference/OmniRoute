@@ -24,7 +24,7 @@ const snapshot = JSON.parse(
 );
 const known = new Set(snapshot);
 
-function baseModel(id) {
+function baseModel(id: string) {
   for (const suffix of EFFORT_SUFFIXES) {
     const tail = `-${suffix}`;
     if (id.endsWith(tail) && id.length > tail.length) return id.slice(0, -tail.length);
