@@ -311,7 +311,7 @@ omniroute usage proxy-logs [--limit 100]
 omniroute usage budget list
 omniroute usage budget get [key]
 omniroute usage budget set <amount> --scope <key> [--period daily|weekly|monthly]
-omniroute usage budget reset <key>
+omniroute usage budget reset <key> [--yes]   # removes every limit, asks first without --yes
 ```
 
 Run `omniroute usage agy` on the machine where you sign in to Antigravity CLI.

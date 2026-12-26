@@ -7,6 +7,7 @@ import assert from "node:assert/strict";
 import fs from "node:fs";
 import os from "node:os";
 import path from "node:path";
+import { PassThrough } from "node:stream";
 import { Command } from "commander";
 
 const TEST_DATA_DIR = fs.mkdtempSync(path.join(os.tmpdir(), "omniroute-cli-budget-"));
@@ -66,6 +67,19 @@ async function budget(...args: string[]) {
   }
 }
 
+/** Runs a budget command with `answer` typed in a terminal, or with no terminal when it is null. */
+async function budgetAnswering(answer: string | null, ...args: string[]) {
+  const { stdin } = process;
+  const fake = Object.assign(new PassThrough(), { isTTY: answer !== null });
+  if (answer !== null) fake.write(`${answer}\n`);
+  Object.defineProperty(process, "stdin", { value: fake, configurable: true });
+  try {
+    return await budget(...args);
+  } finally {
+    Object.defineProperty(process, "stdin", { value: stdin, configurable: true });
+  }
+}
+
 const newKey = (name: string) => apiKeys.createApiKey(name, "test-machine");
 
 test("budget set limits the API key named by --scope, by name or by ID", async () => {
@@ -98,6 +112,26 @@ test("budget set keeps the other limits and settings of the key", async () => {
   assert.equal(saved?.monthlyLimitUsd, 100);
   assert.equal(saved?.warningThreshold, 0.5);
   assert.equal(saved?.resetTime, "06:30");
+});
+
+test("budget set warns when a limit borrowed from the daily one ends", async () => {
+  const { id } = await newKey("borrowed-key");
+  setBudget(id, { dailyLimitUsd: 10, resetInterval: "weekly" });
+  const limits = async () =>
+    JSON.parse((await budget("get", "borrowed-key")).stdout)
+      .map((row: { period: string; limit: number }) => `${row.period} ${row.limit}`)
+      .sort();
+  assert.deepEqual(await limits(), ["daily 10", "weekly 10"]);
+
+  const { stdout, stderr, exitCode } = await budget("set", "50", "--scope", "borrowed-key");
+  assert.equal(exitCode, 0);
+  assert.match(stdout, /Budget set: \$50\.00 \/ borrowed-key \/ monthly/);
+  const restore = ["set", "10", "--scope", id, "--period", "weekly"];
+  assert.ok(stderr.includes(`omniroute usage budget ${restore.join(" ")}\n`), stderr);
+  assert.deepEqual(await limits(), ["daily 10", "monthly 50"]);
+
+  assert.equal((await budget(...restore)).stderr, "");
+  assert.deepEqual(await limits(), ["daily 10", "monthly 50", "weekly 10"]);
 });
 
 test("budget set refuses a key that does not exist", async () => {
@@ -158,11 +192,29 @@ test("budget reset removes the limits and keeps the recorded spend", async () =>
   await budget("set", "10", "--scope", "reset-key", "--period", "daily");
   recordCost(id, 4);
 
-  const { stdout, exitCode } = await budget("reset", "reset-key");
+  const { stdout, exitCode } = await budget("reset", "reset-key", "--yes");
   assert.equal(exitCode, 0);
   assert.match(stdout, /Budget reset: reset-key/);
   assert.deepEqual(JSON.parse((await budget("get", "reset-key")).stdout), []);
 
   await budget("set", "10", "--scope", "reset-key", "--period", "daily");
   assert.equal(JSON.parse((await budget("get", "reset-key")).stdout)[0].used, 4);
+});
+
+test("budget reset asks first and does nothing without a yes", async () => {
+  const { id } = await newKey("asked-key");
+  setBudget(id, { dailyLimitUsd: 10, warningThreshold: 0.5, resetTime: "06:30" });
+
+  const unattended = await budgetAnswering(null, "reset", "asked-key");
+  assert.match(unattended.stderr, /asked-key.*--yes/);
+  const refused = await budgetAnswering("n", "reset", "asked-key");
+  assert.match(refused.stdout, /asked-key.*\[y\/N\]/);
+  for (const { stdout } of [unattended, refused]) assert.doesNotMatch(stdout, /Budget reset/);
+  assert.equal(getBudget(id)?.dailyLimitUsd, 10);
+  assert.equal(getBudget(id)?.warningThreshold, 0.5);
+  assert.equal(getBudget(id)?.resetTime, "06:30");
+
+  const accepted = await budgetAnswering("y", "reset", "asked-key");
+  assert.match(accepted.stdout, /Budget reset: asked-key/);
+  assert.equal(getBudget(id)?.dailyLimitUsd, 0);
 });

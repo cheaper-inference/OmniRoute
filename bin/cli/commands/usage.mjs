@@ -4,6 +4,7 @@ import { setTimeout as sleep } from "node:timers/promises";
 import { Option } from "commander";
 import { apiFetch } from "../api.mjs";
 import { buildSafeCliLaunchEnv } from "../launch-env.mjs";
+import { confirm } from "./contexts.mjs";
 import { emit, EXIT_CODES, maskSecret } from "../output.mjs";
 import { t } from "../i18n.mjs";
 
@@ -149,7 +150,7 @@ export function registerUsage(program, { operatorAgyEnv } = {}) {
         .default("monthly")
     )
     .action(runBudgetSet);
-  budget.command("reset <key>").action(runBudgetReset);
+  budget.command("reset <key>").option("--yes", t("common.yesOpt")).action(runBudgetReset);
 
   // quota
   usage
@@ -245,7 +246,8 @@ export async function runBudgetSet(amount, opts, cmd) {
   if (!key) return;
 
   // A save replaces the whole budget, so send back the settings this command does not change.
-  const { budget } = await fetchBudget(key.id, globalOpts);
+  const summary = await fetchBudget(key.id, globalOpts);
+  const { budget } = summary;
   await saveBudget(
     {
       apiKeyId: key.id,
@@ -261,13 +263,31 @@ export async function runBudgetSet(amount, opts, cmd) {
   );
   if (!globalOpts.quiet)
     process.stdout.write(`Budget set: $${limitUsd.toFixed(2)} / ${key.name} / ${opts.period}\n`);
+  for (const { period, limitUsd: limit } of findEndedLimits(summary, opts.period)) {
+    const vars = { period, limit, name: key.name, id: key.id };
+    process.stderr.write(`${t("usage.budget.set.limitEnded", vars)}\n`);
+  }
 }
 
-/** Sets every limit of an API key to 0 (no limit). Its recorded spend stays. */
+/**
+ * The limits that end when `period` becomes the main one. The main period borrows the daily
+ * limit while it has none of its own, and loses it when another period takes its place.
+ */
+function findEndedLimits({ budget, budgetCheck }, period) {
+  return toArray(budgetCheck?.limits).filter(
+    (limit) => limit.period !== period && !(budget?.[BUDGET_LIMIT_FIELDS[limit.period]] > 0)
+  );
+}
+
+/**
+ * Sets every limit of an API key to 0 (no limit). Its recorded spend stays. Its warning
+ * threshold and reset time go back to the defaults.
+ */
 export async function runBudgetReset(scope, opts, cmd) {
   const globalOpts = cmd.optsWithGlobals();
   const key = await findBudgetKey(scope, globalOpts);
   if (!key) return;
+  if (!opts.yes && !(await confirm(t("usage.budget.reset.confirm", { name: key.name })))) return;
   await saveBudget(
     { apiKeyId: key.id, dailyLimitUsd: 0, weeklyLimitUsd: 0, monthlyLimitUsd: 0 },
     globalOpts

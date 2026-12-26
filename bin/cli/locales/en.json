@@ -194,7 +194,11 @@
       "set": {
         "key": "Name or ID of the API key to limit",
         "period": "Budget period: daily|weekly|monthly (default: monthly)",
-        "invalidAmount": "Invalid amount: {amount}. Use a number above 0, or \"usage budget reset <key>\" to remove the limits."
+        "invalidAmount": "Invalid amount: {amount}. Use a number above 0, or \"usage budget reset <key>\" to remove the limits.",
+        "limitEnded": "Warning: the {period} limit of ${limit} on \"{name}\" no longer applies. It came from the daily limit. To set it again, run: omniroute usage budget set {limit} --scope {id} --period {period}"
+      },
+      "reset": {
+        "confirm": "Remove every budget limit of \"{name}\"? Its warning threshold and reset time are lost too."
       }
     },
     "quota": {
