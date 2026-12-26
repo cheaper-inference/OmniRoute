@@ -7,6 +7,8 @@ export const droprouterProvider = buildOpenAiCompatibleRegistryEntry({
   alias: "droprouter",
   baseUrl: `${API_BASE_URL}/chat/completions`,
   modelsUrl: `${API_BASE_URL}/models`,
+  // The model list is public, so keys are checked against a free authenticated endpoint.
+  testKeyModelsUrl: `${API_BASE_URL}/key/status`,
   passthroughModels: true,
   // The live catalog is public and changes. These models are the offline fallback.
   models: [
