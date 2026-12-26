@@ -104,15 +104,6 @@ test("thinking.levels alone still populates supportedThinkingEfforts via normali
   ]);
   assert.deepEqual(models[0].supportedThinkingEfforts, ["high"]);
 });
-test("CrofAI reasoning_effort true maps to the supported effort tiers", () => {
-  const [model] = normalizeDiscoveredModels(
-    [{ id: "crof-reasoning-model", reasoning_effort: true }],
-    "crof"
-  );
-  assert.equal(model.supportsThinking, true);
-  assert.deepEqual(model.supportedThinkingEfforts, ["none", "low", "medium", "high", "max"]);
-});
-
 test("Command Code discovery supplies provider-wide effort tiers when /models omits them", () => {
   const [model] = normalizeDiscoveredModels(
     [{ id: "command-code-live-model", name: "Command Code Live Model" }],
@@ -122,10 +113,10 @@ test("Command Code discovery supplies provider-wide effort tiers when /models om
   assert.deepEqual(model.supportedThinkingEfforts, ["low", "medium", "high", "xhigh", "max"]);
 });
 
-test("CrofAI false or absent reasoning_effort adds no reasoning metadata", () => {
+test("a false or absent reasoning_effort adds no reasoning metadata", () => {
   const models = normalizeDiscoveredModels(
-    [{ id: "crof-no-reasoning", reasoning_effort: false }, { id: "crof-unknown-reasoning" }],
-    "crof"
+    [{ id: "apmix-no-reasoning", reasoning_effort: false }, { id: "apmix-unknown-reasoning" }],
+    "apmix"
   );
   for (const model of models) {
     assert.equal(model.supportsThinking, undefined);
@@ -133,7 +124,7 @@ test("CrofAI false or absent reasoning_effort adds no reasoning metadata", () =>
   }
 });
 
-test("reasoning_effort boolean remains provider-scoped", () => {
+test("a true reasoning_effort is not read as a list of tiers", () => {
   assert.deepEqual(
     normalizeDiscoveredModels(
       [{ id: "other-provider-model", reasoning_effort: true, custom_reasoning: true }],
@@ -143,21 +134,19 @@ test("reasoning_effort boolean remains provider-scoped", () => {
   );
 });
 
-test("explicit effort tiers take precedence over the CrofAI boolean fallback", () => {
+test("explicit effort tiers take precedence over the Command Code fallback", () => {
   const models = normalizeDiscoveredModels(
     [
       {
-        id: "crof-flat-tiers",
-        reasoning_effort: true,
+        id: "command-code-flat-tiers",
         supportedThinkingEfforts: ["low", "high"],
       },
       {
-        id: "crof-nested-tiers",
-        reasoning_effort: true,
+        id: "command-code-nested-tiers",
         reasoning: { supported_efforts: ["medium"] },
       },
     ],
-    "crof"
+    "command-code"
   );
   assert.deepEqual(models[0].supportedThinkingEfforts, ["low", "high"]);
   assert.deepEqual(models[1].supportedThinkingEfforts, ["medium"]);

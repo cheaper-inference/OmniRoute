@@ -211,13 +211,11 @@ import { monsterapiProvider } from "./registry/monsterapi/index.ts";
 import { modelscopeProvider } from "./registry/modelscope/index.ts";
 import { sensenovaProvider } from "./registry/sensenova/index.ts";
 import { hyperbolicProvider } from "./registry/hyperbolic/index.ts";
-import { lambda_aiProvider } from "./registry/lambda-ai/index.ts";
 import { runcrateProvider } from "./registry/runcrate/index.ts";
 import { t3_webProvider } from "./registry/t3-web/index.ts";
 import { conol_webProvider } from "./registry/conol-web/index.ts";
 import { chatplaygroundProvider } from "./registry/chatplayground/index.ts";
 import { iflytekProvider } from "./registry/iflytek/index.ts";
-import { crofProvider } from "./registry/crof/index.ts";
 import { poeProvider } from "./registry/poe/index.ts";
 import { bazaarlinkProvider } from "./registry/bazaarlink/index.ts";
 import { perplexityProvider } from "./registry/perplexity/index.ts";
@@ -244,7 +242,6 @@ import { copilot_webProvider } from "./registry/copilot-web/index.ts";
 import { copilot_m365_webProvider } from "./registry/copilot-m365-web/index.ts";
 import { stepfunProvider } from "./registry/stepfun/index.ts";
 import { freemodel_devProvider } from "./registry/freemodel-dev/index.ts";
-import { gitlawb_gmiProvider } from "./registry/gitlawb/gmi/index.ts";
 import { gitlawbProvider } from "./registry/gitlawb/index.ts";
 import { liquidProvider } from "./registry/liquid/index.ts";
 import { arceeAiProvider } from "./registry/arcee-ai/index.ts";
@@ -283,7 +280,6 @@ import { bigmodelProvider } from "./registry/bigmodel/index.ts";
 import { waferProvider } from "./registry/wafer/index.ts";
 import { huggingchatProvider } from "./registry/huggingchat/index.ts";
 import { yuanbao_webProvider } from "./registry/yuanbao-web/index.ts";
-import { galadrielProvider } from "./registry/galadriel/index.ts";
 import { qianfanProvider } from "./registry/qianfan/index.ts";
 import { meta_llamaProvider } from "./registry/meta-llama/index.ts";
 import { cloudflare_aiProvider } from "./registry/cloudflare-ai/index.ts";
@@ -546,13 +542,11 @@ export const REGISTRY: Record<string, RegistryEntry> = {
   modelscope: modelscopeProvider,
   sensenova: sensenovaProvider,
   hyperbolic: hyperbolicProvider,
-  "lambda-ai": lambda_aiProvider,
   runcrate: runcrateProvider,
   "t3-web": t3_webProvider,
   "conol-web": conol_webProvider,
   chatplayground: chatplaygroundProvider,
   iflytek: iflytekProvider,
-  crof: crofProvider,
   poe: poeProvider,
   bazaarlink: bazaarlinkProvider,
   perplexity: perplexityProvider,
@@ -579,7 +573,6 @@ export const REGISTRY: Record<string, RegistryEntry> = {
   "copilot-m365-web": copilot_m365_webProvider,
   stepfun: stepfunProvider,
   "freemodel-dev": freemodel_devProvider,
-  "gitlawb-gmi": gitlawb_gmiProvider,
   gitlawb: gitlawbProvider,
   liquid: liquidProvider,
   "arcee-ai": arceeAiProvider,
@@ -620,7 +613,6 @@ export const REGISTRY: Record<string, RegistryEntry> = {
   huggingchat: huggingchatProvider,
   "yuanbao-web": yuanbao_webProvider,
   "notrack-web": notrack_webProvider,
-  galadriel: galadrielProvider,
   qianfan: qianfanProvider,
   "meta-llama": meta_llamaProvider,
   "cloudflare-ai": cloudflare_aiProvider,

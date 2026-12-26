@@ -285,43 +285,6 @@ test("handleAudioSpeech maps Cartesia voice and wav output settings", async () =
   }
 });
 
-test("handleAudioSpeech maps PlayHT credentials, output format, and speed", async () => {
-  const originalFetch = globalThis.fetch;
-  let captured;
-
-  globalThis.fetch = async (_url, options = {}) => {
-    captured = {
-      headers: options.headers,
-      body: JSON.parse(String(options.body || "{}")),
-    };
-    return new Response(new Uint8Array([7, 7, 7]), {
-      status: 200,
-      headers: { "content-type": "audio/mpeg" },
-    });
-  };
-
-  try {
-    const response = await handleAudioSpeech({
-      body: {
-        model: "playht/Play3.0-mini",
-        input: "playht text",
-        response_format: "aac",
-        speed: 1.25,
-      },
-      credentials: { apiKey: "user-1:api-key-1" },
-    });
-
-    assert.equal(captured.headers["X-USER-ID"], "user-1");
-    assert.equal(captured.headers.Authorization, "Bearer api-key-1");
-    assert.equal(captured.body.voice_engine, "Play3.0-mini");
-    assert.equal(captured.body.output_format, "aac");
-    assert.equal(captured.body.speed, 1.25);
-    assert.equal(response.status, 200);
-  } finally {
-    globalThis.fetch = originalFetch;
-  }
-});
-
 test("handleAudioSpeech signs AWS Polly synthesize requests with SigV4", async () => {
   const originalFetch = globalThis.fetch;
   let captured;

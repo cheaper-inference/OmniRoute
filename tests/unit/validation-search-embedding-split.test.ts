@@ -1,6 +1,6 @@
 // Characterization of the validation.ts search + embedding split (god-file decomposition): the
 // web-search validators (+ SEARCH_VALIDATOR_CONFIGS) moved into validation/searchProviders.ts and the
-// embedding/rerank/clarifai validators into validation/embeddingProviders.ts. Behavior-preserving
+// embedding/rerank validators into validation/embeddingProviders.ts. Behavior-preserving
 // move — the lock is module surface; runtime behavior stays covered by the search-provider-validation
 // and provider-validation-specialty suites.
 import { test } from "node:test";
@@ -21,12 +21,8 @@ test("searchProviders exposes the search validators + the per-provider config ma
   );
 });
 
-test("embeddingProviders exposes clarifai + embedding + rerank validators", () => {
-  for (const name of [
-    "validateClarifaiProvider",
-    "validateEmbeddingApiProvider",
-    "validateRerankApiProvider",
-  ]) {
+test("embeddingProviders exposes embedding + rerank validators", () => {
+  for (const name of ["validateEmbeddingApiProvider", "validateRerankApiProvider"]) {
     assert.equal(typeof (embed as Record<string, unknown>)[name], "function", `missing ${name}`);
   }
 });

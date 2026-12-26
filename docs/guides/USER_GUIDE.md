@@ -1244,7 +1244,6 @@ If only OpenRouter is configured, use `openrouter/deepgram/nova-3`.
 - `huggingface/`
 - `inworld/`
 - `cartesia/`
-- `playht/`
 - `kie/`
 - `aws-polly/`
 - `xiaomi-mimo/`

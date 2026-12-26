@@ -309,7 +309,22 @@ test("shared set size includes live REGISTRY and retired Designer + Felo + Qwen 
   // the REGISTRY walk (603 → 601) and join RUNTIME_RETIRED_PROVIDER_IDS as tombstones
   // (601 → 603), so the count stays and a stale pin still fails closed.
   // LunaRoute (#19800) reserves its ID and the distinct alias "lr" (603 → 605).
-  assert.equal(RESERVED_PREFIX_COUNT, 605);
+  // Clarifai, Lambda AI, Galadriel, CrofAI, PlayHT and the duplicate gitlawb-gmi entry are
+  // retired: their ids and aliases are tombstones in RUNTIME_RETIRED_PROVIDER_IDS. Only
+  // "clarifai" and "playht" were not reserved before (605 → 607).
+  assert.equal(RESERVED_PREFIX_COUNT, 607);
+  for (const id of [
+    "clarifai",
+    "lambda-ai",
+    "lambda",
+    "galadriel",
+    "crof",
+    "playht",
+    "gitlawb-gmi",
+    "glb-gmi",
+  ]) {
+    assert.equal(RESERVED_PROVIDER_PREFIXES.has(id), true, id);
+  }
   assert.equal(RESERVED_PROVIDER_PREFIXES.has("tinycms-web"), true);
   assert.equal(RESERVED_PROVIDER_PREFIXES.has("tcw"), true);
   assert.equal(isReservedProviderPrefix(" TCW "), true);

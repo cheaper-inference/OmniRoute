@@ -105,34 +105,34 @@ If the row-by-row way of counting stops being common, or the maintainer decides 
 
 Providers whose free offer ended or could not be confirmed. They stay in the registry with `hasFree: false` (or are retired from the free catalog) and never count in any free figure. This is not the list of providers removed from OmniRoute on request (`docs/reference/REMOVED_PROVIDERS.md`).
 
-| Provider                 | Since      | Why                                                                          | Source                                       |
-| ------------------------ | ---------- | ---------------------------------------------------------------------------- | -------------------------------------------- |
-| `logfare`                | 2026-12-17 | Company shut down (site and API dark); provider fully removed                | logfare.ai                                   |
-| `mistral`                | 2026-11-23 | The free mode no longer includes API access                                  | docs.mistral.ai (usage limits)               |
-| `nara`                   | 2026-11-23 | The free plan lists no models                                                | `router.bynara.id/api/plans`                 |
-| `llm7`                   | 2026-11-23 | No official page publishes a free quota                                      | provider site                                |
-| `navy`                   | 2026-11-23 | No free quota could be confirmed on the official pages                       | api.navy                                     |
-| `bluesminds`             | 2026-11-23 | Usage needs credit bought from the provider                                  | `api.bluesminds.com/api/status`              |
-| `arcee-ai`               | 2026-11-23 | Paid pricing only                                                            | docs.arcee.ai (pricing)                      |
-| `huggingface`            | 2026-11-23 | Free accounts must buy credits or upgrade to PRO                             | huggingface.co (Inference Providers pricing) |
-| `huggingchat`            | 2026-11-23 | Hugging Face inference needs purchased credits or PRO                        | huggingface.co (Inference Providers pricing) |
-| `ainative`               | 2026-11-23 | The Hobbyist plan is paid after a 3-day trial                                | provider pricing page                        |
-| `stepfun`                | 2026-11-23 | Pay-per-use pricing only                                                     | provider pricing page                        |
-| `predibase`              | 2026-11-23 | Product discontinued                                                         | predibase.com                                |
-| `poolside`               | 2026-10-31 | Direct inference shut down                                                   | platform.poolside.ai                         |
-| `amazon-q`               | 2026-05-15 | No new Free Tier sign-ups                                                    | provider page                                |
-| `chat-oripe`             | 2026-11-23 | The API host answers HTTP 530                                                | API host                                     |
-| `naga-ai`                | 2026-11-23 | Duplicate of the Naga.ac provider                                            | api.naga.ac                                  |
-| `dxnt`                   | 2026-11-23 | The signup bonus exists, but no model accepts it                             | dxnt.com                                     |
-| `ollama-cloud`           | 2026-11-09 | Cloud models are pay per token or covered by paid plans                      | ollama.com (#19334)                          |
-| `chutes`                 | 2026-03    | Free tier ended                                                              | provider page                                |
-| `phind`                  | 2026-01    | Company shut down                                                            | provider page                                |
-| `kluster`                | 2026-06-09 | Sunset (moved to MITO)                                                       | provider page                                |
-| `gitlawb`, `gitlawb-gmi` | 2026-05-24 | MiMo free revoked; Nemotron promotion ended 2026-06 (re-verified 2026-06-18) | provider page                                |
-| `aimlapi`                | 2026-06-18 | Free tier paused                                                             | provider page                                |
-| `yi`                     | 2026-06-18 | Yi-Light retired, pay-as-you-go                                              | provider page                                |
-| `featherless-ai`         | 2026-06    | No current free tier                                                         | provider page                                |
-| `chipotle`               | 2026-09-15 | The chat widget behind it answers 404 on every route (#13131, #4037)         | amelia.chipotle.com                          |
+| Provider         | Since      | Why                                                                  | Source                                       |
+| ---------------- | ---------- | -------------------------------------------------------------------- | -------------------------------------------- |
+| `logfare`        | 2026-12-17 | Company shut down (site and API dark); provider fully removed        | logfare.ai                                   |
+| `mistral`        | 2026-11-23 | The free mode no longer includes API access                          | docs.mistral.ai (usage limits)               |
+| `nara`           | 2026-11-23 | The free plan lists no models                                        | `router.bynara.id/api/plans`                 |
+| `llm7`           | 2026-11-23 | No official page publishes a free quota                              | provider site                                |
+| `navy`           | 2026-11-23 | No free quota could be confirmed on the official pages               | api.navy                                     |
+| `bluesminds`     | 2026-11-23 | Usage needs credit bought from the provider                          | `api.bluesminds.com/api/status`              |
+| `arcee-ai`       | 2026-11-23 | Paid pricing only                                                    | docs.arcee.ai (pricing)                      |
+| `huggingface`    | 2026-11-23 | Free accounts must buy credits or upgrade to PRO                     | huggingface.co (Inference Providers pricing) |
+| `huggingchat`    | 2026-11-23 | Hugging Face inference needs purchased credits or PRO                | huggingface.co (Inference Providers pricing) |
+| `ainative`       | 2026-11-23 | The Hobbyist plan is paid after a 3-day trial                        | provider pricing page                        |
+| `stepfun`        | 2026-11-23 | Pay-per-use pricing only                                             | provider pricing page                        |
+| `predibase`      | 2026-11-23 | Product discontinued                                                 | predibase.com                                |
+| `poolside`       | 2026-10-31 | Direct inference shut down                                           | platform.poolside.ai                         |
+| `amazon-q`       | 2026-05-15 | No new Free Tier sign-ups                                            | provider page                                |
+| `chat-oripe`     | 2026-11-23 | The API host answers HTTP 530                                        | API host                                     |
+| `naga-ai`        | 2026-11-23 | Duplicate of the Naga.ac provider                                    | api.naga.ac                                  |
+| `dxnt`           | 2026-11-23 | The signup bonus exists, but no model accepts it                     | dxnt.com                                     |
+| `ollama-cloud`   | 2026-11-09 | Cloud models are pay per token or covered by paid plans              | ollama.com (#19334)                          |
+| `chutes`         | 2026-03    | Free tier ended                                                      | provider page                                |
+| `phind`          | 2026-01    | Company shut down                                                    | provider page                                |
+| `kluster`        | 2026-06-09 | Sunset (moved to MITO)                                               | provider page                                |
+| `gitlawb-gmi`    | 2026-12-25 | Duplicate of `gitlawb`; provider removed                             | provider docs                                |
+| `aimlapi`        | 2026-06-18 | Free tier paused                                                     | provider page                                |
+| `yi`             | 2026-06-18 | Yi-Light retired, pay-as-you-go                                      | provider page                                |
+| `featherless-ai` | 2026-06    | No current free tier                                                 | provider page                                |
+| `chipotle`       | 2026-09-15 | The chat widget behind it answers 404 on every route (#13131, #4037) | amelia.chipotle.com                          |
 
 `iflytek` / `sparkdesk` stay listed with a ToS-caution note: Spark Lite is free, but the ToS restricts proxy and relay use.
 
@@ -264,7 +264,6 @@ Most "free tokens per month" figures in this space are sums of per-model labels.
 | `bluesminds`     | ambiguous | No explicit ToS clauses found regarding self-hosted proxying or resale; the pricing page focuses on feature/rate limits… |
 | `bytez`          | ambiguous | No explicit ToS page was accessible (404); no public evaluation-only or no-proxy clauses found in docs, but the platfor… |
 | `doubao`         | ambiguous | No explicit proxy/resale prohibition found in publicly indexed documentation; Volcengine is a developer-oriented cloud … |
-| `gitlawb-gmi`    | ambiguous | No explicit ToS clause found prohibiting self-hosted personal proxy use; the free Nemotron model carries an NVIDIA disc… |
 | `monsterapi`     | ambiguous | MonsterAPI's ToS page (monsterapi.ai/terms-of-service) was unreachable during research; no specific proxy/resale/person… |
 | `nous-research`  | ambiguous | Nous Portal itself is an aggregator/proxy service; using it as a backend for another self-hosted proxy creates a proxy-… |
 | `stepfun`        | ambiguous | No explicit prohibition on self-hosted personal proxy found, but the Step Plan ToS targets developers using specific co… |
@@ -461,7 +460,7 @@ Most "free tokens per month" figures in this space are sums of per-model labels.
 - **`friendliai`** — The shipped freeNote ("Free tier for serverless inference") is partially accurate but misleading. There is free access via Tier 0 and free-designated models, but the rate limits are undefined and ada…
 - **`gemini`** — The shipped freeNote says "1,500 req/day for Gemini 2.5 Flash" — this was accurate before December 2025. Google cut free-tier limits by 50-80% in December 2025, reducing Gemini 2.5 Flash from 1,500 R…
 - **`gitlawb`** — The shipped freeNote "Free tier available" is effectively stale. The original free MiMo access was removed in May 2026; the only remaining "free" option is a temporary promotional model (Nemotron 3 U…
-- **`gitlawb-gmi`** — Partially still accurate — free tier exists but is now narrowed to a single model (Nemotron 3 Ultra) after MiMo free access was revoked in late May 2026. The shipped note "Free tier available" unders…
+- **`gitlawb-gmi`** — Removed in v3.8.57. It was a second entry for `gitlawb`, which stays: the operator now documents a single API address.
 - **`groq`** — The shipped freeNote "30 RPM / 14.4K RPD" is accurate only for llama-3.1-8b-instant. Most other models (including llama-3.3-70b-versatile) have a much lower 1K RPD cap. The note omits model-specific … **Resolved 2026-09-02:** the `freeNote` now reads "Free plan: per-model caps (200K tokens/day per chat model; see console.groq.com/docs/rate-limits for RPM/RPD) — no payment method on file." and the catalog carries five per-model 6M caps (llama-3.3-70b-versatile retired from the free tier on 2026-08-16) — see the [2026-09-02 re-audit note](#tldr--how-much-free-inference-does-omniroute-actually-aggregate).
 - **`huggingchat`** — The shipped freeNote ("Free LLM chat — no subscription required. Rate limits apply.") is partially accurate but significantly understates the restrictions. The free tier now operates on a hard $0.10/…
 - **`huggingface`** — Significantly tightened. The shipped freeNote ("Free Inference API for thousands of models") implied unlimited/generous free access, but as of mid-2025 the free tier is capped at $0.10/month in recur…

@@ -134,7 +134,6 @@ const PROVIDER_LIMITS_APIKEY_PROVIDERS = new Set([
   "ollama-cloud",
   "minimax",
   "minimax-cn",
-  "crof",
   "mistral",
   "nanogpt",
   "nan",

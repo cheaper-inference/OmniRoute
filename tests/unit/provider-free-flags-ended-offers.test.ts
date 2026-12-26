@@ -48,9 +48,9 @@ test("duplicate and dead registry entries are deprecated", () => {
   const naga = getProviderById("naga-ai");
   assert.equal(naga?.deprecated, true);
   assert.match(naga?.deprecationReason ?? "", /naga-ac/);
-  const clarifai = getProviderById("clarifai");
-  assert.equal(clarifai?.deprecated, true);
-  assert.match(clarifai?.deprecationReason ?? "", /no longer resolves/i);
+  const llamagate = getProviderById("llamagate");
+  assert.equal(llamagate?.deprecated, true);
+  assert.match(llamagate?.deprecationReason ?? "", /no longer exists/i);
 });
 
 test("confirmed free offers name their payment or account requirements", () => {

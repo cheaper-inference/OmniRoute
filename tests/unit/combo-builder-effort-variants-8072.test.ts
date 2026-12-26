@@ -168,24 +168,28 @@ test("#9485 static DeepSeek effort aliases appear when synced rows omit supporte
     assert.equal(alias!.supportsThinking, base.supportsThinking);
   }
 });
-test("#9485 Crof synced effort aliases appear exactly in the Combo Builder picker", async () => {
+test("#9485 discovered effort aliases appear exactly in the Combo Builder picker", async () => {
   const connection = await providersDb.createProviderConnection({
-    provider: "crof",
+    provider: "apmix",
     authType: "apikey",
-    name: "crof-9485-effort",
-    apiKey: "crof-key-9485",
+    name: "apmix-9485-effort",
+    apiKey: "apmix-test-key",
     isActive: true,
     testStatus: "active",
   });
-  const modelId = "crof-combo-reasoning-model";
+  const modelId = "apmix-combo-reasoning-model";
 
-  await modelDiscovery.persistDiscoveredModels("crof", connection.id, [
-    { id: modelId, name: "Crof Combo Reasoning Model", reasoning_effort: true },
+  await modelDiscovery.persistDiscoveredModels("apmix", connection.id, [
+    {
+      id: modelId,
+      name: "Apmix Combo Reasoning Model",
+      supported_reasoning_levels: ["none", "low", "medium", "high", "max"],
+    },
   ]);
 
   const payload = await getComboBuilderOptions();
-  const provider = payload.providers.find((p) => p.providerId === "crof");
-  assert.ok(provider, "crof provider must appear in the combo builder output");
+  const provider = payload.providers.find((p) => p.providerId === "apmix");
+  assert.ok(provider, "apmix provider must appear in the combo builder output");
 
   const expectedAliases = new Set([
     `${modelId}-none`,

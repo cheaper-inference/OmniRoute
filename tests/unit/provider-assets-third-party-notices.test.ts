@@ -42,7 +42,6 @@ const THESVG_ASSETS = [
   "hyperbolic",
   "ibm",
   "inference",
-  "lambda",
   "longcat",
   "minimax",
   "mistral",
@@ -103,7 +102,6 @@ const THESVG_CLAIMS = {
     "hyperbolic",
     "ibm",
     "inference",
-    "lambda",
     "longcat",
     "mistral",
     "moonshot",
@@ -190,9 +188,9 @@ test("provider asset notice pins the complete LobeHub MIT source and six derivat
   );
 });
 
-test("theSVG notice pins the byte-exact 64-file scope without relicensing brand marks", () => {
+test("theSVG notice pins the byte-exact 63-file scope without relicensing brand marks", () => {
   const thesvg = section("## theSVG provider assets");
-  const scope = section("### Byte-exact file scope (64/64)", "### Upstream registry claims");
+  const scope = section("### Byte-exact file scope (63/63)", "### Upstream registry claims");
 
   assert.match(thesvg, /GLINCKER\/thesvg/);
   assert.match(thesvg, /7870bc1c5f657d9accbb7f96cc457b8dd3363ee8/);
@@ -206,7 +204,7 @@ test("theSVG notice pins the byte-exact 64-file scope without relicensing brand 
   const localAssets = backtickedValues(scope)
     .filter((value) => value.startsWith("public/providers/"))
     .map((value) => value.replace("public/providers/", "").replace(/\.svg$/, ""));
-  assert.equal(new Set(localAssets).size, 64);
+  assert.equal(new Set(localAssets).size, 63);
   assert.deepEqual(localAssets, [...THESVG_ASSETS]);
   assert.doesNotMatch(thesvg, /all (?:65 )?(?:logos|assets) (?:are|as) MIT/i);
   assert.doesNotMatch(thesvg, /logos (?:are|as) open[- ]source/i);
@@ -218,7 +216,7 @@ test("theSVG registry claims retain exact counts, group membership, and HOLD bou
     "### Trademark and affiliation disclaimer"
   );
   const expectedCounts = new Map([
-    ["MIT", 46],
+    ["MIT", 45],
     ["CC0-1.0", 13],
     ["Apache-2.0", 1],
     ["brand-use", 2],

@@ -119,22 +119,6 @@ export const AUDIO_ONLY_PROVIDERS = {
     textIcon: "FA",
     website: "https://fish.audio",
   },
-  playht: {
-    id: "playht",
-    serviceKinds: [],
-    alias: "playht",
-    name: "PlayHT",
-    icon: "play_circle",
-    color: "#00B4D8",
-    textIcon: "PH",
-    website: "https://play.ht",
-    hasFree: false,
-    subscriptionRisk: true,
-    riskNoticeVariant: "deprecated",
-    deprecated: true,
-    deprecationReason:
-      "PlayHT shut down its service; play.ht and api.play.ht no longer resolve (checked 2026-12-07).",
-  },
   inworld: {
     id: "inworld",
     serviceKinds: [],

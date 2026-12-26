@@ -178,8 +178,9 @@ in any underlying brand name, logo, or trademark.
 ## theSVG provider assets
 
 At release snapshot `091589089cd134a94df9f6cdab9ba562b2cefd18`, the fixed theSVG source contained 65 byte-exact
-provider matches. After the Deepgram brand update ([#23900](https://github.com/cheaper-inference/OmniRoute/issues/23900)),
-64 current provider SVGs remain byte-exact matches for `public/icons/<slug>/default.svg`
+provider matches. After the Deepgram brand update ([#23900](https://github.com/cheaper-inference/OmniRoute/issues/23900))
+and the removal of the retired Lambda AI provider,
+63 current provider SVGs remain byte-exact matches for `public/icons/<slug>/default.svg`
 in the theSVG repository at immutable commit
 [`7870bc1c5f657d9accbb7f96cc457b8dd3363ee8`](https://github.com/GLINCKER/thesvg/tree/7870bc1c5f657d9accbb7f96cc457b8dd3363ee8).
 The fixed upstream evidence includes its
@@ -219,7 +220,7 @@ LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
 OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
 
-### Byte-exact file scope (64/64)
+### Byte-exact file scope (63/63)
 
 - `public/providers/alibaba.svg`
 - `public/providers/anthropic.svg`
@@ -248,7 +249,6 @@ SOFTWARE.
 - `public/providers/hyperbolic.svg`
 - `public/providers/ibm.svg`
 - `public/providers/inference.svg`
-- `public/providers/lambda.svg`
 - `public/providers/longcat.svg`
 - `public/providers/minimax.svg`
 - `public/providers/mistral.svg`
@@ -294,18 +294,18 @@ independent copyright or trademark clearance.
 
 | Upstream registry claim | Count | Clearance status                                                      |
 | ----------------------- | ----: | --------------------------------------------------------------------- |
-| MIT                     |    46 | Upstream claim only; original per-asset copyright notices remain HOLD |
+| MIT                     |    45 | Upstream claim only; original per-asset copyright notices remain HOLD |
 | CC0-1.0                 |    13 | Upstream claim only; not independently verified with each owner       |
 | Apache-2.0              |     1 | Upstream claim only; upstream NOTICE remains HOLD                     |
 | brand-use               |     2 | Brand terms, not open-source licenses; owner guidelines remain HOLD   |
 | Custom                  |     1 | Custom MiniMax claim; terms remain HOLD                               |
 | MISSING                 |     1 | No matching registry claim for HuggingFace; license remains HOLD      |
 
-#### MIT (46)
+#### MIT (45)
 
 `alibaba`, `arcee`, `assemblyai`, `aws`, `bailian`, `baseten`, `cerebras`, `comfyui`,
 `deepinfra`, `exa`, `fal`, `fireworks`, `friendli`, `gemini`, `grok`, `groq`, `heroku`,
-`hyperbolic`, `ibm`, `inference`, `lambda`, `longcat`, `mistral`, `moonshot`, `morph`, `nebius`,
+`hyperbolic`, `ibm`, `inference`, `longcat`, `mistral`, `moonshot`, `morph`, `nebius`,
 `novita`, `openai`, `picoclaw`, `pollinations`, `qwen`, `recraft`, `roocode`, `runway`,
 `sambanova`, `searchapi`, `tavily`, `topazlabs`, `trae`, `udio`, `upstage`, `vllm`, `volcengine`,
 `voyage`, `xai`, `zhipu`

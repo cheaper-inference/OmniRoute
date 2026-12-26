@@ -7,9 +7,9 @@
  * dashboard's "Provider Limits" data (which already supports ~16 providers)
  * and the quotaPreflight system (which previously only had Codex).
  *
- * For providers that ship their own custom QuotaFetcher (Codex, CROF,
- * DeepSeek, Bailian Coding Plan, etc.) the registrar skips them — their
- * bespoke fetchers stay in charge.
+ * For providers that ship their own custom QuotaFetcher (Codex, DeepSeek,
+ * Bailian Coding Plan, etc.) the registrar skips them — their bespoke
+ * fetchers stay in charge.
  *
  * Each provider's first successful response also populates the static
  * `registerQuotaWindows` registry so other callers (UI window catalog,
@@ -545,7 +545,7 @@ export function invalidateQuotaCacheOnStatus(args: {
 
 /**
  * Register the generic fetcher for every provider that has a usage
- * implementation. Providers with bespoke fetchers (Codex, CROF, DeepSeek,
+ * implementation. Providers with bespoke fetchers (Codex, DeepSeek,
  * Bailian Coding Plan) MUST be registered before this runs so the defensive
  * `getQuotaFetcher` check below preserves them — see `src/sse/handlers/chat.ts`
  * for the registration order. Idempotent: re-running this is a no-op.

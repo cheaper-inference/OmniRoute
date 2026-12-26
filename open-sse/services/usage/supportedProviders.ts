@@ -43,7 +43,6 @@ export const USAGE_SUPPORTED_PROVIDERS: readonly string[] = [
   "ollama-cloud",
   "minimax",
   "minimax-cn",
-  "crof",
   "mistral",
   "mistral-vibe",
   "clinepass",

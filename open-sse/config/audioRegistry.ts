@@ -754,21 +754,6 @@ export const AUDIO_SPEECH_PROVIDERS: Record<string, AudioProvider> = {
     ],
   },
 
-  playht: {
-    id: "playht",
-    // POST https://api.play.ht/api/v2/tts/stream
-    // Auth: X-USER-ID + Authorization: Bearer <api-key>
-    // Response: audio stream (mp3/wav)
-    baseUrl: "https://api.play.ht/api/v2/tts/stream",
-    authType: "apikey",
-    authHeader: "playht",
-    format: "playht",
-    models: [
-      { id: "PlayDialog", name: "PlayDialog" },
-      { id: "Play3.0-mini", name: "Play3.0 Mini" },
-    ],
-  },
-
   kie: {
     id: "kie",
     baseUrl: "https://api.kie.ai",

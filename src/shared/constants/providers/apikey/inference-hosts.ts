@@ -227,22 +227,6 @@ export const APIKEY_PROVIDERS_INFERENCE = {
     freeNote: "API inference requires a payment card or prepayment (checked 2026-11-27).",
     apiHint: "Add a payment card or prepay in the DeepInfra console before calling the API.",
   },
-  "lambda-ai": {
-    id: "lambda-ai",
-    serviceKinds: ["llm"],
-    alias: "lambda",
-    name: "Lambda AI",
-    icon: "bolt",
-    color: "#7C3AED",
-    textIcon: "LA",
-    website: "https://lambda.ai",
-    hasFree: false,
-    subscriptionRisk: true,
-    riskNoticeVariant: "deprecated",
-    deprecated: true,
-    deprecationReason:
-      "Lambda sunset its Inference API on 2025-09-25 (deeptalk.lambda.ai forum notice); api.lambda.ai no longer resolves (checked 2026-12-07).",
-  },
   runcrate: {
     id: "runcrate",
     serviceKinds: ["llm"],
