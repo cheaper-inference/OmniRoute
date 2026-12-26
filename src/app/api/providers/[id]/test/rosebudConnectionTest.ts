@@ -1,11 +1,11 @@
 import { RosebudError } from "@omniroute/open-sse/services/rosebud/cli.ts";
-import { rosebudAccount } from "@/lib/rosebud/provider";
+import { readRosebudAccount } from "@/lib/rosebud/provider";
 import { makeDiagnosis } from "./codexAppServerHealth";
 
 /** Check a Rosebud account and describe the outcome for the shared connection-test path. */
 export async function testRosebudAccount(
   connectionId: string,
-  check: (id: string) => Promise<{ status: string }> = rosebudAccount
+  check: (id: string) => Promise<{ status?: unknown }> = readRosebudAccount
 ) {
   try {
     const account = await check(connectionId);

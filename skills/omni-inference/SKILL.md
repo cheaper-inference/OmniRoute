@@ -295,7 +295,7 @@ curl -X POST $OMNIROUTE_URL/v1/audio/speech \
   -H "Authorization: Bearer $OMNIROUTE_KEY" \
   -H "Content-Type: application/json" \
   -d '{
-    "model": "tts-1",
+    "model": "<provider>/<tts-model>",
     "input": "Hello from OmniRoute.",
     "voice": "alloy",
     "response_format": "mp3"

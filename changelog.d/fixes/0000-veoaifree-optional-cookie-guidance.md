@@ -1,1 +1,0 @@
-- **fix(providers):** Veo AI Free no-auth cards and login errors now point to the optional `wordpress_logged_in` cookie connection.

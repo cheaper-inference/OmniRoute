@@ -5,19 +5,25 @@
  * not on this account" advances. A different account may still serve it.
  */
 
+import { inOrder } from "../utils/orderedText.ts";
 import { isAssistantPrefillUnsupportedError } from "./assistantPrefillError.ts";
 
-export const MODEL_ACCESS_DENIED_PATTERNS = [
+/** Texts that say this provider does not serve the model at all. */
+export const MODEL_UNSUPPORTED_PATTERNS = [
   /\binvalid model\b/i,
-  /\bmodel.*not.*(?:available|found|supported|accessible)\b/i,
-  /\bmodel.*(?:does not exist|doesn't exist)\b/i,
+  inOrder(/\bmodel/i, /not/i, /(?:available|found|supported|accessible)\b/i),
+  inOrder(/\bmodel/i, /(?:does not exist|doesn't exist)\b/i),
   /\bmodel\b[\s\S]{0,80}?\b(?:does\s+not\s+support|doesn't\s+support|unsupported)\b/i,
   /\b(?:does\s+not\s+support|doesn't\s+support|unsupported)\b[\s\S]{0,80}?\bmodel\b/i,
   /\bunsupported\s+model\b/i,
-  /\baccess.*denied.*model\b/i,
-  /\bmodel.*access.*denied\b/i,
   /\bplease select a different model\b/i,
   /\bunknown\s+provider\s+for\s+model\b/i,
+];
+
+export const MODEL_ACCESS_DENIED_PATTERNS = [
+  ...MODEL_UNSUPPORTED_PATTERNS,
+  inOrder(/\baccess/i, /denied/i, /model\b/i),
+  inOrder(/\bmodel/i, /access/i, /denied\b/i),
   /\b(?:access|permission)[\s\S]{0,60}?\bmodel\b/i,
   /\bmodel[\s\S]{0,60}?\b(?:access|permission)\b/i,
 ];

@@ -184,6 +184,13 @@ function normalizeNestedSubObjects(
       delete normalized.cache;
     }
   }
+
+  if (
+    "quotaPreflightEnabled" in normalized &&
+    typeof normalized.quotaPreflightEnabled !== "boolean"
+  ) {
+    delete normalized.quotaPreflightEnabled;
+  }
 }
 
 export function normalizeProviderSpecificData(

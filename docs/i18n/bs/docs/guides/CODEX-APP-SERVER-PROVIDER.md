@@ -48,15 +48,43 @@ Sidecar kreira svoj WS token sposobnosti pri prvom pokretanju (u dijeljeni `code
 
 1. Na kontrolnoj tabli dodajte vezu za**OpenAI Codex (App-Server)** . Nije potreban API ključ ili token (to je provajder bez autentifikacije — auth posjeduje sidecar).
 2. Ako je Codex CLI prikolice** još niste prijavljeni** , provjera zdravlja veze izvještava _"pokreće se, ali niste prijavljeni"_ (nije crvena greška autentifikacije). Koristi** Prijavite se sa ChatGPT** : ovo pokreće standardni Codex uređaj-OAuth u vašem pretraživaču, a zatim upisuje `~/.codex/auth.json` u zajednički volumen putem** Primijeniti auth** (ista jedna prijava služi i `codex` i `codex-app-server` provajderima).
-3. Nakon prijave, provjera zdravlja postaje zelena (provjerava oba `/readyz`** i** `account/read` — tj. up _and_ authenticated) i pretvara rad.
+3. Pokrenite test veze nakon prijave. Zahtijeva da `/readyz` vrati HTTP 200 i OmniRouteWebSocket transport bude dostupan. Ispituje `account/read` i prijavljuje zahtjev za prijavom ako se zna da je CLI odjavljen. Neuvjerljiva provjera računa još uvijek može ostaviti test zelenom.
 
 Kontrolna tabla nikada ne kvari zdrav postojeći `~/.codex/auth.json` — on piše samo kada datoteka nema ili je njen token zastareo (uvek se pravi rezervna kopija).
 
+### Korištenje računa i krediti
+
+Otvori** Ograničenja za korištenje → dobavljača** da vidite prozore korišćenja naloga na Codex App Serveru prijavljenog, plaćeni saldo kredita i kredite za resetovanje banke kada ih obezbedi Codex. Ovo također radi za Codex veze koje su eksplicitno konfigurirane da koriste transport poslužitelja aplikacija. Prijavite se na kontrolnu tablu, zatim odaberite i potvrdite bankovni kredit u biraču kredita da poništite ograničenja korištenja računa App Servera. API klijentima je potreban menadžerski akreditiv za popis ili otkup bankovnih kredita. Verzije poslužitelja aplikacija ili računi koji izostavljaju detalje o resetovanju kredita mogu prikazati broj bez ponude resetiranja.
+
+Potvrđeno resetiranje ne briše OmniRoute-inu lokalnu kvotu za hlađenje veze prema zadanim postavkama: hlađenje traje do kraja. Uključite oznaku `CODEX_APP_SERVER_RESET_RELEASES_COOLDOWN` funkcije da je obrišete i zaključavanje modela Codex kvote za vezu, čim novo očitanje istog demona i naloga prijavi da je uobičajena upotreba ponovo dozvoljena.
+
+### Persistent mode
+
+Pošaljite `persistent_mode: true` (ili `reasoning.effort: "persistent"`) na `POST /v1/responses` da pustite krug da radi do 24 sata. App-server mora pokrenuti Codex CLI 0.178.0 ili noviji, biti prijavljen i navesti `persistent` među podržanim naporima modela. U suprotnom zahtjev ne uspijeva sa `persistent_*` kodom greške prije početka skretanja.
+
+Na zahtjev koji se ne emituje, dodajte `background: true` da vratite ID odgovora dok se red nastavlja. Koristite taj ID da pročitate status, otkažete skretanje ili upravljate njime. Pogledajte [Pozadina i trajni odgovori](../reference/API_REFERENCE.md#background-and-persistent-responses).
+
 ## 4. Scenariji implementacije
 
-- **Operator sa već autentifikovanim Codex CLI-jem** — montirajte vaš host `~/.codex` u sidecar (`codex-appserver-home`) i preskočite korak prijave.
-- **Javni korisnik, codex nije instaliran lokalno** — irelevantno: sidecar ima CLI. Korisnik se autentifikuje samo putem dashboard-a.
-- **Bare-metal OmniRoute (bez sidecar-a, host codex)** — usmjerite `OMNIROUTE_CODEX_APPSERVER_WS` na vaš sopstveni `codex app-server` i osigurajte da je host codex prijavljen; napomena "codex not installed" se pojavljuje ako binarni fajl nedostaje.
+- **Operator s već autentificiranim Codex CLI** — montirajte vaš host `~/.codex` u prikolicu (`codex-appserver-home`) i preskočite korak prijave.
+- **Javni korisnik, nema lokalno instaliranog kodeksa** — nebitno: bočna prikolica ima CLI. Korisnik se autentifikuje samo preko kontrolne table.
+- **goli metal OmniRoute (bez prikolice, kodeks domaćina)** — usmjerite `OMNIROUTE_CODEX_APPSERVER_WS` na vaš vlastiti `codex app-server` i osigurajte da je kodeks hosta prijavljen; nagoveštaj "codex nije instaliran" pojavljuje se ako nedostaje binarni fajl.
+
+### Oporavak kada noviji model pokvari
+
+Prvo identificirajte transport na zahvaćenoj vezi. Lokalni Codex CLI konfiguriran za slanje zahtjeva na OmniRoute je a** klijent** ; provjerite njegovu verziju na mašini na kojoj ste je pokrenuli. `codex-app-server` provajder (ili `codex` veza koja koristi prijenos poslužitelja aplikacije) umjesto toga koristi CLI iza konfiguriranog poslužitelja aplikacija URL. Provjerite to vrijeme izvođenja, a ne drugi `codex` na vašoj radnoj stanici ili u OmniRoute kontejneru aplikacije. Obična `codex` veza koja koristi HTTP ili odgovore WebSocket ne koristi host CLI za upstream zahtjeve.
+
+- **Isporučena prikolica Compose:** iz direktorija projekta Compose, provjerite CLI instaliranu u prikolici:
+
+  ```bash
+  docker compose --profile base --profile codex-app-server exec -T codex-app-server codex --version
+  ```
+
+- **Vaš vlastiti app-server:** pokrenite `codex --version` na svom hostu pod istim korisnikom i okruženjem koje pokreće uslugu. Ako njegova naredba za pokretanje koristi eksplicitnu putanju izvršne datoteke, umjesto toga pokrenite tu izvršnu datoteku sa `--version`.
+
+Ako potvrdite da je vrijeme izvođenja zastarjelo, ažurirajte ga putem postojeće metode instalacije. Isporučena prikolica nasljeđuje tačan `@openai/codex` pin iz [Dockerfile-a](../../Dockerfile), tako da ponovna izgradnja istog izvora zadržava istu CLI verziju. Ponovo kreirajte prikolicu iz kompatibilne slike koja već sadrži noviji CLI, ili ponovo izgradite iz izvora s novijim pinom prije ponovnog kreiranja. Za instalaciju hosta, ponovo pokrenite uslugu poslužitelja aplikacija nakon ažuriranja izvršne datoteke. Ponovo provjerite verziju, testirajte istu OmniRoute vezu i pokušajte ponovo sa istim modelom.
+
+Zeleni test veze potvrđuje spremnost, a ne nužno prijavu ili pristup modelu. Ako isti model i dalje ne uspije, provjerite da je CLI prijavljen i da je model dostupan za tu vezu i račun prije nego pretpostavite da je CLI zastario.
 
 ## 5. Rezidencijalni / UDP izlaz (operator dodatak, nije isporučen)
 

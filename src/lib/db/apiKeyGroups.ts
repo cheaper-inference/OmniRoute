@@ -13,7 +13,7 @@ import {
 
 import { getDbInstance } from "@/lib/db/core";
 import { randomUUID } from "crypto";
-import { invalidateModelCatalogCache } from "./readCache";
+import { invalidateModelCatalogCache } from "./cacheInvalidation";
 import { invalidateBudgetPlans } from "@/lib/budget/planCache";
 import { seedBudgetCounters, seedBudgetCountersChunked } from "@/lib/budget/backfill";
 import { deleteRulesForGroup } from "./budgetRules";
@@ -233,6 +233,25 @@ export function getKeyGroupsForApiKey(keyId: string, includeInactive = false): K
     )
     .all(keyId, includeInactive ? 1 : 0) as any[];
   return rows.map(rowToGroup);
+}
+
+/**
+ * Whether any group of the key carries a model rule, allow or deny. A group without one, such as
+ * a group used only for a budget, says nothing about models. Inactive groups count, because their
+ * rules still restrict the key.
+ */
+export function keyHasGroupModelRules(keyId: string): boolean {
+  const rule = getDbInstance()
+    .prepare(
+      `
+    SELECT 1 FROM group_model_permissions p
+    INNER JOIN key_group_members m ON m.group_id = p.group_id
+    WHERE m.key_id = ?
+    LIMIT 1
+  `
+    )
+    .get(keyId);
+  return Boolean(rule);
 }
 
 export function addKeyToGroup(keyId: string, groupId: string): boolean {

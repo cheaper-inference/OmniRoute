@@ -133,32 +133,32 @@ OmniRoute가 업스트림 제공자에 요청을 보낼 때 `resolveProxyForConn
 
 ## 프록시 레지스트리(CRUD)
 
-프록시 레지스트리는 모든 프록시를 저장하는 SQLite 테이블(`proxy_registry`)입니다. 각 프록시에는 다음 필드가 있습니다.
+프록시 레지스트리는 모든 프록시를 저장하는 SQLite 테이블(`proxy_registry`)입니다. 각 프록시에는 다음이 포함됩니다.
 
-| 필드       | 유형   | 설명                                |
-| ---------- | ------ | ----------------------------------- |
-| `id`       | UUID   | 고유 식별자                         |
-| `name`     | 문자열 | 사람이 읽을 수 있는 레이블          |
-| `type`     | 문자열 | 프로토콜: `http`, `https`, `socks5` |
-| `host`     | 문자열 | 프록시 호스트 이름 또는 IP          |
-| `port`     | 정수   | 포트 번호                           |
-| `username` | 문자열 | 인증 사용자 이름(저장 시 암호화)    |
-| `password` | 문자열 | 인증 비밀번호(저장 시 암호화)       |
-| `region`   | 문자열 | 지리적 지역 레이블                  |
-| `notes`    | 문자열 | 자유 형식 메모                      |
-| `status`   | 문자열 | `active` 또는 `inactive`            |
-| `source`   | 문자열 | `manual` 또는 `oneproxy`            |
+| 필드       | 유형 | 설명                                |
+| ---------- | ---- | ----------------------------------- |
+| `id`       | UUID | 고유 식별자                         |
+| `name`     | 끈   | 사람이 읽을 수 있는 라벨            |
+| `type`     | 끈   | 프로토콜: `http`, `https`, `socks5` |
+| `host`     | 끈   | 프록시 호스트 이름 또는 IP          |
+| `port`     | 정수 | 포트 번호                           |
+| `username` | 끈   | 인증 사용자 이름(저장 시 암호화됨)  |
+| `password` | 끈   | 인증 비밀번호(저장 시 암호화됨)     |
+| `region`   | 끈   | 지리적 지역 라벨                    |
+| `notes`    | 끈   | 자유 텍스트 메모                    |
+| `status`   | 끈   | `active` 또는 `inactive`            |
+| `source`   | 끈   | `manual` 또는 `oneproxy`            |
 
-### 프록시 생성
+### 프록시 만들기
 
-**대시보드에서:**
+**대시보드를 통해:**
 
-1. **설정 → 프록시**로 이동합니다.
-2. **프록시 추가**를 클릭합니다.
-3. 유형, 호스트, 포트 및 선택적 인증 자격 증명을 입력합니다.
-4. 저장합니다.
+1. 이동** 설정 → 프록시**
+2. 딸깍 하는 소리** 프록시 추가**
+3. 유형, 호스트, 포트 및 선택적 인증 자격 증명을 입력하세요.
+4. 구하다
 
-**API에서:**
+**API 통해 :**
 
 ```bash
 curl -X POST http://localhost:20128/api/v1/management/proxies \
@@ -186,19 +186,23 @@ curl -X PATCH http://localhost:20128/api/v1/management/proxies \
   }'
 ```
 
-> **참고:** 비어 있지 않은 대체 값을 명시적으로 보내지 않는 한 자격 증명은 유지됩니다. `username`/`password`에 빈 문자열을 보내면 저장된 값이 유지됩니다.
+HTTP, HTTPS 및 SOCKS5 의 경우 저장된 자격 증명을 유지하려면 `username` 및 `password` 생략하세요. 명시적인 빈 문자열은 해당 필드를 지웁니다.
+
+### 릴레이 편집
+
+Cloudflare, Vercel 및 Deno의 경우 호스트를 동일한 릴레이에 대해 신뢰할 수 있는 엔드포인트로만 변경하세요. OmniRoute 해당 릴레이의 자격 증명을 구성된 호스트로 보냅니다. 일반 편집에서는 암호화된 표현을 포함하여 이를 보존합니다. 대시보드는 운영자 메모를 별도로 편집합니다. 비어 있거나 null 메모는 해당 텍스트만 지웁니다. 1,000자 제한에는 모든 비공개 메타데이터가 포함됩니다. 백엔드를 전환하려면 별도의 항목을 생성하세요.
 
 ### 프록시 삭제
 
 ```bash
-# 프록시가 어떤 범위에든 할당되어 있으면 실패
+# Fails if proxy is assigned to any scope
 curl -X DELETE "http://localhost:20128/api/v1/management/proxies?id=proxy-uuid"
 
-# 강제 삭제(할당도 함께 제거)
+# Force delete (removes assignments too)
 curl -X DELETE "http://localhost:20128/api/v1/management/proxies?id=proxy-uuid&force=1"
 ```
 
-### 프록시 목록 조회
+### 프록시 나열
 
 ```bash
 curl "http://localhost:20128/api/v1/management/proxies?limit=50&offset=0"
@@ -207,35 +211,35 @@ curl "http://localhost:20128/api/v1/management/proxies?limit=50&offset=0"
 ### 범위에 프록시 할당
 
 ```bash
-# 전역 범위에 할당
+# Assign to global scope
 curl -X PUT http://localhost:20128/api/settings/proxy \
   -H "Content-Type: application/json" \
   -d '{"level": "global", "proxy": {"type":"http","host":"proxy.example.com","port":8080}}'
 
-# 특정 제공자에 할당
+# Assign to a specific provider
 curl -X PUT http://localhost:20128/api/settings/proxy \
   -H "Content-Type: application/json" \
   -d '{"level": "provider", "id": "openai", "proxy": {"type":"socks5","host":"socks.example.com","port":1080}}'
 
-# 특정 연결/키에 할당
+# Assign to a specific connection/key
 curl -X PUT http://localhost:20128/api/settings/proxy \
   -H "Content-Type: application/json" \
   -d '{"level": "key", "id": "connection-uuid", "proxy": {"type":"http","host":"key-proxy.com","port":3128}}'
 ```
 
-### 유효 프록시 결정
+### 효과적인 프록시 해결
 
-주어진 연결에 어떤 프록시가 사용되는지 확인합니다.
+특정 연결에 어떤 프록시가 사용되는지 확인하세요.
 
 ```bash
 curl "http://localhost:20128/api/settings/proxy?resolve=connection-uuid"
 ```
 
-결정된 프록시를 해당 수준(`account`, `provider` 또는 `global`) 및 소스와 함께 반환합니다.
+해당 수준(`account`, `provider` 또는 `global`) 및 소스와 함께 확인된 프록시를 반환합니다.
 
-### 일괄 할당
+### 대량 할당
 
-하나의 프록시를 여러 제공자 또는 연결에 한 번에 할당합니다.
+한 번에 여러 공급자 또는 연결에 하나의 프록시를 할당합니다.
 
 ```bash
 curl -X POST http://localhost:20128/api/v1/management/proxies/bulk-assign \
@@ -247,25 +251,25 @@ curl -X POST http://localhost:20128/api/v1/management/proxies/bulk-assign \
   }'
 ```
 
-### 가져오기/내보내기
+### Import/Export
 
-프록시는 **백업/복원** 시스템에 포함됩니다. OmniRoute 구성을 내보낼 때는 다음 단계를 따릅니다.
+프록시는**Backup/Restore** 체계. OmniRoute 구성을 내보낼 때:
 
-1. **대시보드 → 설정 → 백업**으로 이동합니다.
-2. **내보내기**를 클릭합니다. 프록시 레지스트리와 할당이 포함됩니다.
-3. 복원하려면 **가져오기**를 클릭하고 백업 파일을 업로드합니다.
+1. 이동** 대시보드 → 설정 → 백업**
+2. 딸깍 하는 소리** 내보내다** — 프록시 레지스트리 및 할당이 포함됩니다.
+3. 복원하려면** 수입** 그리고 백업 파일 업로드
 
-프록시 레지스트리는 **host+port 기준 upsert**도 지원합니다. 이미 존재하는 프록시(호스트와 포트가 동일함)를 가져오면 중복 항목을 생성하는 대신 기존 항목을 업데이트합니다.
+프록시 레지스트리도 지원합니다.** 호스트 + 포트로 upsert** — 이미 존재하는 프록시(동일한 호스트 및 포트)를 가져오는 경우 복제본을 생성하는 대신 업데이트됩니다.
 
 ### 레거시 마이그레이션
 
-이전 버전(레지스트리 도입 전)에서 프록시를 구성한 경우 OmniRoute가 해당 프록시를 자동으로 마이그레이션합니다.
+이전 버전(사전 레지스트리)에서 프록시를 구성한 경우 OmniRoute 자동으로 프록시를 마이그레이션합니다.
 
 ```
-레거시 key_value 저장소 → proxy_registry + proxy_assignments
+Legacy key_value store → proxy_registry + proxy_assignments
 ```
 
-업그레이드 후 처음 시작할 때 한 번 실행됩니다. 다시 실행하려면 `migrateLegacyProxyConfigToRegistry({ force: true })`를 사용하세요.
+이 문제는 업그레이드 후 처음 시작할 때 한 번 발생합니다. 다시 실행하려면 `migrateLegacyProxyConfigToRegistry({ force: true })` 사용하세요.
 
 ---
 

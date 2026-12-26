@@ -83,16 +83,31 @@ Content-Type: application/json
 | `Idempotency-Key`        | 請求      | 去重金鑰（5 秒視窗）                                                                                                                                                                                                                                                                |
 | `X-Request-Id`           | 請求      | 替代去重金鑰                                                                                                                                                                                                                                                                        |
 | `x-omniroute-connection` | 請求      | 依提供者連線（帳戶）的 ID，將單一模型請求固定至該連線——請參閱[每個請求的帳戶固定](#account-pinning-per-request)                                                                                                                                                                     |
+| `x-omniroute-priority`   | 要求      | 對於可以在本地資源壓力下延遲的工作，設定為`background` （不區分大小寫）。省略的標頭或任何其他值都使用互動優先權。                                                                                                                                                                   |
 | `X-OmniRoute-Cache`      | 回應      | 非串流時為 `HIT` 或 `MISS`                                                                                                                                                                                                                                                          |
 | `X-OmniRoute-Idempotent` | 回應      | 若已去重則為 `true`                                                                                                                                                                                                                                                                 |
 | `X-OmniRoute-Progress`   | 回應      | 啟用進度追蹤時為 `enabled`                                                                                                                                                                                                                                                          |
 | `X-OmniRoute-Session-Id` | Response  | OmniRoute 使用的有效工作階段 ID                                                                                                                                                                                                                                                     |
 | `X-OmniRoute-Request-Id` | Response  | 請求關聯 ID（如果已知）                                                                                                                                                                                                                                                             |
-| `X-OmniRoute-Version`    | Response  | OmniRoute 建置版本（一定存在）                                                                                                                                                                                                                                                      |
+| `X-OmniRoute-Version`    | 回覆      | OmniRoute建置版本，針對使用有效憑證授權的每個客戶端API請求的答案，或在不需要API金鑰的實例上承認的情況。在到達其路由之前被拒絕的請求不會得到它。 CORS預檢、 WebSocket連接或API橋本身的錯誤也不會                                                                                     |
 | `X-OmniRoute-Cost-Saved` | Response  | HIT 時快取所避免的 USD 成本（僅限快取命中）                                                                                                                                                                                                                                         |
-| `X-OmniRoute-Decision`   | Response  | 路由追蹤：`strategy=<name>; provider=<alias>; latency_ms=<n>`（`<name>` 是組合策略；對於非組合請求則為 `single`）—完成回應中一定存在                                                                                                                                                |
+| `X-OmniRoute-Decision`   | 回覆      | 路由追蹤： `strategy=<name>; provider=<alias>; latency_ms=<n>` （`<name>`是組合策略，或`single`表示非組合請求）。在完成回應時發送，除非回應在上游答案之前打開（請參閱下面的註釋）                                                                                                   |
+
+> **當`X-OmniRoute-Decision`缺失時：**在 1 秒（對於某些速度較慢的提供者需要 15 秒，以及`/v1/messages`上的Claude代碼）後沒有應答的流請求會在上游應答之前獲取其`200`和 keepalive 幀，因此無法再發送描述路由的標頭。 The same applies to a non-streaming request that waits longer than `OMNIROUTE_NONSTREAM_KEEPALIVE_MS`, which is off by default. 在這兩種情況下都會發送`X-OmniRoute-Version` 。
+
+> **努力重新映射：**當OmniRoute降低Claude目標的`reasoning_effort` （在沒有`max`或`xhigh`模型上降低`high` ， `minimal`到`none`，意味著沒有思考）時，反應攜帶`X-OmniRoute-Effort-Applied: requested=<effort>; effective=<effort>`。當按照要求保持努力時，標題不存在。
 
 > Nginx 注意事項：如果您依賴底線標頭（例如 `x_session_id`），請啟用 `underscores_in_headers on;`。
+
+在高資源壓力下，網關會丟棄後台請求，互動請求遵循通常的准入規則。在臨界壓力下，後台請求無需等待容量就被拒絕。背景壓力回應返回HTTP `503`其中`error.code`設定為`resource_pressure`， `error.reason`設定為`background_shed`，以及`Retry-After`標頭。
+
+#### Gemini Web 訊息流重試
+
+對於直接路由到Gemini Web 的經過驗證的流`POST /v1/messages`請求，請發送明確`Idempotency-Key`和穩定`x-claude-code-session-id`。 `metadata.user_id`中常用的Claude程式碼會話ID也可以運作。重複兩個標識符、相同的請求正文和任何壓縮指令以進行重試。發送新鑰匙以進行有意的新轉彎。
+
+OmniRoute在釋放其Anthropic事件幀之前緩衝已完成的回應。在配置的冪等性視窗中重試可以重播相同的幀、工具IDs並使用`X-OmniRoute-Idempotent: true`停止原因，而無需產生另一個模型。記憶體中收據的範圍為經過驗證的API鑰、會話、模型和請求，預設持續五秒（最多一分鐘），每個回覆的MiB限制為 1。每個進程最多快取 64 個最近的回應。 8 MiB總預算還包括窗口期滿後現有服務員持有的有效預訂和收據。可以重試已取消或不完整的回覆。當收據預算已滿時，輪次仍會正常運作和串流傳輸，但OmniRoute不會為其儲存任何收據，因此重試會產生新的回應。在發送任何工具輸出之前，超過大小限制的回覆會因錯誤而關閉。傳輸可以發送自己的保活 ping。
+
+此重播適用於符合條件的直接Gemini Web 串流。無日誌、無快取、無儲存、進度追蹤和敏感回應屏蔽請求繞過此重播。呼叫客戶端仍然決定呼叫哪個工具來執行。
 
 #### 每個請求的帳戶固定
 
@@ -127,6 +142,8 @@ Claude Code 會透過 `ANTHROPIC_CUSTOM_HEADERS` 傳送自訂標頭。請將其�
 
 來源：`src/sse/handlers/chat.ts`（讀取標頭）、`src/sse/services/auth.ts` 和
 `src/sse/services/sessionAffinityPin.ts`（固定解除與集區缺少檢查）。
+
+> **刪除的請求字段：**當上游400/422拒絕請求欄位且OmniRoute在沒有這些欄位的情況下重試時，回應會攜帶`X-OmniRoute-Dropped-Fields`以及刪除的欄位名稱，以逗號分隔並排序（例如`seed, service_tier`；每個訊息欄位讀取`messages.*.<name>`）。它僅列出名稱，從不列出值，並且當沒有刪除任何內容時，它會消失。流式和非流式回應都攜帶它。
 
 > **成本遙測標頭：** 非串流成功回應也會包含 `X-OmniRoute-*` 成本遙測集合 — `X-OmniRoute-Response-Cost`（USD，固定 10 位小數；免費／未定價時為 `0.0000000000`）、`X-OmniRoute-Tokens-In` / `X-OmniRoute-Tokens-Out`、`X-OmniRoute-Model`、`X-OmniRoute-Provider`、`X-OmniRoute-Latency-Ms`、`X-OmniRoute-Cache-Hit` 和 `X-OmniRoute-Fallback-Attempts`（僅在 > 0 時提供），以及 `X-OmniRoute-Request-Id` 和 `X-OmniRoute-Version`。這些標頭會由聊天完成、`/v1/responses`、`/v1/messages`，**以及媒體端點** — `/v1/embeddings`、`/v1/images/generations`、`/v1/audio/speech`、`/v1/audio/transcriptions`、`/v1/rerank`、`/v1/videos/generations`、`/v1/music/generations` 和 `/v1/moderations`（成本一律為 `0`）— 發出。媒體成本會依模態計算（每張影像、每秒、每個字元、每個搜尋單位）；如果沒有定價資料，則為 `0`（容錯開放）。
 
@@ -365,10 +382,7 @@ NVIDIA NIM、Cloudflare Workers AI）會分別進行 `n` 次上游呼叫，同�
 `n` 的上限為 10。任何一次呼叫失敗時，整個請求都會失敗。扇出格式清單位於
 `open-sse/handlers/imageGeneration/fanOut.ts` 中的 `SINGLE_IMAGE_FANOUT_FORMATS`。
 
-Codex GPT Image 模型（`codex/gpt-image-*`）只返回 PNG：即使要求 `jpeg` 或 `webp`，上游仍會以
-PNG 位元組返回 `200`。若使用任何其他 `output_format`
-（`webp`、`jpeg`……）的請求會返回 HTTP 400，而不會遭到靜默忽略；請省略此參數或傳送
-`png`。`output_compression` 不會被轉送。
+Codex GPT影像模型 (`codex/gpt-image-*`) 只回傳PNG ：即使請求`jpeg`或`webp` ，上游也會用PNG位元組回答`200` 。使用任何其他`output_format` （`webp`、 `jpeg`等）的請求都會被HTTP 400 拒絕，而不是被默默忽略；省略它或發送`png`。 `output_compression`不轉發。當上游報告影像工具（`tool_usage.image_gen`）的令牌使用情況時，輸入和輸出令牌將記錄在呼叫日誌中。它們不會添加到圖像回應或使用情況統計中。
 
 ZenMux 會重用現有的 API 金鑰連線，並接受 `zenmux/` 或 `zm/` 前綴：
 
@@ -426,13 +440,20 @@ Content-Type: application/json
 `mistral-ocr-latest`）會解析為其已註冊的提供者，而省略 `model` 時預設使用
 Mistral（`mistral-ocr-latest`）。已註冊的提供者（`open-sse/config/ocrRegistry.ts`）：
 
-| 提供者 ID                     | 模型 ID                | `model` 值                                                        | 備註                                                                                                                                                                                     |
-| ----------------------------- | ---------------------- | ----------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `mistral`                     | `mistral-ocr-latest`   | `mistral/mistral-ocr-latest`（或不含前綴的 `mistral-ocr-latest`） | 同步 — 回應會直接從單次上游呼叫返回。                                                                                                                                                    |
-| `azure-document-intelligence` | `prebuilt-read`        | `azure-document-intelligence/prebuilt-read`                       | 非同步上游（`analyze` + 輪詢）— 請參閱下文。                                                                                                                                             |
-| `vertex-deepseek-ocr`         | 自行部署（無內建模型） | `vertex-deepseek-ocr/<your-deployed-model-id>`                    | 同步，透過您自己的 Vertex AI Model Garden DeepSeek-OCR 端點（`openapi/chat/completions` 形式）；Google 已於 2026-10-21 (#20423) 停用受管理的 `deepseek-ocr-maas`，因此該 ID 會返回 400。 |
+| 提供者 ID                     | 型號編號                                             | `model`值                                                 | 筆記                                                                                                                                                                                     |
+| ----------------------------- | ---------------------------------------------------- | --------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `mistral`                     | `mistral-ocr-latest`                                 | `mistral/mistral-ocr-latest` （或裸`mistral-ocr-latest`） | 同步—回應直接從單一上游呼叫返回。                                                                                                                                                        |
+| `azure-document-intelligence` | `prebuilt-read`                                      | `azure-document-intelligence/prebuilt-read`               | 非同步上游（`analyze` + poll） —見下文。                                                                                                                                                 |
+| `nutrient`                    | `text`, `structure`, `understand`, `agentic`, `auto` | `nutrient/<model>`                                        | 同步。僅接受`data:` URLs 。                                                                                                                                                              |
+| `unstructured`                | `balanced`, `best`                                   | `unstructured/<model>`                                    | 同步，或當上游回答`202`時提交+ poll 。僅接受`data:` URLs 。                                                                                                                              |
+| `llamaparse`                  | `fast`, `cost_effective`, `agentic`, `agentic_plus`  | `llamaparse/<model>`                                      | 非同步上游（提交+ poll）。僅接受`data:` URLs 。                                                                                                                                          |
+| `datalab`                     | `lite`, `fast`, `balanced`, `accurate`               | `datalab/<model>`                                         | 非同步上游（提交+ poll）。僅接受`data:` URLs 。                                                                                                                                          |
+| `ocr-space`                   | `1`、 `2`、 `3` （OCR引擎）                          | `ocr-space/<engine>`                                      | 同步。接受`http(s)`和`data:` URLs。                                                                                                                                                      |
+| `vertex-deepseek-ocr`         | 自行部署（無內建模型）                               | `vertex-deepseek-ocr/<your-deployed-model-id>`            | 同步，透過您自己的 Vertex AI Model Garden DeepSeek-OCR 端點（`openapi/chat/completions`形狀）； Google於 2026 年 10 月 21 日 (#20423) 退役了託管`deepseek-ocr-maas` ，因此 id 返回 400。 |
 
-三個提供者都會以相同的 Mistral 格式主體回應：
+Nutrient、Unstructed、 LlamaParse、Datalab 和OCR.space 皆使用API金鑰連線。提供者不接受的文件輸入在任何上游呼叫之前傳回 400。
+
+每個提供者都以相同的米斯特拉爾形狀的主體進行回應（`usage_info`取決於上游報告的內容）：
 
 ```json
 {
@@ -451,6 +472,10 @@ Azure Document Intelligence 的 `analyze` API 是非同步的：初始請求會�
 作業仍在執行，則返回 `504`。最終的 Azure 回應會先正規化為與 Mistral 使用的相同
 `pages`/`markdown` 格式，再返回給呼叫端，因此用戶端程式碼不需要針對提供者進行
 特殊處理。
+
+### LlamaParse和 Datalab 民調流程
+
+LlamaParse和 Datalab 也非同步處理文件，但在回應正文而不是標頭中返回作業。處理程序每 2 秒輪詢一次LlamaParse ，最多進行 30 次嘗試；每秒輪詢一次 Datalab，最多進行 300 次嘗試。失敗的作業返回`502`，上次嘗試後仍在執行的作業返回`504`。因為輪詢攜帶提供者金鑰，所以OmniRoute僅跟隨接收文件的相同來源上的輪詢和結果URLs 。任何其他來源都會回傳`502`。
 
 ### Vertex AI DeepSeek OCR 驗證與端點解析
 
@@ -503,7 +528,7 @@ Authorization: Bearer your-api-key
 - **按額度計費的提供者**（例如 Kiro）會按請求而非按 token 計費。其項目會保留先前已有的每 1M 數字欄位，且不帶有每 token 的字串欄位。
 - **變體**（推理強度 ID、無思考別名、探索和閘道鏡像）會複製其路由到的模型價格。
 - 欄位只帶有基本費率。長內容層級（數字型的 `long_context` 欄位）和服務層級乘數（例如 Codex fast 或 flex）不會變更 `prompt` 或 `completion`。
-- 對於所有驗證方式，物件都相同，包括帶有 `x-api-key` 和 `anthropic-version` 的 Anthropic 風格請求（回應仍為 `{ "object": "list", "data": [...] }`）。實作位置：`src/app/api/v1/models/catalogPricing.ts`。
+- 對於每種身份驗證樣式，該物件都是相同的，包括帶有`x-api-key`和`anthropic-version`人類風格請求（回應保持`{ "object": "list", "data": [...] }`）。實作： `src/app/api/v1/models/catalogPricing.ts`。
 
 ### 模型 ID 前綴 (`?prefix=`)
 
@@ -521,7 +546,7 @@ GET /v1/models?prefix=canonical    # 僅完整的提供者 ID 前綴
 | `alias`     | `cc/claude-sonnet-4-6`                                   | 每個模型一個項目。沒有不同別名的提供者仍會產出其項目，因此不會遺漏任何內容。                                                                       |
 | `canonical` | `claude/claude-sonnet-4-6`                               | 每個模型都使用完整的提供者 ID 前綴產出一個項目。沒有不同別名的提供者（例如 `antigravity/…`、`agy/…`）也會在此產出其單一 ID，因此不會遺漏任何內容。 |
 
-`dual` 模式的鏡像也可以不使用查詢參數來辨識：它會帶有指向主要 ID 的 `parent` 欄位。
+`dual` -mode鏡像也可以在沒有查詢參數的情況下被辨識：它帶有一個指向主 ID 的`parent`欄位。當通告兩種表單時，現有模型上操作員定義的元資料（例如，其顯示名稱或令牌限制）適用於兩行。它不會更改已發布的 ID 或目錄的可見性規則。回應仍然可以為重複的顯示名稱添加前綴以區分行。
 
 呈現模型選擇器的用戶端應請求 `?prefix=alias`——[OmniCopilot VS Code 擴充功能](../guides/VSCODE-COPILOT.md)就是這麼做的。
 
@@ -583,11 +608,10 @@ Content-Type: application/json
 
 ### 無思考模型變體
 
-對於支援思考功能的 Claude 模型，`/v1/models` 也會提供一個**無思考**變體，其 ID 會加上
-`claude-3-omniroute-no-thinking/` 前綴：
+對於有思考能力的Claude模型， `/v1/models`也宣傳了一個**不思考**id 以`no-think/`為前綴的變體：
 
 ```
-claude-3-omniroute-no-thinking/<provider>/<model>
+no-think/<provider>/<model>
 ```
 
 選取此 ID（例如在總是附加 `thinking` 區塊的 Claude Code 設定中）會解析回真正的
@@ -690,103 +714,116 @@ curl --fail-with-body "$OMNIROUTE_BASE_URL/v1/music/generations" \
 
 ## 相容性端點
 
-| 方法 | 路徑                                      | 格式                             |
-| ---- | ----------------------------------------- | -------------------------------- |
-| POST | `/v1/chat/completions`                    | OpenAI                           |
-| POST | `/v1/messages`                            | Anthropic                        |
-| POST | `/v1/responses`                           | OpenAI Responses                 |
-| POST | `/v1/embeddings`                          | OpenAI                           |
-| POST | `/v1/images/generations`                  | OpenAI Images                    |
-| POST | `/v1/images/edits`                        | OpenAI Images（編輯／修補）      |
-| POST | `/v1/videos/generations`                  | OpenAI-style 影片生成            |
-| POST | `/v1/music/generations`                   | OpenAI-style 音樂生成            |
-| POST | `/v1/audio/transcriptions`                | OpenAI Audio（STT）              |
-| POST | `/v1/audio/speech`                        | OpenAI TTS（回傳音訊主體）       |
-| POST | `/v1/rerank`                              | Cohere/Voyage-style 重新排序     |
-| POST | `/v1/classify`                            | Jina 分類（`api.jina.ai`）       |
-| POST | `/v1/segment`                             | Jina 分段器（`segment.jina.ai`） |
-| POST | `/v1/moderations`                         | OpenAI Moderations               |
-| POST | `/v1/systemone`                           | System One 類型化決策            |
-| POST | `/v1/decisions`                           | OpenAI Decisions（原生）         |
-| GET  | `/v1/systemone/models`                    | 決策模型目錄                     |
-| GET  | `/v1/models`                              | OpenAI                           |
-| POST | `/v1/models/query`                        | 篩選後的模型候選清單             |
-| POST | `/v1/messages/count_tokens`               | Anthropic                        |
-| GET  | `/v1beta/models`                          | Gemini                           |
-| POST | `/v1beta/models/{...path}`                | Gemini generateContent           |
-| POST | `/v1/api/chat`                            | Ollama                           |
-| GET  | `/api/v1/vscode/{token}/`                 | OpenAI 目錄別名                  |
-| GET  | `/api/v1/vscode/{token}/models`           | OpenAI 模型別名                  |
-| POST | `/api/v1/vscode/{token}/chat/completions` | OpenAI 標記化別名                |
-| POST | `/api/v1/vscode/{token}/responses`        | OpenAI Responses 標記化別名      |
-| POST | `/api/v1/vscode/{token}/api/chat`         | Ollama 標記化別名                |
-| GET  | `/api/v1/vscode/{token}/api/tags`         | Ollama 標籤標記化別名            |
+| 方法 | 小路                                      | 格式                           |
+| ---- | ----------------------------------------- | ------------------------------ |
+| POST | `/v1/chat/completions`                    | OpenAI                         |
+| POST | `/v1/messages`                            | Anthropic                      |
+| POST | `/v1/responses`                           | OpenAI回應                     |
+| GET  | `/v1/responses/{id}`                      | 後台回應狀態                   |
+| POST | `/v1/responses/{id}/cancel`               | 取消後台回應                   |
+| POST | `/v1/responses/{id}/steer`                | 引導Codex應用程式伺服器轉向    |
+| POST | `/v1/embeddings`                          | OpenAI                         |
+| POST | `/v1/images/generations`                  | OpenAI圖片                     |
+| POST | `/v1/images/edits`                        | OpenAI圖片 (edit/inpaint)      |
+| POST | `/v1/videos/generations`                  | OpenAI 風格的影片生成          |
+| POST | `/v1/music/generations`                   | OpenAI 風格的音樂生成          |
+| POST | `/v1/audio/transcriptions`                | OpenAI音訊 (STT)               |
+| POST | `/v1/audio/speech`                        | OpenAI TTS （返回音訊主體）    |
+| POST | `/v1/rerank`                              | Cohere/Voyage-style重新排名    |
+| POST | `/v1/classify`                            | 吉納分類 (`api.jina.ai`)       |
+| POST | `/v1/segment`                             | 吉娜分段器 (`segment.jina.ai`) |
+| POST | `/v1/moderations`                         | OpenAI審核                     |
+| POST | `/v1/systemone`                           | 系統一型決策                   |
+| POST | `/v1/decisions`                           | OpenAI決策（母語）             |
+| GET  | `/v1/systemone/models`                    | 決策模型目錄                   |
+| GET  | `/v1/models`                              | OpenAI                         |
+| POST | `/v1/models/query`                        | 篩選後的模型候選名單           |
+| POST | `/v1/messages/count_tokens`               | Anthropic                      |
+| GET  | `/v1beta/models`                          | Gemini                         |
+| POST | `/v1beta/models/{...path}`                | Gemini generateContent         |
+| POST | `/v1/api/chat`                            | Ollama                         |
+| GET  | `/api/v1/vscode/{token}/`                 | OpenAI目錄別名                 |
+| GET  | `/api/v1/vscode/{token}/models`           | OpenAI模型別名                 |
+| POST | `/api/v1/vscode/{token}/chat/completions` | OpenAI標記化別名               |
+| POST | `/api/v1/vscode/{token}/responses`        | OpenAI回應標記化別名           |
+| POST | `/api/v1/vscode/{token}/api/chat`         | Ollama標記化別名               |
+| GET  | `/api/v1/vscode/{token}/api/tags`         | Ollama標籤標記化別名           |
 
-所有 POST 路由都遵循相同的結構：`Bearer your-api-key` + 經 Zod 驗證的 JSON 主體（`v1RerankSchema`、`v1ModerationSchema`、`v1AudioSpeechSchema` 等，請參閱 `src/shared/validation/schemas.ts`）。結構描述驗證失敗時會回傳 4xx。
+所有POST路由都遵循相同的形狀： `Bearer your-api-key` + Zod 驗證的JSON主體（`v1RerankSchema`、 `v1ModerationSchema`、 `v1AudioSpeechSchema`等，請參閱`src/shared/validation/schemas.ts`）。架構失敗時傳回 4xx。
 
-對於無法附加 `Authorization: Bearer ...` 的用戶端，OmniRoute 也接受透過 URL 傳遞的 API 金鑰，方式包括查詢字串相容性（`?token=...`、`?apiKey=...`、`?api_key=...`、`?key=...`），或使用下方說明的專用 `/api/v1/vscode/{token}/...` 端點。
+對於無法附加`Authorization: Bearer ...`客戶端， OmniRoute也透過查詢字串相容性（`?token=...`、 `?apiKey=...`、 `?api_key=...`、 `?key=...`）或下面記錄的專用`/api/v1/vscode/{token}/...`端點接受URL中的API金鑰。
 
 ```bash
-# 重新排序（雲端註冊表提供者，或作為 "<prefix>/<model>" 的 OpenAI 相容提供者節點）
+# Rerank (cloud registry provider, or an OpenAI-compatible provider node as "<prefix>/<model>")
 POST /v1/rerank      { "model": "jina-ai/jina-reranker-v3.5", "query": "...", "documents": ["..."] }
 
-# Jina 分類（Foundation API 憑證）
+# Jina classify (Foundation API credentials)
 POST /v1/classify    { "model": "jina-embeddings-v5-text-small", "input": ["..."], "labels": ["a", "b"] }
 
-# Jina 分段器
+# Jina segmenter
 POST /v1/segment     { "content": "...", "return_chunks": true }
 
-# Jina 搜尋（s.jina.ai；提供者別名：jina-search、jina-ai、jina）
+# Jina search (s.jina.ai; provider aliases: jina-search, jina-ai, jina)
 POST /v1/search      { "query": "...", "provider": "jina-search" }
 
-# 內容審核
+# Moderations
 POST /v1/moderations { "model": "omni-moderation-latest", "input": "..." }
 
-# TTS — 回傳 audio/mpeg（或要求的格式）主體
-POST /v1/audio/speech { "model": "openai/tts-1", "input": "Hello", "voice": "alloy" }
+# TTS — returns audio/mpeg (or requested format) body
+POST /v1/audio/speech { "model": "<provider>/<tts-model>", "input": "Hello", "voice": "alloy" }
 
-# Soniox TTS 需要語言和語音：`language` 預設為 "en"；缺少
-# voice 或使用 OpenAI 內建語音名稱（alloy、nova、…）時會變成 "Adrian"
+# Soniox TTS requires a language and a voice: `language` defaults to "en"; a missing
+# voice or an OpenAI stock voice name (alloy, nova, …) becomes "Adrian"
 POST /v1/audio/speech { "model": "soniox/tts-rt-v1", "input": "Xin chào", "voice": "Adrian", "language": "vi" }
 
-# 圖片編輯（multipart）
+# Vercel AI Gateway TTS: "vercel-ai-gateway/<creator>/<model>" or "vag/<creator>/<model>", on the same
+# API key connection as chat; response_format is mp3 (default), wav, opus, aac, flac or pcm
+POST /v1/audio/speech { "model": "vag/spacexai/grok-tts", "input": "Hello" }
+
+# Local Ollama TTS (Ollama 0.40.9 or newer, no key). The address is fixed at localhost:11434, so
+# OmniRoute in a container needs host networking to reach an Ollama on the host. Returns wav by default;
+# response_format "pcm" returns raw audio/L16, and formats other than wav, pcm and mp3 return 400
+# ("mp3" is accepted, but the audio comes back as wav)
+POST /v1/audio/speech { "model": "ollama-local/phonon", "input": "Hello" }
+
+# Image edit (multipart)
 POST /v1/images/edits  -F image=@input.png -F prompt="..." -F mask=@mask.png
 
-# 影片／音樂生成（使用提供者前綴的模型 ID）
+# Video / music generation (provider-prefixed model id)
 POST /v1/videos/generations { "model": "runway/gen-3", "prompt": "..." }
 POST /v1/music/generations  { "model": "kie/suno-v4.0",   "prompt": "..." }
 ```
 
-> **重新排序提供者節點：** `POST /v1/rerank` 也會路由至 OpenAI 相容的提供者節點
-> （oMLX、vLLM、Infinity、閘道後的 TEI，…），其位址格式為 `<node-prefix>/<model>`。迴送
-> 節點（`localhost`、`127.0.0.1`、`172.16.0.0/12`）一律符合資格，操作員列在
-> `OMNIROUTE_LOCAL_PROVIDER_NODE_HOSTS` 中的主機名稱也符合（例如 Docker/Compose 服務名稱，
-> 如 `http://reranker:8080/v1`；這些會直接呼叫，絕不經過 `HTTP(S)_PROXY` 或連線固定的
-> Proxy）。位於其他任何主機上的節點——區域網路電腦或 Tailscale 對等節點——只有在操作員啟用
-> `RERANK_REMOTE_PROVIDER_NODES` 功能旗標，**且**節點的基底 URL 通過提供者對外連線 URL
-> 原則（`OMNIROUTE_ALLOW_LOCAL_PROVIDER_URLS` / `OMNIROUTE_ALLOW_PRIVATE_PROVIDER_URLS`）時，
-> 才符合資格。記憶體引擎的重新排序步驟會透過迴送呼叫此路由，因此相同規則也適用於 Memory
-> 設定中的 `rerankProviderModel`。
+> **重新排列提供者節點：** `POST /v1/rerank`也路由到 OpenAI 相容的提供者節點
+> （oMLX、 vLLM、 Infinity、網關後面的TEI等）尋址為`<node-prefix>/<model>`。環回
+> 節點（`localhost`、 `127.0.0.1`、 `172.16.0.0/12`）總是符合條件，主機名稱也是如此
+> `OMNIROUTE_LOCAL_PROVIDER_NODE_HOSTS`中的操作符清單（例如Docker/Compose服務名稱，例如
+> 作為`http://reranker:8080/v1`;這些是直接呼叫的，從不通過`HTTP(S)_PROXY`或 a
+> 連接的固定代理）。任何其他節點上的節點
+> 只有當操作員啟用時，主機— 、 LAN框或Tailscale對等—才符合資格
+> `RERANK_REMOTE_PROVIDER_NODES`功能標誌**和**節點的基礎URL傳遞提供者
+> 出站URL策略 (`OMNIROUTE_ALLOW_LOCAL_PROVIDER_URLS` / `OMNIROUTE_ALLOW_PRIVATE_PROVIDER_URLS`)。
+> 記憶體引擎的重新排序步驟會呼叫此路由
+> 環回，因此記憶體設定中的`rerankProviderModel`遵循相同的規則。
 >
-> **本機伺服器形式：** 節點會呼叫 `<base>/v1/rerank`，並在收到 404 時呼叫 `<base>/rerank`
-> （Infinity、TEI）。上游本文同時包含 Cohere/OpenAI 拼法（`documents`、
-> `return_documents`）與 TEI 拼法（`texts`、`return_text`），且上游回應會正規化為 Cohere
-> 信封格式：TEI 的裸 `[{index, score, text}]`、精簡閘道傳回的 `{results: [{index, score}]}`
-> 以及 Voyage 風格的 `{data: [...]}`，最後都會以 `{results: [{index, relevance_score, document?}]}`
-> 的形式傳回用戶端，依分數排序並限制在 `top_n`。
+> **本機伺服器形狀：**該節點在`<base>/v1/rerank`上呼叫，在 404 上在`<base>/rerank`上呼叫
+> （無窮大， TEI）。上游主體帶有Cohere/OpenAI拼字（`documents`、
+> `return_documents`）和TEI拼字（`texts`、 `return_text`），上游反應是
+> 歸一化為Cohere包絡： TEI的裸`[{index, score, text}]`、 `{results: [{index, score}]}`
+> 來自瘦網關和 Voyage 風格的`{data: [...]}`都以如下方式傳回給客戶端：
+> `{results: [{index, relevance_score, document?}]}`，依分數排序，上限為`top_n`。
 
-> **提供者節點探索：** OpenAI 相容提供者節點上的模型會在 `GET /v1/models` 中以節點前綴
-> 顯示。沒有端點中繼資料的資料列（本機 `/v1/models` 清單的常見情況）會繼承節點的
-> `apiType`，因此 `embeddings` 節點的模型其 `type: "embedding"`，而 `rerank` 節點的模型其
-> `type: "rerank"`，不會預設為 chat；同步或手動新增資料列上的明確 `supportedEndpoints` 仍
-> 具有優先權。
+> **提供者節點發現：**相容於 OpenAI 的提供者節點上的模型出現在`GET /v1/models`中
+> 在節點前綴下。不攜帶端點元資料的行（本地`/v1/models`列表的典型情況）
+> 繼承節點的`apiType`，因此`embeddings`節點的模型是`type: "embedding"`和 a
+> `rerank`節點的模型是`type: "rerank"`而不是預設聊天；明確的
+> 同步或手動新增的行上的`supportedEndpoints`仍然優先。
 
 ### 具類型的決策
 
 決策模型會使用經校準的機率回答具類型的問題，而不是產生文字。它們絕不是聊天模型，且兩種線路格式絕不會互相轉換：
 
-- `POST /v1/systemone` — System One `{ model, state, questions: { <id>: … } }`（TypeSafe Jev、
-  OpenRouter 決策、Cloudflare Workers AI、本機 Ollama）。
+- `POST /v1/systemone` —系統一`{ model, state, questions: { <id>: … } }` （TypeSafe Jev、 OpenRouter決策、 Cloudflare Workers AI、本地Ollama、Nace、Liquid AI、 LunaRoute）。 Nace 服務`nace/drex-max-v1.2`和`nace/drex-max-finance`。 Liquid AI決策模型使用`liquid/`前綴（例如`liquid/d1.2`）， LunaRoute服務於`lunaroute/clef-flash`和`lunaroute/djev` （`lr/`也可以）。每個都使用自己連接的API密鑰。
 - `POST /v1/decisions` — 原生 OpenAI Decisions `{ model, input, questions: [...] }`，由
   `openai` 連線提供服務。模型為 `openai/gpt-6-luna`（不含前綴的 `gpt-6-luna` 也可運作）。
   回答會依問題順序傳回，不做任何修改。
@@ -813,6 +850,29 @@ POST /v1/decisions {
 （[AUTO-COMBO](../routing/AUTO-COMBO.md)）：提供者對外連線防護、不重試、不重新導向、
 5 秒逾時，以及 64 KB 回答上限（較大的回答會傳回 502）。請求本文上限為 4 MiB。每次呼叫
 都會傳送全新的 `Idempotency-Key`。錯誤僅帶有上游狀態，不會帶出上游本文、URL、金鑰或提示。
+
+### 背景和持續反應
+
+持久模式允許受支援的模型對一個回應請求進行推理長達 24 小時。除非請求要求，否則它會關閉，並且它可以提高使用率。它適用於`openai`連接和[Codex應用程式伺服器提供者](../guides/CODEX-APP-SERVER-PROVIDER.md#persistent-mode)。
+
+```bash
+POST /v1/responses {
+  "model": "openai/<model>",
+  "input": "...",
+  "persistent_mode": true,
+  "background": true
+}
+```
+
+對於OpenAI連接， OmniRoute將`persistent_mode: true`轉換為`reasoning.experimental.persistent.deadline: "24h"` ，並在缺少`clock`工具時添加該工具。也可以自己發`reasoning.experimental.persistent` 。 `"24h"`是唯一接受的截止日期。 `reasoning.effort: "persistent"`僅適用於Codex應用程式伺服器。同一請求中的固定`reasoning.effort`、 `truncation`或`conversation`回傳 400，不支援該模式的提供者也會回傳 400。
+
+要透過 ID 追蹤回應，請使用`background: true`建立它，但不使用串流。在Codex應用程式伺服器上，這也需要持久模式。不會追蹤串流回應，因此這些路由會傳回 404。在OpenAI上，使用與預設基礎URL和支援回應API目錄模型的連線： OmniRoute必須透過聊天完成發送的請求會遺失`background`並在原始呼叫中完成。
+
+- `GET /v1/responses/{id}`傳回其目前狀態。 Codex應用程式伺服器輪次的輸出僅在啟動它的OmniRoute進程仍保持輪次時可用，並在其結束後最多 24 小時；重新啟動後，狀態會返回並顯示空輸出。如果關閉API鍵的請求日誌記錄，則`output`始終為空。
+- `POST /v1/responses/{id}/cancel`取消了它。
+- `POST /v1/responses/{id}/steer`和`{ "input": "..." }`向正在運行的Codex應用程式伺服器發送新指令。 OpenAI連線回傳 400 (`persistent_steering_unsupported`)。
+
+API鍵只能讀取、取消或引導它所建立的回應；任何其他 id 都會回傳 404。呼叫將轉到創建回應的連接，並且永遠不會轉移到另一個帳戶。 OmniRoute儲存這些回應的路由元數據，而不是提示、輸出或憑證。
 
 ### 專用提供者路由
 
@@ -988,6 +1048,8 @@ Exa `type: "lite"`（Exa 3.0）接受的欄位集合較小，若設定了任何�
 請求。對於 lite，在呼叫前會捨棄 `additionalQueries`、`systemPrompt` 以及除 `text` 和
 `highlights` 外的所有 `contents` 金鑰。已棄用的 `subpages`、`subpageTarget`、
 `highlights.numSentences` 和 `highlights.highlightsPerUrl` 不會再被轉送。
+
+Keenable 從`provider_options.keenable`或`provider_options["keenable-search"]`讀取一個可選欄位`objective`。當空或超過 1,000 個字元時，它會被修剪並刪除；當該欄位不存在時，請求正文不會改變。請參閱[Keenable Search API文件](https://docs.keenable.ai/api-reference/search)以了解如何編寫它。
 
 費用計算採用扁平的 `costPerQuery` 登錄表，但 Exa 例外，會遵循 Exa 自身的定價：`auto`
 （以及舊版的 `fast`）每次呼叫 $0.007，或 `lite`（以及舊版的 `instant`）每次呼叫
@@ -1389,7 +1451,7 @@ https://chatgpt.com/backend-api/wham/usage`、`GET .../wham/rate-limit-reset-cre
 | `expiresAt`                                 | ISO 8601 日期時間或 `null`                                           | `null` 會清除到期時間                                                                                                                                                                                         |
 | `modelAccessMode`                           | `all` \| `restricted`                                                | 模式為 `all` 時，`allowedModels` 必須為空                                                                                                                                                                     |
 | `allowedModels`、`blockedModels`            | 字串陣列，最多 1000 個                                               |                                                                                                                                                                                                               |
-| `allowedCombos`                             | 字串陣列，最多 500 個                                                | 控制金鑰可呼叫的組合；直接模型則由 `modelAccessMode` / `allowedModels` 控制                                                                                                                                   |
+| `allowedCombos`                             | 字串數組，最多 500 個                                                | 此鍵可能呼叫的組合閘門；直接模型受`modelAccessMode` / `allowedModels`管轄。在聊天端點之外，模型到組合的映射不會使模型免於`allowedModels`                                                                      |
 | `connectionAccessMode`                      | `all` \| `restricted`                                                | 為 `restricted` 時，`allowedConnections` 不得為空；為 `all` 時則必須為空                                                                                                                                      |
 | `allowedConnections`                        | UUID 陣列，最多 100 個                                               |                                                                                                                                                                                                               |
 | `allowAutoCombos`                           | 布林值                                                               | `false` 會拒絕使用此金鑰對 `auto/*` 模型的請求；從未設定此值的金鑰則允許                                                                                                                                      |
@@ -1462,6 +1524,8 @@ curl -X PATCH "$OMNIROUTE_URL/api/keys/$KEY_ID" \
 | `/api/modality-bridge/video/runtime` | GET        | 管理驗證/探測之前嚴格檢查受信任的迴路位址；經清理的 FFmpeg/ffprobe 可用性與版本（no-store）                                                                                                                                                                                                                                                                         |
 | `/api/modality-bridge/video/extract` | POST       | 內部已驗證的受信任迴路位元組代理；輸入上限 50 MiB、有界佇列/32 MiB 輸出、容量不足時回傳 `503`、中斷時回傳 `499`、截止期限逾時時回傳 `504`；不是公開上傳 API                                                                                                                                                                                                         |
 
+管理健康回應包括具有防護嚴重性和原因的`resourcePressure` 、最新採樣記憶體比率和PSI `avg10`值、持續樣本計數和有效閾值。
+
 ### 影片畫格深入檢視
 
 `GET /api/v1/video-bridge/drilldown` 會讀取明確同意的 Video Bridge 請求後，
@@ -1512,6 +1576,8 @@ GET 查詢：必要的 `handle`；選用的 `variant`（`preview`、`standard`�
 `DELETE /api/db-backups`（刪除儲存的備份）和 `PATCH /api/db-backups`（保留設定：
 持久化的值會驅動每次備份後的自動刪除）。列出備份（`GET`）和建立手動備份
 （`PUT`）則維持一般管理驗證。
+
+伺服器一次準備一個資料庫匯出。當為`/api/db-backups/export`或`/api/db-backups/exportAll`準備副本時，對任一者的請求將獲得帶有`Retry-After: 60`的`429`和正文`{ "error": "Another database export is already running" }`。當文件準備好發送時，限制結束，而不是下載完成時。 `/api/settings/export-json`沒有這樣的限制。
 
 「所有儲存的憑證」的唯一例外是系統擁有之 API 金鑰的秘密
 （`source = "system"`）：兩種資料庫下載會以非秘密標記取代它，而設定 JSON 匯出則會省略該金鑰。
@@ -1599,15 +1665,15 @@ GET 回應包括 `agents[]`（id、name、binary、version、installed、protoco
 
 ### 內部 / 系統 API
 
-| Endpoint                 | Method | Description                                   |
-| ------------------------ | ------ | --------------------------------------------- |
-| `/api/init`              | GET    | 啟動背景同步服務（管理驗證）                  |
-| `/api/tags`              | GET    | Ollama 相容的模型標籤（供 Ollama 用戶端使用） |
-| `/api/restart`           | POST   | 觸發正常伺服器重新啟動                        |
-| `/api/shutdown`          | POST   | 觸發正常伺服器關閉                            |
-| `/api/system/env/repair` | POST   | 修復 OAuth 提供者環境變數                     |
-| `/api/system/version`    | GET    | 目前/最新版本、更新狀態、發行頻道             |
-| `/api/system/version`    | POST   | 啟動具部署感知能力的更新至最新版本            |
+| Endpoint                 | Method | Description                                |
+| ------------------------ | ------ | ------------------------------------------ |
+| `/api/init`              | GET    | 啟動背景同步服務（管理驗證）               |
+| `/api/tags`              | GET    | 舊版固定Ollama標籤列表；使用`/v1/api/tags` |
+| `/api/restart`           | POST   | 觸發正常伺服器重新啟動                     |
+| `/api/shutdown`          | POST   | 觸發正常伺服器關閉                         |
+| `/api/system/env/repair` | POST   | 修復 OAuth 提供者環境變數                  |
+| `/api/system/version`    | GET    | 目前/最新版本、更新狀態、發行頻道          |
+| `/api/system/version`    | POST   | 啟動具部署感知能力的更新至最新版本         |
 
 > **注意：** 這些端點由系統內部使用，或用於 Ollama 用戶端相容性。一般終端使用者通常不會呼叫這些端點。
 
@@ -1728,12 +1794,19 @@ WebSocket 進行檔案模式轉錄（需要 Gemini API 金鑰）。上傳的檔�
 適用於使用 Ollama API 格式的用戶端：
 
 ```bash
-# 聊天端點（Ollama 格式）
+# Chat endpoint (Ollama format)
 POST /v1/api/chat
 
-# 模型清單（Ollama 格式）
+# Model listing for Ollama clients using an API key, including OmniRoute Cloud
+GET /v1/api/tags
+
+# Legacy model listing (Ollama format): deprecated, use /v1/api/tags
 GET /api/tags
 ```
+
+`GET /api/tags`的根源是遺產。它傳回一個固定樣本清單（`open-sse/config/ollamaModels.ts`），而不是模型目錄，而且它位於管理路由層，因此推理API密鑰不會授權它。 Ollama客戶端應該使用`/v1/api/tags`。
+
+將Ollama基礎URL設定為`https://your-host.example/v1`並發送`Authorization: Bearer YOUR_API_KEY`以列出與`/v1/models`相同目錄的模型。
 
 要求會在 Ollama 與內部格式之間自動轉換。
 
@@ -1766,7 +1839,7 @@ curl -X POST https://your-host.example/api/v1/vscode/YOUR_API_KEY/chat/completio
 
 注意：
 
-- Token 化別名會重複使用與 `/v1/*` 和 `/api/tags` 相同的處理常式；回應結構保持一致。
+- 標記化的Ollama標籤別名和`/v1/api/tags`使用相同的模型目錄。
 - 只要用戶端支援自訂標頭，請優先使用 `Authorization: Bearer ...`。
 - 基於 URL 的 Token 可能會出現在反向代理記錄、瀏覽器歷程記錄，以及 OmniRoute 以外的遙測資料中。請將其視為相容性選項，而非預設的驗證模式。
 
@@ -1813,6 +1886,8 @@ Content-Type: application/json
 ```
 
 > **結構描述注意事項** (`setBudgetSchema`)：`apiKeyId` 為必要欄位；`dailyLimitUsd`、`weeklyLimitUsd` 或 `monthlyLimitUsd` 至少其中一個必須大於零。選用欄位：`warningThreshold`（0–1）、`resetInterval`（`daily` | `weekly` | `monthly`）、`resetTime`（`HH:MM`）。舊版 `{keyId, limit, period}` 格式會回傳 `400 Bad Request`。
+
+> 每個大於零的限制都在其自己的時間內強制執行（日、從星期一開始的周、日曆月； UTC，由`resetTime`移動）。 `resetInterval`選擇摘要和警告報告的時間段。一項較舊的規則仍然適用：當`resetInterval`為`weekly`或`monthly`並且該期間的限制為零時，也會根據整個期間的支出檢查`dailyLimitUsd` 。被拒絕的請求的`Retry-After`是拒絕它的限制的重置；當有幾個這樣做時，最新的。
 
 ## 權杖限制
 
@@ -2415,7 +2490,7 @@ GET /.well-known/agent.json
 
 ## 防護機制
 
-檢查執行階段防護機制（PII 偵測、提示注入偵測、視覺橋接）。防護機制會在每個要求上執行；每次呼叫可透過 `x-omniroute-disabled-guardrails` 要求標頭選擇退出 — 沒有持久化的啟用／停用介面。
+检查运行时护栏（PII检测、提示注入检测、视觉桥接）。護欄應每個請求運行；每次呼叫選擇退出是透過`x-omniroute-disabled-guardrails`請求標頭（它不會在`block`模式下關閉`prompt-injection` ） —沒有持久的enable/disable表面。
 
 | 方法 | 路徑                   | 描述                                                                    |
 | ---- | ---------------------- | ----------------------------------------------------------------------- |

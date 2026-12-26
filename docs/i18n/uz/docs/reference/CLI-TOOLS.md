@@ -50,13 +50,15 @@ omniroute setup-codex        omniroute setup-claude       omniroute setup-openco
 omniroute setup-cline        omniroute setup-kilo         omniroute setup-continue
 omniroute setup-cursor       omniroute setup-roo          omniroute setup-crush
 omniroute setup-goose        omniroute setup-qwen         omniroute setup-aider
-omniroute setup-5dive        omniroute setup-zed
-omniroute setup-whycodes
+omniroute setup-5dive        omniroute setup-zed          omniroute setup-whycodes
+omniroute setup-omp
 ```
 
-Har biri `--remote <url> --api-key <key>` (masofaviy OmniRoute qarshi mahalliy vositani sozlash), `--dry-run` (yozmasdan ko‘rib chiqish) va `--port` qabul qiladi. Modeli avtomatik kashfiyotsiz asboblar (Cline, Kilo, Roo, Goose, Aider, Qwen, 5dive, WhyCodes) `--model <id>` (va interaktiv boʻlmagan yugurishlar uchun `--yes` ) oladi. `setup-5dive` - bu `$HOME` ostida yozilmaydigan yagona retsept: u flot xostingida ildizga tegishli auth profilini yozish orqali 5dive agent flotini sozlaydi, shuning uchun u `sudo` orqali qayta ishlaydi va o'zining masofaviy rejimiga ega emas. To'g'ri env kiritilgan va hech qanday konfiguratsiya yozilmagan CLI ishga tushirish uchun umumiy `omniroute run <target>` ishga tushirish moslamasidan foydalaning (claude, codex, aider, goose, opencode, qwen, gemini, Whycodes — maqsadlar va taxalluslar `bin/cli/cli-manifest.mjs` dan keladi); `omniroute launch` (Claude Code ) va `omniroute launch-codex` (Codex) uchun eski ishga tushirish moslamalari mavjud bo'lib qoladi. Gemini CLI faqat ishga tushiriladi: u `omniroute run` maqsadi, lekin `setup-*`/`configure` retsepti yo'q.
+Har biri `--remote <url> --api-key <key>` (masofaviy OmniRoute qarshi mahalliy vositani sozlash), `--dry-run` (yozmasdan ko‘rib chiqish) va `--port` qabul qiladi. Modeli avtomatik kashfiyotsiz asboblar (Cline, Kilo, Roo, Goose, Aider, Qwen, 5dive, WhyCodes) `--model <id>` (va interaktiv boʻlmagan yugurishlar uchun `--yes` ) oladi. `setup-5dive` - bu `$HOME` ostida yozilmaydigan yagona retsept: u flot xostingida ildizga tegishli auth profilini yozish orqali 5dive agent flotini sozlaydi, shuning uchun u `sudo` orqali qayta ishlaydi va o'zining masofaviy rejimiga ega emas. To'g'ri env kiritilgan va hech qanday konfiguratsiya yozilmagan CLI ishga tushirish uchun umumiy `omniroute run <target>` ishga tushirgichdan foydalaning (claude, codex, aider, goose, opencode, qwen, gemini, Whycodes, omp — maqsadlari va taxalluslar `bin/cli/cli-manifest.mjs` dan keladi); `omniroute launch` (Claude Code) va `omniroute launch-codex` (Codex) har bir asbob ishga tushirish moslamalari mavjud bo'lib qoladi. Gemini CLI faqat ishga tushiriladi: u `omniroute run` maqsadi, lekin `setup-*`/`configure` retsepti yo'q.
 
-> **To'liq ma'lumotnoma:** asosiy jadval - har bir buyruq nima yozadi, har bir bayroq, mahalliy va masofaviy va qaysi vositalar `/v1` qo'shimchasini xohlaydi - bu erda yashaydi.** [CLI integratsiyalari](../guides/CLI-INTEGRATIONS.md)** .
+> **To'liq ma'lumotnoma:** asosiy jadval — har bir buyruq nima yozadi, har bir bayroq,
+> mahalliy va masofaviy va qaysi vositalar `/v1` qo'shimchasi — yashashini xohlaydi
+> **[CLI integratsiyalari](../guides/CLI-INTEGRATIONS.md)** .
 
 ### Bularni konteyner ichida ishlatish
 
@@ -330,6 +332,9 @@ cargo install smelt  # Rust-based
 # Pi coding agent
 npm install -g --ignore-scripts @earendil-works/pi-coding-agent
 
+# Oh My Pi (omp)
+npm install -g @oh-my-pi/pi-coding-agent
+
 # jcode
 # see https://github.com/1jehuang/jcode for install
 ```
@@ -359,7 +364,8 @@ export GOOGLE_GEMINI_BASE_URL="http://localhost:20128"
 export GEMINI_API_KEY="sk-your-omniroute-key"
 ```
 
-> a uchun** masofaviy server** `localhost:20128` server IP yoki domen bilan almashtiring, masalan, `http://<your-server-ip>:20128`.
+> a uchun** masofaviy server** `localhost:20128` serverini IP yoki domen bilan almashtiring,
+> e.g. `http://<your-server-ip>:20128`.
 
 ---
 
@@ -435,7 +441,66 @@ EOF
 
 **Sinov:** `opencode`
 
-> Fikrlash variantlarini yuborish uchun `opencode run "your prompt" --model omniroute/claude-sonnet-4-5-thinking --variant high` foydalaning.
+> `opencode run "your prompt" --model omniroute/claude-sonnet-4-5-thinking --variant high` foydalaning
+> fikrlash variantlarini yuborish.
+
+---
+
+#### Oh mening Pi (omp)
+
+[Oh My Pi](https://github.com/can1357/oh-my-pi) - `~/.omp/agent/models.yml` dan maxsus OpenAI-mos keladigan provayderlarni o'qiydigan terminal kodlash agenti. Avtomatlashtirilgan retsept `omniroute setup-omp` (shuningdek, `omniroute configure omp` sifatida ham foydalanish mumkin, bu birinchi navbatda har bir rol modelini tanlovchini qo'shadi). `~/.omp/agent/` ostida ikkita fayl yozadi:
+
+- `models.yml` — `api: openai-completions`, `baseUrl`, shu jumladan `/v1`, `authHeader: true`, `apiKey: OMNIROUTE_API_KEY` (atrof-muhit o‘zgaruvchisi NAME — kalit qiymati hech qachon diskda tushmaydi) va tuzilgan kashfiyot konfiguratsiyasiga ega `providers.omniroute` bloki, shuning uchun katalog modellari avtomatik ravishda paydo bo‘ladi. Mavjud provayderlar saqlanib qoladi, eski `models.json` `models.yml` ga ko'chiriladi (hech qachon yopilmaydi) va tahlil qilib bo'lmaydigan `models.yml` qayta yozish o'rniga rad etiladi.
+- `config.yml` — ixtiyoriy `modelRoles` birlashtirish. Faqat siz tanlagan rollar yoziladi; tanlanmagan rollar va bir-biriga bog'liq bo'lmagan sozlamalar tugmalari tegmasdan qoladi.
+
+**O'rnatish** (birini tanlang; [oh-my-pi](https://github.com/can1357/oh-my-pi) dan rasmiy usullar):
+
+```bash
+# macOS / Linux
+curl -fsSL https://omp.sh/install | sh
+
+# Homebrew
+brew install can1357/tap/omp
+
+# bun (recommended) or npm
+bun install -g @oh-my-pi/pi-coding-agent
+npm install -g @oh-my-pi/pi-coding-agent
+
+# Windows (PowerShell)
+irm https://omp.sh/install.ps1 | iex
+```
+
+O'nta rol va har birini qanday qilib bog'lash kerak (qiymatlar ixtiyoriy `:thinking` qo'shimchasi bilan `omniroute/<id>` ; `@alias` havolalari qabul qilinadi va YAML da keltirilgan):
+
+| Rol       | Uni mahkamlang                           |
+| --------- | ---------------------------------------- |
+| `default` | `--model <id>` (yoki `--role default=…`) |
+| `smol`    | `--role smol=<id>`                       |
+| `slow`    | `--role slow=<id>`                       |
+| `vision`  | `--role vision=<id>`                     |
+| `plan`    | `--role plan=<id>`                       |
+| `memory`  | `--role memory=<id>`                     |
+| `commit`  | `--role commit=<id>`                     |
+| `tiny`    | `--role tiny=<id>`                       |
+| `task`    | `--role task=<id>`                       |
+| `advisor` | `--role advisor=<id>`                    |
+
+`--roles-all` bitta o'tishda har bir rolga `--model` tanlovini tayinlaydi. `--dry-run` ikkala faylni ham yozmasdan ko'rib chiqadi; `models.yml` (va unga rollar birlashtirilganda `config.yml` ) ning vaqt tamg'asi bo'lgan zaxirasi har bir qayta yozishdan oldin yoziladi (`--no-backup` rad etadi).
+
+**Tasdiqlash:**
+
+```bash
+omniroute setup-omp --dry-run --model <id>          # preview, writes nothing
+omp models omniroute                                # list discovered OmniRoute models
+```
+
+**Sinov:** `omp -p "reply with the single word OK"` (yoki tashlab yuborilgan izolyatsiya qilingan OMP uyiga qarshi yozishni taqiqlash uchun `omniroute run omp --model glm/glm-5.2 -- -p "reply OK"` ).
+
+**Muammolarni bartaraf qilish; nosozliklarni TUZATISH:**
+
+- **Ovozsiz qaytish:** agar `models.yml` noto'g'ri bo'lsa, omp o'zining o'rnatilgan provayderlarini xatosiz saqlaydi — run `omp models omniroute`; bo'sh ro'yxat OmniRoute provayderi yuklanmaganligini anglatadi. Ta'mirlash uchun `omniroute setup-omp` qayta ishga tushiring.
+- `omniroute run omp` bardoshli hech narsa yozmaydi: u vaqtincha izolyatsiya qilingan OMP uyini (chiqishda olib tashlangan) amalga oshiradi va bolalar muhitidan ziddiyatli `OPENAI_*` / `ANTHROPIC_*` o'zgaruvchilarni tozalaydi.
+- **Omp nimani ko'radi:** kashfiyot OmniRoute ning `/v1/models` birma-bir aks ettiradi, shuning uchun `/model` tanlagichi server — sanab o'tgan har bir modelni, shu jumladan image/no-auth kataloglari va birlashtirilgan taxalluslarni ro'yxatini ko'rsatadi. Katalogida `max_output_tokens` (masalan `grok-cli`) o'tkazib yuborilgan kombinatsiyalar va provayderlar maksimal chiqish va fikrlash darajalari uchun omp standartlarini ko'rsatadi. Ro'yxatni aniq `omp models find <pattern>` va pin rollari bilan toraytiring; Agar qo'lda qo'shsangiz, har bir provayder uchun tanlangan `models:` bekor qilish hali ham hurmatga sazovor bo'ladi.
 
 ---
 
@@ -709,33 +774,37 @@ toʻxtatish yoki asosiy xatoni oshkor qilish oʻrniga `<field>DecryptFailed: tru
 Alohida qayd etilmagan boʻlsa, ular ishlayotgan OmniRoute serverini talab qiladi:
 
 ```bash
-omniroute status                       # Ishlash holati haqida batafsil maʼlumot
-omniroute logs                         # Soʻrov jurnallarini oqimda koʻrsatish (--json, --search, --follow)
-omniroute config list                  # Sozlangan CLI vositalarini koʻrsatish
+omniroute status                       # Comprehensive runtime status
+omniroute logs                         # Stream request logs (--json, --search, --follow)
+omniroute config list                  # Display configured CLI tools
+omniroute config disconnect claude     # Point Claude Code back to its own provider; works with OmniRoute stopped
+omniroute config disconnect codex      # Same for Codex
+omniroute config reconnect claude      # Point Claude Code back to OmniRoute from the saved settings; works with OmniRoute stopped
+omniroute config reconnect codex       # Same for Codex
 
-omniroute provider list                # Mavjud provayderlarni roʻyxatlash (providers list taxallusi)
-omniroute provider add                 # OmniRouteʼni vositada provayder sifatida roʻyxatdan oʻtkazish
-omniroute keys add | list | remove     # API kalitlarini boshqarish
-omniroute models [provider]            # Modellarni roʻyxatlash (--json, --search)
+omniroute provider list                # List available providers (alias of providers list)
+omniroute provider add                 # Register OmniRoute as a provider on a tool
+omniroute keys add | list | remove     # Manage API keys
+omniroute models [provider]            # List models (--json, --search)
 omniroute combo list | switch | create | delete
 
-omniroute backup                       # Konfiguratsiya va maʼlumotlar bazasi oniy nusxasini yaratish
-omniroute restore                      # Oldingi oniy nusxadan tiklash
+omniroute backup                       # Snapshot config + DB
+omniroute restore                      # Restore from a previous snapshot
 
-omniroute health                       # Batafsil holat (uzgichlar, kesh, xotira)
-omniroute quota                        # Provayder kvotasidan foydalanish
-omniroute cache                        # Kesh holati
-omniroute cache clear                  # Semantik va imzo keshlarini tozalash
+omniroute health                       # Detailed health (breakers, cache, memory)
+omniroute quota                        # Provider quota usage
+omniroute cache                        # Cache status
+omniroute cache clear                  # Clear semantic + signature caches
 
-omniroute mcp status | restart         # MCP serverining holati / qayta ishga tushirish
-omniroute a2a status | card            # A2A serverining holati / agent kartasi
+omniroute mcp status | restart         # MCP server status / restart
+omniroute a2a status | card            # A2A server status / agent card
 
-omniroute tunnel list | create | stop  # Tunnellarni boshqarish (cloudflare/tailscale/ngrok)
-omniroute env show | get <k> | set <k> <v>  # Muhit oʻzgaruvchilarini koʻrish / sozlash (vaqtincha)
+omniroute tunnel list | create | stop  # Manage tunnels (cloudflare/tailscale/ngrok)
+omniroute env show | get <k> | set <k> <v>  # Inspect / set env vars (temporary)
 
-omniroute test                         # Provayder ulanishini tezkor tekshirish
-omniroute update                       # Yangilanishlarni tekshirish
-omniroute completion                   # Qobiq uchun avtomatik toʻldirishni yaratish
+omniroute test                         # Provider connectivity smoke test
+omniroute update                       # Check for updates
+omniroute completion                   # Generate shell completion
 ```
 
 ### Umumiy bayroqlar
@@ -767,14 +836,14 @@ omniroute completion                   # Qobiq uchun avtomatik toʻldirishni yar
 Token qoʻshilgan OmniRoute URL manzillari bilan ishlatishga tayyor misollar:
 
 ```txt
-Token misoli: sk-a3ab3c080beaee3a-69f4a4-070d71af
+Token example: sk-your-omniroute-api-key
 
-Standart OpenAI bazaviy manzili: http://localhost:20128/v1
-VS Code modellari: http://localhost:20128/api/v1/vscode/sk-a3ab3c080beaee3a-69f4a4-070d71af/models
-VS Code chati: http://localhost:20128/api/v1/vscode/sk-a3ab3c080beaee3a-69f4a4-070d71af/chat/completions
-VS Code javoblari: http://localhost:20128/api/v1/vscode/sk-a3ab3c080beaee3a-69f4a4-070d71af/responses
-Ollama teglari: http://localhost:20128/api/v1/vscode/sk-a3ab3c080beaee3a-69f4a4-070d71af/api/tags
-Ollama chati: http://localhost:20128/api/v1/vscode/sk-a3ab3c080beaee3a-69f4a4-070d71af/api/chat
+Standard OpenAI base: http://localhost:20128/v1
+VS Code models: http://localhost:20128/api/v1/vscode/sk-your-omniroute-api-key/models
+VS Code chat: http://localhost:20128/api/v1/vscode/sk-your-omniroute-api-key/chat/completions
+VS Code responses: http://localhost:20128/api/v1/vscode/sk-your-omniroute-api-key/responses
+Ollama tags: http://localhost:20128/api/v1/vscode/sk-your-omniroute-api-key/api/tags
+Ollama chat: http://localhost:20128/api/v1/vscode/sk-your-omniroute-api-key/api/chat
 ```
 
 ---

@@ -1,0 +1,1 @@
+- **fix(ci):** `npm run test:vitest` no longer looks up the newest Codex and Copilot CLI versions online. A lookup still being read when a test file ended could abort the whole run.

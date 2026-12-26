@@ -361,8 +361,9 @@ test("openAIToBedrockConverse removes tool uses whose results are not immediatel
     ],
   });
 
-  assert.deepEqual(payload.messages[1].content, [{ text: " " }]);
-  assert.deepEqual(payload.messages[3].content, [{ text: " " }]);
+  // Converse rejects blank text blocks, so the filler for an emptied turn is visible text.
+  assert.deepEqual(payload.messages[1].content, [{ text: "(empty)" }]);
+  assert.deepEqual(payload.messages[3].content, [{ text: "(empty)" }]);
 });
 
 test("BedrockExecutor converts non-streaming Converse output to OpenAI chat completion JSON", async () => {

@@ -194,7 +194,7 @@ const PII_PATTERNS = [
  * Get sanitizer configuration. Dashboard-set DB overrides win over the env vars
  * so the Feature Flags UI actually controls these flags (DB > ENV > default,
  * matching resolveFeatureFlag and the INJECTION_GUARD_MODE reader in
- * promptInjection.ts). DB-only reads here preserve the env fallback chain and
+ * guardrails/injectionMode.ts). DB-only reads here preserve the env fallback chain and
  * defaults when no override is stored; an unavailable flag store falls back to
  * the env-based behavior.
  * @returns {{ enabled: boolean, mode: string, piiRedaction: boolean }}

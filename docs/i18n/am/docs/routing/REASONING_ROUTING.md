@@ -48,7 +48,7 @@
 - `default` `targetEffort` የሚያወጣው ግልጽ የሆነ የማመዛዘን ምልክት በማይኖርበት ጊዜ ብቻ ነው።
 - `force` የተለየ ጥረትን በ `targetEffort` ይተካል።
 
-በነጻነት፣ `budgetAction` `preserve`፣ `remove` ወይም `set` ሊሆን ይችላል። `force` with `none` ሁሉንም የታወቁ ጥረቶች እና የበጀት መስኮችን ያስወግዳል፣ከዚያም `reasoning_effort: "none"` ያዘጋጃል፣ምክንያቱም አንዳንድ አቅራቢዎች መስኩ በማይኖርበት ጊዜ ያስባሉ። ቀጥተኛውን `none` የማይቀበሉ አቅራቢዎች በ `open-sse/executors/base/reasoningEffort.ts` በሚላኩበት ጊዜ ተስተካክለዋል። የትዕዛዝ ኮድ ወደ `low` ይቀይረዋል፣ ከምላሽ ቅርጽ ጥያቄዎች (`input` ያለ `messages`) በስተቀር፣ `none` የሚይዝበት። በ Cloudflare Workers AI (`cloudflare-ai`) ላይ, `none` (gpt-oss, qwen3.8, nemotron-3, glm-4.7-flash) የማይቀበሉ ሞዴሎች `low` ያገኛሉ; ሌሎች የሰራተኞች AI ሞዴሎች `none` ይጠብቃሉ። ሜዳውን መጣል አማራጭ አይደለም፣ምክንያቱም ያልተገኘ ጥረት የአምሳያው ነባሪ ደረጃን ስለሚያካሂድ። `none` ከ `set` ጋር ልክ ያልሆነ ነው።
+በነጻነት፣ `budgetAction` `preserve`፣ `remove` ወይም `set` ሊሆን ይችላል። `force` with `none` ሁሉንም የታወቁ ጥረቶች እና የበጀት መስኮችን ያስወግዳል፣ከዚያም `reasoning_effort: "none"` ያዘጋጃል፣ምክንያቱም አንዳንድ አቅራቢዎች መስኩ በማይኖርበት ጊዜ ያስባሉ። ቀጥተኛውን `none` የማይቀበሉ አቅራቢዎች በ `open-sse/executors/base/reasoningEffort.ts` በሚላኩበት ጊዜ ተስተካክለዋል። የትእዛዝ ኮድ አስተሳሰብን ማጥፋት በሚችሉት ሞዴሎች (`xiaomi/mimo-v2.6-flash`፣ `tencent/hy4-flash`) እና በተቀሩት ላይ `low` ለማድረግ፣ የምላሽ ቅርጽ ካላቸው ጥያቄዎች (`input` ያለ `messages`) በስተቀር፣ `none` በሚያስቀምጥበት ጊዜ ወደ `off` ያደርገዋል። በ Cloudflare ሠራተኞች AI (`cloudflare-ai`) ላይ `none` (gpt-oss, qwen3.8, nemotron-3, glm-4.7-flash) የማይቀበሉ ሞዴሎች `low` ያገኛሉ; ሌሎች የሰራተኞች AI ሞዴሎች `none` ያቆያሉ። ሜዳውን መጣል አማራጭ አይደለም፣ምክንያቱም ያልተገኘ ጥረት የአምሳያው ነባሪ ደረጃን ስለሚያካሂድ። `none` ከ `set` ጋር ልክ ያልሆነ ነው።
 
 የታወቁ ተኳኋኝ ያልሆኑ ሞዴሎችን ኢላማ ያደረጉ ጥያቄዎች ከወዲያኛው ጥሪ በፊት ውድቅ ይደረጋሉ። ለኮምቦ ዒላማዎች፣ ተኳኋኝ ያልሆኑ ግቤቶች ይወገዳሉ፤ ምንም ካልቀረ ጥያቄው የ `400` ሁኔታን ይመልሳል። ያልታወቀ የችሎታ መረጃ ማስጠንቀቂያ ያወጣል እና ደንቡን ገቢር ያደርገዋል።
 

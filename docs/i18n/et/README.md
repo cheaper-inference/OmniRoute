@@ -6,49 +6,146 @@
 
 <div align="center">
 
-<picture>
-  <source media="(prefers-color-scheme: dark)" srcset="./docs/screenshots/MainOmniRoute-dark.png">
-  <img src="./docs/screenshots/MainOmniRoute.png" alt="OmniRoute'i juhtpaneel" width="820"/>
-</picture>
-
-<br/>
-<br/>
+<a id="omniroute--the-free-ai-gateway"></a>
 
 # OmniRoute — Tasuta AI-lüüs
 
 **Loonud [Diego Souza](https://github.com/diegosouzapw)**
 
-<img src="./docs/diagrams/readme-hero.svg" width="100%" alt="OmniRoute — Ära kunagi lõpeta kodeerimist. Iga AI-tööriist → 412 pakkujat — neist 130+ tasuta pakkumisega — ühe lõpp-punkti kaudu. Claude Code, Codex, Cursor, Cline, Copilot ja Antigravity tasuta Claude'i / GPT / Gemini teenusteni automaatse varulahendusega. RTK + Cavemani astmeline tihendus säästab 15–95% tokeneid (keskmiselt ~89%) — piirangud ei saa kunagi täis. 412 AI-pakkujat · 130+ tasuta pakkumisega · 22 marsruutimisstrateegiat · alustamiseks $0. ~11,7B tasuta tokenit kuus, liites kokku iga kataloogirea, sealhulgas lõppenud pakkumised; ~111M kuus, kui iga jagatud kvooti arvestada üks kord."/>
+<img src="../../diagrams/readme-hero.svg" width="100%" alt="OmniRoute — Ära kunagi lõpeta kodeerimist. Iga tehisintellekti tööriist → 541 pakkujat — neist 140+ tasuta pakkumisega — ühe lõpp-punkti kaudu. Claude Code, Codex, Cursor, Cline, Copilot ja Antigravity → TASUTA Claude / GPT / Gemini koos automaatse varulülitusega. RTK + Cavemani astmeline tihendamine säästab 15–95% tokenitest (keskmiselt ~89%) — ära kunagi jõua limiitideni. 541 tehisintellekti pakkujat · neist 140+ tasuta pakkumisega · 22 marsruutimisstrateegiat · alustamine hinnaga 0 $. ~11,8 miljardit tasuta tokenit kuus, liites kokku kõik kataloogiread, sealhulgas lõppenud pakkumised"/>
+
+<br/>
+
+**~11,8 miljardit\* tasuta tokenit kuus. 541 pakkujat, 78 tasuta juurdepääsuga. 311 erinevat tasuta mudelit.**
+
+OmniRoute koondab kümnete tehisintellekti pakkujate tasuta paketid ühe `/v1` API taha koos sinu tasuliste võtmete ning mis tahes kohandatud OpenAI-ga ühilduva või Anthropic’u lõpp-punktiga. See valib iga päringu jaoks marsruudi ja liigub järgmise pakkuja juurde, kui üks neist jõuab oma limiidini. See jälgib iga kvooti, et teaksid, kui palju on alles, ning viipade tihendamine aitab igal kvoodil kauem kesta. Kõik see on tasuta ja avatud lähtekoodiga.
+
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="../../screenshots/MainOmniRoute-dark.png">
+  <img src="../../screenshots/MainOmniRoute.png" alt="OmniRoute'i juhtpaneel" width="820"/>
+</picture>
+
+<a href="https://youtu.be/rBZS48ftpuY" target="_blank">
+  <img src="../../../public/images/omniroute-video.jpg" alt="Vaata OmniRoute'i videot" width="820"/>
+</a>
+
+[![npm versioon](https://img.shields.io/npm/v/omniroute?logo=npm&color=e5ac82&labelColor=20211c)](https://www.npmjs.com/package/omniroute)
+[![npm-i allalaadimisi kuus](https://img.shields.io/npm/dm/omniroute?label=npm%2Fmonth&logo=npm&color=e5ac82&labelColor=20211c)](https://www.npmjs.com/package/omniroute)
+[![Docker Hub](https://img.shields.io/docker/v/cheaperinference/omniroute?label=Docker%20Hub&logo=docker&color=e5ac82&labelColor=20211c)](https://hub.docker.com/r/cheaperinference/omniroute)
+[![Dockeri tõmbamised](https://img.shields.io/endpoint?url=https%3A%2F%2Fraw.githubusercontent.com%2Fcheaper-inference%2FOmniRoute%2FHEAD%2Fdocs%2Fbadges%2Fdocker-pulls.json&color=e5ac82&labelColor=20211c)](https://hub.docker.com/r/cheaperinference/omniroute)
+[![Viimane väljalase](https://img.shields.io/github/v/release/cheaper-inference/OmniRoute?label=latest%20release&logo=github&color=e5ac82&labelColor=20211c)](https://github.com/cheaper-inference/OmniRoute/releases/latest)
+[![Väljalaskevarade allalaadimised](https://img.shields.io/github/downloads/cheaper-inference/OmniRoute/total?style=flat&label=release%20asset%20downloads&logo=github&color=e5ac82&labelColor=20211c)](https://github.com/cheaper-inference/OmniRoute/releases)
+[![Tähed](https://img.shields.io/github/stars/cheaper-inference/OmniRoute?style=flat&logo=github&logoColor=white&label=Stars&color=e5ac82&labelColor=20211c)](https://github.com/cheaper-inference/OmniRoute)
+[![Litsents: MIT](https://img.shields.io/badge/License-MIT-yellow.svg?style=flat-square&color=e5ac82&labelColor=20211c)](../../../LICENSE)
+
+<p align="center">
+  <a href="https://www.npmjs.com/package/omniroute"><img src="../../assets/badges/npm.svg" height="48" alt="Installi OmniRoute npm-iga"/></a>
+  <a href="https://hub.docker.com/r/cheaperinference/omniroute"><img src="../../assets/badges/docker.svg" height="48" alt="Käivita OmniRoute Dockeriga"/></a>
+  <a href="https://github.com/cheaper-inference/OmniRoute/releases/latest"><img src="../../assets/badges/macos.svg" height="48" alt="Laadi OmniRoute alla macOS-i jaoks"/></a>
+  <a href="https://github.com/cheaper-inference/OmniRoute/releases/latest"><img src="../../assets/badges/windows.svg" height="48" alt="Laadi OmniRoute alla Windowsi jaoks"/></a>
+  <a href="https://github.com/cheaper-inference/OmniRoute/releases/latest"><img src="../../assets/badges/linux.svg" height="48" alt="Laadi OmniRoute alla Linuxi jaoks"/></a>
+</p>
+
+<br/>
 
 </div>
 
 <a id="free-tokens"></a>
 <div align="center">
 
-## ~11,7B\* tasuta tokenit kuus kolmandate osapoolte tasuta pakettides
+## ~11,8 miljardit\* tasuta tokenit kuus kolmandate osapoolte tasuta pakettides
+
+<img src="../../diagrams/free-tier-budget.svg" width="100%" alt="OmniRoute'i tasuta pakettide eelarvekaart. ~11,8 miljardit tasuta tokenit kuus, liites kokku kõik kataloogiread, sealhulgas lõppenud pakkumised; ~135 miljonit kuus, kui iga jagatud kvooti arvestada üks kord. Esimesel kuul kuni ~266 miljonit tokenit koos ühekordsete registreerimispreemiatega. Ühe lõpp-punkti taga on 34 avaldatud kvoodiga kogumit ja 369 tasuta juurdepääsuga kataloogirida, kataloog auditeeritud 2026-12-16. Riba näitab, kust tegelik number pärineb, üks segment iga kogumi kohta. Registreerimispreemiad ja tasuta pakkujad, kellel puudub tokenilimiit, on loetletud eraldi ning neid ei liideta kunagi kogusummaga. Kasutatud ja allesjäänud tokenite reaalajas näitamine asub aadressil /dashboard/free-tiers."/>
 
 </div>
 
-> **Kõik siin on tasuta. Tasulist müüri pole.**<br/>
-> ★ [Meeldib? Pane meile GitHubis täht](https://github.com/cheaper-inference/OmniRoute)
-
-Teised kataloogid küsivad jooksva teabe eest 19 USA dollarist aastas kuni 49 USA dollarini eluaegse juurdepääsu eest. Siin on kõik tasuta. <sub>Hinnad kontrollitud 2026-11-18.</sub>
-
-> **Kasuta enda pakkujakontosid.** Need on kolmandate osapoolte tasuta paketid, mitte OmniRoute'i antud tokenid. Registreeru, hanki pakkuja nõutud mandaadid ja ühenda need, mida saad kasutada. Iga pakkuja määrab ise oma piirangud, kättesaadavuse ja tingimused.
->
-> Tasuta pakettide käsitsi kombineerimine tähendab kümneid SDK-sid, kümneid päringupiiranguid ja ebaselget ülevaadet allesjäänud mahust. OmniRoute haldab 296 tasuta juurdepääsuga kataloogirida ja arvutab tegeliku näitaja 26 avaldatud kvoodiga kogumi põhjal, arvestades iga jagatud kogumit üks kord. Kvoodid, mis avanevad alles pärast piirkondlikku isikukontrolli (praegu ModelScope), kuvatakse eraldi: +~7M piirkondliku isikukontrolli järel, kuid neid ei lisata tegelikku näitajasse. Allesjäänud info kuvatakse juhtpaneelil (`/dashboard/free-tiers`).
-
-<img src="./docs/diagrams/free-tier-budget.svg" width="100%" alt="OmniRoute'i tasuta pakettide eelarvekaart. ~11,7B tasuta tokenit kuus, liites kokku iga kataloogirea, sealhulgas lõppenud pakkumised; ~111M kuus, kui iga jagatud kvooti arvestada üks kord. 26 avaldatud kvoodiga kogumit ja 296 tasuta juurdepääsuga kataloogirida ühe lõpp-punkti taga, kataloog auditeeritud 2026-12-04. Riba näitab, kust tegelik näitaja pärineb, üks lõik iga kogumi kohta. Registreerimisboonused ja tasuta pakkujad, kellel puudub tokenipiirang, on loetletud eraldi ning neid ei lisata näitajasse kunagi. Reaalajas kasutatud ja allesjäänud tokenid aadressil /dashboard/free-tiers."/>
-
-<sub>\* Kataloogi iga rea summa, sealhulgas lõppenud pakkumised, nagu tasuta pakettide kataloogid loendavad. Kui iga jagatud kvooti arvestada üks kord, jõuab üks konto pakkuja kohta praegu umbes ~111M tokenini kuus. [Kuidas me loendame →](docs/reference/FREE_TIERS.md#how-we-count)</sub>
-
+> **Kõik siin on tasuta. Reaalajas kataloog küsib ühe GitHubi tähe. Teised kataloogid küsivad reaalajas andmetele juurdepääsu eest 19 USA dollarit aastas kuni 49 USA dollarini eluaegse juurdepääsu eest.**
+> <br/>
+> <br/> **Kasuta oma pakkujakontosid.** Need on kolmandate osapoolte tasuta paketid, mitte OmniRoute'i antav tokenitoetus. Registreeru, hanki pakkujalt nõutud juurdepääsuandmed ja ühenda need, mida saad kasutada. Iga pakkuja määrab ise oma limiidid, saadavuse ja tingimused.
 > Reaalajas lehe `/dashboard/free-tiers` animeeritud kokkuvõte. Kuidas iga näitajat loendatakse: **[docs/reference/FREE_TIERS.md#how-we-count](docs/reference/FREE_TIERS.md#how-we-count)**.
->
-> <sub>Kataloogi viimane audit toimus 2026-12-04. Näitajad muutuvad mõlemas suunas. Pakkuja lõpetab tasuta paketi ja tegelik number väheneb. Lisandub uus pakkuja ja number kasvab. Avaldame selle, mida kataloog arvutab, mitte ülespoole ümardatud parimat võimalikku tulemust.</sub>
+> <br/> <sub>Kataloog viimati auditeeritud 2026-12-16. Arvud muutuvad mõlemas suunas. Pakkuja lõpetab tasuta paketi ja tegelik number väheneb. Lisandub uus pakkuja ja number suureneb. Avaldame selle, mida kataloog arvutab, mitte ülespoole ümardatud parimat võimalikku tulemust.</sub>
+
+<br/>
+
+<a id="languages"></a>
+
+<div align="center">
+  <b>🌐 67 keeles</b>
+  <br/><br/>
+  <a href="README.md"><img src="../../assets/flags/us.svg" width="30" alt="Inglise (en)" title="Inglise (en)"></a>
+  <a href="../pt-BR/README.md"><img src="../../assets/flags/br.svg" width="30" alt="Portugali — Brasiilia (pt-BR)" title="Portugali — Brasiilia (pt-BR)"></a>
+  <a href="../pt/README.md"><img src="../../assets/flags/pt.svg" width="30" alt="Portugali (pt)" title="Portugali (pt)"></a>
+  <a href="../es/README.md"><img src="../../assets/flags/es.svg" width="30" alt="Hispaania (es)" title="Hispaania (es)"></a>
+  <a href="../fr/README.md"><img src="../../assets/flags/fr.svg" width="30" alt="Prantsuse (fr)" title="Prantsuse (fr)"></a>
+  <a href="../it/README.md"><img src="../../assets/flags/it.svg" width="30" alt="Itaalia (it)" title="Itaalia (it)"></a>
+  <a href="../de/README.md"><img src="../../assets/flags/de.svg" width="30" alt="Saksa (de)" title="Saksa (de)"></a>
+  <a href="../nl/README.md"><img src="../../assets/flags/nl.svg" width="30" alt="Hollandi (nl)" title="Hollandi (nl)"></a>
+  <a href="../ru/README.md"><img src="../../assets/flags/ru.svg" width="30" alt="Vene (ru)" title="Vene (ru)"></a>
+  <a href="../uk-UA/README.md"><img src="../../assets/flags/ua.svg" width="30" alt="Ukraina (uk-UA)" title="Ukraina (uk-UA)"></a>
+  <a href="../pl/README.md"><img src="../../assets/flags/pl.svg" width="30" alt="Poola (pl)" title="Poola (pl)"></a>
+  <a href="../cs/README.md"><img src="../../assets/flags/cz.svg" width="30" alt="Tšehhi (cs)" title="Tšehhi (cs)"></a>
+  <a href="../sk/README.md"><img src="../../assets/flags/sk.svg" width="30" alt="Slovaki (sk)" title="Slovaki (sk)"></a>
+  <a href="../ro/README.md"><img src="../../assets/flags/ro.svg" width="30" alt="Rumeenia (ro)" title="Rumeenia (ro)"></a>
+  <a href="../hu/README.md"><img src="../../assets/flags/hu.svg" width="30" alt="Ungari (hu)" title="Ungari (hu)"></a>
+  <a href="../bg/README.md"><img src="../../assets/flags/bg.svg" width="30" alt="Bulgaaria (bg)" title="Bulgaaria (bg)"></a>
+  <a href="../da/README.md"><img src="../../assets/flags/dk.svg" width="30" alt="Taani (da)" title="Taani (da)"></a>
+  <a href="../fi/README.md"><img src="../../assets/flags/fi.svg" width="30" alt="Soome (fi)" title="Soome (fi)"></a>
+  <a href="../no/README.md"><img src="../../assets/flags/no.svg" width="30" alt="Norra (no)" title="Norra (no)"></a>
+  <a href="../sv/README.md"><img src="../../assets/flags/se.svg" width="30" alt="Rootsi (sv)" title="Rootsi (sv)"></a>
+  <a href="../zh-CN/README.md"><img src="../../assets/flags/cn.svg" width="30" alt="Hiina — lihtsustatud (zh-CN)" title="Hiina — lihtsustatud (zh-CN)"></a>
+  <a href="../zh-TW/README.md"><img src="../../assets/flags/tw.svg" width="30" alt="Hiina — traditsiooniline (zh-TW)" title="Hiina — traditsiooniline (zh-TW)"></a>
+  <a href="../ja/README.md"><img src="../../assets/flags/jp.svg" width="30" alt="Jaapani (ja)" title="Jaapani (ja)"></a>
+  <a href="../ko/README.md"><img src="../../assets/flags/kr.svg" width="30" alt="Korea (ko)" title="Korea (ko)"></a>
+  <a href="../th/README.md"><img src="../../assets/flags/th.svg" width="30" alt="Tai (th)" title="Tai (th)"></a>
+  <a href="../vi/README.md"><img src="../../assets/flags/vn.svg" width="30" alt="Vietnami (vi)" title="Vietnami (vi)"></a>
+  <a href="../id/README.md"><img src="../../assets/flags/id.svg" width="30" alt="Indoneesia (id)" title="Indoneesia (id)"></a>
+  <a href="../ms/README.md"><img src="../../assets/flags/my.svg" width="30" alt="Malai (ms)" title="Malai (ms)"></a>
+  <a href="../phi/README.md"><img src="../../assets/flags/ph.svg" width="30" alt="Filipiini (phi)" title="Filipiini (phi)"></a>
+  <a href="../hi/README.md"><img src="../../assets/flags/in.svg" width="30" alt="Hindi (hi)" title="Hindi (hi)"></a>
+  <a href="../gu/README.md"><img src="../../assets/flags/in.svg" width="30" alt="Gudžarati (gu)" title="Gudžarati (gu)"></a>
+  <a href="../mr/README.md"><img src="../../assets/flags/in.svg" width="30" alt="Marathi (mr)" title="Marathi (mr)"></a>
+  <a href="../ta/README.md"><img src="../../assets/flags/in.svg" width="30" alt="Tamili (ta)" title="Tamili (ta)"></a>
+  <a href="../te/README.md"><img src="../../assets/flags/in.svg" width="30" alt="Telugu (te)" title="Telugu (te)"></a>
+  <a href="../bn/README.md"><img src="../../assets/flags/bd.svg" width="30" alt="Bengali (bn)" title="Bengali (bn)"></a>
+  <a href="../ur/README.md"><img src="../../assets/flags/pk.svg" width="30" alt="Urdu (ur)" title="Urdu (ur)"></a>
+  <a href="../fa/README.md"><img src="../../assets/flags/ir.svg" width="30" alt="Pärsia (fa)" title="Pärsia (fa)"></a>
+  <a href="../ar/README.md"><img src="../../assets/flags/sa.svg" width="30" alt="Araabia (ar)" title="Araabia (ar)"></a>
+  <a href="../he/README.md"><img src="../../assets/flags/il.svg" width="30" alt="Heebrea (he)" title="Heebrea (he)"></a>
+  <a href="../tr/README.md"><img src="../../assets/flags/tr.svg" width="30" alt="Türgi (tr)" title="Türgi (tr)"></a>
+  <a href="../az/README.md"><img src="../../assets/flags/az.svg" width="30" alt="Aserbaidžaani (az)" title="Aserbaidžaani (az)"></a>
+  <a href="../sw/README.md"><img src="../../assets/flags/tz.svg" width="30" alt="Suahiili (sw)" title="Suahiili (sw)"></a>
+  <a href="../el/README.md"><img src="../../assets/flags/gr.svg" width="30" alt="Kreeka (el)" title="Kreeka (el)"></a>
+  <a href="../hr/README.md"><img src="../../assets/flags/hr.svg" width="30" alt="Horvaadi (hr)" title="Horvaadi (hr)"></a>
+  <a href="../sr/README.md"><img src="../../assets/flags/rs.svg" width="30" alt="Serbia (sr)" title="Serbia (sr)"></a>
+  <a href="../lt/README.md"><img src="../../assets/flags/lt.svg" width="30" alt="Leedu (lt)" title="Leedu (lt)"></a>
+  <a href="README.md"><img src="../../assets/flags/ee.svg" width="30" alt="Eesti (et)" title="Eesti (et)"></a>
+  <a href="../lv/README.md"><img src="../../assets/flags/lv.svg" width="30" alt="Läti (lv)" title="Läti (lv)"></a>
+  <a href="../sl/README.md"><img src="../../assets/flags/si.svg" width="30" alt="Sloveeni (sl)" title="Sloveeni (sl)"></a>
+  <a href="../mt/README.md"><img src="../../assets/flags/mt.svg" width="30" alt="Malta (mt)" title="Malta (mt)"></a>
+  <a href="../ga/README.md"><img src="../../assets/flags/ie.svg" width="30" alt="Iiri (ga)" title="Iiri (ga)"></a>
+  <a href="../kn/README.md"><img src="../../assets/flags/in.svg" width="30" alt="Kannada (kn)" title="Kannada (kn)"></a>
+  <a href="../ml/README.md"><img src="../../assets/flags/in.svg" width="30" alt="Malajalami (ml)" title="Malajalami (ml)"></a>
+  <a href="../or/README.md"><img src="../../assets/flags/in.svg" width="30" alt="Odiia (or)" title="Odiia (or)"></a>
+  <a href="../pa/README.md"><img src="../../assets/flags/in.svg" width="30" alt="Pandžabi (pa)" title="Pandžabi (pa)"></a>
+  <a href="../ne/README.md"><img src="../../assets/flags/np.svg" width="30" alt="Nepali (ne)" title="Nepali (ne)"></a>
+  <a href="../si/README.md"><img src="../../assets/flags/lk.svg" width="30" alt="Singali (si)" title="Singali (si)"></a>
+  <a href="../my/README.md"><img src="../../assets/flags/mm.svg" width="30" alt="Birma (my)" title="Birma (my)"></a>
+  <a href="../km/README.md"><img src="../../assets/flags/kh.svg" width="30" alt="Khmeeri (km)" title="Khmeeri (km)"></a>
+  <a href="../ha/README.md"><img src="../../assets/flags/ng.svg" width="30" alt="Hausa (ha)" title="Hausa (ha)"></a>
+  <a href="../yo/README.md"><img src="../../assets/flags/ng.svg" width="30" alt="Joruba (yo)" title="Joruba (yo)"></a>
+  <a href="../ig/README.md"><img src="../../assets/flags/ng.svg" width="30" alt="Igbo (ig)" title="Igbo (ig)"></a>
+  <a href="../am/README.md"><img src="../../assets/flags/et.svg" width="30" alt="Amhara (am)" title="Amhara (am)"></a>
+  <a href="../uz/README.md"><img src="../../assets/flags/uz.svg" width="30" alt="Usbeki (uz)" title="Usbeki (uz)"></a>
+  <a href="../ka/README.md"><img src="../../assets/flags/ge.svg" width="30" alt="Gruusia (ka)" title="Gruusia (ka)"></a>
+  <a href="../hy/README.md"><img src="../../assets/flags/am.svg" width="30" alt="Armeenia (hy)" title="Armeenia (hy)"></a>
+  <a href="../bs/README.md"><img src="../../assets/flags/ba.svg" width="30" alt="Bosnia (bs)" title="Bosnia (bs)"></a>
+</div>
 
 <br/>
 
 <div align="center">
+
+<a id="join-the-community"></a>
 
 ### Liitu kogukonnaga
 
@@ -78,41 +175,64 @@ Teised kataloogid küsivad jooksva teabe eest 19 USA dollarist aastas kuni 49 US
 
 <br/>
 
+<a id="the-gateway-keeps-growing"></a>
+
 ## Gateway kasvab pidevalt
 
-<img src="./docs/diagrams/readme-lts-rail.svg" width="100%" alt="OmniRoute'i väljalaske rööbas. Ettevalmistusaken: v3.8.50 kuni v3.8.53 (register, dekomponeerimine, peata režiim) ja v3.8.54 (väljalaske taristu, viimane ettevalmistusväljalase). Valideerimisaken, parandused, dokumentatsioon, tõlked ja pakkujate uuendused ainult: v3.8.55 iseloomustustestid ja piirid, v3.8.56 kanaarväljalase ja jõudluse baasnäitaja, v3.8.57 turbe- ja vastavuskontroll, v3.8.58 3.9.0 väljalõike kuivkäivitus, v3.8.59 lõplik külmutamine ja GO/NO-GO. Seejärel v3.9.0 LTS: stabiilne/v3 haru, kus v4 avaneb harus develop. Väljalaset v3.8.60 ei ole."/>
+<img src="../../diagrams/readme-lts-rail.svg" width="100%" alt="OmniRoute'i väljalaske teekond. Ettevalmistusaken: v3.8.50 kuni v3.8.53 (register, dekompositsioon, peata režiim) ja v3.8.54 (väljalaske taristu, viimane ettevalmistusväljalase). Valideerimisaken, esmalt parandused, samal ajal jätkuvad täiustused: v3.8.55 iseloomustustestid ja piirid, v3.8.56 kanaari- ja jõudluse baasnäitaja, v3.8.57 turbe- ja vastavuskontroll, v3.8.58 versiooni 3.9.0 väljalaske kuivkäivitus, v3.8.59 lõplik külmutamine ja GO/NO-GO. Seejärel v3.9.0 LTS: stable/v3-liin, kus v4 avaneb harus develop. Väljalaset v3.8.60 ei ole."/>
 
-<table>
-  <tr>
-    <td align="center" width="25%"><b>412</b><br/><sub>pakkujat</sub></td>
-    <td align="center" width="25%"><b>1,614</b><br/><sub>unikaalset vestlusmudeli ID-d</sub></td>
-    <td align="center" width="25%"><b>130+</b><br/><sub>pakkujat, kellel on märgitud tasuta pakkumine</sub></td>
-    <td align="center" width="25%"><b>22</b><br/><sub>avalikku marsruutimisstrateegiat</sub></td>
-  </tr>
-  <tr>
-    <td colspan="4" align="center"><sub>Vestluste arvud mõõdetud versioonis v3.8.55 (5. detsember 2026): 1,614 ID-d 3,335 pakkuja/mudeli paari kohta. Tasuta pakkumise märgis järgib allolevat kataloogi auditit.</sub></td>
-  </tr>
-</table>
+<p align="center"><b><a href="../../../ROADMAP.md">Teekaart</a></b> · <a href="../../ops/RELEASE_STRATEGY.md">Väljalaskestrateegia</a> · <a href="../../ops/LTS_GO_NO_GO.md">LTS GO/NO-GO kontroll-loend</a> · <a href="SECURITY.md#lts-support-window-v39x">LTS-i tugiperiood</a></p>
 
-Pakkujate ja mudelite koguarvud versioonide v3.8.55 kuni v3.8.59 kohta mõõdetakse iga väljalaske tegemisel. Eesmärke ei ole.
+<br/>
 
-<p align="center"><b><a href="ROADMAP.md">Teekaart</a></b> · <a href="docs/ops/RELEASE_STRATEGY.md">Väljalaskestrateegia</a> · <a href="docs/ops/LTS_GO_NO_GO.md">LTS GO/NO-GO kontroll-loend</a> · <a href="SECURITY.md#lts-support-window-v39x">LTS-i tugiperiood</a></p>
+<a id="first-run"></a>
+
+<a id="install-connect-a-provider-then-route-through-one-endpoint"></a>
+
+## Installige, ühendage teenusepakkuja ja suunake seejärel kõik ühe lõpp-punkti kaudu
+
+<img src="../../diagrams/works-zero-config.svg" width="100%" alt="Neli sammu OmniRoute'i kasutamiseks. Installige käsuga npm install -g omniroute, käivitage omniroute, ühendage teenusepakkuja ja looge juhtpaneelil API-võti, seejärel kutsuge http://localhost:20128/v1 mudeliga auto."/>
+
+```bash
+# Pärast teenusepakkuja ühendamist looge oma OmniRoute'i võti jaotises Dashboard → API Keys:
+curl http://localhost:20128/v1/chat/completions \
+  -H "Authorization: Bearer YOUR_OMNIROUTE_KEY" \
+  -H "Content-Type: application/json" \
+  -d '{"model":"auto","messages":[{"role":"user","content":"Hello!"}]}'
+```
+
+<sub>`auto` vajab sobivat marsruuti. Värskel paigaldusel ei pruugi olla ühtegi sobivat võtmeta sihtmärki ning võtmeta teenusepakkuja võib kolmandate osapoolte kliendid tagasi lükata. Vaikimisi jäetakse automaatsest marsruutimisest välja teenusepakkujad, mille märge on `tos: avoid`, sealhulgas Kiro; konto ühendamine seda seadistust ei muuda. Enne teenusepakkuja valimist lugege [tasuta pakettide juhendit](docs/getting-started/FREE-TIERS-GUIDE.md).</sub>
+
+<sub>Kiirkäivitus­skriptide kopeerimine ja kleepimine **Pythonile, Node.js-ile, PHP-le ja cURL-ile**: [`examples/quickstart/`](../../../examples/quickstart/). Samm-sammuline versioon: [kiirkäivitus](#quick-start).</sub>
+
+<br/>
+
+<br/>
+
+<a id="the-promise"></a>
+
+# Lubadus
+
+<img src="../../diagrams/promise-pillars.svg" width="100%" alt="The Promise — üks lõpp-punkt ja 541 pakkujat. Automaatne varulahendus jätkab marsruutimist, kuni saadaval on veel üks terve sihtkoht. Kuus sammast: vastupidav varulahendus 541 pakkuja vahel · sobilike töökoormuste korral kuni 95% tokenite kokkuhoidu · alustamiseks $0: 140+ pakkujat tasuta pakkumisega ja 59 korduva võtmeta tasuta pakkujat · 39 CLI/agent-integratsiooni ühe konfiguratsiooni kaudu · OpenAI, Claude, Gemini ja Responses API ühilduvus aadressil /v1 · tootmiskeskkonna juhtelemendid, sealhulgas kaitselülitid, TLS-i vargsiühendus, 129 tööriistaga MCP, A2A, mälu, piirangud, evalid ja üle 65 000 staatilise testi deklaratsiooni enam kui 9500 jälgitavas testifailis."/>
+
+<br/>
+<br/>
+
+<a id="why-omniroute"></a>
+
+# Miks OmniRoute?
+
+<img src="../../diagrams/why-pain-fix.svg" width="100%" alt="Miks OmniRoute — lõpetage 10 juhtpaneeli, aegunud API-võtmete ja ootamatute arvete vahel laveerimine. Kümme igapäevast probleemi ja lahendust: kasutamata aeguv kvoot → tellimuste maksimaalne ärakasutamine; kodeerimise ajal saabuv kiiruspiirang → 4-astmeline automaatne varumarsruutimine (tellimus → API → odav → tasuta); tööriistade väljundid kulutavad tokeneid → RTK + Cavemani tihendus (15–95%); kallid API-d → kulupõhine marsruutimine, mis proovib esmalt väiksema sisendtokeni hinnaga võimalusi; igal tööriistal on oma seadistus → üks lõpp-punkt, üks juhtpaneel; AI on blokeeritud → 3-tasemeline puhverserver + TLS-i varjamine; aegunud võtmed → 3-kihiline vastupidavus (kaitselülitid, võtmete jahutusaeg, mudeli blokeerimine); meeskond jagab ühte tellimust → õiglase jaotusega kvootidega võtmekogumid; viibad liiguvad kellegi teise pilve kaudu → kohalik esmajärjekorras töötlus AES-256-GCM-iga krüptitud võtmetega; kulude nähtavus puudub → reaalajas analüüs (kasutus, kvoot, kokkuhoid, p95-latentsus)."/>
+
+<div align="center">
+
+<img src="../../diagrams/tier-cascade.svg" width="100%" alt="OmniRoute'i päringuvoog: teie IDE või CLI (Claude Code, Cursor, Cline…) kutsub ühte kohalikku lõpp-punkti (http://localhost:20128/v1); OmniRoute'i nutikas ruuter (RTK + Cavemani tihendus, 22 marsruutimisstrateegiat, kaitselülitid, TLS-i varjamine, MCP, A2A, kaitsemeetmed) saab liikuda läbi 4 teenusepakkuja taseme seni, kuni saadaval on sobiv terve sihtmärk — 1. tase: tellimus, 2. tase: API-võti, 3. tase: odav ja 4. tase: tasuta."/>
+
+</div>
 
 <br/>
 
 ## Saadaval
-
-<div align="center">
-
-[![npm versioon](https://img.shields.io/npm/v/omniroute?logo=npm&color=e5ac82&labelColor=20211c)](https://www.npmjs.com/package/omniroute)
-[![npm-i allalaadimisi kuus](https://img.shields.io/npm/dm/omniroute?label=npm%2Fmonth&logo=npm&color=e5ac82&labelColor=20211c)](https://www.npmjs.com/package/omniroute)
-[![Viimane väljalase](https://img.shields.io/github/v/release/cheaper-inference/OmniRoute?label=latest%20release&logo=github&color=e5ac82&labelColor=20211c)](https://github.com/cheaper-inference/OmniRoute/releases/latest)
-[![Docker Hub](https://img.shields.io/docker/v/cheaperinference/omniroute?label=Docker%20Hub&logo=docker&color=e5ac82&labelColor=20211c)](https://hub.docker.com/r/cheaperinference/omniroute)
-[![Dockeri tõmbamised](https://img.shields.io/endpoint?url=https%3A%2F%2Fraw.githubusercontent.com%2Fcheaper-inference%2FOmniRoute%2FHEAD%2Fdocs%2Fbadges%2Fdocker-pulls.json&color=e5ac82&labelColor=20211c)](https://hub.docker.com/r/cheaperinference/omniroute)
-[![Väljalaskevarade allalaadimised](https://img.shields.io/github/downloads/cheaper-inference/OmniRoute/total?style=flat&label=release%20asset%20downloads&logo=github&color=e5ac82&labelColor=20211c)](https://github.com/cheaper-inference/OmniRoute/releases)
-[![Litsents: MIT](https://img.shields.io/badge/License-MIT-yellow.svg?style=flat-square&color=e5ac82&labelColor=20211c)](LICENSE)
-
-</div>
 
 README iga jaotis on rühmitatud selle järgi, mida soovite teha.
 
@@ -131,202 +251,9 @@ README iga jaotis on rühmitatud selle järgi, mida soovite teha.
 | **Tugi ja toetajad**              | [Toeta OmniRoute'i](#support-omniroute) · [Sponsorid](#sponsors) · [Avatud lähtekoodi sõbrad](#supported-by-our-open-source-friends) · [Litsents](#license)                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                   |
 | **Tänuavaldused**                 | [Ülevaade](#acknowledgments) · [Päritolu ja lüüs](#lineage--gateway) · [Tihendusmootorid](#context--token-compression--engines) · [Kompaktvormingud ja kooditeadlikud tööriistad](#compact-formats-token-research--code-aware-tooling) · [Mälu ja RAG](#memory--rag) · [Liikluse kontroll ja MITM](#traffic-inspection-mitm--transparent-proxy) · [Mudeliandmed, jälgitavus ja kasutajaliides](#model-data-observability--ui) · [Turve](#security) · [Täiendavad tööriistad](#complementary-tools)                                                                                                                                                                                                                                                                                                                                                                                                                                                                            |
 
-<a id="languages"></a>
-
-<div align="center">
-  <b>🌐 67 keeles</b>
-  <br/><br/>
-  <a href="README.md"><img src="docs/assets/flags/us.svg" width="30" alt="Inglise (en)" title="Inglise (en)"></a>
-  <a href="docs/i18n/pt-BR/README.md"><img src="docs/assets/flags/br.svg" width="30" alt="Portugali — Brasiilia (pt-BR)" title="Portugali — Brasiilia (pt-BR)"></a>
-  <a href="docs/i18n/pt/README.md"><img src="docs/assets/flags/pt.svg" width="30" alt="Portugali (pt)" title="Portugali (pt)"></a>
-  <a href="docs/i18n/es/README.md"><img src="docs/assets/flags/es.svg" width="30" alt="Hispaania (es)" title="Hispaania (es)"></a>
-  <a href="docs/i18n/fr/README.md"><img src="docs/assets/flags/fr.svg" width="30" alt="Prantsuse (fr)" title="Prantsuse (fr)"></a>
-  <a href="docs/i18n/it/README.md"><img src="docs/assets/flags/it.svg" width="30" alt="Itaalia (it)" title="Itaalia (it)"></a>
-  <a href="docs/i18n/de/README.md"><img src="docs/assets/flags/de.svg" width="30" alt="Saksa (de)" title="Saksa (de)"></a>
-  <a href="docs/i18n/nl/README.md"><img src="docs/assets/flags/nl.svg" width="30" alt="Hollandi (nl)" title="Hollandi (nl)"></a>
-  <a href="docs/i18n/ru/README.md"><img src="docs/assets/flags/ru.svg" width="30" alt="Vene (ru)" title="Vene (ru)"></a>
-  <a href="docs/i18n/uk-UA/README.md"><img src="docs/assets/flags/ua.svg" width="30" alt="Ukraina (uk-UA)" title="Ukraina (uk-UA)"></a>
-  <a href="docs/i18n/pl/README.md"><img src="docs/assets/flags/pl.svg" width="30" alt="Poola (pl)" title="Poola (pl)"></a>
-  <a href="docs/i18n/cs/README.md"><img src="docs/assets/flags/cz.svg" width="30" alt="Tšehhi (cs)" title="Tšehhi (cs)"></a>
-  <a href="docs/i18n/sk/README.md"><img src="docs/assets/flags/sk.svg" width="30" alt="Slovaki (sk)" title="Slovaki (sk)"></a>
-  <a href="docs/i18n/ro/README.md"><img src="docs/assets/flags/ro.svg" width="30" alt="Rumeenia (ro)" title="Rumeenia (ro)"></a>
-  <a href="docs/i18n/hu/README.md"><img src="docs/assets/flags/hu.svg" width="30" alt="Ungari (hu)" title="Ungari (hu)"></a>
-  <a href="docs/i18n/bg/README.md"><img src="docs/assets/flags/bg.svg" width="30" alt="Bulgaaria (bg)" title="Bulgaaria (bg)"></a>
-  <a href="docs/i18n/da/README.md"><img src="docs/assets/flags/dk.svg" width="30" alt="Taani (da)" title="Taani (da)"></a>
-  <a href="docs/i18n/fi/README.md"><img src="docs/assets/flags/fi.svg" width="30" alt="Soome (fi)" title="Soome (fi)"></a>
-  <a href="docs/i18n/no/README.md"><img src="docs/assets/flags/no.svg" width="30" alt="Norra (no)" title="Norra (no)"></a>
-  <a href="docs/i18n/sv/README.md"><img src="docs/assets/flags/se.svg" width="30" alt="Rootsi (sv)" title="Rootsi (sv)"></a>
-  <a href="docs/i18n/zh-CN/README.md"><img src="docs/assets/flags/cn.svg" width="30" alt="Hiina — lihtsustatud (zh-CN)" title="Hiina — lihtsustatud (zh-CN)"></a>
-  <a href="docs/i18n/zh-TW/README.md"><img src="docs/assets/flags/tw.svg" width="30" alt="Hiina — traditsiooniline (zh-TW)" title="Hiina — traditsiooniline (zh-TW)"></a>
-  <a href="docs/i18n/ja/README.md"><img src="docs/assets/flags/jp.svg" width="30" alt="Jaapani (ja)" title="Jaapani (ja)"></a>
-  <a href="docs/i18n/ko/README.md"><img src="docs/assets/flags/kr.svg" width="30" alt="Korea (ko)" title="Korea (ko)"></a>
-  <a href="docs/i18n/th/README.md"><img src="docs/assets/flags/th.svg" width="30" alt="Tai (th)" title="Tai (th)"></a>
-  <a href="docs/i18n/vi/README.md"><img src="docs/assets/flags/vn.svg" width="30" alt="Vietnami (vi)" title="Vietnami (vi)"></a>
-  <a href="docs/i18n/id/README.md"><img src="docs/assets/flags/id.svg" width="30" alt="Indoneesia (id)" title="Indoneesia (id)"></a>
-  <a href="docs/i18n/ms/README.md"><img src="docs/assets/flags/my.svg" width="30" alt="Malai (ms)" title="Malai (ms)"></a>
-  <a href="docs/i18n/phi/README.md"><img src="docs/assets/flags/ph.svg" width="30" alt="Filipiini (phi)" title="Filipiini (phi)"></a>
-  <a href="docs/i18n/hi/README.md"><img src="docs/assets/flags/in.svg" width="30" alt="Hindi (hi)" title="Hindi (hi)"></a>
-  <a href="docs/i18n/gu/README.md"><img src="docs/assets/flags/in.svg" width="30" alt="Gudžarati (gu)" title="Gudžarati (gu)"></a>
-  <a href="docs/i18n/mr/README.md"><img src="docs/assets/flags/in.svg" width="30" alt="Marathi (mr)" title="Marathi (mr)"></a>
-  <a href="docs/i18n/ta/README.md"><img src="docs/assets/flags/in.svg" width="30" alt="Tamili (ta)" title="Tamili (ta)"></a>
-  <a href="docs/i18n/te/README.md"><img src="docs/assets/flags/in.svg" width="30" alt="Telugu (te)" title="Telugu (te)"></a>
-  <a href="docs/i18n/bn/README.md"><img src="docs/assets/flags/bd.svg" width="30" alt="Bengali (bn)" title="Bengali (bn)"></a>
-  <a href="docs/i18n/ur/README.md"><img src="docs/assets/flags/pk.svg" width="30" alt="Urdu (ur)" title="Urdu (ur)"></a>
-  <a href="docs/i18n/fa/README.md"><img src="docs/assets/flags/ir.svg" width="30" alt="Pärsia (fa)" title="Pärsia (fa)"></a>
-  <a href="docs/i18n/ar/README.md"><img src="docs/assets/flags/sa.svg" width="30" alt="Araabia (ar)" title="Araabia (ar)"></a>
-  <a href="docs/i18n/he/README.md"><img src="docs/assets/flags/il.svg" width="30" alt="Heebrea (he)" title="Heebrea (he)"></a>
-  <a href="docs/i18n/tr/README.md"><img src="docs/assets/flags/tr.svg" width="30" alt="Türgi (tr)" title="Türgi (tr)"></a>
-  <a href="docs/i18n/az/README.md"><img src="docs/assets/flags/az.svg" width="30" alt="Aserbaidžaani (az)" title="Aserbaidžaani (az)"></a>
-  <a href="docs/i18n/sw/README.md"><img src="docs/assets/flags/tz.svg" width="30" alt="Suahiili (sw)" title="Suahiili (sw)"></a>
-  <a href="docs/i18n/el/README.md"><img src="docs/assets/flags/gr.svg" width="30" alt="Kreeka (el)" title="Kreeka (el)"></a>
-  <a href="docs/i18n/hr/README.md"><img src="docs/assets/flags/hr.svg" width="30" alt="Horvaadi (hr)" title="Horvaadi (hr)"></a>
-  <a href="docs/i18n/sr/README.md"><img src="docs/assets/flags/rs.svg" width="30" alt="Serbia (sr)" title="Serbia (sr)"></a>
-  <a href="docs/i18n/lt/README.md"><img src="docs/assets/flags/lt.svg" width="30" alt="Leedu (lt)" title="Leedu (lt)"></a>
-  <a href="docs/i18n/et/README.md"><img src="docs/assets/flags/ee.svg" width="30" alt="Eesti (et)" title="Eesti (et)"></a>
-  <a href="docs/i18n/lv/README.md"><img src="docs/assets/flags/lv.svg" width="30" alt="Läti (lv)" title="Läti (lv)"></a>
-  <a href="docs/i18n/sl/README.md"><img src="docs/assets/flags/si.svg" width="30" alt="Sloveeni (sl)" title="Sloveeni (sl)"></a>
-  <a href="docs/i18n/mt/README.md"><img src="docs/assets/flags/mt.svg" width="30" alt="Malta (mt)" title="Malta (mt)"></a>
-  <a href="docs/i18n/ga/README.md"><img src="docs/assets/flags/ie.svg" width="30" alt="Iiri (ga)" title="Iiri (ga)"></a>
-  <a href="docs/i18n/kn/README.md"><img src="docs/assets/flags/in.svg" width="30" alt="Kannada (kn)" title="Kannada (kn)"></a>
-  <a href="docs/i18n/ml/README.md"><img src="docs/assets/flags/in.svg" width="30" alt="Malajalami (ml)" title="Malajalami (ml)"></a>
-  <a href="docs/i18n/or/README.md"><img src="docs/assets/flags/in.svg" width="30" alt="Odiia (or)" title="Odiia (or)"></a>
-  <a href="docs/i18n/pa/README.md"><img src="docs/assets/flags/in.svg" width="30" alt="Pandžabi (pa)" title="Pandžabi (pa)"></a>
-  <a href="docs/i18n/ne/README.md"><img src="docs/assets/flags/np.svg" width="30" alt="Nepali (ne)" title="Nepali (ne)"></a>
-  <a href="docs/i18n/si/README.md"><img src="docs/assets/flags/lk.svg" width="30" alt="Singali (si)" title="Singali (si)"></a>
-  <a href="docs/i18n/my/README.md"><img src="docs/assets/flags/mm.svg" width="30" alt="Birma (my)" title="Birma (my)"></a>
-  <a href="docs/i18n/km/README.md"><img src="docs/assets/flags/kh.svg" width="30" alt="Khmeeri (km)" title="Khmeeri (km)"></a>
-  <a href="docs/i18n/ha/README.md"><img src="docs/assets/flags/ng.svg" width="30" alt="Hausa (ha)" title="Hausa (ha)"></a>
-  <a href="docs/i18n/yo/README.md"><img src="docs/assets/flags/ng.svg" width="30" alt="Joruba (yo)" title="Joruba (yo)"></a>
-  <a href="docs/i18n/ig/README.md"><img src="docs/assets/flags/ng.svg" width="30" alt="Igbo (ig)" title="Igbo (ig)"></a>
-  <a href="docs/i18n/am/README.md"><img src="docs/assets/flags/et.svg" width="30" alt="Amhara (am)" title="Amhara (am)"></a>
-  <a href="docs/i18n/uz/README.md"><img src="docs/assets/flags/uz.svg" width="30" alt="Usbeki (uz)" title="Usbeki (uz)"></a>
-  <a href="docs/i18n/ka/README.md"><img src="docs/assets/flags/ge.svg" width="30" alt="Gruusia (ka)" title="Gruusia (ka)"></a>
-  <a href="docs/i18n/hy/README.md"><img src="docs/assets/flags/am.svg" width="30" alt="Armeenia (hy)" title="Armeenia (hy)"></a>
-  <a href="docs/i18n/bs/README.md"><img src="docs/assets/flags/ba.svg" width="30" alt="Bosnia (bs)" title="Bosnia (bs)"></a>
-</div>
-
-<br/>
 <br/>
 
-<a id="first-run"></a>
-
-## Installige, ühendage teenusepakkuja ja suunake seejärel kõik ühe lõpp-punkti kaudu
-
-<img src="./docs/diagrams/works-zero-config.svg" width="100%" alt="Neli sammu OmniRoute'i kasutamiseks. Installige käsuga npm install -g omniroute, käivitage omniroute, ühendage teenusepakkuja ja looge juhtpaneelil API-võti, seejärel kutsuge http://localhost:20128/v1 mudeliga auto."/>
-
-```bash
-# Pärast teenusepakkuja ühendamist looge oma OmniRoute'i võti jaotises Dashboard → API Keys:
-curl http://localhost:20128/v1/chat/completions \
-  -H "Authorization: Bearer YOUR_OMNIROUTE_KEY" \
-  -H "Content-Type: application/json" \
-  -d '{"model":"auto","messages":[{"role":"user","content":"Hello!"}]}'
-```
-
-<sub>`auto` vajab sobivat marsruuti. Värskel paigaldusel ei pruugi olla ühtegi sobivat võtmeta sihtmärki ning võtmeta teenusepakkuja võib kolmandate osapoolte kliendid tagasi lükata. Vaikimisi jäetakse automaatsest marsruutimisest välja teenusepakkujad, mille märge on `tos: avoid`, sealhulgas Kiro; konto ühendamine seda seadistust ei muuda. Enne teenusepakkuja valimist lugege [tasuta pakettide juhendit](docs/getting-started/FREE-TIERS-GUIDE.md).</sub>
-
-<sub>Kiirkäivitus­skriptide kopeerimine ja kleepimine **Pythonile, Node.js-ile, PHP-le ja cURL-ile**: [`examples/quickstart/`](examples/quickstart/). Samm-sammuline versioon: [kiirkäivitus](#quick-start).</sub>
-
-<br/>
-
-<br/>
-
-# Lubadus
-
-<img src="./docs/diagrams/promise-pillars.svg" width="100%" alt="Lubadus — üks lõpp-punkt ja 412 teenusepakkujat. Automaatne varumarsruutimine hoiab marsruutimise töös seni, kuni saadaval on veel üks terve sihtmärk. Kuus tugisammast: vastupidav varumarsruutimine 412 teenusepakkuja vahel · kuni 95% tokenite kokkuhoidu sobilike töökoormuste korral · alustamiseks 0 dollarit, üle 130 teenusepakkujaga, kes pakuvad tasuta võimalust, ning 40 korduva või võtmeta tasuta teenusepakkujaga · 39 CLI/agendi integratsiooni ühe konfiguratsiooni kaudu · OpenAI, Claude'i, Gemini ja Responses API ühilduvus aadressil /v1 · tootmiskeskkonna juhtfunktsioonid, sealhulgas kaitselülitid, TLS-i varjamine, 110 MCP-tööriista, A2A, mälu, kaitsemeetmed, eval-testid ning üle 65 000 staatilise testideklaratsiooni enam kui 9500 jälgitavas testifailis."/>
-
-<br/>
-<br/>
-
-# Miks OmniRoute?
-
-<img src="./docs/diagrams/why-pain-fix.svg" width="100%" alt="Miks OmniRoute — lõpetage 10 juhtpaneeli, aegunud API-võtmete ja ootamatute arvete vahel laveerimine. Kümme igapäevast probleemi ja lahendust: kasutamata aeguv kvoot → tellimuste maksimaalne ärakasutamine; kodeerimise ajal saabuv kiiruspiirang → 4-astmeline automaatne varumarsruutimine (tellimus → API → odav → tasuta); tööriistade väljundid kulutavad tokeneid → RTK + Cavemani tihendus (15–95%); kallid API-d → kulupõhine marsruutimine, mis proovib esmalt väiksema sisendtokeni hinnaga võimalusi; igal tööriistal on oma seadistus → üks lõpp-punkt, üks juhtpaneel; AI on blokeeritud → 3-tasemeline puhverserver + TLS-i varjamine; aegunud võtmed → 3-kihiline vastupidavus (kaitselülitid, võtmete jahutusaeg, mudeli blokeerimine); meeskond jagab ühte tellimust → õiglase jaotusega kvootidega võtmekogumid; viibad liiguvad kellegi teise pilve kaudu → kohalik esmajärjekorras töötlus AES-256-GCM-iga krüptitud võtmetega; kulude nähtavus puudub → reaalajas analüüs (kasutus, kvoot, kokkuhoid, p95-latentsus)."/>
-
-<div align="center">
-
-<img src="./docs/diagrams/tier-cascade.svg" width="100%" alt="OmniRoute'i päringuvoog: teie IDE või CLI (Claude Code, Cursor, Cline…) kutsub ühte kohalikku lõpp-punkti (http://localhost:20128/v1); OmniRoute'i nutikas ruuter (RTK + Cavemani tihendus, 22 marsruutimisstrateegiat, kaitselülitid, TLS-i varjamine, MCP, A2A, kaitsemeetmed) saab liikuda läbi 4 teenusepakkuja taseme seni, kuni saadaval on sobiv terve sihtmärk — 1. tase: tellimus, 2. tase: API-võti, 3. tase: odav ja 4. tase: tasuta."/>
-
-</div>
-
-<br/>
-
-<div align="center">
-
-## Toetavad meie avatud lähtekoodi sõbrad
-
-</div>
-
-<p align="center">
-  <a href="https://platform.kimi.ai?track_id=track-8197581fdd7d4139a0f562e4a03c3798&aff=omniroute">
-    <img src="public/sponsors/kimi-k3-banner.png" width="100%" alt="Kimi K3 — avatud piiriülene intelligents · 2,8T parameetrit · 1M märgi kontekst"/>
-  </a>
-</p>
-
-> **Soovid liituda avatud lähtekoodi sõbrana?** Need on ettevõtted, kes toetavad avatud lähtekoodi ja aitavad OmniRoute'il edasi liikuda — ning me ütleme avalikult, kuhu iga nende antud token läheb. Võta ühendust: [diegosouza.pw@outlook.com](mailto:diegosouza.pw@outlook.com)
-
-<table>
-  <tr>
-    <td align="center" width="150">
-      <a href="https://platform.kimi.ai?track_id=track-8197581fdd7d4139a0f562e4a03c3798&aff=omniroute">
-        <picture>
-          <source media="(prefers-color-scheme: dark)" srcset="public/providers/kimi-logomark-dark.svg">
-          <img src="public/providers/kimi-logomark-light.svg" width="64" alt="Kimi (Moonshot AI)"/>
-        </picture>
-      </a>
-      <br/><b>Kimi</b><br/><sub>Moonshot AI</sub><br/><br/>
-      <img src="https://img.shields.io/badge/Founding_Friend-1783FF?style=flat-square" alt="asutajast avatud lähtekoodi sõber"/>
-    </td>
-    <td>
-      Täname <b>Kimit (Moonshot AI)</b>, meie asutajast avatud lähtekoodi sõpra, selle projekti toetamise eest! Kimi on avatud kaaludega K2 ja K3 mudeliperede taga olev tehisintellektilabor — <b>Kimi K3</b> pakub 1M märgi suurust kontekstiakent, natiivset visiooni ja tipptasemel koodi genereerimist suletud mudelite hindadega võrreldes murdosa hinnaga ning töötab kohe karbist koos Claude Code'i, Codexi ja kõigi OmniRoute'i teenindatavate kodeerimistööriistadega.
-      <br/><br/>
-      <b>Mida Kimi toetus võimaldab:</b> Kimi API krediit rahastab OmniRoute'i tehisintellekti abil valideeritud väljalaskekonveierit — etappi <i>Kimi K3 toel toimuv ühendamise valideerimine</i>, mis vaatab iga tõmbetaotluse enne väljastamist üle — ning igapäevast funktsioonide arendust. Kimi esmaklassiline tugi on saadaval mõlemal viisil: otse <a href="https://platform.kimi.ai?track_id=track-8197581fdd7d4139a0f562e4a03c3798&aff=omniroute">Kimi API</a> kaudu (<code>kimi-k3</code>) ja <a href="https://www.kimi.ai/code?aff=omniroute">Kimi Code'i kodeerimisplaani</a> kaudu (OAuth ja API-võti). OmniRoute on ühtlasi esimene Brasiilia avatud lähtekoodiga projekt Kimi toetusprogrammis. <a href="https://platform.kimi.ai?track_id=track-8197581fdd7d4139a0f562e4a03c3798&aff=omniroute"><b>Hangi Kimi API-võti 15% lisakrediidiga →</b></a>
-    </td>
-  </tr>
-  <tr>
-    <td align="center" width="150">
-      <a href="https://cheaperinference.com/?utm_source=omniroute">
-        <img src="./public/providers/cli-generic.svg" width="64" alt="Cheaper Inference"/>
-      </a>
-      <br/><b>Cheaper Inference</b><br/><sub>cheaperinference.com</sub><br/><br/>
-      <img src="https://img.shields.io/badge/Open_Source_Friend-31f889?style=flat-square&labelColor=04170d" alt="avatud lähtekoodi sõber"/>
-    </td>
-    <td>
-      Täname <b>Cheaper Inference'i</b>, OmniRoute'i avatud lähtekoodi sõpra, selle projekti toetamise eest! Cheaper Inference on hinnapõhine lüüs, mis müüb edasi 42 tipptasemel mudelit — Claude, GPT-5.x, Gemini, Kimi K3, GLM, DeepSeek, Grok ja MiniMax — ühe OpenAI-ga ühilduva lõpp-punkti kaudu, suunates iga päringu odavaima sobiva teenusepakkuja juurde, ilma et kasutajalt kunagi küsitaks mudeli tootja hinnakirjahinnast kõrgemat tasu.
-      <br/><br/>
-      <b>Esmaklassiline tugi OmniRoute'is:</b> Chat Completions, natiivne <code>/v1/responses</code> lõpp-punkt, visioon, tööriistakutsed ja 3 pildimudelit (<code>grok-imagine</code>, <code>nano-banana-pro</code>, <code>nano-banana-2</code>, juurdepääsetavad kujul <code>cheaperinference/&lt;model&gt;</code>). <a href="https://cheaperinference.com/?utm_source=omniroute"><b>Hangi API-võti →</b></a>
-    </td>
-  </tr>
-</table>
-
-<sub>Lingid, millel on märgend <code>aff=omniroute</code>, on partnerlingid. Need rahastavad projekti sulle lisakuludeta.</sub>
-
-<br/>
-
-<details open>
-<summary><sub><b>🎟️ Sidusettevõtete pakkumised</b> — registreerumisel saadavad tasuta kupongid teenusepakkujatelt, keda me ei sponsoreeri (klõpsa laiendamiseks)</sub></summary>
-
-<sub><i>See jaotis on mõeldud ainult soovitus- ja kupongikoodidele. Sponsorluspartnerlused asuvad ülal jaotises <b>🤝 Toetavad meie avatud lähtekoodi sõbrad</b>. OmniRoute'il ei ole siin loetletud teenusepakkujatega sponsorlus- ega partnerlussuhet — need on avalikud kupongid, mida võib kasutada igaüks.</i></sub>
-
-<table>
-  <tr>
-    <td align="center" width="120">
-      <a href="https://agentrouter.org/register?aff=70LM">
-        <img src="./public/providers/cli-generic.svg" width="32" alt="AgentRouter"/>
-      </a>
-      <br/><sub><b>AgentRouter</b></sub><br/><sub>agentrouter.org</sub>
-    </td>
-    <td>
-      <sub><b><a href="https://agentrouter.org/register?aff=70LM">AgentRouter</a></b> — soovituslink (ametlik sait: <a href="https://agentrouter.org">agentrouter.org</a>) · <b>igapäevane 25-dollariline sisselogimiskrediit</b> ning kutsekoodiga registreerujad saavad veel 50 dollarit (kontrollitud 2026-11-28; tasuta server, oodata võib suuremat latentsust — sobib kõige paremini testimiseks, mitte tootmiskasutuseks). OmniRoute'i esmaklassiline tugi alates versioonist <b>v3.8.50</b>: Chat Completions, Anthropicuga ühilduv juhtmevorming ja OpenAI-ga ühilduv tee. Selle avalikus mudeliloendis on praegu <code>gpt-6.1-sol</code> ja <code>gpt-5.6-sol</code>. <b><a href="https://agentrouter.org/register?aff=70LM">Registreeru →</a></b></sub>
-      <br/><br/>
-      <sub>⚠️ <i>Siduslink — OmniRoute'il ei ole selle teenusepakkujaga sponsorlus- ega partnerlussuhet.</i></sub>
-    </td>
-  </tr>
-</table>
-
-<sub>Kas tead veel mõnda teenusepakkujat, kellel on helde tasuta registreerumiskupong, millest OmniRoute'i kasutajad kasu saavad? Ava probleem ja lisame selle siia.</sub>
-
-</details>
-
-<br/>
+<a id="combos-the-flagship"></a>
 
 ## Kombod: lipulaev
 
@@ -334,6 +261,8 @@ curl http://localhost:20128/v1/chat/completions \
 2. **Salvesta kombo suurema kontrolli jaoks.** Vali nimi, sihtmärkide loend ja strateegia, seejärel kasuta seda nime mudelina. Strateegia määrab, millist sihtmärki esmalt proovida ja kuidas ülejäänuid katsetada.
 
 Kombo suunab päringud automaatselt eri mudelite vahel. Kvoodi ammendumise, pakkuja tõrke või mudeli lukustuse korral proovib see järgmist sobivat ja töökindlat sihtmärki.
+
+<a id="zero-config-just-use-auto"></a>
 
 ### Nullkonfiguratsioon: kasuta lihtsalt `auto`
 
@@ -401,17 +330,19 @@ Kvoodistrateegiad kasutavad reaalajas andmeid seal, kus teenusepakkujad neid esi
 
 16 teguriga hindaja kasutab kvooti, töökindlust, maksumust, latentsust, ülesande sobivust, stabiilsust, taseme prioriteeti, taseme afiinsust, spetsiifilisuse vastet, konteksti afiinsust, vahemälu afiinsust, seansi saadavust, lähtestamisakna afiinsust, ühenduste tihedust, kvaliteeti ja usaldusväärsust. Kaalud varieeruvad profiili järgi. Vahemälu afiinsusel, lähtestamisakna afiinsusel ja usaldusväärsusel on vaikimisi kaal null. [Hindamistegurid](./docs/routing/AUTO-COMBO.md#how-it-works-persisted-auto-combos)
 
-<img src="./docs/diagrams/strategies-grid.svg" width="100%" alt="Animeeritud ruudustik, mis näitab, kuidas kõik 22 avalikku OmniRoute'i kombinatsiooni marsruutimisstrateegiat sihtmärke valivad, järjestavad või aheldavad."/>
+<img src="../../diagrams/strategies-grid.svg" width="100%" alt="Animeeritud ruudustik, mis näitab, kuidas kõik 22 avalikku OmniRoute'i kombinatsiooni marsruutimisstrateegiat sihtmärke valivad, järjestavad või aheldavad."/>
 
 Salvestatud kombinatsioonis `strategy: "auto"` valib `config.routerStrategy` strateegia `rules`, `score`, `cost` (`eco`), `latency` (`fast`), `sla-aware` (`sla`), `lkgp`, `nadir` või `decision`. [Automaatsed ruuteristrateegiad](./docs/routing/AUTO-COMBO.md#auto-router-strategies)
 
-<img src="./docs/diagrams/auto-router-strategies.svg" width="100%" alt="Kaheksa automaatse ruuteri strateegiat koos näidisvalikute ja rühmitatud aliasega. Nadir ja decision kasutavad reegleid varuvariandina, kui nende otsustajad pole saadaval."/>
+<img src="../../diagrams/auto-router-strategies.svg" width="100%" alt="Kaheksa automaatse ruuteri strateegiat koos näidisvalikute ja rühmitatud aliasega. Nadir ja decision kasutavad reegleid varuvariandina, kui nende otsustajad pole saadaval."/>
+
+<a id="resilience-is-built-in-3-independent-layers"></a>
 
 ### Sisseehitatud töökindlus: 3 sõltumatut kihti
 
 Tõrkeid käsitletakse kolmes ulatuses, nii et üks vigane mudel ei vii kontot rivist välja ja üks vigane konto ei vii teenusepakkujat rivist välja.
 
-<img src="./docs/diagrams/resilience-layers.svg" width="100%" alt="OmniRoute'i töökindlus: 3 sõltumatut isetaastuvat kihti, iga tõrke jaoks õige kiht. 1. kiht, teenusepakkuja kaitselüliti (kogu teenusepakkuja): rakendub ainult olekute 408/500/502/503/504 korral, avaneb pärast 8 tõrget OAuth-teenusepakkujate puhul või 12 tõrget API-võtmega teenusepakkujate puhul, lähtestub 60 või 30 sekundi järel olekusse HALF-OPEN, et teha sondipäring, ning taastub laisalt; oleku OPEN ajal suunab kombinatsioon päringud järgmisele teenusepakkujale. 2. kiht, ühenduse ooteaeg (üks võti või konto): algväärtus 5 s OAuthi või 3 s API-võtme puhul, eksponentsiaalne tagasipöördumine koos liigse päringute tulva vastase kaitsega, õnnestumine kustutab tõrkeoleku; ooteajaga võti jäetakse vahele, samal ajal kui sõsarvõtmed jätkavad teenindamist. 3. kiht, mudeli blokeering (üks mudel): mudelipõhised 429-, 404- või juurdepääsu keelamised blokeerivad ainult selle mudeli, mitte kunagi kogu ühendust. Lõplikud olekud (bännitud, aegunud, krediit ammendatud) ootavad operaatori sekkumist; need ei ole ooteajad."/>
+<img src="../../diagrams/resilience-layers.svg" width="100%" alt="OmniRoute'i töökindlus: 3 sõltumatut isetaastuvat kihti, iga tõrke jaoks õige kiht. 1. kiht, teenusepakkuja kaitselüliti (kogu teenusepakkuja): rakendub ainult olekute 408/500/502/503/504 korral, avaneb pärast 8 tõrget OAuth-teenusepakkujate puhul või 12 tõrget API-võtmega teenusepakkujate puhul, lähtestub 60 või 30 sekundi järel olekusse HALF-OPEN, et teha sondipäring, ning taastub laisalt; oleku OPEN ajal suunab kombinatsioon päringud järgmisele teenusepakkujale. 2. kiht, ühenduse ooteaeg (üks võti või konto): algväärtus 5 s OAuthi või 3 s API-võtme puhul, eksponentsiaalne tagasipöördumine koos liigse päringute tulva vastase kaitsega, õnnestumine kustutab tõrkeoleku; ooteajaga võti jäetakse vahele, samal ajal kui sõsarvõtmed jätkavad teenindamist. 3. kiht, mudeli blokeering (üks mudel): mudelipõhised 429-, 404- või juurdepääsu keelamised blokeerivad ainult selle mudeli, mitte kunagi kogu ühendust. Lõplikud olekud (bännitud, aegunud, krediit ammendatud) ootavad operaatori sekkumist; need ei ole ooteajad."/>
 
 #### Kui kogu teenusepakkuja ei tööta
 
@@ -431,16 +362,101 @@ Bännitud, aegunud ja krediidita ühendused on lõplikud olekud, mitte ooteajad:
 
 <br/>
 
+<a id="what-sets-omniroute-apart"></a>
+
 ## Mille poolest OmniRoute erineb
 
-<img src="./docs/diagrams/comparison-table.svg" width="100%" alt="Mille poolest OmniRoute erineb — kuupäevastatud funktsioonide ülevaade võrreldes 9routeri, OpenRouteri, CLIProxyAPI ja LiteLLM-iga 13 võimekuse lõikes. OmniRoute: 412 teenusepakkujat, 130+ tasuta pakkumist pakkuvat teenusepakkujat, 22 marsruutimisstrateegiat, 13 mootoriga tokenite tihendamine, sisseehitatud MCP-server 110 tööriistaga, A2A-agendiprotokoll, püsiv mälu, kaitsemeetmed, pilveagendid, TLS-i sõrmejälje varjamine, Desktop/Termux/PWA ja 67 i18n-i kasutajaliidese lokaati. OmniRoute on MIT-litsentsiga ja ise hostitav. Konkurentide võimalused ja arvud võivad muutuda; vt lingitud metoodikat."/>
+<img src="../../diagrams/comparison-table.svg" width="100%" alt="Mis eristab OmniRoute'i — kuupäevaga funktsioonide ülevaade võrreldes 9routeri, OpenRouteri, CLIProxyAPI ja LiteLLM-iga 13 võimaluse lõikes. OmniRoute: 541 pakkujat, 140+ pakkujat tasuta pakkumisega, 22 marsruutimisstrateegiat, 13 mootoriga tokenite tihendamine, sisseehitatud 129 tööriistaga MCP-server, A2A agendiprotokoll, püsiv mälu, piirangud, pilveagendid, TLS-i sõrmejälje varjamine, Desktop/Termux/PWA ja 67 i18n-i kasutajaliidese lokaat. OmniRoute on MIT-litsentsiga ja ise hostitav. Konkurentide võimalused ja arvud võivad muutuda; vaadake lingitud metoodikat."/>
 
 <sub>📊 Täielik metoodika ja funktsioonide üksikasjad võrreldes 9routeri, OpenRouteri, CLIProxyAPI ja LiteLLM-iga → [`docs/comparison/OMNIROUTE_VS_ALTERNATIVES.md`](docs/comparison/OMNIROUTE_VS_ALTERNATIVES.md)</sub>
 
 <br/>
 
+<div align="center">
+
+<a id="supported-by-our-open-source-friends"></a>
+
+## Toetavad meie avatud lähtekoodi sõbrad
+
+</div>
+
+<p align="center">
+  <a href="https://platform.kimi.ai?track_id=track-8197581fdd7d4139a0f562e4a03c3798&aff=omniroute">
+    <img src="../../../public/sponsors/kimi-k3-banner.png" width="100%" alt="Kimi K3 — avatud piiriülene intelligents · 2,8T parameetrit · 1M märgi kontekst"/>
+  </a>
+</p>
+
+> **Soovid liituda avatud lähtekoodi sõbrana?** Need on ettevõtted, kes toetavad avatud lähtekoodi ja aitavad OmniRoute'il edasi liikuda — ning me ütleme avalikult, kuhu iga nende antud token läheb. Võta ühendust: [diegosouza.pw@outlook.com](mailto:diegosouza.pw@outlook.com)
+
+<table>
+  <tr>
+    <td align="center" width="150">
+      <a href="https://platform.kimi.ai?track_id=track-8197581fdd7d4139a0f562e4a03c3798&aff=omniroute">
+        <picture>
+          <source media="(prefers-color-scheme: dark)" srcset="../../../public/providers/kimi-logomark-dark.svg">
+          <img src="../../../public/providers/kimi-logomark-light.svg" width="64" alt="Kimi (Moonshot AI)"/>
+        </picture>
+      </a>
+      <br/><b>Kimi</b><br/><sub>Moonshot AI</sub><br/><br/>
+      <img src="https://img.shields.io/badge/Founding_Friend-1783FF?style=flat-square" alt="asutajast avatud lähtekoodi sõber"/>
+    </td>
+    <td>
+      Täname <b>Kimit (Moonshot AI)</b>, meie asutajast avatud lähtekoodi sõpra, selle projekti toetamise eest! Kimi on avatud kaaludega K2 ja K3 mudeliperede taga olev tehisintellektilabor — <b>Kimi K3</b> pakub 1M märgi suurust kontekstiakent, natiivset visiooni ja tipptasemel koodi genereerimist suletud mudelite hindadega võrreldes murdosa hinnaga ning töötab kohe karbist koos Claude Code'i, Codexi ja kõigi OmniRoute'i teenindatavate kodeerimistööriistadega.
+      <br/><br/>
+      <b>Mida Kimi toetus võimaldab:</b> Kimi API krediit rahastab OmniRoute'i tehisintellekti abil valideeritud väljalaskekonveierit — etappi <i>Kimi K3 toel toimuv ühendamise valideerimine</i>, mis vaatab iga tõmbetaotluse enne väljastamist üle — ning igapäevast funktsioonide arendust. Kimi esmaklassiline tugi on saadaval mõlemal viisil: otse <a href="https://platform.kimi.ai?track_id=track-8197581fdd7d4139a0f562e4a03c3798&aff=omniroute">Kimi API</a> kaudu (<code>kimi-k3</code>) ja <a href="https://www.kimi.ai/code?aff=omniroute">Kimi Code'i kodeerimisplaani</a> kaudu (OAuth ja API-võti). OmniRoute on ühtlasi esimene Brasiilia avatud lähtekoodiga projekt Kimi toetusprogrammis. <a href="https://platform.kimi.ai?track_id=track-8197581fdd7d4139a0f562e4a03c3798&aff=omniroute"><b>Hangi Kimi API-võti 15% lisakrediidiga →</b></a>
+    </td>
+  </tr>
+  <tr>
+    <td align="center" width="150">
+      <a href="https://cheaperinference.com/?utm_source=omniroute">
+        <img src="../../../public/providers/cli-generic.svg" width="64" alt="Cheaper Inference"/>
+      </a>
+      <br/><b>Cheaper Inference</b><br/><sub>cheaperinference.com</sub><br/><br/>
+      <img src="https://img.shields.io/badge/Open_Source_Friend-31f889?style=flat-square&labelColor=04170d" alt="avatud lähtekoodi sõber"/>
+    </td>
+    <td>
+      Täname <b>Cheaper Inference'i</b>, OmniRoute'i avatud lähtekoodi sõpra, selle projekti toetamise eest! Cheaper Inference on hinnapõhine lüüs, mis müüb edasi 42 tipptasemel mudelit — Claude, GPT-5.x, Gemini, Kimi K3, GLM, DeepSeek, Grok ja MiniMax — ühe OpenAI-ga ühilduva lõpp-punkti kaudu, suunates iga päringu odavaima sobiva teenusepakkuja juurde, ilma et kasutajalt kunagi küsitaks mudeli tootja hinnakirjahinnast kõrgemat tasu.
+      <br/><br/>
+      <b>Esmaklassiline tugi OmniRoute'is:</b> Chat Completions, natiivne <code>/v1/responses</code> lõpp-punkt, visioon, tööriistakutsed ja 3 pildimudelit (<code>grok-imagine</code>, <code>nano-banana-pro</code>, <code>nano-banana-2</code>, juurdepääsetavad kujul <code>cheaperinference/&lt;model&gt;</code>). <a href="https://cheaperinference.com/?utm_source=omniroute"><b>Hangi API-võti →</b></a>
+    </td>
+  </tr>
+</table>
+
+<sub>Lingid, millel on märgend <code>aff=omniroute</code>, on partnerlingid. Need rahastavad projekti sulle lisakuludeta.</sub>
+
+<br/>
+
+<details open>
+<summary><sub><b>🎟️ Sidusettevõtete pakkumised</b> — registreerumisel saadavad tasuta kupongid teenusepakkujatelt, keda me ei sponsoreeri (klõpsa laiendamiseks)</sub></summary>
+
+<sub><i>See jaotis on mõeldud ainult soovitus- ja kupongikoodidele. Sponsorluspartnerlused asuvad ülal jaotises <b>🤝 Toetavad meie avatud lähtekoodi sõbrad</b>. OmniRoute'il ei ole siin loetletud teenusepakkujatega sponsorlus- ega partnerlussuhet — need on avalikud kupongid, mida võib kasutada igaüks.</i></sub>
+
+<table>
+  <tr>
+    <td align="center" width="120">
+      <a href="https://agentrouter.org/register?aff=70LM">
+        <img src="../../../public/providers/cli-generic.svg" width="32" alt="AgentRouter"/>
+      </a>
+      <br/><sub><b>AgentRouter</b></sub><br/><sub>agentrouter.org</sub>
+    </td>
+    <td>
+      <sub><b><a href="https://agentrouter.org/register?aff=70LM">AgentRouter</a></b> — soovituslink (ametlik sait: <a href="https://agentrouter.org">agentrouter.org</a>) · <b>igapäevane 25-dollariline sisselogimiskrediit</b> ning kutsekoodiga registreerujad saavad veel 50 dollarit (kontrollitud 2026-11-28; tasuta server, oodata võib suuremat latentsust — sobib kõige paremini testimiseks, mitte tootmiskasutuseks). OmniRoute'i esmaklassiline tugi alates versioonist <b>v3.8.50</b>: Chat Completions, Anthropicuga ühilduv juhtmevorming ja OpenAI-ga ühilduv tee. Selle avalikus mudeliloendis on praegu <code>gpt-6.1-sol</code> ja <code>gpt-5.6-sol</code>. <b><a href="https://agentrouter.org/register?aff=70LM">Registreeru →</a></b></sub>
+      <br/><br/>
+      <sub>⚠️ <i>Siduslink — OmniRoute'il ei ole selle teenusepakkujaga sponsorlus- ega partnerlussuhet.</i></sub>
+    </td>
+  </tr>
+</table>
+
+<sub>Kas tead veel mõnda teenusepakkujat, kellel on helde tasuta registreerumiskupong, millest OmniRoute'i kasutajad kasu saavad? Ava probleem ja lisame selle siia.</sub>
+
+</details>
+
+<br/>
+
 <a id="-support-omniroute"></a>
 <a id="support"></a>
+
+<a id="support-omniroute"></a>
 
 ## Toeta OmniRoute'i
 
@@ -464,7 +480,7 @@ Ettevõtted saavad juba täna sponsoreerida GitHubi organisatsioonikonto kaudu t
 
 ### PIX (Brasiilia)
 
-<img src="docs/assets/pix-qr.png" width="140" align="right" alt="OmniRoute'i PIX-i QR-kood"/>
+<img src="../../assets/pix-qr.png" width="140" align="right" alt="OmniRoute'i PIX-i QR-kood"/>
 
 Võti (juhuslik): `5d865059-bc44-483a-962d-43ceb80126eb`
 
@@ -498,29 +514,43 @@ Leidsid vea või soovid tagasisidet anda? Ava [arutelu](https://github.com/cheap
 
 ## OmniRoute Radar
 
-Radar on ülaltoodud tasuta taseme kataloogi reaalajas allkirjastatud koopia ja see on kõigile tasuta. Tasulist müüri ega ooteaega ei ole. See on lubamispõhine ja ainult GET-päringutele mõeldud. OmniRoute'i klient ei saada Radarile midagi: ei viipasid, liiklust, teenusepakkuja konfiguratsiooni ega kasutustelemeetriat.
+Radar hoiab allkirjastatud tasuta pakettide kataloogi väljalasete vahel ajakohasena. Reaalajas Radari kataloog ja pakkumiste klubi on tasuta. Vastutasuks palume GitHubis tärni anda. Sünkroonimine on vabatahtlik. Kui see on lubatud, laadib OmniRoute alla allkirjastatud kanalid ning kanaliteenus näeb teie IP-aadressi. OmniRoute saadab teie GitHubi loa ühe korra, et teie tärni kontrollida, seejärel igal sünkroonimisel pääsuloa koos teie GitHubi kasutajatunnuse ja sisselogimisnimega. Kampaania poolt hääletamisel saadetakse juhuslik paigalduse ID. Radar ei saa kunagi viipasid, vastuseid, mudeliliiklust, pakkujate mandaate ega pakkujate konfiguratsiooni ([mida Radar saab](docs/frameworks/RADAR.md#data-sync-is-a-separate-opt-in--the-privacy-promise)).
 
 Ülaltoodud numbrid pärinevad selle väljalaskega kaasas olevast kataloogist. Radar võib väljalasete vahel kuvada uuemaid andmeid. Uusi tasuta pakkumisi ja kampaaniaid lisatakse igal nädalal. Jälgige, kuidas tegelik arv Radaris kasvab.
 
-**[OmniRoute Radar →](docs/frameworks/RADAR.md)**
+**[Ava Radari leht →](https://radar.omniroute.online/)** · **[Kuidas Radar töötab →](docs/frameworks/RADAR.md)**
 
 <br/>
 
+<a id="whats-new"></a>
+
 ## Mis on uut
+
+<a id="v3856"></a>
+
+### v3.8.56 (2026-12-24)
+
+Viimane väljalase. [Väljalaskemärkmed](https://github.com/cheaper-inference/OmniRoute/releases/tag/v3.8.56).
+
+- **Eelarvereeglid.** Määrake API-võtme rühmade kaupa inimesele kululimiidid, kasutades jagatud kogumeid ja isiklikke ülekirjutusi. Midagi ei muutu enne, kui loote reegli. [Eelarvereeglid](../../guides/BUDGET_RULES.md) · [PR #22334](https://github.com/cheaper-inference/OmniRoute/pull/22334)
+- **Claude 5.6 mudelid.** Claude Opus 5.6 ja Claude Sonnet 5.6 on saadaval teenustes Anthropic, Claude Code, Amazon Bedrock ja Vertex AI. Vaikemudelid jäävad samaks. [PR #23794](https://github.com/cheaper-inference/OmniRoute/pull/23794)
+- **Püsiv arutlus.** Lubage Codexi rakenduseserveri ja OpenAI API-võtmega ühenduste puhul `/v1/responses`-i Persistent-režiim, et üks päring saaks arutlemist jätkata kuni 24 tundi. Kasutage selles versioonis voogedastust. [PR #23118](https://github.com/cheaper-inference/OmniRoute/pull/23118)
+- **Oh My Pi.** Seadistage ja käivitage CLI-st `omp` ning valige juhtpaneelil iga selle rolli jaoks mudel. [CLI-integratsioonid](docs/guides/CLI-INTEGRATIONS.md) · [PR #12816](https://github.com/cheaper-inference/OmniRoute/pull/12816)
+- **Otsing ja OCR.** Kasutage DeepSeek Searchi ja Fetchi API-sid või saatke dokumendid teenustesse OCR.space, LlamaParse, Datalab, Unstructured ja Nutrient. [Otsingutööriistade stuudio](docs/frameworks/SEARCH_TOOLS_STUDIO.md#deepseek-search-and-fetch) · [PR #22790](https://github.com/cheaper-inference/OmniRoute/pull/22790)
+- **Kõne ja lokaalsed mudelid.** Tekst kõneks lisab Azure AI Speechi, Vercel AI Gateway ja kohaliku Ollama. Jan, KoboldCpp, GPT4All, SGLang ja TabbyAPI liituvad kohalike vestlusruntimitega. [PR #18786](https://github.com/cheaper-inference/OmniRoute/pull/18786) · [PR #22465](https://github.com/cheaper-inference/OmniRoute/pull/22465)
+- **Haldus.** Veebihaak nimetab autentimisel ebaõnnestunud konto. Kui serveril napib ressursse, lükatakse taustapäringud tagasi enne interaktiivseid päringuid. [Veebihaagid](docs/frameworks/WEBHOOKS.md#connectionauth_failed) · [PR #22647](https://github.com/cheaper-inference/OmniRoute/pull/22647)
+
+<a id="v3855"></a>
+
+### v3.8.55 (2026-12-06)
+
+`omniroute launch` kooditööriistade jaoks, kulu- ja märgilimiidid API-võtme kohta, valikuline sisselogimine pääsuvõtmega, võtmeomanikele mõeldud lubamise korral kvoodileht, ajapõhised kombineeritud ajakavad ja Radar, mis ei vaja enam toetaja võtit. [Väljalaskemärkmed](https://github.com/cheaper-inference/OmniRoute/releases/tag/v3.8.55).
 
 <a id="v3854"></a>
 
 ### v3.8.54 (2026-11-17)
 
-Viimane väljalase. [Väljalaskemärkmed](https://github.com/cheaper-inference/OmniRoute/releases/tag/v3.8.54).
-
-- **Kontode marsruutimine.** Märkige Auto kombinatsioonikontod olekuga Eelistatud, Tavaline, Varu või Välistatud. Lubage tõrkesiire sõsarkontole, kui eelistatud konto reageerib aeglaselt. [Auto-Combo](docs/routing/AUTO-COMBO.md#account-preferences-for-saved-auto-combos) · [PR #19259](https://github.com/cheaper-inference/OmniRoute/pull/19259)
-- **Uued kombinatsioonistrateegiad.** `expiry-first` seab prioriteediks aegumisele läheneva kvoodi. `jev` kasutab sihtmärgi ja selle varuvariantide valimiseks System One'i. [Auto-Combo](docs/routing/AUTO-COMBO.md)
-- **Kombinatsioonid lõpp-punkti järgi.** Määrake eraldi sihtmärgid ja strateegiad vestluse, otsingu ja toomise, manustuste, ümberjärjestuse, piltide, video, muusika, OCR-i ja heli jaoks. [PR #18731](https://github.com/cheaper-inference/OmniRoute/pull/18731)
-- **Agentlikud konveierid.** Korduvad tööriistavoorud muutumatute tulemustega või järjestikused tõrked annavad juhtimise planeerijale tagasi. [PR #19318](https://github.com/cheaper-inference/OmniRoute/pull/19318)
-- **API-võtmete juhtelemendid.** Salvestage korduvkasutatavad reeglid ilma saladusteta ja määrake võtme kohta jooksvad viietunnised kululimiidid. [Võtmemallid](docs/guides/KEY-TEMPLATES.md) · [PR #18362](https://github.com/cheaper-inference/OmniRoute/pull/18362)
-- **Teenusepakkujasse sisselogimine.** Kasutage avaliku Responses API jaoks funktsiooni Sign in with ChatGPT või logige Microsoft 365 Copiloti sisse töö- või koolikontoga. [PR #15201](https://github.com/cheaper-inference/OmniRoute/pull/15201) · [Microsoft 365 Copilot](docs/providers/COPILOT-M365.md)
-- **Uued teenusepakkujad.** Replicate lisab vestluse toe ning uued ühendused Cerebriumi, Hetzner Inference'i ja Grokifiediga. [PR #19206](https://github.com/cheaper-inference/OmniRoute/pull/19206)
+Auto-kombode konto-eelistused, strateegiad `expiry-first` ja `jev`, kombod lõpp-punktide kaupa, korduvkasutatavad API-võtmete poliitikad ning sisselogimine ChatGPT või Microsoft 365 Copilotiga. [Väljalaskemärkmed](https://github.com/cheaper-inference/OmniRoute/releases/tag/v3.8.54).
 
 <a id="v3853"></a>
 
@@ -546,9 +576,11 @@ Tellimusepõhine marsruutimine, `quota-weighted`-strateegia, orkestreerimise juh
 
 Modality Bridge, lubamispõhine Radari kataloog, OmniConductori masinapargi delegeerimine ja tugi töölauarakenduse ühendamiseks töötava serveriga. [Väljalaskemärkmed](https://github.com/cheaper-inference/OmniRoute/releases/tag/v3.8.50).
 
-Kõiki muudatusi vaadake failist [CHANGELOG.md](CHANGELOG.md) ja kavandatud töid failist [ROADMAP.md](ROADMAP.md).
+Kõiki muudatusi vaadake failist [CHANGELOG.md](CHANGELOG.md) ja kavandatud töid failist [ROADMAP.md](../../../ROADMAP.md).
 
 <br/>
+
+<a id="compatible-clis--coding-agents"></a>
 
 ## Ühilduvad CLI-d ja kodeerimisagendid
 
@@ -560,14 +592,14 @@ Töölaua kataloogis on loetletud **39 integratsiooni** (28 kodeerimistööriist
 
 <table>
   <tr>
-    <td align="center" width="96"><a href="https://github.com/anthropics/claude-code"><img src="./public/providers/claude.svg" width="40" height="40" alt="Claude Code"/><br/><sub><b>Claude Code</b></sub></a></td>
-    <td align="center" width="96"><a href="https://github.com/openai/codex"><img src="./public/providers/codex.svg" width="40" height="40" alt="Codex CLI"/><br/><sub><b>Codex CLI</b></sub></a></td>
-    <td align="center" width="96"><img src="./public/providers/gemini.svg" width="40" height="40" alt="Gemini CLI"/><br/><sub><b>Gemini CLI</b></sub></td>
+    <td align="center" width="96"><a href="https://github.com/anthropics/claude-code"><img src="../../../public/providers/claude.svg" width="40" height="40" alt="Claude Code"/><br/><sub><b>Claude Code</b></sub></a></td>
+    <td align="center" width="96"><a href="https://github.com/openai/codex"><img src="../../../public/providers/codex.svg" width="40" height="40" alt="Codex CLI"/><br/><sub><b>Codex CLI</b></sub></a></td>
+    <td align="center" width="96"><img src="../../../public/providers/gemini.svg" width="40" height="40" alt="Gemini CLI"/><br/><sub><b>Gemini CLI</b></sub></td>
     <td align="center" width="96"><a href="https://qwenlm.github.io/qwen-code-docs/en/users/configuration/model-providers/"><img src="https://cdn.jsdelivr.net/npm/@lobehub/icons-static-svg@1.91.0/icons/qwen-color.svg" width="40" height="40" alt="Qwen Code"/><br/><sub><b>Qwen Code</b></sub></a></td>
-    <td align="center" width="96"><a href="https://github.com/anomalyco/opencode"><img src="./docs/assets/cli-icons/opencode-tile.svg" width="40" height="40" alt="OpenCode"/><br/><sub><b>OpenCode</b></sub></a></td>
-    <td align="center" width="96"><a href="https://aider.chat/docs/config/options.html"><img src="./docs/assets/cli-icons/aider-tile.svg" width="40" height="40" alt="Aider"/><br/><sub><b>Aider</b></sub></a></td>
+    <td align="center" width="96"><a href="https://github.com/anomalyco/opencode"><img src="../../assets/cli-icons/opencode-tile.svg" width="40" height="40" alt="OpenCode"/><br/><sub><b>OpenCode</b></sub></a></td>
+    <td align="center" width="96"><a href="https://aider.chat/docs/config/options.html"><img src="../../assets/cli-icons/aider-tile.svg" width="40" height="40" alt="Aider"/><br/><sub><b>Aider</b></sub></a></td>
     <td align="center" width="96"><a href="https://block.github.io/goose/"><picture><source media="(prefers-color-scheme:dark)" srcset="https://cdn.jsdelivr.net/npm/@lobehub/icons-static-png@1.91.0/dark/goose.png"/><img src="https://cdn.jsdelivr.net/npm/@lobehub/icons-static-svg@1.91.0/icons/goose.svg" width="40" height="40" alt="Goose"/></picture><br/><sub><b>Goose</b></sub></a></td>
-    <td align="center" width="96"><a href="https://github.com/whycorporation/whycodes"><img src="./docs/assets/cli-icons/whycodes-tile.svg" width="40" height="40" alt="WhyCodes"/><br/><sub><b>WhyCodes</b></sub></a></td>
+    <td align="center" width="96"><a href="https://github.com/whycorporation/whycodes"><img src="../../assets/cli-icons/whycodes-tile.svg" width="40" height="40" alt="WhyCodes"/><br/><sub><b>WhyCodes</b></sub></a></td>
   </tr>
 </table>
 
@@ -579,13 +611,14 @@ omniroute run goose    --model glm/glm-5.2
 omniroute run opencode --model glm/glm-5.2 -- run "reply OK"
 omniroute run qwen     --model glm/glm-5.2 -- -p "reply OK"
 omniroute run gemini   --model glm/glm-5.2 -- --skip-trust -p "reply OK"
+omniroute run omp      --model gemini/gemini-3.7-flash -- -p "reply OK"
 omniroute setup-whycodes && omniroute run whycodes --model glm/glm-5.2
 
 # Või valige pakkuja ja mudel interaktiivselt ning kirjutage tööriista enda konfiguratsioon:
-omniroute configure codex   # samuti: claude opencode qwen aider goose gemini whycodes cline continue kilo 5dive
+omniroute configure codex   # also: claude opencode qwen aider goose gemini whycodes cline continue kilo 5dive omp
 ```
 
-Iga käsk kasutab aktiivset kaugkonteksti (`omniroute connect <host>`). `--dry-run` kuvab täpse keskkonna ja argumendid ilma midagi käivitamata ning `--api-key-env NAME` hoiab võtme shelli ajaloost eemal. Qwen Code ja Gemini CLI töötavad ajutises kodukataloogis, mis kustutatakse väljumisel. WhyCodes loeb oma pakkuja ainult failist `config.toml`, seega käivitage enne `run whycodes`-i üks kord `setup-whycodes`. → [CLI-integratsioonid](docs/guides/CLI-INTEGRATIONS.md)
+Iga käsk järgib aktiivset kaugkonteksti (`omniroute connect <host>`). `--dry-run` kuvab täpse keskkonna ja argumendid ilma midagi käivitamata ning `--api-key-env NAME` hoiab võtme shelli ajaloost eemal. Qwen Code, Gemini CLI ja Oh My Pi töötavad ajutises kodukataloogis, mis kustutatakse väljumisel. WhyCodes loeb oma pakkuja ainult failist `config.toml`, seega käivitage enne `run whycodes` üks kord `setup-whycodes`. → [CLI-integratsioonid](docs/guides/CLI-INTEGRATIONS.md)
 
 ### Kui soovite, et OmniRoute kirjutaks tööriista konfiguratsiooni
 
@@ -594,13 +627,13 @@ Iga käsk kasutab aktiivset kaugkonteksti (`omniroute connect <host>`). `--dry-r
 <table>
   <tr>
     <td align="center" width="96"><a href="https://docs.cline.bot/"><picture><source media="(prefers-color-scheme:dark)" srcset="https://cdn.jsdelivr.net/npm/@lobehub/icons-static-png@1.91.0/dark/cline.png"/><img src="https://cdn.jsdelivr.net/npm/@lobehub/icons-static-svg@1.91.0/icons/cline.svg" width="40" height="40" alt="Cline"/></picture><br/><sub><b>Cline</b></sub></a></td>
-    <td align="center" width="96"><a href="https://docs.continue.dev/"><img src="./public/providers/continue.svg" width="40" height="40" alt="Continue"/><br/><sub><b>Continue</b></sub></a></td>
-    <td align="center" width="96"><a href="https://github.com/Kilo-Org/kilocode"><img src="./docs/assets/cli-icons/kilo-tile.svg" width="40" height="40" alt="Kilo Code"/><br/><sub><b>Kilo Code</b></sub></a></td>
-    <td align="center" width="96"><a href="https://5dive.ai"><img src="./docs/assets/cli-icons/5dive-tile.svg" width="40" height="40" alt="5dive"/><br/><sub><b>5dive</b></sub></a></td>
-    <td align="center" width="96"><a href="https://docs.cursor.com/settings/models"><img src="./public/providers/cursor.svg" width="40" height="40" alt="Cursor"/><br/><sub><b>Cursor</b></sub></a></td>
-    <td align="center" width="96"><a href="https://docs.roocode.com/"><img src="./docs/assets/cli-icons/roocode-themed.svg" width="40" height="40" alt="Roo Code"/><br/><sub><b>Roo Code</b></sub></a></td>
-    <td align="center" width="96"><a href="https://github.com/charmbracelet/crush"><img src="./docs/assets/cli-icons/crush-tile.svg" width="40" height="40" alt="Crush"/><br/><sub><b>Crush</b></sub></a></td>
-    <td align="center" width="96"><a href="https://zed.dev/docs/ai/llm-providers#openai-api-compatible"><img src="./public/providers/zed-hosted.svg" width="40" height="40" alt="Zed"/><br/><sub><b>Zed</b></sub></a></td>
+    <td align="center" width="96"><a href="https://docs.continue.dev/"><img src="../../../public/providers/continue.svg" width="40" height="40" alt="Continue"/><br/><sub><b>Continue</b></sub></a></td>
+    <td align="center" width="96"><a href="https://github.com/Kilo-Org/kilocode"><img src="../../assets/cli-icons/kilo-tile.svg" width="40" height="40" alt="Kilo Code"/><br/><sub><b>Kilo Code</b></sub></a></td>
+    <td align="center" width="96"><a href="https://5dive.ai"><img src="../../assets/cli-icons/5dive-tile.svg" width="40" height="40" alt="5dive"/><br/><sub><b>5dive</b></sub></a></td>
+    <td align="center" width="96"><a href="https://docs.cursor.com/settings/models"><img src="../../../public/providers/cursor.svg" width="40" height="40" alt="Cursor"/><br/><sub><b>Cursor</b></sub></a></td>
+    <td align="center" width="96"><a href="https://docs.roocode.com/"><img src="../../assets/cli-icons/roocode-themed.svg" width="40" height="40" alt="Roo Code"/><br/><sub><b>Roo Code</b></sub></a></td>
+    <td align="center" width="96"><a href="https://github.com/charmbracelet/crush"><img src="../../assets/cli-icons/crush-tile.svg" width="40" height="40" alt="Crush"/><br/><sub><b>Crush</b></sub></a></td>
+    <td align="center" width="96"><a href="https://zed.dev/docs/ai/llm-providers#openai-api-compatible"><img src="../../../public/providers/zed-hosted.svg" width="40" height="40" alt="Zed"/><br/><sub><b>Zed</b></sub></a></td>
   </tr>
 </table>
 
@@ -629,32 +662,32 @@ Nendel kataloogikirjetel on juhtpaneelil tööriistapõhine juhend. Seadistage t
 
 <table>
   <tr>
-    <td align="center" width="96"><a href="https://github.com/Hmbown/CodeWhale"><img src="./docs/assets/cli-icons/codewhale-tile.svg" width="40" height="40" alt="CodeWhale"/><br/><sub><b>CodeWhale</b></sub></a></td>
-    <td align="center" width="96"><a href="https://github.com/hunterbown/deepseek-tui"><img src="./public/providers/deepseek.svg" width="40" height="40" alt="DeepSeek TUI"/><br/><sub><b>DeepSeek TUI</b></sub></a></td>
-    <td align="center" width="96"><img src="./public/providers/factory.svg" width="40" height="40" alt="Factory Droid"/><br/><sub><b>Factory Droid</b></sub></td>
-    <td align="center" width="96"><a href="https://github.com/antinomyhq/forge"><img src="./docs/assets/cli-icons/forge-tile.svg" width="40" height="40" alt="ForgeCode"/><br/><sub><b>ForgeCode</b></sub></a></td>
-    <td align="center" width="96"><a href="https://x.ai/cli"><img src="./public/providers/grok.svg" width="40" height="40" alt="Grok Build"/><br/><sub><b>Grok Build</b></sub></a></td>
+    <td align="center" width="96"><a href="https://github.com/Hmbown/CodeWhale"><img src="../../assets/cli-icons/codewhale-tile.svg" width="40" height="40" alt="CodeWhale"/><br/><sub><b>CodeWhale</b></sub></a></td>
+    <td align="center" width="96"><a href="https://github.com/hunterbown/deepseek-tui"><img src="../../../public/providers/deepseek.svg" width="40" height="40" alt="DeepSeek TUI"/><br/><sub><b>DeepSeek TUI</b></sub></a></td>
+    <td align="center" width="96"><img src="../../../public/providers/factory.svg" width="40" height="40" alt="Factory Droid"/><br/><sub><b>Factory Droid</b></sub></td>
+    <td align="center" width="96"><a href="https://github.com/antinomyhq/forge"><img src="../../assets/cli-icons/forge-tile.svg" width="40" height="40" alt="ForgeCode"/><br/><sub><b>ForgeCode</b></sub></a></td>
+    <td align="center" width="96"><a href="https://x.ai/cli"><img src="../../../public/providers/grok.svg" width="40" height="40" alt="Grok Build"/><br/><sub><b>Grok Build</b></sub></a></td>
   </tr>
   <tr>
     <td align="center" width="96"><picture><source media="(prefers-color-scheme:dark)" srcset="https://cdn.jsdelivr.net/npm/@lobehub/icons-static-png@1.91.0/dark/nousresearch.png"/><img src="https://cdn.jsdelivr.net/npm/@lobehub/icons-static-svg@1.91.0/icons/nousresearch.svg" width="40" height="40" alt="Hermes Agent"/></picture><br/><sub><b>Hermes Agent</b></sub></td>
-    <td align="center" width="96"><a href="https://github.com/1jehuang/jcode"><img src="./docs/assets/cli-icons/jcode-tile.svg" width="40" height="40" alt="jcode"/><br/><sub><b>jcode</b></sub></a></td>
-    <td align="center" width="96"><a href="https://docs.letta.com"><img src="./docs/assets/cli-icons/letta-tile.svg" width="40" height="40" alt="Letta CLI"/><br/><sub><b>Letta CLI</b></sub></a></td>
-    <td align="center" width="96"><a href="https://github.com/can1357/oh-my-pi"><img src="./docs/assets/cli-icons/omp-tile.svg" width="40" height="40" alt="Oh My Pi"/><br/><sub><b>Oh My Pi</b></sub></a></td>
-    <td align="center" width="96"><img src="./public/providers/openclaw.svg" width="40" height="40" alt="OpenClaw"/><br/><sub><b>OpenClaw</b></sub></td>
+    <td align="center" width="96"><a href="https://github.com/1jehuang/jcode"><img src="../../assets/cli-icons/jcode-tile.svg" width="40" height="40" alt="jcode"/><br/><sub><b>jcode</b></sub></a></td>
+    <td align="center" width="96"><a href="https://docs.letta.com"><img src="../../assets/cli-icons/letta-tile.svg" width="40" height="40" alt="Letta CLI"/><br/><sub><b>Letta CLI</b></sub></a></td>
+    <td align="center" width="96"><a href="https://github.com/can1357/oh-my-pi"><img src="../../assets/cli-icons/omp-tile.svg" width="40" height="40" alt="Oh My Pi"/><br/><sub><b>Oh My Pi</b></sub></a></td>
+    <td align="center" width="96"><img src="../../../public/providers/openclaw.svg" width="40" height="40" alt="OpenClaw"/><br/><sub><b>OpenClaw</b></sub></td>
   </tr>
   <tr>
-    <td align="center" width="96"><a href="https://github.com/badlogic/pi"><img src="./docs/assets/cli-icons/pi-tile.svg" width="40" height="40" alt="Pi"/><br/><sub><b>Pi</b></sub></a></td>
-    <td align="center" width="96"><a href="https://github.com/PrimeIntellect-ai/prime-agent"><img src="./docs/assets/cli-icons/prime-agent-tile.svg" width="40" height="40" alt="Prime Agent"/><br/><sub><b>Prime Agent</b></sub></a></td>
-    <td align="center" width="96"><a href="https://github.com/leonardcser/smelt"><img src="./docs/assets/cli-icons/smelt-tile.svg" width="40" height="40" alt="Smelt"/><br/><sub><b>Smelt</b></sub></a></td>
-    <td align="center" width="96"><a href="https://github.com/asheshgoplani/agent-deck"><img src="./docs/assets/cli-icons/agent-deck-tile.svg" width="40" height="40" alt="Agent Deck"/><br/><sub><b>Agent Deck</b></sub></a></td>
-    <td align="center" width="96"><a href="https://code.visualstudio.com/docs/copilot/overview"><img src="./public/providers/copilot.svg" width="40" height="40" alt="GitHub Copilot"/><br/><sub><b>GitHub Copilot</b></sub></a></td>
+    <td align="center" width="96"><a href="https://github.com/badlogic/pi"><img src="../../assets/cli-icons/pi-tile.svg" width="40" height="40" alt="Pi"/><br/><sub><b>Pi</b></sub></a></td>
+    <td align="center" width="96"><a href="https://github.com/PrimeIntellect-ai/prime-agent"><img src="../../assets/cli-icons/prime-agent-tile.svg" width="40" height="40" alt="Prime Agent"/><br/><sub><b>Prime Agent</b></sub></a></td>
+    <td align="center" width="96"><a href="https://github.com/leonardcser/smelt"><img src="../../assets/cli-icons/smelt-tile.svg" width="40" height="40" alt="Smelt"/><br/><sub><b>Smelt</b></sub></a></td>
+    <td align="center" width="96"><a href="https://github.com/asheshgoplani/agent-deck"><img src="../../assets/cli-icons/agent-deck-tile.svg" width="40" height="40" alt="Agent Deck"/><br/><sub><b>Agent Deck</b></sub></a></td>
+    <td align="center" width="96"><a href="https://code.visualstudio.com/docs/copilot/overview"><img src="../../../public/providers/copilot.svg" width="40" height="40" alt="GitHub Copilot"/><br/><sub><b>GitHub Copilot</b></sub></a></td>
   </tr>
   <tr>
-    <td align="center" width="96"><a href="https://docs.cursor.com/advanced/api"><img src="./public/providers/cursor.svg" width="40" height="40" alt="Cursor Agent CLI"/><br/><sub><b>Cursor Agent CLI</b></sub></a></td>
-    <td align="center" width="96"><a href="https://docs.openinterpreter.com/"><img src="./docs/assets/cli-icons/interpreter-tile.svg" width="40" height="40" alt="Open Interpreter"/><br/><sub><b>Open Interpreter</b></sub></a></td>
-    <td align="center" width="96"><a href="https://github.com/Gitlawb/openclaude"><img src="./docs/assets/cli-icons/openclaude-tile.svg" width="40" height="40" alt="OpenClaude"/><br/><sub><b>OpenClaude</b></sub></a></td>
-    <td align="center" width="96"><a href="https://docs.warp.dev/"><img src="./docs/assets/cli-icons/warp-tile.svg" width="40" height="40" alt="Warp AI"/><br/><sub><b>Warp AI</b></sub></a></td>
-    <td align="center" width="96"><img src="./public/providers/cli-generic.svg" width="40" height="40" alt="Custom CLI"/><br/><sub><b>Custom CLI</b></sub></td>
+    <td align="center" width="96"><a href="https://docs.cursor.com/advanced/api"><img src="../../../public/providers/cursor.svg" width="40" height="40" alt="Cursor Agent CLI"/><br/><sub><b>Cursor Agent CLI</b></sub></a></td>
+    <td align="center" width="96"><a href="https://docs.openinterpreter.com/"><img src="../../assets/cli-icons/interpreter-tile.svg" width="40" height="40" alt="Open Interpreter"/><br/><sub><b>Open Interpreter</b></sub></a></td>
+    <td align="center" width="96"><a href="https://github.com/Gitlawb/openclaude"><img src="../../assets/cli-icons/openclaude-tile.svg" width="40" height="40" alt="OpenClaude"/><br/><sub><b>OpenClaude</b></sub></a></td>
+    <td align="center" width="96"><a href="https://docs.warp.dev/"><img src="../../assets/cli-icons/warp-tile.svg" width="40" height="40" alt="Warp AI"/><br/><sub><b>Warp AI</b></sub></a></td>
+    <td align="center" width="96"><img src="../../../public/providers/cli-generic.svg" width="40" height="40" alt="Custom CLI"/><br/><sub><b>Custom CLI</b></sub></td>
   </tr>
 </table>
 
@@ -669,14 +702,14 @@ Need tööriistad ei aktsepteeri kohandatud põhi-URL-i. ZCode loob ühenduse om
 
 <table>
   <tr>
-    <td align="center" width="96"><a href="https://zcode.z.ai"><img src="./public/providers/zhipu.svg" width="40" height="40" alt="ZCode"/><br/><sub><b>ZCode</b></sub></a></td>
+    <td align="center" width="96"><a href="https://zcode.z.ai"><img src="../../../public/providers/zhipu.svg" width="40" height="40" alt="ZCode"/><br/><sub><b>ZCode</b></sub></a></td>
     <td align="center" width="96"><picture><source media="(prefers-color-scheme:dark)" srcset="https://cdn.jsdelivr.net/npm/@lobehub/icons-static-png@1.91.0/dark/nousresearch.png"/><img src="https://cdn.jsdelivr.net/npm/@lobehub/icons-static-svg@1.91.0/icons/nousresearch.svg" width="40" height="40" alt="Hermes"/></picture><br/><sub><b>Hermes</b></sub></td>
-    <td align="center" width="96"><img src="./docs/assets/cli-icons/antigravity-tile.svg" width="40" height="40" alt="Antigravity"/><br/><sub><b>Antigravity</b></sub></td>
-    <td align="center" width="96"><img src="./public/providers/kiro.svg" width="40" height="40" alt="Kiro"/><br/><sub><b>Kiro</b></sub></td>
-    <td align="center" width="96"><img src="./docs/assets/cli-icons/amp-tile.svg" width="40" height="40" alt="Amp"/><br/><sub><b>Amp</b></sub></td>
-    <td align="center" width="96"><img src="./docs/assets/cli-icons/devin-tile.svg" width="40" height="40" alt="Devin CLI"/><br/><sub><b>Devin CLI</b></sub></td>
+    <td align="center" width="96"><img src="../../assets/cli-icons/antigravity-tile.svg" width="40" height="40" alt="Antigravity"/><br/><sub><b>Antigravity</b></sub></td>
+    <td align="center" width="96"><img src="../../../public/providers/kiro.svg" width="40" height="40" alt="Kiro"/><br/><sub><b>Kiro</b></sub></td>
+    <td align="center" width="96"><img src="../../assets/cli-icons/amp-tile.svg" width="40" height="40" alt="Amp"/><br/><sub><b>Amp</b></sub></td>
+    <td align="center" width="96"><img src="../../assets/cli-icons/devin-tile.svg" width="40" height="40" alt="Devin CLI"/><br/><sub><b>Devin CLI</b></sub></td>
     <td align="center" width="96"><picture><source media="(prefers-color-scheme:dark)" srcset="https://cdn.jsdelivr.net/npm/@lobehub/icons-static-png@1.91.0/dark/qoder-color.png"/><img src="https://cdn.jsdelivr.net/npm/@lobehub/icons-static-svg@1.91.0/icons/qoder-color.svg" width="40" height="40" alt="Qoder CLI"/></picture><br/><sub><b>Qoder CLI</b></sub></td>
-    <td align="center" width="96"><img src="./public/providers/windsurf.svg" width="40" height="40" alt="Windsurf"/><br/><sub><b>Windsurf</b></sub></td>
+    <td align="center" width="96"><img src="../../../public/providers/windsurf.svg" width="40" height="40" alt="Windsurf"/><br/><sub><b>Windsurf</b></sub></td>
   </tr>
 </table>
 
@@ -686,8 +719,8 @@ deyin.ai ja Zoo Code ei ole kataloogis ega CLI manifestis. Seadistage need üldi
 
 <table>
   <tr>
-    <td align="center" width="96"><a href="https://deyin.ai"><img src="./public/deyin.svg" width="40" height="40" alt="deyin.ai"/><br/><sub><b>deyin.ai</b></sub></a></td>
-    <td align="center" width="96"><a href="https://github.com/Zoo-Code-Org/Zoo-Code"><img src="./docs/assets/cli-icons/zoo-code-tile.svg" width="40" height="40" alt="Zoo Code"/><br/><sub><b>Zoo Code</b></sub></a></td>
+    <td align="center" width="96"><a href="https://deyin.ai"><img src="../../../public/deyin.svg" width="40" height="40" alt="deyin.ai"/><br/><sub><b>deyin.ai</b></sub></a></td>
+    <td align="center" width="96"><a href="https://github.com/Zoo-Code-Org/Zoo-Code"><img src="../../assets/cli-icons/zoo-code-tile.svg" width="40" height="40" alt="Zoo Code"/><br/><sub><b>Zoo Code</b></sub></a></td>
   </tr>
 </table>
 
@@ -695,13 +728,15 @@ deyin.ai ja Zoo Code ei ole kataloogis ega CLI manifestis. Seadistage need üldi
 
 <a id="ai-providers"></a>
 
-## 412 AI-pakkujat, 50 tasuta juurdepääsuga
+## 541 AI-pakkujat, 78 tasuta juurdepääsuga
 
 Iga number loendab midagi erinevat. Ühtegi neist ei liideta teisega.
 
-<img src="./docs/diagrams/provider-numbers.svg" width="100%" alt="Mida iga number loendab. 412 registreeritud pakkujat. 130+ pakkujat, kellel on märgitud tasuta pakkumine. 50 tasuta juurdepääsuga pakkujat: 47 API-võtmega, 2 ilma võtmeta, 1 tööriistakonto kaudu ja 0 veebivestluse kaudu. 296 tasuta juurdepääsuga kataloogirida, 262 erinevat tasuta mudelit, 40 korduva või võtmeta juurdepääsuga pakkujat ja 26 avaldatud kvoodiga kogumit. ~11,7B tasuta tokenit kuus, kui liita kokku kõik kataloogiread, sealhulgas lõppenud pakkumised; ~111M kuus, kui arvestada iga jagatud kvooti üks kord."/>
+<img src="../../diagrams/provider-numbers.svg" width="100%" alt="Mida iga number loendab. 541 registreeritud pakkujat. 140+ märgitud tasuta pakkumisega. 78 tasuta juurdepääsuga: 75 API-võtmega, 1 võtmeta, 2 tööriistakonto kaudu ja 0 veebivestluse kaudu. 369 tasuta juurdepääsuga kataloogirida, 311 erinevat tasuta mudelit, 40 korduvat või võtmeta pakkujat ja 34 avaldatud kvoodiga kogumit. ~11,8B tasuta märki kuus, kui liita kokku iga kataloogirida, sealhulgas lõppenud pakkumised; ~135M kuus, kui iga jagatud kvoot arvestada üks kord."/>
 
 <sub>Vestluskataloog: 255 pakkuja staatilised mudeliloendid, 3 335 pakkuja/mudeli paari, 1 614 erinevat algset mudeli ID-d.</sub>
+
+<a id="every-major-lab--through-one-endpoint"></a>
 
 ### Kõik suuremad laborid — ühe lõpp-punkti kaudu
 
@@ -734,9 +769,11 @@ Iga number loendab midagi erinevat. Ühtegi neist ei liideta teisega.
   </tr>
 </table>
 
-<sub>Kuvatud on 18 412 registreeritud pakkujast. Vaadake neid kõiki [pakkujate viitest](docs/reference/PROVIDER_REFERENCE.md).</sub>
+<sub>Kuvatud on 18 541 registreeritud pakkujast. Vaadake neid kõiki [pakkujate viitest](docs/reference/PROVIDER_REFERENCE.md).</sub>
 
 </div>
+
+<a id="free-every-day-or-month"></a>
 
 ### Tasuta iga päev või kuu
 
@@ -744,22 +781,24 @@ Need pakkujad pakuvad korduvat või võtmeta tasuta juurdepääsu.
 
 <table>
   <tr>
-    <td align="center" width="150"><img src="./docs/assets/provider-icons/kilo-gateway-tile.svg" width="42" alt="Kilo Gateway"/><br/><b>Kilo Gateway</b><br/><sub>Korduv<br/>Kilo Auto Free, Tencent Hy3<br/>12 tasuta mudelit, avaldatud tokenipiirang puudub</sub></td>
-    <td align="center" width="150"><img src="./public/providers/requesty.svg" width="42" alt="Requesty"/><br/><b>Requesty</b><br/><sub>Korduv<br/>GPT-OSS 120B, Nemotron 3 Nano 30B<br/>Ligikaudu 200 päringut päevas</sub></td>
-    <td align="center" width="150"><img src="./public/providers/zhipu.svg" width="42" alt="Z.AI GLM"/><br/><b>Z.AI GLM</b><br/><sub>Korduv<br/>GLM-4.7-Flash, GLM-4.5-Flash<br/>Avaldatud tokenipiirang puudub</sub></td>
-    <td align="center" width="150"><img src="./public/providers/baidu.svg" width="42" alt="Baidu ERNIE"/><br/><b>Baidu ERNIE</b><br/><sub>Korduv<br/>ERNIE 4.0 8K<br/>Avaldatud tokenipiirang puudub</sub></td>
-    <td align="center" width="150"><img src="./docs/assets/provider-icons/pollinations-themed.svg" width="42" alt="Pollinations"/><br/><b>Pollinations</b><br/><sub>Võtmeta<br/>24 mudelit, võtit pole vaja<br/>Anonüümne juurdepääs on parimal võimalikul viisil</sub></td>
-    <td align="center" width="150"><img src="./public/providers/cloudflare.svg" width="42" alt="Cloudflare Workers AI"/><br/><b>Cloudflare Workers AI</b><br/><sub>Igapäevane<br/>9 mudelit<br/>10K neuronit päevas</sub></td>
+    <td align="center" width="150"><img src="../../assets/provider-icons/kilo-gateway-tile.svg" width="42" alt="Kilo Gateway"/><br/><b>Kilo Gateway</b><br/><sub>Korduv<br/>Kilo Auto Free, Tencent Hy3<br/>12 tasuta mudelit, avaldatud tokenipiirang puudub</sub></td>
+    <td align="center" width="150"><img src="../../../public/providers/requesty.svg" width="42" alt="Requesty"/><br/><b>Requesty</b><br/><sub>Korduv<br/>GPT-OSS 120B, Nemotron 3 Nano 30B<br/>Ligikaudu 200 päringut päevas</sub></td>
+    <td align="center" width="150"><img src="../../../public/providers/zhipu.svg" width="42" alt="Z.AI GLM"/><br/><b>Z.AI GLM</b><br/><sub>Korduv<br/>GLM-4.7-Flash, GLM-4.5-Flash<br/>Avaldatud tokenipiirang puudub</sub></td>
+    <td align="center" width="150"><img src="../../../public/providers/baidu.svg" width="42" alt="Baidu ERNIE"/><br/><b>Baidu ERNIE</b><br/><sub>Korduv<br/>ERNIE 4.0 8K<br/>Avaldatud tokenipiirang puudub</sub></td>
+    <td align="center" width="150"><img src="../../assets/provider-icons/pollinations-themed.svg" width="42" alt="Pollinations"/><br/><b>Pollinations</b><br/><sub>Võtmeta<br/>24 mudelit, võtit pole vaja<br/>Anonüümne juurdepääs on parimal võimalikul viisil</sub></td>
+    <td align="center" width="150"><img src="../../../public/providers/cloudflare.svg" width="42" alt="Cloudflare Workers AI"/><br/><b>Cloudflare Workers AI</b><br/><sub>Igapäevane<br/>9 mudelit<br/>10K neuronit päevas</sub></td>
   </tr>
   <tr>
-    <td align="center" width="150"><img src="./public/providers/nvidia.svg" width="42" alt="NVIDIA NIM"/><br/><b>NVIDIA NIM</b><br/><sub>Korduv<br/>Gemma 4 31B, Nemotron 3.5 Super<br/>Ligikaudu 40 RPM-i</sub></td>
-    <td align="center" width="150"><img src="./public/providers/openrouter.svg" width="42" alt="OpenRouter"/><br/><b>OpenRouter</b><br/><sub>Igapäevane<br/><code>:free</code> mudelid<br/>Ühekordne 10 $ suurune sissemakse suurendab piirangu 1000 päringuni päevas</sub></td>
-    <td align="center" width="150"><img src="./public/providers/gemini.svg" width="42" alt="Gemini"/><br/><b>Gemini</b><br/><sub>Korduv<br/>Gemini 2.5 Flash, Gemini 3 Flash Preview<br/>Kiirusepiiranguga, avaldatud tokenipiirang puudub</sub></td>
-    <td align="center" width="150"><img src="./public/providers/groq.svg" width="42" alt="Groq"/><br/><b>Groq</b><br/><sub>Igapäevane<br/>GPT-OSS 120B, GPT-OSS 20B<br/>Igapäevane piirang mudeli kohta</sub></td>
-    <td align="center" width="150"><img src="./public/providers/cohere.svg" width="42" alt="Cohere"/><br/><b>Cohere</b><br/><sub>Igakuine<br/>Command A perekond<br/>Ligikaudu 800K tokenit kuus</sub></td>
-    <td align="center" width="150"><img src="./public/providers/morph.svg" width="42" alt="Morph"/><br/><b>Morph</b><br/><sub>Igakuine<br/>morph-v3-large, morph-v3-fast<br/>200 päringut kuus</sub></td>
+    <td align="center" width="150"><img src="../../../public/providers/nvidia.svg" width="42" alt="NVIDIA NIM"/><br/><b>NVIDIA NIM</b><br/><sub>Korduv<br/>Gemma 4 31B, Nemotron 3.5 Super<br/>Ligikaudu 40 RPM-i</sub></td>
+    <td align="center" width="150"><img src="../../../public/providers/openrouter.svg" width="42" alt="OpenRouter"/><br/><b>OpenRouter</b><br/><sub>Igapäevane<br/><code>:free</code> mudelid<br/>Ühekordne 10 $ suurune sissemakse suurendab piirangu 1000 päringuni päevas</sub></td>
+    <td align="center" width="150"><img src="../../../public/providers/gemini.svg" width="42" alt="Gemini"/><br/><b>Gemini</b><br/><sub>Korduv<br/>Gemini 2.5 Flash, Gemini 3 Flash Preview<br/>Kiirusepiiranguga, avaldatud tokenipiirang puudub</sub></td>
+    <td align="center" width="150"><img src="../../../public/providers/groq.svg" width="42" alt="Groq"/><br/><b>Groq</b><br/><sub>Igapäevane<br/>GPT-OSS 120B, GPT-OSS 20B<br/>Igapäevane piirang mudeli kohta</sub></td>
+    <td align="center" width="150"><img src="../../../public/providers/cohere.svg" width="42" alt="Cohere"/><br/><b>Cohere</b><br/><sub>Igakuine<br/>Command A perekond<br/>Ligikaudu 800K tokenit kuus</sub></td>
+    <td align="center" width="150"><img src="../../../public/providers/morph.svg" width="42" alt="Morph"/><br/><b>Morph</b><br/><sub>Igakuine<br/>morph-v3-large, morph-v3-fast<br/>200 päringut kuus</sub></td>
   </tr>
 </table>
+
+<a id="trial-and-signup-credits"></a>
 
 ### Prooviversioonid ja registreerumiskrediidid
 
@@ -767,16 +806,18 @@ Need prooviversioonid ja registreerumiskrediidid on ühekordsed pakkumised, mis 
 
 <table>
   <tr>
-    <td align="center" width="150"><img src="./public/providers/cerebras.svg" width="42" alt="Cerebras"/><br/><b>Cerebras</b><br/><sub>GLM 4.7, GPT-OSS 120B<br/>Ühekordne 5 $ suurune krediit, kehtib 30 päeva. Kaart on nõutav.</sub></td>
+    <td align="center" width="150"><img src="../../../public/providers/cerebras.svg" width="42" alt="Cerebras"/><br/><b>Cerebras</b><br/><sub>GLM 4.7, GPT-OSS 120B<br/>Ühekordne 5 $ suurune krediit, kehtib 30 päeva. Kaart on nõutav.</sub></td>
     <td align="center" width="150"><picture><source media="(prefers-color-scheme:dark)" srcset="https://cdn.jsdelivr.net/npm/@lobehub/icons-static-png@1.91.0/dark/qoder-color.png"/><img src="https://cdn.jsdelivr.net/npm/@lobehub/icons-static-svg@1.91.0/icons/qoder-color.svg" width="42" alt="Qoder"/></picture><br/><b>Qoder</b><br/><sub>Qwen3.8-Max-Preview, Kimi-K3<br/>Registreerumiskrediit 9 mudeli jaoks</sub></td>
     <td align="center" width="150"><img src="https://cdn.jsdelivr.net/npm/@lobehub/icons-static-svg@1.91.0/icons/siliconcloud-color.svg" width="42" alt="SiliconFlow"/><br/><b>SiliconFlow</b><br/><sub>SiliconFlow loetletud 0 $ mudelid<br/>1 $ krediit ning pärast isiku tuvastamist 0 $ mudelid</sub></td>
-    <td align="center" width="150"><img src="./public/providers/deepseek.svg" width="42" alt="DeepSeek"/><br/><b>DeepSeek</b><br/><sub>DeepSeek V4 Pro, V4 Flash<br/>5M tokenit registreerumisel, kaarti pole vaja</sub></td>
-    <td align="center" width="150"><img src="./public/providers/fireworks.svg" width="42" alt="Fireworks"/><br/><b>Fireworks</b><br/><sub>DeepSeek V4, GLM 5.1<br/>1 $ suurune stardikrediit</sub></td>
-    <td align="center" width="150"><img src="./public/providers/hyperbolic.svg" width="42" alt="Hyperbolic"/><br/><b>Hyperbolic</b><br/><sub>QwQ 32B, DeepSeek R1<br/>1–5 $ suurune proovikrediit</sub></td>
+    <td align="center" width="150"><img src="../../../public/providers/deepseek.svg" width="42" alt="DeepSeek"/><br/><b>DeepSeek</b><br/><sub>DeepSeek V4 Pro, V4 Flash<br/>5M tokenit registreerumisel, kaarti pole vaja</sub></td>
+    <td align="center" width="150"><img src="../../../public/providers/fireworks.svg" width="42" alt="Fireworks"/><br/><b>Fireworks</b><br/><sub>DeepSeek V4, GLM 5.1<br/>1 $ suurune stardikrediit</sub></td>
+    <td align="center" width="150"><img src="../../../public/providers/hyperbolic.svg" width="42" alt="Hyperbolic"/><br/><b>Hyperbolic</b><br/><sub>QwQ 32B, DeepSeek R1<br/>1–5 $ suurune proovikrediit</sub></td>
   </tr>
 </table>
 
 Teenusepakkujate piirangud ja sobivustingimused muutuvad; enne kvoodile tuginemist kontrollige teenusepakkujat. Täielik kataloog → [Teenusepakkujate viide](docs/reference/PROVIDER_REFERENCE.md) · Piirangud, kogumid ja eelarvearvutused → [Tasuta tasemed](docs/reference/FREE_TIERS.md) · Reaalajas kasutus → <code>/dashboard/free-tiers</code>
+
+<a id="where-omniroute-runs"></a>
 
 ## Kus OmniRoute töötab
 
@@ -796,11 +837,12 @@ Teenusepakkujate piirangud ja sobivustingimused muutuvad; enne kvoodile tuginemi
   <tr><th align="left">Platvorm</th><th align="left">Paigaldamine</th><th align="left">Märkused</th></tr>
   <tr><td align="left" nowrap><b>npm (Node.js)</b></td><td align="left" nowrap><code>npm install -g --ignore-scripts --include=optional omniroute</code> → <code>omniroute</code></td><td align="left">Windows, macOS ja Linux. Node.js <code>&gt;=22.22.2 &lt;23</code> või <code>&gt;=24 &lt;27</code></td></tr>
   <tr><td align="left" nowrap><b>Docker</b></td><td align="left"><code>docker run -d -p 20128:20128 -v omniroute-data:/app/data cheaperinference/omniroute:latest</code></td><td align="left"><code>linux/amd64</code> ja <code>linux/arm64</code>. Varasemad kujutised ja kanal <code>next</code> jäävad aadressile <code>diegosouzapw/omniroute</code></td></tr>
-  <tr><td align="left" nowrap><b>Podman</b></td><td align="left" nowrap><code>podman compose</code> või Quadlet</td><td align="left">Valmis üksused asuvad kaustas <a href="contrib/podman/README.md"><code>contrib/podman</code></a></td></tr>
-  <tr><td align="left" nowrap><b>Peata server / VPS</b></td><td align="left" nowrap><code>omniroute serve --headless</code></td><td align="left">Ainult API, juhtpaneel on välja lülitatud. Turvalisemaks muudetud Compose’i komplekt asub kaustas <a href="contrib/vps/README.md"><code>contrib/vps</code></a></td></tr>
+  <tr><td align="left" nowrap><b>Podman</b></td><td align="left" nowrap><code>podman compose</code> või Quadlet</td><td align="left">Valmis üksused asuvad kaustas <a href="../../../contrib/podman/README.md"><code>contrib/podman</code></a></td></tr>
+  <tr><td align="left" nowrap><b>Peata server / VPS</b></td><td align="left" nowrap><code>omniroute serve --headless</code></td><td align="left">Ainult API, juhtpaneel on välja lülitatud. Turvalisemaks muudetud Compose’i komplekt asub kaustas <a href="../../../contrib/vps/README.md"><code>contrib/vps</code></a></td></tr>
   <tr><td align="left" nowrap><b>Töölauarakendus (Electron)</b></td><td align="left" nowrap><a href="https://github.com/cheaper-inference/OmniRoute/releases/latest">Laadi väljalasete lehelt alla</a></td><td align="left">Windowsi <code>.exe</code>, macOS-i <code>.dmg</code> (Intel ja Apple Silicon), Linuxi <code>.AppImage</code> ja <code>.deb</code> (x64 ja arm64)</td></tr>
   <tr><td align="left" nowrap><b>Süsteemisalv CLI-st</b></td><td align="left" nowrap><code>omniroute serve --tray</code></td><td align="left">macOS, Windows ja graafiline Linux. Salve menüü avab juhtpaneeli ja logid, lülitab automaatse käivitamise sisse või välja ning peatab serveri</td></tr>
   <tr><td align="left" nowrap><b>macOS-i menüüriba (OmniRouteTray)</b></td><td align="left" nowrap><code>brew install --cask zoispag/tap/omniroute-tray</code></td><td align="left">Kogukonna rakendus. Jälgib serverit ja värskendab seda automaatselt. Apple Silicon, macOS 13+. <a href="#omniroutetray">Üksikasjad allpool</a></td></tr>
+  <tr><td align="left" nowrap><b>Linuxi süsteemisalv (omniroute-tray-linux)</b></td><td align="left" nowrap><a href="https://github.com/Susanthakuri92/omniroute-tray-linux">Paigalda selle hoidlast</a></td><td align="left">Kogukonna rakendus. KDE Plasma 6 vidin ning Qt-salv GNOME-i, XFCE ja paanivate aknahaldurite jaoks. Jälgib serverit ning kuvab kvoote ja logisid. Autor on seda testinud KDE Plasma 6-s</td></tr>
   <tr><td align="left" nowrap><b>Android (Termux)</b></td><td align="left" nowrap><code>pkg install nodejs python build-essential git</code><br/><code>npx -y omniroute@latest</code></td><td align="left">Juurõigusi pole vaja. Vajab Node’i versiooni 22.x või 24.x+ ning natiivmoodulite jaoks ehitustööriistu. Selle töötamise tagamiseks lülita aku optimeerimine välja</td></tr>
   <tr><td align="left" nowrap><b>Lähtekoodist</b></td><td align="left" nowrap><code>npm ci &amp;&amp; npm run setup:dev &amp;&amp; npm run dev</code></td><td align="left">Arenda seda ja panusta projekti</td></tr>
 </table>
@@ -819,13 +861,16 @@ Teenusepakkujate piirangud ja sobivustingimused muutuvad; enne kvoodile tuginemi
 
 ### Levitamise ülevaade
 
-Andmed kogutud 2026-12-04.
+Andmed kogutud 2026-12-23.
 
 | Mõõdik                                             |        Arv | Ulatus                                                                                                         |
 | -------------------------------------------------- | ---------: | -------------------------------------------------------------------------------------------------------------- |
-| npm-i allalaadimised viimase 30 päeva jooksul      |   312,000+ | `omniroute`, 30 päeva enne kogumiskuupäeva                                                                     |
-| Dockeri tõmbamised, mõlemad pildid                 | 2,284,000+ | `diegosouzapw/omniroute` ja `cheaperinference/omniroute`, alates veebruarist 2026                              |
-| Kõik GitHubi väljalaskevarade allalaadimised       |   668,000+ | Paigaldajad ning uuendusmanifestid, lähtekoodiarhiivid, SBOM-id ja valikulised paketid                         |
+| npm-i allalaadimised viimase 30 päeva jooksul      |   249,000+ | `omniroute`, 30 päeva enne kogumiskuupäeva                                                                     |
+| Dockeri tõmbamised, mõlemad pildid                 | 2,688,000+ | `diegosouzapw/omniroute` ja `cheaperinference/omniroute`, alates veebruarist 2026                              |
+| Kõik GitHubi väljalaskevarade allalaadimised       |   775,000+ | Paigaldajad ning uuendusmanifestid, lähtekoodiarhiivid, SBOM-id ja valikulised paketid                         |
+| Discordi liikmed                                   |      2,578 | Projekti Discordi serveri liikmed                                                                              |
+| Telegrami liikmed                                  |      2,414 | Projekti Telegrami grupi liikmed                                                                               |
+| WhatsAppi jälgijad                                 |        379 | Projekti WhatsAppi kanali jälgijad                                                                             |
 | npm-i allalaadimised alates esimesest avaldamisest | 1,450,000+ | `omniroute`, 14. veebruar – 15. november 2026                                                                  |
 | Dockeri tõmbamised, ajalooline pilt                |  2,167,893 | `diegosouzapw/omniroute`, veebruar – 29. november 2026                                                         |
 | Dockeri tõmbamised, organisatsiooni pilt           |      7,906 | `cheaperinference/omniroute`, ametlik pilt, 16.–29. november 2026                                              |
@@ -834,13 +879,15 @@ Andmed kogutud 2026-12-04.
 | OmniCopilot, Open VSX                              |    23,800+ | Open VSX-i `downloadCount`, seisuga 2. detsember 2026                                                          |
 | OmniRouteTray DMG allalaadimised                   |     1,600+ | Kõik `zoispag/omniroute-tray` väljalasked, seisuga 16. november 2026                                           |
 
-<sub>Koguja uuendab kolme esimest rida iga päev ning kõik ülejäänud read põhinevad käsitsi tehtud uuringul, mille kuupäev on märgitud lahtrisse „Ulatus“. Allalaadimised, paigaldused ja tõmbamised ei tähenda unikaalseid kasutajaid ning igal real on oma ulatus, seega ridu ei liideta. Allikad: npm-i allalaadimiste API, Docker Hubi API, GitHub Releasesi API, Visual Studio Marketplace’i galerii API, Open VSX-i API. Ülal olevad märgid uuenevad reaalajas.</sub>
+<sub>Koguja uuendab kuut esimest rida iga päev ning iga ülejäänud rida on käsitsi tehtud küsitlus, mille kuupäev on märgitud selle Scope'i lahtrisse. Allalaadimised, paigaldamised ja tõmbamised ei tähista kordumatuid kasutajaid ning liikmed ja jälgijad loendatakse kanali kaupa. Igal real on oma ulatus, seega ridu ei liideta. Allikad: npm-i allalaadimiste API, Docker Hubi API, GitHub Releasesi API, liikmete arvud Discordist, Telegramist ja WhatsAppist, Visual Studio Marketplace'i galerii API, Open VSX-i API. Ülal olevad märgid uuenevad reaalajas.</sub>
 
-<sub>Juhendid: [Docker](docs/guides/DOCKER_GUIDE.md) · [Peata režiim](docs/guides/HEADLESS.md) · [Töölaud](docs/guides/ELECTRON_GUIDE.md) · [Termux](docs/guides/TERMUX_GUIDE.md) · [PWA](docs/guides/PWA_GUIDE.md) · [OpenCode](docs/frameworks/OPENCODE.md) · [Menüüriba salv](https://github.com/zoispag/omniroute-tray)</sub>
+<sub>Juhendid: [Docker](docs/guides/DOCKER_GUIDE.md) · [Peata režiim](../../guides/HEADLESS.md) · [Töölaud](docs/guides/ELECTRON_GUIDE.md) · [Termux](docs/guides/TERMUX_GUIDE.md) · [PWA](docs/guides/PWA_GUIDE.md) · [OpenCode](docs/frameworks/OPENCODE.md) · [Menüüriba salv](https://github.com/zoispag/omniroute-tray)</sub>
 
 <br/>
 
 <a id="omnicopilot"></a>
+
+<a id="omnicopilot-omniroute-inside-vs-codes-native-copilot-chat"></a>
 
 ### OmniCopilot: OmniRoute VS Code'i loomulikus Copilot Chatis
 
@@ -854,7 +901,7 @@ Paigalda **OmniCopilot**, käivita oma OmniRoute'i server (laiendus kasutab vaik
   <tr><td align="left" nowrap><b>Open VSX Registry</b></td><td align="left"><a href="https://open-vsx.org/extension/diegosouzapw/omnicopilot">diegosouzapw/omnicopilot</a></td><td align="left">Cursor, Windsurf, VSCodium, Theia, code-server, Gitpod, Antigravity, Kiro</td><td align="right">23,800+ allalaadimist</td></tr>
 </table>
 
-<sub>Mõlema poe praegune väljalase: <b>1.5.3</b> (avaldatud 29. novembril 2026). Marketplace’i paigaldused ja Open VSX-i allalaadimised on erinevad mõõdikud ning neid ei liideta. Haru peab rakendama VS Code'i vestlusepakkuja API-t, et mudelid kuvataks.</sub>
+<sub>Mõlema poe praegune väljalase: <b>1.5.5</b> (avaldatud 13. detsembril 2026). Marketplace'i paigaldamised ja Open VSX-i allalaadimised on erinevad mõõdikud ning neid ei liideta. Hargnemine peab mudelite kuvamiseks rakendama VS Code'i vestlusepakkuja API-t.</sub>
 
 <table>
   <tr><th align="left">Võimekus</th><th align="left">Mida saate</th></tr>
@@ -877,6 +924,8 @@ Paigalda **OmniCopilot**, käivita oma OmniRoute'i server (laiendus kasutab vaik
 <br/>
 
 <a id="omniroutetray"></a>
+
+<a id="omniroutetray-omniroute-in-the-macos-menu-bar"></a>
 
 ### OmniRouteTray: OmniRoute macOS-i menüüribal
 
@@ -901,9 +950,11 @@ brew install --cask zoispag/tap/omniroute-tray
 
 <br/>
 
+<a id="private--local-first"></a>
+
 ## Privaatne ja local-first
 
-<img src="./docs/diagrams/privacy-local.svg" width="100%" alt="Privaatne ja local-first — OmniRoute'i lüüs ja juhtimistasand töötavad sinu arvutis. Päringud saadetakse iga päringu jaoks valitud ülesvooluteenuse pakkujale; OmniRoute ei lisa majutatud viipade töötlemise vahekihti ning telemeetria on vaikimisi keelatud. Mandaatandmed krüptitakse puhkeseisundis AES-256-GCM-iga; juhtelemendid hõlmavad API-võtmete ulatuse piiramist, IP-filtreerimist, kiiruspiiranguid, viibasüstete kaitseid, ülesvoolu päiste puhastamist, lubamisel isikuandmete eemaldamist, puhastatud vigu ja kohalikku SQLite'i auditijälge. OmniRoute on MIT-litsentsiga ja ise majutatav."/>
+<img src="../../diagrams/privacy-local.svg" width="100%" alt="Privaatne ja kohalik esmalt — OmniRoute'i lüüs ja juhtimistasand töötavad teie arvutis. Päringud saadetakse iga päringu jaoks valitud ülesvoolu pakkujale; OmniRoute ei lisa majutatud päringutöötluse vahekihti ning telemeetria on vaikimisi keelatud; vaikimisi uuenduste ja kataloogi kontrollid on kirjutuskaitstud. Mandaadid krüptitakse puhkeseisundis AES-256-GCM-iga, kui STORAGE_ENCRYPTION_KEY on määratud (CLI, käivitusskriptid, Dockeri tõmmis ja töölauarakendus genereerivad selle esimesel käivitamisel); ilma võtmeta salvestatakse need lihttekstina; juhtseadised hõlmavad API-võtmete ulatuse määramist, IP-filtreerimist, kiiruspiiranguid, viibasüstirünnakute kaitseid, ülesvoolu päiste puhastamist, lubamise korral PII eemaldamist, puhastatud vigu ja kohalikku SQLite'i auditijälge. OmniRoute on MIT-litsentsiga ja ise majutatav."/>
 
 <sub>📖 [Autoriseerimine](docs/architecture/AUTHZ_GUIDE.md) · [Kaitsepiirded](docs/security/GUARDRAILS.md) · [Vastavus](docs/security/COMPLIANCE.md)</sub>
 
@@ -912,9 +963,13 @@ brew install --cask zoispag/tap/omniroute-tray
 <a id="-full-cli--a2a--mcp"></a>
 <a id="cli-protocols"></a>
 
+<a id="full-cli-mcp-and-a2a"></a>
+
 ## Täielik CLI, MCP ja A2A
 
-> OmniRoute sisaldab käsureaklienti **91 ülataseme käsu ja käsurühmaga** (alamkäske arvestades kokku 754 käsku), **MCP-serverit 110 tööriista ja 33 ulatusega** ning **A2A-agenti 6 oskusega**. Skriptid, terminalid ja AI-agendid saavad kõik kasutada sama lüüsi.
+> OmniRoute sisaldab käsureaklienti **91 ülataseme käsu ja käsurühmaga** (alamkäske arvestades kokku 754 käsku), **MCP-serverit 129 tööriista ja 34 ulatusega** ning **A2A-agenti 6 oskusega**. Skriptid, terminalid ja AI-agendid saavad kõik kasutada sama lüüsi.
+
+<a id="a-real-cli-not-just-start"></a>
 
 ### Päris CLI, mitte ainult `start`
 
@@ -927,6 +982,8 @@ omniroute doctor          # kontrollib konfiguratsiooni, andmebaasi, porte, Node
 ```
 
 Globaalne `--output table|json|jsonl|csv` lipp muudab samad käsud kasutatavaks skriptides ja CI-s.
+
+<a id="remote-mode-the-cli-on-your-laptop-omniroute-on-a-server"></a>
 
 ### Kaugrežiim: CLI sinu sülearvutis, OmniRoute serveris
 
@@ -951,9 +1008,11 @@ Paljas host saab `http://` ja pordi 20128; kui server asub TLS-i taga, anna täi
 
 <div align="left">
 
-<img src="./docs/diagrams/cli-terminal.svg" width="50%" alt="Animeeritud terminalidemonstratsioon, kus OmniRoute'i CLI käivitab näidisandmetega käsud omniroute providers list, omniroute combo list ja omniroute health, samal ajal kui taustal jookseb 91 ülataseme käsu ja rühma loend: providers, oauth, keys, combo, nodes, models, cache, compression, cost, usage, quota, health, resilience, telemetry, logs, audit, mcp, a2a, cloud, memory, skills, eval, doctor, repl, tunnel, backup, sync, webhooks, policy, pricing, translator, simulate ja muud."/>
+<img src="../../diagrams/cli-terminal.svg" width="50%" alt="Animeeritud terminalidemonstratsioon, kus OmniRoute'i CLI käivitab näidisandmetega käsud omniroute providers list, omniroute combo list ja omniroute health, samal ajal kui taustal jookseb 91 ülataseme käsu ja rühma loend: providers, oauth, keys, combo, nodes, models, cache, compression, cost, usage, quota, health, resilience, telemetry, logs, audit, mcp, a2a, cloud, memory, skills, eval, doctor, repl, tunnel, backup, sync, webhooks, policy, pricing, translator, simulate ja muud."/>
 
 </div>
+
+<a id="connect-an-agent"></a>
 
 ### Agendi ühendamine
 
@@ -962,7 +1021,7 @@ Agent või sinu enda kood võib marsruutimist, teenusepakkujaid, kombinatsioone,
 | Liides                    | Lõpp-punkt või käsk        | Kasuta seda                                                                        |
 | ------------------------- | -------------------------- | ---------------------------------------------------------------------------------- |
 | MCP stdio kaudu           | `omniroute --mcp`          | Claude Desktopi, Cursori ja teiste kohalike MCP-klientide jaoks                    |
-| MCP Streamable HTTP kaudu | `/api/mcp/stream`          | Kaug-MCP-klientidele: 110 tööriista, 33 ulatust, iga kõne kirjutatakse auditilogi  |
+| MCP Streamable HTTP kaudu | `/api/mcp/stream`          | Kaug-MCP-klientidele: 129 tööriista, 34 ulatust, iga kõne kirjutatakse auditilogi  |
 | MCP SSE kaudu             | `/api/mcp/sse`             | Klientidele, mis kasutavad endiselt SSE-edastust                                   |
 | A2A tuvastamine           | `/.well-known/agent.json`  | Agendikaart: teavitab teisi agente sellest, mida OmniRoute suudab                  |
 | A2A täitmine              | `POST /a2a`                | JSON-RPC 2.0 ülesanded, sünkroonselt või SSE kaudu voona, 6 oskuse ulatuses        |
@@ -989,11 +1048,15 @@ claude mcp add --transport http omniroute http://localhost:20128/api/mcp/stream 
 
 <br/>
 
+<a id="save-1595-tokens--automatically"></a>
+
 ## Säästa automaatselt 15–95% tokeneid
+
+<a id="how-it-works--pipeline-architecture--savings-math"></a>
 
 ### Kuidas see töötab — konveier, arhitektuur ja säästude arvutamine
 
-<img src="./docs/diagrams/compression-pipeline.svg" width="100%" alt="OmniRoute'i tihenduskonveier: illustreeriv 10 000 tokenist koosnev kliendipäring läbib 13 kombineeritavat mootorit — Session-Dedup, CCR, Lite, RTK, Responses Tool Output, Headroom, Relevance, Caveman, Aggressive, LLMLingua-2, Ultra ja OmniGlyph — ning võib jõuda teenusepakkujani dokumenteeritud virnastatud näites ligikaudu 1 080 tokeniga. Struktureeritud sisu kaitsevad säilitamisvalvurid ja iga sammu täpsusväravad; selgesõnalised kadudega või eksperimentaalsed režiimid võivad sobivat sisu teisendada."/>
+<img src="../../diagrams/compression-pipeline.svg" width="100%" alt="OmniRoute'i tihenduskonveier: illustreeriv 10 000 tokenist koosnev kliendipäring läbib 13 kombineeritavat mootorit — Session-Dedup, CCR, Lite, RTK, Responses Tool Output, Headroom, Relevance, Caveman, Aggressive, LLMLingua-2, Ultra ja OmniGlyph — ning võib jõuda teenusepakkujani dokumenteeritud virnastatud näites ligikaudu 1 080 tokeniga. Struktureeritud sisu kaitsevad säilitamisvalvurid ja iga sammu täpsusväravad; selgesõnalised kadudega või eksperimentaalsed režiimid võivad sobivat sisu teisendada."/>
 
 Vaikimisi virnastatud kombinatsioon käivitab `RTK → Caveman`. Kui mõlemad rakenduvad samale tööriista-/kontekstiandmekogumile, liituvad säästud:
 
@@ -1059,6 +1122,8 @@ Koodiplokid, URL-id ja struktureeritud andmed säilitatakse **alati** baiditäps
 
 <br/>
 
+<a id="beyond-the-engines--output-styles-the-adaptive-dial--per-request-control"></a>
+
 ### Mootoritest kaugemale — väljundistiilid, adaptiivne ketas ja päringupõhine juhtimine
 
 Kujunda vastust, sihi mudeli kontekstiakent või vali iga päringu jaoks tihendusplaan.
@@ -1105,9 +1170,9 @@ Valikuline eval-harness (`npm run eval:compression`) võrdleb vastuste truudust 
 
 # Kiirkäivitus
 
-<img src="./docs/diagrams/quick-start-steps.svg" width="100%" alt="OmniRoute'i kiirkäivitus kuues etapis. Kontrolli käsuga node --version, et Node.js on versioon 22.22.2 või uuem versioon harus 22.x või versioon 24.x, 25.x või 26.x. Käivita npm install -g omniroute ja seejärel omniroute. Ava juhtpaneel aadressil http://localhost:20128, määra parool ja ühenda teenusepakkuja. Loo jaotises API Keys OmniRoute'i võti ning salvesta see kuvamisel. Saada POST-päring aadressile /v1/chat/completions parameetriga model auto. GET /v1/models loetleb, milliste sihtkohtadeni sinu võti pääseb. Käivita omniroute configure codex või omniroute run claude --model auto, et ühendada oma programmeerimistööriist.">
+<img src="../../diagrams/quick-start-steps.svg" width="100%" alt="OmniRoute'i kiirkäivitus kuues etapis. Kontrolli käsuga node --version, et Node.js on versioon 22.22.2 või uuem versioon harus 22.x või versioon 24.x, 25.x või 26.x. Käivita npm install -g omniroute ja seejärel omniroute. Ava juhtpaneel aadressil http://localhost:20128, määra parool ja ühenda teenusepakkuja. Loo jaotises API Keys OmniRoute'i võti ning salvesta see kuvamisel. Saada POST-päring aadressile /v1/chat/completions parameetriga model auto. GET /v1/models loetleb, milliste sihtkohtadeni sinu võti pääseb. Käivita omniroute configure codex või omniroute run claude --model auto, et ühendada oma programmeerimistööriist.">
 
-<sub>Node.js-i vahemik pärineb faili <a href="package.json">package.json</a> väärtusest <code>engines.node</code>. Ilma juhtpaneeli paroolita ei saa seadistamise ajal teenusepakkujaid lisada. Tööriista käsitsi seadistamine: <a href="docs/guides/CLI-INTEGRATIONS.md">CLI-integratsioonid</a>.</sub>
+<sub>Node.js-i vahemik pärineb faili <a href="../../../package.json">package.json</a> väärtusest <code>engines.node</code>. Ilma juhtpaneeli paroolita ei saa seadistamise ajal teenusepakkujaid lisada. Tööriista käsitsi seadistamine: <a href="docs/guides/CLI-INTEGRATIONS.md">CLI-integratsioonid</a>.</sub>
 
 **Esimene päring**
 
@@ -1184,6 +1249,8 @@ Kasutage neid ainult klientidega, kes ei saa päist `Authorization: Bearer ...` 
 <br/>
 
 <br/>
+
+<a id="more-install-methods--docker-source-pnpm-arch"></a>
 
 ## Rohkem paigaldusmeetodeid — Docker, lähtekood, pnpm, Arch
 
@@ -1278,9 +1345,9 @@ podman compose --profile base up -d --build
 
 macOS-is või Windowsis kasutab Podman kaugühendusega Podman Machine’i: jätke
 `podman unshare` vahele ja järgige
-[topoloogiapõhiseid andmekataloogi juhiseid](contrib/podman/README.md#data-directory-permissions-by-topology).
+[topoloogiapõhiseid andmekataloogi juhiseid](../../../contrib/podman/README.md#data-directory-permissions-by-topology).
 
-📖 [Podmani juhend](contrib/podman/README.md) — Compose’i järgud, Podman Machine ning
+📖 [Podmani juhend](../../../contrib/podman/README.md) — Compose’i järgud, Podman Machine ning
 Linuxi/systemd Quadleti seadistus.
 
 **Kohalik arendus**
@@ -1295,7 +1362,11 @@ sama protsess ühes pordis, seega eraldi ainult CLI jaoks mõeldud paketti praeg
 
 <br/>
 
+<a id="omniroute-in-action"></a>
+
 # OmniRoute tegevuses
+
+<a id="video-guides"></a>
 
 ## videojuhendid
 
@@ -1357,12 +1428,12 @@ Loojate pealkirjad ja kirjeldused on nende endi omad. Mõned neist lubavad rohke
 
 | <img width="2000" height="0" alt=""> Platvorm |    Videod | Teadaolevad vaatamised |
 | --------------------------------------------- | --------: | ---------------------: |
-| YouTube                                       |     2,221 |             15,629,909 |
-| Instagram                                     |       613 |             17,481,636 |
-| TikTok                                        |       687 |             11,554,438 |
-| **Kokku**                                     | **3,521** |         **44,665,983** |
+| YouTube                                       |     2,547 |             17,527,377 |
+| Instagram                                     |       680 |             18,210,203 |
+| TikTok                                        |       838 |             13,668,846 |
+| **Kokku**                                     | **4,065** |         **49,406,426** |
 
-Seisuga 2026-12-04: **3,521 unikaalset videot** (YouTube 2,221 · TikTok 687 · Instagram 613), **44,665,983 teadaolevat vaatamist**, **2,129 kanalit ja profiili**. Duplikaadid ühendatakse kanoonilise URL-i alusel, säilitades suurima loenduri väärtuse; videoid, mille vaatamiste arv pole veel teada, ei arvestata. Kogumisajad erinevad platvormiti.
+Seisuga 2026-12-23: **4,065 unikaalset videot** (YouTube 2,547 · TikTok 838 · Instagram 680), **49,406,426 teadaolevat vaatamist**, **2,505 kanalit ja profiili**. Duplikaadid ühendatakse kanoonilise URL-i alusel, säilitades suurima loenduri väärtuse; videoid, mille vaatamiste arv pole veel teada, ei arvestata. Kogumisajad erinevad platvormiti.
 
 ### Kui tegid video
 
@@ -1373,6 +1444,8 @@ Seisuga 2026-12-04: **3,521 unikaalset videot** (YouTube 2,221 · TikTok 687 · 
 <br/>
 
 <div align="center">
+
+<a id="community--help"></a>
 
 # Kogukond ja abi
 
@@ -1400,19 +1473,21 @@ Seisuga 2026-12-04: **3,521 unikaalset videot** (YouTube 2,221 · TikTok 687 · 
 <br/>
 <br/>
 
+<a id="tech-stack"></a>
+
 ## Tehnoloogiavirn
 
-Millele OmniRoute on üles ehitatud, nagu on deklareeritud [`package.json`](package.json)-is harul `release/v3.8.55`.
+Millele OmniRoute on üles ehitatud, nagu on deklareeritud [`package.json`](../../../package.json)-is harul `release/v3.8.56`.
 
 <table>
   <tr><th align="left">Kiht</th><th align="left">Tehnoloogia</th></tr>
-  <tr><td nowrap><b>Käituskeskkond</b></td><td>Node.js <code>&gt;=22.22.2 &lt;23 || &gt;=24.0.0 &lt;27</code> (22.x alates versioonist 22.22.2 ning 24.x kuni 26.x). Bun 1.4.2 on fikseeritud ainult mõne ehitusskripti käitamiseks ja parima võimaliku ühilduvuse teena; see ei ole toetatud käituskeskkond</td></tr>
+  <tr><td nowrap><b>Käituskeskkond</b></td><td>Node.js <code>&gt;=22.22.2 &lt;23 || &gt;=24.0.0 &lt;27</code> (22.x alates versioonist 22.22.2 ning 24.x kuni 26.x). Bun 1.4.5 on fikseeritud ainult mõne ehitusskripti käitamiseks ja parima võimaliku ühilduvuse teena; see ei ole toetatud käituskeskkond</td></tr>
   <tr><td nowrap><b>Keel</b></td><td>TypeScript 6 rakenduse ja voogedastusmootori jaoks (<code>src/</code> ja <code>open-sse/</code>); <code>omniroute</code> CLI kataloogis <code>bin/</code> on ES-mooduli JavaScript</td></tr>
   <tr><td nowrap><b>Raamistik</b></td><td>Next.js 16 + React 19 + Tailwind CSS 4 koos tarnitud Keak CI UI Kitiga (<code>packages/ui-kit</code>)</td></tr>
-  <tr><td nowrap><b>Andmebaas</b></td><td>SQLite WAL-päevikupidamisega better-sqlite3 kaudu ning draiveri varuahelaga — 178 moodulit kataloogis <code>src/lib/db/</code>, 281 migratsiooni</td></tr>
+  <tr><td nowrap><b>Andmebaas</b></td><td>SQLite koos WAL-i logimisega better-sqlite3 kaudu, draiveri varuahelaga — 178 moodulit kataloogis <code>src/lib/db/</code>, 281 migratsiooni</td></tr>
   <tr><td nowrap><b>Mälu</b></td><td>SQLite FTS5 täistekstiotsing + int8-kvantiseeritud vektorimanused tüübipõhise aegumisega; valikuline Qdrant</td></tr>
   <tr><td nowrap><b>Skeemid</b></td><td>Zod 4 — API lepingud ning MCP tööriistade sisendi/väljundi valideerimine</td></tr>
-  <tr><td nowrap><b>Protokollid</b></td><td>MCP (stdio / SSE / Streamable HTTP, 110 tööriista) + A2A v0.3 (JSON-RPC 2.0 + SSE) koos A2A v1.0 kliendi ühilduvusega</td></tr>
+  <tr><td nowrap><b>Protokollid</b></td><td>MCP (stdio / SSE / Streamable HTTP, 129 tööriista) + A2A v0.3 (JSON-RPC 2.0 + SSE) koos A2A v1.0 kliendi ühilduvusega</td></tr>
   <tr><td nowrap><b>Voogedastus</b></td><td>Serveri saadetud sündmused (SSE) + WebSocketi sild (<code>/v1/ws</code>)</td></tr>
   <tr><td nowrap><b>Tihendamine</b></td><td>15 sisseehitatud mootorit, sealhulgas RTK, Caveman, LLMLingua-2 (ONNX, vaikimisi TinyBERT), headroom ja OmniGlyph</td></tr>
   <tr><td nowrap><b>Autentimine &amp; turve</b></td><td>OAuth 2.0 (PKCE) + JWT + API-võtmed + MCP ulatusega autentimine · valikuline Entra ID, OIDC ja TOTP-ga sisselogimine · AES-256-GCM andmete jõudeolekus kaitsmiseks · DOMPurify</td></tr>
@@ -1427,13 +1502,15 @@ Millele OmniRoute on üles ehitatud, nagu on deklareeritud [`package.json`](pack
 
 <br/>
 
+<a id="documentation"></a>
+
 ## Dokumentatsioon
 
-Allpool on lingitud kõik Markdown-failid kataloogis [`docs/`](docs/) väljaspool tõlkeid ning mujal hoidlas asuvad dokumendid (kaasamisjuhend, muudatuste logi, pakettide README-failid ja OpenAPI-fail). Otsitav register asub failis [`docs/README.md`](docs/README.md). 66 keelde tõlgitud dokumendid asuvad kataloogis [`docs/i18n/`](docs/i18n/README.md).
+Allpool on lingitud kõik Markdown-failid kataloogis [`docs/`](docs/) väljaspool tõlkeid ning mujal hoidlas asuvad dokumendid (kaasamisjuhend, muudatuste logi, pakettide README-failid ja OpenAPI-fail). Otsitav register asub failis [`docs/README.md`](../../README.md). 66 keelde tõlgitud dokumendid asuvad kataloogis [`docs/i18n/`](../README.md).
 
 | Kui sa…                                                 | <img width="2000" height="0" alt=""> Loe esmalt                  | Seejärel vaata                    |
 | ------------------------------------------------------- | ---------------------------------------------------------------- | --------------------------------- |
-| oled OmniRoute'is uus                                   | [Dokumentatsiooni register](docs/README.md)                      | [13 dokumenti](#docs-start)       |
+| oled OmniRoute'is uus                                   | [Dokumentatsiooni register](../../README.md)                     | [13 dokumenti](#docs-start)       |
 | juurutad serverit või haldad seda                       | [Dockeri juhend](docs/guides/DOCKER_GUIDE.md)                    | [24 dokumenti](#docs-deploy)      |
 | soovid juhtida päringute marsruutimist                  | [Auto-Combo mootor](docs/routing/AUTO-COMBO.md)                  | [20 dokumenti](#docs-routing)     |
 | soovid jälgida kulutusi ja kvooti                       | [Kulude ja kulutamise jälgimine](docs/guides/COST_TRACKING.md)   | [10 dokumenti](#docs-usage)       |
@@ -1446,9 +1523,11 @@ Allpool on lingitud kõik Markdown-failid kataloogis [`docs/`](docs/) väljaspoo
 | vaatad üle turvalisust                                  | [Turvapoliitika](SECURITY.md)                                    | [17 dokumenti](#docs-security)    |
 | soovid koodist aru saada                                | [Arhitektuur](docs/architecture/ARCHITECTURE.md)                 | [10 dokumenti](#docs-internals)   |
 | soovid kaasa aidata                                     | [Kaasamisjuhend](CONTRIBUTING.md)                                | [25 dokumenti](#docs-project)     |
-| otsid varade märkmeid                                   | [Lipuikoonid](docs/assets/flags/README.md)                       | [1 dokument](#docs-records)       |
+| otsid varade märkmeid                                   | [Lipuikoonid](../../assets/flags/README.md)                      | [1 dokument](#docs-records)       |
 
 <a id="docs-start"></a>
+
+<a id="if-you-are-new-to-omniroute"></a>
 
 ### Kui oled OmniRoute'is uus
 
@@ -1456,13 +1535,13 @@ Paigalda, ühenda esimene teenusepakkuja ja tutvu juhtpaneeliga. Teema: **Alusta
 
 | Dokument                                                                  | <img width="2000" height="0" alt=""> Millele see vastab                                           | Fail                                       |
 | ------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------- | ------------------------------------------ |
-| [Dokumentatsiooni register](docs/README.md)                               | Kogu dokumentatsioonikogumi eesmärgi järgi rühmitatud navigeeritav register                       | `docs/README.md`                           |
+| [Dokumentatsiooni register](../../README.md)                              | Kogu dokumentatsioonikogumi eesmärgi järgi rühmitatud navigeeritav register                       | `docs/README.md`                           |
 | [Kiirstardi juhend](docs/getting-started/QUICK-START.md)                  | Paigaldamine, sobiva teenusepakkuja ühendamine ja IDE suunamine OmniRoute'i                       | `docs/getting-started/QUICK-START.md`      |
 | [Teenusepakkujate juhend](docs/getting-started/PROVIDERS-GUIDE.md)        | Mis on teenusepakkuja ja kuidas ühendada AI-mudeleid OmniRoute'iga                                | `docs/getting-started/PROVIDERS-GUIDE.md`  |
 | [Tasuta tasemete juhend](docs/getting-started/FREE-TIERS-GUIDE.md)        | Kuidas teenusepakkujate tasuta juurdepääs toimib ja kuidas seda vastutustundlikult kombineerida   | `docs/getting-started/FREE-TIERS-GUIDE.md` |
 | [Auto-Combo juhend](docs/getting-started/AUTO-COMBO-GUIDE.md)             | Algajatele mõeldud sissejuhatus sellele, kuidas lasta OmniRoute'il iga päringu jaoks mudel valida | `docs/getting-started/AUTO-COMBO-GUIDE.md` |
 | [Veebiküpsiste teenusepakkujad](docs/getting-started/WEB-COOKIE-GUIDE.md) | AI-teenuse kasutamine olemasoleva brauseriseansi kaudu API-võtme asemel                           | `docs/getting-started/WEB-COOKIE-GUIDE.md` |
-| [Isemajandamise juhend](docs/getting-started/SELF_HOST_GUIDE.md)          | Viie minutiga isemajutatav juurutus Docker Compose'i abil                                         | `docs/getting-started/SELF_HOST_GUIDE.md`  |
+| [Isemajandamise juhend](../../getting-started/SELF_HOST_GUIDE.md)         | Viie minutiga isemajutatav juurutus Docker Compose'i abil                                         | `docs/getting-started/SELF_HOST_GUIDE.md`  |
 | [Kasutusjuhend](docs/guides/USER_GUIDE.md)                                | Teenusepakkujad, kombinatsioonid, CLI-integratsioon ja juurutamine                                | `docs/guides/USER_GUIDE.md`                |
 | [Seadistusjuhend](docs/guides/SETUP_GUIDE.md)                             | Kõik paigaldusviisid, CLI-tööriista seadistamine, MCP/A2A seadistus ja ajalõppude häälestamine    | `docs/guides/SETUP_GUIDE.md`               |
 | [Funktsioonide galerii](docs/guides/FEATURES.md)                          | Iga juhtpaneeli jaotise visuaalne ülevaade                                                        | `docs/guides/FEATURES.md`                  |
@@ -1472,38 +1551,42 @@ Paigalda, ühenda esimene teenusepakkuja ja tutvu juhtpaneeliga. Teema: **Alusta
 
 <a id="docs-deploy"></a>
 
+<a id="if-you-are-deploying-or-operating-a-server"></a>
+
 ### Kui juurutad serverit või haldad seda
 
 Käivitage OmniRoute sülearvutis, VPS-is, konteineriplatvormil või telefonis ning konfigureerige see. Teema: **Paigaldamine, juurutamine ja konfigureerimine**.
 
-| <img width="2000" height="0" alt=""> Dokument                        | Millele see vastab                                                                          | Fail                                      |
-| -------------------------------------------------------------------- | ------------------------------------------------------------------------------------------- | ----------------------------------------- |
-| [Dockeri juhend](docs/guides/DOCKER_GUIDE.md)                        | Dockeri käitamine, Compose'i profiilid, Caddy HTTPS, tunnelid ja tõmmiste sildid            | `docs/guides/DOCKER_GUIDE.md`             |
-| [Podmani juhend](contrib/podman/README.md)                           | Podmani compose ja Quadleti systemd-integratsioon, SELinuxi märkused                        | `contrib/podman/README.md`                |
-| [Peata Linuxi VPS-i komplekt](contrib/vps/README.md)                 | Avaldatud serveritõmmise käitamine Linuxi VPS-is ilma töölauata                             | `contrib/vps/README.md`                   |
-| [Windowsi abivahendid](contrib/windows/README.md)                    | Topeltklõpsuga skriptid OmniRoute'i käivitamiseks Windowsi lähtekoodi väljaregistreeringust | `contrib/windows/README.md`               |
-| [VM-i juurutamine](docs/ops/VM_DEPLOYMENT_GUIDE.md)                  | VM-i, nginxi ja Cloudflare'i juurutamine algusest lõpuni                                    | `docs/ops/VM_DEPLOYMENT_GUIDE.md`         |
-| [Fly.io juurutamine](docs/ops/FLY_IO_DEPLOYMENT_GUIDE.md)            | Juurutamine Fly.io-sse püsiva salvestusruumiga                                              | `docs/ops/FLY_IO_DEPLOYMENT_GUIDE.md`     |
-| [Kubernetese juurutamine](docs/ops/KUBERNETES_DEPLOYMENT_GUIDE.md)   | Kustomize'i ülekatted k3s-i ja k8s-i jaoks ning Helm chart                                  | `docs/ops/KUBERNETES_DEPLOYMENT_GUIDE.md` |
-| [Peata režiim](docs/guides/HEADLESS.md)                              | Ainult `/v1/*` puhverserveri käitamine ilma juhtpaneelita                                   | `docs/guides/HEADLESS.md`                 |
-| [Electroni töölauajuhend](docs/guides/ELECTRON_GUIDE.md)             | Töölauarakendus Windowsi, macOS-i ja Linuxi jaoks                                           | `docs/guides/ELECTRON_GUIDE.md`           |
-| [Electroni rakenduse lähtekood](electron/README.md)                  | Kuidas töölauaümbris ehitatakse ja pakendatakse                                             | `electron/README.md`                      |
-| [Termuxi juhend](docs/guides/TERMUX_GUIDE.md)                        | OmniRoute'i käitamine Androidis peata serverina                                             | `docs/guides/TERMUX_GUIDE.md`             |
-| [PWA juhend](docs/guides/PWA_GUIDE.md)                               | Juhtpaneeli installimine progressiivse veebirakendusena                                     | `docs/guides/PWA_GUIDE.md`                |
-| [Kohalik Ollama + Docker](docs/guides/LOCAL_OLLAMA_DOCKER.md)        | OmniRoute Dockeris, kus Ollama töötab hostis                                                | `docs/guides/LOCAL_OLLAMA_DOCKER.md`      |
-| [Dockeri mudelikäivitaja](docs/guides/DOCKER_MODEL_RUNNER.md)        | Dockeri mudelikäivitaja kasutamine kohaliku pakkujana                                       | `docs/guides/DOCKER_MODEL_RUNNER.md`      |
-| [Brauseri sisselogimise konteiner](docker/vnc-browser/README.md)     | Eraldatud brauser interaktiivset veebisisselogimist vajavate pakkujate jaoks                | `docker/vnc-browser/README.md`            |
-| [Kaugjuhtimisrežiim](docs/guides/REMOTE-MODE.md)                     | Kaug-OmniRoute'i juhtimine sülearvuti CLI-st piiratud ulatusega pääsulubade abil            | `docs/guides/REMOTE-MODE.md`              |
-| [Tunnelite juhend](docs/ops/TUNNELS_GUIDE.md)                        | Kohaliku serveri avalikustamine tunnelite kaudu                                             | `docs/ops/TUNNELS_GUIDE.md`               |
-| [Redise tootmiskonfiguratsioon](docs/ops/REDIS_PRODUCTION_CONFIG.md) | Valikuline Redis vahemälude, afiinsuse ja mitme eksemplari seadistuste jaoks                | `docs/ops/REDIS_PRODUCTION_CONFIG.md`     |
-| [Andmebaasi juhend](docs/ops/DATABASE_GUIDE.md)                      | Skeem, migratsioonid ja andmebaasitoimingud                                                 | `docs/ops/DATABASE_GUIDE.md`              |
-| [SQLite'i käitusaeg](docs/ops/SQLITE_RUNTIME.md)                     | Kuidas SQLite'i draiver käivitamisel lahendatakse                                           | `docs/ops/SQLITE_RUNTIME.md`              |
-| [Keskkonnamuutujad](docs/reference/ENVIRONMENT.md)                   | Kõik `.env` muutujad ja nende vaikeväärtused                                                | `docs/reference/ENVIRONMENT.md`           |
-| [Funktsioonilipud](docs/reference/FEATURE_FLAGS.md)                  | Käitusaja lülitid ja nende muutmise viis                                                    | `docs/reference/FEATURE_FLAGS.md`         |
-| [Haldusautentimine](docs/guides/MANAGEMENT-AUTH.md)                  | Neli mandaadiperekonda, millega saab haldusmarsruute autoriseerida                          | `docs/guides/MANAGEMENT-AUTH.md`          |
-| [i18n-i juhend](docs/guides/I18N.md)                                 | 67 keele tugi, tõlketöövoog ja paremalt vasakule kirjutamine                                | `docs/guides/I18N.md`                     |
+| <img width="2000" height="0" alt=""> Dokument                             | Millele see vastab                                                                          | Fail                                      |
+| ------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------- | ----------------------------------------- |
+| [Dockeri juhend](docs/guides/DOCKER_GUIDE.md)                             | Dockeri käitamine, Compose'i profiilid, Caddy HTTPS, tunnelid ja tõmmiste sildid            | `docs/guides/DOCKER_GUIDE.md`             |
+| [Podmani juhend](../../../contrib/podman/README.md)                       | Podmani compose ja Quadleti systemd-integratsioon, SELinuxi märkused                        | `contrib/podman/README.md`                |
+| [Peata Linuxi VPS-i komplekt](../../../contrib/vps/README.md)             | Avaldatud serveritõmmise käitamine Linuxi VPS-is ilma töölauata                             | `contrib/vps/README.md`                   |
+| [Windowsi abivahendid](../../../contrib/windows/README.md)                | Topeltklõpsuga skriptid OmniRoute'i käivitamiseks Windowsi lähtekoodi väljaregistreeringust | `contrib/windows/README.md`               |
+| [VM-i juurutamine](docs/ops/VM_DEPLOYMENT_GUIDE.md)                       | VM-i, nginxi ja Cloudflare'i juurutamine algusest lõpuni                                    | `docs/ops/VM_DEPLOYMENT_GUIDE.md`         |
+| [Fly.io juurutamine](docs/ops/FLY_IO_DEPLOYMENT_GUIDE.md)                 | Juurutamine Fly.io-sse püsiva salvestusruumiga                                              | `docs/ops/FLY_IO_DEPLOYMENT_GUIDE.md`     |
+| [Kubernetese juurutamine](../../ops/KUBERNETES_DEPLOYMENT_GUIDE.md)       | Kustomize'i ülekatted k3s-i ja k8s-i jaoks ning Helm chart                                  | `docs/ops/KUBERNETES_DEPLOYMENT_GUIDE.md` |
+| [Peata režiim](../../guides/HEADLESS.md)                                  | Ainult `/v1/*` puhverserveri käitamine ilma juhtpaneelita                                   | `docs/guides/HEADLESS.md`                 |
+| [Electroni töölauajuhend](docs/guides/ELECTRON_GUIDE.md)                  | Töölauarakendus Windowsi, macOS-i ja Linuxi jaoks                                           | `docs/guides/ELECTRON_GUIDE.md`           |
+| [Electroni rakenduse lähtekood](../../../electron/README.md)              | Kuidas töölauaümbris ehitatakse ja pakendatakse                                             | `electron/README.md`                      |
+| [Termuxi juhend](docs/guides/TERMUX_GUIDE.md)                             | OmniRoute'i käitamine Androidis peata serverina                                             | `docs/guides/TERMUX_GUIDE.md`             |
+| [PWA juhend](docs/guides/PWA_GUIDE.md)                                    | Juhtpaneeli installimine progressiivse veebirakendusena                                     | `docs/guides/PWA_GUIDE.md`                |
+| [Kohalik Ollama + Docker](../../guides/LOCAL_OLLAMA_DOCKER.md)            | OmniRoute Dockeris, kus Ollama töötab hostis                                                | `docs/guides/LOCAL_OLLAMA_DOCKER.md`      |
+| [Dockeri mudelikäivitaja](../../guides/DOCKER_MODEL_RUNNER.md)            | Dockeri mudelikäivitaja kasutamine kohaliku pakkujana                                       | `docs/guides/DOCKER_MODEL_RUNNER.md`      |
+| [Brauseri sisselogimise konteiner](../../../docker/vnc-browser/README.md) | Eraldatud brauser interaktiivset veebisisselogimist vajavate pakkujate jaoks                | `docker/vnc-browser/README.md`            |
+| [Kaugjuhtimisrežiim](docs/guides/REMOTE-MODE.md)                          | Kaug-OmniRoute'i juhtimine sülearvuti CLI-st piiratud ulatusega pääsulubade abil            | `docs/guides/REMOTE-MODE.md`              |
+| [Tunnelite juhend](docs/ops/TUNNELS_GUIDE.md)                             | Kohaliku serveri avalikustamine tunnelite kaudu                                             | `docs/ops/TUNNELS_GUIDE.md`               |
+| [Redise tootmiskonfiguratsioon](docs/ops/REDIS_PRODUCTION_CONFIG.md)      | Valikuline Redis vahemälude, afiinsuse ja mitme eksemplari seadistuste jaoks                | `docs/ops/REDIS_PRODUCTION_CONFIG.md`     |
+| [Andmebaasi juhend](docs/ops/DATABASE_GUIDE.md)                           | Skeem, migratsioonid ja andmebaasitoimingud                                                 | `docs/ops/DATABASE_GUIDE.md`              |
+| [SQLite'i käitusaeg](docs/ops/SQLITE_RUNTIME.md)                          | Kuidas SQLite'i draiver käivitamisel lahendatakse                                           | `docs/ops/SQLITE_RUNTIME.md`              |
+| [Keskkonnamuutujad](docs/reference/ENVIRONMENT.md)                        | Kõik `.env` muutujad ja nende vaikeväärtused                                                | `docs/reference/ENVIRONMENT.md`           |
+| [Funktsioonilipud](docs/reference/FEATURE_FLAGS.md)                       | Käitusaja lülitid ja nende muutmise viis                                                    | `docs/reference/FEATURE_FLAGS.md`         |
+| [Haldusautentimine](docs/guides/MANAGEMENT-AUTH.md)                       | Neli mandaadiperekonda, millega saab haldusmarsruute autoriseerida                          | `docs/guides/MANAGEMENT-AUTH.md`          |
+| [i18n-i juhend](../../guides/I18N.md)                                     | 67 keele tugi, tõlketöövoog ja paremalt vasakule kirjutamine                                | `docs/guides/I18N.md`                     |
 
 <a id="docs-routing"></a>
+
+<a id="if-you-want-to-control-how-requests-are-routed"></a>
 
 ### Kui soovite juhtida, kuidas päringuid marsruuditakse
 
@@ -1515,14 +1598,14 @@ Kombinatsioonid, strateegiad, varuvariandid ja kolm töökindlusmehhanismi. Teem
 | [Tellimusest lähtuv marsruutimine](docs/routing/SUBSCRIPTION_LADDER.md)         | Eelistab paketis sisalduvaid ühendusi tasulistele                                        | `docs/routing/SUBSCRIPTION_LADDER.md`           |
 | [STRICT_ZERO_COST](docs/routing/STRICT_ZERO_COST.md)                            | Keeldub sihtmärgist, mis ei ole kontrollitavalt tasuta                                   | `docs/routing/STRICT_ZERO_COST.md`              |
 | [Kvoodi jagamise mootor](docs/routing/QUOTA_SHARE.md)                           | Jagab jagatud konto ajapõhise kvoodi võtmete vahel                                       | `docs/routing/QUOTA_SHARE.md`                   |
-| [API-võtme ühenduse eelistus](docs/routing/API_KEY_CONNECTION_PREFERENCE.md)    | Suunab iga projekti selle enda põhikontole koos varuvariandiga                           | `docs/routing/API_KEY_CONNECTION_PREFERENCE.md` |
+| [API-võtme ühenduse eelistus](../../routing/API_KEY_CONNECTION_PREFERENCE.md)   | Suunab iga projekti selle enda põhikontole koos varuvariandiga                           | `docs/routing/API_KEY_CONNECTION_PREFERENCE.md` |
 | [Mudelite kuvamise lubamis-/keelamisloend](docs/routing/MODEL_EXPOSURE_LIST.md) | Valib, milliseid mudeleid `/v1/models` reklaamib                                         | `docs/routing/MODEL_EXPOSURE_LIST.md`           |
-| [Mudeliintelligents](docs/routing/MODEL_INTELLIGENCE.md)                        | Marsruutimisel kasutatav rahvahulgalt pärinev ELO kvaliteedisignaal                      | `docs/routing/MODEL_INTELLIGENCE.md`            |
+| [Mudeliintelligents](../../routing/MODEL_INTELLIGENCE.md)                       | Marsruutimisel kasutatav rahvahulgalt pärinev ELO kvaliteedisignaal                      | `docs/routing/MODEL_INTELLIGENCE.md`            |
 | [Mõtlemispõhine marsruutimine](docs/routing/REASONING_ROUTING.md)               | Mõtlemisvajaduste põhjal marsruutivad reeglid                                            | `docs/routing/REASONING_ROUTING.md`             |
 | [Mõtlemise taasesitus](docs/routing/REASONING_REPLAY.md)                        | Taasesitab mõtlemise sisu teenusepakkujatele, kes nõuavad seda jätkukäikudel             | `docs/routing/REASONING_REPLAY.md`              |
-| [Deterministlik marsruutimine](docs/routing/DETERMINISTIC_ROUTING.md)           | Deterministlikud strateegiad isehostitud sisenemispunkti jaoks                           | `docs/routing/DETERMINISTIC_ROUTING.md`         |
-| [Isehostitud OpenAI sisenemispunkt](docs/routing/SELF_HOSTED_OPENAI_ENTRY.md)   | Suunab `/v1/chat/completions` teie enda OpenAI-ga ühilduvatesse serveritesse             | `docs/routing/SELF_HOSTED_OPENAI_ENTRY.md`      |
-| [Kehtivad tühjad käigud](docs/routing/EMPTY_TURNS.md)                           | Kuidas säilitatakse nähtava tekstita assistendi käigud                                   | `docs/routing/EMPTY_TURNS.md`                   |
+| [Deterministlik marsruutimine](../../routing/DETERMINISTIC_ROUTING.md)          | Deterministlikud strateegiad isehostitud sisenemispunkti jaoks                           | `docs/routing/DETERMINISTIC_ROUTING.md`         |
+| [Isehostitud OpenAI sisenemispunkt](../../routing/SELF_HOSTED_OPENAI_ENTRY.md)  | Suunab `/v1/chat/completions` teie enda OpenAI-ga ühilduvatesse serveritesse             | `docs/routing/SELF_HOSTED_OPENAI_ENTRY.md`      |
+| [Kehtivad tühjad käigud](../../routing/EMPTY_TURNS.md)                          | Kuidas säilitatakse nähtava tekstita assistendi käigud                                   | `docs/routing/EMPTY_TURNS.md`                   |
 | [Kaoserežiim](docs/guides/CHAOS-MODE.md)                                        | Saadab ühe ülesande korraga mitmele teenusepakkujale                                     | `docs/guides/CHAOS-MODE.md`                     |
 | [Mõtlemise eelarve](docs/guides/THINKING_BUDGET.md)                             | Kirjutab kliendi mõtlemis- ja arutlusparameetrid teenusepakkujate poole liikumisel ümber | `docs/guides/THINKING_BUDGET.md`                |
 | [Vastupidavuse juhend](docs/architecture/RESILIENCE_GUIDE.md)                   | Kaitselüliti, ühenduse jahtumisaeg ja mudeli blokeerimine                                | `docs/architecture/RESILIENCE_GUIDE.md`         |
@@ -1534,66 +1617,72 @@ Kombinatsioonid, strateegiad, varuvariandid ja kolm töökindlusmehhanismi. Teem
 
 <a id="docs-usage"></a>
 
+<a id="if-you-want-to-track-spend-and-quota"></a>
+
 ### Kui soovite jälgida kulutusi ja kvooti
 
 Kulukalkulatsioon, kvoodi jälgimine, meeskonnaeelarved ja tasuta taseme andmed. Teema: **Kasutus, kvoot ja kulu**.
 
-| <img width="2000" height="0" alt=""> Dokument                                 | Mille see vastab                                                                    | Fail                                       |
-| ----------------------------------------------------------------------------- | ----------------------------------------------------------------------------------- | ------------------------------------------ |
-| [Kulude ja kulutuste jälgimine](docs/guides/COST_TRACKING.md)                 | Kuidas päringu maksumust hinnatakse, salvestatakse ja raporteeritakse               | `docs/guides/COST_TRACKING.md`             |
-| [Kasutus, kvoot ja kulutused](docs/guides/USAGE_QUOTA_GUIDE.md)               | Kasutusanalüüs, kvoodikaardid ja võtmeülesed piirangud                              | `docs/guides/USAGE_QUOTA_GUIDE.md`         |
-| [Meeskonna kulukeskused](docs/guides/TEAM_COST_CENTERS.md)                    | Võtmete rühmitamine ühe arveldusomaniku alla jagatud eelarvetega                    | `docs/guides/TEAM_COST_CENTERS.md`         |
-| [Võtmepõhjad](docs/guides/KEY-TEMPLATES.md)                                   | Korduvkasutatavad ja saladustevabad API võtmete seadete hetktõmmised                | `docs/guides/KEY-TEMPLATES.md`             |
-| [Vahemällu salvestatud sisendi aruandlus](docs/ops/CACHED_INPUT_REPORTING.md) | Kuidas vahemälust loetud tokeneid analüüsis kuvatakse                               | `docs/ops/CACHED_INPUT_REPORTING.md`       |
-| [Kvoodi telemeetria](docs/OMNIROUTE_QUOTA_TELEMETRY.md)                       | Teenusepakkuja kvoodi telemeetria võrrelduna arvestusega                            | `docs/OMNIROUTE_QUOTA_TELEMETRY.md`        |
-| [Tasuta tasemed ja tasuta tokenite eelarve](docs/reference/FREE_TIERS.md)     | 26 avaldatud kvoodiga kogumit ja 296 tasuta juurdepääsuga kataloogirida             | `docs/reference/FREE_TIERS.md`             |
-| [Tasuta teenusepakkujate edetabelid](docs/guides/FREE_PROVIDER_RANKINGS.md)   | Arena ELO edetabelid ja tasuta teenusepakkujate töökindlus tegeliku liikluse korral | `docs/guides/FREE_PROVIDER_RANKINGS.md`    |
-| [Seire ja jälgitavus](docs/ops/MONITORING_GUIDE.md)                           | Tervisekontrolli lõpp-punktid, mõõdikud ja logid                                    | `docs/ops/MONITORING_GUIDE.md`             |
-| [Seire ja kulude navigeerimine](docs/architecture/MONITORING_SECTIONS.md)     | Seire- ja kululehtede struktuur                                                     | `docs/architecture/MONITORING_SECTIONS.md` |
+| <img width="2000" height="0" alt=""> Dokument                                  | Mille see vastab                                                                    | Fail                                       |
+| ------------------------------------------------------------------------------ | ----------------------------------------------------------------------------------- | ------------------------------------------ |
+| [Kulude ja kulutuste jälgimine](docs/guides/COST_TRACKING.md)                  | Kuidas päringu maksumust hinnatakse, salvestatakse ja raporteeritakse               | `docs/guides/COST_TRACKING.md`             |
+| [Kasutus, kvoot ja kulutused](docs/guides/USAGE_QUOTA_GUIDE.md)                | Kasutusanalüüs, kvoodikaardid ja võtmeülesed piirangud                              | `docs/guides/USAGE_QUOTA_GUIDE.md`         |
+| [Meeskonna kulukeskused](../../guides/TEAM_COST_CENTERS.md)                    | Võtmete rühmitamine ühe arveldusomaniku alla jagatud eelarvetega                    | `docs/guides/TEAM_COST_CENTERS.md`         |
+| [Võtmepõhjad](../../guides/KEY-TEMPLATES.md)                                   | Korduvkasutatavad ja saladustevabad API võtmete seadete hetktõmmised                | `docs/guides/KEY-TEMPLATES.md`             |
+| [Vahemällu salvestatud sisendi aruandlus](../../ops/CACHED_INPUT_REPORTING.md) | Kuidas vahemälust loetud tokeneid analüüsis kuvatakse                               | `docs/ops/CACHED_INPUT_REPORTING.md`       |
+| [Kvoodi telemeetria](docs/OMNIROUTE_QUOTA_TELEMETRY.md)                        | Teenusepakkuja kvoodi telemeetria võrrelduna arvestusega                            | `docs/OMNIROUTE_QUOTA_TELEMETRY.md`        |
+| [Tasuta tasemed ja tasuta tokenite eelarve](docs/reference/FREE_TIERS.md)      | 34 avaldatud kvoodiga kogumit ja 369 tasuta juurdepääsuga kataloogirida             | `docs/reference/FREE_TIERS.md`             |
+| [Tasuta teenusepakkujate edetabelid](docs/guides/FREE_PROVIDER_RANKINGS.md)    | Arena ELO edetabelid ja tasuta teenusepakkujate töökindlus tegeliku liikluse korral | `docs/guides/FREE_PROVIDER_RANKINGS.md`    |
+| [Seire ja jälgitavus](docs/ops/MONITORING_GUIDE.md)                            | Tervisekontrolli lõpp-punktid, mõõdikud ja logid                                    | `docs/ops/MONITORING_GUIDE.md`             |
+| [Seire ja kulude navigeerimine](docs/architecture/MONITORING_SECTIONS.md)      | Seire- ja kululehtede struktuur                                                     | `docs/architecture/MONITORING_SECTIONS.md` |
 
 <a id="docs-providers"></a>
+
+<a id="if-you-are-connecting-a-specific-provider"></a>
 
 ### Kui ühendate konkreetse teenusepakkuja
 
 Teenusepakkujate kataloog koos eriseadistust vajavate teenusepakkujate juhenditega. Teema: **Teenusepakkujad**.
 
-| <img width="2000" height="0" alt=""> Dokument                                   | Millele see vastab                                                                       | Fail                                               |
-| ------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------- | -------------------------------------------------- |
-| [Teenusepakkuja viide](docs/reference/PROVIDER_REFERENCE.md)                    | Iga registreeritud teenusepakkuja genereeritud kataloog                                  | `docs/reference/PROVIDER_REFERENCE.md`             |
-| [Eemaldatud teenusepakkujad](docs/reference/REMOVED_PROVIDERS.md)               | Teenusepakkujad, mis eemaldati nende operaatori soovil                                   | `docs/reference/REMOVED_PROVIDERS.md`              |
-| [Teenusepakkuja plugina manifest](docs/reference/PROVIDER_PLUGIN_MANIFEST.md)   | JSON-i jaoks turvaline teenusepakkuja võimaluste manifest                                | `docs/reference/PROVIDER_PLUGIN_MANIFEST.md`       |
-| [Claude Code (OAuth)](docs/providers/CLAUDE_CODE.md)                            | Claude'i mudelite teenindamine Claude Code'i konto kaudu                                 | `docs/providers/CLAUDE_CODE.md`                    |
-| [Claude Code'i seadistustoken](docs/providers/CLAUDE_CODE_SETUP_TOKEN.md)       | Ühendamine `claude setup-token` tokeniga                                                 | `docs/providers/CLAUDE_CODE_SETUP_TOKEN.md`        |
-| [Claude Web](docs/providers/CLAUDE_WEB.md)                                      | OpenAI-vormingus päringud autentitud claude.ai seansi kaudu                              | `docs/providers/CLAUDE_WEB.md`                     |
-| [ChatGPT Web (Codex)](docs/providers/CHATGPT_WEB.md)                            | Codexi vastusevoorude vahendamine ChatGPT Webi kaudu                                     | `docs/providers/CHATGPT_WEB.md`                    |
-| [ChatGPT Webi püsiv CDP-profiil](docs/guides/CHATGPT-WEB-PERSISTENT-CDP.md)     | Püsiva Chrome DevToolsi profiili taaskasutamine                                          | `docs/guides/CHATGPT-WEB-PERSISTENT-CDP.md`        |
-| [Codex App-Serveri teenusepakkuja](docs/guides/CODEX-APP-SERVER-PROVIDER.md)    | Kaks võimalust OpenAI Codexi kasutamiseks OmniRoute'i kaudu                              | `docs/guides/CODEX-APP-SERVER-PROVIDER.md`         |
-| [GitHub Copilot](docs/providers/GITHUB-COPILOT.md)                              | Eksperimentaalne Copiloti teenusepakkuja ja selle poliitikaga seotud piirangud           | `docs/providers/GITHUB-COPILOT.md`                 |
-| [Microsoft 365 Copilot](docs/providers/COPILOT-M365.md)                         | OpenAI-vormingus päringud Microsoft 365 Copiloti kaudu                                   | `docs/providers/COPILOT-M365.md`                   |
-| [Cursori API-võti ja CLI](docs/providers/CURSOR-API-KEY-AND-CLI.md)             | Cursori kasutamine OmniRoute'i taga ilma IDE-seansita                                    | `docs/providers/CURSOR-API-KEY-AND-CLI.md`         |
-| [Cursor Dockeris](docs/providers/CURSOR-DOCKER.md)                              | Cursori teenusepakkuja seadistamine, kui OmniRoute töötab konteineris                    | `docs/providers/CURSOR-DOCKER.md`                  |
-| [Cursori piltide genereerimine](docs/providers/CURSOR_IMAGE.md)                 | Cursori paketi pildid teekonnal `/v1/images/generations`                                 | `docs/providers/CURSOR_IMAGE.md`                   |
-| [Zed Dockeris](docs/providers/ZED-DOCKER.md)                                    | Zedi konto importimine, kui OmniRoute töötab konteineris                                 | `docs/providers/ZED-DOCKER.md`                     |
-| [Antigravity kasutuselevõtt](docs/guides/ANTIGRAVITY-ONBOARDING.md)             | Google One AI (Antigravity) kontode ühendamine                                           | `docs/guides/ANTIGRAVITY-ONBOARDING.md`            |
-| [Kiro seadistamine](docs/guides/KIRO_SETUP.md)                                  | Kiro (AWS-i majutatud programmeerimisabilise) kontode lisamine                           | `docs/guides/KIRO_SETUP.md`                        |
-| [AgentRouter](docs/providers/AGENTROUTER.md)                                    | AgentRouteri Anthropicule ühilduva relee seadistamine                                    | `docs/providers/AGENTROUTER.md`                    |
-| [Alibaba ja Qweni perekonnad](docs/providers/ALIBABA-QWEN-PROVIDER-FAMILIES.md) | Kuidas Alibaba ja Qweni teenusepakkujate perekonnad on jaotatud                          | `docs/providers/ALIBABA-QWEN-PROVIDER-FAMILIES.md` |
-| [ChatPlayground](docs/providers/CHATPLAYGROUND.md)                              | Marsruutimine ChatPlaygroundi Azure'i, LMSYS-i ja Perplexity lõpp-punktide kaudu         | `docs/providers/CHATPLAYGROUND.md`                 |
-| [Demon Route](docs/providers/DEMON_ROUTE.md)                                    | Väliselt majutatud OpenAI-ga ühilduv lüüs                                                | `docs/providers/DEMON_ROUTE.md`                    |
-| [MiniMax Code](docs/providers/MINIMAX_CODE.md)                                  | Vestluste marsruutimine hallatava MiniMaxi tellimuse lüüsi kaudu                         | `docs/providers/MINIMAX_CODE.md`                   |
-| [Replicate ja Cerebrium](docs/providers/REPLICATE-CEREBRIUM.md)                 | Free-LLM-i kataloogist lisatud vestlusteenusepakkujad                                    | `docs/providers/REPLICATE-CEREBRIUM.md`            |
-| [Grok Buildi OAuth-meedia](docs/providers/grok-cli-media.md)                    | Pildid, video ja kõne Grok Buildi ühenduse kaudu                                         | `docs/providers/grok-cli-media.md`                 |
-| [Groki piltide genereerimine](docs/guides/GROK_IMAGES.md)                       | Groki pildid teekonnal `/v1/images/generations`                                          | `docs/guides/GROK_IMAGES.md`                       |
-| [ZCode'i pildisisend](docs/ops/ZCODE_IMAGES.md)                                 | ZCode'i täituri loomulikud pildiplokid                                                   | `docs/ops/ZCODE_IMAGES.md`                         |
-| [Devin Claude Bridge](docs/DEVIN_CLAUDE_BRIDGE.md)                              | Käivitage tegelik Claude Code'i käituskeskkond OmniRoute'i Anthropic'u lõpp-punkti kaudu | `docs/DEVIN_CLAUDE_BRIDGE.md`                      |
-| [fal-i native API-d](docs/integrations/FAL_NATIVE.md)                           | Lubatavad fal-i multimodaalsete mudelite API-d                                           | `docs/integrations/FAL_NATIVE.md`                  |
-| [Kohandatud JSON API sõlmed](docs/guides/CUSTOM_JSON_API.md)                    | Ühendage JSON-i lõpp-punktid, mis ei kasuta OpenAI vormingut                             | `docs/guides/CUSTOM_JSON_API.md`                   |
-| [Pakkujate importimine CSV- või JSON-failist](docs/providers/CSV-IMPORT.md)     | Looge ühest failist palju API-võtmeühendusi                                              | `docs/providers/CSV-IMPORT.md`                     |
-| [Brauseriseansi sünkroonimise laiendus](docs/guides/SESSION-SYNC-EXTENSION.md)  | Hoidke veebipakkujate seansid sünkroonis                                                 | `docs/guides/SESSION-SYNC-EXTENSION.md`            |
-| [Seansi sünkroonimise laienduse lähtekood](contrib/session-sync/README.md)      | Chrome'i laiendus ja loopback-sild, mis sünkroonib seansiküpsiseid                       | `contrib/session-sync/README.md`                   |
-| [Kohandatud mudeli valideerimine](docs/guides/MODEL-VALIDATION.md)              | `omniroute models test-add` enne mudeli lisamist                                         | `docs/guides/MODEL-VALIDATION.md`                  |
+| <img width="2000" height="0" alt=""> Dokument                                       | Millele see vastab                                                                       | Fail                                               |
+| ----------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------- | -------------------------------------------------- |
+| [Teenusepakkuja viide](docs/reference/PROVIDER_REFERENCE.md)                        | Iga registreeritud teenusepakkuja genereeritud kataloog                                  | `docs/reference/PROVIDER_REFERENCE.md`             |
+| [Eemaldatud teenusepakkujad](docs/reference/REMOVED_PROVIDERS.md)                   | Teenusepakkujad, mis eemaldati nende operaatori soovil                                   | `docs/reference/REMOVED_PROVIDERS.md`              |
+| [Teenusepakkuja plugina manifest](docs/reference/PROVIDER_PLUGIN_MANIFEST.md)       | JSON-i jaoks turvaline teenusepakkuja võimaluste manifest                                | `docs/reference/PROVIDER_PLUGIN_MANIFEST.md`       |
+| [Claude Code (OAuth)](../../providers/CLAUDE_CODE.md)                               | Claude'i mudelite teenindamine Claude Code'i konto kaudu                                 | `docs/providers/CLAUDE_CODE.md`                    |
+| [Claude Code'i seadistustoken](../../providers/CLAUDE_CODE_SETUP_TOKEN.md)          | Ühendamine `claude setup-token` tokeniga                                                 | `docs/providers/CLAUDE_CODE_SETUP_TOKEN.md`        |
+| [Claude Web](docs/providers/CLAUDE_WEB.md)                                          | OpenAI-vormingus päringud autentitud claude.ai seansi kaudu                              | `docs/providers/CLAUDE_WEB.md`                     |
+| [ChatGPT Web (Codex)](docs/providers/CHATGPT_WEB.md)                                | Codexi vastusevoorude vahendamine ChatGPT Webi kaudu                                     | `docs/providers/CHATGPT_WEB.md`                    |
+| [ChatGPT Webi püsiv CDP-profiil](../../guides/CHATGPT-WEB-PERSISTENT-CDP.md)        | Püsiva Chrome DevToolsi profiili taaskasutamine                                          | `docs/guides/CHATGPT-WEB-PERSISTENT-CDP.md`        |
+| [Codex App-Serveri teenusepakkuja](docs/guides/CODEX-APP-SERVER-PROVIDER.md)        | Kaks võimalust OpenAI Codexi kasutamiseks OmniRoute'i kaudu                              | `docs/guides/CODEX-APP-SERVER-PROVIDER.md`         |
+| [GitHub Copilot](../../providers/GITHUB-COPILOT.md)                                 | Eksperimentaalne Copiloti teenusepakkuja ja selle poliitikaga seotud piirangud           | `docs/providers/GITHUB-COPILOT.md`                 |
+| [Microsoft 365 Copilot](docs/providers/COPILOT-M365.md)                             | OpenAI-vormingus päringud Microsoft 365 Copiloti kaudu                                   | `docs/providers/COPILOT-M365.md`                   |
+| [Cursori API-võti ja CLI](docs/providers/CURSOR-API-KEY-AND-CLI.md)                 | Cursori kasutamine OmniRoute'i taga ilma IDE-seansita                                    | `docs/providers/CURSOR-API-KEY-AND-CLI.md`         |
+| [Cursor Dockeris](docs/providers/CURSOR-DOCKER.md)                                  | Cursori teenusepakkuja seadistamine, kui OmniRoute töötab konteineris                    | `docs/providers/CURSOR-DOCKER.md`                  |
+| [Cursori piltide genereerimine](docs/providers/CURSOR_IMAGE.md)                     | Cursori paketi pildid teekonnal `/v1/images/generations`                                 | `docs/providers/CURSOR_IMAGE.md`                   |
+| [Zed Dockeris](docs/providers/ZED-DOCKER.md)                                        | Zedi konto importimine, kui OmniRoute töötab konteineris                                 | `docs/providers/ZED-DOCKER.md`                     |
+| [Antigravity kasutuselevõtt](docs/guides/ANTIGRAVITY-ONBOARDING.md)                 | Google One AI (Antigravity) kontode ühendamine                                           | `docs/guides/ANTIGRAVITY-ONBOARDING.md`            |
+| [Kiro seadistamine](docs/guides/KIRO_SETUP.md)                                      | Kiro (AWS-i majutatud programmeerimisabilise) kontode lisamine                           | `docs/guides/KIRO_SETUP.md`                        |
+| [AgentRouter](docs/providers/AGENTROUTER.md)                                        | AgentRouteri Anthropicule ühilduva relee seadistamine                                    | `docs/providers/AGENTROUTER.md`                    |
+| [Alibaba ja Qweni perekonnad](docs/providers/ALIBABA-QWEN-PROVIDER-FAMILIES.md)     | Kuidas Alibaba ja Qweni teenusepakkujate perekonnad on jaotatud                          | `docs/providers/ALIBABA-QWEN-PROVIDER-FAMILIES.md` |
+| [ChatPlayground](../../providers/CHATPLAYGROUND.md)                                 | Marsruutimine ChatPlaygroundi Azure'i, LMSYS-i ja Perplexity lõpp-punktide kaudu         | `docs/providers/CHATPLAYGROUND.md`                 |
+| [Demon Route](../../providers/DEMON_ROUTE.md)                                       | Väliselt majutatud OpenAI-ga ühilduv lüüs                                                | `docs/providers/DEMON_ROUTE.md`                    |
+| [MiniMax Code](../../providers/MINIMAX_CODE.md)                                     | Vestluste marsruutimine hallatava MiniMaxi tellimuse lüüsi kaudu                         | `docs/providers/MINIMAX_CODE.md`                   |
+| [Replicate ja Cerebrium](../../providers/REPLICATE-CEREBRIUM.md)                    | Free-LLM-i kataloogist lisatud vestlusteenusepakkujad                                    | `docs/providers/REPLICATE-CEREBRIUM.md`            |
+| [Grok Buildi OAuth-meedia](../../providers/grok-cli-media.md)                       | Pildid, video ja kõne Grok Buildi ühenduse kaudu                                         | `docs/providers/grok-cli-media.md`                 |
+| [Groki piltide genereerimine](../../guides/GROK_IMAGES.md)                          | Groki pildid teekonnal `/v1/images/generations`                                          | `docs/guides/GROK_IMAGES.md`                       |
+| [ZCode'i pildisisend](../../ops/ZCODE_IMAGES.md)                                    | ZCode'i täituri loomulikud pildiplokid                                                   | `docs/ops/ZCODE_IMAGES.md`                         |
+| [Devin Claude Bridge](docs/DEVIN_CLAUDE_BRIDGE.md)                                  | Käivitage tegelik Claude Code'i käituskeskkond OmniRoute'i Anthropic'u lõpp-punkti kaudu | `docs/DEVIN_CLAUDE_BRIDGE.md`                      |
+| [fal-i native API-d](../../integrations/FAL_NATIVE.md)                              | Lubatavad fal-i multimodaalsete mudelite API-d                                           | `docs/integrations/FAL_NATIVE.md`                  |
+| [Kohandatud JSON API sõlmed](docs/guides/CUSTOM_JSON_API.md)                        | Ühendage JSON-i lõpp-punktid, mis ei kasuta OpenAI vormingut                             | `docs/guides/CUSTOM_JSON_API.md`                   |
+| [Pakkujate importimine CSV- või JSON-failist](docs/providers/CSV-IMPORT.md)         | Looge ühest failist palju API-võtmeühendusi                                              | `docs/providers/CSV-IMPORT.md`                     |
+| [Brauseriseansi sünkroonimise laiendus](../../guides/SESSION-SYNC-EXTENSION.md)     | Hoidke veebipakkujate seansid sünkroonis                                                 | `docs/guides/SESSION-SYNC-EXTENSION.md`            |
+| [Seansi sünkroonimise laienduse lähtekood](../../../contrib/session-sync/README.md) | Chrome'i laiendus ja loopback-sild, mis sünkroonib seansiküpsiseid                       | `contrib/session-sync/README.md`                   |
+| [Kohandatud mudeli valideerimine](../../guides/MODEL-VALIDATION.md)                 | `omniroute models test-add` enne mudeli lisamist                                         | `docs/guides/MODEL-VALIDATION.md`                  |
 
 <a id="docs-compression"></a>
+
+<a id="if-you-want-to-save-tokens-or-add-context"></a>
 
 ### Kui soovite säästa tokeneid või lisada konteksti
 
@@ -1615,123 +1704,135 @@ Viipade tihendamise mootorid, kontekstiallikad ja püsiv mälu. Teema: **Tihenda
 
 <a id="docs-cli"></a>
 
+<a id="if-you-use-a-coding-tool-or-the-omniroute-cli"></a>
+
 ### Kui kasutate kodeerimistööriista või omniroute CLI-d
 
 Seadistage kodeerimise CLI-d ja redaktorid ning kasutage käsku `omniroute`. Teema: **CLI-tööriistad ja kodeerimisagendid**.
 
-| <img width="2000" height="0" alt=""> Dokument                               | Mille see vastuse                                                      | Fail                                          |
-| --------------------------------------------------------------------------- | ---------------------------------------------------------------------- | --------------------------------------------- |
-| [CLI integratsioonid](docs/guides/CLI-INTEGRATIONS.md)                      | `setup-*`, `configure` ja `run` iga toetatud tööriista jaoks           | `docs/guides/CLI-INTEGRATIONS.md`             |
-| [CLI-tööriistade teatmik](docs/reference/CLI-TOOLS.md)                      | Koodimise CLI-de ja redaktorite tööriistapõhised seadistusmärkused     | `docs/reference/CLI-TOOLS.md`                 |
-| [Claude Code'i konfiguratsioon](docs/guides/CLAUDE-CODE-CONFIGURATION.md)   | Claude Code'i suunamine kohaliku või kaugühendusega OmniRoute'i juurde | `docs/guides/CLAUDE-CODE-CONFIGURATION.md`    |
-| [Codex CLI konfiguratsioon](docs/guides/CODEX-CLI-CONFIGURATION.md)         | Codex CLI kasutamine koos OmniRoute'iga selle taustsüsteemina          | `docs/guides/CODEX-CLI-CONFIGURATION.md`      |
-| [OpenCode'i integratsioon](docs/frameworks/OPENCODE.md)                     | Kuidas OpenCode loeb OmniRoute'i kataloogi                             | `docs/frameworks/OPENCODE.md`                 |
-| [OpenCode v2 plugin](docs/guides/OPENCODE-V2-PLUGIN.md)                     | `@omniroute/opencode-plugin-v2` installimine ja konfigureerimine       | `docs/guides/OPENCODE-V2-PLUGIN.md`           |
-| [opencode-plugin-v2 pakett](@omniroute/opencode-plugin-v2/README.md)        | OpenCode'i v2 plugina paketi README                                    | `@omniroute/opencode-plugin-v2/README.md`     |
-| [opencode-plugin pakett](@omniroute/opencode-plugin/README.md)              | OpenCode'i v1 plugina paketi README                                    | `@omniroute/opencode-plugin/README.md`        |
-| [opencode-provider pakett](@omniroute/opencode-provider/README.md)          | OpenCode'i pärandkonfiguratsiooni generaator                           | `@omniroute/opencode-provider/README.md`      |
-| [OpenCode'i seansi identiteet](docs/reference/OPENCODE-SESSION-IDENTITY.md) | Kuidas OpenCode'i vestluste ID-sid voorude vahel säilitatakse          | `docs/reference/OPENCODE-SESSION-IDENTITY.md` |
-| [VS Code Copilot Chat (OmniCopilot)](docs/guides/VSCODE-COPILOT.md)         | OmniRoute'i mudelid VS Code'i loomulikus Copilot Chati valijas         | `docs/guides/VSCODE-COPILOT.md`               |
-| [CLI-kaaslane](docs/guides/CLI-COMPANION.md)                                | Ainult kopeerimiseks mõeldud CLI armatuurlaua kaaslane                 | `docs/guides/CLI-COMPANION.md`                |
-| [CLI mudelite kataloog](docs/guides/CLI-MANUAL-MODELS.md)                   | Kataloogi lugemine ja käsitsi mudelite metaandmete haldamine CLI kaudu | `docs/guides/CLI-MANUAL-MODELS.md`            |
-| [CLI käivitamislepingud](docs/guides/CLI-LAUNCH-CONTRACTS.md)               | CLI ID-de, käivitamise ja konfiguratsiooni ühine manifest              | `docs/guides/CLI-LAUNCH-CONTRACTS.md`         |
-| [CLI suitsutestid](docs/guides/CLI-SMOKE-TESTS.md)                          | Eraldatud testikeskkond installitud kodeerimise CLI-de jaoks           | `docs/guides/CLI-SMOKE-TESTS.md`              |
-| [CLI konfiguratsiooni eelvaated](docs/security/CLI-CONFIGURATION.md)        | Kuidas konfiguratsiooni eelvaated ja kirjutamised autoriseeritakse     | `docs/security/CLI-CONFIGURATION.md`          |
-| [CLI masina-ID tunnus](docs/security/CLI_TOKEN.md)                          | Kuidas CLI-käsud autentivad end kohaliku haldus-API kaudu              | `docs/security/CLI_TOKEN.md`                  |
+| <img width="2000" height="0" alt=""> Dokument                                 | Mille see vastuse                                                      | Fail                                          |
+| ----------------------------------------------------------------------------- | ---------------------------------------------------------------------- | --------------------------------------------- |
+| [CLI integratsioonid](docs/guides/CLI-INTEGRATIONS.md)                        | `setup-*`, `configure` ja `run` iga toetatud tööriista jaoks           | `docs/guides/CLI-INTEGRATIONS.md`             |
+| [CLI-tööriistade teatmik](docs/reference/CLI-TOOLS.md)                        | Koodimise CLI-de ja redaktorite tööriistapõhised seadistusmärkused     | `docs/reference/CLI-TOOLS.md`                 |
+| [Claude Code'i konfiguratsioon](docs/guides/CLAUDE-CODE-CONFIGURATION.md)     | Claude Code'i suunamine kohaliku või kaugühendusega OmniRoute'i juurde | `docs/guides/CLAUDE-CODE-CONFIGURATION.md`    |
+| [Codex CLI konfiguratsioon](docs/guides/CODEX-CLI-CONFIGURATION.md)           | Codex CLI kasutamine koos OmniRoute'iga selle taustsüsteemina          | `docs/guides/CODEX-CLI-CONFIGURATION.md`      |
+| [OpenCode'i integratsioon](docs/frameworks/OPENCODE.md)                       | Kuidas OpenCode loeb OmniRoute'i kataloogi                             | `docs/frameworks/OPENCODE.md`                 |
+| [OpenCode v2 plugin](docs/guides/OPENCODE-V2-PLUGIN.md)                       | `@omniroute/opencode-plugin-v2` installimine ja konfigureerimine       | `docs/guides/OPENCODE-V2-PLUGIN.md`           |
+| [opencode-plugin-v2 pakett](../../../@omniroute/opencode-plugin-v2/README.md) | OpenCode'i v2 plugina paketi README                                    | `@omniroute/opencode-plugin-v2/README.md`     |
+| [opencode-plugin pakett](../../../@omniroute/opencode-plugin/README.md)       | OpenCode'i v1 plugina paketi README                                    | `@omniroute/opencode-plugin/README.md`        |
+| [opencode-provider pakett](../../../@omniroute/opencode-provider/README.md)   | OpenCode'i pärandkonfiguratsiooni generaator                           | `@omniroute/opencode-provider/README.md`      |
+| [OpenCode'i seansi identiteet](../../reference/OPENCODE-SESSION-IDENTITY.md)  | Kuidas OpenCode'i vestluste ID-sid voorude vahel säilitatakse          | `docs/reference/OPENCODE-SESSION-IDENTITY.md` |
+| [VS Code Copilot Chat (OmniCopilot)](docs/guides/VSCODE-COPILOT.md)           | OmniRoute'i mudelid VS Code'i loomulikus Copilot Chati valijas         | `docs/guides/VSCODE-COPILOT.md`               |
+| [CLI-kaaslane](../../guides/CLI-COMPANION.md)                                 | Ainult kopeerimiseks mõeldud CLI armatuurlaua kaaslane                 | `docs/guides/CLI-COMPANION.md`                |
+| [CLI mudelite kataloog](../../guides/CLI-MANUAL-MODELS.md)                    | Kataloogi lugemine ja käsitsi mudelite metaandmete haldamine CLI kaudu | `docs/guides/CLI-MANUAL-MODELS.md`            |
+| [CLI käivitamislepingud](docs/guides/CLI-LAUNCH-CONTRACTS.md)                 | CLI ID-de, käivitamise ja konfiguratsiooni ühine manifest              | `docs/guides/CLI-LAUNCH-CONTRACTS.md`         |
+| [CLI suitsutestid](../../guides/CLI-SMOKE-TESTS.md)                           | Eraldatud testikeskkond installitud kodeerimise CLI-de jaoks           | `docs/guides/CLI-SMOKE-TESTS.md`              |
+| [CLI konfiguratsiooni eelvaated](../../security/CLI-CONFIGURATION.md)         | Kuidas konfiguratsiooni eelvaated ja kirjutamised autoriseeritakse     | `docs/security/CLI-CONFIGURATION.md`          |
+| [CLI masina-ID tunnus](docs/security/CLI_TOKEN.md)                            | Kuidas CLI-käsud autentivad end kohaliku haldus-API kaudu              | `docs/security/CLI_TOKEN.md`                  |
 
 <a id="docs-api"></a>
+
+<a id="if-you-are-building-against-the-api"></a>
 
 ### Kui loote API-ga ühenduvat rakendust
 
 HTTP API, OpenAPI, MCP, A2A, ACP ja pilveagendid. Teema: **API-d ja agendiprotokollid**.
 
-| <img width="2000" height="0" alt=""> Dokument                              | Millele vastab                                                     | Fail                                       |
-| -------------------------------------------------------------------------- | ------------------------------------------------------------------ | ------------------------------------------ |
-| [API viide](docs/reference/API_REFERENCE.md)                               | Avalik `/v1` pind ja enim kasutatavad halduse lõpp-punktid         | `docs/reference/API_REFERENCE.md`          |
-| [OpenAPI spetsifikatsioon](docs/openapi.yaml)                              | Masinloetav OpenAPI 3.1 spetsifikatsioon                           | `docs/openapi.yaml`                        |
-| [OpenAI ühilduvus](docs/reference/OPENAI_COMPATIBILITY.md)                 | OpenAI-kujuline kliendi API aadressil `/v1`                        | `docs/reference/OPENAI_COMPATIBILITY.md`   |
-| [Embeddingsi käsiraamat](docs/reference/EMBEDDINGS.md)                     | Operaatori märkmed aadressil `POST /v1/embeddings`                 | `docs/reference/EMBEDDINGS.md`             |
-| [Kiirjuhendi koodinäited](examples/quickstart/README.md)                   | Kopeeritavad Pythoni, Node.js-i, PHP ja cURL-i skriptid            | `examples/quickstart/README.md`            |
-| [Relay taustsüsteemi strateegia](docs/reference/RELAY_BACKEND_STRATEGY.md) | Kolm relay-režiimi aadressil `/api/v1/relay/chat/completions`      | `docs/reference/RELAY_BACKEND_STRATEGY.md` |
-| [Relay tõrkeotsing](docs/reference/RELAY_TROUBLESHOOTING.md)               | Verceli, Deno ja Cloudflare’i relay-probleemid                     | `docs/reference/RELAY_TROUBLESHOOTING.md`  |
-| [MCP Serveri juhend](docs/frameworks/MCP-SERVER.md)                        | Paigaldamine, transpordid ja 110 tööriista viide                   | `docs/frameworks/MCP-SERVER.md`            |
-| [MCP Serveri README](open-sse/mcp-server/README.md)                        | 110 MCP-tööriista, IDE konfiguratsioonid, Pythoni/TS-i/Go kliendid | `open-sse/mcp-server/README.md`            |
-| [MarkItDown MCP](docs/integrations/MARKITDOWN_MCP.md)                      | Dokumendi Markdowniks teisendava MCP-serveri integratsioon         | `docs/integrations/MARKITDOWN_MCP.md`      |
-| [Integratsioonide register](docs/integrations/README.md)                   | OmniRoute’iga integreeruvad välisteenused ja tööriistad            | `docs/integrations/README.md`              |
-| [A2A Serveri juhend](docs/frameworks/A2A-SERVER.md)                        | Agendikaart, ülesanded, oskused ja voogedastus                     | `docs/frameworks/A2A-SERVER.md`            |
-| [A2A Serveri README](src/lib/a2a/README.md)                                | JSON-RPC 2.0 protokoll, oskused ja ülesannete haldus               | `src/lib/a2a/README.md`                    |
-| [Agentide protokollide juhend](docs/frameworks/AGENT_PROTOCOLS_GUIDE.md)   | Millal kasutada A2A-d, ACP-d või pilveagente                       | `docs/frameworks/AGENT_PROTOCOLS_GUIDE.md` |
-| [ACP](docs/frameworks/ACP.md)                                              | Agendi kliendiprotokolli register ja CLI-käivitajad                | `docs/frameworks/ACP.md`                   |
-| [Pilveagendid](docs/frameworks/CLOUD_AGENT.md)                             | Codex Cloudi, Cursori, Devini ja Julesi orkestreerimine            | `docs/frameworks/CLOUD_AGENT.md`           |
-| [AgentBridge](docs/frameworks/AGENTBRIDGE.md)                              | IDE-agentide HTTPS-liikluse ümbersuunamine OmniRoute’i kaudu       | `docs/frameworks/AGENTBRIDGE.md`           |
+| <img width="2000" height="0" alt=""> Dokument                              | Millele vastab                                                | Fail                                       |
+| -------------------------------------------------------------------------- | ------------------------------------------------------------- | ------------------------------------------ |
+| [API viide](docs/reference/API_REFERENCE.md)                               | Avalik `/v1` pind ja enim kasutatavad halduse lõpp-punktid    | `docs/reference/API_REFERENCE.md`          |
+| [OpenAPI spetsifikatsioon](../../openapi.yaml)                             | Masinloetav OpenAPI 3.1 spetsifikatsioon                      | `docs/openapi.yaml`                        |
+| [OpenAI ühilduvus](../../reference/OPENAI_COMPATIBILITY.md)                | OpenAI-kujuline kliendi API aadressil `/v1`                   | `docs/reference/OPENAI_COMPATIBILITY.md`   |
+| [Embeddingsi käsiraamat](docs/reference/EMBEDDINGS.md)                     | Operaatori märkmed aadressil `POST /v1/embeddings`            | `docs/reference/EMBEDDINGS.md`             |
+| [Kiirjuhendi koodinäited](../../../examples/quickstart/README.md)          | Kopeeritavad Pythoni, Node.js-i, PHP ja cURL-i skriptid       | `examples/quickstart/README.md`            |
+| [Relay taustsüsteemi strateegia](docs/reference/RELAY_BACKEND_STRATEGY.md) | Kolm relay-režiimi aadressil `/api/v1/relay/chat/completions` | `docs/reference/RELAY_BACKEND_STRATEGY.md` |
+| [Relay tõrkeotsing](docs/reference/RELAY_TROUBLESHOOTING.md)               | Verceli, Deno ja Cloudflare’i relay-probleemid                | `docs/reference/RELAY_TROUBLESHOOTING.md`  |
+| [MCP Serveri juhend](docs/frameworks/MCP-SERVER.md)                        | Paigaldamine, transpordid ja 129 tööriista viide              | `docs/frameworks/MCP-SERVER.md`            |
+| [MCP Serveri README](../../../open-sse/mcp-server/README.md)               | MCP-tööriistad, IDE-konfiguratsioonid, Python/TS/Go kliendid  | `open-sse/mcp-server/README.md`            |
+| [MarkItDown MCP](../../integrations/MARKITDOWN_MCP.md)                     | Dokumendi Markdowniks teisendava MCP-serveri integratsioon    | `docs/integrations/MARKITDOWN_MCP.md`      |
+| [Integratsioonide register](../../integrations/README.md)                  | OmniRoute’iga integreeruvad välisteenused ja tööriistad       | `docs/integrations/README.md`              |
+| [A2A Serveri juhend](docs/frameworks/A2A-SERVER.md)                        | Agendikaart, ülesanded, oskused ja voogedastus                | `docs/frameworks/A2A-SERVER.md`            |
+| [A2A Serveri README](../../../src/lib/a2a/README.md)                       | JSON-RPC 2.0 protokoll, oskused ja ülesannete haldus          | `src/lib/a2a/README.md`                    |
+| [Agentide protokollide juhend](docs/frameworks/AGENT_PROTOCOLS_GUIDE.md)   | Millal kasutada A2A-d, ACP-d või pilveagente                  | `docs/frameworks/AGENT_PROTOCOLS_GUIDE.md` |
+| [ACP](docs/frameworks/ACP.md)                                              | Agendi kliendiprotokolli register ja CLI-käivitajad           | `docs/frameworks/ACP.md`                   |
+| [Pilveagendid](docs/frameworks/CLOUD_AGENT.md)                             | Codex Cloudi, Cursori, Devini ja Julesi orkestreerimine       | `docs/frameworks/CLOUD_AGENT.md`           |
+| [AgentBridge](docs/frameworks/AGENTBRIDGE.md)                              | IDE-agentide HTTPS-liikluse ümbersuunamine OmniRoute’i kaudu  | `docs/frameworks/AGENTBRIDGE.md`           |
 
 <a id="docs-extend"></a>
+
+<a id="if-you-want-to-extend-omniroute-or-watch-its-traffic"></a>
 
 ### Kui soovid OmniRoute’i laiendada või selle liiklust jälgida
 
 Pluginad, oskused, manustatud teenused, veebikonksud, ekspordid ja stuudiod. Teema: **Laiendamine ja jälgimine**.
 
-| <img width="2000" height="0" alt=""> Dokument                       | Mille see vastuse annab                                          | Fail                                     |
-| ------------------------------------------------------------------- | ---------------------------------------------------------------- | ---------------------------------------- |
-| [Pluginate turg](docs/frameworks/PLUGIN_MARKETPLACE.md)             | Iseseisvad serveripluginad ja nende paigaldamine                 | `docs/frameworks/PLUGIN_MARKETPLACE.md`  |
-| [CLI pluginate süsteem](docs/frameworks/PLUGINS.md)                 | `omniroute` CLI laiendamine `omniroute-cmd-*` pluginatega        | `docs/frameworks/PLUGINS.md`             |
-| [Pluginate SDK](docs/frameworks/PLUGIN_SDK.md)                      | Pluginate API viide                                              | `docs/frameworks/PLUGIN_SDK.md`          |
-| [Langfuse plugina näide](examples/plugins/langfuse/README.md)       | Langfuse'i jälgede väljastamine iga marsruuditud lõpetuse kohta  | `examples/plugins/langfuse/README.md`    |
-| [Oskuste raamistik](docs/frameworks/SKILLS.md)                      | Korduvkasutatavad võimalused mudelitele ja operaatoritele        | `docs/frameworks/SKILLS.md`              |
-| [Agentide oskuste kataloog](docs/frameworks/AGENT-SKILLS.md)        | SKILL.md-failid, mis õpetavad agentidele OmniRoute'i kasutamist  | `docs/frameworks/AGENT-SKILLS.md`        |
-| [Manustatud teenused](docs/frameworks/EMBEDDED-SERVICES.md)         | Kõrvallisprotsessid, mille OmniRoute paigaldab ja mida ta jälgib | `docs/frameworks/EMBEDDED-SERVICES.md`   |
-| [Ruuteri taustsüsteemid](docs/architecture/ROUTER_BACKENDS.md)      | Natiivsete, Bifrosti, CLIProxy ja muude taustsüsteemide leping   | `docs/architecture/ROUTER_BACKENDS.md`   |
-| [Webhookid](docs/frameworks/WEBHOOKS.md)                            | HTTP-webhookid platvormi sündmustel                              | `docs/frameworks/WEBHOOKS.md`            |
-| [Logide eksport](docs/frameworks/LOG-EXPORT.md)                     | Kõnelogide pidev eksport analüütikahoidlatesse                   | `docs/frameworks/LOG-EXPORT.md`          |
-| [Evals](docs/frameworks/EVALS.md)                                   | Marsruutimise ja mudeli kvaliteedi võrdlusuuringud               | `docs/frameworks/EVALS.md`               |
-| [Liikluse inspektor](docs/frameworks/TRAFFIC_INSPECTOR.md)          | LLM-teadlik HTTPS-liikluse silur                                 | `docs/frameworks/TRAFFIC_INSPECTOR.md`   |
-| [Playground Studio](docs/frameworks/PLAYGROUND_STUDIO.md)           | Armatuurlaua playground                                          | `docs/frameworks/PLAYGROUND_STUDIO.md`   |
-| [Otsingutööriistade Studio](docs/frameworks/SEARCH_TOOLS_STUDIO.md) | Veebiotsingu ja andmete hankimise pakkujad ühes studios          | `docs/frameworks/SEARCH_TOOLS_STUDIO.md` |
-| [Radar](docs/frameworks/RADAR.md)                                   | Valikuline allkirjastatud tasuta mudelite kataloogi ülekattekiht | `docs/frameworks/RADAR.md`               |
-| [Mängustamine](docs/frameworks/GAMIFICATION.md)                     | Kohalik XP, järjestikused kasutuspäevad ja edetabelid            | `docs/frameworks/GAMIFICATION.md`        |
+| <img width="2000" height="0" alt=""> Dokument                          | Mille see vastuse annab                                          | Fail                                     |
+| ---------------------------------------------------------------------- | ---------------------------------------------------------------- | ---------------------------------------- |
+| [Pluginate turg](docs/frameworks/PLUGIN_MARKETPLACE.md)                | Iseseisvad serveripluginad ja nende paigaldamine                 | `docs/frameworks/PLUGIN_MARKETPLACE.md`  |
+| [CLI pluginate süsteem](docs/frameworks/PLUGINS.md)                    | `omniroute` CLI laiendamine `omniroute-cmd-*` pluginatega        | `docs/frameworks/PLUGINS.md`             |
+| [Pluginate SDK](docs/frameworks/PLUGIN_SDK.md)                         | Pluginate API viide                                              | `docs/frameworks/PLUGIN_SDK.md`          |
+| [Langfuse plugina näide](../../../examples/plugins/langfuse/README.md) | Langfuse'i jälgede väljastamine iga marsruuditud lõpetuse kohta  | `examples/plugins/langfuse/README.md`    |
+| [Oskuste raamistik](docs/frameworks/SKILLS.md)                         | Korduvkasutatavad võimalused mudelitele ja operaatoritele        | `docs/frameworks/SKILLS.md`              |
+| [Agentide oskuste kataloog](docs/frameworks/AGENT-SKILLS.md)           | SKILL.md-failid, mis õpetavad agentidele OmniRoute'i kasutamist  | `docs/frameworks/AGENT-SKILLS.md`        |
+| [Manustatud teenused](docs/frameworks/EMBEDDED-SERVICES.md)            | Kõrvallisprotsessid, mille OmniRoute paigaldab ja mida ta jälgib | `docs/frameworks/EMBEDDED-SERVICES.md`   |
+| [Ruuteri taustsüsteemid](docs/architecture/ROUTER_BACKENDS.md)         | Natiivsete, Bifrosti, CLIProxy ja muude taustsüsteemide leping   | `docs/architecture/ROUTER_BACKENDS.md`   |
+| [Webhookid](docs/frameworks/WEBHOOKS.md)                               | HTTP-webhookid platvormi sündmustel                              | `docs/frameworks/WEBHOOKS.md`            |
+| [Logide eksport](docs/frameworks/LOG-EXPORT.md)                        | Kõnelogide pidev eksport analüütikahoidlatesse                   | `docs/frameworks/LOG-EXPORT.md`          |
+| [Evals](docs/frameworks/EVALS.md)                                      | Marsruutimise ja mudeli kvaliteedi võrdlusuuringud               | `docs/frameworks/EVALS.md`               |
+| [Liikluse inspektor](docs/frameworks/TRAFFIC_INSPECTOR.md)             | LLM-teadlik HTTPS-liikluse silur                                 | `docs/frameworks/TRAFFIC_INSPECTOR.md`   |
+| [Playground Studio](docs/frameworks/PLAYGROUND_STUDIO.md)              | Armatuurlaua playground                                          | `docs/frameworks/PLAYGROUND_STUDIO.md`   |
+| [Otsingutööriistade Studio](docs/frameworks/SEARCH_TOOLS_STUDIO.md)    | Veebiotsingu ja andmete hankimise pakkujad ühes studios          | `docs/frameworks/SEARCH_TOOLS_STUDIO.md` |
+| [Radar](docs/frameworks/RADAR.md)                                      | Valikuline allkirjastatud tasuta mudelite kataloogi ülekattekiht | `docs/frameworks/RADAR.md`               |
+| [Mängustamine](docs/frameworks/GAMIFICATION.md)                        | Kohalik XP, järjestikused kasutuspäevad ja edetabelid            | `docs/frameworks/GAMIFICATION.md`        |
 
 <a id="docs-network"></a>
+
+<a id="if-you-route-upstream-traffic-through-proxies"></a>
 
 ### Kui suunate ülesvoolu liikluse prokside kaudu
 
 Väljuva liikluse proksid, proksikogumid ja väljuva liikluse juhtimine. Teema: **Proksid ja võrk**.
 
-| <img width="2000" height="0" alt=""> Dokument                              | Mille see vastuse annab                                          | Fail                                 |
-| -------------------------------------------------------------------------- | ---------------------------------------------------------------- | ------------------------------------ |
-| [Proksijuhend](docs/ops/PROXY_GUIDE.md)                                    | HTTP-, HTTPS- ja SOCKS5-proksid ülesvoolu liikluse jaoks         | `docs/ops/PROXY_GUIDE.md`            |
-| [Nimega hulgiprokside import](docs/ops/PROXY_BULK_IMPORT.md)               | Paljude nimega prokside korraga kleepimine                       | `docs/ops/PROXY_BULK_IMPORT.md`      |
-| [Proksi kasuliku liikluse andmed](docs/ops/PROXY_PAYLOAD_TRAFFIC.md)       | Proksipõhised üles- ja allalaaditava kasuliku liikluse loendurid | `docs/ops/PROXY_PAYLOAD_TRAFFIC.md`  |
-| [Kohaliku proxy-core'i konfiguratsioon](docs/routing/PROXY_CORE_CONFIG.md) | Kohaliku põhikonfiguratsiooni genereerimine tellimusest          | `docs/routing/PROXY_CORE_CONFIG.md`  |
-| [Tasuta prokside API](docs/reference/FREE_PROXIES_API.md)                  | Kureeritud tasuta prokside kogum ja selle API                    | `docs/reference/FREE_PROXIES_API.md` |
-| [Väljuva liikluse IP-perekonna poliitika](docs/security/EGRESS_POLICY.md)  | IPv4 või IPv6 sundimine proksi kohta                             | `docs/security/EGRESS_POLICY.md`     |
+| <img width="2000" height="0" alt=""> Dokument                               | Mille see vastuse annab                                          | Fail                                 |
+| --------------------------------------------------------------------------- | ---------------------------------------------------------------- | ------------------------------------ |
+| [Proksijuhend](docs/ops/PROXY_GUIDE.md)                                     | HTTP-, HTTPS- ja SOCKS5-proksid ülesvoolu liikluse jaoks         | `docs/ops/PROXY_GUIDE.md`            |
+| [Nimega hulgiprokside import](../../ops/PROXY_BULK_IMPORT.md)               | Paljude nimega prokside korraga kleepimine                       | `docs/ops/PROXY_BULK_IMPORT.md`      |
+| [Proksi kasuliku liikluse andmed](../../ops/PROXY_PAYLOAD_TRAFFIC.md)       | Proksipõhised üles- ja allalaaditava kasuliku liikluse loendurid | `docs/ops/PROXY_PAYLOAD_TRAFFIC.md`  |
+| [Kohaliku proxy-core'i konfiguratsioon](../../routing/PROXY_CORE_CONFIG.md) | Kohaliku põhikonfiguratsiooni genereerimine tellimusest          | `docs/routing/PROXY_CORE_CONFIG.md`  |
+| [Tasuta prokside API](docs/reference/FREE_PROXIES_API.md)                   | Kureeritud tasuta prokside kogum ja selle API                    | `docs/reference/FREE_PROXIES_API.md` |
+| [Väljuva liikluse IP-perekonna poliitika](docs/security/EGRESS_POLICY.md)   | IPv4 või IPv6 sundimine proksi kohta                             | `docs/security/EGRESS_POLICY.md`     |
 
 <a id="docs-security"></a>
+
+<a id="if-you-are-reviewing-security"></a>
 
 ### Kui vaatate turvalisust üle
 
 Autentimine, kaitsepiirded, tugevdamine ja tarneahel. Teema: **Turvalisus ja nõuetele vastavus**.
 
-| <img width="2000" height="0" alt=""> Dokument                            | Millele see vastab                                                | Fail                                      |
-| ------------------------------------------------------------------------ | ----------------------------------------------------------------- | ----------------------------------------- |
-| [Turvapoliitika](SECURITY.md)                                            | Haavatavustest teatamine ja toetatud versioonid                   | `SECURITY.md`                             |
-| [Kaitsemeetmed](docs/security/GUARDRAILS.md)                             | PII, prompt-injection ja modaalsuse kaitsemeetmed                 | `docs/security/GUARDRAILS.md`             |
-| [Inference'i autentimise hoiak](docs/security/INFERENCE_AUTH_POSTURE.md) | Kuidas `/v1/models` ja inference'i lõpp-punktid on kaitstud       | `docs/security/INFERENCE_AUTH_POSTURE.md` |
-| [Autoriseerimise juhend](docs/architecture/AUTHZ_GUIDE.md)               | Marsruuditeadlik, tõrke korral sulguv autoriseerimise konveier    | `docs/architecture/AUTHZ_GUIDE.md`        |
-| [Marsruudi kaitsetasemed](docs/security/ROUTE_GUARD_TIERS.md)            | Kolm kaitsetaset haldusmarsruutidele                              | `docs/security/ROUTE_GUARD_TIERS.md`      |
-| [Entra ID SSO](docs/security/ENTRA_SSO.md)                               | Microsoft Entra ID märgid kliendi API jaoks                       | `docs/security/ENTRA_SSO.md`              |
-| [CORS](docs/security/CORS.md)                                            | Millised brauseri lähtekohad võivad vastuseid lugeda              | `docs/security/CORS.md`                   |
-| [Vastavus ja audit](docs/security/COMPLIANCE.md)                         | Haldus- ja pakkuja toimingute auditi kirjed                       | `docs/security/COMPLIANCE.md`             |
-| [Varjatud režiimi juhend](docs/security/STEALTH_GUIDE.md)                | TLS-i ja päiste sõrmejälgede käsitlemine                          | `docs/security/STEALTH_GUIDE.md`          |
-| [MITM TPROXY dekrüpteerimine](docs/security/MITM-TPROXY-DECRYPT.md)      | Läbipaistev hõive CLI-de jaoks, mis eiravad puhverserveri seadeid | `docs/security/MITM-TPROXY-DECRYPT.md`    |
-| [Keelamise tuvastamine](docs/security/BAN_DETECTION.md)                  | Konto keelamise tuvastamine ülesvoolu vigade põhjal               | `docs/security/BAN_DETECTION.md`          |
-| [AgentRouter WAF](docs/security/AGENTROUTER_WAF.md)                      | Märksõnapõhine sisufilter agentrouteri ülesvoolus                 | `docs/security/AGENTROUTER_WAF.md`        |
-| [Vigade puhastamine](docs/security/ERROR_SANITIZATION.md)                | Virnajälgede vastustest eemal hoidmine                            | `docs/security/ERROR_SANITIZATION.md`     |
-| [Avalikud mandaadid](docs/security/PUBLIC_CREDS.md)                      | Kuidas avalikud ülesvoolu OAuth-i väärtused manustatakse          | `docs/security/PUBLIC_CREDS.md`           |
-| [Tarneahel](docs/security/SUPPLY_CHAIN.md)                               | npm-i ja Docker-i päritolu ning tervikluse kontrollid             | `docs/security/SUPPLY_CHAIN.md`           |
-| [Socket.dev leiud](docs/security/SOCKET_DEV_FINDINGS.md)                 | Hooldaja kinnitus tarneahela leidude kohta                        | `docs/security/SOCKET_DEV_FINDINGS.md`    |
-| [LTS-i turvabaasjoon](docs/security/LTS_SECURITY_BASELINE.md)            | Turbe ettevalmistamine v3.9.x LTS-i haru jaoks                    | `docs/security/LTS_SECURITY_BASELINE.md`  |
+| <img width="2000" height="0" alt=""> Dokument                             | Millele see vastab                                                | Fail                                      |
+| ------------------------------------------------------------------------- | ----------------------------------------------------------------- | ----------------------------------------- |
+| [Turvapoliitika](SECURITY.md)                                             | Haavatavustest teatamine ja toetatud versioonid                   | `SECURITY.md`                             |
+| [Kaitsemeetmed](docs/security/GUARDRAILS.md)                              | PII, prompt-injection ja modaalsuse kaitsemeetmed                 | `docs/security/GUARDRAILS.md`             |
+| [Inference'i autentimise hoiak](../../security/INFERENCE_AUTH_POSTURE.md) | Kuidas `/v1/models` ja inference'i lõpp-punktid on kaitstud       | `docs/security/INFERENCE_AUTH_POSTURE.md` |
+| [Autoriseerimise juhend](docs/architecture/AUTHZ_GUIDE.md)                | Marsruuditeadlik, tõrke korral sulguv autoriseerimise konveier    | `docs/architecture/AUTHZ_GUIDE.md`        |
+| [Marsruudi kaitsetasemed](docs/security/ROUTE_GUARD_TIERS.md)             | Kolm kaitsetaset haldusmarsruutidele                              | `docs/security/ROUTE_GUARD_TIERS.md`      |
+| [Entra ID SSO](../../security/ENTRA_SSO.md)                               | Microsoft Entra ID märgid kliendi API jaoks                       | `docs/security/ENTRA_SSO.md`              |
+| [CORS](docs/security/CORS.md)                                             | Millised brauseri lähtekohad võivad vastuseid lugeda              | `docs/security/CORS.md`                   |
+| [Vastavus ja audit](docs/security/COMPLIANCE.md)                          | Haldus- ja pakkuja toimingute auditi kirjed                       | `docs/security/COMPLIANCE.md`             |
+| [Varjatud režiimi juhend](docs/security/STEALTH_GUIDE.md)                 | TLS-i ja päiste sõrmejälgede käsitlemine                          | `docs/security/STEALTH_GUIDE.md`          |
+| [MITM TPROXY dekrüpteerimine](docs/security/MITM-TPROXY-DECRYPT.md)       | Läbipaistev hõive CLI-de jaoks, mis eiravad puhverserveri seadeid | `docs/security/MITM-TPROXY-DECRYPT.md`    |
+| [Keelamise tuvastamine](docs/security/BAN_DETECTION.md)                   | Konto keelamise tuvastamine ülesvoolu vigade põhjal               | `docs/security/BAN_DETECTION.md`          |
+| [AgentRouter WAF](docs/security/AGENTROUTER_WAF.md)                       | Märksõnapõhine sisufilter agentrouteri ülesvoolus                 | `docs/security/AGENTROUTER_WAF.md`        |
+| [Vigade puhastamine](docs/security/ERROR_SANITIZATION.md)                 | Virnajälgede vastustest eemal hoidmine                            | `docs/security/ERROR_SANITIZATION.md`     |
+| [Avalikud mandaadid](docs/security/PUBLIC_CREDS.md)                       | Kuidas avalikud ülesvoolu OAuth-i väärtused manustatakse          | `docs/security/PUBLIC_CREDS.md`           |
+| [Tarneahel](docs/security/SUPPLY_CHAIN.md)                                | npm-i ja Docker-i päritolu ning tervikluse kontrollid             | `docs/security/SUPPLY_CHAIN.md`           |
+| [Socket.dev leiud](docs/security/SOCKET_DEV_FINDINGS.md)                  | Hooldaja kinnitus tarneahela leidude kohta                        | `docs/security/SOCKET_DEV_FINDINGS.md`    |
+| [LTS-i turvabaasjoon](../../security/LTS_SECURITY_BASELINE.md)            | Turbe ettevalmistamine v3.9.x LTS-i haru jaoks                    | `docs/security/LTS_SECURITY_BASELINE.md`  |
 
 <a id="docs-internals"></a>
+
+<a id="if-you-want-to-understand-the-code"></a>
 
 ### Kui soovid koodist aru saada
 
@@ -1743,12 +1844,12 @@ Kuidas süsteem on üles ehitatud ja kuidas seda muuta. Teema: **Arhitektuur ja 
 | [Koodibaasi dokumentatsioon](docs/architecture/CODEBASE_DOCUMENTATION.md)  | Ülevaade hoidlas olemasolevast                               | `docs/architecture/CODEBASE_DOCUMENTATION.md`       |
 | [Hoidla kaart](docs/architecture/REPOSITORY_MAP.md)                        | Kus iga koodiosa asub                                        | `docs/architecture/REPOSITORY_MAP.md`               |
 | [open-sse arhitektuur](docs/frameworks/OPEN_SSE_ARCHITECTURE.md)           | Voogedastusmootori tööruum                                   | `docs/frameworks/OPEN_SSE_ARCHITECTURE.md`          |
-| [Muutmise stsenaariumid](docs/architecture/MODIFICATION_SCENARIOS.md)      | Samm-sammulised juhised levinud muudatuste jaoks             | `docs/architecture/MODIFICATION_SCENARIOS.md`       |
+| [Muutmise stsenaariumid](../../architecture/MODIFICATION_SCENARIOS.md)     | Samm-sammulised juhised levinud muudatuste jaoks             | `docs/architecture/MODIFICATION_SCENARIOS.md`       |
 | [Disainisüsteem](docs/architecture/DESIGN_SYSTEM.md)                       | Visuaalne identiteet ja tarnitud UI-komplekt                 | `docs/architecture/DESIGN_SYSTEM.md`                |
 | [Püsivuse piiri ADR](docs/architecture/persistence-backend-boundary.md)    | Plug-in-põhine püsivus `src/lib/db/` taga                    | `docs/architecture/persistence-backend-boundary.md` |
 | [Klastriotsused](docs/architecture/cluster-decisions.md)                   | Valikuliste sidecar-profiilide ettepanek                     | `docs/architecture/cluster-decisions.md`            |
 | [OmniRoute ja alternatiivid](docs/comparison/OMNIROUTE_VS_ALTERNATIVES.md) | Funktsioonide võrdlus teiste avatud lähtekoodiga ruuteritega | `docs/comparison/OMNIROUTE_VS_ALTERNATIVES.md`      |
-| [Diagrammid](docs/diagrams/README.md)                                      | Mermaid-i lähtefailid ja eksporditud SVG-d                   | `docs/diagrams/README.md`                           |
+| [Diagrammid](../../diagrams/README.md)                                     | Mermaid-i lähtefailid ja eksporditud SVG-d                   | `docs/diagrams/README.md`                           |
 
 <a id="docs-project"></a>
 
@@ -1756,43 +1857,45 @@ Kuidas süsteem on üles ehitatud ja kuidas seda muuta. Teema: **Arhitektuur ja 
 
 Kuidas töö projekti jõuab ja kuidas väljalaskeid tehakse. Teema: **Kaastöö, kvaliteet ja väljalasked**.
 
-| <img width="2000" height="0" alt=""> Dokument                               | Millele see vastab                                           | Fail                                             |
-| --------------------------------------------------------------------------- | ------------------------------------------------------------ | ------------------------------------------------ |
-| [Kaastöö](CONTRIBUTING.md)                                                  | Arenduskeskkonna seadistamine ja juhised                     | `CONTRIBUTING.md`                                |
-| [Käitumisjuhend](CODE_OF_CONDUCT.md)                                        | Kaastöötajate pakt                                           | `CODE_OF_CONDUCT.md`                             |
-| [Muudatuste logi](CHANGELOG.md)                                             | Väljalaskeajalugu versioonide kaupa                          | `CHANGELOG.md`                                   |
-| [Teekaart](ROADMAP.md)                                                      | Kavandatud verstapostid kuni versioonini v3.9.0 LTS ja edasi | `ROADMAP.md`                                     |
-| [Arendaja keskkond](docs/DEVELOPER-ENVIRONMENT.md)                          | Kohaliku `.env` käitumine ja saladused arenduse ajal         | `docs/DEVELOPER-ENVIRONMENT.md`                  |
-| [Kaastöö kuldne tee](docs/ops/CONTRIBUTION_GOLDEN_PATH.md)                  | Väikseim usaldusväärne arendustsükkel PR-i jaoks             | `docs/ops/CONTRIBUTION_GOLDEN_PATH.md`           |
-| [Harude ja väljalasete mudel](docs/ops/BRANCHING_MODEL.md)                  | Kuhu PR-id suunatakse ning mida `main` ja sildid tähendavad  | `docs/ops/BRANCHING_MODEL.md`                    |
-| [Worktree eraldatus](docs/ops/WORKTREE_ISOLATION.md)                        | Iga ülesande jaoks üks worktree ja haru                      | `docs/ops/WORKTREE_ISOLATION.md`                 |
-| [Ranged reeglid](docs/ops/HARD_RULES_DETAIL.md)                             | Projekti rangete reeglite täielik tekst ja põhjendus         | `docs/ops/HARD_RULES_DETAIL.md`                  |
-| [Harukaitse haru `main` jaoks](docs/ops/BRANCH_PROTECTION_MAIN.md)          | Nõutavad kaitsesätted                                        | `docs/ops/BRANCH_PROTECTION_MAIN.md`             |
-| [Omni Queue](docs/ops/OMNI_QUEUE.md)                                        | Projekti enda ühendamisjärjekord                             | `docs/ops/OMNI_QUEUE.md`                         |
-| [Ühendamisrongi tööjuhend](docs/ops/MERGE_TRAIN.md)                         | Ühendamisjärjekord ja käsitsi ühendamisrongi protseduur      | `docs/ops/MERGE_TRAIN.md`                        |
-| [Relay integratsioonijärjekord](docs/ops/RELAY_INTEGRATION_QUEUE.md)        | Eelkoostatud integratsioonide lubamispõhine järjekorrareegel | `docs/ops/RELAY_INTEGRATION_QUEUE.md`            |
-| [Kvaliteediväravad](docs/architecture/QUALITY_GATES.md)                     | Kõik CI kvaliteediväravad                                    | `docs/architecture/QUALITY_GATES.md`             |
-| [Kvaliteedivärava käsiraamat](docs/ops/QUALITY_GATE_PLAYBOOK.md)            | Väravasüsteemi hindamise ja replikatsiooni juhend            | `docs/ops/QUALITY_GATE_PLAYBOOK.md`              |
-| [Kvaliteeditõendite leping](docs/architecture/QUALITY_EVIDENCE_CONTRACT.md) | Väljalaske heakskiiduraporti versioonitud vorm               | `docs/architecture/QUALITY_EVIDENCE_CONTRACT.md` |
-| [Katvuse plaan](docs/ops/COVERAGE_PLAN.md)                                  | Testikatvuse strateegia                                      | `docs/ops/COVERAGE_PLAN.md`                      |
-| [Ehituse hoiatused](docs/ops/BUILD_WARNINGS.md)                             | Eeldatavad ehituse hoiatused ja Buni tõrkeotsing             | `docs/ops/BUILD_WARNINGS.md`                     |
-| [Väljalaske kontroll-loend](docs/ops/RELEASE_CHECKLIST.md)                  | Väljalaske-eelse valideerimise sammud                        | `docs/ops/RELEASE_CHECKLIST.md`                  |
-| [Release-Green](docs/ops/RELEASE_GREEN.md)                                  | Järjekorra ja väljalaskeharu hoidmine rohelisena             | `docs/ops/RELEASE_GREEN.md`                      |
-| [Väljalaskestrateegia](docs/ops/RELEASE_STRATEGY.md)                        | LTS-liin, kanalid ja sildid                                  | `docs/ops/RELEASE_STRATEGY.md`                   |
-| [3.9.0 LTS GO/NO-GO](docs/ops/LTS_GO_NO_GO.md)                              | Hooldaja otsuste kontroll-loend versiooni v3.8.59 lõpus      | `docs/ops/LTS_GO_NO_GO.md`                       |
-| [Jõudluse lähtetase](docs/ops/PERF_BASELINE.md)                             | Korratav jõudluse lähtetase LTS-liini jaoks                  | `docs/ops/PERF_BASELINE.md`                      |
-| [Homologatsioonikomplekt](docs/ops/HOMOLOGATION.md)                         | Reaalse keskkonna E2E valideerimine                          | `docs/ops/HOMOLOGATION.md`                       |
-| [Runneri kasti toimingud](docs/ops/RUNNER_BOX.md)                           | Isehostitud CI runneri toimingud                             | `docs/ops/RUNNER_BOX.md`                         |
+| <img width="2000" height="0" alt=""> Dokument                                | Millele see vastab                                           | Fail                                             |
+| ---------------------------------------------------------------------------- | ------------------------------------------------------------ | ------------------------------------------------ |
+| [Kaastöö](CONTRIBUTING.md)                                                   | Arenduskeskkonna seadistamine ja juhised                     | `CONTRIBUTING.md`                                |
+| [Käitumisjuhend](CODE_OF_CONDUCT.md)                                         | Kaastöötajate pakt                                           | `CODE_OF_CONDUCT.md`                             |
+| [Muudatuste logi](CHANGELOG.md)                                              | Väljalaskeajalugu versioonide kaupa                          | `CHANGELOG.md`                                   |
+| [Teekaart](../../../ROADMAP.md)                                              | Kavandatud verstapostid kuni versioonini v3.9.0 LTS ja edasi | `ROADMAP.md`                                     |
+| [Arendaja keskkond](docs/DEVELOPER-ENVIRONMENT.md)                           | Kohaliku `.env` käitumine ja saladused arenduse ajal         | `docs/DEVELOPER-ENVIRONMENT.md`                  |
+| [Kaastöö kuldne tee](docs/ops/CONTRIBUTION_GOLDEN_PATH.md)                   | Väikseim usaldusväärne arendustsükkel PR-i jaoks             | `docs/ops/CONTRIBUTION_GOLDEN_PATH.md`           |
+| [Harude ja väljalasete mudel](docs/ops/BRANCHING_MODEL.md)                   | Kuhu PR-id suunatakse ning mida `main` ja sildid tähendavad  | `docs/ops/BRANCHING_MODEL.md`                    |
+| [Worktree eraldatus](../../ops/WORKTREE_ISOLATION.md)                        | Iga ülesande jaoks üks worktree ja haru                      | `docs/ops/WORKTREE_ISOLATION.md`                 |
+| [Ranged reeglid](../../ops/HARD_RULES_DETAIL.md)                             | Projekti rangete reeglite täielik tekst ja põhjendus         | `docs/ops/HARD_RULES_DETAIL.md`                  |
+| [Harukaitse haru `main` jaoks](docs/ops/BRANCH_PROTECTION_MAIN.md)           | Nõutavad kaitsesätted                                        | `docs/ops/BRANCH_PROTECTION_MAIN.md`             |
+| [Omni Queue](../../ops/OMNI_QUEUE.md)                                        | Projekti enda ühendamisjärjekord                             | `docs/ops/OMNI_QUEUE.md`                         |
+| [Ühendamisrongi tööjuhend](docs/ops/MERGE_TRAIN.md)                          | Ühendamisjärjekord ja käsitsi ühendamisrongi protseduur      | `docs/ops/MERGE_TRAIN.md`                        |
+| [Relay integratsioonijärjekord](../../ops/RELAY_INTEGRATION_QUEUE.md)        | Eelkoostatud integratsioonide lubamispõhine järjekorrareegel | `docs/ops/RELAY_INTEGRATION_QUEUE.md`            |
+| [Kvaliteediväravad](docs/architecture/QUALITY_GATES.md)                      | Kõik CI kvaliteediväravad                                    | `docs/architecture/QUALITY_GATES.md`             |
+| [Kvaliteedivärava käsiraamat](docs/ops/QUALITY_GATE_PLAYBOOK.md)             | Väravasüsteemi hindamise ja replikatsiooni juhend            | `docs/ops/QUALITY_GATE_PLAYBOOK.md`              |
+| [Kvaliteeditõendite leping](../../architecture/QUALITY_EVIDENCE_CONTRACT.md) | Väljalaske heakskiiduraporti versioonitud vorm               | `docs/architecture/QUALITY_EVIDENCE_CONTRACT.md` |
+| [Katvuse plaan](docs/ops/COVERAGE_PLAN.md)                                   | Testikatvuse strateegia                                      | `docs/ops/COVERAGE_PLAN.md`                      |
+| [Ehituse hoiatused](../../ops/BUILD_WARNINGS.md)                             | Eeldatavad ehituse hoiatused ja Buni tõrkeotsing             | `docs/ops/BUILD_WARNINGS.md`                     |
+| [Väljalaske kontroll-loend](docs/ops/RELEASE_CHECKLIST.md)                   | Väljalaske-eelse valideerimise sammud                        | `docs/ops/RELEASE_CHECKLIST.md`                  |
+| [Release-Green](docs/ops/RELEASE_GREEN.md)                                   | Järjekorra ja väljalaskeharu hoidmine rohelisena             | `docs/ops/RELEASE_GREEN.md`                      |
+| [Väljalaskestrateegia](../../ops/RELEASE_STRATEGY.md)                        | LTS-liin, kanalid ja sildid                                  | `docs/ops/RELEASE_STRATEGY.md`                   |
+| [3.9.0 LTS GO/NO-GO](../../ops/LTS_GO_NO_GO.md)                              | Hooldaja otsuste kontroll-loend versiooni v3.8.59 lõpus      | `docs/ops/LTS_GO_NO_GO.md`                       |
+| [Jõudluse lähtetase](../../ops/PERF_BASELINE.md)                             | Korratav jõudluse lähtetase LTS-liini jaoks                  | `docs/ops/PERF_BASELINE.md`                      |
+| [Homologatsioonikomplekt](docs/ops/HOMOLOGATION.md)                          | Reaalse keskkonna E2E valideerimine                          | `docs/ops/HOMOLOGATION.md`                       |
+| [Runneri kasti toimingud](docs/ops/RUNNER_BOX.md)                            | Isehostitud CI runneri toimingud                             | `docs/ops/RUNNER_BOX.md`                         |
 
 <a id="docs-records"></a>
+
+<a id="if-you-are-looking-for-asset-notes"></a>
 
 ### Kui otsite varade märkmeid
 
 `docs/`-is hoitavate pildivarade märkmed. Teema: **Tööprotokollid**.
 
-| Dokument                                 | <img width="2000" height="0" alt=""> Millele see vastab | Fail                          |
-| ---------------------------------------- | ------------------------------------------------------- | ----------------------------- |
-| [Lipukesed](docs/assets/flags/README.md) | Keelevalija kasutatavad riigilipud                      | `docs/assets/flags/README.md` |
+| Dokument                                  | <img width="2000" height="0" alt=""> Millele see vastab | Fail                          |
+| ----------------------------------------- | ------------------------------------------------------- | ----------------------------- |
+| [Lipukesed](../../assets/flags/README.md) | Keelevalija kasutatavad riigilipud                      | `docs/assets/flags/README.md` |
 
 <br/>
 
@@ -1800,9 +1903,13 @@ Kuidas töö projekti jõuab ja kuidas väljalaskeid tehakse. Teema: **Kaastöö
 
 <div align="center">
 
+<a id="top-contributors"></a>
+
 # Peamised kaastöötajad
 
 > OmniRoute'i kujundab pühendunud avatud lähtekoodiga kogukond. Need inimesed on andnud erakordse panuse, mis mõjutab otseselt projekti kvaliteeti, stabiilsust ja ulatust. **Aitäh.**
+
+<a id="external-contributors-by-merged-pull-requests"></a>
 
 ### Väliste kaastöötajate järjestus ühendatud pull request'ide arvu järgi
 
@@ -1831,6 +1938,8 @@ Kuidas töö projekti jõuab ja kuidas väljalaskeid tehakse. Teema: **Kaastöö
 </table>
 
 <sub>Loendus tehti 2026-11-16 15:55:12 UTC harul <code>release/v3.8.54</code> ja hilisemate ühendamiste suhtes kontrolliti seda uuesti 2026-11-17 00:12 UTC. Lehekülgedena laaditud GitHub GraphQL-i loendus sisaldab 10,685 ühendatud PR-i: 4,399 hoidla omaniku, 249 Dependaboti, 6 teiste robotite/rakenduste ning <b>6,031 välist PR-i 922 erinevalt kaastöötajalt</b>. „Muudetud read” tähendab GitHubi lisamiste ja kustutamiste summat, mis loeti 2026-11-17 iga selles tabelis arvestatud PR-i kohta; see hõlmab genereeritud faile, lukufaile, katalooge, tõlkeid ja dokumentatsiooni ning näitab muudatuste mahtu, mitte autori kirjutatud koodiridade arvu. Selles tabelis olevast 2,716 PR-ist 46 puhul näitavad GitHubi diff-id üle 500,000 rea (näiteks #13399, üksainus pakkuja lisamine, sisaldab 2,347 muudetud faili), mis suurendab mitut ülaltoodud kogusummat. Võrdsed tulemused on järjestatud samale kohale.</sub>
+
+<a id="github-attributed-commits"></a>
 
 ### GitHubi omistatud commit'id
 
@@ -1979,6 +2088,8 @@ Kuidas töö projekti jõuab ja kuidas väljalaskeid tehakse. Teema: **Kaastöö
 
 <br/>
 
+<a id="sponsors"></a>
+
 ## Sponsorid
 
 <div align="center">
@@ -2100,6 +2211,8 @@ Südamlik tänu inimestele, kes rahastavad OmniRoute'i oma taskust — iga panus
 
 <div align="center">
 
+<a id="1200-contributors"></a>
+
 ## 1 200+ kaastöötajat
 
 </div>
@@ -2107,6 +2220,8 @@ Südamlik tänu inimestele, kes rahastavad OmniRoute'i oma taskust — iga panus
 [![Contributors](https://contrib.rocks/image?repo=cheaper-inference/OmniRoute&max=1317&columns=20&anon=1)](https://github.com/cheaper-inference/OmniRoute/graphs/contributors)
 
 <sub>Auditeeritud 2026-11-17 versiooni <code>release/v3.8.54</code> commit'i <code>a9539085bd</code> seisuga (13 520 commit'i, täielik ajalugu): <b>1 317 normaliseeritud inimeste Git-identiteeti</b> — 943 esinevad commit'ide autoritena (sealhulgas hooldaja) ja 374 ainult sõnaselgetes <code>Co-authored-by</code> treilerites. Loendus rakendab faili <code>.mailmap</code>, võrdleb e-posti aadresse tõstutundetult, seob numbrilised ja lihtsad GitHubi noreply-aadressid ainult juhul, kui need kodeerivad sama kasutajanime, jätab välja 138 roboti/agendi/teenuse/asendusidentiteeti ning treileri väärtusi, mis ei ole e-posti aadressid, ega ühenda tavalisi e-posti aadresse üksnes seetõttu, et nende kuvatavad nimed ühtivad. Eelmine näitaja (1 074 väärtuse <code>1c7135e0fb</code> juures) mõõdeti ajaloo põhjal, mis sisaldas ainult 7 972 selle commit'i 12 041 commit'ist; selle meetodi kordamine väärtuse <code>1c7135e0fb</code> täieliku ajaloo põhjal annab tulemuseks 1 235, seega tuleneb kasv uutest kaastöötajatest, mitte leebemast meetodist. Ülalolev pilt on koostatud GitHubi Contributors API abil (944 identiteeti) ja sellel on vähem nägusid kui Git-loendusel.</sub>
+
+<a id="how-to-contribute"></a>
 
 ### Kuidas kaasa aidata
 
@@ -2119,6 +2234,8 @@ Südamlik tänu inimestele, kes rahastavad OmniRoute'i oma taskust — iga panus
 
 Üksikasjalikud juhised leiad failist [CONTRIBUTING.md](CONTRIBUTING.md).
 
+<a id="releasing-a-new-version"></a>
+
 ### Uue versiooni väljalaskmine
 
 ```bash
@@ -2130,6 +2247,8 @@ gh release create "v${VERSION}" --title "v${VERSION}" --generate-notes
 <br/>
 
 <div align="center">
+
+<a id="stars"></a>
 
 ## Tärnid
 
@@ -2160,11 +2279,15 @@ gh release create "v${VERSION}" --title "v${VERSION}" --generate-notes
 
 <br/>
 
+<a id="acknowledgments"></a>
+
 ## Tänuavaldused
 
 OmniRoute seisab hiiglaste õlgadel. See sai alguse **[9router](https://github.com/decolua/9router)** haruna ja Go projekti **[CLIProxyAPI](https://github.com/router-for-me/CLIProxyAPI)** TypeScripti pordina — ning sealt edasi sai iga allolev alamsüsteem inspiratsiooni avatud lähtekoodiga projektist, mis jõudis selleni esimesena. Igaüks neist kujundas OmniRoute'i konkreetset osa. See on meie tänuavaldus neile kõigile. 🙏
 
 > ⭐ tähiste arvud on kinnitatud GitHubi REST API-st 16. novembril 2026 — minge andke neile projektidele tähis. Arvud on täpne kuupäevapõhine hetkeseis ja muutuvad loomulikult. GrokBridge tagastas sel kuupäeval HTTP 404; selle omistamine on alles jäetud.
+
+<a id="lineage--gateway"></a>
 
 ### Põlvnemine ja lüüs
 
@@ -2186,6 +2309,8 @@ OmniRoute seisab hiiglaste õlgadel. See sai alguse **[9router](https://github.c
   <tr><td nowrap><b><a href="https://github.com/lianying1716/GrokBridge">GrokBridge</a></b></td><td align="center">—</td><td>Selle algse Grok Webi teostuse HTTP-/brauseripoolse ülesvoolu kujundusega tutvuti; selle otsene HTTP-tee tuleneb GrokProxyst, seega eraldi koodipordi panust ei väideta.</td></tr>
 </table>
 
+<a id="context--token-compression--engines"></a>
+
 ### Kontekst ja märkide tihendamine — mootorid
 
 <table>
@@ -2199,6 +2324,8 @@ OmniRoute seisab hiiglaste õlgadel. See sai alguse **[9router](https://github.c
   <tr><td nowrap><b><a href="https://github.com/DietrichGebert/ponytail">ponytail</a></b></td><td align="center">191,931</td><td>Viraalne „laisa kogenud arendaja” YAGNI-koodikirjutamise oskus — inspireeris meie <b>vähema koodi</b> väljundistiili: väikseima töötava muudatuse suunamine, mis vähendab _genereeritud_ koodi (Cavemani napisõnalise proosa väljunditelje vaste).</td></tr>
   <tr><td nowrap><b><a href="https://github.com/ayghri/i-have-adhd">i-have-adhd</a></b></td><td align="center">61,370</td><td>Selle tegevustest lähtuv ja ADHD-sõbralik vastamisstiil kohandati OmniRoute'i lühikese väljundistiili jaoks viies keeles.</td></tr>
 </table>
+
+<a id="compact-formats-token-research--code-aware-tooling"></a>
 
 ### Kompaktsed vormingud, tokeniuuringud ja kooditeadlikud tööriistad
 
@@ -2219,6 +2346,8 @@ OmniRoute seisab hiiglaste õlgadel. See sai alguse **[9router](https://github.c
   <tr><td nowrap><b><a href="https://github.com/dsherret/ts-morph">ts-morph</a></b></td><td align="center">6,229</td><td>TypeScripti kompilaatori API tööriistakomplekt — inspireeris meie parseripõhist kommentaaride eemaldamist, mis säilitab stringi-, mall- ja regulaaravaldise literaalid.</td></tr>
 </table>
 
+<a id="memory--rag"></a>
+
 ### Mälu ja RAG
 
 <table>
@@ -2228,6 +2357,8 @@ OmniRoute seisab hiiglaste õlgadel. See sai alguse **[9router](https://github.c
   <tr><td nowrap><b><a href="https://github.com/onestardao/WFGY">WFGY</a></b></td><td align="center">1,805</td><td>16 korduva RAG/LLM-i tõrkerežiimi ProblemMap-i taksonoomia — meie tõrkeotsingu juhendi ühine sõnavara.</td></tr>
 </table>
 
+<a id="traffic-inspection-mitm--transparent-proxy"></a>
+
 ### Liikluse kontroll, MITM ja läbipaistev puhverserver
 
 <table>
@@ -2235,6 +2366,8 @@ OmniRoute seisab hiiglaste õlgadel. See sai alguse **[9router](https://github.c
   <tr><td nowrap><b><a href="https://github.com/chouzz/llm-interceptor">llm-interceptor</a></b></td><td align="center">83</td><td>Koodiabistaja ↔ LLM-i liikluse MITM-i pealtkuulamine ja analüüs andsid sisendi varajastele liikluse kontrollija nõuetele. Neli varem tuletatud moodulit — SSE ühendamine, vestluste normaliseerimine, saladuste maskeerimine ja päiste desinfitseerimine — on asendatud sõltumatute puhta ruumi implementatsioonidega, mis põhinevad avalikel protokollistandarditel. Kaks hosti läbipääsu pinda (<code>passthrough.ts</code> ja <code>_internal/bypass.cjs</code>) on endiselt OmniRoute'i sisemised implementatsioonid, mis on sõltumatult klassifitseeritud; neid ei kirjutatud selle asendamise käigus ümber.</td></tr>
   <tr><td nowrap><b><a href="https://github.com/InterceptSuite/ProxyBridge">ProxyBridge</a></b></td><td align="center">7,138</td><td>Läbipaistev protsessipõhine puhverserveri marsruutimine — inspireeris meie krahhikindlat MITM-i lõpetamist, sokli jõudeaja ajalõppe, <code>/proc</code>-i protsesside omistamist ja TPROXY hõivet.</td></tr>
 </table>
+
+<a id="model-data-observability--ui"></a>
 
 ### Mudeliandmed, jälgitavus ja kasutajaliides
 
@@ -2249,12 +2382,16 @@ OmniRoute seisab hiiglaste õlgadel. See sai alguse **[9router](https://github.c
   <tr><td nowrap><b><a href="https://github.com/lipis/flag-icons">flag-icons</a></b></td><td align="center">12,532</td><td>Pakub README keelevalija kasutatavaid MIT-litsentsiga SVG-lippe.</td></tr>
 </table>
 
+<a id="security"></a>
+
 ### Turvalisus
 
 <table>
   <tr><th align="left">Projekt</th><th align="center">⭐</th><th align="left">Kuidas see OmniRoute'i inspireeris</th></tr>
   <tr><td nowrap><b><a href="https://github.com/tldrsec/awesome-secure-defaults">awesome-secure-defaults</a></b></td><td align="center">724</td><td>Hoolikalt koostatud loend vaikimisi turvalistest teekidest, mis suunab meie turvavalikuid (Helmet.js, DOMPurify, ssrf-req-filter, safe-regex, Google Tink).</td></tr>
 </table>
+
+<a id="complementary-tools"></a>
 
 ### Täiendavad tööriistad
 
@@ -2267,9 +2404,11 @@ OmniRoute seisab hiiglaste õlgadel. See sai alguse **[9router](https://github.c
   <tr><td nowrap><b><a href="https://github.com/steipete/CodexBar">CodexBar</a></b></td><td align="center">23,182</td><td>Tuvastas Grok Buildi kvoodipinna; seejärel kontrollis OmniRoute aktiivse juhtmevormingu sõltumatult üle ja parandas seda.</td></tr>
 </table>
 
+<a id="license"></a>
+
 ## Litsents
 
-MIT-litsents – üksikasju vt [LICENSE](LICENSE).
+MIT-litsents – üksikasju vt [LICENSE](../../../LICENSE).
 
 ---
 
@@ -2277,7 +2416,7 @@ MIT-litsents – üksikasju vt [LICENSE](LICENSE).
 
 **[⬆ Tagasi üles](#omniroute--the-free-ai-gateway)** · Loodud ❤️ abil avatud lähtekoodiga tehisintellekti kogukonna jaoks.
 
-<sub>Autor: <a href="https://github.com/diegosouzapw">Diego Souza</a> · OmniRoute v3.8.56 · Node ≥22.22.2 · MIT-litsents · <a href="https://omniroute.online">omniroute.online</a></sub>
+<sub>Loonud <a href="https://github.com/diegosouzapw">Diego Souza</a> · OmniRoute v3.8.57 · Node ≥22.22.2 · MIT-litsents · <a href="https://omniroute.online">omniroute.online</a></sub>
 
 </div>
 <!-- GitHubi arutelud on kogukonna küsimuste ja vastuste jaoks lubatud -->

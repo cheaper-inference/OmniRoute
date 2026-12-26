@@ -209,40 +209,41 @@ OmniRoute టోకెన్ సంఖ్యలను మోడల్ ధరల 
 
 ## CLI
 
-OmniRoute యొక్క CLI, ఖర్చు, వినియోగం మరియు ధరల కమాండ్లను అందిస్తుంది (ఇవి
-[`bin/cli/commands/registry.mjs`](../../bin/cli/commands/registry.mjs)లో నమోదు చేయబడ్డాయి).
+OmniRoute యొక్క CLI ధర, వినియోగం మరియు ధర ఆదేశాలను బహిర్గతం చేస్తుంది ( [`bin/cli/commands/registry.mjs`](../../bin/cli/commands/registry.mjs) లో నమోదు చేయబడింది).
 
 ### `omniroute cost`
 
-`/api/usage/analytics` నుండి సమగ్రపరచిన ఖర్చు నివేదిక.
+`/api/usage/analytics` నుండి సమగ్ర ధర నివేదిక.
 
 ```bash
-omniroute cost                          # గత 30 రోజులు, ప్రొవైడర్ వారీగా సమూహీకరించబడుతుంది
-omniroute cost --period 7d              # గత 7 రోజులు
-omniroute cost --group-by model         # provider | model | combo | api-key | day ఆధారంగా సమూహీకరించండి
+omniroute cost                          # last 30d, grouped by provider
+omniroute cost --period 7d              # last 7 days
+omniroute cost --group-by model         # group by provider | model | combo | api-key | day
 omniroute cost --since 2026-06-01 --until 2026-06-13
 omniroute cost --api-key <key> --limit 50
 ```
 
-నిలువు వరుసలు: సమూహం, అభ్యర్థనలు, ఇన్పుట్/అవుట్పుట్ టోకెన్లు, ఖర్చు (USD) మరియు మొత్తం శాతం. చివరలో
-సర్వమొత్తం పంక్తి ప్రదర్శించబడుతుంది (`--quiet` లేదా `--output json`తో ఇది అణచివేయబడుతుంది).
+నిలువు వరుసలు: సమూహం, అభ్యర్థనలు, టోకెన్లు in/out, ఖర్చు (USD) మరియు మొత్తంలో %. ఒక గ్రాండ్ టోటల్ లైన్ చివరిలో ముద్రించబడుతుంది ( `--quiet` లేదా `--output json` తో అణచివేయబడింది).
 
 ### `omniroute usage`
 
 ```bash
-omniroute usage analytics --period 30d [--provider <id>]   # ప్రతి ప్రొవైడర్కు ఖర్చు సారాంశం
+omniroute usage analytics --period 30d [--provider <id>]   # per-provider cost summary
 omniroute usage logs [--limit 100] [--follow] [--api-key <k>] [--search <q>]
 omniroute usage quota [--provider <id>] [--check]
+omniroute usage agy [--json]
 omniroute usage utilization [--api-key <k>]
 omniroute usage history [--limit 100]
 omniroute usage proxy-logs [--limit 100]
 
-# బడ్జెట్లు
+# Budgets
 omniroute usage budget list
 omniroute usage budget get [scope]
 omniroute usage budget set <amount> [--scope global] [--period monthly]
 omniroute usage budget reset [scope]
 ```
+
+మీరు Antigravity CLI కి సైన్ ఇన్ చేసే మెషీన్లో `omniroute usage agy` అమలు చేయండి. ఇది [స్థానిక కోటా నివేదికను](https://github.com/google-antigravity/antigravity-cli/releases/tag/1.5.22) `agy usage` నుండి ఫార్వార్డ్ చేస్తుంది. `--json` మరియు `--output json` రెండూ స్థానిక JSON ప్రతిస్పందనను అందిస్తాయి. నివేదిక ఆ స్థానిక CLI కి సైన్ ఇన్ చేసిన ఖాతాకు చెందినది. కొనుగోలు చేసిన క్రెడిట్ బ్యాలెన్స్ల కోసం, స్థానిక [`/credits` ప్యానెల్ని](https://antigravity.google/docs/cli/commands/credits/) తెరవండి. క్రెడిట్ వినియోగం ప్రారంభించబడింది. మీ ప్లాన్ కోటా ముగిసిన తర్వాత క్రెడిట్లను ఖర్చు చేయడానికి అర్హత కలిగిన వ్యక్తిగత ఖాతా కోసం Antigravity CLI సెట్టింగ్లలో [`useG1Credits`](https://antigravity.google/docs/cli/credits/#settings-configuration) ప్రారంభించండి.
 
 ### `omniroute pricing`
 
@@ -255,8 +256,7 @@ omniroute pricing defaults show
 omniroute pricing defaults set [--input <p>] [--output <p>] [--cache-read <p>] [--cache-write <p>]
 ```
 
-> `pricing defaults show`, `GET /api/pricing/defaults` నుండి చదువుతుంది. దానికి బదులుగా వ్యక్తిగత మోడల్
-> ధరలను సవరించడానికి, **Pricing** డ్యాష్బోర్డ్ పేజీని లేదా `PATCH /api/pricing`ను ఉపయోగించండి.
+> `pricing defaults show` `GET /api/pricing/defaults` చదువుతుంది. బదులుగా వ్యక్తిగత మోడల్ ధరలను సవరించడానికి, ఉపయోగించండి** ధర నిర్ణయించడం** డాష్బోర్డ్ పేజీ లేదా `PATCH /api/pricing`.
 
 ---
 

@@ -1,0 +1,1 @@
+- **fix(dashboard):** the Cache Health tab of Analytics can now be translated. Its texts were looked up under keys that `en.json` did not have, so the tab, its label included, stayed in English in every language. ([#24027](https://github.com/cheaper-inference/OmniRoute/pull/24027))

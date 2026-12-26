@@ -31,12 +31,12 @@ Si descubre una vulnerabilidad de seguridad en OmniRoute, infórmelo de manera r
 
 ## ventana de soporte LTS (v3.9.x)
 
-Después de 3.8.59, la próxima versión es** 3.9.0** , que abre la línea de soporte a largo plazo en la rama `stable/v3` (ver [`ROADMAP.md`](ROADMAP.md) → "Fase 3 — v3.9.0 LTS").
+Después de 3.8.59, la próxima versión es** 3.9.0** , que abre la línea de soporte a largo plazo en la rama `stable/v3` (ver [`ROADMAP.md`](../../../ROADMAP.md) → "Fase 3 — v3.9.0 LTS").
 
 - **Lo que recibe `stable/v3` :** correcciones de errores, parches de seguridad y actualizaciones de proveedores. Las nuevas funciones van al canal v4; la línea LTS es la estabilidad primero. `npm install omniroute` (la etiqueta `latest` dist) permanece en v3 durante todo el ciclo de v4.
-- **Duración de la ventana:** `stable/v3` recibe** correcciones de seguridad y regresiones críticas durante 12 meses después del corte 3.9.0, o hasta 90 días después de que v4.0.0 se publique como `latest` — lo que ocurra más tarde** . La fecha de finalización resultante se registra en las notas de la versión 3.9.0 y en [`ROADMAP.md`](ROADMAP.md) cuando se produce el corte.
+- **Duración de la ventana:** `stable/v3` recibe** correcciones de seguridad y regresiones críticas durante 12 meses después del corte 3.9.0, o hasta 90 días después de que v4.0.0 se publique como `latest` — lo que ocurra más tarde** . La fecha de finalización resultante se registra en las notas de la versión 3.9.0 y en [`ROADMAP.md`](../../../ROADMAP.md) cuando se produce el corte.
 - **Reportando una vulnerabilidad en la línea LTS :** El mismo canal que cualquier otra versión — un [aviso de seguridad GitHub](https://github.com/cheaper-inference/OmniRoute/security/advisories/new) privado, nunca un problema público. Indique qué versión probó (por ejemplo `3.9.2`); corrige el aterrizaje en `stable/v3` y se traslada a v4.
-- **Línea de base de seguridad en el corte de LTS :** El estado medido del escáner, la protección de ruta y las pruebas de credenciales públicas se registran en [`docs/security/LTS_SECURITY_BASELINE.md`](docs/security/LTS_SECURITY_BASELINE.md).
+- **Línea de base de seguridad en el corte de LTS :** El estado medido del escáner, la protección de ruta y las pruebas de credenciales públicas se registran en [`docs/security/LTS_SECURITY_BASELINE.md`](../../security/LTS_SECURITY_BASELINE.md).
 
 ---
 
@@ -241,7 +241,7 @@ supervisor de servicios integrado)— terminan en fragmentos minificados
 `.next/server/*.js`. Los escáneres heurísticos de cadena de suministro
 suelen comparar esos fragmentos con patrones de firmas de malware.
 
-La configuración del escáner que utilizamos se encuentra en [`socket.yml`](socket.yml),
+La configuración del escáner que utilizamos se encuentra en [`socket.yml`](../../../socket.yml),
 en la raíz del repositorio (formato v2 de la aplicación de GitHub de Socket.dev;
 véase <https://docs.socket.dev/docs/socket-yml>). Excluye explícitamente
 los directorios no distribuidos (`tests/`, `_tasks/`, `_references/`, `_ideia/`,

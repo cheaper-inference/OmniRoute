@@ -51,13 +51,21 @@ Yukarıdaki listeler gibi, yalnızca reklamı değiştirir:
 
 ## Yalın katalog (`leanCatalog`)
 
-Sentetik değişkenlerle (#9418, #13562) dolu uzun bir `/v1/models` listesinde boğulan istemciler için üçüncü bir katılım boole değeri, varsayılan olarak `false`. Yalnızca herkese açık listeleme için bir anahtar geçerlidir:
+Sentetik değişkenlerle (#9418, #13562) dolu uzun bir `/v1/models` listesinde boğulan istemciler için varsayılan olarak `false` olan isteğe bağlı bir boole değeri. Yalnızca herkese açık listeleme için bir anahtar geçerlidir:
 
 - `hideAutoCombos` — yerleşik `auto/*` kombinasyonlarının reklamı yapılmaz;
 - `hideNoThinkVariants` — `no-think/*` aynalarının reklamı yapılmaz;
-- çaba son eki varyantları yoktur (`-low` / `-medium` / `-high`), `OMNIROUTE_DISABLE_THINKING_LEVEL_VARIANTS` ile aynı etkiye sahiptir;
-- kanonik önekler yalnızca — her model, gerçek sağlayıcı kimliği altında iki kez yerine bir kez listelenir ( + canonical takma adı). Açık bir `?prefix=alias|canonical|dual` sorgusu hala kazanıyor.
+- çaba son eki varyantları yok (`-low` / `-medium` / `-high`), `OMNIROUTE_DISABLE_THINKING_LEVEL_VARIANTS` ile aynı etki;
+- kanonik önekler yalnızca — her model, gerçek sağlayıcı kimliği altında iki kez değil ( + canonical takma adı) bir kez listelenir. Açık bir `?prefix=alias|canonical|dual` sorgusu hala kazanıyor.
 
 Kendi kombinasyonlarınız listede kalır. Aç/kapat** Ayarlar → Yönlendirme → Modeller API listesi** veya `PATCH /api/settings {"leanCatalog": true}` ile.
 
-Bu sayfadaki diğer listeler gibi yalnızca reklamı değiştirir: her gizli kimlik açıkça gönderildiğinde yine yönlendirilir ve kontrol paneli kataloğu (`GET /api/models/catalog`) daraltılmaz.
+Bu sayfadaki diğer listeler gibi yalnızca reklamı değiştirir: her gizli kimlik açıkça gönderildiğinde yine yönlendirilir ve gösterge tablosu kataloğu (`GET /api/models/catalog`) daraltılmaz.
+
+## Model adlarındaki sağlayıcı (`catalogProviderInName`)
+
+Yalnızca bir modelin `name` gösteren ve bu nedenle bir satırın hangi sağlayıcıya (#20369, #4516) yönlendirildiğini söyleyemeyen istemciler için varsayılan olarak `false` olan isteğe bağlı bir boole değeri. `true` olduğunda, genel listedeki her sağlayıcı satırının `name` ` · <Provider>` ile biter, örneğin `Claude Haiku 5.5 · OpenRouter`. Bu etiketin varsayılan olan `MODEL_CATALOG_INCLUDE_NAMES` bayrağının etkinleştirilmesi gerekir. Bu bayrak devre dışı bırakıldığında, listeleme `name` her satırdan kaldırır, böylece `catalogProviderInName` doğru olsa bile sonek görünmez.
+
+Aç/kapat** Ayarlar → Yönlendirme → Modeller API listesi** veya `PATCH /api/settings {"catalogProviderInName": true}` ile.
+
+Ayar, model IDs, yönlendirmeyi ve katalog filtrelerini korurken görünen adları değiştirir. `leanCatalog` bağımsız olarak etkinleştirilebilir.

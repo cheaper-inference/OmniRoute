@@ -324,14 +324,14 @@ CREATE INDEX IF NOT EXISTS idx_combos_priority ON combos(priority);
 
 ---
 
-## Kryptering av lagrade data
+## Kryptering i vila
 
-Känsliga fält (API-nycklar, OAuth-token och anslutningssträngar) krypteras vid lagring med **AES-256-GCM**.
+Känsliga fält (API nycklar, OAuth tokens, anslutningssträngar) krypteras i vila med**AES-256-GCM** .
 
-### Så fungerar det
+### Hur det fungerar
 
 ```ts
-// src/lib/db/encryption.ts (förenklad)
+// src/lib/db/encryption.ts (simplified)
 const key = deriveKeyFromPassphrase(passphrase, salt);
 const iv = randomBytes(12);
 const cipher = createCipheriv("aes-256-gcm", key, iv);
@@ -340,35 +340,38 @@ const authTag = cipher.getAuthTag();
 return { encrypted, iv, authTag };
 ```
 
-### Var det används
+### Där den används
 
-- `provider_connections.api_key` — krypteras på applikationsnivå
-- `provider_connections.access_token`, `refresh_token`, `id_token` — krypteras på applikationsnivå
-- `key_value`-poster med `namespace = "secrets"` — krypteras på applikationsnivå
-- `proxy_registry.auth` — krypteras på applikationsnivå (om det finns)
+- `provider_connections.api_key` — krypterad på applikationsnivå
+- `provider_connections.access_token`, `refresh_token`, `id_token` — krypterad på applikationsnivå
+- `key_value` -poster med `namespace = "secrets"` — krypterade på applikationsnivå
+- `proxy_registry.password` — krypterad på applikationsnivå
+- `webhooks.secret` — krypterad på applikationsnivå (nyckeln som webhook-signaturen är gjord med)
+
+Proxylösenord och webhook-hemligheter krypteras när de sparas med `STORAGE_ENCRYPTION_KEY` set. Rader som sparats innan nyckeln sattes skrivs inte om vid start: de förblir klartext tills de redigeras och sparas igen, och de fortsätter att fungera under tiden. För att kryptera en gammal rad, öppna proxyn eller webhook i instrumentpanelen och spara den igen.
 
 ### Krypteringsnyckel
 
-Krypteringsnyckeln härleds från en **lösenfras** (anges via miljövariabeln `STORAGE_ENCRYPTION_KEY`) och ett **salt** (lagras i databasen). Båda krävs för att dekryptera data.
+Krypteringsnyckeln härleds från en** lösenordsfras** (inställt via `STORAGE_ENCRYPTION_KEY` env var) och en** salt** (lagrat i DB). Båda krävs för att dekryptera data.
 
 ```bash
-# Generera en säker lösenfras
+# Generate a secure passphrase
 openssl rand -hex 32
 
-# Ange i .env
-STORAGE_ENCRYPTION_KEY=<din-nyckel>
+# Set in .env
+STORAGE_ENCRYPTION_KEY=<your-key>
 ```
 
-> **Kritiskt**: Om krypteringsnyckeln går förlorad förlorar du åtkomsten till alla krypterade data. **Säkerhetskopiera nyckeln separat från databasen**.
+> **Kritisk** : Att förlora krypteringsnyckeln innebär att du förlorar åtkomst till all krypterad data.** Säkerhetskopiera nyckeln separat från databasen** .
 
-### Det här krypteras INTE
+### Vad är NOT Encrypted
 
 Av prestandaskäl lagras följande i klartext:
 
-- Leverantörernas visningsnamn
+- Providers visningsnamn
 - Modelldefinitioner (redan offentliga)
-- Routningsregler
-- Användningsposter (inga personuppgifter)
+- Rutningsregler
+- Användningsposter (ingen PII)
 
 ---
 

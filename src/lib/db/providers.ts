@@ -1,3 +1,7 @@
+import {
+  apiKeyFailureFenceFor,
+  matchesApiKeyFailureFence,
+} from "@omniroute/open-sse/handlers/chatCore/apiKeyFailureFence.ts";
 /**
  * db/providers.js — Provider connections and nodes CRUD.
  */
@@ -21,9 +25,16 @@ import {
   modelAvailabilityRevision,
   type ProviderConnectionRecord,
 } from "./providers/lazyConnectionView";
-import { invalidateDbCache, getCachedRawProviderConnections } from "./readCache";
-import { invalidateConnectionUpdate, type UpdateOpts } from "./readCache";
+import { getCachedRawProviderConnections } from "./readCache";
+import {
+  ensureDbReadCacheLoaders,
+  getDbReadCacheLoader,
+  invalidateDbCache,
+  registerDbReadCacheLoaders,
+} from "./cacheInvalidation";
+import { invalidateConnectionUpdate, type UpdateOpts } from "./cacheInvalidation";
 import { reorderConnections } from "./providers/deletion";
+import { getProviderNodes } from "./providers/nodes";
 import { findChatGptConnectionByRegistration } from "./chatgpt";
 import { sanitizeMergedConnectionOverrides } from "./providers/connectionUpdateSanitize";
 import {
@@ -31,7 +42,10 @@ import {
   normalizeConnectionProviderSpecificData,
   type MediaServiceChange,
 } from "./providers/providerSpecificData";
-import { mergeConnectionProviderSpecificData } from "./providers/providerSpecificDataMerge";
+import {
+  mergeConnectionProviderSpecificData,
+  mergeDispatchedApiKeyHealth,
+} from "./providers/providerSpecificDataMerge";
 import { registerConnectionStore } from "@omniroute/open-sse/utils/registeredConnectionStore.ts";
 import {
   lateRefreshTokenExpectedFor,
@@ -44,7 +58,8 @@ import {
 import { applyAutomaticDisableMarker } from "@/lib/providers/operatorDisable";
 import { isRetestAutoDisabledEnabled } from "@/lib/credentialHealth/retestAutoDisabledFlag";
 import { ensureProviderSpecificDataSecretsEncrypted } from "./providers/migrations";
-import { bumpProxyConfigGeneration, getSettings } from "./settings";
+import { bumpProxyConfigGeneration } from "./settings/proxyResolutionState";
+
 import { readNewConnectionProxyDefault } from "./newConnectionProxy.mjs";
 import {
   getStoredManagementPassword,
@@ -128,7 +143,10 @@ async function assertApiKeyIsNotManagementPassword(apiKey: unknown): Promise<voi
   if (!trimmed) return;
 
   try {
-    const settings = (await getSettings()) as JsonRecord;
+    await ensureDbReadCacheLoaders();
+    const getSettingsLoader = getDbReadCacheLoader("getSettings");
+    if (!getSettingsLoader) throw new Error("DB read-cache loader not registered: getSettings");
+    const settings = (await getSettingsLoader()) as JsonRecord;
     const stored = getStoredManagementPassword(settings);
     // Only a stored bcrypt hash is comparable. A fresh install that has never
     // bootstrapped a password has nothing to collide with.
@@ -1274,6 +1292,27 @@ function storedProviderSpecificDataDiffers(
   );
 }
 
+/** Recheck synchronously before a local side effect; durable writers repeat it in their transaction. */
+export function isCurrentApiKeyFailure(
+  id: string,
+  scope: "account" | "model" = "account"
+): boolean {
+  const key = apiKeyFailureFenceFor(id);
+  if (!key) return true;
+  const db = getDbInstance() as unknown as DbLike;
+  const row = db
+    .prepare(
+      "SELECT api_key, provider_specific_data, auth_type, provider FROM provider_connections WHERE id = ?"
+    )
+    .get(id);
+  return matchesApiKeyFailureFence(key, decryptConnectionFields(rowToCamel(row)), scope);
+}
+
+/** The same recheck for a lock that touches only the refused model, never the account. */
+export function isCurrentModelRefusal(id: string): boolean {
+  return isCurrentApiKeyFailure(id, "model");
+}
+
 export async function updateProviderConnection(
   id: string,
   data: JsonRecord,
@@ -1299,6 +1338,8 @@ export async function updateProviderConnection(
     }
 
     const existingCamel = toRecord(rowToCamel(existing));
+    const key = apiKeyFailureFenceFor(id);
+    if (key && !matchesApiKeyFailureFence(key, decryptConnectionFields(existingCamel))) return null;
     opts?.validateProbeState?.(existingCamel);
     if (storedRefreshTokenDiffers(id, existingCamel, opts)) return null;
     const updateData = applyApiKeyMerge(data, existingCamel, opts?.mergeApiKey);
@@ -1384,7 +1425,9 @@ registerCoolingOptOutResolver(isConnectionCoolingDisabled);
 
 registerConnectionStore({
   getProviderConnectionById,
+  updateProviderConnection,
   mergeConnectionProviderSpecificData,
+  mergeDispatchedApiKeyHealth,
   codexFences,
 });
 
@@ -1534,3 +1577,12 @@ export {
   getRateLimitedConnections,
   clearConnectionErrorIfUnchanged,
 } from "./providers/rateLimit";
+
+// Cached-reader loaders for readCache (see ./cacheInvalidation): registered
+// here so readCache never dynamically imports this module (mega-SCC).
+registerDbReadCacheLoaders({
+  getProviderConnections: (filter) => getProviderConnections(filter ?? {}),
+  getRawProviderConnections: (filter) => getRawProviderConnections(filter ?? {}),
+  getProviderConnectionById: (id) => getProviderConnectionById(id),
+  getProviderNodes: (filter) => getProviderNodes(filter ?? {}),
+});

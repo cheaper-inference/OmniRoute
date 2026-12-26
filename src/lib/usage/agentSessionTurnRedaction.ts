@@ -13,7 +13,7 @@
 import type { AgentSessionTurn } from "@omniroute/open-sse/handlers/chatCore/agentSessionTurn.ts";
 import { isCredentialRedactionEnabled, redactCredentials } from "@/lib/guardrails/credentialMasker";
 import { isRequestPiiMaskingEnabled } from "@/lib/guardrails/piiMasker";
-import { sanitizePII } from "@/lib/piiSanitizer";
+import { PII_STORED, sanitizePII } from "@/lib/piiSanitizer";
 import { processPII } from "@/shared/utils/inputSanitizer";
 
 type Redact = (text: string) => string;
@@ -32,7 +32,10 @@ export async function redactSessionTurn(
   const userSteps: Redact[] = isRequestPiiMaskingEnabled()
     ? [(text) => processPII(text, true).text, ...credentials]
     : credentials;
-  const assistantSteps: Redact[] = [(text) => sanitizePII(text).text, ...credentials];
+  const assistantSteps: Redact[] = [
+    (text) => sanitizePII(text, false, PII_STORED).text,
+    ...credentials,
+  ];
   return {
     ...turn,
     userText: redactText(turn.userText, userSteps),

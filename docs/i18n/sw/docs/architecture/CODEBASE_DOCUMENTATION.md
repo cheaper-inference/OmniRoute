@@ -70,60 +70,54 @@ OmniRoute/
 
 ---
 
-## 3. `src/` — Programu ya Next.js
+## 3. `src/` — Next.js Maombi
 
 ```
 src/
-├── app/                  Kurasa za App Router + njia za API
-├── lib/                  Maktaba kuu (DB, uthibitishaji, OAuth, ujuzi, kumbukumbu, …)
-├── domain/               Tabaka safi la kikoa (sera, fallback, gharama, lockout, …)
-├── server/               Moduli za seva pekee (idhinishaji, cors, uthibitishaji)
-├── shared/               Aina, vizibo, uthibitishaji, mikataba, zana (salama katika mipaka)
-├── mitm/                 Wasaidizi wa proksi ya man-in-the-middle kwa ujumuishaji wa CLI
-├── models/               Metadata / uwekaji wa majina mbadala wa modeli za ndani
-├── sse/                  Vishughulikiaji vya SSE vya zamani vinavyoishi chini ya src/ (si open-sse/)
-├── store/                Hifadhi za hali za upande wa mteja
-├── middleware/           Zana za middleware za kiwango cha njia (si middleware ya kimataifa ya Next.js)
-├── scripts/              Skripti za ndani ya mti zinazoweza kuagizwa na msimbo wa programu
-├── types/                Aina za TS za ambient na zinazoshirikiwa
-├── i18n/                 Vifurushi vya lugha
-├── instrumentation.ts    Hook ya instrumentation ya Next.js
+├── app/                  App Router pages + API routes
+├── lib/                  Core libraries (DB, auth, OAuth, skills, memory, …)
+├── domain/               Pure domain layer (policy, fallback, cost, lockout, …)
+├── server/               Server-only modules (authz, cors, auth)
+├── shared/               Types, constants, validation, contracts, utils (cross-boundary safe)
+├── mitm/                 Man-in-the-middle proxy helpers for CLI integration
+├── models/               Local model metadata / aliasing
+├── sse/                  Legacy SSE handlers that still live under src/ (not open-sse/)
+├── store/                Client-side state stores
+├── middleware/           Route-level middleware utilities (not Next.js global middleware)
+├── scripts/              In-tree scripts importable by app code
+├── types/                Ambient and shared TS types
+├── i18n/                 Locale bundles
+├── instrumentation.ts    Next.js instrumentation hook
 ├── instrumentation-node.ts
-└── proxy.ts              Msaidizi wa uanzishaji wa proksi wa kiwango cha juu
+└── proxy.ts              Top-level proxy bootstrap helper
 ```
 
-### 3.1 `src/app/` — App Router
+### 3.1 `src/app/` — App Rota
 
-App Router hufichua kiolesura cha dashibodi pamoja na API ya HTTP ya umma/usimamizi.
-**Hakuna middleware ya kimataifa** — uingiliaji hufanywa kwa kila njia.
+Kipanga njia cha Programu hufichua dashibodi UI na public/management HTTP API. Kuna** hakuna vifaa vya kati vya kimataifa** kizuizi — kinafanywa kwa kila njia.
 
 Sehemu za kiwango cha juu chini ya `src/app/`:
 
-| Njia                                                                          | Madhumuni                                                                |
-| ----------------------------------------------------------------------------- | ------------------------------------------------------------------------ |
-| `api/`                                                                        | Njia zote za API ya HTTP (tazama uchanganuzi hapa chini)                 |
-| `a2a/`                                                                        | Mwisho wa A2A JSON-RPC 2.0 (`POST /a2a`)                                 |
-| `.well-known/agent.json/`                                                     | Hati ya ugunduzi ya Kadi ya Wakala ya A2A                                |
-| `(dashboard)/`                                                                | Kiolesura cha dashibodi (kikundi cha njia, bila kiambishi awali cha URL) |
-| `auth/`, `login/`, `forgot-password/`, `callback/`                            | Mitiririko ya uthibitishaji                                              |
-| `landing/`                                                                    | Ukurasa wa masoko/utangulizi                                             |
-| `docs/`                                                                       | Kitazamaji kilichopachikwa cha nyaraka za API                            |
-| `status/`, `maintenance/`, `offline/`                                         | Kurasa za uendeshaji                                                     |
-| `privacy/`, `terms/`                                                          | Kurasa za kisheria                                                       |
-| `400/`, `401/`, `403/`, `408/`, `429/`, `500/`, `502/`, `503/`                | Kurasa tuli za hitilafu                                                  |
-| `error.tsx`, `global-error.tsx`, `not-found.tsx`, `forbidden/`, `loading.tsx` | Mipaka ya hitilafu/upakiaji ya mfumo                                     |
-| `layout.tsx`, `page.tsx`, `globals.css`, `manifest.ts`                        | Ganda la mzizi                                                           |
+| Njia                                                                          | Kusudi                                                       |
+| ----------------------------------------------------------------------------- | ------------------------------------------------------------ |
+| `api/`                                                                        | Njia zote HTTP API (tazama uchanganuzi hapa chini)           |
+| `a2a/`                                                                        | A2A JSON-RPC 2.0 mwisho (`POST /a2a`)                        |
+| `.well-known/agent.json/`                                                     | A2A Hati ya kugundua Kadi ya Wakala                          |
+| `(dashboard)/`                                                                | Dashibodi UI (kikundi cha njia, hakuna kiambishi awali URL ) |
+| `auth/`, `login/`, `forgot-password/`, `callback/`                            | Auth inapita                                                 |
+| `landing/`                                                                    | ukurasa Marketing/landing                                    |
+| `docs/`                                                                       | Kitazamaji cha hati API kilichopachikwa                      |
+| `status/`, `maintenance/`, `offline/`                                         | Kurasa za uendeshaji                                         |
+| `privacy/`, `terms/`                                                          | Kurasa za kisheria                                           |
+| `400/`, `401/`, `403/`, `408/`, `429/`, `500/`, `502/`, `503/`                | Kurasa za makosa tuli                                        |
+| `error.tsx`, `global-error.tsx`, `not-found.tsx`, `forbidden/`, `loading.tsx` | Mfumo error/loading mipaka                                   |
+| `layout.tsx`, `page.tsx`, `globals.css`, `manifest.ts`                        | Kamba ya mizizi                                              |
 
-#### 3.1.1 `src/app/(dashboard)/dashboard/` — Kurasa za kiolesura
+#### 3.1.1 `src/app/(dashboard)/dashboard/` — UI kurasa
 
-`agents`, `analytics`, `api-manager`, `audit`, `auto-combo`, `batch`, `cache`,
-`changelog`, `cli-tools`, `cloud-agents`, `combos`, `compression`, `context`,
-`costs`, `endpoint`, `health`, `limits`, `logs`, `memory`, `onboarding`,
-`playground`, `providers`, `search-tools`, `settings`, `skills`, `system`,
-`translator`, `usage`, `webhooks`, pamoja na mzizi `page.tsx`, `HomePageClient.tsx`,
-`BootstrapBanner.tsx`.
+`agents`, `analytics`, `api-manager`, `audit`, `auto-combo`, `batch`, `cache`, `changelog`, `cli-tools`, `cloud-agents`, `combos`, `compression`, `context`, `costs`, `endpoint`, `health`, `limits`, `logs`, `memory` `BootstrapBanner.tsx` `onboarding`, `playground`, `providers`, `search-tools`, `settings` `system` `skills`, `translator`, `usage`, pamoja na mzizi `page.tsx`, `webhooks`, `HomePageClient.tsx`.
 
-#### 3.1.2 `src/app/api/` — Makundi ya API ya kiwango cha juu
+#### 3.1.2 `src/app/api/` — Vikundi API vya kiwango cha juu
 
 ```
 src/app/api/
@@ -176,144 +170,137 @@ src/app/api/
 ├── token-health/
 ├── translator/
 ├── tunnels/
-├── services/   Usimamizi wa huduma zilizopachikwa (9router, cliproxy) — LOCAL_ONLY
+├── services/   Embedded service management (9router, cliproxy) — LOCAL_ONLY
 ├── upstream-proxy/
 ├── usage/
-├── v1/         API ya umma inayooana na OpenAI
-├── v1beta/     Inayooana kwa mtindo wa Gemini
+├── v1/         OpenAI-compatible public API
+├── v1beta/     Gemini-style compat
 ├── version-manager/
 └── webhooks/
 ```
 
 #### 3.1.2a `src/app/api/services/` — Usimamizi wa Huduma Zilizopachikwa
 
-Njia za kusakinisha, kuanzisha, kusimamisha na kufuatilia 9Router na CLIProxyAPI.
-Njia zote zimeainishwa kama **LOCAL_ONLY** (loopback pekee, ni kanuni thabiti #17) kwa sababu
-zinaweza kutekeleza `npm install` na kuanzisha michakato tanzu.
+Njia za kusakinisha, kuanzia, kusimamisha, na ufuatiliaji 9Router na CLIProxyAPI. Njia zote zimeainishwa**LOCAL_ONLY** (loopback only, hard rule #17) kwa sababu wanaweza kuomba `npm install` na kuibua michakato ya mtoto.
 
 ```
 src/app/api/services/
 ├── 9router/
-│   ├── _lib.ts             msaidizi wa getOrInitSupervisor()
-│   ├── install/route.ts    POST — npm install kupitia execFile
+│   ├── _lib.ts             getOrInitSupervisor() helper
+│   ├── install/route.ts    POST — npm install via execFile
 │   ├── start/route.ts      POST — supervisor.start()
 │   ├── stop/route.ts       POST — supervisor.stop()
 │   ├── restart/route.ts    POST — supervisor.restart()
-│   ├── update/route.ts     POST — npm install ya toleo jipya zaidi
-│   ├── rotate-key/route.ts POST — tengeneza ufunguo mpya wa API + anzisha upya
-│   ├── status/route.ts     GET  — hali ya moja kwa moja + hali ya DB + metadata ya toleo
-│   └── auto-start/route.ts POST — geuza bendera ya auto_start
+│   ├── update/route.ts     POST — npm install newer version
+│   ├── rotate-key/route.ts POST — generate new API key + restart
+│   ├── status/route.ts     GET  — live + DB status + version metadata
+│   └── auto-start/route.ts POST — toggle auto_start flag
 ├── cliproxy/
-│   ├── _lib.ts             msaidizi wa getOrInitSupervisor()
+│   ├── _lib.ts             getOrInitSupervisor() helper
 │   ├── install/route.ts    POST — npm install
 │   ├── start/route.ts      POST — supervisor.start()
 │   ├── stop/route.ts       POST — supervisor.stop()
 │   ├── restart/route.ts    POST — supervisor.restart()
-│   ├── update/route.ts     POST — npm install ya toleo jipya zaidi
-│   ├── status/route.ts     GET  — hali ya moja kwa moja + hali ya DB + metadata ya toleo
-│   └── auto-start/route.ts POST — geuza bendera ya auto_start
+│   ├── update/route.ts     POST — npm install newer version
+│   ├── status/route.ts     GET  — live + DB status + version metadata
+│   └── auto-start/route.ts POST — toggle auto_start flag
 └── [name]/
-    └── logs/route.ts       GET  — mkia wa kumbukumbu wa SSE (unaoshirikiwa na huduma zote)
+    └── logs/route.ts       GET  — SSE log tail (shared by all services)
 ```
 
-Kiolesura cha dashibodi kinacholingana:
-`src/app/(dashboard)/dashboard/providers/services/` — ukurasa wenye vichupo viwili (CLIProxyAPI + 9Router).
-Proksi ya reverse ya kiolesura kilichopachikwa cha 9Router:
-`src/app/(dashboard)/dashboard/providers/services/[name]/embed/[[...path]]/route.ts`
+Dashibodi inayolingana UI: `src/app/(dashboard)/dashboard/providers/services/` — ukurasa wa vichupo viwili (CLIProxyAPI + 9Router). Seva mbadala ya 9Router iliyopachikwa UI: `src/app/(dashboard)/dashboard/providers/services/[name]/embed/[[...path]]/route.ts`
 
-Uchambuzi wa kina: `docs/frameworks/EMBEDDED-SERVICES.md`
+Kupiga mbizi kwa kina: `docs/frameworks/EMBEDDED-SERVICES.md`
 
-#### 3.1.3 `src/app/api/v1/` — API ya umma inayooana na OpenAI
+#### 3.1.3 `src/app/api/v1/` — API ya umma inayolingana na OpenAI
 
 ```
 v1/
-├── accounts/[id]/                       utafutaji wa akaunti
-├── agents/tasks/[id]/, agents/tasks/    endpoint za kazi zenye mtindo wa A2A
-├── api/                                 wasaidizi wa API ya ndani wanaofichuliwa chini ya v1/api
+├── accounts/[id]/                       account lookup
+├── agents/tasks/[id]/, agents/tasks/    A2A-flavored task endpoints
+├── api/                                 internal API helpers exposed under v1/api
 ├── audio/{speech, transcriptions}/      TTS + STT
-├── batches/[id]/{cancel}, batches/      API ya OpenAI Batches
-├── chat/completions/                    Chat Completions (endpoint kuu)
-├── completions/                         ukamilishaji wa maandishi wa zamani
-├── embeddings/                          embeddings
-├── files/[id]/, files/                  API ya Files
-├── _helpers/                            wasaidizi wa njia walioshirikiwa (hakuna URL ya umma)
-├── images/{edits, generations}/         utengenezaji + uhariri wa picha
-├── issues/                              endpoint za msaidizi wa kupanga masuala
-├── management/{proxies}/                njia za usimamizi ndani ya v1
-├── messages/{count_tokens}/             uoanifu wa messages wenye mtindo wa Anthropic
-├── models/                              uorodheshaji wa modeli (`route.ts`, `catalog.ts`)
-├── moderations/                         udhibiti
-├── music/                               utengenezaji wa muziki
-├── providers/[provider]/                utendakazi kwa kila mtoa huduma
-├── quotas/{check}                       ukaguzi wa quota
-├── registered-keys/                     usimamizi wa funguo zilizosajiliwa
-├── rerank/                              upangaji upya wa viwango
-├── responses/[...path]/                 API ya OpenAI Responses (inayoshughulikia njia zote)
-├── search/                              utafutaji wa wavuti
-├── videos/                              utengenezaji wa video
-├── ws/                                  daraja la WebSocket
-└── route.ts                             kishughulikiaji cha faharasa
+├── batches/[id]/{cancel}, batches/      OpenAI Batches API
+├── chat/completions/                    Chat Completions (the main endpoint)
+├── completions/                         Legacy text completions
+├── embeddings/                          Embeddings
+├── files/[id]/, files/                  Files API
+├── _helpers/                            Shared route helpers (no public URL)
+├── images/{edits, generations}/         Image gen + edit
+├── issues/                              Triage helper endpoints
+├── management/{proxies}/                Management-scoped routes inside v1
+├── messages/{count_tokens}/             Anthropic-style messages compat
+├── models/                              Model listing (`route.ts`, `catalog.ts`)
+├── moderations/                         Moderation
+├── music/                               Music gen
+├── providers/[provider]/                Per-provider operations
+├── quotas/{check}                       Quota probes
+├── registered-keys/                     Registered key admin
+├── rerank/                              Reranking
+├── responses/[...path]/                 OpenAI Responses API (catch-all)
+├── search/                              Web search
+├── videos/                              Video gen
+├── ws/                                  WebSocket bridge
+└── route.ts                             Index handler
 ```
 
-Kila faili ya njia hufuata muundo uleule:
+Kila faili ya njia inafuata muundo sawa:
 
 ```
-Njia → maandalizi ya CORS → uthibitishaji wa mwili wa Zod → uthibitishaji wa hiari
-      → utekelezaji wa sera ya funguo za API → ukabidhi wa kishughulikiaji (open-sse)
+Route → CORS preflight → Zod body validation → optional auth
+      → API key policy enforcement → handler delegation (open-sse)
 ```
 
-`v1beta/` ni eneo la uoanifu lenye mtindo wa Gemini (kifungashio chepesi kinachotafsiri
-kwenye mchakato uleule wa `open-sse/handlers/`).
+`v1beta/` ni uso wa pamba wa mtindo wa Gemini (kanga nyembamba ambayo hutafsiri kuwa bomba sawa `open-sse/handlers/` ).
 
-### 3.2 `src/lib/` — Maktaba kuu
+### 3.2 `src/lib/` — maktaba za msingi
 
-Daima leta data, ulandanishi, OAuth, ujuzi, kumbukumbu na kadhalika kupitia moduli hizi. Jedwali
-linapanga saraka halisi pamoja na faili muhimu za kiwango cha juu.
+Daima leta data, usawazishaji, OAuth, ujuzi, kumbukumbu, n.k. kupitia moduli hizi. Jedwali huweka pamoja saraka halisi na faili mashuhuri za kiwango cha juu.
 
-| Moduli            | Kusudi                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                         |
-| ----------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `a2a/`            | Seva ya itifaki ya A2A: `taskManager.ts`, `streaming.ts`, `taskExecution.ts`, `routingLogger.ts`, `skills/` (ujuzi 6: uchanganuzi wa gharama, ripoti ya afya, ugunduzi wa watoa huduma, usimamizi wa mgao, uelekezaji mahiri, orodha ya uwezo)                                                                                                                                                                                                                                                                                                                                                                                                                                                                 |
-| `acp/`            | Agent-Control-Protocol: `index.ts`, `manager.ts`, `registry.ts`                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                |
-| `api/`            | Visaidizi vya API ya ndani: `requireManagementAuth.ts`, `requireCliToolsAuth.ts`, `errorResponse.ts`                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                           |
-| `auth/`           | `managementPassword.ts` (uwekaji upya wa nenosiri / uharishaji)                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                |
-| `batches/`        | Huduma ya OpenAI Batches API (`service.ts`)                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                    |
-| `catalog/`        | Usawazishaji wa katalogi ya OpenRouter (`openrouterCatalog.ts`)                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                |
-| `cloudAgent/`     | Usajili wa mawakala wa wingu: `api.ts`, `baseAgent.ts`, `db.ts`, `index.ts`, `registry.ts`, `types.ts`, `agents/{codex, devin, jules}.ts`                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                      |
-| `combos/`         | Visaidizi vya utatuzi wa mchanganyiko                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                          |
-| `compliance/`     | Ukaguzi + ukaguzi wa mtoa huduma: `index.ts`, `providerAudit.ts`                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                               |
-| `config/`         | Muunganisho wa usanidi wa wakati wa utekelezaji                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                |
-| `db/`             | Moduli za kikoa za SQLite (tazama §3.2.1)                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                      |
-| `display/`        | Visaidizi vya UI/onyesho vinavyotumiwa na majibu ya API                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                        |
-| `embeddings/`     | Usajili wa huduma ya embeddings                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                |
-| `env/`            | Upakiaji wa Env + uchunguzi wa ndani                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                           |
-| `evals/`          | Muda wa utekelezaji wa Eval                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                    |
-| `guardrails/`     | `piiMasker.ts`, `promptInjection.ts`, `visionBridge.ts`, `visionBridgeHelpers.ts`, `registry.ts`, `base.ts`                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                    |
-| `jobs/`           | Kazi za usuli (`autoUpdate.ts`, …)                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                             |
-| `memory/`         | Kumbukumbu endelevu: `store.ts`, `cache.ts`, `retrieval.ts`, `summarization.ts`, `extraction.ts`, `injection.ts`, `qdrant.ts`, `settings.ts`, `verify.ts`, `schemas.ts`, `types.ts`                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                            |
-| `monitoring/`     | `observability.ts`                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                             |
-| `oauth/`          | Moduli za watoa huduma wa OAuth/uingizaji (22): `agy`, `antigravity`, `claude`, `cline`, `codebuddy-cn`, `codex`, `cursor`, `devin-desktop`, `ghe-copilot`, `github`, `gitlab-duo`, `grok-cli-oauth`, `grok-cli`, `kilocode`, `kimi-coding`, `kiro`, `openference`, `qoder`, `trae`, `xai-oauth`, `zed-hosted`, `zed`, pamoja na `services/`, `utils/`, na `constants/oauth.ts`                                                                                                                                                                                                                                                                                                                                |
-| `plugins/`        | Kipakiaji cha programu-jalizi (`index.ts`)                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                     |
-| `promptCache/`    | `prefixAnalyzer.ts`, `index.ts`                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                |
-| `providerModels/` | Usimamizi wa mzunguko wa maisha wa modeli: `modelDiscovery.ts`, `managedModelImport.ts`, `managedAvailableModels.ts`, `cursorAgent.ts`                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                         |
-| `providers/`      | Visaidizi vya mtoa huduma: `catalog.ts`, `validation.ts`, `imageValidation.ts`, `claudeExtraUsage.ts`, `codexConnectionDefaults.ts`, `codexFastTier.ts`, `webCookieAuth.ts`, `managedAvailableModels.ts`, `requestDefaults.ts`                                                                                                                                                                                                                                                                                                                                                                                                                                                                                 |
-| `resilience/`     | `settings.ts` — mipangilio ya kivunja mzunguko, kipindi cha kusubiri na kufungia                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                               |
-| `runtime/`        | Ugunduzi wa vipengele vya wakati wa utekelezaji                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                |
-| `search/`         | `executeWebSearch.ts`                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                          |
-| `services/`       | Mfumo wa huduma zilizopachikwa: `ServiceSupervisor.ts` (msimamizi wa jumla wa michakato tanzu wenye kufuli la operesheni, bafa ya duara na kikagua afya), `bootstrap.ts` (usajili wa kiwango cha mchakato na uanzishaji wa kiotomatiki), `registry.ts` (ramani ya zana → msimamizi), `apiKey.ts` (hifadhi ya funguo ya AES-256-GCM), `modelSync.ts` (usawazishaji wa modeli wa mara kwa mara), `ringBuffer.ts` (bafa ya kumbukumbu ya duara ya 5 MB), `healthCheck.ts` (uchunguzi wa afya wa HTTP), `types.ts`, `embedWsProxy.ts` (proksi ya WebSocket), `installers/{ninerouter,cliproxy}.ts`. Angalia `docs/frameworks/EMBEDDED-SERVICES.md`                                                                 |
-| `agentSkills/`    | Katalogi na jenereta ya Ujuzi wa Wakala: `catalog.ts` (getCatalog/getSkillById/filterCatalog/computeCoverage), `generator.ts` (generateAgentSkills → huandika `skills/{id}/SKILL.md`), `openapiParser.ts` (hutoa ncha za REST kutoka kwenye bainisho la OpenAPI), `cliRegistryParser.ts` (hutoa amri ndogo za CLI kutoka bin/cli-registry), `schemas.ts` (Zod: AgentSkillSchema, SkillCoverageSchema, ListQuerySchema, GenerateBodySchema), `types.ts` (AgentSkill, SkillCoverage, SkillMarkdown, GeneratorReport). Hutumiwa na njia za REST (`/api/agent-skills/*`), zana za MCP (`omniroute_agent_skills_*`), na ujuzi wa A2A `list-capabilities`. Angalia [AGENT-SKILLS.md](../frameworks/AGENT-SKILLS.md). |
-| `skills/`         | Mfumo wa ujuzi: `registry.ts`, `executor.ts`, `interception.ts`, `injection.ts`, `sandbox.ts`, `custom.ts`, `hybrid.ts`, `builtins.ts`, `a2a.ts`, `providerSettings.ts`, `schemas.ts`, `skillssh.ts`, `types.ts`, pamoja na `builtin/browser.ts`                                                                                                                                                                                                                                                                                                                                                                                                                                                               |
-| `spend/`          | `batchWriter.ts` (bafa ya uandishi wa baadaye)                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                 |
-| `sync/`           | `bundle.ts`, `tokens.ts` (Usawazishaji wa Wingu)                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                               |
-| `system/`         | Vihifadhi vya kiwango cha mfumo                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                |
-| `translator/`     | Muunganiko wa kiwango cha juu wa mtafsiri (hukabidhi kazi kwa `open-sse/translator/`)                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                          |
-| `usage/`          | Uhasibu wa matumizi: `costCalculator.ts`, `tokenAccounting.ts`, `usageHistory.ts`, `aggregateHistory.ts`, `usageStats.ts`, `callLogs.ts`, `callLogArtifacts.ts`, `fetcher.ts`, `providerLimits.ts`, `migrations.ts`                                                                                                                                                                                                                                                                                                                                                                                                                                                                                            |
-| `versionManager/` | Usasishaji otomatiki + manifesti ya matoleo                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                    |
-| `ws/`             | Daraja la WebSocket                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                            |
-| `zed-oauth/`      | Mtiririko wa OAuth wa kihariri cha Zed                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                         |
+| Moduli            | Kusudi                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                          |
+| ----------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `a2a/`            | Seva ya itifaki ya A2A : `taskManager.ts`, `streaming.ts`, `taskExecution.ts`, `routingLogger.ts`, `skills/` (ujuzi 6: uchanganuzi wa gharama, ripoti ya afya, ugunduzi wa mtoa huduma, udhibiti wa kiasi, uelekezaji mahiri, uwezo wa orodha)                                                                                                                                                                                                                                                                                                                                                                                                                                                  |
+| `acp/`            | Ajenti-Kudhibiti-Itifaki: `index.ts`, `manager.ts`, `registry.ts`                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                               |
+| `api/`            | Wasaidizi wa API wa ndani: `requireManagementAuth.ts`, `requireCliToolsAuth.ts`, `errorResponse.ts`                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                             |
+| `auth/`           | `managementPassword.ts` (weka upya nenosiri / hashing)                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                          |
+| `batches/`        | OpenAI Batches API (`service.ts`)                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                               |
+| `catalog/`        | usawazishaji wa katalogi OpenRouter (`openrouterCatalog.ts`)                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                    |
+| `cloudAgent/`     | Usajili wa wakala wa wingu: `api.ts`, `baseAgent.ts`, `db.ts`, `index.ts`, `registry.ts`, `types.ts`, `agents/{codex, devin, jules}.ts`                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                         |
+| `combos/`         | Visaidizi vya utatuzi wa mchanganyiko                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                           |
+| `compliance/`     | Ukaguzi wa mtoa huduma wa + : `index.ts`, `providerAudit.ts`                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                    |
+| `config/`         | Gundi ya usanidi wa wakati wa kukimbia                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                          |
+| `db/`             | SQLite moduli za kikoa (ona §3.2.1)                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                             |
+| `display/`        | wasaidizi UI/display wanaotumiwa na majibu API                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                  |
+| `embeddings/`     | Kupachika sajili ya huduma                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                      |
+| `env/`            | Env kupakia + utangulizi                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                        |
+| `evals/`          | Eval wakati wa kukimbia                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                         |
+| `guardrails/`     | `piiMasker.ts`, `promptInjection.ts`, `visionBridge.ts`, `visionBridgeHelpers.ts`, `registry.ts`, `base.ts`                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                     |
+| `jobs/`           | Kazi za usuli (`autoUpdate.ts`, ...)                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                            |
+| `memory/`         | Kumbukumbu inayoendelea: `store.ts`, `cache.ts`, `retrieval.ts`, `summarization.ts`, `extraction.ts`, `injection.ts`, `qdrant.ts`, `settings.ts`, `verify.ts`, `schemas.ts`, `types.ts`                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                         |
+| `monitoring/`     | `observability.ts`                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                              |
+| `oauth/`          | OAuth/import provider modules (22): `agy`, `antigravity`, `claude`, `cline`, `codebuddy-cn`, `codex`, `cursor`, `devin-desktop`, `ghe-copilot`, `github`, `gitlab-duo`, `grok-cli-oauth`, `grok-cli`, `kilocode`, `kimi-coding`, `kiro`, `openference`, `qoder`, `trae`, `xai-oauth`, `zed-hosted`, `zed`, plus `services/`, `utils/`, and `constants/oauth.ts`                                                                                                                                                                                                                                                                                                                                 |
+| `plugins/`        | Kipakiaji cha programu-jalizi (`index.ts`)                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                      |
+| `promptCache/`    | `prefixAnalyzer.ts`, `index.ts`                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                 |
+| `providerModels/` | Mzunguko wa maisha wa muundo unaosimamiwa: `modelDiscovery.ts`, `managedModelImport.ts`, `managedAvailableModels.ts`, `cursorAgent.ts`                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                          |
+| `providers/`      | Wasaidizi wa watoa huduma: `catalog.ts`, `validation.ts`, `imageValidation.ts`, `claudeExtraUsage.ts`, `codexConnectionDefaults.ts`, `codexFastTier.ts`, `webCookieAuth.ts`, `managedAvailableModels.ts`, `requestDefaults.ts`                                                                                                                                                                                                                                                                                                                                                                                                                                                                  |
+| `resilience/`     | `settings.ts` — mipangilio ya kivunja mzunguko, baridi, kufungia nje                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                            |
+| `runtime/`        | Utambuzi wa kipengele cha wakati wa utekelezaji                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                 |
+| `search/`         | `executeWebSearch.ts`                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                           |
+| `services/`       | Mfumo wa huduma zilizopachikwa: `ServiceSupervisor.ts` (msimamizi wa kawaida wa mchakato wa mtoto aliye na kufuli ya operesheni, bafa ya pete, kikagua afya), `bootstrap.ts` (usajili wa kiwango cha mchakato na kuanza kiotomatiki), `registry.ts` (ramani ya msimamizi wa → ), `apiKey.ts` ( duka la vitufe vya AES-256-GCM ), `modelSync.ts` (usawazishaji wa modeli ya mara kwa mara), `ringBuffer.ts` `healthCheck.ts` afya buffer (5 MB WebSocket probe), `types.ts`, `embedWsProxy.ts` (HTTP proksi), `installers/{ninerouter,cliproxy}.ts`. Angalia `docs/frameworks/EMBEDDED-SERVICES.md`                                                                                              |
+| `agentSkills/`    | Katalogi Zod Ujuzi GenerateBodySchema Wakala jenereta + : `catalog.ts` (getCatalog/getSkillById/filterCatalog/computeCoverage), `generator.ts` (generateAgentSkills → huandika `skills/{id}/SKILL.md`), `openapiParser.ts` (huchomoa ncha za REST kutoka kwa OpenAPI spec), `cliRegistryParser.ts` (hutoa amri ndogo za CLI kutoka bin/cli-registry), `schemas.ts` : AgentSkillSchema, SkillCoverageSchemaListQuerySchema), `types.ts` (AgentSkill, SkillCoverage, SkillMarkdown, GeneratorReport). Inatumiwa na njia za REST (`/api/agent-skills/*`), zana za MCP (`omniroute_agent_skills_*`), na ujuzi wa A2A `list-capabilities`. Angalia [AGENT-SKILLS.md](../frameworks/AGENT-SKILLS.md). |
+| `skills/`         | Mfumo wa ujuzi: `registry.ts`, `executor.ts`, `interception.ts`, `injection.ts`, `sandbox.ts`, `builtins.ts`, `providerSettings.ts`, `schemas.ts`, `skillssh.ts`, `types.ts`                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                    |
+| `spend/`          | `batchWriter.ts` (bafa ya kuandika-nyuma)                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                       |
+| `sync/`           | `bundle.ts`, `tokens.ts` ( Usawazishaji wa Wingu)                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                               |
+| `system/`         | Wasaidizi wa kiwango cha mfumo                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                  |
+| `translator/`     | Gundi ya mtafsiri wa kiwango cha juu (wajumbe katika `open-sse/translator/`)                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                    |
+| `usage/`          | Uhasibu wa matumizi: `costCalculator.ts`, `tokenAccounting.ts`, `usageHistory.ts`, `aggregateHistory.ts`, `usageStats.ts`, `callLogs.ts`, `callLogArtifacts.ts`, `fetcher.ts`, `providerLimits.ts`, `migrations.ts`                                                                                                                                                                                                                                                                                                                                                                                                                                                                             |
+| `versionManager/` | Sasisha otomatiki faili ya maelezo ya toleo la +                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                |
+| `ws/`             | WebSocket                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                       |
+| `zed-oauth/`      | Zed mhariri OAuth mtiririko                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                     |
 
 Faili za kiwango cha juu katika `src/lib/`:
 
-- Faili ya zamani ya `localDb.ts` ya barrel imeondolewa — watumiaji wanaingiza moduli mahususi za `src/lib/db/*` moja kwa moja.
+- Pipa la zamani `localDb.ts` liliondolewa watumiaji wa — huingiza moduli maalum `src/lib/db/*` moja kwa moja.
 - `proxyHealth.ts`, `proxyLogger.ts`, `tokenHealthCheck.ts`, `localHealthCheck.ts`
 - `apiBridgeServer.ts`, `cacheLayer.ts`, `semanticCache.ts`, `settingsCache.ts`
 - `cloudSync.ts`, `initCloudSync.ts`
@@ -327,272 +314,173 @@ Faili za kiwango cha juu katika `src/lib/`:
 
 #### 3.2.1 `src/lib/db/`
 
-Hifadhidata ya SQLite ya singleton (`getDbInstance()` katika `core.ts`, uandishi wa WAL).
-**Usiwahi kuandika SQL ghafi katika routes au handlers** — pitia moduli hizi.
+Hifadhidata ya Singleton SQLite (`getDbInstance()` katika `core.ts`, uandishi wa habari WAL ).** Usiandike kamwe SQL ghafi katika njia au vidhibiti** — pitia moduli hizi.
 
-![Muhtasari wa schema ya hifadhidata (majedwali makuu yaliyochaguliwa)](../diagrams/exported/db-schema-overview.svg)
+![Database schema overview (selected core tables)](../diagrams/exported/db-schema-overview.svg)
 
 > Chanzo: [diagrams/db-schema-overview.mmd](../diagrams/db-schema-overview.mmd)
 
-Moduli za kikoa (kila moja inamiliki jedwali moja au zaidi): `apiKeys.ts`, `backup.ts`,
-`batches.ts`, `cleanup.ts`, `cliToolState.ts`, `combos.ts`,
-`commandCodeAuth.ts`, `compression.ts`, `compressionAnalytics.ts`,
-`compressionCacheStats.ts`, `compressionCombos.ts`, `compressionScheduler.ts`,
-`contextHandoffs.ts`, `core.ts`, `creditBalance.ts`, `databaseSettings.ts`,
-`detailedLogs.ts`, `domainState.ts`, `encryption.ts`, `evals.ts`, `files.ts`,
-`healthCheck.ts`, `jsonMigration.ts`, `migrationRunner.ts`,
-`modelComboMappings.ts`, `models.ts`, `oneproxy.ts`, `prompts.ts`,
-`providers.ts`, `providerLimits.ts`, `proxies.ts`, `quotaSnapshots.ts`,
-`readCache.ts`, `reasoningCache.ts`, `registeredKeys.ts`, `secrets.ts`,
-`sessionAccountAffinity.ts`, `settings.ts`, `stateReset.ts`, `stats.ts`,
-`syncTokens.ts`, `tierConfig.ts`, `upstreamProxy.ts`, `versionManager.ts`,
-`webhooks.ts`.
+Moduli za kikoa (kila moja inamiliki jedwali moja au zaidi): `apiKeys.ts`, `backup.ts`, `batches.ts` `evals.ts` `cleanup.ts`, `cliToolState.ts`, `combos.ts`, `commandCodeAuth.ts`, `compression.ts`, `compressionAnalytics.ts`, `compressionCacheStats.ts`, `compressionCombos.ts`, `compressionScheduler.ts`, `contextHandoffs.ts`, `core.ts`, `creditBalance.ts`, `databaseSettings.ts`, `detailedLogs.ts`, `domainState.ts`, `encryption.ts`, `files.ts`, `healthCheck.ts`, `jsonMigration.ts`, `migrationRunner.ts`, `modelComboMappings.ts`, `models.ts`, `oneproxy.ts`, `prompts.ts`, `providers.ts`, `providerLimits.ts`, `proxies.ts` `readCache.ts` `quotaSnapshots.ts` `reasoningCache.ts`, `registeredKeys.ts`, `secrets.ts` `sessionAccountAffinity.ts`, `settings.ts`, `stateReset.ts`, `stats.ts`, `syncTokens.ts`, `tierConfig.ts`, `upstreamProxy.ts`, `versionManager.ts`, `webhooks.ts`.
 
-`migrations/` ina faili 168 za `.sql` zenye matoleo (zisizorudiwa, za miamala) na
-inatekelezwa na `migrationRunner.ts` wakati wa kuwasha mfumo.
+`migrations/` inashikilia faili 168 za `.sql` (zisizo na uwezo, shughuli) na inatekelezwa na `migrationRunner.ts` kwenye buti.
 
-Majedwali yaliyoundwa katika migrations zote (jumla 123):
+Majedwali yaliyoundwa kote katika uhamaji (jumla ya 123):
 
-`a`, `account_key_limits`, `api_keys`, `batches`, `call_logs`,
-`combo_adaptation_state`, `combos`, `command_code_auth_sessions`,
-`compression_analytics`, `compression_cache_stats`,
-`compression_combo_assignments`, `compression_combos`, `context_handoffs`,
-`daily_usage_summary`, `db_meta`, `domain_budgets`, `domain_circuit_breakers`,
-`domain_cost_history`, `domain_fallback_chains`, `domain_lockout_state`,
-`eval_cases`, `eval_runs`, `eval_suites`, `files`, `hourly_usage_summary`,
-`key_value`, `mcp_tool_audit`, `memories`, `model_combo_mappings`,
-`provider_connections`, `provider_key_limits`, `provider_nodes`,
-`proxy_assignments`, `proxy_logs`, `proxy_registry`, `quota_snapshots`,
-`reasoning_cache`, `registered_keys`, `request_detail_logs`,
-`routing_decisions`, `semantic_cache`, `session_account_affinity`,
-`skill_executions`, `skills`, `sync_tokens`, `tier_assignments`,
-`tier_config`, `upstream_proxy_config`, `usage_history`, `version_manager`,
-`webhooks` (pamoja na majedwali pepe ya FTS5 kwa utafutaji wa kumbukumbu).
+`a`, `account_key_limits`, `api_keys`, `batches`, `call_logs`, `combo_adaptation_state`, `combos`, `command_code_auth_sessions`, `compression_analytics`, `compression_cache_stats`, `compression_combo_assignments`, `compression_combos`, `context_handoffs`, `daily_usage_summary`, `db_meta`, `domain_budgets`, `domain_circuit_breakers`, `domain_cost_history`, `domain_fallback_chains`, `domain_lockout_state`, `eval_cases`, `eval_runs`, `eval_suites`, `files`, `hourly_usage_summary`, `key_value`, `mcp_tool_audit`, `model_combo_mappings`, `provider_connections`, `provider_key_limits`, `provider_nodes`, `proxy_assignments`, `proxy_logs`, `proxy_registry`, `quota_snapshots`, `request_detail_logs` `reasoning_cache` `registered_keys` `routing_decisions` `semantic_cache`, `session_account_affinity`, `skill_executions`, `skills`, `sync_tokens`, `tier_assignments`, `tier_config`, `upstream_proxy_config`, `usage_history`, `version_manager` `memories` pamoja na meza `webhooks` za utafutaji za FTS5 za kumbukumbu).
 
-### 3.3 `src/domain/` — Safu ya kikoa
+### 3.3 `src/domain/` — safu ya Kikoa
 
-Huduma za kikoa na mikataba ya tathmini. Baadhi ya moduli huitwa na njia ya
-maombi inayotumika; nyingine zinasalia kuwa mikataba huru. Usidhani kuwa saraka hii
-nzima haina I/O au kwamba kubadilisha kila moduli kutaathiri uelekezaji wa uzalishaji.
+Huduma za kikoa na mikataba ya tathmini. Baadhi ya moduli zinaitwa na njia ya ombi la moja kwa moja; zingine zinabaki kuwa mikataba inayojitegemea. Usifikirie kuwa saraka hii yote haina I/O au kwamba kubadilisha kila sehemu kunaathiri uelekezaji wa uzalishaji.
 
-Sehemu zinazotumika za sera ni `src/shared/utils/apiKeyPolicy.ts` na
-`src/sse/handlers/chat/resolvedModelPolicy.ts`. Ushughulikiaji wa mchanganyiko na
-utatuzi wa lengwa unaotumika hutumia `open-sse/services/combo.ts`. Mikataba ya
-`policyEngine.ts` na `comboResolver.ts` iliyofanyiwa majaribio, pamoja na
-`src/lib/container.ts`, si sehemu ya uunganishaji wa njia ya ombi la mazungumzo
-iliyokaguliwa. Iweke tofauti na sehemu hizo zinazotumika unapopanga mabadiliko ya
-uelekezaji.
+Nyuso za sera hai ni `src/shared/utils/apiKeyPolicy.ts` na `src/sse/handlers/chat/resolvedModelPolicy.ts`. Ushughulikiaji wa mseto wa moja kwa moja na utatuzi wa lengo tumia `open-sse/services/combo.ts`. Mikataba ya `policyEngine.ts` na `comboResolver.ts` iliyojaribiwa, pamoja na `src/lib/container.ts`, sio nyaya za njia ya ombi la gumzo iliyokaguliwa. Ziweke tofauti na nyuso hizo zinazotumika wakati wa kupanga mabadiliko ya uelekezaji.
 
-| Faili                                      | Madhumuni                                                      |
-| ------------------------------------------ | -------------------------------------------------------------- |
-| `policyEngine.ts`                          | Mkataba uliotengwa wa tathmini ya sera                         |
-| `fallbackPolicy.ts`                        | Mti wa maamuzi ya fallback                                     |
-| `costRules.ts`                             | Kanuni za kukokotoa gharama                                    |
-| `lockoutPolicy.ts`                         | Maamuzi ya kufunga modeli                                      |
-| `tagRouter.ts`                             | Uelekezaji kulingana na tagi                                   |
-| `comboResolver.ts`                         | Mkataba uliotengwa wa uteuzi wa mchanganyiko                   |
-| `connectionModelRules.ts`                  | Vichujio vya modeli kwa kila muunganisho                       |
-| `modelAvailability.ts`                     | Ukaguzi wa upatikanaji wa modeli                               |
-| `degradation.ts`                           | Mabadiliko ya hali iliyodhoofishwa                             |
-| `providerExpiration.ts`                    | Ugunduzi wa akaunti/funguo zilizokwisha muda                   |
-| `quotaCache.ts`                            | Maamuzi ya quota yaliyohifadhiwa                               |
-| `responses.ts`, `omnirouteResponseMeta.ts` | Visaidizi vya muundo wa majibu                                 |
-| `configAudit.ts`                           | Ukaguzi wa mabadiliko ya usanidi                               |
-| `assessment/`                              | Tathmini ya modeli (kulingana na RFC, imetekelezwa kwa sehemu) |
-| `types.ts`                                 | Aina za kikoa zinazoshirikiwa                                  |
+| Faili                                      | Kusudi                                               |
+| ------------------------------------------ | ---------------------------------------------------- |
+| `policyEngine.ts`                          | Mkataba uliohifadhiwa wa tathmini ya sera            |
+| `fallbackPolicy.ts`                        | Mti wa uamuzi wa kurudi nyuma                        |
+| `costRules.ts`                             | Sheria za kuhesabu gharama                           |
+| `lockoutPolicy.ts`                         | Mfano wa maamuzi ya kufuli                           |
+| `tagRouter.ts`                             | Uelekezaji wa msingi wa lebo                         |
+| `comboResolver.ts`                         | Mkataba uliohifadhiwa wa uteuzi wa mchanganyiko      |
+| `connectionModelRules.ts`                  | Vichungi vya miundo ya kila muunganisho              |
+| `modelAvailability.ts`                     | Ukaguzi wa upatikanaji wa mfano                      |
+| `degradation.ts`                           | Mabadiliko ya hali iliyoharibika                     |
+| `providerExpiration.ts`                    | Utambuzi wa account/key umekwisha                    |
+| `quotaCache.ts`                            | Maamuzi ya mgao yaliyoakibishwa                      |
+| `responses.ts`, `omnirouteResponseMeta.ts` | Wasaidizi wa sura ya majibu                          |
+| `configAudit.ts`                           | Sanidi ukaguzi wa mabadiliko                         |
+| `assessment/`                              | Tathmini ya mfano (kwa RFC, imetekelezwa kwa sehemu) |
+| `types.ts`                                 | Aina za vikoa vilivyoshirikiwa                       |
 
-### 3.4 `src/server/` — Ya seva pekee
+### 3.4 `src/server/` — Seva pekee
 
-Haiwezi kuingizwa kutoka kwa vipengele vya upande wa mteja.
+Haiwezi kuingizwa kutoka kwa vipengele vya mteja.
 
 ```
 server/
 ├── auth/loginGuard.ts
 ├── authz/
-│   ├── classify.ts        Huainisha njia kuwa za umma dhidi ya usimamizi
-│   ├── assertAuth.ts      Msaidizi wa uthibitishaji
-│   ├── context.ts         Muktadha wa authz kwa kila ombi
+│   ├── classify.ts        Classifies routes as public vs management
+│   ├── assertAuth.ts      Assertion helper
+│   ├── context.ts         Per-request authz context
 │   ├── headers.ts
-│   ├── pipeline.ts        Bomba la authz
-│   ├── policies/          Sera halisi
+│   ├── pipeline.ts        Authz pipeline
+│   ├── policies/          Concrete policies
 │   └── types.ts
-└── cors/origins.ts        Orodha ya asili zinazoruhusiwa na CORS
+└── cors/origins.ts        CORS origin allowlist
 ```
 
-### 3.5 `src/shared/` — Salama kushirikiwa
+### 3.5 `src/shared/` — Salama-ku-kushiriki
 
-Gawanya katika subdirectory zenye mada maalum:
+Gawanya katika saraka ndogo zilizolengwa:
 
-- `constants/` — `providers.ts` (katalogi ya watoa huduma iliyothibitishwa na Zod), `models.ts`,
-  `modelSpecs.ts`, `modelCompat.ts`, `pricing.ts`, `cliTools.ts`,
-  `cliCompatProviders.ts`, `routingStrategies.ts`, `comboConfigMode.ts`,
-  `headers.ts`, `upstreamHeaders.ts` (orodha ya kukataa), `mcpScopes.ts`,
-  `errorCodes.ts`, `publicApiRoutes.ts`, `batch.ts`, `batchEndpoints.ts`,
-  `bodySize.ts`, `colors.ts`, `appConfig.ts`, `config.ts`,
-  `sidebarVisibility.ts`, `visionBridgeDefaults.ts`.
-- `validation/` — `schemas.ts` (takriban skimu 80 za Zod), `compressionConfigSchemas.ts`,
-  `providerSchema.ts`, `settingsSchemas.ts`, `helpers.ts`.
-- `contracts/` — mikataba ya API ya umma inayosafirishwa kwenye npm.
-- `types/` — aina za TS zinazoshirikiwa.
-- `utils/` — `circuitBreaker.ts`, `apiAuth.ts`, `apiKey.ts`, `apiKeyPolicy.ts`,
-  `api.ts`, `classify429.ts`, `cliCompat.ts`, `clipboard.ts`, `cloud.ts`, `cn.ts`,
-  `cors.ts`, `featureFlags.ts`, `fetchTimeout.ts`, `formatting.ts`, `inputSanitizer.ts`,
-  `logger.ts`, `machine.ts`, `machineId.ts`, `maskEmail.ts`, `modelCatalogSearch.ts`,
-  `nodeRuntimeSupport.ts`, `parseApiKeys.ts`, `providerHints.ts`,
-  `providerModelAliases.ts`, `rateLimiter.ts`, `releaseNotes.ts`,
-  `a11yAudit.ts`, pamoja na hooks/components za dashibodi zilizo chini ya `services/`, `network/`,
-  `middleware/`, `schemas/`, `hooks/`, `components/`.
-- `components/` — API ya components za dashibodi (`index.tsx` barrel: `Button`, `Input`,
-  `Select`, `Modal`, `Card`, `DataTable`, …). Primitives ni adapta juu ya
-  kit iliyowekwa ndani ya mradi (`packages/ui-kit`, inayoingizwa kwa subpath ya component kama
-  `@omniroute/ui-kit/button`), hivyo skrini zinaendelea kutumia imports zake huku markup ikiwa ya
-  kit. Shell ni `layouts/DashboardLayout.tsx` → `layouts/DashboardShell.tsx`
-  (kit `SidebarProvider`/`SidebarInset`) pamoja na `Sidebar.tsx` na `Header.tsx`; icons hupitia
-  `Icon.tsx` na `constants/iconMap.ts`. Tazama `docs/architecture/DESIGN_SYSTEM.md`.
+- `constants/` — `providers.ts` (orodha ya watoa huduma iliyothibitishwa na Zod), `models.ts`, `modelSpecs.ts`, `modelCompat.ts`, `pricing.ts`, `cliTools.ts` `bodySize.ts` `cliCompatProviders.ts`, `routingStrategies.ts`, `comboConfigMode.ts`, `headers.ts`, `upstreamHeaders.ts` (orodha ya kukataliwa), `mcpScopes.ts`, `errorCodes.ts`, `publicApiRoutes.ts`, `batch.ts`, `batchEndpoints.ts`, `colors.ts`, `appConfig.ts`, `config.ts`, `sidebarVisibility.ts`, `visionBridgeDefaults.ts`.
+- `validation/` — `schemas.ts` (~ 80 Zod schemas), `compressionConfigSchemas.ts`, `providerSchema.ts`, `settingsSchemas.ts`, `helpers.ts`.
+- `contracts/` — mikataba API ya umma kusafirishwa hadi npm.
+- `types/` — aina za TS zilizoshirikiwa.
+- `utils/` — `circuitBreaker.ts`, `apiAuth.ts`, `apiKey.ts`, `apiKeyPolicy.ts`, `api.ts`, `classify429.ts`, `cliCompat.ts`, `clipboard.ts`, `cloud.ts`, `cn.ts`, `cors.ts`, `featureFlags.ts`, `fetchTimeout.ts`, `formatting.ts`, `inputSanitizer.ts`, `logger.ts`, `machine.ts`, `machineId.ts` `maskEmail.ts`, `modelCatalogSearch.ts`, `nodeRuntimeSupport.ts`, `parseApiKeys.ts`, `rateLimiter.ts` `providerHints.ts` `providerModelAliases.ts`, `releaseNotes.ts` `a11yAudit.ts` pamoja na dashibodi hooks/components chini ya `services/`, `network/`, `middleware/`, `schemas/`, `hooks/`, `components/`.
+- `components/` — kijenzi cha dashibodi API (`index.tsx` pipa: `Button`, `Input`, `Select`, `Modal`, `Card`, `DataTable`, …). Za kwanza ni adapta juu ya vifaa vilivyouzwa (`packages/ui-kit`, vinavyoletwa na njia ndogo ya kijenzi kama vile `@omniroute/ui-kit/button`), kwa hivyo skrini huhifadhi uagizaji wake wakati ghala ni ya kit. Ganda ni `layouts/DashboardLayout.tsx` → `layouts/DashboardShell.tsx` (kit `SidebarProvider`/`SidebarInset`) na `Sidebar.tsx` na `Header.tsx`; ikoni hupitia `Icon.tsx` na `constants/iconMap.ts`. Angalia `docs/architecture/DESIGN_SYSTEM.md`.
 
 ---
 
-## 4. `open-sse/` — Nafasi ya kazi ya injini ya utiririshaji
+## 4. `open-sse/` — nafasi ya kazi ya injini ya utiririshaji
 
-Nafasi tofauti ya kazi ya npm iliyochapishwa kama `@omniroute/open-sse`. Inasimamia
-uchakataji wa maombi, vitekelezaji, watafsiri, huduma, kibadilishaji, na seva ya MCP.
+Tenganisha nafasi ya kazi ya npm iliyochapishwa kama `@omniroute/open-sse`. Anamiliki uchakataji wa ombi, watekelezaji, watafsiri, huduma, kibadilishaji umeme na seva MCP.
 
 ```
 open-sse/
-├── index.ts                Uhamishaji wa umma
-├── package.json            Manifesti ya nafasi ya kazi
+├── index.ts                Public exports
+├── package.json            Workspace manifest
 ├── tsconfig.json
 ├── types.d.ts
-├── config/                 Rejesta za watoa huduma, wasifu wa vichwa, utambulisho, …
-├── handlers/               Vishughulikiaji vya maombi (mazungumzo, embeddings, sauti, picha, …)
-├── executors/              Moduli 170 za vitekelezaji vya watoa huduma (madarasa ya vitekelezaji + wasaidizi wa kila mtoa huduma)
-├── translator/             Ugeuzi wa miundo (OpenAI ↔ Claude ↔ Gemini ↔ Cursor ↔ Kiro)
-├── transformer/            Kibadilishaji cha mtiririko cha Responses API ↔ Chat Completions
-├── services/               Moduli 80+ za huduma (michanganyiko, fallback, viwango, utambulisho, …)
-├── utils/                  Wasaidizi wa utiririshaji, mteja wa TLS, AWS SigV4, fetch ya proksi, …
-└── mcp-server/             Seva ya MCP (usafirishaji 3, maeneo 33, zana 110)
+├── config/                 Provider registries, header profiles, identity, …
+├── handlers/               Request handlers (chat, embeddings, audio, image, …)
+├── executors/              170 provider executor modules (executor classes + per-provider helpers)
+├── translator/             Format conversion (OpenAI ↔ Claude ↔ Gemini ↔ Cursor ↔ Kiro)
+├── transformer/            Responses API ↔ Chat Completions stream transformer
+├── services/               80+ service modules (combos, fallback, quotas, identity, …)
+├── utils/                  Streaming helpers, TLS client, AWS SigV4, proxy fetch, …
+└── mcp-server/             MCP server (3 transports)
 ```
 
 ### 4.1 `open-sse/handlers/`
 
-| Handler                 | Purpose                                                                                                      |
-| ----------------------- | ------------------------------------------------------------------------------------------------------------ |
-| `chatCore.ts`           | Mchakato mkuu wa mazungumzo (akiba, kikomo cha kasi, uelekezaji wa mchanganyiko, usambazaji wa kitekelezaji) |
-| `responsesHandler.ts`   | Sehemu ya kuingilia ya OpenAI Responses API                                                                  |
-| `embeddings.ts`         | Embeddings                                                                                                   |
-| `imageGeneration.ts`    | Uzalishaji wa picha                                                                                          |
-| `audioSpeech.ts`        | Maandishi-hadi-hotuba                                                                                        |
-| `audioTranscription.ts` | Hotuba-hadi-maandishi                                                                                        |
-| `videoGeneration.ts`    | Uzalishaji wa video                                                                                          |
-| `musicGeneration.ts`    | Uzalishaji wa muziki                                                                                         |
-| `rerank.ts`             | Upangaji upya                                                                                                |
-| `moderations.ts`        | Udhibiti                                                                                                     |
-| `search.ts`             | Utafutaji wa wavuti                                                                                          |
-| `sseParser.ts`          | Kichanganua matukio ya SSE                                                                                   |
-| `usageExtractor.ts`     | Kuchota hesabu za tokeni kutoka kwenye mitiririko ya juu                                                     |
-| `responseSanitizer.ts`  | Kuondoa kelele mahususi za mtoa huduma                                                                       |
-| `responseTranslator.ts` | Kiunganishi kati ya jibu la mtoa huduma na safu ya utafsiri                                                  |
+| Kishughulikiaji         | Kusudi                                                                                        |
+| ----------------------- | --------------------------------------------------------------------------------------------- |
+| `chatCore.ts`           | Njia kuu ya gumzo (kache, kikomo cha bei, uelekezaji wa mchanganyiko, utumaji wa mtekelezaji) |
+| `responsesHandler.ts`   | OpenAI Majibu API mahali pa kuingilia                                                         |
+| `embeddings.ts`         | Upachikaji                                                                                    |
+| `imageGeneration.ts`    | Uzalishaji wa picha                                                                           |
+| `audioSpeech.ts`        | Maandishi-kwa-hotuba                                                                          |
+| `audioTranscription.ts` | Hotuba-kwa-maandishi                                                                          |
+| `videoGeneration.ts`    | Uzalishaji wa video                                                                           |
+| `musicGeneration.ts`    | Kizazi cha muziki                                                                             |
+| `rerank.ts`             | Kuweka upya nafasi                                                                            |
+| `moderations.ts`        | Kiasi                                                                                         |
+| `search.ts`             | Utafutaji wa wavuti                                                                           |
+| `sseParser.ts`          | SSE mchanganuzi wa tukio                                                                      |
+| `usageExtractor.ts`     | Vuta hesabu za tokeni nje ya mitiririko ya juu                                                |
+| `responseSanitizer.ts`  | Kelele maalum ya mtoaji wa strip                                                              |
+| `responseTranslator.ts` | Gundi kati ya majibu ya mtoa huduma na safu ya mtafsiri                                       |
 
 ### 4.2 `open-sse/executors/`
 
-Moduli 170 za vitekelezaji vya kiwango cha juu (`*.ts` ukiondoa `base.ts`, `index.ts` na majaribio — hesabu
-`npm run check:docs-counts` hupima). Kila darasa la kitekelezaji hurithi kutoka kwa `BaseExecutor` (`base.ts`),
-moja kwa moja au kupitia `DefaultExecutor` au kitekelezaji kingine; moduli zilizobaki ni
-wasaidizi wa kila mtoa huduma (mifumo ya zana, adapta za fetch/TTS, vishughulikiaji vya tofauti). Vitekelezaji vinajumuisha:
+Moduli za watekelezaji wa kiwango cha juu 170 (`*.ts` minus `base.ts`, `index.ts` na hujaribu — kuhesabu vipimo `npm run check:docs-counts` ). Kila darasa la wasii huongeza `BaseExecutor` (`base.ts`), moja kwa moja au kupitia `DefaultExecutor` au mtekelezaji mwingine; moduli zilizobaki ni wasaidizi wa mtoaji (schemas za zana, adapta fetch/TTS, washughulikiaji wa quirk). Watekelezaji ni pamoja na:
 
-`antigravity`, `azure-openai`, `blackbox-web`, `cliproxyapi`,
-`chatgpt-web-codex`, `cloudflare-ai`, `codex`, `commandCode`, `cursor`, `default`, `devin-cli`,
-`muse-spark-web`, `nlpcloud`, `opencode`, `perplexity-web`, `petals`,
-`pollinations`, `qoder`, `vertex`, `devin-desktop`, pamoja na
-`claudeIdentity.ts` (msaidizi wa utambulisho unaoshirikiwa) na `index.ts` (rejesta).
+`antigravity`, `azure-openai`, `blackbox-web`, `cliproxyapi`, `chatgpt-web-codex`, `cloudflare-ai`, `codex`, `commandCode`, `cursor`, `default`, `devin-cli`, `muse-spark-web`, `nlpcloud`, `opencode`, `perplexity-web`, `petals`, `pollinations`, `vertex`, plus `devin-desktop`(msaidizi `qoder` utambulisho ulioshirikiwa) na `claudeIdentity.ts` (usajili) `index.ts`
 
-> Kumbuka: watoa huduma ambao hawajaorodheshwa hapa huhudumiwa na `default.ts` kwa kutumia kitekelezaji cha jumla
-> kinachooana na OpenAI. Katalogi kamili ya watoa huduma (watoa huduma 540) iko katika
-> `src/shared/constants/providers.ts`.
+> Kumbuka: watoa huduma ambao hawajaorodheshwa hapa wanahudumiwa na `default.ts` kwa kutumia kitekelezaji kinachoendana na OpenAI. Katalogi kamili ya watoa huduma (watoa huduma 541) wanaishi `src/shared/constants/providers.ts`.
 
 ### 4.3 `open-sse/translator/`
 
-Utafsiri wa kitovu-na-matawi (OpenAI ndiyo kitovu).
+Tafsiri ya hub-and-spoke (OpenAI ni kitovu).
 
-- **Watafsiri 9 wa maombi** (`translator/request/`):
-  `antigravity-to-openai`, `claude-to-gemini`, `claude-to-openai`,
-  `gemini-to-openai`, `openai-responses`, `openai-to-claude`,
-  `openai-to-cursor`, `openai-to-gemini`, `openai-to-kiro`.
-- **Watafsiri 9 wa majibu** (`translator/response/`):
-  `claude-to-openai`, `cursor-to-openai`, `gemini-to-claude`, `gemini-to-openai`,
-  `kiro-to-openai`, `openai-responses`, `openai-to-antigravity`, `openai-to-claude`.
-- **Wasaidizi 9** (`translator/helpers/`):
-  `claudeHelper`, `geminiHelper`, `geminiToolsSanitizer`, `maxTokensHelper`,
-  `openaiHelper`, `responsesApiHelper`, `schemaCoercion`, `toolCallHelper`, pamoja na
-  majaribio ya wasaidizi.
+- **9 ombi watafsiri** (`translator/request/`): `antigravity-to-openai`, `claude-to-gemini`, `claude-to-openai`, `gemini-to-openai`, `openai-responses`, `openai-to-claude`, `openai-to-cursor`, `openai-to-gemini`, `openai-to-kiro`.
+- **Watafsiri 9 wa majibu** (`translator/response/`): `claude-to-openai`, `cursor-to-openai`, `gemini-to-claude`, `gemini-to-openai`, `kiro-to-openai`, `openai-responses`, `openai-to-antigravity`, `openai-to-claude`.
+- **9 wasaidizi** (`translator/helpers/`): `claudeHelper`, `geminiHelper`, `geminiToolsSanitizer`, `maxTokensHelper`, `openaiHelper`, `responsesApiHelper`, `schemaCoercion`, `toolCallHelper`, pamoja na vipimo vya msaidizi.
 - **Wasaidizi wa picha** (`translator/image/sizeMapper.ts`).
 - Kiwango cha juu: `bootstrap.ts`, `formats.ts`, `registry.ts`, `index.ts`.
 
 ### 4.4 `open-sse/transformer/`
 
-- `responsesTransformer.ts` — Kigeuzi cha Responses API ↔ Chat
-  Completions kinachotegemea `TransformStream` (kinachotumiwa na njia ya `responses/` ya catch-all).
+- `responsesTransformer.ts` — `TransformStream` -based Majibu API ↔ Kigeuzi cha Kukamilisha Gumzo (kinachotumiwa na njia ya `responses/` catch-all).
 
 ### 4.5 `open-sse/services/`
 
-Mambo muhimu (orodha kamili iko chini ya `open-sse/services/`):
+Muhimu (orodha kamili chini ya `open-sse/services/`):
 
-| Wasiwasi                 | Faili                                                                                                                                                                                                                                                    |
-| ------------------------ | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Uelekezaji wa Combo      | `combo.ts` (mikakati 22), `comboConfig.ts`, `comboMetrics.ts`, `comboManifestMetrics.ts`, `comboAgentMiddleware.ts`                                                                                                                                      |
-| Injini ya Auto Combo     | `autoCombo/` — `engine.ts`, `scoring.ts`, `taskFitness.ts`, `virtualFactory.ts`, `modePacks.ts`, `autoPrefix.ts`, `persistence.ts`, `providerDiversity.ts`, `providerRegistryAccessor.ts`, `routerStrategy.ts`, `selfHealing.ts`, `index.ts`             |
-| Ustahimilivu             | `accountFallback.ts` (kipindi cha kupoa + kufungia), `errorClassifier.ts`, `requestRejectedStreak.ts`, `emergencyFallback.ts`, `rateLimitManager.ts`, `rateLimitSemaphore.ts`, `accountSemaphore.ts`, `accountSelector.ts`                               |
-| Viwango vya matumizi     | `quotaMonitor.ts`, `quotaPreflight.ts`, `bailianQuotaFetcher.ts`, `codexQuotaFetcher.ts`, `deepseekQuotaFetcher.ts`, `openrouterQuotaFetcher.ts`, `openrouterFreeWindow.ts`, `llmgatewayQuotaFetcher.ts`, `crofUsageFetcher.ts`, `antigravityCredits.ts` |
-| Kuhifadhi akiba          | `reasoningCache.ts`, `searchCache.ts`, `signatureCache.ts`, `requestDedup.ts`                                                                                                                                                                            |
-| Akili ya uelekezaji      | `intentClassifier.ts`, `taskAwareRouter.ts`, `backgroundTaskDetector.ts`, `volumeDetector.ts`, `wildcardRouter.ts`, `workflowFSM.ts`, `specificityDetector.ts`, `specificityRules.ts`, `specificityTypes.ts`                                             |
-| Ushughulikiaji wa modeli | `modelCapabilities.ts`, `modelDeprecation.ts`, `modelFamilyFallback.ts`, `modelStrip.ts`, `model.ts`, `provider.ts`, `providerRequestDefaults.ts`, `providerCostData.ts`, `payloadRules.ts`                                                              |
-| Mfinyazo                 | `compression/` — muunganisho kamili wa injini ya mfinyazo                                                                                                                                                                                                |
-| Tokeni + kipindi         | `tokenRefresh.ts`, `sessionManager.ts`, `apiKeyRotator.ts`, `contextManager.ts`, `contextHandoff.ts`, `systemPrompt.ts`, `roleNormalizer.ts`, `responsesInputSanitizer.ts`, `toolSchemaSanitizer.ts`, `toolLimitDetector.ts`, `thinkingBudget.ts`        |
-| Ngazi / manifest         | `tierResolver.ts`, `tierConfig.ts`, `tierDefaults.json`, `tierTypes.ts`, `manifestAdapter.ts`                                                                                                                                                            |
-| IP / mtandao             | `ipFilter.ts`, `webSearchFallback.ts`                                                                                                                                                                                                                    |
-| Makundi                  | `batchProcessor.ts`                                                                                                                                                                                                                                      |
-| Matumizi                 | `usage.ts`                                                                                                                                                                                                                                               |
+| Wasiwasi                  | Faili                                                                                                                                                                                                                                                    |
+| ------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Uelekezaji wa Combo       | `combo.ts` (mikakati 22), `comboConfig.ts`, `comboMetrics.ts`, `comboManifestMetrics.ts`, `comboAgentMiddleware.ts`                                                                                                                                      |
+| Injini ya Combo otomatiki | `autoCombo/` — `engine.ts`, `scoring.ts`, `taskFitness.ts`, `virtualFactory.ts`, `modePacks.ts`, `autoPrefix.ts`, `persistence.ts`, `providerDiversity.ts`, `providerRegistryAccessor.ts`, `routerStrategy.ts`, `selfHealing.ts`, `index.ts`             |
+| Ustahimilivu              | `accountFallback.ts` (kufungia nje kwa + ), `errorClassifier.ts`, `requestRejectedStreak.ts`, `emergencyFallback.ts`, `rateLimitManager.ts`, `rateLimitSemaphore.ts`, `accountSemaphore.ts`, `accountSelector.ts`                                        |
+| Nafasi                    | `quotaMonitor.ts`, `quotaPreflight.ts`, `bailianQuotaFetcher.ts`, `codexQuotaFetcher.ts`, `deepseekQuotaFetcher.ts`, `openrouterQuotaFetcher.ts`, `openrouterFreeWindow.ts`, `llmgatewayQuotaFetcher.ts`, `crofUsageFetcher.ts`, `antigravityCredits.ts` |
+| Kuhifadhi akiba           | `reasoningCache.ts`, `searchCache.ts`, `signatureCache.ts`, `requestDedup.ts`                                                                                                                                                                            |
+| Akili ya uelekezaji       | `intentClassifier.ts`, `taskAwareRouter.ts`, `backgroundTaskDetector.ts`, `volumeDetector.ts`, `wildcardRouter.ts`, `workflowFSM.ts`, `specificityDetector.ts`, `specificityRules.ts`, `specificityTypes.ts`                                             |
+| Utunzaji wa mfano         | `modelCapabilities.ts`, `modelDeprecation.ts`, `modelFamilyFallback.ts`, `modelStrip.ts`, `model.ts`, `provider.ts`, `providerRequestDefaults.ts`, `providerCostData.ts`, `payloadRules.ts`                                                              |
+| Mfinyazo                  | `compression/` — wiring kamili ya injini ya ukandamizaji                                                                                                                                                                                                 |
+| Tokeni + kikao            | `tokenRefresh.ts`, `sessionManager.ts`, `apiKeyRotator.ts`, `contextManager.ts`, `contextHandoff.ts`, `systemPrompt.ts`, `roleNormalizer.ts`, `responsesInputSanitizer.ts`, `toolSchemaSanitizer.ts`, `toolLimitDetector.ts`, `thinkingBudget.ts`        |
+| Daraja / dhihirisho       | `tierResolver.ts`, `tierConfig.ts`, `tierDefaults.json`, `tierTypes.ts`, `manifestAdapter.ts`                                                                                                                                                            |
+| IP / mtandao              | `ipFilter.ts`, `webSearchFallback.ts`                                                                                                                                                                                                                    |
+| Makundi                   | `batchProcessor.ts`                                                                                                                                                                                                                                      |
+| Matumizi                  | `usage.ts`                                                                                                                                                                                                                                               |
 
 ### 4.6 `open-sse/mcp-server/`
 
-- **zana 110 za kipekee** zilizounganishwa katika `server.ts` (zana 45 za msingi katika `schemas/tools.ts` +
-  moduli za kumbukumbu, ujuzi, ujuzi wa GitHub, bwawa, uchezaji wa michezo,
-  programu-jalizi, Notion, Obsidian, mkusanyo wa ndani na mfinyazo — muungano
-  umehesabiwa na `countUniqueMcpTools`).
-- **njia 3 za usafirishaji**: stdio, HTTP Streamable, SSE.
-- **mawanda 33** yanayotekelezwa wakati wa utekelezaji — orodha ya msingi katika `src/shared/constants/mcpScopes.ts`, seti kamili ni muungano wa mawanda yaliyotangazwa na kila moduli ya zana.
-- Jedwali la ukaguzi: `mcp_tool_audit` (hujazwa na `audit.ts`).
-- Faili: `server.ts`, `index.ts`, `httpTransport.ts`, `audit.ts`, `scopeEnforcement.ts`,
-  `runtimeHeartbeat.ts`, `descriptionCompressor.ts`, `schemas/{tools, a2a, audit, index}.ts`,
-  `tools/{advancedTools, compressionTools, memoryTools, skillTools}.ts`,
-  pamoja na majaribio yaliyo chini ya `__tests__/`.
-- Angalia [MCP-SERVER.md](../frameworks/MCP-SERVER.md) kwa katalogi kamili ya zana.
+- **Zana** iliyounganishwa katika `server.ts`: seti ya kisheria katika `schemas/tools.ts` pamoja na kumbukumbu, ujuzi, ujuzi wa wakala, ujuzi wa GitHub, bwawa, uboreshaji, programu-jalizi, Notion, Obsidian, local-corpus, compression na moduli za Rosebud. `countUniqueMcpTools` huhesabu kila jina la chombo mara moja.
+- **3 husafirisha** : stdio, HTTP Inayoweza kutiririka, SSE.
+- **Mawanda** kutekelezwa wakati wa utekelezaji: orodha ya msingi iko `src/shared/constants/mcpScopes.ts`, na seti kamili ni muungano wa mawanda yaliyotangazwa na kila moduli ya zana.
+- Jedwali la ukaguzi: `mcp_tool_audit` (linalokaliwa na `audit.ts`).
+- Faili: `server.ts`, `index.ts`, `httpTransport.ts`, `audit.ts`, `scopeEnforcement.ts`, `runtimeHeartbeat.ts`, `descriptionCompressor.ts`, `schemas/{tools, a2a, audit, index}.ts`, `tools/{advancedTools, compressionTools, memoryTools, skillTools}.ts`, pamoja na majaribio chini ya `__tests__/`.
+- Tazama [MCP-SERVER.md](../frameworks/MCP-SERVER.md) kwa katalogi kamili ya zana.
 
 ### 4.7 `open-sse/config/`
 
-Rejista za watoa huduma (`providerRegistry.ts`, `providerModels.ts`,
-`providerHeaderProfiles.ts`), rejista za modeli kwa kila muundo (`audioRegistry.ts`,
-`embeddingRegistry.ts`, `imageRegistry.ts`, `moderationRegistry.ts`,
-`musicRegistry.ts`, `rerankRegistry.ts`, `searchRegistry.ts`, `videoRegistry.ts`),
-vishirikishi vya utambulisho (`codexIdentity.ts`, `codexInstructions.ts`,
-`anthropicHeaders.ts`, `antigravityUpstream.ts`, `antigravityModelAliases.ts`,
-`cliFingerprints.ts`, `toolCloaking.ts`, `defaultThinkingSignature.ts`),
-vishirikishi vya vitambulisho (`credentialLoader.ts`, `codexClient.ts`), na
-viunganishi vya wingu (`azureAi.ts`, `bedrock.ts`, `datarobot.ts`, `glmProvider.ts`,
-`maritalk.ts`, `oci.ts`, `petals.ts`, `runway.ts`, `sap.ts`, `watsonx.ts`,
-`ollamaModels.ts`, `errorConfig.ts`, `constants.ts`, `registryUtils.ts`).
+Rejesta za watoa huduma `antigravityModelAliases.ts` `providerRegistry.ts`, `providerModels.ts`, `providerHeaderProfiles.ts`), sajili za muundo wa kila umbizo (`audioRegistry.ts`, `embeddingRegistry.ts`, `imageRegistry.ts`, `moderationRegistry.ts`, `musicRegistry.ts`, `rerankRegistry.ts`, `searchRegistry.ts`, `videoRegistry.ts`), visaidizi vya utambulisho (`codexIdentity.ts`, `codexInstructions.ts`, `anthropicHeaders.ts`, `antigravityUpstream.ts`, `cliFingerprints.ts`, `toolCloaking.ts`), wasaidizi wa sifa (`credentialLoader.ts` `codexClient.ts` `defaultThinkingSignature.ts`, na adapta za wingu (`azureAi.ts`, `bedrock.ts`, `datarobot.ts`, `maritalk.ts` `glmProvider.ts` `oci.ts`, `petals.ts`, `runway.ts`, `sap.ts`, `watsonx.ts`, `ollamaModels.ts`, `errorConfig.ts` `constants.ts`, `registryUtils.ts`).
 
 ### 4.8 `open-sse/utils/`
 
-Misingi ya utiririshaji na visaidizi vya watoa huduma: `stream.ts`, `streamHandler.ts`,
-`streamHelpers.ts`, `streamPayloadCollector.ts`, `streamReadiness.ts`,
-`sseHeartbeat.ts`, `proxyFetch.ts`, `proxyDispatcher.ts`, `tlsClient.ts`,
-`networkProxy.ts`, `awsSigV4.ts`, `cacheControlPolicy.ts`,
-`cursorAgentProtobuf.ts`, `cursorVersionDetector.ts`,
-`comfyuiClient.ts`, `kieTask.ts`, `bypassHandler.ts`, `aiSdkCompat.ts`,
-`thinkTagParser.ts`, `urlSanitize.ts`, `usageTracking.ts`, `requestLogger.ts`,
-`progressTracker.ts`, `cors.ts`, `error.ts`, `logger.ts`, `sleep.ts`,
-`ollamaTransform.ts`.
+Utiririshaji wa malighafi na wasaidizi wa watoa huduma: `stream.ts`, `streamHandler.ts`, `streamHelpers.ts`, `streamPayloadCollector.ts`, `streamReadiness.ts`, `sseHeartbeat.ts`, `proxyFetch.ts`, `proxyDispatcher.ts`, `tlsClient.ts`, `networkProxy.ts`, `awsSigV4.ts`, `cacheControlPolicy.ts`, `cursorAgentProtobuf.ts`, `cursorVersionDetector.ts`, `comfyuiClient.ts`, `kieTask.ts`, `bypassHandler.ts`, `aiSdkCompat.ts`, `thinkTagParser.ts`, `urlSanitize.ts`, `usageTracking.ts`, `requestLogger.ts`, `progressTracker.ts`, `cors.ts`, `error.ts`, `logger.ts`, `sleep.ts`, `ollamaTransform.ts`.
 
 ---
 

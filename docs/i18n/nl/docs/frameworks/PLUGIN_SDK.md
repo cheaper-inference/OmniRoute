@@ -62,6 +62,8 @@ onRequest: (ctx) => {
 };
 ```
 
+Een hook-resultaat is een patch met een vaste reikwijdte. `stream` behoudt altijd de waarde waarmee het verzoek is toegelaten, dus een hook kan een oproep niet schakelen tussen streaming en niet-streaming. Een hook die `model` verandert, wordt opnieuw gecontroleerd aan de hand van de modelregels van de API sleutel: een model dat de sleutel mag gebruiken, wordt toegepast, en een model dat de sleutel niet mag gebruiken, blokkeert het verzoek met het label 403 `plugin_block` (de logregel `plugin_body_patch_denied` registreert dit). Een verzoek zonder API sleutel, of een sleutel zonder modelregel, is niet beperkt. Berichten en voorbeeldvelden kunnen nog steeds worden gewijzigd.
+
 ### `addMetadata(metadata): PluginResult`
 
 Voeg metagegevens toe aan de verzoekcontext.
@@ -171,7 +173,7 @@ Definieer configureerbare instellingen in `configSchema`:
 ```json
 {
   "configSchema": {
-    "apiKey": { "type": "string", "description": "Externe API-sleutel" },
+    "apiKey": { "type": "string", "description": "External API key" },
     "maxRetries": { "type": "number", "min": 1, "max": 10, "default": 3 },
     "debug": { "type": "boolean", "default": false },
     "mode": { "type": "string", "enum": ["fast", "slow"], "default": "fast" }
@@ -183,7 +185,11 @@ Veldtypen: `string`, `number`, `boolean`, `select`
 
 Veldopties: `default`, `min`, `max`, `enum`, `description`
 
-Configuratiewaarden worden opgeslagen in de database en zijn toegankelijk via de configuratiepagina van het dashboard.
+Configuratiewaarden worden bewaard in de database en zijn toegankelijk via de dashboardconfiguratiepagina.
+
+Een op schijf geïnstalleerde plug-in ontvangt zijn eigen configuratie als `ctx.config` op elke hook: de standaardwaarden `configSchema` worden overschreven door de opgeslagen waarden, die tijdens de oproep worden gelezen. `onResponse` wordt `(ctx, response)` genoemd en `onError` als `(ctx, error)`, waarbij `error` wordt gereduceerd tot `{ name, message }`; beide waarden zijn ook beschikbaar als `ctx.response` en `ctx.error`.
+
+Wat `onRequest` naar `ctx.metadata` schrijft, geretourneerd of niet, is zichtbaar voor `onResponse` en `onError` van hetzelfde clientverzoek, inclusief een failover-poging die `onRequest` overslaat. De stroomvoltooiingsgebeurtenis bevat geen metagegevens: correleer deze met `requestId`.
 
 ## Ingebouwde gebeurtenissen
 

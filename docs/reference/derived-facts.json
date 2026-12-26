@@ -1,8 +1,8 @@
 {
   "schemaVersion": 1,
-  "version": "3.8.56",
-  "providers": 540,
-  "providerReferenceTotal": 540,
+  "version": "3.8.57",
+  "providers": 541,
+  "providerReferenceTotal": 541,
   "migrations": 281,
   "locales": 67,
   "routingStrategies": 22,
@@ -29,7 +29,7 @@
     "cliAgent": 11,
     "mcpTools": 129,
     "mcpScopes": 34,
-    "providers": 540,
+    "providers": 541,
     "freeForever": 59,
     "modePacks": [
       "ship-fast",

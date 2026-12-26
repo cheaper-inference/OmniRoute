@@ -25,39 +25,39 @@ OmniRoute හි පවතින යෙදවුම් ව්යුහය දැ
 
 ### `memory` — Qdrant Vector Memory Sidecar
 
-**සක්රිය කළ යුත්තේ කවදාද:**
+**පෙරළීමට කවදාද:**
 
-- එක් යෙදවීමකට embeddings මිලියන 1කට වඩා ඇති විට (පරිමාණය වැඩි වන විට sqlite-vec මන්දගාමී වීමට පටන් ගනී).
-- `omniroute-1/2/3` අතර හවුල් vector තත්ත්වයක් අවශ්ය බහු-අනුරූ යෙදවීමක් සඳහා.
-- ඔබට දැනටමත් බාහිර Qdrant cluster එකක් තිබේ නම් (Qdrant Cloud, on-prem).
+- එක් යෙදවීමකට > 1M embeddings (sqlite-vec පරිමාණයෙන් මන්දගාමී වීමට පටන් ගනී).
+- `omniroute-1/2/3` හරහා බෙදාගත් දෛශික තත්ත්වය අවශ්‍ය බහු-අනුරූ යෙදවීම.
+- ඔබට දැනටමත් බාහිර Qdrant පොකුරක් ඇත (Qdrant Cloud, on-prem).
 
-**එක් කරන දේ:**
+**එය එකතු කරන දේ:**
 
-| සේවාව    | Image                   | Ports       | සටහන්                                               |
-| -------- | ----------------------- | ----------- | --------------------------------------------------- |
-| `qdrant` | `qdrant/qdrant:v1.12.4` | `6333` HTTP | HNSW index; ස්ථිර volume එක `omniroute_qdrant_data` |
+| සේවාව    | රූපය                    | වරායන්      | සටහන්                                              |
+| -------- | ----------------------- | ----------- | -------------------------------------------------- |
+| `qdrant` | `qdrant/qdrant:v1.17.1` | `6333` HTTP | HNSW දර්ශකය; ස්ථායී පරිමාව `omniroute_qdrant_data` |
 
-**සක්රිය කිරීම:** Settings UI තුළ `qdrantEnabled = true` ලෙස මාරු කරන්න **හෝ** `QDRANT_HOST=qdrant` env සකසන්න. ප්රමුඛතා නීති සඳහා [`src/lib/memory/qdrant.ts:60`](../../src/lib/memory/qdrant.ts) බලන්න (settings table → env var → පෙරනිමිය).
+**සක්රිය කිරීම:** සැකසීම් UI හි `qdrantEnabled = true` පෙරළන්න** හෝ** `QDRANT_HOST=qdrant` env සකසන්න. ප්‍රමුඛතා රීති සඳහා [`src/lib/memory/qdrant.ts:60`](../../src/lib/memory/qdrant.ts) බලන්න (සැකසීම් වගුව → env var → පෙරනිමිය).
 
-**Env vars:** `QDRANT_HOST`, `QDRANT_PORT`, `QDRANT_API_KEY`, `QDRANT_COLLECTION`, `QDRANT_VECTOR_SIZE`, `QDRANT_HNSW_EF_CONSTRUCT` (`.env.example` හි 1672-1683 පේළි බලන්න).
+**Env vars:** `QDRANT_HOST`, `QDRANT_PORT`, `QDRANT_API_KEY`, `QDRANT_COLLECTION`, `QDRANT_VECTOR_SIZE`, `QDRANT_HNSW_EF_CONSTRUCT` ( `.env.example` රේඛා 1672-1683 බලන්න).
 
 ### `bifrost` — Bifrost Tier-1 Router Sidecar
 
-**සක්රිය කළ යුත්තේ කවදාද:**
+**පෙරළීමට කවදාද:**
 
-- ඔබ `omniroute` අනුරූ ≥3ක් ධාවනය කරන අතර provider rotation එක තනි Go process එකක් තුළ මධ්යගත කිරීමට අවශ්ය නම්.
-- සියලු අනුරූ හරහා upstream-provider ඉල්ලීම් සඳහා තනි audit/logging මතුපිටක් ඔබට අවශ්ය නම්.
-- OmniRoute අනුරූවලින් ස්වාධීනව Tier-1 routing ස්තරය තිරස්ව පරිමාණය කිරීමට අවශ්ය නම්.
+- ඔබ ≥ 3 `omniroute` අනුරූ ධාවනය කරන අතර තනි Go ක්‍රියාවලියක් තුළ සැපයුම්කරුගේ භ්‍රමණය මධ්‍යගත කිරීමට අවශ්‍ය වේ.
+- සියලුම අනුරූ හරහා උඩුගං බලා සපයන්නන්ගේ ඉල්ලීම් සඳහා ඔබට තනි audit/logging මතුපිටක් අවශ්‍ය වේ.
+- ඔබට OmniRoute අනුරූවලින් ස්වාධීනව Tier-1 රවුටින් ස්ථරයේ තිරස් පරිමාණය අවශ්‍ය වේ.
 
-**එක් කරන දේ:**
+**එය එකතු කරන දේ:**
 
-| සේවාව     | Image                             | Ports  | සටහන්                                                                       |
-| --------- | --------------------------------- | ------ | --------------------------------------------------------------------------- |
-| `bifrost` | `ghcr.io/maximhq/bifrost:v1.6.11` | `8080` | Go මත පදනම් වූ Tier-1 router; ස්ථිර logs volume එක `omniroute_bifrost_logs` |
+| සේවාව     | රූපය                              | වරායන් | සටහන්                                                             |
+| --------- | --------------------------------- | ------ | ----------------------------------------------------------------- |
+| `bifrost` | `ghcr.io/maximhq/bifrost:v1.6.11` | `8080` | Go-පාදක Tier-1 රවුටරය; ස්ථායී ලොග පරිමාව `omniroute_bifrost_logs` |
 
-**සක්රිය කිරීම:** `.env.example` තුළ `BIFROST_BASE_URL=http://bifrost:8080` සකසන්න. [`src/app/api/v1/relay/chat/completions/bifrost/route.ts`](../../src/app/api/v1/relay/chat/completions/bifrost/route.ts) හි පවතින sidecar proxy route එක (PR #4381 හි එක් කරන ලදී) මෙය ස්වයංක්රීයව භාවිත කරනු ඇත.
+**සක්රිය කිරීම:** `BIFROST_BASE_URL=http://bifrost:8080` `.env.example` වලින් සකසන්න. [`src/app/api/v1/relay/chat/completions/bifrost/route.ts`](../../src/app/api/v1/relay/chat/completions/bifrost/route.ts) හි පවතින සයිඩ්කාර් ප්‍රොක්සි මාර්ගය ( PR #4381 හි එකතු කර ඇත) මෙය ස්වයංක්‍රීයව ලබා ගනී.
 
-**Env vars:** `BIFROST_BASE_URL`, `BIFROST_API_KEY`, `BIFROST_STREAMING_ENABLED`, `BIFROST_TIMEOUT_MS` (`.env.example` හි 1685-1695 පේළි බලන්න).
+**Env vars:** `BIFROST_BASE_URL`, `BIFROST_API_KEY`, `BIFROST_STREAMING_ENABLED`, `BIFROST_TIMEOUT_MS` ( `.env.example` රේඛා 1685-1695 බලන්න).
 
 ## මෙම PR එක පැහැදිලිවම නොකරන දේ
 

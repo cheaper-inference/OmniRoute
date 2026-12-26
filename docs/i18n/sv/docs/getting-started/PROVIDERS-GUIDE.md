@@ -26,6 +26,23 @@ Tänk på en leverantör som en **mobiloperatör**. Precis som du behöver en mo
 Se **[WEB-COOKIE-GUIDE.md](./WEB-COOKIE-GUIDE.md)** för allmänna konfigurationsanvisningar, begränsningar, felsökning och leverantörsspecifik vägledning för autentisering.
 ---
 
+## Kimi API kompatibilitet
+
+Moonshot Open Platform API använder leverantören ID och modellprefixet `kimi`, till exempel `kimi/k3`. Befintliga `moonshot/...` förfrågningar fungerar fortfarande. Kimi Code, Kimi Code API-nyckel och Kimi Web förblir separata integrationer.
+
+Kimi Code och Kimi Code API-nyckelanslutningar kan också använda Kimi Responses endpoint. Redigera anslutningen och ställ in**API -protokoll** till** Svarskompatibla** . Anslutningar utan det valet behåller sitt nuvarande protokoll.
+
+Vid uppgradering bevarar migration `20261115232030_canonical_kimi_provider` anslutning IDs, referenser och anpassad bas URLs samtidigt som sparade API leverantörsinställningar, routingmål, åtkomstregler och leverantörsbudgetar slås samman. Historisk användning och samtalsloggar behåller sina registrerade namn. Explicita Kimi inställningar vinner vanliga konflikter; manuella modellöverstyrningar behåller prioritet. Providers tokenbudgetar behåller förbrukad användning och det strängare aktiverade taket. Modelltokenpolicyer håller exakta omfångssträngar, IDs, caps, scheman, räknare och återställningsloggar oberoende. Inkompatibla aktiverade återställningsscheman för leverantörer, motstridiga aktiva Kimi -kvotfönster eller en kaosväljarkonflikt som skulle bredda kontovalet stoppar migreringen atomiskt; lösa dessa konflikter innan du försöker uppgradera igen. Oläsbar äldre JSON förblir bevarad. En lagrad Chaos-override med namnet `kimi` eller `moonshot` stoppar också migreringen när en anslutning ID matchar det namnet och en annan föruppgraderingsanslutning använder samma råa leverantörsnamn, inklusive inaktiverade åsidosättningar och inaktiva anslutningar; byt namn på den kolliderande anslutningen eller lös åsidosättningen innan du försöker igen.
+
+Modellupptäckt använder den valda anslutningens bas URL, inklusive CN slutpunkter. Både stream- och nonstream-klienter använder uppströms SSE; nonstream-klienter får buffrad JSON.
+
+## Leverantörer som används av prefix
+
+Dessa leverantörer använder en API nyckelanslutning, och deras chattmodeller behöver leverantörsprefixet:
+
+- **LunaRoute** (`lunaroute/` eller `lr/`) täcker chatt, svar, meddelanden, inbäddningar, omrankning, ljudtranskription, bildgenerering och bildredigering med en knapp. Till exempel fungerar `lunaroute/glm-5.3-flash` på `/v1/chat/completions`. Bildredigering accepterar upp till 4 referensbilder. Dess beslutsmodeller listas under [Typade beslut](../reference/API_REFERENCE.md#typed-decisions).
+- **ScaleDown** (`scaledown/`) erbjuder `scaledown/summarize` och `scaledown/extract` på `/v1/chat/completions`.
+
 ## Snabbstart: Anslut din första leverantör
 
 ### Valfri konfiguration av kostnadsfria leverantörer vid första körningen

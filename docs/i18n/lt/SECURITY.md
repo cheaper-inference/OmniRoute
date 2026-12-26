@@ -31,12 +31,12 @@ Jei aptinkate OmniRoute saugos spragą, praneškite apie tai atsakingai:
 
 ## LTS palaikymo langas (v3.9.x)
 
-Po 3.8.59 yra kita versija** 3.9.0** , kuris atidaro ilgalaikės palaikymo liniją `stable/v3` atšaka (žr [`ROADMAP.md`](ROADMAP.md) → "3 fazė — v3.9.0 LTS").
+Po 3.8.59 yra kita versija** 3.9.0** , kuris atidaro ilgalaikės palaikymo liniją `stable/v3` atšaka (žr [`ROADMAP.md`](../../../ROADMAP.md) → "3 fazė — v3.9.0 LTS").
 
 - **Ką `stable/v3` gauna:** klaidų pataisymai, saugos pataisymai ir teikėjo naujinimai. Naujos funkcijos patenka į v4 kanalą; LTS linija pirmiausia yra stabilumas. `npm install omniroute` ( `latest` dist-tag) išlieka v3 per visą v4 ciklą.
-- **Lango trukmė:** `stable/v3` gauna** saugos pataisymai ir kritinės regresijos 12 mėnesių po 3.9.0 iškirpimo arba iki 90 dienų po 4.0.0 versijos paskelbimo kaip `latest` — atsižvelgiant į tai, kas įvyks vėliau** . Gauta pabaigos data įrašoma į 3.9.0 laidos pastabas ir [`ROADMAP.md`](ROADMAP.md), kai įvyksta iškirpimas.
+- **Lango trukmė:** `stable/v3` gauna** saugos pataisymai ir kritinės regresijos 12 mėnesių po 3.9.0 iškirpimo arba iki 90 dienų po 4.0.0 versijos paskelbimo kaip `latest` — atsižvelgiant į tai, kas įvyks vėliau** . Gauta pabaigos data įrašoma į 3.9.0 laidos pastabas ir [`ROADMAP.md`](../../../ROADMAP.md), kai įvyksta iškirpimas.
 - **Pranešimas apie LTS linijos pažeidžiamumą:** tas pats kanalas kaip ir bet kuri kita versija — privatus [GitHub saugos patarimas](https://github.com/cheaper-inference/OmniRoute/security/advisories/new), niekada nėra vieša problema. Pasakykite, kurią versiją išbandėte (pvz., `3.9.2`); pataisymai patenka į `stable/v3` ir yra perkeliami į v4.
-- **Saugumo pradinė linija ties LTS pjūviu:** išmatuota skaitytuvo būsena, maršruto apsaugos ir viešųjų įgaliojimų įrodymai įrašomi į [`docs/security/LTS_SECURITY_BASELINE.md`](docs/security/LTS_SECURITY_BASELINE.md).
+- **Saugumo pradinė linija ties LTS pjūviu:** išmatuota skaitytuvo būsena, maršruto apsaugos ir viešųjų įgaliojimų įrodymai įrašomi į [`docs/security/LTS_SECURITY_BASELINE.md`](../../security/LTS_SECURITY_BASELINE.md).
 
 ---
 
@@ -240,7 +240,7 @@ funkcijas (MITM, Zed importavimą, Cloud Sync, integruotą paslaugų prižiūrė
 į `.next/server/*.js` minifikuotus fragmentus. Euristiniai tiekimo grandinės skaitytuvai
 dažnai lygina šiuos fragmentus su kenkėjiškos programinės įrangos signatūromis pagal šablonus.
 
-Mūsų naudojama skaitytuvo konfigūracija yra [`socket.yml`](socket.yml), esančiame
+Mūsų naudojama skaitytuvo konfigūracija yra [`socket.yml`](../../../socket.yml), esančiame
 saugyklos šaknyje (Socket.dev GitHub App v2 formatas — žr.
 <https://docs.socket.dev/docs/socket-yml>). Joje aiškiai neįtraukiami
 neplatinami katalogai (`tests/`, `_tasks/`, `_references/`, `_ideia/`,

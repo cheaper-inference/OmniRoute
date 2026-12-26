@@ -278,6 +278,7 @@ export function normalizeExecutorResult(result: unknown): {
   headers: Record<string, string>;
   transformedBody: unknown;
   transport?: string;
+  selectedApiKeySlot?: string;
   /** Wire model id the executor actually sent upstream (undefined if unknown). */
   model?: unknown;
   upstreamDiagnostic?: Record<string, unknown>;
@@ -300,6 +301,7 @@ export function normalizeExecutorResult(result: unknown): {
     headers?: Record<string, string>;
     transformedBody?: unknown;
     transport?: string;
+    selectedApiKeySlot?: unknown;
     model?: unknown;
     upstreamDiagnostic?: Record<string, unknown>;
     upstreamHttpSelection?: HttpAttemptSelection | null;
@@ -310,6 +312,8 @@ export function normalizeExecutorResult(result: unknown): {
     headers: normalized.headers || {},
     transformedBody: normalized.transformedBody ?? null,
     transport: normalized.transport,
+    selectedApiKeySlot:
+      typeof normalized.selectedApiKeySlot === "string" ? normalized.selectedApiKeySlot : undefined,
     model: normalized.model,
     // Internal-only failure classification (#3229). Travels with the response it
     // describes so a later retry/recovery/fallback that replaces the response also

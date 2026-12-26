@@ -31,12 +31,12 @@ OmniRouteのセキュリティ脆弱性を発見した場合は、責任を持�
 
 ## LTSサポート ウィンドウ (v3.9.x)
 
-3.8.59 以降の次のバージョンは**3.9.0** 、 `stable/v3`ブランチで長期サポート ラインが開始されます ( [`ROADMAP.md`](ROADMAP.md) → "フェーズ 3 — v3.9.0 LTS" を参照)。
+3.8.59 以降の次のバージョンは**3.9.0** 、 `stable/v3`ブランチで長期サポート ラインが開始されます ( [`ROADMAP.md`](../../../ROADMAP.md) → "フェーズ 3 — v3.9.0 LTS" を参照)。
 
 - **`stable/v3`が受け取るもの:**バグ修正、セキュリティパッチ、プロバイダーのアップデート。新機能は v4 チャネルに移行します。 LTSラインは安定性を第一に考えています。 `npm install omniroute` ( `latest` dist-tag) は、v4 サイクル全体を通じて v3 に残ります。
-- **ウィンドウ期間:** `stable/v3`が受け取ります**セキュリティ修正と重大なリグレッションは、3.9.0 カット後 12 か月間、または v4.0.0 が`latest` —として公開されてから 90 日後のいずれか遅い方まで有効です。** 。結果の終了日は、3.9.0 リリース ノートと、カットが行われたときに[`ROADMAP.md`](ROADMAP.md)に記録されます。
+- **ウィンドウ期間:** `stable/v3`が受け取ります**セキュリティ修正と重大なリグレッションは、3.9.0 カット後 12 か月間、または v4.0.0 が`latest` —として公開されてから 90 日後のいずれか遅い方まで有効です。** 。結果の終了日は、3.9.0 リリース ノートと、カットが行われたときに[`ROADMAP.md`](../../../ROADMAP.md)に記録されます。
 - **LTS行の脆弱性を報告します。**他のバージョンと同じチャネル—非公開の[GitHubセキュリティ アドバイザリ](https://github.com/cheaper-inference/OmniRoute/security/advisories/new)であり、決して公開される問題ではありません。どのバージョンをテストしたかを述べてください (たとえば、 `3.9.2`)。修正は`stable/v3`に導入され、v4 に前方移植されます。
-- **LTSカットでのセキュリティ ベースライン:**測定されたスキャナーの状態、ルートガード、および公開資格証明の証明は[`docs/security/LTS_SECURITY_BASELINE.md`](docs/security/LTS_SECURITY_BASELINE.md)に記録されます。
+- **LTSカットでのセキュリティ ベースライン:**測定されたスキャナーの状態、ルートガード、および公開資格証明の証明は[`docs/security/LTS_SECURITY_BASELINE.md`](../../security/LTS_SECURITY_BASELINE.md)に記録されます。
 
 ---
 
@@ -241,7 +241,7 @@ docker run -d \
 これらのチャンクをマルウェアシグネチャと照合し、頻繁にパターン一致を検出します。
 
 使用しているスキャナー設定は、リポジトリルートの
-[`socket.yml`](socket.yml) にあります（Socket.dev GitHub App format v2 —
+[`socket.yml`](../../../socket.yml) にあります（Socket.dev GitHub App format v2 —
 <https://docs.socket.dev/docs/socket-yml> を参照）。この設定では、
 配布されないディレクトリ（`tests/`、`_tasks/`、`_references/`、`_ideia/`、
 `_mono_repo/`、`docs/` など）を明示的に除外しているため、スキャナーは実際に

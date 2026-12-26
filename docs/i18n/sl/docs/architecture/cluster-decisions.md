@@ -21,43 +21,43 @@ Obstoječa arhitektura postavitve OmniRoute je že vitka in preizkušena:
 
 Profila predstavljata **možnosti horizontalnega skaliranja za postavitve, ki dosežejo omejitve SQLite** — ne migracij. Oba sta privzeto izklopljena.
 
-## Profila
+## Dva profila
 
-### `memory` — stranska storitev Qdrant za vektorski pomnilnik
+### `memory` — Qdrant Vector Memory Sidecar
 
-**Kdaj jo omogočiti:**
+**Kdaj vklopiti:**
 
-- > 1 milijon vdelav na postavitev (sqlite-vec se pri velikem obsegu začne upočasnjevati).
-- Postavitev z več replikami, ki potrebuje skupno vektorsko stanje med `omniroute-1/2/3`.
-- Že imate zunanjo gručo Qdrant (Qdrant Cloud ali lokalno nameščeno).
+- > 1 milijon vdelav na uvedbo (sqlite-vec začne upočasnjevati v obsegu).
+- Razmestitev z več replikami, ki potrebuje skupno stanje vektorja v `omniroute-1/2/3`.
+- Že imate zunanjo gručo Qdrant (Qdrant Cloud, on-prem).
 
-**Kaj doda:**
+**Kaj dodaja:**
 
-| Storitev | Slika                   | Vrata       | Opombe                                              |
-| -------- | ----------------------- | ----------- | --------------------------------------------------- |
-| `qdrant` | `qdrant/qdrant:v1.12.4` | `6333` HTTP | Indeks HNSW; trajni nosilec `omniroute_qdrant_data` |
+| Storitev | Slika                   | Pristanišča | Opombe                                                  |
+| -------- | ----------------------- | ----------- | ------------------------------------------------------- |
+| `qdrant` | `qdrant/qdrant:v1.17.1` | `6333` HTTP | indeks HNSW ; obstojna glasnost `omniroute_qdrant_data` |
 
-**Aktiviranje:** v uporabniškem vmesniku nastavitev nastavite `qdrantEnabled = true` **ali** nastavite okoljsko spremenljivko `QDRANT_HOST=qdrant`. Za pravila prednosti glejte [`src/lib/memory/qdrant.ts:60`](../../src/lib/memory/qdrant.ts) (tabela nastavitev → okoljska spremenljivka → privzeta vrednost).
+**Aktivacija:** obrnite `qdrantEnabled = true` v nastavitvah UI** oz** nastavi `QDRANT_HOST=qdrant` env. Oglejte si [`src/lib/memory/qdrant.ts:60`](../../src/lib/memory/qdrant.ts) za pravila prednosti (tabela nastavitev → env var → default).
 
-**Okoljske spremenljivke:** `QDRANT_HOST`, `QDRANT_PORT`, `QDRANT_API_KEY`, `QDRANT_COLLECTION`, `QDRANT_VECTOR_SIZE`, `QDRANT_HNSW_EF_CONSTRUCT` (glejte vrstice 1672–1683 v `.env.example`).
+**Env vars:** `QDRANT_HOST`, `QDRANT_PORT`, `QDRANT_API_KEY`, `QDRANT_COLLECTION`, `QDRANT_VECTOR_SIZE`, `QDRANT_HNSW_EF_CONSTRUCT` (glej `.env.example` vrstice 1672-1683).
 
-### `bifrost` — stranska storitev Bifrost za usmerjanje 1. ravni
+### `bifrost` — Bifrost Tier-1 Router Sidecar
 
-**Kdaj jo omogočiti:**
+**Kdaj vklopiti:**
 
-- Izvajate ≥3 replike `omniroute` in želite rotacijo ponudnikov centralizirati v enem procesu Go.
-- Želite enotno mesto za revizijo in beleženje zahtev do nadrejenih ponudnikov iz vseh replik.
-- Želite horizontalno skaliranje usmerjevalne plasti 1. ravni neodvisno od replik OmniRoute.
+- Izvajate replike ≥ 3 `omniroute` in želite, da je menjava ponudnikov centralizirana v enem samem procesu Go.
+- Želite eno samo površino audit/logging za zahteve ponudnika navzgor v vseh replikah.
+- Želite horizontalno skaliranje sloja usmerjanja Tier-1 neodvisno od replik OmniRoute.
 
-**Kaj doda:**
+**Kaj dodaja:**
 
-| Storitev  | Slika                             | Vrata  | Opombe                                                                                      |
-| --------- | --------------------------------- | ------ | ------------------------------------------------------------------------------------------- |
-| `bifrost` | `ghcr.io/maximhq/bifrost:v1.6.11` | `8080` | Usmerjevalnik 1. ravni, temelječ na Go; trajni nosilec za dnevnike `omniroute_bifrost_logs` |
+| Storitev  | Slika                             | Pristanišča | Opombe                                                                              |
+| --------- | --------------------------------- | ----------- | ----------------------------------------------------------------------------------- |
+| `bifrost` | `ghcr.io/maximhq/bifrost:v1.6.11` | `8080`      | Usmerjevalnik Tier-1 na osnovi Go; obseg trajnih dnevnikov `omniroute_bifrost_logs` |
 
-**Aktiviranje:** v `.env.example` nastavite `BIFROST_BASE_URL=http://bifrost:8080`. Obstoječa pot stranskega posredniškega strežnika v [`src/app/api/v1/relay/chat/completions/bifrost/route.ts`](../../src/app/api/v1/relay/chat/completions/bifrost/route.ts) (dodana v PR #4381) bo to samodejno zaznala.
+**Aktivacija:** nastavite `BIFROST_BASE_URL=http://bifrost:8080` v `.env.example`. Obstoječa stranska proxy pot na [`src/app/api/v1/relay/chat/completions/bifrost/route.ts`](../../src/app/api/v1/relay/chat/completions/bifrost/route.ts) (dodana v PR #4381) bo to prevzela samodejno.
 
-**Okoljske spremenljivke:** `BIFROST_BASE_URL`, `BIFROST_API_KEY`, `BIFROST_STREAMING_ENABLED`, `BIFROST_TIMEOUT_MS` (glejte vrstice 1685–1695 v `.env.example`).
+**Env vars:** `BIFROST_BASE_URL`, `BIFROST_API_KEY`, `BIFROST_STREAMING_ENABLED`, `BIFROST_TIMEOUT_MS` (glej `.env.example` vrstice 1685-1695).
 
 ## Česa ta PR izrecno NE naredi
 

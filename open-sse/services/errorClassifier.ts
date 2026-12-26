@@ -1,4 +1,5 @@
 import { isDigitalOceanPausedKey } from "../utils/digitaloceanError.ts";
+import { inOrder } from "../utils/orderedText.ts";
 import {
   ACCOUNT_DEACTIVATED_SIGNALS,
   CREDITS_EXHAUSTED_SIGNALS,
@@ -7,6 +8,7 @@ import {
   isOAuthInvalidToken,
 } from "./accountFallback.ts";
 import { isSubscriptionQuotaForStatus } from "./quotaTextCooldowns.ts";
+import { kimiRefusalScope } from "./kimiRefusal.ts";
 import { isCreditsExhaustedForStatus } from "./accountFallback/creditsExhaustedForStatus.ts";
 import { isProviderSafetyRefusalBody } from "../utils/providerSafety.ts";
 import { isModelScopedAccessDenial } from "./accountFallback/modelScopedAccessDenial.ts";
@@ -163,14 +165,15 @@ export const CONTEXT_OVERFLOW_SIGNALS = [
   "token limit",
   "too many tokens",
   "context length",
-  "exceed.*context",
   "messages exceed",
 ];
 
-export const CONTEXT_OVERFLOW_REGEX = new RegExp(CONTEXT_OVERFLOW_SIGNALS.join("|"), "i");
+const CONTEXT_OVERFLOW_REGEX = new RegExp(CONTEXT_OVERFLOW_SIGNALS.join("|"), "i");
+const EXCEEDS_CONTEXT = inOrder(/exceed/i, /context/i);
 
 export function isContextOverflow(errorText: string): boolean {
-  return CONTEXT_OVERFLOW_REGEX.test(String(errorText || ""));
+  const text = String(errorText || "");
+  return CONTEXT_OVERFLOW_REGEX.test(text) || EXCEEDS_CONTEXT.test(text);
 }
 
 // Operator-actionable account-state prompts — the account is NOT dead, the human
@@ -658,7 +661,12 @@ export function classifyProviderError(
   // Claude's native weekly 429 wording is provider-scoped; omitting provider
   // silently classified the long-window quota as a short RPM rate limit. On 400 the
   // phrase needs a structured code (same contract as the credit signal above).
-  const subscriptionQuotaExhausted = isSubscriptionQuotaForStatus(statusCode, provider, bodyStr);
+  const subscriptionQuotaExhausted = isSubscriptionQuotaForStatus(
+    statusCode,
+    provider,
+    bodyStr,
+    creditStructured ?? upstreamErrorBody
+  );
   const accountDeactivated = isAccountDeactivated(bodyStr);
   const oauthInvalid = isOAuthInvalidToken(bodyStr);
   const preserveQuota429 = shouldPreserveQuotaSignalsFor429(provider);
@@ -704,6 +712,11 @@ export function classifyProviderError(
     return PROVIDER_ERROR_TYPES.MODEL_NOT_FOUND;
   }
 
+  const kimiScope = kimiRefusalScope(provider, statusCode, bodyStr);
+  if (kimiScope === "context") {
+    // A smaller request is served by the same model on the same account: nothing to lock.
+    return PROVIDER_ERROR_TYPES.CONTEXT_OVERFLOW;
+  }
   if (isModelScopedAccessDenial(provider, statusCode, responseBody, null, upstreamErrorBody)) {
     return PROVIDER_ERROR_TYPES.MODEL_NOT_FOUND;
   }
@@ -803,6 +816,13 @@ export function classifyProviderError(
     // A model above the account's plan — see isMegabrainPlanTierRefusal. MODEL_NOT_FOUND
     // locks only that model on this connection; must precede the generic 403 → FORBIDDEN.
     return PROVIDER_ERROR_TYPES.MODEL_NOT_FOUND;
+  }
+  if (kimiScope && isUnrecognized403Terminal(provider)) {
+    // Only the login reaches the FORBIDDEN fall-through below. An API key already gets a pause.
+    // A window gets the verdict of its documented 429, the billing cycle that of its older text.
+    if (kimiScope === "window") return PROVIDER_ERROR_TYPES.RATE_LIMITED;
+    if (kimiScope === "billing") return PROVIDER_ERROR_TYPES.QUOTA_EXHAUSTED;
+    return PROVIDER_ERROR_TYPES.PROJECT_ROUTE_ERROR;
   }
   if (statusCode === 403) {
     // Cloud Code / Antigravity (Gemini Code Assist) 403s are almost always a

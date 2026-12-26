@@ -4,17 +4,19 @@ import {
   setInterceptionRules,
   deleteInterceptionRules,
 } from "@/lib/db/interceptionRules";
+import { getProviderNodeById } from "@/lib/db/providers/nodes";
 import { requireManagementAuth } from "@/lib/api/requireManagementAuth";
 import { updateInterceptionRulesSchema } from "@/shared/validation/schemas";
 import { isValidationFailure, validateBody } from "@/shared/validation/helpers";
 import { buildErrorBody, sanitizeErrorMessage } from "@omniroute/open-sse/utils/error";
-import { interceptsWebSearchByDefault } from "@omniroute/open-sse/services/webSearchFallback.ts";
+import { resolveWebSearchInterceptionDefault } from "@omniroute/open-sse/handlers/chatCore/webSearchDefault.ts";
 
 /**
  * GET /api/providers/[id]/interception-rules
  * Returns the web search/fetch interception rules for a provider, or the
  * all-undefined default when not configured (#3384/#7339), plus `defaults`: what the
- * request pipeline does for this provider when no rule is stored (#20121).
+ * request pipeline does for this provider when no rule is stored (#20121), as `on`, `off`,
+ * or `client` when it depends on the client's API.
  */
 export async function GET(request: Request, { params }: { params: Promise<{ id: string }> }) {
   const authError = await requireManagementAuth(request);
@@ -23,9 +25,13 @@ export async function GET(request: Request, { params }: { params: Promise<{ id: 
   try {
     const { id } = await params;
     const config = getInterceptionRules(id);
+    // Only a custom compatible provider has a node; its API type picks the upstream format.
+    const node = await getProviderNodeById(id);
     return NextResponse.json({
       ...(config ?? { interceptSearch: undefined, interceptFetch: undefined }),
-      defaults: { interceptSearch: interceptsWebSearchByDefault(id) },
+      defaults: {
+        interceptSearch: resolveWebSearchInterceptionDefault(id, node && { apiType: node.apiType }),
+      },
     });
   } catch (error) {
     return NextResponse.json(buildErrorBody(500, sanitizeErrorMessage(error)), { status: 500 });

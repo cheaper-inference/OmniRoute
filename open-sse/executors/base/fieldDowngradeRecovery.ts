@@ -19,8 +19,10 @@ import {
   detectRejectedMessageFields,
   detectRejectedTopLevelFields,
   detectUnsupportedParam,
+  isCacheControlRejection,
   isUnsupportedThinkingError,
   REASONING_REQUEST_FIELDS,
+  stripCacheControl,
 } from "../../config/providerFieldStrips.ts";
 import {
   applyStrictToolsRecovery,
@@ -186,6 +188,8 @@ export function reapplyStrippedFields(body: unknown, strippedFields: Set<string>
   const record = body as Record<string, unknown>;
   const msgFields = [...strippedFields].filter((f) => f.startsWith("messages.*."));
   for (const f of strippedFields) if (!f.startsWith("messages.*.")) delete record[f];
+  if (strippedFields.has("cache_control")) stripCacheControl(record, false);
+  else if (strippedFields.has("cache_control.ttl")) stripCacheControl(record, true);
   if (strictRemoved) record.tools = withoutStrictTools(record.tools) ?? record.tools;
   if (msgFields.length > 0 && Array.isArray(record.messages)) {
     record.messages = record.messages.map((m) => {
@@ -195,6 +199,39 @@ export function reapplyStrippedFields(body: unknown, strippedFields: Set<string>
       return copy;
     });
   }
+}
+
+// First-party Anthropic documents cache_control: a refusal there is a placement bug to surface.
+const CACHE_CONTROL_FIRST_PARTY = new Set(["claude", "anthropic"]);
+
+/**
+ * An Anthropic-format gateway refuses `cache_control` or its `ttl`/`scope`: resend once without
+ * the refused part. A refusal that names `ttl`/`scope` keeps the breakpoints; if the resend is
+ * refused again, the next round removes them. Nothing is remembered for later requests.
+ */
+async function applyCacheControlRecovery(
+  params: FieldDowngradeParams,
+  record: Record<string, unknown>,
+  errText: string
+): Promise<Response | null> {
+  const { url, provider, body, fetchOptions, fetchFn, serializeBody, strippedFields, log } = params;
+  if (CACHE_CONTROL_FIRST_PARTY.has(provider) || !isCacheControlRejection(errText)) return null;
+  const ttlOnly =
+    !strippedFields.has("cache_control.ttl") &&
+    /\b(?:ttl|scope)\b/i.test(errText) &&
+    stripCacheControl(record, true);
+  if (!ttlOnly && (strippedFields.has("cache_control") || !stripCacheControl(record, false))) {
+    return null;
+  }
+  const part = ttlOnly ? "cache_control.ttl" : "cache_control";
+  strippedFields.add(part);
+  const retryBody = await serializeBody(body);
+  // Without markers the upstream caches nothing, so this is not debug-only.
+  log?.warn?.(
+    "FIELD_400",
+    `Upstream 400 rejected ${part} on ${urlForLog(url)} — retrying without it`
+  );
+  return fetchFn(url, { ...fetchOptions, body: retryBody });
 }
 
 /**
@@ -295,6 +332,8 @@ async function applyFieldDowngradeRecoveryOnce(params: FieldDowngradeParams): Pr
   }
   const offendingRetry = await applyOffendingFieldRecovery(params, record, errText);
   if (offendingRetry) return offendingRetry;
+  const cacheControlRetry = await applyCacheControlRecovery(params, record, errText);
+  if (cacheControlRetry) return cacheControlRetry;
   const messageFieldRetry = await applyMessageFieldRecovery(params, record, errText);
   if (messageFieldRetry) return messageFieldRetry;
   const topLevelRetry = await applyTopLevelFieldRecovery(params, record, errText);

@@ -36,7 +36,7 @@ OmniRoute יש שלושה מנגנוני חוסן ברורים אך קשורים
 
 **ברירות מחדל הניתנות להגדרה (`open-sse/config/constants.ts`, חשופה ב-Dashboard → Settings → Resilience):**
 
-| מַחלָקָה | מושפל ב | נפתח ב      | אפס פסק זמן |
+| מַחלָקָה    | מושפל ב | נפתח ב      | אפס פסק זמן |
 | -------- | ------- | ----------- | ----------- |
 | OAuth    | 5 כשלים | 8 כשלים     | שנות ה-60   |
 | מפתח API | 7 כשלים | 12 כישלונות | שנות ה-30   |
@@ -54,9 +54,9 @@ OmniRoute יש שלושה מנגנוני חוסן ברורים אך קשורים
 רביעית,** הצטרפות** שכבה (`PROVIDER_COOLDOWN_ENABLED`, ברירת מחדל** כבוי** ) שומרת זיכרון של בקשות צולבות של ספקים כושלים ב- `open-sse/services/providerCooldownTracker.ts`, עם ייעוץ של רזולוציית יעד משולבת, כך שבקשות משולבות רצופות מפסיקות ללכת מחדש לספק שזה עתה נכשל. ערכים ברמת הספק מכבדים את שער החלון `PROVIDER_PROFILES` :
 
 | פּרוֹפִיל | טיולים אחרי (`providerFailureThreshold`) | בפנים (`providerFailureWindowMs`) | מתקרר עבור (`providerCooldownMs`) |
-| --------- | ---------------------------------------: | --------------------------------: | --------------------------------: |
-| OAuth     |                                     `10` |                           `15min` |                            `5min` |
-| API       |                                     `15` |                           `30min` |                           `10min` |
+| ------ | ---------------------------------------: | --------------------------------: | --------------------------------: |
+| OAuth  |                                     `10` |                           `15min` |                            `5min` |
+| API    |                                     `15` |                           `30min` |                           `10min` |
 
 מתחת לסף שהספק נמצא** לֹא** נחשב לקירור; הצלחה מנקה את החלון. ערכים ברמת החיבור (`provider:connectionId`) שומרים על החזרת ה- `minRetryCooldownMs → maxRetryCooldownMs` המעריכית במקום זאת. עקיפות: `OMNIROUTE_PROVIDER_BREAKER_{OAUTH,API_KEY}_{FAILURE_THRESHOLD,FAILURE_WINDOW_MS,COOLDOWN_MS}`. משמר רגרסיה: `tests/unit/provider-cooldown-window-gate.test.ts`.
 
@@ -103,7 +103,7 @@ OmniRoute יש שלושה מנגנוני חוסן ברורים אך קשורים
 
 **דוכני תוכן זרמים לא מצננים את החשבון.** כאשר ה-Content-Stall Watchdog (`open-sse/utils/streamHandler.ts`) מוותר על זרם שלא שלח פלט דגם בזמן, `markAccountUnavailable()` מתעד את השגיאה בחיבור אך לא מגדיר Cooldown: הדוכן שייך לבקשה הזו, לרוב סיבוב חשיבה ארוך ללא פלט עדיין. מפעילים יכולים להצטרף חזרה עם `resilienceSettings.streamStallCooldown.enabled` (ברירת מחדל `false`).
 
-**אות השהיית הסכמה לבחירת חשבון `p2c`.** כל ניסיון שנשלח מתעד את הזמן עד הבית הראשון והתוצאה שלו לכל חיבור (ולכל דגם + של חיבור) בחלון מתגלגל בזיכרון: 20 הדגימות האחרונות תוך 15 דקות (`open-sse/services/connectionLatencyTracker.ts`, מוקלט מ- `safeLogEvents()` ב- `src/sse/handlers/chatHelpers.ts`). כאשר `resilienceSettings.p2cLatency.weight` הוא מעל `0` (טווח 0-20, ברירת המחדל `0` = כבוי), `compareP2CConnections()` ב- `src/sse/services/auth.ts` מוסיף עד `weight` נקודות לכל מועמד של הזוג. חצי מזה מגיע מהשהייה כיחס למועמד המהיר יותר (פי שניים איטי לוקח את החצי המלא) וחצי משיעור השגיאות המתגלגלות. המונח חל רק כאשר לשני המועמדים יש לפחות 3 דגימות, כך שחשבונות חדשים לא ייענשו, והתקרה שלו נשארת מתחת לקנסות החסומים והמכסה. זה לא מוסיף שום מעגל משלו: חשבונות כושלים עדיין מטופלים על ידי שכבות הקירור, הנעילה והמפסק. הגדר אותו עם `PATCH /api/resilience` `{ "p2cLatency": { "weight": 10 } }`.
+**אות השהיית הסכמה לבחירת חשבון `p2c`.** כל ניסיון שנשלח מתעד את הזמן עד הבית הראשון והתוצאה שלו לכל חיבור (ולכל דגם + של חיבור) בחלון מתגלגל בזיכרון: 20 הדגימות האחרונות תוך 15 דקות (`open-sse/services/connectionLatencyTracker.ts`, מוקלט מ- `safeLogEvents()` ב- `src/sse/handlers/chatHelpers.ts`). כאשר `resilienceSettings.p2cLatency.weight` הוא מעל `0` (טווח 0-20, ברירת המחדל `0` = כבוי), `compareP2CConnections()` ב- `src/sse/services/auth.ts` מוסיף עד `weight` נקודות לכל מועמד של הזוג. חצי מזה מגיע מהשהייה כיחס למועמד המהיר יותר (פי שניים איטי לוקח את החצי המלא) וחצי משיעור השגיאות המתגלגלות. המונח חל רק כאשר לשני המועמדים יש לפחות 3 דגימות, כך שחשבונות חדשים לא ייענשו, והתקרה שלו נשארת מתחת לקנסות החסומים והמכסה. הכלל הזה אומר שחשבון איטי ממשיך לנצח קשרים מול אחד שמעולם לא נוסה, כך שהחשבון שלא נוסה לעולם לא מקבל את הדגימות הראשונות שלו. `p2cLatency.oneSidedFloorMs` (טווח 0-600000, ברירת המחדל `0` = off) בוחר להשוואה חד-צדדית: כאשר רק למועמד אחד יש 3 דגימות, הוא לוקח את עונש ההשהיה אם TTFB הממוצע שלו נמצא מעל הרצפה, נמדד מול הרצפה (כפול מהקומה לוקחת את המחצית המלאה), בתוספת חצי שיעור השגיאות שלו. המועמד שלא נוסה לעולם אינו נענש. זה לא מוסיף שום מעגל משלו: חשבונות כושלים עדיין מטופלים על ידי שכבות הקירור, הנעילה והמפסק. הגדר אותו עם `PATCH /api/resilience` `{ "p2cLatency": { "weight": 10 } }`, או `{ "p2cLatency": { "weight": 10, "oneSidedFloorMs": 20000 } }` כדי להוסיף את הרצפה החד-צדדית.
 
 **מסגרות הנמקה מפעילות מחדש את תקציב דוכן התוכן.** מודל חשיבה יכול לחשוב דקות לפני האסימון הגלוי הראשון שלו: Claude מזרים מסגרות `thinking_delta` שטקסט החשיבה שלהן עשוי להיות ריק, וה-Responses API מזרים פריט הגיון אחד אחרי השני. `isReasoningProgressFrame()` (`open-sse/utils/streamReadiness.ts`) מזהה מסגרות אלו, וכלב השמירה מפעיל מחדש את התקציב שלו על כל אחת במקום לבטל את התור. הם עדיין לא פלט מודל, כך שסיבוב שמסתיים בהיגיון בלבד עדיין מדווח כריק, וסיבוב שמפסיק להגיב ושולח רק פעימות לב עדיין מעיד על כלב השמירה.
 
@@ -118,6 +118,16 @@ OmniRoute יש שלושה מנגנוני חוסן ברורים אך קשורים
 אלה נמשכים עד שהאישורים משתנים או שמפעיל מאפס אותם. אל תדרוס מצבי קצה עם מצב קירור חולף.
 
 **התאוששות עצלנית:** כאשר `rateLimitedUntil` עבר, החיבור הופך להיות כשיר שוב. בשימוש מוצלח, `clearAccountError()` מנקה את כל שדות השגיאה.
+
+### ביטול הסכמה לקירור לכל חיבור (`disableCooling`, #2997)
+
+`providerSpecificData.disableCooling === true` שומר על ניתוב של חיבור בכל כשל חולף. השגיאה עדיין רשומה (`lastError`, `errorCode`), אבל:
+
+- קירור מתמשך אף פעם לא נדבק: `buildMergedConnectionUpdate()` ב- `src/lib/db/providers.ts` מוריד `rateLimitedUntil` עתידי, `testStatus` חולף (`unavailable` / `rate_limited`) ו- `backoffLevel` דרך `stripTransientCoolingForOptOut()` (`src/lib/db/providers/coolingOptOut.ts`), מה הסופר שהפיק אותם; `setConnectionRateLimitUntil()` הוא No-op;
+- הפעלת הדגל מנקה את מה שכבר נמשך, ו- `clearCoolingForOptedOutConnections()` מטאטא שורות כאלה בעת ההפעלה;
+- נעילות דגם (`lockModel`, `lockExactModel`, `recordModelLockoutFailure`, `isModelLocked`), צינון Codex child (codex/spark) , מפסק המעגל עם היקף חיבור , עוקב הקירור המשולב לכל חיבור , חסימת החשבון הסמפור וההשהות במעלה הזרם של מנהל מגבלת התעריף , כולם קוראים `isConnectionCoolingDisabled()` (`src/lib/db/providers/rateLimit.ts`, 2s cache ).
+
+מצבי טרמינל (`banned`, `expired`, `credits_exhausted`, `deactivated`) עדיין מוציאים את החיבור, וכך גם ה- Claude "block usage extra use" guard (`lastErrorSource: "extra_usage"`), שהוא מדיניות מפעיל ולא קירור. מנגנוני הספק (מפסק ספק, חלון קירור הספק) אינם מושפעים.
 
 ### קיר שימוש Claude OAuth : איפוס מגבלת ההפעלה + הנתיב בעדיפות נמוכה יותר
 
@@ -204,6 +214,18 @@ OmniRoute יש שלושה מנגנוני חוסן ברורים אך קשורים
 לפני #7274, `resolveSessionAffinityTtlMs()` הוטלה ערבות קשה ל- `0` עבור כל ספק מלבד `codex`, כך שלהגדרת TTL (וכותרות הפגישה) לא הייתה השפעה בשום מקום אחר למרות שמנגנון ההצמדה וחילוץ הכותרת כבר היו ספק-אגנוסטיים. התיקון הסיר את ההחזרה המוקדמת הזו; ה- TTL חל כעת באופן אחיד על כל ספק פעם שהוגדר באופן גלובלי מעל `0`.
 
 שלושת הכותרות עם זיקה להפעלה לעולם אינן מועברות במעלה הזרם. מנהלי — בונים כותרות במעלה הזרם משלהם מאפס במקום להעביר כותרות לקוח דרכן, כך שזה נשאר מזהה מתאם פנימי בלבד.
+
+### כשל לאחר ביטול אישור (`revokedCredentialFailover`)
+
+**תְחוּם:** בקשת לקוח אחת (כל יעד של בקשה משולבת חולק אותה). הצטרפות; absent או `any-account` שומר על ברירת המחדל של failover.
+
+**מַטָרָה:** כאשר חשבון עונה ב-revocation-class 401 (`token_invalidated`, `token_revoked`, אסימון רענון שנדחה, חשבון מושבת), נתב ברירת המחדל מפעיל מחדש את הבקשה בחשבון הבא. עבור מושבי OAuth שחולקים סביבת עבודה אחת במעלה הזרם (לדוגמה מספר מושבי ChatGPT Business/Team ), שמשמיע מחדש שיחה שהחלה במושב שבוטל במושב אח של אותו סביבת עבודה. מפעילים שמעדיפים את ה-401 יכולים להגביל או לכבות את הכשל.
+
+- הגדרה: `revokedCredentialFailover: { mode, providers }` — `mode` הוא `any-account` (ברירת מחדל), `other-workspace` (דלג על חשבונות עם אותו `providerSpecificData.workspaceId`, הערך Codex שולח כ- `chatgpt-account-id`) או `none` (אין חשבון אחר של הספק; הלקוח מקבל את ה-401). `providers` עוקף את `mode` לכל מזהה ספק. סכימה: `src/shared/validation/settingsSchemas.ts`; רזולוציה: `src/shared/constants/revokedCredentialFailover.ts::resolveRevokedCredentialFailoverMode()`.
+- אכיפה: `src/sse/handlers/chat/revokedCredentialFailover.ts` (מסווג ושומר בהיקף של בקשה), מחובר ל- `handleSingleModelChat` ב- `src/sse/handlers/chat.ts`. יעד משולב שהשומר חוסם נענה באופן מקומי באמצעות `revoked_credential_failover_blocked`, קוד בהיקף של בקשה, כך שהחשבון שהוא מעולם לא חייג לא יתקרר.
+- רק מעבר הכשל בבקשת משתנה. החשבון שבוטל עדיין מסומן ב- `markAccountUnavailable` ובנתיב הרענון כבעבר, ובקשה מאוחרת יותר מנותבת כרגיל. חשבונות ללא מזהה סביבת עבודה לעולם אינם מטופלים כחולקים אחד; השתמש `none` כאשר זה מתירני מדי.
+
+משמר רגרסיה: `tests/unit/revoked-credential-failover.test.ts`.
 
 ### חכירות בלעדיות לחיבור הפעלה מנוהלת
 
@@ -307,6 +329,25 @@ _מוצגות_ נעילות פעילות) — הכרטיס החדש _מגדיר 
 (`open-sse/services/accountFallback.ts`), שמחלק **בחצי** את
 `failureCount` המאוחסן (`Math.floor(failureCount / 2)`); כאשר הוא מגיע ל־`0`, רשומת הנעילה נמחקת לחלוטין. המקבילה `recordModelLockoutFailure()`
 מגדילה את המונה (ומסלימה את הצינון) בכשלים המתרחשים בתוך חלון ההסלמה. דעיכת הצלחות זו מתווספת לפקיעת טיימר רגילה — כל אחד מהמסלולים יכול להפעיל מחדש מודל.
+
+### Cool-Down Model Cross-Key (הצטרפות, כבוי כברירת מחדל)
+
+**תְחוּם:** מודל + של ספק, בכל connection/key של אותו ספק.
+
+**מַטָרָה:** לעצור הפסקה חולפת בודדת במעלה הזרם מלהכפיל בגודל מאגר המפתחות. כאשר מספר מפתחות נפרדים של ספק עונים לאותו דגם עם שגיאת שרת חולפת, סיבוב בין המפתחות הנותרים פשוט צורבת כל ניסיון באותו כשל. ברגע שהשומר נוסע הוא מקרר את הדגם על מפתחות ALL לתקופה קצרה, כך שהניתוב מתקדם לדגם אח או יעד באופן מיידי; דגמים אחרים של אותו ספק נשארים כשירים.
+
+**יישום:** `open-sse/services/accountFallback/crossKeyModelCooldown.ts` (state/pruning/config), מוקלט מ- `markAccountUnavailable()` ב- `src/sse/services/auth.ts`, מיועץ ע"י `isModelLocked()` / `getModelLockoutInfo()` / `scanTransientModelLock()` ב- `open-sse/services/accountFallback.ts`, ומוקק ע"י `clearModelLock()`, `decayModelFailureCount()` (תגובה בריאה) ו- `clearAllModelLockouts()`. `scanTransientModelLock()` ו-combo cooldown helper מסווגים את הסיבה `cross_key_model_cooldown` כחולפת להמתנה קצרה לניסיון חוזר משולב.
+
+**אינוריאנטים:**
+
+- כבוי אלא אם כן `OMNIROUTE_CROSS_KEY_MODEL_COOLDOWN_ENABLED=true` (ברירת מחדל `false`).
+- נסיעות רק לאחר >= `OMNIROUTE_CROSS_KEY_MODEL_COOLDOWN_THRESHOLD` (ברירת מחדל `2`)** מוּבהָק** `connectionId` נכשלים באותו `(provider, model)` עם סטטוס כשיר בתוך `OMNIROUTE_CROSS_KEY_MODEL_COOLDOWN_WINDOW_MS` (ברירת מחדל `120000`).
+- מפתח אחד שנכשל שוב ושוב לעולם לא מזיז אותו; חלון הכישלון מתאפס כאשר הקירור נפסק.
+- `429` לעולם לא נספר, גם אם רשום; רק קודי 5xx חולפים מתקבלים (ברירת מחדל `502,503,504`).
+- משך הקירור הוא `OMNIROUTE_CROSS_KEY_MODEL_COOLDOWN_MS` (ברירת מחדל `45000`); התפוגה עצלה וה- failures/entries מעופש נגזם בקריאה וכתיבה, עם מפה מוגבלת כך שהמדינה לא יכולה לדלוף זיכרון.
+- מסנן ספקים אופציונלי: `OMNIROUTE_CROSS_KEY_MODEL_COOLDOWN_PROVIDERS` (מזהים קנוניים מופרדים בפסיקים, בטל את ההגדרה = כל הספקים).
+
+משמר רגרסיה: `tests/unit/cross-key-model-cooldown.test.ts`.
 
 **מצב:** נעילות חסימה נשמרות **בזיכרון** (`Map`s לכל תהליך של
 `ModelLockoutEntry`, עם מפתחות לפי `provider:connectionId:model`, ונעילות בהיקף מדויק לפי
@@ -452,12 +493,11 @@ Code מתייחסים אל `403` כשגיאה קבועה ומפסיקים את �
 
 **יישום:**
 
-- רישום + matcher: `open-sse/config/upstreamStatusRestatement.ts` — רשימת כללים לכל ספק (`{id, fromStatuses, toStatus, textMarkers, excludeMarkers, defaultRetryAfterMs}`), עם התאמה באמצעות `applyStatusRestatement()`.
+- Registry + matcher: `open-sse/config/upstreamStatusRestatement.ts` — רשימת כללים לכל ספק (`{id, fromStatuses, toStatus, textMarkers, excludeMarkers, defaultRetryAfterMs}`), מותאמת באמצעות `applyStatusRestatement()`.
 - נקודת הקריאה: בלוק `providerFailure:` בתוך `open-sse/handlers/chatCore.ts`
   (סביב שורה 3654), מיד לאחר ש-`parseUpstreamError()` מנתח תשובת upstream עם סטטוס HTTP של שגיאה (`!providerResponse.ok`), ולפני שרץ סיווג כלשהו, כך שכל צרכן downstream יראה את הסטטוס המתוקן. שגיאות המוטמעות בתוך זרם SSE של `200` עוברות במסלול נפרד ומאוחר יותר של ניתוח הזרם, והן **אינן** מכוסות על ידי ה-hook הזה כיום — מגבלה ידועה שעדיין אינה נדרשת עבור ה-misstatus של agentrouter (שמופיע כסטטוס HTTP של שגיאה).
 - זכאות לניסיון חוזר: `429` נמצא ב-`RETRY_AFTER_ELIGIBLE_STATUSES`
   (`open-sse/services/combo/unavailableRetryGate.ts`), ולכן שגיאה שנוסח הסטטוס שלה מחדש נושאת חלון ניסיון חוזר אמיתי במקום להופיע כ-`403` מת.
-
 - ה-`60s` הסינתטי של `defaultRetryAfterMs` (`upstreamStatusRestatement.ts`)
   הוא רק מה שהתשובה שנוסחה מחדש מציגה ל**לקוח**; הוא אינו משך הצינון/הנעילה הפנימי של החיבור עצמו — משך זה נקבע בנפרד על ידי המנגנון שמטפל בפועל בשגיאה שנוסחה מחדש (ה-backoff ההדרגתי של Connection Cooldown, סעיף 2, עם בסיס של `3s` עבור ספקי API-key; או Model Lockout, סעיף 3, עבור ספקים עם מכסה לכל מודל כמו agentrouter). הנתב יכול להפוך לזכאי לניסיון חוזר פנימי מוקדם יותר מחלון ה-60s שהוא מפרסם ללקוח — זו מרווחת ביטחון מכוונת, לא באג.
 
@@ -476,40 +516,8 @@ _לפני_ ההחזרה המוקדמת הגנרית של קטגוריית ה-api
 `checkFallbackError` חושף את ה-scope של הכלל התואם דרך `fallbackResult.ruleScope`; הפונקציה `isAgentrouterConnectionQuotaScope()`
 (`src/sse/services/auth.ts`) היא השומר המשותף שמאשר כי `ruleScope` אכן בטוח לכיבוד כאות כלל-חיבורי, המתאושש מעצמו (scope `"connection"`, הסיבה `quota_exhausted`, לעולם לא `permanent`, ולעולם לא `creditsExhausted` — הגנה מפני צימוד עתידי של scope `"connection"` עם מצב חשבון קבוע). שני צרכנים קוראים לה:
 
-- **התמדה** (`markAccountUnavailable()`, `src/sse/services/auth.ts`):
-  במקום לעבור לענף הנעילה **לפי-מודל** של ספק passthrough
-  (agentrouter הוא `passthroughModels: true` → `hasPerModelQuota()`
-  מחזירה `true`), מוחל **צינון זמני של החיבור** —
-  `testStatus: "unavailable"` + `rateLimitedUntil`, ולעולם לא סטטוס סופי
-  (`credits_exhausted`/`banned`/`expired`) — כך שהחיבור מתאושש מעצמו
-  לאחר שהצינון פג, במקום לדרוש איפוס ידני של פרטי האימות.
-  עבור חיבורים עם `disableCooling: true` (#2997) הצינון מדולג: החרגה זו
-  עוברת במקום זאת לנעילה לפי-מודל (פשרה מתועדת —
-  ראו את הערת הקוד מעל הענף).
-- **ניתוב צירופים באותה בקשה** (`applyComboTargetExhaustion()`,
-  `open-sse/services/combo/targetExhaustion.ts`): אותו שומר מסמן את
-  החיבור בקבוצת `exhaustedConnections` שבזיכרון, שהמפתח שלה הוא
-  `${provider}:${connectionId}`. פעולה זו מדלגת רק על יעד שנותר באותה
-  בקשה, אשר _הוא עצמו כבר מכיל את אותו `connectionId` בדיוק_ באובייקט
-  היעד שלו (`getExhaustedTargetSkipReason()`,
-  `open-sse/services/combo/comboPredicates.ts`, באמצעות `if (provider &&
-connectionId)` לפני החיפוש ב-`exhaustedConnections`) — צירוף רגיל של רשימת
-  מודלים, שבו יעדי האחים אינם מכילים `connectionId` מוצמד משל עצמם והוא
-  נפתר רק בעת כל dispatch מתוך הכותרת
-  `X-OmniRoute-Selected-Connection-Id` של התגובה, לעולם אינו מגיע להתאמת
-  מפתח זו. במקרה הנפוץ הזה, ההגנה בפועל מפני שימוש חוזר בחשבון שזה עתה
-  מוצה על ידי רגל שנותרה אינה הקבוצה הזו — אלא שכבת ההתמדה שלעיל
-  (`rateLimitedUntil` של החיבור נמצא כעת בעתיד), בשילוב עם אותו שומר
-  שמדכא את `transientRateLimitedProviders` עבור הכשל (ראו "תכנון
-  דו-שלבי" ואת הערת הקוד בענף
-  `isAgentrouterConnectionQuotaScope` ב-`targetExhaustion.ts`): מכיוון
-  שהקבוצה נותרת ללא סימון, האישור הכפוי של
-  `allowRateLimitedConnection` ב-`combo.ts`
-  (`open-sse/services/combo.ts:1005-1013`, `:2734-2738`) אינו מופעל עבור
-  הרגליים שנותרו של הספק, ולכן מסנן `rateLimitedUntil` של בחירת פרטי
-  האימות (`src/sse/services/auth.ts:1238`) נאכף כרגיל, ורגל שנותרה תבחר
-  חיבור agentrouter אחר שעדיין כשיר, או תיכשל ללא פרטי אימות זמינים —
-  היא אינה מכריחה את דרכה חזרה אל החיבור שענף זה הכניס לצינון.
+- **הַתמָדָה** (`markAccountUnavailable()`, `src/sse/services/auth.ts`): במקום ליפול לספק המעבר** לכל דגם** ענף lockout (agentrouter הוא `passthroughModels: true` → `hasPerModelQuota()` מחזיר `true`), הוא חל על א** התקררות זמנית של החיבור** — `testStatus: "unavailable"` + `rateLimitedUntil`, אף פעם לא סטטוס מסוף (`credits_exhausted`/`banned`/`expired`) — כך שהחיבור מתאושש מעצמו ברגע שהקירור יפוג במקום לדרוש איפוס אישור ידני. דילג על חיבורים עם `disableCooling: true` (#2997): ביטול הסכמה מדלג גם על הנעילה לכל דגם, כך שהחיבור נשאר ניתן לניתוב (ראה "ביטול הסכמה לקירור לכל חיבור" להלן).
+- **ניתוב משולב של בקשה זהה** (`applyComboTargetExhaustion()`, `open-sse/services/combo/targetExhaustion.ts`): אותו שומר מסמן את החיבור לתוך ערכת `exhaustedConnections` בזיכרון, keyed `${provider}:${connectionId}`. זה מדלג רק על יעד SAME-REQUEST שנותר ש_עצמו כבר נושא את `connectionId` המדויק הזה על אובייקט היעד שלו (`getExhaustedTargetSkipReason()`, `open-sse/services/combo/comboPredicates.ts`, `if (provider && connectionId)` לפני בדיקת `exhaustedConnections` ) — שילוב רגיל של רשימת מודלים, שבה מטרות אחים לא נושאות `connectionId` מוצמד משלהן ואחת נפתרת רק התגובה לכל נגיעה בראש, אף פעם לא תואם את המפתח של `X-OmniRoute-Selected-Connection-Id`. עבור אותו מקרה שכיח, ההגנה האמיתית מפני רגל שנותרה שמשתמשת מחדש בחשבון שזה עתה מוצה היא NOT this Set — זה שכבת ההתמדה שלמעלה (ה- `rateLimitedUntil` של החיבור נמצא כעת בעתיד) בשילוב עם אותו שומר שמדכא `transientRateLimitedProviders` עבור הכשל (ראה "עיצוב דו-שלבי" והערת הקוד על ענף `isAgentrouterConnectionQuotaScope` ב- `targetExhaustion.ts` לא מסומן ב- `combo.ts`'s בכוח ' `allowRateLimitedConnection` '):`open-sse/services/combo.ts:1005-1013`, `:2734-2738`) האם NOT נכנס לרגליים הנותרות של הספק, כך שהפילטר `rateLimitedUntil` של בחירת אישורים (`src/sse/services/auth.ts:1238`) מכובד כרגיל וחלק שנותרה בוחר חיבור אחר, עדיין כשיר לנתב סוכן או נכשל ללא אישורים זמינים — הוא לא מכריח את דרכו חזרה אל החיבור הזה רק התקרר.
 
 ### תכנון דו-שלבי: ניסוח מחדש של הסטטוס, ולאחר מכן סיווג
 
@@ -632,68 +640,20 @@ connectionId)` לפני החיפוש ב-`exhaustedConnections`) — צירוף �
 
 אין צורך בשינויים ב־`chatCore.ts`, ב־`classifyError` או ב־combo.
 
-#### נעילה לפי דלי יציאה (#10880)
+#### מנעול עם דלי יציאה (#10880)
 
-ספקים הנמצאים ב־`EGRESS_BUCKETED_LOCK_PROVIDERS` (משפחת opencode) מטופלים
-כספקים במעלה הזרם המקובצים לפי IP (שכבת החינם של opencode מקובצת לפי IP,
-ולא לפי חשבון — ראו #9611): סטטוס 429 שסווג כ־`quota_exhausted`
-**או** כ־`rate_limit_exceeded` גורם לזמן השהיה עבור כל חיבורי המשפחה
-המורשים שה־IP האחרון הידוע של היציאה שלהם תואם לזה של החיבור שנכשל, לפני
-שהסבב יכול לנסות אותם
-— ובכך נמנעות קריאות N-1 למעלה הזרם שנכשלו בוודאות (באותה תבנית כמו
-#10460/#10525). `rate_limit_exceeded` נכלל בכוונה: בנתיב
-`markAccountUnavailable` הכללים הייחודיים ל־opencode לעולם אינם תואמים
-(לא מועברים כותרות/גוף ל־`checkFallbackError`, ו־opencode אינו נמצא ב־
-`FULL_TEXT_RULE_PROVIDERS`), ולכן 429 שגופו מכיל את טקסט מכסת המינוי
-("monthly usage limit reached") מסווג כ־`quota_exhausted` על ידי חלופת
-טקסט המכסה (`buildSubscriptionQuotaFallback`, `accountFallback.ts`;
-זמן השהיה של שעה) לפני שכלל `status_429` נבדק — בעוד ש־429 ללא טקסט מכסה
-(הגבלת קצב פשוטה) מסווג דרך כלל `status_429` כ־`rate_limit_exceeded`
-ועדיין גורם לזמן השהיה עבור משפחת ה־IP. עבור ספק שנמצא ברשימת ההיתרים,
-הגבלת קצב לפי IP היא אותו אות כמו מכסה שאזלה. מגבלות כנות:
+ספקים ב- `EGRESS_BUCKETED_LOCK_PROVIDERS` (משפחת ה-opencode) מטופלים כ-IP-bucketed upstream (הדרג החופשי של opencode הוא ב-IP-bucketed, לא ב-bucketed — ראה #9611): a status-429 מסווג `quota_exhausted`** אוֹ** `rate_limit_exceeded` מקרר כל חיבור משפחה ברשימת ההיתרים שהיציאה הידועה האחרונה שלו IP תואמת את החיבור הכושל, לפני שהסיבוב יכול לנסות אותם — הימנעות משיחות זרם מובטחות N-1 (אותה צורה כמו #10460/#10525). `rate_limit_exceeded` נכלל בכוונה: בנתיב `markAccountUnavailable` הכללים הספציפיים ל-opencode לעולם אינם תואמים (אין headers/body מוסר ל- `checkFallbackError`, opencode לא ב- `FULL_TEXT_RULE_PROVIDERS`), כך ש-429 שגופו נושא את הטקסט של מכסת המנוי ("מגבלת השימוש החודשית הגיעה") מסווג `quota_exhausted` לפי ה-quota-text fallback (`buildSubscriptionQuotaFallback`) שלפני ה- `accountFallback.ts`; — בעוד 429 ללא מכסה (הגבלת שיעור `status_429` ) מסווג באמצעות כלל `status_429` כ- `rate_limit_exceeded` ועדיין מצנן את משפחת IP. עבור ספק ברשימת ההיתרים מגבלת תעריף ב-IP היא אותו אות למכסה שמוצתה. גבולות כנים:
 
-- **מאמץ מיטבי**: הנעילה פותרת את `egress_ip` האחרון הידוע של החיבור
-  מתוך `proxy_logs` (חלון של 24 שעות, באופן סינכרוני, ללא מטמון). מטמון קר
-  (כתובת ה־IP היוצאת מעולם לא נבדקה) או היעדר שורה → החיבור שנכשל עדיין
-  מקורר על ידי הענף (ומתועד כמו היום), ורק שאין נעילה של אח מקביל.
-- **לעולם לא סופני**: תקופת הצינון היא חלון מכסה מתחדש
-  (`testStatus: "unavailable"`); מצב קבוע לעולם אינו נגזר מאות ברמת IP.
-  חיבורים עם `disableCooling` מדלגים לחלוטין על הענף.
-- **רמת הפירוט של הנעילה משתנה עבור המשפחה שברשימת ההיתרים**: זהו שינוי
-  היקף, ולא רק אופטימיזציה של אח מקביל. opencode הוא ספק
-  `passthroughModels`, ולכן לפני הענף הזה שגיאת 429 יצרה נעילה לפי MODEL;
-  כעת היא יוצרת תקופת צינון לחיבור — כולל עבור מפעיל שמריץ חיבור יחיד
-  ללא אח מקביל כלל. זו רמת הפירוט שטבלת הכללים של opencode כבר מצהירה
-  כנכונה (`scope: "connection"`,
-  `providerErrorRules.ts`), אך עד כה היא מעולם לא כובדה משום ש־opencode
-  אינו נמצא ב־`HONORS_RULE_LOCK_SCOPE_PROVIDERS`. הענף כותב בעצמו את תקופת
-  הצינון של החיבור שנכשל ואת `backoffLevel`, תוך חיקוי הענף של
-  agentrouter ברמת החיבור, ואז חוזר — החסימה לפי מודל והנתיב הגנרי שמתחת
-  לעולם אינם מגיעים לביצוע.
-- **Combo כלול**: כמו בענף של agentrouter, ההיקף מתעלם במכוון מההנמכה
-  של `persistUnavailableState`/`isCombo` שמבצע קורא Combo עבור 429. נעילה
-  לפי מודל אינה צורה חלשה יותר של היקף זה, אלא היחידה השגויה: היא אינה
-  אומרת דבר על ה־IP שמיצה את המכסה, ולכן הסבב של Combo ימשיך לבזבז קריאה
-  אחת שבוודאות תיכשל עבור כל אח מקביל.
-- **בטיחות אחים מקבילים**: אח מקביל שכבר נמצא במצב סופי
-  (banned/credits_exhausted) או שכבר נמצא בתקופת צינון ארוכה יותר לעולם
-  אינו נדרס.
-- **רשימת היתרים בלעדית**: הרחבת `EGRESS_BUCKETED_LOCK_PROVIDERS` היא
-  החלטה מפורשת של הבעלים; אין חיבור גנרי (תבנית #10334/#10419). שאילתת
-  האחים המקבילים מקשרת לאותה רשימת היתרים במקום לחזור עליה כליטרל של SQL,
-  כך שהרחבתה נשארת שינוי של שורה אחת.
-- **סבב כתובות IP יוצאות, בשני הכיוונים**: חלון החיפוש (24 שעות) רחב
-  בהרבה מ־TTL של מטמון כתובת ה־IP היוצאת (5 דקות), ולכן "ה־IP האחרון
-  הידוע" הוא היסטוריה, לא המצב הנוכחי. אם ה־proxy של חיבור הסתובב בתוך
-  החלון, הנעילה עשויה **להחמיץ** IP משותף באמת (ה־IP שתועד הוא החדש,
-  שטרם מיצה את המכסה) — ובאופן סימטרי היא עשויה **לקרר אח מקביל שמאז
-  הסתובב הרחק** מה־IP שמיצה את המכסה. המקרה השני עולה לאח המקביל תקופת
-  צינון אחת; שני המקרים הם מגבלות מאמץ מיטבי מקובלות של חיפוש המבוסס על
-  היסטוריה.
-- **עלות**: שתי סריקות מוגבלות של `proxy_logs` (מסוננות לפי חלון באמצעות
-  `idx_pl_timestamp`), רק בתדירות של 429. אין אינדקס חדש (מיגרציה 134
-  YAGNI). נמדד על עותק DB של תעבורה אמיתית בגודל בינוני; מופע בעל קצב
-  עיבוד גבוה מחזיק באופן יחסי יותר שורות באותו חלון.
+- **המאמץ הטוב ביותר** : המנעול פותר את `egress_ip` האחרון הידוע של החיבור מ- `proxy_logs` (חלון 24 שעות, סינכרוני, ללא מטמון). מטמון קר (יציאה IP לא נחקרה) או ללא שורה → החיבור הכושל עדיין מקורר על ידי הסניף (מתועד כמו היום), רק שאף אח לא ננעל.
+- **אף פעם לא טרמינלית** : הקירור הוא חלון מכסה מתחדש (`testStatus: "unavailable"`); מצב קבוע לעולם אינו נגזר מאות ברמת IP. חיבורי `disableCooling` מדלגים על הסניף לחלוטין.
+- **נעל שינויים בפירוט עבור המשפחה הרשומה** : זהו שינוי היקף, לא רק אופטימיזציה של אחים. opencode הוא ספק `passthroughModels`, אז לפני הסניף הזה 429 יצר נעילה לפי דגם; כעת הוא מייצר חיבור ל- — לציפוי כולל עבור מפעיל המריץ חיבור בודד ללא אח בכלל. זוהי הפירוט שטבלת חוקי ה-opencode כבר מצהירה כנכונה (`scope: "connection"`, `providerErrorRules.ts`), שמעולם לא כובדה עד כה כי opencode לא נמצא ב- `HONORS_RULE_LOCK_SCOPE_PROVIDERS`. הענף כותב את ה-cilldown + `backoffLevel` של החיבור הכושל בעצמו, תוך שיקוף של ענף ה-agentrouter בהיקף החיבור, ומחזיר — את הבלוק לכל דגם ואת הנתיב הגנרי למטה לעולם לא מגיעים.
+- **קומבו כלול** : כמו ענף ה-agentrouter, ה-scope מתעלם בכוונה מהשדרוג לאחור של `persistUnavailableState`/`isCombo` שמתקשר משולב חל על 429. נעילה לכל דגם היא לא צורה חלשה יותר של ההיקף הזה, היא היחידה הלא נכונה: היא לא אומרת כלום על ה- IP המותש, כך שהסיבוב המשולב ימשיך לשרוף שיחה אחת לכל אחים.
+- **בטיחות אחים** : אח שכבר מסוף (banned/credits_exhausted) או שכבר נמצא בהתקררות ארוכה יותר לעולם לא מוחלף.
+- **רשימת היתרים בלעדית** : הרחבת `EGRESS_BUCKETED_LOCK_PROVIDERS` היא החלטת בעלים מפורשת; ללא חיווט גנרי (דפוס #10334/#10419). שאילתת האחים מחייבת את אותו רשימת ההיתרים במקום לחזור עליו כ- SQL מילולי, כך שהרחבתו נשארת בשינוי של שורה אחת.
+- **סיבוב IP יציאה, שני הכיוונים** : חלון הבדיקה (24 שעות) רחב בהרבה ממטמון היציאה-IP TTL (5 דקות), כך ש" IP האחרון הידוע" הוא היסטוריה, לא מצב נוכחי. אם פרוקסי של חיבור הסתובב בתוך החלון, הנעילה עשויה** לְהַחמִיץ** IP משותף באמת (ה- IP המוקלט הוא החדש, הלא מותש) — ובאופן סימטרי הוא עשוי** מגניב אח שמאז הסתובב** מהזקג IP. המקרה השני עולה לאותו אח חלון קירור אחד; שניהם מגבלות מאמץ מקובלות של חיפוש מבוסס היסטוריה.
+- **עֲלוּת** : שתי סריקות מוגבלות של `proxy_logs` (מסוננת חלון באמצעות `idx_pl_timestamp`), רק בתדר 429. אין אינדקס חדש (הגירה 134 YAGNI). נמדד על עותק DB עם תעבורה אמיתית בגודל בינוני; מופע בעל תפוקה גבוהה מחזיק באופן יחסי יותר שורות באותו חלון.
+
+---
 
 ## תכונות חוסן אחרות
 
@@ -701,7 +661,7 @@ connectionId)` לפני החיפוש ב-`exhaustedConnections`) — צירוף �
 - **ניתוב מודע לאיפוס** (v3.8.0) — נותן עדיפות לחיבורים לפי זמן איפוס המכסה.
 - **השפלה במצב רקע** תגובות — API `background: true` הושפלו לסנכרון עם אזהרה.
 - **זיהוי מגבלת כלים דינמי** — נסוג מספקים כאשר מגבלות ספירת הכלים פוגעות.
-- **חזרה לשעת חירום** — נשלט על ידי `OMNIROUTE_EMERGENCY_FALLBACK`; מפעילים יכולים לעקוף אותו מדף דגמי התכונות ללא הפעלה מחדש.
+- **חזרה לשעת חירום** — נשלט על ידי `OMNIROUTE_EMERGENCY_FALLBACK`; מפעילים יכולים לעקוף אותו מדף דגמי תכונות ללא הפעלה מחדש. יעדים משולבים ובדיקות אוטומטיות (בדיקת החשבון בלוח המחוונים, הבדיקה המשולבת בשידור חי, הערכות) אף פעם לא לוקחים את זה, ולכן בדיקה מדווחת על השגיאה של החשבון הנבדק עצמו.
 
 ---
 
@@ -709,7 +669,10 @@ connectionId)` לפני החיפוש ב-`exhaustedConnections`) — צירוף �
 
 מפסק החשמל של הספק, התקררות החיבור ונעילת הדגם פועלים כולם בתוך השער. אם הלקוח לא יכול להגיע לשער, הוא מקבל שגיאת חיבור. OmniRoute לא יכול ליירט את הכישלון הזה. הלקוח מחליט אם לנסות שוב ואיזו הודעה להציג.
 
-OmniRoute לא מספקת כרגע נפילה בצד הלקוח ואינה מגדירה עבורה מדיניות. הגדר כל מסלול חלופי בלקוח או מול השער.
+OmniRoute נכשל במהירות ואינו שולח חילוף אוטומטי של צד הלקוח. שליחת בקשות ישירות לספק בזמן שהשער מושבת ידלג על תקציבים, מדיניות מפתח, מעקות בטיחות ויומני בקשות, ותחייב את חשבון הספק של המשתמש עצמו ללא הודעה מוקדמת. כדי להשתמש בלקוח ללא OmniRoute, החלף אותו במפורש:
+
+- `omniroute config disconnect claude` (או `codex`) מפנה את הלקוח אל הספק שלו. זה עובד כשהשער מופסק: הוא עורך רק את קובץ התצורה של הלקוח ומשתמש מחדש בגיבויים ב- `<DATA_DIR>/backups/<tool>/`.
+- `omniroute config reconnect claude` (או `codex`) מפנה את הלקוח בחזרה ל- OmniRoute עם ההגדרות שנשמרו בזמן שהוא היה מחובר.
 
 - `GET /api/health` בודק חיים ללא אימות.
 - `GET /api/health/ping` בודק מוכנות, כולל האם מסד הנתונים מגיב.
@@ -767,9 +730,9 @@ OmniRoute יש שלושה מנגנוני כשל זמני קשורים אך בר�
 **ברירות מחדל** (`open-sse/config/constants.ts` → `PROVIDER_PROFILES`, נצרך דרך `DEFAULT_RESILIENCE_SETTINGS.providerBreaker` `src/lib/resilience/settings.ts` → `getCircuitBreaker(provider, …)` `src/sse/handlers/chatHelpers.ts`). מפסק הספק כולו פועל על `circuitBreakerThreshold` / `circuitBreakerReset`:
 
 | פּרוֹפִיל | משפיל ב | נפתח ב (`circuitBreakerThreshold`) | איפוס (`circuitBreakerReset`) |
-| --------- | ------: | ---------------------------------: | ----------------------------: |
-| OAuth     |     `5` |                                `8` |                         `60s` |
-| API       |     `7` |                               `12` |                         `30s` |
+| ------ | ------: | ---------------------------------: | ----------------------------: |
+| OAuth  |     `5` |                                `8` |                         `60s` |
+| API    |     `7` |                               `12` |                         `30s` |
 
 פרופיל `local` (`2` failures / `15s`) קיים גם ב- `PROVIDER_PROFILES`, אבל הוא לא מחובר למפסק: `buildProviderProfile()` (`open-sse/services/accountFallback.ts`) מקבל רק `oauth` או `apikey`, ו- `getProviderCategory()` (`open-sse/config/providerRegistry.ts`) מחזיר אחד מהשניים הללו (ספקים לא רשומים מקבלים `apikey`).
 

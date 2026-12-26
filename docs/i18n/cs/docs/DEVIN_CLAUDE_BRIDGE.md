@@ -4,56 +4,27 @@
 
 ---
 
-`devin-cli-agentic` umožňuje skutečnému běhovému prostředí Claude Code používat místní
-koncový bod Anthropic Messages služby OmniRoute, zatímco oficiální Devin CLI poskytuje odpovědi
-modelu přes ACP stdio. Nemění stávající poskytovatele Anthropic, Claude OAuth, Claude Web ani
-`devin-cli`.
+`devin-cli-agentic` umožňuje skutečnému běhu kódu Claude používat místní koncový bod zpráv Anthropic OmniRoute, zatímco oficiální Devin CLI poskytuje odpovědi modelu přes ACP stdio. Nemění stávající poskytovatele Anthropic, Claude OAuth, Claude Web nebo `devin-cli`.
 
-Volání nástrojů prováděná klientem směrujte přes `devin-cli-agentic` (alias `dva`),
-poskytovatele s podporou nástrojů ve formátu Claude. Starší ACP vykonavatel `devin-cli`
-(`dv`) podporuje pouze text: spouští sumarizátor Devin bez nástrojů a nemůže vracet volání
-nástrojů. Jeho metadata modelu jsou odpovídajícím způsobem označena, takže se mu kombinované
-směrování vyžadující nástroje vyhne.
+V případě volání nástrojů vlastněných klientem směrujte přes `devin-cli-agentic` (také znám jako `dva`), poskytovatele s nástrojem Claude-format. Starší spouštěč `devin-cli` (`dv`) ACP je pouze textový: spouští Devin sumarizátor no-tools a nemůže vracet volání nástrojů. Metadata jeho modelu jsou odpovídajícím způsobem označena, takže kombinované směrování, které vyžaduje nástroj, se mu vyhne.
 
-> **Aktuální stav: připnuto na Claude Code `2.1.258`; offline a živé ověření bylo naposledy
-> zaznamenáno na verzi `2.1.220`.** Připnutí na `2.1.220` dokončilo tři izolované scénáře
-> prostřednictvím Devin CLI `3000.2.17` a modelu `swe-1-7-lightning`; tento závěrečný živý běh
-> prokázal klientem prováděné kroky `Read`, `Edit` a `Bash`, úspěšné výsledky `npm test`,
-> rozpoznání projektových příkazů a dovedností, směrování výhradně přes Devin a nulovou odchozí
-> komunikaci Claude. Připnutí bylo následně zvýšeno na `2.1.258` (generaci CLI, za kterou se
-> vydává identita Claude služby OmniRoute, a první řadu, která nativně obsahuje úroveň Fable
-> 5.1). U nového připnutí byla na připnutém základním obrazu ověřena instalační vrstva a
-> `claude --version` a úspěšně prochází jednotková sada testů mostu, `compose config` i
-> statický důkaz izolace — offline scénář s mocky a živá sada tří scénářů však dosud nebyly
-> spuštěny znovu. Než se na most s tímto připnutím spolehnete, spusťte je znovu (viz
-> „Aktualizace připnutých nástrojů“).
+> **Aktuální stav: připnuto Claude Kód `2.1.337` a Devin CLI `3000.16.16`; offline a živé ověření naposledy zaznamenané na `2.1.220`.** Kolík `2.1.220` dokončil tři izolované scénáře prostřednictvím Devin CLI `3000.2.17` a modelu `swe-1-7-lightning`; tento poslední živý běh prokázal obraty `Read`, `Edit` a `Bash` vlastněné klientem, úspěšné výsledky `npm test`, projektové příkazy a objevování dovedností, směrování pouze Devin a nulový výstup Claude. Piny byly poté zvýšeny na `2.1.258` a později na `2.1.337` pomocí Devin CLI `3000.16.16` a Node `26.15.1`. Dřívější lokální ověření na připojeném základním obrazu (linux/arm64) pokrývalo vrstvy instalace nástrojů, kontrolní součet archivu Devin, `claude --version` / `devin --version` a `compose config`; ověření na Node `26.15.1` stále čeká. Offline simulovaný scénář a živá sada tří scénářů nebyly od `2.1.220` znovu spuštěny. Spusťte je znovu (viz „Aktualizace připnutých nástrojů“), než se spolehnete na můstek s těmito kolíky.
 
 ## Architektura
 
 ```text
-Claude Code 2.1.258 (izolovaný linuxový kontejner bez oprávnění uživatele root)
+Claude Code 2.1.337 (isolated non-root Linux container)
   -> http://omniroute:20128/v1/messages
-  -> devin-cli-agentic (formát Claude, poskytovatel bez ověřování)
-  -> devin acp --agent-type summarizer (oficiální ACP stdio, bez nástrojů Devin)
-  -> účet Devin ve vyhrazeném svazku devin-auth
+  -> devin-cli-agentic (Claude-format, no-auth provider)
+  -> devin acp --agent-type summarizer (official ACP stdio, no Devin tools)
+  -> Devin account in the dedicated devin-auth volume
 ```
 
-Výchozí agent ACP oficiálního CLI může spouštět vlastní nástroje, proto ho tento most
-nepoužívá. Spouští pevně nastaveného agenta ACP `summarizer`, jehož oficiální režim CLI
-nemá žádné nástroje, a serializovaný požadavek Anthropic zarámuje jako trasování provádění.
-Pokud je potřeba další akce prováděná systémem Claude, odpověď musí obsahovat právě jednu
-obálku klientského nástroje. Každý ACP `tool_call` nebo `tool_call_update` je odmítnut dříve,
-než lze odpověď označit za úspěšnou.
+Výchozí ACP agent oficiálního CLI může spouštět své vlastní nástroje, takže jej tento most nepoužívá. Spustí pevného agenta `summarizer` ACP, jehož oficiální režim CLI nemá žádné nástroje, a vytvoří rámec serializovaného požadavku Anthropic jako trasování provedení. Když je potřeba další akce vlastněná Claudem, musí odpověď obsahovat přesně jednu obálku klientského nástroje. Jakékoli ACP `tool_call` nebo `tool_call_update` je odmítnuto, než může být odpověď nahlášena jako úspěšná.
 
-Serializátor v `open-sse/executors/devin-agentic/serializer.ts` zachovává `system`, `text`,
-`tool_use`, `tool_result`, `thinking`, `redacted_thinking`, `tool_choice` a nástroje dodané
-systémem Claude Code. Obrázky a neznámé bloky explicitně způsobí selhání. Velké výsledky
-nástrojů používají viditelnou značku zkrácení.
+Serializátor v `open-sse/executors/devin-agentic/serializer.ts` zachovává `system`, `text`, `tool_use`, `tool_result`, `thinking`, `redacted_thinking`, `tool_choice` a nástroje dodávané Claude Code. Obrázky a neznámé bloky explicitně selžou. Velké výsledky nástrojů používají viditelnou značku zkrácení.
 
-Parser přijímá jednu samostatnou obálku `<tool>{...}</tool>` v každém tahu modelu. Ověřuje
-název podle seznamu nástrojů v požadavku, validuje argumenty vůči JSON Schema daného nástroje,
-odmítá kombinaci popisného textu a akcí a povoluje jeden omezený pokus o opravu. Claude Code
-poté výsledný Anthropic `tool_use` spustí místně a odešle `tool_result` zpět přes OmniRoute.
+Analyzátor přijímá jednu samostatnou obálku `<tool>{...}</tool>` na kolo modelu. Zkontroluje název podle seznamu nástrojů požadavku, ověří argumenty proti schématu JSON daného nástroje, zamítne smíšené narrative/actions a povolí jednu omezenou opravu. Claude kód pak provede výsledný Anthropic `tool_use` lokálně a odešle `tool_result` zpět přes OmniRoute.
 
 ## Automatické směrování
 
@@ -191,19 +162,11 @@ Odeberte celé prostředí patřící tomuto bridge, včetně pojmenovaných sva
 ./scripts/devin-bridge/clean --all
 ```
 
-## Omezení
+## Limity
 
-- Bridge závisí na pevně nastavené roli `summarizer` bez nástrojů, protože Devin CLI `3000.2.17`
-  neposkytuje neutrálního agenta ACP bez nástrojů. Adaptér kompenzuje průběžné odpovědi
-  ve formě souhrnu, ale jedna omezená opravná akce může přesto explicitně selhat.
-- Živá volání ACP mohou vracet přechodné odpovědi `502`/`504`. Testovací nástroj mezi scénáři
-  vytváří rozestupy; při přetrvávajícím selhání se systém bezpečně uzavře a nikdy nevybere
-  jiného poskytovatele.
-- Kontext ACP se rekonstruuje z každého požadavku Anthropic; neexistuje žádná afinita
-  k procesu ani relaci.
-- Pro každou odpověď modelu je podporováno jedno volání nástroje; paralelní volání jsou
-  odmítnuta.
-- Obrázky nejsou explicitně podporovány. Funkce zpracování obrazu, výstup procesu uvažování,
-  řízení míry úsilí ani kontextové okno o velikosti 1M nejsou deklarovány.
-- SSE používá platné události životního cyklu Anthropic, ale je odesláno až po shromáždění
-  omezeného tahu ACP; části ACP nejsou předávány průběžně.
+- Most spoléhá na pevnou roli `summarizer` bez použití nástrojů, protože Devin CLI (zaškrtnuto na `3000.2.17`) nevystavuje neutrálního agenta ACP bez použití nástrojů. Adaptér kompenzuje mezilehlé odezvy ve tvaru souhrnu, ale jedna omezená oprava může stále explicitně selhat.
+- Živá volání ACP mohou vracet přechodné odpovědi `502`/`504`. Scénáře prostorů postrojů; trvalé selhání zůstane zavřené a nikdy nezvolí jiného poskytovatele.
+- kontext ACP je rekonstruován z každého požadavku Anthropic ; neexistuje žádná afinita process/session.
+- Pro každou odezvu modelu je podporováno jedno volání nástroje; paralelní hovory jsou odmítnuty.
+- Obrázky nejsou výslovně podporovány. Vize, výstup myšlení, ovládací prvky úsilí a kontextové okno 1M nejsou inzerovány.
+- SSE používá platné události životního cyklu Anthropic ale je vysílán poté, co je shromážděn ohraničený ACP turn; ACP bloky nejsou předávány přírůstkově.

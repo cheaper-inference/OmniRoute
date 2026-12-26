@@ -8,7 +8,7 @@
 
 OmniRoute razkriva razširljivo ogrodje spretnosti, ki jezikovnim modelom (in operaterjem) omogoča sestavljanje zmožnosti za večkratno uporabo — od branja datotečnega sistema in zahtev HTTP do izvajanja kode v peskovniku in kuriranih tržnih veščin.
 
-Veščina je delovna enota z različico, definirana s shemo. OmniRoute lahko v odhodne zahteve vnese veščine kot definicije orodij, prestreže klice orodij, ki se vrnejo iz modela, zažene ujemajoči se upravljalnik in vrne rezultat nazaj v model, da se lahko pogovor nadaljuje. Model nikoli ne vidi implementacije — samo vmesnik orodja.
+Veščina je delovna enota z različico, definirana s shemo. OmniRoute lahko v odhodne zahteve vnese veščine kot definicije orodij, prestreže klice orodij, ki se vračajo iz modela, zažene ujemajoči se upravljalnik in pri nepretočnih zahtevah z vklopljeno zanko orodja v lasti strežnika vrne rezultat nazaj v model, da se lahko pogovor nadaljuje (glejte [Pretakanje in zanka orodja v lasti strežnika](#streaming-and-the-server-owned-tool-loop) ). Model nikoli ne vidi implementacije — samo vmesnik orodja.
 
 ---
 
@@ -36,41 +36,42 @@ Za katalog Agent Skills, generator, orodja MCP in spretnost A2A glejte [docs/fra
 
 ## Koncepti
 
-### Viri veščin
+### Viri spretnosti
 
 V istem registru soobstajajo trije viri veščin:
 
-1. **Vgrajene veščine** (`src/lib/skills/builtins.ts`) — dobavljene z OmniRoute. Pokrivajo pogoste primere:
-   - `file_read`, `file_write` — izolirani delovni prostor za posamezen ključ API pod `<DATA_DIR>/skills/workspaces/<hashed-key>/`
+1. **Vgrajene veščine** (`src/lib/skills/builtins.ts`) — dostavljen z OmniRoute. Pokrijte običajne primere:
+   - `file_read`, `file_write` — delovni prostor peskovnika na ključ API pod `<DATA_DIR>/skills/workspaces/<hashed-key>/`
    - `http_request` — odhodni HTTP prek `safeOutboundFetch` z `guard: "public-only"`
-   - `web_search` — zamenljiv ponudnik iskanja s predpomnjenjem (`executeWebSearch`)
-   - `eval_code` — izvajanje `node` ali `python` v izoliranem okolju Docker
-   - `execute_command` — ukaz lupine v izoliranem okolju Docker
-   - `browser` — ogrodje, podprto s Playwrightom, privzeto onemogočeno (`builtin/browser.ts`)
-2. **SkillsMP** (tržnica OmniRoute) — pridobljene iz `https://skillsmp.com/api/v1/skills/search`. V nastavitvah zahtevajo `skillsmpApiKey`.
-3. **SkillsSH** (katalog skupnosti `skills.sh`) — pridobljene iz `https://skills.sh/api/search`. Preverjanje pristnosti ni potrebno; vsebina SKILL.md se pridobi neposredno iz neobdelanih datotek GitHub.
+   - `web_search` — vtični ponudnik iskanja s predpomnjenjem (`executeWebSearch`)
+   - `eval_code` — Izvedba `node` ali `python` v peskovniku Docker
+   - `execute_command` — Ukaz lupine v peskovniku Docker
+2. **SkillsMP** ( OmniRoute Marketplace) — pridobljen iz `https://skillsmp.com/api/v1/skills/search`. Zahteva `skillsmpApiKey` v nastavitvah.
+3. **SkillsSH** (katalog skupnosti `skills.sh` ) — pridobljeno iz `https://skills.sh/api/search`. Avtorizacija ni potrebna; vsebina SKILL.md, pridobljena iz GitHub raw.
 
-En sam »aktivni ponudnik« določa, iz katerega kataloga nadzorna plošča namešča veščine (`src/lib/skills/providerSettings.ts`). Preklopite ga v razdelku **Nastavitve → Pomnilnik in veščine**. Privzeto: `skillsmp`.
+En sam "aktivni ponudnik" nadzoruje, iz katerega kataloga se namesti nadzorna plošča (`src/lib/skills/providerSettings.ts`). Preklopite ga spodaj** Nastavitve → Spomin in spretnosti** . Privzeto: `skillsmp`.
 
-### Identiteta veščine
+### Identiteta spretnosti
 
-Veščine so v registru v pomnilniku (`src/lib/skills/registry.ts`) določene s ključem `name@version`. Različica mora biti v obliki semver (`^\d+\.\d+\.\d+$`). `resolveVersion()` razume omejitve `^`, `~`, `>`, `>=`, `<`, `<=`, `==` in omejitve natančnega ujemanja.
+Spretnosti vnese `name@version` v register v pomnilniku (`src/lib/skills/registry.ts`). Različica mora biti semver (`^\d+\.\d+\.\d+$`). `resolveVersion()` razume `^`, `~`, `>`, `>=`, `<`, `<=`, `==` in omejitve natančnega ujemanja.
 
-### Način veščine
+### Način spretnosti
 
-Vsaka veščina ima način izvajanja, ki določa, kdaj je vstavljena:
+Vsaka veščina ima način izvajanja, ki nadzoruje, kdaj je vbrizgana:
 
-| Način  | Vedenje                                                                                        |
-| ------ | ---------------------------------------------------------------------------------------------- |
-| `on`   | Vedno vstavljena kot definicija orodja                                                         |
-| `off`  | Nikoli vstavljena in nikoli izvedljiva                                                         |
-| `auto` | Ocenjena glede na vhodno zahtevo; vstavljena samo, če je ocena ≥ `AUTO_MIN_SCORE` (privzeto 3) |
+| Način  | Vedenje                                                                                           |
+| ------ | ------------------------------------------------------------------------------------------------- |
+| `on`   | Vedno vbrizgan kot definicija orodja                                                              |
+| `off`  | Nikoli vbrizgano, nikoli izvedljivo                                                               |
+| `auto` | Ocenjeno glede na dohodno zahtevo; vbrizgano samo, če je rezultat ≥ `AUTO_MIN_SCORE` (privzeto 3) |
 
-`auto` je privzeta nastavitev za veščine, nameščene iz tržnice. Kombinacija `enabled=true` in `mode="off"` pomeni »registrirana, vendar neaktivna« — preklop vrednosti `enabled` prek starega stolpca posodobi tudi `mode`, tako da starejše poti kode ostanejo usklajene (`src/app/api/skills/[id]/route.ts`).
+`auto` je privzeta za veščine, nameščene na trgu. `enabled=true` in `mode="off"` skupaj pomenita "registrirano, a neaktivno". — preklopi `enabled` prek podedovanega stolpca tudi udari `mode` tako da starejše kodne poti ostanejo dosledne (`src/app/api/skills/[id]/route.ts`).
 
-### Stanje (izvajanja)
+Spretnosti se vnesejo samo v zahteve, ki jih OmniRoute izvaja nepretočno, tako da zahteva z `"stream": true` običajno ne dobi nobene, ne glede na način. Glejte [Pretakanje in zanka orodja v lasti strežnika](#streaming-and-the-server-owned-tool-loop).
 
-Izvajanja veščin se spremljajo v tabeli `skill_executions` z naslednjimi stanji (`src/lib/skills/types.ts`):
+### Stanje (izvršitve)
+
+Izvedbam spretnosti se sledi v tabeli `skill_executions` z naslednjimi statusi (`src/lib/skills/types.ts`):
 
 ```ts
 enum SkillStatus {
@@ -84,44 +85,55 @@ enum SkillStatus {
 
 ### Predpomnilnik registra
 
-`SkillRegistry` je singleton s predpomnilnikom TTL dolžine 60 sekund (`registry.ts:14`). `loadFromDatabase()` je idempotentna funkcija, ki prek `pendingLoad` odstrani podvojene sočasne klice. Vsako pisanje (`register`/`unregister`/`unregisterById`) razveljavi predpomnilnik. Različice poiščite z `getSkillVersions(name)` in `resolveVersion(name, constraint)`.
+`SkillRegistry` je singleton s 60-sekundnim predpomnilnikom TTL (`registry.ts:14`). `loadFromDatabase()` je idempotenten in dedupira sočasne klice prek `pendingLoad`. Vsako pisanje (`register`/`unregister`/`unregisterById`) razveljavi predpomnilnik. Poiščite različice prek `getSkillVersions(name)` in `resolveVersion(name, constraint)`.
 
-### Vstavljanje glede na ponudnika
+### Injekcija, ki se zaveda ponudnika
 
-`injectSkills()` v `src/lib/skills/injection.ts` je vstopna točka, ki registrirane veščine pretvori v definicije orodij, specifične za ponudnika:
+`injectSkills()` v `src/lib/skills/injection.ts` je vstopna točka, ki spremeni registrirane veščine v definicije orodij, specifičnih za ponudnika:
 
 - **OpenAI** — `{ type: "function", function: { name, description, parameters } }`
 - **Anthropic** — `{ name, description, input_schema }`
 - **Google (Gemini)** — `{ name, description, parameters }`
 
-Ime orodja je kodirano kot `name@version`, da lahko obdelovalnik izbere pravo različico, ko ga model pokliče nazaj.
+Ime orodja je kodirano kot `name@version` tako da lahko upravljavec izbere pravo različico, ko jo model prikliče nazaj.
 
-### Točkovanje AUTO
+### AUTO točkovanje
 
-Ko je `mode="auto"`, se vsaka kandidatna veščina točkuje glede na kontekst zahteve (`scoreAutoSkill()` v `injection.ts`):
+Ko je `mode="auto"`, se vsaka spretnost kandidata točkuje glede na kontekst zahteve (`scoreAutoSkill()` in `injection.ts`):
 
-| Signal                                                  | Točke       |
-| ------------------------------------------------------- | ----------- |
-| Ime veščine se dobesedno pojavi v kontekstu             | +6          |
-| Vsak žeton imena se ujema z žetonom konteksta           | +2          |
-| Vsak podniz oznake se ujema s kontekstom                | +3          |
-| Vsak žeton opisa se ujema s kontekstom                  | +1          |
-| Razlog v ozadju se ujema z žetonom imena                | +2 na žeton |
-| Razlog v ozadju se ujema z oznako                       | +2 na žeton |
-| Namig ponudnika v oznakah se ujema s ponudnikom zahteve | +2 / −2     |
+| Signal                                                  | Točke        |
+| ------------------------------------------------------- | ------------ |
+| Ime spretnosti se v kontekstu pojavi dobesedno          | +6           |
+| Vsak imenski žeton se ujema s kontekstnim žetonom       | +2           |
+| Vsak podniz oznake se ujema s kontekstom                | +3           |
+| Vsak opisni žeton se ujema s kontekstom                 | +1           |
+| Razlog v ozadju se ujema z žetonom imena                | + 2 na žeton |
+| Razlog v ozadju se ujema z oznako                       | + 2 na žeton |
+| Namig ponudnika v oznakah se ujema s ponudnikom zahteve | +2 / −2      |
 
-Vključenih je največ `AUTO_MAX_SKILLS = 5` veščin z `score >= AUTO_MIN_SCORE = 3`. Izenačenja se razrešijo glede na `installCount` (padajoče), nato pa po abecednem vrstnem redu imen (`injection.ts:225-235`).
+Vrhunske spretnosti `AUTO_MAX_SKILLS = 5` z `score >= AUTO_MIN_SCORE = 3` so vbrizgane. Vezi prekine `installCount` (desc), nato abecedno ime (`injection.ts:225-235`).
 
-### Prestrezanje klicev orodij
+### Orodje za prestrezanje klicev
 
-Obdelovalnik klepeta po tem, ko nadrejena storitev vrne odziv s klicem orodja, prikliče `handleToolCallExecution()` v `src/lib/skills/interception.ts`:
+`handleToolCallExecution()` v `src/lib/skills/interception.ts` prikliče upravljalnik klepeta, potem ko navzgor vrne odgovor klica orodja:
 
-1. `extractToolCalls()` prebere oblike, specifične za ponudnika (OpenAI `tool_calls` / Responses `function_call`, Anthropic `tool_use`, Gemini `functionCalls`).
-2. Najprej se razrešijo vzdevki vgrajenih orodij (npr. `omniroute_web_search` → `web_search`). Vgrajeni obdelovalniki se izvedejo neposredno.
-3. Vse ostalo se usmeri prek `skillExecutor.execute(name@version, args, { apiKeyId, sessionId })`.
-4. Rezultati se vstavijo nazaj v odziv — kot elementi `tool_results`, `function_call_output` ali, kjer je ustrezno, kot bloki Anthropic `tool_result`.
+1. `extractToolCalls()` bere oblike, specifične za ponudnika (OpenAI `tool_calls` / odzivi `function_call`, Anthropic `tool_use`, Gemini `functionCalls`).
+2. Najprej se razrešijo vzdevki vgrajenih orodij (npr. `omniroute_web_search` → `web_search`). Vgrajeni upravljalniki delujejo v vrstici.
+3. Karkoli drugega poteka skozi `skillExecutor.execute(name@version, args, { apiKeyId, sessionId })`.
+4. Rezultati so združeni nazaj v odgovor: matrika `tool_results` na zaključkih klepeta, elementi `function_call_output` na odzivih API in navadni besedilni bloki pomočnika na Anthropic sporočilih, ker Anthropic sprejema bloke `tool_result` samo v uporabniških sporočilih. Izjema je `omniroute_web_search`, ki postane par `server_tool_use` + `web_search_tool_result`.
 
-Možnost `customSkillExecutionEnabled` v kontekstu izvajanja je mogoče nastaviti na `false`, da se dovoli samo prestrezanje vgrajenih orodij (uporabljajo jo poti zahtev, ki izrecno onemogočajo uporabniško določene obdelovalnike).
+`customSkillExecutionEnabled` v izvajalnem kontekstu lahko nastavite na `false`, da omogočite samo vgrajeno prestrezanje (uporabljajo ga poti zahtev, ki izrecno onemogočijo uporabniško definirane upravljalnike).
+
+### Pretakanje in zanka orodja v lasti strežnika
+
+Spretnosti in vgrajena pomnilniška orodja se vbrizgajo samo v zahteve, ki jih OmniRoute izvaja nepretočno (`open-sse/handlers/chatCore/memorySkillsInjection.ts`). OmniRoute prestreže klice orodij le na nepretočni poti, pretočni odjemalec pa sam zažene svoja orodja, tako da zahteva z `"stream": true` ne dobi nobenih vstavljenih orodij in ji nikoli ni predano orodje, ki ga ni prijavilo. Izjema je odjemalec API za pretočne odzive ali odjemalec Claude, preusmerjen na Cursor, ki prijavi orodje `web_search`, ki ga OmniRoute zamenja z lastnim nadomestnim: OmniRoute zažene to zahtevo brez pretakanja in ponovno predvaja končni odgovor kot SSE (`open-sse/handlers/chatCore.ts`), tako da sledi spodnjim pravilom za nepretakanje. Agent za pretakanje, ki potrebuje veščine ali spomin, jih lahko namesto tega pokliče prek MCP z orodji `omniroute_skills_*` (glejte [Orodja MCP](#mcp-tools) ) in z orodji `omniroute_memory_*`.
+
+Pri nepretočni zahtevi je, kaj se zgodi po tem, ko model pokliče vstavljeno spretnost, odvisno od zastavice funkcije `SERVER_OWNED_TOOL_LOOP_ENABLED` ( [FEATURE_FLAGS.md](../reference/FEATURE_FLAGS.md) ), ki je privzeto izklopljena:
+
+- **Označi izklopljeno (privzeto).** OmniRoute zažene veščino in odgovoru doda rezultat, kot je opisano v [Prestrezanje klica orodja](#tool-call-interception), vendar modela ne pokliče znova, zato model nikoli ne vidi rezultata. Pri dokončanju klepeta se odgovor še vedno konča s klicem orodja modela (`finish_reason: "tool_calls"`) in prenaša izhod v `tool_results`. Za nadaljevanje mora stranka sama poslati rezultat nazaj.
+- **Označi.** Za zaključke klepeta (`/v1/chat/completions`) in sporočila Anthropic (`/v1/messages`) OmniRoute pošlje rezultate spretnosti nazaj modelu in vrne naslednji odgovor modela (`src/lib/skills/serverOwnedToolLoop.ts`). Opravi največ 3 nadaljnje klice (`MAX_FOLLOW_UPS`) v 120-sekundnem proračunu (`LOOP_BUDGET_MS`). Zanka se zgodaj ustavi in odziv nosi do sedaj zbrane rezultate spretnosti, ko model pokliče tudi orodje, ki ga je prijavil odjemalec, ko rezultat orodja doseže svojo omejitev velikosti ali ko se izteče število nadaljnjih dejanj ali časovni proračun.
+
+Zanka teče samo za ta dva APIs. Nikoli se ne izvaja za zahteve za pretakanje ali za odzive API (`/v1/responses`), ne glede na to, kar piše zastavica (`open-sse/handlers/chatCore/serverOwnedToolLoopGate.ts`). Njegovo izvajanje pri zahtevah za pretakanje se spremlja v [#22478](https://github.com/cheaper-inference/OmniRoute/issues/22478).
 
 ---
 
@@ -183,12 +195,6 @@ Privzeto dovoljene slike: `alpine:3.20`, `node:22-alpine`, `python:3.12-alpine`.
 
 ---
 
-## Hibridni izvajalnik (predogled)
-
-`src/lib/skills/hybrid.ts` definira `HybridExecutor`, ki se pri vsakem klicu odloči med izvajanjem `direct` (znotraj procesa) in `sandbox`, s potjo ponovnega poskusa `autoUpgrade` ob napakah zaradi časovne omejitve ali pomanjkanja pomnilnika. Vgrajeni implementaciji `directExecutor` / `sandboxRunner` sta začasni (`executeDirect`, `executeInSandbox` vračata nadomestne objekte) — ta modul obravnavajte kot pogodbo v nastajanju. Dejansko izvajanje še vedno poteka prek `skillExecutor` + `SandboxRunner`.
-
----
-
 ## Shramba
 
 Shema je določena v dveh migracijah:
@@ -238,7 +244,7 @@ curl -X POST http://localhost:20128/api/skills/install \
   }'
 ```
 
-Niz `handlerCode` je a** iskanje imena obdelovalca** — ni izvršljiva koda. Izvajalec ga preslika prek `skillExecutor.registerHandler(name, fn)` (`executor.ts:25`). Namestitve Marketplace shranijo besedilo SKILL.md v to polje kot dokumentacijo in usmerjajo izvedbo prek klicev orodij, ki jih ustvari model. Poljubni vir, ki ga navede uporabnik, ni ovrednoten.
+Niz `handlerCode` je a** iskanje imena obdelovalca** — ni izvršljiva koda. Izvajalec ga preslika prek `skillExecutor.registerHandler(name, fn)` (`src/lib/skills/executor.ts`). Namesto tega namestitve Marketplace shranijo besedilo `SKILL.md` v to polje: ko model pokliče takšno orodje, OmniRoute vrne to besedilo kot rezultat orodja, do 32.000 znakov in z obvestilom, ko je bilo odrezano. Poljubni vir, ki ga zagotovi uporabnik, se ne ovrednoti in nobena koda s trga se ne izvede.
 
 ---
 
@@ -257,21 +263,15 @@ Za nastavitev prenosa in dodelitve obsegov glejte [MCP-SERVER.md](./MCP-SERVER.m
 
 ---
 
-## Integracija A2A
+## Dodajanje nove vgrajene spretnosti
 
-`src/lib/skills/a2a.ts` izvaža deskriptor veščine A2A `memory_aware_routing` in pomožno funkcijo `registerA2ASkill(registry)`. Veščine A2A po meri so v `src/lib/a2a/skills/`, zahteve zanje pa se usmerjajo prek `A2A_SKILL_HANDLERS` (`src/lib/a2a/taskExecution.ts`). Za celoten življenjski cikel opravila glejte [A2A-SERVER.md](./A2A-SERVER.md).
-
----
-
-## Dodajanje nove vgrajene veščine
-
-1. **Določite obravnavalnik** v `src/lib/skills/builtins.ts` (ali v sorodni datoteki pod `src/lib/skills/builtin/`). Podpis: `(input, { apiKeyId, sessionId }) => Promise<output>`.
-2. **Pot kode v peskovniku?** Pokličite `sandboxRunner.run(image, command, env, sandboxConfig({...}))`. Uporabite `normalizeImage()` za preverjanje glede na seznam dovoljenih elementov.
-3. **Pot datotečnega sistema?** Pred dostopom do diska jo vedno posredujte skozi `resolveWorkspacePath(input, context)`.
-4. **Omrežni klic?** Uporabite `safeOutboundFetch` z `guard: "public-only"`; glave prečistite s `sanitizeHeaders()`.
-5. **Registrirajte** veščino tako, da dodate vnos v `builtinSkills` (ali ob zagonu pokličete funkcijo v slogu `registerBrowserSkill(executor)`).
-6. **Povežite vzdevke vgrajenih orodij** (izbirno) v `BUILTIN_TOOL_ALIASES` (`interception.ts:23`), če nadrejeni model oddaja drugačno ime.
-7. **Teste** dodajte v `src/lib/skills/__tests__/` (Vitest).
+1. **Določite obdelovalca** v `src/lib/skills/builtins.ts`. Podpis: `(input, { apiKeyId, sessionId }) => Promise<output>`.
+2. **Pot kode v peskovniku?** Pokliči `sandboxRunner.run(image, command, env, sandboxConfig({...}))`. Uporabite `normalizeImage()` proti seznamu dovoljenih.
+3. **Pot datotečnega sistema?** Vedno pojdite skozi `resolveWorkspacePath(input, context)` preden se dotaknete diska.
+4. **Omrežni klic?** Uporabite `safeOutboundFetch` z `guard: "public-only"`; očistite glave prek `sanitizeHeaders()`.
+5. **Registrirajte se** z dodajanjem vnosa v `builtinSkills`.
+6. **Vzdevki vgrajenih orodij za žice** (neobvezno) v `BUILTIN_TOOL_ALIASES` (`interception.ts:23`), če model navzgor oddaja drugo ime.
+7. **Testi** v `src/lib/skills/__tests__/` (Vitest).
 
 ---
 
@@ -297,93 +297,89 @@ Za nastavitev prenosa in dodelitve obsegov glejte [MCP-SERVER.md](./MCP-SERVER.m
 
 ---
 
-## Življenjski cikel izvajanja (v3.8.16+)
+## Execution Lifecycle (v3.8.16+)
 
-`SkillExecutor` (`src/lib/skills/executor.ts`) je **singleton**, ki upravlja vsak priklic veščine. Razumevanje njegovega življenjskega cikla je ključnega pomena za odpravljanje napak pri časovnih omejitvah, ponovnih poskusih in stanju izvajanja.
+`SkillExecutor` (`src/lib/skills/executor.ts`) je a** samec** that manages every skill invocation. Razumevanje njegovega življenjskega cikla je ključnega pomena za odpravljanje napak pri časovnih omejitvah, ponovnih poskusih in stanju izvajanja.
 
 ### 5-stopenjski življenjski cikel
 
 ```
-   execute() je poklican
+   execute() called
         │
         ▼
   ┌─────────────┐
-  │  PENDING    │  ← v čakalni vrsti, še ni zagnano (vrstica v DB je ustvarjena)
+  │  PENDING    │  ← queued, not yet started (DB row created)
   └──────┬──────┘
-         │ zagon upravljalnika
+         │ start handler
          ▼
   ┌─────────────┐
-  │  RUNNING    │  ← upravljalnik je priklican s časovno omejitvijo
+  │  RUNNING    │  ← handler invoked with timeout
   └──────┬──────┘
          │
     ┌────┴────┬──────────┬──────────┐
     │         │          │          │
     ▼         ▼          ▼          ▼
-  SUCCESS   ERROR     TIMEOUT   (ni druge poti — nadrejeni proces ga je končal)
+  SUCCESS   ERROR     TIMEOUT   (no other path — killed by parent)
     │         │          │
     └────┬────┴──────────┘
          │
          ▼
-   Vrstica v DB je posodobljena s stanjem, izhodom in durationMs
+   DB row updated with status, output, durationMs
 ```
 
 ### Privzeta konfiguracija
 
-| Nastavitev   | Privzeto       | Nastavljivo prek                     |
-| ------------ | -------------- | ------------------------------------ |
-| `timeout`    | `30000` (30 s) | `skillExecutor.setTimeout(ms)`       |
-| `maxRetries` | `3`            | `skillExecutor.setMaxRetries(count)` |
+| Nastavitev | Privzeto      | Nastavljivo prek               |
+| ---------- | ------------- | ------------------------------ |
+| `timeout`  | `30000` (30s) | `skillExecutor.setTimeout(ms)` |
 
-> **Pomembno**: Izvajalnik je singleton — klic `setTimeout()` globalno vpliva na vse nadaljnje priklice. Časovne omejitve za posamezne veščine trenutno niso podprte; če potrebujete različne časovne omejitve za posamezne veščine, zaženite ločene procese ali razvejite izvajalnik.
+> **Pomembno** : Izvajalec je enojni — ki kliče `setTimeout()` vpliva na vse nadaljnje klice globalno. Per-skill timeouts are not currently supported; če potrebujete različne časovne omejitve na veščino, predložite ločene procese ali razcepite izvajalca.
 
-### Vrednosti stanja
+### Statusne vrednosti
 
-Iz `src/lib/skills/types.ts`:
+Od `src/lib/skills/types.ts`:
 
 ```ts
 enum SkillStatus {
-  PENDING = "pending", // V čakalni vrsti, še ni zagnano
-  RUNNING = "running", // Upravljalnik je priklican
-  SUCCESS = "success", // Upravljalnik je vrnil veljaven izhod
-  ERROR = "error", // Upravljalnik je sprožil izjemo
-  TIMEOUT = "timeout", // Časovna omejitev izvajalnika je bila presežena
+  PENDING = "pending", // Queued, not yet started
+  RUNNING = "running", // Handler invoked
+  SUCCESS = "success", // Handler returned valid output
+  ERROR = "error", // Handler threw an exception
+  TIMEOUT = "timeout", // Exceeded the executor's timeout
 }
 ```
 
-> **Opomba**: Stanje `TIMEOUT` je opredeljeno v enumeraciji, vendar ga trenutna implementacija izvajalnika **dejansko ne zapiše v DB** — časovne omejitve se prikažejo kot `ERROR` s sporočilom `"Skill execution timed out"`. Enumeracija stanja je rezervirana za prihodnjo uporabo.
+> **Opomba** : The `TIMEOUT` status is defined in the enum but is** not actually written to the DB** s strani trenutne izvedbe izvajalca — časovne omejitve se pojavijo kot `ERROR` s sporočilom `"Skill execution timed out"`. The status enum is reserved for future use.
 
-### Pregledovanje izvajanj
+### Pregledovanje izvršb
 
 ```ts
 import { skillExecutor } from "omniroute/skills/executor";
 
-// Pridobi določeno izvajanje po ID-ju
+// Get a specific execution by ID
 const exec = skillExecutor.getExecution("exec-uuid-123");
 if (exec) {
-  console.log(`${exec.skillName}: ${exec.status} v ${exec.durationMs}ms`);
+  console.log(`${exec.skillName}: ${exec.status} in ${exec.durationMs}ms`);
 }
 
-// Prikaži nedavna izvajanja za ključ API
+// List recent executions for an API key
 const recent = skillExecutor.listExecutions("api-key-id", 50, 0);
 for (const e of recent) {
   console.log(`${e.skillName} → ${e.status} (${e.durationMs}ms)`);
 }
 
-// Preštej vsa izvajanja
+// Count total executions
 const total = skillExecutor.countExecutions("api-key-id");
 ```
 
-### Vedenje pri ponovnih poskusih
+### Poskusi znova
 
-Nastavitev `maxRetries` se shrani, vendar je metoda `execute()` izvajalnika **trenutno ne uporablja** — izvede samo en poskus. Vrednost `maxRetries` je na voljo za prihodnjo implementacijo in za kavlje, ki jo želijo prebrati.
+The executor does not retry. Its `execute()` method makes a single attempt. `maxRetries` je še vedno polje konfiguracije spretnosti (`SkillConfigSchema` v `src/lib/skills/schemas.ts`, privzeto `3`), vendar ga izvajalec ne prebere.
 
-Za zdaj je treba ponovne poskuse implementirati znotraj samega upravljalnika veščine. Vgrajene
-veščine so registrirane pri izvajalniku (npr. `registerBuiltinSkills(executor)`
-/ `registerBrowserSkill(executor)` v `src/lib/skills/builtin/`); katerikoli upravljalnik
-registrirate, lahko vsebuje lastno zanko ponovnih poskusov:
+Zaenkrat morajo biti ponovni poskusi implementirani znotraj samega upravljalnika spretnosti. Vgrajene veščine so registrirane proti izvajalcu (npr. `registerBuiltinSkills(executor)`); kateri koli upravljalnik, ki ga registrirate, lahko zavije lastno poskusno zanko:
 
 ```ts
-// znotraj upravljalnika veščine
+// inside a skill handler
 async function handler(input, ctx) {
   const maxRetries = 3;
   let lastError: Error | null = null;
@@ -441,38 +437,23 @@ obstaja, prav tako se točkovanje ne izvaja v `registry.ts`.
 
 ---
 
-## Katalog vgrajenih spretnosti
+## Vgrajen katalog spretnosti
 
-OmniRoute vključuje skrbno izbran nabor vgrajenih spretnosti v `src/lib/skills/builtin/`. Najpogostejše so:
-
-### Spretnost avtomatizacije brskalnika
-
-Spretnost brskalnika (`src/lib/skills/builtin/browser.ts`) zagotavlja avtomatizacijo brezglavega brskalnika prek Playwright/Puppeteer. **Je implementirana, vendar ni vključena v privzeti katalog spretnosti** — če jo želite uporabljati, ločeno namestite vtičnik razširitve brskalnika.
-
-```ts
-// Omogočite v svoji konfiguraciji
-const config: SkillConfig = {
-  enabled: true,
-  mode: SkillMode.MANUAL, // Vedno zahtevaj izrecen priklic
-  allowedSkills: ["browser"],
-  timeout: 60000, // 60 s za nalaganje strani
-  maxRetries: 1,
-};
-```
+OmniRoute je opremljen z izbranim naborom vgrajenih spretnosti (`src/lib/skills/builtins.ts`). Najpogostejši:
 
 ### Druge vgrajene kategorije
 
-| Kategorija     | Spretnosti                                  | Način  |
-| -------------- | ------------------------------------------- | ------ |
-| V/I datotek    | `file_read`, `file_write`                   | AUTO   |
-| HTTP           | `http_request`                              | AUTO   |
-| Iskanje        | `web_search`                                | AUTO   |
-| Izvajanje kode | `eval_code` (izoliran JavaScript/Python)    | HYBRID |
-| Sistem         | `execute_command` (izolirano izvajanje CLI) | MANUAL |
+| Kategorija   | Spretnosti                                    | Način  |
+| ------------ | --------------------------------------------- | ------ |
+| Datoteka I/O | `file_read`, `file_write`                     | AUTO   |
+| HTTP         | `http_request`                                | AUTO   |
+| Iskanje      | `web_search`                                  | AUTO   |
+| Code Exec    | `eval_code` ( JavaScript/Python v peskovniku) | HYBRID |
+| Sistem       | `execute_command` (izvedba CLI v peskovniku)  | MANUAL |
 
 ### Dodajanje spretnosti po meri
 
-Navodila za dodajanje spretnosti po meri prek sistema vtičnikov najdete v dokumentu [SDK za vtičnike in integracija spretnosti](./PLUGIN_SDK.md).
+Oglejte si [Plugin SDK & Skills Integration](./PLUGIN_SDK.md), kako dodati veščino po meri prek sistema vtičnikov.
 
 ---
 

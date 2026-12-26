@@ -224,6 +224,19 @@ test("bypass predicate: false for Claude -> Claude on GitHub Copilot (#20121)", 
   );
 });
 
+// GitHub Copilot Enterprise routes claude-* models to the same Anthropic-format endpoint.
+test("bypass predicate: false for Claude -> Claude on GitHub Copilot Enterprise (#20121)", () => {
+  assert.equal(
+    supportsNativeWebSearchFallbackBypass({
+      provider: "ghe-copilot",
+      sourceFormat: "claude",
+      targetFormat: "claude",
+      nativeCodexPassthrough: false,
+    }),
+    false
+  );
+});
+
 test("bypass predicate: a per-model rule can still keep native search on GitHub Copilot (#20121)", () => {
   assert.equal(
     supportsNativeWebSearchFallbackBypass({

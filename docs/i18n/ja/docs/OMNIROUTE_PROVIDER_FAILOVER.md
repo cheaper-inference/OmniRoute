@@ -20,6 +20,17 @@
   - 接続 (`x-omniroute-connection`) に固定されたリクエストは接続上に残ります。
   - 接頭辞付きの ID (`provider/model`) が別のプロバイダーに再ルーティングされることはありません。
 
+## ベアモデル ID がプロバイダーを選択する方法
+
+A model id without a `provider/` prefix goes to the model's own vendor where OmniRoute can tell. The rules live in `resolveModelByProviderInference` (`open-sse/services/model.ts`), and they name only Codex, OpenAI, OpenCode Zen, Claude Code, Anthropic and Gemini. No rule names a sponsor provider; `tests/unit/services/neutrality/bare-claude-maker-preference.test.ts` fails if one does.
+
+- OpenAIのカタログ内の ID `gpt-5.5`など) は、 OpenAI接続がない場合でもOpenAIに送信されます。例外はCodexです。 Codex接続がアクティブな場合、 Codex CLIのデフォルト モデル ( `gpt-5.5`など) は、 OpenAIが接続されている場合でもCodexに移動し、両方のカタログが共有する他の ID は、 OpenAI接続されていない場合はCodexに移動します。
+- Claudeコードは`claude-*`**Claudeコードのデフォルト**Claudeコードプロバイダー」ページを切り替えます。デフォルトではオフになっています。
+- Claudeコードのハイフンでつながれた ID `claude-sonnet-4-6`など) は、他のカタログが使用するドット形式 (`claude-sonnet-4.6`) とも一致します。 1 つのアクティブなプロバイダーがドット形式を提供する場合、そのプロバイダーがリクエストを取得します。いくつかが実行し、そのうちの 1 つがAnthropicである場合、 Anthropicそれを取得します。それ以外の場合は、最初に接続したプロバイダーがそれを取得し、他のプロバイダーがフェイルオーバーのターゲットになります。同じミリ秒内に作成された接続は、カタログの順序を維持します。アクティブなものがない場合、ID はあいまいであり、プレフィックスが必要です。
+- ルールが適用されない場合、カタログ順序で最初のアクティブなプロバイダーが ID を提供します。つまり、 OmniRouteの組み込みモデル カタログの順序、次に同期されたモデル リストにその ID があるプロバイダーが提供されます。これを提供する他のアクティブなプロバイダーがフェイルオーバー ターゲットになります (上記を参照)。候補がいくつかあり、アクティブなものがない場合、リクエストはあいまいとして失敗します。
+- 同期モデルまたはカスタム モデルのリストにのみ ID がリストされているプロバイダーは、それぞれへの最も古いアクティブな接続順に並べられるため、最初に接続したプロバイダーが優先されます。
+- `provider/model`プレフィックスが常に優先されます。
+
 回路状態は`closed`、 `open`、および`half_open`です。クールダウンでは、制限付きプローブをスケジュールします。プローブが成功すると回線が閉じられ、プローブが失敗すると再び回線が開きます。
 
-プロバイダーのフェイルオーバーはゲートウェイ内で実行されます。ゲートウェイ停止中のクライアントの動作について[は、 OmniRoute自体が到達不能になる場合」](architecture/RESILIENCE_GUIDE.md#when-omniroute-itself-is-unreachable)を参照してください。
+プロバイダーのフェイルオーバーはゲートウェイ内で実行されます。ゲートウェイの停止中のクライアントの動作については[、 OmniRoute自体が到達不能になる場合」](architecture/RESILIENCE_GUIDE.md#when-omniroute-itself-is-unreachable)を参照してください。

@@ -3,7 +3,12 @@ import {
   sanitizeUpstreamDetails,
 } from "@omniroute/open-sse/utils/errorSanitization.ts";
 import { projectResponsesFailureOutput } from "@omniroute/open-sse/utils/responsesFailureOutput.ts";
-import { isPiiSanitizationEnabled, sanitizePII, sanitizePIIAsync } from "./piiSanitizer";
+import {
+  PII_STORED,
+  isPiiSanitizationEnabled,
+  sanitizePII,
+  sanitizePIIAsync,
+} from "./piiSanitizer";
 
 const SENSITIVE_KEYS = new Set([
   "api_key",
@@ -506,7 +511,7 @@ export function redactPayload(payload: unknown): unknown {
 
 function sanitizePayloadPIIWalk(payload: unknown): unknown {
   if (typeof payload === "string") {
-    return sanitizePII(payload).text;
+    return sanitizePII(payload, false, PII_STORED).text;
   }
   if (!payload || typeof payload !== "object") {
     return payload;
@@ -541,7 +546,7 @@ async function sanitizePayloadPIIWalkNodeAsync(
       state.charBudget = 0;
       await yieldToEventLoop();
     }
-    return (await sanitizePIIAsync(node)).text;
+    return (await sanitizePIIAsync(node, false, PII_STORED)).text;
   }
   if (!node || typeof node !== "object") {
     return node;

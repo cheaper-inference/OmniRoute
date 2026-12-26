@@ -122,10 +122,16 @@ Legen Sie `"geminiSanitization": false` fest, um diese Funktion zu deaktivieren.
 | -------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------- |
 | Picker zeigt kein OmniRoute -Modell                | Kein Schlüssel aufgelöst (überprüfen Sie die Startwarnung) oder das Gateway ist nicht erreichbar                                                  |
 | Rohe Modell-IDs, keine Kombinationen, keine Preise | Die Verwaltungsendpunkte lehnten den Token- — Satz `managementReadToken` ab                                                                       |
-| Kurzer oder leerer `freeOnly` Katalog              | Kein Verwaltungstoken oder ein abgelehnter Token — hat die Aktualisierungszusammenfassungszeile (`unmatched-free` count) im Hostprotokoll gelesen |
+| Kurzer oder leerer `freeOnly` Katalog              | Kein Verwaltungstoken oder ein abgelehntes Token — hat die Aktualisierungszusammenfassungszeile (`unmatched-free` count) im Hostprotokoll gelesen |
 | Eine an `opencode-<id>/...` angeheftete Sitzung    | Das v1-Plugin veröffentlichte `opencode-<id>`; v2 veröffentlicht `<id>` bare, also wählen Sie das Modell unter `<id>/...` erneut aus              |
 
 Umgebungsvariablen müssen den Opencode-Serverprozess erreichen: Wenn der Host als Dienst ausgeführt wird, unterscheiden sich die Shell, auf `opencode models` ausgeführt wird, und die Serverumgebung. Exportieren Sie daher den Schlüssel dort, wo der Server ihn liest.
+
+### PDF -Anhänge an Codex OAuth -Modellen
+
+OpenCode v2 verwendet die von Ihrem OmniRoute Gateway bereitgestellten Eingabemodalitäten. Eine direkte OpenAI Verbindung verfügt über einen eigenen Katalog, sodass derselbe Modellname unterschiedliche Funktionen aufweisen kann. Das `cx/` Präfix wählt den Codex OAuth Anbieter von OmniRoute aus, nicht den direkten OpenAI API.
+
+Wenn ein `cx/` Eintrag im `GET /v1/models` Ihres Gateways nur `text` und `image` in `input_modalities` auflistet, kündigt das Plugin keine PDF Eingabe für diesen Eintrag an. Ein Bildanhang-Flag bedeutet nicht, dass PDF unterstützt wird. Wenn das Gateway `pdf` bereits auflistet, OpenCode jedoch nicht, erlauben Sie dem Plugin, seinen zwischengespeicherten Katalog zu aktualisieren, und starten Sie dann OpenCode neu, wenn der Picker noch veraltet ist. Allein durch eine Änderung der Eingabemodalitäten kann der zwischengespeicherte Katalog aktualisiert werden, ohne dass ein Neuladen im laufenden Host ausgelöst wird. Wenn das Gateway `pdf` nicht auflistet, wird es weder durch eine Aktualisierung noch durch einen Neustart hinzugefügt. Verwenden Sie eine Route, die PDF Eingaben explizit ankündigt, wenn Sie PDF Anhänge benötigen.
 
 ## Siehe auch
 

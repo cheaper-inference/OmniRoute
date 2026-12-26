@@ -6,49 +6,146 @@
 
 <div align="center">
 
-<picture>
-  <source media="(prefers-color-scheme: dark)" srcset="./docs/screenshots/MainOmniRoute-dark.png">
-  <img src="./docs/screenshots/MainOmniRoute.png" alt="OmniRoute ዳሽቦርድ" width="820"/>
-</picture>
-
-<br/>
-<br/>
+<a id="omniroute--the-free-ai-gateway"></a>
 
 # OmniRoute — ነፃው AI Gateway
 
 **በ [Diego Souza](https://github.com/diegosouzapw) የተፈጠረ**
 
-<img src="./docs/diagrams/readme-hero.svg" width="100%" alt="OmniRoute — ኮድ መጻፍን በፍጹም አታቁም። እያንዳንዱ AI መሣሪያ → 412 አቅራቢዎች — 130+ ነፃ አማራጭ ያላቸው — በአንድ endpoint። Claude Code፣ Codex፣ Cursor፣ Cline፣ Copilot እና Antigravity ወደ ነፃ Claude / GPT / Gemini በራስ-ሰር fallback። RTK + Caveman የተደራረበ መጭመቅ 15–95% ቶከኖችን (~89% በአማካይ) ይቆጥባል — ገደቦችን በፍጹም አትመታም። 412 AI አቅራቢዎች · 130+ ነፃ አማራጭ ያላቸው · 22 የማዞሪያ ስልቶች · ለመጀመር $0። በወር ወደ ~11.7B ነፃ ቶከኖች፣ በካታሎጉ ውስጥ ያለውን እያንዳንዱ ረድፍ በመደመር፣ ያበቁ አቅርቦቶችን ጨምሮ፤ እያንዳንዱ የተጋራ ኮታ አንድ ጊዜ ብቻ ሲቆጠር ~111M በወር።"/>
+<img src="../../diagrams/readme-hero.svg" width="100%" alt="OmniRoute — ኮድ መጻፍን በፍጹም አታቁም። እያንዳንዱ የAI መሣሪያ → 541 አቅራቢዎች — 140+ ነፃ አማራጭ ያላቸው — በአንድ endpoint። Claude Code፣ Codex፣ Cursor፣ Cline፣ Copilot እና Antigravity ወደ FREE Claude / GPT / Gemini በራስ-ሰር fallback። RTK + Caveman የተደራረበ መጭመቂያ 15–95% ቶከኖችን (~89% በአማካይ) ይቆጥባል — ገደቦችን በፍጹም አትመታም። 541 የAI አቅራቢዎች · 140+ ነፃ አማራጭ ያላቸው · 22 የማዞሪያ ስልቶች · ለመጀመር $0። በካታሎግ ረድፍ ሁሉ በመደመር በወር ~11.8B ነፃ ቶከኖች፣ ያበቁ አማራጮችንም ጨምሮ"/>
+
+<br/>
+
+**በወር ~11.8B\* ነፃ ቶከኖች። 541 አቅራቢዎች፣ 78 ነፃ መዳረሻ ያላቸው። 311 የተለያዩ ነፃ ሞዴሎች።**
+
+OmniRoute የበርካታ የAI አቅራቢዎችን ነፃ ደረጃዎች ከክፍያ ቁልፎችዎ እና ከማንኛውም ብጁ OpenAI-compatible ወይም Anthropic endpoint ጋር በአንድ `/v1` API ጀርባ ያቀርባል። ለእያንዳንዱ ጥያቄ መንገድ ይመርጣል፤ አንድ አቅራቢ ገደቡን ሲደርስም ወደ ቀጣዩ ይሻገራል። እያንዳንዱን ኮታ ይከታተላል፣ ስለዚህ ምን ያህል እንደቀረ ያውቃሉ፤ የprompt መጭመቂያም እያንዳንዱ ኮታ ረዘም እንዲቆይ ያደርጋል። ይህ ሁሉ ነፃ እና ክፍት ምንጭ ነው።
+
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="../../screenshots/MainOmniRoute-dark.png">
+  <img src="../../screenshots/MainOmniRoute.png" alt="OmniRoute ዳሽቦርድ" width="820"/>
+</picture>
+
+<a href="https://youtu.be/rBZS48ftpuY" target="_blank">
+  <img src="../../../public/images/omniroute-video.jpg" alt="OmniRoute ቪዲዮን ይመልከቱ" width="820"/>
+</a>
+
+[![የnpm ስሪት](https://img.shields.io/npm/v/omniroute?logo=npm&color=e5ac82&labelColor=20211c)](https://www.npmjs.com/package/omniroute)
+[![የnpm ወርሃዊ ውርዶች](https://img.shields.io/npm/dm/omniroute?label=npm%2Fmonth&logo=npm&color=e5ac82&labelColor=20211c)](https://www.npmjs.com/package/omniroute)
+[![Docker Hub](https://img.shields.io/docker/v/cheaperinference/omniroute?label=Docker%20Hub&logo=docker&color=e5ac82&labelColor=20211c)](https://hub.docker.com/r/cheaperinference/omniroute)
+[![የDocker መሳቢያዎች](https://img.shields.io/endpoint?url=https%3A%2F%2Fraw.githubusercontent.com%2Fcheaper-inference%2FOmniRoute%2FHEAD%2Fdocs%2Fbadges%2Fdocker-pulls.json&color=e5ac82&labelColor=20211c)](https://hub.docker.com/r/cheaperinference/omniroute)
+[![የቅርብ ጊዜ ልቀት](https://img.shields.io/github/v/release/cheaper-inference/OmniRoute?label=latest%20release&logo=github&color=e5ac82&labelColor=20211c)](https://github.com/cheaper-inference/OmniRoute/releases/latest)
+[![የልቀት ንብረት ውርዶች](https://img.shields.io/github/downloads/cheaper-inference/OmniRoute/total?style=flat&label=release%20asset%20downloads&logo=github&color=e5ac82&labelColor=20211c)](https://github.com/cheaper-inference/OmniRoute/releases)
+[![النجوم](https://img.shields.io/github/stars/cheaper-inference/OmniRoute?style=flat&logo=github&logoColor=white&label=Stars&color=e5ac82&labelColor=20211c)](https://github.com/cheaper-inference/OmniRoute)
+[![ፈቃድ፦ MIT](https://img.shields.io/badge/License-MIT-yellow.svg?style=flat-square&color=e5ac82&labelColor=20211c)](../../../LICENSE)
+
+<p align="center">
+  <a href="https://www.npmjs.com/package/omniroute"><img src="../../assets/badges/npm.svg" height="48" alt="OmniRouteን በnpm ይጫኑ"/></a>
+  <a href="https://hub.docker.com/r/cheaperinference/omniroute"><img src="../../assets/badges/docker.svg" height="48" alt="OmniRouteን በDocker ያስኪዱ"/></a>
+  <a href="https://github.com/cheaper-inference/OmniRoute/releases/latest"><img src="../../assets/badges/macos.svg" height="48" alt="OmniRouteን ለmacOS ያውርዱ"/></a>
+  <a href="https://github.com/cheaper-inference/OmniRoute/releases/latest"><img src="../../assets/badges/windows.svg" height="48" alt="OmniRouteን ለWindows ያውርዱ"/></a>
+  <a href="https://github.com/cheaper-inference/OmniRoute/releases/latest"><img src="../../assets/badges/linux.svg" height="48" alt="OmniRouteን ለLinux ያውርዱ"/></a>
+</p>
+
+<br/>
 
 </div>
 
 <a id="free-tokens"></a>
 <div align="center">
 
-## ~11.7B\* ነፃ ቶከኖች / በወር በሶስተኛ-ወገን ነፃ ደረጃዎች ላይ
+## ~11.8B\* ነፃ ቶከኖች / በወር በሶስተኛ-ወገን ነፃ ደረጃዎች ላይ
+
+<img src="../../diagrams/free-tier-budget.svg" width="100%" alt="የOmniRoute ነፃ ደረጃ በጀት ካርድ። በካታሎግ ረድፍ ሁሉ በመደመር በወር ~11.8B ነፃ ቶከኖች፣ ያበቁ አማራጮችንም ጨምሮ፤ እያንዳንዱን የተጋራ ኮታ አንድ ጊዜ ብቻ ሲቆጥሩ በወር ~135M። አንድ ጊዜ ብቻ በሚሰጡ የምዝገባ ክሬዲቶች በመጀመሪያዎ ወር እስከ ~266M። የታተመ ኮታ ያላቸው 34 ፑሎች እና ነፃ መዳረሻ ያላቸው 369 የካታሎግ ረድፎች በአንድ endpoint ጀርባ፣ ካታሎጉ በ2026-12-16 ተመርምሯል። አሞሌው እውነተኛው አኃዝ ከየት እንደሚመጣ ያሳያል፤ ለእያንዳንዱ ፑል አንድ ክፍል። የምዝገባ ክሬዲቶች እና የቶከን ገደብ የሌላቸው ነፃ አቅራቢዎች ተለይተው ተዘርዝረዋል፣ እና በፍጹም ወደ ድምሩ አይጨመሩም። በ /dashboard/free-tiers ላይ በቀጥታ የተጠቀሙትን እና የቀሩትን ቶከኖች ይመልከቱ።"/>
 
 </div>
 
-> **እዚህ ያለው ሁሉ ነፃ ነው። የክፍያ ግድግዳ የለም።**<br/>
-> ★ [ወደዱት? በ GitHub ላይ ኮከብ ያድርጉልን](https://github.com/cheaper-inference/OmniRoute)
-
-ሌሎች ካታሎጎች ለቀጥታ መረጃ ከUS$ 19 በዓመት እስከ US$ 49 ለዕድሜ ልክ መዳረሻ ያስከፍላሉ። እዚህ ሁሉም ነገር ነፃ ነው። <sub>ዋጋዎች በ2026-11-18 ተረጋግጠዋል።</sub>
-
-> **የራስዎን የአቅራቢ መለያዎች ይዘው ይምጡ።** እነዚህ የሶስተኛ-ወገን ነፃ ደረጃዎች ናቸው፣ ከOmniRoute የሚሰጥ የቶከን ስጦታ አይደሉም። ይመዝገቡ፣ አቅራቢው በሚጠይቅበት ጊዜ ምስክርነቶችን ያግኙ እና መጠቀም የሚችሏቸውን ያገናኙ። እያንዳንዱ አቅራቢ የራሱን ገደቦች፣ ተገኝነት እና ውሎች ያወጣል።
->
-> ነፃ ደረጃዎችን በእጅ መደራረብ በደርዘን የሚቆጠሩ SDKዎች፣ በደርዘን የሚቆጠሩ የፍጥነት ገደቦች እና የቀረዎትን በግልጽ ለማወቅ አለመቻል ማለት ነው። OmniRoute ነፃ መዳረሻ ያላቸውን 296 የካታሎግ ረድፎችን ይይዛል እና እውነተኛውን ቁጥር የታተመ ኮታ ካላቸው 26 ገንዳዎች ያሰላል፤ እያንዳንዱ የተጋራ ገንዳ አንድ ጊዜ ብቻ ይቆጠራል። የክልላዊ የማንነት ማረጋገጫ ካለፈ በኋላ ብቻ የሚከፈቱ ኮታዎች (ዛሬ ModelScope) ተለይተው ይታያሉ፤ +~7M ከክልላዊ የማንነት ማረጋገጫ በኋላ፣ እና ወደ እውነተኛው ቁጥር በፍጹም አይጨመሩም። የቀረው በዳሽቦርዱ (`/dashboard/free-tiers`) ላይ ይታያል።
-
-<img src="./docs/diagrams/free-tier-budget.svg" width="100%" alt="የOmniRoute ነፃ-ደረጃ በጀት ካርድ። በወር ~11.7B ነፃ ቶከኖች፣ እያንዳንዱን የካታሎግ ረድፍ በመደመር፣ ያበቁ አቅርቦቶችን ጨምሮ፤ እያንዳንዱ የተጋራ ኮታ አንድ ጊዜ ብቻ ሲቆጠር በወር ~111M። የታተመ ኮታ ያላቸው 26 ገንዳዎች እና ነፃ መዳረሻ ያላቸው 296 የካታሎግ ረድፎች በአንድ endpoint በኩል፣ ካታሎጉ በ2026-12-04 ተመርምሯል። አሞሌው እውነተኛው ቁጥር ከየት እንደሚመጣ ያሳያል፤ በእያንዳንዱ ገንዳ አንድ ክፍል። የምዝገባ ክሬዲቶች እና የቶከን ገደብ የሌላቸው ነፃ አቅራቢዎች ተለይተው ይዘረዘራሉ እና ወደዚህ ቁጥር በፍጹም አይጨመሩም። በ /dashboard/free-tiers ላይ በቀጥታ የተጠቀሙትን እና የቀረውን ቶከኖች ይመልከቱ።"/>
-
-<sub>\* በካታሎጉ ውስጥ ያለው እያንዳንዱ ረድፍ፣ ያበቁ አቅርቦቶችን ጨምሮ፣ ነፃ-ደረጃ ካታሎጎች በሚቆጥሩበት መንገድ የተደመረ ነው። እያንዳንዱ የተጋራ ኮታ አንድ ጊዜ ብቻ ሲቆጠር፣ በአቅራቢ አንድ መለያ ዛሬ በወር ወደ ~111M ያገኛል። [እንዴት እንደምንቆጥር →](docs/reference/FREE_TIERS.md#how-we-count)</sub>
-
+> **እዚህ ያለው ሁሉ ነፃ ነው። የቀጥታ ካታሎጉ አንድ GitHub star ይጠይቃል። ሌሎች ካታሎጎች ለቀጥታ ውሂብ ከUS$ 19 በዓመት እስከUS$ 49 ለዕድሜ ልክ መዳረሻ ያስከፍላሉ።**
+> <br/>
+> <br/> **የራስዎን የአቅራቢ መለያዎች ይዘው ይምጡ።** እነዚህ የሶስተኛ ወገን ነፃ ደረጃዎች ናቸው፣ ከOmniRoute የተሰጠ የቶከን ስጦታ አይደሉም። ይመዝገቡ፣ አንድ አቅራቢ ሲጠይቅ ማረጋገጫዎችን ያግኙ፣ እና ሊጠቀሙባቸው የሚችሉትን ያገናኙ። እያንዳንዱ አቅራቢ የራሱን ገደቦች፣ ተገኝነት እና ውሎች ይወስናል።
 > የቀጥታ `/dashboard/free-tiers` ገጽ የታነመ ማጠቃለያ። እያንዳንዱ ቁጥር እንዴት እንደሚቆጠር፦ **[docs/reference/FREE_TIERS.md#how-we-count](docs/reference/FREE_TIERS.md#how-we-count)**።
->
-> <sub>ካታሎጉ ለመጨረሻ ጊዜ በ2026-12-04 ተመርምሯል። ቁጥሮቹ ወደ ሁለቱም አቅጣጫዎች ይቀያየራሉ። አንድ አቅራቢ ነፃ ደረጃን ሲያበቃ እውነተኛው ቁጥር ይቀንሳል። አዲስ አቅራቢ ሲጨመር ይጨምራል። ካታሎጉ የሚያሰላውን እንጂ ወደ ላይ የተጠጋጋ ምርጥ ሁኔታን በፍጹም አናትም።</sub>
+> <br/> <sub>ካታሎጉ በ2026-12-16 ለመጨረሻ ጊዜ ተመርምሯል። አኃዞቹ በሁለቱም አቅጣጫዎች ይለዋወጣሉ። አንድ አቅራቢ ነፃ ደረጃውን ካቋረጠ እውነተኛው ቁጥር ይቀንሳል። አዲስ አቅራቢ ከተጨመረ ይጨምራል። ካታሎጉ ያሰላውን እንጂ ወደ ላይ የተጠጋጋ የተሻለውን ሁኔታ በፍጹም አናትምም።</sub>
+
+<br/>
+
+<a id="languages"></a>
+
+<div align="center">
+  <b>🌐 በ67 ቋንቋዎች</b>
+  <br/><br/>
+  <a href="README.md"><img src="../../assets/flags/us.svg" width="30" alt="እንግሊዝኛ (en)" title="እንግሊዝኛ (en)"></a>
+  <a href="../pt-BR/README.md"><img src="../../assets/flags/br.svg" width="30" alt="ፖርቱጋልኛ — ብራዚል (pt-BR)" title="ፖርቱጋልኛ — ብራዚል (pt-BR)"></a>
+  <a href="../pt/README.md"><img src="../../assets/flags/pt.svg" width="30" alt="ፖርቱጋልኛ (pt)" title="ፖርቱጋልኛ (pt)"></a>
+  <a href="../es/README.md"><img src="../../assets/flags/es.svg" width="30" alt="ስፓኒሽ (es)" title="ስፓኒሽ (es)"></a>
+  <a href="../fr/README.md"><img src="../../assets/flags/fr.svg" width="30" alt="ፈረንሳይኛ (fr)" title="ፈረንሳይኛ (fr)"></a>
+  <a href="../it/README.md"><img src="../../assets/flags/it.svg" width="30" alt="ጣሊያንኛ (it)" title="ጣሊያንኛ (it)"></a>
+  <a href="../de/README.md"><img src="../../assets/flags/de.svg" width="30" alt="ጀርመንኛ (de)" title="ጀርመንኛ (de)"></a>
+  <a href="../nl/README.md"><img src="../../assets/flags/nl.svg" width="30" alt="ደች (nl)" title="ደች (nl)"></a>
+  <a href="../ru/README.md"><img src="../../assets/flags/ru.svg" width="30" alt="ራሽያኛ (ru)" title="ራሽያኛ (ru)"></a>
+  <a href="../uk-UA/README.md"><img src="../../assets/flags/ua.svg" width="30" alt="ዩክሬንኛ (uk-UA)" title="ዩክሬንኛ (uk-UA)"></a>
+  <a href="../pl/README.md"><img src="../../assets/flags/pl.svg" width="30" alt="ፖላንድኛ (pl)" title="ፖላንድኛ (pl)"></a>
+  <a href="../cs/README.md"><img src="../../assets/flags/cz.svg" width="30" alt="ቼክኛ (cs)" title="ቼክኛ (cs)"></a>
+  <a href="../sk/README.md"><img src="../../assets/flags/sk.svg" width="30" alt="ስሎቫክኛ (sk)" title="ስሎቫክኛ (sk)"></a>
+  <a href="../ro/README.md"><img src="../../assets/flags/ro.svg" width="30" alt="ሮማንያኛ (ro)" title="ሮማንያኛ (ro)"></a>
+  <a href="../hu/README.md"><img src="../../assets/flags/hu.svg" width="30" alt="ሀንጋሪኛ (hu)" title="ሀንጋሪኛ (hu)"></a>
+  <a href="../bg/README.md"><img src="../../assets/flags/bg.svg" width="30" alt="ቡልጋሪኛ (bg)" title="ቡልጋሪኛ (bg)"></a>
+  <a href="../da/README.md"><img src="../../assets/flags/dk.svg" width="30" alt="ዴንማርክኛ (da)" title="ዴንማርክኛ (da)"></a>
+  <a href="../fi/README.md"><img src="../../assets/flags/fi.svg" width="30" alt="ፊንላንድኛ (fi)" title="ፊንላንድኛ (fi)"></a>
+  <a href="../no/README.md"><img src="../../assets/flags/no.svg" width="30" alt="ኖርዌይኛ (no)" title="ኖርዌይኛ (no)"></a>
+  <a href="../sv/README.md"><img src="../../assets/flags/se.svg" width="30" alt="ስዊድንኛ (sv)" title="ስዊድንኛ (sv)"></a>
+  <a href="../zh-CN/README.md"><img src="../../assets/flags/cn.svg" width="30" alt="ቻይንኛ — ቀላል (zh-CN)" title="ቻይንኛ — ቀላል (zh-CN)"></a>
+  <a href="../zh-TW/README.md"><img src="../../assets/flags/tw.svg" width="30" alt="ቻይንኛ — ባህላዊ (zh-TW)" title="ቻይንኛ — ባህላዊ (zh-TW)"></a>
+  <a href="../ja/README.md"><img src="../../assets/flags/jp.svg" width="30" alt="ጃፓንኛ (ja)" title="ጃፓንኛ (ja)"></a>
+  <a href="../ko/README.md"><img src="../../assets/flags/kr.svg" width="30" alt="ኮሪያኛ (ko)" title="ኮሪያኛ (ko)"></a>
+  <a href="../th/README.md"><img src="../../assets/flags/th.svg" width="30" alt="ታይኛ (th)" title="ታይኛ (th)"></a>
+  <a href="../vi/README.md"><img src="../../assets/flags/vn.svg" width="30" alt="ቬትናምኛ (vi)" title="ቬትናምኛ (vi)"></a>
+  <a href="../id/README.md"><img src="../../assets/flags/id.svg" width="30" alt="ኢንዶኔዥያኛ (id)" title="ኢንዶኔዥያኛ (id)"></a>
+  <a href="../ms/README.md"><img src="../../assets/flags/my.svg" width="30" alt="ማሌይኛ (ms)" title="ማሌይኛ (ms)"></a>
+  <a href="../phi/README.md"><img src="../../assets/flags/ph.svg" width="30" alt="ፊሊፒኖ (phi)" title="ፊሊፒኖ (phi)"></a>
+  <a href="../hi/README.md"><img src="../../assets/flags/in.svg" width="30" alt="ሂንዲ (hi)" title="ሂንዲ (hi)"></a>
+  <a href="../gu/README.md"><img src="../../assets/flags/in.svg" width="30" alt="ጉጃራቲ (gu)" title="ጉጃራቲ (gu)"></a>
+  <a href="../mr/README.md"><img src="../../assets/flags/in.svg" width="30" alt="ማራቲ (mr)" title="ማራቲ (mr)"></a>
+  <a href="../ta/README.md"><img src="../../assets/flags/in.svg" width="30" alt="ታሚል (ta)" title="ታሚል (ta)"></a>
+  <a href="../te/README.md"><img src="../../assets/flags/in.svg" width="30" alt="ተሉጉ (te)" title="ተሉጉ (te)"></a>
+  <a href="../bn/README.md"><img src="../../assets/flags/bd.svg" width="30" alt="ቤንጋሊ (bn)" title="ቤንጋሊ (bn)"></a>
+  <a href="../ur/README.md"><img src="../../assets/flags/pk.svg" width="30" alt="ኡርዱ (ur)" title="ኡርዱ (ur)"></a>
+  <a href="../fa/README.md"><img src="../../assets/flags/ir.svg" width="30" alt="ፋርስኛ (fa)" title="ፋርስኛ (fa)"></a>
+  <a href="../ar/README.md"><img src="../../assets/flags/sa.svg" width="30" alt="ዓረብኛ (ar)" title="ዓረብኛ (ar)"></a>
+  <a href="../he/README.md"><img src="../../assets/flags/il.svg" width="30" alt="ዕብራይስጥ (he)" title="ዕብራይስጥ (he)"></a>
+  <a href="../tr/README.md"><img src="../../assets/flags/tr.svg" width="30" alt="ቱርክኛ (tr)" title="ቱርክኛ (tr)"></a>
+  <a href="../az/README.md"><img src="../../assets/flags/az.svg" width="30" alt="አዘርባጃንኛ (az)" title="አዘርባጃንኛ (az)"></a>
+  <a href="../sw/README.md"><img src="../../assets/flags/tz.svg" width="30" alt="ስዋሂሊ (sw)" title="ስዋሂሊ (sw)"></a>
+  <a href="../el/README.md"><img src="../../assets/flags/gr.svg" width="30" alt="ግሪክኛ (el)" title="ግሪክኛ (el)"></a>
+  <a href="../hr/README.md"><img src="../../assets/flags/hr.svg" width="30" alt="ክሮኤሽያኛ (hr)" title="ክሮኤሽያኛ (hr)"></a>
+  <a href="../sr/README.md"><img src="../../assets/flags/rs.svg" width="30" alt="ሰርቢያኛ (sr)" title="ሰርቢያኛ (sr)"></a>
+  <a href="../lt/README.md"><img src="../../assets/flags/lt.svg" width="30" alt="ሊትዌኒያኛ (lt)" title="ሊትዌኒያኛ (lt)"></a>
+  <a href="../et/README.md"><img src="../../assets/flags/ee.svg" width="30" alt="ኢስቶኒያኛ (et)" title="ኢስቶኒያኛ (et)"></a>
+  <a href="../lv/README.md"><img src="../../assets/flags/lv.svg" width="30" alt="ላትቪያኛ (lv)" title="ላትቪያኛ (lv)"></a>
+  <a href="../sl/README.md"><img src="../../assets/flags/si.svg" width="30" alt="ስሎቬንኛ (sl)" title="ስሎቬንኛ (sl)"></a>
+  <a href="../mt/README.md"><img src="../../assets/flags/mt.svg" width="30" alt="ማልቲኛ (mt)" title="ማልቲኛ (mt)"></a>
+  <a href="../ga/README.md"><img src="../../assets/flags/ie.svg" width="30" alt="አይሪሽ (ga)" title="አይሪሽ (ga)"></a>
+  <a href="../kn/README.md"><img src="../../assets/flags/in.svg" width="30" alt="ካናዳ (kn)" title="ካናዳ (kn)"></a>
+  <a href="../ml/README.md"><img src="../../assets/flags/in.svg" width="30" alt="ማላያላም (ml)" title="ማላያላም (ml)"></a>
+  <a href="../or/README.md"><img src="../../assets/flags/in.svg" width="30" alt="ኦዲያ (or)" title="ኦዲያ (or)"></a>
+  <a href="../pa/README.md"><img src="../../assets/flags/in.svg" width="30" alt="ፑንጃቢ (pa)" title="ፑንጃቢ (pa)"></a>
+  <a href="../ne/README.md"><img src="../../assets/flags/np.svg" width="30" alt="ኔፓሊኛ (ne)" title="ኔፓሊኛ (ne)"></a>
+  <a href="../si/README.md"><img src="../../assets/flags/lk.svg" width="30" alt="ሲንሃላ (si)" title="ሲንሃላ (si)"></a>
+  <a href="../my/README.md"><img src="../../assets/flags/mm.svg" width="30" alt="በርማኛ (my)" title="በርማኛ (my)"></a>
+  <a href="../km/README.md"><img src="../../assets/flags/kh.svg" width="30" alt="ክመር (km)" title="ክመር (km)"></a>
+  <a href="../ha/README.md"><img src="../../assets/flags/ng.svg" width="30" alt="ሃውሳ (ha)" title="ሃውሳ (ha)"></a>
+  <a href="../yo/README.md"><img src="../../assets/flags/ng.svg" width="30" alt="ዮሩባ (yo)" title="ዮሩባ (yo)"></a>
+  <a href="../ig/README.md"><img src="../../assets/flags/ng.svg" width="30" alt="ኢግቦ (ig)" title="ኢግቦ (ig)"></a>
+  <a href="README.md"><img src="../../assets/flags/et.svg" width="30" alt="አማርኛ (am)" title="አማርኛ (am)"></a>
+  <a href="../uz/README.md"><img src="../../assets/flags/uz.svg" width="30" alt="ኡዝቤክኛ (uz)" title="ኡዝቤክኛ (uz)"></a>
+  <a href="../ka/README.md"><img src="../../assets/flags/ge.svg" width="30" alt="ጆርጂያኛ (ka)" title="ጆርጂያኛ (ka)"></a>
+  <a href="../hy/README.md"><img src="../../assets/flags/am.svg" width="30" alt="አርሜንኛ (hy)" title="አርሜንኛ (hy)"></a>
+  <a href="../bs/README.md"><img src="../../assets/flags/ba.svg" width="30" alt="ቦስኒያኛ (bs)" title="ቦስኒያኛ (bs)"></a>
+</div>
 
 <br/>
 
 <div align="center">
+
+<a id="join-the-community"></a>
 
 ### ማህበረሰቡን ይቀላቀሉ
 
@@ -78,41 +175,64 @@
 
 <br/>
 
+<a id="the-gateway-keeps-growing"></a>
+
 ## Gateway እያደገ ነው
 
-<img src="./docs/diagrams/readme-lts-rail.svg" width="100%" alt="የOmniRoute የልቀት መስመር። የዝግጅት መስኮት፦ v3.8.50 እስከ v3.8.53 (መዝገብ፣ መከፋፈል፣ headless ሁነታ) እና v3.8.54 (የልቀት መሠረተ ልማት፣ የመጨረሻ የዝግጅት ልቀት)። የማረጋገጫ መስኮት፣ ማስተካከያዎች፣ ሰነዶች፣ ትርጉሞች እና የአቅራቢ ዝመናዎች ብቻ፦ v3.8.55 የባህሪ መለያ ሙከራዎች እና ወሰኖች፣ v3.8.56 canary እና የአፈጻጸም መነሻ መለኪያ፣ v3.8.57 የደህንነት እና የተገዢነት ጥልቅ ምርመራ፣ v3.8.58 የ3.9.0 መለቀቅ የሙከራ ሂደት፣ v3.8.59 የመጨረሻ ቅዝቃዜ እና GO/NO-GO። ከዚያ v3.9.0 LTS፦ የተረጋጋው/v3 መስመር፣ v4 በ develop ላይ ይከፈታል። v3.8.60 የለም።"/>
+<img src="../../diagrams/readme-lts-rail.svg" width="100%" alt="የOmniRoute የልቀት መስመር። የዝግጅት መስኮት፦ v3.8.50 እስከ v3.8.53 (registry፣ decomposition፣ headless mode) እና v3.8.54 (የልቀት መሠረተ ልማት፣ የመጨረሻ የዝግጅት ልቀት)። የማረጋገጫ መስኮት፣ በመጀመሪያ ጥገናዎች እና አሁንም በመጨመር ላይ ባሉ ማሻሻያዎች፦ v3.8.55 የባህሪ ሙከራዎች እና ወሰኖች፣ v3.8.56 canary እና የአፈጻጸም መነሻ መስመር፣ v3.8.57 የደህንነት እና የተገዢነት ጥናት፣ v3.8.58 የ3.9.0 ልቀት ሙከራ ሩጫ፣ v3.8.59 የመጨረሻ መቆለፊያ እና GO/NO-GO። ከዚያ v3.9.0 LTS፦ የተረጋጋው stable/v3 መስመር፣ v4 በdevelop ላይ ይከፈታል። v3.8.60 የለም።"/>
 
-<table>
-  <tr>
-    <td align="center" width="25%"><b>412</b><br/><sub>አቅራቢዎች</sub></td>
-    <td align="center" width="25%"><b>1,614</b><br/><sub>ልዩ የውይይት ሞዴል መለያዎች</sub></td>
-    <td align="center" width="25%"><b>130+</b><br/><sub>ነፃ አማራጭ እንዳላቸው የተመለከቱ አቅራቢዎች</sub></td>
-    <td align="center" width="25%"><b>22</b><br/><sub>ይፋዊ የማዘዋወሪያ ስልቶች</sub></td>
-  </tr>
-  <tr>
-    <td colspan="4" align="center"><sub>የውይይት ቆጠራዎች በ v3.8.55 (5 December 2026) የተለኩ ናቸው፦ በ3,335 የአቅራቢ/ሞዴል ጥምረቶች ውስጥ 1,614 መለያዎች። የነፃ አማራጭ ምልክቱ ከታች ባለው የካታሎግ ኦዲት መሠረት ነው።</sub></td>
-  </tr>
-</table>
+<p align="center"><b><a href="../../../ROADMAP.md">የመንገድ ካርታ</a></b> · <a href="../../ops/RELEASE_STRATEGY.md">የልቀት ስልት</a> · <a href="../../ops/LTS_GO_NO_GO.md">የLTS GO/NO-GO ዝርዝር መፈተሻ</a> · <a href="SECURITY.md#lts-support-window-v39x">የLTS ድጋፍ መስኮት</a></p>
 
-የ v3.8.55 እስከ v3.8.59 ያሉ የአቅራቢዎች እና የሞዴሎች ድምሮች እያንዳንዱ ልቀት በሚወጣበት ጊዜ ይለካሉ። ዒላማዎች የሉም።
+<br/>
 
-<p align="center"><b><a href="ROADMAP.md">የመንገድ ካርታ</a></b> · <a href="docs/ops/RELEASE_STRATEGY.md">የልቀት ስልት</a> · <a href="docs/ops/LTS_GO_NO_GO.md">የLTS GO/NO-GO ዝርዝር መፈተሻ</a> · <a href="SECURITY.md#lts-support-window-v39x">የLTS ድጋፍ መስኮት</a></p>
+<a id="first-run"></a>
+
+<a id="install-connect-a-provider-then-route-through-one-endpoint"></a>
+
+## ጫን፣ አቅራቢን አገናኝ፣ ከዚያም በአንድ ኤንድፖይንት አማካይነት መላክ
+
+<img src="../../diagrams/works-zero-config.svg" width="100%" alt="OmniRouteን ለመጠቀም አራት ደረጃዎች። በ npm install -g omniroute ይጫኑ፣ omnirouteን ያስኪዱ፣ አቅራቢን ያገናኙ እና በዳሽቦርዱ ውስጥ የAPI ቁልፍ ይፍጠሩ፣ ከዚያም http://localhost:20128/v1ን ከ model auto ጋር ይጠሩ።"/>
+
+```bash
+# አቅራቢን ካገናኙ በኋላ የOmniRoute ቁልፍዎን በDashboard → API Keys ውስጥ ይፍጠሩ፦
+curl http://localhost:20128/v1/chat/completions \
+  -H "Authorization: Bearer YOUR_OMNIROUTE_KEY" \
+  -H "Content-Type: application/json" \
+  -d '{"model":"auto","messages":[{"role":"user","content":"Hello!"}]}'
+```
+
+<sub>`auto` ብቁ የሆነ መስመር ያስፈልገዋል። አዲስ ጭነት ምንም ብቁ የሆኑ ከቁልፍ ነፃ መዳረሻዎች ላይኖሩት ይችላል፣ እና ከቁልፍ ነፃ አቅራቢ የሶስተኛ ወገን ደንበኞችን ሊከለክል ይችላል። `tos: avoid` ተብለው የተሰየሙ አቅራቢዎች፣ Kiroን ጨምሮ፣ በነባሪ ከራስ-ሰር መላኪያ ውጭ ናቸው፤ መለያ ማገናኘት ይህን ቅንብር አይሽረውም። አቅራቢ ከመምረጥዎ በፊት [የነፃ ደረጃዎች መመሪያ](docs/getting-started/FREE-TIERS-GUIDE.md) ይመልከቱ።</sub>
+
+<sub>ለ**Python፣ Node.js፣ PHP እና cURL** የሚሆኑ በቀጥታ ቅጂ-ለጥፍ የሚደረጉ የመጀመሪያ አሰራር ስክሪፕቶች፦ [`examples/quickstart/`](../../../examples/quickstart/)። ደረጃ በደረጃ የተዘጋጀ ስሪት፦ [ፈጣን መጀመሪያ](#quick-start)።</sub>
+
+<br/>
+
+<br/>
+
+<a id="the-promise"></a>
+
+# ተስፋው
+
+<img src="../../diagrams/promise-pillars.svg" width="100%" alt="ተስፋው — አንድ ኤንድፖይንት እና 541 አቅራቢዎች። ሌላ ጤናማ መዳረሻ እስካለ ድረስ ራስ-ሰር መተካት መላኪያውን ያስቀጥላል። ስድስት ምሰሶዎች፦ በ541 አቅራቢዎች መካከል የሚደረግ ጠንካራ መተካት · ብቁ በሆኑ የስራ ጫናዎች ላይ እስከ 95% የቶከን ቁጠባ · በነፃ አማራጭ ከ140+ አቅራቢዎች ጋር ለመጀመር $0 እና 59 ተደጋጋሚ/ከቁልፍ ነፃ ለዘላለም ነፃ አቅራቢዎች · በአንድ ቅንብር በኩል 39 CLI/agent ውህደቶች · በ /v1 ላይ ከOpenAI፣ Claude፣ Gemini እና Responses API ጋር ተኳኋኝነት · circuit breakers፣ TLS stealth፣ MCP 129 tools፣ A2A፣ memory፣ guardrails፣ evals እና በ9,500+ በተከታተሉ የሙከራ ፋይሎች ውስጥ ከ65,000+ የማይለዋወጡ የሙከራ መግለጫዎችን ያካተቱ የምርት አካባቢ ቁጥጥሮች።"/>
+
+<br/>
+<br/>
+
+<a id="why-omniroute"></a>
+
+# OmniRoute ለምን?
+
+<img src="../../diagrams/why-pain-fix.svg" width="100%" alt="OmniRoute ለምን — 10 ዳሽቦርዶችን፣ የሞቱ የAPI ቁልፎችን እና ያልተጠበቁ ክፍያዎችን ማዘዋወር ያቁሙ። አስር የዕለት ተዕለት ችግሮች ከመፍትሄዎቻቸው ጋር፦ ኮታ ሳይጠቀሙ ማብቃት → ምዝገባዎችን ከፍ በማድረግ መጠቀም፤ በኮድ ላይ እያሉ የፍጥነት ገደብ → 4-ደረጃ ራስ-ሰር መተካት (ምዝገባ → API → ርካሽ → ነፃ)፤ የመሳሪያ ውጤቶች ቶከኖችን ማቃጠል → RTK + Caveman መጭመቅ (15–95%)፤ ውድ APIs → በመጀመሪያ ዝቅተኛ የግቤት-ቶከን ዋጋዎችን የሚሞክር ወጪ-ተመጣጣኝ መላኪያ፤ እያንዳንዱ መሳሪያ የራሱ ማዋቀር ያስፈልገዋል → አንድ ኤንድፖይንት፣ አንድ ዳሽቦርድ፤ AI ታግዷል → 3-ደረጃ ፕሮክሲ + TLS stealth፤ የሞቱ ቁልፎች → 3-ንብርብር ጽናት (circuit breakers፣ የቁልፍ ማቀዝቀዣ፣ የሞዴል መቆለፊያ)፤ ቡድን አንድ ምዝገባ መጋራት → ፍትሃዊ የጋራ ኮታ ያላቸው የቁልፍ ገንዳዎች፤ ጥያቄዎችን በአንድ ሰው ክላውድ በኩል መላክ → AES-256-GCM የተመሰጠሩ ቁልፎች ያሉት አካባቢ-ቀዳሚ አሰራር፤ የወጪ ታይነት አለመኖር → ቀጥታ ትንታኔ (አጠቃቀም፣ ኮታ፣ ቁጠባ፣ p95 መዘግየት)።"/>
+
+<div align="center">
+
+<img src="../../diagrams/tier-cascade.svg" width="100%" alt="የOmniRoute ጥያቄ ፍሰት፦ የእርስዎ IDE ወይም CLI (Claude Code፣ Cursor፣ Cline…) አንድ የአካባቢ ኤንድፖይንት (http://localhost:20128/v1) ይጠራል፤ OmniRoute Smart Router (RTK + Caveman መጭመቅ፣ 22 የመላኪያ ስልቶች፣ circuit breakers፣ TLS stealth፣ MCP፣ A2A፣ guardrails) ብቁ የሆነ ጤናማ መዳረሻ እስካለ ድረስ በ4 የአቅራቢ ደረጃዎች መካከል መተካት ይችላል — Tier 1 ምዝገባ፣ Tier 2 API ቁልፍ፣ Tier 3 ርካሽ እና Tier 4 ነፃ።"/>
+
+</div>
 
 <br/>
 
 ## ይገኛል
-
-<div align="center">
-
-[![የnpm ስሪት](https://img.shields.io/npm/v/omniroute?logo=npm&color=e5ac82&labelColor=20211c)](https://www.npmjs.com/package/omniroute)
-[![የnpm ወርሃዊ ውርዶች](https://img.shields.io/npm/dm/omniroute?label=npm%2Fmonth&logo=npm&color=e5ac82&labelColor=20211c)](https://www.npmjs.com/package/omniroute)
-[![የቅርብ ጊዜ ልቀት](https://img.shields.io/github/v/release/cheaper-inference/OmniRoute?label=latest%20release&logo=github&color=e5ac82&labelColor=20211c)](https://github.com/cheaper-inference/OmniRoute/releases/latest)
-[![Docker Hub](https://img.shields.io/docker/v/cheaperinference/omniroute?label=Docker%20Hub&logo=docker&color=e5ac82&labelColor=20211c)](https://hub.docker.com/r/cheaperinference/omniroute)
-[![የDocker መሳቢያዎች](https://img.shields.io/endpoint?url=https%3A%2F%2Fraw.githubusercontent.com%2Fcheaper-inference%2FOmniRoute%2FHEAD%2Fdocs%2Fbadges%2Fdocker-pulls.json&color=e5ac82&labelColor=20211c)](https://hub.docker.com/r/cheaperinference/omniroute)
-[![የልቀት ንብረት ውርዶች](https://img.shields.io/github/downloads/cheaper-inference/OmniRoute/total?style=flat&label=release%20asset%20downloads&logo=github&color=e5ac82&labelColor=20211c)](https://github.com/cheaper-inference/OmniRoute/releases)
-[![ፈቃድ፦ MIT](https://img.shields.io/badge/License-MIT-yellow.svg?style=flat-square&color=e5ac82&labelColor=20211c)](LICENSE)
-
-</div>
 
 የዚህ README እያንዳንዱ ክፍል፣ ማድረግ በሚፈልጉት ነገር መሠረት ተደራጅቷል።
 
@@ -131,202 +251,9 @@
 | **ድጋፍ እና ክሬዲቶች**     | [OmniRouteን ይደግፉ](#support-omniroute) · [ስፖንሰሮች](#sponsors) · [የክፍት ምንጭ ወዳጆች](#supported-by-our-open-source-friends) · [ፈቃድ](#license)                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                  |
 | **ምስጋናዎች**           | [አጠቃላይ ዕይታ](#acknowledgments) · [የዘር ሐረግ እና ጌትዌይ](#lineage--gateway) · [የመጭመቂያ ሞተሮች](#context--token-compression--engines) · [የታመቁ ቅርጸቶች እና ኮድን የሚያውቁ መሣሪያዎች](#compact-formats-token-research--code-aware-tooling) · [ማህደረ ትውስታ እና RAG](#memory--rag) · [የትራፊክ ምርመራ እና MITM](#traffic-inspection-mitm--transparent-proxy) · [የሞዴል ውሂብ፣ ታዛቢነት እና UI](#model-data-observability--ui) · [ደህንነት](#security) · [ተጨማሪ መሣሪያዎች](#complementary-tools)                                                                                                                                                                                                                                                                                                                                                                                                                           |
 
-<a id="languages"></a>
-
-<div align="center">
-  <b>🌐 በ67 ቋንቋዎች</b>
-  <br/><br/>
-  <a href="README.md"><img src="docs/assets/flags/us.svg" width="30" alt="እንግሊዝኛ (en)" title="እንግሊዝኛ (en)"></a>
-  <a href="docs/i18n/pt-BR/README.md"><img src="docs/assets/flags/br.svg" width="30" alt="ፖርቱጋልኛ — ብራዚል (pt-BR)" title="ፖርቱጋልኛ — ብራዚል (pt-BR)"></a>
-  <a href="docs/i18n/pt/README.md"><img src="docs/assets/flags/pt.svg" width="30" alt="ፖርቱጋልኛ (pt)" title="ፖርቱጋልኛ (pt)"></a>
-  <a href="docs/i18n/es/README.md"><img src="docs/assets/flags/es.svg" width="30" alt="ስፓኒሽ (es)" title="ስፓኒሽ (es)"></a>
-  <a href="docs/i18n/fr/README.md"><img src="docs/assets/flags/fr.svg" width="30" alt="ፈረንሳይኛ (fr)" title="ፈረንሳይኛ (fr)"></a>
-  <a href="docs/i18n/it/README.md"><img src="docs/assets/flags/it.svg" width="30" alt="ጣሊያንኛ (it)" title="ጣሊያንኛ (it)"></a>
-  <a href="docs/i18n/de/README.md"><img src="docs/assets/flags/de.svg" width="30" alt="ጀርመንኛ (de)" title="ጀርመንኛ (de)"></a>
-  <a href="docs/i18n/nl/README.md"><img src="docs/assets/flags/nl.svg" width="30" alt="ደች (nl)" title="ደች (nl)"></a>
-  <a href="docs/i18n/ru/README.md"><img src="docs/assets/flags/ru.svg" width="30" alt="ራሽያኛ (ru)" title="ራሽያኛ (ru)"></a>
-  <a href="docs/i18n/uk-UA/README.md"><img src="docs/assets/flags/ua.svg" width="30" alt="ዩክሬንኛ (uk-UA)" title="ዩክሬንኛ (uk-UA)"></a>
-  <a href="docs/i18n/pl/README.md"><img src="docs/assets/flags/pl.svg" width="30" alt="ፖላንድኛ (pl)" title="ፖላንድኛ (pl)"></a>
-  <a href="docs/i18n/cs/README.md"><img src="docs/assets/flags/cz.svg" width="30" alt="ቼክኛ (cs)" title="ቼክኛ (cs)"></a>
-  <a href="docs/i18n/sk/README.md"><img src="docs/assets/flags/sk.svg" width="30" alt="ስሎቫክኛ (sk)" title="ስሎቫክኛ (sk)"></a>
-  <a href="docs/i18n/ro/README.md"><img src="docs/assets/flags/ro.svg" width="30" alt="ሮማንያኛ (ro)" title="ሮማንያኛ (ro)"></a>
-  <a href="docs/i18n/hu/README.md"><img src="docs/assets/flags/hu.svg" width="30" alt="ሀንጋሪኛ (hu)" title="ሀንጋሪኛ (hu)"></a>
-  <a href="docs/i18n/bg/README.md"><img src="docs/assets/flags/bg.svg" width="30" alt="ቡልጋሪኛ (bg)" title="ቡልጋሪኛ (bg)"></a>
-  <a href="docs/i18n/da/README.md"><img src="docs/assets/flags/dk.svg" width="30" alt="ዴንማርክኛ (da)" title="ዴንማርክኛ (da)"></a>
-  <a href="docs/i18n/fi/README.md"><img src="docs/assets/flags/fi.svg" width="30" alt="ፊንላንድኛ (fi)" title="ፊንላንድኛ (fi)"></a>
-  <a href="docs/i18n/no/README.md"><img src="docs/assets/flags/no.svg" width="30" alt="ኖርዌይኛ (no)" title="ኖርዌይኛ (no)"></a>
-  <a href="docs/i18n/sv/README.md"><img src="docs/assets/flags/se.svg" width="30" alt="ስዊድንኛ (sv)" title="ስዊድንኛ (sv)"></a>
-  <a href="docs/i18n/zh-CN/README.md"><img src="docs/assets/flags/cn.svg" width="30" alt="ቻይንኛ — ቀላል (zh-CN)" title="ቻይንኛ — ቀላል (zh-CN)"></a>
-  <a href="docs/i18n/zh-TW/README.md"><img src="docs/assets/flags/tw.svg" width="30" alt="ቻይንኛ — ባህላዊ (zh-TW)" title="ቻይንኛ — ባህላዊ (zh-TW)"></a>
-  <a href="docs/i18n/ja/README.md"><img src="docs/assets/flags/jp.svg" width="30" alt="ጃፓንኛ (ja)" title="ጃፓንኛ (ja)"></a>
-  <a href="docs/i18n/ko/README.md"><img src="docs/assets/flags/kr.svg" width="30" alt="ኮሪያኛ (ko)" title="ኮሪያኛ (ko)"></a>
-  <a href="docs/i18n/th/README.md"><img src="docs/assets/flags/th.svg" width="30" alt="ታይኛ (th)" title="ታይኛ (th)"></a>
-  <a href="docs/i18n/vi/README.md"><img src="docs/assets/flags/vn.svg" width="30" alt="ቬትናምኛ (vi)" title="ቬትናምኛ (vi)"></a>
-  <a href="docs/i18n/id/README.md"><img src="docs/assets/flags/id.svg" width="30" alt="ኢንዶኔዥያኛ (id)" title="ኢንዶኔዥያኛ (id)"></a>
-  <a href="docs/i18n/ms/README.md"><img src="docs/assets/flags/my.svg" width="30" alt="ማሌይኛ (ms)" title="ማሌይኛ (ms)"></a>
-  <a href="docs/i18n/phi/README.md"><img src="docs/assets/flags/ph.svg" width="30" alt="ፊሊፒኖ (phi)" title="ፊሊፒኖ (phi)"></a>
-  <a href="docs/i18n/hi/README.md"><img src="docs/assets/flags/in.svg" width="30" alt="ሂንዲ (hi)" title="ሂንዲ (hi)"></a>
-  <a href="docs/i18n/gu/README.md"><img src="docs/assets/flags/in.svg" width="30" alt="ጉጃራቲ (gu)" title="ጉጃራቲ (gu)"></a>
-  <a href="docs/i18n/mr/README.md"><img src="docs/assets/flags/in.svg" width="30" alt="ማራቲ (mr)" title="ማራቲ (mr)"></a>
-  <a href="docs/i18n/ta/README.md"><img src="docs/assets/flags/in.svg" width="30" alt="ታሚል (ta)" title="ታሚል (ta)"></a>
-  <a href="docs/i18n/te/README.md"><img src="docs/assets/flags/in.svg" width="30" alt="ተሉጉ (te)" title="ተሉጉ (te)"></a>
-  <a href="docs/i18n/bn/README.md"><img src="docs/assets/flags/bd.svg" width="30" alt="ቤንጋሊ (bn)" title="ቤንጋሊ (bn)"></a>
-  <a href="docs/i18n/ur/README.md"><img src="docs/assets/flags/pk.svg" width="30" alt="ኡርዱ (ur)" title="ኡርዱ (ur)"></a>
-  <a href="docs/i18n/fa/README.md"><img src="docs/assets/flags/ir.svg" width="30" alt="ፋርስኛ (fa)" title="ፋርስኛ (fa)"></a>
-  <a href="docs/i18n/ar/README.md"><img src="docs/assets/flags/sa.svg" width="30" alt="ዓረብኛ (ar)" title="ዓረብኛ (ar)"></a>
-  <a href="docs/i18n/he/README.md"><img src="docs/assets/flags/il.svg" width="30" alt="ዕብራይስጥ (he)" title="ዕብራይስጥ (he)"></a>
-  <a href="docs/i18n/tr/README.md"><img src="docs/assets/flags/tr.svg" width="30" alt="ቱርክኛ (tr)" title="ቱርክኛ (tr)"></a>
-  <a href="docs/i18n/az/README.md"><img src="docs/assets/flags/az.svg" width="30" alt="አዘርባጃንኛ (az)" title="አዘርባጃንኛ (az)"></a>
-  <a href="docs/i18n/sw/README.md"><img src="docs/assets/flags/tz.svg" width="30" alt="ስዋሂሊ (sw)" title="ስዋሂሊ (sw)"></a>
-  <a href="docs/i18n/el/README.md"><img src="docs/assets/flags/gr.svg" width="30" alt="ግሪክኛ (el)" title="ግሪክኛ (el)"></a>
-  <a href="docs/i18n/hr/README.md"><img src="docs/assets/flags/hr.svg" width="30" alt="ክሮኤሽያኛ (hr)" title="ክሮኤሽያኛ (hr)"></a>
-  <a href="docs/i18n/sr/README.md"><img src="docs/assets/flags/rs.svg" width="30" alt="ሰርቢያኛ (sr)" title="ሰርቢያኛ (sr)"></a>
-  <a href="docs/i18n/lt/README.md"><img src="docs/assets/flags/lt.svg" width="30" alt="ሊትዌኒያኛ (lt)" title="ሊትዌኒያኛ (lt)"></a>
-  <a href="docs/i18n/et/README.md"><img src="docs/assets/flags/ee.svg" width="30" alt="ኢስቶኒያኛ (et)" title="ኢስቶኒያኛ (et)"></a>
-  <a href="docs/i18n/lv/README.md"><img src="docs/assets/flags/lv.svg" width="30" alt="ላትቪያኛ (lv)" title="ላትቪያኛ (lv)"></a>
-  <a href="docs/i18n/sl/README.md"><img src="docs/assets/flags/si.svg" width="30" alt="ስሎቬንኛ (sl)" title="ስሎቬንኛ (sl)"></a>
-  <a href="docs/i18n/mt/README.md"><img src="docs/assets/flags/mt.svg" width="30" alt="ማልቲኛ (mt)" title="ማልቲኛ (mt)"></a>
-  <a href="docs/i18n/ga/README.md"><img src="docs/assets/flags/ie.svg" width="30" alt="አይሪሽ (ga)" title="አይሪሽ (ga)"></a>
-  <a href="docs/i18n/kn/README.md"><img src="docs/assets/flags/in.svg" width="30" alt="ካናዳ (kn)" title="ካናዳ (kn)"></a>
-  <a href="docs/i18n/ml/README.md"><img src="docs/assets/flags/in.svg" width="30" alt="ማላያላም (ml)" title="ማላያላም (ml)"></a>
-  <a href="docs/i18n/or/README.md"><img src="docs/assets/flags/in.svg" width="30" alt="ኦዲያ (or)" title="ኦዲያ (or)"></a>
-  <a href="docs/i18n/pa/README.md"><img src="docs/assets/flags/in.svg" width="30" alt="ፑንጃቢ (pa)" title="ፑንጃቢ (pa)"></a>
-  <a href="docs/i18n/ne/README.md"><img src="docs/assets/flags/np.svg" width="30" alt="ኔፓሊኛ (ne)" title="ኔፓሊኛ (ne)"></a>
-  <a href="docs/i18n/si/README.md"><img src="docs/assets/flags/lk.svg" width="30" alt="ሲንሃላ (si)" title="ሲንሃላ (si)"></a>
-  <a href="docs/i18n/my/README.md"><img src="docs/assets/flags/mm.svg" width="30" alt="በርማኛ (my)" title="በርማኛ (my)"></a>
-  <a href="docs/i18n/km/README.md"><img src="docs/assets/flags/kh.svg" width="30" alt="ክመር (km)" title="ክመር (km)"></a>
-  <a href="docs/i18n/ha/README.md"><img src="docs/assets/flags/ng.svg" width="30" alt="ሃውሳ (ha)" title="ሃውሳ (ha)"></a>
-  <a href="docs/i18n/yo/README.md"><img src="docs/assets/flags/ng.svg" width="30" alt="ዮሩባ (yo)" title="ዮሩባ (yo)"></a>
-  <a href="docs/i18n/ig/README.md"><img src="docs/assets/flags/ng.svg" width="30" alt="ኢግቦ (ig)" title="ኢግቦ (ig)"></a>
-  <a href="docs/i18n/am/README.md"><img src="docs/assets/flags/et.svg" width="30" alt="አማርኛ (am)" title="አማርኛ (am)"></a>
-  <a href="docs/i18n/uz/README.md"><img src="docs/assets/flags/uz.svg" width="30" alt="ኡዝቤክኛ (uz)" title="ኡዝቤክኛ (uz)"></a>
-  <a href="docs/i18n/ka/README.md"><img src="docs/assets/flags/ge.svg" width="30" alt="ጆርጂያኛ (ka)" title="ጆርጂያኛ (ka)"></a>
-  <a href="docs/i18n/hy/README.md"><img src="docs/assets/flags/am.svg" width="30" alt="አርሜንኛ (hy)" title="አርሜንኛ (hy)"></a>
-  <a href="docs/i18n/bs/README.md"><img src="docs/assets/flags/ba.svg" width="30" alt="ቦስኒያኛ (bs)" title="ቦስኒያኛ (bs)"></a>
-</div>
-
-<br/>
 <br/>
 
-<a id="first-run"></a>
-
-## ጫን፣ አቅራቢን አገናኝ፣ ከዚያም በአንድ ኤንድፖይንት አማካይነት መላክ
-
-<img src="./docs/diagrams/works-zero-config.svg" width="100%" alt="OmniRouteን ለመጠቀም አራት ደረጃዎች። በ npm install -g omniroute ይጫኑ፣ omnirouteን ያስኪዱ፣ አቅራቢን ያገናኙ እና በዳሽቦርዱ ውስጥ የAPI ቁልፍ ይፍጠሩ፣ ከዚያም http://localhost:20128/v1ን ከ model auto ጋር ይጠሩ።"/>
-
-```bash
-# አቅራቢን ካገናኙ በኋላ የOmniRoute ቁልፍዎን በDashboard → API Keys ውስጥ ይፍጠሩ፦
-curl http://localhost:20128/v1/chat/completions \
-  -H "Authorization: Bearer YOUR_OMNIROUTE_KEY" \
-  -H "Content-Type: application/json" \
-  -d '{"model":"auto","messages":[{"role":"user","content":"Hello!"}]}'
-```
-
-<sub>`auto` ብቁ የሆነ መስመር ያስፈልገዋል። አዲስ ጭነት ምንም ብቁ የሆኑ ከቁልፍ ነፃ መዳረሻዎች ላይኖሩት ይችላል፣ እና ከቁልፍ ነፃ አቅራቢ የሶስተኛ ወገን ደንበኞችን ሊከለክል ይችላል። `tos: avoid` ተብለው የተሰየሙ አቅራቢዎች፣ Kiroን ጨምሮ፣ በነባሪ ከራስ-ሰር መላኪያ ውጭ ናቸው፤ መለያ ማገናኘት ይህን ቅንብር አይሽረውም። አቅራቢ ከመምረጥዎ በፊት [የነፃ ደረጃዎች መመሪያ](docs/getting-started/FREE-TIERS-GUIDE.md) ይመልከቱ።</sub>
-
-<sub>ለ**Python፣ Node.js፣ PHP እና cURL** የሚሆኑ በቀጥታ ቅጂ-ለጥፍ የሚደረጉ የመጀመሪያ አሰራር ስክሪፕቶች፦ [`examples/quickstart/`](examples/quickstart/)። ደረጃ በደረጃ የተዘጋጀ ስሪት፦ [ፈጣን መጀመሪያ](#quick-start)።</sub>
-
-<br/>
-
-<br/>
-
-# ተስፋው
-
-<img src="./docs/diagrams/promise-pillars.svg" width="100%" alt="ተስፋው — አንድ ኤንድፖይንት እና 412 አቅራቢዎች። ሌላ ጤናማ መዳረሻ እስካለ ድረስ ራስ-ሰር መተካት መላኪያውን ያስቀጥላል። ስድስት ምሰሶዎች፦ በ412 አቅራቢዎች መካከል የሚደረግ ጠንካራ መተካት · ብቁ በሆኑ የስራ ጫናዎች ላይ እስከ 95% የቶከን ቁጠባ · በነፃ አማራጭ ከ130+ አቅራቢዎች ጋር ለመጀመር $0 እና 40 ተደጋጋሚ/ከቁልፍ ነፃ ለዘላለም ነፃ አቅራቢዎች · በአንድ ቅንብር በኩል 39 CLI/agent ውህደቶች · በ /v1 ላይ ከOpenAI፣ Claude፣ Gemini እና Responses API ጋር ተኳኋኝነት · circuit breakers፣ TLS stealth፣ MCP 110 tools፣ A2A፣ memory፣ guardrails፣ evals እና በ9,500+ በተከታተሉ የሙከራ ፋይሎች ውስጥ ከ65,000+ የማይለዋወጡ የሙከራ መግለጫዎችን ያካተቱ የምርት አካባቢ ቁጥጥሮች።"/>
-
-<br/>
-<br/>
-
-# OmniRoute ለምን?
-
-<img src="./docs/diagrams/why-pain-fix.svg" width="100%" alt="OmniRoute ለምን — 10 ዳሽቦርዶችን፣ የሞቱ የAPI ቁልፎችን እና ያልተጠበቁ ክፍያዎችን ማዘዋወር ያቁሙ። አስር የዕለት ተዕለት ችግሮች ከመፍትሄዎቻቸው ጋር፦ ኮታ ሳይጠቀሙ ማብቃት → ምዝገባዎችን ከፍ በማድረግ መጠቀም፤ በኮድ ላይ እያሉ የፍጥነት ገደብ → 4-ደረጃ ራስ-ሰር መተካት (ምዝገባ → API → ርካሽ → ነፃ)፤ የመሳሪያ ውጤቶች ቶከኖችን ማቃጠል → RTK + Caveman መጭመቅ (15–95%)፤ ውድ APIs → በመጀመሪያ ዝቅተኛ የግቤት-ቶከን ዋጋዎችን የሚሞክር ወጪ-ተመጣጣኝ መላኪያ፤ እያንዳንዱ መሳሪያ የራሱ ማዋቀር ያስፈልገዋል → አንድ ኤንድፖይንት፣ አንድ ዳሽቦርድ፤ AI ታግዷል → 3-ደረጃ ፕሮክሲ + TLS stealth፤ የሞቱ ቁልፎች → 3-ንብርብር ጽናት (circuit breakers፣ የቁልፍ ማቀዝቀዣ፣ የሞዴል መቆለፊያ)፤ ቡድን አንድ ምዝገባ መጋራት → ፍትሃዊ የጋራ ኮታ ያላቸው የቁልፍ ገንዳዎች፤ ጥያቄዎችን በአንድ ሰው ክላውድ በኩል መላክ → AES-256-GCM የተመሰጠሩ ቁልፎች ያሉት አካባቢ-ቀዳሚ አሰራር፤ የወጪ ታይነት አለመኖር → ቀጥታ ትንታኔ (አጠቃቀም፣ ኮታ፣ ቁጠባ፣ p95 መዘግየት)።"/>
-
-<div align="center">
-
-<img src="./docs/diagrams/tier-cascade.svg" width="100%" alt="የOmniRoute ጥያቄ ፍሰት፦ የእርስዎ IDE ወይም CLI (Claude Code፣ Cursor፣ Cline…) አንድ የአካባቢ ኤንድፖይንት (http://localhost:20128/v1) ይጠራል፤ OmniRoute Smart Router (RTK + Caveman መጭመቅ፣ 22 የመላኪያ ስልቶች፣ circuit breakers፣ TLS stealth፣ MCP፣ A2A፣ guardrails) ብቁ የሆነ ጤናማ መዳረሻ እስካለ ድረስ በ4 የአቅራቢ ደረጃዎች መካከል መተካት ይችላል — Tier 1 ምዝገባ፣ Tier 2 API ቁልፍ፣ Tier 3 ርካሽ እና Tier 4 ነፃ።"/>
-
-</div>
-
-<br/>
-
-<div align="center">
-
-## በእኛ የክፍት ምንጭ ወዳጆች የተደገፈ
-
-</div>
-
-<p align="center">
-  <a href="https://platform.kimi.ai?track_id=track-8197581fdd7d4139a0f562e4a03c3798&aff=omniroute">
-    <img src="public/sponsors/kimi-k3-banner.png" width="100%" alt="Kimi K3 — ክፍት የወደፊት የማሰብ ችሎታ · 2.8T መለኪያዎች · 1M-token አውድ"/>
-  </a>
-</p>
-
-> **እንደ የክፍት ምንጭ ወዳጅ መቀላቀል ይፈልጋሉ?** እነዚህ ክፍት ምንጭን የሚደግፉ እና OmniRoute እንዲቀጥል የሚረዱ ኩባንያዎች ናቸው — እነሱ የሚሰጡን እያንዳንዱ ቶከን የት እንደሚውልም በይፋ እንናገራለን። ያግኙን፦ [diegosouza.pw@outlook.com](mailto:diegosouza.pw@outlook.com)
-
-<table>
-  <tr>
-    <td align="center" width="150">
-      <a href="https://platform.kimi.ai?track_id=track-8197581fdd7d4139a0f562e4a03c3798&aff=omniroute">
-        <picture>
-          <source media="(prefers-color-scheme: dark)" srcset="public/providers/kimi-logomark-dark.svg">
-          <img src="public/providers/kimi-logomark-light.svg" width="64" alt="Kimi (Moonshot AI)"/>
-        </picture>
-      </a>
-      <br/><b>Kimi</b><br/><sub>Moonshot AI</sub><br/><br/>
-      <img src="https://img.shields.io/badge/Founding_Friend-1783FF?style=flat-square" alt="መስራች የክፍት ምንጭ ወዳጅ"/>
-    </td>
-    <td>
-      የመስራች የክፍት ምንጭ ወዳጃችን ለሆነው <b>Kimi (Moonshot AI)</b> ይህን ፕሮጀክት ስለደገፈ እናመሰግናለን! Kimi ክፍት-ክብደት ያላቸውን K2 እና K3 የሞዴል ቤተሰቦችን ያበለጸገው የAI ላብራቶሪ ነው — <b>Kimi K3</b> 1M-token የአውድ መስኮት፣ ተፈጥሯዊ የእይታ ችሎታ እና ከተዘጉ ሞዴሎች ዋጋ በጣም ባነሰ ወጪ የከፍተኛ ደረጃ የኮድ አጻጻፍ ችሎታ ያቀርባል፤ እንዲሁም Claude Code፣ Codex እና OmniRoute የሚያገለግላቸው እያንዳንዱ የኮድ መሣሪያ ጋር ያለምንም ተጨማሪ ዝግጅት ይሰራል።
-      <br/><br/>
-      <b>የKimi ድጋፍ የሚያስችላቸው፦</b> የKimi API ክሬዲቶች የOmniRoute በAI የተረጋገጠውን የልቀት ሂደት ያጎለብታሉ — እያንዳንዱን pull request ከመለቀቁ በፊት የሚገመግመውን <i>በKimi K3 የተደገፈ የmerge ማረጋገጫ</i> ደረጃ — እንዲሁም የዕለት ተዕለት የባህሪ ልማትን ይደግፋሉ። የKimi ሙሉ ድጋፍ በሁለቱም መንገዶች ይገኛል፦ ቀጥተኛው <a href="https://platform.kimi.ai?track_id=track-8197581fdd7d4139a0f562e4a03c3798&aff=omniroute">Kimi API</a> (<code>kimi-k3</code>) እና <a href="https://www.kimi.ai/code?aff=omniroute">Kimi Code የኮድ ዕቅድ</a> (OAuth እና API key)። OmniRoute በKimi የድጋፍ ፕሮግራም ውስጥ የመጀመሪያው የብራዚል ክፍት-ምንጭ ፕሮጀክትም ነው። <a href="https://platform.kimi.ai?track_id=track-8197581fdd7d4139a0f562e4a03c3798&aff=omniroute"><b>የKimi API key በ15% ተጨማሪ ክሬዲቶች ያግኙ →</b></a>
-    </td>
-  </tr>
-  <tr>
-    <td align="center" width="150">
-      <a href="https://cheaperinference.com/?utm_source=omniroute">
-        <img src="./public/providers/cli-generic.svg" width="64" alt="Cheaper Inference"/>
-      </a>
-      <br/><b>Cheaper Inference</b><br/><sub>cheaperinference.com</sub><br/><br/>
-      <img src="https://img.shields.io/badge/Open_Source_Friend-31f889?style=flat-square&labelColor=04170d" alt="የክፍት ምንጭ ወዳጅ"/>
-    </td>
-    <td>
-      የOmniRoute የክፍት ምንጭ ወዳጅ ለሆነው <b>Cheaper Inference</b> ይህን ፕሮጀክት ስለደገፈ እናመሰግናለን! Cheaper Inference 42 የከፍተኛ ደረጃ ሞዴሎችን — Claude፣ GPT-5.x፣ Gemini፣ Kimi K3፣ GLM፣ DeepSeek፣ Grok እና MiniMax — በአንድ OpenAI-compatible endpoint የሚያቀርብ በዋጋ የተደረደረ ጌትዌይ ነው፤ እያንዳንዱን ጥያቄ ከሞዴሉ አምራች የዝርዝር ዋጋ በላይ ሳያስከፍል ወደ በጣም ርካሹ ብቁ አቅራቢ ይመራል።
-      <br/><br/>
-      <b>በOmniRoute ውስጥ የሙሉ ድጋፍ ባህሪያት፦</b> Chat Completions፣ ተፈጥሯዊው <code>/v1/responses</code> endpoint፣ የእይታ ችሎታ፣ የመሣሪያ ጥሪ እና 3 የምስል ሞዴሎች (<code>grok-imagine</code>፣ <code>nano-banana-pro</code>፣ <code>nano-banana-2</code>፣ እንደ <code>cheaperinference/&lt;model&gt;</code> ሊደረስባቸው የሚችሉ)። <a href="https://cheaperinference.com/?utm_source=omniroute"><b>API key ያግኙ →</b></a>
-    </td>
-  </tr>
-</table>
-
-<sub><code>aff=omniroute</code> የተሰኘ መለያ ያላቸው አገናኞች የአጋር አገናኞች ናቸው። ለእርስዎ ምንም ተጨማሪ ወጪ ሳይኖርብዎት ፕሮጀክቱን ይደግፋሉ።</sub>
-
-<br/>
-
-<details open>
-<summary><sub><b>🎟️ የአጋር ማስተዋወቂያ</b> — ከማይደግፉን አቅራቢዎች ነጻ የምዝገባ ኩፖኖች (ለማስፋት ይጫኑ)</sub></summary>
-
-<sub><i>ይህ ክፍል ለሪፈራል/ኩፖን ኮዶች ብቻ ነው። የተደገፉ አጋርነቶች ከላይ ባለው <b>🤝 በእኛ የክፍት ምንጭ ወዳጆች የተደገፈ</b> ውስጥ ይገኛሉ። OmniRoute እዚህ ከተዘረዘሩት አቅራቢዎች ጋር ምንም የስፖንሰርነት ወይም የአጋርነት ግንኙነት የለውም — እነዚህ ማንኛውም ሰው ሊጠቀምባቸው የሚችል ይፋዊ ኩፖኖች ናቸው።</i></sub>
-
-<table>
-  <tr>
-    <td align="center" width="120">
-      <a href="https://agentrouter.org/register?aff=70LM">
-        <img src="./public/providers/cli-generic.svg" width="32" alt="AgentRouter"/>
-      </a>
-      <br/><sub><b>AgentRouter</b></sub><br/><sub>agentrouter.org</sub>
-    </td>
-    <td>
-      <sub><b><a href="https://agentrouter.org/register?aff=70LM">AgentRouter</a></b> — የሪፈራል አገናኝ (ይፋዊ ጣቢያ፦ <a href="https://agentrouter.org">agentrouter.org</a>) · <b>በየቀኑ $25 የመግቢያ ክሬዲት</b>፣ እና የግብዣ ኮድ ተጠቅመው የሚመዘገቡ ተጨማሪ $50 ያገኛሉ (በ2026-11-28 ተመርምሯል፤ ነጻ ሰርቨር፣ ከፍተኛ latency ይጠብቁ — ለሙከራ የተሻለ እንጂ ለምርት አጠቃቀም አይደለም)። ከ<b>v3.8.50</b> ጀምሮ በOmniRoute ውስጥ የሙሉ ድጋፍ አለው፦ Chat Completions፣ Anthropic-compatible የwire format እና OpenAI-compatible መንገድ። የይፋ ሞዴል ዝርዝሩ በአሁኑ ጊዜ <code>gpt-6.1-sol</code> እና <code>gpt-5.6-sol</code> ያሳያል። <b><a href="https://agentrouter.org/register?aff=70LM">ይመዝገቡ →</a></b></sub>
-      <br/><br/>
-      <sub>⚠️ <i>የአጋር አገናኝ — OmniRoute ከዚህ አቅራቢ ጋር ምንም የስፖንሰርነት ወይም የአጋርነት ግንኙነት የለውም።</i></sub>
-    </td>
-  </tr>
-</table>
-
-<sub>የOmniRoute ተጠቃሚዎችን የሚጠቅም ለጋስ የነጻ ምዝገባ ኩፖን ያለው ሌላ አቅራቢ ያውቃሉ? ጉዳይ ይክፈቱ፤ እዚህም እንጨምረዋለን።</sub>
-
-</details>
-
-<br/>
+<a id="combos-the-flagship"></a>
 
 ## ኮምቦዎች፦ ዋናው ባህሪ
 
@@ -334,6 +261,8 @@ curl http://localhost:20128/v1/chat/completions \
 2. **ለበለጠ ቁጥጥር ኮምቦ ያስቀምጡ።** ስም፣ የዒላማ ዝርዝር እና ስትራቴጂ ይምረጡ፤ ከዚያም ያንን ስም እንደ ሞዴል ይጠቀሙ። ስትራቴጂው የትኛው ዒላማ መጀመሪያ እንደሚሞከር እና የተቀሩት እንዴት እንደሚሞከሩ ይወስናል።
 
 ኮምቦ በሞዴሎች መካከል በራስ-ሰር መስመር ያደርጋል። ኮታ ሲያልቅ፣ አቅራቢ ሲወድቅ ወይም ሞዴል ሲታገድ፣ ቀጣዩን ብቁ እና ጤናማ ዒላማ ይሞክራል።
+
+<a id="zero-config-just-use-auto"></a>
 
 ### ዜሮ-ውቅር፦ `auto` ብቻ ይጠቀሙ
 
@@ -401,17 +330,19 @@ CLI ከ22 ስትራቴጂዎች ውስጥ 15ቱን ይቀበላል። ዳሽቦ�
 
 የ16-ነገር ገምጋሚው ኮታን፣ ጤናን፣ ወጪን፣ መዘግየትን፣ የተግባር ተስማሚነትን፣ መረጋጋትን፣ የደረጃ ቅድሚያን፣ የደረጃ ተዛማጅነትን፣ የልዩነት ተዛማጅነትን፣ የአውድ ተዛማጅነትን፣ የመሸጎጫ ተዛማጅነትን፣ የክፍለ ጊዜ መገኘትን፣ የዳግም-ማስጀመሪያ መስኮት ተዛማጅነትን፣ የግንኙነት ጥግግትን፣ ጥራትን እና አስተማማኝነትን ይጠቀማል። ክብደቶች እንደ መገለጫው ይለያያሉ። የመሸጎጫ ተዛማጅነት፣ የዳግም-ማስጀመሪያ መስኮት ተዛማጅነት እና አስተማማኝነት በነባሪ ዜሮ ክብደት አላቸው። [የውጤት መስጫ ነገሮች](./docs/routing/AUTO-COMBO.md#how-it-works-persisted-auto-combos)
 
-<img src="./docs/diagrams/strategies-grid.svg" width="100%" alt="ሁሉም 22 ይፋዊ የOmniRoute ኮምቦ ማዘዋወሪያ ስትራቴጂዎች ዒላማዎችን እንዴት እንደሚመርጡ፣ እንደሚያደራጁ ወይም እንደሚያገናኙ የሚያሳይ እንቅስቃሴ ያለው ፍርግርግ።"/>
+<img src="../../diagrams/strategies-grid.svg" width="100%" alt="ሁሉም 22 ይፋዊ የOmniRoute ኮምቦ ማዘዋወሪያ ስትራቴጂዎች ዒላማዎችን እንዴት እንደሚመርጡ፣ እንደሚያደራጁ ወይም እንደሚያገናኙ የሚያሳይ እንቅስቃሴ ያለው ፍርግርግ።"/>
 
 በተቀመጠ combo ውስጥ `strategy: "auto"` ሲሆን፣ `config.routerStrategy` `rules`፣ `score`፣ `cost` (`eco`)፣ `latency` (`fast`)፣ `sla-aware` (`sla`)፣ `lkgp`፣ `nadir` ወይም `decision` ይመርጣል። [የራስ-ሰር ራውተር ስትራቴጂዎች](./docs/routing/AUTO-COMBO.md#auto-router-strategies)
 
-<img src="./docs/diagrams/auto-router-strategies.svg" width="100%" alt="ስምንት የራስ-ሰር ራውተር ስትራቴጂዎች፣ ከምሳሌ ምርጫዎችና ተለዋጭ ስሞች ጋር በቡድን የተደረጉ። የእነርሱ ውሳኔ ሰጪዎች ከሌሉ ናዲር እና ውሳኔ ወደ rules ይመለሳሉ።"/>
+<img src="../../diagrams/auto-router-strategies.svg" width="100%" alt="ስምንት የራስ-ሰር ራውተር ስትራቴጂዎች፣ ከምሳሌ ምርጫዎችና ተለዋጭ ስሞች ጋር በቡድን የተደረጉ። የእነርሱ ውሳኔ ሰጪዎች ከሌሉ ናዲር እና ውሳኔ ወደ rules ይመለሳሉ።"/>
+
+<a id="resilience-is-built-in-3-independent-layers"></a>
 
 ### የመቋቋም ችሎታ አብሮ ተገንብቷል፦ 3 ገለልተኛ ንብርብሮች
 
 አንድ መጥፎ ሞዴል መለያውን እንዳያስተጓጉል፣ እና አንድ መጥፎ መለያ አቅራቢውን እንዳያስተጓጉል፣ አለመሳካቶች በሦስት የተለያዩ ደረጃዎች ይታከማሉ።
 
-<img src="./docs/diagrams/resilience-layers.svg" width="100%" alt="የOmniRoute የመቋቋም ችሎታ፦ 3 ገለልተኛ ራስን የሚያድሱ ንብርብሮች፣ ለእያንዳንዱ አለመሳካት ትክክለኛው ንብርብር። ንብርብር 1፣ የአቅራቢ ሰርኪት ብሬከር (ሙሉ አቅራቢ)፦ በ408/500/502/503/504 ላይ ብቻ ይነሳል፣ ለOAuth አቅራቢዎች ከ8 አለመሳካቶች በኋላ ወይም ለAPI-key አቅራቢዎች ከ12 በኋላ ይከፈታል፣ ከ60s ወይም 30s በኋላ ወደ HALF-OPEN ምርመራ ይመለሳል፣ መልሶ ማግኘቱም በፍላጎት ብቻ ይከናወናል፤ OPEN ሆኖ ሳለ combo ወደ ቀጣዩ አቅራቢ እንደገና ያዞራል። ንብርብር 2፣ የግንኙነት ማቀዝቀዣ (አንድ ቁልፍ ወይም መለያ)፦ መነሻው ለOAuth 5s ወይም ለAPI-key 3s ነው፣ ከፀረ-መጨናነቅ ጥበቃ ጋር የሚጨምር የመመለሻ ጊዜ አለው፣ ስኬት የስህተት ሁኔታውን ያጸዳል፤ አንድ የሚቀዘቅዝ ቁልፍ ይዘለላል፣ ተመሳሳይ ቡድን ያላቸው ቁልፎች ግን አገልግሎት መስጠታቸውን ይቀጥላሉ። ንብርብር 3፣ የሞዴል መቆለፊያ (አንድ ሞዴል)፦ በእያንዳንዱ ሞዴል ላይ የሚፈጠር 429፣ 404 ወይም የመዳረሻ እምቢታ ያንን ሞዴል ብቻ ይቆልፋል፣ ሙሉውን ግንኙነት በፍጹም አይቆልፍም። የመጨረሻ ሁኔታዎች (የታገዱ፣ ያለፈባቸው፣ ክሬዲታቸው የተጠናቀቀ) ከኦፕሬተሩ እርምጃ ይጠብቃሉ፤ እነሱ የማቀዝቀዣ ሁኔታዎች አይደሉም።"/>
+<img src="../../diagrams/resilience-layers.svg" width="100%" alt="የOmniRoute የመቋቋም ችሎታ፦ 3 ገለልተኛ ራስን የሚያድሱ ንብርብሮች፣ ለእያንዳንዱ አለመሳካት ትክክለኛው ንብርብር። ንብርብር 1፣ የአቅራቢ ሰርኪት ብሬከር (ሙሉ አቅራቢ)፦ በ408/500/502/503/504 ላይ ብቻ ይነሳል፣ ለOAuth አቅራቢዎች ከ8 አለመሳካቶች በኋላ ወይም ለAPI-key አቅራቢዎች ከ12 በኋላ ይከፈታል፣ ከ60s ወይም 30s በኋላ ወደ HALF-OPEN ምርመራ ይመለሳል፣ መልሶ ማግኘቱም በፍላጎት ብቻ ይከናወናል፤ OPEN ሆኖ ሳለ combo ወደ ቀጣዩ አቅራቢ እንደገና ያዞራል። ንብርብር 2፣ የግንኙነት ማቀዝቀዣ (አንድ ቁልፍ ወይም መለያ)፦ መነሻው ለOAuth 5s ወይም ለAPI-key 3s ነው፣ ከፀረ-መጨናነቅ ጥበቃ ጋር የሚጨምር የመመለሻ ጊዜ አለው፣ ስኬት የስህተት ሁኔታውን ያጸዳል፤ አንድ የሚቀዘቅዝ ቁልፍ ይዘለላል፣ ተመሳሳይ ቡድን ያላቸው ቁልፎች ግን አገልግሎት መስጠታቸውን ይቀጥላሉ። ንብርብር 3፣ የሞዴል መቆለፊያ (አንድ ሞዴል)፦ በእያንዳንዱ ሞዴል ላይ የሚፈጠር 429፣ 404 ወይም የመዳረሻ እምቢታ ያንን ሞዴል ብቻ ይቆልፋል፣ ሙሉውን ግንኙነት በፍጹም አይቆልፍም። የመጨረሻ ሁኔታዎች (የታገዱ፣ ያለፈባቸው፣ ክሬዲታቸው የተጠናቀቀ) ከኦፕሬተሩ እርምጃ ይጠብቃሉ፤ እነሱ የማቀዝቀዣ ሁኔታዎች አይደሉም።"/>
 
 #### ሙሉ አቅራቢ ከወረደ
 
@@ -431,16 +362,101 @@ CLI ከ22 ስትራቴጂዎች ውስጥ 15ቱን ይቀበላል። ዳሽቦ�
 
 <br/>
 
+<a id="what-sets-omniroute-apart"></a>
+
 ## OmniRouteን የሚለየው ምንድን ነው?
 
-<img src="./docs/diagrams/comparison-table.svg" width="100%" alt="OmniRouteን የሚለየው — በ13 አቅሞች ላይ ከ9router፣ OpenRouter፣ CLIProxyAPI እና LiteLLM ጋር የተደረገ የቀን ማህተም ያለው የባህሪያት ንጽጽር። OmniRoute፦ 412 አቅራቢዎች፣ ነፃ አማራጭ የሚያቀርቡ ከ130 በላይ አቅራቢዎች፣ 22 የማዞሪያ ስልቶች፣ 13-ሞተር የቶከን መጭመቂያ፣ 110 መሳሪያዎች ያሉት አብሮገነብ MCP አገልጋይ፣ A2A የወኪል ፕሮቶኮል፣ ቋሚ ማህደረ ትውስታ፣ የጥበቃ መመሪያዎች፣ የደመና ወኪሎች፣ TLS የአሻራ ድብቅነት፣ Desktop/Termux/PWA እና 67 i18n የተጠቃሚ በይነገጽ ቋንቋዎች። OmniRoute በMIT ፈቃድ የተሰጠው እና በራስዎ ማስተናገድ የሚችሉት ነው። የተወዳዳሪዎች አቅሞችና ቁጥሮች ሊለወጡ ይችላሉ፤ የተገናኘውን የአሰራር ዘዴ ይመልከቱ።"/>
+<img src="../../diagrams/comparison-table.svg" width="100%" alt="OmniRouteን የሚለየው ምንድን ነው — በ13 ችሎታዎች ላይ ከ9router፣ OpenRouter፣ CLIProxyAPI እና LiteLLM ጋር የተደረገ የቀን ማህተም ያለው የባህሪያት ንጽጽር። OmniRoute፦ 541 አቅራቢዎች፣ ነፃ አቅርቦት ያላቸው ከ140 በላይ አቅራቢዎች፣ 22 የማዘዋወሪያ ስልቶች፣ 13-ሞተር የቶከን ጭመቃ፣ 129 መሳሪያዎች ያለው አብሮ የተሰራ MCP አገልጋይ፣ A2A የወኪል ፕሮቶኮል፣ ዘላቂ ማህደረ ትውስታ፣ የጥበቃ መመሪያዎች፣ የደመና ወኪሎች፣ የTLS አሻራ ስውርነት፣ Desktop/Termux/PWA እና 67 የi18n UI አካባቢያዊ ቋንቋዎች። OmniRoute በMIT ፈቃድ የተሰጠ እና በራስዎ ማስተናገድ የሚችሉት ነው። የተወዳዳሪዎች ችሎታዎችና ቁጥሮች ሊለወጡ ይችላሉ፤ የተገናኘውን የአሰራር ዘዴ ይመልከቱ።"/>
 
 <sub>📊 ሙሉ የአሰራር ዘዴ እና በእያንዳንዱ ባህሪ ላይ ዝርዝር ንጽጽር ከ9router፣ OpenRouter፣ CLIProxyAPI እና LiteLLM ጋር → [`docs/comparison/OMNIROUTE_VS_ALTERNATIVES.md`](docs/comparison/OMNIROUTE_VS_ALTERNATIVES.md)</sub>
 
 <br/>
 
+<div align="center">
+
+<a id="supported-by-our-open-source-friends"></a>
+
+## በእኛ የክፍት ምንጭ ወዳጆች የተደገፈ
+
+</div>
+
+<p align="center">
+  <a href="https://platform.kimi.ai?track_id=track-8197581fdd7d4139a0f562e4a03c3798&aff=omniroute">
+    <img src="../../../public/sponsors/kimi-k3-banner.png" width="100%" alt="Kimi K3 — ክፍት የወደፊት የማሰብ ችሎታ · 2.8T መለኪያዎች · 1M-token አውድ"/>
+  </a>
+</p>
+
+> **እንደ የክፍት ምንጭ ወዳጅ መቀላቀል ይፈልጋሉ?** እነዚህ ክፍት ምንጭን የሚደግፉ እና OmniRoute እንዲቀጥል የሚረዱ ኩባንያዎች ናቸው — እነሱ የሚሰጡን እያንዳንዱ ቶከን የት እንደሚውልም በይፋ እንናገራለን። ያግኙን፦ [diegosouza.pw@outlook.com](mailto:diegosouza.pw@outlook.com)
+
+<table>
+  <tr>
+    <td align="center" width="150">
+      <a href="https://platform.kimi.ai?track_id=track-8197581fdd7d4139a0f562e4a03c3798&aff=omniroute">
+        <picture>
+          <source media="(prefers-color-scheme: dark)" srcset="../../../public/providers/kimi-logomark-dark.svg">
+          <img src="../../../public/providers/kimi-logomark-light.svg" width="64" alt="Kimi (Moonshot AI)"/>
+        </picture>
+      </a>
+      <br/><b>Kimi</b><br/><sub>Moonshot AI</sub><br/><br/>
+      <img src="https://img.shields.io/badge/Founding_Friend-1783FF?style=flat-square" alt="መስራች የክፍት ምንጭ ወዳጅ"/>
+    </td>
+    <td>
+      የመስራች የክፍት ምንጭ ወዳጃችን ለሆነው <b>Kimi (Moonshot AI)</b> ይህን ፕሮጀክት ስለደገፈ እናመሰግናለን! Kimi ክፍት-ክብደት ያላቸውን K2 እና K3 የሞዴል ቤተሰቦችን ያበለጸገው የAI ላብራቶሪ ነው — <b>Kimi K3</b> 1M-token የአውድ መስኮት፣ ተፈጥሯዊ የእይታ ችሎታ እና ከተዘጉ ሞዴሎች ዋጋ በጣም ባነሰ ወጪ የከፍተኛ ደረጃ የኮድ አጻጻፍ ችሎታ ያቀርባል፤ እንዲሁም Claude Code፣ Codex እና OmniRoute የሚያገለግላቸው እያንዳንዱ የኮድ መሣሪያ ጋር ያለምንም ተጨማሪ ዝግጅት ይሰራል።
+      <br/><br/>
+      <b>የKimi ድጋፍ የሚያስችላቸው፦</b> የKimi API ክሬዲቶች የOmniRoute በAI የተረጋገጠውን የልቀት ሂደት ያጎለብታሉ — እያንዳንዱን pull request ከመለቀቁ በፊት የሚገመግመውን <i>በKimi K3 የተደገፈ የmerge ማረጋገጫ</i> ደረጃ — እንዲሁም የዕለት ተዕለት የባህሪ ልማትን ይደግፋሉ። የKimi ሙሉ ድጋፍ በሁለቱም መንገዶች ይገኛል፦ ቀጥተኛው <a href="https://platform.kimi.ai?track_id=track-8197581fdd7d4139a0f562e4a03c3798&aff=omniroute">Kimi API</a> (<code>kimi-k3</code>) እና <a href="https://www.kimi.ai/code?aff=omniroute">Kimi Code የኮድ ዕቅድ</a> (OAuth እና API key)። OmniRoute በKimi የድጋፍ ፕሮግራም ውስጥ የመጀመሪያው የብራዚል ክፍት-ምንጭ ፕሮጀክትም ነው። <a href="https://platform.kimi.ai?track_id=track-8197581fdd7d4139a0f562e4a03c3798&aff=omniroute"><b>የKimi API key በ15% ተጨማሪ ክሬዲቶች ያግኙ →</b></a>
+    </td>
+  </tr>
+  <tr>
+    <td align="center" width="150">
+      <a href="https://cheaperinference.com/?utm_source=omniroute">
+        <img src="../../../public/providers/cli-generic.svg" width="64" alt="Cheaper Inference"/>
+      </a>
+      <br/><b>Cheaper Inference</b><br/><sub>cheaperinference.com</sub><br/><br/>
+      <img src="https://img.shields.io/badge/Open_Source_Friend-31f889?style=flat-square&labelColor=04170d" alt="የክፍት ምንጭ ወዳጅ"/>
+    </td>
+    <td>
+      የOmniRoute የክፍት ምንጭ ወዳጅ ለሆነው <b>Cheaper Inference</b> ይህን ፕሮጀክት ስለደገፈ እናመሰግናለን! Cheaper Inference 42 የከፍተኛ ደረጃ ሞዴሎችን — Claude፣ GPT-5.x፣ Gemini፣ Kimi K3፣ GLM፣ DeepSeek፣ Grok እና MiniMax — በአንድ OpenAI-compatible endpoint የሚያቀርብ በዋጋ የተደረደረ ጌትዌይ ነው፤ እያንዳንዱን ጥያቄ ከሞዴሉ አምራች የዝርዝር ዋጋ በላይ ሳያስከፍል ወደ በጣም ርካሹ ብቁ አቅራቢ ይመራል።
+      <br/><br/>
+      <b>በOmniRoute ውስጥ የሙሉ ድጋፍ ባህሪያት፦</b> Chat Completions፣ ተፈጥሯዊው <code>/v1/responses</code> endpoint፣ የእይታ ችሎታ፣ የመሣሪያ ጥሪ እና 3 የምስል ሞዴሎች (<code>grok-imagine</code>፣ <code>nano-banana-pro</code>፣ <code>nano-banana-2</code>፣ እንደ <code>cheaperinference/&lt;model&gt;</code> ሊደረስባቸው የሚችሉ)። <a href="https://cheaperinference.com/?utm_source=omniroute"><b>API key ያግኙ →</b></a>
+    </td>
+  </tr>
+</table>
+
+<sub><code>aff=omniroute</code> የተሰኘ መለያ ያላቸው አገናኞች የአጋር አገናኞች ናቸው። ለእርስዎ ምንም ተጨማሪ ወጪ ሳይኖርብዎት ፕሮጀክቱን ይደግፋሉ።</sub>
+
+<br/>
+
+<details open>
+<summary><sub><b>🎟️ የአጋር ማስተዋወቂያ</b> — ከማይደግፉን አቅራቢዎች ነጻ የምዝገባ ኩፖኖች (ለማስፋት ይጫኑ)</sub></summary>
+
+<sub><i>ይህ ክፍል ለሪፈራል/ኩፖን ኮዶች ብቻ ነው። የተደገፉ አጋርነቶች ከላይ ባለው <b>🤝 በእኛ የክፍት ምንጭ ወዳጆች የተደገፈ</b> ውስጥ ይገኛሉ። OmniRoute እዚህ ከተዘረዘሩት አቅራቢዎች ጋር ምንም የስፖንሰርነት ወይም የአጋርነት ግንኙነት የለውም — እነዚህ ማንኛውም ሰው ሊጠቀምባቸው የሚችል ይፋዊ ኩፖኖች ናቸው።</i></sub>
+
+<table>
+  <tr>
+    <td align="center" width="120">
+      <a href="https://agentrouter.org/register?aff=70LM">
+        <img src="../../../public/providers/cli-generic.svg" width="32" alt="AgentRouter"/>
+      </a>
+      <br/><sub><b>AgentRouter</b></sub><br/><sub>agentrouter.org</sub>
+    </td>
+    <td>
+      <sub><b><a href="https://agentrouter.org/register?aff=70LM">AgentRouter</a></b> — የሪፈራል አገናኝ (ይፋዊ ጣቢያ፦ <a href="https://agentrouter.org">agentrouter.org</a>) · <b>በየቀኑ $25 የመግቢያ ክሬዲት</b>፣ እና የግብዣ ኮድ ተጠቅመው የሚመዘገቡ ተጨማሪ $50 ያገኛሉ (በ2026-11-28 ተመርምሯል፤ ነጻ ሰርቨር፣ ከፍተኛ latency ይጠብቁ — ለሙከራ የተሻለ እንጂ ለምርት አጠቃቀም አይደለም)። ከ<b>v3.8.50</b> ጀምሮ በOmniRoute ውስጥ የሙሉ ድጋፍ አለው፦ Chat Completions፣ Anthropic-compatible የwire format እና OpenAI-compatible መንገድ። የይፋ ሞዴል ዝርዝሩ በአሁኑ ጊዜ <code>gpt-6.1-sol</code> እና <code>gpt-5.6-sol</code> ያሳያል። <b><a href="https://agentrouter.org/register?aff=70LM">ይመዝገቡ →</a></b></sub>
+      <br/><br/>
+      <sub>⚠️ <i>የአጋር አገናኝ — OmniRoute ከዚህ አቅራቢ ጋር ምንም የስፖንሰርነት ወይም የአጋርነት ግንኙነት የለውም።</i></sub>
+    </td>
+  </tr>
+</table>
+
+<sub>የOmniRoute ተጠቃሚዎችን የሚጠቅም ለጋስ የነጻ ምዝገባ ኩፖን ያለው ሌላ አቅራቢ ያውቃሉ? ጉዳይ ይክፈቱ፤ እዚህም እንጨምረዋለን።</sub>
+
+</details>
+
+<br/>
+
 <a id="-support-omniroute"></a>
 <a id="support"></a>
+
+<a id="support-omniroute"></a>
 
 ## OmniRouteን ይደግፉ
 
@@ -464,7 +480,7 @@ OmniRoute በMIT ፈቃድ የተሰጠው እና በግልጽ ሁኔታ የሚ�
 
 ### PIX (ብራዚል)
 
-<img src="docs/assets/pix-qr.png" width="140" align="right" alt="የOmniRoute PIX QR ኮድ"/>
+<img src="../../assets/pix-qr.png" width="140" align="right" alt="የOmniRoute PIX QR ኮድ"/>
 
 ቁልፍ (የዘፈቀደ): `5d865059-bc44-483a-962d-43ceb80126eb`
 
@@ -498,29 +514,43 @@ Pix ቅዳ-እና-ለጥፍ:
 
 ## OmniRoute Radar
 
-Radar ከላይ ያለው የነፃ ደረጃ ካታሎግ በቀጥታ የሚፈርም ቅጂ ሲሆን፣ ለሁሉም ነፃ ነው። የክፍያ መከላከያም ሆነ የመጠበቂያ ጊዜ የለም። በፈቃደኝነት የሚሳተፍ እና GET-only ነው። የOmniRoute ደንበኛ ወደ Radar ምንም ነገር አይልክም፦ ምንም ጥያቄዎች፣ ትራፊክ፣ የአቅራቢ ውቅር ወይም የአጠቃቀም ቴሌሜትሪ አይላክም።
+Radar በልቀቶች መካከል የተፈረመውን የነፃ ደረጃ ካታሎግ ወቅታዊ ያደርገዋል። የቀጥታ Radar ካታሎግ እና የአቅርቦቶች ክለብ ነፃ ናቸው። በምላሹ፣ GitHub ላይ ኮከብ እንዲሰጡ እንጠይቃለን። ማመሳሰል በፈቃደኝነት የሚደረግ ነው። አንዴ ከበራ፣ OmniRoute የተፈረሙ ምግቦችን ያወርዳል እና የምግብ አገልግሎቱ የእርስዎን IP አድራሻ ያያል። OmniRoute ኮከብዎን ለማረጋገጥ የGitHub ቶከንዎን አንድ ጊዜ ይልካል፤ ከዚያም በእያንዳንዱ ማመሳሰል የGitHub ተጠቃሚ መለያዎን እና መግቢያዎን የያዘ ማለፊያ ይልካል። በማስተዋወቂያ ላይ ድምጽ መስጠት የዘፈቀደ የመጫኛ መለያ ይልካል። Radar በፍጹም ጥያቄዎችን፣ ምላሾችን፣ የሞዴል ትራፊክን፣ የአቅራቢ ማረጋገጫዎችን ወይም የአቅራቢ ውቅረትን አይቀበልም ([Radar የሚቀበለው](docs/frameworks/RADAR.md#data-sync-is-a-separate-opt-in--the-privacy-promise))።
 
 ከላይ ያሉት ቁጥሮች ከዚህ ልቀት ጋር ከተላከው ካታሎግ የተገኙ ናቸው። Radar በልቀቶች መካከል አዳዲስ መረጃዎችን ሊያሳይ ይችላል። አዳዲስ የነፃ አቅርቦቶች እና ማስተዋወቂያዎች በየሳምንቱ ይጨመራሉ። በ Radar ላይ እውነተኛው ቁጥር ሲያድግ ይመልከቱ።
 
-**[OmniRoute Radar →](docs/frameworks/RADAR.md)**
+**[የRadar ገጹን ይክፈቱ →](https://radar.omniroute.online/)** · **[Radar እንዴት እንደሚሰራ →](docs/frameworks/RADAR.md)**
 
 <br/>
 
+<a id="whats-new"></a>
+
 ## ምን አዲስ ነገር አለ
+
+<a id="v3856"></a>
+
+### v3.8.56 (2026-12-24)
+
+የቅርብ ጊዜ ልቀት። [የልቀት ማስታወሻዎች](https://github.com/cheaper-inference/OmniRoute/releases/tag/v3.8.56)።
+
+- **የበጀት ደንቦች።** በAPI-ቁልፍ ቡድኖች ላይ ለእያንዳንዱ ሰው የወጪ ጣሪያ ያዘጋጁ፤ የጋራ ገንዳዎችን እና የግል ማስተካከያዎችን ይጠቀሙ። ህግ እስኪፈጥሩ ድረስ ምንም ነገር አይቀየርም። [የበጀት ደንቦች](../../guides/BUDGET_RULES.md) · [PR #22334](https://github.com/cheaper-inference/OmniRoute/pull/22334)
+- **Claude 5.6 ሞዴሎች።** Claude Opus 5.6 እና Claude Sonnet 5.6 በAnthropic፣ Claude Code፣ Amazon Bedrock እና Vertex AI ላይ ይገኛሉ። ነባሪ ሞዴሎቹ እንደነበሩ ይቀጥላሉ። [PR #23794](https://github.com/cheaper-inference/OmniRoute/pull/23794)
+- **ዘላቂ ምክንያታዊ አስተሳሰብ።** ለCodex app-server እና ለOpenAI API-key ግንኙነቶች በ`/v1/responses` ላይ የPersistent ሁነታን ይምረጡ፤ ስለዚህ አንድ ጥያቄ እስከ 24 ሰዓት ድረስ አስተሳሰቡን ማስቀጠል ይችላል። በዚህ ስሪት የstreaming አጠቃቀም ያድርጉ። [PR #23118](https://github.com/cheaper-inference/OmniRoute/pull/23118)
+- **Oh My Pi።** `omp`ን ከCLI ያዘጋጁና ያስጀምሩ፤ በዳሽቦርዱም ለእያንዳንዱ ሚናው ሞዴል ይምረጡ። [የCLI ውህደቶች](docs/guides/CLI-INTEGRATIONS.md) · [PR #12816](https://github.com/cheaper-inference/OmniRoute/pull/12816)
+- **ፍለጋ እና OCR።** DeepSeek Search እና Fetch APIዎችን ይጠቀሙ፤ ወይም ሰነዶችን ወደ OCR.space፣ LlamaParse፣ Datalab፣ Unstructured እና Nutrient ይላኩ። [የፍለጋ መሳሪያዎች ስቱዲዮ](docs/frameworks/SEARCH_TOOLS_STUDIO.md#deepseek-search-and-fetch) · [PR #22790](https://github.com/cheaper-inference/OmniRoute/pull/22790)
+- **ንግግር እና አካባቢያዊ ሞዴሎች።** ከጽሑፍ ወደ ንግግር ባህሪ የAzure AI Speech፣ Vercel AI Gateway እና አካባቢያዊ Ollamaን ይጨምራል። Jan፣ KoboldCpp፣ GPT4All፣ SGLang እና TabbyAPI እንደ አካባቢያዊ የውይይት አሂድ ጊዜዎች ተጨምረዋል። [PR #18786](https://github.com/cheaper-inference/OmniRoute/pull/18786) · [PR #22465](https://github.com/cheaper-inference/OmniRoute/pull/22465)
+- **ኦፕሬሽኖች።** ዌብሁክ ማረጋገጫ ያልተሳካለትን መለያ ይጠቁማል። አገልጋዩ የሀብት እጥረት ሲያጋጥመው፣ የጀርባ ጥያቄዎች ከበይነተገናኝ ጥያቄዎች በፊት ውድቅ ይደረጋሉ። [ዌብሁኮች](docs/frameworks/WEBHOOKS.md#connectionauth_failed) · [PR #22647](https://github.com/cheaper-inference/OmniRoute/pull/22647)
+
+<a id="v3855"></a>
+
+### v3.8.55 (2026-12-06)
+
+`omniroute launch` ለኮዲንግ መሳሪያዎች፣ በእያንዳንዱ API ቁልፍ ላይ የወጪ እና የቶከን ገደቦች፣ አማራጭ በpasskey መግቢያ፣ ለቁልፍ ባለቤቶች በፈቃደኝነት የሚከፈት የኮታ ገጽ፣ በጊዜ ላይ የተመሰረቱ የጥምር መርሐግብሮች እና ከአሁን በኋላ የደጋፊ ቁልፍ የማይፈልግ Radar። [የልቀት ማስታወሻዎች](https://github.com/cheaper-inference/OmniRoute/releases/tag/v3.8.55)።
 
 <a id="v3854"></a>
 
 ### v3.8.54 (2026-11-17)
 
-የቅርብ ጊዜ ልቀት። [የልቀት ማስታወሻዎች](https://github.com/cheaper-inference/OmniRoute/releases/tag/v3.8.54)።
-
-- **የመለያ ማዘዋወር።** የAuto ጥምር መለያዎችን Preferred፣ Normal፣ Reserve ወይም Excluded ብለው ይምረጡ። ተመራጩ መለያ ለመመለስ ዝግ ሲሆን ወደ ተመሳሳይ ቤተሰብ መለያ የመቀያየር አማራጭን ያንቁ። [Auto-Combo](docs/routing/AUTO-COMBO.md#account-preferences-for-saved-auto-combos) · [PR #19259](https://github.com/cheaper-inference/OmniRoute/pull/19259)
-- **አዳዲስ የጥምር ስልቶች።** `expiry-first` ሊያበቃ የተቃረበ ኮታን ቅድሚያ ይሰጠዋል። `jev` የሚደርስበትን ግብ እና የመመለሻ አማራጮቹን ለመምረጥ System Oneን ይጠቀማል። [Auto-Combo](docs/routing/AUTO-COMBO.md)
-- **ጥምሮች በመድረሻ ነጥብ።** ለውይይት፣ ፍለጋ እና ማምጣት፣ ኤምቤዲንግስ፣ ዳግም ደረጃ መስጠት፣ ምስሎች፣ ቪዲዮ፣ ሙዚቃ፣ OCR እና ድምጽ የተለያዩ ግቦችን እና ስልቶችን ያዘጋጁ። [PR #18731](https://github.com/cheaper-inference/OmniRoute/pull/18731)
-- **Agentic የስራ ሂደቶች።** ያልተለወጡ ውጤቶች ያላቸው ተደጋጋሚ የመሳሪያ ዙሮች ወይም ተከታታይ ውድቀቶች ቁጥጥሩን ወደ እቅድ አውጪው ይመልሳሉ። [PR #19318](https://github.com/cheaper-inference/OmniRoute/pull/19318)
-- **የAPI ቁልፍ ቁጥጥሮች።** ሚስጥሮችን ሳያካትቱ እንደገና ሊጠቀሙባቸው የሚችሉ መመሪያዎችን ያስቀምጡ እና ለእያንዳንዱ ቁልፍ በየአምስት ሰዓቱ የሚደረግ የወጪ ገደብ ያዘጋጁ። [የቁልፍ አብነቶች](docs/guides/KEY-TEMPLATES.md) · [PR #18362](https://github.com/cheaper-inference/OmniRoute/pull/18362)
-- **የአቅራቢ መግቢያ።** ለሕዝብ የResponses API ከChatGPT ጋር በመግባት ይጠቀሙ ወይም በስራ ወይም በትምህርት ቤት መለያ ወደ Microsoft 365 Copilot ይግቡ። [PR #15201](https://github.com/cheaper-inference/OmniRoute/pull/15201) · [Microsoft 365 Copilot](docs/providers/COPILOT-M365.md)
-- **አዳዲስ አቅራቢዎች።** Replicate ከአዲስ የCerebrium፣ Hetzner Inference እና Grokified አገናኞች ጎን ለጎን የውይይት ድጋፍን ይጨምራል። [PR #19206](https://github.com/cheaper-inference/OmniRoute/pull/19206)
+ለAuto ጥምሮች የመለያ ምርጫዎች፣ `expiry-first` እና `jev` ስልቶች፣ በኤንድፖይንት የተመደቡ ጥምሮች፣ እንደገና ሊጠቀሙባቸው የሚችሉ የAPI ቁልፍ መመሪያዎች እና በChatGPT ወይም Microsoft 365 Copilot መግባት። [የልቀት ማስታወሻዎች](https://github.com/cheaper-inference/OmniRoute/releases/tag/v3.8.54)።
 
 <a id="v3853"></a>
 
@@ -546,9 +576,11 @@ Headless ሁነታ፣ የሞዴል ፍለጋ ማጣሪያዎች፣ ለእያን�
 
 Modality Bridge፣ በፈቃደኝነት የሚሳተፍ Radar ካታሎግ፣ OmniConductor የፍሊት ውክልና እና የዴስክቶፕ መተግበሪያን ከሚሰራ ሰርቨር ጋር የማገናኘት ድጋፍ። [የልቀት ማስታወሻዎች](https://github.com/cheaper-inference/OmniRoute/releases/tag/v3.8.50)።
 
-ሁሉንም ለውጦች ለማየት [CHANGELOG.md](CHANGELOG.md) እና የታቀዱ ስራዎችን ለማየት [ROADMAP.md](ROADMAP.md) ይመልከቱ።
+ሁሉንም ለውጦች ለማየት [CHANGELOG.md](CHANGELOG.md) እና የታቀዱ ስራዎችን ለማየት [ROADMAP.md](../../../ROADMAP.md) ይመልከቱ።
 
 <br/>
+
+<a id="compatible-clis--coding-agents"></a>
 
 ## ተኳሃኝ CLIs እና የኮድ ወኪሎች
 
@@ -560,14 +592,14 @@ Modality Bridge፣ በፈቃደኝነት የሚሳተፍ Radar ካታሎግ፣ O
 
 <table>
   <tr>
-    <td align="center" width="96"><a href="https://github.com/anthropics/claude-code"><img src="./public/providers/claude.svg" width="40" height="40" alt="Claude Code"/><br/><sub><b>Claude Code</b></sub></a></td>
-    <td align="center" width="96"><a href="https://github.com/openai/codex"><img src="./public/providers/codex.svg" width="40" height="40" alt="Codex CLI"/><br/><sub><b>Codex CLI</b></sub></a></td>
-    <td align="center" width="96"><img src="./public/providers/gemini.svg" width="40" height="40" alt="Gemini CLI"/><br/><sub><b>Gemini CLI</b></sub></td>
+    <td align="center" width="96"><a href="https://github.com/anthropics/claude-code"><img src="../../../public/providers/claude.svg" width="40" height="40" alt="Claude Code"/><br/><sub><b>Claude Code</b></sub></a></td>
+    <td align="center" width="96"><a href="https://github.com/openai/codex"><img src="../../../public/providers/codex.svg" width="40" height="40" alt="Codex CLI"/><br/><sub><b>Codex CLI</b></sub></a></td>
+    <td align="center" width="96"><img src="../../../public/providers/gemini.svg" width="40" height="40" alt="Gemini CLI"/><br/><sub><b>Gemini CLI</b></sub></td>
     <td align="center" width="96"><a href="https://qwenlm.github.io/qwen-code-docs/en/users/configuration/model-providers/"><img src="https://cdn.jsdelivr.net/npm/@lobehub/icons-static-svg@1.91.0/icons/qwen-color.svg" width="40" height="40" alt="Qwen Code"/><br/><sub><b>Qwen Code</b></sub></a></td>
-    <td align="center" width="96"><a href="https://github.com/anomalyco/opencode"><img src="./docs/assets/cli-icons/opencode-tile.svg" width="40" height="40" alt="OpenCode"/><br/><sub><b>OpenCode</b></sub></a></td>
-    <td align="center" width="96"><a href="https://aider.chat/docs/config/options.html"><img src="./docs/assets/cli-icons/aider-tile.svg" width="40" height="40" alt="Aider"/><br/><sub><b>Aider</b></sub></a></td>
+    <td align="center" width="96"><a href="https://github.com/anomalyco/opencode"><img src="../../assets/cli-icons/opencode-tile.svg" width="40" height="40" alt="OpenCode"/><br/><sub><b>OpenCode</b></sub></a></td>
+    <td align="center" width="96"><a href="https://aider.chat/docs/config/options.html"><img src="../../assets/cli-icons/aider-tile.svg" width="40" height="40" alt="Aider"/><br/><sub><b>Aider</b></sub></a></td>
     <td align="center" width="96"><a href="https://block.github.io/goose/"><picture><source media="(prefers-color-scheme:dark)" srcset="https://cdn.jsdelivr.net/npm/@lobehub/icons-static-png@1.91.0/dark/goose.png"/><img src="https://cdn.jsdelivr.net/npm/@lobehub/icons-static-svg@1.91.0/icons/goose.svg" width="40" height="40" alt="Goose"/></picture><br/><sub><b>Goose</b></sub></a></td>
-    <td align="center" width="96"><a href="https://github.com/whycorporation/whycodes"><img src="./docs/assets/cli-icons/whycodes-tile.svg" width="40" height="40" alt="WhyCodes"/><br/><sub><b>WhyCodes</b></sub></a></td>
+    <td align="center" width="96"><a href="https://github.com/whycorporation/whycodes"><img src="../../assets/cli-icons/whycodes-tile.svg" width="40" height="40" alt="WhyCodes"/><br/><sub><b>WhyCodes</b></sub></a></td>
   </tr>
 </table>
 
@@ -579,13 +611,14 @@ omniroute run goose    --model glm/glm-5.2
 omniroute run opencode --model glm/glm-5.2 -- run "reply OK"
 omniroute run qwen     --model glm/glm-5.2 -- -p "reply OK"
 omniroute run gemini   --model glm/glm-5.2 -- --skip-trust -p "reply OK"
+omniroute run omp      --model gemini/gemini-3.7-flash -- -p "reply OK"
 omniroute setup-whycodes && omniroute run whycodes --model glm/glm-5.2
 
 # ወይም አቅራቢ እና ሞዴልን በመስተጋብራዊ መንገድ መርጠው የመሣሪያውን የራሱን ውቅር ይጻፉ፦
-omniroute configure codex   # እንዲሁም፦ claude opencode qwen aider goose gemini whycodes cline continue kilo 5dive
+omniroute configure codex   # also: claude opencode qwen aider goose gemini whycodes cline continue kilo 5dive omp
 ```
 
-እያንዳንዱ ትዕዛዝ የነቃውን የርቀት አውድ (`omniroute connect <host>`) ያከብራል። `--dry-run` ምንም ነገር ሳያስኬድ ትክክለኛውን env እና args ያትማል፣ እና `--api-key-env NAME` ቁልፉ በሼል ታሪክዎ ውስጥ እንዳይቀመጥ ያደርጋል። Qwen Code እና Gemini CLI ከመውጣት በኋላ በሚሰረዝ ጊዜያዊ home ውስጥ ይሰራሉ። WhyCodes አቅራቢውን የሚያነበው ከ`config.toml` ብቻ ስለሆነ፣ `run whycodes` ከማስኬድዎ በፊት `setup-whycodes` አንድ ጊዜ ያስኪዱ። → [የCLI ውህደቶች](docs/guides/CLI-INTEGRATIONS.md)
+እያንዳንዱ ትዕዛዝ ንቁውን የርቀት አውድ (`omniroute connect <host>`) ያከብራል። `--dry-run` ምንም ነገር ሳያስኬድ ትክክለኛውን env እና args ያትማል፣ እና `--api-key-env NAME` ቁልፉ በሼል ታሪክዎ ውስጥ እንዳይቀመጥ ያደርጋል። Qwen Code፣ Gemini CLI እና Oh My Pi በመውጫ ጊዜ በሚሰረዝ ጊዜያዊ home ውስጥ ይሰራሉ። WhyCodes አቅራቢውን የሚያነበው ከ`config.toml` ብቻ ስለሆነ፣ `run whycodes` ከማስኬድዎ በፊት `setup-whycodes` አንድ ጊዜ ያስኪዱ። → [CLI ውህደቶች](docs/guides/CLI-INTEGRATIONS.md)
 
 ### OmniRoute የመሣሪያውን ውቅር እንዲጽፍ ከፈለጉ
 
@@ -594,13 +627,13 @@ omniroute configure codex   # እንዲሁም፦ claude opencode qwen aider goos
 <table>
   <tr>
     <td align="center" width="96"><a href="https://docs.cline.bot/"><picture><source media="(prefers-color-scheme:dark)" srcset="https://cdn.jsdelivr.net/npm/@lobehub/icons-static-png@1.91.0/dark/cline.png"/><img src="https://cdn.jsdelivr.net/npm/@lobehub/icons-static-svg@1.91.0/icons/cline.svg" width="40" height="40" alt="Cline"/></picture><br/><sub><b>Cline</b></sub></a></td>
-    <td align="center" width="96"><a href="https://docs.continue.dev/"><img src="./public/providers/continue.svg" width="40" height="40" alt="Continue"/><br/><sub><b>Continue</b></sub></a></td>
-    <td align="center" width="96"><a href="https://github.com/Kilo-Org/kilocode"><img src="./docs/assets/cli-icons/kilo-tile.svg" width="40" height="40" alt="Kilo Code"/><br/><sub><b>Kilo Code</b></sub></a></td>
-    <td align="center" width="96"><a href="https://5dive.ai"><img src="./docs/assets/cli-icons/5dive-tile.svg" width="40" height="40" alt="5dive"/><br/><sub><b>5dive</b></sub></a></td>
-    <td align="center" width="96"><a href="https://docs.cursor.com/settings/models"><img src="./public/providers/cursor.svg" width="40" height="40" alt="Cursor"/><br/><sub><b>Cursor</b></sub></a></td>
-    <td align="center" width="96"><a href="https://docs.roocode.com/"><img src="./docs/assets/cli-icons/roocode-themed.svg" width="40" height="40" alt="Roo Code"/><br/><sub><b>Roo Code</b></sub></a></td>
-    <td align="center" width="96"><a href="https://github.com/charmbracelet/crush"><img src="./docs/assets/cli-icons/crush-tile.svg" width="40" height="40" alt="Crush"/><br/><sub><b>Crush</b></sub></a></td>
-    <td align="center" width="96"><a href="https://zed.dev/docs/ai/llm-providers#openai-api-compatible"><img src="./public/providers/zed-hosted.svg" width="40" height="40" alt="Zed"/><br/><sub><b>Zed</b></sub></a></td>
+    <td align="center" width="96"><a href="https://docs.continue.dev/"><img src="../../../public/providers/continue.svg" width="40" height="40" alt="Continue"/><br/><sub><b>Continue</b></sub></a></td>
+    <td align="center" width="96"><a href="https://github.com/Kilo-Org/kilocode"><img src="../../assets/cli-icons/kilo-tile.svg" width="40" height="40" alt="Kilo Code"/><br/><sub><b>Kilo Code</b></sub></a></td>
+    <td align="center" width="96"><a href="https://5dive.ai"><img src="../../assets/cli-icons/5dive-tile.svg" width="40" height="40" alt="5dive"/><br/><sub><b>5dive</b></sub></a></td>
+    <td align="center" width="96"><a href="https://docs.cursor.com/settings/models"><img src="../../../public/providers/cursor.svg" width="40" height="40" alt="Cursor"/><br/><sub><b>Cursor</b></sub></a></td>
+    <td align="center" width="96"><a href="https://docs.roocode.com/"><img src="../../assets/cli-icons/roocode-themed.svg" width="40" height="40" alt="Roo Code"/><br/><sub><b>Roo Code</b></sub></a></td>
+    <td align="center" width="96"><a href="https://github.com/charmbracelet/crush"><img src="../../assets/cli-icons/crush-tile.svg" width="40" height="40" alt="Crush"/><br/><sub><b>Crush</b></sub></a></td>
+    <td align="center" width="96"><a href="https://zed.dev/docs/ai/llm-providers#openai-api-compatible"><img src="../../../public/providers/zed-hosted.svg" width="40" height="40" alt="Zed"/><br/><sub><b>Zed</b></sub></a></td>
   </tr>
 </table>
 
@@ -629,32 +662,32 @@ omniroute configure codex   # እንዲሁም፦ claude opencode qwen aider goos
 
 <table>
   <tr>
-    <td align="center" width="96"><a href="https://github.com/Hmbown/CodeWhale"><img src="./docs/assets/cli-icons/codewhale-tile.svg" width="40" height="40" alt="CodeWhale"/><br/><sub><b>CodeWhale</b></sub></a></td>
-    <td align="center" width="96"><a href="https://github.com/hunterbown/deepseek-tui"><img src="./public/providers/deepseek.svg" width="40" height="40" alt="DeepSeek TUI"/><br/><sub><b>DeepSeek TUI</b></sub></a></td>
-    <td align="center" width="96"><img src="./public/providers/factory.svg" width="40" height="40" alt="Factory Droid"/><br/><sub><b>Factory Droid</b></sub></td>
-    <td align="center" width="96"><a href="https://github.com/antinomyhq/forge"><img src="./docs/assets/cli-icons/forge-tile.svg" width="40" height="40" alt="ForgeCode"/><br/><sub><b>ForgeCode</b></sub></a></td>
-    <td align="center" width="96"><a href="https://x.ai/cli"><img src="./public/providers/grok.svg" width="40" height="40" alt="Grok Build"/><br/><sub><b>Grok Build</b></sub></a></td>
+    <td align="center" width="96"><a href="https://github.com/Hmbown/CodeWhale"><img src="../../assets/cli-icons/codewhale-tile.svg" width="40" height="40" alt="CodeWhale"/><br/><sub><b>CodeWhale</b></sub></a></td>
+    <td align="center" width="96"><a href="https://github.com/hunterbown/deepseek-tui"><img src="../../../public/providers/deepseek.svg" width="40" height="40" alt="DeepSeek TUI"/><br/><sub><b>DeepSeek TUI</b></sub></a></td>
+    <td align="center" width="96"><img src="../../../public/providers/factory.svg" width="40" height="40" alt="Factory Droid"/><br/><sub><b>Factory Droid</b></sub></td>
+    <td align="center" width="96"><a href="https://github.com/antinomyhq/forge"><img src="../../assets/cli-icons/forge-tile.svg" width="40" height="40" alt="ForgeCode"/><br/><sub><b>ForgeCode</b></sub></a></td>
+    <td align="center" width="96"><a href="https://x.ai/cli"><img src="../../../public/providers/grok.svg" width="40" height="40" alt="Grok Build"/><br/><sub><b>Grok Build</b></sub></a></td>
   </tr>
   <tr>
     <td align="center" width="96"><picture><source media="(prefers-color-scheme:dark)" srcset="https://cdn.jsdelivr.net/npm/@lobehub/icons-static-png@1.91.0/dark/nousresearch.png"/><img src="https://cdn.jsdelivr.net/npm/@lobehub/icons-static-svg@1.91.0/icons/nousresearch.svg" width="40" height="40" alt="Hermes Agent"/></picture><br/><sub><b>Hermes Agent</b></sub></td>
-    <td align="center" width="96"><a href="https://github.com/1jehuang/jcode"><img src="./docs/assets/cli-icons/jcode-tile.svg" width="40" height="40" alt="jcode"/><br/><sub><b>jcode</b></sub></a></td>
-    <td align="center" width="96"><a href="https://docs.letta.com"><img src="./docs/assets/cli-icons/letta-tile.svg" width="40" height="40" alt="Letta CLI"/><br/><sub><b>Letta CLI</b></sub></a></td>
-    <td align="center" width="96"><a href="https://github.com/can1357/oh-my-pi"><img src="./docs/assets/cli-icons/omp-tile.svg" width="40" height="40" alt="Oh My Pi"/><br/><sub><b>Oh My Pi</b></sub></a></td>
-    <td align="center" width="96"><img src="./public/providers/openclaw.svg" width="40" height="40" alt="OpenClaw"/><br/><sub><b>OpenClaw</b></sub></td>
+    <td align="center" width="96"><a href="https://github.com/1jehuang/jcode"><img src="../../assets/cli-icons/jcode-tile.svg" width="40" height="40" alt="jcode"/><br/><sub><b>jcode</b></sub></a></td>
+    <td align="center" width="96"><a href="https://docs.letta.com"><img src="../../assets/cli-icons/letta-tile.svg" width="40" height="40" alt="Letta CLI"/><br/><sub><b>Letta CLI</b></sub></a></td>
+    <td align="center" width="96"><a href="https://github.com/can1357/oh-my-pi"><img src="../../assets/cli-icons/omp-tile.svg" width="40" height="40" alt="Oh My Pi"/><br/><sub><b>Oh My Pi</b></sub></a></td>
+    <td align="center" width="96"><img src="../../../public/providers/openclaw.svg" width="40" height="40" alt="OpenClaw"/><br/><sub><b>OpenClaw</b></sub></td>
   </tr>
   <tr>
-    <td align="center" width="96"><a href="https://github.com/badlogic/pi"><img src="./docs/assets/cli-icons/pi-tile.svg" width="40" height="40" alt="Pi"/><br/><sub><b>Pi</b></sub></a></td>
-    <td align="center" width="96"><a href="https://github.com/PrimeIntellect-ai/prime-agent"><img src="./docs/assets/cli-icons/prime-agent-tile.svg" width="40" height="40" alt="Prime Agent"/><br/><sub><b>Prime Agent</b></sub></a></td>
-    <td align="center" width="96"><a href="https://github.com/leonardcser/smelt"><img src="./docs/assets/cli-icons/smelt-tile.svg" width="40" height="40" alt="Smelt"/><br/><sub><b>Smelt</b></sub></a></td>
-    <td align="center" width="96"><a href="https://github.com/asheshgoplani/agent-deck"><img src="./docs/assets/cli-icons/agent-deck-tile.svg" width="40" height="40" alt="Agent Deck"/><br/><sub><b>Agent Deck</b></sub></a></td>
-    <td align="center" width="96"><a href="https://code.visualstudio.com/docs/copilot/overview"><img src="./public/providers/copilot.svg" width="40" height="40" alt="GitHub Copilot"/><br/><sub><b>GitHub Copilot</b></sub></a></td>
+    <td align="center" width="96"><a href="https://github.com/badlogic/pi"><img src="../../assets/cli-icons/pi-tile.svg" width="40" height="40" alt="Pi"/><br/><sub><b>Pi</b></sub></a></td>
+    <td align="center" width="96"><a href="https://github.com/PrimeIntellect-ai/prime-agent"><img src="../../assets/cli-icons/prime-agent-tile.svg" width="40" height="40" alt="Prime Agent"/><br/><sub><b>Prime Agent</b></sub></a></td>
+    <td align="center" width="96"><a href="https://github.com/leonardcser/smelt"><img src="../../assets/cli-icons/smelt-tile.svg" width="40" height="40" alt="Smelt"/><br/><sub><b>Smelt</b></sub></a></td>
+    <td align="center" width="96"><a href="https://github.com/asheshgoplani/agent-deck"><img src="../../assets/cli-icons/agent-deck-tile.svg" width="40" height="40" alt="Agent Deck"/><br/><sub><b>Agent Deck</b></sub></a></td>
+    <td align="center" width="96"><a href="https://code.visualstudio.com/docs/copilot/overview"><img src="../../../public/providers/copilot.svg" width="40" height="40" alt="GitHub Copilot"/><br/><sub><b>GitHub Copilot</b></sub></a></td>
   </tr>
   <tr>
-    <td align="center" width="96"><a href="https://docs.cursor.com/advanced/api"><img src="./public/providers/cursor.svg" width="40" height="40" alt="Cursor Agent CLI"/><br/><sub><b>Cursor Agent CLI</b></sub></a></td>
-    <td align="center" width="96"><a href="https://docs.openinterpreter.com/"><img src="./docs/assets/cli-icons/interpreter-tile.svg" width="40" height="40" alt="Open Interpreter"/><br/><sub><b>Open Interpreter</b></sub></a></td>
-    <td align="center" width="96"><a href="https://github.com/Gitlawb/openclaude"><img src="./docs/assets/cli-icons/openclaude-tile.svg" width="40" height="40" alt="OpenClaude"/><br/><sub><b>OpenClaude</b></sub></a></td>
-    <td align="center" width="96"><a href="https://docs.warp.dev/"><img src="./docs/assets/cli-icons/warp-tile.svg" width="40" height="40" alt="Warp AI"/><br/><sub><b>Warp AI</b></sub></a></td>
-    <td align="center" width="96"><img src="./public/providers/cli-generic.svg" width="40" height="40" alt="Custom CLI"/><br/><sub><b>Custom CLI</b></sub></td>
+    <td align="center" width="96"><a href="https://docs.cursor.com/advanced/api"><img src="../../../public/providers/cursor.svg" width="40" height="40" alt="Cursor Agent CLI"/><br/><sub><b>Cursor Agent CLI</b></sub></a></td>
+    <td align="center" width="96"><a href="https://docs.openinterpreter.com/"><img src="../../assets/cli-icons/interpreter-tile.svg" width="40" height="40" alt="Open Interpreter"/><br/><sub><b>Open Interpreter</b></sub></a></td>
+    <td align="center" width="96"><a href="https://github.com/Gitlawb/openclaude"><img src="../../assets/cli-icons/openclaude-tile.svg" width="40" height="40" alt="OpenClaude"/><br/><sub><b>OpenClaude</b></sub></a></td>
+    <td align="center" width="96"><a href="https://docs.warp.dev/"><img src="../../assets/cli-icons/warp-tile.svg" width="40" height="40" alt="Warp AI"/><br/><sub><b>Warp AI</b></sub></a></td>
+    <td align="center" width="96"><img src="../../../public/providers/cli-generic.svg" width="40" height="40" alt="Custom CLI"/><br/><sub><b>Custom CLI</b></sub></td>
   </tr>
 </table>
 
@@ -669,14 +702,14 @@ export OPENAI_API_KEY=<your OmniRoute API key>
 
 <table>
   <tr>
-    <td align="center" width="96"><a href="https://zcode.z.ai"><img src="./public/providers/zhipu.svg" width="40" height="40" alt="ZCode"/><br/><sub><b>ZCode</b></sub></a></td>
+    <td align="center" width="96"><a href="https://zcode.z.ai"><img src="../../../public/providers/zhipu.svg" width="40" height="40" alt="ZCode"/><br/><sub><b>ZCode</b></sub></a></td>
     <td align="center" width="96"><picture><source media="(prefers-color-scheme:dark)" srcset="https://cdn.jsdelivr.net/npm/@lobehub/icons-static-png@1.91.0/dark/nousresearch.png"/><img src="https://cdn.jsdelivr.net/npm/@lobehub/icons-static-svg@1.91.0/icons/nousresearch.svg" width="40" height="40" alt="Hermes"/></picture><br/><sub><b>Hermes</b></sub></td>
-    <td align="center" width="96"><img src="./docs/assets/cli-icons/antigravity-tile.svg" width="40" height="40" alt="Antigravity"/><br/><sub><b>Antigravity</b></sub></td>
-    <td align="center" width="96"><img src="./public/providers/kiro.svg" width="40" height="40" alt="Kiro"/><br/><sub><b>Kiro</b></sub></td>
-    <td align="center" width="96"><img src="./docs/assets/cli-icons/amp-tile.svg" width="40" height="40" alt="Amp"/><br/><sub><b>Amp</b></sub></td>
-    <td align="center" width="96"><img src="./docs/assets/cli-icons/devin-tile.svg" width="40" height="40" alt="Devin CLI"/><br/><sub><b>Devin CLI</b></sub></td>
+    <td align="center" width="96"><img src="../../assets/cli-icons/antigravity-tile.svg" width="40" height="40" alt="Antigravity"/><br/><sub><b>Antigravity</b></sub></td>
+    <td align="center" width="96"><img src="../../../public/providers/kiro.svg" width="40" height="40" alt="Kiro"/><br/><sub><b>Kiro</b></sub></td>
+    <td align="center" width="96"><img src="../../assets/cli-icons/amp-tile.svg" width="40" height="40" alt="Amp"/><br/><sub><b>Amp</b></sub></td>
+    <td align="center" width="96"><img src="../../assets/cli-icons/devin-tile.svg" width="40" height="40" alt="Devin CLI"/><br/><sub><b>Devin CLI</b></sub></td>
     <td align="center" width="96"><picture><source media="(prefers-color-scheme:dark)" srcset="https://cdn.jsdelivr.net/npm/@lobehub/icons-static-png@1.91.0/dark/qoder-color.png"/><img src="https://cdn.jsdelivr.net/npm/@lobehub/icons-static-svg@1.91.0/icons/qoder-color.svg" width="40" height="40" alt="Qoder CLI"/></picture><br/><sub><b>Qoder CLI</b></sub></td>
-    <td align="center" width="96"><img src="./public/providers/windsurf.svg" width="40" height="40" alt="Windsurf"/><br/><sub><b>Windsurf</b></sub></td>
+    <td align="center" width="96"><img src="../../../public/providers/windsurf.svg" width="40" height="40" alt="Windsurf"/><br/><sub><b>Windsurf</b></sub></td>
   </tr>
 </table>
 
@@ -686,8 +719,8 @@ deyin.ai እና Zoo Code በካታሎጉ ወይም በCLI ማኒፌስቱ ውስ
 
 <table>
   <tr>
-    <td align="center" width="96"><a href="https://deyin.ai"><img src="./public/deyin.svg" width="40" height="40" alt="deyin.ai"/><br/><sub><b>deyin.ai</b></sub></a></td>
-    <td align="center" width="96"><a href="https://github.com/Zoo-Code-Org/Zoo-Code"><img src="./docs/assets/cli-icons/zoo-code-tile.svg" width="40" height="40" alt="Zoo Code"/><br/><sub><b>Zoo Code</b></sub></a></td>
+    <td align="center" width="96"><a href="https://deyin.ai"><img src="../../../public/deyin.svg" width="40" height="40" alt="deyin.ai"/><br/><sub><b>deyin.ai</b></sub></a></td>
+    <td align="center" width="96"><a href="https://github.com/Zoo-Code-Org/Zoo-Code"><img src="../../assets/cli-icons/zoo-code-tile.svg" width="40" height="40" alt="Zoo Code"/><br/><sub><b>Zoo Code</b></sub></a></td>
   </tr>
 </table>
 
@@ -695,13 +728,15 @@ deyin.ai እና Zoo Code በካታሎጉ ወይም በCLI ማኒፌስቱ ውስ
 
 <a id="ai-providers"></a>
 
-## 412 የAI አቅራቢዎች፣ 50 ነፃ መዳረሻ ያላቸው
+## 541 የAI አቅራቢዎች፣ 78 ነፃ መዳረሻ ያላቸው
 
 እያንዳንዱ ቁጥር የተለየ ነገር ይቆጥራል። ከሌላ ቁጥር ጋር አንድ ላይ አይደመርም።
 
-<img src="./docs/diagrams/provider-numbers.svg" width="100%" alt="እያንዳንዱ ቁጥር የሚቆጥረው። 412 የተመዘገቡ አቅራቢዎች። ከ130 በላይ ነፃ አማራጭ እንዳላቸው የተመለከቱ። 50 ነፃ መዳረሻ ያላቸው፦ 47 በAPI ቁልፍ፣ 2 ያለ ቁልፍ፣ 1 በመሣሪያ መለያ እና 0 በድር ውይይት። 296 ካታሎግ ረድፎች ነፃ መዳረሻ ያላቸው፣ 262 የተለያዩ ነፃ ሞዴሎች፣ 40 ተደጋጋሚ ወይም ቁልፍ የማያስፈልጋቸው አቅራቢዎች እና የታተመ ኮታ ያላቸው 26 ፑሎች። በየወሩ ወደ 11.7B ነፃ ቶከኖች፣ እያንዳንዱን የካታሎግ ረድፍ በመደመር፣ ያበቁ አማራጮችን ጨምሮ፤ የተጋራ ኮታን እያንዳንዱን አንድ ጊዜ ብቻ ሲቆጥሩ በየወሩ ወደ 111M ያህል።"/>
+<img src="../../diagrams/provider-numbers.svg" width="100%" alt="እያንዳንዱ ቁጥር የሚቆጥረው። 541 የተመዘገቡ አቅራቢዎች። ከ140 በላይ ነፃ አማራጭ እንዳላቸው የተመለከቱ። 78 ነፃ መዳረሻ ያላቸው፦ 75 በAPI ቁልፍ፣ 1 ያለ ቁልፍ፣ 2 በመሣሪያ መለያ እና 0 በድር ውይይት። 369 ካታሎግ ረድፎች ነፃ መዳረሻ ያላቸው፣ 311 የተለያዩ ነፃ ሞዴሎች፣ 40 ተደጋጋሚ ወይም ቁልፍ የማያስፈልጋቸው አቅራቢዎች እና የታተመ ኮታ ያላቸው 34 ፑሎች። በየወሩ ወደ 11.8B ነፃ ቶከኖች፣ እያንዳንዱን የካታሎግ ረድፍ በመደመር፣ ያበቁ አማራጮችን ጨምሮ፤ የተጋራ ኮታን እያንዳንዱን አንድ ጊዜ ብቻ ሲቆጥሩ በየወሩ ወደ 135M ያህል።"/>
 
 <sub>የውይይት ካታሎግ፦ ከ255 አቅራቢዎች የተውጣጡ የማይለዋወጡ የሞዴል ዝርዝሮች፣ 3,335 የአቅራቢ/ሞዴል ጥንዶች፣ 1,614 የተለያዩ ጥሬ የሞዴል መለያዎች።</sub>
+
+<a id="every-major-lab--through-one-endpoint"></a>
 
 ### እያንዳንዱ ዋና ላብ — በአንድ መጨረሻ ነጥብ
 
@@ -734,9 +769,11 @@ deyin.ai እና Zoo Code በካታሎጉ ወይም በCLI ማኒፌስቱ ውስ
   </tr>
 </table>
 
-<sub>ከተመዘገቡት 412 አቅራቢዎች ውስጥ 18 ታይተዋል። ሁሉንም በ[የአቅራቢዎች ማጣቀሻ](docs/reference/PROVIDER_REFERENCE.md) ይመልከቱ።</sub>
+<sub>ከተመዘገቡት 541 አቅራቢዎች ውስጥ 18 ታይተዋል። ሁሉንም በ[የአቅራቢዎች ማጣቀሻ](docs/reference/PROVIDER_REFERENCE.md) ይመልከቱ።</sub>
 
 </div>
+
+<a id="free-every-day-or-month"></a>
 
 ### በየቀኑ ወይም በየወሩ ነፃ
 
@@ -744,22 +781,24 @@ deyin.ai እና Zoo Code በካታሎጉ ወይም በCLI ማኒፌስቱ ውስ
 
 <table>
   <tr>
-    <td align="center" width="150"><img src="./docs/assets/provider-icons/kilo-gateway-tile.svg" width="42" alt="Kilo Gateway"/><br/><b>Kilo Gateway</b><br/><sub>የሚደጋገም<br/>Kilo Auto Free, Tencent Hy3<br/>12 ነፃ ሞዴሎች፣ ይፋ የተደረገ የቶከን ገደብ የለም</sub></td>
-    <td align="center" width="150"><img src="./public/providers/requesty.svg" width="42" alt="Requesty"/><br/><b>Requesty</b><br/><sub>የሚደጋገም<br/>GPT-OSS 120B, Nemotron 3 Nano 30B<br/>በቀን ወደ 200 ጥያቄዎች</sub></td>
-    <td align="center" width="150"><img src="./public/providers/zhipu.svg" width="42" alt="Z.AI GLM"/><br/><b>Z.AI GLM</b><br/><sub>የሚደጋገም<br/>GLM-4.7-Flash, GLM-4.5-Flash<br/>ይፋ የተደረገ የቶከን ገደብ የለም</sub></td>
-    <td align="center" width="150"><img src="./public/providers/baidu.svg" width="42" alt="Baidu ERNIE"/><br/><b>Baidu ERNIE</b><br/><sub>የሚደጋገም<br/>ERNIE 4.0 8K<br/>ይፋ የተደረገ የቶከን ገደብ የለም</sub></td>
-    <td align="center" width="150"><img src="./docs/assets/provider-icons/pollinations-themed.svg" width="42" alt="Pollinations"/><br/><b>Pollinations</b><br/><sub>ቁልፍ አልባ<br/>24 ሞዴሎች፣ ቁልፍ አያስፈልግም<br/>ስም-አልባ መዳረሻ በተቻለው መጠን ብቻ ነው</sub></td>
-    <td align="center" width="150"><img src="./public/providers/cloudflare.svg" width="42" alt="Cloudflare Workers AI"/><br/><b>Cloudflare Workers AI</b><br/><sub>ዕለታዊ<br/>9 ሞዴሎች<br/>በቀን 10K Neurons</sub></td>
+    <td align="center" width="150"><img src="../../assets/provider-icons/kilo-gateway-tile.svg" width="42" alt="Kilo Gateway"/><br/><b>Kilo Gateway</b><br/><sub>የሚደጋገም<br/>Kilo Auto Free, Tencent Hy3<br/>12 ነፃ ሞዴሎች፣ ይፋ የተደረገ የቶከን ገደብ የለም</sub></td>
+    <td align="center" width="150"><img src="../../../public/providers/requesty.svg" width="42" alt="Requesty"/><br/><b>Requesty</b><br/><sub>የሚደጋገም<br/>GPT-OSS 120B, Nemotron 3 Nano 30B<br/>በቀን ወደ 200 ጥያቄዎች</sub></td>
+    <td align="center" width="150"><img src="../../../public/providers/zhipu.svg" width="42" alt="Z.AI GLM"/><br/><b>Z.AI GLM</b><br/><sub>የሚደጋገም<br/>GLM-4.7-Flash, GLM-4.5-Flash<br/>ይፋ የተደረገ የቶከን ገደብ የለም</sub></td>
+    <td align="center" width="150"><img src="../../../public/providers/baidu.svg" width="42" alt="Baidu ERNIE"/><br/><b>Baidu ERNIE</b><br/><sub>የሚደጋገም<br/>ERNIE 4.0 8K<br/>ይፋ የተደረገ የቶከን ገደብ የለም</sub></td>
+    <td align="center" width="150"><img src="../../assets/provider-icons/pollinations-themed.svg" width="42" alt="Pollinations"/><br/><b>Pollinations</b><br/><sub>ቁልፍ አልባ<br/>24 ሞዴሎች፣ ቁልፍ አያስፈልግም<br/>ስም-አልባ መዳረሻ በተቻለው መጠን ብቻ ነው</sub></td>
+    <td align="center" width="150"><img src="../../../public/providers/cloudflare.svg" width="42" alt="Cloudflare Workers AI"/><br/><b>Cloudflare Workers AI</b><br/><sub>ዕለታዊ<br/>9 ሞዴሎች<br/>በቀን 10K Neurons</sub></td>
   </tr>
   <tr>
-    <td align="center" width="150"><img src="./public/providers/nvidia.svg" width="42" alt="NVIDIA NIM"/><br/><b>NVIDIA NIM</b><br/><sub>የሚደጋገም<br/>Gemma 4 31B, Nemotron 3.5 Super<br/>በደቂቃ ወደ 40 RPM</sub></td>
-    <td align="center" width="150"><img src="./public/providers/openrouter.svg" width="42" alt="OpenRouter"/><br/><b>OpenRouter</b><br/><sub>ዕለታዊ<br/><code>:free</code> ሞዴሎች<br/>አንድ ጊዜ $10 መሙላት ገደቡን በቀን ወደ 1,000 ጥያቄዎች ያሳድጋል</sub></td>
-    <td align="center" width="150"><img src="./public/providers/gemini.svg" width="42" alt="Gemini"/><br/><b>Gemini</b><br/><sub>የሚደጋገም<br/>Gemini 2.5 Flash, Gemini 3 Flash Preview<br/>በፍጥነት ገደብ የተጣለበት፣ ይፋ የተደረገ የቶከን ገደብ የለም</sub></td>
-    <td align="center" width="150"><img src="./public/providers/groq.svg" width="42" alt="Groq"/><br/><b>Groq</b><br/><sub>ዕለታዊ<br/>GPT-OSS 120B, GPT-OSS 20B<br/>ለእያንዳንዱ ሞዴል ዕለታዊ ገደብ</sub></td>
-    <td align="center" width="150"><img src="./public/providers/cohere.svg" width="42" alt="Cohere"/><br/><b>Cohere</b><br/><sub>ወርሃዊ<br/>Command A ቤተሰብ<br/>በወር ወደ 800K ቶከኖች</sub></td>
-    <td align="center" width="150"><img src="./public/providers/morph.svg" width="42" alt="Morph"/><br/><b>Morph</b><br/><sub>ወርሃዊ<br/>morph-v3-large, morph-v3-fast<br/>በወር 200 ጥያቄዎች</sub></td>
+    <td align="center" width="150"><img src="../../../public/providers/nvidia.svg" width="42" alt="NVIDIA NIM"/><br/><b>NVIDIA NIM</b><br/><sub>የሚደጋገም<br/>Gemma 4 31B, Nemotron 3.5 Super<br/>በደቂቃ ወደ 40 RPM</sub></td>
+    <td align="center" width="150"><img src="../../../public/providers/openrouter.svg" width="42" alt="OpenRouter"/><br/><b>OpenRouter</b><br/><sub>ዕለታዊ<br/><code>:free</code> ሞዴሎች<br/>አንድ ጊዜ $10 መሙላት ገደቡን በቀን ወደ 1,000 ጥያቄዎች ያሳድጋል</sub></td>
+    <td align="center" width="150"><img src="../../../public/providers/gemini.svg" width="42" alt="Gemini"/><br/><b>Gemini</b><br/><sub>የሚደጋገም<br/>Gemini 2.5 Flash, Gemini 3 Flash Preview<br/>በፍጥነት ገደብ የተጣለበት፣ ይፋ የተደረገ የቶከን ገደብ የለም</sub></td>
+    <td align="center" width="150"><img src="../../../public/providers/groq.svg" width="42" alt="Groq"/><br/><b>Groq</b><br/><sub>ዕለታዊ<br/>GPT-OSS 120B, GPT-OSS 20B<br/>ለእያንዳንዱ ሞዴል ዕለታዊ ገደብ</sub></td>
+    <td align="center" width="150"><img src="../../../public/providers/cohere.svg" width="42" alt="Cohere"/><br/><b>Cohere</b><br/><sub>ወርሃዊ<br/>Command A ቤተሰብ<br/>በወር ወደ 800K ቶከኖች</sub></td>
+    <td align="center" width="150"><img src="../../../public/providers/morph.svg" width="42" alt="Morph"/><br/><b>Morph</b><br/><sub>ወርሃዊ<br/>morph-v3-large, morph-v3-fast<br/>በወር 200 ጥያቄዎች</sub></td>
   </tr>
 </table>
+
+<a id="trial-and-signup-credits"></a>
 
 ### የሙከራ እና የመመዝገቢያ ክሬዲቶች
 
@@ -767,16 +806,18 @@ deyin.ai እና Zoo Code በካታሎጉ ወይም በCLI ማኒፌስቱ ውስ
 
 <table>
   <tr>
-    <td align="center" width="150"><img src="./public/providers/cerebras.svg" width="42" alt="Cerebras"/><br/><b>Cerebras</b><br/><sub>GLM 4.7, GPT-OSS 120B<br/>አንድ ጊዜ $5 ክሬዲት፣ ለ30 ቀናት የሚሰራ። ካርድ ያስፈልጋል።</sub></td>
+    <td align="center" width="150"><img src="../../../public/providers/cerebras.svg" width="42" alt="Cerebras"/><br/><b>Cerebras</b><br/><sub>GLM 4.7, GPT-OSS 120B<br/>አንድ ጊዜ $5 ክሬዲት፣ ለ30 ቀናት የሚሰራ። ካርድ ያስፈልጋል።</sub></td>
     <td align="center" width="150"><picture><source media="(prefers-color-scheme:dark)" srcset="https://cdn.jsdelivr.net/npm/@lobehub/icons-static-png@1.91.0/dark/qoder-color.png"/><img src="https://cdn.jsdelivr.net/npm/@lobehub/icons-static-svg@1.91.0/icons/qoder-color.svg" width="42" alt="Qoder"/></picture><br/><b>Qoder</b><br/><sub>Qwen3.8-Max-Preview, Kimi-K3<br/>በ9 ሞዴሎች ላይ የመመዝገቢያ ክሬዲቶች</sub></td>
     <td align="center" width="150"><img src="https://cdn.jsdelivr.net/npm/@lobehub/icons-static-svg@1.91.0/icons/siliconcloud-color.svg" width="42" alt="SiliconFlow"/><br/><b>SiliconFlow</b><br/><sub>በSiliconFlow የተዘረዘሩ $0 ሞዴሎች<br/>$1 ክሬዲት፣ እንዲሁም ማንነት ካረጋገጡ በኋላ $0 ሞዴሎች</sub></td>
-    <td align="center" width="150"><img src="./public/providers/deepseek.svg" width="42" alt="DeepSeek"/><br/><b>DeepSeek</b><br/><sub>DeepSeek V4 Pro, V4 Flash<br/>በመመዝገቢያ 5M ቶከኖች፣ ካርድ አያስፈልግም</sub></td>
-    <td align="center" width="150"><img src="./public/providers/fireworks.svg" width="42" alt="Fireworks"/><br/><b>Fireworks</b><br/><sub>DeepSeek V4, GLM 5.1<br/>$1 የመነሻ ክሬዲት</sub></td>
-    <td align="center" width="150"><img src="./public/providers/hyperbolic.svg" width="42" alt="Hyperbolic"/><br/><b>Hyperbolic</b><br/><sub>QwQ 32B, DeepSeek R1<br/>$1–5 የሙከራ ክሬዲት</sub></td>
+    <td align="center" width="150"><img src="../../../public/providers/deepseek.svg" width="42" alt="DeepSeek"/><br/><b>DeepSeek</b><br/><sub>DeepSeek V4 Pro, V4 Flash<br/>በመመዝገቢያ 5M ቶከኖች፣ ካርድ አያስፈልግም</sub></td>
+    <td align="center" width="150"><img src="../../../public/providers/fireworks.svg" width="42" alt="Fireworks"/><br/><b>Fireworks</b><br/><sub>DeepSeek V4, GLM 5.1<br/>$1 የመነሻ ክሬዲት</sub></td>
+    <td align="center" width="150"><img src="../../../public/providers/hyperbolic.svg" width="42" alt="Hyperbolic"/><br/><b>Hyperbolic</b><br/><sub>QwQ 32B, DeepSeek R1<br/>$1–5 የሙከራ ክሬዲት</sub></td>
   </tr>
 </table>
 
 የአቅራቢዎች ገደቦች እና ብቁነት ሊለወጡ ይችላሉ፤ በኮታ ላይ ከመመስረትዎ በፊት አቅራቢውን ያረጋግጡ። ሙሉ ካታሎግ → [የአቅራቢዎች ማጣቀሻ](docs/reference/PROVIDER_REFERENCE.md) · ገደቦች፣ ገንዳዎች እና የበጀት ሂሳብ → [ነፃ ደረጃዎች](docs/reference/FREE_TIERS.md) · የቀጥታ አጠቃቀም → <code>/dashboard/free-tiers</code>
+
+<a id="where-omniroute-runs"></a>
 
 ## OmniRoute የሚሰራባቸው ቦታዎች
 
@@ -796,11 +837,12 @@ deyin.ai እና Zoo Code በካታሎጉ ወይም በCLI ማኒፌስቱ ውስ
   <tr><th align="left">መድረክ</th><th align="left">መጫኛ</th><th align="left">ማስታወሻዎች</th></tr>
   <tr><td align="left" nowrap><b>npm (Node.js)</b></td><td align="left" nowrap><code>npm install -g --ignore-scripts --include=optional omniroute</code> → <code>omniroute</code></td><td align="left">Windows፣ macOS እና Linux። Node.js <code>&gt;=22.22.2 &lt;23</code> ወይም <code>&gt;=24 &lt;27</code></td></tr>
   <tr><td align="left" nowrap><b>Docker</b></td><td align="left"><code>docker run -d -p 20128:20128 -v omniroute-data:/app/data cheaperinference/omniroute:latest</code></td><td align="left"><code>linux/amd64</code> እና <code>linux/arm64</code>። ቀደምት ምስሎች እና <code>next</code> ቻናሉ በ<code>diegosouzapw/omniroute</code> ላይ ይቆያሉ</td></tr>
-  <tr><td align="left" nowrap><b>Podman</b></td><td align="left" nowrap><code>podman compose</code> ወይም Quadlet</td><td align="left">ዝግጁ ክፍሎች በ<a href="contrib/podman/README.md"><code>contrib/podman</code></a> ውስጥ ይገኛሉ</td></tr>
-  <tr><td align="left" nowrap><b>ራስጌ-አልባ አገልጋይ / VPS</b></td><td align="left" nowrap><code>omniroute serve --headless</code></td><td align="left">API ብቻ፣ ዳሽቦርዱ ጠፍቷል። የተጠናከረ Compose ጥቅል በ<a href="contrib/vps/README.md"><code>contrib/vps</code></a> ውስጥ ይገኛል</td></tr>
+  <tr><td align="left" nowrap><b>Podman</b></td><td align="left" nowrap><code>podman compose</code> ወይም Quadlet</td><td align="left">ዝግጁ ክፍሎች በ<a href="../../../contrib/podman/README.md"><code>contrib/podman</code></a> ውስጥ ይገኛሉ</td></tr>
+  <tr><td align="left" nowrap><b>ራስጌ-አልባ አገልጋይ / VPS</b></td><td align="left" nowrap><code>omniroute serve --headless</code></td><td align="left">API ብቻ፣ ዳሽቦርዱ ጠፍቷል። የተጠናከረ Compose ጥቅል በ<a href="../../../contrib/vps/README.md"><code>contrib/vps</code></a> ውስጥ ይገኛል</td></tr>
   <tr><td align="left" nowrap><b>ዴስክቶፕ መተግበሪያ (Electron)</b></td><td align="left" nowrap><a href="https://github.com/cheaper-inference/OmniRoute/releases/latest">ከReleases ያውርዱ</a></td><td align="left">Windows <code>.exe</code>፣ macOS <code>.dmg</code> (Intel እና Apple Silicon)፣ Linux <code>.AppImage</code> እና <code>.deb</code> (x64 እና arm64)</td></tr>
   <tr><td align="left" nowrap><b>ከCLI የሲስተም ትሬይ</b></td><td align="left" nowrap><code>omniroute serve --tray</code></td><td align="left">macOS፣ Windows እና ግራፊክስ ያለው Linux። የትሬይ ሜኑ ዳሽቦርዱን እና ሎጎችን ይከፍታል፣ ራስ-ሰር ማስጀመርን ያበራል/ያጠፋል፣ አገልጋዩን ያቆማል</td></tr>
   <tr><td align="left" nowrap><b>የmacOS ሜኑ ባር (OmniRouteTray)</b></td><td align="left" nowrap><code>brew install --cask zoispag/tap/omniroute-tray</code></td><td align="left">በማህበረሰብ የተሰራ መተግበሪያ። አገልጋዩን ይቆጣጠራል እና ራስ-ሰር ያዘምነዋል። Apple Silicon፣ macOS 13+። <a href="#omniroutetray">ዝርዝሮች ከታች</a></td></tr>
+  <tr><td align="left" nowrap><b>Linux ትሬይ (omniroute-tray-linux)</b></td><td align="left" nowrap><a href="https://github.com/Susanthakuri92/omniroute-tray-linux">ከማጠራቀሚያው ይጫኑ</a></td><td align="left">የማህበረሰብ መተግበሪያ። የKDE Plasma 6 ዊጄት፣ እንዲሁም ለGNOME፣ XFCE እና ለታይሊንግ የመስኮት አስተዳዳሪዎች Qt ትሬይ ያቀርባል። አገልጋዩን ይቆጣጠራል፣ ኮታዎችን እና ምዝግቦችን ያሳያል። ደራሲው በKDE Plasma 6 ላይ ሞክሮታል</td></tr>
   <tr><td align="left" nowrap><b>Android (Termux)</b></td><td align="left" nowrap><code>pkg install nodejs python build-essential git</code><br/><code>npx -y omniroute@latest</code></td><td align="left">Root አያስፈልግም። Node 22.x ወይም 24.x+ እና ለኔቲቭ ሞጁሎች የግንባታ መሳሪያዎች ያስፈልጋሉ። እንዲሰራ እንዲቀጥል የባትሪ ማመቻቸትን ያሰናክሉ</td></tr>
   <tr><td align="left" nowrap><b>ከምንጭ</b></td><td align="left" nowrap><code>npm ci &amp;&amp; npm run setup:dev &amp;&amp; npm run dev</code></td><td align="left">በላዩ ላይ ይስሩ እና አስተዋጽኦ ያድርጉ</td></tr>
 </table>
@@ -819,13 +861,16 @@ deyin.ai እና Zoo Code በካታሎጉ ወይም በCLI ማኒፌስቱ ውስ
 
 ### የስርጭት ማጠቃለያ
 
-በ2026-12-04 የተሰበሰበ።
+በ2026-12-23 የተሰበሰበ።
 
 | መለኪያ                             |        ብዛት | ወሰን                                                                                      |
 | -------------------------------- | ---------: | ---------------------------------------------------------------------------------------- |
-| npm ማውረዶች፣ ባለፉት 30 ቀናት           |   312,000+ | `omniroute`፣ ከመሰብሰቢያው ቀን በፊት ያሉት 30 ቀናት                                                  |
-| Docker መሳቢያዎች፣ ሁለቱም ምስሎች         | 2,284,000+ | `diegosouzapw/omniroute` እና `cheaperinference/omniroute`፣ ከFebruary 2026 ጀምሮ             |
-| ሁሉም የGitHub ልቀት ንብረት ማውረዶች       |   668,000+ | ጫኚዎች እንዲሁም የዝማኔ ማኒፌስቶች፣ የምንጭ ማህደሮች፣ SBOMዎች እና አማራጭ ጥቅሎች                                  |
+| npm ማውረዶች፣ ባለፉት 30 ቀናት           |   249,000+ | `omniroute`፣ ከመሰብሰቢያው ቀን በፊት ያሉት 30 ቀናት                                                  |
+| Docker መሳቢያዎች፣ ሁለቱም ምስሎች         | 2,688,000+ | `diegosouzapw/omniroute` እና `cheaperinference/omniroute`፣ ከFebruary 2026 ጀምሮ             |
+| ሁሉም የGitHub ልቀት ንብረት ማውረዶች       |   775,000+ | ጫኚዎች እንዲሁም የዝማኔ ማኒፌስቶች፣ የምንጭ ማህደሮች፣ SBOMዎች እና አማራጭ ጥቅሎች                                  |
+| የDiscord አባላት                    |      2,578 | የፕሮጀክቱ የDiscord አገልጋይ አባላት                                                               |
+| የTelegram አባላት                   |      2,414 | የፕሮጀክቱ የTelegram ቡድን አባላት                                                                |
+| የWhatsApp ተከታዮች                  |        379 | የፕሮጀክቱ የWhatsApp ቻናል ተከታዮች                                                               |
 | npm ማውረዶች ከመጀመሪያ ህትመት ጀምሮ        | 1,450,000+ | `omniroute`፣ 14 February – 15 November 2026                                              |
 | Docker መሳቢያዎች፣ ታሪካዊ ምስል          |  2,167,893 | `diegosouzapw/omniroute`፣ February – 29 November 2026                                    |
 | Docker መሳቢያዎች፣ የድርጅት ምስል         |      7,906 | `cheaperinference/omniroute`፣ ይፋዊው ምስል፣ 16 – 29 November 2026                            |
@@ -834,13 +879,15 @@ deyin.ai እና Zoo Code በካታሎጉ ወይም በCLI ማኒፌስቱ ውስ
 | OmniCopilot፣ Open VSX            |    23,800+ | Open VSX `downloadCount`፣ እስከ 2 December 2026                                            |
 | OmniRouteTray DMG ማውረዶች          |     1,600+ | ሁሉም የ`zoispag/omniroute-tray` ልቀቶች፣ እስከ 16 November 2026                                 |
 
-<sub>የመረጃ ሰብሳቢው የመጀመሪያዎቹን ሦስት ረድፎች በየቀኑ ያዘምናል፤ የቀሩት ረድፎች ደግሞ በScope ሴላቸው ውስጥ በተጠቀሰው ቀን የተደረጉ የእጅ ጥናቶች ናቸው። ማውረዶች፣ ጭነቶች እና መሳቢያዎች ልዩ ተጠቃሚዎችን አያመለክቱም፤ እያንዳንዱ ረድፍም የራሱን ወሰን ስለሚጠብቅ ረድፎቹ ተደምረው አይቀርቡም። ምንጮች፦ npm downloads API፣ Docker Hub API፣ GitHub Releases API፣ Visual Studio Marketplace gallery API፣ Open VSX API። ከላይ ያሉት ባጆች በቀጥታ ይዘምናሉ።</sub>
+<sub>መሰብሰቢያው የመጀመሪያዎቹን ስድስት ረድፎች በየቀኑ ያዘምናል፣ እያንዳንዱም ቀሪ ረድፍ በScope ሴሉ ውስጥ በተጠቀሰ ቀን የተደረገ የእጅ ቅኝት ነው። ውርዶች፣ ጭነቶች እና pulls ልዩ ተጠቃሚዎችን አያመለክቱም፣ እንዲሁም አባላት እና ተከታዮች በየቻናሉ ይቆጠራሉ። እያንዳንዱ ረድፍ የራሱን ወሰን ይይዛል፣ ስለዚህ ረድፎቹ በአንድነት አይደመሩም። ምንጮች፦ npm downloads API፣ Docker Hub API፣ GitHub Releases API፣ ከDiscord፣ Telegram እና WhatsApp የተገኙ የአባላት ቁጥሮች፣ Visual Studio Marketplace gallery API፣ Open VSX API። ከላይ ያሉት ባጆች በቀጥታ ይዘምናሉ።</sub>
 
-<sub>መመሪያዎች፦ [Docker](docs/guides/DOCKER_GUIDE.md) · [ራስ-አልባ ሁነታ](docs/guides/HEADLESS.md) · [ዴስክቶፕ](docs/guides/ELECTRON_GUIDE.md) · [Termux](docs/guides/TERMUX_GUIDE.md) · [PWA](docs/guides/PWA_GUIDE.md) · [OpenCode](docs/frameworks/OPENCODE.md) · [የሜኑ-ባር ትሪ](https://github.com/zoispag/omniroute-tray)</sub>
+<sub>መመሪያዎች፦ [Docker](docs/guides/DOCKER_GUIDE.md) · [ራስ-አልባ ሁነታ](../../guides/HEADLESS.md) · [ዴስክቶፕ](docs/guides/ELECTRON_GUIDE.md) · [Termux](docs/guides/TERMUX_GUIDE.md) · [PWA](docs/guides/PWA_GUIDE.md) · [OpenCode](docs/frameworks/OPENCODE.md) · [የሜኑ-ባር ትሪ](https://github.com/zoispag/omniroute-tray)</sub>
 
 <br/>
 
 <a id="omnicopilot"></a>
+
+<a id="omnicopilot-omniroute-inside-vs-codes-native-copilot-chat"></a>
 
 ### OmniCopilot፦ OmniRoute በVS Code ቤተኛ Copilot Chat ውስጥ
 
@@ -854,7 +901,7 @@ deyin.ai እና Zoo Code በካታሎጉ ወይም በCLI ማኒፌስቱ ውስ
   <tr><td align="left" nowrap><b>Open VSX Registry</b></td><td align="left"><a href="https://open-vsx.org/extension/diegosouzapw/omnicopilot">diegosouzapw/omnicopilot</a></td><td align="left">Cursor፣ Windsurf፣ VSCodium፣ Theia፣ code-server፣ Gitpod፣ Antigravity፣ Kiro</td><td align="right">23,800+ ማውረዶች</td></tr>
 </table>
 
-<sub>በሁለቱም መደብሮች ያለው የአሁኑ ልቀት፦ <b>1.5.3</b> (በ29 November 2026 ታትሟል)። የMarketplace ጭነቶች እና የOpen VSX ማውረዶች የተለያዩ መለኪያዎች ስለሆኑ አንድ ላይ አይደመሩም። ሞዴሎቹ እንዲታዩ አንድ fork የVS Code የውይይት-አቅራቢ APIን መተግበር አለበት።</sub>
+<sub>በሁለቱም መደብሮች ያለው የአሁኑ ልቀት፦ <b>1.5.5</b> (በ13 December 2026 የታተመ)። የMarketplace ጭነቶች እና የOpen VSX ውርዶች የተለያዩ መለኪያዎች ናቸው፣ በአንድነትም አይደመሩም። አንድ fork ሞዴሎቹ እንዲታዩ የVS Code chat-provider APIን መተግበር አለበት።</sub>
 
 <table>
   <tr><th align="left">ችሎታ</th><th align="left">የሚያገኙት</th></tr>
@@ -877,6 +924,8 @@ deyin.ai እና Zoo Code በካታሎጉ ወይም በCLI ማኒፌስቱ ውስ
 <br/>
 
 <a id="omniroutetray"></a>
+
+<a id="omniroutetray-omniroute-in-the-macos-menu-bar"></a>
 
 ### OmniRouteTray፦ OmniRoute በmacOS ሜኑ አሞሌ ውስጥ
 
@@ -901,9 +950,11 @@ brew install --cask zoispag/tap/omniroute-tray
 
 <br/>
 
+<a id="private--local-first"></a>
+
 ## የግል እና በአካባቢ ቅድሚያ
 
-<img src="./docs/diagrams/privacy-local.svg" width="100%" alt="የግል እና በአካባቢ ቅድሚያ — የOmniRoute ጌትዌይ እና የቁጥጥር አውሮፕላን በማሽንዎ ላይ ይሰራሉ። ጥያቄዎች ለእያንዳንዱ ጥያቄ ወደተመረጠው የላይኛው አቅራቢ ይላካሉ፤ OmniRoute ምንም የተስተናገደ የጥያቄ ማቀነባበሪያ መካከለኛ ደረጃ አይጨምርም፣ እና ቴሌሜትሪ በነባሪነት ተሰናክሏል። ማረጋገጫዎች በAES-256-GCM በማረፊያ ላይ ይመሰጠራሉ፤ መቆጣጠሪያዎቹ የAPI ቁልፍ ወሰን ማስቀመጥ፣ IP ማጣሪያ፣ የፍጥነት ገደቦች፣ ከጥያቄ ጋር የሚገባ ጥቃት መከላከያዎች፣ የላይኛው ራስጌ ማጽዳት፣ በፈቃደኝነት የPII ማጥፋት፣ የተጣሩ ስህተቶች እና የአካባቢ SQLite ኦዲት መዝገብ ያካትታሉ። OmniRoute በMIT ፈቃድ የተሰጠ እና በራስዎ ሊስተናገድ የሚችል ነው።"/>
+<img src="../../diagrams/privacy-local.svg" width="100%" alt="የግል እና local-first — የOmniRoute gateway እና control plane በኮምፒውተርዎ ላይ ይሰራሉ። ጥያቄዎች ለእያንዳንዱ ጥያቄ ወደተመረጠው upstream provider ይላካሉ፤ OmniRoute የተስተናገደ prompt-processing hop አይጨምርም፣ እና telemetry በነባሪነት ተሰናክሏል፤ ነባሪው የዝማኔ እና የካታሎግ ማረጋገጫዎች ማንበብ-ብቻ ናቸው። STORAGE_ENCRYPTION_KEY ሲቀናበር ማረጋገጫዎች በAES-256-GCM በተከማችበት ጊዜ ይመሰጠራሉ (CLI፣ የstart scripts፣ Docker image እና desktop app በመጀመሪያ ሩጫ ያመነጩታል)፤ ያለ ቁልፉ ግን በግልጽ ጽሑፍ ይቀመጣሉ፤ መቆጣጠሪያዎቹ API-key scoping፣ IP filtering፣ rate limits፣ prompt-injection guards፣ upstream-header scrubbing፣ በፈቃደኝነት የሚነቃ PII redaction፣ የጸዱ ስህተቶች እና የአካባቢ SQLite audit trail ያካትታሉ። OmniRoute በMIT ፈቃድ የተሰጠ እና በራስዎ ማስተናገድ የሚችሉት ነው።"/>
 
 <sub>📖 [ፈቃድ መስጠት](docs/architecture/AUTHZ_GUIDE.md) · [የጥበቃ መመሪያዎች](docs/security/GUARDRAILS.md) · [ተገዢነት](docs/security/COMPLIANCE.md)</sub>
 
@@ -912,9 +963,13 @@ brew install --cask zoispag/tap/omniroute-tray
 <a id="-full-cli--a2a--mcp"></a>
 <a id="cli-protocols"></a>
 
+<a id="full-cli-mcp-and-a2a"></a>
+
 ## ሙሉ CLI፣ MCP እና A2A
 
-> OmniRoute ከ**91 ከፍተኛ-ደረጃ ትዕዛዞች እና የትዕዛዝ ቡድኖች** (ንዑስ ትዕዛዞችን ሲቆጥሩ 754 ትዕዛዞች) ያለው የትዕዛዝ-መስመር ደንበኛ፣ **110 መሣሪያዎች እና 33 ወሰኖች** ያሉት **MCP አገልጋይ**፣ እና **6 ችሎታዎች** ያሉት **A2A ወኪል** ይዞ ይመጣል። ስክሪፕቶች፣ ተርሚናሎች እና AI ወኪሎች ሁሉም ተመሳሳይ ጌትዌይን መስራት ይችላሉ።
+> OmniRoute ከ**91 ከፍተኛ-ደረጃ ትዕዛዞች እና የትዕዛዝ ቡድኖች** (ንዑስ ትዕዛዞችን ሲቆጥሩ 754 ትዕዛዞች) ያለው የትዕዛዝ-መስመር ደንበኛ፣ **129 መሣሪያዎች እና 34 ወሰኖች** ያሉት **MCP አገልጋይ**፣ እና **6 ችሎታዎች** ያሉት **A2A ወኪል** ይዞ ይመጣል። ስክሪፕቶች፣ ተርሚናሎች እና AI ወኪሎች ሁሉም ተመሳሳይ ጌትዌይን መስራት ይችላሉ።
+
+<a id="a-real-cli-not-just-start"></a>
 
 ### እውነተኛ CLI፣ `start` ብቻ አይደለም
 
@@ -951,9 +1006,11 @@ omniroute contexts use default                   # ወደ አካባቢያዊ አ
 
 <div align="left">
 
-<img src="./docs/diagrams/cli-terminal.svg" width="50%" alt="የOmniRoute CLI እየሰራ `omniroute providers list`፣ `omniroute combo list` እና `omniroute health`ን ከናሙና ውሂብ ጋር የሚያሳይ እንቅስቃሴ ያለው የተርሚናል ማሳያ፣ በ91 ከፍተኛ-ደረጃ ትዕዛዞች እና ቡድኖች ዝርዝር ላይ፦ providers፣ oauth፣ keys፣ combo፣ nodes፣ models፣ cache፣ compression፣ cost፣ usage፣ quota፣ health፣ resilience፣ telemetry፣ logs፣ audit፣ mcp፣ a2a፣ cloud፣ memory፣ skills፣ eval፣ doctor፣ repl፣ tunnel፣ backup፣ sync፣ webhooks፣ policy፣ pricing፣ translator፣ simulate እና ሌሎችም።"/>
+<img src="../../diagrams/cli-terminal.svg" width="50%" alt="የOmniRoute CLI እየሰራ `omniroute providers list`፣ `omniroute combo list` እና `omniroute health`ን ከናሙና ውሂብ ጋር የሚያሳይ እንቅስቃሴ ያለው የተርሚናል ማሳያ፣ በ91 ከፍተኛ-ደረጃ ትዕዛዞች እና ቡድኖች ዝርዝር ላይ፦ providers፣ oauth፣ keys፣ combo፣ nodes፣ models፣ cache፣ compression፣ cost፣ usage፣ quota፣ health፣ resilience፣ telemetry፣ logs፣ audit፣ mcp፣ a2a፣ cloud፣ memory፣ skills፣ eval፣ doctor፣ repl፣ tunnel፣ backup፣ sync፣ webhooks፣ policy፣ pricing፣ translator፣ simulate እና ሌሎችም።"/>
 
 </div>
+
+<a id="connect-an-agent"></a>
 
 ### ወኪል ያገናኙ
 
@@ -962,7 +1019,7 @@ omniroute contexts use default                   # ወደ አካባቢያዊ አ
 | በይነገጽ                | መጨረሻ ነጥብ ወይም ትዕዛዝ          | ለምን ይጠቀሙበታል                                                       |
 | -------------------- | -------------------------- | ----------------------------------------------------------------- |
 | MCP በstdio           | `omniroute --mcp`          | Claude Desktop፣ Cursor እና ሌሎች የአካባቢ MCP ደንበኞች                     |
-| MCP በStreamable HTTP | `/api/mcp/stream`          | የርቀት MCP ደንበኞች፦ 110 መሣሪያዎች፣ 33 ወሰኖች፣ እያንዳንዱ ጥሪ በኦዲት መዝገብ ውስጥ ይጻፋል |
+| MCP በStreamable HTTP | `/api/mcp/stream`          | የርቀት MCP ደንበኞች፦ 129 መሣሪያዎች፣ 34 ወሰኖች፣ እያንዳንዱ ጥሪ በኦዲት መዝገብ ውስጥ ይጻፋል |
 | MCP በSSE             | `/api/mcp/sse`             | አሁንም SSE ትራንስፖርትን ለሚጠቀሙ ደንበኞች                                     |
 | A2A ግኝት              | `/.well-known/agent.json`  | የወኪል ካርድ፦ OmniRoute ምን ማድረግ እንደሚችል ለሌሎች ወኪሎች ይነግራል                |
 | A2A አፈጻጸም            | `POST /a2a`                | በ6 ችሎታዎች ላይ JSON-RPC 2.0 ተግባራት፣ በSSE በተመሳሳይ ጊዜ ወይም በዥረት የሚተላለፉ    |
@@ -989,11 +1046,15 @@ claude mcp add --transport http omniroute http://localhost:20128/api/mcp/stream 
 
 <br/>
 
+<a id="save-1595-tokens--automatically"></a>
+
 ## 15–95% ቶከኖችን ይቆጥቡ — በራስ-ሰር
+
+<a id="how-it-works--pipeline-architecture--savings-math"></a>
 
 ### አሠራሩ — ፓይፕላይን፣ አርክቴክቸር እና የቁጠባ ሂሳብ
 
-<img src="./docs/diagrams/compression-pipeline.svg" width="100%" alt="የOmniRoute የመጭመቂያ ፓይፕላይን፦ 10,000-ቶከን የደንበኛ ጥያቄ በ13 ሊዋሃዱ በሚችሉ ሞተሮች — Session-Dedup፣ CCR፣ Lite፣ RTK፣ Responses Tool Output፣ Headroom፣ Relevance፣ Caveman፣ Aggressive፣ LLMLingua-2፣ Ultra እና OmniGlyph — ውስጥ አልፎ፣ በተመዘገበው የተደራረበ ምሳሌ ወደ አቅራቢው በ1,080 ቶከኖች ገደማ ሊደርስ ይችላል። የተዋቀረ ይዘት በጥበቃ ጋርዶች እና በየደረጃው የታማኝነት መቆጣጠሪያዎች ይጠበቃል፤ በግልጽ የሚመረጡ የጥራት-መቀነሻ ወይም የሙከራ ሁነታዎች ብቁ የሆነ ይዘትን ሊቀይሩ ይችላሉ።"/>
+<img src="../../diagrams/compression-pipeline.svg" width="100%" alt="የOmniRoute የመጭመቂያ ፓይፕላይን፦ 10,000-ቶከን የደንበኛ ጥያቄ በ13 ሊዋሃዱ በሚችሉ ሞተሮች — Session-Dedup፣ CCR፣ Lite፣ RTK፣ Responses Tool Output፣ Headroom፣ Relevance፣ Caveman፣ Aggressive፣ LLMLingua-2፣ Ultra እና OmniGlyph — ውስጥ አልፎ፣ በተመዘገበው የተደራረበ ምሳሌ ወደ አቅራቢው በ1,080 ቶከኖች ገደማ ሊደርስ ይችላል። የተዋቀረ ይዘት በጥበቃ ጋርዶች እና በየደረጃው የታማኝነት መቆጣጠሪያዎች ይጠበቃል፤ በግልጽ የሚመረጡ የጥራት-መቀነሻ ወይም የሙከራ ሁነታዎች ብቁ የሆነ ይዘትን ሊቀይሩ ይችላሉ።"/>
 
 ነባሪው የተደራረበ ጥምረት `RTK → Caveman` ነው። ሁለቱም በአንድ የመሣሪያ/አውድ ጭነት ላይ ሲሠሩ፣ ቁጠባው ይደራረባል፦
 
@@ -1059,6 +1120,8 @@ range    = 78.4 – 94.6%
 
 <br/>
 
+<a id="beyond-the-engines--output-styles-the-adaptive-dial--per-request-control"></a>
+
 ### ከኤንጂኖቹ ባሻገር — የውጤት ቅጦች፣ የሚለምደው መቆጣጠሪያ እና በእያንዳንዱ ጥያቄ ላይ ቁጥጥር
 
 መልሱን ይቅረጹ፣ የሞዴሉን የአውድ መስኮት ዒላማ ያድርጉ፣ ወይም ለእያንዳንዱ ጥያቄ የመጭመቂያ ዕቅድ ይምረጡ።
@@ -1105,9 +1168,9 @@ range    = 78.4 – 94.6%
 
 # ፈጣን መጀመሪያ
 
-<img src="./docs/diagrams/quick-start-steps.svg" width="100%" alt="OmniRoute በስድስት ደረጃዎች ፈጣን መጀመሪያ። በ22.x ውስጥ ለ Node.js 22.22.2 ወይም ከዚያ በኋላ፣ ወይም 24.x፣ 25.x ወይም 26.x መሆኑን በ `node --version` ያረጋግጡ። `npm install -g omniroute` ያስኪዱ፣ ከዚያ `omniroute` ያስኪዱ። ዳሽቦርዱን በ http://localhost:20128 ይክፈቱ፣ የይለፍ ቃል ያዘጋጁ እና አቅራቢን ያገናኙ። በ API Keys ውስጥ የ OmniRoute ቁልፍ ይፍጠሩ እና ሲታይ ያስቀምጡት። ወደ /v1/chat/completions ከ model auto ጋር POST ይላኩ። GET /v1/models ቁልፍዎ ሊደርስባቸው የሚችሉትን ይዘረዝራል። የኮድ መሳሪያዎን ለማገናኘት `omniroute configure codex` ወይም `omniroute run claude --model auto` ያስኪዱ።">
+<img src="../../diagrams/quick-start-steps.svg" width="100%" alt="OmniRoute በስድስት ደረጃዎች ፈጣን መጀመሪያ። በ22.x ውስጥ ለ Node.js 22.22.2 ወይም ከዚያ በኋላ፣ ወይም 24.x፣ 25.x ወይም 26.x መሆኑን በ `node --version` ያረጋግጡ። `npm install -g omniroute` ያስኪዱ፣ ከዚያ `omniroute` ያስኪዱ። ዳሽቦርዱን በ http://localhost:20128 ይክፈቱ፣ የይለፍ ቃል ያዘጋጁ እና አቅራቢን ያገናኙ። በ API Keys ውስጥ የ OmniRoute ቁልፍ ይፍጠሩ እና ሲታይ ያስቀምጡት። ወደ /v1/chat/completions ከ model auto ጋር POST ይላኩ። GET /v1/models ቁልፍዎ ሊደርስባቸው የሚችሉትን ይዘረዝራል። የኮድ መሳሪያዎን ለማገናኘት `omniroute configure codex` ወይም `omniroute run claude --model auto` ያስኪዱ።">
 
-<sub>የ Node.js ክልል በ<a href="package.json">package.json</a> ውስጥ ካለው <code>engines.node</code> ነው። የዳሽቦርድ የይለፍ ቃል ከሌለ በማዋቀር ጊዜ አቅራቢዎችን ማከል አይችሉም። የመሳሪያ ማዋቀር በእጅ፦ <a href="docs/guides/CLI-INTEGRATIONS.md">የCLI ውህደቶች</a>።</sub>
+<sub>የ Node.js ክልል በ<a href="../../../package.json">package.json</a> ውስጥ ካለው <code>engines.node</code> ነው። የዳሽቦርድ የይለፍ ቃል ከሌለ በማዋቀር ጊዜ አቅራቢዎችን ማከል አይችሉም። የመሳሪያ ማዋቀር በእጅ፦ <a href="docs/guides/CLI-INTEGRATIONS.md">የCLI ውህደቶች</a>።</sub>
 
 **የመጀመሪያ ጥያቄ**
 
@@ -1182,6 +1245,8 @@ Ollama tags:      http://localhost:20128/vscode/YOUR_KEY/api/tags
 <br/>
 
 <br/>
+
+<a id="more-install-methods--docker-source-pnpm-arch"></a>
 
 ## ተጨማሪ የመጫኛ ዘዴዎች — Docker፣ ምንጭ፣ pnpm፣ Arch
 
@@ -1274,9 +1339,9 @@ podman compose --profile base up -d --build
 ```
 
 በmacOS ወይም Windows ላይ Podman remote Podman Machine ይጠቀማል፤
-`podman unshare` ን ይዝለሉ እና [ለtopology የተለየ የውሂብ ማውጫ መመሪያ](contrib/podman/README.md#data-directory-permissions-by-topology) ይከተሉ።
+`podman unshare` ን ይዝለሉ እና [ለtopology የተለየ የውሂብ ማውጫ መመሪያ](../../../contrib/podman/README.md#data-directory-permissions-by-topology) ይከተሉ።
 
-📖 [የPodman መመሪያ](contrib/podman/README.md) — የCompose ግንባታዎች፣ Podman Machine እና
+📖 [የPodman መመሪያ](../../../contrib/podman/README.md) — የCompose ግንባታዎች፣ Podman Machine እና
 የLinux/systemd Quadlet ማዋቀር።
 
 **የአካባቢ ልማት**
@@ -1290,7 +1355,11 @@ podman compose --profile base up -d --build
 
 <br/>
 
+<a id="omniroute-in-action"></a>
+
 # OmniRoute በተግባር
+
+<a id="video-guides"></a>
 
 ## የቪዲዮ መመሪያዎች
 
@@ -1352,12 +1421,12 @@ podman compose --profile base up -d --build
 
 | <img width="2000" height="0" alt=""> መድረክ |     ቪዲዮዎች |     የታወቁ እይታዎች |
 | ----------------------------------------- | --------: | -------------: |
-| YouTube                                   |     2,221 |     15,629,909 |
-| Instagram                                 |       613 |     17,481,636 |
-| TikTok                                    |       687 |     11,554,438 |
-| **ጠቅላላ**                                  | **3,521** | **44,665,983** |
+| YouTube                                   |     2,547 |     17,527,377 |
+| Instagram                                 |       680 |     18,210,203 |
+| TikTok                                    |       838 |     13,668,846 |
+| **ጠቅላላ**                                  | **4,065** | **49,406,426** |
 
-የ2026-12-04 ቅጽበታዊ መረጃ፦ **3,521 ልዩ ቪዲዮዎች** (YouTube 2,221 · TikTok 687 · Instagram 613)፣ **44,665,983 የታወቁ እይታዎች**፣ **2,129 ቻናሎች እና መገለጫዎች**። የተደጋገሙ ነገሮች በመደበኛ URL መሠረት ይዋሃዳሉ፤ ከፍተኛው ቆጠራ ይጠበቃል። እስካሁን የእይታ ቆጠራ የሌላቸው ቪዲዮዎች አይቆጠሩም። የስብስብ ጊዜዎች እንደ መድረኩ ይለያያሉ።
+የ2026-12-23 ቅጽበታዊ መረጃ፦ **4,065 ልዩ ቪዲዮዎች** (YouTube 2,547 · TikTok 838 · Instagram 680)፣ **49,406,426 የታወቁ እይታዎች**፣ **2,505 ቻናሎች እና መገለጫዎች**። የተደጋገሙ ነገሮች በመደበኛ URL መሠረት ይዋሃዳሉ፤ ከፍተኛው ቆጠራ ይጠበቃል። እስካሁን የእይታ ቆጠራ የሌላቸው ቪዲዮዎች አይቆጠሩም። የስብስብ ጊዜዎች እንደ መድረኩ ይለያያሉ።
 
 ### ቪዲዮ ከሠሩ
 
@@ -1368,6 +1437,8 @@ podman compose --profile base up -d --build
 <br/>
 
 <div align="center">
+
+<a id="community--help"></a>
 
 # ማህበረሰብ እና እገዛ
 
@@ -1395,19 +1466,21 @@ podman compose --profile base up -d --build
 <br/>
 <br/>
 
+<a id="tech-stack"></a>
+
 ## የቴክኖሎጂ ቁልል
 
-በ `release/v3.8.55` ላይ ባለው [`package.json`](package.json) እንደተገለጸው OmniRoute የተገነባባቸው ቴክኖሎጂዎች።
+በ `release/v3.8.56` ላይ ባለው [`package.json`](../../../package.json) እንደተገለጸው OmniRoute የተገነባባቸው ቴክኖሎጂዎች።
 
 <table>
   <tr><th align="left">ንብርብር</th><th align="left">ቴክኖሎጂ</th></tr>
-  <tr><td nowrap><b>የማስኬጃ አካባቢ</b></td><td>Node.js <code>&gt;=22.22.2 &lt;23 || &gt;=24.0.0 &lt;27</code> (22.x ከ 22.22.2 ጀምሮ፣ እና 24.x እስከ 26.x)። Bun 1.4.2 የተወሰኑ የግንባታ ስክሪፕቶችን ለማስኬድ እና ምርጥ-ጥረት የተኳኋኝነት መንገድን ለማቅረብ ብቻ ተወስኗል፤ የሚደገፍ የማስኬጃ አካባቢ አይደለም</td></tr>
+  <tr><td nowrap><b>የማስኬጃ አካባቢ</b></td><td>Node.js <code>&gt;=22.22.2 &lt;23 || &gt;=24.0.0 &lt;27</code> (22.x ከ 22.22.2 ጀምሮ፣ እና 24.x እስከ 26.x)። Bun 1.4.5 የተወሰኑ የግንባታ ስክሪፕቶችን ለማስኬድ እና ምርጥ-ጥረት የተኳኋኝነት መንገድን ለማቅረብ ብቻ ተወስኗል፤ የሚደገፍ የማስኬጃ አካባቢ አይደለም</td></tr>
   <tr><td nowrap><b>ቋንቋ</b></td><td>TypeScript 6 ለመተግበሪያው እና ለዥረት ሞተሩ (<code>src/</code> እና <code>open-sse/</code>)፤ በ <code>bin/</code> ውስጥ ያለው <code>omniroute</code> CLI ደግሞ ES-module JavaScript ነው</td></tr>
   <tr><td nowrap><b>ፍሬምወርክ</b></td><td>Next.js 16 + React 19 + Tailwind CSS 4፣ ከተካተተው Keak CI UI Kit (<code>packages/ui-kit</code>) ጋር</td></tr>
-  <tr><td nowrap><b>የውሂብ ጎታ</b></td><td>SQLite ከ WAL ጆርናሊንግ ጋር፣ በ better-sqlite3 በኩል፤ የድራይቨር የመመለሻ ሰንሰለት አለው — በ <code>src/lib/db/</code> ውስጥ 178 ሞጁሎች፣ 281 ማሻሻያዎች</td></tr>
+  <tr><td nowrap><b>የውሂብ ጎታ</b></td><td>SQLite ከWAL journaling ጋር በbetter-sqlite3፣ የdriver fallback chain ያለው — በ<code>src/lib/db/</code> ውስጥ 178 modules፣ 281 migrations</td></tr>
   <tr><td nowrap><b>ማስታወሻ</b></td><td>SQLite FTS5 ሙሉ-ጽሑፍ ፍለጋ + int8-quantized የቬክተር ኢምቤዲንጎች ከተየበ መቀነስ ጋር፤ Qdrant እንደ አማራጭ</td></tr>
   <tr><td nowrap><b>ስኪማዎች</b></td><td>Zod 4 — የ API ኮንትራቶች እና የ MCP መሣሪያ ግቤት/ውጤት ማረጋገጫ</td></tr>
-  <tr><td nowrap><b>ፕሮቶኮሎች</b></td><td>MCP (stdio / SSE / Streamable HTTP፣ 110 መሣሪያዎች) + A2A v0.3 (JSON-RPC 2.0 + SSE) ከ A2A v1.0 የደንበኛ ተኳኋኝነት ጋር</td></tr>
+  <tr><td nowrap><b>ፕሮቶኮሎች</b></td><td>MCP (stdio / SSE / Streamable HTTP፣ 129 መሣሪያዎች) + A2A v0.3 (JSON-RPC 2.0 + SSE) ከ A2A v1.0 የደንበኛ ተኳኋኝነት ጋር</td></tr>
   <tr><td nowrap><b>ዥረት</b></td><td>Server-Sent Events (SSE) + WebSocket ድልድይ (<code>/v1/ws</code>)</td></tr>
   <tr><td nowrap><b>መጭመቂያ</b></td><td>RTK፣ Caveman፣ LLMLingua-2 (ONNX፣ TinyBERT በነባሪ)፣ headroom እና OmniGlyphን ጨምሮ 15 አብሮገነብ ሞተሮች</td></tr>
   <tr><td nowrap><b>ማረጋገጫ እና ደህንነት</b></td><td>OAuth 2.0 (PKCE) + JWT + API ቁልፎች + MCP የተወሰነ ማረጋገጫ · Entra ID፣ OIDC እና TOTP መግቢያ እንደ አማራጭ · AES-256-GCM በማከማቻ ላይ · DOMPurify</td></tr>
@@ -1422,13 +1495,15 @@ podman compose --profile base up -d --build
 
 <br/>
 
+<a id="documentation"></a>
+
 ## ሰነዶች
 
-በትርጉሞቹ ውስጥ ካሉት ውጪ በ[`docs/`](docs/) ውስጥ ያሉ እያንዳንዱ Markdown ፋይሎች፣ እንዲሁም በማከማቻው ሌሎች ቦታዎች የሚገኙ ሰነዶች (የአስተዋጽኦ መመሪያ፣ የለውጦች መዝገብ፣ የጥቅሎች README ፋይሎች እና OpenAPI ፋይል) ከዚህ በታች ተዘርዝረዋል። ሊፈለግ የሚችለው መዝገብ [`docs/README.md`](docs/README.md) ነው። ወደ 66 ቋንቋዎች የተተረጎሙ ሰነዶች በ[`docs/i18n/`](docs/i18n/README.md) ውስጥ ይገኛሉ።
+በትርጉሞቹ ውስጥ ካሉት ውጪ በ[`docs/`](docs/) ውስጥ ያሉ እያንዳንዱ Markdown ፋይሎች፣ እንዲሁም በማከማቻው ሌሎች ቦታዎች የሚገኙ ሰነዶች (የአስተዋጽኦ መመሪያ፣ የለውጦች መዝገብ፣ የጥቅሎች README ፋይሎች እና OpenAPI ፋይል) ከዚህ በታች ተዘርዝረዋል። ሊፈለግ የሚችለው መዝገብ [`docs/README.md`](../../README.md) ነው። ወደ 66 ቋንቋዎች የተተረጎሙ ሰነዶች በ[`docs/i18n/`](../README.md) ውስጥ ይገኛሉ።
 
 | እርስዎ…                                       | <img width="2000" height="0" alt=""> መጀመሪያ ያንብቡ        | ከዚያ ያስሱ                      |
 | ------------------------------------------- | ------------------------------------------------------ | ---------------------------- |
-| ለOmniRoute አዲስ ከሆኑ                          | [የሰነዶች መዝገብ](docs/README.md)                           | [13 ሰነዶች](#docs-start)       |
+| ለOmniRoute አዲስ ከሆኑ                          | [የሰነዶች መዝገብ](../../README.md)                          | [13 ሰነዶች](#docs-start)       |
 | ሰርቨር እያሰማሩ ወይም እያስተዳደሩ ከሆነ                  | [የDocker መመሪያ](docs/guides/DOCKER_GUIDE.md)            | [24 ሰነዶች](#docs-deploy)      |
 | ጥያቄዎች እንዴት እንደሚመሩ መቆጣጠር ከፈለጉ                | [Auto-Combo ሞተር](docs/routing/AUTO-COMBO.md)           | [20 ሰነዶች](#docs-routing)     |
 | ወጪን እና ኮታን መከታተል ከፈለጉ                       | [የወጪ እና የወጪ ክትትል](docs/guides/COST_TRACKING.md)        | [10 ሰነዶች](#docs-usage)       |
@@ -1441,9 +1516,11 @@ podman compose --profile base up -d --build
 | ደህንነትን እየገመገሙ ከሆነ                           | [የደህንነት መመሪያ](SECURITY.md)                             | [17 ሰነዶች](#docs-security)    |
 | ኮዱን መረዳት ከፈለጉ                               | [አርክቴክቸር](docs/architecture/ARCHITECTURE.md)           | [10 ሰነዶች](#docs-internals)   |
 | አስተዋጽኦ ማበርከት ከፈለጉ                           | [አስተዋጽኦ ማበርከቻ](CONTRIBUTING.md)                        | [25 ሰነዶች](#docs-project)     |
-| የንብረት ማስታወሻዎችን እየፈለጉ ከሆነ                    | [የባንዲራ አዶዎች](docs/assets/flags/README.md)              | [1 ሰነድ](#docs-records)       |
+| የንብረት ማስታወሻዎችን እየፈለጉ ከሆነ                    | [የባንዲራ አዶዎች](../../assets/flags/README.md)             | [1 ሰነድ](#docs-records)       |
 
 <a id="docs-start"></a>
+
+<a id="if-you-are-new-to-omniroute"></a>
 
 ### ለOmniRoute አዲስ ከሆኑ
 
@@ -1451,13 +1528,13 @@ podman compose --profile base up -d --build
 
 | ሰነድ                                                          | <img width="2000" height="0" alt=""> ምን ይመልሳል                 | ፋይል                                        |
 | ------------------------------------------------------------ | ------------------------------------------------------------- | ------------------------------------------ |
-| [የሰነዶች መዝገብ](docs/README.md)                                 | በዓላማ የተደራጀ የመላው የሰነድ ስብስብ ሊዳሰስ የሚችል መዝገብ                      | `docs/README.md`                           |
+| [የሰነዶች መዝገብ](../../README.md)                                | በዓላማ የተደራጀ የመላው የሰነድ ስብስብ ሊዳሰስ የሚችል መዝገብ                      | `docs/README.md`                           |
 | [ፈጣን መጀመሪያ መመሪያ](docs/getting-started/QUICK-START.md)        | ተስማሚ አቅራቢን ይጫኑ፣ ያገናኙ እና IDEዎን ወደ OmniRoute ያመልክቱ              | `docs/getting-started/QUICK-START.md`      |
 | [የአቅራቢዎች መመሪያ](docs/getting-started/PROVIDERS-GUIDE.md)      | አቅራቢ ምን እንደሆነ እና AI ሞዴሎችን ከOmniRoute ጋር እንዴት ማገናኘት እንደሚቻል     | `docs/getting-started/PROVIDERS-GUIDE.md`  |
 | [የነፃ ደረጃዎች መመሪያ](docs/getting-started/FREE-TIERS-GUIDE.md)   | የአቅራቢዎች ነፃ መዳረሻ እንዴት እንደሚሠራ እና በኃላፊነት እንዴት ማጣመር እንደሚቻል        | `docs/getting-started/FREE-TIERS-GUIDE.md` |
 | [የAuto-Combo መመሪያ](docs/getting-started/AUTO-COMBO-GUIDE.md) | OmniRoute በእያንዳንዱ ጥያቄ ሞዴሉን እንዲመርጥ መፍቀድን ለጀማሪዎች የሚያስተዋውቅ መግቢያ  | `docs/getting-started/AUTO-COMBO-GUIDE.md` |
 | [የድር ኩኪ አቅራቢዎች](docs/getting-started/WEB-COOKIE-GUIDE.md)    | ከAPI ቁልፍ ይልቅ ነባሩን የአሳሽ ክፍለ ጊዜዎን በመጠቀም AI አገልግሎት ይጠቀሙ          | `docs/getting-started/WEB-COOKIE-GUIDE.md` |
-| [የራስ-ማስተናገጃ መመሪያ](docs/getting-started/SELF_HOST_GUIDE.md)   | በDocker Compose የሚደረግ የአምስት ደቂቃ የራስ-ማስተናገጃ ማሰማራት              | `docs/getting-started/SELF_HOST_GUIDE.md`  |
+| [የራስ-ማስተናገጃ መመሪያ](../../getting-started/SELF_HOST_GUIDE.md)  | በDocker Compose የሚደረግ የአምስት ደቂቃ የራስ-ማስተናገጃ ማሰማራት              | `docs/getting-started/SELF_HOST_GUIDE.md`  |
 | [የተጠቃሚ መመሪያ](docs/guides/USER_GUIDE.md)                      | አቅራቢዎች፣ ጥምረቶች፣ የCLI ውህደት እና ማሰማራት                             | `docs/guides/USER_GUIDE.md`                |
 | [የማዋቀሪያ መመሪያ](docs/guides/SETUP_GUIDE.md)                    | እያንዳንዱ የመጫኛ ዘዴ፣ የCLI መሣሪያ ውቅር፣ MCP/A2A ማዋቀር እና የጊዜ ገደብ ማስተካከያ | `docs/guides/SETUP_GUIDE.md`               |
 | [የባህሪያት ማሳያ](docs/guides/FEATURES.md)                        | የእያንዳንዱ የዳሽቦርድ ክፍል ምስላዊ ጉብኝት                                  | `docs/guides/FEATURES.md`                  |
@@ -1467,67 +1544,73 @@ podman compose --profile base up -d --build
 
 <a id="docs-deploy"></a>
 
+<a id="if-you-are-deploying-or-operating-a-server"></a>
+
 ### ሰርቨር እያሰማሩ ወይም እያስተዳደሩ ከሆነ
 
 OmniRouteን በላፕቶፕ፣ VPS፣ የኮንቴይነር መድረክ ወይም ስልክ ላይ ያስኬዱ እና ያዋቅሩት። ርዕሰ ጉዳይ፦ **መጫን፣ ማሰማራት እና ማዋቀር**።
 
-| <img width="2000" height="0" alt=""> ሰነድ                     | ምንን ይመልሳል                                                      | ፋይል                                       |
-| ------------------------------------------------------------ | -------------------------------------------------------------- | ----------------------------------------- |
-| [Docker መመሪያ](docs/guides/DOCKER_GUIDE.md)                   | Docker አስኪያጅ፣ Compose ፕሮፋይሎች፣ Caddy HTTPS፣ ቱነሎች እና የምስል መለያዎች  | `docs/guides/DOCKER_GUIDE.md`             |
-| [Podman መመሪያ](contrib/podman/README.md)                      | Podman compose እና Quadlet systemd ውህደት፣ የSELinux ማስታወሻዎች       | `contrib/podman/README.md`                |
-| [Headless Linux VPS ጥቅል](contrib/vps/README.md)              | የታተመውን የአገልጋይ ምስል ያለ ዴስክቶፕ በLinux VPS ላይ ማስኬድ                  | `contrib/vps/README.md`                   |
-| [የWindows አጋዥ መሣሪያዎች](contrib/windows/README.md)             | OmniRouteን ከWindows ምንጭ checkout ላይ ለማስኬድ በሁለት-ጠቅታ የሚሰሩ ስክሪፕቶች | `contrib/windows/README.md`               |
-| [VM ማሰማራት](docs/ops/VM_DEPLOYMENT_GUIDE.md)                  | VM + nginx + Cloudflare ማሰማራት፣ ከመጀመሪያ እስከ መጨረሻ                 | `docs/ops/VM_DEPLOYMENT_GUIDE.md`         |
-| [Fly.io ማሰማራት](docs/ops/FLY_IO_DEPLOYMENT_GUIDE.md)          | ቋሚ ማከማቻ በመጠቀም ወደ Fly.io ማሰማራት                                  | `docs/ops/FLY_IO_DEPLOYMENT_GUIDE.md`     |
-| [Kubernetes ማሰማራት](docs/ops/KUBERNETES_DEPLOYMENT_GUIDE.md)  | ለk3s እና k8s Kustomize overlays፣ እንዲሁም Helm chart               | `docs/ops/KUBERNETES_DEPLOYMENT_GUIDE.md` |
-| [Headless ሁነታ](docs/guides/HEADLESS.md)                      | ዳሽቦርዱን ብቻ ሳይሆን `/v1/*` proxy ብቻ ማስኬድ                           | `docs/guides/HEADLESS.md`                 |
-| [Electron ዴስክቶፕ መመሪያ](docs/guides/ELECTRON_GUIDE.md)         | ለWindows፣ macOS እና Linux የዴስክቶፕ መተግበሪያ                         | `docs/guides/ELECTRON_GUIDE.md`           |
-| [የElectron መተግበሪያ ምንጭ](electron/README.md)                   | የዴስክቶፕ wrapper እንዴት እንደሚገነባ እና እንደሚታሸግ                         | `electron/README.md`                      |
-| [Termux መመሪያ](docs/guides/TERMUX_GUIDE.md)                   | OmniRouteን በAndroid ላይ እንደ headless አገልጋይ ማስኬድ                 | `docs/guides/TERMUX_GUIDE.md`             |
-| [PWA መመሪያ](docs/guides/PWA_GUIDE.md)                         | ዳሽቦርዱን እንደ Progressive Web App መጫን                             | `docs/guides/PWA_GUIDE.md`                |
-| [አካባቢያዊ Ollama + Docker](docs/guides/LOCAL_OLLAMA_DOCKER.md) | Ollama በአስተናጋጁ ላይ እየሰራ ሳለ OmniRouteን በDocker ውስጥ ማስኬድ          | `docs/guides/LOCAL_OLLAMA_DOCKER.md`      |
-| [Docker Model Runner](docs/guides/DOCKER_MODEL_RUNNER.md)    | Docker Model Runnerን እንደ አካባቢያዊ provider መጠቀም                  | `docs/guides/DOCKER_MODEL_RUNNER.md`      |
-| [የአሳሽ-መግቢያ ኮንቴይነር](docker/vnc-browser/README.md)             | በይነተገናኝ የድር መግቢያ ለሚፈልጉ providers የተነጠለ አሳሽ                     | `docker/vnc-browser/README.md`            |
-| [የርቀት ሁነታ](docs/guides/REMOTE-MODE.md)                       | የተወሰነ መዳረሻ ባላቸው ቶከኖች ከላፕቶፕዎ CLI የርቀት OmniRouteን መቆጣጠር          | `docs/guides/REMOTE-MODE.md`              |
-| [የቱነሎች መመሪያ](docs/ops/TUNNELS_GUIDE.md)                      | አካባቢያዊውን አገልጋይ በቱነሎች በኩል በይፋ እንዲደረስበት ማድረግ                     | `docs/ops/TUNNELS_GUIDE.md`               |
-| [የRedis የምርት ውቅር](docs/ops/REDIS_PRODUCTION_CONFIG.md)       | ለመሸጎጫዎች፣ affinity እና ባለብዙ-ኢንስታንስ ማዋቀሪያዎች አማራጭ Redis            | `docs/ops/REDIS_PRODUCTION_CONFIG.md`     |
-| [የዳታቤዝ መመሪያ](docs/ops/DATABASE_GUIDE.md)                     | ስኪማ፣ ማይግሬሽኖች እና የዳታቤዝ ክዋኔዎች                                    | `docs/ops/DATABASE_GUIDE.md`              |
-| [SQLite Runtime](docs/ops/SQLITE_RUNTIME.md)                 | የSQLite ድራይቨር በጅምር ጊዜ እንዴት እንደሚመረጥ                             | `docs/ops/SQLITE_RUNTIME.md`              |
-| [የአካባቢ ተለዋዋጮች](docs/reference/ENVIRONMENT.md)                | እያንዳንዱ `.env` ተለዋዋጭ እና ነባሪ እሴቱ                                 | `docs/reference/ENVIRONMENT.md`           |
-| [የባህሪ ባንዲራዎች](docs/reference/FEATURE_FLAGS.md)               | የRuntime መቀያየሪያዎች እና እንዴት እንደሚቀየሩ                              | `docs/reference/FEATURE_FLAGS.md`         |
-| [የአስተዳደር ማረጋገጫ](docs/guides/MANAGEMENT-AUTH.md)              | የአስተዳደር መንገዶችን ማረጋገጥ የሚችሉ አራቱ የምስክርነት ቤተሰቦች                    | `docs/guides/MANAGEMENT-AUTH.md`          |
-| [i18n መመሪያ](docs/guides/I18N.md)                             | የ67 ቋንቋዎች ድጋፍ፣ የትርጉም ሂደት እና RTL                                | `docs/guides/I18N.md`                     |
+| <img width="2000" height="0" alt=""> ሰነድ                      | ምንን ይመልሳል                                                      | ፋይል                                       |
+| ------------------------------------------------------------- | -------------------------------------------------------------- | ----------------------------------------- |
+| [Docker መመሪያ](docs/guides/DOCKER_GUIDE.md)                    | Docker አስኪያጅ፣ Compose ፕሮፋይሎች፣ Caddy HTTPS፣ ቱነሎች እና የምስል መለያዎች  | `docs/guides/DOCKER_GUIDE.md`             |
+| [Podman መመሪያ](../../../contrib/podman/README.md)              | Podman compose እና Quadlet systemd ውህደት፣ የSELinux ማስታወሻዎች       | `contrib/podman/README.md`                |
+| [Headless Linux VPS ጥቅል](../../../contrib/vps/README.md)      | የታተመውን የአገልጋይ ምስል ያለ ዴስክቶፕ በLinux VPS ላይ ማስኬድ                  | `contrib/vps/README.md`                   |
+| [የWindows አጋዥ መሣሪያዎች](../../../contrib/windows/README.md)     | OmniRouteን ከWindows ምንጭ checkout ላይ ለማስኬድ በሁለት-ጠቅታ የሚሰሩ ስክሪፕቶች | `contrib/windows/README.md`               |
+| [VM ማሰማራት](docs/ops/VM_DEPLOYMENT_GUIDE.md)                   | VM + nginx + Cloudflare ማሰማራት፣ ከመጀመሪያ እስከ መጨረሻ                 | `docs/ops/VM_DEPLOYMENT_GUIDE.md`         |
+| [Fly.io ማሰማራት](docs/ops/FLY_IO_DEPLOYMENT_GUIDE.md)           | ቋሚ ማከማቻ በመጠቀም ወደ Fly.io ማሰማራት                                  | `docs/ops/FLY_IO_DEPLOYMENT_GUIDE.md`     |
+| [Kubernetes ማሰማራት](../../ops/KUBERNETES_DEPLOYMENT_GUIDE.md)  | ለk3s እና k8s Kustomize overlays፣ እንዲሁም Helm chart               | `docs/ops/KUBERNETES_DEPLOYMENT_GUIDE.md` |
+| [Headless ሁነታ](../../guides/HEADLESS.md)                      | ዳሽቦርዱን ብቻ ሳይሆን `/v1/*` proxy ብቻ ማስኬድ                           | `docs/guides/HEADLESS.md`                 |
+| [Electron ዴስክቶፕ መመሪያ](docs/guides/ELECTRON_GUIDE.md)          | ለWindows፣ macOS እና Linux የዴስክቶፕ መተግበሪያ                         | `docs/guides/ELECTRON_GUIDE.md`           |
+| [የElectron መተግበሪያ ምንጭ](../../../electron/README.md)           | የዴስክቶፕ wrapper እንዴት እንደሚገነባ እና እንደሚታሸግ                         | `electron/README.md`                      |
+| [Termux መመሪያ](docs/guides/TERMUX_GUIDE.md)                    | OmniRouteን በAndroid ላይ እንደ headless አገልጋይ ማስኬድ                 | `docs/guides/TERMUX_GUIDE.md`             |
+| [PWA መመሪያ](docs/guides/PWA_GUIDE.md)                          | ዳሽቦርዱን እንደ Progressive Web App መጫን                             | `docs/guides/PWA_GUIDE.md`                |
+| [አካባቢያዊ Ollama + Docker](../../guides/LOCAL_OLLAMA_DOCKER.md) | Ollama በአስተናጋጁ ላይ እየሰራ ሳለ OmniRouteን በDocker ውስጥ ማስኬድ          | `docs/guides/LOCAL_OLLAMA_DOCKER.md`      |
+| [Docker Model Runner](../../guides/DOCKER_MODEL_RUNNER.md)    | Docker Model Runnerን እንደ አካባቢያዊ provider መጠቀም                  | `docs/guides/DOCKER_MODEL_RUNNER.md`      |
+| [የአሳሽ-መግቢያ ኮንቴይነር](../../../docker/vnc-browser/README.md)     | በይነተገናኝ የድር መግቢያ ለሚፈልጉ providers የተነጠለ አሳሽ                     | `docker/vnc-browser/README.md`            |
+| [የርቀት ሁነታ](docs/guides/REMOTE-MODE.md)                        | የተወሰነ መዳረሻ ባላቸው ቶከኖች ከላፕቶፕዎ CLI የርቀት OmniRouteን መቆጣጠር          | `docs/guides/REMOTE-MODE.md`              |
+| [የቱነሎች መመሪያ](docs/ops/TUNNELS_GUIDE.md)                       | አካባቢያዊውን አገልጋይ በቱነሎች በኩል በይፋ እንዲደረስበት ማድረግ                     | `docs/ops/TUNNELS_GUIDE.md`               |
+| [የRedis የምርት ውቅር](docs/ops/REDIS_PRODUCTION_CONFIG.md)        | ለመሸጎጫዎች፣ affinity እና ባለብዙ-ኢንስታንስ ማዋቀሪያዎች አማራጭ Redis            | `docs/ops/REDIS_PRODUCTION_CONFIG.md`     |
+| [የዳታቤዝ መመሪያ](docs/ops/DATABASE_GUIDE.md)                      | ስኪማ፣ ማይግሬሽኖች እና የዳታቤዝ ክዋኔዎች                                    | `docs/ops/DATABASE_GUIDE.md`              |
+| [SQLite Runtime](docs/ops/SQLITE_RUNTIME.md)                  | የSQLite ድራይቨር በጅምር ጊዜ እንዴት እንደሚመረጥ                             | `docs/ops/SQLITE_RUNTIME.md`              |
+| [የአካባቢ ተለዋዋጮች](docs/reference/ENVIRONMENT.md)                 | እያንዳንዱ `.env` ተለዋዋጭ እና ነባሪ እሴቱ                                 | `docs/reference/ENVIRONMENT.md`           |
+| [የባህሪ ባንዲራዎች](docs/reference/FEATURE_FLAGS.md)                | የRuntime መቀያየሪያዎች እና እንዴት እንደሚቀየሩ                              | `docs/reference/FEATURE_FLAGS.md`         |
+| [የአስተዳደር ማረጋገጫ](docs/guides/MANAGEMENT-AUTH.md)               | የአስተዳደር መንገዶችን ማረጋገጥ የሚችሉ አራቱ የምስክርነት ቤተሰቦች                    | `docs/guides/MANAGEMENT-AUTH.md`          |
+| [i18n መመሪያ](../../guides/I18N.md)                             | የ67 ቋንቋዎች ድጋፍ፣ የትርጉም ሂደት እና RTL                                | `docs/guides/I18N.md`                     |
 
 <a id="docs-routing"></a>
+
+<a id="if-you-want-to-control-how-requests-are-routed"></a>
 
 ### የጥያቄዎች አደራረግ መንገድን መቆጣጠር ከፈለጉ
 
 ጥምረቶች፣ ስትራቴጂዎች፣ የመጠባበቂያ አማራጮች እና ሦስቱ የመቋቋም ስልቶች። ርዕሰ ጉዳይ፦ **አደራረግ፣ ጥምረቶች እና መቋቋም**።
 
-| <img width="2000" height="0" alt=""> ሰነድ                                       | የሚመልሰው ጥያቄ                                                  | ፋይል                                             |
-| ------------------------------------------------------------------------------ | ----------------------------------------------------------- | ----------------------------------------------- |
-| [Auto-Combo Engine](docs/routing/AUTO-COMBO.md)                                | የውጤት መስጫ ነጥቦች፣ ስልቶች፣ የሁኔታ ጥቅሎች እና ራስን የማደስ ሂደት              | `docs/routing/AUTO-COMBO.md`                    |
-| [Subscription-first routing](docs/routing/SUBSCRIPTION_LADDER.md)              | ከክፍያ አማራጮች በፊት በዕቅድ ውስጥ የተካተቱ ግንኙነቶችን መምረጥ                  | `docs/routing/SUBSCRIPTION_LADDER.md`           |
-| [STRICT_ZERO_COST](docs/routing/STRICT_ZERO_COST.md)                           | በነጻነቱ በእርግጥ ሊረጋገጥ የማይችልን ማንኛውንም ዒላማ አለመቀበል                  | `docs/routing/STRICT_ZERO_COST.md`              |
-| [Quota Sharing Engine](docs/routing/QUOTA_SHARE.md)                            | የጋራ መለያ በጊዜ ላይ የተመሠረተ ኮታን በቁልፎች መካከል መከፋፈል                  | `docs/routing/QUOTA_SHARE.md`                   |
-| [API-key connection preference](docs/routing/API_KEY_CONNECTION_PREFERENCE.md) | እያንዳንዱን ፕሮጀክት ከራሱ ዋና መለያ ጋር በመጠባበቂያ አማራጭ ማዞር                | `docs/routing/API_KEY_CONNECTION_PREFERENCE.md` |
-| [Model exposure allow/deny list](docs/routing/MODEL_EXPOSURE_LIST.md)          | `/v1/models` የሚያስተዋውቃቸውን ሞዴሎች መምረጥ                          | `docs/routing/MODEL_EXPOSURE_LIST.md`           |
-| [Model Intelligence](docs/routing/MODEL_INTELLIGENCE.md)                       | በማኅበረሰብ የሚሰበሰብ እና በማዞሪያ ሂደት የሚጠቀምበት የELO ጥራት ምልክት           | `docs/routing/MODEL_INTELLIGENCE.md`            |
-| [Reasoning Routing](docs/routing/REASONING_ROUTING.md)                         | በማመዛዘን ፍላጎቶች መሠረት የሚያዞሩ ደንቦች                                | `docs/routing/REASONING_ROUTING.md`             |
-| [Reasoning Replay](docs/routing/REASONING_REPLAY.md)                           | በቀጣይ ዙሮች የሚፈልጉትን የማመዛዘን ይዘት ለአቅራቢዎች እንደገና ማጫወት              | `docs/routing/REASONING_REPLAY.md`              |
-| [Deterministic routing](docs/routing/DETERMINISTIC_ROUTING.md)                 | ለራስ-አስተናጋጅ መግቢያ የሚያገለግሉ በቀድሞ የተወሰኑ ስልቶች                     | `docs/routing/DETERMINISTIC_ROUTING.md`         |
-| [Self-hosted OpenAI entry](docs/routing/SELF_HOSTED_OPENAI_ENTRY.md)           | `/v1/chat/completions` ወደ ራስዎ ከOpenAI ጋር ተኳሃኝ አገልጋዮች ማዞር    | `docs/routing/SELF_HOSTED_OPENAI_ENTRY.md`      |
-| [Valid empty turns](docs/routing/EMPTY_TURNS.md)                               | የሚታይ ጽሑፍ የሌላቸው የረዳት ዙሮች እንዴት እንደሚጠበቁ                        | `docs/routing/EMPTY_TURNS.md`                   |
-| [Chaos Mode](docs/guides/CHAOS-MODE.md)                                        | አንድን ተግባር በአንድ ጊዜ ወደ በርካታ አቅራቢዎች መላክ                        | `docs/guides/CHAOS-MODE.md`                     |
-| [Thinking Budget](docs/guides/THINKING_BUDGET.md)                              | የደንበኛውን የማሰብ እና የማመዛዘን መለኪያዎች ወደ አቅራቢዎች በሚሄዱበት ጊዜ እንደገና መጻፍ | `docs/guides/THINKING_BUDGET.md`                |
-| [Resilience Guide](docs/architecture/RESILIENCE_GUIDE.md)                      | የወረዳ ማቋረጫ፣ የግንኙነት ማቀዝቀዣ እና የሞዴል መቆለፍ                        | `docs/architecture/RESILIENCE_GUIDE.md`         |
-| [Adaptive Routing](docs/architecture/ADAPTIVE_ROUTING.md)                      | የማዞሪያ ክስተቶች፣ የጥራት ግብረመልስ እና ማብራሪያ ችሎታ                       | `docs/architecture/ADAPTIVE_ROUTING.md`         |
-| [Admission lanes](docs/architecture/admission-lanes.md)                        | ሁለቱ የመቀበያ መስመር ሥርዓቶች፣ እያንዳንዳቸውን የሚቆጣጠሩት እና ሪፖርት የሚያቀርቡበት    | `docs/architecture/admission-lanes.md`          |
-| [Routing Policy](docs/OMNIROUTE_ROUTING_POLICY.md)                             | የመመደብ፣ የጤና ሁኔታ፣ የኮታ እና የመዘግየት ደንቦች የሚተገበሩበት ቅደም ተከተል        | `docs/OMNIROUTE_ROUTING_POLICY.md`              |
-| [Provider Failover](docs/OMNIROUTE_PROVIDER_FAILOVER.md)                       | የዳግም ሙከራ ውሳኔዎች ከመወሰናቸው በፊት አለመሳካቶች እንዴት እንደሚመደቡ             | `docs/OMNIROUTE_PROVIDER_FAILOVER.md`           |
-| [Allocation Handoff](docs/OMNIROUTE_ALLOCATION_HANDOFF.md)                     | መመደብ እና የአቅራቢ ኮታ ልዩነት                                       | `docs/OMNIROUTE_ALLOCATION_HANDOFF.md`          |
+| <img width="2000" height="0" alt=""> ሰነድ                                        | የሚመልሰው ጥያቄ                                                  | ፋይል                                             |
+| ------------------------------------------------------------------------------- | ----------------------------------------------------------- | ----------------------------------------------- |
+| [Auto-Combo Engine](docs/routing/AUTO-COMBO.md)                                 | የውጤት መስጫ ነጥቦች፣ ስልቶች፣ የሁኔታ ጥቅሎች እና ራስን የማደስ ሂደት              | `docs/routing/AUTO-COMBO.md`                    |
+| [Subscription-first routing](docs/routing/SUBSCRIPTION_LADDER.md)               | ከክፍያ አማራጮች በፊት በዕቅድ ውስጥ የተካተቱ ግንኙነቶችን መምረጥ                  | `docs/routing/SUBSCRIPTION_LADDER.md`           |
+| [STRICT_ZERO_COST](docs/routing/STRICT_ZERO_COST.md)                            | በነጻነቱ በእርግጥ ሊረጋገጥ የማይችልን ማንኛውንም ዒላማ አለመቀበል                  | `docs/routing/STRICT_ZERO_COST.md`              |
+| [Quota Sharing Engine](docs/routing/QUOTA_SHARE.md)                             | የጋራ መለያ በጊዜ ላይ የተመሠረተ ኮታን በቁልፎች መካከል መከፋፈል                  | `docs/routing/QUOTA_SHARE.md`                   |
+| [API-key connection preference](../../routing/API_KEY_CONNECTION_PREFERENCE.md) | እያንዳንዱን ፕሮጀክት ከራሱ ዋና መለያ ጋር በመጠባበቂያ አማራጭ ማዞር                | `docs/routing/API_KEY_CONNECTION_PREFERENCE.md` |
+| [Model exposure allow/deny list](docs/routing/MODEL_EXPOSURE_LIST.md)           | `/v1/models` የሚያስተዋውቃቸውን ሞዴሎች መምረጥ                          | `docs/routing/MODEL_EXPOSURE_LIST.md`           |
+| [Model Intelligence](../../routing/MODEL_INTELLIGENCE.md)                       | በማኅበረሰብ የሚሰበሰብ እና በማዞሪያ ሂደት የሚጠቀምበት የELO ጥራት ምልክት           | `docs/routing/MODEL_INTELLIGENCE.md`            |
+| [Reasoning Routing](docs/routing/REASONING_ROUTING.md)                          | በማመዛዘን ፍላጎቶች መሠረት የሚያዞሩ ደንቦች                                | `docs/routing/REASONING_ROUTING.md`             |
+| [Reasoning Replay](docs/routing/REASONING_REPLAY.md)                            | በቀጣይ ዙሮች የሚፈልጉትን የማመዛዘን ይዘት ለአቅራቢዎች እንደገና ማጫወት              | `docs/routing/REASONING_REPLAY.md`              |
+| [Deterministic routing](../../routing/DETERMINISTIC_ROUTING.md)                 | ለራስ-አስተናጋጅ መግቢያ የሚያገለግሉ በቀድሞ የተወሰኑ ስልቶች                     | `docs/routing/DETERMINISTIC_ROUTING.md`         |
+| [Self-hosted OpenAI entry](../../routing/SELF_HOSTED_OPENAI_ENTRY.md)           | `/v1/chat/completions` ወደ ራስዎ ከOpenAI ጋር ተኳሃኝ አገልጋዮች ማዞር    | `docs/routing/SELF_HOSTED_OPENAI_ENTRY.md`      |
+| [Valid empty turns](../../routing/EMPTY_TURNS.md)                               | የሚታይ ጽሑፍ የሌላቸው የረዳት ዙሮች እንዴት እንደሚጠበቁ                        | `docs/routing/EMPTY_TURNS.md`                   |
+| [Chaos Mode](docs/guides/CHAOS-MODE.md)                                         | አንድን ተግባር በአንድ ጊዜ ወደ በርካታ አቅራቢዎች መላክ                        | `docs/guides/CHAOS-MODE.md`                     |
+| [Thinking Budget](docs/guides/THINKING_BUDGET.md)                               | የደንበኛውን የማሰብ እና የማመዛዘን መለኪያዎች ወደ አቅራቢዎች በሚሄዱበት ጊዜ እንደገና መጻፍ | `docs/guides/THINKING_BUDGET.md`                |
+| [Resilience Guide](docs/architecture/RESILIENCE_GUIDE.md)                       | የወረዳ ማቋረጫ፣ የግንኙነት ማቀዝቀዣ እና የሞዴል መቆለፍ                        | `docs/architecture/RESILIENCE_GUIDE.md`         |
+| [Adaptive Routing](docs/architecture/ADAPTIVE_ROUTING.md)                       | የማዞሪያ ክስተቶች፣ የጥራት ግብረመልስ እና ማብራሪያ ችሎታ                       | `docs/architecture/ADAPTIVE_ROUTING.md`         |
+| [Admission lanes](docs/architecture/admission-lanes.md)                         | ሁለቱ የመቀበያ መስመር ሥርዓቶች፣ እያንዳንዳቸውን የሚቆጣጠሩት እና ሪፖርት የሚያቀርቡበት    | `docs/architecture/admission-lanes.md`          |
+| [Routing Policy](docs/OMNIROUTE_ROUTING_POLICY.md)                              | የመመደብ፣ የጤና ሁኔታ፣ የኮታ እና የመዘግየት ደንቦች የሚተገበሩበት ቅደም ተከተል        | `docs/OMNIROUTE_ROUTING_POLICY.md`              |
+| [Provider Failover](docs/OMNIROUTE_PROVIDER_FAILOVER.md)                        | የዳግም ሙከራ ውሳኔዎች ከመወሰናቸው በፊት አለመሳካቶች እንዴት እንደሚመደቡ             | `docs/OMNIROUTE_PROVIDER_FAILOVER.md`           |
+| [Allocation Handoff](docs/OMNIROUTE_ALLOCATION_HANDOFF.md)                      | መመደብ እና የአቅራቢ ኮታ ልዩነት                                       | `docs/OMNIROUTE_ALLOCATION_HANDOFF.md`          |
 
 <a id="docs-usage"></a>
+
+<a id="if-you-want-to-track-spend-and-quota"></a>
 
 ### ወጪን እና ኮታን መከታተል ከፈለጉ
 
@@ -1537,16 +1620,18 @@ OmniRouteን በላፕቶፕ፣ VPS፣ የኮንቴይነር መድረክ ወይ
 | ------------------------------------------------------------- | ------------------------------------------------------------- | ------------------------------------------ |
 | [የወጪ እና የወጪ ክትትል](docs/guides/COST_TRACKING.md)               | የጥያቄ ወጪ እንዴት እንደሚገመት፣ እንደሚመዘገብ እና እንደሚዘገብ                     | `docs/guides/COST_TRACKING.md`             |
 | [አጠቃቀም፣ ኮታ እና ወጪ](docs/guides/USAGE_QUOTA_GUIDE.md)           | የአጠቃቀም ትንታኔዎች፣ የኮታ ካርዶች እና በእያንዳንዱ ቁልፍ ላይ የሚደረጉ ገደቦች          | `docs/guides/USAGE_QUOTA_GUIDE.md`         |
-| [የቡድን ወጪ ማዕከላት](docs/guides/TEAM_COST_CENTERS.md)             | የጋራ በጀቶችን በመጠቀም ቁልፎችን በአንድ የክፍያ ባለቤት ስር መደልደል                 | `docs/guides/TEAM_COST_CENTERS.md`         |
-| [የቁልፍ አብነቶች](docs/guides/KEY-TEMPLATES.md)                    | እንደገና ሊያገለግሉ የሚችሉ፣ ሚስጥራዊ መረጃ የሌላቸው የAPI ቁልፍ ቅንብሮች ቅጽበታዊ ቅጂዎች  | `docs/guides/KEY-TEMPLATES.md`             |
-| [የተሸጎጠ ግብዓት ሪፖርት](docs/ops/CACHED_INPUT_REPORTING.md)         | ከመሸጎጫ የተነበቡ ቶከኖች በትንታኔዎች ውስጥ እንዴት እንደሚታዩ                      | `docs/ops/CACHED_INPUT_REPORTING.md`       |
+| [የቡድን ወጪ ማዕከላት](../../guides/TEAM_COST_CENTERS.md)            | የጋራ በጀቶችን በመጠቀም ቁልፎችን በአንድ የክፍያ ባለቤት ስር መደልደል                 | `docs/guides/TEAM_COST_CENTERS.md`         |
+| [የቁልፍ አብነቶች](../../guides/KEY-TEMPLATES.md)                   | እንደገና ሊያገለግሉ የሚችሉ፣ ሚስጥራዊ መረጃ የሌላቸው የAPI ቁልፍ ቅንብሮች ቅጽበታዊ ቅጂዎች  | `docs/guides/KEY-TEMPLATES.md`             |
+| [የተሸጎጠ ግብዓት ሪፖርት](../../ops/CACHED_INPUT_REPORTING.md)        | ከመሸጎጫ የተነበቡ ቶከኖች በትንታኔዎች ውስጥ እንዴት እንደሚታዩ                      | `docs/ops/CACHED_INPUT_REPORTING.md`       |
 | [የኮታ ቴሌሜትሪ](docs/OMNIROUTE_QUOTA_TELEMETRY.md)                | የአቅራቢ ኮታ ቴሌሜትሪ ከሂሳብ አያያዝ ጋር ሲነጻጸር                             | `docs/OMNIROUTE_QUOTA_TELEMETRY.md`        |
-| [ነጻ ደረጃዎች እና የነጻ ቶከን በጀት](docs/reference/FREE_TIERS.md)       | የታተመ ኮታ ያላቸው 26 ስብስቦች እና ነጻ መዳረሻ ያላቸው 296 የካታሎግ ረድፎች          | `docs/reference/FREE_TIERS.md`             |
+| [ነጻ ደረጃዎች እና የነጻ ቶከን በጀት](docs/reference/FREE_TIERS.md)       | የታተመ ኮታ ያላቸው 34 ስብስቦች እና ነጻ መዳረሻ ያላቸው 369 የካታሎግ ረድፎች          | `docs/reference/FREE_TIERS.md`             |
 | [የነጻ አቅራቢዎች ደረጃ ሰንጠረዥ](docs/guides/FREE_PROVIDER_RANKINGS.md) | የArena ELO ደረጃዎች እና ለነጻ አቅራቢዎች በእውነተኛ ትራፊክ ላይ የተመሠረተ አስተማማኝነት | `docs/guides/FREE_PROVIDER_RANKINGS.md`    |
 | [ክትትል እና ታዛቢነት](docs/ops/MONITORING_GUIDE.md)                 | የጤና መዳረሻ ነጥቦች፣ መለኪያዎች እና ምዝግቦች                                | `docs/ops/MONITORING_GUIDE.md`             |
 | [የክትትል እና የወጪ አሰሳ](docs/architecture/MONITORING_SECTIONS.md)  | የክትትል እና የወጪ ገጾች አወቃቀር                                        | `docs/architecture/MONITORING_SECTIONS.md` |
 
 <a id="docs-providers"></a>
+
+<a id="if-you-are-connecting-a-specific-provider"></a>
 
 ### ከተወሰነ አቅራቢ ጋር እየተገናኙ ከሆነ
 
@@ -1557,13 +1642,13 @@ OmniRouteን በላፕቶፕ፣ VPS፣ የኮንቴይነር መድረክ ወይ
 | [የአቅራቢ ማጣቀሻ](docs/reference/PROVIDER_REFERENCE.md)                          | የተመዘገቡ እያንዳንዱ አቅራቢ የተመነጨ ካታሎግ                                      | `docs/reference/PROVIDER_REFERENCE.md`             |
 | [የተወገዱ አቅራቢዎች](docs/reference/REMOVED_PROVIDERS.md)                         | በኦፕሬተሮቻቸው ጥያቄ የተወገዱ አቅራቢዎች                                         | `docs/reference/REMOVED_PROVIDERS.md`              |
 | [የአቅራቢ ፕለጊን ማኒፌስት](docs/reference/PROVIDER_PLUGIN_MANIFEST.md)              | በ JSON ደህንነት ሊጠበቅ የሚችል የአቅራቢ ችሎታዎች ማኒፌስት                           | `docs/reference/PROVIDER_PLUGIN_MANIFEST.md`       |
-| [Claude Code (OAuth)](docs/providers/CLAUDE_CODE.md)                        | የ Claude ሞዴሎችን በ Claude Code መለያ በኩል ማቅረብ                          | `docs/providers/CLAUDE_CODE.md`                    |
-| [የ Claude Code ማዋቀሪያ ቶከን](docs/providers/CLAUDE_CODE_SETUP_TOKEN.md)        | በ `claude setup-token` ቶከን መገናኘት                                   | `docs/providers/CLAUDE_CODE_SETUP_TOKEN.md`        |
+| [Claude Code (OAuth)](../../providers/CLAUDE_CODE.md)                       | የ Claude ሞዴሎችን በ Claude Code መለያ በኩል ማቅረብ                          | `docs/providers/CLAUDE_CODE.md`                    |
+| [የ Claude Code ማዋቀሪያ ቶከን](../../providers/CLAUDE_CODE_SETUP_TOKEN.md)       | በ `claude setup-token` ቶከን መገናኘት                                   | `docs/providers/CLAUDE_CODE_SETUP_TOKEN.md`        |
 | [Claude Web](docs/providers/CLAUDE_WEB.md)                                  | በተረጋገጠ የ claude.ai ክፍለ ጊዜ በኩል የ OpenAI-ቅርጸት ጥያቄዎች                  | `docs/providers/CLAUDE_WEB.md`                     |
 | [ChatGPT Web (Codex)](docs/providers/CHATGPT_WEB.md)                        | የ Codex Responses ዙሮችን በ ChatGPT Web በኩል ማገናኘት                     | `docs/providers/CHATGPT_WEB.md`                    |
-| [የ ChatGPT Web ዘላቂ CDP መገለጫ](docs/guides/CHATGPT-WEB-PERSISTENT-CDP.md)     | ዘላቂ የ Chrome DevTools መገለጫን እንደገና መጠቀም                             | `docs/guides/CHATGPT-WEB-PERSISTENT-CDP.md`        |
+| [የ ChatGPT Web ዘላቂ CDP መገለጫ](../../guides/CHATGPT-WEB-PERSISTENT-CDP.md)    | ዘላቂ የ Chrome DevTools መገለጫን እንደገና መጠቀም                             | `docs/guides/CHATGPT-WEB-PERSISTENT-CDP.md`        |
 | [Codex App-Server አቅራቢ](docs/guides/CODEX-APP-SERVER-PROVIDER.md)           | OpenAI Codexን በ OmniRoute ለመጠቀም የሚቻሉ ሁለት መንገዶች                     | `docs/guides/CODEX-APP-SERVER-PROVIDER.md`         |
-| [GitHub Copilot](docs/providers/GITHUB-COPILOT.md)                          | የሙከራ Copilot አቅራቢ እና የፖሊሲ ገደቦቹ                                     | `docs/providers/GITHUB-COPILOT.md`                 |
+| [GitHub Copilot](../../providers/GITHUB-COPILOT.md)                         | የሙከራ Copilot አቅራቢ እና የፖሊሲ ገደቦቹ                                     | `docs/providers/GITHUB-COPILOT.md`                 |
 | [Microsoft 365 Copilot](docs/providers/COPILOT-M365.md)                     | በ Microsoft 365 Copilot በኩል የ OpenAI-ቅርጸት ጥያቄዎች                    | `docs/providers/COPILOT-M365.md`                   |
 | [Cursor API ቁልፍ እና CLI](docs/providers/CURSOR-API-KEY-AND-CLI.md)           | ያለ IDE ክፍለ ጊዜ Cursorን ከ OmniRoute ጀርባ ማስቀመጥ                        | `docs/providers/CURSOR-API-KEY-AND-CLI.md`         |
 | [Cursor በ Docker](docs/providers/CURSOR-DOCKER.md)                          | OmniRoute በኮንቴይነር ውስጥ ሲሰራ የ Cursor አቅራቢ ማዋቀር                       | `docs/providers/CURSOR-DOCKER.md`                  |
@@ -1573,22 +1658,24 @@ OmniRouteን በላፕቶፕ፣ VPS፣ የኮንቴይነር መድረክ ወይ
 | [Kiro ማዋቀር](docs/guides/KIRO_SETUP.md)                                      | የ Kiro (በ AWS የሚስተናገድ የኮድ ረዳት) መለያዎችን መጨመር                         | `docs/guides/KIRO_SETUP.md`                        |
 | [AgentRouter](docs/providers/AGENTROUTER.md)                                | ከ Anthropic ጋር ተኳሃኝ የሆነውን የ AgentRouter ሪሌይ ማዋቀር                   | `docs/providers/AGENTROUTER.md`                    |
 | [የ Alibaba እና Qwen ቤተሰቦች](docs/providers/ALIBABA-QWEN-PROVIDER-FAMILIES.md) | የ Alibaba እና Qwen አቅራቢ ቤተሰቦች እንዴት እንደሚከፈሉ                          | `docs/providers/ALIBABA-QWEN-PROVIDER-FAMILIES.md` |
-| [ChatPlayground](docs/providers/CHATPLAYGROUND.md)                          | በ ChatPlayground የ Azure፣ LMSYS እና Perplexity መጨረሻ ነጥቦች በኩል መላክ    | `docs/providers/CHATPLAYGROUND.md`                 |
-| [Demon Route](docs/providers/DEMON_ROUTE.md)                                | ከውጭ የሚስተናገድ ከ OpenAI ጋር ተኳሃኝ መግቢያ                                  | `docs/providers/DEMON_ROUTE.md`                    |
-| [MiniMax Code](docs/providers/MINIMAX_CODE.md)                              | ውይይትን በሚተዳደረው የ MiniMax ምዝገባ መግቢያ በኩል መላክ                          | `docs/providers/MINIMAX_CODE.md`                   |
-| [Replicate እና Cerebrium](docs/providers/REPLICATE-CEREBRIUM.md)             | ከ Free-LLM ማውጫ የተጨመሩ የውይይት አቅራቢዎች                                  | `docs/providers/REPLICATE-CEREBRIUM.md`            |
-| [Grok Build OAuth ሚዲያ](docs/providers/grok-cli-media.md)                    | በ Grok Build ግንኙነት በኩል ምስሎች፣ ቪዲዮ እና ንግግር                           | `docs/providers/grok-cli-media.md`                 |
-| [የ Grok ምስል ማመንጨት](docs/guides/GROK_IMAGES.md)                              | የ Grok ምስሎች በ `/v1/images/generations`                             | `docs/guides/GROK_IMAGES.md`                       |
-| [ZCode የምስል ግብዓት](docs/ops/ZCODE_IMAGES.md)                                 | ለ ZCode አስፈጻሚ ተወላጅ የምስል ብሎኮች                                       | `docs/ops/ZCODE_IMAGES.md`                         |
+| [ChatPlayground](../../providers/CHATPLAYGROUND.md)                         | በ ChatPlayground የ Azure፣ LMSYS እና Perplexity መጨረሻ ነጥቦች በኩል መላክ    | `docs/providers/CHATPLAYGROUND.md`                 |
+| [Demon Route](../../providers/DEMON_ROUTE.md)                               | ከውጭ የሚስተናገድ ከ OpenAI ጋር ተኳሃኝ መግቢያ                                  | `docs/providers/DEMON_ROUTE.md`                    |
+| [MiniMax Code](../../providers/MINIMAX_CODE.md)                             | ውይይትን በሚተዳደረው የ MiniMax ምዝገባ መግቢያ በኩል መላክ                          | `docs/providers/MINIMAX_CODE.md`                   |
+| [Replicate እና Cerebrium](../../providers/REPLICATE-CEREBRIUM.md)            | ከ Free-LLM ማውጫ የተጨመሩ የውይይት አቅራቢዎች                                  | `docs/providers/REPLICATE-CEREBRIUM.md`            |
+| [Grok Build OAuth ሚዲያ](../../providers/grok-cli-media.md)                   | በ Grok Build ግንኙነት በኩል ምስሎች፣ ቪዲዮ እና ንግግር                           | `docs/providers/grok-cli-media.md`                 |
+| [የ Grok ምስል ማመንጨት](../../guides/GROK_IMAGES.md)                             | የ Grok ምስሎች በ `/v1/images/generations`                             | `docs/guides/GROK_IMAGES.md`                       |
+| [ZCode የምስል ግብዓት](../../ops/ZCODE_IMAGES.md)                                | ለ ZCode አስፈጻሚ ተወላጅ የምስል ብሎኮች                                       | `docs/ops/ZCODE_IMAGES.md`                         |
 | [Devin Claude Bridge](docs/DEVIN_CLAUDE_BRIDGE.md)                          | እውነተኛውን Claude Code runtime በOmniRoute Anthropic endpoint በኩል ያስኪዱ | `docs/DEVIN_CLAUDE_BRIDGE.md`                      |
-| [fal native APIs](docs/integrations/FAL_NATIVE.md)                          | በፈቃደኝነት የሚነቁ የfal መልቲሞዳል ሞዴል APIs                                  | `docs/integrations/FAL_NATIVE.md`                  |
+| [fal native APIs](../../integrations/FAL_NATIVE.md)                         | በፈቃደኝነት የሚነቁ የfal መልቲሞዳል ሞዴል APIs                                  | `docs/integrations/FAL_NATIVE.md`                  |
 | [Custom JSON API nodes](docs/guides/CUSTOM_JSON_API.md)                     | የOpenAI ቅርጸትን የማይጠቀሙ JSON endpoints ያገናኙ                           | `docs/guides/CUSTOM_JSON_API.md`                   |
 | [Import providers from CSV or JSON](docs/providers/CSV-IMPORT.md)           | ከአንድ ፋይል ብዙ API-key connections ይፍጠሩ                               | `docs/providers/CSV-IMPORT.md`                     |
-| [Browser Session Sync extension](docs/guides/SESSION-SYNC-EXTENSION.md)     | የድር-provider sessions በማመሳሰል ያቆዩ                                   | `docs/guides/SESSION-SYNC-EXTENSION.md`            |
-| [Session Sync extension source](contrib/session-sync/README.md)             | sessions ኩኪዎችን የሚያመሳስል የChrome extension እና loopback bridge        | `contrib/session-sync/README.md`                   |
-| [Validate a custom model](docs/guides/MODEL-VALIDATION.md)                  | ሞዴል ከመጨመርዎ በፊት `omniroute models test-add`                         | `docs/guides/MODEL-VALIDATION.md`                  |
+| [Browser Session Sync extension](../../guides/SESSION-SYNC-EXTENSION.md)    | የድር-provider sessions በማመሳሰል ያቆዩ                                   | `docs/guides/SESSION-SYNC-EXTENSION.md`            |
+| [Session Sync extension source](../../../contrib/session-sync/README.md)    | sessions ኩኪዎችን የሚያመሳስል የChrome extension እና loopback bridge        | `contrib/session-sync/README.md`                   |
+| [Validate a custom model](../../guides/MODEL-VALIDATION.md)                 | ሞዴል ከመጨመርዎ በፊት `omniroute models test-add`                         | `docs/guides/MODEL-VALIDATION.md`                  |
 
 <a id="docs-compression"></a>
+
+<a id="if-you-want-to-save-tokens-or-add-context"></a>
 
 ### ቶከኖችን ማስቀመጥ ወይም አውድ መጨመር ከፈለጉ
 
@@ -1610,31 +1697,35 @@ OmniRouteን በላፕቶፕ፣ VPS፣ የኮንቴይነር መድረክ ወይ
 
 <a id="docs-cli"></a>
 
+<a id="if-you-use-a-coding-tool-or-the-omniroute-cli"></a>
+
 ### የcoding tool ወይም omniroute CLI የሚጠቀሙ ከሆነ
 
 የcoding CLIs እና editors ያዋቅሩ፣ እና `omniroute` ትዕዛዙን ይጠቀሙ። ርዕስ፦ **CLI tools እና coding agents**።
 
-| <img width="2000" height="0" alt=""> ሰነድ                              | የሚመልሰው ጥያቄ                                           | ፋይል                                           |
-| --------------------------------------------------------------------- | ---------------------------------------------------- | --------------------------------------------- |
-| [የCLI ውህደቶች](docs/guides/CLI-INTEGRATIONS.md)                         | ለእያንዳንዱ የሚደገፍ መሣሪያ `setup-*`፣ `configure` እና `run`   | `docs/guides/CLI-INTEGRATIONS.md`             |
-| [የCLI መሣሪያዎች ማጣቀሻ](docs/reference/CLI-TOOLS.md)                       | ለኮድ ማድረጊያ CLIዎች እና ኤዲተሮች የእያንዳንዱ መሣሪያ የማዋቀሪያ ማስታወሻዎች | `docs/reference/CLI-TOOLS.md`                 |
-| [የClaude Code ማዋቀሪያ](docs/guides/CLAUDE-CODE-CONFIGURATION.md)        | Claude Codeን ወደ አካባቢያዊ ወይም የርቀት OmniRoute ማመልከት      | `docs/guides/CLAUDE-CODE-CONFIGURATION.md`    |
-| [የCodex CLI ማዋቀሪያ](docs/guides/CODEX-CLI-CONFIGURATION.md)            | Codex CLIን OmniRouteን እንደ የኋላ አገልጋዩ በመጠቀም መጠቀም       | `docs/guides/CODEX-CLI-CONFIGURATION.md`      |
-| [የOpenCode ውህደት](docs/frameworks/OPENCODE.md)                         | OpenCode የOmniRouteን ካታሎግ እንዴት እንደሚያነብ               | `docs/frameworks/OPENCODE.md`                 |
-| [የOpenCode v2 ፕለጊን](docs/guides/OPENCODE-V2-PLUGIN.md)                | `@omniroute/opencode-plugin-v2`ን መጫን እና ማዋቀር         | `docs/guides/OPENCODE-V2-PLUGIN.md`           |
-| [የopencode-plugin-v2 ፓኬጅ](@omniroute/opencode-plugin-v2/README.md)    | ለOpenCode v2 ፕለጊን የፓኬጁ README                        | `@omniroute/opencode-plugin-v2/README.md`     |
-| [የopencode-plugin ፓኬጅ](@omniroute/opencode-plugin/README.md)          | ለOpenCode v1 ፕለጊን የፓኬጁ README                        | `@omniroute/opencode-plugin/README.md`        |
-| [የopencode-provider ፓኬጅ](@omniroute/opencode-provider/README.md)      | ለOpenCode የቆየ የማዋቀሪያ አመንጪ                            | `@omniroute/opencode-provider/README.md`      |
-| [የOpenCode የክፍለ ጊዜ ማንነት](docs/reference/OPENCODE-SESSION-IDENTITY.md) | OpenCode የውይይት መለያዎችን በተከታታይ ዙሮች እንዴት እንደሚጠብቅ        | `docs/reference/OPENCODE-SESSION-IDENTITY.md` |
-| [VS Code Copilot Chat (OmniCopilot)](docs/guides/VSCODE-COPILOT.md)   | የOmniRoute ሞዴሎች በVS Code ተወላጅ Copilot Chat መምረጫ ውስጥ  | `docs/guides/VSCODE-COPILOT.md`               |
-| [የCLI አጋዥ](docs/guides/CLI-COMPANION.md)                              | ለCLI ብቻ የመቅዳት ዳሽቦርድ አጋዥ                              | `docs/guides/CLI-COMPANION.md`                |
-| [የCLI ሞዴል ካታሎግ](docs/guides/CLI-MANUAL-MODELS.md)                     | ካታሎጉን ማንበብ እና የማኑዋል ሞዴል ሜታዳታን ከCLI ማስተዳደር            | `docs/guides/CLI-MANUAL-MODELS.md`            |
-| [የCLI ማስነሻ ውሎች](docs/guides/CLI-LAUNCH-CONTRACTS.md)                  | ለCLI መለያዎች፣ ማስነሻ እና ማዋቀር የሚጋራ ማኒፌስት                  | `docs/guides/CLI-LAUNCH-CONTRACTS.md`         |
-| [የCLI የመጀመሪያ ሙከራዎች](docs/guides/CLI-SMOKE-TESTS.md)                   | ለተጫኑ ኮድ ማድረጊያ CLIዎች የተነጠለ ሃርነስ                       | `docs/guides/CLI-SMOKE-TESTS.md`              |
-| [የCLI ማዋቀሪያ ቅድመ እይታዎች](docs/security/CLI-CONFIGURATION.md)            | የማዋቀሪያ ቅድመ እይታዎች እና ጽሁፎች እንዴት እንደሚፈቀዱ                | `docs/security/CLI-CONFIGURATION.md`          |
-| [የCLI machine-ID ቶከን](docs/security/CLI_TOKEN.md)                     | የCLI ትዕዛዞች ወደ አካባቢያዊ የአስተዳደር API እንዴት እንደሚረጋገጡ       | `docs/security/CLI_TOKEN.md`                  |
+| <img width="2000" height="0" alt=""> ሰነድ                                    | የሚመልሰው ጥያቄ                                           | ፋይል                                           |
+| --------------------------------------------------------------------------- | ---------------------------------------------------- | --------------------------------------------- |
+| [የCLI ውህደቶች](docs/guides/CLI-INTEGRATIONS.md)                               | ለእያንዳንዱ የሚደገፍ መሣሪያ `setup-*`፣ `configure` እና `run`   | `docs/guides/CLI-INTEGRATIONS.md`             |
+| [የCLI መሣሪያዎች ማጣቀሻ](docs/reference/CLI-TOOLS.md)                             | ለኮድ ማድረጊያ CLIዎች እና ኤዲተሮች የእያንዳንዱ መሣሪያ የማዋቀሪያ ማስታወሻዎች | `docs/reference/CLI-TOOLS.md`                 |
+| [የClaude Code ማዋቀሪያ](docs/guides/CLAUDE-CODE-CONFIGURATION.md)              | Claude Codeን ወደ አካባቢያዊ ወይም የርቀት OmniRoute ማመልከት      | `docs/guides/CLAUDE-CODE-CONFIGURATION.md`    |
+| [የCodex CLI ማዋቀሪያ](docs/guides/CODEX-CLI-CONFIGURATION.md)                  | Codex CLIን OmniRouteን እንደ የኋላ አገልጋዩ በመጠቀም መጠቀም       | `docs/guides/CODEX-CLI-CONFIGURATION.md`      |
+| [የOpenCode ውህደት](docs/frameworks/OPENCODE.md)                               | OpenCode የOmniRouteን ካታሎግ እንዴት እንደሚያነብ               | `docs/frameworks/OPENCODE.md`                 |
+| [የOpenCode v2 ፕለጊን](docs/guides/OPENCODE-V2-PLUGIN.md)                      | `@omniroute/opencode-plugin-v2`ን መጫን እና ማዋቀር         | `docs/guides/OPENCODE-V2-PLUGIN.md`           |
+| [የopencode-plugin-v2 ፓኬጅ](../../../@omniroute/opencode-plugin-v2/README.md) | ለOpenCode v2 ፕለጊን የፓኬጁ README                        | `@omniroute/opencode-plugin-v2/README.md`     |
+| [የopencode-plugin ፓኬጅ](../../../@omniroute/opencode-plugin/README.md)       | ለOpenCode v1 ፕለጊን የፓኬጁ README                        | `@omniroute/opencode-plugin/README.md`        |
+| [የopencode-provider ፓኬጅ](../../../@omniroute/opencode-provider/README.md)   | ለOpenCode የቆየ የማዋቀሪያ አመንጪ                            | `@omniroute/opencode-provider/README.md`      |
+| [የOpenCode የክፍለ ጊዜ ማንነት](../../reference/OPENCODE-SESSION-IDENTITY.md)      | OpenCode የውይይት መለያዎችን በተከታታይ ዙሮች እንዴት እንደሚጠብቅ        | `docs/reference/OPENCODE-SESSION-IDENTITY.md` |
+| [VS Code Copilot Chat (OmniCopilot)](docs/guides/VSCODE-COPILOT.md)         | የOmniRoute ሞዴሎች በVS Code ተወላጅ Copilot Chat መምረጫ ውስጥ  | `docs/guides/VSCODE-COPILOT.md`               |
+| [የCLI አጋዥ](../../guides/CLI-COMPANION.md)                                   | ለCLI ብቻ የመቅዳት ዳሽቦርድ አጋዥ                              | `docs/guides/CLI-COMPANION.md`                |
+| [የCLI ሞዴል ካታሎግ](../../guides/CLI-MANUAL-MODELS.md)                          | ካታሎጉን ማንበብ እና የማኑዋል ሞዴል ሜታዳታን ከCLI ማስተዳደር            | `docs/guides/CLI-MANUAL-MODELS.md`            |
+| [የCLI ማስነሻ ውሎች](docs/guides/CLI-LAUNCH-CONTRACTS.md)                        | ለCLI መለያዎች፣ ማስነሻ እና ማዋቀር የሚጋራ ማኒፌስት                  | `docs/guides/CLI-LAUNCH-CONTRACTS.md`         |
+| [የCLI የመጀመሪያ ሙከራዎች](../../guides/CLI-SMOKE-TESTS.md)                        | ለተጫኑ ኮድ ማድረጊያ CLIዎች የተነጠለ ሃርነስ                       | `docs/guides/CLI-SMOKE-TESTS.md`              |
+| [የCLI ማዋቀሪያ ቅድመ እይታዎች](../../security/CLI-CONFIGURATION.md)                 | የማዋቀሪያ ቅድመ እይታዎች እና ጽሁፎች እንዴት እንደሚፈቀዱ                | `docs/security/CLI-CONFIGURATION.md`          |
+| [የCLI machine-ID ቶከን](docs/security/CLI_TOKEN.md)                           | የCLI ትዕዛዞች ወደ አካባቢያዊ የአስተዳደር API እንዴት እንደሚረጋገጡ       | `docs/security/CLI_TOKEN.md`                  |
 
 <a id="docs-api"></a>
+
+<a id="if-you-are-building-against-the-api"></a>
 
 ### ከAPI ጋር እየገነቡ ከሆነ
 
@@ -1643,18 +1734,18 @@ HTTP API፣ OpenAPI፣ MCP፣ A2A፣ ACP እና የደመና ኤጀንቶች። 
 | <img width="2000" height="0" alt=""> ሰነድ                          | የሚመልሰው ጥያቄ                                                | ፋይል                                        |
 | ----------------------------------------------------------------- | --------------------------------------------------------- | ------------------------------------------ |
 | [API ማጣቀሻ](docs/reference/API_REFERENCE.md)                       | ይፋዊው `/v1` አገልግሎት እና በብዛት ጥቅም ላይ የሚውሉ የአስተዳደር መጨረሻ ነጥቦች   | `docs/reference/API_REFERENCE.md`          |
-| [OpenAPI መግለጫ](docs/openapi.yaml)                                 | በማሽን ሊነበብ የሚችል OpenAPI 3.1 መግለጫ                           | `docs/openapi.yaml`                        |
-| [የOpenAI ተኳሃኝነት](docs/reference/OPENAI_COMPATIBILITY.md)          | በ`/v1` ላይ ያለው የOpenAI ቅርጽ ያለው የደንበኛ API                   | `docs/reference/OPENAI_COMPATIBILITY.md`   |
+| [OpenAPI መግለጫ](../../openapi.yaml)                                | በማሽን ሊነበብ የሚችል OpenAPI 3.1 መግለጫ                           | `docs/openapi.yaml`                        |
+| [የOpenAI ተኳሃኝነት](../../reference/OPENAI_COMPATIBILITY.md)         | በ`/v1` ላይ ያለው የOpenAI ቅርጽ ያለው የደንበኛ API                   | `docs/reference/OPENAI_COMPATIBILITY.md`   |
 | [የEmbeddings አሠራር መመሪያ](docs/reference/EMBEDDINGS.md)             | ለ`POST /v1/embeddings` የኦፕሬተር ማስታወሻዎች                     | `docs/reference/EMBEDDINGS.md`             |
-| [ፈጣን መጀመሪያ የኮድ ምሳሌዎች](examples/quickstart/README.md)              | ቀጥታ ለመቅዳትና ለመለጠፍ የሚችሉ Python፣ Node.js፣ PHP እና cURL ስክሪፕቶች | `examples/quickstart/README.md`            |
+| [ፈጣን መጀመሪያ የኮድ ምሳሌዎች](../../../examples/quickstart/README.md)     | ቀጥታ ለመቅዳትና ለመለጠፍ የሚችሉ Python፣ Node.js፣ PHP እና cURL ስክሪፕቶች | `examples/quickstart/README.md`            |
 | [የRelay የጀርባ ክፍል ስትራቴጂ](docs/reference/RELAY_BACKEND_STRATEGY.md) | ለ`/api/v1/relay/chat/completions` ያሉት ሦስት የRelay ሁነታዎች    | `docs/reference/RELAY_BACKEND_STRATEGY.md` |
 | [የRelay መላ ፍለጋ](docs/reference/RELAY_TROUBLESHOOTING.md)          | የVercel፣ Deno እና Cloudflare relay ችግሮች                    | `docs/reference/RELAY_TROUBLESHOOTING.md`  |
-| [የMCP Server መመሪያ](docs/frameworks/MCP-SERVER.md)                 | መጫን፣ ትራንስፖርቶች እና የ110 መሣሪያዎች ማጣቀሻ                         | `docs/frameworks/MCP-SERVER.md`            |
-| [የMCP Server README](open-sse/mcp-server/README.md)               | 110 MCP መሣሪያዎች፣ IDE ውቅሮች፣ Python/TS/Go ደንበኞች              | `open-sse/mcp-server/README.md`            |
-| [MarkItDown MCP](docs/integrations/MARKITDOWN_MCP.md)             | የሰነድ-ወደ-Markdown MCP server ውህደት                          | `docs/integrations/MARKITDOWN_MCP.md`      |
-| [የውህደቶች ማውጫ](docs/integrations/README.md)                         | ከOmniRoute ጋር የሚዋሃዱ ውጫዊ አገልግሎቶች እና መሣሪያዎች                 | `docs/integrations/README.md`              |
+| [የMCP Server መመሪያ](docs/frameworks/MCP-SERVER.md)                 | መጫን፣ ትራንስፖርቶች እና የ129 መሣሪያዎች ማጣቀሻ                         | `docs/frameworks/MCP-SERVER.md`            |
+| [MCP Server README](../../../open-sse/mcp-server/README.md)       | MCP tools፣ IDE configs፣ Python/TS/Go clients              | `open-sse/mcp-server/README.md`            |
+| [MarkItDown MCP](../../integrations/MARKITDOWN_MCP.md)            | የሰነድ-ወደ-Markdown MCP server ውህደት                          | `docs/integrations/MARKITDOWN_MCP.md`      |
+| [የውህደቶች ማውጫ](../../integrations/README.md)                        | ከOmniRoute ጋር የሚዋሃዱ ውጫዊ አገልግሎቶች እና መሣሪያዎች                 | `docs/integrations/README.md`              |
 | [የA2A Server መመሪያ](docs/frameworks/A2A-SERVER.md)                 | የወኪል ካርድ፣ ተግባራት፣ ክህሎቶች እና ዥረት                             | `docs/frameworks/A2A-SERVER.md`            |
-| [የA2A Server README](src/lib/a2a/README.md)                       | JSON-RPC 2.0 ፕሮቶኮል፣ ክህሎቶች እና የተግባር አስተዳደር                 | `src/lib/a2a/README.md`                    |
+| [የA2A Server README](../../../src/lib/a2a/README.md)              | JSON-RPC 2.0 ፕሮቶኮል፣ ክህሎቶች እና የተግባር አስተዳደር                 | `src/lib/a2a/README.md`                    |
 | [የAgent Protocols መመሪያ](docs/frameworks/AGENT_PROTOCOLS_GUIDE.md) | A2A፣ ACP ወይም የcloud agents መቼ መጠቀም እንዳለብዎት                | `docs/frameworks/AGENT_PROTOCOLS_GUIDE.md` |
 | [ACP](docs/frameworks/ACP.md)                                     | የAgent Client Protocol መዝገብ እና CLI አስጀማሪዎች                | `docs/frameworks/ACP.md`                   |
 | [Cloud Agents](docs/frameworks/CLOUD_AGENT.md)                    | Codex Cloud፣ Cursor፣ Devin እና Jules ማስተባበር                | `docs/frameworks/CLOUD_AGENT.md`           |
@@ -1662,71 +1753,79 @@ HTTP API፣ OpenAPI፣ MCP፣ A2A፣ ACP እና የደመና ኤጀንቶች። 
 
 <a id="docs-extend"></a>
 
+<a id="if-you-want-to-extend-omniroute-or-watch-its-traffic"></a>
+
 ### OmniRouteን ማስፋት ወይም ትራፊኩን መከታተል ከፈለጉ
 
 ተሰኪዎች፣ ክህሎቶች፣ የተካተቱ አገልግሎቶች፣ የድር መንጠቆዎች፣ ወደ ውጭ መላኪያዎች እና ስቱዲዮዎች። ርዕሰ ጉዳይ፦ **ማስፋት እና መከታተል**።
 
-| <img width="2000" height="0" alt=""> ሰነድ                      | የሚመልሰው ጥያቄ                                          | ፋይል                                      |
-| ------------------------------------------------------------- | --------------------------------------------------- | ---------------------------------------- |
-| [የፕለጊን ገበያ](docs/frameworks/PLUGIN_MARKETPLACE.md)            | በተናጥል የሚሰሩ የአገልጋይ ፕለጊኖች እና እንዴት እንደሚጫኑ              | `docs/frameworks/PLUGIN_MARKETPLACE.md`  |
-| [የCLI ፕለጊን ስርዓት](docs/frameworks/PLUGINS.md)                  | `omniroute` CLIን በ`omniroute-cmd-*` ፕለጊኖች ማስፋት      | `docs/frameworks/PLUGINS.md`             |
-| [የፕለጊን SDK](docs/frameworks/PLUGIN_SDK.md)                    | የፕለጊን API ማጣቀሻ                                      | `docs/frameworks/PLUGIN_SDK.md`          |
-| [የLangfuse ፕለጊን ምሳሌ](examples/plugins/langfuse/README.md)     | ለእያንዳንዱ የተመራ ማጠናቀቂያ የLangfuse ዱካዎችን ማውጣት            | `examples/plugins/langfuse/README.md`    |
-| [የክህሎቶች ማዕቀፍ](docs/frameworks/SKILLS.md)                      | ለሞዴሎች እና ኦፕሬተሮች እንደገና ጥቅም ላይ የሚውሉ ችሎታዎች             | `docs/frameworks/SKILLS.md`              |
-| [የኤጀንት ክህሎቶች ካታሎግ](docs/frameworks/AGENT-SKILLS.md)           | ኤጀንቶች OmniRouteን እንዴት እንደሚጠቀሙ የሚያስተምሩ SKILL.md ፋይሎች | `docs/frameworks/AGENT-SKILLS.md`        |
-| [የተካተቱ አገልግሎቶች](docs/frameworks/EMBEDDED-SERVICES.md)         | OmniRoute የሚጭናቸውና የሚቆጣጠራቸው የጎን መስሪያ መሳሪያዎች          | `docs/frameworks/EMBEDDED-SERVICES.md`   |
-| [የራውተር የኋላ ክፍሎች](docs/architecture/ROUTER_BACKENDS.md)        | ለnative፣ Bifrost፣ CLIProxy እና ሌሎች የኋላ ክፍሎች የሚሰራ ውል  | `docs/architecture/ROUTER_BACKENDS.md`   |
-| [የድር መንጠቆዎች](docs/frameworks/WEBHOOKS.md)                     | በመድረክ ክስተቶች ላይ የሚሰሩ HTTP የድር መንጠቆዎች                 | `docs/frameworks/WEBHOOKS.md`            |
-| [የሎግ ማስወጣት](docs/frameworks/LOG-EXPORT.md)                    | የጥሪ ሎጎችን ያለማቋረጥ ወደ የትንታኔ ማከማቻዎች መላክ                 | `docs/frameworks/LOG-EXPORT.md`          |
-| [ግምገማዎች](docs/frameworks/EVALS.md)                            | የራውቲንግ እና የሞዴል ጥራት መመዘኛ                             | `docs/frameworks/EVALS.md`               |
-| [የትራፊክ መርማሪ](docs/frameworks/TRAFFIC_INSPECTOR.md)            | LLMን የሚያውቅ የHTTPS ትራፊክ አራሚ                          | `docs/frameworks/TRAFFIC_INSPECTOR.md`   |
-| [Playground Studio](docs/frameworks/PLAYGROUND_STUDIO.md)     | የዳሽቦርዱ የሙከራ ቦታ                                      | `docs/frameworks/PLAYGROUND_STUDIO.md`   |
-| [Search Tools Studio](docs/frameworks/SEARCH_TOOLS_STUDIO.md) | የድር ፍለጋ እና የማምጣት አቅራቢዎች በአንድ ስቱዲዮ                   | `docs/frameworks/SEARCH_TOOLS_STUDIO.md` |
-| [Radar](docs/frameworks/RADAR.md)                             | በፈቃደኝነት የሚነቃ በፊርማ የተረጋገጠ የነፃ ሞዴሎች ካታሎግ ተደራቢ         | `docs/frameworks/RADAR.md`               |
-| [ጨዋታዊ ሽልማት ስርዓት](docs/frameworks/GAMIFICATION.md)             | የአካባቢ XP፣ ተከታታይ ቀናት እና የደረጃ ሰንጠረዦች                  | `docs/frameworks/GAMIFICATION.md`        |
+| <img width="2000" height="0" alt=""> ሰነድ                           | የሚመልሰው ጥያቄ                                          | ፋይል                                      |
+| ------------------------------------------------------------------ | --------------------------------------------------- | ---------------------------------------- |
+| [የፕለጊን ገበያ](docs/frameworks/PLUGIN_MARKETPLACE.md)                 | በተናጥል የሚሰሩ የአገልጋይ ፕለጊኖች እና እንዴት እንደሚጫኑ              | `docs/frameworks/PLUGIN_MARKETPLACE.md`  |
+| [የCLI ፕለጊን ስርዓት](docs/frameworks/PLUGINS.md)                       | `omniroute` CLIን በ`omniroute-cmd-*` ፕለጊኖች ማስፋት      | `docs/frameworks/PLUGINS.md`             |
+| [የፕለጊን SDK](docs/frameworks/PLUGIN_SDK.md)                         | የፕለጊን API ማጣቀሻ                                      | `docs/frameworks/PLUGIN_SDK.md`          |
+| [የLangfuse ፕለጊን ምሳሌ](../../../examples/plugins/langfuse/README.md) | ለእያንዳንዱ የተመራ ማጠናቀቂያ የLangfuse ዱካዎችን ማውጣት            | `examples/plugins/langfuse/README.md`    |
+| [የክህሎቶች ማዕቀፍ](docs/frameworks/SKILLS.md)                           | ለሞዴሎች እና ኦፕሬተሮች እንደገና ጥቅም ላይ የሚውሉ ችሎታዎች             | `docs/frameworks/SKILLS.md`              |
+| [የኤጀንት ክህሎቶች ካታሎግ](docs/frameworks/AGENT-SKILLS.md)                | ኤጀንቶች OmniRouteን እንዴት እንደሚጠቀሙ የሚያስተምሩ SKILL.md ፋይሎች | `docs/frameworks/AGENT-SKILLS.md`        |
+| [የተካተቱ አገልግሎቶች](docs/frameworks/EMBEDDED-SERVICES.md)              | OmniRoute የሚጭናቸውና የሚቆጣጠራቸው የጎን መስሪያ መሳሪያዎች          | `docs/frameworks/EMBEDDED-SERVICES.md`   |
+| [የራውተር የኋላ ክፍሎች](docs/architecture/ROUTER_BACKENDS.md)             | ለnative፣ Bifrost፣ CLIProxy እና ሌሎች የኋላ ክፍሎች የሚሰራ ውል  | `docs/architecture/ROUTER_BACKENDS.md`   |
+| [የድር መንጠቆዎች](docs/frameworks/WEBHOOKS.md)                          | በመድረክ ክስተቶች ላይ የሚሰሩ HTTP የድር መንጠቆዎች                 | `docs/frameworks/WEBHOOKS.md`            |
+| [የሎግ ማስወጣት](docs/frameworks/LOG-EXPORT.md)                         | የጥሪ ሎጎችን ያለማቋረጥ ወደ የትንታኔ ማከማቻዎች መላክ                 | `docs/frameworks/LOG-EXPORT.md`          |
+| [ግምገማዎች](docs/frameworks/EVALS.md)                                 | የራውቲንግ እና የሞዴል ጥራት መመዘኛ                             | `docs/frameworks/EVALS.md`               |
+| [የትራፊክ መርማሪ](docs/frameworks/TRAFFIC_INSPECTOR.md)                 | LLMን የሚያውቅ የHTTPS ትራፊክ አራሚ                          | `docs/frameworks/TRAFFIC_INSPECTOR.md`   |
+| [Playground Studio](docs/frameworks/PLAYGROUND_STUDIO.md)          | የዳሽቦርዱ የሙከራ ቦታ                                      | `docs/frameworks/PLAYGROUND_STUDIO.md`   |
+| [Search Tools Studio](docs/frameworks/SEARCH_TOOLS_STUDIO.md)      | የድር ፍለጋ እና የማምጣት አቅራቢዎች በአንድ ስቱዲዮ                   | `docs/frameworks/SEARCH_TOOLS_STUDIO.md` |
+| [Radar](docs/frameworks/RADAR.md)                                  | በፈቃደኝነት የሚነቃ በፊርማ የተረጋገጠ የነፃ ሞዴሎች ካታሎግ ተደራቢ         | `docs/frameworks/RADAR.md`               |
+| [ጨዋታዊ ሽልማት ስርዓት](docs/frameworks/GAMIFICATION.md)                  | የአካባቢ XP፣ ተከታታይ ቀናት እና የደረጃ ሰንጠረዦች                  | `docs/frameworks/GAMIFICATION.md`        |
 
 <a id="docs-network"></a>
+
+<a id="if-you-route-upstream-traffic-through-proxies"></a>
 
 ### የወጪ ትራፊክን በፕሮክሲዎች በኩል ካስተላለፉ
 
 የወጪ ፕሮክሲዎች፣ የፕሮክሲ ገንዳዎች እና የመውጫ ቁጥጥሮች። ርዕሰ ጉዳይ፦ **ፕሮክሲዎች እና ኔትወርክ**።
 
-| <img width="2000" height="0" alt=""> ሰነድ                   | የሚመልሰው ጥያቄ                              | ፋይል                                  |
-| ---------------------------------------------------------- | --------------------------------------- | ------------------------------------ |
-| [የፕሮክሲ መመሪያ](docs/ops/PROXY_GUIDE.md)                      | ለወጪ ትራፊክ HTTP፣ HTTPS እና SOCKS5 ፕሮክሲዎች   | `docs/ops/PROXY_GUIDE.md`            |
-| [በስም የተደረገ የጅምላ ፕሮክሲ ማስገባት](docs/ops/PROXY_BULK_IMPORT.md) | ብዙ በስም የተሰየሙ ፕሮክሲዎችን በአንድ ጊዜ መለጠፍ       | `docs/ops/PROXY_BULK_IMPORT.md`      |
-| [የፕሮክሲ ይዘት ትራፊክ](docs/ops/PROXY_PAYLOAD_TRAFFIC.md)        | ለእያንዳንዱ ፕሮክሲ የሰቀላ እና የማውረድ ይዘት ቆጣሪዎች    | `docs/ops/PROXY_PAYLOAD_TRAFFIC.md`  |
-| [የአካባቢ ፕሮክሲ-core ውቅር](docs/routing/PROXY_CORE_CONFIG.md)   | ከምዝገባ የአካባቢ core ውቅር ማመንጨት              | `docs/routing/PROXY_CORE_CONFIG.md`  |
-| [የነፃ ፕሮክሲዎች API](docs/reference/FREE_PROXIES_API.md)       | በጥንቃቄ የተመረጠው የነፃ ፕሮክሲ ገንዳ እና API        | `docs/reference/FREE_PROXIES_API.md` |
-| [የመውጫ IP ቤተሰብ ፖሊሲ](docs/security/EGRESS_POLICY.md)         | ለእያንዳንዱ ፕሮክሲ IPv4 ወይም IPv6 እንዲጠቀም ማስገደድ | `docs/security/EGRESS_POLICY.md`     |
+| <img width="2000" height="0" alt=""> ሰነድ                    | የሚመልሰው ጥያቄ                              | ፋይል                                  |
+| ----------------------------------------------------------- | --------------------------------------- | ------------------------------------ |
+| [የፕሮክሲ መመሪያ](docs/ops/PROXY_GUIDE.md)                       | ለወጪ ትራፊክ HTTP፣ HTTPS እና SOCKS5 ፕሮክሲዎች   | `docs/ops/PROXY_GUIDE.md`            |
+| [በስም የተደረገ የጅምላ ፕሮክሲ ማስገባት](../../ops/PROXY_BULK_IMPORT.md) | ብዙ በስም የተሰየሙ ፕሮክሲዎችን በአንድ ጊዜ መለጠፍ       | `docs/ops/PROXY_BULK_IMPORT.md`      |
+| [የፕሮክሲ ይዘት ትራፊክ](../../ops/PROXY_PAYLOAD_TRAFFIC.md)        | ለእያንዳንዱ ፕሮክሲ የሰቀላ እና የማውረድ ይዘት ቆጣሪዎች    | `docs/ops/PROXY_PAYLOAD_TRAFFIC.md`  |
+| [የአካባቢ ፕሮክሲ-core ውቅር](../../routing/PROXY_CORE_CONFIG.md)   | ከምዝገባ የአካባቢ core ውቅር ማመንጨት              | `docs/routing/PROXY_CORE_CONFIG.md`  |
+| [የነፃ ፕሮክሲዎች API](docs/reference/FREE_PROXIES_API.md)        | በጥንቃቄ የተመረጠው የነፃ ፕሮክሲ ገንዳ እና API        | `docs/reference/FREE_PROXIES_API.md` |
+| [የመውጫ IP ቤተሰብ ፖሊሲ](docs/security/EGRESS_POLICY.md)          | ለእያንዳንዱ ፕሮክሲ IPv4 ወይም IPv6 እንዲጠቀም ማስገደድ | `docs/security/EGRESS_POLICY.md`     |
 
 <a id="docs-security"></a>
+
+<a id="if-you-are-reviewing-security"></a>
 
 ### ደህንነትን እየገመገሙ ከሆነ
 
 ማረጋገጫ፣ መከላከያዎች፣ ማጠናከሪያ እና የአቅርቦት ሰንሰለት። ርዕሰ ጉዳይ፦ **ደህንነት እና ተገዢነት**።
 
-| <img width="2000" height="0" alt=""> ሰነድ                          | የሚመልሰው ጥያቄ                                                | ፋይል                                       |
-| ----------------------------------------------------------------- | --------------------------------------------------------- | ----------------------------------------- |
-| [የደህንነት መመሪያ](SECURITY.md)                                        | የተጋላጭነት ሪፖርት ማቅረብ እና የሚደገፉ ስሪቶች                           | `SECURITY.md`                             |
-| [የጥበቃ መመሪያዎች](docs/security/GUARDRAILS.md)                        | PII፣ የጥያቄ-መርፌ እና የሞዳሊቲ ጥበቃዎች                              | `docs/security/GUARDRAILS.md`             |
-| [የInference ማረጋገጫ አቀማመጥ](docs/security/INFERENCE_AUTH_POSTURE.md) | `/v1/models` እና የInference መጨረሻ ነጥቦች እንዴት እንደሚጠበቁ         | `docs/security/INFERENCE_AUTH_POSTURE.md` |
-| [የፈቃድ መመሪያ](docs/architecture/AUTHZ_GUIDE.md)                     | መንገድን የሚያውቅ፣ በውድቀት ጊዜ የሚዘጋ የፈቃድ ሂደት                       | `docs/architecture/AUTHZ_GUIDE.md`        |
-| [የመንገድ ጥበቃ ደረጃዎች](docs/security/ROUTE_GUARD_TIERS.md)             | ለአስተዳደር መንገዶች የሚያገለግሉ ሦስቱ የጥበቃ ደረጃዎች                      | `docs/security/ROUTE_GUARD_TIERS.md`      |
-| [Entra ID SSO](docs/security/ENTRA_SSO.md)                        | የMicrosoft Entra ID ቶከኖች ለደንበኛው API                       | `docs/security/ENTRA_SSO.md`              |
-| [CORS](docs/security/CORS.md)                                     | የትኞቹ የአሳሽ ምንጮች ምላሾችን ማንበብ እንደሚችሉ                          | `docs/security/CORS.md`                   |
-| [ተገዢነት እና ኦዲት](docs/security/COMPLIANCE.md)                       | ለአስተዳደራዊ እና ለአቅራቢ እርምጃዎች የኦዲት መዝገቦች                       | `docs/security/COMPLIANCE.md`             |
-| [የስውርነት መመሪያ](docs/security/STEALTH_GUIDE.md)                     | TLS እና የራስጌ አሻራ አያያዝ                                      | `docs/security/STEALTH_GUIDE.md`          |
-| [MITM TPROXY ዲክሪፕት](docs/security/MITM-TPROXY-DECRYPT.md)         | የፕሮክሲ ቅንብሮችን ችላ ለሚሉ CLIs ግልጽ ቀረጻ                          | `docs/security/MITM-TPROXY-DECRYPT.md`    |
-| [የእገዳ ማወቂያ](docs/security/BAN_DETECTION.md)                       | ከupstream ስህተቶች የመለያ እገዳዎችን ማወቅ                           | `docs/security/BAN_DETECTION.md`          |
-| [AgentRouter WAF](docs/security/AGENTROUTER_WAF.md)               | በagentrouter upstream ላይ ያለው በቁልፍ ቃላት ላይ የተመሠረተ የይዘት ማጣሪያ | `docs/security/AGENTROUTER_WAF.md`        |
-| [የስህተት ማጽዳት](docs/security/ERROR_SANITIZATION.md)                 | የstack trace መረጃዎች ወደ ምላሾች እንዳይገቡ ማድረግ                    | `docs/security/ERROR_SANITIZATION.md`     |
-| [ይፋዊ ማረጋገጫዎች](docs/security/PUBLIC_CREDS.md)                      | ይፋዊ upstream OAuth እሴቶች እንዴት እንደሚካተቱ                      | `docs/security/PUBLIC_CREDS.md`           |
-| [የአቅርቦት ሰንሰለት](docs/security/SUPPLY_CHAIN.md)                     | ለnpm እና Docker የመነሻ ማረጋገጫ እና የታማኝነት መቆጣጠሪያዎች              | `docs/security/SUPPLY_CHAIN.md`           |
-| [የSocket.dev ግኝቶች](docs/security/SOCKET_DEV_FINDINGS.md)          | ለአቅርቦት-ሰንሰለት ግኝቶች የጠባቂዎች ማረጋገጫ                            | `docs/security/SOCKET_DEV_FINDINGS.md`    |
-| [የLTS የደህንነት መነሻ መስፈርት](docs/security/LTS_SECURITY_BASELINE.md)   | ለv3.9.x LTS መስመር የደህንነት ዝግጅት                              | `docs/security/LTS_SECURITY_BASELINE.md`  |
+| <img width="2000" height="0" alt=""> ሰነድ                           | የሚመልሰው ጥያቄ                                                | ፋይል                                       |
+| ------------------------------------------------------------------ | --------------------------------------------------------- | ----------------------------------------- |
+| [የደህንነት መመሪያ](SECURITY.md)                                         | የተጋላጭነት ሪፖርት ማቅረብ እና የሚደገፉ ስሪቶች                           | `SECURITY.md`                             |
+| [የጥበቃ መመሪያዎች](docs/security/GUARDRAILS.md)                         | PII፣ የጥያቄ-መርፌ እና የሞዳሊቲ ጥበቃዎች                              | `docs/security/GUARDRAILS.md`             |
+| [የInference ማረጋገጫ አቀማመጥ](../../security/INFERENCE_AUTH_POSTURE.md) | `/v1/models` እና የInference መጨረሻ ነጥቦች እንዴት እንደሚጠበቁ         | `docs/security/INFERENCE_AUTH_POSTURE.md` |
+| [የፈቃድ መመሪያ](docs/architecture/AUTHZ_GUIDE.md)                      | መንገድን የሚያውቅ፣ በውድቀት ጊዜ የሚዘጋ የፈቃድ ሂደት                       | `docs/architecture/AUTHZ_GUIDE.md`        |
+| [የመንገድ ጥበቃ ደረጃዎች](docs/security/ROUTE_GUARD_TIERS.md)              | ለአስተዳደር መንገዶች የሚያገለግሉ ሦስቱ የጥበቃ ደረጃዎች                      | `docs/security/ROUTE_GUARD_TIERS.md`      |
+| [Entra ID SSO](../../security/ENTRA_SSO.md)                        | የMicrosoft Entra ID ቶከኖች ለደንበኛው API                       | `docs/security/ENTRA_SSO.md`              |
+| [CORS](docs/security/CORS.md)                                      | የትኞቹ የአሳሽ ምንጮች ምላሾችን ማንበብ እንደሚችሉ                          | `docs/security/CORS.md`                   |
+| [ተገዢነት እና ኦዲት](docs/security/COMPLIANCE.md)                        | ለአስተዳደራዊ እና ለአቅራቢ እርምጃዎች የኦዲት መዝገቦች                       | `docs/security/COMPLIANCE.md`             |
+| [የስውርነት መመሪያ](docs/security/STEALTH_GUIDE.md)                      | TLS እና የራስጌ አሻራ አያያዝ                                      | `docs/security/STEALTH_GUIDE.md`          |
+| [MITM TPROXY ዲክሪፕት](docs/security/MITM-TPROXY-DECRYPT.md)          | የፕሮክሲ ቅንብሮችን ችላ ለሚሉ CLIs ግልጽ ቀረጻ                          | `docs/security/MITM-TPROXY-DECRYPT.md`    |
+| [የእገዳ ማወቂያ](docs/security/BAN_DETECTION.md)                        | ከupstream ስህተቶች የመለያ እገዳዎችን ማወቅ                           | `docs/security/BAN_DETECTION.md`          |
+| [AgentRouter WAF](docs/security/AGENTROUTER_WAF.md)                | በagentrouter upstream ላይ ያለው በቁልፍ ቃላት ላይ የተመሠረተ የይዘት ማጣሪያ | `docs/security/AGENTROUTER_WAF.md`        |
+| [የስህተት ማጽዳት](docs/security/ERROR_SANITIZATION.md)                  | የstack trace መረጃዎች ወደ ምላሾች እንዳይገቡ ማድረግ                    | `docs/security/ERROR_SANITIZATION.md`     |
+| [ይፋዊ ማረጋገጫዎች](docs/security/PUBLIC_CREDS.md)                       | ይፋዊ upstream OAuth እሴቶች እንዴት እንደሚካተቱ                      | `docs/security/PUBLIC_CREDS.md`           |
+| [የአቅርቦት ሰንሰለት](docs/security/SUPPLY_CHAIN.md)                      | ለnpm እና Docker የመነሻ ማረጋገጫ እና የታማኝነት መቆጣጠሪያዎች              | `docs/security/SUPPLY_CHAIN.md`           |
+| [የSocket.dev ግኝቶች](docs/security/SOCKET_DEV_FINDINGS.md)           | ለአቅርቦት-ሰንሰለት ግኝቶች የጠባቂዎች ማረጋገጫ                            | `docs/security/SOCKET_DEV_FINDINGS.md`    |
+| [የLTS የደህንነት መነሻ መስፈርት](../../security/LTS_SECURITY_BASELINE.md)   | ለv3.9.x LTS መስመር የደህንነት ዝግጅት                              | `docs/security/LTS_SECURITY_BASELINE.md`  |
 
 <a id="docs-internals"></a>
+
+<a id="if-you-want-to-understand-the-code"></a>
 
 ### ኮዱን መረዳት ከፈለጉ
 
@@ -1738,56 +1837,60 @@ HTTP API፣ OpenAPI፣ MCP፣ A2A፣ ACP እና የደመና ኤጀንቶች። 
 | [የኮድቤዝ ሰነድ](docs/architecture/CODEBASE_DOCUMENTATION.md)                  | በሪፖዚቶሪው ውስጥ ያለውን ነገር በዝርዝር የሚያሳይ መመሪያ  | `docs/architecture/CODEBASE_DOCUMENTATION.md`       |
 | [የሪፖዚቶሪ ካርታ](docs/architecture/REPOSITORY_MAP.md)                         | እያንዳንዱ የኮድ ክፍል የት እንደሚገኝ               | `docs/architecture/REPOSITORY_MAP.md`               |
 | [የopen-sse አርክቴክቸር](docs/frameworks/OPEN_SSE_ARCHITECTURE.md)             | የstreaming ሞተሩ የሥራ ቦታ                  | `docs/frameworks/OPEN_SSE_ARCHITECTURE.md`          |
-| [የማሻሻያ ሁኔታዎች](docs/architecture/MODIFICATION_SCENARIOS.md)                | ለተለመዱ ለውጦች ደረጃ በደረጃ የተዘጋጁ መመሪያዎች       | `docs/architecture/MODIFICATION_SCENARIOS.md`       |
+| [የማሻሻያ ሁኔታዎች](../../architecture/MODIFICATION_SCENARIOS.md)               | ለተለመዱ ለውጦች ደረጃ በደረጃ የተዘጋጁ መመሪያዎች       | `docs/architecture/MODIFICATION_SCENARIOS.md`       |
 | [የዲዛይን ስርዓት](docs/architecture/DESIGN_SYSTEM.md)                          | የእይታ መለያ እና ከሌላ የተገኘው UI ኪት            | `docs/architecture/DESIGN_SYSTEM.md`                |
 | [የPersistence ወሰን ADR](docs/architecture/persistence-backend-boundary.md) | ተሰኪ የሆነ Persistence ከ`src/lib/db/` ጀርባ | `docs/architecture/persistence-backend-boundary.md` |
 | [የክላስተር ውሳኔዎች](docs/architecture/cluster-decisions.md)                    | እንደአማራጭ sidecar ፕሮፋይሎች የቀረበ ሀሳብ        | `docs/architecture/cluster-decisions.md`            |
 | [OmniRoute ከአማራጮች ጋር](docs/comparison/OMNIROUTE_VS_ALTERNATIVES.md)       | ከሌሎች ክፍት-ምንጭ ራውተሮች ጋር የባህሪ ንጽጽር        | `docs/comparison/OMNIROUTE_VS_ALTERNATIVES.md`      |
-| [ሥዕላዊ መግለጫዎች](docs/diagrams/README.md)                                    | የMermaid ምንጮች እና ወደ ውጭ የተላኩ SVGዎች      | `docs/diagrams/README.md`                           |
+| [ሥዕላዊ መግለጫዎች](../../diagrams/README.md)                                   | የMermaid ምንጮች እና ወደ ውጭ የተላኩ SVGዎች      | `docs/diagrams/README.md`                           |
 
 <a id="docs-project"></a>
+
+<a id="if-you-want-to-contribute"></a>
 
 ### አስተዋጽኦ ማድረግ ከፈለጉ
 
 ሥራ ወደ ፕሮጀክቱ እንዴት እንደሚገባ እና ልቀቶች እንዴት እንደሚዘጋጁ። ርዕስ፦ **አስተዋጽኦ ማድረግ፣ ጥራት እና ልቀቶች**።
 
-| <img width="2000" height="0" alt=""> ሰነድ                       | የሚመልሰው ጥያቄ                                       | ፋይል                                              |
-| -------------------------------------------------------------- | ------------------------------------------------ | ------------------------------------------------ |
-| [አስተዋጽኦ ማድረግ](CONTRIBUTING.md)                                 | የልማት ማዋቀር እና መመሪያዎች                              | `CONTRIBUTING.md`                                |
-| [የሥነ ምግባር ደንብ](CODE_OF_CONDUCT.md)                             | የአስተዋጽኦ አድራጊዎች ስምምነት                             | `CODE_OF_CONDUCT.md`                             |
-| [የለውጦች መዝገብ](CHANGELOG.md)                                     | በእያንዳንዱ ስሪት የተለቀቁ ለውጦች                           | `CHANGELOG.md`                                   |
-| [የወደፊት ዕቅድ](ROADMAP.md)                                        | እስከ v3.9.0 LTS እና ከዚያም በላይ የታቀዱ ዋና ዋና ደረጃዎች      | `ROADMAP.md`                                     |
-| [የገንቢዎች አካባቢ](docs/DEVELOPER-ENVIRONMENT.md)                   | በልማት ወቅት የአካባቢያዊ `.env` አሠራር እና ሚስጥሮች            | `docs/DEVELOPER-ENVIRONMENT.md`                  |
-| [የአስተዋጽኦ ወርቃማ መንገድ](docs/ops/CONTRIBUTION_GOLDEN_PATH.md)      | ለ PR አነስተኛው አስተማማኝ የልማት ዙር                       | `docs/ops/CONTRIBUTION_GOLDEN_PATH.md`           |
-| [የቅርንጫፍ እና የልቀት ሞዴል](docs/ops/BRANCHING_MODEL.md)              | PR-ዎች የሚያነጣጥሩበት ቦታ እና `main` እና መለያዎች ምን እንደሚወክሉ | `docs/ops/BRANCHING_MODEL.md`                    |
-| [የWorktree ማግለያ](docs/ops/WORKTREE_ISOLATION.md)               | ለእያንዳንዱ ሥራ አንድ worktree እና ቅርንጫፍ                 | `docs/ops/WORKTREE_ISOLATION.md`                 |
-| [ጥብቅ ደንቦች](docs/ops/HARD_RULES_DETAIL.md)                      | የፕሮጀክቱ ጥብቅ ደንቦች ሙሉ ጽሑፍ እና ምክንያታቸው                | `docs/ops/HARD_RULES_DETAIL.md`                  |
-| [ለ main የቅርንጫፍ ጥበቃ](docs/ops/BRANCH_PROTECTION_MAIN.md)        | አስፈላጊ የጥበቃ ቅንብሮች                                 | `docs/ops/BRANCH_PROTECTION_MAIN.md`             |
-| [Omni Queue](docs/ops/OMNI_QUEUE.md)                           | የፕሮጀክቱ የራሱ የመዋሃድ ወረፋ                             | `docs/ops/OMNI_QUEUE.md`                         |
-| [የMerge train የሥራ መመሪያ](docs/ops/MERGE_TRAIN.md)               | የመዋሃድ ወረፋ እና በእጅ የሚደረግ የmerge-train ሂደት          | `docs/ops/MERGE_TRAIN.md`                        |
-| [የRelay ውህደት ወረፋ](docs/ops/RELAY_INTEGRATION_QUEUE.md)         | ቀድሞ ለተዋቀሩ ውህደቶች የሚመረጥ የወረፋ ደንብ                   | `docs/ops/RELAY_INTEGRATION_QUEUE.md`            |
-| [የጥራት መስፈርቶች](docs/architecture/QUALITY_GATES.md)              | እያንዳንዱ የ CI ጥራት መስፈርት                            | `docs/architecture/QUALITY_GATES.md`             |
-| [የጥራት መስፈርት መመሪያ](docs/ops/QUALITY_GATE_PLAYBOOK.md)           | ለመስፈርቱ ሥርዓት የግምገማ እና የመድገሚያ መመሪያ                 | `docs/ops/QUALITY_GATE_PLAYBOOK.md`              |
-| [የጥራት ማስረጃ ውል](docs/architecture/QUALITY_EVIDENCE_CONTRACT.md) | የልቀት ተቀባይነት ሪፖርት ስሪት የተደረገ ቅርጸት                  | `docs/architecture/QUALITY_EVIDENCE_CONTRACT.md` |
-| [የሽፋን ዕቅድ](docs/ops/COVERAGE_PLAN.md)                          | የሙከራ ሽፋን ስትራቴጂ                                   | `docs/ops/COVERAGE_PLAN.md`                      |
-| [የግንባታ ማስጠንቀቂያዎች](docs/ops/BUILD_WARNINGS.md)                  | የሚጠበቁ የግንባታ ማስጠንቀቂያዎች እና የ Bun መላ ፍለጋ            | `docs/ops/BUILD_WARNINGS.md`                     |
-| [የልቀት ዝርዝር መፈተሻ](docs/ops/RELEASE_CHECKLIST.md)                | ከልቀት በፊት የሚደረጉ የማረጋገጫ ደረጃዎች                      | `docs/ops/RELEASE_CHECKLIST.md`                  |
-| [Release-Green](docs/ops/RELEASE_GREEN.md)                     | ወረፋውን እና የልቀት ቅርንጫፉን ጤናማ ማቆየት                    | `docs/ops/RELEASE_GREEN.md`                      |
-| [የልቀት ስትራቴጂ](docs/ops/RELEASE_STRATEGY.md)                     | የ LTS መስመር፣ ቻናሎች እና መለያዎች                        | `docs/ops/RELEASE_STRATEGY.md`                   |
-| [3.9.0 LTS GO/NO-GO](docs/ops/LTS_GO_NO_GO.md)                 | በ v3.8.59 መጨረሻ ላይ የአስተዳዳሪው የውሳኔ መፈቻ ዝርዝር         | `docs/ops/LTS_GO_NO_GO.md`                       |
-| [የአፈጻጸም መነሻ መለኪያ](docs/ops/PERF_BASELINE.md)                   | ለ LTS መስመር እንደገና ሊመረት የሚችል የአፈጻጸም መነሻ መለኪያ       | `docs/ops/PERF_BASELINE.md`                      |
-| [የHomologation ስብስብ](docs/ops/HOMOLOGATION.md)                 | በእውነተኛ አካባቢ የሚደረግ የ E2E ማረጋገጫ                    | `docs/ops/HOMOLOGATION.md`                       |
-| [የRunner box ክንውኖች](docs/ops/RUNNER_BOX.md)                    | በራስ-አስተናጋጅ የሚደረግ የ CI runner ክንውኖች               | `docs/ops/RUNNER_BOX.md`                         |
+| <img width="2000" height="0" alt=""> ሰነድ                        | የሚመልሰው ጥያቄ                                       | ፋይል                                              |
+| --------------------------------------------------------------- | ------------------------------------------------ | ------------------------------------------------ |
+| [አስተዋጽኦ ማድረግ](CONTRIBUTING.md)                                  | የልማት ማዋቀር እና መመሪያዎች                              | `CONTRIBUTING.md`                                |
+| [የሥነ ምግባር ደንብ](CODE_OF_CONDUCT.md)                              | የአስተዋጽኦ አድራጊዎች ስምምነት                             | `CODE_OF_CONDUCT.md`                             |
+| [የለውጦች መዝገብ](CHANGELOG.md)                                      | በእያንዳንዱ ስሪት የተለቀቁ ለውጦች                           | `CHANGELOG.md`                                   |
+| [የወደፊት ዕቅድ](../../../ROADMAP.md)                                | እስከ v3.9.0 LTS እና ከዚያም በላይ የታቀዱ ዋና ዋና ደረጃዎች      | `ROADMAP.md`                                     |
+| [የገንቢዎች አካባቢ](docs/DEVELOPER-ENVIRONMENT.md)                    | በልማት ወቅት የአካባቢያዊ `.env` አሠራር እና ሚስጥሮች            | `docs/DEVELOPER-ENVIRONMENT.md`                  |
+| [የአስተዋጽኦ ወርቃማ መንገድ](docs/ops/CONTRIBUTION_GOLDEN_PATH.md)       | ለ PR አነስተኛው አስተማማኝ የልማት ዙር                       | `docs/ops/CONTRIBUTION_GOLDEN_PATH.md`           |
+| [የቅርንጫፍ እና የልቀት ሞዴል](docs/ops/BRANCHING_MODEL.md)               | PR-ዎች የሚያነጣጥሩበት ቦታ እና `main` እና መለያዎች ምን እንደሚወክሉ | `docs/ops/BRANCHING_MODEL.md`                    |
+| [የWorktree ማግለያ](../../ops/WORKTREE_ISOLATION.md)               | ለእያንዳንዱ ሥራ አንድ worktree እና ቅርንጫፍ                 | `docs/ops/WORKTREE_ISOLATION.md`                 |
+| [ጥብቅ ደንቦች](../../ops/HARD_RULES_DETAIL.md)                      | የፕሮጀክቱ ጥብቅ ደንቦች ሙሉ ጽሑፍ እና ምክንያታቸው                | `docs/ops/HARD_RULES_DETAIL.md`                  |
+| [ለ main የቅርንጫፍ ጥበቃ](docs/ops/BRANCH_PROTECTION_MAIN.md)         | አስፈላጊ የጥበቃ ቅንብሮች                                 | `docs/ops/BRANCH_PROTECTION_MAIN.md`             |
+| [Omni Queue](../../ops/OMNI_QUEUE.md)                           | የፕሮጀክቱ የራሱ የመዋሃድ ወረፋ                             | `docs/ops/OMNI_QUEUE.md`                         |
+| [የMerge train የሥራ መመሪያ](docs/ops/MERGE_TRAIN.md)                | የመዋሃድ ወረፋ እና በእጅ የሚደረግ የmerge-train ሂደት          | `docs/ops/MERGE_TRAIN.md`                        |
+| [የRelay ውህደት ወረፋ](../../ops/RELAY_INTEGRATION_QUEUE.md)         | ቀድሞ ለተዋቀሩ ውህደቶች የሚመረጥ የወረፋ ደንብ                   | `docs/ops/RELAY_INTEGRATION_QUEUE.md`            |
+| [የጥራት መስፈርቶች](docs/architecture/QUALITY_GATES.md)               | እያንዳንዱ የ CI ጥራት መስፈርት                            | `docs/architecture/QUALITY_GATES.md`             |
+| [የጥራት መስፈርት መመሪያ](docs/ops/QUALITY_GATE_PLAYBOOK.md)            | ለመስፈርቱ ሥርዓት የግምገማ እና የመድገሚያ መመሪያ                 | `docs/ops/QUALITY_GATE_PLAYBOOK.md`              |
+| [የጥራት ማስረጃ ውል](../../architecture/QUALITY_EVIDENCE_CONTRACT.md) | የልቀት ተቀባይነት ሪፖርት ስሪት የተደረገ ቅርጸት                  | `docs/architecture/QUALITY_EVIDENCE_CONTRACT.md` |
+| [የሽፋን ዕቅድ](docs/ops/COVERAGE_PLAN.md)                           | የሙከራ ሽፋን ስትራቴጂ                                   | `docs/ops/COVERAGE_PLAN.md`                      |
+| [የግንባታ ማስጠንቀቂያዎች](../../ops/BUILD_WARNINGS.md)                  | የሚጠበቁ የግንባታ ማስጠንቀቂያዎች እና የ Bun መላ ፍለጋ            | `docs/ops/BUILD_WARNINGS.md`                     |
+| [የልቀት ዝርዝር መፈተሻ](docs/ops/RELEASE_CHECKLIST.md)                 | ከልቀት በፊት የሚደረጉ የማረጋገጫ ደረጃዎች                      | `docs/ops/RELEASE_CHECKLIST.md`                  |
+| [Release-Green](docs/ops/RELEASE_GREEN.md)                      | ወረፋውን እና የልቀት ቅርንጫፉን ጤናማ ማቆየት                    | `docs/ops/RELEASE_GREEN.md`                      |
+| [የልቀት ስትራቴጂ](../../ops/RELEASE_STRATEGY.md)                     | የ LTS መስመር፣ ቻናሎች እና መለያዎች                        | `docs/ops/RELEASE_STRATEGY.md`                   |
+| [3.9.0 LTS GO/NO-GO](../../ops/LTS_GO_NO_GO.md)                 | በ v3.8.59 መጨረሻ ላይ የአስተዳዳሪው የውሳኔ መፈቻ ዝርዝር         | `docs/ops/LTS_GO_NO_GO.md`                       |
+| [የአፈጻጸም መነሻ መለኪያ](../../ops/PERF_BASELINE.md)                   | ለ LTS መስመር እንደገና ሊመረት የሚችል የአፈጻጸም መነሻ መለኪያ       | `docs/ops/PERF_BASELINE.md`                      |
+| [የHomologation ስብስብ](docs/ops/HOMOLOGATION.md)                  | በእውነተኛ አካባቢ የሚደረግ የ E2E ማረጋገጫ                    | `docs/ops/HOMOLOGATION.md`                       |
+| [የRunner box ክንውኖች](docs/ops/RUNNER_BOX.md)                     | በራስ-አስተናጋጅ የሚደረግ የ CI runner ክንውኖች               | `docs/ops/RUNNER_BOX.md`                         |
 
 <a id="docs-records"></a>
+
+<a id="if-you-are-looking-for-asset-notes"></a>
 
 ### የንብረት ማስታወሻዎችን እየፈለጉ ከሆነ
 
 በ `docs/` ውስጥ ስለሚጠበቁ የምስል ንብረቶች ማስታወሻዎች። ርዕስ፦ **የሥራ መዝገቦች**።
 
-| ሰነድ                                       | <img width="2000" height="0" alt=""> የሚመልሰው ጥያቄ | ፋይል                           |
-| ----------------------------------------- | ----------------------------------------------- | ----------------------------- |
-| [የባንዲራ አዶዎች](docs/assets/flags/README.md) | በቋንቋ መምረጫ የሚጠቀሙባቸው የአገሮች ባንዲራዎች                 | `docs/assets/flags/README.md` |
+| ሰነድ                                        | <img width="2000" height="0" alt=""> የሚመልሰው ጥያቄ | ፋይል                           |
+| ------------------------------------------ | ----------------------------------------------- | ----------------------------- |
+| [የባንዲራ አዶዎች](../../assets/flags/README.md) | በቋንቋ መምረጫ የሚጠቀሙባቸው የአገሮች ባንዲራዎች                 | `docs/assets/flags/README.md` |
 
 <br/>
 
@@ -1795,9 +1898,13 @@ HTTP API፣ OpenAPI፣ MCP፣ A2A፣ ACP እና የደመና ኤጀንቶች። 
 
 <div align="center">
 
+<a id="top-contributors"></a>
+
 # ዋና አስተዋጽኦ አድራጊዎች
 
 > OmniRoute የተገነባው በጉጉት በተሞላ የክፍት ምንጭ ማኅበረሰብ ነው። እነዚህ ግለሰቦች በፕሮጀክቱ ጥራት፣ መረጋጋት እና ተደራሽነት ላይ ቀጥተኛ ተጽዕኖ የሚያሳድሩ ልዩ አስተዋጽኦዎችን አበርክተዋል። **እናመሰግናለን።**
+
+<a id="external-contributors-by-merged-pull-requests"></a>
 
 ### የውጭ አስተዋጽኦ አበርካቾች በተዋሃዱ የመጎተቻ ጥያቄዎች
 
@@ -1826,6 +1933,8 @@ HTTP API፣ OpenAPI፣ MCP፣ A2A፣ ACP እና የደመና ኤጀንቶች። 
 </table>
 
 <sub>የቆጠራ መረጃው የተሰበሰበው 2026-11-16 15:55:12 UTC ላይ በ<code>release/v3.8.54</code> ላይ ሲሆን፣ በኋላ ለተዋሃዱ ለውጦችም በ2026-11-17 00:12 UTC እንደገና ተረጋግጧል። በገጽ የተከፋፈለው የGitHub GraphQL ቆጠራ በድምሩ 10,685 የተዋሃዱ PRዎችን ይዟል፦ 4,399 በማከማቻው ባለቤት፣ 249 በDependabot፣ 6 በሌሎች ቦቶች/መተግበሪያዎች፣ እና <b>6,031 የውጭ PRዎች ከ922 የተለያዩ አስተዋጽኦ አበርካቾች</b> የቀረቡ ናቸው። “የተቀየሩ መስመሮች” የGitHub ጭማሪዎች + ስረዛዎች ድምር ሲሆን፣ በዚህ ሠንጠረዥ ለተቆጠረ እያንዳንዱ PR በ2026-11-17 ተነብቧል፤ እንዲሁም የተፈጠሩ ፋይሎችን፣ lockfileዎችን፣ ካታሎጎችን፣ ትርጉሞችን እና ሰነዶችን ያካትታል፤ ይህም የለውጥ መጠን እንጂ በደራሲው የተጻፉ LOCዎች አይደሉም። በዚህ ሠንጠረዥ ካሉት 2,716 PRዎች ውስጥ 46 በGitHub ልዩነቶች ከ500,000 መስመሮች በላይ እንደተቀየሩ ያሳያሉ (ለምሳሌ #13399፣ አንድ ነጠላ የአቅራቢ ጭማሪ፣ 2,347 የተቀየሩ ፋይሎችን ይዘረዝራል)፤ ይህም ከላይ ያሉትን በርካታ ድምሮች ከፍ ያደርጋል። እኩል ውጤት ያላቸው በአንድ ደረጃ ተመድበዋል።</sub>
+
+<a id="github-attributed-commits"></a>
 
 ### በGitHub የተመደቡ ኮሚቶች
 
@@ -1974,6 +2083,8 @@ HTTP API፣ OpenAPI፣ MCP፣ A2A፣ ACP እና የደመና ኤጀንቶች። 
 
 <br/>
 
+<a id="sponsors"></a>
+
 ## ስፖንሰሮች
 
 <div align="center">
@@ -2095,6 +2206,8 @@ OmniRouteን ከራሳቸው ገንዘብ ለሚደግፉ ሰዎች ከልብ �
 
 <div align="center">
 
+<a id="1200-contributors"></a>
+
 ## 1,200+ አበርካቾች
 
 </div>
@@ -2102,6 +2215,8 @@ OmniRouteን ከራሳቸው ገንዘብ ለሚደግፉ ሰዎች ከልብ �
 [![Contributors](https://contrib.rocks/image?repo=cheaper-inference/OmniRoute&max=1317&columns=20&anon=1)](https://github.com/cheaper-inference/OmniRoute/graphs/contributors)
 
 <sub>በ2026-11-17 በ<code>release/v3.8.54</code> ኮሚት <code>a9539085bd</code> ላይ የተጣራ (13,520 ኮሚቶች፣ ሙሉ ታሪክ)፦ <b>1,317 መደበኛ የሰው Git ማንነቶች</b> — 943 እንደ ኮሚት አዘጋጆች (ጠባቂውን ጨምሮ) ይታያሉ፣ 374 ደግሞ በግልጽ <code>Co-authored-by</code> ተጨማሪ መስመሮች ውስጥ ብቻ ይገኛሉ። ይህ ቆጠራ <code>.mailmap</code>ን ይተገብራል፣ የኢሜይል አድራሻዎችን የፊደል ጉዳይ ሳይለይ ያነጻጽራል፣ የቁጥር እና መደበኛ GitHub noreply አድራሻዎችን ተመሳሳይ መለያ ሲያመለክቱ ብቻ ያገናኛል፣ 138 ቦት/ወኪል/አገልግሎት/ቦታ ያዢ ማንነቶችን እና የኢሜይል አድራሻ ያልሆኑ የተጨማሪ መስመር እሴቶችን ያስወግዳል፣ እንዲሁም መደበኛ የኢሜይል አድራሻዎች የማሳያ ስማቸው ተመሳሳይ ስለሆነ ብቻ አያዋህድም። የቀድሞው ቁጥር (በ<code>1c7135e0fb</code> 1,074) ከዚያ ኮሚት 12,041 ኮሚቶች ውስጥ 7,972 ብቻ በያዘ ታሪክ ላይ የተለካ ነበር፤ ይህን ዘዴ በ<code>1c7135e0fb</code> ሙሉ ታሪክ ላይ እንደገና ሲተገበር 1,235 ይሰጣል፣ ስለዚህ ከዚያ ጊዜ ጀምሮ የታየው ጭማሪ ከአዳዲስ አበርካቾች የመጣ ነው፣ ከቀለለ ዘዴ አይደለም። ከላይ ያለው ምስል ከGitHub Contributors API (944 ማንነቶች) የተወሰደ ሲሆን ከGit ቆጠራው ያነሱ ፊቶችን ያሳያል።</sub>
+
+<a id="how-to-contribute"></a>
 
 ### እንዴት ማበርከት እንደሚቻል
 
@@ -2114,6 +2229,8 @@ OmniRouteን ከራሳቸው ገንዘብ ለሚደግፉ ሰዎች ከልብ �
 
 ዝርዝር መመሪያዎችን ለማግኘት [CONTRIBUTING.md](CONTRIBUTING.md)ን ይመልከቱ።
 
+<a id="releasing-a-new-version"></a>
+
 ### አዲስ ስሪት መልቀቅ
 
 ```bash
@@ -2125,6 +2242,8 @@ gh release create "v${VERSION}" --title "v${VERSION}" --generate-notes
 <br/>
 
 <div align="center">
+
+<a id="stars"></a>
 
 ## ኮከቦች
 
@@ -2155,11 +2274,15 @@ gh release create "v${VERSION}" --title "v${VERSION}" --generate-notes
 
 <br/>
 
+<a id="acknowledgments"></a>
+
 ## ምስጋና
 
 OmniRoute በታላላቅ ፈር ቀዳጆች ላይ ተመሥርቷል። የጀመረው የ**[9router](https://github.com/decolua/9router)** ፎርክ እና የGo ፕሮጀክቱ **[CLIProxyAPI](https://github.com/router-for-me/CLIProxyAPI)** የTypeScript ማስተላለፊያ ሆኖ ነው — ከዚያም ከዚህ በታች ያለ እያንዳንዱ ንዑስ ስርዓት ቀደም ብሎ የደረሰ ክፍት-ምንጭ ፕሮጀክት አነሳስቶታል። እያንዳንዱ የOmniRouteን አንድ የተወሰነ ክፍል ቀርጾታል። ይህ ለሁሉም የምናቀርበው ምስጋናችን ነው። 🙏
 
 > ⭐ የኮከብ ብዛቶች እ.ኤ.አ. ኖቬምበር 16, 2026 ከGitHub's REST API ተረጋግጠዋል — ለእነዚህ ፕሮጀክቶች ኮከብ ስጡ። ብዛቶቹ በተጠቀሰው ቀን የተወሰደ ትክክለኛ ምስል ስለሆኑ በተፈጥሮ ይለወጣሉ። GrokBridge በዚያ ቀን HTTP 404 መልሷል፤ ነገር ግን ምስጋናው እንደተጠበቀ ነው።
+
+<a id="lineage--gateway"></a>
 
 ### የዝርያ መስመር እና ጌትዌይ
 
@@ -2181,6 +2304,8 @@ OmniRoute በታላላቅ ፈር ቀዳጆች ላይ ተመሥርቷል። የ�
   <tr><td nowrap><b><a href="https://github.com/lianying1716/GrokBridge">GrokBridge</a></b></td><td align="center">—</td><td>የመጀመሪያው የGrok Web አተገባበር የHTTP/አሳሽ ከፍተኛ-ደረጃ ንድፉን ለመረዳት ተጠቅሷል፤ የቀጥታ HTTP መንገዱ ከGrokProxy ስለሚመነጭ ራሱን የቻለ የኮድ ማስተላለፊያ እንዳለ አይገለጽም።</td></tr>
 </table>
 
+<a id="context--token-compression--engines"></a>
+
 ### የአውድ እና የቶከን መጨመቂያ — ሞተሮች
 
 <table>
@@ -2194,6 +2319,8 @@ OmniRoute በታላላቅ ፈር ቀዳጆች ላይ ተመሥርቷል። የ�
   <tr><td nowrap><b><a href="https://github.com/DietrichGebert/ponytail">ponytail</a></b></td><td align="center">191,931</td><td>ቫይራሉ “ሰነፍ ከፍተኛ ደረጃ ገንቢ” YAGNI-coder ክህሎት — የእኛን <b>less-code</b> የውጤት ዘይቤ አነሳስቷል፤ ትንሹን የሚሠራ ለውጥ በመምራት _የተመነጨ_ ኮድን ይቀንሳል (ከCaveman አጭር አነጋገር ጋር በውጤት-ዘንግ የሚዛመድ ነው)።</td></tr>
   <tr><td nowrap><b><a href="https://github.com/ayghri/i-have-adhd">i-have-adhd</a></b></td><td align="center">61,370</td><td>ተግባርን በቅድሚያ የሚያስቀምጠው፣ ADHDን ያማከለ የምላሽ ዘይቤው በአምስት ቋንቋዎች ወደ OmniRoute አጭር የውጤት ዘይቤ ተስተካክሏል።</td></tr>
 </table>
+
+<a id="compact-formats-token-research--code-aware-tooling"></a>
 
 ### የታመቁ ቅርጸቶች፣ የቶከን ምርምር እና ኮድን የሚያውቁ መሣሪያዎች
 
@@ -2214,6 +2341,8 @@ OmniRoute በታላላቅ ፈር ቀዳጆች ላይ ተመሥርቷል። የ�
   <tr><td nowrap><b><a href="https://github.com/dsherret/ts-morph">ts-morph</a></b></td><td align="center">6,229</td><td>የTypeScript Compiler API መሣሪያ ስብስብ — ሕብረቁምፊ፣ ቴምፕሌት እና regex ሊትራሎችን እየጠበቀ በፓርሰር ላይ የተመሠረተ የአስተያየት ማስወገዳችንን አነሳስቷል።</td></tr>
 </table>
 
+<a id="memory--rag"></a>
+
 ### ማህደረ ትውስታ እና RAG
 
 <table>
@@ -2223,6 +2352,8 @@ OmniRoute በታላላቅ ፈር ቀዳጆች ላይ ተመሥርቷል። የ�
   <tr><td nowrap><b><a href="https://github.com/onestardao/WFGY">WFGY</a></b></td><td align="center">1,805</td><td>የ16 ተደጋጋሚ RAG/LLM ውድቀት ሁኔታዎች የProblemMap ምደባ — በመላ የመላ ፍለጋ መመሪያችን ውስጥ የሚጋራው የቃላት ስብስብ።</td></tr>
 </table>
 
+<a id="traffic-inspection-mitm--transparent-proxy"></a>
+
 ### የትራፊክ ምርመራ፣ MITM እና ግልጽ ፕሮክሲ
 
 <table>
@@ -2230,6 +2361,8 @@ OmniRoute በታላላቅ ፈር ቀዳጆች ላይ ተመሥርቷል። የ�
   <tr><td nowrap><b><a href="https://github.com/chouzz/llm-interceptor">llm-interceptor</a></b></td><td align="center">83</td><td>የcoding-assistant ↔ LLM ትራፊክ MITM ጣልቃ-ገብነት/ትንተና የመጀመሪያዎቹን የTraffic Inspector መስፈርቶች አበረታቷል። ቀደም ሲል የተገኙ አራት ሞጁሎች — SSE ማዋሃድ፣ የውይይት መደበኛነት፣ ምስጢር መሸፈን እና የራስጌ ማጽዳት — በይፋዊ የፕሮቶኮል መስፈርቶች ላይ በተመሠረቱ ገለልተኛ የclean-room አተገባበሮች ተተክተዋል። ሁለቱ የhost-passthrough ቦታዎች (<code>passthrough.ts</code> እና <code>_internal/bypass.cjs</code>) እንደ ገለልተኛ የተመደቡ የOmniRoute-ውስጥ አተገባበሮች ሆነው ይቀራሉ፤ እንደዚያ ያለው የመተካት ሂደት አካል ሆነው እንደገና አልተጻፉም።</td></tr>
   <tr><td nowrap><b><a href="https://github.com/InterceptSuite/ProxyBridge">ProxyBridge</a></b></td><td align="center">7,138</td><td>ግልጽ በሆነ መልኩ በእያንዳንዱ ሂደት የሚደረግ የፕሮክሲ ራውቲንግ — ከብልሽት የሚጠበቅ MITM ማቋረጥ፣ የሶኬት የእንቅስቃሴ-አልባ ጊዜ ገደቦች፣ <code>/proc</code> የሂደት መለያ እና TPROXY ቀረጻ እንድንተገብር አነሳስቶናል።</td></tr>
 </table>
+
+<a id="model-data-observability--ui"></a>
 
 ### የሞዴል ውሂብ፣ የክትትል ችሎታ እና UI
 
@@ -2244,12 +2377,16 @@ OmniRoute በታላላቅ ፈር ቀዳጆች ላይ ተመሥርቷል። የ�
   <tr><td nowrap><b><a href="https://github.com/lipis/flag-icons">flag-icons</a></b></td><td align="center">12,532</td><td>በREADME የቋንቋ መምረጫ ውስጥ ጥቅም ላይ የዋሉ በMIT ፈቃድ የተሰጣቸውን SVG ባንዲራዎች ያቀርባል።</td></tr>
 </table>
 
+<a id="security"></a>
+
 ### ደህንነት
 
 <table>
   <tr><th align="left">ፕሮጀክት</th><th align="center">⭐</th><th align="left">OmniRouteን እንዴት እንዳነሳሳው</th></tr>
   <tr><td nowrap><b><a href="https://github.com/tldrsec/awesome-secure-defaults">awesome-secure-defaults</a></b></td><td align="center">724</td><td>በነባሪ ደህንነታቸው የተጠበቀ ቤተ-መጻሕፍት የተመረጠ ዝርዝር፣ የደህንነት ምርጫዎቻችንን (Helmet.js፣ DOMPurify፣ ssrf-req-filter፣ safe-regex፣ Google Tink) ይመራል።</td></tr>
 </table>
+
+<a id="complementary-tools"></a>
 
 ### ተጨማሪ መሣሪያዎች
 
@@ -2262,9 +2399,11 @@ OmniRoute በታላላቅ ፈር ቀዳጆች ላይ ተመሥርቷል። የ�
   <tr><td nowrap><b><a href="https://github.com/steipete/CodexBar">CodexBar</a></b></td><td align="center">23,182</td><td>የGrok Build ኮታ ቦታን ለይቷል፤ ከዚያም OmniRoute የቀጥታ wire ቅርጸቱን በገለልተኛ ሁኔታ አረጋግጦ አስተካክሏል።</td></tr>
 </table>
 
+<a id="license"></a>
+
 ## ፈቃድ
 
-የMIT ፈቃድ - ለዝርዝሮች [LICENSE](LICENSE)ን ይመልከቱ።
+የMIT ፈቃድ - ለዝርዝሮች [LICENSE](../../../LICENSE)ን ይመልከቱ።
 
 ---
 
@@ -2272,7 +2411,7 @@ OmniRoute በታላላቅ ፈር ቀዳጆች ላይ ተመሥርቷል። የ�
 
 **[⬆ ወደ ላይ ተመለስ](#omniroute--the-free-ai-gateway)** · ለክፍት-ምንጭ AI ማህበረሰብ በ❤️ የተሰራ።
 
-<sub>የተፈጠረው በ<a href="https://github.com/diegosouzapw">Diego Souza</a> · OmniRoute v3.8.56 · Node ≥22.22.2 · የMIT ፈቃድ · <a href="https://omniroute.online">omniroute.online</a></sub>
+<sub>በ<a href="https://github.com/diegosouzapw">Diego Souza</a> የተፈጠረ · OmniRoute v3.8.57 · Node ≥22.22.2 · የMIT ፈቃድ · <a href="https://omniroute.online">omniroute.online</a></sub>
 
 </div>
 <!-- የGitHub ውይይቶች ለማህበረሰቡ ጥያቄና መልስ ነቅተዋል -->

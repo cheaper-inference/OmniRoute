@@ -49,93 +49,73 @@ utvide den utover OmniRoutes målte kvitteringer.
 
 ## Motorregister
 
-Registeret finnes i `open-sse/services/compression/engines/registry.ts`. Motorene tilbyr en felles
-kontrakt:
+Registeret bor i `open-sse/services/compression/engines/registry.ts`. Motorer viser en delt kontrakt:
 
-- `id`: stabil motor-ID, for eksempel `caveman` eller `rtk`
-- `apply(text, config)`: eldre kjøringssti brukt av stablede pipelines
-- `compress(input, config)`: primær kjøringssti som returnerer tekst + statistikk
-- `getConfigSchema()`: returnerer den JSON-Schema-lignende strukturen for gyldig konfigurasjon
+- `id`: stabil motor-ID som `caveman` eller `rtk`
+- `apply(text, config)`: eldre utførelsesbane brukt av stablede rørledninger
+- `compress(input, config)`: primær utførelsesbane som returnerer tekst + -statistikk
+- `getConfigSchema()`: returnerer den JSON-skjema-lignende formen til gyldig konfig
 - `validateConfig(config)`: returnerer `{ valid, errors[] }`
 
-Registrering bruker `registerCompressionEngine(engine)` (eller `registerEngine` for avanserte tilfeller),
-som kaller `assertValidEngine()` og `validateConfig(defaultConfig)` før motoren godtas.
-Bruk `unregisterCompressionEngine(id)` for å fjerne en motor under kjøring.
+Registrering bruker `registerCompressionEngine(engine)` (eller `registerEngine` for avanserte tilfeller), som kaller `assertValidEngine()` og `validateConfig(defaultConfig)` før den godtas. Bruk `unregisterCompressionEngine(id)` for å fjerne en motor under drift.
 
-`strategySelector.ts` registrerer de innebygde motorene før komprimeringen kjøres. Dette gjør at forhåndsvisning,
-kjøretidskomprimering, stablet modus, tester og fremtidige motorer kan bruke den samme kjøringsstien.
+`strategySelector.ts` registrerer de innebygde motorene før kompresjonen går. Dette lar forhåndsvisning, kjøretidskomprimering, stablet modus, tester og fremtidige motorer bruke samme utførelsesvei.
 
-### Komprimering av MCP-beskrivelser (relatert)
+### MCP beskrivelseskomprimering (relatert)
 
-Et separat register komprimerer beskrivelsesmetadata for MCP-verktøy på registernivå – se
-`open-sse/mcp-server/descriptionCompressor.ts` og [MCP-SERVER.md](../frameworks/MCP-SERVER.md). Det gjenbruker
-Caveman-regler, men opererer på verktøymetadata, ikke forespørselsnyttelaster.
+Et eget register komprimerer metadata MCP verktøybeskrivelse på registernivå — se `open-sse/mcp-server/descriptionCompressor.ts` og [MCP-SERVER.md](../frameworks/MCP-SERVER.md). Den gjenbruker Caveman-regler, men opererer på verktøymetadata, ikke forespørselsnyttelast.
 
-### Ytterligere innebygde motorer
+### Ekstra innebygde motorer
 
-I tillegg til Caveman, RTK og LLMLingua-2 inneholder registeret flere spesialiserte tapsfrie /
-strukturelle motorer (brukt av stablede pipelines, testmiljøet og tester):
+Utover Caveman, RTK og LLMLingua-2, sender registeret flere spesialiserte tapsfrie / strukturelle motorer (brukt av stablede rørledninger, lekeplassen og tester):
 
-| Motor         | ID              | Hva den gjør                                                                                                                                                                             |
-| ------------- | --------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| CCR           | `ccr`           | Content-Compress-Retrieve (H4): erstatter store sammenhengende tekstblokker med innholdsadresserte referanser, slik at gjentatte/store blokker sendes én gang og deretter refereres til. |
-| headroom      | `headroom`      | SmartCrusher (H3 + N5): tapsfri tabellkomprimering av homogene JSON-array-nyttelaster til et kolonnebasert `[N rows]`-format.                                                            |
-| ionizer       | `ionizer`       | Utvalg av rader fra begynnelsen, midten og slutten av svært store homogene blokker, der den utelatte midtdelen lagres som en CCR-innholdsadressert referanse.                            |
-| session-dedup | `session-dedup` | Innholdsadressert deduplisering på tvers av dialogrunder (inspirert av TokenMizer): utelater tekst som allerede er sett i tidligere dialogrunder i samme økt.                            |
+| Motor           | ID               | Hva den gjør                                                                                                                                                                                                                    |
+| --------------- | ---------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| CCR             | `ccr`            | Content-Compress-Retrieve (H4): erstatter store sammenhengende tekstblokker med innholdsadresserte referanser, så repeated/large blokker sendes én gang og refereres deretter.                                                  |
+| takhøyde        | `headroom`       | SmartCrusher (H3 + N5): tapsfri tabellkomprimering av homogene JSON-array-nyttelaster til en søyleformet `[N rows]` form.                                                                                                       |
+| ionisator       | `ionizer`        | Head/middle/tail radsampling for veldig store homogene blokker, lagrer den eliderte midten som en CCR -innholdsadressert referanse.                                                                                             |
+| session-dedup   | `session-dedup`  | Innholdsadressert kryssvendingsdeduplisering (TokenMizer-inspirert): fjerner tekst som allerede er sett i tidligere svinger i samme økt.                                                                                        |
+| lese-livssyklus | `read-lifecycle` | Opt-in, standard av. Skjuler et leseverktøy-resultat til en kort stump en gang en strengt tatt senere Read/Write berører den samme banen. Lossy og semantisk: den skriver om en melding en tidligere tur som allerede er sendt. |
 
-**Instruksjon for CCR-henteprotokollen (#8033):** Første gang CCR erstatter ≥1 blokk i en
-forespørsel, legger motoren til én enkelt, idempotent `system`-melding først (som begynner med
-sentinelen `[CCR protocol]`) for å lære opp den som kaller, i kontrakten mellom markør og verktøy: hva en
-`[CCR retrieve hash=<24hex> chars=N]`-markør betyr, at hashen må kopieres ordrett
-(alle 24 heksadesimale tegn – feilkopierte hasher er den sannsynlige årsaken til treff med «blokk ikke funnet»),
-og at en `[dedup:ref sha=...]`-markør betyr «se tilbake i historikken», ikke «kall
-verktøyet». Merknaden settes inn **bare når den som kaller, sine annonserte `tools[]` beviser at den
-faktisk kan nå `omniroute_ccr_retrieve`** (`callerSupportsCcrRetrieve()` i
-`open-sse/services/compression/engines/ccr/protocolInstruction.ts`) – en vanlig
-OpenAI-kompatibel klient uten dette verktøyet mottar aldri en instruksjon om å kalle noe
-den ikke kan nå. Idempotens håndheves ved å søke gjennom meldingshistorikken etter sentinelen
-før innsetting, slik at forespørsler over flere dialogrunder (som spiller av tidligere meldinger på nytt) ikke stabler
-merknaden én gang per dialogrunde.
+**CCR gjenopprettingsprotokollinstruksjon (#8033):** første gang CCR erstatter ≥ 1 blokk i en forespørsel, legger motoren en enkelt, idempotent `system` -melding (som leder med `[CCR protocol]` vaktposten) som lærer den som ringer markøren → verktøykontrakten: hva en `[CCR retrieve hash=<24hex> chars=N]` markør betyr, at hashen må kopieres ordrett (alle 24 heksede tegn — feilkopi er sannsynligvis ikke funnet en årsak til feil-kopier) `[dedup:ref sha=...]` -markør betyr "se tilbake i historien", ikke "ring verktøyet". Seddelen er injisert** bare når anroperens annonserte `tools[]` beviser at den faktisk kan nå `omniroute_ccr_retrieve`** (`callerSupportsCcrRetrieve()` in `open-sse/services/compression/engines/ccr/protocolInstruction.ts`) — en vanlig OpenAI-kompatibel oppringer uten det verktøyet mottar aldri en instruksjon om å ringe noe den ikke kan nå. Idempotens håndheves ved å skanne meldingshistorikken for vaktposten før injisering, slik at forespørsler om flere svinger (som spiller av tidligere meldinger på nytt) ikke stables lappen en gang per tur.
 
-## Caveman
+### Relevans
 
-Caveman-modus fokuserer på semantisk kondensering av vanlig prosa:
+`compressToolResults` step-innstillingen er av som standard. Denne tapsbaserte opt-in scorer kun tekst OpenAI chat og Anthropic -verktøyresultater på minst 1000 tegn mot den siste brukerturen med tekst. Den holder resultater merket som feil og utdata som ser ut som kildekode intakt. Blanke linjer, Markdown-overskrifter, innebygd kode, inngjerdede kodeblokker og linjer med tall, baner, URLs, feilprefikser, stabelrammer eller `key=value` par beholdes utenfor tegnbudsjettet.
 
-- bevarer kodeblokker, URL-er, JSON, stier og strukturerte data
-- fjerner fyllord, forbehold, gjentatt kontekst og omstendelige bindeformuleringer
-- støtter språktilpassede filregelpakker i `open-sse/services/compression/rules/`
-- er fortsatt tilgjengelig gjennom de eldre modusene `standard`, `aggressive` og `ultra`
+## Hulemann
 
-Dashbordvisningen er `Dashboard -> Context & Cache -> Caveman`.
+Caveman-modus fokuserer på semantisk kondensering av normal prosa:
 
-Oppstrømsprosjektet Caveman rapporterer `~75%` færre utdata-tokener, gjennomsnittlig `65%` reduksjon i utdata i referansetester
-med et spenn på `22-87%`, og et verktøy med `~46%` komprimering av inndata. OmniRoute bruker Cavemans tall for inndatasiden
-ved dokumentasjon av kombinerte besparelser for ledetekst/kontekst. Cavemans utdatamodus er fortsatt en separat
-funksjon for responsatferd.
+- bevarer inngjerdet kodeblokker, URLs, JSON, stier og strukturerte data; ugjerdet flerlinjekode er bare beskyttet når et stort flertall av linjene ser ut som kode (`caveman.ts:241`)
+- fjerner filler, hedging, gjentatt kontekst og detaljerte bindende fraseringer
+- støtter språkbevisste filregelpakker i `open-sse/services/compression/rules/`
+- forblir tilgjengelig gjennom de gamle `standard`, `aggressive` og `ultra` -modusene
+
+Dashbordoverflaten er `Dashboard -> Context & Cache -> Caveman`.
+
+Caveman oppstrøms rapporterer `~75%` færre output tokens, `65%` gjennomsnittlige output besparelser i benchmarks med en `22-87%` range, og et `~46%` input-compression tool. OmniRoute bruker Caveman-inndatanummeret når han dokumenterer stablede prompt/context sparinger; Caveman-utgangsmodus forblir en separat respons-atferdsfunksjon.
 
 ## RTK
 
-RTK-modus fokuserer på utdata fra kommandoer og verktøy:
+RTK modus fokuserer på kommando- og verktøyutgang:
 
-- oppdager utdataklasser som `git status`, `git branch`, `git diff`, Vitest/Jest/Pytest,
-  Cargo-/Go-tester, TypeScript-/Vite-/Webpack-bygg, ESLint, npm-revisjoner/installasjoner, Docker-logger,
-  skallkommandoene `find`/`grep`, stakkspor og generiske logger
-- bruker 49 JSON-filtre fra `open-sse/services/compression/engines/rtk/filters/`
-- støtter den deklarative pipelinen i RTK-stil: fjerning av ANSI, erstatning, kortslutning ved samsvarende utdata,
-  fjerning/bevaring av linjer, avkorting per linje, avkorting av begynnelse/slutt/maksimalt antall linjer og reserveverdi ved tomt resultat
-- støtter prosjektfiltre underlagt tillitskontroll i `.rtk/filters.json` og globale filtre i
-  `DATA_DIR/rtk/filters.json`
-- fjerner ANSI-sekvenser, fremdriftsstøy, gjentatte linjer og lite nyttig standardtekst
-- bevarer feil som kan følges opp, advarsler, sammendrag, endrede filer og kontekst på slutten
-- kan valgfritt beholde sladdede rådata for gjenoppretting/feilsøking gjennom autentiserte administrasjonsruter
+- oppdager utgangsklasser som `git status`, `git branch`, `git diff`, Vitest/Jest/Pytest, Cargo/Go -tester, TypeScript/Vite/Webpack builds, ESLint, npm audit/installs, Docker logger, shell `find`/`grep`, stackspor og generiske logger
+- bruker de innebygde JSON filtrene fra `open-sse/services/compression/engines/rtk/filters/` (kjør `ls open-sse/services/compression/engines/rtk/filters/*.json | wc -l` for tellingen)
+- støtter den deklarative pipeline i RTK-stil: ANSI stripping, replace, match-output kortslutning, strip/keep linjer, per-line trunkering, head/tail/max-line trunkering og on-empty fallback
+- støtter trust-gatede prosjektfiltre i `.rtk/filters.json` og globale filtre i `DATA_DIR/rtk/filters.json`
+- striper ANSI -sekvenser, fremdriftsstøy, gjentatte linjer og lite hjelpsom kjeleplate
+- bevarer handlingsbare feil, advarsler, sammendrag, endrede filer og halekontekst
+- bevarer kjøreresultatlinjer (`VET_OK`, `exit code 0`, `SUCCESS`, sine egne `[rtk:...]` markører) gjennom linjestadiene: bare `error`/`fail` stildiagnostikk ble beskyttet før, så en inkluderingsliste som samsvarte med én `warning:` linje slettet det eneste beviset på at kjøringen bestod
+- kjører et filters linjeslettingstrinn (`includePatterns` / `dropPatterns` / `collapsePatterns`) bare når kommandoen er bekreftet (detektorkonfidens `>= 0.5`, eller filterets eget kommandomønster samsvarer), fordi filtervalg også faller tilbake til innholdsregekser og ett innholdstreff er konfidens `0.25`: `cat README.md` kom tilbake da de to filteret samsvarte med `* bullet` `git-branch` som
+- fjerner et verktøyresultat som setter sammen flere filer per fil (`--- path ---`, `=== path ===`, `<file path=...>`), slik at filer i midten beholder overskriften og innholdet i stedet for å forsvinne bak en hel-blob head/tail kutt
+- kan valgfritt beholde redigert råutgang for recovery/debugging gjennom autentiserte administrasjonsruter
 
-Dashbordvisningen er `Dashboard -> Context & Cache -> RTK`.
+Dashbordoverflaten er `Dashboard -> Context & Cache -> RTK`.
 
-Driftsdetaljer for egendefinerte filtre, tillit, verifisering og gjenoppretting av rådata finnes i
-[`RTK_COMPRESSION.md`](./RTK_COMPRESSION.md).
+Driftsdetaljer for tilpassede filtre, tillit, verifisering og gjenoppretting av råutdata live i [`RTK_COMPRESSION.md`](./RTK_COMPRESSION.md).
 
-Oppstrømsprosjektet RTK rapporterer `60-90%` besparelse ved komprimering av kommandoutdata. Eksempelet i README-filen viser at en
-30-minutters Claude Code-økt går fra `~118,000` tokener til `~23,900`, eller en besparelse på `79.7%`.
+RTK oppstrøms rapporterer `60-90%` besparelser for kommando-utdata-komprimering. README eksemplet viser en 30-minutters Claude Code-økt som går fra `~118,000` tokens til `~23,900`, eller `79.7%` lagret.
 
 ## LLMLingua-2 (semantisk beskjæring)
 

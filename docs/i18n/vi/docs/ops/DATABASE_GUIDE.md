@@ -324,14 +324,14 @@ CREATE INDEX IF NOT EXISTS idx_combos_priority ON combos(priority);
 
 ---
 
-## Mã hóa dữ liệu lưu trữ
+## Mã hóa ở phần còn lại
 
-Các trường nhạy cảm (khóa API, token OAuth, chuỗi kết nối) được mã hóa khi lưu trữ bằng **AES-256-GCM**.
+Các trường nhạy cảm (khóa API, mã thông báo OAuth, chuỗi kết nối) được mã hóa ở phần còn lại bằng cách sử dụng**AES-256-GCM** .
 
-### Cách hoạt động
+### Nó hoạt động như thế nào
 
 ```ts
-// src/lib/db/encryption.ts (đã đơn giản hóa)
+// src/lib/db/encryption.ts (simplified)
 const key = deriveKeyFromPassphrase(passphrase, salt);
 const iv = randomBytes(12);
 const cipher = createCipheriv("aes-256-gcm", key, iv);
@@ -340,35 +340,38 @@ const authTag = cipher.getAuthTag();
 return { encrypted, iv, authTag };
 ```
 
-### Nơi áp dụng
+### Nó được sử dụng ở đâu
 
 - `provider_connections.api_key` — được mã hóa ở cấp ứng dụng
 - `provider_connections.access_token`, `refresh_token`, `id_token` — được mã hóa ở cấp ứng dụng
-- Các mục `key_value` có `namespace = "secrets"` — được mã hóa ở cấp ứng dụng
-- `proxy_registry.auth` — được mã hóa ở cấp ứng dụng (nếu có)
+- các mục `key_value` có `namespace = "secrets"` — được mã hóa ở cấp ứng dụng
+- `proxy_registry.password` — được mã hóa ở cấp ứng dụng
+- `webhooks.secret` — được mã hóa ở cấp ứng dụng (khóa mà chữ ký webhook được tạo bằng)
+
+Mật khẩu proxy và bí mật webhook được mã hóa khi chúng được lưu bằng bộ `STORAGE_ENCRYPTION_KEY`. Các hàng được lưu trước khi đặt khóa sẽ không được ghi lại khi khởi động: chúng vẫn giữ nguyên văn bản gốc cho đến khi được chỉnh sửa và lưu lại, đồng thời tiếp tục hoạt động trong thời gian chờ đợi. Để mã hóa một hàng cũ, hãy mở proxy hoặc webhook trong bảng điều khiển rồi lưu lại.
 
 ### Khóa mã hóa
 
-Khóa mã hóa được dẫn xuất từ một **cụm mật khẩu** (được thiết lập qua biến môi trường `STORAGE_ENCRYPTION_KEY`) và một **salt** (được lưu trong DB). Cả hai đều cần thiết để giải mã dữ liệu.
+Khóa mã hóa có nguồn gốc từ một** cụm mật khẩu** (được đặt qua `STORAGE_ENCRYPTION_KEY` env var) và một** muối** (được lưu trữ trong DB). Cả hai đều được yêu cầu để giải mã dữ liệu.
 
 ```bash
-# Tạo một cụm mật khẩu an toàn
+# Generate a secure passphrase
 openssl rand -hex 32
 
-# Thiết lập trong .env
+# Set in .env
 STORAGE_ENCRYPTION_KEY=<your-key>
 ```
 
-> **Quan trọng**: Việc làm mất khóa mã hóa đồng nghĩa với mất quyền truy cập vào toàn bộ dữ liệu đã mã hóa. **Hãy sao lưu khóa riêng biệt với cơ sở dữ liệu**.
+> **Phê bình** : Mất khóa mã hóa đồng nghĩa với việc mất quyền truy cập vào tất cả dữ liệu được mã hóa.** Sao lưu khóa riêng biệt với cơ sở dữ liệu** .
 
-### Những dữ liệu KHÔNG được mã hóa
+### NOT được mã hóa là gì
 
-Vì lý do hiệu năng, các dữ liệu sau được lưu dưới dạng văn bản thuần túy:
+Vì lý do hiệu suất, những thông tin sau được lưu trữ trong bản rõ:
 
 - Tên hiển thị của nhà cung cấp
-- Định nghĩa mô hình (vốn đã công khai)
+- Định nghĩa mô hình (đã công khai)
 - Quy tắc định tuyến
-- Bản ghi sử dụng (không chứa PII)
+- Hồ sơ sử dụng (không có PII)
 
 ---
 

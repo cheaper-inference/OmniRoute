@@ -122,48 +122,46 @@ curl -X POST http://localhost:20128/api/tunnels/cloudflared \
 
 ## 2. ngrok
 
-`src/lib/ngrokTunnel.ts` **`@ngrok/ngrok` SDK**ን ይጠቀማል (በሂደቱ ውስጥ የሚሰራ፣ የCLI ንዑስ-ሂደት የሌለው)። ቀድሞ የተገነቡ ባይነሪዎች የሌሏቸው ፕላትፎርሞች መተግበሪያውን በሚነሳበት ጊዜ እንዳያበላሹ፣ የኔቲቭ ሞጁሉ ለመጀመሪያ ጊዜ ሲጀመር ዘግይቶ ይመጣል።
+`src/lib/ngrokTunnel.ts` ይጠቀማል**`@ngrok/ngrok` SDK** (በሂደት ላይ፣ ምንም CLI ንዑስ ሂደት የለም)። ቤተኛ ሞጁሉ በመጀመሪያ ጅምር ላይ በስንፍና ነው የሚመጣው ስለዚህ ቀደም ብለው የተገነቡ ሁለትዮሽዎች የሌላቸው መድረኮች በሚነሳበት ጊዜ መተግበሪያውን እንዳያበላሹት ነው።
 
-### ቅድመ ሁኔታዎች
+### ቅድመ-ሁኔታዎች
 
-1. በ<https://ngrok.com> ይመዝገቡ።
-2. authtokenዎን ከngrok ዳሽቦርድ ይቅዱ።
-3. ከሚከተሉት በአንዱ ያቅርቡት፦
-   - `.env`: `NGROK_AUTHTOKEN=<token>`፣ ወይም
-   - ዳሽቦርድ፦ **Settings → Tunnels → ngrok**፣ ወይም
-   - የREST ይዘት (ለአንድ ጊዜ)፦ `{"action":"enable","authToken":"<token>"}`።
+1. <https://ngrok.com> ላይ ይመዝገቡ።
+2. ማረጋገጫዎን ከ ngrok ዳሽቦርድ ይቅዱ።
+3. በሁለቱም በኩል ያቅርቡ:
+   - `.env`: `NGROK_AUTHTOKEN=<token>`, ወይም
+   - ዳሽቦርድ፡** ቅንብሮች → Tunnels → ngrok** , ወይም
+   - REST አካል (አንድ-ምት) `{"action":"enable","authToken":"<token>"}`፣ ከዚህ ማሽን ወይም ከአካባቢው አውታረመረብ (loopback or private LAN፣ በጭራሽ በተገላቢጦሽ ፕሮክሲ በኩል) ተቀባይነት ያለው። የርቀት ዳሽቦርድ ዋሻውን ከአገልጋዩ `NGROK_AUTHTOKEN` ጋር ያስችላል።
 
-አንዳቸውም ካልተዋቀሩ፣ ሁኔታው `phase: "needs_auth"`ን ይመልሳል።
+ሁለቱም ካልተዋቀሩ፣ ሁኔታ `phase: "needs_auth"` ይመልሳል።
 
-### በREST በኩል ማንቃት / ማሰናከል
+### በ REST አንቃ/አቦዝን
 
 ```bash
-# ማንቃት (NGROK_AUTHTOKENን ከenv ይጠቀማል)
+# Enable (uses NGROK_AUTHTOKEN from env)
 curl -X POST http://localhost:20128/api/tunnels/ngrok \
   -H "Content-Type: application/json" \
   -H "Cookie: auth_token=..." \
   -d '{"action":"enable"}'
 
-# ኢንላይን token በመጠቀም ማንቃት
+# Enable with inline token (this machine or its LAN only; a remote caller gets 403)
 curl -X POST http://localhost:20128/api/tunnels/ngrok \
   -H "Content-Type: application/json" \
   -H "Cookie: auth_token=..." \
   -d '{"action":"enable","authToken":"2abc..."}'
 
-# ሁኔታ
+# Status
 curl http://localhost:20128/api/tunnels/ngrok \
   -H "Cookie: auth_token=..."
 
-# ማሰናከል
+# Disable
 curl -X POST http://localhost:20128/api/tunnels/ngrok \
   -H "Content-Type: application/json" \
   -H "Cookie: auth_token=..." \
   -d '{"action":"disable"}'
 ```
 
-ምላሹ የተመደበውን `publicUrl` ያካትታል (ለምሳሌ፣
-`https://abcd-1234.ngrok-free.app`)። ብጁ ዶሜይኖች፣ ክልሎች እና የፖሊሲ ደንቦች
-በngrok ዳሽቦርድ ውስጥ መዋቀር አለባቸው — OmniRoute ራሱ የአካባቢውን ዒላማ URL ወደSDKው ከማስተላለፍ ውጭ ሌላ ነገር አያደርግም።
+ምላሹ የተመደበውን `publicUrl` (ለምሳሌ `https://abcd-1234.ngrok-free.app`) ያካትታል። ብጁ ጎራዎች፣ ክልሎች እና የፖሊሲ ህጎች በ ngrok ዳሽቦርድ ውስጥ መዋቀር አለባቸው — OmniRoute ራሱ የአካባቢን ኢላማ URL ወደ SDK ብቻ ያስተላልፋል።
 
 ## 3. Tailscale Funnel
 
@@ -214,9 +212,9 @@ Funnel በአስተዳዳሪ ኮንሶሉ ውስጥ ካልነቃ፣ ምላሹ `f
 | --------------- | -------------------------- |
 | `TAILSCALE_BIN` | የ`tailscale` ባይነሪ ዱካን መተካት |
 
-## የመዳረሻ ነጥቦች ማጠቃለያ
+## የመጨረሻ ነጥብ ማጠቃለያ
 
-| መዳረሻ ነጥብ                              | ዘዴ     | የጥያቄ አካል                            | ማረጋገጫ  |
+| የመጨረሻ ነጥብ                             | ዘዴ     | አካል                                 | እውነት   |
 | ------------------------------------- | ------ | ----------------------------------- | ------ |
 | `/api/tunnels/cloudflared`            | `GET`  | —                                   | አስተዳደር |
 | `/api/tunnels/cloudflared`            | `POST` | `{action: "enable" \| "disable"}`   | አስተዳደር |
@@ -230,8 +228,9 @@ Funnel በአስተዳዳሪ ኮንሶሉ ውስጥ ካልነቃ፣ ምላሹ `f
 | `/api/tunnels/tailscale/enable`       | `POST` | `{sudoPassword?, hostname?, port?}` | አስተዳደር |
 | `/api/tunnels/tailscale/disable`      | `POST` | `{sudoPassword?}`                   | አስተዳደር |
 
-ማዕከላዊ `/api/settings/tunnels` መዳረሻ ነጥብ የለም — እያንዳንዱ backend
-ራሱን የቻለ ነው።
+ምንም ማእከላዊ `/api/settings/tunnels` የመጨረሻ ነጥብ የለም — እያንዳንዱ ጀርባ ራሱን የቻለ ነው።
+
+ngrok `POST` በሰውነት ውስጥ አንድ `authToken` ከ loopback ወይም ከግል LAN ብቻ ይቀበላል; የርቀት ደዋይ `403` ያገኛል እና መሿለኪያውን በአገልጋዩ `NGROK_AUTHTOKEN` ያስችለዋል።
 
 ## የOAuth callback ግምትዎች
 
@@ -271,37 +270,29 @@ dashboard የtunnel ሁኔታን በ**ቅንብሮች → Tunnels** ሥር ያ�
 ይጠይቁ። ከአንድ በላይ backendን በአንድ ጊዜ ማስኬድ ይፈቀዳል፤ OmniRoute
 እያንዳንዱን ለብቻው ይከታተላል።
 
-## መላ ፍለጋ
+## መላ መፈለግ
 
-### "cloudflared binary አልተገኘም"
+### "በደመና የተቃጠለ ሁለትዮሽ አልተገኘም"
 
-OmniRoute በመጀመሪያ አጠቃቀም ጊዜ በራስ-ሰር ለመጫን ይሞክራል። መጫኑ
-ከታገደ (የተገደበ network፣ የGitHub መዳረሻ ከሌለ)፣ `cloudflared`ን ከ
-<https://github.com/cloudflare/cloudflared/releases> በእጅ ያውርዱ እና
-`CLOUDFLARED_BIN=/path/to/cloudflared` ያቀናብሩ።
+OmniRoute በመጀመሪያ አጠቃቀም ላይ በራስ-ሰር ለመጫን ይሞክራል። መጫኑ ከታገደ (የተገደበ አውታረ መረብ፣ ምንም GitHub መዳረሻ የለም)፣ `cloudflared` እራስዎ ያውርዱ
+<https://github.com/cloudflare/cloudflared/releases> እና አዘጋጅ
+`CLOUDFLARED_BIN=/path/to/cloudflared`.
 
-### "ngrok፦ authtoken ያስፈልጋል"
+### "ngrok: ማረጋገጫ ያስፈልጋል"
 
-`phase: "needs_auth"` ምንም authtoken አልተገኘም ማለት ነው።
-`NGROK_AUTHTOKEN`ን በ`.env` ውስጥ ያቀናብሩ፣ በdashboard በኩል ያዋቅሩት፣
-ወይም `authToken`ን በenable POST body ውስጥ ያስተላልፉ።
+`phase: "needs_auth"` ማለት ምንም ማረጋገጫ አልተገኘም ማለት ነው። `NGROK_AUTHTOKEN` በ `.env` ያዋቅሩት፣ በዳሽቦርዱ በኩል ያዋቅሩት፣ ወይም ከዚህ ማሽን ወይም ከአካባቢው አውታረመረብ ሆነው፣ በሚነቃው POST አካል ውስጥ `authToken` ይለፉ።
 
-### "tailscale፦ funnel አልነቃም"
+### "tailscale: ፈንገስ አልነቃም"
 
-የenable ምላሹ `funnelNotEnabled: true`ን ሲያካትት፣ Funnel ለtailnetዎ
-ቦዝኗል። የተመለሰውን `enableUrl` (ወይም የadmin console feature ገጽ)
-ይክፈቱ እና Funnelን ያብሩ።
+የነቃ ምላሹ `funnelNotEnabled: true` ሲያካትት፣ Funnel ለእርስዎ tailnet ተሰናክሏል። የተመለሰውን `enableUrl` (ወይም የአስተዳዳሪ ኮንሶል ባህሪ ገጽ) ይክፈቱ እና Funnel ያብሩት።
 
-### የTunnel URL ለውጦች OAuthን ያበላሻሉ
+### Tunnel URL እረፍት OAuth ይለውጣል
 
-ngrokን ከተጠበቀ domain ጋር ወይም Tailscale Funnelን ይጠቀሙ (ሁለቱም
-በእያንዳንዱ node የተረጋጉ ናቸው)። Cloudflare Quick Tunnels በንድፋቸው
-ephemeral ስለሆኑ ረጅም ጊዜ ለሚቆዩ የOAuth callbackዎች አይመከሩም።
+ngrok ከተያዘው ጎራ ወይም Tailscale Funnel (ሁለቱም የተረጋጋ በኖድ) ይጠቀሙ። Cloudflare ፈጣን ዋሻዎች በንድፍ ጊዜ ያለፈባቸው ናቸው እና ለረጅም ጊዜ OAuth መልሶ ጥሪዎች አይመከርም።
 
-### በLinux/macOS ላይ ለTailscale ፈቃድ ተከልክሏል
+### ለ Linux/macOS ፍቃድ ተከልክሏል Tailscale
 
-`tailscaled` root ያስፈልገዋል። `sudoPassword`ን ለሚመለከተው POST መዳረሻ
-ነጥብ ያቅርቡ፣ ወይም daemonን እርስዎ ያስኪዱ (`sudo systemctl start tailscaled`)።
+`tailscaled` ሥር ያስፈልገዋል. `sudoPassword` ለሚመለከተው POST የመጨረሻ ነጥብ ያቅርቡ ወይም ዴሞንን እራስዎ ያሂዱ (`sudo systemctl start tailscaled`)።
 
 ## በተጨማሪ ይመልከቱ
 

@@ -127,9 +127,9 @@ Anvendt på: `system` blokke, alle `messages[].content`, og `tools[].description
 
 For tredjeparts Anthropic -relæer, der kun accepterer "rigtig Claude kode"-trafik:
 
-- `CLAUDE_CODE_COMPATIBLE_USER_AGENT = "claude-cli/2.1.280 (external, sdk-cli)"`
-- `CLAUDE_CODE_COMPATIBLE_STAINLESS_PACKAGE_VERSION = "0.112.1"`
-- `CLAUDE_CODE_COMPATIBLE_STAINLESS_RUNTIME_VERSION = "v26.3.0"`
+- `CLAUDE_CODE_COMPATIBLE_USER_AGENT = "claude-cli/2.1.347 (external, sdk-cli)"`
+- `CLAUDE_CODE_COMPATIBLE_STAINLESS_PACKAGE_VERSION = "0.128.0"`
+- `CLAUDE_CODE_COMPATIBLE_STAINLESS_RUNTIME_VERSION = "v26.12.1"`
 - `anthropic-beta = "claude-code-20250219,interleaved-thinking-2025-05-14,effort-2025-11-24"` som standard
 - Per-forbindelsen "Aktiver redact-thinking beta" tilføjer `redact-thinking-2026-02-12`, når en CC -kompatibel upstream specifikt kræver redigerede tankestrømme
 - Per-forbindelsen "Aktiver opsummeret visning af visning" gemmer `providerSpecificData.requestDefaults.summarizeThinking` og tilføjer `display: "summarized"` til CC Kompatible tankeanmodninger, der ikke allerede har indstillet en visningstilstand
@@ -166,7 +166,7 @@ Opstrøms håndhævelse er aktiveret**Google side** , ikke noget OmniRoute kan f
 
 **Anbefalet holdning:**
 
-1. Behold standard `ANTIGRAVITY_CREDITS=off` medmindre operatøren udtrykkeligt accepterer betalt kredit- og kontohåndhævelsesrisiko. `retry` sender den normale anmodning først og tilfører kreditter højst én gang efter en berettiget kvote 429; `always` indsætter kreditter på den første anmodning.
+1. Behold standard `ANTIGRAVITY_CREDITS=off` medmindre operatøren udtrykkeligt accepterer betalt kredit- og kontohåndhævelsesrisiko. `retry` sender den normale anmodning først og tilfører kreditter højst én gang efter en berettiget kvote på 429; `always` indsætter kreditter på den første anmodning.
 2. **Fordel belastningen på tværs af udbydere via Auto-Combo** (`model: "auto"` eller `kr/glm/etc` -combo) i stedet for at mætte en enkelt Antigravity konto.
 3. **Indstil RPM -grænser pr. forbindelse** i Antigravity udbyderens redigeringsside (Dashboard → Providers → Antigravity → connection → rate limit). 30–60 RPM er en forsvarlig øvre grænse for vedvarende brug.
 4. **Brug stabilt, operatørstyret upstream-netværk** og undgå at dele én konto på tværs af ikke-relaterede brugere eller arbejdsbelastninger.
@@ -201,6 +201,30 @@ Berøringspunkter:
 - `open-sse/executors/antigravity.ts` — læser `process.env.ANTIGRAVITY_CREDITS`
 - `src/lib/oauth/providers/antigravity.ts` — legitimation VVS
 - Original hændelsesrapport: Diskussion [#1183](https://github.com/cheaper-inference/OmniRoute/discussions/1183)
+
+### Valgfri Go TLS sidevogn til `cli` profilen
+
+`ANTIGRAVITY_GO_TLS_TRANSPORT_ENABLED` -funktionsflaget (standard `false`) sender de udgående HTTP anmodninger fra `cli` klientprofilen for `antigravity` og `agy` -udbyderne gennem en lille Go-hjælper, så TLS håndtrykket og HTTP/1.1 indramningen kommer fra Gos standardbibliotek, som de gør for Antigravity CLI selv. Andre kundeprofiler og andre udbydere bruger det aldrig. Det blev sendt i #21477 som en opt-in-transport (supportgennemgang: #22565), og det ændrer ikke ovenstående kontorisikobemærkninger.
+
+**Understøttede miljøer**
+
+- Hjælperen er en separat binær bygget fra `open-sse/native/antigravity-go-tls/` med Go 1.22 eller nyere, til byggeværtens platform, når det er Linux, macOS eller Windows på x64 eller arm64. `npm run build` bygger det, når `go` er på PATH, og kopierer det til det selvstændige bundt; uden Go logger bygningen `Antigravity Go TLS sidecar skipped` og fortsætter. I en kildekasse bygger `npm run build:native:antigravity-go-tls` den på plads.
+- Ved opstart søger OmniRoute efter `open-sse/native/antigravity-go-tls/build/antigravity-go-tls` (`antigravity-go-tls.exe` på Windows) under approden: projektroden sat i `next.config.mjs`, eller biblioteket for `server.js` i den selvstændige build.
+- Billeder bygget fra depotet `Dockerfile` indeholder ikke hjælperen, fordi byggefasen ikke har nogen Go-værktøjskæde. Der har flaget ingen effekt.
+
+**Kendte begrænsninger**
+
+- Hjælperen starter kun, når serveren starter, så det kræver en genstart at slå flaget til.
+- Hvis binæren mangler, ikke rapporterer klar inden for 5 sekunder eller afsluttes senere, bruger anmodninger standard `fetch` stien. OmniRoute genstarter ikke hjælperen, før serveren genstarter.
+- En anmodning bruger også standard `fetch` -stien, når den går gennem en relæ-proxy eller en proxy, hvis skema ikke er `http`, `https`, `socks5` eller `socks5h`, når dens krop er en stream eller `FormData`, eller når den har brug for en brugerdefineret dispatcher eller DNS pinning.
+- En anmodning falder tilbage til standard `fetch` -stien, når den aldrig nåede hjælperen, eller når hjælperen rapporterer en fejl, der viser, at intet blev sendt opstrøms: forbindelse afvist, vært ikke fundet, et afvist TLS certifikat, en ubrugelig proxy-indstilling eller anmodning om metadata, den ikke kan læse. En anmodning, som den opkaldende annullerede, en destination blokeret af den udgående vagt, og en omdirigering, som anmodningen ikke tillader, mislykkes i stedet. Efter enhver anden fejl, inklusive timeouts, forsøges kun `GET`, `HEAD` og `OPTIONS` anmodninger igen; enhver anden anmodning, såsom en chat `POST`, mislykkes i stedet for at blive sendt to gange.
+- Hjælperen lytter kun på `127.0.0.1`, på en port, som OS tildeler, og accepterer kun anmodninger, der bærer tokenet, OmniRoute sender til den ved opstart.
+
+Berøringspunkter:
+
+- `open-sse/utils/antigravityGoFetch.ts` — som anmoder bruge hjælperen, og fallback-reglerne
+- `open-sse/utils/antigravityGoTlsStartup.ts` — binært opslag og opstart
+- `scripts/build/build-antigravity-go-tls.mjs` — den valgfrie build
 
 ---
 
@@ -273,14 +297,16 @@ Alle MITM-endepunkter kræver administrationsgodkendelse (`requireCliToolsAuth`)
 
 | Variabel            | Misligholdelse                                |
 | ------------------- | --------------------------------------------- |
-| `CLAUDE_USER_AGENT` | `claude-cli/2.1.280 (external, cli)`          |
-| `CODEX_USER_AGENT`  | `codex-cli/0.155.0 (Windows 10.0.26200; x64)` |
-| `GITHUB_USER_AGENT` | `GitHubCopilotChat/0.54.0`                    |
-| `KIRO_USER_AGENT`   | `AWS-SDK-JS/3.0.0 kiro-ide/1.0.0`             |
+| `CLAUDE_USER_AGENT` | `claude-cli/2.1.347 (external, cli)`          |
+| `CODEX_USER_AGENT`  | `codex-cli/0.177.4 (Windows 10.0.26200; x64)` |
+| `GITHUB_USER_AGENT` | `GitHubCopilotChat/1.0.126`                   |
+| `KIRO_USER_AGENT`   | _(frakoblet; se note nedenfor)_               |
 | `QODER_USER_AGENT`  | `Qoder-Cli`                                   |
-| `CURSOR_USER_AGENT` | `Cursor/3.4`                                  |
+| `CURSOR_USER_AGENT` | `Cursor/3.34.23`                              |
 
 Forbruges af `open-sse/executors/base.ts::buildHeaders()` via dynamisk opslag.** Bump disse, når udbydere frigiver nye CLI versioner** — forældede UA -strenge begynder at blive afvist som forældede klienter.
+
+Kiro bygger sin identitet i `open-sse/shared/kiroIdentity.ts` (`KiroIDE-<version>-<machineId>`, machineId en hash af kontoidentifikatoren) og anvender kun `KIRO_USER_AGENT` i `open-sse/executors/kiro.ts`, når den navngiver en Kiro IDE version, der er nyere end pin-koden. For at følge en Kiro version-gulvbump skal du indstille `KIRO_IDE_VERSION` i stedet.
 
 ## Omskiftere for CLI-kompatibilitetstilstand (`.env.example` afsnit 13)
 

@@ -51,7 +51,7 @@ A fenti listákhoz hasonlóan ez is csak a hirdetést módosítja:
 
 ## Lean katalógus (`leanCatalog`)
 
-Egy harmadik opcionális logikai érték, alapértelmezés szerint `false` olyan ügyfelek számára, akik megfulladnak egy hosszú, szintetikus változatokkal (#9418, #13562) teli `/v1/models` listával. Egy kapcsoló érvényes, csak a nyilvános listára:
+Opt-in logikai érték, alapértelmezés szerint `false` olyan ügyfelek számára, akik megfulladnak egy hosszú, szintetikus változatokkal (#9418, #13562) teli `/v1/models` listával. Egy kapcsoló érvényes, csak a nyilvános listára:
 
 - `hideAutoCombos` — a beépített `auto/*` kombókat nem hirdetik;
 - `hideNoThinkVariants` — a `no-think/*` tükröket nem hirdetik;
@@ -61,3 +61,11 @@ Egy harmadik opcionális logikai érték, alapértelmezés szerint `false` olyan
 A saját kombóid a listán maradnak. Kapcsolja be** Beállítások → Útválasztás → Modellek API lista** , vagy `PATCH /api/settings {"leanCatalog": true}`-vel.
 
 Az ezen az oldalon található többi listához hasonlóan ez is csak a hirdetést változtatja meg: minden rejtett azonosító továbbra is továbbítódik, ha kifejezetten elküldik, és a műszerfali katalógus (`GET /api/models/catalog`) nincs szűkítve.
+
+## Szolgáltató modellnevekben (`catalogProviderInName`)
+
+Opt-in logikai érték, alapértelmezés szerint `false` olyan ügyfelek számára, amelyek csak egy modell `name` jelenítik meg, és így nem tudják megmondani, hogy egy sor melyik szolgáltatóhoz irányít (#20369, #4516). Ha `true`, akkor a nyilvános listában minden szolgáltatói sor `name` értéke ` · <Provider>`-re végződik, például `Claude Haiku 5.5 · OpenRouter`. Ehhez a címkéhez engedélyezni kell a `MODEL_CATALOG_INCLUDE_NAMES` jelzőt, amely az alapértelmezett. Ha ez a jelző le van tiltva, a lista eltávolítja `name` minden sorból, így az utótag akkor sem jelenik meg, ha `catalogProviderInName` igaz.
+
+Kapcsolja be** Beállítások → Útválasztás → Modellek API lista** , vagy `PATCH /api/settings {"catalogProviderInName": true}`-vel.
+
+A beállítás megváltoztatja a megjelenített neveket, miközben megőrzi IDs modellt, az útválasztást és a katalógusszűrőket. `leanCatalog` től függetlenül engedélyezhető.

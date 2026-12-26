@@ -100,6 +100,20 @@ Menjalankan query/URL yang sama hingga** 4 penyedia secara paralel** (H22):
 
 ## Katalog Penyedia
 
+### DeepSeek Cari dan Ambil
+
+Itu** pencarian DeepSeek** kartu milik di bawah** Penyedia Pencarian** di `/dashboard/providers`, dengan kemampuan Pencarian dan Ambil. Ia menggunakan alat DeepSeek mandiri APIs, terlepas dari model obrolan DeepSeek. Tambahkan kunci DeepSeek API ke `deepseek-search`, atau biarkan rute pencarian dan pengambilan menggunakan kembali koneksi obrolan `deepseek` yang aktif. Pembatasan koneksi kunci API masih berlaku untuk fallback tersebut.
+
+`POST /v1/search` hanya menggunakan DeepSeek Search ketika permintaan menyebutkan namanya. Permintaan tanpa `provider` tetap memilih di antara penyedia pencarian lainnya, bahkan ketika koneksi DeepSeek aktif.
+
+Gunakan `provider: "deepseek-search"` dengan `POST /v1/search` atau `POST /v1/web/fetch` (juga tersedia melalui alat web MCP yang ada). Pencarian juga menerima permintaan alias `deepseek`. Pencarian mendukung hasil web, 1–50 hasil, dan kueri 1–128 karakter Unicode termasuk filter. `domain_filter`, `language`, dan day/week/month/year `time_range` dipetakan ke operator kueri. Operator kueri yang ada dipertahankan. `provider_options` mendukung `need_content`, `ori_question`, dan `localization` berbasis IP; `content_options.full_page` juga mengaktifkan `need_content`.
+
+Negara, offset penomoran halaman, rentang per jam, dan `content_options.max_characters` ditolak, bukan diabaikan secara diam-diam. Ambil menerima HTTP(S) URLs tanpa kredensial tertanam, hanya mengembalikan Markdown, membatasi konten yang dikembalikan sebanyak 100.000 karakter, dan tidak mendukung kedalaman perayapan atau menunggu penyeleksi. Kedua titik akhir upstream telah diperbaiki dan pengalihan dinonaktifkan untuk melindungi kunci API.
+
+Setiap permintaan hulu yang tidak kosong akan dikenakan biaya** $0,00075** , tidak bergantung pada jumlah hasil. Hasil pencarian yang kosong dan kegagalan tidak memerlukan biaya; tanggapan pencarian yang di-cache tidak membuat panggilan upstream lainnya. Ini adalah harga API yang berdiri sendiri: penelusuran yang dijalankan model melalui alat sisi server DeepSeek tidak ditagih per permintaan (hanya token model yang dikenakan). Lihat [panduan resmi Pencarian & Ambil](https://api-docs.deepseek.com/guides/search/).
+
+### Tanggapan katalog
+
 `ProviderCatalog.tsx` memperlihatkan daftar penyedia lengkap dari `GET /api/search/providers` (diperluas di F4 untuk menyertakan penyedia pengambilan):
 
 | `kind` | `"search"` (24 penyedia) atau `"fetch"` (firecrawl, jina-reader, tavily-search, tinyfish, nimble-search, anysearch-search, parallel-search, keenable-search) |

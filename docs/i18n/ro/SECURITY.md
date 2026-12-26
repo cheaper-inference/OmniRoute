@@ -31,12 +31,12 @@ Dacă descoperiți o vulnerabilitate de securitate în OmniRoute, vă rugăm să
 
 ## Fereastra de asistență LTS (v3.9.x)
 
-După 3.8.59 următoarea versiune este** 3.9.0** , care deschide linia de suport pe termen lung pe ramura `stable/v3` (vezi [`ROADMAP.md`](ROADMAP.md) → „Faza 3 — v3.9.0 LTS”).
+După 3.8.59 următoarea versiune este** 3.9.0** , care deschide linia de suport pe termen lung pe ramura `stable/v3` (vezi [`ROADMAP.md`](../../../ROADMAP.md) → „Faza 3 — v3.9.0 LTS”).
 
 - **Ce primește `stable/v3` :** remedieri de erori, corecții de securitate și actualizări ale furnizorilor. Noile funcții merg pe canalul v4; linia LTS este pe primul loc pentru stabilitate. `npm install omniroute` (eticheta `latest` dist) rămâne pe v3 pe parcursul întregului ciclu v4.
-- **Durata ferestrei:** `stable/v3` primeste** remedieri de securitate și regresii critice timp de 12 luni după tăierea versiunii 3.9.0 sau până la 90 de zile după ce v4.0.0 este publicat ca `latest` — oricare dintre acestea este mai târziu** . Data de încheiere rezultată este înregistrată în notele de lansare 3.9.0 și în [`ROADMAP.md`](ROADMAP.md) când are loc tăierea.
+- **Durata ferestrei:** `stable/v3` primeste** remedieri de securitate și regresii critice timp de 12 luni după tăierea versiunii 3.9.0 sau până la 90 de zile după ce v4.0.0 este publicat ca `latest` — oricare dintre acestea este mai târziu** . Data de încheiere rezultată este înregistrată în notele de lansare 3.9.0 și în [`ROADMAP.md`](../../../ROADMAP.md) când are loc tăierea.
 - **Raportarea unei vulnerabilități în linia LTS :** același canal ca orice altă versiune — un [aviz de securitate GitHub](https://github.com/cheaper-inference/OmniRoute/security/advisories/new) privat, niciodată o problemă publică. Spuneți ce versiune ați testat (de exemplu `3.9.2`); remediază terenul pe `stable/v3` și sunt portate înainte la v4.
-- **Linia de bază de securitate la tăierea LTS :** starea scanerului măsurat, paza rutei și dovezile acreditărilor publice sunt înregistrate în [`docs/security/LTS_SECURITY_BASELINE.md`](docs/security/LTS_SECURITY_BASELINE.md).
+- **Linia de bază de securitate la tăierea LTS :** starea scanerului măsurat, paza rutei și dovezile acreditărilor publice sunt înregistrate în [`docs/security/LTS_SECURITY_BASELINE.md`](../../security/LTS_SECURITY_BASELINE.md).
 
 ---
 
@@ -240,7 +240,7 @@ documentate (MITM, importul Zed, Cloud Sync, supervizorul de servicii încorpora
 în fragmentele minificate `.next/server/*.js`. Scanerele euristice pentru lanțul de
 aprovizionare software compară frecvent aceste fragmente cu tiparele semnăturilor malware.
 
-Configurația scanerului pe care o utilizăm se află în [`socket.yml`](socket.yml), în
+Configurația scanerului pe care o utilizăm se află în [`socket.yml`](../../../socket.yml), în
 rădăcina depozitului (formatul v2 al aplicației GitHub Socket.dev — consultați
 <https://docs.socket.dev/docs/socket-yml>). Aceasta exclude explicit
 directoarele nelivrate (`tests/`, `_tasks/`, `_references/`, `_ideia/`,
