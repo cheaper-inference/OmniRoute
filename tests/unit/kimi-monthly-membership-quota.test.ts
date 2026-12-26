@@ -149,3 +149,24 @@ for (const invalid of [
     assert.equal(result.quotas?.code_5h.used, 20);
   });
 }
+
+test("membership ratios replace only the first matching count window", async () => {
+  const result = await usage({
+    limits: [
+      ...mixedPayload.limits,
+      {
+        ...mixedPayload.limits[0],
+        name: " Extra ",
+        detail: { limit: "200", used: "50", remaining: "150" },
+      },
+    ],
+    usages: { limit_5h: { used_ratio: 0.2 } },
+  });
+  const quotas = result.quotas;
+  assert.ok(quotas);
+  assert.deepEqual(Object.keys(quotas), ["code_5h", "code_5h_2"]);
+  assert.equal(quotas.code_5h.used, 20);
+  assert.equal(quotas.code_5h_2.used, 50);
+  assert.equal(quotas.code_5h_2.total, 200);
+  assert.equal(quotas.code_5h_2.displayName, "Code · Extra");
+});
