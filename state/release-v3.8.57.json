@@ -3,23 +3,23 @@
   "base": "release/v3.8.57",
   "paused": null,
   "inFlight": {
-    "batchId": "b71",
+    "batchId": "b72",
     "kind": "batch",
-    "candidateRef": "omni-queue/release-v3.8.57/b71-fac64691973d",
-    "candidateSha": "fac64691973db51d391e667753942a66537161a3",
-    "baseSha": "25862ffc44ae88f534e58a16b1d8e902e8a0cfa8",
-    "treeSha": "8d23b2dfbd8ee262411170d80aa98d2091637358",
+    "candidateRef": "omni-queue/release-v3.8.57/b72-f754dab4c416",
+    "candidateSha": "f754dab4c416e2af0087ae184ebec73cec85ecf3",
+    "baseSha": "fac64691973db51d391e667753942a66537161a3",
+    "treeSha": "b98a1588a2cc727c067364e9a09fb774b97a98c3",
     "prs": [
       {
-        "n": 24242,
-        "head": "b170b478ec202007bbcf92c8495199f13581e64c",
-        "title": "chore(check): translate the dead-code and CodeQL gates into English",
-        "author": "drdixit",
-        "labeledAt": "2026-12-26T20:31:39Z"
+        "n": 24248,
+        "head": "6529f10bb545f939e849ba702161e2ae91a7f849",
+        "title": "ci: raise Integration Tests and Lint job timeouts to 20 min",
+        "author": "diegosouzapw",
+        "labeledAt": "2026-12-26T20:36:35Z"
       }
     ],
-    "stage": "landing",
-    "startedAt": "2026-12-26T20:35:38.938Z",
+    "stage": "testing",
+    "startedAt": "2026-12-26T21:11:04.750Z",
     "attempts": 0,
     "bisect": null,
     "stackBase": "8445a09aef6eb94525c2ed7e56d070495967e971",
@@ -30,11 +30,24 @@
         "title": "fix(cli): keep custom models in bounded Codex Desktop catalogs",
         "author": "fabioKoruja00",
         "labeledAt": "2026-12-26T20:06:36Z"
+      },
+      {
+        "n": 24242,
+        "head": "b170b478ec202007bbcf92c8495199f13581e64c",
+        "title": "chore(check): translate the dead-code and CodeQL gates into English",
+        "author": "drdixit",
+        "labeledAt": "2026-12-26T20:31:39Z"
       }
-    ],
-    "landAttempts": 1
+    ]
   },
   "baseChecks": [
+    {
+      "baseSha": "fac64691973db51d391e667753942a66537161a3",
+      "ref": "omni-queue/release-v3.8.57/b71-fac64691973d",
+      "status": "green",
+      "startedAt": "2026-12-26T20:35:38.938Z",
+      "signatures": []
+    },
     {
       "baseSha": "25862ffc44ae88f534e58a16b1d8e902e8a0cfa8",
       "ref": "omni-queue/release-v3.8.57/b70-25862ffc44ae",
@@ -97,68 +110,21 @@
       "status": "green",
       "startedAt": "2026-12-26T15:12:12.688Z",
       "signatures": []
-    },
-    {
-      "baseSha": "3f859122ba4e8e40ada4c0993b5c02e71d983a83",
-      "ref": "omni-queue/release-v3.8.57/b57-3f859122ba4e",
-      "status": "green",
-      "startedAt": "2026-12-26T14:58:11.056Z",
-      "signatures": []
     }
   ],
   "shadow": {
     "processed": {}
   },
   "counters": {
-    "batchSeq": 72,
-    "ciRuns": 74,
-    "landedPrs": 204,
-    "landedBatches": 60,
+    "batchSeq": 73,
+    "ciRuns": 75,
+    "landedPrs": 205,
+    "landedBatches": 61,
     "redBatches": 12,
     "bisections": 1,
     "culprits": 3
   },
   "history": [
-    {
-      "at": "2026-12-25T01:52:24.290Z",
-      "type": "landed",
-      "batchId": "b21",
-      "prs": [
-        24058,
-        24060,
-        24061,
-        24062,
-        24063
-      ],
-      "sha": "3a1a0cce24a4becb0f37fc69d6cbbdad78f4937a",
-      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/51704830395"
-    },
-    {
-      "at": "2026-12-25T02:00:56.277Z",
-      "type": "batch-started",
-      "batchId": "b22",
-      "prs": [
-        24078
-      ],
-      "sha": "e46bd2c57b82f51453ffe31d9a48d13c32a608d1",
-      "detail": "1 PR(s) on 3a1a0cce24a4; window 9",
-      "labeledAt": {
-        "24078": "2026-12-25T01:59:03Z"
-      },
-      "kind": "root",
-      "window": 9,
-      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/51705747693"
-    },
-    {
-      "at": "2026-12-25T02:30:14.735Z",
-      "type": "checks-green",
-      "batchId": "b22",
-      "prs": [
-        24078
-      ],
-      "sha": "e46bd2c57b82f51453ffe31d9a48d13c32a608d1",
-      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/51709648086"
-    },
     {
       "at": "2026-12-25T02:30:33.390Z",
       "type": "land-blessed",
@@ -3348,26 +3314,63 @@
       ],
       "sha": "fac64691973db51d391e667753942a66537161a3",
       "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/52009374885"
+    },
+    {
+      "at": "2026-12-26T21:12:59.405Z",
+      "type": "land-blessed",
+      "batchId": "b71",
+      "prs": [
+        24242
+      ],
+      "sha": "fac64691973db51d391e667753942a66537161a3",
+      "detail": "omni-queue/land success on 1 commit(s)",
+      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/52009374885"
+    },
+    {
+      "at": "2026-12-26T21:13:02.908Z",
+      "type": "landed",
+      "batchId": "b71",
+      "prs": [
+        24242
+      ],
+      "sha": "fac64691973db51d391e667753942a66537161a3",
+      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/52009374885"
+    },
+    {
+      "at": "2026-12-26T21:13:49.603Z",
+      "type": "batch-started",
+      "batchId": "b73",
+      "prs": [
+        23993
+      ],
+      "sha": "95d38e65a7bfc93b332e06b19b7df79afa14304c",
+      "detail": "1 PR(s) on f754dab4c416; window 11; stacked on b72, compared with 8445a09aef6e",
+      "labeledAt": {
+        "23993": "2026-12-26T21:11:01Z"
+      },
+      "kind": "root",
+      "window": 11,
+      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/52009374885"
     }
   ],
-  "updatedAt": "2026-12-26T21:12:57.209Z",
+  "updatedAt": "2026-12-26T21:13:50.890Z",
   "batchWindow": 11,
-  "lastFullReadAt": "2026-12-26T21:10:29.722Z",
+  "lastFullReadAt": "2026-12-26T21:13:09.173Z",
   "stack": [
     {
-      "batchId": "b72",
-      "candidateRef": "omni-queue/release-v3.8.57/b72-f754dab4c416",
-      "candidateSha": "f754dab4c416e2af0087ae184ebec73cec85ecf3",
-      "baseSha": "fac64691973db51d391e667753942a66537161a3",
+      "batchId": "b73",
+      "candidateRef": "omni-queue/release-v3.8.57/b73-95d38e65a7bf",
+      "candidateSha": "95d38e65a7bfc93b332e06b19b7df79afa14304c",
+      "baseSha": "f754dab4c416e2af0087ae184ebec73cec85ecf3",
       "compareSha": "8445a09aef6eb94525c2ed7e56d070495967e971",
-      "treeSha": "b98a1588a2cc727c067364e9a09fb774b97a98c3",
+      "treeSha": "f3fdf4a7146d2e7678e8bea613cc151f74ca07ce",
       "prs": [
         {
-          "n": 24248,
-          "head": "6529f10bb545f939e849ba702161e2ae91a7f849",
-          "title": "ci: raise Integration Tests and Lint job timeouts to 20 min",
-          "author": "diegosouzapw",
-          "labeledAt": "2026-12-26T20:36:35Z"
+          "n": 23993,
+          "head": "db278e78bb707d1c86fb5bb3563f095bb7ce8a89",
+          "title": "fix(images): native Agnes Image 2.5 reference edits and safe quota fallback",
+          "author": "MehranMazhar",
+          "labeledAt": "2026-12-26T21:11:01Z"
         }
       ],
       "chainPrs": [
@@ -3384,14 +3387,17 @@
           "title": "chore(check): translate the dead-code and CodeQL gates into English",
           "author": "drdixit",
           "labeledAt": "2026-12-26T20:31:39Z"
+        },
+        {
+          "n": 24248,
+          "head": "6529f10bb545f939e849ba702161e2ae91a7f849",
+          "title": "ci: raise Integration Tests and Lint job timeouts to 20 min",
+          "author": "diegosouzapw",
+          "labeledAt": "2026-12-26T20:36:35Z"
         }
       ],
-      "startedAt": "2026-12-26T21:11:04.750Z",
+      "startedAt": "2026-12-26T21:13:44.717Z",
       "status": "testing"
     }
-  ],
-  "landingsWithoutVerdict": {
-    "count": 1,
-    "since": "2026-12-26T21:12:57.209Z"
-  }
+  ]
 }
