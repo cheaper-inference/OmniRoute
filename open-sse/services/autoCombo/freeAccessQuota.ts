@@ -326,13 +326,17 @@ function refresh(account: FreeAccessKey): Promise<void> {
 /**
  * Reads the quota of these accounts, a few at a time, until `enough` says so, every read ended
  * or the time is up. A read still running by then ends on its own and serves a later request.
- * An expired token is renewed first; the background reads below never do that.
+ * An expired token is renewed first; the background reads below never do that. An account whose
+ * reading arrives in the meantime, by one of those or for another request, is not read again.
  */
 export function readFreeAccessStates(
   accounts: readonly FreeAccessKey[],
   enough: () => boolean,
   timeoutMs: number
 ): Promise<void> {
+  const startedAt = Date.now();
+  const arrived = ({ provider, connectionId }: FreeAccessKey) =>
+    (cache.get(cacheKey(provider, connectionId))?.fetchedAtMs ?? 0) >= startedAt;
   return new Promise((resolve) => {
     const queue = [...accounts];
     const stop = () => {
@@ -346,7 +350,7 @@ export function readFreeAccessStates(
         const account = queue.shift();
         if (!account) return;
         await renewExpiredToken(account);
-        await refresh(account);
+        if (!arrived(account)) await refresh(account);
       }
       stop();
     };

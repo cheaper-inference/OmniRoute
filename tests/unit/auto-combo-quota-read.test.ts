@@ -137,6 +137,19 @@ test("two routes waiting for the same account share its reading", async () => {
   assert.deepEqual(reads, ["groq-a"]);
 });
 
+test("a reading that arrives in the meantime is not asked for again", async () => {
+  const connectionId = await addGroq("groq-a");
+  serveQuota(() => quotaLeft(80));
+  const done = freeAccess.readFreeAccessStates(
+    [{ provider: "groq", connectionId }],
+    () => false,
+    60_000
+  );
+  storeReading(connectionId, 0);
+  await done;
+  assert.deepEqual(reads, []);
+});
+
 test("the fifth unread account is found", async () => {
   for (const name of ["a", "b", "c", "d", "e"]) await addGroq(`groq-${name}`);
   serveQuota((account) => quotaLeft(account === "groq-e" ? 80 : 0));

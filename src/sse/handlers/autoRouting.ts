@@ -265,6 +265,9 @@ async function buildAutoRoute(
 ): Promise<VirtualAutoCombo> {
   const { createVirtualAutoCombo: createVirtual } =
     await import("@omniroute/open-sse/services/autoCombo/virtualFactory.ts");
+  // Loaded first: nothing may run between listing the unread accounts and reading them.
+  const { readFreeAccessStates } =
+    await import("@omniroute/open-sse/services/autoCombo/freeAccessQuota.ts");
   const build = async () => {
     const route = await createVirtual(
       state.variant,
@@ -290,8 +293,6 @@ async function buildAutoRoute(
   let route = await build();
   let reason = whyEmpty(route);
   if (reason?.unreadQuota.length) {
-    const { readFreeAccessStates } =
-      await import("@omniroute/open-sse/services/autoCombo/freeAccessQuota.ts");
     await readFreeAccessStates(reason.unreadQuota, reason.hasQuota, QUOTA_READ_WAIT_MS);
     route = await rebuild();
     reason = whyEmpty(route);
