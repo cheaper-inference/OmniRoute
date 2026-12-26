@@ -1768,7 +1768,9 @@ export class BaseExecutor {
           method: "POST",
           headers: finalHeaders,
           body: bodyString,
-          ...(nonReplayableRequest ? { [PROXY_FETCH_NO_REPLAY]: true } : {}),
+          ...(nonReplayableRequest || getRegistryEntry(this.provider)?.billsPerRequest
+            ? { [PROXY_FETCH_NO_REPLAY]: true }
+            : {}),
         };
 
         // OpenRouter `:free`-variant local window (#6842): record every dispatch

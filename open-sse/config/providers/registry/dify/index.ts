@@ -12,5 +12,6 @@ export const difyProvider: RegistryEntry = {
   baseUrl: "https://api.dify.ai",
   authType: "apikey",
   authHeader: "bearer",
+  billsPerRequest: true,
   models: [{ id: "auto", name: "Auto" }],
 };

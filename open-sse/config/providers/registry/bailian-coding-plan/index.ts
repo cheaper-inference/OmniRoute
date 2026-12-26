@@ -70,5 +70,6 @@ export const bailian_coding_planProvider: RegistryEntry = {
   authType: "apikey",
   authHeader: "x-api-key",
   headers: getAnthropicCompatHeaders(),
+  billsPerRequest: true,
   models: BAILIAN_CODING_PLAN_MODELS,
 };

@@ -8,5 +8,6 @@ export const getNadirProvider = buildOpenAiCompatibleRegistryEntry({
   baseUrl: `${API_ROOT}/chat/completions`,
   modelsUrl: `${API_ROOT}/models`,
   passthroughModels: true,
+  billsPerRequest: true,
   models: [],
 });
