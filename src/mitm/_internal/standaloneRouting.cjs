@@ -44,26 +44,56 @@ function resolveForwardTargetForAgent({
   return fallbackResolver(routerBaseUrl, body);
 }
 
+// The agent's saved row, null when there is none, or undefined when the database could not be opened
+// or read.
+function readAliasRow(getSqliteDb, aliasKey) {
+  try {
+    const db = getSqliteDb();
+    if (!db) return undefined;
+    const row = db
+      .prepare("SELECT value FROM key_value WHERE namespace = 'mitmAlias' AND key = ?")
+      .get(aliasKey);
+    return row || null;
+  } catch {
+    return undefined;
+  }
+}
+
+// The agent's mappings from the database, or null when it has none there. While the database cannot
+// be read (a restore is replacing it, for example), these are the mappings of the last good read:
+// `lastMappings` keeps them for each agent. A row that is gone means the user deleted the mappings.
+function readSavedMappings(aliasKey, { getSqliteDb, aliasConfigShim, lastMappings }) {
+  const row = readAliasRow(getSqliteDb, aliasKey);
+
+  if (row === undefined) {
+    const last = lastMappings?.get(aliasKey);
+    if (!last) return null;
+    if (!last.reported) {
+      last.reported = true;
+      console.warn("[MITM] Could not read the saved model mappings. Using the last ones read.");
+    }
+    return last.mappings;
+  }
+
+  lastMappings?.delete(aliasKey);
+  if (!row) return null;
+  try {
+    const mappings = aliasConfigShim.normalizeAliasMappings(JSON.parse(row.value));
+    lastMappings?.set(aliasKey, { mappings, reported: false });
+    return mappings;
+  } catch {
+    return null; // Malformed value: fall through to the JSON fallback.
+  }
+}
+
 function resolveMappedOverride(model, agentId, deps) {
   if (!model) return null;
 
   const config = getAgentRouteConfig(agentId);
-  const { fs, dbFile, getSqliteDb, aliasConfigShim } = deps;
+  const { fs, dbFile, aliasConfigShim } = deps;
 
-  try {
-    const db = getSqliteDb();
-    if (db) {
-      const row = db
-        .prepare("SELECT value FROM key_value WHERE namespace = 'mitmAlias' AND key = ?")
-        .get(config.aliasKey);
-      if (row) {
-        const mappings = aliasConfigShim.normalizeAliasMappings(JSON.parse(row.value));
-        return mappings[model] || mappings["*"] || null;
-      }
-    }
-  } catch {
-    // Fall through to JSON fallback.
-  }
+  const saved = readSavedMappings(config.aliasKey, deps);
+  if (saved) return saved[model] || saved["*"] || null;
 
   try {
     if (fs.existsSync(dbFile)) {

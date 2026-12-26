@@ -392,17 +392,21 @@ function extractModel(body, url) {
 
 /**
  * Open the OmniRoute database to read MITM aliases.
- * Falls back to null if better-sqlite3 is unavailable.
+ * Null when it cannot be opened now, or when better-sqlite3 is not available in this process.
  */
 function openSqliteDb() {
   try {
     const Database = require("better-sqlite3");
     if (fs.existsSync(SQLITE_FILE)) return new Database(SQLITE_FILE, { readonly: true });
   } catch {
-    // better-sqlite3 not available in this process
+    // The caller uses the last mappings it read, when there are any.
   }
   return null;
 }
+
+// Agent alias key -> the mappings of the last good read, for the moments when the database cannot
+// be opened. It stays empty in a process without better-sqlite3.
+const lastMappings = new Map();
 
 /**
  * Resolve the stored alias override for a source model: `{ model?, reasoningEffort? }`.
@@ -421,6 +425,7 @@ function getMappedOverride(model, agentId = "antigravity") {
       dbFile: DB_FILE,
       getSqliteDb: () => (db = openSqliteDb()),
       aliasConfigShim,
+      lastMappings,
     });
   } finally {
     db?.close();
