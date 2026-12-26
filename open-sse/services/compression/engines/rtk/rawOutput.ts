@@ -201,6 +201,15 @@ function commandFromSlug(fileName: string): string {
   return slug.replace(/_+/g, " ").trim();
 }
 
+function readBucketEntries(dir: string): string[] {
+  try {
+    return fs.statSync(dir).isDirectory() ? fs.readdirSync(dir) : [];
+  } catch {
+    // A bucket can disappear between listing the parent and reading it.
+    return [];
+  }
+}
+
 /**
  * Collect every `.log` path in the store (legacy flat + buckets). The flat store is
  * guarded so a pathological legacy directory cannot freeze the loop; bucket dirs are
@@ -214,10 +223,14 @@ function collectRawOutputLogFiles(dir: string): Array<{ name: string; fullPath: 
   } catch {
     return logs;
   }
-  if (entries.length <= LEGACY_FLAT_SCAN_GUARD) {
-    for (const entry of entries) {
-      if (entry.endsWith(".log")) logs.push({ name: entry, fullPath: path.join(dir, entry) });
+  function appendLogs(parent: string, names: string[]) {
+    for (const name of names) {
+      if (name.endsWith(".log")) logs.push({ name, fullPath: path.join(parent, name) });
     }
+  }
+
+  if (entries.length <= LEGACY_FLAT_SCAN_GUARD) {
+    appendLogs(dir, entries);
   } else {
     console.warn(
       `[rtk-raw-output] legacy flat store has ${entries.length} entries; skipping sample scan this run`
@@ -226,22 +239,7 @@ function collectRawOutputLogFiles(dir: string): Array<{ name: string; fullPath: 
   for (const entry of entries) {
     if (entry.length !== RAW_OUTPUT_BUCKET_LEN) continue;
     const subPath = path.join(dir, entry);
-    let isDir = false;
-    try {
-      isDir = fs.statSync(subPath).isDirectory();
-    } catch {
-      continue;
-    }
-    if (!isDir) continue;
-    let subEntries: string[];
-    try {
-      subEntries = fs.readdirSync(subPath);
-    } catch {
-      continue;
-    }
-    for (const name of subEntries) {
-      if (name.endsWith(".log")) logs.push({ name, fullPath: path.join(subPath, name) });
-    }
+    appendLogs(subPath, readBucketEntries(subPath));
   }
   return logs;
 }

@@ -57,6 +57,17 @@ const samples = makeSamples();
 // ---------------------------------------------------------------------------
 
 describe("discoverRepeatedNoise", () => {
+  it("counts normalized lines once per sample and orders ties by pattern", () => {
+    const hits = discoverRepeatedNoise([
+      { command: "build", output: "done 10\r\ndone 20\r\nsolo\nsolo\n  alpha  " },
+      { command: "build", output: "alpha\ndone 30" },
+    ]);
+    assert.deepEqual(hits, [
+      { pattern: "^alpha", hits: 2 },
+      { pattern: "^done [\\S]+", hits: 2 },
+    ]);
+  });
+
   it("surfaces the deprecated-warning template as a high-hit candidate", () => {
     const hits = discoverRepeatedNoise(samples);
     // The normalised form of 'npm WARN deprecated <pkg>@<ver>: Use a newer version'
