@@ -3,44 +3,79 @@
   "base": "release/v3.8.57",
   "paused": null,
   "inFlight": {
-    "batchId": "b42",
+    "batchId": "b43",
     "kind": "batch",
-    "candidateRef": "omni-queue/release-v3.8.57/b42-8ff77c781312",
-    "candidateSha": "8ff77c781312fa18d97eb6a57ee3556794bc0f92",
-    "baseSha": "b3068827e7fc7e7b93b2b93f4ecf45c7f012f045",
-    "treeSha": "f5685242dd2cdad79de2c3bb48ab9ef676aa9c58",
+    "candidateRef": "omni-queue/release-v3.8.57/b43-b65452e6bc36",
+    "candidateSha": "b65452e6bc36099de301ea2d5c7f3f174e430f08",
+    "baseSha": "8ff77c781312fa18d97eb6a57ee3556794bc0f92",
+    "treeSha": "10874db1824a764591927a070afa471dcdb33bba",
     "prs": [
       {
-        "n": 24170,
-        "head": "b49ee7ca3d22b548b0a57450d938979dfec1b151",
-        "title": "docs(digitalocean): explain untagged snapshots and list the token permissions",
-        "author": "diegosouzapw",
-        "labeledAt": "2026-12-26T03:36:54Z"
+        "n": 23456,
+        "head": "e01fd443f4c6a834288b52c04218bd0cbd46cea0",
+        "title": "refactor(sse): simplify Tavily credit limit selection",
+        "author": "JxnLexn",
+        "labeledAt": "2026-12-26T03:43:17Z"
       },
       {
-        "n": 23475,
-        "head": "01d2d0d06f38e43d5f159c2f471570d4e598aab1",
-        "title": "refactor(sse): simplify provider wildcard metadata parsing",
+        "n": 23463,
+        "head": "ab85af429b1c627c491c794ab5a4012c8d3b8206",
+        "title": "refactor(sse): iterate Notion error records in precedence order",
         "author": "JxnLexn",
-        "labeledAt": "2026-12-26T03:42:43Z"
+        "labeledAt": "2026-12-26T03:43:27Z"
       },
       {
-        "n": 23441,
-        "head": "2180957fe616d9fc6579bb97be64c568a254cf15",
-        "title": "refactor(sse): isolate the bounded inline math delimiter scan",
+        "n": 23470,
+        "head": "14b11a00c6e9c75e6f70e6244772e3066870996b",
+        "title": "refactor(api): reuse JSON validation for eval suite writes",
         "author": "JxnLexn",
-        "labeledAt": "2026-12-26T03:42:54Z"
+        "labeledAt": "2026-12-26T03:43:39Z"
       },
       {
-        "n": 23395,
-        "head": "c7b44602791f133873dc9d2732fe1d32d4383e8b",
-        "title": "refactor(sse): simplify Kiro catalog expansion and token limits",
+        "n": 23417,
+        "head": "47f7a2ee733b947375d04168110b7101e4091032",
+        "title": "refactor(api): share inspector list and export filter validation",
         "author": "JxnLexn",
-        "labeledAt": "2026-12-26T03:43:06Z"
+        "labeledAt": "2026-12-26T03:43:51Z"
+      },
+      {
+        "n": 23495,
+        "head": "c7ea09cfeefd5201b15de56e7c6b64062ed3136d",
+        "title": "refactor(dashboard): reuse the active context filter banner",
+        "author": "JxnLexn",
+        "labeledAt": "2026-12-26T03:44:03Z"
+      },
+      {
+        "n": 23396,
+        "head": "382f1f5d08d9da204aae7617d6e805bebe4ac478",
+        "title": "refactor(dashboard): decouple Playground pricing from unused re-exports",
+        "author": "JxnLexn",
+        "labeledAt": "2026-12-26T03:44:15Z"
+      },
+      {
+        "n": 23410,
+        "head": "0bb17b9106805e785083269ebd937ecda232947d",
+        "title": "refactor: remove unused stats event debounce timers",
+        "author": "JxnLexn",
+        "labeledAt": "2026-12-26T03:44:26Z"
+      },
+      {
+        "n": 23790,
+        "head": "cf24efe22b125ce6b30c7b664381812773f984b8",
+        "title": "combo: keep a conversation on the account that served it",
+        "author": "HouMinXi",
+        "labeledAt": "2026-12-26T03:45:09Z"
+      },
+      {
+        "n": 20366,
+        "head": "65b63071f43215b9a288d7e04f10dbda8993862e",
+        "title": "feat(plugin): hide routing entries when routers is false",
+        "author": "maxmad64bis",
+        "labeledAt": "2026-12-26T03:52:30Z"
       }
     ],
-    "stage": "landing",
-    "startedAt": "2026-12-26T03:44:14.941Z",
+    "stage": "testing",
+    "startedAt": "2026-12-26T03:56:56.431Z",
     "attempts": 0,
     "bisect": null,
     "stackBase": "8420ff4fa6d12549b0130eaefdab09636f84bd29",
@@ -282,11 +317,45 @@
         "title": "feat(mcp): annotate core MCP tools so clients can tell read-only lookups apart",
         "author": "gaurav0107",
         "labeledAt": "2026-12-26T03:23:07Z"
+      },
+      {
+        "n": 24170,
+        "head": "b49ee7ca3d22b548b0a57450d938979dfec1b151",
+        "title": "docs(digitalocean): explain untagged snapshots and list the token permissions",
+        "author": "diegosouzapw",
+        "labeledAt": "2026-12-26T03:36:54Z"
+      },
+      {
+        "n": 23475,
+        "head": "01d2d0d06f38e43d5f159c2f471570d4e598aab1",
+        "title": "refactor(sse): simplify provider wildcard metadata parsing",
+        "author": "JxnLexn",
+        "labeledAt": "2026-12-26T03:42:43Z"
+      },
+      {
+        "n": 23441,
+        "head": "2180957fe616d9fc6579bb97be64c568a254cf15",
+        "title": "refactor(sse): isolate the bounded inline math delimiter scan",
+        "author": "JxnLexn",
+        "labeledAt": "2026-12-26T03:42:54Z"
+      },
+      {
+        "n": 23395,
+        "head": "c7b44602791f133873dc9d2732fe1d32d4383e8b",
+        "title": "refactor(sse): simplify Kiro catalog expansion and token limits",
+        "author": "JxnLexn",
+        "labeledAt": "2026-12-26T03:43:06Z"
       }
-    ],
-    "landAttempts": 1
+    ]
   },
   "baseChecks": [
+    {
+      "baseSha": "8ff77c781312fa18d97eb6a57ee3556794bc0f92",
+      "ref": "omni-queue/release-v3.8.57/b42-8ff77c781312",
+      "status": "green",
+      "startedAt": "2026-12-26T03:44:14.941Z",
+      "signatures": []
+    },
     {
       "baseSha": "b3068827e7fc7e7b93b2b93f4ecf45c7f012f045",
       "ref": "omni-queue/release-v3.8.57/b41-b3068827e7fc",
@@ -349,23 +418,16 @@
       "status": "green",
       "startedAt": "2026-12-25T23:13:40.179Z",
       "signatures": []
-    },
-    {
-      "baseSha": "fdec01a4ef7359b35e23afbedc01001de36ec3e7",
-      "ref": "omni-queue/release-v3.8.57/b26-fdec01a4ef73",
-      "status": "green",
-      "startedAt": "2026-12-25T22:45:10.715Z",
-      "signatures": []
     }
   ],
   "shadow": {
     "processed": {}
   },
   "counters": {
-    "batchSeq": 43,
-    "ciRuns": 43,
-    "landedPrs": 144,
-    "landedBatches": 35,
+    "batchSeq": 44,
+    "ciRuns": 44,
+    "landedPrs": 148,
+    "landedBatches": 36,
     "redBatches": 4,
     "bisections": 1,
     "culprits": 1
@@ -3090,82 +3152,69 @@
       ],
       "sha": "8ff77c781312fa18d97eb6a57ee3556794bc0f92",
       "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/51895054101"
+    },
+    {
+      "at": "2026-12-26T04:13:06.255Z",
+      "type": "land-blessed",
+      "batchId": "b42",
+      "prs": [
+        24170,
+        23475,
+        23441,
+        23395
+      ],
+      "sha": "8ff77c781312fa18d97eb6a57ee3556794bc0f92",
+      "detail": "omni-queue/land success on 1 commit(s)",
+      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/51895054101"
+    },
+    {
+      "at": "2026-12-26T04:13:09.535Z",
+      "type": "landed",
+      "batchId": "b42",
+      "prs": [
+        24170,
+        23475,
+        23441,
+        23395
+      ],
+      "sha": "8ff77c781312fa18d97eb6a57ee3556794bc0f92",
+      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/51895054101"
+    },
+    {
+      "at": "2026-12-26T04:14:12.201Z",
+      "type": "batch-started",
+      "batchId": "b44",
+      "prs": [
+        24152
+      ],
+      "sha": "20df5e293353784c6ec0a5df2e9783bbd7ff7ba4",
+      "detail": "1 PR(s) on b65452e6bc36; window 12; stacked on b43, compared with 8420ff4fa6d1",
+      "labeledAt": {
+        "24152": "2026-12-26T04:00:54Z"
+      },
+      "kind": "root",
+      "window": 12,
+      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/51895054101"
     }
   ],
-  "updatedAt": "2026-12-26T04:13:04.402Z",
+  "updatedAt": "2026-12-26T04:14:13.643Z",
   "batchWindow": 12,
-  "lastFullReadAt": "2026-12-26T03:56:12.449Z",
+  "lastFullReadAt": "2026-12-26T04:13:21.775Z",
   "stack": [
     {
-      "batchId": "b43",
-      "candidateRef": "omni-queue/release-v3.8.57/b43-b65452e6bc36",
-      "candidateSha": "b65452e6bc36099de301ea2d5c7f3f174e430f08",
-      "baseSha": "8ff77c781312fa18d97eb6a57ee3556794bc0f92",
+      "batchId": "b44",
+      "candidateRef": "omni-queue/release-v3.8.57/b44-20df5e293353",
+      "candidateSha": "20df5e293353784c6ec0a5df2e9783bbd7ff7ba4",
+      "baseSha": "b65452e6bc36099de301ea2d5c7f3f174e430f08",
       "compareSha": "8420ff4fa6d12549b0130eaefdab09636f84bd29",
-      "treeSha": "10874db1824a764591927a070afa471dcdb33bba",
+      "treeSha": "a3d2da01d25d1c517fe22087818a5d9e88f62e1d",
       "prs": [
         {
-          "n": 23456,
-          "head": "e01fd443f4c6a834288b52c04218bd0cbd46cea0",
-          "title": "refactor(sse): simplify Tavily credit limit selection",
-          "author": "JxnLexn",
-          "labeledAt": "2026-12-26T03:43:17Z"
-        },
-        {
-          "n": 23463,
-          "head": "ab85af429b1c627c491c794ab5a4012c8d3b8206",
-          "title": "refactor(sse): iterate Notion error records in precedence order",
-          "author": "JxnLexn",
-          "labeledAt": "2026-12-26T03:43:27Z"
-        },
-        {
-          "n": 23470,
-          "head": "14b11a00c6e9c75e6f70e6244772e3066870996b",
-          "title": "refactor(api): reuse JSON validation for eval suite writes",
-          "author": "JxnLexn",
-          "labeledAt": "2026-12-26T03:43:39Z"
-        },
-        {
-          "n": 23417,
-          "head": "47f7a2ee733b947375d04168110b7101e4091032",
-          "title": "refactor(api): share inspector list and export filter validation",
-          "author": "JxnLexn",
-          "labeledAt": "2026-12-26T03:43:51Z"
-        },
-        {
-          "n": 23495,
-          "head": "c7ea09cfeefd5201b15de56e7c6b64062ed3136d",
-          "title": "refactor(dashboard): reuse the active context filter banner",
-          "author": "JxnLexn",
-          "labeledAt": "2026-12-26T03:44:03Z"
-        },
-        {
-          "n": 23396,
-          "head": "382f1f5d08d9da204aae7617d6e805bebe4ac478",
-          "title": "refactor(dashboard): decouple Playground pricing from unused re-exports",
-          "author": "JxnLexn",
-          "labeledAt": "2026-12-26T03:44:15Z"
-        },
-        {
-          "n": 23410,
-          "head": "0bb17b9106805e785083269ebd937ecda232947d",
-          "title": "refactor: remove unused stats event debounce timers",
-          "author": "JxnLexn",
-          "labeledAt": "2026-12-26T03:44:26Z"
-        },
-        {
-          "n": 23790,
-          "head": "cf24efe22b125ce6b30c7b664381812773f984b8",
-          "title": "combo: keep a conversation on the account that served it",
-          "author": "HouMinXi",
-          "labeledAt": "2026-12-26T03:45:09Z"
-        },
-        {
-          "n": 20366,
-          "head": "65b63071f43215b9a288d7e04f10dbda8993862e",
-          "title": "feat(plugin): hide routing entries when routers is false",
-          "author": "maxmad64bis",
-          "labeledAt": "2026-12-26T03:52:30Z"
+          "n": 24152,
+          "head": "b92f94e9251ff9406e7456a97e3652b2ca003728",
+          "title": "docs(i18n): fix section links, the module count and leftover English in the README copies",
+          "author": "diegosouzapw",
+          "labeledAt": "2026-12-26T04:00:54Z"
         }
       ],
       "chainPrs": [
@@ -3434,14 +3483,73 @@
           "title": "refactor(sse): simplify Kiro catalog expansion and token limits",
           "author": "JxnLexn",
           "labeledAt": "2026-12-26T03:43:06Z"
+        },
+        {
+          "n": 23456,
+          "head": "e01fd443f4c6a834288b52c04218bd0cbd46cea0",
+          "title": "refactor(sse): simplify Tavily credit limit selection",
+          "author": "JxnLexn",
+          "labeledAt": "2026-12-26T03:43:17Z"
+        },
+        {
+          "n": 23463,
+          "head": "ab85af429b1c627c491c794ab5a4012c8d3b8206",
+          "title": "refactor(sse): iterate Notion error records in precedence order",
+          "author": "JxnLexn",
+          "labeledAt": "2026-12-26T03:43:27Z"
+        },
+        {
+          "n": 23470,
+          "head": "14b11a00c6e9c75e6f70e6244772e3066870996b",
+          "title": "refactor(api): reuse JSON validation for eval suite writes",
+          "author": "JxnLexn",
+          "labeledAt": "2026-12-26T03:43:39Z"
+        },
+        {
+          "n": 23417,
+          "head": "47f7a2ee733b947375d04168110b7101e4091032",
+          "title": "refactor(api): share inspector list and export filter validation",
+          "author": "JxnLexn",
+          "labeledAt": "2026-12-26T03:43:51Z"
+        },
+        {
+          "n": 23495,
+          "head": "c7ea09cfeefd5201b15de56e7c6b64062ed3136d",
+          "title": "refactor(dashboard): reuse the active context filter banner",
+          "author": "JxnLexn",
+          "labeledAt": "2026-12-26T03:44:03Z"
+        },
+        {
+          "n": 23396,
+          "head": "382f1f5d08d9da204aae7617d6e805bebe4ac478",
+          "title": "refactor(dashboard): decouple Playground pricing from unused re-exports",
+          "author": "JxnLexn",
+          "labeledAt": "2026-12-26T03:44:15Z"
+        },
+        {
+          "n": 23410,
+          "head": "0bb17b9106805e785083269ebd937ecda232947d",
+          "title": "refactor: remove unused stats event debounce timers",
+          "author": "JxnLexn",
+          "labeledAt": "2026-12-26T03:44:26Z"
+        },
+        {
+          "n": 23790,
+          "head": "cf24efe22b125ce6b30c7b664381812773f984b8",
+          "title": "combo: keep a conversation on the account that served it",
+          "author": "HouMinXi",
+          "labeledAt": "2026-12-26T03:45:09Z"
+        },
+        {
+          "n": 20366,
+          "head": "65b63071f43215b9a288d7e04f10dbda8993862e",
+          "title": "feat(plugin): hide routing entries when routers is false",
+          "author": "maxmad64bis",
+          "labeledAt": "2026-12-26T03:52:30Z"
         }
       ],
-      "startedAt": "2026-12-26T03:56:56.431Z",
+      "startedAt": "2026-12-26T04:14:07.675Z",
       "status": "testing"
     }
-  ],
-  "landingsWithoutVerdict": {
-    "count": 1,
-    "since": "2026-12-26T04:13:04.402Z"
-  }
+  ]
 }
