@@ -15,9 +15,8 @@
  * after the rollover (e.g. a retained tail larger than the window) is compacted like any other
  * request instead of being rejected or forwarded oversized.
  *
- * Like the CCR engine, the rollover only takes over when the caller advertises the
- * `omniroute_ccr_retrieve` tool: archived turns are only recoverable through that tool, so a
- * caller without it keeps the normal compression pipeline.
+ * Client-advertised tools stay client-owned. Authenticated OpenAI chat requests can
+ * instead use gateway retrieval only when the engine creates references.
  *
  * The engine is resolved through the compression engine registry, like every other engine.
  */
@@ -54,11 +53,13 @@ export function resolveContextRolloverActivation(input: {
   apiKeyCompressionEnabled: boolean;
   compressionHeader: string | null | undefined;
   body: Record<string, unknown> | null | undefined;
+  gatewayCapable?: boolean;
 }): boolean {
   if (!input.settings?.enabled || input.compressionExcluded || !input.apiKeyCompressionEnabled)
     return false;
   if (input.compressionHeader?.trim().toLowerCase() === "off") return false;
-  if (!input.body || !callerSupportsCcrRetrieve(input.body)) return false;
+  if (!input.body || (!input.gatewayCapable && !callerSupportsCcrRetrieve(input.body)))
+    return false;
   return isContextRolloverTarget(input.settings?.contextRollover, {
     provider: input.provider,
     model: input.model,
@@ -78,6 +79,8 @@ export interface ContextRolloverResult {
 export async function applyContextRollover(input: {
   body: Record<string, unknown>;
   config: ContextRolloverConfig;
+  /** Gateway probes leave ordinary turns on the normal compression path. */
+  requireArchive?: boolean;
   provider: string | null | undefined;
   model: string | null | undefined;
   principalId: string | undefined;
@@ -121,7 +124,7 @@ export async function applyContextRollover(input: {
 
   let currentPromptStats: CompressionStats | null = null;
   const pipeline = input.config.currentPromptPipeline ?? [];
-  if (pipeline.length > 0) {
+  if (pipeline.length > 0 && (!input.requireArchive || archiveStats)) {
     const adapter = adaptBodyForCompression(body);
     const current = await applyCurrentPromptPipeline(adapter.body, pipeline, {
       model: input.model ?? undefined,

@@ -25,6 +25,7 @@ const originalFetch = globalThis.fetch;
 const originalEnvContext = process.env[ENV_CONTEXT_LIMIT];
 let upstreamPayload: { messages?: Array<{ role?: string; content?: unknown }> } | null = null;
 
+let gatewayTest = false;
 test.before(async () => {
   core.resetDbInstance();
   globalThis.fetch = async (url: RequestInfo | URL, init: RequestInit = {}) => {
@@ -32,6 +33,76 @@ test.before(async () => {
       return new Response(null, { status: 204 });
     }
     upstreamPayload = init.body ? JSON.parse(String(init.body)) : null;
+    const hash = JSON.stringify(upstreamPayload).match(/retrieve hash=([0-9a-f]{24})/)?.[1];
+    const tool = {
+      id: "read_1",
+      type: "function",
+      function: { name: RETRIEVE_TOOL.function.name, arguments: JSON.stringify({ hash }) },
+    };
+    const needBlock =
+      gatewayTest && !!hash && !upstreamPayload?.messages?.some((m) => m.role === "tool");
+    if ((upstreamPayload as { stream?: boolean })?.stream) {
+      const chunks = needBlock
+        ? [
+            {
+              choices: [
+                {
+                  index: 0,
+                  delta: {
+                    role: "assistant",
+                    tool_calls: [
+                      { index: 0, ...tool, function: { name: "omniroute_ccr_", arguments: "" } },
+                    ],
+                  },
+                  finish_reason: null,
+                },
+              ],
+            },
+            {
+              choices: [
+                {
+                  index: 0,
+                  delta: {
+                    tool_calls: [
+                      {
+                        index: 0,
+                        function: { name: "retrieve", arguments: tool.function.arguments },
+                      },
+                    ],
+                  },
+                  finish_reason: "tool_calls",
+                },
+              ],
+            },
+          ]
+        : [
+            {
+              choices: [
+                { index: 0, delta: { role: "assistant", content: "ok" }, finish_reason: null },
+              ],
+            },
+            {
+              choices: [{ index: 0, delta: {}, finish_reason: "stop" }],
+              usage: { prompt_tokens: 100, completion_tokens: 1, total_tokens: 101 },
+            },
+          ];
+      return new Response(
+        chunks
+          .map(
+            (c) =>
+              "data: " +
+              JSON.stringify({
+                id: "chatcmpl-test",
+                object: "chat.completion.chunk",
+                model: TEST_MODEL,
+                ...c,
+              }) +
+              "\n\n"
+          )
+          .join("") + "data: [DONE]\n\n",
+        { status: 200, headers: { "content-type": "text/event-stream" } }
+      );
+    }
     return new Response(
       JSON.stringify({
         id: "chatcmpl-rollover",
@@ -39,7 +110,13 @@ test.before(async () => {
         created: Date.now(),
         model: TEST_MODEL,
         choices: [
-          { index: 0, message: { role: "assistant", content: "ok" }, finish_reason: "stop" },
+          needBlock
+            ? {
+                index: 0,
+                message: { role: "assistant", content: null, tool_calls: [tool] },
+                finish_reason: "tool_calls",
+              }
+            : { index: 0, message: { role: "assistant", content: "ok" }, finish_reason: "stop" },
         ],
         usage: { prompt_tokens: 100, completion_tokens: 1, total_tokens: 101 },
       }),
@@ -70,24 +147,31 @@ function buildHistory(turns: number) {
   return messages;
 }
 
-// Archived turns are only recoverable through omniroute_ccr_retrieve, so the rollover only
-// takes over for callers that advertise it (the OmniRoute MCP tool).
+// A client-provided tool keeps ownership of retrieval.
 const RETRIEVE_TOOL = { type: "function", function: { name: "omniroute_ccr_retrieve" } };
 
 function run(
   messages: Array<{ role: string; content: string }>,
   {
     keyEngines,
+    authenticated = false,
+    stream = false,
     withRetrieveTool = true,
     compressionHeader,
-  }: { keyEngines?: string[]; withRetrieveTool?: boolean; compressionHeader?: string } = {}
+  }: {
+    authenticated?: boolean;
+    stream?: boolean;
+    keyEngines?: string[];
+    withRetrieveTool?: boolean;
+    compressionHeader?: string;
+  } = {}
 ) {
   const headers = new Headers({ accept: "application/json" });
   if (compressionHeader !== undefined) headers.set("x-omniroute-compression", compressionHeader);
   const body = {
     model: TEST_MODEL,
     messages,
-    stream: false,
+    stream,
     ...(withRetrieveTool ? { tools: [RETRIEVE_TOOL] } : {}),
   };
   return handleChatCore({
@@ -102,6 +186,7 @@ function run(
       body,
       headers,
     },
+    ...(authenticated ? { apiKeyInfo: { id: "gateway-test" } } : {}),
     ...(keyEngines ? { apiKeyInfo: { id: "policy-test", compressionEngines: keyEngines } } : {}),
     userAgent: "unit-test",
     isCombo: false,
@@ -187,7 +272,7 @@ test("an excluded model keeps the normal pipeline (no CCR archive markers)", asy
   assert.doesNotMatch(upstreamText(), /\[CCR context rollover\]/);
 });
 
-test("a caller without the CCR retrieve tool keeps the normal pipeline", async () => {
+test("an anonymous caller without a retrieve tool keeps the normal pipeline", async () => {
   process.env[ENV_CONTEXT_LIMIT] = "10000";
   await updateCompressionSettings({
     enabled: true,
@@ -284,4 +369,157 @@ test("explicit API-key plans override rollover before archive storage", async ()
     assert.doesNotMatch(upstreamText(), /CCR retrieve hash=/);
     assert.equal(getCcrStoreStats("policy-test").entries, 0);
   }
+});
+
+for (const stream of [false, true]) {
+  test("gateway retrieves archived history without client tools, stream=" + stream, async () => {
+    process.env[ENV_CONTEXT_LIMIT] = "10000";
+    await updateCompressionSettings({
+      enabled: true,
+      defaultMode: "off",
+      contextRollover: { ...DEFAULT_CONTEXT_ROLLOVER_CONFIG, enabled: true },
+    });
+    gatewayTest = true;
+    try {
+      const messages = buildHistory(15);
+      const result = await run(messages, { stream, authenticated: true, withRetrieveTool: false });
+      assert.equal(result.success, true, String((result as { error?: string }).error));
+      const answer = await result.response.text();
+      assert.ok(answer.includes("ok"), answer.slice(0, 180));
+      assert.doesNotMatch(answer, /omniroute_ccr_retrieve|retrieve hash=|read_1/);
+      const wire = upstreamPayload as unknown as {
+        tools?: Array<{ function: { name: string } }>;
+        messages: Array<{ role: string; content: string }>;
+      };
+      assert.equal(
+        wire.tools?.filter((t) => t.function.name === "omniroute_ccr_retrieve").length,
+        1
+      );
+      assert.equal(
+        wire.messages.filter((m) => m.content?.startsWith("[CCR context rollover]")).length,
+        1
+      );
+      assert.ok(
+        wire.messages.some((m) => m.role === "tool" && m.content.includes(messages[0].content))
+      );
+    } finally {
+      gatewayTest = false;
+    }
+  });
+}
+
+test("private retrieval only reads hashes minted for this request and owner", async () => {
+  const { attachRetrieval, runRetrieval, eligibleChat } =
+    await import("../../open-sse/handlers/chatCore/gatewayRetrieval.ts");
+  const { tryStoreBlock } =
+    await import("../../open-sse/services/compression/engines/ccr/index.ts");
+  const stored = tryStoreBlock("private archive text", "owner-x", {
+    source: "compression",
+    contentType: "text/plain; purpose=append-preserving-history-section",
+  });
+  if (!stored.stored) throw Error("fixture failed");
+  const marker = { role: "assistant", content: "[CCR retrieve hash=" + stored.hash + " chars=20]" };
+  const body = { messages: [marker] };
+  assert.equal(eligibleChat(body, null), false);
+  assert.equal(eligibleChat({ ...body, tool_choice: "none" }, "owner-x"), false);
+  assert.equal(
+    attachRetrieval(body, body, "owner-x", 10000, () => 5),
+    null
+  );
+  for (const [owner, hash] of [
+    ["owner-y", stored.hash],
+    ["owner-x", "b".repeat(24)],
+  ]) {
+    const ctx = attachRetrieval({ messages: [] }, body, owner, 10000, () => 5)!;
+    let sends = 0;
+    const r = await runRetrieval(ctx.body, ctx.state, async (next) => {
+      if (++sends === 2) assert.doesNotMatch(JSON.stringify(next), /private archive text/);
+      return {
+        response: Response.json({
+          choices: [
+            {
+              message:
+                sends === 1
+                  ? {
+                      role: "assistant",
+                      tool_calls: [
+                        {
+                          id: "call",
+                          type: "function",
+                          function: {
+                            name: "omniroute_ccr_retrieve",
+                            arguments: JSON.stringify({ hash }),
+                          },
+                        },
+                      ],
+                    }
+                  : { role: "assistant", content: "done" },
+            },
+          ],
+          usage: { prompt_tokens: 300, completion_tokens: 2, total_tokens: 302 },
+        }),
+      };
+    });
+    assert.equal(ctx.state.delivered, 0);
+    assert.equal((await r.response.json()).usage.total_tokens, 604);
+  }
+});
+
+test("gateway tools appear only when a request actually rolls over", async () => {
+  process.env[ENV_CONTEXT_LIMIT] = "30000";
+  await updateCompressionSettings({
+    enabled: true,
+    defaultMode: "off",
+    contextRollover: { ...DEFAULT_CONTEXT_ROLLOVER_CONFIG, enabled: true, triggerPercent: 10 },
+  });
+  for (const [n, settings] of [
+    [1, {}],
+    [15, { keyEngines: [] }],
+    [15, { compressionHeader: "off" }],
+  ] as const) {
+    assert.ok(
+      (await run(buildHistory(n), { authenticated: true, withRetrieveTool: false, ...settings }))
+        .success
+    );
+    assert.doesNotMatch(
+      JSON.stringify(upstreamPayload),
+      /omniroute_ccr_retrieve|CCR context rollover|CCR retrieve hash=/
+    );
+  }
+});
+
+test("gateway passes unrelated tools through and bounds repeated lookups", async () => {
+  const { attachRetrieval, runRetrieval } =
+    await import("../../open-sse/handlers/chatCore/gatewayRetrieval.ts");
+  const hash = "a".repeat(24);
+  const request = {
+    messages: [{ role: "assistant", content: "[CCR retrieve hash=" + hash + " chars=20]" }],
+  };
+  const ctx = attachRetrieval({ messages: [] }, request, "bounded", 10000, () => 1)!;
+  const reply = (name: string) => ({
+    response: Response.json({
+      choices: [
+        {
+          message: {
+            role: "assistant",
+            tool_calls: [
+              {
+                type: "function",
+                id: "id",
+                function: { name, arguments: JSON.stringify({ hash }) },
+              },
+            ],
+          },
+        },
+      ],
+    }),
+  });
+  const external = await runRetrieval(ctx.body, ctx.state, async () => reply("get_weather"));
+  assert.match(await external.response.text(), /get_weather/);
+  assert.equal(ctx.state.attempts, 0);
+  await assert.rejects(
+    runRetrieval(ctx.body, ctx.state, async () => reply("omniroute_ccr_retrieve")),
+    /limit reached/
+  );
+  assert.equal(ctx.state.attempts, 3);
 });
