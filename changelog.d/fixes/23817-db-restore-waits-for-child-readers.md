@@ -1,0 +1,1 @@
+- **fix(db):** restoring or importing a database now also waits, for up to 60 seconds, for a running log export and for the snapshot that backup cleanup takes. On Windows, either one could make the restore fail (#23817)

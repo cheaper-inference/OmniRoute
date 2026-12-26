@@ -13,6 +13,9 @@ const { runReadQueryInWorker } = await import("../../src/lib/db/readQueryOffThre
 const { trackDbFileUser, waitForDbFileUsers } = await import("../../src/lib/db/dbFileUsers.ts");
 const { backupDbFileAwaited, listDbBackups, restoreDbBackup } =
   await import("../../src/lib/db/backup.ts");
+const { runVacuumSnapshotInChild } = await import("../../src/lib/db/cleanup/backupPrune.ts");
+const { runExportChild, __setLogExportChildOptionsForTest } =
+  await import("../../src/lib/logExport/childRunner.ts");
 
 const longRead = () => {
   let finish = () => {};
@@ -83,6 +86,50 @@ test("a restore waits for the database health check", async () => {
   await core.swapDbFileForRestore(async () => void order.push("swap"));
   await health;
   assert.deepEqual(order, ["health check", "swap"]);
+});
+
+test("a restore waits for the snapshot that backup cleanup takes", async () => {
+  core.getDbInstance();
+  const order: string[] = [];
+  const snapshot = runVacuumSnapshotInChild({
+    sqliteFile: core.SQLITE_FILE!,
+    tempPath: path.join(TEST_DATA_DIR, "cleanup-snapshot.sqlite"),
+  }).then((created) => order.push(`snapshot ${created}`));
+  await core.swapDbFileForRestore(async () => void order.push("swap"));
+  await snapshot;
+  assert.deepEqual(order, ["snapshot true", "swap"]);
+});
+
+test("a restore waits for a log export", async () => {
+  core
+    .getDbInstance()
+    .prepare("INSERT INTO call_logs (id, timestamp, model, status) VALUES ('row', '', 'm', 200)")
+    .run();
+  __setLogExportChildOptionsForTest({
+    modulePath: path.join(import.meta.dirname, "fixtures/logExportTestDestination.ts"),
+  });
+  const order: string[] = [];
+  try {
+    const exported = runExportChild(
+      {
+        kind: "start",
+        destination: { id: "fixture", type: "child-test-sink", name: "fixture" },
+        config: { secret: "", output: path.join(TEST_DATA_DIR, "export.jsonl"), mode: "discard" },
+        batchSize: 1,
+        maxRowsPerRun: 1,
+        includeBodies: false,
+        maxBodyBytes: 0,
+        cursorRowId: 0,
+      },
+      (_cursor, count) => void order.push(`batch of ${count}`),
+      []
+    ).then(() => order.push("export"));
+    await core.swapDbFileForRestore(async () => void order.push("swap"));
+    await exported;
+  } finally {
+    __setLogExportChildOptionsForTest(null);
+  }
+  assert.deepEqual(order, ["batch of 1", "export", "swap"]);
 });
 
 test("the safety copy holds what was written while a restore waited for a read", async () => {

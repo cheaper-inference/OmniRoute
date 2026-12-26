@@ -21,6 +21,7 @@ import {
   resolveDbBackupRetention,
 } from "../backupRetention";
 import { DB_BACKUPS_DIR, DATA_DIR, getDbInstance } from "../core";
+import { trackDbFileUser } from "../dbFileUsers";
 import type { VacuumSnapshotJob, VacuumSnapshotWorkerResult } from "./vacuumSnapshotWorker";
 
 export function resolveVacuumSnapshotWorker(): { workerFile: string; execArgv: string[] } {
@@ -90,7 +91,7 @@ export async function runVacuumSnapshotWithHashInChild(
   const resolved = options.workerFile
     ? { workerFile: options.workerFile, execArgv: options.execArgv ?? [] }
     : resolveVacuumSnapshotWorker();
-  return new Promise((resolve, reject) => {
+  const run = new Promise<VacuumSnapshotWorkerResult>((resolve, reject) => {
     const child = fork(resolved.workerFile, [], {
       execArgv: resolved.execArgv,
       stdio: ["ignore", "ignore", "ignore", "ipc"],
@@ -105,6 +106,7 @@ export async function runVacuumSnapshotWithHashInChild(
       if (error) failAndKill("Vacuum snapshot worker communication failed");
     });
   });
+  return trackDbFileUser(run);
 }
 
 export async function runVacuumSnapshotInChild(

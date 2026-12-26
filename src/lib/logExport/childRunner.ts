@@ -4,6 +4,7 @@ import { fileURLToPath } from "node:url";
 import { spawn, type ChildProcess } from "node:child_process";
 import type { Readable } from "node:stream";
 import { DATA_DIR } from "../db/core";
+import { trackDbFileUser } from "../db/dbFileUsers";
 import { safeExportError } from "./safeExportError";
 import { EXPORT_PROXY_TLS_ENV } from "./childEnvironment";
 import type { ExportChildStart, ExportChildReply } from "./childProtocol";
@@ -292,7 +293,7 @@ export function runExportChild(
     state.heapExhausted ||= /Reached heap limit|JavaScript heap out of memory/i.test(text);
     stderrTail = text.slice(-128);
   });
-  return new Promise<void>((resolve, reject) => {
+  const run = new Promise<void>((resolve, reject) => {
     let killTimer: NodeJS.Timeout | undefined;
     const stop = (error?: unknown) => {
       if (state.finishing) return;
@@ -341,4 +342,5 @@ export function runExportChild(
       stop(err);
     }
   });
+  return trackDbFileUser(run);
 }

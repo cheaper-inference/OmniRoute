@@ -1,5 +1,6 @@
 /**
- * Connections to the database file other than the main one: read workers and the health check.
+ * Connections to the database file other than the main one: read workers, the health check, the
+ * snapshot that backup cleanup takes and the log export.
  * A restore waits for them, because Windows cannot replace a file that is still open (#23817).
  */
 declare global {
