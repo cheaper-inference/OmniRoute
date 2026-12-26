@@ -3,37 +3,37 @@
   "base": "release/v3.8.57",
   "paused": null,
   "inFlight": {
-    "batchId": "b46",
+    "batchId": "b47",
     "kind": "batch",
-    "candidateRef": "omni-queue/release-v3.8.57/b46-ab72be1bdaed",
-    "candidateSha": "ab72be1bdaedc360dc7e2deaa1deca2e59578ea9",
-    "baseSha": "d9dd9c0cdea823d5bd864864910f8cab4b78e51d",
-    "treeSha": "120ae45bc531271258fd0a5c143a47f9b3a0ad8b",
+    "candidateRef": "omni-queue/release-v3.8.57/b47-d4b0bcd4b8f2",
+    "candidateSha": "d4b0bcd4b8f2cb236bea754813a86f0a0dd7a356",
+    "baseSha": "ab72be1bdaedc360dc7e2deaa1deca2e59578ea9",
+    "treeSha": "1856098c04f2517e9c46b06ba9c15e700a25f349",
     "prs": [
       {
-        "n": 24177,
-        "head": "236a485b6e28893b206310b6d6dc0da4f4041702",
-        "title": "fix(api): refuse a translator send to a provider without a known address",
+        "n": 24111,
+        "head": "a623e14bbb6b5ddc1c8b0964d51d061790f7d26f",
+        "title": "fix(i18n): keep product names untranslated on the CLI tools page",
         "author": "diegosouzapw",
-        "labeledAt": "2026-12-26T04:53:40Z"
+        "labeledAt": "2026-12-26T05:01:03Z"
       },
       {
-        "n": 24175,
-        "head": "d69d84d832e5d3f2f9e818e048ef5d0e68366041",
-        "title": "docs: match the roadmap table and pull request templates to the v4-feature rule",
+        "n": 24109,
+        "head": "c6904c2833a1e67683ae09f3141ce8896ffeeb57",
+        "title": "fix(dashboard): keep old spend out of the Costs forecast",
         "author": "diegosouzapw",
-        "labeledAt": "2026-12-26T04:53:48Z"
+        "labeledAt": "2026-12-26T05:02:33Z"
       },
       {
-        "n": 24178,
-        "head": "0d355031924220db09d5a88dd5473a5f0e99f933",
-        "title": "fix(embeddings): use the provider dispatch of chat for every embeddings request",
+        "n": 24119,
+        "head": "c94cf8a3f72c72f4094fe239ad9917f21199cfc6",
+        "title": "fix(dashboard): save the cooldown waits set in Settings > Resilience",
         "author": "diegosouzapw",
-        "labeledAt": "2026-12-26T04:57:18Z"
+        "labeledAt": "2026-12-26T05:07:38Z"
       }
     ],
-    "stage": "landing",
-    "startedAt": "2026-12-26T04:58:43.090Z",
+    "stage": "testing",
+    "startedAt": "2026-12-26T05:14:21.569Z",
     "attempts": 0,
     "bisect": null,
     "stackBase": "20df5e293353784c6ec0a5df2e9783bbd7ff7ba4",
@@ -58,11 +58,38 @@
         "title": "fix(auto-combo): answer 503 with the reason when nobody can serve an auto route",
         "author": "diegosouzapw",
         "labeledAt": "2026-12-26T04:42:28Z"
+      },
+      {
+        "n": 24177,
+        "head": "236a485b6e28893b206310b6d6dc0da4f4041702",
+        "title": "fix(api): refuse a translator send to a provider without a known address",
+        "author": "diegosouzapw",
+        "labeledAt": "2026-12-26T04:53:40Z"
+      },
+      {
+        "n": 24175,
+        "head": "d69d84d832e5d3f2f9e818e048ef5d0e68366041",
+        "title": "docs: match the roadmap table and pull request templates to the v4-feature rule",
+        "author": "diegosouzapw",
+        "labeledAt": "2026-12-26T04:53:48Z"
+      },
+      {
+        "n": 24178,
+        "head": "0d355031924220db09d5a88dd5473a5f0e99f933",
+        "title": "fix(embeddings): use the provider dispatch of chat for every embeddings request",
+        "author": "diegosouzapw",
+        "labeledAt": "2026-12-26T04:57:18Z"
       }
-    ],
-    "landAttempts": 1
+    ]
   },
   "baseChecks": [
+    {
+      "baseSha": "ab72be1bdaedc360dc7e2deaa1deca2e59578ea9",
+      "ref": "omni-queue/release-v3.8.57/b46-ab72be1bdaed",
+      "status": "green",
+      "startedAt": "2026-12-26T04:58:43.090Z",
+      "signatures": []
+    },
     {
       "baseSha": "d9dd9c0cdea823d5bd864864910f8cab4b78e51d",
       "ref": "omni-queue/release-v3.8.57/b45-d9dd9c0cdea8",
@@ -125,23 +152,16 @@
       "status": "green",
       "startedAt": "2026-12-26T02:29:26.592Z",
       "signatures": []
-    },
-    {
-      "baseSha": "8420ff4fa6d12549b0130eaefdab09636f84bd29",
-      "ref": "omni-queue/release-v3.8.57/b36-8420ff4fa6d1",
-      "status": "green",
-      "startedAt": "2026-12-26T01:59:23.976Z",
-      "signatures": []
     }
   ],
   "shadow": {
     "processed": {}
   },
   "counters": {
-    "batchSeq": 47,
-    "ciRuns": 47,
-    "landedPrs": 161,
-    "landedBatches": 39,
+    "batchSeq": 48,
+    "ciRuns": 48,
+    "landedPrs": 164,
+    "landedBatches": 40,
     "redBatches": 4,
     "bisections": 1,
     "culprits": 1
@@ -3104,40 +3124,67 @@
       ],
       "sha": "ab72be1bdaedc360dc7e2deaa1deca2e59578ea9",
       "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/51902806939"
+    },
+    {
+      "at": "2026-12-26T05:27:03.330Z",
+      "type": "land-blessed",
+      "batchId": "b46",
+      "prs": [
+        24177,
+        24175,
+        24178
+      ],
+      "sha": "ab72be1bdaedc360dc7e2deaa1deca2e59578ea9",
+      "detail": "omni-queue/land success on 1 commit(s)",
+      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/51902806939"
+    },
+    {
+      "at": "2026-12-26T05:27:06.882Z",
+      "type": "landed",
+      "batchId": "b46",
+      "prs": [
+        24177,
+        24175,
+        24178
+      ],
+      "sha": "ab72be1bdaedc360dc7e2deaa1deca2e59578ea9",
+      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/51902806939"
+    },
+    {
+      "at": "2026-12-26T05:28:05.483Z",
+      "type": "batch-started",
+      "batchId": "b48",
+      "prs": [
+        24179
+      ],
+      "sha": "8ca84ced792c1d3dc9db83f3957c465ca79af084",
+      "detail": "1 PR(s) on d4b0bcd4b8f2; window 12; stacked on b47, compared with 20df5e293353",
+      "labeledAt": {
+        "24179": "2026-12-26T05:24:11Z"
+      },
+      "kind": "root",
+      "window": 12,
+      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/51902806939"
     }
   ],
-  "updatedAt": "2026-12-26T05:27:01.221Z",
+  "updatedAt": "2026-12-26T05:28:06.887Z",
   "batchWindow": 12,
-  "lastFullReadAt": "2026-12-26T05:13:07.526Z",
+  "lastFullReadAt": "2026-12-26T05:27:17.689Z",
   "stack": [
     {
-      "batchId": "b47",
-      "candidateRef": "omni-queue/release-v3.8.57/b47-d4b0bcd4b8f2",
-      "candidateSha": "d4b0bcd4b8f2cb236bea754813a86f0a0dd7a356",
-      "baseSha": "ab72be1bdaedc360dc7e2deaa1deca2e59578ea9",
+      "batchId": "b48",
+      "candidateRef": "omni-queue/release-v3.8.57/b48-8ca84ced792c",
+      "candidateSha": "8ca84ced792c1d3dc9db83f3957c465ca79af084",
+      "baseSha": "d4b0bcd4b8f2cb236bea754813a86f0a0dd7a356",
       "compareSha": "20df5e293353784c6ec0a5df2e9783bbd7ff7ba4",
-      "treeSha": "1856098c04f2517e9c46b06ba9c15e700a25f349",
+      "treeSha": "77cbbe126d69014bc8f95f39ec037c5b0c71a45e",
       "prs": [
         {
-          "n": 24111,
-          "head": "a623e14bbb6b5ddc1c8b0964d51d061790f7d26f",
-          "title": "fix(i18n): keep product names untranslated on the CLI tools page",
+          "n": 24179,
+          "head": "eac6072f969c63379eeec61fe46cac6d15fd4af5",
+          "title": "fix(proxy): honor a combo's proxy assignment when its proxy is unavailable",
           "author": "diegosouzapw",
-          "labeledAt": "2026-12-26T05:01:03Z"
-        },
-        {
-          "n": 24109,
-          "head": "c6904c2833a1e67683ae09f3141ce8896ffeeb57",
-          "title": "fix(dashboard): keep old spend out of the Costs forecast",
-          "author": "diegosouzapw",
-          "labeledAt": "2026-12-26T05:02:33Z"
-        },
-        {
-          "n": 24119,
-          "head": "c94cf8a3f72c72f4094fe239ad9917f21199cfc6",
-          "title": "fix(dashboard): save the cooldown waits set in Settings > Resilience",
-          "author": "diegosouzapw",
-          "labeledAt": "2026-12-26T05:07:38Z"
+          "labeledAt": "2026-12-26T05:24:11Z"
         }
       ],
       "chainPrs": [
@@ -3182,14 +3229,31 @@
           "title": "fix(embeddings): use the provider dispatch of chat for every embeddings request",
           "author": "diegosouzapw",
           "labeledAt": "2026-12-26T04:57:18Z"
+        },
+        {
+          "n": 24111,
+          "head": "a623e14bbb6b5ddc1c8b0964d51d061790f7d26f",
+          "title": "fix(i18n): keep product names untranslated on the CLI tools page",
+          "author": "diegosouzapw",
+          "labeledAt": "2026-12-26T05:01:03Z"
+        },
+        {
+          "n": 24109,
+          "head": "c6904c2833a1e67683ae09f3141ce8896ffeeb57",
+          "title": "fix(dashboard): keep old spend out of the Costs forecast",
+          "author": "diegosouzapw",
+          "labeledAt": "2026-12-26T05:02:33Z"
+        },
+        {
+          "n": 24119,
+          "head": "c94cf8a3f72c72f4094fe239ad9917f21199cfc6",
+          "title": "fix(dashboard): save the cooldown waits set in Settings > Resilience",
+          "author": "diegosouzapw",
+          "labeledAt": "2026-12-26T05:07:38Z"
         }
       ],
-      "startedAt": "2026-12-26T05:14:21.569Z",
+      "startedAt": "2026-12-26T05:28:00.315Z",
       "status": "testing"
     }
-  ],
-  "landingsWithoutVerdict": {
-    "count": 1,
-    "since": "2026-12-26T05:27:01.220Z"
-  }
+  ]
 }
