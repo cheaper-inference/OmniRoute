@@ -9,7 +9,7 @@
  */
 
 import { getDbInstance } from "./core";
-import { invalidateModelCatalogCache } from "./readCache";
+import { invalidateModelCatalogCache } from "./cacheInvalidation";
 
 // ---------------------------------------------------------------------------
 // Types
@@ -135,7 +135,7 @@ export function deleteGroup(id: string): boolean {
   // Protect the seed group.
   if (id === "group-demo") {
     throw new Error(
-      "Cannot delete the protected seed group 'group-demo'. Reassign its pools to another group first.",
+      "Cannot delete the protected seed group 'group-demo'. Reassign its pools to another group first."
     );
   }
 

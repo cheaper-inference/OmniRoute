@@ -6,7 +6,7 @@
  * the HTTP/console-fetch flow. Behavior is unchanged.
  */
 
-import { getAlibabaBillingMode } from "./alibabaFreeTier.ts";
+import { getAlibabaBillingMode } from "./alibabaFreeTierCore.ts";
 import {
   getAlibabaBuiltinFreeTierTextCapableModels,
   getAlibabaBuiltinNoFreeTierTextModels,

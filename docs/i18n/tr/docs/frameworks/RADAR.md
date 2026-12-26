@@ -103,6 +103,8 @@ v3 dosyası, `news.json` ile aynı kimlikleri ve etkinleştirme durumunu korumal
 
 ---
 
+<a id="data-sync-is-a-separate-opt-in--the-privacy-promise"></a>
+
 ## Veri senkronizasyonu AYRI bir isteğe bağlı özelliktir — gizlilik taahhüdü
 
 Senkronizasyon tercihi `radar_settings.opt_in` içinde saklanır (`src/lib/db/radar.ts`,

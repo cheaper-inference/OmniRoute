@@ -172,6 +172,8 @@ Hai cạm bẫy phổ biến:
 
 Xem [#7992](https://github.com/cheaper-inference/OmniRoute/issues/7992) và [#7111](https://github.com/cheaper-inference/OmniRoute/issues/7111) để biết sự nhầm lẫn ban đầu của tài liệu này.
 
+<a id="how-it-works-persisted-auto-combos"></a>
+
 ## Cách thức hoạt động (Tự động kết hợp liên tục)
 
 Công cụ Tự động Kết hợp tự động chấm điểm các ứng cử viên provider/model bằng cách sử dụng** 16 yếu tố được khai báo** (được định nghĩa trong `open-sse/services/autoCombo/scoring.ts` → `DEFAULT_WEIGHTS`). Tổng trọng số mặc định là `1.0`; trọng số tùy chỉnh được chuẩn hóa lại bởi `normalizeScoringWeights()`. Theo mặc định, ba yếu tố có trọng số bằng 0: `cacheAffinity`, `resetWindowAffinity` và `reliability`. Các gói chế độ cho `reliability` trọng số là `0.03` hoặc `0.04` tính bằng `reliability-first`; `quality` mang `0.03` theo mặc định và trong `quality-first` và `0.02` trong các gói khác. `cacheAffinity` cũng ngăn chặn việc trùng lặp bộ đệm nhắc nhở bên ngoài điểm số có trọng số.
@@ -542,6 +544,8 @@ curl -X POST http://localhost:20128/api/combos \
   -H "Content-Type: application/json" \
   -d '{"id":"my-auto","name":"Auto Coder","strategy":"auto","config":{"auto":{"candidatePool":["anthropic","google","openai"],"weights":{"quota":0.15,"health":0.3,"costInv":0.05,"latencyInv":0.35,"taskFit":0.1,"stability":0,"tierPriority":0.05}}}}'
 ```
+
+<a id="auto-router-strategies"></a>
 
 ### Chiến lược bộ định tuyến tự động
 

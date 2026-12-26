@@ -286,7 +286,7 @@ function openaiToGeminiBase(
     model: model,
     contents: [],
     generationConfig: {},
-    safetySettings: body.safetySettings || DEFAULT_SAFETY_SETTINGS,
+    safetySettings: body.safetySettings || body._omnirouteSafetySettings || DEFAULT_SAFETY_SETTINGS,
   };
   // Gemini 3.x: an explicit thinkingLevel (from an operator payload override
   // targeting generationConfig.thinkingConfig.thinkingLevel, or supplied
@@ -1026,7 +1026,7 @@ export function openaiToCloudCodeGeminiRequest(
 
   // Standard Gemini requests retain the historical all-OFF defaults, but Cloud Code
   // must receive safety policy only when the caller explicitly supplied it.
-  if (!Object.prototype.hasOwnProperty.call(body, "safetySettings")) {
+  if (!("safetySettings" in body || body._omnirouteSafetySettings)) {
     delete request.safetySettings;
   }
 

@@ -669,6 +669,7 @@ async function initializeAndStartThread(params: {
   state: AppServerTurnRuntime;
 }): Promise<string | null> {
   const { client, config, policy, hasTools, isPersistent, dynamicTools, state } = params;
+  client.threadId = "";
   await client.connect(config.url, config.token);
   if (state.terminated) return null;
   await client.request("initialize", {
@@ -690,6 +691,7 @@ async function initializeAndStartThread(params: {
   if (state.terminated) return null;
   const threadId = appServerThreadId(threadResult);
   state.activeThreadId = threadId;
+  client.threadId = threadId;
   return threadId;
 }
 

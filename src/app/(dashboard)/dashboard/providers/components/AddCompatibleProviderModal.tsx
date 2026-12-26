@@ -6,6 +6,7 @@ import { useMemo, useState } from "react";
 import { useTranslations } from "next-intl";
 
 import { Badge, Button, Input, Modal, Select, Toggle, Notice } from "@/shared/components";
+import { extractApiErrorMessage } from "@/shared/http/apiErrorMessage";
 import { readFetchErrorMessage } from "@/shared/utils/fetchError";
 import { isValidProviderIconUrl } from "@/shared/validation/iconUrl";
 import {
@@ -350,7 +351,7 @@ export default function AddCompatibleProviderModal({
       const data = await res.json();
       setValidationResult({
         valid: !!data.valid,
-        error: data.error ?? null,
+        error: extractApiErrorMessage(data, "") || null,
         method: data.method ?? null,
       });
     } catch {

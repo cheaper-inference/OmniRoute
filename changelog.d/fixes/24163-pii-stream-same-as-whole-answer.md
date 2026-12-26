@@ -1,0 +1,1 @@
+- **fix(pii):** with `PII_RESPONSE_SANITIZATION` on, the text of a streamed reply now gets the same PII masking, or the same refusal in `block` mode, as the text of a normal reply. In `block` mode, a stream can now end with an error where it used to go on. When several values overlap, both kinds of reply now show one whole marker. (#24163)

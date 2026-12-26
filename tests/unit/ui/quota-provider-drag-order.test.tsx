@@ -86,6 +86,7 @@ async function renderGrid() {
       lastRefreshedAt={{}}
       emailsVisible={false}
       providerLabels={LABELS}
+      now={Date.now()}
       onRefresh={() => {}}
       onOpenCutoff={() => {}}
       onToggleActive={() => {}}
@@ -143,6 +144,7 @@ describe("Quota Tracker Full layout drag grips", () => {
         lastRefreshedAt={{}}
         emailsVisible={false}
         providerLabels={LABELS}
+        now={Date.now()}
         onRefresh={() => {}}
         onOpenCutoff={() => {}}
         onToggleActive={() => {}}

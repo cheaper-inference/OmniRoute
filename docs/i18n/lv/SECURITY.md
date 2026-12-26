@@ -29,6 +29,8 @@ Ja atklājat OmniRoute drošības ievainojamību, lūdzu, ziņojiet par to atbil
 | 3.7.x   | ✅ Drošības atbalsts                                 |
 | < 3.7.0 | ❌ Netiek atbalstīts                                 |
 
+<a id="lts-support-window-v39x"></a>
+
 ## LTS atbalsta logs (v3.9.x)
 
 Pēc 3.8.59 nākamā versija ir** 3.9.0** , kas atver ilgtermiņa atbalsta līniju `stable/v3` atzarā (sk. [`ROADMAP.md`](../../../ROADMAP.md) → "3. fāze — v3.9.0 LTS").

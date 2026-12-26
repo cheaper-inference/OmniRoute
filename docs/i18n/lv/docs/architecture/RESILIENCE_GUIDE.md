@@ -782,6 +782,8 @@ Lai atvienotu klientu no OmniRoute, izpildiet [Atjaunot klienta konfigurāciju](
 
 Routing skips confirmed targets and can still select another connection or combo target. If no target remains eligible because of confirmed absence, direct chat returns `404 model_not_found`. Derīguma termiņš nekad nepiegādā klientam vērstu `Retry-After`. Catalog visibility and ordinary cooldowns are managed separately.
 
+<a id="runtime-state--agent-quick-reference"></a>
+
 ## Izpildlaika stāvokļa — aģenta ātrā uzziņa
 
 > Pārcelts burtiski no `AGENTS.md` → “Resilience Runtime State” (PR #12743), tāpēc aģenta rokasgrāmata paliek zem 40 000 konteksta budžeta. Tas ir iepriekš minēto sadaļu saīsināts skats, kas vērsts uz aģentu; numurētās sadaļas joprojām ir pilna atsauce.

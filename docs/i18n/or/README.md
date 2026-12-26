@@ -72,7 +72,7 @@ OmniRoute ଦଶଦଶଟି AI ପ୍ରଦାତାଙ୍କର ମାଗଣ�
 <div align="center">
   <b>🌐 ୬୭ଟି ଭାଷାରେ</b>
   <br/><br/>
-  <a href="README.md"><img src="../../assets/flags/us.svg" width="30" alt="ଇଂରାଜୀ (en)" title="ଇଂରାଜୀ (en)"></a>
+  <a href="../../../README.md"><img src="../../assets/flags/us.svg" width="30" alt="ଇଂରାଜୀ (en)" title="ଇଂରାଜୀ (en)"></a>
   <a href="../pt-BR/README.md"><img src="../../assets/flags/br.svg" width="30" alt="ପର୍ତ୍ତୁଗୀଜ୍ — ବ୍ରାଜିଲ୍ (pt-BR)" title="ପର୍ତ୍ତୁଗୀଜ୍ — ବ୍ରାଜିଲ୍ (pt-BR)"></a>
   <a href="../pt/README.md"><img src="../../assets/flags/pt.svg" width="30" alt="ପର୍ତ୍ତୁଗୀଜ୍ (pt)" title="ପର୍ତ୍ତୁଗୀଜ୍ (pt)"></a>
   <a href="../es/README.md"><img src="../../assets/flags/es.svg" width="30" alt="ସ୍ପାନିଶ୍ (es)" title="ସ୍ପାନିଶ୍ (es)"></a>
@@ -868,8 +868,8 @@ deyin.ai ଏବଂ Zoo Code କ୍ୟାଟାଲଗ୍ କିମ୍ବା CLI �
 | npm ଡାଉନଲୋଡ୍, ଗତ 30 ଦିନ             |   249,000+ | `omniroute`, ସଂଗ୍ରହ ତାରିଖ ପୂର୍ବରୁ ଥିବା 30 ଦିନ                                                                 |
 | Docker pull, ଉଭୟ ଇମେଜ୍             | 2,688,000+ | `diegosouzapw/omniroute` ଏବଂ `cheaperinference/omniroute`, ଫେବୃଆରୀ 2026 ଠାରୁ                             |
 | ସମସ୍ତ GitHub release asset ଡାଉନଲୋଡ୍ |   775,000+ | ଇନ୍ଷ୍ଟଲର୍ ସହିତ update manifest, source archive, SBOM ଏବଂ ବୈକଳ୍ପିକ pack                                       |
-| Discord ସଦସ୍ୟ                      |      2,572 | ପ୍ରକଳ୍ପର Discord ସର୍ଭରର ସଦସ୍ୟ                                                                              |
-| Telegram ସଦସ୍ୟ                     |      2,410 | ପ୍ରକଳ୍ପର Telegram ଗ୍ରୁପ୍ର ସଦସ୍ୟ                                                                              |
+| Discord ସଦସ୍ୟ                      |      2,578 | ପ୍ରକଳ୍ପର Discord ସର୍ଭରର ସଦସ୍ୟ                                                                              |
+| Telegram ସଦସ୍ୟ                     |      2,414 | ପ୍ରକଳ୍ପର Telegram ଗ୍ରୁପ୍ର ସଦସ୍ୟ                                                                              |
 | WhatsApp ଅନୁସରଣକାରୀ                |        379 | ପ୍ରକଳ୍ପର WhatsApp ଚ୍ୟାନେଲ୍ର ଅନୁସରଣକାରୀ                                                                      |
 | ପ୍ରଥମ ପ୍ରକାଶନଠାରୁ npm ଡାଉନଲୋଡ୍        | 1,450,000+ | `omniroute`, 14 ଫେବୃଆରୀ – 15 ନଭେମ୍ବର 2026                                                                |
 | Docker pull, ଐତିହାସିକ ଇମେଜ୍          |  2,167,893 | `diegosouzapw/omniroute`, ଫେବୃଆରୀ – 29 ନଭେମ୍ବର 2026                                                      |
@@ -1423,12 +1423,12 @@ Dashboard-ବିହୀନ, headless runtime ପାଇଁ Docker `base` profile (
 
 | <img width="2000" height="0" alt=""> ପ୍ଲାଟଫର୍ମ |       ଭିଡିଓ |      ଜଣାଶୁଣା ଭ୍ୟୁ |
 | -------------------------------------------- | --------: | -------------: |
-| YouTube                                      |     2,528 |     17,527,377 |
-| Instagram                                    |       675 |     18,210,203 |
-| TikTok                                       |       825 |     13,668,846 |
-| **ମୋଟ**                                      | **4,028** | **49,406,426** |
+| YouTube                                      |     2,547 |     17,527,377 |
+| Instagram                                    |       680 |     18,210,203 |
+| TikTok                                       |       838 |     13,668,846 |
+| **ମୋଟ**                                      | **4,065** | **49,406,426** |
 
-2026-12-23 ର ସ୍ନାପ୍ସଟ୍: **4,028 ଅନନ୍ୟ ଭିଡିଓ** (YouTube 2,528 · TikTok 825 · Instagram 675), **49,406,426 ଜଣାଶୁଣା ଭ୍ୟୁ**, **2,481 ଚ୍ୟାନେଲ୍ ଏବଂ ପ୍ରୋଫାଇଲ୍**। କ୍ୟାନୋନିକାଲ୍ URL ଅନୁଯାୟୀ ଡୁପ୍ଲିକେଟ୍ଗୁଡ଼ିକୁ ଏକତ୍ର କରାଯାଇ, ସର୍ବାଧିକ ଗଣନା ରଖାଯାଇଛି; ଯେଉଁ ଭିଡିଓଗୁଡ଼ିକର ଏପର୍ଯ୍ୟନ୍ତ ଭ୍ୟୁ ଗଣନା ନାହିଁ, ସେଗୁଡ଼ିକୁ ଗଣନା କରାଯାଇନାହିଁ। ସଂଗ୍ରହ ସମୟ ପ୍ଲାଟଫର୍ମ ଅନୁଯାୟୀ ଭିନ୍ନ ହୋଇଥାଏ।
+2026-12-23 ର ସ୍ନାପ୍ସଟ୍: **4,065 ଅନନ୍ୟ ଭିଡିଓ** (YouTube 2,547 · TikTok 838 · Instagram 680), **49,406,426 ଜଣାଶୁଣା ଭ୍ୟୁ**, **2,505 ଚ୍ୟାନେଲ୍ ଏବଂ ପ୍ରୋଫାଇଲ୍**। କ୍ୟାନୋନିକାଲ୍ URL ଅନୁଯାୟୀ ଡୁପ୍ଲିକେଟ୍ଗୁଡ଼ିକୁ ଏକତ୍ର କରାଯାଇ, ସର୍ବାଧିକ ଗଣନା ରଖାଯାଇଛି; ଯେଉଁ ଭିଡିଓଗୁଡ଼ିକର ଏପର୍ଯ୍ୟନ୍ତ ଭ୍ୟୁ ଗଣନା ନାହିଁ, ସେଗୁଡ଼ିକୁ ଗଣନା କରାଯାଇନାହିଁ। ସଂଗ୍ରହ ସମୟ ପ୍ଲାଟଫର୍ମ ଅନୁଯାୟୀ ଭିନ୍ନ ହୋଇଥାଏ।
 
 ### ଯଦି ଆପଣ ଏକ ଭିଡିଓ ତିଆରି କରିଛନ୍ତି
 
@@ -1479,7 +1479,7 @@ Dashboard-ବିହୀନ, headless runtime ପାଇଁ Docker `base` profile (
   <tr><td nowrap><b>ରନଟାଇମ୍</b></td><td>Node.js <code>&gt;=22.22.2 &lt;23 || &gt;=24.0.0 &lt;27</code> (22.x, 22.22.2 ଠାରୁ, ଏବଂ 24.x ଠାରୁ 26.x ପର୍ଯ୍ୟନ୍ତ)। Bun 1.4.5 କେବଳ କିଛି ବିଲ୍ଡ୍ ସ୍କ୍ରିପ୍ଟ ଚଲାଇବା ଏବଂ ସର୍ବୋତ୍ତମ-ପ୍ରୟାସ ଅନୁକୂଳତା ପଥ ପାଇଁ ପିନ୍ କରାଯାଇଛି; ଏହା ଏକ ସମର୍ଥିତ ରନଟାଇମ୍ ନୁହେଁ</td></tr>
   <tr><td nowrap><b>ଭାଷା</b></td><td>ଆପ୍ ଏବଂ ଷ୍ଟ୍ରିମିଂ ଇଞ୍ଜିନ୍ ପାଇଁ TypeScript 6 (<code>src/</code> ଏବଂ <code>open-sse/</code>); <code>bin/</code> ରେ ଥିବା <code>omniroute</code> CLI ହେଉଛି ES-module JavaScript</td></tr>
   <tr><td nowrap><b>ଫ୍ରେମୱର୍କ</b></td><td>Next.js 16 + React 19 + Tailwind CSS 4, vendored Keak CI UI Kit (<code>packages/ui-kit</code>) ସହିତ</td></tr>
-  <tr><td nowrap><b>ଡାଟାବେସ୍</b></td><td>better-sqlite3 ମାଧ୍ୟମରେ WAL journaling ସହିତ SQLite, ଏବଂ ଏକ driver fallback chain — <code>src/lib/db/</code> ରେ 178ଟି ମଡ୍ୟୁଲ୍, 281ଟି migration</td></tr>
+  <tr><td nowrap><b>ଡାଟାବେସ୍</b></td><td>better-sqlite3 ମାଧ୍ୟମରେ WAL journaling ସହିତ SQLite, ଏବଂ ଏକ driver fallback chain — <code>src/lib/db/</code> ରେ 213ଟି ମଡ୍ୟୁଲ୍, 281ଟି migration</td></tr>
   <tr><td nowrap><b>ମେମୋରି</b></td><td>SQLite FTS5 ଫୁଲ୍-ଟେକ୍ସଟ୍ ସର୍ଚ୍ଚ + ଟାଇପ୍ଡ୍ ଡିକେ ସହିତ int8-କ୍ୱାଣ୍ଟାଇଜ୍ଡ୍ ଭେକ୍ଟର୍ ଏମ୍ବେଡିଂ; ବୈକଳ୍ପିକ Qdrant</td></tr>
   <tr><td nowrap><b>ସ୍କିମା</b></td><td>Zod 4 — API କନ୍ଟ୍ରାକ୍ଟ ଏବଂ MCP ଟୁଲ୍ ଇନ୍ପୁଟ୍/ଆଉଟପୁଟ୍ ଭ୍ୟାଲିଡେସନ୍</td></tr>
   <tr><td nowrap><b>ପ୍ରୋଟୋକଲ୍</b></td><td>MCP (stdio / SSE / Streamable HTTP, 129ଟି ଟୁଲ୍) + A2A v0.3 (JSON-RPC 2.0 + SSE), A2A v1.0 କ୍ଲାଏଣ୍ଟ୍ ଅନୁକୂଳତା ସହିତ</td></tr>
@@ -2413,7 +2413,7 @@ MIT ଲାଇସେନ୍ସ - ବିବରଣୀ ପାଇଁ [LICENSE](../../.
 
 **[⬆ ଶୀର୍ଷକୁ ଫେରନ୍ତୁ](#omniroute--the-free-ai-gateway)** · ଓପେନ୍-ସୋର୍ସ AI କମ୍ୟୁନିଟି ପାଇଁ ❤️ ସହିତ ନିର୍ମିତ।
 
-<sub><a href="https://github.com/diegosouzapw">Diego Souza</a> ଦ୍ୱାରା ସୃଷ୍ଟିତ · OmniRoute v3.8.56 · Node ≥22.22.2 · MIT ଲାଇସେନ୍ସ · <a href="https://omniroute.online">omniroute.online</a></sub>
+<sub><a href="https://github.com/diegosouzapw">Diego Souza</a> ଦ୍ୱାରା ସୃଷ୍ଟିତ · OmniRoute v3.8.57 · Node ≥22.22.2 · MIT ଲାଇସେନ୍ସ · <a href="https://omniroute.online">omniroute.online</a></sub>
 
 </div>
 <!-- କମ୍ୟୁନିଟି ପ୍ରଶ୍ନୋତ୍ତର ପାଇଁ GitHub Discussions ସକ୍ରିୟ କରାଯାଇଛି -->

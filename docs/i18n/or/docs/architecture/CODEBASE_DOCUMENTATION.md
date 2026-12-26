@@ -706,7 +706,7 @@ Client request
 ## ୧୩. ମଧ୍ୟ ଦେଖନ୍ତୁ
 
 - [ARCHITECTURE.md](./ARCHITECTURE.md) — ଉଚ୍ଚ-ସ୍ତରର ସ୍ଥାପତ୍ୟ ଏବଂ ମୋଡ୍ୟୁଲ୍
-  �ାଧ୍ୟତା।
+  ଦାୟିତ୍ୱ।
 - [API_REFERENCE.md](../reference/API_REFERENCE.md) — ସାର୍ବଜନୀନ + ପ୍ରଶାସନିକ API ରେଫରେନ୍ସ।
 - [FEATURES.md](../guides/FEATURES.md) — ଫିଚର୍ ମ୍ୟାଟ୍ରିକ୍ସ ଏବଂ ସଂସ୍କରଣ ହାଇଲାଇଟ୍ସ।
 - [RESILIENCE_GUIDE.md](./RESILIENCE_GUIDE.md) — ସର୍କିଟ୍ ବ୍ରେକର୍, କୁଲଡାଉନ୍,

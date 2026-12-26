@@ -9,6 +9,7 @@ import { cn } from "@/shared/utils/cn";
 import { CARD_TOGGLE_CLASS, cardToggleProps } from "./cardToggle";
 import Badge from "@/shared/components/Badge";
 import Notice from "@/shared/components/Notice";
+import { extractApiErrorMessage } from "@/shared/http/apiErrorMessage";
 
 interface Role {
   id: string;
@@ -254,7 +255,7 @@ export default function HermesAgentToolCard({
       if (res.ok && data.yaml) {
         setPreviewYaml(data.yaml);
       } else {
-        setMessage(data.error || t("hermesPreviewFailed"));
+        setMessage(extractApiErrorMessage(data, t("hermesPreviewFailed")));
       }
     } catch {
       setMessage(t("hermesPreviewFailed"));
@@ -290,7 +291,7 @@ export default function HermesAgentToolCard({
         setPreviewYaml(null); // hide any open preview after apply
         await loadCurrentConfig();
       } else {
-        setMessage(data.error || t("failedToSave"));
+        setMessage(extractApiErrorMessage(data, t("failedToSave")));
       }
     } catch {
       setMessage(t("networkError"));

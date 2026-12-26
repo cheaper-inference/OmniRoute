@@ -130,3 +130,67 @@ test("candidate-only projection omits score and advertised-capability work produ
     assert.equal(serialized.includes(unused), false, `${unused} must not be projected`);
   }
 });
+
+test("a virtual step keeps its identity when an earlier candidate disappears", async () => {
+  const first = await createVirtualAutoComboFromPrepared(prepared, undefined);
+  const reduced = regularCandidates.slice(1);
+  const second = await createVirtualAutoComboFromPrepared(
+    {
+      ...prepared,
+      regularCandidates: reduced,
+      familyCandidates: reduced,
+    },
+    undefined
+  );
+  assert.ok(second.models.length > 0);
+  assert.equal(second.models.length, first.models.length - 1);
+  for (const model of second.models) {
+    const prior = first.models.find((entry) => entry.model === model.model);
+    assert.ok(prior);
+    assert.equal(model.id, prior.id);
+  }
+  assert.equal(new Set(first.models.map((model) => model.id)).size, first.models.length);
+
+  const { resolveComboTargets } = await import("../../open-sse/services/combo/comboStructure.ts");
+  const stickiness = await import("../../open-sse/services/combo/sessionStickiness.ts");
+  const initialTargets = resolveComboTargets(first, null, undefined, new Map());
+  const rebuiltTargets = resolveComboTargets(second, null, undefined, new Map());
+  const lastModel = regularCandidates.at(-1)!;
+  const initial = initialTargets.find((target) => target.modelStr === lastModel.modelStr);
+  const rebuilt = rebuiltTargets.find((target) => target.modelStr === lastModel.modelStr);
+  assert.ok(initial && rebuilt);
+  assert.equal(rebuilt.executionKey, initial.executionKey);
+  const messages = [{ role: "user", content: "stable virtual combo conversation" }];
+  const options = { sessionKey: "header:virtual-step-rebuild", respectModelDeck: true };
+  stickiness.clearAllStickyBindings();
+  stickiness.__setStickinessConnectionFetcherForTests(async () => undefined);
+  stickiness.__setStickinessQuotaCheckerForTests(() => false);
+  try {
+    const opened = await stickiness.applySessionStickiness(
+      [initial],
+      messages,
+      first.name,
+      options
+    );
+    assert.ok(opened.messageHash);
+    const selectedAccount = lastModel.allowedConnectionIds![0];
+    stickiness.recordStickyBinding(
+      opened.messageHash,
+      selectedAccount,
+      first.name,
+      initial.modelStr,
+      initial.executionKey
+    );
+    const next = await stickiness.applySessionStickiness(
+      [rebuilt, ...rebuiltTargets.filter((target) => target !== rebuilt)],
+      messages,
+      second.name,
+      options
+    );
+    assert.equal(next.targets[0].stickyPreferredConnectionId, selectedAccount);
+  } finally {
+    stickiness.clearAllStickyBindings();
+    stickiness.__setStickinessConnectionFetcherForTests(null);
+    stickiness.__setStickinessQuotaCheckerForTests(null);
+  }
+});

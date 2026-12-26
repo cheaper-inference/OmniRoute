@@ -20,6 +20,8 @@
 
 ---
 
+<a id="install-methods"></a>
+
 ## Metode instalacije
 
 ### npm (preporučeno)

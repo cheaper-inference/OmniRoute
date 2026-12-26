@@ -12,6 +12,9 @@ import { saveCallLog } from "@/lib/usageDb";
 import { sanitizeErrorMessage } from "../../utils/error.ts";
 import { readResponseTextWithinCap } from "../../utils/responseBodyCap.ts";
 import { formatSearchProviderFailure } from "./providerFailure.ts";
+import { envelopeErrorStatus, SearchEnvelopeError } from "./envelopeError.ts";
+import { noteRateLimit, remainingWaitMs } from "./keylessBackoff.ts";
+import { requestedResults } from "./organicResults.ts";
 import { validSearchResultUrl } from "./resultFilters.ts";
 import { fetchWithCheckedRedirects, isRegistryEndpoint } from "./redirectGuard.ts";
 import type { SearchUrlGuard } from "./baseUrl.ts";
@@ -203,6 +206,15 @@ export interface SearchLog {
   warn?: (tag: string, message: string) => void;
 }
 
+export interface NormalizedSearchResponse {
+  results: SearchResult[];
+  totalResults: number | null;
+  /** Results the provider charges for, when `results` leaves some of them out. */
+  billedResults?: number;
+  /** Cost field of the provider's own answer, unchecked. See resolveSearchUsage(). */
+  reportedCostUsd?: unknown;
+}
+
 export interface ExecuteProviderFetchParams {
   config: SearchProviderConfig;
   url: string;
@@ -214,6 +226,7 @@ export interface ExecuteProviderFetchParams {
   query: string;
   searchType: string;
   maxResults: number;
+  offset?: number;
   startTime: number;
   connectionId?: string;
   proxy: unknown;
@@ -229,13 +242,58 @@ export interface ExecuteProviderFetchParams {
     data: unknown,
     query: string,
     searchType: string
-  ) => { results: SearchResult[]; totalResults: number | null };
+  ) => NormalizedSearchResponse;
 }
 
 /** The connection-row read in this file (post-dispatch state, never credential selection). */
 async function readConnection(connectionId: string) {
   const { getProviderConnectionById } = await import("@/lib/db/providers");
   return getProviderConnectionById(connectionId);
+}
+
+/** Cools the connection down after a refusal that says it cannot serve the next search. */
+async function coolDownSearchConnection(
+  providerId: string,
+  connectionId: string | undefined,
+  status: number,
+  errorText: string
+): Promise<void> {
+  if (!connectionId || !shouldCoolDownSearchConnection(status, errorText)) return;
+  try {
+    // A search provider can borrow a chat key (SEARCH_CREDENTIAL_FALLBACKS). A search
+    // failure says nothing about that key's chat health, so only the provider's own
+    // connections get the connection-wide cooldown.
+    const owner = await readConnection(connectionId);
+    if (owner?.provider === providerId) {
+      const { markAccountUnavailable } = await import("@/sse/services/auth.ts");
+      await markAccountUnavailable(connectionId, status, errorText, providerId, null);
+    } else {
+      // Search-scoped lock: the chat model lock map, a model only search asks for.
+      lockBorrowedSearchKey(providerId, owner?.provider, connectionId, status);
+    }
+  } catch {
+    /* non-critical - background cooldown mark must not break search response */
+  }
+}
+
+const KEYLESS_WAIT_STATUSES: ReadonlySet<number> = new Set([
+  HTTP_STATUS.RATE_LIMITED,
+  HTTP_STATUS.SERVICE_UNAVAILABLE,
+]);
+
+/** Runs one provider call, unless the provider asked to be left alone for a while. */
+export async function executeProviderFetch(
+  params: ExecuteProviderFetchParams
+): Promise<ProviderFetchResult> {
+  const { config, timer } = params;
+  const waitMs = config.honorRetryAfter ? remainingWaitMs(config.id) : 0;
+  if (waitMs <= 0) return callProvider(params);
+  clearTimeout(timer);
+  return {
+    success: false,
+    status: HTTP_STATUS.RATE_LIMITED,
+    error: `Search provider ${config.id} is rate limited; retry in ${Math.ceil(waitMs / 1000)} s`,
+  };
 }
 
 /**
@@ -245,9 +303,7 @@ async function readConnection(connectionId: string) {
  * This is the single chokepoint tryProvider() delegates to after building
  * the request and resolving the proxy — keeps search.ts to wiring only.
  */
-export async function executeProviderFetch(
-  p: ExecuteProviderFetchParams
-): Promise<ProviderFetchResult> {
+async function callProvider(p: ExecuteProviderFetchParams): Promise<ProviderFetchResult> {
   const { config, url, init, controller, timer, query, searchType, maxResults, startTime } = p;
   const { connectionId, proxy, proxyLevel, log, normalize, costContext } = p;
   const costTrusted = isReportedCostTrusted(config, costContext?.providerSpecificData, url);
@@ -294,23 +350,10 @@ export async function executeProviderFetch(
       if (log) {
         log.error("SEARCH", `${config.id} error ${response.status}: ${errorText.slice(0, 200)}`);
       }
-      if (connectionId && shouldCoolDownSearchConnection(response.status, errorText)) {
-        try {
-          // A search provider can borrow a chat key (SEARCH_CREDENTIAL_FALLBACKS). A search
-          // failure says nothing about that key's chat health, so only the provider's own
-          // connections get the connection-wide cooldown.
-          const owner = await readConnection(connectionId);
-          if (owner?.provider === config.id) {
-            const { markAccountUnavailable } = await import("@/sse/services/auth.ts");
-            await markAccountUnavailable(connectionId, response.status, errorText, config.id, null);
-          } else {
-            // Search-scoped lock: the chat model lock map, a model only search asks for.
-            lockBorrowedSearchKey(config.id, owner?.provider, connectionId, response.status);
-          }
-        } catch {
-          /* non-critical - background cooldown mark must not break search response */
-        }
+      if (config.honorRetryAfter && KEYLESS_WAIT_STATUSES.has(response.status)) {
+        noteRateLimit(config.id, response.headers.get("Retry-After"));
       }
+      await coolDownSearchConnection(config.id, connectionId, response.status, errorText);
       if (costTrusted) {
         recordReportedErrorCost(costContext?.apiKeyId, config.id, errorText, log);
       }
@@ -330,16 +373,24 @@ export async function executeProviderFetch(
     const data = JSON.parse(await readResponseTextWithinCap(response, SEARCH_MAX_BODY_BYTES));
     clearTimeout(timer);
     const normalized = normalize(config.id, data, query, searchType);
-    const results = normalized.results
-      .filter((result) => validSearchResultUrl(result.url))
-      .slice(0, maxResults);
+    const results = requestedResults(
+      normalized.results.filter((result) => validSearchResultUrl(result.url)),
+      maxResults,
+      p.offset,
+      config.fixedPageSize
+    );
     const duration = Date.now() - startTime;
     const usage = resolveSearchUsage(
       config,
       data,
       costTrusted,
       log,
-      computeSearchCostUsd(config, init.body, normalized.results.length)
+      computeSearchCostUsd(
+        config,
+        init.body,
+        normalized.billedResults ?? normalized.results.length
+      ),
+      normalized.reportedCostUsd
     );
 
     void logCall({
@@ -377,14 +428,15 @@ export async function executeProviderFetch(
     clearTimeout(timer);
     const error = err instanceof Error ? err : new Error(String(err));
     // Envelope-level provider failure surfaced by a normalizer (e.g. AnySearch
-    // `{ code: -1 }`): not a transport fault. Quota signals map to 402 so
-    // quota-aware failover treats them as exhausted; anything else is 502.
-    if (error.name === "AnysearchSearchEnvelopeError") {
-      const quota = (error as { quota?: boolean }).quota === true;
-      const status = quota ? 402 : 502;
+    // `{ code: -1 }`): not a transport fault.
+    const status = envelopeErrorStatus(error);
+    if (status !== null) {
       const safeMsg = sanitizeErrorMessage(error.message) || "provider envelope error";
       if (log) {
         log.error("SEARCH", `${config.id} envelope error: ${safeMsg}`);
+      }
+      if (error instanceof SearchEnvelopeError) {
+        await coolDownSearchConnection(config.id, connectionId, status, safeMsg);
       }
       logCall({ status, duration: Date.now() - startTime, error: safeMsg });
       await emitEvent("error");

@@ -107,6 +107,8 @@ Flaga funkcji `RADAR_ENABLED` domyślnie wyświetla ekrany Radar
 
 ---
 
+<a id="data-sync-is-a-separate-opt-in--the-privacy-promise"></a>
+
 ## Synchronizacja danych to osobna opcja — zobowiązanie dotyczące prywatności
 
 Zgoda na synchronizację jest przechowywana w `radar_settings.opt_in` (`src/lib/db/radar.ts`,

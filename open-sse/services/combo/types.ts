@@ -284,6 +284,12 @@ export type ResolvedComboTarget = {
    * conversation to: a continuing conversation, admitted up to the hard cap.
    */
   stickyConnection?: boolean;
+  /**
+   * Account the combo's session stickiness bound this conversation to, on a target that names
+   * no account of its own (provider-level shorthand). Credential selection prefers it but keeps
+   * the other accounts of the target as failover, so a failing pin cannot dead-end the combo.
+   */
+  stickyPreferredConnectionId?: string | null;
   allowedConnectionIds?: string[] | null;
   weight: number;
   label: string | null;

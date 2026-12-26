@@ -522,6 +522,7 @@ export default function ModelSelectModal({
         matchesModelCatalogQuery(query, {
           modelId: model.id,
           modelName: model.name,
+          provider: group.name,
           source: model.source,
         })
       );

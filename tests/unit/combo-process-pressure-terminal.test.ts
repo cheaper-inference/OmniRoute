@@ -22,7 +22,7 @@ const { recordSessionModelUsage, getLastSessionModel } =
 const { createProviderConnection } = await import("../../src/lib/db/providers.ts");
 const { saveModelsDevCapabilities } = await import("../../src/lib/modelsDevSync.ts");
 const { getLKGP, setLKGP } = await import("../../src/lib/db/settings/lkgp.ts");
-const { applySessionStickiness, recordStickyBinding, peekStickyConnectionId } =
+const { applySessionStickiness, recordStickyBinding, peekStickyBinding } =
   await import("../../open-sse/services/combo/sessionStickiness.ts");
 const { checkHeapPressureGuard } = await import("../../open-sse/utils/heapPressure.ts");
 const { markLocalProcessPressureResponse } =
@@ -290,7 +290,7 @@ for (const code of ["resource_pressure", "heap_pressure"]) {
       });
       assert.equal(response, original);
       assert.deepEqual(calls, [models[0]]);
-      assert.equal(peekStickyConnectionId(sticky.messageHash), connectionId);
+      assert.equal(peekStickyBinding(sticky.messageHash)?.connectionId ?? null, connectionId);
       assert.deepEqual(
         await Promise.all([
           getLKGP(selected.name, selected.name),

@@ -193,8 +193,7 @@ test("a model-list override written with one slash is still foreign", async (t) 
     return Response.json({ object: "list", data: [{ id: "mistral-large" }] });
   });
 
-  // The probe reads "http..." as absolute, and the URL parser resolves this one
-  // to gw.example, so the key must not reach Mistral's console.
+  // The explicit override goes to the URL parser even with just one slash.
   const result = await validateProviderApiKey({
     provider: "mistral",
     apiKey: "mstrl-single-slash-key",
@@ -202,6 +201,10 @@ test("a model-list override written with one slash is still foreign", async (t) 
   });
 
   assert.equal(result.valid, true);
+  assert.deepEqual(
+    fetchMock.mock.calls.map(({ arguments: [url] }) => new URL(String(url)).href),
+    ["https://gw.example/v1/models"]
+  );
   assert.equal(warningText(result), "");
   assert.equal(whoamiCalls(fetchMock), 0);
 });
@@ -223,8 +226,26 @@ test("an uppercase scheme on a gateway override is still foreign", async (t) => 
   });
 
   assert.equal(result.valid, true);
+  assert.deepEqual(
+    fetchMock.mock.calls.map(({ arguments: [url] }) => new URL(String(url)).href),
+    ["https://gw.example/v1/models"]
+  );
   assert.equal(warningText(result), "");
   assert.equal(whoamiCalls(fetchMock), 0);
+});
+
+test("the plan lookup follows the parsed origin of an explicit model list", async (t) => {
+  const calls = fetchStub(t, () => Response.json({ plan_type: "chat" }));
+  const base = "https://api.mistral.ai/v1";
+  const passed = { valid: true, warning: "" };
+  for (const override of ["htt\tps://gw.example/models", "//gw.example/models"]) {
+    const result = await withMistralVibePlanWarning(passed, "fixture-gateway", base, override);
+    assert.equal(result.warning, "");
+    assert.equal(whoamiCalls(calls), 0);
+  }
+  const local = await withMistralVibePlanWarning(passed, "fixture-local", base, "/v1/models");
+  assert.equal(local.warning, MISTRAL_VIBE_PLAN_KEY_WARNING);
+  assert.equal(whoamiCalls(calls), 1);
 });
 
 test("the guard accepts the endpoint the Mistral provider actually uses", async (t) => {

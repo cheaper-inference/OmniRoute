@@ -5,7 +5,6 @@ import { canonicalKimiProvider } from "@omniroute/open-sse/config/kimiProvider.t
 
 import { getDbInstance } from "./core";
 import { backupDbFile, backupDbFileAwaited } from "./backup";
-import { PROVIDER_ID_TO_ALIAS } from "@omniroute/open-sse/config/providerModels.ts";
 import {
   getProxyRefusalSeq,
   hasProxyRefusals,
@@ -13,7 +12,8 @@ import {
   proxySetAsideSeq,
 } from "@omniroute/open-sse/utils/proxyRefusalMemory.ts";
 import { isProxySkipRecentlyFailedEnabled } from "@/shared/utils/featureFlags";
-import { invalidateDbCache } from "./readCache";
+import { invalidateDbCache, registerDbReadCacheLoaders } from "./cacheInvalidation";
+import { applyRegisteredSettingsReload } from "./settingsReload";
 import { encrypt, decrypt } from "./encryption";
 import { decryptSecretColumn } from "./secretColumns";
 import {
@@ -21,9 +21,19 @@ import {
   hasBlockingProxyAssignment,
   resolveProxyForScopeFromRegistry,
 } from "./proxies";
+import {
+  clearOidcSessionGrants,
+  revokeLapsedOidcSessions,
+  type OidcIntervalTransition,
+} from "./dashboardSessions";
+import {
+  OIDC_REVALIDATION_SETTING,
+  OIDC_SESSIONS_VALID_AFTER_SETTING,
+  oidcRevalidationIntervalMs,
+} from "@/shared/utils/oidcSession";
 import { syncRotatingEgressExemptions } from "./proxies/rotatingEgress";
 import { isEgressBucketedLockScope } from "@omniroute/open-sse/config/providerErrorRules.ts";
-import { getComboModelProvider as getComboEntryProvider } from "@/lib/combos/steps";
+import { comboCoversProvider } from "./proxies/comboScope";
 import {
   normalizeRequestBodyLimitMb,
   requestBodyLimitMbFromEnv,
@@ -32,6 +42,16 @@ import { DEFAULT_RESPONSES_PREVIOUS_RESPONSE_ID_MODE } from "@/shared/constants/
 import { decodeUserinfo } from "@/shared/utils/decodeUserinfo";
 import { isInsecureDefaultPassword } from "@/shared/constants/insecureDefaultPasswords";
 import { type JsonRecord, toRecord } from "./settings/shared";
+import {
+  bumpProxyConfigGeneration,
+  cacheProxyResolution,
+  getCachedProxyResolution,
+  getProxyConfigGeneration,
+  type ProxyResolutionStamp,
+} from "./settings/proxyResolutionState";
+
+// Re-exported so existing `settings.bumpProxyConfigGeneration` importers keep working.
+export { bumpProxyConfigGeneration } from "./settings/proxyResolutionState";
 import { SETTINGS_REVISION_KEY, readSettingsRevision } from "./settings/revision";
 import { resolveNoAuthSharedProviderProxy } from "./settings/noAuthProxyFallback";
 import { PROXY_BULK_IMPORT_LIMIT_DEFAULT } from "@/shared/constants/proxyBulkImport";
@@ -65,42 +85,13 @@ type ProxyResolutionResult = {
   // Present only when a pool's `session` strategy chose the member from a session key.
   rotationStrategy?: "session";
 };
-// State observed when a resolution started; an entry is stored only if it still holds.
-type ProxyResolutionStamp = {
-  generation: number;
-  registryGeneration: number;
-  // Proxy refusal memory sequence (see isCachedPoolMemberSetAside).
-  refusalSeq: number;
-};
-type ProxyResolutionCacheEntry = ProxyResolutionStamp & { result: ProxyResolutionResult };
-
-const PROXY_RESOLUTION_CACHE_MAX_ENTRIES = 100;
+type ProxyResolutionCacheEntry =
+  import("./settings/proxyResolutionState").ProxyResolutionCacheEntry<ProxyResolutionResult>;
 
 function isTruthyEnvFlag(value: string | undefined): boolean {
   return typeof value === "string" && /^(1|true|yes|on)$/i.test(value.trim());
 }
 
-let proxyConfigGeneration = 0;
-const proxyResolutionCache = new Map<string, ProxyResolutionCacheEntry>();
-
-export function bumpProxyConfigGeneration() {
-  proxyConfigGeneration++;
-  proxyResolutionCache.clear();
-}
-
-function cacheProxyResolution(
-  connectionId: string,
-  stamp: ProxyResolutionStamp,
-  result: ProxyResolutionResult
-) {
-  if (stamp.generation !== proxyConfigGeneration) return;
-  if (stamp.registryGeneration !== getProxyRegistryGeneration()) return;
-  if (proxyResolutionCache.size >= PROXY_RESOLUTION_CACHE_MAX_ENTRIES) {
-    const oldestKey = proxyResolutionCache.keys().next().value;
-    if (oldestKey) proxyResolutionCache.delete(oldestKey);
-  }
-  proxyResolutionCache.set(connectionId, { ...stamp, result });
-}
 type ProxyMap = Record<string, ProxyValue>;
 
 interface ProxyConfig {
@@ -242,6 +233,7 @@ export async function getSettings() {
     oidcRedirectPath: "/api/auth/oidc/callback",
     oidcAllowedSubjects: [], // optional sub or email whitelist
     oidcAdmissionClaim: null, // optional ID-token role/group admission policy
+    oidcSessionRevalidationMinutes: 0, // 0 = off; otherwise minutes between provider checks
     // Entra ID SSO for /v1/* (see docs/security/ENTRA_SSO.md). Off by default:
     // enabling it only ADDS a way to authenticate — static API keys keep working.
     entraSsoEnabled: false,
@@ -446,6 +438,65 @@ export function getSavedRequestBodyLimitMb(): number | null {
   }
 }
 
+async function auditOidcIntervalTransition(transition: OidcIntervalTransition): Promise<void> {
+  if (transition.endedCount <= 0) return;
+  try {
+    const { logAuditEvent } = await import("@/lib/compliance");
+    logAuditEvent({
+      action: "auth.oidc.session_ended",
+      actor: "system",
+      target: "dashboard-auth",
+      resourceType: "auth_session",
+      status: "success",
+      metadata: {
+        reason: transition.startedRevalidation ? "revalidation_enabled" : "provider_unavailable",
+        count: transition.endedCount,
+      },
+    });
+  } catch {
+    // Audit failure must never break a committed settings update.
+  }
+}
+
+function writeSettingsTransaction(
+  db: ReturnType<typeof getDbInstance>,
+  updates: Record<string, unknown>,
+  expectedRevision?: number
+): OidcIntervalTransition {
+  const insert = db.prepare(
+    "INSERT OR REPLACE INTO key_value (namespace, key, value) VALUES ('settings', ?, ?)"
+  );
+  let oidcTransition: OidcIntervalTransition = { startedRevalidation: false, endedCount: 0 };
+  db.transaction(() => {
+    const currentRevision = readSettingsRevision(db);
+    if (expectedRevision !== undefined && expectedRevision !== currentRevision) {
+      throw new SettingsRevisionConflictError(currentRevision);
+    }
+    if (updates[OIDC_REVALIDATION_SETTING] !== undefined) {
+      oidcTransition = revokeLapsedOidcSessions(db, oidcRevalidationIntervalMs(updates));
+    }
+    for (const [key, value] of Object.entries(updates)) {
+      const toStore = ENCRYPTED_SETTING_KEYS.has(key) ? encrypt(value as string) : value;
+      insert.run(key, JSON.stringify(toStore));
+    }
+    if (oidcTransition.startedRevalidation) {
+      insert.run(OIDC_SESSIONS_VALID_AFTER_SETTING, JSON.stringify(Math.floor(Date.now() / 1000)));
+    }
+    const endsRevalidation =
+      updates[OIDC_REVALIDATION_SETTING] !== undefined && oidcRevalidationIntervalMs(updates) === 0;
+    if (endsRevalidation || updates.sessionsValidAfter !== undefined) clearOidcSessionGrants(db);
+    if (updates.semanticCacheEnabled !== undefined) {
+      db.prepare("INSERT OR REPLACE INTO key_value (namespace, key, value) VALUES (?, ?, ?)").run(
+        "databaseSettings",
+        "cache.semanticCacheEnabled",
+        JSON.stringify(Boolean(updates.semanticCacheEnabled))
+      );
+    }
+    insert.run(SETTINGS_REVISION_KEY, JSON.stringify(currentRevision + 1));
+  })();
+  return oidcTransition;
+}
+
 export async function updateSettings(
   updates: Record<string, unknown>,
   options?: { expectedRevision?: number }
@@ -468,29 +519,12 @@ export async function updateSettings(
     console.error("[DB] Pre-write backup failed:", error instanceof Error ? error.message : error);
   });
 
-  const db = getDbInstance();
-  const insert = db.prepare(
-    "INSERT OR REPLACE INTO key_value (namespace, key, value) VALUES ('settings', ?, ?)"
+  const oidcTransition = writeSettingsTransaction(
+    getDbInstance(),
+    updates,
+    options?.expectedRevision
   );
-  const tx = db.transaction(() => {
-    const currentRevision = readSettingsRevision(db);
-    if (options?.expectedRevision !== undefined && options.expectedRevision !== currentRevision) {
-      throw new SettingsRevisionConflictError(currentRevision);
-    }
-    for (const [key, value] of Object.entries(updates)) {
-      const toStore = ENCRYPTED_SETTING_KEYS.has(key) ? encrypt(value as string) : value;
-      insert.run(key, JSON.stringify(toStore));
-    }
-    if (updates.semanticCacheEnabled !== undefined) {
-      db.prepare("INSERT OR REPLACE INTO key_value (namespace, key, value) VALUES (?, ?, ?)").run(
-        "databaseSettings",
-        "cache.semanticCacheEnabled",
-        JSON.stringify(Boolean(updates.semanticCacheEnabled))
-      );
-    }
-    insert.run(SETTINGS_REVISION_KEY, JSON.stringify(currentRevision + 1));
-  });
-  tx();
+  await auditOidcIntervalTransition(oidcTransition);
   if (updates.semanticCacheEnabled !== undefined) {
     const { clearSemanticCacheFlagCache } = await import("./databaseSettings");
     clearSemanticCacheFlagCache();
@@ -515,8 +549,7 @@ export async function updateSettings(
   const nextSettings = await getSettings();
 
   try {
-    const { applyRuntimeSettings } = await import("@/lib/config/runtimeSettings");
-    await applyRuntimeSettings(nextSettings, { source: "settings:update" });
+    await applyRegisteredSettingsReload(nextSettings, { source: "settings:update" });
   } catch (error) {
     console.warn(
       "[HOT_RELOAD] Failed to apply runtime settings after update:",
@@ -526,13 +559,18 @@ export async function updateSettings(
 
   // Onboarding / setup finished → one-shot Codex catalog revalidation (init case).
   if (setupJustCompleted) {
-    void import("@/shared/services/codexCatalogRevalidation")
-      .then(({ scheduleCodexCatalogRevalidationAfterInit }) => {
-        scheduleCodexCatalogRevalidationAfterInit();
-      })
-      .catch(() => {
-        // non-fatal
-      });
+    void (async () => {
+      const { notifyCodexCatalogRevalidationAfterInit } =
+        await import("@/shared/services/modelSyncBridge");
+      if (!notifyCodexCatalogRevalidationAfterInit()) {
+        // Fallback: if the codex module was not loaded/registered when we notified,
+        // load it (registers on init) and schedule the one-shot init revalidation.
+        const loaded = await import("@/shared/services/codexCatalogRevalidation");
+        loaded.scheduleCodexCatalogRevalidationAfterInit();
+      }
+    })().catch(() => {
+      // non-fatal
+    });
   }
 
   return nextSettings;
@@ -546,24 +584,6 @@ export async function isCloudEnabled() {
 // ──────────────── Proxy Config ────────────────
 
 const DEFAULT_PROXY_CONFIG: ProxyConfig = { global: null, providers: {}, combos: {}, keys: {} };
-const ALIAS_TO_PROVIDER_ID = Object.entries(PROVIDER_ID_TO_ALIAS).reduce(
-  (acc, [providerId, alias]) => {
-    if (alias) acc[alias] = providerId;
-    acc[providerId] = providerId;
-    return acc;
-  },
-  {} as Record<string, string>
-);
-
-function resolveProviderAliasOrId(providerOrAlias: string): string {
-  if (typeof providerOrAlias !== "string") return providerOrAlias;
-  return ALIAS_TO_PROVIDER_ID[providerOrAlias] || providerOrAlias;
-}
-
-function getComboModelProvider(modelEntry: unknown): string | null {
-  const providerOrAlias = getComboEntryProvider(modelEntry);
-  return providerOrAlias ? canonicalKimiProvider(resolveProviderAliasOrId(providerOrAlias)) : null;
-}
 
 function migrateProxyEntry(value: unknown): JsonRecord | null {
   if (!value) return null;
@@ -753,13 +773,13 @@ export async function resolveProxyForConnection(
       ? `${connectionId}:${apiKeyId}`
       : connectionId;
   const stamp: ProxyResolutionStamp = {
-    generation: proxyConfigGeneration,
+    generation: getProxyConfigGeneration(),
     registryGeneration: getProxyRegistryGeneration(),
     refusalSeq: getProxyRefusalSeq(),
   };
   const db = getDbInstance();
   syncRotatingEgressExemptions();
-  const cached = proxyResolutionCache.get(cacheKey);
+  const cached = getCachedProxyResolution<ProxyResolutionResult>(cacheKey, stamp);
   if (
     cached &&
     cached.generation === stamp.generation &&
@@ -826,7 +846,7 @@ export async function resolveProxyForConnection(
       levelId: null,
       directBy: "connection-disabled",
     };
-    cacheProxyResolution(cacheKey, stamp, result);
+    cacheProxyResolution(cacheKey, stamp, result, getProxyRegistryGeneration());
     return result;
   }
 
@@ -887,7 +907,7 @@ export async function resolveProxyForConnection(
               levelId: apiKeyId,
               source: "api_key" as const,
             };
-            cacheProxyResolution(cacheKey, stamp, result);
+            cacheProxyResolution(cacheKey, stamp, result, getProxyRegistryGeneration());
             return result;
           }
         }
@@ -902,7 +922,7 @@ export async function resolveProxyForConnection(
     sessionKey,
   });
   if (registryAccount?.proxy) {
-    cacheProxyResolution(cacheKey, stamp, registryAccount);
+    cacheProxyResolution(cacheKey, stamp, registryAccount, getProxyRegistryGeneration());
     return registryAccount;
   }
 
@@ -913,7 +933,7 @@ export async function resolveProxyForConnection(
       level: "key",
       levelId: connectionId,
     };
-    cacheProxyResolution(cacheKey, stamp, result);
+    cacheProxyResolution(cacheKey, stamp, result, getProxyRegistryGeneration());
     return result;
   }
 
@@ -927,7 +947,7 @@ export async function resolveProxyForConnection(
         { sessionKey }
       );
       if (registryProvider?.proxy) {
-        cacheProxyResolution(cacheKey, stamp, registryProvider);
+        cacheProxyResolution(cacheKey, stamp, registryProvider, getProxyRegistryGeneration());
         return registryProvider;
       }
     }
@@ -946,20 +966,13 @@ export async function resolveProxyForConnection(
         const comboId = typeof comboRecord.id === "string" ? comboRecord.id : null;
         if (!comboId) continue;
         try {
-          const comboRaw = typeof comboRecord.data === "string" ? comboRecord.data : null;
-          if (!comboRaw) continue;
-          const combo = toRecord(JSON.parse(comboRaw));
-          const comboModels = Array.isArray(combo.models) ? combo.models : [];
-          const usesProvider = comboModels.some(
-            (entry) => getComboModelProvider(entry) === connectionProvider
-          );
-          if (!usesProvider) continue;
+          if (!comboCoversProvider(comboRecord.data, connectionProvider)) continue;
 
           const registryCombo = await resolveProxyForScopeFromRegistry("combo", comboId, {
             sessionKey,
           });
           if (registryCombo?.proxy) {
-            cacheProxyResolution(cacheKey, stamp, registryCombo);
+            cacheProxyResolution(cacheKey, stamp, registryCombo, getProxyRegistryGeneration());
             return registryCombo;
           }
 
@@ -969,7 +982,7 @@ export async function resolveProxyForConnection(
               level: "combo",
               levelId: comboId,
             };
-            cacheProxyResolution(cacheKey, stamp, result);
+            cacheProxyResolution(cacheKey, stamp, result, getProxyRegistryGeneration());
             return result;
           }
         } catch {
@@ -985,7 +998,7 @@ export async function resolveProxyForConnection(
         level: "provider",
         levelId: connectionProvider,
       };
-      cacheProxyResolution(cacheKey, stamp, result);
+      cacheProxyResolution(cacheKey, stamp, result, getProxyRegistryGeneration());
       return result;
     }
   }
@@ -998,7 +1011,7 @@ export async function resolveProxyForConnection(
   if (!connectionRecord) {
     const noAuthFallback = await resolveNoAuthSharedProviderProxy(config.providers, providerId);
     if (noAuthFallback) {
-      cacheProxyResolution(cacheKey, stamp, noAuthFallback);
+      cacheProxyResolution(cacheKey, stamp, noAuthFallback, getProxyRegistryGeneration());
       return noAuthFallback;
     }
   }
@@ -1006,14 +1019,14 @@ export async function resolveProxyForConnection(
   // Step 9: Global registry
   const registryGlobal = await resolveProxyForScopeFromRegistry("global", null, { sessionKey });
   if (registryGlobal?.proxy) {
-    cacheProxyResolution(cacheKey, stamp, registryGlobal);
+    cacheProxyResolution(cacheKey, stamp, registryGlobal, getProxyRegistryGeneration());
     return registryGlobal;
   }
 
   // Step 10: Legacy global
   if (config.global) {
     const result = { proxy: withFamilyDefault(config.global), level: "global", levelId: null };
-    cacheProxyResolution(cacheKey, stamp, result);
+    cacheProxyResolution(cacheKey, stamp, result, getProxyRegistryGeneration());
     return result;
   }
 
@@ -1029,7 +1042,12 @@ export async function resolveProxyForConnection(
         fallback.proxy && typeof fallback.proxy === "object"
           ? { ...fallback, proxy: withFamilyDefault(fallback.proxy as ProxyValue) }
           : fallback;
-      cacheProxyResolution(cacheKey, stamp, normalizedFallback as ProxyResolutionResult);
+      cacheProxyResolution(
+        cacheKey,
+        stamp,
+        normalizedFallback as ProxyResolutionResult,
+        getProxyRegistryGeneration()
+      );
       return normalizedFallback;
     }
   } catch (err) {
@@ -1108,4 +1126,20 @@ export {
   getCacheTrend,
   resetCacheMetrics,
 } from "./settings/cacheMetrics";
-export { getCachedSettings } from "./readCache";
+// Cached settings reader lives in readCache.ts; register loaders here so
+// readCache never dynamically imports this barrel (mega-SCC).
+registerDbReadCacheLoaders({
+  getSettings: () => getSettings(),
+  getSavedRequestBodyLimitMb: () => getSavedRequestBodyLimitMb(),
+  getProxyForLevel: (level, id) => getProxyForLevel(level, id),
+});
+
+/**
+ * Cached settings via readCache's registered reader (compat re-export:
+ * routes/tests import getCachedSettings from this barrel). Delegates through
+ * the loader registry so this module never imports readCache.
+ */
+export async function getCachedSettings(): Promise<Record<string, unknown>> {
+  const { getCachedSettings: readCached } = await import("./readCache");
+  return readCached();
+}

@@ -34,13 +34,14 @@ function usesForeignEndpoint(modelsUrl: unknown): boolean {
   if (typeof modelsUrl !== "string") return false;
   const trimmed = modelsUrl.trim();
   if (trimmed === "") return false;
-  // The probe treats anything that begins with "http" as absolute and joins the
-  // rest onto the base URL. A scheme written as `https:/host` is absolute there
-  // even though it is not spelled the usual way, and `new URL` accepts the
-  // scheme in any case, so both have to count as absolute here.
-  const looksAbsolute = /^https?:/i.test(trimmed);
-  if (!looksAbsolute) return false;
-  return !isMistralHostedEndpoint(trimmed);
+  // Parse the override with the same URL rules as the request. Resolve a
+  // relative path against the already checked origin. Skip uncertain lookups.
+  try {
+    const endpoint = URL.canParse(trimmed) ? new URL(trimmed) : new URL(trimmed, MISTRAL_ORIGIN);
+    return !isMistralHostedEndpoint(endpoint.href);
+  } catch {
+    return true;
+  }
 }
 
 /**

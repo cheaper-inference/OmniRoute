@@ -101,6 +101,8 @@ Pokreće isti query/URL preko do** 4 provajdera paralelno** (D22):
 
 ## Katalog provajdera
 
+<a id="deepseek-search-and-fetch"></a>
+
 ### DeepSeek Traži i dohvati
 
 The**DeepSeek Search** kartica pripada pod** Search Providers** na `/dashboard/providers`, sa mogućnostima pretraživanja i preuzimanja. Koristi samostalne DeepSeek alate APIs, neovisno o DeepSeek modelu chata. Dodajte DeepSeek API ključ u `deepseek-search` ili pustite da pretraživanje i dohvaćanje ruta ponovo koristi aktivnu `deepseek` vezu za ćaskanje. Ograničenja veze s API ključem i dalje se primjenjuju na tu zamjenu.

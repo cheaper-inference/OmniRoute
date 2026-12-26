@@ -298,16 +298,21 @@ export async function PATCH(request) {
       mergedFull,
       resolveResilienceSettings(null)
     );
+    // The wait and attempts of Wait for Cooldown also live in two older top-level keys, and
+    // those answer whenever nextSparse leaves a value out for equalling the built-in default.
+    // Take them from the merged patch: read back through the stored keys, a saved 90 s / 5
+    // attempts would turn into the old values again.
+    const retryKeys = {
+      requestRetry: mergedFull.waitForCooldown.maxRetries,
+      maxRetryIntervalSec: mergedFull.waitForCooldown.maxRetryWaitSec,
+    };
     const nextResilience = resolveResilienceSettings({
       ...currentSettings,
+      ...retryKeys,
       resilienceSettings: nextSparse,
     });
 
-    await updateSettings({
-      resilienceSettings: nextSparse,
-      requestRetry: nextResilience.waitForCooldown.maxRetries,
-      maxRetryIntervalSec: nextResilience.waitForCooldown.maxRetryWaitSec,
-    });
+    await updateSettings({ resilienceSettings: nextSparse, ...retryKeys });
     await syncRuntimeSettings(nextResilience);
 
     // Issue #2100 follow-up: detect transitions in useUpstream429BreakerHints

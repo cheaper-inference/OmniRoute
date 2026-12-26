@@ -12,6 +12,7 @@
 import vm from "node:vm";
 import safeRegex from "safe-regex";
 import { PII_CUSTOM_PATTERN_LIMITS } from "@/shared/constants/piiTypes";
+import { getPiiPatternSpanUpperBound } from "./piiPatternSpan";
 
 export type PiiCustomPatternType = "regex" | "wildcard";
 
@@ -31,10 +32,17 @@ export interface CompiledPiiRule {
 }
 
 export type PiiPatternRejection =
-  "too_long" | "invalid_flags" | "invalid" | "unsafe" | "matches_empty" | "matches_placeholder";
+  | "too_long"
+  | "invalid_flags"
+  | "invalid"
+  | "unsafe"
+  | "matches_empty"
+  | "matches_placeholder"
+  | "span_unavailable";
 
 export type PiiPatternCompileResult =
-  { ok: true; regex: RegExp } | { ok: false; reason: PiiPatternRejection; timedOut?: true };
+  | { ok: true; regex: RegExp; maxMatchCodeUnits?: number }
+  | { ok: false; reason: PiiPatternRejection; timedOut?: true };
 
 export const CUSTOM_PII_REPLACEMENT = "[CUSTOM_REDACTED]";
 
@@ -65,6 +73,7 @@ export const PII_PATTERN_REJECTION_MESSAGES: Record<PiiPatternRejection, string>
   unsafe: "Pattern rejected: potentially catastrophic backtracking (ReDoS)",
   matches_empty: "Pattern must not match an empty string",
   matches_placeholder: "Pattern must not match a redaction placeholder such as [CUSTOM_REDACTED]",
+  span_unavailable: "Pattern has no established span within the requested streaming window",
 };
 
 /**
@@ -143,11 +152,10 @@ function normalizeFlags(flags: string | undefined): string | null {
   return Array.from(unique).join("");
 }
 
-export function compilePiiCustomPattern(input: {
-  type: PiiCustomPatternType;
-  pattern: string;
-  flags?: string;
-}): PiiPatternCompileResult {
+export function compilePiiCustomPattern(
+  input: { type: PiiCustomPatternType; pattern: string; flags?: string },
+  options?: { maxCodeUnits: number }
+): PiiPatternCompileResult {
   const pattern = typeof input.pattern === "string" ? input.pattern : "";
   if (pattern.length === 0 || pattern.length > PII_CUSTOM_PATTERN_LIMITS.maxPatternLength) {
     return { ok: false, reason: "too_long" };
@@ -171,7 +179,19 @@ export function compilePiiCustomPattern(input: {
   if (REDACTION_PLACEHOLDERS.some((placeholder) => probe.test(placeholder))) {
     return { ok: false, reason: "matches_placeholder" };
   }
-  return { ok: true, regex };
+  return finishPatternCompilation(regex, options);
+}
+
+/** Only callers explicitly requiring a bounded window run span analysis. */
+function finishPatternCompilation(
+  regex: RegExp,
+  options?: { maxCodeUnits: number }
+): PiiPatternCompileResult {
+  if (!options) return { ok: true, regex };
+  const span = getPiiPatternSpanUpperBound(regex, options.maxCodeUnits);
+  return span === null
+    ? { ok: false, reason: "span_unavailable" }
+    : { ok: true, regex, maxMatchCodeUnits: span };
 }
 
 /**

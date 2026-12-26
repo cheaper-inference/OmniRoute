@@ -66,7 +66,13 @@ import process from "node:process";
 import { fileURLToPath } from "node:url";
 import { normalizeLocaleText } from "./glossary-normalize.mjs";
 import { buildMirrorBar } from "./lib/language-bar.mjs";
-import { pinSourceAnchors, stripPinnedAnchors } from "./lib/mirror-anchors.mjs";
+import {
+  fragmentsToPin,
+  pinSourceAnchors,
+  readInboundFragments,
+  stripPinnedAnchors,
+  unresolvedFragments,
+} from "./lib/mirror-anchors.mjs";
 import { rebaseMirrorPaths, rebasesMirrorOf } from "./lib/mirror-paths.mjs";
 import {
   isFallbackWorthy,
@@ -1658,6 +1664,9 @@ async function main() {
     sourceHashes.set(rel, { hash: sha256(buf), text: buf.toString("utf8") });
   }
 
+  // The anchors root-level pages link to in other pages, whether or not they are in this run.
+  const inbound = readInboundFragments(ROOT);
+
   // Build a flat queue of (source, locale) work units.
   const tasks = [];
   const touched = [];
@@ -1750,19 +1759,27 @@ async function main() {
 
         // The translation keeps the source's relative links and images, which point where the
         // source lives; rebase them to the mirror's directory (see lib/mirror-paths.mjs).
+        const mirrorRel = path.relative(ROOT, task.targetAbs).split(path.sep).join("/");
         if (rebasesMirrorOf(task.rel)) {
-          const mirrorRel = path.relative(ROOT, task.targetAbs).split(path.sep).join("/");
           translatedBody = rebaseMirrorPaths(translatedBody, {
             sourceRel: task.rel,
             mirrorRel,
             exists: (rel) => existsSync(path.join(ROOT, ...rel.split("/"))),
           });
-          // Translated headings get new GitHub anchors; pin the source's where the mirror links
-          // to them (see lib/mirror-anchors.mjs, #23743). A fresh translation has the source's
-          // structure, so position is enough evidence.
-          translatedBody = pinSourceAnchors(translatedBody, body, {
-            mirrorDir: path.posix.dirname(mirrorRel),
-          });
+        }
+        // Translated headings get new GitHub anchors; pin the source's where the mirror or a
+        // root-level source links to them (see lib/mirror-anchors.mjs, #23743). A fresh
+        // translation has the source's structure, so position is enough evidence. A reused
+        // section may not have it: say which links lost their anchor.
+        const fragments = fragmentsToPin(translatedBody, task.rel, inbound);
+        translatedBody = pinSourceAnchors(translatedBody, body, {
+          mirrorDir: path.posix.dirname(mirrorRel),
+          sourceDir: path.posix.dirname(task.rel),
+          fragments,
+        });
+        const lost = unresolvedFragments(translatedBody, body, fragments).map((f) => `#${f}`);
+        if (lost.length > 0) {
+          logWarn(`  ${task.rel} [${task.locale}]: no heading matched for ${lost.join(", ")}`);
         }
 
         const heading = topHeading

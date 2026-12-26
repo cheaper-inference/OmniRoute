@@ -1,0 +1,1 @@
+- **Mistral:** Skip the Vibe plan lookup when a custom model list points to another host, even with one slash or an uppercase URL scheme. ([#24124](https://github.com/cheaper-inference/OmniRoute/pull/24124)) — thanks @HouMinXi

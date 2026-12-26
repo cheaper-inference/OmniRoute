@@ -29,6 +29,8 @@ Jos löydät tietoturvahaavoittuvuuden OmniRoute, ilmoita siitä vastuullisesti:
 | 3.7.x   | ✅ Tietoturvatuki                                    |
 | < 3.7.0 | ❌ Ei tuettu                                         |
 
+<a id="lts-support-window-v39x"></a>
+
 ## LTS -tukiikkuna (v3.9.x)
 
 3.8.59 jälkeen seuraava versio on** 3.9.0** , joka avaa pitkän aikavälin tukilinjan `stable/v3` -haarassa (katso [`ROADMAP.md`](../../../ROADMAP.md) → "Vaihe 3 — v3.9.0 LTS").
