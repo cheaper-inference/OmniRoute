@@ -25,6 +25,7 @@ seedDataDirFromTemplate(core, TEST_DATA_DIR);
 const { handleComboChat } = await import("../../open-sse/services/combo.ts");
 const { isModelLocked, getAllModelLockouts, clearAllModelLockouts } =
   await import("../../open-sse/services/accountFallback.ts");
+const { shouldSkipConnDisable } = await import("../../open-sse/services/combo/comboPredicates.ts");
 const { keyScopeBlockedResponse } = await import("../../open-sse/services/comboKeyScope.ts");
 const { isLocalModelPolicyResponse } =
   await import("../../open-sse/services/resolvedModelAccess.ts");
@@ -150,6 +151,16 @@ test("provider 403 with the same public code locks the model inside a nested com
   const { parent, all } = nestedCombos("provider-nested");
   await run(parent, providerRefusal, all);
   assert.equal(isModelLocked("codex", "", MODEL), true);
+});
+
+test("provider 403 with the same public code counts against the account", () => {
+  const result = {
+    status: 403,
+    response: providerRefusal(),
+    errorCode: "blocked_by_key_policy",
+    error: "Blocked by the provider",
+  };
+  assert.equal(shouldSkipConnDisable(result, false, false, "codex"), false);
 });
 
 for (const [label, build, expected] of [
