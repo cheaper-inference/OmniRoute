@@ -262,14 +262,14 @@ API راستے `Route → CORS → Zod validation → optional auth → policy �
 
 ### `src/lib/db/` — ڈیٹا بیس
 
-| راستہ                 | مقصد                                                                                                                     |
-| --------------------- | ------------------------------------------------------------------------------------------------------------------------ |
-| `db/core.ts`          | `getDbInstance()` سنگلٹن (WAL جرنلنگ)                                                                                    |
-| `db/migrations/`      | نمبر دار، غیرمعمولی `.sql` منتقلی (تحریر کے وقت 236 فائلیں؛ `check-migration-numbering.mjs` گارڈز نمبرنگ)                |
-| `db/migrationRunner/` | نقل مکانی کرنے والا                                                                                                      |
-| `db/adapters/`        | SQLite ڈرائیور اڈاپٹر (better-sqlite3, node: sqlite , bun: sqlite , sql.js)                                              |
-| `db/repositories/`    | SQLite ریپوزٹری کے نفاذ (combos، کھیل کے میدان کے پیش سیٹ، روٹنگ کی تشکیل)                                               |
-| `db/<domain>.ts`      | تقریباً 175 ڈومین ماڈیولز (فراہم کرنے والے، کومبوز، apiKeys، ترتیبات، استعمال، …) — ہمیشہ ان کو براہ راست درآمد کرتا ہے۔ |
+| راستہ                 | مقصد                                                                                                                    |
+| --------------------- | ----------------------------------------------------------------------------------------------------------------------- |
+| `db/core.ts`          | `getDbInstance()` سنگلٹن (WAL جرنلنگ)                                                                                   |
+| `db/migrations/`      | نمبر دار، غیرمعمولی `.sql` منتقلی (تحریر کے وقت 236 فائلیں؛ `check-migration-numbering.mjs` گارڈز نمبرنگ)               |
+| `db/migrationRunner/` | نقل مکانی کرنے والا                                                                                                     |
+| `db/adapters/`        | SQLite ڈرائیور اڈاپٹر (better-sqlite3, node: sqlite , bun: sqlite , sql.js)                                             |
+| `db/repositories/`    | SQLite ریپوزٹری کے نفاذ (combos، کھیل کے میدان کے پیش سیٹ، روٹنگ کی تشکیل)                                              |
+| `db/<domain>.ts`      | تقریباً 213 ڈومین ماڈیولز (فراہم کرنے والے، کومبوز، apiKeys، ترتیبات، استعمال، …) — ہمیشہ ان کو براہ راست درآمد کرتا ہے۔ |
 
 ### `src/domain/`, `src/server/`, `src/shared/`
 
@@ -373,7 +373,7 @@ open-sse/
 | `nodeRuntimeSupport.mjs`                                                    | تعاون یافتہ Node.js ورژن چیک                                                          |
 | `snapshot-data.sh`, `restore-data.sh`, `restore-policies.sh`, `rollback.sh` | خود میزبان واقعہ کی بازیابی کے اسکرپٹس ( `_ops-common.sh` شیئر کریں)                  |
 | `cold-start-bench.sh`                                                       | کولڈ اسٹارٹ بینچ مارک — دیکھیں [PERF_BASELINE.md](../ops/PERF_BASELINE.md)            |
-| `cli/commands/`                                                             | ایک ماڈیول فی CLI کمانڈ (تقریباً 100، بشمول `setup-*` انضمام)                         |
+| `cli/commands/`                                                             | ایک ماڈیول فی CLI کمانڈ (تقریباً 100، بشمول `setup-*` انضمام)                          |
 | `cli/api-commands/`                                                         | `docs/openapi.yaml` سے `npm run build:cli-api` — کے ذریعہ تیار کردہ ترمیم نہ کریں۔    |
 | `cli/locales/`                                                              | CLI پیغام کیٹلاگ (67 زبانیں)                                                          |
 | `cli/tui/`, `cli/tui-components/`                                           | ٹرمینل UI                                                                             |
@@ -472,7 +472,7 @@ scripts/
 | `dev/run-playwright-tests.mjs`                                      | `npm run test:e2e`                                                                                 |
 | `dev/run-protocol-clients-tests.mjs`, `dev/run-ecosystem-tests.mjs` | `npm run test:protocols:e2e`, `npm run test:ecosystem`                                             |
 | `dev/new-worktree.sh`                                               | ایک الگ تھلگ ترقیاتی ورک ٹری — see [WORKTREE_ISOLATION.md](../ops/WORKTREE_ISOLATION.md) بناتا ہے۔ |
-| `dev/sync-ui-kit.sh`                                                | `packages/ui-kit/src` ایک پِنڈ اپ اسٹریم کمٹ سے ہم آہنگ کرتا ہے۔                                   |
+| `dev/sync-ui-kit.sh`                                                | `packages/ui-kit/src` ایک پِنڈ اپ اسٹریم کمٹ سے ہم آہنگ کرتا ہے۔                                    |
 
 گیٹ انوینٹری اور پالیسیاں: [QUALITY_GATES.md](QUALITY_GATES.md).
 
@@ -523,7 +523,7 @@ PR `CHANGELOG.md` ترمیم کرنے کے بجائے ایک ٹکڑا جوڑتا
 | `assets/`          | زبان کا جھنڈا SVGs اور دیگر README اثاثے                                                                                                                           |
 | `screenshots/`     | README اور گائیڈز کے ذریعے استعمال کیے گئے اسکرین شاٹس                                                                                                             |
 | `i18n/`            | ترجمہ شدہ آئینہ: ایک فولڈر فی لوکیل (66) روٹ دستاویزات اور ایک `docs/` سب سیٹ کے ساتھ؛ `npm run i18n:run` — کے ذریعہ تیار کردہ [I18N.md](../guides/I18N.md) دیکھیں |
-| اعلیٰ سطحی `*.md`  | `README.md` (doc index)، `DEVELOPER-ENVIRONMENT.md` اور چند اسٹینڈ نوٹ                                                                                             |
+| اعلیٰ سطحی `*.md`   | `README.md` (doc index)، `DEVELOPER-ENVIRONMENT.md` اور چند اسٹینڈ نوٹ                                                                                             |
 
 اہم اندراج کے نکات: [ARCHITECTURE.md](ARCHITECTURE.md), [CODEBASE_DOCUMENTATION.md](CODEBASE_DOCUMENTATION.md), [MODIFICATION_SCENARIOS.md](MODIFICATION_SCENARIOS.md), [ENVIRONMENT.md](../reference/ENVIRONMENT.md), [PROVIDER_REFERENCE.md](../reference/PROVIDER_REFERENCE.md) ( `npm run gen:provider-reference` کے ذریعہ تیار کردہ)۔
 

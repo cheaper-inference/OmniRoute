@@ -269,7 +269,7 @@ Huipputason moduulit, jotka kannattaa tietää:
 | `db/migrationRunner/` | Muuttoliikkeen juoksija                                                                                                        |
 | `db/adapters/`        | SQLite -ohjainsovittimet (better-sqlite3, node:sqlite, bun:sqlite, sql.js)                                                     |
 | `db/repositories/`    | SQLite arkiston toteutukset (kombot, leikkikentän esiasetukset, reititysasetukset)                                             |
-| `db/<domain>.ts`      | Noin 175 verkkotunnusmoduulia (palveluntarjoajat, yhdistelmät, apiKeys, asetukset, käyttö jne.) — tuo ne aina suoraan          |
+| `db/<domain>.ts`      | Noin 213 verkkotunnusmoduulia (palveluntarjoajat, yhdistelmät, apiKeys, asetukset, käyttö jne.) — tuo ne aina suoraan          |
 
 ### `src/domain/`, `src/server/`, `src/shared/`
 

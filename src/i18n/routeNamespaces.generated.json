@@ -1646,6 +1646,7 @@
       "connectionTest",
       "costs",
       "cursorAuthModal",
+      "embeddedServices",
       "endpoint",
       "featureFlags",
       "formValidation",

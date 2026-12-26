@@ -269,7 +269,7 @@ Tipptasemel moodulid, mida tasub teada:
 | `db/migrationRunner/` | Rändejooksja                                                                                                                     |
 | `db/adapters/`        | SQLite draiveri adapterid (better-sqlite3, node:sqlite, bun:sqlite, sql.js)                                                      |
 | `db/repositories/`    | SQLite hoidla rakendused (kombinatsioonid, mänguväljaku eelseaded, marsruutimise konfiguratsioon)                                |
-| `db/<domain>.ts`      | Umbes 175 domeenimoodulit (pakkujad, kombinatsioonid, apiKeys, sätted, kasutus jne) impordib — need alati otse                   |
+| `db/<domain>.ts`      | Umbes 213 domeenimoodulit (pakkujad, kombinatsioonid, apiKeys, sätted, kasutus jne) impordib — need alati otse                   |
 
 ### `src/domain/`, `src/server/`, `src/shared/`
 

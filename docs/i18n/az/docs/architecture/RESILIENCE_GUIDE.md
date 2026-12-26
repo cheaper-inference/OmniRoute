@@ -780,6 +780,8 @@ Müştərinin OmniRoute ilə əlaqəsini kəsmək üçün [Müştərinin konfiqu
 
 Marşrutlama təsdiqlənmiş hədəfləri ötür və yenə də başqa əlaqə və ya kombinasiya hədəfi seçə bilər. Təsdiqlənmiş yoxluğa görə heç bir hədəf uyğun qalmazsa, birbaşa söhbət `404 model_not_found` qaytarır. İstifadə müddəti heç vaxt müştəri ilə `Retry-After` təmin etmir. Kataloqun görünməsi və adi soyuducu müddətlər ayrıca idarə olunur.
 
+<a id="runtime-state--agent-quick-reference"></a>
+
 ## Runtime status — agent sürətli istinad
 
 > Agent bələdçisi 40k kontekst büdcəsi altında qalması üçün `AGENTS.md` → "Davamlılıq İş Zamanı Vəziyyəti"ndən (PR #12743) sözün əsl mənasında köçürüldü. Bu, yuxarıdakı bölmələrin sıxlaşdırılmış, agentə baxan görünüşüdür; nömrələnmiş bölmələr tam istinad olaraq qalır.

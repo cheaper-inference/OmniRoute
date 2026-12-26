@@ -269,7 +269,7 @@ Moduli di primo livello che vale la pena conoscere:
 | `db/migrationRunner/` | Corridore di migrazione                                                                                                                    |
 | `db/adapters/`        | adattatori driver SQLite (better-sqlite3, node:sqlite, bun:sqlite, sql.js)                                                                 |
 | `db/repositories/`    | Implementazioni del repository SQLite (combo, preimpostazioni del parco giochi, configurazione del routing)                                |
-| `db/<domain>.ts`      | Circa 175 moduli di dominio (provider, combo, apiKeys, impostazioni, utilizzo, ...) — li importa sempre direttamente                       |
+| `db/<domain>.ts`      | Circa 213 moduli di dominio (provider, combo, apiKeys, impostazioni, utilizzo, ...) — li importa sempre direttamente                       |
 
 ### `src/domain/`, `src/server/`, `src/shared/`
 

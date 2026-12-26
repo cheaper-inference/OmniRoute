@@ -567,6 +567,8 @@ Pour déconnecter un client de OmniRoute, suivez [Revert client configuration](.
 
 Le routage ignore les cibles confirmées et peut toujours sélectionner une autre connexion ou une autre cible combinée. Si aucune cible ne reste éligible en raison d'une absence confirmée, le chat direct renvoie `404 model_not_found`. L'expiration ne fournit jamais de `Retry-After` orienté client. La visibilité du catalogue et les temps de recharge ordinaires sont gérés séparément.
 
+<a id="runtime-state--agent-quick-reference"></a>
+
 ## Référence rapide de l'agent — sur l'état d'exécution
 
 > Déplacement textuel de `AGENTS.md` → "Resilience Runtime State" (PR #12743) afin que le guide de l'agent reste en dessous du budget contextuel de 40 000. Il s’agit de la vue condensée des sections ci-dessus, orientée vers l’agent ; les sections numérotées restent la référence complète.

@@ -105,6 +105,8 @@
 
 ---
 
+<a id="data-sync-is-a-separate-opt-in--the-privacy-promise"></a>
+
 ## Синхронизация данных — ОТДЕЛЬНАЯ функция с явным согласием — обещание конфиденциальности
 
 Согласие на синхронизацию хранится в `radar_settings.opt_in` (`src/lib/db/radar.ts`,

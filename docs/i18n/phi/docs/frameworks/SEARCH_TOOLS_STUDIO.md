@@ -100,6 +100,8 @@ Tumatakbo sa parehong query/URL hanggang sa** 4 na provider na magkatulad** (D22
 
 ## Catalog ng Provider
 
+<a id="deepseek-search-and-fetch"></a>
+
 ### DeepSeek Maghanap at Kunin
 
 Ang**DeepSeek Maghanap** card ay nabibilang sa ilalim** Search Provider** sa `/dashboard/providers`, na may parehong mga kakayahan sa Search at Fetch. Ginagamit nito ang mga standalone DeepSeek tool APIs, nang hiwalay sa DeepSeek chat model. Magdagdag ng DeepSeek API key sa `deepseek-search`, o hayaan ang paghahanap at pagkuha ng mga ruta na muling gumamit ng aktibong koneksyon `deepseek` chat. Nalalapat pa rin ang mga paghihigpit sa koneksyon ng API-key sa fallback na iyon.

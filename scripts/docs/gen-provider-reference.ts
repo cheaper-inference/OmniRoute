@@ -61,13 +61,36 @@ function escapeCell(value: string | undefined): string {
   return value.replace(/\\/g, "\\\\").replace(/\|/g, "\\|").replace(/\n/g, " ");
 }
 
+/** The host as link text, so each link in the column says where it goes. */
+export function websiteLink(website: string | undefined): string {
+  if (!website) return "—";
+  return `[${new URL(website).hostname.replace(/^www\./, "")}](${website})`;
+}
+
+// Inside code spans the text stays as it is. A URL ends before sentence punctuation. A URL with a
+// `<placeholder>` is a template: a link would be cut there, and as plain text GitHub hides the tag.
+const HINT_TOKENS =
+  /`[^`]*`|https?:\/\/[^\s|()`"]*<[\w-]+>(?:[^\s|()`"]*[^\s|()`".,;:])?|https?:\/\/[^\s<>|()`"]*[^\s<>|()`".,;:]|\bwww\.[\w.-]*\w|[\w.+-]+@[\w-]+\.\w+|__/g;
+
+/**
+ * Catalog hints are plain text. Bare addresses become links, URL templates become code and `__` is
+ * escaped, so a cookie name such as `__Secure-next-auth.session-token` does not start bold text.
+ */
+export function hintCell(value: string | undefined): string {
+  return escapeCell(value).replace(HINT_TOKENS, (token) => {
+    if (token.startsWith("`")) return token;
+    if (token === "__") return "\\_\\_";
+    if (token.includes("<")) return `\`${token}\``;
+    return token.startsWith("www.") ? `[${token}](https://${token})` : `<${token}>`;
+  });
+}
+
 function row(p: ProviderRecord, category: string, includeToolCalling: boolean): string {
   const alias = p.alias ? `\`${p.alias}\`` : "—";
   const hint = p.deprecated
-    ? `⚠️ **DEPRECATED.** ${escapeCell(p.deprecationReason)}`
-    : escapeCell(p.authHint || p.freeNote);
-  const link = p.website ? `[link](${p.website})` : "—";
-  const base = `| \`${p.id}\` | ${alias} | ${escapeCell(p.name)} | ${category} | ${link} | ${hint} |`;
+    ? `⚠️ **DEPRECATED.** ${hintCell(p.deprecationReason)}`
+    : hintCell(p.authHint || p.freeNote);
+  const base = `| \`${p.id}\` | ${alias} | ${escapeCell(p.name)} | ${category} | ${websiteLink(p.website)} | ${hint} |`;
   return includeToolCalling ? `${base} ${escapeCell(p.toolCalling)} |` : base;
 }
 
@@ -240,4 +263,4 @@ function main() {
   );
 }
 
-main();
+if (process.argv[1] && fs.realpathSync(process.argv[1]) === import.meta.filename) main();

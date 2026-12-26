@@ -6,7 +6,6 @@ import {
   mergeUpstreamExtraHeaders,
   type ExecuteInput,
   type ExecutorLog,
-  type ProviderCredentials,
 } from "./base.ts";
 import { PROVIDERS, OAUTH_ENDPOINTS, HTTP_STATUS, FETCH_TIMEOUT_MS } from "../config/constants.ts";
 import { scrubProxyAndFingerprintHeaders } from "../services/antigravityHeaderScrub.ts";
@@ -157,10 +156,10 @@ interface AntigravityContent {
   [key: string]: unknown;
 }
 
-export type AntigravityCredentials = ProviderCredentials & {
-  projectId?: string | null;
-  expiresIn?: number;
-};
+// AntigravityCredentials lives in ./antigravity/credentials.ts (shared with
+// executeAttempt.ts). Re-exported so existing importers keep working.
+export type { AntigravityCredentials } from "./antigravity/credentials.ts";
+import type { AntigravityCredentials } from "./antigravity/credentials.ts";
 
 type AntigravityChunkContent = Record<string, unknown> & {
   role?: string;

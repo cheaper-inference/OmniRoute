@@ -269,7 +269,7 @@ Top-niveau moduler værd at vide:
 | `db/migrationRunner/` | Migrationsløber                                                                                                              |
 | `db/adapters/`        | SQLite driver adaptere (better-sqlite3, node:sqlite, bun:sqlite, sql.js)                                                     |
 | `db/repositories/`    | SQLite -depotimplementeringer (kombinationer, legepladsforudindstillinger, routingkonfiguration)                             |
-| `db/<domain>.ts`      | Omkring 175 domænemoduler (udbydere, kombinationer, apiKeys, indstillinger, brug, …) — importerer altid disse direkte        |
+| `db/<domain>.ts`      | Omkring 213 domænemoduler (udbydere, kombinationer, apiKeys, indstillinger, brug, …) — importerer altid disse direkte        |
 
 ### `src/domain/`, `src/server/`, `src/shared/`
 
