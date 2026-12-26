@@ -3,7 +3,10 @@ import {
   type GuardrailContext,
   type GuardrailExecutionResult,
   type GuardrailResult,
+  type GuardrailToolCall,
 } from "./base";
+import { InboundToolGuard } from "./inboundToolGuard/guardrail";
+import { currentInboundScope, nativeInboundMode } from "./inboundToolGuard/mode";
 import { PIIMaskerGuardrail } from "./piiMasker";
 import { resolveInjectionMode } from "./injectionMode";
 import { PromptInjectionGuardrail } from "./promptInjection";
@@ -155,155 +158,110 @@ export class GuardrailRegistry {
   }
 
   async runPreCallHooks<TPayload = unknown>(payload: TPayload, context: GuardrailContext = {}) {
-    const logger = getGuardrailLogger(context);
-    const results: GuardrailExecutionResult[] = [];
     let currentPayload = payload;
-
-    for (const guardrail of this.guardrails) {
-      if (!guardrail.enabled || this.isDisabled(guardrail, context)) {
-        results.push({
-          blocked: false,
-          guardrail: guardrail.name,
-          modified: false,
-          skipped: true,
-          stage: "pre",
-        });
-        continue;
-      }
-
-      try {
-        const result = asGuardrailResult(await guardrail.preCall(currentPayload, context));
-        const modified = result?.modifiedPayload !== undefined;
-        const meta = result?.meta || null;
-
-        if (modified) {
-          currentPayload = result?.modifiedPayload as TPayload;
-        }
-
-        const execution: GuardrailExecutionResult = {
-          blocked: result?.block === true,
-          guardrail: guardrail.name,
-          message: result?.message,
-          meta,
-          modified,
-          skipped: false,
-          stage: "pre",
-        };
-        results.push(execution);
-
-        logger.debug?.(
-          "GUARDRAIL",
-          `${guardrail.name} pre-call ${execution.blocked ? "blocked" : modified ? "modified" : "passed"}`,
-          guardrailLogMetadata(meta)
-        );
-
-        if (execution.blocked) {
-          return {
-            blocked: true,
-            guardrail: guardrail.name,
-            message: result?.message,
-            payload: currentPayload,
-            results,
-          };
-        }
-      } catch (error) {
-        if (context.signal?.aborted) {
-          throw new Error("Guardrail processing aborted");
-        }
-        const message = error instanceof Error ? error.message : String(error);
-        results.push({
-          blocked: false,
-          error: message,
-          guardrail: guardrail.name,
-          modified: false,
-          skipped: false,
-          stage: "pre",
-        });
-        logger.warn?.("GUARDRAIL", `${guardrail.name} pre-call failed open`, { error: message });
-      }
-    }
-
-    return {
-      blocked: false,
-      payload: currentPayload,
-      results,
-    };
+    const outcome = await this.runHooks("pre", context, async (guardrail, prepared) => {
+      const result = asGuardrailResult(await guardrail.preCall(currentPayload, prepared));
+      const modified = result?.modifiedPayload !== undefined;
+      if (modified) currentPayload = result?.modifiedPayload as TPayload;
+      return { result, modified };
+    });
+    return { ...outcome, payload: currentPayload };
   }
 
   async runPostCallHooks<TResponse = unknown>(response: TResponse, context: GuardrailContext = {}) {
-    const logger = getGuardrailLogger(context);
-    const results: GuardrailExecutionResult[] = [];
     let currentResponse = response;
+    const outcome = await this.runHooks("post", context, async (guardrail, prepared) => {
+      const result = asGuardrailResult(await guardrail.postCall(currentResponse, prepared));
+      const modified = result?.modifiedResponse !== undefined;
+      if (modified) currentResponse = result?.modifiedResponse as TResponse;
+      return { result, modified };
+    });
+    return { ...outcome, response: currentResponse };
+  }
 
+  runToolCallHooks(calls: readonly GuardrailToolCall[], context: GuardrailContext = {}) {
+    return this.runHooks("tool", context, async (guardrail, prepared) => ({
+      result: asGuardrailResult(await guardrail.onToolCall(calls, prepared)),
+      modified: false,
+    }));
+  }
+
+  private async runHooks(
+    stage: GuardrailExecutionResult["stage"],
+    context: GuardrailContext,
+    invoke: (
+      guardrail: BaseGuardrail,
+      prepared: GuardrailContext
+    ) => Promise<{ result: GuardrailResult | undefined; modified: boolean }>
+  ) {
+    const results: GuardrailExecutionResult[] = [];
+    const scope = currentInboundScope();
+    const prepared: GuardrailContext = {
+      ...context,
+      inboundGuardPipeline: scope
+        ? scope.snapshot.pipeline
+        : (context.inboundGuardPipeline ?? "direct"),
+      inboundGuardMode: scope
+        ? scope.snapshot.mode
+        : (context.inboundGuardMode ?? nativeInboundMode(context.disabledGuardrails ?? [])),
+    };
+    const label = stage === "tool" ? "tool-call" : `${stage}-call`;
     for (const guardrail of this.guardrails) {
-      if (!guardrail.enabled || this.isDisabled(guardrail, context)) {
-        results.push({
-          blocked: false,
-          guardrail: guardrail.name,
-          modified: false,
-          skipped: true,
-          stage: "post",
-        });
-        continue;
-      }
+      const name = guardrail.name;
+      const skipped = !guardrail.enabled || this.isDisabled(guardrail, context);
+      const entry: GuardrailExecutionResult = {
+        blocked: false,
+        guardrail: name,
+        modified: false,
+        skipped,
+        stage,
+      };
+      results.push(entry);
+      if (skipped) continue;
 
       try {
-        const result = asGuardrailResult(await guardrail.postCall(currentResponse, context));
-        const modified = result?.modifiedResponse !== undefined;
-        const meta = result?.meta || null;
-
-        if (modified) {
-          currentResponse = result?.modifiedResponse as TResponse;
-        }
-
-        const execution: GuardrailExecutionResult = {
-          blocked: result?.block === true,
-          guardrail: guardrail.name,
-          message: result?.message,
-          meta,
-          modified,
-          skipped: false,
-          stage: "post",
-        };
-        results.push(execution);
-
-        logger.debug?.(
-          "GUARDRAIL",
-          `${guardrail.name} post-call ${execution.blocked ? "blocked" : modified ? "modified" : "passed"}`,
-          guardrailLogMetadata(meta)
-        );
-
-        if (execution.blocked) {
-          return {
-            blocked: true,
-            guardrail: guardrail.name,
-            message: result?.message,
-            response: currentResponse,
-            results,
-          };
-        }
+        const { result, modified } = await invoke(guardrail, prepared);
+        entry.blocked = result?.block === true;
+        entry.message = result?.message;
+        entry.meta = result?.meta || null;
+        entry.modified = modified;
       } catch (error) {
-        if (context.signal?.aborted) {
-          throw new Error("Guardrail processing aborted");
+        if (context.signal?.aborted) throw new Error("Guardrail processing aborted");
+        let closed = true;
+        try {
+          closed = guardrail.getFailureMode(prepared) !== "open";
+        } catch {
+          closed = true;
         }
-        const message = error instanceof Error ? error.message : String(error);
-        results.push({
-          blocked: false,
-          error: message,
-          guardrail: guardrail.name,
-          modified: false,
-          skipped: false,
-          stage: "post",
-        });
-        logger.warn?.("GUARDRAIL", `${guardrail.name} post-call failed open`, { error: message });
+        entry.blocked = closed;
+        entry.error = closed
+          ? "INSPECTION_FAILURE"
+          : error instanceof Error
+            ? error.message
+            : String(error);
+        if (closed) entry.message = "Tool call inspection failed";
       }
+      if (entry.error !== undefined) {
+        // Reporting a failure must not replace the failure's own verdict when a sink throws.
+        try {
+          getGuardrailLogger(context).warn?.(
+            "GUARDRAIL",
+            `${name} ${label} failed ${entry.blocked ? "closed" : "open"}`,
+            { error: entry.error }
+          );
+        } catch {
+          // Diagnostics are best effort.
+        }
+      } else {
+        getGuardrailLogger(context).debug?.(
+          "GUARDRAIL",
+          `${name} ${label} ${entry.blocked ? "blocked" : entry.modified ? "modified" : "passed"}`,
+          guardrailLogMetadata(entry.meta ?? null)
+        );
+      }
+      if (entry.blocked) return { blocked: true, guardrail: name, message: entry.message, results };
     }
-
-    return {
-      blocked: false,
-      response: currentResponse,
-      results,
-    };
+    return { blocked: false, results };
   }
 }
 
@@ -318,6 +276,7 @@ export function registerDefaultGuardrails() {
   guardrailRegistry.register(new VisionBridgeGuardrail());
   guardrailRegistry.register(new AudioBridgeGuardrail());
   guardrailRegistry.register(new VideoBridgeGuardrail());
+  guardrailRegistry.register(new InboundToolGuard());
   guardrailRegistry.register(new PIIMaskerGuardrail());
   guardrailRegistry.register(new CredentialMaskerGuardrail());
   guardrailRegistry.register(new PromptInjectionGuardrail());

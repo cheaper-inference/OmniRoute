@@ -166,6 +166,12 @@ import {
   isOpenAIResponsesStoreEnabled,
 } from "@/lib/providers/requestDefaults";
 import { guardrailRegistry, resolveDisabledGuardrails } from "@/lib/guardrails";
+import { sealInboundScope, withInboundGuardScope } from "@/lib/guardrails/inboundToolGuard/mode";
+import { resolveWorkspaceHint } from "@/lib/guardrails/inboundToolGuard/workspace";
+import {
+  inboundGuardFormat,
+  judgeInboundToolCalls,
+} from "@/lib/guardrails/inboundToolGuard/toolStage";
 import { getActiveRequestTokenVault } from "@/lib/pii/tokenVault";
 import { runWithRequestTokenVault } from "@/lib/pii/requestTokenVaultScope";
 import {
@@ -509,7 +515,9 @@ async function handleChatImplementation(...args: Parameters<typeof handleAdmitte
   const peerRejection = rejectPeerRequest(request?.headers, log.warn, errorResponse);
   if (peerRejection) return peerRejection;
 
-  return runWithConnectionSlot(signal, () => handleAdmittedChat(...args), log);
+  return withInboundGuardScope({ pipeline: "native", format: inboundGuardFormat(request) }, () =>
+    runWithConnectionSlot(signal, () => handleAdmittedChat(...args), log)
+  );
 }
 
 async function handleAdmittedChat(
@@ -1027,6 +1035,15 @@ async function handleAdmittedChat(
 
   // Guardrail pre-call pipeline — prompt injection, PII masking, and future custom rules.
   telemetry.startPhase("validate");
+  // Seal the inbound guard's basis from the client's body before any pre-call hook can rewrite it.
+  sealInboundScope(
+    resolveDisabledGuardrails({
+      apiKeyInfo: (apiKeyInfo ?? null) as any,
+      body,
+      headers: request.headers,
+    }),
+    () => resolveWorkspaceHint(body, request.headers)
+  );
   const preCallGuardrails = await guardrailRegistry.runPreCallHooks(body, {
     apiKeyInfo: apiKeyInfo as any,
     disabledGuardrails: resolveDisabledGuardrails({
@@ -1067,6 +1084,44 @@ async function handleAdmittedChat(
   const modelBeforeGuardrails =
     typeof body?.model === "string" && body.model.length > 0 ? body.model : modelStr;
   body = preCallGuardrails.payload;
+  // Tool calls echoed in the request history are judged here, before dispatch, so a refused call
+  // stops the turn instead of reaching a provider. Results that came back answer earlier calls.
+  const toolCallGuard = await judgeInboundToolCalls(body, {
+    apiKeyInfo: (apiKeyInfo ?? null) as any,
+    disabledGuardrails: resolveDisabledGuardrails({
+      apiKeyInfo: (apiKeyInfo ?? null) as any,
+      body,
+      headers: request.headers,
+    }),
+    endpoint: new URL(request.url).pathname,
+    headers: request.headers,
+    log,
+    method: request.method,
+    model: modelStr,
+    signal,
+    stream: body?.stream === true,
+    tokenVault: getActiveRequestTokenVault() ?? null,
+  });
+  if (toolCallGuard.blocked) {
+    log.warn("GUARDRAIL", "Request blocked at the tool stage", {
+      guardrail: toolCallGuard.guardrail,
+      message: toolCallGuard.message,
+    });
+    return logHandlerRejection(
+      errorResponse(
+        HTTP_STATUS.BAD_REQUEST,
+        toolCallGuard.message || "Request rejected: a tool call in this request was refused"
+      ),
+      {
+        path: new URL(request.url).pathname,
+        model: modelStr,
+        requestBody: body ?? null,
+        apiKeyId: apiKeyInfo?.id ?? null,
+        apiKeyName: apiKeyInfo?.name ?? null,
+        correlationId: reqId,
+      }
+    );
+  }
   // Opt-in (OMNIROUTE_IMAGE_NORMALIZATION=1): normalize inline vision images
   // (RGB, ≤4096 long edge, ~4MP, baseline JPEG/PNG) before any dispatch —
   // every combo target and retry sees the same normalized bytes. No-op and

@@ -28,15 +28,16 @@ security control.
 The registry auto-loads these guardrails in priority order on import
 (see `registry.ts` → `registerDefaultGuardrails()`):
 
-| Priority | Name                | Stage(s)       | File                      |
-| -------- | ------------------- | -------------- | ------------------------- |
-| `1`      | `agent-guard`       | `preCall`      | `agentGuard/guardrail.ts` |
-| `5`      | `vision-bridge`     | `preCall`      | `visionBridge.ts`         |
-| `6`      | `audio-bridge`      | `preCall`      | `audioBridge.ts`          |
-| `7`      | `video-bridge`      | `preCall`      | `videoBridge.ts`          |
-| `10`     | `pii-masker`        | `pre` + `post` | `piiMasker.ts`            |
-| `20`     | `prompt-injection`  | `preCall`      | `promptInjection.ts`      |
-| `95`     | `credential-masker` | `pre` + `post` | `credentialMasker.ts`     |
+| Priority | Name                 | Stage(s)       | File                            |
+| -------- | -------------------- | -------------- | ------------------------------- |
+| `1`      | `agent-guard`        | `preCall`      | `agentGuard/guardrail.ts`       |
+| `5`      | `vision-bridge`      | `preCall`      | `visionBridge.ts`               |
+| `6`      | `audio-bridge`       | `preCall`      | `audioBridge.ts`                |
+| `7`      | `video-bridge`       | `preCall`      | `videoBridge.ts`                |
+| `8`      | `inbound-tool-guard` | `tool`         | `inboundToolGuard/guardrail.ts` |
+| `10`     | `pii-masker`         | `pre` + `post` | `piiMasker.ts`                  |
+| `20`     | `prompt-injection`   | `preCall`      | `promptInjection.ts`            |
+| `95`     | `credential-masker`  | `pre` + `post` | `credentialMasker.ts`           |
 
 Lower priority numbers run **first**.
 
