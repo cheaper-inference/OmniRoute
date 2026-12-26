@@ -13,6 +13,7 @@ import { ensureSemanticCacheDbBridge } from "@/lib/cache/semanticCacheDbBridge";
 import { resetSemanticCacheManager } from "@omniroute/open-sse/services/cache/semanticCacheManager";
 import { getEmbeddingOptions } from "./embeddingOptions";
 import { z } from "zod";
+import { readConfigBody } from "@/app/api/settings/readConfigBody";
 import { isValidationFailure, validateBody } from "@/shared/validation/helpers";
 import { redactCacheSecrets, CacheCredentialEndpointError } from "@/lib/db/cacheSecrets";
 import { validateEmbeddingEndpoint } from "@omniroute/open-sse/services/cache/embeddingEndpoint";
@@ -165,14 +166,10 @@ export async function PUT(request: NextRequest) {
   }
 
   try {
-    let rawBody: unknown;
-    try {
-      rawBody = await request.json();
-    } catch {
-      return NextResponse.json({ error: "Invalid JSON body" }, { status: 400 });
-    }
+    const parsed = await readConfigBody(request);
+    if ("error" in parsed) return parsed.error;
 
-    const validation = validateBody(cacheConfigUpdateSchema, rawBody);
+    const validation = validateBody(cacheConfigUpdateSchema, parsed.body);
     if (isValidationFailure(validation)) {
       return NextResponse.json({ error: validation.error }, { status: 400 });
     }
