@@ -11,9 +11,8 @@ vi.mock("next-intl", () => ({
   },
 }));
 
-const { default: StackedAllocationBar } = await import(
-  "../../../src/app/(dashboard)/dashboard/costs/quota-share/components/StackedAllocationBar"
-);
+const { default: StackedAllocationBar } =
+  await import("../../../src/app/(dashboard)/dashboard/costs/quota-share/components/StackedAllocationBar");
 
 const ALLOCATIONS_3 = [
   { apiKeyId: "key_1", weight: 50, policy: "hard" as const },
@@ -33,8 +32,9 @@ let container: HTMLDivElement | null = null;
 let root: ReturnType<typeof createRoot> | null = null;
 
 async function render(props: Parameters<typeof StackedAllocationBar>[0]) {
-  (globalThis as typeof globalThis & { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT =
-    true;
+  (
+    globalThis as typeof globalThis & { IS_REACT_ACT_ENVIRONMENT?: boolean }
+  ).IS_REACT_ACT_ENVIRONMENT = true;
   container = document.createElement("div");
   document.body.appendChild(container);
   await act(async () => {
@@ -123,6 +123,27 @@ describe("StackedAllocationBar", { timeout: 10000 }, () => {
     expect(container!.innerHTML).toContain("usedSuffix:40");
     // key_3 has no usage entry — no usedSuffix for that key
     expect(container!.innerHTML).toContain("KeyThree 20%");
+  });
+
+  it("uses the same rounded usage in tooltips and labels and skips zero fair shares", async () => {
+    await render({
+      allocations: ALLOCATIONS_3,
+      keyLabels: KEY_LABELS,
+      usage: {
+        dimensions: [
+          {
+            perKey: [
+              { apiKeyId: "key_1", consumed: 2, fairShare: 3 },
+              { apiKeyId: "key_2", consumed: 4, fairShare: 0 },
+            ],
+          },
+        ],
+      } as never,
+    });
+    const segments = container!.querySelectorAll('[role="progressbar"] > div');
+    expect(segments[0].getAttribute("title")).toContain("usedSuffix:67");
+    expect(segments[1].getAttribute("title")).not.toContain("usedSuffix");
+    expect(container!.textContent?.match(/usedSuffix:\d+/g)).toEqual(["usedSuffix:67"]);
   });
 
   it("renders the stackedBarTitle header", async () => {

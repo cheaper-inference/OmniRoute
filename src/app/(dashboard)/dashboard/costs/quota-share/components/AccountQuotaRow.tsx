@@ -114,29 +114,13 @@ export default function AccountQuotaRow({
   const providerFor = (index: number): string =>
     Array.isArray(providers) && providers[index] != null ? (providers[index] as string) : provider;
 
-  const renderFallback = () => (
-    <span className="text-2xs text-text-muted tabular-nums">{t("accountQuotaNone")}</span>
-  );
-
-  if (error || caches === null) {
+  if (error || caches === null || ids.length === 0) {
     return (
       <div className="mt-2 pt-2 border-t border-border/30">
         <span className="ci-eyebrow block mb-1" data-size="3xs" data-weight="medium">
           {t("accountQuotaTitle")}
         </span>
-        {renderFallback()}
-      </div>
-    );
-  }
-
-  // If no connectionIds, nothing to display
-  if (ids.length === 0) {
-    return (
-      <div className="mt-2 pt-2 border-t border-border/30">
-        <span className="ci-eyebrow block mb-1" data-size="3xs" data-weight="medium">
-          {t("accountQuotaTitle")}
-        </span>
-        {renderFallback()}
+        <span className="text-2xs text-text-muted tabular-nums">{t("accountQuotaNone")}</span>
       </div>
     );
   }
