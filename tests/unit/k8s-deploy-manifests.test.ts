@@ -67,6 +67,7 @@ interface K8sDoc {
     storageClassName?: string;
     ingressClassName?: string;
     template?: {
+      metadata?: { labels?: Record<string, string> };
       spec?: {
         containers?: Container[];
         terminationGracePeriodSeconds?: number;
@@ -639,13 +640,26 @@ test("no overlay publishes an Ingress by default", () => {
   }
 });
 
-test("the base ships a default-deny ingress policy that selects every pod", () => {
+test("the base ships a default-deny ingress policy that selects only the OmniRoute pod", () => {
   const docs = loadYaml<K8sDoc>("deploy/kubernetes/base/networkpolicy.yaml");
   const deny = docs.find(
     (doc) => doc.kind === "NetworkPolicy" && doc.metadata?.name === "omniroute-default-deny-ingress"
   );
   const spec = required(deny?.spec, "default-deny NetworkPolicy");
-  assert.deepEqual(spec.podSelector, {}, "an empty podSelector is what makes it default-deny");
+  assert.deepEqual(
+    spec.podSelector,
+    { matchLabels: { "app.kubernetes.io/name": "omniroute" } },
+    "an empty podSelector also cuts off every other pod in the namespace, such as a Redis"
+  );
+  const deploy = firstOfKind(
+    loadYaml<K8sDoc>("deploy/kubernetes/base/deployment.yaml"),
+    "Deployment"
+  );
+  assert.equal(
+    deploy.spec?.template?.metadata?.labels?.["app.kubernetes.io/name"],
+    "omniroute",
+    "the policy selects by this label, so without it the OmniRoute pod is left open"
+  );
   assert.deepEqual(
     spec.policyTypes,
     ["Ingress"],

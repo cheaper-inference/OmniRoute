@@ -546,9 +546,10 @@ before upgrading.
 ### A default-deny NetworkPolicy now ships in the base
 
 `deploy/kubernetes/base/networkpolicy.yaml` adds an ingress default-deny for
-the namespace, plus an allow for traffic from inside it on both ports (20128,
-and 20132 for the live WebSocket). Each ingress component brings the allow rule
-for its own controller.
+the OmniRoute pod, plus an allow for traffic from inside the namespace on both
+ports (20128, and 20132 for the live WebSocket). Other pods in the namespace,
+such as a Redis, are not selected and keep the access they had. Each ingress
+component brings the allow rule for its own controller.
 
 This only takes effect where something enforces NetworkPolicy — Calico, Cilium
 and Weave do. Plain flannel does not, but **stock k3s enforces them**: it runs
@@ -561,8 +562,9 @@ Where it is enforced, check two things after upgrading:
   OmniRoute namespace is blocked. `networkpolicy.yaml` carries a commented
   `omniroute-allow-monitoring` policy — uncomment it and set your monitoring
   namespace's name.
-- **Anything else reaching in from another namespace**, such as a gateway or a
-  service mesh sidecar injected from elsewhere, needs its own allow rule.
+- **Anything else reaching in from outside the namespace**, such as a gateway, a
+  service mesh sidecar injected from elsewhere, or a LoadBalancer or NodePort
+  Service you added, needs its own allow rule.
 
 Egress is deliberately not restricted: OmniRoute's job is calling provider APIs,
 and a default-deny egress would need a rule per endpoint and would break the

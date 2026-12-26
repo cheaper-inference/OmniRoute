@@ -19,8 +19,11 @@ metadata:
     app.kubernetes.io/name: omniroute
     app.kubernetes.io/part-of: omniroute
 spec:
-  # Empty podSelector selects every pod in the namespace.
-  podSelector: {}
+  # Only the OmniRoute pod. An empty podSelector would select every pod in the
+  # namespace and cut off whatever runs next to it, such as a Redis.
+  podSelector:
+    matchLabels:
+      app.kubernetes.io/name: omniroute
   policyTypes:
     - Ingress
   # No ingress rules: nothing is allowed in except what another policy allows.
