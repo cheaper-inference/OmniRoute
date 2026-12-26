@@ -10,7 +10,7 @@ export interface DoctorCheckResult {
 
 export async function collectCliToolChecks(): Promise<DoctorCheckResult[]> {
   const { detectAllTools } = await import("../tool-detector.ts");
-  const tools = await detectAllTools();
+  const tools = await detectAllTools({ version: false });
 
   return tools.map((tool) => {
     if (!tool.installed) {
