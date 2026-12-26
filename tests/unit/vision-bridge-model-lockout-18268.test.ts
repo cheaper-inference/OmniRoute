@@ -4,6 +4,15 @@ import { createProviderConnection } from "@/lib/db/providers";
 import { resetDbInstance } from "@/lib/db/core";
 import { callVisionModel, type VisionModelConfig } from "@/lib/guardrails/visionBridgeHelpers";
 import { isModelLocked } from "@omniroute/open-sse/services/accountFallback.ts";
+// With a key or a URL here, the bridge calls the provider itself and sends the bare model id.
+for (const name of [
+  "OPENAI_API_KEY",
+  "VISION_BRIDGE_API_KEY",
+  "OPENAI_API_URL",
+  "VISION_BRIDGE_BASE_URL",
+]) {
+  delete process.env[name];
+}
 test.after(() => resetDbInstance());
 test("#18268: model-scoped 400 locks the Vision Bridge model and fallback continues", async () => {
   const connection = await createProviderConnection({

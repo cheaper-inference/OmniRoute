@@ -15,7 +15,7 @@ type Describer = {
   fullName: string;
   /** Offered because `PREFERRED_IMAGE_DESCRIBERS` lists it. */
   preferred: boolean;
-  /** Most of its recent calls failed. */
+  /** Its last two calls failed. */
   failing: boolean;
 };
 
@@ -33,22 +33,22 @@ function providerOf(model: string): string {
   return model.includes("/") ? model.split("/")[0] : "openai";
 }
 
-/** Who may describe the image after `failedModel`. */
+/**
+ * Who describes the image after `failedModel`, in order: the provider's other describers, then the
+ * other listed providers. It stops there, because the providers outside the list offer their
+ * flagships first. `null` when any connected provider may answer.
+ */
 export function describersAfter<T extends Describer>(
   failedModel: string,
   candidates: readonly T[]
-): readonly T[] {
+): T[] | null {
   const failedProvider = providerOf(failedModel);
   const own = candidates.filter((c) => providerOf(c.fullName) === failedProvider);
-  if (!own.some((c) => c.preferred)) return candidates;
+  if (!own.some((c) => c.preferred)) return null;
 
-  // The provider's other describer, then the other listed providers, and it stops there: the
-  // providers outside the list offer their flagships first.
-  if (own.some((c) => !c.failing)) {
-    return [...own, ...candidates.filter((c) => c.preferred && !own.includes(c))];
-  }
+  // Everything this provider offers keeps failing, so the account itself is the problem.
+  if (own.every((c) => c.failing)) return null;
 
-  // Everything this provider offers keeps failing, so the account itself is the problem. Any other
-  // connected provider may answer.
-  return candidates;
+  const others = candidates.filter((c) => c.preferred && !own.includes(c));
+  return [...own, ...others].sort((a, b) => Number(a.failing) - Number(b.failing));
 }

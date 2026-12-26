@@ -450,6 +450,15 @@ function applyVisionKeyScope(
   };
 }
 
+/** True when the provider refused this image, rather than the account or the model. */
+function isImageRefusal(message: string): boolean {
+  const [, status, text] = /^Vision API error (\d{3}): (.*)/s.exec(message) ?? [];
+  if (status === "413" || status === "415") return true;
+  if (status !== "400" && status !== "422") return false;
+  // "This model does not support image input" is about the model.
+  return /\bimage/i.test(text) && !/\bsupport/i.test(text);
+}
+
 /**
  * Call the vision model to get an image description.
  * Supports both OpenAI-compatible and Anthropic API formats.
@@ -511,11 +520,13 @@ export async function callVisionModel(
       }
       return result;
     } catch (error) {
-      recordLatency(currentModel, Date.now() - attemptStart, false);
       lastError = error instanceof Error ? error : new Error(String(error));
+      // The caller left, which says nothing about the model.
       if (config.signal?.aborted) {
         throw lastError;
       }
+      const imageRefused = isImageRefusal(lastError.message);
+      recordLatency(currentModel, Date.now() - attemptStart, false, imageRefused);
       // Continue to next model on failure
     }
   }

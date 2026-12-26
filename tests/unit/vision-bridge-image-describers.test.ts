@@ -14,7 +14,14 @@ import path from "node:path";
 const TEST_DATA_DIR = fs.mkdtempSync(path.join(os.tmpdir(), "omniroute-image-describers-"));
 process.env.DATA_DIR = TEST_DATA_DIR;
 process.env.API_KEY_SECRET = process.env.API_KEY_SECRET || "image-describers-secret";
-for (const name of ["OPENAI_API_KEY", "ANTHROPIC_API_KEY", "VISION_BRIDGE_API_KEY"]) {
+for (const name of [
+  "OPENAI_API_KEY",
+  "ANTHROPIC_API_KEY",
+  "VISION_BRIDGE_API_KEY",
+  "OPENAI_API_URL",
+  "ANTHROPIC_API_URL",
+  "VISION_BRIDGE_BASE_URL",
+]) {
   delete process.env[name];
 }
 
@@ -47,6 +54,7 @@ const IMAGE = "data:image/png;base64,iVBORw0KGgo=";
 // Each pick looks up every registered model in the database, which takes seconds. These tests need
 // only four providers and the ones that work without an account.
 const NEEDED = ["openai", "anthropic", "gemini", "groq"];
+const registry = { ...PROVIDER_MODELS };
 for (const alias of Object.keys(PROVIDER_MODELS)) {
   const needed = NEEDED.includes(alias) || isNoAuthProviderKey(alias, resolveProviderId(alias));
   if (!needed) delete PROVIDER_MODELS[alias];
@@ -72,13 +80,19 @@ async function seedConnections(...providers: string[]) {
   }
 }
 
-/** Describes one image and returns the models called, in order. Every call in `failing` gets a 500. */
-async function describeWith(model: string, failing: (model: string) => boolean = () => false) {
+/** Describes one image and returns the models called, in order. `true` in `failing` means a 500. */
+async function describeWith(
+  model: string,
+  failing: (model: string) => boolean | Response = () => false
+) {
   const called: string[] = [];
   const fetchImpl = (async (_url: string | URL | Request, init?: RequestInit) => {
     const { model: asked } = JSON.parse(String(init?.body)) as { model: string };
     called.push(asked);
-    if (failing(asked)) return new Response("upstream error", { status: 500 });
+    const failure = failing(asked);
+    if (failure) {
+      return failure === true ? new Response("upstream error", { status: 500 }) : failure;
+    }
     return Response.json({ choices: [{ message: { content: "a green square" } }] });
   }) as typeof fetch;
   const description = await callVisionModel(IMAGE, {
@@ -103,6 +117,7 @@ test.beforeEach(async () => {
 });
 
 test.after(() => {
+  Object.assign(PROVIDER_MODELS, registry);
   mock.timers.reset();
   core.resetDbInstance();
   fs.rmSync(TEST_DATA_DIR, { recursive: true, force: true, maxRetries: 5, retryDelay: 100 });
@@ -196,14 +211,75 @@ test("with both providers connected, the one that failed is tried again before t
   );
 });
 
-test("when a provider keeps failing, another connected provider describes the image", async () => {
+test("a model chosen by hand falls back to its own provider before the other", async () => {
+  assert.deepEqual(
+    await getFallbackModels(FLAGSHIP, { purpose: "describe" }, connected("openai", "anthropic")),
+    [HAIKU, OTHER_HAIKU]
+  );
+});
+
+test("after two failures in a row, another connected provider describes the image", async () => {
   await seedConnections("openai", "gemini");
   const openaiIsDown = (model: string) => model.startsWith("openai/");
-  assert.equal((await describeWith(LUNA, openaiIsDown)).description, null);
-  const next = await describeWith(LUNA, openaiIsDown);
-  assert.equal(next.called[0], LUNA);
-  assert.match(next.called[1], /^gemini\//);
-  assert.equal(next.description, "a green square");
+  // How much the provider answered before it went down makes no difference.
+  for (const answeredBefore of [0, 20]) {
+    mock.timers.tick(FIVE_MINUTES + 1);
+    for (let image = 0; image < answeredBefore; image++) await describeWith(LUNA);
+    for (let image = 0; image < 2; image++) {
+      assert.deepEqual((await describeWith(LUNA, openaiIsDown)).called, [LUNA, OTHER_LUNA]);
+    }
+    const next = await describeWith(LUNA, openaiIsDown);
+    assert.equal(next.called[0], LUNA);
+    assert.match(next.called[1], /^gemini\//);
+    assert.equal(next.description, "a green square");
+  }
+});
+
+test("a restricted API key keeps the image on its own models while they fail", async () => {
+  await seedConnections("groq", "openai", "gemini");
+  const describedBy = async (allowedModels: string[]) => {
+    const key = await apiKeysDb.createApiKey("image-describers", "machine-image-describers");
+    await apiKeysDb.updateApiKeyPermissions(key.id, { allowedModels });
+    apiKeysDb.clearApiKeyCaches();
+    clearSelectionCache();
+    mock.timers.tick(FIVE_MINUTES + 1);
+    const apiKeyInfo = (await apiKeysDb.getApiKeyMetadata(key.key)) as unknown as Record<
+      string,
+      unknown
+    >;
+    const called = new Set<string>();
+    const guardrail = new VisionBridgeGuardrail({
+      deps: {
+        getSettings: async () => ({
+          visionBridgeEnabled: true,
+          modalityBridgeVisionMode: "describe",
+          modalityBridgeCacheEnabled: false,
+        }),
+        callVisionModel: (image, config) =>
+          callVisionModel(image, {
+            ...config,
+            fetchImpl: (async (_url, init) => {
+              const { model } = JSON.parse(String(init?.body)) as { model: string };
+              called.add(model);
+              if (model.startsWith("openai/")) return new Response("down", { status: 500 });
+              return Response.json({ choices: [{ message: { content: "a green square" } }] });
+            }) as typeof fetch,
+          }),
+      },
+    });
+    const content = [{ type: "image_url", image_url: { url: IMAGE } }];
+    for (let image = 0; image < 4; image++) {
+      await guardrail.preCall(
+        { model: TEXT_MODEL, messages: [{ role: "user", content }] },
+        { model: TEXT_MODEL, apiKeyInfo }
+      );
+    }
+    return [...called];
+  };
+  assert.deepEqual(await describedBy([TEXT_MODEL, LUNA, OTHER_LUNA]), [LUNA, OTHER_LUNA]);
+  const withGemini = await describedBy([TEXT_MODEL, LUNA, "gemini/*"]);
+  assert.equal(withGemini[0], LUNA);
+  assert.match(withGemini[1], /^gemini\//, "the same images do reach a provider the key allows");
 });
 
 test("a provider that needs no account never gets the image of a connected provider that fails", async () => {
@@ -227,7 +303,9 @@ test("nor when the account has no access to the cheap models", async () => {
 test("a provider that needs no account counts once the operator connects it", async () => {
   await seedConnections("openai", "minimax-code");
   const openaiIsDown = (model: string) => model.startsWith("openai/");
-  assert.equal((await describeWith(LUNA, openaiIsDown)).description, null);
+  for (let image = 0; image < 2; image++) {
+    assert.equal((await describeWith(LUNA, openaiIsDown)).description, null);
+  }
   const next = await describeWith(LUNA, openaiIsDown);
   assert.deepEqual(next.called.slice(0, 2), [LUNA, OTHER_LUNA]);
   assert.match(String(next.called[2]), /^mmcode\//);
@@ -268,12 +346,71 @@ test("a failing describer steps back for five minutes and is never dropped", asy
   };
   assert.equal(await pick(), HAIKU);
   recordLatency(HAIKU, 100, false);
+  assert.equal(await pick(), HAIKU, "one failure does not move the images to a dearer model");
+  recordLatency(HAIKU, 100, false);
   assert.equal(await pick(), OTHER_HAIKU);
-  recordLatency(OTHER_HAIKU, 100, false);
+  for (let call = 0; call < 2; call++) recordLatency(OTHER_HAIKU, 100, false);
   assert.match(String(await pick()), /^gemini\//);
   assert.equal(await pick(connected("anthropic")), HAIKU);
   mock.timers.tick(FIVE_MINUTES + 1);
   assert.equal(await pick(), HAIKU);
+});
+
+for (const [refusal, status, message, next] of [
+  ["a broken image", 400, "Could not process image", /haiku-5-5$/],
+  ["an image over the limit", 400, "image exceeds 5 MB maximum", /haiku-5-5$/],
+  ["a request over the limit", 413, "Request exceeds the maximum size", /haiku-5-5$/],
+  ["an account without credit", 400, "Your credit balance is too low", /^gemini\//],
+  ["a server that takes no images", 400, "This model does not support image input.", /^gemini\//],
+] as const) {
+  const effect = next.test(HAIKU) ? "does not move" : "moves";
+  test(`${refusal}, refused twice, ${effect} the next images to another provider`, async () => {
+    await seedConnections("anthropic", "gemini");
+    const refuse = () => Response.json({ error: { message } }, { status });
+    for (let image = 0; image < 2; image++) {
+      assert.deepEqual((await describeWith(LUNA, refuse)).called, [HAIKU, OTHER_HAIKU]);
+    }
+    clearSelectionCache();
+    assert.match((await describeWith(LUNA)).called[0], next);
+  });
+}
+
+test("a request that the client cancels does not count against the model", async () => {
+  await seedConnections("anthropic", "gemini");
+  for (let image = 0; image < 2; image++) {
+    const client = new AbortController();
+    const fetchImpl = (async () => {
+      client.abort();
+      throw new DOMException("The operation was aborted", "AbortError");
+    }) as typeof fetch;
+    const call = callVisionModel(IMAGE, {
+      model: LUNA,
+      prompt: "Describe this image",
+      timeoutMs: 5000,
+      maxImages: 1,
+      signal: client.signal,
+      fetchImpl,
+    });
+    await assert.rejects(call, /aborted/);
+  }
+  clearSelectionCache();
+  assert.deepEqual((await describeWith(LUNA)).called, [HAIKU]);
+});
+
+test("the cheapest describer comes back however fast the others answered meanwhile", async () => {
+  for (const standIn of [OTHER_HAIKU, "gemini/gemini-3.8-flash"]) {
+    for (let call = 0; call < 2; call++) recordLatency(HAIKU, 900, false);
+    for (let minute = 0; minute < 6; minute++) {
+      recordLatency(standIn, 100, true);
+      mock.timers.tick(60_000);
+    }
+    clearSelectionCache();
+    assert.equal(
+      await getBestVisionModel({ purpose: "describe" }, connected("anthropic", "gemini")),
+      HAIKU,
+      standIn
+    );
+  }
 });
 
 test("an API key keeps the describers it may use", async () => {

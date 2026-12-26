@@ -114,18 +114,21 @@ is byte-identical to the pre-PR-1 guardrail.
 
 The configured model (`modalityBridgeVisionModel`, or the default) is called first
 when its provider has a usable connection. When it has none, the bridge picks a
-model by itself: OpenAI and Anthropic offer only the models listed for them in
+model by itself: OpenAI and Anthropic offer the models listed for them in
 `PREFERRED_IMAGE_DESCRIBERS`, cheapest first, and any other provider offers all its
-vision models. Video frames follow the same choice. A reroute does not, because
-there the model answers the whole request.
+vision models. An OpenAI or Anthropic account with access to none of the listed
+models offers all its vision models too. Video frames follow the same choice. A
+reroute does not, because there the model answers the whole request.
 
 When a call fails, the bridge tries the models listed for that provider, then the
 other listed provider if it is connected, and stops there: three calls per image at
-most. While everything a listed provider offers keeps failing, later images go to
-any other connected provider. A provider that needs no account, such as a local CLI,
-gets an image only if the operator connected it or if no listed provider is
-connected. A connection whose key was refused does not count as connected. A listed
-model that fails gets its place back five minutes later.
+most. A listed model counts as failing after two failed calls in a row; a refused
+image or a request that the client cancelled does not count. While everything a
+listed provider offers is failing, images go to any other connected provider. A
+provider that needs no account, such as a local CLI, gets an image only if the
+operator connected it or if no listed provider is connected. A connection whose key
+was refused does not count as connected. A failing model gets its place back when it
+answers, or five minutes later.
 
 #### API-key scope (`visionBridgeKeyScope.ts`)
 

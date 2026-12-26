@@ -33,7 +33,9 @@ export interface VisionModelCandidate {
   successRate: number;
   /** Offered for a caption because `PREFERRED_IMAGE_DESCRIBERS` lists it. */
   preferred: boolean;
-  /** A preferred model whose recent calls mostly failed. */
+  /** Place in that list, cheapest first; -1 for a model outside it. */
+  position: number;
+  /** A preferred model whose last two calls failed. */
   failing: boolean;
   /** False for a provider that needs no account and that the operator never connected. */
   connected: boolean;
@@ -44,6 +46,8 @@ export interface LatencyRecord {
   latencyMs: number;
   timestamp: number;
   success: boolean;
+  /** The provider refused the image itself, so the failure says nothing about the model. */
+  imageRefused?: boolean;
 }
 
 export interface VisionBridgeRouterConfig {
@@ -125,13 +129,19 @@ function sameSelectionChecks(a: VisionBridgeRouterDeps, b: VisionBridgeRouterDep
 /**
  * Record a latency measurement for a model.
  */
-export function recordLatency(modelId: string, latencyMs: number, success: boolean): void {
+export function recordLatency(
+  modelId: string,
+  latencyMs: number,
+  success: boolean,
+  imageRefused = false
+): void {
   const records = latencyStore.get(modelId) || [];
   records.push({
     modelId,
     latencyMs,
     timestamp: Date.now(),
     success,
+    imageRefused,
   });
 
   // Keep only last 100 records per model
@@ -170,11 +180,15 @@ function calculateSuccessRate(modelId: string): number {
   return successes / recentRecords.length;
 }
 
-/** True when most of the model's calls in the last five minutes failed. */
-function isMostlyFailing(modelId: string, windowMs: number = 300_000): boolean {
+/**
+ * True when the model's last two calls failed, both in the last five minutes. Refused images do not
+ * count: two broken ones from one client would move the images of everyone else.
+ */
+function keepsFailing(modelId: string, windowMs: number = 300_000): boolean {
   const cutoff = Date.now() - windowMs;
-  const recent = (latencyStore.get(modelId) || []).filter((r) => r.timestamp > cutoff);
-  return recent.filter((r) => !r.success).length > recent.length / 2;
+  const calls = (latencyStore.get(modelId) || []).filter((r) => !r.imageRefused);
+  const lastTwo = calls.slice(-2);
+  return lastTwo.length === 2 && lastTwo.every((r) => !r.success && r.timestamp > cutoff);
 }
 
 /**
@@ -420,11 +434,6 @@ async function getVisionCapableModels(
           priority = 75;
         }
 
-        // The list is short, so a failing describer is never dropped. It waits behind Gemini and
-        // Vertex, ahead of everyone else, and gets its place back within five minutes.
-        const failing = preferred && isMostlyFailing(fullModelId);
-        if (failing) priority += 10;
-
         return {
           modelId: model.id,
           fullName: fullModelId,
@@ -433,7 +442,8 @@ async function getVisionCapableModels(
           lastUsedAt: 0,
           successRate: calculateSuccessRate(fullModelId),
           preferred,
-          failing,
+          position: describers.indexOf(model),
+          failing: preferred && keepsFailing(fullModelId),
           connected,
         };
       });
@@ -444,6 +454,18 @@ async function getVisionCapableModels(
   // operator set up, also while that provider cannot take the call.
   const candidates = candidatesByProvider.flat();
   return describerConnected ? candidates.filter((candidate) => candidate.connected) : candidates;
+}
+
+/**
+ * Lower is better: the priority decides, then the latency.
+ *
+ * Preferred describers go by their place in the list instead, so a dearer one that answered faster
+ * never takes over. The list is short, so a failing one is not dropped: it waits behind Gemini and
+ * Vertex, ahead of everyone else, and gets its place back within five minutes.
+ */
+function scoreOf(c: VisionModelCandidate): number {
+  if (c.preferred) return (c.failing ? 70 : c.priority) * 1000 + c.position;
+  return c.priority * 1000 + (c.averageLatencyMs === Infinity ? 10000 : c.averageLatencyMs);
 }
 
 /**
@@ -466,17 +488,9 @@ function selectBestModel(
 
   if (filtered.length === 0) return null;
 
-  // Score each candidate: lower is better
-  // Score = priority * 1000 + averageLatencyMs
-  // This prioritizes local models, then fastest latency
-  const scored = filtered.map((c) => ({
-    ...c,
-    score: c.priority * 1000 + (c.averageLatencyMs === Infinity ? 10000 : c.averageLatencyMs),
-  }));
+  filtered.sort((a, b) => scoreOf(a) - scoreOf(b));
 
-  scored.sort((a, b) => a.score - b.score);
-
-  return scored[0];
+  return filtered[0];
 }
 
 /**
@@ -735,26 +749,23 @@ export async function getFallbackModels(
 ): Promise<string[]> {
   const fullConfig = { ...DEFAULT_ROUTER_CONFIG, ...config };
   const all = await getVisionCapableModels(deps, fullConfig.purpose);
-  const candidates = fullConfig.purpose === "describe" ? describersAfter(excludeModel, all) : all;
+  const listed = fullConfig.purpose === "describe" ? describersAfter(excludeModel, all) : null;
 
-  const filtered = candidates.filter(
+  const filtered = (listed ?? all).filter(
     (c) =>
       c.fullName !== excludeModel &&
       !fullConfig.excludedModels.includes(c.fullName) &&
       (c.preferred || c.successRate >= 0.5)
   );
 
-  // The default goes first: it answers without reasoning, while the flagships reason first and
-  // can spend the describe call's short token limit before writing. The rest sort by score.
-  const scored = filtered.map((c) => ({
-    ...c,
-    rank: c.fullName === VISION_BRIDGE_DEFAULTS.model ? 0 : 1,
-    score: c.priority * 1000 + (c.averageLatencyMs === Infinity ? 10000 : c.averageLatencyMs),
-  }));
+  if (!listed) {
+    // The default goes first: it answers without reasoning, while the flagships reason first and
+    // can spend the describe call's short token limit before writing. The rest sort by score.
+    const rank = (c: VisionModelCandidate) => (c.fullName === VISION_BRIDGE_DEFAULTS.model ? 0 : 1);
+    filtered.sort((a, b) => rank(a) - rank(b) || scoreOf(a) - scoreOf(b));
+  }
 
-  scored.sort((a, b) => a.rank - b.rank || a.score - b.score);
-
-  return scored.slice(0, fullConfig.maxFallbackAttempts - 1).map((c) => c.fullName);
+  return filtered.slice(0, fullConfig.maxFallbackAttempts - 1).map((c) => c.fullName);
 }
 
 /**
