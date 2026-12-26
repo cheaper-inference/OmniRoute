@@ -1,4 +1,3 @@
-// @ts-nocheck
 import test from "node:test";
 import assert from "node:assert/strict";
 
@@ -6,8 +5,9 @@ const { recordResearchCooldown, cooldownRemainingMs } =
   await import("../../open-sse/mcp-server/tools/perplexityResearchCooldown.ts");
 
 function recorder() {
-  const patches = [];
-  const merge = async (id, patch) => {
+  type Merge = Parameters<typeof recordResearchCooldown>[0]["merge"];
+  const patches: { id: string; patch: Record<string, unknown> }[] = [];
+  const merge: Merge = async (id, patch) => {
     patches.push({ id, patch });
   };
   return { patches, merge };
