@@ -241,3 +241,76 @@ describe("costs dashboard after the period changes", () => {
     expect(text(), "a late answer stays out of the period on screen").not.toContain("5,962");
   });
 });
+
+/** The amount in the monthly forecast card. */
+const forecast = () => {
+  const title = [...container.querySelectorAll("h3")].find(
+    (heading) => heading.textContent === en.costs.monthlyForecast
+  );
+  return title?.parentElement?.parentElement?.querySelector("p")?.textContent;
+};
+
+/** A report that covers all time, with the cost of each day that had use. */
+function allTime(last30Days: number, days: Array<[date: string, cost: number]>) {
+  const base = report(7431, "old-model");
+  return {
+    ...base,
+    presetSummaries: { ...base.presetSummaries, "30d": { totalCost: last30Days } },
+    dailyTrend: days.map(([date, cost]) => ({ date, cost, requests: 1 })),
+  };
+}
+
+async function openAllTime(body: unknown) {
+  pageSearch = "range=all";
+  await act(async () => root.render(<CostOverviewTab />));
+  await answer("all", json(body));
+  await vi.waitFor(() => expect(text()).toContain("7,431"));
+}
+
+describe("costs dashboard monthly forecast", () => {
+  beforeEach(() => {
+    // Seven days are left in the month.
+    vi.useFakeTimers({ toFake: ["Date"], now: new Date("2026-12-24T12:00:00Z") });
+  });
+
+  afterEach(() => {
+    vi.useRealTimers();
+  });
+
+  it("is zero when nothing was spent in the last 30 days", async () => {
+    await openAllTime(allTime(0, [["2026-09-10", 74.31]]));
+    expect(forecast()).toBe("$0.00");
+  });
+
+  it("ignores spend from 30 days ago that the 30-day total already left out", async () => {
+    await openAllTime(allTime(0, [["2026-11-24", 100]]));
+    expect(forecast()).toBe("$0.00");
+  });
+
+  it("counts the partial first day in the total, not in the daily average", async () => {
+    await openAllTime(allTime(100, [["2026-11-24", 100]]));
+    expect(forecast()).toBe("$100.00");
+  });
+
+  it("leaves days older than 30 days out of the daily average", async () => {
+    await openAllTime(
+      allTime(3, [
+        ["2026-09-10", 100],
+        ["2026-09-11", 100],
+        ["2026-12-23", 3],
+      ])
+    );
+    expect(forecast()).toBe("$24.00");
+  });
+
+  it("adds the recent daily average for the days left to the last 30 days", async () => {
+    await openAllTime(
+      allTime(9, [
+        ["2026-12-21", 3],
+        ["2026-12-22", 3],
+        ["2026-12-23", 3],
+      ])
+    );
+    expect(forecast()).toBe("$30.00");
+  });
+});
