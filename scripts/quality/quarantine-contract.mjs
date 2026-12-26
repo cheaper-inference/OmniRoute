@@ -1,8 +1,34 @@
-import ts from "typescript";
+import { existsSync } from "node:fs";
+import { createRequire } from "node:module";
+
+const require = createRequire(import.meta.url);
 
 // Parse configuration without evaluating arbitrary imports or executing its plugins.
 // Dynamic exclude expressions require an explicit model update, never a silent [].
 export function parseVitestExcludes(source) {
+  if (existsSync(new URL("../../node_modules/typescript-7", import.meta.url))) {
+    const { API } = require("typescript-7/sync");
+    const ast = require("typescript-7/ast");
+    const api = new API();
+    try {
+      const retained = api.createSourceFile("vitest.config.ts", source);
+      try {
+        const file = retained.sourceFile;
+        // The native tree records recovery on the root instead of exposing parseDiagnostics.
+        if (file.flags & ast.NodeFlags.ThisNodeOrAnySubNodesHasError) {
+          throw new Error("invalid Vitest configuration syntax");
+        }
+        return collectExcludes(ast, file);
+      } finally {
+        retained.dispose();
+      }
+    } finally {
+      api.close();
+    }
+  }
+
+  // Keep discovery available on checkouts predating the native alias.
+  const ts = require("typescript");
   const file = ts.createSourceFile(
     "vitest.config.ts",
     source,
@@ -11,9 +37,13 @@ export function parseVitestExcludes(source) {
     ts.ScriptKind.TS
   );
   if (file.parseDiagnostics.length) throw new Error("invalid Vitest configuration syntax");
+  return collectExcludes(ts, file);
+}
+
+function collectExcludes(ts, file) {
   const found = [];
   function visit(node) {
-    if (ts.isPropertyAssignment(node) && node.name.getText(file) === "exclude") {
+    if (ts.isPropertyAssignment(node) && node.name.getText() === "exclude") {
       if (
         !ts.isArrayLiteralExpression(node.initializer) ||
         !node.initializer.elements.every(ts.isStringLiteral)
@@ -22,7 +52,7 @@ export function parseVitestExcludes(source) {
       }
       found.push(node.initializer.elements.map((item) => item.text));
     }
-    ts.forEachChild(node, visit);
+    node.forEachChild(visit);
   }
   visit(file);
   if (found.length !== 1) throw new Error("expected exactly one Vitest exclude array");
