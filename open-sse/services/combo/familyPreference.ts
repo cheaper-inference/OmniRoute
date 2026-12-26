@@ -59,7 +59,7 @@ function startingTargets(
       closeness(b, other) - closeness(a, other);
   const [start] = usable.toSorted(closestTo(targets[0]));
   return usable
-    .sort((a, b) => listed.get(a.executionKey) - listed.get(b.executionKey))
+    .sort((a, b) => (listed.get(a.executionKey) ?? 0) - (listed.get(b.executionKey) ?? 0))
     .sort(closestTo(start));
 }
 
@@ -86,5 +86,5 @@ export async function placeFamilyFirst(
   const second = others.find((target) => target.connectionId !== first.connectionId) ?? others[0];
   const tried = [first.provider, second?.provider];
   const next = targets.find((target) => !tried.includes(target.provider) && canMove(target));
-  return [...new Set([first, second, next, ...targets])].filter(Boolean);
+  return [...new Set([first, second, next, ...targets])].filter((target) => target !== undefined);
 }
