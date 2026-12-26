@@ -117,11 +117,6 @@ export function maybeTriggerReactiveModelSync(provider: string, connectionId: st
   return true;
 }
 
-/** Test helper: override the cooldown window. */
-export function __setReactiveSyncCooldownForTests(ms: number): void {
-  cooldownMs = ms;
-}
-
 /** Test helper: intercept the underlying sync call. */
 export function __setReactiveSyncFnForTests(fn: SyncFn | null): void {
   syncFn = fn ?? defaultSyncFn;
