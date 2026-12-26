@@ -1,5 +1,6 @@
 import assert from "node:assert/strict";
 import test, { type TestContext } from "node:test";
+import { setTimeout as wait } from "node:timers/promises";
 
 import "../_helpers/offlineCatalogDiscovery.ts";
 
@@ -75,7 +76,7 @@ const WAVE: Listed[] = [
     id: "aisenseapi",
     tos: "caution",
     hasFree: true,
-    freeNote: /1,000 decisions a day.*60 a minute.*IP.*no service guarantee.*your own service/i,
+    freeNote: /1,000 requests a day.*60 a minute.*IP.*no service guarantee.*your own service/i,
   },
   { id: "laya", tos: "ok", hasFree: false, collection: "LOCAL_PROVIDERS" },
   { id: "fastgpt-cloud", tos: "ok", hasFree: true, freeNote: /free plan.*100 AI credits/i },
@@ -83,7 +84,8 @@ const WAVE: Listed[] = [
     id: "mojeek-search",
     tos: "caution",
     hasFree: false,
-    freeNote: /credit.*no published amount.*card.*1 hour.*same user/i,
+    freeNote:
+      /credit.*no published amount.*card.*1 hour.*same user.*cost shows as \$0.*key runs one search/i,
     collection: "SEARCH_PROVIDERS",
   },
   { id: "iask", tos: "caution", hasFree: false, freeNote: /one person per account/i },
@@ -272,6 +274,16 @@ test("AI SENSE answers without a connection and Laya without a key", async (t) =
     assert.deepEqual([status, message], [400, `No active credentials for provider: ${provider}`]);
   }
   assert.equal(calls.length, 2);
+});
+
+test("Laya's reason for a refusal reaches the caller", async (t) => {
+  await connect("laya", KEY);
+  const detail = `The state is over the limit of 50000 characters (${KEY})`;
+  scriptUpstream(t, Response.json({ detail }, { status: 413 }));
+  const { status, message } = await decide("laya/english");
+  assert.equal(status, 413);
+  assert.match(message, /^The state is over the limit of 50000 characters/);
+  assert.doesNotMatch(message, new RegExp(KEY));
 });
 
 test("Laya uses the server address of its connection", async (t) => {
@@ -551,28 +563,54 @@ test("MiniMax China names the task in the log and in every later failure", async
   );
   assert.ok(failed.logged.includes("minimax-cn/T2V-01 | created task task-1"));
 
-  const slow = await makeVideo(t, { timeout_ms: 300 }, CREATED, DONE);
+  const refused = await makeVideo(t, {}, CREATED, {
+    ...DONE,
+    status: "Fail",
+    base_resp: { status_code: 1027, status_msg: "sensitive content" },
+  });
+  assert.deepEqual(
+    [refused.result.status, refused.result.error],
+    [400, "MiniMax video failed (code 1027): sensitive content [task task-1]"]
+  );
+
+  const started = Date.now();
+  const slow = await makeVideo(t, { timeout_ms: 300 }, CREATED, { ...DONE, status: "Processing" });
   assert.deepEqual(
     [slow.result.status, slow.result.error],
-    [504, "MiniMax video timed out (status: pending) [task task-1]"]
+    [504, "MiniMax video timed out (status: processing) [task task-1]"]
   );
-  assert.equal(slow.calls.length, 1, "the wait between checks ends with the time limit");
+  assert.equal(slow.calls.length, 2, "a limit shorter than the wait between checks gets one check");
+  assert.ok(Date.now() - started < 3_000, "the wait ends with the time limit");
 });
 
-test("MiniMax China: a finished video has time of its own for its address", async (t) => {
-  const limits: number[] = [];
-  t.mock.method(AbortSignal, "timeout", (ms: number) => {
-    limits.push(ms);
-    return new AbortController().signal;
+/** Leaves less than one interval until the time limit. */
+const slowlyProcessing = async () => {
+  await wait(200);
+  return Response.json({ ...DONE, status: "Processing" });
+};
+
+for (const [when, body, ...checks] of [
+  ["before the first check", { timeout_ms: 300 }, DONE],
+  ["between two checks", { timeout_ms: 1_100, poll_interval_ms: 1_000 }, slowlyProcessing, DONE],
+] as [string, Record<string, number>, ...Reply[]][]) {
+  test(`MiniMax China: a video is still delivered if its time runs out ${when}`, async (t) => {
+    const limits: number[] = [];
+    t.mock.method(AbortSignal, "timeout", (ms: number) => {
+      limits.push(ms);
+      return new AbortController().signal;
+    });
+    const started = Date.now();
+    const file = { download_url: "https://cdn.example.com/a.mp4" };
+    const found = { file, base_resp: { status_code: 0 } };
+    const { result, calls } = await makeVideo(t, body, CREATED, ...checks, found);
+    assert.equal(result.success, true, JSON.stringify(result));
+    assert.equal(calls.length, checks.length + 2);
+    assert.ok(Date.now() - started >= body.timeout_ms, "the last check follows the last wait");
+    const [lastCheck, fileLookup] = limits.slice(-2);
+    assert.ok(limits[0] <= body.timeout_ms, "the create request keeps the limit");
+    assert.deepEqual([lastCheck, fileLookup], [10_000, 30_000]);
   });
-  const { result } = await makeVideo(t, { timeout_ms: 5_000 }, CREATED, DONE, {
-    file: { download_url: "https://cdn.example.com/a.mp4" },
-    base_resp: { status_code: 0 },
-  });
-  assert.equal(result.success, true, JSON.stringify(result));
-  const [create, poll, file] = limits;
-  assert.ok(create <= 5_000 && poll <= 5_000 && file >= 30_000, limits.join());
-});
+}
 
 for (const [step, ...replies] of [
   ["a create request that is never answered", unanswered],

@@ -19,6 +19,7 @@ const NODE_ID = "openai-compatible-chat-legacy-workbuddy-17278";
 const ALIAS_NODE_ID = "anthropic-compatible-legacy-wb-17278";
 const BOOT_NODE_ID = "openai-compatible-boot-warning-17278";
 const RETIRED_NODE_ID = "openai-compatible-retired-felo-17278";
+const SYSTEM_ONE_NODE_ID = "systemone-compatible-legacy-laya";
 
 async function legacyNode(id: string, prefix: string, type = "openai-compatible") {
   // Existing persisted records predate registry reservations; creation via the
@@ -45,8 +46,8 @@ async function builtinConnection(isActive: boolean) {
 }
 
 test.beforeEach(async () => {
-  await deleteProviderConnectionsByProvider("workbuddy");
-  for (const id of [NODE_ID, ALIAS_NODE_ID, RETIRED_NODE_ID, BOOT_NODE_ID])
+  for (const provider of ["workbuddy", "laya"]) await deleteProviderConnectionsByProvider(provider);
+  for (const id of [NODE_ID, ALIAS_NODE_ID, RETIRED_NODE_ID, BOOT_NODE_ID, SYSTEM_ONE_NODE_ID])
     await deleteProviderNode(id);
 });
 test.after(() => resetDbInstance());
@@ -178,6 +179,43 @@ test("boot warning identifies collision and effective routing once per node stat
   } finally {
     console.warn = originalWarn;
   }
+});
+
+test("a System One node gets the same notice, which never offers its internal id", async (t) => {
+  const { projectProviderPrefixCollisions, warnProviderPrefixCollisionsAtBoot } =
+    await import("../../src/lib/providers/providerPrefixCollision.ts");
+  await legacyNode(SYSTEM_ONE_NODE_ID, "laya", "systemone-compatible");
+  const warn = t.mock.method(console, "warn", () => {});
+  const notice = async () => {
+    await warnProviderPrefixCollisionsAtBoot();
+    const [projected] = await projectProviderPrefixCollisions([{ provider: SYSTEM_ONE_NODE_ID }]);
+    return {
+      shown: projected.prefixShadowed?.message ?? null,
+      logged: warn.mock.calls.map((call) => JSON.parse(String(call.arguments[1]))),
+    };
+  };
+
+  const before = await notice();
+  assert.equal(before.shown, null);
+  assert.deepEqual(
+    before.logged.map(({ code, builtinProvider }) => [code, builtinProvider]),
+    [["prefix_grandfathered", "laya"]]
+  );
+
+  await createProviderConnection({ provider: "laya", authType: "apikey", name: "Laya" });
+  const after = await notice();
+  assert.equal(
+    after.shown,
+    'Prefix "laya" routes to the active built-in "laya". Rename this node\'s prefix. Credential health is unchanged.'
+  );
+  assert.equal(after.logged.at(-1).code, "prefix_shadowed");
+  assert.match(after.logged.at(-1).message, /precedence.*another prefix/);
+  assert.doesNotMatch(after.logged.at(-1).message, /internal id/);
+  assert.equal(
+    (await getModelInfo("laya/custom-model")).provider,
+    "laya",
+    "chat never routes to a System One node"
+  );
 });
 
 test("the builtin canonical connection also takes precedence over its alias", async () => {

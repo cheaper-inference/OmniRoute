@@ -1,6 +1,10 @@
 import { randomUUID } from "node:crypto";
 
-import { PROVIDERS } from "../config/constants.ts";
+import { MAX_TIMER_TIMEOUT_MS, PROVIDERS } from "../config/constants.ts";
+import {
+  getExecutorTimeoutMs,
+  resolveConnectionTimeoutMs,
+} from "../handlers/chatCore/upstreamTimeouts.ts";
 import { redactSecret } from "../services/codexAccountHeaders.ts";
 import { errorResponse } from "../utils/error.ts";
 import { markNoSameConnectionReplayResponse } from "../utils/noReplayResponse.ts";
@@ -12,6 +16,22 @@ import {
 import { buildSynthesizedTextStream } from "../utils/synthesizedTextStream.ts";
 import { BaseExecutor, mergeUpstreamExtraHeaders, type ExecuteInput } from "./base.ts";
 import { buildPrompt } from "./oneminai.ts";
+
+/**
+ * The signal of a request that may be billed. Its time limit ends a little before the one the chat
+ * applies to the same connection: a request that the chat cancels carries no mark, and would be
+ * sent again. A chat limit of 0 is no limit.
+ */
+export function billedRequestSignal(
+  executor: BaseExecutor,
+  { model, credentials, signal }: Pick<ExecuteInput, "model" | "credentials" | "signal">
+): AbortSignal {
+  const connectionMs = resolveConnectionTimeoutMs(credentials.providerSpecificData);
+  const chatMs = getExecutorTimeoutMs(executor, executor.getProvider(), model, connectionMs);
+  const limitMs = Math.floor(Math.min(chatMs - Math.min(1_000, chatMs / 10), MAX_TIMER_TIMEOUT_MS));
+  const signals = [signal, limitMs > 0 ? AbortSignal.timeout(limitMs) : null];
+  return AbortSignal.any(signals.filter(Boolean));
+}
 
 interface IaskReply {
   response?: { message?: unknown };
@@ -43,13 +63,12 @@ export class IaskExecutor extends BaseExecutor {
     const result = (response: Response) => ({ response, url, headers, transformedBody });
     if (!prompt.trim()) return result(errorResponse(400, "iAsk needs a message with text"));
 
-    const timeLimit = AbortSignal.timeout(this.getTimeoutMs());
     const init: FetchWithDispatcherOptions = {
       method: "POST",
       headers,
       body: JSON.stringify(transformedBody),
       redirect: "error",
-      signal: signal ? AbortSignal.any([signal, timeLimit]) : timeLimit,
+      signal: billedRequestSignal(this, { model, credentials, signal }),
       // Billed by the answer: a request that may have arrived is not sent again.
       [PROXY_FETCH_NO_REPLAY]: true,
     };
@@ -84,7 +103,8 @@ export class IaskExecutor extends BaseExecutor {
 function failureResponse(error: unknown): Response {
   const timedOut = error instanceof Error && ["TimeoutError", "AbortError"].includes(error.name);
   const response = timedOut
-    ? errorResponse(504, "iAsk request timed out")
+    ? // This type says that the account itself is fine, so it does not have to cool down.
+      errorResponse(504, "iAsk request timed out", { type: "upstream_timeout" })
     : errorResponse(502, "iAsk request failed");
   return isPreSendConnectionError(error) ? response : markNoSameConnectionReplayResponse(response);
 }

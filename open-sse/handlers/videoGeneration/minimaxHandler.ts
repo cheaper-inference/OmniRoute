@@ -33,6 +33,8 @@ const ALLOWED_DURATIONS = new Set([6, 10]);
 const ALLOWED_RESOLUTIONS = new Set(["720P", "768P", "1080P"]);
 const DEFAULT_TIMEOUT_MS = 300_000;
 const DEFAULT_POLL_INTERVAL_MS = 5_000;
+/** The last status check starts when the time limit ends, so a check gets at least this long. */
+const MIN_STATUS_CHECK_MS = 10_000;
 /** The video is made and paid for by then, so the last step gets at least this long. */
 const MIN_FILE_LOOKUP_MS = 30_000;
 // base_resp.status_code values that signal a transient upstream condition on a poll.
@@ -227,7 +229,8 @@ export async function handleMinimaxVideoGeneration({
     return { ...result, error };
   };
 
-  // One deadline covers the create and the polls, and the reading of each answer.
+  // One deadline covers the create and the polls, and the reading of each answer. A step that
+  // may start at the deadline has a minimum of its own.
   const send = async (url: string, init: FetchWithDispatcherOptions, minMs = 1) => {
     const timeLeft = AbortSignal.timeout(Math.max(minMs, deadline - Date.now()));
     const res = await fetch(url, {
@@ -287,13 +290,14 @@ export async function handleMinimaxVideoGeneration({
     let nextDelay = pollIntervalMs;
     let fileId = "";
     while (Date.now() < deadline) {
+      // The last wait ends at the deadline. The video may be ready by then, so it is checked again.
       await sleep(Math.min(nextDelay, deadline - Date.now()), signal);
       if (signal?.aborted) return abortedVideoResult();
-      if (Date.now() >= deadline) break;
       nextDelay = pollIntervalMs;
       const { res: pollRes, data: pollData } = await send(
         `${statusUrl}?task_id=${encodeURIComponent(taskId)}`,
-        { method: "GET", headers, signal }
+        { method: "GET", headers, signal },
+        MIN_STATUS_CHECK_MS
       );
       const pollResp = readBaseResp(pollData);
       const transient =
@@ -323,7 +327,7 @@ export async function handleMinimaxVideoGeneration({
       if (lastStatus === "failed") {
         return fail({
           success: false,
-          status: 502,
+          status: minimaxCodeToHttpStatus(pollResp.code),
           error: `MiniMax video failed${
             pollResp.code
               ? ` (code ${pollResp.code}): ${sanitizeErrorMessage(pollResp.message).slice(0, 300)}`

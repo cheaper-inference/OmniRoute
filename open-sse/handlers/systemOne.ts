@@ -85,6 +85,8 @@ interface SystemOneUpstreamResponse {
   };
   error?: { message?: string } | string;
   message?: string;
+  /** Laya names the limit that a request passed here. */
+  detail?: unknown;
 }
 
 function usesOpenRouterRouting(target: SystemOneTarget): boolean {
@@ -100,8 +102,9 @@ function parseUpstreamBody(text: string): SystemOneUpstreamResponse | null {
 }
 
 function upstreamErrorMessage(parsed: SystemOneUpstreamResponse | null): string | undefined {
-  const { message, error } = parsed ?? {};
-  return message || (typeof error === "string" ? error : error?.message);
+  const { message, error, detail } = parsed ?? {};
+  const reason = message || (typeof error === "string" ? error : error?.message);
+  return reason || (typeof detail === "string" ? detail : undefined);
 }
 
 function buildSuccessResponse(

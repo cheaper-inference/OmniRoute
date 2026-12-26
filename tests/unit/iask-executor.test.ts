@@ -1,6 +1,7 @@
 import assert from "node:assert/strict";
 import test, { type TestContext } from "node:test";
 
+import { PROVIDERS } from "@omniroute/open-sse/config/constants.ts";
 import { getProviderModels } from "@omniroute/open-sse/config/providerModels.ts";
 import { getExecutor, hasSpecializedExecutor } from "@omniroute/open-sse/executors/index.ts";
 import { normalizeExecutorResult } from "@omniroute/open-sse/handlers/chatCore/upstreamTimeouts.ts";
@@ -8,7 +9,7 @@ import { isNoSameConnectionReplayResponse } from "@omniroute/open-sse/utils/noRe
 import { resetDbInstance } from "@/lib/db/core.ts";
 import { validateProviderApiKey } from "@/lib/providers/validation.ts";
 
-import { chatWhileConnectionsDrop, networkFailure } from "./_helpers/droppedChat.ts";
+import { chatWhileUpstreamFails, connectForChat, networkFailure } from "./_helpers/droppedChat.ts";
 import { assertRegistryWave } from "./_helpers/freeProviderWave.ts";
 import {
   header,
@@ -183,17 +184,53 @@ test("a failure that may be billed is marked, and any other can be tried again",
 });
 
 test("a question lost after it was sent is not asked again, not even by a combo", async (t) => {
-  assert.deepEqual(await chatWhileConnectionsDrop(t, "iask", "question"), {
-    "only-iask": [502, 1],
-    "only-iask streamed": [502, 1],
-    "iask/question": [502, 1],
-    "iask/question streamed": [502, 1],
-  });
+  const failing = { provider: "iask", model: "question", reply: networkFailure("ECONNRESET") };
+  for await (const { chat, status, sent } of chatWhileUpstreamFails(t, failing)) {
+    assert.deepEqual([status, sent], [502, 1], chat);
+  }
 });
+
+for (const [limit, timeoutMs] of [
+  ["the provider's time limit", undefined],
+  ["the time limit of the connection", 500],
+] as const) {
+  test(`a question still open at ${limit} is not asked again, not even by a combo`, async (t) => {
+    const config: { timeoutMs?: number } = PROVIDERS.iask;
+    if (!timeoutMs) config.timeoutMs = 500;
+    t.after(() => delete config.timeoutMs);
+    const failing = { provider: "iask", model: "question", reply: unanswered, timeoutMs };
+    for await (const { chat, status, sent, ready } of chatWhileUpstreamFails(t, failing)) {
+      assert.deepEqual([status, sent, ready], [504, 1, true], chat);
+    }
+  });
+}
 
 test("a cancelled iAsk request is not reported as a provider failure", async (t) => {
   const reason = new Error("client left");
   await assert.rejects(ask(t, { signal: AbortSignal.abort(reason) }, unanswered), reason);
+
+  const account = await connectForChat("iask");
+  const client = new AbortController();
+  const calls = scriptUpstream(t, (init) => {
+    setTimeout(() => client.abort(), 20);
+    return unanswered(init);
+  });
+  const { status } = await account.ask("iask/question", false, client.signal);
+  assert.deepEqual([status, calls.length, await account.isReady()], [499, 1, true]);
+});
+
+test("without a time limit an iAsk request ends with its answer or its caller", async (t) => {
+  t.mock.method(await getExecutor("iask"), "getTimeoutMs", () => 0);
+  const late = new Promise<Response>((resolve) => {
+    setTimeout(() => resolve(Response.json(ANSWER)), 50);
+  });
+  const { status, text } = await ask(t, {}, (init) => Promise.race([unanswered(init), late]));
+  assert.equal(status, 200, text);
+
+  const client = new AbortController();
+  const reason = new Error("client left");
+  setTimeout(() => client.abort(reason), 20);
+  await assert.rejects(ask(t, { signal: client.signal }, unanswered), reason);
 });
 
 test("the iAsk key check reads the list of modes, which costs nothing", async (t) => {

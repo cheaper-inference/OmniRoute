@@ -24,7 +24,7 @@ export const APIKEY_PROVIDERS_COVERAGE_W12 = {
     anonymousFallback: true,
     hasFree: true,
     freeNote:
-      "1,000 decisions a day and 60 a minute for each IP address, with no service guarantee (checked 2026-12-25). The terms do not let you present it to your users as your own service.",
+      "1,000 requests a day and 60 a minute for each IP address, with no service guarantee (checked 2026-12-25). The terms do not let you present it to your users as your own service.",
     authHint:
       "No API key needed. An AI SENSE Pro token is optional. Decisions only, on /v1/systemone. You cannot present it to your users as your own service.",
   },
