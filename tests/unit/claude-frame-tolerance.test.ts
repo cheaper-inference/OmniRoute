@@ -152,6 +152,10 @@ const TOLERATED: Record<string, string> = {
   "message_stop with an empty object": body + "event: message_stop\ndata: {}\n\n",
   "pings and text before the turn": "event: ping\ndata: {}\n\ndata: keep-alive\n\n" + complete,
   "a keepalive block with text": midStream("event: keepalive\ndata: waiting\n\n"),
+  "text in a frame with another name": midStream("event: heartbeat\ndata: alive\n\n"),
+  "text in a frame named message": complete + "event: message\ndata: keep-alive\n\n",
+  "message_stop with the object form of [DONE]":
+    body + 'event: message_stop\ndata: {"done":true}\n\n',
   "the object form of [DONE]": body + 'data: {"done":true}\n\n' + stop,
   "a usage chunk without choices after the stop":
     complete + 'data: {"choices":[],"usage":{"prompt_tokens":10},"error":null}\n\n',
@@ -205,10 +209,25 @@ for (const [name, wire] of Object.entries(CUTS)) {
   }
 }
 
+// Text that the answer outlived was not the reason for the cut.
+for (const client of CLIENT_NAMES) {
+  test(`${client} client: plain text before the last content does not change a cut`, async () => {
+    const { statuses, end, failures } = await run(client, start + text);
+    await runAll(client, start + "data: keep-alive\n\n" + text, (result, label) => {
+      assert.deepEqual(
+        { statuses: result.statuses, end: result.end, failures: result.failures },
+        { statuses, end, failures },
+        label
+      );
+    });
+  });
+}
+
 const UNTYPED_ERRORS: Record<string, string> = {
   "an unnamed error": `data: ${overloaded}\n\n`,
   "a named error": `event: error\ndata: ${overloaded}\n\n`,
   "an unnamed error followed by [DONE]": `data: ${overloaded}\n\n` + done,
+  "an error that also carries done": `data: ${overloaded.replace(/}$/, ',"done":true}')}\n\n`,
   "an error inside a content event": `event: content_block_delta\ndata: ${overloaded}\n\n`,
   "a named error with only a message": 'event: error\ndata: {"message":"Overloaded"}\n\n',
 };
@@ -236,6 +255,10 @@ const REJECTED: Record<string, string> = {
   "a bare error in the [DONE] frame": complete + '{"error":{"message":"busy"}}\n' + done,
   "a stream with only [DONE]": done,
   "a stream with only pings and text": "event: ping\ndata: {}\n\ndata: keep-alive\n\n",
+  "a cut explained in plain text": start + text + "data: upstream connect error\n\n",
+  "a cut explained in plain text, then [DONE]":
+    start + text + "data: upstream connect error\n\n" + done,
+  "plain text after the message_delta, then a cut": body + "data: upstream connect error\n\n",
   "an error event with empty data": complete + "event: error\ndata:\n\n",
   "an error event that only carries [DONE]": start + text + "event: error\n" + done,
   "a bare error in the {done:true} frame":

@@ -42,7 +42,7 @@ type SSEDataLineNormalizer = {
   /** Something is left to judge at the end of the stream. */
   hasPending: () => boolean;
   normalize: (lines: string[], final?: boolean) => string[];
-  /** A frame broke the turn. At the end of the stream, also when only extra frames arrived. */
+  /** A frame broke the turn. With `ended`, also a stream that only extra frames or text closed. */
   invalid: (ended?: boolean) => boolean;
   stopped: () => boolean;
   /** A Claude `message_stop` frame is held back until a clean EOF releases it. */
@@ -212,7 +212,9 @@ export function createSSEDataLineNormalizer(
   let heldStop: string[] | null = null;
   let sawTurn = false;
   let sawNoise = false;
-  const onlyNoise = () => sawNoise && !sawTurn;
+  let textLast = false;
+  /** Only extra frames arrived, or the turn was cut right after plain text. */
+  const endsInNoise = () => (sawNoise && !sawTurn) || (textLast && !stopped);
   const encode = (payload: SSEJsonPayload) =>
     payload.done === true ? "data: [DONE]" : `data: ${JSON.stringify(payload)}`;
   const resetPending = () => {
@@ -240,10 +242,15 @@ export function createSSEDataLineNormalizer(
     }
     if (verdict.kind === "ignore") {
       sawNoise = true;
+      textLast ||= verdict.text;
       return null;
     }
-    if (isClaudeTurnPayload(verdict.payload)) sawTurn = true;
-    else if (verdict.payload && typeof verdict.payload.type !== "string") sawNoise = true;
+    if (isClaudeTurnPayload(verdict.payload)) {
+      sawTurn = true;
+      textLast = false;
+    } else if (verdict.payload && typeof verdict.payload.type !== "string") {
+      sawNoise = true;
+    }
     if (verdict.kind === "stop") {
       stopped = true;
       // Claude-format clients require a clean EOF before the success terminal
@@ -277,11 +284,11 @@ export function createSSEDataLineNormalizer(
     shouldFlushBeforeFieldLine(pendingEventLines, trimmed, Boolean(options.guardClaude));
 
   return {
-    invalid: (ended = false) => invalid || (ended && onlyNoise()),
+    invalid: (ended = false) => invalid || (ended && endsInNoise()),
     stopped: () => stopped,
     hasHeldStop: () => heldStop !== null,
     hasPending() {
-      return pendingEventLines.length > 0 || onlyNoise();
+      return pendingEventLines.length > 0 || endsInNoise();
     },
     normalize(lines: string[], final = false) {
       const output: string[] = [];

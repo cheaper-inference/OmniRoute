@@ -10,7 +10,7 @@ type JsonPayload = Record<string, unknown>;
 
 export type ClaudeFrameVerdict =
   | { kind: "invalid" }
-  | { kind: "ignore" }
+  | { kind: "ignore"; text: boolean }
   | { kind: "pass"; lines: string[]; payload: JsonPayload | null }
   | { kind: "stop"; lines: string[]; payload: JsonPayload };
 
@@ -27,7 +27,7 @@ const TURN_EVENTS = new Set([
 ]);
 
 const INVALID: ClaudeFrameVerdict = { kind: "invalid" };
-const IGNORE: ClaudeFrameVerdict = { kind: "ignore" };
+const IGNORE: ClaudeFrameVerdict = { kind: "ignore", text: false };
 
 /** The event name a frame carries: the last `event:` line that has one, or "". */
 export function lastEventName(lines: string[]): string {
@@ -71,7 +71,12 @@ function carriesForeignContent({ choices, candidates }: JsonPayload): boolean {
 }
 
 /** Give a payload without a `type` the one its frame implies. */
-function untypedVerdict(name: string, lines: string[], payload: JsonPayload): ClaudeFrameVerdict {
+function untypedVerdict(
+  name: string,
+  lines: string[],
+  payload: JsonPayload,
+  done: boolean
+): ClaudeFrameVerdict {
   if (name === "error" || carriesError(payload)) {
     const control = lines.filter((line) => !EVENT_LINE_RE.test(line.trim()));
     return {
@@ -84,8 +89,7 @@ function untypedVerdict(name: string, lines: string[], payload: JsonPayload): Cl
   if (name === "ping") return { kind: "pass", lines, payload: { type: "ping" } };
   if (name === "message_stop") return { kind: "stop", lines, payload: { ...payload, type: name } };
   if (TURN_EVENTS.has(name)) return { kind: "pass", lines, payload: { ...payload, type: name } };
-  // The object form of `[DONE]`.
-  if (payload.done === true) return hasLooseLine(lines) ? INVALID : IGNORE;
+  if (done) return hasLooseLine(lines) ? INVALID : IGNORE;
   // Usage or cost that a gateway adds.
   return { kind: "pass", lines, payload };
 }
@@ -94,7 +98,8 @@ function untypedVerdict(name: string, lines: string[], payload: JsonPayload): Cl
  * Judge one frame, split into its `data:` values and its other lines.
  *
  * `[DONE]` belongs to the OpenAI wire and says nothing about a Claude turn, so it is dropped
- * wherever it appears. The end of the connection decides whether the stream was cut.
+ * wherever it appears. The end of the connection decides whether the stream was cut. Ignored plain
+ * text is reported as `text`, because right before a cut it is often the reason.
  */
 export function judgeClaudeFrame(lines: string[], rawDataLines: string[]): ClaudeFrameVerdict {
   const name = lastEventName(lines);
@@ -110,14 +115,17 @@ export function judgeClaudeFrame(lines: string[], rawDataLines: string[]): Claud
     .trim();
   const parsed = data ? parseJson(data) : undefined;
   if (!parsed || typeof parsed !== "object" || Array.isArray(parsed)) {
-    // Broken JSON is lost content. So is a turn event without data, and an error without data is
-    // still a failure.
-    const readable = data === "" ? !isTurnEvent(name) : name === "" || name === "ping";
-    return hasLooseLine(lines) || !readable || /^[{[]/.test(data) ? INVALID : IGNORE;
+    // Broken JSON is lost content. So is a turn event without a payload, and an error without one
+    // is still a failure.
+    if (hasLooseLine(lines) || isTurnEvent(name) || /^[{[]/.test(data)) return INVALID;
+    return { kind: "ignore", text: data !== "" };
   }
 
   const payload = parsed as JsonPayload;
-  if (typeof payload.type !== "string") return untypedVerdict(name, lines, payload);
+  // The object form of `[DONE]`. The stream reads any payload that keeps it as the sentinel.
+  const done = payload.done === true;
+  if (done) delete payload.done;
+  if (typeof payload.type !== "string") return untypedVerdict(name, lines, payload, done);
   if (name !== "" && name !== payload.type) return INVALID;
   return { kind: payload.type === "message_stop" ? "stop" : "pass", lines, payload };
 }
