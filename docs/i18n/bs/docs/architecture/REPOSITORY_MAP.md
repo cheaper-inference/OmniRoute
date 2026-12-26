@@ -269,7 +269,7 @@ Moduli najvišeg nivoa koje vrijedi znati:
 | `db/migrationRunner/` | Migration runner                                                                                                            |
 | `db/adapters/`        | SQLite adapteri za drajver (better-sqlite3, node:sqlite, bun:sqlite, sql.js)                                                |
 | `db/repositories/`    | implementacije SQLite repozitorija (kombo, unaprijed postavljena igrališta, konfiguracija rutiranja)                        |
-| `db/<domain>.ts`      | Oko 175 modula domena (provajderi, kombinacije, apiKeys, postavke, upotreba,…) — ih uvijek uvozi direktno                   |
+| `db/<domain>.ts`      | Oko 213 modula domena (provajderi, kombinacije, apiKeys, postavke, upotreba,…) — ih uvijek uvozi direktno                   |
 
 ### `src/domain/`, `src/server/`, `src/shared/`
 

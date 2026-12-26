@@ -1,5 +1,6 @@
 /** Record and classify a pre-output empty-content target failure. */
 import { recordComboRequest } from "../comboMetrics.ts";
+import { stepKeyOf } from "./sessionStickiness.ts";
 import { classifyComboOutcome } from "./comboErrorAggregation.ts";
 import type { AttemptLoopDeps, AttemptLoopState, ExecuteTargetResult } from "./attemptLoopTypes.ts";
 import {
@@ -73,7 +74,12 @@ export function handleEmptyContentRetry(opts: {
   >;
 }): EmptyContentRetryOutcome {
   const connectionId = opts.response.headers.get("X-OmniRoute-Selected-Connection-Id");
-  opts.deps.releaseStickyPinOnFailure(opts.deps.sticky.messageHash, connectionId);
+  opts.deps.releaseStickyPinOnFailure(
+    opts.deps.sticky.messageHash,
+    connectionId,
+    opts.modelStr,
+    stepKeyOf(opts.target.executionKey, opts.target.connectionId ?? connectionId)
+  );
   opts.state.lastError = opts.errorText;
   opts.state.lastStatus = opts.response.status;
   opts.state.comboErrors.push({

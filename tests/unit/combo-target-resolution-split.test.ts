@@ -31,13 +31,11 @@ const {
   clearAllStickyBindings,
   peekSessionStickinessBinding,
   recordStickyBinding,
-  __setStickinessHeadroomFetcherForTests,
   __setStickinessConnectionFetcherForTests,
   __setStickinessQuotaCheckerForTests,
 } = await import("../../open-sse/services/combo/sessionStickiness.ts");
 
 test.after(() => {
-  __setStickinessHeadroomFetcherForTests(null);
   __setStickinessConnectionFetcherForTests(null);
   __setStickinessQuotaCheckerForTests(null);
   core.resetDbInstance();
@@ -55,7 +53,6 @@ test.beforeEach(() => {
 });
 
 test.afterEach(() => {
-  __setStickinessHeadroomFetcherForTests(null);
   __setStickinessConnectionFetcherForTests(null);
   __setStickinessQuotaCheckerForTests(null);
 });
@@ -154,7 +151,11 @@ test("returns the derived values the attempt loop consumes", async () => {
   assert.equal(typeof result.stickyWeightedLimit, "number");
   assert.equal(typeof result.getWeightedStepKeyForTarget, "function");
   assert.ok(result.preScreenMap instanceof Map);
-  assert.equal(result.sticky.messageHash === null || typeof result.sticky.messageHash, "string");
+  assert.equal(
+    result.sticky.messageHash,
+    null,
+    "provider-only targets without session identity do not bind"
+  );
   // Non-weighted strategies have no weighted step resolution, so the mapper is a
   // constant null — the sticky-weighted write-back in combo.ts is then skipped.
   assert.equal(result.getWeightedStepKeyForTarget(result.orderedTargets[0]), null);
@@ -355,68 +356,75 @@ test("Jev selection order survives preferLargeContext in the final target pipeli
   }
 });
 
-test("Jev continuation resolves a sticky account before judging with expansion disabled", async () => {
-  clearAllStickyBindings();
-  __setStickinessHeadroomFetcherForTests(async () => ({ util5h: 0.2, util7d: 0.2 }));
-  __setStickinessConnectionFetcherForTests(async () => undefined);
-  __setStickinessQuotaCheckerForTests(() => false);
-  const connection = await providersDb.createProviderConnection({
-    provider: "anthropic",
-    authType: "apikey",
-    apiKey: "sk-jev-sticky-test",
-    name: "jev-sticky-account",
-    isActive: true,
-    testStatus: "active",
-  });
-  await providersDb.createProviderConnection({
-    provider: "typesafe",
-    authType: "apikey",
-    apiKey: "ts-jev-sticky-test",
-    name: "typesafe-jev-sticky-test",
-    isActive: true,
-    testStatus: "active",
-  });
-  let systemOneCalls = 0;
-  const fetchMock = mock.method(globalThis, "fetch", async () => {
-    systemOneCalls += 1;
-    return Response.json(
-      { error: "Jev should have skipped the pinned continuation" },
-      { status: 500 }
-    );
-  });
-  const messages = [{ role: "user", content: "continue the same conversation" }];
-  const comboName = "jev-sticky-expansion-off";
-  const messageHash = peekSessionStickinessBinding(messages, comboName).messageHash;
-  assert.ok(messageHash);
-  recordStickyBinding(messageHash, String(connection.id), comboName);
+for (const callerScope of [null, "jev-caller-scope"]) {
+  test(`Jev continuation resolves a sticky account before judging with expansion disabled (${callerScope ?? "keyless"})`, async () => {
+    clearAllStickyBindings();
+    __setStickinessConnectionFetcherForTests(async () => undefined);
+    __setStickinessQuotaCheckerForTests(() => false);
+    const connection = await providersDb.createProviderConnection({
+      provider: "anthropic",
+      authType: "apikey",
+      apiKey: `sk-jev-sticky-test-${callerScope ?? "keyless"}`,
+      name: `jev-sticky-account-${callerScope ?? "keyless"}`,
+      isActive: true,
+      testStatus: "active",
+    });
+    await providersDb.createProviderConnection({
+      provider: "typesafe",
+      authType: "apikey",
+      apiKey: `ts-jev-sticky-test-${callerScope ?? "keyless"}`,
+      name: `typesafe-jev-sticky-test-${callerScope ?? "keyless"}`,
+      isActive: true,
+      testStatus: "active",
+    });
+    let systemOneCalls = 0;
+    const fetchMock = mock.method(globalThis, "fetch", async () => {
+      systemOneCalls += 1;
+      return Response.json(
+        { error: "Jev should have skipped the pinned continuation" },
+        { status: 500 }
+      );
+    });
+    const messages = [{ role: "user", content: "continue the same conversation" }];
+    const comboName = `jev-sticky-expansion-off-${callerScope ?? "keyless"}`;
+    const messageHash = peekSessionStickinessBinding(
+      messages,
+      comboName,
+      null,
+      callerScope
+    ).messageHash;
+    assert.ok(messageHash);
+    recordStickyBinding(messageHash, String(connection.id), comboName);
 
-  const config = { connectionAwareExpansion: false };
-  try {
-    const result = await resolveComboTargetPipeline(
-      deps({
-        body: { messages },
-        combo: {
-          id: comboName,
-          name: comboName,
+    const config = { connectionAwareExpansion: false };
+    try {
+      const result = await resolveComboTargetPipeline(
+        deps({
+          body: { messages },
+          relayOptions: { apiKeyId: callerScope },
+          combo: {
+            id: comboName,
+            name: comboName,
+            strategy: "jev",
+            models: ["openai/gpt-4o", "anthropic/claude-3"],
+            config,
+          },
           strategy: "jev",
-          models: ["openai/gpt-4o", "anthropic/claude-3"],
           config,
-        },
-        strategy: "jev",
-        config,
-      })
-    );
+        })
+      );
 
-    assert.ok(!("earlyResponse" in result));
-    if ("earlyResponse" in result) return;
-    assert.equal(result.sticky.stuck, true);
-    assert.equal(result.orderedTargets[0].modelStr, "anthropic/claude-3");
-    assert.equal(result.orderedTargets[0].connectionId, String(connection.id));
-    assert.equal(systemOneCalls, 0);
-  } finally {
-    fetchMock.mock.restore();
-  }
-});
+      assert.ok(!("earlyResponse" in result));
+      if ("earlyResponse" in result) return;
+      assert.equal(result.sticky.stuck, true);
+      assert.equal(result.orderedTargets[0].modelStr, "anthropic/claude-3");
+      assert.equal(result.orderedTargets[0].connectionId, String(connection.id));
+      assert.equal(systemOneCalls, 0);
+    } finally {
+      fetchMock.mock.restore();
+    }
+  });
+}
 
 test("Jev preserves an eligible native Codex turn pin without asking TypeSafe", async () => {
   await providersDb.createProviderConnection({

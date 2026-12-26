@@ -9,7 +9,7 @@ process.env.DATA_DIR = TEST_DATA_DIR;
 process.env.API_KEY_SECRET = process.env.API_KEY_SECRET || "usage-limit-test-secret";
 
 const core = await import("../../src/lib/db/core.ts");
-const { updatePricing } = await import("@/lib/db/settings");
+const { updatePricing, resetPricing } = await import("@/lib/db/settings");
 const localDb = { updatePricing };
 const apiKeysDb = await import("../../src/lib/db/apiKeys.ts");
 const usageHistory = await import("../../src/lib/usage/usageHistory.ts");
@@ -574,6 +574,35 @@ test("cache-read clipping stays per request (#20153)", async () => {
   const spent = await weeklySpendFor("cache-clip", [row(100_000, 1_000_000), row(1_000_000, 0)]);
 
   assert.equal(spent, 1);
+});
+
+test("a corrected price recounts the open window without any new request", async () => {
+  const created = await apiKeysDb.createApiKey("recount", "machine-recount");
+  await apiKeysDb.updateApiKeyPermissions(created.id, {
+    usageLimitEnabled: true,
+    dailyUsageLimitUsd: 3,
+  });
+  // The rates this model had before the default row matched the published ones.
+  await localDb.updatePricing({ openai: { "gpt-5.5-pro": { input: 5, output: 30 } } });
+  await usageHistory.saveRequestUsage({
+    provider: "openai",
+    model: "gpt-5.5-pro",
+    apiKeyId: created.id,
+    apiKeyName: "recount",
+    tokens: { input: 100_000, output: 10_000 },
+    success: true,
+    timestamp: new Date(NOW - 60_000).toISOString(),
+  });
+  const metadata = await apiKeysDb.getApiKeyMetadata(created.key);
+  assert.ok(metadata);
+  const today = async () => {
+    const status = await usageLimits.getApiKeyUsageLimitStatus(metadata, { now: () => NOW });
+    return [status.dailySpentUsd, status.dailyExceeded];
+  };
+
+  assert.deepEqual(await today(), [0.8, false]);
+  await resetPricing("openai", "gpt-5.5-pro");
+  assert.deepEqual(await today(), [4.8, true]);
 });
 
 test("invalid weekly window values fall back instead of failing requests", () => {

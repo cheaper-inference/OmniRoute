@@ -80,6 +80,7 @@ function renderRawCard(
         error={error}
         emailsVisible={false}
         providerLabel={provider}
+        now={Date.now()}
         onRefresh={() => {}}
         onOpenCutoff={() => {}}
         onOpenResetCredits={() => {}}

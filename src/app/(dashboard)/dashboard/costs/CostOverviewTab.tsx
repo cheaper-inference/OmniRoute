@@ -4,7 +4,7 @@ import { useEffect, useMemo, useState } from "react";
 import { useSearchParams } from "next/navigation";
 import { useLocale, useTranslations } from "next-intl";
 import { useDisplayTimeZone } from "@/shared/hooks/useDisplayTimeZone";
-import { dateKeyInTimeZone } from "@/shared/utils/displayTimeZone";
+import { dateKeyInTimeZone, shiftDateKey } from "@/shared/utils/displayTimeZone";
 import { useProviderNodeMap, resolveProviderName } from "@/lib/display/useProviderNodeMap";
 import { SortableTableHead } from "@omniroute/ui-kit/data-table-shell";
 import { MetricCard } from "@omniroute/ui-kit/metric-card";
@@ -61,7 +61,7 @@ import {
   type CostRange,
 } from "./costExplorerParams";
 import { ApiKeyUsageLimitCard } from "./components/ApiKeyUsageLimitCard";
-import { TopListCard } from "./components/TopListCard";
+import { TopListCard, createCurrencyFormatter } from "./components/TopListCard";
 import { useApiKeyUsageLimits } from "./useApiKeyUsageLimits";
 
 interface UsageAnalyticsSummary {
@@ -186,15 +186,6 @@ function formatWeekdayLabel(day: string, locale: string): string {
   return new Intl.DateTimeFormat(locale, { weekday: "short" }).format(
     new Date(Date.UTC(2024, 0, 7 + index))
   );
-}
-
-export function createCurrencyFormatter(locale: string) {
-  return new Intl.NumberFormat(locale, {
-    style: "currency",
-    currency: "USD",
-    minimumFractionDigits: 2,
-    maximumFractionDigits: 2,
-  });
 }
 
 /** USD with 6 / 4 / 2 fraction digits below $0.01 / $1 / above; 0 and non-finite are $0.00. */
@@ -496,17 +487,23 @@ export default function CostOverviewTab() {
   const avgCostPerRequest =
     summary.totalRequests > 0 ? summary.totalCost / summary.totalRequests : 0;
   const dailyTrend = analytics?.dailyTrend || [];
-  const recentDays = dailyTrend.slice(-7);
+  const todayKey = dateKeyInTimeZone(new Date(), timeZone);
+  // The trend lists only days with use, so under a long period its last ones can be months old.
+  // The forecast averages only the days that fit whole in the 30-day total it starts from: that
+  // window opens 30 days ago at this time of day, so its first day is partial.
+  const forecastStart = shiftDateKey(todayKey, -29);
+  const recentDays = dailyTrend.filter((day) => day.date >= forecastStart).slice(-7);
   const avgDailyCost =
     recentDays.length > 0
       ? recentDays.reduce((sum, day) => sum + (day.cost || 0), 0) / recentDays.length
       : 0;
-  const today = new Date(`${dateKeyInTimeZone(new Date(), timeZone)}T00:00:00Z`);
+  const today = new Date(`${todayKey}T00:00:00Z`);
   const daysRemainingInMonth =
     new Date(Date.UTC(today.getUTCFullYear(), today.getUTCMonth() + 1, 0)).getUTCDate() -
     today.getUTCDate();
   const projectedMonthEnd =
-    (presetCost("30d") || summary.totalCost) + avgDailyCost * daysRemainingInMonth;
+    (analytics?.presetSummaries?.["30d"]?.totalCost ?? summary.totalCost) +
+    avgDailyCost * daysRemainingInMonth;
   const trendLength = dailyTrend.length;
   const halfLength = Math.floor(trendLength / 2);
   const firstHalf = dailyTrend.slice(0, halfLength);

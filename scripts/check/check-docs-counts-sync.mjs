@@ -50,7 +50,7 @@ import { execFileSync } from "node:child_process";
 import fs from "node:fs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
-import { buildReadmeMigrationChecks } from "./lib/readmeMigrationCount.mjs";
+import { buildReadmeDatabaseRowChecks } from "./lib/readmeMigrationCount.mjs";
 import {
   SVG_CANONICAL_PATTERNS,
   applyEdits,
@@ -533,6 +533,11 @@ const MIGRATIONS_CLAIM = {
   what: "migrations",
   pattern: /(\d+)\+? (?:versioned )?(?:SQL )?migrations?\b/gi,
 };
+// "213 modules in <code>src/lib/db/</code>" (README) and "About 213 domain modules" (repository map).
+const DB_MODULES_CLAIM = {
+  what: "modules in src/lib/db/",
+  pattern: /(\d+) (?:modules in <code>src\/lib\/db\/<\/code>|domain modules\b)/gi,
+};
 const SCORING_FACTORS_CLAIM = { what: "scoring factors", pattern: /(\d+)[- ]factors?\b/gi };
 // "N public strategies" / "N routing strategies" / "**N** strategies" / "(…, N strategies)".
 const ROUTING_STRATEGIES_CLAIM = {
@@ -1004,6 +1009,17 @@ function numericClaimCheck({ label, claimId, actual, docKey, strict = true, file
   };
 }
 
+// A facts document without this count (pr mode, an older snapshot) leaves the claim
+// unjudged instead of comparing it with `undefined` or planning a rewrite to it.
+function unjudgedWithoutFact(check) {
+  if (Number.isFinite(check.actual)) return check;
+  return {
+    ...check,
+    validate: () => ({ ok: true, detail: `no ${check.docKey} fact — not judged` }),
+    plan: () => ({ edits: [], manual: [] }),
+  };
+}
+
 function versionPlan(expected) {
   return (content) => ({
     edits: locateVersionClaims(content)
@@ -1068,6 +1084,7 @@ export function collectGateFacts({ root = ROOT, timeoutMs } = {}) {
       providers: code?.providers ?? null,
       providerReferenceTotal: readProviderTotal(root),
       migrations: countMigrations(root),
+      dbModules: countFiles("src/lib/db", ".ts", root),
       locales: countLocales(root),
       routingStrategies: countRoutingStrategies(root),
       scoringFactors: countScoringFactors(root),
@@ -1093,6 +1110,7 @@ export const PR_MODE_FACTS = Object.freeze({
   providers: null,
   providerReferenceTotal: null,
   migrations: null,
+  dbModules: null,
   locales: null,
   routingStrategies: null,
   scoringFactors: null,
@@ -1121,8 +1139,10 @@ function assembleChecks(facts, { checkReach = true } = {}) {
   const migrations = facts.migrations;
   const version = facts.version;
   const floors = facts.coverageFloors ?? {};
+  const [mirrorMigrations, mirrorModules] = buildReadmeDatabaseRowChecks(ROOT, facts);
   return [
-    ...buildReadmeMigrationChecks(ROOT, migrations),
+    mirrorMigrations,
+    unjudgedWithoutFact(mirrorModules),
     ...(checkReach ? buildReachChecks(facts.reach ?? null) : []),
     numericClaimCheck({
       label: "Provider count",
@@ -1169,6 +1189,16 @@ function assembleChecks(facts, { checkReach = true } = {}) {
       files: ["README.md"],
       claim: MIGRATIONS_CLAIM,
     }),
+    unjudgedWithoutFact(
+      numericClaimCheck({
+        label: "DB modules count",
+        claimId: "database-modules",
+        actual: facts.dbModules,
+        docKey: "db modules",
+        files: ["README.md", "docs/architecture/REPOSITORY_MAP.md"],
+        claim: DB_MODULES_CLAIM,
+      })
+    ),
     {
       // The README footer and llm.txt each carry the product version as prose; both
       // shipped stale ("v3.8.50" on a 3.8.51 tree) in the 2026-08-31 audit. Compare
@@ -1666,15 +1696,7 @@ function freeCatalogCountClaims(f, claim) {
         : what === "pools with a published quota" || what === "catalog rows with free access"
           ? [...FREE_COUNT_DOCS, FREE_COUNT_CARD]
           : FREE_COUNT_DOCS;
-    const check = claim(expected, what, { pattern }, files);
-    if (Number.isFinite(expected)) return check;
-    // A facts document without this count (pr mode, an older snapshot) leaves the claim
-    // unjudged instead of comparing it with `undefined` or planning a rewrite to it.
-    return {
-      ...check,
-      validate: () => ({ ok: true, detail: `no ${what} fact — not judged` }),
-      plan: () => ({ edits: [], manual: [] }),
-    };
+    return unjudgedWithoutFact(claim(expected, what, { pattern }, files));
   });
 }
 

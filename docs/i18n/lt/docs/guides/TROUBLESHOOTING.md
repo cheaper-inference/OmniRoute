@@ -75,6 +75,8 @@ Norėdami padidinti ribą, išsaugokite didesnę reikšmę ties `/dashboard/sett
 
 ---
 
+<a id="npm-install-warnings-eresolve--peer--deprecated"></a>
+
 ## `npm install` įspėjimai (ERESOLVE / lygiavertės priklausomybės / pasenę paketai)
 
 Vykdydami `npm install -g omniroute`, galite pamatyti daugybę įspėjimų, pvz., `npm warn ERESOLVE`, pranešimų apie lygiavertes priklausomybes ir `deprecated` žinučių. **Tai yra tikėtina ir nekenksminga.** Diegimas pavyko, jei išvestyje matote `added <N> packages`.
@@ -141,6 +143,8 @@ npm run setup:dev
 Pagal numatytuosius nustatymus kasa blokuoja gyvavimo ciklo kabliukus. `setup:dev` paruošia peržiūrėtus kūrėjo įrankius, patvirtina vietines priklausomybes, sinchronizuoja `.env` su `.env.example` ir įdiegia Git kabliukus.
 
 ---
+
+<a id="gemini-web-and-playwright-chromium"></a>
 
 ## Gemini Web ir Playwright Chromium
 

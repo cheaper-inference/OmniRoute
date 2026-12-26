@@ -18,6 +18,8 @@
 
 ---
 
+<a id="install-methods"></a>
+
 ## វិធីសាស្រ្តដំឡើង
 
 ### npm (បានណែនាំ)
@@ -92,21 +94,21 @@ omniroute providers test-batch
 
 ### ជម្រើស CLI
 
-| បញ្ជា                   | ការពិពណ៌នា                                                                                   |
-| ----------------------- | -------------------------------------------------------------------------------------------- |
-| `omniroute`             | ចាប់ផ្តើមម៉ាស៊ីនមេ (`PORT=20128`, API និងផ្ទាំងគ្រប់គ្រងនៅលើច្រកដូចគ្នា)                     |
-| `omniroute setup`       | ការណែនាំ CLI onboarding សម្រាប់ពាក្យសម្ងាត់ និងអ្នកផ្តល់សេវាដំបូង                            |
-| `omniroute doctor`      | ដំណើរការការត្រួតពិនិត្យសុខភាពក្នុងតំបន់ដោយមិនចាប់ផ្តើមម៉ាស៊ីនមេ                              |
-| `omniroute providers`   | ស្វែងរក រាយបញ្ជី ធ្វើឱ្យមានសុពលភាព និងសាកល្បងអ្នកផ្តល់សេវាពី CLI                             |
+| បញ្ជា                    | ការពិពណ៌នា                                                                  |
+| ----------------------- | ------------------------------------------------------------------------- |
+| `omniroute`             | ចាប់ផ្តើមម៉ាស៊ីនមេ (`PORT=20128`, API និងផ្ទាំងគ្រប់គ្រងនៅលើច្រកដូចគ្នា)                |
+| `omniroute setup`       | ការណែនាំ CLI onboarding សម្រាប់ពាក្យសម្ងាត់ និងអ្នកផ្តល់សេវាដំបូង                     |
+| `omniroute doctor`      | ដំណើរការការត្រួតពិនិត្យសុខភាពក្នុងតំបន់ដោយមិនចាប់ផ្តើមម៉ាស៊ីនមេ                            |
+| `omniroute providers`   | ស្វែងរក រាយបញ្ជី ធ្វើឱ្យមានសុពលភាព និងសាកល្បងអ្នកផ្តល់សេវាពី CLI                      |
 | `omniroute config`      | ការកំណត់រចនាសម្ព័ន្ធឧបករណ៍CLI បញ្ជី —, ទទួលបាន, កំណត់, ធ្វើឱ្យការកំណត់រចនាសម្ព័ន្ធមានសុពលភាព |
-| `omniroute status`      | ផ្ទាំងគ្រប់គ្រងស្ថានភាពក្រៅបណ្តាញ — កំណែ DB ឧបករណ៍កំណត់រចនាសម្ព័ន្ធ                          |
-| `omniroute logs`        | ស្ទ្រីមកំណត់ហេតុការប្រើប្រាស់ពី API (គាំទ្រ `--follow`)                                      |
-| `omniroute update`      | ពិនិត្យមើល ឬអនុវត្តការអាប់ដេត OmniRoute                                                      |
-| `omniroute provider`    | គ្រប់គ្រងការតភ្ជាប់អ្នកផ្តល់សេវា — បន្ថែម រាយបញ្ជី យកចេញ សាកល្បង លំនាំដើម                    |
-| `omniroute --port 3000` | កំណត់ច្រក canonical/API ទៅ 3000                                                              |
-| `omniroute --mcp`       | ចាប់ផ្តើមម៉ាស៊ីនមេ MCP (ការដឹកជញ្ជូន stdio)                                                  |
-| `omniroute --no-open`   | កុំបើកកម្មវិធីរុករកតាមអ៊ីនធឺណិត                                                              |
-| `omniroute --help`      | បង្ហាញជំនួយ                                                                                  |
+| `omniroute status`      | ផ្ទាំងគ្រប់គ្រងស្ថានភាពក្រៅបណ្តាញ — កំណែ DB ឧបករណ៍កំណត់រចនាសម្ព័ន្ធ                      |
+| `omniroute logs`        | ស្ទ្រីមកំណត់ហេតុការប្រើប្រាស់ពី API (គាំទ្រ `--follow`)                               |
+| `omniroute update`      | ពិនិត្យមើល ឬអនុវត្តការអាប់ដេត OmniRoute                                         |
+| `omniroute provider`    | គ្រប់គ្រងការតភ្ជាប់អ្នកផ្តល់សេវា — បន្ថែម រាយបញ្ជី យកចេញ សាកល្បង លំនាំដើម               |
+| `omniroute --port 3000` | កំណត់ច្រក canonical/API ទៅ 3000                                              |
+| `omniroute --mcp`       | ចាប់ផ្តើមម៉ាស៊ីនមេ MCP (ការដឹកជញ្ជូន stdio)                                       |
+| `omniroute --no-open`   | កុំបើកកម្មវិធីរុករកតាមអ៊ីនធឺណិត                                                     |
+| `omniroute --help`      | បង្ហាញជំនួយ                                                                  |
 
 ការរៀបចំដោយគ្មានក្បាលអាចត្រូវបានស្គ្រីបជាមួយទង់ ឬអថេរបរិស្ថាន៖
 
@@ -280,10 +282,10 @@ curl -X POST http://localhost:20128/a2a \
 
 សម្រាប់ការដាក់ឱ្យដំណើរការភាគច្រើន អ្នកត្រូវការតែអថេរទាំងពីរនេះប៉ុណ្ណោះ៖
 
-| អថេរ                     | តម្លៃលំនាំដើម                   | គោលបំណង                                                                                                                                              |
-| ------------------------ | ------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `REQUEST_TIMEOUT_MS`     | `600000`                        | តម្លៃគោលរួមសម្រាប់ timeout នៃការចាប់ផ្តើមការឆ្លើយតបពី upstream, timeout លាក់របស់ Undici, សំណើ TLS fingerprint និង timeout សំណើ/proxy របស់ API bridge |
-| `STREAM_IDLE_TIMEOUT_MS` | ទទួលមរតកពី `REQUEST_TIMEOUT_MS` | ចន្លោះពេលអតិបរមារវាង streaming chunks មុនពេល OmniRoute បោះបង់ SSE stream                                                                             |
+| អថេរ                     | តម្លៃលំនាំដើម                    | គោលបំណង                                                                                                                                 |
+| ------------------------ | ----------------------------- | -------------------------------------------------------------------------------------------------------------------------------------- |
+| `REQUEST_TIMEOUT_MS`     | `600000`                      | តម្លៃគោលរួមសម្រាប់ timeout នៃការចាប់ផ្តើមការឆ្លើយតបពី upstream, timeout លាក់របស់ Undici, សំណើ TLS fingerprint និង timeout សំណើ/proxy របស់ API bridge |
+| `STREAM_IDLE_TIMEOUT_MS` | ទទួលមរតកពី `REQUEST_TIMEOUT_MS` | ចន្លោះពេលអតិបរមារវាង streaming chunks មុនពេល OmniRoute បោះបង់ SSE stream                                                                   |
 
 ភាពឆបគ្នាថយក្រោយត្រូវបានរក្សាទុក៖ `FETCH_TIMEOUT_MS`, `API_BRIDGE_PROXY_TIMEOUT_MS` និងអថេរ timeout ផ្សេងទៀតសម្រាប់ស្រទាប់នីមួយៗដែលមានស្រាប់នៅតែដំណើរការ ហើយអាចកំណត់ជំនួសតម្លៃគោលរួមបាន។
 
@@ -295,19 +297,19 @@ curl -X POST http://localhost:20128/a2a \
 
 ### ការកំណត់ជំនួស Timeout កម្រិតខ្ពស់
 
-| អថេរ                                     | តម្លៃលំនាំដើម                              | គោលបំណង                                                                            |
-| ---------------------------------------- | ------------------------------------------ | ---------------------------------------------------------------------------------- |
-| `FETCH_TIMEOUT_MS`                       | ទទួលមរតកពី `REQUEST_TIMEOUT_MS`            | Timeout នៃការចាប់ផ្តើមការឆ្លើយតបពី upstream ដែលប្រើរហូតដល់ទទួលបាន response headers |
-| `FETCH_HEADERS_TIMEOUT_MS`               | ទទួលមរតកពី `FETCH_TIMEOUT_MS`              | រយៈពេលកំណត់របស់ Undici សម្រាប់ទទួល response headers ពី upstream                    |
-| `FETCH_BODY_TIMEOUT_MS`                  | ទទួលមរតកពី `FETCH_TIMEOUT_MS`              | រយៈពេលកំណត់របស់ Undici រវាង body chunks ពី upstream (`0` បិទវា)                    |
-| `FETCH_CONNECT_TIMEOUT_MS`               | `30000`                                    | Timeout សម្រាប់ការតភ្ជាប់ TCP របស់ Undici                                          |
-| `FETCH_KEEPALIVE_TIMEOUT_MS`             | `4000`                                     | Timeout សម្រាប់ idle keep-alive socket របស់ Undici                                 |
-| `TLS_CLIENT_TIMEOUT_MS`                  | ទទួលមរតកពី `FETCH_TIMEOUT_MS`              | Timeout សម្រាប់សំណើ TLS fingerprint ដែលធ្វើឡើងតាមរយៈ `wreq-js`                     |
-| `API_BRIDGE_PROXY_TIMEOUT_MS`            | ទទួលមរតកពី `REQUEST_TIMEOUT_MS` ឬ `600000` | Timeout សម្រាប់ការបញ្ជូនបន្ត proxy `/v1` ពី API port ទៅ dashboard port             |
-| `API_BRIDGE_SERVER_REQUEST_TIMEOUT_MS`   | `max(API_BRIDGE_PROXY_TIMEOUT_MS, 300000)` | Timeout នៃសំណើចូលលើ API bridge server                                              |
-| `API_BRIDGE_SERVER_HEADERS_TIMEOUT_MS`   | `60000`                                    | Timeout នៃ header ចូលលើ API bridge server                                          |
-| `API_BRIDGE_SERVER_KEEPALIVE_TIMEOUT_MS` | `5000`                                     | Keep-alive timeout លើ API bridge server                                            |
-| `API_BRIDGE_SERVER_SOCKET_TIMEOUT_MS`    | `0`                                        | Timeout នៃភាពអសកម្មរបស់ socket លើ API bridge server (`0` បិទវា)                    |
+| អថេរ                                     | តម្លៃលំនាំដើម                                 | គោលបំណង                                                                     |
+| ---------------------------------------- | ------------------------------------------ | -------------------------------------------------------------------------- |
+| `FETCH_TIMEOUT_MS`                       | ទទួលមរតកពី `REQUEST_TIMEOUT_MS`              | Timeout នៃការចាប់ផ្តើមការឆ្លើយតបពី upstream ដែលប្រើរហូតដល់ទទួលបាន response headers |
+| `FETCH_HEADERS_TIMEOUT_MS`               | ទទួលមរតកពី `FETCH_TIMEOUT_MS`                | រយៈពេលកំណត់របស់ Undici សម្រាប់ទទួល response headers ពី upstream                   |
+| `FETCH_BODY_TIMEOUT_MS`                  | ទទួលមរតកពី `FETCH_TIMEOUT_MS`                | រយៈពេលកំណត់របស់ Undici រវាង body chunks ពី upstream (`0` បិទវា)                 |
+| `FETCH_CONNECT_TIMEOUT_MS`               | `30000`                                    | Timeout សម្រាប់ការតភ្ជាប់ TCP របស់ Undici                                       |
+| `FETCH_KEEPALIVE_TIMEOUT_MS`             | `4000`                                     | Timeout សម្រាប់ idle keep-alive socket របស់ Undici                            |
+| `TLS_CLIENT_TIMEOUT_MS`                  | ទទួលមរតកពី `FETCH_TIMEOUT_MS`                | Timeout សម្រាប់សំណើ TLS fingerprint ដែលធ្វើឡើងតាមរយៈ `wreq-js`                 |
+| `API_BRIDGE_PROXY_TIMEOUT_MS`            | ទទួលមរតកពី `REQUEST_TIMEOUT_MS` ឬ `600000`   | Timeout សម្រាប់ការបញ្ជូនបន្ត proxy `/v1` ពី API port ទៅ dashboard port           |
+| `API_BRIDGE_SERVER_REQUEST_TIMEOUT_MS`   | `max(API_BRIDGE_PROXY_TIMEOUT_MS, 300000)` | Timeout នៃសំណើចូលលើ API bridge server                                        |
+| `API_BRIDGE_SERVER_HEADERS_TIMEOUT_MS`   | `60000`                                    | Timeout នៃ header ចូលលើ API bridge server                                   |
+| `API_BRIDGE_SERVER_KEEPALIVE_TIMEOUT_MS` | `5000`                                     | Keep-alive timeout លើ API bridge server                                    |
+| `API_BRIDGE_SERVER_SOCKET_TIMEOUT_MS`    | `0`                                        | Timeout នៃភាពអសកម្មរបស់ socket លើ API bridge server (`0` បិទវា)               |
 
 > **ចំណាំ៖** សម្រាប់ streaming requests, `FETCH_TIMEOUT_MS` គ្របដណ្តប់តែការរៀបចំការតភ្ជាប់ / ការរង់ចាំការឆ្លើយតបដំបូងពី upstream ប៉ុណ្ណោះ។ នៅពេល stream សកម្ម OmniRoute នឹងបោះបង់តែក្នុងករណីមានការជាប់គាំងពិតប្រាកដ (`STREAM_IDLE_TIMEOUT_MS`) ឬភាពអសកម្មរបស់ body ក្នុង Undici (`FETCH_BODY_TIMEOUT_MS`)។
 
@@ -419,8 +421,8 @@ post_install() {
 
 ## ការលុបការដំឡើង
 
-| ពាក្យបញ្ជា               | សកម្មភាព                                                                                                 |
-| ------------------------ | -------------------------------------------------------------------------------------------------------- |
+| ពាក្យបញ្ជា                 | សកម្មភាព                                                                           |
+| ------------------------ | --------------------------------------------------------------------------------- |
 | `npm run uninstall`      | លុបកម្មវិធីចេញពីប្រព័ន្ធ ប៉ុន្តែ **រក្សាទុក DB និងការកំណត់រចនាសម្ព័ន្ធរបស់អ្នក** នៅក្នុង `~/.omniroute`។ |
 | `npm run uninstall:full` | លុបកម្មវិធី ហើយ **លុបជាអចិន្ត្រៃយ៍នូវការកំណត់រចនាសម្ព័ន្ធ សោ និងមូលដ្ឋានទិន្នន័យទាំងអស់**។               |
 

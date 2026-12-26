@@ -13,6 +13,7 @@ import { useTranslations } from "next-intl";
 import Button from "@/shared/components/Button";
 import Input from "@/shared/components/Input";
 import { cn } from "@/shared/utils/cn";
+import { extractApiErrorMessage } from "@/shared/http/apiErrorMessage";
 
 declare global {
   interface Window {
@@ -96,7 +97,7 @@ export default function TelegramMiniApp() {
         reply?: string;
         error?: string;
       } | null;
-      const reply = data?.reply || data?.error || tm("errNoReply");
+      const reply = data?.reply || extractApiErrorMessage(data, tm("errNoReply"));
       setMessages((prev) => [...prev, { role: "assistant", content: reply }]);
     } catch (err) {
       setMessages((prev) => [

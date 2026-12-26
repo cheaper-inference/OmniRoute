@@ -206,6 +206,7 @@ it.each(["en", "zh-CN"])(
         lastRefreshedAt={{}}
         emailsVisible={false}
         providerLabels={{ claude: "Claude" }}
+        now={Date.now()}
         togglingActiveId={null}
         {...actions}
       />,
@@ -353,6 +354,7 @@ it.each([
         lastRefreshedAt={{}}
         emailsVisible={false}
         providerLabels={{}}
+        now={Date.now()}
         togglingActiveId={null}
         onRefresh={() => {}}
         onOpenCutoff={() => {}}

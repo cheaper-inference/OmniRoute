@@ -89,6 +89,8 @@ Funkcijų vėliavėlė `RADAR_ENABLED` pagal numatytuosius nustatymus rodo Radar
 
 ---
 
+<a id="data-sync-is-a-separate-opt-in--the-privacy-promise"></a>
+
 ## Duomenų sinchronizavimas yra ATSKIRAI pasirenkamas — privatumo pažadas
 
 Sinchronizavimo pasirinkimas saugomas `radar_settings.opt_in` (`src/lib/db/radar.ts`,

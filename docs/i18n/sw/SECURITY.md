@@ -29,6 +29,8 @@ Ukigundua athari ya kiusalama katika OmniRoute, tafadhali iripoti kwa kuwajibika
 | 3.7.x   | ✅ Usalama                                                  |
 | < 3.7.0 | ❌ Haitumiki                                                |
 
+<a id="lts-support-window-v39x"></a>
+
 ## dirisha la usaidizi la LTS (v3.9.x)
 
 Baada ya 3.8.59 toleo linalofuata ni** 3.9.0** , ambayo inafungua mstari wa usaidizi wa muda mrefu kwenye tawi la `stable/v3` (tazama [`ROADMAP.md`](../../../ROADMAP.md) → "Awamu ya 3 — v3.9.0 LTS").

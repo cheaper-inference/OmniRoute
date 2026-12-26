@@ -104,6 +104,8 @@ Il-bandiera tal-karatteristika `RADAR_ENABLED` turi l-iskrins tar-Radar b’mod 
 - Kull modulu tas-sinkronizzazzjoni jirritorna `{ status: "disabled" }` qabel ma
   jikkuntattja s-servizz tal-feed.
 
+<a id="data-sync-is-a-separate-opt-in--the-privacy-promise"></a>
+
 ## Is-sinkronizzazzjoni tad-dejta hija opt-in SEPARAT — il-wegħda tal-privatezza
 
 L-opt-in tas-sinkronizzazzjoni jinħażen f’`radar_settings.opt_in` (`src/lib/db/radar.ts`,

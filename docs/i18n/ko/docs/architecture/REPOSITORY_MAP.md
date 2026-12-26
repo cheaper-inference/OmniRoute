@@ -269,7 +269,7 @@ API 경로는 `Route → CORS → Zod validation → optional auth → policy �
 | `db/migrationRunner/` | 마이그레이션 실행기                                                                                            |
 | `db/adapters/`        | SQLite 드라이버 어댑터(better-sqlite3, node:sqlite, bun:sqlite, sql.js)                                        |
 | `db/repositories/`    | SQLite 저장소 구현(콤보, 놀이터 사전 설정, 라우팅 구성)                                                        |
-| `db/<domain>.ts`      | 약 175개의 도메인 모듈(공급자, 콤보, apiKeys, 설정, 사용법 등) — 항상 이러한 모듈을 직접 가져옵니다.           |
+| `db/<domain>.ts`      | 약 213개의 도메인 모듈(공급자, 콤보, apiKeys, 설정, 사용법 등) — 항상 이러한 모듈을 직접 가져옵니다.           |
 
 ### `src/domain/`, `src/server/`, `src/shared/`
 

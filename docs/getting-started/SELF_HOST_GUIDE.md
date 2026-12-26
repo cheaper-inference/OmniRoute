@@ -18,7 +18,7 @@ lastUpdated: 2026-11-24
 
 ```bash
 mkdir omniroute && cd omniroute
-BASE=https://raw.githubusercontent.com/cheaper-inference/OmniRoute/v3.8.56
+BASE=https://raw.githubusercontent.com/cheaper-inference/OmniRoute/main
 curl -fsSLO "$BASE/docker-compose.selfhost.yml"
 curl -fsSLO "$BASE/.env.selfhost.example"
 cp .env.selfhost.example .env      # then edit the 2 lines marked "EDIT ME"
@@ -65,12 +65,12 @@ No build toolchain, no Node, no git clone required: you download two files
 
 ## Step 1 — Configure (1 min)
 
-Download the two self-host files into an empty directory, pinned to the
-release tag, and create your `.env` from the template:
+Download the two self-host files into an empty directory and create your
+`.env` from the template. The `main` branch holds the latest release:
 
 ```bash
 mkdir omniroute && cd omniroute
-BASE=https://raw.githubusercontent.com/cheaper-inference/OmniRoute/v3.8.56
+BASE=https://raw.githubusercontent.com/cheaper-inference/OmniRoute/main
 curl -fsSLO "$BASE/docker-compose.selfhost.yml"
 curl -fsSLO "$BASE/.env.selfhost.example"
 cp .env.selfhost.example .env
@@ -118,7 +118,7 @@ docker compose -f docker-compose.selfhost.yml up -d
 ```
 
 Pulls `cheaperinference/omniroute:latest` (multi-arch AMD64 + ARM64, ~530 MB compressed) and
-`redis:8.8.5-alpine`, starts both, and waits for Redis to be healthy before
+`redis:8.8.6-alpine`, starts both, and waits for Redis to be healthy before
 the app boots.
 
 ### Step 3 — Verify (30 s)
@@ -271,9 +271,8 @@ sections for copy-paste reverse-proxy configs.
 <summary><code>cp: cannot stat '.env.selfhost.example': No such file or directory</code></summary>
 
 The self-host files are not in your current directory. Download them first
-(see [Step 1](#step-1--configure-1-min)); they ship from v3.8.51 on, so the
-tag-pinned URLs do not exist for v3.8.50 or earlier. On v3.8.50 use the
-[`docker run` flow](../guides/DOCKER_GUIDE.md#quick-run).
+(see [Step 1](#step-1--configure-1-min)). They are for v3.8.51 and later. On
+v3.8.50 use the [`docker run` flow](../guides/DOCKER_GUIDE.md#quick-run).
 </details>
 
 <details>

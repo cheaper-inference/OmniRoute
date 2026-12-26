@@ -765,9 +765,10 @@ Runs on **both** stages.
 The guardrail never blocks a request; it only annotates (`meta.detections`,
 `meta.redacted`) or rewrites. It blocks a non-streaming response, which then gets a
 `400`, when `PII_RESPONSE_SANITIZATION_MODE=block` finds a match and when the
-response cannot be checked. In that mode a response from the semantic cache goes
-through the post-call hooks before it is replayed. If one of them blocks or changes it,
-the request goes to the provider.
+response cannot be checked. A streaming response ends with an error at a match in its
+text: what comes before the match may already have been sent, the match is not. In that mode
+a response from the semantic cache goes through the post-call hooks before it is replayed. If
+one of them blocks or changes it, the request goes to the provider.
 
 **Reversible vault (`PII_REVERSIBLE_VAULT_ENABLED`, default `false`).** When both
 `PII_REDACTION_ENABLED` and `PII_REVERSIBLE_VAULT_ENABLED` are on (DB override >
@@ -869,9 +870,8 @@ from loopback.
 Because the digit-only formats collide with order numbers, build numbers and
 timestamps, the weakest ones (`za_vat`, `za_tax_ref`) need the keyword cue, and
 a bare ten-digit `0..` number is not treated as a South African phone number.
-Spaced IBANs (`GB29 NWBK ...`) are not matched. On the streaming path the cue is
-looked up inside the current chunk only. The ids sit ahead of the generic phone
-patterns, so a validated identifier keeps its own placeholder
+Spaced IBANs (`GB29 NWBK ...`) are not matched. The ids sit ahead of the generic
+phone patterns, so a validated identifier keeps its own placeholder
 (`[IBAN_REDACTED]`, `[NL_BSN_REDACTED]`, ...). The `gdpr` and `popia` templates
 select the EU and South African ids respectively. Masking itself stays opt-in
 (Hard Rule #20): nothing here changes a feature-flag default.

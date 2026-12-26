@@ -34,12 +34,11 @@ import { reloadAfterReplace } from "./reloadSecret";
 import { addProxiesToScopePool, bumpProxyRegistryGeneration } from "../db/proxies";
 import { bumpProxyConfigGeneration } from "../db/settings";
 import { isSubscriptionDue, isFeedlessSubscription, feedlessSyncResult } from "./due";
-import { parseLocalCoreEndpoints } from "./coreEndpoint";
 import { detachOrDeleteSubscriptionRow, removeStaleSubscriptionNodes } from "./staleNodes";
 import { throwIfFeedlessUpdate, throwIfFeedlessWithoutControl } from "./schema";
 import { resolveTargetScopes } from "./scopes";
-import { clampSelectorGapSeconds, setAnyControlUrlConfigured } from "./selectorTrigger";
-import { SELECTOR_TAG_RE, parseSelectorTag } from "./selectorEndpoint";
+import { clampSelectorGapSeconds } from "./selectorGap";
+import { setAnyControlUrlConfigured } from "./selectorTrigger";
 import { removeSubscriptionSideFiles } from "./coreConfig/apply";
 import {
   isSubscriptionFetchUrlAllowed,
@@ -56,67 +55,34 @@ import { fetchSubscriptionFeeds, type SubscriptionFeed } from "./multiSource";
 import { subscriptionColumns } from "./subscriptionColumns";
 import { upsertUnionPool } from "./unionPool";
 
-export type ProxySubscriptionMode = "global" | "rule";
-export type ProxySubscriptionStatus = "ok" | "error" | "empty";
-
 export type { ProxySubscriptionErrorCode } from "./subscriptionErrorCode";
 import { subscriptionErrorCode } from "./subscriptionErrorCode";
 export { subscriptionErrorCode };
 
-import type { CoreReloadMode as CoreReloadModeValue } from "./coreConfig/reload";
-export type { CoreReloadModeValue };
+import { parseSelectorLastSwitchBySelector } from "./selectorOutcome";
+import type {
+  ProxySubscriptionPayload,
+  ProxySubscriptionRecord,
+  ProxySubscriptionStatus,
+  SelectorLastSwitchEntry,
+} from "./subscriptionTypes";
 
-export interface SelectorLastSwitchEntry {
-  at: string;
-  result: string;
-  member: string | null;
-  kind: string | null;
-}
-
-export interface ProxySubscriptionRecord {
-  id: string;
-  name: string;
-  url: string;
-  mirrorUrls: string[];
-  enabled: boolean;
-  mode: ProxySubscriptionMode;
-  ruleProviders: string[] | null;
-  localCoreEndpoint: string | null;
-  updateIntervalMinutes: number;
-  controlUrl: string | null;
-  coreConfigPath: string | null;
-  hasControlSecret: boolean;
-  selectorMinGapSeconds: number;
-  selectorLastSwitchAt: string | null;
-  selectorLastSwitchResult: string | null;
-  selectorLastSwitchMember: string | null;
-  selectorLastSwitchKind: string | null;
-  selectorLastSwitchBySelector: Record<string, SelectorLastSwitchEntry> | null;
-  coreReloadMode: CoreReloadModeValue;
-  lastFetchedAt: string | null;
-  status: ProxySubscriptionStatus;
-  error: string | null;
-  lastNodes: unknown[] | null;
-  lastErrorAt: string | null;
-  consecutiveFailures: number;
-  createdAt: string;
-  updatedAt: string;
-}
-
-export interface ProxySubscriptionPayload {
-  name: string;
-  url: string;
-  mirrorUrls?: string[] | null;
-  enabled?: boolean;
-  mode?: ProxySubscriptionMode;
-  ruleProviders?: string[] | null;
-  localCoreEndpoint?: string | null;
-  updateIntervalMinutes?: number;
-  controlUrl?: string | null;
-  coreConfigPath?: string | null;
-  controlSecret?: string | null;
-  selectorMinGapSeconds?: number;
-}
+// Contract types + selector-outcome helpers live in leaf modules
+// (./subscriptionTypes, ./selectorOutcome) so schema/trigger never import
+// this service. Re-exported here so existing importers keep working.
+export type {
+  CoreReloadModeValue,
+  ProxySubscriptionMode,
+  ProxySubscriptionPayload,
+  ProxySubscriptionRecord,
+  ProxySubscriptionStatus,
+  SelectorLastSwitchEntry,
+} from "./subscriptionTypes";
+export {
+  parseSelectorLastSwitchBySelector,
+  recordSelectorSwitchOutcome,
+  selectorTagsForEndpoint,
+} from "./selectorOutcome";
 
 export interface SyncResult {
   subscriptionId: string;
@@ -144,51 +110,6 @@ function readSelectorBase(r: Record<string, unknown>): {
     url: typeof r.url === "string" ? r.url : "",
     enabled: Number(r.enabled) !== 0,
   };
-}
-
-/** Narrow one raw trace entry to the stored shape. Never throws. */
-function asSelectorLastSwitchEntry(tag: string, entry: unknown): SelectorLastSwitchEntry | null {
-  if (!SELECTOR_TAG_RE.test(tag)) return null;
-  if (!entry || typeof entry !== "object" || Array.isArray(entry)) return null;
-  const e = entry as Record<string, unknown>;
-  if (typeof e.at !== "string" || typeof e.result !== "string") return null;
-  return {
-    at: e.at,
-    result: e.result,
-    member: typeof e.member === "string" ? e.member : null,
-    kind: typeof e.kind === "string" ? e.kind : null,
-  };
-}
-
-/** Parse the per-selector switch trace column. Invalid JSON or keys
- * outside the selector tag shape are dropped, never thrown. */
-export function parseSelectorLastSwitchBySelector(
-  value: unknown
-): Record<string, SelectorLastSwitchEntry> | null {
-  if (typeof value !== "string" || !value.trim()) return null;
-  try {
-    const parsed: unknown = JSON.parse(value);
-    if (!parsed || typeof parsed !== "object" || Array.isArray(parsed)) return null;
-    const out: Record<string, SelectorLastSwitchEntry> = {};
-    for (const [tag, entry] of Object.entries(parsed as Record<string, unknown>)) {
-      const kept = asSelectorLastSwitchEntry(tag, entry);
-      if (kept) out[tag] = kept;
-    }
-    return out;
-  } catch {
-    return null;
-  }
-}
-
-/** Tags of the subscription's `localCoreEndpoint` lines (same parser as the
- * switch trigger, so the stored keys stay bounded to the declared lines). */
-export function selectorTagsForEndpoint(field: string | null): string[] {
-  const tags: string[] = [];
-  for (const line of parseLocalCoreEndpoints(field ?? null)) {
-    const tag = parseSelectorTag(line);
-    if (tag && !tags.includes(tag)) tags.push(tag);
-  }
-  return tags;
 }
 
 function readControlMeta(r: Record<string, unknown>): {
@@ -880,97 +801,6 @@ export function readStaleSwitchWarning(subscriptionId: string): string | null {
     return subscriptionErrorCode("SELECTOR_SWITCH_FAILED", result);
   } catch {
     return null;
-  }
-}
-
-/** Merge one selector entry into the stored trace map, keeping only the
- * subscription's current line tags plus the written selector. Never throws. */
-function mergeSelectorSwitchEntry(
-  stored: Record<string, SelectorLastSwitchEntry> | null,
-  tags: Set<string>,
-  selector: string,
-  entry: SelectorLastSwitchEntry
-): string | null {
-  try {
-    const next: Record<string, SelectorLastSwitchEntry> = {};
-    if (stored) {
-      for (const [tag, kept] of Object.entries(stored)) {
-        if (tags.has(tag)) next[tag] = kept;
-      }
-    }
-    next[selector] = entry;
-    return JSON.stringify(next);
-  } catch {
-    return null;
-  }
-}
-
-/** Record a switch outcome on the subscription row (columns from the
- * selector-control migration). On failure also sets `error` directly —
- * without touching `status` — so the warning shows before the next sync.
- * The kind (the refusal motive that fired the switch) is recorded on both
- * outcomes: a failed attempt still documents why it was tried. Never throws. */
-export async function recordSelectorSwitchOutcome(args: {
-  subscriptionId: string;
-  selector: string;
-  result: string;
-  member?: string | null;
-  kind?: string | null;
-}): Promise<void> {
-  try {
-    const db = getDbInstance();
-    const now = new Date().toISOString();
-    // Merge the per-selector entry into the stored map, bounded to the
-    // subscription's current line tags: a tag removed from the lines drops
-    // out on the next write, so the map never grows past the declared lines.
-    let merged: string | null = null;
-    try {
-      const current = db
-        .prepare(
-          "SELECT selector_last_switch_by_selector, local_core_endpoint FROM proxy_subscriptions WHERE id = ?"
-        )
-        .get(args.subscriptionId) as
-        { selector_last_switch_by_selector?: unknown; local_core_endpoint?: unknown } | undefined;
-      if (current) {
-        const stored = parseSelectorLastSwitchBySelector(current.selector_last_switch_by_selector);
-        const tags = new Set(
-          selectorTagsForEndpoint(
-            typeof current.local_core_endpoint === "string" ? current.local_core_endpoint : null
-          )
-        );
-        tags.add(args.selector);
-        merged = mergeSelectorSwitchEntry(stored, tags, args.selector, {
-          at: now,
-          result: args.result,
-          member: args.member ?? null,
-          kind: args.kind ?? null,
-        });
-      }
-    } catch {
-      merged = null;
-    }
-    db.prepare(
-      `UPDATE proxy_subscriptions
-          SET selector_last_switch_at = ?, selector_last_switch_result = ?,
-              selector_last_switch_member = ?, selector_last_switch_kind = ?,
-              selector_last_switch_by_selector = ?, updated_at = ?
-        WHERE id = ?`
-    ).run(
-      now,
-      args.result,
-      args.member ?? null,
-      args.kind ?? null,
-      merged,
-      now,
-      args.subscriptionId
-    );
-    if (args.result !== "ok" && args.result !== "throttled") {
-      db.prepare(
-        `UPDATE proxy_subscriptions SET error = ?, updated_at = ? WHERE id = ? AND status = 'ok'`
-      ).run(subscriptionErrorCode("SELECTOR_SWITCH_FAILED", args.result), now, args.subscriptionId);
-    }
-  } catch {
-    // best-effort: the switch outcome must never break the request path
   }
 }
 

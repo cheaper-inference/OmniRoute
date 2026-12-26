@@ -6,6 +6,7 @@ import { McpServer } from "@modelcontextprotocol/sdk/server/mcp.js";
 import { StdioServerTransport } from "@modelcontextprotocol/sdk/server/stdio.js";
 import { APP_CONFIG } from "@/shared/constants/appConfig";
 import { registerToolSearchTool } from "./toolSearch/register.ts";
+import { withToolAnnotations } from "./toolAnnotations.ts";
 import {
   MCP_TOOLS,
   getHealthInput,
@@ -272,7 +273,7 @@ export function createMcpServer(options?: CreateMcpServerOptions): McpServer {
   const toolProfile = readMcpToolProfileFromEnv(process.env);
   const registerTool = server.registerTool.bind(server);
   server.registerTool = ((name: string, config: Record<string, unknown>, handler: unknown) => {
-    const metadata = compressMcpRegistryMetadata(config, {
+    const metadata = compressMcpRegistryMetadata(withToolAnnotations(name, config), {
       enabled: mcpDescriptionCompressionEnabled,
     });
     const filteredHandler = mcpAccessibilityConfig.enabled

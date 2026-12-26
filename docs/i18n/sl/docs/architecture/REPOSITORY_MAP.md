@@ -269,7 +269,7 @@ Moduli najvišje ravni, ki jih je vredno poznati:
 | `db/migrationRunner/` | Selitveni tekač                                                                                                              |
 | `db/adapters/`        | adapterji gonilnika SQLite (better-sqlite3, node:sqlite, bun:sqlite, sql.js)                                                 |
 | `db/repositories/`    | implementacije repozitorija SQLite (kombinacije, prednastavitve igrišča, konfiguracija usmerjanja)                           |
-| `db/<domain>.ts`      | Približno 175 domenskih modulov (ponudniki, kombinacije, apiKeys, nastavitve, uporaba, …) — jih vedno uvozi neposredno       |
+| `db/<domain>.ts`      | Približno 213 domenskih modulov (ponudniki, kombinacije, apiKeys, nastavitve, uporaba, …) — jih vedno uvozi neposredno       |
 
 ### `src/domain/`, `src/server/`, `src/shared/`
 

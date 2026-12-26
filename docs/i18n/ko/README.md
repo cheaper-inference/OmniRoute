@@ -72,7 +72,7 @@ OmniRoute는 수십 개 AI 제공업체의 무료 티어를 단일 `/v1` API 뒤
 <div align="center">
   <b>🌐 67개 언어 지원</b>
   <br/><br/>
-  <a href="README.md"><img src="../../assets/flags/us.svg" width="30" alt="영어 (en)" title="영어 (en)"></a>
+  <a href="../../../README.md"><img src="../../assets/flags/us.svg" width="30" alt="영어 (en)" title="영어 (en)"></a>
   <a href="../pt-BR/README.md"><img src="../../assets/flags/br.svg" width="30" alt="포르투갈어 — 브라질 (pt-BR)" title="포르투갈어 — 브라질 (pt-BR)"></a>
   <a href="../pt/README.md"><img src="../../assets/flags/pt.svg" width="30" alt="포르투갈어 (pt)" title="포르투갈어 (pt)"></a>
   <a href="../es/README.md"><img src="../../assets/flags/es.svg" width="30" alt="스페인어 (es)" title="스페인어 (es)"></a>
@@ -868,8 +868,8 @@ deyin.ai와 Zoo Code는 카탈로그나 CLI 매니페스트에 포함되어 있�
 | 최근 30일간 npm 다운로드         |   249,000+ | `omniroute`, 수집일 이전 30일                                                                     |
 | Docker 풀, 두 이미지 모두        | 2,688,000+ | `diegosouzapw/omniroute` 및 `cheaperinference/omniroute`, 2026년 2월부터                          |
 | 모든 GitHub 릴리스 자산 다운로드 |   775,000+ | 설치 프로그램 및 업데이트 매니페스트, 소스 아카이브, SBOM 및 선택적 팩                            |
-| Discord 멤버                     |      2,572 | 프로젝트의 Discord 서버 멤버                                                                      |
-| Telegram 멤버                    |      2,410 | 프로젝트의 Telegram 그룹 멤버                                                                     |
+| Discord 멤버                     |      2,578 | 프로젝트의 Discord 서버 멤버                                                                      |
+| Telegram 멤버                    |      2,414 | 프로젝트의 Telegram 그룹 멤버                                                                     |
 | WhatsApp 팔로워                  |        379 | 프로젝트의 WhatsApp 채널 팔로워                                                                   |
 | 최초 게시 이후 npm 다운로드      | 1,450,000+ | `omniroute`, 2026년 2월 14일 – 11월 15일                                                          |
 | Docker 풀, 기존 이미지           |  2,167,893 | `diegosouzapw/omniroute`, 2026년 2월 – 11월 29일                                                  |
@@ -1426,12 +1426,12 @@ Husky 훅을 설치합니다. `npm run dev`로 앱을 시작하세요.
 
 | <img width="2000" height="0" alt=""> 플랫폼 |    동영상 |  확인된 조회수 |
 | ------------------------------------------- | --------: | -------------: |
-| YouTube                                     |     2,528 |     17,527,377 |
-| Instagram                                   |       675 |     18,210,203 |
-| TikTok                                      |       825 |     13,668,846 |
-| **합계**                                    | **4,028** | **49,406,426** |
+| YouTube                                     |     2,547 |     17,527,377 |
+| Instagram                                   |       680 |     18,210,203 |
+| TikTok                                      |       838 |     13,668,846 |
+| **합계**                                    | **4,065** | **49,406,426** |
 
-2026-12-23 기준 스냅샷: **고유 동영상 4,028개**(YouTube 2,528 · TikTok 825 · Instagram 675), **확인된 조회수 49,406,426회**, **채널 및 프로필 2,481개**입니다. 중복 항목은 표준 URL을 기준으로 통합하며, 가장 높은 조회수를 유지합니다. 아직 조회수가 집계되지 않은 동영상은 포함되지 않습니다. 수집 시간은 플랫폼마다 다릅니다.
+2026-12-23 기준 스냅샷: **고유 동영상 4,065개**(YouTube 2,547 · TikTok 838 · Instagram 680), **확인된 조회수 49,406,426회**, **채널 및 프로필 2,505개**입니다. 중복 항목은 표준 URL을 기준으로 통합하며, 가장 높은 조회수를 유지합니다. 아직 조회수가 집계되지 않은 동영상은 포함되지 않습니다. 수집 시간은 플랫폼마다 다릅니다.
 
 ### 동영상을 제작했다면
 
@@ -1482,7 +1482,7 @@ Husky 훅을 설치합니다. `npm run dev`로 앱을 시작하세요.
   <tr><td nowrap><b>런타임</b></td><td>Node.js <code>&gt;=22.22.2 &lt;23 || &gt;=24.0.0 &lt;27</code> (22.x는 22.22.2부터, 24.x는 26.x까지). Bun 1.4.5는 일부 빌드 스크립트와 최선의 호환성 경로를 실행하는 용도로만 고정되어 있으며, 지원되는 런타임이 아닙니다</td></tr>
   <tr><td nowrap><b>언어</b></td><td>앱과 스트리밍 엔진(<code>src/</code> 및 <code>open-sse/</code>)에는 TypeScript 6을 사용하며, <code>bin/</code>의 <code>omniroute</code> CLI는 ES 모듈 JavaScript입니다</td></tr>
   <tr><td nowrap><b>프레임워크</b></td><td>Next.js 16 + React 19 + Tailwind CSS 4, 벤더링된 Keak CI UI Kit(<code>packages/ui-kit</code>) 포함</td></tr>
-  <tr><td nowrap><b>데이터베이스</b></td><td>better-sqlite3를 통한 WAL 저널링을 사용하는 SQLite이며, 드라이버 대체 체인을 제공합니다 — <code>src/lib/db/</code>에 178개 모듈, 281개 마이그레이션</td></tr>
+  <tr><td nowrap><b>데이터베이스</b></td><td>better-sqlite3를 통한 WAL 저널링을 사용하는 SQLite이며, 드라이버 대체 체인을 제공합니다 — <code>src/lib/db/</code>에 213개 모듈, 281개 마이그레이션</td></tr>
   <tr><td nowrap><b>메모리</b></td><td>SQLite FTS5 전문 검색 + 타입이 지정된 감쇠 기능을 사용하는 int8 양자화 벡터 임베딩; 선택 사항인 Qdrant</td></tr>
   <tr><td nowrap><b>스키마</b></td><td>Zod 4 — API 계약 및 MCP 도구 입력/출력 검증</td></tr>
   <tr><td nowrap><b>프로토콜</b></td><td>MCP (stdio / SSE / Streamable HTTP, 129개 도구) + A2A v0.3 (JSON-RPC 2.0 + SSE), A2A v1.0 클라이언트 호환성 지원</td></tr>

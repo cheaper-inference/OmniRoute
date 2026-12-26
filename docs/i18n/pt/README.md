@@ -72,7 +72,7 @@ O OmniRoute disponibiliza os níveis gratuitos de dezenas de fornecedores de IA 
 <div align="center">
   <b>🌐 Em 67 idiomas</b>
   <br/><br/>
-  <a href="README.md"><img src="../../assets/flags/us.svg" width="30" alt="Inglês (en)" title="Inglês (en)"></a>
+  <a href="../../../README.md"><img src="../../assets/flags/us.svg" width="30" alt="Inglês (en)" title="Inglês (en)"></a>
   <a href="../pt-BR/README.md"><img src="../../assets/flags/br.svg" width="30" alt="Português — Brasil (pt-BR)" title="Português — Brasil (pt-BR)"></a>
   <a href="README.md"><img src="../../assets/flags/pt.svg" width="30" alt="Português (pt)" title="Português (pt)"></a>
   <a href="../es/README.md"><img src="../../assets/flags/es.svg" width="30" alt="Español (es)" title="Español (es)"></a>
@@ -868,8 +868,8 @@ Recolhido em 2026-12-23.
 | downloads do npm, últimos 30 dias                    |   249,000+ | `omniroute`, os 30 dias anteriores à data de recolha                                                          |
 | pulls do Docker, ambas as imagens                    | 2,688,000+ | `diegosouzapw/omniroute` e `cheaperinference/omniroute`, desde fevereiro de 2026                              |
 | Todos os downloads de recursos das versões do GitHub |   775,000+ | Instaladores, além de manifestos de atualização, arquivos de código-fonte, SBOMs e pacotes opcionais          |
-| Membros do Discord                                   |      2,572 | Membros do servidor Discord do projeto                                                                        |
-| Membros do Telegram                                  |      2,410 | Membros do grupo Telegram do projeto                                                                          |
+| Membros do Discord                                   |      2,578 | Membros do servidor Discord do projeto                                                                        |
+| Membros do Telegram                                  |      2,414 | Membros do grupo Telegram do projeto                                                                          |
 | Seguidores do WhatsApp                               |        379 | Seguidores do canal WhatsApp do projeto                                                                       |
 | Transferências npm desde a primeira publicação       | 1 450 000+ | `omniroute`, 14 de fevereiro – 15 de novembro de 2026                                                         |
 | Pulls do Docker, imagem histórica                    |  2 167 893 | `diegosouzapw/omniroute`, fevereiro – 29 de novembro de 2026                                                  |
@@ -1428,12 +1428,12 @@ Os títulos e as legendas dos criadores são da sua autoria. Alguns prometem mai
 
 | <img width="2000" height="0" alt=""> Plataforma |    Vídeos | Visualizações conhecidas |
 | ----------------------------------------------- | --------: | -----------------------: |
-| YouTube                                         |     2,528 |               17,527,377 |
-| Instagram                                       |       675 |               18,210,203 |
-| TikTok                                          |       825 |               13,668,846 |
-| **Total**                                       | **4,028** |           **49,406,426** |
+| YouTube                                         |     2,547 |               17,527,377 |
+| Instagram                                       |       680 |               18,210,203 |
+| TikTok                                          |       838 |               13,668,846 |
+| **Total**                                       | **4,065** |           **49,406,426** |
 
-Instantâneo de 2026-12-23: **4,028 vídeos únicos** (YouTube 2,528 · TikTok 825 · Instagram 675), **49,406,426 visualizações conhecidas**, **2,481 canais e perfis**. Os duplicados são agrupados pelo URL canónico, mantendo a contagem mais elevada; os vídeos que ainda não têm uma contagem de visualizações não são contabilizados. Os horários de recolha variam consoante a plataforma.
+Instantâneo de 2026-12-23: **4,065 vídeos únicos** (YouTube 2,547 · TikTok 838 · Instagram 680), **49,406,426 visualizações conhecidas**, **2,505 canais e perfis**. Os duplicados são agrupados pelo URL canónico, mantendo a contagem mais elevada; os vídeos que ainda não têm uma contagem de visualizações não são contabilizados. Os horários de recolha variam consoante a plataforma.
 
 ### Se criou um vídeo
 
@@ -1484,7 +1484,7 @@ Tecnologias com que o OmniRoute é desenvolvido, conforme declarado em [`package
   <tr><td nowrap><b>Runtime</b></td><td>Node.js <code>&gt;=22.22.2 &lt;23 || &gt;=24.0.0 &lt;27</code> (22.x a partir de 22.22.2 e 24.x até 26.x). O Bun 1.4.5 está fixado apenas para executar alguns scripts de compilação e um caminho de compatibilidade de último recurso; não é um runtime suportado</td></tr>
   <tr><td nowrap><b>Linguagem</b></td><td>TypeScript 6 para a aplicação e o motor de transmissão (<code>src/</code> e <code>open-sse/</code>); a CLI <code>omniroute</code> em <code>bin/</code> é JavaScript em módulo ES</td></tr>
   <tr><td nowrap><b>Framework</b></td><td>Next.js 16 + React 19 + Tailwind CSS 4, com o Keak CI UI Kit incluído no repositório (<code>packages/ui-kit</code>)</td></tr>
-  <tr><td nowrap><b>Base de dados</b></td><td>SQLite com journaling WAL através de better-sqlite3, com uma cadeia alternativa de controladores — 178 módulos em <code>src/lib/db/</code>, 281 migrações</td></tr>
+  <tr><td nowrap><b>Base de dados</b></td><td>SQLite com journaling WAL através de better-sqlite3, com uma cadeia alternativa de controladores — 213 módulos em <code>src/lib/db/</code>, 281 migrações</td></tr>
   <tr><td nowrap><b>Memória</b></td><td>Pesquisa de texto completo SQLite FTS5 + embeddings vetoriais quantizados para int8 com decaimento tipado; Qdrant opcional</td></tr>
   <tr><td nowrap><b>Esquemas</b></td><td>Zod 4 — contratos da API e validação de entrada/saída das ferramentas MCP</td></tr>
   <tr><td nowrap><b>Protocolos</b></td><td>MCP (stdio / SSE / Streamable HTTP, 129 ferramentas) + A2A v0.3 (JSON-RPC 2.0 + SSE), com compatibilidade de cliente A2A v1.0</td></tr>

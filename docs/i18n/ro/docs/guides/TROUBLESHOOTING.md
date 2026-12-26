@@ -75,6 +75,8 @@ Pentru a crește limita, salvați o valoare mai mare la `/dashboard/settings/adv
 
 ---
 
+<a id="npm-install-warnings-eresolve--peer--deprecated"></a>
+
 ## Avertismente la npm install (ERESOLVE / peer / deprecated)
 
 Când rulați `npm install -g omniroute`, este posibil să vedeți un număr mare de avertismente precum `npm warn ERESOLVE`, notificări privind dependențele peer și mesaje `deprecated`. **Acestea sunt normale și inofensive.** Instalarea a reușit dacă vedeți `added <N> packages` în rezultat.
@@ -141,6 +143,8 @@ npm run setup:dev
 Checkout blochează în mod implicit cârligele ciclului de viață. `setup:dev` pregătește instrumentele de dezvoltare revizuite, validează dependențele native, sincronizează `.env` cu `.env.example` și instalează cârligele Git.
 
 ---
+
+<a id="gemini-web-and-playwright-chromium"></a>
 
 ## Gemini Web și Playwright Chromium
 

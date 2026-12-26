@@ -21,6 +21,38 @@ import type { ResolvedComboUnit } from "./types.ts";
 export const MAX_RR_COUNTERS = 500;
 
 export const rrCounters = new Map<string, number>();
+
+/**
+ * Advance the shared rotation pointer without ever moving it backwards. Several requests run at
+ * once against one combo; a fallback that finished later must not rewind the pointer past work a
+ * sibling already accounted for (#20191). Callers pass the index they want the next request to
+ * start at, and the pointer only moves forward.
+ */
+/**
+ * Lift the served index into the request's original rotation cycle, including wraparound.
+ * Use the dispatch snapshot, not a later counter: a delayed completion cannot account for
+ * a cycle that another request has already started.
+ */
+export function advanceRrCounterToServed(
+  comboName: string,
+  servedIndex: number,
+  targetCount: number,
+  counter = rrCounters.get(comboName) ?? 0
+): number {
+  const next =
+    targetCount > 0 && servedIndex >= 0 && servedIndex < targetCount
+      ? counter + ((servedIndex - (counter % targetCount) + targetCount) % targetCount) + 1
+      : counter + 1;
+  return advanceRrCounter(comboName, next);
+}
+
+export function advanceRrCounter(comboName: string, nextIndex: number): number {
+  const current = rrCounters.get(comboName);
+  const next = Number.isFinite(nextIndex) ? nextIndex : 0;
+  const advanced = current === undefined ? next : Math.max(current, next);
+  rrCounters.set(comboName, advanced);
+  return advanced;
+}
 export const rrStickyTargets = new Map<string, { executionKey: string; successCount: number }>();
 export const weightedStickyTargets = new Map<
   string,
@@ -77,16 +109,17 @@ export function recordStickyRoundRobinSuccess(
   comboName: string,
   target: ResolvedComboUnit,
   stickyLimit: number,
-  targets: ResolvedComboUnit[]
+  targets: ResolvedComboUnit[],
+  counter = rrCounters.get(comboName) ?? 0
 ): void {
+  // A prior batch may have settled while this request was in flight. Do not replace
+  // that batch's sticky target or advance beyond the request's own snapshot.
+  if ((rrCounters.get(comboName) ?? 0) > counter) return;
   const sticky = rrStickyTargets.get(comboName);
   const successCount = sticky?.executionKey === target.executionKey ? sticky.successCount + 1 : 1;
   if (successCount >= stickyLimit) {
     const servedIndex = targets.findIndex((entry) => entry.executionKey === target.executionKey);
-    rrCounters.set(
-      comboName,
-      servedIndex >= 0 ? servedIndex + 1 : (rrCounters.get(comboName) || 0) + 1
-    );
+    advanceRrCounterToServed(comboName, servedIndex, targets.length, counter);
     rrStickyTargets.delete(comboName);
     return;
   }

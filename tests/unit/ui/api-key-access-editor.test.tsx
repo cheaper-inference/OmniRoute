@@ -740,6 +740,33 @@ describe("ApiKeyAccessEditorClient", () => {
     expect(await modelButton("anthropic/claude-3-5-sonnet")).not.toBeNull();
   });
 
+  it("finds a model by words typed in any order, provider included", async () => {
+    installFetch({
+      models: () =>
+        jsonResponse({
+          data: [
+            { id: "one/v4.1-flash", name: "V4.1 Flash", owned_by: "deepseek" },
+            { id: "two/v5-flash", name: "V5 Flash", owned_by: "openai" },
+          ],
+        }),
+    });
+    currentSearch = "tab=models";
+    await renderLoaded();
+    fireEvent.click(screen.getByRole("button", { name: /restrict/i }));
+
+    const search = await screen.findByPlaceholderText(messages.apiManager.searchModels);
+    // Each provider group has one expand button named after it; a group with no match is dropped.
+    const group = (provider: RegExp) =>
+      screen
+        .queryAllByRole("button", { name: provider })
+        .filter((button) => button.hasAttribute("aria-expanded"));
+    await waitFor(() => expect(group(/^openai$/i)).toHaveLength(1));
+
+    fireEvent.change(search, { target: { value: "flash deepseek" } });
+    await waitFor(() => expect(group(/^openai$/i)).toHaveLength(0));
+    expect(group(/^deepseek$/i)).toHaveLength(1);
+  });
+
   it("shows the model selection cap inline on the Models tab", async () => {
     installFetch(
       {},

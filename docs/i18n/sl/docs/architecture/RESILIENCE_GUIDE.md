@@ -631,6 +631,8 @@ OmniRoute hitro odpove in ne pošilja samodejne nadomestne rešitve na strani od
 
 Usmerjanje preskoči potrjene cilje in še vedno lahko izbere drugo povezavo ali kombinirani cilj. Če zaradi potrjene odsotnosti nobena tarča ni primerna, neposredni klepet vrne `404 model_not_found`. Iztek nikoli ne zagotovi `Retry-After` obrnjenega k odjemalcu. Vidnost kataloga in običajna ohlajanja se upravljajo ločeno.
 
+<a id="runtime-state--agent-quick-reference"></a>
+
 ## Hitra referenca agenta za izvajanje —
 
 > Dobesedno premaknjeno iz `AGENTS.md` → "Resilience Runtime State" (PR #12743), tako da vodnik za agente ostane pod kontekstnim proračunom 40k. To je zgoščen pogled zgornjih razdelkov, obrnjen proti agentu; oštevilčeni deli ostanejo popolna referenca.
