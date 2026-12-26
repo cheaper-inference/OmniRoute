@@ -291,10 +291,12 @@ async function findHeldCandidate(
   if (keyScope && !keyScope.has(splitFingerprintPin(account)?.realConnectionId ?? account)) {
     return null;
   }
+  // A step that names no account becomes one candidate per account, with the account in its key.
+  const keys = [target.executionKey, `${target.executionKey}@${account}`];
   return (
     candidates.find(
       (candidate) =>
-        candidate.executionKey === target.executionKey && candidate.circuitBreakerState !== "OPEN"
+        keys.includes(candidate.executionKey) && candidate.circuitBreakerState !== "OPEN"
     ) ?? null
   );
 }

@@ -63,20 +63,26 @@ type RunOptions = {
   allowedConnections?: string[];
   /** Account the availability check refuses, as it does for a paused or spent one. */
   refused?: string;
+  /** Leave the account out of the combo steps, so that any account of the provider may serve. */
+  openSteps?: boolean;
 };
 
 /** One turn of a conversation; returns the model that answered. Every request explores by default. */
 async function turn(session: string, name: string, options: RunOptions = {}): Promise<string> {
   let served = "";
+  const step = (id: string, model: string) => {
+    const provider = model.split("/", 1)[0];
+    return options.openSteps ? { id, model } : { id, model, connectionId: accounts[provider] };
+  };
   const response = await handleComboChat({
     body: { messages: [{ role: "user", content: `opening of ${session}` }], stream: false },
     combo: {
       name,
       strategy: "auto",
       models: [
-        { id: "one", model: "openai/gpt-4o-mini", connectionId: accounts.openai },
-        { id: "two", model: "claude/sonnet", connectionId: accounts.claude },
-        { id: "three", model: "gemini/gemini-2.5-pro", connectionId: accounts.gemini },
+        step("one", "openai/gpt-4o-mini"),
+        step("two", "claude/sonnet"),
+        step("three", "gemini/gemini-2.5-pro"),
       ],
       autoConfig: { explorationRate: 1, ...options.autoConfig },
       config: { maxRetries: 0, retryDelayMs: 0, fallbackDelayMs: 0, ...options.config },
@@ -107,6 +113,14 @@ async function conversation(session: string, name: string, options?: RunOptions)
 }
 
 for (const routerStrategy of ["rules", "score"]) {
+  test(`auto (${routerStrategy}): a step without an account holds the conversation too`, async () => {
+    const models = await conversation("open-step", `open-step-${routerStrategy}`, {
+      autoConfig: { routerStrategy },
+      openSteps: true,
+    });
+    assert.equal(models.size, 1, "the account that answered identifies the conversation");
+  });
+
   test(`auto (${routerStrategy}): exploration does not move a conversation that has an account`, async () => {
     const models = await conversation("steady", `continuing-${routerStrategy}`, {
       autoConfig: { routerStrategy },
@@ -170,16 +184,19 @@ const leaving: Array<[string, (account: string) => RunOptions]> = [
   ],
 ];
 
-for (const [reason, apply] of leaving) {
-  test(`auto: a conversation leaves at once when its account ${reason}, then settles`, async () => {
-    const name = `leaving-${reason}`;
-    const before = await turn("leaving", name);
-    assert.equal(await turn("leaving", name), before, "the account holds until it stops serving");
-    const options = apply(accountOf(before));
-    const after = await conversation("leaving", name, options);
-    assert.ok(!after.has(before), "not one more turn on the account that stopped serving");
-    assert.equal(after.size, 1, "the conversation settles on the next account");
-  });
+for (const openSteps of [false, true]) {
+  for (const [reason, apply] of leaving) {
+    const steps = openSteps ? "open steps" : "fixed accounts";
+    test(`auto (${steps}): a conversation leaves at once when its account ${reason}, then settles`, async () => {
+      const name = `leaving-${steps}-${reason}`;
+      const before = await turn("leaving", name, { openSteps });
+      assert.equal(await turn("leaving", name, { openSteps }), before, "held while it can serve");
+      const options = { ...apply(accountOf(before)), openSteps };
+      const after = await conversation("leaving", name, options);
+      assert.ok(!after.has(before), "not one more turn on the account that stopped serving");
+      assert.equal(after.size, 1, "the conversation settles on the next account");
+    });
+  }
 }
 
 test("a paused, spent or unknown account is not reported as held", async () => {
