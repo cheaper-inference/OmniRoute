@@ -2,19 +2,39 @@ import { Agent, FormData as UndiciFormData, fetch as undiciFetch } from "undici"
 import type { ConnectGuardMode } from "./connectGuardDispatcher.ts";
 import tlsClient, { type TlsFetchOptions } from "./tlsClient.ts";
 import { isUpstreamHttp2Enabled } from "./proxyDispatcher.ts";
+import { getDispatcherCache, setDispatcherCacheEntry } from "./proxyDispatcherCache.ts";
 import { VERCEL_RELAY_MAX_MS } from "./relayProxyTypes.ts";
 import { isRegisteredFeatureFlagEnabled } from "./registeredFeatureFlag.ts";
 /**
  * Per-request opt-in to the strict POST replay policy: a transport error may be resent
  * only when it provably happened before any request byte was sent (see
- * canResendAfterTransportError). Set by the executor for custom OpenAI-compatible nodes.
+ * canResendAfterTransportError). Set by the executor for custom OpenAI-compatible nodes
+ * and by handlers whose POST starts a paid or otherwise non-replayable operation (for
+ * example synchronous video generation).
  */
 export const PROXY_FETCH_NO_REPLAY = Symbol.for("omniroute.proxyFetch.noReplay");
+/**
+ * Per-request minimum response timeout (headers + body, and the direct
+ * response-start watchdog). Slow synchronous calls such as long video
+ * generations set it so transport defaults cannot cut the request before its
+ * caller-owned deadline; requests without it keep the shared defaults.
+ */
+export const PROXY_FETCH_RESPONSE_TIMEOUT_MS = Symbol.for("omniroute.proxyFetch.responseTimeoutMs");
 export type FetchWithDispatcherOptions = RequestInit & {
   dispatcher?: unknown;
   connectGuard?: ConnectGuardMode;
   [PROXY_FETCH_NO_REPLAY]?: boolean;
+  [PROXY_FETCH_RESPONSE_TIMEOUT_MS]?: number;
 };
+
+export function getResponseTimeoutOverrideMs(
+  options: FetchWithDispatcherOptions | RequestInit | null | undefined
+): number {
+  const value = (options as FetchWithDispatcherOptions | null | undefined)?.[
+    PROXY_FETCH_RESPONSE_TIMEOUT_MS
+  ];
+  return typeof value === "number" && Number.isFinite(value) && value > 0 ? Math.floor(value) : 0;
+}
 export type FetchWithDispatcher = (
   input: RequestInfo | URL,
   init?: FetchWithDispatcherOptions
@@ -98,18 +118,56 @@ function readRelayFetchTimeoutMs(): number | undefined {
 
 const relayTimeoutOverride = readRelayFetchTimeoutMs();
 
+function getRelayTimeoutAgent(timeoutMs: number, scope: "pooled" | "retry"): Agent {
+  const key = `relay-response-timeout:${scope}:${timeoutMs}`;
+  const dispatcherCache = getDispatcherCache();
+  const cached = dispatcherCache.get(key);
+  if (cached) return cached as Agent;
+  const base = scope === "pooled" ? RELAY_POOL_AGENT_OPTIONS : RELAY_RETRY_OPTIONS;
+  const agent = new Agent({
+    ...base,
+    headersTimeout: timeoutMs,
+    bodyTimeout: timeoutMs,
+  });
+  const winner = dispatcherCache.get(key);
+  if (winner) {
+    void agent.close().catch(() => {});
+    return winner as Agent;
+  }
+  setDispatcherCacheEntry(key, agent);
+  return agent;
+}
+
+function requestRelayTransport(isVercelLong: boolean, requestTimeoutMs: number) {
+  const timeoutMs = Math.max(
+    1,
+    Math.floor(isVercelLong ? Math.min(requestTimeoutMs, VERCEL_RELAY_MAX_MS) : requestTimeoutMs)
+  );
+  return {
+    streamCancellation: isVercelLong,
+    pooled: getRelayTimeoutAgent(timeoutMs, "pooled"),
+    retry: getRelayTimeoutAgent(timeoutMs, "retry"),
+    timeoutMs,
+  };
+}
+
 // Preserve #9158's short failure window for probes and other relay backends.
 // A Vercel model request can legitimately be silent while the model reasons.
+// requestTimeoutMs is a scoped per-request deadline (e.g. a long synchronous
+// video generation) and is never lowered to those short defaults.
 export function relayTransport(
   type: string | undefined,
   method: string | undefined,
   headers: Headers,
-  override = relayTimeoutOverride
+  override = relayTimeoutOverride,
+  requestTimeoutMs = 0
 ) {
-  if (
+  const isVercelLong =
     type === "vercel" &&
-    (method?.toUpperCase() === "POST" || headers.get("accept")?.includes("text/event-stream"))
-  ) {
+    (method?.toUpperCase() === "POST" ||
+      headers.get("accept")?.includes("text/event-stream") === true);
+  if (requestTimeoutMs > 0) return requestRelayTransport(isVercelLong, requestTimeoutMs);
+  if (isVercelLong) {
     return {
       ...longRelay,
       timeoutMs: Math.min(override ?? VERCEL_RELAY_MAX_MS, VERCEL_RELAY_MAX_MS),

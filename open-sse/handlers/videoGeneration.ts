@@ -24,6 +24,7 @@ import { handleUcVideoGeneration } from "./videoGeneration/providers/ucVideo.ts"
 import { handleAdobeFireflyVideoGeneration } from "./videoGeneration/adobeFireflyHandler.ts";
 import { handleSyntxVideoGeneration } from "./videoGeneration/syntxHandler.ts";
 import { handleOpenAIVideoGeneration } from "./videoGeneration/openai.ts";
+import { handleCheaperInferenceVideoGeneration } from "./videoGeneration/cheaperinferenceVideo.ts";
 import {
   getVideoJobPreset,
   handleVideoJobGeneration,
@@ -533,6 +534,19 @@ async function handleVideoGeneration({
       credentials,
       log,
       signal,
+    });
+  }
+  if (providerConfig.format === "cheaperinference-video") {
+    return handleCheaperInferenceVideoGeneration({
+      model,
+      provider,
+      providerConfig,
+      body,
+      credentials,
+      log,
+      signal,
+      saveCallLog,
+      saveRequestUsage,
     });
   }
   if (resolvedProvider) {

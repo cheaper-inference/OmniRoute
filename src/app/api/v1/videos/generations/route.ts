@@ -30,6 +30,7 @@ import {
   mediaGenerationOptionsResponse,
   promptRequiredResponse,
   readMediaGenerationBody,
+  resolveMediaBillingDuration,
   successfulMediaGenerationResponse,
 } from "@/app/api/v1/_shared/mediaGenerationRoute";
 import type { MediaGenerationResultLike } from "@/app/api/v1/_shared/mediaGenerationRoute";
@@ -228,7 +229,7 @@ async function postHandler(request, context) {
     provider,
     model: body.model,
     startTime,
-    duration: body.duration,
+    duration: resolveMediaBillingDuration(result, body.duration),
     apiKeyId: policy.apiKeyInfo?.id,
   });
 }

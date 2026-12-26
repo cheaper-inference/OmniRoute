@@ -8,6 +8,7 @@ import {
   createProxyDispatcher,
   getDefaultDispatcher,
   getDedicatedCodexImageDispatcher,
+  getResponseTimeoutDispatcher,
   getRetryDispatcher,
   isLocalEgressHostname,
 } from "./proxyDispatcher.ts";
@@ -21,6 +22,7 @@ import {
 } from "./directResponseStartTimeout.ts";
 import {
   getEffectiveSignal,
+  getResponseTimeoutOverrideMs,
   getUndiciFetch,
   isDedicatedCodexImageRequest,
   codexImageResponseStartTimeoutMs,
@@ -140,7 +142,11 @@ async function sendDirectWithRetry(
   const imageTimeout = dedicatedCodexImageRequest ? codexImageResponseStartTimeoutMs() : 0;
   const max = nonReplayable || dedicatedCodexImageRequest ? 1 : 2;
   const raw = getUndiciFetch(deps.undiciFetch);
-  const timeoutFor = directHeadersTimeoutResolver(directOptions, target);
+  const responseTimeoutOverride = getResponseTimeoutOverrideMs(options);
+  const timeoutFor = directTimeoutForWithOverride(
+    directHeadersTimeoutResolver(directOptions, target),
+    responseTimeoutOverride
+  );
   const hostname = targetPart(target, "hostname") || undefined;
   let lastError: unknown;
   for (let attempt = 0; attempt < max; attempt++) {
@@ -155,7 +161,8 @@ async function sendDirectWithRetry(
             dedicatedCodexImageRequest,
             imageTimeout,
             hostname,
-            attempt
+            attempt,
+            responseTimeoutOverride
           ),
         },
         withPayloadTraffic(raw, null, deps.recordTraffic),
@@ -186,6 +193,14 @@ async function sendDirectWithRetry(
   throw lastError;
 }
 
+function directTimeoutForWithOverride(
+  baseTimeoutFor: (attempt: number) => number,
+  responseTimeoutOverride: number
+): (attempt: number) => number {
+  if (responseTimeoutOverride <= 0) return baseTimeoutFor;
+  return (attempt) => Math.max(baseTimeoutFor(attempt), responseTimeoutOverride);
+}
+
 function directAttemptTimeout(
   dedicatedCodexImageRequest: boolean,
   imageTimeout: number,
@@ -202,10 +217,14 @@ function directAttemptDispatcher(
   dedicatedCodexImageRequest: boolean,
   imageTimeout: number,
   hostname: string | undefined,
-  attempt: number
+  attempt: number,
+  responseTimeoutOverride: number
 ) {
   if (connectGuard) return getGuardedDispatcher(connectGuard, hostname);
   if (dedicatedCodexImageRequest) return getDedicatedCodexImageDispatcher(imageTimeout);
+  if (responseTimeoutOverride > 0) {
+    return getResponseTimeoutDispatcher(responseTimeoutOverride, hostname);
+  }
   return attempt === 0 ? getDefaultDispatcher(hostname) : getRetryDispatcher(hostname);
 }
 
