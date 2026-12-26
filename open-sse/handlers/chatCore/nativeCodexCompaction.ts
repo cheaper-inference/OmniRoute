@@ -1,3 +1,4 @@
+import { CONTEXT_POLICY_UNAVAILABLE_CODE } from "../../config/constants.ts";
 import { isLocalPolicyFailure } from "../../utils/noReplayResponse.ts";
 
 /**
@@ -14,15 +15,12 @@ export const NATIVE_CODEX_REACTIVE_COMPACTION_FLAG = "NATIVE_CODEX_REACTIVE_COMP
 
 export function shouldSkipNativeCodexReactiveCompaction(
   nativeCodexPassthrough: boolean,
-  isFlagEnabled: (key: string) => boolean,
-  strict = false
+  isFlagEnabled: (key: string) => boolean
 ): boolean {
   if (!nativeCodexPassthrough) return false;
   try {
     return !isFlagEnabled(NATIVE_CODEX_REACTIVE_COMPACTION_FLAG);
-  } catch (error) {
-    // Transparency must never be inferred from a failed compaction flag read.
-    if (strict) throw error;
+  } catch {
     return true;
   }
 }
@@ -35,34 +33,20 @@ export type NativeCodexContextPolicy = {
 export function readNativeCodexContextPolicy(
   isFlagEnabled: (key: string) => boolean
 ): NativeCodexContextPolicy {
-  let skipReactiveCompaction: boolean;
+  let skipReactiveCompaction = true;
   try {
     skipReactiveCompaction = !isFlagEnabled(NATIVE_CODEX_REACTIVE_COMPACTION_FLAG);
-  } catch (error) {
-    // Preserve the legacy fail-closed compaction exclusion for an opted-out turn.
-    // With transparency active, an unreadable precedence flag is a policy failure.
-    if (isFlagEnabled("NATIVE_CODEX_TRANSPARENT_CONTEXT_ENABLED")) throw error;
-    return { skipReactiveCompaction: true, transparent: false };
-  }
-  return {
-    skipReactiveCompaction,
-    transparent:
-      skipReactiveCompaction && isFlagEnabled("NATIVE_CODEX_TRANSPARENT_CONTEXT_ENABLED"),
-  };
-}
-
-/** A failed advisory read keeps ordinary routing until strict admission can retry. */
-export function readNativeCodexContextPolicyForRouting(
-  isFlagEnabled: (key: string) => boolean
-): NativeCodexContextPolicy | null {
-  try {
-    return readNativeCodexContextPolicy(isFlagEnabled);
+    return {
+      skipReactiveCompaction,
+      transparent:
+        skipReactiveCompaction && isFlagEnabled("NATIVE_CODEX_TRANSPARENT_CONTEXT_ENABLED"),
+    };
   } catch {
-    return null;
+    // Keep the ordinary context gate whenever either flag cannot be read.
+    // An unreadable compaction flag also preserves the legacy history exclusion.
+    return { skipReactiveCompaction, transparent: false };
   }
 }
-
-export const CONTEXT_POLICY_UNAVAILABLE = "context_policy_unavailable";
 
 /** Pair the internal code with a process-local marker. An upstream 503 can use the same code. */
 export function isLocalContextPolicyFailure(result: {
@@ -70,7 +54,7 @@ export function isLocalContextPolicyFailure(result: {
   response?: Response;
 }): boolean {
   return (
-    result.errorCode === CONTEXT_POLICY_UNAVAILABLE &&
+    result.errorCode === CONTEXT_POLICY_UNAVAILABLE_CODE &&
     !!result.response &&
     isLocalPolicyFailure(result.response)
   );

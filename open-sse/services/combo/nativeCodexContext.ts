@@ -1,17 +1,17 @@
 import { AsyncLocalStorage } from "node:async_hooks";
 import { readRegisteredFeatureFlag } from "../../utils/registeredFeatureFlag.ts";
 import {
-  readNativeCodexContextPolicyForRouting,
+  readNativeCodexContextPolicy,
   type NativeCodexContextPolicy,
 } from "../../handlers/chatCore/nativeCodexCompaction.ts";
 import { resolveProviderAlias } from "../providerAlias.ts";
 import type { HandleComboChatOptions, HandleSingleModel, ResolvedComboTarget } from "./types.ts";
 
-// Scope successful flag reads to a native invocation so routing and admission use the
+// Scope the flag decision to a native invocation so routing and admission use the
 // same mode. Children inherit parent windows, while concurrent siblings remain separate.
 const comboScope = new AsyncLocalStorage<{
   names: readonly string[];
-  policy: NativeCodexContextPolicy | null;
+  policy: NativeCodexContextPolicy;
 }>();
 
 export function currentCodexComboPolicy() {
@@ -22,10 +22,8 @@ export function currentCodexComboNames() {
   return comboScope.getStore()?.names ?? [];
 }
 
-/** A failed advisory read also needs the header barrier until admission finishes. */
 export function needsCodexPolicyCheck() {
-  const scope = comboScope.getStore();
-  return !!scope && scope.policy?.transparent !== false;
+  return currentCodexComboPolicy()?.transparent === true;
 }
 
 export function deferCodexCatalogFit(target: {
@@ -44,11 +42,8 @@ export function withNativeCodexComboContext(
 ): Promise<Response> {
   const parent = comboScope.getStore();
   if (!parent && !options.clientManagedResponsesContext) return dispatch(options);
-  // Retain the policy path even when advisory routing cannot read the feature flags.
   // A redirect through a virtual route still belongs to the stored parent.
-  const policy = parent
-    ? parent.policy
-    : readNativeCodexContextPolicyForRouting(readRegisteredFeatureFlag);
+  const policy = parent ? parent.policy : readNativeCodexContextPolicy(readRegisteredFeatureFlag);
   const names = [...(parent?.names ?? [])];
   if (!options.isVirtualAutoCombo) names.push(options.combo.name);
   return comboScope.run({ names, policy }, () =>

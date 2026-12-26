@@ -99,6 +99,7 @@ const SAFE_PUBLIC_ERROR_IDENTIFIERS = new Set([
   "connector_error",
   "connector_not_found",
   "context_length_exceeded",
+  "context_policy_unavailable",
   "context_window",
   "context_window_exceeded",
   "credits_exhausted",

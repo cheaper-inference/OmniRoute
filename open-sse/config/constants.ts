@@ -266,9 +266,12 @@ export const EXECUTOR_CONTRACT_VIOLATION_CODE = "executor_contract_violation";
  */
 export const DEVIN_BRIDGE_NOT_CONFIGURED_CODE = "devin_bridge_not_configured";
 export const UNSAFE_DEVIN_HOME_CODE = "unsafe_devin_home";
+// Native Codex admission could not load the operator's context ceilings.
+export const CONTEXT_POLICY_UNAVAILABLE_CODE = "context_policy_unavailable";
 export const LOCAL_CONFIGURATION_ERROR_CODES: ReadonlySet<string> = new Set([
   DEVIN_BRIDGE_NOT_CONFIGURED_CODE,
   UNSAFE_DEVIN_HOME_CODE,
+  CONTEXT_POLICY_UNAVAILABLE_CODE,
 ]);
 
 export {

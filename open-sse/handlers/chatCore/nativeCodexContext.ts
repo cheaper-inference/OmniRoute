@@ -1,8 +1,8 @@
+import { CONTEXT_POLICY_UNAVAILABLE_CODE } from "../../config/constants.ts";
 import { applyCodexInputFallback } from "../../executors/codex/inputFallback.ts";
 import { markLocalContextOverflow, markLocalPolicyFailure } from "../../utils/noReplayResponse.ts";
 import { createErrorResult } from "../../utils/error.ts";
 import {
-  CONTEXT_POLICY_UNAVAILABLE,
   readNativeCodexContextPolicy,
   shouldSkipNativeCodexReactiveCompaction,
 } from "./nativeCodexCompaction.ts";
@@ -90,7 +90,7 @@ export function contextPolicyUnavailable() {
     503,
     "Unable to load context limits. Retry later.",
     null,
-    CONTEXT_POLICY_UNAVAILABLE
+    CONTEXT_POLICY_UNAVAILABLE_CODE
   );
   markLocalPolicyFailure(failure.response);
   return failure;

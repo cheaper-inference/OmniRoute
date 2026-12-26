@@ -385,7 +385,7 @@ test("unreadable model policy stops transparent dispatch without leaking databas
       const result = await runNativeCodex(boundTurn());
       assert.equal(result.status, 503);
       const message = await result.response.clone().text();
-      assert.equal(JSON.parse(message).error.code, "service_unavailable");
+      assert.equal(JSON.parse(message).error.code, "context_policy_unavailable");
       assert.match(message, /Unable to load context limits/);
       assert.doesNotMatch(message, /sqlite|overrides|no such table/i);
       assert.equal(upstreamPayload, null);
@@ -438,8 +438,10 @@ test("disabling local checks allows native dispatch even if the context store is
   process.env.DISABLE_CONTEXT_WINDOW_CHECKS = "true";
   const db = core.getDbInstance();
   db.exec("ALTER TABLE model_context_overrides RENAME TO policy_offline");
+  db.exec("ALTER TABLE model_capability_overrides RENAME TO capability_policy_offline");
   t.after(() => {
     db.exec("ALTER TABLE policy_offline RENAME TO model_context_overrides");
+    db.exec("ALTER TABLE capability_policy_offline RENAME TO model_capability_overrides");
   });
   const result = await runNativeCodex(boundTurn());
   assert.equal(result.success, true, String(result.error));
@@ -451,10 +453,31 @@ test("local policy failures are ignored by account rotation and half-open probes
     await import("../../open-sse/services/combo/comboPredicates.ts");
   const { classifyProviderProbeResult } =
     await import("../../src/sse/handlers/providerProbeClassification.ts");
+  const { CONTEXT_POLICY_UNAVAILABLE_CODE, LOCAL_CONFIGURATION_ERROR_CODES } =
+    await import("../../open-sse/config/constants.ts");
+  const { checkFallbackError } = await import("../../open-sse/services/accountFallback.ts");
+  const { isLocalContextPolicyFailure } =
+    await import("../../open-sse/handlers/chatCore/nativeCodexCompaction.ts");
   process.env[transparentFlag] = "true";
   const result = await runNativeCodex(boundTurn(), "missing-policy");
   assert.equal(result.status, 503);
-  assert.equal(result.errorCode, "context_policy_unavailable");
+  assert.equal(result.errorCode, CONTEXT_POLICY_UNAVAILABLE_CODE);
+  assert.ok(LOCAL_CONFIGURATION_ERROR_CODES.has(CONTEXT_POLICY_UNAVAILABLE_CODE));
+  const classification = checkFallbackError(
+    503,
+    String(result.error),
+    0,
+    null,
+    "codex",
+    null,
+    null,
+    {
+      code: CONTEXT_POLICY_UNAVAILABLE_CODE,
+    }
+  );
+  assert.equal(classification.shouldFallback, false);
+  assert.equal(classification.cooldownMs, 0);
+  assert.equal(classification.skipProviderBreaker, true);
   assert.equal(shouldSkipConnDisable(result, false, false, "codex"), true);
   assert.equal(classifyProviderProbeResult({ result }, "codex"), "ignore");
   const upstream = {
@@ -464,8 +487,12 @@ test("local policy failures are ignored by account rotation and half-open probes
     errorCode: result.errorCode,
     response: new Response(null, { status: 503 }),
   };
-  assert.equal(shouldSkipConnDisable(upstream, false, false, "codex"), false);
-  assert.equal(classifyProviderProbeResult({ result: upstream }, "codex"), "failure");
+  // The registry identifies reserved configuration errors, but an upstream
+  // body cannot set the trusted no-replay marker carried by a local failure.
+  assert.equal(isLocalContextPolicyFailure(upstream), false);
+  const ordinaryUpstream = { ...upstream, errorCode: "upstream_unavailable" };
+  assert.equal(shouldSkipConnDisable(ordinaryUpstream, false, false, "codex"), false);
+  assert.equal(classifyProviderProbeResult({ result: ordinaryUpstream }, "codex"), "failure");
 });
 
 test("the capability filter does not reapply the catalog window to transparent turns", async () => {
@@ -527,10 +554,14 @@ test("unreadable compaction or transparency flags cannot relax the catalog gate"
       if (key === unavailable) throw new Error("flag offline");
       return getFeatureFlagOverride(key);
     });
+    upstreamPayload = null;
     const result = await runNativeCodex(boundTurn());
-    assert.equal(result.status, 503);
-    assert.equal(result.errorCode, "context_policy_unavailable");
+    assert.equal(result.status, 400, String(result.error));
+    assert.equal(result.errorCode, "context_length_exceeded");
     assert.equal(upstreamPayload, null);
+    const small = await runNativeCodex({ ...boundTurn(), input: "short" });
+    assert.equal(small.success, true, String(small.error));
+    assert.ok(upstreamPayload);
   }
 });
 

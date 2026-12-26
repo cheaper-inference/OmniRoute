@@ -1,0 +1,1 @@
+- **fix(codex):** Native Codex Responses clients can opt in to upstream context-window enforcement while retaining explicit operator limits when local checks are enabled. Unavailable context limit policy returns a local 503 without cooling or rotating accounts ([#24172](https://github.com/cheaper-inference/OmniRoute/pull/24172)) — thanks @NGChuen

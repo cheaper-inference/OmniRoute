@@ -78,16 +78,7 @@ function recordDispatches() {
   return models;
 }
 
-for (const route of [
-  "direct",
-  "pinned",
-  "priority",
-  "round-robin",
-  "execute",
-  "nested",
-  "chaos",
-  "chaos-flag",
-]) {
+for (const route of ["direct", "pinned", "priority", "round-robin", "execute", "nested", "chaos"]) {
   test(`a local context policy failure leaves ${route} account and breaker state intact`, async (t) => {
     await harness.resetStorage();
     const primary = await harness.seedConnection("codex", { priority: 1 });
@@ -122,19 +113,9 @@ for (const route of [
       });
     }
     const db = harness.core.getDbInstance();
-    if (route === "chaos-flag") {
-      const { registerFeatureFlagOverrideFn } =
-        await import("../../src/shared/utils/featureFlagOverrideBridge.ts");
-      const { getFeatureFlagOverride } = await import("../../src/lib/db/featureFlags.ts");
-      t.after(() => registerFeatureFlagOverrideFn(getFeatureFlagOverride));
-      registerFeatureFlagOverrideFn((key) => {
-        if (key === "NATIVE_CODEX_TRANSPARENT_CONTEXT_ENABLED") throw new Error("unavailable");
-        return getFeatureFlagOverride(key);
-      });
-    } else db.exec("ALTER TABLE model_context_overrides RENAME TO offline_context");
+    db.exec("ALTER TABLE model_context_overrides RENAME TO offline_context");
     t.after(() => {
-      if (route !== "chaos-flag")
-        db.exec("ALTER TABLE offline_context RENAME TO model_context_overrides");
+      db.exec("ALTER TABLE offline_context RENAME TO model_context_overrides");
       globalThis.fetch = originalFetch;
     });
     let attempts = 0;
@@ -153,6 +134,7 @@ for (const route of [
     const text = await response.text();
     assert.equal(response.status, 503, text);
     assert.match(text, /Unable to load context limits/);
+    assert.match(text, /context_policy_unavailable/);
     assert.equal(attempts, 0);
     for (const connection of [primary, secondary]) {
       const row = await getProviderConnectionById(String(connection.id));
@@ -235,8 +217,8 @@ test("a selector-specific cap survives model resolution", async () => {
   assert.deepEqual(models, ["gpt-6.2-sol", "gpt-6.2-astra", "gpt-6.2-astra"]);
 });
 
-for (const mode of ["execute", "flatten", "pinned", "transient"]) {
-  test(`the child combo's explicit window survives ${mode} routing`, async (t) => {
+for (const mode of ["execute", "flatten", "pinned"]) {
+  test(`the child combo's explicit window survives ${mode} routing`, async () => {
     await harness.resetStorage();
     await harness.seedConnection("codex");
     const name = "parent-" + mode;
@@ -259,20 +241,6 @@ for (const mode of ["execute", "flatten", "pinned", "transient"]) {
       },
     });
     const models = recordDispatches();
-    if (mode === "transient") {
-      const { registerFeatureFlagOverrideFn } =
-        await import("../../src/shared/utils/featureFlagOverrideBridge.ts");
-      const { getFeatureFlagOverride } = await import("../../src/lib/db/featureFlags.ts");
-      t.after(() => registerFeatureFlagOverrideFn(getFeatureFlagOverride));
-      let first = true;
-      registerFeatureFlagOverrideFn((key) => {
-        if (first && key === "NATIVE_CODEX_TRANSPARENT_CONTEXT_ENABLED") {
-          first = false;
-          throw new Error("flag offline");
-        }
-        return getFeatureFlagOverride(key);
-      });
-    }
     if (mode === "pinned") {
       const first = await sendTurn(name, 20);
       await first.text();
@@ -287,13 +255,8 @@ for (const mode of ["execute", "flatten", "pinned", "transient"]) {
   });
 }
 
-for (const [sameModel, transient] of [
-  [true, false],
-  [false, false],
-  [true, true],
-  [false, true],
-]) {
-  test(`a limited child does not rule out a ${sameModel ? "same-model" : "different-model"} sibling (transient flag failure: ${transient})`, async (t) => {
+for (const sameModel of [true, false]) {
+  test(`a limited child does not rule out a ${sameModel ? "same-model" : "different-model"} sibling`, async () => {
     await harness.resetStorage();
     await harness.seedConnection("codex");
     const name = "context-fallback-" + sameModel;
@@ -310,20 +273,6 @@ for (const [sameModel, transient] of [
       models: [{ kind: "combo-ref", comboName: child }, "codex/gpt-6.2-astra"],
       config: { nestedComboMode: "flatten", maxRetries: 0, retryDelayMs: 0 },
     });
-    if (transient) {
-      const { registerFeatureFlagOverrideFn } =
-        await import("../../src/shared/utils/featureFlagOverrideBridge.ts");
-      const { getFeatureFlagOverride } = await import("../../src/lib/db/featureFlags.ts");
-      t.after(() => registerFeatureFlagOverrideFn(getFeatureFlagOverride));
-      let first = true;
-      registerFeatureFlagOverrideFn((key) => {
-        if (first && key === "NATIVE_CODEX_TRANSPARENT_CONTEXT_ENABLED") {
-          first = false;
-          throw new Error("flag offline");
-        }
-        return getFeatureFlagOverride(key);
-      });
-    }
     const models = recordDispatches();
     const response = await sendTurn(name, sameModel ? 32_000 : 1_120_000);
     const text = await response.text();
@@ -540,28 +489,25 @@ test("a shadow context policy failure cannot replace a successful foreground ans
 test("a context policy failure remains local if Codex tokens rotate during admission", async (t) => {
   await harness.resetStorage();
   const connection = await harness.seedConnection("codex");
-  const { registerFeatureFlagOverrideFn } =
-    await import("../../src/shared/utils/featureFlagOverrideBridge.ts");
-  const { getFeatureFlagOverride } = await import("../../src/lib/db/featureFlags.ts");
   const { invalidateDbCache } = await import("../../src/lib/db/readCache.ts");
   const db = harness.core.getDbInstance();
-  t.after(() => registerFeatureFlagOverrideFn(getFeatureFlagOverride));
+  const originalPrepare = db.prepare.bind(db);
   let failed = false;
-  registerFeatureFlagOverrideFn((key) => {
+  t.mock.method(db, "prepare", (sql: string) => {
     if (
       !failed &&
-      key === "NATIVE_CODEX_TRANSPARENT_CONTEXT_ENABLED" &&
-      /handleChatCoreInner/.test(new Error().stack ?? "")
+      sql.includes("FROM model_context_overrides") &&
+      /readNativeCodexContextLimits/.test(new Error().stack ?? "")
     ) {
       failed = true;
-      db.prepare("UPDATE provider_connections SET access_token = ? WHERE id = ?").run(
+      originalPrepare("UPDATE provider_connections SET access_token = ? WHERE id = ?").run(
         "rotated-test-token",
         connection.id
       );
       invalidateDbCache("connections");
       throw new Error("policy unavailable");
     }
-    return getFeatureFlagOverride(key);
+    return originalPrepare(sql);
   });
   const models = recordDispatches();
   const response = await sendTurn("codex/gpt-6.2-astra", 100);
@@ -878,4 +824,36 @@ test("local context overflow does not record a failed Codex connection attempt",
     assert.equal(row?.testStatus, "active");
     assert.equal(getConnectionLatencyStats(String(connection.id)).samples, 0);
   }
+});
+
+test("a transient transparent-flag read failure leaves the combo mode off for that turn", async (t) => {
+  await harness.resetStorage();
+  await harness.seedConnection("codex");
+  const name = "context-flag-unavailable";
+  await harness.combosDb.createCombo({
+    name,
+    strategy: "priority",
+    models: ["codex/gpt-6.2-astra"],
+    config: { maxRetries: 0, retryDelayMs: 0 },
+  });
+  const { registerFeatureFlagOverrideFn } =
+    await import("../../src/shared/utils/featureFlagOverrideBridge.ts");
+  const { getFeatureFlagOverride } = await import("../../src/lib/db/featureFlags.ts");
+  t.after(() => registerFeatureFlagOverrideFn(getFeatureFlagOverride));
+  let reads = 0;
+  registerFeatureFlagOverrideFn((key) => {
+    if (key === "NATIVE_CODEX_TRANSPARENT_CONTEXT_ENABLED" && ++reads === 1) {
+      throw new Error("flag unavailable");
+    }
+    return getFeatureFlagOverride(key);
+  });
+  const models = recordDispatches();
+  const first = await sendTurn(name, 1_120_000);
+  assert.equal(first.status, 400, (await first.text()).slice(0, 300));
+  assert.equal(reads, 1);
+  assert.deepEqual(models, []);
+  const second = await sendTurn(name, 1_120_000);
+  assert.equal(second.status, 200, (await second.text()).slice(0, 300));
+  assert.equal(reads, 2);
+  assert.deepEqual(models, ["gpt-6.2-astra"]);
 });
