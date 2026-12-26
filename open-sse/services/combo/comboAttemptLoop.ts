@@ -563,7 +563,7 @@ export async function dispatchWithCooldownRetry(opts: {
       // them serves the request, they are dispatched and wait for a slot in the executor.
       const busyTargets = new Set<number>();
       const executeTarget = async (i: number, recovery: boolean): Promise<ExecuteTargetResult> => {
-        if (busyTargets.has(i)) state.fallbackCount--;
+        if (!recovery && busyTargets.has(i)) state.fallbackCount--;
         const gate = await extra.evaluateGates({
           index: i,
           state,
@@ -756,7 +756,10 @@ export async function dispatchWithCooldownRetry(opts: {
           !deps.signal?.aborted
         ) {
           const candidates = state.cachedQuotaFallbackCandidates;
-          dispatchIndices.push(...dispatchIndices.filter((index) => candidates.has(index)));
+          // A busy target is in the list twice.
+          dispatchIndices.push(
+            ...new Set(dispatchIndices.filter((index) => candidates.has(index)))
+          );
         }
 
         // Global combo timeout check: after each target completes, stop trying
