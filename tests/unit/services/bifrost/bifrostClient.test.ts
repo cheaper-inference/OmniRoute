@@ -47,6 +47,35 @@ test("bifrostClient: dispatchToBifrost sends unary request and parses response",
   globalThis.fetch = ORIGINAL_FETCH;
 });
 
+test("bifrostClient: without a gateway key the request carries no Authorization", async () => {
+  let capturedHeaders: Headers | null = null;
+  globalThis.fetch = async (_input, init) => {
+    capturedHeaders = new Headers(init?.headers);
+    return Response.json({ id: "chatcmpl-123", choices: [] });
+  };
+
+  try {
+    await dispatchToBifrost({
+      request: new Request("http://localhost:20128/v1/chat/completions", {
+        method: "POST",
+        headers: { "x-request-id": "req-xyz", authorization: "Bearer client-token" },
+      }),
+      body: { model: "gpt-4", messages: [] },
+      config: {
+        baseUrl: "http://127.0.0.1:8080",
+        timeoutMs: 5000,
+        streamingEnabled: true,
+        enabled: true,
+      },
+    });
+  } finally {
+    globalThis.fetch = ORIGINAL_FETCH;
+  }
+
+  assert.equal(capturedHeaders?.get("Authorization"), null);
+  assert.equal(capturedHeaders?.get("x-request-id"), "req-xyz");
+});
+
 test("bifrostClient: dispatchToBifrost handles streaming response and finalizer", async () => {
   let recordedStatus: string | null = null;
   let recordedCode: number | null = null;

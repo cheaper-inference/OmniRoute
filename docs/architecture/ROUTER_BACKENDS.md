@@ -119,7 +119,9 @@ pipeline: see
   `OMNIROUTE_RELAY_BACKEND` / `RELAY_ROUTING_BACKEND` ∈ {`ts`, `bifrost`, `auto`}.
   If unset, `auto` when Bifrost is configured+enabled, else `ts`.
 - **Behavior:**
-  - `bifrost` (forced): Bifrost failure → hard `502`, no fallback.
+  - `bifrost` (forced): Bifrost failure → hard `502`, no fallback. A request that
+    stays native (a redaction switch is on, or the agent guard would refuse the client)
+    is served by the native pipeline.
   - `auto`: try Bifrost, on failure/cooldown silently fall through to native.
   - `ts` / post-fallback: the native `open-sse` translator/executor pipeline.
 - **Cooldown:** per-`baseUrl` failure cooldown in `bifrostCooldown.ts`.
