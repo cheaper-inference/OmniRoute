@@ -48,7 +48,6 @@ globalThis.Uint8Array = new TextEncoder().encode("").constructor as typeof Uint8
 
 const core = await import("@/lib/db/core");
 const { runAuthzPipeline } = await import("@/server/authz/pipeline");
-const login = await import("@/app/api/auth/login/route");
 const providers = await import("@/app/api/providers/route");
 const requireLogin = await import("@/app/api/settings/require-login/route");
 const settings = await import("@/app/api/settings/route");
@@ -79,6 +78,16 @@ function serve(method: string, url: string, handler: Handler, rest: unknown = {}
 const sessionEnded: Handler = (request) => {
   request.cookies.delete("auth_token");
   return runAuthzPipeline(request, { enforce: true });
+};
+
+/** The guard's answer while the server stops, whatever the request is. */
+const serverStopping: Handler = async (request) => {
+  globalThis.__omnirouteShutdown = { init: true, shuttingDown: true, activeRequests: 0 };
+  try {
+    return await runAuthzPipeline(request, { enforce: true });
+  } finally {
+    globalThis.__omnirouteShutdown = undefined;
+  }
 };
 
 /** Stands in for error.tsx, which replaces the whole section when a render throws. */
@@ -121,17 +130,24 @@ afterAll(() => {
   fs.rmSync(dataDir, { recursive: true, force: true, maxRetries: 5, retryDelay: 100 });
 });
 
-it("first-run setup says that the password is too short", async () => {
-  serve("POST", "/api/settings/require-login", requireLogin.POST, { requireLogin: true });
+/** Opens the wizard at its password step and sets that password. */
+async function setFirstPassword(password: string): Promise<void> {
   mount(<OnboardingWizard />);
-
   fireEvent.click(await screen.findByRole("button", { name: "Get Started" }));
   press("Continue");
-  fill(screen.getByLabelText("Enter password"), "abc");
-  fill(screen.getByLabelText("Confirm password"), "abc");
+  fill(screen.getByLabelText("Enter password"), password);
+  fill(screen.getByLabelText("Confirm password"), password);
   press("Set Password");
+}
 
-  await expectReason(/Password must be at least 4 characters/);
+it.each([
+  ["short", "abc", /Password must be at least 4 characters/],
+  ["long", "a".repeat(201), /Password must be at most 200 characters/],
+])("first-run setup says that the password is too %s", async (_size, password, reason) => {
+  serve("POST", "/api/settings/require-login", requireLogin.POST, { requireLogin: true });
+  await setFirstPassword(password);
+
+  await expectReason(reason);
 });
 
 it("Security settings say that the current password is wrong", async () => {
@@ -208,17 +224,11 @@ it("the Obsidian card says that the vault folder does not exist", async () => {
   await expectReason(/Vault directory not found/);
 });
 
-it("first-run setup says that the login refuses a password over 200 characters", async () => {
-  serve("POST", "/api/auth/login", login.POST, { requireLogin: true });
-  mount(<OnboardingWizard />);
+it("first-run setup says why the login after the new password was refused", async () => {
+  serve("POST", "/api/auth/login", serverStopping, { requireLogin: true });
+  await setFirstPassword("a-new-password");
 
-  fireEvent.click(await screen.findByRole("button", { name: "Get Started" }));
-  press("Continue");
-  fill(screen.getByLabelText("Enter password"), "a".repeat(201));
-  fill(screen.getByLabelText("Confirm password"), "a".repeat(201));
-  press("Set Password");
-
-  await expectReason(/password: .*200 characters/);
+  await expectReason(/^Server is shutting down$/);
 });
 
 /** Opens the wizard at its provider step. A password that already exists needs only Continue. */
