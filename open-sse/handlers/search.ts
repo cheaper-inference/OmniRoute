@@ -1928,6 +1928,7 @@ async function tryProvider(
     query,
     searchType,
     maxResults,
+    offset: params.offset,
     startTime,
     connectionId,
     proxy,
