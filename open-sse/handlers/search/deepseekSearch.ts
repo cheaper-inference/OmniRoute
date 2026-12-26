@@ -174,7 +174,7 @@ export function normalizeDeepSeekSearchResponse(data: unknown, makeResult: MakeR
         snippet: item.snippet || item.summary,
         full_text: item.content?.trim() ? item.content : item.summary,
         text_format: "text",
-        source_type: item.site_name ?? undefined,
+        source_type: "web",
         published_at: item.date ?? undefined,
         favicon_url: item.site_icon ?? undefined,
         score: item.rerank_score === undefined ? undefined : item.rerank_score / 3,

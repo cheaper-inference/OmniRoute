@@ -161,13 +161,15 @@ test("DeepSeek catalog offers Search and Fetch with existing LLM key fallback", 
   assert.ok(v1WebFetchSchema.safeParse({ url: pageUrl, provider: "deepseek-search" }).success);
 });
 
-test("DeepSeek key validation targets the fixed endpoint without submitting a search query", () => {
+test("DeepSeek key validation sends a complete one-result search to the fixed endpoint", () => {
   const { url, init } = SEARCH_VALIDATOR_CONFIGS["deepseek-search"](params.token);
   assert.equal(url, config.baseUrl);
   assert.equal(init.method, "POST");
   assert.equal(init.redirect, "error");
   assert.equal(new Headers(init.headers).get("authorization"), `Bearer ${params.token}`);
-  assert.deepEqual(JSON.parse(String(init.body)), { count: 1 });
+  // The API's answer to a request without a query is unknown, and any 4xx other than 401 or 403
+  // counts as a good key.
+  assert.deepEqual(JSON.parse(String(init.body)), { query: "DeepSeek", count: 1 });
 });
 
 test("Search ignores a stored base URL override for the fixed DeepSeek endpoint", async () => {
@@ -286,7 +288,8 @@ test("Search uses the summary as result content when the page content is blank",
   assert.equal(result.success, true);
   const first = result.data!.results[0];
   assert.equal(first.content?.text, row.summary);
-  assert.equal(first.metadata.source_type, "Example News");
+  assert.equal(first.metadata.source_type, "web");
+  assert.equal(first.provider_raw!.site_name, "Example News");
 });
 
 test("Empty Search results cost zero, while count never changes the flat request price", async () => {
