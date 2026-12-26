@@ -1,7 +1,8 @@
 import { writeFileSync } from "node:fs";
 import { setTimeout as sleep } from "node:timers/promises";
+import { stringify as csvStringify } from "csv-stringify/sync";
 import { apiFetch } from "../api.mjs";
-import { emit } from "../output.mjs";
+import { emit, EXIT_CODES } from "../output.mjs";
 import { t } from "../i18n.mjs";
 
 function truncate(v, len = 40) {
@@ -32,7 +33,7 @@ const auditSchema = [
   { key: "actor", header: "Actor", width: 16, formatter: maskActor },
   { key: "action", header: "Action", width: 28 },
   { key: "resource", header: "Resource", width: 32, formatter: truncate },
-  { key: "result", header: "Result", formatter: (v) => (v === "success" ? "✓" : "✗") },
+  { key: "result", header: "Result", formatter: (v) => (v === "success" ? "✓" : String(v)) },
   { key: "details", header: "Details", formatter: truncate },
 ];
 
@@ -40,18 +41,122 @@ function endpointFor(source) {
   return source === "mcp" ? "/api/mcp/audit" : "/api/compliance/audit-log";
 }
 
+/** The compliance route answers with a bare list, the MCP one with { entries, total, … }. */
+function rowsOf(data) {
+  return Array.isArray(data) ? data : (data?.entries ?? []);
+}
+
+/** SQLite's own "YYYY-MM-DD HH:MM:SS" is UTC, but Date reads it as local time. */
+function toIsoUtc(v) {
+  return /^\d{4}-\d{2}-\d{2} \d{2}:\d{2}:\d{2}$/.test(v ?? "") ? `${v.replace(" ", "T")}.000Z` : v;
+}
+
+/** Adds the names auditSchema shows to a row, whichever log it came from. */
+function toEntry(row, source) {
+  if (source === "mcp") {
+    return {
+      ...row,
+      timestamp: toIsoUtc(row.createdAt),
+      actor: row.apiKeyId,
+      action: row.toolName,
+      result: row.success ? "success" : "failed",
+      details: row.errorCode ?? row.outputSummary,
+      source,
+    };
+  }
+  return {
+    ...row,
+    timestamp: toIsoUtc(row.timestamp),
+    resource: row.target ?? row.resourceType,
+    result: row.status,
+    source,
+  };
+}
+
+function reportFetchError(source, res) {
+  process.stderr.write(`Error fetching ${source}: ${res.status}\n`);
+  process.exitCode = res.exitCode ?? EXIT_CODES.ERROR;
+}
+
 async function fetchAuditEntries(sources, params) {
   const entries = [];
   for (const src of sources) {
-    const endpoint = endpointFor(src);
-    const res = await apiFetch(`${endpoint}?${params}`);
-    if (!res.ok) continue;
-    const data = await res.json();
-    for (const e of data.items ?? data) {
-      entries.push({ ...e, source: src });
+    const res = await apiFetch(`${endpointFor(src)}?${params}`);
+    if (!res.ok) {
+      reportFetchError(src, res);
+      continue;
     }
+    for (const row of rowsOf(await res.json())) entries.push(toEntry(row, src));
   }
   return entries;
+}
+
+const EXPORT_PAGE_SIZE = 500;
+
+const EXPORT_CSV_COLUMNS = {
+  compliance: [
+    "id",
+    "timestamp",
+    "action",
+    "actor",
+    "target",
+    "resourceType",
+    "status",
+    "ip",
+    "requestId",
+    "details",
+    "metadata",
+  ],
+  mcp: [
+    "id",
+    "createdAt",
+    "toolName",
+    "apiKeyId",
+    "success",
+    "errorCode",
+    "durationMs",
+    "inputHash",
+    "outputSummary",
+  ],
+};
+
+function csvCell(v) {
+  if (v == null) return "";
+  return typeof v === "object" ? JSON.stringify(v) : String(v);
+}
+
+function serializeExport(rows, format, source) {
+  if (format === "jsonl") return rows.map((row) => `${JSON.stringify(row)}\n`).join("");
+  const columns = EXPORT_CSV_COLUMNS[source] ?? EXPORT_CSV_COLUMNS.compliance;
+  const records = rows.map((row) => columns.map((key) => csvCell(row[key])));
+  // Actors and targets come from requests: a spreadsheet must not run them as formulas.
+  return csvStringify([columns, ...records], { escape_formulas: true });
+}
+
+/**
+ * Reads the log page by page. The compliance route answers any offset past its
+ * ceiling with the last page it allows, so the offset it reports back is what
+ * tells the end of the log from the end of what the route can reach.
+ */
+async function fetchAllAuditRows(source, params) {
+  const rows = new Map();
+  let total;
+  for (let offset = 0; ; offset += EXPORT_PAGE_SIZE) {
+    params.set("limit", String(EXPORT_PAGE_SIZE));
+    params.set("offset", String(offset));
+    const res = await apiFetch(`${endpointFor(source)}?${params}`);
+    if (!res.ok) return { res };
+    const data = await res.json();
+    const page = rowsOf(data);
+    // The first count is the one to reach: entries logged meanwhile are not missing.
+    total ??= Number(data?.total ?? res.headers.get("x-total-count") ?? 0);
+    const served = Number(data?.offset ?? res.headers.get("x-page-offset") ?? offset);
+    // New entries push older ones onto the next page, so a row can come twice.
+    if (served === offset) for (const row of page) rows.set(row.id, row);
+    if (served !== offset || page.length < EXPORT_PAGE_SIZE) {
+      return { rows: [...rows.values()], total, cut: rows.size < total };
+    }
+  }
 }
 
 function resolveSources(source) {
@@ -78,8 +183,8 @@ export async function runAuditTail(opts, cmd) {
           const res = await apiFetch(`${endpoint}?since=${encodeURIComponent(lastTs)}&limit=50`);
           if (!res.ok) continue;
           const data = await res.json();
-          const newEntries = (data.items ?? data)
-            .map((e) => ({ ...e, source: src }))
+          const newEntries = rowsOf(data)
+            .map((e) => toEntry(e, src))
             .filter((e) => String(e.timestamp ?? "") > String(lastTs));
           for (const e of newEntries) {
             if (String(e.timestamp ?? "") > String(lastTs)) lastTs = e.timestamp;
@@ -107,27 +212,31 @@ export async function runAuditSearch(query, opts, cmd) {
 }
 
 export async function runAuditExport(file, opts, cmd) {
-  const sources = resolveSources(opts.source === "all" ? "compliance" : opts.source);
+  const [source] = resolveSources(opts.source === "all" ? "compliance" : opts.source);
   const format = opts.format ?? "jsonl";
-  const params = new URLSearchParams({ format });
+  if (format !== "jsonl" && format !== "csv") {
+    process.stderr.write(`Unknown format: ${format}. Use jsonl or csv.\n`);
+    process.exitCode = EXIT_CODES.INVALID_ARG;
+    return;
+  }
+  const params = new URLSearchParams();
   if (opts.since) params.set("since", opts.since);
   if (opts.until) params.set("until", opts.until);
 
-  const allLines = [];
-  for (const src of sources) {
-    const endpoint = endpointFor(src);
-    const res = await apiFetch(`${endpoint}?${params}`);
-    if (!res.ok) {
-      process.stderr.write(`Error fetching ${src}: ${res.status}\n`);
-      continue;
-    }
-    const body = await res.text();
-    allLines.push(body);
+  const { res, rows, total, cut } = await fetchAllAuditRows(source, params);
+  if (res) {
+    reportFetchError(source, res);
+    return;
   }
 
-  const combined = allLines.join("\n");
-  writeFileSync(file, combined);
-  process.stdout.write(`Exported to ${file} (${combined.length} bytes)\n`);
+  writeFileSync(file, serializeExport(rows, format, source));
+  process.stdout.write(`Exported ${rows.length} ${source} entries to ${file}\n`);
+  if (cut) {
+    process.stderr.write(
+      `Incomplete export: ${rows.length} of ${total} entries. The server does not page further. Export shorter periods with --since and --until.\n`
+    );
+    process.exitCode = EXIT_CODES.ERROR;
+  }
 }
 
 export async function runAuditStats(opts, cmd) {

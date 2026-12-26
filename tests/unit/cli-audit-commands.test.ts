@@ -7,27 +7,32 @@ const COMPLIANCE_ENTRIES = [
     timestamp: "2026-05-10T10:00:00Z",
     actor: "admin@acme.com",
     action: "user.login",
-    resource: "/admin",
-    result: "success",
+    target: "/admin",
+    resourceType: "session",
+    status: "success",
   },
   {
     id: "c2",
     timestamp: "2026-05-10T09:00:00Z",
     actor: "admin@acme.com",
     action: "key.delete",
-    resource: "sk-xxx",
-    result: "success",
+    target: "sk-xxx",
+    resourceType: "api_key",
+    status: "failed",
   },
 ];
 
 const MCP_ENTRIES = [
   {
-    id: "m1",
-    timestamp: "2026-05-10T11:00:00Z",
-    actor: "cli_client",
-    action: "omniroute_memory_search",
-    resource: null,
-    result: "success",
+    id: 1,
+    toolName: "omniroute_memory_search",
+    inputHash: "abc",
+    outputSummary: "ok",
+    durationMs: 12,
+    apiKeyId: "cli_client",
+    success: true,
+    errorCode: null,
+    createdAt: "2026-05-10 11:00:00",
   },
 ];
 
@@ -57,9 +62,11 @@ function mockFetch(overrides: Record<string, unknown> = {}) {
     if (url.includes("/api/mcp/audit/stats"))
       return Promise.resolve(makeResp(overrides.stats ?? MCP_STATS));
     if (url.includes("/api/mcp/audit"))
-      return Promise.resolve(makeResp({ items: overrides.mcp ?? MCP_ENTRIES }));
+      return Promise.resolve(
+        makeResp({ entries: overrides.mcp ?? MCP_ENTRIES, total: 1, limit: 50, offset: 0 })
+      );
     if (url.includes("/api/compliance/audit-log"))
-      return Promise.resolve(makeResp({ items: overrides.compliance ?? COMPLIANCE_ENTRIES }));
+      return Promise.resolve(makeResp(overrides.compliance ?? COMPLIANCE_ENTRIES));
     return Promise.resolve(makeResp({}, 404));
   };
 }
@@ -104,7 +111,7 @@ test("runAuditTail --source compliance retorna apenas compliance", async () => {
   const origFetch = globalThis.fetch;
   globalThis.fetch = ((url: string) => {
     capturedUrls.push(url);
-    return Promise.resolve(makeResp({ items: COMPLIANCE_ENTRIES }));
+    return Promise.resolve(makeResp(COMPLIANCE_ENTRIES));
   }) as any;
 
   const { runAuditTail } = await import("../../bin/cli/commands/audit.mjs");
@@ -123,7 +130,7 @@ test("runAuditSearch envia q e filtros na query", async () => {
   const origFetch = globalThis.fetch;
   globalThis.fetch = ((url: string) => {
     capturedUrl = url;
-    return Promise.resolve(makeResp({ items: COMPLIANCE_ENTRIES }));
+    return Promise.resolve(makeResp(COMPLIANCE_ENTRIES));
   }) as any;
 
   const { runAuditSearch } = await import("../../bin/cli/commands/audit.mjs");
