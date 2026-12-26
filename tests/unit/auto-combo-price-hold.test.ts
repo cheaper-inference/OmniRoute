@@ -214,6 +214,21 @@ test("a conversation that leaves a slow model goes to the faster one, not to a c
   assert.deepEqual(pickedFrom([held, faster, cheap], { heldCandidate: held }), ["faster"]);
 });
 
+test("a conversation that leaves its model goes to the best one, without a draw", () => {
+  const held = candidate("held", { p95LatencyMs: 60_000, latencyStdDev: 6000 });
+  const best = candidate("best", { p95LatencyMs: 2000, latencyStdDev: 200 });
+  const close = candidate("close", { p95LatencyMs: 4000, latencyStdDev: 400 });
+  assert.deepEqual(pickedFrom([held, close, best], { heldCandidate: held }), ["best"]);
+});
+
+test("with the cost-saver weights, speed alone does not move a conversation", () => {
+  const held = candidate("held", { p95LatencyMs: 60_000, latencyStdDev: 6000 });
+  const faster = candidate("faster", { p95LatencyMs: 100, latencyStdDev: 10 });
+  const weights = { ...MODE_PACKS["cost-saver"] };
+  assert.deepEqual(pickedFrom([held, faster], { heldCandidate: held, weights }), ["held"]);
+  assert.deepEqual(pickedFrom([held, faster], { heldCandidate: held }), ["faster"]);
+});
+
 test("a higher price still counts against the model that would take over", () => {
   const held = candidate("held", { costPer1MTokens: 0.1, p95LatencyMs: 60_000 });
   const faster = candidate("faster", { p95LatencyMs: 5000, latencyStdDev: 500 });

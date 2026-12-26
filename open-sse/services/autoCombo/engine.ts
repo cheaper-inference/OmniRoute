@@ -12,9 +12,9 @@
 import {
   scorePool,
   CLEAR_WINNER_THRESHOLD,
-  clearWinners,
   DEFAULT_WEIGHTS,
   findHeldScore,
+  keepHeldOrBest,
   normalizeScoringWeights,
   type HeldCandidate,
   type ScoringWeights,
@@ -110,16 +110,16 @@ class ScoreTierRotator {
 
   constructor(private readonly comboName: string) {}
 
-  pick(ranked: ScoredProvider[], held?: ScoredProvider, weights?: ScoringWeights): ScoredProvider {
-    let candidates = ranked;
-    if (held && ranked.includes(held)) {
-      candidates = clearWinners(ranked, held, weights);
-      if (candidates.length === 0) return held;
-    }
+  pick(
+    candidates: ScoredProvider[],
+    held?: ScoredProvider,
+    weights?: ScoringWeights
+  ): ScoredProvider {
     if (candidates.length === 0) {
       throw new Error(`ScoreTierRotator: no candidates to pick from for combo=${this.comboName}`);
     }
     if (candidates.length === 1) return candidates[0];
+    if (held && candidates.includes(held)) return keepHeldOrBest(candidates, held, weights);
 
     const tiers = groupIntoTiers(candidates);
     const best = candidates[0].score;

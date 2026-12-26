@@ -19,7 +19,7 @@ import type {
   ScoredProvider,
   ScoringWeights,
 } from "./scoring.ts";
-import { clearWinners, findHeldScore, scorePool } from "./scoring.ts";
+import { findHeldScore, keepHeldOrBest, scorePool } from "./scoring.ts";
 import { getTaskFitness } from "./taskFitness.ts";
 import { clamp01 } from "../../utils/number.ts";
 import { rankBySpeed } from "./speedRanking.ts";
@@ -46,7 +46,7 @@ export interface RoutingContext {
   sla?: SlaRoutingPolicy;
   weights?: ScoringWeights;
   explorationRate?: number;
-  /** The candidate already serving this conversation (`score`); see `clearWinners`. */
+  /** The candidate already serving this conversation (`score`); see `keepHeldOrBest`. */
   heldCandidate?: HeldCandidate | null;
   manifestHint?: RoutingHint | null;
   /** Raw request `messages`, for request-aware strategies (`nadir`). Untouched by the others. */
@@ -163,7 +163,7 @@ class ScoreStrategyImpl implements RouterStrategy {
     const explorationRate = Math.min(1, Math.max(0, context.explorationRate ?? 0));
     const held = findHeldScore(ranked, context.heldCandidate);
     const isExploration = !held && Math.random() < explorationRate && ranked.length > 1;
-    const best = held ? (clearWinners(ranked, held, context.weights)[0] ?? held) : ranked[0];
+    const best = held ? keepHeldOrBest(ranked, held, context.weights) : ranked[0];
     const selected = isExploration ? ranked[Math.floor(Math.random() * ranked.length)] : best;
 
     return {
