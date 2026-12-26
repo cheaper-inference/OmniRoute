@@ -40,7 +40,7 @@ import {
   oneproxyStatsInput,
 } from "./schemas/tools.ts";
 import { startMcpHeartbeat } from "./runtimeHeartbeat.ts";
-import { countUniqueMcpTools } from "./toolCount.ts";
+import { countUniqueMcpScopes, countUniqueMcpTools } from "./toolCount.ts";
 import { z } from "zod";
 import { closeAuditDb, logToolCall } from "./audit.ts";
 import {
@@ -137,7 +137,7 @@ const MCP_ALLOWED_SCOPES = new Set(
     .map((s) => s.trim())
     .filter(Boolean)
 );
-const TOTAL_MCP_TOOL_COUNT = countUniqueMcpTools({
+const MCP_TOOL_COLLECTIONS = {
   MCP_TOOLS,
   memoryTools,
   skillTools,
@@ -151,7 +151,14 @@ const TOTAL_MCP_TOOL_COUNT = countUniqueMcpTools({
   rosebudTools,
   localCorpusTools,
   compressionTools,
-});
+};
+const TOTAL_MCP_TOOL_COUNT = countUniqueMcpTools(MCP_TOOL_COLLECTIONS);
+
+/** What this server offers, for the screens that tell the user about it. */
+export const MCP_INVENTORY = {
+  tools: TOTAL_MCP_TOOL_COUNT,
+  scopes: countUniqueMcpScopes(MCP_TOOL_COLLECTIONS),
+} as const;
 
 function readMcpDescriptionCompressionEnabled(): boolean {
   try {

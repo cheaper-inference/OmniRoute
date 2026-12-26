@@ -15487,7 +15487,7 @@
     "coverageLabel": "Coverage",
     "mcpUrl": "MCP URL",
     "a2aLink": "A2A",
-    "mcpPrompt": "Add this MCP endpoint to your agent to give it 37 OmniRoute tools.",
+    "mcpPrompt": "Add this MCP endpoint to your agent to give it the OmniRoute tools.",
     "a2aPrompt": "Register this Agent Card with your orchestrator to enable A2A task delegation.",
     "refresh": "Refresh",
     "copyUrl": "Copy URL",
